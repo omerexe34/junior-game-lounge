@@ -1,0 +1,53 @@
+import { clamp, sat, damp } from '../core/math.js';
+import { createMixer } from './mixer.js';
+import { createRide } from './ride.js';
+import { createShots } from './shots.js';
+import { createAmbience } from './ambience.js';
+import { createMusic } from './music.js';
+/**
+ * Oyunun bütün sesi: WebAudio sentezi, dosya yok.
+ *   createAudio(bus) -> { unlock(), update(dt,{player,view,paused}), setVolume('sound'|'music', 0..1), play(ad) }
+ * Bağlam ilk dokunuşta kurulur; öncesinde bütün çağrılar sessizce geçilir. view.cues (life.js) konumlu sesler taşır.
+ * opts.helmet: başta kask var mı (kaza sürtmesi). Verilmezse kask takılı sayılır, 'equip' olayıyla güncellenir.
+ */
+const vol = v => { v = clamp(+v || 0, 0, 1); return v * v * 1.25; };
+export function createEngine(ctx, bus, state) {
+  const M = createMixer(ctx), ride = createRide(M), shots = createShots(M, bus, state), amb = createAmbience(M), music = createMusic(M, state.seed), sound = state.vol; let duck = 1, heat = 0, combo = 0;
+  bus.on('combo', e => { combo = e.state === 'add' ? sat((e.total * e.mult) / 2500) * 0.6 + 0.15 : 0; }); bus.on('transfer', () => { heat = Math.min(1, heat + 0.35); });
+  M.sound.value = vol(sound.sound); M.musicVol.value = vol(sound.music) * 0.95;
+  function cues(view) {
+    const C = view?.cues; if (!C?.n) return; const e = view.camera?.matrixWorld?.elements, c = view.camera?.position;
+    for (let i = 0; i < C.n; i++) { const q = C.list[i]; if (!shots[q.name]) continue; const dx = q.x - (c?.x ?? q.x), dy = q.y - (c?.y ?? q.y), dz = q.z - (c?.z ?? q.z), d = Math.hypot(dx, dy, dz) || 1, g = q.g * clamp(7 / (7 + Math.max(0, d - 4)), 0, 1); if (d < 70) shots[q.name](g, e ? clamp((dx * e[0] + dy * e[1] + dz * e[2]) / d, -1, 1) * 0.7 : 0); } C.n = 0;
+  }
+  return {
+    M, shots, music, amb,
+    volume(k) { (k === 'music' ? M.musicVol : M.sound).setTargetAtTime(k === 'music' ? vol(sound.music) * 0.95 : vol(sound.sound), ctx.currentTime, 0.04); },
+    update(dt, { player: P, view, paused }) {
+      if (!M.ready) M.warm(paused ? 7 : 3); state.player = P; const on = !paused, t = ctx.currentTime;
+      const d = on ? 1 : 0; if (d !== duck) M.world.setTargetAtTime(duck = d, t, on ? 0.12 : 0.06);
+      if (P) { ride.update(dt, P, on); if (P.pos) amb.update(dt, P.pos.x, P.pos.y, P.pos.z, state.hour ?? view?.hour ?? 17, on); }
+      cues(view); const v = P && on && P.mode === 'ride' ? Math.abs(P.speed) || 0 : 0; heat = damp(heat, sat((v - 5) / 9) * 0.62 + (P?.airborne && on ? 0.3 : 0) + combo, 0.8, dt); music.update(dt, on ? heat : heat * 0.3, sound.music > 0.004);
+    },
+  };
+}
+
+export function createAudio(bus, opts = {}) {
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext, state = { vol: { sound: 0.8, music: 0.5 }, helmet: opts.helmet ?? true, hour: null, player: null }; let ctx = null, E = null, dead = !AC;
+  bus.on('equip', e => { if (e.slot === 'helmet') state.helmet = e.id !== 'he_bere'; }); bus.on('setting', e => { if (e.key === 'hour') state.hour = e.value; });
+  const resume = () => { if (ctx && ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {}); };
+  const api = {
+    unlock() {
+      if (dead) return; if (!ctx) try { ctx = new AC({ latencyHint: 'interactive' }); E = createEngine(ctx, bus, state); } catch (e) { console.warn('[ses] kapalı:', e.message); dead = true; ctx = E = null; return; } resume();
+    },
+    update(dt, s) { if (E && ctx.state === 'running') E.update(dt, s); else if (s.view?.cues) s.view.cues.n = 0; },
+    setVolume(k, v) { if (!(k in state.vol)) return; state.vol[k] = clamp(+v || 0, 0, 1); E?.volume(k); },
+    play(name, ...a) { if (E && ctx.state === 'running') E.shots[name]?.(...a); },
+    get debug() { return E && { state: ctx.state, voices: E.M.voices, music: E.music.state, mix: E.amb.mix }; },
+  };
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else resume(); });
+    // iOS dokunuşta ancak bırakınca açılır; kesinti (telefon, Siri) sonrası da sonraki dokunuş sesi geri getirir.
+    for (const e of ['pointerup', 'touchend', 'keydown', 'click']) addEventListener(e, () => { if (!ctx) api.unlock(); else resume(); }, { passive: true, capture: true });
+  }
+  return api;
+}

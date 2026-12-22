@@ -1,0 +1,118 @@
+import { Matrix4, Quaternion, Vector3 } from 'three';
+import { clamp } from '../core/math.js';
+import { B, BIND, L, SIDE_N, frameYZ } from './rider-rig.js';
+
+/**
+ * Düşme benzetimi: 16 noktalı Verlet. Uzunluk ve açı sınırları yinelemeli çözülür, her nokta Ground ile çarpışır.
+ * Donanım kemiklere bağlı olduğundan kendiliğinden gelir. Konumlar dünya uzayındadır (grup matrisi birim).
+ */
+const NECK = 0, HEAD = 1, S = 2, E = 4, W = 6, H = 8, K = 10, A = 12, T = 14, COUNT = 16;
+const RADIUS = [0.075, 0.135, 0.085, 0.085, 0.055, 0.055, 0.045, 0.045, 0.115, 0.115, 0.068, 0.068, 0.055, 0.055, 0.04, 0.04];
+/** Ters kütle: gövde ağır, uçlar hafif. */
+const INV = [0.35, 0.55, 0.4, 0.4, 0.85, 0.85, 1.1, 1.1, 0.3, 0.3, 0.6, 0.6, 0.9, 0.9, 1.2, 1.2];
+const G = 12, STEP = 1 / 120, ITER = 9, V = () => new Vector3();
+const TOE = new Vector3(0, -0.05, 0.13), HIP_MID = BIND.hip.clone().setX(0).sub(BIND.pelvis), SH_MID = BIND.shoulder.clone().setX(0).sub(BIND.chest), SKULL = BIND.skull.clone().sub(BIND.head);
+const FOOT0 = frameYZ(new Quaternion(), TOE, new Vector3(0, 1, 0)).invert(), CURL = [0.3, 0.38, 0.42, 0.46];
+/** [i, j, en az, en çok] : aralık sınırları. Eklem açılarının uzunluk karşılığı. */
+const RANGE = [[HEAD, S, 0.2, 0.31], [HEAD, S + 1, 0.2, 0.31], [K, K + 1, 0.13, 0.66], [A, A + 1, 0.11, 1.05], [K, A + 1, 0.12, 9], [K + 1, A, 0.12, 9], [HEAD, H, 0.5, 9], [HEAD, H + 1, 0.5, 9], [W, NECK, 0.17, 9], [W + 1, NECK, 0.17, 9], [HEAD, K, 0.3, 9], [HEAD, K + 1, 0.3, 9], [HEAD, W, 0.17, 9], [HEAD, W + 1, 0.17, 9]];
+for (let s = 0; s < 2; s++) RANGE.push([S + s, W + s, 0.2, L.upper + L.fore - 0.006], [H + s, A + s, 0.27, L.thigh + L.shin - 0.006], [S + s, K + s, 0.27, 9], [K + s, T + s, 0.37, 0.475], [E + s, H + s, 0.17, 9], [E + s, H + 1 - s, 0.2, 9], [W + s, H + s, 0.14, 9], [W + s, W + 1 - s, 0.09, 9]);
+
+const scratch = { m: new Matrix4(), q: new Quaternion(), q2: new Quaternion(), q3: new Quaternion(), a: V(), b: V(), c: V(), d: V(), e: V(), n: V(), x: V(), y: V(), z: V() };
+/** Sol-sağ çiftinden ve yukarıdan çatkı. */
+function bodyFrame(out, left, right, up) { const t = scratch; t.x.copy(left).sub(right).normalize(); t.y.copy(up).addScaledVector(t.x, -up.dot(t.x)); if (t.y.lengthSq() < 1e-8) t.y.set(0, 1, 0.01); t.y.normalize(); t.z.crossVectors(t.x, t.y); return out.setFromRotationMatrix(t.m.makeBasis(t.x, t.y, t.z)); }
+
+export class Ragdoll {
+  /** o: {matrix: araç çerçevesinin dünya matrisi, vel: Vector3 m/s, spin: Vector3 rad/s ya da sayı (öne takla)} */
+  constructor(rig, o = {}) {
+    this.rig = rig; this.t = 0; this.acc = 0; this.still = 0; this.done = false; this.p = Array.from({ length: COUNT }, V); this.o = Array.from({ length: COUNT }, V); this.ok = Array.from({ length: COUNT }, V); this.pelvis = V();
+    this.g = {}; this.c = {}; this.out = { settled: false, x: 0, y: 0, z: 0 }; this.hit = new Uint8Array(COUNT); this.impact = 0;
+    const m = o.matrix || new Matrix4(), q = new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(m)), J = rig.J, P = this.p, w = (i, v) => P[i].copy(v).applyMatrix4(m), t = scratch;
+    // Kemikleri dünyaya taşı, noktaları eklemlerden al
+    const Q = rig.quat.map(k => q.clone().multiply(k)), skull = SKULL.clone().applyQuaternion(rig.quat[B.head]).add(rig.pos[B.head]);
+    w(NECK, rig.pos[B.neck]); w(HEAD, skull); for (let s = 0; s < 2; s++) { w(S + s, J.S[s]); w(E + s, J.E[s]); w(W + s, J.W[s]); w(H + s, J.H[s]); w(K + s, J.K[s]); w(A + s, J.A[s]); w(T + s, t.a.copy(TOE).applyQuaternion(rig.quat[B.foot + s * SIDE_N]).add(J.A[s])); }
+    this.armPole = J.armPole.map(v => v.clone().applyQuaternion(q)); this.legPole = J.legPole.map(v => v.clone().applyQuaternion(q));
+    // Uzunluklar: iskeletin kendi ölçüsü (poz çözümünün santimlik esnemesi yavaşça geri alınır)
+    const d = (a, b, l) => [a, b, l ?? P[a].distanceTo(P[b])], Sh = BIND.shoulder, Hp = BIND.hip, N = BIND.neck, dist = (a, b, x = 1) => Math.hypot(a.x - b.x * x, a.y - b.y, a.z - b.z);
+    this.links = [d(NECK, HEAD, dist(BIND.neck, BIND.skull)), d(S, S + 1, Sh.x * 2), d(H, H + 1, Hp.x * 2)];
+    const bend = clamp(P[S].distanceTo(P[H]) / dist(Sh, Hp), 0.86, 1.02);
+    for (let s = 0; s < 2; s++) this.links.push(d(S + s, H + s, dist(Sh, Hp) * bend), d(S + s, H + 1 - s, dist(Sh, Hp, -1) * bend), d(NECK, S + s, dist(N, Sh)), d(NECK, H + s, dist(N, Hp) * bend), d(S + s, E + s, L.upper), d(E + s, W + s, L.fore), d(H + s, K + s, L.thigh), d(K + s, A + s, L.shin), d(A + s, T + s, TOE.length()));
+    // Yönelim payları: ham çatkıdan gerçek kemik yönelimine (ilk karede sıçrama olmaz)
+    this._frames(); this.offP = this.rawP.clone().invert().multiply(Q[B.pelvis]); this.offC = this.rawC.clone().invert().multiply(Q[B.chest]); this.offH = this.rawH.clone().invert().multiply(Q[B.head]);
+    this.offHand = [0, 1].map(s => frameYZ(new Quaternion(), t.a.copy(P[W + s]).sub(P[E + s]), t.b.copy(this.armPole[s]).negate()).invert().multiply(Q[B.hand + s * SIDE_N]));
+    this.relax = [0, 1].map(s => rig.bindQ[B.fore + s * SIDE_N].clone().invert().multiply(rig.bindQ[B.hand + s * SIDE_N])); this.offH0 = new Quaternion();
+    const vel = o.vel || V(), spin = V(); if (typeof o.spin === 'number') spin.set(o.spin, 0, 0).applyQuaternion(q); else if (o.spin) spin.set(o.spin.x || 0, o.spin.y || 0, o.spin.z || 0);
+    if (spin.lengthSq() < 0.04) { const sp = Math.hypot(vel.x || 0, vel.z || 0); spin.set((vel.z || 0) / (sp || 1), 0, -(vel.x || 0) / (sp || 1)).multiplyScalar(Math.min(4, sp * 0.4)); } // hız yönünde yuvarlan
+    const c = this._mid(this.pelvis).clone().lerp(P[NECK], 0.45), v = V(), r = V(); spin.clampLength(0, 9);
+    for (let i = 0; i < COUNT; i++) { r.copy(P[i]).sub(c); v.crossVectors(spin, r).add(vel).clampLength(0, 28); const n = Math.sin(i * 12.9) * 0.5; v.x += n; v.y += Math.sin(i * 7.7) * 0.4; v.z -= n * 0.6; if (!Number.isFinite(v.x + v.y + v.z)) v.set(0, 0, 0); this.o[i].copy(P[i]).addScaledVector(v, -STEP); this.ok[i].copy(P[i]); }
+  }
+  _mid(out) { return out.copy(this.p[H]).add(this.p[H + 1]).multiplyScalar(0.5); }
+  _frames() {
+    const P = this.p, t = scratch, up = t.a.copy(P[S]).add(P[S + 1]).sub(P[H]).sub(P[H + 1]); this.rawP = bodyFrame(this.rawP || new Quaternion(), P[H], P[H + 1], up); this.rawC = bodyFrame(this.rawC || new Quaternion(), P[S], P[S + 1], up);
+    this.rawH = frameYZ(this.rawH || new Quaternion(), t.b.copy(P[HEAD]).sub(P[NECK]), t.c.set(0, 0, 1).applyQuaternion(this.rawC));
+  }
+
+  step(dt, ground) {
+    dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1); this.impact = 0;
+    if (!this.done) {
+      this.acc = Math.min(this.acc + dt, 0.1); let max = 0; while (this.acc >= STEP) { this.acc -= STEP; this.t += STEP; max = Math.max(max, this._sub(ground)); }
+      this.still = max < 0.32 ? this.still + dt : 0; if ((this.still > 0.35 && this.t > 0.9) || this.t > 4.2) { this.done = true; for (let i = 0; i < COUNT; i++) this.o[i].copy(this.p[i]); }
+      for (let s = 0; s < 2; s++) this.offHand[s].slerp(this.relax[s], 1 - Math.exp(-5 * dt)); const k = 1 - Math.exp(-1.6 * dt); this.offP.slerp(this.offH0.identity(), k * 0.5); this.offC.slerp(this.offH0, k * 0.5); this.offH.slerp(this.offH0, k); this.write();
+    }
+    const o = this.out; o.settled = this.done; o.x = this.pelvis.x; o.y = this.pelvis.y; o.z = this.pelvis.z; o.impact = this.impact; return o;
+  }
+  _sub(ground) {
+    const P = this.p, O = this.o, t = scratch, late = this.t > 2.6 ? Math.max(0.86, 1 - (this.t - 2.6) * 0.09) : 1, drag = 0.9985 * late; let max = 0;
+    for (let i = 0; i < COUNT; i++) { const p = P[i], o = O[i], v = t.d.copy(p).sub(o).multiplyScalar(this.hit[i] ? drag * 0.985 : drag); v.clampLength(0, 0.24); max = Math.max(max, v.length()); o.copy(p); p.add(v); p.y -= G * STEP * STEP; }
+    for (let n = 0; n < ITER; n++) { this._solve(); if (ground && (n === ITER - 1 || n === 4)) for (let i = 0; i < COUNT; i++) this._collide(i, ground, n === ITER - 1); }
+    let bad = false; for (let i = 0; i < COUNT; i++) if (!Number.isFinite(P[i].x + P[i].y + P[i].z)) bad = true;
+    for (let i = 0; i < COUNT; i++) if (bad) { P[i].copy(this.ok[i]); O[i].copy(this.ok[i]); } else this.ok[i].copy(P[i]);
+    return max / STEP;
+  }
+  _pair(i, j, l, k) { const a = this.p[i], b = this.p[j], d = scratch.e.copy(b).sub(a), n = d.length() || 1e-5, f = (n - l) / n * k / (INV[i] + INV[j]); a.addScaledVector(d, f * INV[i]); b.addScaledVector(d, -f * INV[j]); }
+  _solve() {
+    const P = this.p, t = scratch; for (let q = 0; q < this.links.length; q++) { const c = this.links[q]; this._pair(c[0], c[1], c[2], 0.95); }
+    for (let q = 0; q < RANGE.length; q++) { const c = RANGE[q], n = P[c[0]].distanceTo(P[c[1]]); if (n < c[2]) this._pair(c[0], c[1], c[2], 0.35); else if (n > c[3]) this._pair(c[0], c[1], c[3], 0.6); }
+    // Yön sınırları: diz yalnızca öne bükülür, uyluk fazla geriye gitmez, baş arkaya kırılmaz
+    this._frames(); const up = t.x.set(0, 1, 0).applyQuaternion(this.rawP), fr = t.y.set(0, 0, 1).applyQuaternion(this.rawP);
+    for (let s = 0; s < 2; s++) {
+      const h = P[H + s], k = P[K + s], a = P[A + s], th = t.a.copy(k).sub(h), back = th.dot(fr) + 0.14; if (back < 0) { k.addScaledVector(fr, -back * 0.35); h.addScaledVector(fr, back * 0.06); }
+      const out = th.dot(t.z.set(s ? -1 : 1, 0, 0).applyQuaternion(this.rawP)); if (out < -0.12) k.addScaledVector(t.z, (-0.12 - out) * 0.3); else if (out > 0.3) k.addScaledVector(t.z, (0.3 - out) * 0.3);
+      this._front(t.n, th.normalize(), up, fr); const ha = t.b.copy(a).sub(h), l2 = ha.lengthSq() || 1, e = t.c.copy(k).sub(h).addScaledVector(ha, -t.c.dot(ha) / l2), bent = e.dot(t.n);
+      if (bent < 0.012) { const f = (0.012 - bent) * 0.4; k.addScaledVector(t.n, f); h.addScaledVector(t.n, -f * 0.3); a.addScaledVector(t.n, -f * 0.7); }
+      const side = t.d.copy(e).addScaledVector(t.n, -bent), sl = side.length(); if (sl > 0.03 + Math.max(0, bent) * 1.1) { const f = (sl - 0.03 - Math.max(0, bent) * 1.1) / sl * 0.3; k.addScaledVector(side, -f); a.addScaledVector(side, f * 0.7); }
+    }
+    const hd = t.a.copy(P[HEAD]).sub(P[NECK]).dot(t.b.set(0, 0, 1).applyQuaternion(this.rawC)); if (hd < -0.08) { P[HEAD].addScaledVector(t.b, (-0.08 - hd) * 0.5); P[NECK].addScaledVector(t.b, (0.08 + hd) * 0.2); }
+  }
+  /** Uyluk yönüne göre dizin ön tarafı: leğen önünü "aşağı -> uyluk" dönüşüyle taşı. */
+  _front(out, thigh, up, fr) { const t = scratch; t.q3.setFromUnitVectors(t.e.copy(up).negate(), thigh); return out.copy(fr).applyQuaternion(t.q3); }
+  _collide(i, ground, last) {
+    const p = this.p[i], o = this.o[i], r = RADIUS[i], t = scratch, ref = Math.max(p.y, o.y) + 0.1; let hit = false;
+    ground.collide(p.x, p.z, r, ref, ref + r, this.c); if (this.c.hit) { const c = this.c, dx = c.x - p.x, dz = c.z - p.z; if (Math.hypot(dx, dz) < 0.6) { p.x = c.x; p.z = c.z; this._respond(p, o, t.n.set(c.nx, 0, c.nz), last); hit = true; } }
+    const h = ground.height(p.x, p.z, ref + r * 0.5, this.g); if (p.y - r < h) { ground.normal(p.x, p.z, ref + r * 0.5, t.n, 0.16); if (!(t.n.y > 0.2)) t.n.set(0, 1, 0); const d = Math.min(0.5, h - p.y + r); p.addScaledVector(t.n, d * t.n.y); if (h - p.y + r > 0.02) p.y = h + r - 0.02; this._respond(p, o, t.n, last); hit = true; }
+    if (last) this.hit[i] = hit ? 1 : 0;
+  }
+  /** Temas: normal hızın küçük bir kısmı geri döner, teğet hız Coulomb sürtünmesiyle azalır. */
+  _respond(p, o, n, last) {
+    const v = scratch.d.copy(p).sub(o), vn = v.dot(n); if (vn < 0) this.impact = Math.max(this.impact, -vn / STEP); v.addScaledVector(n, -vn); const vt = v.length(), mu = last ? 0.62 : 0.2, f = vt > 1e-9 ? Math.max(0, 1 - (mu * (Math.max(0, -vn) + G * STEP * STEP * 1.2) + 0.00004) / vt) : 0;
+    v.multiplyScalar(f).addScaledVector(n, vn < 0 ? -vn * 0.12 : Math.min(vn, 0.004)); o.copy(p).sub(v);
+  }
+
+  /** Noktalardan kemiklere. */
+  write() {
+    const P = this.p, rig = this.rig, J = rig.J, t = scratch; this._frames(); const qP = t.q.copy(this.rawP).multiply(this.offP), qC = t.q2.copy(this.rawC).multiply(this.offC);
+    const pel = this.pelvis; this._mid(pel).sub(t.a.copy(HIP_MID).applyQuaternion(qP)); rig.set(B.pelvis, pel, qP); const ch = t.b.copy(P[S]).add(P[S + 1]).multiplyScalar(0.5).sub(t.a.copy(SH_MID).applyQuaternion(qC)); rig.set(B.chest, ch, qC);
+    rig.carry(t.c, B.pelvis, BIND.spine); rig.carry(t.d, B.chest, BIND.spine); rig.set(B.spine, t.c.lerp(t.d, 0.45), t.q3.copy(qP).slerp(qC, 0.5)); const qH = t.q.copy(this.rawH).multiply(this.offH);
+    rig.carry(t.c, B.chest, BIND.neck); rig.set(B.neck, t.c, t.q3.copy(qC).slerp(qH, 0.45)); t.d.copy(SKULL).applyQuaternion(qH).negate().add(P[HEAD]); rig.carry(t.c, B.neck, BIND.head); rig.set(B.head, t.d.lerp(t.c, 0.6), qH); rig.carry(t.c, B.head, rig.bindPos[B.lids]); rig.set(B.lids, t.c, t.q3.setFromAxisAngle(t.a.set(1, 0, 0), 0.75).premultiply(qH));
+    const up = t.x.set(0, 1, 0).applyQuaternion(this.rawP), fr = t.y.set(0, 0, 1).applyQuaternion(this.rawP);
+    for (let s = 0; s < 2; s++) {
+      J.S[s].copy(P[S + s]); J.E[s].copy(P[E + s]); J.W[s].copy(P[W + s]); J.H[s].copy(P[H + s]); J.K[s].copy(P[K + s]); J.A[s].copy(P[A + s]);
+      this._pole(this.armPole[s], P[S + s], P[E + s], P[W + s], null); J.armPole[s].copy(this.armPole[s]); frameYZ(t.q, t.a.copy(P[W + s]).sub(P[E + s]), t.b.copy(this.armPole[s]).negate()); t.q.multiply(this.offHand[s]); this.hq = (this.hq || new Quaternion()).copy(t.q); rig.armJoints(s, this.hq); rig.hand(s, CURL, 0.3, 0.2);
+      this._front(t.n, t.a.copy(P[K + s]).sub(P[H + s]).normalize(), up, fr); this._pole(this.legPole[s], P[H + s], P[K + s], P[A + s], t.n); J.legPole[s].copy(this.legPole[s]); frameYZ(t.q, t.a.copy(P[T + s]).sub(P[A + s]), t.b.copy(P[K + s]).sub(P[A + s])); this.hq.copy(t.q).multiply(FOOT0); rig.legJoints(s, this.hq, 0.1);
+    }
+  }
+  /** Bükülme yönü; uzuv düzken eski yönü (ya da ipucunu) korur, böylece kemik ani dönmez. */
+  _pole(out, a, m, b, hint) {
+    const t = scratch, d = t.c.copy(b).sub(a), l = d.lengthSq() || 1, e = t.d.copy(m).sub(a); e.addScaledVector(d, -e.dot(d) / l); const n = e.length(), k = clamp((n - 0.015) / 0.06, 0, 1); if (hint) out.lerp(hint, 0.25); if (n > 1e-5) out.lerp(e.multiplyScalar(1 / n), k);
+    out.addScaledVector(d, -out.dot(d) / l); if (out.lengthSq() < 1e-6) out.set(0, 0, 1).addScaledVector(d, -d.z / l); return out.normalize();
+  }
+}

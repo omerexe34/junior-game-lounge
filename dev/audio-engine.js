@@ -1,0 +1,27 @@
+import { createBus } from '../src/core/events.js'; import { createEngine } from '../src/audio/audio.js'; import { sheet, draw } from './audio-draw.js';
+/** Bütün ses motorunu OfflineAudioContext ile işler: görünüm 0 vuruşlar, 1-2 sürüş senaryoları, 3 müzik. Tepe/RMS/NaN raporlar. */
+const SR = 44100, FPS = 60, base = () => ({ mode: 'ride', pos: { x: 0, y: 20, z: 20 }, vel: { x: 0, y: 0, z: 8, length: () => 8 }, yaw: 0, speed: 8, grounded: true, airborne: false, mat: 'cobble', onStairs: false, brake: 0, pedaling: false, skid: 0, compF: 0.2, compR: 0.2, crank: 0, walk: { speed: 0, grounded: true } });
+export async function render(sec, frame, { sound = 0.8, music = 0, seed = 5, hour = 17 } = {}) {
+  const ctx = new OfflineAudioContext(2, Math.round(sec * SR), SR), bus = createBus(), state = { vol: { sound, music }, helmet: true, hour, seed }, E = createEngine(ctx, bus, state), P = base(), view = { hour: 17 }; E.M.warm(1e9); let maxV = 0;
+  const upd = i => { const t = i / FPS; frame(t, P, bus, E); P.vel.z = P.speed; P.crank += 0.15; E.update(1 / FPS, { player: P, view, paused: !!P.paused }); maxV = Math.max(maxV, E.M.voices); };
+  upd(0); for (let i = 1; i < sec * FPS - 1; i++) ctx.suspend(i / FPS).then(() => { upd(i); ctx.resume(); });
+  const b = await ctx.startRendering(), d = b.getChannelData(0), e = b.getChannelData(1); let pk = 0, s = 0, bad = 0; for (let i = 0; i < d.length; i++) { const v = Math.max(Math.abs(d[i]), Math.abs(e[i])); if (!Number.isFinite(d[i] + e[i])) bad++; if (v > pk) pk = v; s += d[i] * d[i]; }
+  return { d, pk, rms: 20 * Math.log10(Math.sqrt(s / d.length) + 1e-9), bad, maxV };
+}
+const at = (t, a) => t >= a && t < a + 1 / FPS - 1e-6;
+const RIDE = {
+  'asfalt 0-14 m/s serbest': [5, (t, P) => { P.mat = 'asphalt'; P.speed = t * 2.8; }], 'parke 0-12': [5, (t, P) => { P.speed = t * 2.4; }], 'taş 4 -> 11': [4, (t, P) => { P.mat = 'stone'; P.speed = t < 2 ? 4 : 11; }], 'ahşap 6': [3, (t, P) => { P.mat = 'wood'; P.speed = 6; }],
+  'toprak pedal 7': [3, (t, P) => { P.mat = 'dirt'; P.speed = 7; P.pedaling = true; }], 'çakıl 9': [3, (t, P) => { P.mat = 'gravel'; P.speed = 9; }], 'çim 6': [3, (t, P) => { P.mat = 'grass'; P.speed = 6; }], 'metal 8': [3, (t, P) => { P.mat = 'metal'; P.speed = 8; }],
+  'merdiven 8': [3, (t, P) => { P.mat = 'stone'; P.speed = 8; P.onStairs = true; }], 'merdiven 3': [3, (t, P) => { P.mat = 'stone'; P.speed = 3; P.onStairs = true; }], 'fren 10->0': [3.4, (t, P) => { P.mat = 'asphalt'; P.speed = Math.max(0, 10 - t * 3.2); P.brake = t > 0.2 ? 1 : 0; }], 'kayma': [3, (t, P) => { P.mat = 'asphalt'; P.speed = 9; P.skid = t > 0.5 && t < 2 ? 1 : 0; }],
+  'zıpla-uç-in (10 m/s vuruş)': [4, (t, P, bus) => { P.mat = 'stone'; P.speed = 10; const a = t > 1 && t < 2.2; P.airborne = a; P.grounded = !a; if (at(t, 1)) { bus.emit('jump', { k: 1 }); bus.emit('takeoff', { vel: P.vel }); } if (at(t, 2.2)) { bus.emit('land', { airTime: 1.2, impact: 10, quality: 'clean' }); P.compF = P.compR = 1; } else P.compF = P.compR = 0.2; }],
+  'kaza': [4, (t, P, bus) => { P.mat = 'stone'; if (at(t, 0.5)) { bus.emit('crash', { impact: 9 }); P.mode = 'crash'; } P.speed = t < 0.5 ? 9 : 9 * Math.exp(-(t - 0.5) * 1.6); }], 'rüzgâr 21 uçuş': [3, (t, P) => { P.speed = 21; P.airborne = true; P.grounded = false; }], 'yürü-koş': [4, (t, P) => { P.mode = 'walk'; P.speed = 0; P.walk.speed = t < 2 ? 2.7 : 5.6; P.walk.run = t > 2; }],
+  'sahil ortam': [8, (t, P) => { P.speed = 0; P.pos.z = 172; P.pos.y = 2.4; }], 'dağ ortam': [8, (t, P) => { P.speed = 0; P.pos.z = -300; }], 'kasaba ortam': [8, (t, P) => { P.speed = 0; P.pos.x = -20; P.pos.z = 14; }], 'gece dağ': [6, (t, P) => { P.speed = 0; P.pos.z = -300; }, { hour: 22 }],
+  'en yoğun an + müzik': [8, (t, P, bus) => { P.speed = 15; P.onStairs = t % 3 < 1.4; P.brake = 0; if (at(t, 1.5) || at(t, 4.5)) bus.emit('land', { airTime: 1.2, impact: 12, quality: 'sketchy' }); if (at(t, 1.6)) bus.emit('transfer', { chain: 2 }); if (at(t, 1.7)) bus.emit('level', {}); if (at(t, 1.7)) bus.emit('money', { amount: 5000 }); if (at(t, 5)) bus.emit('mission', { state: 'win', medal: 'gold' }); if (at(t, 5.1)) bus.emit('crash', { impact: 14 }); }, { music: 1, sound: 1 }],
+};
+const log = (n, r) => console.log(`${r.bad ? 'NaN! ' : ''}${n.padEnd(28)} tepe ${r.pk.toFixed(3)} rms ${r.rms.toFixed(1)} dB ses ${r.maxV}`);
+export default async function ({ view }) {
+  const g = sheet(960, 600), grid = async (list, cols, rows) => { let i = 0; for (const [n, s, f, o] of list) { const r = await render(s, f, o); log(n, r); draw(g, r.d, SR, (i % cols) * 960 / cols + 2, Math.floor(i / cols) * 600 / rows + 2, Math.floor(960 / cols) - 4, Math.floor(600 / rows) - 4, `${n} pk${r.pk.toFixed(2)} ${r.rms.toFixed(0)}dB`); i++; } };
+  if (view === 0) { const names = []; await render(0.1, (t, P, b, E) => { if (!names.length) names.push(...Object.keys(E.shots)); }); await grid(names.map(n => [n, 1.6, (t, P, b, E) => { P.speed = 0; P.paused = false; P.pos.x = 1e4; if (at(t, 0.05)) E.shots[n](); }]), 8, Math.ceil(names.length / 8)); }
+  const R = Object.entries(RIDE).map(([n, a]) => [n, ...a]); if (view === 1) await grid(R.slice(0, 12), 3, 4); if (view === 2) await grid(R.slice(12), 3, 3);
+  if (view === 3) await grid([0, 0.5, 1].map(k => ['müzik aksiyon ' + k, 24, (t, P, b, E) => { P.speed = k * 16; P.paused = !k; E.M.world.value = 0; if (at(t, 0) || at(t, 12)) console.log(JSON.stringify(E.music.state)); }, { music: 0.7, sound: 0.0001, seed: 11 + k * 10 }]), 1, 3);
+}

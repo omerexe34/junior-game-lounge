@@ -1,0 +1,30 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { createBus } from '../src/core/events.js';
+import { ITEMS, DEFAULT_LOADOUT } from '../src/data/catalog.js';
+import { createStore, repairSave, levelForXp, xpForLevel, lira, statRows, SAVE_KEY } from '../src/game/store.js';
+const mem = (init = {}) => { const m = { ...init }; return { m, writes: 0, getItem: k => (k in m ? m[k] : null), setItem(k, v) { this.writes++; m[k] = String(v); }, removeItem(k) { delete m[k]; } }; };
+const mk = o => { const bus = createBus(), ev = []; for (const t of ['money', 'level', 'buy', 'equip', 'setting', 'reset']) bus.on(t, d => ev.push([t, d])); return { ev, s: createStore(bus, o) }; };
+
+test('yeni kayıt: 1500 ₺, bedava parçalar, varsayılan donanım', () => { const { s } = mk({ storage: null }); assert.equal(s.data.money, 1500); assert.equal(s.data.level, 1); assert.deepEqual(s.data.loadout, DEFAULT_LOADOUT); for (const i of ITEMS) assert.equal(s.owned(i.id), !i.price); });
+test('satın alma: para, seviye, sahiplik, bilinmeyen', () => {
+  const { s, ev } = mk({ storage: null }); assert.equal(s.buy('yok').code, 'unknown'); assert.equal(s.buy('toString').code, 'unknown'); assert.equal(s.buy('marti').code, 'owned'); assert.equal(s.buy('kartal').code, 'level'); const r = s.buy('he_ff'); assert.equal(r.code, 'money'); assert.match(r.reason, /1\.100 ₺/); assert.equal(s.data.money, 1500);
+  assert.ok(s.buy('he_yarim').ok); assert.equal(s.data.money, 800); assert.equal(s.buy('he_yarim').ok, false); assert.equal(s.data.money, 800); assert.deepEqual(ev.map(e => e[0]), ['money', 'buy']); assert.equal(s.data.stats.spent, 700);
+  assert.equal(s.equip('he_dh'), false); assert.equal(s.equip('he_yarim'), true); assert.equal(s.data.loadout.helmet, 'he_yarim'); s.equip('he_yarim'); assert.equal(ev.filter(e => e[0] === 'equip').length, 1);
+});
+test('para eksiye düşmez, geçersiz tutar yok sayılır', () => { const { s } = mk({ storage: null }); s.money(-99999); assert.equal(s.data.money, 0); s.money(NaN); s.money(Infinity); s.money('5'); assert.equal(s.data.money, 0); s.money(12.4); assert.equal(s.data.money, 12); });
+test('seviye eğrisi ve çoklu atlama', () => { for (let l = 1; l < 50; l++) { assert.equal(levelForXp(xpForLevel(l)), l); if (l > 1) assert.equal(levelForXp(xpForLevel(l) - 1), l - 1); } const { s, ev } = mk({ storage: null }); s.xp(1600); assert.equal(s.data.level, 3); assert.deepEqual(ev.map(e => e[1].level), [2, 3]); assert.ok(s.xpK() > 0 && s.xpK() < 1); s.xp(-50); assert.equal(s.data.xp, 1600); });
+test('kaydet ve yükle', () => { const st = mem(), { s } = mk({ storage: st }); s.buy('gl_siyah'); s.equip('gl_siyah'); s.xp(700); s.setting('sound', 0.3); s.data.best.a = 12.5; s.save(); const { s: t } = mk({ storage: st }); assert.deepEqual(JSON.parse(JSON.stringify(t.data)), JSON.parse(JSON.stringify(s.data))); });
+test('bozuk kayıt: oyun açılır, eski metin yedeklenir', () => { for (const bad of ['{"v":1,"mon', 'null', '[]', '7', '"x"']) { const st = mem({ [SAVE_KEY]: bad }), { s } = mk({ storage: st }); assert.equal(s.data.money, 1500); } const st = mem({ [SAVE_KEY]: '{bozuk' }); mk({ storage: st }); assert.equal(st.m[SAVE_KEY + '.bozuk'], '{bozuk'); });
+test('eksik ve sahte alanlar onarılır, silinmiş ürünler temizlenir', () => {
+  const d = repairSave({ money: 'çok', xp: 5200, level: 99, owned: ['keci', 'eski_bisiklet', 3, 'keci', '__proto__'], loadout: { bike: 'keci', helmet: 'he_dh', brakes: 'keci', tires: 'yok' }, done: { a: 2, b: 'x', c: null }, best: [], found: [1, 1, -2, 2.5, 'a', 7], ghosts: { r: { o: [0, 0, 0], d: 'AAAA' }, k: 5 }, stats: { dist: -5, air: 2, combo: null }, settings: { sound: 9, invert: true, quality: 'low', hour: NaN, x: {} } });
+  assert.equal(d.money, 1500); assert.equal(d.level, 5); assert.ok(d.owned.includes('keci') && d.owned.includes('marti') && !d.owned.includes('eski_bisiklet')); assert.equal(new Set(d.owned).size, d.owned.length);
+  assert.deepEqual([d.loadout.bike, d.loadout.helmet, d.loadout.brakes, d.loadout.tires], ['keci', 'he_bere', 'br_tel', 'ti_std']); assert.deepEqual(d.done, { a: 2 }); assert.deepEqual(d.found, [1, 7]); assert.deepEqual(Object.keys(d.ghosts), ['r']); assert.equal(d.stats.dist, 0); assert.equal(d.stats.air, 2); assert.equal(d.stats.combo, 0);
+  assert.deepEqual([d.settings.sound, d.settings.invert, d.settings.quality, d.settings.hour, 'x' in d.settings], [1, true, 'low', 17, false]);
+});
+test('depolama hata verirse bellekte sürer; kota dolunca hayaletler feda edilir', () => {
+  const err = { getItem() { throw Error('yasak'); }, setItem() { throw Error('yasak'); }, removeItem() {} }, { s } = mk({ storage: err }); s.money(100); assert.equal(s.data.money, 1600); assert.equal(s.save(), false);
+  const st = mem(), lim = { ...st, getItem: st.getItem, setItem(k, v) { if (v.length > 4000) throw Error('kota'); st.m[k] = v; } }, { s: q } = mk({ storage: lim }); q.data.ghosts.a = { o: [0, 0, 0], d: 'x'.repeat(9000) }; q.money(1); assert.equal(q.save(), true); assert.equal(JSON.parse(st.m[SAVE_KEY]).money, 1501);
+});
+test('otomatik kayıt seyreltilir', async () => { const st = mem(), { s } = mk({ storage: st, autosave: 20 }); for (let i = 0; i < 200; i++) s.money(1); assert.equal(st.writes, 0); await new Promise(r => setTimeout(r, 60)); assert.equal(st.writes, 1); assert.equal(JSON.parse(st.m[SAVE_KEY]).money, 1700); });
+test('sıfırlama ayarları ve nesne kimliğini korur, donanım olayı yayar', () => { const { s, ev } = mk({ storage: null }), d = s.data; s.money(5000); s.buy('he_ff'); s.equip('he_ff'); s.setting('sens', 2); ev.length = 0; s.reset(); assert.equal(s.data, d); assert.equal(d.money, 1500); assert.equal(d.settings.sens, 2); assert.equal(d.loadout.helmet, 'he_bere'); assert.deepEqual(ev.map(e => e[0]), ['reset', 'equip']); });
+test('metin biçimleri', () => { assert.equal(lira(1234567), '1.234.567 ₺'); assert.equal(lira(-950), '-950 ₺'); const { s } = mk({ storage: null }); for (const r of statRows(s.data)) assert.ok(r.label && r.value); });

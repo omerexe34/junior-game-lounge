@@ -1,0 +1,78 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { buildHeadless, fly } from '../dev/town-headless.mjs';
+import { createKit } from '../src/world/kit.js';
+import { GATES } from '../src/world/layout.js';
+import { ROADS, ROAD, STAIRS, LINES, LEVEL, layoutStair, roadDist } from '../src/world/town-plan.js';
+import { planHouses } from '../src/world/town-houses.js';
+import { createWalker } from '../src/world/town-routes.js';
+const { ground, town } = buildHeadless(createKit), o = {}, c = {};
+const near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m}: ${a.toFixed(2)} ~ ${b.toFixed(2)}`);
+const collect = (list, f) => { const bad = list.map(f).filter(Boolean); assert.deepEqual(bad, []); };
+
+test('kapı kotları yolla ve araziyle tutar', () => {
+  for (const [g, r] of [['mountainRoad', 0], ['parkRoad', 1], ['oliveRoad', 2]]) { const G = GATES[g], e = ROADS[r].pts.at(-1); near(e.x, G.x, 0.01, g); near(e.z, G.z, 0.01, g); near(e.y, G.y, 0.01, g); near(ground.terrainY(G.x, G.z), G.y, 0.3, g + ' arazi'); }
+});
+test('yol eğimi en çok %14, yüzey kesintisiz ve boş', () => {
+  for (const { pts } of ROADS) for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], l = Math.hypot(b.x - a.x, b.z - a.z); assert.ok(Math.abs(b.y - a.y) / l <= 0.14, `eğim ${JSON.stringify(b)}`);
+    for (const e of [-2.4, 0, 2.4]) { const x = b.x - (b.z - a.z) / l * e, z = b.z + (b.x - a.x) / l * e, y = ground.height(x, z, b.y + 0.6, o); if (x < 133) near(y, b.y, 0.45, `yol ${x.toFixed(0)},${z.toFixed(0)}`); ground.collide(x, z, 0.5, y + 0.3, y + 2.6, c); assert.ok(!c.hit, `yolda engel ${x.toFixed(1)},${z.toFixed(1)}`); }
+  }
+});
+test('merdiven uçları zemine oturur', () => {
+  assert.ok(new Set(STAIRS.map(s => s.name)).size >= 14);
+  collect(STAIRS, s => {
+    const f = s._parts[0], b = s.bottom, yaw = s.yaw || 0, top = ground.height(s.x - Math.sin(yaw) * 0.35, s.z - Math.cos(yaw) * 0.35, s.y + 0.5), bot = ground.height(b.x + Math.sin(b.yaw) * 0.35, b.z + Math.cos(b.yaw) * 0.35, b.y + 0.5);
+    return Math.abs(top - s.y) > f.rise + 0.02 || Math.abs(bot - b.y) > f.rise + 0.02 ? `${s.id} üst ${(top - s.y).toFixed(2)} alt ${(bot - b.y).toFixed(2)}` : null;
+  });
+  assert.ok(STAIRS.some(s => layoutStair(s).reduce((a, p) => a + (p.steps || 0), 0) >= 30));
+});
+test('evler yola, merdivene ve birbirine girmez', () => {
+  const H = planHouses(); assert.ok(H.length >= 60 && H.length <= 100, 'ev ' + H.length);
+  collect(H, h => { for (let a = -h.w / 2; a <= h.w / 2; a += 0.5) for (let b = -h.d / 2; b <= h.d / 2; b += 0.5) if (roadDist(h.x + a, h.z + b) < 0.4) return 'yolda ' + JSON.stringify(h);
+    for (const s of STAIRS) for (const p of s._parts) { const r = p.kind === 'fan' ? p.r : 0, cx = Math.abs(p.x - h.x), cz = Math.abs(p.z - h.z), n = Math.abs(Math.sin(p.yaw)), k = Math.abs(Math.cos(p.yaw)), hx = r || k * p.w / 2 + n * p.len / 2, hz = r || n * p.w / 2 + k * p.len / 2; if (cx < h.w / 2 + hx && cz < h.d / 2 + hz) return `${s.id} içinde ev ${h.x},${h.z}`; }
+    for (const q of H) if (q !== h && Math.abs(q.x - h.x) < (q.w + h.w) / 2 - 0.01 && Math.abs(q.z - h.z) < (q.d + h.d) / 2 - 0.01) return `iç içe ${h.x},${h.z}`; return null; });
+});
+test('dört iniş hattı tepeden limana engelsiz sürülür', () => {
+  for (const l of LINES) {
+    let y = ground.height(l.pts[0][0], l.pts[0][1], 52); assert.ok(y > 47);
+    for (let i = 1; i < l.pts.length; i++) {
+      const [ax, az] = l.pts[i - 1], [bx, bz] = l.pts[i], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.1);
+      for (let k = 1; k <= n; k++) {
+        const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, h = ground.height(x, z, y + 0.29); assert.ok(y - h < 0.34, `${l.id} hattında düşme ${(y - h).toFixed(2)} @${x.toFixed(1)},${z.toFixed(1)}`); y = h;
+        ground.collide(x, z, 0.4, y + 0.3, y + 1.8, c); assert.ok(!c.hit, `${l.id} hattında engel @${x.toFixed(1)},${z.toFixed(1)} y${y.toFixed(1)} kind${c.solid?.kind}`);
+      }
+    }
+    assert.ok(y < 3.2, l.id + ' limana inmedi ' + y);
+  }
+});
+test('transferler gerçek çarpışmayla iner', () => {
+  assert.ok(town.transfers.length >= 18); const limit = [0, 8, 9, 11.5, 12, 14];
+  for (const d of [1, 2, 3, 4, 5]) assert.ok(town.transfers.some(t => t.difficulty === d), 'zorluk ' + d);
+  collect(town.transfers, t => {
+    for (const k of [1, 1.1, 1.2, 1.35]) { const v = t.minSpeed * k, flat = fly(ground, t, v), hop = fly(ground, t, v, 3.8), good = r => r.ok && r.vn <= limit[t.difficulty]; if (!good(flat) && !good(hop)) return `${t.id} v${v.toFixed(1)}: düz ${flat.reason} vn${flat.vn?.toFixed(1)} | hop ${hop.reason} vn${hop.vn?.toFixed(1)}`; }
+    // İnişten sonra en az 8 m kaçış: ±60° yelpazede en az bir yön açık olmalı
+    const r = [fly(ground, t, t.minSpeed * 1.1), fly(ground, t, t.minSpeed * 1.1, 3.8)].find(q => q.ok); let clear = false;
+    for (let a = -60; a <= 60 && !clear; a += 10) { const w = t.from.yaw + a * Math.PI / 180; let y = r.y, ok = true; for (let s = 0.2; s <= 8 && ok; s += 0.2) { const x = r.x + Math.sin(w) * s, z = r.z + Math.cos(w) * s, h = ground.height(x, z, y + 0.29); if (y - h > 3.2 || h < 1) ok = false; y = h; ground.collide(x, z, 0.4, y + 0.3, y + 1.6, c); if (c.hit) ok = false; } clear = ok; }
+    return clear ? null : t.id + ': kaçış alanı yok';
+  });
+});
+test('veri listeleri eksiksiz', () => {
+  assert.ok(town.races.length >= 2); assert.equal(town.scoreZones.length, 4); assert.equal(town.deliveries.length, 8); assert.equal(town.simit.length, 24); assert.ok(town.walkPaths.length >= 12); assert.ok(town.zones.length >= 8); assert.ok(town.shuttleStops.length >= 3);
+  for (const r of town.races) for (let i = 1; i < r.points.length; i++) { const a = r.points[i - 1], b = r.points[i], d = Math.hypot(a.x - b.x, a.z - b.z); assert.ok(d >= 11.5 && d <= 31.5, `${r.id} kapı ${i} aralık ${d.toFixed(1)}`); }
+  for (const l of town.carPaths) l.points.forEach((p, i) => { near(ground.height(p.x, p.z, p.y + 0.5), p.y, 0.4, 'araç yolu ' + i); ground.collide(p.x, p.z, 0.9, p.y + 0.35, p.y + 2, c); assert.ok(!c.hit, `araç yolunda engel ${p.x.toFixed(1)},${p.z.toFixed(1)}`); });
+  collect(town.deliveries.concat(Object.values(town.places), town.shuttleStops, [town.spawn]), p => { ground.collide(p.x, p.z, 0.5, p.y + 0.3, p.y + 1.8, c); return c.hit ? `${p.name || 'spawn'} dolu` : null; });
+  collect(town.simit, (s, i) => (ground.inside(s.x, s.y, s.z) ? 'simit gömülü ' + i : null));
+});
+test('yayalar duvardan geçmez', () => {
+  town.walkPaths.forEach((p, n) => { for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], m = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) * 2); for (let k = 0; k <= m; k++) { const t = k / m, x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, y = a.y + (b.y - a.y) * t; ground.collide(x, z, 0.2, y + 0.62, y + 1.6, c); assert.ok(!c.hit, `rota ${n} @${x.toFixed(1)},${z.toFixed(1)}`); } } });
+});
+test('kapana kısılma yok: her boş hücreden dükkâna yürünür', () => {
+  const w = createWalker(ground, 0.4, 0.6), { W, D, hy, Z0 } = w, N = W * D, seen = new Uint8Array(N), s = w.idx(town.places.shop.x, town.places.shop.z), q = [s]; assert.ok(w.cell(s)); seen[s] = 1;
+  // Ters akış: j'den i'ye geçilebiliyorsa j kurtulur (0.7 m çıkılır ya da zıplanır, istenildiği kadar inilir)
+  while (q.length) { const i = q.pop(); for (const d of [1, -1, W, -W]) { const j = i + d; if (j < 0 || j >= N || seen[j] || !w.cell(j)) continue; if (hy[i] - hy[j] <= 0.72) { seen[j] = 1; q.push(j); } } }
+  const lost = []; for (let i = 0; i < N; i++) { const z = Z0 + Math.floor(i / W); if (!seen[i] && z > -108 && z < 176 && w.cell(i)) lost.push(i); }
+  // 1 m ızgaranın kaçırdığı tek hücrelik cepler hariç: 4 hücreden büyük kopuk ada olmamalı
+  const left = new Set(lost), isles = []; while (left.size) { const a = left.values().next().value, st = [a], g = []; left.delete(a); while (st.length) { const i = st.pop(); g.push(i); for (const d of [1, -1, W, -W]) if (left.has(i + d)) { left.delete(i + d); st.push(i + d); } } if (g.length > 4) isles.push(`${g.length} hücre @${-124 + a % W},${Z0 + Math.floor(a / W)} y${hy[a].toFixed(1)} .. ${-124 + g.at(-1) % W},${Z0 + Math.floor(g.at(-1) / W)}`); }
+  assert.deepEqual(isles, []);
+});
+void LEVEL; void ROAD;

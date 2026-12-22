@@ -23,7 +23,7 @@ import run from ${JSON.stringify(resolve(entry))};
 const view = window.__view, size = [${w}, ${h}];
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(${w}, ${h}); document.body.appendChild(renderer.domElement);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(50, ${w}/${h}, 0.05, 2000);
 try { const r = await run({ THREE, scene, camera, renderer, view, size });

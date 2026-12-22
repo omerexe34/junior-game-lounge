@@ -16,7 +16,7 @@ export async function createWorld({ scene, renderer, ground, quality, progress =
   const batch = new Batch(), kit = createKit({ scene, batch, ground, quality, mats }), ctx = { scene, batch, ground, quality, mats, kit, plans };
   await tick(0.35, 'Merdivenler diziliyor'); const a = town.build(ctx);
   await tick(0.6, 'Parkur kazılıyor'); const b = mountain.build(ctx);
-  await tick(0.8, 'Boya kuruyor'); batch.flush(scene, mats); kit.flush?.();
+  await tick(0.8, 'Boya kuruyor'); batch.flush(scene, mats); kit.flush?.(); env.setLamps?.(kit.lamps);
   const world = { env, mats, spawn: a.spawn, places: { ...b.places, ...a.places } };
   for (const k of LISTS) world[k] = [...(a[k] || []), ...(b[k] || [])];
   world.update = (dt, view) => { env.update(dt, view); a.update?.(dt, view); b.update?.(dt, view); kit.update?.(dt, view); };

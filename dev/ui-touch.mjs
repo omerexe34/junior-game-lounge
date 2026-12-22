@@ -1,0 +1,10 @@
+// Dokunmatik kumanda denemesi: iki parmak (yön + pedal), bakış, zıplama şarjı, bırakınca sıfırlanma, dolaşma.
+export default async function (h) {
+  const { page } = h; await h.load(); await h.eval(() => { const g = __game; g.manual(true); g.actions.play(); if (g.ui.screen) g.ui.close(); for (let i = 0; i < 8; i++) g.frame(0.05); });
+  const cdp = await page.context().newCDPSession(page), T = {}, send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: Object.entries(T).map(([id, [x, y]]) => ({ id: +id, x, y })) }), draw = n => h.eval(n => { for (let i = 0; i < n; i++) __game.frame(0.05); }, n);
+  const down = async (id, x, y) => { T[id] = [x, y]; await send('touchStart'); }, move = async (id, x, y) => { T[id] = [x, y]; await send('touchMove'); }, up = async id => { const [x, y] = T[id]; delete T[id]; await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, x, y }] }); };
+  const at = async t => { const b = await page.locator('.pad', { hasText: t }).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; }, st = () => h.eval(() => { const { steer, pitch, pedal, brake, jump } = __game.input.touch; return JSON.stringify({ steer: +(steer || 0).toFixed(2), pitch: +(pitch || 0).toFixed(2), pedal, brake, jump, hız: +Math.hypot(__game.P.vel?.x || 0, __game.P.vel?.z || 0).toFixed(1) }); });
+  const sy = h.h * 0.78; await down(1, h.w * 0.2, sy); await move(1, h.w * 0.2 + 34, sy); const p = await at('Pedal'); await down(2, ...p); await draw(20); h.log('yön+pedal', await st());
+  await page.screenshot({ path: `.preview/ui-touch-${h.w}.png` }); await up(1); await draw(2); h.log('yön bırakıldı', await st()); const j = await at('Zıpla'); await down(3, ...j); await draw(4); h.log('zıpla basılı', await st()); await up(3); await draw(2); await up(2); await draw(2); h.log('hepsi bırakıldı', await st());
+  await down(4, ...p); await draw(2); await h.eval(() => __game.ui.open('pause')); await draw(2); h.log('ekran açılınca', await st());
+}

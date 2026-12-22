@@ -26,19 +26,19 @@ const pickQuality = s => { const l = LEVELS[s] ? s : TOUCH ? (devicePixelRatio >
 async function boot() {
   const canvas = $('#game') || $('canvas'), root = $('#ui'), bus = createBus(), store = createStore(bus), quality = pickQuality(new URLSearchParams(location.search).get('q') || store.data.settings.quality);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.level !== 'low', powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = quality.shadows; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.info.autoReset = true;
+  renderer.shadowMap.enabled = quality.shadows; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = true;
   let dpr = Math.min(devicePixelRatio || 1, quality.dpr); renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight, false);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.12, 2600), ground = new Ground();
   const input = createInput(canvas, a => onAction(a)); input.enabled = false;
   let ui = null; const early = (p, t) => { const b = $('#load-bar'), l = $('#load-text'); if (b) b.style.transform = `scaleX(${p})`; if (l && t) l.textContent = t; };
   const world = await createWorld({ scene, renderer, ground, quality, progress: early });
-  const life = createLife({ scene, world, ground, quality, mats: world.mats });
+  const life = createLife({ scene, world, ground, quality, mats: world.mats, bus });
   const missions = createMissions({ scene, world, ground, store, bus });
-  world.env.setHour?.(store.data.settings.hour ?? 17.2);
+  missions.setTouch?.(TOUCH); world.env.setHour?.(store.data.settings.hour ?? 17.2);
   world.env.update(0.016, { camera, player: { pos: new THREE.Vector3(0, 0, 0) }, time: 0 }); const map = renderMap({ renderer, scene });
 
   // Oyuncu
-  const lo = store.data.loadout; let shown = lo; const bike = createBike(lo), rider = createRider(lo), vf = new THREE.Group(); vf.add(bike.group, rider.group); scene.add(vf);
+  const lo = store.data.loadout; let shown = lo; const bike = createBike(lo, { quality }), rider = createRider(lo), vf = new THREE.Group(); vf.add(bike.group, rider.group); scene.add(vf);
   for (const g of [bike.group, rider.group]) g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   const ph = createPhysics({ ground, bus, stats: () => deriveStats(store.data.loadout), geo: () => byId[store.data.loadout.bike].geo, obstacles: life.collide ? { collide: (...a) => life.collide(...a) } : null }), P = ph.player;
   const tricks = createTricks({ bus, player: P }), cam = createCamera({ camera, ground, input, reduced: REDUCED }), fx = createFx({ scene, renderer }), audio = createAudio(bus);

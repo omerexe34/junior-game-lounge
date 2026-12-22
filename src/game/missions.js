@@ -1,0 +1,222 @@
+import { TUTORIAL, milestones } from './missions-data.js';
+import { RACE_PAY, SIMIT_PAY, ZONE_PAY, chainPay, comboFatigue, comboPay, comboXp, levelGift, raceMedal, raceScale, simitPay, transferBase, transferPay, transferXp, zoneMedal } from './missions-econ.js';
+import { raceRun, zoneRun, deliveryRun, transferRun, behindGate } from './missions-modes.js';
+import { createGhostView } from './missions-ghost.js';
+import { createMarkers } from './markers.js';
+import { byId, ITEMS } from '../data/catalog.js';
+import { lira } from './store.js';
+
+const RUNS = { race: raceRun, zone: zoneRun, delivery: deliveryRun, transfer: transferRun };
+const CHAIN_TIME = 25, STEP_PATIENCE = 150, off = () => {};
+const NO_MARKERS = { gates: off, target: off, transferDone: off, simitGone: off, burst: off, update: off }, NO_GHOST = { load: off, hide: off, update: off };
+
+/** (x,y,z) noktası yaw'lı kutunun içinde mi? pad: yatay pay, dy: dikey pay (m). */
+export function inBox(b, p, pad = 0.9, dy = 1.2) {
+  const c = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0), x = p.x - b.x, z = p.z - b.z;
+  return Math.abs(p.y - b.y) <= dy && Math.abs(x * c - z * s) <= b.w / 2 + pad && Math.abs(x * s + z * c) <= b.d / 2 + pad;
+}
+
+/**
+ * Görevler, ödüller, öğretici ve dünya içi işaretler. scene verilmezse görselsiz çalışır (testler).
+ * Sözleşmedeki API'ye ek: startPoint(id), setTouch(bool), skipTutorial(), nextGoal, tutorial, milestones(), markers.
+ */
+export function createMissions({ scene = null, world, ground, store, bus, touch = globalThis.matchMedia?.('(hover: none) and (pointer: coarse)').matches ?? false }) {
+  const D = store.data, W = { transfers: world.transfers || [], races: (world.races || []).filter(r => r.points?.length > 1), zones: world.scoreZones || [], deliveries: world.deliveries || [], simit: world.simit || [], places: world.places || {}, stops: world.shuttleStops || [] };
+  const baker = W.places.simitci || W.places.cafe || W.deliveries[0] || null;
+  const markers = scene ? createMarkers({ scene, ground, ...W, simitci: W.deliveries.length > 1 ? baker : null }) : NO_MARKERS, ghost = scene ? createGhostView(scene) : NO_GHOST;
+  // Simidin gerçek yüksekliği (işaretler yere yakın olanları kaldırır)
+  const simit = markers.simit || W.simit.map(s => ({ x: s.x, y: s.y - ground.height(s.x, s.z, s.y + 0.5) < 0.7 ? s.y + 0.95 : s.y, z: s.z }));
+
+  /* ---- Görev listesi ---- */
+  const list = [], items = new Map();
+  // Aynı kimlik iki türde geçebilir (ör. "saatli" hem transfer hem bölge). Arayüz done[transfer] ve best[yarış/bölge] okur;
+  // sayaçlar bu yüzden ayrı anahtarda, çakışan transferin görev kimliği de ön ekli tutulur.
+  function add(it) { it.type = it.kind; it.key = it.kind === 'transfer' ? it.id : 'n:' + it.id; if (items.has(it.id)) it.id = it.kind + ':' + it.id; list.push(it); items.set(it.id, it); return it; }
+  const medalOf = { race: it => (D.best[it.id] == null ? 0 : raceMedal(it.src.times, D.best[it.id])), zone: it => (D.best[it.id] == null ? 0 : zoneMedal(it.src.target, D.best[it.id])) };
+  const live = { best: { get() { return D.best[this.id] ?? null; }, enumerable: true }, count: { get() { return D.done[this.key] || 0; }, enumerable: true }, medal: { get() { return medalOf[this.kind]?.(this) || 0; }, enumerable: true }, done: { get() { return this.kind === 'race' || this.kind === 'zone' ? this.medal > 0 : this.count > 0; }, enumerable: true } };
+  const def = o => add(Object.defineProperties(o, live));
+  for (const r of W.races) def({ id: r.id, kind: 'race', name: r.name, desc: r.desc, x: r.points[0].x, y: r.points[0].y, z: r.points[0].z, reward: Math.round(RACE_PAY.money[3] * raceScale(r)), at: behindGate(r.points[0], ground), src: r });
+  for (const z of W.zones) def({ id: z.id, kind: 'zone', name: z.name, desc: z.desc || '60 saniyede komboları bu alanda bankala.', x: z.x, y: z.y, z: z.z, reward: ZONE_PAY.money[3], at: { x: z.x, y: z.y, z: z.z, yaw: z.yaw || 0 }, src: z });
+  if (W.deliveries.length > 1 && baker) def({ id: 'teslimat', kind: 'delivery', name: 'Simit teslimatı', desc: 'Simitçiden al, soğumadan ve düşürmeden kapıya bırak.', x: baker.x, y: baker.y, z: baker.z, reward: 0, at: { x: baker.x, y: baker.y, z: baker.z, yaw: baker.yaw || 0 }, points: W.deliveries.filter(d => Math.hypot(d.x - baker.x, d.z - baker.z) > 5), src: baker });
+  for (const t of W.transfers) def({ id: t.id, kind: 'transfer', name: t.name, desc: t.desc, difficulty: t.difficulty || 1, x: t.from.x, y: t.from.y, z: t.from.z, reward: transferBase(t), at: null, src: t });
+
+  /* ---- Ortak durum ---- */
+  const last = { x: 0, y: 0, z: 0, set: false }, C = { pedal: 0, brake: 0, stairs: 0, hops: 0, tricks: 0, transfers: 0, shop: 0, bought: 0 }, tally = { transfers: 0, raceMedals: 0, raceGold: 0, zoneMedals: 0, simit: 0 };
+  let run = null, player = null, time = 0, traveled = false, slowT = 0, blipT = 0, blipDirty = true, isTouch = !!touch, goal = null, goalT = 0, stepT = 0, shopSeen = false;
+  const chain = { ids: [], t: 0 }, banked = [], goals = milestones({ transfers: W.transfers.length, races: W.races.length, zones: W.zones.length, simit: simit.length });
+  const say = (text, sub, kind = 'info') => bus.emit('toast', { text, sub: sub || undefined, kind });
+  const pay = (money, xp, why) => { if (money) store.money(money, why); if (xp) store.xp(xp); };
+
+  function count() {
+    tally.transfers = tally.raceMedals = tally.raceGold = tally.zoneMedals = 0; tally.simit = D.found.length;
+    for (const it of list) { if (it.kind === 'transfer') tally.transfers += +it.done; else if (it.kind === 'race') { const m = it.medal; tally.raceMedals += +(m > 0); tally.raceGold += +(m === 3); } else if (it.kind === 'zone') tally.zoneMedals += +it.done; }
+  }
+  function syncWorld() { // kayıttan işaretlere
+    D.found = D.found.filter(i => i < simit.length); W.transfers.forEach((t, i) => markers.transferDone(i, !!D.done[t.id])); simit.forEach((_, i) => markers.simitGone(i, D.found.includes(i))); C.bought = +(D.owned.some(id => byId[id].price > 0)); C.transfers = W.transfers.some(t => D.done[t.id]) ? 1 : 0; count(); goal = null; blipDirty = true;
+  }
+
+  /* ---- Görev yaşam döngüsü ---- */
+  const ctx = { store, bus, markers, ghost, ground, say, finish, fail, close };
+  function close() { run = null; markers.gates(null); ghost.hide(); blipDirty = true; goalT = 0; }
+  function start(id) {
+    const it = items.get(id); if (!it) return null; if (run) { if (run.free) close(); else abort(); }
+    if (it.kind === 'delivery' && !it.points.length) return null;
+    run = RUNS[it.kind](ctx, it); blipDirty = true; if (!run.free) bus.emit('mission', { state: 'start', id, name: it.name, kind: it.kind }); return run;
+  }
+  function finish({ money = 0, xp = 0, medal = null, ...rest }) {
+    const it = run.item; D.done[it.key] = it.count + 1; close(); pay(money, xp, it.name); const P = player?.pos; if (P) markers.burst(P.x, P.y + 1.8, P.z);
+    bus.emit('mission', { state: 'win', id: it.id, name: it.name, kind: it.kind, medal: medal || null, time: null, reward: money, ...rest }); if (rest.sub) say(it.name, rest.sub, 'good'); store.touch(); check();
+  }
+  function fail(reason) { const it = run.item; close(); bus.emit('mission', { state: 'fail', id: it.id, name: it.name, kind: it.kind, reason, medal: null, time: null, reward: 0 }); say(it.name, reason, 'bad'); store.touch(); }
+  /** Oyuncu kendisi bıraktı: ceza da ödül de yok. */
+  function abort() { if (!run) return; const it = run.item, quiet = run.free; close(); if (!quiet) { bus.emit('mission', { state: 'cancel', id: it.id, name: it.name, kind: it.kind }); say('Görev bırakıldı', it.name); } }
+
+  /* ---- Transfer ---- */
+  function onLand(e) {
+    if (e.quality === 'crash' || (player && player.mode === 'walk')) return;
+    store.stat('air', e.airTime || 0, 'max'); if (e.airTime > 0.3) store.stat('drop', Math.max(0, e.drop || 0), 'max'); if (e.quality === 'perfect') store.stat('perfect', 1); store.stat('tricks', e.tricks?.length || 0);
+    if (e.airTime > 0.25) C.hops = 1; if (!e.from || !(e.airTime > 0.22)) return;
+    let hit = null; for (const t of W.transfers) if (inBox(t.from, e.from) && inBox(t.to, e.pos, 0.9, 1.4) && (!hit || transferBase(t) > transferBase(hit))) hit = t;
+    if (hit) award(hit);
+  }
+  function award(t) {
+    const n = D.done[t.id] || 0, diff = t.difficulty || 1, first = n === 0, reward = transferPay(transferBase(t), n);
+    D.done[t.id] = n + 1; store.stat('transfers', 1); C.transfers = 1; markers.transferDone(W.transfers.indexOf(t), true);
+    if (time > chain.t) chain.ids.length = 0; let bonus = 0; // zincir: aynı transfer sayılmaz, zinciri de uzatmaz
+    if (!chain.ids.includes(t.id)) { chain.ids.push(t.id); chain.t = time + CHAIN_TIME; bonus = chainPay(diff, chain.ids.length); store.stat('chain', chain.ids.length, 'max'); }
+    pay(reward, transferXp(diff, n), t.name);
+    bus.emit('transfer', { id: t.id, name: t.name, reward, first, difficulty: diff, chain: chain.ids.length, bonus, points: first ? 200 + 100 * diff : 60 * diff });
+    if (bonus) { pay(bonus, 0, 'Transfer zinciri'); say(`${chain.ids.length} transfer art arda`, `+${lira(bonus)} zincir bonusu`, 'good'); }
+    run?.on?.('transfer', t); goalT = 0; blipDirty = true; check();
+  }
+
+  /* ---- Olaylar ---- */
+  bus.on('land', onLand);
+  bus.on('trick', e => { if (e?.id && !/^(stairs|manual|air|drop|perfect|tr_)/.test(e.id)) C.tricks = 1; });
+  bus.on('combo', e => {
+    if (e.state === 'bank' && e.total > 0) {
+      const p = player?.pos; let n = 0; for (let i = banked.length; i--;) { const b = banked[i]; if (time - b.t > 240) banked.splice(i, 1); else if (p && Math.hypot(b.x - p.x, b.z - p.z) < 25) n++; }
+      if (p) banked.push({ x: p.x, z: p.z, t: time }); const f = comboFatigue(n); store.stat('combo', e.total, 'max'); store.stat('combos', 1); pay(comboPay(e.total, f), comboXp(e.total, f), 'Kombo');
+    }
+    run?.on?.('combo', e);
+  });
+  bus.on('crash', e => { chain.ids.length = 0; run?.on?.('crash', e); });
+  bus.on('respawn', e => { if (e?.travel) traveled = true; run?.on?.('respawn', e); });
+  bus.on('buy', () => { C.bought = 1; check(); }); bus.on('equip', () => { slowT = 0; });
+  bus.on('level', e => { const g = levelGift(e.level); store.money(g, `Seviye ${e.level} sponsor zarfı`); goalT = 0; });
+  bus.on('ui-open', e => { if (e?.screen === 'shop') { C.shop = 1; shopSeen = true; } });
+  bus.on('reset', () => { if (run) close(); for (const k in C) C[k] = 0; chain.ids.length = 0; banked.length = 0; shopSeen = false; stepT = 0; syncWorld(); });
+
+  /* ---- Altın simit ---- */
+  function collect(p) {
+    const q = p.pos; if (p.mode === 'crash') return;
+    for (let i = 0; i < simit.length; i++) {
+      const s = simit[i], dy = s.y - q.y; if (dy < -1.1 || dy > 2.4 || taken[i]) continue;
+      // hızlı geçişte kareler arasında kaçmasın: son konumdan bu yana çizilen doğru parçasına uzaklık
+      const ax = last.set ? last.x : q.x, az = last.set ? last.z : q.z, dx = q.x - ax, dz = q.z - az, l2 = dx * dx + dz * dz, k = l2 > 1e-6 && l2 < 9 ? Math.min(1, Math.max(0, ((s.x - ax) * dx + (s.z - az) * dz) / l2)) : 1, ex = ax + dx * k - s.x, ez = az + dz * k - s.z;
+      if (ex * ex + ez * ez > 1.44) continue;
+      taken[i] = 1; D.found.push(i); const n = D.found.length, m = simitPay(n, simit.length); markers.simitGone(i); markers.burst(s.x, s.y, s.z, 'simit'); bus.emit('simit', { found: n, total: simit.length });
+      pay(m, SIMIT_PAY.xp, 'Altın simit'); say(`Altın simit ${n}/${simit.length}`, `+${lira(m)}`, 'good'); blipDirty = true; check();
+    }
+  }
+  const taken = new Uint8Array(simit.length), retake = () => { taken.fill(0); for (const i of D.found) taken[i] = 1; }; bus.on('reset', retake);
+
+  /* ---- Kilometre taşları ---- */
+  function check() {
+    count(); for (const m of goals) if (!D.done[m.id] && m.value(D, tally) >= m.goal) { D.done[m.id] = 1; pay(m.money, m.xp, m.name); bus.emit('milestone', { id: m.id, name: m.name, desc: m.desc, reward: m.money }); say(m.name, `${m.desc} +${lira(m.money)}`, 'good'); }
+  }
+
+  /* ---- Öğretici ---- */
+  const step = () => TUTORIAL[D.done.tutorial || 0] || null;
+  function advance(earned) { const s = step(); if (!s) return; D.done.tutorial = (D.done.tutorial || 0) + 1; stepT = 0; blipDirty = true; if (earned) pay(s.reward, 10, s.title); if (!step()) { goalT = 0; if (earned) say('Kasaba senin', 'Merdivenler, damlar, dağ: nereden istersen', 'good'); } store.touch(); }
+  function skipTutorial() { D.done.tutorial = TUTORIAL.length; stepT = 0; goalT = 0; blipDirty = true; store.touch(); }
+  function teach(dt, p) {
+    if (p.pedaling) C.pedal += dt; if (p.brake > 0.3 && Math.abs(p.speed) > 0.5) C.brake += dt; if (p.onStairs && p.vel.y < 0) C.stairs -= p.vel.y * dt;
+    const s = step(); if (!s) return; if (s.p(C) >= 1) return advance(true);
+    if (!run && p.speed > 1 && (stepT += dt) > STEP_PATIENCE) advance(false); // takılan ya da ilgilenmeyen oyuncuyu sonsuza dek bekletme
+  }
+  /** Adımın yeri: en yakın gerçek merdivenin tepesi, en kolay transfer ya da dükkân. */
+  const spots = {
+    shop: () => W.places.shop,
+    transfer: () => spotTransfer,
+    stairs: () => spotStairs,
+  };
+  const spawn = world.spawn || { x: 0, y: 0, z: 0 }, distTo = (a, b) => Math.hypot(a.x - b.x, a.z - b.z) + 2 * Math.abs((a.y || 0) - (b.y || 0));
+  const spotTransfer = W.transfers.reduce((b, t) => { const k = (t.difficulty || 1) * 120 + distTo(t.from, spawn); return !b || k < b.k ? { k, x: t.from.x, y: t.from.y, z: t.from.z } : b; }, null);
+  const spotStairs = (ground.solids || []).reduce((b, s) => { if (s.kind !== 2 || s.yHigh - s.yLow < 1.5 || s.hw < 1) return b; const o = { x: s.x + s.s * (s.hd + 1), y: s.yHigh, z: s.z + s.c * (s.hd + 1) }; o.k = distTo(o, spawn); return !b || o.k < b.k ? o : b; }, null);
+
+  /* ---- Sıradaki hedef ---- */
+  function pickGoal(p) {
+    const P = p.pos, G = { title: 'Sıradaki hedef', sub: '', x: null, y: null, z: null, id: null, kind: null }; let best = 1e9;
+    const offer = (it, cost, sub) => { cost += Math.hypot(it.x - P.x, it.z - P.z) + 2.5 * Math.max(0, it.y - P.y); if (cost < best) { best = cost; G.sub = sub; G.x = it.x; G.y = it.y; G.z = it.z; G.id = it.id; G.kind = it.kind; } };
+    const bike = !shopSeen && W.places.shop && ITEMS.filter(i => i.slot === 'bike' && i.price > byId[D.loadout.bike].price && !store.owned(i.id) && store.canBuy(i.id).ok).pop();
+    if (bike) { G.sub = `${bike.name} artık cebine göre`; const s = W.places.shop; G.x = s.x; G.y = s.y; G.z = s.z; G.id = 'shop'; G.kind = 'shop'; return G; }
+    const skill = 1 + D.level * 0.5;
+    for (const it of list) {
+      if (it.kind === 'transfer' && !it.done) offer(it, Math.max(0, it.difficulty - skill) * 250, `Transfer: ${it.name}, ${lira(it.reward)}`);
+      else if (it.kind === 'race') { const m = it.medal; if (m < 3) offer(it, 60 + m * 220, m ? `${it.name}: ${['', 'gümüş', 'altın'][m]} seni bekliyor` : `Yarış: ${it.name}`); }
+      else if (it.kind === 'zone') { const m = it.medal; if (m < 3) offer(it, 60 + m * 220, m ? `${it.name}: ${['', 'gümüş', 'altın'][m]} seni bekliyor` : `Puan bölgesi: ${it.name}`); }
+      else if (it.kind === 'delivery') offer(it, 420, 'Simitçi teslimat için birini arıyor');
+    }
+    return G.id ? G : null;
+  }
+
+  /* ---- Etkileşimler: nesneler bir kez kurulur, prompt() yalnız seçer ---- */
+  const open = screen => () => bus.emit('ui-open', { screen }), spotsNear = [], spot = (o, r, text, fn, rank = 0) => { if (o) spotsNear.push({ x: o.x, y: o.y, z: o.z, r, rank, out: { text, run: fn } }); };
+  spot(W.places.shop, 5, 'Dükkâna gir', open('shop')); spot(W.places.garage, 5, 'Garaja gir', open('garage'));
+  for (const s of W.stops) spot(s, 5, 'Servise bin', open('map')); if (W.places.shuttle && !W.stops.some(s => Math.hypot(s.x - W.places.shuttle.x, s.z - W.places.shuttle.z) < 8)) spot(W.places.shuttle, 5, 'Servise bin', open('map'));
+  for (const it of list) {
+    if (it.kind === 'delivery') spot(it, 5, 'Simit teslimatı al', () => start(it.id));
+    if (it.kind === 'race') { spot(it, 7, `${it.name}: yarışa gir`, () => start(it.id), 1); spotsNear.at(-1).race = it.id; spotsNear.at(-1).again = { text: 'Baştan başla', run: () => { if (run) close(); start(it.id); } }; }
+    if (it.kind === 'zone') spot(it, Math.min(9, it.src.r), `${it.name}: 60 saniye başlat`, () => start(it.id), 2);
+  }
+  function prompt(p) {
+    if (!p || p.mode === 'crash' || (p.airborne ?? !p.grounded) || Math.abs(p.speed) > 9) return null; const busy = run && !run.free, P = p.pos; let b = null, bd = 1e9;
+    for (const s of spotsNear) {
+      if (busy && !(s.race === run.item.id && run.phase === 'run' && run.time > 4)) continue; const d = Math.hypot(P.x - s.x, P.z - s.z); if (d > s.r || Math.abs(P.y - s.y) > 3) continue;
+      const k = d + s.rank * 4; if (k < bd) { bd = k; b = s; }
+    }
+    return b && (busy ? b.again : b.out);
+  }
+
+  /* ---- Gösterge ---- */
+  const O = { title: '', sub: '', time: null, progress: null, x: null, y: null, z: null, kind: '' };
+  function hud() {
+    if (run) { O.kind = run.item.kind; run.hud(O); return O; }
+    const s = step(); O.time = O.progress = null;
+    if (s) { const at = s.at && spots[s.at]?.(); O.kind = 'tutorial'; O.title = s.title; O.sub = isTouch ? s.touchText : s.text; O.progress = Math.min(1, s.p(C)); O.x = at ? at.x : null; O.y = at ? at.y : null; O.z = at ? at.z : null; return O; }
+    if (!goal) return null; O.kind = 'goal'; O.title = goal.title; O.sub = goal.sub; O.x = goal.x; O.y = goal.y; O.z = goal.z; return O;
+  }
+  let B = [];
+  function buildBlips() {
+    B = []; const put = (o, type, label, done = false) => o && B.push({ x: o.x, z: o.z, type, label, done });
+    if (run && !run.free) return; // görevdeyken harita sade: yalnız hedef (objective) görünür
+    for (const it of list) if (it.kind === 'transfer') { if (!it.done) put(it, 'transfer', it.name); } else put(it, { race: 'race', zone: 'score', delivery: 'cafe' }[it.kind], it.name, it.medal === 3);
+    put(W.places.shop, 'shop', 'Dükkân'); put(W.places.garage, 'garage', 'Garaj'); for (const s of W.stops) put(s, 'shuttle', s.name);
+    const p = player?.pos; if (p) simit.forEach((s, i) => { if (!taken[i] && Math.hypot(s.x - p.x, s.z - p.z) < 45) put(s, 'simit', 'Altın simit'); });
+  }
+  function blips() { if (blipDirty) { blipDirty = false; blipT = 1; buildBlips(); } return B; }
+
+  function update(dt, p) {
+    player = p; time += dt; const P = p.pos, moved = last.set ? Math.hypot(P.x - last.x, P.y - last.y, P.z - last.z) : 0, jump = moved > 3 && (traveled || moved > 60) ? moved : 0; traveled = false;
+    if (jump) last.set = false; store.stat('time', dt); if (p.mode === 'ride' && !p.airborne) store.stat('topSpeed', Math.abs(p.speed) * 3.6, 'max');
+    collect(p); teach(dt, p); run?.update(dt, p, jump);
+    if ((slowT -= dt) <= 0) { slowT = 1; check(); } if ((blipT -= dt) <= 0) blipDirty = true;
+    if (!run && !step() && (goalT -= dt) <= 0) { goalT = 6; const g = pickGoal(p); if (!(goal && g && g.id !== goal.id && goal.kind !== 'shop' && still(goal))) goal = g; }
+    markers.update(dt, time, p); last.x = P.x; last.y = P.y; last.z = P.z; last.set = true;
+  }
+  /** Öneri yapılana ya da çok uzaklaşılana kadar değişmesin. */
+  const still = g => { const it = items.get(g.id); return it && !(it.kind === 'transfer' && it.done) && it.kind !== 'delivery' && !(it.medal === 3) && player && Math.hypot(g.x - player.pos.x, g.z - player.pos.z) < 160; };
+
+  syncWorld(); retake();
+  return {
+    list, update, start, abort, hud, blips, prompt, skipTutorial, markers,
+    get active() { return run ? { id: run.item.id, kind: run.item.kind, name: run.item.name, phase: run.phase, run } : null; },
+    get tutorial() { const s = step(); return s ? { i: D.done.tutorial || 0, n: TUTORIAL.length, ...s, text: isTouch ? s.touchText : s.text } : null; },
+    get nextGoal() { return goal; },
+    startPoint: id => items.get(id)?.at || null,
+    setTouch(v) { isTouch = !!v; },
+    /** Kilometre taşları ekranı için: [{id,name,desc,k:0..1,done,reward}] */
+    milestones() { count(); return goals.map(m => ({ id: m.id, name: m.name, desc: m.desc, reward: m.money, done: !!D.done[m.id], k: D.done[m.id] ? 1 : Math.min(1, m.value(D, tally) / m.goal) })); },
+  };
+}

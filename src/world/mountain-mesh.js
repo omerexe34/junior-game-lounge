@@ -1,0 +1,57 @@
+import { clamp, lerp, noise2, smooth } from '../core/math.js';
+/** Hat şeritlerinin ağı. Aynı diziler hem batch.surface'a hem ground.addSurface'a gider. */
+const MAT = { trail: ['trail', 'trail'], floor: ['dirt', 'dirt'], table: ['trail', 'trail'], root: ['trail', 'trail'], plank: ['plank', 'wood'], roof: ['roofTile', 'tile'], rock: ['rock', 'rock'] };
+const ROAD = { road: 1, parkYol: 1, parkGiris: 1, parkDonus: 1, zeytinYol: 1, bagYolu: 1 };
+export const isRoad = T => !!ROAD[T.id];
+const COLS = [-1, -0.7, -0.36, 0, 0.36, 0.7, 1], ROADC = [-1, -0.62, 0, 0.62, 1], ROCKC = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
+/** Kaya bahçesi yüksekliği: köşeli, tekerin çıkabileceği (< 0.24 m) çıkıntılar. */
+const rockBump = (s, u) => { const a = noise2(s * 0.95 + 31, u * 1.25 + 7), b = noise2(s * 2.1 - 9, u * 2.3 + 40); return clamp((a - 0.42) * 0.55, 0, 0.17) + b * 0.06; };
+/** Ana yüzey (eteksiz). out: {pos, rows, cols, mat, phys} */
+export function mainMesh(T, p) {
+  const road = isRoad(T), cols = p.kind === 'rock' ? ROCKC : road ? ROADC : COLS, R = T.rows(p), n = cols.length, pos = new Float64Array(R.length * n * 3), o = {}, flat = T.isFlat(p.kind), hws = [];
+  for (let i = 0; i < R.length; i++) {
+    const s = R[i], hw = T.half(s), y = T.y(s); T.path.at(s, o); hws.push(hw); const e = p.kind === 'rock' ? smooth(0, 1.2, Math.min(s - p.s0, p.s1 - s)) : 0;
+    for (let k = 0; k < n; k++) { const u = cols[k] * hw, a = (i * n + k) * 3; pos[a] = o.x + o.tz * u; pos[a + 2] = o.z - o.tx * u; pos[a + 1] = y + T.cross(s, u, hw, flat) + (e ? e * rockBump(s, u) * (Math.abs(cols[k]) > 0.9 ? 1.2 : 1) : 0); }
+  }
+  const [mat, phys] = road ? ['gravel', 'gravel'] : MAT[p.kind]; return { T, p, pos, rows: R, hws, n, cols, mat, phys };
+}
+/** Dizin üretimi: u artışı SOLA, s artışı ileri; yüz yukarı baksın. */
+const quadIdx = (I, a, b, c, d) => I.push(a, b, c, a, c, d);
+/** Ağı eteklerle ve ~42 m'lik parçalarla son hâline getirir. terrain(x,z) arazinin son yüksekliği. */
+export function finishMesh(m, terrain) {
+  const { T, p, pos, rows, n, cols, mat, phys } = m, flat = T.isFlat(p.kind), o = {}, out = [], CH = 40;
+  const full = flat ? n : n + 4, V = new Float64Array(rows.length * full * 3), C = new Float32Array(rows.length * full * 3), U = new Float32Array(rows.length * full * 2);
+  for (let i = 0; i < rows.length; i++) {
+    const s = rows[i], hw = m.hws[i]; T.path.at(s, o); const lx = o.tz, lz = -o.tx;
+    const put = (k, x, y, z, u, c) => { const a = (i * full + k) * 3; V[a] = x; V[a + 1] = y; V[a + 2] = z; C[a] = c[0]; C[a + 1] = c[1]; C[a + 2] = c[2]; const b = (i * full + k) * 2; U[b] = u; U[b + 1] = s; };
+    const off = flat ? 0 : 2;
+    for (let k = 0; k < n; k++) { const a = (i * n + k) * 3; put(k + off, pos[a], pos[a + 1], pos[a + 2], cols[k] * hw, shade(T, p, s, cols[k], hw)); }
+    if (!flat) for (const sg of [-1, 1]) {
+      const e = (i * n + (sg < 0 ? 0 : n - 1)) * 3, ex = pos[e], ey = pos[e + 1], ez = pos[e + 2]; let w = 1.1, ty = 0;
+      for (let q = 0; q < 4; q++) { ty = terrain(ex + lx * sg * w, ez + lz * sg * w); w = clamp((ey - ty) * 1.12 + 0.35, 0.8, 4.2); }
+      ty = Math.min(terrain(ex + lx * sg * w, ez + lz * sg * w) - 0.22, ey - 0.12); const j = (noise2(s * 0.8, sg * 5) - 0.5) * 0.12, wm = w * 0.34, ym = lerp(ey, ty, 0.2) + 0.02 + j;
+      const k1 = sg < 0 ? 1 : full - 2, k0 = sg < 0 ? 0 : full - 1, d = [0.98, 0.98, 0.94], g = [1.02, 1.06, 0.98];
+      put(k1, ex + lx * sg * wm, Math.min(ym, ey + 0.05), ez + lz * sg * wm, sg * (hw + wm), d); put(k0, ex + lx * sg * w, ty, ez + lz * sg * w, sg * (hw + w), g);
+    }
+  }
+  for (let a = 0; a < rows.length - 1;) {
+    let b = a; while (b < rows.length - 1 && rows[b] - rows[a] < CH) b++;
+    if (rows[rows.length - 1] - rows[b] < 8) b = rows.length - 1;
+    const h = b - a + 1, P = V.slice(a * full * 3, (b + 1) * full * 3), I = [];
+    for (let i = 0; i < h - 1; i++) for (let k = 0; k < full - 1; k++) { const q = i * full + k; quadIdx(I, q, q + full, q + full + 1, q + 1); }
+    let g = { positions: Array.from(P), indices: I, uvs: Array.from(U.slice(a * full * 2, (b + 1) * full * 2)), colors: Array.from(C.slice(a * full * 3, (b + 1) * full * 3)), mat, phys };
+    if (p.kind === 'rock') g = facet(g); out.push(g); a = b;
+  }
+  return out;
+}
+function shade(T, p, s, q, hw) {
+  if (p.kind === 'plank' || p.kind === 'roof') { const v = 0.9 + noise2(Math.floor(s / 0.6) * 1.7, 3) * 0.2; return [v, v * 0.98, v * 0.95]; }
+  if (isRoad(T)) { const w = Math.abs(Math.abs(q * hw) - Math.min(1.25, hw * 0.5)), v = 1 - 0.13 * smooth(0.75, 0.2, w) + (noise2(s * 0.3, q * 2) - 0.5) * 0.14; return [v, v * 0.98, v * 0.94]; }
+  if (p.kind === 'rock') { const v = 0.82 + noise2(s * 0.9, q * 3) * 0.36; return [v, v * 0.97, v * 0.92]; }
+  const v = 1.04 - 0.2 * smooth(0.62, 0.08, Math.abs(q)) + (noise2(s * 0.45, q * 1.6 + 9) - 0.5) * 0.24; return p.kind === 'floor' ? [v, v, v] : [v, v * 0.985, v * 0.96];
+}
+/** Köşeli görünüm: her üçgene kendi köşeleri. */
+function facet(g) {
+  const P = [], U = [], C = [], I = []; for (const i of g.indices) { I.push(P.length / 3); P.push(g.positions[i * 3], g.positions[i * 3 + 1], g.positions[i * 3 + 2]); U.push(g.uvs[i * 2], g.uvs[i * 2 + 1]); C.push(g.colors[i * 3], g.colors[i * 3 + 1], g.colors[i * 3 + 2]); }
+  return { ...g, positions: P, uvs: U, colors: C, indices: I };
+}

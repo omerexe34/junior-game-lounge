@@ -1,0 +1,5 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { num, tl, upper, dist, clock } from '../src/ui/dom.js'; import { thumbSVG } from '../src/ui/thumbs.js'; import { ICON_NAMES, iconSVG } from '../src/ui/icons.js'; import { ITEMS } from '../src/data/catalog.js';
+test('sayı, para, süre ve uzaklık Türkçe yazılır', () => { assert.equal(num(12480), '12.480'); assert.match(tl(1500), /^1\.500\s?₺$/); assert.equal(upper('liman içi'), 'LİMAN İÇİ'); assert.equal(clock(67), '1:07,0'); assert.match(dist(72), /^72\s?m$/); assert.match(dist(1500), /^1,5\s?km$/); });
+test('her ürünün kendi kart resmi var', () => { const l = ITEMS; assert.ok(l.length > 30); const seen = new Set(); for (const i of l) { const s = thumbSVG(i.id); assert.match(s, /<svg|<g|<path/, i.id); assert.doesNotMatch(s, /undefined|NaN/, i.id); seen.add(s); } assert.ok(seen.size >= l.length * 0.95, `${seen.size}/${l.length}`); });
+test('simgeler eksiksiz çizilir', () => { for (const n of ICON_NAMES) assert.doesNotMatch(iconSVG(n), /undefined|NaN/, n); });

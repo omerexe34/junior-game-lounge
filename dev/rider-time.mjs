@@ -1,0 +1,6 @@
+// node dev/rider-time.mjs : ragdoll durma süresi, adım ve poz maliyeti
+import { Euler, Matrix4, Vector3 } from 'three'; import { Ground } from '../src/core/ground.js'; import { createRider } from '../src/models/rider.js'; import { createBike } from '../src/models/bike.js'; import { PRO_LOADOUT } from '../src/data/catalog.js';
+const g = new Ground(), b = createBike(PRO_LOADOUT, { lod: 1 }), r = createRider(PRO_LOADOUT), p = { dt: 1 / 60, mode: 'ride', bike: b, crouch: 0, fore: 0, grounded: true, speed: 8 }, times = []; g.setHeightmap({ x0: -99, z0: -99, cell: 99, nx: 3, nz: 3, data: new Float32Array(9) }); b.update({ dt: 0 });
+let t0 = performance.now(); for (let i = 0; i < 2000; i++) r.update(p); console.log('poz', ((performance.now() - t0) / 2000).toFixed(3), 'ms'); let ms = 0, n = 0;
+for (let k = 0; k < 24; k++) { r.startRagdoll({ matrix: new Matrix4().makeRotationFromEuler(new Euler(k * 0.1 - 1, k, k * 0.13 - 1.2)).setPosition(0, k % 4, 0), vel: new Vector3(k % 3 - 1, k % 5 - 2, 3 + k % 10), spin: 3 }); let t = 0; for (; t < 6; t += 1 / 60) { t0 = performance.now(); const q = r.updateRagdoll(1 / 60, g); ms += performance.now() - t0; n++; if (q.settled) break; } times.push(+t.toFixed(1)); r.stopRagdoll(); }
+console.log('ragdoll', (ms / n).toFixed(3), 'ms; durma s:', times.sort((a, c) => a - c).join(' '));
