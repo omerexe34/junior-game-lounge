@@ -1,0 +1,54 @@
+import * as THREE from 'three';
+import { clamp, damp, wrap } from '../core/math.js';
+import { byId } from '../data/catalog.js';
+import { createBike } from '../models/bike.js';
+import { createRider } from '../models/rider.js';
+
+/**
+ * Oyuncunun görünen hâli: bisiklet ve sürücü modeli, her karede fizik durumundan duruşa çevrilir; kazada ragdoll.
+ * vf: araç çerçevesi (docs/MIMARI.md). crashView: kazada kameranın izleyeceği sahte oyuncu durumu.
+ */
+export function createAvatar({ scene, ground, quality, player: P, loadout, cam, fx, isDemo }) {
+  const vf = new THREE.Group(), bike = createBike(loadout, { quality, game: true }), rider = createRider(loadout, { quality, game: true });
+  vf.add(bike.group, rider.group); scene.add(vf);
+  const rp = { dt: 0, mode: 'ride', bike, walk: P.walk }, bp = { dt: 0 }, low = new THREE.Vector3(), head = new THREE.Vector3(), m4 = new THREE.Matrix4();
+  const rag = new THREE.Vector3(), ragP = new THREE.Vector3(), ragV = new THREE.Vector3();
+  const crashView = { mode: 'crash', pos: rag, vel: P.vel, yaw: 0, pitch: 0, lean: 0, speed: 0, airTime: 0, grounded: true, airborne: false };
+  let steerVis = 0, doll = false, worn = loadout;
+
+  function home() { vf.add(rider.group); rider.group.position.set(0, 0, 0); rider.group.rotation.set(0, 0, 0); }
+  function endCrash() { doll = false; if (rider.group.parent !== vf) { rider.stopRagdoll?.(); home(); } A.settled = 0; }
+  function startCrash(matrix) {
+    vf.updateMatrixWorld(true); rider.group.removeFromParent(); rider.group.position.set(0, 0, 0); rider.group.quaternion.identity(); scene.add(rider.group);
+    doll = true; rider.startRagdoll({ matrix: matrix(m4), vel: P.vel.clone(), spin: 3, bike });
+  }
+  function ragdoll(dt) {
+    const r = rider.updateRagdoll(dt, ground); if (!r) return;
+    A.settled = r.settled ? A.settled + dt : 0; rag.set(r.x, r.y, r.z);
+    if (!(dt > 0) || isDemo()) return;
+    ragV.subVectors(rag, ragP).divideScalar(Math.max(dt, 1e-3)); ragP.copy(rag); const y = ground.height(rag.x, rag.z, rag.y + 0.4);
+    if (rag.y - y < 0.5 && ragV.lengthSq() < 900) fx.scrape(low.set(rag.x, y + 0.04, rag.z), ragV, P.mat, byId[worn.helmet].style === 'full', dt);
+  }
+
+  const A = {
+    vf, bike, rider, crashView, settled: 0, endCrash, startCrash,
+    dress(l) { worn = l; bike.apply(l); rider.apply(l); },
+    pose(dt) {
+      const walk = P.mode === 'walk', riding = P.mode === 'ride', hs = Math.abs(P.speed), T = P.trick;
+      steerVis = damp(steerVis, riding ? P.steer * clamp(0.62 - hs * 0.045, 0.1, 0.62) : 0, 14, dt);
+      if (walk) { vf.position.copy(P.bikePos); vf.rotation.set(-(P.bikePitch || 0), P.bikeYaw, 0.13, 'YXZ'); } else { vf.position.copy(P.pos); vf.quaternion.copy(P.quat); }
+      bp.dt = dt; bp.steer = steerVis + (T?.id === 'xup' ? T.k * 2.5 : 0) + (walk ? 0.45 : 0); bp.barspin = P.barspin; bp.whip = P.whip; bp.table = P.table; bp.crank = P.crank;
+      bp.wheelF = P.wheelF; bp.wheelR = P.wheelR; bp.compF = walk ? 0.12 : P.compF; bp.compR = walk ? 0.12 : P.compR; bp.brakeF = bp.brakeR = P.brake; bike.update(bp);
+      if (P.mode === 'crash') return ragdoll(dt);
+      if (doll) endCrash();
+      if (walk) { if (rider.group.parent !== scene) scene.add(rider.group); rider.group.position.copy(P.pos); rider.group.rotation.set(0, P.yaw, 0); } else if (rider.group.parent !== vf) home();
+      rp.dt = dt; rp.mode = P.mode; rp.crouch = P.crouch; rp.lean = P.lean; rp.steer = steerVis; rp.grounded = P.grounded; rp.airTime = P.airTime; rp.speed = hs; rp.trick = T; rp.impact = P.impact;
+      rp.fore = clamp(P.manual > 0.1 ? -P.manual : P.airborne ? clamp(-P.pitch, -0.5, 0.5) : clamp(P.pitch * 1.4 - P.brake * 0.5, -1, 1), -1, 1);
+      rp.pedaling = P.pedaling; rp.sprint = P.pedaling && hs < 7; rp.brake = P.brake; rp.look = clamp(wrap(cam.yaw - P.yaw) * 0.5, -0.8, 0.8); rp.idle = riding && hs < 0.3 && P.grounded;
+      rider.update(rp);
+    },
+    /** Kask kamerası için baş konumu (dünya) ya da null. */
+    headWorld() { if (!rider.headPos || P.mode !== 'ride') return null; head.copy(rider.headPos); return rider.group.parent === vf ? head.applyMatrix4(vf.matrixWorld) : head; },
+  };
+  return A;
+}
