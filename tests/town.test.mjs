@@ -91,7 +91,7 @@ test('çizim çarpışmayla örtüşür: bozuk üçgen, havada halka, görünmez
 test('yol kaplamasını arazi delmez', () => {
   const { ground: g, batch } = buildHeadless(), bad = [];
   for (const b of batch.bins.values()) if (['asphalt', 'cobble'].includes(b.mat)) for (let i = 0; i < b.i.length; i += 3) {
-    const v = [0, 1, 2].map(k => b.i[i + k] * 3), P = b.p; if (b.n[v[0] + 1] < 0.9) continue;
+    const v = [0, 1, 2].map(k => b.i[i + k] * 3), P = b.p, [ux, uy, uz] = [0, 1, 2].map(k => P[v[1] + k] - P[v[0] + k]), [wx, wy, wz] = [0, 1, 2].map(k => P[v[2] + k] - P[v[0] + k]), ny = uz * wx - ux * wz; if (ny < 0.9 * Math.hypot(uy * wz - uz * wy, ny, ux * wy - uy * wx)) continue; // yalnız gerçekten yukarı bakanlar
     for (const w of [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0.5, 0, 0.5], [0, 0.5, 0.5]]) { const [x, y, z] = [0, 1, 2].map(k => P[v[0] + k] * w[0] + P[v[1] + k] * w[1] + P[v[2] + k] * w[2]), t = g.terrainY(x, z) - y; if (t > 0.05) bad.push(`${b.mat} ${x.toFixed(1)},${z.toFixed(1)} +${t.toFixed(2)}`); }
   }
   assert.deepEqual(bad, []);
