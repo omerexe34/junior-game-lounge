@@ -1,12 +1,13 @@
 // Derlenmiş oyunu başsız tarayıcıda çalıştırır ve bir senaryo dosyası uygular.
-// Kullanım: node tools/play.mjs <senaryo.mjs> [--size 960x540] [--touch] [--q high] [--url dosya]
+// Kullanım: node tools/play.mjs <senaryo.mjs> [--size 960x540] [--touch] [--q high|auto] [--url dosya] [--dpr 1] [--throttle 4 (işlemciyi yavaşlat)]
 // Senaryo: export default async (h) => {...}; h = { page, eval, start, sim, shot, keys, go, log }
-import { createRequire } from 'node:module'; import { resolve } from 'node:path'; import { pathToFileURL } from 'node:url'; import { writeFileSync } from 'node:fs'; import { bundle } from './build.mjs';
+import { createRequire } from 'node:module'; import { resolve } from 'node:path'; import { pathToFileURL } from 'node:url'; import { rmSync, writeFileSync } from 'node:fs'; import { bundle } from './build.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'), a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
 const [w, h] = opt('size', '960x540').split('x').map(Number), touch = a.includes('--touch'), q = opt('q', 'mid');
-let file = opt('url', null); if (!file) { file = resolve(`.preview/build-${process.pid}.html`); writeFileSync(file, await bundle({ minify: false })); }
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
-const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 }), page = await ctx.newPage(); let errors = 0;
+let file = opt('url', null); const temp = !file; if (temp) { file = resolve(`.preview/build-${process.pid}.html`); writeFileSync(file, await bundle({ minify: false })); }
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
+const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: +opt('dpr', 1) }), page = await ctx.newPage(); let errors = 0;
+if (opt('throttle', null)) await (await ctx.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: +opt('throttle', 4) });
 page.on('console', m => { const t = m.text(); if (/GPU stall|GL Driver|Failed to load resource|ERR_/.test(t)) return; if (m.type() === 'error') errors++; console.log(`[${m.type()}]`, t.slice(0, 600)); }); page.on('pageerror', e => { errors++; console.log('[HATA]', e.stack?.slice(0, 900)); });
 const H = {
   page, w, h, eval: (f, x) => page.evaluate(f, x), log: (...x) => console.log(...x),
@@ -19,4 +20,4 @@ const H = {
   go: (x, y, z, yaw, v = 0) => page.evaluate(([x, y, z, yaw, v]) => { const g = __game; if (g.P.mode === 'crash') g.bus.emit('respawn', {}); g.ph.place(x, y, z, yaw, v); g.cam.snap(g.P); }, [x, y, z, yaw, v]),
 };
 try { await (await import(pathToFileURL(resolve(a[0])))).default(H); } catch (e) { errors++; console.log('[SENARYO]', e.stack); }
-await b.close(); console.log('hata sayısı', errors); process.exit(errors ? 1 : 0);
+await b.close(); if (temp) rmSync(file, { force: true }); console.log('hata sayısı', errors); process.exit(errors ? 1 : 0);
