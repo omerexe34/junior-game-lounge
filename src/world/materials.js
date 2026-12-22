@@ -25,7 +25,7 @@ vec3 horizonColor( vec3 d ) { return mix( uHorizon, uGlow, glowAt( d ) ); }
 `;
 
 let chunksReady = false, phone = null; // phone: 'low' | 'mid' ise telefon yolu (bkz. lite-chunks.js), değilse masaüstü
-const PHONE_PATH = /[?&]gpu=1/.test(globalThis.location?.search || ''); // geçici: yol bitene kadar yalnız ?gpu=1 ile açılır
+const PHONE_PATH = !/[?&]gpu=0/.test(globalThis.location?.search || ''); // ?gpu=0: kıyas için masaüstü yolu
 /**
  * three parça düzeltmeleri (yalnız eklemeli):
  *  - FogExp2 burada düz üstel hava perspektifidir (exp(-d·yoğunluk)) ve kameranın uzak düzlemine yaklaşınca tam sise döner; hiçbir şey kesilerek kaybolmaz.

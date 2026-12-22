@@ -11,6 +11,7 @@ import { FLEX, Palette, modelDepth, modelMaterial, putBone } from './model-mater
 import { paintLivery } from './livery.js';
 import { DESIGN } from './bike-art.js';
 import { materials } from './paint.js';
+import { treadMap } from './wheel.js';
 
 export { PEDAL } from './bike-build.js';
 const BUMPER = 0.98; // dip tamponu: tam sıkışmada taç ile lastik arasında pay kalır
@@ -37,7 +38,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   const points = { gripL: V(), gripR: V(), pedalL: V(), pedalR: V(), seat: V(), bb: V(), head: V(), axleF: V(), axleR: V(), barDir: new THREE.Vector3(-1, 0, 0), pedalAngle: 0, quat: new THREE.Quaternion() };
   const bones = Array.from({ length: BONES }, () => new THREE.Matrix4()), B = bones, link = makeLinkState(), chassis = new THREE.Matrix4(), tmpA = [0, 0], tmpB = [0, 0], jA = [0, 0], jB = [0, 0];
   const level = lod ? 3 : (LEVEL[quality?.level] || LEVEL.high)[game ? 1 : 0], palette = new Palette(64), flex = lod ? null : { uChain: { value: new Float32Array(32) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() } };
-  let o = null, A = null, key = '', mesh = null, livery = null, artKey = ''; const last = {}, owned = [];
+  let o = null, A = null, key = '', mesh = null, livery = null, artKey = '', rolled = 0; const last = {}, owned = [];
 
   function clear() { if (mesh) { group.remove(mesh); if (!mesh.userData.shared) mesh.geometry.dispose(); mesh.material.dispose(); mesh.customDepthMaterial?.dispose(); mesh = null; } }
   function apply(l) {
@@ -45,11 +46,11 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     if (!mesh || mesh.userData.shape !== shape) {
       clear(); const hit = lod ? geoCache.get(shape) : null; A = hit || assemble(item, { brake, tire }, level, { shadow: game && !lod, flex: !!flex }); if (lod && !hit) geoCache.set(shape, A); o = A.o;
       const art = item.id + tire.id; if (art !== artKey && !lod) { livery?.dispose(); livery = paintLivery(o, DESIGN[item.id] || DESIGN.firtina, { tire: tire.name + (o.Rr === o.R ? ` · ${o.R < 0.32 ? 24 : o.R < 0.345 ? 26 : o.R < 0.36 ? '27,5' : 29}` : ''), rimText: 'JUNIOR FREERIDE', forkText: `${o.dual ? 'ZİRVE' : 'YAMAÇ'} ${Math.round(o.geo.travelF * 1000)}`, forkLen: A.forkLen }, level < 1 || quality?.level === 'high' ? 2 : level < 3 ? 1.5 : 1); artKey = art; }
-      const mat = modelMaterial({ bones: BONES, palette, livery, coat: level < 3 && quality?.level !== 'low', flex }); mesh = new THREE.Mesh(A.geometry, mat); mesh.customDepthMaterial = modelDepth(mat, BONES); mesh.userData = { shape, shared: !!lod }; mesh.name = 'bisiklet'; mesh.castShadow = true; mesh.receiveShadow = !lod;
+      const mat = modelMaterial({ bones: BONES, palette, livery, tread: level > 1 ? treadMap(tire.knob) : null, coat: level < 3 && quality?.level !== 'low', flex }); mesh = new THREE.Mesh(A.geometry, mat); mesh.customDepthMaterial = modelDepth(mat, BONES); mesh.userData = { shape, shared: !!lod }; mesh.name = 'bisiklet'; mesh.castShadow = true; mesh.receiveShadow = !lod;
       mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1.35); mesh.matrixAutoUpdate = false; const g = A.geometry, n = g.userData.main, m = g.index.count - n; if (m > 0) { mesh.onBeforeShadow = (r, q, cam, sc) => g.setDrawRange(n, sc.userData.uzak ? 0 : m); mesh.onAfterShadow = () => g.setDrawRange(0, n); } group.add(mesh);
       if (flex) { flex.uAxisP.value.set(0, o.S0[0], o.S0[1], 0); flex.uAxisD.value.set(0, o.up[0], o.up[1], 0); flex.uChain.value = A.chain.data; }
     }
-    const M = materials(o, item, paint, { rim, brake, tire }); A.mats.forEach((name, i) => M[name] && palette.set(i, M[name])); update(last);
+    const M = materials(o, item, paint, { rim, brake, tire }); if (level > 1) M.tread.kind = 4; A.mats.forEach((name, i) => M[name] && palette.set(i, M[name])); update(last);
   }
 
   function update(s) {
@@ -79,6 +80,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     } else B[BONE.cage].copy(frame);
     if (flex) { const C = A.chain; C.update(crank, rear, jA, jB); flex.uChainI.value.set(C.info[0], C.info[1], C.info[2], -o.chainX); flex.uAxisD.value.w = steer - whip; }
     const U = mesh.material.userData.bone; for (let i = 0; i < BONES; i++) putBone(U, i, B[i]);
+    if (s !== last && s.dt) { const w = last.wheelR || 0, d = Math.abs(w - rolled); rolled = w; mesh.material.uniforms2.uSpin.value = sat((d * 12 - 0.2) * 2.5); } // karede çeyrek dilimden hızlı dönen lastiğin dişleri birbirine karışır
     points.gripL.copy(rest.gripL).applyMatrix4(front); points.gripR.copy(rest.gripR).applyMatrix4(front); points.barDir.subVectors(points.gripR, points.gripL).normalize();
     points.seat.copy(rest.seat).applyMatrix4(frame); points.bb.copy(rest.bb).applyMatrix4(frame); points.head.copy(rest.head).applyMatrix4(chassis); points.axleF.set(0, tmpA[0], tmpA[1]).applyMatrix4(front); points.axleR.set(0, rear[0], rear[1]).applyMatrix4(frame); points.quat.setFromRotationMatrix(frame);
   }

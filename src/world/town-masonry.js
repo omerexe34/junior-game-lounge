@@ -43,7 +43,12 @@ export function createMasonry({ batch, ground, kit }) {
     for (const c of covers()) {
       const w = c.x1 - c.x0, d = c.z1 - c.z0, x = (c.x0 + c.x1) / 2, z = (c.z0 + c.z1) / 2;
       ground.addBox({ x, z, w, d, y0: c.y0, y1: c.y1, mat: 'cobble', tag: YOL });
-      batch.box({ x, z, w, d, y0: c.y0, y1: c.y1 + 0.006, mat: c.z0 < -96 ? 'stoneWall' : false, top: 'cobble', topColor: '#fff3dc', color: STONE[0] });
+      batch.box({ x, z, w, d, y0: c.y0, y1: c.y1 + 0.002, mat: c.z0 < -96 ? 'stoneWall' : false, top: 'cobble', topColor: '#fff3dc', color: STONE[0] });
+      if (c.z0 >= -96) { // etek: döşeme zeminden 2 mm yüksektedir, kenarından altı görünmesin; üst yüzün taşlarını sürdürür
+        const e = 0.015, X0 = c.x0 + e, X1 = c.x1 - e, Z0 = c.z0 + e, Z1 = c.z1 - e, y0 = c.y1 - 0.6, y1 = c.y1 + 0.001, v = q => 2 * c.z1 - q; batch.lit = [0, 1, 0];
+        for (const [ax, az, bx, bz] of [[X0, Z1, X1, Z1], [X1, Z1, X1, Z0], [X1, Z0, X0, Z0], [X0, Z0, X0, Z1]]) batch.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], 'cobble', '#fff3dc', [ax, v(az), bx, v(bz), bx, v(bz), ax, v(az)]);
+        batch.lit = null;
+      }
     }
     let n = 0;
     for (const e of cliffs()) {

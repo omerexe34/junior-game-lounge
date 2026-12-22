@@ -64,7 +64,7 @@ export function createCasters({ scene, ground, level }) {
   const cache = new Map(), live = [], at = new THREE.Vector3(), box = new THREE.Box3(); live.c = new THREE.Vector3(); live.r = 1;
   const visit = o => {
     if (!o.visible) return; if (o.isMesh && o.castShadow) {
-      let q = cache.get(o); if (!q) cache.set(o, q = { mesh: o, tris: 0, before() { this.m = o.material; this.f = o.frustumCulled; o.material = o.customDepthMaterial || basic; o.frustumCulled = false; }, after() { o.material = this.m; o.frustumCulled = this.f; } }); live.push(q);
+      let q = cache.get(o); if (!q) cache.set(o, q = { mesh: o, tris: 0, before(r, cam) { this.m = o.material; this.f = o.frustumCulled; o.material = o.customDepthMaterial || basic; o.frustumCulled = false; o.onBeforeShadow(r, o, cam, cam, o.geometry, o.material, null); }, after(r, cam) { o.onAfterShadow(r, o, cam, cam, o.geometry, o.material, null); o.material = this.m; o.frustumCulled = this.f; } }); live.push(q); // sürücü ve bisiklet gölgeye en sade ağlarını verir
       at.setFromMatrixPosition(o.isSkinnedMesh ? o.skeleton.bones[0].matrixWorld : o.matrixWorld); if (o.isSkinnedMesh && o.bindMode === 'detached') at.applyMatrix4(o.matrixWorld); if (box.isEmpty() || box.distanceToPoint(at) < 2.6) box.expandByPoint(at); // yayan sürücüden uzakta kalan bisiklet pencereyi büyütmesin
     }
     for (let i = 0; i < o.children.length; i++) visit(o.children[i]);

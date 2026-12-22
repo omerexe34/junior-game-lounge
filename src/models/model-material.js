@@ -1,10 +1,11 @@
 /**
  * Bisiklet ve ekipman malzemesi. Bütün parçalar tek çizimde: köşedeki malzeme numarası küçük bir paletten renk, pürüz, metal, vernik ve deseni okur;
  * kemik matrisleri düz uniform dizisidir. Palet satırları: 0 renk+pürüz, 1 metal, vernik, tür, parıltı, 2 ikinci renk, 3 yazı rengi.
- * tür: 0 düz, 1 yandan izdüşümlü boya deseni (sağ yarı atlasın sağından okunur), 2 karbon örgü, 3 doğrudan uv'li yazı (yanak, jant), 4 lastik sırtı.
+ * tür: 0 düz, 1 yandan izdüşümlü boya deseni (sağ yarı atlasın sağından okunur), 2 karbon örgü, 3 doğrudan uv'li yazı (yanak, jant), 4 lastik sırtı (uv'si olan yüzde diş kabartması: wheel.js treadMap).
  */
 import { Color, DataTexture, FloatType, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NearestFilter, RGBADepthPacking, RGBAFormat, Vector4 } from 'three';
 import { SCALE } from './builder.js';
+import { SLICES } from './wheel.js';
 
 /** Kemik numaraları: 0..n-1 katı parçalar; sonrakiler köşede hesaplanan esnek parçalardır. */
 export const FLEX = { wrap: 200, slide: 201, chain: 202 };
@@ -41,21 +42,24 @@ export class Palette {
  * bones: kemik sayısı. livery: çıkartma atlası (yoksa düz boya). coat: vernik katmanı (yalnız orta/yüksek).
  * uniforms.uBone.value doğrudan bones*12 uzunlukta Float32Array'dir (satır düzeninde 3x4).
  */
-export function modelMaterial({ bones, palette, livery = null, coat = true, flex = null }) {
-  const U = { uBone: { value: new Float32Array(bones * 12) }, uPal: { value: palette.texture }, uLiv: { value: livery }, ...flex }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.07 }) : new MeshStandardMaterial();
-  m.roughness = 1; m.metalness = 1; if (livery) m.defines = { ...m.defines, LIVERY: '' };
+export function modelMaterial({ bones, palette, livery = null, tread = null, coat = true, flex = null }) {
+  const U = { uBone: { value: new Float32Array(bones * 12) }, uPal: { value: palette.texture }, uLiv: { value: livery }, uTread: { value: tread }, uSpin: { value: 0 }, ...flex }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.07 }) : new MeshStandardMaterial();
+  m.roughness = 1; m.metalness = 1; if (livery) m.defines = { ...m.defines, LIVERY: '' }; if (tread) m.defines = { ...m.defines, TREAD: '' };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${VERT_PARS(bones, !!flex)}\nflat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest;`)
       .replace('#include <beginnormal_vertex>', NORMAL(!!flex)).replace('#include <begin_vertex>', `${BEGIN} vMat = aMix.x; vAo = aMix.y / 255.; vLiv = vec3(aUv, restN.x); vRest = rest.xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal; uniform sampler2D uLiv; float mCoat;`)
+flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal; uniform sampler2D uLiv; uniform sampler2D uTread; uniform float uSpin; float mCoat; vec2 mTilt = vec2(0.);`)
       .replace('#include <map_fragment>', `
 int mi = int(vMat + .5); vec4 p0 = texelFetch(uPal, ivec2(mi, 0), 0), p1 = texelFetch(uPal, ivec2(mi, 1), 0); vec3 base = p0.rgb; mCoat = p1.y; float mRough = p0.a, mMetal = p1.x;
 if (p1.z > .5) {
   vec3 c2 = texelFetch(uPal, ivec2(mi, 2), 0).rgb, c3 = texelFetch(uPal, ivec2(mi, 3), 0).rgb;
-#ifdef LIVERY
   vec2 dx = dFdx(vLiv.xy), dy = dFdy(vLiv.xy);
+#ifdef TREAD
+  if (p1.z > 3.5) { if (vLiv.y > .001) { const vec2 S = vec2(%SLICES%., 1.); vec4 t = textureGrad(uTread, vLiv.xy * S, dx * S, dy * S); float h = mix(t.b, t.a, uSpin); base *= .34 + .96 * h; mTilt = (t.rg * 2. - 1.) * vec2(1. - uSpin, 1.); } } else
+#endif
+#ifdef LIVERY
   if (p1.z < 1.5) { // yandan izdüşümlü boya: B yumuşak geçiş, R keskin renk, G yazı (yüzey yana bakmıyorsa solar)
     vec3 L = textureGrad(uLiv, vLiv.xy + vec2(vLiv.z < 0. ? .5 : 0., 0.), dx, dy).rgb; vec2 w = clamp(fwidth(L.rg) * .75, .02, .5), k = smoothstep(.5 - w, .5 + w, L.rg);
     base = mix(base, c2, L.b); base = mix(base, c2, k.x); base = mix(base, c3, k.y * smoothstep(.10, .28, abs(vLiv.z)));
@@ -63,8 +67,14 @@ if (p1.z > .5) {
 #endif
   if (p1.z > 1.5 && p1.z < 2.5) { vec2 w = (abs(vLiv.z) > .5 ? vRest.zy : vRest.zx) * 520.; vec2 g = floor(w); float t = mod(g.x + g.y, 4.) < 2. ? 1. : 0.; float f = clamp(1.2 - fwidth(w.x) * 1.4, 0., 1.); base *= mix(1., .62 + .76 * t, f); mRough += (t - .5) * .12 * f; }
 }
-diffuseColor.rgb = base;`)
+diffuseColor.rgb = base;`.replace('%SLICES%', SLICES))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mMetal;')
+      .replace('#include <normal_fragment_maps>', `#ifdef TREAD
+if (mTilt.x != 0. || mTilt.y != 0.) { // lastik dişi: eğim, yüzeyin ekran türevlerinden bulunan çevre ve en yönlerine uygulanır
+  vec3 e0 = dFdx(-vViewPosition), e1 = dFdy(-vViewPosition), a = cross(e1, normal), b = cross(normal, e0); vec2 u0 = dFdx(vLiv.xy), u1 = dFdy(vLiv.xy); vec3 T = a * u0.x + b * u1.x, B = a * u0.y + b * u1.y; float s = sign(dot(e0, a));
+  normal = normalize(normal + s * (T * mTilt.x * inversesqrt(max(dot(T, T), 1e-20)) + B * mTilt.y * inversesqrt(max(dot(B, B), 1e-20))) * .85);
+}
+#endif`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= mCoat;\n#endif')
       .replace('#include <aomap_fragment>', `
 float mAo = vAo * vAo * .35 + vAo * .65; reflectedLight.indirectDiffuse *= mAo; reflectedLight.directDiffuse *= .72 + .28 * mAo; reflectedLight.directSpecular *= .5 + .5 * mAo;
@@ -75,7 +85,7 @@ clearcoatSpecularIndirect *= so;
 #endif
 #endif`);
   };
-  m.customProgramCacheKey = () => `model-${bones}-${livery ? 1 : 0}-${coat ? 1 : 0}-${flex ? 1 : 0}`; m.uniforms2 = U; m.userData.bone = U.uBone.value; return m;
+  m.customProgramCacheKey = () => `model-${bones}-${livery ? 1 : 0}-${tread ? 1 : 0}-${coat ? 1 : 0}-${flex ? 1 : 0}`; m.uniforms2 = U; m.userData.bone = U.uBone.value; return m;
 }
 
 /** Aynı kemiklerle gölge haritasına çizen malzeme. */

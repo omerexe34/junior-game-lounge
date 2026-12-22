@@ -15,6 +15,7 @@ export class Batch {
   /** cell: parça boyu (m). range: verilirse ağ, kameraya bu uzaklıktan sonra gizlenir. */
   constructor(cell = CHUNK, range = Infinity) {
     this.bins = new Map(); this.cell = cell; this.range = range; this.lod = new LodSet(); this.stretch = phonePath() ? 1.7 : 3; // uzun ince çizginin genişliği en çok bu kat sayılır (triWidths)
+    this.lit = null; // [x, y, z] verilirse sonraki dörtgenler o yöne bakıyormuş gibi aydınlanır
   }
   _bin(mat, x, z, noShadow, strip = false) {
     const cell = Math.floor(x / this.cell) + '|' + Math.floor(z / this.cell) + (noShadow ? '|n' : '') + (strip ? '|s' : ''), k = mat + '|' + cell; let b = this.bins.get(k);
@@ -28,6 +29,7 @@ export class Batch {
     const W = Math.hypot(ux, uy, uz), H = Math.hypot(vx, vy, vz), W2 = Math.hypot(c[0] - d[0], c[1] - d[1], c[2] - d[2]);
     const o0 = Math.abs(_n.y) > 0.7 ? a[0] : (Math.abs(_n.x) > Math.abs(_n.z) ? a[2] : a[0]), o1 = Math.abs(_n.y) > 0.7 ? a[2] : a[1];
     uv = uv || [o0, o1, o0 + W, o1, o0 + W2, o1 + H, o0, o1 + H];
+    if (this.lit) _n.fromArray(this.lit);
     B.p.push(...a, ...b, ...c, ...d); for (let k = 0; k < 4; k++) B.n.push(_n.x, _n.y, _n.z); B.u.push(...uv);
     _c.set(color); for (let k = 0; k < 4; k++) B.c.push(_c.r, _c.g, _c.b); B.i.push(o, o + 1, o + 2, o, o + 2, o + 3); const wm = (W + W2) / 2, w = Math.min(wm, H) * Math.min(this.stretch, Math.max(1, Math.max(wm, H) / 0.6)) * (mat === 'step' ? 8 : 1); B.w.push(w, w);
   }
