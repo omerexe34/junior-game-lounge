@@ -1,0 +1,24 @@
+import { Batch } from './batch.js';
+import { createMaterials } from './materials.js';
+import { buildTerrain } from './terrain.js';
+import { createKit } from './kit.js';
+import { createEnvironment } from './environment.js';
+import * as town from './town.js';
+import * as mountain from './mountain.js';
+
+const LISTS = ['transfers', 'races', 'scoreZones', 'deliveries', 'simit', 'zones', 'walkPaths', 'carPaths', 'boats', 'shuttleStops'];
+/** Bütün dünyayı kurar. progress(0..1, yazı) yükleme çubuğu içindir. */
+export async function createWorld({ scene, renderer, ground, quality, progress = () => {} }) {
+  const tick = async (p, t) => { progress(p, t); await new Promise(r => setTimeout(r)); };
+  await tick(0.05, 'Taşlar yontuluyor'); const mats = createMaterials(quality, renderer);
+  const plans = [mountain.plan(), town.plan()];
+  await tick(0.2, 'Arazi şekilleniyor'); const env = createEnvironment({ scene, renderer, quality }); buildTerrain({ scene, ground, mats, plans, quality });
+  const batch = new Batch(), kit = createKit({ scene, batch, ground, quality, mats }), ctx = { scene, batch, ground, quality, mats, kit, plans };
+  await tick(0.35, 'Merdivenler diziliyor'); const a = town.build(ctx);
+  await tick(0.6, 'Parkur kazılıyor'); const b = mountain.build(ctx);
+  await tick(0.8, 'Boya kuruyor'); batch.flush(scene, mats); kit.flush?.();
+  const world = { env, mats, spawn: a.spawn, places: { ...b.places, ...a.places } };
+  for (const k of LISTS) world[k] = [...(a[k] || []), ...(b[k] || [])];
+  world.update = (dt, view) => { env.update(dt, view); a.update?.(dt, view); b.update?.(dt, view); kit.update?.(dt, view); };
+  await tick(0.9, 'Lastikler şişiriliyor'); return world;
+}

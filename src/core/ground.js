@@ -1,0 +1,170 @@
+import { clamp } from './math.js';
+
+/**
+ * Oyunun tek çarpışma kaynağı. Katmanlı yükseklik alanı: her katı cismin yürünebilir bir üst yüzeyi
+ * ve dik yanları vardır. Hem hızlıdır hem de cisimlerin içinden geçme sorunu yaşatmaz.
+ *
+ * Yerel eksen: yaw = Object3D.rotation.y ile aynı. Yerel +z dünyada (sin yaw, cos yaw) yönüdür.
+ */
+const CELL = 6;
+const WHEEL_R = 0.35;
+const key = (i, j) => (i + 4096) * 8192 + (j + 4096);
+
+export class Ground {
+  constructor() { this.grid = new Map(); this.solids = []; this.hm = null; this.matFn = () => 'grass'; this._q = 0; this._stamp = []; }
+
+  /** hm = { x0, z0, cell, nx, nz, data:Float32Array(nx*nz) }, indeks iz*nx+ix. matFn(x,z)->malzeme adı. */
+  setHeightmap(hm, matFn) { this.hm = hm; if (matFn) this.matFn = matFn; }
+
+  /** Arazi yüksekliği. Üçgen bölünmesi: hücre köşegeni (ix,iz+1)-(ix+1,iz); ağ da AYNI bölünmeyi kullanmalı. */
+  terrainY(x, z) {
+    const h = this.hm; if (!h) return -1e9;
+    const fx = clamp((x - h.x0) / h.cell, 0, h.nx - 1.0001), fz = clamp((z - h.z0) / h.cell, 0, h.nz - 1.0001);
+    const ix = fx | 0, iz = fz | 0, u = fx - ix, v = fz - iz, i = iz * h.nx + ix, D = h.data;
+    const a = D[i], d = D[i + 1], b = D[i + h.nx], c = D[i + h.nx + 1];
+    return u + v <= 1 ? a + u * (d - a) + v * (b - a) : c + (1 - u) * (b - c) + (1 - v) * (d - c);
+  }
+
+  _insert(s, minX, minZ, maxX, maxZ) {
+    s.id = this.solids.length; this.solids.push(s); this._stamp.push(0);
+    for (let i = Math.floor(minX / CELL); i <= Math.floor(maxX / CELL); i++)
+      for (let j = Math.floor(minZ / CELL); j <= Math.floor(maxZ / CELL); j++) {
+        const k = key(i, j); let c = this.grid.get(k); if (!c) this.grid.set(k, c = []); c.push(s.id);
+      }
+    return s;
+  }
+  _oriented(s) {
+    const c = Math.cos(s.yaw), n = Math.sin(s.yaw); s.c = c; s.s = n;
+    const ex = Math.abs(c) * s.hw + Math.abs(n) * s.hd, ez = Math.abs(n) * s.hw + Math.abs(c) * s.hd;
+    return this._insert(s, s.x - ex - 0.6, s.z - ez - 0.6, s.x + ex + 0.6, s.z + ez + 0.6);
+  }
+
+  /** Düz tepeli kutu. x,z merkez; w yerel x, d yerel z genişliği. noTop: üstüne basılamaz (korkuluk, çit). */
+  addBox({ x, z, w, d, y0, y1, yaw = 0, mat = 'stone', noTop = false, tag = null }) {
+    return this._oriented({ kind: 0, x, z, hw: w / 2, hd: d / 2, y0, y1, yaw, mat, noTop, tag });
+  }
+  /** Yerel z boyunca yükseklik profili. ys: -d/2'den +d/2'ye eşit aralıklı MUTLAK üst yükseklikler. */
+  addProfile({ x, z, w, d, y0, ys, yaw = 0, mat = 'wood', tag = null }) {
+    return this._oriented({ kind: 1, x, z, hw: w / 2, hd: d / 2, y0, y1: Math.max(...ys), ys: Float32Array.from(ys), yaw, mat, tag });
+  }
+  /** Düz eğimli rampa: yerel +z yönünde yLow -> yHigh. */
+  addRamp({ yLow, yHigh, ...o }) { return this.addProfile({ ...o, ys: [yLow, yHigh] }); }
+  /**
+   * Merdiven: yerel +z yönünde yükselir. rise=(yHigh-yLow)/steps, run=d/steps.
+   * k. basamağın üstü yLow+(k+1)*rise, yerel z -d/2+k*run .. -d/2+(k+1)*run. Görsel ağ buna birebir uymalı.
+   */
+  addStairs({ x, z, w, d, y0, yLow, yHigh, steps, yaw = 0, mat = 'stone', tag = null }) {
+    const rise = (yHigh - yLow) / steps, run = d / steps;
+    return this._oriented({ kind: 2, x, z, hw: w / 2, hd: d / 2, y0: y0 ?? yLow - 1, y1: yHigh, yLow, yHigh, steps, rise, run, L: Math.hypot(rise, run), yaw, mat, tag });
+  }
+  /** Dikey silindir (ağaç gövdesi, direk, fıçı). */
+  addCylinder({ x, z, r, y0, y1, mat = 'wood', noTop = false, tag = null }) {
+    return this._insert({ kind: 3, x, z, r, y0, y1, mat, noTop, tag }, x - r - 0.6, z - r - 0.6, x + r + 0.6, z + r + 0.6);
+  }
+  /**
+   * Üçgen yüzey (parkur şeridi, berm, eğri rampa). Yalnızca üstten basılır, yan duvarı yoktur.
+   * positions: [x,y,z,...] DÜNYA koordinatı; indices: üçgen indeksleri. Çizilen ağın aynısını ver.
+   */
+  addSurface(positions, indices, mat = 'dirt', tag = null) {
+    for (let t = 0; t < indices.length; t += 3) {
+      const a = indices[t] * 3, b = indices[t + 1] * 3, c = indices[t + 2] * 3, P = positions;
+      const ax = P[a], ay = P[a + 1], az = P[a + 2], e1x = P[b] - ax, e1y = P[b + 1] - ay, e1z = P[b + 2] - az, e2x = P[c] - ax, e2y = P[c + 1] - ay, e2z = P[c + 2] - az;
+      const det = e1x * e2z - e2x * e1z; if (Math.abs(det) < 1e-8) continue;
+      const s = { kind: 4, ax, ay, az, e1x, e1y, e1z, e2x, e2y, e2z, inv: 1 / det, mat, tag };
+      this._insert(s, Math.min(ax, P[b], P[c]), Math.min(az, P[b + 2], P[c + 2]), Math.max(ax, P[b], P[c]), Math.max(az, P[b + 2], P[c + 2]));
+    }
+  }
+
+  _top(s, lz) {
+    if (s.kind === 0) return s.y1;
+    if (s.kind === 1) { const n = s.ys.length - 1, f = clamp((lz + s.hd) / (2 * s.hd), 0, 1) * n, i = Math.min(f | 0, n - 1); return s.ys[i] + (s.ys[i + 1] - s.ys[i]) * (f - i); }
+    // Merdiven: basamak burunlarında yuvarlanan teker merkezinin izi
+    const q = clamp(lz + s.hd, 0, 2 * s.hd) / s.run, k = Math.min(Math.floor(q), s.steps - 1), p = q - k;
+    const tread = s.yLow + (k + 1) * s.rise; if (k >= s.steps - 1) return tread;
+    const e = Math.min(p, 1 - p) * s.L, dip = e < WHEEL_R ? WHEEL_R - Math.sqrt(WHEEL_R * WHEEL_R - e * e) : WHEEL_R;
+    return Math.max(tread, s.yLow + s.rise * (1 + q) - dip);
+  }
+
+  /** yMax altındaki en yüksek basılabilir yüzey. out={y,mat,solid} (solid=null ise arazi). Arazi her zaman sayılır. */
+  height(x, z, yMax, out) {
+    let y = this.terrainY(x, z), best = null;
+    const cell = this.grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (cell) for (let n = 0; n < cell.length; n++) {
+      const s = this.solids[cell[n]]; let t;
+      if (s.kind === 4) {
+        const px = x - s.ax, pz = z - s.az, u = (px * s.e2z - s.e2x * pz) * s.inv, v = (s.e1x * pz - px * s.e1z) * s.inv;
+        if (u < -1e-4 || v < -1e-4 || u + v > 1.0002) continue; t = s.ay + u * s.e1y + v * s.e2y;
+      } else if (s.noTop) continue;
+      else if (s.kind === 3) { const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz > s.r * s.r) continue; t = s.y1; }
+      else {
+        const dx = x - s.x, dz = z - s.z, lx = dx * s.c - dz * s.s; if (lx > s.hw || lx < -s.hw) continue;
+        const lz = dx * s.s + dz * s.c; if (lz > s.hd || lz < -s.hd) continue; t = this._top(s, lz);
+      }
+      if (t > y && t <= yMax) { y = t; best = s; }
+    }
+    if (out) { out.y = y; out.solid = best; out.mat = best ? best.mat : this.matFn(x, z); }
+    return y;
+  }
+
+  /** Yumuşatılmış yüzey normali (4 örnek). n: {x,y,z} üzerine yazar. */
+  normal(x, z, yMax, n, e = 0.3) {
+    const a = this.height(x - e, z, yMax), b = this.height(x + e, z, yMax), c = this.height(x, z - e, yMax), d = this.height(x, z + e, yMax);
+    const nx = clamp((a - b) / (2 * e), -3, 3), nz = clamp((c - d) / (2 * e), -3, 3), l = 1 / Math.hypot(nx, 1, nz);
+    n.x = nx * l; n.y = l; n.z = nz * l; return n;
+  }
+
+  /**
+   * Dikey aralığı yLo..yHi olan daireyi duvarlardan dışarı iter. yLo = ayak + çıkılabilir basamak yüksekliği.
+   * out={hit,x,z,nx,nz,depth,solid}: x,z düzeltilmiş merkez; nx,nz en derin temasın dışa normali.
+   */
+  collide(x, z, r, yLo, yHi, out) {
+    out.hit = false; out.depth = 0; out.solid = null; out.nx = out.nz = 0; const q = ++this._q;
+    for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++)
+      for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) {
+        const cell = this.grid.get(key(i, j)); if (!cell) continue;
+        for (let n = 0; n < cell.length; n++) {
+          const id = cell[n]; if (this._stamp[id] === q) continue; this._stamp[id] = q;
+          const s = this.solids[id]; if (s.kind === 4 || s.y1 <= yLo || s.y0 >= yHi) continue;
+          const dx = x - s.x, dz = z - s.z; let nx, nz, depth;
+          if (s.kind === 3) {
+            const l = Math.hypot(dx, dz); if (l >= r + s.r) continue;
+            depth = r + s.r - l; nx = l > 1e-5 ? dx / l : 1; nz = l > 1e-5 ? dz / l : 0;
+          } else {
+            const lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c;
+            const qx = clamp(lx, -s.hw, s.hw), qz = clamp(lz, -s.hd, s.hd);
+            if (s.kind && this._top(s, qz) <= yLo) continue;
+            let ex = lx - qx, ez = lz - qz; const l2 = ex * ex + ez * ez;
+            if (l2 > 1e-10) { if (l2 >= r * r) continue; const l = Math.sqrt(l2); depth = r - l; ex /= l; ez /= l; }
+            else { // merkez içeride: en yakın yüze it
+              const ax = s.hw - Math.abs(lx), az = s.hd - Math.abs(lz);
+              if (ax < az) { ex = lx < 0 ? -1 : 1; ez = 0; depth = ax + r; } else { ex = 0; ez = lz < 0 ? -1 : 1; depth = az + r; }
+            }
+            nx = ex * s.c + ez * s.s; nz = -ex * s.s + ez * s.c;
+          }
+          x += nx * depth; z += nz * depth; out.hit = true;
+          if (depth > out.depth) { out.depth = depth; out.nx = nx; out.nz = nz; out.solid = s; }
+        }
+      }
+    out.x = x; out.z = z; return out;
+  }
+
+  /** Nokta katı bir cismin ya da arazinin içinde mi? */
+  inside(x, y, z) {
+    if (y < this.terrainY(x, z)) return true;
+    const cell = this.grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (!cell) return false;
+    for (let n = 0; n < cell.length; n++) {
+      const s = this.solids[cell[n]]; if (s.kind === 4 || y >= s.y1 || y <= s.y0) continue;
+      const dx = x - s.x, dz = z - s.z;
+      if (s.kind === 3) { if (s.r > 0.4 && dx * dx + dz * dz < s.r * s.r) return true; continue; }
+      if (Math.min(s.hw, s.hd) < 0.08) continue;
+      const lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c;
+      if (Math.abs(lx) < s.hw && Math.abs(lz) < s.hd && y < this._top(s, lz)) return true;
+    }
+    return false;
+  }
+  /** Kaba ışın (kamera için): engele kadar mesafe, yoksa max. Yön birim vektör olmalı. */
+  ray(ox, oy, oz, dx, dy, dz, max, step = 0.2) {
+    for (let t = step; t <= max; t += step) if (this.inside(ox + dx * t, oy + dy * t, oz + dz * t)) return t - step;
+    return max;
+  }
+}

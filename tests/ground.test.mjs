@@ -1,0 +1,12 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { Ground } from '../src/core/ground.js';
+const flat = () => { const g = new Ground(); g.setHeightmap({ x0: -50, z0: -50, cell: 2, nx: 51, nz: 51, data: new Float32Array(51 * 51) }, () => 'grass'); return g; };
+const near = (a, b, e = 0.02) => assert.ok(Math.abs(a - b) < e, `${a} ~ ${b}`);
+test('kutu üstü ve altından geçiş', () => { const g = flat(); g.addBox({ x: 0, z: 0, w: 4, d: 4, y0: 3, y1: 4 }); near(g.height(0, 0, 5), 4); near(g.height(0, 0, 2), 0); near(g.height(3, 0, 5), 0); });
+test('dönük rampa yerel +z yönünde yükselir', () => { const g = flat(); g.addRamp({ x: 0, z: 0, w: 2, d: 10, y0: -1, yLow: 0, yHigh: 5, yaw: Math.PI / 2 }); near(g.height(4, 0, 9), 4.5); near(g.height(-4, 0, 9), 0.5); });
+test('merdiven basamak yüksekliği', () => { const g = flat(); g.addStairs({ x: 0, z: 0, w: 3, d: 3, yLow: 0, yHigh: 1.5, steps: 10 });
+  near(g.height(0, 1.45, 9), 1.5); for (let z = -1.49; z < 1.5; z += 0.01) { const k = Math.floor((z + 1.5) / 0.3), t = (k + 1) * 0.15, y = g.height(0, z, 9); assert.ok(y >= t - 1e-6 && y <= t + 0.16, `${z} ${y} ${t}`); } });
+test('duvar daireyi iter, alçak basamak itmez', () => { const g = flat(); g.addBox({ x: 0, z: 0, w: 2, d: 2, y0: 0, y1: 3 }); const o = {};
+  g.collide(1.2, 0, 0.4, 0.3, 1.5, o); assert.ok(o.hit); near(o.x, 1.4); near(o.nx, 1); g.collide(1.2, 0, 0.4, 3.1, 4, o); assert.ok(!o.hit); });
+test('üçgen yüzey', () => { const g = flat(); g.addSurface([0, 1, 0, 0, 1, 4, 4, 3, 0], [0, 1, 2]); near(g.height(1, 1, 9), 1.5); near(g.height(3, 3, 9), 0); });
+test('ışın duvarda durur', () => { const g = flat(); g.addBox({ x: 0, z: 5, w: 4, d: 1, y0: 0, y1: 3 }); near(g.ray(0, 1, 0, 0, 0, 1, 10), 4.4, 0.25); });
