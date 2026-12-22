@@ -33,8 +33,9 @@ def orient(v, n, t):
 
 
 def simplify(v, n, t, err, nw):
+    # konum yuvarlanır ve -0.0 silinir: meshopt eşit konumu bit bit karşılaştırır, aynalanan iki yarının dikişi yoksa çatlar
     if len(t) == 0: return t
-    vf = np.ascontiguousarray(v, np.float32); ext = float((vf.max(0) - vf.min(0)).max()); idx = t.astype(np.uint32).reshape(-1); out = np.zeros_like(idx); w = np.full(3, nw / max(ext, 1e-6), np.float32)
+    vf = np.ascontiguousarray(np.round(np.asarray(v, float), 8) + 0.0, np.float32); ext = float((vf.max(0) - vf.min(0)).max()); idx = t.astype(np.uint32).reshape(-1); out = np.zeros_like(idx); w = np.full(3, nw / max(ext, 1e-6), np.float32)
     nf = np.ascontiguousarray(n, np.float32); P = lambda a, T: a.ctypes.data_as(T)
     c = _simp(P(out, _u), P(idx, _u), len(idx), P(vf, _f), len(vf), 12, P(nf, _f), 12, P(w, _f), 3, None, 0, err, mo.SIMPLIFY_ERROR_ABSOLUTE | mo.SIMPLIFY_PRUNE, None); return out[:c].reshape(-1, 3).astype(np.int64)
 

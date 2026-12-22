@@ -43,10 +43,14 @@ def _ring(C, res):
     return np.vstack(out)
 
 
-def sheet(poly, lift, t, res=.004, wrap=4):
-    """Eğri levha. poly: (u, v) düzlemindeki çokgen (delikli olabilir), lift: (n,2) -> (n,3) orta yüzey. -> üst, alt, kenar ağları ve üst/alt köşelerin (u, v) değerleri."""
+def sheet(poly, lift, t, res=.004, wrap=4, rings_in=()):
+    """Eğri levha. poly: (u, v) düzlemindeki çokgen (delikli olabilir), lift: (n,2) -> (n,3) orta yüzey. rings_in: kenardan bu uzaklıklarda ek köşe sıraları (kenar pahı düzgün gölgelensin). -> üst, alt, kenar ağları ve üst/alt köşelerin (u, v) değerleri."""
     from scipy.spatial import Delaunay
-    rings = [_ring(r.coords, res * .8) for r in [poly.exterior, *poly.interiors]]; x0, y0, x1, y1 = poly.bounds; gx, gy = np.meshgrid(np.arange(x0, x1 + res, res), np.arange(y0, y1 + res, res * .87)); gx[1::2] += res / 2; g = np.stack([gx.ravel(), gy.ravel()], 1); inn = poly.buffer(-res * .55); shapely.prepare(inn); g = g[shapely.contains(inn, shapely.points(g))]
+    rings = [_ring(r.coords, res * .8) for r in [poly.exterior, *poly.interiors]]; x0, y0, x1, y1 = poly.bounds; gx, gy = np.meshgrid(np.arange(x0, x1 + res, res), np.arange(y0, y1 + res, res * .87)); gx[1::2] += res / 2; g = np.stack([gx.ravel(), gy.ravel()], 1); inn = poly.buffer(-(max(rings_in, default=0) + res * .55)); shapely.prepare(inn); g = g[shapely.contains(inn, shapely.points(g))]
+    for d in rings_in:
+        q = poly.buffer(-d); q = [q] if q.geom_type == 'Polygon' else list(q.geoms)
+        for a_ in q:
+            if a_.area > (res * .8) ** 2: g = np.vstack([g] + [_ring(r.coords, res * .8) for r in [a_.exterior, *a_.interiors]])
     Q = np.vstack(rings + [g]); T = Delaunay(Q).simplices; c = Q[T].mean(1); shapely.prepare(poly); T = T[shapely.contains(poly, shapely.points(c))]; a = Q[T[:, 1]] - Q[T[:, 0]]; b = Q[T[:, 2]] - Q[T[:, 0]]; cr = a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]; T = T[np.abs(cr) > 1e-9]; cr = cr[np.abs(cr) > 1e-9]; T[cr < 0] = T[cr < 0][:, ::-1]
     P = lift(Q); e = 5e-4; du = (lift(Q + [e, 0]) - lift(Q - [e, 0])) / (2 * e); dv = (lift(Q + [0, e]) - lift(Q - [0, e])) / (2 * e); N = np.cross(du, dv); N /= np.linalg.norm(N, axis=1)[:, None]
     top, bot = (P + N * t / 2, N, T), (P - N * t / 2, -N, T[:, ::-1]); V, Nn, F, k0, nv = [], [], [], 0, 0; ph = np.linspace(np.pi / 2, -np.pi / 2, wrap + 1)

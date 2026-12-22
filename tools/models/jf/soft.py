@@ -47,7 +47,7 @@ def posed(part, rig, pose='atak', L=None, alt=None, geo=('cloth', 'clothB', 'rib
 
 
 def _simplify(v, n, uv, t, L, scale):
-    e, nw = bake.LEVELS[L]; return bake.simplify(v, n, bake.orient(v, n, t), e * scale, nw * scale)
+    e, nw = bake.LEVELS[L]; k, q = scale if isinstance(scale, tuple) else (scale, scale); return bake.simplify(v, n, bake.orient(v, n, t), e * k, nw * q)  # (konum payı, normal payı) çifti de verilebilir
 
 
 def calm(a, T, it):

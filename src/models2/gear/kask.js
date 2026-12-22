@@ -4,13 +4,17 @@ import { dark, glow, inkOn, light, lum, mix, word } from './boya.js';
 const model = i => (i.carbon ? 'karbon' : i.id?.startsWith('he_ff') ? 'siper' : 'zirve'), NAME = { siper: 'SİPER', zirve: 'ZİRVE', karbon: 'ZİRVE' };
 const visorTone = i => (i.motif === 'yaris' ? i.colors[1] : i.carbon ? i.colors[0] : i.motif === 'simsek' ? i.colors[1] : i.motif === 'dalga' ? dark(i.colors[0], 0.25) : i.colors[i.id === 'he_dh' ? 0 : 1]);
 
-function trace(c, P) { c.beginPath(); const n = P.length, m = i => [(P[i % n][0] + P[(i + 1) % n][0]) / 2, (P[i % n][1] + P[(i + 1) % n][1]) / 2]; let near = q => q; const s = m(n - 1); c.moveTo(s[0], s[1]); for (let i = 0; i < n; i++) { const e = near(m(i)); c.quadraticCurveTo(P[i][0], P[i][1], e[0], e[1]); } c.closePath(); }
+export function trace(c, P) { c.beginPath(); const n = P.length, m = i => [(P[i % n][0] + P[(i + 1) % n][0]) / 2, (P[i % n][1] + P[(i + 1) % n][1]) / 2]; let near = q => q; const s = m(n - 1); c.moveTo(s[0], s[1]); for (let i = 0; i < n; i++) { const e = near(m(i)); c.quadraticCurveTo(P[i][0], P[i][1], e[0], e[1]); } c.closePath(); }
 const sharp = (c, P) => { c.beginPath(); P.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); };
 /** Kuyruklu dalga: merkez çizgisi boyunca kalınlığı değişen şerit. L: [[a, b, yarı kalınlık]...] */
-function ribbon(c, L, col) {
+export function ribbon(c, L, col) {
   const pts = [], N = 40; for (let i = 0; i <= N; i++) { const t = i / N * (L.length - 1), k = Math.min(Math.floor(t), L.length - 2), f = t - k, g = j => L[Math.max(0, Math.min(L.length - 1, j))], cr = q => { const [p0, p1, p2, p3] = [g(k - 1)[q], g(k)[q], g(k + 1)[q], g(k + 2)[q]]; return 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f); }; pts.push([cr(0), cr(1), Math.max(0, cr(2))]); }
   const up = [], dn = []; pts.forEach(([x, y, w], i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; up.push([x + nx * w, y + ny * w]); dn.push([x - nx * w, y - ny * w]); }); sharp(c, [...up, ...dn.reverse()]); c.fillStyle = col; c.fill();
 }
+
+/** Gözlük kayışı: sol kulaktan enseye, sağ kulağa. kare: atlastaki [x, y, g, y]. */
+export function paintStrap(c, kare, W, H, g) { const [x, y, w, h] = kare, fr = g.goggles.frame || '#22252a', ln = g.goggles.lens || '#d9532c', L = lum(fr) > 0.5, X = x * W, Y = (1 - y - h) * H, w1 = w * W, h1 = h * H; c.save(); c.beginPath(); c.rect(X - 1, Y - 1, w1 + 2, h1 + 2); c.clip(); c.fillStyle = fr; c.fillRect(X - 1, Y - 1, w1 + 2, h1 + 2); const st = lum(ln) > 0.8 && L ? '#17181a' : ln; c.fillStyle = st; c.fillRect(X, Y + h1 * 0.10, w1, h1 * 0.09); c.fillRect(X, Y + h1 * 0.81, w1, h1 * 0.09); c.fillStyle = L ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.08)'; for (let q = 0; q < w1; q += 3) c.fillRect(X + q, Y, 1, h1);
+      for (const [q, t] of [[0.23, 'JUNIOR'], [0.5, 'KIYI'], [0.77, 'JUNIOR']]) word(c, t, X + w1 * q, Y + h1 * 0.5, h1 * 0.42, { fill: L ? '#17181a' : '#f4efe2', skew: 0.18 }); c.restore(); }
 
 const MOTIF = {
   duz(c, i, M, [a, b]) {
@@ -57,8 +61,6 @@ export default {
       if (!i.carbon) { const q = c.createLinearGradient(0, 0, 0, 0.27); q.addColorStop(0, light(vt, 0.06)); q.addColorStop(1, dark(vt, 0.14)); c.fillStyle = q; c.fillRect(-0.2, 0, 0.4, 0.3); } const s1 = i.motif === 'yaris' ? a : i.motif === 'simsek' ? (lum(vt) > 0.35 ? '#17181a' : a) : vt === b ? a : b, s2 = i.motif === 'yaris' ? '#d9382c' : i.motif === 'dalga' ? light(b, 0.5) : lum(s1) > 0.5 ? '#17181a' : light(s1, 0.4);
       if (i.motif === 'simsek') P([[0.020, zf + 0.01], [0.046, zf - 0.055], [0.034, zf - 0.050], [0.070, 0.120], [0.100, 0.085], [0.150, 0.060], [0.150, 0.095], [0.090, 0.125], [0.064, zf - 0.075], [0.076, zf - 0.080], [0.052, zf + 0.01]], s1); else { P([[0.030, zf + 0.01], [0.052, 0.180], [0.066, 0.115], [0.110, 0.080], [0.190, 0.050], [0.190, 0.085], [0.118, 0.106], [0.086, 0.130], [0.072, 0.190], [0.062, zf + 0.01]], s1); P([[0.066, zf + 0.01], [0.0755, 0.190], [0.089, 0.136], [0.120, 0.111], [0.190, 0.090], [0.190, 0.098], [0.122, 0.118], [0.093, 0.142], [0.080, 0.192], [0.071, zf + 0.01]], s2); }
       c.translate(0, z(zf - 0.034)); c.scale(1, sx / sy); c.rotate(Math.PI); word(c, NAME[m], 0, 0, 0.0145, { fill: vi, skew: 0.18, max: 0.064 }); c.restore(); }
-    // gözlük kayışı: sol kulaktan enseye, sağ kulağa
-    { const [x, y, w, h] = K.kayis, fr = g.goggles.frame || '#22252a', ln = g.goggles.lens || '#d9532c', L = lum(fr) > 0.5, X = x * W, Y = (1 - y - h) * H, w1 = w * W, h1 = h * H; c.save(); c.beginPath(); c.rect(X - 1, Y - 1, w1 + 2, h1 + 2); c.clip(); c.fillStyle = fr; c.fillRect(X - 1, Y - 1, w1 + 2, h1 + 2); const st = lum(ln) > 0.8 && L ? '#17181a' : ln; c.fillStyle = st; c.fillRect(X, Y + h1 * 0.10, w1, h1 * 0.09); c.fillRect(X, Y + h1 * 0.81, w1, h1 * 0.09); c.fillStyle = L ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.08)'; for (let q = 0; q < w1; q += 3) c.fillRect(X + q, Y, 1, h1);
-      for (const [q, t] of [[0.23, 'JUNIOR'], [0.5, 'KIYI'], [0.77, 'JUNIOR']]) word(c, t, X + w1 * q, Y + h1 * 0.5, h1 * 0.42, { fill: L ? '#17181a' : '#f4efe2', skew: 0.18 }); c.restore(); }
+    paintStrap(c, K.kayis, W, H, g);
   },
 };

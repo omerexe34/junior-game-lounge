@@ -62,16 +62,25 @@ def jersey(H, cuff, name, n=N, frames=30):
 def finish(H, name, X, v, F, w, tubes, pid):
     """Dikişler, uv, kenar kıvrımları, zırh altı/üstü biçimleri. extra: normal haritası için ayrıntılı ağ."""
     R = H.rig; T = B.tri(F); hi = B.normals(v, T); lo = B.normals(C.relax(v, F, 60, .6), T); pid, ang = panels(H, X, F, tubes, pid); X2, F2, old, vp = C.split(X, F, pid, ang); arm = lambda s: B.unit(R.pos('hand', s) - R.pos('arm', s)); uv, info = C.unwrap(X2, F2, pid, BOX, {ON: ((0, 1, 0), (1, 0, 0)), SIRT: ((0, 1, 0), (-1, 0, 0)), KOL_L: ((0, 0, -1), arm(0)), KOL_R: ((0, 0, 1), arm(1))}, OLCEK)
-    p = SPart(name, R); p.opt = {'scale': 1.6, 'floor': .42, 'calm': 4}; v2, n2, w2, h2 = v[old], lo[old], w[old], hi[old]; T2 = B.tri(F2); y = X[:, 1]; fl = (B.smooth(1.25, .95, y) * .8 + .25)[old]; p.add((v2, n2, T2), 'cloth', w=w2, uv=uv, flex=fl)
+    p = SPart(name, R); p.opt = {'scale': 1.6, 'floor': .42, 'calm': 4}; v2, n2, w2, h2 = v[old], lo[old], w[old], hi[old]; T2 = B.tri(F2); y = X[:, 1]; fl = (B.smooth(1.25, .95, y) * .8 + .25)[old]
+    from gear.koruma import ezilen; Z = {k: ezilen(H, k == 'zirh') for k in ('gogus', 'zirh')}; ZV = {k: v + C.relax(f(v, w) - v, F, 2, .5) for k, f in Z.items()}; ZN = {k: B.normals(C.relax(q, F, 40, .6), T) for k, q in ZV.items()}  # göğüslüğün ve zırhın altında ezilen biçimler
+    p.add((v2, n2, T2), 'cloth', w=w2, uv=uv, flex=fl, alt={k: (ZV[k][old], ZN[k][old]) for k in Z})
     N = lo; src = np.zeros(len(X), int); src[old] = np.arange(len(old))
     for L in C.loops(F):
         if v[L][:, 1].mean() > 1.3 and abs(v[L][:, 0].mean()) < .1:  # yaka: fitilli şerit
-            a, b, t, u, (wl,) = C.band(v, N, F, L, (H.V, B.tri(H.F)), .017, .0014, .0030, att=(w,)); p.add((a, b, t), 'cloth', w=wl / wl.sum(1, keepdims=True), uv=np.stack([.004 + u[:, 0] * OLCEK, RIB[0] + (RIB[1] - RIB[0]) * u[:, 1]], 1))
-        else: a, b, t, (wl, ul, fx) = C.lip(v, N, F, L, 4, .0012, (w, uv[src], fl[src] * .6)); p.add((a, b, t), 'cloth', w=wl, uv=ul, flex=fx)
+            a, b, t, u, (wl,) = C.band(v, N, F, L, (H.V, B.tri(H.F)), .017, .0014, .0030, att=(w,)); p.add((a, b, t), 'cloth', w=wl / wl.sum(1, keepdims=True), uv=np.stack([.004 + u[:, 0] * OLCEK, RIB[0] + (RIB[1] - RIB[0]) * u[:, 1]], 1), alt={k: (f(a, wl / wl.sum(1, keepdims=True)), b) for k, f in Z.items()})
+        else: a, b, t, (wl, ul, fx) = C.lip(v, N, F, L, 4, .0012, (w, uv[src], fl[src] * .6)); p.add((a, b, t), 'cloth', w=wl, uv=ul, flex=fx, alt={k: (f(a, wl), b) for k, f in Z.items()})
     line = lambda m, a: (lambda i: [uv[i[a[i].argmin()]].round(5).tolist(), uv[i[a[i].argmax()]].round(5).tolist()])(np.where(m)[0]); pano = {}
     for q, k in ((ON, 'on'), (SIRT, 'sirt')): a, b = line((vp == q) & (np.abs(X2[:, 0]) < .006), -X2[:, 1]); pano[k] = {'orta': [a, b], 'k': OLCEK}
     for s, k in ((0, 'kolL'), (1, 'kolR')): t, an, _ = tubes[s].to(X2); x_, y_ = (e[0] for e in tubes[s].frame(np.array([.15]))); top = np.arctan2(y_[1], x_[1]); d = np.abs(np.arctan2(np.sin(an - top), np.cos(an - top))); a, b = line((vp == KOL_L + s) & (d < .12) & (t > .0), t); pano[k] = {'orta': [a, b], 'k': OLCEK}
     p.extra = {'pano': pano, 'v': v2, 'T': T2, 'uv': uv, 'hi': h2, 'lo': n2, 'info': info, 'X': X2, 'pid': vp}; return p
+
+
+def cloth_w(H):
+    """Formanın ağırlıkları: f(köşe) -> yoğun ağırlık (üstüne oturan kayışlar kumaşla birlikte oynasın)."""
+    Hb = C.base(H); X, F, _, _ = pattern(Hb, .555); w = C.weights(Hb, X, 40, F); T = C.cKDTree(X)
+    def f(v): d, i = T.query(v, k=8); k = 1 / np.maximum(d, 4e-3) ** 2; k /= k.sum(1, keepdims=True); return np.einsum('ij,ijk->ik', k, w[i])
+    return f
 
 
 PARTS = {'uzun': lambda H: jersey(H, .555, 'uzun'), 'kisa': lambda H: jersey(H, .235, 'kisa')}
