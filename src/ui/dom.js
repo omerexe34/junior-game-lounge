@@ -32,3 +32,11 @@ export function clock(t) {
   return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1).replace('.', ',');
 }
 export const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Öbür parmak kumandadayken tarayıcı 'click' üretmez: düğmeyi parmak kalkınca kendimiz tıklatırız. */
+export function quickTap(b) {
+  b.addEventListener('touchend', e => {
+    const t = e.changedTouches[0], r = b.getBoundingClientRect(); if (e.cancelable) e.preventDefault(); // tarayıcının geciken tıklaması gelmesin
+    if (!b.disabled && t && t.clientX > r.left - 12 && t.clientX < r.right + 12 && t.clientY > r.top - 12 && t.clientY < r.bottom + 12) b.click();
+  }, { passive: false }); return b;
+}

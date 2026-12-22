@@ -25,11 +25,13 @@ function bike({ geo: G, colors: C }) {
   return o + ring(bx, by, 4.2, INK, 2) + line(`M${bx - 5} ${by + 5}l10-10`, INK, 2);
 }
 
-function helmet({ style, colors: [a, b], carbon }) {
+function helmet({ style, hat, motif, colors: [a, b], carbon }) {
+  if (hat === 'cap') return path('M18 46C16 24 29 13 46 13s29 11 28 33z', a, EDGE) + path('M44 46c14-6 34-4 46 5-1 4-3 5-6 5-12-5-26-6-42-3z', b, EDGE) + line('M46 13v32M31 18c-3 8-4 18-4 27M61 18c3 8 4 18 4 26', INK + '2e', 1.8) + dot(46, 13, 2.6, b);
   if (style === 'none') return path('M22 46C20 24 32 12 48 12s28 12 26 34z', a, EDGE) + path('M19 43c18-5 40-5 58 0v11c-18-5-40-5-58 0z', b, EDGE) + line('M34 17l-3 23M48 13v26M62 17l3 23', INK + '2e', 2);
   if (style === 'half') return path('M18 47C16 25 30 13 49 13c18 0 30 12 30 30l-2 5c-18-3-40-3-59-1z', a, EDGE) + path('M76 41l13 5-1 4-14-3z', b, EDGE) + path('M30 26l10-7-3 13-9 3zM46 18h9l-2 13h-9zM60 20l9 7 1 8-10-3z', b) + line('M26 48l8 15 8-14', INK, 2.2);
   const v = 'M14 40C12 20 27 8 47 8c20 0 32 12 33 28l-26-4-6 13 8 6 25-3-3 12-28 7c-13 1-22-3-25-9z';
-  return path(v, a, EDGE) + (carbon ? line('M18 34l14-20M20 46l26-36M26 56l12-17M38 62l8-11', '#5b626b', 1) : '') + path('M54 32l26 4c1 4 1 8 0 12l-24 3-8-6z', INK)
+  const art = { dalga: line('M15 33c7-8 12 4 19-3s10-7 16-3M15 40c6-6 11 3 17-2', b, 3.4), simsek: path('M22 14l14-3-7 11 9-1-20 21 6-15-8 2z', b), yaris: path('M27 12l6-3 1 24-6 6zM37 9h5l-1 22-5 3z', b) }[motif] || '';
+  return path(v, a, EDGE) + art + (carbon ? line('M18 34l14-20M20 46l26-36M26 56l12-17M38 62l8-11', '#5b626b', 1) : '') + path('M54 32l26 4c1 4 1 8 0 12l-24 3-8-6z', INK)
     + path('M40 12c14-6 36-3 50 9l-3 5c-15-7-30-8-46-4z', b, EDGE) + path('M16 42c10 2 18 7 23 20l-6 2c-8-1-13-4-15-9z', b) + line('M62 56l12-3M61 61l11-3', b, 2.2) + path('M22 26l12-7-2 7-11 5z', INK);
 }
 function goggles(i) {
@@ -52,13 +54,14 @@ function pads({ style, colors: c }) {
   let o = ''; for (const x of [22, 54]) o += path(leg(x), c[0], EDGE) + (style === 'hard' ? path(`M${x} 22c6-5 14-5 20 0l1 12c-6 5-16 5-22 0z`, c[1], EDGE) + path(`M${x + 3} 41h14l-2 20h-10z`, c[1], EDGE) : path(`M${x + 1} 24c6-3 12-3 18 0v10c-6 3-12 3-18 0z`, c[1]));
   return o;
 }
-function jersey({ sleeve, pattern, colors: c }) {
+function jersey({ sleeve, pattern, print, colors: c }) {
   const L = sleeve === 'long', body = 'M36 9L22 14v50h52V14L60 9c-4 6-20 6-24 0z', arm = L ? 'M23 13L6 52l10 5 10-24zM73 13l17 39-10 5-10-24z' : 'M23 13L9 31l10 7 7-9zM73 13l14 18-10 7-7-9z';
   let o = path(arm, pattern === 'block' ? c[1] : c[0], EDGE) + path(body, c[0], EDGE);
   if (pattern === 'stripe') o += path('M22 23h52v5H22zM22 34h52v5H22zM22 45h52v5H22zM22 56h52v5H22zM17 27l8 3-2 5-8-3zM12 39l9 3-2 5-9-3zM79 27l-8 3 2 5 8-3zM84 39l-9 3 2 5 9-3z', c[1]);
   if (pattern === 'fade') o += path('M22 38l52-12v38H22zM12 40l9 3-6 13-9-4zM84 40l-9 3 6 13 9-4z', c[1]);
   if (pattern === 'block') o += path('M22 40h52v24H22z', c[1]);
   if (pattern === 'logo') o += path('M22 30h52v14H22z', c[1]) + line('M32 41h7v-4h7v-4h7M58 34l5 3-5 3', c[0], 2.2);
+  const T = print ? [].concat(print) : [], ink = pattern === 'logo' ? c[0] : pattern === 'plain' ? c[1] : '#fff'; if (T.length && pattern !== 'logo') T.forEach((t, k) => { o += `<text x="48" y="${(T.length > 1 ? 29 : 32) + k * 10}" text-anchor="middle" font-family="Arial Narrow,Arial,sans-serif" font-weight="700" font-size="${t.length > 6 ? 8 : 10}" fill="${ink}" stroke="${pattern === 'plain' ? 'none' : INK}" stroke-width="1.6" paint-order="stroke">${t}</text>`; });
   return o + line('M36 9c4 6 20 6 24 0', pattern === 'plain' ? c[1] : '#ffffffaa', 2.4);
 }
 function pants({ style, colors: c }) {

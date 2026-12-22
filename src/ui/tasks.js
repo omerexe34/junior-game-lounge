@@ -1,6 +1,6 @@
 import { h, icon, text, tl, num, clock } from './dom.js';
 import { transferBase } from '../game/missions-econ.js';
-import { best, isDone, raceMedal, zoneMedal, MEDALS, MEDAL_NAME, deliveryMissions, activeId, raceStart } from './worldinfo.js';
+import { best, isDone, raceMedal, zoneMedal, MEDALS, MEDAL_NAME, deliveryMissions, activeId, raceStart, missionId, zoneBest } from './worldinfo.js';
 
 /** Görev listesi: yarış, transfer, puan bölgesi, teslimat, altın simit. */
 export function createTasks(ctx) {
@@ -14,15 +14,15 @@ export function createTasks(ctx) {
   const TABS = {
     race: ['Yarışlar', 'race', () => {
       const L = D().races || []; text(sum, `${L.filter(r => raceMedal(r, best(ctx, r.id)) === 'gold').length} / ${L.length} altın madalya`);
-      return L.map(r => { const b = best(ctx, r.id), m = raceMedal(r, b), p = raceStart(r); return task('race', r.name, r.desc, [h('span', null, b != null ? 'En iyi ' + clock(b) : 'Henüz koşmadın'), medals(m, r.times, clock)], [show({ id: r.id, x: p.x, z: p.z }), start(r.id)], m === 'gold'); });
+      return L.map(r => { const b = best(ctx, r.id), m = raceMedal(r, b), p = raceStart(r); return task('race', r.name, r.desc, [h('span', null, b != null ? 'En iyi ' + clock(b) : 'Henüz koşmadın'), medals(m, r.times, clock)], [show({ id: r.id, x: p.x, z: p.z }), start(missionId(ctx, 'race', r.id))], m === 'gold'); });
     }],
     transfer: ['Transferler', 'transfer', () => {
       const L = [...(D().transfers || [])].sort((a, b) => isDone(ctx, a.id) - isDone(ctx, b.id) || a.difficulty - b.difficulty), n = L.filter(t => isDone(ctx, t.id)).length; text(sum, `${n} / ${L.length} yapıldı`);
-      return L.map(t => task('transfer', t.name, t.desc, [h('span.diff', { 'aria-label': 'Zorluk ' + t.difficulty }, [1, 2, 3, 4, 5].map(i => h('i' + (i <= t.difficulty ? '.on' : '')))), h('span', null, isDone(ctx, t.id) ? 'Ödül alındı' : 'Ödül ' + tl(transferBase(t))), t.minSpeed && h('span', null, `en az ${Math.round(t.minSpeed * 3.6)} km/sa`)], [show({ id: t.id, x: t.from.x, z: t.from.z }), start(t.id, 'Hedef yap')], isDone(ctx, t.id)));
+      return L.map(t => task('transfer', t.name, t.desc, [h('span.diff', { 'aria-label': 'Zorluk ' + t.difficulty }, [1, 2, 3, 4, 5].map(i => h('i' + (i <= t.difficulty ? '.on' : '')))), h('span', null, isDone(ctx, t.id) ? 'Ödül alındı' : 'Ödül ' + tl(transferBase(t))), t.minSpeed && h('span', null, `en az ${Math.round(t.minSpeed * 3.6)} km/sa`)], [show({ id: t.id, x: t.from.x, z: t.from.z }), start(missionId(ctx, 'transfer', t.id), 'Hedef yap')], isDone(ctx, t.id)));
     }],
     score: ['Puan', 'star', () => {
-      const L = D().scoreZones || []; text(sum, `${L.filter(z => zoneMedal(z, best(ctx, z.id))).length} / ${L.length} bölgede madalya`);
-      return L.map(z => { const b = best(ctx, z.id), m = zoneMedal(z, b); return task('star', z.name, z.desc, [h('span', null, b != null ? 'En iyi ' + num(b) : 'Henüz denemedin'), medals(m, z.target, num)], [show({ id: z.id, x: z.x, z: z.z }), start(z.id)], m === 'gold'); });
+      const L = D().scoreZones || []; text(sum, `${L.filter(z => zoneMedal(z, zoneBest(ctx, z))).length} / ${L.length} bölgede madalya`);
+      return L.map(z => { const b = zoneBest(ctx, z), m = zoneMedal(z, b); return task('star', z.name, z.desc, [h('span', null, b != null ? 'En iyi ' + num(b) : 'Henüz denemedin'), medals(m, z.target, num)], [show({ id: z.id, x: z.x, z: z.z }), start(missionId(ctx, 'zone', z.id))], m === 'gold'); });
     }],
     delivery: ['Teslimat', 'box', () => {
       text(sum, `${num(ctx.store.data.stats.deliveries)} teslimat, ${num(ctx.store.data.stats.simitSold)} simit`);

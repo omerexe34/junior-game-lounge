@@ -1,5 +1,5 @@
 import { wrap } from '../core/math.js';
-import { h, icon, text, cls, replay, num, tl, dist, clock } from './dom.js';
+import { h, icon, text, cls, quickTap, replay, num, tl, dist, clock } from './dom.js';
 import { levelProgress } from '../game/store.js';
 import { unlocksAt } from './worldinfo.js';
 import { createMinimap } from './minimap.js';
@@ -25,7 +25,7 @@ export function createHud(ctx) {
   const countN = h('b'), count = h('div.count', { hidden: true, 'aria-live': 'assertive' }, countN), cBar = h('i'), cBox = h('span.clife', null, cBar); combo.append(cBox); let countT = 0;
   // Etkileşim: dokunmatikte düğmenin kendisidir
   const pKey = h('kbd', null, 'E'), pText = h('span'), prompt = h('button.prompt', { type: 'button', tabindex: -1, hidden: true, onclick: () => ctx.input?.press?.(prompt._act || 'interact') }, pKey, pText);
-  const topmid = h('div.topmid', null, obj, banners), el = h('div.hud', null, cluster, plate, topmid, count, toasts, combo, h('div.botmid', null, prompt));
+  const topmid = (quickTap(prompt), quickTap(oSkip), h('div.topmid', null, obj, banners)), el = h('div.hud', null, cluster, plate, topmid, count, toasts, combo, h('div.botmid', null, prompt));
 
   let comboHold = 0, comboLive = false, lastZone = null, shownMoney = null, mode = '';
   const queue = []; let bannerT = 0, shown = null, busy = false;

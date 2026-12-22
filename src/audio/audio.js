@@ -1,4 +1,5 @@
 import { clamp, sat, damp } from '../core/math.js';
+import { byId } from '../data/catalog.js';
 import { createMixer } from './mixer.js';
 import { createRide } from './ride.js';
 import { createShots } from './shots.js';
@@ -25,15 +26,15 @@ export function createEngine(ctx, bus, state) {
     update(dt, { player: P, view, paused }) {
       if (!M.ready) M.warm(paused ? 7 : 3); state.player = P; const on = !paused, t = ctx.currentTime;
       const d = on ? 1 : 0; if (d !== duck) M.world.setTargetAtTime(duck = d, t, on ? 0.12 : 0.06);
-      if (P) { ride.update(dt, P, on); if (P.pos) amb.update(dt, P.pos.x, P.pos.y, P.pos.z, state.hour ?? view?.hour ?? 17, on); }
+      if (P) { ride.update(dt, P, on); if (P.pos) amb.update(dt, P.pos.x, P.pos.y, P.pos.z, view?.hour ?? 17, on); }
       cues(view); const v = P && on && P.mode === 'ride' ? Math.abs(P.speed) || 0 : 0; heat = damp(heat, sat((v - 5) / 9) * 0.62 + (P?.airborne && on ? 0.3 : 0) + combo, 0.8, dt); music.update(dt, on ? heat : heat * 0.3, sound.music > 0.004);
     },
   };
 }
 
 export function createAudio(bus, opts = {}) {
-  const AC = globalThis.AudioContext || globalThis.webkitAudioContext, state = { vol: { sound: 0.8, music: 0.5 }, helmet: opts.helmet ?? true, hour: null, player: null }; let ctx = null, E = null, dead = !AC;
-  bus.on('equip', e => { if (e.slot === 'helmet') state.helmet = e.id !== 'he_bere'; }); bus.on('setting', e => { if (e.key === 'hour') state.hour = e.value; });
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext, state = { vol: { sound: 0.8, music: 0.5 }, helmet: opts.helmet ?? true, player: null }; let ctx = null, E = null, dead = !AC;
+  bus.on('equip', e => { if (e.slot === 'helmet') state.helmet = byId[e.id]?.style !== 'none'; });
   const resume = () => { if (ctx && ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {}); };
   const api = {
     unlock() {

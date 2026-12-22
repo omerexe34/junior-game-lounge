@@ -53,6 +53,7 @@ export function raceRun(ctx, item) {
         else { const c = Math.ceil(count); count -= dt; if (count <= 0) { phase = 'run'; rec.start(q, p.yaw); ghost.load(old ? decodeGhost(old) : null); markers.gates(P, 1); bus.emit('countdown', { n: 0 }); ctx.say('Bas!', best != null ? 'Rekorun hayaletini yakala' : null, 'good'); } else if (Math.ceil(count) < c) bus.emit('countdown', { n: Math.ceil(count) }); }
       } else {
         t += dt; clock += dt; rec.step(dt, q, p.yaw); ghost.update(clock, dt, p); if (t > limit) return ctx.fail('Süre doldu');
+        if (!onBike) { last.x = q.x; last.y = q.y; last.z = q.z; return; } // kapılar yalnız bisikletle geçilir
         const f = crossed(P[i], q);
         if (f > 0) reach(i, t - dt * (1 - f));
         else {
@@ -65,7 +66,7 @@ export function raceRun(ctx, item) {
     hud(o) {
       const g = P[phase === 'run' ? Math.min(i, n - 1) : 0]; o.title = race.name; o.x = g.x; o.y = g.y; o.z = g.z; o.progress = null; o.time = null;
       if (phase === 'goto') o.sub = onBike ? 'Başlangıç takının arkasında dur' : 'Bisikletine bin'; else if (phase === 'count') { o.title = `Hazır ol: ${Math.max(1, Math.ceil(count))}`; o.sub = 'Çizgiyi geçme'; o.time = 0; }
-      else { o.time = t; o.progress = (i - 1) / (n - 1); o.sub = (i === n - 1 ? 'Son kapı' : `Kapı ${i}/${n - 1}`) + (warned ? ', geri dön' : delta != null ? `   ${fmtDelta(delta)}` : ''); }
+      else { o.time = t; o.progress = (i - 1) / (n - 1); o.sub = !onBike ? 'Bisikletine bin, süre işliyor' : (i === n - 1 ? 'Son kapı' : `Kapı ${i}/${n - 1}`) + (warned ? ', geri dön' : delta != null ? `   ${fmtDelta(delta)}` : ''); }
     },
   };
 }

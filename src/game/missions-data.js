@@ -14,6 +14,7 @@ export const TUTORIAL = [
   { id: 'zipla', title: 'Zıpla', text: 'Boşluk tuşunu basılı tutup bırak, bisiklet havalansın.', touchText: 'Zıpla düğmesini basılı tutup bırak, bisiklet havalansın.', p: c => c.hops, reward: 60 },
   { id: 'hareket', title: 'Havada hareket yap', text: 'Yüksekten zıpla, havadayken L ile superman yap ve inmeden bırak.', touchText: 'Yüksekten zıpla, havadayken bir hareket düğmesine bas ve inmeden bırak.', p: c => c.tricks, reward: 100 },
   { id: 'transfer', title: 'İlk transferin', text: 'Yerdeki tebeşir okunu hızla geç ve boşluğun karşısına in.', touchText: 'Yerdeki tebeşir okunu hızla geç ve boşluğun karşısına in.', p: c => c.transfers, reward: 250, at: 'transfer' },
+  { id: 'takla', title: 'Geri takla at', text: 'Zıplayıp boşluğa çık, havada S tuşuna basılı tut. İnmeden bırak.', touchText: 'Zıplayıp boşluğa çık, havada sol başparmağını aşağı çek. İnmeden bırak.', p: c => c.flips, reward: 200, at: 'transfer' },
   { id: 'dukkan', title: 'Dükkâna uğra', text: 'Bisikletçinin önüne sür, E ile içeri gir.', touchText: 'Bisikletçinin önüne sür, çıkan düğmeyle içeri gir.', p: c => c.shop, reward: 200, at: 'shop' },
   { id: 'parca', title: 'Bir parça al', text: FIRST, touchText: FIRST, p: c => c.bought, reward: 200, at: 'shop' },
 ];

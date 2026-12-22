@@ -41,7 +41,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   for (const t of W.transfers) def({ id: t.id, kind: 'transfer', name: t.name, desc: t.desc, difficulty: t.difficulty || 1, x: t.from.x, y: t.from.y, z: t.from.z, reward: transferBase(t), at: null, src: t });
 
   /* ---- Ortak durum ---- */
-  const last = { x: 0, y: 0, z: 0, set: false }, C = { pedal: 0, brake: 0, stairs: 0, hops: 0, tricks: 0, transfers: 0, shop: 0, bought: 0 }, tally = { transfers: 0, raceMedals: 0, raceGold: 0, zoneMedals: 0, simit: 0 };
+  const last = { x: 0, y: 0, z: 0, set: false }, C = { pedal: 0, brake: 0, stairs: 0, hops: 0, tricks: 0, flips: 0, transfers: 0, shop: 0, bought: 0 }, tally = { transfers: 0, raceMedals: 0, raceGold: 0, zoneMedals: 0, simit: 0 };
   let run = null, player = null, time = 0, traveled = false, slowT = 0, blipT = 0, blipDirty = true, isTouch = !!touch, goal = null, goalT = 0, stepT = 0, shopSeen = null;
   const chain = { ids: [], t: 0 }, banked = [], goals = milestones({ transfers: W.transfers.length, races: W.races.length, zones: W.zones.length, simit: simit.length });
   const say = (text, sub, kind = 'info') => bus.emit('toast', { text, sub: sub || undefined, kind });
@@ -92,7 +92,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
 
   /* ---- Olaylar ---- */
   bus.on('land', onLand);
-  bus.on('trick', e => { if (e?.id && !/^(stairs|manual|air|drop|perfect|tr_)/.test(e.id)) C.tricks = 1; });
+  bus.on('trick', e => { if (e?.id && !/^(stairs|manual|air|drop|perfect|tr_)/.test(e.id)) C.tricks = 1; if (/^(back|front)flip/.test(e?.id)) C.flips = 1; });
   bus.on('combo', e => {
     if (e.state === 'bank' && e.total > 0) {
       const p = player?.pos; let n = 0; for (let i = banked.length; i--;) { const b = banked[i]; if (time - b.t > 240) banked.splice(i, 1); else if (p && Math.hypot(b.x - p.x, b.z - p.z) < 25) n++; }

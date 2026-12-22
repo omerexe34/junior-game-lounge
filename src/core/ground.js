@@ -43,9 +43,9 @@ export class Ground {
   addBox({ x, z, w, d, y0, y1, yaw = 0, mat = 'stone', noTop = false, tag = null }) {
     return this._oriented({ kind: 0, x, z, hw: w / 2, hd: d / 2, y0, y1, yaw, mat, noTop, tag });
   }
-  /** Yerel z boyunca yükseklik profili. ys: -d/2'den +d/2'ye eşit aralıklı MUTLAK üst yükseklikler. */
-  addProfile({ x, z, w, d, y0, ys, yaw = 0, mat = 'wood', tag = null }) {
-    return this._oriented({ kind: 1, x, z, hw: w / 2, hd: d / 2, y0, y1: Math.max(...ys), ys: Float32Array.from(ys), yaw, mat, tag });
+  /** Yerel z boyunca yükseklik profili. ys: -d/2'den +d/2'ye eşit aralıklı MUTLAK üst yükseklikler. noSide: yanı itmez, yalnız üstüne basılır (tente). */
+  addProfile({ x, z, w, d, y0, ys, yaw = 0, mat = 'wood', tag = null, noSide = false }) {
+    return this._oriented({ kind: 1, x, z, hw: w / 2, hd: d / 2, y0, y1: Math.max(...ys), ys: Float32Array.from(ys), yaw, mat, tag, noSide });
   }
   /** Düz eğimli rampa: yerel +z yönünde yLow -> yHigh. */
   addRamp({ yLow, yHigh, ...o }) { return this.addProfile({ ...o, ys: [yLow, yHigh] }); }
@@ -124,7 +124,7 @@ export class Ground {
         const cell = this.grid.get(key(i, j)); if (!cell) continue;
         for (let n = 0; n < cell.length; n++) {
           const id = cell[n]; if (this._stamp[id] === q) continue; this._stamp[id] = q;
-          const s = this.solids[id]; if (s.kind === 4 || s.y1 <= yLo || s.y0 >= yHi) continue;
+          const s = this.solids[id]; if (s.kind === 4 || s.noSide || s.y1 <= yLo || s.y0 >= yHi) continue;
           const dx = x - s.x, dz = z - s.z; let nx, nz, depth;
           if (s.kind === 3) {
             const l = Math.hypot(dx, dz); if (l >= r + s.r) continue;

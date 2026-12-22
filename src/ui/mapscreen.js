@@ -2,7 +2,7 @@ import { clamp } from '../core/math.js';
 import { h, icon, add, tl, dist, clock, num, upper } from './dom.js';
 import { transferBase } from '../game/missions-econ.js';
 import { drawBlip, drawPlayer } from './minimap.js';
-import { mapPoints, best, raceMedal, zoneMedal, MEDAL_NAME, activeId } from './worldinfo.js';
+import { mapPoints, best, raceMedal, zoneMedal, MEDAL_NAME, activeId, missionId } from './worldinfo.js';
 
 const FILTERS = [['transfer', 'Transfer'], ['race', 'Yarış'], ['score', 'Puan'], ['shuttle', 'Servis']];
 const R = { transfer: 9, score: 12, race: 13, shuttle: 13, shop: 14, garage: 14, cafe: 13 };
@@ -87,18 +87,19 @@ export function createMapScreen(ctx) {
   const markerButtons = () => [ctx.btn('btn', 'Kaldır', () => setWaypoint(null)), ctx.btn('btn.yellow', 'Oraya geç', () => ctx.leave(() => { ctx.waypoint = null; ctx.act('gotoMarker'); ctx.act('resume'); }))];
   /** İşaret hem yön hedefi hem de geri dönüş noktasıdır. */
   function setWaypoint(w) {
-    ctx.waypoint = w; w ? ctx.act('markAt', w.x, w.z) : ctx.act('clearMarker'); if (ctx.hud) ctx.hud.marker = w; select(null);
+    if (w && ctx.act('markAt', w.x, w.z, w.y) === false) { select(null); return fill('flag', 'Burası deniz', 'İşareti karaya koy.', []); }
+    ctx.waypoint = w; if (!w) ctx.act('clearMarker'); if (ctx.hud) ctx.hud.marker = w; select(null);
     if (w) fill('flag', w.title === 'İşaretin' ? 'İşaret kondu' : w.title, 'İşaret kondu. Sürerken yönünü üstte görürsün.', markerButtons());
   }
   function select(p) {
     sel = p; dirty = true; card.hidden = !p; if (!p) return;
-    const me = ctx.hud?.player, d = p.data, far = me ? dist(Math.hypot(p.x - me.x, p.z - me.z)) + ' uzakta' : '', b = best(ctx, p.id), go = ctx.btn('btn', 'İşaretle', () => setWaypoint({ x: p.x, y: p.y, z: p.z, title: p.name }));
+    const me = ctx.hud?.player, d = p.data, far = me ? dist(Math.hypot(p.x - me.x, p.z - me.z)) + ' uzakta' : '', mid = missionId(ctx, { score: 'zone', cafe: 'delivery' }[p.type] || p.type, p.id), b = best(ctx, mid), go = ctx.btn('btn', 'İşaretle', () => setWaypoint({ x: p.x, y: p.y, z: p.z, title: p.name }));
     const start = (id, t = 'Başla') => ctx.btn('btn.yellow', activeId(ctx) === id ? 'Sürüyor' : t, () => ctx.leave(() => { ctx.act('startMission', id); ctx.act('resume'); }), { disabled: activeId(ctx) === id });
-    if (p.type === 'transfer') fill('transfer', p.name, d.desc, [go, start(p.id, 'Hedef yap')], [p.done ? 'Yapıldı' : 'Ödül ' + tl(transferBase(d)), 'Zorluk ' + d.difficulty + '/5', far]);
-    else if (p.type === 'race') { const m = raceMedal(d, b); fill('race', p.name, d.desc, [go, start(p.id)], [b != null ? `En iyi ${clock(b)}${m ? ', ' + MEDAL_NAME[m].toLocaleLowerCase('tr-TR') : ''}` : 'Altın ' + clock(d.times.gold), far]); }
-    else if (p.type === 'score') { const m = zoneMedal(d, b); fill('star', p.name, d.desc || 'Süre bitmeden alanda en çok puanı topla.', [go, start(p.id)], [b != null ? `En iyi ${num(b)}${m ? ', ' + MEDAL_NAME[m].toLocaleLowerCase('tr-TR') : ''}` : 'Altın ' + num(d.target.gold), far]); }
+    if (p.type === 'transfer') fill('transfer', p.name, d.desc, [go, start(mid, 'Hedef yap')], [p.done ? 'Yapıldı' : 'Ödül ' + tl(transferBase(d)), 'Zorluk ' + d.difficulty + '/5', far]);
+    else if (p.type === 'race') { const m = raceMedal(d, b); fill('race', p.name, d.desc, [go, start(mid)], [b != null ? `En iyi ${clock(b)}${m ? ', ' + MEDAL_NAME[m].toLocaleLowerCase('tr-TR') : ''}` : 'Altın ' + clock(d.times.gold), far]); }
+    else if (p.type === 'score') { const m = zoneMedal(d, b); fill('star', p.name, d.desc || 'Süre bitmeden alanda en çok puanı topla.', [go, start(mid)], [b != null ? `En iyi ${num(b)}${m ? ', ' + MEDAL_NAME[m].toLocaleLowerCase('tr-TR') : ''}` : 'Altın ' + num(d.target.gold), far]); }
     else if (p.type === 'shuttle') fill('bus', p.name, 'Servis bisikletinle seni bu durağa bırakır.', [ctx.btn('btn.yellow', 'Buraya git', () => ctx.leave(() => { ctx.act('travel', p.id); ctx.act('resume'); }))], [far]);
-    else if (p.type === 'cafe') fill('simit', p.name, d.desc, [go, start(p.id)], [far]);
+    else if (p.type === 'cafe') fill('simit', p.name, d.desc, [go, start(mid)], [far]);
     else fill(p.type, p.name, p.type === 'shop' ? 'Bisiklet, fren, kask, göğüslük, kıyafet.' : 'Donanımını değiştir.', [go], [far]);
   }
   function fill(ic, title, desc, buttons, facts = []) { card.hidden = false; card.replaceChildren(h('div.cardtop', null, icon(ic), h('h3', null, title)), desc ? h('p', null, desc) : '', add(h('div.facts'), facts.filter(Boolean).map(f => h('span', null, f))), h('div.pair', null, buttons)); }

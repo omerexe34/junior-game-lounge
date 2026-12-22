@@ -54,3 +54,20 @@ test('kamera: sırt duvardayken yapışmaz, oyuncuyu yukarıdan ya da yandan gö
 test('sıkışınca ipucu bayrağı kalkar, geri gidince kurtulur', () => {
   const r = rider(ground); r.ph.place(26, 49.8, -98.2, Math.PI, 0); let hint = false; r.run(5, p => { hint ||= !!p.stuck; return !hint && { pedal: true }; }); assert.ok(hint, 'ipucu yok'); const a = r.p.pos.clone(); r.run(2.5, { brake: 1 }); const d = r.p.pos.distanceTo(a); assert.ok(d > 1.5, `geri ${d.toFixed(2)}`);
 });
+
+test('denizden dönüş hep karaya çıkar: işaret suda, rıhtım dudağında ya da kayıtsızken döngüye girmez', () => {
+  for (const [x, y, z, drive] of [[106, -2.6, 183.8, false], [0, -7.2, 270, false], [30, 2.6, 176, true]]) {
+    const r = rider(ground), { ph, p } = r, s = world.spawn; ph.place(s.x, s.y, s.z, s.yaw); r.run(0.5, {}); ph.clearSafe(); ph.place(x, y, z, 0); r.ev.length = 0; r.run(6, drive ? { pedal: true } : {});
+    const n = r.ev.filter(e => e.k === 'splash').length; assert.ok(n <= 4, `${x},${z}: ${n} kez denize uçtu`); if (!drive) assert.ok(p.pos.y > 0.3, `hâlâ suda ${p.pos.y}`); ph.respawn(2); assert.ok(p.pos.y > 0.3);
+  }
+});
+test('inince boşluğa düşülmez', () => {
+  for (const [x, y, z] of [[26.1, 29.1, 30], [87.9, 28.6, 37.3], [-73.2, 42.5, -36.2]]) for (let k = 0; k < 8; k++) { const r = rider(ground), { ph, p } = r; ph.place(x, y, z, k * Math.PI / 4); r.run(0.4, {}); const y0 = p.pos.y; if (p.mode !== 'ride' || !ph.dismount()) continue; r.run(1.5, {}); assert.ok(y0 - p.pos.y < 1.2, `${x},${z} yön ${k}: ${(y0 - p.pos.y).toFixed(1)} m düştü`); }
+});
+test('tentenin altında zıplayan yaya yana itilmez', () => {
+  const S = ground.solids.filter(s => s.noSide); assert.ok(S.length > 8, 'tente yok'); let n = 0;
+  for (const s of S) { const r = rider(ground), { ph, p } = r, y = ground.height(s.x, s.z, s.y0 - 0.3); if (s.y0 - y > 3.2 || s.y0 - y < 1.9) continue; ph.place(s.x, y, s.z, s.yaw); if (!ph.dismount()) continue; p.pos.set(s.x, y, s.z); r.run(0.3, {}); let px = p.pos.x, pz = p.pos.z; r.run(1, () => { const d = Math.hypot(p.pos.x - px, p.pos.z - pz); assert.ok(d < 0.2, `${d.toFixed(2)} m sıçrama`); px = p.pos.x; pz = p.pos.z; return { jump: true }; }); n++; } assert.ok(n > 5, 'denenen tente ' + n);
+});
+test('superman sonuna kadar basılı tutulsa da inişten önce toplanır', () => {
+  let bad = ''; for (const id of ['muezzin', 'bacanak', 'hasan', 'damdan', 'terzi', 'liman', 'firin', 'mezat']) for (const hop of [false, true]) { const r = transfer(id, { L: 7.5, hop, air: () => ({ trick: 'superman' }) }); if (r.crash) bad += ` ${id}${hop ? '+zıpla' : ''}`; } assert.equal(bad, '');
+});

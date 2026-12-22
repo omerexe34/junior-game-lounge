@@ -1,5 +1,5 @@
 import { clamp } from '../core/math.js';
-import { h, icon, text, cls } from './dom.js';
+import { h, icon, text, cls, quickTap } from './dom.js';
 
 const AIR = [['tailwhip', 'Tailwhip'], ['barspin', 'Barspin'], ['superman', 'Superman'], ['tabletop', 'Tabletop']];
 const REACH = 52, DEAD = 0.14;
@@ -16,7 +16,7 @@ export function createTouch(ctx) {
   const pedal = pad('pedal', 'up', 'Pedal'), brake = pad('brake', 'stop', 'Fren'), jump = pad('jump', 'jump', 'Zıpla'), fill = h('u'); jump.prepend(fill);
   const tricks = AIR.map(([id, n], i) => { const b = pad('trick.t' + i, id, n); b._trick = id; return b; });
   const pads = h('div.pads', null, pedal, brake, jump, tricks);
-  const small = (ic, label, act) => ctx.btn('mini-btn', icon(ic), () => press(act), { 'aria-label': label, tabindex: -1 });
+  const small = (ic, label, act) => quickTap(ctx.btn('mini-btn', icon(ic), () => press(act), { 'aria-label': label, tabindex: -1 }));
   const walkBtn = small('walk', 'Bisikletten in ya da bin', 'dismount'), up = small('respawn', 'Kalk, geri dön', 'respawn');
   const bar = h('div.minibar', null, up, walkBtn, small('map', 'Harita', 'map'), small('pause', 'Mola', 'pause'));
   const goBtn = small('goto', 'İşarete dön', 'goto'), marks = h('div.markbar', null, small('flag', 'Buraya işaret koy', 'marker'), goBtn);

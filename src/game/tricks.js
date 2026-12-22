@@ -16,7 +16,8 @@ export function createTricks({ bus, player: P }) {
   };
   const clear = () => { C.items = []; C.total = 0; C.mult = 1; C.active = false; C.life = 0; air = []; C.live = air; manual = stairs = 0; };
   bus.on('crash', () => { if (C.active || air.length) bus.emit('combo', { ...C, state: 'lost' }); clear(); });
-  bus.on('respawn', clear); bus.on('mount', clear);
+  const bank = () => { bus.emit('combo', { items: C.items, total: Math.round(C.total * C.mult), mult: C.mult, state: 'bank' }); clear(); };
+  bus.on('respawn', () => { if (C.active) bus.emit('combo', { ...C, state: 'lost' }); clear(); }); bus.on('mount', () => (C.active ? bank() : clear()));
   bus.on('transfer', t => { if (t.points !== 0) add('tr_' + t.id, t.name, t.points || 400); });
 
   function takeDone() {
@@ -43,7 +44,7 @@ export function createTricks({ bus, player: P }) {
       takeDone(); if (P.mode !== 'ride') return;
       if (P.manual > 0.6 && P.grounded) { manual += dt; if (manual > 0.5) C.life = Math.max(C.life, C.active ? LIFE : 0); } else { if (manual > 0.8) add('manual', `Manual ${manual.toFixed(1).replace('.', ',')} sn`, manual * 90); manual = 0; }
       if (P.onStairs && P.speed > 4 && !P.airborne) { stairs += dt; if (C.active) C.life = Math.max(C.life, 1.4); } else if (!P.onStairs) { if (stairs > 0.7) add('stairs', 'Merdiven', stairs * 90); stairs = 0; }
-      if (C.active && !P.airborne) { C.life -= dt; if (C.life <= 0) { const total = Math.round(C.total * C.mult); bus.emit('combo', { items: C.items, total, mult: C.mult, state: 'bank' }); clear(); } }
+      if (C.active && !P.airborne) { C.life -= dt; if (C.life <= 0) bank(); }
       C.lifeK = C.life / LIFE;
     },
     /** Havadayken arayüzde gösterilecek anlık liste */

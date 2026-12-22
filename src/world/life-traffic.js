@@ -40,6 +40,7 @@ export function createTraffic({ ground, paths, D, mesh, sound, discs, say }) {
       for (const c of cars) {
         c.t += dt; const i = at(c.p, c.s + c.d.L / 2), reach = 3.5 + c.v * c.v / 6; let to = Math.min(c.cruise, c.p.V[i]), gap = -1, who = 0; const dP = Math.hypot(px - c.x, pz - c.z);
         if (dP < 26 && (P.airborne ? P.height < 1.2 : true)) { gap = ahead(c, px, py, pz, reach + 2, c.d.W / 2 + 0.95); who = gap >= 0 ? 1 : 0; }
+        if (gap < 0 && P.mode === 'walk' && P.bikePos && Math.hypot(P.bikePos.x - c.x, P.bikePos.z - c.z) < 26) { gap = ahead(c, P.bikePos.x, P.bikePos.y, P.bikePos.z, reach + 2, c.d.W / 2 + 0.95); if (gap >= 0) who = 1; } // yola bırakılan bisiklet
         for (const w of walkers) if (gap < 0 && Math.abs(w.x - c.x) < 14 && Math.abs(w.z - c.z) < 14) { gap = ahead(c, w.x, w.y, w.z, reach, c.d.W / 2 + 0.6); if (gap >= 0) { who = 2; w.honked = 1.2; } }
         for (const o of cars) if (o !== c && o.p === c.p) { const g = ((o.s - c.s) % c.p.L + c.p.L) % c.p.L - (o.d.L + c.d.L) / 2; if (g < 22) to = Math.min(to, Math.max(0, (g - 3) * 0.6)); }
         if (gap >= 0) to = Math.min(to, Math.max(0, (gap - 1.8) * 0.9)); c.v += clamp(to - c.v, -(gap >= 0 ? 7.5 : 4) * dt, 1.5 * dt); if (c.v < 0.02) c.v = 0; c.s = (c.s + c.v * dt) % c.p.L; c.blocked = who > 0;

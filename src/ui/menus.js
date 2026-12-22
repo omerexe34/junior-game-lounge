@@ -80,7 +80,7 @@ export function createSettings(ctx) {
     const out = h('output'), inp = h('input', { type: 'range', min, max, step, 'aria-label': label });
     const paint = () => { const v = +inp.value; text(out, show(v)); inp.style.setProperty('--p', (v - min) / (max - min) * 100 + '%'); };
     inp.addEventListener('input', () => { set(k, +inp.value); paint(); }); inp.addEventListener('change', () => ctx.sfx('click'));
-    sync.push(() => { inp.value = get(k); paint(); }); return line(label, inp, out);
+    sync.push(() => { inp.value = k === 'hour' ? Math.min(max, Math.max(min, Math.round((ctx.world?.env?.hour ?? get(k)) * 2) / 2)) : get(k); paint(); }); return line(label, inp, out); // saat akar: kaydırıcı o anı gösterir
   }
   function choice(k, label, list) {
     const bs = list.map(([v, t]) => ctx.btn('seg', t, () => { set(k, v); paint(); })), paint = () => bs.forEach((b, i) => b.setAttribute('aria-pressed', get(k) === list[i][0]));

@@ -235,6 +235,8 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
     get hour() { return hour; }, get nightFactor() { return night; }, get flowing() { return flow; },
     /** Saate atlar; zaman oradan yavaşça akmayı sürdürür. hold=true: o saatte sabitler. setHour(null): sabitlemeyi kaldırır. */
     setHour(h, hold = false) { flow = !hold; if (h == null) return; hour = ((h % 24) + 24) % 24; farAge = 1e9; applyHour(); },
+    /** WebGL bağlamı geri gelince GPU'da silinen yansıma ve uzak gölge haritasını yeniler. */
+    rebake() { bakeEnv(); farAge = 1e9; },
     /** Sokak lambaları [{x,y,z}] (kit.lamps): gece zeminde ışık havuzu ve lamba çevresinde hale. Dünya kurulduktan sonra bir kez çağrılır. */
     setLamps(list) { const old = S.uLamps.value; S.uLamps.value = lampMap(list); old?.dispose(); if (halo) { root.remove(halo); halo.geometry.dispose(); halo.material.dispose(); } root.add(halo = lampHalos(list, U)); halo.visible = night > 0.02; },
     update(dt, view) {
