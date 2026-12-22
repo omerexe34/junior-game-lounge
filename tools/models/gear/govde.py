@@ -21,7 +21,7 @@ def add(p, d, mat, keep=0): V, N, F, W, U = d; p.add((V, N, B.tri(F)), mat, keep
 
 def bas(H, name='bas'):
     R = H.rig; c = H.V[H.F].mean(1); W = H.W[H.F].mean(1); reg = H.region[H.F].max(1); up = W[:, R('head')] + W[:, R('neck')] + W[:, R('lids')]; uv = H.UV[H.FT]; (a, b, u1, v1), _ = MAP['bas']; isl = (uv[..., 0] > a).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1); r = np.hypot(c[:, 0], c[:, 2]); m = (reg < 250) & isl & (c[:, 1] > 1.36)
-    n = np.cross(H.V[H.F[:, 1]] - H.V[H.F[:, 0]], H.V[H.F[:, 2]] - H.V[H.F[:, 0]]); e = c - np.where(c[:, :1] > 0, 1, -1) * [1, 0, 0] * E0 - [0, 1, 1] * E0; inn = (np.linalg.norm(e, axis=1) < RG * .97); m &= ~inn; jaw = c[:, 1] - 1.565 - .030 * B.smooth(.02, .10, c[:, 2]) * -1 - .035 * B.smooth(.02, -.07, c[:, 2]); p = SPart(name, R); p.opt = {'scale': .8, 'floor': .3, 'calm': 1}; low = name == 'boyun'; add(p, take(H, m & ((jaw < .022) if low else (jaw > -.022)), 'bas'), 'skin')
+    n = np.cross(H.V[H.F[:, 1]] - H.V[H.F[:, 0]], H.V[H.F[:, 2]] - H.V[H.F[:, 0]]); e = c - np.where(c[:, :1] > 0, 1, -1) * [1, 0, 0] * E0 - [0, 1, 1] * E0; inn = (np.linalg.norm(e, axis=1) < RG * .97); m &= ~inn; jaw = c[:, 1] - 1.565 - .030 * B.smooth(.02, .10, c[:, 2]) * -1 - .035 * B.smooth(.02, -.07, c[:, 2]); p = SPart(name, R); p.opt = {'scale': .8, 'floor': .3, 'calm': 1, 'alone': True}; low = name == 'boyun'; add(p, take(H, m & ((jaw < .022) if low else (jaw > -.022)), 'bas'), 'skin')
     if low:  # boyun + omuz başı: yakadan içeri bakınca boşluk görünmesin; forma altında kalan kısım içeri çekilir
         from gear.forma import neck
         a, b, u1, v1 = .180, .860, .580, .980; r = np.hypot(c[:, 0], c[:, 2]); m = (reg < 250) & ~isl & (c[:, 1] > 1.335) & (np.abs(c[:, 0]) < .155) & (((uv[..., 1] > .60).all(1) & (uv[..., 0] < .66).all(1) & (c[:, 1] < 1.50) & (W[:, [R('arm', 0), R('arm', 1)]].sum(1) < .3)) | ((uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (r < .125) & (np.abs(c[:, 0]) < .11)))
@@ -42,13 +42,13 @@ def el(H):
 
 
 def kol(H):
-    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('kol', R)
+    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('kol', R); p.opt = {'floor': .3, 'alone': True}
     for s, k in ((0, 'kolL'), (1, 'kolR')): (a, b, u1, v1), _ = MAP[k]; m = (reg < 250) & (c[:, 0] * (1 - 2 * s) > .19) & (uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1); add(p, finer(*take(H, m, k)), 'skin')
     return p
 
 
 def bacak(H):
-    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('bacak', R)
+    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('bacak', R); p.opt = {'floor': .3, 'alone': True}
     for s, k in ((0, 'bacakL'), (1, 'bacakR')): (a, b, u1, v1), _ = MAP[k]; m = (reg < 250) & (c[:, 0] * (1 - 2 * s) > 0) & (c[:, 1] < .74) & (c[:, 1] > .05) & (uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1); add(p, finer(*take(H, m, k)), 'skin')
     return p
 

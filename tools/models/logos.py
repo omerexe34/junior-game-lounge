@@ -10,6 +10,7 @@ ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 FONTS = {'exo': ('exo-2', '900-italic'), 'russo': ('russo-one', '400-normal'), 'racing': ('racing-sans-one', '400-normal'), 'unb': ('unbounded', '800-normal'), 'saira': ('saira', '900-normal'), 'marker': ('permanent-marker', '400-normal'), 'bungee': ('bungee', '400-normal'),
          'sync': ('syncopate', '700-normal'), 'bang': ('bangers', '400-normal'), 'sedg': ('sedgwick-ave-display', '400-normal'), 'chakra': ('chakra-petch', '700-italic'), 'gold': ('goldman', '700-normal')}
 LOGOS = {'firtina': ('exo', 'FIRTINA', 6), 'ida': ('sync', 'İDA', 60), 'kartal': ('russo', 'KARTAL', 4), 'sahin': ('racing', 'ŞAHİN', 8), 'poyraz': ('gold', 'POYRAZ', 10), 'kackar': ('unb', 'KAÇKAR', 0), 'marti': ('saira', 'MARTI', 12), 'yoruk': ('bungee', 'YÖRÜK', 4), 'keci': ('marker', 'KEÇİ', 0), 'cakal': ('sedg', 'ÇAKAL', 0), 'taklaci': ('bang', 'TAKLACI', 10), 'junior': ('russo', 'JUNIOR', 14)}
+HEAVY = 'russo'  # giysi baskıları ve numaralar (kalın)
 TEXT = 'ABCÇDEFGĞHIİJKLMNOÖPQRSŞTUÜVWXYZ0123456789.,/-+·x\''  # ikincil yazılar bu harflerle dizilir (chakra)
 CAP = 200  # büyük harf yüksekliği bu kadar birim
 
@@ -60,10 +61,14 @@ def main():
         L[id] = [round(x - track), d]
     f = Face('chakra')
     for c in TEXT: o, w = f.ops(c); G[c] = [round(w), emit(o)]
+    f = Face(HEAVY); K = {}
+    for c in TEXT[:TEXT.index('.')]: o, w = f.ops(c); K[c] = [round(w), emit(o)]
     js = f"""/** Üretilmiş dosya: python3 -I tools/models/logos.py. Yazılar yol verisi olarak: [genişlik, yol], taban çizgisi y=0, büyük harf boyu {CAP} birim. */
 export const CAP = {CAP};
 export const LOGO = {json.dumps(L, ensure_ascii=False, separators=(',', ':'))};
 export const GLYPH = {json.dumps(G, ensure_ascii=False, separators=(',', ':'))};
+/** Kalın harfler: giysi baskısı, sırt numarası. */
+export const HEAVY = {json.dumps(K, ensure_ascii=False, separators=(',', ':'))};
 """
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/models2/logos.js'); open(out, 'w').write(js); print(len(js.encode()) // 1024, 'KB')
 

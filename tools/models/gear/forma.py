@@ -56,7 +56,7 @@ def jersey(H, cuff, name, n=N, frames=30):
         if q[1] > 1.3 and abs(q[0]) < .1: gk = np.maximum(gk, near * .4)  # yaka yerinde durur
         elif abs(q[0]) > .15 and cuff > .3: scale -= near * .16  # lastikli manşet
     x = np.abs(X[:, 0]); scale -= .13 * B.smooth(1.36, 1.42, X[:, 1]) * B.smooth(.085, .12, x) * B.smooth(.25, .19, x)  # kol kalkınca omuz üstünde kumaş birikmesin
-    Y = pbd.drape(X, start, F, (bv, bt), frames=frames, sub=30, gravity=6.0, scale=scale, goal=start, goal_k=gk, gap=.0040, log=10); Y = C.relax(Y, F, 3, .5, keep=.6); Y = C.unfold(Y, F, 4, body=C.Surface(bv, bt)); v = B.unskin(Y, w, P); return finish(H, name, X, v, F, w, tubes, pid)
+    Y = pbd.drape(X, start, F, (bv, bt), frames=frames, sub=30, gravity=6.0, scale=scale, goal=start, goal_k=gk, gap=.0040 + .0085 * B.smooth(1.02, .94, X[:, 1]), log=10); Y = C.relax(Y, F, 3, .5, keep=.6); Y = C.unfold(Y, F, 4, body=C.Surface(bv, bt), gap=.003 + .0085 * B.smooth(1.02, .94, X[:, 1])); v = B.unskin(Y, w, P); return finish(H, name, X, v, F, w, tubes, pid)
 
 
 def finish(H, name, X, v, F, w, tubes, pid):

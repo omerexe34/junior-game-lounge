@@ -289,7 +289,7 @@ def relax_loop(A, it=3):
     return A
 def clampd(H, v, lo=None, hi=None, F=None, it=6, V=None):
     """Kumaşı gövdeye göre sıkıştırır/kaldırır: işaretli uzaklık lo..hi arasına çekilir (köşe başına dizi; nan = serbest). Zırhın altında ezilen ya da yeleğin üstünde kabaran forma için."""
-    S = Surface(H.V if V is None else V, B.tri(H.F)); Q, t, b, d = S.near(v); n = unit(S.carry(S.N, t, b)); e = d.copy()
+    S = Surface(H.V if V is None else V, B.tri(H.F)); Q, t, b, d = S.near(v); n = unit(S.carry(S.N, t, b)); e = d.copy(); lo, hi = (None if a is None else np.broadcast_to(np.asarray(a, float), d.shape) for a in (lo, hi))
     if hi is not None: m = ~np.isnan(hi); e[m] = np.minimum(e[m], hi[m])
     if lo is not None: m = ~np.isnan(lo); e[m] = np.maximum(e[m], lo[m])
     D = n * (e - d)[:, None]; return v + (relax(D, F, it, .5) if F is not None else D)
