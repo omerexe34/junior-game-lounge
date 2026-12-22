@@ -1,0 +1,52 @@
+import { TAU } from '../core/math.js';
+export const TRICKS = {
+  barspin: { name: 'Barspin', base: 180, spin: true }, tailwhip: { name: 'Tailwhip', base: 280, spin: true },
+  nohander: { name: 'Ellersiz', base: 130 }, superman: { name: 'Superman', base: 170 }, cancan: { name: 'Can-can', base: 130 }, nofoot: { name: 'Ayaksız', base: 100 },
+  tabletop: { name: 'Tabletop', base: 120 }, xup: { name: 'X-up', base: 90 }, onehand: { name: 'Tek el', base: 60 },
+};
+const TIMES = ['', '', 'Çift ', 'Üçlü ', 'Dörtlü '];
+const LIFE = 2.6;
+/** Hareketleri puanlar ve komboyu yürütür. Kombo: iniş sonrası LIFE saniye içinde yeni bir şey yapmazsan kasaya yazılır. */
+export function createTricks({ bus, player: P }) {
+  const C = { items: [], total: 0, mult: 1, active: false, life: 0, lifeK: 0, live: [] };
+  let air = [], manual = 0, stairs = 0;
+  const add = (id, name, points) => {
+    points = Math.round(points / 5) * 5; const rep = C.items.filter(i => i.id === id).length; if (rep) points = Math.round(points / (rep + 1) / 5) * 5;
+    const it = { id, name, points }; C.items.push(it); C.total += points; C.mult = Math.min(8, 1 + 0.5 * (new Set(C.items.map(i => i.id)).size - 1)); C.active = true; C.life = LIFE; bus.emit('trick', it); bus.emit('combo', { ...C, state: 'add' }); return it;
+  };
+  const clear = () => { C.items = []; C.total = 0; C.mult = 1; C.active = false; C.life = 0; air = []; C.live = air; manual = stairs = 0; };
+  bus.on('crash', () => { if (C.active || air.length) bus.emit('combo', { ...C, state: 'lost' }); clear(); });
+  bus.on('respawn', clear); bus.on('mount', clear);
+  bus.on('transfer', t => { if (t.points !== 0) add('tr_' + t.id, t.name, t.points || 400); });
+
+  function takeDone() {
+    const d = P.done; if (!d) return; P.done = null; const T = TRICKS[d.id]; if (!T) return;
+    air.push({ id: d.id + (d.turns > 1 ? d.turns : ''), name: T.spin ? (TIMES[d.turns] || '') + T.name : T.name, points: T.spin ? T.base * d.turns * (1 + 0.25 * (d.turns - 1)) : T.base + d.hold * 160 });
+  }
+  function landed(L) {
+    takeDone(); const k = { perfect: 1.25, clean: 1, sketchy: 0.6 }[L.quality] || 0, out = [], was = air; air = []; C.live = air;
+    if (L.airTime > 0.25) {
+      const fl = Math.round(L.flip / TAU), sp = Math.round(Math.abs(L.spin) / Math.PI);
+      if (fl) was.push({ id: fl > 0 ? 'backflip' + fl : 'frontflip' + -fl, name: (TIMES[Math.abs(fl)] || '') + (fl > 0 ? 'Backflip' : 'Frontflip'), points: (fl > 0 ? 500 : 620) * Math.abs(fl) ** 1.6 });
+      if (sp) was.push({ id: 'spin' + sp, name: String(sp * 180), points: 130 * sp ** 1.6 });
+      if (L.airTime > 0.75) was.push({ id: 'air', name: `Hava ${L.airTime.toFixed(1).replace('.', ',')} sn`, points: L.airTime * 90 });
+      if (L.drop > 2.2) was.push({ id: 'drop', name: `Drop ${L.drop.toFixed(1).replace('.', ',')} m`, points: L.drop * 45 });
+      if (L.quality === 'perfect' && was.length) was.push({ id: 'perfect', name: 'Tertemiz iniş', points: 80 });
+      for (const t of was) out.push(add(t.id, t.name, t.points * k));
+    }
+    const { limit, spin, flip, trick, ...ev } = L; bus.emit('land', { ...ev, tricks: out, score: out.reduce((a, b) => a + b.points, 0) });
+  }
+  return {
+    combo: C, clear,
+    update(dt) {
+      if (P.landInfo) { const L = P.landInfo; P.landInfo = null; if (P.mode === 'ride') landed(L); }
+      takeDone(); if (P.mode !== 'ride') return;
+      if (P.manual > 0.6 && P.grounded) { manual += dt; if (manual > 0.5) C.life = Math.max(C.life, C.active ? LIFE : 0); } else { if (manual > 0.8) add('manual', `Manual ${manual.toFixed(1).replace('.', ',')} sn`, manual * 90); manual = 0; }
+      if (P.onStairs && P.speed > 4 && !P.airborne) { stairs += dt; if (C.active) C.life = Math.max(C.life, 1.4); } else if (!P.onStairs) { if (stairs > 0.7) add('stairs', 'Merdiven', stairs * 90); stairs = 0; }
+      if (C.active && !P.airborne) { C.life -= dt; if (C.life <= 0) { const total = Math.round(C.total * C.mult); bus.emit('combo', { items: C.items, total, mult: C.mult, state: 'bank' }); clear(); } }
+      C.lifeK = C.life / LIFE;
+    },
+    /** Havadayken arayüzde gösterilecek anlık liste */
+    liveText() { if (!P.airborne) return null; const a = air.map(x => x.name), T = P.trick; if (T) a.push(TRICKS[T.id].name); const sp = Math.floor((Math.abs(P.spin) + 0.6) / Math.PI) * 180, fl = Math.floor((Math.abs(P.flip) + 1.2) / TAU); if (fl) a.push((TIMES[fl] || '') + (P.flip > 0 ? 'Backflip' : 'Frontflip')); if (sp) a.push(String(sp)); return a; },
+  };
+}

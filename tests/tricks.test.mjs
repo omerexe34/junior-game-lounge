@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { createBus } from '../src/core/events.js'; import { createTricks } from '../src/game/tricks.js';
+const L = o => ({ airTime: 1.2, spin: 0, flip: 0, drop: 0, quality: 'clean', ...o });
+const mk = () => { const bus = createBus(), P = { mode: 'ride', grounded: true, speed: 5, manual: 0 }, ev = []; bus.on('combo', c => ev.push(c)); return { bus, P, ev, t: createTricks({ bus, player: P }) }; };
+test('backflip + 360 komboya yazılır ve kasaya geçer', () => { const { P, ev, t } = mk(); P.landInfo = L({ flip: 6.2, spin: 6.3 }); t.update(0.01); assert.deepEqual(t.combo.items.map(i => i.name).slice(0, 2), ['Backflip', '360']); for (let i = 0; i < 400; i++) t.update(0.01); const b = ev.at(-1); assert.equal(b.state, 'bank'); assert.ok(b.total > 900); assert.ok(!t.combo.active); });
+test('kaza komboyu düşürür', () => { const { bus, P, ev, t } = mk(); P.landInfo = L({ flip: 6.2 }); t.update(0.01); bus.emit('crash', {}); assert.equal(ev.at(-1).state, 'lost'); assert.ok(!t.combo.active); });
+test('aynı hareketin tekrarı azalır', () => { const { P, t } = mk(); for (let i = 0; i < 2; i++) { P.landInfo = L({ flip: 6.2, airTime: 0.6 }); t.update(0.01); } assert.ok(t.combo.items[1].points < t.combo.items[0].points); });
