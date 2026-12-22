@@ -1,0 +1,67 @@
+/**
+ * Sürücünün iki malzemesi. Kumaş: canvas atlası + kırışık haritası (xy normal, z kırışık gölgesi) + rüzgârda dalga. Takım: köşedeki malzeme numarası paletten okunur.
+ * tür: 0 düz, 1 atlastaki resim (alfa: taban renk üstünde kaplama), 2 karbon örgü + resim, 3 ten dokusu x ten rengi, 4 fitilli örgü, 5 delikli kumaş, 6 ten dokusu (göz; renksiz).
+ * 4 ve 5'te uv metredir; ikinci satırın alfası desen sıklığıdır (1/m).
+ */
+import { MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RGBADepthPacking, Vector4 } from 'three';
+import { SCALE } from './rider-build.js';
+
+const PARS = `attribute vec4 aMix;
+vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }`;
+const REST = `vec3 transformed = position * ${SCALE.toFixed(1)};`;
+const AO = `
+float mAo = vAo * vAo * .35 + vAo * .65; reflectedLight.indirectDiffuse *= mAo; reflectedLight.directDiffuse *= .72 + .28 * mAo; reflectedLight.directSpecular *= .5 + .5 * mAo;
+#ifdef USE_ENVMAP
+float so = computeSpecularOcclusion(saturate(dot(geometryNormal, geometryViewDir)), mAo, material.roughness); reflectedLight.indirectSpecular *= so;
+#ifdef USE_CLEARCOAT
+clearcoatSpecularIndirect *= so;
+#endif
+#endif`;
+
+/** uWind: zaman, genlik (m), dalga hızı, -. */
+export function clothMaterial(map, normalMap, uWind = { value: new Vector4() }) {
+  const m = new MeshStandardMaterial({ map, normalMap, roughness: 0.86, metalness: 0 });
+  m.onBeforeCompile = s => {
+    s.uniforms.uWind = uWind;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nuniform vec4 uWind; varying float vAo;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = octN(normal.xy);')
+      .replace('#include <begin_vertex>', `${REST} vAo = aMix.y / 255.; { float f = aMix.z / 255. * uWind.y; vec3 q = transformed; float w = sin(q.y * 31. + q.x * 17. - uWind.x * 1.0) * .6 + sin(q.y * 53. - q.z * 23. - uWind.x * 1.7 + 1.3) * .4; transformed += octN(normal.xy) * f * (w * .5 + .25); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo; float cav = 1.;')
+      .replace('#include <normal_fragment_maps>', `
+#ifdef USE_NORMALMAP_TANGENTSPACE
+vec3 nm = texture2D(normalMap, vNormalMapUv).xyz; vec3 mapN; mapN.xy = (nm.xy * 2. - 1.) * normalScale; mapN.z = sqrt(max(.04, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); cav = nm.z;
+#endif`).replace('#include <aomap_fragment>', AO.replaceAll('vAo', '(vAo * cav)').replace('float mAo =', 'float mAo ='));
+  };
+  m.customProgramCacheKey = () => 'surucu-kumas'; m.userData.uWind = uWind; return m;
+}
+
+export function gearMaterial({ palette, art, skin, coat = true }) {
+  const U = { uPal: { value: palette.texture }, uArt: { value: art }, uSkin: { value: skin } }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.06 }) : new MeshStandardMaterial(); m.roughness = m.metalness = 1;
+  m.defines = { ...m.defines, ...(art ? { ART: '' } : {}), ...(skin ? { SKIN: '' } : {}) };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, U);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nflat varying float vMat; varying float vAo; varying vec2 vArt;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = octN(normal.xy);').replace('#include <begin_vertex>', `${REST} vMat = aMix.x; vAo = aMix.y / 255.; vArt = uv;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nflat varying float vMat; varying float vAo; varying vec2 vArt; uniform sampler2D uPal; uniform sampler2D uArt; uniform sampler2D uSkin; float mCoat;')
+      .replace('#include <map_fragment>', `
+int mi = int(vMat + .5); vec4 p0 = texelFetch(uPal, ivec2(mi, 0), 0), p1 = texelFetch(uPal, ivec2(mi, 1), 0), p2 = texelFetch(uPal, ivec2(mi, 2), 0); vec3 base = p0.rgb; mCoat = p1.y; float mRough = p0.a, mMetal = p1.x, kind = p1.z; vec2 dx = dFdx(vArt), dy = dFdy(vArt);
+if (kind > 5.5 || (kind > 2.5 && kind < 3.5)) {
+#ifdef SKIN
+  vec3 t = textureGrad(uSkin, vArt, dx, dy).rgb; base = kind > 5.5 ? t : base * t;
+#endif
+} else if (kind > .5 && kind < 2.5) {
+  if (kind > 1.5) { vec2 w = vArt * p2.a, g = floor(w); float t = mod(g.x + g.y, 4.) < 2. ? 1. : 0., f = clamp(1.2 - fwidth(w.x) * 1.4, 0., 1.); base *= mix(1., .62 + .76 * t, f); mRough += (t - .5) * .12 * f; }
+#ifdef ART
+  vec4 a = textureGrad(uArt, vArt, dx, dy); base = mix(base, a.rgb / max(a.a, .001), a.a);
+#endif
+} else if (kind > 3.5) {
+  vec2 w = vArt * p2.a; float f = clamp(1.3 - max(fwidth(w.x), fwidth(w.y)) * 1.6, 0., 1.);
+  if (kind < 4.5) { float r = .5 + .5 * sin(w.x * 6.2832), k = abs(fract(w.y + (mod(floor(w.x), 2.) * .5)) - .5) * 2.; base = mix(base, p2.rgb, 0.) * mix(1., .55 + .5 * r + .12 * k, f); }
+  else { vec2 g = fract(w + vec2(.5 * mod(floor(w.y), 2.), 0.)) - .5; base *= mix(1., smoothstep(.16, .30, length(g)) * .55 + .5, f); }
+}
+diffuseColor.rgb = base;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mMetal;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= mCoat;\n#endif').replace('#include <aomap_fragment>', AO);
+  };
+  m.customProgramCacheKey = () => `surucu-takim-${coat ? 1 : 0}${art ? 1 : 0}${skin ? 1 : 0}`; m.uniforms2 = U; return m;
+}
+
+/** Derili ağın gölgesi (aynı nicemlenmiş köşeler). */
+export function riderDepth() { const d = new MeshDepthMaterial({ depthPacking: RGBADepthPacking }); d.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', REST); }; d.customProgramCacheKey = () => 'surucu-golge'; return d; }

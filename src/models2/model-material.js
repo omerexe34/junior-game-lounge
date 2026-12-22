@@ -9,7 +9,7 @@ import { SCALE } from './builder.js';
 /** Kemik numaraları: 0..n-1 katı parçalar; sonrakiler köşede hesaplanan esnek parçalardır. */
 export const FLEX = { wrap: 200, slide: 201, chain: 202 };
 const VERT_PARS = (bones, flex) => `
-attribute vec2 aNor; attribute vec4 aMix; attribute vec2 aUv; uniform vec4 uBone[${bones * 3}];
+attribute vec4 aMix; attribute vec2 aUv; uniform vec4 uBone[${bones * 3}];
 vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }
 mat3x4 boneOf(int i) { int b = i * 3; return mat3x4(uBone[b], uBone[b + 1], uBone[b + 2]); }
 ${flex ? `uniform highp vec4 uChain[8], uChainI; uniform vec4 uAxisP, uAxisD; // zincir yolu; direksiyon ekseni (nokta, yön), w: kablo burulması
@@ -24,16 +24,16 @@ void flexible(inout vec4 p, inout vec3 n, inout mat3x4 bm) {
   else if (aMix.z < 201.5) { mat3x4 A = boneOf(1), B = boneOf(2); bm = mat3x4(mix(A[0], B[0], w), mix(A[1], B[1], w), mix(A[2], B[2], w)); }
   else { bm = boneOf(0); float i = floor(aUv.x * 256.), s = i * uChainI.y + uChainI.z; vec2 a = onChain(mod(s, uChainI.x)), b = onChain(mod(s + uChainI.y, uChainI.x)), t = b - a; float l = max(length(t), 1e-5); t /= l; vec2 u = vec2(t.y, -t.x); p.yz = (a + b) * .5 + u * p.y + t * p.z; p.x += uChainI.w; n.yz = u * n.y + t * n.z; }
 }` : ''}`;
-const FETCH = flex => `vec4 rest = vec4(position.xyz * ${SCALE.toFixed(4)}, 1.); vec3 restN = octN(aNor); mat3x4 bm = boneOf(${flex ? 'aMix.z > 199.5 ? 0 : int(aMix.z + .5)' : 'int(aMix.z + .5)'});${flex ? ' flexible(rest, restN, bm);' : ''}`;
+const FETCH = flex => `vec4 rest = vec4(position.xyz * ${SCALE.toFixed(4)}, 1.); vec3 restN = octN(normal.xy); mat3x4 bm = boneOf(${flex ? 'aMix.z > 199.5 ? 0 : int(aMix.z + .5)' : 'int(aMix.z + .5)'});${flex ? ' flexible(rest, restN, bm);' : ''}`;
 const NORMAL = flex => `${FETCH(flex)} vec3 objectNormal = vec3(dot(bm[0].xyz, restN), dot(bm[1].xyz, restN), dot(bm[2].xyz, restN));`;
 const BEGIN = 'vec3 transformed = rest * bm;';
 
 export class Palette {
   constructor(n) { this.n = n; this.data = new Float32Array(n * 16); this.texture = new DataTexture(this.data, n, 4, RGBAFormat, FloatType); this.texture.minFilter = this.texture.magFilter = NearestFilter; this.texture.needsUpdate = true; this._c = new Color(); }
-  /** i: malzeme no. color/second/text: css renk; rough, metal, coat 0..1; kind: tür. */
-  set(i, { color = '#888', rough = 0.5, metal = 0, coat = 0, kind = 0, glow = 0, second = color, text = second }) {
+  /** i: malzeme no. color/second/text: css renk; rough, metal, coat 0..1; kind: tür, freq: desen sıklığı (sürücü malzemesi). */
+  set(i, { color = '#888', rough = 0.5, metal = 0, coat = 0, kind = 0, glow = 0, second = color, text = second, freq = 0 }) {
     const d = this.data, at = (r, c, w) => { const k = (r * this.n + i) * 4; this._c.set(c); d[k] = this._c.r; d[k + 1] = this._c.g; d[k + 2] = this._c.b; d[k + 3] = w; };
-    at(0, color, rough); at(2, second, 0); at(3, text, 0); const k = (this.n + i) * 4; d[k] = metal; d[k + 1] = coat; d[k + 2] = kind; d[k + 3] = glow; this.texture.needsUpdate = true;
+    at(0, color, rough); at(2, second, freq); at(3, text, 0); const k = (this.n + i) * 4; d[k] = metal; d[k + 1] = coat; d[k + 2] = kind; d[k + 3] = glow; this.texture.needsUpdate = true;
   }
 }
 

@@ -1,0 +1,82 @@
+"""Sürücünün görünen teni: baş, eller, kollar, bacaklar ve gözler (CC0 MakeHuman gövdesinden; docs/MODELLER.md). Doku: assets/models/ten.webp, MakeHuman derisinden yeniden dizilir.
+Doku üretimi kaynak paketi ister: TEN=<paket>/assets python3 tools/models/gear.py gear.govde --bake"""
+import os
+import numpy as np
+from jf import body as B, cloth as C, mesh as M
+from jf.soft import SPart
+
+SIZE = 1024
+# ada: (kaynak u0, v0, u1, v1) -> (hedef x, y, g, yükseklik) piksel, y aşağı
+MAP = {'bas': ((.632, .140, .999, .828), (2, 2, 508, 952)), 'el': ((.350, .004, .772, .210), (518, 2, 502, 245)), 'kolR': ((.004, .735, .230, .885), (518, 252, 250, 166)), 'kolL': ((.530, .735, .762, .885), (772, 252, 250, 166)), 'bacakR': ((.095, .125, .345, .530), (518, 424, 250, 405)), 'bacakL': ((.395, .125, .650, .530), (772, 424, 250, 405))}
+MAP['boyun'] = ((.180, .860, .580, .980), (706, 836, 316, 95)); GOZ = (520, 836, 180); E0 = np.array([.03035, 1.6408, .12144]); RG = .01635  # göz bebeği yaması (x, y, boy), göz merkezi, yarıçap
+
+
+def place(uv, k): (a, b, c, d), (x, y, w, h) = MAP[k]; return np.stack([(x + (uv[:, 0] - a) / (c - a) * w) / SIZE, 1 - (y + (d - uv[:, 1]) / (d - b) * h) / SIZE], 1)
+def take(H, m, k, n=0):
+    """Maskeli yüzler -> köşe dizileri (uv dikişleri ayrılmış). k: yüz -> uv adası adı."""
+    F, T = H.F[m], H.FT[m]; key = F.astype(np.int64) * len(H.UV) + T; u, i = np.unique(key, return_inverse=True); v, t = u // len(H.UV), u % len(H.UV); f = i.reshape(F.shape); return H.V[v], H.N[v], f, H.W[v], place(H.UV[t], k)
+def finer(V, N, F, W, U): V, F, N, W, U = C.subdivide(V, F, N, W, U, n=1, k=0); return V + B.unit(N) * 0, B.unit(N), F, W, U
+def add(p, d, mat, keep=0): V, N, F, W, U = d; p.add((V, N, B.tri(F)), mat, keep, w=W, uv=U)
+
+
+def bas(H, name='bas'):
+    R = H.rig; c = H.V[H.F].mean(1); W = H.W[H.F].mean(1); reg = H.region[H.F].max(1); up = W[:, R('head')] + W[:, R('neck')] + W[:, R('lids')]; uv = H.UV[H.FT]; (a, b, u1, v1), _ = MAP['bas']; isl = (uv[..., 0] > a).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1); r = np.hypot(c[:, 0], c[:, 2]); m = (reg < 250) & isl & (c[:, 1] > 1.36)
+    n = np.cross(H.V[H.F[:, 1]] - H.V[H.F[:, 0]], H.V[H.F[:, 2]] - H.V[H.F[:, 0]]); e = c - np.where(c[:, :1] > 0, 1, -1) * [1, 0, 0] * E0 - [0, 1, 1] * E0; inn = (np.linalg.norm(e, axis=1) < RG * .97); m &= ~inn; jaw = c[:, 1] - 1.565 - .030 * B.smooth(.02, .10, c[:, 2]) * -1 - .035 * B.smooth(.02, -.07, c[:, 2]); p = SPart(name, R); p.opt = {'scale': .8}; low = name == 'boyun'; add(p, take(H, m & ((jaw < .022) if low else (jaw > -.022)), 'bas'), 'skin')
+    if low: (a, b, u1, v1), _ = MAP['boyun']; m = (reg < 250) & ~isl & (uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (c[:, 1] > 1.36) & (r < .125) & (np.abs(c[:, 0]) < .11); add(p, take(H, m, 'boyun'), 'skin'); return p
+    v, n, t = [np.asarray(a) for a in p.arrays()[:3]]; key = np.unique(np.round(v * 1e5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1); vw = np.zeros((key.max() + 1, 3)); vw[key] = v
+    for L in C.loops(key[t]):  # ağız aralığı: karanlık dolgu
+        q = vw[L].mean(0)
+        if len(L) > 8 and q[2] > .10 and abs(q[0]) < .008 and q[1] < 1.62: r = vw[L] - [0, 0, .002]; k = len(L); T = np.array([[k, i, (i + 1) % k] for i in range(k)]); o = (np.cross(r[T[:, 1] % k] - q, r[T[:, 2]] - q)[:, 2] < 0); T[o] = T[o][:, ::-1]; p.add((np.vstack([r, q - [0, 0, .003]]), np.tile([0, 0, 1.0], (k + 1, 1)), T), 'dark', w='head')
+    for s in (1, -1):  # gözler: önü saydam tabaka gibi hafif çıkık küre
+        a = np.linspace(1.25, 0, 11); prof = [(RG * np.sin(t), RG * np.cos(t) + .0011 * np.exp(-(t / .42) ** 4)) for t in a]; v, n, t = M.lathe(prof, E0 * [s, 1, 1], B.unit([.045 * s, -.10, 1]), 28); d = v - E0 * [s, 1, 1]; k = np.arccos(np.clip(B.unit(d) @ B.unit([.045 * s, -.10, 1]), -1, 1)); z = B.unit([.045 * s, -.10, 1]); x = B.unit(np.cross([0, 1, 0], z)); y = np.cross(z, x); an = np.arctan2(d @ y, d @ x); r = k / 1.25 * .5; gx, gy, gs = GOZ; p.add((v, n, t), 'eye', M.keep(0) if hasattr(M, 'keep') else 0, w='head', uv=np.stack([(gx + (.5 + r * np.cos(an)) * gs) / SIZE, 1 - (gy + (.5 - r * np.sin(an)) * gs) / SIZE], 1))
+    return p
+
+
+def el(H):
+    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); p = SPart('el', R); p.opt = {'scale': .8}
+    for s in (0, 1): a, b = R.pos('fore', s), R.pos('hand', s); L = np.linalg.norm(b - a); t = (c - a) @ (b - a) / L; uv = H.UV[H.FT]; m = (reg == 6) & (c[:, 0] * (1 - 2 * s) > 0) & (uv[..., 1] < .212).all(1) & (t > L - .012); add(p, take(H, m, 'el'), 'skin')
+    return p
+
+
+def kol(H):
+    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('kol', R)
+    for s, k in ((0, 'kolL'), (1, 'kolR')): (a, b, u1, v1), _ = MAP[k]; m = (reg < 250) & (c[:, 0] * (1 - 2 * s) > .19) & (uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1); add(p, finer(*take(H, m, k)), 'skin')
+    return p
+
+
+def bacak(H):
+    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('bacak', R)
+    for s, k in ((0, 'bacakL'), (1, 'bacakR')): (a, b, u1, v1), _ = MAP[k]; m = (reg < 250) & (c[:, 0] * (1 - 2 * s) > 0) & (c[:, 1] < .74) & (c[:, 1] > .05) & (uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1); add(p, finer(*take(H, m, k)), 'skin')
+    return p
+
+
+PARTS = {'bas': bas, 'boyun': lambda H: bas(H, 'boyun'), 'el': el, 'kol': kol, 'bacak': bacak}
+VIEWS = {'yuz': ((.16, .02, .62), (0, 1.63, .06), 26, 'head'), 'profil': ((.62, .02, .1), (0, 1.62, .04), 26, 'head'), 'el': ((.25, .30, .30), (.62, 1.02, .05), 24, ('hand', 0))}
+SKIN = False
+
+
+def MAPS(P):
+    """Ten dokusu: adalar yeniden dizilir; kaş, kirpik dibi, iris boyanır."""
+    src = os.environ.get('TEN')
+    if not src: print('TEN verilmedi: ten.webp yenilenmedi'); return
+    from PIL import Image, ImageDraw, ImageFilter
+    H = B.Human(); im = Image.open(src + '/textures/skin_young_caucasian_male2.jpg').convert('RGB'); n = im.size[0]; out = Image.new('RGB', (SIZE, SIZE), im.getpixel((n // 2, n // 3)))
+    for k, ((a, b, c, d), (x, y, w, h)) in MAP.items(): out.paste(im.crop((round(a * n), round((1 - d) * n), round(c * n), round((1 - b) * n))).resize((w, h), Image.LANCZOS), (x, y))
+    K = 3; big = out.resize((SIZE * K, SIZE * K), Image.LANCZOS); ov = Image.new('RGBA', big.size, (0, 0, 0, 0)); g = ImageDraw.Draw(ov); p = P['bas']; v, nn, t = p.arrays()[:3]; uv, bi, bw, fx, _ = p.soft(); m = p.arrays()[3]; sk = np.isin(np.arange(len(t)), np.where(m[t[:, 0]] == 0)[0]); T = t[sk]; f = (nn[T].mean(1)[:, 2] > .2) & (v[T].mean(1)[:, 2] > .08); T = T[f]; S = C.Surface(v, T)
+    def at(q): _, tr, ba, _ = S.near(np.asarray(q, float), 8); u = (uv[T[tr]] * ba[:, :, None]).sum(1); return np.stack([u[:, 0], 1 - u[:, 1]], 1) * SIZE * K
+    rng = np.random.default_rng(4); soft = Image.new('RGBA', big.size, (0, 0, 0, 0)); gs_ = ImageDraw.Draw(soft); line = lambda G, q, w, c: [G.line([tuple(a_), tuple(b_)], fill=c, width=w) for a_, b_ in zip(q[:-1], q[1:])]
+    brow = lambda a: (.0125 + a * .0415, 1.6560 + .0070 * np.sin(min(1, a * 1.2) * np.pi * .60) - .0052 * max(0, a - .60) / .40, .0043 * (1 - .66 * a ** 1.4) * (.45 + .55 * min(1, a / .10)))
+    import trimesh
+    ray = trimesh.Trimesh(v, T, process=False).ray
+    for s in (1, -1):
+        for a in np.linspace(.03, .97, 60): x, y, w = brow(a); z = at([[x * s, y, .16]])[0]; r = w * 1.05e3 * K * .95; gs_.ellipse((z[0] - r, z[1] - r, z[0] + r, z[1] + r), fill=(84, 58, 42, 120))  # kaşın altındaki yumuşak ton
+        for i in range(520):  # kaş kılları: içte dik, dışa doğru yatık
+            a = rng.random() ** .92; x, y, w = brow(a); h = rng.uniform(-1, 1); an = np.radians(66 - 58 * min(1, a * 2.0) - 30 * max(0, a - .5) - h * 20); l = rng.uniform(.0040, .0068) * (1 - .35 * a); q0 = np.array([x, y + h * w, .16]); q = [q0 + np.array([np.cos(an), np.sin(an), 0]) * l * z for z in (-.35, .15, .65)]; d = rng.integers(0, 34); line(g, at(np.array(q) * [s, 1, 1]), 2, (58 + d, 40 + d, 29 + d, 120))
+        e = E0 * [s, 1, 1]; an = np.linspace(0, 2 * np.pi, 120, endpoint=False); lo, hi = np.zeros(len(an)), np.full(len(an), .021)  # kapak kenarı: önden bakınca derinin başladığı yer
+        for _ in range(9): r = (lo + hi) / 2; q = np.stack([e[0] + np.cos(an) * r * 1.05, e[1] + np.sin(an) * r, np.full(len(an), .22)], 1); loc, ri, _t = ray.intersects_location(q, np.tile([0, 0, -1.0], (len(q), 1)), multiple_hits=False); hit = np.zeros(len(an), bool); hit[ri] = loc[:, 2] > e[2] + RG * .25; hi = np.where(hit, r, hi); lo = np.where(hit, lo, r)
+        r = hi + .0003; q = np.stack([e[0] + np.cos(an) * r * 1.05, e[1] + np.sin(an) * r, np.full(len(an), .22)], 1); loc, ri, _t = ray.intersects_location(q, np.tile([0, 0, -1.0], (len(q), 1)), multiple_hits=False); L = np.full((len(an), 3), np.nan); L[ri] = loc; ok = ~np.isnan(L[:, 0]); L, A = L[ok], an[ok]; z = at(L)
+        for i in range(len(z)):
+            j = (i + 1) % len(z); up = np.sin(A[i]) > -.12
+            if np.linalg.norm(z[i] - z[j]) < 26 * K: line(g, [z[i], z[j]], 5 if up else 3, (40, 25, 20, 225 if up else 90))
+    soft = soft.filter(ImageFilter.GaussianBlur(5)); big.paste(soft, (0, 0), soft)
+    ov = ov.filter(ImageFilter.GaussianBlur(.9)); big.paste(ov, (0, 0), ov); out = big.resize((SIZE, SIZE), Image.LANCZOS); x, y, s = GOZ; q = 4; yy, xx = np.mgrid[0:s * q, 0:s * q]; X, Y = (xx + .5) / (s * q) * 2 - 1, (yy + .5) / (s * q) * 2 - 1; r = np.hypot(X, Y) * 1.25; a = np.arctan2(Y, X); ir, pu = .47, .17; sm = lambda a_, b_, v_: B.smooth(a_, b_, v_); white = np.stack([228 - 26 * sm(.7, 1.25, r), 220 - 52 * sm(.6, 1.25, r), 212 - 60 * sm(.6, 1.25, r)], -1); fib = .5 + .5 * np.sin(a * 46 + 3 * np.sin(a * 9)) * (.6 + .4 * np.sin(a * 17 + 1)); base = np.array([112, 78, 48.]); iris = base * (.62 + .5 * fib[..., None] * sm(pu, ir, r)[..., None] + .35 * np.exp(-((r - .25) / .07) ** 2)[..., None]); iris *= (1 - .62 * sm(ir - .09, ir, r))[..., None]; img = white + (iris - white) * (1 - sm(ir - .02, ir + .02, r))[..., None]; img *= sm(pu - .02, pu + .02, r)[..., None] * .97 + .03; out.paste(Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize((s, s), Image.LANCZOS), (x, y)); out.save('assets/models/ten.webp', quality=82, method=6); print('ten.webp', os.path.getsize('assets/models/ten.webp') // 1024, 'KB')

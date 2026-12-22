@@ -1,6 +1,6 @@
 /**
  * Model birleştirici: paketteki parçaları (pack.js) ve JS'te üretilen ağları tek geometride toplar.
- * Köşe düzeni (24 bayt): position i16x4 (±SCALE m), aNor i16x2 (sekizyüzlü), aMix u8x4 (malzeme, gölge, kemik, esneme payı), aUv u16x2 (çıkartma atlası).
+ * Köşe düzeni (24 bayt): position i16x4 (±SCALE m), normal i16x2 (sekizyüzlü), aMix u8x4 (malzeme, gölge, kemik, esneme payı), aUv u16x2 (çıkartma atlası).
  */
 import { BufferAttribute, BufferGeometry, Sphere, Vector3 } from 'three';
 
@@ -70,6 +70,6 @@ export class Builder {
       }
       const src = g ? g.idx : s.i; if (flip) for (let k = 0; k < src.length; k += 3) { I[i++] = base + src[k]; I[i++] = base + src[k + 2]; I[i++] = base + src[k + 1]; } else for (let k = 0; k < src.length; k++) I[i++] = base + src[k];
     }
-    const geo = new BufferGeometry(); geo.setAttribute('position', new BufferAttribute(P, 4, true)); geo.setAttribute('aNor', new BufferAttribute(N, 2, true)); geo.setAttribute('aMix', new BufferAttribute(M, 4, false)); geo.setAttribute('aUv', new BufferAttribute(T, 2, true)); geo.setIndex(new BufferAttribute(I, 1)); geo.boundingSphere = new Sphere(new Vector3(), Math.sqrt(r2) + 0.3); geo.userData.main = this.dark < 0 ? ni : this.dark; geo.setDrawRange(0, geo.userData.main); return geo;
+    const geo = new BufferGeometry(); geo.setAttribute('position', new BufferAttribute(P, 4, true)); geo.setAttribute('normal', new BufferAttribute(N, 2, true)); geo.setAttribute('aMix', new BufferAttribute(M, 4, false)); geo.setAttribute('aUv', new BufferAttribute(T, 2, true)); geo.setIndex(new BufferAttribute(I, 1)); geo.boundingSphere = new Sphere(new Vector3(), Math.sqrt(r2) + 0.3); geo.userData.main = this.dark < 0 ? ni : this.dark; geo.setDrawRange(0, geo.userData.main); return geo;
   }
 }

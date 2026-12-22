@@ -1,0 +1,69 @@
+"""Derili parçalar (giysi, koruma, gövde): köşe başına uv, en çok dört kemik, isteğe bağlı ikinci biçimler (alt). Paket biçimi bake.py ile aynı kap (JFM1), köşe 24 bayt.
+Köşe: konum u16x3, malzeme u8, AO u8, normal oct i16x2 | uv u16x2 | kemik u8x4 | ağırlık u8x3 (dördüncü = 255 - toplam), dalga u8 (rüzgârda oynama payı).
+alt: aynı köşelerin başka bir kuşanımdaki yeri (göğüslük altında ezilen forma gibi): konum farkı i16x3 (0.02 mm), normal oct i8x2."""
+import json, struct
+import numpy as np
+import meshoptimizer as mo
+from . import bake, body as B
+from .mesh import Part, unit
+
+MATS = ['skin', 'lip', 'eye', 'brow', 'hair', 'cloth', 'clothB', 'rib', 'stitch', 'shell', 'shellB', 'shellC', 'carbon', 'foam', 'liner', 'strap', 'buckle', 'velcro', 'plate', 'plateB', 'pad', 'padB', 'mesh', 'leather', 'leatherB', 'canvas', 'lace', 'sole', 'soleB', 'rubber', 'frame', 'lens', 'metal', 'plastic', 'dark', 'label', 'knit', 'knitB']
+MID = {m: i for i, m in enumerate(MATS)}
+LOOK = {'skin': ('#c98d68', .5, 0, 0), 'lip': ('#a8604e', .4, 0, 0), 'eye': ('#efece6', .15, 0, .5), 'brow': ('#2b1c13', .8, 0, 0), 'hair': ('#2b1c13', .7, 0, 0), 'cloth': ('#2f7f96', .82, 0, 0), 'clothB': ('#0d3f66', .82, 0, 0), 'rib': ('#163b49', .85, 0, 0), 'stitch': ('#d8d2c4', .8, 0, 0), 'shell': ('#d8452a', .28, 0, 1), 'shellB': ('#f3ecdc', .3, 0, 1), 'shellC': ('#1b1c1f', .5, 0, 0), 'carbon': ('#17181a', .3, 0, 1), 'foam': ('#2a2b2e', .9, 0, 0), 'liner': ('#1d1e21', .95, 0, 0), 'strap': ('#1b1c1f', .8, 0, 0), 'buckle': ('#26282c', .4, .2, 0), 'velcro': ('#232427', .95, 0, 0),
+        'plate': ('#1d2024', .42, 0, .3), 'plateB': ('#d9532c', .42, 0, .3), 'pad': ('#26292e', .9, 0, 0), 'padB': ('#5a6068', .9, 0, 0), 'mesh': ('#2c2e33', .95, 0, 0), 'leather': ('#22252a', .6, 0, 0), 'leatherB': ('#b98a55', .6, 0, 0), 'canvas': ('#c8502b', .85, 0, 0), 'lace': ('#e6e1d6', .8, 0, 0), 'sole': ('#ddd8cb', .75, 0, 0), 'soleB': ('#5b4632', .8, 0, 0), 'rubber': ('#1a1b1d', .8, 0, 0), 'frame': ('#f1ede2', .35, 0, .4), 'lens': ('#c7772a', .08, .85, 1), 'metal': ('#a9adb2', .3, 1, 0), 'plastic': ('#1f2023', .5, 0, 0), 'dark': ('#0c0c0d', .9, 0, 0), 'label': ('#efece3', .5, 0, 0), 'knit': ('#33475b', .95, 0, 0), 'knitB': ('#e9e2d0', .95, 0, 0)}
+
+
+class SPart(Part):
+    """add(mesh, mat, keep, w=..., uv=..., flex=..., alt={ad: (v2, n2)}). w: kemik adı ('head'), (ad, yan) ya da (köşe, kemik) yoğun ağırlık dizisi. Ağ bağlama uzayındadır (kumaşı cloth.unskin ile getir)."""
+    def __init__(self, name='', rig=None): super().__init__(name); self.rig = rig or B.Rig(); self.U, self.BI, self.BW, self.FX, self.A = [], [], [], [], []; self.opt = {}
+    def add(self, mesh, mat, keep=0, w=None, uv=None, flex=0, alt=None):
+        v, n, t = mesh; k = len(v); super().add((v, n, t), MID[mat] if isinstance(mat, str) else mat, keep)
+        if isinstance(w, (str, tuple)): i = self.rig(w) if isinstance(w, str) else self.rig(*w); bi, bw = np.zeros((k, 4), np.uint8), np.zeros((k, 4), np.uint8); bi[:, 0] = i; bw[:, 0] = 255
+        elif w is None: raise ValueError(f'{self.name}: ağırlık yok')
+        else: bi, bw = B.top4(np.asarray(w))
+        self.BI.append(bi); self.BW.append(bw); self.U.append(np.zeros((k, 2)) if uv is None else np.asarray(uv, float)); self.FX.append(np.broadcast_to(np.asarray(flex, float), (k,)).copy()); self.A.append(alt or {})
+    def both(self, mesh, mat, keep=0, w=None, uv=None, flex=0):
+        """Sol yan parçayı ve sağdaki aynasını ekler (alt taşınmaz)."""
+        self.add(mesh, mat, keep, w, uv, flex); v, n, t = mesh; s = np.array([-1, 1, 1]); R = self.rig
+        if isinstance(w, tuple): w = (w[0], 1)
+        elif not isinstance(w, str) and w is not None: w = np.asarray(w); p = np.arange(R.n); a, b = np.arange(6, 6 + R.side), np.arange(6 + R.side, 6 + 2 * R.side); p[a], p[b] = b, a; w = w[:, p]
+        self.add((np.asarray(v) * s, np.asarray(n) * s, np.asarray(t)[:, ::-1]), mat, keep, w, uv, flex)
+    def soft(self):
+        """-> uv, kemik, ağırlık, dalga, {alt: (v2, n2)}"""
+        V, N = np.vstack(self.V), np.vstack(self.N); keys = sorted({k for a in self.A for k in a}); alts = {}
+        for k in keys: alts[k] = (np.vstack([a[k][0] if k in a else v for a, v in zip(self.A, self.V)]), np.vstack([a[k][1] if k in a else n for a, n in zip(self.A, self.N)]))
+        return np.vstack(self.U), np.vstack(self.BI), np.vstack(self.BW), np.concatenate(self.FX), alts
+
+
+def dense(bi, bw, n): W = np.zeros((len(bi), n)); r = np.repeat(np.arange(len(bi)), 4); np.add.at(W, (r, bi.ravel()), bw.ravel() / 255.0); return W
+def posed(part, rig, pose='atak', L=None, alt=None, geo=('cloth', 'clothB', 'rib')):
+    """Önizleme: parça verilen duruşta (view.render girdisi). L: ayrıntı düzeyi, alt: ikinci biçim adı."""
+    v, n, t, m, k = part.arrays()[:5]; uv, bi, bw, fx, alts = part.soft()
+    if alt and alt in alts: v, n = alts[alt]
+    if L is not None: t = _simplify(v, n, uv, t[bake.kept(k, L)[t[:, 0]]], L, getattr(part, 'opt', {}).get('scale', 1.0)); u, inv = np.unique(t, return_inverse=True); v, n, m, bi, bw, t = v[u], n[u], m[u], bi[u], bw[u], inv.reshape(-1, 3)
+    if pose: v, n = B.skin(v, dense(bi, bw, rig.n), rig.poses[pose], n)
+    if geo: _, i = np.unique(np.round(v * 1e5).astype(np.int64), axis=0, return_inverse=True); i = i.reshape(-1); q = np.zeros((i.max() + 1, 3)); q[i] = v; g = B.normals(q, i[t])[i]; k = np.isin(m, [MID[a] for a in geo]) & ((g * n).sum(1) > .2); n = np.where(k[:, None], g, n)  # kumaş: harita yerine ağın kendi kırışığı
+    return v, n, t, m
+
+
+def _simplify(v, n, uv, t, L, scale):
+    e, nw = bake.LEVELS[L]; return bake.simplify(v, n, bake.orient(v, n, t), e * scale, nw * scale)
+
+
+def write(path, parts, rig, body=None, meta=None, rays=64, reach=0.14, pose='atak'):
+    """parts: ad -> SPart. body: (v, tri) gövde (duruşta gölge düşürür). Ortam gölgesi 'pose' duruşunda hesaplanır."""
+    J, Bl, total = {'mats': MATS, 'parts': {}, 'meta': meta or {}}, [], np.zeros(4, int)
+    for name, p in parts.items():
+        v, n, t, m, k = p.arrays()[:5]; uv, bi, bw, fx, alts = p.soft(); opt = getattr(p, 'opt', {}); sc = opt.get('scale', 1.0)
+        q = np.column_stack([np.round(v * 2e5), np.round(n * 60), m, k, np.round(uv * 8192)]).astype(np.int64); _, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True); t = inv.reshape(-1)[t]; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; v, n, m, k, uv, bi, bw, fx = (a[first] for a in (v, n, m, k, uv, bi, bw, fx)); alts = {a: (x[first], y[first]) for a, (x, y) in alts.items()}
+        vp, np_ = B.skin(v, dense(bi, bw, rig.n), rig.poses[pose], n); occ = bake.Occluder([(vp, np_, t, m, k)] + ([(body[0], None, body[1])] if body is not None and not opt.get('alone') else [])); lo = v.min(0); s = float((v.max(0) - lo).max()) / 65535 or 1e-9; head = {'o': lo.round(7).tolist(), 's': s, 'x': 1, 'alt': list(alts), 'l': []}; info = []
+        for L in range(4):
+            r = _simplify(v, n, uv, t[bake.kept(k, L)[t[:, 0]]], L, sc)
+            if len(r) == 0: head['l'].append(None); info.append(0); continue
+            u, iv = np.unique(r, return_inverse=True); r = iv.reshape(-1, 3); ao = np.clip(occ.ao(vp[u], np_[u], rays, reach), opt.get('floor', 0.0), 1); raw = np.zeros((len(u), 24), np.uint8); raw[:, :6] = np.round((v[u] - lo) / s).clip(0, 65535).astype('<u2').view(np.uint8).reshape(-1, 6); raw[:, 6] = m[u]; raw[:, 7] = np.round(ao * 255); raw[:, 8:12] = bake.oct_encode(n[u]).astype('<i2').view(np.uint8).reshape(-1, 4)
+            raw[:, 12:16] = np.round(np.clip(uv[u], 0, 1) * 65535).astype('<u2').view(np.uint8).reshape(-1, 4); raw[:, 16:20] = bi[u]; raw[:, 20:23] = bw[u, :3]; raw[:, 23] = np.round(np.clip(fx[u], 0, 1) * 255)
+            idx = r.astype(np.uint32).reshape(-1).copy(); out = np.zeros_like(idx); mo.optimize_vertex_cache(out, idx, vertex_count=len(u)); order = np.zeros(len(u), np.int64) - 1; seq = out[np.sort(np.unique(out, return_index=True)[1])]; order[seq] = np.arange(len(seq)); out = order[out].astype(np.uint32); raw = np.ascontiguousarray(raw[seq]); nv = len(seq); eb, ei = mo.encode_vertex_buffer(raw, nv, 24), mo.encode_index_buffer(out, len(out), nv); rec = [nv, len(eb), len(out), len(ei)]; Bl += [eb, ei]
+            for a, (x, y) in alts.items(): d = np.zeros((nv, 8), np.uint8); d[:, :6] = np.round((x[u][seq] - v[u][seq]) / 2e-5).clip(-32767, 32767).astype('<i2').view(np.uint8).reshape(-1, 6); d[:, 6:8] = np.round(bake.oct_encode(y[u][seq]) / 32767 * 127).astype(np.int8).view(np.uint8); ea = mo.encode_vertex_buffer(np.ascontiguousarray(d), nv, 8); Bl.append(ea); rec.append(len(ea))
+            head['l'].append(rec); info.append(len(out) // 3)
+        J['parts'][name] = head; total += info; print(f'  {name:22s} {len(t):7d} -> ' + ' '.join(f'{i:6d}' for i in info) + f'   {sum(sum(r[1:2] + r[3:]) for r in head["l"] if r) / 1024:.0f} KB')
+    js = json.dumps(J, ensure_ascii=False, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); data = b'JFM1' + struct.pack('<I', len(js)) + js + b''.join(Bl); open(path, 'wb').write(data); print(f'{path}: {len(data) / 1024:.0f} KB, üçgen {total.tolist()}'); return data

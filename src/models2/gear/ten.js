@@ -1,0 +1,8 @@
+/** Görünen ten: baş, boyun, eller, kısa kolda kol, şortta bacak. Doku assets/models/ten.webp (kind 3: ten rengiyle çarpılır, 6: olduğu gibi). */
+const MEAN = [0.80, 0.63, 0.50]; // dokunun ortalama rengi (sRGB): çarpan bununla dengelenir
+const tone = hex => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v, i) => Math.round(Math.min(1, v / 255 / MEAN[i]) * 255)); return `rgb(${c})`; };
+export default {
+  pack: 'govde', box: null,
+  parts: (_, g) => { const full = g.helmet.style === 'full' && g.goggles.style !== 'none', out = full ? [['boyun']] : [['boyun'], ['bas']]; if (g.gloves.style === 'none') out.push(['el']); if (g.jersey.sleeve === 'short') out.push(['kol']); if (g.pants.style === 'short') out.push(['bacak']); return out; },
+  mats: (look) => ({ skin: { color: tone(look.skin), rough: 0.52, kind: 3 }, eye: { rough: 0.12, coat: 1, kind: 6 }, dark: { color: '#1a0d0b', rough: 0.9 } }),
+};

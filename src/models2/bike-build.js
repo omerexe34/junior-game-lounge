@@ -36,7 +36,7 @@ export function assemble(item, { brake, tire }, level, { shadow = false, flex = 
   const L = (a, b, c, d) => [a, b, c, d][level], soup = (fn, opt) => { const s = new Soup(); fn(s); b.soup(s, opt); };
 
   // --- Sele: borunun ekseni kadrodan gelir, sele o eksene oturur (sürücünün oturduğu nokta da budur)
-  const post = F.meta.post, tilt = kit.tilt, ct = Math.cos(tilt), st = Math.sin(tilt), H = 0.045, k = (o.seat[0] - H * ct - post.top[1]) / post.dir[1], clampP = [post.top[1] + post.dir[1] * k, post.top[2] + post.dir[2] * k]; o.seat = [clampP[0] + H * ct, clampP[1] - H * st];
+  const fm0 = { post: { r: 0.0157, top: [0, o.seat[0] - 0.12, o.seat[1] + 0.03], dir: [0, 0.97, -0.243] }, shock: { body: 'P6', pig: 0 }, caliper: 0.3, caliperBone: 'frame', ...F.meta }, post = fm0.post, tilt = kit.tilt, ct = Math.cos(tilt), st = Math.sin(tilt), H = 0.045, k = (o.seat[0] - H * ct - post.top[1]) / post.dir[1], clampP = [post.top[1] + post.dir[1] * k, post.top[2] + post.dir[2] * k]; o.seat = [clampP[0] + H * ct, clampP[1] - H * st];
   const seatM = basis(V(1, 0, 0), V(0, ct, -st), V(0, st, ct), V(0, ...o.seat));
   // --- Gidon boğazı ve gidonun yeri
   const stemY = top + (o.dual ? (fm.topY ?? 0.037) : 0.0078 + (kit.spacer ?? 0.006)); o.barY = stemY + 0.022; const BC = barCurve(o);
@@ -47,7 +47,7 @@ export function assemble(item, { brake, tire }, level, { shadow = false, flex = 
     // Çatal
     put(P.fork, o.forkId + '.lowers', { m: FM, bone: BONE.lowers, uv: (x, y, z, nx, mat) => mat === 'lowers' ? S.fork(x, y, z, nx) : null }); put(P.fork, o.forkId + '.crown', { m: inFork(at(0, o.a2c, 0)), bone: BONE.steer }); if (o.dual) put(P.fork, o.forkId + '.top', { m: inFork(at(0, top, 0)), bone: BONE.steer });
     // Amortisör
-    if (o.fs) { const { e0, e1, name } = shockLay(o, F.meta.shock), dir = V(0, e1[0] - e0[0], e1[1] - e0[1]).normalize(), pig = F.meta.shock.pig || 1, z = V().crossVectors(V(1, 0, 0), dir), s = (z.z * pig >= 0 ? 1 : -1), A = basis(V(s, 0, 0), dir, z.clone().multiplyScalar(s), V(0, ...e0)), dn = dir.clone().negate(), z2 = V().crossVectors(V(1, 0, 0), dn), B = basis(V(1, 0, 0), dn, z2, V(0, ...e1));
+    if (o.fs) { const { e0, e1, name } = shockLay(o, fm0.shock), dir = V(0, e1[0] - e0[0], e1[1] - e0[1]).normalize(), pig = fm0.shock.pig || 1, z = V().crossVectors(V(1, 0, 0), dir), s = (z.z * pig >= 0 ? 1 : -1), A = basis(V(s, 0, 0), dir, z.clone().multiplyScalar(s), V(0, ...e0)), dn = dir.clone().negate(), z2 = V().crossVectors(V(1, 0, 0), dn), B = basis(V(1, 0, 0), dn, z2, V(0, ...e1));
       put(P.shock, name + '.body', { m: A, bone: BONE.shockA }); put(P.shock, name + '.shaft', { m: B, bone: BONE.shockB });
       if (name === 'coil') { const c = P.shock.meta.coil || { seat0: 0.05, seat1: 0.03, len: 0.15 }, len = o.link.S - c.seat0 - c.seat1; put(P.shock, 'coil.spring', { m: A.clone().multiply(at(0, c.seat0, 0)).scale(V(1, len / c.len, 1)), bone: BONE.spring }); } }
     // Aktarma
@@ -61,8 +61,8 @@ export function assemble(item, { brake, tire }, level, { shadow = false, flex = 
     // Frenler ve göbekler
     const disc = (x, axle, bone) => put(P.brake, rotorName(stop, brake), { m: at(x, axle[0], axle[1]), bone }), rc = rotorR / 2 - 0.0075;
     disc(rf, o.axleF, BONE.wheelF); disc(rr, o.axleR, BONE.wheelR);
-    const cf = inFork(caliperAt([0, o.rake], rf, fm.caliper ?? 2.39, rc)), cr = caliperAt(o.axleR, rr, F.meta.caliper, rc); put(P.brake, stop.cal, { m: cf, bone: BONE.lowers }); put(P.brake, stop.cal, { m: cr, bone: BONE[F.meta.caliperBone] ?? BONE.frame });
-    if (rotorR > NATIVE_ROTOR + 0.001) { put(P.brake, 'adapter_220', { m: cf, bone: BONE.lowers }); put(P.brake, 'adapter_220', { m: cr, bone: BONE[F.meta.caliperBone] ?? BONE.frame }); }
+    const cf = inFork(caliperAt([0, o.rake], rf, fm.caliper ?? 2.39, rc)), cr = caliperAt(o.axleR, rr, fm0.caliper, rc); put(P.brake, stop.cal, { m: cf, bone: BONE.lowers }); put(P.brake, stop.cal, { m: cr, bone: BONE[fm0.caliperBone] ?? BONE.frame });
+    if (rotorR > NATIVE_ROTOR + 0.001) { put(P.brake, 'adapter_220', { m: cf, bone: BONE.lowers }); put(P.brake, 'adapter_220', { m: cr, bone: BONE[fm0.caliperBone] ?? BONE.frame }); }
     put(P.brake, 'hubF_' + (o.fork.hub > 0.052 ? 110 : 100), { m: at(0, ...o.axleF), bone: BONE.wheelF }); put(P.brake, kit.hubR, { m: at(0, ...o.axleR), bone: BONE.wheelR }); const af = 'axleF_' + (o.fork.hub > 0.052 ? 110 : 100); if (P.brake.has(af)) put(P.brake, af, { m: at(0, ...o.axleF), bone: BONE.lowers });
     return { C, X, cf, cr, face };
   }
@@ -87,7 +87,7 @@ export function assemble(item, { brake, tire }, level, { shadow = false, flex = 
   // --- Durağan ölçüler: sürücünün tuttuğu noktalar, kol mafsalları
   const g = gripPoint(BC, 0.068).applyMatrix4(FM), pv = V(...(lm.pivot || [0.01, 0, 0.03])).applyMatrix4(R.C).applyMatrix4(FM), an = V(...(lm.axis || [0, 1, 0])).transformDirection(R.C).transformDirection(FM), pull = lm.pull ?? 0.28;
   return {
-    o, geometry: b.geometry(), mats: b.mats, chain, forkLen: seal, pedal: { x: R.face + 0.055, top: PEDAL.top }, shock: o.fs ? shockLay(o, F.meta.shock, P.shock.meta) : null, lever: { pL: pv, pR: pv.clone().setX(-pv.x), aL: an, aR: V(an.x, -an.y, -an.z), pull },
+    o, geometry: b.geometry(), mats: b.mats, chain, forkLen: seal, pedal: { x: R.face + 0.055, top: PEDAL.top }, shock: o.fs ? shockLay(o, fm0.shock, P.shock.meta) : null, lever: { pL: pv, pR: pv.clone().setX(-pv.x), aL: an, aR: V(an.x, -an.y, -an.z), pull },
     rest: { gripL: g, gripR: g.clone().setX(-g.x), seat: V(0, ...o.seat), bb: V(0, ...o.bb), head: V(0, ...o.head1), axis: V(0, ...o.up), H: V(0, ...o.S0), Z: V(0, 0, 1) },
   };
 }
