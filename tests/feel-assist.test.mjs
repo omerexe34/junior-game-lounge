@@ -1,0 +1,95 @@
+// Sürüş yardımı: acemi botla kısa denetimler (uzun ölçüm: node dev/feel-olcum.mjs hepsi) ve yardımın oyuncuya verdiği sözler.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { makeWorld } from './feel-world.mjs';
+import { createGame, DT, rng, wrap } from './feel-bots.mjs';
+import { createLab, DESCENTS } from './feel-lab.mjs';
+
+const W = makeWorld(), { ground, world } = W, lab = createLab(W), T = id => world.transfers.find(t => t.id === id);
+const run = (g, sec, inp) => { for (let t = 0; t < sec; t += DT) { const i = typeof inp === 'function' ? inp(t, g.P) : inp; if (i === false) return t; g.frame(i || {}); } return sec; };
+
+test('kolay: acemi kasabada düşmeden gezer, takılmaz; yardımsızken sık düşer', () => {
+  let falls = 0, sec = 0; for (let k = 0; k < 4; k++) {
+    const r = lab.roam('kolay', k, { seconds: 150 }); falls += r.crash; sec += r.sec; assert.ok(r.stuck < 4, `${k}. gezintide ${r.stuck.toFixed(0)} sn takılı`); assert.ok(r.dist / r.sec > 3.5, 'çok yavaş');
+  }
+  assert.ok(falls / sec * 300 <= 1, `5 dakikada ${(falls / sec * 300).toFixed(1)} kaza`);
+  const pro = lab.roam('pro', 0, { seconds: 150 }); assert.ok(pro.crash >= 2, 'yardımsız kurallar gevşemiş: ' + pro.crash);
+});
+test('kolay: dağ hatlarını ve kasaba inişlerini acemi en çok bir kazayla bitirir', () => {
+  let ok = 0; const bad = []; for (const id of DESCENTS) { const r = lab.descend('kolay', id, 1); if (r.done && r.crash <= 1) ok++; else bad.push(`${id}: ${r.done ? r.crash + ' kaza' : 'bitmedi'}`); }
+  assert.ok(ok >= DESCENTS.length - 1, bad.join(', '));
+});
+test('kolay: transferlere eğri büğrü yaklaşan acemi çoğunu ilk denemede yapar', () => {
+  let ok = 0, n = 0; const bad = []; world.transfers.forEach((t, i) => { const r = lab.sloppy(t, 'kolay', 1, { first: i % 7 }); ok += r.ok; n += r.n; if (!r.ok) bad.push(t.id); });
+  assert.ok(ok / n >= 0.85, `%${(ok / n * 100).toFixed(0)}: ${bad.join(', ')}`);
+});
+
+test('pro: yardım girdiye dokunmaz', () => {
+  const g = createGame(W, { level: 'pro', auto: false }), R = rng(5), s = world.spawn; g.ph.place(s.x, s.y, s.z, s.yaw); let i = {};
+  run(g, 25, t => {
+    if (Math.round(t * 60) % 20 === 0) i = { steer: R.range(-1, 1), pitch: R.range(-1, 1), pedal: R() < 0.7, brake: R() < 0.2 ? 1 : 0, jump: R() < 0.3, trick: R() < 0.2 ? 'tailwhip' : null };
+    const o = g.out; if (o && g.P.mode === 'ride') { for (const k of ['steer', 'pitch', 'pedal', 'brake', 'jump', 'trick']) assert.equal(o[k], g.S[k], k); assert.ok(!o.hop && !o.push && !o.pivot && !o.rescue); } return i;
+  });
+});
+test('filter hep aynı nesneyi döner; girdide auto ya da oto yoksa bozulmaz', () => {
+  const g = createGame(W, {}), s = world.spawn; g.ph.place(s.x, s.y, s.z, s.yaw); const a = g.assist.filter({ steer: 0, pitch: 0, brake: 0 }, DT), b = g.assist.filter({ steer: 1, pitch: 0, brake: 0, trick: 'tailwhip' }, DT);
+  assert.equal(a, b); assert.equal(b.trick, 'tailwhip'); assert.ok(Number.isFinite(b.steer));
+});
+test('merdivene çeker ama oyuncu bilerek kırınca direnmez', () => { // her merdivene 7 m geriden, 1 m yandan, 12° eğri
+  const stairs = createGame(W, {}).assist.lines.lines.filter(l => l.kind === 'stairs'), o = {}, c = {}; let n = 0, on = 0, missed = 0, away = 0;
+  for (const l of stairs) {
+    l.at(6, o); const yaw = Math.atan2(o.tx, o.tz), x = o.x - o.tx * 7 + o.tz, z = o.z - o.tz * 7 - o.tx, y = ground.height(x, z, l.y(6) + 0.5); ground.collide(x, z, 0.5, y + 0.35, y + 1.4, c); if (c.hit || Math.abs(y - l.y(6)) > 0.3) continue;
+    const go = (level, inp) => { const g = createGame(W, { level, auto: true }); g.ph.place(x, y, z, yaw + 0.2, 6); run(g, 1.6, inp); return g.P; }, side = q => l.nearest(q.pos.x, q.pos.z, {}).d;
+    n++; if (side(go('kolay', {})) < l.half(0) + 0.3) on++; if (side(go('pro', { pedal: true })) > l.half(0) + 0.3) missed++; if (Math.abs(wrap(go('kolay', { steer: 1 }).yaw - yaw)) > 1) away++;
+  }
+  assert.ok(n > 25 && on >= n * 0.9, `eksene gelen ${on}/${n}`); assert.ok(missed > n * 0.5, `yardımsız da gelen ${n - missed}/${n}: sınav kolay kaçmış`); assert.ok(away >= n * 0.9, `kırınca ayrılabilen ${away}/${n}`);
+});
+test('kendi pedallar; fren baskındır, durunca kısa soluk alır, basılı fren geri götürür', () => {
+  const g = createGame(W, {}), P = g.P; g.ph.place(60, 2.6, 166, -1.57); run(g, 4, {}); const v = P.speed; assert.ok(v > 6 && v < P.vmax, 'gezinti hızı ' + v.toFixed(1));
+  run(g, 1.2, { brake: 1 }); assert.ok(P.speed < 1.2, 'fren'); run(g, 0.5, t => (P.speed > 0.2 ? { brake: 1 } : false)); run(g, 0.9, {}); assert.ok(Math.abs(P.speed) < 0.4, 'soluk almadı ' + P.speed.toFixed(1));
+  run(g, 2.5, {}); assert.ok(P.speed > 2, 'yeniden kalkmadı'); run(g, 4, { brake: 1 }); assert.ok(P.speed < -0.8, 'geri gitmedi ' + P.speed.toFixed(1)); run(g, 0.5, {}); assert.ok(P.speed > -0.5, 'geri geri kaydı');
+});
+test('dükkânın önünde frenleyen oyuncu bir girdi verene kadar bekler', () => {
+  const g = createGame(W, {}), s = world.places.shop; g.ph.place(s.x, s.y + 0.1, s.z, 0); run(g, 0.3, {}); run(g, 1, (t, p) => ({ brake: p.speed > 0.1 ? 1 : 0.4 })); run(g, 5, {});
+  assert.ok(Math.abs(g.P.speed) < 0.2); assert.match(g.assist.hint?.text || '', /yön ver/); run(g, 1.5, { steer: 0.8 }); assert.ok(g.P.speed > 1.5); run(g, 0.5, {}); assert.equal(g.assist.hint, null);
+});
+test('duvar ve ağaç kolayda düşürmez, hız yer; yardımsızken düşürür', () => {
+  const hit = level => { const g = createGame(W, { level, auto: false }), P = g.P; g.ph.place(-10, 9.1, 128, 3.14, 9); let top = 0, end = 9; run(g, 2.6, () => { top = Math.max(top, P.speed); end = Math.min(end, Math.abs(P.speed)); return { pedal: true }; }); return { g, end }; };
+  const a = hit('kolay'), b = hit('pro'); assert.equal(a.g.count.crash || 0, 0); assert.ok(b.g.count.crash || b.g.count.bump, 'duvara hiç değmedi');
+});
+test('Hareket düğmesi: kalan süreye sığanı seçer, çeşitlenir, inişten önce toplar', () => {
+  const g = createGame(W, {}), t = T('dolmus'), s = Math.sin(t.from.yaw), c = Math.cos(t.from.yaw), seen = new Set(); for (let k = 0; k < 8; k++) {
+    g.ph.place(t.from.x - s * 6, ground.height(t.from.x - s * 6, t.from.z - c * 6, t.from.y + 0.6), t.from.z - c * 6, t.from.yaw, t.minSpeed); const n = g.log.length;
+    run(g, 2.4, (q, p) => ({ trick: p.airborne && p.airTime > 0.08 && p.airTime < 0.3 ? 'oto' : null })); const land = g.log.slice(n).find(e => e.k === 'land' && e.airTime > 0.5); assert.ok(land && land.quality !== 'crash', `${k}. uçuş`);
+    for (const e of g.log.slice(n)) if (e.k === 'trick' && /whip|spin|super|table|hand|foot|cancan|xup/.test(e.id)) seen.add(e.id);
+  }
+  assert.ok(seen.size >= 4, 'çeşit: ' + [...seen]); assert.equal(g.count.crash || 0, 0);
+});
+test('kazadan sonra: kolayda kendiliğinden kalkar ve yuvarlanarak sürer, dokununca hemen; yardımsızken eski süreler', () => {
+  const fall = level => { // 24 m'den düze: her düzeyde kaza
+    const g = createGame(W, { level }), P = g.P, s = world.spawn; g.ph.place(s.x, s.y, s.z, s.yaw); run(g, 2, { pedal: true }); g.ph.place(P.pos.x, P.pos.y + 24, P.pos.z, P.yaw, 2);
+    run(g, 4, () => P.mode !== 'crash' && {}); assert.equal(P.mode, 'crash', level); return g;
+  };
+  const up = (g, inp) => run(g, 6, t => g.P.mode === 'crash' && (inp?.(t) || {})); const a = up(fall('kolay')), b = up(fall('kolay'), t => ({ jump: t > 0.2 })), c = up(fall('pro'));
+  assert.ok(a > 0.85 && a < 1.3, 'kolay ' + a.toFixed(2)); assert.ok(b < 0.6, 'dokununca ' + b.toFixed(2)); assert.ok(c > 1.2, 'pro ' + c.toFixed(2));
+  const g = fall('kolay'); up(g); assert.ok(g.P.speed > 0.5, 'durarak başladı'); const [x, z, yaw] = [g.P.pos.x, g.P.pos.z, g.P.yaw]; run(g, 1.2, {}); assert.equal(g.P.mode, 'ride'); assert.ok(Math.abs(wrap(Math.atan2(g.P.pos.x - x, g.P.pos.z - z) - yaw)) < 1.2, 'yanlış yöne bakıyor');
+});
+test('kolayda kaza komboyu tümden silmez, yardımsızken siler', () => {
+  for (const [level, kept] of [['kolay', true], ['pro', false]]) {
+    const g = createGame(W, { level }), s = world.spawn; g.ph.place(s.x, s.y, s.z, s.yaw); run(g, 0.5, {}); g.bus.emit('transfer', { id: 'x', name: 'Deneme', points: 1000 }); g.bus.emit('crash', { pos: g.P.pos, impact: 9, reason: 'deneme' });
+    const e = g.log.filter(q => q.k === 'combo').at(-1); assert.equal(e.state, kept ? 'bank' : 'lost', level); if (kept) assert.ok(e.total > 300 && e.total < 1000, String(e.total));
+  }
+});
+test('düzey oyun içinde değişince kurallar hemen değişir', () => {
+  const g = createGame(W, { level: 'pro' }), w = g.P.rules.wall; g.store.setting('assist', 'kolay'); assert.ok(g.P.rules.wall > w); assert.equal(g.assist.level, 'kolay'); g.store.setting('assist', 'pro'); assert.equal(g.P.rules.wall, w);
+});
+test('daha iyi bisiklet kolayda da daha hızlı gezer', () => {
+  const cruise = bike => { const g = createGame(W, { lo: { ...W.loadout, ...createGame(W, {}).store.data.loadout, bike } }); g.ph.place(90, 2.6, 166, -1.57); run(g, 8, {}); return g.P.speed; };
+  assert.ok(cruise('firtina') > cruise('marti') + 1.2);
+});
+test('uzun rastgele sürüş: NaN yok, bir yere sıkışıp kalmaz', () => { // createGame her karede sayıları denetler
+  const g = createGame(W, {}), R = rng(77), s = world.spawn, P = g.P; g.ph.place(s.x, s.y, s.z, s.yaw); let i = {}, n = 0, ax = P.pos.x, az = P.pos.z, pen = 0, worst = 0;
+  run(g, 720, () => {
+    if (--n < 0) { n = 10 + R() * 70; i = { steer: R() < 0.35 ? 0 : R.range(-1, 1), pitch: R() < 0.8 ? 0 : R.range(-1, 1), brake: R() < 0.06 ? 1 : 0, jump: R() < 0.2, trick: R() < 0.25 ? 'oto' : null, press: R() < 0.1 }; }
+    if (Math.hypot(P.pos.x - ax, P.pos.z - az) > 5) { ax = P.pos.x; az = P.pos.z; pen = 0; } else worst = Math.max(worst, pen += DT); return i;
+  }); assert.ok(worst < 30, `aynı yerde ${worst.toFixed(0)} sn`);
+});

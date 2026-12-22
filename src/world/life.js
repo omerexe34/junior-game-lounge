@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rng } from '../core/math.js';
-import { Rig, lifeMaterial, setRoot } from './life-rig.js';
+import { createFrustum } from '../core/frustum.js';
+import { ROOT, Rig, lifeMaterial, root } from './life-rig.js';
 import { CAST, buildPerson } from './life-people.js';
 import { createWalkers } from './life-walkers.js';
 import { buildCat, createCats, buildGull, createGulls } from './life-animals.js';
@@ -8,42 +9,64 @@ import { buildVehicles, buildBoats, createTraffic, createBoats } from './life-tr
 import { createTalk } from './life-talk.js';
 /**
  * Kasabanın canlıları: yayalar, kediler, martılar, araçlar, tekneler, laf balonları.
- *   createLife({scene,world,ground,quality,mats,bus?}) -> { update(dt, view), collide(x,z,r,yLo,yHi,out), stats, ... }
+ *   createLife({scene,world,ground,quality,mats,bus?}) -> { update(dt, view), setDetail(0..2), collide(x,z,r,yLo,yHi,out), stats, ... }
  * Hepsi 2 ağ + temas gölgesi + en çok 3 balon: gölge geçişi dahil 14 çizimin altında.
  * Sesler view.cues'a yazılır ({n, list:[{name,x,y,z,g}]}); audio.js oradan okur ve boşaltır.
  */
-const COUNT = { low: { people: 14, cats: 5, gulls: 7, cars: 3, boats: 3 }, mid: { people: 20, cats: 7, gulls: 9, cars: 4, boats: 5 }, high: { people: 26, cats: 9, gulls: 12, cars: 5, boats: 6 } };
+const COUNT = {
+  low: { people: 10, cats: 4, gulls: 5, cars: 3, boats: 3 }, mid: { people: 16, cats: 6, gulls: 8, cars: 4, boats: 4 }, high: { people: 26, cats: 9, gulls: 12, cars: 5, boats: 6 },
+};
+/** Kademe uzaklıkları (m) ve kaba ağların küme boyu (m): insan 1.7 m, 16 m öteden bir telefonda ~80 piksel. */
+const LOOK = {
+  low: { at: [8, 22], cell: 0.07, far: 0.14, discs: 26, talk: 2 }, mid: { at: [16, 34], cell: 0.055, far: 0.14, discs: 40, talk: 3 }, high: { at: [38, 80], cell: 0.055, far: 0.11, discs: 60, talk: 3 },
+};
+/** Liste 0.12 s'de bir yenilenir; kamera o sırada dönerse kenardan kimse birden belirmesin diye açıklık bu kadar (radyan) büyütülür. */
+const TURN_ROOM = 0.32;
 
 export function createLife({ scene, world, ground, quality = {}, bus = null }) {
-  const C = COUNT[quality.level] || COUNT.mid, r = rng(8), walk = world.walkPaths || [], cars = world.carPaths || [], mat = lifeMaterial();
+  const C = COUNT[quality.level] || COUNT.mid, V = LOOK[quality.level] || LOOK.mid, shade = quality.shadows !== false && quality.level !== 'low', r = rng(8), walk = world.walkPaths || [], paths = world.carPaths || [], mat = lifeMaterial();
   const soft = new Rig(), people = walk.length ? CAST.slice(0, C.people).map((t, i) => buildPerson(soft, t, i + 3)) : [], spots = catSpots(ground, walk, C.cats, r), cats = spots.map((_, i) => buildCat(soft, i)), gulls = Array.from({ length: C.gulls }, () => buildGull(soft));
-  const hard = new Rig(), vans = cars.length ? buildVehicles(hard, C.cars) : [], boats = buildBoats(hard, C.boats), A = soft.mesh('canlilar', mat, quality.level === 'low' ? 0.07 : 0.055), B = hard.mesh('araclar', mat, 0.12); A.coarseAt = { low: 9, mid: 24 }[quality.level] || 38; B.coarseAt = A.coarseAt * 2.2; scene.add(A, B);
-  const cues = { n: 0, list: Array.from({ length: 12 }, () => ({ name: '', x: 0, y: 0, z: 0, g: 1 })) }, sound = (name, x, y, z, g = 1) => { if (cues.n >= cues.list.length) return; const q = cues.list[cues.n++]; q.name = name; q.x = x; q.y = y; q.z = z; q.g = g; };
-  const discs = createDiscs(scene, ground, people.length + cats.length + vans.length + 1), talk = createTalk({ scene, n: quality.level === 'low' ? 2 : 3 }), say = (kind, w, urgent) => talk.say(kind, w.d.voice, w, 1.95 * w.d.scale * (w.d.armUp ? 1.08 : 1), urgent);
-  const walkers = createWalkers({ ground, paths: walk, D: people, mesh: A, sound, discs, say }), kitty = createCats({ ground, spots, D: cats, mesh: A, sound, discs });
+  const hard = new Rig(), vans = paths.length ? buildVehicles(hard, C.cars) : [], boats = buildBoats(hard, C.boats);
+  const A = soft.mesh('canlilar', mat, { cell: V.cell, far: V.far, at: V.at, shade }), B = hard.mesh('araclar', mat, { cell: 0.12, far: 0.3, at: V.at.map(d => d * 2.2), shade }); scene.add(A, B);
+  const cues = { n: 0, list: Array.from({ length: 12 }, () => ({ name: '', x: 0, y: 0, z: 0, g: 1 })) };
+  const sound = (name, x, y, z, g = 1) => { if (cues.n >= cues.list.length) return; const q = cues.list[cues.n++]; q.name = name; q.x = x; q.y = y; q.z = z; q.g = g; };
+  const nP = people.length, nC = cats.length, me = nP + nC + vans.length, discs = createDiscs(scene, ground, me + 1, V.discs), sight = createFrustum(TURN_ROOM), talk = createTalk({ scene, n: V.talk });
+  const say = (kind, w, urgent) => talk.say(kind, w.d.voice, w, 1.95 * w.d.scale * (w.d.armUp ? 1.08 : 1), urgent), honk = c => talk.say('kornaci', '', c, c.d.kind === 'dolmus' ? 2.9 : 1.75, true);
+  const walkers = createWalkers({ ground, paths: walk, D: people, mesh: A, sound, discs, say, sight }), kitty = createCats({ ground, spots, D: cats, mesh: A, sound, discs, sight, disc0: nP });
   const quay = world.places?.harbor || { x: 8, y: 2, z: 171 }, perches = [[-9, 5], [-7.4, 6.2], [7, 5.4], [15, 6]].map(([a, b]) => ({ x: quay.x + a, y: quay.y + 1, z: quay.z + b })).filter(p => { const h = ground.height(p.x, p.z, p.y); return h > 0.8 && h < quay.y + 1.2; });
-  const sky = createGulls({ ground, D: gulls, mesh: A, sound, perches }), traffic = createTraffic({ ground, paths: cars, D: vans, mesh: B, sound, discs, say: c => talk.say('kornaci', '', c, c.d.kind === 'dolmus' ? 2.9 : 1.75, true) }), sea = createBoats({ D: boats, mesh: B });
-  const air = { spin: 0, flip: 0, t: 0, top: 0, trick: false, was: false, mode: 'ride' }; let quiet = 0; bus?.on('bell', () => { bell = true; }); let bell = false;
+  const sky = createGulls({ ground, D: gulls, mesh: A, sound, perches }), traffic = createTraffic({ ground, paths, D: vans, mesh: B, sound, discs, say: honk, sight, disc0: nP + nC }), sea = createBoats({ D: boats, mesh: B, sight });
+  const air = { spin: 0, flip: 0, t: 0, top: 0, trick: false, was: false, mode: 'ride' }, foot = { x: 0, y: 0, z: 0, yaw: 0 }; let quiet = 0, bell = false; bus?.on('bell', () => { bell = true; });
 
   /** Büyük hareketi oyuncu durumundan sezer: havadayken en büyük değerleri tutar, iniş anında tartar. */
   function watch(dt, P) {
-    quiet -= dt; if (P.airborne) { if (!air.was) { air.spin = air.flip = air.t = 0; air.top = P.pos.y; air.trick = false; } air.was = true; air.spin = Math.max(air.spin, Math.abs(P.spin || 0)); air.flip = Math.max(air.flip, Math.abs(P.flip || 0)); air.t = Math.max(air.t, P.airTime || 0); air.top = Math.max(air.top, P.pos.y); if (P.trick && P.trick.k > 0.6) air.trick = true; }
-    else if (air.was) { air.was = false; if (P.mode === 'ride' && quiet < 0) { const p = (air.flip > 5 ? 0.6 : 0) + (air.spin > 2.6 ? 0.4 : 0) + (air.trick ? 0.3 : 0) + Math.max(0, air.t - 0.6) * 0.5 + Math.max(0, air.top - P.pos.y - 2) * 0.12; if (p > 0.22) { quiet = 2.5; walkers.applaud(P, Math.min(1, p)); } } }
+    quiet -= dt;
+    if (P.airborne) {
+      if (!air.was) { air.spin = air.flip = air.t = 0; air.top = P.pos.y; air.trick = false; } air.was = true; if (P.trick && P.trick.k > 0.6) air.trick = true;
+      air.spin = Math.max(air.spin, Math.abs(P.spin || 0)); air.flip = Math.max(air.flip, Math.abs(P.flip || 0)); air.t = Math.max(air.t, P.airTime || 0); air.top = Math.max(air.top, P.pos.y);
+    } else if (air.was) {
+      air.was = false; const p = (air.flip > 5 ? 0.6 : 0) + (air.spin > 2.6 ? 0.4 : 0) + (air.trick ? 0.3 : 0) + Math.max(0, air.t - 0.6) * 0.5 + Math.max(0, air.top - P.pos.y - 2) * 0.12;
+      if (P.mode === 'ride' && quiet < 0 && p > 0.22) { quiet = 2.5; walkers.applaud(P, Math.min(1, p)); }
+    }
     if (P.mode === 'crash' && air.mode !== 'crash') walkers.pity(P); air.mode = P.mode;
   }
-  const api = {
+  /** Gölgesiz ayarda sürücünün altında yumuşak leke: havadayken iniş yerini de gösterir. */
+  function blob(P) {
+    if (quality.shadows || P.mode === 'crash') return discs.drop(me); const q = P.pos, ride = P.mode === 'ride'; foot.x = q.x; foot.z = q.z; foot.y = ground.height(q.x, q.z, q.y + 0.4); foot.yaw = P.yaw;
+    discs.put(me, foot, ride ? 0.52 : 0.4, ride ? 1.25 : 0.36, Math.max(0.35, 1 - Math.max(0, q.y - foot.y) * 0.12), 0);
+  }
+  return {
     walkers, cats: kitty, gulls: sky, traffic, boats: sea, talk, cues, meshes: [A, B],
-    stats: { people: people.length, cats: cats.length, gulls: gulls.length, cars: vans.length, boats: boats.length, tris: A.tris + B.tris },
+    stats: { people: nP, cats: nC, gulls: gulls.length, cars: vans.length, boats: boats.length, tris: A.tris + B.tris },
+    /** Yük: 2 tam kadro, 1 dörtte üçü, 0 yarısı. Görünenler ansızın kaybolmaz, gözden uzaklaşınca çekilir. */
+    setDetail(k) { const f = [0.5, 0.75, 1][k] ?? 1; walkers.limit = Math.ceil(nP * f); kitty.limit = Math.ceil(nC * f); sky.limit = Math.ceil(gulls.length * f); },
     update(dt, view) {
-      const P = view.player, cam = view.camera; view.cues = cues; dt = Math.min(dt, 0.1); discs.begin(cam.position);
-      if (!quality.shadows && P.mode !== 'crash') { const q = P.pos, y = ground.height(q.x, q.z, q.y + 0.4), k = Math.max(0.35, 1 - Math.max(0, q.y - y) * 0.12), ride = P.mode === 'ride'; discs.put(q.x, y, q.z, ride ? 0.52 : 0.4, ride ? 1.25 : 0.36, P.yaw, k); } // gölgesiz ayarda sürücünün altında yumuşak leke: havadayken iniş yerini de gösterir
-     
-      if (bell) { bell = false; walkers.bell(P); } watch(dt, P); walkers.update(dt, P, cam, traffic); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.update(dt, cam.position); A.commit(); B.commit(); discs.end();
+      const P = view.player, cam = view.camera; view.cues = cues; dt = Math.min(dt, 0.1); sight.update(cam); blob(P); if (bell) { bell = false; walkers.bell(P); } watch(dt, P);
+      walkers.update(dt, P, cam, traffic); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.update(dt, cam.position);
+      A.commit(dt); B.commit(dt); discs.end();
     },
     /** Yalnız araçlar katıdır; imza ve dönüş Ground.collide ile aynıdır. */
     collide: traffic.collide,
   };
-  return api;
 }
 
 /** Yürüyüş yollarının kenarındaki duvar dipleri: kedinin şekerleme yerleri. */
@@ -54,17 +77,23 @@ function catSpots(ground, paths, n, r) {
   } return out;
 }
 
-/** Ayak altı temas gölgesi: tek InstancedMesh. */
-function createDiscs(scene, ground, max) {
-  const S = 64, data = new Uint8Array(S * S * 4); for (let i = 0; i < S * S; i++) { const x = (i % S) / (S - 1) * 2 - 1, y = Math.floor(i / S) / (S - 1) * 2 - 1, d = Math.min(1, Math.hypot(x, y)); data[i * 4 + 3] = 255 * Math.pow(1 - d, 1.5) * 0.62; } const tex = new THREE.DataTexture(data, S, S); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
-  const g = new THREE.PlaneGeometry(2, 2); g.rotateX(-Math.PI / 2); const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: tex, color: '#1b1510', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), Math.max(1, max)); m.name = 'temas'; m.frustumCulled = false; m.renderOrder = 1; m.raycast = () => {}; scene.add(m);
-  const M = new THREE.Matrix4(), N = { x: 0, y: 1, z: 0 }, buf = new Float32Array(16); let n = 0, cx = 0, cz = 0;
-  return {
-    begin(c) { n = 0; cx = c.x; cz = c.z; },
-    put(x, y, z, w, d, yaw, k) {
-      if (n >= max || k <= 0.05 || Math.hypot(x - cx, z - cz) > 60) return; ground.normal(x, z, y + 0.35, N, 0.18); if (N.y < 0.8) { N.x *= 0.5; N.z *= 0.5; } const s = Math.sin(yaw), c = Math.cos(yaw);
-      setRoot(buf, 0, x, y + 0.018, z, yaw, Math.atan2(N.x * s + N.z * c, N.y), -Math.atan2(N.x * c - N.z * s, N.y), w * (0.7 + 0.3 * k), 1, d * (0.7 + 0.3 * k)); m.setMatrixAt(n++, M.fromArray(buf));
+/** Ayak altı temas gölgesi. Canlı başına sabit bir yuva, tek InstancedMesh; yalnız yeri değişen yazılır. reach: görünme uzaklığı (m). */
+function createDiscs(scene, ground, max, reach) {
+  const S = 64, data = new Uint8Array(S * S * 4);
+  for (let i = 0; i < S * S; i++) { const x = (i % S) / (S - 1) * 2 - 1, y = Math.floor(i / S) / (S - 1) * 2 - 1, d = Math.min(1, Math.hypot(x, y)); data[i * 4 + 3] = 255 * Math.pow(1 - d, 1.5) * 0.62; }
+  const tex = new THREE.DataTexture(data, S, S); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true; const g = new THREE.PlaneGeometry(2, 2); g.rotateX(-Math.PI / 2);
+  const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: tex, color: '#1b1510', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), Math.max(1, max));
+  m.name = 'temas'; m.frustumCulled = false; m.renderOrder = 1; m.matrixAutoUpdate = false; m.raycast = () => {}; scene.add(m);
+  const out = m.instanceMatrix.array.fill(0), N = { x: 0, y: 1, z: 0 }, at = new Float32Array(max * 5).fill(1e9), on = new Uint8Array(max); let changed = true, n = 0; // at: normalin ölçüldüğü yer (x, z) ve normal
+  const discs = {
+    /** o: { x, y, z, yaw }; w, d: yarı boyutlar; k: koyuluk ve boy payı (0: yok); far: kameraya uzaklık. */
+    put(i, o, w, d, k, far) {
+      if (k <= 0.05 || far > reach) return discs.drop(i); const j = i * 5;
+      if ((o.x - at[j]) ** 2 + (o.z - at[j + 1]) ** 2 > 0.03) { ground.normal(o.x, o.z, o.y + 0.35, N, 0.18); const q = N.y < 0.8 ? 0.5 : 1; at[j] = o.x; at[j + 1] = o.z; at[j + 2] = N.x * q; at[j + 3] = N.y; at[j + 4] = N.z * q; }
+      const s = Math.sin(o.yaw), c = Math.cos(o.yaw), nx = at[j + 2], ny = at[j + 3], nz = at[j + 4]; if (!on[i]) { on[i] = 1; n++; } changed = true;
+      ROOT[0] = o.x; ROOT[1] = o.y + 0.018; ROOT[2] = o.z; ROOT[3] = o.yaw; ROOT[4] = Math.atan2(nx * s + nz * c, ny); ROOT[5] = -Math.atan2(nx * c - nz * s, ny); ROOT[6] = w * (0.7 + 0.3 * k); ROOT[7] = 1; ROOT[8] = d * (0.7 + 0.3 * k); root(out, i * 16);
     },
-    end() { m.count = n; m.visible = n > 0; m.instanceMatrix.needsUpdate = true; },
-  };
+    drop(i) { if (on[i]) { on[i] = 0; n--; out.fill(0, i * 16, i * 16 + 16); changed = true; } },
+    end() { m.visible = n > 0; if (changed) { m.instanceMatrix.needsUpdate = true; changed = false; } },
+  }; return discs;
 }

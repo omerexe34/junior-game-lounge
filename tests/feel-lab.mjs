@@ -1,0 +1,124 @@
+/**
+ * Sürüş deneyleri: acemi bot kasabada gezer, hatları iner, transferlere eğri büğrü yaklaşır, puan bölgesinde zıplar.
+ * Hem dev/feel-olcum.mjs (uzun ölçüm) hem tests/feel-assist.test.mjs (kısa denetim) buradan kullanır.
+ */
+import { mountainField } from '../src/world/mountain-field.js';
+import { LINES } from '../src/world/town-plan.js';
+import { createLines } from '../src/game/assist-lines.js';
+import { createGame, novice, roamer, follower, DEFAULT_LOADOUT, DT, rng, clamp, wrap } from './feel-bots.mjs';
+
+export const DESCENTS = ['cam', 'sarikiz', 'kaz', 'patika', 'buyuk', 'orta', 'kucuk', 'hatA', 'hatB', 'hatC', 'hatD'];
+const tally = (o, k) => { o[k] = (o[k] || 0) + 1; };
+
+export function createLab(W) {
+  const { ground, world } = W, trails = mountainField().trails, STILL = { ground, world, player: { pos: { x: 0, y: 0, z: 0 }, yaw: 0 } };
+  const starts = [world.spawn, ...world.shuttleStops.filter(s => s.z > -130)];
+
+  /** Kasabada amaçsız gezinti. each(g): her kare. -> { sec, crash, splash, dist, stuck (sn), money, why, g } */
+  function roam(level, k, { seconds = 300, lo, auto, each } = {}) {
+    const g = createGame(W, { level, lo, auto }), P = g.P, s = starts[k % starts.length], why = {}; g.ph.place(s.x, s.y, s.z, s.yaw);
+    const drive = novice(g, roamer(g, k + 1), { seed: 100 + k }); let still = 0, dist = 0, stuck = 0;
+    for (let t = 0; t < seconds; t += DT) {
+      const x = P.pos.x, z = P.pos.z; g.frame(drive()); const d = Math.hypot(P.pos.x - x, P.pos.z - z);
+      if (d < 1.5) dist += d; still = d < 0.004 ? still + DT : 0; if (still > 3) stuck += DT; each?.(g);
+    }
+    for (const e of g.log) if (e.k === 'crash') tally(why, e.reason);
+    return { sec: seconds, crash: g.count.crash || 0, splash: g.count.splash || 0, dist, stuck, money: g.store.data.stats.earned, why, g };
+  }
+
+  /** Bir hattı baştan sona iner. id: DESCENTS'ten. -> { done, crash, time, why, spots } */
+  function descend(level, id, k, { lo, auto } = {}) {
+    const T = trails.find(t => t.id === id) || LINES.find(l => 'hat' + l.id === id).pts, g = createGame(W, { level, lo, auto }), f = follower(T, T.path ? 8 : 6), why = {}; let a, y;
+    if (T.path) { a = T.point(1.5); y = a.y + 0.1; } else { a = { x: T[0][0], z: T[0][1], yaw: Math.atan2(T[1][0] - T[0][0], T[1][1] - T[0][1]) }; y = ground.height(a.x, a.z, 53); }
+    g.ph.place(a.x, y, a.z, a.yaw, 2); const drive = novice(g, f, { seed: 500 + k * 17 }), limit = f.L / 3.2 + 60; let t = 0;
+    for (; t < limit && f.s <= f.L - 7; t += DT) g.frame(drive());
+    const falls = g.log.filter(e => e.k === 'crash'); for (const e of falls) tally(why, e.reason);
+    return { done: f.s > f.L - 7, crash: falls.length, time: t, why, spots: falls.map(e => [e.pos.x, e.pos.y, e.pos.z, e.reason]) };
+  }
+
+  /** a'dan b'ye düz sürülebilir mi: zemin kesintisiz, engel yok. */
+  function rideable(ax, ay, az, bx, bz) {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.25), o = {}; let y = ay;
+    for (let i = 1; i <= n; i++) {
+      const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n, h = ground.height(x, z, y + 0.35); if (Math.abs(h - y) > 0.34) return false;
+      ground.collide(x, z, 0.36, h + 0.36, h + 1.4, o); if (o.hit) return false; y = h;
+    } return true;
+  }
+  let stairs = null;
+  /** Yaklaşma: dudaktan geriye en çok L m düz pist; pist kısaysa (sahanlıktan kırılan transferler) oraya inen merdivenden. */
+  function approach(t, L) {
+    const s = Math.sin(t.from.yaw), c = Math.cos(t.from.yaw), y0 = ground.height(t.from.x, t.from.z, t.from.y + 0.6); let best = null;
+    for (let d = Math.min(L, 2); d <= L; d += 0.5) {
+      const x = t.from.x - s * d, z = t.from.z - c * d; let y = y0; for (let q = 0.25; q <= d; q += 0.25) y = ground.height(t.from.x - s * q, t.from.z - c * q, y + 0.35);
+      if (rideable(x, y, z, t.from.x, t.from.z)) best = { x, y, z, yaw: t.from.yaw, d };
+    }
+    if (best && best.d >= Math.min(L, 5)) return best; stairs ??= createLines(STILL).lines.filter(l => l.kind === 'stairs');
+    for (const l of stairs) {
+      const q = l.nearest(t.from.x, t.from.z, {}), o = {}; if (q.d > 2.6 || Math.abs(l.y(q.s) - t.from.y) > 1.2 || q.s < 3) continue;
+      const at = Math.max(0.5, q.s - L); l.at(at, o); return { x: o.x, y: l.y(at) + 0.1, z: o.z, yaw: Math.atan2(o.tx, o.tz), d: L, line: l };
+    } return best || { x: t.from.x - s * 2, y: y0 + 0.3, z: t.from.z - c * 2, yaw: t.from.yaw, d: 2 };
+  }
+
+  /**
+   * Bir transfer denemesi: L m geriden, da kadar eğri, off kadar yana kaçık, v hızıyla. perfect: düzgün sürücü (hop: dudakta zıplar).
+   * Yalnız ilk deneme sayılır. -> { ok, why, g }
+   */
+  function attempt(t, level, { lo = DEFAULT_LOADOUT, L = 7, v = t.minSpeed, da = 0, off = 0, seed = 1, hop = false, perfect = false, tricks = true, jumps = true } = {}) {
+    const g = createGame(W, { level, lo }), P = g.P, s = Math.sin(t.from.yaw), c = Math.cos(t.from.yaw), A = approach(t, L), as = Math.sin(A.yaw), ac = Math.cos(A.yaw), col = {}; let k = 1, x, y, z;
+    for (;; k -= 0.2) { // yana kaçık başlangıç duvara denk geliyorsa kaçıklık azaltılır
+      x = A.x + ac * off * k; z = A.z - as * off * k; y = ground.height(x, z, A.y + 0.5); ground.collide(x, z, 0.45, y + 0.35, y + 1.4, col);
+      if (k <= 0 || !col.hit && Math.abs(y - A.y) < 0.6 && (A.line || rideable(x, y, z, t.from.x, t.from.z))) break;
+    }
+    g.ph.place(x, y, z, A.yaw + da, v); const aim = { x: t.from.x + s * 3, z: t.from.z + c * 3 }, near = { x: t.from.x, z: t.from.z }, before = q => (q.x - t.from.x) * s + (q.z - t.from.z) * c;
+    const drive = perfect ? null : novice(g, q => (before(q) > -0.5 ? null : before(q) < -2.5 && A.line ? near : aim), { seed, tricks, jumps, rescue: false });
+    function ideal(d) {
+      const line = clamp(((P.pos.x - t.from.x) * c - (P.pos.z - t.from.z) * s) * 0.3, -0.4, 0.4), tl = (0.9 - d) / Math.max(2, P.speed);
+      const e = d < -2.5 && A.line ? wrap(Math.atan2(near.x - P.pos.x, near.z - P.pos.z) - P.yaw) : wrap(t.from.yaw - line - P.yaw);
+      return { pedal: d < 0.6 && (!v || P.speed < v), steer: P.airborne ? 0 : clamp(e * 4, -1, 1), jump: hop && tl < 0.4 && tl > 0.03 };
+    }
+    let jumped = 0, end = 0, why = '';
+    for (let q = 0; q < 9; q += DT) {
+      const d = before(P.pos), i = perfect ? ideal(d) : drive(); if (!perfect && d > 1.5) i.jump = false; g.frame(i);
+      if (g.last('crash')) { why = g.last('crash').reason; break; } if (g.last('splash')) { why = 'deniz'; break; }
+      if (g.log.some(e => e.k === 'transfer' && e.id === t.id)) { end += DT; if (end > 1.2) return { ok: true, g }; continue; }
+      const l = g.last('land'); if (l && l.airTime > 0.3 && before(l.pos) > 1.6) { jumped += DT; if (jumped > 0.4) { why = 'kutu dışı'; break; } }
+    } return { ok: false, why: why || 'kalkmadı', g };
+  }
+  const possible = new Map();
+  /** Kusursuz sürücü yardımsız kurallarla bu transferi bu bisikletle yapabiliyor mu? */
+  function can(t, lo = DEFAULT_LOADOUT) {
+    const key = t.id + lo.bike; if (possible.has(key)) return possible.get(key); let ok = false;
+    for (const L of [5, 3, 16]) for (const hop of [false, true]) for (const k of L === 16 ? [0] : [0.86, 0.93, 1, 1.08, 1.18, 1.3]) ok ||= attempt(t, 'pro', { lo, hop, v: k * t.minSpeed, L, perfect: true }).ok;
+    possible.set(key, ok); return ok;
+  }
+  /** Acemice n deneme: ±15° yön, ±%30 hız, ±1,5 m yana. each(sonuç): her deneme. -> { ok, n, why } */
+  function sloppy(t, level, n, { each, first = 0, ...opt } = {}) {
+    const R = rng(99), why = {}; let ok = 0; for (let k = 0; k < first + n; k++) {
+      const o = { da: R.range(-15, 15) * Math.PI / 180, off: R.range(-1.5, 1.5), v: t.minSpeed * R.range(0.7, 1.3), seed: 900 + k * 13, L: 7, ...opt }; if (k < first) continue;
+      const r = attempt(t, level, o); if (r.ok) ok++; else tally(why, r.why); each?.(r);
+    } return { ok, n, why };
+  }
+
+  /** Puan bölgesi: içeride öylesine gezer, 2,6 sn'de bir zıplar, havada Hareket'e basar. -> görevin son olayı ({ state, medal, score }) */
+  function zone(level, z, k) {
+    const g = createGame(W, { level }), P = g.P, wander = roamer(g, k + 3), auto = level === 'kolay' ? 'oto' : ['tailwhip', 'barspin'][k % 2]; let hop = 0, end = null;
+    g.ph.place(z.x, ground.height(z.x, z.z, z.y + 1.5), z.z, k); g.missions.start(g.missions.list.find(i => i.src === z).id); g.bus.on('mission', e => { if (e.state !== 'start') end = e; });
+    const drive = novice(g, s => (Math.hypot(s.x - z.x, s.z - z.z) > z.r ? z : wander(s)), { seed: k + 40 });
+    for (let t = 0; t < 120 && !end; t += DT) { const i = drive(); hop = (hop + DT) % 2.6; if (P.grounded) i.jump = hop > 0.4 && hop < 0.8; else i.trick = P.airTime < 0.3 ? auto : null; g.frame(i); } return end;
+  }
+
+  /** Yarış: yerdeki okları izleyen acemi. -> görevin son olayı ({ state, medal, time, reason }) */
+  function race(level, r, k, { limit = 260, auto = true } = {}) {
+    const g = createGame(W, { level, guide: true, auto }), M = g.guide.marks, out = { x: 0, z: 0 }, q = r.points[0], x = q.x - Math.sin(q.yaw) * 2.5, z = q.z - Math.cos(q.yaw) * 2.5; let end = null;
+    while (!g.guide.net.ready) g.guide.net.build(9999); g.ph.place(x, ground.height(x, z, q.y + 1), z, q.yaw);
+    g.missions.start(g.missions.list.find(i => i.src === r).id); g.bus.on('mission', e => { if (e.state !== 'start') end = e; });
+    const aim = s => { const i = nextMark(M, s); if (i >= 0) { out.x = M.x[i]; out.z = M.z[i]; return out; } const H = g.missions.hud(); return H?.x != null ? H : null; };
+    const drive = novice(g, aim, { seed: k + 11, wobble: 18 }); for (let t = 0; t < limit && !end; t += DT) g.frame(drive()); return end;
+  }
+  return { roam, descend, approach, attempt, can, sloppy, zone, race, trails };
+}
+
+/** Oyuncunun 5-22 m önündeki, yolun en gerisindeki ok (yoksa -1). */
+export function nextMark(M, s, near = 5, far = 22) {
+  let b = -1, bs = 1e9; for (let i = 0; i < M.live.length; i++) { if (!M.live[i] || M.s[i] >= bs) continue; const d = Math.hypot(M.x[i] - s.x, M.z[i] - s.z); if (d > near && d < far) { bs = M.s[i]; b = i; } } return b;
+}

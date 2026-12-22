@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Açılıştan sayfa boyanana kadar her şey emaye mavisi: beyaz ya da siyah parlama olmaz -->
+    <style name="Taban" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:colorBackground">@color/emaye</item>
+        <item name="android:colorPrimary">@color/emaye</item>
+        <item name="android:colorPrimaryDark">@color/emaye</item>
+        <item name="android:colorAccent">@color/gunes</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Oyun" parent="Taban" />
+</resources>

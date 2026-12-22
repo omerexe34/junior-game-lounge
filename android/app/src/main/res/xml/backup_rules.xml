@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 ve öncesi. Yalnız kayıt yedeği taşınır (Bridge.java); WebView'in kendi dosyaları telefona özeldir, taşınmaz -->
+<full-backup-content>
+    <include domain="sharedpref" path="kayit.xml" />
+</full-backup-content>

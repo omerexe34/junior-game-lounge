@@ -6,7 +6,7 @@ const any = new THREE.MeshBasicMaterial(), mats = new Proxy({}, { get: (_, k) =>
 function world(build) {
   const ground = new Ground(); ground.setHeightmap({ x0: -60, z0: -60, cell: 2, nx: 61, nz: 61, data: new Float32Array(61 * 61).fill(-5) }, () => 'grass');
   const scene = new THREE.Scene(), batch = new Batch(), kit = createKit({ scene, batch, ground, quality: { level: 'high' }, mats }), out = build(kit); batch.flush(scene, mats); const tris = [];
-  const take = root => root.traverse(m => { if (!m.isMesh || m.isBatchedMesh) return; const P = m.geometry.attributes.position, I = m.geometry.index; for (let i = 0; i < I.count; i += 3) { const t = []; for (let k = 0; k < 3; k++) { const v = I.getX(i + k); t.push(P.getX(v), P.getY(v), P.getZ(v)); } tris.push(t); } });
+  const take = root => root.traverse(m => { if (!m.isMesh || m.isSwarm) return; const P = m.geometry.attributes.position, I = m.geometry.index; for (let i = 0; i < I.count; i += 3) { const t = []; for (let k = 0; k < 3; k++) { const v = I.getX(i + k); t.push(P.getX(v), P.getY(v), P.getZ(v)); } tris.push(t); } });
   kit.flush(); take(scene); return { ground, kit, tris, out };
 }
 /** (x,z) üstünde çizilen en yüksek nokta. */

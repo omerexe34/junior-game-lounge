@@ -1,0 +1,261 @@
+package com.juniorfreeride.game;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.ViewGroup;
+import android.webkit.ValueCallback;
+import android.webkit.WebView;
+import android.widget.FrameLayout;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
+
+/**
+ * Oyunun tek ekranı: tam ekran bir WebView. Oyunun kendisi assets/www/index.html içindedir; buradaki kod onu telefona bağlar
+ * (yaşam döngüsü, geri tuşu, ses, titreşim, kayıt yedeği). Köprünün sözleşmesi: src/core/native.js.
+ *
+ * Bu paketteki kod bilerek Java 8 ve lambda'sızdır: Android Studio'suz, çevrimdışı derleme (tools/android/build-apk.mjs) de okuyabilsin.
+ */
+public final class MainActivity extends Activity implements GameWeb.Host, Bridge.Host {
+    /** Sayfa bu sürede yanıt vermezse geri tuşu uygulamayı küçültür: takılan oyun kullanıcıyı içeride tutamaz. */
+    private static final long BACK_WAIT_MS = 1500;
+    /** Çizim süreci bu sürede bu kadar kez ölürse yeniden açmayı bırakıp ne olduğunu söyle. */
+    private static final long CRASH_WINDOW_MS = 120_000;
+    private static final int CRASH_LIMIT = 3;
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private FrameLayout root;
+    private GameWindow window;
+    private GameSound sound;
+    private Bridge bridge;
+    private GameWeb web;
+    private boolean resumed, reopen;
+    private int crashes;
+    private long firstCrash;
+
+    private boolean backPending;
+    private final Runnable backTimeout = new Runnable() {
+        @Override public void run() { answerBack(false); }
+    };
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        window = new GameWindow(this, new GameWindow.Listener() {
+            @Override public void onInsets(String sides) { js("insets(" + sides + ")"); }
+        });
+        sound = new GameSound(this, new GameSound.Listener() {
+            /** Telefon çaldı ya da başka bir uygulama ses istedi: oyun molaya geçer ve susar. */
+            @Override public void onSilenced(boolean silent) {
+                if (silent) js("pause()");
+                js("sound(" + !silent + ")");
+            }
+        });
+        bridge = new Bridge(this, this);
+        root = new FrameLayout(this);
+        root.setBackgroundColor(getResources().getColor(R.color.emaye, null));
+        setContentView(root);
+        window.attach(root);
+        window.refreshRate(bridge.lastFps());
+        if (Build.VERSION.SDK_INT >= 33) Back33.register(this);
+        openGame();
+    }
+
+    /** Sayfayı (yeniden) açar. WebView güncelleniyorsa ya da kapatılmışsa kurulamaz: o zaman ne yapılacağını söyler. */
+    private void openGame() {
+        reopen = false;
+        root.removeAllViews();
+        try {
+            web = new GameWeb(this, bridge, this);
+        } catch (RuntimeException e) {
+            web = null;
+            showNotice(R.string.no_webview_title, R.string.no_webview_text);
+            return;
+        }
+        root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        web.requestFocus();
+        window.loading();
+        web.open();
+    }
+
+    private void showNotice(int title, int text) {
+        window.ready();
+        root.removeAllViews();
+        root.addView(new Notice(this, title, text, new Runnable() {
+            @Override public void run() { crashes = 0; openGame(); }
+        }, new Runnable() {
+            @Override public void run() { updateWebView(); }
+        }));
+    }
+
+    /** Sayfadaki window.JFHost içinde bir işlev çağırır; sayfa daha açılmadıysa hiçbir şey olmaz. */
+    private void js(String call) {
+        if (web != null) web.evaluateJavascript("window.JFHost&&JFHost." + call + ";", null);
+    }
+
+    // --- Yaşam döngüsü ---
+
+    @Override protected void onResume() {
+        super.onResume();
+        resumed = true;
+        if (reopen) openGame();
+        if (web != null) { web.resumeTimers(); web.onResume(); }
+        window.hideBars();
+        sound.start();
+        js("resume()");
+    }
+
+    @Override protected void onPause() {
+        resumed = false;
+        js("pause()"); // oyun mola ekranını açar, kaydeder ve yedeği yollar; betik sırada olduğundan sayfa uyumadan önce çalışır
+        sound.stop();
+        if (web != null) web.onPause();
+        super.onPause();
+    }
+
+    @Override protected void onStop() {
+        if (web != null) web.pauseTimers(); // onPause'daki betik çoktan çalıştı
+        super.onStop();
+    }
+
+    @Override protected void onDestroy() {
+        main.removeCallbacksAndMessages(null);
+        sound.stop();
+        window.close();
+        closeWeb();
+        bridge.close();
+        super.onDestroy();
+    }
+
+    private void closeWeb() {
+        if (web == null) return;
+        root.removeView(web);
+        web.destroy();
+        web = null;
+    }
+
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) window.hideBars();
+        else if (resumed) js("pause()"); // bildirim perdesi ya da telefonun oyun paneli açıldı: dokunuşlar oyuna gelmiyor, bisiklet sahipsiz kalmasın
+    }
+
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        window.hideBars();
+    }
+
+    /** Sayfanın çizim süreci öldü (bellek yetmedi ya da çöktü). Uygulama kapanmaz: sayfa yeniden açılır, kayıt yedekten tamamlanır. */
+    @Override public void onRendererGone(GameWeb dead) {
+        if (dead != web) return;
+        forgetBack();
+        closeWeb();
+        long now = SystemClock.elapsedRealtime();
+        if (crashes == 0 || now - firstCrash > CRASH_WINDOW_MS) { crashes = 0; firstCrash = now; }
+        if (++crashes >= CRASH_LIMIT) showNotice(R.string.crashed_title, R.string.crashed_text);
+        else if (resumed) openGame();
+        else reopen = true; // arka planda belleği boşaltmak için kapatıldı: dönünce aç
+    }
+
+    // --- Geri tuşu ---
+
+    /** Önce oyuna sorulur (açık ekranı kapatır ya da molaya alır). Oyun başlık ekranındaysa uygulama küçülür. */
+    void goBack() {
+        if (web == null) { moveTaskToBack(true); return; }
+        if (backPending) return;
+        backPending = true;
+        main.postDelayed(backTimeout, BACK_WAIT_MS);
+        web.evaluateJavascript("(function(){return !!(window.JFHost&&JFHost.back())})()", new ValueCallback<String>() {
+            @Override public void onReceiveValue(String handled) { answerBack("true".equals(handled)); }
+        });
+    }
+
+    private void answerBack(boolean handled) {
+        if (!backPending) return;
+        forgetBack();
+        if (!handled) moveTaskToBack(true);
+    }
+
+    private void forgetBack() {
+        backPending = false;
+        main.removeCallbacks(backTimeout);
+    }
+
+    /** Android 12 ve öncesi. Sonrasında geri hareketi Back33 üstünden gelir. */
+    @SuppressLint("GestureBackNavigation")
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() { goBack(); }
+
+    /** Ayrı sınıfta: eski Android bu türleri tanımaz, sınıf ancak çağrılınca yüklenir. */
+    private static final class Back33 {
+        static void register(final MainActivity activity) {
+            activity.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, new OnBackInvokedCallback() {
+                @Override public void onBackInvoked() { activity.goBack(); }
+            });
+        }
+    }
+
+    // --- Köprüden gelenler (WebView'in kendi iş parçacığında çağrılır, ana iş parçacığına aktarılır) ---
+
+    @Override public void onGameReady() {
+        main.post(new Runnable() {
+            @Override public void run() { window.ready(); }
+        });
+    }
+
+    @Override public void onPlaying(final boolean playing) {
+        main.post(new Runnable() {
+            @Override public void run() {
+                window.playing(playing);
+                if (playing && resumed) sound.wake();
+            }
+        });
+    }
+
+    @Override public void onFps(final String mode) {
+        main.post(new Runnable() {
+            @Override public void run() { window.refreshRate(mode); }
+        });
+    }
+
+    @Override public void onExit() {
+        main.post(new Runnable() {
+            @Override public void run() { finishAndRemoveTask(); }
+        });
+    }
+
+    @Override public void onUpdateWebView() {
+        main.post(new Runnable() {
+            @Override public void run() { updateWebView(); }
+        });
+    }
+
+    @Override public String insets() { return window.insets(); }
+
+    @Override public boolean otherMusic() { return sound.otherMusic(); }
+
+    /** Oyunu çizen parçanın Play Store sayfası. Android 7-9'da bu parça çoğu telefonda Chrome'un kendisidir. */
+    private void updateWebView() {
+        String name = "com.google.android.webview";
+        if (Build.VERSION.SDK_INT >= 26) {
+            PackageInfo info = WebView.getCurrentWebViewPackage();
+            if (info != null) name = info.packageName;
+        } else {
+            try { getPackageManager().getPackageInfo("com.android.chrome", 0); name = "com.android.chrome"; }
+            catch (PackageManager.NameNotFoundException e) { /* Chrome yok: WebView'in kendisi */ }
+        }
+        for (String store : new String[] { "market://details?id=", "https://play.google.com/store/apps/details?id=" }) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(store + name))); return; }
+            catch (ActivityNotFoundException e) { /* mağaza yoksa tarayıcıyı dene */ }
+        }
+    }
+}

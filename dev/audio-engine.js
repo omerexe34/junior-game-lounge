@@ -2,7 +2,7 @@ import { createBus } from '../src/core/events.js'; import { createEngine } from 
 /** Bütün ses motorunu OfflineAudioContext ile işler: görünüm 0 vuruşlar, 1-2 sürüş senaryoları, 3 müzik. Tepe/RMS/NaN raporlar. */
 const SR = 44100, FPS = 60, base = () => ({ mode: 'ride', pos: { x: 0, y: 20, z: 20 }, vel: { x: 0, y: 0, z: 8, length: () => 8 }, yaw: 0, speed: 8, grounded: true, airborne: false, mat: 'cobble', onStairs: false, brake: 0, pedaling: false, skid: 0, compF: 0.2, compR: 0.2, crank: 0, walk: { speed: 0, grounded: true } });
 export async function render(sec, frame, { sound = 0.8, music = 0, seed = 5, hour = 17 } = {}) {
-  const ctx = new OfflineAudioContext(2, Math.round(sec * SR), SR), bus = createBus(), state = { vol: { sound, music }, helmet: true, hour, seed }, E = createEngine(ctx, bus, state), P = base(), view = { hour: 17 }; E.M.warm(1e9); let maxV = 0;
+  const ctx = new OfflineAudioContext(2, Math.round(sec * SR), SR), bus = createBus(), state = { vol: { sound, music }, helmet: true, hour, seed }, E = createEngine(ctx, bus, state), P = base(), view = { hour: 17 }; let maxV = 0;
   const upd = i => { const t = i / FPS; frame(t, P, bus, E); P.vel.z = P.speed; P.crank += 0.15; E.update(1 / FPS, { player: P, view, paused: !!P.paused }); maxV = Math.max(maxV, E.M.voices); };
   upd(0); for (let i = 1; i < sec * FPS - 1; i++) ctx.suspend(i / FPS).then(() => { upd(i); ctx.resume(); });
   const b = await ctx.startRendering(), d = b.getChannelData(0), e = b.getChannelData(1); let pk = 0, s = 0, bad = 0; for (let i = 0; i < d.length; i++) { const v = Math.max(Math.abs(d[i]), Math.abs(e[i])); if (!Number.isFinite(d[i] + e[i])) bad++; if (v > pk) pk = v; s += d[i] * d[i]; }

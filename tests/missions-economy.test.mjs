@@ -1,53 +1,79 @@
 /**
- * Ekonomi dengesi. Gerçek kataloğu, gerçek store'u ve gerçek ödül formüllerini "ortalama oyuncu"nun dakika dakika
- * oyunuyla çalıştırır. Hedefler: ilk full face kask ~10 dk, Kartal FR ~90 dk, İda Karbon 6-8 sa.
+ * Ekonomi dengesi. Gerçek kataloğu, gerçek store'u ve gerçek ödül formüllerini "sıradan oyuncu"nun dakika dakika oyunuyla
+ * çalıştırır. Hedefler: ilk yeni bisiklet ~10 dk, gerçek bir freeride bisikleti (Kartal) ~1 sa, en pahalı bisiklet birkaç saat.
  *
- * Varsayımlar (ortalama oyuncu):
- *  - Kombo: dakikada 2 banka (yokuş yukarı dönüşler dahil). Puan 450'den başlar, beceri ve bisikletle 7. saatte ~3.200'e çıkar. Yarısı aynı yörede (yorgunluk 0.75).
- *  - Transfer: dünyadaki 50 tane, gerçek ödülleriyle (80-1.200 ₺), kolaydan zora. Yeni transfer başta 6, sonra 9 dk'da bir; dakikada 0.7 tekrar.
- *  - Alışveriş sırası oyundaki kumbarayla aynı: full face, göğüslük, dizlik, Kartal.
- *  - Kartal'dan sonra gelirin %10'u boya, forma gibi keyfî parçalara gider.
- *  - 11 dk'da bir yarış denemesi (7 yarış, gerçek süre çarpanlarıyla; ilk koşu bronz, üçüncüde gümüş, altıncıda altın), 15 dk'da bir puan bölgesi (7), 12 dk'da bir teslimat, 9 dk'da bir altın simit.
+ * Sayılar tests/feel-bots.mjs içindeki casual() botundan ölçüldü (kolay düzey, dört tohum, birer saat): kombo 11.000, sürüş 10.400,
+ * yeni transfer 14.500 (30 kadar), taşlar 7.000, bölge 5.300, seviye 2.500, simit 1.700, yarış 1.150 ₺. Bot hiç durmaz, haritaya
+ * bakmaz, menüde gezmez; insan oyuncu bunun %60 temposunda varsayıldı:
+ *  - Dakikada 105 ₺ sürüş parası, 1,8 kombo (900 puandan 3.200'e çıkar, yorgunluk 0,75), 0,5 transfer tekrarı.
+ *  - Yeni transfer ilk 20'de 3 dk'da bir, sonra 6 dk'da bir; dünyadaki gerçek ödüllerle kolaydan zora.
+ *  - 12 dk'da bir puan bölgesi, 14 dk'da bir yarış, 20 dk'da bir teslimat, 4,5 dk'da bir altın simit.
+ *  - Kilometre taşı ilk saatte 5 dk'da bir, sonra 25 dk'da bir. Kartal'dan sonra gelirin %10'u keyfî parçalara gider.
  */
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { createBus } from '../src/core/events.js';
-import { byId } from '../src/data/catalog.js';
+import { ITEMS, byId } from '../src/data/catalog.js';
 import { createStore, levelForXp } from '../src/game/store.js';
 import * as E from '../src/game/missions-econ.js';
-import { TUTORIAL, milestones } from '../src/game/missions-data.js';
+import { SHOPPING, TUTORIAL, milestones } from '../src/game/missions-data.js';
 
 // Dünyadaki transferler: [zorluk, ödül] kolaydan zora. town-data.js ve mountain-data.js ile aynı olduğunu en alttaki test denetler.
-const TR = [[1, 80], [1, 150], [1, 150], [2, 140], [2, 150], [2, 160], [2, 180], ...Array(6).fill([2, 300]), [3, 220], [3, 220], [3, 240], [3, 240], [3, 260], ...Array(9).fill([3, 500]), [4, 320], [4, 320], [4, 340], [4, 340], [4, 360], [4, 380], [4, 380], [4, 420], ...Array(9).fill([4, 800]), [5, 460], [5, 480], [5, 600], [5, 700], [5, 1200], [5, 1200]];
+const TR = [
+  [1, 80], [1, 150], [1, 150], [2, 140], [2, 150], [2, 160], [2, 180], ...Array(6).fill([2, 300]),
+  [3, 220], [3, 220], [3, 240], [3, 240], [3, 260], ...Array(9).fill([3, 500]),
+  [4, 320], [4, 320], [4, 340], [4, 340], [4, 360], [4, 380], [4, 380], [4, 420], ...Array(9).fill([4, 800]),
+  [5, 460], [5, 480], [5, 600], [5, 700], [5, 1200], [5, 1200],
+];
 const GOLD = [42, 44, 56, 96, 36, 46, 17], NZ = 7; // yarışların altın süreleri (sn), puan bölgesi sayısı
-const PLAN = ['he_ff', 'ar_gogus', 'pa_sert', 'kartal', 'br_h2', 'ti_tan', 'je_korfez', 'pt_dh', 'go_mavi', 'sh_dh', 'br_h4', 'he_dh', 'ar_zirh', 'ida'];
-function simulate(skill = 1, hours = 14) {
-  const bus = createBus(), s = createStore(bus, { storage: null }), at = {}, lv = {}, src = {}; bus.on('level', e => { lv[e.level] = min; s.money(E.levelGift(e.level)); });
-  const pay = (k, m, x) => { src[k] = (src[k] || 0) + m; s.money(at.kartal ? m * 0.9 : m); s.xp(x); }; let min = 0, tr = 0, next = 0, race = 0, zone = 0, simit = 0, goal = 0;
-  const ms = milestones({ transfers: TR.length, races: GOLD.length, zones: NZ, simit: 40 }).map(m => m.money).sort((a, b) => a - b);
+const bikes = ITEMS.filter(i => i.slot === 'bike' && i.price).sort((a, b) => a.price - b.price);
+const FIRST = bikes[0].id, FREERIDE = bikes.find(b => b.stats.susp >= 75).id, LAST = bikes.at(-1).id;
+const WARDROBE = ['br_h2', 'ti_tan', 'je_korfez', 'pt_dh', 'go_mavi', 'sh_dh', 'br_h4', 'he_dh', 'ar_zirh'].filter(id => byId[id]);
+const PLAN = SHOPPING.map(q => q.id).filter(id => id !== LAST); PLAN.splice(PLAN.indexOf(FREERIDE) + 3, 0, ...WARDROBE); PLAN.push(LAST);
+
+/** tempo: 1 sıradan oyuncu. at: alım dakikaları, lv: seviye dakikaları, src: kaynak kaynak gelir. */
+function simulate(tempo = 1, hours = 14) {
+  const bus = createBus(), s = createStore(bus, { storage: null }), at = {}, lv = {}, src = {}; let min = 0;
+  const pay = (k, m, x) => { src[k] = (src[k] || 0) + m; s.money(Math.round(at[FREERIDE] && k !== 'seviye' ? m * 0.9 : m)); if (x) s.xp(Math.round(x)); };
+  bus.on('level', e => { lv[e.level] = min; pay('seviye', E.levelGift(e.level), 0); });
+  const every = n => { const k = n / tempo; return Math.floor(min / k) > Math.floor((min - 1) / k); };
+  const stones = milestones({ transfers: TR.length, races: GOLD.length, zones: NZ, simit: 40 }).map(m => m.money).sort((a, b) => a - b);
+  const best = (run, steps) => steps[Math.min(steps.length - 1, run)];
+  let tr = 0, race = 0, zone = 0, simit = 0, stone = 0, step = 0;
   for (min = 1; min <= hours * 60; min++) {
-    const h = min / 60, grow = Math.min(1, h / 7), score = (450 + 2750 * grow) * skill;
-    for (let k = 0; k < 2; k++) pay('kombo', E.comboPay(score, 0.75), E.comboXp(score, 0.75));
-    if (min <= 8) pay('öğretici', TUTORIAL[min - 1].reward, 10);
-    if (tr < TR.length && min >= next && min > 4) { const [d, reward] = TR[tr]; pay('yeni transfer', E.transferBase({ difficulty: d, reward }), E.transferXp(d, 0)); tr++; next = min + (tr < 12 ? 6 : 9) / skill; }
-    if (tr && min % 10 < 7) { const [d, reward] = TR[Math.floor(tr / 2)]; pay('tekrar transfer', E.transferPay(E.transferBase({ difficulty: d, reward }), 1 + Math.floor(min / 40)), E.transferXp(d, 1)); }
-    if (min % 11 === 0) { const run = Math.floor(race / GOLD.length), med = [1, 1, 2, 2, 2, 3][Math.min(5, run)], prev = run ? [1, 1, 2, 2, 2, 3][Math.min(5, run - 1)] : 0, p = E.medalPay(E.RACE_PAY, med, prev, run, E.raceScale({ times: { gold: GOLD[race % GOLD.length] } })); pay('yarış', p.money, p.xp); race++; }
-    if (min % 15 === 0) { const run = Math.floor(zone / NZ), med = [1, 2, 2, 3][Math.min(3, run)], prev = run ? [1, 2, 2, 3][Math.min(3, run - 1)] : 0, p = E.medalPay(E.ZONE_PAY, med, prev, run); pay('bölge', p.money, p.xp); zone++; }
-    if (min % 12 === 0) pay('teslimat', 400, 55);
-    if (min % 9 === 0 && simit < 40) { simit++; pay('altın simit', E.simitPay(simit, 40), E.SIMIT_PAY.xp); }
-    if (min % 18 === 0 && goal < ms.length - 2) pay('kilometre taşı', ms[goal++], 100);
-    while (PLAN.length > Object.keys(at).length) { const id = PLAN[Object.keys(at).length]; if ((id === 'he_ff' && min < 7) || !s.buy(id).ok) break; at[id] = min; } // dükkân öğreticinin 7. adımı
+    const score = (900 + 2300 * Math.min(1, min / 420)) * Math.min(1.3, tempo);
+    pay('kombo', 1.8 * tempo * E.comboPay(score, 0.75), 1.8 * tempo * E.comboXp(score, 0.75));
+    pay('sürüş', 105 * tempo, 105 * tempo / 7);
+    if (step < TUTORIAL.length) pay('öğretici', TUTORIAL[step++].reward, 10);
+    if (tr < TR.length && every(tr < 20 ? 3 : 6)) { const [d, r] = TR[tr++]; pay('yeni transfer', E.transferBase({ difficulty: d, reward: r }), E.transferXp(d, 0)); }
+    if (tr && every(2)) { const [d, r] = TR[Math.floor(tr / 2)]; pay('tekrar transfer', E.transferPay(E.transferBase({ difficulty: d, reward: r }), 1 + Math.floor(min / 40)), E.transferXp(d, 1)); }
+    if (every(14)) {
+      const run = Math.floor(race / GOLD.length), m = [1, 1, 2, 2, 2, 3], scale = E.raceScale({ times: { gold: GOLD[race++ % GOLD.length] } });
+      const p = E.medalPay(E.RACE_PAY, best(run, m), run ? best(run - 1, m) : 0, run, scale); pay('yarış', p.money, p.xp);
+    }
+    if (every(12)) { const run = Math.floor(zone++ / NZ), m = [2, 2, 3], p = E.medalPay(E.ZONE_PAY, best(run, m), run ? best(run - 1, m) : 0, run); pay('bölge', p.money, p.xp); }
+    if (every(20)) pay('teslimat', 400, 55);
+    if (every(4.5) && simit < 40) pay('altın simit', E.simitPay(++simit, 40), E.SIMIT_PAY.xp);
+    if (every(min < 60 ? 5 : 25) && stone < stones.length - 2) pay('kilometre taşı', stones[stone++], 60);
+    while (PLAN.length > Object.keys(at).length) { const id = PLAN[Object.keys(at).length]; if (!s.buy(id).ok) break; at[id] = min; }
   }
   return { at, lv, src, data: s.data };
 }
 
-test('ortalama oyuncu: ilk alım, Kartal, İda hedef aralığında', () => {
-  const { at, lv, src } = simulate(); console.log('# alım (dk):', JSON.stringify(at)); console.log('# seviye (dk):', JSON.stringify(lv)); console.log('# kaynaklar (14 sa ₺):', JSON.stringify(src));
-  assert.ok(at.he_ff >= 7 && at.he_ff <= 11, 'ilk full face ' + at.he_ff); assert.ok(at.ar_gogus <= 30, 'göğüslük ' + at.ar_gogus); assert.ok(at.kartal >= 80 && at.kartal <= 100, 'Kartal ' + at.kartal); assert.ok(at.ida >= 360 && at.ida <= 480, 'İda ' + at.ida);
-  assert.ok(lv[5] <= at.kartal && lv[5] > 45, 'Kartal kilidi paradan önce açılmalı ' + lv[5]); assert.ok(lv[10] <= at.ida, 'İda kilidi ' + lv[10]); const tot = Object.values(src).reduce((a, b) => a + b); for (const k in src) assert.ok(src[k] / tot < 0.6, 'tek kaynak baskın: ' + k);
+test('sıradan oyuncu: ilk bisiklet, freeride bisikleti ve en pahalısı hedef aralığında', () => {
+  const { at, lv, src } = simulate();
+  console.log('# alım (dk):', JSON.stringify(at)); console.log('# seviye (dk):', JSON.stringify(lv)); console.log('# kaynaklar (14 sa ₺):', JSON.stringify(src));
+  assert.ok(at[FIRST] >= 6 && at[FIRST] <= 13, 'ilk bisiklet ' + at[FIRST]); assert.ok(at.he_ff <= 25, 'full face ' + at.he_ff);
+  assert.ok(at[FREERIDE] >= 45 && at[FREERIDE] <= 75, 'freeride bisikleti ' + at[FREERIDE]);
+  assert.ok(at[LAST] >= 210 && at[LAST] <= 480, 'en pahalı bisiklet ' + at[LAST]);
+  const lock = id => byId[id].level || 1; for (const id of [FIRST, FREERIDE, LAST]) assert.ok(lock(id) < 2 || lv[lock(id)] <= at[id], `${id} kilidi paradan önce açılmalı`);
+  const tot = Object.values(src).reduce((a, b) => a + b); for (const k in src) assert.ok(src[k] / tot < 0.5, 'tek kaynak baskın: ' + k);
 });
-test('usta ve acemi de makul: usta 2 kattan hızlı değil', () => { const a = simulate(1), b = simulate(1.8), c = simulate(0.65); assert.ok(b.at.ida > a.at.ida * 0.45, String(b.at.ida)); assert.ok(c.at.kartal < 190, String(c.at.kartal)); });
+test('usta ve acemi de makul: usta 2 kattan hızlı değil, acemi yarım günde kalmaz', () => {
+  const a = simulate(1), b = simulate(1.7), c = simulate(0.6);
+  assert.ok(b.at[LAST] > a.at[LAST] * 0.45, String(b.at[LAST])); assert.ok(c.at[FIRST] <= 22, String(c.at[FIRST])); assert.ok(c.at[FREERIDE] < 140, String(c.at[FREERIDE]));
+});
 test('aynı şeyi tekrarlamak hiçbir zaman ortalama oyundan iyi değil', () => {
-  const avg = 24000 / 90; // Kartal hızı, ₺/dk
+  const avg = byId[FREERIDE].price / 60; // freeride bisikletine giden hız, ₺/dk
   let m = 0; for (let n = 1; n <= 40; n++) m += E.transferPay(1200, n); assert.ok(m / 40 * 1.5 < avg, 'en pahalı transferi dakikada 1.5 kez');
   m = 0; for (let n = 1; n <= 20; n++) m += E.medalPay(E.RACE_PAY, 3, 3, n).money; assert.ok(m / 20 < avg, 'altın yarışı dakikada bir'); assert.ok(3 * E.comboPay(900, E.comboFatigue(20)) < avg * 0.5);
 });

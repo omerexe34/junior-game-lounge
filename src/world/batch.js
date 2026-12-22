@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { STEPS, LodSet, pixelOf, sortByWidth, triWidths } from './lod.js';
+import { tiledMeshes } from './lite-batch.js';
+import { phonePath } from './materials.js';
 /**
  * Durağan geometriyi 64 m'lik parçalarda toplar (az çizim çağrısı, görüş dışı eleme). Doku dizisindeki bütün malzemeler
  * tek ağa iner (materials.js 'uber': katman numarası köşe renginin alfasında); cam ve ışıyan yüzey gibi özel olanlar ayrı kalır.
@@ -11,10 +13,12 @@ const CHUNK = 64;
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _m3 = new THREE.Matrix3();
 export class Batch {
   /** cell: parça boyu (m). range: verilirse ağ, kameraya bu uzaklıktan sonra gizlenir. */
-  constructor(cell = CHUNK, range = Infinity) { this.bins = new Map(); this.cell = cell; this.range = range; this.lod = new LodSet(); }
+  constructor(cell = CHUNK, range = Infinity) {
+    this.bins = new Map(); this.cell = cell; this.range = range; this.lod = new LodSet(); this.stretch = phonePath() ? 1.7 : 3; // uzun ince çizginin genişliği en çok bu kat sayılır (triWidths)
+  }
   _bin(mat, x, z, noShadow, strip = false) {
     const cell = Math.floor(x / this.cell) + '|' + Math.floor(z / this.cell) + (noShadow ? '|n' : '') + (strip ? '|s' : ''), k = mat + '|' + cell; let b = this.bins.get(k);
-    if (!b) this.bins.set(k, b = { mat, cell, noShadow, strip, p: [], n: [], u: [], c: [], i: [], w: [], far: [] }); return b;
+    if (!b) this.bins.set(k, b = { mat, cell, noShadow, strip, p: [], n: [], u: [], c: [], i: [], w: [], far: [], parts: [] }); return b;
   }
   /** Dörtgen: a,b,c,d dışarıdan bakınca saat yönünün TERSİ [x,y,z]. uv verilmezse metre cinsinden üretilir. */
   quad(a, b, c, d, mat, color = '#fff', uv = null, noShadow = false) {
@@ -25,7 +29,7 @@ export class Batch {
     const o0 = Math.abs(_n.y) > 0.7 ? a[0] : (Math.abs(_n.x) > Math.abs(_n.z) ? a[2] : a[0]), o1 = Math.abs(_n.y) > 0.7 ? a[2] : a[1];
     uv = uv || [o0, o1, o0 + W, o1, o0 + W2, o1 + H, o0, o1 + H];
     B.p.push(...a, ...b, ...c, ...d); for (let k = 0; k < 4; k++) B.n.push(_n.x, _n.y, _n.z); B.u.push(...uv);
-    _c.set(color); for (let k = 0; k < 4; k++) B.c.push(_c.r, _c.g, _c.b); B.i.push(o, o + 1, o + 2, o, o + 2, o + 3); const wm = (W + W2) / 2, w = Math.min(wm, H) * Math.min(3, Math.max(1, Math.max(wm, H) / 0.6)) * (mat === 'step' ? 8 : 1); B.w.push(w, w);
+    _c.set(color); for (let k = 0; k < 4; k++) B.c.push(_c.r, _c.g, _c.b); B.i.push(o, o + 1, o + 2, o, o + 2, o + 3); const wm = (W + W2) / 2, w = Math.min(wm, H) * Math.min(this.stretch, Math.max(1, Math.max(wm, H) / 0.6)) * (mat === 'step' ? 8 : 1); B.w.push(w, w);
   }
   /** Eksenleri yaw ile dönmüş kutu. y0 taban, y1 tepe. top/side/bottom için ayrı malzeme verilebilir; false = çizme. */
   box({ x, z, w, d, y0, y1, yaw = 0, mat = 'plaster', color = '#fff', top = mat, topColor = color, bottom = false, noShadow = false }) {
@@ -46,7 +50,7 @@ export class Batch {
       B.u.push(U ? U.getX(k) : 0, U ? U.getY(k) : 0); C ? B.c.push(_c.r * C.getX(k), _c.g * C.getY(k), _c.b * C.getZ(k)) : B.c.push(_c.r, _c.g, _c.b);
     }
     if (g.index) for (let k = 0; k < g.index.count; k++) B.i.push(o + g.index.getX(k)); else for (let k = 0; k < P.count; k++) B.i.push(o + k);
-    for (const w of triWidths(B.p, i0 ? B.i.slice(i0) : B.i)) B.w.push(w);
+    for (const w of triWidths(B.p, i0 ? B.i.slice(i0) : B.i, 1, this.stretch)) B.w.push(w);
   }
   /** Dünya koordinatlı üçgen ağ; ground.addSurface ile aynı dizileri alır. colors isteğe bağlı [r,g,b,...]. far: aynı köşelerle uzak sürümün dizinleri. */
   surface(positions, indices, uvs, mat, color = '#fff', colors = null, far = null) {
@@ -55,15 +59,17 @@ export class Batch {
     const B = this._bin(mat, positions[0], positions[2], false, !!far), o = B.p.length / 3; _c.set(color); const N = g.attributes.normal.array;
     for (let k = 0; k < positions.length; k++) { B.p.push(positions[k]); B.n.push(N[k]); } for (const u of uvs) B.u.push(u);
     for (let k = 0; k < positions.length / 3; k++) colors ? B.c.push(_c.r * colors[k * 3], _c.g * colors[k * 3 + 1], _c.b * colors[k * 3 + 2]) : B.c.push(_c.r, _c.g, _c.b);
-    for (const i of indices) B.i.push(o + i); if (far) for (const i of far) B.far.push(o + i); else for (const w of triWidths(positions, indices)) B.w.push(w * (mat === 'step' ? 8 : 1));
+    const i0 = B.i.length, f0 = B.far.length; for (const i of indices) B.i.push(o + i);
+    if (far) { for (const i of far) B.far.push(o + i); B.parts.push([i0, B.i.length, f0, B.far.length]); } else for (const w of triWidths(positions, indices, 1, this.stretch)) B.w.push(w * (mat === 'step' ? 8 : 1));
   }
   /** Toplananları sahneye ekler. quality.level kademe eşiğini belirler. */
   flush(scene, mats, quality = null) {
-    const root = new THREE.Group(), px = pixelOf(quality), groups = new Map(), uber = mats.uber, layers = uber?.userData.layers || {}; root.name = 'statik';
+    const root = new THREE.Group(), px = pixelOf(quality), groups = new Map(), uber = mats.uber, layers = uber?.userData.layers || {}, phone = uber?.userData.phone, tiled = []; root.name = 'statik';
     for (const b of this.bins.values()) {
-      if (!(b.mat in layers) && !mats[b.mat]) throw new Error('Bilinmeyen malzeme: ' + b.mat); if (!b.i.length) continue;
+      if (!(b.mat in layers) && !mats[b.mat]) throw new Error('Bilinmeyen malzeme: ' + b.mat); if (!b.i.length) continue; if (phone && b.mat in layers) { tiled.push(b); continue; }
       const k = (b.mat in layers ? '*' : b.mat) + '|' + b.cell; let G = groups.get(k); if (!G) groups.set(k, G = []); G.push(b);
     }
+    if (tiled.length) for (const m of tiledMeshes(tiled, { layers, wrap: phone.wrap, level: quality?.level, range: this.range, cell: this.cell, material: uber, scene })) root.add(m); // telefon yolu
     for (const G of groups.values()) {
       const one = G[0].mat in layers, m = one ? uber : mats[G[0].mat]; let nv = 0, ni = 0, nf = 0; for (const b of G) { nv += b.p.length / 3; ni += b.i.length; nf += b.far.length; }
       const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), U = new Float32Array(nv * 2), C = one ? new Uint8Array(nv * 4) : new Float32Array(nv * 3), I = new Uint32Array(ni), F = new Uint32Array(nf), W = new Float32Array(ni / 3); let o = 0, oi = 0, of = 0;

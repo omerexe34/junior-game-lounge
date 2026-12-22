@@ -1,0 +1,80 @@
+import groovy.json.JsonSlurper
+
+import javax.inject.Inject
+
+plugins {
+    id 'com.android.application'
+}
+
+// Sürüm tek yerde durur: depo kökündeki package.json. 2.1.3 -> kod 20103 (tools/android/build-apk.mjs aynı hesabı yapar)
+String gameVersion = new JsonSlurper().parse(file('../../package.json')).version
+int[] part = gameVersion.tokenize('.').collect { it as int }
+
+// Yayın anahtarı depoya girmez: android/keystore.properties yalnız senin bilgisayarında durur (docs/ANDROID.md)
+File keyFile = rootProject.file('keystore.properties')
+Properties key = new Properties()
+if (keyFile.exists()) keyFile.withReader('UTF-8') { key.load(it) }
+
+android {
+    namespace = 'com.juniorfreeride.game'
+    compileSdk = 36
+    enableKotlin = false // kod Java: AGP 9 yoksa Kotlin kitaplığını da pakete koyar
+
+    defaultConfig {
+        applicationId = 'com.juniorfreeride.game'
+        minSdk = 24
+        targetSdk = 36
+        versionCode = part[0] * 10000 + part[1] * 100 + part[2]
+        versionName = gameVersion
+    }
+
+    if (keyFile.exists()) {
+        signingConfigs {
+            yayin {
+                storeFile = rootProject.file(key.getProperty('storeFile'))
+                storePassword = key.getProperty('storePassword')
+                keyAlias = key.getProperty('keyAlias')
+                keyPassword = key.getProperty('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // Kabuk birkaç küçük sınıf: küçültmenin kazancı yok, köprü adlarını bozma riski var
+            minifyEnabled = false
+            // Anahtar yoksa çıktı imzasız olur; telefona kurmadan ya da mağazaya vermeden önce imzalanmalı
+            signingConfig = signingConfigs.findByName('yayin')
+        }
+    }
+}
+
+/** Derlenmiş oyunu (depo kökündeki index.html) uygulamanın içine, assets/www altına koyar. */
+abstract class GamePage extends DefaultTask {
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getPage()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutput()
+
+    @Inject
+    abstract FileSystemOperations getFiles()
+
+    @TaskAction
+    void copyPage() {
+        files.sync {
+            from(page)
+            into(output.dir('www'))
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def task = tasks.register("${variant.name}GamePage", GamePage) {
+            page = layout.projectDirectory.file('../../index.html') // yoksa önce depo kökünde: npm run build
+        }
+        variant.sources.assets.addGeneratedSourceDirectory(task) { it.output }
+    }
+}

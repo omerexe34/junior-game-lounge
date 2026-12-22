@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Çentiğin iki yanı da oyunun: güvenli pay sayfaya JFHost.insets ile gider (GameWindow.java) -->
+    <style name="Oyun" parent="Taban">
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

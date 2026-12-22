@@ -1,5 +1,7 @@
-import { h, icon, cls } from './dom.js';
-import { createTitle, createPause, createSettings, createLoading } from './menus.js';
+import { h, icon, toggler } from './dom.js';
+import { createTitle, createPause, createLoading } from './menus.js';
+import { createSettings } from './settings.js';
+import { createQuick } from './quick.js';
 import { createHud } from './hud.js';
 import { createShop } from './shop.js';
 import { createMapScreen } from './mapscreen.js';
@@ -8,15 +10,17 @@ import { createTouch } from './touch.js';
 
 /**
  * Arayüzün tek giriş noktası.
- *   createUI({ root, store, bus, input, actions, missions, world, map }) -> { update, open, close, screen, loading, bind, el }
+ *   createUI({ root, store, bus, input, actions, missions, world, map }) -> { update, open, close, back, screen, native, loading, bind, el }
  * - world / missions / map yükleme bitince de verilebilir: ui.bind({ world, missions, map }).
  * - Oyunda bir ekran açıkken `ui.screen` ekran adıdır, oynarken null.
  * - Bir ekran açıkken Esc / M arayüzündür (yakalama aşamasında durdurulur); oynarken arayüz tuş dinlemez.
+ * - ui.back() (Android geri tuşu, Esc): önce ekranın içinde açılanı kapatır, sonra bir üst ekrana, en sonda oyuna döner.
+ * - ui.native: Android köprüsü (core/native.js); main.js kurduktan sonra verir. Titreşim ve "Çık" bunu kullanır.
  * - İsteğe bağlı eylemler: actions.drag(dx,dy), actions.zoom(d), actions.inset({left,right,top,bottom}) showroom'a aktarılır.
  */
 export function createUI(opts) {
   const { root, bus, input } = opts;
-  const hudEl = h('div.layer'), screens = h('div.layer.screens'), host = h('div.ui', null, hudEl, screens);
+  const hudEl = h('div.layer'), screens = h('div.layer.screens'), host = h('div.ui', null, hudEl, screens), api = { native: null };
   root.append(host);
   if (input && !input.touch) input.touch = {};
 
@@ -26,26 +30,43 @@ export function createUI(opts) {
 
   const ctx = {
     get store() { return opts.store; }, get world() { return opts.world; }, get missions() { return opts.missions; }, get map() { return opts.map; },
+    get native() { return api.native; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
     bus, input, act, sfx, has: n => !!opts.actions?.[n], hud: null, waypoint: null, touch: opts.touch ?? matchMedia('(pointer: coarse)').matches,
-    open, back, leave,
+    host, open, back, leave,
+    /** Bütün ekranları kapatıp sürüşe geç; başlıktan gelindiyse oyunu başlatır. fn önce çalışır. */
+    ride(fn) { const fresh = stack[0] === 'title'; leave(() => { fn?.(); act(fresh && opts.actions?.play ? 'play' : 'resume'); }); },
+    /** Titreşim (ms). Ayardan kapanır; fare ve klavyede çalışmaz. */
+    buzz(ms) {
+      if (!ctx.touch || opts.store?.data.settings.buzz === false) return;
+      // ilk dokunuştan önce tarayıcı izin vermez
+      if (api.native?.buzz) api.native.buzz(ms); else if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(ms);
+    },
     /** Tıklama sesi çıkaran düğme. */
-    btn(sel, label, fn, props = {}) { return h('button.' + sel, { type: 'button', ...props, onclick: e => { sfx(props['data-sfx'] || 'click'); fn(e); } }, ...[].concat(label)); },
+    btn(sel, label, fn, props = {}) {
+      return h('button.' + sel, { type: 'button', ...props, onclick: e => { sfx(props['data-sfx'] || 'click'); fn(e); } }, ...[].concat(label));
+    },
     /** Ekran çerçevesi: başlık tabelası, geri düğmesi, gövde. */
     frame(name, title, ic, body, extra) {
       const backBtn = ctx.btn('round', icon('back'), () => back(), { 'aria-label': 'Geri', title: 'Geri (Esc)' });
-      return h('section.screen.' + name, { role: 'dialog', 'aria-label': title }, h('div.board', null, h('header.head', null, backBtn, h('h2', null, title), extra || h('span.headicon', null, icon(ic))), body));
+      return h('section.screen.' + name, { role: 'dialog', 'aria-label': title },
+        h('div.board', null, h('header.head', null, backBtn, h('h2', null, title), extra || h('span.headicon', null, icon(ic))), body));
     },
   };
 
-  const loading = createLoading(ctx), hud = createHud(ctx), touch = createTouch(ctx);
-  const S = { title: createTitle(ctx), pause: createPause(ctx), settings: createSettings(ctx), shop: createShop(ctx, 'shop'), garage: createShop(ctx, 'garage'), map: createMapScreen(ctx), missions: createTasks(ctx) };
-  hudEl.append(hud.el, touch.el);
+  const loading = createLoading(ctx), hud = createHud(ctx), touch = createTouch(ctx); ctx.hints = touch.hints; ctx.toast = hud.toast;
+  const S = {
+    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), settings: createSettings(ctx),
+    shop: createShop(ctx, 'shop'), garage: createShop(ctx, 'garage'), map: createMapScreen(ctx), missions: createTasks(ctx),
+  };
+  hudEl.append(touch.el, hud.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
+  touch.resize(); // çentik payı ancak sayfaya eklenince okunur; uygulamada pay arayüzden önce gelir, ardından 'resize' gelmez
+  const setOpen = toggler(host, 'open'), setTouch = toggler(host, 'touch');
   for (const k in S) { S[k].el.hidden = true; screens.append(S[k].el); }
   screens.append(loading.el);
 
   const top = () => stack[stack.length - 1] || null;
   function paint() {
-    const t = top(); host.dataset.screen = t || ''; cls(host, 'open', !!t); hudEl.inert = !!t;
+    const t = top(); host.dataset.screen = t || ''; setOpen(!!t); hudEl.inert = !!t;
     for (const k in S) S[k].el.hidden = k !== t;
     if (t) touch.release();
   }
@@ -54,18 +75,22 @@ export function createUI(opts) {
   function open(name, arg) {
     if (!S[name]) return; const cur = top();
     if (cur === name) { S[name].open?.(arg); return; }
-    if (cur) hide(cur); if (name === 'title') stack.length = 0; else if (stack.includes(name)) stack.length = stack.indexOf(name);
+    if (cur) hide(cur);
+    if (name === 'title') stack.length = 0; else if (stack.includes(name)) stack.length = stack.indexOf(name);
     stack.push(name); paint(); S[name].open?.(arg); focusFirst(name); sfx('open');
   }
   /** Klavyeyle gelindiyse ilk düğmeye, fareyle gelindiyse yalnız ekrana odaklan (çerçeve gözükmesin). */
-  let byKey = false; const primary = name => S[name].el.querySelector('[data-focus]') || S[name].el.querySelector('.body button, .fill button, .cards button, button');
+  let byKey = false;
+  const primary = name => S[name].el.querySelector('[data-focus]') || S[name].el.querySelector('.body button, .fill button, .cards button, button');
   function focusFirst(name) { const el = S[name].el; el.tabIndex = -1; (byKey ? primary(name) : el)?.focus({ preventScroll: true }); }
   addEventListener('pointerdown', () => { byKey = false; }, true);
-  /** Bir geri; en alttaki ekrandan çıkınca oyuna döner. */
+  /** Bir üst ekrana; en alttaki ekrandan çıkınca oyuna döner. */
   function back() {
     const cur = top(); if (!cur || cur === 'title') return; if (stack.length === 1) return leave();
     hide(stack.pop()); paint(); S[top()].open?.(); focusFirst(top()); sfx('close');
   }
+  /** Geri tuşu: ekranın içinde açılan kart ya da onay varsa önce o kapanır. */
+  function backKey() { const cur = top(); if (cur && S[cur].esc?.()) sfx('close'); else back(); }
   /** Oyuna dön: ekranı kapat ve oyuna haber ver. fn verilirse devam yerine o çalışır (ör. göreve başla). */
   function leave(fn) { close(); fn ? fn() : act('resume'); }
   function close() { const cur = top(); if (!cur) return; hide(cur); stack.length = 0; paint(); document.activeElement?.blur?.(); sfx('close'); }
@@ -87,7 +112,7 @@ export function createUI(opts) {
     byKey = true;
     const t = top(); if (!t || !loading.el.hidden) return;
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
-    if (e.code === 'Escape') { stop(); if (!e.repeat && !S[t].esc?.()) back(); return; }
+    if (e.code === 'Escape') { stop(); if (!e.repeat) backKey(); return; }
     if (e.code === 'KeyM' && t === 'map') { stop(); if (!e.repeat) back(); return; }
     if ((e.code === 'Enter' || e.code === 'Space') && document.activeElement === S[t].el) { stop(); if (!e.repeat) primary(t)?.click(); return; }
     const slider = e.target?.type === 'range', d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
@@ -100,27 +125,35 @@ export function createUI(opts) {
 
   // --- Dokunmatik tarayıcının kendi hareketlerini kapat ---
   for (const ev of ['gesturestart', 'gesturechange', 'contextmenu']) host.addEventListener(ev, e => e.preventDefault());
-  host.addEventListener('touchmove', e => { if (!e.target.closest?.('.scroll,input[type=range]')) e.preventDefault(); }, { passive: false });
+  host.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('.scroll,input[type=range]')) e.preventDefault(); }, { passive: false });
   host.addEventListener('dblclick', e => e.preventDefault());
 
-  const coarse = matchMedia('(hover: none) and (pointer: coarse)');
-  let forced = null; addEventListener('touchstart', () => { forced = true; }, { passive: true, once: true });
-  function resize() { for (const k in S) if (k === top()) S[k].resize?.(); hud.resize(); touch.resize(); }
-  addEventListener('resize', resize); addEventListener('orientationchange', resize);
-  paint();
+  /** Bisikletten in: kendi pedallayan bisiklet hep yürür; önce fren yapar, yavaşlayınca iner. Zıplamak vazgeçirir. */
+  let stopUntil = 0; ctx.getOff = () => { stopUntil = performance.now() + 5000; };
+  function slowDown(s) {
+    const T = input?.touch, riding = s.mode === 'ride'; if (!stopUntil || !T) return;
+    if (riding && !s.canDismount && !T.jump && performance.now() < stopUntil) { T.brake = true; return; }
+    stopUntil = 0; T.brake = false; if (riding && s.canDismount) input.press?.('dismount');
+  }
 
-  return {
-    el: host,
-    get screen() { return top(); },
-    open, close, back,
+  const coarse = matchMedia('(hover: none) and (pointer: coarse)');
+  let forced = null; addEventListener('touchstart', () => { forced = true; if (input) input.lastDevice = 'touch'; }, { passive: true });
+  function resize() { for (const k in S) if (k === top()) S[k].resize?.(); hud.resize(); touch.resize(); }
+  addEventListener('resize', resize);
+  addEventListener('orientationchange', () => { resize(); setTimeout(resize, 350); }); // yan yatıştan öbür yana: ölçü aynı kalır, çentik payı geç gelir
+  Object.defineProperty(api, 'screen', { get: top }); paint();
+
+  return Object.assign(api, {
+    el: host, open, close, back: backKey,
     /** Showroom sonradan kurulduysa odak ve boşluk bilgisini yeniden yollar. */
     showroomReady() { const t = top(); if (t === 'shop' || t === 'garage') S[t].sync(); },
     bind(o) { Object.assign(opts, o); },
     loading: (p, t) => loading.set(p, t),
     /** Her kare. `s` sözleşmedeki hud nesnesidir. */
     update(s) {
-      ctx.hud = s; ctx.touch = forced ?? s?.touch ?? opts.touch ?? coarse.matches; cls(host, 'touch', ctx.touch);
-      const t = top(); if (!t && s) { hud.update(s); if (ctx.touch) touch.update(s); } if (t) S[t].update?.(s);
+      ctx.hud = s; ctx.touch = forced ?? s?.touch ?? opts.touch ?? coarse.matches; setTouch(ctx.touch);
+      const t = top(); if (t) { S[t].update?.(s); return; } if (!s) return;
+      hud.update(s); if (ctx.touch) touch.update(s); else touch.idle(); slowDown(s);
     },
-  };
+  });
 }

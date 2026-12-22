@@ -1,0 +1,72 @@
+import * as THREE from 'three';
+/**
+ * Karolu ağlar (telefon yolu). Büyük bir ağ tek malzeme ayarıyla çizilir; dizin tamponu bir karo ağacına bölünmüştür. Her karede yalnız
+ * görünen karoların uzaklıklarına uygun kademesi çizilir: birkaç dizin aralığı, tek çizim çağrısı (WEBGL_multi_draw; yoksa three aralıkları tek tek çizer).
+ *
+ * Düğüm: { b: [x0, y0, z0, x1, y1, z1], at: [kademe başlangıç uzaklıkları (m)], run: [kademe başına aralık], kids, split, range }
+ *   aralık: [başlangıç, adet] ya da duvarları yönüne göre dizilmiş { d, a, s }: d..a aşağı bakan, a..s[0] yukarı bakan, s[i]..s[i+1] i. yöne bakan yüzler
+ *   kids: split'ten yakınken düğümün yerine çocukları çizilir. range: bu uzaklıktan sonra düğüm hiç çizilmez.
+ */
+export const LOD = { k: 1, full: false }; // k: uzaklık çarpanı (world.setDetail), full: her şey en ayrıntılı (kuşbakışı harita)
+/** Duvar yönü sayısı ve bir yönün açısı. */
+export const SIDES = 8;
+const TURN = Math.PI * 2, SIDE = TURN / SIDES, LEAN = 0.12; // LEAN: hafif eğik duvarlar yan bakışta da görünür
+
+/** Birim normalin sırası: 0..7 yön, 8 yukarı, 9 aşağı. */
+export const sideOf = (nx, ny, nz) => (ny > LEAN ? SIDES : ny < -LEAN ? SIDES + 1 : Math.floor((Math.atan2(nz, nx) / TURN + 1) * SIDES) % SIDES);
+
+const planes = new Float32Array(20), eye = { x: 0, y: 0, z: 0 }, _m = new THREE.Matrix4();
+/** Bakışın yan, alt, üst ve yakın düzlemleri; uzak düzlem denenmez (dünya onun içindedir). */
+export function setView(camera) {
+  const e = _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, w = camera.matrixWorld.elements; eye.x = w[12]; eye.y = w[13]; eye.z = w[14];
+  for (let i = 0; i < 5; i++) { const r = i >> 1, s = i & 1 ? -1 : 1; for (let k = 0; k < 4; k++) planes[i * 4 + k] = e[k * 4 + 3] + s * e[k * 4 + r]; }
+}
+const seen = b => {
+  for (let i = 0; i < 20; i += 4) { const x = planes[i], y = planes[i + 1], z = planes[i + 2]; if (x * (x > 0 ? b[3] : b[0]) + y * (y > 0 ? b[4] : b[1]) + z * (z > 0 ? b[5] : b[2]) + planes[i + 3] < 0) return false; } return true;
+};
+const far = b => Math.hypot(Math.max(b[0] - eye.x, 0, eye.x - b[3]), Math.max(b[1] - eye.y, 0, eye.y - b[4]), Math.max(b[2] - eye.z, 0, eye.z - b[5]));
+
+function push(T, s, n) { if (n <= 0) return; if (T.n && T.s[T.n - 1] + T.c[T.n - 1] === s) { T.c[T.n - 1] += n; return; } T.s[T.n] = s; T.c[T.n++] = n; }
+
+/** Yönlü aralık: duvarların yalnız kameraya bakabilenleri. Yönler halka olduğundan en çok iki aralık çıkar. */
+export function pushSides(T, b, r) {
+  const { a, s } = r, from = eye.y < b[4] || LOD.full ? r.d : a, dx = Math.max(b[0] - eye.x, 0, eye.x - b[3]), dz = Math.max(b[2] - eye.z, 0, eye.z - b[5]); if (LOD.full || dx * dx + dz * dz < 64) return push(T, from, s[SIDES] - from);
+  const mid = Math.atan2(eye.z - (b[2] + b[5]) / 2, eye.x - (b[0] + b[3]) / 2); let lo = 0, hi = 0;
+  for (let k = 0; k < 4; k++) { let q = Math.atan2(eye.z - b[k & 1 ? 5 : 2], eye.x - b[k & 2 ? 3 : 0]) - mid; q -= Math.round(q / TURN) * TURN; if (q < lo) lo = q; if (q > hi) hi = q; }
+  const u = Math.floor((mid + lo - Math.PI / 2 - LEAN) / SIDE), v = Math.floor((mid + hi + Math.PI / 2 + LEAN) / SIDE); if (v - u >= SIDES - 1) return push(T, from, s[SIDES] - from);
+  const i = ((u % SIDES) + SIDES) % SIDES, j = ((v % SIDES) + SIDES) % SIDES; if (i <= j) { push(T, from, s[0] - from); push(T, s[i], s[j + 1] - s[i]); } else { push(T, from, s[j + 1] - from); push(T, s[i], s[SIDES] - s[i]); }
+}
+
+/** Dönüşte %6 pay: sınırda gidip gelmesin. */
+function visit(q, T) {
+  if (!seen(q.b)) return; const d = LOD.full ? 0 : far(q.b) * LOD.k; if (d > q.range) return;
+  if (q.kids) { q.open = d < q.split * (q.open ? 1 : 0.94); if (q.open || LOD.full) { for (let i = 0; i < q.kids.length; i++) visit(q.kids[i], T); return; } }
+  const A = q.at; let k = q.k; while (k + 1 < A.length && d >= A[k + 1]) k++; while (k > 0 && d < A[k] * 0.94) k--; q.k = k; const r = q.run[k]; if (r.length) push(T, r[0], r[1]); else pushSides(T, q.b, r);
+}
+
+const fill = q => { q.k = 0; q.open = false; q.range ??= Infinity; q.split ??= 0; let n = 2; for (const c of q.kids || []) { c.range ??= q.range; n += fill(c); } return n; };
+/** Aralık listesi: s başlangıç, c adet, o başlangıcın baytı. */
+export const runList = n => ({ n: 0, s: new Int32Array(n), c: new Int32Array(n), o: new Int32Array(n) });
+/**
+ * Ağı karolu yapar. nodes: en üst düğümler. shade: güneş haritasına girecek parçalar { near: [[kutu, başlangıç, adet]], far: [...] } (sun-casters.js).
+ * Seçim scene.onBeforeRender içinde yapılır (pickTiles); ağın kendisi three'nin görüş elemesine girmez. Çizim, three'nin BatchedMesh için hazırladığı
+ * çoklu çizim yoludur: ağ o üç alanı taşır, ötesi (matris dokusu) bizim ham gölgelendiricilerde yoktur.
+ */
+export function tile(mesh, nodes, scene, shade = null) {
+  let n = 0; for (const q of nodes) n += fill(q); const T = mesh.userData.tiles = Object.assign(runList(n), { nodes, shade }); mesh.frustumCulled = false; (scene.userData.tiles ||= []).push(mesh);
+  T.big = mesh.geometry.index.array.BYTES_PER_ELEMENT; Object.assign(mesh, { isBatchedMesh: true, _multiDrawStarts: T.o, _multiDrawCounts: T.c, _multiDrawCount: 0, _multiDrawInstances: null, _matricesTexture: null, _indirectTexture: null, _colorsTexture: null });
+  const b = new THREE.Box3(), v = new THREE.Vector3(); for (const q of nodes) { b.expandByPoint(v.fromArray(q.b, 0)); b.expandByPoint(v.fromArray(q.b, 3)); } mesh.geometry.boundingBox = b; mesh.geometry.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); T.b = [...b.min.toArray(), ...b.max.toArray()]; return mesh;
+}
+/**
+ * Bu bakış için bütün karolu ağların aralıklarını seçer; görünen karosu olmayan ağ gizlenir. İlk çizimde (yükleme çubuğunun ardında) her ağdan bir
+ * üçgen geçer: köşe tamponları oyunun ortasında değil o anda karta yüklenir.
+ */
+export function pickTiles(scene, camera) {
+  const list = scene.userData.tiles; if (!list) return; setView(camera);
+  for (let i = 0; i < list.length; i++) {
+    const m = list[i], T = m.userData.tiles; T.n = 0; if (seen(T.b)) for (let k = 0; k < T.nodes.length; k++) visit(T.nodes[k], T);
+    if (!T.warm) { T.warm = true; if (!T.n) push(T, 0, 3); } for (let k = 0; k < T.n; k++) T.o[k] = T.s[k] * T.big; m._multiDrawCount = T.n; m.visible = T.n > 0;
+  }
+}
+/** Ekran kartı bağlamı geri gelince tamponlar yeniden yüklenmeli. */
+export function coolTiles(scene) { for (const m of scene.userData.tiles || []) m.userData.tiles.warm = false; }

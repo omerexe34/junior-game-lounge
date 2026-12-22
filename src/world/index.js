@@ -1,8 +1,9 @@
 import { Batch } from './batch.js';
-import { createMaterials } from './materials.js';
+import { createMaterials, phonePath } from './materials.js';
 import { buildTerrain } from './terrain.js';
 import { createKit } from './kit.js';
 import { createEnvironment } from './environment.js';
+import { LOD } from './lod-tiles.js';
 import * as town from './town.js';
 import * as mountain from './mountain.js';
 
@@ -13,12 +14,18 @@ export async function createWorld({ scene, renderer, ground, quality, progress =
   await tick(0.05, 'Taşlar yontuluyor'); const mats = createMaterials(quality, renderer);
   const plans = [mountain.plan(), town.plan()];
   await tick(0.2, 'Arazi şekilleniyor'); const env = createEnvironment({ scene, renderer, quality }); const land = buildTerrain({ scene, ground, mats, plans, quality });
-  const batch = new Batch({ low: 80, mid: 80 }[quality.level]), kit = createKit({ scene, batch, ground, quality, mats }), ctx = { scene, batch, ground, quality, mats, kit, plans };
+  const batch = new Batch({ low: 80, mid: 80 }[quality.level]), kit = createKit({ scene, batch, ground, quality: phonePath() ? { ...quality, shadows: true } : quality, mats }), /* telefonda eşya gölgesi güneş haritasına girer */ ctx = { scene, batch, ground, quality, mats, kit, plans };
   await tick(0.35, 'Merdivenler diziliyor'); const a = town.build(ctx);
   await tick(0.6, 'Parkur kazılıyor'); const b = mountain.build(ctx);
-  await tick(0.8, 'Boya kuruyor'); batch.flush(scene, mats, quality); kit.flush?.(); env.setLamps?.(kit.lamps);
+  await tick(0.8, 'Boya kuruyor'); batch.flush(scene, mats, quality); kit.flush?.(); env.setLamps?.(kit.lamps); env.setWorld({ ground });
   const world = { env, mats, spawn: a.spawn, places: { ...b.places, ...a.places } };
   for (const k of LISTS) world[k] = [...(a[k] || []), ...(b[k] || [])];
-  world.update = (dt, view) => { env.update(dt, view); a.update?.(dt, view); b.update?.(dt, view); kit.update?.(dt, view); if (view?.camera) { batch.lod.update(view.camera.position); land.lod.update(view.camera.position); } };
+  const shade = { pos: { x: 0, y: 0, z: 0 } }, kitView = {}; // kit gölge listesini oyuncunun değil, çizilecek güneş haritasının çevresinden toplar
+  world.update = (dt, view) => {
+    env.update(dt, view); a.update?.(dt, view); b.update?.(dt, view); const c = env.maps?.center; if (c && view) { shade.pos.x = c.x; shade.pos.z = c.z; Object.assign(kitView, view); kitView.player = shade; }
+    kit.update?.(dt, c && view ? kitView : view); if (view?.camera) { batch.lod.update(view.camera.position); land.lod.update(view.camera.position); } env.drawSun(view);
+  };
+  /** Telefon kareyi yetiştiremeyince (core/quality.js pacer) ayrıntıyı kısar. k: 2 tam, 0 en az; ara değerler de olur. Derleme ya da yeniden kurma yoktur, yalnız kademe uzaklıkları kısalır. */
+  world.setDetail = k => { LOD.k = 1 + (2 - Math.max(0, Math.min(2, k))) * 0.4; kit.setDetail?.(k); };
   await tick(0.9, 'Lastikler şişiriliyor'); return world;
 }

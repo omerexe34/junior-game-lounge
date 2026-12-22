@@ -9,9 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asap+Condensed:wght@500;700&family=Rowdies:wght@700&display=swap">
+<!--ICON-->
 <!--CSS-->
 </head>
 <body>
@@ -28,6 +26,68 @@
   </div>
   <noscript>Oyunun çalışması için JavaScript açık olmalı.</noscript>
 </div>
+<script>
+// Ön denetim. Bilerek ES5: eski tarayıcı oyunun kendisini okuyamaz, bunu okur ve boş ekran yerine ne yapılacağını söyler.
+(function () {
+  var W = window, D = document, N = W.JFNative;
+
+  // Chrome 88-98'de eksik olan küçük işlevler (Google'sız ya da güncellenmeyen telefonlarda WebView bu aralıkta kalabiliyor)
+  if (!Object.hasOwn) Object.hasOwn = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  if (!Array.prototype.at) {
+    var at = function (i) { i = Math.trunc(i) || 0; return this[i < 0 ? i + this.length : i]; };
+    var types = [Array, String, Object.getPrototypeOf(Int8Array)];
+    for (var i = 0; i < 3; i++) Object.defineProperty(types[i].prototype, 'at', { value: at, writable: true, configurable: true });
+  }
+  var C2 = W.CanvasRenderingContext2D;
+  if (C2 && !C2.prototype.roundRect) C2.prototype.roundRect = function (x, y, w, h, r) { // tek yarıçap yeter: dört köşe hep aynı
+    r = Math.min(+(r && r.length ? r[0] : r) || 0, w / 2, h / 2);
+    this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+  };
+
+  // Tabelalar ve harita yazıları tuvale çizilir: yazı tipleri dünya kurulmadan hazır olsun
+  if (D.fonts && D.fonts.load) ['500 20px "Asap Condensed"', '700 20px "Asap Condensed"', '700 20px Rowdies'].forEach(function (f) {
+    D.fonts.load(f, 'Ağış')['catch'](function () {});
+  });
+
+  function fail(kind) {
+    if (W.stop) W.stop(); // sayfanın kalanı (oyunun kendisi) okunmaz
+    var css = D.querySelector('style'); css.parentNode.replaceChild(css.cloneNode(true), css); // yarıda kesilen yazı tipleri yeniden açılsın
+    var ver = (/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1], T = kind === 'eski' ? {
+      title: N ? 'Bir güncelleme gerekiyor' : 'Tarayıcın eski kalmış',
+      text: N ? 'Oyunu telefonundaki Chrome parçası (Android System WebView) çizer; sendeki sürüm' + (ver ? ' (' + ver + ')' : '') + ' eski kalmış. ' +
+        'Play Store’dan güncelle, sonra oyunu yeniden aç.' : 'Chrome, Edge, Firefox ya da Safari’nin güncel bir sürümüyle açar mısın?',
+    } : {
+      title: 'Görüntü açılamadı',
+      text: N ? 'Telefonun ekran kartı WebGL 2’yi açamadı. Telefonu kapatıp açmak çoğu zaman yeter. Olmazsa Play Store’dan ' +
+        '“Android System WebView” uygulamasını güncelle.' : 'Tarayıcın WebGL 2’yi açamadı. Donanım hızlandırmasını aç ya da başka bir tarayıcıyla dene.',
+    };
+    var box = D.getElementById('loading'), wrap = D.createElement('div'), h = D.createElement('h1'), p = D.createElement('p'), row = D.createElement('div');
+    box.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;color:#fff;background:#1747a6;text-align:center;' +
+      'font:500 18px/1.35 "Asap Condensed",sans-serif';
+    wrap.style.cssText = 'position:absolute;left:8%;right:8%;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%)';
+    h.style.cssText = 'font:700 30px/1.1 Rowdies,sans-serif;color:#ffc629;margin:0 0 12px'; p.style.cssText = 'margin:0 auto 20px;max-width:560px';
+    h.appendChild(D.createTextNode(T.title)); p.appendChild(D.createTextNode(T.text)); p.id = 'load-text';
+    function button(label, run) {
+      var b = D.createElement('button'); b.type = 'button'; b.appendChild(D.createTextNode(label)); b.onclick = run;
+      b.style.cssText = 'font:700 18px/1 "Asap Condensed",sans-serif;color:#14202b;background:#ffc629;border:0;border-radius:6px;' +
+        'padding:14px 22px 15px;margin:0 6px';
+      row.appendChild(b);
+    }
+    if (N && N.updateWebView) button('Play Store’da güncelle', function () { N.updateWebView(); });
+    button('Yeniden dene', function () { location.reload(); });
+    while (box.firstChild) box.removeChild(box.firstChild);
+    wrap.appendChild(h); wrap.appendChild(p); wrap.appendChild(row); box.appendChild(wrap); D.documentElement.setAttribute('data-jf', kind);
+  }
+
+  // En eski desteklenen: Chrome 88, Firefox 89, Safari 15. `a ??= b` yazımı Promise.any'yle, `inset` aspect-ratio'dan önce geldi
+  if (!(W.Promise && Promise.any && ''.replaceAll && W.CSS && CSS.supports('aspect-ratio', '1'))) return fail('eski');
+  W.addEventListener('error', function (e) { if (!W.__game && /SyntaxError/.test(e.message)) fail('eski'); });
+  var gl = null; try { gl = W.WebGL2RenderingContext && D.createElement('canvas').getContext('webgl2'); } catch (e) { /* aşağıda anlatılır */ }
+  if (!gl) return fail('webgl');
+  var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+})();
+</script>
 <!--JS-->
 </body>
 </html>

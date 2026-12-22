@@ -1,3 +1,17 @@
 node_modules/
 .preview/
 *.log
+
+# Android derleme çıktıları ve gizli anahtarlar (anahtarı ve şifrelerini asla depoya koyma)
+android/.gradle/
+android/.idea/
+android/**/build/
+android/local.properties
+android/keystore.properties
+android/**/*.iml
+*.jks
+*.keystore
+*.p12
+*.apk
+*.aab
+*.idsig

@@ -11,10 +11,11 @@ const i2 = s => (s > 0 ? 1 : 2);
 const PI = Math.PI, BEGONVIL = ['#c72a78', '#c72a78', '#d8408c', '#a8246a', '#e86aa6'], HF = h => (h.yaw ? -1 : 1);
 
 export function decorate({ batch, ground, kit, quality }, M, houses) {
-  const R = rng(3301), lush = 0.45 + 0.55 * (quality.foliage ?? 1), used = [], vine = [];
+  const R = rng(3301), lush = 0.45 + 0.55 * (quality.foliage ?? 1), used = [], vine = [], CLIFFS = cliffs();
   const y = (x, z, top = 60) => ground.height(x, z, top);
   /** Boş yer mi? Meydan eşyası için plazas=false. Konan eşyalar birbirinden de uzak durur. */
-  const free = (x, z, r, o = {}) => !blocked(x, z, r, { houses, plazas: false, lane: 0.25, ...o }) && !used.some(u => Math.hypot(u[0] - x, u[1] - z) < u[2] + r);
+  const near = (x, z, r) => { for (let i = 0; i < used.length; i++) { const u = used[i]; if ((u[0] - x) ** 2 + (u[1] - z) ** 2 < (u[2] + r) ** 2) return true; } return false; };
+  const free = (x, z, r, o) => !near(x, z, r) && !blocked(x, z, r, { houses, plazas: false, lane: 0.25, ...o });
   const take = (x, z, r) => used.push([x, z, r]);
   const put = (r, x, z, fn, o) => { if (!free(x, z, r, o)) return false; take(x, z, r); fn(x, y(x, z, o?.top ?? streetTop(z, x)), z); return true; };
   const streetTop = (z, x) => { let l = 0; for (let k = 7; k > 0; k--) if (z < edgeZ(k, x)) { l = k; break; } return LEVEL[l] + (z < -96 ? 6 : 2.2); };
@@ -159,7 +160,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     const T = [['YAVAŞ YA DA UÇ', '#1773b8', ''], ['FREN YOK', '#c8302a', 'yürek var'], ['KUZEY EGE', '#2f6350', 'bisiklet mahallesi'], ['DENİZE İNER', '#1747a6', 'durmadan'], ['YOKUŞ AŞAĞI', '#c72a78', ''], ['USTAYA SELAM', '#c8502b', 'çırakları'], ['BAS PEDALA', '#1773b8', ''], ['BİR TUR DAHA', '#c8302a', 'hava kararmadan']]; let n = 0;
     for (const s of STAIRS) {
       const b = s.bottom, sy = LEVEL[levelAt(b.x, b.z + 1)];
-      if (!b.yaw && n < 8) for (const e of [1, -1]) { const x = b.x + e * (s.w / 2 + 2.6), c = cliffs().find(q => !q.axis && q.nz > 0 && x - 1.5 > q.x0 && x + 1.5 < q.x1 && b.z >= q.c - 0.5 && b.z - q.c < 16 && q.yLow === sy); if (!c || [-1.3, 0, 1.3].some(d => Math.abs(y(x + d, c.c + 0.5, sy + 4) - sy) > 0.1) || houses.some(h => Math.abs(h.x - x) < h.w / 2 + 1.6 && h.z > c.c && h.z - h.d / 2 < c.c + 2.5) || vine.some(v => Math.abs(v[0] - x) < v[2] / 2 + 1.4 && Math.abs(v[1] - c.c) < 1)) continue;
+      if (!b.yaw && n < 8) for (const e of [1, -1]) { const x = b.x + e * (s.w / 2 + 2.6), c = CLIFFS.find(q => !q.axis && q.nz > 0 && x - 1.5 > q.x0 && x + 1.5 < q.x1 && b.z >= q.c - 0.5 && b.z - q.c < 16 && q.yLow === sy); if (!c || [-1.3, 0, 1.3].some(d => Math.abs(y(x + d, c.c + 0.5, sy + 4) - sy) > 0.1) || houses.some(h => Math.abs(h.x - x) < h.w / 2 + 1.6 && h.z > c.c && h.z - h.d / 2 < c.c + 2.5) || vine.some(v => Math.abs(v[0] - x) < v[2] / 2 + 1.4 && Math.abs(v[1] - c.c) < 1)) continue;
         const [text, bg, sub] = T[n++]; kit.decal({ x, y: c.yLow + 1.55, z: c.c + 0.05, w: 2.7, h: 0.92, text, bg, sub }); if (n % 3 === 0) kit.decal({ style: 'kedi', x: x + e * 1.9, y: c.yLow + 0.75, z: c.c + 0.05, w: 0.6, h: 0.6 }); break; }
     }
     n = 0; for (const s of STAIRS) { const b = s.bottom; if (b.yaw || n > 5 || Math.hypot(b.x - 16, b.z - 91) < 9) continue; const x = b.x + (n % 2 ? 1 : -1) * (s.w / 2 - 0.4), z = b.z + 2.6, g = y(x, z, streetTop(z, x)); if ([[0.6, 1.3], [-0.6, -1.3], [0.6, -1.3], [-0.6, 1.3]].some(([a, c]) => Math.abs(y(x + a, z + c, g + 0.5) - g) > 0.02) || roadDist(x, z) < 1.6 || [-1.2, 0, 1.2].some(d => ground.matFn(x, z + d) !== 'cobble')) continue; n++; kit.decal({ style: 'seksek', x, y: g + 0.035, z, w: 1.05, h: 2.56, yere: true }); }
@@ -180,7 +181,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
       let ok = true; for (const q of [-1.5, 0, 1.5]) if (!freeCar(x + tx * q, z + tz * q)) ok = false; if (!ok) continue; take(x, z, 2.6); kit.car({ x, y: y(x, z, a.y + 0.6), z, yaw, color: C[n % C.length], kind: K[(n * 7) % 3], seed: n }); n++;
     }
   }
-  function freeCar(x, z) { const b = blocked(x, z, 0.6, { houses, plazas: false, lane: 0.6 }); return !b && ground.height(x, z, streetTop(z, x)) - ground.terrainY(x, z) < 0.1 && !used.some(u => Math.hypot(u[0] - x, u[1] - z) < u[2] + 1.6); }
+  function freeCar(x, z) { return !near(x, z, 1.6) && !blocked(x, z, 0.6, { houses, plazas: false, lane: 0.6 }) && ground.height(x, z, streetTop(z, x)) - ground.terrainY(x, z) < 0.1; }
   /** Merdiven başlarına mavi emaye sokak tabelası. */
   function signs() {
     const seen = new Set();
@@ -196,7 +197,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   }
   /** Begonviller istinat duvarlarından sarkar. */
   function vines() {
-    let n = 0; for (const e of cliffs()) {
+    let n = 0; for (const e of CLIFFS) {
       if (e.axis || e.nz < 0 || e.yLow < 0 || e.y - e.yLow < 5) continue;
       for (let x = e.x0 + 3; x < e.x1 - 3; x += R.range(8, 17)) {
         if (TRANSFERS.some(t => Math.abs(t.at[0] - x) < 4 && Math.abs(t.at[1] - e.c) < 2) || STAIRS.some(s => Math.abs(s.x - x) < s.w / 2 + 2.2 && Math.abs(s.z - e.c) < 3) || houses.some(h => Math.abs(h.x - x) < h.w / 2 + 0.8 && h.z > e.c && h.z - h.d / 2 < e.c + 2)) continue;

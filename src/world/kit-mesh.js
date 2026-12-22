@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as MAT from './materials.js';
+import { SWARM_PARS, swarmRead } from './swarm.js';
 /**
  * Kitin yontma tezgâhı. Sculpt, yerel eksende ilkel şekiller (kutu, silindir, boru, loft...) biriktirir.
  * use(ad) hedef malzemeyi seçer: 'fx' kitin kendi boyalı malzemesidir, diğerleri world/batch.js'e gider.
@@ -187,39 +188,32 @@ export function appendBuf(dst, src, matrix) {
 }
 export { newBuf };
 
-/** Rüzgâr: aFx.w metre cinsinden genliktir; gölge geçişi de aynı kodu kullanır. */
-const SWAY = `#include <begin_vertex>
-  if (aFx.w > 0.0) {
-    vec3 kitP = position;
-    #ifdef USE_BATCHING
-      kitP += getBatchingMatrix(getIndirectIndex(gl_DrawID))[3].xyz;
-    #endif
-    float kitW = sin(uKitTime * 2.6 + kitP.x * 3.1 + kitP.y * 1.3 + kitP.z * 2.3) + 0.45 * sin(uKitTime * 4.3 + kitP.x * 5.2 - kitP.y * 2.1);
-    transformed.z += kitW * aFx.w * 0.7; transformed.x += kitW * aFx.w * 0.18;
+/** Rüzgâr: aFx.w metre cinsinden genliktir; gölge geçişi de aynı kodu kullanır. at: köşenin evresini belirleyen konum. */
+const sway = (fx, at, out) => `if (${fx} > 0.0) {
+    vec3 kitP = ${at}; float kitW = sin(uKitTime * 2.6 + kitP.x * 3.1 + kitP.y * 1.3 + kitP.z * 2.3) + 0.45 * sin(uKitTime * 4.3 + kitP.x * 5.2 - kitP.y * 2.1);
+    ${out}.z += kitW * ${fx} * 0.7; ${out}.x += kitW * ${fx} * 0.18;
   }`;
+const SWAY = `#include <begin_vertex>
+  ${sway('aFx.w', 'position', 'transformed')}`;
+/** Sürü ağında (swarm.js) köşe veri dokusundan okunur; öteki malzeme kodu aynıdır. */
+const swarmVertex = (code, leaf, shade) => code.replace('#include <common>', '#include <common>\n' + SWARM_PARS)
+  .replace('#include <uv_vertex>', swarmRead(leaf, !shade) + (leaf ? '\n  vMapUv = (mapTransform * vec3(swUv, 1.0)).xy;' : ''))
+  .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = swNrm;')
+  .replace('#include <begin_vertex>', `${sway('swFx.w', 'swPos + swAt', 'swPos')}\n  vec3 transformed = swTurn(swQ, swPos) + swAt;`);
 /**
- * Kitin malzemesi: köşe rengi + aFx (parlaklık, boyanabilirlik, gece ışıması, rüzgâr).
- * Aynı malzeme hem durağan ağlarda hem BatchedMesh örneklerinde çalışır. leafMap verilirse yaprak kartı sürümü olur.
+ * Kitin malzemesi: köşe rengi + aFx (parlaklık, boyanabilirlik, gece ışıması, rüzgâr). leafMap verilirse yaprak kartı sürümü olur.
+ * swarm: durağan ağ yerine sürü ağı (swarm.js) çizer; { uSwarm, uReach } uniformlarıdır.
  * Sis, dünya malzemeleriyle aynı ufuk rengine karışır (materials.js GLSL_HORIZON + SHARED).
  */
-export function createFxMaterial(uniforms, leafMap = null) {
+export function createFxMaterial(uniforms, leafMap = null, swarm = null) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }), sh = MAT.SHARED, world = !!(MAT.GLSL_HORIZON && sh); m.name = leafMap ? 'kitYaprak' : 'kitFx';
   if (leafMap) { m.map = leafMap; m.alphaTest = 0.42; m.side = THREE.DoubleSide; } if (world) m.defines = { ...m.defines, JF_WORLD: '' };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, uniforms, world ? { uHorizon: sh.uHorizon, uGlow: sh.uGlow, uGlowK: sh.uGlowK, uSunFlat: sh.uSunFlat, uLamps: sh.uLamps, uHeightBox: sh.uHeightBox, uNight: sh.uNight } : {});
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFx; varying vec4 vFx; varying vec3 vJfW; uniform float uKitTime;')
-      .replace('#include <color_vertex>', `vFx = aFx; vec3 kitC = color.rgb * color.rgb;
-#ifdef USE_BATCHING_COLOR
-  kitC = mix(kitC, kitC * getBatchingColor(getIndirectIndex(gl_DrawID)).rgb, aFx.y);
-#endif
-  vColor = vec4(kitC, 1.0);`)
-      .replace('#include <begin_vertex>', SWAY)
-      .replace('#include <project_vertex>', `#include <project_vertex>
-  { vec4 kitQ = vec4(transformed, 1.0);
-    #ifdef USE_BATCHING
-      kitQ = batchingMatrix * kitQ;
-    #endif
-    vJfW = (modelMatrix * kitQ).xyz; }`);
+    Object.assign(s.uniforms, uniforms, swarm, world ? { uHorizon: sh.uHorizon, uGlow: sh.uGlow, uGlowK: sh.uGlowK, uSunFlat: sh.uSunFlat, uLamps: sh.uLamps, uHeightBox: sh.uHeightBox, uNight: sh.uNight } : {});
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${swarm ? '' : 'attribute vec4 aFx; '}varying vec4 vFx; varying vec3 vJfW; uniform float uKitTime;`)
+      .replace('#include <color_vertex>', swarm ? 'vFx = swFx; vColor = vec4(mix(swRgb, swRgb * swTint, swFx.y), 1.0);' : 'vFx = aFx; vColor = vec4(color.rgb * color.rgb, 1.0);')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  vJfW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    s.vertexShader = swarm ? swarmVertex(s.vertexShader, !!leafMap, false) : s.vertexShader.replace('#include <begin_vertex>', SWAY);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFx; varying vec3 vJfW; uniform float uKitGlow;\n' + (world ? MAT.GLSL_HORIZON + 'uniform sampler2D uLamps; uniform vec4 uHeightBox; uniform float uNight;\n' : ''))
       .replace('#include <roughnessmap_fragment>', leafMap ? 'float roughnessFactor = 0.8;' : 'float roughnessFactor = mix(0.95, 0.12, vFx.x);')
       .replace('#include <emissivemap_fragment>', `{ float kl = dot(vColor.rgb, vec3(0.3, 0.6, 0.1)); totalEmissiveRadiance += mix(vColor.rgb, vec3(1.7, 0.74, 0.22) * kl, 0.88) * vFx.z * uKitGlow; } // içeriden vuran ampul sarısı` + (world ? `
@@ -231,12 +225,13 @@ export function createFxMaterial(uniforms, leafMap = null) {
       .replace('#include <map_fragment>', `#include <map_fragment>
   { vec2 kpx = vMapUv * vec2(textureSize(map, 0)), kdx = dFdx(kpx), kdy = dFdy(kpx); diffuseColor.a = min(1.0, diffuseColor.a * (1.0 + max(0.0, 0.5 * log2(max(dot(kdx, kdx), dot(kdy, kdy)))) * 0.28)); }`);
   };
-  m.customProgramCacheKey = () => 'kitFx2' + (leafMap ? 'L' : '') + (world ? 'W' : ''); return m;
+  m.customProgramCacheKey = () => 'kitFx3' + (leafMap ? 'L' : '') + (swarm ? 'S' : '') + (world ? 'W' : ''); return m;
 }
-/** Gölge geçişi: salınan bez ve yaprak kendi gölgesinden ayrılmasın. */
-export function createFxDepth(uniforms, leafMap = null) {
-  const m = new THREE.MeshDepthMaterial(leafMap ? { map: leafMap, alphaTest: 0.42 } : {}); m.onBeforeCompile = s => { Object.assign(s.uniforms, uniforms); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFx; uniform float uKitTime;').replace('#include <begin_vertex>', SWAY); };
-  m.customProgramCacheKey = () => 'kitDepth' + (leafMap ? 'L' : ''); return m;
+/** Sürünün gölge geçişi: salınan bez ve yaprak kendi gölgesinden ayrılmasın. */
+export function createFxDepth(uniforms, leafMap, swarm) {
+  const m = new THREE.MeshDepthMaterial(leafMap ? { map: leafMap, alphaTest: 0.42 } : {});
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, uniforms, swarm); s.vertexShader = swarmVertex(s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uKitTime;'), !!leafMap, true); };
+  m.customProgramCacheKey = () => 'kitDepth3' + (leafMap ? 'L' : ''); return m;
 }
 /** Gece katsayısı 0..1 (environment.js yazar). */
 export const nightK = () => MAT.SHARED?.uNight?.value ?? 0;

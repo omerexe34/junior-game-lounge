@@ -40,7 +40,7 @@ def posed(part, rig, pose='atak', L=None, alt=None, geo=('cloth', 'clothB', 'rib
     """Önizleme: parça verilen duruşta (view.render girdisi). L: ayrıntı düzeyi, alt: ikinci biçim adı."""
     v, n, t, m, k = part.arrays()[:5]; uv, bi, bw, fx, alts = part.soft()
     if alt and alt in alts: v, n = alts[alt]
-    if L is not None: t = _simplify(v, n, uv, t[bake.kept(k, L)[t[:, 0]]], L, getattr(part, 'opt', {}).get('scale', 1.0)); u, inv = np.unique(t, return_inverse=True); v, n, m, bi, bw, t = v[u], n[u], m[u], bi[u], bw[u], inv.reshape(-1, 3)
+    if L is not None: t = _simplify(v, n, uv, t[bake.kept(k, L)[t[:, 0]]], L, (lambda q: q[L] if isinstance(q, (list, tuple)) else q)(getattr(part, 'opt', {}).get('scale', 1.0))); u, inv = np.unique(t, return_inverse=True); v, n, m, bi, bw, t = v[u], n[u], m[u], bi[u], bw[u], inv.reshape(-1, 3)
     if pose: v, n = B.skin(v, dense(bi, bw, rig.n), rig.poses[pose], n)
     if geo: _, i = np.unique(np.round(v * 1e5).astype(np.int64), axis=0, return_inverse=True); i = i.reshape(-1); q = np.zeros((i.max() + 1, 3)); q[i] = v; g = B.normals(q, i[t])[i]; k = np.isin(m, [MID[a] for a in geo]) & ((g * n).sum(1) > .2); n = np.where(k[:, None], g, n)  # kumaş: harita yerine ağın kendi kırışığı
     return v, n, t, m
@@ -57,14 +57,14 @@ def calm(a, T, it):
 
 
 def write(path, parts, rig, body=None, meta=None, rays=64, reach=0.14, pose='atak'):
-    """SPart.opt: scale (sadeleştirme payı), floor (en koyu gölge 0..1), calm (gölge yumuşatma turu), alone (gövdeden gölge almaz). parts: ad -> SPart. body: (v, tri) gövde (duruşta gölge düşürür). Ortam gölgesi 'pose' duruşunda hesaplanır."""
+    """SPart.opt: scale (sadeleştirme payı; tek sayı ya da düzey başına dört sayı), floor (en koyu gölge 0..1), calm (gölge yumuşatma turu), alone (gövdeden gölge almaz). parts: ad -> SPart. body: (v, tri) gövde (duruşta gölge düşürür). Ortam gölgesi 'pose' duruşunda hesaplanır."""
     J, Bl, total = {'mats': MATS, 'parts': {}, 'meta': meta or {}}, [], np.zeros(4, int)
     for name, p in parts.items():
         v, n, t, m, k = p.arrays()[:5]; uv, bi, bw, fx, alts = p.soft(); opt = getattr(p, 'opt', {}); sc = opt.get('scale', 1.0)
         q = np.column_stack([np.round(v * 2e5), np.round(n * 60), m, k, np.round(uv * 8192)]).astype(np.int64); _, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True); t = inv.reshape(-1)[t]; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; v, n, m, k, uv, bi, bw, fx = (a[first] for a in (v, n, m, k, uv, bi, bw, fx)); alts = {a: (x[first], y[first]) for a, (x, y) in alts.items()}
         vp, np_ = B.skin(v, dense(bi, bw, rig.n), rig.poses[pose], n); occ = bake.Occluder([(vp, np_, t, m, k)] + ([(body[0], None, body[1])] if body is not None and not opt.get('alone') else [])); lo = v.min(0); s = float((v.max(0) - lo).max()) / 65535 or 1e-9; head = {'o': lo.round(7).tolist(), 's': s, 'x': 1, 'alt': list(alts), 'l': []}; info = []
         for L in range(4):
-            r = _simplify(v, n, uv, t[bake.kept(k, L)[t[:, 0]]], L, sc)
+            r = _simplify(v, n, uv, t[bake.kept(k, L)[t[:, 0]]], L, sc[L] if isinstance(sc, (list, tuple)) else sc)
             if len(r) == 0: head['l'].append(None); info.append(0); continue
             u, iv = np.unique(r, return_inverse=True); r = iv.reshape(-1, 3); ao = np.clip(calm(occ.ao(vp[u], np_[u], rays, reach), r, opt.get('calm', 0)), opt.get('floor', 0.0), 1); raw = np.zeros((len(u), 24), np.uint8); raw[:, :6] = np.round((v[u] - lo) / s).clip(0, 65535).astype('<u2').view(np.uint8).reshape(-1, 6); raw[:, 6] = m[u]; raw[:, 7] = np.round(ao * 255); raw[:, 8:12] = bake.oct_encode(n[u]).astype('<i2').view(np.uint8).reshape(-1, 4)
             raw[:, 12:16] = np.round(np.clip(uv[u], 0, 1) * 65535).astype('<u2').view(np.uint8).reshape(-1, 4); raw[:, 16:20] = bi[u]; raw[:, 20:23] = bw[u, :3]; raw[:, 23] = np.round(np.clip(fx[u], 0, 1) * 255)

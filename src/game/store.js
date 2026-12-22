@@ -16,8 +16,8 @@ export const levelProgress = d => d.level >= MAX_LEVEL ? 1 : (d.xp - xpForLevel(
 export const lira = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' ₺';
 
 const FREE = ITEMS.filter(i => !i.price).map(i => i.id);
-/** İstatistikler. dist ve crashes değerlerini main.js işler, gerisini missions.js. dist m, time/air s, topSpeed km/sa, drop m; kalanlar adet/puan. */
-const STATS = { dist: 0, time: 0, air: 0, drop: 0, topSpeed: 0, combo: 0, combos: 0, tricks: 0, perfect: 0, crashes: 0, transfers: 0, chain: 0, raceWins: 0, zoneWins: 0, deliveries: 0, simitSold: 0, earned: 0, spent: 0 };
+/** İstatistikler. dist ve crashes değerlerini main.js işler, gerisini missions.js. dist m, time/air s, topSpeed km/sa, drop ve stairs m; kalanlar adet/puan. */
+const STATS = { dist: 0, stairs: 0, time: 0, air: 0, drop: 0, topSpeed: 0, combo: 0, combos: 0, tricks: 0, perfect: 0, crashes: 0, transfers: 0, chain: 0, raceWins: 0, zoneWins: 0, deliveries: 0, simitSold: 0, earned: 0, spent: 0 };
 /**
  * assist: sürüş yardımı. controls: dokunmatik düzen ('basit' kendiliğinden pedallar). steerBy: 'cubuk' | 'tus' (sol/sağ düğmesi). hand: zıpla düğmesinin eli.
  * padScale / padAlpha: düğme boyu ve saydamlığı. buzz: titreşim. fps: kare hızı sınırı. autoLevel / autoKey: ölçülen görüntü kademesi ve ölçüldüğü ekran kartı.
@@ -90,6 +90,11 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
     const r = canBuy(id); if (!r.ok) return r;
     const it = byId[id]; data.owned.push(id); data.stats.spent += it.price; money(-it.price, it.name); touch(); bus.emit('buy', { id }); return r;
   }
+  /** Hediye: bedelsiz dolaba girer; o yuvada hâlâ başlangıç parçası varsa hemen takılır. Zaten varsa false. */
+  function gift(id) {
+    const it = Object.hasOwn(byId, id) ? byId[id] : null; if (!it || owned(id)) return false;
+    data.owned.push(id); touch(); bus.emit('gift', { id }); if (!byId[data.loadout[it.slot]]?.price) equip(id); return true;
+  }
   function equip(id) {
     if (!owned(id)) return false; const slot = byId[id].slot; if (data.loadout[slot] === id) return true;
     data.loadout[slot] = id; touch(); bus.emit('equip', { id, slot }); return true;
@@ -116,7 +121,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   w?.addEventListener?.('pagehide', flush);
   globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
-  return { data, buy, canBuy, equip, owned, money, xp, setting, stat, save, touch, reset, xpK: () => levelProgress(data), get persistent() { return !!storage; } };
+  return { data, buy, canBuy, gift, equip, owned, money, xp, setting, stat, save, touch, reset, xpK: () => levelProgress(data), get persistent() { return !!storage; } };
 }
 
 const fmt = (v, d = 0) => v.toFixed(d).replace('.', ',');

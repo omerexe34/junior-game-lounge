@@ -1,0 +1,109 @@
+package com.juniorfreeride.game;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
+import android.os.Build;
+import android.os.VibrationAttributes;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.webkit.JavascriptInterface;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Sayfanın gördüğü window.JFNative. Karşı tarafı ve sözleşmesi: src/core/native.js.
+ * Yöntemler WebView'in kendi iş parçacığında çalışır: arayüze dokunan her şey Host üstünden ana iş parçacığına geçer.
+ */
+final class Bridge {
+    /** Kaydın yedeği ve kabuğun aklında tuttukları. Dosya adı res/xml içindeki yedekleme kurallarında da geçer. */
+    private static final String PREFS = "kayit", JSON = "json", STAMP = "an", FPS = "kareHizi";
+    private static final int MAX_BUZZ_MS = 400;
+
+    interface Host {
+        void onGameReady();
+        void onPlaying(boolean playing);
+        void onFps(String mode);
+        void onExit();
+        void onUpdateWebView();
+        String insets();
+        boolean otherMusic();
+    }
+
+    private final Host host;
+    private final SharedPreferences prefs;
+    private final Vibrator vibrator;
+    private final String version;
+    /** Sayfa her çağrının dönmesini bekler; titreşim servisine giden yol bu yüzden ayrı iş parçacığında yürür, kare gecikmez. */
+    private final ExecutorService buzzer = Executors.newSingleThreadExecutor();
+
+    Bridge(Context context, Host host) {
+        this.host = host;
+        prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        Vibrator v = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
+        vibrator = v != null && v.hasVibrator() ? v : null;
+        version = versionName(context);
+    }
+
+    private static String versionName(Context context) {
+        try { return context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName; }
+        catch (PackageManager.NameNotFoundException e) { return ""; }
+    }
+
+    @JavascriptInterface public void buzz(int ms) {
+        if (vibrator == null || ms <= 0) return;
+        final int length = Math.min(ms, MAX_BUZZ_MS);
+        buzzer.execute(new Runnable() {
+            @Override public void run() { vibrate(length); }
+        });
+    }
+
+    /** Kısa vuruşlar, destekleyen telefonda üreticinin ayarladığı net "tık" ile çalınır. */
+    @SuppressWarnings("deprecation")
+    private void vibrate(int ms) {
+        if (Build.VERSION.SDK_INT < 26) { vibrator.vibrate(ms); return; }
+        VibrationEffect effect = Build.VERSION.SDK_INT >= 29 && ms <= 30
+            ? VibrationEffect.createPredefined(ms <= 12 ? VibrationEffect.EFFECT_TICK : VibrationEffect.EFFECT_CLICK)
+            : VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE);
+        if (Build.VERSION.SDK_INT >= 33) vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA));
+        else vibrator.vibrate(effect, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build());
+    }
+
+    void close() { buzzer.shutdown(); }
+
+    @JavascriptInterface public void exit() { host.onExit(); }
+
+    @JavascriptInterface public String version() { return version; }
+
+    /** Çentik ve sistem çubuklarının payı, CSS pikseli: "üst,sağ,alt,sol". */
+    @JavascriptInterface public String insets() { return host.insets(); }
+
+    @JavascriptInterface public void ready() { host.onGameReady(); }
+
+    @JavascriptInterface public void playing(boolean playing) { host.onPlaying(playing); }
+
+    @JavascriptInterface public void fps(String mode) {
+        prefs.edit().putString(FPS, mode).apply();
+        host.onFps(mode);
+    }
+
+    /** Son seçilen kare hızı: ekran doğru yenileme hızıyla açılır, oyun ölçümünü ona göre yapar. */
+    String lastFps() { return prefs.getString(FPS, "auto"); }
+
+    @JavascriptInterface public boolean otherMusic() { return host.otherMusic(); }
+
+    @JavascriptInterface public void updateWebView() { host.onUpdateWebView(); }
+
+    // --- Kayıt yedeği. Damga (an) hangi kopyanın daha yeni olduğunu söyler; sayı olarak değil metin olarak taşınır. ---
+
+    @JavascriptInterface public void save(String json, String stamp) {
+        if (json == null || json.isEmpty()) return;
+        prefs.edit().putString(JSON, json).putString(STAMP, stamp).apply(); // oyun diski beklemez; sistem uygulama durmadan önce yazmayı bitirir
+    }
+
+    @JavascriptInterface public String load() { return prefs.getString(JSON, ""); }
+
+    @JavascriptInterface public String saved() { return prefs.getString(STAMP, "0"); }
+}

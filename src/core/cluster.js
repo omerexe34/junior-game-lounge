@@ -2,20 +2,38 @@
  * Köşe kümeleyerek sadeleştirme: aynı küçük küpe düşen köşeler tek köşeye toplanır, ezilen üçgenler atılır.
  * Yalnız yeni bir dizin listesi üretir; köşe tamponu, kemikler ve kaplama aynı kalır.
  */
-/** pos: xyz dizisi, idx: üçgen dizinleri, cell: küp kenarı (m), key(v): farklı değerler birleşmez (kemik, renk, yön). */
+/** Sayı anahtarlı özet tablosu (açık adresleme). Map ile aynı işi görür; yükleme sırasında birkaç kat hızlıdır ve çöp bırakmaz. */
+class Table {
+  constructor(n) { let size = 64; while (size < n * 2) size *= 2; this.mask = size - 1; this.keys = new Float64Array(size); this.vals = new Int32Array(size); }
+  /** Anahtarın gözü. vals[göz] sıfırsa anahtar yeni eklenmiştir; değeri çağıran yazar (sıfır olmayan). */
+  slot(k) {
+    const K = this.keys, V = this.vals, m = this.mask; let i = Math.imul(k | 0, 0x9E3779B1) ^ Math.imul((k / 4294967296) | 0, 0x85EBCA6B);
+    i = (i ^ (i >>> 15)) & m; while (V[i] !== 0 && K[i] !== k) i = (i + 1) & m; K[i] = k; return i;
+  }
+}
+
+/** pos: xyz dizisi, idx: üçgen dizinleri, cell: küp kenarı (m), key(v): farklı değerler birleşmez (kemik, renk, yön). Dönen: Uint32Array. */
 export function clusterIndex(pos, idx, cell, key = null) {
-  const id = new Map(), cl = new Map(), sum = [], best = [], bd = [], k = 1 / cell;
-  for (let i = 0; i < idx.length; i++) {
-    const v = idx[i]; if (cl.has(v)) continue; const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], h = ((Math.floor(x * k) + 512) * 1024 + Math.floor(y * k) + 512) * 1024 + Math.floor(z * k) + 512, h2 = key ? h * 0x400000 + key(v) : h;
-    let c = id.get(h2); if (c === undefined) { id.set(h2, c = best.length); best.push(-1); bd.push(1e9); sum.push(0, 0, 0, 0); } cl.set(v, c); sum[c * 4] += x; sum[c * 4 + 1] += y; sum[c * 4 + 2] += z; sum[c * 4 + 3]++;
+  const n = idx.length, k = 1 / cell; if (!n) return new Uint32Array(0);
+  let lo = Infinity, hi = 0; for (let i = 0; i < n; i++) { const v = idx[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+  const of = new Int32Array(hi - lo + 1).fill(-1), order = new Uint32Array(Math.min(n, hi - lo + 1)), sum = new Float64Array(order.length * 4), T = new Table(order.length); let N = 0, m = 0;
+  for (let i = 0; i < n; i++) { // köşeleri kümelere dağıt
+    const v = idx[i]; if (of[v - lo] >= 0) continue; const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
+    const h = ((Math.floor(x * k) + 512) * 1024 + Math.floor(y * k) + 512) * 1024 + Math.floor(z * k) + 512, s = T.slot(key ? h * 0x400000 + key(v) : h); let c = T.vals[s] - 1; if (c < 0) { c = N++; T.vals[s] = N; }
+    of[v - lo] = c; order[m++] = v; sum[c * 4] += x; sum[c * 4 + 1] += y; sum[c * 4 + 2] += z; sum[c * 4 + 3]++;
   }
-  for (const [v, c] of cl) { const n = sum[c * 4 + 3], d = (pos[v * 3] - sum[c * 4] / n) ** 2 + (pos[v * 3 + 1] - sum[c * 4 + 1] / n) ** 2 + (pos[v * 3 + 2] - sum[c * 4 + 2] / n) ** 2; if (d < bd[c]) { bd[c] = d; best[c] = v; } }
-  const out = [], seen = new Set(), N = best.length;
-  for (let i = 0; i < idx.length; i += 3) {
-    const a = cl.get(idx[i]), b = cl.get(idx[i + 1]), c = cl.get(idx[i + 2]); if (a === b || b === c || a === c) continue;
-    const lo = Math.min(a, b, c), r = a === lo ? b * N + c : b === lo ? c * N + a : a * N + b, s = lo + '_' + r; if (seen.has(s)) continue; seen.add(s); out.push(best[a], best[b], best[c]);
+  const best = new Uint32Array(N), bd = new Float64Array(N).fill(1e9); // kümeyi, ağırlık merkezine en yakın köşesi temsil eder
+  for (let i = 0; i < m; i++) {
+    const v = order[i], c = of[v - lo], q = sum[c * 4 + 3], a = pos[v * 3] - sum[c * 4] / q, b = pos[v * 3 + 1] - sum[c * 4 + 1] / q, e = pos[v * 3 + 2] - sum[c * 4 + 2] / q, d = a * a + b * b + e * e;
+    if (d < bd[c]) { bd[c] = d; best[c] = v; }
   }
-  return out;
+  const out = new Uint32Array(n), seen = new Table(n / 3); let w = 0;
+  for (let i = 0; i < n; i += 3) { // ezilen ve yinelenen üçgenler atılır
+    const a = of[idx[i] - lo], b = of[idx[i + 1] - lo], c = of[idx[i + 2] - lo]; if (a === b || b === c || a === c) continue;
+    const l = Math.min(a, b, c), s = seen.slot((l * N + (a === l ? b : b === l ? c : a)) * N + (a === l ? c : b === l ? a : b)); if (seen.vals[s]) continue; seen.vals[s] = 1;
+    out[w++] = best[a]; out[w++] = best[b]; out[w++] = best[c];
+  }
+  return out.slice(0, w);
 }
 /** Kemik (0-255), yön sekizlisi ve kaplama karesinden küme anahtarı; ince levhanın iki yüzü ve doku dikişinin iki yanı birleşmez. */
 export function skinKey(g, facing = true) {

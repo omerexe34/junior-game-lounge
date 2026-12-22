@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { makeLeafCard, makeMacro, makeTexture, makeWater, releaseFields } from './textures.js';
+import { patchLite } from './lite-chunks.js';
+import { packLayer, uberLite } from './lite-uber.js';
 /**
  * Bütün dünya malzemeleri. UV'ler metre cinsindendir; dokunun gerçek boyu `repeat` içindedir. Köşe rengi dokuyu çarpar.
  * Her malzemede iki doku vardır: albedo ve normal (normal.a = pürüzlülük, fazladan doku okuması olmasın diye).
@@ -12,6 +14,7 @@ export const SHARED = {
   uTime: { value: 0 }, uNight: { value: 0 }, uMacro: { value: null }, uWater: { value: null },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunFlat: { value: new THREE.Vector2(0, 1) }, uHorizon: { value: new THREE.Color('#dfe6df') }, uGlow: { value: new THREE.Color('#ffe2ad') }, uGlowK: { value: 0 },
   uLite: { value: 1 }, uHeight: { value: null }, uLamps: { value: null }, uHeightBox: { value: new THREE.Vector4(0, 0, 1, 1) },
+  uGround: { value: null }, uGroundBox: { value: new THREE.Vector4(0, 0, 1, 1) }, // yalnız telefonda: 1 m'lik zemin haritası (lite-ground.js)
 };
 
 /** Ufuk rengi: gökyüzü, deniz, uzak dağlar ve sis aynı fonksiyonu kullanır; böylece birbirine karışırlar. */
@@ -21,14 +24,15 @@ float glowAt( vec3 d ) { float m = dot( d.xz / max( length( d.xz ), 1e-4 ), uSun
 vec3 horizonColor( vec3 d ) { return mix( uHorizon, uGlow, glowAt( d ) ); }
 `;
 
-let chunksReady = false;
+let chunksReady = false, phone = null; // phone: 'low' | 'mid' ise telefon yolu (bkz. lite-chunks.js), değilse masaüstü
+const PHONE_PATH = /[?&]gpu=1/.test(globalThis.location?.search || ''); // geçici: yol bitene kadar yalnız ?gpu=1 ile açılır
 /**
  * three parça düzeltmeleri (yalnız eklemeli):
  *  - FogExp2 burada düz üstel hava perspektifidir (exp(-d·yoğunluk)) ve kameranın uzak düzlemine yaklaşınca tam sise döner; hiçbir şey kesilerek kaybolmaz.
  *  - Gölge: 0. güneş oyuncunun yakınını her karede çizer; yarıçapı negatif olan 1. yönlü ışık "uzak kademe"dir, rengi siyahtır, yalnız gölge haritası kullanılır.
  */
-function patchChunks() {
-  if (chunksReady) return; chunksReady = true; const C = THREE.ShaderChunk;
+function patchChunks(level = null) {
+  if (chunksReady) return; chunksReady = true; phone = PHONE_PATH && (level === 'low' || level === 'mid') ? level : null; const C = THREE.ShaderChunk;
   C.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth; varying float vFogCut;\n#endif';
   C.fog_vertex = `#ifdef USE_FOG
     vFogDepth = - mvPosition.z; vFogCut = 1e6;
@@ -50,6 +54,7 @@ function patchChunks() {
     #endif
     gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, fogFactor );
   #endif`;
+  if (phone) return patchLite(phone === 'mid');
   const call = /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap\[ i \][^;]+;/;
   if (!call.test(C.lights_fragment_begin)) { console.warn('Gölge kademesi bu three sürümüne uymuyor; tek kademe kullanılacak.'); return; }
   C.lights_fragment_begin = C.lights_fragment_begin.replace(call, m => `
@@ -69,6 +74,9 @@ function patchChunks() {
       if ( directionalLightShadow.shadowRadius >= 0. ) { ${m} }
     #endif`);
 }
+
+/** Telefon yolu açık mı? ('low' | 'mid' | null). createMaterials'tan sonra anlamlıdır. */
+export const phonePath = () => phone;
 
 const VERT_PARS = `#ifdef JF_UBER
   flat varying float vJfL; varying vec2 vJfUv;
@@ -107,7 +115,7 @@ void main() {`;
  * sway: rüzgâr (m), leaf, lite: ortam yansımasını atla (telefon) }
  */
 export function worldMaterial(mat, o = {}) {
-  patchChunks(); const D = mat.defines = { ...mat.defines, JF_WORLD: '' };
+  patchChunks(); if (phone) return worldLite(mat, o); const D = mat.defines = { ...mat.defines, JF_WORLD: '' };
   if (o.tri) D.JF_TRI = ''; if (o.sway) D.JF_SWAY = ''; if (o.leaf) D.JF_LEAF = ''; if (o.streak) D.JF_STREAK = ''; if (o.glass) D.JF_GLASS = ''; if (o.glow) D.JF_GLOW = ''; if (o.lite) D.JF_LITE = ''; if (o.crack) D.JF_CRACK = ''; if (o.uber) D.JF_UBER = o.uber.P.length;
   const uJf = { value: new THREE.Vector4(o.var ?? 0.1, o.streak ?? 0, o.warm ?? 0.03, o.triScale ?? 0.25) }, uSway = { value: o.sway || 0 };
   mat.customProgramCacheKey = () => 'jf-dunya';
@@ -206,6 +214,43 @@ export function worldMaterial(mat, o = {}) {
   return mat;
 }
 
+const LITE_PARS = `vec4 jfU; varying vec3 vJfW; uniform sampler2D uMacro, uLamps; uniform float uNight; uniform vec4 uJf, uHeightBox;\nvoid main() {`;
+/** Aynı kaplamanın telefon sürümü: en çok iki ek okuma (ton değişimi, gece lambası); ışık lite-chunks.js'ten gelir. */
+function worldLite(mat, o) {
+  const D = mat.defines = { ...mat.defines, JF_WORLD: '' }; if (o.sway) D.JF_SWAY = ''; if (o.leaf) D.JF_LEAF = ''; if (o.glass) D.JF_GLASS = ''; if (o.glow) D.JF_GLOW = ''; if (o.var !== 0 && phone === 'mid') D.JF_VAR = '';
+  if (o.leaf && o.sway === 0) D.JF_FAR = ''; // rüzgârsız yaprak: uzak ağaç afişi (nature.js)
+  const uJf = { value: new THREE.Vector4(o.var ?? 0.1, o.streak ?? 0, o.warm ?? 0.03, 0) }, uSway = { value: o.sway || 0 }; mat.customProgramCacheKey = () => 'jf-telefon';
+  mat.onBeforeCompile = s => {
+    for (const k in SHARED) if (k[0] === 'u') s.uniforms[k] = SHARED[k]; Object.assign(s.uniforms, { uJf, uSway });
+    s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vJfW; uniform float uTime, uSway; uniform vec4 uJf;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>' + VERT_SWAY).replace('#include <project_vertex>', '#include <project_vertex>' + VERT_POS);
+    s.fragmentShader = s.fragmentShader.replace('void main() {', LITE_PARS).replace('#include <map_fragment>', `#include <map_fragment>
+      jfU = uJf;
+      #if defined( JF_LEAF ) && defined( USE_MAP ) // uzakta yaprak kartı incelip kaybolmasın
+        { vec2 px = vMapUv * vec2( textureSize( map, 0 ) ), dx = dFdx( px ), dy = dFdy( px ); diffuseColor.a = min( 1., diffuseColor.a * ( 1. + max( 0., .5 * log2( max( dot( dx, dx ), dot( dy, dy ) ) ) ) * .28 ) ); }
+      #endif
+      #ifdef JF_VAR
+        { vec4 a = texture2D( uMacro, ( vJfW.xz + vJfW.y * vec2( .61, .37 ) ) * .034 ); diffuseColor.rgb *= 1. + ( ( a.r - .5 ) * 1.1 + ( a.g - .5 ) * .9 ) * jfU.x * vec3( 1. + jfU.z * 4., 1., 1. - jfU.z * 6. ); }
+      #endif`).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+      #ifdef JF_LEAF
+        normal *= faceDirection; if ( normal.y < 0. ) normal.y *= .35; normal = normalize( normal + vec3( 0., .25, 0. ) );
+      #endif`).replace('#include <normal_fragment_maps>', `
+      #ifdef JF_GLASS
+        normal = normalize( normal + ( viewMatrix * vec4( ( texture2D( uMacro, ( vJfW.xz + vJfW.y * .7 ) * .06 ).rga - .5 ) * .07, 0. ) ).xyz );
+      #endif`).replace('#include <emissivemap_fragment>', `
+      #ifdef JF_GLOW
+        totalEmissiveRadiance *= vColor.rgb;
+      #endif
+      if ( uNight > .01 ) {
+        vec4 l = texture2D( uLamps, ( vJfW.xz - uHeightBox.xy ) * uHeightBox.zw ); float h = l.g * 200. - vJfW.y;
+        totalEmissiveRadiance += diffuseColor.rgb * vec3( 2.3, 1.22, .46 ) * l.r * uNight * smoothstep( 9.5, 2., h ) * smoothstep( -1.6, .2, h ) * ( .4 + .6 * max( dot( normal, viewMatrix[ 1 ].xyz ), 0. ) );
+        #ifdef JF_GLASS
+          { float r = texture2D( uMacro, ( vJfW.xz * .6 + vJfW.y * vec2( .9, .5 ) ) * .035 ).a; totalEmissiveRadiance += vec3( 1., .62, .27 ) * smoothstep( .5, .62, r ) * uNight * 1.1; }
+        #endif
+      }`);
+  };
+  return mat;
+}
+
 // ---------------------------------------------------------------- doku nesneleri
 export function dataTexture(data, S, { srgb = false, repeat = null, aniso = 1, layers = 0, clamp = false, height = S } = {}) {
   const t = layers ? new THREE.DataArrayTexture(data, S, height, layers) : new THREE.DataTexture(data, S, height);
@@ -222,7 +267,7 @@ const LOOK = { // var: ton değişimi, rough: pürüz çarpanı, n: normal şidd
 };
 
 export function createMaterials(quality = {}, renderer = null) {
-  patchChunks(); const lite = quality.level === 'low', S = lite ? 256 : 512, aniso = lite ? 2 : Math.min(quality.level === 'high' ? 8 : 4, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4), m = {};
+  patchChunks(quality.level); if (phone) return createLite(quality, renderer); const lite = quality.level === 'low', S = lite ? 256 : 512, aniso = lite ? 2 : Math.min(quality.level === 'high' ? 8 : 4, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4), m = {};
   const macro = makeMacro(256), water = makeWater(256); SHARED.uMacro.value = dataTexture(macro.data, 256); SHARED.uWater.value = dataTexture(water.data, 256, { aniso }); SHARED.uLamps.value ||= dataTexture(new Uint8Array(4), 1, { clamp: true });
   // Arazi ve birleşik malzeme aynı doku dizisini okur; ilk sekiz katman arazininkidir. Tek tek malzemeler ancak istenirse kurulur (vitrin denemeleri, metal, kumaş).
   const LAY = [...GROUND_LAYERS, ...MATERIAL_KEYS.filter(k => LOOK[k] && !GROUND_LAYERS.includes(k) && k !== 'fabric')], n = LAY.length, layerA = new Uint8Array(S * S * 4 * n), layerN = new Uint8Array(S * S * 4 * n), scale = new Float32Array(GROUND_LAYERS.length), P = [], Q = [], layers = {}, px = S * S * 4;
@@ -250,4 +295,31 @@ export function createMaterials(quality = {}, renderer = null) {
   for (const k of ['paint', 'glass', 'emissive', 'foliage', 'leafcard']) m[k].name = k;
   Object.defineProperty(m, 'ground', { value: { albedo, normal, scale, lite } });
   return m;
+}
+
+/** Telefon malzemeleri: yapı ve arazi tek paket doku dizisini okur (lite-uber.js, lite-ground.js), gerisi ışıklı hazır malzemedir. */
+function createLite(quality, renderer) {
+  const mid = phone === 'mid', S = mid ? 512 : 256, m = {}, macro = makeMacro(256), water = makeWater(256), px = S * S * 4, V3 = a => new THREE.Vector3(...a);
+  SHARED.uMacro.value = dataTexture(macro.data, 256); SHARED.uWater.value = dataTexture(water.data, 256, { aniso: Math.min(mid ? 4 : 2, renderer?.capabilities?.getMaxAnisotropy?.() ?? 1) }); SHARED.uLamps.value ||= dataTexture(new Uint8Array(4), 1, { clamp: true });
+  const names = [...GROUND_LAYERS, ...MATERIAL_KEYS.filter(k => LOOK[k] && !GROUND_LAYERS.includes(k) && k !== 'fabric')], n = names.length, data = new Uint8Array(px * (n + 1)), P = [], T = [], C = [], layers = {}, ground = [];
+  names.forEach((k, i) => {
+    const o = LOOK[k], t = makeTexture(k, S), c = packLayer(t.albedo, t.normal, data, i * px), r = 1 / t.metres[0]; layers[k] = i;
+    P.push(new THREE.Vector4(r, o.n, o.var ?? 0.1, 1 / t.metres[1])); T.push(new THREE.Vector2(o.var ?? 0.1, o.streak ?? 0)); C.push(V3(c.c0), V3(c.c1)); if (i < GROUND_LAYERS.length) ground.push({ name: k, scale: r, n: o.n, ...c });
+  });
+  layers.paint = n; for (let i = n * px; i < data.length; i += 4) { data[i] = 255; data[i + 2] = data[i + 3] = 128; } // boya: düz beyaz katman
+  P.push(new THREE.Vector4(0, 0, 0, 0)); T.push(new THREE.Vector2(0, 0)); C.push(V3([1, 1, 1]), V3([1, 1, 1]));
+  const detail = dataTexture(data, S, { layers: n + 1, aniso: mid ? Math.min(2, renderer?.capabilities?.getMaxAnisotropy?.() ?? 1) : 1 });
+  const uber = uberLite({ detail, P, T, C, mid, shared: SHARED }); uber.userData.layers = layers; uber.userData.phone = { wrap: names.filter(k => LOOK[k].tri) }; Object.defineProperty(m, 'uber', { value: uber });
+  const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
+  // Tek tek döşenen malzemeler oyunda yalnız kumaş için kurulur; ötekiler vitrin denemeleri içindir
+  for (const k of [...names, 'fabric']) Object.defineProperty(m, k, { enumerable: true, configurable: true, get() {
+    const o = LOOK[k], t = makeTexture(k, S), v = worldLite(std({ name: k, map: dataTexture(t.albedo, S, { srgb: true, repeat: t.metres }), roughness: 0.9, metalness: o.metalness || 0, side: o.side ?? THREE.FrontSide }), o); releaseFields(); Object.defineProperty(m, k, { value: v, enumerable: true }); return v;
+  } });
+  m.paint = worldLite(std({ roughness: 0.42, metalness: 0.02 }), { var: 0 });
+  m.glass = worldLite(std({ color: '#86a0ab', roughness: 0.06, metalness: 0.55 }), { var: 0, glass: true });
+  m.emissive = worldLite(std({ color: '#fff3d8', roughness: 0.75, emissive: '#ffd08a' }), { var: 0, glow: true }); SHARED.emissive = m.emissive;
+  m.foliage = worldLite(std({ roughness: 0.85 }), { var: 0.22, warm: 0.05, sway: 0.02 });
+  const L = makeLeafCard(S); m.leafcard = worldLite(std({ map: dataTexture(L.albedo, S, { srgb: true }), alphaTest: 0.42, roughness: 1, side: THREE.DoubleSide }), { var: 0.18, warm: 0.05, leaf: true, sway: 0.045 });
+  releaseFields(); for (const k of ['paint', 'glass', 'emissive', 'foliage', 'leafcard']) m[k].name = k;
+  Object.defineProperty(m, 'ground', { value: { lite: true, phone, detail, layers: ground, macro } }); return m;
 }

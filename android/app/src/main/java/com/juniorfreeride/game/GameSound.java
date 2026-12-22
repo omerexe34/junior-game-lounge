@@ -1,0 +1,88 @@
+package com.juniorfreeride.game;
+
+import android.app.Activity;
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.os.Build;
+import android.os.SystemClock;
+
+/** Ses odağı: müzik dinleyenin müziği kesilmez, telefon çalınca oyun susar, sonra geri açılır. */
+final class GameSound implements AudioManager.OnAudioFocusChangeListener {
+    interface Listener {
+        void onSilenced(boolean silent);
+    }
+
+    /** Oyunun kendi sesi arkaya geçince bu kadar sürede susar; daha erken bakılırsa başkasının müziği sanılır. */
+    private static final long FADE_MS = 1500;
+
+    private final AudioManager audio;
+    private final Listener listener;
+    private boolean focused, silenced;
+    private long stoppedAt = -FADE_MS;
+    private volatile boolean otherMusic;
+    private AudioFocusRequest request;
+
+    GameSound(Activity activity, Listener listener) {
+        this.listener = listener;
+        audio = (AudioManager) activity.getSystemService(Context.AUDIO_SERVICE);
+        activity.setVolumeControlStream(AudioManager.STREAM_MUSIC); // ses tuşları her zaman oyunun sesini ayarlar
+    }
+
+    /** Uygulama öne geldi. Oyunun kendi sesi bu anda kapalıdır, duyulan müzik başkasınındır. */
+    void start() {
+        if (SystemClock.elapsedRealtime() - stoppedAt >= FADE_MS) otherMusic = audio.isMusicActive();
+        if (!focused && !otherMusic && !ask()) { silence(true); return; } // telefon görüşmesi sürüyor
+        silence(false);
+    }
+
+    /** Oyuncu sürüşe döndü: ses bu arada susturulduysa geri aç. */
+    void wake() {
+        if (silenced) start();
+    }
+
+    /** Uygulama arkaya geçti; sayfa kendi sesini gizlenince durdurur. */
+    @SuppressWarnings("deprecation")
+    void stop() {
+        if (focused) {
+            if (Build.VERSION.SDK_INT >= 26) audio.abandonAudioFocusRequest(request);
+            else audio.abandonAudioFocus(this);
+        }
+        focused = false;
+        stoppedAt = SystemClock.elapsedRealtime();
+    }
+
+    /** Başka bir uygulama müzik çalıyor mu? Sayfanın iş parçacığından okunur. */
+    boolean otherMusic() { return otherMusic; }
+
+    @SuppressWarnings("deprecation")
+    private boolean ask() {
+        int answer;
+        if (Build.VERSION.SDK_INT >= 26) {
+            if (request == null) {
+                request = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setOnAudioFocusChangeListener(this)
+                    .build();
+            }
+            answer = audio.requestAudioFocus(request);
+        } else {
+            answer = audio.requestAudioFocus(this, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+        }
+        focused = answer == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        return focused;
+    }
+
+    @Override public void onAudioFocusChange(int change) {
+        if (change == AudioManager.AUDIOFOCUS_GAIN) silence(false);
+        else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) silence(true); // bitince GAIN gelir
+        else if (change == AudioManager.AUDIOFOCUS_LOSS) { focused = false; silence(true); } // oyuncu sürüşe dönünce wake()
+    }
+
+    private void silence(boolean on) {
+        if (on == silenced) return;
+        silenced = on;
+        listener.onSilenced(on);
+    }
+}

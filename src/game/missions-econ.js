@@ -36,6 +36,12 @@ export function medalPay(table, medal, prev, runs, scale = 1) {
 }
 /** Uzun yarış daha çok öder: 50 sn altın süresi = 1. */
 export const raceScale = r => clamp((r.times?.gold || 50) / 50, 0.7, 1.8);
+/** Yardım düzeyine göre madalya eşiği çarpanları: süreler uzar, puanlar düşer. Yarış altını hep aynı altın; kolayda zincir kopmadığı için bölge altını biraz yükselir. */
+export const EASE = {
+  kolay: { race: { gold: 1, silver: 1.12, bronze: 1.5 }, zone: { gold: 1.3, silver: 0.8, bronze: 0.55 } },
+  normal: { race: { gold: 1, silver: 1.05, bronze: 1.15 }, zone: { gold: 1, silver: 0.95, bronze: 0.8 } },
+  pro: { race: { gold: 1, silver: 1, bronze: 1 }, zone: { gold: 1, silver: 1, bronze: 1 } },
+};
 export const raceMedal = (times, t) => (t <= times.gold ? 3 : t <= times.silver ? 2 : t <= times.bronze ? 1 : 0);
 export const zoneMedal = (target, s) => (s >= target.gold ? 3 : s >= target.silver ? 2 : s >= target.bronze ? 1 : 0);
 
@@ -67,4 +73,4 @@ export function deliveryPay(plan, given, left) {
 /** Altın simit: her biri + her onuncuda ikramiye + hepsinde büyük ödül. found: bununla birlikte toplam. */
 export const simitPay = (found, total) => SIMIT_PAY.each + (found % 10 === 0 ? SIMIT_PAY.tenth : 0) + (found === total ? SIMIT_PAY.all : 0);
 /** Seviye atlayınca gelen sponsor zarfı. */
-export const levelGift = l => 60 * l;
+export const levelGift = l => 100 * l;

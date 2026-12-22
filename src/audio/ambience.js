@@ -5,12 +5,13 @@ const box = (v, a, b, s) => smooth(a - s, a + s, v) * (1 - smooth(b - s, b + s, 
 
 export function createAmbience(M) {
   const L = (n, o) => M.loop(n, 'amb', o), sea = L('sea', { type: 'lowpass', f: 3000 }), town = L('town', { type: 'lowpass', f: 1400 }), trees = L('trees'), cicada = L('cicada'), cicada2 = L('cicada', { type: 'bandpass', f: 5200, q: 1.2 }), cricket = L('cricket');
-  const T = { marti: 2, kopek: 9, horoz: 14, serce: 1.5, kasik: 2, tavla: 5 }, R = Math.random; let t = 0;
+  const T = { marti: 2, kopek: 9, horoz: 14, serce: 1.5, kasik: 2, tavla: 5 }, R = Math.random; let t = 0, wait = 1, was = false;
   const every = (k, dt, on, a, b, fn) => { if (!on) return; if ((T[k] -= dt) < 0) { T[k] = a + R() * (b - a); fn(); } };
   const one = (n, g, wet, r = 0.08) => M.hit('amb', n, g * (0.6 + R() * 0.4), 1 - r + R() * 2 * r, 0, R() * 1.6 - 0.8, wet);
   return {
     /** Doğrulama için son karışım. */ mix: { coast: 0, town: 0, wild: 0, day: 1 },
     update(dt, x, y, z, hour, on) {
+      wait += dt; if (wait < 0.1 && on === was) return; dt = wait; wait = 0; was = on; // çevre sesi ağır değişir: saniyede 10 kez yeter
       t += dt; const m = this.mix, day = smooth(5.6, 7.4, hour) * (1 - smooth(19, 20.6, hour)), eve = Math.max(1 - day, smooth(18.2, 19.8, hour)), coast = m.coast = smooth(70, 178, z) * (1 - smooth(30, 60, y)), inTown = m.town = box(x, -128, 128, 22) * box(z, -118, 178, 16), wild = m.wild = Math.max(smooth(-125, -190, z), smooth(-140, -178, x), 0.6 * smooth(140, 175, x)); m.day = day;
       const k = on ? 1 : 0, slow = 0.4, puff = 0.75 + 0.25 * Math.sin(t * 0.23) * Math.sin(t * 0.071 + 1);
       sea.set(k * (0.05 + 0.75 * coast * coast) * (z > 40 ? 1 : 0.5), 1, 700 + 3300 * coast, slow); town.set(k * inTown * (0.05 + 0.2 * day) * (1 - 0.4 * coast), 1, 700 + 900 * inTown, slow);

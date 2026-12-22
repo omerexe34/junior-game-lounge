@@ -1,0 +1,84 @@
+# GitHub'da her değişiklikte denetler ve telefona kurulabilen APK'yı üretir. Burada durduğu sürece çalışmaz: açmak için
+# bu dosyayı .github/workflows/android.yml olarak kopyala. APK, çalışmanın sayfasında "Artifacts" altında çıkar.
+#
+# Deneme APK'sı her çalışmada yeni bir anahtarla imzalanır: üstüne kurulmaz, telefon önce eskisini kaldırmanı ister. Hep aynı anahtarla
+# imzalanmış APK ve Google Play paketi (AAB) için depo ayarlarına (Settings > Secrets and variables > Actions) şunları ekle:
+#   ANDROID_KEYSTORE           anahtar dosyasının base64 hali (base64 -w0 junior-freeride-yayin.jks)
+#   ANDROID_KEYSTORE_PASSWORD  anahtar dosyasının parolası        ANDROID_KEY_ALIAS  anahtarın adı
+name: Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Başka depodan gelen isteklerde gizli değerler boştur: yayın adımları kendiliğinden atlanır
+      KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Oyunu derle ve denetle
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Deneme APK'sı
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: junior-freeride-deneme
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Yayın APK'sı ve AAB
+        if: env.KEYSTORE != ''
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/yayin.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/yayin.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEYSTORE_PASSWORD" > keystore.properties
+          ./gradlew assembleRelease bundleRelease
+
+      - uses: actions/upload-artifact@v7
+        if: env.KEYSTORE != ''
+        with:
+          name: junior-freeride-yayin
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f "$RUNNER_TEMP/yayin.jks" android/keystore.properties

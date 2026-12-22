@@ -1,42 +1,137 @@
-// Bütün arayüz ekranları: --views 12. Boyut 900'den darsa dokunmatik sayılır. VIEWS sırası rapordaki sırayla aynıdır.
-import css from '../src/ui/style.css';
+// Arayüzün bütün görünümleri: sahte dünya, gerçek kayıt ve görevler. dev/ui-tour.mjs her görünümü ?v=ad&dokun=1 ile açar.
+// Hızlıdır (oyun dünyası kurulmaz); dokunuş ve sürüş denemesi için dev/ui-touch.mjs gerçek oyunu kullanır.
+import * as THREE from 'three';
 import { createBus } from '../src/core/events.js';
 import { createStore } from '../src/game/store.js';
 import { createMissions } from '../src/game/missions.js';
+import { ITEMS, byId } from '../src/data/catalog.js';
 import { createUI } from '../src/ui/ui.js';
 import { createShowroom } from '../src/ui/showroom.js';
 import { stubWorld, stubGround, stubMap, stubScene } from './ui-stub.js';
 
-const VIEWS = ['title', 'ride', 'air', 'bank', 'pause', 'settings', 'keys', 'shop', 'gear', 'map', 'missions', 'transfers', 'walk', 'crash', 'loading', 'garage', 'goals', 'lost'];
-export default async function ({ scene, camera, renderer, view, size }) {
-  const only = new URLSearchParams(location.search).get('v'), name = VIEWS[(window.__offset || 0) + view] || only, touch = size[0] < 900;
-  const st = document.createElement('style'); st.textContent = `@font-face{font-family:'Asap Condensed';font-weight:500;src:local('Asap Condensed Medium')}@font-face{font-family:'Asap Condensed';font-weight:700;src:local('Asap Condensed Bold')}` + css; document.head.append(st);
-  const app = document.createElement('div'); app.id = 'app'; const root = document.createElement('div'); root.id = 'ui'; document.body.append(app); app.append(renderer.domElement, root);
-  stubScene(scene, camera); renderer.render(scene, camera); await document.fonts.ready;
-  const bus = createBus(), store = createStore(bus, { storage: null }), world = stubWorld(), missions = createMissions({ world, ground: stubGround(), store, bus, touch });
-  const D = store.data; D.money = 12480; D.xp = 6900; D.level = 5; D.owned.push('keci', 'he_yarim', 'ar_yelek', 'ti_dirt'); D.loadout.helmet = 'he_yarim'; for (let i = 0; i < 6; i++) D.done['tr' + i * 2] = 1; D.best.r0 = 58.4; D.best.r2 = 71.2; D.best.z0 = 4820; D.found = [1, 4, 7, 9, 15]; D.done.tutorial = name === 'ride' ? 3 : 99; Object.assign(D.stats, { dist: 48210, time: 8230, air: 2.31, topSpeed: 58, combo: 8450, transfers: 21, perfect: 34, crashes: 51, drop: 6.4 });
-  const input = { touch: {}, press() {}, addLook() {} }, noop = () => {}, log = n => (...a) => console.log('[eylem]', n, JSON.stringify(a));
-  const actions = { play: noop, resume: noop, respawn: noop, setMarker: noop, gotoMarker: noop, markAt: log('markAt'), clearMarker: noop, travel: noop, startMission: noop, abortMission: noop, preview: noop, focus: noop, drag: noop, zoom: noop, inset: log('inset') };
-  const warm = { pos: { x: 10, y: 38, z: -40 }, mode: 'ride', speed: 5, vel: { y: 0 } }; missions.update(0.016, warm); missions.update(2, warm); D.money = 12480; D.xp = 6900; D.level = 5; // kilometre taşları önceden ödensin
-  let room = null; if (/^(shop|gear|garage)$/.test(name)) { room = createShowroom({ renderer, quality: { level: 'high' } }); room.resize(size[0], size[1]); Object.assign(actions, { preview: l => room.setLoadout(l || D.loadout), focus: s => room.focus(s), inset: o => room.setInset(o) }); }
-  const ui = createUI({ root, store, bus, input, actions, missions, world, map: stubMap(), touch });
-  const hud = { mode: 'ride', speed: 34, grounded: true, airborne: false, airTime: 0, combo: { items: [], total: 0, mult: 1, lifeK: 0 }, live: null, money: D.money, level: 5, xpK: 0.38, zone: '', prompt: null, objective: null, player: { x: 10, y: 38, z: -40, yaw: 0.35 }, blips: [], charge: 0, camYaw: 0.35, touch, marker: null, canDismount: false };
-  const P = { pos: hud.player, mode: 'ride', speed: 5, vel: { y: 0 } }; missions.update(0.016, P); missions.update(2, P); hud.objective = missions.hud(); hud.blips = missions.blips();
-  const items = [{ name: 'Tailwhip' }, { name: '360' }, { name: 'Kuyulu Çıkmaz' }], run = (n, ms = 40) => new Promise(r => { let i = 0; const t = setInterval(() => { ui.update(hud); if (++i >= n) { clearInterval(t); r(); } }, ms); });
-  ui.update(hud);
-  if (name === 'title') ui.open('title');
-  if (name === 'ride') { hud.zone = 'Yukarı Mahalle'; hud.charge = 0.6; hud.prompt = { text: 'Dükkâna gir' }; hud.marker = { x: 30, z: 0 }; }
-  if (name === 'air') { missions.start('z0'); missions.update(0.1, P); hud.objective = missions.hud(); Object.assign(hud, { grounded: false, airborne: true, airTime: 1.4, live: ['Backflip', 'Superman'], combo: { items: [{ name: 'Merdiven' }], total: 145, mult: 1, lifeK: 0.5 } }); }
-  if (name === 'bank' || name === 'lost') { hud.combo = { items, total: 1240, mult: 2.5, lifeK: 0.6 }; bus.emit('transfer', { name: 'Kuyulu Çıkmaz', reward: 390, first: true }); bus.emit('toast', { text: 'Altın simit 6/30', sub: '+75 ₺', kind: 'good' }); bus.emit('toast', { text: 'İnmek için yavaşla' }); bus.emit('money', { amount: 390 }); }
-  if (name === 'walk') { hud.mode = 'walk'; hud.speed = 9; hud.canDismount = true; bus.emit('mission', { state: 'win', name: 'Kasaba inişi', medal: 'gold', time: 51.3, reward: 1100 }); bus.emit('toast', { text: 'Kasaba inişi', sub: 'Yeni rekor, 7,1 sn', kind: 'good' }); }
-  if (name === 'crash') { hud.mode = 'crash'; bus.emit('mission', { state: 'fail', name: 'Yukarı Çeşme' }); bus.emit('toast', { text: 'Yukarı Çeşme', sub: '820 puan. Bronz için 1.500 gerek', kind: 'bad' }); bus.emit('toast', { text: 'Ön teker saplandı', kind: 'bad' }); }
-  if (name === 'pause') { hud.marker = { x: 30, z: 0 }; ui.open('pause'); } if (name === 'settings') ui.open('settings'); if (name === 'keys') ui.open('settings', 'keys');
-  if (name === 'shop' || name === 'gear') { ui.open('shop'); await run(2); const click = q => document.querySelector('.shop:not([hidden]) ' + q).click(); if (name === 'gear') { click('.tab[data-g=koruma]'); await run(2); click('.card:nth-child(5)'); } else click('.card:nth-child(4)'); }
-  if (name === 'garage') ui.open('garage'); if (name === 'map') ui.open('map', { id: 'r0', x: 10, z: -120 }); if (name === 'missions') ui.open('missions'); if (name === 'transfers') ui.open('missions', 'transfer'); if (name === 'goals') ui.open('missions', 'goals'); if (name === 'loading') ui.loading(0.55, 'Merdivenler diziliyor');
-  await run(name === 'bank' || name === 'lost' ? 8 : 22);
-  if (name === 'bank' || name === 'lost') { hud.combo = { items: [], total: 0, mult: 1 }; bus.emit('combo', { items, total: 3100, mult: 2.5, state: name }); await run(name === 'lost' ? 22 : 14); }
-  if (room) { for (let i = 0; i < 160; i++) room.update(1 / 30); room.render(); }
-  // Taşma denetimi
-  const W = innerWidth, H = innerHeight; for (const e of document.querySelectorAll('.ui button, .hud *, .ui h2, .ui h3')) { const r = e.getBoundingClientRect(); if (r.width && getComputedStyle(e).visibility !== 'hidden' && !e.closest('.scroll') && !e.closest('.mini') && (r.right > W + 1 || r.left < -1 || r.bottom > H + 1 || r.top < -1)) console.log('[taşma]', e.className || e.tagName, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)); if (e.tagName === 'BUTTON' && r.width && touch && (r.height < 43.5 || r.width < 43.5)) console.log('[küçük hedef]', e.className, e.textContent, Math.round(r.width) + 'x' + Math.round(r.height)); }
-  return { render() { if (room) room.render(); else renderer.render(scene, camera); } };
+const Q = new URLSearchParams(location.search), touch = Q.get('dokun') === '1', LEARNED = { ip_yon: 1, ip_zipla: 1, ip_hareket: 1 };
+const items = [{ name: 'Tailwhip' }, { name: '360' }, { name: 'Kuyulu Çıkmaz' }];
+const click = q => document.querySelector('.screen:not([hidden]) ' + q).click();
+
+/** Her görünüm: hud alanlarını ve ekranı kurar. e = { ui, hud, bus, store, missions, P, run } */
+export const VIEWS = {
+  title: e => e.ui.open('title'),
+  ilk: e => { for (const k in LEARNED) delete e.store.data.done[k]; },
+  ride: e => { e.bus.emit('ui', {}); Object.assign(e.hud, { charge: 0.6, prompt: { text: 'Dükkâna gir' }, marker: { x: 30, y: 0, z: 0 } }); },
+  zone: e => { e.hud.zone = 'Yukarı Mahalle'; e.hud.stuck = true; },
+  hint: e => { e.hud.hint = { text: 'Basılı tut, basamağın ucunda bırak', icon: 'jump' }; },
+  trial: e => { e.hud.trial = { id: 'keci', left: 151 }; e.hud.prompt = { text: 'Hatice Teyze’nin siparişini al' }; },
+  air: e => {
+    e.missions.start('z0'); e.missions.update(0.1, e.P); e.hud.objective = e.missions.hud();
+    Object.assign(e.hud, { grounded: false, airborne: true, airTime: 1.4, live: ['Backflip', 'Superman'], combo: { items: [{ name: 'Merdiven' }], total: 145, mult: 1, lifeK: 0.5 } });
+  },
+  klasik: e => { e.set('controls', 'klasik'); e.hud.charge = 1; },
+  klasikhava: e => { e.set('controls', 'klasik'); Object.assign(e.hud, { grounded: false, airborne: true, airTime: 1 }); },
+  oklar: e => { e.set('steerBy', 'tus'); e.set('hand', 'sol'); },
+  bank: e => combo(e, 'bank'), lost: e => combo(e, 'lost'),
+  walk: e => {
+    Object.assign(e.hud, { mode: 'walk', speed: 9, canDismount: true }); e.bus.emit('mission', { state: 'win', name: 'Kasaba inişi', medal: 'gold', time: 51.3, reward: 1100 });
+    e.bus.emit('toast', { text: 'Kasaba inişi', sub: 'Yeni rekor, 7,1 sn', kind: 'good' });
+  },
+  crash: e => {
+    e.hud.mode = 'crash'; e.bus.emit('mission', { state: 'fail', name: 'Yukarı Çeşme' }); e.bus.emit('toast', { text: 'Yukarı Çeşme', sub: '820 puan. Bronz için 1.500 gerek', kind: 'bad' });
+    e.bus.emit('toast', { text: 'Ön teker saplandı', sub: touch ? 'Zıpla ile hemen kalk' : 'Boşluk ile hemen kalk', kind: 'bad' });
+  },
+  count: e => e.bus.emit('countdown', { n: 3 }),
+  pause: e => { e.hud.marker = { x: 30, z: 0 }; e.ui.open('pause'); },
+  quick: e => { e.marker = { x: 60, y: 0, z: 40, yaw: 0 }; e.ui.open('quick'); },
+  settings: e => e.ui.open('settings', 'ride'), ctl: e => e.ui.open('settings', 'keys'), audio: e => e.ui.open('settings', 'audio'),
+  view: e => { e.ui.open('settings', 'view'); click('.pane:not([hidden]) .seg:nth-child(2)'); },
+  save: e => { e.ui.open('settings', 'save'); click('.pane:not([hidden]) .btn'); },
+  shop: async e => { e.ui.open('shop'); await e.run(2); click('.gtab'); await e.run(2); click('.card:nth-of-type(6)'); },
+  gear: async e => { e.ui.open('shop'); await e.run(2); click('.gtab[data-g=koruma]'); await e.run(2); click('.card:nth-child(5)'); },
+  garage: e => e.ui.open('garage'),
+  map: e => e.ui.open('map', { id: 'r0', x: 10, z: -120 }),
+  missions: e => e.ui.open('missions'), transfers: e => e.ui.open('missions', 'transfer'), simit: e => e.ui.open('missions', 'simit'), goals: e => e.ui.open('missions', 'goals'),
+  loading: e => e.ui.loading(0.55, 'Merdivenler diziliyor'),
+};
+async function combo(e, state) {
+  e.hud.combo = { items, total: 1240, mult: 2.5, lifeK: 0.6 }; e.bus.emit('transfer', { name: 'Kuyulu Çıkmaz', reward: 390, first: true });
+  e.bus.emit('toast', { text: 'Altın simit 6/30', sub: '+75 ₺', kind: 'good' }); e.bus.emit('toast', { text: 'İnmek için yavaşla' }); e.bus.emit('money', { amount: 390 }); await e.run(8);
+  e.hud.combo = { items: [], total: 0, mult: 1 }; e.bus.emit('combo', { items, total: 3100, mult: 2.5, state }); await e.run(state === 'lost' ? 8 : 10);
 }
+
+/** Katalog büyüyünce de sığmalı: eksikse 14 bisiklete tamamlar. Aralarında önü 29, arkası 27,5 olanlar da var. */
+const EXTRA = [
+  ['Yörük 29', 'Dağ hardtail', { wheelR: 0.37, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false }],
+  ['Kaçkar Karbon', 'Enduro karbon', { wheelR: 0.37, wheelRr: 0.352, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true }],
+  ['Şahin Freeride', 'Freeride', { wheelR: 0.352, hta: 63.8, travelF: 0.18, travelR: 0.18, fork: 'single', shock: true }],
+  ['Yıldırım DH Karbon', 'Downhill', { wheelR: 0.37, wheelRr: 0.352, hta: 62.5, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true }],
+  ['Lodos Enduro', 'Enduro', { wheelR: 0.37, hta: 64, travelF: 0.17, travelR: 0.16, fork: 'single', shock: true }],
+  ['Perende', 'Slopestyle', { wheelR: 0.338, hta: 68.5, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true }],
+];
+function moreBikes(n = 14) {
+  const base = ITEMS.filter(i => i.slot === 'bike');
+  for (let k = 0; k < n - base.length; k++) {
+    const [name, type, geo] = EXTRA[k % EXTRA.length], from = base[(k * 3 + 1) % base.length];
+    const b = { ...from, id: 'ek' + k, name, type, geo: { ...from.geo, ...geo }, price: 9000 + k * 7300, level: 2 + k }; ITEMS.splice(base.length, 0, b); byId[b.id] = b;
+  }
+}
+
+async function start() {
+  const name = Q.get('v') || 'ride', size = [innerWidth, innerHeight], root = document.querySelector('#ui'), canvas = document.querySelector('#game');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setSize(...size, false); renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, size[0] / size[1], 0.05, 2000); stubScene(scene, camera); await document.fonts.ready;
+  const bus = createBus(), store = createStore(bus, { storage: null }), world = stubWorld(), missions = createMissions({ world, ground: stubGround(), store, bus, touch }), D = store.data;
+  D.owned.push('keci', 'he_yarim', 'ar_yelek', 'ti_dirt'); D.loadout.helmet = 'he_yarim'; for (let i = 0; i < 6; i++) D.done['tr' + i * 2] = 1;
+  Object.assign(D.best, { r0: 58.4, r2: 71.2, z0: 4820 }); D.found = [1, 4, 7, 9, 15]; Object.assign(D.done, LEARNED, { tutorial: /^(ride|ilk)$/.test(name) ? 1 : 99 });
+  Object.assign(D.stats, { dist: 48210, time: 8230, air: 2.31, topSpeed: 58, combo: 8450, transfers: 21, perfect: 34, crashes: 51, drop: 6.4 }); moreBikes();
+  const P = { pos: { x: 10, y: 38, z: -40 }, mode: 'ride', speed: 5, vel: { y: 0 } }; missions.update(0.016, P); missions.update(2, P); Object.assign(D, { money: 12480, xp: 6900, level: 5 }); // kilometre taşları önceden ödensin
+
+  const input = { touch: {}, press() {}, addLook() {} }, e = { bus, store, missions, P, marker: null, set: (k, v) => store.setting(k, v) }, actions = { get marker() { return e.marker; }, get trial() { return null; }, tryBike() {} };
+  for (const k of ['play', 'resume', 'respawn', 'setMarker', 'gotoMarker', 'markAt', 'clearMarker', 'travel', 'startMission', 'abortMission', 'preview', 'focus', 'drag', 'zoom', 'inset', 'title', 'endTry']) actions[k] = () => {};
+  let room = null; if (/^(shop|gear|garage)$/.test(name)) {
+    room = createShowroom({ renderer, quality: { level: 'low' } }); room.resize(...size); Object.assign(actions, { preview: l => room.setLoadout(byId[l?.bike]?.id.startsWith('ek') ? D.loadout : l || D.loadout), focus: s => room.focus(s), inset: o => room.setInset(o) });
+  }
+  const ui = e.ui = createUI({ root, store, bus, input, actions, missions, world, map: stubMap(), touch }); if (Q.get('kabuk') === '1') ui.native = { present: true, version: '2.0.0', buzz() {}, exit() {} };
+  const hud = e.hud = {
+    mode: 'ride', speed: 34, grounded: true, airborne: false, airTime: 0, combo: { items: [], total: 0, mult: 1, lifeK: 0 }, live: null, money: D.money, level: 5, xpK: 0.38, zone: '', prompt: null,
+    objective: missions.hud(), player: { x: 10, y: 38, z: -40, yaw: 0.35 }, blips: missions.blips(), charge: 0, camYaw: 0.35, touch, marker: null, canDismount: false, trial: null, hint: null, stuck: false,
+  };
+  const run = e.run = (n, ms = 40) => new Promise(r => { let i = 0; const t = setInterval(() => { ui.update(hud); if (++i >= n) { clearInterval(t); r(); } }, ms); });
+  ui.update(hud); await run(2); await VIEWS[name](e); await run(name === 'bank' || name === 'lost' ? 2 : 14);
+  if (room) { for (let i = 0; i < 90; i++) room.update(1 / 30); room.render(); } else renderer.render(scene, camera);
+}
+
+/** Taşan, kırpılan, küçük kalan ve üst üste binen parçalar. */
+window.__denetle = () => {
+  const W = innerWidth, H = innerHeight, out = new Set(), shown = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width && r.height && s.visibility !== 'hidden' && +s.opacity > 0 && r; };
+  for (const e of document.querySelectorAll('.ui *')) {
+    if (e.closest('svg,.pscreen,.namesign,.tips') || e.tagName === 'CANVAS') continue; const r = shown(e); if (!r) continue; const cs = getComputedStyle(e), sc = e.closest('.scroll'), id = `${e.className || e.tagName} "${e.textContent.trim().slice(0, 26)}"`;
+    const own = [...e.childNodes].some(c => c.nodeType === 3 && c.data.trim()); if (!own && e.tagName !== 'BUTTON') continue; if (cs.position === 'absolute' && r.width <= 1.5) continue;
+    if (!sc && (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1)) out.add(`[taşma] ${id} ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
+    if (sc && sc.scrollWidth <= sc.clientWidth + 1 && r.right > sc.getBoundingClientRect().right + 2) out.add(`[yan taşma] ${id}`);
+    const wide = getComputedStyle(e, '::after'); if (e.scrollWidth > e.clientWidth + 1 && e.clientWidth && cs.display !== 'inline' && own && wide.position !== 'absolute') out.add(`[kırpık] ${id} ${e.scrollWidth}>${e.clientWidth}`);
+    if (own && parseFloat(cs.fontSize) < 13) out.add(`[küçük yazı] ${id} ${cs.fontSize}`);
+    if (e.tagName === 'BUTTON' && touch) { const a = getComputedStyle(e, '::after'), p = a.content !== 'none' && a.position === 'absolute' ? [-parseFloat(a.left) - parseFloat(a.right) || 0, -parseFloat(a.top) - parseFloat(a.bottom) || 0] : [0, 0]; const w = r.width + Math.max(0, p[0]), h = r.height + Math.max(0, p[1]); if (Math.min(w, h) < 43.5) out.add(`[küçük hedef] ${id} ${w.toFixed(0)}x${h.toFixed(0)}`); }
+  }
+  // Oyun sırasında levhalar, düğmeler ve kumanda birbirine binmemeli. Düğmeler yuvarlak: köşeleri boş sayılır
+  const round = (e, c, r) => {
+    if (!e.matches('.pad, .stick, .mini-btn')) return 1e9; const x = (c.left + c.right) / 2, y = (c.top + c.bottom) / 2;
+    return c.width / 2 - Math.hypot(Math.max(r.left - x, x - r.right, 0), Math.max(r.top - y, y - r.bottom, 0));
+  };
+  if (!document.querySelector('.ui.open')) {
+    const list = ['.mini', '.speed', '.objective', '.banner', '.hint', '.cbtns', '.plate', '.trial', '.toast', '.combo', '.prompt', '.pad', '.stick', '.tip', '.arrows'].flatMap(q => [...document.querySelectorAll('.layer ' + q)]).filter(e => !e.closest('.banner .hint')).map(e => [e, shown(e)]).filter(q => q[1]);
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const [a, r] = list[i], [b, q] = list[j], n = e => '.' + e.className.split(' ').slice(0, 2).join('.'); if (a.matches('.mini') && b.matches('.speed')) continue;
+      const x = Math.min(r.right, q.right) - Math.max(r.left, q.left), y = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top), deep = Math.min(x, y, round(a, r, q), round(b, q, r));
+      if (deep > 5) out.add(`[üst üste] ${n(a)} ile ${n(b)} ${Math.round(deep)} px`);
+    }
+  }
+  // Açık ekranda düğmeler birbirinin üstüne binmemeli (kaydırılan listede görünen kısım sayılır)
+  const seen = [...document.querySelectorAll('.screen:not([hidden]) button, .screen:not([hidden]) input')].map(e => {
+    const r = shown(e), sc = r && e.closest('.scroll'), c = sc && sc.getBoundingClientRect(); if (!r) return null;
+    return [e, c ? { left: Math.max(r.left, c.left), top: Math.max(r.top, c.top), right: Math.min(r.right, c.right), bottom: Math.min(r.bottom, c.bottom) } : r, sc];
+  }).filter(Boolean);
+  for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < seen.length; j++) {
+    const [a, r] = seen[i], [b, q] = seen[j], x = Math.min(r.right, q.right) - Math.max(r.left, q.left), y = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top);
+    const label = e => (e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 20); if (x > 3 && y > 3) out.add(`[düğme üstüne düğme] "${label(a)}" ile "${label(b)}" ${Math.round(Math.min(x, y))} px`);
+  }
+  return [...out];
+};
+start().then(() => { window.__done = true; }, e => { console.error(e.stack); window.__done = 'err'; });

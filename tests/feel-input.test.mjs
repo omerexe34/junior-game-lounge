@@ -12,7 +12,15 @@ test('klavye: W pedal, S fren, A sol; pencere odağı gidince tuşlar bırakıl�
   down('KeyW'); down('KeyA'); let s = input.update(0.016, false); assert.ok(s.pedal && s.steer === 1 && !s.brake); up('KeyW'); down('KeyS'); s = input.update(0.016, false); assert.ok(!s.pedal && s.brake === 1 && s.pitch === 1); fire('blur', {}); s = input.update(0.016, false); assert.ok(!s.brake && s.steer === 0);
 });
 test('oyun kolu: tetikle gaz ve fren, çubukla yön; menüde yön tuşu ok tuşu olur ve basılı kalmaz', () => {
-  pads = [pad]; btn(7, true); pad.axes[0] = -0.9; let s = input.update(0.016, false); assert.ok(s.pedal && s.steer > 0.8); btn(7, false); pad.axes[0] = 0; btn(6, true); assert.equal(input.update(0.016, false).brake, 1); btn(6, false);
+  pads = [pad]; fire('gamepadconnected', {}); btn(7, true); pad.axes[0] = -0.9; let s = input.update(0.016, false); assert.ok(s.pedal && s.steer > 0.8); btn(7, false); pad.axes[0] = 0; btn(6, true); assert.equal(input.update(0.016, false).brake, 1); btn(6, false);
   input.enabled = false; const seen = []; on(L, 'keydown', e => seen.push(e.code)); btn(12, true); input.update(0.016, false); btn(12, false); input.update(0.016, false); btn(1, true); input.update(0.016, false); btn(1, false); input.update(0.016, false); assert.deepEqual(seen, ['ArrowUp', 'Escape']);
   input.enabled = true; s = input.update(0.016, false); assert.ok(!s.pedal && !s.steer, 'menü tuşu oyuna taşındı'); assert.equal(input.lastDevice, 'pad'); pads = [];
 });
+test('dokunmatik: parmak durumu geçer, kendiliğinden pedal bir kiptir; odak gidince parmaklar bırakılır, kip kalır', () => {
+  const T = input.touch; Object.assign(T, { steer: 0.5, pitch: 0.4, jump: true, brake: true, trick: 'oto', auto: true }); input.lastDevice = 'touch';
+  let s = input.update(0.016, true); assert.equal(s.steer, -0.5); assert.equal(s.pitch, 0.4); assert.ok(s.jump && s.brake === 1 && s.trick === 'oto' && s.auto && !s.pedal);
+  fire('blur', {}); s = input.update(0.016, false); assert.ok(!s.jump && !s.brake && s.steer === 0 && s.trick === null, 'basılı kaldı'); assert.ok(s.auto, 'kip silindi');
+  input.enabled = false; assert.equal(input.update(0.016, false).auto, false); input.enabled = true;
+  pads = [pad]; fire('gamepadconnected', {}); btn(0, true); s = input.update(0.016, false); btn(0, false); assert.equal(s.auto, false, 'oyun kolunun kendi pedalı var'); input.update(0.016, false); pads = []; T.auto = false; input.lastDevice = 'touch';
+});
+test('girdi kare başına nesne üretmez: aynı durum nesnesi döner', () => { assert.equal(input.update(0.016, false), input.update(0.016, true)); });

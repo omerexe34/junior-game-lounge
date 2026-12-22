@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Telefonun "oyun kipi": kendi kademelerimiz var, ama sistem isterse çözünürlüğü ve kare hızını düşürebilir (pil tasarrufu) -->
+<game-mode-config xmlns:android="http://schemas.android.com/apk/res/android"
+    android:allowGameDownscaling="true"
+    android:allowGameFpsOverride="true"
+    android:supportsBatteryGameMode="false"
+    android:supportsPerformanceGameMode="false" />

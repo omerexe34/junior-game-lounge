@@ -1,5 +1,5 @@
 import { rng, sat, TAU } from '../core/math.js';
-import { joint, setRoot } from './life-rig.js';
+import { ROOT, root, skeleton, solve } from './life-rig.js';
 /**
  * Kasabalılar. Modeller +z'ye bakar, +x soldadır; dinlenme pozunda kollar yanda sarkar.
  * Her kişi ayrı giyinir (kendi köşeleri vardır) ama hepsi tek ağda çizilir.
@@ -145,35 +145,48 @@ export const CAST = ['simitci', 'teyze', 'amca', 'cocuk', 'turist', 'gencK', 'de
 export function buildPerson(R, type, seed) {
   R.begin(); const r = rng(seed * 977 + 13), o = { skin: r.pick(SKIN), hair: '#3a2a20', shoe: '#333', held: [null, null], ...TYPES[type](r) }, b = R.alloc(BONES);
   legs(R, b, o, r); torso(R, b, o, r); arms(R, b, o); head(R, b, o, r); o.held.forEach((h, i) => h && R.part(b, FORE[i], S => HELD[h](S, (i ? -1 : 1) * (SX + (o.wide || 0) + 0.012))));
-  return { type, id: R.end(), base: b, scale: o.scale, headScale: o.headScale || 1, hunch: o.hunch || 0, armUp: o.armUp || 0, held: o.held, speed: o.speed, voice: o.voice, skirt: o.bottom === 'skirt' ? 1 : 0, wide: o.wide || 0, fat: o.fat || 0 };
+  const x = SX + (o.wide || 0), list = [[0, 0, 0, 0]]; list[CHEST] = [PELVIS, 0, WAIST, 0]; list[HEAD] = [CHEST, 0, NECK, -0.01];
+  for (let i = 0; i < 2; i++) { const s = i ? -1 : 1; list[ARM[i]] = [CHEST, s * x, SHO, 0]; list[FORE[i]] = [ARM[i], s * (x + 0.012), ELB, 0]; list[THIGH[i]] = [PELVIS, s * HX, HIP, 0]; list[SHIN[i]] = [THIGH[i], s * HX, KNEE, 0]; }
+  return { type, id: R.end(), base: b, bones: skeleton(list), scale: o.scale, headScale: o.headScale || 1, hunch: o.hunch || 0, armUp: o.armUp || 0, held: o.held, speed: o.speed, voice: o.voice, skirt: o.bottom === 'skirt' ? 1 : 0, wide: o.wide || 0, fat: o.fat || 0 };
 }
 
+const ANG = new Float32Array(BONES * 3);
+/** Kemik k'nın açıları. Küçük ve hep aynı biçimde çağrılır: motor yerine açar, çöp üretmez. */
+const turn = (k, x, y, z) => { const j = k * 3; ANG[j] = x; ANG[j + 1] = y; ANG[j + 2] = z; };
 /**
  * Poz. P: { x,y,z,yaw, phase (yürüyüş evresi rad), walk 0..1 (adım genliği), run 0..1, hop 0..1 (sıçrama: kollar havada), clap 0..1, wave 0..1, point 0..1 (el sallayıp azarlama),
  *           talk 0..1, look (baş yaw), nod (baş eğimi), t (sn), fear 0..1 }
  */
 export function posePerson(out, D, P) {
-  const o = D.base * 16, w = P.walk, s = Math.sin(P.phase), c = Math.cos(P.phase), A = (0.42 + 0.22 * P.run) * w * (D.skirt ? 0.72 : 1), calm = 1 - w, br = Math.sin(P.t * 1.7 + D.base) * 0.012;
-  const hop = P.hop, sway = calm * Math.sin(P.t * 0.55 + D.base) * 0.025, bob = Math.abs(c) * 0.028 * w * (1 + P.run) - 0.018 * w - hop * 0.02, lean = 0.03 * w + 0.12 * P.run * w + D.hunch * 0.35;
-  setRoot(out, o, P.x, P.y + bob * D.scale, P.z, P.yaw + s * 0.07 * w, 0, sway + c * 0.02 * w, D.scale);
-  joint(out, o + CHEST * 16, o, 0, WAIST, 0, lean + D.hunch * 0.6 + br + P.clap * 0.06 * Math.sin(P.t * 9) - hop * 0.12 + P.fear * 0.1, -s * 0.16 * w + P.talk * Math.sin(P.t * 1.9) * 0.08, -sway * 1.4);
-  const nod = P.nod - lean * 0.7 - D.hunch * 0.45 + P.talk * Math.sin(P.t * 5.1) * 0.05, h = o + HEAD * 16; joint(out, h, o + CHEST * 16, 0, NECK, -0.01, D.armUp ? -lean - br : nod, P.look * (D.armUp ? 0.7 : 1), D.armUp ? 0 : sway * 0.8);
-  if (D.headScale !== 1) { const k = D.headScale, py = NECK; for (let r = 0; r < 3; r++) { out[h + 12 + r] += out[h + 4 + r] * py * (1 - k); out[h + r] *= k; out[h + 4 + r] *= k; out[h + 8 + r] *= k; } }
+  const w = P.walk, t = P.t, s = Math.sin(P.phase), c = Math.cos(P.phase), A = (0.42 + 0.22 * P.run) * w * (D.skirt ? 0.72 : 1), calm = 1 - w, br = Math.sin(t * 1.7 + D.base) * 0.012;
+  const hop = P.hop, sway = calm * Math.sin(t * 0.55 + D.base) * 0.025, bob = Math.abs(c) * 0.028 * w * (1 + P.run) - 0.018 * w - hop * 0.02, lean = 0.03 * w + 0.12 * P.run * w + D.hunch * 0.35;
+  ROOT[0] = P.x; ROOT[1] = P.y + bob * D.scale; ROOT[2] = P.z; ROOT[3] = P.yaw + s * 0.07 * w; ROOT[4] = 0; ROOT[5] = sway + c * 0.02 * w; ROOT[6] = ROOT[7] = ROOT[8] = D.scale; root(out, D.base * 16);
+  turn(CHEST, lean + D.hunch * 0.6 + br + P.clap * 0.06 * Math.sin(t * 9) - hop * 0.12 + P.fear * 0.1, -s * 0.16 * w + P.talk * Math.sin(t * 1.9) * 0.08, -sway * 1.4);
+  if (D.armUp) turn(HEAD, -lean - br, P.look * 0.7, 0); else turn(HEAD, P.nod - lean * 0.7 - D.hunch * 0.45 + P.talk * Math.sin(t * 5.1) * 0.05, P.look, sway * 0.8);
   for (let i = 0; i < 2; i++) {
-    const sd = i ? -1 : 1, q = i ? s : -s, x = sd * (SX + D.wide), carry = D.held[i], still = carry && carry !== 'telefon' ? 0.35 : 1;
+    const sd = i ? -1 : 1, q = i ? s : -s, carry = D.held[i], still = carry && carry !== 'telefon' ? 0.35 : 1, tray = D.armUp && !i; // tray: simit tablasını tutan kol
     // Bacak: q>0 öne savrulur (rx eksi); diz arkadan öne geçerken bükülür
-    const sw = q * A, lift = Math.max(0, (i ? c : -c)) * w, knee = 0.1 * w + lift * (0.75 + 0.6 * P.run) + hop * (i ? 1.15 : 0.7), crouch = P.fear * 0.12;
-    joint(out, o + THIGH[i] * 16, o, sd * HX, HIP, 0, -sw - lift * 0.18 - hop * (i ? 0.85 : 0.25) - crouch, 0, sd * (0.015 + hop * 0.16 + D.fat * 0.3)); joint(out, o + SHIN[i] * 16, o + THIGH[i] * 16, sd * HX, KNEE, 0, knee + crouch * 2);
+    const lift = Math.max(0, i ? c : -c) * w, knee = 0.1 * w + lift * (0.75 + 0.6 * P.run) + hop * (i ? 1.15 : 0.7), crouch = P.fear * 0.12;
+    turn(THIGH[i], -q * A - lift * 0.18 - hop * (i ? 0.85 : 0.25) - crouch, 0, sd * (0.015 + hop * 0.16 + D.fat * 0.3)); turn(SHIN[i], knee + crouch * 2, 0, 0);
     // Kol: yürüyüş sallanışı, üstüne tavırlar karışır
     let ax = (i ? 1 : -1) * -s * (0.42 + 0.3 * P.run) * w * still + 0.04 + D.hunch * -0.1, az = sd * (0.09 + D.fat * 1.6 + D.skirt * 0.04), ay = 0, fx = -0.16 - 0.1 * w - P.run * w * 1.1 * still, fz = 0;
-    if (carry === 'telefon' && P.run < 0.3) { ax = ax * 0.2 - 0.5 * calm - 0.1; fx = -0.4 - 1.35 * calm; ay = -sd * 0.25 * calm; } if (carry === 'baston') { ax = -0.22 - s * 0.3 * w; fx = -0.3; } if (carry === 'tesbih') { fx = -0.95 * calm - 0.2; ay = -sd * 0.3 * calm; }
-    if (D.armUp && !i) { ax = -0.35; az = sd * 2.3; fx = 0; fz = sd * 0.62; } else if (D.armUp && w < 0.3) { ax = -0.1; fx = -0.35; }
-    if (P.talk && !(D.armUp && !i)) { const k = P.talk * (0.55 + 0.45 * Math.sin(P.t * 2.3 + i * 2.2 + D.base)); ax += (-0.42 - ax) * k; fx += (-1.25 + Math.sin(P.t * 6 + i) * 0.22 - fx) * k; ay += sd * 0.35 * k; }
-    if (P.clap && !(D.armUp && !i)) { const k = P.clap, q2 = 0.5 + 0.5 * Math.sin(P.t * 19); ax += (-0.95 - ax) * k; az += (sd * 0.12 - az) * k; ay += (-sd * (0.42 + q2 * 0.24) - ay) * k; fx += (-0.98 - fx) * k; fz += (-sd * (0.52 - q2 * 0.5) - fz) * k; }
-    if (P.point && i) { const k = P.point; ax += (-1.75 + Math.sin(P.t * 11) * 0.12 - ax) * k; fx += (-0.75 + Math.sin(P.t * 11) * 0.38 - fx) * k; az += (-0.12 - az) * k; }
-    if (P.wave && i) { const k = P.wave; ax += (-0.25 - ax) * k; az += (-2.35 - az) * k; fz += (-0.35 + Math.sin(P.t * 9) * 0.42 - fz) * k; fx += (0 - fx) * k; }
-    if (hop && !(D.armUp && !i)) { ax += (-0.55 - ax) * hop; az += (sd * 2.0 - az) * hop; fx += (-0.4 - fx) * hop; fz += (sd * 0.5 - fz) * hop; }
-    if (P.fear && !(D.armUp && !i)) { const k = P.fear; ax += (-1.35 - ax) * k; ay += (-sd * 0.35 - ay) * k; fx += (-1.95 - fx) * k; az += (sd * 0.12 - az) * k; }
-    joint(out, o + ARM[i] * 16, o + CHEST * 16, x, SHO, 0, ax, ay, az); joint(out, o + FORE[i] * 16, o + ARM[i] * 16, x + sd * 0.012, ELB, 0, fx, 0, fz);
+    if (carry === 'telefon' && P.run < 0.3) { ax = ax * 0.2 - 0.5 * calm - 0.1; fx = -0.4 - 1.35 * calm; ay = -sd * 0.25 * calm; }
+    if (carry === 'baston') { ax = -0.22 - s * 0.3 * w; fx = -0.3; }
+    if (carry === 'tesbih') { fx = -0.95 * calm - 0.2; ay = -sd * 0.3 * calm; }
+    if (tray) { ax = -0.35; az = sd * 2.3; fx = 0; fz = sd * 0.62; } else if (D.armUp && w < 0.3) { ax = -0.1; fx = -0.35; }
+    if (P.talk > 0.01 && !tray) { const k = P.talk * (0.55 + 0.45 * Math.sin(t * 2.3 + i * 2.2 + D.base)); ax += (-0.42 - ax) * k; fx += (-1.25 + Math.sin(t * 6 + i) * 0.22 - fx) * k; ay += sd * 0.35 * k; }
+    if (P.clap > 0.01 && !tray) {
+      const k = P.clap, q2 = 0.5 + 0.5 * Math.sin(t * 19); ax += (-0.95 - ax) * k; az += (sd * 0.12 - az) * k; ay += (-sd * (0.42 + q2 * 0.24) - ay) * k; fx += (-0.98 - fx) * k; fz += (-sd * (0.52 - q2 * 0.5) - fz) * k;
+    }
+    if (P.point > 0.01 && i) { const k = P.point; ax += (-1.75 + Math.sin(t * 11) * 0.12 - ax) * k; fx += (-0.75 + Math.sin(t * 11) * 0.38 - fx) * k; az += (-0.12 - az) * k; }
+    if (P.wave > 0.01 && i) { const k = P.wave; ax += (-0.25 - ax) * k; az += (-2.35 - az) * k; fz += (-0.35 + Math.sin(t * 9) * 0.42 - fz) * k; fx -= fx * k; }
+    if (hop > 0.01 && !tray) { ax += (-0.55 - ax) * hop; az += (sd * 2.0 - az) * hop; fx += (-0.4 - fx) * hop; fz += (sd * 0.5 - fz) * hop; }
+    if (P.fear > 0.01 && !tray) { const k = P.fear; ax += (-1.35 - ax) * k; ay += (-sd * 0.35 - ay) * k; fx += (-1.95 - fx) * k; az += (sd * 0.12 - az) * k; }
+    turn(ARM[i], ax, ay, az); turn(FORE[i], fx, 0, fz);
+  }
+  solve(out, D.base, D.bones, ANG);
+  if (D.headScale !== 1) { // çocukta baş irice: boyun ekseninden büyütülür
+    const h = (D.base + HEAD) * 16, k = D.headScale;
+    for (let r = 0; r < 3; r++) { out[h + 12 + r] += out[h + 4 + r] * NECK * (1 - k); out[h + r] *= k; out[h + 4 + r] *= k; out[h + 8 + r] *= k; }
   }
 }

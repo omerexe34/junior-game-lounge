@@ -1,14 +1,104 @@
 /**
- * Android kabuğuyla köprü. Tarayıcıda her işlev sessizce boşa düşer.
- * Kabuk `window.JFNative` nesnesini (addJavascriptInterface) sağlar; geri tuşu gibi olayları `window.JFHost.back()` ile bildirir.
+ * Android kabuğuyla köprü (android/app/src/main/java/com/juniorfreeride/game). Tarayıcıda kabuk çağrıları sessizce boşa düşer.
+ *
+ * Kabuk -> oyun, window.JFHost:   back() oyun işledi mi · pause() · resume() · insets(üst, sağ, alt, sol) CSS pikseli · sound(açık mı)
+ * Oyun -> kabuk, window.JFNative: buzz(ms) exit() version() insets() playing(açık) fps(kip) ready() otherMusic() updateWebView()
+ *                                 save(json, damga) load() saved()
+ *
+ * Kayıt yedeği: WebView'in deposu temizlenebilir, uygulama aniden kapatılırsa son yazılanı da kaybedebilir. Kayıt bu yüzden kabuğun kendi
+ * deposuna da yazılır; açılışta hangisi yeniyse o kullanılır. Geri yükleme bu dosya içe aktarılırken, yani oyun kaydını okumadan önce olur.
  */
-export function createNative({ onBack = () => false, onPause = () => {}, onResume = () => {} } = {}) {
-  const N = globalThis.JFNative || null;
-  globalThis.JFHost = { back: () => !!onBack(), pause: () => onPause(), resume: () => onResume() };
-  return {
-    present: !!N,
-    /** Titreşim (ms). */
-    buzz(ms) { if (N?.buzz) N.buzz(ms | 0); else navigator.vibrate?.(ms); },
-    exit() { N?.exit?.(); },
+const N = globalThis.JFNative || null, BACKUP_MS = 30000;
+/** game/store.js içindeki SAVE_KEY ile aynı olmalı (tests/android-kopru.test.mjs denetler). */
+export const SAVE_KEY = 'junior-freeride';
+const STAMP_KEY = SAVE_KEY + '.an', SIDES = ['--st', '--sr', '--sb', '--sl'];
+
+const storage = () => { try { return globalThis.localStorage || null; } catch { return null; } };
+/** Kabuk oyundan eski olabilir: bilmediği yöntem oyunu durdurmaz. */
+const call = (name, ...a) => { try { return N?.[name]?.(...a); } catch (e) { console.warn('[kabuk]', name, e?.message); return undefined; } };
+const isSave = text => { try { return !!JSON.parse(text)?.v; } catch { return false; } };
+
+/** Oyunun kendi kaydı yoksa, bozuksa ya da kabuktaki yedek daha yeniyse yedeği geri koyar. Geri koyduysa true. */
+export function restoreSave(native = N, store = storage()) {
+  if (!native?.load || !store) return false;
+  try {
+    const copy = native.load(), theirs = +native.saved() || 0, mine = +store.getItem(STAMP_KEY) || 0;
+    if (!isSave(copy) || (theirs <= mine && isSave(store.getItem(SAVE_KEY)))) return false;
+    store.setItem(SAVE_KEY, copy); store.setItem(STAMP_KEY, String(theirs)); return true;
+  } catch (e) { console.warn('[yedek] okunamadı', e?.message); return false; }
+}
+
+/** Kayıt değiştiyse kabuğa yollayan işlev. Önce kabuk, sonra damga yazılır: arada kapanırsa yedek daha yeni sayılır. */
+export function createBackup(native = N, store = storage()) {
+  let last = null, stamp = 0; try { stamp = +store?.getItem(STAMP_KEY) || 0; } catch { /* erişim yok */ }
+  return () => {
+    if (!native?.save || !store) return false;
+    try {
+      const json = store.getItem(SAVE_KEY); if (json === null || json === last) return false;
+      stamp = Math.max(Date.now(), stamp + 1); // telefonun saati geri alınsa da damga büyür
+      native.save(json, String(stamp)); store.setItem(STAMP_KEY, String(stamp)); last = json; return true;
+    } catch (e) { console.warn('[yedek] yazılamadı', e?.message); return false; }
   };
+}
+
+const restored = restoreSave(), backup = createBackup();
+
+// Telefon görüşmesi gibi kesintilerde sesi kabuk susturur; bunun için oyunun açtığı ses bağlamları bilinmeli
+const contexts = new Set(), AC = globalThis.AudioContext;
+if (N && AC) globalThis.AudioContext = class extends AC { constructor(...a) { super(...a); contexts.add(this); } };
+
+const H = {
+  back: () => false, pause() {}, resume() {},
+  /** Çentik ve sistem çubuğu payları: style.css'teki --st --sr --sb --sl değerlerinin (env(safe-area-inset-*)) yerine geçer. */
+  insets(...px) {
+    const style = document.documentElement.style; let changed = false;
+    SIDES.forEach((k, i) => { const v = (+px[i] || 0) + 'px'; if (style.getPropertyValue(k) !== v) { style.setProperty(k, v); changed = true; } });
+    if (changed) dispatchEvent(new Event('resize'));
+  },
+  sound(on) { for (const c of contexts) if (c.state !== 'closed') (on && !document.hidden ? c.resume() : c.suspend()).catch(() => {}); },
+};
+if (typeof document !== 'undefined') {
+  globalThis.JFHost = H;
+  const px = call('insets'); if (px) H.insets(...px.split(','));
+}
+
+/** Telefon tarayıcısında sürüş tam ekran ve yatay başlar (uygulama zaten öyledir). Dokunuşun içinden çağrılmalı. */
+async function goFullscreen() {
+  if (N || document.fullscreenElement || !document.fullscreenEnabled || !matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+  try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch { /* izin yok */ }
+}
+
+export function createNative({ onBack = () => false, onPause = () => {}, onResume = () => {} } = {}) {
+  H.back = () => { try { return !!onBack(); } catch (e) { console.error('[geri]', e); return false; } };
+  H.pause = () => { onPause(); backup(); };
+  H.resume = () => onResume();
+  let fps = null;
+  const native = {
+    /** Uygulamanın içinde miyiz? · Bu açılışta kayıt yedekten mi geldi? */
+    present: !!N, restored,
+    version: call('version') || (typeof __SURUM__ === 'string' ? __SURUM__ : ''),
+    /** Titreşim (ms). */
+    buzz(ms) { if (N) call('buzz', ms | 0); else globalThis.navigator?.vibrate?.(ms); },
+    exit() { backup(); call('exit'); },
+    /** Kare hızı ayarı: ekranın yenileme hızı buna göre istenir ('auto', '30' ve '60' için 60 Hz, 'max' için en yükseği). */
+    fps(mode) { if (mode && mode !== fps) call('fps', fps = String(mode)); },
+    /** Arkada başka bir uygulama müzik çalıyor mu? Çalıyorsa oyunun müziği susmalı. */
+    get otherMusic() { return !!call('otherMusic'); },
+  };
+
+  // Hangi ekranın açık olduğu arayüz kökünden okunur (boş: sürüş). Kabuk sürerken ekranı açık tutar, kenardan geri kaydırmayı kapatır.
+  const ui = globalThis.document?.querySelector('.ui'); if (!ui) return native;
+  const savedFps = () => /"fps":"(\w+)"/.exec(storage()?.getItem(SAVE_KEY) || '')?.[1] || 'auto';
+  let playing = null, started = false;
+  const screenChanged = () => {
+    const now = !ui.dataset.screen; if (now === playing) return; playing = now;
+    if (!now && !started) { started = true; call('ready'); native.fps(savedFps()); } // başlık ekranı geldi: açılış bitti
+    call('playing', now); if (started && now) goFullscreen();
+  };
+  new MutationObserver(screenChanged).observe(ui, { attributes: true, attributeFilter: ['data-screen'] }); screenChanged();
+  if (N) {
+    setInterval(() => (globalThis.requestIdleCallback || setTimeout)(backup), BACKUP_MS);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) setTimeout(backup); }); // önce oyun kendi kaydını yazar
+  } else document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && playing) onPause(); }); // tam ekrandan çıkan mola veriyordur
+  return native;
 }

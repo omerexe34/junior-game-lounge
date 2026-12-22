@@ -1,7 +1,9 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { createBus } from '../src/core/events.js';
 import { Ground } from '../src/core/ground.js';
+import { byId } from '../src/data/catalog.js';
 import { createStore } from '../src/game/store.js';
+import { SHOPPING, TUTORIAL } from '../src/game/missions-data.js';
 import { createMissions, inBox } from '../src/game/missions.js';
 import { createRecorder, decodeGhost } from '../src/game/missions-ghost.js';
 import { missionId, zoneBest } from '../src/ui/worldinfo.js';
@@ -18,8 +20,9 @@ const WORLD = () => ({
   simit: Array.from({ length: 12 }, (_, i) => ({ x: 200 + i * 5, y: 1, z: 200 })), shuttleStops: [{ id: 's1', name: 'Tepe', x: 0, y: 0, z: 200, yaw: 0 }], zones: [],
 });
 const mem = (init = {}) => { const m = { ...init }; return { m, getItem: k => (k in m ? m[k] : null), setItem(k, v) { m[k] = String(v); }, removeItem(k) { delete m[k]; } }; };
-function setup({ storage = null, skip = true } = {}) {
-  const bus = createBus(), store = createStore(bus, { storage }), ground = flat(), log = [];
+// Ölçüler yardımsız kurallarladır; kolaydaki yumuşatma ayrı testte
+function setup({ storage = null, skip = true, assist = 'pro' } = {}) {
+  const bus = createBus(), store = createStore(bus, { storage }), ground = flat(), log = []; store.data.settings.assist = assist;
   for (const t of ['mission', 'transfer', 'toast', 'simit', 'checkpoint', 'money', 'ui-open', 'countdown', 'milestone']) bus.on(t, d => log.push([t, d]));
   const mi = createMissions({ world: WORLD(), ground, store, bus, touch: false }); if (skip) mi.skipTutorial();
   const p = { mode: 'ride', pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, yaw: 0, speed: 0, grounded: true, airborne: false, pedaling: false, brake: 0, onStairs: false };
@@ -116,13 +119,34 @@ test('altın simit bir kez toplanır, kayıttan sonra da geri gelmez', () => {
   const h = setup({ storage: st }); h.tp(195, 200); h.ride(262, 200, 10); assert.equal(h.n('simit'), 0); assert.equal(h.store.data.found.length, 12);
 });
 test('kilometre taşı bir kez ödenir', () => { const g = setup(); g.store.stat('dist', 6000); g.step(2.5); assert.equal(g.n('milestone', m => m.id === 'ms_yol5'), 1); g.step(5); assert.equal(g.n('milestone', m => m.id === 'ms_yol5'), 1); assert.ok(g.mi.milestones().length >= 15); });
-test('öğretici dokuz adımda biter, her adım bir kez öder', () => {
-  const g = setup({ skip: false }), at = () => g.mi.tutorial?.id; assert.equal(at(), 'pedal'); assert.match(g.mi.hud().sub, /W tuşu/); g.mi.setTouch(true); assert.match(g.mi.hud().sub, /Pedal düğmesi/);
-  g.p.pedaling = true; g.p.speed = 5; g.step(3); g.p.pedaling = false; assert.equal(at(), 'fren'); g.p.brake = 1; g.step(1); g.p.brake = 0; assert.equal(at(), 'merdiven'); g.p.onStairs = true; g.p.vel.y = -2; g.step(1); g.p.onStairs = false; assert.equal(at(), 'zipla');
-  g.land({ x: 50, y: 0, z: 50 }, { x: 53, y: 0, z: 50 }); g.step(0.1); assert.equal(at(), 'hareket'); g.bus.emit('trick', { id: 'stairs' }); g.step(0.1); assert.equal(at(), 'hareket'); g.bus.emit('trick', { id: 'superman' }); g.step(0.1); assert.equal(at(), 'transfer'); g.land(A, A2); g.step(0.1); assert.equal(at(), 'takla'); g.bus.emit('trick', { id: 'backflip1' }); g.step(0.1); assert.equal(at(), 'dukkan'); assert.equal(g.mi.hud().x, 20);
-  g.tp(20, 0); g.p.speed = 0; g.mi.prompt(g.p).run(); assert.equal(g.last('ui-open').screen, 'shop'); g.step(0.1); assert.equal(at(), 'parca'); assert.ok(g.store.buy('he_yarim').ok); g.step(0.1); assert.equal(at(), undefined); g.step(7); assert.ok(g.mi.nextGoal && g.mi.hud().title === 'Sıradaki hedef');
+test('öğretici beş kısa adımda biter, her adım bir kez öder, eldiven ve kask hediye gelir', () => {
+  const g = setup({ skip: false }), at = () => g.mi.tutorial?.id, own = s => g.store.data.owned.some(id => byId[id].slot === s && byId[id].price > 0); assert.ok(TUTORIAL.length <= 5); assert.equal(at(), 'sur'); assert.match(g.mi.hud().sub, /^W ile/);
+  g.mi.setTouch(true); assert.match(g.mi.hud().sub, /başparmağınla/); g.store.setting('controls', 'klasik'); assert.match(g.mi.hud().sub, /Pedala/); for (const s of TUTORIAL) for (const k of ['text', 'touchText', 'padText']) assert.ok(!s[k] || s[k].length <= 48, s[k]);
+  const m0 = g.store.data.money; g.p.steer = 0.6; g.ride(0, 20, 8); g.step(0.1); g.p.steer = 0; assert.equal(at(), 'zipla'); assert.equal(g.store.data.money, m0 + TUTORIAL[0].reward); g.step(1.2); assert.ok(own('gloves') && byId[g.store.data.loadout.gloves].price > 0);
+  const hop = auto => { g.bus.emit('jump', { k: 1, auto }); g.land({ x: 50, y: 0, z: 50 }, { x: 53, y: 0, z: 50 }); g.step(0.1); }; hop(true); assert.equal(at(), 'zipla', 'yardımın zıplaması sayılmaz'); hop(false); assert.equal(at(), 'hareket');
+  g.bus.emit('trick', { id: 'stairs' }); g.step(0.1); assert.equal(at(), 'hareket'); g.bus.emit('trick', { id: 'superman' }); g.step(0.1); assert.equal(at(), 'merdiven');
+  g.p.onStairs = true; g.p.vel.y = -2; g.step(1); g.p.onStairs = false; assert.equal(at(), 'transfer'); assert.ok(!own('helmet')); assert.equal(g.mi.hud().x, 0); g.land(A, A2); g.step(1.3); assert.equal(at(), undefined); assert.ok(own('helmet'));
+  g.step(7); assert.ok(g.mi.nextGoal && g.mi.hud().title === 'Sıradaki hedef');
 });
-test('öğretici: erken yapılan adımlar atlanır, ilgilenmeyen oyuncu beklemez, geçilebilir', () => { const g = setup({ skip: false }); g.land(A, A2); g.p.speed = 4; g.step(160, 0.05); assert.equal(g.mi.tutorial.id, 'fren'); g.mi.skipTutorial(); assert.equal(g.mi.tutorial, null); });
+test('öğretici: erken yapılan adımlar atlanır, ilgilenmeyen oyuncu beklemez, geçilebilir; hediyeler yine gelir', () => {
+  const g = setup({ skip: false }); g.land(A, A2); g.p.speed = 4; g.step(50, 0.05); assert.equal(g.mi.tutorial.id, 'zipla'); g.step(330, 0.05); assert.equal(g.mi.tutorial, null, 'hiçbir adım kilitlemez');
+  const h = setup({ skip: false }); h.mi.skipTutorial(); assert.equal(h.mi.tutorial, null); h.step(3); assert.equal(h.store.data.owned.filter(id => byId[id].price > 0).length, 2); assert.equal(h.store.data.stats.earned, 0);
+});
+test('eski kayıt: öğreticisi bitmiş ya da kaskı olan oyuncu bozulmaz', () => {
+  const st = mem({ 'junior-freeride': JSON.stringify({ v: 1, money: 4000, xp: 3000, owned: ['he_ff', 'gl_siyah'], loadout: { helmet: 'he_ff', gloves: 'gl_siyah' }, done: { tutorial: 9, dam: 2 }, best: { yaris: 13 } }) }), g = setup({ storage: st, skip: false });
+  g.step(3); assert.equal(g.mi.tutorial, null); assert.equal(g.store.data.loadout.helmet, 'he_ff'); assert.equal(g.store.data.owned.filter(id => byId[id].price > 0).length, 2); assert.equal(g.mi.list.find(i => i.id === 'yaris').medal, 2); assert.equal(g.mi.list.find(i => i.id === 'dam').count, 2);
+});
+test('kolay: bronz süresi uzar, puan hedefi düşer, altın değişmez; alınan madalya geri gitmez ve iki kez ödenmez', () => {
+  const g = setup({ assist: 'kolay' }), it = g.mi.list.find(i => i.id === 'yaris'); assert.ok(it.src.times.bronze > 20 && it.src.times.gold === 10); assert.ok(g.mi.list.find(i => i.id === 'meydan').src.target.bronze < 1000); race(g, 3.5); assert.equal(g.last('mission').medal, 'bronze'); const pay = g.last('mission').reward;
+  g.store.setting('assist', 'pro'); assert.equal(it.src.times.bronze, 20); assert.equal(it.medal, 1); race(g, 4.5); assert.equal(g.last('mission').medal, 'bronze'); assert.ok(g.last('mission').reward < pay * 0.5);
+});
+test('sürüş parası: gezmek kazandırır, yerinde dönmek kazandırmaz', () => {
+  const g = setup(); g.p.speed = 6; g.step(0.1); const m0 = g.store.data.money; g.ride(300, 0, 6); const roam = g.store.data.money - m0; assert.ok(roam >= 60, String(roam)); g.tp(-300, 0); const m1 = g.store.data.money; for (let i = 0; i < 30; i++) { g.ride(-300, 4, 6); g.ride(-296, 0, 6); g.ride(-300, 0, 6); } assert.ok(g.store.data.money - m1 <= 60);
+});
+test('kendi pedallayan bisiklet: geri sayımda durur, müşterinin önünde yavaşlar, görevsizken serbest', () => {
+  const g = setup(); g.step(0.1); assert.equal(g.mi.pace(g.p), 99); g.tp(100, -3); g.mi.start('yaris'); g.step(0.5); assert.equal(g.mi.pace(g.p), 0); g.step(3); assert.equal(g.mi.pace(g.p), 99); g.mi.abort();
+  g.tp(0, -40); g.mi.start('teslimat'); g.step(0.1); const s = g.mi.active.run.plan.stops[0]; Object.assign(g.p.pos, { x: s.x - 3, z: s.z }); assert.ok(g.mi.pace(g.p) <= 4.6); assert.equal(g.mi.active, g.mi.active);
+});
 test('yarış yaya bitirilemez; binince kaldığı kapıdan sürer', () => {
   const g = setup(); g.tp(100, -3); g.mi.start('yaris'); g.step(3.2); assert.equal(g.mi.active.phase, 'run'); g.p.mode = 'walk'; g.ride(100, 90, 9); assert.equal(g.n('mission', e => e.state === 'win'), 0); assert.equal(g.mi.active.run.gate, 1); assert.match(g.mi.hud().sub, /Bisikletine bin/);
   g.p.mode = 'ride'; g.ride(100, 10); g.ride(100, 90); assert.equal(g.n('mission', e => e.state === 'win'), 1);
@@ -143,7 +167,7 @@ test('kombo: aynı köşede tekrar azalır, başka yerde tam öder; dev kombo k�
   const g = setup(); g.tp(300, 0); const pay = t => { const m = g.store.data.money; kombo(g, t); return g.store.data.money - m; }; const a = pay(700); assert.equal(a, 70); let b = a; for (let i = 0; i < 8; i++) b = pay(700); assert.equal(b, 21); g.tp(300, 100); assert.equal(pay(700), 70); g.tp(300, 200); assert.equal(pay(13000), 202); assert.equal(g.store.data.stats.combo, 13000);
 });
 test('blip ve hud sözleşmesi', () => { const g = setup(); g.step(0.1); const b = g.mi.blips(); for (const t of ['race', 'transfer', 'score', 'cafe', 'shop', 'garage', 'shuttle']) assert.ok(b.some(q => q.type === t && Number.isFinite(q.x) && q.label), t); assert.equal(g.mi.blips(), b); g.mi.start('yaris'); assert.equal(g.mi.blips().length, 0); const o = g.mi.hud(); for (const k of ['title', 'sub', 'time', 'progress', 'x', 'y', 'z']) assert.ok(k in o); });
-test('sıfırlama her şeyi temizler', () => { const g = setup(); g.step(0.1); g.land(A, A2); g.mi.start('yaris'); g.store.reset(); assert.equal(g.mi.active, null); assert.equal(g.store.data.money, 1500); assert.equal(g.mi.tutorial.id, 'pedal'); assert.equal(g.mi.list.find(i => i.id === 'dam').done, false); });
+test('sıfırlama her şeyi temizler', () => { const g = setup(); g.step(0.1); g.land(A, A2); g.mi.start('yaris'); g.store.reset(); assert.equal(g.mi.active, null); assert.equal(g.store.data.money, 1500); assert.equal(g.mi.tutorial.id, 'sur'); assert.equal(g.mi.list.find(i => i.id === 'dam').done, false); });
 test('kaydet, yükle: ilerleme ve ilk ödül hakkı korunur', () => { const st = mem(), g = setup({ storage: st }); g.step(0.1); g.land(A, A2); race(g, 10); g.store.save(); const h = setup({ storage: st }); h.step(0.1); h.land(A, A2); assert.equal(h.last('transfer').first, false); assert.equal(h.mi.list.find(i => i.id === 'yaris').medal, 3); race(h, 10); assert.ok(h.last('mission').reward < 300); });
 
 /* ---- Hayalet ---- */
@@ -157,7 +181,7 @@ test('kısa ışınlanma da yarışı ve teslimatı bozar: işaretle kestirme yo
   const g = setup(), m0 = g.store.data.money; g.tp(100, -2); g.mi.start('yaris'); g.step(3.2); assert.equal(g.mi.active.phase, 'run'); g.tp(100, 38); assert.equal(g.mi.active, null); assert.equal(g.last('mission').state, 'fail');
   g.tp(0, -40); g.mi.start('teslimat'); g.step(0.1); assert.equal(g.mi.active.phase, 'run'); const s = g.mi.active.run.plan.stops[0]; g.tp(s.x, s.z); assert.equal(g.mi.active, null); assert.equal(g.last('mission').state, 'fail'); assert.equal(g.store.data.money, m0);
 });
-test('sıradaki alım: para yetince dükkâna yollar, dükkân görülünce ısrar etmez', () => {
-  const g = setup(); assert.deepEqual([g.mi.nextBuy.id, g.mi.nextBuy.ok], ['he_ff', false]); g.step(0.1); assert.notEqual(g.mi.nextGoal.kind, 'shop'); assert.match(g.mi.hud().note, /kaldı/);
-  g.store.money(3000); g.step(6.2); g.step(0.1); assert.equal(g.mi.nextGoal.kind, 'shop'); g.bus.emit('ui-open', { screen: 'shop' }); g.step(12.2); assert.notEqual(g.mi.nextGoal.kind, 'shop'); g.store.buy('he_ff'); assert.equal(g.mi.nextBuy.id, 'ar_gogus');
+test('sıradaki alım: önce yeni bir bisiklet; para yetince dükkâna yollar, dükkân görülünce ısrar etmez', () => {
+  const g = setup(), first = SHOPPING[0].id; assert.equal(byId[first].slot, 'bike'); assert.deepEqual([g.mi.nextBuy.id, g.mi.nextBuy.ok], [first, false]); g.step(0.1); assert.notEqual(g.mi.nextGoal.kind, 'shop'); assert.match(g.mi.hud().note, /kaldı/);
+  g.store.money(byId[first].price); g.store.xp(60000); g.step(6.2); g.step(0.1); assert.equal(g.mi.nextGoal.kind, 'shop'); g.bus.emit('ui-open', { screen: 'shop' }); g.step(12.2); assert.notEqual(g.mi.nextGoal.kind, 'shop'); g.store.buy(first); assert.equal(g.mi.nextBuy.id, SHOPPING[1].id);
 });

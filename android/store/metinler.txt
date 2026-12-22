@@ -1,0 +1,44 @@
+Google Play mağaza sayfasının metinleri. Kutulara olduğu gibi yapıştır. Köşeli parantezliler sana kalıyor.
+
+UYGULAMA ADI (en çok 30 karakter)
+Junior Freeride
+
+KISA AÇIKLAMA (en çok 80 karakter)
+Ege kasabasında merdiven in, damdan dama atla, dağda downhill sür. İnternetsiz.
+
+TAM AÇIKLAMA (en çok 4000 karakter)
+Dağ bisikletini al, yamaca kurulu bir Ege kasabasının tepesinden denize kadar in.
+
+Merdivenler iniş hattın, damlar rampan. Kasabada ve dağda 50 transfer noktası var: sahanlıktan sahanlığa, istinat duvarından çimene, damdan dama. Havadayken takla at, gidonu çevir, superman yap. Temiz inersen kombon büyür, kötü inersen bisiklet bir yana, sen bir yana.
+
+NELER VAR
+• Açık dünya: kasaba, liman, zeytinlik, orman parkurları ve taş ocağında bir bike park
+• 50 transfer, 7 yarış, 7 puan alanı, saklı 40 altın simit
+• Hardtail, enduro, freeride ve downhill bisikletleri; kadro boyası, jant, lastik, fren
+• Full face kask, göğüslük, dizlik, gözlük, forma: hepsi yarışta ve transferde kazandığın parayla
+• Kolay kumanda: bisiklet pedalı kendi çevirir, sen dönüp zıplarsın. Ustalar için klasik düzen ve pro sürüş
+• Tepeye geri çıkmak dert değil: servise bin, yukarıda in
+• Oyun kolu desteği
+• Kaliteyi telefonuna göre kendisi ayarlar; istersen sen seçersin
+
+İnternet istemez, reklam göstermez, hesap açtırmaz, gerçek parayla hiçbir şey satmaz, hiçbir bilgini toplamaz.
+
+Kaskını tak, basamakları say, bırak kendini.
+
+YENİLİKLER (2.0.0, en çok 500 karakter)
+Android uygulaması: internetsiz, tam ekran, kaydın telefonunda.
+Kolay kumanda: yalnız dön ve zıpla, gerisine oyun yardım eder.
+Bisikletler ve sürücü baştan yapıldı.
+Daha akıcı sürüş, daha az ısınma.
+
+KATEGORİ
+Oyun > Spor
+
+ETİKETLER (listeden seçilir, en yakınları)
+Bisiklet, Ekstrem spor, Açık dünya, Çevrimdışı
+
+İLETİŞİM (mağazada görünür)
+[e-posta adresin]
+
+GÖRSELLER (bu klasörde)
+Simge: icon-512.png   Öne çıkan görsel: kapak.jpg   Telefon ekran görüntüleri: ekran-1.jpg ... ekran-6.jpg (sırayla)

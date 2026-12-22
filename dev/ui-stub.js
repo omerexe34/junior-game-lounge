@@ -13,7 +13,7 @@ export function stubWorld() {
     races: ['Kasaba inişi', 'Limana kadar', 'Çamlık DH', 'Ocak turu'].map((name, i) => ({ id: 'r' + i, name, desc: ['Tepeden iskeleye, sadece merdiven.', 'Dar sokaklar, çok viraj.', 'Zirveden aşağı, nefes yok.', 'Bike parkta iki tur.'][i], points: [0, 1, 2].map(k => P([10, -60, 40, 220][i] + k * 10, [-120, 0, -480, -40][i] + k * 25, { w: 5 })), times: { gold: 52 + i * 11, silver: 60 + i * 12, bronze: 75 + i * 14 } })),
     scoreZones: ['İskele Meydanı', 'Taş Ocağı', 'Yukarı Çeşme'].map((name, i) => ({ id: 'z' + i, name, ...P([20, 215, -70][i], [150, -30, -60][i]), r: 22, target: { bronze: 1500, silver: 4000, gold: 9000 } })),
     deliveries: [0, 1, 2, 3, 4].map(i => ({ id: 'd' + i, name: ['Hatice Teyze', 'Berber Nuri', 'Pansiyon', 'Balıkhane', 'Okul kapısı'][i], ...P(-100 + i * 45, 100 - i * 40) })),
-    simit: Array.from({ length: 30 }, () => P(r.range(-140, 280), r.range(-400, 170))), shuttleStops: ['İskele', 'Orta Durak', 'Tepe', 'Zirve', 'Taş Ocağı'].map((name, i) => ({ id: 's' + i, name, ...P([0, -40, 5, 20, 170][i], [165, 40, -128, -500, -45][i]) })),
+    simit: Array.from({ length: 30 }, () => P(r.range(-140, 280), r.range(-400, 170))), shuttleStops: ['Liman', 'Orta Durak', 'Tepe', 'Zirve', 'Taş Ocağı Park'].map((name, i) => ({ id: ['liman', 'orta', 'tepe', 'zirve', 'park'][i], name, ...P([0, -40, 5, 20, 170][i], [165, 40, -128, -500, -45][i]) })),
     zones: [['Liman', 10, 160], ['Çarşı', -10, 60], ['Yukarı Mahalle', 0, -70], ['Çamlık', 20, -330], ['Taş Ocağı', 225, -35], ['Zeytinlik', -230, 40]].map(([name, x, z]) => ({ name, x, z, r: 60 })),
   };
 }

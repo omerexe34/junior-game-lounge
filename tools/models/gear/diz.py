@@ -1,0 +1,68 @@
+"""Dizlikler. sert: diz kapağı + kaval plakası + kayışlar; yumusak: örgü kılıf + köpük petekler. Pantolonun (alt 'diz') ya da çıplak bacağın üstüne giyilir.
+Bacak yüzeyi (y, θ) ızgarasında yarıçap olarak okunur (θ = 0 ön, + dış yan); her parça bu düzlemde çokgen olarak çizilip yüzeyin üstüne kaldırılır. Kapak 'knee', plaka 'shin' kemiğiyle taşınır.
+Kare (0..1): sol yarı diz kapağı (u ±75 mm, y .43...58), sağ yarı kaval plakası (u ±60 mm, y .17...45). JS: src/models2/gear/diz.js."""
+import numpy as np
+import shapely
+from scipy.ndimage import gaussian_filter, map_coordinates
+from jf import body as B, fast, mesh as M, sdf as S
+from jf.soft import SPart
+
+sm = lambda t: (lambda q: q * q * (3 - 2 * q))(np.clip(t, 0, 1))
+RO = .062  # u = θ · RO
+KAPAK, KAVAL = (.075, .420, .590), (.062, .165, .455)
+
+
+class Leg:
+    """Sol bacağın yarıçap haritası."""
+    def __init__(self, H):
+        R = H.rig; self.H = H; self.ys = np.linspace(.10, .74, 97); self.n = 96; self.th = np.arange(self.n) / self.n * 2 * np.pi - np.pi; h, k, f = R.pos('thigh', 0), R.pos('shin', 0), R.pos('foot', 0); self.K = np.array([f, k + [0, 0, -.006], h]); from trimesh import Trimesh; from trimesh.ray.ray_pyembree import RayMeshIntersector as RI
+        F = H.F; m = (H.region[F].max(1) < 250) & (H.V[F].mean(1)[:, 0] > .012) & (H.V[F].mean(1)[:, 1] < .80); I = RI(Trimesh(H.V, B.tri(F[m]), process=False), scale_to_box=False); G = np.zeros((len(self.ys), self.n))
+        for i, y in enumerate(self.ys): c = self.c(np.array([y]))[0]; d = np.stack([np.sin(self.th), 0 * self.th, np.cos(self.th)], 1); loc, ir, _ = I.intersects_location(np.tile(c, (self.n, 1)), d, multiple_hits=True); r = np.full(self.n, np.nan); q = np.linalg.norm(loc - c, axis=1); [r.__setitem__(j, np.nanmax([r[j], v])) for j, v in zip(ir, q) if v < .13]; k_ = np.isnan(r); r[k_] = np.interp(np.where(k_)[0], np.where(~k_)[0], r[~k_], period=self.n) if k_.any() else r[k_]; G[i] = np.minimum(r, .105)
+        self.G = gaussian_filter(G, [1.2, 1.6], mode=['nearest', 'wrap'])
+    def c(self, y): return np.stack([np.interp(y, self.K[:, 1], self.K[:, 0]), y, np.interp(y, self.K[:, 1], self.K[:, 2])], 1)
+    def r(self, y, t): return map_coordinates(self.G, [(np.asarray(y) - self.ys[0]) / (self.ys[1] - self.ys[0]), ((np.asarray(t) + np.pi) / (2 * np.pi) * self.n) % self.n], order=1, mode='grid-wrap')
+    def P(self, u, y, off): t = np.asarray(u) / RO; r = self.r(y, t) + off; return self.c(np.asarray(y, float)) + np.stack([np.sin(t) * r, 0 * t, np.cos(t) * r], 1)
+def ring(L, y0, y1, off, t0=-np.pi, t1=np.pi, n=36, bulge=.0008, thick=None):
+    """Bacağı saran bant (t0..t1 arası; tam tur kapalı). off: tenden uzaklık."""
+    full = t1 - t0 > 2 * np.pi - 1e-6; T = np.linspace(t0, t1, n + 1)[: n if full else n + 1]; w = y1 - y0; R = [(0, off - (thick or .0016)), (.02, off), (.5, off + bulge), (.98, off), (1, off - (thick or .0016))]; G = np.array([L.P(T * RO, np.full(len(T), y0 + w * a), o) for a, o in R]); m, k = G.shape[:2]; I = np.arange(m * k).reshape(m, k); J = np.roll(I, -1, 1) if full else I[:, 1:]; A = I if full else I[:, :-1]; F = np.concatenate([np.stack([A[:-1], J[:-1], J[1:]], -1).reshape(-1, 3), np.stack([A[:-1], J[1:], A[1:]], -1).reshape(-1, 3)]); V = G.reshape(-1, 3); q = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); o = V[F].mean(1) - L.c(V[F].mean(1)[:, 1]); bad = (q * o).sum(1) < 0; F[bad] = F[bad][:, ::-1]; return (V, B.normals(V, F), F), np.stack([np.tile(T * RO, m), V[:, 1]], 1)
+def plate(L, pts, off, t, res=.0065, holes=(), wrap=3):
+    C = S.curve([(u, y, 0) for u, y in pts], 120)[:, :2]; q = [(-u, y) for u, y in C[::-1] if u > 1e-6]; P = shapely.Polygon(list(C) + q).buffer(0)
+    for h in holes: P = P.difference(h)
+    a, b, rim, Q = fast.sheet(P, lambda q: L.P(q[:, 0], q[:, 1], off(q[:, 0], q[:, 1])), t, res, wrap); return (a, b, rim, Q) if (a[1] * (a[0] - L.c(a[0][:, 1]))).sum(1).mean() > 0 else (b, a, rim, Q)
+def uvK(u, y): return np.stack([.25 + u / KAPAK[0] * .25, (y - KAPAK[1]) / (KAPAK[2] - KAPAK[1])], 1)
+def uvS(u, y): return np.stack([.75 + u / KAVAL[0] * .25, (y - KAVAL[1]) / (KAVAL[2] - KAVAL[1])], 1)
+
+
+def sert(H):
+    L = Leg(H); R = H.rig; p = SPart('sert', R); p.opt = {'scale': [2.0, 2.0, 1.6, 1.3], 'floor': .16, 'alone': True}; add = lambda m, mat, w, keep=0, uv=None: p.both(m, mat, keep, w=w, uv=uv); K, SH, TH = ('knee', 0), ('shin', 0), ('thigh', 0)
+    dome = lambda u, y: .0130 + .0125 * np.exp(-((u / .040) ** 2 + ((y - .508) / .050) ** 2)) + .0018 * sm((np.abs(u) - .026) / .004) * sm((.048 - np.abs(u)) / .004)
+    a, b, rim, Q = plate(L, [(0, .5830), (.022, .5820), (.044, .5700), (.0600, .5450), (.0655, .5100), (.0580, .4750), (.0420, .4480), (.0200, .4350), (0, .4330)], dome, .0034, holes=[shapely.box(s * .047 - .0030, .500, s * .047 + .0030, .534).buffer(.0016) for s in (-1, 1)]); add(a, 'plate', K, 0, uvK(*Q.T)); add(b, 'pad', K, 1); add(rim, 'plate', K, 0, uvK(*[np.full(len(rim[0]), .0), np.full(len(rim[0]), .575)]))
+    for y0, w in ((.5270, .030), (.5080, .033), (.4890, .030)):  # kapakta üç kabarık bar
+        m, _, r2, Q = plate(L, [(0, y0 + .0060), (w * .7, y0 + .0055), (w, y0 + .0010), (w * .9, y0 - .0045), (w * .4, y0 - .0062), (0, y0 - .0066)], lambda u, y: dome(u, y) + .0026, .0026, .0060); add(m, 'plateB', K); add(r2, 'plateB', K)
+    ridge = lambda u, y: .0100 + .0075 * np.exp(-(u / .013) ** 2) + .0030 * sm((y - .405) / .03)
+    a, b, rim, Q = plate(L, [(0, .4480), (.020, .4465), (.040, .4360), (.0500, .4150), (.0480, .3700), (.0440, .3100), (.0400, .2500), (.0345, .2080), (.0200, .1900), (0, .1870)], ridge, .0032, .0080, holes=[shapely.Polygon([(s * .021, .372), (s * .029, .378), (s * .027, .330), (s * .020, .322)]).buffer(.0014) for s in (-1, 1)] + [shapely.Polygon([(s * .019, .300), (s * .026, .306), (s * .0245, .262), (s * .018, .254)]).buffer(.0014) for s in (-1, 1)]); add(a, 'plate', SH, 0, uvS(*Q.T)); add(b, 'pad', SH, 1); add(rim, 'plate', SH, 0, uvS(*[np.full(len(rim[0]), .0), np.full(len(rim[0]), .43)]))
+    # altlık: plakaların kenarından taşan köpük
+    for pts, off, w, res in (([(0, .5960), (.030, .5940), (.056, .5800), (.0730, .5480), (.0770, .5080), (.0700, .4700), (.0540, .4420), (.0300, .4270), (0, .4240)], lambda u, y: .0085 + .0060 * np.exp(-((u / .045) ** 2 + ((y - .508) / .055) ** 2)), K, .0100), ([(0, .4400), (.034, .4380), (.0580, .4200), (.0590, .3700), (.0530, .3000), (.0480, .2400), (.0420, .1950), (.0250, .1780), (0, .1750)], lambda u, y: 0 * u + .0068, SH, .0120)): a, b, rim, Q = plate(L, pts, off, .0060, res, wrap=3); add(a, 'pad', w); add(rim, 'pad', w)
+    for y0, y1, w, m0 in ((.578, .612, TH, .0062), (.412, .444, SH, .0064), (.236, .266, SH, .0060)):  # elastik kayışlar + cırt ucu
+        m, q = ring(L, y0, y1, m0, .72, 2 * np.pi - .72, 26); add(m, 'strap', w); m, q = ring(L, y0 + .003, y1 - .003, m0 + .0024, .95, 1.75, 6, .0004); add(m, 'velcro', w, 1)
+    m, _ = ring(L, .4300, .5900, .0040, .5, 2 * np.pi - .5, 24, .0002); from gear.eldiven import near_w; add(m, 'mesh', near_w(H, m[0], 5), 0, np.stack([_[:, 0] * 1.0 + .5, _[:, 1]], 1)); 
+    for s in (-1, 1): q = L.P(np.array([s * .0565]), np.array([.4420]), .0140)[0]; n = M.unit(q - L.c(np.array([q[1]]))[0]); add(M.bolt(q, n, .0062, kind='dome', seg=14), 'metal', SH, 1)
+    return p
+
+
+def yumusak(H):
+    L = Leg(H); R = H.rig; from gear.eldiven import near_w; p = SPart('yumusak', R); p.opt = {'scale': [1.8, 1.8, 1.5, 1.2], 'floor': .2, 'alone': True}; add = lambda m, mat, w, keep=0, uv=None: p.both(m, mat, keep, w=w, uv=uv)
+    ys = np.linspace(.345, .628, 15); T = np.linspace(-np.pi, np.pi, 33)[:-1]; G = np.array([L.P(T * RO, np.full(32, y), .0042) for y in ys]); m, k = G.shape[:2]; I = np.arange(m * k).reshape(m, k); J = np.roll(I, -1, 1); F = np.concatenate([np.stack([I[:-1], J[:-1], J[1:]], -1).reshape(-1, 3), np.stack([I[:-1], J[1:], I[1:]], -1).reshape(-1, 3)]); V = G.reshape(-1, 3); q = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); o = V[F].mean(1) - L.c(V[F].mean(1)[:, 1]); bad = (q * o).sum(1) < 0; F[bad] = F[bad][:, ::-1]; add((V, B.normals(V, F), F), 'knit', near_w(H, V, 5), 0, np.stack([np.tile(T * RO, m), V[:, 1]], 1))
+    for y0, y1 in ((.6240, .6480), (.3240, .3480)): m, q = ring(L, y0, y1, .0062, n=32); add(m, 'knitB', near_w(H, m[0], 5), 0, q)
+    base = lambda u, y: .0072 + .0050 * np.exp(-((u / .046) ** 2 + ((y - .505) / .055) ** 2)); kw = lambda v: near_w(H, v, 5) * 0 + np.eye(R.n)[R('knee', 0)] * (1 - (k := np.abs(v[:, 1] - .505) / .075 * .5).clip(0, 1))[:, None] + (np.where(v[:, 1:2] > .505, np.eye(R.n)[R('thigh', 0)], np.eye(R.n)[R('shin', 0)])) * k.clip(0, 1)[:, None]
+    hexa = lambda cx, cy, r, s=1.0: shapely.Polygon([(cx + r * np.cos(a) , cy + r * s * np.sin(a)) for a in np.arange(6) * np.pi / 3 + np.pi / 6]).buffer(-.0030).buffer(.0030)
+    for i, (x, y, r) in enumerate([(0, .5050, .0180), (.0325, .5050, .0175), (-.0325, .5050, .0175), (.0163, .5335, .0175), (-.0163, .5335, .0175), (.0163, .4765, .0175), (-.0163, .4765, .0175), (0, .5615, .0165), (.0325, .5610, .0150), (-.0325, .5610, .0150), (0, .4485, .0165), (.0325, .4490, .0150), (-.0325, .4490, .0150), (0, .4205, .0140), (.0480, .5335, .0150), (-.0480, .5335, .0150), (.0480, .4765, .0150), (-.0480, .4765, .0150)]):
+        P = hexa(x, y, r); a, b, rim, Q = fast.sheet(P, lambda q: L.P(q[:, 0], q[:, 1], base(q[:, 0], q[:, 1]) + .0016 * (1 - ((q[:, 0] - x) ** 2 + (q[:, 1] - y) ** 2) / r ** 2)), .0066, .0062, 3); a = a if (a[1] * (a[0] - L.c(a[0][:, 1]))).sum(1).mean() > 0 else b; mt = 'padB' if i in (0, 3, 4, 5, 6) else 'pad'; add(a, mt, kw(a[0])); add(rim, mt, kw(rim[0]))
+    return p
+
+
+PARTS = {'sert': sert, 'yumusak': yumusak}
+WITH = {'gear.pantolon': ['dh']}
+VIEWS = {'on': ((.35, .20, .85), (.14, .42, .03), 26, ('knee', 0)), 'yan': ((.85, .15, .20), (.14, .42, .02), 26, ('knee', 0)), 'arka': ((.45, .15, -.75), (.14, .42, .02), 26, ('knee', 0))}
+SKIN = True
+LOOK = {'plate': ('#1a1c1f', .4, 0, .3), 'plateB': ('#d9532c', .4, 0, .3), 'pad': ('#26292e', .9, 0, 0), 'padB': ('#4d535a', .9, 0, 0), 'strap': ('#17181a', .9, 0, 0), 'velcro': ('#d9532c', .9, 0, 0), 'mesh': ('#1c1e22', .95, 0, 0), 'knit': ('#23262b', .95, 0, 0), 'knitB': ('#4d535a', .95, 0, 0), 'metal': ('#b8bcc0', .3, 1, 0), 'cloth': ('#e8e4da', .85, 0, 0)}

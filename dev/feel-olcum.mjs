@@ -1,0 +1,67 @@
+/**
+ * Sürüş kolaylığı ölçümü (tarayıcısız). node dev/feel-olcum.mjs <kasaba|dag|transfer|bolge|yaris|para|hepsi>
+ *   --level kolay,normal,pro   --n 6 (yineleme)   --only id,id   --lo pro (en iyi donanım)   --v (ayrıntı)   --log (başarısız denemenin dökümü)
+ */
+import { makeWorld } from '../tests/feel-world.mjs';
+import { casual, createGame, DEFAULT_LOADOUT, PRO_LOADOUT, DT } from '../tests/feel-bots.mjs';
+import { createLab, DESCENTS } from '../tests/feel-lab.mjs';
+
+const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, has = n => a.includes('--' + n);
+const what = a[0] && !a[0].startsWith('--') ? a[0] : 'hepsi', levels = opt('level', 'kolay,normal,pro').split(','), only = opt('only', '').split(',').filter(Boolean);
+const lo = opt('lo', '') === 'pro' ? PRO_LOADOUT : DEFAULT_LOADOUT, N = +opt('n', 6), W = makeWorld(), { world } = W, lab = createLab(W);
+const pad = (s, n) => String(s).padEnd(n), num = (s, n = 6) => String(s).padStart(n), pct = (x, y) => '%' + (x / Math.max(1, y) * 100).toFixed(0);
+const why = o => Object.entries(o).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(', '), merge = (o, p) => { for (const k in p) o[k] = (o[k] || 0) + p[k]; };
+const wanted = list => list.filter(q => !only.length || only.includes(q.id ?? q));
+
+function town(level) {
+  const S = { sec: 0, crash: 0, splash: 0, dist: 0, stuck: 0, money: 0 }, W2 = {};
+  for (let k = 0; k < N; k++) { const r = lab.roam(level, k, { lo }); for (const f in S) S[f] += r[f]; merge(W2, r.why); }
+  console.log(pad('kasaba ' + level, 16), '5 dk kaza', num((S.crash / S.sec * 300).toFixed(2)), '| deniz', S.splash, '| ort hız', (S.dist / S.sec).toFixed(1), 'm/s | takılı', pct(S.stuck, S.sec),
+    '| 10 dk', Math.round(S.money / S.sec * 600), '₺ |', why(W2));
+}
+function descents(level) {
+  let all = 0, done = 0, clean = 0, falls = 0; for (const id of wanted(DESCENTS)) {
+    let fin = 0, one = 0, crash = 0, time = 0; const w = {}, spots = [];
+    for (let k = 0; k < N; k++) { const r = lab.descend(level, id, k, { lo }); crash += r.crash; merge(w, r.why); spots.push(...r.spots); if (r.done) { fin++; time += r.time; if (r.crash <= 1) one++; } }
+    all += N; done += fin; clean += one; falls += crash;
+    console.log(pad(`${id} ${level}`, 16), 'biten', num(`${fin}/${N}`), '| ≤1 kaza', num(`${one}/${N}`), '| kaza/iniş', num((crash / N).toFixed(2)), '| süre', num((time / Math.max(1, fin)).toFixed(0)), 'sn |', why(w));
+    if (has('v')) for (const s of spots) console.log('     ', s.map(v => v.toFixed?.(1) ?? v).join(' '));
+  }
+  console.log(pad('TOPLAM ' + level, 16), 'biten', pct(done, all), '| ≤1 kaza', pct(clean, all), '| kaza/iniş', (falls / all).toFixed(2));
+}
+/** --log: başarısız denemenin olay dökümü (kalkışa göre ileri/yan/yükseklik). */
+function tell(t, r) {
+  const s = Math.sin(t.from.yaw), c = Math.cos(t.from.yaw); console.log(`  ${t.id}: ${r.why}`);
+  for (const e of r.g.log) {
+    if (!/takeoff|land|crash|transfer|jump|splash|respawn|trick/.test(e.k)) continue; const p = e.pos || r.g.P.pos, q = e.vel, f = (p.x - t.from.x) * s + (p.z - t.from.z) * c, b = (p.x - t.from.x) * c - (p.z - t.from.z) * s;
+    console.log('    ', e.t.toFixed(2), e.k.padEnd(8), e.pos ? `ileri ${f.toFixed(1)} yan ${b.toFixed(1)} y ${(p.y - t.from.y).toFixed(1)}` : '',
+      q ? `v ${Math.hypot(q.x, q.z).toFixed(1)} vy ${q.y.toFixed(1)}` : '', e.quality || e.reason || e.id || '', e.airTime ? `hava ${e.airTime.toFixed(2)} mesafe ${e.dist.toFixed(1)}` : '');
+  }
+}
+function transfers(level) {
+  let ok = 0, all = 0, okC = 0, allC = 0; const bad = []; for (const t of wanted(world.transfers)) {
+    const poss = lab.can(t, lo), r = lab.sloppy(t, level, N, { lo, each: q => { if (!q.ok && has('log')) tell(t, q); } }); ok += r.ok; all += N; if (poss) { okC += r.ok; allC += N; }
+    if (r.ok / N < 0.8 || has('v')) bad.push(`   ${pad(t.id, 14)} z${t.difficulty} v${pad(t.minSpeed, 4)} ${poss ? '        ' : 'olanaksız'} ${num(`${r.ok}/${N}`)}  ${why(r.why)}`);
+  }
+  console.log(pad('transfer ' + level, 16), 'başarı', pct(ok, all), '| bisikletin yapabildikleri', `${allC / N}/${all / N}`, '→', pct(okC, allC)); for (const b of bad) console.log(b);
+}
+function medals(level, name, list, run) {
+  for (const q of wanted(list)) { const m = {}; for (let k = 0; k < N; k++) { const e = run(q, k); m[e?.state === 'win' ? e.medal || 'madalyasız' : e?.reason || 'süre'] = (m[e?.state === 'win' ? e.medal || 'madalyasız' : e?.reason || 'süre'] || 0) + 1; } console.log(pad(`${name} ${level}`, 14), pad(q.id, 15), why(m)); }
+}
+/** Sıradan oyuncunun --dk dakikalık geliri ve alışverişi. */
+function money(level) {
+  const minutes = +opt('dk', 60); for (let k = 1; k <= N; k++) {
+    const g = createGame(W, { level, tutorial: true, guide: true }), s = world.spawn, at = []; while (!g.guide.net.ready) g.guide.net.build(9999); g.ph.place(s.x, s.y, s.z, s.yaw);
+    const drive = casual(g, { seed: k }); let next = 5; while (g.t < minutes * 60) { g.frame(drive()); if (g.t >= next * 60) { at.push(`${next} dk ${g.store.data.stats.earned}`); next *= 2; } }
+    console.log(pad(`para ${level}`, 12), at.join(' | '), '| sonunda', g.store.data.stats.earned, '₺, seviye', g.store.data.level, '| alınan', drive.bought.map(b => `${b.id} ${(b.t / 60).toFixed(1)}. dk`).join(', ') || '-');
+  }
+}
+
+for (const l of levels) {
+  if (what === 'kasaba' || what === 'hepsi') town(l);
+  if (what === 'dag' || what === 'hepsi') descents(l);
+  if (what === 'transfer' || what === 'hepsi') transfers(l);
+  if (what === 'bolge' || what === 'hepsi') medals(l, 'bölge', world.scoreZones, (z, k) => lab.zone(l, z, k));
+  if (what === 'yaris' || what === 'hepsi') medals(l, 'yarış', world.races, (r, k) => lab.race(l, r, k));
+  if (what === 'para') money(l);
+}

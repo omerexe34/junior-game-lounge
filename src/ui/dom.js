@@ -1,5 +1,9 @@
 import { iconSVG } from './icons.js';
 
+// Chrome 85'te yok; Android kabuğu o sürüme kadar açılıyor
+const E = globalThis.Element?.prototype;
+if (E && !E.replaceChildren) E.replaceChildren = function (...kids) { this.textContent = ''; this.append(...kids); };
+
 /** Küçük DOM kurucu: h('button.btn.yellow', { onclick, 'aria-label': '' }, ...çocuklar). Metinler her zaman metin düğümüdür. */
 export function h(sel, props, ...kids) {
   const [tag, ...cls] = sel.split('.'), el = document.createElement(tag || 'div');
@@ -15,14 +19,42 @@ export function h(sel, props, ...kids) {
 }
 export function add(el, kids) { for (const k of kids.flat(3)) if (k != null && k !== false) el.append(k); return el; }
 export function icon(name) { const t = document.createElement('template'); t.innerHTML = iconSVG(name); return t.content.firstChild; }
-/** Yalnız değişince DOM'a dokunur: kare başına çağrılabilir. */
+/** Yalnız değişince DOM'a dokunur. */
 export function text(el, s) { if (el._t !== s) { el._t = s; el.textContent = s; } }
-export function cls(el, name, on) { on = !!on; const k = '_c_' + name; if (el[k] !== on) { el[k] = on; el.classList.toggle(name, on); } }
+export function cls(el, name, on) { on = !!on; if (el.classList.contains(name) !== on) el.classList.toggle(name, on); }
+
+/*
+ * Kare başına çağrılan yazıcılar: son değeri kendileri tutar; değer değişmedikçe DOM'a dokunmaz, nesne ya da yazı üretmez.
+ */
+/** writer(el, biçim)(değer): metin düğümünü yerinde günceller. */
+export function writer(el, fmt = String) {
+  const node = document.createTextNode(''); el.append(node); let was;
+  return v => { if (v !== was) { was = v; node.data = v == null ? '' : fmt(v); } };
+}
+/** toggler(el, sınıf)(açık) */
+export function toggler(el, name) {
+  let was = el.classList.contains(name);
+  return on => { on = !!on; if (on !== was) { was = on; el.classList.toggle(name, on); } };
+}
+/** shower(el)(görünsün) */
+export function shower(el) {
+  let was = !el.hidden;
+  return on => { on = !!on; if (on !== was) { was = on; el.hidden = !on; } };
+}
+/** styler(el, özellik, biçim)(değer) */
+export function styler(el, prop, fmt = String) {
+  let was;
+  return v => { if (v !== was) { was = v; el.style[prop] = fmt(v); } };
+}
 /** Sınıfı söküp takarak CSS animasyonunu baştan oynatır. */
 export function replay(el, name) { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); }
 
-const nf = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
-export const num = n => nf.format(Math.round(n || 0));
+/** 12480 -> "12.480". Intl kullanmaz: para sayarken her karede çağrılabilir. */
+export function num(n) {
+  let v = Math.abs(Math.round(n || 0)), s = ''; const minus = n < 0 && v > 0;
+  while (v >= 1000) { const r = v % 1000; s = '.' + (r < 10 ? '00' : r < 100 ? '0' : '') + r + s; v = Math.floor(v / 1000); }
+  return (minus ? '-' : '') + v + s;
+}
 export const tl = n => num(n) + ' ₺';
 export const upper = s => String(s).toLocaleUpperCase('tr-TR');
 export const dist = m => m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(m) + ' m';

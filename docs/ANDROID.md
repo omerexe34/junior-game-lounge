@@ -1,0 +1,164 @@
+# Junior Freeride'ı Android'de kullanmak
+
+Oyun artık bir Android uygulaması. İnternetsiz çalışır, tam ekran ve yatay açılır, kaydını telefonda tutar, senin hakkında hiçbir bilgi toplamaz.
+
+1. [Telefona kurmak](#1-telefona-kurmak): elinde `junior-freeride.apk` varsa bu bölüm yeter.
+2. [Bir sorun çıkarsa](#2-bir-sorun-çıkarsa)
+3. [Google Play'e koymak](#3-google-playe-koymak)
+4. [Teknik bölüm](#4-teknik-bölüm): geliştirici için.
+
+---
+
+## 1. Telefona kurmak
+
+Android 7 ya da daha yeni bir telefon yeter. Beş dakika sürer.
+
+1. `junior-freeride.apk` dosyasını telefonuna al: kendine mesajla yolla, Drive'a koy ya da kabloyla kopyala. Sonra telefonda dosyaya dokun.
+2. Telefon ilk seferde "bu kaynaktan uygulama yüklemeye izin yok" der. **Ayarlar**'a dokun, **Bu kaynağa izin ver**'i aç, geri dön ve **Yükle**'ye bas. İzin yalnız dosyayı açtığın uygulama içindir (Dosyalar, Chrome, WhatsApp gibi); kurduktan sonra geri kapatabilirsin.
+3. Google Play Protect "bu uygulamayı tanımıyorum" diye araya girebilir, çünkü uygulama mağazadan gelmiyor. **Ayrıntılar**'a, sonra **Yine de yükle**'ye dokun.
+4. **Samsung'da** kurulum hiç başlamıyorsa **Ayarlar > Güvenlik ve gizlilik > Otomatik Engelleyici**'yi kapat, oyunu kur, sonra yeniden aç.
+5. Mavi tabelalı simgeye dokun. İlk ekran gelmeden kasaba kurulur, bu biraz sürebilir.
+
+**Yeni sürüm gelince** yeni APK'yı aynı yolla aç. Eskisinin üstüne kurulur, paran ve bisikletlerin durur.
+
+**"Uygulama yüklenmedi" ya da "paket çakışıyor" derse** yeni dosya başka bir anahtarla imzalanmıştır. Önce eskisini kaldırman gerekir, kaldırınca da kayıt silinir. Bunu yaşamamak için sana gelen her APK'nın aynı anahtarla imzalanmasını iste ([Anahtar ve imza](#anahtar-ve-imza)).
+
+**Geri tuşu** sürerken molaya alır, menüde bir önceki ekrana döner, başlık ekranında oyunu küçültür. Oyunu bütünüyle kapatan düğme başlık ekranındaki **Çık**'tır.
+
+## 2. Bir sorun çıkarsa
+
+| Ne görüyorsun | Ne yapmalı |
+|---|---|
+| **Bir güncelleme gerekiyor** | Oyunu telefonundaki "Android System WebView" (bazı telefonlarda Chrome) çizer ve seninki eski kalmış. Ekrandaki düğme Play Store'da açar: güncelle, oyunu yeniden aç. |
+| **Görüntü açılamadı** | Telefonu kapatıp aç. Sürerse aynı parçayı güncelle. |
+| **Oyun üst üste kapandı** | Telefonun belleği yetmiyor. Açık duran uygulamaları kapat, yeniden dene, sonra kaliteyi düşür. Kaydın durur. |
+| Takılıyor, telefon ısınıyor | Oyunda **Ayarlar > Görüntü**: Kalite'yi bir düşüğüne al, Kare hızı'nı 30 yap. Telefonun pil tasarrufu kipi de oyunu yavaşlatır. |
+| Düğmeler küçük ya da ters elde | **Ayarlar > Kontroller**: düğme boyu, görünürlük, zıpla düğmesinin yeri. |
+| Titreşim yok | Oyunda **Ayarlar > Kontroller > Titreşim**. Açıksa telefonun kendi ses ve titreşim ayarlarında medya titreşimine bak. |
+| Kaydı baştan başlatmak | **Ayarlar > Kayıt > Sıfırla**. Uygulamayı kaldırmak da kaydı siler. |
+
+Telefon değiştirirken Google yedeklemesi açıksa Android kaydı da taşıyabilir. Buna güvenme: eski telefonu silmeden önce yenisinde kaydın geldiğine bak.
+
+## 3. Google Play'e koymak
+
+Bu bölümün bilgisi Aralık 2026'da Google'ın sayfalarından denetlendi. Kurallar değişebilir; Play Console'da yazan geçerlidir.
+
+### Önce bilmen gerekenler
+- Geliştirici hesabı bir kerelik **25 ABD doları** ve kimlik doğrulaması ister.
+- Yeni açılan **kişisel** hesaplarda oyun herkese açılmadan önce **en az 12 kişinin 14 gün aralıksız** katıldığı bir kapalı test şarttır. Birkaç kişi fazla çağır: ayrılan olursa sayı düşmesin.
+- Mağazaya APK değil **AAB** dosyası yüklenir. Elden dağıttığın APK ile mağazadaki uygulama ayrı anahtarlarla imzalanırsa biri öbürünün üstüne kurulmaz.
+
+### Adım adım
+1. [Play Console](https://play.google.com/console)'da hesabını aç ve kimliğini doğrula.
+2. Bilgisayarına [Android Studio](https://developer.android.com/studio)'yu kur (2026.2.2 ya da daha yenisi). Projenin tamamını indir, Android Studio'da **Open** deyip içindeki `android` klasörünü seç. İlk açılışta eksik parçaları kendisi indirir.
+3. **Build > Generate Signed App Bundle or APK** yolunu aç, **Android App Bundle**'ı seç, **Create new** ile anahtarını oluştur. Anahtar dosyasını ve parolasını iki ayrı yerde sakla, kimseye verme.
+4. **release** seçip bitir. Çıkan `app-release.aab` mağazaya yüklenecek dosyadır.
+5. Play Console'da **Uygulama oluştur**: ad Junior Freeride, dil Türkçe, tür Oyun, ücretsiz.
+6. Mağaza sayfasını doldur. Metinlerin hepsi `android/store/metinler.txt` dosyasında, görseller aynı klasörde hazır.
+7. **Uygulama içeriği** formlarını aşağıdaki tabloyla yanıtla.
+8. Önce **Kapalı test** kanalına yükle, denemeyi tamamla, sonra yayın izni iste.
+
+### Formların yanıtları
+
+| Soru | Yanıt | Neden |
+|---|---|---|
+| Gizlilik politikası | Bir web adresi | `android/store/gizlilik.html` hazır. İçindeki iki boşluğu (adın, e-postan) doldurup herkesin açabildiği bir adrese koy. PDF kabul edilmez. |
+| Veri güvenliği: veri topluyor ya da paylaşıyor mu? | **Hayır** | Uygulamanın internet izni yok, hiçbir yere bilgi yollayamaz. Form yine de doldurulur. |
+| Reklam var mı? | Hayır | |
+| Reklam kimliği kullanıyor mu? | Hayır | |
+| Uygulama erişimi | Bütün özellikler herkese açık | Hesap ya da parola yok. |
+| İçerik derecelendirmesi | Tür: oyun. Şiddet, korku, cinsellik, kumar, madde kullanımı, küfür: hayır. Oyuncular arası iletişim, konum paylaşma, gerçek parayla alışveriş: hayır | Kazada sürücü düşer; kan ya da yaralanma gösterilmez. Oyundaki ₺ yalnız oyunda kazanılır ve harcanır. |
+| Hedef yaş | Sana kalmış; en az iş 13 ve üstünü seçmek | 13 yaş altını da seçersen Google'ın aile kuralları eklenir. Oyun reklamsız ve veri toplamadığı için onlara da uyar. |
+| Haber, devlet, finans, sağlık uygulaması mı? | Hayır | |
+
+### Yeni sürüm yayımlamak
+Depo kökündeki `package.json` içinde `"version": "2.0.0"` satırını büyüt (düzeltme için `2.0.1`, yenilik için `2.1.0`). Android'in istediği sürüm numarası buradan hesaplanır ve her yüklemede büyümek zorundadır. Sonra `npm run build` ile oyunu, Android Studio ile AAB'yi yeniden üret.
+
+### Mağazaya koymadan elden dağıtmak
+Bugün Türkiye'de APK'yı istediğine verebilirsin. Google 2027'den başlayarak mağaza dışından kurulan uygulamaların da kimliği doğrulanmış bir geliştiriciye kayıtlı olmasını isteyecek; bu kural Brezilya, Endonezya, Singapur ve Tayland'da 30 Eylül 2026'da başladı, Türkiye için kesin gün açıklanmadı. O gün gelince eş dost arasında dağıtmak için ücretsiz [sınırlı dağıtım hesabı](https://developer.android.com/developer-verification/guides/limited-distribution) ya da Play hesabın yeter.
+
+---
+
+## 4. Teknik bölüm
+
+### Komutlar
+
+| Komut | Ne yapar |
+|---|---|
+| `npm run build` | `src/` → depo kökündeki `index.html`. Gradle projesi bu dosyayı paketler, önce bunu çalıştır. |
+| `cd android && ./gradlew assembleRelease bundleRelease` | Android Studio'suz, SDK ile APK ve AAB. Windows'ta `gradlew.bat`. |
+| `npm run android` | Gradle ve SDK olmadan imzalı APK: `.preview/apk/junior-freeride.apk`. Paketi kendisi denetler. |
+| `npm run android -- --debug` | Aynısı, ama bilgisayardaki Chrome'dan `chrome://inspect` ile incelenebilir. |
+| `npm run android:test` | WebView koşullarını başsız Chromium'da canlandırır: istekler, geri tuşu, duraklatma, ses, kayıt yedeği, eski WebView. Paketin içindekini denemek için `-- --apk .preview/apk/junior-freeride.apk`. |
+| `node tools/android/icons.mjs` | `tools/android/icon.svg` → bütün simge boyları, mağaza simgesi, sekme simgesi. |
+| `node tools/play.mjs tools/android/store-shots.mjs …` | Mağaza görselleri. Modeller ya da arayüz değişince yeniden çek; seçenekler dosyanın başında. |
+
+`npm run android` için Ubuntu'da: `apt-get install aapt android-framework-res apksigner zipalign dalvik-exchange` ve JDK. `ANDROID_HOME` tanımlıysa onun yerine SDK araçlarını kullanır.
+
+`npm run android:test`, simgeler ve mağaza görselleri Playwright ister: `npm install --no-save playwright`, sonra `npx playwright install chromium`.
+
+### Sürümler
+minSdk 24, compileSdk ve targetSdk 36 (Google Play 31 Ağustos 2026'dan beri yeni uygulama ve güncellemelerde 36 ister). Android Gradle Plugin 9.5.2, Gradle 9.6.1, JDK 17 ya da üstü. Sürüm kodu `büyük × 10000 + orta × 100 + küçük`: 2.0.0 → 20000.
+
+### Anahtar ve imza
+Anahtar **hiçbir zaman depoya konmaz**; `.gitignore` anahtar dosyalarını ve parola dosyasını dışarıda tutar.
+
+- `npm run android`, `~/.junior-freeride/debug.keystore` dosyasını kullanır, yoksa üretir. Bu dosya kaybolursa sonraki APK eskisinin üstüne kurulamaz. Kalıcı bir anahtar için `JF_KEYSTORE`, `JF_KEYSTORE_PASS`, `JF_KEY_ALIAS` ortam değişkenlerini ver.
+- Komut satırından anahtar üretmek:
+  ```
+  keytool -genkeypair -keystore junior-freeride-yayin.jks -alias junior -keyalg RSA -keysize 4096 -validity 10950
+  ```
+- Gradle'ın anahtarı bilmesi için `android/keystore.properties` (Windows'ta da yolu `/` ile yaz):
+  ```
+  storeFile=/güvenli/yer/junior-freeride-yayin.jks
+  storePassword=…
+  keyAlias=junior
+  keyPassword=…
+  ```
+  Dosya yoksa `assembleRelease` imzasız APK üretir.
+- Play'de uygulamayı kullanıcıya Google'ın sakladığı anahtar imzalar, seninki yükleme anahtarıdır; kaybedersen Google'dan sıfırlamasını isteyebilirsin. Elden dağıtılan APK'nın Play sürümüyle güncellenebilmesini istiyorsan ilk yüklemede uygulama imzalama anahtarı olarak kendi anahtarını seç.
+
+### Nasıl çalışıyor
+Tek `Activity`, içinde tek bir WebView. Üçüncü taraf kitaplık yok; Java 8 ve lambda'sız yazıldı ki SDK'sız derleme de okuyabilsin.
+
+| Dosya (`android/app/src/main/java/com/juniorfreeride/game/`) | İşi |
+|---|---|
+| `MainActivity` | Yaşam döngüsü, geri tuşu, çizim süreci ölünce yeniden açma, hata ekranları |
+| `GameWeb` | WebView ayarları, sayfayı `assets/www/` içinden verme |
+| `Bridge` | `window.JFNative`: titreşim, çıkış, sürüm, kayıt yedeği |
+| `GameWindow` | Tam ekran, çentik payı, yenileme hızı, ekranı açık tutma, kenar hareketleri, sistemin oyun kipi |
+| `GameSound` | Ses odağı |
+| `Notice` | Sayfa hiç açılamazsa görünen ekran |
+
+- **Adres.** Sayfa `https://appassets.androidplatform.net/` kökeninden açılır: Google'ın uygulama içi içerik için ayırdığı, gerçek bir siteye gitmeyen ad. `file://` olsaydı depolama ve bazı web işlevleri kısıtlanırdı. **Bu adresi değiştirme:** oyunun WebView'deki kaydı ona bağlıdır.
+- **İnternet izni yok.** Her istek `shouldInterceptRequest` ile karşılanır, bizde olmayan adres 404 alır. WebView izin yokken ağ yüklemelerini kapatır ama bu yöntemi yine çağırır.
+- **Köprü.** Sözleşmenin tamamı `src/core/native.js` dosyasının başındadır. Kabuk sayfaya `window.JFHost`, sayfa kabuğa `window.JFNative` ile seslenir. İki taraf aynı adları kullanıyor mu, `tests/android-kopru.test.mjs` denetler.
+- **Kayıt yedeği.** Oyun `localStorage`'a yazar; duraklamada, çıkışta ve değiştiyse 30 saniyede bir aynı kayıt `SharedPreferences`'a da gider. Açılışta sayfanın kaydı yoksa, bozuksa ya da yedekten eskiyse yedek geri konur. Google yedeklemesiyle yalnız bu yedek taşınır.
+- **Geri tuşu.** Önce sayfaya sorulur (`JFHost.back()`). `false` dönerse ya da 1,5 saniye yanıt gelmezse uygulama küçülür. Android 13 ve üstünde `OnBackInvokedCallback`.
+- **Duraklama.** `onPause` oyunu molaya alır ve kaydı yedekler, `onStop` zamanlayıcıları da durdurur. Bildirim perdesi ya da telefonun oyun paneli açılınca da mola verilir.
+- **Çentik ve kenarlar.** Paylar CSS pikseli olarak `JFHost.insets` ile verilir; `style.css` içindeki `--st --sr --sb --sl` değerlerinin yerine geçer.
+- **Yenileme hızı.** Oyun 60 (ya da 30) kareye göre çalışır, ekrandan 60 Hz istenir: 90 Hz ekranda 60 kare eşit aralığa bölünmez ve titrer. Kare hızı ayarı "en yüksek" olursa ekranın en yükseği istenir.
+- **Eski WebView.** `src/index.html` içindeki ön denetim Chrome 88'den eski WebView'i ya da WebGL 2 eksikliğini yakalar ve boş ekran yerine ne yapılacağını söyler. 88 ile 98 arasında olmayan birkaç işlevin yedeği de oradadır; oyuna daha yeni bir tarayıcı özelliği girerse `tests/android-kopru.test.mjs` uyarır.
+
+### Telefonda hata aramak
+```
+adb install -r .preview/apk/junior-freeride.apk
+adb logcat -s JuniorFreeride        # sayfadaki hatalar
+```
+`--debug` ile derlenen sürümde bilgisayardaki Chrome'da `chrome://inspect` oyunun konsolunu, belleğini ve kare sürelerini gösterir.
+
+### GitHub'da kendiliğinden derlemek
+`android/ci-android.yml` hazır bekliyor; `.github/workflows/android.yml` olarak kopyalanınca çalışır. Her değişiklikte testleri koşar, deneme APK'sını üretip çalışmanın sayfasına ekler. Kalıcı anahtar ve AAB için dosyanın başındaki açıklamaya bak.
+
+### Yayından önce gerçek telefonda bakılacaklar
+Bu ortamda telefon ya da emülatör yoktu. Kabuğun kodu Android 7, 10 ve 16'nın kendi sınıflarıyla masaüstünde (Robolectric), sayfa da WebView koşullarında başsız Chromium'da denendi; aşağıdakiler ancak gerçek telefonda görülür.
+
+- [ ] İlk açılış: mavi ekrandan oyuna geçerken beyaz ya da siyah parlama yok
+- [ ] Telefon iki yatay yönde de: çentik düğmelerin üstüne gelmiyor
+- [ ] Kenardan kaydırarak geri: sürerken istemeden tetiklenmiyor, menüde çalışıyor
+- [ ] Gelen arama, ekranı kilitleme, başka uygulamaya geçme: oyun molada bekliyor, ses susuyor
+- [ ] Sürerken bildirim perdesini indirme: oyun molaya geçiyor
+- [ ] Uygulamayı son kullanılanlardan atıp yeniden açma: para ve bisikletler duruyor
+- [ ] 90/120 Hz ekranda akıcılık; on dakika sürüşte ısınma
+- [ ] Titreşimin şiddeti
+- [ ] Bluetooth oyun kolu

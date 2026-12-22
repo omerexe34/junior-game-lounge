@@ -9,11 +9,63 @@ import { SUMMIT } from './mountain-lines.js';
 import { FAR, farUV, makePlants, paintFarAtlas, paintLeafAtlas } from './mountain-flora.js';
 /**
  * Bitki örtüsü: kızılçam ormanı, zeytinlik, maki, funda, kuru ot ve kaya.
- * Yakında tür başına tek InstancedMesh (64 m'lik parçalardan mesafe ve bakış yönüne göre doldurulur),
- * uzakta 320 m'lik parça başına tek ağda toplanmış "afiş" dörtgenleri.
+ * Yakında tür başına tek InstancedMesh: 16 m'lik karelerden, yakından uzağa ve yalnız bakılan yöne doğru doldurulur;
+ * her karede en çok birkaç tür yenilenir. Uzakta 320 m'lik parça başına tek ağda toplanmış "afiş" dörtgenleri.
  * Geçiş gölgelendiricide mesafeye göre noktalı saydamlıkla yapılır; işlemci yalnızca yakındakileri seçer.
  */
-const CH = 64;
+/** SPARE: çizim menzilinin ötesinde hazır tutulan pay (m); CONE: bakış açısı payı (kosinüs, ~72 derece); BACK: arkadaki ağaçlar gölgeleri için bu kadar yakındaysa kalır. */
+const SPARE = 5, CONE = 0.3, BACK = 34;
+const CELL = 16, GX = Math.ceil((BOUNDS.x1 - BOUNDS.x0) / CELL) + 1, GZ = Math.ceil((BOUNDS.z1 - BOUNDS.z0) / CELL) + 1, HALF = CELL * Math.SQRT1_2;
+/** Uzak afişlerin parça boyu (m). */
+const FC = 320;
+/** Bitki başına kayıt: x, y, z, ölçek, yön, yatıklık, renk (3). */
+const STRIDE = 9;
+/** Bir türün bütün bitkileri; dizi dolunca ikiye katlanır. */
+export class Stand {
+  constructor() { this.n = 0; this.a = new Float32Array(STRIDE * 256); }
+  add(x, y, z, s, yaw, lean, r, g, b) {
+    let o = this.n++ * STRIDE; if (o + STRIDE > this.a.length) { const a = new Float32Array(this.a.length * 2); a.set(this.a); this.a = a; }
+    const a = this.a; a[o++] = x; a[o++] = y; a[o++] = z; a[o++] = s; a[o++] = yaw; a[o++] = lean; a[o++] = r; a[o++] = g; a[o] = b;
+  }
+}
+/** Kaya kalıbı: birim küreye yakın, 80 düz yüz. */
+const BALL = new THREE.IcosahedronGeometry(1, 1).attributes.position.array;
+const slot = (v, v0, n) => Math.max(0, Math.min(n - 1, Math.floor((v - v0) / CELL)));
+/** Kayıtları karelere göre sıralar, matris ve renge çevirir. first[k]..first[k + 1]: k karesinin bitkileri. */
+export function pack({ n, a }) {
+  const first = new Int32Array(GX * GZ + 1), cell = new Int32Array(n), mat = new Float32Array(n * 16), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const k = cell[i] = slot(a[i * STRIDE + 2], BOUNDS.z0, GZ) * GX + slot(a[i * STRIDE], BOUNDS.x0, GX); first[k + 1]++; }
+  for (let k = 0; k < GX * GZ; k++) first[k + 1] += first[k];
+  const next = first.slice();
+  for (let i = 0; i < n; i++) {
+    const o = i * STRIDE, k = next[cell[i]]++, m = k * 16, s = a[o + 3], c = Math.cos(a[o + 4]) * s, d = Math.sin(a[o + 4]) * s, lc = Math.cos(a[o + 5]), ls = Math.sin(a[o + 5]);
+    mat[m] = c; mat[m + 1] = ls * d; mat[m + 2] = -lc * d; mat[m + 5] = lc * s; mat[m + 6] = ls * s; mat[m + 8] = d; mat[m + 9] = -ls * c; mat[m + 10] = lc * c; // önce kendi ekseninde döner, sonra yatar
+    mat[m + 12] = a[o]; mat[m + 13] = a[o + 1]; mat[m + 14] = a[o + 2]; mat[m + 15] = 1; col[k * 3] = a[o + 6]; col[k * 3 + 1] = a[o + 7]; col[k * 3 + 2] = a[o + 8];
+  }
+  return { n, first, mat, col };
+}
+/** Uzak ağaçlar: 320 m'lik parça başına tek ağda, ağaç başına bir dörtgen. */
+function posters(stands, plants) {
+  const NX = Math.ceil((BOUNDS.x1 - BOUNDS.x0) / FC) + 1, at = (a, o) => Math.floor((a[o + 2] - BOUNDS.z0) / FC) * NX + Math.floor((a[o] - BOUNDS.x0) / FC), size = new Map(), parts = new Map(), out = [];
+  for (const kind of FAR) { const S = stands[kind]; if (S) for (let i = 0; i < S.n; i++) { const k = at(S.a, i * STRIDE); size.set(k, (size.get(k) || 0) + 1); } }
+  for (const [k, n] of size) parts.set(k, { n: 0, p: new Float32Array(n * 12), nor: new Float32Array(n * 12), u: new Float32Array(n * 8), c: new Float32Array(n * 12), a: new Float32Array(n * 12), o: new Float32Array(n * 4), i: n * 4 > 65535 ? new Uint32Array(n * 6) : new Uint16Array(n * 6) });
+  FAR.forEach((kind, fi) => {
+    const S = stands[kind]; if (!S) return; const unit = plants[kind].far.size, uv = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => farUV(fi, u, v));
+    for (let i = 0; i < S.n; i++) {
+      const A = S.a, o = i * STRIDE, F = parts.get(at(A, o)), b = F.n++ * 4, s = A[o + 3], w = unit / 2 * s * (A[o + 4] > 3.14 ? -1 : 1), h = unit * s;
+      for (let q = 0; q < 4; q++) {
+        const j = b + q, side = q === 1 || q === 2 ? w : -w; F.p[j * 3] = A[o] + side; F.p[j * 3 + 1] = A[o + 1] + (q > 1 ? h : 0); F.p[j * 3 + 2] = A[o + 2]; F.nor[j * 3 + 1] = 0.92; F.nor[j * 3 + 2] = 0.39; F.u[j * 2] = uv[q][0]; F.u[j * 2 + 1] = uv[q][1];
+        for (let e = 0; e < 3; e++) F.c[j * 3 + e] = A[o + 6 + e]; F.a[j * 3] = A[o]; F.a[j * 3 + 1] = A[o + 2]; F.a[j * 3 + 2] = A[o + 1]; F.o[j] = side;
+      }
+      const t = (F.n - 1) * 6, I = F.i; I[t] = b; I[t + 1] = b + 1; I[t + 2] = b + 2; I[t + 3] = b; I[t + 4] = b + 2; I[t + 5] = b + 3;
+    }
+  });
+  for (const F of parts.values()) {
+    const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', F.p, 3], ['normal', F.nor, 3], ['uv', F.u, 2], ['color', F.c, 3], ['aC', F.a, 3], ['aOff', F.o, 1]]) g.setAttribute(k, new THREE.BufferAttribute(a, n));
+    g.setIndex(new THREE.BufferAttribute(F.i, 1)); g.computeBoundingSphere(); g.boundingSphere.radius += 4; out.push(g);
+  }
+  return out;
+}
 /** Mesafe geçişi. near: R'nin içinde görünür; far: dışında görünür ve kameraya döner. */
 function lodMaterial(map, R, band, far, lite, sway) {
   const m = worldMaterial(new THREE.MeshStandardMaterial({ map, alphaTest: far ? 0.5 : 0.42, vertexColors: true, roughness: 1, side: THREE.DoubleSide }), { var: 0.2, warm: 0.06, leaf: true, sway: far ? 0 : sway, lite });
@@ -38,8 +90,8 @@ function lodMaterial(map, R, band, far, lite, sway) {
 export function createNature({ scene, batch, ground, quality = {}, plans = [], keep = [] }) {
   const dens = clamp(quality.foliage ?? 1, 0, 1), level = quality.level || 'high', R = { low: 40, mid: 56, high: 74 }[level] ?? 60, Rg = { low: 26, mid: 36, high: 48 }[level] ?? 36, field = mountainField(), trails = field.trails;
   const avoid = plans.flatMap(p => p.avoid || []), blocked = (x, z) => { for (const f of avoid) if (f(x, z)) return true; for (const k of keep) if ((x - k.x) ** 2 + (z - k.z) ** 2 < k.r * k.r) return true; return false; };
-  const chunks = new Map(), counts = { tree: 0, shrub: 0, grass: 0, rock: 0 }, o = {}, nr = {};
-  const put = (kind, x, z, s, y, tint, yaw, lean = 0) => { const k = Math.floor(x / CH) + '|' + Math.floor(z / CH); let c = chunks.get(k); if (!c) chunks.set(k, c = { cx: (Math.floor(x / CH) + 0.5) * CH, cz: (Math.floor(z / CH) + 0.5) * CH, kinds: {} }); (c.kinds[kind] ||= []).push(x, y, z, s, yaw, lean, tint[0], tint[1], tint[2]); };
+  const stands = {}, counts = { tree: 0, shrub: 0, grass: 0, rock: 0 }, o = {}, nr = {};
+  const put = (kind, x, z, s, y, cr, cg, cb, yaw, lean = 0) => (stands[kind] ||= new Stand()).add(x, y, z, s, yaw, lean, cr, cg, cb);
   /** Hat kenarına gerçek uzaklık; atlayışlarda ve dik virajların çıkışında güvenlik payı düşülür. */
   const jumpRoom = (T, s) => { for (const j of T.jumps) if (s > j.sL - 5 && s < j.sE + 3) return 1.7; return 0; };
   const cornerRoom = (T, s) => { const k = Math.max(Math.abs(T.curv(s)), Math.abs(T.curv(s - 6)), Math.abs(T.curv(s - 12)), Math.abs(T.curv(s - 20)) * 0.8) * 22 * (1 + 4 * Math.max(0, Math.abs(T.slope(s, 6)) - 0.15)); return Math.min(4.6, k); };
@@ -48,7 +100,7 @@ export function createNature({ scene, batch, ground, quality = {}, plans = [], k
   const TR = { cam0: [0.27, 1.5, 1.35], cam1: [0.3, 1.6, 1.35], cam2: [0.22, 1.5, 1.4], servi: [0.34, 1.1, 1.1], zeytin0: [0.36, 1.9, 1.9], zeytin1: [0.3, 1.7, 1.8], cinar: [0.52, 4, 2.2] };
   function tree(kind, x, z, s, r) {
     const [rad, room, clear] = TR[kind]; if (blocked(x, z) || !space(x, z, room * s) || edge(x, z) < clear) return false; const y = ground.terrainY(x, z), top = ground.height(x, z, y + 30, o); if (top > y + 0.3) return false; // taş duvar üstü, yapı
-    const v = r.range(0.84, 1.14), w = r.range(-0.07, 0.07), key = Math.floor(x / 5) * 4096 + Math.floor(z / 5); put(kind, x, z, s, y - 0.05, [v * (1 + w), v, v * (1 - w)], r() * 6.283, r.range(0, 0.05));
+    const v = r.range(0.84, 1.14), w = r.range(-0.07, 0.07), key = Math.floor(x / 5) * 4096 + Math.floor(z / 5); put(kind, x, z, s, y - 0.05, v * (1 + w), v, v * (1 - w), r() * 6.283, r.range(0, 0.05));
     ground.addCylinder({ x, z, r: rad * s, y0: y - 1, y1: y + (kind[0] === 'z' ? 1.35 : kind === 'servi' ? 5 : 4.2) * s, mat: 'wood', noTop: true, tag: 'agac' }); (taken.get(key) || taken.set(key, []).get(key)).push([x, z, room * s]); counts.tree++; return true;
   }
   const inPark = (x, z) => x > PIT.x0 - 6 && x < 296 && z > PIT.z0 - 18 && z < 46;
@@ -70,53 +122,73 @@ export function createNature({ scene, batch, ground, quality = {}, plans = [], k
     } else if (!terr && !park && !hill && p < 0.045 * lerp(0.5, 1, dens) + (patch > 0.6 ? 0.05 : 0)) { if (tree(q < 0.55 ? 'zeytin1' : q < 0.8 ? 'cam2' : 'servi', px, pz, lerp(0.75, 1.1, s), r)) continue; }
     // maki ve kaya
     const bp = (park ? 0.012 : terr ? 0.02 : d < 7 ? 0.2 : 0.09 + 0.12 * smooth(0.45, 0.6, patch)) * lerp(0.4, 1, dens);
-    if (q < bp && d > 1.2) { const yy = ground.terrainY(px, pz); if (ground.height(px, pz, yy + 9, o) < yy + 0.2) { const v = r.range(0.8, 1.2); put(s < 0.45 ? 'cali' : s < 0.75 ? 'cali2' : 'funda', px, pz, r.range(0.75, 1.35), yy - 0.06, [v * 1.02, v, v * 0.95], r() * 6.28); counts.shrub++; } }
+    if (q < bp && d > 1.2) { const yy = ground.terrainY(px, pz); if (ground.height(px, pz, yy + 9, o) < yy + 0.2) { const v = r.range(0.8, 1.2); put(s < 0.45 ? 'cali' : s < 0.75 ? 'cali2' : 'funda', px, pz, r.range(0.75, 1.35), yy - 0.06, v * 1.02, v, v * 0.95, r() * 6.28); counts.shrub++; } }
     else if (q > 0.975 - (hill ? 0.012 : 0) - high * 0.03 && !park && !terr && d > 1.9) rock(px, pz, lerp(0.35, 1.25, s * s), r);
   } }
   // ---- Kuru ot
   { const r = rng(515), st = lerp(3.2, 1.6, dens); for (const [ax, bx, az, bz] of areas) for (let z = az; z < bz; z += st) for (let x = ax; x < bx; x += st) {
     const px = x + r() * st, pz = z + r() * st, d = nearTrail(px, pz), g = noise2(px * 0.09, pz * 0.09), p = r(), s = r(); if (d < 0.75 || p > (d < 12 ? 0.85 : 0.4) * smooth(0.25, 0.6, g) + 0.08 || blocked(px, pz)) continue; const m = field.M[Math.round((pz - BOUNDS.z0) / 2) * 321 + Math.round((px - BOUNDS.x0) / 2)]; if (m === 3 || m === 4 || (m === 2 && p > 0.12)) continue;
-    const yy = ground.terrainY(px, pz); if (ground.height(px, pz, yy + 9, o) > yy + 0.35) continue; const v = r.range(0.82, 1.15); put(s < 0.04 ? 'funda' : s < 0.6 ? 'ot' : 'ot2', px, pz, r.range(0.7, 1.35), yy - 0.04, [v * 0.7, v * lerp(0.7, 0.82, g), v * 0.62], r() * 6.28); counts.grass++;
+    const yy = ground.terrainY(px, pz); if (ground.height(px, pz, yy + 9, o) > yy + 0.35) continue; const v = r.range(0.82, 1.15); put(s < 0.04 ? 'funda' : s < 0.6 ? 'ot' : 'ot2', px, pz, r.range(0.7, 1.35), yy - 0.04, v * 0.7, v * lerp(0.7, 0.82, g), v * 0.62, r() * 6.28); counts.grass++;
   } }
 
   /** Yuvarlatılmış köşeli kaya; ortak 'rock' parçasına girer. */
   function rock(x, z, s, r) {
-    if (!space(x, z, s + 0.4) || edge(x, z) < s * 0.95 + 0.5) return; const y = ground.terrainY(x, z), top = ground.height(x, z, y + 20, o); if (top > y + 0.2) return; const g = new THREE.IcosahedronGeometry(1, 1), P = g.attributes.position, sd = r() * 99, hx = r.range(0.85, 1.25), hy = r.range(0.55, 0.85), hz = r.range(0.85, 1.2);
-    for (let i = 0; i < P.count; i++) { const a = P.getX(i), b = P.getY(i), c = P.getZ(i), k = 0.78 + noise2(a * 1.9 + sd, b * 1.7 + c * 2.3 + sd) * 0.42; P.setXYZ(i, a * k * hx, b * k * hy, c * k * hz); } g.computeVertexNormals(); g.deleteAttribute('uv');
-    const v = r.range(0.85, 1.12), hex = '#' + new THREE.Color().setRGB(v * 0.86, v * 0.83, v * 0.77, THREE.SRGBColorSpace).getHexString(); batch.geo(g, 'rock', new THREE.Matrix4().compose(new THREE.Vector3(x, y + s * 0.12, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, r() * 6.28, 0)), new THREE.Vector3(s, s, s)), hex);
+    if (!space(x, z, s + 0.4) || edge(x, z) < s * 0.95 + 0.5) return; const y = ground.terrainY(x, z); if (ground.height(x, z, y + 20, o) > y + 0.2) return;
+    const sd = r() * 99, hx = r.range(0.85, 1.25), hy = r.range(0.55, 0.85), hz = r.range(0.85, 1.2), P = new Float32Array(BALL.length), N = new Float32Array(BALL.length);
+    for (let i = 0; i < P.length; i += 3) { const a = BALL[i], b = BALL[i + 1], c = BALL[i + 2], k = 0.78 + noise2(a * 1.9 + sd, b * 1.7 + c * 2.3 + sd) * 0.42; P[i] = a * k * hx; P[i + 1] = b * k * hy; P[i + 2] = c * k * hz; }
+    for (let i = 0; i < P.length; i += 9) { // düz yüzler
+      const ax = P[i + 6] - P[i + 3], ay = P[i + 7] - P[i + 4], az = P[i + 8] - P[i + 5], bx = P[i] - P[i + 3], by = P[i + 1] - P[i + 4], bz = P[i + 2] - P[i + 5];
+      const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); for (let q = i; q < i + 9; q += 3) { N[q] = nx * l; N[q + 1] = ny * l; N[q + 2] = nz * l; }
+    }
+    const g = new THREE.BufferGeometry(), v = r.range(0.85, 1.12), yaw = r() * 6.28, c = Math.cos(yaw) * s, d = Math.sin(yaw) * s; g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    batch.geo(g, 'rock', new THREE.Matrix4().set(c, 0, d, x, 0, s, 0, y + s * 0.12, -d, 0, c, z, 0, 0, 0, 1), '#' + new THREE.Color().setRGB(v * 0.86, v * 0.83, v * 0.77, THREE.SRGBColorSpace).getHexString());
     ground.addCylinder({ x, z, r: s * 0.9, y0: y - 1, y1: y + s * (hy * 0.78 + 0.12), mat: 'rock', noTop: true, tag: 'kaya' }); counts.rock++; const key = Math.floor(x / 5) * 4096 + Math.floor(z / 5); (taken.get(key) || taken.set(key, []).get(key)).push([x, z, s + 0.4]);
   }
 
-  if (typeof document === 'undefined') return { counts, update() {} };
+  if (typeof document === 'undefined') return { counts, stands, update() {}, setDetail() {} };
   // ---- Çizim
-  const plants = makePlants(), leaf = paintLeafAtlas(), farMap = paintFarAtlas(leaf.canvas, plants), lite = level === 'low', near = lodMaterial(leaf.tex, R, 9, false, lite, 0.05), low = lodMaterial(leaf.tex, Rg, 10, false, lite, 0.07), far = lodMaterial(farMap, R, 9, true, lite, 0);
-  const root = new THREE.Group(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(); root.name = 'bitki'; root.matrixAutoUpdate = false;
-  /** Tür başına tek InstancedMesh; içeriği oyuncu ilerledikçe yakındaki parçalardan yeniden doldurulur. */
-  const GROUNDK = new Set(['cali2', 'funda', 'ot', 'ot2']), CAP = { ot: 1900, ot2: 1500, cali: 420, cali2: 420, funda: 420 }, meshes = {}, list = [...chunks.values()], FC = 320, farBuf = new Map();
-  for (const kind in plants) {
-    const g = GROUNDK.has(kind), m = new THREE.InstancedMesh(plants[kind].geo, g ? low : near, CAP[kind] || 260); m.setColorAt(0, new THREE.Color(1, 1, 1)); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
-    m.count = 0; m.visible = false; m.castShadow = !g; m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.name = 'bitki-' + kind; root.add(m); meshes[kind] = m;
-  }
-  for (const c of list) for (const kind in c.kinds) {
-    const A = c.kinds[kind], n = A.length / 9, pl = plants[kind], fi = FAR.indexOf(kind), mat = new Float32Array(n * 16), col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      const [x, y, z, s, yaw, lean, cr, cg, cb] = A.slice(i * 9, i * 9 + 9); M.compose(V.set(x, y, z), Q.setFromEuler(E.set(lean, yaw, 0)), S.set(s, s, s)).toArray(mat, i * 16); col.set([cr, cg, cb], i * 3);
-      if (fi < 0) continue; const k = Math.floor(x / FC) * 64 + Math.floor(z / FC); let F = farBuf.get(k); if (!F) farBuf.set(k, F = { p: [], n: [], u: [], c: [], a: [], o: [], i: [] });
-      const w = pl.far.size / 2 * s * (yaw > 3.14 ? -1 : 1), h = pl.far.size * s, b = F.p.length / 3; for (const [q, t] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { F.p.push(x + q * w, y + t * h, z); F.n.push(0, 0.92, 0.39); F.u.push(...farUV(fi, q / 2 + 0.5, t)); F.c.push(cr, cg, cb); F.a.push(x, z, y); F.o.push(q * w); } F.i.push(b, b + 1, b + 2, b, b + 2, b + 3);
+  const plants = makePlants(), leaf = paintLeafAtlas(), farMap = paintFarAtlas(leaf.canvas, plants), lite = level === 'low';
+  const near = lodMaterial(leaf.tex, R, 9, false, lite, 0.05), low = lodMaterial(leaf.tex, Rg, 10, false, lite, 0.07), far = lodMaterial(farMap, R, 9, true, lite, 0);
+  const root = new THREE.Group(), LOW = new Set(['cali2', 'funda', 'ot', 'ot2']), CAP = { ot: 1900, ot2: 1500, cali: 420, cali2: 420, funda: 420 }; root.name = 'bitki'; root.matrixAutoUpdate = false;
+  for (const g of posters(stands, plants)) { const m = new THREE.Mesh(g, far); m.matrixAutoUpdate = false; m.name = 'afis'; root.add(m); }
+  const white = new THREE.Color(1, 1, 1), kinds = Object.keys(plants).filter(k => stands[k]).map(kind => {
+    const g = LOW.has(kind), S = pack(stands[kind]), m = new THREE.InstancedMesh(plants[kind].geo, g ? low : near, Math.min(S.n, CAP[kind] || 260)); m.setColorAt(0, white); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    m.count = 0; m.visible = false; m.castShadow = !g; m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.name = 'bitki-' + kind; root.add(m);
+    return { mesh: m, ground: g, x: 1e9, z: 1e9, fx: 0, fz: 0, thin: g && kind !== 'cali2', ranges: [{ start: 0, count: 0 }, { start: 0, count: 0 }], ...S };
+  });
+  scene.add(root); const full = { tree: R, ground: Rg }; let turn = 0, share = 1;
+  /** Çevre kareler, yakından uzağa: öndekiler önce çizilir (arkadakilerin boyanması azalır), yer kalmazsa en uzaktakiler düşer. */
+  const ring = []; { const n = Math.ceil((R + SPARE) / CELL) + 1; for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) ring.push({ i, j, d: i * i + j * j }); ring.sort((a, b) => a.d - b.d); }
+  const send = (a, range, n) => { range.start = 0; range.count = n; a.updateRanges.length = 0; a.updateRanges.push(range); a.needsUpdate = true; };
+  /** Türün yakındaki bitkilerini kendi ağına yazar. (fx, fz): bakış yönü, 0 ise her yön. */
+  function fill(K, px, pz, fx, fz) {
+    const { mesh, first, mat, col } = K, out = mesh.instanceMatrix.array, oc = mesh.instanceColor.array, cap = out.length / 16, reach = (K.ground ? full.ground : full.tree) + SPARE, keep = K.ground ? 8 : BACK, aim = fx || fz ? 1 : 0; let n = 0;
+    const ci = Math.floor((px - BOUNDS.x0) / CELL), cj = Math.floor((pz - BOUNDS.z0) / CELL), last = ((reach + HALF) / CELL + 1) ** 2, step = K.thin && share < 1 ? 1 / share : 1;
+    for (let r = 0; r < ring.length && n < cap; r++) {
+      const q = ring[r], i = ci + q.i, j = cj + q.j; if (q.d > last) break; if (i < 0 || j < 0 || i >= GX || j >= GZ) continue; const c = j * GX + i, e = first[c + 1]; if (first[c] === e) continue;
+      const x = BOUNDS.x0 + (i + 0.5) * CELL - px, z = BOUNDS.z0 + (j + 0.5) * CELL - pz, d = Math.sqrt(x * x + z * z); if (d > reach + HALF || (aim && d > keep + HALF && x * fx + z * fz < CONE * (d - HALF) - HALF)) continue;
+      for (let f = first[c]; f < e && n < cap; f += step) {
+        const s = Math.floor(f) * 16, dx = mat[s + 12] - px, dz = mat[s + 14] - pz, d2 = dx * dx + dz * dz; if (d2 > reach * reach || (aim && d2 > keep * keep && dx * fx + dz * fz < CONE * Math.sqrt(d2))) continue;
+        const o = n * 16, u = n * 3, v = s / 16 * 3; for (let w = 0; w < 16; w++) out[o + w] = mat[s + w]; oc[u] = col[v]; oc[u + 1] = col[v + 1]; oc[u + 2] = col[v + 2]; n++;
+      }
     }
-    c.kinds[kind] = { n, mat, col };
+    K.x = px; K.z = pz; K.fx = fx; K.fz = fz; mesh.count = n; mesh.visible = n > 0; if (n) { send(mesh.instanceMatrix, K.ranges[0], n * 16); send(mesh.instanceColor, K.ranges[1], n * 3); }
   }
-  for (const F of farBuf.values()) { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', F.p, 3], ['normal', F.n, 3], ['uv', F.u, 2], ['color', F.c, 3], ['aC', F.a, 3], ['aOff', F.o, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(F.i); g.computeBoundingSphere(); g.boundingSphere.radius += 4; const m = new THREE.Mesh(g, far); m.matrixAutoUpdate = false; m.name = 'afis'; root.add(m); }
-  scene.add(root); let lx = 1e9, lz = 1e9, fx = 0, fz = 0; const dir = new THREE.Vector3(), names = Object.keys(plants);
-  /** Kamera 3 m ilerleyince ya da ~9 derece dönünce yakın bitkiler yeniden seçilir (arkadakiler yalnız gölge menzilindeyse). */
+  /** Türler sırayla yenilenir: kare başına iki tür; kamera hızlı döner ya da sıçrarsa gecikenlerin hepsi. */
   function update(dt, view) {
-    const cam = view?.camera, p = cam?.position; if (!p) return; cam.getWorldDirection(dir); const l = Math.hypot(dir.x, dir.z), dx = l > 0.3 ? dir.x / l : 0, dz = l > 0.3 ? dir.z / l : 0; if ((p.x - lx) ** 2 + (p.z - lz) ** 2 < 9 && dx * fx + dz * fz > 0.987 && l > 0.3) return; lx = p.x; lz = p.z; fx = dx; fz = dz;
-    for (let k = 0; k < names.length; k++) {
-      const kind = names[k], g = GROUNDK.has(kind), mesh = meshes[kind], cap = mesh.instanceMatrix.count, RR = (g ? Rg : R) + 3, keepR = g ? 8 : 34, out = mesh.instanceMatrix.array, oc = mesh.instanceColor.array; let n = 0;
-      for (let i = 0; i < list.length && n < cap; i++) { const c = list[i], K = c.kinds[kind]; if (!K || Math.abs(p.x - c.cx) > CH / 2 + RR || Math.abs(p.z - c.cz) > CH / 2 + RR) continue; const A = K.mat;
-        for (let j = 0; j < K.n && n < cap; j++) { const x = A[j * 16 + 12] - p.x, z = A[j * 16 + 14] - p.z, d2 = x * x + z * z; if (d2 > RR * RR || (d2 > keepR * keepR && l > 0.3 && x * fx + z * fz < 0.42 * Math.sqrt(d2))) continue; for (let q = 0; q < 16; q++) out[n * 16 + q] = A[j * 16 + q]; for (let q = 0; q < 3; q++) oc[n * 3 + q] = K.col[j * 3 + q]; n++; } }
-      mesh.count = n; mesh.visible = n > 0; if (!n) continue; for (const a of [mesh.instanceMatrix, mesh.instanceColor]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
+    const cam = view?.camera; if (!cam) return; const { x, z } = cam.position, q = cam.quaternion, gx = -2 * (q.x * q.z + q.w * q.y), gz = 2 * (q.x * q.x + q.y * q.y) - 1, l = Math.sqrt(gx * gx + gz * gz);
+    const fx = l > 0.3 ? gx / l : 0, fz = l > 0.3 ? gz / l : 0, n = kinds.length; let left = 2, last = -1; // tepeden bakışta yön yoktur: her yan doldurulur
+    for (let k = 0; k < n; k++) {
+      const K = kinds[(turn + k) % n], d2 = (x - K.x) ** 2 + (z - K.z) ** 2, same = fx || fz ? fx * K.fx + fz * K.fz : K.fx || K.fz ? -1 : 1, late = d2 > 9 || same < 0.978;
+      if (late || (left > 0 && (d2 > 2.2 || same < 0.997))) { fill(K, x, z, fx, fz); left--; last = k; }
     }
+    if (last >= 0) turn = (turn + last + 1) % n;
   }
-  return { counts, update, root, materials: [near, low, far] };
+  return {
+    counts, update, root, materials: [near, low, far],
+    /** k: 2 tam, 0 en az. Ot seyrelir, ağaçlar afişe daha yakında döner; geçiş yine yumuşaktır. */
+    setDetail(k) {
+      const f = clamp(k / 2, 0, 1); share = lerp(0.45, 1, f); full.tree = R * lerp(0.7, 1, f); full.ground = Rg * lerp(0.75, 1, f); near.userData.uR.value.x = far.userData.uR.value.x = full.tree; low.userData.uR.value.x = full.ground; for (const K of kinds) K.x = 1e9;
+    },
+  };
 }

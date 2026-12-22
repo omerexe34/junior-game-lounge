@@ -3,6 +3,10 @@ import { fbm2, smooth } from '../core/math.js';
 import { BOUNDS, baseHeight } from './layout.js';
 import { LodSet } from './lod.js';
 import { GROUND_LAYERS, SHARED, dataTexture, worldMaterial } from './materials.js';
+import { outsidePaint } from './lite-ground.js';
+import { phoneGround, phoneTerrain } from './lite-terrain.js';
+import { tile } from './lod-tiles.js';
+import { rtin } from './rtin.js';
 /**
  * plans: town.plan() ve mountain.plan() çıktıları. Yükseklik haritasını kurar, ground'a verir, ağı çizer.
  * Çarpışma ağı 2 m hücrelidir ve yakın ağla birebir aynıdır; uzaktaki parçalar seyrek, hep biraz ALÇAK bir ağa geçer (yollardan taşmasın).
@@ -24,7 +28,13 @@ export function buildTerrain({ scene, ground, mats, plans, quality = {} }) {
   const hm = { x0: BOUNDS.x0, z0: BOUNDS.z0, cell: CELL, nx, nz, data }; ground.setHeightmap(hm, matAt);
 
   const names = new Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) names[j * nx + i] = matAt(BOUNDS.x0 + i * CELL, BOUNDS.z0 + j * CELL);
-  shareHeights(hm); const material = terrainMaterial(mats, splatMaps(names, matAt, nx, nz), quality), root = new THREE.Group(); root.name = 'arazi';
+  const root = new THREE.Group(), lod = new LodSet(), G = mats.ground; root.name = 'arazi'; shareHeights(hm, G.phone ? G.macro : null); hm.lod = lod;
+  if (G.phone) { // telefon yolu: zemin haritası ve karolu ağlar (lite-terrain.js)
+    const all = Object.keys(LAYER_OF), kinds = all.map(k => { const [layer, hex, gain = 1] = LAYER_OF[k], c = new THREE.Color(hex); return { layer: GROUND_LAYERS.indexOf(layer), tint: [c.r * gain, c.g * gain, c.b * gain] }; });
+    const g = phoneGround({ hm, ground: G, kinds, map: kindMap(names, matAt, nx, nz, n => Math.max(0, all.indexOf(n))) }); phoneTerrain({ hm, g, root, scene, level: quality.level });
+    root.add(outskirts(hm, g.material, lod, g.ink, scene)); scene.add(root); return hm;
+  }
+  const material = terrainMaterial(mats, splatMaps(names, matAt, nx, nz), quality);
   const at = (a, b) => data[(b < 0 ? 0 : b >= nz ? nz - 1 : b) * nx + (a < 0 ? 0 : a >= nx ? nx - 1 : a)], tints = new Map(Object.entries(LAYER_OF).map(([k, v]) => { const c = new THREE.Color(v[1]).multiplyScalar(v[2] || 1); return [k, c]; }));
 
   /** Dört kademe tek köşe tamponunda: 0 çarpışmayla birebir ağ, ötekiler engebeye uyan seyrek ağlar. Ötekiler çevre 3x3'ün en alçağına oturur ve kenarlarında etek taşır. */
@@ -62,48 +72,40 @@ export function buildTerrain({ scene, ground, mats, plans, quality = {} }) {
     });
     const g = new THREE.BufferGeometry(), V = P.length / 3; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(N, Math.round), 4, true)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(new (V > 65535 ? Uint32Array : Uint16Array)(I), 1)); return [g, ranges];
   };
-  const lod = new LodSet(), steps = [0, ...(FAR_LOD[quality.level] || FAR_LOD.high)];
+  const steps = [0, ...(FAR_LOD[quality.level] || FAR_LOD.high)];
   for (let cj = 0; cj < nz - 1; cj += CHUNK) for (let ci = 0; ci < nx - 1; ci += CHUNK) {
     const w = Math.min(CHUNK, nx - 1 - ci), h = Math.min(CHUNK, nz - 1 - cj), [g, ranges] = chunkGeometry(ci, cj, w, h), m = new THREE.Mesh(g, material); m.receiveShadow = m.castShadow = true; m.matrixAutoUpdate = false; m.name = 'arazi'; root.add(m);
     lod.add(m, ranges, { steps: steps.slice(0, ranges.length), shadow: quality.level === 'high' ? 0 : -1, farShadow: 2 }); // orta kalitede yakın gölgeyi yalnız yapılar atar
   }
-  root.add(outskirts(hm, material, lod)); scene.add(root); hm.lod = lod; return hm;
+  root.add(outskirts(hm, material, lod)); scene.add(root); return hm;
 }
 
-/** İkiye bölünen dik üçgenlerle uyarlanır ağ (n = 2^k hücre). cost(a, b, orta): kenar bölünmezse ortasında oluşan hata; 1'i aşan kenar bölünür. */
-function rtin(n, cost, emit) {
-  const S = n + 1, err = new Float32Array(S * S);
-  /** Alt üçgenlerin hatası yukarı taşınır; böylece komşular aynı yerde bölünür, çatlak olmaz. */
-  const levels = []; for (let s = n; s >= 2; s >>= 1) levels.push(s);
-  for (const s of levels.reverse()) { const q = s >> 1; // önce kenar ortaları, sonra kare ortaları (küçükten büyüğe)
-    for (let j = 0; j <= n; j += q) for (let i = (j / q) % 2 ? 0 : q; i <= n; i += s) { // kenar ortası: köşegenin komşu kareleri
-      let e = 0; const horiz = (j / q) % 2 === 0; e = horiz ? cost(i - q, j, i + q, j, i, j) : cost(i, j - q, i, j + q, i, j);
-      if (q > 1) { const r = q >> 1; for (const [a, b] of horiz ? [[-r, -r], [r, -r], [-r, r], [r, r]] : [[-r, -r], [-r, r], [r, -r], [r, r]]) { const u = i + a, v = j + b; if (u >= 0 && v >= 0 && u <= n && v <= n) e = Math.max(e, err[v * S + u]); } }
-      err[j * S + i] = Math.max(err[j * S + i], e);
-    }
-    for (let j = q; j < n; j += s) for (let i = q; i < n; i += s) { // kare ortası: karenin köşegeni ve dört kenar ortası
-      const odd = ((i - q) / s + (j - q) / s) % 2, e = odd ? cost(i + q, j - q, i - q, j + q, i, j) : cost(i - q, j - q, i + q, j + q, i, j);
-      err[j * S + i] = Math.max(e, err[j * S + i - q], err[j * S + i + q], err[(j - q) * S + i], err[(j + q) * S + i]);
-    }
+/**
+ * Deniz gölgelendiricisi derinliği buradan okur (kıyı rengi ve köpük). macro verilirse (telefon) ikinci kanal, su altındaki açık ve koyu öbeklerle
+ * oynanmış derinliktir: deniz rengini tek okuma belirler.
+ */
+function shareHeights(hm, macro) {
+  const n = hm.nx * hm.nz, half = THREE.DataUtils.toHalfFloat, h = new Uint16Array(macro ? n * 2 : n); if (!macro) for (let i = 0; i < n; i++) h[i] = half(hm.data[i]);
+  else for (let i = 0; i < n; i++) {
+    const x = hm.x0 + (i % hm.nx) * CELL, z = hm.z0 + Math.floor(i / hm.nx) * CELL, S = macro.size, u = Math.floor(x * 0.0061 * S) & (S - 1), v = Math.floor(z * 0.0061 * S) & (S - 1), d = -hm.data[i]; h[i * 2] = half(hm.data[i]); h[i * 2 + 1] = half(d + (macro.data[(v * S + u) * 4] / 255 - 0.5) * Math.min(d, 5) * 0.9);
   }
-  const cut = (ax, ay, bx, by, cx, cy) => { const mx = (ax + bx) >> 1, my = (ay + by) >> 1; if (Math.abs(ax - cx) + Math.abs(ay - cy) > 1 && err[my * S + mx] > 1) { cut(cx, cy, ax, ay, mx, my); cut(bx, by, cx, cy, mx, my); } else emit(ax, ay, bx, by, cx, cy); };
-  cut(0, 0, n, n, n, 0); cut(n, n, 0, 0, 0, n);
-}
-
-/** Deniz gölgelendiricisi derinliği buradan okur (kıyı rengi ve köpük). */
-function shareHeights(hm) {
-  const h = new Uint16Array(hm.nx * hm.nz); for (let i = 0; i < h.length; i++) h[i] = THREE.DataUtils.toHalfFloat(hm.data[i]);
-  const t = new THREE.DataTexture(h, hm.nx, hm.nz, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  const t = new THREE.DataTexture(h, hm.nx, hm.nz, macro ? THREE.RGFormat : THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   SHARED.uHeight.value?.dispose(); SHARED.uHeight.value = t; SHARED.uHeightBox.value.set(hm.x0 - CELL / 2, hm.z0 - CELL / 2, 1 / (hm.nx * CELL), 1 / (hm.nz * CELL));
 }
 
-/** 1 m çözünürlüklü iki RGBA ağırlık haritası (8 katman). Yalnız malzemenin değiştiği hücreler ayrıntılı örneklenir. */
-function splatMaps(names, matAt, nx, nz) {
-  const W = (nx - 1) * 2, H = (nz - 1) * 2, a = new Uint8Array(W * H * 4), b = new Uint8Array(W * H * 4), idx = new Uint8Array(W * H), id = n => Math.max(0, GROUND_LAYERS.indexOf((LAYER_OF[n] || LAYER_OF.grass)[0]));
+/** 1 m çözünürlüklü malzeme haritası; id: malzeme adı → numara. Yalnız malzemenin değiştiği hücreler ayrıntılı örneklenir. */
+function kindMap(names, matAt, nx, nz, id) {
+  const W = (nx - 1) * 2, H = (nz - 1) * 2, idx = new Uint8Array(W * H);
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
     const n = names[j * nx + i], same = n === names[j * nx + i + 1] && n === names[(j + 1) * nx + i] && n === names[(j + 1) * nx + i + 1];
     for (let q = 0; q < 2; q++) for (let p = 0; p < 2; p++) idx[(j * 2 + q) * W + i * 2 + p] = id(same ? n : matAt(BOUNDS.x0 + i * CELL + p + 0.5, BOUNDS.z0 + j * CELL + q + 0.5));
   }
+  return { W, H, idx };
+}
+
+/** Masaüstü: iki RGBA ağırlık haritası (8 katman). */
+function splatMaps(names, matAt, nx, nz) {
+  const { W, H, idx } = kindMap(names, matAt, nx, nz, n => Math.max(0, GROUND_LAYERS.indexOf((LAYER_OF[n] || LAYER_OF.grass)[0]))), a = new Uint8Array(W * H * 4), b = new Uint8Array(W * H * 4);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { // hafif bulanıklık: basamak basamak kenar olmasın
     const o = (y * W + x) * 4; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const xx = Math.min(W - 1, Math.max(0, x + p)), yy = Math.min(H - 1, Math.max(0, y + q)), k = idx[yy * W + xx], w = p && q ? 14 : p || q ? 28 : 87; k < 4 ? a[o + k] += w : b[o + k - 4] += w; }
   }
@@ -166,7 +168,7 @@ function terrainMaterial(mats, [wa, wb], quality) {
  * Oynanan alanın dışındaki tepeler: sınır köşelerinden dışa doğru halkalar. İlk halka sınırla birebir, sonrası seyrekleşir ve yükselir.
  * Oyuncu buraya giremez; amaç dünyanın kenarını gizlemek.
  */
-function outskirts(hm, material, lod) {
+function outskirts(hm, material, lod, ink = null, scene = null) {
   const { x0, x1, z0, z1 } = BOUNDS, ring = [], D = [-1, 0, 7, 18, 36, 66, 110, 170, 250, 350, 480], P = [], C = [], I = [], Y = (x, z) => hm.data[Math.round((z - z0) / CELL) * hm.nx + Math.round((x - x0) / CELL)];
   const fan = (x, z, a0, a1) => { for (let k = 1; k < 8; k++) { const a = a0 + (a1 - a0) * k / 8; ring.push([x, z, Math.cos(a), Math.sin(a)]); } };
   for (let z = z1; z >= z0; z -= CELL) ring.push([x0, z, -1, 0]); fan(x0, z0, Math.PI, Math.PI * 1.5);
@@ -182,11 +184,17 @@ function outskirts(hm, material, lod) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
   const A = g.attributes.normal, at = (i, j) => hm.data[Math.max(0, Math.min(hm.nz - 1, j)) * hm.nx + Math.max(0, Math.min(hm.nx - 1, i))]; // sınırdaki normal içerideki ağla aynı olsun: dikiş görünmesin
   ring.forEach(([x, z], k) => { const i = (x - x0) / CELL, j = (z - z0) / CELL, nx = at(i - 1, j) - at(i + 1, j), nz = at(i, j - 1) - at(i, j + 1), l = Math.hypot(nx, 2 * CELL, nz); for (const o of [k, k + M]) A.setXYZ(o, nx / l, 2 * CELL / l, nz / l); });
+  if (ink) { const q = outsidePaint(P, A.array, ink); g.deleteAttribute('color'); for (const [k, v] of [['aSoft', q.soft], ['aHard', q.hard]]) g.setAttribute(k, new THREE.BufferAttribute(v, 4, true)); g.setAttribute('aLay', new THREE.BufferAttribute(q.lay, 4)); }
   // Beş dilim, köşeler ortak: sınırına yaklaşılan dilim ayrıntılı, ötekiler seyrek dizinle çizilir
   const root = new THREE.Group(), N = 5, pos = g.attributes.position.array, split = I => { const parts = Array.from({ length: N }, () => []); for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3; parts[Math.floor((Math.atan2(pos[a + 2] - (z0 + z1) / 2, pos[a]) / Math.PI / 2 + 1.05) * N) % N].push(I[i], I[i + 1], I[i + 2]); } return parts; }, near = split(I), rest = split(F);
+  const boxOf = p => { const b = new THREE.Box3(), v = new THREE.Vector3(); for (const i of p) b.expandByPoint(v.fromArray(pos, i * 3)); return b; };
+  if (ink) { // telefon: beş dilim tek ağın karolarıdır (lod-tiles.js)
+    const all = [], add = p => { const o = all.length; for (const i of p) all.push(i); return [o, p.length]; }, nodes = near.map(p => { const b = boxOf(p); return { b: [...b.min.toArray(), ...b.max.toArray()], at: [0, 45], run: [add(p)] }; }); nodes.forEach((q, s) => q.run.push(add(rest[s])));
+    g.setIndex(all); const mesh = new THREE.Mesh(g, material); mesh.matrixAutoUpdate = false; mesh.name = 'cevre-tepeler'; root.add(tile(mesh, nodes, scene)); return root;
+  }
   for (let s = 0; s < N; s++) {
     const p = near[s].concat(rest[s]), n = near[s].length;
-    const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(p); const b = new THREE.Box3(), v = new THREE.Vector3(); for (const i of p) b.expandByPoint(v.fromArray(pos, i * 3)); q.boundingBox = b; q.boundingSphere = b.getBoundingSphere(new THREE.Sphere());
+    const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(p); const b = boxOf(p); q.boundingBox = b; q.boundingSphere = b.getBoundingSphere(new THREE.Sphere());
     const mesh = new THREE.Mesh(q, material); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.name = 'cevre-tepeler'; root.add(mesh); lod.add(mesh, [[0, n], [n, p.length - n]], { steps: [0, 45] });
   }
   return root;

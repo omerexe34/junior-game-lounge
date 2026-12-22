@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { clamp, fbm2, lerp, noise2, sat, smooth } from '../core/math.js';
 import { BOUNDS } from './layout.js';
-import { GLSL_HORIZON, SHARED, dataTexture } from './materials.js';
+import { GLSL_HORIZON, SHARED, dataTexture, phonePath } from './materials.js';
+import { createPhoneLight } from './lite-light.js';
+import { createEnvBaker, createPhoneSky } from './lite-sky.js';
+import { coolTiles, pickTiles } from './lod-tiles.js';
+import { createSunMaps } from './sun.js';
 /**
  * Çevre: gün döngüsü, gökyüzü, güneş ve iki kademeli gölge, ortam yansıması, sis, deniz, uzak ada ve dağlar.
  * Gökyüzü/deniz/ufuk renkleri doğrudan ekran rengidir (ton eşlemesinden geçmez); bu yüzden sis ile birebir buluşurlar.
@@ -103,17 +107,17 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-/** Uzak kara parçaları: kuzey/doğu/batıda sıradağlar, güneyde Ayvalık adaları ve arkada Midilli. Tek çizim çağrısı. */
-function farLandGeometry() {
+/** Uzak kara parçaları: kuzey/doğu/batıda sıradağlar, güneyde Ayvalık adaları ve arkada Midilli. Tek çizim çağrısı. few: telefon, köşeler seyrek. */
+function farLandGeometry(few = false) {
   const P = [], H = [], I = [];
   const grid = (nu, nv, fn, haze, base) => { const o = P.length / 3; for (let v = 0; v <= nv; v++) for (let u = 0; u <= nu; u++) { const p = fn(u / nu, v / nv); P.push(p[0], p[1], p[2]); H.push(typeof haze === 'function' ? haze(u / nu, v / nv) : haze, base); } for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { const a = o + v * (nu + 1) + u, b = a + 1, c = a + nu + 1, d = c + 1; I.push(a, b, c, b, d, c); } };
   const ridge = (x, z, s) => { const q = 1 - Math.abs(fbm2(x * s, z * s, 4) * 2 - 1); return q * q; };
-  const range = (r0, r1, top, seed, haze, a0, a1) => grid(220, 9, (u, v) => { // açı: 0 doğu, -90 kuzey
+  const range = (r0, r1, top, seed, haze, a0, a1) => grid(few ? 150 : 220, few ? 6 : 9, (u, v) => { // açı: 0 doğu, -90 kuzey
     const a = lerp(a0, a1, u) * RAD, r = lerp(r0, r1, v), uc = u + (noise2(u * 40 + seed, v * 2) - 0.5) * 0.045, x = Math.cos(a) * r, z = -130 + Math.sin(a) * r, cape = smooth(0.01, 0.1, uc) * smooth(0.99, 0.9, uc), body = Math.sin(Math.PI * Math.min(v * 0.85 + 0.04, 0.5)) * (0.5 + 0.5 * v);
     return [x, top * cape * body * (0.42 + 0.95 * ridge(x + seed, z, 0.00065) + 0.4 * (noise2(x * 0.004 + seed, z * 0.004) - 0.5)) - 25 * (1 - cape) - (v === 0 ? 60 : 0), z];
   }, haze, 90);
   range(3000, 5200, 620, 900, 0.62, 34, -214); range(860, 2300, 330, 0, 0.34, 26, -206);
-  const island = (x, z, rx, rz, h, seed, haze) => grid(48, 9, (u, v) => { // tepeden kıyıya halkalar
+  const island = (x, z, rx, rz, h, seed, haze) => grid(few ? (rx > 2e3 ? 64 : rx > 200 ? 36 : 18) : 48, few ? (rx > 200 ? 6 : 4) : 9, (u, v) => { // tepeden kıyıya halkalar
     const a = u * Math.PI * 2, shore = 0.72 + 0.5 * noise2(Math.cos(a) * 1.7 + seed, Math.sin(a) * 1.7 + 5), r = v * shore, px = x + Math.cos(a) * r * rx, pz = z + Math.sin(a) * r * rz, f = 1 - v;
     return [px, v === 1 ? -6 : h * smooth(0, 0.75, f) * (0.3 + 0.95 * fbm2(px / rx * 2.1 + seed, pz / rz * 1.6 + seed, 3)) + 2, pz];
   }, haze, Math.max(12, h * 0.25));
@@ -179,8 +183,8 @@ function sunDirection(hour, out) {
 }
 
 export function createEnvironment({ scene, renderer, quality = {} }) {
-  const lite = quality.level === 'low', shadows = quality.shadows !== false, size = quality.shadowSize || (quality.level === 'high' ? 2048 : 1024), farShadow = shadows && !lite;
-  installToneMapping(renderer); renderer.shadowMap.enabled = shadows; renderer.shadowMap.type = THREE.PCFShadowMap;
+  const phone = phonePath() ? createPhoneLight() : null, maps = phone && createSunMaps({ renderer, level: quality.level, world: phone.world }), lite = !phone && quality.level === 'low', shadows = !phone && quality.shadows !== false, size = quality.shadowSize || (quality.level === 'high' ? 2048 : 1024), farShadow = shadows && !lite;
+  installToneMapping(renderer); renderer.shadowMap.enabled = quality.shadows !== false; renderer.shadowMap.type = THREE.PCFShadowMap;
   const S = SHARED, U = {
     uZenith: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uSunCol: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3() }, uMoonDir: { value: new THREE.Vector3(0.42, 0.62, 0.66).normalize() }, uCloudLit: { value: new THREE.Color() }, uCloudDark: { value: new THREE.Color() },
     uGround: { value: new THREE.Color() }, uCloudT: { value: 0 }, uFog: { value: 0.0004 }, uSea: { value: 1 }, uEnv: { value: 0 }, uHorizon: S.uHorizon, uGlow: S.uGlow, uGlowK: S.uGlowK, uSunFlat: S.uSunFlat, uNight: S.uNight, uMacro: S.uMacro, uWater: S.uWater, uHeight: S.uHeight, uHeightBox: S.uHeightBox, uTime: S.uTime,
@@ -189,10 +193,11 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
   const add = (g, mat, order) => { const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = order; m.matrixAutoUpdate = false; root.add(m); return m; };
   const shader = (vertexShader, fragmentShader, o) => new THREE.ShaderMaterial({ uniforms: U, vertexShader, fragmentShader, ...o });
 
-  // Gökyüzü opaklardan sonra çizilir: kapalı pikseller hesaplanmaz
-  const ball = new THREE.SphereGeometry(1, 32, 20), sky = add(ball, shader(SKY_VERT, SKY_FRAG, { side: THREE.BackSide, depthWrite: false }), 60); sky.name = 'gokyuzu';
-  const land = add(farLandGeometry(), shader(LAND_VERT, LAND_FRAG, { side: THREE.DoubleSide }), 50); land.name = 'uzak-kara'; land.onBeforeRender = faceFarLand;
-  const seaGeo = seaGeometry(), sea = add(seaGeo, shader(SEA_VERT, SEA_FRAG, { transparent: true, depthWrite: true }), -1); sea.name = 'deniz';
+  // Gökyüzü opaklardan sonra çizilir: kapalı pikseller hesaplanmaz. Telefonda gök, deniz ve uzak kara lite-sky.js'ten gelir
+  const ball = new THREE.SphereGeometry(1, 32, 20), seaGeo = seaGeometry(), lit = phone && createPhoneSky({ renderer, root, U, level: quality.level, landGeometry: farLandGeometry(true), seaGeometry: seaGeo, faceLand: faceFarLand });
+  const sky = lit?.sky || add(ball, shader(SKY_VERT, SKY_FRAG, { side: THREE.BackSide, depthWrite: false }), 60); sky.name = 'gokyuzu';
+  const land = lit?.land || add(farLandGeometry(), shader(LAND_VERT, LAND_FRAG, { side: THREE.DoubleSide }), 50); land.name = 'uzak-kara'; land.onBeforeRender = faceFarLand;
+  const sea = lit?.sea || add(seaGeo, shader(SEA_VERT, SEA_FRAG, { transparent: true, depthWrite: true }), -1); sea.name = 'deniz'; if (lit) scene.background = S.uHorizon.value; // kubbenin altı yok: açık kalan yer ufuk renginde
 
   // Işıklar
   const sun = new THREE.DirectionalLight('#ffffff', 3), hemi = new THREE.HemisphereLight('#ffffff', '#ffffff', 1); sun.name = 'gunes'; root.add(sun, sun.target, hemi);
@@ -202,10 +207,11 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
   scene.fog = new THREE.FogExp2('#dfe6df', U.uFog.value);
 
   // Ortam yansıması: güneşsiz gökyüzü + yer rengi küçük bir sahneden süzülür
-  const pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(), envUniforms = { ...U, uEnv: { value: 1 } };
+  const pmrem = phone ? null : new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(), envUniforms = { ...U, uEnv: { value: 1 } };
   envScene.add(new THREE.Mesh(ball, new THREE.ShaderMaterial({ uniforms: envUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false }))); envScene.children[0].frustumCulled = false;
   let halo = null, envRT = null, envHour = -99; const skyNow = [U.uZenith.value, U.uMid.value, S.uHorizon.value, S.uGlow.value, U.uGround.value], envSky = Array.from({ length: 5 }, () => new THREE.Color(9, 9, 9));
-  const bakeEnv = () => { const rt = pmrem.fromScene(envScene, 0, 0.1, 10); scene.environment = rt.texture; envRT?.dispose(); envRT = rt; envHour = hour; };
+  const baker = phone && createEnvBaker({ renderer, scene, source: envScene, size: quality.level === 'mid' ? 128 : 64 });
+  const bakeEnv = now => { if (baker) { baker.bake(now || envHour < 0); envHour = hour; return; } const rt = pmrem.fromScene(envScene, 0, 0.1, 10); scene.environment = rt.texture; envRT?.dispose(); envRT = rt; envHour = hour; };
 
   // ---- gün döngüsü
   let hour = DEFAULT_HOUR, flow = true, applied = -99, night = 0; const dir = new THREE.Vector3(), light = new THREE.Vector3(), lastLight = new THREE.Vector3(), farDir = new THREE.Vector3(), farAt = new THREE.Vector3(1e9, 0, 0); let farAge = 1e9;
@@ -219,9 +225,10 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
     envUniforms.uEnv.value = lerp(1.15, 1.5, night); U.uGround.value.copy(hemi.groundColor).multiplyScalar(lerp(0.12, 0.55, sat(sun.intensity / 3.4)));
     hemi.position.set(-light.x * 0.45, 1, -light.z * 0.45); // yer yer zıplayan ışık güneşin karşısından gelsin
     if (lastLight.dot(light) < 0.99998) lastLight.copy(light); // gölge yönü küçük adımlarla döner: kenarlar titremez
+    maps?.turn(lastLight); phone?.apply({ sun, hemi, light: lastLight, envK: 0.95, sky: { zenith: U.uZenith.value, mid: U.uMid.value, horizon: S.uHorizon.value, glow: S.uGlow.value, ground: U.uGround.value, sunCol: U.uSunCol.value, sun: U.uSunDir.value, flat: S.uSunFlat.value, glowK: S.uGlowK.value, night, env: envUniforms.uEnv.value } });
     // Ortam yansıması yalnız gökyüzü rengi gözle görülür biçimde değişince yenilenir: gün ortasında dakikalarca, gün batımında ~1 dk'da bir
     const gap = 12 - Math.abs(Math.abs(hour - envHour) % 24 - 12); let shift = 0; skyNow.forEach((q, i) => { const w = envSky[i]; shift = Math.max(shift, Math.abs(q.r - w.r), Math.abs(q.g - w.g), Math.abs(q.b - w.b)); });
-    if (gap > 2.5 || (gap > 0.3 && shift > 0.02)) { skyNow.forEach((q, i) => envSky[i].copy(q)); bakeEnv(); }
+    if (gap > 2.5 || (gap > 0.3 && shift > 0.02)) { skyNow.forEach((q, i) => envSky[i].copy(q)); bakeEnv(gap > 1); }
   };
 
   const X = new THREE.Vector3(), Y = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), c = new THREE.Vector3(), fwd = new THREE.Vector3();
@@ -231,16 +238,22 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
     l.target.position.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(d, z); l.position.copy(l.target.position).addScaledVector(d, half + 150); l.updateMatrixWorld(); l.target.updateMatrixWorld();
   };
   const env = {
-    sun, sky, sea, far, group: root,
+    sun, sky, sea, far, group: root, maps,
     get hour() { return hour; }, get nightFactor() { return night; }, get flowing() { return flow; },
     /** Saate atlar; zaman oradan yavaşça akmayı sürdürür. hold=true: o saatte sabitler. setHour(null): sabitlemeyi kaldırır. */
-    setHour(h, hold = false) { flow = !hold; if (h == null) return; hour = ((h % 24) + 24) % 24; farAge = 1e9; applyHour(); },
+    setHour(h, hold = false) { flow = !hold; if (h == null) return; const was = hour; hour = ((h % 24) + 24) % 24; farAge = 1e9; applyHour(); if (Math.abs(hour - was) > 0.05) maps?.refresh(); },
     /** WebGL bağlamı geri gelince GPU'da silinen yansıma ve uzak gölge haritasını yeniler. */
-    rebake() { bakeEnv(); farAge = 1e9; },
+    rebake() { coolTiles(scene); lit?.bake(); bakeEnv(true); farAge = 1e9; maps?.refresh(); },
+    /** Telefon yolu: durağan dünya kurulunca güneş haritaları onu toplar (sun.js). */
+    setWorld(o) { maps?.setWorld({ scene, ...o }); },
+    /** Telefon yolu: gölgesi her karede çizilen gruplar (sürücü ve bisiklet). */
+    setPlayer(...groups) { maps?.setPlayer(...groups); },
+    /** Güneş haritalarının bu karedeki payı; dünyanın öteki güncellemelerinden sonra çağrılır. */
+    drawSun(view) { const p = view?.player?.pos || view?.camera?.position; if (p) maps?.step(p); },
     /** Sokak lambaları [{x,y,z}] (kit.lamps): gece zeminde ışık havuzu ve lamba çevresinde hale. Dünya kurulduktan sonra bir kez çağrılır. */
     setLamps(list) { const old = S.uLamps.value; S.uLamps.value = lampMap(list); old?.dispose(); if (halo) { root.remove(halo); halo.geometry.dispose(); halo.material.dispose(); } root.add(halo = lampHalos(list, U)); halo.visible = night > 0.02; },
     update(dt, view) {
-      S.uTime.value = (S.uTime.value + dt) % 7200; U.uCloudT.value += dt;
+      S.uTime.value = (S.uTime.value + dt) % 7200; U.uCloudT.value += dt; lit?.update(); baker?.step();
       if (flow) { hour = (hour + dt / SECONDS_PER_HOUR * (night > 0.95 ? 4 : 1)) % 24; if (Math.abs(hour - applied) > 0.004) applyHour(); }
       const cam = view?.camera, p = view?.player?.pos || cam?.position; if (!p) return;
       if (shadows) {
@@ -249,9 +262,10 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
         const small = scene.userData.nearShadow; if (small && small[0] && small[0].castShadow !== (!redraw || fresh)) for (const m of small) m.castShadow = !m.castShadow; // yalnız uzak haritanın çizildiği karede ince işler hiç sorulmaz
         sun.shadow.autoUpdate = !redraw || fresh; if (sun.shadow.autoUpdate) aim(sun, lastLight, c, SHADOW_HALF); // iki harita aynı karede çizilmez: yakın gölge o kare için olduğu gibi kalır (ışınlanma dışında)
         if (redraw) { farAge = 0; farAt.copy(p); farDir.copy(lastLight); aim(far, farDir, p, FAR_HALF); far.shadow.needsUpdate = true; }
-      } else { sun.position.copy(p).addScaledVector(light, 100); sun.target.position.copy(p); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); }
+      } else { if (cam) maps?.plan(p, cam); sun.position.copy(p).addScaledVector(light, 100); sun.target.position.copy(p); sun.updateMatrixWorld(); sun.target.updateMatrixWorld(); }
     },
-    dispose() { scene.remove(root); envRT?.dispose(); pmrem.dispose(); ball.dispose(); seaGeo.dispose(); land.geometry.dispose(); for (const m of [sky, land, sea]) m.material.dispose(); sun.dispose(); far?.dispose(); },
+    dispose() { scene.remove(root); maps?.dispose(); envRT?.dispose(); pmrem?.dispose(); baker?.dispose(); lit?.dispose(); ball.dispose(); seaGeo.dispose(); land.geometry.dispose(); for (const m of [sky, land, sea]) m.material.dispose(); sun.dispose(); far?.dispose(); },
   };
+  if (phone) { scene.onBeforeRender = (r, sc, cam) => { phone.box(S.uHeightBox.value); phone.before(cam, scene.fog.density, S.uTime.value); pickTiles(scene, cam); }; scene.onAfterRender = () => phone.after(); }
   lastLight.set(0, 0, 0); applyHour(); return env;
 }

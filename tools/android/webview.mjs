@@ -1,0 +1,242 @@
+// Android kabuğunun içindeki hayatı başsız Chromium'da canlandırır: sayfa https kökeninden, istek yakalanarak verilir;
+// window.JFNative taklittir. Denetlenenler: dışarı istek yok, açılış sırası, çentik payı, her ekranda geri tuşu, duraklatma, ses,
+// kaydın yedeklenip geri gelmesi, eski WebView iletisi, Chrome 88'in işlevleriyle açılış.
+// Kullanım: node tools/android/webview.mjs [bölüm...] [--apk dosya.apk] [--shots]
+//   bölümler: acilis geri ses kayit eski     --apk: derlemek yerine paketin içindeki sayfa     --shots: .preview/android/kabuk-*.png
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { ROOT, bundle } from '../build.mjs';
+import { unzip } from './zip.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const args = process.argv.slice(2), apk = args.includes('--apk') ? args[args.indexOf('--apk') + 1] : null, SHOTS = args.includes('--shots');
+const picked = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--apk');
+const ORIGIN = 'https://appassets.androidplatform.net/', KEY = 'junior-freeride', DIR = join(ROOT, '.preview/android');
+const PHONE = {
+  viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1,
+  userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-A256B Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) '
+    + 'Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36',
+};
+const html = apk ? unzip(resolve(apk), 'assets/www/index.html').toString() : await bundle();
+
+let failed = 0;
+function check(ok, text, got) {
+  if (!ok) failed++;
+  console.log(ok ? '  tamam ' : '  HATA  ', text, ok || got === undefined ? '' : '-> ' + JSON.stringify(got));
+}
+
+const browser = await chromium.launch({
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+});
+
+/**
+ * Bridge.java'nın karşılığı; sayfanın kendi kodundan önce çalışır. Yedek, SharedPreferences gibi localStorage'dan bağımsız durur
+ * (sessionStorage: sayfa yenilenince kalır).
+ */
+function mock({ backup, insets, old, noWebgl, chrome88 }) {
+  const calls = [], log = (name, ...a) => { calls.push([name, ...a]); };
+  const read = () => JSON.parse(sessionStorage.getItem('kabuk') || 'null') || backup || ['', '0'];
+  const JFNative = {
+    buzz: ms => log('buzz', ms), exit: () => log('exit'), version: () => '9.8.7', insets: () => insets || '0,0,0,0',
+    ready: () => log('ready'), playing: on => log('playing', on), fps: mode => log('fps', mode),
+    otherMusic: () => false, updateWebView: () => log('updateWebView'),
+    load: () => read()[0], saved: () => read()[1],
+    save: (json, stamp) => { log('save'); sessionStorage.setItem('kabuk', JSON.stringify([json, stamp])); },
+  };
+  Object.defineProperty(window, 'JFNative', { value: JFNative });
+  const of = name => calls.filter(c => c[0] === name);
+  window.shell = { calls, count: name => of(name).length, last: name => of(name).pop()?.[1] };
+
+  if (old) delete Promise.any;
+  if (noWebgl) {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...a) { return type === 'webgl2' ? null : real.call(this, type, ...a); };
+  }
+  if (chrome88) { // 88'den sonra gelen işlevleri sök: oyun bunlara yaslanıyorsa açılışta kırılır
+    const P = 'prototype', lists = ['at', 'findLast', 'findLastIndex', 'toSorted', 'toReversed', 'toSpliced', 'with'];
+    const later = [
+      [Array[P], lists], [Object.getPrototypeOf(Int8Array)[P], lists], [String[P], ['at', 'isWellFormed', 'toWellFormed']],
+      [Object, ['hasOwn', 'groupBy']], [Map, ['groupBy']], [Array, ['fromAsync']], [Promise, ['withResolvers', 'try']],
+      [Set[P], ['union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf', 'isDisjointFrom']],
+      [window.Iterator?.[P], ['map', 'filter', 'take', 'drop', 'flatMap', 'reduce', 'toArray', 'forEach', 'some', 'every', 'find']],
+      [AbortSignal, ['any', 'timeout', 'abort']], [window, ['structuredClone', 'Float16Array']],
+      [CanvasRenderingContext2D[P], ['roundRect', 'reset', 'createConicGradient']],
+      [Element[P], ['checkVisibility']], [Document[P], ['startViewTransition']],
+    ];
+    for (const [from, names] of later) if (from) for (const name of names) delete from[name];
+  }
+}
+
+/** Yeni bir "uygulama": kendi deposu, kabuk taklidi ve istek kaydıyla açılır. */
+async function launch(options = {}, prepare = null) {
+  const ctx = await browser.newContext(PHONE); if (prepare) await ctx.addInitScript(prepare);
+  const page = await ctx.newPage(), asked = [], errors = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('request', r => { if (!/^(data|blob):/.test(r.url())) asked.push(r.url()); });
+  await page.route('**/*', r => (r.request().url() === ORIGIN
+    ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : r.fulfill({ status: 404, body: '' })));
+  await page.addInitScript(mock, options);
+  await page.goto(ORIGIN, { waitUntil: 'commit' });
+
+  const ev = (f, x) => page.evaluate(f, x);
+  return {
+    page, asked, errors, ev,
+    /** Açık ekranın adı; sürerken null. */
+    screen: () => ev(() => __game.ui.screen),
+    booted: () => page.waitForFunction(() => window.__game && document.querySelector('.ui').dataset.screen === 'title', null, { timeout: 120000 }),
+    async reload() { await page.reload({ waitUntil: 'commit' }); await this.booted(); },
+    /** Kabuğun yaptığı gibi sor: true ise oyun işledi, değilse uygulama küçülürdü. */
+    back: () => ev(() => !!(window.JFHost && JFHost.back())),
+    async play() {
+      await ev(() => __game.manual(true)); // kareleri biz ilerletiriz
+      await page.locator('.screen.title button', { hasText: 'Oyna' }).first().tap();
+      await page.waitForFunction(() => !__game.ui.screen);
+    },
+    async shot(name) {
+      if (!SHOTS) return;
+      mkdirSync(DIR, { recursive: true }); await page.screenshot({ path: join(DIR, `kabuk-${name}.png`), timeout: 120000 });
+    },
+    async close(label = '') {
+      check(!errors.length, label + 'konsolda hata yok', errors); await ctx.close();
+    },
+  };
+}
+
+const PARTS = {
+  async acilis() {
+    const a = await launch({ insets: '0,0,0,44' });
+    check(await a.back() === false, 'yüklenirken geri: uygulama küçülür');
+    await a.booted();
+    check(a.asked.join() === ORIGIN, 'tek istek sayfanın kendisi', a.asked);
+    const calls = await a.ev(() => shell.calls.map(c => c.join(':')).join());
+    check(calls === 'playing:true,ready,fps:auto,playing:false', 'açılış sırası', calls);
+    const fonts = await a.ev(() => [...document.fonts].map(f => f.status).join());
+    check(fonts === 'loaded,loaded,loaded', 'yazı tipleri gömülü', fonts);
+    const left = await a.ev(() => getComputedStyle(document.documentElement).getPropertyValue('--sl'));
+    check(left === '44px', 'çentik payı sayfaya geçti', left);
+    check(await a.ev(() => __game.native.version) === '9.8.7', 'sürüm kabuktan');
+    await a.shot('baslik');
+
+    await a.play(); await a.ev(() => { for (let i = 0; i < 30; i++) __game.frame(1 / 60); });
+    const margins = () => a.ev(() => {
+      const r = document.querySelector('.hud').getBoundingClientRect(); return [r.left, innerWidth - r.right].map(Math.round);
+    });
+    const before = await margins(); await a.shot('surus');
+    await a.ev(() => JFHost.insets(0, 44, 0, 0));
+    const after = await margins();
+    check(before[0] - before[1] === 44 && after[1] - after[0] === 44, 'telefon ters çevrilince pay öbür yana geçti', [before, after]);
+    check(await a.ev(() => shell.last('playing')) === true, 'sürüşe geçince kabuk bilir');
+    await a.ev(() => __game.store.setting('fps', 'max'));
+    check(await a.ev(() => shell.last('fps')) === 'max', 'kare hızı ayarı kabuğa gider');
+    check(a.asked.length === 1, 'oyun boyunca başka istek yok', a.asked);
+    await a.close();
+  },
+
+  async geri() {
+    const a = await launch(); await a.booted();
+    check(await a.back() === false, 'başlıkta geri: uygulama küçülür');
+    check(await a.screen() === 'title', 'başlık yerinde kaldı');
+    await a.ev(() => __game.ui.open('settings'));
+    check(await a.back() && await a.screen() === 'title', 'başlıktan açılan ayarlar kapanır');
+
+    await a.play();
+    check(await a.back() && await a.screen() === 'pause', 'sürerken geri: mola', await a.screen());
+    check(await a.back() && await a.screen() === null, 'molada geri: sürüşe döner', await a.screen());
+
+    for (const name of ['settings', 'quick', 'shop', 'garage', 'map', 'missions']) {
+      await a.ev(n => { __game.ui.open('pause'); __game.ui.open(n); __game.frame(1 / 60); }, name);
+      const at = await a.screen(); if (at !== name) { check(false, name + ' açılmadı', at); continue; }
+      let steps = 0; while (steps < 4 && await a.screen() === name && await a.back()) steps++;
+      check(await a.screen() === 'pause', `${name}: geri ile molaya döner (${steps} basış)`, await a.screen());
+      await a.back();
+    }
+
+    await a.ev(() => { __game.bus.emit('crash', { pos: __game.P.pos, impact: 9, reason: 'deneme' }); __game.frame(1 / 60); });
+    check(await a.back() && await a.screen() === 'pause', 'düşmüşken geri: mola');
+    await a.ev(() => __game.actions.title()); await a.page.waitForFunction(() => __game.ui.screen === 'title');
+    check(await a.back() === false, 'ana ekrana dönünce geri yine küçültür');
+    await a.close();
+  },
+
+  async ses() {
+    const a = await launch({}, () => { // oyunun açtığı ses bağlamlarını say
+      const Real = window.AudioContext; window.contexts = [];
+      window.AudioContext = class extends Real { constructor(...x) { super(...x); window.contexts.push(this); } };
+    });
+    const sound = async (want, text) => {
+      await a.page.waitForTimeout(250); const now = await a.ev(() => contexts.map(c => c.state).join()); check(now === want, text, now);
+    };
+    const hide = hidden => a.ev(h => {
+      Object.defineProperty(document, 'hidden', { value: h, configurable: true });
+      Object.defineProperty(document, 'visibilityState', { value: h ? 'hidden' : 'visible', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+    await a.booted(); await a.play();
+    await sound('running', 'sürüşte ses çalışır');
+    await a.ev(() => { JFHost.pause(); JFHost.sound(false); });
+    await sound('suspended', 'telefon çaldı: ses susar'); check(await a.screen() === 'pause', 'telefon çaldı: oyun molada');
+    await a.ev(() => JFHost.sound(true)); await sound('running', 'görüşme bitti: ses geri geldi');
+    await hide(true); await sound('suspended', 'arka planda ses durur');
+    await a.ev(() => JFHost.sound(true)); await sound('suspended', 'arka plandayken ses açılmaz');
+    await hide(false); await sound('running', 'geri dönünce ses açılır');
+    await a.close();
+  },
+
+  async kayit() {
+    const a = await launch(), money = () => a.ev(() => __game.store.data.money);
+    await a.booted(); await a.play();
+    await a.ev(() => { __game.store.money(4321, 'deneme'); JFHost.pause(); });
+    const want = await money();
+    check(await a.screen() === 'pause', 'uygulama arkaya geçince mola');
+    check(JSON.parse(await a.ev(() => JFNative.load())).money === want, 'yedek güncel');
+    check(await a.ev(key => JFNative.saved() === localStorage.getItem(key + '.an'), KEY), 'damgalar eşit');
+
+    await a.reload();
+    check(await money() === want && !await a.ev(() => __game.native.restored), 'yeniden açılınca kayıt yerinde', await money());
+    await a.ev(() => { __game.store.save = () => {}; addEventListener('pagehide', () => localStorage.clear()); });
+    await a.reload();
+    check(await money() === want && await a.ev(() => __game.native.restored), 'WebView deposu silindi: kayıt yedekten geldi', await money());
+    await a.ev(key => { addEventListener('pagehide', () => localStorage.setItem(key, '{"v":1,"mon')); }, KEY);
+    await a.reload();
+    check(await money() === want, 'yarım kalmış kayıt yedekle onarıldı', await money());
+
+    const backup = await a.ev(() => [JFNative.load(), JFNative.saved()]); await a.close();
+    const b = await launch({ backup }); await b.booted();
+    check(await b.ev(() => __game.store.data.money) === want, 'yeni telefon (Android yedeği): kayıt geldi');
+    check(b.asked.length === 1, 'tek istek', b.asked);
+    await b.close();
+  },
+
+  async eski() {
+    for (const [options, name, words] of [[{ old: true }, 'eski', /güncelleme gerekiyor/], [{ noWebgl: true }, 'webgl', /Görüntü açılamadı/]]) {
+      const a = await launch(options); await a.page.waitForSelector('#loading button', { timeout: 20000 });
+      const text = await a.ev(() => document.querySelector('#loading').innerText);
+      check(words.test(text), name + ': ne yapılacağı yazıyor', text);
+      await a.page.waitForTimeout(600); check(!await a.ev(() => window.__game), name + ': oyun boşuna başlamadı');
+      await a.shot(name);
+      await a.page.locator('#loading button').first().tap();
+      check(await a.ev(() => shell.count('updateWebView')) === 1, name + ': Play Store düğmesi kabuğa gider');
+      await a.close(name + ': ');
+    }
+
+    const a = await launch({ chrome88: true }); await a.booted();
+    check(await a.ev(() => !window.structuredClone), 'Chrome 88 işlevleriyle oyun açılır');
+    await a.play();
+    for (const name of ['map', 'garage', 'settings']) {
+      await a.ev(n => { __game.ui.open(n); for (let i = 0; i < 4; i++) __game.frame(1 / 30); }, name);
+      await a.shot('88-' + name); await a.ev(() => __game.ui.close());
+    }
+    await a.close('Chrome 88, harita, garaj, ayarlar: ');
+  },
+};
+
+try {
+  for (const name of picked.length ? picked : Object.keys(PARTS)) {
+    const started = Date.now(); console.log(name);
+    await PARTS[name](); console.log(`  ${((Date.now() - started) / 1000).toFixed(1)} sn`);
+  }
+} finally { await browser.close(); }
+console.log(failed ? `${failed} hata` : 'hepsi tamam');
+process.exit(failed ? 1 : 0);

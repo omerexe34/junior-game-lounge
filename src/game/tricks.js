@@ -6,18 +6,25 @@ export const TRICKS = {
 };
 const TIMES = ['', '', 'Çift ', 'Üçlü ', 'Dörtlü '];
 const LIFE = 2.6;
-/** Hareketleri puanlar ve komboyu yürütür. Kombo: iniş sonrası LIFE saniye içinde yeni bir şey yapmazsan kasaya yazılır. */
+/**
+ * Hareketleri puanlar ve komboyu yürütür. Kombo: iniş sonrası LIFE saniye içinde yeni bir şey yapmazsan kasaya yazılır.
+ * Yardım düzeyi P.rules ile gelir: life kombonun ömrü (sn), keep kazada komboda kalan pay (0: hepsi gider).
+ */
 export function createTricks({ bus, player: P }) {
   const C = { items: [], total: 0, mult: 1, active: false, life: 0, lifeK: 0, live: [] };
   let air = [], manual = 0, stairs = 0;
+  const life = () => P.rules?.life || LIFE;
   const add = (id, name, points) => {
     points = Math.round(points / 5) * 5; const rep = C.items.filter(i => i.id === id).length; if (rep) points = Math.round(points / (rep + 1) / 5) * 5;
-    const it = { id, name, points }; C.items.push(it); C.total += points; C.mult = Math.min(8, 1 + 0.5 * (new Set(C.items.map(i => i.id)).size - 1)); C.active = true; C.life = LIFE; bus.emit('trick', it); bus.emit('combo', { ...C, state: 'add' }); return it;
+    const it = { id, name, points }; C.items.push(it); C.total += points; C.mult = Math.min(8, 1 + 0.5 * (new Set(C.items.map(i => i.id)).size - 1)); C.active = true; C.life = life(); bus.emit('trick', it); bus.emit('combo', { ...C, state: 'add' }); return it;
   };
   const clear = () => { C.items = []; C.total = 0; C.mult = 1; C.active = false; C.life = 0; air = []; C.live = air; manual = stairs = 0; };
-  bus.on('crash', () => { if (C.active || air.length) bus.emit('combo', { ...C, state: 'lost' }); clear(); });
-  const bank = () => { bus.emit('combo', { items: C.items, total: Math.round(C.total * C.mult), mult: C.mult, state: 'bank' }); clear(); };
-  bus.on('respawn', () => { if (C.active) bus.emit('combo', { ...C, state: 'lost' }); clear(); }); bus.on('mount', () => (C.active ? bank() : clear()));
+  const bank = (part = 1) => {
+    const total = part < 1 ? Math.round(C.total * C.mult * part / 5) * 5 : Math.round(C.total * C.mult); bus.emit('combo', { items: C.items, total, mult: C.mult, part, state: 'bank' }); clear();
+  };
+  /** Kombo koptu: yardım açıksa bir bölümü yine de yazılır. */
+  const drop = () => { const keep = P.rules?.keep || 0; if (C.active && keep > 0) bank(keep); else { bus.emit('combo', { ...C, state: 'lost' }); clear(); } };
+  bus.on('crash', () => (C.active || air.length ? drop() : clear())); bus.on('respawn', () => (C.active ? drop() : clear())); bus.on('mount', () => (C.active ? bank() : clear()));
   bus.on('transfer', t => { if (t.points !== 0) add('tr_' + t.id, t.name, t.points || 400); });
 
   function takeDone() {
@@ -42,10 +49,10 @@ export function createTricks({ bus, player: P }) {
     update(dt) {
       if (P.landInfo) { const L = P.landInfo; P.landInfo = null; if (P.mode === 'ride') landed(L); }
       takeDone(); if (P.mode !== 'ride') return;
-      if (P.manual > 0.6 && P.grounded) { manual += dt; if (manual > 0.5) C.life = Math.max(C.life, C.active ? LIFE : 0); } else { if (manual > 0.8) add('manual', `Manual ${manual.toFixed(1).replace('.', ',')} sn`, manual * 90); manual = 0; }
+      if (P.manual > 0.6 && P.grounded) { manual += dt; if (manual > 0.5) C.life = Math.max(C.life, C.active ? life() : 0); } else { if (manual > 0.8) add('manual', `Manual ${manual.toFixed(1).replace('.', ',')} sn`, manual * 90); manual = 0; }
       if (P.onStairs && P.speed > 4 && !P.airborne) { stairs += dt; if (C.active) C.life = Math.max(C.life, 1.4); } else if (!P.onStairs) { if (stairs > 0.7) add('stairs', 'Merdiven', stairs * 90); stairs = 0; }
       if (C.active && !P.airborne) { C.life -= dt; if (C.life <= 0) bank(); }
-      C.lifeK = C.life / LIFE;
+      C.lifeK = C.life / life();
     },
     /** Havadayken arayüzde gösterilecek anlık liste */
     liveText() { if (!P.airborne) return null; const a = air.map(x => x.name), T = P.trick; if (T) a.push(TRICKS[T.id].name); const sp = Math.floor((Math.abs(P.spin) + 0.6) / Math.PI) * 180, fl = Math.floor((Math.abs(P.flip) + 1.2) / TAU); if (fl) a.push((TIMES[fl] || '') + (P.flip > 0 ? 'Backflip' : 'Frontflip')); if (sp) a.push(String(sp)); return a; },

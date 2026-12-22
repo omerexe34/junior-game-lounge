@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!--
+    Uygulama simgesi: emaye tabelada merdivenden inen sürücü. tools/android/icons.mjs bütün boyları ve katmanları buradan üretir.
+    108 birimlik uyarlanır simge tuvali: telefon ortadaki 72 birimi kendi kalıbıyla keser, sürücü bu yüzden ortadaki 66 birimlik çemberin içinde.
+  -->
+  <defs>
+    <radialGradient id="emaye" cx="36%" cy="24%" r="88%">
+      <stop offset="0" stop-color="#2563cf"/><stop offset=".5" stop-color="#1747a6"/><stop offset="1" stop-color="#0f3480"/>
+    </radialGradient>
+  </defs>
+
+  <g id="zemin"><rect width="108" height="108" fill="url(#emaye)"/></g>
+
+  <g id="merdiven">
+    <path fill="#c8502b" d="M-18.9 53.0H0.9V60.3H14.7V67.7H28.5V75.0H42.3V82.4H56.1V89.7H69.9V97.0H83.7V104.4H97.5V111.7H111.3V119.1H125.1V126.4H139.0V133.8V140H-40z"/>
+    <path fill="none" stroke="#fbf7ee" stroke-width="2.3" d="M-18.9 53.0H0.9V60.3H14.7V67.7H28.5V75.0H42.3V82.4H56.1V89.7H69.9V97.0H83.7V104.4H97.5V111.7H111.3V119.1H125.1V126.4H139.0V133.8"/>
+  </g>
+
+  <!-- Bisiklet düz dururken çizildi (arka göbek 0,0; ön göbek 46,0), sonra yokuşa yatırıldı -->
+  <g id="surucu" transform="translate(33.49 56.35) rotate(28) scale(0.68)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- uzak bacak ve kol -->
+    <g stroke="#d9960f"><path stroke-width="8" d="M9-27 28.5-21 26-2"/><path stroke-width="5" d="M29-39 41.5-34.5"/></g>
+    <path stroke="#fbf7ee" stroke-width="4.6" d="M22 2.6h5.4"/>
+
+    <!-- tekerler: lastik, diş, fren diski -->
+    <g stroke="#fbf7ee">
+      <g stroke-width="4.8"><circle r="11.7"/><circle cx="46" r="11.7"/></g>
+      <g stroke-width="2.2" stroke-linecap="butt" stroke-dasharray="2.477 2.110"><circle r="14.6"/><circle cx="46" r="14.6"/></g>
+      <g stroke-width="1.1"><circle r="5.7"/><circle cx="46" r="5.7"/></g>
+    </g>
+
+    <!-- çatal, arka kol, kadro, sele, gidon -->
+    <g stroke="#fbf7ee">
+      <path stroke-width="4.6" d="M46 0 36.6-23.5"/>
+      <path stroke-width="4" d="M0 0 19 1.5M0 0 16-10"/>
+      <path stroke-width="4.2" fill="#fbf7ee" d="M37-20 19 1.5 15.5-11z"/>
+      <path stroke-width="3" d="M16-10 12.6-16"/>
+      <path stroke-width="4.2" d="M5.5-17.4 16-15.8"/>
+      <path stroke-width="3.6" d="M36.6-23.5 35-28 39.8-29.4"/>
+    </g>
+    <path stroke="#c8502b" stroke-width="2.8" d="M21-5.2 30.5-14.4"/>
+    <g fill="#1747a6"><circle r="1.7"/><circle cx="46" r="1.7"/></g>
+
+    <!-- gövde, yakın bacak, ayakkabı, yakın kol, eldiven: mavi kenar üst üste gelen parçaları ayırır -->
+    <path stroke="#ffc629" stroke-width="12.4" d="M7.5-28.5 25-40.5"/>
+    <path stroke="#1747a6" stroke-width="11" d="M14-24.7 23.5-19.5 15.8-1"/>
+    <path stroke="#ffc629" stroke-width="8.8" d="M8-28 23.5-19.5 15.8-1"/>
+    <path stroke="#1747a6" stroke-width="7.6" d="M12 3h10.5"/>
+    <path stroke="#fbf7ee" stroke-width="5.4" d="M12 3h10.5"/>
+    <path stroke="#1747a6" stroke-width="8.8" d="M26-39.5 37.5-37.5 38.8-29"/>
+    <path stroke="#ffc629" stroke-width="6.6" d="M26-39.5 37.5-37.5 38.4-32"/>
+    <path stroke="#fbf7ee" stroke-width="6.2" d="M38.5-31 38.9-28.8"/>
+
+    <!-- tam yüz kask -->
+    <g transform="translate(35.6 -50.6)">
+      <path fill="#1747a6" stroke="#1747a6" stroke-width="3" d="M-9.4 1C-9.6-5.6-4.6-10 2-9.8 7-9.6 10.5-6.5 11-2 12.5.5 13 4 11.5 7.5 9.5 10.5 3 10.4-2 9.4-6.5 8.4-9.3 5.5-9.4 1z"/>
+      <path fill="#fbf7ee" d="M-9.4 1C-9.6-5.6-4.6-10 2-9.8 6.2-9.6 9.3-7.4 10.6-3.8L11.2-1.6 12.4 2.4C12.9 5 12.3 7.4 10.6 8.9 8 10.4 2.6 10.3-2 9.4-6.5 8.4-9.3 5.5-9.4 1z"/>
+      <path stroke="#c8502b" stroke-width="2.6" stroke-linecap="butt" d="M-9.2-.8C-5-2.6-1-3 2.6-2.6"/>
+      <path fill="#14202b" d="M3.2-4.6C6-5.2 8.6-5 10.4-4.2L12 1.2C10 2.4 7 2.9 4.4 2.6 2.4 2 1.6-3.6 3.2-4.6z"/>
+      <path fill="#ffc629" d="M5-3.2C7-3.6 8.6-3.4 9.6-3L10.8.6C9.2 1.3 7.2 1.5 5.4 1.2 4.4.6 4-2.4 5-3.2z"/>
+      <path stroke="#1747a6" stroke-width="1.5" d="M5.6 6.4 9.4 5.8"/>
+      <path fill="#c8502b" d="M-2.4-10.6C3-13 9.4-12.8 14.4-11.6L18-7.9C14-7.7 11.6-7.4 9.6-6.6 7-9 2-10.4-2.4-10.6z"/>
+    </g>
+  </g>
+</svg>

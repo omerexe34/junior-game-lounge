@@ -1,0 +1,152 @@
+import { h, icon, text, shower } from './dom.js';
+import { RIDER } from './icons.js';
+import { createPads } from './pads.js';
+import { padLayout } from './padlayout.js';
+import { padOptions } from './touch.js';
+import { SWIPES } from './fingers.js';
+import { TRICKS } from '../game/tricks.js';
+
+const KEYS = [
+  ['Yerde', [['W ↑', 'Pedal'], ['S ↓', 'Fren'], ['A D ← →', 'Yön'], ['Boşluk', 'Basılı tut, bırak: zıpla'], ['Shift', 'Çömel, pompala'],
+    ['Q', 'Ön tekeri kaldır'], ['F', 'Bisikletten in, bin'], ['E', 'Gir, al, konuş']]],
+  ['Havada', [['W S', 'Öne, arkaya takla'], ['A D', 'Spin'], ['J', 'Tailwhip'], ['K', 'Barspin'], ['L', 'Superman'], ['U', 'Ellersiz'], ['I', 'Can-can'],
+    ['O', 'Tabletop'], ['P', 'X-up'], ['N', 'Ayaksız']]],
+  ['Gezerken', [['R', 'Kalk, geri dön'], ['T', 'İşaret koy'], ['G', 'İşarete dön'], ['C', 'Kamera'], ['M', 'Harita'], ['Tab', 'Görevler'], ['B', 'Zil'],
+    ['Esc', 'Mola']]],
+];
+const TABS = [
+  ['ride', 'Sürüş', 'bike'], ['ctl', 'Kontroller', 'hand'], ['view', 'Görüntü', 'screen'], ['audio', 'Ses', 'sound'], ['save', 'Kayıt', 'save'],
+];
+const ASSIST = [
+  ['kolay', 'Kolay', 'Dengeyi, inişi ve hareketleri bisiklet toparlar.'],
+  ['normal', 'Normal', 'Küçük hataları affeder, gerisi sende.'],
+  ['pro', 'Pro', 'Yardım yok. Her hata düşürür.'],
+];
+const CONTROLS = [
+  ['basit', 'Basit', 'Bisiklet kendi pedallar. Sen dön, zıpla, fren yap.'],
+  ['klasik', 'Klasik', 'Pedal da sende. Havada dört hareket düğmesi.'],
+];
+const CAMS = [[0, 'Takip'], [1, 'Yakın'], [2, 'Geniş'], [3, 'Kask']], ON = [[true, 'Açık'], [false, 'Kapalı']];
+const QUALITY = [['auto', 'Otomatik'], ['low', 'Düşük'], ['mid', 'Orta'], ['high', 'Yüksek']],
+  FPS = [['auto', 'Otomatik'], ['30', '30'], ['60', '60'], ['max', 'En yüksek']];
+const LEVEL = { low: 'düşük', mid: 'orta', high: 'yüksek' };
+const pct = v => (v ? '%' + Math.round(v * 100) : 'Kapalı'), hour = v => `${Math.floor(v)}:${v % 1 ? '30' : '00'}`;
+
+/** Ayarlar: Sürüş, Kontroller (canlı önizlemeli), Görüntü, Ses, Kayıt. Her seçim anında uygulanır ve saklanır. */
+export function createSettings(ctx) {
+  const all = () => ctx.store.data.settings, set = (k, v) => ctx.store.setting(k, v), sync = [];
+  const line = (label, ctl, note, out) => h('div.set', null, h('div.lab', null, h('span', null, label, out), note && h('small', null, note)), ctl);
+
+  function slider(k, label, [min, max, step], show, note) {
+    const out = h('output'), inp = h('input', { type: 'range', min, max, step, 'aria-label': label });
+    const paint = () => { const v = +inp.value; text(out, show(v)); inp.style.setProperty('--p', (v - min) / (max - min) * 100 + '%'); };
+    inp.addEventListener('input', () => { set(k, +inp.value); paint(); }); inp.addEventListener('change', () => ctx.sfx('click'));
+    // saat akar: kaydırıcı o anı gösterir
+    sync.push(() => { inp.value = k === 'hour' ? Math.min(max, Math.max(min, Math.round((ctx.world?.env?.hour ?? all().hour) * 2) / 2)) : all()[k]; paint(); });
+    return line(label, inp, note, out);
+  }
+  /** Seçenek takımı: seçili olan basılı görünür. */
+  function group(k, label, list, sel, face, after) {
+    const bs = list.map(o => ctx.btn(sel, face(o), () => { set(k, o[0]); paint(); after?.(); })),
+      paint = () => bs.forEach((b, i) => b.setAttribute('aria-pressed', all()[k] === list[i][0]));
+    sync.push(paint); return { role: h('div.' + sel + 's', { role: 'group', 'aria-label': label }, bs) };
+  }
+  const choice = (k, label, list, note, after) => line(label, group(k, label, list, 'seg', o => o[1], after).role, note);
+  const picks = (k, label, list, after) => h('div.set.wide', null, h('div.lab', null, h('span', null, label)),
+    group(k, label, list, 'pick', o => [h('b', null, o[1]), h('span', null, o[2])], after).role);
+
+  // --- Kontroller: üstte gerçek düzenin küçüğü ---
+  const pads = createPads(), rider = h('span.prider', { svg: `<svg viewBox="-2 -4 90 78" aria-hidden="true">${RIDER}</svg>` });
+  const scene = h('div.pscreen', null, rider, pads.el), phone = h('div.phone', { 'aria-hidden': 'true' }, scene);
+  const when = h('b'), legend = h('span'), preview = h('div.preview', null, phone, h('p', null, when, legend)); let airView = false, timer = 0;
+  function drawPads() {
+    const box = phone.clientWidth; if (!box) return;
+    const s = all(), w = Math.max(innerWidth, innerHeight), hgt = Math.min(innerWidth, innerHeight), k = box / w;
+    phone.style.height = Math.round(hgt * k) + 'px'; scene.style.cssText = `width:${w}px;height:${hgt}px;transform:scale(${k})`;
+    scene.style.setProperty('--pa', s.padAlpha);
+    pads.place(padLayout({ w, h: hgt, ...padOptions(s) })); view(airView);
+  }
+  function view(air) {
+    airView = air; pads.show(air ? 'air' : 'ride'); const basic = all().controls !== 'klasik';
+    text(when, air ? 'Havada' : 'Yerde');
+    text(legend, !air ? (basic ? 'Zıpla: basılı tut, bırak.' : 'Pedala basılı tut, zıplarken parmağını kaydır.')
+      : basic ? 'Basılı tut ya da bir yöne kaydır.' : 'Düğmeye bas, inmeden bırak.');
+  }
+  const moves = h('dl.moves', null, Object.entries(SWIPES).map(([d, id]) =>
+    h('div', null, h('dt', null, { up: 'Yukarı', left: 'Sola', right: 'Sağa', down: 'Aşağı' }[d]), h('dd', null, icon(id), TRICKS[id].name))));
+  const movesBox = h('div.set.wide', null, h('div.lab', null, h('span', null, 'Hareket düğmesinde kaydırma')), moves);
+  const tips = ctx.btn('btn', 'İpuçlarını yeniden göster', () => {
+    ctx.hints?.reset(); ctx.toast({ text: 'İpuçları açıldı', sub: 'Sürerken göreceksin', kind: 'good' });
+  });
+  const touchPane = h('div.ctl', null, preview, h('div.opts.scroll', null,
+    picks('controls', 'Düzen', CONTROLS, () => { movesBox.hidden = all().controls === 'klasik'; drawPads(); }),
+    choice('steerBy', 'Yön', [['cubuk', 'Çubuk'], ['tus', 'Oklar']], null, drawPads),
+    choice('hand', 'Zıpla düğmesi', [['sol', 'Solda'], ['sag', 'Sağda']], null, drawPads),
+    slider('padScale', 'Düğme boyu', [0.75, 1.5, 0.05], pct),
+    slider('padAlpha', 'Görünürlük', [0.25, 1, 0.05], pct),
+    choice('buzz', 'Titreşim', ON, null, () => ctx.buzz(25)),
+    movesBox, h('div.set', null, h('div.lab', null, h('span', null, 'İpuçları')), tips)));
+  ctx.bus.on('setting', ({ key }) => { if (!el.hidden && !panes.ctl.hidden && (key === 'padScale' || key === 'padAlpha')) drawPads(); });
+  const keyPane = h('div.keys', null, KEYS.map(([t, list]) => h('div', null, h('h3', null, t),
+    h('dl', null, list.map(([k, v]) => h('div', null, h('dt', null, k.split(' ').map(x => h('kbd', null, x))), h('dd', null, v)))))));
+
+  // --- Görüntü: kalite ancak yeniden başlayınca bütünüyle değişir ---
+  const boot = all().quality, restart = h('div.restart', { hidden: true },
+    h('span', null, 'Yeni kalite oyun yeniden başlayınca tam uygulanır. İlerlemen kaydedilir.'),
+    ctx.btn('btn.yellow', 'Yeniden başlat', () => { ctx.store.save(); location.reload(); }));
+  const showRestart = shower(restart), qualityNote = h('small'), checkQuality = () => {
+    showRestart(all().quality !== boot); const l = LEVEL[all().autoLevel];
+    text(qualityNote, all().quality === 'auto' ? 'Telefonuna göre seçilir' + (l ? ': şu an ' + l : '') + '.' : 'Takılıyorsa bir düşüğünü seç.');
+  };
+  sync.push(checkQuality);
+  const quality = choice('quality', 'Kalite', QUALITY, null, checkQuality); quality.querySelector('.lab').append(qualityNote);
+
+  // --- Kayıt ---
+  const resetBox = h('div.set'); let sure = false;
+  function resetStep(on, focus) {
+    sure = on; const lab = (t, n) => h('div.lab', null, h('span', null, t), n && h('small', null, n));
+    if (on) {
+      resetBox.replaceChildren(lab('Emin misin?', 'Para, bisikletler ve rekorlar silinir. Geri dönüşü yok.'), h('div.pair', null,
+        ctx.btn('btn.red', 'Evet, sil', () => { ctx.store.reset(); resetStep(false); ctx.toast({ text: 'Kayıt sıfırlandı', kind: 'info' }); }),
+        ctx.btn('btn', 'Vazgeç', () => resetStep(false), { 'data-keep': true })));
+    } else {
+      resetBox.replaceChildren(lab('Kaydı sıfırla', 'Oyuna en baştan başlarsın. Ayarların kalır.'),
+        h('div.pair', null, ctx.btn('btn.quiet', 'Sıfırla', () => resetStep(true, true))));
+    }
+    if (focus) resetBox.querySelector('[data-keep]')?.focus();
+  }
+  const version = h('span');
+
+  const panes = {
+    ride: h('div.pane.scroll', null, picks('assist', 'Yardım', ASSIST), choice('cam', 'Kamera', CAMS),
+      slider('sens', 'Bakış hızı', [0.2, 3, 0.1], v => v.toFixed(1).replace('.', ',') + '×'),
+      choice('invert', 'Dikey bakış', [[false, 'Düz'], [true, 'Ters']])),
+    ctl: h('div.pane.bare'),
+    view: h('div.pane.scroll', null, quality, restart, choice('fps', 'Kare hızı', FPS, '30 daha az ısıtır, pili uzun götürür.'),
+      slider('hour', 'Günün saati', [5, 23, 0.5], hour)),
+    audio: h('div.pane.scroll', null, slider('sound', 'Ses', [0, 1, 0.05], pct), slider('music', 'Müzik', [0, 1, 0.05], pct)),
+    save: h('div.pane.scroll', null, resetBox, h('div.set', null, h('div.lab', null, h('span', null, 'Sürüm')), version)),
+  };
+  let tab = 'ride'; const tabs = TABS.map(([id, t, ic]) => ctx.btn('tab', [icon(ic), h('span', null, t)], () => show(id), { role: 'tab' }));
+  function show(id) {
+    tab = id;
+    TABS.forEach(([k], i) => {
+      panes[k].hidden = k !== id; tabs[i].setAttribute('aria-selected', k === id);
+      if (k === id) tabs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    clearInterval(timer); if (id !== 'ctl' || !ctx.touch) return; drawPads(); view(false); timer = setInterval(() => view(!airView), 2600);
+  }
+  const el = ctx.frame('settings', 'Ayarlar', 'gear', h('div.fill', null, h('div.tabs.scroll', { role: 'tablist' }, tabs), Object.values(panes)));
+  return {
+    el, resize() { if (tab === 'ctl' && ctx.touch) drawPads(); },
+    /** t: açılacak bölüm; 'keys' tuş listesi ya da dokunmatik düzendir. */
+    open(t) {
+      panes.ctl.replaceChildren(ctx.touch ? touchPane : keyPane); panes.ctl.classList.toggle('scroll', !ctx.touch);
+      panes.ctl.classList.toggle('bare', ctx.touch);
+      movesBox.hidden = all().controls === 'klasik'; sync.forEach(f => f()); resetStep(false); text(version, String(ctx.native?.version || 'geliştirme'));
+      show(t === 'keys' ? 'ctl' : panes[t] ? t : 'ride');
+    },
+    close() { clearInterval(timer); },
+    esc() { if (!sure) return false; resetStep(false); return true; },
+  };
+}
