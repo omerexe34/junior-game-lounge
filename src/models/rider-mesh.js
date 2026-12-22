@@ -47,7 +47,8 @@ export function blend(a, b, k) {
 const V = () => new Vector3();
 const N = V(), U = V(), W = V(), T = V();
 export class Builder {
-  constructor() { this.p = []; this.n = []; this.t = []; this.c = []; this.si = []; this.sw = []; this.i = []; this.side = 0; }
+  /** coarse: 0 tam, 1 çevrede yarı, 2 iki yönde yarı ayrıntı (deliksiz büyük ızgaralarda). */
+  constructor(coarse = 0) { this.coarse = coarse; this.p = []; this.n = []; this.t = []; this.c = []; this.si = []; this.sw = []; this.i = []; this.side = 0; }
   get tris() { return this.i.length / 3; }
   /** Her şey sol taraf için yazılır; side=1 iken x aynalanır ve sağ kemiklere bağlanır. */
   vert(x, y, z, nx, ny, nz, u, v, c, w) {
@@ -65,6 +66,10 @@ export class Builder {
    * skip(i,j): hücreyi çizme; 1 tümü, 'a' 'b' 'c' 'd' o köşedeki üçgen kalır (delik köşesi yuvarlansın). rim: {d, c} atlanan hücrelerin ve açık kenarların içe dönen kalınlığı. double: arka yüz de çizilir.
    */
   grid(nu, nv, f, { flip = false, closed = false, skip = null, rim = null, edges = true, inner = null } = {}) {
+    if (this.coarse && !skip && !inner?.skip && nu >= 10) {
+      const thin = (n, on) => { const a = []; for (let k = 0; k < n; k += on && k > 0 && k < n - 2 ? 2 : 1) a.push(k); a.push(n); return a; }, I = thin(nu, true), J = thin(nv, this.coarse > 1 && nv >= 6), h = f;
+      f = (i, j) => h(I[i], J[j]); nu = I.length - 1; nv = J.length - 1;
+    }
     const G = [], sg = flip ? -1 : 1, id = (i, j) => j * (nu + 1) + i;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const q = f(i, j); if (q.n) q.n = q.n.clone(); G.push(q); }
     const at = (i, j) => G[id(closed ? (i + nu) % nu : clamp(i, 0, nu), clamp(j, 0, nv))].p;

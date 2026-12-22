@@ -153,17 +153,17 @@ export function buildPerson(R, type, seed) {
  *           talk 0..1, look (baş yaw), nod (baş eğimi), t (sn), fear 0..1 }
  */
 export function posePerson(out, D, P) {
-  const o = D.base * 16, w = P.walk, s = Math.sin(P.phase), c = Math.cos(P.phase), A = (0.42 + 0.22 * P.run) * w * (D.skirt ? 0.72 : 1), calm = 1 - w, br = Math.sin(P.t * 1.7 + D.base) * 0.012, B = i => o + i * 16;
+  const o = D.base * 16, w = P.walk, s = Math.sin(P.phase), c = Math.cos(P.phase), A = (0.42 + 0.22 * P.run) * w * (D.skirt ? 0.72 : 1), calm = 1 - w, br = Math.sin(P.t * 1.7 + D.base) * 0.012;
   const hop = P.hop, sway = calm * Math.sin(P.t * 0.55 + D.base) * 0.025, bob = Math.abs(c) * 0.028 * w * (1 + P.run) - 0.018 * w - hop * 0.02, lean = 0.03 * w + 0.12 * P.run * w + D.hunch * 0.35;
   setRoot(out, o, P.x, P.y + bob * D.scale, P.z, P.yaw + s * 0.07 * w, 0, sway + c * 0.02 * w, D.scale);
-  joint(out, B(CHEST), o, 0, WAIST, 0, lean + D.hunch * 0.6 + br + P.clap * 0.06 * Math.sin(P.t * 9) - hop * 0.12 + P.fear * 0.1, -s * 0.16 * w + P.talk * Math.sin(P.t * 1.9) * 0.08, -sway * 1.4);
-  const nod = P.nod - lean * 0.7 - D.hunch * 0.45 + P.talk * Math.sin(P.t * 5.1) * 0.05, h = B(HEAD); joint(out, h, B(CHEST), 0, NECK, -0.01, D.armUp ? -lean - br : nod, P.look * (D.armUp ? 0.7 : 1), D.armUp ? 0 : sway * 0.8);
+  joint(out, o + CHEST * 16, o, 0, WAIST, 0, lean + D.hunch * 0.6 + br + P.clap * 0.06 * Math.sin(P.t * 9) - hop * 0.12 + P.fear * 0.1, -s * 0.16 * w + P.talk * Math.sin(P.t * 1.9) * 0.08, -sway * 1.4);
+  const nod = P.nod - lean * 0.7 - D.hunch * 0.45 + P.talk * Math.sin(P.t * 5.1) * 0.05, h = o + HEAD * 16; joint(out, h, o + CHEST * 16, 0, NECK, -0.01, D.armUp ? -lean - br : nod, P.look * (D.armUp ? 0.7 : 1), D.armUp ? 0 : sway * 0.8);
   if (D.headScale !== 1) { const k = D.headScale, py = NECK; for (let r = 0; r < 3; r++) { out[h + 12 + r] += out[h + 4 + r] * py * (1 - k); out[h + r] *= k; out[h + 4 + r] *= k; out[h + 8 + r] *= k; } }
   for (let i = 0; i < 2; i++) {
     const sd = i ? -1 : 1, q = i ? s : -s, x = sd * (SX + D.wide), carry = D.held[i], still = carry && carry !== 'telefon' ? 0.35 : 1;
     // Bacak: q>0 öne savrulur (rx eksi); diz arkadan öne geçerken bükülür
     const sw = q * A, lift = Math.max(0, (i ? c : -c)) * w, knee = 0.1 * w + lift * (0.75 + 0.6 * P.run) + hop * (i ? 1.15 : 0.7), crouch = P.fear * 0.12;
-    joint(out, B(THIGH[i]), o, sd * HX, HIP, 0, -sw - lift * 0.18 - hop * (i ? 0.85 : 0.25) - crouch, 0, sd * (0.015 + hop * 0.16 + D.fat * 0.3)); joint(out, B(SHIN[i]), B(THIGH[i]), sd * HX, KNEE, 0, knee + crouch * 2);
+    joint(out, o + THIGH[i] * 16, o, sd * HX, HIP, 0, -sw - lift * 0.18 - hop * (i ? 0.85 : 0.25) - crouch, 0, sd * (0.015 + hop * 0.16 + D.fat * 0.3)); joint(out, o + SHIN[i] * 16, o + THIGH[i] * 16, sd * HX, KNEE, 0, knee + crouch * 2);
     // Kol: yürüyüş sallanışı, üstüne tavırlar karışır
     let ax = (i ? 1 : -1) * -s * (0.42 + 0.3 * P.run) * w * still + 0.04 + D.hunch * -0.1, az = sd * (0.09 + D.fat * 1.6 + D.skirt * 0.04), ay = 0, fx = -0.16 - 0.1 * w - P.run * w * 1.1 * still, fz = 0;
     if (carry === 'telefon' && P.run < 0.3) { ax = ax * 0.2 - 0.5 * calm - 0.1; fx = -0.4 - 1.35 * calm; ay = -sd * 0.25 * calm; } if (carry === 'baston') { ax = -0.22 - s * 0.3 * w; fx = -0.3; } if (carry === 'tesbih') { fx = -0.95 * calm - 0.2; ay = -sd * 0.3 * calm; }
@@ -174,6 +174,6 @@ export function posePerson(out, D, P) {
     if (P.wave && i) { const k = P.wave; ax += (-0.25 - ax) * k; az += (-2.35 - az) * k; fz += (-0.35 + Math.sin(P.t * 9) * 0.42 - fz) * k; fx += (0 - fx) * k; }
     if (hop && !(D.armUp && !i)) { ax += (-0.55 - ax) * hop; az += (sd * 2.0 - az) * hop; fx += (-0.4 - fx) * hop; fz += (sd * 0.5 - fz) * hop; }
     if (P.fear && !(D.armUp && !i)) { const k = P.fear; ax += (-1.35 - ax) * k; ay += (-sd * 0.35 - ay) * k; fx += (-1.95 - fx) * k; az += (sd * 0.12 - az) * k; }
-    joint(out, B(ARM[i]), B(CHEST), x, SHO, 0, ax, ay, az); joint(out, B(FORE[i]), B(ARM[i]), x + sd * 0.012, ELB, 0, fx, 0, fz);
+    joint(out, o + ARM[i] * 16, o + CHEST * 16, x, SHO, 0, ax, ay, az); joint(out, o + FORE[i] * 16, o + ARM[i] * 16, x + sd * 0.012, ELB, 0, fx, 0, fz);
   }
 }

@@ -1,5 +1,6 @@
 import { clamp } from '../core/math.js';
 import { h, icon, add, tl, dist, clock, num, upper } from './dom.js';
+import { transferBase } from '../game/missions-econ.js';
 import { drawBlip, drawPlayer } from './minimap.js';
 import { mapPoints, best, raceMedal, zoneMedal, MEDAL_NAME, activeId } from './worldinfo.js';
 
@@ -18,7 +19,9 @@ export function createMapScreen(ctx) {
 
   const sx = x => W / 2 + (x - cx) * scale, sy = z => H / 2 + (z - cz) * scale;
   const minScale = () => { const m = ctx.map; return Math.min(W / (m.x1 - m.x0), H / (m.z1 - m.z0)); };
-  function limit() { const m = ctx.map; if (!m) return; scale = clamp(scale, minScale(), 6); cx = clamp(cx, m.x0, m.x1); cz = clamp(cz, m.z0, m.z1); dirty = true; }
+  function limit() { const m = ctx.map; if (!m) return; scale = clamp(scale, minScale(), 6); cx = inside(cx, m.x0, m.x1, W); cz = inside(cz, m.z0, m.z1, H); dirty = true; }
+  /** Harita kenarı ekranın ortasına kadar gelmesin; az bir pay kalsın ki kenardaki yer kartın altından çıkabilsin. */
+  function inside(c, a, b, size) { const k = Math.min(size / scale * 0.3, (b - a) / 2); return clamp(c, a + k, b - k); }
   function center(p) { if (p) { cx = p.x; cz = p.z; } limit(); }
   function zoomAt(x, y, k) { const wx = cx + (x - W / 2) / scale, wz = cz + (y - H / 2) / scale, s0 = scale; scale *= k; limit(); if (scale !== s0) { cx = wx - (x - W / 2) / scale; cz = wz - (y - H / 2) / scale; } limit(); }
   function chipText() {
@@ -91,7 +94,7 @@ export function createMapScreen(ctx) {
     sel = p; dirty = true; card.hidden = !p; if (!p) return;
     const me = ctx.hud?.player, d = p.data, far = me ? dist(Math.hypot(p.x - me.x, p.z - me.z)) + ' uzakta' : '', b = best(ctx, p.id), go = ctx.btn('btn', 'İşaretle', () => setWaypoint({ x: p.x, y: p.y, z: p.z, title: p.name }));
     const start = (id, t = 'Başla') => ctx.btn('btn.yellow', activeId(ctx) === id ? 'Sürüyor' : t, () => ctx.leave(() => { ctx.act('startMission', id); ctx.act('resume'); }), { disabled: activeId(ctx) === id });
-    if (p.type === 'transfer') fill('transfer', p.name, d.desc, [go, start(p.id, 'Kalkışa git')], [p.done ? 'Yapıldı' : 'Ödül ' + tl(d.reward), 'Zorluk ' + d.difficulty + '/5', far]);
+    if (p.type === 'transfer') fill('transfer', p.name, d.desc, [go, start(p.id, 'Hedef yap')], [p.done ? 'Yapıldı' : 'Ödül ' + tl(transferBase(d)), 'Zorluk ' + d.difficulty + '/5', far]);
     else if (p.type === 'race') { const m = raceMedal(d, b); fill('race', p.name, d.desc, [go, start(p.id)], [b != null ? `En iyi ${clock(b)}${m ? ', ' + MEDAL_NAME[m].toLocaleLowerCase('tr-TR') : ''}` : 'Altın ' + clock(d.times.gold), far]); }
     else if (p.type === 'score') { const m = zoneMedal(d, b); fill('star', p.name, d.desc || 'Süre bitmeden alanda en çok puanı topla.', [go, start(p.id)], [b != null ? `En iyi ${num(b)}${m ? ', ' + MEDAL_NAME[m].toLocaleLowerCase('tr-TR') : ''}` : 'Altın ' + num(d.target.gold), far]); }
     else if (p.type === 'shuttle') fill('bus', p.name, 'Servis bisikletinle seni bu durağa bırakır.', [ctx.btn('btn.yellow', 'Buraya git', () => ctx.leave(() => { ctx.act('travel', p.id); ctx.act('resume'); }))], [far]);
@@ -117,7 +120,7 @@ export function createMapScreen(ctx) {
     el, resize,
     open(focus) {
       resize(); pts = mapPoints(ctx); chipText(); const p = focus?.x != null ? focus : ctx.hud?.player;
-      if (first && ctx.map) { first = false; scale = Math.max(minScale(), 1.35); } if (focus?.x != null) scale = Math.max(scale, 2.2); center(p); select(focus?.id ? pts.find(q => q.id === focus.id) || null : null);
+      if (first && ctx.map) { first = false; scale = Math.max(minScale(), clamp(Math.min(W, H) / 210, 2, 3.6)); } if (focus?.x != null) scale = Math.max(scale, 2.4); center(p); select(focus?.id ? pts.find(q => q.id === focus.id) || null : null);
     },
     arrow(dx, dy) { if (document.activeElement !== cv) return false; keyMode = true; cx += dx * 60 / scale; cz += dy * 60 / scale; limit(); return true; },
     esc() { if (sel) { select(null); return true; } return false; },

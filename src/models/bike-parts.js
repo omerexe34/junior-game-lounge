@@ -44,7 +44,7 @@ export function buildFork(b, o, C) {
     b.sweep(arch(0, 0, 0.0085, 0.0068), 24, 11);
     // Dingil
     b.col('#1b1c1e', 'anod').both(() => b.lathe([[0.0105, lx + 0.0085], [0.0105, lx + 0.0115], [0.006, lx + 0.013], [0.0055, lx + 0.009], [0, lx + 0.009]], [0, 0, ax], [1, 0, 0], 18)); b.box([-lx - 0.013, 0.0, ax - 0.02], [0.006, 0.01, 0.045], null, 0.002, 0.002);
-    if (o.fs || o.id === 'keci') fender(b, o, C, ax);
+    if ((o.fs && !o.single) || o.id === 'keci') fender(b, o, C, ax);
   });
   cockpit(b, o, C, M);
 }
@@ -125,7 +125,7 @@ export function buildWheel(b, o, C, { tire, rim, brake }, front) {
   const [fl, fr] = front ? [0.0215, 0.0295] : [0.0285, 0.0195], hw = front ? o.legX - 0.0145 : o.hub - 0.0005, fr0 = front ? 0.027 : 0.029;
   b.col(C.hub, 'anod').lathe([[0.0105, -hw], [0.0125, -hw + 0.001], [0.0135, -fr - 0.008], [0.019, -fr - 0.004], [fr0 + 0.0035, -fr - 0.0018], [fr0 + 0.0035, -fr + 0.0018], [0.0165, -fr + 0.007], [0.0145, 0], [0.0165, fl - 0.007], [fr0 + 0.0035, fl - 0.0018], [fr0 + 0.0035, fl + 0.0018], [0.0215, fl + 0.004], [0.0215, fl + 0.009], [0.0125, fl + 0.011], [0.0125, hw - 0.001], [0.0105, hw]], O, AX, 21, { crease: 0.5 });
   b.col(C.spoke, 'steel');
-  for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, s = i % 2 ? 1 : -1, lead = (i >> 1) % 2 ? 1 : -1, ha = a + lead * 1.08, hx = s > 0 ? fl : -fr, out = lead * 0.0016 * s, A = [hx + out, cy + Math.cos(ha) * fr0, cz + Math.sin(ha) * fr0], B = [s * 0.0035, cy + Math.cos(a) * (lip - 0.026), cz + Math.sin(a) * (lip - 0.026)]; b.rod(A, B, 0.0011, 0.0011, 4, false); }
+  for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, s = i % 2 ? 1 : -1, lead = (i >> 1) % 2 ? 1 : -1, ha = a + lead * 1.08, hx = s > 0 ? fl : -fr, out = lead * 0.0016 * s, A = [hx + out, cy + Math.cos(ha) * fr0, cz + Math.sin(ha) * fr0], B = [s * 0.0035, cy + Math.cos(a) * (lip - 0.026), cz + Math.sin(a) * (lip - 0.026)]; b.rod(A, B, 0.0011, 0.0011, b.k < 0.5 ? 3 : 4, false); }
   b.col(C.nipple, 'anod'); for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, p = r => [(i % 2 ? 1 : -1) * 0.0035, cy + Math.cos(a) * r, cz + Math.sin(a) * r]; b.rod(p(lip - 0.036), p(lip - 0.023), 0.0021, 0.0021, 3, false); }
   rotor(b, O, front ? o.legX - 0.0245 : o.hub - 0.0165, brake, C);
   if (!front) cassette(b, o, C, O);
@@ -133,7 +133,7 @@ export function buildWheel(b, o, C, { tire, rim, brake }, front) {
 
 /** Dişler: ölçüsü ve dizilimi knob oranına göre; ortada blok çiftleri, ara dişler, omuzda iri tutamaklar. */
 function knobs(b, O, sec, k, kh, R) {
-  const N = Math.round(58 - 5 * k), P = [], Nn = new THREE.Vector3(), st = TAU / N, row = (q, len, wid, sh, tw = 0) => P.push({ q, len, wid, sh, tw });
+  const N = Math.round((58 - 5 * k) * (b.k < 0.5 ? 0.7 : b.k < 0.65 ? 0.84 : 1)), P = [], Nn = new THREE.Vector3(), st = TAU / N, row = (q, len, wid, sh, tw = 0) => P.push({ q, len, wid, sh, tw });
   if (k < 0.5) { row(0, 0.72, 0.1, 0); row(0.2, 0.6, 0.075, 0.5, 0.2); row(-0.2, 0.6, 0.075, 0.5, -0.2); row(0.4, 0.62, 0.1, 0.1, 0.15); row(-0.4, 0.62, 0.1, 0.1, -0.15); }
   else { row(0.11, 0.56, 0.085, 0, 0.1); row(-0.11, 0.56, 0.085, 0, -0.1); row(0.235, 0.42, 0.055, 0.5, 0.25); row(-0.235, 0.42, 0.055, 0.5, -0.25); row(0.455, 0.6, 0.1, 0.12); row(-0.455, 0.6, 0.1, 0.12); }
   b.col('#1b1b1b', [0.82, 0]); const E = new THREE.Vector3(), F = new THREE.Vector3();

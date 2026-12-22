@@ -72,6 +72,19 @@ export function buildBeanie(M, cols, { lod = 0 }) {
   const lb = rgb('#c8502b'); W.grid(3, 2, (i, j) => { const f = lerp(20, 34, i / 3); return { p: P(f, low(f) + lerp(4, 12.5, j / 2), 0.0108), u: WHITE[0], v: WHITE[1], c: lb, w: HEAD }; }, { rim: { d: 0.004 } });
 }
 
+/** Siperli şapka: altı dilimli kumaş tepe, bant, kavisli siper, düğme. */
+export function buildCap(M, cols, { lod = 0 }) {
+  const W = M.cloth, a = rgb(cols[0]), b = rgb(cols[1]), under = rgb(cols[0], 0.6), nu = lod ? 12 : 48, top = lod ? 3 : 9, O = V(), d = V();
+  const P = (f, t, off) => { dir(f, t, d); return at(d.clone().multiplyScalar(cast(beanieField, O, d, 0.22) + off)); }, low = f => lerp(19, -9, smooth(20, 165, Math.abs(f))), base = p => ({ p, u: WHITE[0], v: WHITE[1], w: HEAD });
+  const seam = f => (lod ? 0 : 0.0012 * Math.exp(-Math.pow((((f + 360) % 60) - 30) / 4, 2)));
+  W.grid(nu, top, (i, j) => { const f = i / nu * 360 - 180, v = j / top, t = lerp(low(f), 90, Math.pow(v, 0.9)); return { ...base(P(f, t, -0.002 + 0.0075 * smooth(0, 0.3, v) * smooth(1.05, 0.55, v) * (0.6 + 0.4 * Math.cos(f * DEG)) + (v < 0.99 ? seam(f) : 0))), c: a }; }, { closed: true });
+  if (!lod) W.grid(nu, 3, (i, j) => { const f = i / nu * 360 - 180; return { ...base(P(f, low(f) - 1 + j * 2.6, [-0.004, 0.0012, 0.0014, -0.001][j])), c: a }; }, { closed: true });
+  const n = lod ? 6 : 16, m = lod ? 1 : 5, FW = 56;
+  W.grid(n, m, (i, j) => { const f = lerp(-FW, FW, i / n), k = j / m, x = Math.abs(f) / FW, len = 0.09 * Math.pow(1 - Math.pow(x, 3.2), 0.6), p = P(f, low(f) + 2.5, -0.001); p.x += Math.sin(f * DEG) * len * 0.22 * k; p.z += len * k; p.y -= 0.002 * k + 0.01 * k * k + 0.016 * x * x * k; return { ...base(p), c: lod || j > 0 ? b : a }; }, { flip: true, inner: { d: 0.0035, c: under } });
+  if (lod) return; W.grid(8, 2, (i, j) => { const f = i / 8 * 360, r = [0.0085, 0.006, 0][j], p = P(0, 90, 0); p.x += Math.sin(f * DEG) * r; p.z += Math.cos(f * DEG) * r; p.y += [0, 0.0045, 0.0055][j]; return { ...base(p), c: b }; }, { closed: true });
+  W.grid(4, 2, (i, j) => { const f = lerp(-9, 9, i / 4); return { ...base(P(f, low(f) + lerp(9, 22, j / 2), 0.009)), c: b }; }, { rim: { d: 0.004 } }); // ön arma
+}
+
 // ---------------------------------------------------------------- kasklar
 const HO = V(0, 0.002, 0.012);
 export function shellField(x, y, z) { // full face kabuk

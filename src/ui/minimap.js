@@ -20,6 +20,19 @@ export function drawPlayer(g, x, y, s, a) {
   g.lineJoin = 'round'; g.lineWidth = s * 0.5; g.strokeStyle = '#14202b'; g.stroke(); g.fillStyle = '#ffc629'; g.fill(); g.restore();
 }
 
+/** Haritanın kenar renkleri: dünya dışı, kıyıda deniz, karada toprak görünsün diye kenarlar dışarı uzatılır. */
+const N = 24, edges = new WeakMap();
+function edgeOf(m) {
+  let e = edges.get(m.canvas); if (e) return e; const c = document.createElement('canvas'), q = c.getContext('2d', { willReadFrequently: true }), w = m.canvas.width, h = m.canvas.height, d = Math.round(w / 40); c.width = 2; c.height = N;
+  q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.drawImage(m.canvas, 0, 0, d, h, 0, 0, 1, N); q.drawImage(m.canvas, w - d, 0, d, h, 1, 0, 1, N);
+  const row = y => { const a = q.getImageData(0, y, 2, 1).data; return `rgb(${[0, 1, 2].map(i => (a[i] + a[i + 4]) >> 1)})`; }; e = { c, top: row(0), bottom: row(N - 1) }; if (!m.busy) edges.set(m.canvas, e); return e;
+}
+/** Dünya dışını boyar. Bağlam dünya ölçeğinde olmalı; (ox, oz) haritanın sol üst köşesi. */
+export function drawOutside(g, m, ox, oz, far = 260) {
+  const e = edgeOf(m), w = m.x1 - m.x0, d = m.z1 - m.z0; g.fillStyle = e.top; g.fillRect(ox - far, oz - far, w + 2 * far, far + 1); g.fillStyle = e.bottom; g.fillRect(ox - far, oz + d - 1, w + 2 * far, far + 1);
+  g.drawImage(e.c, 0, 0, 1, N, ox - far, oz, far + 1, d); g.drawImage(e.c, 1, 0, 1, N, ox + w - 1, oz, far + 1, d);
+}
+
 /** Köşedeki dönen harita: bakış yönü yukarıda. */
 export function createMinimap(ctx) {
   const cv = h('canvas', { 'aria-hidden': 'true' }), g = cv.getContext('2d'); let size = 0, last = 0;
@@ -34,7 +47,7 @@ export function createMinimap(ctx) {
       const ca = Math.cos(a), sa = Math.sin(a);
       g.save(); g.clearRect(0, 0, size, size); g.beginPath(); g.arc(R, R, R, 0, 7); g.clip(); g.fillStyle = '#12a0a8'; g.fillRect(0, 0, size, size);
       g.translate(R, R); g.rotate(a); g.scale(k, k);
-      if (m?.canvas) { g.imageSmoothingEnabled = true; g.drawImage(m.canvas, m.x0 - p.x, m.z0 - p.z, m.x1 - m.x0, m.z1 - m.z0); }
+      if (m?.canvas) { g.imageSmoothingEnabled = true; drawOutside(g, m, m.x0 - p.x, m.z0 - p.z); g.drawImage(m.canvas, m.x0 - p.x, m.z0 - p.z, m.x1 - m.x0, m.z1 - m.z0); }
       g.restore(); g.save(); g.beginPath(); g.arc(R, R, R, 0, 7); g.clip();
       const put = (type, wx, wz, dim) => {
         const dx = (wx - p.x) * k, dz = (wz - p.z) * k; let x = dx * ca - dz * sa, y = dx * sa + dz * ca; const l = Math.hypot(x, y), lim = R - 11;

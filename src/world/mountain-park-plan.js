@@ -10,7 +10,7 @@ const jit = (a, b) => Math.round((noise2(Math.floor(a / 6) * 3.7 + 11, b) - 0.5)
 export function parkLevel(x, z, y) {
   const f = pitY(z);
   // Doğu sınırına ocak artığı tepesi (parkın arkasını kapatır)
-  if (x > 286) { const m = smooth(286, 296, x) * smooth(302, 296, x) * smooth(-124, -108, z) * smooth(44, 20, z); y += m * 4.5; }
+  if (x > 284) { const w = x + (noise2(z * 0.045 + 3, 8.1) - 0.5) * 10; y += smooth(287, 299, w) * smooth(314, 302, x) * smooth(-124, -96, z) * smooth(44, 8, z) * (1 + 3.4 * noise2(x * 0.05 + 60, z * 0.035)); }
   const north = PIT.z0 + jit(x, 3.1), east = PIT.x1 + jit(z, 7.7), west = PIT.x0 + (z < -56 ? jit(z, 5.3) * 0.5 : 0), south = PIT.z1;
   const dx = Math.max(west - x, x - east), dz = north - z, out = Math.max(dx, dz);
   if (z > south) { if (out > 0 || z > 30) return y; return lerp(f, y, smooth(south, south + 26, z)); }

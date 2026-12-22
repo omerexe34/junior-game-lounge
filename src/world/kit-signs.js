@@ -8,7 +8,7 @@ const FONT = '"Helvetica Neue", Arial, "Liberation Sans", "DejaVu Sans", sans-se
 const SERIF = 'Georgia, "Liberation Serif", "DejaVu Serif", serif';
 export const upperTR = s => String(s).toLocaleUpperCase('tr');
 /** Stil başına doku çözünürlüğü (piksel). */
-const PX = { street: [288, 88], number: [56, 56], shop: [384, 88], board: [432, 232], clock: [208, 208], service: [256, 56], plaque: [160, 72], warn: [96, 96], trail: [208, 56], plate: [104, 24], flat: [128, 32] };
+const PX = { street: [288, 88], number: [56, 56], shop: [384, 88], board: [432, 232], clock: [208, 208], service: [256, 56], plaque: [160, 72], warn: [96, 96], trail: [208, 56], plate: [104, 24], flat: [128, 32], sprey: [176, 60], seksek: [72, 176], kedi: [72, 72] };
 
 export function createSigns(size = 1024) {
   const items = [], P = [[-1, -1], [1, -1], [1, 1], [-1, 1]], v = new THREE.Vector3(), n = new THREE.Vector3();
@@ -24,7 +24,7 @@ export function createSigns(size = 1024) {
       let map = null;
       if (typeof document !== 'undefined') {
         const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d'); g.fillStyle = '#1747a6'; g.fillRect(0, 0, size, size);
-        for (const c of cells) { g.save(); g.beginPath(); g.rect(c.x, c.y, c.pw, c.ph); g.clip(); g.translate(c.x, c.y); g.scale(c.pw / PX[c.style][0], c.ph / PX[c.style][1]); DRAW[c.style](g, PX[c.style][0], PX[c.style][1], c); g.restore(); }
+        for (const c of cells) { g.save(); g.beginPath(); g.rect(c.x, c.y, c.pw, c.ph); g.clip(); if (DECAL.has(c.style)) g.clearRect(c.x, c.y, c.pw, c.ph); g.translate(c.x, c.y); g.scale(c.pw / PX[c.style][0], c.ph / PX[c.style][1]); DRAW[c.style](g, PX[c.style][0], PX[c.style][1], c); g.restore(); }
         map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
       }
       const pos = [], nor = [], uv = [], idx = [];
@@ -37,10 +37,12 @@ export function createSigns(size = 1024) {
         }
       }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
-      const mesh = new THREE.Mesh(geo, worldWrap(new THREE.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0 }), { var: 0 })); mesh.name = 'tabelalar'; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; scene.add(mesh); items.length = 0; return mesh;
+      const mesh = new THREE.Mesh(geo, worldWrap(new THREE.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0, alphaTest: 0.4 }), { var: 0 })); mesh.name = 'tabelalar'; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; scene.add(mesh); items.length = 0; return mesh;
     },
   };
 }
+/** Zemini saydam, boya ya da tebeşir izleri. */
+const DECAL = new Set(['sprey', 'seksek', 'kedi']);
 /** Raf yerleşimi: yüksekten alçağa satır satır. */
 function pack(cells, size, scale) {
   let x = 0, y = 0, row = 0;
@@ -87,6 +89,20 @@ const DRAW = {
   },
   trail(g, w, h, s) { g.fillStyle = '#7a5537'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(40,22,10,.35)'; for (let i = 0; i < 9; i++) { g.lineWidth = 1 + (i % 3); g.beginPath(); g.moveTo(0, i * 7 + 2); g.bezierCurveTo(w * 0.3, i * 7 - 3, w * 0.6, i * 7 + 8, w, i * 7 + 1); g.stroke(); } g.fillStyle = s.bg || '#c8502b'; g.fillRect(0, 0, 14, h); g.fillStyle = '#fbf1d8'; fit(g, s.text, w / 2 + 8, h * 0.54, w - 38, 29, '800'); },
   plate(g, w, h, s) { g.fillStyle = '#f7f7f4'; g.fillRect(0, 0, w, h); g.fillStyle = '#1747a6'; g.fillRect(0, 0, 11, h); g.fillStyle = '#15171a'; fit(g, s.text, w / 2 + 6, h * 0.55, w - 20, 20); },
+  sprey(g, w, h, s) { // duvar yazısı: açık renk kenar, dolgu, alttan akan boya
+    const col = s.bg || '#1773b8'; g.save(); g.translate(w / 2, h / 2); g.rotate(-0.04); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; let px = 44; const two = s.sub ? 0.72 : 1; do g.font = `italic 900 ${px--}px ${FONT}`; while (g.measureText(s.text).width > w - 22);
+    px = Math.min(px, 40 * two); g.font = `italic 900 ${px}px ${FONT}`; const y = s.sub ? -9 : 0; g.strokeStyle = '#f7f1e2'; g.lineWidth = 9; g.strokeText(s.text, 0, y); g.fillStyle = col; g.fillText(s.text, 0, y); const m = g.measureText(s.text).width / 2; for (let i = 0; i < 4; i++) { const x = -m + (i * 2 + 1) * m / 4.3; g.fillRect(x, y + px * 0.3, 3, 7 + (i * 5) % 9); }
+    if (s.sub) { g.font = `italic 700 14px ${FONT}`; g.lineWidth = 5; g.strokeText(s.sub, 8, 19); g.fillStyle = '#22303a'; g.fillText(s.sub, 8, 19); } g.restore();
+  },
+  seksek(g, w, h) { // tebeşirle çizilmiş seksek
+    g.strokeStyle = g.fillStyle = '#fdfaf0'; g.lineWidth = 3.6; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 17px ${FONT}`; const c = 25, x = w / 2; let y = h - 4, n = 1;
+    for (const k of [1, 1, 2, 1, 2]) { y -= c; for (let i = 0; i < k; i++) { const X = k === 1 ? x - c / 2 : x - c + i * c; g.strokeRect(X + ((n * 7) % 3 - 1), y, c, c); g.fillText(String(n++), X + c / 2, y + c / 2 + 1); } }
+    g.beginPath(); g.arc(x, y, c, Math.PI, 0); g.closePath(); g.stroke(); g.fillText(String(n), x, y - 10);
+  },
+  kedi(g, w, h, s) { // şablonla basılmış kedi
+    g.fillStyle = s.bg || '#22303a'; g.beginPath(); g.ellipse(34, 50, 17, 18, 0, 0, 7); g.fill(); g.beginPath(); g.arc(34, 25, 13, 0, 7); g.fill(); for (const e of [-1, 1]) { g.beginPath(); g.moveTo(34 + e * 13, 24); g.lineTo(34 + e * 12, 5); g.lineTo(34 + e * 2, 14); g.fill(); }
+    g.strokeStyle = g.fillStyle; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(48, 62); g.quadraticCurveTo(68, 60, 60, 38); g.stroke(); g.fillStyle = '#ffc629'; for (const e of [-1, 1]) { g.beginPath(); g.arc(34 + e * 5, 24, 2.6, 0, 7); g.fill(); }
+  },
   flat(g, w, h, s) { g.fillStyle = s.bg || '#14202b'; g.fillRect(0, 0, w, h); g.fillStyle = s.fg || '#fff'; fit(g, s.text, w / 2, h * 0.54, w - 12, 22); },
 };
 function lines(g, text, w) { g.font = `900 32px ${FONT}`; const out = []; let cur = ''; for (const t of text.split(' ')) { const n = cur ? cur + ' ' + t : t; if (cur && g.measureText(n).width > w) { out.push(cur); cur = t; } else cur = n; } out.push(cur); return out.slice(0, 4); }

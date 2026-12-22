@@ -10,7 +10,7 @@ import { FAR, farUV, makePlants, paintFarAtlas, paintLeafAtlas } from './mountai
 /**
  * Bitki örtüsü: kızılçam ormanı, zeytinlik, maki, funda, kuru ot ve kaya.
  * Yakında tür başına tek InstancedMesh (64 m'lik parçalardan mesafe ve bakış yönüne göre doldurulur),
- * uzakta 160 m'lik parça başına tek ağda toplanmış "afiş" dörtgenleri.
+ * uzakta 320 m'lik parça başına tek ağda toplanmış "afiş" dörtgenleri.
  * Geçiş gölgelendiricide mesafeye göre noktalı saydamlıkla yapılır; işlemci yalnızca yakındakileri seçer.
  */
 const CH = 64;
@@ -92,7 +92,7 @@ export function createNature({ scene, batch, ground, quality = {}, plans = [], k
   const plants = makePlants(), leaf = paintLeafAtlas(), farMap = paintFarAtlas(leaf.canvas, plants), lite = level === 'low', near = lodMaterial(leaf.tex, R, 9, false, lite, 0.05), low = lodMaterial(leaf.tex, Rg, 10, false, lite, 0.07), far = lodMaterial(farMap, R, 9, true, lite, 0);
   const root = new THREE.Group(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3(); root.name = 'bitki'; root.matrixAutoUpdate = false;
   /** Tür başına tek InstancedMesh; içeriği oyuncu ilerledikçe yakındaki parçalardan yeniden doldurulur. */
-  const GROUNDK = new Set(['cali2', 'funda', 'ot', 'ot2']), CAP = { ot: 1900, ot2: 1500, cali: 420, cali2: 420, funda: 420 }, meshes = {}, list = [...chunks.values()], FC = 160, farBuf = new Map();
+  const GROUNDK = new Set(['cali2', 'funda', 'ot', 'ot2']), CAP = { ot: 1900, ot2: 1500, cali: 420, cali2: 420, funda: 420 }, meshes = {}, list = [...chunks.values()], FC = 320, farBuf = new Map();
   for (const kind in plants) {
     const g = GROUNDK.has(kind), m = new THREE.InstancedMesh(plants[kind].geo, g ? low : near, CAP[kind] || 260); m.setColorAt(0, new THREE.Color(1, 1, 1)); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     m.count = 0; m.visible = false; m.castShadow = !g; m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.name = 'bitki-' + kind; root.add(m); meshes[kind] = m;

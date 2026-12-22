@@ -1,0 +1,18 @@
+// Girdi: klavye ve oyun kolu, sahte pencereyle. Menüde kol ok tuşu gibi davranır; oyunda sürer.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+test('oyun döngüsü gerçek saate bakmaz (duraklatınca zaman akmaz)', () => { for (const f of ['physics', 'tricks', 'camera', 'fx', 'cinema']) assert.ok(!/performance\.now|Date\.now/.test(readFileSync(new URL(`../src/game/${f}.js`, import.meta.url), 'utf8')), f); });
+
+const L = {}, on = (o, t, f) => (o[t] ||= []).push(f), fire = (t, e) => { for (const f of L[t] || []) f({ type: t, target: null, preventDefault() {}, ...e }); };
+const pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) }; let pads = [];
+globalThis.KeyboardEvent = class { constructor(type, o) { Object.assign(this, o, { type }); } }; globalThis.addEventListener = (t, f) => on(L, t, f);
+globalThis.document = { hidden: false, activeElement: null, addEventListener() {}, body: { dispatchEvent: e => fire(e.type, e) } }; Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => pads }, configurable: true });
+const { createInput } = await import('../src/core/input.js'); const acts = [], input = createInput({ addEventListener() {} }, a => acts.push(a));
+const down = code => fire('keydown', { code }), up = code => fire('keyup', { code }), btn = (i, v) => { pad.buttons[i].pressed = v; pad.buttons[i].value = +v; };
+test('klavye: W pedal, S fren, A sol; pencere odağı gidince tuşlar bırakılır', () => {
+  down('KeyW'); down('KeyA'); let s = input.update(0.016, false); assert.ok(s.pedal && s.steer === 1 && !s.brake); up('KeyW'); down('KeyS'); s = input.update(0.016, false); assert.ok(!s.pedal && s.brake === 1 && s.pitch === 1); fire('blur', {}); s = input.update(0.016, false); assert.ok(!s.brake && s.steer === 0);
+});
+test('oyun kolu: tetikle gaz ve fren, çubukla yön; menüde yön tuşu ok tuşu olur ve basılı kalmaz', () => {
+  pads = [pad]; btn(7, true); pad.axes[0] = -0.9; let s = input.update(0.016, false); assert.ok(s.pedal && s.steer > 0.8); btn(7, false); pad.axes[0] = 0; btn(6, true); assert.equal(input.update(0.016, false).brake, 1); btn(6, false);
+  input.enabled = false; const seen = []; on(L, 'keydown', e => seen.push(e.code)); btn(12, true); input.update(0.016, false); btn(12, false); input.update(0.016, false); btn(1, true); input.update(0.016, false); btn(1, false); input.update(0.016, false); assert.deepEqual(seen, ['ArrowUp', 'Escape']);
+  input.enabled = true; s = input.update(0.016, false); assert.ok(!s.pedal && !s.steer, 'menü tuşu oyuna taşındı'); assert.equal(input.lastDevice, 'pad'); pads = [];
+});

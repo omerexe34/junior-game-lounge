@@ -1,4 +1,7 @@
 import { byId } from '../data/catalog.js';
+import { lira } from './store.js';
+
+const FIRST = `Önce kafanı koru: ${byId.he_ff.name}, ${lira(byId.he_ff.price)}. Yetmiyorsa biraz sürüp gel.`;
 
 /**
  * Başlangıç öğretici zinciri. `c` missions.js'in tuttuğu sayaçlardır ve baştan beri birikir:
@@ -9,10 +12,17 @@ export const TUTORIAL = [
   { id: 'fren', title: 'Frene dokun', text: 'S ile fren yap; hızını ayarlayan düşmez.', touchText: 'Fren düğmesine bas; hızını ayarlayan düşmez.', p: c => c.brake / 0.7, reward: 40 },
   { id: 'merdiven', title: 'Merdivenden in', text: 'Merdivenden aşağı sal, gidonu düz tut.', touchText: 'Merdivenden aşağı sal, gidonu düz tut.', p: c => c.stairs / 1.5, reward: 60, at: 'stairs' },
   { id: 'zipla', title: 'Zıpla', text: 'Boşluk tuşunu basılı tutup bırak, bisiklet havalansın.', touchText: 'Zıpla düğmesini basılı tutup bırak, bisiklet havalansın.', p: c => c.hops, reward: 60 },
-  { id: 'hareket', title: 'Havada hareket yap', text: 'Yüksekten zıpla, havadayken L ile superman yap ve inmeden bırak.', touchText: 'Yüksekten zıpla, havadayken bir hareket düğmesine bas ve inmeden bırak.', p: c => c.tricks, reward: 80 },
-  { id: 'transfer', title: 'İlk transferin', text: 'Yerdeki tebeşir okunu hızla geç ve boşluğun karşısına in.', touchText: 'Yerdeki tebeşir okunu hızla geç ve boşluğun karşısına in.', p: c => c.transfers, reward: 120, at: 'transfer' },
-  { id: 'dukkan', title: 'Dükkâna uğra', text: 'Bisikletçinin önüne sür, E ile içeri gir.', touchText: 'Bisikletçinin önüne sür, çıkan düğmeyle içeri gir.', p: c => c.shop, reward: 100, at: 'shop' },
-  { id: 'parca', title: 'Bir parça al', text: 'Paranla ilk parçanı seç; iyi bir kask fena başlangıç sayılmaz.', touchText: 'Paranla ilk parçanı seç; iyi bir kask fena başlangıç sayılmaz.', p: c => c.bought, reward: 200, at: 'shop' },
+  { id: 'hareket', title: 'Havada hareket yap', text: 'Yüksekten zıpla, havadayken L ile superman yap ve inmeden bırak.', touchText: 'Yüksekten zıpla, havadayken bir hareket düğmesine bas ve inmeden bırak.', p: c => c.tricks, reward: 100 },
+  { id: 'transfer', title: 'İlk transferin', text: 'Yerdeki tebeşir okunu hızla geç ve boşluğun karşısına in.', touchText: 'Yerdeki tebeşir okunu hızla geç ve boşluğun karşısına in.', p: c => c.transfers, reward: 250, at: 'transfer' },
+  { id: 'dukkan', title: 'Dükkâna uğra', text: 'Bisikletçinin önüne sür, E ile içeri gir.', touchText: 'Bisikletçinin önüne sür, çıkan düğmeyle içeri gir.', p: c => c.shop, reward: 200, at: 'shop' },
+  { id: 'parca', title: 'Bir parça al', text: FIRST, touchText: FIRST, p: c => c.bought, reward: 200, at: 'shop' },
+];
+
+/** Alışveriş sırası: önce koruma, sonra büyük bisikletler. has(d): bu işi gören bir parça zaten alınmış mı. */
+const has = (slot, f) => d => d.owned.some(id => byId[id]?.slot === slot && f(byId[id]));
+export const SHOPPING = [
+  { id: 'he_ff', has: has('helmet', i => i.style === 'full') }, { id: 'ar_gogus', has: has('armor', i => i.guard >= 20) }, { id: 'pa_sert', has: has('pads', i => i.guard >= 12) },
+  ...['kartal', 'firtina', 'ida'].map(id => ({ id, has: has('bike', i => i.price >= byId[id].price) })),
 ];
 
 const guard = d => byId[d.loadout.helmet].style === 'full' && byId[d.loadout.armor].guard > 0 && byId[d.loadout.pads].guard > 0;

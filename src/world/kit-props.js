@@ -3,7 +3,7 @@ import { TREES, bougain, clump } from './kit-plants.js';
 import { CARS, scooter, tekne, sandal, dolmus, miniBike } from './kit-vehicles.js';
 /**
  * Çok tekrarlanan eşyaların geometrileri. Hepsi 'fx' malzemesiyle, taban y=0, ön +z.
- * { build(S, far), far: uzak sürüm var mı, d: görünürlük mesafesi, lod: yakın->uzak geçişi, shadow }
+ * { build(S, far), far: uzak sürüm var mı, keep: türetilmiş sade sürüm kullanılmaz (bayrağın ay yıldızı silinmesin), d: görünürlük mesafesi, lod: yakın->uzak geçişi, shadow }
  */
 const WOOD = '#a5784c', DWOOD = '#7a5537', IRON = '#23292b', GREEN = '#24453a', TERRA = '#b9623d';
 const FLOWERS = (S, r, n, x, y, z, rx, ry, rz) => { S.at(); for (let i = 0; i < n; i++) { const a = r() * 6.283, q = Math.sqrt(r()), px = x + Math.cos(a) * q * rx, pz = z + Math.sin(a) * q * rz, py = y + ry * Math.sqrt(Math.max(0, 1 - q * q)) + r.range(-0.02, 0.03); S.brush('#ffffff', { tint: 1, gloss: 0.2, sway: 0.01 }); for (const t of [0, 1.05]) S.leaf(px, py, pz, Math.cos(a) * q, 0.9, Math.sin(a) * q, 0.045, 0.045, t + i, r.range(0.85, 1.1)); } };
@@ -106,13 +106,15 @@ const grid = (w, h, n = 4) => { const P = []; for (let i = 0; i <= n; i++) P.pus
 
 const P = (build, d = 90, o = {}) => ({ build, d, ...o });
 export const PROPS = {
-  lamba: P(lamba, 220, { far: true, lod: 32 }), duvarLambasi: P(duvarLambasi, 60, { shadow: false }), bank: P(bank, 90), saksi: P(saksi, 80, { far: true, lod: 22 }), teneke: P(teneke, 70, { far: true, lod: 22 }), tekneSaksi: P(tekneSaksi, 100, { far: true, lod: 28 }), cicekKutusu: P(cicekKutusu, 55, { shadow: false }),
+  lamba: P(lamba, 200, { far: true, lod: 22 }), duvarLambasi: P(duvarLambasi, 60, { shadow: false }), bank: P(bank, 75), saksi: P(saksi, 80, { far: true, lod: 22 }), teneke: P(teneke, 70, { far: true, lod: 22 }), tekneSaksi: P(tekneSaksi, 100, { far: true, lod: 28 }), cicekKutusu: P(cicekKutusu, 55, { shadow: false }),
   cop: P(cop, 90), copKonteyner: P(copKonteyner, 130), duba: P(duba, 80), tasDuba: P(tasDuba, 90), masa: P(masa, 70), bistro: P(bistro, 70), sandalye: P(sandalye, 70), semsiye: P(semsiye, 180), kasa: P(S => kasa(S, false), 70), kasaMeyve: P(S => kasa(S, true), 70), fici: P(fici, 90), ag: P(ag, 110), tezgah0: P(tezgah(0), 150), tezgah1: P(tezgah(1), 150),
   pancur: P(pancur, 38, { shadow: false }), parmaklik: P(parmaklik, 60, { shadow: false }), ferforje: P(ferforje, 90, { far: true, lod: 26 }), sacakKiremit: P(sacakKiremit, 48, { shadow: false }), klima: P(klima, 90, { shadow: false }),
-  anten: P(anten, 160), gunesEnerjisi: P(gunesEnerjisi, 260), bayrak: P(bayrak(false), 260), bayrakDuz: P(bayrak(true), 260), flama: P(flama, 120), tisort: P(bez([[-0.16, 0], [-0.08, -0.03], [0.08, -0.03], [0.16, 0], [0.36, -0.2], [0.27, -0.29], [0.19, -0.22], [0.2, -0.68], [0, -0.7], [-0.2, -0.68], [-0.19, -0.22], [-0.27, -0.29], [-0.36, -0.2]]), 90), havlu: P(bez(grid(0.5, 0.9)), 90), carsaf: P(bez(grid(1.5, 1.25, 6)), 110), pantolon: P(bez([[-0.2, 0], [0, 0], [0.2, 0], [0.22, -0.95], [0.05, -0.95], [0, -0.32], [-0.05, -0.95], [-0.22, -0.95]]), 90),
+  anten: P(anten, 160), gunesEnerjisi: P(gunesEnerjisi, 260), bayrak: P(bayrak(false), 260, { keep: true }), bayrakDuz: P(bayrak(true), 260), flama: P(flama, 120), tisort: P(bez([[-0.16, 0], [-0.08, -0.03], [0.08, -0.03], [0.16, 0], [0.36, -0.2], [0.27, -0.29], [0.19, -0.22], [0.2, -0.68], [0, -0.7], [-0.2, -0.68], [-0.19, -0.22], [-0.27, -0.29], [-0.36, -0.2]]), 90), havlu: P(bez(grid(0.5, 0.9)), 90), carsaf: P(bez(grid(1.5, 1.25, 6)), 110), pantolon: P(bez([[-0.2, 0], [0, 0], [0.2, 0], [0.22, -0.95], [0.05, -0.95], [0, -0.32], [-0.05, -0.95], [-0.22, -0.95]]), 90),
   akrep: P(S => S.at().brush('#14202b', { gloss: 0.5 }).poly([[-0.035, -0.12], [0.035, -0.12], [0.05, 0.3], [0, 0.52], [-0.05, 0.3]], 0), 260, { shadow: false }), yelkovan: P(S => { S.at().brush('#14202b', { gloss: 0.5 }).poly([[-0.025, -0.16], [0.025, -0.16], [0.03, 0.5], [0, 0.8], [-0.03, 0.5]], 0); S.at(0, 0, 0.002, 0, Math.PI / 2).cyl(0.05, 0.04, 0, 0.02, 10); }, 260, { shadow: false }),
-  scooter: P(scooter, 110), tekne: P(tekne, 400), sandal: P(sandal, 260), dolmus: P(dolmus, 300), begonvil: P(bougain, 200, { far: true, lod: 30 }), bisiklet: P(S => miniBike(S, 0, 0, 0, 0, '#ffffff'), 90),
+  scooter: P(scooter, 110), tekne: P(tekne, 400), sandal: P(sandal, 260), dolmus: P(dolmus, 300), begonvil: P(bougain, 200, { far: true, lod: 26 }), bisiklet: P(S => miniBike(S, 0, 0, 0, 0, '#ffffff'), 90),
 };
 for (const k in GOODS) PROPS['mal_' + k] = P(mal(k), 110, { far: true, lod: 30, shadow: false });
 for (const k in CARS) PROPS['car_' + k] = P(CARS[k].build, 260, { far: true, lod: 36 });
-for (const k in TREES) for (const v of [0, 1]) PROPS[`tree_${k}${v}`] = P((S, far) => TREES[k].build(S, far, v), 420, { far: true, lod: k === 'plane' ? 55 : 42 });
+/** Diz boyu bitkiler: uzakta zaten görünmez, erken sadeleşir ve kaybolur. */
+const ALCAK = new Set(['bush', 'lavender', 'oleander']);
+for (const k in TREES) for (const v of [0, 1]) PROPS[`tree_${k}${v}`] = P((S, far) => TREES[k].build(S, far, v), ALCAK.has(k) ? 170 : 420, { far: true, lod: k === 'plane' ? 50 : ALCAK.has(k) ? 20 : 34, shadow: k !== 'lavender' });

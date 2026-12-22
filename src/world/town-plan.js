@@ -148,12 +148,14 @@ export const PARK_ROAD = trace([[ess(20, -13, 44, -22), 8], [line(44, -22, 84, -
 export const OLIVE_ROAD = trace([[ess(-2, 65, -22, 54.4), 6], [line(-22, 54.4, -42, 54.4), 5], [ess(-42, 54.4, -56, 59), 4], [line(-56, 59, -112, 59), 14], [line(-112, 59, -122, 53), 3], [line(-122, 53, -132, 43), 3], [line(-132, 43, -142, 34), 3], [line(-142, 34, -150, 30), 3]]);
 export const ROADS = [{ pts: ROAD, w: 6.6, mat: 'asphalt' }, { pts: PARK_ROAD, w: 5.6, mat: 'cobble' }, { pts: OLIVE_ROAD, w: 5.6, mat: 'cobble' }];
 export const CIRCLES = [{ x: -50, z: 162, r: 8 }, { x: 0, z: -92, r: 8 }]; // dönüş cepleri
+const SEGS = Float64Array.from(ROADS.flatMap(({ pts, w }) => pts.slice(1).flatMap((b, i) => { const a = pts[i], dx = b.x - a.x, dz = b.z - a.z; return [a.x, a.z, dx, dz, 1 / (dx * dx + dz * dz), w / 2]; })));
+/** En yakın yol kenarına uzaklık (yolun içinde eksi). Kurulumda yüz binlerce kez sorulur: önce parçanın kutusuna bakılır. */
 export function roadDist(x, z) {
   let best = 1e9;
-  for (const { pts, w } of ROADS) for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1], b = pts[i]; if (Math.abs(a.x - x) > best + 12 || Math.abs(a.z - z) > best + 12) continue;
-    const dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
-    best = Math.min(best, Math.hypot(x - a.x - dx * t, z - a.z - dz * t) - w / 2);
+  for (let i = 0; i < SEGS.length; i += 6) {
+    const px = x - SEGS[i], pz = z - SEGS[i + 1], dx = SEGS[i + 2], dz = SEGS[i + 3], hw = SEGS[i + 5], lim = best + hw;
+    const ox = dx > 0 ? (px < 0 ? -px : px - dx) : (px > 0 ? px : dx - px); if (ox >= lim) continue; const oz = dz > 0 ? (pz < 0 ? -pz : pz - dz) : (pz > 0 ? pz : dz - pz); if (oz >= lim) continue;
+    let t = (px * dx + pz * dz) * SEGS[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const qx = px - dx * t, qz = pz - dz * t, d = Math.sqrt(qx * qx + qz * qz) - hw; if (d < best) best = d;
   }
   for (const c of CIRCLES) best = Math.min(best, Math.hypot(x - c.x, z - c.z) - c.r);
   return best;

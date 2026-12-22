@@ -6,8 +6,8 @@ import { clamp, rng } from '../core/math.js';
  */
 export const MEDALS = ['', 'bronze', 'silver', 'gold'];
 export const MEDAL_NAMES = ['', 'Bronz', 'Gümüş', 'Altın'];
-export const RACE_PAY = { money: [80, 350, 650, 1100], xp: [20, 90, 150, 240] };
-export const ZONE_PAY = { money: [0, 250, 450, 750], xp: [0, 60, 110, 170] };
+export const RACE_PAY = { money: [100, 450, 800, 1300], xp: [20, 90, 150, 240] };
+export const ZONE_PAY = { money: [0, 350, 600, 950], xp: [0, 60, 110, 170] };
 export const SIMIT_PAY = { each: 75, xp: 25, tenth: 500, all: 3000 };
 
 /** Bankalanan kombo -> ₺. İlk 800 puan 10'da 1 öder, üstü 100'de 1: kombo hep kazandırır ama tek gelir kapısı olmaz. */
@@ -19,7 +19,9 @@ export const comboFatigue = n => Math.max(0.3, 1 - 0.12 * n);
 /** n: bu transfer daha önce kaç kez yapıldı. İlki tam ödül, sonra %30, %20, %15 ... en az %5. */
 export const transferPay = (base, n) => Math.round(n === 0 ? base : base * Math.max(0.05, 0.3 / (1 + 0.5 * (n - 1))));
 export const transferXp = (difficulty, n) => (n === 0 ? 45 : 6) * difficulty;
-export const transferBase = t => (t.reward > 0 ? t.reward : 100 + 120 * (t.difficulty || 1));
+/** Zorluğun taban ödülü: dağdaki hatlar da kasabadaki kadar emeğinin karşılığını versin. Arayüz de ödülü buradan okur. */
+export const TRANSFER_MIN = [0, 150, 300, 450, 700, 1000];
+export const transferBase = t => Math.max(t.reward || 0, TRANSFER_MIN[clamp(t.difficulty || 1, 1, 5)]);
 /** Art arda FARKLI transferler; len zincirdeki transfer sayısı (2 ve üstü). */
 export const chainPay = (difficulty, len) => (len < 2 ? 0 : 30 * difficulty * Math.min(5, len - 1));
 
@@ -32,8 +34,8 @@ export function medalPay(table, medal, prev, runs, scale = 1) {
   const k = Math.max(0.06, 0.25 / (1 + 0.35 * Math.max(0, runs - 1))) * scale;
   return { money: Math.round(table.money[medal] * k), xp: Math.round(table.xp[medal] * k) };
 }
-/** Uzun yarış daha çok öder: 60 sn altın süresi = 1. */
-export const raceScale = r => clamp((r.times?.gold || 60) / 60, 0.6, 2);
+/** Uzun yarış daha çok öder: 50 sn altın süresi = 1. */
+export const raceScale = r => clamp((r.times?.gold || 50) / 50, 0.7, 1.8);
 export const raceMedal = (times, t) => (t <= times.gold ? 3 : t <= times.silver ? 2 : t <= times.bronze ? 1 : 0);
 export const zoneMedal = (target, s) => (s >= target.gold ? 3 : s >= target.silver ? 2 : s >= target.bronze ? 1 : 0);
 
@@ -58,7 +60,7 @@ export function planDelivery(from, points, seed) {
 }
 /** given[i]: i. müşteriye ulaşan simit. left/limit: artan süre. Bahşiş zamana, temizlik primi hiç düşürmemeye bağlı. */
 export function deliveryPay(plan, given, left) {
-  let base = 0, sold = 0; plan.legs.forEach((d, i) => { base += (60 + 0.6 * Math.min(300, d)) * given[i] / SIMIT_PER_PACK; sold += given[i]; });
+  let base = 0, sold = 0; plan.legs.forEach((d, i) => { base += (80 + 0.7 * Math.min(300, d)) * given[i] / SIMIT_PER_PACK; sold += given[i]; });
   const tip = Math.round(base * 0.45 * clamp(left / plan.limit * 1.6, 0, 1)), clean = sold === plan.simit ? Math.round(base * 0.15) : 0;
   return { money: Math.round(base) + tip + clean, tip, clean, sold, xp: 15 + 20 * plan.stops.length };
 }

@@ -1,5 +1,5 @@
 import { CanvasTexture, DataTexture, DoubleSide, EquirectangularReflectionMapping, LinearSRGBColorSpace, MeshStandardMaterial, RGBAFormat, SRGBColorSpace, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter } from 'three';
-import { noise2, rng, smooth } from '../core/math.js';
+import { lerp, noise2, rng, smooth } from '../core/math.js';
 import { rgb, mix3 } from './rider-mesh.js';
 
 /** Sürücünün boyaları: kumaş atlası (forma + pantolon), kırışık normal haritası, sert parça atlası (kask dekali, karbon), yüz. */
@@ -31,6 +31,7 @@ const TOP = 1.484, HEM = 0.875, ty = y => UV.torso[1] + UV.torso[3] * (1 - (y - 
 const FX = 256, BX = 768; // ön ve sırt ortası
 
 function paintJersey(g, item) {
+  const NO = item.no || '34', mark = (d) => (Array.isArray(item.print) ? item.print : [item.print || d, 'BİSİKLET']), fit = (s, h, max) => Math.min(h, max / (s.length * 0.62)); // uzun yazı göğse sığsın
   const [a, b] = item.colors, T = UV.torso, dark = lum(a) < 0.2, ink = dark ? '#e9e2d0' : '#17181a';
   g.fillStyle = a; g.fillRect(0, 0, 1024, 698);
   const sleeves = [UV.sleeveL, UV.sleeveR], len = item.sleeve === 'long' ? 0.54 : 0.2;
@@ -38,29 +39,29 @@ function paintJersey(g, item) {
   if (item.pattern === 'plain') {
     g.fillStyle = b; g.fillRect(0, 0, 1024, 7); g.globalAlpha = 0.5; for (const r of sleeves) bands(r, [[0.9, 1, b]]); g.globalAlpha = 1;
     // yıkanmaktan solmuş baskı
-    g.save(); g.globalAlpha = 0.42; g.strokeStyle = b; g.lineWidth = 5; g.beginPath(); g.ellipse(FX, ty(1.26), 62, 45, 0, 0, 7); g.stroke(); text(g, 'EGE', FX, ty(1.268), 44, { fill: b, sy: 0.72, font: '900' }); text(g, 'BİSİKLET', FX, ty(1.225), 17, { fill: b, sy: 0.8, font: '700' }); g.restore();
+    g.save(); g.globalAlpha = 0.42; g.strokeStyle = b; g.lineWidth = 5; g.beginPath(); g.ellipse(FX, ty(1.26), 62, 45, 0, 0, 7); g.stroke(); text(g, mark('EGE')[0], FX, ty(1.268), fit(mark('EGE')[0], 44, 112), { fill: b, sy: 0.72, font: '900' }); text(g, mark('EGE')[1], FX, ty(1.225), 17, { fill: b, sy: 0.8, font: '700' }); g.restore();
   } else if (item.pattern === 'stripe') {
     for (let y = HEM + 0.02; y < 1.42; y += 0.052) { g.fillStyle = b; g.fillRect(0, ty(y + 0.022), 1024, ty(y) - ty(y + 0.022)); }
     for (const r of sleeves) for (let s = 0.1; s < len; s += 0.052) bands(r, [[s / len, (s + 0.022) / len, b]]);
-    g.fillStyle = b; g.fillRect(0, 0, 1024, 7); text(g, 'KÖRFEZ', FX + 62, ty(1.385), 15, { fill: b, sy: 0.75, font: '700' });
+    g.fillStyle = b; g.fillRect(0, 0, 1024, 7); text(g, mark('KÖRFEZ')[0], FX + 62, ty(1.385), 15, { fill: b, sy: 0.75, font: '700' });
   } else if (item.pattern === 'fade') {
     let q = g.createLinearGradient(0, ty(1.42), 0, ty(0.96)); q.addColorStop(0, a); q.addColorStop(0.35, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(...T);
     for (const r of sleeves) { q = g.createLinearGradient(r[0] + r[2] * 0.25, 0, r[0] + r[2] * 0.95, 0); q.addColorStop(0, a); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(...r); }
     clip(g, T); const rr = rng(3); for (let i = 0; i < 90; i++) { const x = rr() * 1024, y = ty(0.95 + rr() * 0.42), w = 12 + rr() * 90, h = 3 + rr() * 11; g.globalAlpha = 0.16 + rr() * 0.3; poly(g, [[x, y], [x + w, y - w * 0.32], [x + w + h, y - w * 0.32], [x + h, y + h * 0.3]], rr() < 0.55 ? b : '#f4fbf7'); } g.restore(); g.globalAlpha = 1;
     for (const r of sleeves) { clip(g, r); for (let i = 0; i < 26; i++) { const x = r[0] + (0.2 + rr() * 0.8) * r[2], y = r[1] + rr() * r[3], w = 20 + rr() * 60; g.globalAlpha = 0.18 + rr() * 0.25; poly(g, [[x, y], [x + w, y - 14], [x + w, y - 9], [x, y + 7]], rr() < 0.5 ? b : '#f4fbf7'); } g.restore(); g.globalAlpha = 1; }
-    text(g, 'JUNIOR', FX, ty(1.285), 62, { fill: '#fbf7ee', stroke: b, lw: 9, sy: 0.72 });
+    text(g, mark('JUNIOR')[0], FX, ty(1.285), fit(mark('JUNIOR')[0], 62, 240), { fill: '#fbf7ee', stroke: b, lw: 9, sy: 0.72 });
   } else if (item.pattern === 'block') {
     for (const cx of [FX, BX]) { poly(g, [[cx - 256, ty(1.24)], [cx + 256, ty(1.08)], [cx + 256, ty(0.8)], [cx - 256, ty(0.8)]], b); poly(g, [[cx - 256, ty(1.275)], [cx + 256, ty(1.115)], [cx + 256, ty(1.1)], [cx - 256, ty(1.26)]], '#f3eee2'); }
     g.fillStyle = b; g.fillRect(0, 0, 1024, 7); for (const r of sleeves) { bands(r, [[0.36, 1, b], [0.33, 0.36, '#f3eee2'], [0.86, 0.9, a]]); }
-    text(g, 'KOR', FX, ty(1.33), 66, { fill: '#f3eee2', sy: 0.72 });
+    text(g, mark('KOR')[0], FX, ty(1.33), fit(mark('KOR')[0], 66, 230), { fill: '#f3eee2', sy: 0.72 });
   } else if (item.pattern === 'logo') {
     for (const cx of [FX, BX]) for (const s of [-1, 1]) { poly(g, [[cx + s * 256, ty(1.4)], [cx + s * 150, ty(1.3)], [cx + s * 190, ty(0.86)], [cx + s * 256, ty(0.86)]], b); poly(g, [[cx + s * 142, ty(1.3)], [cx + s * 134, ty(1.3)], [cx + s * 172, ty(0.86)], [cx + s * 182, ty(0.86)]], b); }
     g.fillStyle = b; g.fillRect(0, 0, 1024, 7); for (const r of sleeves) bands(r, [[0.52, 0.56, b], [0.6, 1, b]]);
-    text(g, 'JUNIOR', FX, ty(1.3), 66, { fill: ink, sy: 0.72 }); g.fillStyle = '#d9532c'; g.fillRect(FX - 96, ty(1.247), 192, 7); text(g, 'FREERIDE', FX, ty(1.222), 21, { fill: ink, sy: 0.8, font: '700' });
+    text(g, mark('JUNIOR')[0], FX, ty(1.3), fit(mark('JUNIOR')[0], 66, 250), { fill: ink, sy: 0.72 }); g.fillStyle = '#d9532c'; g.fillRect(FX - 96, ty(1.247), 192, 7); text(g, 'FREERIDE', FX, ty(1.222), 21, { fill: ink, sy: 0.8, font: '700' });
   }
   if (item.pattern !== 'plain' && item.pattern !== 'stripe') { // sırt: isim + numara
     const under = item.pattern === 'fade' ? b : item.pattern === 'block' ? '#17181a' : a, f = item.pattern === 'logo' ? ink : '#fbf7ee';
-    text(g, 'JUNIOR', BX, ty(1.352), 47, { fill: f, stroke: under, lw: 8, sy: 0.74, font: '900' }); text(g, '34', BX, ty(1.195), 206, { fill: f, stroke: under, lw: 14, sx: 0.98, sy: 0.72, font: '900' });
+    text(g, mark('JUNIOR')[0] === 'KOR' ? 'JUNIOR' : mark('JUNIOR')[0], BX, ty(1.352), 47, { fill: f, stroke: under, lw: 8, sy: 0.74, font: '900' }); text(g, NO, BX, ty(1.195), 206, { fill: f, stroke: under, lw: 14, sx: 0.98, sy: 0.72, font: '900' });
   }
   // dikişler ve hafif gölge
   const q = g.createLinearGradient(0, ty(1.0), 0, ty(HEM)); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, 'rgba(0,0,0,.16)'); g.fillStyle = q; g.fillRect(...T);
@@ -133,7 +134,16 @@ export class HardAtlas {
     this._weave(HARD.carbon, true);
     if (helmet.style === 'full') {
       clip(g, S);
-      for (const s of [-1, 1]) {
+      const M = helmet.motif, band = (s, c, f0, t0, t1, w, f1 = 180) => { const up = [], dn = []; for (let i = 0; i <= 40; i++) { const d = lerp(f0, f1, i / 40), t = lerp(t0, t1, i / 40) + w(d, i / 40, 0), h = w(d, i / 40, 1); up.push([X(s * d), Y(t + h)]); dn.unshift([X(s * d), Y(t)]); } poly(g, [...up, ...dn], c); };
+      if (M === 'dalga') for (const s of [-1, 1]) { // üst üste iki dalga, köpük çizgisi
+        const wv = (k, a0, h, p) => (d, t, e) => (e ? h : a0 * Math.sin(d * k + p)); band(s, b, 30, -62, -62, (d, t, e) => (e ? 34 + 7 * Math.sin(d * 0.085) : 0)); band(s, white, 30, -27, -27, wv(0.085, 7, 3, 0)); band(s, a, 30, -40, -40, wv(0.085, 6, 5, 1.1)); band(s, b, 58, 40, 56, wv(0.085, 5, 9, 2.4)); band(s, white, 64, 53, 68, wv(0.085, 5, 2.2, 2.4));
+      } else if (M === 'simsek') for (const s of [-1, 1]) { // kırık çizgi: çeneden enseye
+        const z = (h, o) => (d, t, e) => { const q = ((d + o) / 34) % 1; return e ? h : (q < 0.62 ? q / 0.62 : (1 - q) / 0.38) * 20 - 10; }; band(s, b, 28, -62, -62, (d, t, e) => { const q = (d / 34) % 1; return e ? 30 + (q < 0.62 ? q / 0.62 : (1 - q) / 0.38) * 20 : 0; }); band(s, white, 28, -20, -20, z(3, 0)); band(s, b, 60, 48, 60, z(8, 12)); band(s, white, 60, 60, 72, z(2, 12));
+      } else if (M === 'yaris') { // tepeden enseye üçlü yarış şeridi, yanda ince kuşak
+        for (const x of [0, 180, -180]) for (const [o, w, c] of [[0, 7, b], [-15, 3, '#d9532c'], [15, 3, '#d9532c']]) { const k = x ? 1 : 1; g.fillStyle = c; g.fillRect(X(x + (o - w) * k), 0, X(w * 2) - X(0), S[1] + S[3]); }
+        for (const s of [-1, 1]) { band(s, b, 34, -58, -30, (d, t, e) => (e ? 20 - 9 * t : 0)); band(s, '#d9532c', 36, -34, -17, (d, t, e) => (e ? 3 : 0)); }
+      }
+      if (!M) for (const s of [-1, 1]) {
         const q = (pts, c) => poly(g, pts.map(([d, t]) => [X(s * d), Y(t)]), c);
         q([[34, -60], [52, -34], [96, -16], [180, -26], [180, -60]], b); q([[48, -31], [94, -12], [180, -21], [180, -25], [96, -16], [50, -35]], white); // alt kuşak
         q([[64, 38], [100, 46], [180, 62], [180, 44], [116, 34], [76, 30]], b); q([[62, 42], [98, 51], [180, 67], [180, 64], [100, 48], [64, 40]], white);

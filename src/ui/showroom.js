@@ -13,8 +13,8 @@ const FOV = 30, BIKE_SLOTS = new Set(['bike', 'paint', 'brakes', 'tires', 'rims'
  */
 const VIEW = {
   bike: { at: 0.56, w: 2.35, h: 1.45, yaw: 1.02, pitch: 0.12 }, paint: { at: 0.56, w: 2.2, h: 1.4, yaw: 1.3, pitch: 0.12 }, brakes: { at: 'axleF', w: 0.4, h: 0.36, yaw: -1.95, pitch: 0.14 }, tires: { at: 'axleF', w: 0.95, h: 0.95, yaw: 0.75, pitch: 0.12 }, rims: { at: 'axleF', w: 0.95, h: 0.95, yaw: 1.3, pitch: 0.08 },
-  helmet: { at: 1.62, w: 0.72, h: 0.66, yaw: 0.6, pitch: 0.05 }, goggles: { at: 1.64, w: 0.6, h: 0.52, yaw: 0.35, pitch: 0.02 }, armor: { at: 1.22, w: 1, h: 1.05, yaw: 0.45, pitch: 0.06 }, pads: { at: 0.48, w: 0.9, h: 1, yaw: 0.45, pitch: 0.1 },
-  jersey: { at: 1.22, w: 1.05, h: 1.1, yaw: 0.35, pitch: 0.06 }, pants: { at: 0.62, w: 1, h: 1.3, yaw: 0.45, pitch: 0.08 }, gloves: { at: 0.92, w: 0.95, h: 0.62, yaw: 0.4, pitch: 0.1 }, shoes: { at: 0.14, w: 0.72, h: 0.5, yaw: 0.6, pitch: 0.24 },
+  helmet: { at: 1.63, w: 0.56, h: 0.54, yaw: 0.6, pitch: 0.05 }, goggles: { at: 1.65, w: 0.44, h: 0.4, yaw: 0.35, pitch: 0.02 }, armor: { at: 1.27, w: 0.8, h: 0.8, yaw: 0.4, pitch: 0.06 }, pads: { at: 0.48, w: 0.9, h: 1, yaw: 0.45, pitch: 0.1 },
+  jersey: { at: 1.2, w: 0.92, h: 0.95, yaw: 0.35, pitch: 0.06 }, pants: { at: 0.62, w: 1, h: 1.3, yaw: 0.45, pitch: 0.08 }, gloves: { at: 0.92, w: 0.95, h: 0.62, yaw: 0.4, pitch: 0.1 }, shoes: { at: 0.12, w: 0.6, h: 0.42, yaw: 0.6, pitch: 0.24 },
 };
 const DECK = 0.14, ASIDE = { x: -1.72, z: -0.62, yaw: 0.75 }; // sürücünün bisiklet bölümünde beklediği yer
 
@@ -24,10 +24,12 @@ export function createShowroom({ renderer, quality = {} }) {
   const { lamps } = buildSet(scene), low = quality.level === 'low';
 
   // --- Işık ---
-  scene.add(new THREE.HemisphereLight('#ffe9cf', '#4a4038', 0.75));
+  scene.add(new THREE.HemisphereLight('#ffe9cf', '#4a4038', 0.62));
   const key = new THREE.SpotLight('#ffe2ba', 62, 12, 0.62, 0.55, 1.8); key.position.set(1.5, 3.5, 3.4); key.target.position.set(0, 0.6, 0); key.castShadow = !!renderer.shadowMap.enabled; key.shadow.mapSize.setScalar(low ? 512 : 1024); key.shadow.camera.near = 1; key.shadow.camera.far = 8; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.015; scene.add(key, key.target);
   const sun = new THREE.SpotLight('#ffbf73', 46, 11, 0.5, 0.7, 1.7); sun.position.set(-4, 2.6, 0.9); sun.target.position.set(0.2, 0.7, -0.3); scene.add(sun, sun.target);
   const cool = new THREE.DirectionalLight('#a9c9e6', 0.55); cool.position.set(3, 2.4, -2); scene.add(cool);
+  // kahraman kontur ışığı: arkadan iki yanı çizer, koyu donanım sıcak duvardan ayrılır (yalnız platformu görür)
+  for (const [x, i, c] of [[1.75, 42, '#dcecff'], [-1.6, 26, '#ffe6c4']]) { const l = new THREE.SpotLight(c, i, 6, 0.42, 0.8, 1.8); l.position.set(x, 2.75, -1.75); l.target.position.set(0, 1.05, 0.1); scene.add(l, l.target); }
   for (const [x, y, z] of lamps) { const p = new THREE.PointLight('#ffcf8a', 5, 5, 1.9); p.position.set(x, y - 0.18, z - 0.4); scene.add(p); }
   scene.environment = envMap(renderer); scene.environmentIntensity = 0.55;
 

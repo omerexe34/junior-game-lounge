@@ -1,0 +1,56 @@
+// Sürüş hissi: gerçek kasabada, tuş girdisiyle. Yeni oyuncunun yaşayacağı durumlar.
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
+import { makeWorld, rider, DEFAULT_LOADOUT, PRO_LOADOUT, wrap, clamp, rng } from './feel-world.mjs';
+import { createCamera } from '../src/game/camera.js';
+const { ground, world } = makeWorld(), T = id => world.transfers.find(t => t.id === id);
+/** Tuşların core/input.js'teki karşılığı. */
+const W = { pedal: true, pitch: -1, moveY: 1 }, S = { brake: 1, pitch: 1, moveY: -1 };
+/** Kalkıştan L m geride durup yalnız pedal + yönle transfere gir; hop: dudakta zıpla; air(p, t): havadaki ek girdi. */
+function transfer(id, { lo = DEFAULT_LOADOUT, L = 12, hop = false, air, each, hold = false } = {}) {
+  const t = T(id), r = rider(ground, lo), { ph, p } = r, s = Math.sin(t.from.yaw), k = Math.cos(t.from.yaw); let y = t.from.y, left = false, at = 0; for (let d = 0; d <= L; d += 0.25) y = ground.height(t.from.x - s * d, t.from.z - k * d, y + 0.35);
+  ph.place(t.from.x - s * L, y, t.from.z - k * L, t.from.yaw, 0); let done = null; r.ev.length = 0;
+  r.run(14, () => {
+    const dx = p.pos.x - t.from.x, dz = p.pos.z - t.from.z, d = dx * s + dz * k, e = wrap(t.from.yaw - clamp((dx * k - dz * s) * 0.25, -0.4, 0.4) - p.yaw), tl = (0.5 - d) / Math.max(2, p.speed);
+    each?.(p, r); left ||= p.airborne && d > 0.3; if (left && p.airborne) at += 1 / 60; const l = r.ev.find(v => v.k === 'land'); if (l && d > 1.2) { done = l; return false; } r.ev.length = 0; if (l) left = false; if (p.mode === 'crash') return false;
+    return { ...(d < 0.5 || hold ? W : null), steer: !left && Math.abs(e) > 0.03 ? clamp(e * 4, -1, 1) : 0, jump: hop && tl < 0.45 && tl > 0.03, ...(left && air ? air(p, at) : null) };
+  }); return { land: done, crash: p.mode === 'crash', p, t };
+}
+
+test('başlangıç bisikletiyle kasaba transferleri durarak kalkıp yalnız tuşlarla geçilir', () => {
+  for (const id of ['muezzin', 'hasan', 'damdan', 'bacanak', 'dirsek', 'terzi', 'liman', 'firin', 'balikhane', 'mezat']) { const r = transfer(id, { L: 7.5 }); assert.ok(r.land && !r.crash, `${id}: ${r.crash ? 'kaza' : 'inmedi'}`); }
+});
+test('W basılı kalkmak öne takla başlatmaz', () => {
+  for (const id of ['terzi', 'liman', 'saatli', 'hasan']) { const r = transfer(id, { hop: id === 'saatli', hold: true }); assert.ok(r.land && !r.crash, id); assert.equal(Math.abs(Math.round(r.land.flip / 6.283)), 0, `${id} takla ${r.land.flip}`); }
+});
+test('yeni oyuncu ilk transferlerde S tutarak ters takla atabilir', () => {
+  let ok = 0; const ids = ['hasan', 'terzi', 'liman', 'saatli', 'dirsek', 'firin', 'mezat', 'mavna']; let bad = '';
+  for (const id of ids) { const r = transfer(id, { L: 7.5, hop: true, air: (p, t) => t > 0.1 ? S : null }); if (r.land && !r.crash && Math.round(r.land.flip / 6.283) >= 1) ok++; else bad += ` ${id}:${r.crash ? 'kaza' : r.land?.flip}`; } assert.ok(ok >= ids.length - 1, `${ok}/${ids.length}${bad}`);
+});
+test('200 rastgele sürüş: yerin altına düşmez, kaza sebebi hep görünür bir şeydir', () => {
+  const R = rng(4242), starts = [...world.zones, ...world.transfers.map(t => t.from)].filter(q => q.z > -140), why = {}; 
+  for (let q = 0; q < 200; q++) {
+    const s = starts[Math.floor(R() * starts.length)], r = rider(ground), { ph, p } = r, y = ground.height(s.x, s.z, (s.y ?? 80) + 1); ph.place(s.x, y, s.z, R() * 6.28, 0); let steer = 0, n = 0, jump = 0, brake = 0, top = p.pos.y;
+    r.run(12, () => {
+      if (--n < 0) { n = 15 + R() * 60; steer = R() < 0.45 ? 0 : R() * 2 - 1; jump = R() < 0.15 ? 14 : 0; brake = R() < 0.12 ? 1 : 0; } jump--; if (p.grounded) top = p.pos.y; else top = Math.max(top, p.pos.y);
+      const h = ground.height(p.pos.x, p.pos.z, p.pos.y + 1.2); assert.ok(p.pos.y > h - 0.9, `yer altı ${p.pos.toArray().map(v => v.toFixed(1))} zemin ${h.toFixed(1)}`); if (p.mode === 'crash') return false; return { pedal: !brake, brake, steer, jump: jump > 0 };
+    });
+    const c = r.crash(); if (c) { why[c.reason] = (why[c.reason] || 0) + 1; if (/Duvara|Engele|Araca/.test(c.reason)) assert.ok(c.impact > 6, `${c.reason} ${c.impact.toFixed(1)} m/sn`); if (c.reason === 'Çok sert indin') assert.ok(top - p.pos.y > 2.6, `${(top - p.pos.y).toFixed(1)} m düşüşte kaza`); }
+  } assert.ok(!Object.keys(why).some(k => /devrildin|saplandı|yarım/.test(k)), `hareketsiz sürüşte takla kazası ${JSON.stringify(why)}`);
+});
+test('merdivenden inmek ve merdiven sonundan düze çıkmak kaza yaptırmaz', () => {
+  for (const v of [4, 7, 10]) { const r = rider(ground); r.ph.place(16, 22.5, 71, 0, v); r.run(4, p => p.mode === 'ride' && p.pos.z < 96 && { pedal: true }); assert.equal(r.crash(), undefined, `v ${v}`); }
+});
+
+const cam = () => { const c = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 100); return { c, C: createCamera({ camera: c, ground, input: { lookX: 0, lookY: 0 } }) }; };
+test('kamera: uzun hareketli uçuşta yana açılır, inişten önce toplanır, duvara girmez', () => {
+  const { c, C } = cam(); let max = 0, end = 9, init = false; const back = new THREE.Vector3();
+  const r = transfer('liman', { lo: PRO_LOADOUT, L: 14, air: (p, t) => t > 0.1 && t < 0.6 ? { trick: 'superman' } : null, each: p => { if (!init) { C.snap(p); init = true; } C.update(1 / 60, p); max = Math.max(max, Math.abs(C.side)); if (p.airborne) end = Math.abs(C.side); back.copy(c.position); assert.ok(!ground.inside(back.x, back.y, back.z), 'kamera katının içinde'); } });
+  assert.ok(r.land && !r.crash); assert.ok(max > 0.3 && max < 0.75, `yana ${max.toFixed(2)}`); assert.ok(end < max * 0.75, `inişte ${end.toFixed(2)} / ${max.toFixed(2)}`);
+});
+test('kamera: sırt duvardayken yapışmaz, oyuncuyu yukarıdan ya da yandan görür', () => {
+  const { c, C } = cam(), r = rider(ground); r.ph.place(26, 49.8, -98.38, 0, 0); r.step({}); C.snap(r.p); for (let t = 0; t < 1.5; t += 1 / 60) { r.step({}); C.update(1 / 60, r.p); }
+  assert.ok(!C.near); assert.ok(c.position.distanceTo(r.p.pos) > 1.8, c.position.distanceTo(r.p.pos).toFixed(2)); assert.ok(!ground.inside(c.position.x, c.position.y, c.position.z));
+});
+test('sıkışınca ipucu bayrağı kalkar, geri gidince kurtulur', () => {
+  const r = rider(ground); r.ph.place(26, 49.8, -98.2, Math.PI, 0); let hint = false; r.run(5, p => { hint ||= !!p.stuck; return !hint && { pedal: true }; }); assert.ok(hint, 'ipucu yok'); const a = r.p.pos.clone(); r.run(2.5, { brake: 1 }); const d = r.p.pos.distanceTo(a); assert.ok(d > 1.5, `geri ${d.toFixed(2)}`);
+});

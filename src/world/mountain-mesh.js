@@ -27,11 +27,12 @@ export function finishMesh(m, terrain) {
     const off = flat ? 0 : 2;
     for (let k = 0; k < n; k++) { const a = (i * n + k) * 3; put(k + off, pos[a], pos[a + 1], pos[a + 2], cols[k] * hw, shade(T, p, s, cols[k], hw)); }
     if (!flat) for (const sg of [-1, 1]) {
-      const e = (i * n + (sg < 0 ? 0 : n - 1)) * 3, ex = pos[e], ey = pos[e + 1], ez = pos[e + 2]; let w = 1.1, ty = 0;
-      for (let q = 0; q < 4; q++) { ty = terrain(ex + lx * sg * w, ez + lz * sg * w); w = clamp((ey - ty) * 1.12 + 0.35, 0.8, 4.2); }
-      ty = Math.min(terrain(ex + lx * sg * w, ez + lz * sg * w) - 0.22, ey - 0.12); const j = (noise2(s * 0.8, sg * 5) - 0.5) * 0.12, wm = w * 0.34, ym = lerp(ey, ty, 0.2) + 0.02 + j;
+      const e = (i * n + (sg < 0 ? 0 : n - 1)) * 3, ex = pos[e], ey = pos[e + 1], ez = pos[e + 2]; const at = q => terrain(ex + lx * sg * q, ez + lz * sg * q); let w = 0.9;
+      // Şev araziye sığ açıyla girerse 2 m'lik arazi üçgenleri kenarı testere gibi keser: şev zeminin az üstünde biter, son karış dik iner
+      for (let q = 0; q < 4; q++) w = clamp((ey - at(w)) * 0.95 + 0.3, 0.5, 3.8);
+      const wm = w, j = noise2(s * 0.8, sg * 5) * 0.05, ym = Math.min(Math.max(at(w) + 0.07, 2 * (at(w * 0.5) + 0.05) - ey) + j, ey + 0.08); w += 0.32; const ty = Math.min(at(w), ym) - 0.3;
       const k1 = sg < 0 ? 1 : full - 2, k0 = sg < 0 ? 0 : full - 1, d = [0.98, 0.98, 0.94], g = [1.02, 1.06, 0.98];
-      put(k1, ex + lx * sg * wm, Math.min(ym, ey + 0.05), ez + lz * sg * wm, sg * (hw + wm), d); put(k0, ex + lx * sg * w, ty, ez + lz * sg * w, sg * (hw + w), g);
+      put(k1, ex + lx * sg * wm, ym, ez + lz * sg * wm, sg * (hw + wm), d); put(k0, ex + lx * sg * w, ty, ez + lz * sg * w, sg * (hw + w), g);
     }
   }
   for (let a = 0; a < rows.length - 1;) {
@@ -40,9 +41,15 @@ export function finishMesh(m, terrain) {
     const h = b - a + 1, P = V.slice(a * full * 3, (b + 1) * full * 3), I = [];
     for (let i = 0; i < h - 1; i++) for (let k = 0; k < full - 1; k++) { const q = i * full + k; quadIdx(I, q, q + full, q + full + 1, q + 1); }
     let g = { positions: Array.from(P), indices: I, uvs: Array.from(U.slice(a * full * 2, (b + 1) * full * 2)), colors: Array.from(C.slice(a * full * 3, (b + 1) * full * 3)), mat, phys };
-    if (p.kind === 'rock') g = facet(g); out.push(g); a = b;
+    if (p.kind === 'rock') g = facet(g); else g.far = farGrid(P, h, full, flat); out.push(g); a = b;
   }
   return out;
+}
+/** Uzak sürüm: aynı köşelerden seyrek ızgara. Kenar, eksen ve etek sütunları kalır; hattın biçimini 0.3 m içinde tutan satırlar seçilir. */
+function farGrid(P, h, full, flat) {
+  const cols = flat ? [0, full >> 1, full - 1] : [0, 2, full >> 1, full - 3, full - 1], keep = [0], I = [], off = (i, a, b) => { let m = 0; for (const c of cols) { const q = (i * full + c) * 3, u = (a * full + c) * 3, v = (b * full + c) * 3, t = (i - a) / (b - a); m = Math.max(m, Math.hypot(P[q] - P[u] - (P[v] - P[u]) * t, (P[q + 1] - P[u + 1] - (P[v + 1] - P[u + 1]) * t) * 1.6, P[q + 2] - P[u + 2] - (P[v + 2] - P[u + 2]) * t)); } return m; };
+  for (let a = 0; a < h - 1;) { let b = a + 1; while (b + 1 < h && b - a < 24) { let ok = true; for (let i = a + 1; i <= b && ok; i++) ok = off(i, a, b + 1) < 0.3; if (!ok) break; b++; } keep.push(b); a = b; }
+  for (let r = 0; r < keep.length - 1; r++) for (let k = 0; k < cols.length - 1; k++) { const a = keep[r] * full, b = keep[r + 1] * full; quadIdx(I, a + cols[k], b + cols[k], b + cols[k + 1], a + cols[k + 1]); } return I;
 }
 function shade(T, p, s, q, hw) {
   if (p.kind === 'plank' || p.kind === 'roof') { const v = 0.9 + noise2(Math.floor(s / 0.6) * 1.7, 3) * 0.2; return [v, v * 0.98, v * 0.95]; }

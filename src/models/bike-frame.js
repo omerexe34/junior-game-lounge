@@ -19,12 +19,12 @@ export const circle = (y, z, r, n = 12) => Array.from({ length: n }, (_, k) => {
 
 /** Kadronun ana boruları; hem ayrıntılı hem uzak model bunları kullanır. */
 export function frameSweeps(o) {
-  const big = o.carbon ? 1.14 : 1, fs = o.fs, dj = o.id === 'keci', h = (d, f = 0) => o.along(o.a2c + d, f), r = {};
+  const big = o.carbon ? 1.14 : 1, fs = o.fs, dj = !!o.dj, h = (d, f = 0) => o.along(o.a2c + d, f), r = {};
   const low = h(0.034), low2 = h(fs ? 0.018 : 0.028, fs ? -0.042 : -0.035), dtEnd = [o.bb[0] + 0.004, o.bb[1] + 0.012];
   r.dt = new Sweep([X(0, low), X(0, low2), X(0, o.dt[2] || mix(low2, o.dt[1], 0.5)), X(0, o.dt[1]), X(0, o.dt[0]), X(0, dtEnd)],
     fs ? [[0, 0.02 * big, 0.034 * big, 2.2], [0.12, 0.022 * big, 0.034 * big, 2.6], [0.45, 0.0265 * big, 0.026 * big, 3.2], [0.8, 0.031 * big, 0.0235 * big, 3.2], [1, 0.034, 0.02, 2.8]]
       : dj ? [[0, 0.0185, 0.027, 2.2], [0.25, 0.021, 0.023, 2.7], [0.7, 0.0225, 0.021, 2.7], [1, 0.027, 0.018, 2.3]] : [[0, 0.0175, 0.021, 2], [0.3, 0.0175, 0.0175, 2], [1, 0.0185, 0.017, 2]]);
-  const [s0, s1] = o.st, tj = mix(s0, s1, fs ? 0.86 : dj ? 0.82 : 0.9), hi = h(o.head - (fs ? 0.034 : 0.03)), hi2 = h(o.head - (fs ? 0.052 : 0.036), fs ? -0.075 : -0.06), sag = { marti: 0.012, keci: 0.03, poyraz: 0.012, kartal: 0.035, firtina: 0.022, ida: 0.03 }[o.id] ?? 0.02;
+  const [s0, s1] = o.st, tj = mix(s0, s1, fs ? 0.86 : dj ? 0.82 : 0.9), hi = h(o.head - (fs ? 0.034 : 0.03)), hi2 = h(o.head - (fs ? 0.052 : 0.036), fs ? -0.075 : -0.06), sag = { marti: 0.012, keci: 0.03, poyraz: 0.012, kartal: 0.035, firtina: 0.022, ida: 0.03, cakal: 0.028, taklaci: 0.04 }[o.id] ?? 0.02;
   const m = mix(hi2, tj, 0.55); r.tt = new Sweep([X(0, hi), X(0, hi2), X(0, [m[0] - sag, m[1]]), X(0, mix(m, tj, 0.6).map((v, i) => i ? v : v - sag * 0.55)), X(0, tj)],
     fs ? [[0, 0.019 * big, 0.027 * big, 2.2], [0.2, 0.0215 * big, 0.024 * big, 2.8], [0.6, 0.0225 * big, 0.0165 * big, 3], [1, 0.0165, 0.0165, 2.3]] : dj ? [[0, 0.0165, 0.021, 2.2], [0.5, 0.0185, 0.0155, 2.7], [1, 0.0145, 0.0145, 2.1]] : [[0, 0.0155, 0.0165, 2], [1, 0.0145, 0.0145, 2]]);
   const sr = fs ? 0.0178 : dj ? 0.0168 : 0.0158; r.st = new Sweep([X(0, s0), X(0, mix(s0, s1, 0.5)), X(0, s1)], [[0, sr * 1.1, sr * 1.12, 2.3], [0.3, sr, sr, 2], [1, sr, sr, 2]]); r.stR = sr; r.tj = tj; r.hi = hi;

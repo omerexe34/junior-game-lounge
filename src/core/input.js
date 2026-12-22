@@ -23,6 +23,9 @@ export function createInput(canvas, onAction) {
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('wheel', e => { e.preventDefault(); input.zoom = clamp((input.zoom ?? 1) * Math.exp(e.deltaY * 0.001), 0.7, 1.8); }, { passive: false });
   let padPrev = []; const PAD = { 1: 'dismount', 3: 'interact', 8: 'map', 9: 'pause', 10: 'camera', 12: 'marker', 13: 'goto', 14: 'respawn', 15: 'missions' };
+  // Menüde oyun kolu: yön tuşları ve çubuk ok tuşu, A seç, B geri. Arayüzün klavye düzeni aynen kullanılır.
+  const MENU = { 1: 'Escape', 9: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' }; let stickT = 0;
+  const tap = code => { for (const t of ['keydown', 'keyup']) (document.activeElement || document.body || window).dispatchEvent(new KeyboardEvent(t, { code, key: code, bubbles: true, cancelable: true })); input.lastDevice = 'pad'; }, pick = () => { const e = document.activeElement; if (e && /BUTTON|INPUT/.test(e.tagName)) e.click(); else tap('Enter'); };
   const dz = v => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
 
   input.update = (dt, airborne) => {
@@ -34,7 +37,8 @@ export function createInput(canvas, onAction) {
       const b = i => gp.buttons[i]?.pressed, ax = dz(gp.axes[0] || 0), ay = dz(gp.axes[1] || 0); steer -= ax; pitch += ay; moveY -= ay; pedal ||= gp.buttons[7]?.value > 0.2; brake = Math.max(brake, gp.buttons[6]?.value || 0); jump ||= b(0); manual ||= b(4) && !airborne; press ||= b(5) && !airborne;
       if (airborne) { if (b(2)) trick = b(5) ? 'nohander' : 'tailwhip'; if (b(1)) trick = b(5) ? 'cancan' : 'barspin'; if (b(3)) trick = b(5) ? 'tabletop' : 'superman'; }
       input.addLook(dz(gp.axes[2] || 0) * dt * 900, dz(gp.axes[3] || 0) * dt * 600);
-      gp.buttons.forEach((q, i) => { if (q.pressed && !padPrev[i]) { input.lastDevice = 'pad'; if (PAD[i] && !(airborne && (i === 1 || i === 3))) onAction(PAD[i]); } padPrev[i] = q.pressed; });
+      gp.buttons.forEach((q, i) => { if (q.pressed && !padPrev[i]) { input.lastDevice = 'pad'; if (!on) { if (i === 0) pick(); else if (MENU[i]) tap(MENU[i]); } else if (PAD[i] && !(airborne && (i === 1 || i === 3))) onAction(PAD[i]); } padPrev[i] = q.pressed; });
+      if (!on) { stickT -= dt; if (Math.abs(ax) + Math.abs(ay) < 0.4) stickT = 0; else if (stickT <= 0) { stickT = 0.28; tap(Math.abs(ax) > Math.abs(ay) ? (ax > 0 ? 'ArrowRight' : 'ArrowLeft') : ay > 0 ? 'ArrowDown' : 'ArrowUp'); } }
     }
     if (!on) { S.steer = S.pitch = S.moveY = S.brake = 0; S.pedal = S.jump = S.press = S.manual = S.run = false; S.trick = null; input.lookX = input.lookY = 0; return S; }
     S.steer = clamp(steer, -1, 1); S.pitch = clamp(pitch, -1, 1); S.moveY = clamp(moveY, -1, 1); S.pedal = !!pedal; S.brake = clamp(brake, 0, 1); S.jump = !!jump; S.press = !!press; S.manual = !!manual; S.trick = trick; S.run = !!(press || T.pedal); return S;

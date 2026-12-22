@@ -12,6 +12,7 @@ import { PEDAL, barCurve, buildCaliper, buildDrive, buildFork, buildLevers, buil
 import { Cables, Chain, staticHoses } from './bike-flex.js';
 import { decalTexture } from './bike-decal.js';
 import { buildFar } from './bike-far.js';
+import { compactMesh } from '../core/cluster.js';
 
 const HARDTAIL_SAG = 0.07; // game/physics.js: arka yolu olmayan bisiklette kullanılan en küçük süspansiyon yolu
 const SIDES = [1, -1], REAR = [BONE.arm, BONE.stay, BONE.rock, BONE.shockA, BONE.shockB, BONE.spring];
@@ -54,11 +55,12 @@ function about(out, p, axis, a) { _q.setFromAxisAngle(axis, a); _v.copy(p).apply
 let farShared = null; const farCache = new Map(), farMaterial = () => farShared || (farShared = pbrMaterial({}));
 
 /**
- * @param loadout data/catalog.js kuşanımı. lod 0 oyuncu/vitrin, 1 NPC. quality.level 'low' ise vernik katmanı kapalı.
+ * @param loadout data/catalog.js kuşanımı. lod 0 oyuncu/vitrin, 1 NPC. quality.level 'mid'/'low' eğrileri daha seyrek böler; 'low' ise vernik katmanı da kapalı.
  * Araç çerçevesi şasiye bağlıdır (fizik gövdeyi sıkışma kadar alçaltır): sıkışınca tekerler çerçevede yükselir.
+  * game: true ise oyun kamerasına göre hafifler: gölgeye kaba bir kopya düşer, zincir ve kablolar gölge atmaz, düşük ayarlarda bir pikselden küçük pah ve cıvatalar birleşir.
  * planted: true verilirse tersine tekerler y=0'da kalır, şasi çöker (vitrin gibi fiziksiz sahneler için).
  */
-export function createBike(loadout, { lod = 0, quality = null, planted = false } = {}) {
+export function createBike(loadout, { lod = 0, quality = null, planted = false, game = false } = {}) {
   const group = new THREE.Group(); group.name = 'bisiklet';
   const points = { gripL: new THREE.Vector3(), gripR: new THREE.Vector3(), pedalL: new THREE.Vector3(), pedalR: new THREE.Vector3(), seat: new THREE.Vector3(), bb: new THREE.Vector3(), head: new THREE.Vector3(), axleF: new THREE.Vector3(), axleR: new THREE.Vector3(), barDir: new THREE.Vector3(-1, 0, 0), pedalAngle: 0, quat: new THREE.Quaternion() };
   const skeleton = new RigSkeleton(), B = skeleton.bones.map(b => b.matrix), link = makeLinkState(), chassis = new THREE.Matrix4(), tmpA = [0, 0], tmpB = [0, 0], jA = [0, 0], jB = [0, 0], cagePins = [jA, jB];
@@ -74,11 +76,11 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false }
     if (o.fs) { const n = o.link.S, [a, z] = ends, dy = (z[0] - a[0]) / n, dz = (z[1] - a[1]) / n, h0 = SPRING[0], h1 = n - SPRING[1]; spring = { h0, h1, dy, dz, q: a[0] * dy + a[1] * dz + h0 }; }
     if (lod > 0) { let g = farCache.get(k); if (!g) { const b = new Mesher(1); buildFar(b, o, C, S, { tire, rim, brake }); farCache.set(k, g = b.part.geometry()); } skinned(g, farMaterial()); }
     else {
-      const b = new Mesher(), kit = { tire, rim, brake }, clear = quality?.level !== 'low'; buildFrame(b, o, C, S); buildFork(b, o, C); buildLevers(b, o, C, brake); buildWheel(b, o, C, kit, true); buildWheel(b, o, C, kit, false); buildDrive(b, o, C); buildCaliper(b, o, C, brake, true); buildCaliper(b, o, C, brake, false);
+      const b = new Mesher({ low: 0.48, mid: 0.6 }[quality?.level] || 0.72), kit = { tire, rim, brake }, clear = quality?.level !== 'low'; buildFrame(b, o, C, S); buildFork(b, o, C); buildLevers(b, o, C, brake); buildWheel(b, o, C, kit, true); buildWheel(b, o, C, kit, false); buildDrive(b, o, C); buildCaliper(b, o, C, brake, true); buildCaliper(b, o, C, brake, false);
       const part = pbrMaterial({}), cable = pbrMaterial({}), coat = { roughness: paint.matte ? 0.62 : paint.metal ? 0.3 : 0.34, metalness: paint.metal ? 0.85 : paint.matte ? 0 : 0.12 }, gloss = clear && !paint.matte, paintM = pbrMaterial(gloss ? { ...coat, clearcoat: paint.metal ? 0.4 : 1, clearcoatRoughness: 0.08 } : coat, gloss);
       cables = new Cables(o, brake, S.dt, cable); staticHoses(b, o, C, S, brake, cables.legPoint); texture = decalTexture(o, tire.name);
       const decal = new THREE.MeshStandardMaterial({ map: texture, vertexColors: true, transparent: true, alphaTest: 0.02, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: paint.matte ? 0.6 : 0.35 }), links = new THREE.MeshStandardMaterial({ color: C.chain, roughness: 0.34, metalness: 0.8 });
-      chain = new Chain(o, links); const G = [b.paint.geometry(), b.part.geometry(), b.decal.geometry()]; skinned(G[0], paintM); skinned(G[1], part); const d = skinned(G[2], decal); d.castShadow = false; d.renderOrder = 1; group.add(chain.mesh, cables.mesh); chain.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, o.bb[0], (o.bb[1] + o.axleR[1]) / 2), 0.6); cables.mesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, o.a2c, 0), 0.9);
+      chain = new Chain(o, links); const G = [b.paint.geometry(), b.part.geometry(), b.decal.geometry()]; const cell = { low: 0.017, mid: 0.0055 }[quality?.level] || 0, main = [skinned(G[0], paintM), skinned(G[1], part)]; if (game) for (const m of main) compactMesh(m, { cell }); chain.mesh.castShadow = cables.mesh.castShadow = !game; const d = skinned(G[2], decal); d.castShadow = false; d.renderOrder = 1; group.add(chain.mesh, cables.mesh); chain.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, o.bb[0], (o.bb[1] + o.axleR[1]) / 2), 0.6); cables.mesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, o.a2c, 0), 0.9);
       owned = [...G, part, cable, paintM, decal, links, chain.mesh.geometry, chain.mesh, cables.mesh.geometry]; if (texture) owned.push(texture);
     }
     // Durağan ölçüler: araç çerçevesinde tutamaç ortası, sele, pedal mili

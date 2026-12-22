@@ -80,8 +80,8 @@ test('yarış: madalyasız bitirmek de dereceyi yazar', () => { const g = setup(
 /* ---- Puan bölgesi ---- */
 const zone = g => { g.tp(-100, 0); g.mi.start('meydan'); g.step(0.1); g.p.airborne = true; g.step(0.2); g.p.airborne = false; };
 test('bölge: süre ilk zıplayışta başlar, puanla madalya, ikinci sefer azalan ödül', () => {
-  const g = setup(); g.tp(-100, 0); g.mi.start('meydan'); g.step(5); assert.equal(g.mi.active.run.left, 60); zone(g); kombo(g, 1500); kombo(g, 1200); g.step(61); let m = g.last('mission'); assert.equal(m.medal, 'silver'); assert.equal(m.reward, 450); assert.equal(g.store.data.best.meydan, 2700);
-  zone(g); kombo(g, 6000); g.step(61); m = g.last('mission'); assert.equal(m.medal, 'gold'); assert.equal(m.reward, 300); zone(g); kombo(g, 6000); g.step(61); assert.ok(g.last('mission').reward < 200);
+  const g = setup(); g.tp(-100, 0); g.mi.start('meydan'); g.step(5); assert.equal(g.mi.active.run.left, 60); zone(g); kombo(g, 1500); kombo(g, 1200); g.step(61); let m = g.last('mission'); assert.equal(m.medal, 'silver'); assert.equal(m.reward, 600); assert.equal(g.store.data.best.meydan, 2700);
+  zone(g); kombo(g, 6000); g.step(61); m = g.last('mission'); assert.equal(m.medal, 'gold'); assert.equal(m.reward, 350); zone(g); kombo(g, 6000); g.step(61); assert.ok(g.last('mission').reward < 250);
 });
 test('bölge: yetersiz puan, dışarıda kalma ve bırakma', () => {
   const g = setup(); zone(g); kombo(g, 400); g.step(61); assert.equal(g.last('mission').state, 'fail'); assert.equal(g.store.data.best.meydan, 400);
@@ -140,4 +140,12 @@ test('hayalet: küçük, doğru, ışınlanmaya dayanıklı, bozuk veride null',
   const d = decodeGhost(g), o = {}; for (let u = 1; u < 88; u += 0.13) { d.at(u, o); const e = f(u); assert.ok(Math.hypot(o.x - e.x, o.y - e.y, o.z - e.z) < 0.25, String(u)); } assert.equal(d.at(500, o), false);
   r.start({ x: 0, y: 0, z: 0 }, 0); r.step(1, { x: 0, y: 0, z: 0 }, 0); for (let i = 0; i < 40; i++) r.step(0.2, { x: 30, y: 0, z: 0 }, 0); decodeGhost(r.finish(1, [])).at(8, o); assert.ok(Math.abs(o.x - 30) < 0.1);
   assert.equal(decodeGhost({ o: [0, 0], d: 'x' }), null); assert.equal(decodeGhost({ o: [0, 0, 0], d: '%%%' }), null); assert.equal(decodeGhost(null), null);
+});
+test('kısa ışınlanma da yarışı ve teslimatı bozar: işaretle kestirme yok', () => {
+  const g = setup(), m0 = g.store.data.money; g.tp(100, -2); g.mi.start('yaris'); g.step(3.2); assert.equal(g.mi.active.phase, 'run'); g.tp(100, 38); assert.equal(g.mi.active, null); assert.equal(g.last('mission').state, 'fail');
+  g.tp(0, -40); g.mi.start('teslimat'); g.step(0.1); assert.equal(g.mi.active.phase, 'run'); const s = g.mi.active.run.plan.stops[0]; g.tp(s.x, s.z); assert.equal(g.mi.active, null); assert.equal(g.last('mission').state, 'fail'); assert.equal(g.store.data.money, m0);
+});
+test('sıradaki alım: para yetince dükkâna yollar, dükkân görülünce ısrar etmez', () => {
+  const g = setup(); assert.deepEqual([g.mi.nextBuy.id, g.mi.nextBuy.ok], ['he_ff', false]); g.step(0.1); assert.notEqual(g.mi.nextGoal.kind, 'shop'); assert.match(g.mi.hud().note, /kaldı/);
+  g.store.money(3000); g.step(6.2); g.step(0.1); assert.equal(g.mi.nextGoal.kind, 'shop'); g.bus.emit('ui-open', { screen: 'shop' }); g.step(12.2); assert.notEqual(g.mi.nextGoal.kind, 'shop'); g.store.buy('he_ff'); assert.equal(g.mi.nextBuy.id, 'ar_gogus');
 });

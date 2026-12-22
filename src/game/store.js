@@ -19,7 +19,7 @@ const FREE = ITEMS.filter(i => !i.price).map(i => i.id);
 /** İstatistikler. dist ve crashes değerlerini main.js işler, gerisini missions.js. dist m, time/air s, topSpeed km/sa, drop m; kalanlar adet/puan. */
 const STATS = { dist: 0, time: 0, air: 0, drop: 0, topSpeed: 0, combo: 0, combos: 0, tricks: 0, perfect: 0, crashes: 0, transfers: 0, chain: 0, raceWins: 0, zoneWins: 0, deliveries: 0, simitSold: 0, earned: 0, spent: 0 };
 const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, sens: 1, invert: false, cam: 0, hour: 17 };
-const LIMITS = { sound: [0, 1], music: [0, 1], sens: [0.1, 5], hour: [0, 24] };
+const LIMITS = { sound: [0, 1], music: [0, 1], sens: [0.1, 5], hour: [0, 24], cam: [0, 3] }, CHOICES = { quality: ['auto', 'low', 'mid', 'high'] };
 
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const num = (v, d = 0, a = 0, b = 1e12) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
@@ -41,9 +41,10 @@ export function repairSave(raw) {
   if (isObj(raw.ghosts)) for (const k of Object.keys(raw.ghosts)) { const g = raw.ghosts[k]; if (isObj(g) && Array.isArray(g.o) && typeof g.d === 'string') d.ghosts[k] = g; }
   const s = nums(raw.stats); for (const k of Object.keys(s)) d.stats[k] = Math.max(0, s[k]);
   if (isObj(raw.settings)) for (const [k, v] of Object.entries(raw.settings)) {
-    if (!['string', 'number', 'boolean'].includes(typeof v) || (typeof v === 'number' && !Number.isFinite(v))) continue;
+    if (!['string', 'number', 'boolean'].includes(typeof v) || (typeof v === 'number' && !Number.isFinite(v)) || (CHOICES[k] && !CHOICES[k].includes(v))) continue;
     d.settings[k] = LIMITS[k] ? num(v, d.settings[k], ...LIMITS[k]) : v;
   }
+  d.settings.cam = Math.round(d.settings.cam);
   return d;
 }
 

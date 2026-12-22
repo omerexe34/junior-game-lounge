@@ -206,7 +206,7 @@ export function createFxMaterial(uniforms, leafMap = null) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }), sh = MAT.SHARED, world = !!(MAT.GLSL_HORIZON && sh); m.name = leafMap ? 'kitYaprak' : 'kitFx';
   if (leafMap) { m.map = leafMap; m.alphaTest = 0.42; m.side = THREE.DoubleSide; } if (world) m.defines = { ...m.defines, JF_WORLD: '' };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, uniforms, world ? { uHorizon: sh.uHorizon, uGlow: sh.uGlow, uGlowK: sh.uGlowK, uSunFlat: sh.uSunFlat } : {});
+    Object.assign(s.uniforms, uniforms, world ? { uHorizon: sh.uHorizon, uGlow: sh.uGlow, uGlowK: sh.uGlowK, uSunFlat: sh.uSunFlat, uLamps: sh.uLamps, uHeightBox: sh.uHeightBox, uNight: sh.uNight } : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFx; varying vec4 vFx; varying vec3 vJfW; uniform float uKitTime;')
       .replace('#include <color_vertex>', `vFx = aFx; vec3 kitC = color.rgb * color.rgb;
 #ifdef USE_BATCHING_COLOR
@@ -220,9 +220,13 @@ export function createFxMaterial(uniforms, leafMap = null) {
       kitQ = batchingMatrix * kitQ;
     #endif
     vJfW = (modelMatrix * kitQ).xyz; }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFx; varying vec3 vJfW; uniform float uKitGlow;\n' + (world ? MAT.GLSL_HORIZON : ''))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFx; varying vec3 vJfW; uniform float uKitGlow;\n' + (world ? MAT.GLSL_HORIZON + 'uniform sampler2D uLamps; uniform vec4 uHeightBox; uniform float uNight;\n' : ''))
       .replace('#include <roughnessmap_fragment>', leafMap ? 'float roughnessFactor = 0.8;' : 'float roughnessFactor = mix(0.95, 0.12, vFx.x);')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vFx.z * uKitGlow;');
+      .replace('#include <emissivemap_fragment>', `{ float kl = dot(vColor.rgb, vec3(0.3, 0.6, 0.1)); totalEmissiveRadiance += mix(vColor.rgb, vec3(1.7, 0.74, 0.22) * kl, 0.88) * vFx.z * uKitGlow; } // içeriden vuran ampul sarısı` + (world ? `
+      if (uNight > 0.01) { // sokak lambasının sıcak havuzu eşyaya ve yaprağa da düşer (bkz. materials.js)
+        vec4 kq = texture2D(uLamps, (vJfW.xz - uHeightBox.xy) * uHeightBox.zw); float kh = kq.g * 200.0 - vJfW.y;
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(2.0, 1.08, 0.42) * kq.r * uNight * smoothstep(9.5, 2.0, kh) * smoothstep(-1.6, 0.2, kh) * 0.75;
+      }` : ''));
     if (leafMap) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal *= faceDirection;')
       .replace('#include <map_fragment>', `#include <map_fragment>
   { vec2 kpx = vMapUv * vec2(textureSize(map, 0)), kdx = dFdx(kpx), kdy = dFdy(kpx); diffuseColor.a = min(1.0, diffuseColor.a * (1.0 + max(0.0, 0.5 * log2(max(dot(kdx, kdx), dot(kdy, kdy)))) * 0.28)); }`);

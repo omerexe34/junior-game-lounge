@@ -95,7 +95,16 @@ Dokunmatik kontrol DOM'u arayüzündür ve `input.touch = {steer:-1..1, pitch:-1
 W/↑ pedal, S/↓ fren, A D/← → yön, Boşluk (basılı tut-bırak) zıpla, Shift çömel/pompa, havada W/S takla, A/D spin; J tailwhip, K barspin, L superman, U ellersiz, I can-can, O tabletop, P x-up; E etkileşim, F bisikletten in/bin, R kalk/geri dön, T işaret koy, G işarete dön, C kamera, M harita, Esc duraklat, B zil.
 
 ## Bütçe
-Orta telefon 30+ fps: karede ≤ 250 çizim çağrısı, ≤ 450 bin üçgen, doku ≤ 1024², toplam yükleme < 6 s, kare başına çöp üretme yok (Vector3'leri yeniden kullan). `quality = {level:'low'|'mid'|'high', shadows:bool, shadowSize, dpr, foliage:0..1, far}`.
+Orta telefon 30+ fps: karede low 160 çizim / 250 bin üçgen, mid 260 / 500 bin, high 420 / 1 milyon (gölgeler dahil, en kötü görüş), doku ≤ 1024², başsız yükleme ≤ 7 s, kare başına çöp üretme yok (Vector3'leri yeniden kullan). `quality = {level:'low'|'mid'|'high', shadows:bool, shadowSize, dpr, foliage:0..1, far}`.
+
+Bütçeyi tutan düzen:
+- `world/lod.js`: durağan ağlarda üçgenler kalından inceye dizilir, uzakta yalnız dizinin başı çizilir (`LodSet`, `drawRange`). Eşikler `PIXEL`. `userData.lod` taşıyan ağın `drawRange`'ine başka yerden dokunma.
+- `Batch.flush(scene, mats, quality)`: hücre başına tek ağ, tek malzeme (`mats.uber`, doku dizisi). Yeni opak malzeme `materials.js` katman listesine eklenir.
+- Araziler (`terrain.js`): fizik en yakın kademeyle birebir aynıdır; uzak kademeler yalnız görüntüdür.
+- Gölge: yakın harita 72 m, her kare; uzak harita (`shadow.camera.userData.uzak`) 90 m yol, ışınlanma ya da saat değişiminde, yakın haritadan ayrı karede tazelenir. Hareketli gövdeler ve küçük eşya uzak haritaya girmez. low'da gölge yok, sürücünün altında yumuşak leke var.
+- `createBike` / `createRider` `{quality, game:true}`: oyun içi sadeleştirilmiş ağ; vitrin bu seçeneği vermez.
+- `world/minimap.js`: `renderMap()` hemen döner; karolar başlık ekranında `step()` ile, kalanı oyuna girerken `finish()` ile çizilir.
+- Kare içinde nesne ve dizi üretme: `main.js` `hud`, `bp`, `rp` nesnelerini yeniden kullanır.
 
 ## Deneme
 `node tools/preview.mjs dev/<ad>.js .preview/<ad>.png --size 960x600 --views 4` modülü başsız Chromium'da çizer; PNG'yi Read ile aç ve GÖZLE değerlendir. Saf mantık için `tests/*.test.mjs` + `npm test`. Kendi dev/test dosyalarına modül adınla başlayan adlar ver.

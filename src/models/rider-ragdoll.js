@@ -1,5 +1,5 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
-import { clamp } from '../core/math.js';
+import { lerp, clamp } from '../core/math.js';
 import { B, BIND, L, SIDE_N, frameYZ } from './rider-rig.js';
 
 /**
@@ -21,10 +21,14 @@ const scratch = { m: new Matrix4(), q: new Quaternion(), q2: new Quaternion(), q
 /** Sol-sağ çiftinden ve yukarıdan çatkı. */
 function bodyFrame(out, left, right, up) { const t = scratch; t.x.copy(left).sub(right).normalize(); t.y.copy(up).addScaledVector(t.x, -up.dot(t.x)); if (t.y.lengthSq() < 1e-8) t.y.set(0, 1, 0.01); t.y.normalize(); t.z.crossVectors(t.x, t.y); return out.setFromRotationMatrix(t.m.makeBasis(t.x, t.y, t.z)); }
 
+const OPEN_HIP = 0.74, OPEN_KNEE = 0.66, KO = 0.07;
+const SOFT = 0.5;
+const MK = INV[H] / INV[K]; // tepki payı: sınırlar bedene dışarıdan itme vermesin
+const sum = (a, b) => a + b, LIMB = Array.from({ length: COUNT }, (_, i) => [W, W + 1, E, E + 1, K, K + 1, A, A + 1, T, T + 1].includes(i));
 export class Ragdoll {
   /** o: {matrix: araç çerçevesinin dünya matrisi, vel: Vector3 m/s, spin: Vector3 rad/s ya da sayı (öne takla)} */
   constructor(rig, o = {}) {
-    this.rig = rig; this.t = 0; this.acc = 0; this.still = 0; this.done = false; this.p = Array.from({ length: COUNT }, V); this.o = Array.from({ length: COUNT }, V); this.ok = Array.from({ length: COUNT }, V); this.pelvis = V();
+    this.rig = rig; this.t = 0; this.acc = 0; this.still = 0; this.done = false; this.markT = 0; this.touched = false; this.lay = 0; this.mark = Array.from({ length: COUNT }, V); this.p = Array.from({ length: COUNT }, V); this.o = Array.from({ length: COUNT }, V); this.ok = Array.from({ length: COUNT }, V); this.pelvis = V();
     this.g = {}; this.c = {}; this.out = { settled: false, x: 0, y: 0, z: 0 }; this.hit = new Uint8Array(COUNT); this.impact = 0;
     const m = o.matrix || new Matrix4(), q = new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(m)), J = rig.J, P = this.p, w = (i, v) => P[i].copy(v).applyMatrix4(m), t = scratch;
     // Kemikleri dünyaya taşı, noktaları eklemlerden al
@@ -55,31 +59,50 @@ export class Ragdoll {
     dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1); this.impact = 0;
     if (!this.done) {
       this.acc = Math.min(this.acc + dt, 0.1); let max = 0; while (this.acc >= STEP) { this.acc -= STEP; this.t += STEP; max = Math.max(max, this._sub(ground)); }
-      this.still = max < 0.32 ? this.still + dt : 0; if ((this.still > 0.35 && this.t > 0.9) || this.t > 4.2) { this.done = true; for (let i = 0; i < COUNT; i++) this.o[i].copy(this.p[i]); }
+      this.still = max < 0.32 ? this.still + dt : 0;
+      // hız eşiğini titreyen tek bir uzuv geciktirmesin: çeyrek saniyede kimse 3,5 cm'den çok yer değiştirmediyse beden durmuştur
+      let calm = false; if (this.t - this.markT > 0.25) { let far = 0; for (let i = 0; i < COUNT; i++) { far = Math.max(far, this.p[i].distanceTo(this.mark[i])); this.mark[i].copy(this.p[i]); } calm = this.markT > 0 && far < 0.035 + Math.max(0, this.t - 1.6) * 0.07; this.markT = this.t; }
+      if (((this.still > 0.3 || calm) && this.t > 0.9) || (this.t > 2.6 && this.grip > 2) || this.t > 4.2) { this.done = true; for (let i = 0; i < COUNT; i++) this.o[i].copy(this.p[i]); }
       for (let s = 0; s < 2; s++) this.offHand[s].slerp(this.relax[s], 1 - Math.exp(-5 * dt)); const k = 1 - Math.exp(-1.6 * dt); this.offP.slerp(this.offH0.identity(), k * 0.5); this.offC.slerp(this.offH0, k * 0.5); this.offH.slerp(this.offH0, k); this.write();
     }
     const o = this.out; o.settled = this.done; o.x = this.pelvis.x; o.y = this.pelvis.y; o.z = this.pelvis.z; o.impact = this.impact; return o;
   }
   _sub(ground) {
-    const P = this.p, O = this.o, t = scratch, late = this.t > 2.6 ? Math.max(0.86, 1 - (this.t - 2.6) * 0.09) : 1, drag = 0.9985 * late; let max = 0;
-    for (let i = 0; i < COUNT; i++) { const p = P[i], o = O[i], v = t.d.copy(p).sub(o).multiplyScalar(this.hit[i] ? drag * 0.985 : drag); v.clampLength(0, 0.24); max = Math.max(max, v.length()); o.copy(p); p.add(v); p.y -= G * STEP * STEP; }
+    const P = this.p, O = this.o, t = scratch, n = this.hit.reduce(sum, 0), late = this.t > 2.6 || (this.t > 1.3 && n > 2) ? clamp(1 - (this.t - 1.3) * 0.075, 0.86, 1) : 1; let max = 0;
+    // yere yayıldıkça enerji beden içinde erir: yuvarlanma bir iki dönüşte söner, uzuvlar çırpınmaz
+    const lay = clamp((n - 1) / 4, 0, 1) * clamp((this.t - 0.25) / 0.9, 0, 1), drag = 0.9985 * late * (1 - 0.055 * lay);
+    // temas düzeltmeleri bedeni zıplatamaz: ağırlık merkezinin yukarı hızı ilk temastan sonra sınırlıdır
+    let vy = 0; for (let i = 0; i < COUNT; i++) vy += (P[i].y - O[i].y) / COUNT; if (n) this.touched = true; const over = this.touched ? Math.max(0, vy - lerp(1.1, 0.15, clamp((this.t - 0.5) / 0.7, 0, 1)) * STEP) : 0; if (over) for (let i = 0; i < COUNT; i++) O[i].y += over;
+    // gevşeme: el ve ayaklar kayar, havada kalan kalça ve omuz çöker (köprü ya da şınav duruşunda donmasın)
+    // kalça yere değene dek bacaklar gevşek kalır
+    const down = this.hit[H] || this.hit[H + 1]; this.down = down; this.grip = n; this.lay = lay * clamp(((down ? 2 : 2.7) - this.t) / 0.6, 0, 1); const sagG = G * STEP * STEP * (1 + 1.6 * lay);
+    // dizüstü kalmışsa kalça alçak yanına devrilir
+    if (!down && n > 2 && this.t > 0.7 && this.t < 2) { const l = P[H].y < P[H + 1].y ? 1 : -1, e = t.e.copy(P[H]).sub(P[H + 1]).setY(0).normalize().multiplyScalar(l * 7 * STEP * STEP); for (const i of [H, H + 1, S, S + 1]) P[i].addScaledVector(e, i < H ? 0.5 : 1); }
+    for (let i = 0; i < COUNT; i++) { const p = P[i], o = O[i], v = t.d.copy(p).sub(o).multiplyScalar(this.hit[i] ? drag * 0.985 : i >= K ? Math.max(drag, 0.965) : drag); v.clampLength(0, 0.24); max = Math.max(max, v.length()); o.copy(p); p.add(v); p.y -= i >= H || i >= S && i < S + 2 ? sagG : G * STEP * STEP; }
     for (let n = 0; n < ITER; n++) { this._solve(); if (ground && (n === ITER - 1 || n === 4)) for (let i = 0; i < COUNT; i++) this._collide(i, ground, n === ITER - 1); }
+    const calm = this.t > 1.6 && n > 1 ? clamp((this.t - (this.down ? 1.5 : 1.9)) * 1.1, 0, 0.8) : 0; if (calm) for (let i = 0; i < COUNT; i++) { t.a.copy(P[i]).sub(O[i]); O[i].addScaledVector(t.a, i >= W && !this.hit[i] && (i < H || i >= K) ? calm * 0.15 : calm); } // havada kalan el ve ayak düşmeyi sürdürür
     let bad = false; for (let i = 0; i < COUNT; i++) if (!Number.isFinite(P[i].x + P[i].y + P[i].z)) bad = true;
     for (let i = 0; i < COUNT; i++) if (bad) { P[i].copy(this.ok[i]); O[i].copy(this.ok[i]); } else this.ok[i].copy(P[i]);
     return max / STEP;
   }
   _pair(i, j, l, k) { const a = this.p[i], b = this.p[j], d = scratch.e.copy(b).sub(a), n = d.length() || 1e-5, f = (n - l) / n * k / (INV[i] + INV[j]); a.addScaledVector(d, f * INV[i]); b.addScaledVector(d, -f * INV[j]); }
+  /** _pair gibi, ama hız üretmez: gevşeme bedeni yerden itip fırlatmasın. */
+  _ease(i, j, l, k) { const a = this.p[i], b = this.p[j], x = scratch.d.copy(a), y = scratch.c.copy(b); this._pair(i, j, l, k); this.o[i].add(x.negate().add(a)); this.o[j].add(y.negate().add(b)); }
   _solve() {
     const P = this.p, t = scratch; for (let q = 0; q < this.links.length; q++) { const c = this.links[q]; this._pair(c[0], c[1], c[2], 0.95); }
     for (let q = 0; q < RANGE.length; q++) { const c = RANGE[q], n = P[c[0]].distanceTo(P[c[1]]); if (n < c[2]) this._pair(c[0], c[1], c[2], 0.35); else if (n > c[3]) this._pair(c[0], c[1], c[3], 0.6); }
-    // Yön sınırları: diz yalnızca öne bükülür, uyluk fazla geriye gitmez, baş arkaya kırılmaz
+    // yerde kasılı kalmaz: kalça ve diz yavaşça açılır, gövde yüzükoyun ya da yan uzanır
+    const open = this.hit[H] && this.hit[H + 1] ? 0 : clamp((this.t - 0.6) / 0.6, 0, 1) * clamp((this.grip || 0) / 4, 0, 1) * clamp((2.6 - this.t) / 0.4, 0, 1);
+    if (open) for (let s = 0; s < 2; s++) { const m = S + s, k = K + s, h = H + s, a = A + s; if (P[m].distanceTo(P[k]) < OPEN_HIP) this._ease(m, k, OPEN_HIP, KO * open); if (P[h].distanceTo(P[a]) < OPEN_KNEE) this._ease(h, a, OPEN_KNEE, KO * open); }
+    // Yön sınırları: diz yalnızca öne bükülür, uyluk fazla geriye gitmez, baş arkaya kırılmaz. Yana açılma sınırı diz-diz aralığındadır (RANGE): yön itmesiyle yapılınca beden kendini yerden kaldırıyordu
     this._frames(); const up = t.x.set(0, 1, 0).applyQuaternion(this.rawP), fr = t.y.set(0, 0, 1).applyQuaternion(this.rawP);
+    // temastan sonra bu düzeltmeler hız üretmez (önceki konum da kayar), yoksa her adımda bedene enerji pompalar
+    const still = this.touched ? SOFT : 0, add = (i, v, f) => { P[i].addScaledVector(v, f); if (still) this.o[i].addScaledVector(v, f * still); };
     for (let s = 0; s < 2; s++) {
-      const h = P[H + s], k = P[K + s], a = P[A + s], th = t.a.copy(k).sub(h), back = th.dot(fr) + 0.14; if (back < 0) { k.addScaledVector(fr, -back * 0.35); h.addScaledVector(fr, back * 0.06); }
-      const out = th.dot(t.z.set(s ? -1 : 1, 0, 0).applyQuaternion(this.rawP)); if (out < -0.12) k.addScaledVector(t.z, (-0.12 - out) * 0.3); else if (out > 0.3) k.addScaledVector(t.z, (0.3 - out) * 0.3);
+      const h = P[H + s], k = P[K + s], a = P[A + s], th = t.a.copy(k).sub(h), back = th.dot(fr) + 0.14; if (back < 0) { add(K + s, fr, -back * 0.3); add(H + s, fr, back * 0.3 * MK); }
       this._front(t.n, th.normalize(), up, fr); const ha = t.b.copy(a).sub(h), l2 = ha.lengthSq() || 1, e = t.c.copy(k).sub(h).addScaledVector(ha, -t.c.dot(ha) / l2), bent = e.dot(t.n);
-      if (bent < 0.012) { const f = (0.012 - bent) * 0.4; k.addScaledVector(t.n, f); h.addScaledVector(t.n, -f * 0.3); a.addScaledVector(t.n, -f * 0.7); }
-      const side = t.d.copy(e).addScaledVector(t.n, -bent), sl = side.length(); if (sl > 0.03 + Math.max(0, bent) * 1.1) { const f = (sl - 0.03 - Math.max(0, bent) * 1.1) / sl * 0.3; k.addScaledVector(side, -f); a.addScaledVector(side, f * 0.7); }
+      if (bent < 0.012) { const f = (0.012 - bent) * 0.4; add(K + s, t.n, f); add(H + s, t.n, -f * 0.3); add(A + s, t.n, -f * 0.7); }
+      const side = t.d.copy(e).addScaledVector(t.n, -bent), sl = side.length(); if (sl > 0.03 + Math.max(0, bent) * 1.1) { const f = (sl - 0.03 - Math.max(0, bent) * 1.1) / sl * 0.3; add(K + s, side, -f); add(A + s, side, f * 0.7); }
     }
     const hd = t.a.copy(P[HEAD]).sub(P[NECK]).dot(t.b.set(0, 0, 1).applyQuaternion(this.rawC)); if (hd < -0.08) { P[HEAD].addScaledVector(t.b, (-0.08 - hd) * 0.5); P[NECK].addScaledVector(t.b, (0.08 + hd) * 0.2); }
   }
@@ -87,13 +110,13 @@ export class Ragdoll {
   _front(out, thigh, up, fr) { const t = scratch; t.q3.setFromUnitVectors(t.e.copy(up).negate(), thigh); return out.copy(fr).applyQuaternion(t.q3); }
   _collide(i, ground, last) {
     const p = this.p[i], o = this.o[i], r = RADIUS[i], t = scratch, ref = Math.max(p.y, o.y) + 0.1; let hit = false;
-    ground.collide(p.x, p.z, r, ref, ref + r, this.c); if (this.c.hit) { const c = this.c, dx = c.x - p.x, dz = c.z - p.z; if (Math.hypot(dx, dz) < 0.6) { p.x = c.x; p.z = c.z; this._respond(p, o, t.n.set(c.nx, 0, c.nz), last); hit = true; } }
-    const h = ground.height(p.x, p.z, ref + r * 0.5, this.g); if (p.y - r < h) { ground.normal(p.x, p.z, ref + r * 0.5, t.n, 0.16); if (!(t.n.y > 0.2)) t.n.set(0, 1, 0); const d = Math.min(0.5, h - p.y + r); p.addScaledVector(t.n, d * t.n.y); if (h - p.y + r > 0.02) p.y = h + r - 0.02; this._respond(p, o, t.n, last); hit = true; }
+    ground.collide(p.x, p.z, r, ref, ref + r, this.c); if (this.c.hit) { const c = this.c, dx = c.x - p.x, dz = c.z - p.z; if (Math.hypot(dx, dz) < 0.6) { p.x = c.x; p.z = c.z; this._respond(p, o, t.n.set(c.nx, 0, c.nz), last, true); hit = true; } }
+    const h = ground.height(p.x, p.z, ref + r * 0.5, this.g); if (p.y - r < h) { ground.normal(p.x, p.z, ref + r * 0.5, t.n, 0.16); if (!(t.n.y > 0.2)) t.n.set(0, 1, 0); const d = Math.min(0.5, h - p.y + r); p.addScaledVector(t.n, d * t.n.y); if (h - p.y + r > 0.02) p.y = h + r - 0.02; this._respond(p, o, t.n, last, LIMB[i]); hit = true; }
     if (last) this.hit[i] = hit ? 1 : 0;
   }
   /** Temas: normal hızın küçük bir kısmı geri döner, teğet hız Coulomb sürtünmesiyle azalır. */
-  _respond(p, o, n, last) {
-    const v = scratch.d.copy(p).sub(o), vn = v.dot(n); if (vn < 0) this.impact = Math.max(this.impact, -vn / STEP); v.addScaledVector(n, -vn); const vt = v.length(), mu = last ? 0.62 : 0.2, f = vt > 1e-9 ? Math.max(0, 1 - (mu * (Math.max(0, -vn) + G * STEP * STEP * 1.2) + 0.00004) / vt) : 0;
+  _respond(p, o, n, last, limb) {
+    const v = scratch.d.copy(p).sub(o), vn = v.dot(n); if (vn < 0) this.impact = Math.max(this.impact, -vn / STEP); v.addScaledVector(n, -vn); const vt = v.length(), mu = last ? (limb ? 0.62 - 0.44 * (this.lay || 0) : 0.62) : 0.2, f = vt > 1e-9 ? Math.max(0, 1 - (mu * (Math.max(0, -vn) + G * STEP * STEP * 1.2) + 0.00004) / vt) : 0;
     v.multiplyScalar(f).addScaledVector(n, vn < 0 ? -vn * 0.12 : Math.min(vn, 0.004)); o.copy(p).sub(v);
   }
 

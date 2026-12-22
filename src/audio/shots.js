@@ -4,8 +4,21 @@ import { stepSound } from './ride.js';
 const D3 = 146.83, semi = (f, n) => f * Math.pow(2, n / 12), HICAZ = [0, 1, 4, 5, 7, 8, 10, 12, 13, 16, 17, 19, 20, 22, 24], MINOR = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27, 29, 31];
 const rr = (a, b) => a + Math.random() * (b - a);
 
+/**
+ * Ezgi sırası. Bir yarış bitişi aynı anda madalya, seviye ve kilometre taşı doğurur; üst üste çalarsa çorba olur.
+ * Aynı anda gelenler önem sırasına dizilir, her biri öncekinin kuyruğunda başlar. Çok geciken çalınmaz, yazısı ekranda zaten var.
+ * now(): saniye. add(ad, uzunluk, çal(gecikme)).
+ */
+const ORDER = ['mission', 'transfer', 'level', 'milestone', 'simit'], LATE = 3.2;
+export function createFanfare(now, defer = queueMicrotask) {
+  let free = 0, wait = null;
+  const flush = () => { const l = wait.sort((a, b) => ORDER.indexOf(a.name) - ORDER.indexOf(b.name)), t = now(), seen = new Set(); wait = null; for (const f of l) { if (seen.has(f.name)) continue; seen.add(f.name); const at = Math.max(0, free - t); if (at > LATE) continue; free = t + at + f.len; f.play(at); } };
+  return (name, len, play) => { if (!wait) { wait = []; defer(flush); } wait.push({ name, len, play }); };
+}
+
 export function createShots(M, bus, state) {
-  const saz = (n, g, at, wet = 0.25, dur = 0) => M.saz('ui', semi(D3, n), g, at, wet, dur), H = (n, g, rate = 1, at = 0, pan = 0, wet = 0) => M.hit('fx', n, g, rate, at, pan, wet), U = (n, g, rate = 1, at = 0, wet = 0) => M.hit('ui', n, g, rate, at, 0, wet);
+  let off = 0; const fan = createFanfare(() => M.ctx.currentTime), later = (name, len, play) => fan(name, len, at => { off = at; try { play(); } finally { off = 0; } });
+  const saz = (n, g, at, wet = 0.25, dur = 0) => M.saz('ui', semi(D3, n), g, (at || 0) + off, wet, dur), H = (n, g, rate = 1, at = 0, pan = 0, wet = 0) => M.hit('fx', n, g, rate, at, pan, wet), U = (n, g, rate = 1, at = 0, wet = 0) => M.hit('ui', n, g, rate, at + off, 0, wet);
   let coinT = 0;
   const S = {
     // ---- ara yüz
@@ -65,11 +78,11 @@ export function createShots(M, bus, state) {
   // ---- olay bağları
   const last = {}, once = (k, gap) => { const t = M.ctx.currentTime; if (t - (last[k] ?? -9) < gap) return false; last[k] = t; return true; }, UI = { click: S.click, open: S.open, close: S.close, error: S.error, buy: S.buy };
   bus.on('ui', e => { if (e.name === 'buy' ? once('buy', 0.35) : once('ui' + e.name, 0.04)) UI[e.name]?.(); }); bus.on('buy', () => once('buy', 0.35) && S.buy()); bus.on('equip', () => once('equip', 0.12) && !(M.ctx.currentTime - (last.buy ?? -9) < 0.4) && S.equip());
-  bus.on('money', e => { if (e.amount > 0) S.money(e.amount); }); bus.on('level', () => once('level', 0.8) && S.level());
+  bus.on('money', e => { if (e.amount > 0) S.money(e.amount); }); bus.on('level', () => later('level', 1.15, S.level));
   bus.on('combo', e => { if (e.state === 'add') once('combo', 0.045) && S.combo(e.items?.length || 1); else if (e.state === 'bank') S.comboBank(e.total); else if (e.state === 'lost') S.comboLost(); });
   bus.on('checkpoint', () => S.checkpoint()); bus.on('countdown', e => (e.n > 0 ? S.countdown() : e.n === 0 && S.go()));
-  bus.on('mission', e => { if (e.state === 'win') (S[{ gold: 'medalGold', silver: 'medalSilver', bronze: 'medalBronze' }[e.medal]] || S.medalSilver)(); else if (e.state === 'fail') S.fail(); else if (e.state === 'start') S.open(); });
-  bus.on('transfer', e => S.transfer(e.chain || 1)); bus.on('simit', () => S.simit()); bus.on('milestone', () => S.milestone()); bus.on('zone', () => once('zone', 12) && S.zone());
+  bus.on('mission', e => { if (e.state === 'win') later('mission', e.medal === 'gold' ? 1.3 : 0.75, S[{ gold: 'medalGold', silver: 'medalSilver', bronze: 'medalBronze' }[e.medal]] || S.medalSilver); else if (e.state === 'fail') S.fail(); else if (e.state === 'start') S.open(); });
+  bus.on('transfer', e => later('transfer', 0.85, () => S.transfer(e.chain || 1))); bus.on('simit', () => later('simit', 0.4, S.simit)); bus.on('milestone', () => later('milestone', 0.6, S.milestone)); bus.on('zone', () => once('zone', 12) && S.zone());
   bus.on('bell', () => S.bell()); bus.on('jump', e => S.jump(e.k ?? 0.5)); bus.on('takeoff', e => S.takeoff(e.vel?.length?.() ?? 8)); bus.on('bump', e => once('bump', 0.1) && S.bump(e.impact));
   bus.on('land', e => { if (e.airTime < 0.12 || e.quality === 'crash') return; S.land(e.impact, e.quality, state.player?.mat); if (e.quality === 'perfect') S.perfect(); });
   bus.on('crash', e => S.crash(e.impact)); bus.on('splash', () => S.splash()); bus.on('respawn', e => once('respawn', 0.3) && !e?.travel && S.respawn()); bus.on('mount', e => (e.on ? S.mount() : S.dismount())); bus.on('step', e => e.hard && S.stepHard(state.player?.mat));

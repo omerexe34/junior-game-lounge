@@ -1,16 +1,20 @@
 import * as THREE from 'three';
+import { STEPS, LodSet, pixelOf, sortByWidth, triWidths } from './lod.js';
 /**
- * Durağan geometriyi malzeme + 64 m'lik parça bazında tek ağda toplar (az çizim çağrısı, görüş dışı eleme).
+ * Durağan geometriyi 64 m'lik parçalarda toplar (az çizim çağrısı, görüş dışı eleme). Doku dizisindeki bütün malzemeler
+ * tek ağa iner (materials.js 'uber': katman numarası köşe renginin alfasında); cam ve ışıyan yüzey gibi özel olanlar ayrı kalır.
+ * Ayrıntı kademeleri: lod.js. Köşe 28 bayttır (konum f32x3, normal i8x4, uv f32x2, renk+katman u8x4).
  * Bütün UV'ler METRE cinsindendir: 1 uv = 1 m. Doku ölçeği malzemenin içindedir.
  * Malzeme anahtarları: world/materials.js. Renk: köşe rengi, dokuyu çarpar ('#fff' = değişmez).
  */
 const CHUNK = 64;
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _m3 = new THREE.Matrix3();
 export class Batch {
-  constructor() { this.bins = new Map(); }
-  _bin(mat, x, z, noShadow) {
-    const k = mat + '|' + Math.floor(x / CHUNK) + '|' + Math.floor(z / CHUNK) + (noShadow ? '|n' : ''); let b = this.bins.get(k);
-    if (!b) this.bins.set(k, b = { mat, noShadow, p: [], n: [], u: [], c: [], i: [] }); return b;
+  /** cell: parça boyu (m). range: verilirse ağ, kameraya bu uzaklıktan sonra gizlenir. */
+  constructor(cell = CHUNK, range = Infinity) { this.bins = new Map(); this.cell = cell; this.range = range; this.lod = new LodSet(); }
+  _bin(mat, x, z, noShadow, strip = false) {
+    const cell = Math.floor(x / this.cell) + '|' + Math.floor(z / this.cell) + (noShadow ? '|n' : '') + (strip ? '|s' : ''), k = mat + '|' + cell; let b = this.bins.get(k);
+    if (!b) this.bins.set(k, b = { mat, cell, noShadow, strip, p: [], n: [], u: [], c: [], i: [], w: [], far: [] }); return b;
   }
   /** Dörtgen: a,b,c,d dışarıdan bakınca saat yönünün TERSİ [x,y,z]. uv verilmezse metre cinsinden üretilir. */
   quad(a, b, c, d, mat, color = '#fff', uv = null, noShadow = false) {
@@ -21,7 +25,7 @@ export class Batch {
     const o0 = Math.abs(_n.y) > 0.7 ? a[0] : (Math.abs(_n.x) > Math.abs(_n.z) ? a[2] : a[0]), o1 = Math.abs(_n.y) > 0.7 ? a[2] : a[1];
     uv = uv || [o0, o1, o0 + W, o1, o0 + W2, o1 + H, o0, o1 + H];
     B.p.push(...a, ...b, ...c, ...d); for (let k = 0; k < 4; k++) B.n.push(_n.x, _n.y, _n.z); B.u.push(...uv);
-    _c.set(color); for (let k = 0; k < 4; k++) B.c.push(_c.r, _c.g, _c.b); B.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    _c.set(color); for (let k = 0; k < 4; k++) B.c.push(_c.r, _c.g, _c.b); B.i.push(o, o + 1, o + 2, o, o + 2, o + 3); const wm = (W + W2) / 2, w = Math.min(wm, H) * Math.min(3, Math.max(1, Math.max(wm, H) / 0.6)) * (mat === 'step' ? 8 : 1); B.w.push(w, w);
   }
   /** Eksenleri yaw ile dönmüş kutu. y0 taban, y1 tepe. top/side/bottom için ayrı malzeme verilebilir; false = çizme. */
   box({ x, z, w, d, y0, y1, yaw = 0, mat = 'plaster', color = '#fff', top = mat, topColor = color, bottom = false, noShadow = false }) {
@@ -35,34 +39,48 @@ export class Batch {
   }
   /** Herhangi bir BufferGeometry. matrix: THREE.Matrix4. UV yoksa 0 yazılır. */
   geo(g, mat, matrix, color = '#fff', noShadow = false) {
-    const e = matrix.elements, B = this._bin(mat, e[12], e[14], noShadow), o = B.p.length / 3, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = g.attributes.color;
+    const e = matrix.elements, B = this._bin(mat, e[12], e[14], noShadow), o = B.p.length / 3, i0 = B.i.length, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = g.attributes.color;
     _m3.getNormalMatrix(matrix); _c.set(color);
     for (let k = 0; k < P.count; k++) {
       _v.fromBufferAttribute(P, k).applyMatrix4(matrix); B.p.push(_v.x, _v.y, _v.z); _n.fromBufferAttribute(N, k).applyMatrix3(_m3).normalize(); B.n.push(_n.x, _n.y, _n.z);
       B.u.push(U ? U.getX(k) : 0, U ? U.getY(k) : 0); C ? B.c.push(_c.r * C.getX(k), _c.g * C.getY(k), _c.b * C.getZ(k)) : B.c.push(_c.r, _c.g, _c.b);
     }
     if (g.index) for (let k = 0; k < g.index.count; k++) B.i.push(o + g.index.getX(k)); else for (let k = 0; k < P.count; k++) B.i.push(o + k);
+    for (const w of triWidths(B.p, i0 ? B.i.slice(i0) : B.i)) B.w.push(w);
   }
-  /** Dünya koordinatlı üçgen ağ; ground.addSurface ile aynı dizileri alır. colors isteğe bağlı [r,g,b,...]. */
-  surface(positions, indices, uvs, mat, color = '#fff', colors = null) {
+  /** Dünya koordinatlı üçgen ağ; ground.addSurface ile aynı dizileri alır. colors isteğe bağlı [r,g,b,...]. far: aynı köşelerle uzak sürümün dizinleri. */
+  surface(positions, indices, uvs, mat, color = '#fff', colors = null, far = null) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     if (colors) g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); g.setIndex(indices); g.computeVertexNormals();
-    const T = new THREE.Matrix4(); // parça anahtarı için ilk köşeyi kullan
-    const B = this._bin(mat, positions[0], positions[2], false), o = B.p.length / 3; _c.set(color); const N = g.attributes.normal.array;
+    const B = this._bin(mat, positions[0], positions[2], false, !!far), o = B.p.length / 3; _c.set(color); const N = g.attributes.normal.array;
     for (let k = 0; k < positions.length; k++) { B.p.push(positions[k]); B.n.push(N[k]); } for (const u of uvs) B.u.push(u);
     for (let k = 0; k < positions.length / 3; k++) colors ? B.c.push(_c.r * colors[k * 3], _c.g * colors[k * 3 + 1], _c.b * colors[k * 3 + 2]) : B.c.push(_c.r, _c.g, _c.b);
-    for (const i of indices) B.i.push(o + i); void T;
+    for (const i of indices) B.i.push(o + i); if (far) for (const i of far) B.far.push(o + i); else for (const w of triWidths(positions, indices)) B.w.push(w * (mat === 'step' ? 8 : 1));
   }
-  /** Toplananları sahneye ekler. */
-  flush(scene, mats) {
-    const root = new THREE.Group(); root.name = 'statik';
+  /** Toplananları sahneye ekler. quality.level kademe eşiğini belirler. */
+  flush(scene, mats, quality = null) {
+    const root = new THREE.Group(), px = pixelOf(quality), groups = new Map(), uber = mats.uber, layers = uber?.userData.layers || {}; root.name = 'statik';
     for (const b of this.bins.values()) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(b.n, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(b.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.c, 3)); g.setIndex(b.i);
-      const m = mats[b.mat]; if (!m) throw new Error('Bilinmeyen malzeme: ' + b.mat);
-      const mesh = new THREE.Mesh(g, m); mesh.castShadow = !b.noShadow && !m.transparent; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; root.add(mesh);
+      if (!(b.mat in layers) && !mats[b.mat]) throw new Error('Bilinmeyen malzeme: ' + b.mat); if (!b.i.length) continue;
+      const k = (b.mat in layers ? '*' : b.mat) + '|' + b.cell; let G = groups.get(k); if (!G) groups.set(k, G = []); G.push(b);
+    }
+    for (const G of groups.values()) {
+      const one = G[0].mat in layers, m = one ? uber : mats[G[0].mat]; let nv = 0, ni = 0, nf = 0; for (const b of G) { nv += b.p.length / 3; ni += b.i.length; nf += b.far.length; }
+      const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), U = new Float32Array(nv * 2), C = one ? new Uint8Array(nv * 4) : new Float32Array(nv * 3), I = new Uint32Array(ni), F = new Uint32Array(nf), W = new Float32Array(ni / 3); let o = 0, oi = 0, of = 0;
+      for (const b of G) {
+        const n = b.p.length / 3; P.set(b.p, o * 3); U.set(b.u, o * 2); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) N[(o + i) * 4 + j] = Math.round(b.n[i * 3 + j] * 127);
+        if (one) { const l = layers[b.mat]; for (let i = 0; i < n; i++) { const q = (o + i) * 4; for (let j = 0; j < 3; j++) C[q + j] = Math.min(255, Math.round(Math.sqrt(b.c[i * 3 + j] / 1.5) * 255)); C[q + 3] = l; } } else C.set(b.c, o * 3);
+        for (let i = 0; i < b.i.length; i++) I[oi + i] = b.i[i] + o; for (let i = 0; i < b.far.length; i++) F[of + i] = b.far[i] + o; if (!b.strip) W.set(b.w, oi / 3); o += n; oi += b.i.length; of += b.far.length;
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, one ? 4 : 3, one));
+      let ranges; const steps = G[0].strip ? [0, STRIP_FAR] : STEPS;
+      if (G[0].strip) { const A = new (nv > 65535 ? Uint32Array : Uint16Array)(ni + nf); A.set(I); A.set(F, ni); g.setIndex(new THREE.BufferAttribute(A, 1)); ranges = [[0, ni], [ni, nf]]; }
+      else { const q = sortByWidth(I, W, nv, px); g.setIndex(new THREE.BufferAttribute(q.index, 1)); ranges = q.counts.map(c => [0, c]); }
+      const mesh = new THREE.Mesh(g, m); mesh.castShadow = !G[0].noShadow && !m.transparent; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.name = m.name; root.add(mesh);
+      this.lod.add(mesh, ranges, { steps, range: this.range, shadow: G[0].strip ? 0 : 3, farShadow: G[0].strip ? 1 : 6 });
     }
     this.bins.clear(); scene.add(root); return root;
   }
 }
+/** Hat ve yol şeritleri bu uzaklıktan sonra seyrek ızgaraya geçer (m). */
+const STRIP_FAR = 120;

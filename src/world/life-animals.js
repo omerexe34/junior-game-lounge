@@ -30,7 +30,7 @@ export function createCats({ ground, spots, D, mesh, sound, discs }) {
     update(dt, P, cam) {
       const vx = P.vel?.x || 0, vz = P.vel?.z || 0, sp = Math.hypot(vx, vz);
       for (const c of cats) {
-        c.t += dt; const dx = c.x - P.pos.x, dz = c.z - P.pos.z, d = Math.hypot(dx, dz), near = d < 60 && Math.abs(c.y - P.pos.y) < 12, seen = Math.hypot(c.x - cam.x, c.z - cam.z) < 48; mesh.show(c.d.id, seen); if (!seen) { hide(mesh.boneData, c.d.base * 16, CAT_BONES); if (d > 70 && c.mode !== 'sleep') { c.x = c.hx; c.y = c.hy; c.z = c.hz; c.mode = 'sleep'; c.sleep = 1; c.sit = c.run = c.walk = c.v = 0; } continue; }
+        c.t += dt; const dx = c.x - P.pos.x, dz = c.z - P.pos.z, d = Math.hypot(dx, dz), near = d < 60 && Math.abs(c.y - P.pos.y) < 12, seen = Math.hypot(c.x - cam.x, c.z - cam.z) < 48; mesh.show(c.d.id, seen, d > 20 && seen); if (!seen) { hide(mesh.boneData, c.d.base * 16, CAT_BONES); if (d > 70 && c.mode !== 'sleep') { c.x = c.hx; c.y = c.hy; c.z = c.hz; c.mode = 'sleep'; c.sleep = 1; c.sit = c.run = c.walk = c.v = 0; } continue; }
         const scare = near && Math.abs(c.y - P.pos.y) < 2.2 && c.mode !== 'run' && (sp > 2.5 ? d < 2 + sp * 0.45 && (dx * vx + dz * vz) / (sp * Math.max(d, 0.1)) > 0.2 || d < 1.6 : d < 0.75);
         if (scare) { const side = Math.sign(dx * vz - dz * vx) || 1, a = sp > 1 ? Math.atan2(vx, vz) + side * r.range(0.9, 1.4) : Math.atan2(dx, dz); c.wantYaw = a; c.mode = 'run'; c.timer = r.range(1.5, 2.5); if (r.chance(0.4)) sound('miyav', c.x, c.y + 0.3, c.z, 1); }
         c.timer -= dt; const to = c.mode === 'run' ? 5.6 : c.mode === 'walk' ? 0.7 : 0; c.v = damp(c.v, to, 6, dt);

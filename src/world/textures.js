@@ -67,12 +67,12 @@ const mix3 = (a, b, t, o) => { o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b
 const T0 = [0, 0, 0];
 const pickC = (P, id) => P[Math.min(P.length - 1, (id * P.length) | 0)];
 const RECIPES = {
-  plaster: { m: [3, 3], k: 1, make({ S, F, at, put }) {
+  plaster: { m: [3, 3], k: 1, aux: true, make({ S, F, at, put, aux }) { // kılcal çatlaklar alfa kanalında durur; malzeme onları yalnız dünyanın seyrek köşelerinde gösterir
     const lo = hex('#e6dac4'), hi = hex('#faf4e8'), C = cellField(S, 4, 4, 21, 0.9), q = S / 512;
     return (x, y, i) => {
       const big = at(F.a, x, y), tr = at(F.m, x + y, y * 3), fine = F.f[i], wx = x + ((at(F.m, x, y) - 0.5) * 46 * q | 0), wy = y + ((at(F.m, x + 77, y + 31) - 0.5) * 46 * q | 0);
       const e = at(C.d2, wx, wy) - at(C.d1, wx, wy), mask = smooth(0.6, 0.8, at(F.b, x + 90, y + 11)), crack = (1 - smooth(0.004, 0.02, e)) * mask;
-      put(i, mix3(hi, lo, smooth(0.42, 0.95, big) * 0.55 + (fine - 0.5) * 0.12, T0), 1 - crack * 0.3 + (tr - 0.5) * 0.05, tr * 0.0035 + big * 0.005 + fine * 0.0007 - crack * 0.0025, 0.86 + tr * 0.1);
+      aux[i] = crack * 255; put(i, mix3(hi, lo, smooth(0.42, 0.95, big) * 0.4 + (fine - 0.5) * 0.12, T0), 1 + (tr - 0.5) * 0.05, tr * 0.0035 + big * 0.005 + fine * 0.0007, 0.86 + tr * 0.1);
     };
   } },
   stoneWall: { m: [2.4, 2.4], k: 0.9, make({ S, F, at, put }) {
@@ -92,11 +92,39 @@ const RECIPES = {
     };
   } },
   cobble: { m: [2, 2], k: 0.9, make({ S, F, at, put }) {
-    const P = pal('#b0a48f', '#94897a', '#bfb096', '#a39070', '#877f75', '#ab9f8f', '#998a74'), gap = hex('#7d6f58'), C = cellField(S, 12, 14, 17, 0.26, 0.5), q = S / 512;
+    // Arnavut kaldırımı: elle yontulmuş 9-15 cm'lik küçük parkeler, şaşırtmalı düzgün sıralar
+    const P = pal('#aea491', '#8f897e', '#bcb09b', '#9d9181', '#847e76', '#a89d8d', '#978973', '#b5a88f'), gap = hex('#6c604d'), R = rng(17), M = 2, N = 17, rows = [], rowOf = new Uint8Array(S * 2), hs = Array.from({ length: N }, () => R.range(0.88, 1.12)), hk = M / hs.reduce((a, b) => a + b, 0); let y0 = 0;
+    for (const h of hs) { const w = []; let t = 0; while (t < M - 0.06) { const q = R.range(0.095, 0.155); w.push(q); t += q; } const k = M / t, off = R() * 0.1, xs = [off]; for (const q of w) xs.push(xs[xs.length - 1] + q * k); const col = new Uint8Array(S * 2); for (let x = 0, c = 0; x < S * 2; x++) { const u = off + (x + 0.5) * M / (S * 2); while (c < w.length - 1 && u > xs[c + 1]) c++; col[x] = c; } rows.push({ y0, y1: y0 += h * hk, xs, off, col, id: w.map(() => R()), dip: w.map(() => R()) }); }
+    for (let y = 0; y < S * 2; y++) { const v = (y + 0.5) * M / (S * 2), r = rows.findIndex(o => v < o.y1); rowOf[y] = r < 0 ? N - 1 : r; }
     return (x, y, i) => {
-      const wx = x + ((at(F.m, x, y) - 0.5) * 9 * q | 0), wy = y + ((at(F.m, x + 50, y + 90) - 0.5) * 9 * q | 0), e = at(C.d2, wx, wy) - at(C.d1, wx, wy), id = at(C.id, wx, wy), st = smooth(0.05, 0.2, e);
-      const big = at(F.a, x + (id * 300 | 0), y), c = mix3(pickC(P, id), pickC(P, (id * 5.7) % 1), big * 0.5, T0);
-      mix3(gap, c, st, c); put(i, c, (0.93 + (id - 0.5) * 0.14 + (F.f[i] - 0.5) * 0.12) * (0.72 + 0.28 * smooth(0.05, 0.5, e)), 0.017 * Math.sqrt(sat(e * 1.35)) * (0.8 + id * 0.3) + F.f[i] * 0.0012 + (at(F.a, x * 3, y * 3)) * 0.002, lerp(0.97, 0.76, st) + F.f[i] * 0.1);
+      const n1 = at(F.m, x, y) - 0.5, n2 = at(F.m, x + 50, y + 90) - 0.5, v = (y * M / S + n1 * 0.02 + Math.sin(x / S * TAU * 2) * 0.006 + M) % M, r = rows[rowOf[Math.min(S * 2 - 1, v / M * S * 2 | 0)]]; let u = (x * M / S + n2 * 0.02 - r.off + 2 * M) % M; const k = r.col[Math.min(S * 2 - 1, u / M * S * 2 | 0)]; u += r.off;
+      const id = r.id[k], dx = Math.min(u - r.xs[k], r.xs[k + 1] - u), dy = Math.min(v - r.y0, r.y1 - v), q = 0.026, e = (dx < q && dy < q ? q - Math.hypot(q - dx, q - dy) : Math.min(dx, dy)) - r.dip[k] * 0.002, st = smooth(0.0025, 0.0095, e), dome = smooth(0, 0.042, e);
+      const big = at(F.a, x + (id * 300 | 0), y), c = mix3(pickC(P, id), pickC(P, (id * 5.7) % 1), big * 0.5, T0); mix3(gap, c, st, c);
+      put(i, c, (0.95 + (id - 0.5) * 0.2 + (F.f[i] - 0.5) * 0.12) * (0.78 + 0.22 * dome), 0.011 * Math.sqrt(sat(dome)) * (0.75 + r.dip[k] * 0.4) + F.f[i] * 0.001 + n1 * 0.002, lerp(0.97, 0.74, st) + F.f[i] * 0.1);
+    };
+  } },
+  step: { m: [2.4, 1], k: 0.8, make({ S, F, at, put }) {
+    /**
+     * Merdiven taşı atlası; v ekseni bantlara bölünür (bkz. STEP): bir basamağın alnı ve üstü tek dokuda.
+     * Alın: üstte aşınmış burun, altında gölge çizgisi, dipte kir. Basamak üstü: açık burun şeridi, kaydırmaz yivi, derzler, arkada birikmiş toz.
+     */
+    const M = 2.4, soil = hex('#7c6a50'), moss = hex('#7f8052'), SET = [
+      { joints: [0.12, 0.98, 1.74], body: pal('#d8d0c0', '#cbc1ae', '#ded6c6'), nose: hex('#f3ecdf') }, // kireç taşı
+      { joints: [0.3, 0.86, 1.5, 2.08], body: pal('#d2b988', '#c6a97a', '#dcc598', '#c9a882'), nose: hex('#efe0be') }, // Sarımsak taşı
+      { joints: [0.2, 1.3], body: pal('#a9a08f', '#8f887c', '#bbb09c', '#9b8f7e'), nose: hex('#f1e8d6'), sett: true }]; // çakıl dolgu, mermer burun
+    const G = cellField(S, 30, 60, 131, 0.6, 0.5);
+    return (x, y, i) => {
+      const v = y / S, band = v < 0.375 ? 0 : v < 0.75 ? 1 : 2, w = v - band * 0.375, riser = band < 2 && w < 0.125, B = SET[band], u = x * M / S, f = F.f[i], big = at(F.a, x, y), mid = at(F.m, x, y);
+      let k = 0, dj = 9; for (let q = 0; q < B.joints.length; q++) { if (u > B.joints[q]) k = q + 1; dj = Math.min(dj, Math.abs(u - B.joints[q]), Math.abs(u - B.joints[q] - M), Math.abs(u - B.joints[q] + M)); } k %= B.joints.length;
+      const joint = 1 - smooth(0.002, 0.007, dj + (mid - 0.5) * 0.003), chip = smooth(0.66, 0.86, at(F.m, x * 2, band * 97 + 13)), c = mix3(B.body[k % B.body.length], B.body[(k + 1) % B.body.length], big * 0.7, T0);
+      if (riser) { // 0 dip .. 1 tepe (0.165 m)
+        const h = w / 0.125, nose = smooth(0.66, 0.7, h), shade = smooth(0.7, 0.62, h) * smooth(0.36, 0.62, h), edge = smooth(0.965 - chip * 0.09, 1, h); mix3(c, B.nose, nose * 0.85, c); mix3(c, soil, smooth(0.28, 0, h) * 0.55, c);
+        put(i, c, (0.95 + (f - 0.5) * 0.14 + (mid - 0.5) * 0.12) * (nose ? 0.96 : 0.66) * (1 - shade * 0.42) * (1 - joint * 0.4 * (1 - nose)) * (1 - edge * 0.12), nose * 0.012 + mid * 0.003 - joint * 0.004 - edge * 0.004, 0.86); return;
+      }
+      const t = band === 2 ? w / 0.25 : (w - 0.125) / 0.25, wear = smooth(0.35, 0.75, at(F.b, x, y)), nose = 1 - smooth(0.2, 0.225, t), groove = 1 - smooth(0.006, 0.016, Math.abs(t - 0.245)), back = smooth(0.72, 1, t + (mid - 0.5) * 0.16), lip = 1 - smooth(0, 0.03 + chip * 0.05, t); let hgt = mid * 0.002 + big * 0.002, lum = 0.97 + (f - 0.5) * 0.12 + (mid - 0.5) * 0.08;
+      if (B.sett && !nose) { const e = G.d2[i] - G.d1[i], st = smooth(0.05, 0.22, e), id = G.id[i]; mix3(soil, pickC(B.body, id), st, c); lum *= 0.72 + 0.28 * smooth(0.05, 0.5, e); hgt += 0.006 * Math.sqrt(sat(e * 1.3)); }
+      mix3(c, B.nose, nose * 0.8, c); mix3(c, hex2.white, nose * wear * 0.18, c); mix3(c, soil, back * 0.62, c); mix3(c, moss, back * smooth(0.55, 0.8, at(F.b, x + 91, y)) * 0.5, c);
+      put(i, c, lum * (1 - joint * 0.42) * (1 - groove * 0.34) * (1 - back * 0.2) * (1 - lip * chip * 0.3), hgt - joint * 0.005 - groove * 0.004 - lip * 0.005, (nose ? 0.62 : 0.8) + mid * 0.16);
     };
   } },
   asphalt: { m: [3, 3], k: 0.8, make({ S, F, at, put }) {
@@ -197,7 +225,7 @@ const RECIPES = {
       const ia = A.id[n], ib = B.id[n], fa = A.lx[n] * Math.cos(ia * 40) + A.ly[n] * Math.sin(ia * 40), fb = B.lx[n] * Math.cos(ib * 40) + B.ly[n] * Math.sin(ib * 40), ea = A.d2[n] - A.d1[n], eb = B.d2[n] - B.d1[n];
       const big = at(F.a, x, y), cr = 1 - smooth(0.0, 0.07, ea), c2 = (1 - smooth(0, 0.07, eb)) * 0.5, li = L.id[i] > 0.86 ? (1 - smooth(0.18, 0.42, L.d1[i] + (at(F.m, x, y) - 0.5) * 0.5)) * smooth(0.45, 0.65, at(F.b, x, y)) : 0;
       mix3(lo, hi, sat(big * 0.55 + ia * 0.35 + (fb + 0.3) * 0.25 + fa * 0.2), T0); mix3(T0, warm, smooth(0.5, 0.9, at(F.b, x + 30, y + 60)) * 0.5, T0); mix3(T0, lich, li * 0.6, T0);
-      put(i, T0, (1 + (F.f[i] - 0.5) * 0.16) * (1 - cr * 0.42) * (1 - c2 * 0.3), fa * 0.16 + fb * 0.045 + ia * 0.07 + big * 0.05 - cr * 0.03 - c2 * 0.012 + F.f[i] * 0.004, 0.88 + F.f[i] * 0.1);
+      put(i, T0, (1 + (F.f[i] - 0.5) * 0.16) * (1 - cr * 0.24) * (1 - c2 * 0.14), fa * 0.16 + fb * 0.045 + ia * 0.07 + big * 0.05 - cr * 0.018 - c2 * 0.012 + F.f[i] * 0.004, 0.88 + F.f[i] * 0.1);
     };
   } },
   gravel: { m: [1.5, 1.5], k: 0.85, make({ S, F, at, put }) {
@@ -244,13 +272,15 @@ function grassRecipe({ S, F, at, put }) {
 
 // ---------------------------------------------------------------- üretim
 /** Dokuların hedef ortalama renkleri. */
-const AVERAGE = { plaster: '#f4eee1', stoneWall: '#cbb594', cobble: '#a89a82', asphalt: '#686764', concrete: '#bcb6aa', marble: '#e2dbcd', roofTile: '#b8603a', wood: '#7a5539', plank: '#a87e55', dirt: '#987859', trail: '#8d6a4b', sand: '#e0cda0', rock: '#9f9585', gravel: '#a89c88', bark: '#6d5340', grass: '#8b8750' };
-/** → { size, metres:[u,v], albedo, normal }. alphaHeight: albedo.a normalize yükseklik taşır (arazi karışımı). */
+const AVERAGE = { plaster: '#f4eee1', stoneWall: '#cbb594', cobble: '#a59b8a', asphalt: '#686764', concrete: '#bcb6aa', marble: '#e2dbcd', roofTile: '#b8603a', wood: '#7a5539', plank: '#a87e55', dirt: '#987859', trail: '#8d6a4b', sand: '#e0cda0', rock: '#9f9585', gravel: '#a89c88', bark: '#6d5340', grass: '#8b8750' };
+/** Basamak dokusunun v bantları (kireç taşı, Sarımsak taşı, çakıl dolgulu): alın [dip, tepe], basamak üstü [ön, arka]. */
+export const STEP = [{ riser: [0, 0.125], tread: [0.125, 0.375] }, { riser: [0.375, 0.5], tread: [0.5, 0.75] }, { riser: [0, 0.125], tread: [0.75, 1] }];
+/** → { size, metres:[u,v], albedo, normal }. albedo.a normalize yükseklik taşır (arazi karışımı); `aux` tariflerinde özel maske. */
 export function makeTexture(name, S) {
-  const r = RECIPES[name], N = S * S, M = S - 1, col = new Uint8Array(N * 4), nrm = new Uint8Array(N * 4), H = new Float32Array(N), F = fields(S);
+  const r = RECIPES[name], N = S * S, M = S - 1, col = new Uint8Array(N * 4), nrm = new Uint8Array(N * 4), H = new Float32Array(N), F = fields(S), aux = r.aux ? new Uint8Array(N) : null;
   const at = (f, x, y) => f[(y & M) * S + (x & M)];
   const put = (i, c, l, h, ro) => { const k = i * 4; l *= 255; let v = c[0] * l; col[k] = v > 255 ? 255 : v; v = c[1] * l; col[k + 1] = v > 255 ? 255 : v; v = c[2] * l; col[k + 2] = v > 255 ? 255 : v; H[i] = h; nrm[k + 3] = ro > 1 ? 255 : ro * 255; };
-  const px = r.make({ S, F, at, put }); for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) px(x, y, i);
+  const px = r.make({ S, F, at, put, aux }); for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) px(x, y, i);
   if (AVERAGE[name]) { // ortalama rengi hedefe oturt: köşe rengiyle çarpım öngörülebilir kalsın
     const t = hex(AVERAGE[name]); for (let k = 0; k < 3; k++) { let a = 0; for (let i = k; i < N * 4; i += 4) a += col[i]; const g = t[k] * 255 * N / a; for (let i = k; i < N * 4; i += 4) { const v = col[i] * g; col[i] = v > 255 ? 255 : v; } }
   }
@@ -258,7 +288,7 @@ export function makeTexture(name, S) {
   const sx = r.k * S / (2 * r.m[0]), sy = r.k * S / (2 * r.m[1]), inv = 255 / (hi - lo || 1);
   for (let y = 0, i = 0; y < S; y++) {
     const u = ((y + 1) & M) * S, d = ((y - 1) & M) * S;
-    for (let x = 0; x < S; x++, i++) { const nx = (H[y * S + ((x - 1) & M)] - H[y * S + ((x + 1) & M)]) * sx, ny = (H[d + x] - H[u + x]) * sy, l = 127.5 / Math.sqrt(nx * nx + ny * ny + 1), k = i * 4; nrm[k] = nx * l + 127.5; nrm[k + 1] = ny * l + 127.5; nrm[k + 2] = l + 127.5; col[k + 3] = (H[i] - lo) * inv; }
+    for (let x = 0; x < S; x++, i++) { const nx = (H[y * S + ((x - 1) & M)] - H[y * S + ((x + 1) & M)]) * sx, ny = (H[d + x] - H[u + x]) * sy, l = 127.5 / Math.sqrt(nx * nx + ny * ny + 1), k = i * 4; nrm[k] = nx * l + 127.5; nrm[k + 1] = ny * l + 127.5; nrm[k + 2] = l + 127.5; col[k + 3] = aux ? aux[i] : (H[i] - lo) * inv; }
   }
   return { size: S, metres: r.m, albedo: col, normal: nrm };
 }

@@ -17,9 +17,9 @@ const COUNT = { low: { people: 14, cats: 5, gulls: 7, cars: 3, boats: 3 }, mid: 
 export function createLife({ scene, world, ground, quality = {}, bus = null }) {
   const C = COUNT[quality.level] || COUNT.mid, r = rng(8), walk = world.walkPaths || [], cars = world.carPaths || [], mat = lifeMaterial();
   const soft = new Rig(), people = walk.length ? CAST.slice(0, C.people).map((t, i) => buildPerson(soft, t, i + 3)) : [], spots = catSpots(ground, walk, C.cats, r), cats = spots.map((_, i) => buildCat(soft, i)), gulls = Array.from({ length: C.gulls }, () => buildGull(soft));
-  const hard = new Rig(), vans = cars.length ? buildVehicles(hard, C.cars) : [], boats = buildBoats(hard, C.boats), A = soft.mesh('canlilar', mat), B = hard.mesh('araclar', mat); scene.add(A, B);
+  const hard = new Rig(), vans = cars.length ? buildVehicles(hard, C.cars) : [], boats = buildBoats(hard, C.boats), A = soft.mesh('canlilar', mat, quality.level === 'low' ? 0.07 : 0.055), B = hard.mesh('araclar', mat, 0.12); A.coarseAt = { low: 9, mid: 24 }[quality.level] || 38; B.coarseAt = A.coarseAt * 2.2; scene.add(A, B);
   const cues = { n: 0, list: Array.from({ length: 12 }, () => ({ name: '', x: 0, y: 0, z: 0, g: 1 })) }, sound = (name, x, y, z, g = 1) => { if (cues.n >= cues.list.length) return; const q = cues.list[cues.n++]; q.name = name; q.x = x; q.y = y; q.z = z; q.g = g; };
-  const discs = createDiscs(scene, ground, people.length + cats.length + vans.length), talk = createTalk({ scene, n: quality.level === 'low' ? 2 : 3 }), say = (kind, w, urgent) => talk.say(kind, w.d.voice, w, 1.95 * w.d.scale * (w.d.armUp ? 1.08 : 1), urgent);
+  const discs = createDiscs(scene, ground, people.length + cats.length + vans.length + 1), talk = createTalk({ scene, n: quality.level === 'low' ? 2 : 3 }), say = (kind, w, urgent) => talk.say(kind, w.d.voice, w, 1.95 * w.d.scale * (w.d.armUp ? 1.08 : 1), urgent);
   const walkers = createWalkers({ ground, paths: walk, D: people, mesh: A, sound, discs, say }), kitty = createCats({ ground, spots, D: cats, mesh: A, sound, discs });
   const quay = world.places?.harbor || { x: 8, y: 2, z: 171 }, perches = [[-9, 5], [-7.4, 6.2], [7, 5.4], [15, 6]].map(([a, b]) => ({ x: quay.x + a, y: quay.y + 1, z: quay.z + b })).filter(p => { const h = ground.height(p.x, p.z, p.y); return h > 0.8 && h < quay.y + 1.2; });
   const sky = createGulls({ ground, D: gulls, mesh: A, sound, perches }), traffic = createTraffic({ ground, paths: cars, D: vans, mesh: B, sound, discs, say: c => talk.say('kornaci', '', c, c.d.kind === 'dolmus' ? 2.9 : 1.75, true) }), sea = createBoats({ D: boats, mesh: B });
@@ -33,10 +33,12 @@ export function createLife({ scene, world, ground, quality = {}, bus = null }) {
   }
   const api = {
     walkers, cats: kitty, gulls: sky, traffic, boats: sea, talk, cues, meshes: [A, B],
-    stats: { people: people.length, cats: cats.length, gulls: gulls.length, cars: vans.length, boats: boats.length, tris: (A.geometry.index.count + B.geometry.index.count) / 3 },
+    stats: { people: people.length, cats: cats.length, gulls: gulls.length, cars: vans.length, boats: boats.length, tris: A.tris + B.tris },
     update(dt, view) {
       const P = view.player, cam = view.camera; view.cues = cues; dt = Math.min(dt, 0.1); discs.begin(cam.position);
-      if (bell) { bell = false; walkers.bell(P); } watch(dt, P); walkers.update(dt, P, cam, traffic); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt); talk.update(dt, cam.position); A.commit(); B.commit(); discs.end();
+      if (!quality.shadows && P.mode !== 'crash') { const q = P.pos, y = ground.height(q.x, q.z, q.y + 0.4), k = Math.max(0.35, 1 - Math.max(0, q.y - y) * 0.12), ride = P.mode === 'ride'; discs.put(q.x, y, q.z, ride ? 0.52 : 0.4, ride ? 1.25 : 0.36, P.yaw, k); } // gölgesiz ayarda sürücünün altında yumuşak leke: havadayken iniş yerini de gösterir
+     
+      if (bell) { bell = false; walkers.bell(P); } watch(dt, P); walkers.update(dt, P, cam, traffic); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.update(dt, cam.position); A.commit(); B.commit(); discs.end();
     },
     /** Yalnız araçlar katıdır; imza ve dönüş Ground.collide ile aynıdır. */
     collide: traffic.collide,

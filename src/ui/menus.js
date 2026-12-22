@@ -54,7 +54,8 @@ export function createPause(ctx) {
       const d = ctx.store.data, o = ctx.hud?.objective; text(lvl, num(d.level)); text(money, tl(d.money)); bar.style.width = levelProgress(d) * 100 + '%';
       stats.replaceChildren(...statRows(d).map(r => h('div', null, h('dt', null, r.label), h('dd', null, r.value))));
       home.hidden = !ctx.hud?.marker;
-      mission.hidden = !(o && ctx.missions?.active);
+      const tut = !ctx.missions?.active && ctx.missions?.tutorial; mission.hidden = !(tut || o && ctx.missions?.active);
+      if (tut) return mission.replaceChildren(h('span', null, h('b', null, `Öğretici ${tut.i + 1}/${tut.n}: ${tut.title}`), tut.text), ctx.btn('btn', 'Geç', () => { ctx.missions.skipTutorial(); this.open(); }, { 'aria-label': 'Öğreticiyi geç' }));
       if (!mission.hidden) mission.replaceChildren(h('span', null, h('b', null, o.title), o.sub || ''), ctx.btn('btn.red', 'Bırak', () => ctx.leave(() => { ctx.act('abortMission'); ctx.act('resume'); })));
     },
   };

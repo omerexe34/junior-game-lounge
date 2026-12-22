@@ -1,4 +1,4 @@
-import { clamp, fbm2 } from '../core/math.js';
+import { clamp, fbm2, lerp, smooth } from '../core/math.js';
 import { ROADS, CIRCLES, STAIRS, LINES, X0, X1, QUAY, layoutStair, nodeY, roadDist } from './town-plan.js';
 import { planHouses, planGardens, PLAZAS } from './town-houses.js';
 /** Bölge planı: arazi düğümleri (nodeY) ve taş döşeme / toprak / ot haritası. */
@@ -16,7 +16,7 @@ function surfaceGrid() {
   for (const l of LINES) for (let i = 1; i < l.pts.length; i++) { const [a, b] = l.pts[i - 1], [c, d] = l.pts[i], n = Math.ceil(Math.hypot(c - a, d - b) / 2); for (let k = 0; k <= n; k++) { const x = a + (c - a) * k / n, z = b + (d - b) * k / n; stampRect(x, z, x, z, l.w + 0.8); } }
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const x = i - 150, z = Z0 + j, town = x >= X0 && x <= X1 && z >= -106 && z <= QUAY; let m = 0;
-    if (z > QUAY || (x < -64 && z > 160)) m = x > -64 ? 4 : 3;
+    if (z > QUAY || (x < -64 && z > lerp(160, 176, smooth(-104, -150, x)) + (fbm2(x * 0.09 + 7, z * 0.09, 3) - 0.5) * 9 * smooth(-66, -76, x))) m = x > -64 ? 4 : 3;
     else if (town) { const n = fbm2(x * 0.11 + 40, z * 0.11, 2), d = far[j * NX + i] + (n - 0.5) * 2.4 + Math.max(0, Math.abs(x + 4) - 70) * 0.03; m = z > 150 || d < (Math.abs(x) < 60 ? 2.6 : 1.6) ? 1 : d < 3 || n > 0.7 ? 5 : 0; }
     const rd = z < 175 && x > -152 ? roadDist(x, z) : 9; if (rd < 1.2 && town) m = 1; if (rd < 0) m = 1;
     if (rd < 0 && (nearAsphalt(x, z))) m = 2; grid[j * NX + i] = m;

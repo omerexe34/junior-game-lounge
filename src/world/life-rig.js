@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Sculpt, newBuf, appendBuf, toFxGeometry } from './kit-mesh.js';
+import { clusterIndex } from '../core/cluster.js';
 import { SHARED, GLSL_HORIZON } from './materials.js';
 /**
  * Canlıların ortak iskeleti: yüzlerce kemik tek SkinnedMesh'te toplanır (kaç canlı olursa olsun 1 çizim çağrısı).
@@ -19,19 +20,25 @@ export class Rig {
   /** begin/end arasında çizilenler tek canlıdır; end() sıra numarasını verir (görünürlük için). */
   begin() { this.open = this.buf.i.length; }
   end() { this.ranges.push([this.open, this.buf.i.length]); return this.ranges.length - 1; }
-  mesh(name, material) {
+  /** cell: kaba ağın köşe kümeleme boyu (m). */
+  mesh(name, material, cell = 0.055) {
     const g = toFxGeometry(this.buf); g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(this.si), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(this.sw), 4, true));
     const size = Math.max(4, Math.ceil(Math.sqrt(this.bones * 4) / 4) * 4), m = new Float32Array(size * size * 4), tex = new THREE.DataTexture(m, size, size, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
     const sk = new THREE.Skeleton([]); sk.boneMatrices = m; sk.boneTexture = tex; sk.update = () => {};
     const mesh = new THREE.SkinnedMesh(g, material); mesh.name = name; mesh.bind(sk, I); mesh.bindMode = 'detached'; mesh.frustumCulled = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); mesh.raycast = () => {}; mesh.boneData = m; 
-    // Görünmeyen canlıların üçgenleri hiç gönderilmez: görünen aralıklar indeks tamponuna sıkıştırılır.
-    const all = g.index.array.slice(), ranges = this.ranges, shown = new Uint8Array(ranges.length).fill(1); let dirty = false; g.index.setUsage(THREE.DynamicDrawUsage);
-    mesh.show = (id, on) => { const v = on ? 1 : 0; if (shown[id] !== v) { shown[id] = v; dirty = true; } }; mesh.shown = shown;
+    // Dizin tamponu her değişimde yeniden dizilir: [yakındakilerin ayrıntılı ağı | uzaktakilerin kaba ağı | yakındakilerin kaba ağı (yalnız gölge)].
+    // Görünmeyen canlının üçgeni hiç gönderilmez; uzak gölge haritası seyrek tazelendiğinden orada hareketli gölge yoktur.
+    const all = g.index.array.slice(), pos = this.buf.p, tone = v => this.si[v * 4] * 512 + (C[v * 3] * 7.9 | 0) * 64 + (C[v * 3 + 1] * 7.9 | 0) * 8 + (C[v * 3 + 2] * 7.9 | 0), C = this.buf.c.map(q => Math.min(1, Math.sqrt(Math.max(0, q))));
+    const ranges = this.ranges, far = ranges.map(([a, b]) => clusterIndex(pos, all.subarray(a, b), cell, tone)), shown = new Uint8Array(ranges.length).fill(1), out = new all.constructor(all.length + far.reduce((n, f) => n + f.length, 0)), attr = new THREE.BufferAttribute(out, 1).setUsage(THREE.DynamicDrawUsage); let dirty = true, main = 0, dark = 0; g.setIndex(attr);
+    /** on: görünür mü; coarse: kaba ağ yeter mi. */
+    mesh.show = (id, on, coarse = false) => { const v = on ? (coarse ? 2 : 1) : 0; if (shown[id] !== v) { shown[id] = v; dirty = true; } }; mesh.shown = shown; mesh.tris = all.length / 3;
     mesh.commit = () => {
-      tex.needsUpdate = true; if (!dirty) return; dirty = false; let n = 0; const out = g.index.array; for (let k = 0; k < ranges.length; k++) if (shown[k]) { const [a, b] = ranges[k]; for (let i = a; i < b; i++) out[n++] = all[i]; }
-      g.index.clearUpdateRanges(); g.index.addUpdateRange(0, n); g.index.needsUpdate = true; g.setDrawRange(0, n); mesh.visible = n > 0;
+      tex.needsUpdate = true; if (!dirty) return; dirty = false; let n = 0; const put = (src, a, b) => { for (let i = a; i < b; i++) out[n++] = src[i]; };
+      for (let k = 0; k < ranges.length; k++) if (shown[k] === 1) put(all, ranges[k][0], ranges[k][1]); for (let k = 0; k < ranges.length; k++) if (shown[k] === 2) put(far[k], 0, far[k].length); main = n;
+      for (let k = 0; k < ranges.length; k++) if (shown[k] === 1) put(far[k], 0, far[k].length); dark = n - main; attr.clearUpdateRanges(); attr.addUpdateRange(0, n); attr.needsUpdate = true; g.setDrawRange(0, main); mesh.visible = main > 0;
     };
+    mesh.onBeforeShadow = (r, o, cam, sc) => g.setDrawRange(main, sc.userData.uzak ? 0 : dark); mesh.onAfterShadow = () => g.setDrawRange(0, main); mesh.commit();
     this.buf = this.si = this.sw = null; return mesh;
   }
 }

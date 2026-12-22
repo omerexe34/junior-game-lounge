@@ -10,13 +10,13 @@ import { createNature } from './nature.js';
 /** Dağ, taş ocağı bike park ve zeytinlik. Sözleşme: docs/MIMARI.md "Dünya modülleri". */
 export const plan = () => fieldPlan();
 export function build(shared) {
-  const batch = new WideBatch(), detail = new WideBatch(112, 170), ctx = { ...shared, batch }, { ground } = ctx, f = mountainField(), W = new Wood({ batch: detail, ground: shared.ground }), terr = (x, z) => ground.terrainY(x, z);
+  const batch = new WideBatch({ low: 160, mid: 128 }[shared.quality?.level]), detail = new WideBatch(80, { low: 110, mid: 140 }[shared.quality?.level] || 170), ctx = { ...shared, batch }, { ground } = ctx, f = mountainField(), W = new Wood({ batch: detail, ground: shared.ground }), terr = (x, z) => ground.terrainY(x, z);
   buildTrails(ctx, W, f);
   for (const c of f.cliffs) { // teras duvarları ve ocak basamakları
     const q = c.kind === 'quarry', o = { x: (c.x0 + c.x1) / 2, z: (c.z0 + c.z1) / 2, w: c.x1 - c.x0, d: c.z1 - c.z0, y0: c.lo - 1, y1: c.hi + 0.04 }; batch.box({ ...o, mat: q ? 'rock' : 'stoneWall', top: q ? 'rock' : 'grass', color: q ? '#ffeab8' : '#fff', topColor: q ? '#ffe6b0' : '#fff3c4' }); ground.addBox({ ...o, mat: 'stone' });
   }
   buildSummit(ctx, W, terr); buildPark(ctx, W, terr); buildOlives(ctx, W, terr);
   const nature = createNature({ ...ctx, batch: detail, keep: [...SUMMIT_KEEP, ...PARK_KEEP, ...OLIVE_KEEP] });
-  if (typeof document !== 'undefined') { batch.flush(ctx.scene, ctx.mats).name = 'statik-dag'; detail.flush(ctx.scene, ctx.mats).name = 'ayrinti-dag'; }
-  return { ...mountainData(ground), nature, update(dt, view) { nature.update(dt, view); if (view?.camera) detail.cull(view.camera.position); } };
+  if (typeof document !== 'undefined') { batch.flush(ctx.scene, ctx.mats, ctx.quality).name = 'statik-dag'; detail.flush(ctx.scene, ctx.mats, ctx.quality).name = 'ayrinti-dag'; }
+  return { ...mountainData(ground), nature, update(dt, view) { nature.update(dt, view); if (view?.camera) { batch.lod.update(view.camera.position); detail.lod.update(view.camera.position); } } };
 }

@@ -76,3 +76,23 @@ test('kapana kısılma yok: her boş hücreden dükkâna yürünür', () => {
   assert.deepEqual(isles, []);
 });
 void LEVEL; void ROAD;
+
+/** Çizilen üst yüzeylerle çarpışma karşılaştırması: havada duran ya da görünmez zemin olmasın. */
+test('çizim çarpışmayla örtüşür: bozuk üçgen, havada halka, görünmez basamak yok', () => {
+  const { batch } = buildHeadless(), bad = []; let steps = 0;
+  for (const b of batch.bins.values()) for (let i = 0; i < b.i.length; i += 3) {
+    const [p, q, r] = [0, 1, 2].map(k => b.i[i + k] * 3), P = b.p, N = b.n, x = (P[p] + P[q] + P[r]) / 3, y = (P[p + 1] + P[q + 1] + P[r + 1]) / 3, z = (P[p + 2] + P[q + 2] + P[r + 2]) / 3;
+    if (Math.hypot(N[p], N[p + 1], N[p + 2]) < 0.5) bad.push(`normalsiz ${b.mat} ${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}`);
+    const area = Math.abs((P[q] - P[p]) * (P[r + 2] - P[p + 2]) - (P[r] - P[p]) * (P[q + 2] - P[p + 2])) / 2; if (N[p + 1] < 0.99 || area < 0.15 || !['step', 'cobble'].includes(b.mat) || Math.max(P[p + 1], P[q + 1], P[r + 1]) - y > 0.01) continue;
+    const g = ground.height(x, z, y + 0.3); if (b.mat === 'step') steps++; if (y - g > 0.13 || (b.mat === 'step' && g - y > 0.13)) bad.push(`${b.mat} ${x.toFixed(1)},${z.toFixed(1)} çizim ${y.toFixed(2)} zemin ${g.toFixed(2)}`);
+  }
+  assert.ok(steps > 1000, 'basamak üçgeni ' + steps); assert.deepEqual(bad.slice(0, 12), []);
+});
+test('yol kaplamasını arazi delmez', () => {
+  const { ground: g, batch } = buildHeadless(), bad = [];
+  for (const b of batch.bins.values()) if (['asphalt', 'cobble'].includes(b.mat)) for (let i = 0; i < b.i.length; i += 3) {
+    const v = [0, 1, 2].map(k => b.i[i + k] * 3), P = b.p; if (b.n[v[0] + 1] < 0.9) continue;
+    for (const w of [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0.5, 0, 0.5], [0, 0.5, 0.5]]) { const [x, y, z] = [0, 1, 2].map(k => P[v[0] + k] * w[0] + P[v[1] + k] * w[1] + P[v[2] + k] * w[2]), t = g.terrainY(x, z) - y; if (t > 0.05) bad.push(`${b.mat} ${x.toFixed(1)},${z.toFixed(1)} +${t.toFixed(2)}`); }
+  }
+  assert.deepEqual(bad, []);
+});

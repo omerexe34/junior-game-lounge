@@ -33,14 +33,17 @@ const chestW = q => blend([[B.chest, 1]], upperW(q), 0.35);
 export function buildArmor(M, item, field) {
   const H = M.hard, S = M.soft, a = rgb(item.colors[0]), b = rgb(item.colors[1]), dk = rgb('#101113'), web = rgb('#17181b'), foam = rgb('#2b2e33'), suit = item.style === 'suit';
   // file iç yelek: plakaların altından taşan ince kenar
-  const half = v => 30 + 22 * smooth(0, 0.35, v) - 13 * smooth(0.62, 1, v);
+  const half = v => 33 + 13 * smooth(0, 0.6, v) - 4 * smooth(0.8, 1, v), low = rgb(item.colors[0], 0.8);
   plate(S, field, { f0: v => -half(v) - 3.5, f1: v => half(v) + 3.5, y0: 1.108, y1: 1.418, nu: 12, nv: 8, off: k(0.0065), c: foam, w: chestW, back: dk });
-  plate(H, field, { f0: v => -half(v), f1: half, y0: 1.118, y1: 1.41, nu: 16, nv: 12, off: (u, v) => 0.012 + 0.009 * dome(u, v, 0.12) + 0.003 * gauss(Math.abs(u - 0.5) - 0.3, 0.05), c: a, w: chestW, back: dk, rim: 0.013,
-    skip: (i, j) => { const u = Math.abs((i + 0.5) / 16 - 0.5) * 2; return (j === 2 || j === 4 || j === 6) && u > 0.38 && u < 0.76; } });
-  // üst orta kalkan ve karın dilimleri
-  const mid = v => 9 + 17 * smooth(0.0, 0.8, v);
-  plate(H, field, { f0: v => -mid(v), f1: mid, y0: 1.262, y1: 1.398, nu: 10, nv: 8, off: (u, v) => 0.021 + 0.008 * dome(u, v, 0.2), c: b, w: chestW, back: dk, curve: (u) => -0.028 * (1 - Math.abs(u - 0.5) * 2), skip: (i, j) => (j === 3 || j === 5) && i > 1 && i < 8 && i !== 4 && i !== 5 });
-  for (let n = 0; n < 3; n++) plate(H, field, { f0: k(-15 + n * 1.5), f1: k(15 - n * 1.5), y0: 1.134 + (2 - n) * 0.037, y1: 1.166 + (2 - n) * 0.037, nu: 8, nv: 3, off: (u, v) => 0.017 + 0.007 * dome(u, v, 0.3), c: a, w: chestW, back: dk });
+  // tek parça geniş göğüs kalkanı: köprücük kemiğine kadar çıkar, yanları kaburgaya sarar; düz yüzey, kenar pahı, yatay hava yarıkları
+  const HU = v => 36 + 8 * smooth(0, 0.55, v) - 3 * smooth(0.75, 1, v);
+  plate(H, field, { f0: v => -HU(v), f1: HU, y0: 1.24, y1: 1.412, nu: 20, nv: 9, c: a, w: chestW, back: dk, rim: 0.014, curve: (u, v) => { const t = Math.abs(u - 0.5) * 2; return 0.018 * t * t * smooth(0.5, 1, v) + 0.014 * t * t * smooth(0.5, 0, v); },
+    off: (u, v) => { const t = Math.abs(u - 0.5) * 2; return 0.0135 + 0.006 * dome(u, v, 0.09) + 0.005 * smooth(0.3, 0.36, t) * smooth(0.95, 0.88, t) * smooth(0.1, 0.18, v) * smooth(0.95, 0.86, v); },
+    skip: (q, r) => { const t = q < 10 ? 9 - q : q - 10; return (r === 2 || r === 4 || r === 6) && t >= 4 && t <= (r === 6 ? 6 : 7); } });
+  // iman tahtası çubuğu, yanlarda ince kemer yuvası
+  plate(H, field, { f0: v => -4 - 5 * v, f1: v => 4 + 5 * v, y0: 1.262, y1: 1.384, nu: 4, nv: 4, off: (u, v) => 0.0235 + 0.005 * dome(u, v, 0.35), c: b, w: chestW, back: dk, rim: 0.012 });
+  // karın: birbirinin üstüne binen üç eklemli dilim
+  for (let n = 0; n < 3; n++) { const w = 33 - n * 2.5; plate(H, field, { f0: v => -w - 2 * v, f1: v => w + 2 * v, y0: 1.122 + (2 - n) * 0.04, y1: 1.158 + (2 - n) * 0.04, nu: 10, nv: 3, curve: u => -0.012 * (1 - Math.pow(Math.abs(u - 0.5) * 2, 1.5)), off: (u, v) => 0.0135 - n * 0.0012 + 0.008 * dome(u, v, 0.28), c: low, w: chestW, back: dk, rim: 0.011, skip: (q, r) => r === 1 && (q === 2 || q === 7) }); }
   // sırt: köpük taban, plaka, omurga dilimleri
   const bh = v => 24 + 18 * smooth(0, 0.5, v) - 8 * smooth(0.75, 1, v);
   plate(S, field, { f0: v => 180 - bh(v) - 4, f1: v => 180 + bh(v) + 4, y0: 1.055, y1: 1.428, nu: 12, nv: 9, off: k(0.0065), c: foam, w: chestW, back: dk });
@@ -48,13 +51,13 @@ export function buildArmor(M, item, field) {
   // askılar: omuz üstünden ve yanlardan
   const arc = (Bd, x0, x1, off, c, a0, a1, n, rim, w = q => blend(chestW(q), upperW(q), 0.6)) => { const o = V(), d = V(), g = V(); Bd.grid(3, n, (i, j) => { const x = lerp(x0, x1, i / 3), t = lerp(a0, a1, j / n) * DEG; o.set(x, 1.34, -0.018); d.set(0, Math.sin(t), Math.cos(t)); const q = d.clone().multiplyScalar(cast(field, o, d, 0.25)).add(o); gradient(field, q.x, q.y, q.z, g); return { p: q.clone().addScaledVector(g, off), c, w: w(q), u: WHITE[0], v: WHITE[1] }; }, { flip: false, rim: { d: rim, c: dk } }); };
   for (const side of [0, 1]) {
-    H.side = S.side = side; arc(S, 0.082, 0.122, 0.0075, web, 26, 152, 12, 0.006); if (!suit) arc(H, 0.074, 0.13, 0.013, a, 62, 122, 8, 0.009);
+    H.side = S.side = side; arc(S, 0.072, 0.132, 0.0065, foam, 26, 152, 12, 0.005); if (!suit) arc(H, 0.079, 0.125, 0.0115, a, 38, 132, 12, 0.005);
     for (const y of [1.135, 1.2]) plate(S, field, { f0: k(38), f1: k(150), y0: y, y1: y + 0.028, nu: 9, nv: 1, off: k(0.0055), c: web, w: chestW, back: dk, rim: 0.005 });
     for (const y of [1.149, 1.214]) { const o = V(0, y, 0), d = V(Math.sin(68 * DEG), 0, Math.cos(68 * DEG)), p = d.clone().multiplyScalar(cast(field, o, d, 0.3) + 0.008).add(o), t = V(d.z, 0, -d.x); H.box(p, t.multiplyScalar(0.013), V(0, 0.017, 0), d.clone().multiplyScalar(0.003), b, chestW(p)); }
     if (suit) {
       const arm = { at: armAt, frame: armFrame, back: dk }, sh = [[B.shoulder, 0.55], [B.arm, 0.45]];
       for (let n = 0; n < 3; n++) limbPlate(H, field, { ...arm, s0: -0.055 + n * 0.052, s1: 0.012 + n * 0.052, f0: v => 0.02 + n * 0.012 - 0.0 * v, f1: v => 0.5 - n * 0.012, nu: 9, nv: 4, off: (u, v) => 0.017 - n * 0.0025 + 0.008 * dome(u, v, 0.35), c: n === 1 ? b : a, w: n ? sh : [[B.shoulder, 0.6], [B.clav, 0.4]], rim: 0.012 });
-      limbPlate(S, field, { ...arm, s0: 0.16, s1: 0.45, f0: k(0), f1: k(1), closed: true, nu: 10, nv: 6, off: k(0.0045), c: foam, w: (q, s) => limbArm(s), rim: 0.004 });
+      limbPlate(S, field, { ...arm, s0: 0.16, s1: 0.45, f0: k(0), f1: k(1), closed: true, nu: 12, nv: 7, off: k(0.0085), c: foam, w: (q, s) => limbArm(s), rim: 0.004 });
       limbPlate(H, field, { ...arm, s0: 0.225, s1: 0.335, f0: v => 0.5 - 0.17 * Math.sin(Math.PI * (0.16 + 0.68 * v)), f1: v => 0.5 + 0.17 * Math.sin(Math.PI * (0.16 + 0.68 * v)), nu: 7, nv: 6, off: (u, v) => 0.012 + 0.018 * Math.pow(dome(u, v, 0.5), 0.8), c: a, w: [[B.elbow, 1]], rim: 0.012 });
       limbPlate(H, field, { ...arm, s0: 0.35, s1: 0.455, f0: v => 0.27 + 0.03 * v, f1: v => 0.6 - 0.04 * v, nu: 6, nv: 5, off: (u, v) => 0.010 + 0.007 * dome(u, v, 0.3), c: b, w: [[B.fore, 0.6], [B.twist, 0.4]], rim: 0.008 });
     }
@@ -89,7 +92,7 @@ export function buildPads(M, item, field, bare) {
 /** lod=1: zırh ve dizliğin iki-üç parçalık hali. */
 export function buildSimpleArmor(W, item, field) {
   const a = rgb(item.colors[0]), b = rgb(item.colors[1]), o = { nu: 5, nv: 3, off: k(0.016), w: chestW, back: a };
-  plate(W, field, { ...o, f0: v => -32 - 14 * v, f1: v => 32 + 14 * v, y0: 1.12, y1: 1.4, c: a }); plate(W, field, { ...o, f0: v => 150 - 8 * v, f1: v => 210 + 8 * v, y0: 1.08, y1: 1.41, c: a }); plate(W, field, { ...o, nu: 2, nv: 2, f0: v => -8 - 14 * v, f1: v => 8 + 14 * v, off: k(0.022), y0: 1.24, y1: 1.39, c: b });
+  plate(W, field, { ...o, f0: v => -32 - 14 * v, f1: v => 32 + 14 * v, y0: 1.12, y1: 1.4, c: a }); plate(W, field, { ...o, f0: v => 150 - 8 * v, f1: v => 210 + 8 * v, y0: 1.08, y1: 1.41, c: a }); plate(W, field, { ...o, nu: 2, nv: 2, f0: k(-4), f1: k(4), off: k(0.021), y0: 1.235, y1: 1.355, c: b });
   if (item.style === 'suit') for (const side of [0, 1]) { W.side = side; limbPlate(W, field, { at: armAt, frame: armFrame, back: a, s0: -0.05, s1: 0.1, f0: k(0.02), f1: k(0.5), nu: 4, nv: 2, off: k(0.016), c: b, w: [[B.shoulder, 0.6], [B.arm, 0.4]] }); } W.side = 0;
 }
 export function buildSimplePads(W, item, field, bare) {
@@ -113,7 +116,7 @@ export function buildShoes(M, item, { lod = 0 }) {
   for (const side of [0, 1]) {
     S.side = side;
     const loft = (fld, list, c, extra = 0) => S.grid(nu, list.length - 1, (i, j) => {
-      const z = list[j], t = i / nu * Math.PI * 2, end = extra ? 0 : (j === 0 || j === list.length - 1), cy = -0.054; o.set(0.003, cy, z); d.set(Math.sin(t), Math.cos(t), 0); const r = end ? 0 : cast(fld, o, d, 0.1), p = d.clone().multiplyScalar(r).add(o); p.y += spring(z) * smooth(0, -0.05, p.y);
+      const z = list[j], t = i / nu * Math.PI * 2, end = extra ? z > 0 && j === list.length - 1 : (j === 0 || j === list.length - 1), cy = -0.054; o.set(0.003, cy, z); d.set(Math.sin(t), Math.cos(t), 0); const r = end ? 0 : cast(fld, o, d, 0.1), p = d.clone().multiplyScalar(r).add(o); p.y += spring(z) * smooth(0, -0.05, p.y);
       return { p: fp(p), c: typeof c === 'function' ? c(p) : c, w: footW(z), u: WHITE[0], v: WHITE[1] };
     }, { closed: true, flip: true });
     loft(field, zs, a);
@@ -121,7 +124,7 @@ export function buildShoes(M, item, { lod = 0 }) {
     const n = lod ? 10 : 20, rows = lod ? [[0, -0.088, 0], [1, -0.088, 0.001], [1, -0.066, 0.003], [0.8, -0.062, 0]] : [[0, -0.088, 0], [0.86, -0.088, 0], [0.975, -0.0875, 0], [1, -0.084, 0.001], [1, -0.079, 0.002], [1, -0.0785, 0], [1, -0.076, 0.002], [1, -0.067, 0.0025], [0.985, -0.0635, 0], [0.8, -0.063, 0]], lines = lod ? 9 : 4;
     S.grid(n, rows.length - 1, (i, j) => { const t = i / n * Math.PI * 2, [m, y, out] = rows[j]; o.set(0.003, 0, 0.055); d.set(Math.sin(t), 0, Math.cos(t)); let r = cast((x, _, z) => outline(x, z), o, d, 0.2); r = (r + out) * m; const p = d.clone().multiplyScalar(r).add(o); p.y = y + spring(p.z); return { p: fp(p), c: j === lines + 1 || j < 2 ? solD : sole, w: footW(p.z), u: WHITE[0], v: WHITE[1] }; }, { closed: true });
     if (lod) continue;
-    if (!flat) loft(shoeField(0.0026), [0.14, 0.15, 0.162, 0.174, 0.184, 0.19, 0.1945], b, 1); else if (dh) loft(shoeField(0.0036), [0.118, 0.13, 0.145, 0.16, 0.174, 0.184, 0.19, 0.196], dark, 1); // burun
+    if (!flat) loft(shoeField(0.0026), [0.14, 0.15, 0.162, 0.174, 0.184, 0.1915, 0.1975], b, 1); else if (dh) loft(shoeField(0.0036), [0.118, 0.13, 0.145, 0.16, 0.174, 0.184, 0.1925, 0.1985], dark, 1); // burun
     loft(shoeField(0.0026), [-0.0755, -0.068, -0.056, -0.042], flat ? dark : b, 1); // topuk
     // bilek yakası
     const hy = dh ? 0.05 : 0.014, col = [[-0.03, 0.001], [-0.012, 0.0035], [hy * 0.6, 0.005], [hy - 0.004, 0.006], [hy, 0.0035], [hy - 0.003, -0.002], [hy - 0.03, -0.004]], cf = capsuleField();

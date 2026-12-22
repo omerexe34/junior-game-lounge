@@ -35,7 +35,7 @@ export function createShop(ctx, name) {
   function card(i) {
     const own = ctx.store.owned(i.id), on = L()[slot] === i.id, lock = !own && locked(i);
     const tag = on ? h('span.tag.on', null, 'Takılı') : own ? h('span.tag.own', null, 'Senin') : lock ? h('span.tag.lock', null, icon('lock'), 'Seviye ' + i.level) : h('span.tag.price' + (i.price > ctx.store.data.money ? '.poor' : ''), null, tl(i.price));
-    const c = ctx.btn('card' + (lock ? '.locked' : ''), [h('span.thumb', { svg: thumbSVG(i.id) }), h('span.cname', null, i.name), tag], () => select(i.id), { role: 'option', 'aria-selected': i.id === sel, ondblclick: () => main(i) }); c._id = i.id; return c;
+    const c = ctx.btn('card' + (lock ? '.locked' : ''), [h('span.thumb', { svg: thumbSVG(i.id) }), h('span.cname', null, i.name), tag], () => select(i.id), { role: 'option', 'aria-selected': i.id === sel, ondblclick: () => { if (ctx.store.owned(i.id)) main(i); } }); c._id = i.id; return c;
   }
   function main(i) {
     if (L()[slot] === i.id) return;
@@ -51,6 +51,9 @@ export function createShop(ctx, name) {
     cls(info, 'many', keys.length > 3); info.replaceChildren(h('div.what', null, h('h3', null, i.name), i.type && h('span.type', null, i.type), h('p', null, i.desc || '')), bars, h('div.buy', null, why, go));
   }
 
+  // Kartlar yatay şeritken fare tekeri de kaydırsın
+  cards.addEventListener('wheel', e => { if (cards.scrollWidth > cards.clientWidth + 2 && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); cards.scrollLeft += e.deltaY; } }, { passive: false });
+
   // Sahneyi çevir: tek parmak sürükler, iki parmak ya da teker yakınlaştırır
   const ptr = new Map(); let pinch = 0;
   stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; cls(stage, 'used', true); });
@@ -65,5 +68,6 @@ export function createShop(ctx, name) {
   function resize() { const W = innerWidth, H = innerHeight, x = panel.offsetLeft, y = panel.offsetTop; if (!panel.offsetWidth) return; const wide = panel.offsetHeight > H * 0.8; ctx.act('inset', { left: 0, top: 0, right: wide ? W - x : 0, bottom: wide ? 0 : H - y }); }
   ctx.bus.on('money', () => { if (!el.hidden) text(money, tl(ctx.store.data.money)); });
   const sync = () => { resize(); ctx.act('focus', slot); ctx.act('preview', preview()); };
-  return { el, resize, sync, open() { sel = L()[slot]; resize(); setSlot(slot); }, close() { ctx.act('preview', null); } };
+  return { el, resize, sync, /** Dükkân, cebe göre sıradaki koruma parçasını göstererek açılır. */
+    open() { const n = !garage && ctx.missions?.nextBuy, it = n && n.ok && byId[n.id]; resize(); setSlot(it ? it.slot : slot); if (it) select(it.id); }, close() { ctx.act('preview', null); } };
 }

@@ -46,7 +46,7 @@ export function raceRun(ctx, item) {
     update(dt, p, jump) {
       const q = p.pos; onBike = p.mode !== 'walk';
       if (phase !== 'goto' && jump && inPlace(p)) { phase = 'goto'; ghost.hide(); markers.gates(P, 0); }
-      if (phase === 'run' && jump > 25) return ctx.fail('Yarış bırakıldı: ışınlandın');
+      if (phase === 'run' && jump) return ctx.fail('Yarış bırakıldı: ışınlandın'); // yakındaki işarete dönmek de kestirme sayılır
       if (phase === 'goto') { if (inPlace(p)) { phase = 'count'; count = COUNT; t = clock = 0; i = 1; splits = [0]; delta = null; skipped = 0; warned = false; bus.emit('countdown', { n: COUNT }); } }
       else if (phase === 'count') {
         if (!inPlace(p)) { phase = 'goto'; ctx.say('Erken çıkış', 'Takın arkasına dön, geri sayım yeniden başlar', 'bad'); }
@@ -126,7 +126,7 @@ export function deliveryRun(ctx, item) {
     },
     update(dt, p, jump) {
       if (phase === 'goto') { if (flat(p.pos, from) < 6 && Math.abs(p.pos.y - from.y) < 4) { phase = 'run'; markers.target(plan.stops[0]); ctx.say(`${plan.stops.length} paket, ${plan.simit} simit`, 'Düşersen simit eksilir', 'info'); } return; }
-      if (jump > 25) return ctx.fail('Servisle simit taşınmaz'); left -= dt; if (left <= 0) return ctx.fail('Simitler soğudu');
+      if (jump) return ctx.fail('Servisle ya da işaretle simit taşınmaz'); left -= dt; if (left <= 0) return ctx.fail('Simitler soğudu');
       const s = plan.stops[k], near = flat(p.pos, s) < 4.5 && Math.abs(p.pos.y - s.y) < 3.5 && p.mode !== 'crash'; slow = near && Math.abs(p.speed) > 5; if (near && !slow) give(p);
     },
     hud(o) {

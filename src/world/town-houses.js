@@ -31,12 +31,12 @@ export const PLAZAS = [
 ];
 for (const p of PLAZAS) rect(p.x0, p.z0, p.x1, p.z1, p.id);
 
-const segDist = (l, x, z) => { const dx = l[2] - l[0], dz = l[3] - l[1], t = Math.max(0, Math.min(1, ((x - l[0]) * dx + (z - l[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - l[0] - dx * t, z - l[1] - dz * t); };
+const segNear = (l, x, z, r) => { if (x < Math.min(l[0], l[2]) - r || x > Math.max(l[0], l[2]) + r || z < Math.min(l[1], l[3]) - r || z > Math.max(l[1], l[3]) + r) return false; const dx = l[2] - l[0], dz = l[3] - l[1], t = Math.max(0, Math.min(1, ((x - l[0]) * dx + (z - l[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - l[0] - dx * t, z - l[1] - dz * t) < r; };
 /** Bir daire yasak alana değiyor mu? plazas=false: meydan eşyaları için meydan kısıtı aranmaz. */
 export function blocked(x, z, r = 0.5, { plazas = true, houses = null, lane = 0 } = {}) {
   if (roadDist(x, z) < r + 0.5) return 'yol';
   for (const q of rects) if ((plazas || !PLAZA_IDS.has(q.tag)) && x > q.x0 - r && x < q.x1 + r && z > q.z0 - r && z < q.z1 + r) return q.tag;
-  for (const l of lanes) if (segDist(l, x, z) < l[4] + r + lane) return 'hat';
+  for (const l of lanes) if (segNear(l, x, z, l[4] + r + lane)) return 'hat';
   if (houses) for (const h of houses) if (Math.abs(x - h.x) < h.w / 2 + r && Math.abs(z - h.z) < h.d / 2 + r) return 'ev';
   return null;
 }

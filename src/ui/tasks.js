@@ -1,4 +1,5 @@
 import { h, icon, text, tl, num, clock } from './dom.js';
+import { transferBase } from '../game/missions-econ.js';
 import { best, isDone, raceMedal, zoneMedal, MEDALS, MEDAL_NAME, deliveryMissions, activeId, raceStart } from './worldinfo.js';
 
 /** Görev listesi: yarış, transfer, puan bölgesi, teslimat, altın simit. */
@@ -17,7 +18,7 @@ export function createTasks(ctx) {
     }],
     transfer: ['Transferler', 'transfer', () => {
       const L = [...(D().transfers || [])].sort((a, b) => isDone(ctx, a.id) - isDone(ctx, b.id) || a.difficulty - b.difficulty), n = L.filter(t => isDone(ctx, t.id)).length; text(sum, `${n} / ${L.length} yapıldı`);
-      return L.map(t => task('transfer', t.name, t.desc, [h('span.diff', { 'aria-label': 'Zorluk ' + t.difficulty }, [1, 2, 3, 4, 5].map(i => h('i' + (i <= t.difficulty ? '.on' : '')))), h('span', null, isDone(ctx, t.id) ? 'Ödül alındı' : 'Ödül ' + tl(t.reward)), t.minSpeed && h('span', null, `en az ${Math.round(t.minSpeed * 3.6)} km/sa`)], [show({ id: t.id, x: t.from.x, z: t.from.z }), start(t.id, 'Git')], isDone(ctx, t.id)));
+      return L.map(t => task('transfer', t.name, t.desc, [h('span.diff', { 'aria-label': 'Zorluk ' + t.difficulty }, [1, 2, 3, 4, 5].map(i => h('i' + (i <= t.difficulty ? '.on' : '')))), h('span', null, isDone(ctx, t.id) ? 'Ödül alındı' : 'Ödül ' + tl(transferBase(t))), t.minSpeed && h('span', null, `en az ${Math.round(t.minSpeed * 3.6)} km/sa`)], [show({ id: t.id, x: t.from.x, z: t.from.z }), start(t.id, 'Hedef yap')], isDone(ctx, t.id)));
     }],
     score: ['Puan', 'star', () => {
       const L = D().scoreZones || []; text(sum, `${L.filter(z => zoneMedal(z, best(ctx, z.id))).length} / ${L.length} bölgede madalya`);

@@ -1,4 +1,5 @@
 import { rng } from '../core/math.js';
+import { STEP } from './textures.js';
 import { RAMPS, ROADS, CIRCLES, STAIRS, layoutStair, rampY, roadY, covers, cliffs } from './town-plan.js';
 /**
  * Kasabanın taş işçiliği: istinat duvarları, rampalar, yollar, merdivenler, iniş kamaları.
@@ -100,7 +101,7 @@ export function createMasonry({ batch, ground, kit }) {
     batch.quad([x - w, y, z + 0.02], [x + w, y, z + 0.02], [x + w, y + s, z + 0.02], [x - w, y + s, z + 0.02], 'stoneWall', c);
     for (let i = 0; i < n; i++) {
       const a = PI * i / n, b = PI * (i + 1) / n, p = (g, q) => [x + Math.cos(g) * q, y + s + Math.sin(g) * q, z];
-      const A = p(a, w), B = p(b, w); batch.quad([x, y + s, z + 0.02], [A[0], A[1], z + 0.02], [B[0], B[1], z + 0.02], [x, y + s, z + 0.02], 'stoneWall', c, [0, 0, A[0], A[1], B[0], B[1], 0, 0]);
+      const A = p(a, w), B = p(b, w); batch.quad([A[0], A[1], z + 0.02], [B[0], B[1], z + 0.02], [x, y + s, z + 0.02], [x, y + s, z + 0.02], 'stoneWall', c, [A[0], A[1], B[0], B[1], x, y + s, x, y + s]);
       const O = p(a, w + 0.34), Q = p(b, w + 0.34); batch.quad([A[0], A[1], z + 0.08], [O[0], O[1], z + 0.08], [Q[0], Q[1], z + 0.08], [B[0], B[1], z + 0.08], 'marble', i % 2 ? '#ecd9b6' : '#fbeccc');
       batch.quad([B[0], B[1], z + 0.02], [A[0], A[1], z + 0.02], [A[0], A[1], z + 0.08], [B[0], B[1], z + 0.08], 'marble', '#cdb890');
     }
@@ -109,12 +110,23 @@ export function createMasonry({ batch, ground, kit }) {
     for (const { pts, w, mat } of ROADS) for (let s = 0; s < pts.length - 1; s += 6) ribbon(pts, s, Math.min(s + 6, pts.length - 1), w, mat);
     for (const c of CIRCLES) disc(c.x, c.z, c.r, (x, z) => roadY(x, z) + 0.026, 'asphalt', '#fff', 28);
   }
+  /** Şeridin iki satırı arasında arazi sırtı kaplamayı deliyorsa araya satır girer: yol yüzeyinde gri yama kalmasın. */
+  function densify(pts, i0, i1, w) {
+    const out = pts.slice(i0, i0 + 1);
+    for (let i = i0; i < i1; i++) {
+      const a = pts[i], b = pts[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z), nx = (b.z - a.z) / l, nz = -(b.x - a.x) / l; let bump = 0;
+      for (const c of [-w / 2, -w / 3, -w / 6, 0, w / 6, w / 3, w / 2]) { const h = q => ground.height(a.x + (b.x - a.x) * q + nx * c, a.z + (b.z - a.z) * q + nz * c, a.y + (b.y - a.y) * q + 0.5), h0 = h(0), h1 = h(1); for (const q of [0.25, 0.5, 0.75]) bump = Math.max(bump, h(q) - h0 - (h1 - h0) * q); }
+      if (bump > 0.03) { const n = Math.ceil(l / 0.6); for (let k = 1; k < n; k++) out.push({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n, z: a.z + (b.z - a.z) * k / n, up: 0.045 }); out[out.length - n] = { ...out[out.length - n], up: 0.045 }; out.push({ ...b, up: 0.045 }); } else out.push(b);
+    }
+    return out;
+  }
   function ribbon(pts, i0, i1, w, mat) {
-    const cols = [-w / 2, -w / 2 + 0.3, -w / 6, w / 6, w / 2 - 0.3, w / 2], P = [], U = [], D = []; let v = i0 * 3;
+    pts = [pts[Math.max(0, i0 - 1)], ...densify(pts, i0, i1, w), pts[Math.min(pts.length - 1, i1 + 1)]]; const v0 = i0 * 3; i0 = 1; i1 = pts.length - 2;
+    const cols = [-w / 2, -w / 2 + 0.3, -w / 6, w / 6, w / 2 - 0.3, w / 2], P = [], U = [], D = []; let v = v0;
     for (let i = i0; i <= i1; i++) {
       const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z), tx = (b.x - a.x) / l, tz = (b.z - a.z) / l, p = pts[i];
       if (i > i0) v += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z);
-      for (const c of cols) { const x = p.x + tz * c, z = p.z - tx * c; P.push(x, ground.height(x, z, p.y + 0.5) + (mat === 'asphalt' ? 0.034 : 0.02), z); U.push(c, v); }
+      for (const c of cols) { const x = p.x + tz * c, z = p.z - tx * c; P.push(x, ground.height(x, z, p.y + 0.5) + (mat === 'asphalt' ? 0.034 : 0.02) + (p.up || 0), z); U.push(c, v); }
     }
     const n = cols.length, idx = (from, to) => { const I = []; for (let r = 0; r < i1 - i0; r++) for (let c = from; c < to; c++) { const a = r * n + c, b = a + 1, d = a + n, e = d + 1; I.push(a, d, b, b, d, e); } return I; };
     batch.surface(P, idx(1, n - 2), U, mat, mat === 'asphalt' ? '#fff' : '#d9c9ad'); batch.surface(P, [...idx(0, 1), ...idx(n - 2, n - 1)], U, 'marble', '#e9dcc3'); void D;
@@ -126,20 +138,27 @@ export function createMasonry({ batch, ground, kit }) {
   }
 
   // ------------------------------------------------------------------------------------------ merdivenler
-  // [basamak malzemesi, basamak rengi, burun rengi, yan duvar malzemesi, yan duvar rengi]
-  const STYLE = [['cobble', '#f2e2c2', '#fffdf5', 'plaster', KIREC], ['marble', '#d9c49c', '#fff6e4', 'stoneWall', '#fbeacb'], ['marble', '#cfc6b6', '#ffffff', 'plaster', '#fff6e2']];
+  // [basamak dokusu bandı (textures.js STEP), sahanlık rengi, yan duvar malzemesi, yan duvar rengi]
+  const STYLE = [[STEP[2], '#f7ead0', 'plaster', KIREC], [STEP[1], '#fbe6bd', 'stoneWall', '#fbeacb'], [STEP[0], '#f6eedd', 'plaster', '#fff6e2']];
+  /** Mahallelinin boyadığı merdivenler: alınlar sırayla renklenir, basamak üstleri taş kalır. */
+  const BOYALI = { kedili: ['#2d7fc0', '#f4f1e8', '#e0a526', '#c8502b', '#3f8f6a'], dalyan: ['#1747a6', '#1773b8', '#2f9ab0', '#7cc0c4', '#f4f1e8'], bag: ['#c72a78', '#e2788f', '#f4e3c0', '#7fa35a'], gumruk: ['#c8302a', '#f4f1e8'], dar: ['#12a0a8', '#f4f1e8', '#ffc629'] };
+  const rgb = (h, k = 1) => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(v => ((v / 255 + 0.055) / 1.055) ** 2.4 * k); };
+  /** Köşe başına ton taşıyan dörtgen (uv: v bandı ayrı verilir). */
+  const tinted = (a, b, c, d, uv, col) => batch.surface([...a, ...b, ...c, ...d], [0, 1, 2, 0, 2, 3], uv, 'step', '#fff', col.flat());
   function stairs() { STAIRS.forEach((s, i) => stair(s, STYLE[i % 3])); }
-  function stair(s, [treadMat, tread, nose, wallMat, wallCol]) {
+  function stair(s, [band, tread, wallMat, wallCol]) {
+    const paint = BOYALI[s.id]?.map(c => rgb(c, 1.45)), treadMat = 'cobble'; let nth = 0;
     const parts = layoutStair(s), open = (i, side) => s.slot || s.bare === side || (s.open || []).some(o => o[0] === i && o[1] === side);
     parts.forEach((p, i) => {
       const y0 = p.base - 0.6, P = p.kind !== 'fan' ? frame(p.x, p.z, p.yaw) : null, a = p.w / 2, off = a + T / 2;
       if (p.kind === 'flight') {
         ground.addStairs({ x: p.x, z: p.z, w: p.w, d: p.len, y0, yLow: p.yBot, yHigh: p.yTop, steps: p.steps, yaw: p.yaw + PI, mat: 'stone', tag: YOL });
         for (let j = 0; j < p.steps; j++) {
-          const y = p.yTop - j * p.rise, z0 = -p.len / 2 + j * p.run, z1 = z0 + p.run, k = 0.9 + R() * 0.12, tc = shade(tread, k), m = z1 - 0.07;
-          batch.quad(P(-a, y, m), P(a, y, m), P(a, y, z0), P(-a, y, z0), treadMat, tc); batch.quad(P(-a, y, z1), P(a, y, z1), P(a, y, m), P(-a, y, m), 'marble', nose);
-          batch.quad(P(-a, y - 0.05, z1), P(a, y - 0.05, z1), P(a, y, z1), P(-a, y, z1), 'marble', nose); batch.quad(P(-a, y - p.rise, z1), P(a, y - p.rise, z1), P(a, y - 0.05, z1), P(-a, y - 0.05, z1), 'marble', shade(tread, 0.62));
-          for (const e of [1, -1]) if (open(i, e > 0 ? 'L' : 'R') && !s.slot) { const A = P(e * a, y0, e > 0 ? z1 : z0), B = P(e * a, y0, e > 0 ? z0 : z1); batch.quad(A, B, [B[0], y, B[2]], [A[0], y, A[2]], 'stoneWall', wallCol); }
+          // Basamak iki dörtgenle ortadan bölünür: ortası tekerlek ve ayakla aşınıp açılmış, duvar dipleri kirli
+          const y = p.yTop - j * p.rise, z0 = -p.len / 2 + j * p.run, z1 = z0 + p.run, k = 0.88 + R() * 0.2, u = R() * 2.4, [t0, t1] = band.tread, [r0, r1] = band.riser, e = [k * 0.66, k * 0.64, k * 0.6], m = [k * 1.12, k * 1.11, k * 1.07], n = nth++, q = paint ? paint[n % paint.length] : [k * 1.02, k, k * 0.96], g = q.map(v => v * 0.72);
+          tinted(P(-a, y, z1), P(0, y, z1), P(0, y, z0), P(-a, y, z0), [u - a, t0, u, t0, u, t1, u - a, t1], [e, m, m, e]); tinted(P(0, y, z1), P(a, y, z1), P(a, y, z0), P(0, y, z0), [u, t0, u + a, t0, u + a, t1, u, t1], [m, e, e, m]);
+          tinted(P(-a, y - p.rise, z1), P(a, y - p.rise, z1), P(a, y, z1), P(-a, y, z1), [u - a, r0, u + a, r0, u + a, r1, u - a, r1], [g, g, q, q]);
+          for (const h of [1, -1]) if (open(i, h > 0 ? 'L' : 'R') && !s.slot) { const A = P(h * a, y0, h > 0 ? z1 : z0), B = P(h * a, y0, h > 0 ? z0 : z1); batch.quad(A, B, [B[0], y, B[2]], [A[0], y, A[2]], 'stoneWall', wallCol); }
         }
         if (i === 0) batch.quad(P(a, y0, -p.len / 2), P(-a, y0, -p.len / 2), P(-a, p.yTop, -p.len / 2), P(a, p.yTop, -p.len / 2), 'stoneWall', wallCol);
         for (const e of [1, -1]) if (!open(i, e > 0 ? 'L' : 'R')) { const c = P(e * off, 0, 0); slopedWall({ x: c[0], z: c[2], yaw: p.yaw, w: T, d: p.len, y0, ya: p.yTop + 0.5, yb: p.yBot + 0.5, mat: wallMat, color: wallCol }); }

@@ -13,7 +13,7 @@ export const PLAZA = { x: 0, z: -166, y: 56.2, r: 13 };
 const MATS = ['', 'trail', 'dirt', 'gravel', 'rock', 'grass'];
 const zones = [
   { id: 'mountain', x0: -300, x1: 300, z0: -560, z1: -136 },
-  { id: 'park', x0: 136, x1: 302, z0: -134, z1: 48 },
+  { id: 'park', x0: 136, x1: 314, z0: -134, z1: 48 },
   { id: 'olives', x0: -310, x1: -150, z0: -134, z1: 180 },
 ];
 const inside = (b, x, z) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
@@ -43,14 +43,17 @@ function build() {
     // Yakın hat son sözü söyler: kenardan uzaklaştıkça serbest kalan bir yükseklik bandı
     hits.sort((a, b) => b.dd - a.dd);
     for (const h of hits) { const n = clamp(y, h.ys - 0.62 * h.dd, h.ys + 0.8 * h.dd + (h.dd > 0.5 ? 0.1 : 0)); if (Math.abs(n - y) > 0.12) F[i] = 1; y = n; }
-    if (hits.length) { const h = hits[hits.length - 1]; if (h.dd < 0.2) m = h.road ? 3 : 1; else if (h.dd < 1.6 + noise2(x * 0.3, z * 0.3) * 1.8) m = h.road ? 3 : 2; }
+    if (hits.length) { const h = hits[hits.length - 1]; if (h.dd < 0.2) m = h.road ? 3 : 1; else if (h.dd < Math.max(1.6, Math.min(3.8, (h.ys - y) * 0.95 + 0.3) + 0.9) + noise2(x * 0.3, z * 0.3) * 1.8) m = h.road ? 3 : 2; }
     if (!m && zn.id === 'mountain' && fbm2(x * 0.03 + 9, z * 0.03, 3) > 0.62) m = 2;
     H[i] = y; M[i] = m;
   }
   const f = { H, M, D, F, trails, zones, meshes: [], cliffs: [] };
   // Şeritlerin altında kal: düğümler yalnızca indirilir, bu yüzden tek geçiş yeterlidir
   for (const T of trails) for (const p of T.parts) { if (p.kind === 'none') continue; const m = mainMesh(T, p); f.meshes.push(m); sink(H, m, p.deck ? Math.min(0.3, p.deck.clear) : 0.08); }
-  f.cliffs = cliffs(H, F, D); return f;
+  f.cliffs = cliffs(H, F, D);
+  // Ocak basamaklarının kırığında çakıl kaplama uzayıp beyaz testere gibi görünüyordu: dik hücreler toprak
+  for (let j = (-126 - BOUNDS.z0) / CELL; j < (32 - BOUNDS.z0) / CELL; j++) for (let i = (150 - BOUNDS.x0) / CELL; i < (240 - BOUNDS.x0) / CELL; i++) { const q = j * NX + i; if (M[q] === 3 && D[q] > 0.3) { let a = 1e9, b = -1e9; for (const o of [-NX, -1, 0, 1, NX]) { a = Math.min(a, H[q + o]); b = Math.max(b, H[q + o]); } if (b - a > 1.1) M[q] = 2; } }
+  return f;
 }
 /** Bir noktada arazi y'nin üstüne çıkıyorsa o üçgenin üç düğümünü indirir. */
 function press(H, x, z, y) {
@@ -79,7 +82,10 @@ function cliffs(H, F, D) {
     }
     close();
   }
-  return out;
+  // Tek başına kalan taş küpler havada durur gibi görünür: 12 m'den kısa kopuk öbekler ve doğu artık tepesinin küpleri çizilmez
+  const near = (a, b) => b.x0 <= a.x1 && b.x1 >= a.x0 && Math.abs(b.z0 - a.z0) <= CELL, Q = out.filter(c => c.kind === 'quarry' && c.x0 < 280), seen = new Set(), keep = new Set();
+  for (const c of Q) { if (seen.has(c)) continue; const g = [c]; seen.add(c); for (const a of g) for (const b of Q) if (!seen.has(b) && near(a, b)) { seen.add(b); g.push(b); } if (g.reduce((n, a) => n + a.x1 - a.x0, 0) >= 12) g.forEach(a => keep.add(a)); }
+  return out.filter(c => c.kind !== 'quarry' || keep.has(c));
 }
 export const fieldIndex = (x, z) => Math.round((z - BOUNDS.z0) / CELL) * NX + Math.round((x - BOUNDS.x0) / CELL);
 /** Düğüm yüksekliği; düğüm dışı noktada terrain ile aynı üçgen bölünmesi. */

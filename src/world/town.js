@@ -23,15 +23,7 @@ function openings(houses) {
   return out;
 }
 
-/** Kasaba 64 m yerine 2x4 (ağır) ve 2x2 (hafif malzeme) büyük parçaya bölünür: çizim çağrısı üçte bire iner. */
-const HEAVY = new Set(['stoneWall', 'plaster', 'cobble', 'marble', 'roofTile']);
-function coarse(batch, run) {
-  const own = batch._bin; batch._bin = (mat, x, z, noShadow) => own.call(batch, mat, x < -4 ? -60 : 60, HEAVY.has(mat) ? (z < -56 ? -90 : z < 20 ? -30 : z < 96 ? 60 : 140) : z < 20 ? -30 : 60, noShadow);
-  try { return run(); } finally { delete batch._bin; }
-}
-
-export const build = ctx => coarse(ctx.batch, () => raise(ctx));
-function raise(ctx) {
+export function build(ctx) {
   const { ground, kit } = ctx, M = createMasonry(ctx), houses = planHouses(), cuts = openings(houses);
   M.terraces(cuts); M.ramps(cuts); M.stairs();
   for (const q of houses) { const h = q.side ? { ...q, w: q.d, d: q.w } : q; kit.house(h.flat ? { ...h, parapet: 0, props: false, balcony: false, cumba: false, seed: h.seed ?? Math.abs(Math.round(h.x * 3 + h.z)) } : { seed: 5, ...h }); }

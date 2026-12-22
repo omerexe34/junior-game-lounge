@@ -1,9 +1,9 @@
-import { TUTORIAL, milestones } from './missions-data.js';
+import { TUTORIAL, SHOPPING, milestones } from './missions-data.js';
 import { RACE_PAY, SIMIT_PAY, ZONE_PAY, chainPay, comboFatigue, comboPay, comboXp, levelGift, raceMedal, raceScale, simitPay, transferBase, transferPay, transferXp, zoneMedal } from './missions-econ.js';
 import { raceRun, zoneRun, deliveryRun, transferRun, behindGate } from './missions-modes.js';
 import { createGhostView } from './missions-ghost.js';
 import { createMarkers } from './markers.js';
-import { byId, ITEMS } from '../data/catalog.js';
+import { byId } from '../data/catalog.js';
 import { lira } from './store.js';
 
 const RUNS = { race: raceRun, zone: zoneRun, delivery: deliveryRun, transfer: transferRun };
@@ -20,10 +20,10 @@ export function inBox(b, p, pad = 0.9, dy = 1.2) {
  * Görevler, ödüller, öğretici ve dünya içi işaretler. scene verilmezse görselsiz çalışır (testler).
  * Sözleşmedeki API'ye ek: startPoint(id), setTouch(bool), skipTutorial(), nextGoal, tutorial, milestones(), markers.
  */
-export function createMissions({ scene = null, world, ground, store, bus, touch = globalThis.matchMedia?.('(hover: none) and (pointer: coarse)').matches ?? false }) {
+export function createMissions({ scene = null, world, ground, store, bus, quality = null, touch = globalThis.matchMedia?.('(hover: none) and (pointer: coarse)').matches ?? false }) {
   const D = store.data, W = { transfers: world.transfers || [], races: (world.races || []).filter(r => r.points?.length > 1), zones: world.scoreZones || [], deliveries: world.deliveries || [], simit: world.simit || [], places: world.places || {}, stops: world.shuttleStops || [] };
   const baker = W.places.simitci || W.places.cafe || W.deliveries[0] || null;
-  const markers = scene ? createMarkers({ scene, ground, ...W, simitci: W.deliveries.length > 1 ? baker : null }) : NO_MARKERS, ghost = scene ? createGhostView(scene) : NO_GHOST;
+  const markers = scene ? createMarkers({ scene, ground, quality, ...W, simitci: W.deliveries.length > 1 ? baker : null }) : NO_MARKERS, ghost = scene ? createGhostView(scene) : NO_GHOST;
   // Simidin gerçek yüksekliği (işaretler yere yakın olanları kaldırır)
   const simit = markers.simit || W.simit.map(s => ({ x: s.x, y: s.y - ground.height(s.x, s.z, s.y + 0.5) < 0.7 ? s.y + 0.95 : s.y, z: s.z }));
 
@@ -42,7 +42,7 @@ export function createMissions({ scene = null, world, ground, store, bus, touch 
 
   /* ---- Ortak durum ---- */
   const last = { x: 0, y: 0, z: 0, set: false }, C = { pedal: 0, brake: 0, stairs: 0, hops: 0, tricks: 0, transfers: 0, shop: 0, bought: 0 }, tally = { transfers: 0, raceMedals: 0, raceGold: 0, zoneMedals: 0, simit: 0 };
-  let run = null, player = null, time = 0, traveled = false, slowT = 0, blipT = 0, blipDirty = true, isTouch = !!touch, goal = null, goalT = 0, stepT = 0, shopSeen = false;
+  let run = null, player = null, time = 0, traveled = false, slowT = 0, blipT = 0, blipDirty = true, isTouch = !!touch, goal = null, goalT = 0, stepT = 0, shopSeen = null;
   const chain = { ids: [], t: 0 }, banked = [], goals = milestones({ transfers: W.transfers.length, races: W.races.length, zones: W.zones.length, simit: simit.length });
   const say = (text, sub, kind = 'info') => bus.emit('toast', { text, sub: sub || undefined, kind });
   const pay = (money, xp, why) => { if (money) store.money(money, why); if (xp) store.xp(xp); };
@@ -104,8 +104,8 @@ export function createMissions({ scene = null, world, ground, store, bus, touch 
   bus.on('respawn', e => { if (e?.travel) traveled = true; run?.on?.('respawn', e); });
   bus.on('buy', () => { C.bought = 1; check(); }); bus.on('equip', () => { slowT = 0; });
   bus.on('level', e => { const g = levelGift(e.level); store.money(g, `Seviye ${e.level} sponsor zarfı`); goalT = 0; });
-  bus.on('ui-open', e => { if (e?.screen === 'shop') { C.shop = 1; shopSeen = true; } });
-  bus.on('reset', () => { if (run) close(); for (const k in C) C[k] = 0; chain.ids.length = 0; banked.length = 0; shopSeen = false; stepT = 0; syncWorld(); });
+  bus.on('ui-open', e => { if (e?.screen === 'shop') { C.shop = 1; shopSeen = nextBuy()?.id; } });
+  bus.on('reset', () => { if (run) close(); for (const k in C) C[k] = 0; chain.ids.length = 0; banked.length = 0; shopSeen = null; stepT = 0; syncWorld(); });
 
   /* ---- Altın simit ---- */
   function collect(p) {
@@ -146,11 +146,15 @@ export function createMissions({ scene = null, world, ground, store, bus, touch 
   const spotStairs = (ground.solids || []).reduce((b, s) => { if (s.kind !== 2 || s.yHigh - s.yLow < 1.5 || s.hw < 1) return b; const o = { x: s.x + s.s * (s.hd + 1), y: s.yHigh, z: s.z + s.c * (s.hd + 1) }; o.k = distTo(o, spawn); return !b || o.k < b.k ? o : b; }, null);
 
   /* ---- Sıradaki hedef ---- */
+  /** Kumbara: koruma takımı, sonra büyük bisikletler. {id, name, ok, note} ya da null */
+  function nextBuy() {
+    const s = SHOPPING.find(q => !q.has(D)); if (!s) return null; const it = byId[s.id], c = store.canBuy(it.id);
+    return { id: it.id, name: it.name, ok: c.ok, note: c.ok ? `${it.name} artık cebine göre` : c.code === 'money' || it.price > D.money ? `${it.name} için ${lira(it.price - D.money)} kaldı` : `${it.name} ${it.level}. seviyede açılır` };
+  }
   function pickGoal(p) {
     const P = p.pos, G = { title: 'Sıradaki hedef', sub: '', x: null, y: null, z: null, id: null, kind: null }; let best = 1e9;
     const offer = (it, cost, sub) => { cost += Math.hypot(it.x - P.x, it.z - P.z) + 2.5 * Math.max(0, it.y - P.y); if (cost < best) { best = cost; G.sub = sub; G.x = it.x; G.y = it.y; G.z = it.z; G.id = it.id; G.kind = it.kind; } };
-    const bike = !shopSeen && W.places.shop && ITEMS.filter(i => i.slot === 'bike' && i.price > byId[D.loadout.bike].price && !store.owned(i.id) && store.canBuy(i.id).ok).pop();
-    if (bike) { G.sub = `${bike.name} artık cebine göre`; const s = W.places.shop; G.x = s.x; G.y = s.y; G.z = s.z; G.id = 'shop'; G.kind = 'shop'; return G; }
+    const n = nextBuy(); if (n?.ok && n.id !== shopSeen && W.places.shop) { G.sub = n.note; const s = W.places.shop; G.x = s.x; G.y = s.y; G.z = s.z; G.id = 'shop'; G.kind = 'shop'; return G; }
     const skill = 1 + D.level * 0.5;
     for (const it of list) {
       if (it.kind === 'transfer' && !it.done) offer(it, Math.max(0, it.difficulty - skill) * 250, `Transfer: ${it.name}, ${lira(it.reward)}`);
@@ -180,14 +184,14 @@ export function createMissions({ scene = null, world, ground, store, bus, touch 
   }
 
   /* ---- Gösterge ---- */
-  const O = { title: '', sub: '', time: null, progress: null, x: null, y: null, z: null, kind: '' };
+  const O = { title: '', sub: '', note: '', step: '', time: null, progress: null, x: null, y: null, z: null, kind: '' };
   function hud() {
     if (run) { O.kind = run.item.kind; run.hud(O); return O; }
     const s = step(); O.time = O.progress = null;
-    if (s) { const at = s.at && spots[s.at]?.(); O.kind = 'tutorial'; O.title = s.title; O.sub = isTouch ? s.touchText : s.text; O.progress = Math.min(1, s.p(C)); O.x = at ? at.x : null; O.y = at ? at.y : null; O.z = at ? at.z : null; return O; }
-    if (!goal) return null; O.kind = 'goal'; O.title = goal.title; O.sub = goal.sub; O.x = goal.x; O.y = goal.y; O.z = goal.z; return O;
+    if (s) { const at = s.at && spots[s.at]?.(); O.kind = 'tutorial'; O.step = `${(D.done.tutorial || 0) + 1}/${TUTORIAL.length}`; O.title = s.title; O.sub = isTouch ? s.touchText : s.text; O.progress = Math.min(1, s.p(C)); O.x = at ? at.x : null; O.y = at ? at.y : null; O.z = at ? at.z : null; return O; }
+    if (!goal) return null; O.kind = 'goal'; O.step = ''; O.title = goal.title; O.sub = goal.sub; O.note = goal.kind === 'shop' ? '' : note; O.x = goal.x; O.y = goal.y; O.z = goal.z; return O;
   }
-  let B = [];
+  let B = [], note = '';
   function buildBlips() {
     B = []; const put = (o, type, label, done = false) => o && B.push({ x: o.x, z: o.z, type, label, done });
     if (run && !run.free) return; // görevdeyken harita sade: yalnız hedef (objective) görünür
@@ -202,7 +206,7 @@ export function createMissions({ scene = null, world, ground, store, bus, touch 
     if (jump) last.set = false; store.stat('time', dt); if (p.mode === 'ride' && !p.airborne) store.stat('topSpeed', Math.abs(p.speed) * 3.6, 'max');
     collect(p); teach(dt, p); run?.update(dt, p, jump);
     if ((slowT -= dt) <= 0) { slowT = 1; check(); } if ((blipT -= dt) <= 0) blipDirty = true;
-    if (!run && !step() && (goalT -= dt) <= 0) { goalT = 6; const g = pickGoal(p); if (!(goal && g && g.id !== goal.id && goal.kind !== 'shop' && still(goal))) goal = g; }
+    if (!run && !step() && (goalT -= dt) <= 0) { goalT = 6; note = nextBuy()?.note || ''; const g = pickGoal(p); if (!(goal && g && g.kind !== 'shop' && g.id !== goal.id && goal.kind !== 'shop' && still(goal))) goal = g; }
     markers.update(dt, time, p); last.x = P.x; last.y = P.y; last.z = P.z; last.set = true;
   }
   /** Öneri yapılana ya da çok uzaklaşılana kadar değişmesin. */
@@ -214,6 +218,7 @@ export function createMissions({ scene = null, world, ground, store, bus, touch 
     get active() { return run ? { id: run.item.id, kind: run.item.kind, name: run.item.name, phase: run.phase, run } : null; },
     get tutorial() { const s = step(); return s ? { i: D.done.tutorial || 0, n: TUTORIAL.length, ...s, text: isTouch ? s.touchText : s.text } : null; },
     get nextGoal() { return goal; },
+    get nextBuy() { return nextBuy(); },
     startPoint: id => items.get(id)?.at || null,
     setTouch(v) { isTouch = !!v; },
     /** Kilometre taşları ekranı için: [{id,name,desc,k:0..1,done,reward}] */

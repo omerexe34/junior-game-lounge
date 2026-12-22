@@ -60,3 +60,7 @@ test('fizik sıkışması: teker yerde kalır, kuşanım değişimi çalışır'
   for (const i of bikes) { b.apply({ bike: i.id }); b.update({ compF: 0.5, compR: 0.5 }); const o = b.spec; assert.ok(Math.abs(b.points.axleF.y - o.R - 0.5 * o.geo.travelF) < 0.006, i.id + ' ön ' + b.points.axleF.y); assert.ok(Math.abs(b.points.axleR.y - o.R - 0.5 * Math.max(o.geo.travelR, 0.07)) < 0.006, i.id + ' arka'); assert.equal(b.group.children.length, 5); }
   const t = performance.now(); for (let k = 0; k < 2000; k++) b.update({ dt: 0.016, crank: k * 0.1, steer: Math.sin(k), compR: 0.5 + 0.5 * Math.sin(k * 0.3), compF: 0.3 }); const ms = (performance.now() - t) / 2000; if (process.env.SHOW) console.log('kare başı güncelleme ms', ms.toFixed(3)); assert.ok(ms < 2); b.dispose();
 });
+test('kalite düştükçe bisiklet hafifler', () => {
+  const tris = b => { let t = 0; b.group.traverse(m => { if (m.isMesh) t += m.geometry.index.count / 3 * (m.isInstancedMesh ? m.count : 1); }); return t; };
+  for (const i of ITEMS.filter(i => i.slot === 'bike')) { const [hi, mid, low] = ['high', 'mid', 'low'].map(level => tris(createBike({ bike: i.id }, { quality: { level } }))); assert.ok(low < mid && mid < hi && low < 38000, `${i.id} ${hi} ${mid} ${low}`); }
+});

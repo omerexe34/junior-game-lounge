@@ -43,7 +43,7 @@ export function createTouch(ctx) {
     let p = false, b = false, j = false, t = null; for (const k of held.values()) { if (k === pedal) p = true; else if (k === brake) b = true; else if (k === jump) j = true; else if (k._trick) t = k._trick; }
     T.pedal = p; T.brake = b; T.jump = j; T.trick = air ? t : null; const on = new Set(held.values()); for (const k of [pedal, brake, jump, ...tricks]) cls(k, 'on', on.has(k));
   }
-  const shown = () => (air ? tricks : mode === 'walk' ? [pedal, jump] : mode === 'crash' ? [] : [pedal, brake, jump]);
+  const shown = () => (air ? tricks : mode === 'walk' ? [pedal, jump] : mode === 'crash' ? [jump] : [pedal, brake, jump]);
   /** Parmağın altındaki ya da çok yakınındaki düğme: hedefler görünenden 10 px büyüktür. */
   function hit(x, y) { let best = null, bd = 12; for (const k of shown()) { const r = k.getBoundingClientRect(), d = Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2) - r.width / 2; if (d < bd) { bd = d; best = k; } } return best; }
   pads.addEventListener('pointerdown', e => { e.preventDefault(); const k = hit(e.clientX, e.clientY); if (!k) return; pads.setPointerCapture(e.pointerId); held.set(e.pointerId, k); sync(); if (navigator.vibrate && k !== pedal) navigator.vibrate(8); });
@@ -59,7 +59,7 @@ export function createTouch(ctx) {
     update(s) {
       const a = s.mode === 'ride' && (s.airborne ?? !s.grounded) && s.airTime > 0.12;
       if (a !== air || mode !== s.mode) {
-        air = a; mode = s.mode; cls(el, 'air', air); cls(el, 'walk', mode === 'walk'); cls(el, 'crash', mode === 'crash'); text(pedal._label, mode === 'walk' ? 'Koş' : 'Pedal');
+        air = a; mode = s.mode; cls(el, 'air', air); cls(el, 'walk', mode === 'walk'); cls(el, 'crash', mode === 'crash'); text(pedal._label, mode === 'walk' ? 'Koş' : 'Pedal'); text(jump._label, mode === 'crash' ? 'Kalk' : 'Zıpla');
         // Yere inince hareketi tutan parmak pedalın üstündeyse pedala geçer; yoksa bırakılmış sayılır.
         for (const [id, k] of held) if (!air && k._trick) { const p = pos.get(id), r = pedal.getBoundingClientRect(); if (mode === 'ride' && p && Math.hypot(p[0] - r.x - r.width / 2, p[1] - r.y - r.height / 2) < r.width * 0.65) held.set(id, pedal); else held.delete(id); }
         if (stickId === null) T.pitch = 0; if (air) T.press = false; sync();
