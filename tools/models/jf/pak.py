@@ -1,4 +1,4 @@
-"""Sıkı model paketi (.bin, JFM2). Okuyan: src/models2/pack.js
+"""Sıkı model paketi (.bin, JFM2). Okuyan: src/models/pack.js
 
 bake.py ve soft.py ara biçimi (JFM1: 16 bit konum, 12/24 baytlık köşeler) üretir; save() bunu düzeye göre yeterli duyarlığa indirir,
 köşeleri üçgen sırasında komşularından tahmin eder ve artıkları kanal kanal deflate ile sıkıştırır (yaklaşık yarı boy).
@@ -84,7 +84,7 @@ def pack(data):
             if soft:
                 lo, hi = _zig(R[:, 3:5].T); ch[7].append(lo.tobytes()); ch[8].append(hi.tobytes()); ch[9].append((rest[:, 4:12].T & 255).astype(np.uint8).tobytes())
                 for a in alts:
-                    a = np.ascontiguousarray(a[seq]); d, nn = a.view('<i2')[:, :3].astype(np.int64), a.view(np.int8)[:, 6:8].astype(np.int64); B = np.column_stack([np.round(d / 4), np.round(nn / 2)]).astype(np.int64); Q = _predict(idx, B, 5, 0); lo, hi = _zig(Q[:, :3].T); ch[10].append(lo.tobytes()); ch[11].append(hi.tobytes()); ch[12].append((Q[:, 3:].T & 255).astype(np.uint8).tobytes())
+                    a = np.ascontiguousarray(a[seq]); d, nn = a.view('<i2')[:, :3].astype(np.int64), a.view(np.int8)[:, 6:8].astype(np.int64); B = np.column_stack([np.round(d / 4), np.round(nn / 2).clip(-63, 63)]).astype(np.int64); Q = _predict(idx, B, 5, 0); lo, hi = _zig(Q[:, :3].T); ch[10].append(lo.tobytes()); ch[11].append(hi.tobytes()); ch[12].append((Q[:, 3:].T & 255).astype(np.uint8).tobytes())
         sizes = []
         for c in ch: z = b''.join(c); z = _deflate(z) if z else b''; sizes.append(len(z)); body += z
         while sizes and sizes[-1] == 0: sizes.pop()

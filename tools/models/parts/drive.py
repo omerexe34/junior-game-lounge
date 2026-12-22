@@ -295,7 +295,7 @@ def turn(prof, seg, crease=28):
 
 
 def cassette(name, cogs, gear_, gap, t=.0018, big='cassette', wins=None, spacer='cassette', bore=.0174, tip=.0021, end=.0140, shift=0.0, gates=True, pins=None):
-    """Ruble. i. dişli x = -(i - gear_) * gap'te (src/models2/bike-spec.js cogX). wins: i -> boşaltmalar. Dişli levhası bir küçük dişlinin altına kadar iner,
+    """Ruble. i. dişli x = -(i - gear_) * gap'te (src/models/bike-spec.js cogX). wins: i -> boşaltmalar. Dişli levhası bir küçük dişlinin altına kadar iner,
     aradaki göbek duvarı kubbeyi kapatır. pins: (adet, yarıçap, açı): en büyük dişli açık taşıyıcıdır, komşusuna duvarla değil perçinlerle bağlanır.
     Uzakta büyük dişli zikzak, ötekiler düz halka."""
     p = Kit(name); n = len(cogs); R = [toothR(T) for T in cogs]; X = [-(i - gear_) * gap for i in range(n)]; X[-1] += shift; wins = wins or {}
@@ -748,7 +748,7 @@ def guide_dh(): """DH kılavuzu, 34 diş: üst kılavuz, alt darbe koruması, IS
 def guide_trail(): """Enduro/trail kılavuzu, 32 diş: hafif levha ve üst kılavuz; 73 ve 83 mm göbekte de yüzün dışında kalır."""; return guide('guide_trail', 32, .0102, .0026, 57.0, False, .0186)
 
 
-# Önizleme renkleri oyunun paletiyle aynı (src/models2/paint.js); vurgu rengi örnektir
+# Önizleme renkleri oyunun paletiyle aynı (src/models/paint.js); vurgu rengi örnektir
 LOOK = {'crank': ('#1b1c1f', .36, .7, 0), 'ring': ('#26282c', .36, .8, 0), 'cassette': ('#a5a9ae', .28, 1, 0), 'pedal': ('#d9861f', .30, .92, 0), 'anoC': ('#d9861f', .30, .92, 0), 'ano': ('#1a1b1e', .38, .65, 0), 'alloy': ('#b9bdc1', .34, 1, 0), 'steel': ('#9a9ea3', .28, 1, 0), 'plastic': ('#1c1d20', .6, 0, 0), 'dark': ('#0b0b0c', .85, 0, 0), 'chain': ('#b7bbc0', .28, 1, 0), 'paint': ('#8a9096', .5, 0, .3)}
 GROUND = None
 BAKE = {'reach': .07}  # küçük parça: gölge 7 cm'den uzağa bakmaz

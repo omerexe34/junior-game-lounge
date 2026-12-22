@@ -4,7 +4,7 @@
  * 4 ve 5'te uv metredir; ikinci satırın alfası desen sıklığıdır (1/m).
  */
 import { MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RGBADepthPacking, Vector4 } from 'three';
-import { SCALE } from './rider-build.js';
+import { DUR, SCALE } from './rider-build.js';
 
 const PARS = `attribute vec4 aMix;
 vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }`;
@@ -18,17 +18,17 @@ clearcoatSpecularIndirect *= so;
 #endif
 #endif`;
 
-/** uWind: zaman, genlik (m), dalga hızı, -. */
+/** uWind: zaman, genlik (m), -, ayakta duruş payı (0 sürüş biçimi .. 1 ayaktaki biçim). */
 export function clothMaterial(map, normalMap, uWind = { value: new Vector4() }) {
-  const m = new MeshStandardMaterial({ map, normalMap, roughness: 0.86, metalness: 0 });
+  const m = new MeshStandardMaterial({ roughness: 0.86, metalness: 0, ...(map && { map, normalMap }) });
   m.onBeforeCompile = s => {
     s.uniforms.uWind = uWind;
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nuniform vec4 uWind; varying float vAo;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = octN(normal.xy);')
-      .replace('#include <begin_vertex>', `${REST} vAo = aMix.y / 255.; { float f = aMix.z / 255. * uWind.y; vec3 q = transformed; float w = sin(q.y * 31. + q.x * 17. - uWind.x * 1.0) * .6 + sin(q.y * 53. - q.z * 23. - uWind.x * 1.7 + 1.3) * .4; transformed += octN(normal.xy) * f * (w * .5 + .25); }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo; float cav = 1.;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nattribute vec4 aDur; attribute vec4 aDurN; uniform vec4 uWind; varying float vAo;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(mix(octN(normal.xy), octN(aDurN.xy), uWind.w));')
+      .replace('#include <begin_vertex>', `${REST} transformed += aDur.xyz * (${DUR.toFixed(5)} * uWind.w); vAo = aMix.y / 255.; vAo += (1. - vAo) * .7 * uWind.w; { float f = aMix.z / 255. * uWind.y; vec3 q = transformed; float w = sin(q.y * 31. + q.x * 17. - uWind.x * 1.0) * .6 + sin(q.y * 53. - q.z * 23. - uWind.x * 1.7 + 1.3) * .4; transformed += octN(normal.xy) * f * (w * .5 + .25); }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo; uniform vec4 uWind; float cav = 1.;')
       .replace('#include <normal_fragment_maps>', `
 #ifdef USE_NORMALMAP_TANGENTSPACE
-vec3 nm = texture2D(normalMap, vNormalMapUv).xyz; vec3 mapN; mapN.xy = (nm.xy * 2. - 1.) * normalScale; mapN.z = sqrt(max(.04, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); cav = .45 + .55 * nm.z;
+vec3 nm = texture2D(normalMap, vNormalMapUv).xyz; vec3 mapN; mapN.xy = (nm.xy * 2. - 1.) * normalScale * (1. - .86 * uWind.w); mapN.z = sqrt(max(.04, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); cav = .45 + .55 * nm.z; cav += (1. - cav) * .9 * uWind.w; // kırışıklar sürüş duruşunundur: ayakta hafifler
 #endif`).replace('#include <aomap_fragment>', AO.replaceAll('vAo', '(vAo * cav)').replace('float mAo =', 'float mAo ='));
   };
   m.customProgramCacheKey = () => 'surucu-kumas'; m.userData.uWind = uWind; return m;
@@ -63,5 +63,8 @@ diffuseColor.rgb = base;`)
   m.customProgramCacheKey = () => `surucu-takim-${coat ? 1 : 0}${art ? 1 : 0}${skin ? 1 : 0}`; m.uniforms2 = U; return m;
 }
 
-/** Derili ağın gölgesi (aynı nicemlenmiş köşeler). */
-export function riderDepth() { const d = new MeshDepthMaterial({ depthPacking: RGBADepthPacking }); d.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', REST); }; d.customProgramCacheKey = () => 'surucu-golge'; return d; }
+/** Derili ağın gölgesi (aynı nicemlenmiş köşeler). kumas: ayakta duruş biçimi köşelerdedir; değilse (oyundaki sade gölge kopyası) ayakta kumaş içeri çekilir ki kendi üstüne leke düşürmesin. */
+export function riderDepth(uWind, kumas = false) {
+  const d = new MeshDepthMaterial({ depthPacking: RGBADepthPacking }), k = kumas ? `transformed += aDur.xyz * (${DUR.toFixed(5)} * uWind.w);` : 'transformed -= octN(normal.xy) * (aMix.z / 255. * uWind.w * .035);';
+  d.onBeforeCompile = s => { s.uniforms.uWind = uWind; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nuniform vec4 uWind;${kumas ? ' attribute vec4 aDur;' : ''}`).replace('#include <begin_vertex>', `${REST} ${k}`); }; d.customProgramCacheKey = () => 'surucu-golge' + (kumas ? 1 : 0); return d;
+}

@@ -47,6 +47,8 @@ def pants(H0, name, n=None, frames=34):
         elif name == 'dh': scale -= B.smooth(.022, .004, d) * .12
         else: gk = np.maximum(gk, B.smooth(.014, .0, d) * .02)
     Y = pbd.drape(X, start, F, (bv, bt), frames=frames, sub=30, gravity=6.0, scale=scale, goal=start, goal_k=gk, gap=.0040, bend=9.0, log=12); Y = C.relax(Y, F, 3, .5, keep=.6); Y = C.unfold(Y, F, 4, body=S); v = B.unskin(Y, w, P); k = B.smooth(.83, .875, v[:, 1] + .03 * B.smooth(.0, -.08, v[:, 2])); v = C.clampd(H, v, .002, np.where(k > .01, .0050 + (1 - k) * .05, np.nan), F, 4)  # formanın altında kalan kısım gövdeye yakın durur
+    for K in C.loops(F):  # paça kenarı: ayakkabı çarpışmasından kalan dişler düzelir, dalgası kalır
+        if v[K][:, 1].mean() < .9: Q = v[K]; [Q := (np.roll(Q, 1, 0) + 2 * Q + np.roll(Q, -1, 0)) / 4 for _ in range(26)]; Q[:, 1] = v[K][:, 1].mean() + (Q[:, 1] - Q[:, 1].mean()) * .6; v = v + C.diffuse(F, len(v), K, Q - v[K], 5)
     return finish(H, name, o, X, v, F, w, tubes, pid)
 
 
@@ -75,6 +77,9 @@ def finish(H, name, o, X, v, F, w, tubes, pid):
     knee, ank = R.pos('shin', 0)[1], R.pos('foot', 0)[1]; k = B.smooth(knee + .185, knee + .145, v[:, 1]) * B.smooth(ank + .06, ank + .10, v[:, 1]); lim = np.where(k > .01, .0040 + (1 - k) * .05, np.nan); va = C.clampd(H, v, .0025, lim, F, 4); na = B.normals(C.relax(va, F, 20, .6), T)
     # yumuşak kılıfın altında tamamen kaybolan biçim (kılıf kumaşı örter; bükülünce kumaş dışarı çıkmaz)
     yy = v[:, 1]; k2 = B.smooth(.647, .628, yy) * B.smooth(.322, .338, yy); lim = np.where(k2 > .01, -.009 + (1 - k2) * .05, np.nan); alt_ = (yy > .20) & (yy < .328); lim[alt_] = np.fmin(lim[alt_], .0030 + (.328 - yy[alt_]) * .22); vb = C.clampd(H, v, None, lim, F, 2); nb = B.normals(C.relax(vb, F, 20, .6), T)
+    if name == 'sort':  # şortun paçası dizliğin üstüne toplanır: ikisi birden görünür
+        def topla(y1, lo_): q = v.copy(); y = q[:, 1]; k = np.maximum(.665 - y, 0); q[:, 1] = np.where(k > 0, .665 - k * (.665 - y1) / (.665 - o['hem']), y); c = np.where(k > 0, k / (.665 - o['hem']), 0); q = C.relax(q, F, 4, .5, keep=.4); return C.clampd(H, q, np.where(k > 0, .004 + (lo_ - .004) * B.smooth(0, .35, c), .0025), None, F, 3)
+        va, vb = topla(.596, .0165), topla(.606, .0150); na, nb = (B.normals(C.relax(q, F, 20, .6), T) for q in (va, vb))
     p.add((v[old], lo[old], T2), 'cloth', w=w[old], uv=uv, flex=fl, alt={'diz': (va[old], na[old]), 'dizy': (vb[old], nb[old])}); src = np.zeros(len(X), int); src[old] = np.arange(len(old))
     for K in C.loops(F):
         if v[K][:, 1].mean() > .9: continue

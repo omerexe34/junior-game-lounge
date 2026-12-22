@@ -1,6 +1,6 @@
 """Dizlikler. sert: diz kapağı + kaval plakası + kayışlar; yumusak: örgü kılıf + köpük petekler. Pantolonun (alt 'diz') ya da çıplak bacağın üstüne giyilir.
 Bacak yüzeyi (y, θ) ızgarasında yarıçap olarak okunur (θ = 0 ön, + dış yan); her parça bu düzlemde çokgen olarak çizilip yüzeyin üstüne kaldırılır. Kapak 'knee', plaka 'shin' kemiğiyle taşınır.
-Kare (0..1): sol yarı diz kapağı (u ±75 mm, y .43...58), sağ yarı kaval plakası (u ±60 mm, y .17...45). JS: src/models2/gear/diz.js."""
+Kare (0..1): sol yarı diz kapağı (u ±75 mm, y .43...58), sağ yarı kaval plakası (u ±60 mm, y .17...45). JS: src/models/gear/diz.js."""
 import numpy as np
 import shapely
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -38,8 +38,11 @@ def uvK(u, y): return np.stack([.25 + u / KAPAK[0] * .25, (y - KAPAK[1]) / (KAPA
 def uvS(u, y): return np.stack([.75 + u / KAVAL[0] * .25, (y - KAVAL[1]) / (KAVAL[2] - KAVAL[1])], 1)
 
 
+def turn(q): return np.stack([np.where(q[:, 0] < .5, .5, 1.5) - q[:, 0], q[:, 1]], 1)  # sağ bacakta yazı ters okunmasın
+
+
 def sert(H):
-    L = Leg(H); cw = cloth_w(H); R = H.rig; p = SPart('sert', R); p.opt = {'scale': [2.0, 2.4, 2.6, 4.0], 'floor': .16, 'alone': True}; add = lambda m, mat, w, keep=0, uv=None: p.both(m, mat, keep, w=w, uv=uv); SH, TH = ('shin', 0), ('thigh', 0); K = 'K'; add = lambda m, mat, w, keep=0, uv=None: p.both(m, mat, keep, w=np.tile(.34 * np.eye(R.n)[R('knee', 0)] + .33 * np.eye(R.n)[R('thigh', 0)] + .33 * np.eye(R.n)[R('shin', 0)], (len(m[0]), 1)) if isinstance(w, str) else w, uv=uv)
+    L = Leg(H); cw = cloth_w(H); R = H.rig; p = SPart('sert', R); p.opt = {'scale': [2.0, 2.4, 1.6, 1.5], 'floor': .16, 'alone': True}; add = lambda m, mat, w, keep=0, uv=None: p.both(m, mat, keep, w=w, uv=uv); SH, TH = ('shin', 0), ('thigh', 0); K = 'K'; add = lambda m, mat, w, keep=0, uv=None: p.both(m, mat, keep, w=np.tile(.34 * np.eye(R.n)[R('knee', 0)] + .33 * np.eye(R.n)[R('thigh', 0)] + .33 * np.eye(R.n)[R('shin', 0)], (len(m[0]), 1)) if isinstance(w, str) else w, uv=uv, uvr=None if uv is None else turn(uv))
     dome = lambda u, y: .0130 + .0125 * np.exp(-((u / .040) ** 2 + ((y - .508) / .050) ** 2)) + .0018 * sm((np.abs(u) - .026) / .004) * sm((.048 - np.abs(u)) / .004)
     a, b, rim, Q = plate(L, [(0, .5830), (.022, .5820), (.044, .5700), (.0600, .5450), (.0655, .5100), (.0580, .4750), (.0420, .4480), (.0200, .4350), (0, .4330)], dome, .0034, holes=[shapely.box(s * .047 - .0030, .500, s * .047 + .0030, .534).buffer(.0016) for s in (-1, 1)]); add(a, 'plate', K, 0, uvK(*Q.T)); add(b, 'pad', K, 1); add(rim, 'plate', K, 0, uvK(*[np.full(len(rim[0]), .0), np.full(len(rim[0]), .575)]))
     for y0, w in ((.5270, .030), (.5080, .033), (.4890, .030)):  # kapakta üç kabarık bar
@@ -55,7 +58,7 @@ def sert(H):
 
 
 def yumusak(H):
-    L = Leg(H); R = H.rig; from gear.eldiven import near_w; p = SPart('yumusak', R); p.opt = {'scale': [1.8, 2.2, 2.6, 4.5], 'floor': .2, 'alone': True}; add = lambda m, mat, w, keep=0, uv=None: p.both(m, mat, keep, w=w, uv=uv)
+    L = Leg(H); R = H.rig; from gear.eldiven import near_w; p = SPart('yumusak', R); p.opt = {'scale': [1.8, 2.2, 1.5, 1.3], 'floor': .2, 'alone': True}; add = lambda m, mat, w, keep=0, uv=None: p.both(m, mat, keep, w=w, uv=uv)
     ys = np.linspace(.345, .628, 15); T = np.linspace(-np.pi, np.pi, 33)[:-1]; G = np.array([L.P(T * RO, np.full(32, y), .0078 + .0026 * np.exp(-((y - .500) / .045) ** 2) * sm((np.abs(T) - .6) / .5)) for y in ys]); m, k = G.shape[:2]; I = np.arange(m * k).reshape(m, k); J = np.roll(I, -1, 1); F = np.concatenate([np.stack([I[:-1], J[:-1], J[1:]], -1).reshape(-1, 3), np.stack([I[:-1], J[1:], I[1:]], -1).reshape(-1, 3)]); V = G.reshape(-1, 3); q = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); o = V[F].mean(1) - L.c(V[F].mean(1)[:, 1]); bad = (q * o).sum(1) < 0; F[bad] = F[bad][:, ::-1]; add((V, B.normals(V, F), F), 'knit', near_w(H, V, 5), 0, np.stack([np.tile(T * RO, m), V[:, 1]], 1))
     for y0, y1 in ((.6240, .6480), (.3240, .3480)): m, q = ring(L, y0, y1, .0092, n=32, thick=.0060); add(m, 'knitB', near_w(H, m[0], 5), 0, q)
     base = lambda u, y: .0100 + .0050 * np.exp(-((u / .046) ** 2 + ((y - .505) / .055) ** 2)); kw = lambda v: near_w(H, v, 5) * 0 + np.eye(R.n)[R('knee', 0)] * (1 - (k := np.abs(v[:, 1] - .505) / .075 * .5).clip(0, 1))[:, None] + (np.where(v[:, 1:2] > .505, np.eye(R.n)[R('thigh', 0)], np.eye(R.n)[R('shin', 0)])) * k.clip(0, 1)[:, None]

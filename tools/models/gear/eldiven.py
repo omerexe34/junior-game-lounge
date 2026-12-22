@@ -1,5 +1,5 @@
 """Eldiven: elin kendi yüzeyi 1,5 mm dışarı alınıp düzleştirilir (parmak ağırlıkları gövdenin), üstüne mafsal korumaları, bileğe manşet ve cırtlı bant gelir.
-Kare (0..1): sol yarı sol el, sağ yarı sağ el (u ekseninde ayna). META: avuç sınırı, el sırtı çatkısı, eklem noktaları (sol el uv'si). JS: src/models2/gear/eldiven.js."""
+Kare (0..1): sol yarı sol el, sağ yarı sağ el (u ekseninde ayna). META: avuç sınırı, el sırtı çatkısı, eklem noktaları (sol el uv'si). JS: src/models/gear/eldiven.js."""
 import numpy as np
 from jf import body as B, mesh as M, sdf as S
 from jf.soft import SPart

@@ -33,7 +33,7 @@ Her parçayı en az dört yakın bakıştan, ayrıca `--level 2` ile çizip göz
 
 # Sürücü ve ekipman
 
-Gövde, giysi ve korumalar derili parçadır: `tools/models/gear/<modül>.py` üretir, `assets/models/<modül>.bin` + `<parça>_n.webp` olarak pakete girer, `src/models2/rider.js` kuşanıma göre iki ağda birleştirir (**kumaş**: forma + pantolon; **takım**: geri kalan her şey). Örnek modüller: `gear/forma.py` (kumaş), `gear/govde.py` (ten).
+Gövde, giysi ve korumalar derili parçadır: `tools/models/gear/<modül>.py` üretir, `assets/models/<modül>.bin` + `<parça>_n.webp` olarak pakete girer, `src/models/rider.js` kuşanıma göre iki ağda birleştirir (**kumaş**: forma + pantolon; **takım**: geri kalan her şey). Örnek modüller: `gear/forma.py` (kumaş), `gear/govde.py` (ten).
 
 ## Akış
 1. `node tools/models/rig.mjs` iskeleti ve örnek duruşları `.preview/models/rig.json` dosyasına yazar (yalnız iskelet değişirse).
@@ -51,7 +51,7 @@ Metre, +x sürücünün **solu**, +y yukarı, +z ön. Ayakta, kollar yatayın 40
 - `jf/pbd.py`: `drape(kalıp, başlangıç, F, (gövde v, tri), frames, sub, gap, scale, goal, goal_k, ...)` kumaş çözücü. Kumaş **sürüş duruşunda** (`atak`) serilir, `B.unskin` ile bağlama uzayına geri alınır: böylece sürüşte kusursuz durur.
 - numpy 2.5'te iki boyutlu `np.cross` yoktur; derin ağlarda döngü yerine numba kullan.
 
-## Malzeme ve boya (`src/models2/gear/<yuva>.js`, sözleşme `gear/index.js`)
+## Malzeme ve boya (`src/models/gear/<yuva>.js`, sözleşme `gear/index.js`)
 `mats(item, g)` her malzeme adına bir kayıt verir: `{ color, rough, metal, coat (cila 0..1), kind, freq, second }`. `kind`: 0 düz renk · 1 takım atlasındaki resim, alfası taban rengi üstüne kaplama · 2 karbon örgü + resim · 3 ten dokusu × renk · 4 fitilli örgü · 5 delikli kumaş · 6 ten dokusu olduğu gibi. 1 ve 2'de uv yuvanın kendi karesidir (0..1; `box` atlastaki yerine taşır), 2'de `freq` atlas genişliğindeki iplik sayısıdır (≈ 300). 4 ve 5'te **uv metredir**, `freq` 1/metre (≈ 250-500).
 Resim gereken yüzeyler (kabuk, plaka, bilek kapağı, ayakkabı yanı, kayış) `paint(c, item, W, H, meta, g)` ile 2B tuvalde çizilir; yer bulmak için Python tarafı `META` ile atlas noktalarını yazar. Karelerin yeri (x, y, g, y; sol alt köşeden): kask ve kaskyarim [0,.5,.5,.5], koruma [.5,.5,.5,.25], gozluk [.5,.75,.5,.25], ayak [0,.25,.5,.25], eldiven [.5,.25,.5,.25], diz [0,0,.5,.25]. Atlas 1024² (telefonda 512²): ince yazı ve çizgi 512'de de okunmalı.
 

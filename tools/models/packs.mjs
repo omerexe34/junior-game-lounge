@@ -1,6 +1,6 @@
-// assets/models içindeki paketlerin (.bin) ve dokuların (.webp) içe aktarma listesini yazar: src/models2/packs.js, images.js (yeni dosya eklenince çalıştır)
-import { readdirSync, writeFileSync, existsSync } from 'node:fs';
-const root = new URL('../../', import.meta.url), dir = existsSync(new URL('src/models2/pack.js', root)) ? 'models2' : 'models', all = readdirSync(new URL('assets/models/', root)).sort(), of = e => all.filter(f => f.endsWith(e)).map(f => f.slice(0, -e.length)), names = of('.bin'), pics = of('.webp');
+// assets/models içindeki paketlerin (.bin) ve dokuların (.webp) içe aktarma listesini yazar: src/models/packs.js, images.js (yeni dosya eklenince çalıştır)
+import { readdirSync, writeFileSync } from 'node:fs';
+const root = new URL('../../', import.meta.url), dir = 'models', all = readdirSync(new URL('assets/models/', root)).sort(), of = e => all.filter(f => f.endsWith(e)).map(f => f.slice(0, -e.length)), names = of('.bin'), pics = of('.webp');
 writeFileSync(new URL(`src/${dir}/packs.js`, root), `/** Üretilmiş dosya: node tools/models/packs.mjs. Model paketleri; ilk istendiğinde açılır. */
 import { Pack } from './pack.js';
 ${names.map(n => `import ${n} from '../../assets/models/${n}.bin';`).join('\n')}

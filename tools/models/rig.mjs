@@ -1,6 +1,6 @@
 // Sürücünün iskeletini ve örnek duruşları Python tarafına yazar: node --import ./tools/node-assets.mjs tools/models/rig.mjs -> .preview/models/rig.json
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-const root = new URL('../../', import.meta.url), at = existsSync(new URL('src/models2/rider-rig.js', root)) ? 'src/models2/' : 'src/models/', { B, BIND, BONE_COUNT, FINGER, L, Rig, SIDE_N, THUMB } = await import(new URL(at + 'rider-rig.js', root)), { Pose } = await import(new URL(at + 'rider-pose.js', root));
+import { mkdirSync, writeFileSync } from 'node:fs';
+const root = new URL('../../', import.meta.url), at = 'src/models/', { B, BIND, BONE_COUNT, FINGER, L, Rig, SIDE_N, THUMB } = await import(new URL(at + 'rider-rig.js', root)), { Pose } = await import(new URL(at + 'rider-pose.js', root));
 const { createBike } = await import(new URL(at + 'bike.js', root)), { DEFAULT_LOADOUT } = await import(new URL('src/data/catalog.js', root));
 const flat = r => ({ p: r.pos.map(v => v.toArray().map(n => +n.toFixed(6))), q: r.quat.map(v => v.toArray().map(n => +n.toFixed(6))) }), rig = new Rig(), bind = { p: rig.bindPos.map(v => v.toArray()), q: rig.bindQ.map(v => v.toArray()) }, poses = {};
 /** bike: kimlik; s: bisiklet durumu; p: Pose.update girdisi */

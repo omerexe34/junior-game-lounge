@@ -284,7 +284,7 @@ HUB = {
     'hubR_148': dict(h=.0740, fl=.0370, fr=-.0230, rl=.0290, rr=.0290, mat='anoC', cap='ano', end=.0110, core=.0160, free=(-.0285, -.0655)),
     'hubR_135': dict(h=.0675, fl=.0325, fr=-.0195, rl=.0225, rr=.0260, mat='ano', cap='alloy', end=.0105, core=.0148, free=(-.0250, -.0615))}
 FT, FR = .0012, .0032  # flanşın yarı kalınlığı, delikten dış kenara pay
-SPOKE_OFF = .0021  # tel ekseninin flanş orta düzlemine uzaklığı (src/models2/wheel.js ile aynı)
+SPOKE_OFF = .0021  # tel ekseninin flanş orta düzlemine uzaklığı (src/models/wheel.js ile aynı)
 HSEG = (26, 14, 9, 6)
 
 

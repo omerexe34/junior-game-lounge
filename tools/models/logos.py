@@ -1,4 +1,4 @@
-"""Bisiklet yazılarını yol (Path2D) verisine çevirir: src/models2/logos.js. Böylece oyun yazı tipi yüklemeden, eşzamanlı çizer.
+"""Bisiklet yazılarını yol (Path2D) verisine çevirir: src/models/logos.js. Böylece oyun yazı tipi yüklemeden, eşzamanlı çizer.
 Kullanım: python3 -I tools/models/logos.py <fontsource klasörü>  (npm @fontsource/<ad> paketleri açılmış hâlde: <klasör>/<ad>/package/files)
 Yazı tipleri açık lisanslıdır (SIL OFL 1.1; Permanent Marker ve Syncopate Apache 2.0). Yalnız harf çizimleri kullanılır, yazı tipi dosyası dağıtılmaz."""
 import json, os, sys
@@ -70,7 +70,7 @@ export const GLYPH = {json.dumps(G, ensure_ascii=False, separators=(',', ':'))};
 /** Kalın harfler: giysi baskısı, sırt numarası. */
 export const HEAVY = {json.dumps(K, ensure_ascii=False, separators=(',', ':'))};
 """
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/models2/logos.js'); open(out, 'w').write(js); print(len(js.encode()) // 1024, 'KB')
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/models/logos.js'); open(out, 'w').write(js); print(len(js.encode()) // 1024, 'KB')
 
 
 main()

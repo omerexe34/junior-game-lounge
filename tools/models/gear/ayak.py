@@ -1,6 +1,6 @@
 """Ayakkabılar (spor, bez, flat, dh) ve çorap. Çift; sol ayak modellenir, sağ aynası. Ağırlık: foot + toe (parmak kökünden bükülür), bilekli modelde üstte shin.
 Kalıp: boyuna kesitli ayak + bilek gövdesi; üstünde basamaklı paneller, bağcık açıklığı, dolgulu ağız; altında ayrı taban.
-Resim uzayı (z, θ): z topuktan buruna, θ ayağın uzun ekseni çevresinde açı (0 üst, + dış yan, - iç yan). Kare (0..1): sol yarı saya, sağ alt çeyrek taban altı. JS: src/models2/gear/ayak.js."""
+Resim uzayı (z, θ): z topuktan buruna, θ ayağın uzun ekseni çevresinde açı (0 üst, + dış yan, - iç yan). Kare (0..1): sol yarı saya, sağ alt çeyrek taban altı. JS: src/models/gear/ayak.js."""
 import numpy as np
 import shapely
 from jf import body as B, fast, mesh as M, sdf as S

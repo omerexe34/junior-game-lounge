@@ -11,6 +11,9 @@ MAP = {'bas': ((.632, .140, .999, .828), (2, 2, 508, 952)), 'el': ((.350, .004, 
 MAP['boyun'] = ((.200, .770, .560, .980), (706, 836, 316, 184)); GOZ = (520, 836, 180); E0 = np.array([.03035, 1.6408, .12144]); RG = .01635  # göz bebeği yaması (x, y, boy), göz merkezi, yarıçap
 
 
+SAC = ([0, .55, .85, 1.02, 1.14, 1.30, 1.42, 1.80, 1.96, 2.2, 2.7, 3.15], [1.738, 1.735, 1.722, 1.700, 1.646, 1.640, 1.690, 1.694, 1.640, 1.610, 1.592, 1.588]); KULAK = .0795  # saçın alt sınırı; bundan dışarısı kulaktır
+
+
 def place(uv, k): (a, b, c, d), (x, y, w, h) = MAP[k]; uv = np.clip(uv, [a, b], [c, d]) if k == 'boyun' else uv; return np.stack([(x + (uv[:, 0] - a) / (c - a) * w) / SIZE, 1 - (y + (d - uv[:, 1]) / (d - b) * h) / SIZE], 1)
 def take(H, m, k, n=0):
     """Maskeli yüzler -> köşe dizileri (uv dikişleri ayrılmış). k: yüz -> uv adası adı."""
@@ -21,7 +24,7 @@ def add(p, d, mat, keep=0): V, N, F, W, U = d; p.add((V, N, B.tri(F)), mat, keep
 
 def bas(H, name='bas'):
     R = H.rig; c = H.V[H.F].mean(1); W = H.W[H.F].mean(1); reg = H.region[H.F].max(1); up = W[:, R('head')] + W[:, R('neck')] + W[:, R('lids')]; uv = H.UV[H.FT]; (a, b, u1, v1), _ = MAP['bas']; isl = (uv[..., 0] > a).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1); r = np.hypot(c[:, 0], c[:, 2]); m = (reg < 250) & isl & (c[:, 1] > 1.36)
-    n = np.cross(H.V[H.F[:, 1]] - H.V[H.F[:, 0]], H.V[H.F[:, 2]] - H.V[H.F[:, 0]]); e = c - np.where(c[:, :1] > 0, 1, -1) * [1, 0, 0] * E0 - [0, 1, 1] * E0; inn = (np.linalg.norm(e, axis=1) < RG * .97); m &= ~inn; jaw = c[:, 1] - 1.565 - .030 * B.smooth(.02, .10, c[:, 2]) * -1 - .035 * B.smooth(.02, -.07, c[:, 2]); p = SPart(name, R); p.opt = {'scale': .8, 'floor': .3, 'calm': 1, 'alone': True}; low = name == 'boyun'; add(p, take(H, m & ((jaw < .022) if low else (jaw > -.022)), 'bas'), 'skin')
+    n = np.cross(H.V[H.F[:, 1]] - H.V[H.F[:, 0]], H.V[H.F[:, 2]] - H.V[H.F[:, 0]]); e = c - np.where(c[:, :1] > 0, 1, -1) * [1, 0, 0] * E0 - [0, 1, 1] * E0; inn = (np.linalg.norm(e, axis=1) < RG * .97); m &= ~inn; jaw = c[:, 1] - 1.565 - .030 * B.smooth(.02, .10, c[:, 2]) * -1 - .035 * B.smooth(.02, -.07, c[:, 2]); p = SPart(name, R); p.opt = {'scale': [.8, .8, .7, .42], 'floor': .3, 'calm': 1, 'alone': True}; low = name == 'boyun'; add(p, take(H, m & ((jaw < .022) if low else (jaw > -.022)), 'bas'), 'skin')
     if low:  # boyun + omuz başı: yakadan içeri bakınca boşluk görünmesin; forma altında kalan kısım içeri çekilir
         from gear.forma import neck
         a, b, u1, v1 = .180, .860, .580, .980; r = np.hypot(c[:, 0], c[:, 2]); m = (reg < 250) & ~isl & (c[:, 1] > 1.335) & (np.abs(c[:, 0]) < .155) & (((uv[..., 1] > .60).all(1) & (uv[..., 0] < .66).all(1) & (c[:, 1] < 1.50) & (W[:, [R('arm', 0), R('arm', 1)]].sum(1) < .3)) | ((uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (r < .125) & (np.abs(c[:, 0]) < .11)))
@@ -41,15 +44,25 @@ def el(H):
     return p
 
 
+def icte(p, H, m, k, *sink):
+    """Giysinin örttüğü teni içeri çeker (metre): sadeleşen ağda kumaşın içinden ten çıkmaz. sink[0] ana biçim, sonrakiler (ad, işlev): başka kuşanımdaki biçim."""
+    V, N, F, W, U = finer(*take(H, m, k)); n = B.unit(N); f = B.tri(F); X = [V - n * q(V)[:, None] for q in (sink[0], *(q for _, q in sink[1:]))]; p.add((X[0], N, f), 'skin', w=W, uv=U, alt={a: (x, N) for (a, _), x in zip(sink[1:], X[1:])} or None)
+
+
 def kol(H):
-    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('kol', R); p.opt = {'floor': .3, 'alone': True}
-    for s, k in ((0, 'kolL'), (1, 'kolR')): (a, b, u1, v1), _ = MAP[k]; m = (reg < 250) & (c[:, 0] * (1 - 2 * s) > .19) & (uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1); add(p, finer(*take(H, m, k)), 'skin')
+    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('kol', R); p.opt = {'floor': .3, 'alone': True, 'scale': [1, 1, .9, .7]}
+    for s, k in ((0, 'kolL'), (1, 'kolR')):
+        (a, b, u1, v1), _ = MAP[k]; S, d = R.pos('arm', s), B.unit(R.pos('fore', s) - R.pos('arm', s)); m = (reg < 250) & (c[:, 0] * (1 - 2 * s) > .19) & (uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1) & ((c - S) @ d > .06)
+        icte(p, H, m, k, lambda v: .012 * B.smooth(.200, .165, (v - S) @ d))  # kol ağzı omuzdan .22 m aşağıda
     return p
 
 
 def bacak(H):
-    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('bacak', R); p.opt = {'floor': .3, 'alone': True}
-    for s, k in ((0, 'bacakL'), (1, 'bacakR')): (a, b, u1, v1), _ = MAP[k]; m = (reg < 250) & (c[:, 0] * (1 - 2 * s) > 0) & (c[:, 1] < .74) & (c[:, 1] > .05) & (uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1); add(p, finer(*take(H, m, k)), 'skin')
+    """Şortta görünen bacak. Paça .455'te, dizlik varsa .60'ta (gear/pantolon.py); çorap .243'e kadar çıkar. 'diz': sert dizlikle, 'dizy': yumuşak dizlikle (kılıfın altı da örtülü)."""
+    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('bacak', R); p.opt = {'floor': .3, 'alone': True, 'scale': [1, 1, .9, .7]}; ust = lambda y: lambda v: .012 * B.smooth(y, y + .035, v[:, 1]); alt = lambda v: .008 * B.smooth(.222, .200, v[:, 1])
+    for s, k in ((0, 'bacakL'), (1, 'bacakR')):
+        (a, b, u1, v1), _ = MAP[k]; m = (reg < 250) & (c[:, 0] * (1 - 2 * s) > 0) & (c[:, 1] < .70) & (c[:, 1] > .12) & (uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1)
+        icte(p, H, m, k, lambda v: np.maximum(ust(.490)(v), alt(v)), ('diz', lambda v: np.maximum(ust(.625)(v), alt(v))), ('dizy', lambda v: np.maximum(ust(.350)(v), alt(v))))
     return p
 
 
@@ -81,5 +94,11 @@ def MAPS(P):
         for i in range(len(z)):
             j = (i + 1) % len(z); up = np.sin(A[i]) > -.12
             if np.linalg.norm(z[i] - z[j]) < 26 * K: line(g, [z[i], z[j]], 5 if up else 3, (40, 25, 20, 225 if up else 90))
+    # saç: kısa kesim. Şapkanın altından görünen ense ve favori; alt sınırda tene karışır. (açı: 0 ön, pi arka; en alt yükseklik)
+    ST = t[sk]; HS = C.Surface(v, ST); cr = np.cross(v[ST[:, 1]] - v[ST[:, 0]], v[ST[:, 2]] - v[ST[:, 0]]); ar = np.linalg.norm(cr, axis=1); cf = v[ST].mean(1); ar[(cf[:, 1] < 1.56) | (np.abs(cf[:, 0]) > KULAK)] = 0; n_ = 90000; j = rng.choice(len(ST), n_, p=ar / ar.sum()); r1, r2 = np.sqrt(rng.random(n_)), rng.random(n_); q = v[ST[j, 0]] * (1 - r1)[:, None] + v[ST[j, 1]] * (r1 * (1 - r2))[:, None] + v[ST[j, 2]] * (r1 * r2)[:, None]
+    nq = B.unit(cr[j]); nq *= np.sign((nq * nn[ST[j, 0]]).sum(1))[:, None]; A = np.abs(np.arctan2(q[:, 0], q[:, 2] - .028)); dy = q[:, 1] - np.interp(A, *SAC); ok = rng.random(n_) < B.smooth(-.006, .016, dy) ** 1.2; q, nq, A = q[ok], nq[ok], A[ok]; w_ = rng.normal(0, .30, len(q)); d_ = np.stack([np.sin(w_), -np.cos(w_), 0 * w_], 1); d_ = B.unit(d_ - (d_ * nq).sum(1)[:, None] * nq); l_ = rng.uniform(.0035, .0075, len(q))[:, None]
+    _, tr, ba, _ = HS.near(np.concatenate([q - d_ * l_ * .5, q + d_ * l_ * .5]), 8); uu = (uv[ST[tr]] * ba[:, :, None]).sum(1); px = np.stack([uu[:, 0], 1 - uu[:, 1]], 1) * SIZE * K; m_ = len(q)
+    for i in range(m_):
+        if np.linalg.norm(px[i] - px[m_ + i]) < 16 * K: d = int(rng.integers(0, 30)); g.line([tuple(px[i]), tuple(px[m_ + i])], fill=(40 + d, 27 + d * 3 // 4, 19 + d // 2, 105), width=3)
     soft = soft.filter(ImageFilter.GaussianBlur(5)); big.paste(soft, (0, 0), soft)
     ov = ov.filter(ImageFilter.GaussianBlur(.9)); big.paste(ov, (0, 0), ov); out = big.resize((SIZE, SIZE), Image.LANCZOS); x, y, s = GOZ; q = 4; yy, xx = np.mgrid[0:s * q, 0:s * q]; X, Y = (xx + .5) / (s * q) * 2 - 1, (yy + .5) / (s * q) * 2 - 1; r = np.hypot(X, Y) * 1.25; a = np.arctan2(Y, X); ir, pu = .47, .17; sm = lambda a_, b_, v_: B.smooth(a_, b_, v_); white = np.stack([228 - 26 * sm(.7, 1.25, r), 220 - 52 * sm(.6, 1.25, r), 212 - 60 * sm(.6, 1.25, r)], -1); fib = .5 + .5 * np.sin(a * 46 + 3 * np.sin(a * 9)) * (.6 + .4 * np.sin(a * 17 + 1)); base = np.array([112, 78, 48.]); iris = base * (.62 + .5 * fib[..., None] * sm(pu, ir, r)[..., None] + .35 * np.exp(-((r - .25) / .07) ** 2)[..., None]); iris *= (1 - .62 * sm(ir - .09, ir, r))[..., None]; img = white + (iris - white) * (1 - sm(ir - .02, ir + .02, r))[..., None]; img *= sm(pu - .02, pu + .02, r)[..., None] * .97 + .03; out.paste(Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize((s, s), Image.LANCZOS), (x, y)); out.save('assets/models/ten.webp', quality=82, method=6); print('ten.webp', os.path.getsize('assets/models/ten.webp') // 1024, 'KB')

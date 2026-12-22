@@ -1,6 +1,6 @@
 import { SLOTS, ITEMS, byId, deriveStats } from '../data/catalog.js';
 import { h, icon, text, cls, tl, num, replay, reduced } from './dom.js';
-import { thumbSVG } from './thumbs.js';
+import { thumb } from './thumbs.js';
 
 const GROUPS = [['bisiklet', 'Bisiklet', 'bike'], ['koruma', 'Koruma', 'helmet'], ['kiyafet', 'Kıyafet', 'jersey']];
 const STATS = {
@@ -69,7 +69,7 @@ export function createShop(ctx, name) {
     const own = store().owned(i.id), on = L()[slot] === i.id, lock = !own && locked(i), poor = i.price > store().data.money;
     const tag = on ? h('span.tag.on', null, 'Takılı') : own ? h('span.tag.own', null, 'Senin')
       : lock ? h('span.tag.lock', null, icon('lock'), 'Seviye ' + i.level) : h('span.tag.price' + (poor ? '.poor' : ''), null, tl(i.price));
-    const c = ctx.btn('card' + (lock ? '.locked' : ''), [h('span.thumb', { svg: thumbSVG(i.id) }), h('span.cname', null, i.name), tag], () => select(i.id),
+    const c = ctx.btn('card' + (lock ? '.locked' : ''), [thumb(i.id), h('span.cname', null, i.name), tag], () => select(i.id),
       { role: 'option', 'aria-selected': i.id === sel, ondblclick: () => { if (store().owned(i.id)) take(i); } });
     c._id = i.id; return c;
   }

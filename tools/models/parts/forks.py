@@ -10,7 +10,7 @@ from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 from jf import bake, sdf as S, mesh as M, frame as F
 
-# FORKS (src/models2/bike-spec.js) ile aynı ölçüler. R: çatalın takıldığı en büyük teker, Rs: en küçüğü (tam sıkışma boşluğu ona göre)
+# FORKS (src/models/bike-spec.js) ile aynı ölçüler. R: çatalın takıldığı en büyük teker, Rs: en küçüğü (tam sıkışma boşluğu ona göre)
 DIM = {
     'dh40': dict(r=0.020, X=0.0785, Z=0.030, rake=0.052, hub=0.055, gap=0.022, R=0.370, Rs=0.370),
     'dh38': dict(r=0.019, X=0.0775, Z=0.028, rake=0.050, hub=0.055, gap=0.024, R=0.352, Rs=0.352),

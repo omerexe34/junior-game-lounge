@@ -1,6 +1,6 @@
 """Açık başlıklar: yarim (kabuk kask), bere (katlı örgü), kep (altı parçalı şapka) ve üstlerinden geçen gözlük kayışları. Hepsi 'head' kemiğine bağlı.
 Bere ve kep: kafa merkezinden (θ: 0 ön, + sürücünün solu; φ: yükseliş) ışınla okunan saçlı deri yüzeyi + pay. Kask: kask.py ile aynı yöntem (gövde, delik, köpük) ve aynı yan resim daireleri.
-Kare (0..1), JS: src/models2/gear/kaskyarim.js. yarim: üstte iki daire (kask.py). kep: üstte tepe (θ boyuna, ön ortada), sol altta siperlik. bere: örgü, yalnız etiket kareden. Kayış hepsinde KAYIS."""
+Kare (0..1), JS: src/models/gear/kaskyarim.js. yarim: üstte iki daire (kask.py). kep: üstte tepe (θ boyuna, ön ortada), sol altta siperlik. bere: örgü, yalnız etiket kareden. Kayış hepsinde KAYIS."""
 import numpy as np
 import shapely
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -74,10 +74,10 @@ KENAR = [(.200, 1.6970), (.155, 1.6950), (.120, 1.6860), (.090, 1.6720), (.062, 
 def kabuk():
     A = S.ellipsoid((0, 1.6690, .0400), (.1050, .1235, .1330)); Bk = S.ellipsoid((0, 1.6420, .0080), (.0985, .0900, .1080)); return S.union(A, Bk, k=.03)
 def yarim(H):
-    f = fast.grid(kabuk(), .003, half=True); p = SPart('yarim', H.rig); p.opt = {'scale': [2.4, 2.2, 1.9, 1.8], 'floor': .10, 'alone': True}; E = S.curve([(z, y, 0) for z, y in KENAR], 90)[:, :2]; keep = Poly(np.vstack([E, [(-.2, 1.9), (.2, 1.9)]])).buffer(0); Pz = lambda d=0: fast.prism(keep.buffer(-d) if d else keep, -.2, .2, 'x')
+    f = fast.grid(kabuk(), .003, half=True); p = SPart('yarim', H.rig); p.opt = {'scale': [2.4, 2.2, 1.7, 1.2], 'floor': .10, 'alone': True}; E = S.curve([(z, y, 0) for z, y in KENAR], 90)[:, :2]; keep = Poly(np.vstack([E, [(-.2, 1.9), (.2, 1.9)]])).buffer(0); Pz = lambda d=0: fast.prism(keep.buffer(-d) if d else keep, -.2, .2, 'x')
     cap = lambda L, W: [(L * c + (W * np.cos(a) if True else 0) * 1.0, W * np.sin(a)) for c, A0 in ((1 - W / L, -np.pi / 2), (-(1 - W / L), np.pi / 2)) for a in A0 + np.linspace(0, np.pi, 8)]
     V = [K.hole(f, q, cap(L, W), fw, .020, .0012) for q, L, W, fw in (((.0300, 1.79, .098), .0165, .0072, (0, 0, 1)), ((.0320, 1.80, .046), .0165, .0076, (0, 0, 1)), ((.0300, 1.79, -.008), .0165, .0072, (0, 0, 1)), ((.0720, 1.755, .078), .0135, .0066, (-.15, 0, 1)), ((.0730, 1.755, .022), .0135, .0066, (.10, 0, 1)), ((.0300, 1.7300, .165), .0110, .0070, (1, 0, 0)), ((.0330, 1.7050, -.085), .0120, .0072, (0, 1, 0)), ((.0330, 1.6560, -.098), .0110, .0068, (0, 1, 0)))]; holes = [v.mirror() for v in V]
-    hull = S.S(lambda q: (lambda d: np.maximum(d, -(d + .0034)))(f.fn(q)), f.lo, f.hi); shell = S.cut(S.inter(hull, Pz(), k=.0008), *holes, k=.0016); m = M.solid(shell, .0018, half=True); d = f(m[0][m[2]].mean(1), 1.0) < -.0030; K.halves(p, K.pick(m, ~d), 'shell', K.disk)
+    hull = S.S(lambda q: (lambda d: np.maximum(d, -(d + .0034)))(f.fn(q)), f.lo, f.hi); shell = S.cut(S.inter(hull, Pz(), k=.0008), *holes, k=.0016); m = M.solid(shell, .0018, half=True); d = f(m[0][m[2]].mean(1), 1.0) < -.0030; K.halves(p, K.pick(m, ~d), 'shell', K.disk, 3); m = M.solid(S.inter(hull, Pz(), k=.0008), .0030, half=True); K.halves(p, K.pick(m, f(m[0][m[2]].mean(1), 1.0) > -.0028), 'shell', K.disk, 5); K.lekeler(p, f, V, 'foam')
     cav = S.union(S.ellipsoid((0, 1.6640, .0430), (.0800, .0935, .1090)), S.ellipsoid((0, 1.6200, .0430), (.0820, .0800, .1080)), k=.02); core = S.cut(S.inter(f.grow(-.0032), Pz(.0016), k=.002), cav, *[S.S(lambda q, v=v: v.fn(q) + .0006, v.lo, v.hi) for v in holes], k=.0012); m = M.solid(core, .0028, half=True); p.add(fast.thin(m, .0014), 'foam', 3, w='head'); m = M.solid(S.cut(S.inter(f.grow(-.0050), Pz(.0030)), S.ellipsoid((0, 1.6500, .0430), (.0760, .0900, .1050))), .009, half=True); p.add(fast.thin(m, .0030, .012), 'foam', 5, w='head')
     # kenar fitili
     zz, yy = E[(E[:, 0] < .176) & (E[:, 0] > -.101)].T; xs = []
@@ -104,7 +104,7 @@ def kayis(H, name):
     for i in range(57): k = K.sm((abs(th[i]) - np.radians(100)) / np.radians(22)); E = K.EAR * [np.sign(th[i]), 1, 1] + np.outer(s, [0, hw * .92, 0]); G[i] = G[i] * (1 - k) + E * k
     G = np.concatenate([G[:, :1] - g[:, :1] * .0016, G, G[:, -1:] - g[:, -1:] * .0016], 1); m, n = G.shape[:2]; du, dv = np.gradient(G, axis=0), np.gradient(G, axis=1); N = M.unit(np.cross(du, dv)); N *= np.sign((N * (G - [0, 1.65, .03])).sum(2, keepdims=True)); N[:, 0], N[:, -1] = N[:, 1] * .4 + [0, -.8, 0], N[:, -2] * .4 + [0, .8, 0]
     I = np.arange(m * n).reshape(m, n); t = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); v, N = G.reshape(-1, 3), M.unit(N.reshape(-1, 3)); q = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); bad = (q * N[t].mean(1)).sum(1) < 0; t[bad] = t[bad][:, ::-1]
-    x, y, w, hh = KAYIS; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G[:, n // 2], axis=0), axis=1))]; uu = np.repeat(L / L[-1], n); vv = np.tile(np.r_[0, (s + 1) / 2, 1], m); p = SPart(name + '.kayis', H.rig); p.opt = {'scale': .8, 'floor': .3, 'alone': True}; p.add((v, N, t), 'strap', w='head', uv=np.stack([x + w * (1 - uu), y + hh * vv], 1)); return p
+    x, y, w, hh = KAYIS; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G[:, n // 2], axis=0), axis=1))]; uu = np.repeat(L / L[-1], n); vv = np.tile(np.r_[0, (s + 1) / 2, 1], m); p = SPart(name + '.kayis', H.rig); p.opt = {'scale': .8, 'floor': .3, 'alone': True}; uv = np.stack([x + w * (1 - uu), y + hh * vv], 1); p.add((v, N, t), 'strap', 3, w='head', uv=uv); p.add((v + N * .0030 * K.B_ends(m, n)[:, None], N, t), 'strap', 5, w='head', uv=uv); return p
 
 
 SIP = [(-.0730, .098), (-.0750, .130), (-.0705, .166), (-.0520, .2010), (-.0270, .2190), (0, .2240), (.0270, .2190), (.0520, .2010), (.0705, .166), (.0750, .130), (.0730, .098)]

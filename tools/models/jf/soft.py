@@ -22,12 +22,12 @@ class SPart(Part):
         elif w is None: raise ValueError(f'{self.name}: ağırlık yok')
         else: bi, bw = B.top4(np.asarray(w))
         self.BI.append(bi); self.BW.append(bw); self.U.append(np.zeros((k, 2)) if uv is None else np.asarray(uv, float)); self.FX.append(np.broadcast_to(np.asarray(flex, float), (k,)).copy()); self.A.append(alt or {})
-    def both(self, mesh, mat, keep=0, w=None, uv=None, flex=0):
-        """Sol yan parçayı ve sağdaki aynasını ekler (alt taşınmaz)."""
+    def both(self, mesh, mat, keep=0, w=None, uv=None, flex=0, uvr=None):
+        """Sol yan parçayı ve sağdaki aynasını ekler (alt taşınmaz). uvr: sağ yanın uv'si (verilmezse aynı resim, yani ters okunan yazı)."""
         self.add(mesh, mat, keep, w, uv, flex); v, n, t = mesh; s = np.array([-1, 1, 1]); R = self.rig
         if isinstance(w, tuple): w = (w[0], 1)
         elif not isinstance(w, str) and w is not None: w = np.asarray(w); p = np.arange(R.n); a, b = np.arange(6, 6 + R.side), np.arange(6 + R.side, 6 + 2 * R.side); p[a], p[b] = b, a; w = w[:, p]
-        self.add((np.asarray(v) * s, np.asarray(n) * s, np.asarray(t)[:, ::-1]), mat, keep, w, uv, flex)
+        self.add((np.asarray(v) * s, np.asarray(n) * s, np.asarray(t)[:, ::-1]), mat, keep, w, uv if uvr is None else uvr, flex)
     def soft(self):
         """-> uv, kemik, ağırlık, dalga, {alt: (v2, n2)}"""
         V, N = np.vstack(self.V), np.vstack(self.N); keys = sorted({k for a in self.A for k in a}); alts = {}
@@ -46,8 +46,8 @@ def posed(part, rig, pose='atak', L=None, alt=None, geo=('cloth', 'clothB', 'rib
     return v, n, t, m
 
 
-def _simplify(v, n, uv, t, L, scale):
-    e, nw = bake.LEVELS[L]; k, q = scale if isinstance(scale, tuple) else (scale, scale); return bake.simplify(v, n, bake.orient(v, n, t), e * k, nw * q)  # (konum payı, normal payı) çifti de verilebilir
+def _simplify(v, n, uv, t, L, scale, also=None):
+    e, nw = bake.LEVELS[L]; k, q = scale if isinstance(scale, tuple) else (scale, scale); return bake.simplify(v, n, bake.orient(v, n, t), e * k, nw * q, also)  # (konum payı, normal payı) çifti de verilebilir
 
 
 def calm(a, T, it):
@@ -56,20 +56,26 @@ def calm(a, T, it):
     return a
 
 
+AGREE = (.1, .1, .55, .6)  # düzey başına en küçük uyum
+def agree(X, N, T, lim):
+    """Sadeleşen ağda yönü yüzeyinden kopan köşe, yüzeyin kendi yönünü alır (yoksa kara leke olur). lim: iki yön arasındaki çarpımın en küçük kabul edilen değeri."""
+    fn = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); F = np.zeros_like(N); [np.add.at(F, T[:, j], fn) for j in range(3)]; l = np.linalg.norm(F, axis=1); F /= np.maximum(l, 1e-14)[:, None]; k = (B.smooth(lim, lim - .3, (F * N).sum(1)) * (l > 1e-12))[:, None]; return unit(N * (1 - k) + F * k + 1e-9)
+
+
 def write(path, parts, rig, body=None, meta=None, rays=64, reach=0.14, pose='atak'):
-    """SPart.opt: scale (sadeleştirme payı; tek sayı ya da düzey başına dört sayı), floor (en koyu gölge 0..1), calm (gölge yumuşatma turu), alone (gövdeden gölge almaz). parts: ad -> SPart. body: (v, tri) gövde (duruşta gölge düşürür). Ortam gölgesi 'pose' duruşunda hesaplanır."""
+    """SPart.opt: scale (sadeleştirme payı; tek sayı ya da düzey başına dört sayı), floor (en koyu gölge 0..1), calm (gölge yumuşatma turu), alone (gövdeden gölge almaz), morph (oyunda duruşa göre karışan alt adları: sadeleştirme onları da gözetir). parts: ad -> SPart. body: (v, tri) gövde (duruşta gölge düşürür). Ortam gölgesi 'pose' duruşunda hesaplanır."""
     J, Bl, total = {'mats': MATS, 'parts': {}, 'meta': meta or {}}, [], np.zeros(4, int)
     for name, p in parts.items():
         v, n, t, m, k = p.arrays()[:5]; uv, bi, bw, fx, alts = p.soft(); opt = getattr(p, 'opt', {}); sc = opt.get('scale', 1.0)
         q = np.column_stack([np.round(v * 2e5), np.round(n * 60), m, k, np.round(uv * 8192)]).astype(np.int64); _, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True); t = inv.reshape(-1)[t]; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; v, n, m, k, uv, bi, bw, fx = (a[first] for a in (v, n, m, k, uv, bi, bw, fx)); alts = {a: (x[first], y[first]) for a, (x, y) in alts.items()}
         vp, np_ = B.skin(v, dense(bi, bw, rig.n), rig.poses[pose], n); occ = bake.Occluder([(vp, np_, t, m, k)] + ([(body[0], None, body[1])] if body is not None and not opt.get('alone') else [])); lo = v.min(0); s = float((v.max(0) - lo).max()) / 65535 or 1e-9; head = {'o': lo.round(7).tolist(), 's': s, 'x': 1, 'alt': list(alts), 'l': []}; info = []
         for L in range(4):
-            r = _simplify(v, n, uv, t[bake.kept(k, L)[t[:, 0]]], L, sc[L] if isinstance(sc, (list, tuple)) else sc)
+            r = _simplify(v, n, uv, t[bake.kept(k, L)[t[:, 0]]], L, sc[L] if isinstance(sc, (list, tuple)) else sc, np.hstack([alts[a][0] - v for a in opt['morph']]) if opt.get('morph') else None)
             if len(r) == 0: head['l'].append(None); info.append(0); continue
-            u, iv = np.unique(r, return_inverse=True); r = iv.reshape(-1, 3); ao = np.clip(calm(occ.ao(vp[u], np_[u], rays, reach), r, opt.get('calm', 0)), opt.get('floor', 0.0), 1); raw = np.zeros((len(u), 24), np.uint8); raw[:, :6] = np.round((v[u] - lo) / s).clip(0, 65535).astype('<u2').view(np.uint8).reshape(-1, 6); raw[:, 6] = m[u]; raw[:, 7] = np.round(ao * 255); raw[:, 8:12] = bake.oct_encode(n[u]).astype('<i2').view(np.uint8).reshape(-1, 4)
+            u, iv = np.unique(r, return_inverse=True); r = iv.reshape(-1, 3); ao = np.clip(calm(occ.ao(vp[u], np_[u], rays, reach), r, opt.get('calm', 0)), opt.get('floor', 0.0), 1); raw = np.zeros((len(u), 24), np.uint8); raw[:, :6] = np.round((v[u] - lo) / s).clip(0, 65535).astype('<u2').view(np.uint8).reshape(-1, 6); raw[:, 6] = m[u]; raw[:, 7] = np.round(ao * 255); nr = agree(v[u], unit(n[u]), r, AGREE[L]); raw[:, 8:12] = bake.oct_encode(nr).astype('<i2').view(np.uint8).reshape(-1, 4)
             raw[:, 12:16] = np.round(np.clip(uv[u], 0, 1) * 65535).astype('<u2').view(np.uint8).reshape(-1, 4); raw[:, 16:20] = bi[u]; raw[:, 20:23] = bw[u, :3]; raw[:, 23] = np.round(np.clip(fx[u], 0, 1) * 255)
             idx = r.astype(np.uint32).reshape(-1).copy(); out = np.zeros_like(idx); mo.optimize_vertex_cache(out, idx, vertex_count=len(u)); order = np.zeros(len(u), np.int64) - 1; seq = out[np.sort(np.unique(out, return_index=True)[1])]; order[seq] = np.arange(len(seq)); out = order[out].astype(np.uint32); raw = np.ascontiguousarray(raw[seq]); nv = len(seq); eb, ei = mo.encode_vertex_buffer(raw, nv, 24), mo.encode_index_buffer(out, len(out), nv); rec = [nv, len(eb), len(out), len(ei)]; Bl += [eb, ei]
-            for a, (x, y) in alts.items(): d = np.zeros((nv, 8), np.uint8); d[:, :6] = np.round((x[u][seq] - v[u][seq]) / 2e-5).clip(-32767, 32767).astype('<i2').view(np.uint8).reshape(-1, 6); d[:, 6:8] = np.round(bake.oct_encode(y[u][seq]) / 32767 * 127).astype(np.int8).view(np.uint8); ea = mo.encode_vertex_buffer(np.ascontiguousarray(d), nv, 8); Bl.append(ea); rec.append(len(ea))
+            for a, (x, y) in alts.items(): d = np.zeros((nv, 8), np.uint8); d[:, :6] = np.round((x[u][seq] - v[u][seq]) / 2e-5).clip(-32767, 32767).astype('<i2').view(np.uint8).reshape(-1, 6); d[:, 6:8] = np.round(bake.oct_encode(agree(x[u], unit(y[u]), r, AGREE[L])[seq]) / 32767 * 127).astype(np.int8).view(np.uint8); ea = mo.encode_vertex_buffer(np.ascontiguousarray(d), nv, 8); Bl.append(ea); rec.append(len(ea))
             head['l'].append(rec); info.append(len(out) // 3)
         J['parts'][name] = head; total += info; print(f'  {name:22s} {len(t):7d} -> ' + ' '.join(f'{i:6d}' for i in info) + f'   {sum(sum(r[1:2] + r[3:]) for r in head["l"] if r) / 1024:.0f} KB')
     js = json.dumps(J, ensure_ascii=False, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); data = b'JFM1' + struct.pack('<I', len(js)) + js + b''.join(Bl); data = pak.save(path, data); print(f'{path}: {len(data) / 1024:.0f} KB, üçgen {total.tolist()}'); return data

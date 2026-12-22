@@ -1,7 +1,7 @@
 """Tam kasklar (siper, zirve, karbon) ve gözlük kayışları. Hepsi 'head' kemiğine bağlı, bağlama uzayında (docs/MODELLER.md).
 Kabuk: başa göre ölçülü gövde + çene barı + enseyi dolanan etek; üstüne 2-4 mm'lik basamaklarla yükselen paneller (aralarındaki oluk gözlük kayışının yolu). Altında köpük ve astar, açıklıklarda lastik fitil, üstte ayrı siperlik.
 Yan resim uzayı (a ileri, b yukarı; birim daire): O'dan bakan eş uzaklıklı izdüşüm. Hem paneller hem boya bu uzayda çizilir; x = 0 düzlemi r = .928 çemberidir.
-Resim karesi (0..1): üstte iki daire (sol, sağ yan), sol altta siperlik, sağ altta kayış. JS karşılığı: src/models2/gear/kask.js."""
+Resim karesi (0..1): üstte iki daire (sol, sağ yan), sol altta siperlik, sağ altta kayış. JS karşılığı: src/models/gear/kask.js."""
 import numpy as np
 import shapely
 from jf import fast, mesh as M, sdf as S
@@ -64,7 +64,11 @@ def seat(f, p, n=6):
     return p[0], M.unit(S.grad(f, p, 2.5e-3)[0])
 def hole(f, p, pts, fwd, dep=.018, r=.0016):
     """Yüzeye dik oyuk. pts: (ileri, yan) düzleminde kesit."""
-    c, u = seat(f, p); a = np.asarray(fwd, float); a = M.unit(a - u * (a @ u)); s = np.cross(u, a); P = Poly(pts).buffer(0); P = P.buffer(-r).buffer(r); D = fast.flat(P, .0006, .012); fn = lambda q: np.maximum(D((q - c) @ a, (q - c) @ s), np.abs((q - c) @ u) - dep); R = np.max(np.linalg.norm(np.array(pts), axis=1)); e = np.abs(a) * R + np.abs(s) * R + np.abs(u) * dep; return S.S(fn, c - e, c + e)
+    c, u = seat(f, p); a = np.asarray(fwd, float); a = M.unit(a - u * (a @ u)); s = np.cross(u, a); P = Poly(pts).buffer(0); P = P.buffer(-r).buffer(r); D = fast.flat(P, .0006, .012); fn = lambda q: np.maximum(D((q - c) @ a, (q - c) @ s), np.abs((q - c) @ u) - dep); R = np.max(np.linalg.norm(np.array(pts), axis=1)); e = np.abs(a) * R + np.abs(s) * R + np.abs(u) * dep; h = S.S(fn, c - e, c + e); h.iz = (c, a, s, np.asarray(pts, float)); return h
+def lekeler(p, f, holes, mat, uv=(.5, .5)):
+    """En uzak düzeyde deliklerin yerine yüzeye yapışık koyu çokgenler (gerçek oyuk o düzeyde yalnız gölge lekesi bırakır)."""
+    for h in holes:
+        c, a, s, P = h.iz; P = P[np.linspace(0, len(P), 9)[:-1].astype(int)] if len(P) > 9 else P; q = np.vstack([c, c + P[:, :1] * a + P[:, 1:] * s]); r = [seat(f, x) for x in q]; v = np.array([x + n * .0011 for x, n in r]); n = np.array([n for _, n in r]); k = len(P); t = np.array([[0, 1 + i, 1 + (i + 1) % k] for i in range(k)]); g = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); b = (g * n[0]).sum(1) < 0; t[b] = t[b][:, ::-1]; p.both((v, n, t), mat, 5, w='head', uv=np.tile(uv, (len(v), 1)))
 def vents(o, f):
     d = o['delik']
     if d == 'az': return [hole(f, (.034, 1.78, .055), blade(.028, .0060, .2), (0, 0, -1)), hole(f, (.032, 1.742, .150), blade(.017, .0066, .3), (1, -.1, 0)), hole(f, (.042, 1.720, -.088), blade(.019, .0080, .3), (0, 1, 0)), hole(f, (.073, 1.727, .118), blade(.014, .0062, .3), (1, -.4, -.5))]
@@ -101,11 +105,11 @@ def throat_ring(k=1.0, n=72): a = np.linspace(0, 2 * np.pi, n, endpoint=False); 
 
 
 def helmet(H, name):
-    o = MODEL[name]; h = o['h']; f = outer(o); P = mirror_poly([tuple(q) for q in S.curve([(x, y, 0) for x, y in VIZ], 80)[:, :2]]); eye = fast.prism(P, .045, .32); mid, slits = chin(o); V = vents(o, f); p = SPart(name, H.rig); p.opt = {'scale': [2.7, 2.3, 2.1, 1.9], 'floor': .06, 'alone': True}
+    o = MODEL[name]; h = o['h']; f = outer(o); P = mirror_poly([tuple(q) for q in S.curve([(x, y, 0) for x, y in VIZ], 80)[:, :2]]); eye = fast.prism(P, .045, .32); mid, slits = chin(o); V = vents(o, f); p = SPart(name, H.rig); p.opt = {'scale': [2.7, 2.3, 1.9, 1.55], 'floor': .06, 'alone': True}
     sl = [hole(f, (x, y, o['cene'] - 3.6 * x * x), blade(L, .0036, .7), (-.30, 1, 0), .016, .0009) for x, y, L in slits]; holes = [v.mirror() for v in V + sl]; mouth = fast.prism(mid, o['cene'] - .018, .32) if mid is not None else None; every = holes + ([mouth] if mouth is not None else [])
     cav = S.union(S.ellipsoid((0, 1.664, .038), (.0915, .0955, .1105)), S.ellipsoid((0, 1.600, .046), (.0835, .090, .100)), k=.02); throat = fast.prism(Poly(throat_ring()), 1.40, 1.615, 'y'); inside = fast.grid(S.union(cav, throat, k=.012), .003, .02, half=True); inside.lo[1] = 1.40
     hull = S.S(lambda q: (lambda d: np.maximum(d, -(d + .0060)))(f.fn(q)), f.lo, f.hi); shell = S.cut(S.cut(hull, inside), eye, *every, k=.0022); m = M.solid(shell, h, half=True); c = m[0][m[2]].mean(1); nn = M.unit(m[1][m[2]].mean(1)); rad = M.unit(np.c_[c[:, 0], np.zeros(len(c)), c[:, 2] - .05]); deep = f(c, 1.0) < -.0056; inner = ((nn * rad).sum(1) < -.10) & (c[:, 1] < 1.60) & (f(c, 1.0) > -.0008)
-    halves(p, pick(m, ~deep & ~inner), 'shell', disk); p.add(fast.thin(pick(m, ~deep & inner), .0012), 'liner', w='head', uv=None)
+    halves(p, pick(m, ~deep & ~inner), 'shell', disk, 3); sade = M.solid(S.cut(S.cut(hull, inside), eye, k=.0022), h * 1.6, half=True); c5 = sade[0][sade[2]].mean(1); n5 = M.unit(sade[1][sade[2]].mean(1)); halves(p, pick(sade, (f(c5, 1.0) > -.0052) & ~(((n5 * M.unit(np.c_[c5[:, 0], np.zeros(len(c5)), c5[:, 2] - .05])).sum(1) < -.10) & (c5[:, 1] < 1.60))), 'shell', disk, 5); lekeler(p, f, V + sl, 'liner'); p.add(fast.thin(pick(m, ~deep & inner), .0012), 'liner', w='head', uv=None)
     # köpük: yalnız deliklerden, vizörden ve alttan görünen yüzeyler
     core = S.cut(S.cut(f.grow(-.0056), inside), fast.prism(P.buffer(.0016), .03, .32), k=.004); sink = [S.S(lambda q, v=v: v.fn(q) + .0006, v.lo, v.hi) for v in every]; m = M.solid(S.cut(core, *sink, k=.001), .0026, half=True); c = m[0][m[2]].mean(1); d = f(c, 1.0); near = np.min([v(c, .02) for v in every], 0) < .0025; keep = (d < -.0066) | near; v, n, t = m = fast.thin(pick(m, keep), .0015); mm = np.where(f(v, 1.0) < -.017, SMID['liner'], SMID['foam']).astype(np.uint8); p.add(m, mm, 1, w='head', uv=np.stack([v[:, 2] * .8 + .3, v[:, 1] - 1.4], 1)); core = M.solid(S.cut(S.union(S.ellipsoid((0, 1.663, .034), (.108, .112, .124)), S.ellipsoid((0, 1.606, .020), (.095, .075, .098)), k=.02), S.box((0, 1.50, .05), (.2, .045, .2))), .008, half=True); p.add(fast.thin(core, .0030, .012), 'liner', 4, w='head')  # uzak düzeylerde köpüğün yerine koyu iç hacim
     band = lambda D, q: S.cut(S.inter(f.grow(.0012), D), q, f.grow(-.0062), k=.0008)
@@ -124,6 +128,7 @@ def helmet(H, name):
     L = [(.080, 1.556, .046), (.064, 1.519, .055), (.034, 1.4965, .066), (0, 1.4925, .070)]; L = L + [(-a, b, c) for a, b, c in L[-2::-1]]; p.add(M.sweep(L, 1, n=36, section=[(-.0008, -.0085), (.0008, -.0085), (.0008, .0085), (-.0008, .0085)], up=(0, -1, 0)), 'liner', 1, w='head'); return p
 
 
+def B_ends(m, n): return np.repeat(sm(np.minimum(np.arange(m), np.arange(m)[::-1]) / 8), n)  # kayışın uçları çerçevede kalır
 def strap(H, name):
     """Gözlük kayışı: çerçevenin kulağından oluk boyunca enseye. Yapısal ağ: boyuna 57, enine 7 nokta."""
     f = outer(MODEL[name]); th = np.linspace(-1, 1, 57) * np.radians(122); Vv, Nn, UV = [], [], []; s = np.linspace(-1, 1, 5); hw = .0190; cols = []
@@ -139,7 +144,7 @@ def strap(H, name):
         k = sm((abs(th[i]) - np.radians(100)) / np.radians(22)); E = EAR * [np.sign(th[i]), 1, 1] + np.outer(s, [0, hw * .92, 0]); G[i] = G[i] * (1 - k) + E * k
     G = np.concatenate([G[:, :1] - g[:, :1] * .0016, G, G[:, -1:] - g[:, -1:] * .0016], 1); m, n = G.shape[:2]; du, dv = np.gradient(G, axis=0), np.gradient(G, axis=1); N = M.unit(np.cross(du, dv)); N *= np.sign((N * (G - [0, 1.65, .03])).sum(2, keepdims=True)); N[:, 0], N[:, -1] = N[:, 1] * .4 + [0, -.8, 0], N[:, -2] * .4 + [0, .8, 0]
     I = np.arange(m * n).reshape(m, n); t = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); v, N = G.reshape(-1, 3), M.unit(N.reshape(-1, 3)); q = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); bad = (q * N[t].mean(1)).sum(1) < 0; t[bad] = t[bad][:, ::-1]
-    x, y, w, hh = KAYIS; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G[:, n // 2], axis=0), axis=1))]; uu = np.repeat(L / L[-1], n); vv = np.tile(np.r_[0, (s + 1) / 2, 1], m); p = SPart(name + '.kayis', H.rig); p.opt = {'scale': .8, 'floor': .3, 'alone': True}; p.add((v, N, t), 'strap', w='head', uv=np.stack([x + w * (1 - uu), y + hh * vv], 1)); return p
+    x, y, w, hh = KAYIS; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G[:, n // 2], axis=0), axis=1))]; uu = np.repeat(L / L[-1], n); vv = np.tile(np.r_[0, (s + 1) / 2, 1], m); p = SPart(name + '.kayis', H.rig); p.opt = {'scale': .8, 'floor': .3, 'alone': True}; uv = np.stack([x + w * (1 - uu), y + hh * vv], 1); p.add((v, N, t), 'strap', 3, w='head', uv=uv); p.add((v + N * .0034 * B_ends(len(th), n)[:, None], N, t), 'strap', 5, w='head', uv=uv); return p
 
 
 def META(P): return {'kare': {'daire': DISK, 'r': RAD, 'siper': SIPER, 'su': SU, 'sz': SZ, 'kayis': KAYIS}, **{k: {'panel': [[[round(float(v), 3) for v in q] for q in p] for p, _, _ in o['panel']], 'on': o['on']} for k, o in MODEL.items()}}

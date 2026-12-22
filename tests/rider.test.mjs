@@ -5,7 +5,8 @@ import { Ground } from '../src/core/ground.js';
 import { createRider } from '../src/models/rider.js';
 import { createBike } from '../src/models/bike.js';
 import { DEFAULT_LOADOUT, ITEMS, PRO_LOADOUT, SLOTS } from '../src/data/catalog.js';
-import { L } from '../src/models/rider-rig.js';
+import { BONE_COUNT, L } from '../src/models/rider-rig.js';
+import { pack } from '../src/models/packs.js';
 import { Ragdoll } from '../src/models/rider-ragdoll.js';
 import { rng } from '../src/core/math.js';
 
@@ -14,12 +15,38 @@ const finite = r => r.rig.skeleton.boneMatrices.every(Number.isFinite);
 const ride = (bike, o = {}) => ({ dt: 1 / 60, mode: 'ride', bike, crouch: 0, fore: 0, lean: 0, steer: 0, grounded: true, airTime: 0, speed: 8, pedaling: false, sprint: false, brake: 0, trick: null, look: 0, impact: 0, idle: false, ...o });
 const knees = r => { const J = r.rig.J; for (let s = 0; s < 2; s++) { const h = J.H[s], k = J.K[s], a = J.A[s]; assert.ok(Math.abs(h.distanceTo(k) - L.thigh) < 0.03 && Math.abs(k.distanceTo(a) - L.shin) < 0.03, 'bacak uzunluğu'); } };
 
+/** Ağdaki sayılar geçerli mi: konum ve ağırlık sınırda, kemik numaraları iskelette var, normaller birim. */
+function sound(r, label) {
+  for (const m of r.group.children) {
+    const g = m.geometry, { position: p, normal: n, uv, aMix, skinIndex: b, skinWeight: w } = g.attributes, N = p.count; for (const a of [p, n, uv, aMix, b, w]) assert.equal(a.count, N, label); assert.ok(g.index.count > 0 && g.index.array.every(i => i < N), label + ' sıra');
+    for (let i = 0; i < N; i++) { const k = i * 4, sum = w.array[k] + w.array[k + 1] + w.array[k + 2] + w.array[k + 3]; if (sum !== 255) assert.fail(`${label} ağırlık ${sum}`); for (let j = 0; j < 4; j++) if (w.array[k + j] && b.array[k + j] >= BONE_COUNT) assert.fail(`${label} kemik ${b.array[k + j]}`); if (Math.abs(p.array[k]) > 32000 || Math.abs(p.array[k + 1]) > 32000) assert.fail(label + ' konum taştı'); }
+  }
+}
+const ZIRH = { ...PRO_LOADOUT, armor: 'ar_zirh', helmet: 'he_karbon' }, ACIK = { ...PRO_LOADOUT, armor: 'ar_zirh_beyaz', helmet: 'he_yarim', pads: 'pa_yumusak', pants: 'pt_sort' };
 test('her katalog parçası kurulur, sayı geçerli, ağırlıklar 1', () => {
-  const r = createRider(DEFAULT_LOADOUT); for (const { id: slot } of SLOTS.slice(5)) for (const it of ITEMS.filter(i => i.slot === slot)) {
-    r.apply({ ...PRO_LOADOUT, [slot]: it.id }); assert.ok(r.drawCalls <= 5); for (const m of r.group.children) { const g = m.geometry; for (const k of ['position', 'normal', 'uv', 'color', 'skinWeight']) assert.ok(g.attributes[k].array.every(Number.isFinite), `${it.id} ${m.name} ${k}`); const w = g.attributes.skinWeight.array; for (let i = 0; i < w.length; i += 4) assert.ok(Math.abs(w[i] + w[i + 1] + w[i + 2] + w[i + 3] - 1) < 1e-4); }
-  } r.dispose();
+  const r = createRider(DEFAULT_LOADOUT, { quality: { level: 'mid' }, game: true }); for (const { id: slot } of SLOTS.slice(5)) for (const it of ITEMS.filter(i => i.slot === slot)) { r.apply({ ...PRO_LOADOUT, [slot]: it.id }); assert.ok(r.drawCalls <= 2, it.id); sound(r, it.id); } r.dispose();
 });
-test('üçgen bütçesi', () => { for (const l of [DEFAULT_LOADOUT, PRO_LOADOUT, { ...PRO_LOADOUT, armor: 'ar_zirh', helmet: 'he_karbon' }, { ...PRO_LOADOUT, armor: 'ar_zirh', helmet: 'he_yarim' }, { ...PRO_LOADOUT, armor: 'ar_zirh', helmet: 'he_bere', goggles: 'go_mavi' }]) { const r = createRider(l), far = createRider(l, { lod: 1 }); assert.ok(r.tris <= 30000, `lod0 ${r.tris}`); assert.ok(far.tris <= 3000, `lod1 ${far.tris}`); assert.equal(far.drawCalls, 1); } });
+test('üçgen bütçesi, kalite düştükçe hafifler', () => {
+  const B = { high: [90000, 56000], mid: [56000, 24000], low: [24000, 12000] }; // [vitrin, oyun]
+  for (const l of [DEFAULT_LOADOUT, PRO_LOADOUT, ZIRH, ACIK]) {
+    const t = {}; for (const level in B) for (const game of [false, true]) { const r = createRider(l, { quality: { level }, game }); t[level + game] = r.tris; assert.ok(r.tris <= B[level][+game], `${level} ${game} ${r.tris}`); sound(r, level); r.dispose(); }
+    assert.ok(t.lowtrue < t.midtrue * 0.6 && t.midtrue < t.hightrue * 0.6, JSON.stringify(t)); const far = createRider(l, { lod: 1 }); assert.ok(far.tris <= 12000 && far.drawCalls === 1, `lod1 ${far.tris}`); far.dispose();
+  }
+});
+test('paketlerdeki giysi biçimleri düzgün: yönler ağın kendisine uyar, ters dönen köşe yok', () => {
+  const oct = (a, b) => { let x = a, y = b; const z = 1 - Math.abs(a) - Math.abs(b), t = Math.max(-z, 0); x += x >= 0 ? -t : t; y += y >= 0 ? -t : t; const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
+  for (const name of ['forma', 'pantolon', 'koruma', 'diz', 'kask', 'kaskyarim', 'gozluk', 'ayak', 'eldiven', 'govde']) { const P = pack(name); for (const part in P.parts) for (const id of [null, ...(P.parts[part].alt || [])]) for (const level of [1, 2]) {
+    const g = P.get(part, level), a = id && P.alt(part, level, id); if (!g || (id && !a)) continue; const n = g.nv, X = new Float64Array(n * 3), F = new Float64Array(n * 3); let bad = 0; if (a) for (let k = 0; k < n; k++) assert.ok(a.n[k * 8 + 6] > -128 && a.n[k * 8 + 7] > -128, `${part} ${id} yön taştı`);
+    for (let k = 0; k < n; k++) for (let j = 0; j < 3; j++) X[k * 3 + j] = g.o[j] + g.u16[k * 12 + j] * g.s + (a ? a.d[k * 4 + j] * 2e-5 : 0);
+    for (let i = 0; i < g.idx.length; i += 3) { const [A, B, C] = [g.idx[i] * 3, g.idx[i + 1] * 3, g.idx[i + 2] * 3], ux = X[B] - X[A], uy = X[B + 1] - X[A + 1], uz = X[B + 2] - X[A + 2], vx = X[C] - X[A], vy = X[C + 1] - X[A + 1], vz = X[C + 2] - X[A + 2]; for (const q of [A, B, C]) { F[q] += uy * vz - uz * vy; F[q + 1] += uz * vx - ux * vz; F[q + 2] += ux * vy - uy * vx; } }
+    for (let k = 0; k < n; k++) { const N = a ? oct(a.n[k * 8 + 6] / 127, a.n[k * 8 + 7] / 127) : oct(g.i16[k * 12 + 4] / 32767, g.i16[k * 12 + 5] / 32767), l = Math.hypot(F[k * 3], F[k * 3 + 1], F[k * 3 + 2]); if (l && (F[k * 3] * N[0] + F[k * 3 + 1] * N[1] + F[k * 3 + 2] * N[2]) / l < 0) bad++; }
+    if (process.env.SHOW && bad) console.log(name, part, id, level, `${bad}/${n}`); if (!process.env.SHOW) assert.ok(bad <= n * 0.05 + 2, `${name}.${part} ${id} düzey ${level}: ${bad}/${n} ters`);
+  } }
+});
+test('kumaş duruşa göre biçim değiştirir: sürüşte 0, ayakta 1', () => {
+  const r = createRider(PRO_LOADOUT, { quality: { level: 'low' }, game: true }), b = createBike(PRO_LOADOUT, { lod: 1 }), cloth = r.group.children.find(m => m.name === 'surucu-kumas').geometry; assert.ok(cloth.attributes.aDur && cloth.attributes.aDurN, 'ayakta biçimi yok'); b.update({ dt: 0 });
+  for (let i = 0; i < 60; i++) r.update(ride(b)); assert.equal(r.standing, 0); r.snap(); for (let i = 0; i < 60; i++) r.update({ dt: 1 / 60, mode: 'walk', walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 }, speed: 0, look: 0, grounded: true, trick: null, crouch: 0, fore: 0, lean: 0, steer: 0, impact: 0, idle: true }); assert.ok(r.standing > 0.95, 'ayakta ' + r.standing); r.dispose(); b.dispose();
+});
 test('sürüşte eller tutamaçta, ayaklar pedalda, kemikler sağlam', () => {
   for (const id of ITEMS.filter(i => i.slot === 'bike').map(i => i.id)) {
     const l = { ...PRO_LOADOUT, bike: id }, r = createRider(l, { lod: 1 }), b = createBike(l, { lod: 1 }), P = b.points, v = new Vector3();
@@ -51,11 +78,5 @@ test('düz zeminde kaza 2,5 saniyede durur, beden yere uzanır', () => {
   for (let n = 0; n < 25; n++) {
     r.snap(); r.update(ride(b, { crouch: q() * 0.6 })); const d = new Ragdoll(r.rig, { matrix: new Matrix4().makeRotationFromEuler(new Euler(q() * 2 - 1, q() * 6, q() * 1.6 - 0.8)).setPosition(0, q() * 2, 0), vel: new Vector3(q() * 6 - 3, q() * 2, q() * 10), spin: { x: q() * 10 - 3, y: q() * 4 - 2, z: q() * 6 - 3 } });
     let t = 0; for (; t < 6; t += 1 / 60) if (d.step(1 / 60, g).settled) break; assert.ok(t < 2.5, `kaza ${n}: ${t.toFixed(2)} sn`); assert.ok(d.pelvis.y < 0.3, `kaza ${n}: kalça havada ${d.pelvis.y.toFixed(2)}`);
-  }
-});
-test('düşük kalite daha hafif kurulur, sayı geçerli kalır', () => {
-  for (const l of [DEFAULT_LOADOUT, PRO_LOADOUT, { ...PRO_LOADOUT, helmet: 'he_sapka', goggles: 'go_yok', armor: 'ar_zirh_beyaz' }]) {
-    const [hi, mid, low] = ['high', 'mid', 'low'].map(level => createRider(l, { quality: { level } })); assert.ok(mid.tris < hi.tris * 0.85 && low.tris < mid.tris, `${hi.tris} ${mid.tris} ${low.tris}`);
-    for (const r of [mid, low]) for (const m of r.group.children) for (const k of ['position', 'normal', 'skinWeight']) assert.ok(m.geometry.attributes[k].array.every(Number.isFinite), `${m.name} ${k}`);
   }
 });

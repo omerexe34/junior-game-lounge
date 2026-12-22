@@ -1,8 +1,8 @@
 // tools/models/look.mjs'nin sahnesi: bir kuşanımı bisikletiyle birlikte birkaç kameradan tek resme çizer.
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { createBike } from '../../src/models2/bike.js';
-import { image, imageNames } from '../../src/models2/images.js';
-import { createRider } from '../../src/models2/rider.js';
+import { createBike } from '../../src/models/bike.js';
+import { image, imageNames } from '../../src/models/images.js';
+import { createRider } from '../../src/models/rider.js';
 import { DEFAULT_LOADOUT, PRO_LOADOUT, byId } from '../../src/data/catalog.js';
 
 export const CAMS = {

@@ -32,12 +32,13 @@ def orient(v, n, t):
     c = lab[t[:, 0]]; bad = np.bincount(c, vote, lab.max() + 1)[c] < 0; t = t.copy(); t[bad] = t[bad][:, ::-1]; return t
 
 
-def simplify(v, n, t, err, nw):
+def simplify(v, n, t, err, nw, also=None):
     # konum yuvarlanır ve -0.0 silinir: meshopt eşit konumu bit bit karşılaştırır, aynalanan iki yarının dikişi yoksa çatlar
     if len(t) == 0: return t
     vf = np.ascontiguousarray(np.round(np.asarray(v, float), 8) + 0.0, np.float32); ext = float((vf.max(0) - vf.min(0)).max()); idx = t.astype(np.uint32).reshape(-1); out = np.zeros_like(idx); w = np.full(3, nw / max(ext, 1e-6), np.float32)
+    if also is not None: n = np.hstack([n, also]); w = np.r_[w, np.full(also.shape[1], 1 / max(ext, 1e-6), np.float32)].astype(np.float32)  # köşelerin ikinci yeri (m): sadeleşen ağ o biçimde de bozulmaz
     nf = np.ascontiguousarray(n, np.float32); P = lambda a, T: a.ctypes.data_as(T)
-    c = _simp(P(out, _u), P(idx, _u), len(idx), P(vf, _f), len(vf), 12, P(nf, _f), 12, P(w, _f), 3, None, 0, err, mo.SIMPLIFY_ERROR_ABSOLUTE | mo.SIMPLIFY_PRUNE, None); return out[:c].reshape(-1, 3).astype(np.int64)
+    c = _simp(P(out, _u), P(idx, _u), len(idx), P(vf, _f), len(vf), 12, P(nf, _f), nf.shape[1] * 4, P(w, _f), nf.shape[1], None, 0, err, mo.SIMPLIFY_ERROR_ABSOLUTE | mo.SIMPLIFY_PRUNE, None); return out[:c].reshape(-1, 3).astype(np.int64)
 
 
 class Occluder:

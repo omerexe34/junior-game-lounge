@@ -1,6 +1,6 @@
 """Göğüs ve sırt koruması. yelek: yumuşak köpük bloklu; gogus: sert ön/arka kabuk; kol: tam zırhta gogus'e eklenen omuz, üst kol, dirsek ve önkol plakaları. Formanın (alt 'gogus', kollarla 'zirh') üstüne giyilir.
 Gövde yüzeyi (y, θ) yarıçap haritasıdır (θ = 0 ön, + sürücünün solu); her parça bu düzlemde çokgen olarak çizilip yüzeyin üstüne kaldırılır. Ön düzlemde u sağa (+x), arka düzlemde v sağa (−x) artar: ikisi de karşıdan bakana göre düz.
-Kare (0..1): sol yarı ön (u ±.145, y 1.03..1.43), sağ yarı arka (v ±.145, y .97..1.43); ortadaki ince dikey şerit boştur (düz renk parçalar oradan okur). JS: src/models2/gear/koruma.js."""
+Kare (0..1): sol yarı ön (u ±.145, y 1.03..1.43), sağ yarı arka (v ±.145, y .97..1.43); ortadaki ince dikey şerit boştur (düz renk parçalar oradan okur). JS: src/models/gear/koruma.js."""
 import numpy as np
 import shapely
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -152,7 +152,7 @@ def arka_sert(H, G, add):
     civata(add, K, ((.0790, 1.4000), (.1030, 1.2700)), .0294)
 
 
-def gogus(H): p = SPart('gogus', H.rig); p.opt = {'scale': [2.6, 3.0, 1.6, 1.5], 'floor': .14, 'alone': True}; G = Govde(H); add = adder(p, H.rig); on_sert(H, G, add); arka_sert(H, G, add); kayislar(H, G, add); return p
+def gogus(H): p = SPart('gogus', H.rig); p.opt = {'scale': [2.6, 3.0, 1.4, 1.2], 'floor': .14, 'alone': True}; G = Govde(H); add = adder(p, H.rig); on_sert(H, G, add); arka_sert(H, G, add); kayislar(H, G, add); return p
 
 
 def kollar(H, p, add):
@@ -172,12 +172,12 @@ def kollar(H, p, add):
     for t, w, wt, o in ((.168, .013, one(('arm', 1)), .0100), (.214, .013, one(('arm', 1)), .0100), (.372, .012, one(('fore', .8), ('twist', .2)), .0088), (.440, .012, one(('fore', .55), ('twist', .45)), .0085)):
         for n, rows, kp in ((32, [(-w, o - .0016), (-w * .94, o), (0, o + .0006), (w * .94, o), (w, o - .0016)], 1), (12, [(-w, o + .0020), (w, o + .0020)], 4)):
             th = np.linspace(-np.pi, np.pi, n + 1)[:-1]; V = np.array([A.P(th * RA, np.full(n, t + a), b) for a, b in rows]); m = len(rows); I = np.arange(m * n).reshape(m, n); J = np.roll(I, -1, 1); F = np.concatenate([np.stack([I[:-1], J[:-1], J[1:]], -1).reshape(-1, 3), np.stack([I[:-1], J[1:], I[1:]], -1).reshape(-1, 3)]); v = V.reshape(-1, 3); c = A.frame(np.array([t]))[0][0]; g = np.cross(v[F[:, 1]] - v[F[:, 0]], v[F[:, 2]] - v[F[:, 0]]); bad = (g * (v[F].mean(1) - c)).sum(1) < 0; F[bad] = F[bad][:, ::-1]; add((v, B.normals(v, F), F), 'strap', wt, kp, None, True)
-def kol(H): p = SPart('kol', H.rig); kollar(H, p, adder(p, H.rig)); p.opt = {'scale': [2.8, 3.2, 1.6, 1.5], 'floor': .14, 'alone': True}; return p
+def kol(H): p = SPart('kol', H.rig); kollar(H, p, adder(p, H.rig)); p.opt = {'scale': [2.8, 3.2, 1.4, 1.1], 'floor': .14, 'alone': True}; return p
 
 
 def yelek(H):
     """Yumuşak yelek: örgü taban üstünde köpük bloklar; önde göğüs yastıkları ve karın blokları, arkada omurga blokları."""
-    p = SPart('yelek', H.rig); p.opt = {'scale': [2.6, 3.0, 1.6, 1.5], 'floor': .16, 'alone': True}; G = Govde(H); R = H.rig; add = adder(p, R); K = G.back(); w_y = sirt_y(R)
+    p = SPart('yelek', H.rig); p.opt = {'scale': [2.6, 3.0, 1.4, 1.2], 'floor': .16, 'alone': True}; G = Govde(H); R = H.rig; add = adder(p, R); K = G.back(); w_y = sirt_y(R)
     for T, P in ((G, shape(KOPUK_ON)), (K, shape(KOPUK_ARKA))): levha(add, T, P, .0165, .0055, 'mesh', w_y, .0110, 3, uv=lambda q: q + [.3, -.9], back='pad')
     def blok(T, P, mat, h=.0085, off=.0190, y=None): D = fast.flat(P, .0012, .02); levha(add, T, P, lambda u, v: off + h / 2 + .0022 * sm(-D(u, v) / .008), h, mat, sirt_w(R, P.centroid.y if y is None else y), .0090, 3, (.0028, .0056, .0085))
     for s in (-1, 1):
