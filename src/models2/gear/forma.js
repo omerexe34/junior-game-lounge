@@ -15,7 +15,7 @@ const stitch = (g, x0, y0, x1, y1, col, a = 0.5) => { g.save(); g.globalAlpha = 
 
 /** g: bölgeye taşınmış 2B bağlam; W, H: bölgenin pikselleri; P: META.pano. */
 export function paintJersey(g, item, W, H, P) {
-  const [a, b] = item.colors, dark = lum(a) < 0.2, ink = dark ? '#e9e2d0' : '#17181a', paper = '#fbf7ee', long = item.sleeve === 'long', print = d => (Array.isArray(item.print) ? item.print : [item.print || d, 'BİSİKLET']), no = item.no || '34', pat = item.pattern;
+  const [a, b] = item.colors, dark = lum(a) < 0.42, ink = dark ? '#f1ebdc' : '#17181a', paper = '#fbf7ee', long = item.sleeve === 'long', print = d => (Array.isArray(item.print) ? item.print : [item.print || d, 'BİSİKLET']), no = item.no || '34', pat = item.pattern;
   g.fillStyle = a; g.fillRect(0, 0, W, H);
   // hat: kol boyunca bant (s0..s1 metre)
   const band = (L, s0, s1, c) => { g.fillStyle = c; g.fillRect(s0, -0.35, s1 - s0, 0.7); }, body = fn => { frame(g, W, H, P.on, L => fn(L, 1)); frame(g, W, H, P.sirt, L => fn(L, 0)); }, arms = fn => { frame(g, W, H, P.kolL, L => fn(L, 1), true); frame(g, W, H, P.kolR, L => fn(L, -1), true); };

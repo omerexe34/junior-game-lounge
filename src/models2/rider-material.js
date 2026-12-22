@@ -28,7 +28,7 @@ export function clothMaterial(map, normalMap, uWind = { value: new Vector4() }) 
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo; float cav = 1.;')
       .replace('#include <normal_fragment_maps>', `
 #ifdef USE_NORMALMAP_TANGENTSPACE
-vec3 nm = texture2D(normalMap, vNormalMapUv).xyz; vec3 mapN; mapN.xy = (nm.xy * 2. - 1.) * normalScale; mapN.z = sqrt(max(.04, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); cav = nm.z;
+vec3 nm = texture2D(normalMap, vNormalMapUv).xyz; vec3 mapN; mapN.xy = (nm.xy * 2. - 1.) * normalScale; mapN.z = sqrt(max(.04, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); cav = .45 + .55 * nm.z;
 #endif`).replace('#include <aomap_fragment>', AO.replaceAll('vAo', '(vAo * cav)').replace('float mAo =', 'float mAo ='));
   };
   m.customProgramCacheKey = () => 'surucu-kumas'; m.userData.uWind = uWind; return m;

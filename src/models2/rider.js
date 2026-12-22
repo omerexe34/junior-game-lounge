@@ -44,11 +44,11 @@ class Art {
   constructor(size) { this.key = ''; if (!hasDOM) return; this.size = size; this.c = document.createElement('canvas'); this.c.width = this.c.height = size; this.map = new CanvasTexture(this.c); this.map.colorSpace = SRGBColorSpace; this.map.anisotropy = 4; }
   paint(list) {
     const k = JSON.stringify(list.map(l => [l.slot, l.item.id, l.item.colors, l.item.lens])); if (k === this.key || !this.c) return; this.key = k; const c = this.c.getContext('2d'), S = this.size; c.clearRect(0, 0, S, S);
-    for (const { slot, item, g } of list) { const m = SLOTS[slot]; if (!m.paint || !m.box) continue; const [x, y, w, h] = m.box; c.save(); c.translate(x * S, (1 - y - h) * S); c.beginPath(); c.rect(0, 0, w * S, h * S); c.clip(); m.paint(c, item, w * S, h * S, pack(m.pack).meta, g); c.restore(); } this.map.needsUpdate = true;
+    for (const { slot, item, g } of list) { const m = SLOTS[slot]; if (!m.paint || !m.box || !m.parts(item, g).length) continue; const [x, y, w, h] = m.box; c.save(); c.translate(x * S, (1 - y - h) * S); c.beginPath(); c.rect(0, 0, w * S, h * S); c.clip(); m.paint(c, item, w * S, h * S, pack(m.pack).meta, g); c.restore(); } this.map.needsUpdate = true;
   }
   dispose() { this.map?.dispose(); }
 }
-const ITEM = { kask: 'helmet', gozluk: 'goggles', zirh: 'armor', diz: 'pads', eldiven: 'gloves', ayak: 'shoes' };
+const ITEM = { kask: 'helmet', kaskyarim: 'helmet', gozluk: 'goggles', koruma: 'armor', diz: 'pads', eldiven: 'gloves', ayak: 'shoes' };
 
 /**
  * opts: lod 0 | 1 (tek ağ, dokusuz), look {skin, hair, eyes}, quality {level}, game: oyun kamerasına göre bir düzey sade, gölgeye en sade sürüm.
@@ -60,10 +60,10 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
 
   function apply(l) {
     const g = resolve(l), k = JSON.stringify(g); if (k === key) return; key = k; for (const m of meshes) { group.remove(m); m.geometry.dispose(); } meshes = []; tris = 0;
-    const soft = new SoftBuilder(), hard = new SoftBuilder(), J = g.jersey.sleeve === 'long' ? 'uzun' : 'kisa', Pn = PANTS[g.pants.style] || 'jean', list = Object.keys(SLOTS).filter(s => s !== 'pantolon').map(slot => ({ slot, m: SLOTS[slot], item: slot === 'ten' ? look : g[ITEM[slot]], g }));
-    const wear = (b, lv, flat) => { b.part(pack('forma'), J, lv, { alt: jerseyAlt(g), box: [0, 0, 0.5, 1], slot: flat ? 'forma:' : '' }); b.part(pack('pantolon'), Pn, lv, { alt: pantsAlt(g), box: [0.5, 0, 0.5, 1], slot: flat ? 'pantolon:' : '' }); }, kit = lv => { for (const { slot, m, item } of list) for (const [name, alt] of m.parts(item, g)) hard.part(pack(m.pack), name, lv, { slot: slot + ':', alt, box: m.box }); };
+    const soft = new SoftBuilder(), hard = new SoftBuilder(), J = g.jersey.sleeve === 'long' ? 'uzun' : 'kisa', Pn = PANTS[g.pants.style] || 'jean', list = Object.keys(SLOTS).filter(s => s !== 'pantolon').map(slot => { const m = SLOTS[slot], item = slot === 'ten' ? look : g[ITEM[slot]], spec = m.mats(item, g); return { slot, m, item, g, spec, plain: new Set(Object.keys(spec).filter(n => spec[n].kind === 4 || spec[n].kind === 5)) }; });
+    const wear = (b, lv, flat) => { b.part(pack('forma'), J, lv, { alt: jerseyAlt(g), box: [0, 0, 0.5, 1], slot: flat ? 'forma:' : '' }); b.part(pack('pantolon'), Pn, lv, { alt: pantsAlt(g), box: [0.5, 0, 0.5, 1], slot: flat ? 'pantolon:' : '' }); }, kit = lv => { for (const { slot, m, item, plain } of list) for (const [name, alt] of m.parts(item, g)) hard.part(pack(m.pack), name, lv, { slot: slot + ':', alt, box: m.box, plain }); };
     if (lod) wear(hard, 3, true); else wear(soft, level); kit(level); if (game && !lod) { hard.shadow(); wear(hard, 3, true); kit(3); }
-    const G = hard.geometry(), pal = { forma: () => ({ cloth: { color: g.jersey.colors[0], rough: 0.88 } }), pantolon: () => ({ cloth: { color: g.pants.colors[0], rough: 0.88 } }) }; for (const { slot, m, item } of list) pal[slot] = () => m.mats(item, g); const memo = {};
+    const G = hard.geometry(), pal = { forma: () => ({ cloth: { color: g.jersey.colors[0], rough: 0.88 } }), pantolon: () => ({ cloth: { color: g.pants.colors[0], rough: 0.88 } }) }; for (const { slot, spec } of list) pal[slot] = () => spec; const memo = {};
     hard.mats.forEach((name, i) => { const [slot, mat] = name.split(':'), spec = (memo[slot] ??= pal[slot]())[mat]; if (spec) palette.set(i, lod && spec.kind ? { ...spec, kind: 0 } : spec); else console.warn('palet kaydı yok:', name); });
     if (!lod) { cloth.paint(g, [J, Pn], [pack('forma').meta[J], pack('pantolon').meta[Pn]]); art.paint(list.filter(e => e.item)); }
     for (const [n, geo, mat] of [['takim', G, mats.gear], ...(lod ? [] : [['kumas', soft.geometry(), mats.cloth]])]) {

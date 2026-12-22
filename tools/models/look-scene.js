@@ -1,0 +1,31 @@
+// tools/models/look.mjs'nin sahnesi: bir kuşanımı bisikletiyle birlikte birkaç kameradan tek resme çizer.
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { createBike } from '../../src/models2/bike.js';
+import { image, imageNames } from '../../src/models2/images.js';
+import { createRider } from '../../src/models2/rider.js';
+import { DEFAULT_LOADOUT, PRO_LOADOUT, byId } from '../../src/data/catalog.js';
+
+export const CAMS = {
+  on: [[1.5, 1.25, 1.9], [0, 0.85, 0], 36], arka: [[-1.0, 1.75, -2.4], [0, 0.85, 0], 36], yan: [[2.9, 1.0, 0.1], [0, 0.8, 0], 36], sol: [[-2.9, 1.0, 0.1], [0, 0.8, 0], 36], oyun: [[0, 2.1, -4.6], [0, 1.0, 0.4], 40],
+  govde: [[0.9, 1.5, 1.35], [0, 1.18, 0.05], 30], sirt: [[-0.7, 1.75, -1.5], [0, 1.15, -0.1], 30], bas: [[0.42, 1.58, 1.05], [0, 1.42, 0.28], 17], basYan: [[1.15, 1.5, 0.35], [0, 1.42, 0.25], 17], basArka: [[-0.55, 1.75, -0.75], [0, 1.42, 0.2], 19],
+  bacak: [[1.3, 0.75, 0.9], [0.05, 0.55, -0.05], 26], bacakArka: [[-1.0, 0.8, -1.3], [0, 0.55, -0.1], 26], ayak: [[0.75, 0.55, 0.45], [0.12, 0.3, -0.1], 24], el: [[0.75, 1.3, 0.85], [0.3, 1.0, 0.35], 18],
+};
+export default async function ({ THREE, scene, camera, renderer, size, Q }) {
+  await Promise.all(imageNames.map(n => image(n).ready));
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = 0.6; scene.background = new THREE.Color(Q.bg || '#aeb9bd');
+  const s = new THREE.DirectionalLight('#fff1d8', 2.6); s.position.set(...(Q.sun || [2.6, 5, 3])); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.camera.left = -2; s.shadow.camera.right = 2; s.shadow.camera.top = 2; s.shadow.camera.bottom = -2; s.shadow.bias = -0.0004; s.shadow.normalBias = 0.01; scene.add(s);
+  if (Q.floor !== false) { const f = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: '#a9a294', roughness: 0.95 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; scene.add(f); }
+  const sets = Q.sets || [Q.wear || {}], step = Q.step || 1.3, opt = { quality: { level: Q.lv || 'high' }, game: !!Q.game }, line = [];
+  for (const [i, w] of sets.entries()) {
+    const l = { ...(Q.pro ? PRO_LOADOUT : DEFAULT_LOADOUT), ...w }; for (const [k, v] of Object.entries(l)) if (typeof v === 'string' && !byId[v]) console.warn('katalogda yok:', k, v); const x = (i - (sets.length - 1) / 2) * step, g = new THREE.Group(); g.position.x = x; scene.add(g);
+    const bike = createBike(l, opt); bike.update({ crank: 0.3, ...Q.motion }); if (Q.bike !== false) g.add(bike.group); let r = null;
+    if (Q.rider !== false) { r = createRider(l, { ...opt, lod: Q.lod || 0, look: Q.look }); r.update({ dt: 1 / 60, mode: 'ride', bike, crouch: 0.2, speed: 8, grounded: true, ...Q.pose }); if (Q.bind) for (let k = 0; k < r.rig.pos.length; k++) r.rig.set(k, r.rig.bindPos[k], r.rig.bindQ[k]); g.add(r.group); }
+    line.push(`${bike.tris || '-'} + ${r ? r.tris : '-'}`);
+  }
+  if (Q.dbg) scene.traverse(o => { const m = o.material; if (!o.isMesh || !m || !m.onBeforeCompile || !/surucu|bisiklet|bike/.test(o.name)) return; const f = m.onBeforeCompile; m.onBeforeCompile = (sh, re) => { f(sh, re); sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `${Q.dbg}\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'dbg' + o.name; m.needsUpdate = true; });
+  console.log('üçgen (bisiklet + sürücü):', line.join(' | ')); await new Promise(z => setTimeout(z, 300));
+  const cams = Q.cams.map(c => (typeof c === 'string' ? CAMS[c] : c)), cols = Q.cols || Math.min(cams.length, 3), w = size[0] / cols, h = size[1] / Math.ceil(cams.length / cols);
+  return { render() {
+    renderer.setScissorTest(true); cams.forEach(([p, a, fov], i) => { const x = (i % cols) * w, y = size[1] - (Math.floor(i / cols) + 1) * h; renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h); camera.aspect = w / h; camera.position.set(...p); camera.lookAt(...a); camera.fov = fov; camera.updateProjectionMatrix(); renderer.render(scene, camera); });
+  } };
+}

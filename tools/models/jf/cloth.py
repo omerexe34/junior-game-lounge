@@ -4,6 +4,7 @@ Akış (örnek: gear/forma.py): shell -> subdivide -> settle (benzetim) -> weigh
 Kumaş 'atak' duruşunda biçimlenir ve ters deriyle bağlama uzayına yazılır: oyunda o duruşta birebir benzetimdeki gibi görünür.
 """
 import numpy as np
+from scipy.ndimage import gaussian_filter
 from scipy.sparse import coo_matrix, diags, csr_matrix
 from scipy.sparse.linalg import splu
 from scipy.spatial import cKDTree
@@ -86,6 +87,20 @@ def weights(H, X, it=12, F=None):
     return W / W.sum(1, keepdims=True)
 
 
+def unfold(X, F, it=3, a=.25, b=-.35, body=None, gap=.003):
+    """Keskin plileri açar: komşu yüzlerin normalleri arasındaki açı büyüdükçe köşe, çevresinin yumuşatılmış haline yaklaşır. a, b: normal çarpımının başladığı ve tam etki ettiği değer. body: Surface; gövdeye girmez."""
+    T = B.tri(F); E = {}
+    for i, t in enumerate(T):
+        for p, q in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0])): E.setdefault((min(p, q), max(p, q)), []).append(i)
+    k = np.array([(p, q, *f) for (p, q), f in E.items() if len(f) == 2]); rim = np.unique([i for (p, q), f in E.items() if len(f) == 1 for i in (p, q)]).astype(int)
+    for _ in range(it):
+        n = B.unit(np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]) + 1e-20); d = (n[k[:, 2]] * n[k[:, 3]]).sum(1); m = np.ones(len(X)); np.minimum.at(m, k[:, 0], d); np.minimum.at(m, k[:, 1], d); w = B.smooth(a, b, m)
+        for _ in range(3): w[rim] = 0; r = w.copy(); np.maximum.at(r, k[:, 0], w[k[:, 1]] * .8); np.maximum.at(r, k[:, 1], w[k[:, 0]] * .8); w = r
+        w[rim] = 0; X = X + (relax(X, F, 24, .6) - X) * w[:, None]
+        if body is not None: X = body.push(X, gap)
+    return X
+
+
 # ---------------------------------------------------------------- benzetim
 def settle(rest, start, F, body, frames=60, pin=None, stiff=12.0, bend=0.4, mass=0.22, gap=0.004, damp=6.0, gravity=1.0, self_hit=True, quality=6, shrink=0.0, move=None, pressure=0.0, friction=8.0, log=0):
     """rest: kalıbın dinlenme biçimi, start: duruşa taşınmış başlangıç, body: (v, tri) çarpışan gövde. pin: köşe başına 0..1 sabitleme. move: (v0) gövdenin başlangıç hali;
@@ -138,10 +153,11 @@ def fill(img, mask, n=12):
     """Boş pikselleri kenardan taşırarak doldurur (mip'te sızma olmasın)."""
     from scipy.ndimage import distance_transform_edt
     d, (y, x) = distance_transform_edt(~mask, return_indices=True); return img[y, x]
-def normal_map(V, T, uv, Nhi, Nlo, size, path=None, strength=1.0, quality=82, detail=None):
+def normal_map(V, T, uv, Nhi, Nlo, size, path=None, strength=1.0, quality=82, detail=None, limit=1.3, blur=.8):
     """Kırışık haritası: ayrıntılı normalin yumuşak normale göre teğet uzay karşılığı. detail(u, v piksel ızgarası) -> (dx, dy) ek dokuma. -> resim dizisi"""
     Tn, Bn = grads(V, T, uv, Nlo); tri, bar = raster(uv, T, size); m = tri >= 0; f = T[tri[m]]; w = bar[m][:, :, None]; g = lambda A: (A[f] * w).sum(1); n, z, t, b = unit(g(Nhi)), unit(g(Nlo)), g(Tn), g(Bn); G = np.stack([(t * t).sum(1), (t * b).sum(1), (b * b).sum(1)], 1); a, c = (n * t).sum(1), (n * b).sum(1); d = np.maximum(G[:, 0] * G[:, 2] - G[:, 1] ** 2, 1e-9); x, y = (a * G[:, 2] - c * G[:, 1]) / d, (c * G[:, 0] - a * G[:, 1]) / d; o = np.stack([x * strength, y * strength, np.maximum((n * z).sum(1), 0.08)], 1)
-    img = np.zeros((size[1], size[0], 3)); img[..., 2] = 1; img[m] = unit(o)
+    o = unit(o); r = np.linalg.norm(o[:, :2], axis=1); t = r / np.maximum(o[:, 2], .02); o = np.column_stack([o[:, :2] / np.maximum(r, 1e-9)[:, None] * (t / (1 + t / limit))[:, None], np.ones(len(o))]); img = np.zeros((size[1], size[0], 3)); img[..., 2] = 1; img[m] = unit(o)  # eğim yumuşak sınırlı: ters dönen cepler kara leke olmaz
+    if blur: img = fill(img, m); img = unit(np.stack([gaussian_filter(img[..., i], blur) for i in range(3)], -1))
     if detail is not None: dx, dy = detail(*np.meshgrid(np.arange(size[0]), np.arange(size[1]))); img[..., 0] += dx; img[..., 1] += dy; img = unit(img)
     img = fill(img, m); q = np.clip(np.round(img * 127.5 + 127.5), 0, 255).astype(np.uint8)
     if path: from PIL import Image; Image.fromarray(q).save(path, quality=quality, method=6)

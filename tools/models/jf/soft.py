@@ -50,8 +50,14 @@ def _simplify(v, n, uv, t, L, scale):
     e, nw = bake.LEVELS[L]; return bake.simplify(v, n, bake.orient(v, n, t), e * scale, nw * scale)
 
 
+def calm(a, T, it):
+    """Köşe gölgesini komşularına yayar: kumaş katında kara leke yerine yumuşak geçiş."""
+    for _ in range(it): s, c = np.zeros(len(a)), np.zeros(len(a)); np.add.at(s, T.ravel(), (a[T].sum(1, keepdims=True) - a[T]).ravel()); np.add.at(c, T.ravel(), 2); a = np.where(c > 0, .4 * a + .6 * s / np.maximum(c, 1), a)
+    return a
+
+
 def write(path, parts, rig, body=None, meta=None, rays=64, reach=0.14, pose='atak'):
-    """parts: ad -> SPart. body: (v, tri) gövde (duruşta gölge düşürür). Ortam gölgesi 'pose' duruşunda hesaplanır."""
+    """SPart.opt: scale (sadeleştirme payı), floor (en koyu gölge 0..1), calm (gölge yumuşatma turu), alone (gövdeden gölge almaz). parts: ad -> SPart. body: (v, tri) gövde (duruşta gölge düşürür). Ortam gölgesi 'pose' duruşunda hesaplanır."""
     J, Bl, total = {'mats': MATS, 'parts': {}, 'meta': meta or {}}, [], np.zeros(4, int)
     for name, p in parts.items():
         v, n, t, m, k = p.arrays()[:5]; uv, bi, bw, fx, alts = p.soft(); opt = getattr(p, 'opt', {}); sc = opt.get('scale', 1.0)
@@ -60,7 +66,7 @@ def write(path, parts, rig, body=None, meta=None, rays=64, reach=0.14, pose='ata
         for L in range(4):
             r = _simplify(v, n, uv, t[bake.kept(k, L)[t[:, 0]]], L, sc)
             if len(r) == 0: head['l'].append(None); info.append(0); continue
-            u, iv = np.unique(r, return_inverse=True); r = iv.reshape(-1, 3); ao = np.clip(occ.ao(vp[u], np_[u], rays, reach), opt.get('floor', 0.0), 1); raw = np.zeros((len(u), 24), np.uint8); raw[:, :6] = np.round((v[u] - lo) / s).clip(0, 65535).astype('<u2').view(np.uint8).reshape(-1, 6); raw[:, 6] = m[u]; raw[:, 7] = np.round(ao * 255); raw[:, 8:12] = bake.oct_encode(n[u]).astype('<i2').view(np.uint8).reshape(-1, 4)
+            u, iv = np.unique(r, return_inverse=True); r = iv.reshape(-1, 3); ao = np.clip(calm(occ.ao(vp[u], np_[u], rays, reach), r, opt.get('calm', 0)), opt.get('floor', 0.0), 1); raw = np.zeros((len(u), 24), np.uint8); raw[:, :6] = np.round((v[u] - lo) / s).clip(0, 65535).astype('<u2').view(np.uint8).reshape(-1, 6); raw[:, 6] = m[u]; raw[:, 7] = np.round(ao * 255); raw[:, 8:12] = bake.oct_encode(n[u]).astype('<i2').view(np.uint8).reshape(-1, 4)
             raw[:, 12:16] = np.round(np.clip(uv[u], 0, 1) * 65535).astype('<u2').view(np.uint8).reshape(-1, 4); raw[:, 16:20] = bi[u]; raw[:, 20:23] = bw[u, :3]; raw[:, 23] = np.round(np.clip(fx[u], 0, 1) * 255)
             idx = r.astype(np.uint32).reshape(-1).copy(); out = np.zeros_like(idx); mo.optimize_vertex_cache(out, idx, vertex_count=len(u)); order = np.zeros(len(u), np.int64) - 1; seq = out[np.sort(np.unique(out, return_index=True)[1])]; order[seq] = np.arange(len(seq)); out = order[out].astype(np.uint32); raw = np.ascontiguousarray(raw[seq]); nv = len(seq); eb, ei = mo.encode_vertex_buffer(raw, nv, 24), mo.encode_index_buffer(out, len(out), nv); rec = [nv, len(eb), len(out), len(ei)]; Bl += [eb, ei]
             for a, (x, y) in alts.items(): d = np.zeros((nv, 8), np.uint8); d[:, :6] = np.round((x[u][seq] - v[u][seq]) / 2e-5).clip(-32767, 32767).astype('<i2').view(np.uint8).reshape(-1, 6); d[:, 6:8] = np.round(bake.oct_encode(y[u][seq]) / 32767 * 127).astype(np.int8).view(np.uint8); ea = mo.encode_vertex_buffer(np.ascontiguousarray(d), nv, 8); Bl.append(ea); rec.append(len(ea))
