@@ -1,0 +1,120 @@
+/** Bisikletin kurulması: ölçü setine göre paket parçalarını yerine koyar, boruları, gidonu, tekerleri ve kabloları üretir. */
+import * as THREE from 'three';
+import { BONE, makeSpec } from './bike-spec.js';
+import { Builder, Soup } from './builder.js';
+import { ChainPath, cableSoup, chainSoup } from './flex.js';
+import { BRAKE, KIT, NATIVE_ROTOR } from './bike-kit.js';
+import { FLEX } from './model-material.js';
+import { sideMap } from './livery.js';
+import { pack } from './packs.js';
+import { frames, tube } from './tubes.js';
+import { buildWheel } from './wheel.js';
+
+export const PEDAL = { x: 0.1405, top: 0.0125 };
+const V = (...p) => new THREE.Vector3(...p), M4 = () => new THREE.Matrix4(), at = (x, y, z) => M4().makeTranslation(x, y, z), MIRROR = M4().makeScale(-1, 1, 1), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** x, y, z eksenleri ve başlangıç noktasından matris. */
+const basis = (x, y, z, p) => M4().makeBasis(x, y, z).setPosition(p);
+
+/** Çatal yerel çerçevesi: x sol, y direksiyon ekseni yukarı, z ileri; başlangıç, eksenin dingil hizası. */
+export const forkMatrix = o => basis(V(1, 0, 0), V(0, ...o.up), V(0, ...o.fwd), V(0, ...o.S0));
+
+/** Gidon (çatal yerelinde, sol yarı): kelepçe düz, sonra yükselir, uçlar 8° geri ve 5° yukarı. -> { pts, y, z, half: [[x, y, z]...], end, w } */
+export function barCurve(o) {
+  const y = o.barY, z = o.geo.stem, r = o.geo.rise, w = o.geo.bars / 2, x1 = 0.132 + Math.max(0, r - 0.03) * 0.25, back = Math.tan(0.14), up = Math.tan(0.087), half = [];
+  for (const x of [0, 0.018, 0.034, 0.055, 0.078, 0.102, x1, 0.165, 0.22, w - 0.12, w - 0.06, w]) half.push([x, y + r * smooth(0.034, x1, x) + up * Math.max(0, x - x1 * 0.75), z - back * Math.max(0, x - 0.09)]);
+  return { half, y, z, w, pts: [...half].reverse().concat(half.slice(1).map(p => [-p[0], p[1], p[2]])) };
+}
+/** Gidonun sol yarısında, uçtan d kadar içerideki nokta ve dışa dönük yön. */
+function onBar(B, d) { const c = B.curve || (B.curve = new THREE.CatmullRomCurve3(B.half.map(p => V(...p)), false, 'centripetal')), L = c.getLength(), u = Math.max(0, 1 - d / L); return { p: c.getPointAt(u), t: c.getTangentAt(u) }; }
+
+/** Kaliperin çatal/araç çerçevesindeki yeri: disk düzleminde a açısında, balata merkezi r uzaklığında. */
+function caliperAt(axle, x, a, r) { const u = V(0, Math.sin(a), Math.cos(a)); return basis(V(1, 0, 0), u, V(0, -Math.cos(a), Math.sin(a)), V(x, axle[0] + u.y * r, axle[1] + u.z * r)); }
+
+export function assemble(item, { brake, tire }, level, { shadow = false, flex = true } = {}) {
+  const o = makeSpec(item), kit = KIT[item.id] || KIT.marti, F = pack(item.id), P = { fork: pack('forks'), shock: pack('shocks'), cock: pack('cockpit'), drive: pack('drive'), brake: pack('brakes') }, b = new Builder(F.mats), ids = b.id, S = sideMap(o), stop = BRAKE[brake.style] || BRAKE.mech;
+  const fm = P.fork.meta[o.forkId] || {}, side = { uv: S.frame }, FM = forkMatrix(o), inFork = m => FM.clone().multiply(m), top = o.a2c + o.head, T = V(), rotorR = Math.max(brake.rotor, NATIVE_ROTOR), rf = o.fork.hub - 0.0165, rr = o.hub - 0.0165;
+  const L = (a, b, c, d) => [a, b, c, d][level], soup = (fn, opt) => { const s = new Soup(); fn(s); b.soup(s, opt); };
+
+  // --- Sele: borunun ekseni kadrodan gelir, sele o eksene oturur (sürücünün oturduğu nokta da budur)
+  const post = F.meta.post, tilt = kit.tilt, ct = Math.cos(tilt), st = Math.sin(tilt), H = 0.045, k = (o.seat[0] - H * ct - post.top[1]) / post.dir[1], clampP = [post.top[1] + post.dir[1] * k, post.top[2] + post.dir[2] * k]; o.seat = [clampP[0] + H * ct, clampP[1] - H * st];
+  const seatM = basis(V(1, 0, 0), V(0, ct, -st), V(0, st, ct), V(0, ...o.seat));
+  // --- Gidon boğazı ve gidonun yeri
+  const stemY = top + (o.dual ? (fm.topY ?? 0.037) : 0.0078 + (kit.spacer ?? 0.006)); o.barY = stemY + 0.022; const BC = barCurve(o);
+
+  function parts(lv) {
+    const put = (p, name, opt) => p.has(name) ? b.part(p, name, lv, opt) : miss(name);
+    for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) put(F, n, { bone: BONE[n], ...side });
+    // Çatal
+    put(P.fork, o.forkId + '.lowers', { m: FM, bone: BONE.lowers, uv: (x, y, z, nx, mat) => mat === 'lowers' ? S.fork(x, y, z, nx) : null }); put(P.fork, o.forkId + '.crown', { m: inFork(at(0, o.a2c, 0)), bone: BONE.steer }); if (o.dual) put(P.fork, o.forkId + '.top', { m: inFork(at(0, top, 0)), bone: BONE.steer });
+    // Amortisör
+    if (o.fs) { const { e0, e1, name } = shockLay(o, F.meta.shock), dir = V(0, e1[0] - e0[0], e1[1] - e0[1]).normalize(), pig = F.meta.shock.pig || 1, z = V().crossVectors(V(1, 0, 0), dir), s = (z.z * pig >= 0 ? 1 : -1), A = basis(V(s, 0, 0), dir, z.clone().multiplyScalar(s), V(0, ...e0)), dn = dir.clone().negate(), z2 = V().crossVectors(V(1, 0, 0), dn), B = basis(V(1, 0, 0), dn, z2, V(0, ...e1));
+      put(P.shock, name + '.body', { m: A, bone: BONE.shockA }); put(P.shock, name + '.shaft', { m: B, bone: BONE.shockB });
+      if (name === 'coil') { const c = P.shock.meta.coil || { seat0: 0.05, seat1: 0.03, len: 0.15 }, len = o.link.S - c.seat0 - c.seat1; put(P.shock, 'coil.spring', { m: A.clone().multiply(at(0, c.seat0, 0)).scale(V(1, len / c.len, 1)), bone: BONE.spring }); } }
+    // Aktarma
+    const bb = [-o.chainX, o.bb[0], o.bb[1]], ax = [-o.chainX, o.axleR[0], o.axleR[1]]; put(P.drive, kit.crank, { m: at(0, o.bb[0], o.bb[1]), bone: BONE.crank }); put(P.drive, kit.ring, { m: at(...bb), bone: BONE.crank }); if (kit.guide) put(P.drive, kit.guide, { m: at(...bb), bone: BONE.frame }); put(P.drive, kit.cass, { m: at(...ax), bone: BONE.wheelR });
+    if (kit.mech) { put(P.drive, kit.mech + '.body', { m: at(...ax), bone: !o.fs ? BONE.frame : o.axleOn === 'arm' ? BONE.arm : BONE.stay }); put(P.drive, kit.mech + '.cage', { m: at(...ax), bone: BONE.cage }); }
+    const face = P.drive.meta[kit.crank]?.face ?? P.drive.meta.face ?? 0.0855; for (const e of [1, -1]) { const m = at(e * face, o.bb[0], o.bb[1] + e * o.crank); if (e < 0) m.multiply(MIRROR); put(P.drive, kit.pedal, { m, bone: e > 0 ? BONE.pedalL : BONE.pedalR }); }
+    // Kokpit
+    put(P.cock, kit.stem, { m: inFork(at(0, stemY, 0)), bone: BONE.steer }); put(P.cock, kit.saddle, { m: seatM, bone: BONE.frame });
+    const G = gripFrame(BC, 0.134), C = leverFrame(o, BC, 0.134 + 0.030), X = leverFrame(o, BC, 0.134 + 0.058), both = (name, m, bones) => { put(P.cock, name, { m: inFork(m), bone: bones[0] }); put(P.cock, name, { m: inFork(MIRROR.clone().multiply(m)), bone: bones[1] }); };
+    both(kit.grip, G, [BONE.steer, BONE.steer]); both(stop.lever + '.body', C, [BONE.steer, BONE.steer]); both(stop.lever + '.blade', C, [BONE.leverL, BONE.leverR]); if (!o.single) put(P.cock, 'shifter', { m: inFork(MIRROR.clone().multiply(X)), bone: BONE.steer }); if (o.dropper) put(P.cock, 'dropper', { m: inFork(X), bone: BONE.steer });
+    // Frenler ve göbekler
+    const disc = (x, axle, bone) => put(P.brake, rotorName(stop, brake), { m: at(x, axle[0], axle[1]), bone }), rc = rotorR / 2 - 0.0075;
+    disc(rf, o.axleF, BONE.wheelF); disc(rr, o.axleR, BONE.wheelR);
+    const cf = inFork(caliperAt([0, o.rake], rf, fm.caliper ?? 2.39, rc)), cr = caliperAt(o.axleR, rr, F.meta.caliper, rc); put(P.brake, stop.cal, { m: cf, bone: BONE.lowers }); put(P.brake, stop.cal, { m: cr, bone: BONE[F.meta.caliperBone] ?? BONE.frame });
+    if (rotorR > NATIVE_ROTOR + 0.001) { put(P.brake, 'adapter_220', { m: cf, bone: BONE.lowers }); put(P.brake, 'adapter_220', { m: cr, bone: BONE[F.meta.caliperBone] ?? BONE.frame }); }
+    put(P.brake, 'hubF_' + (o.fork.hub > 0.052 ? 110 : 100), { m: at(0, ...o.axleF), bone: BONE.wheelF }); put(P.brake, kit.hubR, { m: at(0, ...o.axleR), bone: BONE.wheelR }); const af = 'axleF_' + (o.fork.hub > 0.052 ? 110 : 100); if (P.brake.has(af)) put(P.brake, af, { m: at(0, ...o.axleF), bone: BONE.lowers });
+    return { C, X, cf, cr, face };
+  }
+  const R = parts(level);
+
+  // --- Düz borular: iç borular, gidon borusu, gidon, sele borusu
+  const seal = fm.sealTop ?? o.a2c - 0.2, y0 = seal - o.geo.travelF / o.up[0] * 0.25 - 0.02, y1 = o.dual ? top + (fm.legTop ?? 0.028) : o.a2c - 0.012, n = L(40, 26, 14, 8);
+  soup(s => { s.mat = ids.stanchion; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, n); s.mat = ids.ano; s.rod([0, o.a2c + 0.004, 0], [0, stemY + 0.002, 0], 0.0152, 0.0152, L(28, 18, 10, 6)); if (!o.dual && stemY - top > 0.009) { s.mat = ids.ano; s.lathe([[0, 0]], 1); } }, { m: FM, bone: BONE.steer });
+  soup(s => { s.mat = ids.bar; const Fr = frames(BC.pts, L(72, 44, 26, 14), { ref: [0, 1, 0] }), w = BC.w; tube(s, null, t => { const x = Math.abs(t * 2 - 1) * w; return 0.0111 + (0.0175 - 0.0111) * (1 - smooth(0.034, 0.125, x)); }, { F: Fr, sides: L(22, 14, 9, 6), caps: true }); }, { m: FM, bone: BONE.steer });
+  soup(s => {
+    const D = V(...post.dir), T0 = V(...post.top), up = T0.clone().addScaledVector(D, k), q = p => [p.x, p.y, p.z], sides = L(28, 18, 10, 6); s.mat = ids.post;
+    if (o.dropper) { const c = T0.clone().addScaledVector(D, Math.min(0.075, k * 0.4)); s.rod(q(T0.clone().addScaledVector(D, -0.03)), q(c), post.r, post.r, sides); s.mat = ids.stanchion; s.rod(q(c), q(up), post.r - 0.0026, post.r - 0.0026, sides); if (P.cock.has('collar')) b.part(P.cock, 'collar', level, { m: basis(V(1, 0, 0), D, V().crossVectors(V(1, 0, 0), D), c), bone: BONE.frame }); }
+    else s.rod(q(T0.clone().addScaledVector(D, -0.03)), q(up), post.r, post.r, sides);
+  }, { bone: BONE.frame });
+  // --- Tekerler
+  const tyre = (name, Rw, axle, bone, seed) => b.soup(buildWheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, level, ids, seed: seed * Math.PI / 4 }), { m: at(0, ...axle), bone });
+  tyre('hubF_' + (o.fork.hub > 0.052 ? 110 : 100), o.R, o.axleF, BONE.wheelF, 1); tyre(kit.hubR, o.Rr, o.axleR, BONE.wheelR, 4);
+  // --- Kablolar ve zincir
+  let chain = null; const lm = P.cock.meta[stop.lever] || {}; if (flex) { hoses(b, o, { F, R, FM, BC, lm, brake, level, L, ids, seal, fm }); chain = new ChainPath(o); b.soup(chainSoup(chain.N, level, ids), { bone: FLEX.chain }); }
+  if (shadow) { b.shadow(); parts(3); soup(s => { s.mat = 0; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, 4); tube(s, null, () => 0.013, { F: frames(BC.pts, 8), sides: 4 }); }, { m: FM, bone: BONE.steer }); for (const [Rw, a, bone] of [[o.R, o.axleF, BONE.wheelF], [o.Rr, o.axleR, BONE.wheelR]]) soup(s => { s.mat = 0; s.lathe([[-0.02, Rw - 0.05, -0.7, -0.7], [-0.028, Rw - 0.03, -1, 0], [0, Rw, 0, 1], [0.028, Rw - 0.03, 1, 0], [0.02, Rw - 0.05, 0.7, -0.7], [-0.02, Rw - 0.05, 0, -1]], 20); }, { m: at(0, ...a), bone }); }
+
+  // --- Durağan ölçüler: sürücünün tuttuğu noktalar, kol mafsalları
+  const g = gripPoint(BC, 0.068).applyMatrix4(FM), pv = V(...(lm.pivot || [0.01, 0, 0.03])).applyMatrix4(R.C).applyMatrix4(FM), an = V(...(lm.axis || [0, 1, 0])).transformDirection(R.C).transformDirection(FM), pull = lm.pull ?? 0.28;
+  return {
+    o, geometry: b.geometry(), mats: b.mats, chain, forkLen: seal, pedal: { x: R.face + 0.055, top: PEDAL.top }, shock: o.fs ? shockLay(o, F.meta.shock, P.shock.meta) : null, lever: { pL: pv, pR: pv.clone().setX(-pv.x), aL: an, aR: V(an.x, -an.y, -an.z), pull },
+    rest: { gripL: g, gripR: g.clone().setX(-g.x), seat: V(0, ...o.seat), bb: V(0, ...o.bb), head: V(0, ...o.head1), axis: V(0, ...o.up), H: V(0, ...o.S0), Z: V(0, 0, 1) },
+  };
+}
+import { ART } from './livery.js';
+/** Disk: kulaklar 203 mm'ye göre olduğundan küçük disklerin deseni 203'te çizilmiş sürümüyle kullanılır. */
+const rotorName = (stop, brake) => (brake.rotor > 0.21 ? 'rotor_220' : stop.rotor === 203 ? 'rotor_203' : `rotor_${stop.rotor}_203`), missed = new Set(), miss = n => { if (!missed.has(n)) { missed.add(n); console.warn('model parçası yok:', n); } };
+const gripPoint = (B, d) => onBar(B, d).p.clone();
+/** Elcik: eksen +x dışa, iç uç x=0. d: iç ucun gidon ucundan uzaklığı. */
+function gripFrame(B, d) { const { p } = onBar(B, d), e = onBar(B, 0.002).p, x = e.clone().sub(p).normalize(), y = V(0, 1, 0).addScaledVector(x, -x.y).normalize(); return basis(x, y, V().crossVectors(x, y), p); }
+/** Fren kolu: +x dışa, +z yatayın 24° altına bakar (araç çerçevesinde). */
+function leverFrame(o, B, d) { const { p, t } = onBar(B, d), down = 0.42, w = V(0, -Math.sin(down), Math.cos(down)), f = V(0, w.y * o.up[0] + w.z * o.up[1], w.y * o.fwd[0] + w.z * o.fwd[1]); f.addScaledVector(t, -f.dot(t)).normalize(); return basis(t.clone(), V().crossVectors(f, t), f, p); }
+
+/** Amortisörün iki ucu: e0 gövdenin, e1 milin bağlandığı nokta ([y, z]); spring: ölçekleme sabitleri. */
+function shockLay(o, m, meta = null) {
+  const moving0 = m.body === 'P5', e0 = moving0 ? o.P5 : o.P6, e1 = moving0 ? o.P6 : o.P5, n = o.link.S, dy = (e1[0] - e0[0]) / n, dz = (e1[1] - e0[1]) / n, name = o.shockId === 'coil' ? 'coil' : o.id === 'taklaci' ? 'airs' : 'air', c = meta?.coil || { seat0: 0.05, seat1: 0.03 };
+  return { e0, e1, moving0, name, spring: { dy, dz, q: e0[0] * dy + e0[1] * dz + c.seat0, span: n - c.seat0 - c.seat1 } };
+}
+
+/** Hortumlar: ön fren (kol → sol bacağın arkası → kaliper), arka fren ve vites (kol → kadro girişi; çıkış → kaliper/aktarıcı). */
+function hoses(b, o, { F, R, FM, BC, lm, brake, level, L, ids, seal, fm }) {
+  const rings = L(30, 20, 12, 8), sides = L(8, 6, 4, 3), P3 = a => V(...a), inv = FM.clone().invert(), add = (pts, r, weight, bone, relax = 8) => { const s = new Soup(); s.mat = ids.hose; cableSoup(s, pts, r, weight, { rings, sides, relax }); b.soup(s, { bone }); };
+  const hose = lm.hose || [[-0.035, 0, 0.03], [-1, 0, 0]], hp = P3(hose[0]).applyMatrix4(R.C), hd = P3(hose[1]).transformDirection(R.C), W = v => v.clone().applyMatrix4(FM), top = o.a2c + o.head, mir = v => v.clone().setX(-v.x), rad = brake.style === 'mech' ? 0.0024 : 0.0025;
+  // ön fren: çatal yerelinde kurulur, bacakla birlikte kayan uca doğru ağırlık artar
+  const cal = P3(P(b, brake).hose?.[0] || [0.012, 0.012, 0.03]).applyMatrix4(R.cf), cd = P3(P(b, brake).hose?.[1] || [0, 0.4, 1]).transformDirection(R.cf), leg = fm.guide ? P3(fm.guide) : V(o.legX + 0.012, seal * 0.72, o.legZ - 0.024);
+  add([hp, hp.clone().addScaledVector(hd, 0.05), V(0.070, top - 0.03, o.geo.stem + 0.055), V(o.legX + 0.022, top - 0.15, o.legZ + 0.030), V(o.legX + 0.026, seal + 0.06, o.legZ + 0.004), leg].map(W).concat([cal.clone().addScaledVector(cd, 0.035), cal]), rad, t => smooth(0.30, 0.78, t), FLEX.slide, 6);
+  // kadroya giren kablolar
+  const ports = F.meta.ports || {}, into = (from, dir, port, s, bow, r) => { if (!port) return; const q = P3(port[0]), n = P3(port[1]).normalize(); add([W(from), W(from.clone().addScaledVector(dir, 0.05)), W(V(s * 0.055 * bow, top - 0.02, o.geo.stem + 0.050 * bow)), W(V(s * 0.047, o.a2c + o.head * 0.45, 0.050 * bow)), q.clone().addScaledVector(n, 0.022).add(V(0, 0.012, 0.010)), q.clone().addScaledVector(n, -0.004)], r, t => 1 - smooth(0.24, 0.95, t), FLEX.wrap); };
+  into(mir(hp), mir(hd), ports.rear, Math.sign(ports.rear?.[0][0] || 1), 1.12, rad); const sh = V(-0.030, -0.006, 0.022).applyMatrix4(R.X), sd = V(-1, -0.1, 0.15).transformDirection(R.X); if (!o.single) into(mir(sh), mir(sd), ports.gear, Math.sign(ports.gear?.[0][0] || -1), 0.92, 0.0022); if (o.dropper) into(sh, sd, ports.drop || ports.gear, Math.sign((ports.drop || ports.gear)?.[0][0] || 1), 0.8, 0.0022);
+}
+const P = (b, brake) => pack('brakes').meta[(BRAKE[brake.style] || BRAKE.mech).cal] || {};

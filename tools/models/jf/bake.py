@@ -13,13 +13,22 @@ _simp.argtypes = [_u, _u, _sz, _f, _sz, _sz, _f, _sz, _f, _sz, ctypes.c_void_p, 
 
 # Düzeyler: 0 vitrin, 1 oyun yüksek, 2 oyun orta (telefon), 3 oyun düşük / uzak. (konum hatası m, normal ağırlığı m)
 LEVELS = [(0.00018, 0.0018), (0.00045, 0.0026), (0.0012, 0.0034), (0.0032, 0.0040)]
-# keep işareti hangi düzeye kadar kalır: 0 hepsi, 1 -> 0..1, 2 -> yalnız 0, 3 -> 0..2
-KEEP = {0: 3, 1: 1, 2: 0, 3: 2}
+# keep işareti -> (ilk, son) düzey: 0 hepsi, 1: 0-1, 2: yalnız 0, 3: 0-2, 4: 2-3 (delikli yakın ağın sade karşılığı), 5: yalnız 3, 6: yalnız 1
+KEEP = {0: (0, 3), 1: (0, 1), 2: (0, 0), 3: (0, 2), 4: (2, 3), 5: (3, 3), 6: (1, 1)}
+def kept(k, L): return np.array([a <= L <= b for a, b in KEEP.values()])[k]
 
 
 def weld_verts(v, n, m, k, t):
     """Aynı konum+normal+malzemeli köşeleri birleştirir."""
     q = np.column_stack([np.round(v * 2e5), np.round(n * 60), m, k]).astype(np.int64); _, first, inv = np.unique(q, axis=0, return_index=True, return_inverse=True); t = inv.reshape(-1)[t]; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]; return v[first], n[first], m[first], k[first], t
+
+
+def orient(v, n, t):
+    """Sarımı köşe normallerine uydurur (öndeki yüz dışa bakar). Karar bağlı ağ başına alan ağırlıklı oyla verilir: komşular tutarlı kalır."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    g = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); vote = (g * n[t].sum(1)).sum(1); e = np.vstack([t[:, [0, 1]], t[:, [1, 2]]]); _, lab = connected_components(coo_matrix((np.ones(len(e), np.int8), (e[:, 0], e[:, 1])), shape=(len(v), len(v))), directed=False)
+    c = lab[t[:, 0]]; bad = np.bincount(c, vote, lab.max() + 1)[c] < 0; t = t.copy(); t[bad] = t[bad][:, ::-1]; return t
 
 
 def simplify(v, n, t, err, nw):
@@ -32,7 +41,9 @@ def simplify(v, n, t, err, nw):
 class Occluder:
     def __init__(self, parts):
         V, T, k = [], [], 0
-        for p in parts: v, _, t = p.arrays()[:3] if hasattr(p, 'arrays') else p[:3]; V.append(v); T.append(t + k); k += len(v)
+        for p in parts:
+            a = p.arrays() if hasattr(p, 'arrays') else p; v, t = a[0], a[2]; t = t[kept(a[4], 0)[t[:, 0]]] if len(a) > 4 else t  # yalnız uzakta görünen ağ gölge düşürmez
+            V.append(v); T.append(t + k); k += len(v)
         self.V, self.T = np.vstack(V), np.vstack(T); self.I = RayMeshIntersector(trimesh.Trimesh(self.V, self.T, process=False), scale_to_box=False)
 
     def ao(self, p, n, rays=72, reach=0.16, seed=3):
@@ -50,9 +61,9 @@ def oct_encode(n, bits=11):
 
 def encode_part(part, occ=None, levels=(0, 1, 2, 3), rays=72, reach=0.16, ao_floor=0.0, scale=1.0):
     """-> (başlık, [ikili parçalar], özet). scale: küçük parçalarda hata eşiğini daraltır."""
-    v, n, t, m, k = part.arrays(); v, n, m, k, t = weld_verts(v, n, m, k, t); lo = v.min(0); s = float((v.max(0) - lo).max()) / 65535 or 1e-9; occ = occ or Occluder([part]); head, blobs, info = {'o': lo.round(7).tolist(), 's': s, 'l': []}, [], []; prev = None
+    v, n, t, m, k = part.arrays(); v, n, m, k, t = weld_verts(v, n, m, k, t); t = orient(v, n, t); lo = v.min(0); s = float((v.max(0) - lo).max()) / 65535 or 1e-9; occ = occ or Occluder([part]); head, blobs, info = {'o': lo.round(7).tolist(), 's': s, 'l': []}, [], []; prev = None
     for L in levels:
-        keep = np.array([KEEP[q] >= L for q in range(4)])[k]; tt = t[keep[t[:, 0]]]; e, nw = LEVELS[L]; r = simplify(v, n, tt, e * scale, nw * scale)
+        keep = kept(k, L); tt = t[keep[t[:, 0]]]; e, nw = LEVELS[L]; r = simplify(v, n, tt, e * scale, nw * scale)
         if len(r) == 0: head['l'].append(None); info.append(0); continue
         used, inv = np.unique(r, return_inverse=True); r = inv.reshape(-1, 3); ao = occ.ao(v[used], n[used], rays, reach); ao = np.clip(ao_floor + (1 - ao_floor) * ao, 0, 1)
         raw = np.zeros((len(used), 12), np.uint8); q = np.round((v[used] - lo) / s).clip(0, 65535).astype('<u2'); raw[:, :6] = q.view(np.uint8).reshape(-1, 6); raw[:, 6] = m[used]; raw[:, 7] = np.round(ao * 255); raw[:, 8:12] = oct_encode(n[used]).astype('<i2').view(np.uint8).reshape(-1, 4)
@@ -72,4 +83,4 @@ def write(path, parts, occ=None, meta=None, **kw):
 
 def level(part, L, scale=1.0):
     """Önizleme için bir ayrıntı düzeyini Part olarak döner."""
-    v, n, t, m, k = part.arrays(); v, n, m, k, t = weld_verts(v, n, m, k, t); keep = np.array([KEEP[q] >= L for q in range(4)])[k]; r = simplify(v, n, t[keep[t[:, 0]]], LEVELS[L][0] * scale, LEVELS[L][1] * scale); u, inv = np.unique(r, return_inverse=True); return v[u], n[u], inv.reshape(-1, 3), m[u]
+    v, n, t, m, k = part.arrays(); v, n, m, k, t = weld_verts(v, n, m, k, t); keep = kept(k, L); r = simplify(v, n, t[keep[t[:, 0]]], LEVELS[L][0] * scale, LEVELS[L][1] * scale); u, inv = np.unique(r, return_inverse=True); return v[u], n[u], inv.reshape(-1, 3), m[u]

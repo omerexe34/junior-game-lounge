@@ -111,11 +111,12 @@ def lerp_z(pts):
 
 
 def rotor_x(hub): return hub - 0.0165  # disk düzlemi göbek ucundan 16.5 mm içeride
+POST_X = 0.0105  # fren kulakları ve kaliper cıvataları disk düzleminden bu kadar dışarıda (+x): disk kulağı kesmesin
 def post_mount(o, a, anchors, hub=None, rotor=0.203, r=0.0078):
     """Arka fren ayağı: disk düzleminde a açısında (dingilden, +z'den +y'ye) iki kulak ve dropout'a bağlayan kollar.
     anchors: her kulak için gövde içindeki bağlanma noktası (x dahil). -> SDF"""
     x = rotor_x(hub or o.hub); u, t = np.array([0, np.sin(a), np.cos(a)]), np.array([0, np.cos(a), -np.sin(a)]); R = rotor / 2 - 0.0075 - 0.0125; out = []
-    for e, q in zip((1, -1), anchors): c = o.axR + np.array([x, 0, 0]) + u * R + t * 0.037 * e; out += [S.cyl(c - u * 0.018, c, r, round_=0.0008), S.cyl(c - u * 0.014, np.asarray(q, float), r * 0.92, r * 1.15, round_=0.002)]
+    for e, q in zip((1, -1), anchors): c = o.axR + np.array([x + POST_X, 0, 0]) + u * R + t * 0.037 * e; out += [S.cyl(c - u * 0.018, c, r, round_=0.0008), S.cyl(c - u * 0.014, np.asarray(q, float), r * 0.92, r * 1.15, round_=0.002)]
     return S.union(*out, k=0.005)
 
 
