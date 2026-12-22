@@ -5,8 +5,10 @@ writeFileSync(new URL(`src/${dir}/packs.js`, root), `/** Üretilmiş dosya: node
 import { Pack } from './pack.js';
 ${names.map(n => `import ${n} from '../../assets/models/${n}.bin';`).join('\n')}
 const BYTES = { ${names.join(', ')} }, OPEN = {};
+/** Paket yazısı (base64) -> bayt. Yeni tarayıcıda yerleşik çözücü kullanılır. */
+const bytes = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), r = new Uint8Array(b.length); for (let i = 0; i < r.length; i++) r[i] = b.charCodeAt(i); return r; };
 /** Paket yoksa boş paket döner: eksik parça uyarıyla atlanır, oyun çalışmayı sürdürür. */
-export const pack = name => OPEN[name] || (OPEN[name] = BYTES[name] ? new Pack(BYTES[name]) : { mats: [], meta: {}, parts: {}, has: () => false, get: () => null, alt: () => null });
+export const pack = name => OPEN[name] || (OPEN[name] = BYTES[name] ? new Pack(bytes(BYTES[name])) : { mats: [], meta: {}, parts: {}, has: () => false, get: () => null, alt: () => null });
 export const packNames = Object.keys(BYTES);
 `);
 writeFileSync(new URL(`src/${dir}/images.js`, root), `/** Üretilmiş dosya: node tools/models/packs.mjs. Model dokuları: ilk istendiğinde çözülmeye başlar. */

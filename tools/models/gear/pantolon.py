@@ -8,7 +8,7 @@ ON_L, ON_R, AR_L, AR_R = 0, 1, 2, 3; SIZE = 1024; OLCEK = .70  # metre -> atlas
 BOX = {k: (x, .024, w, .972) for k, (x, w) in enumerate(((.003, .267), (.273, .267), (.543, .225), (.772, .225)))}; RIB = (.003, .018); N = 1
 BEL = (.955, .985)  # bel yüksekliği (ön, arka)
 MODEL = {  # paça yüksekliği ve bolluklar (m): kalça, üst bacak, diz, baldır, paça
-    'jean': {'hem': .078, 'ease': (.010, .017, .017, .020, .024), 'slack': .92, 'flare': .003},
+    'jean': {'hem': .076, 'ease': (.010, .017, .017, .023, .038), 'slack': .92, 'flare': .006},
     'sort': {'hem': .455, 'ease': (.012, .026, .036, .036, .036), 'slack': .95, 'flare': .010},
     'dh': {'hem': .118, 'ease': (.009, .015, .016, .013, .007), 'slack': .35, 'flare': 0.0}}
 
@@ -33,8 +33,13 @@ def pattern(H, o):
 def panels(X, F): c = X[F].mean(1); return np.where(yan(c) > 0, 0, 2) + (c[:, 0] < 0)
 
 
+def boots(H):
+    """Paçanın üstüne düştüğü ayakkabı payı: bilek ve ayak, ayakkabı ağzı ve dili kadar şişirilir."""
+    N = B.normals(H.V, B.tri(H.F)); y = H.V[:, 1]; k = B.smooth(.158, .118, y) * (H.W[:, [H.rig(n, s) for n in ('shin', 'foot', 'toe') for s in (0, 1)]].sum(1) > .5); return H.V + N * (k * (.0205 + .0085 * np.maximum(N[:, 2], 0)))[:, None]
+
+
 def pants(H0, name, n=None, frames=34):
-    n = N if n is None else n; o = MODEL[name]; H = C.base(H0); R = H.rig; X, F, tubes, pid = pattern(H, o); X, F = C.subdivide(X, F, n=n); pid = np.tile(pid, 4 ** n) if n else pid; w = C.weights(H, X, 30, F); P = R.poses['atak']; bv, bt = B.skin(H.V, H.W, P), B.tri(H.F); S = C.Surface(bv, bt); start = S.push(B.skin(X, w, P), .004)
+    n = N if n is None else n; o = MODEL[name]; H = C.base(H0); R = H.rig; X, F, tubes, pid = pattern(H, o); X, F = C.subdivide(X, F, n=n); pid = np.tile(pid, 4 ** n) if n else pid; w = C.weights(H, X, 30, F); P = R.poses['atak']; bv, bt = B.skin(boots(H) if name == 'jean' else H.V, H.W, P), B.tri(H.F); S = C.Surface(bv, bt); start = S.push(B.skin(X, w, P), .004)
     scale = np.ones(len(X)); gk = np.zeros(len(X))
     for K in C.loops(F):
         q = X[K].mean(0); d = C.cKDTree(X[K]).query(X)[0]
@@ -67,12 +72,14 @@ def finish(H, name, o, X, v, F, w, tubes, pid):
     R = H.rig; T = B.tri(F); hi = B.normals(v, T); lo = B.normals(C.relax(v, F, 60, .6), T); X2, F2, old, vp = C.split(X, F, pid); uv, info = C.unwrap(X2, F2, pid, BOX, {q: ((0, 1, 0), (1 if q < 2 else -1, 0, 0)) for q in range(4)}, OLCEK)
     p = SPart(name, R); p.opt = {'scale': 1.6, 'floor': .40, 'calm': 4}; T2 = B.tri(F2); fl = ({'jean': .25, 'sort': .7, 'dh': .3}[name] * np.where(name == 'sort', B.smooth(.75, .47, X[:, 1]), B.smooth(.60, .15, X[:, 1])) + .05)[old]
     # dizliğin altında bacağa yaklaşan biçim
-    knee, ank = R.pos('shin', 0)[1], R.pos('foot', 0)[1]; k = B.smooth(knee + .185, knee + .145, v[:, 1]) * B.smooth(ank + .06, ank + .10, v[:, 1]); lim = np.where(k > .01, .0040 + (1 - k) * .05, np.nan); va = C.clampd(H, v, .0025, lim, F, 4) if name != 'sort' else v; na = B.normals(C.relax(va, F, 20, .6), T)
-    p.add((v[old], lo[old], T2), 'cloth', w=w[old], uv=uv, flex=fl, **({'alt': {'diz': (va[old], na[old])}} if name != 'sort' else {})); src = np.zeros(len(X), int); src[old] = np.arange(len(old))
+    knee, ank = R.pos('shin', 0)[1], R.pos('foot', 0)[1]; k = B.smooth(knee + .185, knee + .145, v[:, 1]) * B.smooth(ank + .06, ank + .10, v[:, 1]); lim = np.where(k > .01, .0040 + (1 - k) * .05, np.nan); va = C.clampd(H, v, .0025, lim, F, 4); na = B.normals(C.relax(va, F, 20, .6), T)
+    # yumuşak kılıfın altında tamamen kaybolan biçim (kılıf kumaşı örter; bükülünce kumaş dışarı çıkmaz)
+    yy = v[:, 1]; k2 = B.smooth(.647, .628, yy) * B.smooth(.322, .338, yy); lim = np.where(k2 > .01, -.009 + (1 - k2) * .05, np.nan); alt_ = (yy > .20) & (yy < .328); lim[alt_] = np.fmin(lim[alt_], .0030 + (.328 - yy[alt_]) * .22); vb = C.clampd(H, v, None, lim, F, 2); nb = B.normals(C.relax(vb, F, 20, .6), T)
+    p.add((v[old], lo[old], T2), 'cloth', w=w[old], uv=uv, flex=fl, alt={'diz': (va[old], na[old]), 'dizy': (vb[old], nb[old])}); src = np.zeros(len(X), int); src[old] = np.arange(len(old))
     for K in C.loops(F):
         if v[K][:, 1].mean() > .9: continue
-        if name == 'dh': a, b, t, u, (wl,) = C.band(v, lo, F, K, (H.V, B.tri(H.F)), .022, .0014, .0026, lean=.12, m=64, att=(w,)); p.add((a, b, t), 'cloth', w=wl / wl.sum(1, keepdims=True), uv=np.stack([.004 + u[:, 0] * OLCEK, RIB[0] + (RIB[1] - RIB[0]) * u[:, 1]], 1), **({'alt': {'diz': (a, b)}}))
-        else: a, b, t, (wl, ul, fx) = C.lip(v, lo, F, K, 3 if name == 'jean' else 7, .0014, (w, uv[src], fl[src] * .8)); p.add((a, b, t), 'cloth', w=wl, uv=ul, flex=fx, **({'alt': {'diz': (a, b)}} if name == 'jean' else {}))
+        if name == 'dh': a, b, t, u, (wl,) = C.band(v, lo, F, K, (H.V, B.tri(H.F)), .022, .0014, .0026, lean=.12, m=64, att=(w,)); p.add((a, b, t), 'cloth', w=wl / wl.sum(1, keepdims=True), uv=np.stack([.004 + u[:, 0] * OLCEK, RIB[0] + (RIB[1] - RIB[0]) * u[:, 1]], 1), alt={'diz': (a, b), 'dizy': (a, b)})
+        else: a, b, t, (wl, ul, fx) = C.lip(v, lo, F, K, 3 if name == 'jean' else 7, .0014, (w, uv[src], fl[src] * .8)); L2 = [C.lip(*q, F, K, 3 if name == 'jean' else 7, .0014)[:2] if name == 'sort' else (a, b) for q in ((va, na), (vb, nb))]; p.add((a, b, t), 'cloth', w=wl, uv=ul, flex=fx, alt={'diz': L2[0], 'dizy': L2[1]})
     p.extra = {'meta': lines(H, name, X2, uv, vp, tubes), 'v': v[old], 'T': T2, 'uv': uv, 'hi': hi[old], 'lo': lo[old], 'info': info, 'X': X2, 'pid': vp}; return p
 
 

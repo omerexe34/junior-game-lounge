@@ -1,10 +1,10 @@
-"""Derili parçalar (giysi, koruma, gövde): köşe başına uv, en çok dört kemik, isteğe bağlı ikinci biçimler (alt). Paket biçimi bake.py ile aynı kap (JFM1), köşe 24 bayt.
+"""Derili parçalar (giysi, koruma, gövde): köşe başına uv, en çok dört kemik, isteğe bağlı ikinci biçimler (alt). Paket biçimi bake.py ile aynı kap, köşe 24 bayt (sıkıştıran: pak.py).
 Köşe: konum u16x3, malzeme u8, AO u8, normal oct i16x2 | uv u16x2 | kemik u8x4 | ağırlık u8x3 (dördüncü = 255 - toplam), dalga u8 (rüzgârda oynama payı).
 alt: aynı köşelerin başka bir kuşanımdaki yeri (göğüslük altında ezilen forma gibi): konum farkı i16x3 (0.02 mm), normal oct i8x2."""
 import json, struct
 import numpy as np
 import meshoptimizer as mo
-from . import bake, body as B
+from . import bake, pak, body as B
 from .mesh import Part, unit
 
 MATS = ['skin', 'lip', 'eye', 'brow', 'hair', 'cloth', 'clothB', 'rib', 'stitch', 'shell', 'shellB', 'shellC', 'carbon', 'foam', 'liner', 'strap', 'buckle', 'velcro', 'plate', 'plateB', 'pad', 'padB', 'mesh', 'leather', 'leatherB', 'canvas', 'lace', 'sole', 'soleB', 'rubber', 'frame', 'lens', 'metal', 'plastic', 'dark', 'label', 'knit', 'knitB']
@@ -72,4 +72,4 @@ def write(path, parts, rig, body=None, meta=None, rays=64, reach=0.14, pose='ata
             for a, (x, y) in alts.items(): d = np.zeros((nv, 8), np.uint8); d[:, :6] = np.round((x[u][seq] - v[u][seq]) / 2e-5).clip(-32767, 32767).astype('<i2').view(np.uint8).reshape(-1, 6); d[:, 6:8] = np.round(bake.oct_encode(y[u][seq]) / 32767 * 127).astype(np.int8).view(np.uint8); ea = mo.encode_vertex_buffer(np.ascontiguousarray(d), nv, 8); Bl.append(ea); rec.append(len(ea))
             head['l'].append(rec); info.append(len(out) // 3)
         J['parts'][name] = head; total += info; print(f'  {name:22s} {len(t):7d} -> ' + ' '.join(f'{i:6d}' for i in info) + f'   {sum(sum(r[1:2] + r[3:]) for r in head["l"] if r) / 1024:.0f} KB')
-    js = json.dumps(J, ensure_ascii=False, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); data = b'JFM1' + struct.pack('<I', len(js)) + js + b''.join(Bl); open(path, 'wb').write(data); print(f'{path}: {len(data) / 1024:.0f} KB, üçgen {total.tolist()}'); return data
+    js = json.dumps(J, ensure_ascii=False, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); data = b'JFM1' + struct.pack('<I', len(js)) + js + b''.join(Bl); data = pak.save(path, data); print(f'{path}: {len(data) / 1024:.0f} KB, üçgen {total.tolist()}'); return data

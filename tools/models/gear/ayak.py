@@ -84,7 +84,7 @@ def shoe(H, name):
     
     for far, kp in ((False, 1), (True, 4)): side, alt = sole(o, far); add(side, 'sole', kp); add(alt, 'soleB', kp, uv_sole(alt[0]))
     # dil: açıklığın altından çıkıp ağzın üstüne taşar
-    cx = lambda z: np.interp(z, Z, CX); yf = o['yaka'][0]; zt = np.linspace(.138, .038 if not high else .032, 12); P = np.stack([cx(zt), np.interp(zt, Z, TOP) + spring(zt) + .02, zt], 1); P, N = drape(base, P, .0006); P -= N * (.0062 * sm((zt - .116) / .016))[:, None]; tip = P[-1] + M.unit(P[-1] - P[-2])[None] * np.array([[.008], [.017], [.025 if not high else .036]]); P = np.vstack([P, tip]); w = np.r_[np.linspace(.016, .0240, 12), .0250, .0245, .0200]
+    cx = lambda z: np.interp(z, Z, CX); yf = o['yaka'][0]; zt = np.linspace(.138, .038 if not high else .032, 12); P = np.stack([cx(zt), np.interp(zt, Z, TOP) + spring(zt) + .02, zt], 1); P, N = drape(base, P, .0006); P -= N * (.0062 * sm((zt - .116) / .016))[:, None]; tip = P[-1] + M.unit(P[-1] - P[-2])[None] * np.array([[.006], [.012], [.0175 if not high else .030]]); P = np.vstack([P, tip]); w = np.r_[np.linspace(.016, .0240, 12), .0250, .0245, .0200]
     poly = shapely.Polygon(np.r_[np.c_[w, np.arange(15)], np.c_[-w, np.arange(15)][::-1]]).buffer(.0); from scipy.interpolate import CubicSpline as CS; cs = CS(np.arange(15), P); Tn = M.unit(np.gradient(P, axis=0)); Nt = M.unit(np.cross(Tn, [1.0, 0, 0])); Nt *= np.sign(Nt[:, 1:2] + Nt[:, 2:3]); cn = CS(np.arange(15), Nt); bend = lambda q: cs(np.clip(q[:, 1] * 14, 0, 14)) + (q[:, 1:2] * 14 - np.clip(q[:, 1:2] * 14, 0, 14)) * (P[-1] - P[-2]) + np.stack([q[:, 0], 0 * q[:, 0], 0 * q[:, 0]], 1) - M.unit(cn(np.clip(q[:, 1] * 14, 0, 14))) * (13.0 * q[:, :1] ** 2); pl = shapely.affinity.scale(poly, 1, 1 / 14, origin=(0, 0)); pl2 = pl
     lift = lambda q: bend(np.stack([q[:, 0], q[:, 1] / .115], 1)); a, b, rim, Q = fast.sheet(shapely.affinity.scale(pl2, 1, .115, origin=(0, 0)), lift, .0068, .0062, wrap=4)
     for q in (a, b, rim): q = fast.thin(q, .0006); add(q, 'leatherB', 3, uv_top(q[0]))
@@ -106,20 +106,22 @@ def shoe(H, name):
     return p
 
 
-def corap(H):
+def near_w(H, v, k=5): from gear.eldiven import near_w as f; return f(H, v, k)
+def corap(H, kisa=False):
     """Çorap: ayakkabının içinden baldıra; bacağın kendi yüzeyinden 2,5 mm dışarıda. Lastikli üst bant ayrı halka (renk sınırı keskin)."""
     R = H.rig; F = H.F; leg = H.W[:, [R('shin', 0), R('foot', 0), R('toe', 0)]].sum(1) > .5; from trimesh import Trimesh; from trimesh.ray.ray_pyembree import RayMeshIntersector as RI
-    I = RI(Trimesh(H.V, B.tri(F[leg[F].all(1)]), process=False), scale_to_box=False); th = np.linspace(0, 2 * np.pi, 29)[:-1]; p = SPart('corap', R); p.opt = {'scale': [1.6, 1.6, 1.2, 1.0], 'floor': .3, 'alone': True}
+    I = RI(Trimesh(H.V, B.tri(F[leg[F].all(1)]), process=False), scale_to_box=False); th = np.linspace(0, 2 * np.pi, 29)[:-1]; p = SPart('corapk' if kisa else 'corap', R); p.opt = {'scale': [1.6, 1.6, 1.2, 1.0], 'floor': .3, 'alone': True}
     def tube(ys, out, mat):
         G, UV = [], []
         for y in ys:
-            c = np.array([np.interp(y, [.07, .25], [.172, .168]), y, np.interp(y, [.07, .25], [-.022, -.026])]); d = np.stack([np.cos(th), 0 * th, np.sin(th)], 1); loc, ir, _ = I.intersects_location(c + d * .12, -d, multiple_hits=False); r = np.full(len(th), .035); r[ir] = np.linalg.norm(loc - c, axis=1); r = np.minimum(r, .062); r = (r + np.roll(r, 1) + np.roll(r, -1)) / 3; G.append(c + d * (r + out(y))[:, None]); UV.append(np.stack([th * .045, np.full(len(th), y)], 1))
-        G = np.array(G); m, n = G.shape[:2]; I2 = np.arange(m * n).reshape(m, n); J = np.roll(I2, -1, 1); T = np.concatenate([np.stack([I2[:-1], J[:-1], J[1:]], -1).reshape(-1, 3), np.stack([I2[:-1], J[1:], I2[1:]], -1).reshape(-1, 3)]); V = G.reshape(-1, 3); q = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); o = V[T].mean(1) - [.170, 0, -.024]; o[:, 1] = 0; bad = (q * o).sum(1) < -1e-12; T[bad] = T[bad][:, ::-1]; N = B.normals(V, T); w = np.zeros((len(V), R.n)); k = sm((V[:, 1] - .075) / .05); w[:, R('shin', 0)] = k; w[:, R('foot', 0)] = 1 - k; p.both((V, N, T), mat, w=w, uv=np.array(UV).reshape(-1, 2))
-    tube(np.linspace(.070, .218, 14), lambda y: .0026, 'knit'); tube(np.array([.2165, .2180, .224, .232, .240, .2425, .2432]), lambda y: np.interp(y, [.2165, .218, .2425, .2432], [.0022, .0042, .0042, .0006]), 'knitB'); return p
+            c = np.array([np.interp(y, [.07, .25], [.172, .168]), y, np.interp(y, [.07, .25], [-.022, -.026])]); d = np.stack([np.cos(th), 0 * th, np.sin(th)], 1); loc, ir, _ = I.intersects_location(c + d * .12, -d, multiple_hits=False); r = np.full(len(th), .035); r[ir] = np.linalg.norm(loc - c, axis=1); r = np.minimum(r, .062); r = np.maximum(r, (r + np.roll(r, 1) + np.roll(r, -1)) / 3); G.append(c + d * (r + out(y))[:, None]); UV.append(np.stack([th * .045, np.full(len(th), y)], 1))
+        G = np.array(G); m, n = G.shape[:2]; I2 = np.arange(m * n).reshape(m, n); J = np.roll(I2, -1, 1); T = np.concatenate([np.stack([I2[:-1], J[:-1], J[1:]], -1).reshape(-1, 3), np.stack([I2[:-1], J[1:], I2[1:]], -1).reshape(-1, 3)]); V = G.reshape(-1, 3); q = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); o = V[T].mean(1) - [.170, 0, -.024]; o[:, 1] = 0; bad = (q * o).sum(1) < -1e-12; T[bad] = T[bad][:, ::-1]; N = B.normals(V, T); w = near_w(H, V, 5); p.both((V, N, T), mat, w=w, uv=np.array(UV).reshape(-1, 2))
+    if kisa: tube(np.linspace(.070, .142, 7), lambda y: .0024, 'knit'); return p
+    tube(np.linspace(.070, .218, 14), lambda y: .0032, 'knit'); tube(np.array([.2165, .2180, .224, .232, .240, .2425, .2432]), lambda y: np.interp(y, [.2165, .218, .2425, .2432], [.0026, .0048, .0048, .0010]), 'knitB'); return p
 
 
 def META(P): return {'z': ZR, 't': TR, 'panel': {k: [[[round(float(z), 4), t] for z, t in q] for q, _ in o['panel']] for k, o in MODEL.items()}, 'agiz': AGIZ, 'taban': [.105, .14]}
-PARTS = {**{k: (lambda H, k=k: shoe(H, k)) for k in MODEL}, 'corap': corap}
+PARTS = {**{k: (lambda H, k=k: shoe(H, k)) for k in MODEL}, 'corap': corap, 'corapk': lambda H: corap(H, True)}
 VIEWS = {'dis': ((.62, .22, .30), (.17, .06, .06), 26, ('foot', 0)), 'on': ((.30, .35, .55), (.17, .05, .07), 26, ('foot', 0)), 'arka': ((.30, .25, -.55), (.17, .07, .04), 26, ('foot', 0))}
 SKIN = False
 LOOK = {'leather': ('#2a2d33', .7, 0, 0), 'leatherB': ('#3a3e45', .8, 0, 0), 'liner': ('#1a1b1e', .95, 0, 0), 'sole': ('#b98a55', .75, 0, 0), 'soleB': ('#a07445', .8, 0, 0), 'lace': ('#e6e1d6', .85, 0, 0), 'metal': ('#b8bcc0', .3, 1, 0), 'strap': ('#d9532c', .8, 0, 0), 'knit': ('#e8e4da', .9, 0, 0), 'knitB': ('#d9532c', .9, 0, 0)}

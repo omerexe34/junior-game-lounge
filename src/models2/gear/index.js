@@ -3,9 +3,10 @@
  * parts(item, g) -> [[parça, alt?]...], mats(item, g) -> { malzeme: palet kaydı }, paint?(c2d, item, W, H, meta, g) }. g: bütün kuşanımın katalog kayıtları.
  */
 import ayak from './ayak.js';
+import diz from './diz.js';
 import eldiven from './eldiven.js';
 import gozluk from './gozluk.js';
 import kask from './kask.js';
 import pantolon from './pantolon.js';
 import ten from './ten.js';
-export const SLOTS = { ten, pantolon, kask, gozluk, ayak, eldiven };
+export const SLOTS = { ten, pantolon, kask, gozluk, ayak, diz, eldiven };

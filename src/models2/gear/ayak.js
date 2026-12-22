@@ -5,7 +5,7 @@ const model = i => i.model || (i.id?.startsWith('sh_dh') ? 'dh' : i.id?.startsWi
 const SOLE = { spor: i => ['#e4dfd3', '#6c6455'], bez: i => [i.colors[1], '#a9743f'], flat: i => [lum(i.colors[1]) > 0.75 ? '#b98a55' : i.colors[1], '#a3713e'], dh: i => ['#24262a', '#a3713e'] };
 export default {
   pack: 'ayak', box: [0, 0.25, 0.5, 0.25],
-  parts: (i, g) => [[model(i)], ...(g.pants.style === 'jean' ? [] : [['corap']])],
+  parts: (i, g) => [[model(i)], ...(g.pants.style === 'jean' ? [] : [[g.pants.style === 'dh' ? 'corapk' : 'corap']])],
   mats: (i, g) => {
     const m = model(i), [a, b] = i.colors, [s, t] = SOLE[m](i), w = m === 'bez' ? b : m === 'spor' ? '#efe9dc' : lum(a) < 0.3 ? (m === 'dh' ? light(b, 0.1) : '#d9d3c6') : lum(a) > 0.7 ? '#2b2e33' : '#efe9dc';
     return { leather: { color: a, rough: m === 'bez' ? 0.92 : m === 'dh' ? 0.6 : 0.82, kind: 1 }, leatherB: { color: a, rough: 0.9, kind: 1 }, liner: { color: m === 'spor' ? '#77705f' : '#1d1f23', rough: 0.95 }, sole: { color: s, rough: 0.78 }, soleB: { color: t, rough: 0.85, kind: 1 }, lace: { color: w, rough: 0.9 }, metal: { color: '#aeb3b8', rough: 0.35, metal: 1 }, strap: { color: b, rough: 0.85, kind: 1 }, knit: { color: '#ece7db', rough: 0.95, kind: 4, freq: 420 }, knitB: { color: lum(b) > 0.75 ? '#c8502b' : b, rough: 0.95, kind: 4, freq: 420 } };

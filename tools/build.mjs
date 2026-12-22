@@ -5,8 +5,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** Dosya türleri. İkililer pakete gömülür: import veri from '../../assets/x.bin' -> Uint8Array (resimler de bayt olarak gelir). */
-export const LOADERS = { '.css': 'text', '.bin': 'binary', '.webp': 'binary', '.jpg': 'binary', '.png': 'binary' };
+/** Dosya türleri. Resimler bayt dizisi olarak gömülür. Model paketleri (.bin) base64 yazısı kalır: açılışta çözülmez, ilk gerektiğinde açılır (packs.js). */
+export const LOADERS = { '.css': 'text', '.bin': 'base64', '.webp': 'binary', '.jpg': 'binary', '.png': 'binary' };
 export const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 
 /** Gömülü yazı tipleri. Alt kümeler tools/fonts.py ile üretilir. */

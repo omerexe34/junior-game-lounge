@@ -20,7 +20,7 @@ const GEAR = ['helmet', 'goggles', 'armor', 'pads', 'jersey', 'pants', 'gloves',
 /** Loadout kimliklerini katalog kayıtlarına çevirir; doğrudan kayıt nesnesi de verilebilir. */
 const resolve = l => Object.fromEntries(GEAR.map(s => { const v = l?.[s]; return [s, (v && typeof v === 'object' ? v : byId[v]) || byId[DEFAULT_LOADOUT[s]]]; }));
 /** Zırhın altında ezilen ya da yeleğin üstünde kabaran forma biçimi. */
-const jerseyAlt = g => ({ vest: 'yelek', chest: 'gogus', suit: 'zirh' })[g.armor.style] || null, pantsAlt = g => (g.pads.style !== 'none' && g.pants.style !== 'short' ? 'diz' : null);
+const jerseyAlt = g => ({ vest: 'yelek', chest: 'gogus', suit: 'zirh' })[g.armor.style] || null, pantsAlt = g => ({ hard: 'diz', soft: 'dizy' })[g.pads.style] || null;
 const PANTS = { jean: 'jean', short: 'sort', dh: 'dh' };
 
 let skinTex = null;
