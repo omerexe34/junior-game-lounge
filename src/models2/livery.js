@@ -4,7 +4,7 @@
  * Çizim metre cinsindendir: her yan, bisiklete o yandan bakıldığı gibi çizilir (sol yanda ön taraf solda kalır).
  */
 import * as THREE from 'three';
-import { CAP, GLYPH, LOGO } from './logos.js';
+import { CAP, GLYPH, HEAVY, LOGO } from './logos.js';
 
 export const W = 1024, H = 512, HW = W / 2;
 // Satırlar (piksel): kadro, çatal bacağı, lastik yanağı, jant
@@ -25,6 +25,28 @@ export function sideMap(o) {
 
 const PATHS = new Map(), P2 = d => { let p = PATHS.get(d); if (!p) PATHS.set(d, p = new Path2D(d)); return p; };
 
+/** Boru ekseni: orta göbeğe göre [y, z] noktalarından (arkadan öne) geçen düzgün eğri; yay uzunluğuyla (m) okunur, uçlarda düz uzar. */
+export class Axis {
+  constructor(o, pts) {
+    const P = pts.map(p => [o.bb[0] + p[0], o.bb[1] + p[1]]), Q = this.q = [], n = P.length, g = i => P[Math.max(0, Math.min(n - 1, i))], N = 8;
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < N + (i === n - 2); k++) { const t = k / N, a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2), f = j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3); Q.push([f(0), f(1), 0]); }
+    for (let i = 1; i < Q.length; i++) Q[i][2] = Q[i - 1][2] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]); this.len = Q[Q.length - 1][2];
+  }
+  /** s boyundaki noktanın n kadar yukarısı (eksene dik) -> [y, z]. */
+  at(s, n = 0) { const Q = this.q; let i = 1; while (i < Q.length - 1 && Q[i][2] < s) i++; const a = Q[i - 1], b = Q[i], L = b[2] - a[2] || 1e-6, t = (s - a[2]) / L, ty = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L; return [a[0] + (b[0] - a[0]) * t + tz * n, a[1] + (b[1] - a[1]) * t - ty * n]; }
+}
+/** Harf yolunu mutlak komutlara açar; uzun düzlükler eğriye uysun diye bölünür. */
+const SEGS = new Map();
+function segments(d) {
+  let r = SEGS.get(d); if (r) return r; r = []; let x = 0, y = 0, sx = 0, sy = 0; const to = (nx, ny) => { const n = Math.ceil(Math.hypot(nx - x, ny - y) / 40) || 1; for (let i = 1; i <= n; i++) r.push([1, x + (nx - x) * i / n, y + (ny - y) * i / n]); x = nx; y = ny; };
+  for (const m of d.matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) {
+    const a = (m[2].match(/-?\d*\.?\d+/g) || []).map(Number), k = m[1];
+    if (k === 'M') { x = sx = a[0]; y = sy = a[1]; r.push([0, x, y]); } else if (k === 'l') to(x + a[0], y + a[1]); else if (k === 'h') to(x + a[0], y); else if (k === 'v') to(x, y + a[0]);
+    else if (k === 'q') { r.push([2, x + a[0], y + a[1], x + a[2], y + a[3]]); x += a[2]; y += a[3]; } else if (k === 'c') { r.push([3, x + a[0], y + a[1], x + a[2], y + a[3], x + a[4], y + a[5]]); x += a[4]; y += a[5]; } else if (k === 'z') { to(sx, sy); r.push([4]); }
+  }
+  SEGS.set(d, r); return r;
+}
+
 /** Tek yanın çizim yüzeyi. Koordinatlar metre; u: ekranda sağa, v: yukarı. */
 class Side {
   constructor(g, o, M, left) { Object.assign(this, { g, o, M, left }); }
@@ -34,36 +56,43 @@ class Side {
   line(pts, w, ch = '#f00') { const g = this.g; g.strokeStyle = ch; g.lineWidth = w * this.M.s; g.lineCap = 'butt'; g.lineJoin = 'miter'; g.beginPath(); pts.forEach((p, i) => { const [x, y] = this.px(p[0], p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }
   /** a'dan b'ye giden yumuşak geçiş (0 -> 1), bütün kadroda. */
   fade(a, b, ch = '0,0,255') { const g = this.g, [x0, y0] = this.px(...a), [x1, y1] = this.px(...b), k = g.createLinearGradient(x0, y0, x1, y1); for (let i = 0; i <= 8; i++) { const t = i / 8, v = t * t * (3 - 2 * t); k.addColorStop(t, `rgba(${ch},${v})`); } g.fillStyle = k; const x = this.left ? 0 : HW; g.fillRect(x, ROW.frame[0], HW, ROW.frame[1]); }
-  /**
-   * p -> q boru ekseni üstünde, p'den at (0..1) uzaklığında ortalanmış yazı; her yanda soldan sağa okunur. h: büyük harf boyu (m), off: eksenden yukarı kaydırma.
-   */
-  text(what, p, q, h, { at = 0.5, off = 0, ch = '#0f0', stretch = 1, slant = 0 } = {}) {
-    const g = this.g, A = this.px(...p), B = this.px(...q), front = A[0] < B[0]; let a = front ? A : B, b = front ? B : A; const flip = !this.left; if (flip) { const t = a; a = b; b = t; } // sağ yarı aynalı çizilir
-    const t = this.left === front ? at : 1 - at, L = Math.hypot(b[0] - a[0], b[1] - a[1]), k = h * this.M.s / CAP, run = compose(what), w = run.w * k * stretch, x0 = L * t - w / 2;
-    g.save(); g.translate(a[0], a[1]); g.transform((b[0] - a[0]) / L, (b[1] - a[1]) / L, flip ? (b[1] - a[1]) / L : -(b[1] - a[1]) / L, flip ? -(b[0] - a[0]) / L : (b[0] - a[0]) / L, 0, 0); g.translate(x0, (0.5 * h - off) * this.M.s); g.transform(1, 0, -slant, 1, 0, 0); g.scale(k * stretch, k); g.fillStyle = ch; for (const [d, x] of run.list) { g.translate(x, 0); g.fill(P2(d)); g.translate(-x, 0); } g.restore();
+  /** Yumuşak geçiş yalnız verilen çokgenin içinde. */
+  within(pts, fn) { const g = this.g; g.save(); g.beginPath(); pts.forEach((p, i) => { const [x, y] = this.px(p[0], p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.clip(); fn(); g.restore(); }
+  /** Boru boyunca s0..s1, eksenden n0..n1 uzaklıkta şerit. slant: üst kenarın öne kayması (n başına), taper: s1 ucunda kalan genişlik oranı. */
+  ribbon(A, s0, s1, n0, n1, { slant = 0, taper = 1, ch } = {}) { const P = [], N = Math.max(1, Math.ceil(Math.abs(s1 - s0) / 0.03)), m = (n0 + n1) / 2; for (let i = 0; i <= N; i++) { const t = i / N, n = m + (n0 - m) * (1 + (taper - 1) * t); P.push(A.at(s0 + (s1 - s0) * t + slant * n, n)); } for (let i = N; i >= 0; i--) { const t = i / N, n = m + (n1 - m) * (1 + (taper - 1) * t); P.push(A.at(s0 + (s1 - s0) * t + slant * n, n)); } this.poly(P, ch); }
+  /** Eksenin (s, n) noktasına oturan küçük şekil; noktalar [ileri, yukarı] metre. */
+  shape(A, s, n, pts, ch) { this.poly(pts.map(([u, v]) => A.at(s + u, n + v)), ch); }
+  /** Şeklin içini boyadan temizler. */
+  hole(A, s, n, pts) { const g = this.g; g.save(); g.globalCompositeOperation = 'source-over'; this.shape(A, s, n, pts, '#000'); g.restore(); }
+  dot(A, s, n, r, ch = '#f00') { const g = this.g, [x, y] = this.px(...A.at(s, n)); g.fillStyle = ch; g.beginPath(); g.arc(x, y, r * this.M.s, 0, 7); g.fill(); }
+  /** Boru eksenine oturup onunla kıvrılan yazı; her yanda soldan sağa okunur. at: yazı ortasının yeri (m, arkadan), h: büyük harf boyu, off: eksenden yukarı. */
+  along(what, A, at, h, { off = 0, ch = '#0f0', stretch = 1, slant = 0 } = {}) {
+    const g = this.g, k = h / CAP, run = compose(what, true), w = run.w * k * stretch, left = this.left, q = (x, y) => { const n = -y * k - h / 2 + off, u = x * k * stretch - y * k * slant - w / 2; return this.px(...A.at(left ? at - u : at + u, n)); };
+    g.fillStyle = ch; for (const [d, dx] of run.list) { g.beginPath(); for (const c of segments(d)) { if (c[0] === 4) { g.closePath(); continue; } const p = q(c[1] + dx, c[2]); if (c[0] === 0) g.moveTo(...p); else if (c[0] === 1) g.lineTo(...p); else if (c[0] === 2) g.quadraticCurveTo(...p, ...q(c[3] + dx, c[4])); else g.bezierCurveTo(...p, ...q(c[3] + dx, c[4]), ...q(c[5] + dx, c[6])); } g.fill(); }
   }
 }
 /** Yazı: LOGO anahtarı ya da harf harf dizilen metin. -> { w, list: [[yol, x]] } */
-function compose(what) {
-  const l = LOGO[what]; if (l) return { w: l[0], list: [[l[1], 0]] }; let x = 0; const list = []; for (const c of what.toLocaleUpperCase('tr')) { if (c === ' ') { x += CAP * 0.42; continue; } const g = GLYPH[c]; if (!g) continue; list.push([g[1], x]); x += g[0] + CAP * 0.04; } return { w: x, list };
+function compose(what, heavy) {
+  const l = LOGO[what]; if (l) return { w: l[0], list: [[l[1], 0]] }; let x = 0; const list = []; for (const c of what.toLocaleUpperCase('tr')) { if (c === ' ') { x += CAP * 0.42; continue; } const g = heavy && HEAVY[c] || GLYPH[c]; if (!g) continue; list.push([g[1], x]); x += g[0] + CAP * 0.04; } return { w: x, list };
 }
 function strip(g, what, x, y, w, h, { size = 0.62, stretch = 1, ch = '#0f0' } = {}) { const r = compose(what), k = h * size / CAP, W0 = r.w * k * stretch, s = Math.min(1, w / W0); g.save(); g.translate(x + (w - W0 * s) / 2, y + h * (0.5 + size * 0.5)); g.scale(k * stretch * s, k); g.fillStyle = ch; for (const [d, dx] of r.list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); }
 
 /** Atlası yumuşatır: 1.2 piksellik geçiş, gölgelendiricide keskinleştirilince yakından da pürüzsüz kenar verir. */
-function soften(g) { if ('filter' in g) { const c = document.createElement('canvas'); c.width = W; c.height = H; const k = c.getContext('2d'); k.drawImage(g.canvas, 0, 0); g.globalCompositeOperation = 'copy'; g.filter = 'blur(0.9px)'; g.drawImage(c, 0, 0); g.filter = 'none'; g.globalCompositeOperation = 'source-over'; } }
+function soften(g) { if ('filter' in g) { const c = document.createElement('canvas'); c.width = g.canvas.width; c.height = g.canvas.height; g.setTransform(1, 0, 0, 1, 0, 0); const k = c.getContext('2d'); k.drawImage(g.canvas, 0, 0); g.globalCompositeOperation = 'copy'; g.filter = 'blur(0.9px)'; g.drawImage(c, 0, 0); g.filter = 'none'; g.globalCompositeOperation = 'source-over'; } }
 
 /**
  * o: ölçü seti, art(side, o): kadro deseni, kit: { tire, rimText, forkText }
- * Canvas yoksa (testler) null döner.
+ * scale: çözünürlük çarpanı (vitrin 2, telefon 1). Canvas yoksa (testler) null döner.
  */
-export function paintLivery(o, art, kit) {
+export function paintLivery(o, art, kit, scale = 1) {
   if (typeof document === 'undefined' || typeof Path2D === 'undefined') return null;
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), M = sideMap(o); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+  const c = document.createElement('canvas'); c.width = W * scale; c.height = H * scale; const g = c.getContext('2d'), M = sideMap(o); g.scale(scale, scale); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
   for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, 0, HW, ROW.frame[1]); g.clip(); art(new Side(g, o, M, left), o); g.restore(); }
   // Çatal: yazı iki yanda da bacak boyunca yukarıdan aşağıya okunur; atlasta aşağı = ileri olduğundan sağ yarı düşeyde aynalı
-  const [fy, fh] = ROW.fork; for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, fy, HW, fh); g.clip(); if (!left) { g.translate(0, 2 * fy + fh); g.scale(1, -1); } forkArt(g, left ? 0 : HW, fy, HW, fh, kit, M); g.restore(); }
+  const [fy, fh] = ROW.fork; for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, fy, HW, fh); g.clip(); if (!left) { g.translate(0, 2 * fy + fh); g.scale(1, -1); } forkArt(g, left ? 0 : HW, fy, HW, fh, kit, M, o); g.restore(); }
   strip(g, kit.tire, 8, ROW.wall[0], W - 16, ROW.wall[1], { size: 0.5, stretch: 1.5 }); strip(g, kit.rimText, 60, ROW.rim[0], W * 0.42, ROW.rim[1], { size: 0.62, stretch: 1.7 });
   g.globalCompositeOperation = 'source-over'; soften(g);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 }
-function forkArt(g, x, y, w, h, kit, M) { const L = kit.forkLen * M.fs; strip(g, kit.forkText, x + L * 0.10, y, L * 0.62, h, { size: 0.40, stretch: 1.15 }); }
+/** Bacak yazısı keçenin hemen altından başlar. */
+function forkArt(g, x, y, w, h, kit, M, o) { const x0 = x + 4 + (o.a2c - 0.03 - kit.forkLen + 0.030) * M.fs; strip(g, kit.forkText, x0, y, (kit.forkLen - 0.140) * M.fs, h, { size: 0.33, stretch: 1.25 }); }

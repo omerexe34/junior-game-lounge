@@ -60,6 +60,6 @@ export const milestones = n => [
   M('teslim25', 'Sıcak servis', '25 teslimat tamamla.', 25, st('deliveries'), 1200, 200),
   ...(n.simit >= 10 ? [M('simit10', 'Susam izi', '10 altın simit bul.', 10, (d, c) => c.simit, 300, 60)] : []),
   M('zirh', 'Tepeden tırnağa', 'Full face kask, göğüslük ve dizliği birlikte tak.', 1, d => +guard(d), 500, 80),
-  M('kadro', 'Yeni at', 'Martı 26 dışında bir bisiklet al.', 1, d => +d.owned.some(id => byId[id]?.slot === 'bike' && id !== 'marti'), 500, 100),
+  M('kadro', 'Yeni at', 'Martı dışında bir bisiklet al.', 1, d => +d.owned.some(id => byId[id]?.slot === 'bike' && id !== 'marti'), 500, 100),
   M('kemik25', 'Sağlam kemik', '25 kez düş, 26. kez kalk.', 25, st('crashes'), 250, 50),
 ];

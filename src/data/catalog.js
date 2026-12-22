@@ -18,26 +18,33 @@ export const SLOTS = [
   { id: 'shoes', name: 'Ayakkabı', group: 'kiyafet' },
 ];
 
-// geo: wheelR teker yarıçapı (m), wheelbase dingil mesafesi, hta kafa açısı (derece), travelF/R süspansiyon (m),
-// fork 'single'|'dual' (çift taç), shock arka amortisör var mı, bars gidon genişliği, seat sele yüksekliği (BB'ye göre)
+// geo: wheelR / wheelRr ön ve arka teker yarıçapı (lastik dahil, m; wheelRr yoksa ikisi aynı), wheelbase dingil mesafesi, hta kafa açısı (derece),
+// travelF/R süspansiyon yolu (m), fork 'single'|'dual' (çift taç), shock arka amortisör var mı, bars gidon genişliği, rise gidon yükselişi, stem boğaz boyu.
+// Eklem noktaları models/bike-spec.js'te; type dükkândaki sınıfı belirler (ui/shop.js).
 const B = (id, name, price, type, desc, stats, geo, colors, level = 1) => ({ slot: 'bike', id, name, price, type, desc, stats, geo, colors, level });
 export const ITEMS = [
-  B('marti', 'Martı 26', 0, 'Sokak hardtail', 'Amcaoğlundan kalma. Eski ama merdivene de girer, kaldırıma da.',
-    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.33, wheelbase: 1.08, hta: 68, travelF: 0.1, travelR: 0, fork: 'single', shock: false, bars: 0.72, seat: 0.36 }, { frame: '#3f7fae', accent: '#f4efe2', fork: '#2a2d31' }),
-  B('keci', 'Keçi DJ', 6500, 'Dirt jump', 'Kısa, hafif, inatçı. Barspin ve tailwhip için doğmuş.',
-    { speed: 46, accel: 62, jump: 70, air: 82, susp: 32, agility: 85 }, { wheelR: 0.33, wheelbase: 1.05, hta: 69, travelF: 0.1, travelR: 0, fork: 'single', shock: false, bars: 0.76, seat: 0.28 }, { frame: '#e8e2d2', accent: '#d9532c', fork: '#17181a' }, 2),
-  B('cakal', 'Çakal 24', 9500, 'Sokak 24 inç', 'Küçük teker, yüksek gidon. Merdiven boşluğu, duvar, korkuluk: şehrin her köşesi oyun alanı.',
-    { speed: 42, accel: 74, jump: 80, air: 86, susp: 24, agility: 96 }, { wheelR: 0.305, wheelbase: 0.98, hta: 71.5, travelF: 0.09, travelR: 0, fork: 'single', shock: false, bars: 0.72, seat: 0.22 }, { frame: '#e0b21c', accent: '#17181a', fork: '#17181a' }, 3),
+  B('marti', 'Martı 27,5', 0, 'Patika hardtail', 'Amcaoğlundan kalma. Eski ama merdivene de girer, kaldırıma da.',
+    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.352, wheelbase: 1.15, hta: 67, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.02, stem: 0.05 }, { frame: '#2f6f9e', accent: '#f1ece0', fork: '#2a2d31' }),
+  B('yoruk', 'Yörük 29', 6500, 'Dağ hardtail', 'Arkası sert, önü 150 mm. Yaylaya çıkar, inerken de arkasına bakmaz.',
+    { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.03, stem: 0.04 }, { frame: '#8a2331', accent: '#efe2c6', fork: '#17181b' }),
+  B('keci', 'Keçi DJ', 8500, 'Dirt jump', 'Kısa, hafif, inatçı. Barspin ve tailwhip için doğmuş.',
+    { speed: 46, accel: 62, jump: 70, air: 82, susp: 32, agility: 85 }, { wheelR: 0.338, wheelbase: 1.06, hta: 69, travelF: 0.1, travelR: 0, fork: 'single', shock: false, bars: 0.76, rise: 0.07, stem: 0.04 }, { frame: '#e8e2d2', accent: '#d9532c', fork: '#17181a' }, 2),
+  B('cakal', 'Çakal 24', 11000, 'Sokak 24 inç', 'Küçük teker, yüksek gidon. Merdiven boşluğu, duvar, korkuluk: şehrin her köşesi oyun alanı.',
+    { speed: 42, accel: 74, jump: 80, air: 86, susp: 24, agility: 96 }, { wheelR: 0.31, wheelbase: 0.99, hta: 70.5, travelF: 0.08, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.09, stem: 0.04 }, { frame: '#e0b21c', accent: '#17181a', fork: '#17181a' }, 3),
   B('poyraz', 'Poyraz Enduro', 14000, 'Enduro', 'Tepeye pedalla çıkar, aşağı uçarak iner.',
-    { speed: 64, accel: 66, jump: 58, air: 58, susp: 60, agility: 66 }, { wheelR: 0.36, wheelbase: 1.24, hta: 64, travelF: 0.17, travelR: 0.16, fork: 'single', shock: true, bars: 0.79, seat: 0.42 }, { frame: '#1f8a83', accent: '#f2c230', fork: '#1a1c1f' }, 3),
+    { speed: 64, accel: 66, jump: 58, air: 58, susp: 60, agility: 66 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.25, hta: 64, travelF: 0.17, travelR: 0.16, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#1f8a83', accent: '#f2c230', fork: '#1a1c1f' }, 3),
+  B('sahin', 'Şahin Park', 19000, 'Freeride', 'Tek taçlı park bisikleti. Hem döner hem büyük atlar.',
+    { speed: 64, accel: 64, jump: 74, air: 76, susp: 72, agility: 76 }, { wheelR: 0.352, wheelbase: 1.245, hta: 63.8, travelF: 0.18, travelR: 0.18, fork: 'single', shock: true, bars: 0.8, rise: 0.035, stem: 0.04 }, { frame: '#bf8f3f', accent: '#17181a', fork: '#17181b' }, 4),
   B('kartal', 'Kartal FR', 24000, 'Freeride', 'Büyük droplar, çatı transferleri. Ne atsan yutar.',
-    { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.345, wheelbase: 1.22, hta: 63.5, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, seat: 0.3 }, { frame: '#d6402b', accent: '#17181a', fork: '#d8b04a' }, 5),
+    { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.352, wheelbase: 1.235, hta: 63.5, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#d6402b', accent: '#17181a', fork: '#d8b04a' }, 5),
   B('taklaci', 'Taklacı SS', 31000, 'Slopestyle', 'Kısa kadro, az ama sert süspansiyon. Ayağının altından fırlar, havada seni bekler.',
-    { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.33, wheelbase: 1.1, hta: 68, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.77, seat: 0.26 }, { frame: '#12a0a8', accent: '#fbf7ee', fork: '#17181a' }, 6),
+    { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.338, wheelbase: 1.1, hta: 68.5, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.77, rise: 0.06, stem: 0.04 }, { frame: '#12a0a8', accent: '#fbf7ee', fork: '#17181a' }, 6),
   B('firtina', 'Fırtına DH', 36000, 'Downhill', 'Dağdan aşağı en kısa yol. Yarış geometrisi.',
-    { speed: 86, accel: 64, jump: 64, air: 58, susp: 92, agility: 58 }, { wheelR: 0.365, wheelbase: 1.29, hta: 62.5, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.81, seat: 0.33 }, { frame: '#23262b', accent: '#ff8a1f', fork: '#101113' }, 7),
-  B('ida', 'İda Karbon', 60000, 'DH karbon', 'Kaz Dağı\'nda geliştirildi. Hafif, hızlı, acımasız.',
-    { speed: 97, accel: 84, jump: 84, air: 82, susp: 96, agility: 82 }, { wheelR: 0.365, wheelbase: 1.28, hta: 62.5, travelF: 0.203, travelR: 0.205, fork: 'dual', shock: true, bars: 0.8, seat: 0.33 }, { frame: '#f3f1ea', accent: '#1747a6', fork: '#c9a03c' }, 10),
+    { speed: 86, accel: 64, jump: 64, air: 58, susp: 92, agility: 58 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#23262b', accent: '#ff8a1f', fork: '#101113' }, 7),
+  B('kackar', 'Kaçkar Karbon', 45000, 'Enduro karbon', 'Karbon enduro. Tırmanışta tüy, inişte kaya.',
+    { speed: 82, accel: 86, jump: 70, air: 70, susp: 74, agility: 82 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#1f4a40', accent: '#d9a066', fork: '#17181b' }, 8),
+  B('ida', 'İda Karbon', 60000, 'Downhill karbon', 'Kaz Dağı\'nda geliştirildi. Hafif, hızlı, acımasız.',
+    { speed: 97, accel: 84, jump: 84, air: 82, susp: 96, agility: 82 }, { wheelR: 0.37, wheelbase: 1.275, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#f3f1ea', accent: '#1747a6', fork: '#c9a03c' }, 10),
 
   { slot: 'paint', id: 'p_orj', name: 'Orijinal boya', price: 0, color: null },
   { slot: 'paint', id: 'p_deniz', name: 'Deniz mavisi', price: 400, color: '#1773b8' },
