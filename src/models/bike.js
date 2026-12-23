@@ -58,7 +58,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
       mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1.35); mesh.matrixAutoUpdate = false; const g = A.geometry, n = g.userData.main, m = g.index.count - n; if (m > 0) { mesh.onBeforeShadow = (r, q, cam, sc) => g.setDrawRange(n, sc.userData.uzak ? 0 : m); mesh.onAfterShadow = () => g.setDrawRange(0, n); } group.add(mesh);
       if (flex) { flex.uAxisP.value.set(0, o.S0[0], o.S0[1], 0); flex.uAxisD.value.set(0, o.up[0], o.up[1], 0); flex.uChain.value = A.chain.data; }
     }
-    key = k; const M = materials(o, item, paint, { rim, brake, tire }); if (level > 1) M.tread.kind = 4; A.mats.forEach((name, i) => M[name] && palette.set(i, M[name])); update(last);
+    key = k; const M = materials(o, item, paint, { rim, brake, tire, far: level > 2 }); if (level > 1) M.tread.kind = 4; A.mats.forEach((name, i) => M[name] && palette.set(i, M[name])); update(last);
   }
   const apply = l => finish(dressing(l));
 

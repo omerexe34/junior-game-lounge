@@ -25,7 +25,7 @@ export default {
       const bar = (z, w, col, lo = 88, hi = 34, lean = 0.030) => { path([[z, s * lo], [z + w, s * lo], [z + w - lean, s * hi], [z - lean, s * hi]]); c.fillStyle = col; c.fill(); };
       if (m === 'flat' || m === 'dh') { const col = m === 'dh' ? b : lum(b) > 0.4 ? b : light(a, 0.5); bar(0.026, 0.021, col, 92, 32); bar(0.053, 0.0062, col, 92, 31); bar(0.064, 0.0062, mix(col, a, 0.45), 92, 30); } else if (m === 'spor') { path([[0.118, s * 66], [0.060, s * 80], [0.010, s * 70], [-0.036, s * 40], [-0.030, s * 52], [0.004, s * 88], [0.066, s * 94]]); c.fillStyle = b; c.fill(); }
     }
-    if (topuk) { path(topuk); c.fillStyle = m === 'spor' ? b : m === 'dh' ? '#0f1012' : low; c.fill(); edge(topuk); }
+    if (topuk) { path(topuk); c.fillStyle = m === 'spor' ? dark(a, 0.1) : m === 'dh' ? '#0f1012' : low; c.fill(); edge(topuk); } // oyunda ayakkabının en çok topuğu görünür: rengi oradan okunur
     path(goz); c.fillStyle = m === 'bez' ? a : low; c.fill(); edge(goz); path(burun); c.fillStyle = m === 'bez' || m === 'spor' ? b : m === 'dh' ? '#0f1012' : low; c.fill(); if (m !== 'bez') edge(burun); else { path(burun); c.strokeStyle = dark(b, 0.35); c.lineWidth = 1.2 * K; c.stroke(); }
     path(meta.agiz); c.fillStyle = m === 'spor' ? b : m === 'dh' ? low : dark(a, 0.12); c.fill(); path([[0.010, 7], [0.010, -7], [-0.030, -7], [-0.030, 7]]); c.fillStyle = m === 'dh' || m === 'flat' ? b : inkOn(a); c.fill(); // dildeki etiket
     for (const s of [1, -1]) { const q = c.createLinearGradient(0, Y(s * 104), 0, Y(s * 74)); q.addColorStop(0, 'rgba(60,48,34,.40)'); q.addColorStop(1, 'rgba(60,48,34,0)'); c.fillStyle = q; c.fillRect(0, Math.min(Y(s * 104), Y(s * 74)), U, Math.abs(Y(104) - Y(74))); } c.restore();

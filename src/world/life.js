@@ -60,12 +60,14 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
     if (P.mode === 'crash' && air.mode !== 'crash') walkers.pity(P); air.mode = P.mode;
   }
   /** Gölgesiz ayarda sürücünün altındaki leke. Geniş ve yumuşak olanı havadayken iniş yerini gösterir; dar ve koyu olanı tekerleri (ayakları) yere oturtur, yerden kesilince silinir. u: yana kayma (m). */
-  function stain(i, q, yaw, w, l, w1, l1, k = 1, u = 0) { foot.x = q.x + Math.cos(yaw) * u; foot.z = q.z - Math.sin(yaw) * u; foot.y = ground.height(foot.x, foot.z, q.y + 0.4); foot.yaw = yaw; const up = Math.max(0, q.y - foot.y); discs.put(i, foot, w, l, k * Math.max(0.35, 1 - up * 0.12), 0); discs.put(i + 1, foot, w1, l1, k * (1 - up / 1.2), 0); }
+  function stain(i, q, yaw, w, l, w1, l1, k = 1, u = 0) { foot.x = q.x + Math.cos(yaw) * u; foot.z = q.z - Math.sin(yaw) * u; foot.y = ground.height(foot.x, foot.z, q.y + 0.4); foot.yaw = yaw; const up = Math.max(0, q.y - foot.y); discs.put(i, foot, w, l, k * Math.max(0.35, 1 - up * 0.12), 0); if (w1) discs.put(i + 1, foot, w1, l1, k * (1 - up / 1.2), 0); }
+  /** Binerken koyu çekirdek ikiye bölünür: ön ve arka tekerin değdiği yer. Ortada tek leke, tekerleri havada gösteriyordu. */
+  function treads(q, yaw) { for (let e = 0; e < 2; e++) { const f = e ? -0.55 : 0.6; foot.x = q.x + Math.sin(yaw) * f; foot.z = q.z + Math.cos(yaw) * f; foot.y = ground.height(foot.x, foot.z, q.y + 0.6); foot.yaw = yaw; discs.put(me + 1 + e, foot, 0.23, 0.56, 1 - Math.max(0, q.y - foot.y) / 0.8, 0); } }
   /** fallen: düşen sürücünün gövdesi. Sürücüden ayrılan bisikletin kendi lekesi olur: gölge penceresi onunla gittiği için gölgeli ayarda da. */
   function blob(P, fallen) {
     const ride = P.mode === 'ride', walk = P.mode === 'walk', body = !ride && !walk && fallen || P.pos, bike = walk ? P.bikePos : P.pos, apart = ride ? 0 : Math.hypot(body.x - bike.x, body.z - bike.z), own = quality.shadows ? Math.min(1, (apart - 2.3) / 0.4) : 1;
-    if (quality.shadows) { discs.drop(me); discs.drop(me + 1); } else if (ride) stain(me, body, P.yaw, 0.68, 1.36, 0.34, 1.12); else if (walk) stain(me, body, P.yaw, 0.46, 0.44, 0.3, 0.28); else stain(me, body, P.yaw, 0.6, 0.6, 0.42, 0.42);
-    if (ride || own <= 0) { discs.drop(me + 2); discs.drop(me + 3); } else if (walk) stain(me + 2, bike, P.bikeYaw, 0.62, 1.3, 0.3, 1.06, own); else stain(me + 2, bike, P.yaw, 0.7, 1.05, 0.5, 0.85, own, Math.sin(P.lean || 0) * 0.45); // devrilen bisiklet teker çizgisinin yalnız bir yanındadır
+    if (quality.shadows) { discs.drop(me); discs.drop(me + 1); } else if (ride) { stain(me, body, P.yaw, 0.68, 1.36, 0, 0); treads(body, P.yaw); } else if (walk) stain(me, body, P.yaw, 0.46, 0.44, 0.3, 0.28); else stain(me, body, P.yaw, 0.6, 0.6, 0.42, 0.42);
+    if (ride || own <= 0) { if (!ride || quality.shadows) discs.drop(me + 2); discs.drop(me + 3); } else if (walk) stain(me + 2, bike, P.bikeYaw, 0.62, 1.3, 0.3, 1.06, own); else stain(me + 2, bike, P.yaw, 0.7, 1.05, 0.5, 0.85, own, Math.sin(P.lean || 0) * 0.45); // devrilen bisiklet teker çizgisinin yalnız bir yanındadır
   }
   return {
     /** Doku çözülünce biten söz: yükleme ekranı bunu bekler. */ ready: skin.ready,

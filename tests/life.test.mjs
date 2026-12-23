@@ -51,7 +51,8 @@ test('sürücüden ayrılan bisikletin altında kendi lekesi, sürücünün alt�
   };
   const pose = (mode, body, bike) => ({ camera: cam, time: 0, fallen: new THREE.Vector3(body, 2, 168), player: { ...P, mode, pos: new THREE.Vector3(mode === 'walk' ? body : bike, 2, 168), bikePos: new THREE.Vector3(bike, 2, 168), bikeYaw: 1 } });
   const seen = (S, v) => { S.L.update(1 / 60, v); return S.spots().map(q => +q[0].toFixed(1)); }, off = at(false), on = at(true); cam.position.set(-10, 5, 160); cam.updateMatrixWorld();
-  assert.deepEqual(seen(off, pose('ride', -10, -10)), [-10, -10]); assert.deepEqual(seen(on, pose('ride', -10, -10)), []);
+  for (const yaw of [0, 1.2]) { const v = pose('ride', -10, -10); v.player.yaw = yaw; assert.equal(seen(off, v).length, 3); const [w, f, r] = off.spots(); // binerken: geniş leke gövdenin, iki koyu leke tekerlerin altında
+    assert.ok(Math.abs(w[0] + 10) < 0.01 && Math.abs(f[0] - r[0] - 1.15 * Math.sin(yaw)) < 0.01 && Math.abs(f[1] - r[1] - 1.15 * Math.cos(yaw)) < 0.01, 'koyu lekeler tekerlerin altında değil'); } assert.deepEqual(seen(on, pose('ride', -10, -10)), []);
   assert.deepEqual(seen(off, pose('walk', -10, -14)), [-10, -10, -14, -14]); assert.deepEqual(seen(on, pose('walk', -10, -14)), [-14, -14], 'gölgeli ayarda yalnız uzakta kalan bisiklet');
   assert.deepEqual(seen(off, pose('crash', -10, -14)), [-10, -10, -14, -14]); assert.deepEqual(seen(on, pose('crash', -10, -14)), [-14, -14]); assert.deepEqual(seen(on, pose('walk', -10, -11)), [], 'yan yanayken ikisi de gölge penceresinde');
   for (const lean of [1.24, -1.24]) { const v = pose('crash', -10, -14); v.player.yaw = 0; v.player.lean = lean; const x = seen(off, v)[2] + 14; assert.ok(x * Math.sign(lean) > 0.3 && Math.abs(x) < 0.6, `devrilen bisikletin lekesi yattığı yanda değil: ${x}`); }
