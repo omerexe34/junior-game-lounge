@@ -27,6 +27,7 @@ const MOVES = /^(tailwhip|barspin|superman|tabletop|nohander|cancan|nofoot|xup|o
 const PLATE = 112;                                  // px: üst köşelerdeki levhaların (para, harita) alt sınırı
 const TOAST = 170;                                  // px: para levhasının altındaki bildirimin alt sınırı
 const LINGER = 14;                                  // sn: hareket ipucu yerde bu kadar durur, sonra yalnız havada çıkar
+const LONG = 30, AGAIN = 45, BRIEF = 7;             // sn: yön ve zıpla kartı önce bu kadar durur; kullanmayana sonra yalnız arada bir, kısaca hatırlatır
 
 /** Üç ipucu: yön, zıpla, hareket. Her biri ilk başarılı kullanımda kaybolur. */
 export function createHints(ctx) {
@@ -43,6 +44,7 @@ export function createHints(ctx) {
     if (learned(id)) return; done()[KEY(id)] = 1; ctx.store.touch(); const c = cards.find(q => q.id === id);
     if (c.shown) { cls(c.el, 'ok', true); c.leaving = true; setTimeout(() => { c.leaving = false; show(c, false); }, 420); }
   }
+  const due = (c, dt) => { c.t = (c.t || 0) + dt; return c.t < LONG || c.t % AGAIN < BRIEF; };
   function show(c, on) { if (c.leaving || c.shown === on) return; c.shown = on; c.el.hidden = !on; if (on) cls(c.el, 'ok', false); }
   ctx.bus.on('jump', () => { if (performance.now() - hopAt < 250) learn('zipla'); }); // yardımın kendi zıplaması sayılmaz
   ctx.bus.on('trick', t => { if (MOVES.test(t.id)) learn('hareket'); });
@@ -80,7 +82,7 @@ export function createHints(ctx) {
       const [steer, hop, trick] = cards, ride = s.mode === 'ride';
       if (steer.shown && ride && Math.abs(T.steer) > 0.3 && s.speed > 2 && (turned += dt) > 0.5) learn('yon');
       if (trick.shown) waited += dt;
-      const turnFirst = oneByOne && !learned('yon'); show(steer, ride && !learned('yon')); show(hop, ride && !turnFirst && !learned('zipla'));
+      const turnFirst = oneByOne && !learned('yon'); show(steer, ride && !learned('yon') && due(steer, dt)); show(hop, ride && !turnFirst && !learned('zipla') && due(hop, dt));
       show(trick, ride && !turnFirst && learned('zipla') && !learned('hareket') && (waited < LINGER || !!s.airborne));
       return low && (steer.shown || hop.shown || trick.shown);
     },
@@ -91,6 +93,6 @@ export function createHints(ctx) {
     /** Ekranda kart var mı? */
     get busy() { return cards.some(c => c.shown); },
     /** Ayarlardan yeniden göster. */
-    reset() { for (const t of TIPS) delete done()[KEY(t.id)]; turned = waited = 0; ctx.store.touch(); },
+    reset() { for (const t of TIPS) delete done()[KEY(t.id)]; turned = waited = 0; for (const c of cards) c.t = 0; ctx.store.touch(); },
   };
 }

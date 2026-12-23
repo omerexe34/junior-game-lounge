@@ -43,11 +43,12 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   /** Hatta çekim. Çubuk hatta göre sapma ister; ters yöne bilerek asılınca hat bırakılır. */
   function magnet(p, v, dt) {
     const job = missions?.active, q = L.magnet && guide?.lead ? guide.lead(clamp(1.4 + v * 0.45, 2.4, 7)) : null, to = q ? Math.atan2(q.x - P.pos.x, q.z - P.pos.z) : 0; lines.road = q && Math.abs(wrap(to - P.yaw)) < 1.75 ? to : null;
-    lines.want = job?.kind === 'transfer' ? job.run.item.src?.id || '' : ''; lines.stick = p; lines.find(); const C = lines.cur; let help = p, w = 0; bend = 0;
+    lines.want = job?.kind === 'transfer' ? job.run.item.src?.id || '' : ''; lines.stick = p; lines.fork = !!q && !missions?.route?.(); lines.find(); const C = lines.cur; let help = p, w = 0; bend = 0;
     if (C && v > 0.8) {
       const d = clamp(1.4 + v * 0.45, 2.4, 7), room = C.half(lines.s) * (C.kind === 'transfer' ? 0.55 : 0.6), u = clamp(lines.u * lines.way, -room, room); lines.look(d, o);
       const e = wrap(Math.atan2(o.x + o.tz * u - P.pos.x, o.z - o.tx * u - P.pos.z) - P.yaw), jump = C.kind === 'transfer', want = clamp(e + p * (jump ? 0.22 : 0.6), -1.4, 1.4);
       away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / (jump ? 0.9 : 0.45) : -dt / 0.3), 0, 1); help = clamp((turning(C) ? 3.6 : 2) * v * Math.sin(want) / d / P.turnMax, -1, 1); w = ring && !jump ? 0 : lines.w * L.magnet * (1 - smooth(0.45, 1, away));
+      if (lines.fork && C.T && leaves(C, guide.lead(clamp(v * 1.4, 5, 15)))) bend = 1.2; // oklar az sonra patikadan ayrılıyor: sapağı kaçırmayacak kadar yavaşla
     } else if (!q && road.w > 0.3 && v > 0.8 && missions?.route?.()) { // yarışta yoldan taşan sürücüyü oklara geri çevirir
       const e = wrap(road.yaw - P.yaw); away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / 0.45 : -dt / 0.3), 0, 1);
       help = clamp(2 * v * Math.sin(clamp(e + p * 0.6, -1.4, 1.4)) / 7 / P.turnMax, -1, 1); w = 0.6 * L.magnet * (1 - smooth(1.4, 2.2, Math.abs(e))) * (1 - smooth(0.45, 1, away)); bend = Math.abs(e);
@@ -57,6 +58,8 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     } else away = Math.max(0, away - dt * 3);
     pull = damp(pull, w, w <= pull ? 14 : C && turning(C) ? 25 : 7, dt); return lerp(p, help, pull);
   }
+  /** Yer okları bu noktada patikanın dışında mı? */
+  const leaves = (C, q) => !!q && !(C.nearest(q.x, q.z, o) && Math.abs(o.u) < C.half(o.s) + 1.2);
   /** Merdivenden çapraz inilen kalkışta sahanlıktaki kısa dönüş: yer dar, direksiyon çabuk ve sert. */
   const turning = C => C.side && C.lipS - lines.s < 3.4;
   /** Puan bölgesinde dışarı süzülen oyuncuyu içeri döndürür: başparmağı zıplamaya ve harekete kalır. */
