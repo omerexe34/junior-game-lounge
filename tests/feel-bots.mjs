@@ -13,7 +13,7 @@ import { createStore } from '../src/game/store.js';
 import { createTricks } from '../src/game/tricks.js';
 
 export { DEFAULT_LOADOUT, PRO_LOADOUT, clamp, rng, wrap };
-export const DT = 1 / 60;
+export const DT = 1 / (+process.env.KARE || 60); // KARE=30: zayıf telefonun kare hızıyla ölçer
 const DEG = Math.PI / 180, BUTTONS = ['tailwhip', 'barspin', 'superman', 'tabletop'];
 
 /** Görselsiz oyun. level: yardım düzeyi; auto: kendiliğinden pedal. frame(girdi) bir kare ilerletir, olayları log'a yazar. */
