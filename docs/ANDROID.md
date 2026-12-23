@@ -49,6 +49,8 @@ Bu bölümün bilgisi Aralık 2026'da Google'ın sayfalarından denetlendi. Kura
 - Mağazaya APK değil **AAB** dosyası yüklenir. Elden dağıttığın APK ile mağazadaki uygulama ayrı anahtarlarla imzalanırsa biri öbürünün üstüne kurulmaz.
 
 ### Adım adım
+Elinde hazır **`junior-freeride.aab`** varsa 2-5. adımları atla, bilgisayar bile gerekmez: mağazaya o dosyayı yükle. Play Console dosyayı kabul etmezse yazdığı iletiyi bana yapıştır ya da 2-5. adımlarla kendin üret.
+
 1. [Play Console](https://play.google.com/console)'da hesabını aç ve kimliğini doğrula.
 2. Bilgisayarına [Android Studio](https://developer.android.com/studio)'yu kur (2026.2.2 ya da daha yenisi). Projenin tamamını indir, Android Studio'da **Open** deyip içindeki `android` klasörünü seç. İlk açılışta eksik parçaları kendisi indirir.
 3. Oyunun koduna dokunduysan önce depo kökünde `npm install` ve `npm run build` çalıştır: Android Studio kökteki `index.html` dosyasını paketler, onu kendisi üretmez. (Dokunmadıysan depodaki dosya günceldir. Sayfanın başında kaynakların özeti yazar; şimdiki kaynaklara uymuyorsa derleme durur ve bunu söyler.)
@@ -89,6 +91,7 @@ Bugün Türkiye'de APK'yı istediğine verebilirsin. Google 2027'den başlayarak
 | `npm run build` | `src/` → depo kökündeki `index.html`. Gradle projesi bu dosyayı paketler, önce bunu çalıştır. |
 | `cd android && ./gradlew assembleRelease bundleRelease` | Android Studio'suz, SDK ile APK ve AAB. Windows'ta `gradlew.bat`. |
 | `npm run android` | Gradle ve SDK olmadan imzalı APK: `.preview/apk/junior-freeride.apk`. Paketi kendisi denetler. |
+| `npm run android -- --aab` | APK'nın yanına Google Play'e yüklenen paketi de koyar: `.preview/apk/junior-freeride.aab`. İkisi aynı anahtarla imzalanır. |
 | `npm run android -- --debug` | Aynısı, ama bilgisayardaki Chrome'dan `chrome://inspect` ile incelenebilir. |
 | `npm run android:test` | WebView koşullarını başsız Chromium'da canlandırır: istekler, geri tuşu, duraklatma, ses, kayıt yedeği, eski WebView. Paketin içindekini denemek için `-- --apk .preview/apk/junior-freeride.apk`. |
 | `node tools/android/icons.mjs` | `tools/android/icon.svg` → bütün simge boyları, mağaza simgesi, sekme simgesi. |
@@ -154,8 +157,9 @@ adb logcat -s JuniorFreeride        # sayfadaki hatalar
 ### Yayından önce gerçek telefonda bakılacaklar
 Bu ortamda telefon ya da emülatör yoktu. Kabuğun kodu Android 7, 10 ve 16'nın kendi sınıflarıyla masaüstünde (Robolectric), sayfa da WebView koşullarında başsız Chromium'da denendi; aşağıdakiler ancak gerçek telefonda görülür.
 
-**Android Studio ile derleme de burada denenemedi.** Google'ın derleme eklentisi (AGP) `dl.google.com` üzerinden iniyor, o adres bu ortama kapalıydı. Gradle betikleri eklentinin taklidiyle çalıştırıldı; `npm run android` da aynı kaynaklardan, aynı bildirim dosyasından APK üretip denetliyor. Yani AAB'yi ilk kez sen derlemiş olacaksın: hata çıkarsa iletiyi olduğu gibi bana yapıştır.
+**Android Studio ile derleme de burada denenemedi.** Google'ın derleme eklentisi (AGP) `dl.google.com` üzerinden iniyor, o adres bu ortama kapalıydı. Gradle betikleri eklentinin taklidiyle çalıştırıldı; `npm run android` da aynı kaynaklardan, aynı bildirim dosyasından APK üretip denetliyor. `npm run android -- --aab` paketi Google'ın elle derleme tarifiyle kurar: içindekiler bundletool'un kurallarına göre denetlenir, paketten geri çıkarılan uygulamanın bildirimi ve kaynakları APK ile bire bir karşılaştırılır. bundletool'un kendisi buraya inmediği için son denetimi Play Console yapacak.
 
+- [ ] Play Console `junior-freeride.aab` dosyasını hatasız kabul ediyor
 - [ ] Android Studio'da **Generate Signed App Bundle** hatasız bitiyor
 - [ ] İlk açılış: mavi ekrandan oyuna geçerken beyaz ya da siyah parlama yok
 - [ ] Telefon iki yatay yönde de: çentik düğmelerin üstüne gelmiyor

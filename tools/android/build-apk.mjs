@@ -1,6 +1,7 @@
 // Telefona kurulabilir, imzalı APK üretir. Android Studio ve Gradle gerekmez; internet yalnız ilk seferde (çatı jar'ı için) gerekir.
-// Kullanım: node tools/android/build-apk.mjs [--debug] [--out dosya.apk] [--html hazır-index.html]
+// Kullanım: node tools/android/build-apk.mjs [--debug] [--aab] [--out dosya.apk] [--html hazır-index.html]
 //   --debug: bilgisayardaki Chrome'dan (chrome://inspect) incelenebilir sürüm.
+//   --aab: yanına Google Play'e yüklenen paketi de koyar (aynı ad, .aab).
 // Araçlar: ANDROID_HOME altındaki SDK (build-tools + platform) varsa o; yoksa Ubuntu paketleri:
 //   apt-get install aapt android-framework-res apksigner zipalign dalvik-exchange   (aapt paketi aapt2'yi de getirir)
 // Anahtar: ~/.junior-freeride/debug.keystore, yoksa üretilir. Depoya KONMAZ. Aynı anahtarla imzalanan yeni sürüm eskisinin üstüne
@@ -12,11 +13,13 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, s
 import { homedir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { ROOT, VERSION, bundle } from '../build.mjs';
+import { makeBundle } from './aab.mjs';
 import { unzip } from './zip.mjs';
 
 const args = process.argv.slice(2);
 const opt = name => { const i = args.indexOf('--' + name); return i < 0 ? null : args[i + 1]; };
 const DEBUG = args.includes('--debug'), OUT = resolve(opt('out') || join(ROOT, '.preview/apk/junior-freeride.apk'));
+const AAB = args.includes('--aab') && OUT.replace(/\.apk$/, '') + '.aab'; if (AAB && DEBUG) throw new Error('Mağaza paketi incelenebilir olamaz: --aab ile --debug birlikte verilmez');
 
 const APP = join(ROOT, 'android/app'), MAIN = join(APP, 'src/main');
 const WORK = join(ROOT, '.preview/apk/ara'), work = (...p) => join(WORK, ...p);
@@ -109,9 +112,10 @@ writeFileSync(work('assets/www/index.html'), page); step('oyun sayfası ' + kb(p
 const manifest = readFileSync(join(MAIN, 'AndroidManifest.xml'), 'utf8').replace('<manifest ', `<manifest package="${ID}" `);
 writeFileSync(work('AndroidManifest.xml'), manifest);
 run(tools.aapt2, ['compile', '--dir', join(MAIN, 'res'), '-o', work('res.zip')]);
-run(tools.aapt2, ['link', '-o', work('ham.apk'), '-I', tools.res, '--manifest', work('AndroidManifest.xml'), '--java', work('gen'), '-A', work('assets'),
+const link = ['-I', tools.res, '--manifest', work('AndroidManifest.xml'),
   '--min-sdk-version', MIN, '--target-sdk-version', TARGET, '--compile-sdk-version-code', TARGET, '--compile-sdk-version-name', '16',
-  '--version-code', CODE, '--version-name', VERSION, ...(DEBUG ? ['--debug-mode'] : []), work('res.zip')]);
+  '--version-code', CODE, '--version-name', VERSION, ...(DEBUG ? ['--debug-mode'] : []), work('res.zip')];
+run(tools.aapt2, ['link', '-o', work('ham.apk'), '--java', work('gen'), '-A', work('assets'), '--emit-ids', work('kimlik.txt'), ...link]);
 step('kaynaklar ve manifest');
 
 run('javac', ['--release', 8, '-encoding', 'UTF-8', '-nowarn', '-Xlint:none', '-cp', tools.jar, '-d', work('classes'),
@@ -142,6 +146,11 @@ const expected = [`name='${ID}'`, `versionCode='${CODE}'`, `targetSdkVersion:'${
 for (const text of expected) if (!badging.includes(text)) throw new Error('Pakette eksik: ' + text);
 const permissions = [...badging.matchAll(/uses-permission: name='([^']+)'/g)].map(m => m[1]).join();
 if (permissions !== 'android.permission.VIBRATE') throw new Error('Beklenmeyen izin: ' + permissions);
+
+if (AAB) {
+  makeBundle({ run, work, aapt2: tools.aapt2, link: ['--stable-ids', work('kimlik.txt'), ...link], dex: readFileSync(work('dex/classes.dex')), assets: { 'www/index.html': page }, key, apk: OUT, out: AAB });
+  step('mağaza paketi ' + (statSync(AAB).size / 1024 / 1024).toFixed(2) + ' MB: ' + AAB);
+}
 
 rmSync(WORK, { recursive: true, force: true });
 console.log(`
