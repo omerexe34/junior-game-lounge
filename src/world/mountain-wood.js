@@ -95,8 +95,8 @@ export function buildFace(W, T, s, yTop, yBot, dir, style, hwExtra = 0) {
   const o = T.path.at(s), hw = T.half(s) + hwExtra, yaw = Math.atan2(o.tx, o.tz), h = yTop - yBot; if (h < 0.15) return;
   const P = (u, f, y) => [o.x + o.tz * u + o.tx * f * dir, y, o.z - o.tx * u + o.tz * f * dir], dep = 0.35, cap = Math.min(yTop, T.y(s - dir * dep)) - 0.05; // kutu, eğimli şeridin üstüne taşmasın
   W.g.addBox({ x: o.x - o.tx * dir * dep / 2, z: o.z - o.tz * dir * dep / 2, w: hw * 2, d: dep, y0: yBot - 0.5, y1: cap, yaw, mat: style === 'log' || style === 'plank' ? 'wood' : 'rock' });
-  if (style === 'log') {
-    const r = 0.13, n = Math.ceil((h + 0.3) / (r * 1.9)); for (let i = 0; i < n; i++) { const y = yTop - 0.05 - r - i * r * 1.9, j = (noise2(i * 3.3, s) - 0.5) * 0.3; W.log(P(-hw - 0.1 + j, -r + 0.02, y), P(hw + 0.1 + j, -r + 0.02, y), r); }
+  if (style === 'log') { // iniş hemen alçalır: kütüğün sırtı 5 cm payla topraktan kesik çizgi hâlinde çıkıyordu
+    const r = 0.13, n = Math.ceil((h + 0.3) / (r * 1.9)), gap = dir < 0 ? 0.14 : 0.05; for (let i = 0; i < n; i++) { const y = yTop - gap - r - i * r * 1.9, j = (noise2(i * 3.3, s) - 0.5) * 0.3; W.log(P(-hw - 0.1 + j, -r + 0.02, y), P(hw + 0.1 + j, -r + 0.02, y), r); }
     for (const sg of [-1, 1]) W.log(P(sg * (hw - 0.25), 0.1, yBot - 0.5), P(sg * (hw - 0.25), 0.1, yTop - 0.15), 0.08, 'bark');
   } else if (style === 'plank') {
     const n = Math.round(hw * 2 / 0.24), w = hw * 2 / n; for (let i = 0; i < n; i++) { const u = -hw + (i + 0.5) * w; W.beam(P(u, 0, yBot - 0.4), P(u, 0, yTop - 0.06), w * 0.94, 0.05, 'plank'); }

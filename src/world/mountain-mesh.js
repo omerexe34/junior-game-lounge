@@ -1,5 +1,5 @@
 import { clamp, lerp, noise2, smooth } from '../core/math.js';
-/** Hat şeritlerinin ağı. Aynı diziler hem batch.surface'a hem ground.addSurface'a gider. */
+/** Hat şeritlerinin ağı. Aynı üçgenler hem batch.surface'a (positions) hem ground.addSurface'a (solid) gider. */
 const MAT = { trail: ['trail', 'trail'], floor: ['dirt', 'dirt'], table: ['trail', 'trail'], root: ['trail', 'trail'], plank: ['plank', 'wood'], roof: ['roofTile', 'tile'], rock: ['rock', 'rock'] };
 const ROAD = { road: 1, parkYol: 1, parkGiris: 1, parkDonus: 1, zeytinYol: 1, bagYolu: 1 };
 export const isRoad = T => !!ROAD[T.id];
@@ -29,15 +29,21 @@ function deckY(T, a, terrain) {
   if (!a || (!T.path.closed && (a.s < 0.02 || a.s > T.length - 0.02))) return -Infinity; const p = T.partAt(a.s), hw = T.half(a.s), d = a.d - hw, { s } = a; if (p.kind === 'none' || p.deck || d > 4.1) return -Infinity; if (d <= 0) return T.surf(s, a.u);
   const sg = Math.sign(a.u), o = T.path.at(s), y = T.surf(s, sg * hw), h = hem(o.x + o.tz * sg * hw, y, o.z - o.tx * sg * hw, o.tz * sg, -o.tx * sg, s, sg, terrain); return d < h[0] ? lerp(y, h[1], d / h[0]) : d < h[2] ? lerp(h[1], h[3], (d - h[0]) / 0.32) : -Infinity;
 }
-/** Hattın açık ucu: baş, son ve yol geçişi için kesildiği yer. Yol üstü boşluğunun kendi taş yüzü vardır. */
-const open = (T, p, dir) => { if (T.isFlat(p.kind) || T.path.closed) return false; const q = T.parts[T.parts.indexOf(p) + dir]; return !q || (q.kind === 'none' && q.jump?.type !== 'road'); };
+/**
+ * Parçanın ucu. 0: komşu şeride bitişik. 1: açık (baş, son ve yol geçişi için kesildiği yer), yere akan burun ister. Ötekiler havada kesilmiştir, dik yüz ister:
+ * 2: önü boş (köprü), 3: önünde kütük ya da taş yüz var (yol üstü boşluğu da böyledir), 4: masa dudağındaki birkaç santimlik basamak.
+ */
+const endOf = (T, p, dir) => {
+  if (T.isFlat(p.kind) || T.path.closed) return 0; const q = T.parts[T.parts.indexOf(p) + dir], s = dir < 0 ? p.s0 + 1e-4 : p.s1 - 1e-4, step = T.y(s) - T.y(s + dir * 3e-4);
+  if (!q || (q.kind === 'none' && q.jump?.type !== 'road')) return 1; return T.isFlat(q.kind) ? 2 : q.kind === 'none' || step > 0.15 ? 3 : step > 0.005 ? 4 : 0;
+};
 const NOSE = [[0.3, 0.12], [0.64, 0.6], [1, 1]], BURY = 0.12; // uç burnunun ek satırları [boyun katı, ışığın zemine karışma payı]; gömme (m)
 /**
  * Ağı eteklerle, açık uçlarda yere akan burunla ve ~42 m'lik parçalarla son hâline getirir. terrain(x,z): arazinin son yüksekliği; trails: burnun oturabileceği öbür hatlar.
- * Etek ve burun zemine yaklaştıkça zeminin ışığını alır (g.soft: köşe başına zemin normali ve payı).
+ * Etek ve burun zemine yaklaştıkça zeminin ışığını alır (g.soft: köşe başına zemin normali ve payı). g.solid: fiziğin köşeleri (bkz. seal).
  */
 export function finishMesh(m, terrain, trails = []) {
-  const { T, p, pos, n, cols, mat, phys } = m, R = m.rows, flat = T.isFlat(p.kind), o = {}, out = [], CH = 40, e0 = open(T, p, -1) ? NOSE.length : 0, e1 = open(T, p, 1) ? NOSE.length : 0, rows = new Float64Array(R.length + e0 + e1);
+  const { T, p, pos, n, cols, mat, phys } = m, R = m.rows, flat = T.isFlat(p.kind), o = {}, out = [], CH = 40, ends = [-1, 1].map(dir => endOf(T, p, dir)), [e0, e1] = ends.map(e => (e ? NOSE.length : 0)), rows = new Float64Array(R.length + e0 + e1);
   const full = flat ? n : n + 4, V = new Float64Array(rows.length * full * 3), C = new Float32Array(rows.length * full * 3), U = new Float32Array(rows.length * full * 2), Z = new Float32Array(rows.length * full * 4);
   const put = (i, k, x, y, z, u, s, c, w = 0) => { const q = i * full + k, a = q * 3; V[a] = x; V[a + 1] = y; V[a + 2] = z; C[a] = c[0]; C[a + 1] = c[1]; C[a + 2] = c[2]; U[q * 2] = u; U[q * 2 + 1] = s; if (w) { const gx = (terrain(x - 1, z) - terrain(x + 1, z)) / 2, gz = (terrain(x, z - 1) - terrain(x, z + 1)) / 2, l = Math.hypot(gx, 1, gz); Z[q * 4] = gx / l; Z[q * 4 + 1] = 1 / l; Z[q * 4 + 2] = gz / l; Z[q * 4 + 3] = w; } };
   for (let i = 0; i < R.length; i++) {
@@ -49,7 +55,7 @@ export function finishMesh(m, terrain, trails = []) {
     }
   }
   for (const dir of [-1, 1]) {
-    if (!(dir < 0 ? e0 : e1)) continue; const r = dir < 0 ? e0 : e0 + R.length - 1, s = rows[r], near = {}; T.path.at(s, o); const dx = o.tx * dir, dz = o.tz * dir, g = Math.min(0, T.slope(s) * dir), by = trails.filter(q => q !== T && q.index.nearest(o.x, o.z, near)?.d < 9);
+    if (ends[dir < 0 ? 0 : 1] !== 1) continue; const r = dir < 0 ? e0 : e0 + R.length - 1, s = rows[r], near = {}; T.path.at(s, o); const dx = o.tx * dir, dz = o.tz * dir, g = Math.min(0, T.slope(s) * dir), by = trails.filter(q => q !== T && q.index.nearest(o.x, o.z, near)?.d < 9);
     const floor = (x, z) => { let y = terrain(x, z); for (const q of by) y = Math.max(y, deckY(q, q.index.nearest(x, z, near), terrain)); return y; };
     const road = by.some(q => isRoad(q) && q.index.nearest(o.x, o.z, near).d < q.half(near.s) + 2.4), L = clamp((road ? 0.35 : 0.9) + 1.1 * (T.y(s) - floor(o.x + dx * 1.2, o.z + dz * 1.2)), road ? 0.6 : 1.1, 2.7), W = Math.abs(U[r * full * 2]); // yola inen burun kısa kesilir, yolun ortası açık kalır
     NOSE.forEach(([t, w], j) => { const i = r + dir * (j + 1), e = smooth(0, 1, t); rows[i] = s + dir * L * t; for (let k = 0; k < full; k++) {
@@ -57,17 +63,43 @@ export function finishMesh(m, terrain, trails = []) {
       put(i, k, x, lerp(V[a + 1] + g * f, floor(x, z) - BURY, k < 2 || k > full - 3 ? 1 : e), z, u, s + dir * f, [c(C[a]), c(C[a + 1]), c(C[a + 2])], Math.max(w, Z[q * 4 + 3]));
     } });
   }
+  const solid = flat ? V : seal(T, ends, rows, full, V, C, U, Z, terrain);
   for (let a = 0; a < rows.length - 1;) {
     let b = a; while (b < rows.length - 1 && rows[b] - rows[a] < CH) b++;
     if (rows[rows.length - 1] - rows[b] < 8) b = rows.length - 1;
     const h = b - a + 1, P = V.slice(a * full * 3, (b + 1) * full * 3), I = [];
     for (let i = 0; i < h - 1; i++) for (let k = 0; k < full - 1; k++) {
-      const q = i * full + k, side = k < (full - 1) / 2; if (a + i < e0 ? side : a + i >= rows.length - 1 - e1 && !side) I.push(q, q + full, q + 1, q + full, q + full + 1, q + 1); else quadIdx(I, q, q + full, q + full + 1, q + 1); // burnun iki yanı bakışık bölünür, yoksa etek çizgisi tırtıklı çıkar
+      const q = i * full + k, side = k < (full - 1) / 2; if (a + i < e0 ? side : a + i >= rows.length - 1 - e1 && !side) I.push(q, q + full, q + 1, q + full, q + full + 1, q + 1); else quadIdx(I, q, q + full, q + full + 1, q + 1); // ucun iki yanı bakışık bölünür, yoksa etek çizgisi tırtıklı çıkar
     }
-    let g = { positions: Array.from(P), indices: I, uvs: Array.from(U.slice(a * full * 2, (b + 1) * full * 2)), colors: Array.from(C.slice(a * full * 3, (b + 1) * full * 3)), soft: Z.slice(a * full * 4, (b + 1) * full * 4), mat, phys };
+    let g = { positions: Array.from(P), solid: solid.slice(a * full * 3, (b + 1) * full * 3), indices: I, uvs: Array.from(U.slice(a * full * 2, (b + 1) * full * 2)), colors: Array.from(C.slice(a * full * 3, (b + 1) * full * 3)), soft: Z.slice(a * full * 4, (b + 1) * full * 4), mat, phys };
     if (p.kind === 'rock') g = facet(g); else g.far = farGrid(P, h, full, flat); out.push(g); a = b;
   }
   return out;
+}
+/**
+ * Çizilen ağın altı boş kenarlarını zemine indirir; yoksa şerit kâğıt gibi havada durur, altından gök görünür. Havada kesilen uçta ızgara üç satır daha sürer: ucun kendisi (köşe keskin kalsın diye ikinci kez),
+ * yüzün üstü, zeminin altı. Ayrı parça olmadığından ne ekranda ne güneş haritasında yeni çizim doğar. Dönen: fiziğin köşeleri; orada bu satırlar uca yapışıktır (alansız), etekler de yerindedir.
+ */
+function seal(T, ends, rows, full, V, C, U, Z, terrain) {
+  const E = NOSE.length, o = {}, cuts = ends.map((kind, i) => ({ kind, dir: i * 2 - 1, r: i ? rows.length - 1 - E : E })).filter(e => e.kind > 1);
+  for (const { dir, r } of cuts) for (let j = 1; j <= E; j++) { rows[r + dir * j] = rows[r]; for (const [A, w] of [[V, 3], [C, 3], [U, 2], [Z, 4]]) A.copyWithin((r + dir * j) * full * w, r * full * w, (r + 1) * full * w); }
+  const solid = V.slice();
+  for (const { kind, dir, r } of cuts) {
+    const a = r * full * 3, b = a + (full - 1) * 3, s = rows[r], g = (T.y(s) - T.y(s - dir * 0.3)) / 0.3, f = dir * (kind === 3 ? -0.14 : 0.06); let low = Infinity; T.path.at(s, o); // g: uca doğru tırmanış. f: kütük yüzün 14 cm gerisinden iner, kütüklerin arası toprakla dolmaz
+    for (let t = 0; t <= 1; t += 0.025) low = Math.min(low, terrain(lerp(V[a], V[b], t), lerp(V[a + 2], V[b + 2], t)) - 0.15);
+    for (let k = 0; k < full; k++) for (let j = 1; j <= E; j++) { // zeminin altında bile satırlar üst üste binmez: yakın ağda yüzü olmayan köşenin normali de olmaz, uzak ağ ona basınca duvar simsiyah çıkar
+      const q = a + k * 3, v = q + dir * j * full * 3, i = v / 3, h = V[q + 1], y = Math.min(h - 0.3, low); if (j > 1) { V[v] += o.tx * f; V[v + 1] = j > 2 ? y : Math.max(y + 0.1, h - 0.15 - 0.5 * Math.max(0, g)); V[v + 2] += o.tz * f; }
+      if (kind === 4) { // masa dudağı şeridin ışığını ve dokusunu alır, çizgi görünmez
+        const c = a + Math.max(k - 1, 0) * 3, e = a + Math.min(k + 1, full - 1) * 3, X = V[e] - V[c], Y = V[e + 1] - V[c + 1], W = V[e + 2] - V[c + 2], n = [g * dir * W - o.tz * Y, o.tz * X - o.tx * W, o.tx * Y - g * dir * X], l = Math.hypot(...n);
+        for (let d = 0; d < 3; d++) Z[i * 4 + d] = lerp(n[d] / l, Z[i * 4 + d], Z[i * 4 + 3]); Z[i * 4 + 3] = 1;
+      } else { const w = j > 2 ? 0.85 : 1; U[i * 2] = V[v] * o.tz - V[v + 2] * o.tx; U[i * 2 + 1] = V[v + 1]; Z[i * 4 + 3] = 0; C[v] = w; C[v + 1] = w * 0.985; C[v + 2] = w * 0.96; }
+    }
+  }
+  for (const k of [0, full - 1]) for (let r = 0; r < rows.length - 1; r++) { // yarma kıyısında iki satırın arası havada kalır: eteğin dış kenarı orada zeminin altına iner
+    const a = (r * full + k) * 3, b = a + full * 3; let d = 0; for (let t = 0.125; t < 1; t += 0.25) d = Math.max(d, lerp(V[a + 1], V[b + 1], t) - terrain(lerp(V[a], V[b], t), lerp(V[a + 2], V[b + 2], t)));
+    if (d > 0.02) for (const v of [a, b]) { V[v + 1] -= d + 0.3; U[v / 3 * 2] += (k ? 1 : -1) * (d + 0.3); Z[v / 3 * 4 + 3] = 0; }
+  }
+  return solid;
 }
 /** Uzak sürüm: aynı köşelerden seyrek ızgara. Kenar, eksen ve etek sütunları kalır; hattın biçimini 0.3 m içinde tutan satırlar seçilir. */
 function farGrid(P, h, full, flat) {
@@ -83,6 +115,6 @@ function shade(T, p, s, q, hw) {
 }
 /** Köşeli görünüm: her üçgene kendi köşeleri. */
 function facet(g) {
-  const P = [], U = [], C = [], I = [], Z = []; for (const i of g.indices) { I.push(P.length / 3); for (let k = 0; k < 4; k++) Z.push(g.soft[i * 4 + k]); P.push(g.positions[i * 3], g.positions[i * 3 + 1], g.positions[i * 3 + 2]); U.push(g.uvs[i * 2], g.uvs[i * 2 + 1]); C.push(g.colors[i * 3], g.colors[i * 3 + 1], g.colors[i * 3 + 2]); }
-  return { ...g, positions: P, uvs: U, colors: C, soft: Z, indices: I };
+  const P = [], S = [], U = [], C = [], I = [], Z = []; for (const i of g.indices) { I.push(P.length / 3); for (let k = 0; k < 4; k++) Z.push(g.soft[i * 4 + k]); P.push(g.positions[i * 3], g.positions[i * 3 + 1], g.positions[i * 3 + 2]); S.push(g.solid[i * 3], g.solid[i * 3 + 1], g.solid[i * 3 + 2]); U.push(g.uvs[i * 2], g.uvs[i * 2 + 1]); C.push(g.colors[i * 3], g.colors[i * 3 + 1], g.colors[i * 3 + 2]); }
+  return { ...g, positions: P, solid: S, uvs: U, colors: C, soft: Z, indices: I };
 }
