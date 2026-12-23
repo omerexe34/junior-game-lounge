@@ -5,6 +5,7 @@ import { Matrix4, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three';
 import { createAvatar } from '../src/game/avatar.js';
 import { createCamera } from '../src/game/camera.js';
 import { Ragdoll } from '../src/models/rider-ragdoll.js';
+import { L } from '../src/models/rider-rig.js';
 import { DEFAULT_LOADOUT, ITEMS } from '../src/data/catalog.js';
 import { rng } from '../src/core/math.js';
 import { DT, createGame, novice, roamer } from './feel-bots.mjs';
@@ -35,7 +36,10 @@ test('bütün bisikletlerde, 60, 30 ve takılan karede: el elcikte, ayak pedalda
   for (const bike of bikes) for (const name in SCENE) for (const rate in RATE) {
     const last = []; play(name, bike, rate, ({ A, P, pose, rig, J, t, dt }) => {
       const at = `${bike} ${name} ${rate} ${t.toFixed(2)}`, B = A.bike.points; assert.ok(rig.skeleton.boneMatrices.every(Number.isFinite), at);
-      for (let s = 0; s < 2; s++) { assert.ok(J.W[s].distanceTo(pose.gw[s]) < 0.004, `${at} el ${s} ${J.W[s].distanceTo(pose.gw[s]).toFixed(3)}`); assert.ok(J.A[s].distanceTo(pose.pa[s]) < 0.004, `${at} ayak ${s}`); assert.ok(Math.abs(J.K[s].x - B.bb.x) > 0.1, `${at} diz ${s} ${J.K[s].x.toFixed(3)}`); }
+      for (let s = 0; s < 2; s++) {
+        const hand = J.W[s].distanceTo(s ? B.gripR : B.gripL), foot = J.A[s].distanceTo(s ? B.pedalR : B.pedalL), arm = J.S[s].distanceTo(J.E[s]) + J.E[s].distanceTo(J.W[s]), leg = J.H[s].distanceTo(J.K[s]) + J.K[s].distanceTo(J.A[s]);
+        assert.ok(hand < 0.125 && foot < 0.145, `${at} yan ${s}: el tutamaçtan ${hand.toFixed(3)}, ayak pedaldan ${foot.toFixed(3)} m`); assert.ok(arm < L.upper + L.fore + 0.012 && leg < L.thigh + L.shin + 0.012, `${at} yan ${s}: kol ${arm.toFixed(3)}, bacak ${leg.toFixed(3)} m uzadı`); assert.ok(Math.abs(J.K[s].x - B.bb.x) > 0.1, `${at} diz ${s} ${J.K[s].x.toFixed(3)}`);
+      }
       rig.pos.forEach((p, i) => { if (last[i]) { const d = p.distanceTo(last[i]) / Math.max(1, dt * 60); assert.ok(d < 0.17, `${at} kemik ${i} bir karede ${d.toFixed(2)} m`); last[i].copy(p); } else last[i] = p.clone(); });
       v.copy(pose.pel).sub(B.bb).applyQuaternion(q.copy(B.quat).invert()); assert.ok(v.y > Math.max(pose.F.sy, pose.onTyre(v.z, 0) - 0.048) + 0.02, `${at} kalça ${v.y.toFixed(3)}`);
     });
@@ -51,6 +55,10 @@ test('atlayışta önce çömelir, kenarda uzanır, inmeden yeri arar, inince ç
   const y = { dip: 9, top: 0, reach: 0, land: 9 }; let off = 0, down = 0; play('uçuş', 'marti', 60, ({ A, P, rig, t }) => {
     const h = rel(A, P, rig.pos[0]).y; if (P.airborne && !off && t > 0.3) off = t; if (off && !down && !P.airborne) down = t; if (!off) y.dip = Math.min(y.dip, h); else if (t < off + 0.15) y.top = Math.max(y.top, h); else if (!down && P.landing?.t < 0.15) y.reach = Math.max(y.reach, h); else if (down && t < down + 0.25) y.land = Math.min(y.land, h);
   }); assert.ok(off > 0 && down > off + 0.5, 'uçmadı'); assert.ok(y.top - y.dip > 0.12, `kalkış ${y.dip.toFixed(2)} → ${y.top.toFixed(2)}`); assert.ok(y.reach - y.land > 0.12, `iniş ${y.reach.toFixed(2)} → ${y.land.toFixed(2)}`);
+});
+test('uzun düz yolda kenar yokken çömelmez, sıçramaz', () => {
+  const g = createGame(W, { level: 'kolay', auto: false }), P = g.P, flat = { height: () => 0, normal: (x, z, y, n) => n.set(0, 1, 0), cover: () => 0, collide() {} }, A = createAvatar({ scene: new Scene(), ground: flat, quality: { level: 'low' }, player: P, loadout: DEFAULT_LOADOUT, cam: { yaw: 0 }, fx: {}, isDemo: () => false }), hip = [];
+  P.pos.set(0, 0, 0); P.vel.set(0, 0, 7); P.speed = 7; P.grounded = true; for (let t = 0; t < 20; t += DT) { P.pos.z += 7 * DT; A.pose(DT); if (t > 1.5) hip.push(A.rider.rig.pos[0].y); } const low = Math.min(...hip), high = Math.max(...hip); assert.ok(high - low < 0.03, `kalça ${low.toFixed(3)}..${high.toFixed(3)}`);
 });
 test('merdivende teker takırdar, baş sakindir; vuruş gözün ve ekranın seçebileceği sıklıktadır', () => {
   for (const [rate, most] of [[60, 11.6], [30, 7.6]]) for (const bike of ['marti', 'firtina']) {

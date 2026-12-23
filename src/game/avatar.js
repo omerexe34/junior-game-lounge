@@ -97,7 +97,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
    * çömelir, kenarda patlar. Basamak inişi ve kaldırım kenar sayılmaz.
    */
   function lip(dt, hs) {
-    edge = edge < -0.1 ? 9 : edge - dt; if (!P.grounded || P.airborne || hs < 3 || P.stair?.k > 0.1) return edge = 9; const s = 0.1, d = hs * s; let h = P.pos.y, up = d * Math.tan(clamp(P.pitch, -0.5, 0.6));
+    edge = edge < -0.1 || edge > 1 ? 9 : edge - dt; if (!P.grounded || P.airborne || hs < 3 || P.stair?.k > 0.1) return edge = 9; const s = 0.1, d = hs * s; let h = P.pos.y, up = d * Math.tan(clamp(P.pitch, -0.5, 0.6));
     for (let i = 1; i < 7; i++) { const y = ground.height(P.pos.x + P.vel.x * s * i, P.pos.z + P.vel.z * s * i, h + 0.6); if (h + up - y > 0.25 + 0.5 * d) return edge = Math.min(edge, s * i); up = y - h; h = y; } return edge;
   }
 

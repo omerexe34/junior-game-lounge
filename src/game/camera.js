@@ -32,7 +32,7 @@ export function createCamera({ camera, ground, input, reduced = false }) {
   const foc = new Vector3(), pos = new Vector3(), tgt = new Vector3(), dir = new Vector3(), far = new Vector3(), hit = {};
   let mode = 0, t = 0, yaw = 0, spin = 0, turn = 0, oy = 0, op = 0, idle = 9; // yön ve elle bakış
   let stair = 0, jolt = 0; // merdiven: varlık, bu karedeki vuruş (-1..1)
-  let slope = 0, drop = 0, vy = 0, nod = 0, roll = 0, shake = 0, fov = 60, dist = 4.5; const tilt = [0, 0], look = [0, 0]; // kadraj
+  let slope = 0, drop = 0, vy = 0, nod = 0, roll = 0, shake = 0, wave = 0, fov = 60, dist = 4.5; const tilt = [0, 0], look = [0, 0]; // kadraj
   const gap = [5, 0], flankS = [0, 0], liftS = [0, 0], swingS = [0, 0]; let side = 0, sideDir = 0, sideTo = 0, berthT = 0, bias = 0, open = 1, asideT = 0, lift = 0, rise = 0, swing = 0, wantL = 0, wantS = 0, dodgeT = 0, near = false, hold = 5, holdT = 0; // engeller
 
   /** (x, y, z)'den d yönünde katı engele kadar mesafe. cloth: şemsiye ve tente de sayılır, ama onlar için VEIL'den fazla yaklaşılmaz. */
@@ -126,8 +126,8 @@ export function createCamera({ camera, ground, input, reduced = false }) {
 
   /** Darbe sarsıntısı: yer değiştirmeden, dönerek; darbeler birikir, karesiyle duyulur (küçük darbe görüntüyü bozmaz, sert iniş sarsar). Dalga en çok karenin beşte biri sıklığında. */
   function quake(dt) {
-    if (!(shake > 0)) return; shake = Math.max(0, shake - dt * 1.7); const s = shake * shake, w = Math.min(1, 0.02 / dt);
-    camera.rotateX(Math.sin(t * 47 * w) * s * QUAKE); camera.rotateY(Math.sin(t * 37 * w + 1) * s * QUAKE * 0.45); camera.rotateZ(Math.sin(t * 41 * w + 2) * s * QUAKE * 0.9);
+    if (!(shake > 0)) return; shake = Math.max(0, shake - dt * 1.7); wave += Math.min(dt, 0.02); const s = shake * shake;
+    camera.rotateX(Math.sin(wave * 47) * s * QUAKE); camera.rotateY(Math.sin(wave * 37 + 1) * s * QUAKE * 0.45); camera.rotateZ(Math.sin(wave * 41 + 2) * s * QUAKE * 0.9);
   }
 
   function chase(dt, P, hs, walk, snap) {

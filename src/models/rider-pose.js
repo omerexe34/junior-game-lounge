@@ -147,7 +147,7 @@ export class Pose {
     B('pp', cp * 0.72 - 0.05); B('pr', lean * 0.25 + sway * ph * 0.09); B('py', sway * pz * 0.07 + steer * 0.12);
     B('cp', cp); B('cr', lean * 0.64 - sway * ph * 0.05); B('cy', steer * 0.22 + lean * 0.2 - sway * pz * 0.06);
     // oturuş
-    if (sit > 0.001) { const s = this.seat, sw = this.ped * 0.6, up = Math.max(0, th) * 0.8; this.mix('hx', sw * -ph * 0.012, sit); this.mix('hy', s.y + 0.105 + breathe, sit); this.mix('hz', s.z - 0.005, sit); this.mix('cp', 0.62 + up, sit); this.mix('pp', 0.36 + up * 0.5, sit); this.mix('cr', lean * 0.3 - sw * ph * 0.03, sit); this.mix('pr', sw * ph * 0.04, sit); }
+    if (sit > 0.001) { const s = this.seat, sw = this.ped * 0.6, climb = Math.max(0, th) * 0.8; this.mix('hx', sw * -ph * 0.012, sit); this.mix('hy', s.y + 0.105 + breathe, sit); this.mix('hz', s.z - 0.005, sit); this.mix('cp', 0.62 + climb, sit); this.mix('pp', 0.36 + climb * 0.5, sit); this.mix('cr', lean * 0.3 - sw * ph * 0.03, sit); this.mix('pr', sw * ph * 0.04, sit); }
     // baş dünyaya göre durur: inişte basamakların ucuna, virajın içine, havada inilecek yere bakar
     const hd = 0.12 + 0.08 * crouch + 0.2 * sat(at) * air - 0.12 * pop + 0.75 * th - 0.4 * Math.min(0, sink); B('np', hd + (flip > 0 ? (-0.42 - hd) * flip : (1.28 - hd) * -flip)); B('nr', lean * 0.8); B('ny', this.look + steer * 0.35 + lean * 0.45);
     for (let s = 0; s < 2; s++) {
