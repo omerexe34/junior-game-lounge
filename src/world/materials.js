@@ -15,6 +15,7 @@ export const MATERIAL_KEYS = ['plaster', 'stoneWall', 'cobble', 'step', 'asphalt
 /** environment.js her karede yazar, bütün dünya malzemeleri okur. */
 export const SHARED = {
   emissive: null, // gece parlayan malzeme: ışıma gücünü environment.js ayarlar
+  msaa: false, // ekran çok örnekliyse yaprak kenarları alphaToCoverage ile yumuşar
   uTime: { value: 0 }, uNight: { value: 0 }, uMacro: { value: null }, uWater: { value: null },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunFlat: { value: new THREE.Vector2(0, 1) }, uHorizon: { value: new THREE.Color('#dfe6df') }, uGlow: { value: new THREE.Color('#ffe2ad') }, uGlowK: { value: 0 },
   uLite: { value: 1 }, uHeight: { value: null }, uLamps: { value: null }, uHeightBox: { value: new THREE.Vector4(0, 0, 1, 1) },
@@ -278,7 +279,7 @@ const LOOK = { // var: ton değişimi, rough: pürüz çarpanı, n: normal şidd
 };
 
 export function createMaterials(quality = {}, renderer = null, ready = null) {
-  patchChunks(quality.level); if (phone) return createLite(quality, renderer, ready); const lite = quality.level === 'low', S = lite ? 256 : 512, aniso = lite ? 2 : Math.min(quality.level === 'high' ? 8 : 4, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4), m = {};
+  patchChunks(quality.level); SHARED.msaa = !!renderer?.getContextAttributes?.()?.antialias; if (phone) return createLite(quality, renderer, ready); const lite = quality.level === 'low', S = lite ? 256 : 512, aniso = lite ? 2 : Math.min(quality.level === 'high' ? 8 : 4, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4), m = {};
   const macro = makeMacro(256), water = makeWater(256); SHARED.uMacro.value = dataTexture(macro.data, 256); SHARED.uWater.value = dataTexture(water.data, 256, { aniso }); SHARED.uLamps.value ||= dataTexture(new Uint8Array(4), 1, { clamp: true });
   // Arazi ve birleşik malzeme aynı doku dizisini okur; ilk sekiz katman arazininkidir. Tek tek malzemeler ancak istenirse kurulur (vitrin denemeleri, metal, kumaş).
   const LAY = [...GROUND_LAYERS, ...MATERIAL_KEYS.filter(k => LOOK[k] && !GROUND_LAYERS.includes(k) && k !== 'fabric')], n = LAY.length, layerA = new Uint8Array(S * S * 4 * n), layerN = new Uint8Array(S * S * 4 * n), scale = new Float32Array(GROUND_LAYERS.length), P = [], Q = [], layers = {}, px = S * S * 4;
@@ -300,7 +301,7 @@ export function createMaterials(quality = {}, renderer = null, ready = null) {
   m.emissive = worldMaterial(new THREE.MeshStandardMaterial({ color: '#fff3d8', vertexColors: true, roughness: 0.5, emissive: '#ffd08a' }), { var: 0, glow: true }); SHARED.emissive = m.emissive;
   m.foliage = worldMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), { var: 0.22, warm: 0.05, sway: 0.02, lite });
   const L = makeLeafCard(S); m.leafcard = worldMaterial(new THREE.MeshStandardMaterial({
-    map: dataTexture(L.albedo, S, { srgb: true, aniso }), normalMap: dataTexture(L.normal, S, { aniso }), alphaTest: 0.42, vertexColors: true, roughness: 1, side: THREE.DoubleSide,
+    map: dataTexture(L.albedo, S, { srgb: true, aniso }), normalMap: dataTexture(L.normal, S, { aniso }), alphaTest: 0.42, alphaToCoverage: SHARED.msaa, vertexColors: true, roughness: 1, side: THREE.DoubleSide,
   }), { var: 0.18, warm: 0.05, leaf: true, sway: 0.045, lite });
   releaseFields();
   for (const k of ['paint', 'glass', 'emissive', 'foliage', 'leafcard']) m[k].name = k;
@@ -339,7 +340,7 @@ function createLite(quality, renderer, soon) {
   m.glass = worldLite(std({ color: '#86a0ab', roughness: 0.06, metalness: 0.55 }), { var: 0, glass: true });
   m.emissive = worldLite(std({ color: '#fff3d8', roughness: 0.75, emissive: '#ffd08a' }), { var: 0, glow: true }); SHARED.emissive = m.emissive;
   m.foliage = worldLite(std({ roughness: 0.85 }), { var: 0.22, warm: 0.05, sway: 0.02 });
-  m.leafcard = worldLite(std({ map: leaf, alphaTest: 0.42, roughness: 1, side: THREE.DoubleSide }), { var: 0.18, warm: 0.05, leaf: true, sway: 0.045 });
+  m.leafcard = worldLite(std({ map: leaf, alphaTest: 0.42, alphaToCoverage: SHARED.msaa, roughness: 1, side: THREE.DoubleSide }), { var: 0.18, warm: 0.05, leaf: true, sway: 0.045 });
   for (const k of ['paint', 'glass', 'emissive', 'foliage', 'leafcard']) m[k].name = k;
   Object.defineProperty(m, 'ground', { value: { lite: true, phone, detail, layers: ground, macro } }); return m;
 }

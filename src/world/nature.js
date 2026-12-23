@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BOUNDS, baseHeight } from './layout.js';
 import { clamp, fbm2, lerp, noise2, rng, smooth } from '../core/math.js';
-import { worldMaterial } from './materials.js';
+import { SHARED, worldMaterial } from './materials.js';
 import { mountainField, nearTrail } from './mountain-field.js';
 import { PIT } from './mountain-park-plan.js';
 import { MILL, FARM, terraced } from './mountain-olive-plan.js';
@@ -11,7 +11,7 @@ import { FAR, farUV, makePlants, paintFarAtlas, paintLeafAtlas } from './mountai
  * Bitki örtüsü: kızılçam ormanı, zeytinlik, maki, funda, kuru ot ve kaya.
  * Yakında tür başına tek InstancedMesh: 16 m'lik karelerden, yakından uzağa ve yalnız bakılan yöne doğru doldurulur;
  * her karede en çok birkaç tür yenilenir. Uzakta 320 m'lik parça başına tek ağda toplanmış "afiş" dörtgenleri.
- * Geçiş gölgelendiricide mesafeye göre noktalı saydamlıkla yapılır; işlemci yalnızca yakındakileri seçer.
+ * Geçiş gölgelendiricide mesafeye göre yapılır (lodMaterial); işlemci yalnızca yakındakileri seçer.
  */
 /** SPARE: çizim menzilinin ötesinde hazır tutulan pay (m); CONE: bakış açısı payı (kosinüs, ~72 derece); BACK: arkadaki ağaçlar gölgeleri için bu kadar yakındaysa kalır. */
 const SPARE = 5, CONE = 0.3, BACK = 34;
@@ -66,23 +66,26 @@ function posters(stands, plants) {
   }
   return out;
 }
-/** Mesafe geçişi. near: R'nin içinde görünür; far: dışında görünür ve kameraya döner. */
-function lodMaterial(map, R, band, far, lite, sway) {
-  const m = worldMaterial(new THREE.MeshStandardMaterial({ map, alphaTest: far ? 0.5 : 0.42, vertexColors: true, roughness: 1, side: THREE.DoubleSide }), { var: 0.2, warm: 0.06, leaf: true, sway: far ? 0 : sway, lite });
-  const base = m.onBeforeCompile, uR = { value: new THREE.Vector2(R, band) }; m.userData.uR = uR; m.name = far ? 'afis' : 'bitki'; m.customProgramCacheKey = () => 'jf-bitki-' + (far ? 1 : 0);
+/**
+ * Mesafe geçişi. 'yakin': R'nin içinde görünür; 'uzak': dışında görünür ve kameraya döner; 'yer' (ot, çalı): uzakta karşılığı yoktur, R'ye varırken toprağa çekilir.
+ * Kuşağın ortasında yakın ağaç da afişi de tamdır, biri açılıp öbürü ondan sonra kapanır: ne delik ne nokta deseni görünür. Çok örnekli ekranda kapanan ağaç gerçekten
+ * saydamlaşır (alphaToCoverage); öbüründe yaprakları kenarından yenerek seyrelir. Kameranın burnundaki dal da öyle kapanır.
+ */
+export function lodMaterial(map, R, band, role, lite, sway) {
+  const far = role === 'uzak', soft = SHARED.msaa, m = worldMaterial(new THREE.MeshStandardMaterial({ map, alphaTest: far ? 0.5 : 0.42, alphaToCoverage: soft, vertexColors: true, roughness: 1, side: THREE.DoubleSide }), { var: 0.2, warm: 0.06, leaf: true, sway: far ? 0 : sway, lite });
+  const base = m.onBeforeCompile, uR = { value: new THREE.Vector2(R, band) }; m.userData.uR = uR; m.name = far ? 'afis' : 'bitki'; m.customProgramCacheKey = () => 'jf-bitki-' + role;
   m.onBeforeCompile = s => {
     base(s); s.uniforms.uR = uR;
     s.vertexShader = s.vertexShader.replace('void main() {', `uniform vec2 uR; varying float vFade;\n${far ? 'attribute vec3 aC;' : ''}\nvoid main() {`).replace('#include <project_vertex>', far ? `
-      { vec3 c = vec3( aC.x, transformed.y, aC.y ); vec2 d = cameraPosition.xz - c.xz; float l = max( length( d ), .01 ); d /= l; vFade = smoothstep( uR.x - uR.y, uR.x, l );
+      { vec3 c = vec3( aC.x, transformed.y, aC.y ); vec2 d = cameraPosition.xz - c.xz; float l = max( length( d ), .01 ); d /= l; vFade = min( 1., 2. * smoothstep( uR.x - uR.y, uR.x, l ) );
         float e = max( 0., cameraPosition.y - c.y ) / max( length( cameraPosition - c ), .01 ), k = smoothstep( .45, .95, e ) * .9; // kuşbakışında afiş arkaya yatar
         float h = transformed.y - aC.z; transformed.xz = c.xz + vec2( d.y, - d.x ) * uv2x - d * h * k; transformed.y = aC.z + h * ( 1. - k * .75 ); if ( vFade <= 0. ) transformed = vec3( 0., -1e4, 0. ); }
       #include <project_vertex>`.replace('uv2x', 'aOff') : `
-      { vec3 c = ( modelMatrix * instanceMatrix * vec4( 0., 0., 0., 1. ) ).xyz; float l = distance( c.xz, cameraPosition.xz ); vFade = 1. - smoothstep( uR.x - uR.y, uR.x, l ); if ( vFade <= 0. ) transformed = vec3( 0. ); }
+      { vec3 c = ( modelMatrix * instanceMatrix * vec4( 0., 0., 0., 1. ) ).xyz; float k = 1. - smoothstep( uR.x - uR.y, uR.x, distance( c.xz, cameraPosition.xz ) ); vFade = min( 1., k * 2. ); transformed *= ${role === 'yer' ? 'k' : 'step( 1e-4, k )'}; }
       #include <project_vertex>
-      vFade *= smoothstep( .8, 2.6, - mvPosition.z ); // kameranın burnundaki yaprak saydamlaşır`);
+      vFade *= smoothstep( .8, 1.5, - mvPosition.z ); // kameranın burnundaki dal`);
     if (far) s.vertexShader = s.vertexShader.replace('attribute vec3 aC;', 'attribute vec3 aC; attribute float aOff;');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vFade;\nvoid main() {').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      { float n = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); if ( ${far ? 'n > vFade' : '1. - n > vFade'} ) discard; }`);
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vFade;\nvoid main() {').replace('#include <alphatest_fragment>', soft ? '#include <alphatest_fragment>\ndiffuseColor.a *= vFade;' : 'diffuseColor.a = min( diffuseColor.a, sampledDiffuseColor.a - .62 + vFade * 1.3 );\n#include <alphatest_fragment>');
   }; return m;
 }
 
@@ -148,7 +151,7 @@ export function createNature({ scene, batch, ground, quality = {}, plans = [], k
   if (typeof document === 'undefined') return { counts, stands, update() {}, setDetail() {} };
   // ---- Çizim
   const plants = makePlants(), leaf = paintLeafAtlas(), farMap = paintFarAtlas(leaf.canvas, plants), lite = level === 'low';
-  const near = lodMaterial(leaf.tex, R, 9, false, lite, 0.05), low = lodMaterial(leaf.tex, Rg, 10, false, lite, 0.07), far = lodMaterial(farMap, R, 9, true, lite, 0);
+  const near = lodMaterial(leaf.tex, R, 9, 'yakin', lite, 0.05), low = lodMaterial(leaf.tex, Rg, 10, 'yer', lite, 0.07), far = lodMaterial(farMap, R, 9, 'uzak', lite, 0);
   const root = new THREE.Group(), LOW = new Set(['cali2', 'funda', 'ot', 'ot2']), CAP = { ot: 1900, ot2: 1500, cali: 420, cali2: 420, funda: 420 }; root.name = 'bitki'; root.matrixAutoUpdate = false;
   for (const g of posters(stands, plants)) { const m = new THREE.Mesh(g, far); m.matrixAutoUpdate = false; m.name = 'afis'; root.add(m); }
   const white = new THREE.Color(1, 1, 1), kinds = Object.keys(plants).filter(k => stands[k]).map(kind => {

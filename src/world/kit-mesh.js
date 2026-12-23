@@ -36,7 +36,7 @@ const swarmVertex = (code, leaf, shade) => code.replace('#include <common>', '#i
  */
 export function createFxMaterial(uniforms, leafMap = null, swarm = null) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }), sh = MAT.SHARED, world = !!(MAT.GLSL_HORIZON && sh); m.name = leafMap ? 'kitYaprak' : 'kitFx';
-  if (leafMap) { m.map = leafMap; m.alphaTest = 0.42; m.side = THREE.DoubleSide; } if (world) m.defines = { ...m.defines, JF_WORLD: '' };
+  if (leafMap) { m.map = leafMap; m.alphaTest = 0.42; m.alphaToCoverage = !!sh?.msaa; m.side = THREE.DoubleSide; } if (world) m.defines = { ...m.defines, JF_WORLD: '' };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms, swarm, world ? { uHorizon: sh.uHorizon, uGlow: sh.uGlow, uGlowK: sh.uGlowK, uSunFlat: sh.uSunFlat, uLamps: sh.uLamps, uHeightBox: sh.uHeightBox, uNight: sh.uNight, uBeam: sh.uBeam, uBeamD: sh.uBeamD } : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${swarm ? '' : 'attribute vec4 aFx; '}varying vec4 vFx; varying vec3 vJfW; uniform float uKitTime;`)

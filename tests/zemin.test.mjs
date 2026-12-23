@@ -5,6 +5,9 @@ import { Ground } from '../src/core/ground.js';
 import { BOUNDS } from '../src/world/layout.js';
 import { bakeContact, contactBuffers, packSolids, stainGround } from '../src/world/contact-bake.js';
 import { softenEdges } from '../src/world/ground-bake.js';
+import * as THREE from 'three';
+import { SHARED, createMaterials } from '../src/world/materials.js';
+import { lodMaterial } from '../src/world/nature.js';
 
 const W = BOUNDS.x1 - BOUNDS.x0, H = BOUNDS.z1 - BOUNDS.z0, nx = W / 2 + 1, nz = H / 2 + 1;
 /** Yüksekliği f(x, z) olan arazi. */
@@ -39,4 +42,16 @@ test('yol kenarı: testere dişi erir, çizgi yerinde kalır, iki metrelik patik
   const before = wobble(), rgb = base.slice(0, 3); softenEdges({ W, H, base }); const after = wobble(); assert.ok(after < before * 0.62 && after < 1.1, `sapma ${before.toFixed(2)} -> ${after.toFixed(2)} m`);
   assert.ok(share(56, 30) > 0.55 && share(57, 30) > 0.55, 'patika duruyor'); assert.ok(share(50, 10) < 0.4, 'tek nokta kayboldu'); assert.deepEqual(base.slice(0, 3), rgb, 'sınırdan uzakta renk aynı');
   const o = (30 * W + 55) * 4; assert.ok(base[o] > 95 && base[o] < 145, 'kenarda renk de geçişli');
+});
+
+test('yaprak ve ağaç geçişi: çok örnekli ekranda gerçekten saydamlaşır, değilse kenarından yenir; nokta deseni yoktur', () => {
+  const screen = antialias => ({ getContextAttributes: () => ({ antialias }), capabilities: { getMaxAnisotropy: () => 4 } }), code = m => { const L = THREE.ShaderLib.standard, s = { uniforms: {}, vertexShader: L.vertexShader, fragmentShader: L.fragmentShader }; m.onBeforeCompile(s); return s; };
+  for (const soft of [true, false]) {
+    const mats = createMaterials({ level: 'low' }, screen(soft)); assert.equal(SHARED.msaa, soft); assert.equal(mats.leafcard.alphaToCoverage, soft);
+    for (const role of ['yakin', 'yer', 'uzak']) {
+      const m = lodMaterial(null, 40, 9, role, true, 0.05), s = code(m), f = s.fragmentShader; assert.equal(m.alphaToCoverage, soft); assert.ok(!f.includes('gl_FragCoord'), 'ekran uzayında desen yok'); assert.ok(s.vertexShader.includes('vFade =') && (role === 'uzak' || s.vertexShader.includes('vFade *=')), 'köşe kodu yerine oturdu');
+      const cut = f.indexOf('#include <alphatest_fragment>'), at = f.lastIndexOf('vFade'); assert.ok(cut > 0 && (soft ? at > cut : at < cut), `${role}: pay ${soft ? 'sınamadan sonra' : 'sınamadan önce'} uygulanır`);
+    }
+  }
+  assert.ok(THREE.ShaderChunk.map_fragment.includes('vec4 sampledDiffuseColor'), 'yeni three sürümünde dokunun ham alfası hâlâ bu addadır'); assert.ok(THREE.ShaderChunk.alphatest_fragment.includes('ALPHA_TO_COVERAGE'));
 });
