@@ -90,13 +90,23 @@ def jersey(H, name, n=N, frames=30):
     v, vs = lay(P, frames), lay(R.poses['dur'], frames, .0025); return finish(H, name, X, v, F, w, tubes, vs, F0)
 
 
+def kapak(bic, K, yon, bas):
+    """Astarın iç ağzını 8 mm daha derine indirir (sadeleşen düzeylerde kumaşın üstüne çıkmaz) ve kendi köşeleriyle kapatır: kol ağzından, etekten ya da paçadan bakınca içi boş giysinin arkası görünmez. bic: biçimlerin (V, N) çiftleri (ilki esas, V yerinde değişir), K: halka, yon: ağza bakan yön, bas: şeridin başladığı uç (yön). -> üçgenler"""
+    for v, N in bic: v[K] += N[K] * .008
+    v = bic[0][0]; K = np.roll(K, -int((v[K] @ np.asarray(bas, float)).argmax())); i, j, T = 0, len(K) - 1, []; d = lambda a, b: np.linalg.norm(v[K[a]] - v[K[b]])
+    while j - i > 1:
+        if d(i + 1, j) < d(i, j - 1): T.append((K[i], K[i + 1], K[j])); i += 1
+        else: T.append((K[i], K[j - 1], K[j])); j -= 1
+    T = np.array(T); n = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]]); T = T[np.abs(n).sum(1) > 1e-10]; return T if n.sum(0) @ yon > 0 else T[:, ::-1]
+
+
 def astar(v, N, F, F0, L, X):
-    """Kısa kolun astarı: ağızdan bakınca kumaşın içi görünür. Dış yüzle aynı ağız halkasından başlar (sadeleşince arası açılmaz), koltuk altında kol evinin 5, omuz başında 1 cm ötesine dek gider ve orada 1 cm derine iner: sadeleşen düzeylerde dış yüzü kesmez. F0: bölünmemiş ağ. -> V, N, tri, köşelerin asıl numarası"""
+    """Kısa kolun astarı: ağızdan bakınca kumaşın içi görünür. Dış yüzle aynı ağız halkasından başlar (sadeleşince arası açılmaz), koltuk altında kol evinin 5, omuz başında 1 cm ötesine dek gider, orada 1 cm derine iner (sadeleşen düzeylerde dış yüzü kesmez) ve kapanır. F0: bölünmemiş ağ. -> V, N, tri, köşelerin asıl numarası"""
     n, n0 = len(L), F0.max() + 1; a, b, t, _ = C.lip(v, N, F, L, 1, .0012); t = t[(t < 2 * n).all(1)]; s = 0 if v[L][:, 0].mean() > 0 else 1; _, e, ne = C.edges(F0); e = e.reshape(4, -1).T; ev = armhole(s)(X); k = ((ev > -.05 + .04 * B.smooth(1.33, 1.41, X[:, 1])) & (X[:, 1] > np.where(np.abs(X[:, 0]) < .2, 1.225, 0)))[F0].all(1); T = []
     for i in range(4):  # ağızdaki dörtgenler, kenarın orta köşesini de alır (N = 1)
         A, B_, C_, D = (F0[:, (i + j) % 4] for j in range(4)); m = k & (ne[e[:, i]] == 1) & np.isin(A, L); o = n0 + e[:, i]; T += [np.stack(q, 1)[m] for q in ((o, B_, C_), (o, C_, D), (o, D, A))]; k = k & ~m
-    T += [F0[k][:, [0, 1, 2]], F0[k][:, [0, 2, 3]]]; T = np.vstack(T); _, T, i = C.compact(v, T); g = np.unique(np.concatenate(C.loops(T))); z = C.relax(v[i], T, 12, .6, fix=g); q = B.normals(z, T); no = np.full(len(v), -1); no[L] = n + np.arange(n); m = no[i] < 0; new = np.where(m, 2 * n + np.cumsum(m) - 1, no[i])
-    return np.vstack([a[:2 * n], (z - q * (.0025 + .0100 * B.smooth(.03, -.02, ev[i]))[:, None])[m]]), np.vstack([b[:2 * n], -q[m]]), np.vstack([t, new[T][:, ::-1]]), np.r_[L, L, i[m]]
+    T += [F0[k][:, [0, 1, 2]], F0[k][:, [0, 2, 3]]]; T = np.vstack(T); _, T, i = C.compact(v, T); g = np.unique(np.concatenate(C.loops(T))); z = C.relax(v[i], T, 12, .6, fix=g); q = B.normals(z, T); no = np.full(len(v), -1); no[L] = n + np.arange(n); m = no[i] < 0; new = np.where(m, 2 * n + np.cumsum(m) - 1, no[i]); z -= q * (.0025 + .0100 * B.smooth(.03, -.02, ev[i]))[:, None]; K = max((K for K in C.loops(T) if m[K].all()), key=len); kap = kapak([(z, -q)], K, v[L].mean(0) - z[K].mean(0), (0, 1, 0))
+    return np.vstack([a[:2 * n], z[m]]), np.vstack([b[:2 * n], -q[m]]), np.vstack([t, new[T][:, ::-1], new[kap]]), np.r_[L, L, i[m]]
 
 
 def seyrelt(t, n, kal):
@@ -116,7 +126,7 @@ def finish(H, name, X, v, F, w, tubes, vs, F0):
         n = len(rim); t, (a, b, k) = kes(t, f(), np.ones(n, bool) if m is None else m(), rim); rim = np.r_[rim, np.zeros(len(a), bool)]; A = {q: np.concatenate([z, z[a] * (1 - k[:, None]) + z[b] * k[:, None]]) for q, z in A.items()}
     q = A['X']; d = np.minimum(np.min([np.abs(ev(s)) for s in (0, 1)], 0), np.where(g(), np.abs(side(q)), 9))
     for s in (0, 1): x, y = alt(tubes[s], q); d = np.minimum(d, np.where((ev(s) > -.0013) & (y > 0), np.abs(x), 9))
-    A['fl'] = A['fl'] * B.smooth(0, .02, d)[:, None]  # dikiş rüzgârda oynamaz: iki yanın normali ayrı olduğundan dalgada arası açılıyordu
+    A['fl'] = A['fl'] * B.smooth(0, .02, np.minimum(d, C.cKDTree(X[np.concatenate(C.loops(F))]).query(q)[0]))[:, None]  # dikiş ve ağızlar rüzgârda oynamaz: iki yanın (ağızda kumaşla astarın) normali ayrı olduğundan dalgada arası açılıyordu
     c = A['X'][t].mean(1); pid = np.where(side(c) > 0, ON, SIRT); ang = np.full(len(t), np.nan)
     for s in (0, 1): m = armhole(s)(c) > 0; pid[m] = KOL_L + s; x, y = alt(tubes[s], c[m]); ang[m] = np.arctan2(-x, -y)
     X2, T2, old, vp = C.split(A['X'], t, pid, ang); arm = lambda s: B.unit(R.pos('hand', s) - R.pos('arm', s)); uv, info = C.unwrap(X2, T2, pid, BOX, {ON: ((0, 1, 0), (1, 0, 0)), SIRT: ((0, 1, 0), (-1, 0, 0)), KOL_L: ((0, 0, -1), arm(0)), KOL_R: ((0, 0, 1), arm(1))}, OLCEK); q = lambda k: A[k][old]; v2, n2, h2 = q('v'), B.unit(q('lo')), B.unit(q('hi'))
@@ -125,10 +135,10 @@ def finish(H, name, X, v, F, w, tubes, vs, F0):
     for L in C.loops(F):
         if v[L][:, 1].mean() > 1.3 and abs(v[L][:, 0].mean()) < .1:  # yaka: fitilli şerit
             a, b, t, u, (wl,) = C.band(v, N, F, L, (H.V, B.tri(H.F)), .017, .0014, .0030, att=(w,)); wl = wl / wl.sum(1, keepdims=True); d_, i_ = C.cKDTree(v[L]).query(a, k=6); k_ = 1 / np.maximum(d_, 2e-3); D = ((vs[L] - v[L])[i_] * k_[..., None]).sum(1) / k_.sum(1)[:, None]; p.add((a, b, t), 'cloth', w=wl, uv=np.stack([.004 + u[:, 0] * OLCEK, RIB[0] + (RIB[1] - RIB[0]) * u[:, 1]], 1), alt=edge(a, b, wl, a + D, b))
-        elif name == 'kisa' and abs(v[L][:, 0].mean()) > .15: a, b, t, i = astar(v, N, F, F0, L, X); a2, b2 = astar(vs, los, F, F0, L, X)[:2]; l_, c_, _ = tubes[0 if v[L][:, 0].mean() > 0 else 1].to(X[i]); p.add((a, b, t), 'cloth', w=w[i], uv=ASTAR[:2] + np.stack([np.clip(l_ / .27, 0, 1), np.abs(c_) / np.pi], 1) * ASTAR[2:], flex=fl[i] * .6, alt=edge(a, b, w[i], a2, b2))
+        elif name == 'kisa' and abs(v[L][:, 0].mean()) > .15: a, b, t, i = astar(v, N, F, F0, L, X); a2, b2 = astar(vs, los, F, F0, L, X)[:2]; l_, c_, _ = tubes[0 if v[L][:, 0].mean() > 0 else 1].to(X[i]); p.add((a, b, t), 'cloth', w=w[i], uv=ASTAR[:2] + np.stack([np.clip(l_ / .27, 0, 1), np.abs(c_) / np.pi], 1) * ASTAR[2:], alt=edge(a, b, w[i], a2, b2))
         else:
             kal, ic = (np.r_[:5, 6, 10], (8, .0022)) if v[L][:, 1].mean() > 1.05 else (np.arange(7), (4, .0012))  # uzun kolun astarı derindir: eldivensiz bilekte kolun içi boş görünmez
-            a, b, t, (wl, ul, fx) = C.lip(v, N, F, L, *ic, (w, uv[src], fl * .6)); a2, b2 = C.lip(vs, los, F, L, *ic)[:2]; t = seyrelt(t, len(L), kal); p.add((a, b, t), 'cloth', w=wl, uv=ul, flex=fx, alt=edge(a, b, wl, a2, b2))
+            a, b, t, (wl, ul) = C.lip(v, N, F, L, *ic, (w, uv[src])); a2, b2 = C.lip(vs, los, F, L, *ic)[:2]; t = np.vstack([seyrelt(t, len(L), kal), kapak([(a, b), (a2, b2)], np.arange(len(a) - len(L), len(a)), v[L].mean(0) - a[-len(L):].mean(0), (0, 0, 1))]); p.add((a, b, t), 'cloth', w=wl, uv=ul, alt=edge(a, b, wl, a2, b2))
     p.extra = {'pano': raylar(X2, uv, old, vp, tubes), 'v': v2, 'T': T2, 'uv': uv, 'hi': h2, 'lo': n2, 'info': info, 'X': X2, 'pid': vp, 'agiz': [[q[L] for q in (v, vs)] for L in sorted((L for L in C.loops(F) if abs(v[L][:, 0].mean()) > .15), key=lambda L: -v[L][:, 0].mean())]}; return p  # agiz: kol ağızları (sol, sağ), sürüşte ve ayakta
 
 

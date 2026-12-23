@@ -106,8 +106,9 @@ def lines(H, name, X2, uv, vp, tubes, F2, kenar):
 
 
 def finish(H, name, o, X, v, F, w, tubes, pid):
+    from gear.forma import kapak, seyrelt
     R = H.rig; T = B.tri(F); hi = B.normals(v, T); lo = B.normals(C.relax(v, F, 60, .6), T); X2, F2, old, vp = C.split(X, F, pid); uv, info = C.unwrap(X2, F2, pid, BOX, {q: ((0, 1, 0), (1 if q < 2 else -1, 0, 0)) for q in range(4)}, OLCEK)
-    p = SPart(name, R); p.opt = {'scale': 1.6, 'floor': .40, 'calm': 4}; T2 = B.tri(F2); fl = ({'jean': .25, 'sort': .7, 'dh': .3}[name] * np.where(name == 'sort', B.smooth(.75, .47, X[:, 1]), B.smooth(.60, .15, X[:, 1])) + .05)[old]
+    p = SPart(name, R); p.opt = {'scale': 1.6, 'floor': .40, 'calm': 4}; T2 = B.tri(F2); fl = {'jean': .25, 'sort': .7, 'dh': .3}[name] * np.where(name == 'sort', B.smooth(.75, .47, X[:, 1]), B.smooth(.60, .15, X[:, 1])) + .05; fl = (fl * B.smooth(0, .02, C.cKDTree(X[np.concatenate(C.loops(F))]).query(X)[0]))[old]  # paça ağzı rüzgârda oynamaz (bk. forma.py)
     # dizliğin altında bacağa yaklaşan biçim
     knee, ank = R.pos('shin', 0)[1], R.pos('foot', 0)[1]; k = B.smooth(knee + .185, knee + .145, v[:, 1]) * B.smooth(ank + .06, ank + .10, v[:, 1]); lim = np.where(k > .01, .0040 + (1 - k) * .05, np.nan); va = C.clampd(H, v, .0025, lim, F, 4); na = B.normals(C.relax(va, F, 20, .6), T)
     # yumuşak kılıfın altında tamamen kaybolan biçim (kılıf kumaşı örter; bükülünce kumaş dışarı çıkmaz)
@@ -119,7 +120,8 @@ def finish(H, name, o, X, v, F, w, tubes, pid):
     for K in C.loops(F):
         if v[K][:, 1].mean() > .9: continue
         if name == 'dh': a, b, t, u, (wl,) = C.band(v, lo, F, K, (H.V, B.tri(H.F)), .022, .0014, .0026, lean=.12, m=64, att=(w,)); p.add((a, b, t), 'cloth', w=wl / wl.sum(1, keepdims=True), uv=np.stack([.004 + u[:, 0] * OLCEK, RIB[0] + (RIB[1] - RIB[0]) * u[:, 1]], 1), alt={'diz': (a, b), 'dizy': (a, b)})
-        else: ic = (3, .0014) if name == 'jean' else (7, .0024); a, b, t, (wl, ul, fx) = C.lip(v, lo, F, K, *ic, (w, uv[src], fl[src] * .8)); L2 = [C.lip(*q, F, K, *ic)[:2] if name == 'sort' else (a, b) for q in ((va, na), (vb, nb))]; p.add((a, b, t), 'cloth', w=wl, uv=ul, flex=fx, alt={'diz': L2[0], 'dizy': L2[1]})
+        else:  # şortun astarı huni gibidir: ağızdan doğruca derine iner (ara sıralar sade düzeyde kumaşın üstüne çıkıp çatlak gibi görünüyordu)
+            ic, kal = ((3, .0014), np.arange(6)) if name == 'jean' else ((4, .0024), np.r_[0, 1, 6]); a, b, t, (wl, ul) = C.lip(v, lo, F, K, *ic, (w, uv[src])); L2 = [C.lip(*q, F, K, *ic)[:2] for q in ((va, na), (vb, nb))] if name == 'sort' else []; t = np.vstack([seyrelt(t, len(K), kal), kapak([(a, b), *L2], np.arange(len(a) - len(K), len(a)), v[K].mean(0) - a[-len(K):].mean(0), (0, 0, 1))]); p.add((a, b, t), 'cloth', w=wl, uv=ul, alt=dict(zip(('diz', 'dizy'), L2 or [(a, b)] * 2)))
     p.extra = {'meta': lines(H, name, X2, uv, vp, tubes, F2, np.isin(old, np.concatenate([K for K in C.loops(F) if X[K, 1].mean() < .9]))), 'v': v[old], 'T': T2, 'uv': uv, 'hi': hi[old], 'lo': lo[old], 'info': info, 'X': X2, 'pid': vp}; return p
 
 
