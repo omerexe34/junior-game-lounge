@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Vector3 } from 'three';
-import { ITEMS } from '../src/data/catalog.js';
+import { Euler, Quaternion, Scene, Vector3 } from 'three';
+import { DEFAULT_LOADOUT, ITEMS } from '../src/data/catalog.js';
+import { createAvatar } from '../src/game/avatar.js';
 import { BONE, PITCH, makeSpec, makeLinkState, solveLink } from '../src/models/bike-spec.js';
 import { createBike } from '../src/models/bike.js';
 import { createHeadlamp } from '../src/models/headlamp.js';
@@ -14,7 +15,7 @@ const bikes = ITEMS.filter(i => i.slot === 'bike'), wrap = a => Math.atan2(Math.
 const near = (a, b, e, m) => assert.ok(a.distanceTo(b) < e, `${m}: ${a.distanceTo(b).toFixed(4)}`), item = id => ITEMS.find(i => i.id === id), REST = { dt: 0.016, steer: 0, barspin: 0, whip: 0, table: 0, crank: 0, wheelF: 0, wheelR: 0, compF: 0, compR: 0, brakeF: 0, brakeR: 0 };
 /** Ekrana çizilen köşeler (gölge sürümü ve kablolar hariç), kemikleriyle araç çerçevesine taşınmış: her(kemik, x, y, z). */
 function each(b, fn, only = null) {
-  const g = b.group.children[0].geometry, p = g.attributes.position.array, m = g.attributes.aMix.array, k = SCALE / 32767, seen = new Uint8Array(m.length / 4), v = new Vector3(); for (let i = 0; i < g.userData.main; i++) seen[g.index.array[i]] = 1;
+  const g = b.group.children.find(m => m.name === 'bisiklet').geometry, p = g.attributes.position.array, m = g.attributes.aMix.array, k = SCALE / 32767, seen = new Uint8Array(m.length / 4), v = new Vector3(); for (let i = 0; i < g.userData.main; i++) seen[g.index.array[i]] = 1;
   for (let i = 0; i < seen.length; i++) { const bone = m[i * 4 + 2]; if (!seen[i] || bone >= FLEX.wrap || (only && !only.has(bone))) continue; v.set(p[i * 4] * k, p[i * 4 + 1] * k, p[i * 4 + 2] * k).applyMatrix4(b.bones[bone]); fn(bone, v.x, v.y, v.z); }
 }
 
@@ -102,5 +103,15 @@ test('gece lambaları: her bisiklette far gidonda, arka lamba sele borusunda; fa
     env.nightFactor = 1; lamps.update(env); const { at, dir } = beam, P = b.points; assert.ok(beam.power > 1 && lamps.far.visible && lamps.tail.visible, id);
     assert.ok(Math.abs(at.y - 2 - P.gripL.y) < 0.12 && Math.hypot(at.x - 10 - P.gripL.z, at.z + 5) < 0.2, `${id} far ${at.toArray()} elcik ${P.gripL.toArray()}`); assert.ok(dir.x > 0.98 && Math.abs(dir.z) < 1e-6 && dir.y < -0.05 && dir.y > -0.25, `${id} yön ${dir.toArray()}`);
     assert.ok(P.tail.y < P.seat.y - 0.05 && P.tail.y > P.seat.y - 0.14 && P.tail.z < 0, `${id} arka ${P.tail.toArray()} sele ${P.seat.toArray()}`); b.update({ dt: 0.016, steer: 0.5 }); lamps.update(env); assert.ok(Math.abs(beam.dir.z) > 0.3, id + ': far gidonla döner'); lamps.dispose(); b.dispose();
+  }
+});
+for (const [ad, k] of [['düz yolda', 0], ['yokuşta', 0.25]]) test(`devrilen bisiklet ${ad} yere oturur: ne gömülür ne asılı kalır`, () => { // kaplama fizik zemininin 3 cm üstünde çizilir
+  const ground = { height: (x, z) => k * z, cover: () => 0.03, normal: (x, z, y, n) => n.set(0, 1, -k).normalize() }, slope = Math.atan(k), v = new Vector3();
+  const P = { mode: 'crash', pos: new Vector3(0, 0.03, 0), vel: new Vector3(), quat: new Quaternion(), walk: {}, yaw: 0, lean: 0, speed: 0, steer: 0, barspin: 0, whip: 0, table: 0, wheelF: 0, wheelR: 0, compF: 0.05, compR: 0.05, brake: 0, trick: null };
+  const A = createAvatar({ scene: new Scene(), ground, quality: { level: 'mid' }, player: P, loadout: DEFAULT_LOADOUT, cam: { yaw: 0 }, fx: {}, isDemo: () => false }); A.rider.updateRagdoll = () => null;
+  for (const { id } of bikes) for (const side of [1, -1]) {
+    A.dress({ ...DEFAULT_LOADOUT, bike: id }); P.lean = side * 1.25; P.crank = side > 0 ? 3.9 : 0.76; P.quat.setFromEuler(new Euler(-slope, 0, -P.lean, 'YXZ')); for (let i = 0; i < 90; i++) A.pose(1 / 30);
+    A.vf.updateMatrixWorld(true); const low = [9, 9]; each(A.bike, (b, x, y, z) => { v.set(x, y, z).applyMatrix4(A.vf.matrixWorld); const i = z > 0 ? 0 : 1; low[i] = Math.min(low[i], (v.y - 0.03 - k * v.z) * Math.cos(slope)); });
+    low.forEach((h, i) => assert.ok(h > -0.01 && h < 0.02, `${id} ${side > 0 ? 'bir' : 'öbür'} yanında ${i ? 'arka' : 'ön'}: ${(h * 1000).toFixed(0)} mm`)); if (process.env.SHOW) console.log(id, side, low.map(h => (h * 1000).toFixed(0)).join(' '));
   }
 });
