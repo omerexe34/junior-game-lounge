@@ -171,6 +171,7 @@ export function createGuide({ scene = null, player: P, ground, world, missions, 
     const s0 = Math.min(s1, sa + 5); L.at(s0, o); begin(o.x, o.z); follow(L, s0 - 1, s1); push(T.x, T.y, T.z); ended = true; step = TRAIL; state = SHOWN; away = 0;
   }
   const rejoin = () => { if (route && (ext || leg !== T.i)) seek(); else { state = ENTER; ready(); } };
+  let off = 0; // yoldan uzaklık (m)
   let sa = 0, s1 = 0, board = null, near = 1e9, waited = false; // board: binilecek durak, waited: orada bir kez beklendi
   /** a noktasından b noktasına aynı patikadan inilebiliyorsa o hat (sa, s1: yerleri). */
   function same(a, b, wide) {
@@ -191,6 +192,12 @@ export function createGuide({ scene = null, player: P, ground, world, missions, 
   function way() {
     if (state !== SHOWN || nw < 2 || end() - prog < LEAD + 2) return null; poly(prog + LEAD, a); next.x = a.x; next.z = a.z; next.tx = T.x; next.tz = T.z; return next;
   }
+  /** Yardımın izleyeceği nokta: yolun d metre ilerisi ({x, z}, turn: oradan sonraki kıvrım). Öneride, yol yokken, yoldan uzakta ya da yolun sonunda null. */
+  const heel = { x: 0, z: 0, turn: 0 };
+  function lead(d) {
+    if (state !== SHOWN || R.soft || !T.on || nw < 2 || off > STRAY || end() - prog < 3) return null; const s = Math.min(end(), prog + d); smoothAt(s, m); if (m.gap) return null; heel.x = m.x; heel.z = m.z; poly(s, a); poly(Math.min(end(), s + 4), b);
+    const fx = b.x - a.x, fz = b.z - a.z; heel.turn = Math.hypot(fx, fz) < 0.5 ? 0 : Math.abs(wrap(Math.atan2(fx, fz) - P.yaw)); return heel;
+  }
   /** Yol servise çıkıyorsa durağa yanaşma hızı (m/s), durakta bir kez 0 (orada bekle). Öbür zaman 99. */
   function pace() {
     if (!board || !T.on) return 99; const d = flat(board.x, board.z); if (d > 24) { waited = false; near = 1e9; } if (!R.stop || waited || d > 14 || Math.abs(board.y - P.pos.y) > 3) return 99;
@@ -210,13 +217,13 @@ export function createGuide({ scene = null, player: P, ground, world, missions, 
     R.soft = want.soft; if (P.mode === 'crash') return;
     if (state === SEARCH) { if (net.step(WORK)) { state = ENTER; ready(); } return; } if (state === SULK) { if ((wait -= dt) <= 0) rejoin(); return; }
     if (state === ENTER) { if (!P.airborne) enter(WORK); return; }
-    const d = track(), back = backwards(d); nag = back ? nag + dt : d < 3 ? 0 : nag; away = (d > STRAY || back) && !P.airborne ? away + dt : 0; if (away > LOST) return rejoin();
+    const d = off = track(), back = backwards(d); nag = back ? nag + dt : d < 3 ? 0 : nag; away = (d > STRAY || back) && !P.airborne ? away + dt : 0; if (away > LOST) return rejoin();
     if (P.ahead && P.ahead.w < 0.3 && d < (route ? 14 : 4) && end() - prog > 6) { poly(Math.min(end(), prog + 6 + Math.max(0, P.speed) * 0.8), a); P.ahead.yaw = Math.atan2(a.x - P.pos.x, a.z - P.pos.z); P.ahead.w = 0.6; } // kamera yolun döndüğü yere bakar
     if (route && ended && leg < route.length - 1 && end() - prog < SHOW) extend(WORK); else grow(WORK); for (let k = 0; k < 2 && lay(); k++); for (let i = 0; i < MARKS; i++) if (M.live[i] && M.s[i] < prog - 0.5) drop(i);
     if (R.stop && !said && end() - prog < 9) { said = true; bus?.emit('toast', { text: 'Servise bin', sub: 'Yol çok yokuş', kind: 'info' }); }
   }
   return {
-    update, net, marks: M, way, pace,
+    update, net, marks: M, way, pace, lead,
     /** Yol ağını azar azar kurar (başlık ekranında): oyuncu Oyna deyince oklar hazır olsun. */
     prepare: () => !lines.length || net.build(NET),
     /** Bütün okları siler; sonraki karede yeniden kurulur. */

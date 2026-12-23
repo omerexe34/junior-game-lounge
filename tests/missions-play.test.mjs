@@ -83,6 +83,12 @@ test('yarış: bitişi yandan geçen, yardım açıkken cezayla bitirir; proda k
 test('yarış: düşüp 60 metreden uzağa dönmek yarışı bitirmez', () => {
   const g = setup(); g.tp(100, -3); g.mi.start('yaris'); g.step(3.2); g.ride(100, 70); g.bus.emit('respawn', {}); g.p.pos.z = 2; g.step(0.1); assert.equal(g.mi.active.phase, 'run'); g.ride(100, 84); assert.equal(g.last('mission').state, 'win');
 });
+test('yarış: yoldan kopup uzaklaşan son geçtiği kapıya geri alınır; proda alınmaz', () => {
+  for (const [assist, taken] of [['kolay', true], ['pro', false]]) {
+    const g = setup({ assist }); g.tp(100, -3); g.mi.start('yaris'); g.step(3.2); g.ride(100, 25); g.ride(130, 30); g.step(1); assert.equal(g.mi.astray(), null); g.ride(160, 30); const q = g.mi.astray();
+    if (taken) { assert.ok(Math.hypot(q.x - 100, q.z - 20) < 3.5, `${q.x} ${q.z}`); assert.equal(q.yaw, 0); assert.equal(g.mi.astray(), null); } else assert.equal(q, null);
+  }
+});
 test('yarış: süre dolar, ışınlanma bitirir, bırakma ödülsüz, başa dönüş yeniden başlatır', () => {
   const g = setup(), money = () => g.store.data.money; g.tp(100, -3); g.mi.start('yaris'); g.step(3.2); const m0 = money(); g.step(85); assert.equal(g.last('mission').state, 'fail'); assert.match(g.last('mission').reason, /Süre/); assert.equal(g.mi.active, null);
   g.mi.start('yaris'); g.step(3.2); g.tp(100, 70); assert.equal(g.last('mission').state, 'fail'); g.tp(100, -3); g.mi.start('yaris'); g.step(3.2); g.mi.abort(); assert.equal(g.last('mission').state, 'cancel'); assert.equal(money(), m0); assert.equal(g.store.data.best.yaris, undefined);

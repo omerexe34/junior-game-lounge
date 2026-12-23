@@ -1,5 +1,5 @@
 /**
- * Sürüş kolaylığı ölçümü (tarayıcısız). node dev/feel-olcum.mjs <kasaba|dag|transfer|bolge|yaris|para|hepsi>
+ * Sürüş kolaylığı ölçümü (tarayıcısız). node dev/feel-olcum.mjs <kasaba|dag|transfer|bolge|yaris|yol|teslimat|para|hepsi>
  *   --level kolay,normal,pro   --n 6 (yineleme)   --only id,id   --lo pro (en iyi donanım)   --v (ayrıntı)   --log (başarısız denemenin dökümü)
  */
 import { makeWorld } from '../tests/feel-world.mjs';
@@ -18,6 +18,15 @@ function town(level) {
   for (let k = 0; k < N; k++) { const r = lab.roam(level, k, { lo }); for (const f in S) S[f] += r[f]; merge(W2, r.why); }
   console.log(pad('kasaba ' + level, 16), '5 dk kaza', num((S.crash / S.sec * 300).toFixed(2)), '| deniz', S.splash, '| ort hız', (S.dist / S.sec).toFixed(1), 'm/s | takılı', pct(S.stuck, S.sec),
     '| 10 dk', Math.round(S.money / S.sec * 600), '₺ |', why(W2));
+}
+/** Kasabada noktadan noktaya, okları izleyerek. */
+function errands(level) {
+  const D = world.deliveries.slice(0, 8); let sum = 0, n = 0, late = 0; for (let i = 0; i < D.length; i++) for (let k = 0; k < N; k++) { const b = D[(i + 1 + k % 7) % 8], t = lab.errand(level, D[i], b, k); sum += t; n++; if (t >= 260) { late++; if (has('v')) console.log('      varamadı', D[i].name, '→', b.name); } }
+  console.log(pad('yol ' + level, 16), 'ortalama', (sum / n).toFixed(0), 'sn | varamayan', `${late}/${n}`);
+}
+function deliveries(level) {
+  let ok = 0, n = 0; for (let s = 0; s < 8; s++) for (let k = 0; k < Math.max(1, N / 3 | 0); k++) { const r = lab.deliver(level, s, k); ok += r.ok; n++; if (has('v')) console.log('     ', r.ok ? 'oldu ' : 'kaldı', `${r.time.toFixed(0)}/${r.limit} sn`, r.stops.join(' > ')); }
+  console.log(pad('teslimat ' + level, 16), `${ok}/${n}`);
 }
 function descents(level) {
   let all = 0, done = 0, clean = 0, falls = 0; for (const id of wanted(DESCENTS)) {
@@ -62,6 +71,7 @@ for (const l of levels) {
   if (what === 'dag' || what === 'hepsi') descents(l);
   if (what === 'transfer' || what === 'hepsi') transfers(l);
   if (what === 'bolge' || what === 'hepsi') medals(l, 'bölge', world.scoreZones, (z, k) => lab.zone(l, z, k));
+  if (what === 'yol' || what === 'hepsi') errands(l); if (what === 'teslimat' || what === 'hepsi') deliveries(l);
   if (what === 'yaris' || what === 'hepsi') medals(l, 'yarış', world.races, (r, k) => lab.race(l, r, k));
   if (what === 'para') money(l);
 }

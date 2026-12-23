@@ -13,7 +13,7 @@ const BEHIND = 8; // m: geri dönmek, öndeki yola göre bu kadar (iki katı) uz
 const OPEN = { x0: -200, x1: 128, z0: -128, z1: 196, step: 15, clear: 12 };
 // Zemin çarpanı: yol ve patika varken çimenden götürmez
 const MAT = { grass: 1.9, gravel: 1.4, sand: 1.9, rock: 1.7, dirt: 1.3 };
-const CLIMB = 5, STAIR_UP = 8, SHUTTLE = 160, RIDE_UP = 18, LEAP = 40, SIDEWAYS = 14, FAR = 1e9;
+const CLIMB = 5, STAIR_UP = 9, SHUTTLE = 160, RIDE_UP = 18, LEAP = 40, SIDEWAYS = 14, FAR = 1e9;
 
 export function createNet({ ground, world }) {
   const lines = linesOf(world, ground), N = [], pairs = [], edges = []; // düğüm: {x, y, z, L: hat ya da null, s, g: çizgi sırası}
@@ -96,7 +96,7 @@ export function createNet({ ground, world }) {
       left--; W.i++; W.x += W.dx; W.z += W.dz; let y = ground.height(W.x, W.z, W.y + 0.5, h);
       if (y < W.y - DOWN && Math.abs(ground.height(W.x + W.dx, W.z + W.dz, W.y + 0.5) - W.y) < 0.6) y = W.y; // damla teras arasındaki karış kadar boşluk
       const d = y - W.y, k = st * (MAT[h.mat] || 1); W.y = y;
-      W.ab += k + Math.max(0, d) * (d > 0.3 ? CLIMB * 3 : CLIMB); W.ba += k + Math.max(0, -d) * (d < -0.3 ? CLIMB * 3 : CLIMB); if (y < WATER) W.ab = W.ba = FAR;
+      const up = h.solid?.kind === 2 ? STAIR_UP : Math.abs(d) > 0.3 ? CLIMB * 3 : CLIMB; W.ab += k + Math.max(0, d) * up; W.ba += k + Math.max(0, -d) * up; if (y < WATER) W.ab = W.ba = FAR;
       if (d > UP) { W.ab = FAR; if (d > DOWN) W.ba = FAR; } else if (d < -UP) { W.ba = FAR; if (d < -DOWN) W.ab = FAR; }
       if (!(W.i & 1) || W.i === W.n) { ground.collide(W.x, W.z, W.i > W.n - 2 ? 0.3 : BODY, y + FOOT, y + HEAD, c); if (c.hit) W.ab = W.ba = FAR; }
     }

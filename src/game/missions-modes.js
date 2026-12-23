@@ -4,7 +4,7 @@ import { createRecorder, decodeGhost } from './missions-ghost.js';
 
 /**
  * Görev türleri. Her fabrika ortak arayüzlü bir "koşu" döndürür:
- *   { item, phase, at, update(dt, player, jump), hud(o), on?(olay, veri), pace?(player) }
+ *   { item, phase, at, update(dt, player, jump), hud(o), on?(olay, veri), pace?(player), leash?, astray? }
  * jump: bu karede ışınlandıysa metre cinsinden mesafe, yoksa 0. pace: kendi pedallayan bisikletin uyacağı hız sınırı (m/s).
  * ctx: { store, bus, markers, ghost, ground, finish(sonuç), fail(neden), say(metin, alt, tür) }. Koşu bitince yalnız finish/fail çağrılır.
  */
@@ -36,6 +36,12 @@ export function raceRun(ctx, item) {
   function behind(k, p) {
     const g = P[k], q = P[k + 1], dx = q.x - g.x, dz = q.z - g.z, f = ((p.x - g.x) * dx + (p.z - g.z) * dz) / (dx * dx + dz * dz || 1);
     return f > 0.25 && along(g, p.x, p.z) > 1.5 || f > 0 && g.y - p.y > 4;
+  }
+  let gone = 0, gap = 1e9; // yoldan kopalı kaç saniye oldu, gösterilen kapıya uzaklık
+  /** Yoldan koptu mu (yardım açıkken): son iki kapının arasından 26 m'den fazla uzakta ya da belirgin aşağıda ve kapıya yaklaşmıyor. */
+  function stray(dt, q) {
+    const a = P[i - 1], b = P[aim], dx = b.x - a.x, dz = b.z - a.z, f = sat(((q.x - a.x) * dx + (q.z - a.z) * dz) / (dx * dx + dz * dz || 1)), off = Math.hypot(a.x + dx * f - q.x, a.z + dz * f - q.z), d = flat(q, b), closer = d < gap - 0.01; gap = d;
+    gone = !back && (off > 26 || off > 9 && Math.min(a.y, b.y) - q.y > 7) ? Math.max(0, gone + (closer ? -dt / 2 : dt)) : 0;
   }
   /** Bitişin yanından mı geçildi: çizgi aşıldı ya da altına inildi (bütün yarışlar iniştir). Yardım açıkken yarış orada cezayla biter, son kapı için yokuş geri tırmandırılmaz. */
   const wide = q => { const F = P[n - 1]; return !back && aim >= n - 1 && (along(F, q.x, q.z) > 1 || q.y < F.y - 1.5) && flat(q, F) < 45 && Math.abs(q.y - F.y) < 14; };
@@ -70,7 +76,7 @@ export function raceRun(ctx, item) {
         t += dt; clock += dt; rec.step(dt, q, p.yaw); ghost.update(clock, dt, p); if (t > limit) return ctx.fail('Süre doldu');
         if (!onBike) { last.x = q.x; last.y = q.y; last.z = q.z; return; } // kapılar yalnız bisikletle geçilir
         const f = crossed(P[i], q); let hit = f > 0 ? i : 0, at = f; for (let k = i + 1; !hit && k <= Math.min(n - 1, aim + 1); k++) if ((at = crossed(P[k], q)) > 0) hit = k;
-        if (hit) reach(hit, t - dt * (1 - at)); else if (wide(q)) reach(n - 1, t, true); else if (aim === i && f < 0 || !back && aim < n - 1 && behind(aim, q)) miss();
+        stray(dt, q); if (hit) reach(hit, t - dt * (1 - at)); else if (wide(q)) reach(n - 1, t, true); else if (aim === i && f < 0 || !back && aim < n - 1 && behind(aim, q)) miss();
       }
       last.x = q.x; last.y = q.y; last.z = q.z;
     },
@@ -79,6 +85,8 @@ export function raceRun(ctx, item) {
       if (phase === 'run') return 99; if (phase === 'count') return 0;
       const d = flat(p.pos, P[0]); return d < 16 && Math.abs(p.pos.y - P[0].y) < 4 ? Math.max(1.6, (d - 6) * 0.9) : 99;
     },
+    /** Yoldan kopan sürücünün geri alınacağı kapı (son geçtiği); bir kez okunur. */
+    get astray() { if (phase !== 'run' || gone < 2.5) return null; gone = 0; return behindGate(P[i - 1], ctx.ground); },
     /** Yer oklarının izleyeceği kapılar ve sıradaki. */
     get route() { path.i = phase === 'run' ? Math.min(aim, n - 1) : 0; return path; },
     hud(o) {
@@ -135,7 +143,7 @@ export function zoneRun(ctx, item) {
 
 /* ---------------- Simit teslimatı ---------------- */
 export function deliveryRun(ctx, item) {
-  const { store, markers, bus } = ctx, from = item.at, plan = planDelivery(from, item.points, store.data.stats.deliveries || 0), r = rng(31 + (store.data.stats.deliveries || 0)), given = [];
+  const { store, markers, bus } = ctx, from = item.at, plan = planDelivery(from, item.points, store.data.stats.deliveries || 0, store.data.settings.assist), r = rng(31 + (store.data.stats.deliveries || 0)), given = [];
   let phase = 'goto', left = plan.limit, simit = plan.simit, k = 0, slow = false;
   const need = () => Math.min(SIMIT_PER_PACK, simit - Math.max(0, plan.stops.length - 1 - k)); // kalan her müşteriye en az bir simit ayır
   function give(p) {

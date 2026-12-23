@@ -273,7 +273,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   const act = { id: '', kind: '', name: '', phase: '', run: null };
   syncWorld(); retake();
   return {
-    list, update, start, abort, hud, blips, prompt, pace, leash: () => run?.leash || null, route: () => run?.route || null, skipTutorial, markers,
+    list, update, start, abort, hud, blips, prompt, pace, leash: () => run?.leash || null, astray: () => run?.astray || null, route: () => run?.route || null, skipTutorial, markers,
     get active() { if (!run) return null; act.id = run.item.id; act.kind = run.item.kind; act.name = run.item.name; act.phase = run.phase; act.run = run; return act; },
     get tutorial() { const s = step(); return s ? { i: D.done.tutorial || 0, n: TUTORIAL.length, ...s, text: words(s) } : null; },
     get nextGoal() { return goal; },

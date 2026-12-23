@@ -7,7 +7,7 @@ import { STAIRS } from '../world/town-plan.js';
  * Yardımın bildiği hatlar: merdiven eksenleri, transfer kalkışları ve dağ yolları.
  * Hepsi aynı arayüzle okunur: s hat boyunca metre, u yana uzaklık (+ sol), at(s) nokta ve yön.
  */
-const RUN = 14, STEP = 0.35;
+const RUN = 14, STEP = 0.35, ASTRAY = 0.8;
 
 /** Kasaba hattı: birkaç köşeli kırık çizgi. pts: [[x, y, z], ...] */
 function polyline(kind, pts, half, extra) {
@@ -97,11 +97,11 @@ export function stairRun(world, ground, id) {
 /**
  * Sürücünün o an izlediği hattı seçer. find(dt) her karede çağrılır; taramayı karelere böler.
  * cur: seçilen hat ya da null; s, u: üstündeki yer; w: 0..1 ne kadar ona gidiyor; way: yolda 1 ileri, -1 geri.
- * want: oyuncunun peşinde olduğu transferin kimliği, stick: çubuğu (+ sol) (yardım her karede yazar).
+ * want: oyuncunun peşinde olduğu transferin kimliği, stick: çubuğu (+ sol), road: izlediği yer oklarının yönü ya da null (yardım her karede yazar).
  */
 export function createLines({ ground, world, player: P }) {
   const lines = linesOf(world, ground);
-  const q = {}, o = {}, S = { lines, cur: null, s: 0, u: 0, w: 0, way: 1, transfers: lines.filter(l => l.kind === 'transfer'), trails: lines.filter(l => l.T), want: '', stick: 0, find, look }; let i = 0, best = null, bestW = 0;
+  const q = {}, o = {}, S = { lines, cur: null, s: 0, u: 0, w: 0, way: 1, transfers: lines.filter(l => l.kind === 'transfer'), trails: lines.filter(l => l.T), want: '', stick: 0, road: null, find, look }; let i = 0, best = null, bestW = 0;
   /** Merdivenden kırılan kalkışa ancak isteyen çekilir: transferi görev edinen, çubuğu ya da burnu o yana kıran. Öbür herkes merdivenden iner. */
   const prio = (L, s) => (!L.side || s > L.lipS - 1.5 ? L.prio : S.want === L.id || S.stick * L.side > 0.3 || wrap(P.yaw - L.axis) * L.side > 0.21 ? 1.35 : 0.5);
 
@@ -111,6 +111,7 @@ export function createLines({ ground, world, player: P }) {
     const half = L.half(q.s), side = 1 - smooth(half + 0.8, half + 3.2, Math.abs(q.u)); if (side <= 0 || Math.abs(L.y(q.s) - P.pos.y) > (L.T ? 4 : 2.4)) return 0;
     if (!L.closed && q.s > (L.lipS ?? L.len - 1.45) - 0.05) return 0;
     q.way = 1; L.at(q.s + 0.5, o); let e = wrap(Math.atan2(o.tx, o.tz) - P.yaw); if (L.kind === 'road' && Math.abs(e) > Math.PI / 2) { q.way = -1; e = wrap(e + Math.PI); }
+    if (S.road != null && !L.T && Math.abs(wrap(P.yaw + e - S.road)) > ASTRAY) return 0; // okları izleyeni yolun kenarındaki başka merdiven kapmasın
     L.at(q.s + q.way * 4, o); const a = wrap(Math.atan2(o.x - P.pos.x, o.z - P.pos.z) - P.yaw), far = Math.min(Math.abs(e), Math.abs(a) + 0.15);
     return side * (1 - smooth(0.62, 0.95, far)) * (1 - smooth(1.1, 1.4, Math.abs(e)));
   }

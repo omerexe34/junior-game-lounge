@@ -42,14 +42,18 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   /* ---- Direksiyon ---- */
   /** Hatta çekim. Çubuk hatta göre sapma ister; ters yöne bilerek asılınca hat bırakılır. */
   function magnet(p, v, dt) {
-    const job = missions?.active; lines.want = job?.kind === 'transfer' ? job.run.item.src?.id || '' : ''; lines.stick = p; lines.find(); const C = lines.cur; let help = p, w = 0; bend = 0;
+    const job = missions?.active, q = L.magnet && guide?.lead ? guide.lead(clamp(1.4 + v * 0.45, 2.4, 7)) : null, to = q ? Math.atan2(q.x - P.pos.x, q.z - P.pos.z) : 0; lines.road = q && Math.abs(wrap(to - P.yaw)) < 1.75 ? to : null;
+    lines.want = job?.kind === 'transfer' ? job.run.item.src?.id || '' : ''; lines.stick = p; lines.find(); const C = lines.cur; let help = p, w = 0; bend = 0;
     if (C && v > 0.8) {
       const d = clamp(1.4 + v * 0.45, 2.4, 7), room = C.half(lines.s) * (C.kind === 'transfer' ? 0.55 : 0.6), u = clamp(lines.u * lines.way, -room, room); lines.look(d, o);
       const e = wrap(Math.atan2(o.x + o.tz * u - P.pos.x, o.z - o.tx * u - P.pos.z) - P.yaw), jump = C.kind === 'transfer', want = clamp(e + p * (jump ? 0.22 : 0.6), -1.4, 1.4);
       away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / (jump ? 0.9 : 0.45) : -dt / 0.3), 0, 1); help = clamp((turning(C) ? 3.6 : 2) * v * Math.sin(want) / d / P.turnMax, -1, 1); w = ring && !jump ? 0 : lines.w * L.magnet * (1 - smooth(0.45, 1, away));
-    } else if (road.w > 0.3 && v > 0.8 && missions?.route?.()) { // yarışta yoldan taşan sürücüyü oklara geri çevirir
+    } else if (!q && road.w > 0.3 && v > 0.8 && missions?.route?.()) { // yarışta yoldan taşan sürücüyü oklara geri çevirir
       const e = wrap(road.yaw - P.yaw); away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / 0.45 : -dt / 0.3), 0, 1);
       help = clamp(2 * v * Math.sin(clamp(e + p * 0.6, -1.4, 1.4)) / 7 / P.turnMax, -1, 1); w = 0.6 * L.magnet * (1 - smooth(1.4, 2.2, Math.abs(e))) * (1 - smooth(0.45, 1, away)); bend = Math.abs(e);
+    } else if (q && v > 0.8) { // hedefi olan sürücü okları izler; bilerek sapan ya da ters yöne asılan bırakılır
+      const e = wrap(to - P.yaw); away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / 0.6 : -dt / 0.3), 0, 1);
+      help = clamp(2 * v * Math.sin(clamp(e + p * 0.6, -1.4, 1.4)) / clamp(1.4 + v * 0.45, 2.4, 7) / P.turnMax, -1, 1); w = 0.8 * L.magnet * (1 - smooth(1, 1.6, Math.abs(e))) * (1 - smooth(0.45, 1, away)); bend = Math.max(Math.abs(e), q.turn * 0.8);
     } else away = Math.max(0, away - dt * 3);
     pull = damp(pull, w, w <= pull ? 14 : C && turning(C) ? 25 : 7, dt); return lerp(p, help, pull);
   }
@@ -157,7 +161,9 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     // Taraf bir kez seçilir ve önü açılana kadar korunur: açık taraf, eşitse oyuncunun tuttuğu yön
     if (!pivot) { knocks++; pivot = Math.sign(clamp(freer() / 5, -1, 1) + clamp(input.steer, -1, 1) * 0.8 || 1); } out.pivot = pivot; out.steer = 0; if (v > 0.6) out.pedal = false;
   }
-  function rescue() { out.rescue = true; lost = penT = knocks = 0; bus?.emit('toast', { text: 'Yola geri alındın', kind: 'info' }); }
+  function rescue(sub = '') { out.rescue = true; lost = penT = knocks = 0; bus?.emit('toast', { text: 'Yola geri alındın', sub, kind: 'info' }); }
+  /** Yarışta yoldan kopan son geçtiği kapıya döner: dağı yeniden tırmanmaz. */
+  function regate() { const q = L.magnet && missions?.astray?.(); if (q) { back.at(q, 4); rescue('Son geçtiğin kapı'); } }
 
   /* ---- Kare ---- */
   function airborne(input, dt) {
@@ -172,7 +178,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     ring = L.magnet ? missions?.leash?.() : null; if (L.magnet || L.avoid) { s = avoid(leash(magnet(p, v, dt), p, v), p, dt); if (P.speed < -0.1) s = p; out.steer = s; if (L.hop || L.lift) hops(input, v, s, dt); }
     if (oto.owed) again(input, v, s);
     if (input.auto) drive(input, v, s, dt); else if (L.push) { pace(input, v, s); if (input.brake > 0.2 || !input.pedal) out.push = 0; }
-    if (L.magnet) { unstick(input, v, dt); gaze(v); }
+    if (L.magnet) { unstick(input, v, dt); gaze(v); regate(); }
   }
   /** Yolun gittiği yön: kamera oraya bakar. */
   function gaze(v) {

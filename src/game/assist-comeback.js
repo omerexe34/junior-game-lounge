@@ -61,7 +61,7 @@ export function createComeback({ ground, player: P, lines, flight, bus, stops = 
   bus?.on('respawn', e => { ready = 0; if (e?.travel) { n = 0; for (const p of past) p.t = -99; trail = tried = null; C.ok = false; } });
 
   return {
-    choose, escape,
+    choose, escape, /** Dönüş yerini dışarıdan verir. */ at: (q, speed) => set(q.x, q.y, q.z, q.yaw, speed),
     update(dt) {
       clock += dt; if (P.mode !== 'ride') return; if (P.airborne) { if (flight.on && flight.line) { tried = flight.line; triedT = clock; } return; }
       const L = lines.cur; if (L?.T && lines.w > 0.3) { trail = L; trailT = clock; trailS = lines.s; road = lines.way; }

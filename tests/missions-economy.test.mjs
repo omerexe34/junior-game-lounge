@@ -14,6 +14,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { createBus } from '../src/core/events.js';
 import { ITEMS, byId } from '../src/data/catalog.js';
 import { createStore, levelForXp } from '../src/game/store.js';
+import * as W from '../src/game/teslim-yol.js';
 import * as E from '../src/game/missions-econ.js';
 import { SHOPPING, TUTORIAL, milestones } from '../src/game/missions-data.js';
 
@@ -80,6 +81,7 @@ test('aynı şeyi tekrarlamak hiçbir zaman ortalama oyundan iyi değil', () => 
 test('formül sınırları', () => {
   assert.equal(E.comboPay(-5), 0); assert.equal(E.comboPay(800), 80); assert.ok(E.comboPay(20000) < 500); for (let s = 0; s < 20000; s += 100) assert.ok(E.comboPay(s + 100) >= E.comboPay(s)); assert.equal(E.transferPay(500, 0), 500); assert.ok(E.transferPay(500, 999) === 25); assert.equal(E.chainPay(3, 1), 0); assert.equal(E.chainPay(3, 99), E.chainPay(3, 6));
   assert.equal(E.raceMedal({ gold: 1, silver: 2, bronze: 3 }, 2), 2); assert.equal(E.zoneMedal({ gold: 3, silver: 2, bronze: 1 }, 0.5), 0); assert.ok(levelForXp(0) === 1); for (const id of PLAN) assert.ok(byId[id]);
+  const D = W.STOPS.map((id, i) => ({ id, x: i * 60, y: 0, z: 0 })), lim = l => E.planDelivery(D[2], D, 0, l).limit; assert.ok(lim('kolay') > lim('normal') && lim('normal') > lim('pro')); assert.ok(Math.abs(E.rideTime({ ...D[0], y: 0 }, { ...D[1], y: 10 }) - (W.WAYS[0][1] / 5.5 + 10)) < 1e-9);
   const pts = Array.from({ length: 6 }, (_, i) => ({ x: 80 + i * 30, y: i * 4, z: 0 })); for (let s = 0; s < 60; s++) { const p = E.planDelivery({ x: 0, y: 0, z: 0 }, pts, s); assert.ok(p.stops.length >= 1 && p.stops.length <= 3 && new Set(p.stops).size === p.stops.length); assert.ok(p.limit > 25 && p.limit < 400); const full = E.deliveryPay(p, p.stops.map(() => 4), p.limit), low = E.deliveryPay(p, p.stops.map(() => 1), 0); assert.ok(full.money > low.money && low.money > 0 && full.money < 1100); }
 });
 test('denge hesabındaki transfer ve yarış listesi dünyayla aynı', async () => {

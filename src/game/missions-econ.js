@@ -1,4 +1,5 @@
 import { clamp, rng } from '../core/math.js';
+import { STOPS, WAYS } from './teslim-yol.js';
 
 /**
  * Ekonominin tamamı: saf fonksiyonlar, durum yok. Denge hesabı tests/missions-economy.test.mjs içinde.
@@ -46,21 +47,26 @@ export const raceMedal = (times, t) => (t <= times.gold ? 3 : t <= times.silver 
 export const zoneMedal = (target, s) => (s >= target.gold ? 3 : s >= target.silver ? 2 : s >= target.bronze ? 1 : 0);
 
 export const SIMIT_PER_PACK = 4;
+const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** İki nokta arasındaki sürüş yolu (m): yol ağından ölçülmüş tablodan, tabloda yoksa kuş uçuşunun bir buçuk katı. */
+function rideLength(a, b) { const i = STOPS.indexOf(a.id), j = STOPS.indexOf(b.id); return i >= 0 && j >= 0 && WAYS[i][j] || flat(a, b) * 1.5; }
+/** Okları izleyen acemi bir sürücünün süresi (sn): düzde 5,5 m/s, tırmanılan her metre bir saniye. */
+export const rideTime = (a, b) => rideLength(a, b) / 5.5 + Math.max(0, b.y - a.y);
+/** Teslimat süresi acemi süresinin bu katıdır. */
+const SLACK = { kolay: 1.5, normal: 1.35, pro: 1.05 };
 /**
  * Tohumlu teslimat rotası. Aynı tohum aynı rotayı verir; tohum tamamlanan teslimat sayısıdır,
- * yani iptal edip yeniden almak rotayı değiştirmez. -> {stops:[nokta], legs:[m], limit sn, simit}
+ * yani iptal edip yeniden almak rotayı değiştirmez. -> {stops:[nokta], legs:[m, kuş uçuşu], limit sn, simit}
  */
-export function planDelivery(from, points, seed) {
+export function planDelivery(from, points, seed, level = 'normal') {
   const r = rng(7919 * (seed + 1)); for (let i = 0; i < 3; i++) r();
-  const near = points.filter(p => { const d = Math.hypot(p.x - from.x, p.z - from.z); return d > 30 && d < 320; });
-  const pool = near.length >= 3 ? near : points.filter(p => Math.hypot(p.x - from.x, p.z - from.z) > 5);
+  const near = points.filter(p => { const d = flat(p, from); return d > 30 && d < 320; }), pool = near.length >= 3 ? near : points.filter(p => flat(p, from) > 5);
   const max = Math.min(3, pool.length, seed < 1 ? 1 : seed < 3 ? 2 : 3), n = max ? r.int(1, max) : 0, bag = [...pool], pick = [];
   while (pick.length < n) pick.push(bag.splice(Math.floor(r() * bag.length), 1)[0]);
-  const stops = [], legs = []; let at = from, limit = 14;
+  const stops = [], legs = []; let at = points.find(p => flat(p, from) < 5) || from, limit = 14;
   while (pick.length) { // en yakın komşu sırası
-    let b = 0, bd = 1e9; pick.forEach((p, i) => { const d = Math.hypot(p.x - at.x, p.z - at.z); if (d < bd) { bd = d; b = i; } });
-    const p = pick.splice(b, 1)[0]; stops.push(p); legs.push(bd);
-    limit += 7 + bd * 1.5 / 5.5 + Math.max(0, p.y - at.y) * 0.9; at = p;
+    let b = 0, bt = 1e9; pick.forEach((p, i) => { const s = rideTime(at, p); if (s < bt) { bt = s; b = i; } });
+    const p = pick.splice(b, 1)[0]; stops.push(p); legs.push(flat(p, at)); limit += 8 + bt * (SLACK[level] || SLACK.normal); at = p;
   }
   return { stops, legs, limit: Math.round(limit), simit: n * SIMIT_PER_PACK };
 }

@@ -23,6 +23,18 @@ test('kolay: transferlere eğri büğrü yaklaşan acemi çoğunu ilk denemede y
   assert.ok(ok / n >= 0.85, `%${(ok / n * 100).toFixed(0)}: ${bad.join(', ')}`);
 });
 
+test('kolay: hedefi olan acemi okları izleyip yokuş yukarı da varır; yol kenarındaki merdiven onu kapmaz', () => {
+  const at = n => world.deliveries.find(d => d.name === n), late = []; for (const [a, b, most] of [['Usta Bisiklet', 'Çay Ocağı', 110], ['Saatli Meydan', 'İmam Evi', 90], ['Mendirek Feneri', 'Saatli Meydan', 80], ['Çay Ocağı', 'Kör Hasan', 75]]) for (const k of [0, 1]) { const t = lab.errand('kolay', at(a), at(b), k); if (t > most) late.push(`${a} → ${b}: ${t.toFixed(0)} sn`); }
+  assert.ok(late.length <= 1, late.join(', '));
+});
+test('kolay: acemi ilk teslimatlarını süresinde bitirir', () => {
+  for (const [done, k] of [[0, 0], [0, 1], [1, 0], [3, 1]]) { const r = lab.deliver('kolay', done, k); assert.ok(r.ok && r.time < r.limit * 0.85, `${done}. rota: ${r.time.toFixed(0)}/${r.limit} sn, ${r.stops.join(' > ')}`); }
+});
+test('kolay: acemi yarışları bitirir, yoldan kopunca dağı yeniden tırmanmaz', () => {
+  const bad = []; let medals = 0; world.races.forEach((r, i) => { for (const k of [i % 3, 3 + i % 2]) { const e = lab.race('kolay', r, k); if (e?.state !== 'win') bad.push(`${r.id} #${k}: ${e?.reason || 'bitmedi'}`); else if (e.medal) medals++; } });
+  assert.deepEqual(bad, []); assert.ok(medals >= world.races.length * 2 - 3, medals + ' madalya');
+});
+
 test('pro: yardım girdiye dokunmaz', () => {
   const g = createGame(W, { level: 'pro', auto: false }), R = rng(5), s = world.spawn; g.ph.place(s.x, s.y, s.z, s.yaw); let i = {};
   run(g, 25, t => {
@@ -127,4 +139,8 @@ test('kolay: yol servise çıkıyorsa bisiklet durakta durur, düğme ineceği d
     if (seen > 1.5 && still > 1.5) { ok++; prompt(g.P).run(); assert.ok(Math.hypot(g.P.pos.x - top.x, g.P.pos.z - top.z) < 3); }
   }
   assert.ok(ok >= N - 1, `${ok}/${N}`);
+});
+test('teslimat yol tablosu dünyayla uyumlu (eskidiyse: node --import ./tools/node-assets.mjs dev/teslim-yol.mjs)', async () => {
+  const { routes } = await import('../dev/teslim-yol.mjs'), { STOPS, WAYS } = await import('../src/game/teslim-yol.js'), M = routes(W); assert.deepEqual(STOPS, world.deliveries.map(d => d.id));
+  M.forEach((r, i) => r.forEach((d, j) => assert.ok(Math.abs(d - WAYS[i][j]) <= Math.max(30, d * 0.15), `${STOPS[i]} → ${STOPS[j]}: ölçülen ${d}, tablo ${WAYS[i][j]}`)));
 });
