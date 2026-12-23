@@ -26,7 +26,7 @@ NELER VAR
 
 Kaskını tak, basamakları say, bırak kendini.
 
-YENİLİKLER (2.1.0, en çok 500 karakter)
+YENİLİKLER (2.1.1, en çok 500 karakter)
 Android uygulaması: internetsiz, tam ekran, kaydın telefonunda.
 Kolay kumanda: yalnız dön ve zıpla, gerisine oyun yardım eder. Oklar seni hedefe götürür.
 Bisikletler, sürücü, kasklar ve kasabalılar baştan yapıldı.
