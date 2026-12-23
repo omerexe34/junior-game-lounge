@@ -18,10 +18,10 @@ export const TUTORIAL = [
   { id: 'transfer', title: 'Boşluğu atla', text: 'Tebeşir okuna sür, karşıya uç.', touchText: 'Tebeşir okuna sür, karşıya uç.', p: c => c.transfers, reward: 350, at: 'transfer', gift: 'helmet' },
 ];
 
-/** Koşula uyan en ucuz parça. Katalog değişse de öğretici hediyeleri ve alışveriş sırası bozulmaz. */
+/** Koşula uyan en ucuz parça. Katalog değişse de alışveriş sırası bozulmaz. */
 const cheapest = (slot, f = () => true) => ITEMS.filter(i => i.slot === slot && i.price > 0 && f(i)).sort((a, b) => a.price - b.price)[0] || null;
-/** Hediyeler: en ucuz eldiven, en ucuz gerçek kask. */
-export const GIFTS = { gloves: cheapest('gloves', i => i.style !== 'none'), helmet: cheapest('helmet', i => i.style !== 'none' && i.guard > 0) };
+/** Hediyeler: eldiven ve ilk koruyan kask. Başlangıç takımının turuncusu: takılınca arkadan bakan kamerada da görünür. */
+export const GIFTS = { gloves: byId.gl_kor, helmet: byId.he_yarim_kor };
 
 /** Alışveriş sırası: hemen yeni bir bisiklet, sonra koruma, sonra büyük bisikletler. has(d): bu işi gören bir parça zaten alınmış mı. */
 const has = (slot, f) => d => d.owned.some(id => byId[id]?.slot === slot && f(byId[id]));

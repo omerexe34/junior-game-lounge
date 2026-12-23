@@ -28,8 +28,8 @@ const KIT = {
 };
 const B = (id, name, price, type, desc, stats, geo, colors, level = 1) => ({ slot: 'bike', id, name, price, type, desc, stats, geo, colors, kit: KIT[id], level });
 export const ITEMS = [
-  B('marti', 'Martı 27,5', 0, 'Patika hardtail', 'Amcaoğlundan kalma. Eski ama merdivene de girer, kaldırıma da.',
-    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.352, wheelbase: 1.15, hta: 67, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.02, stem: 0.05 }, { frame: '#2f6f9e', accent: '#f1ece0', fork: '#2a2d31' }),
+  B('marti', 'Martı 27,5', 0, 'Patika hardtail', 'İlk göz ağrın. Merdivene de girer, kaldırıma da.',
+    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.352, wheelbase: 1.15, hta: 67, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.02, stem: 0.05 }, { frame: '#1e7fd0', accent: '#fbf7ee', fork: '#2a2d31' }),
   B('yoruk', 'Yörük 29', 6500, 'Dağ hardtail', 'Arkası sert, önü 150 mm. Yaylaya çıkar, inerken de arkasına bakmaz.',
     { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.03, stem: 0.04 }, { frame: '#8a2331', accent: '#efe2c6', fork: '#17181b' }),
   B('keci', 'Keçi DJ', 8500, 'Dirt jump', 'Kısa, hafif, inatçı. Barspin ve tailwhip için doğmuş.',
@@ -69,8 +69,8 @@ export const ITEMS = [
   { slot: 'brakes', id: 'br_h4', name: 'Lodos 4 piston', kisa: '4 piston', price: 4800, desc: 'Uzun inişlerde ısınmaz.', stop: 85, style: 'hyd4', rotor: 0.203, color: '#c7922e', level: 4 },
   { slot: 'brakes', id: 'br_pro', name: 'Karayel Pro', kisa: 'Yarış', price: 9500, desc: 'Yarış freni. 220 mm rotor, dibine kadar fren.', stop: 100, style: 'hyd4', rotor: 0.22, color: '#c9352b', level: 7 },
 
-  { slot: 'tires', id: 'ti_std', name: 'Şehir dişlisi', kisa: 'Şehir', price: 0, desc: 'Asfaltta hızlı, toprakta kaygan.', grip: 50, roll: 70, knob: 0.35, wall: '#1a1a1a' },
-  { slot: 'tires', id: 'ti_kaldirim', name: 'Kaldırım 2.3', kisa: 'Sokak 2.3', price: 900, desc: 'Sık dişli, krem yanaklı. Betonda uçar, çamurda ağlar.', grip: 58, roll: 80, knob: 0.2, wall: '#c6a274' },
+  { slot: 'tires', id: 'ti_std', name: 'Şehir dişlisi', kisa: 'Şehir', price: 0, desc: 'Asfaltta hızlı, toprakta kaygan.', grip: 50, roll: 70, knob: 0.35, wall: '#b5824f' },
+  { slot: 'tires', id: 'ti_kaldirim', name: 'Kaldırım 2.3', kisa: 'Sokak 2.3', price: 900, desc: 'Sık dişli, krem yanaklı. Betonda uçar, çamurda ağlar.', grip: 58, roll: 80, knob: 0.2, wall: '#e0cfa9' },
   { slot: 'tires', id: 'ti_dirt', name: 'Sırt 2.4', kisa: 'Dağ 2.4', price: 1200, desc: 'Her zemine uyar.', grip: 68, roll: 62, knob: 0.65, wall: '#1a1a1a' },
   { slot: 'tires', id: 'ti_dh', name: 'Pençe DH 2.5', kisa: 'DH 2.5', price: 3200, desc: 'Toprağı ısırır.', grip: 90, roll: 52, knob: 1, wall: '#1a1a1a', level: 3 },
   { slot: 'tires', id: 'ti_tan', name: 'Pençe Tan 2.5', kisa: 'DH 2.5', price: 4000, desc: 'Krem yanaklı, yumuşak hamur.', grip: 95, roll: 56, knob: 1, wall: '#b8926a', level: 5 },
@@ -85,11 +85,13 @@ export const ITEMS = [
 
   // hat: 'cap' siperli şapka (yoksa bere). motif: kask deseni 'dalga' | 'simsek' | 'yaris' (yoksa düz kuşak); brand: yandaki yazı
   // style: 'none' başı açık + bere/şapka, 'half' yarım kask, 'full' full face; guard: düşme toleransı katkısı
+  { slot: 'helmet', id: 'he_mahalle', name: 'Mahalle kaskı', price: 0, desc: 'Evden bununla çıkılır.', style: 'half', guard: 0, colors: ['#f7f4ec', '#1747a6'] },
   { slot: 'helmet', id: 'he_bere', name: 'Bere', price: 0, desc: 'Annen görmesin.', style: 'none', guard: 0, colors: ['#33475b', '#e9e2d0'] },
   { slot: 'helmet', id: 'he_bere_kor', name: 'Balıkçı beresi', price: 120, desc: 'Sabah ayazı için.', style: 'none', guard: 0, colors: ['#c8502b', '#2a2d31'] },
   { slot: 'helmet', id: 'he_sapka', name: 'Siperli şapka', price: 180, desc: 'Güneşten korur, düşmekten değil.', style: 'none', hat: 'cap', guard: 0, colors: ['#1747a6', '#fbf7ee'] },
   { slot: 'helmet', id: 'he_sapka_siyah', name: 'Siyah şapka', price: 180, desc: 'Ustanın eski şapkası.', style: 'none', hat: 'cap', guard: 0, colors: ['#1f2125', '#d8a62a'] },
   { slot: 'helmet', id: 'he_yarim', name: 'Kabuk yarım kask', price: 700, desc: 'Hiç yoktan iyidir.', style: 'half', guard: 8, colors: ['#ece6d6', '#2a2d31'] },
+  { slot: 'helmet', id: 'he_yarim_kor', name: 'Kabuk yarım kask kor', price: 700, desc: 'Aynı kabuk, uzaktan seçilir.', style: 'half', guard: 8, colors: ['#ff6a1f', '#1c2a47'] },
   { slot: 'helmet', id: 'he_yarim_siyah', name: 'Kabuk yarım kask siyah', price: 850, desc: 'Kaldırım ekibinin kaskı.', style: 'half', guard: 9, colors: ['#1d2024', '#f0d02c'] },
   { slot: 'helmet', id: 'he_ff', name: 'Siper full face', price: 2600, desc: 'Çene korumalı ilk ciddi kask.', style: 'full', guard: 18, colors: ['#1d2024', '#d9532c'] },
   { slot: 'helmet', id: 'he_ff2', name: 'Siper full face beyaz', price: 2900, desc: 'Güneşte daha serin.', style: 'full', guard: 18, colors: ['#f2efe7', '#1773b8'] },
@@ -123,8 +125,9 @@ export const ITEMS = [
   { slot: 'pads', id: 'pa_sert', name: 'Sert diz + kaval', price: 1900, style: 'hard', guard: 12, colors: ['#1a1c1f', '#d9532c'] },
   { slot: 'pads', id: 'pa_beyaz', name: 'Sert diz + kaval beyaz', price: 2000, style: 'hard', guard: 12, colors: ['#efece3', '#1773b8'] },
 
-  // pattern: 'plain' | 'stripe' | 'fade' | 'block' | 'logo'; sleeve 'short'|'long'; print: göğüs yazısı, no: sırt numarası (yoksa JUNIOR / 34)
-  { slot: 'jersey', id: 'je_tisort', name: 'Eski tişört', price: 0, sleeve: 'short', pattern: 'plain', colors: ['#b9b3a4', '#8d8778'] },
+  // pattern: 'plain' | 'raglan' | 'stripe' | 'fade' | 'block' | 'logo'; sleeve 'short'|'long'; print: göğüs yazısı, no: sırt numarası (yoksa JUNIOR / 34)
+  // Oyuncu ekranda hep sırtından görünür: bedava forma da kasabanın taş ve sıva renklerinden (#b9b3a4 dolayı) uzak iki büyük renk taşır.
+  { slot: 'jersey', id: 'je_tisort', name: 'Junior tişört', price: 0, sleeve: 'short', pattern: 'raglan', no: '7', colors: ['#f7b718', '#1747a6'] },
   { slot: 'jersey', id: 'je_simit', name: 'Simitçi tişörtü', price: 250, sleeve: 'short', pattern: 'plain', print: ['TAZE', 'GEVREK'], colors: ['#f3ead6', '#c8502b'] },
   { slot: 'jersey', id: 'je_koyu', name: 'Siyah tişört', price: 250, sleeve: 'short', pattern: 'plain', print: ['USTA', 'BİSİKLET'], colors: ['#24262b', '#c9c2b0'] },
   { slot: 'jersey', id: 'je_cizgi', name: 'Denizci çizgili', price: 450, sleeve: 'long', pattern: 'stripe', colors: ['#f3efe4', '#1c3f73'] },
@@ -138,6 +141,7 @@ export const ITEMS = [
   { slot: 'jersey', id: 'je_junior', name: 'Junior takım forması', price: 2200, sleeve: 'long', pattern: 'logo', colors: ['#f2c230', '#17181a'], level: 3 },
   { slot: 'jersey', id: 'je_siyah', name: 'Gece forması', price: 1500, sleeve: 'long', pattern: 'logo', colors: ['#1a1c20', '#e9e2d0'] },
 
+  { slot: 'pants', id: 'pt_junior', name: 'Şeritli şort', price: 0, style: 'short', stripe: true, colors: ['#1c2a47', '#ff6a1f'] },
   { slot: 'pants', id: 'pt_kot', name: 'Kot', price: 0, style: 'jean', colors: ['#4a648a', '#384d6c'] },
   { slot: 'pants', id: 'pt_kot_siyah', name: 'Siyah kot', price: 350, style: 'jean', colors: ['#2e3036', '#1d1e22'] },
   { slot: 'pants', id: 'pt_sort', name: 'Bol şort', price: 500, style: 'short', colors: ['#54503f', '#3b382c'] },
@@ -154,7 +158,7 @@ export const ITEMS = [
   { slot: 'gloves', id: 'gl_beyaz', name: 'Beyaz eldiven', price: 400, style: 'glove', colors: ['#f0ede4', '#1773b8'] },
   { slot: 'gloves', id: 'gl_mavi', name: 'Turkuaz eldiven', price: 400, style: 'glove', colors: ['#12a0a8', '#17181a'] },
 
-  { slot: 'shoes', id: 'sh_spor', name: 'Eski spor ayakkabı', price: 0, grip: 40, colors: ['#d8d2c4', '#8a8371'] },
+  { slot: 'shoes', id: 'sh_spor', name: 'Spor ayakkabı', price: 0, grip: 40, colors: ['#e2481f', '#fbf3e2'] },
   { slot: 'shoes', id: 'sh_bez', name: 'Bez ayakkabı', price: 350, grip: 52, desc: 'Yaz boyu bunlarla.', colors: ['#c8502b', '#f4efe2'] },
   { slot: 'shoes', id: 'sh_flat', name: 'Düz taban', price: 900, grip: 70, desc: 'Pedala yapışır.', colors: ['#22252a', '#b98a55'] },
   { slot: 'shoes', id: 'sh_flat_deniz', name: 'Düz taban deniz', price: 1000, grip: 71, desc: 'Yapışkan taban, yeni renk.', colors: ['#1c6f8c', '#f0e6d0'] },
@@ -162,9 +166,9 @@ export const ITEMS = [
   { slot: 'shoes', id: 'sh_dh_beyaz', name: 'DH bilekli beyaz', price: 2300, grip: 90, desc: 'Temiz tutabilene.', colors: ['#ece8dd', '#1747a6'], level: 4 },
 ];
 export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
-export const DEFAULT_LOADOUT = { bike: 'marti', paint: 'p_orj', brakes: 'br_tel', tires: 'ti_std', rims: 'ri_siyah', helmet: 'he_bere', goggles: 'go_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_kot', gloves: 'gl_yok', shoes: 'sh_spor' };
-/** Vitrin ve test için tam donanım. */
-export const PRO_LOADOUT = { bike: 'kartal', paint: 'p_orj', brakes: 'br_h4', tires: 'ti_tan', rims: 'ri_siyah', helmet: 'he_dh', goggles: 'go_mavi', armor: 'ar_gogus', pads: 'pa_sert', jersey: 'je_korfez', pants: 'pt_dh', gloves: 'gl_kor', shoes: 'sh_dh' };
+export const DEFAULT_LOADOUT = { bike: 'marti', paint: 'p_orj', brakes: 'br_tel', tires: 'ti_std', rims: 'ri_siyah', helmet: 'he_mahalle', goggles: 'go_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
+/** Başlangıç ekranındaki sürücü ve test için tam donanım: tabelanın sarısı ve mavisi. */
+export const PRO_LOADOUT = { bike: 'kartal', paint: 'p_orj', brakes: 'br_h4', tires: 'ti_tan', rims: 'ri_siyah', helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
 
 /** l donanımında bisiklet id olunca takılacaklar: fabrika parçası, takılı olandan iyiyse (pahalıysa) bisikletle birlikte gelir. */
 export function withBike(l, id) {
