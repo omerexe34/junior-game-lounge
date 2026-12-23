@@ -106,10 +106,12 @@ Aynı dünya iki yoldan çizilir; hangisi olacağına `quality.level` karar veri
 - `world/swarm.js`: kitin binlerce küçük eşyası TEK çizim komutudur (köşeler veri dokusundan okunur). Sürü ağı `normal` özniteliğini duyurmak ZORUNDADIR: yoksa three bütün eşyayı düz yüzeyli boyar. `add` aynalanmış matris kabul etmez, aynalı parça ayrı biçim (`_b`) ister.
 
 ## Açılış
-Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve arazi, kasaba, dağ, birleştirme, canlılar, ön ısıtma. Ana çekirdeği boş tutmak için iki işçi çalışır:
-- `world/tex-worker.js`: bütün dokular (`prepareTextures`). `audio/bank-load.js`: ses bankası.
+Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve arazi, kasaba, dağ, birleştirme, canlılar, ön ısıtma. Ana iş parçacığı kimseyi beklemez, ağır hesap üç işçide sürer:
+- `world/tex-worker.js`: bütün dokular (`prepareTextures`). Malzemeler dokuları beklemeden kurulur, katman renkleri `world/layer-packs.js` tablosunda hazırdır (`tools/layer-packs.mjs` üretir); dokular gelince yerine oturur (`mats.ready`).
+- `world/terrain-worker.js`: telefon arazisinin ağları ve zemin haritası (`terrain-set.js`, `ground-bake.js`); `hm.ready` ile beklenir. İşçide çalışan dosyalar three'yi ÇAĞIRMAZ.
+- `audio/bank-load.js`: ses bankası.
 - `import kod from './x.js?isci'` dosyayı bağımlılıklarıyla yazı olarak getirir (`tools/build.mjs` `workers`); işçi bundan kurulur, ayrı dosya gerekmez. Node'da boş yazı gelir.
-- İşçi açılmaz ya da susarsa bekçi (doku 4 sn, ses 12 sn) işi ana iş parçacığına alır; oyun her durumda açılır.
+- İşçi açılmaz ya da susarsa bekçi (`core/worker.js` 4 sn, ses 12 sn) işi ana iş parçacığına alır; oyun her durumda açılır.
 - **Veri kutuları:** derleme, model paketlerini ve resimleri betiğe değil kendi `<script type="text/plain">` kutularına yazar (`tools/build.mjs` `crates`). `core/crate.js` kutuyu okur ve sayfadan siler. Betik 2 MB'ın altında ve düz ASCII kalır: 14 MB'lık yazı bellekte ayrıca durmaz. Kaynakta hiçbir şey değişmez, `import veri from './x.bin'` yazılır.
 - **Uzun iş dilimlenir** (`core/slice.js`): iş bir üreteçtir, yükleme `finish` ile bir kerede, oyun `advance` ile karede birkaç milisaniye sürer. Bisiklet ve sürücü böyle giyinir (`dressing`): yenisi hazır olana dek eskisi yerinde durur. Dükkân odası da oyun sürerken böyle hazırlanır.
 - `core/prewarm.js` bütün gölgelendiricileri ve tamponları yükleme çubuğunun ardında bir kez çizer. Oyun sırasında ilk kez görünen yeni bir malzeme takılma demektir: prewarm'a girmesini sağla, `tools/hitch.mjs` ile denetle.

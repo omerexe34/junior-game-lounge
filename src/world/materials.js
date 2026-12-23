@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { makeLeafCard, makeMacro, makeTexture, makeWater, releaseFields } from './textures.js';
+import { runWorker } from '../core/worker.js';
 import { patchLite } from './lite-chunks.js';
 import { GLSL_BEAM } from './lite-glsl.js';
 import { uberLite } from './lite-uber.js';
@@ -314,16 +315,7 @@ export const LAYERS = () => [...GROUND_LAYERS, ...MATERIAL_KEYS.filter(k => LOOK
  * dokuları beklemeden kurulur (katman renkleri layer-packs.js'te hazırdır), dokular gelince yerine oturur (mats.ready). İşçi açılamazsa null gelir, dokular o an üretilir.
  */
 export function prepareTextures({ level }) {
-  if (!PHONE_PATH || (level !== 'low' && level !== 'mid') || !workerCode || typeof Worker === 'undefined') return Promise.resolve(null);
-  return new Promise(done => {
-    let w = null, url = null, t = 0; const end = r => { clearTimeout(t); w?.terminate(); w = null; if (url) URL.revokeObjectURL(url); url = null; done(r); };
-    // Bekçi: işçi ses vermezse (sessizce engellenen blob, ölen süreç) dokular ana iş parçacığında üretilir. Ana parçacık o sırada meşgul olabilir; sıradaki ileti süre dolduktan sonra da bir tur beklenir.
-    const watch = ms => { clearTimeout(t); t = setTimeout(() => { t = setTimeout(() => end(null), 300); }, ms); };
-    try {
-      url = URL.createObjectURL(new Blob([workerCode], { type: 'text/javascript' })); w = new Worker(url); w.onmessage = e => (e.data === 'basladi' ? watch(25000) : end(e.data)); w.onerror = w.onmessageerror = e => { e.preventDefault?.(); end(null); };
-      w.postMessage({ S: side(level), names: LAYERS() }); watch(4000);
-    } catch { end(null); }
-  });
+  return PHONE_PATH && (level === 'low' || level === 'mid') ? runWorker(workerCode, { S: side(level), names: LAYERS() }) : Promise.resolve(null);
 }
 function createLite(quality, renderer, soon) {
   const mid = phone === 'mid', S = side(phone), m = {}, V3 = a => new THREE.Vector3(...a), names = LAYERS(), n = names.length, packs = names.map(k => { const v = LAYER_PACKS[S][k]; return { c0: v.slice(0, 3), c1: v.slice(3, 6), mean: v[6], avg: v.slice(7, 10), metres: v.slice(10) }; });

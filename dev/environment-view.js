@@ -18,7 +18,7 @@ export function props(batch, ground) {
 export default async function ({ THREE, scene, camera, renderer, view }) {
   const lv = window.__level || 'high', Q = { level: lv, shadows: lv !== 'low', shadowSize: lv === 'high' ? 2048 : 1024 }, t0 = performance.now(), mats = createMaterials(Q, renderer), t1 = performance.now(), env = createEnvironment({ scene, renderer, quality: Q }), t2 = performance.now(), ground = new Ground();
   const plans = []; for (const f of ['mountain', 'town']) try { plans.push(window.__plans?.[f]?.() || {}); } catch (e) { console.log('plan yok', f, e.message); }
-  buildTerrain({ scene, ground, mats, plans, quality: Q }); const t3 = performance.now(); console.log(`süre: malzeme ${t1 - t0 | 0}, çevre ${t2 - t1 | 0}, arazi ${t3 - t2 | 0} ms`);
+  await buildTerrain({ scene, ground, mats, plans, quality: Q }).ready; const t3 = performance.now(); console.log(`süre: malzeme ${t1 - t0 | 0}, çevre ${t2 - t1 | 0}, arazi ${t3 - t2 | 0} ms`);
   const batch = new Batch(); props(batch, ground); batch.flush(scene, mats);
   const y0 = 5.95, ball = new THREE.SphereGeometry(0.8, 32, 20); ball.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ball.attributes.position.count * 3).fill(1), 3));
   ['paint', 'metal', 'glass', 'plaster', 'rock', 'emissive'].forEach((k, i) => { const m = new THREE.Mesh(ball, k === 'paint' ? new THREE.MeshPhysicalMaterial({ color: '#c8502b', roughness: 0.3, clearcoat: 1 }) : mats[k]); m.position.set(-8 + i * 3, y0 + 0.8, 153); m.castShadow = m.receiveShadow = true; scene.add(m); });

@@ -18,7 +18,7 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
   const batch = new Batch({ low: 80, mid: 80 }[quality.level]), kit = createKit({ scene, batch, ground, quality: phonePath() ? { ...quality, shadows: true } : quality, mats }), /* telefonda eşya gölgesi güneş haritasına girer */ ctx = { scene, batch, ground, quality, mats, kit, plans };
   await tick(0.35, 'Merdivenler diziliyor'); const a = town.build(ctx);
   await tick(0.6, 'Parkur kazılıyor'); const b = mountain.build(ctx);
-  await tick(0.8, 'Boya kuruyor'); batch.flush(scene, mats, quality); kit.flush?.(); env.setLamps?.(kit.lamps); env.setWorld({ ground });
+  await tick(0.8, 'Boya kuruyor'); batch.flush(scene, mats, quality); kit.flush?.(); await land.ready; env.setLamps?.(kit.lamps); env.setWorld({ ground });
   const world = { env, mats, spawn: a.spawn, places: { ...b.places, ...a.places } };
   for (const k of LISTS) world[k] = [...(a[k] || []), ...(b[k] || [])];
   const shade = { pos: { x: 0, y: 0, z: 0 } }, kitView = {}; // kit gölge listesini oyuncunun değil, çizilecek güneş haritasının çevresinden toplar

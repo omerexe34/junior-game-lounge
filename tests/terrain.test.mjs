@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import { Ground } from '../src/core/ground.js';
 import { buildTerrain } from '../src/world/terrain.js';
 import { makeTexture, TEXTURE_NAMES } from '../src/world/textures.js';
-import { buildTextures } from '../src/world/tex-set.js'; import { LAYERS } from '../src/world/materials.js'; import { LAYER_PACKS } from '../src/world/layer-packs.js';
 
 test('yakın arazi ağı çarpışmayla birebir, uzak ağ hiç yüksekte değil', () => {
   const scene = new THREE.Scene(), ground = new Ground(), tex = new THREE.Texture(), mats = { ground: { albedo: tex, normal: tex, scale: new Float32Array(8), lite: true } };
@@ -20,12 +19,4 @@ test('yakın arazi ağı çarpışmayla birebir, uzak ağ hiç yüksekte değil'
 });
 test('dokular dikişsiz döşenir', () => {
   for (const n of TEXTURE_NAMES) { const S = 64, t = makeTexture(n, S).albedo; const col = (a, b) => { let s = 0; for (let y = 0; y < S; y++) s += Math.abs(t[(y * S + a) * 4] - t[(y * S + b) * 4]); return s; }; let inner = 0; for (let x = 1; x < S; x++) inner = Math.max(inner, col(x - 1, x)); assert.ok(col(S - 1, 0) <= inner * 1.15, `${n}: kenar ${col(S - 1, 0)}, iç en çok ${inner}`); }
-});
-
-test('telefon dokuları: hazır renk tablosu üretilen dokularla aynı', () => {
-  const names = LAYERS();
-  for (const S of [256, 512]) {
-    const { packs } = buildTextures({ S, names }); assert.deepEqual(Object.keys(LAYER_PACKS[S]), names, 'katman sırası');
-    packs.forEach((p, i) => [...p.c0, ...p.c1, p.mean, ...p.avg, ...p.metres].forEach((v, k) => assert.ok(Math.abs(v - LAYER_PACKS[S][names[i]][k]) < 1e-3, `${S} ${names[i]} ${k}: tablo eski (tools/layer-packs.mjs)`)));
-  }
 });

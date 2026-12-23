@@ -149,14 +149,16 @@ export const OLIVE_ROAD = trace([[ess(-2, 65, -22, 54.4), 6], [line(-22, 54.4, -
 export const ROADS = [{ pts: ROAD, w: 6.6, mat: 'asphalt' }, { pts: PARK_ROAD, w: 5.6, mat: 'cobble' }, { pts: OLIVE_ROAD, w: 5.6, mat: 'cobble' }];
 export const CIRCLES = [{ x: -50, z: 162, r: 8 }, { x: 0, z: -92, r: 8 }]; // dönüş cepleri
 const SEGS = Float64Array.from(ROADS.flatMap(({ pts, w }) => pts.slice(1).flatMap((b, i) => { const a = pts[i], dx = b.x - a.x, dz = b.z - a.z; return [a.x, a.z, dx, dz, 1 / (dx * dx + dz * dz), w / 2]; })));
-/** En yakın yol kenarına uzaklık (yolun içinde eksi). Kurulumda yüz binlerce kez sorulur: önce parçanın kutusuna bakılır. */
+const segDist = (i, x, z) => { const px = x - SEGS[i], pz = z - SEGS[i + 1], dx = SEGS[i + 2], dz = SEGS[i + 3]; let t = (px * dx + pz * dz) * SEGS[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const qx = px - dx * t, qz = pz - dz * t; return Math.sqrt(qx * qx + qz * qz) - SEGS[i + 5]; };
+/** 8 m'lik hücrenin herhangi bir noktasına en yakın olabilecek yol parçaları: merkeze en yakın olandan en çok bir köşegen (11,4 m) uzaktakiler. İlk soruda bulunur. */
+const near = new Map(), nearSegs = (x, z) => {
+  const i = Math.floor(x / 8), j = Math.floor(z / 8), k = i * 65536 + j; let c = near.get(k); if (c) return c; const D = []; let best = 1e9;
+  for (let q = 0; q < SEGS.length; q += 6) { const d = segDist(q, i * 8 + 4, j * 8 + 4); D.push(d); if (d < best) best = d; }
+  c = []; D.forEach((d, q) => { if (d < best + 11.4) c.push(q * 6); }); near.set(k, c); return c;
+};
+/** En yakın yol kenarına uzaklık (yolun içinde eksi). Kurulumda yüz binlerce kez sorulur. */
 export function roadDist(x, z) {
-  let best = 1e9;
-  for (let i = 0; i < SEGS.length; i += 6) {
-    const px = x - SEGS[i], pz = z - SEGS[i + 1], dx = SEGS[i + 2], dz = SEGS[i + 3], hw = SEGS[i + 5], lim = best + hw;
-    const ox = dx > 0 ? (px < 0 ? -px : px - dx) : (px > 0 ? px : dx - px); if (ox >= lim) continue; const oz = dz > 0 ? (pz < 0 ? -pz : pz - dz) : (pz > 0 ? pz : dz - pz); if (oz >= lim) continue;
-    let t = (px * dx + pz * dz) * SEGS[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const qx = px - dx * t, qz = pz - dz * t, d = Math.sqrt(qx * qx + qz * qz) - hw; if (d < best) best = d;
-  }
+  let best = 1e9; for (const i of nearSegs(x, z)) { const d = segDist(i, x, z); if (d < best) best = d; }
   for (const c of CIRCLES) best = Math.min(best, Math.hypot(x - c.x, z - c.z) - c.r);
   return best;
 }

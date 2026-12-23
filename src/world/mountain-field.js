@@ -99,7 +99,7 @@ export const nearTrail = (x, z) => mountainField().D[fieldIndex(x, z)] ?? 40;
 export function fieldPlan() {
   const f = mountainField(), own = zones.map(z => ({ x0: z.x0, x1: z.x1, z0: z.z0, z1: z.z1 }));
   return {
-    mods: own.map(bounds => ({ bounds, fn: (x, z, y) => { const h = f.H[fieldIndex(x, z)]; return Number.isNaN(h) ? y : h; } })),
+    mods: own.map(bounds => ({ bounds, own: (x, z) => f.H[fieldIndex(x, z)], fn: (x, z, y) => { const h = f.H[fieldIndex(x, z)]; return Number.isNaN(h) ? y : h; } })),
     surfaces: own.map(bounds => ({ bounds, fn: (x, z) => MATS[f.M[fieldIndex(x, z)]] || null })),
     avoid: [(x, z) => inside(BOUNDS, x, z) && (f.D[fieldIndex(x, z)] < 1.8 || f.M[fieldIndex(x, z)] === 3)],
   };

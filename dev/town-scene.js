@@ -8,7 +8,7 @@ import { createKit } from '../src/world/kit.js';
 /** Yalnız kasaba sahnesi: gerçek malzeme ve arazi, basit gökyüzü. makeKit verilirse gerçek kit. */
 export async function townScene({ scene, renderer, makeKit = createKit, quality = { level: 'mid', shadows: true, shadowSize: 2048, dpr: 1, foliage: 0.7, far: 700 }, shadowBox = 90, focus = [0, 20, 40] }) {
   scene.background = new THREE.Color('#bfe0ee'); scene.fog = new THREE.Fog('#cfe3e6', 180, 900);
-  const mats = createMaterials(quality, renderer), ground = new Ground(), plans = [town.plan()]; buildTerrain({ scene, ground, mats, plans, quality });
+  const mats = createMaterials(quality, renderer), ground = new Ground(), plans = [town.plan()]; await buildTerrain({ scene, ground, mats, plans, quality }).ready;
   const batch = new Batch(), kit = makeKit({ scene, batch, ground, quality, mats }), t0 = performance.now(), out = town.build({ scene, batch, ground, quality, mats, kit, plans });
   batch.flush(scene, mats); kit.flush?.(); console.log('[info] kasaba kurulumu ms', Math.round(performance.now() - t0), JSON.stringify(kit.stats));
   scene.add(new THREE.HemisphereLight('#dff0ff', '#b59a78', 1.3)); const sun = new THREE.DirectionalLight('#ffe9c4', 3.4); sun.position.set(focus[0] - 90, focus[1] + 110, focus[2] + 100); sun.target.position.set(...focus); scene.add(sun, sun.target);

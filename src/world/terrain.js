@@ -3,8 +3,8 @@ import { fbm2, smooth } from '../core/math.js';
 import { BOUNDS, baseHeight } from './layout.js';
 import { LodSet } from './lod.js';
 import { GROUND_LAYERS, SHARED, dataTexture, worldMaterial } from './materials.js';
-import { outsidePaint } from './lite-ground.js';
-import { phoneGround, phoneTerrain } from './lite-terrain.js';
+import { outsidePaint } from './ground-bake.js';
+import { phoneTerrain } from './lite-terrain.js';
 import { tile } from './lod-tiles.js';
 import { rtin } from './rtin.js';
 /**
@@ -23,16 +23,16 @@ const LAYER_OF = {
 export function buildTerrain({ scene, ground, mats, plans, quality = {} }) {
   const nx = (BOUNDS.x1 - BOUNDS.x0) / CELL + 1, nz = (BOUNDS.z1 - BOUNDS.z0) / CELL + 1, data = new Float32Array(nx * nz);
   const mods = plans.flatMap(p => p.mods || []), surf = plans.flatMap(p => p.surfaces || []);
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = BOUNDS.x0 + i * CELL, z = BOUNDS.z0 + j * CELL; let y = baseHeight(x, z); for (const m of mods) if (inB(m.bounds, x, z)) y = m.fn(x, z, y); data[j * nx + i] = y; }
-  const matAt = (x, z) => { for (let k = surf.length - 1; k >= 0; k--) if (inB(surf[k].bounds, x, z)) { const m = surf[k].fn(x, z); if (m) return m; } return z > 176 + (fbm2(x * 0.09 + 7, z * 0.09, 3) - 0.5) * 9 ? 'sand' : 'grass'; };
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = BOUNDS.x0 + i * CELL, z = BOUNDS.z0 + j * CELL; let y = NaN; for (const m of mods) if (m.own && inB(m.bounds, x, z)) y = m.own(x, z); if (Number.isNaN(y)) y = baseHeight(x, z); for (const m of mods) if (inB(m.bounds, x, z)) y = m.fn(x, z, y); data[j * nx + i] = y; } // own: doğal zemini zaten hesaba katmış hazır yükseklik
+  const matAt = (x, z) => { for (let k = surf.length - 1; k >= 0; k--) if (inB(surf[k].bounds, x, z)) { const m = surf[k].fn(x, z); if (m) return m; } return z > 180.5 || (z > 171.5 && z > 176 + (fbm2(x * 0.09 + 7, z * 0.09, 3) - 0.5) * 9) ? 'sand' : 'grass'; };
   const hm = { x0: BOUNDS.x0, z0: BOUNDS.z0, cell: CELL, nx, nz, data }; ground.setHeightmap(hm, matAt);
 
   const names = new Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) names[j * nx + i] = matAt(BOUNDS.x0 + i * CELL, BOUNDS.z0 + j * CELL);
   const root = new THREE.Group(), lod = new LodSet(), G = mats.ground; root.name = 'arazi'; shareHeights(hm, G.phone ? G.macro : null); hm.lod = lod;
   if (G.phone) { // telefon yolu: zemin haritası ve karolu ağlar (lite-terrain.js)
     const all = Object.keys(LAYER_OF), kinds = all.map(k => { const [layer, hex, gain = 1] = LAYER_OF[k], c = new THREE.Color(hex); return { layer: GROUND_LAYERS.indexOf(layer), tint: [c.r * gain, c.g * gain, c.b * gain] }; });
-    const g = phoneGround({ hm, ground: G, kinds, map: kindMap(names, matAt, nx, nz, n => Math.max(0, all.indexOf(n))) }); phoneTerrain({ hm, g, root, scene, level: quality.level });
-    root.add(outskirts(hm, g.material, lod, g.ink, scene)); scene.add(root); return hm;
+    const g = phoneTerrain({ hm, ground: G, kinds, map: kindMap(names, matAt, nx, nz, n => Math.max(0, all.indexOf(n))), root, scene, level: quality.level });
+    root.add(outskirts(hm, g.material, lod, g.ink, scene)); scene.add(root); hm.ready = g.ready; return hm; // ready: ağlar ayrı işçide örülür, dünya çizilmeden önce beklenir
   }
   const material = terrainMaterial(mats, splatMaps(names, matAt, nx, nz), quality);
   const at = (a, b) => data[(b < 0 ? 0 : b >= nz ? nz - 1 : b) * nx + (a < 0 ? 0 : a >= nx ? nx - 1 : a)], tints = new Map(Object.entries(LAYER_OF).map(([k, v]) => { const c = new THREE.Color(v[1]).multiplyScalar(v[2] || 1); return [k, c]; }));
@@ -95,10 +95,10 @@ function shareHeights(hm, macro) {
 
 /** 1 m çözünürlüklü malzeme haritası; id: malzeme adı → numara. Yalnız malzemenin değiştiği hücreler ayrıntılı örneklenir. */
 function kindMap(names, matAt, nx, nz, id) {
-  const W = (nx - 1) * 2, H = (nz - 1) * 2, idx = new Uint8Array(W * H);
+  const W = (nx - 1) * 2, H = (nz - 1) * 2, idx = new Uint8Array(W * H), at = Uint8Array.from(names, id);
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    const n = names[j * nx + i], same = n === names[j * nx + i + 1] && n === names[(j + 1) * nx + i] && n === names[(j + 1) * nx + i + 1];
-    for (let q = 0; q < 2; q++) for (let p = 0; p < 2; p++) idx[(j * 2 + q) * W + i * 2 + p] = id(same ? n : matAt(BOUNDS.x0 + i * CELL + p + 0.5, BOUNDS.z0 + j * CELL + q + 0.5));
+    const k = j * nx + i, n = names[k], o = j * 2 * W + i * 2; if (n === names[k + 1] && n === names[k + nx] && n === names[k + nx + 1]) { idx[o] = idx[o + 1] = idx[o + W] = idx[o + W + 1] = at[k]; continue; }
+    for (let q = 0; q < 2; q++) for (let p = 0; p < 2; p++) idx[o + q * W + p] = id(matAt(BOUNDS.x0 + i * CELL + p + 0.5, BOUNDS.z0 + j * CELL + q + 0.5));
   }
   return { W, H, idx };
 }

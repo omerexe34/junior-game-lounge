@@ -26,16 +26,20 @@ export function createWalker(ground, radius = 0.6, lift = 0.45) {
   const coverTop = (x, z, y) => { let top = y + 14; for (let k = 0; k < 10; k++) { const t = ground.height(x, z, top, o); if (t <= y || !o.solid) return null; if (o.solid.tag === 'yol') return t; top = Math.min(t, (o.solid.y0 ?? t) + 0.01) - 0.02; } return null; };
   const idx = (x, z) => (Math.round(z) - Z0) * W + Math.round(x) - X0;
   const near = p => { for (let r = 0; r < 7; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r) { const i = idx(p[0] + a, p[1] + b); if (cell(i)) return i; } return -1; };
+  // A* defterleri düz dizidir ve bütün aramalar paylaşır: açılışta on binlerce küçük nesne kurulmasın. Yığın: hk öncelik, hv hücre
+  const cost = new Float64Array(W * D), from = new Int32Array(W * D), DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1], hk = [], hv = [];
+  const swap = (a, b) => { const k = hk[a], v = hv[a]; hk[a] = hk[b]; hv[a] = hv[b]; hk[b] = k; hv[b] = v; };
   function route(a, b) {
-    const s = near(a), g = near(b); if (s < 0 || g < 0) return null; const gx = g % W, gz = Math.floor(g / W), cost = new Map([[s, 0]]), from = new Map(), heap = [[0, s]], h = i => Math.hypot(i % W - gx, Math.floor(i / W) - gz);
-    while (heap.length) {
-      const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; for (let i = 0; ;) { let m = i, l = 2 * i + 1; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (++l < heap.length && heap[l][0] < heap[m][0]) m = l; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m; } }
-      const i = top[1]; if (i === g) { const out = [i]; for (let p = i; from.has(p);) out.push(p = from.get(p)); return out.reverse().map(p => ({ x: X0 + p % W, y: hy[p], z: Z0 + Math.floor(p / W) })); }
-      const ci = cost.get(i); if (top[0] > ci + h(i) + 1e-3) continue;
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-        const x = i % W + dx, z = Math.floor(i / W) + dz; if (x < 0 || x >= W || z < 0 || z >= D) continue; const j = z * W + x; if (!cell(j) || Math.abs(hy[j] - hy[i]) > 0.62 * Math.hypot(dx, dz)) continue;
-        if (dx && dz && !(cell(i + dx) && cell(i + dz * W))) continue; const n = ci + Math.hypot(dx, dz) + Math.abs(hy[j] - hy[i]);
-        if (n < (cost.get(j) ?? 1e9)) { cost.set(j, n); from.set(j, i); heap.push([n + h(j), j]); for (let k = heap.length - 1; k;) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } }
+    const s = near(a), g = near(b); if (s < 0 || g < 0) return null; const gx = g % W, gz = Math.floor(g / W), h = i => Math.hypot(i % W - gx, Math.floor(i / W) - gz);
+    cost.fill(1e9); from.fill(-1); cost[s] = 0; hk.length = hv.length = 0; hk.push(0); hv.push(s);
+    while (hk.length) {
+      const top = hk[0], i = hv[0], lk = hk.pop(), lv = hv.pop(), N = hk.length; if (N) { hk[0] = lk; hv[0] = lv; for (let q = 0; ;) { let m = q, l = 2 * q + 1; if (l < N && hk[l] < hk[m]) m = l; if (++l < N && hk[l] < hk[m]) m = l; if (m === q) break; swap(q, m); q = m; } }
+      if (i === g) { const out = []; for (let p = i; p >= 0; p = from[p]) out.push({ x: X0 + p % W, y: hy[p], z: Z0 + Math.floor(p / W) }); return out.reverse(); }
+      const ci = cost[i], ix = i % W, iz = Math.floor(i / W); if (top > ci + h(i) + 1e-3) continue;
+      for (let d = 0; d < 8; d++) {
+        const dx = DX[d], dz = DZ[d], x = ix + dx, z = iz + dz, len = d < 4 ? 1 : Math.SQRT2; if (x < 0 || x >= W || z < 0 || z >= D) continue; const j = z * W + x; if (!cell(j) || Math.abs(hy[j] - hy[i]) > 0.62 * len) continue;
+        if (d > 3 && !(cell(i + dx) && cell(i + dz * W))) continue; const n = ci + len + Math.abs(hy[j] - hy[i]);
+        if (n < cost[j]) { cost[j] = n; from[j] = i; hk.push(n + h(j)); hv.push(j); for (let k = hk.length - 1; k;) { const p = (k - 1) >> 1; if (hk[p] <= hk[k]) break; swap(p, k); k = p; } }
       }
     }
     return null;
