@@ -83,21 +83,34 @@ export class Rig {
   }
 }
 
+/** Gece sokak lambasının sıcak ışığı köşede hesaplanır: haritanın eğimi lambanın yönünü, düşüş eğrisi uzaklığını verir (environment.js lampMap ve lampAt ile aynı). */
+const LAMP_VERTEX = `  if (uNight > .01) {
+    vec2 lq = (vJfW.xz - uHeightBox.xy) * uHeightBox.zw, le = 1.7 * uHeightBox.zw; vec4 l0 = textureLod(uLamps, lq, 0.);
+    if (l0.r > .004) {
+      float lh = l0.g * 200. - vJfW.y, lf = 12.5 * (.5 + sin(asin(clamp(1. - 2.17 * l0.r, -1., 1.)) / 3.));
+      vec2 lg = vec2(textureLod(uLamps, lq + vec2(le.x, 0.), 0.).r - textureLod(uLamps, lq - vec2(le.x, 0.), 0.).r, textureLod(uLamps, lq + vec2(0., le.y), 0.).r - textureLod(uLamps, lq - vec2(0., le.y), 0.).r);
+      vec3 ld = normalize(vec3(lg / max(length(lg), 1e-4) * lf, lh).xzy);
+      vLamp = vec3(2., 1.08, .42) * (l0.r * uNight * smoothstep(9.5, 2., lh) * smoothstep(-1.6, .2, lh) * (.2 + .8 * max(dot(normalize(objectNormal), ld) * .72 + .28, 0.)));
+    }
+  }`;
+
 /** Köşe rengi (karekök kodlu) + aFx (parlaklık, doku payı, gece ışıması, renk çarpanı 1..8). map: kasabalıların dokusu; dokusuzlar da aynı gölgelendiriciyi kullanır. Sis, dünya malzemeleriyle aynı ufuk rengidir. */
 export function lifeMaterial(map = null) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map }); m.name = 'canli'; m.defines = { ...m.defines, JF_WORLD: '' };
   m.onBeforeCompile = s => {
-    for (const k of ['uHorizon', 'uGlow', 'uGlowK', 'uSunFlat', 'uNight']) s.uniforms[k] = SHARED[k];
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFx; varying vec4 vFx; varying vec3 vJfW;')
-      .replace('#include <color_vertex>', 'vFx = aFx; vColor = vec4(color.rgb * color.rgb * (1.0 + 7.0 * aFx.w), 1.0);').replace('#include <project_vertex>', '#include <project_vertex>\n  vJfW = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+    for (const k of ['uHorizon', 'uGlow', 'uGlowK', 'uSunFlat', 'uNight', 'uLamps', 'uHeightBox']) s.uniforms[k] = SHARED[k];
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aFx; varying vec4 vFx; varying vec3 vJfW, vLamp; uniform highp sampler2D uLamps; uniform highp vec4 uHeightBox; uniform float uNight;`)
+      .replace('#include <color_vertex>', 'vFx = aFx; vColor = vec4(color.rgb * color.rgb * (1.0 + 7.0 * aFx.w), 1.0);').replace('#include <project_vertex>', `#include <project_vertex>
+  vJfW = (modelMatrix * vec4(transformed, 1.0)).xyz; vLamp = vec3(0.);
+${LAMP_VERTEX}`)
       // Köşe başına en çok iki kemik vardır: üç.js'in dört kemiklik okuması (16 doku erişimi) yerine çoğu köşede 4, eklemde 8 erişim
       .replace('#include <skinbase_vertex>', 'mat4 jfBone = getBoneMatrix( skinIndex.x ); if ( skinWeight.y > 0. ) jfBone = jfBone * skinWeight.x + getBoneMatrix( skinIndex.y ) * skinWeight.y;')
       .replace('#include <skinnormal_vertex>', 'objectNormal = mat3( jfBone ) * objectNormal;').replace('#include <skinning_vertex>', 'transformed = ( jfBone * vec4( transformed, 1. ) ).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFx; varying vec3 vJfW; uniform float uNight;\n' + GLSL_HORIZON)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFx; varying vec3 vJfW, vLamp; uniform float uNight;\n' + GLSL_HORIZON)
       .replace('#include <map_fragment>', '#ifdef USE_MAP\n  diffuseColor.rgb *= mix(vec3(1.0), texture2D(map, vMapUv).rgb, vFx.y);\n#endif')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.95, 0.14, vFx.x);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vFx.z * (0.1 + 1.6 * uNight);');
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.95, 0.14, vFx.x);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vFx.z * (0.1 + 1.6 * uNight) + diffuseColor.rgb * vLamp;');
   };
-  m.customProgramCacheKey = () => 'canli3'; return m;
+  m.customProgramCacheKey = () => 'canli4'; return m;
 }
 
 // ---- kemik matematiği: Float32Array içinde sütun öncelikli 4x4. Girdiler dizilerden okunur: işleve verilen her ondalık sayı çöp üretirdi.

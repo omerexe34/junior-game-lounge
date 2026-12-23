@@ -47,3 +47,9 @@ test('paket açıcı: sıkıştırılmış öbekten sonra gelen ham öbek', () =
   const raw = Uint8Array.from(A); for (const strategy of [constants.Z_DEFAULT_STRATEGY, constants.Z_FIXED, constants.Z_HUFFMAN_ONLY]) for (const level of [1, 6, 9]) { const z = deflateRawSync(raw, { level, strategy, memLevel: 4 }); assert.deepEqual(Buffer.compare(Buffer.from(inflate(z, raw.length)), Buffer.from(raw)), 0, `seviye ${level} yöntem ${strategy}`); }
   assert.equal(inflate(deflateRawSync(raw), 0).length, raw.length);
 });
+
+test('lamba ışığı: harita işlemcide de aynı okunur, yalnız dünya çizilirken açıktır', async () => {
+  const { LAMP, lampOn, lampOff } = await import('../src/models/lamp-light.js'), { PerspectiveCamera } = await import('three'), cam = new PerspectiveCamera(); cam.position.set(0, 0, 5); cam.updateMatrixWorld();
+  const env = { lampAt: (x, y, z, o) => o.set(0.6, 0.8, 0, 0.7) }; lampOn(env, { x: 1, y: 2, z: 3 }, cam); assert.ok(Math.abs(LAMP.value.w - 0.7) < 1e-6 && Math.abs(LAMP.value.x - 0.6) < 1e-6 && Math.abs(LAMP.value.y - 0.8) < 1e-6); lampOff(); assert.equal(LAMP.value.w, 0);
+  lampOn({ lampAt: (x, y, z, o) => o.set(0, 1, 0, 0) }, { x: 0, y: 0, z: 0 }, cam); assert.equal(LAMP.value.w, 0);
+});

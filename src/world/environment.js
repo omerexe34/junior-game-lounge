@@ -252,6 +252,15 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
     drawSun(view) { const p = view?.player?.pos || view?.camera?.position; if (p) maps?.step(p); },
     /** Sokak lambaları [{x,y,z}] (kit.lamps): gece zeminde ışık havuzu ve lamba çevresinde hale. Dünya kurulduktan sonra bir kez çağrılır. */
     setLamps(list) { const old = S.uLamps.value; S.uLamps.value = lampMap(list); old?.dispose(); if (halo) { root.remove(halo); halo.geometry.dispose(); halo.material.dispose(); } root.add(halo = lampHalos(list, U)); halo.visible = night > 0.02; },
+    /** Bir noktadaki lamba ışığı: out.xyz lambaya doğru birim yön, out.w güç 0..1 (gündüz 0). Oyuncunun ağları bununla aydınlanır (models/lamp-light.js). */
+    lampAt(x, y, z, out) {
+      out.set(0, 1, 0, 0); const t = S.uLamps.value?.image, b = S.uHeightBox.value; if (night < 0.01 || !t || t.width < 2) return out;
+      const W = t.width, H = t.height, d = t.data, u = (x - b.x) * b.z * W - 0.5, v = (z - b.y) * b.w * H - 0.5, i = Math.floor(u), j = Math.floor(v); if (i < 1 || j < 1 || i > W - 3 || j > H - 3) return out;
+      const at = (a, c) => d[((j + c) * W + i + a) * 4] / 255, p = u - i, q = v - j, r = lerp(lerp(at(0, 0), at(1, 0), p), lerp(at(0, 1), at(1, 1), p), q); if (r < 0.004) return out;
+      const h = d[((q > 0.5 ? j + 1 : j) * W + (p > 0.5 ? i + 1 : i)) * 4 + 1] / 255 * 200 - y, gx = lerp(at(1, 0) + at(2, 0) - at(-1, 0) - at(0, 0), at(1, 1) + at(2, 1) - at(-1, 1) - at(0, 1), q) * b.z * W, gz = lerp(at(0, 1) + at(0, 2) - at(0, -1) - at(0, 0), at(1, 1) + at(1, 2) - at(1, -1) - at(1, 0), p) * b.w * H;
+      const g = Math.hypot(gx, gz) || 1, far = 12.5 * (0.5 + Math.sin(Math.asin(clamp(1 - 2 * r / 0.92, -1, 1)) / 3)), l = Math.hypot(far, h) || 1; // lampMap'in düşüş eğrisinin tersi: lambaya yatay uzaklık
+      return out.set(gx / g * far / l, h / l, gz / g * far / l, r * night * smooth(9.5, 2, h) * smooth(-1.6, 0.2, h));
+    },
     update(dt, view) {
       S.uTime.value = (S.uTime.value + dt) % 7200; U.uCloudT.value += dt; lit?.update(); baker?.step();
       if (flow) { hour = (hour + dt / SECONDS_PER_HOUR * (night > 0.95 ? 4 : 1)) % 24; if (Math.abs(hour - applied) > 0.004) applyHour(); }

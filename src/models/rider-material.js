@@ -5,11 +5,12 @@
  */
 import { MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RGBADepthPacking, Vector4 } from 'three';
 import { DUR, SCALE } from './rider-build.js';
+import { LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
 
 const PARS = `attribute vec4 aMix;
 vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }`;
 const REST = `vec3 transformed = position * ${SCALE.toFixed(1)};`;
-const AO = `
+const AO = `${LAMP_LIGHT}
 float mAo = vAo * vAo * .35 + vAo * .65; reflectedLight.indirectDiffuse *= mAo; reflectedLight.directDiffuse *= .72 + .28 * mAo; reflectedLight.directSpecular *= .5 + .5 * mAo;
 #ifdef USE_ENVMAP
 float so = computeSpecularOcclusion(saturate(dot(geometryNormal, geometryViewDir)), mAo, material.roughness); reflectedLight.indirectSpecular *= so;
@@ -22,25 +23,25 @@ clearcoatSpecularIndirect *= so;
 export function clothMaterial(map, normalMap, uWind = { value: new Vector4() }) {
   const m = new MeshStandardMaterial({ roughness: 0.86, metalness: 0, ...(map && { map, normalMap }) });
   m.onBeforeCompile = s => {
-    s.uniforms.uWind = uWind;
+    s.uniforms.uWind = uWind; s.uniforms.uLampHere = LAMP;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nattribute vec4 aDur; attribute vec4 aDurN; uniform vec4 uWind; varying float vAo;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(mix(octN(normal.xy), octN(aDurN.xy), uWind.w));')
       .replace('#include <begin_vertex>', `${REST} transformed += aDur.xyz * (${DUR.toFixed(5)} * uWind.w); vAo = aMix.y / 255.; vAo += (1. - vAo) * .7 * uWind.w; { float f = aMix.z / 255. * uWind.y; vec3 q = transformed; float w = sin(q.y * 31. + q.x * 17. - uWind.x * 1.0) * .6 + sin(q.y * 53. - q.z * 23. - uWind.x * 1.7 + 1.3) * .4; transformed += octN(normal.xy) * f * (w * .5 + .25); }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo; uniform vec4 uWind; float cav = 1.;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAo; uniform vec4 uWind; ${LAMP_PARS} float cav = 1.;`)
       .replace('#include <normal_fragment_maps>', `
 #ifdef USE_NORMALMAP_TANGENTSPACE
 vec3 nm = texture2D(normalMap, vNormalMapUv).xyz; vec3 mapN; mapN.xy = (nm.xy * 2. - 1.) * normalScale * (1. - .86 * uWind.w); mapN.z = sqrt(max(.04, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); cav = .45 + .55 * nm.z; cav += (1. - cav) * .9 * uWind.w; // kırışıklar sürüş duruşunundur: ayakta hafifler
-#endif`).replace('#include <aomap_fragment>', AO.replaceAll('vAo', '(vAo * cav)').replace('float mAo =', 'float mAo ='));
+#endif`).replace('#include <aomap_fragment>', AO.replaceAll('vAo', '(vAo * cav)'));
   };
   m.customProgramCacheKey = () => 'surucu-kumas'; m.userData.uWind = uWind; return m;
 }
 
 export function gearMaterial({ palette, art, skin, coat = true }) {
-  const U = { uPal: { value: palette.texture }, uArt: { value: art }, uSkin: { value: skin } }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.06 }) : new MeshStandardMaterial(); m.roughness = m.metalness = 1;
+  const U = { uPal: { value: palette.texture }, uArt: { value: art }, uSkin: { value: skin }, uLampHere: LAMP }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.06 }) : new MeshStandardMaterial(); m.roughness = m.metalness = 1;
   m.defines = { ...m.defines, ...(art ? { ART: '' } : {}), ...(skin ? { SKIN: '' } : {}) };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nflat varying float vMat; varying float vAo; varying vec2 vArt;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = octN(normal.xy);').replace('#include <begin_vertex>', `${REST} vMat = aMix.x; vAo = aMix.y / 255.; vArt = uv;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nflat varying float vMat; varying float vAo; varying vec2 vArt; uniform sampler2D uPal; uniform sampler2D uArt; uniform sampler2D uSkin; float mCoat;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nflat varying float vMat; varying float vAo; varying vec2 vArt; uniform sampler2D uPal; uniform sampler2D uArt; uniform sampler2D uSkin; ${LAMP_PARS} float mCoat;`)
       .replace('#include <map_fragment>', `
 int mi = int(vMat + .5); vec4 p0 = texelFetch(uPal, ivec2(mi, 0), 0), p1 = texelFetch(uPal, ivec2(mi, 1), 0), p2 = texelFetch(uPal, ivec2(mi, 2), 0); vec3 base = p0.rgb; mCoat = p1.y; float mRough = p0.a, mMetal = p1.x, kind = p1.z; vec2 dx = dFdx(vArt), dy = dFdy(vArt);
 if (kind > 5.5 || (kind > 2.5 && kind < 3.5)) {

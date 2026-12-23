@@ -25,6 +25,7 @@ import { createGuide } from './game/guide.js';
 import { createMissions } from './game/missions.js';
 import { createUI } from './ui/ui.js';
 import { createShowroom } from './ui/showroom.js';
+import { lampOn, lampOff } from './models/lamp-light.js';
 import { createAudio } from './audio/audio.js';
 
 const $ = s => document.querySelector(s), REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -186,7 +187,7 @@ async function boot() {
     ringT -= dt; if (ringT <= 0) { ringT = 0.4; keepPrograms(renderer); let z = '', br = 1e9; for (const q of world.zones) { const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z); if (d < q.r && q.r < br) { br = q.r; z = q.name; } } if (z && z !== zone && playing) { zone = z; bus.emit('zone', { name: z }); } }
     hud.mode = P.mode; hud.speed = Math.abs(P.speed) * 3.6; hud.grounded = P.grounded; hud.airborne = !!P.airborne; hud.airTime = P.airborne ? P.airTime : 0; hud.combo = tricks.combo; hud.live = tricks.liveText(); hud.money = store.data.money; hud.level = store.data.level; hud.xpK = store.xpK?.() ?? 0; hud.zone = zone; hud.prompt = playing && P.mode !== 'crash' ? missions.prompt(P) : null;
     hud.objective = missions.hud(); hud.blips = missions.blips(); hud.charge = P.charge; hud.camYaw = cam.yaw; hud.manual = P.manual; hud.canDismount = P.mode === 'walk' || (P.grounded && Math.abs(P.speed) < 3.5); hud.marker = marker; hud.fps = pacer.fps; hud.trial = trial; hud.hint = assist.hint; hud.stuck = P.stuck;
-    hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); audio.update(dt, { player: P, view, paused }); renderer.render(scene, camera);
+    hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); audio.update(dt, { player: P, view, paused }); lampOn(world.env, P.pos, camera); renderer.render(scene, camera); lampOff();
   }
   /** Dükkân odası ilk girişte kurulur. Gölgelendiricileri arka planda derlenirken son kare ekranda kalır, menü çalışır. */
   function openRoom() {
@@ -204,6 +205,6 @@ async function boot() {
   world.update(0.016, view); life.update(0.016, view); await life.ready; prewarm(renderer, scene, camera); keepPrograms(renderer); await step(1, 'Hazır'); drain(renderer.getContext()); renderer.render(scene, camera); await pacer.calibrate();
   ui.ready ? ui.ready() : ui.open('title'); $('#loading')?.remove(); requestAnimationFrame(loop);
   addEventListener('pagehide', () => { learn(); store.save(); }); try { window.claude?.hot?.snapshot?.(() => ({ save: store.data })); } catch (e) { console.warn('[anlık kayıt]', e); }
-  window.__game = { audio, cinema, avatar, assist, guide, pacer, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, map, quality, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return showroom; } };
+  window.__game = { lampOn, lampOff, audio, cinema, avatar, assist, guide, pacer, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, map, quality, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return showroom; } };
 }
 boot().catch(e => { console.error(e); const l = $('#load-text') || document.body; l.textContent = /webgl/i.test(e.message) ? 'Tarayıcın WebGL açamadı. Başka bir tarayıcı ya da güncel bir telefon dene.' : 'Oyun açılamadı: ' + e.message; });

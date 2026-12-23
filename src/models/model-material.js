@@ -6,6 +6,7 @@
 import { Color, DataTexture, FloatType, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NearestFilter, RGBADepthPacking, RGBAFormat, Vector4 } from 'three';
 import { SCALE } from './builder.js';
 import { SLICES } from './wheel.js';
+import { LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
 
 /** Kemik numaraları: 0..n-1 katı parçalar; sonrakiler köşede hesaplanan esnek parçalardır. */
 export const FLEX = { wrap: 200, slide: 201, chain: 202 };
@@ -43,14 +44,14 @@ export class Palette {
  * uniforms.uBone.value doğrudan bones*12 uzunlukta Float32Array'dir (satır düzeninde 3x4).
  */
 export function modelMaterial({ bones, palette, livery = null, tread = null, coat = true, flex = null }) {
-  const U = { uBone: { value: new Float32Array(bones * 12) }, uPal: { value: palette.texture }, uLiv: { value: livery }, uTread: { value: tread }, uSpin: { value: 0 }, ...flex }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.07 }) : new MeshStandardMaterial();
+  const U = { uBone: { value: new Float32Array(bones * 12) }, uPal: { value: palette.texture }, uLiv: { value: livery }, uTread: { value: tread }, uSpin: { value: 0 }, uLampHere: LAMP, ...flex }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.07 }) : new MeshStandardMaterial();
   m.roughness = 1; m.metalness = 1; if (livery) m.defines = { ...m.defines, LIVERY: '' }; if (tread) m.defines = { ...m.defines, TREAD: '' };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${VERT_PARS(bones, !!flex)}\nflat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest;`)
       .replace('#include <beginnormal_vertex>', NORMAL(!!flex)).replace('#include <begin_vertex>', `${BEGIN} vMat = aMix.x; vAo = aMix.y / 255.; vLiv = vec3(aUv, restN.x); vRest = rest.xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal; uniform sampler2D uLiv; uniform sampler2D uTread; uniform float uSpin; float mCoat; vec2 mTilt = vec2(0.);`)
+flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal; uniform sampler2D uLiv; uniform sampler2D uTread; uniform float uSpin; ${LAMP_PARS} float mCoat; vec2 mTilt = vec2(0.);`)
       .replace('#include <map_fragment>', `
 int mi = int(vMat + .5); vec4 p0 = texelFetch(uPal, ivec2(mi, 0), 0), p1 = texelFetch(uPal, ivec2(mi, 1), 0); vec3 base = p0.rgb; mCoat = p1.y; float mRough = p0.a, mMetal = p1.x;
 if (p1.z > .5) {
@@ -76,7 +77,7 @@ if (mTilt.x != 0. || mTilt.y != 0.) { // lastik dişi: eğim, yüzeyin ekran tü
 }
 #endif`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= mCoat;\n#endif')
-      .replace('#include <aomap_fragment>', `
+      .replace('#include <aomap_fragment>', `${LAMP_LIGHT}
 float mAo = vAo * vAo * .35 + vAo * .65; reflectedLight.indirectDiffuse *= mAo; reflectedLight.directDiffuse *= .72 + .28 * mAo; reflectedLight.directSpecular *= .5 + .5 * mAo;
 #ifdef USE_ENVMAP
 float nv = saturate(dot(geometryNormal, geometryViewDir)); float so = computeSpecularOcclusion(nv, mAo, material.roughness); reflectedLight.indirectSpecular *= so;
