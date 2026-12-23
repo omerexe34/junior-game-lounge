@@ -153,7 +153,9 @@ async function boot() {
   const hush = () => audio.otherMusic(!ownMusic && native.otherMusic);
   /** Bu aygıtta oyun gerçekte nasıl aktı? Kademe yanlış seçildiyse bir dahaki açılış doğrusuyla başlar. */
   function learn() { const v = quality.auto && judge(quality.level, pacer.tally, set0.autoKey); if (v) keepLevel(v.level, v.key); }
-  function resize() { renderer.setDrawingBufferSize(innerWidth, innerHeight, pacer.dpr); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); showroom?.resize(innerWidth, innerHeight); wake(); }
+  // Boyu değişen tuvalin içi silinir. Yeni boy bu yüzden bir sonraki çizimin hemen önünde verilir; çizimden sonra verilirse ekran bir kare kararır
+  let sized = true; const size = () => { if (!sized) { sized = true; renderer.setDrawingBufferSize(innerWidth, innerHeight, pacer.dpr); } };
+  function resize() { sized = false; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); showroom?.resize(innerWidth, innerHeight); wake(); }
   let resizeT = 0; const refit = () => { pacer.refit(); resize(); }, later = () => { refit(); clearTimeout(resizeT); resizeT = setTimeout(refit, 260); }; // telefonda dönüşün ölçüsü gecikmeli gelir
   addEventListener('resize', later); addEventListener('orientationchange', later); visualViewport?.addEventListener('resize', later);
   const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onResume: () => hush(), onSound: () => hush() }); ui.native = native; hush(); // başlık müziği başlamadan sorulur
@@ -176,7 +178,7 @@ async function boot() {
     const inp = input.update(dt, P.airborne && playing); if (demo) input.lookX = input.lookY = 0;
     if (room) {
       if (!roomReady && (roomWait++ || manualStep)) roomWork(12); // önce ekran görünsün, oda bir kare sonra kurulmaya başlar
-      ui.update(hud); audio.update(dt, { player: P, view, paused: true }); if (roomReady) { showroom.update(dt, manualStep ? 1e9 : undefined); showroom.render(); keepPrograms(renderer); } return; // parça değişince atılan gölgelendirici yeniden derlenmesin
+      ui.update(hud); audio.update(dt, { player: P, view, paused: true }); if (roomReady) { showroom.update(dt, manualStep ? 1e9 : undefined); size(); showroom.render(); keepPrograms(renderer); } return; // parça değişince atılan gölgelendirici yeniden derlenmesin
     }
     if (demo) { // başlık ekranı
       guide.prepare();
@@ -196,7 +198,7 @@ async function boot() {
     hud.mode = P.mode; hud.speed = Math.abs(P.speed) * 3.6; hud.grounded = P.grounded; hud.airborne = !!P.airborne; hud.airTime = P.airborne ? P.airTime : 0; hud.combo = tricks.combo; hud.live = tricks.liveText(); hud.money = store.data.money; hud.level = store.data.level; hud.xpK = store.xpK?.() ?? 0; hud.zone = zone; hud.prompt = playing && P.mode !== 'crash' ? missions.prompt(P) : null;
     hud.objective = missions.hud(); hud.way = guide.way(); hud.blips = missions.blips(); hud.charge = P.charge; hud.camYaw = cam.yaw; hud.manual = P.manual; hud.canDismount = P.mode === 'walk' || (P.grounded && Math.abs(P.speed) < 3.5); hud.marker = marker; hud.fps = pacer.fps; hud.trial = trial; hud.hint = assist.hint; hud.stuck = P.stuck;
     hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); audio.update(dt, { player: P, view, paused });
-    if (asleep && (stale += dt) < 1) return; stale = 0; lampOn(world.env, P.pos, camera); avatar.lamps.update(world.env); renderer.render(scene, camera); lampOff();
+    if (asleep && (stale += dt) < 1) return; stale = 0; lampOn(world.env, P.pos, camera); avatar.lamps.update(world.env); size(); renderer.render(scene, camera); lampOff();
   }
   /** Dükkân odası başlıkta, menüde ve dururken azar azar kurulur; erken girilirse kalan iş karelere yayılır, o sırada son kare ekranda kalır ve menü çalışır. */
   function roomWork(ms) {

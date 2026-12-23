@@ -1,5 +1,5 @@
 // Kare temposu ve açılış kademesi: yapay ekran ve yapay telefonla, tarayıcısız. Sayılar gerçek zamandan bağımsızdır.
-import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { createPacer, createRefreshMeter, gearsFor, judge, chooseLevel, pickQuality, fitDpr } from '../src/core/quality.js'; import { gpuLevel } from '../src/core/device.js'; import { rng } from '../src/core/math.js';
 import { createFlow } from '../src/core/flow.js';
 
@@ -99,4 +99,9 @@ test('akıcılık kaydı: kare hızı ve en uzun duraksama son bir iki dakikayı
   const f = createFlow(60); assert.equal(f.report(), null); for (let i = 0; i < 300; i++) f.add(1 / 60); assert.equal(f.report(), null, 'kısa sürüşte konuşmaz');
   f.add(0.4); f.add(5); f.add(0); f.add(NaN); for (let i = 0; i < 600; i++) f.add(1 / 60); let r = f.report(); assert.ok(Math.abs(r.fps - 58.4) < 0.5, `${r.fps}`); assert.equal(r.worst, 0.4); assert.equal(r.stalls, 1);
   for (let i = 0; i < 60 * 125; i++) f.add(1 / 60); r = f.report(); assert.ok(r.worst < 0.02 && r.stalls === 0 && r.seconds < 122, 'eski takılma unutulur');
+});
+test('tuvalin boyu yalnız çizimin hemen önünde değişir: sonradan değişen boy ekranı bir kare karartır', () => {
+  const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), frame = src.slice(src.indexOf('  function frame(dt) {'), src.indexOf('  function loop(t) {'));
+  assert.equal(src.match(/set(DrawingBuffer)?Size\(|setPixelRatio\(/g).length, 2, 'açılış ve size() dışında boy değiştiren var'); assert.match(src, /const size = \(\) => \{ if \(!sized\)/);
+  const draws = frame.match(/.{8}(renderer|showroom)\.render\(/g); assert.equal(draws.length, 2); for (const d of draws) assert.match(d, /size\(\); (renderer|showroom)/, d);
 });
