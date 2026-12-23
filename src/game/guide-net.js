@@ -63,11 +63,11 @@ export function createNet({ ground, world }) {
   /** Çizgisi olmayan açıklıklar (kumsal, bahçe, meydan kenarı): yakınında düğüm yoksa seyrek düğüm. */
   function fill() {
     // Yolların yakını dolu sayılır: düğümler gezilip çevrelerindeki ızgara noktaları işaretlenir
-    const nz = Math.floor((OPEN.z1 - OPEN.z0) / OPEN.step) + 1, near = new Set(), reach = Math.ceil(OPEN.clear / OPEN.step);
-    for (const n of N) { const i = Math.round((n.x - OPEN.x0) / OPEN.step), j = Math.round((n.z - OPEN.z0) / OPEN.step); for (let p = i - reach; p <= i + reach; p++) for (let q = j - reach; q <= j + reach; q++) if (q >= 0 && q < nz && (OPEN.x0 + p * OPEN.step - n.x) ** 2 + (OPEN.z0 + q * OPEN.step - n.z) ** 2 < OPEN.clear ** 2) near.add(p * nz + q); }
+    const nz = Math.floor((OPEN.z1 - OPEN.z0) / OPEN.step) + 1, near = new Map(), reach = Math.ceil(OPEN.clear / OPEN.step); // ızgara noktası → yakınındaki düğümlerin kotları
+    for (const n of N) { const i = Math.round((n.x - OPEN.x0) / OPEN.step), j = Math.round((n.z - OPEN.z0) / OPEN.step); for (let p = i - reach; p <= i + reach; p++) for (let q = j - reach; q <= j + reach; q++) if (q >= 0 && q < nz && (OPEN.x0 + p * OPEN.step - n.x) ** 2 + (OPEN.z0 + q * OPEN.step - n.z) ** 2 < OPEN.clear ** 2) { const k = p * nz + q; if (near.has(k)) near.get(k).push(n.y); else near.set(k, [n.y]); } }
     for (let i = 0, x = OPEN.x0; x <= OPEN.x1; i++, x += OPEN.step) for (let j = 0, z = OPEN.z0; z <= OPEN.z1; j++, z += OPEN.step) {
-      if (near.has(i * nz + j)) continue;
-      const y = ground.height(x, z, ground.terrainY(x, z) + 0.7); if (y < 0.8 || Math.abs(ground.height(x + 1.5, z, y + 0.9) - y) + Math.abs(ground.height(x, z + 1.5, y + 0.9) - y) > 1.4) continue;
+      const y = ground.height(x, z, ground.terrainY(x, z) + 0.7), L = near.get(i * nz + j); if (L && L.some(v => Math.abs(v - y) < 3)) continue; // alttaki terasın yolu üsttekini doldurmaz
+      if (y < 0.8 || Math.abs(ground.height(x + 1.5, z, y + 0.9) - y) + Math.abs(ground.height(x, z + 1.5, y + 0.9) - y) > 1.4) continue;
       ground.collide(x, z, 1, y + 0.4, y + HEAD, c); if (!c.hit) { g++; node(x, y, z); }
     }
   }

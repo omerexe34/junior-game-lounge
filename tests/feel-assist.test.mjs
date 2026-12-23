@@ -167,3 +167,7 @@ test('teslimat yol tablosu dünyayla uyumlu (eskidiyse: node --import ./tools/no
   const { routes } = await import('../dev/teslim-yol.mjs'), { STOPS, WAYS } = await import('../src/game/teslim-yol.js'), M = routes(W); assert.deepEqual(STOPS, world.deliveries.map(d => d.id));
   M.forEach((r, i) => r.forEach((d, j) => assert.ok(Math.abs(d - WAYS[i][j]) <= Math.max(30, d * 0.15), `${STOPS[i]} → ${STOPS[j]}: ölçülen ${d}, tablo ${WAYS[i][j]}`)));
 });
+test('ok ağı setin üstündeki açıklığı da kaplar: alttaki sokak yukarıyı dolu saydırmaz', async () => {
+  const { createNet } = await import('../src/game/guide-net.js'), N = createNet(W).nodes, y = ground.height(-110, -38, 80), near = N.filter(n => Math.hypot(n.x + 110, n.z + 38) < 12);
+  assert.ok(near.some(n => n.y < y - 5), 'aşağıda sokak düğümü yok: deneme yeri eskimiş'); assert.ok(near.some(n => Math.abs(n.y - y) < 3), 'yamaçta düğüm yok');
+});

@@ -41,7 +41,7 @@ test('yük değişince göz önündeki kimse ansızın kaybolmaz, belirmez', () 
 });
 test('kare maliyeti', () => { const t = performance.now(); for (let i = 0; i < 600; i++) step(1 / 60); const ms = (performance.now() - t) / 600; console.log('update', ms.toFixed(3), 'ms/kare'); assert.ok(ms < 3); });
 test('sohbet edenlerden biri kaçınca öteki boşluğa konuşmaz, yürümeye döner', () => {
-  let n = 0; P.vel.set(0, 0, 0); P.speed = 0; for (let i = 0; i < 600 * 30 && n < 2; i++) { step(1 / 30); const w = life.walkers.list.find(q => q.mode === 'chat' && q.mate?.mate === q && !q.gone); if (!w) continue; const m = w.mate; w.mate = null; w.mode = 'hop'; w.hopT = 0; w.hopD = 0.42; w.vx = w.vz = 1; w.scared = true; for (let k = 0; k < 30; k++) step(1 / 30); assert.equal(m.mode, 'walk'); assert.equal(m.mate, null); n++; }
+  let n = 0; P.vel.set(0, 0, 0); P.speed = 0; for (let i = 0; i < 600 * 30 && n < 2; i++) { step(1 / 30); const w = life.walkers.list.find(q => q.mode === 'chat' && q.mate?.mate === q && !q.gone); if (!w) continue; const m = w.mate; w.mate = null; w.mode = 'hop'; w.hopT = 0; w.hopD = 0.42; w.vx = w.vz = 1; w.scared = true; for (let k = 0; k < 30; k++) step(1 / 30); if (m.mode === 'chat') assert.ok(m.mate !== w && m.mate?.mate === m, 'eşi olmadan konuşuyor'); else { assert.equal(m.mode, 'walk'); assert.equal(m.mate, null); n++; } } // yoldan geçen biriyle yeni sohbete başlamış olabilir
   assert.ok(n, 'sohbet eden çıkmadı');
 });
 test('sürücüden ayrılan bisikletin altında kendi lekesi, sürücünün altında kendininki olur', () => {

@@ -26,6 +26,8 @@ export function createWalker(ground, radius = 0.6, lift = 0.45) {
   /** Üstünde yürünen dolgu (teras kenarı, merdiven, rampa): kemer, tente ve çatıların altına inerek aranır. */
   const coverTop = (x, z, y) => { let top = y + 14; for (let k = 0; k < 10; k++) { const t = ground.height(x, z, top, o); if (t <= y || !o.solid) return null; if (o.solid.tag === 'yol') return t; top = Math.min(t, (o.solid.y0 ?? t) + 0.01) - 0.02; } return null; };
   const idx = (x, z) => (Math.round(z) - Z0) * W + Math.round(x) - X0;
+  /** Komşu hücreye adım: merdiven basamak basamak çıkılır, tek basamakta 40 cm'yi aşan tarh ve duvarcık çıkılmaz (yaya da çıkamaz, life-walkers.js). */
+  const step = (i, j) => { let y = hy[i]; if (Math.abs(hy[j] - y) < 0.4) return true; const x = X0 + i % W, z = Z0 + Math.floor(i / W), dx = X0 + j % W - x, dz = Z0 + Math.floor(j / W) - z; for (let k = 1; k <= 8; k++) { const h = ground.height(x + dx * k / 8, z + dz * k / 8, y + 0.72, o); if (Math.abs(h - y) > 0.4) return false; y = h; } return true; };
   const near = p => { for (let r = 0; r < 7; r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r) { const i = idx(p[0] + a, p[1] + b); if (cell(i)) return i; } return -1; };
   // A* defterleri düz dizidir ve bütün aramalar paylaşır: açılışta on binlerce küçük nesne kurulmasın. Yığın: hk öncelik, hv hücre
   const cost = new Float64Array(W * D), from = new Int32Array(W * D), DX = [1, -1, 0, 0, 1, 1, -1, -1], DZ = [0, 0, 1, -1, 1, -1, 1, -1], hk = [], hv = [];
@@ -39,7 +41,7 @@ export function createWalker(ground, radius = 0.6, lift = 0.45) {
       const ci = cost[i], ix = i % W, iz = Math.floor(i / W); if (top > ci + h(i) + 1e-3) continue;
       for (let d = 0; d < 8; d++) {
         const dx = DX[d], dz = DZ[d], x = ix + dx, z = iz + dz, len = d < 4 ? 1 : Math.SQRT2; if (x < 0 || x >= W || z < 0 || z >= D) continue; const j = z * W + x; if (!cell(j) || Math.abs(hy[j] - hy[i]) > 0.62 * len) continue;
-        if (d > 3 && !(cell(i + dx) && cell(i + dz * W))) continue; const n = ci + len + Math.abs(hy[j] - hy[i]);
+        if (d > 3 && !(cell(i + dx) && cell(i + dz * W)) || !step(i, j)) continue; const n = ci + len + Math.abs(hy[j] - hy[i]);
         if (n < cost[j]) { cost[j] = n; from[j] = i; hk.push(n + h(j)); hv.push(j); for (let k = hk.length - 1; k;) { const p = (k - 1) >> 1; if (hk[p] <= hk[k]) break; swap(p, k); k = p; } }
       }
     }
@@ -59,11 +61,12 @@ export function createWalker(ground, radius = 0.6, lift = 0.45) {
 }
 
 /** Yaya güzergâhlarının uğrak noktaları. */
-const WALKS = [
-  [[-60, 172], [-20, 172], [30, 172], [96, 172]], [[90, 168], [20, 168], [-10, 154]], [[-110, 124], [-80, 126], [-46, 126], [-8, 126]], [[-2, 121], [20, 122], [36, 126]], [[56, 118], [80, 118], [104, 118]],
-  [[2, 86], [18, 94], [34, 88], [36, 78]], [[54, 90], [76, 90], [106, 88]], [[-112, 92], [-100, 96], [-84, 92]], [[-108, 52], [-80, 48], [-50, 50], [-22, 50]], [[2, 48], [24, 52], [44, 56]], [[60, 58], [84, 56], [106, 58]],
-  [[-10, 6], [-6, 24], [22, 22], [4, 20]], [[-110, 16], [-76, 18], [-52, 18]], [[44, 16], [62, 14], [82, 16]], [[-108, -18], [-76, -18], [-48, -18], [-20, -14]], [[44, -30], [66, -28], [92, -20]],
-  [[-4, -62], [16, -54], [44, -52], [66, -56]], [[86, -62], [108, -60]], [[-104, -96], [-70, -94], [-46, -96], [-14, -90]], [[48, -92], [80, -94], [106, -96]], [[28, 98], [28, 117], [12, 130], [8, 158]], [[10, -4], [10, 20], [14, 46]],
+export const WALKS = [
+  [[-57, 173], [-20, 172], [30, 172], [96, 172]], [[90, 168], [20, 168], [-10, 154]], [[-110, 124], [-85, 129], [-46, 126], [-8, 126]], [[-2, 121], [20, 122], [36, 126]], [[56, 118], [84, 119], [98, 120], [112, 121]],
+  [[2, 86], [18, 94], [34, 88], [36, 78]], [[52, 90], [76, 90], [106, 88]], [[-110, 90], [-100, 94], [-84, 92]], [[-114, 52], [-93, 50], [-78, 57], [-50, 52], [-22, 50]], [[2, 48], [24, 52], [44, 56]],
+  [[-10, 6], [-6, 24], [22, 22], [4, 20]], [[-110, 16], [-76, 14], [-52, 20]], [[44, 16], [62, 14], [82, 16]], [[-108, -27], [-86, -24], [-78, -17], [-48, -18], [-20, -14]], [[44, -30], [66, -28], [92, -20]],
+  [[-4, -62], [14, -57], [44, -56], [66, -56]], [[-104, -96], [-70, -94], [-46, -96], [-14, -90]], [[46, -90], [80, -94], [108, -96]], [[28, 98], [28, 117], [12, 130], [8, 158]], [[10, -4], [10, 20], [14, 46]],
+  [[63, 58], [78, 59], [96, 59], [114, 60]], [[86, -62], [90, -56], [114, -57]],
 ];
 
 /** Yaya yollarını gerçek zeminde arar. Sonuç town-walks.js'te hazır durur (tools/yaya-yollari.mjs yazar, tests/town.test.mjs denetler). */
