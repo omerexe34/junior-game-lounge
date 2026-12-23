@@ -17,15 +17,15 @@ const FROM = { low: { loose: 1.8, at: [0, 16, 45, 94, 160, 260] }, mid: { loose:
 
 /**
  * hm: { x0, z0, cell, nx, nz, data } yükseklikler, map: { W, H, idx } 1 m'lik tür haritası (terrain.js kindMap), kinds: tür başına { layer, tint },
- * avg: katman başına ortalama renk, macro: { size, data } gürültü. Dönen: { W, H, base: zemin haritası (RGBA8), meshes }.
+ * avg: katman başına ortalama renk, macro: { size, data } gürültü. Dönen: { W, H, base: zemin haritası (RGBA8), green: otun payı, meshes }.
  */
 export function buildTerrainSet({ hm, map, kinds, avg, macro, level }) {
   const bake = bakeGround({ hm, ...map, kinds, avg, macro }), paint = vertexPaint(hm, bake), { at: from, loose } = FROM[level] || FROM.mid, meshes = [];
   for (let j = 0; j < hm.nz - 1; j += MESH) for (let i = 0; i < hm.nx - 1; i += MESH) { const m = buildMesh(hm, paint, i, j, from, loose); if (m) meshes.push(m); }
-  softenEdges(bake); return { W: bake.W, H: bake.H, base: bake.base, meshes };
+  softenEdges(bake); return { W: bake.W, H: bake.H, base: bake.base, green: bake.green, meshes };
 }
 /** Kopyalanmadan aktarılacak tamponlar. */
-export const terrainBuffers = r => [r.base, ...r.meshes.flatMap(m => [m.position, m.normal, m.soft, m.hard, m.lay, m.index])].map(a => a.buffer);
+export const terrainBuffers = r => [r.base, r.green, ...r.meshes.flatMap(m => [m.position, m.normal, m.soft, m.hard, m.lay, m.index])].map(a => a.buffer);
 
 /** 256 m'lik bir ağ: { position, normal, soft, hard, lay, index, blocks (karo ağacı), shade }; hepsi derin denizse null. */
 function buildMesh(hm, paint, ci, cj, from, loose) {

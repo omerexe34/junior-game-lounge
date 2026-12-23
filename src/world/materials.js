@@ -329,7 +329,7 @@ function createLite(quality, renderer, soon) {
     const o = LOOK[k], c = packs[i], r = 1 / c.metres[0]; layers[k] = i;
     P.push(new THREE.Vector4(r, o.n, o.var ?? 0.1, 1 / c.metres[1])); T.push(new THREE.Vector4(o.var ?? 0.1, o.streak ?? 0, o.rows ?? 0, k === 'step' || (i < GROUND_LAYERS.length && !o.tri) ? 1 : 0)); C.push(V3(c.c0), V3(c.c1)); if (i < GROUND_LAYERS.length) ground.push({ name: k, scale: r, n: o.n, ...c });
   });
-  layers.paint = n; P.push(new THREE.Vector4(0, 0, 0, 0)); T.push(new THREE.Vector4()); C.push(V3([1, 1, 1]), V3([1, 1, 1])); // son katman düz beyaz boyadır
+  layers.paint = n; P.push(new THREE.Vector4(0, 0, 0, 0)); T.push(new THREE.Vector4(0, 0, 0, 0)); C.push(V3([1, 1, 1]), V3([1, 1, 1])); // son katman düz beyaz boyadır
   const uber = uberLite({ detail, P, T, C, mid, shared: SHARED }); uber.userData.layers = layers; uber.userData.phone = { wrap: names.filter(k => LOOK[k].tri) }; Object.defineProperty(m, 'uber', { value: uber });
   const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   // Tek tek döşenen malzemeler oyunda yalnız kumaş için kurulur; ötekiler vitrin denemeleri içindir

@@ -3,11 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Ground } from '../src/core/ground.js';
 import { BOUNDS } from '../src/world/layout.js';
-import { bakeContact, contactBuffers, packSolids, stainGround } from '../src/world/contact-bake.js';
+import { LAWN, bakeContact, contactBuffers, packSolids, stainGround } from '../src/world/contact-bake.js';
 import { softenEdges } from '../src/world/ground-bake.js';
 import * as THREE from 'three';
 import { SHARED, createMaterials } from '../src/world/materials.js';
 import { lodMaterial } from '../src/world/nature.js';
+import { GRASS, createGrass } from '../src/world/lite-grass.js';
 
 const W = BOUNDS.x1 - BOUNDS.x0, H = BOUNDS.z1 - BOUNDS.z0, nx = W / 2 + 1, nz = H / 2 + 1;
 /** Yüksekliği f(x, z) olan arazi. */
@@ -26,6 +27,8 @@ test('temas gölgesi: duvar dibi koyu, üç metre ötesi aydınlık; düz yamaç
 test('temas gölgesi: meydanın üstündeki duvar meydanı karartır, meydanın kendisi iz bırakmaz', () => {
   const g = new Ground(); g.addBox({ x: 0, z: 0, w: 40, d: 40, y0: 0, y1: 6, tag: 'yol' }); g.addBox({ x: 0, z: 0, w: 10, d: 0.5, y0: 6, y1: 9 });
   const r = bakeContact({ hm: field(() => 5.9), solids: packSolids(g.solids, 'yol'), W, H }); assert.ok(at(r, 0, 0.5) > 0.3); assert.equal(at(r, 12, 12), 0);
+  const h = new Ground(); h.addBox({ x: 1, z: 1, w: 20, d: 2, y0: 0, y1: 6.04, tag: LAWN }); h.addBox({ x: 40, z: 1, w: 8, d: 8, y0: 4, y1: 9 }); const c = bakeContact({ hm: field((x, z) => (z < 1 ? 6 : 4)), solids: packSolids(h.solids, 'yol'), W, H }), bare = (x, z) => c.bare[Math.floor(z - BOUNDS.z0) * W + Math.floor(x - BOUNDS.x0)];
+  assert.equal(bare(1.5, 1), 2, 'teras duvarının üstü çimli'); assert.ok(at(c, 1.5, 1) < 0.1, 'kendi üstünü karartmaz'); assert.ok(at(c, 1.5, 3) > 0.15, 'dibi loş'); assert.equal(bare(40, 1), 1); assert.equal(bare(1.5, 6), 0);
 });
 
 test('temas gölgesi bütçesi: nokta başına bir bayt, işçiden kopyasız döner, bütün dünya çabuk hesaplanır', () => {
@@ -54,4 +57,19 @@ test('yaprak ve ağaç geçişi: çok örnekli ekranda gerçekten saydamlaşır,
     }
   }
   assert.ok(THREE.ShaderChunk.map_fragment.includes('vec4 sampledDiffuseColor'), 'yeni three sürümünde dokunun ham alfası hâlâ bu addadır'); assert.ok(THREE.ShaderChunk.alphatest_fragment.includes('ALPHA_TO_COVERAGE'));
+});
+
+test('çim: bütçesinde kalır, yalnız ot biten yerde ve zeminin üstündedir, yol kenarında kısalır, ayrıntı düşünce önce o gider', () => {
+  for (const [level, most] of [['low', 5200], ['mid', 15700]]) {
+    assert.ok(GRASS[level].most * GRASS[level].blades <= most, `${level}: en çok ${GRASS[level].most * GRASS[level].blades} üçgen`);
+    const g = new Ground(), hm = { x0: BOUNDS.x0, z0: BOUNDS.z0, cell: 2, ...field((x, z) => 10 + x * 0.2 + Math.sin(z * 0.1) * 2) }; g.setHeightmap(hm); const base = new Uint8Array(W * H * 4).fill(120), green = new Uint8Array(W * H); for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) green[z * W + x] = Math.max(0, Math.min(255, (x + BOUNDS.x0) * 90)); // batı yarısı yol, sınırı 3 m'de açılır
+    const macro = { size: 256, data: new Uint8Array(256 * 256 * 4).fill(150) }, scene = new THREE.Scene(), make = () => { const c = createGrass({ scene, ground: g, level, macro }); c.open({ W, H, base, green }); return c; }, cam = new THREE.PerspectiveCamera(62, 2.16), view = { camera: cam, player: { pos: new THREE.Vector3() } };
+    const look = (c, x, z, yaw, n = 60) => { cam.position.set(x, g.terrainY(x, z) + 2, z); cam.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw); cam.updateMatrixWorld(); for (let i = 0; i < n; i++) c.update(view); }, list = c => { const a = c.mesh.geometry.attributes.aAt.array, s = c.mesh.geometry.attributes.aInk.data.array; return Array.from({ length: c.count }, (_, i) => [a[i * 4], a[i * 4 + 1], a[i * 4 + 2], s[i * 8 + 3]]); };
+    const c = make(); assert.equal(c.count, 0); assert.ok(c.mesh.geometry.instanceCount === 1, 'yükleme perdesinde derlenir'); look(c, 30, -100, 0.4); const full = c.count, L = list(c); assert.ok(c.mesh.visible && full > GRASS[level].most * 0.3 && full <= GRASS[level].most, `${level}: ${full} hücre`);
+    for (const [x, y, z] of L) { assert.ok(Math.hypot(x - 30, z + 100) < GRASS[level].reach + 1); assert.ok(Math.abs(y - g.terrainY(x, z)) < 0.01, 'kök zeminde'); }
+    look(c, 1, -60, Math.PI); const E = list(c), near = E.filter(q => q[0] < 2.6), far = E.filter(q => q[0] > 4), mean = a => a.reduce((s, q) => s + q[3], 0) / a.length; assert.ok(E.every(q => q[0] > 1) && near.length && mean(near) < mean(far) * 0.6, 'yolda ot yok, kenarda kısa');
+    look(c, 30, -100, 0.4); assert.deepEqual(list(c), L, 'dönünce aynı çayır'); const d = make(); look(d, 30, -100, 0.4); assert.deepEqual(list(d), L, 'geldiği yola bağlı değil');
+    c.setDetail(1); look(c, 30, -100, 0.4, 1); assert.ok(c.count < full * 0.65 && c.count > full * 0.25, `seyrek: ${c.count}`); c.setDetail(0); look(c, 30, -100, 0.4, 1); assert.ok(!c.mesh.visible && c.count === 0); c.setDetail(2); look(c, 30, -100, 0.4, 1); assert.equal(c.count, full);
+    const t = performance.now(); let z = -100; for (let i = 0; i < 600; i++) { z += 0.17; look(c, 30, z, 0.4 + i * 0.004, 1); } const ms = (performance.now() - t) / 600; assert.ok(ms < 1.5, `kare başına ${ms.toFixed(2)} ms`); // 10 m/sn sürüş
+  }
 });
