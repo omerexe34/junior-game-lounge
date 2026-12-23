@@ -29,7 +29,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     trick: null, spin: 0, flip: 0, compF: 0.25, compR: 0.25, wheelF: 0, wheelR: 0, crank: 0, barspin: 0, whip: 0, table: 0,
     skid: 0, manual: 0, impact: 0, landing: null, crashT: 0, ahead: { yaw: 0, w: 0 }, from: new Vector3(), fromYaw: 0, takeoffVel: new Vector3(), walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 },
     bikePos: new Vector3(), bikeYaw: 0, bikePitch: 0, stopT: 0, turn: 0, wobble: 0, rub: 0, airborne: false, stuck: false,
-    turnMax: 2.9, hard: 9, vmax: 8, // o anki en yüksek dönüş hızı (rad/s), kaza yaptıran iniş hızı, düz yol hızı (m/s)
+    turnMax: 2.9, hard: 9, vmax: 8, stop: 5, // o anki en yüksek dönüş hızı (rad/s), kaza yaptıran iniş hızı, düz yol hızı (m/s), tam frenle yavaşlama (m/s²; yokuş aşağı ve kumda azalır)
     rules: { ...RULES.pro }, obstacles, comeback: null, // comeback: assist.js'in seçtiği dönüş yeri {ok,x,y,z,yaw,speed}
   };
   let pitchRate = 0, spinRate = 0, noseRate = 0, airborne = false, sinceContact = 0, sinceJump = 9, jumpHeld = false, contactF = true, contactR = true, predictT = 0, topY = 0, jumpBoost = 0, whipRate = 0, barRate = 0, landLock = 0, stuckT = 0, sinceLand = 1, clock = 0, latchP = 0, latchS = 0, loop = 0, glance = 0, glanceYaw = 0, glanceBy = null;
@@ -165,9 +165,10 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       P.pedaling = input.pedal && !P.brake; 
       if (input.pedal && vf < vmax * 1.02) { const up = Math.max(0, G * Math.sin(slope)); vf += (acc * (1 - Math.pow(sat(vf / vmax), 3)) + (vf < 1.8 ? up * 0.95 + 1 : 0)) * dt; }
       if (input.push > 0 && vf > 0 && vf < input.push) vf = Math.min(input.push, vf + 3.4 * dt); // yardım: transferin istediği hıza son metrelerde asılır
-      const brake = clamp(input.brake, 0, 1); P.brake = brake;
+      const brake = clamp(input.brake, 0, 1); P.brake = brake; P.stop = (4 + st.brake * 0.075) * gripK + roll + G * Math.sin(slope);
       if (brake > 0) { if (vf > 0.15) vf = Math.max(0, vf - (4 + st.brake * 0.075) * brake * gripK * dt); else if (!input.pedal && slope > -0.35 && P.stopT > 0.35) vf = Math.max(vf - 3 * dt, -1.9); }
       P.stopT = brake > 0.5 && vf < 0.15 ? P.stopT + dt : 0; const res = (roll + 0.0085 * av * av) * dt; vf = Math.abs(vf) < res ? 0 : vf - Math.sign(vf) * res;
+      const wade = sat(-hm.y / 0.45); if (wade) vf /= 1 + wade * (1.5 + 1.8 * Math.abs(vf)) * dt; // sığ su tekeri tutar: kumsaldan giren bisiklet batmadan durur
       if (!input.pedal && !brake && av < 0.5 && Math.abs(slope) < 0.5) vf = damp(vf, 0, 12, dt);
 
       const drift = brake > 0.5 && Math.abs(P.steer) > 0.5 && av > 4, gripA = G * gripK * (0.55 + st.grip * 0.0078) * (drift ? 0.42 : 1) * (glance > 0 ? 0.4 : 1) * (1 + clamp(Math.abs(sb) * 1.4, 0, 1.1));
@@ -291,7 +292,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
 
   /** Yardımın seçtiği yere, yoksa son güvenli noktaya döner; back: kaç kayıt geriden. */
   function respawn(back = 2) {
-    const c = P.comeback; if (c?.ok) { c.ok = false; safe.length = Math.max(0, safe.length - back); place(c.x, c.y, c.z, c.yaw, c.speed); bus.emit('respawn', {}); return; }
+    const c = P.comeback; if (c?.ok && firm([c.x, c.y, c.z])) { c.ok = false; safe.length = Math.max(0, safe.length - back); place(c.x, c.y, c.z, c.yaw, c.speed); bus.emit('respawn', {}); return; }
     let q = safe.length ? safe[Math.max(0, safe.length - 1 - back)] : [P.from.x, P.from.y, P.from.z, P.fromYaw]; if (!firm(q)) q = home || q; safe.length = Math.max(0, safe.length - back);
     place(q[0], q[1], q[2], q[3]); bus.emit('respawn', {});
   }

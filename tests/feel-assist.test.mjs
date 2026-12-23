@@ -86,6 +86,15 @@ test('daha iyi bisiklet kolayda da daha hızlı gezer', () => {
   const cruise = bike => { const g = createGame(W, { lo: { ...W.loadout, ...createGame(W, {}).store.data.loadout, bike } }); g.ph.place(90, 2.6, 166, -1.57); run(g, 8, {}); return g.P.speed; };
   assert.ok(cruise('firtina') > cruise('marti') + 1.2);
 });
+test('kolay: kumsalda bırakılan bisiklet denize girmez; rıhtımdan uçan, yüzü karaya dönük ve yavaş döner', () => {
+  for (const x of [-140, -100, -76]) for (const z of [180, 186]) {
+    const g = createGame(W, {}); g.ph.place(x, ground.height(x, z, 400), z, 0, 4.5); run(g, 20); assert.equal(g.count.splash || 0, 0, `${x},${z}: ${g.count.splash} kez denizde`);
+  }
+  for (const x of [-52, -20, 30]) {
+    const g = createGame(W, {}); g.ph.place(x, 2.6, 168, 0, 3); run(g, 1.8, { brake: 0.1 }); g.P.pos.set(x, -1, 181); run(g, 0.2); const P = g.P, ahead = d => ground.height(P.pos.x + Math.sin(P.yaw) * d, P.pos.z + Math.cos(P.yaw) * d, P.pos.y + 0.5);
+    assert.ok(g.count.splash, 'denize uçmadı'); assert.ok(P.pos.y > 1 && ahead(3) > 1 && ahead(6) > 1, `${x}: yüzü denize dönük`); assert.ok(P.speed < 4.5, 'hızlı döndü ' + P.speed); run(g, 10); assert.equal(g.count.splash, 1, 'yeniden denize girdi');
+  }
+});
 test('uzun rastgele sürüş: NaN yok, bir yere sıkışıp kalmaz', () => { // createGame her karede sayıları denetler
   const g = createGame(W, {}), R = rng(77), s = world.spawn, P = g.P; g.ph.place(s.x, s.y, s.z, s.yaw); let i = {}, n = 0, ax = P.pos.x, az = P.pos.z, pen = 0, worst = 0;
   run(g, 720, () => {
