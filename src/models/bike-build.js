@@ -94,7 +94,7 @@ export function* assembleSteps(item, { brake, tire }, level, { shadow = 0, flex 
   const tyre = function* (name, Rw, axle, bone, seed) { b.soup(yield* wheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, level, bold: level === 2 && !shadow, ids, seed: seed * Math.PI / 4 }), { m: at(0, ...axle), bone }); yield; };
   yield* tyre('hubF_' + (o.fork.hub > 0.052 ? 110 : 100), o.R, o.axleF, BONE.wheelF, 1); yield* tyre(kit.hubR, o.Rr, o.axleR, BONE.wheelR, 4);
   // --- Kablolar ve zincir
-  let chain = null; const lm = P.cock.meta[stop.lever] || {}; if (flex) { hoses(b, o, { F, R, FM, BC, lm, brake, level, L, ids, seal, fm }); yield; chain = new ChainPath(o); b.soup(chainSoup(chain.N, level, ids), { bone: FLEX.chain }); yield; }
+  let chain = null; const lm = P.cock.meta[stop.lever] || {}; if (flex) { hoses(b, o, { F, R, FM, BC, lm, brake, level, L, ids, seal, fm, mech: kit.mech }); yield; chain = new ChainPath(o); b.soup(chainSoup(chain.N, level, ids), { bone: FLEX.chain }); yield; }
   if (shadow) { b.shadow(); yield* parts(shadow); soup(s => { s.mat = 0; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, 4); tube(s, null, () => 0.013, { F: frames(BC.pts, 8), sides: 4 }); }, { m: FM, bone: BONE.steer }); for (const [Rw, a, bone] of [[o.R, o.axleF, BONE.wheelF], [o.Rr, o.axleR, BONE.wheelR]]) soup(s => { s.mat = 0; s.lathe([[-0.02, Rw - 0.05, -0.7, -0.7], [-0.028, Rw - 0.03, -1, 0], [0, Rw, 0, 1], [0.028, Rw - 0.03, 1, 0], [0.02, Rw - 0.05, 0.7, -0.7], [-0.02, Rw - 0.05, 0, -1]], 20); }, { m: at(0, ...a), bone }); }
 
   // --- Durağan ölçüler: sürücünün tuttuğu noktalar, kol mafsalları
@@ -120,15 +120,20 @@ function shockLay(o, m, meta = null) {
   return { e0, e1, moving0, name, spring: { dy, dz, q: e0[0] * dy + e0[1] * dz + c.seat0, span: n - c.seat0 - c.seat1 } };
 }
 
-/** Hortumlar: ön fren (kol → sol bacağın arkası → kaliper), arka fren ve vites (kol → kadro girişi; çıkış → kaliper/aktarıcı). */
-function hoses(b, o, { F, R, FM, BC, lm, brake, level, L, ids, seal, fm }) {
+/** Hortumlar: ön fren (kol → sol bacağın arkası → kaliper), arka fren ve vites (kol → kadro girişi; kadro çıkışı → kaliper/aktarıcı). mech: aktarıcının paketteki adı. */
+function hoses(b, o, { F, R, FM, BC, lm, brake, level, L, ids, seal, fm, mech }) {
   const rings = L(30, 20, 12, 8), sides = L(8, 6, 4, 3), P3 = a => V(...a), inv = FM.clone().invert(), add = (pts, r, weight, bone, relax = 8) => { const s = new Soup(); s.mat = ids.hose; cableSoup(s, pts, r, weight, { rings, sides, relax }); b.soup(s, { bone }); };
-  const hose = lm.hose || [[-0.035, 0, 0.03], [-1, 0, 0]], hp = P3(hose[0]).applyMatrix4(R.C), hd = P3(hose[1]).transformDirection(R.C), W = v => v.clone().applyMatrix4(FM), top = o.a2c + o.head, mir = v => v.clone().setX(-v.x), rad = brake.style === 'mech' ? 0.0024 : 0.0025;
+  const hose = lm.hose || [[-0.035, 0, 0.03], [-1, 0, 0]], hd = P3(hose[1]).transformDirection(R.C), hp = P3(hose[0]).applyMatrix4(R.C).addScaledVector(hd, level < 3 ? 0 : brake.style === 'mech' ? -0.017 : -0.012), W = v => v.clone().applyMatrix4(FM), top = o.a2c + o.head, mir = v => v.clone().setX(-v.x), rad = brake.style === 'mech' ? 0.0024 : 0.0025;
   // ön fren: çatal yerelinde kurulur, bacakla birlikte kayan uca doğru ağırlık artar
-  const cal = P3(P(b, brake).hose?.[0] || [0.012, 0.012, 0.03]).applyMatrix4(R.cf), cd = P3(P(b, brake).hose?.[1] || [0, 0.4, 1]).transformDirection(R.cf), leg = fm.guide ? P3(fm.guide) : V(o.legX + 0.012, seal * 0.72, o.legZ - 0.024);
+  // Uzak düzeylerde kaliperin (en uzakta kolun da) hortum bağlantısı çizilmez: uç oradan gövdeye çekilir
+  const end = m => { const [p, d] = P(b, brake).hose || [[0.012, 0.012, 0.03], [0, 0.4, 1]], n = P3(d).transformDirection(m); return [P3(p).applyMatrix4(m).addScaledVector(n, level < 2 ? 0 : brake.style === 'mech' ? -0.03 : -0.0165), n]; };
+  const [cal, cd] = end(R.cf), leg = fm.guide ? P3(fm.guide) : V(o.legX + 0.012, seal * 0.72, o.legZ - 0.024);
   add([hp, hp.clone().addScaledVector(hd, 0.05), V(0.070, top - 0.03, o.geo.stem + 0.055), V(o.legX + 0.022, top - 0.15, o.legZ + 0.030), V(o.legX + 0.026, seal + 0.06, o.legZ + 0.004), leg].map(W).concat([cal.clone().addScaledVector(cd, 0.035), cal]), rad, t => smooth(0.30, 0.78, t), FLEX.slide, 6);
   // kadroya giren kablolar
   const ports = F.meta.ports || {}, into = (from, dir, port, s, bow, r) => { if (!port) return; const q = P3(port[0]), n = P3(port[1]).normalize(); add([W(from), W(from.clone().addScaledVector(dir, 0.05)), W(V(s * 0.055 * bow, top - 0.02, o.geo.stem + 0.050 * bow)), W(V(s * 0.047, o.a2c + o.head * 0.45, 0.050 * bow)), q.clone().addScaledVector(n, 0.022).add(V(0, 0.012, 0.010)), q.clone().addScaledVector(n, -0.004)], r, t => 1 - smooth(0.24, 0.95, t), FLEX.wrap); };
   into(mir(hp), mir(hd), ports.rear, Math.sign(ports.rear?.[0][0] || 1), 1.12, rad); const sh = V(-0.030, -0.006, 0.022).applyMatrix4(R.X), sd = V(-1, -0.1, 0.15).transformDirection(R.X); if (!o.single) into(mir(sh), mir(sd), ports.gear, Math.sign(ports.gear?.[0][0] || -1), 0.92, 0.0022); if (o.dropper) into(sh, sd, ports.drop || ports.gear, Math.sign((ports.drop || ports.gear)?.[0][0] || 1), 0.8, 0.0022);
+  // kadrodan çıkanlar: [kemik, nokta, yön]. Çıkış salınım kolunda, uç üst destekteyse kablo ikisi arasında esner.
+  const exit = F.meta.exit || {}, out = (e, [p, d], r, bone) => { if (!e) return; const q = P3(e[1]), n = P3(e[2]).normalize(), k = q.distanceTo(p) * 0.42, two = e[0] === 'arm' && bone === BONE.stay; add([q.clone().addScaledVector(n, -0.004), q.clone().addScaledVector(n, k), p.clone().addScaledVector(d, k), p], r, t => two ? smooth(0.12, 0.88, t) : 0, two ? FLEX.rear : bone, 5); };
+  out(exit.rear, end(R.cr), rad, BONE[F.meta.caliperBone] ?? BONE.frame); const to = pack('drive').meta[mech]?.hose; if (to) out(exit.gear, [P3(to[0]).add(V(-o.chainX, ...o.axleR)), P3(to[1]).normalize()], 0.0022, !o.fs ? BONE.frame : o.axleOn === 'arm' ? BONE.arm : BONE.stay);
 }
 const P = (b, brake) => pack('brakes').meta[(BRAKE[brake.style] || BRAKE.mech).cal] || {};

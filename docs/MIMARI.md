@@ -162,7 +162,7 @@ Yeni bir merdiven, transfer ya da dağ yolu eklenince hatlar kendiliğinden tan�
 | kademe | çizim | üçgen | gölge |
 |---|---|---|---|
 | low | ≤ 80 | ≤ 140 bin | dünya gölgesi tek doku okuması, sürücünün altında yumuşak leke |
-| mid | ≤ 120 | ≤ 260 bin | aynısı + sürücü ve bisiklet için küçük gölge haritası |
+| mid | ≤ 120 | ≤ 260 bin | aynısı + sürücü ve bisiklet için küçük gölge haritası (inince ve düşünce sürücüyle gider, `view.fallen`; geride kalan bisikletin altına leke konur) |
 | high | ≤ 420 | ≤ 1 milyon | iki kademeli gölge haritası |
 
 Orta telefon 60, zayıf telefon 30 kare. Kare başına çöp üretme yok (Vector3'leri ve dizileri yeniden kullan). `quality = {level, shadows, shadowSize, dpr, px, foliage:0..1, far}`.

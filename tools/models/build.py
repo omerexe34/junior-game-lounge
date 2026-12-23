@@ -8,7 +8,8 @@ os.environ.setdefault('OMP_NUM_THREADS', '1'); os.environ.setdefault('OPENBLAS_N
 from jf import bake, view, mesh as M  # noqa: E402
 
 
-def _lib(): return ''.join(open(f'{HERE}/jf/{f}', encoding='utf8').read() for f in ('sdf.py', 'mesh.py', 'frame.py'))
+KEEP = repr(bake.KEEP)  # modüller tabloya kod ekleyebilir: ilk hâli
+def _lib(): return ''.join(open(f'{HERE}/jf/{f}', encoding='utf8').read() for f in ('sdf.py', 'mesh.py', 'frame.py')) + KEEP  # ağlar düzey koduyla saklanır: tablo değişince önbellek de eskir
 
 
 def _key(mod, fn, name):
@@ -56,8 +57,9 @@ def main():
     if g.bake:
         t = time.time(); groups = {}
         for n in P: groups.setdefault(n.split('.')[0] if '.' in n else '', []).append(n)
-        occ = mod.OCCLUDERS(P) if hasattr(mod, 'OCCLUDERS') else {n: o for k, ns in groups.items() for o in [bake.Occluder([P[n] for n in ns])] for n in ns}
-        os.makedirs(ROOT + '/assets/models', exist_ok=True); meta = mod.META() if callable(getattr(mod, 'META', None)) else getattr(mod, 'META', {}); bake.write(f'{ROOT}/assets/models/{short}.bin', P, occ, meta, **getattr(mod, 'BAKE', {})); print(f'pişirme {time.time() - t:.1f} sn')
+        own = hasattr(mod, 'OCCLUDERS'); occ = mod.OCCLUDERS(P) if own else {n: o for k, ns in groups.items() for o in [bake.Occluder([P[n] for n in ns])] for n in ns}
+        far = None if own else {n: o for k, ns in groups.items() for o in [bake.far_occluders([P[n] for n in ns])] for n in ns}
+        os.makedirs(ROOT + '/assets/models', exist_ok=True); meta = mod.META() if callable(getattr(mod, 'META', None)) else getattr(mod, 'META', {}); bake.write(f'{ROOT}/assets/models/{short}.bin', P, occ, meta, far, **getattr(mod, 'BAKE', {})); print(f'pişirme {time.time() - t:.1f} sn')
 
 
 if __name__ == '__main__': main()

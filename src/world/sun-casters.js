@@ -66,7 +66,7 @@ export function createCasters({ scene, ground, level, roots = [...scene.children
   const visit = o => {
     if (!o.visible) return; if (o.isMesh && o.castShadow) {
       let q = cache.get(o); if (!q) cache.set(o, q = { mesh: o, tris: 0, before(r, cam) { this.m = o.material; this.f = o.frustumCulled; o.material = o.customDepthMaterial || basic; o.frustumCulled = false; o.onBeforeShadow(r, o, cam, cam, o.geometry, o.material, null); }, after(r, cam) { o.onAfterShadow(r, o, cam, cam, o.geometry, o.material, null); o.material = this.m; o.frustumCulled = this.f; } }); live.push(q); // sürücü ve bisiklet gölgeye en sade ağlarını verir
-      at.setFromMatrixPosition(o.isSkinnedMesh ? o.skeleton.bones[0].matrixWorld : o.matrixWorld); if (o.isSkinnedMesh && o.bindMode === 'detached') at.applyMatrix4(o.matrixWorld); if (box.isEmpty() || box.distanceToPoint(at) < 2.6) box.expandByPoint(at); // yayan sürücüden uzakta kalan bisiklet pencereyi büyütmesin
+      if (o.isSkinnedMesh) at.copy(o.boundingSphere.center).applyMatrix4(o.matrixWorld); else at.setFromMatrixPosition(o.matrixWorld); if (box.isEmpty() || box.distanceToPoint(at) < 2.6) box.expandByPoint(at); // sürücüden uzakta kalan bisiklet pencereyi büyütmesin (onun altına life.js leke koyar)
     }
     for (let i = 0; i < o.children.length; i++) visit(o.children[i]);
   };
@@ -83,8 +83,8 @@ export function createCasters({ scene, ground, level, roots = [...scene.children
     },
     /** Görünen oyuncu ağları; c, r: hepsini içine alan pencerenin ortası ve yarı boyu. fresh: bu kare çizilecek, matrisler bugünkü duruşa getirilir. */
     moving(groups, p, fresh) {
-      live.length = 0; box.makeEmpty(); for (const g of groups) if (g.parent && !groups.includes(g.parent)) { if (fresh) g.updateWorldMatrix(false, true); visit(g); } if (!live.length) return live;
-      box.getCenter(live.c); if (live.c.distanceToSquared(p) < 1.7) live.c.set(p.x, p.y + 0.8, p.z); live.r = Math.min(3, 1.4 + box.getSize(at).length() * 0.5); if (live.r < 2) live.r = 1.5; return live;
+      live.length = 0; box.makeEmpty(); for (let i = groups.length - 1; i >= 0; i--) { const g = groups[i]; if (g.parent && !groups.includes(g.parent)) { if (fresh) g.updateWorldMatrix(false, true); visit(g); } } if (!live.length) return live; // önce sürücü: inince ve düşünce pencere onunla gider
+      box.getCenter(live.c); const span = box.getSize(at).length(); if (span < 1.5 && live.c.distanceToSquared(p) < 1.7) live.c.set(p.x, p.y + 0.8, p.z); live.r = Math.min(3, 1.4 + span * 0.5); if (live.r < 2) live.r = 1.5; return live;
     },
     /** Oyuncunun grubunu konumundan tanır (main.js setPlayer çağırmıyorsa). İkinci çocuk sürücüdür: yayan gezerken gruptan ayrılır. */
     findPlayer(p) {

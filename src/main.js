@@ -104,7 +104,7 @@ async function boot() {
     curtain(1, 0); if (manualStep) return go(); veiled = true; requestAnimationFrame(() => setTimeout(go));
   }
 
-  let showroom = null, playing = false, hitstop = 0, zone = '', nearZone = '', zoneT = 0, ringT = 0, stuckTip = 0; const view = { camera, player: P, time: 0, hour: 17 };
+  let showroom = null, playing = false, hitstop = 0, zone = '', nearZone = '', zoneT = 0, ringT = 0, stuckTip = 0; const view = { camera, player: P, time: 0, hour: 17, fallen: crashView.pos };
   const teleport = (x, y, z, yaw, then) => cut(() => { endCrash(); ph.clearSafe(); ph.place(x, y, z, yaw); bus.emit('respawn', { travel: true }); then?.(); });
   function endTry(silent) { if (!trial) return; const b = byId[trial.id]; trial = null; if (!demo) dressSoon(); if (!silent) bus.emit('toast', { text: 'Deneme bitti', sub: b.name + ' dükkânda seni bekliyor', kind: 'info' }); }
   const actions = {

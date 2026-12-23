@@ -221,13 +221,13 @@ def fin(p):
 
 def guard(rel=None):
     """Zincirliğin katısı (sol eşinin üstünde kurulur, sağa aynalanır)."""
-    return cover(swing(True), PAD, -.0026, .0014, .0012, rel)
+    return cover(swing(True), PAD, -.0026, .0014 if rel else .0024, .0012, rel)  # düz olanı sade düzeylerindir: altındaki maşa da sadeleşir, kenarı ona gömülmesin
 
 
 def stay():
     """Tek parça karbon arka üçgen: sele maşası ön dikmeye tepeden 6 cm aşağıda bağlanır, dikme öne eğilip salıncağa uzanır."""
     s = part('stay', 1.3); core = swing(); raw, skin = split(M.solid(core, .0016), inside((CS, SS, UP))); s.add(skin, 'paint'); s.add(raw, 'carbon')
-    for rel, keep in ((fin, 1), (None, 4)): s.add(M.mirror(peel(M.solid(guard(rel), .0012 if rel else .0018), core.mirror())), 'rubber', keep)
+    for rel, keep in ((fin, 2), (None, 8)): s.add(M.mirror(peel(M.solid(guard(rel), .0012 if rel else .0018), core.mirror())), 'rubber', keep)
     F.pivot_cap(s, P2, .0486, .0114, 'anoC'); F.pivot_cap(s, P3, .0498, .0108, 'anoC')
     s.add(M.rod(X(ax, -.0900), X(ax, .0850), .0060, seg=20), 'steel')
     cap = [(.0142, -.0005), (.0142, .0014), (.0130, .0024), (.0078, .0030), (.0066, .0024), (.0040, .0020), (0, .0020)]

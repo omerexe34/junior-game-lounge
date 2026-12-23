@@ -105,7 +105,7 @@ def kayislar(H, G, add, w=.0155, omuz='pad', off=.0165, yan=(1.172, 1.262)):
         c = lift.P(np.array([s]), np.array([0.]), off + .0085)[0]; t = M.unit(lift.P(np.array([s + .02]), np.array([0.]), off)[0] - lift.P(np.array([s - .02]), np.array([0.]), off)[0]); e = M.unit(lift.P(np.array([s]), np.array([.012]), off)[0] - lift.P(np.array([s]), np.array([-.012]), off)[0]); n = np.cross(e, t); n *= np.sign(n @ (c - [.088, 1.36, -.01])); fr = np.stack([e, t, n], 1)
         f = S.cut(S.box((0, 0, 0), (.0185, .0140, .0026), r=.0016), S.box((0, .0050, 0), (.0135, .0024, .01)), S.box((0, -.0050, 0), (.0135, .0024, .01)), k=.0006); add(M.rot(M.solid(f, .0011), fr, c), 'buckle', 'chest', 1, None, True)
     for y in yan:  # yan kayış: ön plakanın kenarından arka plakanınkine
-        u0, u1 = .118, np.pi * RO - .098; levha(add, G, shapely.box(u0, y - w, u1, y + w), lambda u, v: .0150 + .0010 * np.sin((u - u0) / (u1 - u0) * np.pi), .0022, 'strap', ucu, .0100, 2, both=True, kaldir=.0022)
+        u0, u1 = .118, np.pi * RO - (.066 if y < 1.22 else .098); levha(add, G, shapely.box(u0, y - w, u1, y + w), lambda u, v: .0166 + .0010 * np.sin((u - u0) / (u1 - u0) * np.pi), .0022, 'strap', ucu, .0100, 2, both=True, kaldir=.0030)
         uc = .1640; c = G.P(np.array([uc]), np.array([y]), .0200)[0]; e = M.unit(G.P(np.array([uc + .012]), np.array([y]), .018)[0] - G.P(np.array([uc - .012]), np.array([y]), .018)[0]); up = np.array([0, 1.0, 0]); up = M.unit(up - e * (e @ up)); n = np.cross(e, up); n *= np.sign(n @ (c - [0, y, .04])); fr = np.stack([e, up, n], 1); wc = ucu(c[None])[0]
         f = S.union(S.box((-.010, 0, 0), (.0130, w + .0035, .0040), r=.0024), S.box((.0145, 0, .0003), (.0100, w + .0012, .0034), r=.0020), S.box((.004, 0, .0012), (.009, .0052, .0042), r=.0018), k=.0008); f = S.cut(f, S.box((.0185, 0, 0), (.0016, w - .003, .02)), k=.0004); add(M.rot(M.solid(f, .0013), fr, c), 'buckle', wc, 1, None, True); add(M.rot(M.solid(S.box((0, 0, .0012), (.0235, w + .003, .0040), r=.0024), .004), fr, c), 'buckle', wc, 4, None, True)
         levha(add, G, poly([(.1800, y - w + .002), (.2300, y - w + .002), (.2360, y), (.2300, y + w - .002), (.1800, y + w - .002)], .002), .0190, .0016, 'velcro', ucu, .0090, 2, both=True, far=False)
@@ -148,11 +148,12 @@ def arka_sert(H, G, add):
     for i, (y, w, h) in enumerate(OMURGA):  # kiremit gibi: her boğumun altı bir sonrakinin üstüne biner
         W = sirt_w(R, y); seg = shape([(0, y + h - .004), (w * .55, y + h), (w * .92, y + h - .006), (w, y + h * .35), (w * .86, y - h * .42), (w * .50, y - h * .80), (0, y - h - .004)], .003, 90); Ds = fast.flat(seg, .001, .02); up = lambda u, v, y=y, h=h, Ds=Ds: .0306 + .0022 * (y - v) / h + .0034 * sm(-Ds(u, v) / .0065) + .0030 * np.exp(-(u / .0065) ** 2) * sm(-Ds(u, v) / .010)
         levha(add, K, seg, up, .0030, 'plate', W, .0060, pah=(.0020, .0042, .0066), uv=uvB, back='pad')
-        for s in (-1, 1): levha(add, K, poly([(.0125, y + .0130), (.0300, y + .0170), (.0275, y - .0020), (.0125, y - .0125)], .0018, s), lambda u, v: up(u, v) + .0020, .0022, 'plateB', W, .0070, 2, kaldir=.0014)
+        for s in (-1, 1): levha(add, K, poly([(.0125, y + .0130), (.0300, y + .0170), (.0275, y - .0020), (.0125, y - .0125)], .0018, s), lambda u, v: up(u, v) + .0030, .0026, 'plateB', W, .0070, 2, kaldir=.0014)
     civata(add, K, ((.0790, 1.4000), (.1030, 1.2700)), .0294)
 
 
-def gogus(H): p = SPart('gogus', H.rig); p.opt = {'scale': [2.6, 3.0, 1.4, 1.2], 'floor': .14, 'alone': True}; G = Govde(H); add = adder(p, H.rig); on_sert(H, G, add); arka_sert(H, G, add); kayislar(H, G, add); return p
+PARLAK = {'plateB': .62}  # renkli kakmalar plakaya gömülü: dipteki köşeler kararınca is gibi üçgenler çıkıyordu
+def gogus(H): p = SPart('gogus', H.rig); p.opt = {'scale': [2.6, 1.8, 1.4, 1.2], 'floor': .14, 'floors': PARLAK, 'alone': True}; G = Govde(H); add = adder(p, H.rig); on_sert(H, G, add); arka_sert(H, G, add); kayislar(H, G, add); return p
 
 
 def kollar(H, p, add):
@@ -172,12 +173,12 @@ def kollar(H, p, add):
     for t, w, wt, o in ((.168, .013, one(('arm', 1)), .0100), (.214, .013, one(('arm', 1)), .0100), (.372, .012, one(('fore', .8), ('twist', .2)), .0088), (.440, .012, one(('fore', .55), ('twist', .45)), .0085)):
         for n, rows, kp in ((32, [(-w, o - .0016), (-w * .94, o), (0, o + .0006), (w * .94, o), (w, o - .0016)], 1), (12, [(-w, o + .0020), (w, o + .0020)], 4)):
             th = np.linspace(-np.pi, np.pi, n + 1)[:-1]; V = np.array([A.P(th * RA, np.full(n, t + a), b) for a, b in rows]); m = len(rows); I = np.arange(m * n).reshape(m, n); J = np.roll(I, -1, 1); F = np.concatenate([np.stack([I[:-1], J[:-1], J[1:]], -1).reshape(-1, 3), np.stack([I[:-1], J[1:], I[1:]], -1).reshape(-1, 3)]); v = V.reshape(-1, 3); c = A.frame(np.array([t]))[0][0]; g = np.cross(v[F[:, 1]] - v[F[:, 0]], v[F[:, 2]] - v[F[:, 0]]); bad = (g * (v[F].mean(1) - c)).sum(1) < 0; F[bad] = F[bad][:, ::-1]; add((v, B.normals(v, F), F), 'strap', wt, kp, None, True)
-def kol(H): p = SPart('kol', H.rig); kollar(H, p, adder(p, H.rig)); p.opt = {'scale': [2.8, 3.2, 1.4, 1.1], 'floor': .14, 'alone': True}; return p
+def kol(H): p = SPart('kol', H.rig); kollar(H, p, adder(p, H.rig)); p.opt = {'scale': [2.8, 2.0, 1.4, 1.1], 'floor': .14, 'floors': PARLAK, 'alone': True}; return p
 
 
 def yelek(H):
     """Yumuşak yelek: örgü taban üstünde köpük bloklar; önde göğüs yastıkları ve karın blokları, arkada omurga blokları."""
-    p = SPart('yelek', H.rig); p.opt = {'scale': [2.6, 3.0, 1.4, 1.2], 'floor': .16, 'alone': True}; G = Govde(H); R = H.rig; add = adder(p, R); K = G.back(); w_y = sirt_y(R)
+    p = SPart('yelek', H.rig); p.opt = {'scale': [2.6, 1.8, 1.4, 1.2], 'floor': .16, 'alone': True}; G = Govde(H); R = H.rig; add = adder(p, R); K = G.back(); w_y = sirt_y(R)
     for T, P in ((G, shape(KOPUK_ON)), (K, shape(KOPUK_ARKA))): levha(add, T, P, .0165, .0055, 'mesh', w_y, .0110, 3, uv=lambda q: q + [.3, -.9], back='pad')
     def blok(T, P, mat, h=.0085, off=.0190, y=None): D = fast.flat(P, .0012, .02); levha(add, T, P, lambda u, v: off + h / 2 + .0022 * sm(-D(u, v) / .008), h, mat, sirt_w(R, P.centroid.y if y is None else y), .0090, 3, (.0028, .0056, .0085))
     for s in (-1, 1):
@@ -198,7 +199,8 @@ def ezilen(H, kol=False):
         # gövde: yarıçapa göre
         c = G.c(y); q = v - c; q[:, 1] = 0; r = np.linalg.norm(q, axis=1); t = np.arctan2(q[:, 0], q[:, 2]); u = t * RO; b = (np.arctan2(np.sin(t - np.pi), np.cos(t - np.pi))) * RO; e = r - G.r(np.clip(y, G.ys[0], G.ys[-1]), t); d = np.minimum(np.where(np.abs(t) < 1.75, DF(u, y), 9), np.where(np.abs(t) > 1.40, DB(b, y), 9)); lim = np.where(d < 0, .0095 - .0215 * sm(-d / .028), .0095 + .42 * d)
         for ys in (1.172, 1.262): k = np.maximum(np.abs(y - ys) - .0165, 0); lim = np.where(np.abs(np.abs(t) - 1.55) < .95, np.minimum(lim, .0125 + .48 * k), lim)
-        lim = lim + .6 * np.maximum(a - .35, 0) + .5 * np.maximum(y - 1.425, 0); D = q / np.maximum(r, 1e-6)[:, None] * np.minimum(lim - e, 0)[:, None]; v = v + D
+        lim = np.maximum(lim, -.003 - .04 * sm((y - 1.03) / .05)) + .6 * np.maximum(a - .35, 0) + .5 * np.maximum(y - 1.425, 0)  # belde kumaş pantolonun altına inmez
+        D = q / np.maximum(r, 1e-6)[:, None] * np.minimum(lim - e, 0)[:, None]; v = v + D
         # omuz askısı
         sg = np.sign(v[:, 0]); X = np.abs(v[:, 0]); p = np.stack([v[:, 1] - 1.368, v[:, 2] + .010], 1); fi = np.arctan2(p[:, 0], p[:, 1]); R_ = np.linalg.norm(p, axis=1); s = (np.degrees(fi) + 8) / 196; ww = X - Om.x(fi, 0); r0 = map_coordinates(Om.G, [np.clip(s, 0, 1) * 49, np.clip((ww - Om.w[0]) / (Om.w[1] - Om.w[0]), 0, 6)], order=1, mode='nearest'); lim = .0100 + .55 * np.maximum(np.abs(ww) - .0225, 0) + .25 * np.maximum(np.abs(s - .5) - .42, 0) + 9 * (v[:, 1] < 1.36); m = np.minimum(lim - (R_ - r0), 0); v[:, 1:] += p / np.maximum(R_, 1e-6)[:, None] * m[:, None]
         if kol:  # kolun tamamı bacağa yaklaşır gibi: plakaların altında tene yakın

@@ -44,3 +44,14 @@ test('sohbet edenlerden biri kaçınca öteki boşluğa konuşmaz, yürümeye d�
   let n = 0; P.vel.set(0, 0, 0); P.speed = 0; for (let i = 0; i < 600 * 30 && n < 2; i++) { step(1 / 30); const w = life.walkers.list.find(q => q.mode === 'chat' && q.mate?.mate === q && !q.gone); if (!w) continue; const m = w.mate; w.mate = null; w.mode = 'hop'; w.hopT = 0; w.hopD = 0.42; w.vx = w.vz = 1; w.scared = true; for (let k = 0; k < 30; k++) step(1 / 30); assert.equal(m.mode, 'walk'); assert.equal(m.mate, null); n++; }
   assert.ok(n, 'sohbet eden çıkmadı');
 });
+test('sürücüden ayrılan bisikletin altında kendi lekesi, sürücünün altında kendininki olur', () => {
+  const at = shadows => { // lekelerin yeri: oyuncununkiler listenin son dördüdür
+    const sc = new THREE.Scene(), L = createLife({ scene: sc, world, ground, quality: { level: 'low', shadows }, bus: null }), D = sc.getObjectByName('temas').instanceMatrix.array, n = D.length / 16;
+    return { L, spots: () => [4, 3, 2, 1].map(k => D.subarray((n - k) * 16, (n - k + 1) * 16)).filter(m => m[15]).map(m => [m[12], m[14]]) };
+  };
+  const pose = (mode, body, bike) => ({ camera: cam, time: 0, fallen: new THREE.Vector3(body, 2, 168), player: { ...P, mode, pos: new THREE.Vector3(mode === 'walk' ? body : bike, 2, 168), bikePos: new THREE.Vector3(bike, 2, 168), bikeYaw: 1 } });
+  const seen = (S, v) => { S.L.update(1 / 60, v); return S.spots().map(q => +q[0].toFixed(1)); }, off = at(false), on = at(true); cam.position.set(-10, 5, 160); cam.updateMatrixWorld();
+  assert.deepEqual(seen(off, pose('ride', -10, -10)), [-10, -10]); assert.deepEqual(seen(on, pose('ride', -10, -10)), []);
+  assert.deepEqual(seen(off, pose('walk', -10, -14)), [-10, -10, -14, -14]); assert.deepEqual(seen(on, pose('walk', -10, -14)), [-14, -14], 'gölgeli ayarda yalnız uzakta kalan bisiklet');
+  assert.deepEqual(seen(off, pose('crash', -10, -14)), [-10, -10, -14, -14]); assert.deepEqual(seen(on, pose('crash', -10, -14)), [-14, -14]); assert.deepEqual(seen(on, pose('walk', -10, -11)), [], 'yan yanayken ikisi de gölge penceresinde');
+});

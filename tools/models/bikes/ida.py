@@ -417,13 +417,13 @@ def rib(p):
 
 def guard(rel=None):
     """Zincirliğin katısı (sol eşinin üstünde kurulur, sağa aynalanır)."""
-    return cover(swing(True), PAD, -.0026, .0014, .0012, rel)
+    return cover(swing(True), PAD, -.0026, .0014 if rel else .0024, .0012, rel)  # düz olanı sade düzeylerindir: altındaki maşa da sadeleşir, kenarı ona gömülmesin
 
 
 def stay():
     """Tek parça karbon arka üçgen: zincir maşası, sele maşası ve ön dikme aynı kalıptan; lastiğin önünde iki yanı bağlayan köprü."""
     s = part('stay', 1.5); core = swing(); raw, skin = split(M.solid(core, .0016), inside((CS, SS, UP))); s.add(skin, 'paint'); s.add(raw, 'carbon')
-    for rel, keep in ((rib, 1), (None, 4)): s.add(M.mirror(peel(M.solid(guard(rel), .0012 if rel else .0018), core.mirror())), 'rubber', keep)
+    for rel, keep in ((rib, 2), (None, 8)): s.add(M.mirror(peel(M.solid(guard(rel), .0012 if rel else .0018), core.mirror())), 'rubber', keep)
     F.pivot_cap(s, P2, .0498, .0118, 'anoC'); F.pivot_cap(s, P3, .0510, .0112, 'anoC')
     for e in (1, -1): s.add(M.plate(CHIP, *sorted((e * .0884, e * .0902)), .0006), 'anoC')
     s.add(M.rod(X(ax, -.0950), X(ax, .0925), .0060, seg=20), 'steel'); s.add(M.bolt(X(ax, .0900), (1, 0, 0), .0088, h=.0034, hexr=.0034, kind='dome'), 'ano')

@@ -152,7 +152,7 @@ def web(Ro, L, arms, hub=.0285, r=.0035, ring=None):
     e, q, *_ = SEG[L]; far = L > 1
 
     def thin(P):
-        if L < 2: return P[::1 + L]
+        if L < 2: return np.vstack([P[:-1:1 + L], P[-1:]])  # son nokta hep kalır: kol halkaya değer
         return P[[0, -1]] if L == 3 else P[np.linspace(0, len(P) - 1, 4).astype(int)] if len(P) > 7 else P[[0, len(P) // 2, -1]]
     g = U([circle(hub, e // 3 if far else e // 2)], [stroke(thin(P), a, b, 1 if far else 4 - L) for P, a, b in arms], [ring] if ring else [])
     return g.simplify(2.5e-4) if far else fillet(g, r, q).simplify(TOL[L])  # mikron boyu kenarlar sadeleştiriciyi yanıltır

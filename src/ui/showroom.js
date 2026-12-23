@@ -22,6 +22,7 @@ const VIEW = {
 };
 const MID = 0.24; // yakındaki yarı büyük görünür: çapraz duran bisiklet kadrajda bu kadar kaydırılıp ortalanır
 const DECK = 0.14, ASIDE = { x: -1.72, z: -0.62, yaw: 0.75 }; // sürücünün bisiklet bölümünde beklediği yer
+const HOLD = 0.45; // giysi bölümlerinde platform bu açıda durur, yalnız sürücü döner: sırtına bakarken bisiklet araya girmez
 
 const SHARE = 7; // donanım değişirken kareden alınan süre (ms)
 
@@ -55,7 +56,7 @@ export function createShowroom({ renderer, quality = {} }) {
 
   let loadout = { ...DEFAULT_LOADOUT }, slot = 'bike', V = VIEW.bike, W = 1, H = 1, work = null, ready = false;
   const inset = { left: 0, right: 0, top: 0, bottom: 0 };
-  const cur = { yaw: 0.4, pitch: 0.12, y: 0.6, x: 0, z: 0, w: 2.6, h: 1.6, zoom: 1, ox: 0, oy: 0 }; let yawGoal = V.yaw, spin = 0, pitchOff = 0, zoomGoal = 1, idle = 0, aside = 1, asideGoal = 1, t = 0, pop = 0, wheel = 0;
+  let hold = HOLD; const cur = { yaw: 0.4, pitch: 0.12, y: 0.6, x: 0, z: 0, w: 2.6, h: 1.6, zoom: 1, ox: 0, oy: 0 }; let yawGoal = V.yaw, spin = 0, pitchOff = 0, zoomGoal = 1, idle = 0, aside = 1, asideGoal = 1, t = 0, pop = 0, wheel = 0;
   const bs = { dt: 0, steer: 0.16, barspin: 0, whip: 0, table: 0, crank: 0.35, wheelF: 0, wheelR: 0, compF: 0.04, compR: 0.04, brakeF: 0, brakeR: 0 };
   const rs = { dt: 0, mode: 'walk', walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 }, speed: 0, look: 0, grounded: true, trick: null, crouch: 0, fore: 0, lean: 0, steer: 0, impact: 0, idle: true };
   const tgt = new THREE.Vector3(), pt = new THREE.Vector3(), still = reduced();
@@ -79,7 +80,7 @@ export function createShowroom({ renderer, quality = {} }) {
   }
   /** Bölüm değişince platform o parçayı gösteren açıya döner, kamera yaklaşır. */
   function focus(s) {
-    if (!VIEW[s]) return; slot = s; V = VIEW[s]; asideGoal = BIKE_SLOTS.has(s) ? 1 : 0; const y = table.rotation.y; yawGoal = y + wrap(V.yaw - y); spin = 0; pitchOff = 0; zoomGoal = 1; idle = 0;
+    if (!VIEW[s]) return; slot = s; V = VIEW[s]; asideGoal = BIKE_SLOTS.has(s) ? 1 : 0; if (!aside) cur.yaw = hold + wrap(cur.yaw - hold); yawGoal = cur.yaw + wrap(V.yaw - cur.yaw); spin = 0; pitchOff = 0; zoomGoal = 1; idle = 0;
   }
   /** Yarım kalan kurulum bırakılır: hızlı hızlı dokununca yalnız sonuncusu kurulur. */
   function setLoadout(l) { const n = { ...DEFAULT_LOADOUT, ...l }; for (const k in n) if (!byId[n[k]]) n[k] = DEFAULT_LOADOUT[k]; if (!Object.keys(n).some(k => n[k] !== loadout[k])) return; loadout = n; work = dressing(n); }
@@ -89,14 +90,14 @@ export function createShowroom({ renderer, quality = {} }) {
   function update(dt, share = SHARE) {
     if (work && advance(work, share)) work = null; dt = Math.min(dt, 0.05); t += dt; idle += dt;
     // platform: sürüklemenin ataleti, uzun süre dokunulmazsa yavaş dönüş
-    yawGoal += spin * dt; spin = damp(spin, 0, 3.2, dt); if (idle > 6 && !still) yawGoal += dt * 0.16 * Math.min(1, (idle - 6) / 2); table.rotation.y = damp(table.rotation.y, yawGoal, 7, dt);
-    aside += clamp(asideGoal - aside, -dt / 0.95, dt / 0.95); const k = aside * aside * (3 - 2 * aside), moving = Math.abs(asideGoal - aside) > 0.01;
+    yawGoal += spin * dt; spin = damp(spin, 0, 3.2, dt); if (idle > 6 && !still) yawGoal += dt * 0.16 * Math.min(1, (idle - 6) / 2); cur.yaw = damp(cur.yaw, yawGoal, 7, dt); if (aside === 1) hold = HOLD + Math.PI * 2 * Math.round((cur.yaw - HOLD) / Math.PI / 2);
+    aside += clamp(asideGoal - aside, -dt / 0.95, dt / 0.95); const k = aside * aside * (3 - 2 * aside), moving = Math.abs(asideGoal - aside) > 0.01; table.rotation.y = lerp(hold, cur.yaw, k);
     // bisiklet: sürücü platformdayken arkasında yan durur
     bikeSlot.position.z = lerp(-0.62, 0, k); bikeSlot.rotation.y = lerp(1.62, 0, k); pop = Math.max(0, pop - dt * 3.5); bikeSlot.scale.setScalar(1 + Math.sin(pop * Math.PI) * 0.012);
     if (slot === 'tires' || slot === 'rims' || slot === 'brakes') wheel += dt * 1.1; bs.dt = dt; bs.wheelF = wheel; bs.wheelR = wheel * 0.3; bs.steer = 0.16 + Math.sin(t * 0.5) * 0.02; bs.brakeF = slot === 'brakes' ? Math.max(0, Math.sin(t * 1.4)) : 0; bike.update(bs);
-    // sürücü: bisikletin önünden dolaşıp platforma yürür, orada platformla birlikte döner
+    // sürücü: bisikletin önünden dolaşıp platforma yürür, orada kendi çevresinde döner
     const c = Math.cos(table.rotation.y), s = Math.sin(table.rotation.y), px = 0.3 * s, pz = 0.3 * c, step = k > 0.02 && k < 0.98 && moving; pt.set(lerp(px, ASIDE.x, k), 0, lerp(pz, ASIDE.z, k) + Math.sin(k * Math.PI) * 0.6); pt.y = DECK * (1 - clamp((Math.hypot(pt.x, pt.z) - 1.18) / 0.16, 0, 1));
-    const path = Math.atan2(asideGoal ? ASIDE.x - px : px - ASIDE.x, asideGoal ? ASIDE.z - pz : pz - ASIDE.z), rest = asideGoal ? ASIDE.yaw : table.rotation.y, want = step ? path : rest, g = rider.group;
+    const path = Math.atan2(asideGoal ? ASIDE.x - px : px - ASIDE.x, asideGoal ? ASIDE.z - pz : pz - ASIDE.z), rest = asideGoal ? ASIDE.yaw : cur.yaw, want = step ? path : rest, g = rider.group;
     g.position.copy(pt); g.rotation.y = g.rotation.y + wrap(want - g.rotation.y) * (1 - Math.exp(-(step ? 8 : 6) * dt)); if (aside === 0 && Math.abs(wrap(rest - g.rotation.y)) < 0.3) g.rotation.y += wrap(rest - g.rotation.y) * Math.min(1, dt * 14);
     rs.dt = dt; rs.walk.speed = rs.speed = damp(rs.speed, step ? 1.7 : 0, 8, dt); rs.look = clamp(wrap(-g.rotation.y) * 0.5, -0.6, 0.6); rider.update(rs); manShade.position.set(pt.x, pt.y + 0.005, pt.z);
     // kamera: sürücü yürürken onu geniş kadrajla izler, yerine varınca yaklaşır
@@ -123,6 +124,7 @@ export function createShowroom({ renderer, quality = {} }) {
 function envMap(renderer) {
   const s = new THREE.Scene(), add = (w, h, d, x, y, z, c, k = 1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); s.add(m); };
   add(12, 7, 12, 0, 2, 0, '#716a62', 0.5); add(12, 0.1, 12, 0, -1.4, 0, '#3a3633', 0.6); add(2.6, 0.05, 1, -1.4, 5, 0.6, '#fff7ea', 12.5); add(2.6, 0.05, 1, 1.6, 5, 1.6, '#fff7ea', 12.5); add(0.05, 2.4, 2.8, -5.6, 2.4, 0.4, '#ffe6c6', 7.5); add(0.05, 3, 1.4, 5.6, 2, 2.4, '#b9d6ef', 3); add(5, 0.5, 0.05, 0, 3.4, 5.6, '#fff3df', 5);
+  add(9, 3.7, 0.05, 0, 0.5, 5.7, '#fff6ea', 1.3); add(0.05, 3.7, 8.2, -5.7, 0.5, 1.5, '#fff6ea', 1.3); add(0.05, 3.7, 8.2, 5.7, 0.5, 1.5, '#f3f6fa', 1.3); // yumuşak panolar: yandan ve çaprazdan bakılan çelik karanlığı değil bunları yansıtır
   const g = new THREE.PMREMGenerator(renderer), rt = g.fromScene(s, 0.03); g.dispose(); s.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); return rt.texture;
 }
 const make = (n, draw) => { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };

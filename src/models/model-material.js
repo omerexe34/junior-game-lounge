@@ -9,7 +9,7 @@ import { SLICES } from './wheel.js';
 import { LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
 
 /** Kemik numaraları: 0..n-1 katı parçalar; sonrakiler köşede hesaplanan esnek parçalardır. */
-export const FLEX = { wrap: 200, slide: 201, chain: 202 };
+export const FLEX = { wrap: 200, slide: 201, chain: 202, rear: 203 };
 const VERT_PARS = (bones, flex) => `
 attribute vec4 aMix; attribute vec2 aUv; uniform vec4 uBone[${bones * 3}];
 vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }
@@ -23,7 +23,8 @@ vec3 spin(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c 
 void flexible(inout vec4 p, inout vec3 n, inout mat3x4 bm) {
   if (aMix.z < 199.5) return; float w = aMix.w / 255.;
   if (aMix.z < 200.5) { bm = boneOf(0); float a = uAxisD.w * w; vec3 q = p.xyz - uAxisP.xyz; float h = dot(q, uAxisD.xyz); vec3 r = q - uAxisD.xyz * h; r *= 1. - 1.5 * w * (1. - w) * smoothstep(.7, 3.1, abs(a)); p.xyz = uAxisP.xyz + uAxisD.xyz * h + spin(r, uAxisD.xyz, a); n = spin(n, uAxisD.xyz, a); }
-  else if (aMix.z < 201.5) { mat3x4 A = boneOf(1), B = boneOf(2); bm = mat3x4(mix(A[0], B[0], w), mix(A[1], B[1], w), mix(A[2], B[2], w)); }
+  else if (aMix.z < 201.5 || aMix.z > 202.5) { int k = aMix.z > 202.5 ? 5 : 1; mat3x4 A = boneOf(k), B = boneOf(k + 1); // çatalda boğaz → bacak, arkada salınım kolu → üst destek
+    bm = mat3x4(mix(A[0], B[0], w), mix(A[1], B[1], w), mix(A[2], B[2], w)); }
   else { bm = boneOf(0); float i = floor(aUv.x * 256.), s = i * uChainI.y + uChainI.z; vec2 a = onChain(mod(s, uChainI.x)), b = onChain(mod(s + uChainI.y, uChainI.x)), t = b - a; float l = max(length(t), 1e-5); t /= l; vec2 u = vec2(t.y, -t.x); p.yz = (a + b) * .5 + u * p.y + t * p.z; p.x += uChainI.w; n.yz = u * n.y + t * n.z; }
 }` : ''}`;
 const FETCH = flex => `vec4 rest = vec4(position.xyz * ${SCALE.toFixed(4)}, 1.); vec3 restN = octN(normal.xy); mat3x4 bm = boneOf(${flex ? 'aMix.z > 199.5 ? 0 : int(aMix.z + .5)' : 'int(aMix.z + .5)'});${flex ? ' flexible(rest, restN, bm);' : ''}`;

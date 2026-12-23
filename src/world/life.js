@@ -40,7 +40,7 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
   const A = soft.mesh('canlilar', mat, { cell: V.cell, far: V.far, at: V.at, shade }), B = hard.mesh('araclar', mat, { cell: 0.12, far: 0.3, at: V.at.map(d => d * 2.2), shade }); scene.add(A, B);
   const cues = { n: 0, list: Array.from({ length: 12 }, () => ({ name: '', x: 0, y: 0, z: 0, g: 1 })) };
   const sound = (name, x, y, z, g = 1) => { if (cues.n >= cues.list.length) return; const q = cues.list[cues.n++]; q.name = name; q.x = x; q.y = y; q.z = z; q.g = g; };
-  const nP = people.length, nC = cats.length, me = nP + nC + vans.length, discs = createDiscs(scene, ground, me + 2, V.discs), sight = createFrustum(TURN_ROOM), talk = createTalk({ scene, n: V.talk });
+  const nP = people.length, nC = cats.length, me = nP + nC + vans.length, discs = createDiscs(scene, ground, me + 4, V.discs), sight = createFrustum(TURN_ROOM), talk = createTalk({ scene, n: V.talk });
   const say = (kind, w, urgent) => talk.say(kind, w.d.voice, w, 1.95 * w.d.scale * (w.d.armUp ? 1.08 : 1), urgent), honk = c => talk.say('kornaci', '', c, c.d.kind === 'dolmus' ? 2.9 : 1.75, true);
   const walkers = createWalkers({ ground, paths: walk, D: people, mesh: A, sound, discs, say, sight }), kitty = createCats({ ground, spots, D: cats, mesh: A, sound, discs, sight, disc0: nP });
   const quay = world.places?.harbor || { x: 8, y: 2, z: 171 }, perches = [[-9, 5], [-7.4, 6.2], [7, 5.4], [15, 6]].map(([a, b]) => ({ x: quay.x + a, y: quay.y + 1, z: quay.z + b })).filter(p => { const h = ground.height(p.x, p.z, p.y); return h > 0.8 && h < quay.y + 1.2; });
@@ -60,9 +60,12 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
     if (P.mode === 'crash' && air.mode !== 'crash') walkers.pity(P); air.mode = P.mode;
   }
   /** Gölgesiz ayarda sürücünün altındaki leke. Geniş ve yumuşak olanı havadayken iniş yerini gösterir; dar ve koyu olanı tekerleri (ayakları) yere oturtur, yerden kesilince silinir. */
-  function blob(P) {
-    if (quality.shadows || P.mode === 'crash') { discs.drop(me); discs.drop(me + 1); return; } const q = P.pos, ride = P.mode === 'ride'; foot.x = q.x; foot.z = q.z; foot.y = ground.height(q.x, q.z, q.y + 0.4); foot.yaw = P.yaw;
-    const up = Math.max(0, q.y - foot.y); discs.put(me, foot, ride ? 0.68 : 0.46, ride ? 1.36 : 0.44, Math.max(0.35, 1 - up * 0.12), 0); discs.put(me + 1, foot, ride ? 0.34 : 0.3, ride ? 1.12 : 0.28, 1 - up / 1.2, 0);
+  function stain(i, q, yaw, w, l, w1, l1, k = 1) { foot.x = q.x; foot.z = q.z; foot.y = ground.height(q.x, q.z, q.y + 0.4); foot.yaw = yaw; const up = Math.max(0, q.y - foot.y); discs.put(i, foot, w, l, k * Math.max(0.35, 1 - up * 0.12), 0); discs.put(i + 1, foot, w1, l1, k * (1 - up / 1.2), 0); }
+  /** fallen: düşen sürücünün gövdesi. Sürücüden ayrılan bisikletin kendi lekesi olur: gölge penceresi onunla gittiği için gölgeli ayarda da. */
+  function blob(P, fallen) {
+    const ride = P.mode === 'ride', walk = P.mode === 'walk', body = !ride && !walk && fallen || P.pos, bike = walk ? P.bikePos : P.pos, apart = ride ? 0 : Math.hypot(body.x - bike.x, body.z - bike.z), own = quality.shadows ? Math.min(1, (apart - 2.3) / 0.4) : 1;
+    if (quality.shadows) { discs.drop(me); discs.drop(me + 1); } else if (ride) stain(me, body, P.yaw, 0.68, 1.36, 0.34, 1.12); else if (walk) stain(me, body, P.yaw, 0.46, 0.44, 0.3, 0.28); else stain(me, body, P.yaw, 0.6, 0.6, 0.42, 0.42);
+    if (ride || own <= 0) { discs.drop(me + 2); discs.drop(me + 3); } else if (walk) stain(me + 2, bike, P.bikeYaw, 0.62, 1.3, 0.3, 1.06, own); else stain(me + 2, bike, P.yaw, 0.95, 1.25, 0.7, 1, own);
   }
   return {
     /** Doku çözülünce biten söz: yükleme ekranı bunu bekler. */ ready: skin.ready,
@@ -72,7 +75,7 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
     setDetail(k) { const f = [0.5, 0.75, 1][k] ?? 1; walkers.limit = Math.ceil(nP * f); kitty.limit = Math.ceil(nC * f); sky.limit = Math.ceil(gulls.length * f); },
     update(dt, view) {
       const P = view.player, cam = view.camera, cut = eye.distanceToSquared(cam.position) > 36; // kamera sıçradı (yeniden doğma, ışınlanma, sinema kesmesi): sırasını bekleyenler de bu karede yerini alır
-      view.cues = cues; dt = cut ? 0.1 : Math.min(dt, 0.1); eye.copy(cam.position); if (cut) for (const q of [...walkers.list, ...kitty.cats]) { q.gone = false; q.beat = 0; } sight.update(cam); blob(P); if (bell) { bell = false; walkers.bell(P); } watch(dt, P);
+      view.cues = cues; dt = cut ? 0.1 : Math.min(dt, 0.1); eye.copy(cam.position); if (cut) for (const q of [...walkers.list, ...kitty.cats]) { q.gone = false; q.beat = 0; } sight.update(cam); blob(P, view.fallen); if (bell) { bell = false; walkers.bell(P); } watch(dt, P);
       walkers.update(dt, P, cam, traffic); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.update(dt, cam.position);
       A.commit(cut ? 1 : dt); B.commit(cut ? 1 : dt); discs.end();
     },

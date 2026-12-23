@@ -14,8 +14,8 @@ _simp.argtypes = [_u, _u, _sz, _f, _sz, _sz, _f, _sz, _f, _sz, ctypes.c_void_p, 
 
 # Düzeyler: 0 vitrin, 1 oyun yüksek, 2 oyun orta (telefon), 3 oyun düşük / uzak. (konum hatası m, normal ağırlığı m)
 LEVELS = [(0.00026, 0.0021), (0.00045, 0.0026), (0.0012, 0.0034), (0.0032, 0.0040)]
-# keep işareti -> (ilk, son) düzey: 0 hepsi, 1: 0-1, 2: yalnız 0, 3: 0-2, 4: 2-3 (delikli yakın ağın sade karşılığı), 5: yalnız 3, 6: yalnız 1, 7: yalnız 2
-KEEP = {0: (0, 3), 1: (0, 1), 2: (0, 0), 3: (0, 2), 4: (2, 3), 5: (3, 3), 6: (1, 1), 7: (2, 2)}
+# keep işareti -> (ilk, son) düzey: 0 hepsi, 1: 0-1, 2: yalnız 0, 3: 0-2, 4: 2-3 (delikli yakın ağın sade karşılığı), 5: yalnız 3, 6: yalnız 1, 7: yalnız 2, 8: 1-3. Aynı ağ iki işaretle eklenmez: üst üste binen köşeler sadeleşmeyi kilitler
+KEEP = {0: (0, 3), 1: (0, 1), 2: (0, 0), 3: (0, 2), 4: (2, 3), 5: (3, 3), 6: (1, 1), 7: (2, 2), 8: (1, 3)}
 def kept(k, L): return np.array([a <= L <= b for a, b in KEEP.values()])[k]
 
 
@@ -62,25 +62,30 @@ def oct_encode(n, bits=11):
     n = unit(n); a = np.abs(n).sum(1, keepdims=True); p = n[:, :2] / a; z = n[:, 2] < 0; f = (1 - np.abs(p[:, ::-1])) * np.where(p >= 0, 1, -1); p[z] = f[z]; q = 2 ** (bits - 1) - 1; return (np.round(p * q) * (32767 // q)).astype(np.int16)
 
 
-def encode_part(part, occ=None, levels=(0, 1, 2, 3), rays=72, reach=0.16, ao_floor=0.0, scale=1.0):
-    """-> (başlık, [ikili parçalar], özet). scale: küçük parçalarda hata eşiğini daraltır."""
+def far_occluders(parts):
+    """Uzak düzeylerin gölgeleyicileri: o düzeyde silinen küçük parça (rozet, cıvata, kapak) altındaki boyada leke bırakmaz."""
+    return {L: Occluder([q for q in (level(p, L, getattr(p, 'opt', {}).get('scale', 1.0)) for p in parts) if len(q[2])]) for L in (2, 3)}
+
+
+def encode_part(part, occ=None, levels=(0, 1, 2, 3), rays=72, reach=0.16, ao_floor=0.0, scale=1.0, far=None):
+    """-> (başlık, [ikili parçalar], özet). scale: küçük parçalarda hata eşiğini daraltır. far: {düzey: Occluder} (far_occluders)."""
     v, n, t, m, k = part.arrays(); v, n, m, k, t = weld_verts(v, n, m, k, t); t = orient(v, n, t); lo = v.min(0); s = float((v.max(0) - lo).max()) / 65535 or 1e-9; occ = occ or Occluder([part]); head, blobs, info = {'o': lo.round(7).tolist(), 's': s, 'l': []}, [], []; prev = None
     for L in levels:
         keep = kept(k, L); tt = t[keep[t[:, 0]]]; e, nw = LEVELS[L]; r = simplify(v, n, tt, e * scale, nw * scale)
         if len(r) == 0: head['l'].append(None); info.append(0); continue
-        used, inv = np.unique(r, return_inverse=True); r = inv.reshape(-1, 3); ao = occ.ao(v[used], n[used], rays, reach); ao = np.clip(ao_floor + (1 - ao_floor) * ao, 0, 1)
+        used, inv = np.unique(r, return_inverse=True); r = inv.reshape(-1, 3); ao = ((far or {}).get(L) or occ).ao(v[used], n[used], rays, reach); ao = np.clip(ao_floor + (1 - ao_floor) * ao, 0, 1)
         raw = np.zeros((len(used), 12), np.uint8); q = np.round((v[used] - lo) / s).clip(0, 65535).astype('<u2'); raw[:, :6] = q.view(np.uint8).reshape(-1, 6); raw[:, 6] = m[used]; raw[:, 7] = np.round(ao * 255); raw[:, 8:12] = oct_encode(n[used]).astype('<i2').view(np.uint8).reshape(-1, 4)
         idx = r.astype(np.uint32).reshape(-1).copy(); out = np.zeros_like(idx); mo.optimize_vertex_cache(out, idx, vertex_count=len(used)); dst = np.zeros_like(raw); nv = mo.optimize_vertex_fetch(dst, out, raw); raw = np.ascontiguousarray(dst[:nv])
         eb, ei = mo.encode_vertex_buffer(raw, nv, 12), mo.encode_index_buffer(out, len(out), nv); head['l'].append([nv, len(eb), len(out), len(ei)]); blobs += [eb, ei]; info.append(len(out) // 3)
     return head, blobs, info
 
 
-def write(path, parts, occ=None, meta=None, **kw):
-    """parts: ad -> Part. occ: ad -> Occluder ya da hepsi için tek Occluder. Özet satırı basar."""
+def write(path, parts, occ=None, meta=None, far=None, **kw):
+    """parts: ad -> Part. occ: ad -> Occluder ya da hepsi için tek Occluder. far: ad -> far_occluders. Özet satırı basar."""
     J, B, total = {'mats': MATS, 'parts': {}, 'meta': meta or {}}, [], np.zeros(4, int)
     for name, p in parts.items():
         if p.tris == 0: continue
-        o = occ.get(name) if isinstance(occ, dict) else occ; h, b, info = encode_part(p, o, **{**kw, **getattr(p, 'opt', {})}); J['parts'][name] = h; B += b; info += [0] * (4 - len(info)); total += info; print(f'  {name:22s} {p.tris:7d} -> ' + ' '.join(f'{i:6d}' for i in info) + f'   {sum(map(len, b)) / 1024:.0f} KB')
+        o = occ.get(name) if isinstance(occ, dict) else occ; h, b, info = encode_part(p, o, far=(far or {}).get(name), **{**kw, **getattr(p, 'opt', {})}); J['parts'][name] = h; B += b; info += [0] * (4 - len(info)); total += info; print(f'  {name:22s} {p.tris:7d} -> ' + ' '.join(f'{i:6d}' for i in info) + f'   {sum(map(len, b)) / 1024:.0f} KB')
     js = json.dumps(J, ensure_ascii=False, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); data = b'JFM1' + struct.pack('<I', len(js)) + js + b''.join(B); data = pak.save(path, data); print(f'{path}: {len(data) / 1024:.0f} KB, üçgen {total.tolist()}'); return data
 
 

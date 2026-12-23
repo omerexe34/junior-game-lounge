@@ -3,7 +3,7 @@
  * tür: 0 düz, 1 atlastaki resim (alfa: taban renk üstünde kaplama), 2 karbon örgü + resim, 3 ten dokusu x ten rengi, 4 fitilli örgü, 5 delikli kumaş, 6 ten dokusu (göz; renksiz).
  * 4 ve 5'te uv metredir; ikinci satırın alfası desen sıklığıdır (1/m). Paletteki parıltı burada saydamlıktır (gözlük camı): yayılan renk azalır, yansıma kalır; atlasta boyanan yer örter.
  */
-import { MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, RGBADepthPacking, Vector4 } from 'three';
+import { DoubleSide, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, RGBADepthPacking, Vector4 } from 'three';
 import { DUR, SCALE } from './rider-build.js';
 import { LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
 
@@ -37,7 +37,7 @@ vec3 nm = texture2D(normalMap, vNormalMapUv).xyz; vec3 mapN; mapN.xy = (nm.xy * 
 }
 
 export function gearMaterial({ palette, art, skin, coat = true }) {
-  const U = { uPal: { value: palette.texture }, uArt: { value: art }, uSkin: { value: skin }, uLampHere: LAMP }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.06 }) : new MeshStandardMaterial(); m.roughness = m.metalness = 1; m.blendSrc = OneFactor; // saydam cam: blending rider.js'te açılır
+  const U = { uPal: { value: palette.texture }, uArt: { value: art }, uSkin: { value: skin }, uLampHere: LAMP }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.06 }) : new MeshStandardMaterial(); m.roughness = m.metalness = 1; m.blendSrc = OneFactor; m.side = DoubleSide; // tek kat plakanın içi de dolu görünür; saydam cam: blending rider.js'te açılır
   m.defines = { ...m.defines, ...(art ? { ART: '' } : {}), ...(skin ? { SKIN: '' } : {}) };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
