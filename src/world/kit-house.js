@@ -15,7 +15,11 @@ const DARK = '#24282b', IRON = '#1f2427', WHITE = '#f4f1e8';
 const _c = new THREE.Color();
 const D = 0.17; // pencere girintisi
 
-/** Tohumdan ev kişiliği. Aynı sokakta ardışık tohumlar bilerek farklı renk ailesine düşer. */
+/**
+ * Tohumdan ev kişiliği. Aynı sokakta ardışık tohumlar bilerek farklı renk ailesine düşer.
+ * o.tone ({ wall, shut, door }): yerleşimi bilenin (planHouses) seçtiği renkler. Ev çekilişlerini yine sırayla yapar, yalnız renkleri değişir:
+ * pencere, balkon, klima yerleri ve onlara bağlı çarpışma aynı kalır.
+ */
 function persona(o) {
   const r = rng((o.seed ?? 1) * 7919 + 13), i = Math.abs(Math.round(o.seed ?? 1)), stone = o.wall === 'stoneWall';
   const kind = stone ? r.pick(['rum', 'rum', 'koy']) : r.pick(['rum', 'koy', 'koy', 'cumba', 'yeni']);
@@ -25,8 +29,9 @@ function persona(o) {
     roofTint: r.pick(ROOFTINT), quoins: stone ? r.chance(0.8) : kind === 'rum' || r.chance(0.2), course: kind === 'rum' || r.chance(0.35), surround: kind === 'rum' || stone ? 'stone' : r.pick(['band', 'band', 'stone', 'none']),
     tall: kind === 'rum' || r.chance(0.3), arch: (kind === 'rum' && r.chance(0.5)) || r.chance(0.12), pediment: kind === 'rum' ? r.pick(['ucgen', 'ucgen', 'kemer']) : r.pick(['sacak', 'korniş', 'yok', 'kemer']),
   };
-  _c.set(s.color); s.trim = !stone && _c.b < 0.62 ? r.pick(['#f6eedb', '#efe4ca', '#fbf3e0']) : r.pick(TRIMS); // renkli sıvada açık söve
+  if (o.tone?.wall) s.color = o.tone.wall; _c.set(s.color); s.trim = !stone && Math.min(_c.r, _c.b) < 0.68 ? r.pick(['#f6eedb', '#efe4ca', '#fbf3e0']) : r.pick(TRIMS); // renkli sıvada açık söve
   if (s.door === s.shut && r.chance(0.5)) s.door = DOORS[(DOORS.indexOf(s.door) + 3) % DOORS.length];
+  if (o.tone) { s.shut = o.tone.shut; s.door = o.tone.door; }
   s.winW = s.tall ? 0.95 : r.range(0.95, 1.1); s.winH = s.tall ? r.range(1.6, 1.75) : r.range(1.25, 1.4); s.sill = s.tall ? 0.72 : 0.95; return s;
 }
 
@@ -88,6 +93,14 @@ function windowUnit(S, K, s, o, { rich, room, ground, edge }) {
   if (s.shutters && room >= need && edge >= w / 2 + lw + off) for (const dir of [-1, 1]) leaf(S, K, s, (dir < 0 ? o.x0 - off : o.x1 + off), o.y0 + 0.01, sh, dir, lw, r.range(0.04, 0.22), 0.055);
   else if (ground && rich) K.detail('parmaklik', S.frame((o.x0 + o.x1) / 2, o.y0, 0.02, 0, 0, 0, w, o.y1 - rise * 0.6 - o.y0, 1), IRON);
   if (rich && !ground && r.chance(0.4)) K.detail('cicekKutusu', S.frame((o.x0 + o.x1) / 2, o.y0, 0.1, 0, 0, 0, w / 1, 1, 1), r.pick(['#d8352f', '#e2557f', '#f2f0ea', '#c72a78']));
+}
+
+/** Duvarı kesmeyen yassı pencere: yan ve arka yüzlerin boş kalan yerini doldurur (16-22 üçgen). Kapalı kepenkli ya da kepenkleri iki yana açık. */
+function flatWindow(S, s, o, r) {
+  const { x0, x1, y0, y1 } = o, w = x1 - x0, m = (x0 + x1) / 2, open = s.shutters && r.chance(0.5); surround(S, s.surround === 'none' ? { ...s, surround: 'band', bandColor: s.trim } : s, o, 0, true, false); S.at().use('fx');
+  if (s.shutters && !open) { S.brush(s.shut, { gloss: 0.3 }).grad(0.84, 1).rect(x0, m - 0.012, y0, y1, 0.02).rect(m + 0.012, x1, y0, y1, 0.02).brush(DARK).grad().rect(m - 0.012, m + 0.012, y0, y1, 0.015); return; }
+  const lit = r.chance(0.4); S.brush(lit ? '#a8987a' : '#6f8d9b', lit ? { gloss: 0.8, glow: 1 } : { gloss: 0.9 }).grad(lit ? 0.7 : 0.4, 1).rect(x0, x1, y0, y1, 0.012).brush(s.frame, { gloss: 0.4 }).grad().rect(m - 0.035, m + 0.035, y0, y1, 0.018).rect(x0, x1, y0 + (y1 - y0) * 0.68 - 0.025, y0 + (y1 - y0) * 0.68 + 0.025, 0.018);
+  if (open) S.brush(s.shut, { gloss: 0.3 }).grad(0.84, 1).rect(x0 - 0.13 - w / 2, x0 - 0.13, y0, y1, 0.04).rect(x1 + 0.13, x1 + 0.13 + w / 2, y0, y1, 0.04);
 }
 
 /** Kapı: girintili, tablalı kanatlar, vasistas, eşik taşı ve üst alınlık. */
@@ -170,6 +183,8 @@ function quoins(S, s, W, y0, y1, both = true) {
   S.at().use('plaster').brush(s.trim).grad(); const h = 0.6, p = 0.035; let i = 0;
   for (let y = y0; y < y1 - 0.1; y += h, i++) { const w = i % 2 ? 0.48 : 0.28, v = Math.min(y1, y + h), k = 0.86 + ((i * 7) % 5) * 0.05; S.grad(k, k); S.box(-W / 2 - p, -W / 2 + w, y, v, 0, p, 'krtb'); if (both) S.box(W / 2 - w, W / 2 + p, y, v, 0, p, 'kltb'); }
 }
+/** Köşe taşı olmayan evde köşeyi belirten açık renk düz şerit: iki komşu cephenin şeritleri köşede buluşur. */
+function cornerStrips(S, s, W, y0, y1) { S.at().use('plaster').brush(s.trim).grad(0.9, 1); const e = 0.018, w = 0.3; S.rect(-W / 2 - e, -W / 2 + w, y0, y1, e).rect(W / 2 - w, W / 2 + e, y0, y1, e); }
 
 /** Beşik çatı; yerel z boyunca saçak-mahya-saçak. len mahya boyu, span saçaktan saçağa. */
 function gableRoof(S, s, len, span, wallLen, wallSpan, y, K, yw = y - ROOF.t) {
@@ -180,7 +195,7 @@ function gableRoof(S, s, len, span, wallLen, wallSpan, y, K, yw = y - ROOF.t) {
     const x = q * L, xw = q * wl, F = (a, b, c, d, k = 1) => (q > 0 ? S.quad(a, b, c, d, null, k) : S.quad(b, a, d, c, null, k)); S.use('plaster').brush(s.trim);
     for (const e of [1, -1]) { const f = (z, yy) => [x, yy, z * e], A = [f(hs, y - t), f(hw, y - t), f(hw, top(hw)), f(hs, y)], B = [f(hw, top(hw) - t), f(0, R - t), f(0, R), f(hw, top(hw))]; e > 0 ? (F(...A), F(...B)) : (F(A[1], A[0], A[3], A[2]), F(B[1], B[0], B[3], B[2])); const g = (xx, z, yy) => [xx, yy, z * e], U = [g(x, hw, top(hw) - t), g(xw, hw, top(hw) - t), g(xw, 0, R - t), g(x, 0, R - t)]; e > 0 === q > 0 ? S.quad(...U, null, 0.6) : S.quad(U[1], U[0], U[3], U[2], null, 0.6); }
     S.use(s.wall).brush(s.color); const p = [[-hw, yw], [hw, yw], [hw, top(hw) - t], [0, R - t], [-hw, top(hw) - t]]; S.within(xw, 0, 0, q * Math.PI / 2, () => { S.poly(p, 0, true);
-      if (wallSpan > 5) { S.use('plaster').brush(s.trim); const yy = y + slope * hw * 0.42; S.box(-0.32, 0.32, yy - 0.3, yy + 0.3, 0, 0.05, 'k'); S.use('fx').brush(s.shut, { gloss: 0.3 }).box(-0.22, 0.22, yy - 0.2, yy + 0.2, 0.05, 0.062, 'k'); K.detail('pancur', S.frame(0, yy - 0.2, 0.06, 0, 0, 0, 0.44, 0.4, 1), s.shut); } });
+      if (wallSpan > 5) { S.use('plaster').brush(s.trim); const yy = y + slope * hw * 0.4; S.box(-0.42, 0.42, yy - 0.4, yy + 0.4, 0, 0.05, 'k'); S.use('fx').brush(s.shut, { gloss: 0.3 }).box(-0.31, 0.31, yy - 0.3, yy + 0.3, 0.05, 0.062, 'k'); K.detail('pancur', S.frame(0, yy - 0.3, 0.06, 0, 0, 0, 0.62, 0.6, 1), s.shut); } });
   }
   S.at().use('roofTile').brush(s.roofTint).grad(0.86, 0.86); cap(S, [-L, R - 0.03, 0], [L, R - 0.03, 0]); for (const x of [-L + 0.07, L - 0.07]) for (const e of [1, -1]) cap(S, [x, y - 0.03, e * hs], [x, R - 0.03, 0], 0.075);
   for (const e of [0, Math.PI]) eaveTiles(S, K, s, S.frame(0, y, 0, e), len, hs); return R;
@@ -206,7 +221,7 @@ function hipRoof(S, s, w, d, y, K, ridgeAxis) {
 
 export function buildHouse(o, K) {
   const lite = K.lite; // düşük ayar: duvarın yakın ve uzak hâli ayrıdır
-  const { x, y, z, w, d, floors = 2, yaw = 0, roof = 'gable', foundation = 1.5, shop = null, ridge = 'x', plain = [], props = true } = o, s = persona(o), r = s.r, S = new Sculpt();
+  const { x, y, z, w, d, floors = 2, yaw = 0, roof = 'gable', foundation = 1.5, shop = null, ridge = 'x', plain = [], props = true } = o, s = persona(o), r = s.r, more = rng((o.seed ?? 1) * 131 + 7), S = new Sculpt(); // more: sonradan eklenen ayrıntının kendi çekilişi, evin geri kalanını kaydırmaz
   s.shutters = o.shutters ?? (s.kind !== 'yeni' || r.chance(0.5)); s.bandColor = r.chance(0.4) ? s.shut : s.trim; s.ironColor = r.pick([IRON, IRON, WHITE, '#2f6350']);
   const eave = floors * FLOOR_H, wt = roof === 'flat' ? eave : eave - ROOF.t; // yerel yükseklikler; y en sonda eklenir
   const pay = Math.abs(Math.round(o.seed ?? 1)) % 2 ? 0.02 : 0, sacak = eave - pay, tas = 2 * (ROOF.eave - pay); // bitişik evlerin tohumu ardışıktır: çatıları aynı düzleme düşüp birbirini titretmesin
@@ -219,12 +234,13 @@ export function buildHouse(o, K) {
     for (let f = 0; f < floors; f++) {
       const y0 = f * FLOOR_H, y1 = f === floors - 1 ? wt : y0 + FLOOR_H, kb = f ? 0.97 : 0.8, kt = f === floors - 1 ? 0.88 : 1;
       if (f === 0 && front && shop) { shopFront(S, K, s, W, 0, o, o2, floors > 1 && (bc >= 0 || cw > 0)); continue; }
-      const ops = [], cum = cw && f === 1;
+      const ops = [], flat = [], cum = cw && f === 1;
       if (!blind) for (let i = 0; i < n; i++) {
         const c = u(i), hw = s.winW / 2; if (cum && c + hw + 0.2 > cc - cw / 2 && c - hw - 0.2 < cc + cw / 2) continue;
         if (front && f === 0 && i === dc) { ops.push({ type: 'kapi', x0: c - dw / 2, x1: c + dw / 2, y0: 0, y1: 2.5 }); continue; }
         if (f >= 1 && i === bc && (f === 1 || s.kind === 'yeni')) { ops.push({ type: 'balkon', x0: c - 0.5, x1: c + 0.5, y0, y1: y0 + 2.2, c }); continue; }
-        if (!front && r.chance((name === 'back' ? 0.3 : 0.45) + (floors > 2 ? 0.12 : 0))) continue; const low = !front && f === 0 && r.chance(0.4), h = low ? 0.7 : s.winH, b = low ? 1.55 : s.sill; ops.push({ type: 'pencere', x0: c - hw, x1: c + hw, y0: y0 + b, y1: y0 + b + h });
+        if (!front && r.chance((name === 'back' ? 0.3 : 0.45) + (floors > 2 ? 0.12 : 0))) { if (more.chance(0.7) && (f || i < n - 1)) flat.push({ x0: c - hw, x1: c + hw, y0: y0 + s.sill, y1: y0 + s.sill + s.winH }); continue; } // alt katın son gözünde su saati durur
+        const low = !front && f === 0 && r.chance(0.4), h = low ? 0.7 : s.winH, b = low ? 1.55 : s.sill; ops.push({ type: 'pencere', x0: c - hw, x1: c + hw, y0: y0 + b, y1: y0 + b + h });
       }
       const iki = lite && !blind; S.use(s.wall + (iki ? '@yakin' : '')).brush(s.color); wallStrip(S, -W / 2, W / 2, y0, y1, ops, kb, kt);
       // Uzakta duvar, camların hemen arkasından geçen tek parçadır: pencere üstündeki ince parçalar düşüp delik açmaz, üçgen de azalır. Üstte ve dükkânın üstünde biraz uzar ki girinti aralık bırakmasın
@@ -234,13 +250,14 @@ export function buildHouse(o, K) {
         else if (p.type === 'balkon') { S.use(s.wall).brush(s.color); reveal(S, p, D); surround(S, s, p, 0, false); glazing(S, s, p, { cols: 2, bars: 2 }); const lw = 0.5, bw = Math.min(sp - 0.1, 2.4), cx = clamp(c, -W / 2 + bw / 2, W / 2 - bw / 2); if (s.shutters) for (const q of [-1, 1]) leaf(S, K, s, q < 0 ? p.x0 - 0.09 : p.x1 + 0.09, p.y0 + 0.02, p.y1, q, lw, r.range(0.1, 0.5), 0.055); balcony(S, K, s, cx, bw, y0, o2, f === 1 && !!shop); }
         else windowUnit(S, K, s, p, { rich: front && f < 2, room: sp, ground: f === 0, edge: W / 2 - Math.abs(c) });
       }
+      for (const p of flat) flatWindow(S, s, p, more);
       if (cum) { cumba(S, K, s, cc, cw, y0, y0 + FLOOR_H, o2, !!shop); }
       if (s.course && f > 0 && (front || s.stone)) { S.at().use('plaster').brush(s.trim).grad(); if (!(cum)) S.box(-W / 2 - 0.05, W / 2 + 0.05, y0 - 0.08, y0 + 0.06, 0, 0.055, 'k'); }
     }
     // Subasman ve temel. Köşede yan yüz çizilmez: komşu cephenin subasmanı aynı düzlemdedir, ikisi birbirini titretir
     S.at().use('stoneWall').brush('#ffffff').grad(0.7, 0.86); const e = 0.022; const gaps = front ? (shop ? null : [u(dc) - dw / 2 - 0.06, u(dc) + dw / 2 + 0.06]) : []; if (gaps) { const xs = [-W / 2 - e, ...gaps, W / 2 + e]; for (let i = 0; i < xs.length; i += 2) S.box(xs[i], xs[i + 1], 0, 0.42, 0, e, 'kblr'); } // kapı yanında ucu sövenin içinde kalır
     S.grad(0.6, 0.78); S.box(-W / 2 - e, W / 2 + e, -foundation, gaps ? 0 : -0.012, 0, e, gaps ? 'kblrt' : 'kblr');
-    if (s.quoins && front) quoins(S, s, W, 0.42, wt); if (s.quoins && (name === 'left' || name === 'right')) quoins(S, s, W, 0.42, wt, s.stone);
+    if (!s.quoins) cornerStrips(S, s, W, front && shop ? FLOOR_H : 0.42, wt); else if (front) quoins(S, s, W, 0.42, wt); else if (name !== 'back') quoins(S, s, W, 0.42, wt, s.stone);
     if (front && roof !== 'flat') { S.at().use('plaster').brush(s.trim).grad(0.95, 0.85).box(-W / 2 - 0.02, W / 2 + 0.02, wt - 0.2, wt, 0, 0.1, 'kt'); if (s.kind === 'rum') for (let i = 0, m = Math.round(W / 0.7); i < m; i++) { const c = -W / 2 + (i + 0.5) * W / m; S.box(c - 0.07, c + 0.07, wt - 0.32, wt - 0.2, 0, 0.09, 'ktb'); } }
     // Duvar eklentileri
     if (props && !front && !blind) {
@@ -256,7 +273,9 @@ export function buildHouse(o, K) {
     K.profile(0, 0, len + 2 * ROOF.verge, sp + tas, sacak - ROOF.t, [sacak, ridgeY, sacak], 'tile', a, 0); if (props) roofProps(S, K, s, len, sp, sacak, a, pay);
   } else if (roof === 'hip') { ridgeY = topY = hipRoof(S, s, w + tas, d + tas, sacak, K, ridge); if (props && r.chance(0.7)) { const cx = (w / 2 - 0.7) * (r.chance(0.5) ? 1 : -1), cz = -d / 2 + 0.7; chimney(S, K, s, cx, cz, eave - 0.1, eave + 1.5, 0); } }
   else {
-    const ph = o.parapet ?? 0.25; S.at().use('plaster').brush('#d8c9b0').quad([-w / 2, eave, d / 2], [w / 2, eave, d / 2], [w / 2, eave, -d / 2], [-w / 2, eave, -d / 2], [0, 0, w, 0, w, d, 0, d]);
+    // Damlar iniş yeridir ve üst mahalleden hep görünür: pişmiş toprak döşeme, çevresinde açık taş kenar (6 mm üstte, çarpışması yok)
+    const ph = o.parapet ?? 0.25, X = w / 2, Z = d / 2, b = 0.34, e = eave + 0.006, slab = (x0, x1, z0, z1, h) => S.quad([x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], [x0, z1, x1, z1, x1, z0, x0, z0]); S.at().grad().use('cobble').brush('#f2a27a'); slab(-X, X, -Z, Z, eave);
+    S.use('marble').brush('#efe6d4'); slab(-X, X, Z - b, Z, e); slab(-X, X, -Z, -Z + b, e); slab(-X, -X + b, -Z + b, Z - b, e); slab(X - b, X, -Z + b, Z - b, e);
     if (ph > 0) for (const [cx, cz, pw, pd] of [[0, d / 2 - 0.1, w, 0.2], [0, -d / 2 + 0.1, w, 0.2], [w / 2 - 0.1, 0, 0.2, d - 0.4], [-w / 2 + 0.1, 0, 0.2, d - 0.4]]) { S.use(s.wall).brush(s.color).grad(0.9, 1).box(cx - pw / 2, cx + pw / 2, eave, eave + ph - 0.05, cz - pd / 2, cz + pd / 2, 'tb'); S.use('plaster').brush(s.trim).box(cx - pw / 2 - 0.03, cx + pw / 2 + 0.03, eave + ph - 0.05, eave + ph, cz - pd / 2 - 0.03, cz + pd / 2 + 0.03); K.solid(cx, cz, pw + 0.06, pd + 0.06, eave, eave + ph, 'stone', 0, 0); }
     else S.use('plaster').brush(s.trim).box(-w / 2 - 0.05, w / 2 + 0.05, eave - 0.12, eave, -d / 2 - 0.05, d / 2 + 0.05, 't');
     topY = eave + Math.max(0, ph); if (props) terraceProps(S, K, s, w, d, eave);

@@ -151,19 +151,20 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
     }
     const l = K.items[K.items.length - 1]; K.items.push({ x, y: h0, z, size: Math.max(w, d) * 0.75, a: l ? l.b : 0, b: K.i.length }); return [from, K.p.length / 3 - from];
   }
+  const mark = b => { const q = Math.min(2.3, (b.w || 3) * 0.75); return [q, Math.min(q * 1.35, (b.d || 3) * 0.95)]; };
   /**
    * Kalkışın boyası: uzun ok, gerisinde iki köşeli çizgi, yanında zorluk çentiği. Okun ucu dudağa değecek kadar geriye kayar, boşluğa taşmaz.
-   * Boy enin iki katından fazla: takip kamerası yere yatık baktığı için kısa ok uzaktan çizgi gibi görünürdü.
+   * Boy enin iki katından fazla: takip kamerası yere yatık baktığı için kısa ok uzaktan çizgi gibi görünürdü. Dama inip aynı damdan kalkılan
+   * yerde ok, iniş işaretinin üstüne binmeyecek kadar kısalır.
    */
   function takeoff(a, level) {
-    const s = Math.sin(a.yaw || 0), c = Math.cos(a.yaw || 0), wide = Math.min(2.1, (a.w || 3) * 0.75), long = wide * 2.2, C = paint.cells, ok = q => Math.abs(height(a.x + s * q, a.z + c * q, a.y, 0.6) - a.y) < 0.9; let k = (a.d || 3) / 2;
+    const s = Math.sin(a.yaw || 0), c = Math.cos(a.yaw || 0), wide = Math.min(2.1, (a.w || 3) * 0.75), C = paint.cells, ok = q => Math.abs(height(a.x + s * q, a.z + c * q, a.y, 0.6) - a.y) < 0.9; let k = (a.d || 3) / 2, room = 99;
     while (k > -4 && !(ok(k) && ok(k - 0.4))) k -= 0.2; const tip = k - 0.25, put = (q, side, w, d, cell) => decal({ x: a.x + s * q + c * side, y: height(a.x + s * q, a.z + c * q, a.y, 0.6), z: a.z + c * q - s * side, yaw: a.yaw }, w, d, cell);
-    put(tip - long / 2, 0, wide, long, C.arrow); put(tip - long * 0.66, -wide * 0.4, wide * 0.24, wide * 0.42, C['tick' + level]);
-    for (const q of [tip - long - wide * 0.4, tip - long - wide * 1.2]) if (ok(q) && ok(q - wide * 0.3) && _o.solid?.kind !== 2) put(q, 0, wide, wide * 0.62, C.chevron); // merdivenden kırılan kalkışta basamaklara çizilmez
+    for (const { to: b } of transfers) { const dx = b.x - a.x, dz = b.z - a.z, q = tip - dx * s - dz * c - mark(b)[1] / 2 - 0.3; if (q > 0 && Math.abs(dx * c - dz * s) < wide && Math.abs(b.y - a.y) < 1.5) room = Math.min(room, q); }
+    const long = Math.min(wide * 2.2, Math.max(wide * 1.35, room)); put(tip - long / 2, 0, wide, long, C.arrow); put(tip - long * 0.66, -wide * 0.4, wide * 0.24, wide * 0.42, C['tick' + level]);
+    for (const q of [tip - long - wide * 0.4, tip - long - wide * 1.2]) if (tip - q + wide * 0.3 < room && ok(q) && ok(q - wide * 0.3) && _o.solid?.kind !== 2) put(q, 0, wide, wide * 0.62, C.chevron); // merdivenden kırılan kalkışta basamaklara çizilmez
   }
-  const grade = t => Math.min(5, Math.max(1, t.difficulty || 1)), painted = transfers.map(t => {
-    const b = t.to, from = K.p.length / 3, q = Math.min(2.3, (b.w || 3) * 0.75); takeoff(t.from, grade(t)); decal(b, q, Math.min(q * 1.35, (b.d || 3) * 0.95), paint.cells.land); return [from, K.p.length / 3];
-  });
+  const grade = t => Math.min(5, Math.max(1, t.difficulty || 1)), painted = transfers.map(t => { const from = K.p.length / 3; takeoff(t.from, grade(t)); decal(t.to, ...mark(t.to), paint.cells.land); return [from, K.p.length / 3]; });
   for (const r of races) decal(r.points[0], Math.min(r.points[0].w || 4, 9), 1.1, paint.cells.start, 0.22);
   for (const z of zones) decal(z, 2.6, 2.6, paint.cells.star);
   for (const d of deliveries) decal(d, 1.7, 1.7, paint.cells.simit);
