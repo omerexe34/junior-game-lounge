@@ -52,7 +52,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
       const e = wrap(road.yaw - P.yaw); away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / 0.45 : -dt / 0.3), 0, 1);
       help = clamp(2 * v * Math.sin(clamp(e + p * 0.6, -1.4, 1.4)) / 7 / P.turnMax, -1, 1); w = 0.6 * L.magnet * (1 - smooth(1.4, 2.2, Math.abs(e))) * (1 - smooth(0.45, 1, away)); bend = Math.abs(e);
     } else if (q && v > 0.8) { // hedefi olan sürücü okları izler; bilerek sapan ya da ters yöne asılan bırakılır
-      const e = wrap(to - P.yaw); away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / 0.6 : -dt / 0.3), 0, 1);
+      const e = wrap(to - P.yaw); away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / 0.4 : -dt / 0.3), 0, 1);
       help = clamp(2 * v * Math.sin(clamp(e + p * 0.6, -1.4, 1.4)) / clamp(1.4 + v * 0.45, 2.4, 7) / P.turnMax, -1, 1); w = 0.8 * L.magnet * (1 - smooth(1, 1.6, Math.abs(e))) * (1 - smooth(0.45, 1, away)); bend = Math.max(Math.abs(e), q.turn * 0.8);
     } else away = Math.max(0, away - dt * 3);
     pull = damp(pull, w, w <= pull ? 14 : C && turning(C) ? 25 : 7, dt); return lerp(p, help, pull);
