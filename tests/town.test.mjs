@@ -4,8 +4,9 @@ import { createStubKit } from '../dev/town-stubkit.js';
 import { createKit } from '../src/world/kit.js';
 import { GATES } from '../src/world/layout.js';
 import { ROADS, ROAD, STAIRS, LINES, LEVEL, cliffs, layoutStair, roadDist } from '../src/world/town-plan.js';
-import { planHouses } from '../src/world/town-houses.js';
+import { blocked, planHouses } from '../src/world/town-houses.js';
 import { WALKS, createWalker, findWalks } from '../src/world/town-routes.js';
+import { dress } from '../src/world/town-dressing.js';
 const { ground, town } = buildHeadless(createKit), o = {}, c = {};
 const near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m}: ${a.toFixed(2)} ~ ${b.toFixed(2)}`);
 const collect = (list, f) => { const bad = list.map(f).filter(Boolean); assert.deepEqual(bad, []); };
@@ -24,6 +25,17 @@ test('yol eğimi en çok %14, yüzey kesintisiz ve boş', () => {
     const a = pts[i - 1], b = pts[i], l = Math.hypot(b.x - a.x, b.z - a.z); assert.ok(Math.abs(b.y - a.y) / l <= 0.14, `eğim ${JSON.stringify(b)}`);
     for (const e of [-2.4, 0, 2.4]) { const x = b.x - (b.z - a.z) / l * e, z = b.z + (b.x - a.x) / l * e, y = ground.height(x, z, b.y + 0.6, o); if (x < 133) near(y, b.y, 0.45, `yol ${x.toFixed(0)},${z.toFixed(0)}`); ground.collide(x, z, 0.5, y + 0.3, y + 2.6, c); assert.ok(!c.hit, `yolda engel ${x.toFixed(1)},${z.toFixed(1)}`); }
   }
+});
+test('süs hatların önünü kesmez: katı eşya hat kıyısından en az 2 m ötede, sokağı aşan ip en az 4 m yukarıda', () => {
+  const houses = planHouses(), bad = [], used = [], HALF = { cafeTable: 1.1, tree: 0.25, net: 0.8, crate: 0.3, barrel: 0.31, bench: 0.9, planter: 0.8, pot: 0.25, mosque: 6 }; let n = 0;
+  const gap = (x, z) => Math.min(...LINES.flatMap(l => l.pts.slice(1).map(([c, d], i) => { const [a, b] = l.pts[i], vx = c - a, vz = d - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(x - a - vx * t, z - b - vz * t) - l.w; })));
+  const kit = new Proxy({}, { get: (_, k) => (k === 'lite' ? false : q => {
+    if (HALF[k]) { n++; const d = gap(q.x, q.z) - HALF[k]; if (d < 2 && q.kind !== 'oleander') bad.push(`${k} ${q.x.toFixed(1)},${q.z.toFixed(1)} hatta ${d.toFixed(1)} m`); }
+    if (k === 'laundry' || k === 'bunting') for (let i = 0; i <= 20; i++) { const [x, y, z] = [0, 1, 2].map(a => q.from[a] + (q.to[a] - q.from[a]) * i / 20); if (gap(x, z) < 0.6 && y - ground.height(x, z, y) < 4) bad.push(`${k} ${x.toFixed(1)},${z.toFixed(1)} hattın üstünde ${(y - ground.height(x, z, y)).toFixed(1)} m`); }
+  }) });
+  const close = (x, z, r) => used.some(u => Math.hypot(u[0] - x, u[1] - z) < u[2] + r), take = (x, z, r) => used.push([x, z, r]);
+  dress({ batch: { box() {} }, ground, kit }, { near: close, take, put: (r, x, z, fn, q) => !close(x, z, r) && !blocked(x, z, r, { houses, plazas: false, lane: 0.25, ...q }) && (take(x, z, r), fn(x, LEVEL[0], z), true) }, houses);
+  assert.ok(n > 80, `yalnız ${n} eşya`); assert.deepEqual(bad, []);
 });
 test('sokak eşyasının ayağı boşluğa taşmaz', () => {
   const FOOT = { lamp: 0.14, bin: 0.2, bench: 0.6, cafeTable: 0.9 }, bad = [];

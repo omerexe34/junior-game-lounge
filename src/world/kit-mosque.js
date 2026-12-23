@@ -1,6 +1,6 @@
 /**
  * Mahalle camisi: tek kubbeli taş harim, kiremit sundurmalı son cemaat yeri, sağ köşede tek şerefeli minare. Kasabanın uzaktan seçilen
- * dik çizgisi budur. Ön yüzü +z; minare +x yanında. Yaklaşık 14 x 12 m yer ister, tepesi tabandan 22,4 m yukarıdadır.
+ * dik çizgisi budur. Ön yüzü +z; minare +x yanında. 10,5 x 12 m yer ister (z: -4,3 ... +7,8), tepesi tabandan 22,4 m yukarıdadır.
  * S: Sculpt (yerel eksen, y=0 taban), K: yerel çarpışma yardımcıları (kit.js local()).
  */
 const TAS = '#ffffff', SOVE = '#dcc49a', KURSUN = '#9fb0ba', KIREC = '#fbf7ee', KIREMIT = '#f6e3d6', CAM = '#4d6670', ALTIN = '#c99a35', DEMIR = '#1f2427';
