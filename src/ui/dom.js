@@ -46,6 +46,11 @@ export function styler(el, prop, fmt = String) {
   let was;
   return v => { if (v !== was) { was = v; el.style[prop] = fmt(v); } };
 }
+/** mover(el)(x, y): tam piksel değişmedikçe yazmaz. */
+export function mover(el) {
+  let x0, y0;
+  return (x, y) => { x = Math.round(x); y = Math.round(y); if (x !== x0 || y !== y0) { x0 = x; y0 = y; el.style.transform = `translate(${x}px,${y}px)`; } };
+}
 /** Sınıfı söküp takarak CSS animasyonunu baştan oynatır. */
 export function replay(el, name) { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); }
 
