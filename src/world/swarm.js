@@ -19,7 +19,7 @@ const snorm = v => Math.round(Math.max(-1, Math.min(1, v)) * 32767) & 0xffff;
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color();
 
 /** Alansız üçgenler (koni ucu) atılmış dizin. */
-function solidOnly({ p, i }) {
+export function solidOnly({ p, i }) {
   const out = []; for (let t = 0; t < i.length; t += 3) { const [a, b, c] = [i[t] * 3, i[t + 1] * 3, i[t + 2] * 3], ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]; if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) > 1e-9) out.push(i[t], i[t + 1], i[t + 2]); } return out;
 }
 /** Örnek tamponu: dolunca büyür, yalnız dolu başı gönderilir. */
