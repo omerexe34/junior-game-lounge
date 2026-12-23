@@ -111,6 +111,7 @@ Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve a
 - Dokumacı: telefon arazisinin ağları ve zemin haritası (`terrain-set.js`, `ground-bake.js`), sonra durağan yapıların karolu ağları (`weave.js`). O sırada ana iş parçacığı kasabayı, canlıları, sürücüyü ve arayüzü kurar.
 - `world.ready` hepsinin yerinde olduğunu söyler; ilk çizimden önce beklenir. `buildTerrain(...).ready` ve `batch.flush(...).ready` tek tek de beklenebilir (`dev/` betikleri).
 - Yaya yolları da hazır tablodadır (`town-walks.js`, `tools/yaya-yollari.mjs` yazar, `tests/town.test.mjs` denetler): sokak değişince yeniden üretilir.
+- Yükleme çubuğu (`ui/load-bar.js`) her cihazın son açılışında ölçülen sürelerle akar; `STAGES` yalnız ilk açılış içindir. Yeni bir aşama eklenince oraya da eklenir.
 - İşçide çalışan dosyalar (`crew-worker.js`'ten ulaşılanlar) three'yi ÇAĞIRMAZ.
 - `audio/bank-load.js`: ses bankası.
 - `import kod from './x.js?isci'` dosyayı bağımlılıklarıyla yazı olarak getirir (`tools/build.mjs` `workers`); işçi bundan kurulur, ayrı dosya gerekmez. Node'da boş yazı gelir.

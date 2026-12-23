@@ -27,6 +27,7 @@ import { createAvatar } from './game/avatar.js';
 import { createGuide } from './game/guide.js';
 import { createMissions } from './game/missions.js';
 import { createUI } from './ui/ui.js';
+import { createLoadBar } from './ui/load-bar.js';
 import { freePacks } from './models/packs.js';
 import { createShowroom } from './ui/showroom.js';
 import { lampOn, lampOff } from './models/lamp-light.js';
@@ -35,20 +36,6 @@ import { createAudio } from './audio/audio.js';
 const $ = s => document.querySelector(s), REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const TRY_TIME = 180, WAKE = 0.6; // WAKE sn: menü arkasında duran dünya, bir değişiklikten sonra bu kadar çizilir
-
-/**
- * Yükleme aşamaları: [bildirilen p, o aşamaya kadar geçen sürenin payı] (orta düzey telefon yolunda ölçüldü, tools/load-profile.mjs).
- * Çubuk her aşamada bir sonrakinin yerine doğru, beklenen sürede akar: geçişi tarayıcının birleştiricisi yürütür, iş parçacığı meşgulken de durmaz.
- */
-const STAGES = [[0.05, 0.08], [0.2, 0.25], [0.35, 0.41], [0.6, 0.54], [0.8, 0.62], [0.9, 0.76], [0.97, 0.87], [1, 1]];
-function loadBar() {
-  const start = performance.now(), bar = $('#load-bar'), text = $('#load-text');
-  return (p, t) => {
-    performance.mark('jf:yukle ' + p); if (text && t) text.textContent = t; if (!bar) return;
-    const i = STAGES.findIndex(s => s[0] >= p), at = i < 0 ? 1 : STAGES[i][1], next = STAGES[i + 1]?.[1] ?? 1, spent = (performance.now() - start) / 1000, total = at > 0.1 ? Math.max(2, spent / at) : 9;
-    bar.style.transition = `transform ${Math.max(0.25, (next - at) * total).toFixed(2)}s linear`; bar.style.transform = `scaleX(${(at + (next - at) * 0.96).toFixed(3)})`;
-  };
-}
 
 async function boot() {
   const canvas = $('#game') || $('canvas'), root = $('#ui'), bus = createBus(), store = createStore(bus), query = new URLSearchParams(location.search), set0 = store.data.settings;
@@ -63,7 +50,7 @@ async function boot() {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.12, 2600), ground = new Ground();
   const input = createInput(canvas, a => onAction(a)); input.enabled = false;
   const audio = createAudio(bus, { helmet: byId[store.data.loadout.helmet]?.style !== 'none', touch: TOUCH, level: quality.level }); // sesler dünya kurulurken ayrı bir işçide üretilir
-  let ui = null; const early = loadBar();
+  let ui = null; const bar = createLoadBar({ bar: $('#load-bar'), text: $('#load-text') }), early = (p, t) => { performance.mark('jf:yukle ' + p); bar(p, t); };
   const step = async (p, t) => { early(p, t); await new Promise(r => setTimeout(r)); };
   const world = await createWorld({ scene, renderer, ground, quality, textures, progress: early });
   const life = createLife({ scene, world, ground, quality, mats: world.mats, bus });
@@ -223,8 +210,8 @@ async function boot() {
   }
   // Son hazırlık: her şey bir kez çizilir, ekran kartı işini bitirir, ekranın yenilenme hızı ölçülür; başlık ekranı takılmadan başlar
   audio.prepare(); await world.ready; renderer.compile(scene, camera); cinema.start(); ph.step(0.016, cinema.input()); cinema.update(0.016); pose(0.016); fx.burst(P.pos, 'dirt', 0.5, P); fx.update(0.016, P, 1); await step(0.97, 'Gölgeler düşüyor');
-  world.update(0.016, view); life.update(0.016, view); await life.ready; prewarm(renderer, scene, camera); keepPrograms(renderer); await step(1, 'Hazır'); drain(renderer.getContext()); renderer.render(scene, camera); await pacer.calibrate();
-  ui.ready ? ui.ready() : ui.open('title'); $('#loading')?.remove(); requestAnimationFrame(loop);
+  world.update(0.016, view); life.update(0.016, view); await life.ready; prewarm(renderer, scene, camera); keepPrograms(renderer); await step(1, 'Son ayarlar'); drain(renderer.getContext()); renderer.render(scene, camera); await pacer.calibrate();
+  ui.ready ? ui.ready() : ui.open('title'); $('#loading')?.remove(); bar.done(); requestAnimationFrame(loop);
   addEventListener('pagehide', () => { learn(); store.save(); }); try { window.claude?.hot?.snapshot?.(() => ({ save: store.data })); } catch (e) { console.warn('[anlık kayıt]', e); }
   window.__game = { lampOn, lampOff, audio, cinema, avatar, assist, guide, pacer, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, map, quality, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return showroom; } };
 }

@@ -16,7 +16,10 @@ const SLACK_M = 1.5, SLACK_A = 0.1;
 
 const byte = v => (v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255)), F = new Float32Array(1), FU = new Uint32Array(F.buffer), bits = v => { F[0] = v; return FU[0]; };
 const snorm = v => Math.round(Math.max(-1, Math.min(1, v)) * 32767) & 0xffff;
-const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color();
+const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color(), paints = new Map();
+const paint = c => { let p = paints.get(c); if (!p) paints.set(c, p = _c.set(c).toArray()); return p; }; // binlerce eşyanın boyası birkaç renktendir
+/** encode'un köşe defteri: ortak köşe bir kez kodlanır, ötekiler kopyadır. MARK: köşenin son kodlandığı çağrı, SLOT: yazıldığı yer. */
+let MARK = new Int32Array(0), SLOT = MARK, call = 0;
 
 /** Örnek tamponu: dolunca büyür, yalnız dolu başı gönderilir. */
 function createList(g, cap) {
@@ -40,9 +43,11 @@ export class Swarm {
 
   /** Bir biçimin bir kademesini (Sculpt tamponu) parçalara böler. idx: üçgen dizini; konumlar (ox, oy, oz) merkezine göre, k katı küçük yazılır. */
   encode(B, leaf, idx = B.i, ox = 0, oy = 0, oz = 0, k1 = 1) {
-    const tris = idx.length / 3, count = Math.ceil(tris / PIECE), n = count * VERTS, D = new Uint32Array(n * 4), first = this.pieces, q = POS / k1;
+    const tris = idx.length / 3, count = Math.ceil(tris / PIECE), n = count * VERTS, D = new Uint32Array(n * 4), first = this.pieces, q = POS / k1, last = idx.length - 1;
+    if (MARK.length < B.p.length / 3) { MARK = new Int32Array(B.p.length); SLOT = new Int32Array(B.p.length); call = 0; } call++;
     for (let k = 0; k < n; k++) {
-      const v = idx[Math.min(k, idx.length - 1)], a = v * 3, f = v * 4, o = k * 4; // artan köşeler son köşeye yığılır: alansız üçgen, çizilmez
+      const v = idx[k < last ? k : last], a = v * 3, f = v * 4, o = k * 4; // artan köşeler son köşeye yığılır: alansız üçgen, çizilmez
+      if (MARK[v] === call) { const was = SLOT[v]; D[o] = D[was]; D[o + 1] = D[was + 1]; D[o + 2] = D[was + 2]; D[o + 3] = D[was + 3]; continue; } MARK[v] = call; SLOT[v] = o;
       const px = Math.round((B.p[a] - ox) * q) + 32768, py = Math.round((B.p[a + 1] - oy) * q) + 32768, pz = Math.round((B.p[a + 2] - oz) * q) + 32768;
       if (px < 0 || py < 0 || pz < 0 || px > 65535 || py > 65535 || pz > 65535) throw new Error('Sürüye sığmayan biçim: köşe merkezinden çok uzak');
       let nx = B.n[a], ny = B.n[a + 1], nz = B.n[a + 2]; const s = Math.abs(nx) + Math.abs(ny) + Math.abs(nz) || 1; nx /= s; ny /= s; // normal: sekizyüzlü açılımı
@@ -60,8 +65,8 @@ export class Swarm {
    * front: cepheye takılı, yalnız önünden (+z) görülen eşya; kamera duvarın arkasındayken çizilmez. Değer, duvardan taşan eşyanın payıdır (0 düz, 0.6 klima gibi kutu).
    */
   type(levels, end, { leaf = false, cast = true, name = '', front = -1 } = {}) {
-    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const l of levels) if (l.buf) for (let i = 0; i < l.buf.p.length; i++) { const k = i % 3, v = l.buf.p[i]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; }
-    const c = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2); let r = 0; for (const l of levels) if (l.buf) for (let i = 0; i < l.buf.p.length; i += 3) r = Math.max(r, Math.hypot(l.buf.p[i] - c[0], l.buf.p[i + 1] - c[1], l.buf.p[i + 2] - c[2]));
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const l of levels) if (l.buf) for (let k = 0, p = l.buf.p; k < 3; k++) { let a = lo[k], b = hi[k]; for (let i = k; i < p.length; i += 3) { const v = p[i]; if (v < a) a = v; if (v > b) b = v; } lo[k] = a; hi[k] = b; }
+    const c = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2), [cx, cy, cz] = c; let r = 0; for (const l of levels) if (l.buf) for (let i = 0, p = l.buf.p; i < p.length; i += 3) { const x = p[i] - cx, y = p[i + 1] - cy, z = p[i + 2] - cz, d = x * x + y * y + z * z; if (d > r) r = d; } r = Math.sqrt(r);
     this.types.push({ levels: levels.slice(0, MAX_LEVELS).map(l => ({ from: l.from, ...(l.buf ? this.encode(l.buf, leaf) : { first: 0, count: 0 }) })), name, end, cast, front, c, r }); return this.types.length - 1;
   }
   /**
@@ -69,7 +74,7 @@ export class Swarm {
    * dizinin kısalan başlarıdır (counts, bkz. lod.js sortByWidth): kademe için ayrı veri tutulmaz. at: hücre merkezi, half: yarı boyu.
    */
   fixed(B, idx, counts, steps, at, half, { cast = true } = {}) {
-    let r = 0, far = 0; for (let i = 0; i < idx.length; i++) { const a = idx[i] * 3, x = B.p[a] - at[0], y = B.p[a + 1] - at[1], z = B.p[a + 2] - at[2]; r = Math.max(r, Math.hypot(x, y, z)); far = Math.max(far, Math.abs(x), Math.abs(y), Math.abs(z)); }
+    let r = 0, far = 0; const p = B.p, [ax, ay, az] = at; for (let i = 0; i < idx.length; i++) { const a = idx[i] * 3, x = p[a] - ax, y = p[a + 1] - ay, z = p[a + 2] - az, d = x * x + y * y + z * z; if (d > r) r = d; const m = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)); if (m > far) far = m; } r = Math.sqrt(r);
     // uzun üçgen (tek parça küpeşte) hücresinden taşar: konumlar sığacak kadar küçültülüp örnek ölçeğiyle geri büyütülür
     const k = Math.ceil(Math.max(1, far / 16.3) * SCALE) / SCALE, all = this.encode(B, false, idx, at[0], at[1], at[2], k), levels = [], bos = counts.indexOf(0); // bos: hiç üçgeni kalmayan ilk kademe
     counts.forEach((c, i) => { const n = Math.ceil(c / 3 / PIECE); if (n && (!i || n < levels[levels.length - 1].count)) levels.push({ from: i ? steps[i] + half : 0, first: all.first, count: n }); });
@@ -77,7 +82,7 @@ export class Swarm {
     this.items.push({ type: this.types.length - 1, m: [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, at[0], at[1], at[2], 1], c: [1, 1, 1] });
   }
   /** Örnek ekler; dönen numara move() ile sonradan oynatmak içindir. color: tint payı olan köşelerin boyası. */
-  add(type, matrix, color = '#ffffff') { if (matrix.determinant() < 0) throw new Error('Sürüye aynalı örnek eklenemez: ' + (this.types[type]?.name || type)); this.items.push({ type, m: matrix.elements.slice(), c: _c.set(color).toArray() }); return this.items.length - 1; }
+  add(type, matrix, color = '#ffffff') { if (matrix.determinant() < 0) throw new Error('Sürüye aynalı örnek eklenemez: ' + (this.types[type]?.name || type)); this.items.push({ type, m: matrix.elements.slice(), c: paint(color) }); return this.items.length - 1; }
 
   /** Kayıtları bitirir: eşyalar hücrelere dizilir, doku ve ağlar kurulur. depth verilirse gölge atan ikinci ağ da kurulur. */
   finish({ name, material, depth = null, receive = true }) {

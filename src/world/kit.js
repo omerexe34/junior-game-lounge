@@ -222,7 +222,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     for (const B of trim.values()) {
       const w = triWidths(B.p, B.i), cells = new Map(); for (const [a, b] of B.whole || []) w.fill(1e3, a, b); // genişlik, parçanın bütününden hesaplanır; hücrelere sonra bölünür
       for (let t = 0; t < w.length; t++) { const a = B.i[t * 3] * 3, b = B.i[t * 3 + 1] * 3, c = B.i[t * 3 + 2] * 3, k = (Math.floor((B.p[a] + B.p[b] + B.p[c]) / 3 / TRIM) + 256) * 512 + Math.floor((B.p[a + 2] + B.p[b + 2] + B.p[c + 2]) / 3 / TRIM) + 256; let L = cells.get(k); if (!L) cells.set(k, L = []); L.push(t); }
-      const D = (a, b) => (B.p[a * 3] - B.p[b * 3]) ** 2 + (B.p[a * 3 + 1] - B.p[b * 3 + 1]) ** 2 + (B.p[a * 3 + 2] - B.p[b * 3 + 2]) ** 2, long = w.map((_, t) => { const [a, b, c] = B.i.slice(t * 3, t * 3 + 3); return Math.max(D(a, b), D(b, c), D(c, a)); });
+      const D = (a, b) => (B.p[a * 3] - B.p[b * 3]) ** 2 + (B.p[a * 3 + 1] - B.p[b * 3 + 1]) ** 2 + (B.p[a * 3 + 2] - B.p[b * 3 + 2]) ** 2, long = new Float64Array(w.length); for (let t = 0; t < w.length; t++) { const a = B.i[t * 3], b = B.i[t * 3 + 1], c = B.i[t * 3 + 2]; long[t] = Math.max(D(a, b), D(b, c), D(c, a)); }
       for (const [k, L] of cells) {
         L.sort((a, b) => long[a] - long[b]); // parçalar 24 üçgenliktir: kademenin son parçası bir sonraki sınıfın ilk üçgenleriyle dolar. Onlar kısa olsun ki uzakta tek başına bir korkuluk çubuğu kalmasın
         const idx = new Uint32Array(L.length * 3), wide = new Float32Array(L.length); let lo = 1e9, hi = -1e9;
