@@ -8,3 +8,8 @@ test('geri sayım ve kilometre taşı duyulur; gecikme sesin her notasına işle
   createShots(M, bus, {}); bus.emit('countdown', { n: 3 }); const a = notes.length; assert.ok(a > 0); bus.emit('countdown', { n: 0 }); assert.ok(notes.length > a);
   notes.length = 0; bus.emit('level', { level: 2 }); bus.emit('milestone', {}); await null; await null; assert.ok(notes.length > 5); assert.ok(notes.every(Number.isFinite)); assert.ok(notes.slice(-3).every(t => t >= 1.15), 'kilometre taşı seviyeyi bekler');
 });
+test('madalya ezgisi bitişte değil sonuç kartında çalar; bozulan koşunun kartı susar; suya giriş duyulur', async () => {
+  const on = {}, hits = [], bus = { on: (k, f) => (on[k] ||= []).push(f), emit: (k, e) => on[k]?.forEach(f => f(e)) }, M = { ctx: { currentTime: 0 }, saz: () => hits.push('saz'), hit: (b, n) => hits.push(n) }, after = async (k, e) => { hits.length = 0; M.ctx.currentTime += 9; bus.emit(k, e); await null; await null; return hits.length; };
+  createShots(M, bus, {}); assert.equal(await after('mission', { state: 'win', medal: 'gold' }), 0); const g = await after('result', { medal: 'gold', fail: '' }), s = await after('result', { medal: 'silver', fail: '' }), n = await after('result', { medal: null, fail: '' }); assert.ok(g > s && s > n && n > 0, [g, s, n].join());
+  assert.equal(await after('result', { medal: null, fail: 'Süre doldu' }), 0); await after('dive', {}); assert.ok(hits.includes('splash')); await after('leap', {}); assert.ok(hits.includes('alkis'));
+});

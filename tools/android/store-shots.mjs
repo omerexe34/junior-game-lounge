@@ -53,7 +53,7 @@ const SCENES = [
 /** Gösterim için dolu bir kayıt: ilerlemiş oyuncu, tam donanım, ilk sürüş ipuçları görülmüş. */
 const fillSave = (h, kit) => h.eval(kit => {
   const { store } = __game, d = store.data; Object.assign(d, { money: 48250, xp: 33000, level: 12 });
-  Object.assign(d.done, { tutorial: 99, ip_yon: 1, ip_zipla: 1, ip_hareket: 1 });
+  Object.assign(d.done, { 'ders:steer': 1, 'ders:hop': 1, 'ders:trick': 1, ip_yon: 1, ip_zipla: 1, ip_hareket: 1 }); __game.missions.abort(); // Oyna ilk hattı başlatır, görüntüde görev kalmasın
   for (const id of kit) { if (!store.owned(id)) d.owned.push(id); store.equip(id); }
 }, kit);
 

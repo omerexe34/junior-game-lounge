@@ -7,12 +7,13 @@ import { STOPS, WAYS } from './teslim-yol.js';
  */
 export const MEDALS = ['', 'bronze', 'silver', 'gold'];
 export const MEDAL_NAMES = ['', 'Bronz', 'Gümüş', 'Altın'];
-export const RACE_PAY = { money: [100, 450, 800, 1300], xp: [20, 90, 150, 240] };
+/** Hat: ilk iniş, sonraki inişler, bir üst madalya başına prim. xp: madalyaya göre, tekrarda çeyreği. */
+export const LINE_PAY = { first: 1500, again: 300, medal: 250, xp: [60, 90, 150, 240] };
 export const ZONE_PAY = { money: [0, 350, 600, 950], xp: [0, 60, 110, 170] };
-export const SIMIT_PAY = { each: 75, xp: 25, tenth: 500, all: 3000 };
+export const SIMIT_PAY = { each: 25, xp: 25, tenth: 250, all: 3000 };
 
-/** Bankalanan kombo -> ₺. İlk 800 puan 10'da 1 öder, üstü 100'de 1: kombo hep kazandırır ama tek gelir kapısı olmaz. */
-export const comboPay = (score, fatigue = 1) => { const v = Math.max(0, score) / 10; return Math.round((v <= 80 ? v : 80 + (v - 80) * 0.1) * fatigue); };
+/** Bir inişin en iyi kombosu -> ₺: yüzde biri, en çok 300. Kombo inişe tat katar, gelir kapısı olmaz. */
+export const comboPay = (score, fatigue = 1) => Math.round(Math.min(300, Math.max(0, score) / 100) * fatigue);
 export const comboXp = (score, fatigue = 1) => Math.round(Math.min(40, Math.max(0, score) / 50) * fatigue);
 /** Aynı köşede art arda kombo: n = son 4 dakikada 25 m içinde bankalanan kombo sayısı. */
 export const comboFatigue = n => Math.max(0.3, 1 - 0.12 * n);
@@ -20,23 +21,26 @@ export const comboFatigue = n => Math.max(0.3, 1 - 0.12 * n);
 /** n: bu transfer daha önce kaç kez yapıldı. İlki tam ödül, sonra %30, %20, %15 ... en az %5. */
 export const transferPay = (base, n) => Math.round(n === 0 ? base : base * Math.max(0.05, 0.3 / (1 + 0.5 * (n - 1))));
 export const transferXp = (difficulty, n) => (n === 0 ? 45 : 6) * difficulty;
-/** Zorluğun taban ödülü: dağdaki hatlar da kasabadaki kadar emeğinin karşılığını versin. Arayüz de ödülü buradan okur. */
-export const TRANSFER_MIN = [0, 150, 300, 450, 700, 1000];
-export const transferBase = t => Math.max(t.reward || 0, TRANSFER_MIN[clamp(t.difficulty || 1, 1, 5)]);
+/** Transferin taban ödülü yalnız zorluğundan gelir; hat inerken yoldan toplandığı için hattın ödülünün yanında küçüktür. Arayüz de ödülü buradan okur. */
+export const TRANSFER_PAY = [0, 80, 150, 250, 400, 600];
+export const transferBase = t => TRANSFER_PAY[clamp(t.difficulty || 1, 1, 5)];
 /** Art arda FARKLI transferler; len zincirdeki transfer sayısı (2 ve üstü). */
-export const chainPay = (difficulty, len) => (len < 2 ? 0 : 30 * difficulty * Math.min(5, len - 1));
+export const chainPay = (difficulty, len) => (len < 2 ? 0 : 10 * difficulty * Math.min(5, len - 1));
 
+/** Hattın ödülü. prev: önceki en iyi madalya, runs: daha önce kaç kez inildi, gold: altın süresi (uzun hattın tekrarı daha çok öder). -> { base, bonus, money, xp } */
+export function linePay(medal, prev, runs, gold = 50) {
+  const base = runs ? Math.round(LINE_PAY.again * Math.max(1, gold / 50) / 50) * 50 : LINE_PAY.first, up = Math.max(0, medal - prev), bonus = LINE_PAY.medal * up;
+  return { base, bonus, money: base + bonus, xp: Math.round(LINE_PAY.xp[medal] * (runs && !up ? 0.25 : 1)) };
+}
 /**
- * Madalya ödülü. prev: önceki en iyi madalya (0-3), runs: daha önce kaç kez bitirildi.
+ * Puan bölgesinin madalya ödülü. prev: önceki en iyi madalya (0-3), runs: daha önce kaç kez bitirildi.
  * Madalya yükselirse aradaki farkı öder (bronz+gümüş+altın toplamı = tek seferde altın), yoksa azalan tekrar payı.
  */
-export function medalPay(table, medal, prev, runs, scale = 1) {
-  if (medal > prev) { const f = k => (prev ? table[k][medal] - table[k][prev] : table[k][medal]) * scale; return { money: Math.round(f('money')), xp: Math.round(f('xp')) }; }
-  const k = Math.max(0.06, 0.25 / (1 + 0.35 * Math.max(0, runs - 1))) * scale;
+export function medalPay(table, medal, prev, runs) {
+  if (medal > prev) { const f = k => (prev ? table[k][medal] - table[k][prev] : table[k][medal]); return { money: Math.round(f('money')), xp: Math.round(f('xp')) }; }
+  const k = Math.max(0.06, 0.25 / (1 + 0.35 * Math.max(0, runs - 1)));
   return { money: Math.round(table.money[medal] * k), xp: Math.round(table.xp[medal] * k) };
 }
-/** Uzun yarış daha çok öder: 50 sn altın süresi = 1. */
-export const raceScale = r => clamp((r.times?.gold || 50) / 50, 0.7, 1.8);
 /** Yardım düzeyine göre madalya eşiği çarpanları: süreler uzar, puanlar düşer. Yarış altını hep aynı altın; kolayda zincir kopmadığı için bölge altını biraz yükselir. */
 export const EASE = {
   kolay: { race: { gold: 1, silver: 1.12, bronze: 1.5 }, zone: { gold: 1.3, silver: 0.8, bronze: 0.55 } },

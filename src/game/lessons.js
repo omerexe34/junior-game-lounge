@@ -1,0 +1,47 @@
+/**
+ * Yazısız üç ders, her biri bir kez: çubuk ('steer'), dudakta zıplama ('hop'), basılı tutup havada hareket ('trick'). Kumanda tarafı yalnız resmi çizer (hud.lesson).
+ * Son ikisinde zaman ağırlaşır; beklenen dokunuş gelmezse iş kendiliğinden yapılır, oyuncu sonucunu görmüş olur. Bir işi kendi yapan dersini görmez.
+ * Ders yalnız sakin anda açılır (duvara sürtmeden, kazadan uzak, önü açık bir dudakta ya da yeni havalanmışken), koşul bozulunca hemen kapanır, sonraya kalır.
+ * Girdi hiç engellenmez.
+ */
+const SLOW = 0.35, WAIT = { lip: 1.2, air: 0.9 }, HOP = 4.7; // ağır çekim oranı, dudakta ve havada dokunuşun beklendiği süre (gerçek sn), kendiliğinden zıplamanın hızı (m/s)
+const FIRST = 1, STAIRS = 1, FIRM = 0.25, CALM = 0.5, AFTER = { crash: 2, lesson: 3 }; // çubuk dersinin başı (sn), ondan önce inilmesi gereken merdiven (m), yerde ve duvarsız geçen süre, kazadan ve önceki dersten sonraki ara (sn)
+const DROP = 0.5, DEEP = 6, FLY = 7, AIR = 0.75; // dudağın en az ve en çok yüksekliği, önü açık olması gereken uçuş (m), havada açılan dersin istediği uçuş süresi (sn)
+
+export function createLessons({ player: P, ground, store, bus }) {
+  const D = store.data, hit = {}, knows = id => !!D.done['ders:' + id]; let now = null, clock = 0, t = 0, k = 1, stairs = 0, firm = 0, calm = 0, flown = false, auto = '';
+  const stop = wait => { now = null; auto = ''; calm = -wait; }, learn = id => { if (!knows(id)) { D.done['ders:' + id] = 1; store.touch(); } if (now === id) stop(AFTER.lesson); }, start = id => { now = id; t = 0; flown = P.airborne; auto = ''; };
+  bus.on('jump', e => { if (!e?.auto || now === 'hop' && auto) learn('hop'); }); bus.on('lesson', e => { if (e?.done) learn(e.id); });
+  for (const e of ['crash', 'respawn']) bus.on(e, () => stop(AFTER.crash));
+
+  /** Öndeki dudağa uzaklık (m): düz gelip merdiven ya da duvar boyunca düşen ilk yer. Dibi deniz ya da fazla derin olan, önü kapalı olan sayılmaz; yoksa 0. */
+  function lip(v) {
+    const s = P.vel.x / v, c = P.vel.z / v, y = P.pos.y, at = d => ground.height(P.pos.x + s * d, P.pos.z + c * d, y + 0.4), most = v * SLOW * WAIT.lip + 0.8; let d = 0.6; while (d < most && Math.abs(at(d) - y) < 0.12) d += 0.2;
+    if (d >= most || d < v * 0.25) return 0; const low = y - at(d + 1.2); if (low < DROP || low > DEEP || at(d + FLY * 0.6) < 0.4) return 0;
+    for (let q = 1; q <= FLY; q += 1) { ground.collide(P.pos.x + s * (d + q), P.pos.z + c * (d + q), 0.4, y + 0.5, y + 2, hit); if (hit.hit) return 0; } return d;
+  }
+  /** Açılacak ders: önce zıplama, sonra hareket. Hareket dersi dudakta da (basılı tut: zıpla ve yap) uzun bir uçuşun başında da açılır. */
+  function due() {
+    const id = knows('hop') ? 'trick' : 'hop', v = Math.hypot(P.vel.x, P.vel.z); if (knows(id)) return null;
+    if (P.airborne) return id === 'trick' && P.airTime > 0.08 && P.airTime < 0.3 && P.landing?.t > AIR && !P.trick ? id : null;
+    return stairs > STAIRS && firm > FIRM && !P.onStairs && v > 3.5 && v < 12 && lip(v) ? id : null;
+  }
+  return {
+    /** Gösterilecek ders ya da null. */
+    get now() { return now || (clock > FIRST && !knows('steer') && P.mode === 'ride' ? 'steer' : null); }, get slow() { return k; },
+    begin() { clock = stairs = 0; now = null; auto = ''; k = 1; },
+    /** dt gerçek zaman, inp oyuncunun girdisi. free: ders açılabilir mi (rampa ve bitiş kendi ağır çekimini yapar). */
+    update(dt, inp, free = true) {
+      const ride = P.mode === 'ride'; clock += dt; t += dt; firm = ride && !P.airborne ? firm + dt : 0; calm = P.rub > 0 ? Math.min(calm, 0) : calm + dt; if (P.onStairs && P.vel.y < 0) stairs -= P.vel.y * dt * k;
+      if (Math.abs(inp.steer) > 0.15) learn('steer'); if (P.trick && auto !== 'trick') learn('trick');
+      if (now) {
+        if (P.airborne && !flown) { flown = true; t = 0; auto = auto && now === 'trick' ? 'trick' : ''; if (now === 'hop') stop(CALM); }
+        if (!ride || P.rub > 0 || flown && !P.airborne || t > WAIT.lip + 1) stop(AFTER.lesson); else if (!auto && t > (flown ? WAIT.air : WAIT.lip)) auto = flown ? 'trick' : 'hop';
+        if (auto === 'trick') { inp.trick = 'oto'; if (P.trick?.k > 0.6) learn('trick'); }
+      } else if (free && ride && calm > CALM) { const id = due(); if (id) start(id); }
+      const slow = now && !auto; k += ((slow ? SLOW : 1) - k) * Math.min(1, dt * (slow ? 22 : 12));
+    },
+    /** Yardımın çıktısının üstüne: kendiliğinden zıplama. */
+    steer(out) { if (auto === 'hop') out.hop = HOP; },
+  };
+}

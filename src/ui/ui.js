@@ -1,8 +1,9 @@
-import { h, icon, toggler } from './dom.js';
+import { h, icon, replay, toggler } from './dom.js';
 import { createTitle, createPause, createLoading } from './menus.js';
 import { createSettings } from './settings.js';
 import { createQuick } from './quick.js';
 import { createStops } from './stops.js';
+import { createCard } from './kart.js';
 import { createHud } from './hud.js';
 import { createShop } from './shop.js';
 import { createMapScreen } from './mapscreen.js';
@@ -62,17 +63,19 @@ export function createUI(opts) {
   }
   const S = {
     title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx),
-    shop: createShop(ctx, 'shop'), garage: createShop(ctx, 'garage'), map: createMapScreen(ctx), missions: createTasks(ctx),
+    shop: createShop(ctx, 'shop'), garage: createShop(ctx, 'garage'), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx),
   };
   hudEl.append(touch.el, hud.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
   touch.resize(); // çentik payı ancak sayfaya eklenince okunur; uygulamada pay arayüzden önce gelir, ardından 'resize' gelmez
   const setOpen = toggler(host, 'open'), setTouch = toggler(host, 'touch');
   for (const k in S) { S[k].el.hidden = true; screens.append(S[k].el); }
+  /** Finalin iri yazısı: göstergelerin üstünde, kart açılana dek. */
+  const big = h('div.haykir', { 'aria-live': 'polite' }); host.insertBefore(big, screens);
   screens.append(loading.el, note);
 
   const top = () => stack[stack.length - 1] || null;
   function paint() {
-    const t = top(); host.dataset.screen = t || ''; setOpen(!!t); hudEl.inert = !!t;
+    const t = top(); host.dataset.screen = t || ''; setOpen(!!t); if (t) big.textContent = ''; hudEl.inert = !!t;
     for (const k in S) S[k].el.hidden = k !== t;
     if (t) touch.release(); else note.replaceChildren();
   }
@@ -156,6 +159,8 @@ export function createUI(opts) {
     showroomReady() { const t = top(); if (t === 'shop' || t === 'garage') S[t].sync(); },
     bind(o) { Object.assign(opts, o); },
     loading: (p, t) => loading.set(p, t),
+    /** Bir anlık büyük söz ("Körfeze atladın!"). */
+    shout(t) { big.textContent = t; replay(big, 'in'); ctx.buzz(60); },
     /** Her kare. `s` sözleşmedeki hud nesnesidir. */
     update(s) {
       ctx.hud = s; ctx.touch = forced ?? s?.touch ?? opts.touch ?? coarse.matches; setTouch(ctx.touch);

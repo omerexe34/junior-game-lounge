@@ -152,7 +152,7 @@ const PARTS = {
 
     // Zıpla basılıyken mola: parmak molada kalkar, dönüşte bisiklet kendiliğinden zıplamaz
     const hops = await a.ev(() => {
-      const g = __game, T = g.input.touch, run = n => { for (let i = 0; i < n; i++) g.frame(1 / 60); }; let n = 0; g.bus.on('jump', () => n++); g.missions.skipTutorial(); run(60);
+      const g = __game, T = g.input.touch, run = n => { for (let i = 0; i < n; i++) g.frame(1 / 60); }; let n = 0; g.bus.on('jump', () => n++); g.missions.abort(); run(60);
       T.jump = true; run(20); const full = g.P.charge; g.ui.open('pause'); run(3); T.jump = false; g.ui.close(); run(30); return [full > 0.3, n].join();
     });
     check(hops === 'true,0', 'molada bırakılan Zıpla boşa gider', hops);
@@ -222,7 +222,7 @@ const PARTS = {
     check(await money() === want, 'yarım kalmış kayıt yedekle onarıldı', await money());
 
     // Kayıt taşıma: kod panoya gider, yeni kurulan uygulamada tek dokunuşla okunur
-    const press = (p, name) => p.page.locator('.screen button', { hasText: name }).first().tap(), saves = p => p.ev(() => { __game.ui.open('settings'); [...document.querySelectorAll('.tab')].find(b => /Kayıt/.test(b.textContent)).click(); });
+    const press = (p, name) => p.page.locator('.screen button:visible', { hasText: name }).first().tap(), saves = p => p.ev(() => { __game.ui.open('settings'); [...document.querySelectorAll('.tab')].find(b => /Kayıt/.test(b.textContent)).click(); });
     await saves(a); await press(a, 'Kopyala'); const code = await a.ev(() => JFNative.paste()); check(/^JF1\./.test(code), 'Kopyala: kod telefonun panosunda', code.slice(0, 12));
     const backup = await a.ev(() => [JFNative.load(), JFNative.saved()]); await a.close();
     const c = await launch(); await c.booted(); await saves(c); await press(c, 'Yapıştır'); check(await c.ev(() => !!document.querySelector('.kod')), 'panoda kod yoksa kutu açılır'); await press(c, 'Vazgeç');
@@ -248,11 +248,15 @@ const PARTS = {
     const a = await launch({ chrome88: true }); await a.booted();
     check(await a.ev(() => !window.structuredClone), 'Chrome 88 işlevleriyle oyun açılır');
     await a.play();
-    for (const name of ['map', 'garage', 'settings']) {
-      await a.ev(n => { __game.ui.open(n); for (let i = 0; i < 4; i++) __game.frame(1 / 30); }, name);
+    for (const name of ['map', 'garage', 'settings', 'pause', 'quick', 'kart']) {
+      await a.ev(n => {
+        const g = __game, p = g.P.pos; // kart için hattın bütün kapıları bir anda geçilir
+        if (n === 'kart') for (const q of g.missions.active.run.item.src.points) for (const d of [-0.3, 0.3]) { p.set(q.x + Math.sin(q.yaw) * d, q.y + 0.05, q.z + Math.cos(q.yaw) * d); g.missions.active?.run.update(1 / 30, g.P, 0); }
+        g.ui.open(n, n === 'kart' ? g.missions.result() : undefined); for (let i = 0; i < 4; i++) g.frame(1 / 30);
+      }, name);
       await a.shot('88-' + name); await a.ev(() => __game.ui.close());
     }
-    await a.close('Chrome 88, harita, garaj, ayarlar: ');
+    await a.close('Chrome 88, bütün ekranlar: ');
   },
 };
 

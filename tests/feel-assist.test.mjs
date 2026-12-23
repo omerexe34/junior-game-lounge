@@ -42,19 +42,9 @@ test('kolay: acemi listeden seçtiği transfere okları izleyip gider ve atlar',
   const late = []; for (const id of ['garaj', 'dolmus', 'yolustu', 'kahveci', 'cifte', 'saman', 'simitci', 'liman']) for (const k of [0, 2]) { const t = lab.pick('kolay', id, k); if (t > 120) late.push(`${id} #${k}: ${t.toFixed(0)} sn`); }
   assert.ok(late.length <= 1, late.join(', '));
 });
-test('kolay: acemi öğreticiyi bir iki dakikada bitirir, aynı merdivene ya da atlayışa geri geri çağrılmaz', () => {
-  const slow = [], see = (ad, r, most) => { if (!r.done || r.total > most) slow.push(`${ad}: ${r.total.toFixed(0)} sn (${r.steps.join(' ')})`); }; for (const k of [2, 6, 13, 14, 19, 21]) see('doğuş #' + k, lab.tutor('kolay', k), 90);
-  for (const [i, d] of world.deliveries.slice(0, 8).entries()) see(d.name, lab.tutor('kolay', i + 1, { at: { ...d, yaw: i }, from: 3 }), 110); assert.deepEqual(slow, []);
-});
 test('kolay: duvarlı avluya giren acemi okları izleyip kapısından çıkar', () => {
   assert.ok(world.yards.length > 20); const late = []; world.yards.forEach((y, i) => { const far = world.deliveries.slice(0, 8).filter(d => Math.hypot(d.x - y.x, d.z - y.z) > 45), t = lab.leave('kolay', y, far[i % far.length], i % 3); if (t > 30) late.push(`avlu ${y.x},${y.z.toFixed(0)}: ${t.toFixed(0)} sn`); });
   assert.ok(late.length <= 2, late.join(', '));
-});
-test('öğreticinin gösterdiği transferlere başka bir transferden geçmeden varılır', async () => {
-  const { createNet } = await import('../src/game/guide-net.js'), net = createNet({ ground: W.ground, world }), bad = []; while (!net.ready) net.build(99999);
-  for (const t of world.transfers) { if (t.id.startsWith('dag_') || t.difficulty > 2) continue; const L = net.lines.find(l => l.kind === 'transfer' && l.t === t); net.goal(t.from.x, t.from.y, t.from.z, L, false); while (!net.step(99999)); let most = 0;
-    for (const d of world.deliveries.slice(0, 8)) { net.around(d.x, d.y, d.z, 30, true); let i = net.near[0], n = 0; for (let g = 0; i >= 0 && g < 600; g++) { if (net.via(i)?.kind === 'transfer') n++; i = net.hop(i); } most = Math.max(most, n); } if (!!most !== t.after) bad.push(`${t.id}: yolda ${most} transfer, after ${t.after}`); }
-  assert.deepEqual(bad, []);
 });
 test('kolay: acemi ilk teslimatlarını süresinde bitirir', () => {
   for (const [done, k] of [[0, 0], [0, 1], [1, 0], [3, 1]]) { const r = lab.deliver('kolay', done, k); assert.ok(r.ok && r.time < r.limit * 0.85, `${done}. rota: ${r.time.toFixed(0)}/${r.limit} sn, ${r.stops.join(' > ')}`); }

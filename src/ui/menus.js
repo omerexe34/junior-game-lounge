@@ -1,6 +1,7 @@
 import { h, icon, text, cls, tl, num } from './dom.js';
 import { RIDER } from './icons.js';
-import { levelProgress, statRows } from '../game/store.js';
+import { createPiggy } from './kumbara.js';
+import { levelProgress } from '../game/store.js';
 
 /** Boyalı oyun adı tabelası. */
 export const nameSign = () => h('div.namesign', { role: 'img', 'aria-label': 'Junior Freeride' },
@@ -26,44 +27,37 @@ export function createLoading() {
   };
 }
 
+/** Direkteki ok tabela. sub: altındaki küçük söz, sonradan yazılır. */
+const arrow = (ctx, c, label, ic, fn, focus, sub) => ctx.btn('arrow.' + c + (sub ? '.iki' : ''), h('span', null, icon(ic), h('b.oad', null, label, sub)), fn, { 'data-focus': focus });
+
 export function createTitle(ctx) {
-  const arrow = (c, label, ic, fn, focus) => ctx.btn('arrow.' + c, h('span', null, icon(ic), label), fn, { 'data-focus': focus });
-  const hint = h('p.keyhint'), exit = ctx.btn('btn.exit', [icon('exit'), 'Çık'], () => ctx.native?.exit?.());
-  const el = h('section.screen.title', { 'aria-label': 'Başlık ekranı' }, h('div.post', null, nameSign(),
-    arrow('yellow', 'Oyna', 'play', () => ctx.ride(), true), arrow('blue', 'Garaj', 'garage', () => ctx.open('garage')),
-    arrow('blue', 'Ayarlar', 'gear', () => ctx.open('settings'))), exit, hint);
-  const touchHint = () => (innerHeight > innerWidth ? 'Telefonu yan çevir.'
-    : (ctx.store.data.settings.hand === 'sol' ? 'Sağda yön, solda ' : 'Solda yön, sağda ') + (ctx.store.data.settings.controls === 'klasik' ? 'pedal ve zıpla.' : 'zıpla. Pedal kendiliğinden.'));
+  const hint = h('p.keyhint'), exit = ctx.btn('btn.exit', [icon('exit'), 'Çık'], () => ctx.native?.exit?.()), where = h('small');
+  const el = h('section.screen.title', { 'aria-label': 'Başlık ekranı' }, h('div.post', null, nameSign(), arrow(ctx, 'yellow', 'Oyna', 'play', () => ctx.ride(), true, where),
+    arrow(ctx, 'blue', 'Garaj', 'garage', () => ctx.open('garage')), arrow(ctx, 'blue', 'Ayarlar', 'gear', () => ctx.open('settings'))), exit, hint);
   function open() {
     exit.hidden = !ctx.native?.present; // tarayıcı sekmesini oyun kapatamaz
-    hint.replaceChildren(...(ctx.touch ? [touchHint()] : [h('kbd', null, 'W'), ' pedal ', h('kbd', null, 'A'), h('kbd', null, 'D'), ' yön ',
-      h('kbd', null, 'Boşluk'), ' basılı tut, bırak: zıpla ', h('kbd', null, 'Esc'), ' tuş listesi']));
+    text(where, ctx.act('where') || ''); hint.hidden = ctx.touch && innerHeight <= innerWidth; // dokunmatikte öğretilecek şey sürerken gösterilir (game/lessons.js)
+    hint.replaceChildren(...(ctx.touch ? ['Telefonu yan çevir.'] : [h('kbd', null, 'A'), h('kbd', null, 'D'), ' yön ', h('kbd', null, 'Boşluk'), ' zıpla ', h('kbd', null, 'Esc'), ' mola']));
   }
   return { el, open, resize: open };
 }
 
+/** Mola: başlıktaki direğin oyun içi hâli. Üç büyük iş ok tabelalarda, gerisi altta küçük yuvarlak düğmelerde; yanda para ve kumbara. */
 export function createPause(ctx) {
-  const lvl = h('b'), money = h('b'), bar = h('i'), stats = h('dl.stats'), mission = h('div.pmission');
-  const row = (label, ic, fn, c = '', focus) => ctx.btn('row' + c, [icon(ic), h('span', null, label)], fn, { 'data-focus': focus });
-  const el = ctx.frame('pause', 'Mola', 'pause', h('div.body.split', null,
-    h('nav.menu', null,
-      row('Sür', 'play', () => ctx.leave(), '.yellow', true), row('Hızlı git', 'sign', () => ctx.open('quick')),
-      row('Harita', 'map', () => ctx.open('map')), row('Görevler', 'list', () => ctx.open('missions')),
-      row('Garaj', 'garage', () => ctx.open('garage')), row('Kontroller', 'hand', () => ctx.open('settings', 'keys')),
-      row('Ayarlar', 'gear', () => ctx.open('settings')), row('Ana ekran', 'home', () => ctx.act('title'))),
-    h('div.side.scroll', null, mission, h('div.lvl', null, h('span', null, 'Seviye ', lvl), h('span', null, money), h('div.bar', null, bar)), stats)));
+  const lvl = h('b'), money = h('b.mpara'), bar = h('i'), piggy = createPiggy(), run = h('div.mgorev'), line = h('small'), dots = h('div.mdugme');
+  const el = h('section.screen.mola', { role: 'dialog', 'aria-label': 'Mola' }, h('div.post', null, arrow(ctx, 'yellow', 'Devam', 'play', () => ctx.leave(), true),
+    arrow(ctx, 'blue', 'Yukarı çık', 'summit', () => ctx.act('liftList'), false, line), arrow(ctx, 'blue', 'Garaj', 'garage', () => ctx.act('garage'))),
+  h('div.myan', null, run, h('div.mplaka', null, money, h('span', null, 'Seviye ', lvl), h('div.bar', null, bar)), piggy.el), dots);
+  const dot = (ic, label, fn, c = '') => ctx.btn('nokta' + c, [h('span', null, icon(ic)), label], fn);
   function open() {
-    const d = ctx.store.data, o = ctx.hud?.objective; text(lvl, num(d.level)); text(money, tl(d.money)); bar.style.width = levelProgress(d) * 100 + '%';
-    stats.replaceChildren(...statRows(d).map(r => h('div', null, h('dt', null, r.label), h('dd', null, r.value))));
-    const run = ctx.missions?.active, tut = !run && ctx.missions?.tutorial; mission.hidden = !(tut || o && run); if (mission.hidden) return;
-    const note = (title, sub) => h('span', null, h('b', null, title), sub);
-    if (tut) {
-      mission.replaceChildren(note(`Öğretici ${tut.i + 1}/${tut.n}: ${tut.title}`, tut.text),
-        ctx.btn('btn', 'Geç', () => { ctx.missions.skipTutorial(); open(); }, { 'aria-label': 'Öğreticiyi geç' }));
-    } else {
-      const drop = () => ctx.leave(() => { ctx.act('abortMission'); ctx.act('resume'); });
-      mission.replaceChildren(note(o.title, o.sub || ''), ctx.btn('btn.red', 'Bırak', drop));
-    }
+    const d = ctx.store.data, M = ctx.missions, s = ctx.hud || {}, o = s.objective, on = !!(M?.active && o), walking = s.mode === 'walk', ride = fn => () => ctx.leave(() => { fn(); ctx.act('resume'); }), l = M?.nextLine?.();
+    text(lvl, num(d.level)); text(money, tl(d.money)); bar.style.width = levelProgress(d) * 100 + '%'; piggy.show(M?.piggy); text(line, l ? `${l.name}, ${l.drop} m` : '');
+    run.hidden = !on; if (on) run.replaceChildren(h('b', null, o.title), h('span', null, o.sub || ''));
+    dots.replaceChildren(...[
+      dot('map', 'Harita', () => ctx.open('map')), dot('list', 'Görevler', () => ctx.open('missions')), dot('gear', 'Ayarlar', () => ctx.open('settings')), on && dot('close', 'Bırak', ride(() => ctx.act('abortMission')), '.kirmizi'),
+      dot('respawn', 'Yola dön', ride(() => ctx.act('respawn'))), dot('flag', 'İşaret', ride(() => ctx.act('setMarker'))),
+      dot(walking ? 'bike' : 'walk', walking ? 'Bin' : 'Yürü', ride(() => (walking ? setTimeout(() => ctx.input?.press?.('dismount')) : ctx.getOff()))), dot('home', 'Ana ekran', () => ctx.act('title')),
+    ].filter(Boolean));
   }
   return { el, open };
 }
