@@ -11,7 +11,7 @@ const W = 10, Q = 9, X = 0, COL = 3, ALPHA = 6, SIZE = 7, KIND = 8, SPIN = 9, LI
 /** Yük kademesi (0..2): en çok tane ve üretim payı. */
 const CROWD = [140, 260, 420], SHARE = [0.4, 0.7, 1];
 
-export function createFx({ scene, renderer }) {
+export function createFx({ scene, renderer, ground = null }) {
   const N = CROWD[2], A = new Float32Array(N * W), V = new Float32Array(N * Q), c = new THREE.Color(), palette = {}; let n = 0, oldest = 0, cap = N, share = 1, acc = 0;
   const g = new THREE.BufferGeometry(), data = new THREE.InterleavedBuffer(A, W).setUsage(THREE.DynamicDrawUsage), sent = { start: 0, count: 0 }; for (const [k, size, at] of [['position', 3, X], ['aCol', 4, COL], ['aInf', 3, SIZE]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(data, size, at));
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uH: { value: 600 }, uLight: { value: 1 } },
@@ -59,12 +59,14 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
     } last.x = x; last.y = y; last.z = z; last.a = a;
   }
   let stairT = 0, wasAir = false;
+  /** İz ve parça, yolun kaplamasının üstünde durur (Ground.cover). */
+  const above = (x, y, z) => (ground ? y + ground.cover(x, z, y) : y);
   const api = {
     /** İniş ya da düşme tozu: yerden yana süzülen küçük öbekler. k 0..1 sertlik, yaw verilirse iki tekerin altından çıkar. */
     burst(p, mat, k, P = null) {
       const loose = LOOSE[mat] ?? 0.1, n = Math.round((7 + k * 14 + loose * 16 * k) * share), fx = P ? Math.sin(P.yaw) * 0.55 : 0, fz = P ? Math.cos(P.yaw) * 0.55 : 0, vx = P ? P.vel.x * 0.12 : 0, vz = P ? P.vel.z * 0.12 : 0;
       for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 0.5 + Math.random() * (0.9 + k * 1.3), e = i & 1 ? 1 : -1; puff(p.x + fx * e + Math.cos(a) * 0.1, p.y + 0.05, p.z + fz * e + Math.sin(a) * 0.1, Math.cos(a) * v + vx, 0.12 + Math.random() * 0.45 * (0.5 + k), Math.sin(a) * v + vz, mat, 0.75 + loose * 0.5); }
-      chips(p.x - fx, p.y, p.z - fz, Math.round(k * (4 + loose * 14)), 1.6 + k * 2.4, mat);
+      chips(p.x - fx, above(p.x - fx, p.y, p.z - fz), p.z - fz, Math.round(k * (4 + loose * 14)), 1.6 + k * 2.4, mat);
     },
     splash(p, k = 1) { for (let i = 0; i < 70 * k * share; i++) { const a = Math.random() * 6.28, v = Math.random() * 3 * k; put(DROP, p.x + R() * k, Math.max(0.05, p.y), p.z + R() * k, Math.cos(a) * v, (1.6 + Math.random() * 5) * k, Math.sin(a) * v, '#dff4f5', 0.75, 0.03 + Math.random() * 0.08 * k, 1, 11); } for (let i = 0; i < 14 * k; i++) put(PUFF, p.x + R(), 0.15, p.z + R(), R() * 2, 1 + Math.random() * 1.5, R() * 2, '#eefafa', 0.3, 0.3, 0.9, 2); },
     /** Duvara/taşa sürten metal ve kask: teğet yönde saçılan kıvılcım + sıva tozu. */
@@ -74,7 +76,7 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
     update(dt, P, light = 1) {
       m.uniforms.uH.value = renderer.domElement.height; m.uniforms.uLight.value = light;
       if (P.mode === 'ride' && P.grounded) {
-        const loose = LOOSE[P.mat] || 0.08, av = Math.abs(P.speed), sx = P.pos.x - Math.sin(P.yaw) * 0.58, sz = P.pos.z - Math.cos(P.yaw) * 0.58, sy = P.pos.y - Math.sin(P.pitch) * 0.58, wet = P.pos.y < 0.55 && P.mat === 'sand';
+        const loose = LOOSE[P.mat] || 0.08, av = Math.abs(P.speed), sx = P.pos.x - Math.sin(P.yaw) * 0.58, sz = P.pos.z - Math.cos(P.yaw) * 0.58, sy = above(sx, P.pos.y - Math.sin(P.pitch) * 0.58, sz), wet = P.pos.y < 0.55 && P.mat === 'sand';
         acc += dt * ((loose > 0.25 ? loose : 0) * Math.max(0, av - 3) * 7 + P.skid * (30 + loose * 50)) * share; if (acc > 14) acc = 14;
         while (acc > 1) { acc--; if (wet) put(DROP, sx, sy + 0.05, sz, P.vel.x * 0.2 + R() * 1.6, 1 + Math.random() * 1.4, P.vel.z * 0.2 + R() * 1.6, '#dff4f5', 0.7, 0.03 + Math.random() * 0.04, 0.6, 11); else puff(sx + R() * 0.1, sy + 0.04, sz + R() * 0.1, P.vel.x * 0.3 + R() * 0.8, 0.25 + Math.random() * 0.55, P.vel.z * 0.3 + R() * 0.8, P.mat, 0.7 + P.skid * 0.5 + loose * 0.3); if (!wet && (loose >= 0.3 || P.skid > 0.5) && Math.random() < 0.3) chips(sx, sy, sz, 1, 1.2 + av * 0.18, P.mat); }
         if (P.onStairs && av > 4.5) { stairT += dt * av; if (stairT > 1.5) { stairT = 0; puff(sx, sy + 0.05, sz, P.vel.x * 0.12 + R() * 0.5, 0.2, P.vel.z * 0.12 + R() * 0.5, P.mat, 0.7); if (Math.random() < 0.5) chips(sx, sy, sz, 1, 1.6, P.mat); } }

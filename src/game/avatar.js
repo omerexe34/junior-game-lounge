@@ -5,6 +5,9 @@ import { createBike } from '../models/bike.js';
 import { createHeadlamp } from '../models/headlamp.js';
 import { createRider } from '../models/rider.js';
 
+/** Yük altındaki lastiğin yere yayılan payı (m). */
+const SAG = 0.006, BASE = 0.58;
+
 /**
  * Oyuncunun görünen hâli: bisiklet ve sürücü modeli, her karede fizik durumundan duruşa çevrilir; kazada ragdoll.
  * vf: araç çerçevesi (docs/MIMARI.md). crashView: kazada kameranın izleyeceği sahte oyuncu durumu.
@@ -15,16 +18,24 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   const rp = { dt: 0, mode: 'ride', bike, walk: P.walk }, bp = { dt: 0 }, low = new THREE.Vector3(), head = new THREE.Vector3(), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
   const rag = new THREE.Vector3(), ragP = new THREE.Vector3(), ragV = new THREE.Vector3();
   const crashView = { mode: 'crash', pos: rag, vel: P.vel, yaw: 0, pitch: 0, lean: 0, speed: 0, airTime: 0, grounded: true, airborne: false };
-  let steerVis = 0, doll = false, worn = loadout;
+  let steerVis = 0, doll = false, worn = loadout, rise = 0, step = 0;
+  /** Ragdoll'un zemini: kaplamanın üstü. */
+  const deck = { height: (x, z, y, out) => { const h = ground.height(x, z, y, out); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, out) => ground.collide(x, z, r, lo, hi, out) };
+  /** Fizik zemini ile çizilen kaplama arasındaki pay: yolda teker ve ayak asfalta gömülmez. */
+  const lift = (x, y, z) => ground.cover(x, z, ground.height(x, z, y + 0.4));
+  function level(dt, walk) {
+    const p = walk ? P.bikePos : P.pos, a = walk ? P.bikeYaw : P.yaw, s = Math.sin(a) * BASE, c = Math.cos(a) * BASE, k = dt > 0 ? 1 - Math.exp(-dt * (8 + 4 * Math.abs(P.speed || 0))) : 1;
+    rise += ((lift(p.x + s, p.y, p.z + c) + lift(p.x - s, p.y, p.z - c)) / 2 - rise) * k; if (walk) step += (lift(P.pos.x, P.pos.y, P.pos.z) - step) * k; else step = rise;
+  }
 
   function home() { vf.add(rider.group); rider.group.position.set(0, 0, 0); rider.group.rotation.set(0, 0, 0); }
   function endCrash() { doll = false; if (rider.group.parent !== vf) { rider.stopRagdoll?.(); home(); } A.settled = 0; }
   function startCrash(matrix) {
     vf.updateMatrixWorld(true); rider.group.removeFromParent(); rider.group.position.set(0, 0, 0); rider.group.quaternion.identity(); scene.add(rider.group);
-    doll = true; rider.startRagdoll({ matrix: matrix(m4), vel: P.vel.clone(), spin: 3, bike });
+    doll = true; matrix(m4).elements[13] += rise - SAG; rider.startRagdoll({ matrix: m4, vel: P.vel.clone(), spin: 3, bike });
   }
   function ragdoll(dt) {
-    m4.compose(vf.position, vf.quaternion, one); const r = rider.updateRagdoll(dt, ground, m4); if (!r) return;
+    m4.compose(vf.position, vf.quaternion, one); const r = rider.updateRagdoll(dt, deck, m4); if (!r) return;
     A.settled = r.settled ? A.settled + dt : 0; rag.set(r.x, r.y, r.z);
     if (!(dt > 0) || isDemo()) return;
     ragV.subVectors(rag, ragP).divideScalar(Math.max(dt, 1e-3)); ragP.copy(rag); const y = ground.height(rag.x, rag.z, rag.y + 0.4);
@@ -39,12 +50,13 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     pose(dt) {
       const walk = P.mode === 'walk', riding = P.mode === 'ride', hs = Math.abs(P.speed), T = P.trick;
       steerVis = P.mode === 'crash' ? damp(steerVis, clamp(P.lean / 1.2, -1, 1) * 0.7, 5, dt) : damp(steerVis, riding ? P.steer * clamp(0.62 - hs * 0.045, 0.1, 0.62) : 0, 14, dt); // devrilen bisikletin gidonu yere doğru döner
-      if (walk) { vf.position.copy(P.bikePos); vf.rotation.set(-(P.bikePitch || 0), P.bikeYaw, 0.13, 'YXZ'); } else { vf.position.copy(P.pos); vf.quaternion.copy(P.quat); }
+      level(dt, walk);
+      if (walk) { vf.position.copy(P.bikePos); vf.rotation.set(-(P.bikePitch || 0), P.bikeYaw, 0.13, 'YXZ'); } else { vf.position.copy(P.pos); vf.quaternion.copy(P.quat); } vf.position.y += rise - SAG;
       bp.dt = dt; bp.steer = steerVis + (T?.id === 'xup' ? T.k * 2.5 : 0) + (walk ? 0.45 : 0); bp.barspin = P.barspin; bp.whip = P.whip; bp.table = P.table; bp.crank = P.crank;
       bp.wheelF = P.wheelF; bp.wheelR = P.wheelR; bp.compF = walk ? 0.12 : P.compF; bp.compR = walk ? 0.12 : P.compR; bp.brakeF = bp.brakeR = P.brake; bike.update(bp);
       if (P.mode === 'crash') return ragdoll(dt);
       if (doll) endCrash();
-      if (walk) { if (rider.group.parent !== scene) scene.add(rider.group); rider.group.position.copy(P.pos); rider.group.rotation.set(0, P.yaw, 0); } else if (rider.group.parent !== vf) home();
+      if (walk) { if (rider.group.parent !== scene) scene.add(rider.group); rider.group.position.copy(P.pos); rider.group.position.y += step; rider.group.rotation.set(0, P.yaw, 0); } else if (rider.group.parent !== vf) home();
       rp.dt = dt; rp.mode = P.mode; rp.crouch = P.crouch; rp.lean = P.lean; rp.steer = steerVis; rp.grounded = P.grounded; rp.airTime = P.airTime; rp.speed = hs; rp.trick = T; rp.impact = P.impact;
       rp.fore = clamp(P.manual > 0.1 ? -P.manual : P.airborne ? clamp(-P.pitch, -0.5, 0.5) : clamp(P.pitch * 1.4 - P.brake * 0.5, -1, 1), -1, 1);
       rp.pedaling = P.pedaling; rp.sprint = P.pedaling && hs < 7; rp.brake = P.brake; rp.look = clamp(wrap(cam.yaw - P.yaw) * 0.5, -0.8, 0.8); rp.idle = riding && hs < 0.3 && P.grounded;

@@ -98,3 +98,10 @@ test('yol kaplamasını arazi delmez', () => {
   }
   assert.deepEqual(bad, []);
 });
+test('teker çizilen asfaltın üstünde durur (Ground.cover)', () => {
+  const { ground: g, batch } = buildHeadless(); let n = 0, ok = 0;
+  for (const b of batch.bins.values()) if (b.mat === 'asphalt') for (let i = 0; i < b.i.length; i += 3) {
+    const v = [0, 1, 2].map(k => b.i[i + k] * 3), [x, y, z] = [0, 1, 2].map(k => (b.p[v[0] + k] + b.p[v[1] + k] + b.p[v[2] + k]) / 3), h = g.height(x, z, y + 0.1); n++; if (Math.abs(h + g.cover(x, z, h) - y) < 0.003) ok++;
+  }
+  assert.ok(n > 1000 && ok / n > 0.98, `${ok}/${n}`);
+});

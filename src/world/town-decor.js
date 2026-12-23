@@ -52,7 +52,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     const t = 0.28, h = gy + 2.05, a = g.w / 2 - t / 2, b = g.d / 2 - t / 2, stone = r.chance(0.4), o = { t, mat: stone ? 'stoneWall' : 'plaster', color: stone ? '#fff4e2' : r.pick(['#fbf7ee', '#fbf7ee', '#f3e2bd', '#eccbb8', '#d3dfde']), cap: false }, gx = Math.round(g.x + r.range(-0.2, 0.2) * g.w), trim = r.pick(['#1747a6', '#2f6350', '#8f4038', '#2d6ea6']);
     const wall = (x0, z0, x1, z1) => {
       M.flatWall(x0, z0, x1, z1, gy - 0.5, h, o); const L = Math.hypot(x1 - x0, z1 - z0), P = M.frame((x0 + x1) / 2, (z0 + z1) / 2, Math.atan2(x1 - x0, z1 - z0)), e = 0.26, q = L / 2 + 0.02;
-      batch.quad(P(e, h, q), P(e, h, -q), P(0, h + 0.17, -q), P(0, h + 0.17, q), 'roofTile', '#fff'); batch.quad(P(-e, h, -q), P(-e, h, q), P(0, h + 0.17, q), P(0, h + 0.17, -q), 'roofTile', '#fff'); const alt = [P(-e, h, -q), P(e, h, -q), P(e, h, q), P(-e, h, q)]; batch.quad(...alt, 'plaster', '#cbb391', alt.flatMap(p => [p[0], p[2]])); // doku dünya ekseninde: köşede üst üste gelen iki saçak altı aynı görünür
+      batch.quad(P(e, h, q), P(e, h, -q), P(0, h + 0.17, -q), P(0, h + 0.17, q), 'roofTile', '#fff'); batch.quad(P(-e, h, -q), P(-e, h, q), P(0, h + 0.17, q), P(0, h + 0.17, -q), 'roofTile', '#fff'); for (const f of [e, -e]) ground.addCover([P(f, h, q), P(f, h, -q), P(0, h + 0.17, -q), P(0, h + 0.17, q)].flat(), [0, 1, 2, 0, 2, 3]); const alt = [P(-e, h, -q), P(e, h, -q), P(e, h, q), P(-e, h, q)]; batch.quad(...alt, 'plaster', '#cbb391', alt.flatMap(p => [p[0], p[2]])); // doku dünya ekseninde: köşede üst üste gelen iki saçak altı aynı görünür
       for (const s of [1, -1]) batch.quad(P(-e * s, h, s * q), P(e * s, h, s * q), P(0, h + 0.17, s * q), P(0, h + 0.17, s * q - s * 0.001), 'plaster', '#e6d5b4');
     };
     wall(g.x - a, g.z - b - t / 2, g.x - a, g.z + b + t / 2); wall(g.x + a, g.z - b - t / 2, g.x + a, g.z + b + t / 2);
@@ -114,7 +114,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
 
   // ---------------------------------------------------------------------------------------------- meydanlar
   function ring(x, z, r0, r1, color, seg = 40, mat = 'marble', lift = 0.03) { const gy = LEVEL[levelAt(x, z)] + lift, // merkezde kule ya da ağaç havuzu olabilir: kot zeminden değil terastan alınır
-    P = [], U = [], I = []; for (let i = 0; i <= seg; i++) { const a = i / seg * 2 * PI; for (const r of [r0, r1]) { P.push(x + Math.sin(a) * r, gy, z + Math.cos(a) * r); U.push(a * r1, r); } if (i) { const b = i * 2; I.push(b - 2, b - 1, b + 1, b - 2, b + 1, b); } } batch.surface(P, I, U, mat, color); }
+    P = [], U = [], I = []; for (let i = 0; i <= seg; i++) { const a = i / seg * 2 * PI; for (const r of [r0, r1]) { P.push(x + Math.sin(a) * r, gy, z + Math.cos(a) * r); U.push(a * r1, r); } if (i) { const b = i * 2; I.push(b - 2, b - 1, b + 1, b - 2, b + 1, b); } } ground.addCover(P, I); batch.surface(P, I, U, mat, color); }
   function square() { // Saatli Meydan
     const cx = 27.5, cz = 86.5; take(cx, cz, 3.2); kit.clockTower({ x: cx, y: LEVEL[2], z: cz, yaw: 0 }); ring(cx, cz, 3.4, 3.9, '#c98a5a'); ring(cx, cz, 5.2, 5.5, '#efe4cf'); ring(16, 91, 5.6, 6, '#c98a5a'); ring(16, 91, 2.2, 2.6, '#efe4cf'); ring(16, 91, 0, 0.9, '#c98a5a');
     for (const [x, z, a] of [[32.6, 93.4, PI], [32.6, 80, 0], [22.6, 93.6, PI], [5.2, 90.4, PI / 2], [5.2, 86, PI / 2]]) put(0.9, x, z, (a0, b, c) => kit.bench({ x: a0, y: b, z: c, yaw: a }));

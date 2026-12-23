@@ -32,7 +32,7 @@ export function inBox(b, p, pad = 0.9, dy = 1.2) {
 export function createMissions({ scene = null, world, ground, store, bus, quality = null, touch = globalThis.matchMedia?.('(hover: none) and (pointer: coarse)').matches ?? false }) {
   const D = store.data, W = { transfers: world.transfers || [], races: (world.races || []).filter(r => r.points?.length > 1), zones: world.scoreZones || [], deliveries: world.deliveries || [], simit: world.simit || [], places: world.places || {}, stops: world.shuttleStops || [] };
   const baker = W.places.simitci || W.places.cafe || W.deliveries[0] || null;
-  const markers = scene ? createMarkers({ scene, ground, quality, ...W, simitci: W.deliveries.length > 1 ? baker : null }) : NO_MARKERS, ghost = scene ? createGhostView(scene) : NO_GHOST;
+  const markers = scene ? createMarkers({ scene, ground, quality, ...W, simitci: W.deliveries.length > 1 ? baker : null }) : NO_MARKERS, ghost = scene ? createGhostView(scene, ground) : NO_GHOST;
   // Simidin gerçek yüksekliği (işaretler yere yakın olanları kaldırır)
   const simit = markers.simit || W.simit.map(s => ({ x: s.x, y: s.y - ground.height(s.x, s.z, s.y + 0.5) < 0.7 ? s.y + 0.95 : s.y, z: s.z }));
 

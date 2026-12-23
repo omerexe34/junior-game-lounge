@@ -10,3 +10,5 @@ test('duvar daireyi iter, alçak basamak itmez', () => { const g = flat(); g.add
   g.collide(1.2, 0, 0.4, 0.3, 1.5, o); assert.ok(o.hit); near(o.x, 1.4); near(o.nx, 1); g.collide(1.2, 0, 0.4, 3.1, 4, o); assert.ok(!o.hit); });
 test('üçgen yüzey', () => { const g = flat(); g.addSurface([0, 1, 0, 0, 1, 4, 4, 3, 0], [0, 1, 2]); near(g.height(1, 1, 9), 1.5); near(g.height(3, 3, 9), 0); });
 test('ışın duvarda durur', () => { const g = flat(); g.addBox({ x: 0, z: 5, w: 4, d: 1, y0: 0, y1: 3 }); near(g.ray(0, 1, 0, 0, 0, 1, 10), 4.4, 0.25); });
+test('kaplama payı: çarpışmaya katılmaz, yalnız üstünde durulan yerde sayılır', () => { const g = flat(); assert.equal(g.cover(1, 1, 0), 0); g.addCover([0, 0.03, 0, 0, 0.03, 8, 8, 0.03, 0], [0, 1, 2]); near(g.height(1, 1, 9), 0, 1e-9); near(g.cover(1, 1, 0), 0.03, 1e-9);
+  assert.equal(g.cover(7, 7, 0), 0); g.addBox({ x: 1, z: 1, w: 1, d: 1, y0: 0, y1: 2 }); assert.equal(g.cover(1, 1, g.height(1, 1, 9)), 0); });

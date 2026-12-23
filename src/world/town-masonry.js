@@ -155,13 +155,13 @@ export function createMasonry({ batch, ground, kit }) {
       for (const c of cols) { const x = p.x + tz * c, z = p.z - tx * c; P.push(x, ground.height(x, z, p.y + 0.5) + (mat === 'asphalt' ? 0.034 : 0.02) + (p.up || 0), z); U.push(c, v); }
     }
     const n = cols.length, N = i1 - i0, idx = (from, to, k = 1) => { const I = []; for (let r = 0; r < N; r += k) for (let c = from; c < to; c++) { const a = r * n + c, b = a + 1, d = Math.min(r + k, N) * n + c, e = d + 1; I.push(a, d, b, b, d, e); } return I; };
-    batch.surface(P, idx(1, n - 2), U, mat, mat === 'asphalt' ? '#fff' : '#d9c9ad'); const bordur = k => batch.surface(P, [...idx(0, 1, k), ...idx(n - 2, n - 1, k)], U, 'marble', '#e9dcc3');
+    ground.addCover(P, idx(0, n - 1)); batch.surface(P, idx(1, n - 2), U, mat, mat === 'asphalt' ? '#fff' : '#d9c9ad'); const bordur = k => batch.surface(P, [...idx(0, 1, k), ...idx(n - 2, n - 1, k)], U, 'marble', '#e9dcc3');
     if (kit.lite) { batch.band = 'uzak'; bordur(3); batch.band = 'yakin'; } bordur(1); batch.band = null; void D; // bordür tepeden bakınca yolu çizer: uzakta seyrek satırla da olsa kalır
   }
   function disc(x, z, r, fy, mat, color, seg = 20) {
     const P = [x, fy(x, z), z], U = [x, z], I = [];
     for (let i = 0; i <= seg; i++) { const a = i / seg * PI * 2, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; P.push(px, fy(px, pz), pz); U.push(px, pz); if (i) I.push(0, i, i + 1); }
-    batch.surface(P, I, U, mat, color);
+    ground.addCover(P, I); batch.surface(P, I, U, mat, color);
   }
 
   // ------------------------------------------------------------------------------------------ merdivenler

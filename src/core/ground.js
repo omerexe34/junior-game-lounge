@@ -82,6 +82,11 @@ export class Ground {
     }
   }
 
+  /** Fizikten birkaç santim yukarıda çizilen kaplama (yol, dönüş cebi, meydan halkası). Biçimi addSurface gibidir; çarpışmaya katılmaz, yalnız görünen şeyleri yerine oturtur. */
+  addCover(positions, indices) { (this.skin ||= new Ground()).addSurface(positions, indices); }
+  /** (x, z)'de, yüksekliği y olan fizik yüzeyinin üstündeki kaplama payı (m); kaplama yoksa 0. */
+  cover(x, z, y) { return this.skin ? Math.max(0, this.skin.height(x, z, y + 0.3) - y) : 0; }
+
   _top(s, lz) {
     if (s.kind === 0) return s.y1;
     if (s.kind === 1) { const n = s.ys.length - 1, f = clamp((lz + s.hd) / (2 * s.hd), 0, 1) * n, i = Math.min(f | 0, n - 1); return s.ys[i] + (s.ys[i + 1] - s.ys[i]) * (f - i); }

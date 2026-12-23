@@ -8,7 +8,6 @@ import { createWalkers } from './life-walkers.js';
 import { buildCat, createCats, buildGull, createGulls } from './life-animals.js';
 import { buildVehicles, buildBoats, createTraffic, createBoats } from './life-traffic.js';
 import { createTalk } from './life-talk.js';
-import { ROADS, CIRCLES } from './town-plan.js';
 /**
  * Kasabanın canlıları: yayalar, kediler, martılar, araçlar, tekneler, laf balonları.
  *   createLife({scene,world,ground,quality,mats,bus?}) -> { update(dt, view), setDetail(0..2), collide(x,z,r,yLo,yHi,out), stats, ... }
@@ -25,19 +24,12 @@ const LOOK = {
 /** Liste 0.12 s'de bir yenilenir; kamera o sırada dönerse kenardan kimse birden belirmesin diye açıklık bu kadar (radyan) büyütülür. */
 const TURN_ROOM = 0.32;
 
-/** Canlıların zemini. Yol kaplaması araziden birkaç santim yukarıda çizilir (town-masonry.js, roads): ayak, pati, teker ve gölge lekesi kaplamaya basar, içine gömülmez. */
+/** Canlıların zemini: ayak, pati, teker ve gölge lekesi yolun kaplamasına (Ground.cover) ve basamağın kendisine basar. */
 export function createFloor(ground) {
-  const G = 4, cells = new Map(), info = {}, put = (ax, az, bx, bz, r, h) => { // 4 m'lik gözlerde oraya değen yol parçaları
-    const dx = bx - ax, dz = bz - az, e = [ax, az, dx, dz, 1 / Math.max(dx * dx + dz * dz, 1e-6), r * r, h];
-    for (let i = Math.floor((Math.min(ax, bx) - r) / G); i <= (Math.max(ax, bx) + r) / G; i++) for (let j = Math.floor((Math.min(az, bz) - r) / G); j <= (Math.max(az, bz) + r) / G; j++) { const k = i * 4096 + j; if (cells.has(k)) cells.get(k).push(e); else cells.set(k, [e]); }
-  };
-  for (const { pts, w, mat } of ROADS) for (let i = 1; i < pts.length; i++) put(pts[i - 1].x, pts[i - 1].z, pts[i].x, pts[i].z, w / 2, mat === 'asphalt' ? 0.034 : 0.02); for (const c of CIRCLES) put(c.x, c.z, c.x, c.z, c.r, 0.026);
-  const cover = (x, z) => {
-    const q = cells.get(Math.floor(x / G) * 4096 + Math.floor(z / G)); let h = 0; if (q) for (const s of q) { const px = x - s[0], pz = z - s[1], t = Math.min(1, Math.max(0, (px * s[2] + pz * s[3]) * s[4])), dx = px - s[2] * t, dz = pz - s[3] * t; if (s[6] > h && dx * dx + dz * dz < s[5]) h = s[6]; } return h;
-  };
+  const info = {};
   // Merdivende katı yüzey teker izidir, basamağın üstünde kalır: ayak basamağa basar, son beşte ikisinde öbür basamağa yükselir
   const tread = (s, x, z) => { const q = Math.max(0, ((x - s.x) * s.s + (z - s.z) * s.c + s.hd) / s.run), k = Math.min(Math.floor(q), s.steps - 1), f = k < s.steps - 1 ? Math.max(0, (q - k) * 2.5 - 1.5) : 0; return s.yLow + s.rise * (k + 1 + f * f * (3 - 2 * f)); };
-  return { height: (x, z, yMax, out = info) => { const y = ground.height(x, z, yMax, out), s = out.solid; return s?.kind === 2 ? tread(s, x, z) : s && s.tag !== 'yol' ? y : y + cover(x, z); }, collide: (x, z, r, lo, hi, out) => ground.collide(x, z, r, lo, hi, out), normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e) };
+  return { height: (x, z, yMax, out = info) => { const y = ground.height(x, z, yMax, out), s = out.solid; return s?.kind === 2 ? tread(s, x, z) : y + ground.cover(x, z, y); }, collide: (x, z, r, lo, hi, out) => ground.collide(x, z, r, lo, hi, out), normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e) };
 }
 
 export function createLife({ scene, world, ground: solid, quality = {}, bus = null }) {

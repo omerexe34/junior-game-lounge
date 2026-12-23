@@ -73,7 +73,7 @@ function riderGeometry() {
   const g = mergeGeometries(parts.map(p => { const o = p.index ? p.toNonIndexed() : p; o.deleteAttribute('uv'); return o; })); return g;
 }
 
-export function createGhostView(scene) {
+export function createGhostView(scene, ground = null) {
   // Kenarlar dolgun, yüzler seyrek: siluet okunur ama arkasındaki yol kapanmaz
   const mat = new THREE.MeshStandardMaterial({ color: '#a9eef0', emissive: '#12a0a8', emissiveIntensity: 0.7, roughness: 1, transparent: true, opacity: 0.6, depthWrite: true });
   mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rim = 1. - abs(dot(normalize(vViewPosition), normal)); diffuseColor.a *= mix(.55, 1.6, rim * rim);\n#include <opaque_fragment>'); };
@@ -85,7 +85,7 @@ export function createGhostView(scene) {
     update(t, dt, player) {
       if (!g) return; const on = g.at(t, o); g.at(t + 0.12, n); mesh.visible = on; if (!on) return;
       const dx = n.x - o.x, dz = n.z - o.z, h = Math.hypot(dx, dz); pitch = damp(pitch, h > 0.05 ? -Math.atan2(n.y - o.y, h) : 0, 9, dt);
-      lean = damp(lean, clamp(wrap(n.yaw - o.yaw) / 0.12 * h / 0.12 / 12, -0.6, 0.6), 7, dt); mesh.position.set(o.x, o.y, o.z); mesh.rotation.set(clamp(pitch, -0.8, 0.8), o.yaw % TAU, -lean);
+      lean = damp(lean, clamp(wrap(n.yaw - o.yaw) / 0.12 * h / 0.12 / 12, -0.6, 0.6), 7, dt); mesh.position.set(o.x, o.y + (ground ? ground.cover(o.x, o.z, o.y) : 0), o.z); mesh.rotation.set(clamp(pitch, -0.8, 0.8), o.yaw % TAU, -lean);
       mat.opacity = 0.6 * sat((Math.hypot(o.x - player.pos.x, o.y - player.pos.y, o.z - player.pos.z) - 0.8) / 4);
     },
   };

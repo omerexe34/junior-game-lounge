@@ -63,7 +63,7 @@ async function boot() {
   let shown = store.data.loadout, demo = true, trial = null; const wear = () => (demo ? PRO_LOADOUT : trial ? { ...withBike(store.data.loadout, trial.id), paint: 'p_orj' } : store.data.loadout);
   const pbus = { on: bus.on, emit(k, d) { if (!demo) bus.emit(k, d); } };
   let stats = deriveStats(wear()); const ph = createPhysics({ ground, bus: pbus, stats: () => stats, geo: () => byId[wear().bike].geo, obstacles: life }), P = ph.player;
-  const tricks = createTricks({ bus, player: P }), cam = createCamera({ camera, ground, input, reduced: REDUCED }), fx = createFx({ scene, renderer });
+  const tricks = createTricks({ bus, player: P }), cam = createCamera({ camera, ground, input, reduced: REDUCED }), fx = createFx({ scene, renderer, ground });
   for (const k of ['sound', 'music']) audio.setVolume?.(k, store.data.settings[k]);
   const S = store.data.settings; input.sens = S.sens ?? 1; input.invert = !!S.invert; cam.mode = S.cam || 0;
   const avatar = createAvatar({ scene, ground, quality, player: P, loadout: wear(), cam, fx, isDemo: () => demo }), { vf, bike, rider, pose, endCrash, crashView } = avatar;
