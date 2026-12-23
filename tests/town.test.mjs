@@ -95,26 +95,28 @@ test('kapana kısılma yok: her boş hücreden dükkâna yürünür', () => {
 });
 void LEVEL; void ROAD;
 
+/** Batch kutularının dolu kısımları (normal ×127). */
+const bins = batch => [...batch.bins.values()].map(b => ({ mat: b.mat, p: b.p.all, n: b.n.all, i: b.i.all, w: b.w.all }));
 /** Çizilen üst yüzeylerle çarpışma karşılaştırması: havada duran ya da görünmez zemin olmasın. */
 test('çizim çarpışmayla örtüşür: bozuk üçgen, havada halka, görünmez basamak yok', () => {
   const { batch } = buildHeadless(), bad = []; let steps = 0;
-  for (const b of batch.bins.values()) for (let i = 0; i < b.i.length; i += 3) {
+  for (const b of bins(batch)) for (let i = 0; i < b.i.length; i += 3) {
     const [p, q, r] = [0, 1, 2].map(k => b.i[i + k] * 3), P = b.p, N = b.n, x = (P[p] + P[q] + P[r]) / 3, y = (P[p + 1] + P[q + 1] + P[r + 1]) / 3, z = (P[p + 2] + P[q + 2] + P[r + 2]) / 3;
-    if (Math.hypot(N[p], N[p + 1], N[p + 2]) < 0.5) bad.push(`normalsiz ${b.mat} ${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}`);
-    const area = Math.abs((P[q] - P[p]) * (P[r + 2] - P[p + 2]) - (P[r] - P[p]) * (P[q + 2] - P[p + 2])) / 2; if (N[p + 1] < 0.99 || area < 0.15 || !['step', 'cobble'].includes(b.mat) || Math.max(P[p + 1], P[q + 1], P[r + 1]) - y > 0.01) continue;
+    if (Math.hypot(N[p], N[p + 1], N[p + 2]) < 64) bad.push(`normalsiz ${b.mat} ${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}`);
+    const area = Math.abs((P[q] - P[p]) * (P[r + 2] - P[p + 2]) - (P[r] - P[p]) * (P[q + 2] - P[p + 2])) / 2; if (N[p + 1] < 126 || area < 0.15 || !['step', 'cobble'].includes(b.mat) || Math.max(P[p + 1], P[q + 1], P[r + 1]) - y > 0.01) continue;
     const pay = b.w[i / 3] < 0 ? 0.33 : 0.13; // yalnız 76 m'den sonra çizilen birleştirilmiş basamak (batch.band 'uzak') iki gerçek basamak kadar oynayabilir
     const g = ground.height(x, z, y + 0.3); if (b.mat === 'step') steps++; if (y - g > pay || (b.mat === 'step' && g - y > pay)) bad.push(`${b.mat} ${x.toFixed(1)},${z.toFixed(1)} çizim ${y.toFixed(2)} zemin ${g.toFixed(2)}`);
   }
   assert.ok(steps > 1000, 'basamak üçgeni ' + steps); assert.deepEqual(bad.slice(0, 12), []);
 });
 test('kot farkı olan her kenarda taş yüz var: döşemenin eteği görünmez', () => {
-  const { batch } = buildHeadless(), F = []; for (const b of batch.bins.values()) if (b.mat === 'stoneWall') for (let i = 0; i < b.i.length; i += 3) F.push([0, 1, 2].map(k => b.p.slice(b.i[i + k] * 3, b.i[i + k] * 3 + 3)));
+  const { batch } = buildHeadless(), F = []; for (const b of bins(batch)) if (b.mat === 'stoneWall') for (let i = 0; i < b.i.length; i += 3) F.push([0, 1, 2].map(k => b.p.slice(b.i[i + k] * 3, b.i[i + k] * 3 + 3)));
   const box = F.map(t => [0, 1, 2].map(k => [Math.min(...t.map(v => v[k])) - 1e-3, Math.max(...t.map(v => v[k])) + 1e-3])), E = cliffs(0.04), low = E.filter(e => e.y - e.yLow < 0.7); assert.ok(low.length > 2, `alçak kenar ${low.length}`);
   assert.deepEqual(E.filter(e => { const p = [(e.x0 + e.x1) / 2, (e.y + e.yLow) / 2, (e.z0 + e.z1) / 2]; return !box.some(B => p.every((v, k) => v >= B[k][0] && v <= B[k][1])); }).map(e => `${e.x0},${e.z0} ${e.x1},${e.z1}`), []);
 });
 test('yol kaplamasını arazi delmez', () => {
   const { ground: g, batch } = buildHeadless(), bad = [];
-  for (const b of batch.bins.values()) if (['asphalt', 'cobble'].includes(b.mat)) for (let i = 0; i < b.i.length; i += 3) {
+  for (const b of bins(batch)) if (['asphalt', 'cobble'].includes(b.mat)) for (let i = 0; i < b.i.length; i += 3) {
     const v = [0, 1, 2].map(k => b.i[i + k] * 3), P = b.p, [ux, uy, uz] = [0, 1, 2].map(k => P[v[1] + k] - P[v[0] + k]), [wx, wy, wz] = [0, 1, 2].map(k => P[v[2] + k] - P[v[0] + k]), ny = uz * wx - ux * wz; if (ny < 0.9 * Math.hypot(uy * wz - uz * wy, ny, ux * wy - uy * wx)) continue; // yalnız gerçekten yukarı bakanlar
     for (const w of [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0.5, 0, 0.5], [0, 0.5, 0.5]]) { const [x, y, z] = [0, 1, 2].map(k => P[v[0] + k] * w[0] + P[v[1] + k] * w[1] + P[v[2] + k] * w[2]), t = g.terrainY(x, z) - y; if (t > 0.05) bad.push(`${b.mat} ${x.toFixed(1)},${z.toFixed(1)} +${t.toFixed(2)}`); }
   }
@@ -122,7 +124,7 @@ test('yol kaplamasını arazi delmez', () => {
 });
 test('teker çizilen asfaltın üstünde durur (Ground.cover)', () => {
   const { ground: g, batch } = buildHeadless(); let n = 0, ok = 0;
-  for (const b of batch.bins.values()) if (b.mat === 'asphalt') for (let i = 0; i < b.i.length; i += 3) {
+  for (const b of bins(batch)) if (b.mat === 'asphalt') for (let i = 0; i < b.i.length; i += 3) {
     const v = [0, 1, 2].map(k => b.i[i + k] * 3), [x, y, z] = [0, 1, 2].map(k => (b.p[v[0] + k] + b.p[v[1] + k] + b.p[v[2] + k]) / 3), h = g.height(x, z, y + 0.1); n++; if (Math.abs(h + g.cover(x, z, h) - y) < 0.003) ok++;
   }
   assert.ok(n > 1000 && ok / n > 0.98, `${ok}/${n}`);

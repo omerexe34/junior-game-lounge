@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { once } from '../core/release.js';
 import { LEAN, SIDES } from './weave.js';
 /**
  * Karolu ağlar (telefon yolu). Büyük bir ağ tek malzeme ayarıyla çizilir; dizin tamponu bir karo ağacına bölünmüştür. Her karede yalnız
@@ -51,7 +52,7 @@ export const runList = n => ({ n: 0, s: new Int32Array(n), c: new Int32Array(n),
 export function tile(mesh, nodes, scene, shade = null) {
   let n = 0; for (const q of nodes) n += fill(q); const T = mesh.userData.tiles = Object.assign(runList(n), { nodes, shade }); mesh.frustumCulled = false; (scene.userData.tiles ||= []).push(mesh);
   T.big = mesh.geometry.index.array.BYTES_PER_ELEMENT; Object.assign(mesh, { isBatchedMesh: true, _multiDrawStarts: T.o, _multiDrawCounts: T.c, _multiDrawCount: 0, _multiDrawInstances: null, _matricesTexture: null, _indirectTexture: null, _colorsTexture: null });
-  const b = new THREE.Box3(), v = new THREE.Vector3(); for (const q of nodes) { b.expandByPoint(v.fromArray(q.b, 0)); b.expandByPoint(v.fromArray(q.b, 3)); } mesh.geometry.boundingBox = b; mesh.geometry.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); T.b = [...b.min.toArray(), ...b.max.toArray()]; return mesh;
+  const b = new THREE.Box3(), v = new THREE.Vector3(); for (const q of nodes) { b.expandByPoint(v.fromArray(q.b, 0)); b.expandByPoint(v.fromArray(q.b, 3)); } mesh.geometry.boundingBox = b; mesh.geometry.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); once(mesh.geometry); T.b = [...b.min.toArray(), ...b.max.toArray()]; return mesh; // karo seçimi düğümlerle çalışır, köşelere bir daha bakmaz
 }
 /**
  * Bu bakış için bütün karolu ağların aralıklarını seçer; görünen karosu olmayan ağ gizlenir. İlk çizimde (yükleme çubuğunun ardında) her ağdan bir
