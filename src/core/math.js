@@ -26,3 +26,8 @@ export function noise2(x, z) {
   return lerp(lerp(hash2(xi, zi), hash2(xi + 1, zi), a), lerp(hash2(xi, zi + 1), hash2(xi + 1, zi + 1), a), b);
 }
 export function fbm2(x, z, oct = 4) { let s = 0, a = 0.5, n = 0; for (let i = 0; i < oct; i++) { s += a * noise2(x, z); n += a; x = x * 2.03 + 17.1; z = z * 2.03 - 9.7; a *= 0.5; } return s / n; }
+/**
+ * Izgara köşesinde yüksekliğin bir eksendeki farkı (önceki - sonraki; b köşenin kendisi). Bir yanı dümdüz, öbür yanı set olan köşede yalnız düz yan sayılır:
+ * ortalaması alınsa terasın kenarındaki ve duvar dibindeki son kare yokuş gibi aydınlanırdı.
+ */
+export const ledge = (a, b, c) => { const p = a - b, q = b - c; return Math.abs(q) > 0.5 && Math.abs(p) < 0.05 ? p * 2 : Math.abs(p) > 0.5 && Math.abs(q) < 0.05 ? q * 2 : p + q; };

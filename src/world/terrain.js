@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { fbm2, smooth } from '../core/math.js';
+import { fbm2, ledge, smooth } from '../core/math.js';
 import { BOUNDS, baseHeight } from './layout.js';
 import { LodSet } from './lod.js';
 import { GROUND_LAYERS, SHARED, dataTexture, worldMaterial } from './materials.js';
@@ -42,7 +42,7 @@ export function buildTerrain({ scene, ground, mats, plans, quality = {} }) {
     const P = [], N = [], C = [], I = [], ranges = [], low = new Float32Array((w + 1) * (h + 1));
     for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) { let y = 1e9; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) y = Math.min(y, at(ci + i + p, cj + j + q)); low[j * (w + 1) + i] = y - 0.12; }
     const vert = (i, j, y) => {
-      const gi = ci + i, gj = cj + j; P.push(BOUNDS.x0 + gi * CELL, y, BOUNDS.z0 + gj * CELL); const dx = at(gi - 1, gj) - at(gi + 1, gj), dz = at(gi, gj - 1) - at(gi, gj + 1), l = Math.hypot(dx, 2 * CELL, dz); N.push(dx / l * 127, 2 * CELL / l * 127, dz / l * 127, 0);
+      const gi = ci + i, gj = cj + j; P.push(BOUNDS.x0 + gi * CELL, y, BOUNDS.z0 + gj * CELL); const m = at(gi, gj), dx = ledge(at(gi - 1, gj), m, at(gi + 1, gj)), dz = ledge(at(gi, gj - 1), m, at(gi, gj + 1)), l = Math.hypot(dx, 2 * CELL, dz); N.push(dx / l * 127, 2 * CELL / l * 127, dz / l * 127, 0);
       const c = tints.get(names[Math.min(nz - 1, gj) * nx + Math.min(nx - 1, gi)]) || tints.get('grass'); C.push(c.r, c.g, c.b); return P.length / 3 - 1;
     };
     const close = f => { const a = I.length; f(); ranges.push([a, I.length - a]); }, lv = (i, j, drop = 0) => vert(i, j, low[j * (w + 1) + i] - drop);
@@ -194,7 +194,7 @@ function outskirts(hm, material, lod, ink = null, scene = null) {
   const near = parts(D.map((_, k) => k), [1, 1, 2, 4, 4, 4, 4, 8, 8, 8, 8]), rest = parts([0, 1, 3, 5, 7, 10], [4, 4, 8, 8, 8, 8]); for (const p of near) I.push(...p);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
   const A = g.attributes.normal, at = (i, j) => hm.data[Math.max(0, Math.min(hm.nz - 1, j)) * hm.nx + Math.max(0, Math.min(hm.nx - 1, i))]; // sınırdaki normal içerideki ağla aynı olsun: dikiş görünmesin
-  ring.forEach(([x, z], k) => { const i = (x - x0) / CELL, j = (z - z0) / CELL, nx = at(i - 1, j) - at(i + 1, j), nz = at(i, j - 1) - at(i, j + 1), l = Math.hypot(nx, 2 * CELL, nz); for (const o of [k, k + M]) A.setXYZ(o, nx / l, 2 * CELL / l, nz / l); });
+  ring.forEach(([x, z], k) => { const i = (x - x0) / CELL, j = (z - z0) / CELL, m = at(i, j), nx = ledge(at(i - 1, j), m, at(i + 1, j)), nz = ledge(at(i, j - 1), m, at(i, j + 1)), l = Math.hypot(nx, 2 * CELL, nz); for (const o of [k, k + M]) A.setXYZ(o, nx / l, 2 * CELL / l, nz / l); });
   if (ink) { const q = outsidePaint(P, A.array, ink); g.deleteAttribute('color'); for (const [k, v] of [['aSoft', q.soft], ['aHard', q.hard]]) g.setAttribute(k, new THREE.BufferAttribute(v, 4, true)); g.setAttribute('aLay', new THREE.BufferAttribute(q.lay, 4)); }
   const root = new THREE.Group(), pos = g.attributes.position.array;
   const boxOf = p => { const b = new THREE.Box3(), v = new THREE.Vector3(); for (const i of p) b.expandByPoint(v.fromArray(pos, i * 3)); return b; };

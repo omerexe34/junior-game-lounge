@@ -1,3 +1,4 @@
+import { ledge } from '../core/math.js';
 import { BOUNDS } from './layout.js';
 import { bakeGround, knitLayers, layBytes, vertexPaint } from './ground-bake.js';
 import { rtin } from './rtin.js';
@@ -31,7 +32,7 @@ function buildMesh(hm, paint, ci, cj, from, loose) {
   const { nx, nz, data } = hm, { soft, hard, share, lay, own, wide } = paint, P = [], N = [], V = [], I = [], fine = [];
   const clampI = i => (i < 0 ? 0 : i >= nx ? nx - 1 : i), clampJ = j => (j < 0 ? 0 : j >= nz ? nz - 1 : j), slot = (i, j) => clampJ(j) * nx + clampI(i), at = (i, j) => data[slot(i, j)]; // haritanın dışına taşan karo kenardaki yüksekliği sürdürür (orası hep derin deniz)
   const put = (i, j, y, r, f) => {
-    P.push(BOUNDS.x0 + i * CELL, y, BOUNDS.z0 + j * CELL); const dx = at(i - r, j) - at(i + r, j), dz = at(i, j - r) - at(i, j + r), l = 127 / Math.hypot(dx, 2 * r * CELL, dz);
+    P.push(BOUNDS.x0 + i * CELL, y, BOUNDS.z0 + j * CELL); const m = at(i, j), dx = ledge(at(i - r, j), m, at(i + r, j)), dz = ledge(at(i, j - r), m, at(i, j + r)), l = 127 / Math.hypot(dx, 2 * r * CELL, dz);
     N.push(Math.round(dx * l), Math.round(2 * r * CELL * l), Math.round(dz * l), 0); V.push(slot(i, j)); fine.push(f); return V.length - 1;
   };
   const S = MESH + 1, grid = new Int32Array(S * S).fill(-1), top = (i, j) => { const k = (j - cj) * S + i - ci; return grid[k] < 0 ? (grid[k] = put(i, j, at(i, j), 1, 1)) : grid[k]; }; // ilk iki kademe aynı köşeleri paylaşır
@@ -70,7 +71,7 @@ function buildMesh(hm, paint, ci, cj, from, loose) {
   }
   /** İlk kademe: çarpışmayla birebir. Yalnız düzlemi, boyası ve ışığı hiç değişmeyen kareler birleşir (teraslar, meydanlar). */
   function exact(i0, j0, n, emit) {
-    const slope = (x, y, k) => { const i = i0 + x, j = j0 + y, dx = at(i - 1, j) - at(i + 1, j), dz = at(i, j - 1) - at(i, j + 1); return (k ? dz : dx) / Math.hypot(dx, 2 * CELL, dz); };
+    const slope = (x, y, k) => { const i = i0 + x, j = j0 + y, m = at(i, j), dx = ledge(at(i - 1, j), m, at(i + 1, j)), dz = ledge(at(i, j - 1), m, at(i, j + 1)); return (k ? dz : dx) / Math.hypot(dx, 2 * CELL, dz); };
     const same = (ax, ay, bx, by, mx, my) => {
       const a = slot(i0 + ax, j0 + ay), b = slot(i0 + bx, j0 + by), m = slot(i0 + mx, j0 + my); if (Math.abs(data[a] + data[b] - 2 * data[m]) > 4e-4 || lay[a] !== lay[m] || lay[b] !== lay[m] || own[a] !== own[m] || own[b] !== own[m] || wide[a] !== wide[m] || wide[b] !== wide[m] || Math.abs(share[a] + share[b] - 2 * share[m]) > 24) return false;
       for (let k = 0; k < 3; k++) if (Math.abs(soft[a * 3 + k] + soft[b * 3 + k] - 2 * soft[m * 3 + k]) > 24 || Math.abs(hard[a * 3 + k] + hard[b * 3 + k] - 2 * hard[m * 3 + k]) > 24) return false;

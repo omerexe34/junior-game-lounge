@@ -57,6 +57,13 @@ test('yakın güneş haritasına giren arazi yarmaların dibinde de zeminin üst
   assert.ok(n > 4000 && Math.abs(area - land) < 1, `örnek ${n}, alan ${area} / ${land}`); assert.ok(high < 0.1, `gölge atan yüzey zeminin ${high.toFixed(2)} m üstünde`);
 });
 
+test('teras kenarı ve duvar dibi yokuş gibi aydınlanmaz: set yanındaki düz zeminin normali diktir', async () => {
+  for (const level of ['mid', 'high']) {
+    const scene = new THREE.Scene(), ground = new Ground(), quality = { level }, hm = buildTerrain({ scene, ground, mats: createMaterials(quality), plans: [{ mods: [{ bounds: { x0: -60, x1: 60, z0: -60, z1: 60 }, fn: (x, z) => (Math.abs(x) < 21 && Math.abs(z) < 21 ? 12.5 : 6) }] }], quality }); await hm.ready; let n = 0, worst = 1;
+    scene.traverse(o => { if (o.name === 'arazi' && !o.isMesh) return; const g = o.isMesh && o.geometry, P = g?.attributes.position, N = g?.attributes.normal; if (!N || !P) return; for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i)) < 40 && Math.abs(P.getZ(i)) < 40 && Math.abs(P.getY(i) - ground.terrainY(P.getX(i), P.getZ(i))) < 1e-3) { n++; worst = Math.min(worst, N.getY(i)); } });
+    assert.ok(n > 60, `${level}: ${n} köşe`); assert.ok(worst > 0.98, `${level}: en eğik normal ${worst.toFixed(2)}`);
+  }
+});
 test('telefonda uzak dağlar su çizgisinde biter: denizde düz yüz kalmaz', () => {
   const g = farLandGeometry(true), P = g.attributes.position, I = g.index; let shore = 0;
   for (let q = 0; q < I.count; q += 3) { const v = [0, 1, 2].map(k => I.getX(q + k)), y = v.map(i => P.getY(i)); if (v.every(i => P.getZ(i) <= 0)) continue; assert.ok(Math.max(...y) > 0 && Math.min(...y) >= -6, `yüz ${y}`); if (y.filter(k => k === 0).length === 2) shore++; } // -6: ada etekleri (lite-sky.js suya oturtur); kuzeyde deniz yoktur
