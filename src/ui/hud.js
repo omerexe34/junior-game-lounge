@@ -135,6 +135,7 @@ export function createHud(ctx) {
   // --- Kombo ---
   let live = false, hold = 0, airHold = 0, n0 = -1, last0 = '', live0 = [];
   bus.on('land', e => { if (live && LANDING[e.quality]) { setAir(LANDING[e.quality]); airHold = performance.now() + 900; } });
+  bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10 && live) { setAir(e.n + ' basamak'); airHold = performance.now() + 900; } });
   bus.on('combo', e => {
     if (e.state === 'add') return; writeCombo(e.items || [], null, e.total, e.mult); live = false; setAir(''); showLife(false); const bank = e.state === 'bank';
     if (bank && !e.total) { hold = 0; return; } hold = performance.now() + 1700;
@@ -158,11 +159,11 @@ export function createHud(ctx) {
   }
   const NONE = [];
   function paintCombo(s, now, slow) {
-    const c = s.combo, has = !!c && !!c.items && c.items.length > 0, air = !s.grounded && s.mode === 'ride' && s.airTime > 0.35;
-    if (has || air) {
+    const c = s.combo, has = !!c && !!c.items && c.items.length > 0, air = !s.grounded && s.mode === 'ride' && s.airTime > 0.35, down = !air && s.mode === 'ride' && s.steps > 4;
+    if (has || air || down) {
       if (!live) { live = true; hold = 0; combo.classList.remove('bank', 'lost'); setState(''); n0 = -1; pts0 = -1; }
       showCombo(true); writeCombo(has ? c.items : NONE, air ? s.live : null, has ? c.total : 0, has ? c.mult : 1);
-      if (air) { if (slow) setAir(comma(Math.round(s.airTime * 10)) + ' sn hava'); } else if (now > airHold) setAir('');
+      if (air) { if (slow) setAir(comma(Math.round(s.airTime * 10)) + ' sn hava'); } else if (down) { if (slow) setAir(s.steps + ' basamak'); } else if (now > airHold) setAir('');
       const k = has && !air && c.lifeK != null ? Math.round(c.lifeK * 25) * 4 : 0; setLife(k); showLife(k > 0);
     } else if (live) { live = false; if (!hold) showCombo(false); }
     else if (hold && now > hold) { hold = 0; showCombo(false); }

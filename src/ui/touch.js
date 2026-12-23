@@ -22,7 +22,7 @@ export function createTouch(ctx) {
     T, look: (dx, dy) => ctx.input?.addLook?.(dx, dy),
     press(id) { buzz(id === 'pedal' ? 6 : 10); if (id === 'mount') ctx.input?.press?.('dismount'); },
   });
-  let L = null, w = 0, hgt = 0, safe = '', last = 0, full = false;
+  let L = null, w = 0, hgt = 0, safe = '', last = 0, full = false, knock = 0;
 
   function readSafe() {
     const c = getComputedStyle(safeBox), n = v => parseFloat(v) || 0;
@@ -57,6 +57,7 @@ export function createTouch(ctx) {
 
   // --- Titreşim: düğme, dolan zıplama, iniş, düşüş ---
   ctx.bus.on('land', e => { if (e.quality !== 'crash' && e.airTime > 0.3) buzz(Math.round(8 + 22 * Math.min(1, (e.impact || 0) / 10))); });
+  ctx.bus.on('stairs', e => { if (e.phase === 'floor') { buzz(Math.round(16 + 3 * e.v)); knock = performance.now() + 160; } });
   ctx.bus.on('crash', () => buzz(60));
   ctx.bus.on('setting', ({ key }) => { if (LAYOUT_KEYS.has(key)) layout(); });
   layout();
@@ -72,6 +73,8 @@ export function createTouch(ctx) {
         changed = fingers.setMode(s.mode || 'ride', air, now, now - (s.airTime || 0) * 1000);
       if (changed) pads.show(air ? 'air' : fingers.mode);
       if (fingers.tick(now, dt) || changed || fingers.view.swipe) after(was);
+      // Merdiven: motorun ayrı ayrı vurabildiği en sık aralıkta kısa vuruşlar; hız arttıkça sıklaşıp birleşir
+      if (s.beat > 2 && now > knock) { knock = now + 1000 * Math.max(1, Math.ceil(s.beat / 9)) / s.beat; buzz(13); }
       const c = s.charge || 0; pads.charge(c); if (full !== c >= 0.98) { full = c >= 0.98; if (full) buzz(12); }
       lift(hints.update(s, T, dt));
     },

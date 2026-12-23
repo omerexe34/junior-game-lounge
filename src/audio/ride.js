@@ -9,7 +9,7 @@ const SURF = {
 };
 export const stepSound = mat => (mat === 'wood' ? 'stepWood' : /gravel|sand|dirt|trail/.test(mat) ? 'stepLoose' : mat === 'grass' ? 'stepSoft' : 'stepHard');
 const HARD = /asphalt|concrete|cobble|stone|tile|metal|rock/;
-const STEP_RUN = 0.31; // merdiven basamağı derinliği (m)
+const STEP_RUN = 0.31, BEAT = 11.5; // merdiven basamağı derinliği (m); vurgunun en çok sıklığı (1/sn), ekrandaki sarsıntıyla aynı
 
 export function createRide(M) {
   const { ctx } = M, L = (n, o) => M.loop(n, 'ride', o), tires = {};
@@ -29,11 +29,12 @@ export function createRide(M) {
   let wheel = 0, nextF = 0, nextR = 0, stairN = 0, slap = 0.3, compF = 0.2, compR = 0.2, pssT = 0, squeal = 0, braking = false, sqBase = 2100, stride = 0, scuff = 0, cur = SURF.asphalt;
   /** Basamak darbeleri ses saatinde, önceden planlanır; kare hızından etkilenmez. */
   function stairs(v, on) {
-    const t = ctx.currentTime, per = STEP_RUN / Math.max(v, 0.5); if (!on || v < 0.7) { nextF = nextR = 0; return; }
-    if (nextF < t) { nextF = t + 0.004; nextR = nextF + ((1.2 / Math.max(v, 0.5)) % per || per / 2); }
-    const g = 0.13 + 0.2 * sat(v / 9), h = t + 0.075;
-    while (nextF < h) { M.hit('ride', 'stair', g * (0.75 + Math.random() * 0.4), 0.94 + Math.random() * 0.14 + v * 0.006, nextF - t, 0, 0.12); if (++stairN % 4 === 0) M.hit('ride', 'chain', g * 0.4, 0.9 + Math.random() * 0.3, nextF - t + 0.02); nextF += per * (0.97 + Math.random() * 0.06); }
-    while (nextR < h) { M.hit('ride', 'stair', g * 0.8 * (0.7 + Math.random() * 0.4), 0.85 + Math.random() * 0.12, nextR - t, 0, 0.1); nextR += per * (0.97 + Math.random() * 0.06); }
+    const t = ctx.currentTime, per = STEP_RUN / Math.max(v, 0.5), every = Math.max(1, Math.ceil(1 / per / BEAT)); if (!on || v < 0.7) { nextF = nextR = 0; return; }
+    if (nextF < t) { nextF = t + 0.004; nextR = nextF + ((1.2 / Math.max(v, 0.5)) % per || per / 2); stairN = 0; }
+    // Her vuruş aynı güçte olunca hızlı iniş uğultuya döner: vurgulu basamak öne çıkar, aradakiler onu doldurur
+    const g = 0.15 + 0.2 * sat(v / 9), h = t + 0.075, fill = every > 1 ? 0.5 : 1;
+    while (nextF < h) { const beat = stairN++ % every === 0; M.hit('ride', 'stair', g * (beat ? 1.25 : fill) * (0.85 + Math.random() * 0.3), (beat ? 0.86 : 1.02) + Math.random() * 0.08 + v * 0.006, nextF - t, 0, 0.12); if (beat && stairN % (every * 2) === 1) M.hit('ride', 'chain', g * 0.5, 0.9 + Math.random() * 0.3, nextF - t + 0.02); nextF += per * (0.985 + Math.random() * 0.03); }
+    while (nextR < h) { M.hit('ride', 'stair', g * fill * 0.8 * (0.8 + Math.random() * 0.3), 0.8 + Math.random() * 0.1, nextR - t, 0, 0.1); nextR += per * (0.985 + Math.random() * 0.03); }
   }
   return {
     update(dt, P, on) {

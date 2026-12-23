@@ -12,13 +12,13 @@ const LIFE = 2.6;
  */
 export function createTricks({ bus, player: P }) {
   const C = { items: [], total: 0, mult: 1, active: false, life: 0, lifeK: 0, live: [] };
-  let air = [], manual = 0, stairs = 0;
+  let air = [], manual = 0;
   const life = () => P.rules?.life || LIFE;
   const add = (id, name, points) => {
     points = Math.round(points / 5) * 5; const rep = C.items.filter(i => i.id === id).length; if (rep) points = Math.round(points / (rep + 1) / 5) * 5;
     const it = { id, name, points }; C.items.push(it); C.total += points; C.mult = Math.min(8, 1 + 0.5 * (new Set(C.items.map(i => i.id)).size - 1)); C.active = true; C.life = life(); bus.emit('trick', it); bus.emit('combo', { ...C, state: 'add' }); return it;
   };
-  const clear = () => { C.items = []; C.total = 0; C.mult = 1; C.active = false; C.life = 0; air = []; C.live = air; manual = stairs = 0; };
+  const clear = () => { C.items = []; C.total = 0; C.mult = 1; C.active = false; C.life = 0; air = []; C.live = air; manual = 0; };
   const bank = (part = 1) => {
     const total = part < 1 ? Math.round(C.total * C.mult * part / 5) * 5 : Math.round(C.total * C.mult); bus.emit('combo', { items: C.items, total, mult: C.mult, part, state: 'bank' }); clear();
   };
@@ -26,6 +26,8 @@ export function createTricks({ bus, player: P }) {
   const drop = () => { const keep = P.rules?.keep || 0; if (C.active && keep > 0) bank(keep); else { bus.emit('combo', { ...C, state: 'lost' }); clear(); } };
   bus.on('crash', () => (C.active || air.length ? drop() : clear())); bus.on('respawn', () => (C.active ? drop() : clear())); bus.on('mount', () => (C.active ? bank() : clear()));
   bus.on('transfer', t => { if (t.points !== 0) add('tr_' + t.id, t.name, t.points || 400); });
+
+  bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10 && P.mode === 'ride') add('stairs', `Merdiven ${e.n} basamak`, e.n * 3.5); });
 
   function takeDone() {
     const d = P.done; if (!d) return; P.done = null; const T = TRICKS[d.id]; if (!T) return;
@@ -50,7 +52,7 @@ export function createTricks({ bus, player: P }) {
       if (P.landInfo) { const L = P.landInfo; P.landInfo = null; if (P.mode === 'ride') landed(L); }
       takeDone(); if (P.mode !== 'ride') return;
       if (P.manual > 0.6 && P.grounded) { manual += dt; if (manual > 0.5) C.life = Math.max(C.life, C.active ? life() : 0); } else { if (manual > 0.8) add('manual', `Manual ${manual.toFixed(1).replace('.', ',')} sn`, manual * 90); manual = 0; }
-      if (P.onStairs && P.speed > 4 && !P.airborne) { stairs += dt; if (C.active) C.life = Math.max(C.life, 1.4); } else if (!P.onStairs) { if (stairs > 0.7) add('stairs', 'Merdiven', stairs * 90); stairs = 0; }
+      if (P.stair?.on && C.active) C.life = Math.max(C.life, 1.4);
       if (C.active && !P.airborne) { C.life -= dt; if (C.life <= 0) bank(); }
       C.lifeK = C.life / life();
     },

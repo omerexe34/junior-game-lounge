@@ -56,6 +56,9 @@ export function createShots(M, bus, state) {
       if (k > 0.62) H('bottom', 0.3 + 0.5 * (k - 0.62) / 0.38, rr(0.94, 1.05), 0.035, 0, 0.12);
       if (quality === 'sketchy') { H('bump', 0.4, rr(0.85, 1), 0.06, 0, 0.1); H('clang', 0.13, 1.25, 0.09, 0, 0.15); H('chain', 0.25, 0.85, 0.12); H('soft', 0.35, 1.1, 0.17); }
     },
+    /** Merdivene giriş (hafif rüzgâr), basamakların düze çarptığı yer, her on basamakta bir perde yükselen tel. */
+    dropIn: (v = 6) => { H('whoosh', 0.07 + 0.1 * sat(v / 12), rr(0.85, 1), 0, 0, 0.1); H('psss', 0.1, rr(0.75, 0.9), 0.05); }, floor: (v = 4) => { const k = sat(v / 7); H('land', 0.2 + 0.34 * k, rr(1, 1.12), 0, 0, 0.12); H('soft', 0.3 * k, 0.8); H('psss', 0.12 + 0.12 * k, rr(0.8, 0.95), 0.02); H('chain', 0.12 + 0.16 * k, rr(0.9, 1.1), 0.015); },
+    tens: (n = 1) => saz([12, 14, 16, 19, 21, 24, 26, 28][Math.min(n, 8) - 1], 0.12, 0, 0.3),
     perfect: () => { saz(19, 0.13, 0.03, 0.45); saz(24, 0.13, 0.1, 0.45); },
     bottomOut: () => H('bottom', 0.7, 1, 0, 0, 0.12),
     bump: (i = 5) => { H('bump', 0.18 + 0.5 * sat(i / 8), rr(0.9, 1.1), 0, 0, 0.12); H('chain', 0.16 * sat(i / 6), 1, 0.02); },
@@ -85,6 +88,7 @@ export function createShots(M, bus, state) {
   bus.on('transfer', e => later('transfer', 0.85, () => S.transfer(e.chain || 1))); bus.on('simit', () => later('simit', 0.4, S.simit)); bus.on('milestone', () => later('milestone', 0.6, S.milestone)); bus.on('zone', () => once('zone', 12) && S.zone());
   bus.on('bell', () => S.bell()); bus.on('jump', e => S.jump(e.k ?? 0.5)); bus.on('takeoff', e => S.takeoff(e.vel?.length?.() ?? 8)); bus.on('bump', e => once('bump', 0.1) && S.bump(e.impact));
   bus.on('land', e => { if (e.airTime < 0.12 || e.quality === 'crash') return; S.land(e.impact, e.quality, state.player?.mat); if (e.quality === 'perfect') S.perfect(); });
+  bus.on('stairs', e => { if (e.phase === 'in') S.dropIn(e.v); else if (e.phase === 'floor') S.floor(e.v); else if (e.phase === 'tens') S.tens(e.n / 10); });
   bus.on('crash', e => S.crash(e.impact)); bus.on('splash', () => S.splash()); bus.on('respawn', e => once('respawn', 0.3) && !e?.travel && S.respawn()); bus.on('mount', e => (e.on ? S.mount() : S.dismount())); bus.on('step', e => e.hard && S.stepHard(state.player?.mat));
   return S;
 }

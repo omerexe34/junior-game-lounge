@@ -19,6 +19,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   const rp = { dt: 0, mode: 'ride', bike, walk: P.walk }, bp = { dt: 0 }, low = new THREE.Vector3(), head = new THREE.Vector3(), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
   const rag = new THREE.Vector3(), ragP = new THREE.Vector3(), ragV = new THREE.Vector3();
   const crashView = { mode: 'crash', pos: rag, vel: P.vel, yaw: 0, pitch: 0, lean: 0, speed: 0, airTime: 0, grounded: true, airborne: false };
+  let chat = 0, buzzK = 0; // basamak tıkırtısı: evre ve şiddet
   let steerVis = 0, doll = false, worn = loadout, rise = 0, step = 0;
   /** Ragdoll'un zemini: kaplamanın üstü. */
   const deck = { height: (x, z, y, out) => { const h = ground.height(x, z, y, out); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, out) => ground.collide(x, z, r, lo, hi, out) };
@@ -60,6 +61,17 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     if (rag.y - y < 0.5 && ragV.lengthSq() < 900) fx.scrape(low.set(rag.x, y + 0.04, rag.z), ragV, P.mat, byId[worn.helmet].style === 'full', dt);
   }
 
+  /**
+   * Basamak tıkırtısı: tekerler gerçekte saniyede 25 kez vurur, ekran bunu göstermeye yetmez. Vuruş sıklığının seçilebilen katında (en çok 11 Hz)
+   * çatal ve amortisör açılıp kapanır, kısa süspansiyonlu bisiklet gövdesiyle de sarsılır; sürücünün diz ve dirsekleri bunu kendi yayıyla yutar.
+   */
+  function rattle(dt, o) {
+    const S = P.stair; if (!S) return; const beat = S.rate || 0; buzzK = damp(buzzK, P.mode === 'ride' && !P.airborne ? S.k * clamp(beat / 14, 0, 1) : 0, 12, dt); if (buzzK < 0.01) return; const m = Math.max(1, Math.ceil(beat / 11.5)); chat = (chat + beat / m * 6.2832 * dt) % 6283.2;
+    const g = byId[worn.bike].geo, lag = g.wheelbase / 0.3 / m * 6.2832, a = Math.sin(chat), b = Math.sin(chat - lag), soft = q => clamp((q || 0) / 0.16, 0, 1); // lag: arka teker aynı basamağa sonra varır
+    o.compF = clamp(o.compF + 0.05 + a * 0.24 * buzzK, 0, 1); o.compR = clamp(o.compR + 0.05 + b * 0.24 * buzzK, 0, 1); const hardF = 1 - soft(g.travelF), hardR = 1 - soft(g.travelR);
+    vf.position.y += (0.004 + 0.009 * hardR) * b * buzzK; vf.rotateX(-(0.004 * a + 0.014 * (hardF * a - hardR * b)) * buzzK);
+  }
+
   const A = {
     vf, bike, rider, lamps, crashView, settled: 0, endCrash, startCrash,
     dress(l) { worn = l; bike.apply(l); rider.apply(l); },
@@ -71,12 +83,12 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
       level(dt, walk);
       if (walk) { vf.position.copy(P.bikePos); vf.rotation.set(-(P.bikePitch || 0), P.bikeYaw, 0.13, 'YXZ'); } else { vf.position.copy(P.pos); vf.quaternion.copy(P.quat); } vf.position.y += rise - SAG;
       bp.dt = dt; bp.steer = steerVis + (T?.id === 'xup' ? T.k * 2.5 : 0) + (walk ? 0.45 : 0); bp.barspin = P.barspin; bp.whip = P.whip; bp.table = P.table; bp.crank = P.crank;
-      bp.wheelF = P.wheelF; bp.wheelR = P.wheelR; bp.compF = walk ? 0.12 : P.compF; bp.compR = walk ? 0.12 : P.compR; bp.brakeF = bp.brakeR = P.brake; bike.update(bp);
+      bp.wheelF = P.wheelF; bp.wheelR = P.wheelR; bp.compF = walk ? 0.12 : P.compF; bp.compR = walk ? 0.12 : P.compR; rattle(dt, bp); bp.brakeF = bp.brakeR = P.brake; bike.update(bp);
       if (P.mode === 'crash') { settle(dt); return ragdoll(dt); }
       if (doll) endCrash();
       if (walk) { if (rider.group.parent !== scene) scene.add(rider.group); rider.group.position.copy(P.pos); rider.group.position.y += step; rider.group.rotation.set(0, P.yaw, 0); } else if (rider.group.parent !== vf) home();
-      rp.dt = dt; rp.mode = P.mode; rp.crouch = P.crouch; rp.lean = P.lean; rp.steer = steerVis; rp.grounded = P.grounded; rp.airTime = P.airTime; rp.speed = hs; rp.trick = T; rp.impact = P.impact;
-      rp.fore = clamp(P.manual > 0.1 ? -P.manual : P.airborne ? clamp(-P.pitch, -0.5, 0.5) : clamp(P.pitch * 1.4 - P.brake * 0.5, -1, 1), -1, 1);
+      const down = P.stair && !P.airborne ? P.stair.k : 0; rp.dt = dt; rp.mode = P.mode; rp.crouch = Math.max(P.crouch, down * 0.5); rp.lean = P.lean; rp.steer = steerVis; rp.grounded = P.grounded; rp.airTime = P.airTime; rp.speed = hs; rp.trick = T; rp.impact = P.impact;
+      rp.fore = clamp(P.manual > 0.1 ? -P.manual : P.airborne ? clamp(-P.pitch, -0.5, 0.5) : clamp(P.pitch * 1.4 - P.brake * 0.5 - down * 0.3, -1, 1), -1, 1);
       rp.pedaling = P.pedaling; rp.sprint = P.pedaling && hs < 7; rp.brake = P.brake; rp.look = clamp(wrap(cam.yaw - P.yaw) * 0.5, -0.8, 0.8); rp.idle = riding && hs < 0.3 && P.grounded;
       rider.update(rp);
     },

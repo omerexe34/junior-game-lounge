@@ -124,7 +124,7 @@ const RECIPES = {
       const t = band === 2 ? w / 0.25 : (w - 0.125) / 0.25, wear = smooth(0.35, 0.75, at(F.b, x, y)), nose = 1 - smooth(0.2, 0.225, t), groove = 1 - smooth(0.006, 0.016, Math.abs(t - 0.245)), back = smooth(0.72, 1, t + (mid - 0.5) * 0.16), lip = 1 - smooth(0, 0.03 + chip * 0.05, t); let hgt = mid * 0.002 + big * 0.002, lum = 0.97 + (f - 0.5) * 0.12 + (mid - 0.5) * 0.08;
       if (B.sett && !nose) { const e = G.d2[i] - G.d1[i], st = smooth(0.05, 0.22, e), id = G.id[i]; mix3(soil, pickC(B.body, id), st, c); lum *= 0.72 + 0.28 * smooth(0.05, 0.5, e); hgt += 0.006 * Math.sqrt(sat(e * 1.3)); }
       mix3(c, B.nose, nose * 0.8, c); mix3(c, hex2.white, nose * wear * 0.18, c); mix3(c, soil, back * 0.62, c); mix3(c, moss, back * smooth(0.55, 0.8, at(F.b, x + 91, y)) * 0.5, c);
-      put(i, c, lum * (1 - joint * 0.42) * (1 - groove * 0.34) * (1 - back * 0.2) * (1 - lip * chip * 0.3), hgt - joint * 0.005 - groove * 0.004 - lip * 0.005, (nose ? 0.62 : 0.8) + mid * 0.16);
+      put(i, c, lum * (nose ? 1.12 : 0.9) * (1 - joint * 0.3) * (1 - groove * 0.4) * (1 - back * 0.5) * (1 - lip * chip * 0.3), hgt - joint * 0.005 - groove * 0.004 - lip * 0.005, (nose ? 0.62 : 0.8) + mid * 0.16);
     };
   } },
   asphalt: { m: [3, 3], k: 0.8, make({ S, F, at, put }) {
