@@ -137,24 +137,31 @@ def kafa(b):
 
 
 # ---- çıktı
-OLCEK = {'tum': 1.25, 'bas': 2.4, 'agiz': .3, 'goz': 1.8, 'el': 1.15, 'sac': 1.1, 'ust': 1.0, 'alt': .72, 'kol': .8, 'ayak': .9, 'baslik': 1.15, 'biyik': 1.5, 'sakal': 1.5, 'gozluk': 1.2, 'yelek': 1.0, 'onluk': .7, 'elde': .8, 'kulaklik': .8, 'kamera': 1., 'canta': .6, 'tabla': .55, 'simit': .7, 'orgu': 1.1}  # doku yoğunluğu
-DERIN = {'bas': .010, 'agiz': .003, 'goz': .004, 'el': .008, 'sac': .022, 'ust': .012, 'alt': .012, 'ayak': .008, 'baslik': .008, 'kol': .008, 'biyik': .004, 'sakal': .008, 'gozluk': .003, 'yelek': .010, 'onluk': .010, 'elde': .008, 'kulaklik': .005, 'kamera': .005, 'canta': .008, 'tabla': .006, 'simit': .008, 'orgu': .006}  # ışının başladığı yükseklik (m)
+OLCEK = {'tum': 1.25, 'kedi': 2.0, 'kanat': 1.0, 'kapali': 1.3, 'bas': 2.4, 'agiz': .3, 'goz': 1.8, 'el': 1.15, 'sac': 1.1, 'ust': 1.0, 'alt': .72, 'kol': .8, 'ayak': .9, 'baslik': 1.15, 'biyik': 1.5, 'sakal': 1.5, 'gozluk': 1.2, 'yelek': 1.0, 'onluk': .7, 'elde': .8, 'kulaklik': .8, 'kamera': 1., 'canta': .6, 'tabla': .55, 'simit': .7, 'orgu': 1.1}  # doku yoğunluğu
+DERIN = {'kedi': .006, 'kanat': .004, 'kapali': .004, 'bas': .010, 'agiz': .003, 'goz': .004, 'el': .008, 'sac': .022, 'ust': .012, 'alt': .012, 'ayak': .008, 'baslik': .008, 'kol': .008, 'biyik': .004, 'sakal': .008, 'gozluk': .003, 'yelek': .010, 'onluk': .010, 'elde': .008, 'kulaklik': .005, 'kamera': .005, 'canta': .008, 'tabla': .006, 'simit': .008, 'orgu': .006}  # ışının başladığı yükseklik (m)
 BUTCE = {'bas': 720, 'agiz': 8, 'goz': 40, 'el': 280, 'sac': 260, 'ust': 620, 'alt': 420, 'kol': 160, 'ayak': 200, 'baslik': 260, 'biyik': 60, 'sakal': 150, 'gozluk': 120, 'yelek': 260, 'onluk': 140, 'elde': 200, 'kulaklik': 100, 'kamera': 120, 'canta': 240, 'tabla': 90, 'simit': 400, 'orgu': 200}  # yakın kademe, üçgen
 UZAK = [(780, .50, .008), (240, .26, .012)]  # orta ve uzak kademe: üçgen, doku yoğunluğu payı, kabuk aralığı (m)
+INSAN = P.UZUV.copy()
 NW = {'bas': .010, 'el': .006, 'yelek': .004, 'ayak': .006, 'onluk': .002, 'alt': .008}
 
 
+def tanimlar():
+    import halk_kisi, hayvan
+    return {**halk_kisi.KISI, **hayvan.HAYVAN}
 def kur(ad):
-    """Kişi -> (ayrıntılı parçalar, sade ağlar (kad: kademe), eksenler, bilgi). Yer y = 0'a oturur."""
-    import halk_kisi as H
-    t = time.time(); b, parts, info = H.KISI[ad](); y0 = min(p.V[:, 1].min() for p in parts if p.grup == 'ayak')
+    """Kişi ya da hayvan -> (ayrıntılı parçalar, kabuklar), sade ağlar (kad: kademe), eksenler, bilgi. Kişinin tabanı y = 0'a oturur."""
+    t = time.time(); b, parts, info = tanimlar()[ad](); hay = hasattr(b, 'uzuv'); P.UZUV = b.uzuv if hay else INSAN; y0 = 0 if hay else min(p.V[:, 1].min() for p in parts if p.grup == 'ayak')
     for p in parts: p.V = p.V - [0, y0, 0]
-    piv = b.pivots() - [0, y0, 0]; bt = {**BUTCE, **info.pop('butce', {})}; eks = b.eksenler() - [0, y0, 0]; L = P.sade(parts, bt, nw=NW, eks=eks, piv=piv)
+    piv = b.pivots() - [0, y0, 0]; bt = {**BUTCE, **info.pop('butce', {})}; eks = b.eksenler() - [0, y0, 0]; kh, ky = info.pop('h', 1.), info.pop('yog', 1.); nu = info.pop('uzak', (1., 1.)); L = P.sade(parts, bt, nw=NW, eks=eks, piv=None if hay else piv); KB = {}
     for m in L: m['kad'], m['kat'] = 0, 1.
-    renk = {s: hexc(c) for s, c in info.get('renk', {}).items()}; KB = [P.kabuk(parts, h, renk) for *_, h in UZAK]
+    renk = {s: hexc(c) for s, c in info.get('renk', {}).items()}
     for k, (n, yog, h) in enumerate(UZAK):
-        for m in P.uzak(KB[k], round(n * info.get('uzak', 1.)), piv[2]): m['kad'], m['kat'] = k + 1, yog; L.append(m)
-    info['boy'] = float(max(p.V[:, 1].max() for p in parts if p.grup in ('bas', 'sac', 'baslik'))); say = lambda k: sum(len(m['T']) for m in L if m['kad'] == k)
+        if info.get('kabuk', True): KB[k + 1] = P.kabuk(parts, h * kh, renk, kapa=.024 * kh); M = P.uzak(KB[k + 1], round(n * nu[k]), piv[2])
+        else: M = P.sade(parts, {g: max(12, round(v * (.34, .13)[k])) for g, v in bt.items()}, nw=NW, eks=eks)
+        for m in M:
+            m['kad'], m['kat'] = k + 1, yog * ky; L.append(m)
+            if 'katla' in info: a, b = info['katla']; m['W'][:, b] += m['W'][:, a]; m['W'][:, a] = 0  # uzakta ayrı oynamayan kemik (göz)
+    info['boy'] = float(max(p.V[:, 1].max() for p in parts if hay or p.grup in ('bas', 'sac', 'baslik'))); info['uzuv'] = P.UZUV; say = lambda k: sum(len(m['T']) for m in L if m['kad'] == k)
     print(f'{ad:10s} {sum(len(p.T) for p in parts):7d} -> {say(0)}/{say(1)}/{say(2)} üçgen  ' + ' '.join(f'{g}:{sum(len(m["T"]) for m in L if m["grup"] == g and m["kad"] == 0)}' for g in dict.fromkeys(m['grup'] for m in L if not m['kad'])) + f'  {time.time() - t:.1f} s', flush=True); return (parts, KB), L, piv, info
 
 
@@ -163,16 +170,16 @@ def _isci(ads, isin, boru):
     try:
         R = {n: kur(n) for n in ads}; boru.send({n: R[n][1:] for n in ads}); w, h, L = boru.recv(); img, dolu = np.zeros((h, w, 3), np.float32), np.zeros((h, w), bool)
         for n in ads:
-            P.pisir(R[n][0][0], [m for m in L[n] if not m['kad']], w, h, img, dolu, DERIN, rays=isin)
-            for k in (1, 2): P.pisir_uzak(R[n][0][1][k - 1], [m for m in L[n] if m['kad'] == k], w, h, img, dolu)
+            P.UZUV = R[n][3]['uzuv']; P.pisir(R[n][0][0], [m for m in L[n] if m['grup'] != 'tum'], w, h, img, dolu, DERIN, rays=isin)
+            for k, K_ in R[n][0][1].items(): P.pisir_uzak(K_, [m for m in L[n] if m['kad'] == k], w, h, img, dolu)
         i = np.where(dolu.ravel())[0]; boru.send((i, img.reshape(-1, 3)[i]))
     except Exception: import traceback; boru.send(traceback.format_exc())
 
 
 def main():
     import multiprocessing as mp
-    a = sys.argv[1:]; opt = lambda n, d=None: a[a.index('--' + n) + 1] if '--' + n in a else d; import halk_kisi as H
-    ads = opt('yalniz', ','.join(H.KISI)).split(','); os.makedirs(OUT, exist_ok=True); en, isin, n = int(opt('en', 2048 if len(ads) > 4 else 1024)), int(opt('isin', 40)), min(len(ads), int(opt('jobs', 4))); K = mp.get_context('fork'); W = []
+    a = sys.argv[1:]; opt = lambda n, d=None: a[a.index('--' + n) + 1] if '--' + n in a else d
+    ads = opt('yalniz', ','.join(tanimlar())).split(','); os.makedirs(OUT, exist_ok=True); en, isin, n = int(opt('en', 2048 if len(ads) > 4 else 1024)), int(opt('isin', 40)), min(len(ads), int(opt('jobs', 4))); K = mp.get_context('fork'); W = []
     for i in range(n): x, y = K.Pipe(); q = K.Process(target=_isci, args=(ads[i::n], isin, y)); q.start(); W.append((x, q))
     def al(x):
         r = x.recv()

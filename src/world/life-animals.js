@@ -1,34 +1,36 @@
 import { rng, clamp, damp, dampAngle, sat, wrap, TAU } from '../core/math.js';
-import { hide, setRoot, skeleton, solve } from './life-rig.js';
-/** Kediler ve martılar. Aynı iskelet dokusunu insanlarla paylaşır. Uzaktaki hayvan saniyede 12-20 kez düşünür, yakındaki her karede. */
+import { people } from './life-pack.js';
+import { ROOT, hide, root, setRoot, skeleton, solve } from './life-rig.js';
+/** Kediler ve martılar: hazır modeller (tools/models/hayvan.py), insanlarla aynı doku ve iskelet dokusu. Uzaktaki hayvan saniyede 12-20 kez düşünür, yakındaki her karede. */
+const WHITE = [1, 1, 1];
+/** Hazır hayvanı iskelete ekler. up: kemik başına ebeveyn. */
+function animal(R, name, up) { const M = people()[name], P = M.piv, base = R.alloc(up.length); return { id: R.ready(base, M.kad, () => WHITE), base, bones: skeleton(up.map((u, k) => (k ? [u, P[k * 3], P[k * 3 + 1], P[k * 3 + 2]] : [0, 0, 0, 0]))) }; }
 // ---------------------------------------------------------------- kedi
-const CAT_BONES = 9, REAR = 0, FRONT = 1, CHEAD = 2, T1 = 3, T2 = 4, LEG = 5;
-const COATS = [['#b0672c', '#8a4a1c', '#f0d9b8', '#d98a45'], ['#8a8478', '#4c4840', '#d9d2c2', '#a39c8e'], ['#23211f', '#23211f', '#f1ece1', '#2d2a27'], ['#efe9dc', '#d98a3c', '#fbf7ee', '#2b2723'], ['#5b5f66', '#474b52', '#c9ccd0', '#6b7078'], ['#e9dfca', '#cdbb98', '#fbf7ee', '#efe6d4']]; // [ana, çizgi, karın, baş]
-export function buildCat(R, seed) {
-  R.begin(); const r = rng(seed * 131 + 5), [coat, stripe, belly, top] = COATS[seed % COATS.length], b = R.alloc(CAT_BONES);
-  const ring = (z, y, rx, ry, c) => ({ z, c, p: Array.from({ length: 9 }, (_, k) => { const a = -k / 9 * TAU; return [Math.sin(a) * rx, y + Math.cos(a) * ry, z]; }) }), body = [ring(-0.2, 0.2, 0.03, 0.035, coat), ring(-0.175, 0.2, 0.062, 0.068, coat), ring(-0.1, 0.198, 0.075, 0.078, stripe), ring(-0.03, 0.196, 0.07, 0.074, coat), ring(0.04, 0.2, 0.066, 0.072, stripe), ring(0.11, 0.208, 0.062, 0.074, coat), ring(0.16, 0.218, 0.045, 0.058, belly)];
-  R.part(b, (x, y, z) => (z < -0.05 ? REAR : z > 0.05 ? FRONT : [REAR, FRONT, (z + 0.05) / 0.1]), S => S.at().loft(body.map(q => q.p), { crease: 1.3, col: (i, f) => { const k = clamp(Math.floor(i / 9), 0, body.length - 2), y = (f[0][1] + f[2 % f.length][1]) / 2; S.brush(y < 0.165 ? belly : body[k].c, { gloss: 0.1 }); } }));
-  R.part(b, CHEAD, S => { S.at(0, 0.292, 0.205).brush(top).blob(0.056, 0.05, 0.054, { detail: 1, kb: 0.85, kt: 1.05 }); S.at(0, 0.277, 0.246).brush(belly).blob(0.027, 0.02, 0.022, { detail: 0, kb: 0.95, kt: 1 }); S.at(0, 0.286, 0.266).brush('#c9807a').blob(0.007, 0.005, 0.005, { detail: 0, kb: 1, kt: 1 }); for (const s of [1, -1]) { S.at(s * 0.023, 0.3, 0.249, s * 0.35).brush(seed % 2 ? '#b8c04a' : '#d9a52c', { gloss: 0.9 }).blob(0.0095, 0.0095, 0.006, { detail: 0, kb: 1, kt: 1 }); S.at(s * 0.0235, 0.3, 0.2545, s * 0.35).brush('#111').blob(0.0035, 0.008, 0.003, { detail: 0, kb: 1, kt: 1 }); const a = [s * 0.05, 0.322, 0.2], c = [s * 0.012, 0.338, 0.205], t = [s * 0.043, 0.378, 0.196], k = [s * 0.034, 0.32, 0.178]; S.at().brush(stripe); s > 0 ? S.tri3(a, t, c).tri3(k, t, a).tri3(c, t, k) : S.tri3(c, t, a).tri3(a, t, k).tri3(k, t, c); } });
-  R.part(b, (x, y, z) => (z > -0.32 ? T1 : [T1, T2, clamp((-0.32 - z) / 0.05, 0, 1)]), S => S.at().brush(stripe).tube([[0, 0.215, -0.18], [0, 0.225, -0.25], [0, 0.23, -0.34], [0, 0.235, -0.43], [0, 0.24, -0.49]], [0.02, 0.0175, 0.017, 0.016, 0.009], 6));
-  for (let i = 0; i < 4; i++) { const s = i % 2 ? -1 : 1, z = i < 2 ? 0.115 : -0.145; R.part(b, LEG + i, S => { S.at().brush(coat).tube([[s * 0.04, 0.2, z - (i < 2 ? 0 : 0.01)], [s * 0.043, 0.11, z - (i < 2 ? 0.006 : 0.028)], [s * 0.043, 0.022, z]], [0.028, 0.0185, 0.0145], 6); S.at(s * 0.043, 0.015, z + 0.012).brush(belly).blob(0.018, 0.015, 0.026, { detail: 0, kb: 0.9, kt: 1 }); }); }
-  return { id: R.end(), base: b, bones: CAT, scale: r.range(0.98, 1.2) };
-}
-const LEG_X = 0.04, FRONT_Z = 0.115, REAR_Z = -0.145;
-const CAT = skeleton([[0, 0, 0, 0], [REAR, 0, 0.2, 0], [FRONT, 0, 0.25, 0.16], [REAR, 0, 0.215, -0.18], [T1, 0, 0.23, -0.34],
-  ...Array.from({ length: 4 }, (_, i) => [i < 2 ? FRONT : REAR, i % 2 ? -LEG_X : LEG_X, 0.2, i < 2 ? FRONT_Z : REAR_Z])]);
+/** Ayaklar sol ön, sağ ön, sol arka, sağ arka; LEG üst, SHANK alt parça. Kök kemiği kalça, HIP onun dinlenme yeri (y, z). */
+const FRONT = 1, CHEAD = 2, T1 = 3, T2 = 4, LEG = 5, SHANK = 9, EYE = 13, CAT_UP = [0, 0, 1, 0, 3, 1, 1, 0, 0, 5, 6, 7, 8, 2], CAT_BONES = CAT_UP.length, HIP = [0.2, -0.13];
+const COATS = ['kedi_sarman', 'kedi_tekir', 'kedi_smokin', 'kedi_uc_renk', 'kedi_duman', 'kedi_van'];
+export function buildCat(R, seed) { return { ...animal(R, COATS[seed % COATS.length], CAT_UP), scale: rng(seed * 131 + 5).range(0.95, 1.12) }; }
 const ANG = new Float32Array(CAT_BONES * 3), turn = (k, x, y, z) => { const j = k * 3; ANG[j] = x; ANG[j + 1] = y; ANG[j + 2] = z; };
-/** C: { x,y,z,yaw, sleep, sit, run 0..1, phase, look, t } */
+/** Kuyruk eklemi: kendi içinde a kadar kalkar, yatay düzlemde b kadar kıvrılır, sonra düzlem t kadar eğilir (gövde dikken bile yere yatar). */
+function curl(k, t, b, a) {
+  const st = Math.sin(t), ct = Math.cos(t), sb = Math.sin(b), cb = Math.cos(b), sa = Math.sin(a), ca = Math.cos(a);
+  turn(k, Math.asin(ct * sa + st * cb * ca), Math.atan2(sb * ca, ct * cb * ca - st * sa), Math.atan2(st * sb, ct * ca - st * cb * sa));
+}
+/** C: { x,y,z,yaw, sleep, sit, walk, run 0..1, phase, look, t } */
 export function poseCat(out, D, C) {
-  const sl = C.sleep, si = C.sit, w = C.walk, g = C.run, t = C.t, s = Math.sin(C.phase), c = Math.cos(C.phase), breath = Math.sin(t * 1.6 + D.base) * 0.02;
-  setRoot(out, D.base * 16, C.x, C.y - (0.122 * sl + 0.02 * si) * D.scale + Math.abs(s) * 0.05 * g + (sl ? breath * 0.03 : 0), C.z, C.yaw, -0.5 * si + g * s * 0.16, 0, D.scale);
-  turn(FRONT, si * 0.1 - g * s * 0.42 + breath * 0.3, sl * 0.7, 0); turn(CHEAD, sl * 0.5 + si * 0.45 - g * 0.1, sl * 0.8 + C.look * (1 - sl), sl * 0.2);
-  turn(T1, (0.55 + 0.2 * Math.sin(t * 1.1)) * (1 - sl) * (1 - si) + si * 0.42 + sl * -0.12 + g * 0.2, -sl * 1.75 - si * 0.8 + Math.sin(t * 0.9 + D.base) * 0.35 * (1 - sl), 0);
-  turn(T2, 0.55 * (1 - sl) * (1 - si) * (1 - g), -sl * 1.05 - si * 0.9 + Math.sin(t * 1.4 + 1) * 0.5 * (1 - sl), 0);
+  const sl = C.sleep, si = C.sit * (1 - sl), up = 1 - sl - si, w = C.walk, g = C.run, t = C.t, s = Math.sin(C.phase), c = Math.cos(C.phase), breath = Math.sin(t * 1.6 + D.base) * 0.02, trot = 0.48 * w * (1 - g);
+  // Kalçanın yeri (yükseklik, geri kayma) ve gövdenin dikliği: ayakta, oturur, uyur
+  const pitch = -0.62 * si + g * s * 0.16, hy = up * (HIP[0] - 0.17 * (1 - Math.cos(trot * s)) + Math.abs(s) * 0.045 * g) + si * 0.072 + sl * (0.064 + breath * 0.05), hz = HIP[1] + si * 0.03, cp = Math.cos(pitch), sp = Math.sin(pitch), k = D.scale;
+  const dy = (hy - HIP[0] * cp + HIP[1] * sp) * k, dz = (hz - HIP[0] * sp - HIP[1] * cp) * k; ROOT[0] = C.x + Math.sin(C.yaw) * dz; ROOT[1] = C.y + dy; ROOT[2] = C.z + Math.cos(C.yaw) * dz; ROOT[3] = C.yaw; ROOT[4] = pitch; ROOT[5] = 0; ROOT[6] = ROOT[7] = ROOT[8] = k; root(out, D.base * 16);
+  turn(FRONT, si * 0.12 - g * s * 0.42 + breath * 0.3 + sl * 0.16, sl * 0.95 + s * 0.06 * w * (1 - g), 0); turn(CHEAD, sl * 0.62 + si * 0.46 - g * 0.1 + s * s * 0.03 * w, sl * 0.62 + C.look * (1 - sl), sl * -0.62);
+  const wag = Math.sin(t * 0.9 + D.base) * 0.35, tip = Math.sin(t * 1.4 + 1) * 0.5 * (1 - sl);
+  curl(T1, up * (0.75 + 0.2 * Math.sin(t * 1.1) - g * 0.45) - pitch * si, -sl * 1.25 - si * 0.7 + wag * up, -sl * 0.58 - si * 0.24); curl(T2, up * (0.55 - g * 0.5) + sl * 0.58 + si * 0.24, -sl * 1.15 - si * 1.05 + tip, 0);
   for (let i = 0; i < 4; i++) {
-    const fr = i < 2, trot = (i === 0 || i === 3 ? s : -s) * 0.5 * w * (1 - g), gal = (fr ? s : -s) * 1.05 * g + (i % 2 ? -0.12 : 0.12) * g * c;
-    turn(LEG + i, trot + gal + si * (fr ? 0.4 : -0.95) + sl * (fr ? 1.42 : -1.45), 0, 0);
+    const fr = i < 2, side = i % 2 ? -1 : 1, a = i === 0 || i === 3 ? 1 : -1, lift = Math.max(0, -a * c) * w * (1 - g), ph = fr ? s : -s, fold = Math.max(0, fr ? c : -c) * g; // a: çapraz ayaklar birlikte gider
+    const leg = a * s * trot + ph * 1.0 * g + (i % 2 ? -0.12 : 0.12) * g * c - lift * 0.15, shank = fr ? lift * 0.9 + fold * 1.1 : lift * 0.55 + fold * 0.8;
+    turn(LEG + i, up * leg + si * (fr ? 0.50 : -0.55) + sl * (fr ? -1.15 : -1.2), 0, side * (sl * 0.18 + si * (fr ? -0.02 : 0.16))); turn(SHANK + i, up * shank + si * (fr ? 0 : 0.16) + sl * (fr ? 2.3 : 0.62), 0, 0);
   }
-  solve(out, D.base, D.bones, ANG);
+  solve(out, D.base, D.bones, ANG); if (sl > 0.5 || (t * 0.21 + D.base * 0.37) % 1 > 0.965) hide(out, (D.base + EYE) * 16, 1); // uyurken ve kırparken göz kapağı görünür
 }
 
 /** Kedilerin yerleri ve davranışı: uyur, oturur; bisiklet yaklaşınca fırlar, uzakta yeniden kurulur. */
@@ -74,20 +76,14 @@ export function createCats({ ground, spots, D, mesh, sound, discs, sight, disc0 
 }
 
 // ---------------------------------------------------------------- martı
-const GULL_BONES = 5;
-export function buildGull(R) {
-  R.begin(); const b = R.alloc(GULL_BONES), W = '#fbfaf6', G = '#aab4bc', K = '#2a2d31';
-  R.part(b, 0, S => { const ring = (z, y, r2) => Array.from({ length: 7 }, (_, k) => { const a = -k / 7 * TAU; return [Math.sin(a) * r2, y + Math.cos(a) * r2, z]; }); S.at().brush(W, { gloss: 0.15 }).loft([ring(-0.2, 0.01, 0.012), ring(-0.12, 0, 0.045), ring(0.02, -0.005, 0.068), ring(0.13, 0.006, 0.05), ring(0.19, 0.022, 0.036), ring(0.235, 0.022, 0.026)], { crease: 1.3 }); S.brush(W).quad([-0.018, 0.012, -0.17], [0.018, 0.012, -0.17], [0.075, 0.01, -0.3], [-0.075, 0.01, -0.3]).quad([0.018, 0.01, -0.17], [-0.018, 0.01, -0.17], [-0.075, 0.008, -0.3], [0.075, 0.008, -0.3]); S.brush('#f0a51e', { gloss: 0.4 }).at(0, 0.014, 0.255).blob(0.011, 0.012, 0.038, { detail: 0, kb: 0.9, kt: 1 }); for (const s of [1, -1]) S.at(s * 0.024, 0.032, 0.215).brush('#111').blob(0.006, 0.006, 0.006, { detail: 0, kb: 1, kt: 1 }); });
-  R.part(b, 0, S => { for (const s of [1, -1]) S.at().brush('#f0a51e').tube([[s * 0.025, -0.05, -0.01], [s * 0.027, -0.14, 0]], 0.006, 4).box(s * 0.027 - 0.016, s * 0.027 + 0.016, -0.146, -0.14, -0.012, 0.038); });
-  for (const s of [1, -1]) { const i = s > 0 ? 1 : 3, A = [s * 0.04, 0.03, 0.08], B = [s * 0.04, 0.025, -0.08], C = [s * 0.3, 0.035, -0.055], D = [s * 0.3, 0.045, 0.1], E = [s * 0.6, 0.035, -0.09], F = [s * 0.5, 0.042, 0.06], H = [s * 0.5, 0.036, -0.075]; const two = (S, a, c, d, e) => { S.brush(G).quad(a, c, d, e); S.brush(W).quad(e, d, c, a); }; R.part(b, i, S => { S.at().brush(G); s > 0 ? two(S, A, B, C, D) : two(S, D, C, B, A); }); R.part(b, i + 1, S => { S.at().brush(G); s > 0 ? two(S, D, C, H, F) : two(S, F, H, C, D); S.brush(K); s > 0 ? S.tri3(F, H, E).tri3(E, H, F) : S.tri3(E, H, F).tri3(F, H, E); }); }
-  return { id: R.end(), base: b, bones: GULL };
-}
-const GULL = skeleton([[0, 0, 0, 0], [0, 0.04, 0.028, 0], [1, 0.3, 0.04, 0.02], [0, -0.04, 0.028, 0], [3, -0.3, 0.04, 0.02]]), WING = new Float32Array(GULL_BONES * 3);
-/** g: { x, y, z, yaw, bank, flap }; lift: yerden payı, fold: 1 tünekte kanat kapalı. */
-function poseGull(out, D, g, lift, pitch, fold) {
-  const o = D.base * 16, a = Math.sin(g.flap) * 0.62, b = Math.sin(g.flap - 0.9) * 0.55; setRoot(out, o, g.x, g.y + lift, g.z, g.yaw, pitch, fold ? 0 : g.bank, 1.15);
-  for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, j = 3 + i * 6; WING[j] = fold * 0.4; WING[j + 1] = fold * s * 1.42; WING[j + 2] = s * (fold ? 0.02 : a + 0.12); WING[j + 5] = s * (b - 0.18); }
-  solve(out, D.base, D.bones, WING); if (fold) { hide(out, o + 32, 1); hide(out, o + 64, 1); }
+/** Kemikler: gövde, sol kanat iç-dış, sağ kanat iç-dış, kapalı kanatlarla ayaklar (yalnız tünekte görünür). */
+const GULL_UP = [0, 0, 1, 0, 3, 0], WING = new Float32Array(GULL_UP.length * 3);
+export const buildGull = R => animal(R, 'marti', GULL_UP);
+/** g: { x, y, z, yaw, bank, flap }; lift: yerden payı, perch: 1 tünekte. */
+function poseGull(out, D, g, lift, pitch, perch) {
+  const o = D.base * 16, a = Math.sin(g.flap) * 0.62, b = Math.sin(g.flap - 0.9) * 0.55; setRoot(out, o, g.x, g.y + lift, g.z, g.yaw, pitch, perch ? 0 : g.bank, 1);
+  for (let i = 0; i < 2; i++) { const s = i ? -1 : 1, j = 3 + i * 6; WING[j + 2] = s * (a + 0.12); WING[j + 5] = s * (b - 0.18); }
+  solve(out, D.base, D.bones, WING); if (perch) hide(out, o + 16, 4); else hide(out, o + 80, 1);
 }
 /** Liman üstünde dönen sürü + rıhtımda bekleyen, yaklaşınca havalananlar. */
 export function createGulls({ ground, D, mesh, sound, center = { x: -10, y: 14, z: 188 }, perches = [] }) {
@@ -109,7 +105,7 @@ export function createGulls({ ground, D, mesh, sound, center = { x: -10, y: 14, 
       if (!seen || g.id >= flock.limit) { show(g, 0); continue; } g.wait += frameDt; if (g.wait < (far > 90 ? 0.045 : far > 40 ? 0.02 : 0)) continue; const dt = g.wait; g.wait = 0; g.t += dt; show(g, far > 60 ? 3 : 1); mesh.touch();
       if (g.perch && !g.air && (P.pos.x - g.x) ** 2 + (P.pos.z - g.z) ** 2 < flee * flee) { g.air = 0.001; g.back = r.range(18, 40); g.a = Math.atan2(g.x - center.x, g.z - center.z); sound('kanat', g.x, g.y, g.z, 1); }
       if (g.air) { g.back -= dt; fly(g, dt, t); continue; }
-      if (Math.sin(g.t * 0.6) > 0.7) g.yaw += Math.sin(g.t * 3) * dt * 0.8; poseGull(mesh.boneData, g.d, g, 0.165, -0.12, 1);
+      if (Math.sin(g.t * 0.6) > 0.7) g.yaw += Math.sin(g.t * 3) * dt * 0.8; poseGull(mesh.boneData, g.d, g, 0.173, 0, 1);
     }
   };
   return flock;

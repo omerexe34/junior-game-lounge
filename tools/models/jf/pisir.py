@@ -13,9 +13,9 @@ from .mesh import unit
 
 class Yuksek:
     """grup: birlikte sadeleşen ve pişen parçalar. img: doku (uv ile) ya da düz renk (3,). alfa: dokunun dördüncü kanalı delik açar.
-    boya(p, n, uv, rgb) -> rgb: konuma bağlı renk. slot: köşe rengiyle çarpılan giysi yuvası. yalniz: 'pis' yalnız pişirmede, 'ag' yalnız ağda görünür. key: dikişte ayrılmış köşelerin ortak numarası."""
-    def __init__(s, V, T, W, grup, img, uv=None, N=None, key=None, alfa=False, boya=None, slot=0, parlak=.1, nmap=None, yalniz='', ao=1.):
-        s.V, s.T, s.W, s.grup, s.uv, s.alfa, s.boya, s.slot, s.parlak, s.nmap, s.yalniz, s.ao = np.asarray(V, float), np.asarray(T, np.int64), np.asarray(W, float), grup, uv, alfa, boya, slot, parlak, nmap, yalniz, ao
+    boya(p, n, uv, rgb) -> rgb: konuma bağlı renk. slot: köşe rengiyle çarpılan giysi yuvası. yalniz: 'pis' yalnız pişirmede, 'ag' yalnız ağda görünür, 'ust' başka parçayı örtmez (martının açılıp kapanan kanadı). key: dikişte ayrılmış köşelerin ortak numarası. egri(V): sadeleştirme hatasının ve doku yoğunluğunun ölçüldüğü yer (kedide yüzü büyütür; modül düzeyinde işlev olmalı)."""
+    def __init__(s, V, T, W, grup, img, uv=None, N=None, key=None, alfa=False, boya=None, slot=0, parlak=.1, nmap=None, yalniz='', ao=1., egri=None):
+        s.V, s.T, s.W, s.grup, s.uv, s.alfa, s.boya, s.slot, s.parlak, s.nmap, s.yalniz, s.ao, s.egri = np.asarray(V, float), np.asarray(T, np.int64), np.asarray(W, float), grup, uv, alfa, boya, slot, parlak, nmap, yalniz, ao, egri
         s.img = np.asarray(img, np.float32); s.key = np.arange(len(s.V)) if key is None else np.unique(key, return_inverse=True)[1].reshape(-1); s.N = normals(s.V, s.T, s.key) if N is None else unit(N)
         if s.W.ndim == 1: s.W = np.tile(s.W, (len(s.V), 1))
     def renk(s, t, b):
@@ -62,9 +62,9 @@ def poz(V, W, piv, aci):
 
 def gorunur(parts, rays=32, esik=.13, halka=3, seed=2, eks=None, piv=None):
     """Her parçada dışarıdan görülebilen yüzler (artı kenarında birkaç halka). piv verilirse birkaç pozda bakılır: kol kalkınca koltuk altı, adımda kasık açılır."""
-    solid = [p for p in parts if p.yalniz != 'pis' and not p.alfa]; V0, T, I = _birlesik(solid); W = np.vstack([p.W for p in solid]); g = np.random.default_rng(seed); see = np.zeros(len(T)); out = {}
+    solid = [p for p in parts if p.yalniz != 'pis' and not p.alfa]; V0, T, I = _birlesik(solid); W = np.vstack([p.W for p in solid]); ort = np.concatenate([np.full(len(p.T), p.yalniz != 'ust') for p in solid]); g = np.random.default_rng(seed); see = np.zeros(len(T)); out = {}
     for aci in POZLAR if piv is not None else [{}]:
-        V = poz(V0, W, piv, aci); X = isik(V, T); A, B, C = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; n = unit(np.cross(B - A, C - A)); c = (A + B + C) / 3; acc = np.zeros(len(T))
+        V = poz(V0, W, piv, aci); X = isik(V, T[ort]); A, B, C = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; n = unit(np.cross(B - A, C - A)); c = (A + B + C) / 3; acc = np.zeros(len(T))
         for _ in range(rays): d = unit(n + unit(g.normal(size=n.shape)) * .98); acc += ~X.intersects_any(c + n * 8e-4, d)
         see = np.maximum(see, acc / rays)
     A, B, C = V0[T[:, 0]], V0[T[:, 1]], V0[T[:, 2]]; n = unit(np.cross(B - A, C - A)); c = (A + B + C) / 3
@@ -159,8 +159,8 @@ def sade(parts, butce, nw=None, halka=3, eks=None, piv=None):
         for p, a in zip(Q, area):
             m = see.get(id(p), np.ones(len(p.T), bool)); first = np.unique(p.key, return_index=True)[1]; t = p.key[p.T[m]]; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
             if not len(t): continue
-            V, N, W = p.V[first], p.N[first], p.W[first]; ks = p.uv is not None and g in KUMAS; N = np.where((np.abs(q := normals(V, t)).sum(1) > 0)[:, None], q, N) if ks else N; b = butce[g]; b = b * a / max(sum(area), 1e-12) if not isinstance(b, dict) else b[p.slot]; lk = np.array([tuple(q) in ortak for q in np.round(V * 1e5).astype(np.int64)], np.uint8) if g in ('bas', 'el', 'kol') else None; t = azalt(V, N, t, max(8, round(b)), (nw or {}).get(g, .012), lk); u, inv = np.unique(t, return_inverse=True)
-            L.append({'grup': g, 'kumas': p.uv is not None and g in KUMAS, 'V': V[u], 'N': N[u], 'T': inv.reshape(-1, 3), 'W': W[u], 'slot': p.slot, 'parlak': p.parlak})
+            V, N, W = p.V[first], p.N[first], p.W[first]; ks = p.uv is not None and g in KUMAS; N = np.where((np.abs(q := normals(V, t)).sum(1) > 0)[:, None], q, N) if ks else N; b = butce[g]; b = b * a / max(sum(area), 1e-12) if not isinstance(b, dict) else b[p.slot]; lk = np.array([tuple(q) in ortak for q in np.round(V * 1e5).astype(np.int64)], np.uint8) if g in ('bas', 'el', 'kol') else None; t = azalt(p.egri(V) if p.egri else V, N, t, max(8, round(b)), (nw or {}).get(g, .012), lk); u, inv = np.unique(t, return_inverse=True)
+            L.append({'grup': g, 'kumas': p.uv is not None and g in KUMAS, 'V': V[u], 'N': N[u], 'T': inv.reshape(-1, 3), 'W': W[u], 'slot': p.slot, 'parlak': p.parlak, 'egri': p.egri})
     return L
 
 
@@ -168,7 +168,7 @@ def ac(kisiler, olcek, en=2048, texel=190., pay=2):
     """Bütün kişilerin sade ağlarını tek atlasa açar. olcek: grup -> doku yoğunluğu katı. Sığmazsa yoğunluk azar azar düşer. -> (genişlik, yükseklik, doluluk, yoğunluk); her ağa 'uv', 'src' eklenir."""
     import xatlas
     A = xatlas.Atlas(); L = [m for k in kisiler for m in k]
-    for m in L: A.add_mesh((m['V'] * olcek.get(m['grup'], 1.) * m.get('kat', 1.)).astype(np.float32), m['T'].astype(np.uint32), m['N'].astype(np.float32))
+    for m in L: A.add_mesh(((m['egri'](m['V']) if m.get('egri') else m['V']) * olcek.get(m['grup'], 1.) * m.get('kat', 1.)).astype(np.float32), m['T'].astype(np.uint32), m['N'].astype(np.float32))
     c = xatlas.ChartOptions(); c.max_cost = 14.; c.max_iterations = 4; c.normal_deviation_weight = .9; c.straightness_weight = 4.; c.roundness_weight = .02; p = xatlas.PackOptions(); p.resolution = en; p.texels_per_unit = texel; p.padding = pay; p.bilinear = True; p.blockAlign = False; p.bruteForce = False; A.generate(c, p)
     while A.atlas_count != 1: texel *= .97; p.texels_per_unit = texel; A.generate(c, p)
     w, h = A.width, A.height
@@ -204,7 +204,7 @@ ETKI = np.array([[1, .3, .3, .8, .8], [.35, 1, .2, .15, .15], [.35, .2, 1, .15, 
 
 def pisir(parts, aglar, w, h, img, dolu, derin=None, rays=48, reach=.13, ss=1, ao_alt=.42, kivrim=.75, seed=5):
     """parts -> img (h, w, 3) sRGB; dolu: yazılan pikseller. Işın sade yüzeyin dışından içeri gönderilir; saydam katmanlar üst üste birleşir."""
-    solid = [p for p in parts if not p.alfa and p.yalniz != 'pis']; SV, ST, _ = _birlesik(solid); occ = isik(SV, ST); g = np.random.default_rng(seed); uz = lambda W: UZUV[W.argmax(1)]; su = np.concatenate([uz(p.W)[p.T[:, 0]] for p in solid])
+    solid = [p for p in parts if not p.alfa and p.yalniz not in ('pis', 'ust')]; SV, ST, _ = _birlesik(solid); occ = isik(SV, ST); g = np.random.default_rng(seed); uz = lambda W: UZUV[W.argmax(1)]; su = np.concatenate([uz(p.W)[p.T[:, 0]] for p in solid])
     for grup in dict.fromkeys(m['grup'] for m in aglar):
         Q = [p for p in parts if (p.grup == grup or grup == 'tum') and p.yalniz != 'ag']
         if not Q: continue
