@@ -1,6 +1,6 @@
 import { Euler, Quaternion, Vector3 } from 'three';
 import { clamp, damp, lerp, sat, smooth } from '../core/math.js';
-import { L, frameYZ } from './rider-rig.js';
+import { B as BONE, L, frameYZ } from './rider-rig.js';
 
 /**
  * Duruş çözücü. Her kare bir HEDEF parametre dizisi yazılır (kalça, gövde, eller, ayaklar), geçerli dizi ona sönümle
@@ -19,7 +19,7 @@ export class Pose {
     this.time = 0; this.phase = 0; this.imp = 0; this.impV = 0; this.sit = 0; this.idle = 0; this.air = 0; this.ped = 0; this.blinkT = 2; this.blink = 0; this.walkAir = 0; this.runK = 0; this.look = 0; this.since = 0; this.load = 0; this.pop = 0; this.flip = 0; this.bob = 0; this.bobV = 0; this.axM = 0; this.wob = 0; this.wobV = 0;
     this.bb = V().set(0, 0.34, -0.16); this.gr = V().set(0, 1.02, 0.36); this.seat = V().set(0, 0.7, -0.38);
     this.a = V(); this.b = V(); this.d = V(); this.e = new Euler(0, 0, 0, 'YXZ'); this.qp = new Quaternion(); this.qc = new Quaternion(); this.qh = new Quaternion(); this.q1 = new Quaternion(); this.q2 = new Quaternion();
-    this.W = [V(), V()]; this.A = [V(), V()]; this.qf = [new Quaternion(), new Quaternion()]; this.qg = [new Quaternion(), new Quaternion()]; this.gw = [V(), V()]; this.pa = [V(), V()]; this.pel = V(); this.pole = V(); this.curl = [0, 0, 0, 0]; this.curlR = [0, 0, 0, 0]; this.tab = 0;
+    this.W = [V(), V()]; this.A = [V(), V()]; this.qf = [new Quaternion(), new Quaternion()]; this.qg = [new Quaternion(), new Quaternion()]; this.gw = [V(), V()]; this.pa = [V(), V()]; this.pel = V(); this.pole = V(); this.lift = V(); this.qb = new Quaternion(); this.F = { sy: 0.6, sz: -0.15, ay: 0.05, az: -0.43, R: 0.352 }; this.curl = [0, 0, 0, 0]; this.curlR = [0, 0, 0, 0]; this.tab = 0;
   }
   set(n, v) { this.t[K[n]] = v; }
   add(n, v) { this.t[K[n]] += v; }
@@ -43,11 +43,22 @@ export class Pose {
   /** Yumuşatmayı atla (ışınlanma, vitrin). */
   snap() { this.fresh = true; }
 
+  /** Selenin ve arka lastiğin kadro çatkısındaki yeri (göbeğe göre). Lastik çabuk kalkar, yavaş iner: taşlı yolda kalça titremez. */
+  frame(bike, dt) {
+    const P = bike.points, F = this.F, a = this.a, q = this.qb.copy(P.quat).invert(); a.copy(P.seat).sub(P.bb).applyQuaternion(q); F.sy = a.y; F.sz = a.z;
+    a.copy(P.axleR).sub(P.bb).applyQuaternion(q); F.ay += (a.y - F.ay) * (this.fresh ? 1 : 1 - Math.exp(-(a.y > F.ay ? 70 : 3) * dt)); F.az = a.z; F.R = bike.spec?.Rr ?? 0.352;
+  }
+  /** Leğen bu z'de en çok nereye iner: selenin üstü (kumaş payı 2,5 cm). th gövdenin öne eğimi, r kasığın leğenden sarkması. */
+  onSeat(z, th, r) { const F = this.F, d = clamp(0, F.sz - 0.115 - z, F.sz + 0.135 - z), t = Math.min(th + 0.19, 1.5); return F.sy - 0.025 + (d < 0 ? Math.sqrt(Math.max(0, r * r - d * d)) : Math.min(r, (0.155 - d * Math.cos(t)) / Math.sin(t))); }
+  /** Arka lastiğin üstü, 3 cm boşluk payıyla. */
+  onTyre(z, r) { const F = this.F, R = F.R + r + 0.048, e = z - F.az; return F.ay + Math.sqrt(Math.max(0, R * R - e * e)); }
+  floor(z, th, r) { return Math.max(this.onSeat(z, th, r), this.onTyre(z, r)); }
+
   // -------------------------------------------------------------- sürüş
   ride(p, dt) {
     const P = p.bike.points, tr = p.trick, k = tr ? sat(tr.k) : 0, id = tr ? tr.id : null, fore = clamp(p.fore || 0, -1, 1), lean = clamp(p.lean || 0, -1, 1), sp = Math.abs(p.speed || 0); let crouch = sat(p.crouch || 0);
     if (!tr || this.fresh) { const f = this.fresh ? 1 : 1 - Math.exp(-10 * dt); this.bb.lerp(P.bb, f); this.a.copy(P.gripL).add(P.gripR).multiplyScalar(0.5); this.gr.lerp(this.a, f); this.seat.lerp(P.seat, f); }
-    const bb = this.bb, gr = this.gr, grounded = p.grounded !== false, ph = clamp((P.pedalL.y - P.pedalR.y) / 0.34, -1, 1), pz = clamp((P.pedalL.z - P.pedalR.z) / 0.34, -1, 1);
+    this.frame(p.bike, dt); const bb = this.bb, gr = this.gr, grounded = p.grounded !== false, ph = clamp((P.pedalL.y - P.pedalR.y) / 0.34, -1, 1), pz = clamp((P.pedalL.z - P.pedalR.z) / 0.34, -1, 1);
     this.tab = Math.atan2(-(P.head.x - P.bb.x), Math.max(0.05, Math.hypot(P.head.y - P.bb.y, 0.001)));
     const g = 1 - Math.exp(-9 * dt), to = (n, v, r = g) => { this[n] += (v - this[n]) * (this.fresh ? 1 : r); };
     to('idle', p.idle && grounded && !tr ? 1 : 0); to('air', grounded ? 0 : 1, 1 - Math.exp(-11 * dt)); to('ped', p.pedaling && grounded ? 1 : 0); to('sit', grounded && !tr && crouch < 0.25 && !p.sprint && sp < 4.2 && (p.pedaling || sp < 2.2) ? 1 : 0, 1 - Math.exp(-4.5 * dt)); to('look', clamp(p.look || 0, -1.25, 1.25), 1 - Math.exp(-8 * dt));
@@ -62,10 +73,11 @@ export class Pose {
     this.bobV += ((clamp(ax - this.axM, -0.08, 0.08) * 1.25 - this.bob) * 420 - this.bobV * 17) * dt; this.bob = clamp(this.bob + this.bobV * dt, -0.09, 0.12); this.wobV += ((clamp(tw - this.twM, -0.1, 0.1) - this.wob) * 420 - this.wobV * 15) * dt; this.wob = clamp(this.wob + this.wobV * dt, -0.14, 0.14);
     const im = this.imp, pop = this.pop, flip = this.flip, bob = this.bob, wob = this.wob, tuckF = Math.abs(flip), air = this.air, sit = Math.max(this.sit * (1 - air), this.idle), spr = p.sprint ? 1 : 0, br = sat(p.brake || 0) * (grounded ? 1 : 0), breathe = Math.sin(this.time * 1.9) * 0.006, B = (n, v) => this.set(n, v);
 
-    // taban: ayakta atak
-    const tuck = air * smooth(0.02, 0.28, p.airTime || 0);
-    let hy = lerp(0.715, 0.41, crouch) - 0.08 * tuck * (1 - crouch) - 0.27 * im - bob, hz = lerp(-0.22, -0.37, crouch) + fore * 0.15 - br * 0.07 - 0.05 * im + wob * 0.35, cp = lerp(1.03, 1.27, crouch) + fore * 0.14 + 0.14 * im - 0.1 * tuck + bob * 1.1 + wob * 0.6;
-    hy += pop * 0.22; hz -= pop * 0.14; cp -= pop * 0.4; if (tuckF > 0.01) { hy += (0.4 - hy) * tuckF; hz += (-0.2 - hz) * tuckF; cp += ((flip > 0 ? 1.02 : 1.38) - cp) * tuckF; }
+    // taban: ayakta atak. Çömelirken kalça geriye gider; sele yüksekse daha da geriye, ancak lastiğe ya da seleye değecek yere kadar iner
+    const tuck = air * smooth(0.02, 0.28, p.airTime || 0), high = smooth(0.45, 0.62, this.F.sy), rise = smooth(0.06, 0.22, this.F.ay), zc = -0.37 - 0.05 * high + 0.2 * rise, top = Math.max(0.715, this.floor(-0.22, 0.75, 0.135)), deep = Math.max(0.41, this.floor(zc, 0.95, 0.11));
+    let hy = lerp(top, deep, crouch) - 0.08 * tuck * (1 - crouch) - 0.27 * im - bob, hz = lerp(-0.22, zc, crouch) + fore * (fore < 0 ? 0.15 - 0.1 * rise : 0.15) - br * (0.07 - 0.04 * high) - 0.05 * im * (1 - rise) + wob * 0.35, cp = lerp(1.03, 1.27 + 0.12 * high, crouch) + fore * 0.14 + 0.14 * im - 0.1 * tuck + bob * 1.1 + wob * 0.6;
+    cp += Math.min(clamp(this.floor(hz, 1, 0.12) - hy, 0, 0.18) * 1.7, Math.max(0, 1.4 - cp)); // kalça inemiyorsa darbeyi göğüs ve kollar yutar
+    hy += pop * 0.22; hz -= pop * 0.14; cp -= pop * 0.4; if (tuckF > 0.01) { hy += (Math.max(0.4, this.floor(-0.2, 1, 0.11)) - hy) * tuckF; hz += (-0.2 - hz) * tuckF; cp += ((flip > 0 ? 1.02 : 1.38) - cp) * tuckF; }
     hy += this.ped * (1 - sit) * (0.045 - 0.018 * Math.abs(ph)); hz += this.ped * (1 - sit) * 0.09; cp -= this.ped * (1 - sit) * (0.14 - spr * 0.2);
     const sway = this.ped * (1 - sit) * (1 + spr * 0.7);
     B('hx', -lean * 0.10 - sway * ph * 0.032 + Math.sin(this.time * 1.1) * 0.004); B('hy', bb.y + hy + breathe); B('hz', bb.z + hz);
@@ -149,24 +161,34 @@ export class Pose {
       this.q(this.qf[s], c[K.ft0 + o], x * c[K.fw0 + o], 0); A.set(x * c[K.fx0 + o], c[K.fy0 + o], c[K.fz0 + o]); if (!ride) A.sub(a.copy(BALL).setX(BALL.x * x).applyQuaternion(this.qf[s])).add(b.set(0, 0, BALL.z)); // yürürken parmak ucu izlenir
       if (ride && fa > 0.001) { const ped = s ? P.pedalR : P.pedalL; this.q2.setFromAxisAngle(d.set(0, 0, 1), this.tab * 0.85); this.q1.copy(this.q2).multiply(this.qf[s]); a.copy(ped).sub(b.copy(SOLE).setX(SOLE.x * x).applyQuaternion(this.q1)); A.lerp(a, smoothK(fa)); this.qf[s].slerp(this.q1, fa); }
     }
-    // gövde: kollar ve bacaklar yetişene kadar kalçayı/göğsü düzelt
-    for (let n = 0; n < 5; n++) {
+    // gövde: kollar ve bacaklar yetişene, kalça seleden ve lastikten çıkana kadar kalçayı/göğsü düzelt
+    const lift = this.lift.set(0, 0, 0); for (let n = 0; n < 5; n++) {
       this.q(this.qp, pp, c[K.py], c[K.pr]); this.q(this.qc, cp, c[K.cy], c[K.cr]);
       const np = clamp(c[K.np], cp - 1.12, cp + 0.75); this.q(this.qh, np, clamp(c[K.ny], c[K.cy] - 1.25, c[K.cy] + 1.25), c[K.nr]);
       rig.torso(this.pel, this.qp, this.qc, this.qh, this.blink); if (n === 4 || !ride) break; let fix = 0;
       for (let s = 0; s < 2; s++) {
-        const o = s * SIDE, ga = c[K.ga0 + o], fa = c[K.fa0 + o];
-        if (ga > 0.01) { this.grip(s, P); d.copy(this.gw[s]).sub(J.S[s]); const l = d.length(), hi = l - 0.5, lo = 0.3 - l; if (hi > 0) { this.pel.addScaledVector(d, hi / l * ga * 0.45); cp += hi * ga * 1.1; pp += hi * ga * 0.3; fix = 1; } else if (lo > 0) { this.pel.addScaledVector(d, -lo / l * ga * 0.6); cp -= lo * ga * 0.8; fix = 1; } }
-        if (fa > 0.01) { d.copy(this.A[s]).sub(J.H[s]); const l = d.length(), hi = l - 0.822, lo = 0.3 - l; if (hi > 0) { this.pel.addScaledVector(d, hi / l * fa * 0.8); fix = 1; } else if (lo > 0) { this.pel.addScaledVector(d, -lo / l * fa * 0.6); fix = 1; } }
+        const o = s * SIDE, ga = c[K.ga0 + o], fa = c[K.fa0 + o]; // paylar iki yanla birlikte 1'i aşmaz: aşarsa kalça geri seker
+        if (ga > 0.01) { this.grip(s, P); d.copy(this.gw[s]).sub(J.S[s]); const l = d.length(), hi = l - 0.5, lo = 0.3 - l; if (hi > 0) { this.pel.addScaledVector(d, hi / l * ga * 0.25); cp += hi * ga * 0.5; pp += hi * ga * 0.14; fix = 1; } else if (lo > 0) { this.pel.addScaledVector(d, -lo / l * ga * 0.3); cp -= lo * ga * 0.4; fix = 1; } }
+        if (fa > 0.01) { d.copy(this.A[s]).sub(J.H[s]); const l = d.length(), hi = l - 0.822, lo = 0.3 - l; if (hi > 0) { this.pel.addScaledVector(d, hi / l * fa * 0.6); fix = 1; } else if (lo > 0) { this.pel.addScaledVector(d, -lo / l * fa * 0.6); fix = 1; } }
       }
-      if (!fix) n = 3;
+      // Yumuşak sınır: temasa yaklaşırken başlar. Sele payı bacağın boyuyla sınırlı, lastik payı değil.
+      const h = lift.length(); this.pel.sub(lift); a.copy(this.pel).sub(P.bb).applyQuaternion(this.qb); d.copy(rig.pos[BONE.chest]).sub(rig.pos[BONE.pelvis]).applyQuaternion(this.qb);
+      const r = clamp(0.063 + 0.1 * a.y, 0.105, 0.135), near = 1 - smooth(0.13, 0.27, Math.abs(a.x)), push = x => (Math.sqrt(x * x + 4e-4) - x) * 0.5; let k = push(a.y - this.onSeat(a.z, Math.atan2(d.z, d.y), r)); const kt = push(a.y - this.onTyre(a.z, r));
+      b.set(0, 1, 0).applyQuaternion(P.quat); for (let s = 0; s < 2; s++) if (c[K.fa0 + s * SIDE] > 0.5) { d.copy(this.A[s]).sub(J.H[s]).add(lift); const u = d.dot(b); k = Math.min(k, Math.max(0, u + Math.sqrt(Math.max(0, u * u - d.lengthSq() + 0.664)))); }
+      k = Math.max(k, kt) * near; this.pel.add(lift.copy(b).multiplyScalar(k));
+      if (!fix && Math.abs(k - h) < 1e-3) n = 3;
     }
     for (let s = 0; s < 2; s++) {
       const o = s * SIDE, x = s ? -1 : 1, ga = ride ? c[K.ga0 + o] : 0, W = this.W[s], gk = smoothK(ga);
       W.copy(J.S[s]).add(a.set(x * c[K.gx0 + o], c[K.gy0 + o], c[K.gz0 + o])); if (gk > 0) { this.grip(s, P); W.lerp(this.gw[s], gk); }
       this.pole.set(x * c[K.ex0 + o], c[K.ey0 + o], c[K.ez0 + o]).normalize(); if (ride) this.pole.applyQuaternion(this.q2.identity().slerp(this.qc, 0.35)); if (this.keep) this.pole.lerp(J.armPole[s], this.keep); rig.armIK(s, W, this.pole);
       frameYZ(this.q1, a.copy(J.W[s]).sub(J.E[s]), b.set(x * c[K.ox0 + o], c[K.oy0 + o], c[K.oz0 + o])); if (gk > 0) this.q1.slerp(this.qg[s], gk); rig.armJoints(s, this.q1);
-      this.pole.set(x * c[K.kx0 + o], c[K.ky0 + o], c[K.kz0 + o]).normalize(); if (ride) this.pole.applyQuaternion(this.q2.setFromAxisAngle(d.set(0, 0, 1), this.tab * 0.6)); if (this.keep) this.pole.lerp(J.legPole[s], this.keep * 0.6); rig.leg(s, this.A[s], this.pole, this.qf[s], c[K.tb0 + o]);
+      this.pole.set(x * c[K.kx0 + o], c[K.ky0 + o], c[K.kz0 + o]).normalize(); if (ride) {
+        // arka teker bacakların arasındaysa bükülü diz dışa açılır (düz bacak açılmaz: dizin arkasındaki bol kumaş lastiğe dönerdi)
+        const R = this.F.R, w = smooth(0.84, 0.72, J.H[s].distanceTo(this.A[s])); this.pole.applyQuaternion(this.q2.setFromAxisAngle(d.set(0, 0, 1), this.tab * 0.6)); rig.solve(J.H[s], a.copy(this.A[s]), b.copy(this.pole), L.thigh, L.shin, d); a.copy(d).sub(P.axleR).applyQuaternion(this.qb);
+        this.pole.add(b.set(x * 1.3 * w * smooth(R + 0.2, R + 0.03, Math.hypot(a.y, a.z)) * (1 - smooth(0.2, 0.4, Math.abs(a.x))), 0, 0).applyQuaternion(P.quat)).normalize();
+      }
+      if (this.keep) this.pole.lerp(J.legPole[s], this.keep * 0.6); rig.leg(s, this.A[s], this.pole, this.qf[s], c[K.tb0 + o]);
       const cu = c[K.cu0 + o], q = s ? this.curlR : this.curl; q[0] = ride && gk > 0.5 ? lerp(cu, lerp(0.42, 0.8, sat(p.brake || 0)), (gk - 0.5) * 2) : cu * 0.85; q[1] = q[2] = cu; q[3] = Math.min(1, cu * 1.05 + 0.03); rig.hand(s, q, lerp(0.1, 1, cu), c[K.sp0 + o]);
     }
   }
