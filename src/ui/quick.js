@@ -1,6 +1,6 @@
 import { h, icon, dist } from './dom.js';
 import { deriveStats } from '../data/catalog.js';
-import { raceStart, missionId, isDone, isMountain, runUp } from './worldinfo.js';
+import { raceStart, missionId, isDone, isMountain } from './worldinfo.js';
 
 /**
  * "Hızlı git": tek dokunuşla sevdiğin yere. Altında sürerken az lazım olan işler durur; ekranda sürekli düğme olmasınlar.
@@ -21,16 +21,7 @@ export function createQuick(ctx) {
     }
     return best;
   }
-  const height = (x, z, y) => (ctx.act('markAt', x, z, y) === false ? null : ctx.marker?.y ?? null);
-  /** Kalkışın gerisine, hız alacak yere. İşaret bunun için kısa süre ödünç alınır, sonra yerine konur. */
-  function toTransfer(t) {
-    const id = missionId(ctx, 'transfer', t.id), start = () => ctx.act('startMission', id); recent.unshift(t.id); recent.length = Math.min(recent.length, 3);
-    if (ctx.missions?.startPoint?.(id) || !ctx.has('markAt')) return start(); // görev kendi başlangıç yerini biliyor
-    const old = ctx.marker && { ...ctx.marker }, p = runUp(height, t.from), there = height(p.x, p.z, p.y) != null;
-    if (there) { ctx.marker.yaw = p.yaw; ctx.act('gotoMarker'); }
-    if (old) { ctx.act('markAt', old.x, old.z, old.y); ctx.marker.yaw = old.yaw; } else ctx.act('clearMarker');
-    setTimeout(start, there ? 340 : 0); // önce ışınlan, sonra başlat: ışınlanma göreve hile sayılmasın
-  }
+  function toTransfer(t) { recent.unshift(t.id); recent.length = Math.min(recent.length, 3); ctx.act('gotoTransfer', missionId(ctx, 'transfer', t.id)); }
 
   function places() {
     const w = ctx.world || {}, me = ctx.hud?.player || { x: 0, y: 0, z: 0 }, far = p => Math.hypot(p.x - me.x, p.z - me.z), out = [];

@@ -77,7 +77,7 @@ async function boot() {
   for (const k of ['sound', 'music']) audio.setVolume?.(k, store.data.settings[k]);
   const S = store.data.settings; input.sens = S.sens ?? 1; input.invert = !!S.invert; cam.mode = S.cam || 0;
   const avatar = createAvatar({ scene, ground, quality, player: P, loadout: wear(), cam, fx, isDemo: () => demo }), { vf, bike, rider, pose, endCrash, crashView } = avatar;
-  const assist = createAssist({ player: P, ground, world, missions, store, bus }), guide = createGuide({ scene, player: P, ground, world, missions, store, bus, quality });
+  const guide = createGuide({ scene, player: P, ground, world, missions, store, bus, quality }), assist = createAssist({ player: P, ground, world, missions, store, bus, guide });
   const sp = world.spawn; ph.place(sp.x, sp.y, sp.z, sp.yaw); cam.snap(P);
   const cinema = createCinema({ camera, ground, world, ph, reduced: REDUCED }); let resumeAt = null;
   /** Donanımı (yeniden) hemen giydirir; telefonda çeyrek saniye sürebilir: perde arkasında çağrılır (bkz. dressSoon). */
@@ -125,12 +125,14 @@ async function boot() {
     markAt(x, z, y0) { const y = ground.height(x, z, y0 != null ? y0 + 1 : 400); if (y < 0.3) return false; marker = { x, y, z, yaw: P.yaw }; flag.position.set(x, y, z); flag.visible = true; },
     travel(id) { const s = world.shuttleStops.find(q => q.id === id); if (s) { missions.active && missions.abort(); teleport(s.x, s.y, s.z, s.yaw); bus.emit('toast', { text: s.name, sub: 'Servis bıraktı', kind: 'info' }); } },
     startMission(id) { const at = missions.startPoint(id); if (!at) return missions.start(id); if (missions.active) missions.abort(); teleport(at.x, at.y, at.z, at.yaw, () => missions.start(id)); /* önce ışınlan, sonra başlat: yoksa kendi ışınlanmamız hile sayılır */ }, abortMission() { missions.abort(); },
+    /** Transferin gerisine götürür ve onu hedef yapar. Önce ışınlan, sonra başlat: ışınlanma göreve hile sayılmasın. */
+    gotoTransfer(id) { const at = missions.runUp(id); if (missions.active) missions.abort(); if (at) teleport(at.x, at.y, at.z, at.yaw, () => missions.start(id)); else missions.start(id); },
     preview(l) { shown = l || store.data.loadout; showroom?.setLoadout(shown); }, focus(s) { showroom?.focus(s); },
     drag(dx, dy) { showroom?.drag(dx, dy); }, zoom(d) { showroom?.zoom(d); }, inset(o) { showroom?.setInset(o); }, toggleBike() { ph.dismount(); }, clearMarker() { marker = null; flag.visible = false; }, get marker() { return marker; },
   };
   const map = query.has('harita') ? renderMap({ renderer, scene, hide: [vf, flag] }) : mapImage(); // ilki yalnız resmi üretmek için (tools/harita.mjs)
   ui = createUI({ root, store, bus, input, actions, missions, world, map, touch: TOUCH });
-  bus.on('ui-open', d => ui.open(d.screen));
+  bus.on('ui-open', d => ui.open(d.screen)); bus.on('goto', d => (d.stop ? actions.travel(d.stop) : teleport(d.x, d.y, d.z, d.yaw)));
 
   function onAction(a) {
     if (!ui || demo && !ui.screen) return; if (ui.screen) { if (a === 'pause' || (a === 'map' && ui.screen === 'map') || (a === 'missions' && ui.screen === 'missions')) ui.back ? ui.back() : ui.close(); return; }
@@ -180,6 +182,7 @@ async function boot() {
       ui.update(hud); audio.update(dt, { player: P, view, paused: true }); if (roomReady) { showroom.update(dt, manualStep ? 1e9 : undefined); showroom.render(); keepPrograms(renderer); } return; // parça değişince atılan gölgelendirici yeniden derlenmesin
     }
     if (demo) { // başlık ekranı
+      guide.prepare();
       const d = dt * cinema.slow; ph.step(d, cinema.input()); const L = P.landInfo; if (L && L.airTime > 0.25) fx.burst(P.pos, P.mat, sat(L.impact / 14), P); cinema.update(dt); pose(d); fx.update(d, P, 1 - 0.75 * (world.env.nightFactor || 0)); rider.group.visible = true;
     } else if (!paused) {
       assist.update(dt); ph.step(dt, assist.filter(inp, dt), cam.yaw); tricks.update(dt); missions.update(dt, P); if (P.mode === 'ride') store.data.stats.dist = (store.data.stats.dist || 0) + Math.sqrt(P.vel.x * P.vel.x + P.vel.z * P.vel.z) * dt;
@@ -193,7 +196,7 @@ async function boot() {
     cloth.rotation.y = Math.sin(view.time * 3) * 0.25;
     ringT -= dt; if (ringT <= 0) { ringT = 0.4; keepPrograms(renderer); let z = '', br = 1e9; for (const q of world.zones) { const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z); if (d < q.r && q.r < br) { br = q.r; z = q.name; } } if (z && z !== zone && playing) { zone = z; bus.emit('zone', { name: z }); } }
     hud.mode = P.mode; hud.speed = Math.abs(P.speed) * 3.6; hud.grounded = P.grounded; hud.airborne = !!P.airborne; hud.airTime = P.airborne ? P.airTime : 0; hud.combo = tricks.combo; hud.live = tricks.liveText(); hud.money = store.data.money; hud.level = store.data.level; hud.xpK = store.xpK?.() ?? 0; hud.zone = zone; hud.prompt = playing && P.mode !== 'crash' ? missions.prompt(P) : null;
-    hud.objective = missions.hud(); hud.blips = missions.blips(); hud.charge = P.charge; hud.camYaw = cam.yaw; hud.manual = P.manual; hud.canDismount = P.mode === 'walk' || (P.grounded && Math.abs(P.speed) < 3.5); hud.marker = marker; hud.fps = pacer.fps; hud.trial = trial; hud.hint = assist.hint; hud.stuck = P.stuck;
+    hud.objective = missions.hud(); hud.way = guide.way(); hud.blips = missions.blips(); hud.charge = P.charge; hud.camYaw = cam.yaw; hud.manual = P.manual; hud.canDismount = P.mode === 'walk' || (P.grounded && Math.abs(P.speed) < 3.5); hud.marker = marker; hud.fps = pacer.fps; hud.trial = trial; hud.hint = assist.hint; hud.stuck = P.stuck;
     hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); audio.update(dt, { player: P, view, paused }); lampOn(world.env, P.pos, camera); renderer.render(scene, camera); lampOff();
   }
   /** Dükkân odası başlıkta, menüde ve dururken azar azar kurulur; erken girilirse kalan iş karelere yayılır, o sırada son kare ekranda kalır ve menü çalışır. */

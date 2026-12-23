@@ -24,14 +24,14 @@ const LEVELS = {
 };
 const CRUISE = [0.85, 7, 9.8], ARCS = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1], N = ARCS.length, AHEAD = 1.35, HB = 0.6, G = 12; // CRUISE: gezinti hızı bisikletin tepe hızının bu kadarı, en az ve en çok (m/s)
 
-export function createAssist({ player: P, ground, world, missions, store, bus }) {
+export function createAssist({ player: P, ground, world, missions, store, bus, guide = null }) {
   const out = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto: false, hop: 0, push: 0, pivot: 0, rescue: false };
   const lines = createLines({ ground, world, player: P }), look = createLook({ ground, player: P }), flight = createFlight({ ground, player: P, lines }), oto = createTrickPicker({ player: P, bus });
   const back = createComeback({ ground, player: P, lines, flight, bus, stops: world?.shuttleStops }), hints = createHints({ player: P, bus, lines });
   const arcs = ARCS.map(() => ({ t: AHEAD, kind: CLEAR, sev: 0, hop: 0, solid: null, top: 0, side: 0 })), opt = { maxHop: 0, deep: 11 }, o = {}, c = {}, g = {}, open = new Float32Array(8);
   let L = LEVELS.kolay, level = 'kolay', turn = 0, fan = 0, pull = 0, away = 0, fix = 0, side = 0, firm = 0, was = false, latchS = false, latchP = false, spinT = 0, flipT = 0, sinceHop = 9, solid = null, solidT = 0;
   const road = { yaw: 0, w: 0 }; let bend = 0; // yer oklarının gösterdiği yön (bir önceki kareden) ve ona göre sapma
-  let parked = false, rest = 0, ring = null, rein = 0, idle = 0, blockedT = 0, pivot = 0, lost = 0, ax = 0, az = 0, hx = 0, hz = 0, penT = 0, knocks = 0, held = true, tapped = false, keys = 0, cruise = CRUISE[1];
+  let parked = false, rest = 0, still = 0, ring = null, rein = 0, idle = 0, blockedT = 0, pivot = 0, lost = 0, ax = 0, az = 0, hx = 0, hz = 0, penT = 0, knocks = 0, held = true, tapped = false, keys = 0, cruise = CRUISE[1];
 
   /** Basılı tuşlar: kazada yeni bir dokunuşu basılı kalmış tuştan ayırır (yardımsız kipte yalnız zıpla ve pedal sayılır). */
   const bits = i => (level === 'pro' ? 0 : (i.jump ? 1 : 0) | (i.pedal ? 2 : 0) | (i.trick ? 4 : 0) | (i.brake > 0.3 ? 8 : 0));
@@ -134,10 +134,11 @@ export function createAssist({ player: P, ground, world, missions, store, bus })
     return goal;
   }
   function drive(input, v, s, dt) {
-    let goal = pace(input, v, s); const hold = missions?.pace ? missions.pace(P) : 99; goal = Math.min(goal, hold);
+    let goal = pace(input, v, s); const hold = missions?.pace ? missions.pace(P) : 99, stop = guide?.pace ? guide.pace() : 99; goal = Math.min(goal, hold, stop || 99);
+    if (!stop && !parked) { parked = true; idle = 0; rest = 9; still = 2.6; } // yol buradan servisle sürüyor: durakta durur; oku izleyen parmak hemen geri kaçırmasın
     // Frenle durdu: kapıda (dükkân, durak) bekler, başka yerde kısa bir soluk alıp yine kalkar
-    if (input.brake > 0.3) { out.pedal = false; if (v < 0.4) { parked = true; rest = missions?.prompt?.(P) ? 12 : P.speed < -0.5 ? 0.4 : 1.6; } idle = 0; return; }
-    if (parked) { idle += dt; if (Math.abs(input.steer) > 0.3 || input.jump || input.pedal || input.trick || idle > rest) parked = false; else { out.pedal = P.speed < -0.15; out.brake = v > 0.1 ? 0.6 : 0; return; } }
+    if (input.brake > 0.3) { out.pedal = false; if (v < 0.4) { parked = true; still = 0; rest = missions?.prompt?.(P) ? 12 : P.speed < -0.5 ? 0.4 : 1.6; } idle = 0; return; }
+    if (parked) { idle += dt; if (idle > still && Math.abs(input.steer) > 0.3 || input.jump || input.pedal || input.trick || idle > rest) parked = false; else { out.pedal = P.speed < -0.15; out.brake = v > 0.1 ? 0.6 : 0; return; } }
     out.pedal = input.pedal || v < goal; const wet = arcs[nearest(s)].kind === WATER; if (v > goal + (wet ? 0.2 : 0.7) && !input.pedal) { out.pedal = false; out.brake = wet ? clamp(haste / P.stop + 0.1, 0.15, 1) : clamp((v - goal - 0.5) * 0.3, 0.12, 0.48); } if (hold < 0.1) { out.pedal = false; out.brake = v > 0.05 ? 1 : 0; }
   }
   /** Önü kapalı ve durmuş: açık tarafa yerinde döner. Hiç ilerleyemezse ya da dar bir avluda dönüp duruyorsa dışarı alır. */

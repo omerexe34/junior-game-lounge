@@ -19,22 +19,6 @@ export const raceStart = r => r.points[0];
 /** Dağ parkurları; geri kalanı kasabanın merdiven hatlarıdır. */
 export const isMountain = r => /^dag_/.test(r.id);
 
-/**
- * Kalkıştan geriye, zemin kesintisiz sürdükçe hız alınacak yer. height(x, z, y): y'nin en çok 1 m üstündeki zemin, yoksa null.
- * Duvar, aynı noktaya daha yukarıdan bakılınca çıkan ikinci yüzeyden anlaşılır.
- */
-export function runUp(height, from, want = 16) {
-  const fx = Math.sin(from.yaw), fz = Math.cos(from.yaw), at = (d, y) => ({ x: from.x - fx * d, y, z: from.z - fz * d, yaw: from.yaw }),
-    way = [at(0, from.y)];
-  let y = from.y;
-  const clear = (x, z) => { const a = height(x, z, y), b = height(x, z, y + 1.6); return a != null && Math.abs(a - y) < 0.4 && b - a < 0.3; };
-  for (let d = 0.5; d <= want; d += 0.5) {
-    const p = at(d, y); if (!clear(p.x, p.z) || !clear(p.x + fz * 0.6, p.z - fx * 0.6) || !clear(p.x - fz * 0.6, p.z + fx * 0.6)) break;
-    y = p.y = height(p.x, p.z, y); way.push(p);
-  }
-  return way[Math.max(0, way.length - (way.length > want * 2 ? 1 : 4))]; // engelin dibinde değil, bir buçuk metre önünde dur
-}
-
 /** Haritaya konacak noktalar: {type,id,name,x,y,z,done,data} */
 export function mapPoints(ctx) {
   const w = ctx.world || {}, out = [];

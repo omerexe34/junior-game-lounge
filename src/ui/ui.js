@@ -2,6 +2,7 @@ import { h, icon, toggler } from './dom.js';
 import { createTitle, createPause, createLoading } from './menus.js';
 import { createSettings } from './settings.js';
 import { createQuick } from './quick.js';
+import { createStops } from './stops.js';
 import { createHud } from './hud.js';
 import { createShop } from './shop.js';
 import { createMapScreen } from './mapscreen.js';
@@ -55,7 +56,7 @@ export function createUI(opts) {
 
   const loading = createLoading(ctx), hud = createHud(ctx), touch = createTouch(ctx); ctx.hints = touch.hints; ctx.toast = hud.toast;
   const S = {
-    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), settings: createSettings(ctx),
+    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx),
     shop: createShop(ctx, 'shop'), garage: createShop(ctx, 'garage'), map: createMapScreen(ctx), missions: createTasks(ctx),
   };
   hudEl.append(touch.el, hud.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir

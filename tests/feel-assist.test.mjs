@@ -1,7 +1,7 @@
 // Sürüş yardımı: acemi botla kısa denetimler (uzun ölçüm: node dev/feel-olcum.mjs hepsi) ve yardımın oyuncuya verdiği sözler.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { makeWorld } from './feel-world.mjs';
-import { createGame, DT, rng, wrap } from './feel-bots.mjs';
+import { casual, createGame, DT, rng, wrap } from './feel-bots.mjs';
 import { createLab, DESCENTS } from './feel-lab.mjs';
 
 const W = makeWorld(), { ground, world } = W, lab = createLab(W), T = id => world.transfers.find(t => t.id === id);
@@ -44,7 +44,7 @@ test('merdivene çeker ama oyuncu bilerek kırınca direnmez', () => { // her me
   assert.ok(n > 25 && on >= n * 0.9, `eksene gelen ${on}/${n}`); assert.ok(missed > n * 0.5, `yardımsız da gelen ${n - missed}/${n}: sınav kolay kaçmış`); assert.ok(away >= n * 0.9, `kırınca ayrılabilen ${away}/${n}`);
 });
 test('kendi pedallar; fren baskındır, durunca kısa soluk alır, basılı fren geri götürür', () => {
-  const g = createGame(W, {}), P = g.P; g.ph.place(60, 2.6, 166, -1.57); run(g, 4, {}); const v = P.speed; assert.ok(v > 6 && v < P.vmax, 'gezinti hızı ' + v.toFixed(1));
+  const g = createGame(W, {}), P = g.P; g.ph.place(72, 2.6, 166, -1.57); run(g, 4, {}); const v = P.speed; assert.ok(v > 6 && v < P.vmax, 'gezinti hızı ' + v.toFixed(1));
   run(g, 1.2, { brake: 1 }); assert.ok(P.speed < 1.2, 'fren'); run(g, 0.5, t => (P.speed > 0.2 ? { brake: 1 } : false)); run(g, 0.9, {}); assert.ok(Math.abs(P.speed) < 0.4, 'soluk almadı ' + P.speed.toFixed(1));
   run(g, 2.5, {}); assert.ok(P.speed > 2, 'yeniden kalkmadı'); run(g, 4, { brake: 1 }); assert.ok(P.speed < -0.8, 'geri gitmedi ' + P.speed.toFixed(1)); run(g, 0.5, {}); assert.ok(P.speed > -0.5, 'geri geri kaydı');
 });
@@ -109,4 +109,14 @@ test('uzun rastgele sürüş: NaN yok, bir yere sıkışıp kalmaz', () => { // 
     if (--n < 0) { n = 10 + R() * 70; i = { steer: R() < 0.35 ? 0 : R.range(-1, 1), pitch: R() < 0.8 ? 0 : R.range(-1, 1), brake: R() < 0.06 ? 1 : 0, jump: R() < 0.2, trick: R() < 0.25 ? 'oto' : null, press: R() < 0.1 }; }
     if (Math.hypot(P.pos.x - ax, P.pos.z - az) > 5) { ax = P.pos.x; az = P.pos.z; pen = 0; } else worst = Math.max(worst, pen += DT); return i;
   }); assert.ok(worst < 30, `aynı yerde ${worst.toFixed(0)} sn`);
+});
+test('kolay: yol servise çıkıyorsa bisiklet durakta durur, düğme ineceği durağı söyler ve basınca oraya çıkarır', () => {
+  const top = world.shuttleStops.find(s => s.id === 'zirve'), at = world.shuttleStops.find(s => s.id === 'liman'); let ok = 0; const N = 4;
+  for (let seed = 1; seed <= N; seed++) {
+    const g = createGame(W, { level: 'kolay', guide: true }), prompt = g.missions.prompt, drive = casual(g, { seed, buy: false, roam: 0 }); while (!g.guide.net.ready) g.guide.net.build(9999);
+    g.missions.prompt = () => null; g.ph.place(at.x - 24, W.ground.height(at.x - 24, 171.5, 5), 171.5, Math.PI / 2); g.marker = { x: top.x + 10, y: top.y, z: top.z }; let seen = 0, still = 0; // sürücü düğmeye basmaz: ne kadar göründüğü ölçülür
+    while (g.t < 80 && !(seen && still > 1.5)) { g.frame(drive()); const q = prompt(g.P); if (q?.text === 'Servise bin: ' + top.name) { seen += 1 / 60; if (Math.abs(g.P.speed) < 0.3) still += 1 / 60; } }
+    if (seen > 1.5 && still > 1.5) { ok++; prompt(g.P).run(); assert.ok(Math.hypot(g.P.pos.x - top.x, g.P.pos.z - top.z) < 3); }
+  }
+  assert.ok(ok >= N - 1, `${ok}/${N}`);
 });

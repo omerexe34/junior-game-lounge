@@ -176,7 +176,8 @@ export function createHud(ctx) {
       if (o.progress != null) setBar(Math.round(o.progress * 50) * 2);
     }
     const here = o.x != null; setNoWay(!here); if (!here) return;
-    const dx = o.x - s.player.x, dz = o.z - s.player.z, a = Math.round(-wrap(Math.atan2(dx, dz) - (s.camYaw ?? s.player.yaw)) * 57.2958 / 3);
+    const dx = o.x - s.player.x, dz = o.z - s.player.z, w2 = s.way, on = w2 && o.time == null && Math.hypot(w2.tx - o.x, w2.tz - o.z) < 4, // yol çiziliyse ok da onu gösterir, yoksa hedefi
+      a = Math.round(-wrap((on ? Math.atan2(w2.x - s.player.x, w2.z - s.player.z) : Math.atan2(dx, dz)) - (s.camYaw ?? s.player.yaw)) * 57.2958 / 3);
     setTurn((a + 120) % 120);
     if (slow) { const d = Math.hypot(dx, dz); setDist(d > 100 ? Math.round(d / 5) * 5 : Math.round(d)); if (o === w && d < 6) ctx.waypoint = null; }
   }

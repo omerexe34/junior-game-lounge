@@ -40,6 +40,7 @@ export const VIEWS = {
   count: e => e.bus.emit('countdown', { n: 3 }),
   pause: e => { e.hud.marker = { x: 30, z: 0 }; e.ui.open('pause'); },
   quick: e => { e.marker = { x: 60, y: 0, z: 40, yaw: 0 }; e.ui.open('quick'); },
+  stops: e => e.ui.open('stops'),
   settings: e => e.ui.open('settings', 'ride'), ctl: e => e.ui.open('settings', 'keys'), audio: e => e.ui.open('settings', 'audio'),
   view: e => { e.ui.open('settings', 'view'); click('.pane:not([hidden]) .seg:nth-child(2)'); },
   save: e => { e.ui.open('settings', 'save'); click('.pane:not([hidden]) .btn'); },

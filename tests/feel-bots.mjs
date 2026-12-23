@@ -27,8 +27,9 @@ export function createGame({ ground, world }, { level = 'kolay', auto = level ==
   }
   const missions = createMissions({ world, ground, store, bus, touch: true }), tricks = createTricks({ bus, player: P });
   if (!tutorial) missions.skipTutorial();
-  const assist = createAssist({ player: P, ground, world, missions, store, bus });
   const way = guide ? createGuide({ scene: null, player: P, ground, world, missions, store, bus, quality: { level: 'mid' } }) : null;
+  const assist = createAssist({ player: P, ground, world, missions, store, bus, guide: way });
+  bus.on('goto', d => { const q = d.stop ? world.shuttleStops.find(s => s.id === d.stop) : d; missions.active && missions.abort(); ph.clearSafe?.(); ph.place(q.x, q.y, q.z, q.yaw || 0); bus.emit('respawn', { travel: true }); });
   const S = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto }; let wake = 0;
   const G = {
     bus, store, missions, tricks, assist, guide: way, ph, P, log, count, ground, world, level, auto, S, t: 0, marker: null, out: null,
@@ -119,10 +120,10 @@ export function casual(g, { seed = 1, roam = 0.3, wobble = 18, buy = true } = {}
   const drive = novice(g, aim, { seed, wobble }), f = () => {
     const P = g.P, run = g.missions.active; if (mood > 0) mood -= DT; else if ((moodT -= DT) <= 0) { moodT = R.range(50, 110); if (!run && !g.missions.tutorial && R() < roam * 2) mood = R.range(15, 45); }
     if ((look -= DT) <= 0) {
-      look = 0.6; const p = g.missions.prompt(P), stop = g.guide.state.stop, next = g.missions.nextBuy; if (p && P.grounded && P.mode === 'ride') {
+      look = 0.6; const p = g.missions.prompt(P), next = g.missions.nextBuy; if (p && P.grounded && P.mode === 'ride') {
         if (!run && /yarışa gir|saniye başlat|teslimat/.test(p.text) && p !== from) { from = p; if (R() < 0.75) p.run(); }
         else if (buy && /Dükkân/.test(p.text) && next?.ok && g.store.buy(next.id).ok) { g.store.equip(next.id); f.bought.push({ id: next.id, t: g.t }); }
-        else if (/Servis/.test(p.text) && stop && !run) { g.ph.place(stop.x, stop.y, stop.z, stop.yaw || 0); g.bus.emit('respawn', { travel: true }); }
+        else if (/Servise bin:|götür/.test(p.text) && !run) p.run();
       }
     }
     const inp = drive(); if (run?.kind === 'zone' && run.phase !== 'goto') { hop = (hop + DT) % 2.6; if (P.grounded) inp.jump = hop > 0.4 && hop < 0.8; else inp.trick = P.airTime < 0.3 ? 'oto' : null; } return inp;
