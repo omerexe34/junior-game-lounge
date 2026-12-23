@@ -6,7 +6,7 @@ import { createAvatar } from '../src/game/avatar.js';
 import { createCamera } from '../src/game/camera.js';
 import { DEFAULT_LOADOUT, ITEMS } from '../src/data/catalog.js';
 import { rng } from '../src/core/math.js';
-import { createGame } from './feel-bots.mjs';
+import { DT, createGame, novice, roamer } from './feel-bots.mjs';
 import { makeWorld } from './feel-world.mjs';
 
 const W = makeWorld(), bikes = ITEMS.filter(i => i.slot === 'bike').map(i => i.id), liman = W.world.transfers.find(t => t.id === 'liman');
@@ -61,4 +61,20 @@ test('merdivende teker takırdar, baş sakindir; vuruş gözün ve ekranın seç
 test('pedal çevrilmezken kollar yere paraleldir, yatarken dıştaki ayak aşağıdadır', () => {
   play('viraj', 'marti', 60, ({ A, P, t }) => { const B = A.bike.points; if (t > 0.6 && t < 0.9) assert.ok(P.lean > 0.35 && B.pedalR.y < B.pedalL.y - 0.2, `sola ${P.lean.toFixed(2)}`); if (t > 1.6) assert.ok(P.lean < -0.35 && B.pedalL.y < B.pedalR.y - 0.2, `sağa ${P.lean.toFixed(2)}`); });
   play('merdiven', 'marti', 60, ({ A, P }) => { const B = A.bike.points; if (P.stair.k > 0.98) assert.ok(Math.abs(B.pedalL.y - B.pedalR.y) < 0.06); });
+});
+test('kamera kalkışta, inişte ve merdivende kesilmez: karede eğim en çok bir buçuk derece, sürücüye göre yükseklik en çok 20 cm değişir', () => {
+  const dir = new Vector3(), camera = new PerspectiveCamera(58, 844 / 390, 0.1, 100), k = DT * 60; let lands = 0, n = 0;
+  [[27.9, -50], [14, 24], [-84, -6], [-86, 102], [72, -82], [64, 66]].forEach(([x, z], i) => {
+    const g = createGame(W, { level: 'kolay' }), P = g.P, C = createCamera({ camera, ground: W.ground, input: { lookX: 0, lookY: 0 } }), drive = novice(g, roamer(g, i + 1), { seed: i + 1 }); let pit = null, y = 0; const snap = () => { C.snap(P); pit = null; }; g.ph.place(x, W.ground.height(x, z, 99), z, 0, 6); snap(); g.bus.on('respawn', snap); g.bus.on('land', () => lands++);
+    for (let t = 0; t < 17; t += DT) { g.frame(drive()); C.update(DT, P, null); camera.getWorldDirection(dir); const p = Math.asin(dir.y) * 57.3, h = camera.position.y - P.pos.y; if (P.mode !== 'ride') { pit = null; continue; } if (pit !== null) { n++; assert.ok(Math.abs(p - pit) < 1.5 * k && Math.abs(h - y) < 0.2 * k, `yer ${i} ${t.toFixed(2)}: eğim ${(p - pit).toFixed(2)}°, yükseklik ${(h - y).toFixed(2)} m`); } pit = p; y = h; }
+  });
+  assert.ok(lands > 12 && n * DT > 80, `iniş ${lands}, ${(n * DT).toFixed(0)} sn`);
+});
+test('kamera hiçbir merdivende duvara, babaya sokulmaz: kenardan girilince geniş yana açılır', () => {
+  const camera = new PerspectiveCamera(58, 844 / 390, 0.1, 100), lines = createGame(W).assist.lines.lines.filter(l => l.kind === 'stairs'); let n = 0, close = 0, wide = 0, jumps = 0, runs = 0;
+  for (const l of lines) for (const off of [-0.8, 0.8]) {
+    const g = createGame(W, { level: 'kolay' }), P = g.P, C = createCamera({ camera, ground: W.ground, input: { lookX: 0, lookY: 0 } }); l.at(-4, o); g.ph.place(o.x + o.tz * off, l.y(-4) + 0.1, o.z - o.tx * off, Math.atan2(o.tx, o.tz) + 0.12 * off, 7); C.snap(P); let last = 0; runs++;
+    for (let t = 0; t < 4; t += DT) { g.frame({}); C.update(DT, P, null); if (!P.stair.on) { last = 0; continue; } const d = Math.hypot(camera.position.x - P.pos.x, camera.position.y - P.pos.y - 1, camera.position.z - P.pos.z); n++; close += d < 2.2; wide += Math.abs(C.side) > 0.25; if (last && Math.abs(d - last) > 0.4) jumps++; last = d; assert.ok(!W.ground.inside(camera.position.x, camera.position.y, camera.position.z), `${l.id} kamera duvarın içinde`); }
+  }
+  assert.ok(runs > 80 && close / n < 0.02 && wide / n > 0.7 && jumps < runs * 0.06, `yakın ${(100 * close / n).toFixed(1)}% yandan ${(100 * wide / n).toFixed(0)}% sıçrama ${jumps}/${runs}`);
 });
