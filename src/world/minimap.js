@@ -14,10 +14,11 @@ export function renderMap({ renderer, scene, scale = 1.6, hide = [] }) {
   // Oyunun kendi çerçevesine çizilir: ayrı bir hedef, bütün gölgelendiricilerin ikinci kez derlenmesine yol açardı. Sis aynı nedenle sökülmez, yalnız yoğunluğu sıfırlanır
   function draw(n) {
     renderer.getSize(size); const gl = renderer.domElement, ratio = renderer.getPixelRatio(), small = Math.min(gl.width, gl.height) < T, t = T / ratio, fog = scene.fog, density = fog?.density, hidden = hide.filter(o => o.visible), auto = renderer.shadowMap.autoUpdate;
+    const sun = scene.getObjectByName('deniz')?.material.uniforms?.uSunDir?.value, was = sun?.clone(); sun?.set(0, -1, 0); // tepeden bakınca güneş parıltısı denizde beyaz leke olur
     if (fog) fog.density = 0; for (const o of hidden) o.visible = false; if (drawn) renderer.shadowMap.autoUpdate = false; const restore = fullDetail(scene); if (small) renderer.setSize(Math.max(t, size.x), Math.max(t, size.y), false);
     const top = gl.height - T; renderer.setViewport(0, 0, t, t); renderer.setScissor(0, 0, t, t); renderer.setScissorTest(true);
     for (; n > 0 && tiles.length; n--) { const [x, y] = tiles.shift(); cam.setViewOffset(w, h, x, y, T, T); renderer.render(scene, cam); renderer.shadowMap.autoUpdate = false; c.drawImage(gl, 0, top, T, T, x, y, T, T); }
-    renderer.setScissorTest(false); if (small) renderer.setSize(size.x, size.y, false); renderer.setViewport(0, 0, size.x, size.y); renderer.shadowMap.autoUpdate = auto; restore(); drawn = true; if (fog) fog.density = density; for (const o of hidden) o.visible = true;
+    renderer.setScissorTest(false); if (small) renderer.setSize(size.x, size.y, false); renderer.setViewport(0, 0, size.x, size.y); renderer.shadowMap.autoUpdate = auto; restore(); drawn = true; if (was) sun.copy(was); if (fog) fog.density = density; for (const o of hidden) o.visible = true;
     if (!tiles.length) level();
   }
   /** Gece açılan oyunda da harita okunaklı kalsın diye parlaklığı eşitler. */
