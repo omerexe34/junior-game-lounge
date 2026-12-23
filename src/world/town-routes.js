@@ -112,7 +112,7 @@ export function routes(ground) {
     zones: ZONES.map(([name, x, z, r]) => ({ name, x, z, r })),
     walkPaths: WALK_POINTS.map(w => { const out = []; for (let i = 0; i < w.length; i += 2) { const k = walker.idx(w[i], w[i + 1]); walker.cell(k); out.push({ x: w[i], y: walker.hy[k], z: w[i + 1] }); } return out; }), // hazır tablo: aranması açılışta çeyrek saniye sürüyordu
     carPaths: [{ closed: true, points: carLoop() }],
-    shuttleStops: [{ id: 'liman', name: 'Liman', ...stop(26, 167.5, PI, 4) }, { id: 'meydan', name: 'Saatli Meydan', ...stop(30, 93, 0, 17) }, { id: 'carsi', name: 'Çarşı', ...stop(2, 124, 0, 10) }, { id: 'cinaralti', name: 'Çınaraltı', ...stop(24, 22, 0, 30) }, { id: 'tepe', name: 'Tepe', ...stop(9.5, -97, 0, 50) }],
+    shuttleStops: [{ id: 'liman', name: 'Liman', ...stop(26, 167.5, PI, 4) }, { id: 'meydan', name: 'Saatli Meydan', ...stop(30, 93, 0, 17) }, { id: 'carsi', name: 'Çarşı', ...stop(0, 121, 0, 10) }, { id: 'cinaralti', name: 'Çınaraltı', ...stop(24, 22, 0, 30) }, { id: 'tepe', name: 'Tepe', ...stop(9.5, -97, 0, 50) }],
   };
   function stop(x, z, yaw, top) { return { x, y: at(x, z, top), z, yaw }; }
 }

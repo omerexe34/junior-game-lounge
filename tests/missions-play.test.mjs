@@ -145,7 +145,7 @@ test('öğretici beş kısa adımda biter, her adım bir kez öder, eldiven ve k
   const hop = auto => { g.bus.emit('jump', { k: 1, auto }); g.land({ x: 50, y: 0, z: 50 }, { x: 53, y: 0, z: 50 }); g.step(0.1); }; hop(true); assert.equal(at(), 'zipla', 'yardımın zıplaması sayılmaz'); hop(false); g.step(1.3); assert.equal(at(), 'hareket');
   g.bus.emit('trick', { id: 'stairs' }); g.step(0.1); assert.equal(at(), 'hareket'); g.bus.emit('trick', { id: 'superman' }); g.step(0.1); assert.equal(at(), 'merdiven');
   g.p.onStairs = true; g.p.vel.y = -2; g.step(1); assert.equal(at(), 'merdiven', 'yapılmış adım da kısa bir süre görünür'); g.step(0.4); g.p.onStairs = false; assert.equal(at(), 'transfer'); assert.ok(!own('helmet')); assert.equal(g.mi.hud().x, 0); g.land(A, A2); g.step(1.3); assert.equal(at(), undefined); assert.ok(own('helmet'));
-  g.step(7); assert.ok(g.mi.nextGoal && g.mi.hud().title === 'Sıradaki hedef');
+  g.step(7); assert.ok(g.mi.nextGoal && /^(Transfer|Yarış|Puan bölgesi): /.test(g.mi.hud().title), 'kalın satır gidilecek yeri söyler'); assert.match(g.mi.hud().sub, / için .*₺ kaldı$/);
 });
 test('öğretici: erken yapılan adımlar atlanır, ilgilenmeyen oyuncu beklemez, geçilebilir; hediyeler yine gelir', () => {
   const g = setup({ skip: false }); g.land(A, A2); g.p.speed = 4; g.step(50, 0.05); assert.equal(g.mi.tutorial.id, 'zipla'); g.step(430, 0.05); assert.equal(g.mi.tutorial, null, 'hiçbir adım kilitlemez');
@@ -184,7 +184,7 @@ test('aynı kimlikli yarış, bölge ve transfer arayüzde karışmaz', () => {
 });
 test('prompt: yerine göre metin, havada ve hızlıyken yok, görevdeyken yalnız baştan başla', () => {
   const g = setup(); g.tp(-20, 1); assert.equal(g.mi.prompt(g.p), null, 'yeni gelen, geldiği kapının düğmesini hemen görmez'); g.step(6.1); g.mi.prompt(g.p).run(); assert.equal(g.last('ui-open').screen, 'garage'); g.tp(0, 200); g.step(6.1); g.mi.prompt(g.p).run(); assert.equal(g.last('ui-open').screen, 'stops');
-  g.mi.setShuttle({ id: 'zirve', name: 'Zirve' }); assert.equal(g.mi.prompt(g.p).text, 'Servise bin: Zirve'); g.mi.prompt(g.p).run(); assert.deepEqual(g.last('goto'), { stop: 'zirve' }); g.mi.setShuttle(null); assert.equal(g.mi.prompt(g.p).text, 'Servise bin'); g.p.speed = 12; assert.equal(g.mi.prompt(g.p), null); g.p.speed = 0; g.p.airborne = true; assert.equal(g.mi.prompt(g.p), null); g.p.airborne = false;
+  g.mi.setShuttle({ id: 'zirve', name: 'Zirve' }); assert.equal(g.mi.prompt(g.p).text, 'Servise bin: Zirve'); g.mi.prompt(g.p).run(); assert.deepEqual(g.last('goto'), { stop: 'zirve' }); g.mi.setShuttle(null); assert.equal(g.mi.prompt(g.p).text, 'Servise bin'); g.p.speed = 12; assert.equal(g.mi.prompt(g.p).text, 'Servise bin', 'düğme parmak yetişsin diye bir an daha durur'); g.step(0.8); assert.equal(g.mi.prompt(g.p), null); g.p.speed = 0; g.mi.prompt(g.p); g.p.airborne = true; assert.equal(g.mi.prompt(g.p).text, 'Servise bin'); g.step(0.8); assert.equal(g.mi.prompt(g.p), null); g.p.airborne = false;
   g.tp(0, -40); assert.match(g.mi.prompt(g.p).text, /teslimat/); g.tp(100, -3); g.mi.prompt(g.p).run(); assert.equal(g.mi.active.id, 'yaris'); assert.equal(g.mi.prompt(g.p), null); g.step(3.2); assert.equal(g.mi.prompt(g.p), null); g.step(4); assert.equal(g.mi.prompt(g.p).text, 'Baştan başla'); g.mi.prompt(g.p).run(); g.step(0.1); assert.equal(g.mi.active.phase, 'count'); g.tp(20, 0); assert.equal(g.mi.prompt(g.p), null);
   g.mi.abort(); g.tp(300, -300); assert.equal(g.mi.prompt(g.p), null);
 });
@@ -207,6 +207,6 @@ test('kısa ışınlanma da yarışı ve teslimatı bozar: işaretle kestirme yo
   g.tp(0, -40); g.mi.start('teslimat'); g.step(0.1); assert.equal(g.mi.active.phase, 'run'); const s = g.mi.active.run.plan.stops[0]; g.tp(s.x, s.z); assert.equal(g.mi.active, null); assert.equal(g.last('mission').state, 'fail'); assert.equal(g.store.data.money, m0);
 });
 test('sıradaki alım: önce yeni bir bisiklet; para yetince dükkâna yollar, dükkân görülünce ısrar etmez', () => {
-  const g = setup(), first = SHOPPING[0].id; assert.equal(byId[first].slot, 'bike'); assert.deepEqual([g.mi.nextBuy.id, g.mi.nextBuy.ok], [first, false]); g.step(0.1); assert.notEqual(g.mi.nextGoal.kind, 'shop'); assert.match(g.mi.hud().note, /kaldı/);
+  const g = setup(), first = SHOPPING[0].id; assert.equal(byId[first].slot, 'bike'); assert.deepEqual([g.mi.nextBuy.id, g.mi.nextBuy.ok], [first, false]); g.step(0.1); assert.notEqual(g.mi.nextGoal.kind, 'shop'); assert.match(g.mi.hud().sub, /kaldı/);
   g.store.money(byId[first].price); g.store.xp(60000); g.step(6.2); g.step(0.1); assert.equal(g.mi.nextGoal.kind, 'shop'); g.bus.emit('ui-open', { screen: 'shop' }); g.step(12.2); assert.notEqual(g.mi.nextGoal.kind, 'shop'); g.store.buy(first); assert.equal(g.mi.nextBuy.id, SHOPPING[1].id);
 });

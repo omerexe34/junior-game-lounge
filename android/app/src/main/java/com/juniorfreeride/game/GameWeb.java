@@ -60,13 +60,16 @@ final class GameWeb extends WebView {
         s.setAllowContentAccess(false);
         s.setGeolocationEnabled(false);
 
-        // Oyunda sayfa davranışı istenmez: kaydırma çubuğu, sekme, uzun basınca metin seçme
+        // Oyunda sayfa davranışı istenmez: kaydırma çubuğu, sekme, uzun basınca metin seçme (kayıt kodunun yazıldığı kutu dışında)
         setVerticalScrollBarEnabled(false);
         setHorizontalScrollBarEnabled(false);
         setOverScrollMode(OVER_SCROLL_NEVER);
         setHapticFeedbackEnabled(false);
         setOnLongClickListener(new OnLongClickListener() {
-            @Override public boolean onLongClick(View v) { return true; }
+            @Override public boolean onLongClick(View v) {
+                HitTestResult hit = getHitTestResult();
+                return hit == null || hit.getType() != HitTestResult.EDIT_TEXT_TYPE;
+            }
         });
         setFocusableInTouchMode(true);
         if (Build.VERSION.SDK_INT >= 26) {

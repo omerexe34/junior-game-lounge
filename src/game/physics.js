@@ -338,6 +338,8 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
 
   return {
     player: P, place, respawn, crash, dismount, clearSafe: () => { safe.length = 0; },
+    /** Doldurulan zıplamayı boşa bırakır (araya ekran girdi). */
+    letGo: () => { jumpHeld = false; P.charge = 0; },
     matrix: (m = new Matrix4()) => m.compose(P.pos, P.quat, v3.set(1, 1, 1)),
     /** dt'yi alt adımlara bölerek ilerletir. */
     step(dt, input, camYaw = 0) {

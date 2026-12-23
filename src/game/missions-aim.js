@@ -5,6 +5,12 @@
  */
 const UP = 5, HARD = 45, STAY = 1.5, AGAIN = 2; // bir metre yokuş ve bir zorluk basamağı kaç metre yol sayılır; yenisi ancak bu kadar iyiyse seçilir; bakma aralığı (sn)
 
+/** Takip kamerası q'nun ({x, y, z, yaw}) arkasında kaç metre açık yer bulur? VIEW kadarı yetmezse kamera tepeye kalkar, yol görünmez. */
+export const VIEW = 2.2;
+export function viewRoom(ground, q, max = 4.5) {
+  const pit = 0.3; return ground.ray ? ground.ray(q.x, q.y + 1.2, q.z, -Math.sin(q.yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(q.yaw) * Math.cos(pit), max + 0.35, 0.16) - 0.3 : max;
+}
+
 /**
  * Kalkışın gerisinde hız alınacak yer: en çok want metre geriye, engel ya da basamak çıkana dek.
  * Duvar, aynı noktaya daha yukarıdan bakılınca çıkan ikinci yüzeyden anlaşılır.
@@ -16,7 +22,9 @@ export function runUp(ground, from, want = 16) {
     const p = at(d); if (!clear(p.x, p.z) || !clear(p.x + fz * 0.6, p.z - fx * 0.6) || !clear(p.x - fz * 0.6, p.z + fx * 0.6)) break;
     ground.collide?.(p.x, p.z, 0.35, y + 0.4, y + 1.5, hit); if (hit.hit) break; y = p.y = ground.height(p.x, p.z, y + 1); way.push(p);
   }
-  return way[Math.max(0, way.length - (way.length > want * 2 ? 1 : 4))]; // engelin dibinde değil, bir buçuk metre önünde dur
+  const i = Math.max(0, way.length - (way.length > want * 2 ? 1 : 4)); // engelin dibinde değil, bir buçuk metre önünde dur
+  for (let k = i; k >= 0 && k > i - 7; k--) if (viewRoom(ground, way[k]) >= VIEW) return way[k];
+  return way[i];
 }
 
 export function createAim({ transfers, ground }) {

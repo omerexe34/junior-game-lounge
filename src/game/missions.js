@@ -13,6 +13,7 @@ const RUNS = { race: raceRun, zone: zoneRun, delivery: deliveryRun, transfer: tr
 const CHAIN_TIME = 25, off = () => {};
 const PATIENCE = { here: 45, there: 150 }, SEEN = 1.2, TAKE = { t: 6, far: 34 }; // öğretici: yerinde / uzakta yapılan adım bu kadar bekler (sn); yapılmış adım da bu kadar görünür; bu kadar sonra ve uzaktaysa "Beni oraya götür" çıkar
 const ARRIVED = 6; // bir yere yeni gelen (başlangıç, servis) oradaki kapının düğmesini bu kadar saniye görmez
+const HOLD = 0.7; // istem, koşulu bozulunca bu kadar saniye daha basılabilir kalır
 const BORED = { near: 14, age: 170, rest: 300, lift: 170 }; // öneri: yanında ya da yolunda bu kadar oyalanınca (sn) sırasını savar; lift: servisle çıkmanın bedeli (m)
 const VISIT = { shop: 2.2, delivery: 3, race: 4.5, zone: 5.5 }; // hedefin önünden geçerken yardımın indiği hız (m/s)
 const NO_MARKERS = { gates: off, target: off, transferDone: off, simitGone: off, burst: off, update: off }, NO_GHOST = { load: off, hide: off, update: off };
@@ -157,7 +158,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
 
   /* ---- Kilometre taşları ---- */
   function check() {
-    count(); for (const m of goals) if (!D.done[m.id] && m.value(D, tally) >= m.goal) { D.done[m.id] = 1; pay(m.money, m.xp, m.name); bus.emit('milestone', { id: m.id, name: m.name, desc: m.desc, reward: m.money }); say(m.name, `${m.desc} +${lira(m.money)}`, 'good'); }
+    count(); for (const m of goals) if (!D.done[m.id] && m.value(D, tally) >= m.goal) { D.done[m.id] = 1; pay(m.money, m.xp, m.name); bus.emit('milestone', { id: m.id, name: m.name, desc: m.desc, reward: m.money }); say(m.name, `${m.won} +${lira(m.money)}`, 'good'); }
   }
 
   /* ---- Öğretici ---- */
@@ -195,7 +196,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     return { id: it.id, name: it.name, ok: c.ok, note: c.ok ? `${it.name} artık cebine göre` : c.code === 'money' || it.price > D.money ? `${it.name} için ${lira(it.price - D.money)} kaldı` : `${it.name} ${it.level}. seviyede açılır` };
   }
   function pickGoal(p) {
-    const P = p.pos, G = { title: 'Sıradaki hedef', sub: '', x: null, y: null, z: null, id: null, kind: null }; let best = 1e9;
+    const P = p.pos, G = { sub: '', x: null, y: null, z: null, id: null, kind: null }; let best = 1e9;
     const way = (o, it) => Math.hypot(it.x - o.x, it.z - o.z) + 2.5 * Math.max(0, it.y - o.y);
     function offer(it, cost, sub) {
       if ((rested.get(it.id) || 0) > time) return; let d = way(P, it); if (it.y - P.y > 18) for (const q of W.stops) d = Math.min(d, BORED.lift + way(q, it)); cost += d; // yokuşu servis çıkar
@@ -222,8 +223,8 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     if (it.kind === 'race') { spot(it, 7, `${it.name}: yarışa gir`, () => start(it.id), 1, true); spotsNear.at(-1).race = it.id; spotsNear.at(-1).again = { text: 'Baştan başla', run: () => { if (run) close(); start(it.id); } }; }
     if (it.kind === 'zone') spot(it, Math.min(9, it.src.r), `${it.name}: 60 saniye başlat`, () => start(it.id), 2, true);
   }
-  function prompt(p) {
-    if (!p || p.mode === 'crash' || (p.airborne ?? !p.grounded) || Math.abs(p.speed) > 9) return null; const busy = run && !run.free, P = p.pos, learning = step(); let b = null, bd = 1e9;
+  function atHand(p) {
+    if ((p.airborne ?? !p.grounded) || Math.abs(p.speed) > 9) return null; const busy = run && !run.free, P = p.pos, learning = step(); let b = null, bd = 1e9;
     if (learning?.at && !run && seenT > TAKE.t && learning.p(C) < 1) { const at = spotOf(learning); if (at && flat(at, P) > TAKE.far) return take; }
     for (const s of spotsNear) {
       if (s.work && learning || s.door && fresh > 0 && flat(s, came) < s.r + 2) continue; // öğreticideyken yalnız dükkân, garaj, servis
@@ -233,14 +234,22 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     return b && (busy ? b.again : b.stop && lift && lift !== b.stop ? liftOut : b.out);
   }
 
+  /** Son istem, oyuncu havalansa ya da yanından geçse de bir an daha durur: parmak düğmeye yetişsin. */
+  const H = { s: null, t: 0, run: null, x: 0, z: 0 };
+  function prompt(p) {
+    if (!p || p.mode === 'crash') return H.s = null; const s = atHand(p), P = p.pos;
+    if (s) { H.s = s; H.t = time; H.run = run; H.x = P.x; H.z = P.z; return s; }
+    return H.s && H.run === run && time - H.t < HOLD && Math.hypot(P.x - H.x, P.z - H.z) < 12 ? H.s : H.s = null;
+  }
+
   /* ---- Gösterge ---- */
   const words = s => { const t = !isTouch ? s.text : D.settings.controls === 'klasik' && s.padText || s.touchText; return isTouch && D.settings.hand === 'sol' ? t.replace('ol başparmağınla', 'ağ başparmağınla') : t; };
-  const O = { title: '', sub: '', note: '', step: '', time: null, progress: null, x: null, y: null, z: null, kind: '' };
+  const O = { title: '', sub: '', step: '', time: null, progress: null, x: null, y: null, z: null, kind: '' };
   function hud() {
     if (run) { O.kind = run.item.kind; run.hud(O); return O; }
     const s = step(); O.time = O.progress = null;
     if (s) { const at = spotOf(s); O.kind = 'tutorial'; O.step = `${(D.done.tutorial || 0) + 1}/${TUTORIAL.length}`; O.title = s.title; O.sub = words(s); O.progress = Math.min(1, s.p(C)); O.x = at ? at.x : null; O.y = at ? at.y : null; O.z = at ? at.z : null; return O; }
-    if (!goal) return null; O.kind = 'goal'; O.step = ''; O.title = goal.title; O.sub = goal.sub; O.note = goal.kind === 'shop' ? '' : note; O.x = goal.x; O.y = goal.y; O.z = goal.z; return O;
+    if (!goal) return null; O.kind = 'goal'; O.step = ''; const shop = goal.kind === 'shop'; O.title = shop ? 'Dükkâna uğra' : goal.sub; O.sub = shop ? goal.sub : note || 'Sıradaki hedef'; O.x = goal.x; O.y = goal.y; O.z = goal.z; return O;
   }
   let B = [], note = '';
   function buildBlips() {

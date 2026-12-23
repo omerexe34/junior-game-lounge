@@ -3,7 +3,7 @@
  *
  * Kabuk -> oyun, window.JFHost:   back() oyun işledi mi · pause() · resume() · insets(üst, sağ, alt, sol) CSS pikseli · sound(açık mı)
  * Oyun -> kabuk, window.JFNative: buzz(ms) exit() version() insets() playing(açık) fps(kip) ready() otherMusic() updateWebView()
- *                                 save(json, damga) load() saved()
+ *                                 save(json, damga) load() saved() copy(yazı) paste()
  *
  * Kayıt yedeği: WebView'in deposu temizlenebilir, uygulama aniden kapatılırsa son yazılanı da kaybedebilir. Kayıt bu yüzden kabuğun kendi
  * deposuna da yazılır; açılışta hangisi yeniyse o kullanılır. Geri yükleme bu dosya içe aktarılırken, yani oyun kaydını okumadan önce olur.
@@ -47,7 +47,7 @@ const restored = restoreSave(), backup = createBackup();
 // sesi açmayı dener (tarayıcılar böyle ister); kabuk susturmuşken bu deneme boşa düşer, görüşmenin üstüne ses binmez.
 const contexts = new Set(), AC = globalThis.AudioContext; let hushed = false;
 if (N && AC) globalThis.AudioContext = class extends AC {
-  constructor(...a) { super(...a); contexts.add(this); }
+  constructor(...a) { super(...a); contexts.add(this); this.addEventListener('statechange', () => { if (hushed && this.state === 'running') this.suspend().catch(() => {}); }); } // önceden istenmiş açılma geç gelebilir
   resume() { return hushed ? Promise.resolve() : super.resume(); }
 };
 
@@ -92,6 +92,8 @@ export function createNative({ onBack = () => false, onPause = () => {}, onResum
     fps(mode) { if (mode && mode !== fps) call('fps', fps = String(mode)); },
     /** Arkada başka bir uygulama müzik çalıyor mu? Çalıyorsa oyunun müziği susmalı. */
     get otherMusic() { return !!call('otherMusic'); },
+    /** Telefonun panosu (yalnız uygulamada): copy başardı mı, paste panodaki yazı. */
+    copy: text => call('copy', text) === true, paste: () => String(call('paste') || ''),
   };
 
   // Hangi ekranın açık olduğu arayüz kökünden okunur (boş: sürüş). Kabuk sürerken ekranı açık tutar, kenardan geri kaydırmayı kapatır.

@@ -60,7 +60,7 @@ export const upper = s => String(s).toLocaleUpperCase('tr-TR');
 export const dist = m => m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(m) + ' m';
 export function clock(t) {
   if (t == null || !isFinite(t)) return '--';
-  t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60;
+  t = Math.round(Math.max(0, t) * 10) / 10; const m = Math.floor(t / 60), s = t - m * 60; // önce yuvarlanır: 59,97 sn '1:00,0' yazılır
   return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1).replace('.', ',');
 }
 export const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;

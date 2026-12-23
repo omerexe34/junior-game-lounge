@@ -52,14 +52,16 @@ export function createInput(canvas, onAction) {
 
   // --- Oyun kolu ---
   // getGamepads her çağrıda yeni dizi üretir: kol takılana dek saniyede bir bakılır.
-  let padSeen = false, padT = 0, stickT = 0; const padPrev = [];
+  let padSeen = false, padT = 0, stickT = 0; const padPrev = [], rested = [];
   addEventListener('gamepadconnected', () => { padSeen = true; });
   function gamepad(dt) {
     if (!navigator.getGamepads || (!padSeen && (padT -= dt) > 0)) return null;
     padT = 1; const list = navigator.getGamepads();
     for (let i = 0; i < list.length; i++) if (list[i]?.connected) { padSeen = true; return list[i]; }
-    padSeen = false; padPrev.length = 0; return null;
+    padSeen = false; padPrev.length = rested.length = 0; return null;
   }
+  /** Çubuk ekseni. Ortada hiç görülmeyen eksen sayılmaz: kendini kol diye tanıtan aygıtlar sürekli uç değer yollayabilir. */
+  const stick = (gp, i) => { const v = gp.axes[i] || 0; if (Math.abs(v) < 0.3) rested[i] = true; return rested[i] ? dead(v) : 0; };
   function tap(code) {
     const to = document.activeElement || document.body || window;
     for (const t of ['keydown', 'keyup']) to.dispatchEvent(new KeyboardEvent(t, { code, key: code, bubbles: true, cancelable: true }));
@@ -93,7 +95,7 @@ export function createInput(canvas, onAction) {
     for (let i = 0; i < TRICK_KEYS.length; i++) if (keys.has(TRICK_KEYS[i][0])) trick = TRICK_KEYS[i][1];
     const gp = gamepad(dt);
     if (gp) {
-      const B = gp.buttons, down = i => !!B[i]?.pressed, ax = dead(gp.axes[0] || 0), ay = dead(gp.axes[1] || 0), alt = down(5);
+      const B = gp.buttons, down = i => !!B[i]?.pressed, ax = stick(gp, 0), ay = stick(gp, 1), alt = down(5);
       steer -= ax; pitch += ay; moveY -= ay; pedal ||= B[7]?.value > 0.2; brake = Math.max(brake, B[6]?.value || 0);
       jump ||= down(0); manual ||= down(4) && !airborne; press ||= alt && !airborne;
       if (airborne) {
@@ -101,7 +103,7 @@ export function createInput(canvas, onAction) {
         if (down(1)) trick = alt ? 'cancan' : 'barspin';
         if (down(3)) trick = alt ? 'tabletop' : 'superman';
       }
-      input.addLook(dead(gp.axes[2] || 0) * dt * 900, dead(gp.axes[3] || 0) * dt * 600);
+      input.addLook(stick(gp, 2) * dt * 900, stick(gp, 3) * dt * 600);
       padEdges(gp, airborne); if (!on) menuStick(ax, ay, dt);
     }
     if (!on) {

@@ -1,5 +1,7 @@
 package com.juniorfreeride.game;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -35,6 +37,7 @@ final class Bridge {
     private final Host host;
     private final SharedPreferences prefs;
     private final Vibrator vibrator;
+    private final ClipboardManager clipboard;
     private final String version;
     /** Sayfa her çağrının dönmesini bekler; titreşim servisine giden yol bu yüzden ayrı iş parçacığında yürür, kare gecikmez. */
     private final ExecutorService buzzer = Executors.newSingleThreadExecutor();
@@ -45,6 +48,7 @@ final class Bridge {
         Vibrator v = (Vibrator) context.getSystemService(Context.VIBRATOR_SERVICE);
         vibrator = v != null && v.hasVibrator() ? v : null;
         version = versionName(context);
+        clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE); // eski Android'de yalnız ana iş parçacığında kurulabilir
     }
 
     private static String versionName(Context context) {
@@ -95,6 +99,22 @@ final class Bridge {
     @JavascriptInterface public boolean otherMusic() { return host.otherMusic(); }
 
     @JavascriptInterface public void updateWebView() { host.onUpdateWebView(); }
+
+    // --- Kayıt taşıma: kod panodan gider gelir. Sayfanın kendi pano izni WebView sürümüne göre değişir, bu değişmez. ---
+
+    @JavascriptInterface public boolean copy(String text) {
+        try { clipboard.setPrimaryClip(ClipData.newPlainText("Junior Freeride", text)); return true; }
+        catch (RuntimeException e) { return false; } // pano kapalı
+    }
+
+    /** Panodaki yazı, yoksa boş. Yalnız oyuncu "Yapıştır"a basınca okunur. */
+    @JavascriptInterface public String paste() {
+        try {
+            ClipData clip = clipboard.getPrimaryClip();
+            CharSequence text = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).getText();
+            return text == null ? "" : text.toString();
+        } catch (RuntimeException e) { return ""; }
+    }
 
     // --- Kayıt yedeği. Damga (an) hangi kopyanın daha yeni olduğunu söyler; sayı olarak değil metin olarak taşınır. ---
 

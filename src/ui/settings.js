@@ -122,10 +122,12 @@ export function createSettings(ctx) {
     } else if (step === 'emin') {
       put('Bu kayıt yüklensin mi?', `${tl(got.money)}, seviye ${got.level}, ${got.owned.filter(id => byId[id].slot === 'bike').length} bisiklet. Buradaki kaydın yerine geçer.`, h('div.pair', null,
         ctx.btn('btn.red', 'Evet, yükle', () => { ctx.store.adopt(got); moveStep(); ctx.toast({ text: 'Kayıt yüklendi', sub: 'Kaldığın yerden sür', kind: 'good' }); }), no()));
-    } else put('Başka telefona taşı', 'Kopyala, kendine mesajla yolla, öbür telefonda burada yapıştır.', h('div.pair', null, ctx.btn('btn', 'Kopyala', copySave), ctx.btn('btn', 'Yapıştır', () => moveStep('yapistir'))));
+    } else put('Başka telefona taşı', 'Kopyala, kendine mesajla yolla, öbür telefonda burada yapıştır.', h('div.pair', null, ctx.btn('btn', 'Kopyala', copySave), ctx.btn('btn', 'Yapıştır', pasteSave)));
   }
+  /** Uygulamada kod panodan doğrudan okunur. Panoda kod yoksa ve tarayıcıda kutu açılır: oyuncu kendi yapıştırır. */
+  function pasteSave() { const s = readSave(ctx.native?.paste?.() || ''); if (s) moveStep('emin', s); else moveStep('yapistir'); }
   async function copySave() {
-    let ok = true; try { await navigator.clipboard.writeText(packSave(ctx.store.data)); } catch { moveStep('kopya'); try { ok = document.execCommand('copy'); } catch { ok = false; } } // pano kapalıysa kod ekranda durur, elle kopyalanır
+    const code = packSave(ctx.store.data); let ok = true; if (!ctx.native?.copy?.(code)) try { await navigator.clipboard.writeText(code); } catch { moveStep('kopya'); try { ok = document.execCommand('copy'); } catch { ok = false; } } // pano kapalıysa kod ekranda durur, elle kopyalanır
     if (ok) ctx.toast({ text: 'Kayıt kopyalandı', sub: 'Şimdi kendine mesajla yolla', kind: 'good' });
   }
   const resetBox = h('div.set'); let sure = false;
@@ -151,7 +153,7 @@ export function createSettings(ctx) {
     view: h('div.pane.scroll', null, quality, restart, choice('fps', 'Kare hızı', FPS, '30 daha az ısıtır, pili uzun götürür.'), flowRow,
       slider('hour', 'Günün saati', [5, 23, 0.5], hour)),
     audio: h('div.pane.scroll', null, slider('sound', 'Ses', [0, 1, 0.05], pct), slider('music', 'Müzik', [0, 1, 0.05], pct)),
-    save: h('div.pane.scroll', null, moveBox, resetBox, h('div.set', null, h('div.lab', null, h('span', null, 'Sürüm')), version)),
+    save: h('div.pane.scroll', null, !ctx.store.persistent && h('div.set', null, h('div.lab', null, h('span', null, 'Bu tarayıcı kaydını tutmuyor'), h('small', null, 'Sekme kapanınca silinir. Çıkmadan önce kaydını kopyala.'))), moveBox, resetBox, h('div.set', null, h('div.lab', null, h('span', null, 'Sürüm')), version)),
   };
   let tab = 'ride'; const tabs = TABS.map(([id, t, ic]) => ctx.btn('tab', [icon(ic), h('span', null, t)], () => show(id), { role: 'tab' }));
   function show(id) {

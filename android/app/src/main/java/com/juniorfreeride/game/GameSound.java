@@ -41,7 +41,9 @@ final class GameSound implements AudioManager.OnAudioFocusChangeListener {
 
     /** Oyuncu sürüşe döndü: ses bu arada susturulduysa geri aç. Görüşme hâlâ sürüyorsa oyun sessiz oynanır. */
     void wake() {
-        if (silenced) start();
+        if (!silenced) return;
+        focused = false; // kısa kesintide odak hâlâ bizim sayılır; yeniden istenince sistem görüşme sürüyorsa vermez
+        start();
     }
 
     /** Ses şu an açık mı, sayfaya söyler. Sayfa hazır olmadan söylenen boşa gider: başlık ekranı gelince bir daha çağrılır. */
@@ -50,10 +52,9 @@ final class GameSound implements AudioManager.OnAudioFocusChangeListener {
     /** Uygulama arkaya geçti; sayfa kendi sesini gizlenince durdurur. */
     @SuppressWarnings("deprecation")
     void stop() {
-        if (focused) {
-            if (Build.VERSION.SDK_INT >= 26) audio.abandonAudioFocusRequest(request);
-            else audio.abandonAudioFocus(this);
-        }
+        // Verilmemiş istek de sırada bekliyor olabilir (görüşme bitince verilir): arkada kalan oyun odağı almasın
+        if (Build.VERSION.SDK_INT < 26) audio.abandonAudioFocus(this);
+        else if (request != null) audio.abandonAudioFocusRequest(request);
         focused = false;
         stoppedAt = SystemClock.elapsedRealtime();
     }
@@ -69,6 +70,7 @@ final class GameSound implements AudioManager.OnAudioFocusChangeListener {
                 request = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                     .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                     .setOnAudioFocusChangeListener(this)
+                    .setAcceptsDelayedFocusGain(true) // görüşme sürerken istenirse, bitince GAIN gelir
                     .build();
             }
             answer = audio.requestAudioFocus(request);
@@ -80,7 +82,7 @@ final class GameSound implements AudioManager.OnAudioFocusChangeListener {
     }
 
     @Override public void onAudioFocusChange(int change) {
-        if (change == AudioManager.AUDIOFOCUS_GAIN) interrupt(false);
+        if (change == AudioManager.AUDIOFOCUS_GAIN) { focused = true; interrupt(false); }
         else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) interrupt(true); // bitince GAIN gelir
         else if (change == AudioManager.AUDIOFOCUS_LOSS) { focused = false; interrupt(true); } // oyuncu sürüşe dönünce wake()
     }

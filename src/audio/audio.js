@@ -50,7 +50,7 @@ export function createAudio(bus, opts = {}) {
   }
   const api = {
     /** Ağı kurar ama sesi başlatmaz (yükleme sırasında çağrılır: ilk dokunuş kare düşürmesin). */
-    prepare() { if (dead || ctx) return; try { ctx = open(); E = createEngine(ctx, bus, state, load); } catch (e) { console.warn('[ses] kapalı:', e.message); dead = true; ctx = E = null; } },
+    prepare() { if (dead || ctx) return; try { ctx = open(); ctx.onstatechange = () => { if (globalThis.document?.hidden || silent()) rest(); }; E = createEngine(ctx, bus, state, load); } catch (e) { console.warn('[ses] kapalı:', e.message); dead = true; ctx = E = null; } },
     unlock() { api.prepare(); resume(); },
     update(dt, s) { if (bank && !bank.done) bank.step(s.paused ? 7 : 3, s.paused); if (E && ctx.state === 'running') E.update(dt, s); else if (s.view?.cues) s.view.cues.n = 0; },
     setVolume(k, v) { if (!(k in vols)) return; vols[k] = clamp(+v || 0, 0, 1); E?.volume(k); if (silent()) rest(); else resume(); },

@@ -1,7 +1,7 @@
 // Sürüş hissi: gerçek kasabada, tuş girdisiyle. Yeni oyuncunun yaşayacağı durumlar.
 import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
 import { makeWorld, rider, DEFAULT_LOADOUT, PRO_LOADOUT, wrap, clamp, rng } from './feel-world.mjs';
-import { createCamera } from '../src/game/camera.js';
+import { createCamera } from '../src/game/camera.js'; import { VIEW, createAim, viewRoom } from '../src/game/missions-aim.js'; import { behindGate } from '../src/game/missions-modes.js'; import { planGardens } from '../src/world/town-houses.js';
 const { ground, world } = makeWorld(), T = id => world.transfers.find(t => t.id === id);
 /** Tuşların core/input.js'teki karşılığı. */
 const W = { pedal: true, pitch: -1, moveY: 1 }, S = { brake: 1, pitch: 1, moveY: -1 };
@@ -16,6 +16,12 @@ function transfer(id, { lo = DEFAULT_LOADOUT, L = 12, hop = false, air, each, ho
   }); return { land: done, crash: p.mode === 'crash', p, t };
 }
 
+test('ışınlanılan her yerde arkada kameraya yer var ve hiçbir servis durağı avlunun içinde değil', () => {
+  const start = t => { const a = createAim({ transfers: [t], ground }); a.at('transfer', t.from); return a.approach(); }, tight = [];
+  const all = [['başlangıç', world.spawn], ...world.shuttleStops.map(s => [s.id, s]), ...world.races.map(r => [r.id, behindGate(r.points[0], ground)]), ...world.scoreZones.map(z => [z.id, { ...z, yaw: z.yaw || 0 }]), ...world.transfers.map(t => [t.id, start(t)])];
+  for (const [id, q] of all) { const r = viewRoom(ground, q); if (r < VIEW) tight.push(id + ' ' + r.toFixed(1)); } assert.deepEqual(tight, [], 'kamera tepeye kalkar, yol görünmez');
+  for (const s of world.shuttleStops) for (const g of planGardens()) assert.ok(Math.abs(s.x - g.x) > g.w / 2 + 0.5 || Math.abs(s.z - g.z) > g.d / 2 + 0.5, s.id + ' avluda');
+});
 test('başlangıç bisikletiyle kasaba transferleri durarak kalkıp yalnız tuşlarla geçilir', () => {
   for (const id of ['muezzin', 'hasan', 'damdan', 'bacanak', 'dirsek', 'terzi', 'liman', 'firin', 'balikhane', 'mezat']) { const r = transfer(id, { L: 7.5 }); assert.ok(r.land && !r.crash, `${id}: ${r.crash ? 'kaza' : 'inmedi'}`); }
 });

@@ -42,6 +42,7 @@ function mock({ backup, insets, old, noWebgl, chrome88, music = false }) {
     ready: () => log('ready'), playing: on => log('playing', on), fps: mode => log('fps', mode),
     otherMusic: () => window.shell.music, updateWebView: () => log('updateWebView'),
     load: () => read()[0], saved: () => read()[1],
+    copy: text => { sessionStorage.setItem('pano', text); return true; }, paste: () => sessionStorage.getItem('pano') || '',
     save: (json, stamp) => { log('save'); sessionStorage.setItem('kabuk', JSON.stringify([json, stamp])); },
   };
   Object.defineProperty(window, 'JFNative', { value: JFNative });
@@ -135,7 +136,11 @@ const PARTS = {
   },
 
   async geri() {
-    const a = await launch(); await a.booted();
+    // Yüklenirken pencere değişir (dönen tablet, bölünmüş ekran): oyun son ölçüyle açılır
+    const a = await launch(); await a.page.waitForFunction(() => performance.getEntriesByType('mark').some(m => m.name > 'jf:yukle 0.3' && m.name.startsWith('jf:yukle')), null, { timeout: 60000 });
+    await a.page.setViewportSize({ width: 600, height: 390 }); await a.booted();
+    const size = await a.ev(() => { const c = __game.renderer.domElement; return [c.clientWidth / c.clientHeight, c.width / c.height, __game.camera.aspect].map(v => v.toFixed(2)).join(); });
+    check(size === '1.54,1.54,1.54', 'yüklenirken değişen ekran: resim doğru ölçüde', size); await a.page.setViewportSize(PHONE.viewport); await a.page.waitForTimeout(400);
     check(await a.back() === false, 'başlıkta geri: uygulama küçülür');
     check(await a.screen() === 'title', 'başlık yerinde kaldı');
     await a.ev(() => __game.ui.open('settings'));
@@ -144,6 +149,13 @@ const PARTS = {
     await a.play();
     check(await a.back() && await a.screen() === 'pause', 'sürerken geri: mola', await a.screen());
     check(await a.back() && await a.screen() === null, 'molada geri: sürüşe döner', await a.screen());
+
+    // Zıpla basılıyken mola: parmak molada kalkar, dönüşte bisiklet kendiliğinden zıplamaz
+    const hops = await a.ev(() => {
+      const g = __game, T = g.input.touch, run = n => { for (let i = 0; i < n; i++) g.frame(1 / 60); }; let n = 0; g.bus.on('jump', () => n++); g.missions.skipTutorial(); run(60);
+      T.jump = true; run(20); const full = g.P.charge; g.ui.open('pause'); run(3); T.jump = false; g.ui.close(); run(30); return [full > 0.3, n].join();
+    });
+    check(hops === 'true,0', 'molada bırakılan Zıpla boşa gider', hops);
 
     for (const name of ['settings', 'quick', 'shop', 'garage', 'map', 'missions']) {
       await a.ev(n => { __game.ui.open('pause'); __game.ui.open(n); __game.frame(1 / 60); }, name);
@@ -209,7 +221,12 @@ const PARTS = {
     await a.reload();
     check(await money() === want, 'yarım kalmış kayıt yedekle onarıldı', await money());
 
+    // Kayıt taşıma: kod panoya gider, yeni kurulan uygulamada tek dokunuşla okunur
+    const press = (p, name) => p.page.locator('.screen button', { hasText: name }).first().tap(), saves = p => p.ev(() => { __game.ui.open('settings'); [...document.querySelectorAll('.tab')].find(b => /Kayıt/.test(b.textContent)).click(); });
+    await saves(a); await press(a, 'Kopyala'); const code = await a.ev(() => JFNative.paste()); check(/^JF1\./.test(code), 'Kopyala: kod telefonun panosunda', code.slice(0, 12));
     const backup = await a.ev(() => [JFNative.load(), JFNative.saved()]); await a.close();
+    const c = await launch(); await c.booted(); await saves(c); await press(c, 'Yapıştır'); check(await c.ev(() => !!document.querySelector('.kod')), 'panoda kod yoksa kutu açılır'); await press(c, 'Vazgeç');
+    await c.ev(t => { JFNative.copy('Kaydım: ' + t); }, code); await press(c, 'Yapıştır'); await press(c, 'Evet, yükle'); check(await c.ev(() => __game.store.data.money) === want, 'panodaki kod tek dokunuşla yüklendi', await c.ev(() => __game.store.data.money)); await c.close();
     const b = await launch({ backup }); await b.booted();
     check(await b.ev(() => __game.store.data.money) === want, 'yeni telefon (Android yedeği): kayıt geldi');
     check(b.asked.length === 1, 'tek istek', b.asked);

@@ -37,7 +37,7 @@ Android 7 ya da daha yeni, en az 3 GB bellekli bir telefon önerilir. Kurmak be�
 | Titreşim yok | Oyunda **Ayarlar > Kontroller > Titreşim**. Açıksa telefonun kendi ses ve titreşim ayarlarında medya titreşimine bak. |
 | Kaydı baştan başlatmak | **Ayarlar > Kayıt > Sıfırla**. Uygulamayı kaldırmak da kaydı siler. |
 
-**Telefon değiştirirken** ya da tarayıcıdaki kaydını uygulamaya taşırken: **Ayarlar > Kayıt > Kopyala**, kodu kendine yolla, öbür telefonda aynı yerde **Yapıştır**. Google yedeklemesi açıksa Android kaydı kendi de taşıyabilir ama buna güvenme.
+**Telefon değiştirirken** ya da tarayıcıdaki kaydını uygulamaya taşırken: **Ayarlar > Kayıt > Kopyala**, kodu kendine yolla, öbür telefonda mesajı kopyalayıp aynı yerde **Yapıştır** (uygulama kodu panodan kendi okur). Google yedeklemesi açıksa Android kaydı kendi de taşıyabilir ama buna güvenme.
 
 ## 3. Google Play'e koymak
 
@@ -131,7 +131,7 @@ Tek `Activity`, içinde tek bir WebView. Üçüncü taraf kitaplık yok; Java 8 
 | `GameWeb` | WebView ayarları, sayfayı `assets/www/` içinden verme |
 | `Bridge` | `window.JFNative`: titreşim, çıkış, sürüm, kayıt yedeği |
 | `GameWindow` | Tam ekran, çentik payı, yenileme hızı, ekranı açık tutma, kenar hareketleri, sistemin oyun kipi |
-| `GameSound` | Ses odağı |
+| `GameSound` | Ses odağı: başka müzik çalıyorsa oyununki susar; telefon çalınca ses kapanır, görüşme bitince açılır |
 | `Notice` | Sayfa hiç açılamazsa görünen ekran |
 
 - **Adres.** Sayfa `https://appassets.androidplatform.net/` kökeninden açılır: Google'ın uygulama içi içerik için ayırdığı, gerçek bir siteye gitmeyen ad. `file://` olsaydı depolama ve bazı web işlevleri kısıtlanırdı. **Bu adresi değiştirme:** oyunun WebView'deki kaydı ona bağlıdır.

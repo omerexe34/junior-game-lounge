@@ -1,6 +1,7 @@
 import { clamp, rng, sat } from '../core/math.js';
 import { MEDALS, RACE_PAY, ZONE_PAY, medalPay, raceMedal, raceScale, zoneMedal, planDelivery, deliveryPay, SIMIT_PER_PACK } from './missions-econ.js';
 import { createRecorder, decodeGhost } from './missions-ghost.js';
+import { VIEW, viewRoom } from './missions-aim.js';
 
 /**
  * Görev türleri. Her fabrika ortak arayüzlü bir "koşu" döndürür:
@@ -14,8 +15,15 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const along = (g, x, z) => (x - g.x) * Math.sin(g.yaw) + (z - g.z) * Math.cos(g.yaw);
 const side = (g, x, z) => (x - g.x) * Math.cos(g.yaw) - (z - g.z) * Math.sin(g.yaw);
 
-/** Başlangıç çizgisinin gerisinde düzgün bir bekleme yeri. */
-export function behindGate(g, ground) { for (const d of [3, 2, 1]) { const x = g.x - Math.sin(g.yaw) * d, z = g.z - Math.cos(g.yaw) * d, y = ground.height(x, z, g.y + 1); if (Math.abs(y - g.y) < 0.3 + d * 0.35 && !ground.inside(x, y + 1, z)) return { x, y, z, yaw: g.yaw }; } return { x: g.x, y: g.y, z: g.z, yaw: g.yaw }; }
+/** Başlangıç çizgisinin gerisinde düzgün bir bekleme yeri: zemini düz, arkasında kameraya yer var (yoksa en çok yer olanı). */
+export function behindGate(g, ground) {
+  let best = { x: g.x, y: g.y, z: g.z, yaw: g.yaw }, room = -1;
+  for (const d of [3, 2, 1, 0.5]) {
+    const x = g.x - Math.sin(g.yaw) * d, z = g.z - Math.cos(g.yaw) * d, y = ground.height(x, z, g.y + 1); if (Math.abs(y - g.y) >= 0.3 + d * 0.35 || ground.inside(x, y + 1, z)) continue;
+    const q = { x, y, z, yaw: g.yaw }, r = viewRoom(ground, q); if (r >= VIEW) return q; if (r > room) { room = r; best = q; }
+  }
+  return best;
+}
 
 /* ---------------- Yarış ---------------- */
 const COUNT = 3, SKIP = { kolay: 2, normal: 3, pro: 5 }; // atlanan kapı başına ceza (sn): kısayol hiçbir düzeyde altın getirmez
@@ -72,7 +80,7 @@ export function raceRun(ctx, item) {
       if (phase === 'goto') { if (inPlace(p)) { phase = 'count'; count = COUNT; t = clock = 0; i = aim = 1; splits = [0]; delta = null; skipped = 0; warned = false; bus.emit('countdown', { n: COUNT }); } }
       else if (phase === 'count') {
         if (!inPlace(p)) { phase = 'goto'; ctx.say('Erken çıkış', 'Takın arkasına dön, geri sayım yeniden başlar', 'bad'); }
-        else { const c = Math.ceil(count); count -= dt; if (count <= 0) { phase = 'run'; rec.start(q, p.yaw); ghost.load(old ? decodeGhost(old) : null); markers.gates(P, 1); bus.emit('countdown', { n: 0 }); ctx.say('Bas!', best != null ? 'Rekorun hayaletini yakala' : null, 'good'); } else if (Math.ceil(count) < c) bus.emit('countdown', { n: Math.ceil(count) }); }
+        else { const c = Math.ceil(count); count -= dt; if (count <= 0) { phase = 'run'; rec.start(q, p.yaw); ghost.load(old ? decodeGhost(old) : null); markers.gates(P, 1); bus.emit('countdown', { n: 0 }); if (best != null) ctx.say('Hayalet önünde', 'Rekorunu yakala', 'good'); } else if (Math.ceil(count) < c) bus.emit('countdown', { n: Math.ceil(count) }); }
       } else {
         t += dt; clock += dt; rec.step(dt, q, p.yaw); ghost.update(clock, dt, p); if (t > limit) return ctx.fail('Süre doldu');
         if (!onBike) { last.x = q.x; last.y = q.y; last.z = q.z; return; } // kapılar yalnız bisikletle geçilir

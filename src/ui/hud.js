@@ -6,6 +6,7 @@ import { createMinimap } from './minimap.js';
 
 const RING = 2 * Math.PI * 45;
 const LANDING = { perfect: 'Jilet gibi indin', sketchy: 'Ucuz atlattın' };
+const AGAIN = 90000; // ms: aynı mahallenin adı bu süre içinde bir daha yazılmaz
 const SLOW = 95; // ms: yazılar saniyede en çok on kez değişir; göz daha hızlısını okuyamaz, telefon da boşuna boyamaz
 const DIGITS = Array.from({ length: 200 }, (_, i) => String(i)), ANGLES = Array.from({ length: 120 }, (_, i) => `rotate(${i * 3}deg)`);
 const digits = v => DIGITS[v] || String(v), comma = v => (v / 10).toFixed(1).replace('.', ','), percent = v => v + '%', scaleX = v => `scaleX(${v / 100})`;
@@ -51,7 +52,7 @@ export function createHud(ctx) {
   const hintIcon = h('span.hic'), hintText = h('span'), hintBox = h('div.hint', { hidden: true, 'aria-live': 'polite' }, hintIcon, hintText);
   const banners = h('div.banners', { 'aria-live': 'polite' }), topmid = h('div.topmid', null, obj, banners, hintBox), setBusy = toggler(topmid, 'busy'),
     setSwap = toggler(topmid, 'swap');
-  const toasts = h('div.toasts', { 'aria-live': 'polite' }); let aside = 0;
+  const toasts = h('div.toasts', { 'aria-live': 'polite' }), setLow = toggler(toasts, 'low'); let aside = 0;
 
   // --- Kombo ve geri sayım ---
   const cAir = h('span.cair'), setAir = writer(cAir), cItems = h('span.citems'), cPts = h('b'), setPts = writer(cPts), cMul = h('span.cmul'),
@@ -84,7 +85,7 @@ export function createHud(ctx) {
   function fewer() { while (toasts.children.length > roomForToasts()) toasts.lastChild.remove(); }
   /**
    * Üstten inen tabela. Hedef kutusunun yerine geçer, sırayla gösterilir; böylece ekran ortasına inmez.
-   * Mahalle adı en sona kalır, görevdeyken hiç çıkmaz ve yenisi gelince eskisi beklemeden değişir.
+   * Mahalle adı en sona kalır, görevdeyken ve öğreticide hiç çıkmaz, aynısı AGAIN ms içinde yinelenmez, yenisi gelince eskisi beklemeden değişir.
    */
   const queue = []; let bannerT = 0, shown = null, busy = false, empty = true;
   function dropZones() { for (let i = queue.length; i--;) if (queue[i].kind === 'zone') queue.splice(i, 1); if (shown?.kind === 'zone') bannerT = 0; }
@@ -98,7 +99,8 @@ export function createHud(ctx) {
     if (queue.length > 4) queue.pop();
   }
   function nextBanner(now) {
-    if (now < bannerT || !count.hidden || (empty && !queue.length)) return;
+    if (!count.hidden) { if (shown?.kind === 'zone') { shown = null; bannerT = 0; empty = true; setSwap(false); banners.replaceChildren(); } return; }
+    if (now < bannerT || (empty && !queue.length)) return;
     const o = shown = queue.shift() || null; empty = !o; setSwap(!!o); if (!o) { banners.replaceChildren(); return; }
     const time = o.kind === 'zone' ? 2300 : 3000; bannerT = now + time;
     banners.replaceChildren(h('div.banner.' + o.kind, { style: `--t:${time}ms` }, o.over && h('small', null, o.over), h('b', null, o.text),
@@ -171,7 +173,7 @@ export function createHud(ctx) {
     let o = s.objective; const w = ctx.waypoint; if (w && (!o || o.kind === 'goal' || o.kind === 'tutorial')) o = w; showObj(!!o); if (!o) return;
     if (slow) {
       const tut = o.kind === 'tutorial', sub = o === w && !o.sub ? 'Haritada sen koydun' : o.sub;
-      setTitle(o.kind === 'goal' && o.note || o.title || ''); setStep(tut && o.step || ''); setSub(sub || ''); showSub(!!sub);
+      setTitle(o.title || ''); setStep(tut && o.step || ''); setSub(sub || ''); showSub(!!sub);
       showSkip(tut); if (tut) { const sure = now < skipT; setSkip(sure ? 'Hepsini geç?' : 'Geç'); setSure(sure); }
       showTime(o.time != null); if (o.time != null) setTime(Math.round(o.time * 10)); showBar(o.progress != null);
       if (o.progress != null) setBar(Math.round(o.progress * 50) * 2);
@@ -199,20 +201,20 @@ export function createHud(ctx) {
     if (money == null) money = s.money; if (money === s.money) return; const d = s.money - money; money = Math.abs(d) < 3 ? s.money : money + d * 0.4;
   }
 
-  let mode = '', slowT = -1e9, zone0 = null;
+  let mode = '', slowT = -1e9, zone0 = null; const named = new Map();
   return {
     el, toast, banner, resize() { mini.resize(); },
     update(s) {
-      const now = performance.now(), slow = now - slowT >= SLOW; busy = s.objective?.time != null; setBusy(busy);
+      const now = performance.now(), slow = now - slowT >= SLOW; busy = s.objective?.time != null || s.objective?.kind === 'tutorial'; setBusy(busy);
       if (mode !== s.mode) { mode = s.mode; el.dataset.mode = mode || ''; }
       if (slow) {
         slowT = now; setSpeed(Math.round(Math.abs(s.speed || 0))); paintMoney(s); setMoney(Math.round(money || 0)); setLevel(s.level || 1);
         setXp(Math.round((s.xpK || levelProgress(ctx.store.data)) * 100));
         const t = s.trial; showTrial(!!t); setTrying(!!t); if (t) setLeft(Math.max(0, Math.ceil(t.left)));
-        if (s.zone && s.zone !== zone0) { zone0 = s.zone; banner({ kind: 'zone', text: s.zone, sub: 'Rakım ' + Math.max(0, Math.round(s.player.y)) + ' m' }); }
+        if (s.zone && s.zone !== zone0) { zone0 = s.zone; if (!(now - named.get(zone0) < AGAIN)) { if (!busy) named.set(zone0, now); banner({ kind: 'zone', text: s.zone, sub: 'Rakım ' + Math.max(0, Math.round(s.player.y)) + ' m' }); } }
         paintPrompt(s); paintHint(s);
       }
-      if (!ctx.touch) { const c = Math.round((s.charge || 0) * 40); setArc(c); setFull(c >= 39); } else { veilCombo(!!ctx.hints?.overCombo); const a = ctx.hints?.aside || 0; if (a !== aside) { aside = a; toasts.style.right = a ? `calc(${a + 8}px - var(--m))` : ''; fewer(); } }
+      if (!ctx.touch) { const c = Math.round((s.charge || 0) * 40); setArc(c); setFull(c >= 39); } else { veilCombo(!!ctx.hints?.overCombo); const a = ctx.hints?.aside || 0; if (a !== aside) { aside = a; toasts.style.right = a ? `calc(${a + 8}px - var(--m))` : ''; fewer(); } setLow(!!a && busy && !!shown); }
       mini.draw(s, now); paintObjective(s, now, slow); paintCombo(s, now, slow); nextBanner(now);
     },
   };

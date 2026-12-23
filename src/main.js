@@ -96,13 +96,15 @@ async function boot() {
   const curtain = (k, ms) => { veil.style.transition = ms ? `opacity ${ms}ms` : 'none'; veil.style.opacity = k; void veil.offsetWidth; };
   const cut = (fn, ms = 240) => { if (veiled) return; veiled = true; curtain(1, ms * 0.9); setTimeout(() => { fn(); if (undressed && !demo) dress(); cam.snap(P); setTimeout(() => { curtain(0, ms * 0.9); veiled = false; }, 60); }, ms); };
   /** Başlıktan oyuna geçiş. Düğmeye basılır basılmaz perde iner; kendi bisikletini kurma işi perdenin arkasında yapılır. */
+  let warned = store.persistent; // tarayıcının deposu kapalıysa (gizli sekme, engellenmiş çerez) oyuncu bilsin
   function begin() {
     if (veiled) return void setTimeout(begin, 50);
+    if (!warned && !manualStep) { warned = true; setTimeout(() => bus.emit('toast', { text: 'Bu tarayıcı kaydını tutmuyor', sub: 'Çıkmadan önce Ayarlar, Kayıt, Kopyala de', kind: 'bad' }), 1500); }
     const go = () => { endDemo(); playing = true; veiled = false; cam.snap(P); pacer.excuse(1); curtain(0, 450); };
     curtain(1, 0); if (manualStep) return go(); veiled = true; requestAnimationFrame(() => setTimeout(go));
   }
 
-  let showroom = null, playing = false, hitstop = 0, zone = '', ringT = 0, stuckTip = 0; const view = { camera, player: P, time: 0, hour: 17 };
+  let showroom = null, playing = false, hitstop = 0, zone = '', nearZone = '', zoneT = 0, ringT = 0, stuckTip = 0; const view = { camera, player: P, time: 0, hour: 17 };
   const teleport = (x, y, z, yaw, then) => cut(() => { endCrash(); ph.clearSafe(); ph.place(x, y, z, yaw); bus.emit('respawn', { travel: true }); then?.(); });
   function endTry(silent) { if (!trial) return; const b = byId[trial.id]; trial = null; if (!demo) dressSoon(); if (!silent) bus.emit('toast', { text: 'Deneme bitti', sub: b.name + ' dükkânda seni bekliyor', kind: 'info' }); }
   const actions = {
@@ -142,13 +144,13 @@ async function boot() {
   bus.on('bump', d => { cam.kick(sat((d.impact || 0) / 14)); if (d.x !== undefined && d.speed > 3.5) fx.sparks(d.x, d.y + 0.25, d.z, d.nx, d.nz, P.vel.x, 0.4, P.vel.z, Math.round(3 + d.impact * 1.4), 'stone'); });
   bus.on('edge', () => { if (!demo) bus.emit('toast', { text: 'Buradan ötesi yol değil', sub: TOUCH ? 'Geri dön ya da haritadan servise bin' : 'Geri dön ya da M ile servise bin', kind: 'info' }); });
   bus.on('equip', e => { if (e?.slot === 'bike') trial = null; if (!demo) dressSoon(); });
-  bus.on('setting', ({ key, value }) => { if (key === 'sens') input.sens = value; else if (key === 'invert') input.invert = value; else if (key === 'hour') world.env.setHour?.(value); else if (key === 'cam') cam.mode = value; else if (key === 'sound' || key === 'music') audio.setVolume?.(key, value); else if (key === 'fps') { pacer.setMode(value); native.fps?.(value); } else if (key === 'quality') { const q = pickQuality(value, { memo: { level: set0.autoLevel, key: set0.autoKey } }); quality.dpr = q.dpr; quality.px = q.px; pacer.reset(); bus.emit('toast', { text: 'Görüntü ayarı kaydedildi', sub: 'Tamamı sayfa yenilenince uygulanır', kind: 'info' }); } });
+  let ownMusic = false; bus.on('setting', ({ key, value }) => { if (key === 'music') { ownMusic = value > 0; hush(); } if (key === 'sens') input.sens = value; else if (key === 'invert') input.invert = value; else if (key === 'hour') world.env.setHour?.(value); else if (key === 'cam') cam.mode = value; else if (key === 'sound' || key === 'music') audio.setVolume?.(key, value); else if (key === 'fps') { pacer.setMode(value); native.fps?.(value); } else if (key === 'quality') { const q = pickQuality(value, { memo: { level: set0.autoLevel, key: set0.autoKey } }); quality.dpr = q.dpr; quality.px = q.px; quality.auto = false; pacer.reset(); bus.emit('toast', { text: 'Görüntü ayarı kaydedildi', sub: 'Tamamı sayfa yenilenince uygulanır', kind: 'info' }); } });
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.unlock(), { once: true });
 
   /** Kare temposu yükü azaltınca ya da artırınca: 2 tam, 1 az, 0 en az. */
   function setDetail(k) { world.setDetail?.(k); life.setDetail?.(k); fx.setDetail?.(k); }
-  /** Arkada başka bir uygulama müzik çalıyorsa oyunun müziği susar. */
-  const hush = () => audio.otherMusic(native.otherMusic);
+  /** Arkada başka bir uygulama müzik çalıyorsa oyunun müziği susar; oyuncu Müzik ayarına dokunduysa oyununkini istiyordur. */
+  const hush = () => audio.otherMusic(!ownMusic && native.otherMusic);
   /** Bu aygıtta oyun gerçekte nasıl aktı? Kademe yanlış seçildiyse bir dahaki açılış doğrusuyla başlar. */
   function learn() { const v = quality.auto && judge(quality.level, pacer.tally, set0.autoKey); if (v) keepLevel(v.level, v.key); }
   function resize() { renderer.setDrawingBufferSize(innerWidth, innerHeight, pacer.dpr); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); showroom?.resize(innerWidth, innerHeight); wake(); }
@@ -170,7 +172,7 @@ async function boot() {
   const roomScreens = { shop: 1, garage: 1 }; 
 
   function frame(dt) {
-    view.time += dt; view.hour = world.env.hour; const scr = ui.screen, room = roomScreens[scr], paused = !!scr; redress(room); input.enabled = playing && !paused; if (hitstop > 0) { hitstop -= dt; dt *= 0.15; }
+    view.time += dt; view.hour = world.env.hour; const scr = ui.screen, room = roomScreens[scr], paused = !!scr; redress(room); input.enabled = playing && !paused; if (paused && !demo) ph.letGo(); if (hitstop > 0) { hitstop -= dt; dt *= 0.15; }
     const inp = input.update(dt, P.airborne && playing); if (demo) input.lookX = input.lookY = 0;
     if (room) {
       if (!roomReady && (roomWait++ || manualStep)) roomWork(12); // önce ekran görünsün, oda bir kare sonra kurulmaya başlar
@@ -190,7 +192,7 @@ async function boot() {
     if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= dt) <= 0;
     camera.updateMatrixWorld(); if (demo || !paused) life.update(dt, view); if (!asleep) world.update(dt, view); // canlılar kameranın yeni yerine göre seçilir
     cloth.rotation.y = Math.sin(view.time * 3) * 0.25;
-    ringT -= dt; if (ringT <= 0) { ringT = 0.4; keepPrograms(renderer); let z = '', br = 1e9; for (const q of world.zones) { const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z); if (d < q.r && q.r < br) { br = q.r; z = q.name; } } if (z && z !== zone && playing) { zone = z; bus.emit('zone', { name: z }); } }
+    ringT -= dt; if (ringT <= 0) { ringT = 0.4; keepPrograms(renderer); let z = '', br = 1e9; for (const q of world.zones) { const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z); if (d < q.r && q.r < br) { br = q.r; z = q.name; } } if (z !== nearZone) { nearZone = z; zoneT = 0; } else if (z && z !== zone && playing && (zoneT += 0.4) > 1.5) { zone = z; bus.emit('zone', { name: z }); } } // köşeden geçen girmiş sayılmaz
     hud.mode = P.mode; hud.speed = Math.abs(P.speed) * 3.6; hud.grounded = P.grounded; hud.airborne = !!P.airborne; hud.airTime = P.airborne ? P.airTime : 0; hud.combo = tricks.combo; hud.live = tricks.liveText(); hud.money = store.data.money; hud.level = store.data.level; hud.xpK = store.xpK?.() ?? 0; hud.zone = zone; hud.prompt = playing && P.mode !== 'crash' ? missions.prompt(P) : null;
     hud.objective = missions.hud(); hud.way = guide.way(); hud.blips = missions.blips(); hud.charge = P.charge; hud.camYaw = cam.yaw; hud.manual = P.manual; hud.canDismount = P.mode === 'walk' || (P.grounded && Math.abs(P.speed) < 3.5); hud.marker = marker; hud.fps = pacer.fps; hud.trial = trial; hud.hint = assist.hint; hud.stuck = P.stuck;
     hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); audio.update(dt, { player: P, view, paused });
@@ -211,6 +213,7 @@ async function boot() {
   // Son hazırlık: her şey bir kez çizilir, ekran kartı işini bitirir, ekranın yenilenme hızı ölçülür; başlık ekranı takılmadan başlar
   audio.prepare(); await world.ready; renderer.compile(scene, camera); cinema.start(); ph.step(0.016, cinema.input()); cinema.update(0.016); pose(0.016); fx.burst(P.pos, 'dirt', 0.5, P); fx.update(0.016, P, 1); await step(0.97, 'Gölgeler düşüyor');
   world.update(0.016, view); life.update(0.016, view); await life.ready; prewarm(renderer, scene, camera); keepPrograms(renderer); await step(1, 'Son ayarlar'); drain(renderer.getContext()); renderer.render(scene, camera); await pacer.calibrate();
+  refit(); // dünya kurulurken telefon döndüyse olayı dinleyiciden önce geçti
   ui.ready ? ui.ready() : ui.open('title'); $('#loading')?.remove(); bar.done();
   if (renderer.getContext().isContextLost()) canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); // dünya kurulurken kopan bağlamın olayı dinleyiciden önce geçti: aynı toparlanma işlesin
   requestAnimationFrame(loop);

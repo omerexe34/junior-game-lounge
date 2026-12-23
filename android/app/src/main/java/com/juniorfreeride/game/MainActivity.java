@@ -123,7 +123,9 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
     }
 
     @Override protected void onStop() {
-        if (web != null) web.pauseTimers(); // onPause'daki betik çoktan çalıştı
+        // onPause'daki betik çoktan çalıştı. Zamanlayıcılar uygulamadaki bütün sayfalar için birden durur: "Çık"tan hemen sonra yeniden
+        // açılan oyunun sayfası da durmasın diye kapanan ekran bunu yapmaz (sayfası onDestroy'da zaten yok edilir).
+        if (web != null && !isFinishing()) web.pauseTimers();
         super.onStop();
     }
 
