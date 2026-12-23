@@ -2,11 +2,11 @@
 import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** Dosya türleri. Resimler bayt dizisi olarak gömülür. Model paketleri (.bin) base64 yazısı kalır: açılışta çözülmez, ilk gerektiğinde açılır (packs.js). */
+/** Dosya türleri. Resimler bayt dizisidir. Model paketleri (.bin) base64 yazısı kalır: açılışta çözülmez, ilk gerektiğinde açılır (packs.js). Oyunun sayfasında ikisi de betiğin dışında durur (crates). */
 export const LOADERS = { '.css': 'text', '.bin': 'base64', '.webp': 'binary', '.jpg': 'binary', '.png': 'binary' };
 export const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 
@@ -38,6 +38,15 @@ export const workers = minify => ({ name: 'isci', setup(b) {
   b.onLoad({ filter: /.*/, namespace: 'isci' }, async a => ({ loader: 'text', contents: (await build({ entryPoints: [a.path], bundle: true, format: 'iife', minify, write: false, target: 'es2021', legalComments: 'none', logLevel: 'warning' })).outputFiles[0].text }));
 } });
 
+/** Paketler ve resimler sayfada kendi kutularına (src/core/crate.js): .bin içe aktarınca yazıyı veren işlev, resim içe aktarınca bayt dizisi gelir. */
+const crates = into => ({ name: 'kutu', setup(b) {
+  b.onLoad({ filter: /\.(bin|webp|png|jpg)$/ }, a => {
+    const id = a.path.slice(ROOT.length + 1).replace(/[^\w]+/g, '-'), at = f => JSON.stringify(join(ROOT, f)); into.set(id, readFileSync(a.path).toString('base64'));
+    const get = `crate(${JSON.stringify(id)})`, code = `import { crate } from ${at('src/core/crate.js')};\n`;
+    return { loader: 'js', resolveDir: ROOT, contents: LOADERS[extname(a.path)] === 'base64' ? `${code}export default () => ${get};` : `${code}import { fromBase64 } from ${at('src/models/inflate.js')};\nexport default fromBase64(${get});` };
+  });
+} });
+
 /**
  * Kaynakların özeti. Sayfanın başına yazılır; android/app/build.gradle aynı hesabı yapıp kökteki index.html'in eski kalmadığına bakar
  * (dosya tarihleri depodan indirince hep aynı olur). Satır sonları sayılmaz: Windows'ta git onları değiştirebilir.
@@ -50,9 +59,9 @@ export function sourceStamp() {
 }
 
 export async function bundle({ minify = true } = {}) {
-  const r = await build({
+  const boxes = new Map(), r = await build({
     entryPoints: [join(ROOT, 'src/main.js')], absWorkingDir: ROOT, bundle: true, format: 'esm', minify, write: false, target: 'es2021',
-    legalComments: 'none', logLevel: 'warning', loader: LOADERS, plugins: [workers(minify)], define: { __SURUM__: JSON.stringify(VERSION) },
+    legalComments: 'none', logLevel: 'warning', loader: LOADERS, plugins: [workers(minify), crates(boxes)], define: { __SURUM__: JSON.stringify(VERSION) },
   });
   // Betikte Latin-1 dışında tek harf bile kalırsa tarayıcı bütün metni harf başına iki baytla tutar (fazladan 15 MB). esbuild düzenli ifadelere dokunmuyor.
   const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--').replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
@@ -61,7 +70,7 @@ export async function bundle({ minify = true } = {}) {
   const page = readFileSync(join(ROOT, 'src/index.html'), 'utf8');
   if (minify) warnGlyphs(js, css + page);
   return page.replace('<!--ICON-->', () => `<meta name="kaynak" content="${sourceStamp()}">\n${iconTag()}`).replace('<!--CSS-->', () => `<style>\n${fontCss()}\n${css}\n</style>`)
-    .replace('<!--JS-->', () => `<script type="module">\n${js}\n</script>`);
+    .replace('<!--JS-->', () => [...boxes].filter(([id]) => js.includes(id)).sort().map(([id, text]) => `<script type="text/plain" id="${id}">${text}</script>\n`).join('') + `<script type="module">\n${js}\n</script>`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
