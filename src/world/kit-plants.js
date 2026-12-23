@@ -35,11 +35,42 @@ function cypress(S, far, v) {
   const r = rng(71 + v), H = v ? 6.2 : 7.8, w = v ? 0.72 : 0.62; S.brush('#6b5340').tube([[0, -0.3, 0], [0, 1.2, 0]], [0.16, 0.13], 5); const n = 5;
   for (let i = 0; i < n; i++) { const t = i / (n - 1), R = w * (0.72 + 0.5 * Math.sin((0.12 + t * 0.82) * Math.PI)) * (1 - t * 0.62); clump(S, r, r.range(-0.06, 0.06), 0.9 + H * (0.08 + t * 0.72), r.range(-0.06, 0.06), R, H * 0.17, R, { col: i % 2 ? '#3d5a34' : '#36522f', n: far ? 0 : 90, size: 0.62, seed: i + v, sway: 0.03 }); }
 }
-function plane(S, far, v) { // çınar: meydan ağacı
-  const r = rng(91 + v); S.brush('#a99b84', { gloss: 0.05 }).tube([[0, -0.4, 0], [0.05, 0.5, 0], [-0.04, 1.6, 0.04], [0.05, 2.9, 0]], [0.62, 0.42, 0.36, 0.3], far ? 6 : 9); const C = [];
-  for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + r() * 0.4; C.push([Math.cos(a) * 2.3, r.range(4.1, 5.0), Math.sin(a) * 2.3, r.range(1.45, 1.8)]); } C.push([0.2, 5.9, 0.1, 2.1], [0, 4.7, 0, 1.9]);
-  C.forEach(([x, y, z, q], i) => { S.brush('#a99b84'); if (i < 7) S.tube(curve(r, [0, 2.6, 0], [x * 0.8, y - 0.5, z * 0.8], 0.2, 3), [0.22, 0.15, 0.11, 0.06], far ? 4 : 5, false); clump(S, r, x, y, z, q, q * 0.75, q, { col: ['#86a548', '#769640', '#90ab52'][i % 3], n: far ? 0 : 130, size: 0.66, seed: i, sway: 0.025 }); });
+/** Çınarın taç kümeleri: yedisi çevrede, biri tepede, biri ortada. */
+const planeCrown = r => { const C = []; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + r() * 0.4; C.push([Math.cos(a) * 2.3, r.range(4.1, 5.0), Math.sin(a) * 2.3, r.range(1.45, 1.8)]); } C.push([0.2, 5.9, 0.1, 2.1], [0, 4.7, 0, 1.9]); return C; };
+/** Kalın dallar: [tacın hangi kümelerine gider]. Komşu iki küme tek daldan çatallanır. */
+const PLANE_LIMBS = [[0, 1], [2, 3], [4, 5], [6], [7]];
+function plane(S, far, v) { // çınar: meydan ağacı. Yakındaki gövdesi planeTrunk'tır; burada yalnız uzakta onun yerini tutan sade çubuklar vardır
+  const r = rng(91 + v), C = planeCrown(r); if (far) { S.brush('#a89d88', { gloss: 0.05 }).tube([[0, -0.3, 0], [0, 0.7, 0], [0, 2.7, 0]], [0.52, 0.34, 0.33], 6, false); for (const g of PLANE_LIMBS.slice(0, 4)) { const c = C[g[0]], d = C[g[g.length - 1]]; S.tube([[0, 2.2, 0], [(c[0] + d[0]) * 0.36, 3.8, (c[2] + d[2]) * 0.36]], [0.17, 0.09], 3, false); } }
+  C.forEach(([x, y, z, q], i) => clump(S, r, x, y, z, q, q * 0.75, q, { col: ['#86a548', '#769640', '#90ab52'][i % 3], n: far ? 0 : 130, size: 0.66, seed: i, sway: 0.025 }));
 }
+/**
+ * Çınarın yakın gövdesi: kökte yayılan, yukarıda dalların oluklarına ayrılan yivli gövde ile ondan doğan, dışa kıvrılıp çatallanan dallar.
+ * s: ağacın ölçeği (kabuk dokusu gerçek boyunda kalır). Büyük ağaç (s > 1) daha ince yontulur.
+ */
+export function planeTrunk(S, v, s) {
+  const r = rng(91 + v), C = planeCrown(r), old = s > 1, B = S.brush('#ffffff').buf, TEX = 1.7, k = rng(7 + v), roots = [0, 1, 2, 3, 4].map(i => i * 1.2566 + k.range(-0.3, 0.3));
+  const arms = PLANE_LIMBS.map(g => { const E = g.map(i => C[i]), m = [0, 1, 2].map(j => E.reduce((a, c) => a + c[j], 0) / E.length); return { E, a: Math.atan2(m[2], m[0]), top: g[0] === 7 }; }), bump = (a, b, w) => { const d = Math.cos(a - b); return d > 0 ? d ** w : 0; };
+  // gövde: açıya ve yüksekliğe göre yarıçap; normal aynı işlevin eğiminden çıkar
+  const R = (a, y) => { const low = Math.max(0, 1 - Math.max(0, y + 0.1) / 1.1) ** 2.4, high = smooth01((y - 1.3) / 1.4); let f = 0, g = 0; for (const q of roots) f = Math.max(f, bump(a, q, 5)); for (const q of arms) if (!q.top) g = Math.max(g, bump(a, q.a, 4)); return (0.355 + 0.02 * Math.cos(2 * a + y * 1.3) + low * (0.1 + 0.2 * f) + high * (0.2 * g - 0.02)) * (y > 2.8 ? 0.4 : y > 2.65 ? 0.82 : 1); };
+  const mid = y => [0.05 * Math.sin(y * 1.9), 0.04 * Math.sin(y * 1.4 + 1)], P = (a, y) => { const q = R(a, y), [cx, cz] = mid(y); return [cx + Math.cos(a) * q, y, cz + Math.sin(a) * q]; }, Y = old ? [-0.35, 0.02, 0.22, 0.55, 1.1, 1.7, 2.2, 2.6, 2.78, 2.86] : [-0.3, 0.05, 0.5, 1.5, 2.45, 2.75], n = old ? 16 : 8, turns = Math.max(1, Math.round(2.4 * s / TEX)), uv = turns * TEX / 2.4, o = B.p.length / 3;
+  for (const y of Y) for (let i = 0; i <= n; i++) {
+    const a = i / n * Math.PI * 2, p = P(a, y), e = 0.02, u = P(a + e, y), w = P(a - e, y), t = P(a, y + e), b = P(a, y - e), A = [u[0] - w[0], u[1] - w[1], u[2] - w[2]], D = [t[0] - b[0], t[1] - b[1], t[2] - b[2]];
+    S.v(...p, D[1] * A[2] - D[2] * A[1], D[2] * A[0] - D[0] * A[2], D[0] * A[1] - D[1] * A[0], i / n * turns * TEX, y * uv, 0.66 + 0.34 * smooth01((y + 0.05) / 0.6)); // dipte toprağın gölgesi
+  }
+  for (let j = 0; j < Y.length - 1; j++) for (let i = 0; i < n; i++) { const a = o + j * (n + 1) + i, b = a + n + 1; S.tri(a, b, a + 1); S.tri(a + 1, b, b + 1); }
+  // dallar: gövdenin içinden dik doğar, dışa kıvrılır
+  const limb = (a, ta, b, tb, r0, r1, m, seg, k0) => {
+    const pts = [], rad = [], f = B.p.length / 3; for (let i = 0; i <= m; i++) { const t = i / m, h1 = 2 * t ** 3 - 3 * t * t + 1, h2 = t ** 3 - 2 * t * t + t, h3 = 3 * t * t - 2 * t ** 3, h4 = t ** 3 - t * t; pts.push([0, 1, 2].map(j => a[j] * h1 + ta[j] * h2 + b[j] * h3 + tb[j] * h4)); rad.push(r0 + (r1 - r0) * t ** 0.8); }
+    S.tube(pts, rad, seg, false); const q = TEX / (6.283 * (r0 + r1) / 2); for (let i = 0; i <= m; i++) for (let j = 0; j <= seg; j++) { const c = f + i * (seg + 1) + j, w = k0 + (1.06 - k0) * Math.min(1, i / m * 2.2); B.u[c * 2] = j / seg * TEX; B.u[c * 2 + 1] = B.u[c * 2 + 1] * q; for (let l = 0; l < 3; l++) B.c[c * 3 + l] *= w; }
+  };
+  for (const { E, a, top } of arms) {
+    const c = Math.cos(a), d = Math.sin(a); if (top) { limb([0, 2.1, 0], [0, 1.6, 0], [E[0][0], E[0][1] - 1.1, E[0][2]], [0.3, 1.4, 0.2], 0.26, 0.09, old ? 3 : 2, old ? 7 : 5, 0.7); continue; }
+    const F = E.length > 1 ? [c * 1.12, 3.62, d * 1.12] : [E[0][0] * 0.82, E[0][1] - 0.4, E[0][2] * 0.82], T = E.length > 1 ? [c * 1.0, 0.8, d * 1.0] : [c * 1.3, 0.7, d * 1.3];
+    limb([c * 0.17, 2.05, d * 0.17], [c * 0.3, 2.2, d * 0.3], F, T, 0.24, E.length > 1 ? 0.15 : 0.07, old ? 5 : 3, old ? 7 : 5, 0.78);
+    if (E.length > 1) for (const e of E) limb([F[0] - T[0] * 0.12, F[1] - T[1] * 0.12, F[2] - T[2] * 0.12], [T[0] * 0.9, T[1] * 0.9, T[2] * 0.9], [e[0] * 0.86, e[1] - 0.3, e[2] * 0.86], [e[0] * 0.3, 0.9, e[2] * 0.3], 0.12, 0.045, old ? 3 : 2, old ? 5 : 3, 0.95);
+  }
+}
+const smooth01 = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 function fig(S, far, v) {
   const r = rng(111 + v); S.brush('#9b9283', { gloss: 0.05 }); for (const [a, l] of [[0.2, 1], [2.4, 0.9], [4.4, 1.05]]) S.tube(curve(r, [0, -0.2, 0], [Math.cos(a) * l * 0.8, 1.7, Math.sin(a) * l * 0.8], 0.15, 3), [0.17, 0.12, 0.09, 0.05], 5);
   [[0.7, 1.9, 0.2, 0.8], [-0.6, 1.9, 0.5, 0.8], [-0.2, 2.0, -0.7, 0.8], [0, 2.5, 0, 0.9]].forEach(([x, y, z, q], i) => clump(S, r, x, y, z, q, q * 0.75, q, { col: i % 2 ? '#5f8a3a' : '#6c9641', n: far ? 0 : 60, seed: i }));

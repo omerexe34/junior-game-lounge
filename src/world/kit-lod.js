@@ -20,6 +20,11 @@ function split(B) {
   for (const q of out.values()) q.width = q.area / Math.max(1e-6, Math.hypot(q.hi[0] - q.lo[0], q.hi[1] - q.lo[1], q.hi[2] - q.lo[2])) / 2.5; // kapalı çubukta alan kalınlığın dört katı, tek yüzde bir katı
   return [...out.values()];
 }
+/** Alansız üçgenleri (koni ucu) atılmış tampon: köşeler ortaktır, yalnız dizin kısalır. */
+export function solidOnly(B) {
+  const { p, i } = B, out = []; for (let t = 0; t < i.length; t += 3) { const a = i[t] * 3, b = i[t + 1] * 3, c = i[t + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]; if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) > 1e-9) out.push(i[t], i[t + 1], i[t + 2]); }
+  return { ...B, i: out };
+}
 const OCTA = [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]], OCTA_I = [0, 4, 2, 0, 2, 5, 0, 5, 3, 0, 3, 4, 1, 2, 4, 1, 5, 2, 1, 3, 5, 1, 4, 3];
 /** Gövde (fx) tamponu. thin: bundan ince parça atılır (m). blobs: 20 üçgenlik küreler sekiz yüzlüye iner. */
 export function coarsenSolid(B, thin, blobs) {

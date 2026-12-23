@@ -245,6 +245,15 @@ const RECIPES = {
       put(i, T0, 0.92 + (sc - 0.5) * 0.25 + (id - 0.5) * 0.15, pl * 0.014 + g * 0.006 + sc * 0.002 + id * 0.004, 0.95);
     };
   } },
+  cinar: { m: [1.7, 2.1], k: 0.7, make({ S, F, at, put }) { // çınar: gri eski kabuk pul pul dökülür; altından önce bej, sonra krem taze kabuk çıkar
+    const old = hex('#877d70'), worn = hex('#9d9382'), tan = hex('#b6a98d'), olive = hex('#a5a389'), pale = hex('#d2c8b0'), A = noiseField(S, 5, 4, 41), B = noiseField(S, 7, 3, 42);
+    return (x, y, i) => {
+      const f = F.f[i] - 0.5, m = at(F.m, x, y) - 0.5, a = A[i] + m * 0.07 - 0.53, b = B[i] + m * 0.06 - 0.47, big = at(F.b, x + 40, y + 90), top = a > 0, mid = !top && b > 0, d = top ? a : Math.min(-a, Math.abs(b)); // d: en yakın pul kenarına uzaklık
+      const line = 1 - smooth(0.004, top ? 0.03 : 0.045, d), crack = top ? 1 - smooth(0, 0.05, Math.abs(at(F.m, x * 2, y + 60) - 0.5)) : 0;
+      top ? mix3(old, worn, sat(big * 1.5 - 0.3 + f * 0.5), T0) : mid ? mix3(tan, olive, smooth(0.35, 0.7, big), T0) : mix3(pale, tan, smooth(0.45, 0.95, big) * 0.5, T0);
+      put(i, T0, 1 + f * (top ? 0.16 : 0.06) + m * 0.08 - line * (top ? 0.05 : 0.2) - crack * 0.13, (top ? 0.008 + Math.min(d, 0.05) * 0.03 - crack * 0.002 : mid ? 0.0035 : 0) + f * 0.0008, 0.92);
+    };
+  } },
   fabric: { m: [0.3, 0.3], k: 0.35, make({ S, F, at, put }) {
     const N = 24; return (x, y, i) => { const a = Math.sin(x / S * N * TAU), b = Math.sin(y / S * N * TAU), o = ((x / S * N * 2 | 0) + (y / S * N * 2 | 0)) & 1, h = o ? Math.abs(a) : Math.abs(b), big = at(F.a, x, y); put(i, hex2.white, 0.93 + h * 0.05 + (big - 0.5) * 0.015, h * 0.0004, 0.9); };
   } },
@@ -272,7 +281,7 @@ function grassRecipe({ S, F, at, put }) {
 
 // ---------------------------------------------------------------- üretim
 /** Dokuların hedef ortalama renkleri. */
-const AVERAGE = { plaster: '#f4eee1', stoneWall: '#cbb594', cobble: '#a59b8a', asphalt: '#686764', concrete: '#bcb6aa', marble: '#e2dbcd', roofTile: '#b8603a', wood: '#7a5539', plank: '#a87e55', dirt: '#987859', trail: '#8d6a4b', sand: '#e0cda0', rock: '#9f9585', gravel: '#a89c88', bark: '#6d5340', grass: '#8b8750' };
+const AVERAGE = { plaster: '#f4eee1', stoneWall: '#cbb594', cobble: '#a59b8a', asphalt: '#686764', concrete: '#bcb6aa', marble: '#e2dbcd', roofTile: '#b8603a', wood: '#7a5539', plank: '#a87e55', dirt: '#987859', trail: '#8d6a4b', sand: '#e0cda0', rock: '#9f9585', gravel: '#a89c88', bark: '#6d5340', cinar: '#aaa08b', grass: '#8b8750' };
 /** Basamak dokusunun v bantları (kireç taşı, Sarımsak taşı, çakıl dolgulu): alın [dip, tepe], basamak üstü [ön, arka]. */
 export const STEP = [{ riser: [0, 0.125], tread: [0.125, 0.375] }, { riser: [0.375, 0.5], tread: [0.5, 0.75] }, { riser: [0, 0.125], tread: [0.75, 1] }];
 /** → { size, metres:[u,v], albedo, normal }. albedo.a normalize yükseklik taşır (arazi karışımı); `aux` tariflerinde özel maske. */

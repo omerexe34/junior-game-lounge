@@ -18,10 +18,6 @@ const byte = v => (v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255)), F = new Flo
 const snorm = v => Math.round(Math.max(-1, Math.min(1, v)) * 32767) & 0xffff;
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color();
 
-/** Alansız üçgenler (koni ucu) atılmış dizin. */
-export function solidOnly({ p, i }) {
-  const out = []; for (let t = 0; t < i.length; t += 3) { const [a, b, c] = [i[t] * 3, i[t + 1] * 3, i[t + 2] * 3], ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]; if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) > 1e-9) out.push(i[t], i[t + 1], i[t + 2]); } return out;
-}
 /** Örnek tamponu: dolunca büyür, yalnız dolu başı gönderilir. */
 function createList(g, cap) {
   const range = { start: 0, count: 0 }, list = {
@@ -66,7 +62,7 @@ export class Swarm {
   type(levels, end, { leaf = false, cast = true, name = '', front = -1 } = {}) {
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const l of levels) if (l.buf) for (let i = 0; i < l.buf.p.length; i++) { const k = i % 3, v = l.buf.p[i]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; }
     const c = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2); let r = 0; for (const l of levels) if (l.buf) for (let i = 0; i < l.buf.p.length; i += 3) r = Math.max(r, Math.hypot(l.buf.p[i] - c[0], l.buf.p[i + 1] - c[1], l.buf.p[i + 2] - c[2]));
-    this.types.push({ levels: levels.slice(0, MAX_LEVELS).map(l => ({ from: l.from, ...(l.buf ? this.encode(l.buf, leaf, solidOnly(l.buf)) : { first: 0, count: 0 }) })), name, end, cast, front, c, r }); return this.types.length - 1;
+    this.types.push({ levels: levels.slice(0, MAX_LEVELS).map(l => ({ from: l.from, ...(l.buf ? this.encode(l.buf, leaf) : { first: 0, count: 0 }) })), name, end, cast, front, c, r }); return this.types.length - 1;
   }
   /**
    * Yerinde duran, tek örnekli biçim (pervaz, tel, korkuluk): köşeler dünya konumundadır. idx kalından inceye dizilidir ve kademeler

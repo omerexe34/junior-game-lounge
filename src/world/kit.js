@@ -3,11 +3,12 @@ import { rng } from '../core/math.js';
 import { Sculpt, compose, toBatchGeometry, toFxGeometry, appendBuf, newBuf, createFxMaterial, createFxDepth, nightK } from './kit-mesh.js';
 import { STEPS, pixelOf, sortByWidth, triWidths } from './lod.js';
 import { Swarm } from './swarm.js';
-import { coarsenLeaves, coarsenSolid, coarsenTree } from './kit-lod.js';
+import { coarsenLeaves, coarsenSolid, coarsenTree, solidOnly } from './kit-lod.js';
 import { createSigns } from './kit-signs.js';
 import { buildHouse } from './kit-house.js';
 import { PROPS, SEMSIYE, TEZGAH, flama } from './kit-props.js';
-import { TREES, TREE_ALIAS } from './kit-plants.js';
+import { TREES, TREE_ALIAS, planeTrunk } from './kit-plants.js';
+import { phonePath } from './materials.js';
 import { CARS, DOLMUS, HANG, hangAt, sampleTop } from './kit-vehicles.js';
 import { PARK, PARK_COLORS, saddlePose } from './park-bikes.js';
 import * as L from './kit-landmarks.js';
@@ -117,7 +118,8 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     /** tree({kind,...}) ya da tree('zeytin', {...}); s ölçek. Çeşitler: kit-plants.js TREES + 'bougainvillea' */
     tree(a, b) {
       const o = typeof a === 'string' ? { kind: a, ...b } : a, k = TREE_ALIAS[o.kind] || o.kind || 'olive'; if (k === 'bougainvillea') return kit.bougainvillea(o); const t = TREES[k]; if (!t) throw new Error('Bilinmeyen ağaç: ' + k);
-      const r = rng(seedOf(o) * 17 + 3), s = (o.s || o.scale || 1) * r.range(0.9, 1.12), v = r.int(0, 1); addProp(`tree_${k}${v}`, compose(new THREE.Matrix4(), o.x, o.y || 0, o.z, o.yaw ?? r() * 6.283, 0, 0, s, s * r.range(0.94, 1.08), s)); if (t.r) ground.addCylinder({ x: o.x, z: o.z, r: t.r * s, y0: (o.y || 0) - 0.5, y1: (o.y || 0) + t.h * s, mat: 'wood', noTop: true }); return o;
+      const r = rng(seedOf(o) * 17 + 3), s = (o.s || o.scale || 1) * r.range(0.9, 1.12), v = r.int(0, 1), W = compose(new THREE.Matrix4(), o.x, o.y || 0, o.z, o.yaw ?? r() * 6.283, 0, 0, s, s * r.range(0.94, 1.08), s); addProp(`tree_${k}${v}`, W);
+      if (k === 'plane') { const S = new Sculpt(); planeTrunk(S.use(phonePath() ? 'cinar@cokyakin' : 'cinar'), v, s); emit(S, W); } if (t.r) ground.addCylinder({ x: o.x, z: o.z, r: t.r * s, y0: (o.y || 0) - 0.5, y1: (o.y || 0) + t.h * s, mat: 'wood', noTop: true }); return o;
     },
     /** Duvara tırmanan begonvil; ön yüzü +z, w x h alanı doldurur. */
     bougainvillea(o) { const { w = 2.4, h = 2.8, color = pick(o, ['#d2307f', '#c72a78', '#d2307f', '#e0662c', '#efe6ee']) } = o, r = rng(seedOf(o) * 11 + 1), W = frame(o); const n = Math.ceil(h / 0.62); for (let j = 0; j < n; j++) { const t = (j + 0.5) / n, ww = w * (0.22 + 0.78 * Math.min(1, t * 1.5)), m = Math.max(1, Math.round(ww / 0.8)); for (let i = 0; i < m; i++) { if (t < 0.9 && r.chance(0.12)) continue; const s = r.range(0.75, 1.1); addProp('begonvil', compose(new THREE.Matrix4(), (i - (m - 1) / 2) * 0.8 + r.range(-0.14, 0.14), 0.25 + t * (h - 0.3) + r.range(-0.12, 0.12), 0.12, r.range(-0.5, 0.5), 0, r() * 6, s, s, s * 0.6).premultiply(W), color); } } const S = new Sculpt(); S.brush('#6b5340'); for (const e of [-0.12, 0.1]) S.tube([[e, -0.2, 0.12], [e * 2 + 0.05, h * 0.3, 0.07], [e * 5, h * 0.7, 0.07]], [0.05, 0.035, 0.015], 5, false); emit(S, W); return o; },
@@ -208,7 +210,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
   function gather(swarm, key) {
     const types = new Map(), leaf = key === 'leaf'; for (const p of props) {
       const q = shape(p.type); if (!q.near.bufs[key]?.i.length) continue; let t = types.get(p.type);
-      if (t === undefined) types.set(p.type, t = swarm.type(levels(p.type, key).filter(l => p.type !== 'begonvil' || l.from < FAR_VINE * lodK - 1), (p.type === 'begonvil' ? FAR_VINE * OVER : q.d.d) * lodK, { leaf, name: p.type, front: q.d.front, cast: q.d.shadow !== false && !(low && p.type === 'begonvil') })); // düşük ayarda gölgeyi yalnız büyük kümeler atar
+      if (t === undefined) types.set(p.type, t = swarm.type(levels(p.type, key).filter(l => p.type !== 'begonvil' || l.from < FAR_VINE * lodK - 1).map(l => ({ from: l.from, buf: solidOnly(l.buf) })), (p.type === 'begonvil' ? FAR_VINE * OVER : q.d.d) * lodK, { leaf, name: p.type, front: q.d.front, cast: q.d.shadow !== false && !(low && p.type === 'begonvil') })); // düşük ayarda gölgeyi yalnız büyük kümeler atar
       const id = swarm.add(t, p.matrix, p.color); if (!leaf) p.id = id;
     }
   }

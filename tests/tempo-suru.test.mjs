@@ -1,6 +1,6 @@
 // Sürü (world/swarm.js): dokuya sıkıştırılan biçimler ve örnek listesi, gölgelendiricinin yaptığı açılımla geri okunup aslıyla karşılaştırılır.
 import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
-import { Swarm, PIECE, solidOnly } from '../src/world/swarm.js'; import { Sculpt, compose } from '../src/world/kit-mesh.js'; import { PROPS } from '../src/world/kit-props.js'; import { rng } from '../src/core/math.js';
+import { Swarm, PIECE } from '../src/world/swarm.js'; import { Sculpt, compose } from '../src/world/kit-mesh.js'; import { PROPS } from '../src/world/kit-props.js'; import { rng } from '../src/core/math.js';
 
 const V = PIECE * 3, f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer), toF = u => { u32[0] = u; return f32[0]; }, sn = v => Math.max(-1, ((v & 0xffff) << 16 >> 16) / 32767);
 /** swarmRead() gölgelendirici kodunun işlemcideki eşi: listedeki j. parçanın k. köşesi. */
@@ -15,9 +15,9 @@ const buf = (type, key) => { const S = new Sculpt(); PROPS[type].build(S, false)
 
 test('biçim, dönüş, ölçek ve renk kayıpsıza yakın okunur', () => {
   for (const [type, key] of [['lamba', 'fx'], ['tree_olive0', 'leaf'], ['tekne', 'fx']]) {
-    const B = buf(type, key), I = solidOnly(B), sw = new Swarm(), leaf = key === 'leaf', t = sw.type([{ from: 0, buf: B }], 400, { leaf }), M = compose(new THREE.Matrix4(), 31.27, 12.5, -44.1, 0.7, 0.2, -0.3, 1.1, 0.9, 1.3); sw.add(t, M, '#c8302a'); sw.finish({ name: 'x', material: null });
-    const c = camera(31, 14, -30); sw.update(c); const list = sw.mesh.userData.list, nm = new THREE.Matrix3().getNormalMatrix(M); assert.ok(I.length > B.i.length * 0.8); assert.equal(list.n, Math.ceil(I.length / 3 / PIECE)); /* alansız üçgen çizilmez */ assert.equal(sw.mesh.geometry.instanceCount, list.n); let worst = 0, bend = 1;
-    for (let i = 0; i < I.length; i++) { const v = I[i], q = corner(sw, list, Math.floor(i / V), i % V, leaf), p = new THREE.Vector3(B.p[v * 3], B.p[v * 3 + 1], B.p[v * 3 + 2]).applyMatrix4(M), n = new THREE.Vector3(B.n[v * 3], B.n[v * 3 + 1], B.n[v * 3 + 2]).applyMatrix3(nm).normalize(); worst = Math.max(worst, p.distanceTo(q.p)); bend = Math.min(bend, n.dot(q.n)); if (leaf) assert.deepEqual(q.uv, [B.u[v * 2], B.u[v * 2 + 1]]); for (let j = 0; j < 3; j++) assert.ok(Math.abs(q.rgb[j] - Math.min(1, B.c[v * 3 + j])) < 0.01, 'renk'); }
+    const B = buf(type, key), sw = new Swarm(), leaf = key === 'leaf', t = sw.type([{ from: 0, buf: B }], 400, { leaf }), M = compose(new THREE.Matrix4(), 31.27, 12.5, -44.1, 0.7, 0.2, -0.3, 1.1, 0.9, 1.3); sw.add(t, M, '#c8302a'); sw.finish({ name: 'x', material: null });
+    const c = camera(31, 14, -30); sw.update(c); const list = sw.mesh.userData.list, nm = new THREE.Matrix3().getNormalMatrix(M); assert.equal(list.n, Math.ceil(B.i.length / 3 / PIECE)); assert.equal(sw.mesh.geometry.instanceCount, list.n); let worst = 0, bend = 1;
+    for (let i = 0; i < B.i.length; i++) { const v = B.i[i], q = corner(sw, list, Math.floor(i / V), i % V, leaf), p = new THREE.Vector3(B.p[v * 3], B.p[v * 3 + 1], B.p[v * 3 + 2]).applyMatrix4(M), n = new THREE.Vector3(B.n[v * 3], B.n[v * 3 + 1], B.n[v * 3 + 2]).applyMatrix3(nm).normalize(); worst = Math.max(worst, p.distanceTo(q.p)); bend = Math.min(bend, n.dot(q.n)); if (leaf) assert.deepEqual(q.uv, [B.u[v * 2], B.u[v * 2 + 1]]); for (let j = 0; j < 3; j++) assert.ok(Math.abs(q.rgb[j] - Math.min(1, B.c[v * 3 + j])) < 0.01, 'renk'); }
     assert.ok(worst < 0.025, `${type} konum sapması ${worst}`); assert.ok(bend > 0.997, `${type} normal ${bend}`); // ölçek 0.004 adımlıdır: 8 m'lik ağaçta 2 cm
   }
 });

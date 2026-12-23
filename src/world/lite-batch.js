@@ -12,8 +12,8 @@ const RULE = { // px: bundan ince görünen parça çizilmez (radyan). near, far
   mid: { px: 0.003, near: [0, 14, 30, 55, 95], far: [55, 95, 160, 260], trail: [0, 36, 95, 210] },
 };
 const PATCH = 27, LIMIT = 65535; // karo boyu (m); 16 bitlik dizinin sınırı
-/** Uzaklık bandı olan yüzlerin genişlik yerine taşıdığı imler (batch.band): NEARBY ikinci uzak kademeye dek, FARAWAY ondan sonra çizilir. */
-export const NEARBY = 1e6, FARAWAY = -1;
+/** Uzaklık bandı olan yüzlerin genişlik yerine taşıdığı imler (batch.band): NEARBY ikinci uzak kademeye dek, FARAWAY ondan sonra çizilir. CLOSE yalnız yakındaki karolarda görünür (ötesini sürüdeki eşi çizer), gölgesi yine düşer. */
+export const NEARBY = 1e6, CLOSE = 2e6, FARAWAY = -1;
 const grow = (b, P, v) => { for (let k = 0; k < 3; k++) { const q = P[v * 3 + k]; if (q < b[k]) b[k] = q; if (q > b[k + 3]) b[k + 3] = q; } }, empty = () => [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
 /** Uzaklık kademesi: w genişliğindeki parçanın hâlâ çizildiği son kademe (-1: hiçbirinde). */
 const last = (w, steps, px) => { let k = steps.length - 1; while (k >= 0 && w < steps[k] * px) k--; return k; };
@@ -36,14 +36,14 @@ function solidNode(bins, layers, wrap, R, range) {
   for (let t = 0; t < n; t++) {
     const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2], ax = p[a * 3], ay = p[a * 3 + 1], az = p[a * 3 + 2], ux = p[b * 3] - ax, uy = p[b * 3 + 1] - ay, uz = p[b * 3 + 2] - az, vx = p[c * 3] - ax, vy = p[c * 3 + 1] - ay, vz = p[c * 3 + 2] - az, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1; side[t] = sideOf(x / l, y / l, z / l);
     if (w[t] < 0) { for (const v of [a, b, c]) grow(node.b, p, v); of[t] = -1; continue; } const key = Math.floor((ax * 3 + ux + vx) / 3 / PATCH) * 4096 + Math.floor((az * 3 + uz + vz) / 3 / PATCH); let q = tiles.get(key); if (!q) { tiles.set(key, q = { b: empty(), id: node.kids.length, at: R.near, run: [], n: new Uint32Array(K + 1) }); node.kids.push(q); }
-    of[t] = q.id; cls[t] = last(w[t], R.near, R.px); q.n[cls[t]]++; for (const v of [a, b, c]) { grow(q.b, p, v); grow(node.b, p, v); }
+    of[t] = q.id; cls[t] = w[t] === CLOSE ? K - 3 : last(w[t], R.near, R.px); q.n[cls[t]]++; for (const v of [a, b, c]) { grow(q.b, p, v); grow(node.b, p, v); }
   }
   // yakın dizin: karo karo, her karoda kalından inceye
   let s = 0; const near = new Uint32Array(n * 3), at = node.kids.map(q => { const o = new Uint32Array(K); let e = s; for (let k = K - 1; k >= 0; k--) { o[k] = e; e += q.n[k]; q.run[k] = [s * 3, (e - s) * 3]; } s = e; return o; }), copy = (out, o, t) => { out[o * 3] = I[t * 3]; out[o * 3 + 1] = I[t * 3 + 1]; out[o * 3 + 2] = I[t * 3 + 2]; };
   for (let t = 0; t < n; t++) of[t] < 0 ? copy(near, s++, t) : copy(near, at[of[t]][cls[t]]++, t); // uzak yüzler sonda durur: hiçbir karo onları çizmez, köşeleri yine de ağa girer
   const parts = [near]; for (const d of R.far) { // uzak dizinler: aşağı bakan, yukarı bakan, sonra sekiz yön
-    const w = G.w.map(v => (v < 0 ? (d < R.far[1] ? 0 : 1e9) : v === NEARBY && d >= R.far[1] ? 0 : v)), size = new Uint32Array(SIDES + 2), rank = f => (f === SIDES + 1 ? 0 : f === SIDES ? 1 : f + 2), pos = [0]; for (let t = 0; t < n; t++) if (w[t] >= d * R.px) size[rank(side[t])]++; for (let k = 0; k < SIDES + 2; k++) pos.push(pos[k] + size[k]);
-    const out = new Uint32Array(pos[SIDES + 2] * 3), o = pos.slice(); for (let t = 0; t < n; t++) if (w[t] >= d * R.px) copy(out, o[rank(side[t])]++, t);
+    const w = G.w.map(v => (v < 0 ? (d < R.far[1] ? 0 : 1e9) : v === CLOSE || (v === NEARBY && d >= R.far[1]) ? 0 : v)), only = [], size = new Uint32Array(SIDES + 2), rank = f => (f === SIDES + 1 ? 0 : f === SIDES ? 1 : f + 2), pos = [0]; for (let t = 0; t < n; t++) if (w[t] >= d * R.px) size[rank(side[t])]++; else if (G.w[t] === CLOSE && d === R.far[0]) only.push(t); for (let k = 0; k < SIDES + 2; k++) pos.push(pos[k] + size[k]);
+    const out = new Uint32Array((pos[SIDES + 2] + only.length) * 3), o = pos.slice(); for (let t = 0; t < n; t++) if (w[t] >= d * R.px) copy(out, o[rank(side[t])]++, t); only.forEach((t, i) => copy(out, pos[SIDES + 2] + i, t)); // sondakiler yalnız gölgeye girer
     parts.push(out); node.at.push(d); node.run.push({ d: 0, a: pos[1] * 3, s: pos.slice(2).map(v => v * 3) });
   }
   const whole = k => (parts[k + 1].length ? [[k + 1, 0, parts[k + 1].length]] : []); return { G, parts, node, shade: bins[0].noShadow ? null : { near: whole(0), far: range < Infinity ? [] : whole(2) } };

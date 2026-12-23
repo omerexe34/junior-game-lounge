@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { STEPS, LodSet, pixelOf, sortByWidth, triWidths } from './lod.js';
-import { FARAWAY, NEARBY, tiledMeshes } from './lite-batch.js';
+import { CLOSE, FARAWAY, NEARBY, tiledMeshes } from './lite-batch.js';
 import { phonePath } from './materials.js';
 /**
  * Durağan geometriyi 64 m'lik parçalarda toplar (az çizim çağrısı, görüş dışı eleme). Doku dizisindeki bütün malzemeler
@@ -9,14 +9,14 @@ import { phonePath } from './materials.js';
  * Bütün UV'ler METRE cinsindendir: 1 uv = 1 m. Doku ölçeği malzemenin içindedir.
  * Malzeme anahtarları: world/materials.js. Renk: köşe rengi, dokuyu çarpar ('#fff' = değişmez).
  */
-const CHUNK = 64, BAND = { yakin: NEARBY, uzak: FARAWAY, hep: 1e5 };
+const CHUNK = 64, BAND = { cokyakin: CLOSE, yakin: NEARBY, uzak: FARAWAY, hep: 1e5 };
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _m3 = new THREE.Matrix3();
 export class Batch {
   /** cell: parça boyu (m). range: verilirse ağ, kameraya bu uzaklıktan sonra gizlenir. */
   constructor(cell = CHUNK, range = Infinity) {
     this.bins = new Map(); this.cell = cell; this.range = range; this.lod = new LodSet(); this.stretch = phonePath() ? 1.7 : 3; // uzun ince çizginin genişliği en çok bu kat sayılır (triWidths)
     this.lit = null; // [x, y, z] verilirse sonraki dörtgenler o yöne bakıyormuş gibi aydınlanır
-    this.band = null; // 'yakin' | 'uzak': sonraki yüzler yalnız o yanda çizilir (merdiven basamağı, pencere boşluklu duvar ve uzakta yerlerini tutan sade yüzler), 'hep': incelse de düşmez. Yalnız telefon yolu (lite-batch.js)
+    this.band = null; // 'yakin' | 'uzak': sonraki yüzler yalnız o yanda çizilir (merdiven basamağı, pencere boşluklu duvar ve uzakta yerlerini tutan sade yüzler), 'hep': incelse de düşmez, 'cokyakin': yalnız yakın karolarda. Yalnız telefon yolu (lite-batch.js)
   }
   _bin(mat, x, z, noShadow, strip = false) {
     const cell = Math.floor(x / this.cell) + '|' + Math.floor(z / this.cell) + (noShadow ? '|n' : '') + (strip ? '|s' : ''), k = mat + '|' + cell; let b = this.bins.get(k);
