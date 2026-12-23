@@ -175,10 +175,11 @@ export function deliveryRun(ctx, item) {
 
 /* ---------------- Seçilmiş transfer (süresiz hedef) ---------------- */
 export function transferRun(ctx, item) {
-  const t = item.src; let near = false;
+  const t = item.src; let near = false, flying = false;
   return {
     item, at: item.at, phase: 'run', free: true, on(type, e) { if (type === 'transfer' && e.id === t.id) ctx.close(); },
-    update(dt, p) { near = flat(p.pos, t.from) < 25; },
-    hud(o) { const b = near ? t.to : t.from; o.title = t.name; o.x = b.x; o.y = b.y; o.z = b.z; o.time = o.progress = null; o.sub = near && t.minSpeed ? `En az ${Math.round(t.minSpeed * 3.6)} km/sa ile gir` : t.desc || 'Tebeşir okunu bul'; },
+    /** Hedef havalanana dek kalkıştır: iniş yerini erken göstermek, okları kalkışın çevresinden iniş yerine götürüyordu. */
+    update(dt, p) { near = flat(p.pos, t.from) < 25 && Math.abs(p.pos.y - t.from.y) < 5; flying = p.airborne && (flying || near && flat(p.pos, t.from) < 6 && p.pos.y > t.from.y - 0.5 && Math.cos(p.yaw - t.from.yaw) > 0.5); },
+    hud(o) { const b = flying ? t.to : t.from; o.title = t.name; o.x = b.x; o.y = b.y; o.z = b.z; o.time = o.progress = null; o.sub = near && t.minSpeed ? `En az ${Math.round(t.minSpeed * 3.6)} km/sa ile gir` : t.desc || 'Tebeşir okunu bul'; },
   };
 }

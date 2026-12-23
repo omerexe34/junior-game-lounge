@@ -136,6 +136,9 @@ Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve a
 | `assist-comeback.js` | kazadan dönüş yeri: hatanın az öncesi, sağlam zemin, denize bakmayan yön |
 | `assist-hint.js` | takılan oyuncuya kısa ve seyrek ipucu |
 | `guide-net.js`, `guide-paint.js` | dilimli yol ağı ve arama; okların tek çizimlik boyası |
+| `teslim-yol.js` | teslimat noktaları arasındaki sürüş yolu (m), teslimat süresi bundan hesaplanır. Elle yazılmaz: dünya değişince `node --import ./tools/node-assets.mjs dev/teslim-yol.mjs` (eskidiyse test söyler) |
+
+Okları izletme: hedefi olan oyuncuya (görev, haritadaki işaret, öğretici) `guide.lead(d)` yolun biraz ilerisini verir, `assist` oraya hafifçe kırar. Bilerek sapan ya da ters yöne asılan bırakılır; öneriler (`soft`) hiç kırmaz. Bu sürerken yol kenarındaki merdiven ve transferler ancak oklar o yana gidiyorsa çeker (`lines.road`). Seçilen transferde hedef, oyuncu havalanana dek kalkıştır; iniş yeri ondan sonra gösterilir. Yarışta yoldan kopan (`run.astray`) son geçtiği kapıya geri alınır, proda alınmaz.
 | `missions-aim.js` | öğretici adımının yeri: oyuncunun durduğu yere göre kolay, yakın, yokuş aşağı; önü düz mü (`runUp`) |
 
 Yeni bir merdiven, transfer ya da dağ yolu eklenince hatlar kendiliğinden tanınır. `game/markers.js` bayrakları merdiven eksenlerinden ve yarış hatlarından uzağa diker (`onLine`).

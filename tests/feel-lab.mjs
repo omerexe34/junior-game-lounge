@@ -126,13 +126,18 @@ export function createLab(W) {
     Object.defineProperty(g.missions, 'active', { get: () => job }); g.missions.hud = () => job; g.missions.route = () => null; const drive = onArrows(g, k + 5);
     for (let t = 0; t < limit; t += DT) { g.frame(drive()); if (Math.hypot(P.pos.x - b.x, P.pos.z - b.z) < 6 && Math.abs(P.pos.y - b.y) < 3.5) return t; } return limit;
   }
+  /** Acemi doğuş yerinde transferi listeden seçer, okları izleyip oraya gider ve atlar. -> süre (sn); yapamazsa limit */
+  function pick(level, id, k, { limit = 200 } = {}) {
+    const g = createGame(W, { level, guide: true }), s = world.spawn; let done = false, t = 0; g.ph.place(s.x, s.y, s.z, s.yaw); g.bus.on('transfer', e => { done ||= e.id === id; });
+    g.missions.start(g.missions.list.find(m => m.kind === 'transfer' && m.src?.id === id).id); const drive = onArrows(g, k + 5); for (; t < limit && !done; t += DT) g.frame(drive()); return done ? t : limit;
+  }
   /** Simit teslimatı, baştan sona. done: tamamlanmış teslimat sayısı (rotayı seçer). -> { ok, time, limit, stops } */
   function deliver(level, done, k) {
     const g = createGame(W, { level, guide: true }), it = g.missions.list.find(m => m.kind === 'delivery'), c = it.at; let end = null, t = 0; g.store.data.stats.deliveries = done; g.ph.place(c.x, ground.height(c.x, c.z, c.y + 1), c.z + 1, c.yaw || 0);
     g.bus.on('mission', e => { if (e.state !== 'start') end = e; }); g.missions.start(it.id); const { plan } = g.missions.active.run, drive = onArrows(g, k + 5); for (; t < 700 && !end; t += DT) g.frame(drive());
     return { ok: end?.state === 'win', time: t, limit: plan.limit, stops: plan.stops.map(s => s.name) };
   }
-  return { roam, descend, approach, attempt, can, sloppy, zone, race, errand, deliver, trails };
+  return { roam, descend, approach, attempt, can, sloppy, zone, race, errand, deliver, pick, trails };
 }
 
 /** Oyuncunun 5-22 m önündeki, yolun en gerisindeki ok (yoksa -1). */

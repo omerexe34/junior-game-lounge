@@ -27,6 +27,10 @@ test('kolay: hedefi olan acemi okları izleyip yokuş yukarı da varır; yol ken
   const at = n => world.deliveries.find(d => d.name === n), late = []; for (const [a, b, most] of [['Usta Bisiklet', 'Çay Ocağı', 110], ['Saatli Meydan', 'İmam Evi', 90], ['Mendirek Feneri', 'Saatli Meydan', 80], ['Çay Ocağı', 'Kör Hasan', 75]]) for (const k of [0, 1]) { const t = lab.errand('kolay', at(a), at(b), k); if (t > most) late.push(`${a} → ${b}: ${t.toFixed(0)} sn`); }
   assert.ok(late.length <= 1, late.join(', '));
 });
+test('kolay: acemi listeden seçtiği transfere okları izleyip gider ve atlar', () => {
+  const late = []; for (const id of ['garaj', 'dolmus', 'yolustu', 'kahveci', 'cifte', 'saman', 'simitci', 'liman']) for (const k of [0, 2]) { const t = lab.pick('kolay', id, k); if (t > 120) late.push(`${id} #${k}: ${t.toFixed(0)} sn`); }
+  assert.ok(late.length <= 1, late.join(', '));
+});
 test('kolay: acemi ilk teslimatlarını süresinde bitirir', () => {
   for (const [done, k] of [[0, 0], [0, 1], [1, 0], [3, 1]]) { const r = lab.deliver('kolay', done, k); assert.ok(r.ok && r.time < r.limit * 0.85, `${done}. rota: ${r.time.toFixed(0)}/${r.limit} sn, ${r.stops.join(' > ')}`); }
 });
