@@ -9,7 +9,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
-import { LOADERS } from './build.mjs';
+import { LOADERS, workers } from './build.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const args = process.argv.slice(2);
@@ -32,7 +32,7 @@ try { const r = await run({ THREE, scene, camera, renderer, view, size });
   console.log('[info] draw calls', renderer.info.render.calls, 'tris', renderer.info.render.triangles);
   window.__done = true; } catch (e) { console.error(e.stack || e); window.__done = 'err'; }
 `;
-const res = await build({ stdin: { contents: boot, resolveDir: resolve('.'), loader: 'js' }, bundle: true, format: 'esm', write: false, logLevel: 'error', loader: LOADERS });
+const res = await build({ stdin: { contents: boot, resolveDir: resolve('.'), loader: 'js' }, bundle: true, format: 'esm', write: false, logLevel: 'error', loader: LOADERS, plugins: [workers(false)] });
 writeFileSync(join(dir, 'b.js'), res.outputFiles[0].text);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'] });
 let bad = false;

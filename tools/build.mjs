@@ -32,7 +32,7 @@ function warnGlyphs(js, rest) {
 }
 
 /** `import kod from './x.js?isci'`: x.js bağımlılıklarıyla paketlenir ve yazı olarak gelir; işçi (Worker) bundan kurulur, ayrı dosya gerekmez. */
-const workers = minify => ({ name: 'isci', setup(b) {
+export const workers = minify => ({ name: 'isci', setup(b) {
   b.onResolve({ filter: /\?isci$/ }, a => ({ path: join(a.resolveDir, a.path.slice(0, -5)), namespace: 'isci' }));
   b.onLoad({ filter: /.*/, namespace: 'isci' }, async a => ({ loader: 'text', contents: (await build({ entryPoints: [a.path], bundle: true, format: 'iife', minify, write: false, target: 'es2021', legalComments: 'none', logLevel: 'warning' })).outputFiles[0].text }));
 } });
