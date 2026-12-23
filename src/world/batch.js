@@ -3,6 +3,7 @@ import { STEPS, LodSet, pixelOf, sortByWidth, triWidths } from './lod.js';
 import { tiledMeshes } from './lite-batch.js';
 import { CLOSE, FARAWAY, NEARBY } from './weave.js';
 import { phonePath } from './materials.js';
+import { linear } from './tint.js';
 /**
  * Durağan geometriyi 64 m'lik parçalarda toplar (az çizim çağrısı, görüş dışı eleme). Doku dizisindeki bütün malzemeler
  * tek ağa iner (materials.js 'uber': katman numarası köşe renginin alfasında); cam ve ışıyan yüzey gibi özel olanlar ayrı kalır.
@@ -11,17 +12,32 @@ import { phonePath } from './materials.js';
  * Malzeme anahtarları: world/materials.js. Renk: köşe rengi, dokuyu çarpar ('#fff' = değişmez).
  */
 const CHUNK = 64, BAND = { cokyakin: CLOSE, yakin: NEARBY, uzak: FARAWAY, hep: 1e5 };
-const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _m3 = new THREE.Matrix3();
+const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _m3 = new THREE.Matrix3();
+/** Özniteliğin düz dizisi; paketlenmiş ya da iç içe olan açılır. */
+function plain(a, n) {
+  if (!a) return null; if (a.array instanceof Float32Array && a.itemSize === n && !a.isInterleavedBufferAttribute) return a.array;
+  const out = new Float64Array(a.count * n); for (let k = 0; k < a.count; k++) for (let j = 0; j < n; j++) out[k * n + j] = a.getComponent(k, j); return out;
+}
+/** three'nin computeVertexNormals hesabı, ara nesneler olmadan. */
+function vertexNormals(P, I) {
+  const N = new Float32Array(P.length);
+  for (let i = 0; i < I.length; i += 3) {
+    const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, cx = P[c] - P[b], cy = P[c + 1] - P[b + 1], cz = P[c + 2] - P[b + 2], ax = P[a] - P[b], ay = P[a + 1] - P[b + 1], az = P[a + 2] - P[b + 2], x = cy * az - cz * ay, y = cz * ax - cx * az, z = cx * ay - cy * ax;
+    N[a] += x; N[a + 1] += y; N[a + 2] += z; N[b] += x; N[b + 1] += y; N[b + 2] += z; N[c] += x; N[c + 1] += y; N[c + 2] += z;
+  }
+  for (let i = 0; i < N.length; i += 3) { const x = N[i], y = N[i + 1], z = N[i + 2], l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1); N[i] = x * l; N[i + 1] = y * l; N[i + 2] = z * l; } return N;
+}
 export class Batch {
   /** cell: parça boyu (m). range: verilirse ağ, kameraya bu uzaklıktan sonra gizlenir. */
   constructor(cell = CHUNK, range = Infinity) {
-    this.bins = new Map(); this.cell = cell; this.range = range; this.lod = new LodSet(); this.stretch = phonePath() ? 1.7 : 3; // uzun ince çizginin genişliği en çok bu kat sayılır (triWidths)
+    this.bins = new Map(); this.quick = new Map(); this.cell = cell; // quick: malzeme → sayı anahtarlı kutular (dörtgen başına yazı birleştirmemek için)
+     this.range = range; this.lod = new LodSet(); this.stretch = phonePath() ? 1.7 : 3; // uzun ince çizginin genişliği en çok bu kat sayılır (triWidths)
     this.lit = null; // [x, y, z] verilirse sonraki dörtgenler o yöne bakıyormuş gibi aydınlanır
     this.band = null; // 'yakin' | 'uzak': sonraki yüzler yalnız o yanda çizilir (merdiven basamağı, pencere boşluklu duvar ve uzakta yerlerini tutan sade yüzler), 'hep': incelse de düşmez, 'cokyakin': yalnız yakın karolarda. Yalnız telefon yolu (lite-batch.js)
   }
   _bin(mat, x, z, noShadow, strip = false) {
-    const cell = Math.floor(x / this.cell) + '|' + Math.floor(z / this.cell) + (noShadow ? '|n' : '') + (strip ? '|s' : ''), k = mat + '|' + cell; let b = this.bins.get(k);
-    if (!b) this.bins.set(k, b = { mat, cell, noShadow, strip, p: [], n: [], u: [], c: [], i: [], w: [], far: [], parts: [] }); return b;
+    const X = Math.floor(x / this.cell), Z = Math.floor(z / this.cell), q = ((X + 4096) * 8192 + Z + 4096) * 4 + (noShadow ? 2 : 0) + (strip ? 1 : 0); let L = this.quick.get(mat); if (!L) this.quick.set(mat, L = new Map()); let b = L.get(q); if (b) return b;
+    const cell = X + '|' + Z + (noShadow ? '|n' : '') + (strip ? '|s' : ''); L.set(q, b = { mat, cell, noShadow, strip, p: [], n: [], u: [], c: [], i: [], w: [], far: [], parts: [] }); this.bins.set(mat + '|' + cell, b); return b;
   }
   /** Dörtgen: a,b,c,d dışarıdan bakınca saat yönünün TERSİ [x,y,z]. uv verilmezse metre cinsinden üretilir. */
   quad(a, b, c, d, mat, color = '#fff', uv = null, noShadow = false) {
@@ -32,8 +48,8 @@ export class Batch {
     const o0 = Math.abs(_n.y) > 0.7 ? a[0] : (Math.abs(_n.x) > Math.abs(_n.z) ? a[2] : a[0]), o1 = Math.abs(_n.y) > 0.7 ? a[2] : a[1];
     uv = uv || [o0, o1, o0 + W, o1, o0 + W2, o1 + H, o0, o1 + H];
     if (this.lit) _n.fromArray(this.lit);
-    B.p.push(...a, ...b, ...c, ...d); for (let k = 0; k < 4; k++) B.n.push(_n.x, _n.y, _n.z); B.u.push(...uv);
-    _c.set(color); for (let k = 0; k < 4; k++) B.c.push(_c.r, _c.g, _c.b); B.i.push(o, o + 1, o + 2, o, o + 2, o + 3); const wm = (W + W2) / 2, w = Math.min(wm, H) * Math.min(this.stretch, Math.max(1, Math.max(wm, H) / 0.6)) * (mat === 'step' ? 8 : 1), q = this.band ? BAND[this.band] : w; B.w.push(q, q);
+    B.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]); for (let k = 0; k < 4; k++) B.n.push(_n.x, _n.y, _n.z); for (let k = 0; k < 8; k++) B.u.push(uv[k]);
+    const t = linear(color); for (let k = 0; k < 4; k++) B.c.push(t[0], t[1], t[2]); B.i.push(o, o + 1, o + 2, o, o + 2, o + 3); const wm = (W + W2) / 2, w = Math.min(wm, H) * Math.min(this.stretch, Math.max(1, Math.max(wm, H) / 0.6)) * (mat === 'step' ? 8 : 1), q = this.band ? BAND[this.band] : w; B.w.push(q, q);
   }
   /** Eksenleri yaw ile dönmüş kutu. y0 taban, y1 tepe. top/side/bottom için ayrı malzeme verilebilir; false = çizme. */
   box({ x, z, w, d, y0, y1, yaw = 0, mat = 'plaster', color = '#fff', top = mat, topColor = color, bottom = false, noShadow = false }) {
@@ -47,23 +63,22 @@ export class Batch {
   }
   /** Herhangi bir BufferGeometry. matrix: THREE.Matrix4. UV yoksa 0 yazılır. */
   geo(g, mat, matrix, color = '#fff', noShadow = false) {
-    const e = matrix.elements, B = this._bin(mat, e[12], e[14], noShadow), o = B.p.length / 3, i0 = B.i.length, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = g.attributes.color;
-    _m3.getNormalMatrix(matrix); _c.set(color);
-    for (let k = 0; k < P.count; k++) {
-      _v.fromBufferAttribute(P, k).applyMatrix4(matrix); B.p.push(_v.x, _v.y, _v.z); _n.fromBufferAttribute(N, k).applyMatrix3(_m3).normalize(); B.n.push(_n.x, _n.y, _n.z);
-      B.u.push(U ? U.getX(k) : 0, U ? U.getY(k) : 0); C ? B.c.push(_c.r * C.getX(k), _c.g * C.getY(k), _c.b * C.getZ(k)) : B.c.push(_c.r, _c.g, _c.b);
+    const e = matrix.elements, B = this._bin(mat, e[12], e[14], noShadow), o = B.p.length / 3, i0 = B.i.length, count = g.attributes.position.count, P = plain(g.attributes.position, 3), N = plain(g.attributes.normal, 3), U = plain(g.attributes.uv, 2), C = plain(g.attributes.color, 3);
+    const q = _m3.getNormalMatrix(matrix).elements, t = linear(color);
+    for (let k = 0; k < count; k++) {
+      const j = k * 3, x = P[j], y = P[j + 1], z = P[j + 2], nx = N[j], ny = N[j + 1], nz = N[j + 2], a = q[0] * nx + q[3] * ny + q[6] * nz, b = q[1] * nx + q[4] * ny + q[7] * nz, d = q[2] * nx + q[5] * ny + q[8] * nz, l = 1 / (Math.sqrt(a * a + b * b + d * d) || 1);
+      B.p.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); B.n.push(a * l, b * l, d * l);
+      U ? B.u.push(U[k * 2], U[k * 2 + 1]) : B.u.push(0, 0); C ? B.c.push(t[0] * C[j], t[1] * C[j + 1], t[2] * C[j + 2]) : B.c.push(t[0], t[1], t[2]);
     }
-    if (g.index) for (let k = 0; k < g.index.count; k++) B.i.push(o + g.index.getX(k)); else for (let k = 0; k < P.count; k++) B.i.push(o + k);
+    if (g.index) for (let k = 0, I = g.index.array; k < I.length; k++) B.i.push(o + I[k]); else for (let k = 0; k < count; k++) B.i.push(o + k);
     for (const w of triWidths(B.p, i0 ? B.i.slice(i0) : B.i, 1, this.stretch)) B.w.push(this.band ? BAND[this.band] : w);
   }
   /** Dünya koordinatlı üçgen ağ; ground.addSurface ile aynı dizileri alır. colors isteğe bağlı [r,g,b,...]. far: aynı köşelerle uzak sürümün dizinleri. soft: köşe başına [nx,ny,nz,pay], normal bu yöne pay kadar çevrilir. */
   surface(positions, indices, uvs, mat, color = '#fff', colors = null, far = null, soft = null) {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    if (colors) g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); g.setIndex(indices); g.computeVertexNormals();
-    const B = this._bin(mat, positions[0], positions[2], false, !!far), o = B.p.length / 3; _c.set(color); const N = g.attributes.normal.array;
-    if (soft) for (let k = 0; k < positions.length / 3; k++) { const w = soft[k * 4 + 3]; if (w) _n.fromArray(N, k * 3).lerp(_v.fromArray(soft, k * 4), w).normalize().toArray(N, k * 3); }
-    for (let k = 0; k < positions.length; k++) { B.p.push(positions[k]); B.n.push(N[k]); } for (const u of uvs) B.u.push(u);
-    for (let k = 0; k < positions.length / 3; k++) colors ? B.c.push(_c.r * colors[k * 3], _c.g * colors[k * 3 + 1], _c.b * colors[k * 3 + 2]) : B.c.push(_c.r, _c.g, _c.b);
+    const B = this._bin(mat, positions[0], positions[2], false, !!far), o = B.p.length / 3, n = positions.length / 3, t = linear(color), N = vertexNormals(new Float32Array(positions), indices);
+    if (soft) for (let k = 0; k < n; k++) { const w = soft[k * 4 + 3]; if (w) _n.fromArray(N, k * 3).lerp(_v.fromArray(soft, k * 4), w).normalize().toArray(N, k * 3); }
+    for (let k = 0; k < n * 3; k++) { B.p.push(positions[k]); B.n.push(N[k]); } for (let k = 0; k < uvs.length; k++) B.u.push(uvs[k]);
+    for (let k = 0; k < n; k++) colors ? B.c.push(t[0] * colors[k * 3], t[1] * colors[k * 3 + 1], t[2] * colors[k * 3 + 2]) : B.c.push(t[0], t[1], t[2]);
     const i0 = B.i.length, f0 = B.far.length; for (const i of indices) B.i.push(o + i);
     if (far) { for (const i of far) B.far.push(o + i); B.parts.push([i0, B.i.length, f0, B.far.length]); } else for (const w of triWidths(positions, indices, 1, this.stretch)) B.w.push(this.band ? BAND[this.band] : w * (mat === 'step' ? 8 : 1));
   }

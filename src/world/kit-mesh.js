@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import * as MAT from './materials.js';
 import { SWARM_PARS, swarmRead } from './swarm.js';
+import { linear } from './tint.js';
 /**
  * Kitin yontma tezgâhı. Sculpt, yerel eksende ilkel şekiller (kutu, silindir, boru, loft...) biriktirir.
  * use(ad) hedef malzemeyi seçer: 'fx' kitin kendi boyalı malzemesidir, diğerleri world/batch.js'e gider.
  */
-const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _c = new THREE.Color();
+const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _up = new THREE.Vector3(), _side = new THREE.Vector3();
 
 export function compose(out, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, sx = 1, sy = sx, sz = sx) {
@@ -21,7 +22,7 @@ export class Sculpt {
   use(name) { this.buf = this.bufs[name] || (this.bufs[name] = newBuf()); return this; }
   /** Fırça: renk + fx. gloss parlaklık, tint örnek rengiyle çarpılma, glow gece ışıması, sway rüzgâr genliği (m). */
   brush(color, { gloss = 0.15, tint = 0, glow = 0, sway = 0 } = {}) {
-    _c.set(color); this.rgb = [_c.r, _c.g, _c.b]; this.fx = [gloss, tint, glow, sway]; this.kb = this.kt = 1; return this;
+    this.rgb = linear(color); this.fx = [gloss, tint, glow, sway]; this.kb = this.kt = 1; return this;
   }
   /** Sonraki kutu/dikdörtgenlerde alttan üste koyuluk geçişi. */
   grad(kb = 1, kt = 1) { this.kb = kb; this.kt = kt; return this; }
@@ -35,8 +36,10 @@ export class Sculpt {
   frame(...t) { return compose(new THREE.Matrix4(), ...t).premultiply(this.base); }
 
   v(x, y, z, nx, ny, nz, u = 0, w = 0, k = 1) {
-    const B = this.buf, i = B.p.length / 3; _p.set(x, y, z).applyMatrix4(this.m); _n.set(nx, ny, nz).applyMatrix3(this.nm).normalize();
-    B.p.push(_p.x, _p.y, _p.z); B.n.push(_n.x, _n.y, _n.z); B.u.push(u, w); B.c.push(this.rgb[0] * k, this.rgb[1] * k, this.rgb[2] * k); B.f.push(...this.fx); return i;
+    const B = this.buf, i = B.p.length / 3, m = this.m.elements, q = this.nm.elements, c = this.rgb, f = this.fx; // vektör nesnesi yok: dünya kurulurken yüz binlerce kez çağrılır
+    const a = q[0] * nx + q[3] * ny + q[6] * nz, b = q[1] * nx + q[4] * ny + q[7] * nz, d = q[2] * nx + q[5] * ny + q[8] * nz, l = 1 / (Math.sqrt(a * a + b * b + d * d) || 1);
+    B.p.push(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]); B.n.push(a * l, b * l, d * l);
+    B.u.push(u, w); B.c.push(c[0] * k, c[1] * k, c[2] * k); B.f.push(f[0], f[1], f[2], f[3]); return i;
   }
   tri(i, j, k) { this.buf.i.push(i, j, k); }
   /** fn'in çizdikleri uzakta tek parça sayılır (tentenin şeritleri): her biri ayrı ayrı incelik sınırına takılıp yarı yolda kaybolmaz. */
@@ -47,13 +50,13 @@ export class Sculpt {
     if (_b.lengthSq() < 1e-12) _b.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
     const W = _a.length(), H = _b.length(); _d.crossVectors(_a, _b).normalize(); const { x, y, z } = _d;
     uv = uv || [0, 0, W, 0, W, H, 0, H];
-    const i = this.v(...a, x, y, z, uv[0], uv[1], k0); this.v(...b, x, y, z, uv[2], uv[3], k1); this.v(...c, x, y, z, uv[4], uv[5], k2); this.v(...d, x, y, z, uv[6], uv[7], k3);
+    const i = this.v(a[0], a[1], a[2], x, y, z, uv[0], uv[1], k0); this.v(b[0], b[1], b[2], x, y, z, uv[2], uv[3], k1); this.v(c[0], c[1], c[2], x, y, z, uv[4], uv[5], k2); this.v(d[0], d[1], d[2], x, y, z, uv[6], uv[7], k3);
     this.buf.i.push(i, i + 1, i + 2, i, i + 2, i + 3); return this;
   }
   tri3(a, b, c, uv = null, k = 1) {
     _a.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); _b.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]); _d.crossVectors(_a, _b).normalize(); const { x, y, z } = _d;
     uv = uv || [a[0], a[1], b[0], b[1], c[0], c[1]];
-    const i = this.v(...a, x, y, z, uv[0], uv[1], k); this.v(...b, x, y, z, uv[2], uv[3], k); this.v(...c, x, y, z, uv[4], uv[5], k); this.tri(i, i + 1, i + 2); return this;
+    const i = this.v(a[0], a[1], a[2], x, y, z, uv[0], uv[1], k); this.v(b[0], b[1], b[2], x, y, z, uv[2], uv[3], k); this.v(c[0], c[1], c[2], x, y, z, uv[4], uv[5], k); this.tri(i, i + 1, i + 2); return this;
   }
   /** +z'ye bakan dikdörtgen; uv = (x, y) metre. */
   rect(x0, x1, y0, y1, z = 0) { return this.quad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], [x0, y0, x1, y0, x1, y1, x0, y1], this.kb, this.kb, this.kt, this.kt); }
@@ -185,8 +188,12 @@ export function toFxGeometry(B, uv = false) {
 /** src tamponunu matrisle dönüştürüp dst'ye ekler. */
 export function appendBuf(dst, src, matrix) {
   const o = dst.p.length / 3, t = dst.i.length / 3, m3 = new THREE.Matrix3().getNormalMatrix(matrix); if (src.whole) (dst.whole ||= []).push(...src.whole.map(([a, b]) => [a + t, b + t]));
-  for (let i = 0; i < src.p.length; i += 3) { _p.set(src.p[i], src.p[i + 1], src.p[i + 2]).applyMatrix4(matrix); dst.p.push(_p.x, _p.y, _p.z); _n.set(src.n[i], src.n[i + 1], src.n[i + 2]).applyMatrix3(m3).normalize(); dst.n.push(_n.x, _n.y, _n.z); }
-  for (const v of src.c) dst.c.push(v); for (const v of src.f) dst.f.push(v); for (const v of src.i) dst.i.push(v + o);
+  const m = matrix.elements, q = m3.elements, { p, n, c, f, i: I } = src, { p: P, n: N, c: C, f: F, i: J } = dst;
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i], y = p[i + 1], z = p[i + 2], nx = n[i], ny = n[i + 1], nz = n[i + 2], a = q[0] * nx + q[3] * ny + q[6] * nz, b = q[1] * nx + q[4] * ny + q[7] * nz, d = q[2] * nx + q[5] * ny + q[8] * nz, l = 1 / (Math.sqrt(a * a + b * b + d * d) || 1);
+    P.push(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]); N.push(a * l, b * l, d * l); C.push(c[i], c[i + 1], c[i + 2]);
+  }
+  for (let i = 0; i < f.length; i++) F.push(f[i]); for (let i = 0; i < I.length; i++) J.push(I[i] + o);
 }
 export { newBuf };
 

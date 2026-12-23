@@ -21,7 +21,7 @@ export function triWidths(pos, idx, scale = 1, stretch = 3) {
   for (let i = 0; i < idx.length; i += 3) {
     const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3, r = find(idx[i] - lo), ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
     area[r] += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
-    for (const q of [a, b, c]) for (let k = 0; k < 3; k++) { const v = pos[q + k]; if (v < box[r * 6 + k]) box[r * 6 + k] = v; if (v > box[r * 6 + k + 3]) box[r * 6 + k + 3] = v; }
+    for (let j = 0; j < 3; j++) { const q = j ? j > 1 ? c : b : a; for (let k = 0, o = r * 6; k < 3; k++, o++) { const v = pos[q + k]; if (v < box[o]) box[o] = v; if (v > box[o + 3]) box[o + 3] = v; } }
   }
   const out = new Array(idx.length / 3); for (let i = 0; i < out.length; i++) { const r = find(idx[i * 3] - lo), d = Math.hypot(box[r * 6 + 3] - box[r * 6], box[r * 6 + 4] - box[r * 6 + 1], box[r * 6 + 5] - box[r * 6 + 2]); out[i] = d > 1e-6 ? area[r] / d * scale * Math.min(stretch, Math.max(1, d / 0.6)) : 0; }
   return out;
