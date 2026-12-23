@@ -2,6 +2,7 @@
 Krank ve kılavuz orta göbeğe, ruble ve aktarıcı arka dingile, pedal krankın dış yüzüne göredir. Aktarma sağda, yani -x'te."""
 import math
 import sys
+import functools
 import numpy as np
 import shapely
 from shapely import affinity as AF
@@ -311,7 +312,12 @@ def cassette(name, cogs, gear_, gap, t=.0018, big='cassette', wins=None, spacer=
             for lv, m in ((0, 9), (1, 5)): p.fix(M.join(*[M.rod((X[1] + t / 2, *P2(pins[1], 360 / pins[0] * k + pins[2])), (x0, *P2(pins[1], 360 / pins[0] * k + pins[2])), .0028, seg=m, caps=False) for k in range(pins[0])]), 'steel', lv)
         elif i + 1 < n:
             for lv, m in (('0', 26 if T > 24 else 18), ('1', 12)): p.put(turn([(R[i + 1] - .0068, X[i + 1] + t / 2), (R[i + 1] - .0068, x0)], m), spacer, lv, k=.4)
-    return p, X
+    tips = np.array(R) + tip; p.opt['shade'] = functools.partial(steps, np.array(X), tips, np.append(tips[1:], end + .002)); return p, X
+
+
+def steps(X, tips, foot, v, n, dark=.30):
+    """Dişlinin yanı, önündeki küçük dişlinin tepesine (foot) doğru koyulaşır: basamaklar yandan bakınca birbirine karışmaz."""
+    i = np.argmin(np.abs(v[:, :1] - X), 1); q = np.clip((np.hypot(v[:, 1], v[:, 2]) - foot[i]) / (tips[i] - foot[i]), 0, 1); return np.where(np.abs(n[:, 0]) > .5, dark + (1 - dark) * q * q * (3 - 2 * q), 1)
 
 
 def lock(p, x, r=.0164, bore=.0126, w=.0018, mat='ano'):
