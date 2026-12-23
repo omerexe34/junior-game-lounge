@@ -1,7 +1,7 @@
 // Bütün dünya (kasaba + dağ + gerçek ışık) içinde dağ kameraları. Kareler: dev/mountain-cams.js
 import { Ground } from '../src/core/ground.js'; import { createWorld } from '../src/world/index.js'; import { CAMS } from './mountain-cams.js';
 export default async function ({ THREE, scene, camera, renderer, view }) {
-  const quality = { level: 'high', shadows: true, shadowSize: 2048, dpr: 1, foliage: 1, far: 900 }, ground = new Ground(), t0 = performance.now(), w = await createWorld({ scene, renderer, ground, quality }); console.log('kurulum ms', (performance.now() - t0).toFixed(0));
+  const quality = { level: 'high', shadows: true, shadowSize: 2048, dpr: 1, foliage: 1, far: 900 }, ground = new Ground(), t0 = performance.now(), w = await createWorld({ scene, renderer, ground, quality }); await w.ready; console.log('kurulum ms', (performance.now() - t0).toFixed(0));
   const c = CAMS[view % CAMS.length]; camera.position.set(...c.from); camera.lookAt(...c.to); camera.fov = c.fov || 62; camera.near = 0.1; camera.far = 1500; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
   const player = { pos: new THREE.Vector3(...c.to), vel: new THREE.Vector3(), yaw: 0 }; for (let i = 0; i < 4; i++) w.update(0.016, { camera, player, time: 1 + i * 0.016 });
   const count = l => { renderer.info.autoReset = false; renderer.info.reset(); renderer.render(scene, camera); console.log('[say]', l, renderer.info.render.calls, renderer.info.render.triangles); }; count('hepsi'); w.update(0.016, { camera, player, time: 1.1 }); count('ikinci kare');

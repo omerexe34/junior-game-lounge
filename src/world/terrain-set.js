@@ -2,7 +2,7 @@ import { BOUNDS } from './layout.js';
 import { bakeGround, knitLayers, layBytes, vertexPaint } from './ground-bake.js';
 import { rtin } from './rtin.js';
 /**
- * Telefon arazisinin bütün ağları ve zemin haritası tek işte. Saf hesaptır, three'ye bağımlı değildir: ayrı bir işçide (terrain-worker.js) çalışır,
+ * Telefon arazisinin bütün ağları ve zemin haritası tek işte. Saf hesaptır, three'ye bağımlı değildir: ayrı bir işçide (crew.js) çalışır,
  * ana iş parçacığı o sırada kasabayı kurar. İşçi açılamazsa aynı işlev ana iş parçacığında çağrılır (lite-terrain.js).
  */
 const CELL = 2, MESH = 128, BLOCK = 64, PATCH = 32, TILE = 16, DEEP = -3.4; // hücre sayıları; DEEP: bundan derinde dip çizilmez, deniz orada örtücüdür (lite-sky.js)

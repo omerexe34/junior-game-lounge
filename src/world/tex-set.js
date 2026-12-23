@@ -1,7 +1,7 @@
 import { makeLeafCard, makeTexture, makeWater, releaseFields } from './textures.js';
 /**
  * Telefon yolunun bütün dokuları tek işte: malzeme katmanları, su, yaprak kartı. three'ye bağımlı değildir; ayrı bir işçide
- * (tex-worker.js) çalışır ki telefonun ana çekirdeği o sırada dünyayı kursun. İşçi açılamazsa aynı işlev ana iş parçacığında çağrılır.
+ * (crew.js) çalışır ki telefonun ana çekirdeği o sırada dünyayı kursun. İşçi açılamazsa aynı işlev ana iş parçacığında çağrılır.
  */
 const ROOT = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255; return Math.sqrt(c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); });
 

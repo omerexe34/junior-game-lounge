@@ -18,11 +18,11 @@ function crownGeometry() {
   const P = [0, 1, 0, 0, 0, 0], I = []; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; P.push(Math.cos(a), 0.36, Math.sin(a)); } for (let i = 0; i < 6; i++) { const a = 2 + i, b = 2 + (i + 1) % 6; I.push(0, b, a, 1, a, b); } return { P, I };
 }
 
-export function createCasters({ scene, ground, level }) {
+export function createCasters({ scene, ground, level, roots = [...scene.children] }) {
   const low = level === 'low', plain = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, name: 'golge', side: THREE.DoubleSide, colorWrite: false, vertexShader: `${HEAD} in vec3 position; uniform mat4 modelMatrix; void main() { gl_Position = projectionMatrix * ( modelMatrix * vec4( position, 1. ) ); }`, fragmentShader: FRAG });
   const still = [], swarms = [], own = [plain], proxy = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; return o; };
   scene.updateMatrixWorld(true);
-  scene.traverse(o => {
+  for (const root of roots) root.traverse(o => {
     if (!o.isMesh || !o.castShadow || o.isSkinnedMesh) return; const lod = o.userData.lod, custom = o.customDepthMaterial, shade = o.userData.tiles?.shade;
     if (shade) { // karolu ağ (lod-tiles.js): gölgeye girecek parçalar kurulurken belirlenmiştir
       const g = o.geometry, D = g.drawRange; for (const k of ['near', 'far']) for (const [b, from, n] of shade[k]) {

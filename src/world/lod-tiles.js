@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LEAN, SIDES } from './weave.js';
 /**
  * Karolu ağlar (telefon yolu). Büyük bir ağ tek malzeme ayarıyla çizilir; dizin tamponu bir karo ağacına bölünmüştür. Her karede yalnız
  * görünen karoların uzaklıklarına uygun kademesi çizilir: birkaç dizin aralığı, tek çizim çağrısı (WEBGL_multi_draw; yoksa three aralıkları tek tek çizer).
@@ -8,12 +9,7 @@ import * as THREE from 'three';
  *   kids: split'ten yakınken düğümün yerine çocukları çizilir. range: bu uzaklıktan sonra düğüm hiç çizilmez.
  */
 export const LOD = { k: 1, full: false }; // k: uzaklık çarpanı (world.setDetail), full: her şey en ayrıntılı (kuşbakışı harita)
-/** Duvar yönü sayısı ve bir yönün açısı. */
-export const SIDES = 8;
-const TURN = Math.PI * 2, SIDE = TURN / SIDES, LEAN = 0.12; // LEAN: hafif eğik duvarlar yan bakışta da görünür
-
-/** Birim normalin sırası: 0..7 yön, 8 yukarı, 9 aşağı. */
-export const sideOf = (nx, ny, nz) => (ny > LEAN ? SIDES : ny < -LEAN ? SIDES + 1 : Math.floor((Math.atan2(nz, nx) / TURN + 1) * SIDES) % SIDES);
+const TURN = Math.PI * 2, SIDE = TURN / SIDES;
 
 const planes = new Float32Array(20), eye = { x: 0, y: 0, z: 0 }, _m = new THREE.Matrix4();
 /** Bakışın yan, alt, üst ve yakın düzlemleri; uzak düzlem denenmez (dünya onun içindedir). */

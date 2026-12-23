@@ -16,5 +16,5 @@ export function stage({ THREE, scene, camera, renderer }) {
 }
 export default async function (o) {
   const s = stage(o), { view, scene } = o; s.batch.box({ x: 0, z: 0, w: 120, d: 120, y0: -0.2, y1: 0, mat: false, top: 'cobble', topColor: '#fff' });
-  const n = globalThis.__kitView ?? view; if (n < 8) street(s, n); else showcase(s, n - 8, SHOWS); s.batch.flush(scene, s.mats); s.kit.flush(); s.kit.update(0.8, { camera: o.camera, time: 0 }); console.log('kit', JSON.stringify(s.kit.stats));
+  const n = globalThis.__kitView ?? view; if (n < 8) street(s, n); else showcase(s, n - 8, SHOWS); await s.batch.flush(scene, s.mats).ready; s.kit.flush(); s.kit.update(0.8, { camera: o.camera, time: 0 }); console.log('kit', JSON.stringify(s.kit.stats));
 }

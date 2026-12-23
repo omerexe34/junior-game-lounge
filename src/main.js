@@ -222,7 +222,7 @@ async function boot() {
     if (!roomReady && !veiled && (demo || calm()) && !roomScreens[ui.screen]) { const spare = 11 - (performance.now() - t0); if (spare > 3) roomWork(Math.min(4, spare)); } // kareden artan zaman
   }
   // Son hazırlık: her şey bir kez çizilir, ekran kartı işini bitirir, ekranın yenilenme hızı ölçülür; başlık ekranı takılmadan başlar
-  audio.prepare(); renderer.compile(scene, camera); cinema.start(); ph.step(0.016, cinema.input()); cinema.update(0.016); pose(0.016); fx.burst(P.pos, 'dirt', 0.5, P); fx.update(0.016, P, 1); await step(0.97, 'Gölgeler düşüyor');
+  audio.prepare(); await world.ready; renderer.compile(scene, camera); cinema.start(); ph.step(0.016, cinema.input()); cinema.update(0.016); pose(0.016); fx.burst(P.pos, 'dirt', 0.5, P); fx.update(0.016, P, 1); await step(0.97, 'Gölgeler düşüyor');
   world.update(0.016, view); life.update(0.016, view); await life.ready; prewarm(renderer, scene, camera); keepPrograms(renderer); await step(1, 'Hazır'); drain(renderer.getContext()); renderer.render(scene, camera); await pacer.calibrate();
   ui.ready ? ui.ready() : ui.open('title'); $('#loading')?.remove(); requestAnimationFrame(loop);
   addEventListener('pagehide', () => { learn(); store.save(); }); try { window.claude?.hot?.snapshot?.(() => ({ save: store.data })); } catch (e) { console.warn('[anlık kayıt]', e); }

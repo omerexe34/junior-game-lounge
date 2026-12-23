@@ -10,7 +10,7 @@ import * as mountain from '../src/world/mountain.js';
 // index.js ile aynı sıra; ek olarak env.setLamps(kit.lamps)
 async function createWorld({ scene, renderer, ground, quality }) {
   const mats = createMaterials(quality, renderer), plans = [mountain.plan(), town.plan()], env = createEnvironment({ scene, renderer, quality }); await buildTerrain({ scene, ground, mats, plans, quality }).ready;
-  const batch = new Batch(), kit = createKit({ scene, batch, ground, quality, mats }), ctx = { scene, batch, ground, quality, mats, kit, plans }, a = town.build(ctx), b = mountain.build(ctx); batch.flush(scene, mats); kit.flush(); env.setLamps(kit.lamps); console.log('lamba', kit.lamps.length);
+  const batch = new Batch(), kit = createKit({ scene, batch, ground, quality, mats }), ctx = { scene, batch, ground, quality, mats, kit, plans }, a = town.build(ctx), b = mountain.build(ctx); await batch.flush(scene, mats).ready; kit.flush(); env.setLamps(kit.lamps); console.log('lamba', kit.lamps.length);
   return { env, spawn: a.spawn, update(dt, v) { env.update(dt, v); a.update?.(dt, v); b.update?.(dt, v); kit.update(dt, v); } };
 }
 const SHOTS = [

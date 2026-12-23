@@ -4,7 +4,7 @@ import { createKit } from '../src/world/kit.js'; import * as mountain from '../s
 export default async function ({ THREE, scene, camera, renderer, view }) {
   const quality = { level: 'high', shadows: true, shadowSize: 2048, dpr: 1, foliage: 1, far: 900 }, mats = createMaterials(quality, renderer), ground = new Ground(), plans = [mountain.plan()];
   await buildTerrain({ scene, ground, mats, plans, quality }).ready; const batch = new Batch(); const kit = createKit({ scene, batch, ground, quality, mats });
-  const t0 = performance.now(), ctx = { scene, batch, ground, quality, mats, kit, plans }, w = mountain.build(ctx); batch.flush(scene, mats); kit?.flush?.(); console.log('kurulum ms', (performance.now() - t0).toFixed(0));
+  const t0 = performance.now(), ctx = { scene, batch, ground, quality, mats, kit, plans }, w = mountain.build(ctx); await w.ready; await batch.flush(scene, mats).ready; kit?.flush?.(); console.log('kurulum ms', (performance.now() - t0).toFixed(0));
   scene.background = new THREE.Color('#bcd7e6'); scene.fog = new THREE.Fog('#c9dbe0', 150, 900); scene.add(new THREE.HemisphereLight('#cfe4f2', '#8a7a5a', 1.5));
   const c = CAMS[view % CAMS.length], [px, py, pz] = c.from, [tx, ty, tz] = c.to, G = (x, y, z) => y < 0 ? -1e3 : y;
   const base = (x, z, y) => c.rel === false ? y : ground.height(x, z, 1e4, {}) + y; camera.position.set(px, G(px, base(px, pz, py), pz), pz); camera.lookAt(tx, base(tx, tz, ty), tz); camera.fov = c.fov || 60; camera.far = 1200; camera.near = 0.1; camera.updateProjectionMatrix();

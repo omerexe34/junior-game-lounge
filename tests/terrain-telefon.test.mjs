@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { Ground } from '../src/core/ground.js';
+import { Batch } from '../src/world/batch.js';
 import { buildTerrain } from '../src/world/terrain.js';
 import { buildTextures } from '../src/world/tex-set.js';
 import { LAYERS, createMaterials } from '../src/world/materials.js';
@@ -30,4 +31,12 @@ test('telefon arazisi: yakın ağ çarpışmayla birebir, iş ile sonuç işçiy
   assert.ok(n > 2000, `örnek ${n}`); assert.ok(worst < 0.02, `sapma ${worst}`);
   const { x0, z0, cell, nx, nz, data } = hm, W = (nx - 1) * 2, H = (nz - 1) * 2, job = { hm: { x0, z0, cell, nx, nz, data }, map: { W, H, idx: new Uint8Array(W * H) }, kinds: [{ layer: 0, tint: [1, 1, 1] }], avg: mats.ground.layers.map(l => l.avg), macro: mats.ground.macro, level: 'low' };
   const r = buildTerrainSet(structuredClone(job)), moved = structuredClone(r, { transfer: terrainBuffers(r) }); assert.ok(moved.meshes.length > 8 && moved.base.length === W * H * 4 && r.base.length === 0);
+});
+
+test('telefonda yapılar: her yüz yakın karolarda tam bir kez, uzakta duvarlar yönüne göre', async () => {
+  const scene = new THREE.Scene(), mats = createMaterials({ level: 'mid' }), batch = new Batch(80); let quads = 0;
+  for (let i = 0; i < 40; i++) { batch.box({ x: i * 13 - 260, z: (i % 5) * 31, w: 6, d: 5, y0: 0, y1: 4 + i % 3, mat: 'plaster', top: 'cobble' }); quads += 5; }
+  const root = batch.flush(scene, mats, { level: 'mid' }); await root.ready; const list = root.children.filter(m => m.userData.tiles); assert.equal(list.length, root.children.length, 'yer tutan boş ağ kalmamalı'); let near = 0, far = 0;
+  for (const m of list) for (const q of m.userData.tiles.nodes) { for (const k of q.kids) near += k.run[0][1] / 3; far += (q.run[0].s[8] - q.run[0].d) / 3; const P = m.geometry.attributes.position; for (let k = 0; k < 3; k++) assert.ok(q.b[k] <= q.b[k + 3]); assert.ok(P.count >= 4); }
+  assert.equal(near, quads * 2); assert.equal(far, quads * 2);
 });

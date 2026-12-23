@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { STEPS, LodSet, pixelOf, sortByWidth, triWidths } from './lod.js';
-import { CLOSE, FARAWAY, NEARBY, tiledMeshes } from './lite-batch.js';
+import { tiledMeshes } from './lite-batch.js';
+import { CLOSE, FARAWAY, NEARBY } from './weave.js';
 import { phonePath } from './materials.js';
 /**
  * Durağan geometriyi 64 m'lik parçalarda toplar (az çizim çağrısı, görüş dışı eleme). Doku dizisindeki bütün malzemeler
@@ -66,14 +67,14 @@ export class Batch {
     const i0 = B.i.length, f0 = B.far.length; for (const i of indices) B.i.push(o + i);
     if (far) { for (const i of far) B.far.push(o + i); B.parts.push([i0, B.i.length, f0, B.far.length]); } else for (const w of triWidths(positions, indices, 1, this.stretch)) B.w.push(this.band ? BAND[this.band] : w * (mat === 'step' ? 8 : 1));
   }
-  /** Toplananları sahneye ekler. quality.level kademe eşiğini belirler. */
+  /** Toplananları sahneye ekler. quality.level kademe eşiğini belirler. Dönen grubun ready alanı: telefonda ağlar ayrı işçide örülür, çizimden önce beklenir. */
   flush(scene, mats, quality = null) {
     const root = new THREE.Group(), px = pixelOf(quality), groups = new Map(), uber = mats.uber, layers = uber?.userData.layers || {}, phone = uber?.userData.phone, tiled = []; root.name = 'statik';
     for (const b of this.bins.values()) {
       if (!(b.mat in layers) && !mats[b.mat]) throw new Error('Bilinmeyen malzeme: ' + b.mat); if (!b.i.length) continue; if (phone && b.mat in layers) { tiled.push(b); continue; }
       const k = (b.mat in layers ? '*' : b.mat) + '|' + b.cell; let G = groups.get(k); if (!G) groups.set(k, G = []); G.push(b);
     }
-    if (tiled.length) for (const m of tiledMeshes(tiled, { layers, wrap: phone.wrap, level: quality?.level, range: this.range, cell: this.cell, material: uber, scene })) root.add(m); // telefon yolu
+    root.ready = tiled.length ? tiledMeshes(root, tiled, { layers, wrap: phone.wrap, level: quality?.level, range: this.range, cell: this.cell, material: uber, scene }) : null; // telefon yolu
     for (const G of groups.values()) {
       const one = G[0].mat in layers, m = one ? uber : mats[G[0].mat]; let nv = 0, ni = 0, nf = 0; for (const b of G) { nv += b.p.length / 3; ni += b.i.length; nf += b.far.length; }
       const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), U = new Float32Array(nv * 2), C = one ? new Uint8Array(nv * 4) : new Float32Array(nv * 3), I = new Uint32Array(ni), F = new Uint32Array(nf), W = new Float32Array(ni / 3); let o = 0, oi = 0, of = 0;

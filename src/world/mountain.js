@@ -17,6 +17,6 @@ export function build(shared) {
   }
   buildSummit(ctx, W, terr); buildPark(ctx, W, terr); buildOlives(ctx, W, terr);
   const nature = createNature({ ...ctx, batch: detail, keep: [...SUMMIT_KEEP, ...PARK_KEEP, ...OLIVE_KEEP] });
-  if (typeof document !== 'undefined') { batch.flush(ctx.scene, ctx.mats, ctx.quality).name = 'statik-dag'; detail.flush(ctx.scene, ctx.mats, ctx.quality).name = 'ayrinti-dag'; }
-  return { ...mountainData(ground), nature, update(dt, view) { nature.update(dt, view); if (view?.camera) { batch.lod.update(view.camera.position); detail.lod.update(view.camera.position); } } };
+  const roots = typeof document === 'undefined' ? [] : [[batch, 'statik-dag'], [detail, 'ayrinti-dag']].map(([b, name]) => Object.assign(b.flush(ctx.scene, ctx.mats, ctx.quality), { name }));
+  return { ...mountainData(ground), nature, ready: Promise.all(roots.map(r => r.ready)), update(dt, view) { nature.update(dt, view); if (view?.camera) { batch.lod.update(view.camera.position); detail.lod.update(view.camera.position); } } };
 }

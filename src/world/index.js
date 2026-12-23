@@ -4,6 +4,7 @@ import { createMaterials, phonePath } from './materials.js';
 import { buildTerrain } from './terrain.js';
 import { createKit } from './kit.js';
 import { createEnvironment } from './environment.js';
+import { closeCrew } from './crew.js';
 import { LOD } from './lod-tiles.js';
 import * as town from './town.js';
 import * as mountain from './mountain.js';
@@ -18,8 +19,9 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
   const batch = new Batch({ low: 80, mid: 80 }[quality.level]), kit = createKit({ scene, batch, ground, quality: phonePath() ? { ...quality, shadows: true } : quality, mats }), /* telefonda eşya gölgesi güneş haritasına girer */ ctx = { scene, batch, ground, quality, mats, kit, plans };
   await tick(0.35, 'Merdivenler diziliyor'); const a = town.build(ctx);
   await tick(0.6, 'Parkur kazılıyor'); const b = mountain.build(ctx);
-  await tick(0.8, 'Boya kuruyor'); batch.flush(scene, mats, quality); kit.flush?.(); await land.ready; env.setLamps?.(kit.lamps); env.setWorld({ ground });
-  const world = { env, mats, spawn: a.spawn, places: { ...b.places, ...a.places } };
+  await tick(0.8, 'Boya kuruyor'); const still = batch.flush(scene, mats, quality); kit.flush?.(); env.setLamps?.(kit.lamps); const roots = [...scene.children]; // canlılar ve görev nesneleri durağan gölgeye girmez
+  /** ready: işçilerde örülen ağlar ve dokular yerinde. İlk çizimden önce beklenir. */
+  const world = { ready: Promise.all([land.ready, b.ready, still.ready, mats.ready]).then(() => { closeCrew(); env.setWorld({ ground, roots }); }), env, mats, spawn: a.spawn, places: { ...b.places, ...a.places } };
   for (const k of LISTS) world[k] = [...(a[k] || []), ...(b[k] || [])];
   const shade = { pos: { x: 0, y: 0, z: 0 } }, kitView = {}; // kit gölge listesini oyuncunun değil, çizilecek güneş haritasının çevresinden toplar
   world.update = (dt, view) => {
@@ -28,5 +30,5 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
   };
   /** Telefon kareyi yetiştiremeyince (core/quality.js pacer) ayrıntıyı kısar. k: 2 tam, 0 en az; ara değerler de olur. Derleme ya da yeniden kurma yoktur, yalnız kademe uzaklıkları kısalır. */
   world.setDetail = k => { LOD.k = 1 + (2 - Math.max(0, Math.min(2, k))) * 0.4; kit.setDetail?.(k); };
-  await tick(0.9, 'Lastikler şişiriliyor'); await mats.ready; return world; // bundan sonra çizim başlar: dokular yerinde olmalı
+  await tick(0.9, 'Lastikler şişiriliyor'); return world;
 }

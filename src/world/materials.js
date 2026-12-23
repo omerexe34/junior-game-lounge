@@ -1,12 +1,11 @@
 import * as THREE from 'three';
 import { makeLeafCard, makeMacro, makeTexture, makeWater, releaseFields } from './textures.js';
-import { runWorker } from '../core/worker.js';
+import { ask, openCrew } from './crew.js';
 import { patchLite } from './lite-chunks.js';
 import { GLSL_BEAM } from './lite-glsl.js';
 import { uberLite } from './lite-uber.js';
 import { buildTextures } from './tex-set.js';
 import { LAYER_PACKS } from './layer-packs.js';
-import workerCode from './tex-worker.js?isci';
 /**
  * Bütün dünya malzemeleri. UV'ler metre cinsindendir; dokunun gerçek boyu `repeat` içindedir. Köşe rengi dokuyu çarpar.
  * Her malzemede iki doku vardır: albedo ve normal (normal.a = pürüzlülük, fazladan doku okuması olmasın diye).
@@ -314,8 +313,8 @@ export const LAYERS = () => [...GROUND_LAYERS, ...MATERIAL_KEYS.filter(k => LOOK
  * Telefon dokularını ayrı bir işçide üretmeye başlar; açılışın en başında çağrılır. Dönen söz createMaterials'ın üçüncü değeri olur: malzemeler
  * dokuları beklemeden kurulur (katman renkleri layer-packs.js'te hazırdır), dokular gelince yerine oturur (mats.ready). İşçi açılamazsa null gelir, dokular o an üretilir.
  */
-export function prepareTextures({ level }) {
-  return PHONE_PATH && (level === 'low' || level === 'mid') ? runWorker(workerCode, { S: side(level), names: LAYERS() }) : Promise.resolve(null);
+export async function prepareTextures({ level }) {
+  if (!PHONE_PATH || (level !== 'low' && level !== 'mid')) return null; openCrew(); return ask('boyaci', 'doku', { S: side(level), names: LAYERS() });
 }
 function createLite(quality, renderer, soon) {
   const mid = phone === 'mid', S = side(phone), m = {}, V3 = a => new THREE.Vector3(...a), names = LAYERS(), n = names.length, packs = names.map(k => { const v = LAYER_PACKS[S][k]; return { c0: v.slice(0, 3), c1: v.slice(3, 6), mean: v[6], avg: v.slice(7, 10), metres: v.slice(10) }; });
