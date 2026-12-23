@@ -38,8 +38,8 @@ Bölge sınırları ve sabit bağlantı noktaları: `REGIONS`, `GATES`.
 
 Dönen veri:
 - `spawn {x,y,z,yaw}` (town), `places {shop, garage, shuttle, cafe, summit, park, harbor...: {x,y,z,yaw,name}}`
-- `transfers [{id,name,desc,difficulty:1-5,reward, from:{x,y,z,yaw,w,d}, to:{x,y,z,yaw,w,d}, minSpeed}]`: `from` son temas kutusu (kalkış), `to` ilk temas kutusu (iniş), y yüzey yüksekliği. Transfer: bir merdivenden/terastan/çatıdan diğerine boşluğu atlayarak geçmek. Hız ve mesafe yukarıdaki formülle hesaplanıp DOĞRULANMIŞ olmalı ve iniş sonrası en az 8 m kaçış alanı olmalı. `after`: kalkış damdadır, oraya ancak başka bir transferle çıkılır (öğretici böylesini göstermez).
-- `races [{id,name,desc,points:[{x,y,z,yaw,w}],times:{gold,silver,bronze}}]` 12-30 m aralıklı kapılar
+- `transfers [{id,name,desc,difficulty:1-5, from:{x,y,z,yaw,w,d}, to:{x,y,z,yaw,w,d}, minSpeed}]`: `from` son temas kutusu (kalkış), `to` ilk temas kutusu (iniş), y yüzey yüksekliği. Transfer: bir merdivenden/terastan/çatıdan diğerine boşluğu atlayarak geçmek. Hız ve mesafe yukarıdaki formülle hesaplanıp DOĞRULANMIŞ olmalı ve iniş sonrası en az 8 m kaçış alanı olmalı.
+- `races [{id,name,desc,points:[{x,y,z,yaw,w}],times:{gold,silver,bronze},sea?}]` 12-30 m aralıklı kapılar. `sea {x,y,z,yaw,w,shore:[x,z,yaw]}`: hat denize atlayarak biter, orası rampanın dudağıdır; `shore` kart kapanınca çıkılan yer
 - `scoreZones [{id,name,x,y,z,r,target:{bronze,silver,gold}}]`, `deliveries [{id,name,x,y,z}]`, `simit [{x,y,z}]` (toplanabilir altın simit), `zones [{name,x,z,r}]` (mahalle adları)
 - `walkPaths [[{x,y,z},...]]` yaya rotaları (kaldırım/meydan), `carPaths [{closed,points:[{x,y,z}]}]`, `shuttleStops [{id,name,x,y,z,yaw}]`, `yards [{x,y,z,out,x0,x1,back}]` duvarlı avluların kapıları (ok ağı içeriden dışarı yol bulsun)
 - `update(dt, view)` isteğe bağlı; `view={camera, player, time}`.
@@ -73,18 +73,18 @@ Bütün parçalar hem çizer hem çarpışma ekler. `y` taban yüksekliği. Dön
 `player = {mode:'ride'|'walk'|'crash', pos:Vector3, vel:Vector3, yaw, pitch, lean, speed, grounded, airTime, height, mat, onStairs, brake, pedaling, steer, crouch, charge, trick, spin, flip}`
 
 ## Olaylar (`bus`)
-`takeoff {pos,vel,yaw}`, `land {pos,from,airTime,dist,drop,impact,quality:'perfect'|'clean'|'sketchy',tricks:[{name,points}],score}`, `crash {pos,impact,reason}`, `trick {id,name,points}`, `combo {items,total,mult,state:'add'|'bank'|'lost'}`, `respawn`, `mount {on}`, `transfer {id,name,reward,first}`, `simit {found,total}`, `money {amount,total,why}`, `level {level}`, `buy {id}`, `equip {id,slot}`, `zone {name}`, `checkpoint {i,n,time}`, `mission {state:'start'|'win'|'fail',id,name,medal,time,reward}`, `toast {text,sub,kind:'info'|'good'|'bad'}`, `ui {name:'click'|'open'|'close'|'error'|'buy'}`, `setting {key,value}`.
+`takeoff {pos,vel,yaw}`, `land {pos,from,airTime,dist,drop,impact,quality:'perfect'|'clean'|'sketchy',tricks:[{name,points}],score}`, `crash {pos,impact,reason}`, `trick {id,name,points}`, `combo {items,total,mult,state:'add'|'bank'|'lost'}`, `respawn`, `mount {on}`, `transfer {id,name,reward,first}`, `simit {found,total}`, `money {amount,total,why}`, `level {level}`, `buy {id}`, `equip {id,slot}`, `zone {name}`, `checkpoint {i,n,time}`, `mission {state:'start'|'win'|'fail',id,name,medal,time,reward}`, `toast {text,sub,kind:'info'|'good'|'bad'}`, `ui {name:'click'|'open'|'close'|'error'|'buy'}`, `setting {key,value}`, `result {…}` (koşu bitti, kart açılacak; biçimi `missions.js` `result`), `lesson {id,done}` (oyuncu dersi kendi yaptı), `leap` `dive` `plume` (finalin uçuşu, suya girişi, yükselen su).
 
 ## `game/store.js`: `createStore(bus)`
 `{ data, buy(id)→{ok,reason}, equip(id), owned(id), money(n,why), xp(n), setting(k,v), save(), reset(), adopt(kayıt) }`. `data = {v,money,xp,level,owned:[],loadout,done:{},best:{},found:[],stats:{},settings:{quality,sound,music,sens,invert,cam,hour}}`. localStorage erişimi try/catch içinde; yoksa bellekte çalışır.
 
 ## `game/missions.js`: `createMissions({scene,world,ground,store,bus})`
-`{ list, active, update(dt,player), start(id), abort(), hud()→objective|null, blips()→[{x,z,type,label}], prompt(player)→{text,run()}|null }`. Dünya içi işaretler (kapı, ışık sütunu yerine boyalı bayrak/tak), yarış, transfer listesi, puan bölgesi, simit teslimatı, altın simit toplama, başlangıç öğretici zinciri.
+`{ list, active, update(dt,player), start(id), fly(id), rollPoint(id), nextLine(), lines, rides(id), abort(), due, result(sessiz), settle(), earned, lift, piggy, hud()→objective|null, blips()→[{x,z,type,label}], prompt(player)→{text,run()}|null }`. Dünya içi işaretler (kapı, ışık sütunu yerine boyalı bayrak/tak), yarış, transfer listesi, puan bölgesi, simit teslimatı, altın simit toplama. Döngüyü kuran kısmı aşağıda "Döngü" başlığında.
 `objective = {title, sub, time, progress:0..1, x, y, z}`.
 
 ## `ui/ui.js`: `createUI({root, store, bus, input, actions, missions, world, map})`
-`{ update(hud), open(name), close(), screen, loading(p,text) }`. Ekranlar: `title pause shop garage map missions settings`. `hud = {mode, speed (km/h), grounded, airTime, combo, money, level, xpK, zone, prompt, objective, player:{x,y,z,yaw}, blips, charge, camYaw, touch}`. `map={canvas,x0,z0,x1,z1}` kuşbakışı görsel.
-`actions = {play, resume, respawn, setMarker, gotoMarker, travel(stopId), startMission(id), abortMission, preview(loadout|null), focus(slot)}`. Satın alma/kuşanma `store` ile.
+`{ update(hud), open(name), close(), screen, loading(p,text) }`. Ekranlar: `title pause quick kart shop garage map missions settings` (`quick` "Yukarı çık" listesi, `kart` sonuç kartı). `hud = {mode, speed (km/h), grounded, airTime, combo, money, level, xpK, zone, prompt, objective, player:{x,y,z,yaw}, blips, charge, camYaw, touch}`. `map={canvas,x0,z0,x1,z1}` kuşbakışı görsel.
+`actions = {play, resume, respawn, setMarker, gotoMarker, travel(stopId), startMission(id), abortMission, lift(id?), liftList(), garage(), where(), preview(loadout|null), focus(slot)}`. Satın alma/kuşanma `store` ile.
 Dokunmatik kontrol DOM'u arayüzündür ve `input.touch = {steer:-1..1, pitch:-1..1, pedal, brake, jump, trick:null|id}` alanına yazar; anlık eylemler `input.press('interact'|'dismount'|'respawn'|'marker'|'goto'|'camera'|'map'|'pause'|'bell')`.
 ### `ui/showroom.js`: `createShowroom({renderer, quality})`
 `{ setLoadout(l), focus(slot), drag(dx,dy), zoom(d), update(dt), render(), resize(w,h), setInset({left,right,top,bottom}) }`: dükkân/garaj arka planı; bisiklet ve sürücü döner platformda.
@@ -135,7 +135,7 @@ Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve a
 Hava kararınca bisikletin lambaları kendiliğinden yanar (`models/headlamp.js`): gidonda beyaz far, sele borusunda kırmızı arka lamba. Farın ışığı `env.setBeam(yer, yön, güç)` ile bütün malzemelere gider (`lite-glsl.js` `GLSL_BEAM`: geniş yaygın koni ve parlak orta; telefonda `uPk`, hazır malzemelerde `SHARED.uBeam`). Yalnız gece dalında hesaplanır, gündüz piksel maliyeti yoktur.
 
 ## Kolay sürüş (`game/assist*.js`, `game/guide*.js`)
-`assist.filter(girdi, dt)` oyuncunun girdisini fizik okumadan düzeltir: iniş açısı, denge, hıza göre dönüş, transfer yönü, tek düğmeli hareket seçimi. Düzey: `kolay` (varsayılan), `normal`, `pro`. `guide` hedefe giden yolu yere boyalı oklarla çizer. Ölçü: `dev/feel-olcum.mjs` (robot sürücüler: acemi, özensiz, usta; `ogretici` öğreticinin süresini, `avlu` duvarlı avludan çıkışı ölçer; `--tepki 0.5` acemilerin elini yavaşlatır, ortam değişkeni `KARE=30` zayıf telefonun kare hızıyla ölçer). Telefonda el geç kalır: yola doğru kıran çubuk o yöne varınca bir an daha tutulsa da bisiklet yolu geçmez (`late`), tam kırılan çubuk dönüşün dörtte üçünü ister (`turn`). Öneri okları yalnız onları izleyene yardım eder (`guide.js` içinde `HEED`): serbest gezen çekilmez.
+`assist.filter(girdi, dt)` oyuncunun girdisini fizik okumadan düzeltir: iniş açısı, denge, hıza göre dönüş, transfer yönü, tek düğmeli hareket seçimi. Düzey: `kolay` (varsayılan), `normal`, `pro`. `guide` hedefe giden yolu yere boyalı oklarla çizer. Ölçü: `dev/feel-olcum.mjs` (robot sürücüler: acemi, özensiz, usta; `ilk` Oyna'dan sonraki iki dakikayı ve her hattın baştan sona inilişini, `para` bir saatlik geliri, `avlu` duvarlı avludan çıkışı ölçer; `--tepki 0.5` acemilerin elini yavaşlatır, ortam değişkeni `KARE=30` zayıf telefonun kare hızıyla ölçer). Telefonda el geç kalır: yola doğru kıran çubuk o yöne varınca bir an daha tutulsa da bisiklet yolu geçmez (`late`), tam kırılan çubuk dönüşün dörtte üçünü ister (`turn`). Öneri okları yalnız onları izleyene yardım eder (`guide.js` içinde `HEED`): serbest gezen çekilmez.
 
 | dosya | işi |
 |---|---|
@@ -148,15 +148,29 @@ Hava kararınca bisikletin lambaları kendiliğinden yanar (`models/headlamp.js`
 | `guide-net.js`, `guide-paint.js` | dilimli yol ağı ve arama; okların tek çizimlik boyası |
 | `teslim-yol.js` | teslimat noktaları arasındaki sürüş yolu (m), teslimat süresi bundan hesaplanır. Elle yazılmaz: dünya değişince `node --import ./tools/node-assets.mjs dev/teslim-yol.mjs` (eskidiyse test söyler) |
 
-Okları izletme: hedefi olan oyuncuya (görev, haritadaki işaret, öğretici) `guide.lead(d)` yolun biraz ilerisini verir, `assist` oraya hafifçe kırar. Bilerek sapan ya da ters yöne asılan bırakılır; öneriler (`soft`) hiç kırmaz. Bu sürerken yol kenarındaki merdiven ve transferler ancak oklar o yana gidiyorsa çeker (`lines.road`). Seçilen transferde hedef, oyuncu havalanana dek kalkıştır; iniş yeri ondan sonra gösterilir. Yarışta yoldan kopan (`run.astray`) son geçtiği kapıya geri alınır, proda alınmaz.
-| `missions-aim.js` | öğretici adımının yeri: oyuncunun durduğu yere göre kolay, yakın, yokuş aşağı; önü düz mü (`runUp`) |
+Okları izletme: hedefi olan oyuncuya (görev, haritadaki işaret) `guide.lead(d)` yolun biraz ilerisini verir, `assist` oraya hafifçe kırar. Bilerek sapan ya da ters yöne asılan bırakılır; öneriler (`soft`) hiç kırmaz. Bu sürerken yol kenarındaki merdiven ve transferler ancak oklar o yana gidiyorsa çeker (`lines.road`). Seçilen transferde hedef, oyuncu havalanana dek kalkıştır; iniş yeri ondan sonra gösterilir. Yarışta yoldan kopan (`run.astray`) son geçtiği kapıya geri alınır, proda alınmaz.
 
 Yeni bir merdiven, transfer ya da dağ yolu eklenince hatlar kendiliğinden tanınır. `game/markers.js` bayrakları merdiven eksenlerinden ve yarış hatlarından uzağa diker (`onLine`).
+
+## Döngü: in, yukarı çık, in
+Oyun hat hat oynanır: tepede yuvarlanarak başla, in, sonuç kartı, "Yukarı çık" ve sıradaki hattın tepesindesin. Kural: oyuncu Oyna'ya bastıktan bir iki saniye sonra yokuş aşağıdadır, hiçbir öneri yukarıyı göstermez, sürerken ekranda para konuşulmaz.
+
+- **Hat** = kasabadaki ve dağdaki yarış (`races`), tepeden inenler. Sıra ve öneri `missions-lines.js`'te (`nextLine`: önce inilmemiş, sonra en kötü madalyalı; ilk üçü sabit: `tepedenLimana`, `dag_slalom`, `dag_sarikiz`). `rollPoint(id)` ilk kapının 7 m gerisi, 6,5 m/s; `fly(id)` geri sayımsız başlatır. İlk üç inişte kapı cezası ve "Kapı kaçtı" yazısı yoktur.
+- **Oyna**: sürücü başlık filminde sıradaki hattın tepesinde bekler (`cinema.js` `still`), kararma olmadan kamera arkasına süzülür (`shots.js` `glide`). Aynı oturumda kaldığın yerden devam eder (`resumeAt`).
+- **Dersler** (`lessons.js`): `hud.lesson` = 'steer' | 'hop' | 'trick'. Yazı yok; resmi kumanda tarafı çizer. Son ikisinde zaman ağırlaşır ve iş gerekirse kendiliğinden yapılır. Bir işi kendi yapan dersi görmez; bilinen ders `done['ders:…']`.
+- **Final** (`finale.js`): koşu bitince bisiklet kendiliğinden durur, kart birazdan açılır. Hattın `sea` alanı varsa rampa, ağır çekim, yan plan, suya giriş. Suda fizik adımı atılmaz.
+- **Ağır çekim**: `main.js` `frame(real)` içinde tek çarpan (ders ile finalin yavaş olanı): fizik, sürücü, iz ve toz, takip kamerası, görevin süresi ve canlılar aynı `dt`'yi alır. Girdi, ses, arayüz, dersler ve kamera çekimleri (`shots.js`) gerçek zamanla işler.
+- **Kart** (`ui/kart.js`): `result` olayının yazdığını gösterir, kendi hesabı yoktur. İlk 0,45 saniyede dokunuş sayılmaz (sürerken basılı parmak kartı geçmesin), sonra büyük düğme her an basılır; sayım bitmeden de.
+- **Kese** (`missions-purse.js`): kombo, transfer, simit ve kilometre taşı parası sürerken yazılmaz, birikir: koşunun sonunda kartta satır satır, serbest sürerken durunca tek yazıyla ödenir. Bir kombodan en çok bir kez para çıkar.
+- **Öneri** (`missions-aim.js`): serbest sürerken 40-250 m önde, aşağıda ya da aynı kotta olan iş. Aşağıda iş kalmayınca ya da 6 m rakımın altında `hud.lift` dolar: yukarı çık. Yavaşlamadan (3 m/s) çıkmaz.
+- **Ekonomi** tek yerde: `missions-econ.js` (hat, madalya, transfer, kombo, bölge, teslimat) ve `missions-data.js` (kilometre taşları, hediyeler), sürüşün kuruşları `missions-ride.js` `RIDE_PAY`. Dünya verisinde ödül yazmaz. Hedef: ilk bisiklet üç dört hatta, kapalı kask ikide, dükkânın tamamı saatler sonra; `tests/missions-economy.test.mjs` ve `dev/feel-olcum.mjs para` bakar.
+- Yeni hat eklerken: `node --import ./tools/node-assets.mjs dev/feel-olcum.mjs ilk` hepsini acemi robotla baştan sona iner; bitmeyen ya da düşüren hat orada görünür. `tests/ilk-oturum.test.mjs` aynısını denetler.
 
 ## Ekranlar ve kayıt
 - Oyunun üstüne açılan ekranlarda (mola, harita, görevler, ayarlar) dünya uyur: sahne saniyede bir çizilir. Sahneyi menü ardındayken değiştiren kod `wake()` çağırmalıdır, yoksa değişiklik en geç bir saniye sonra görünür (`main.js` `frame`).
 - `ui/padlayout.js` düğmelerin yerini hesaplar (sağ/sol el, basit/klasik, çentik payı), `ui/hints.js` ilk kez çıkan düğmenin yanına resimli kart koyar. İkisi de öbür levhalara çarpmamalı: `node dev/ui-tour.mjs` çakışanı ve taşanı yazar.
 - Yer değiştirme isteği `bus.emit('goto', { stop } | { x, y, z, yaw })` ile gider, ışınlamayı `main.js` yapar.
+- Kaydın sürümü `store.js` `SAVE_VERSION`; eski kayıt `MIGRATE` adımlarından geçer (2: beş adımlı öğretici kalktı, yolu değişen "Tepeden Limana"nın derecesi ve hayaleti gitti, madalyası durur). Para, eşya ve madalya hiçbir adımda eksilmez. `savecode.js` ile gelen eski kod da aynı yoldan geçer.
 - `game/savecode.js` kaydı tek satırlık koda çevirir (`JF1.<base64>.<sağlama>`, hayalet ve ayarlar dışında). `store.adopt` okunanı süzer: bilinmeyen parça ya da bozuk sayı kayda giremez. Android'de `core/native.js` aynı kaydı kabuğa da yedekler.
 
 ## Bütçe

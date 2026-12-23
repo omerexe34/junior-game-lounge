@@ -152,7 +152,7 @@ const PARTS = {
 
     // Zıpla basılıyken mola: parmak molada kalkar, dönüşte bisiklet kendiliğinden zıplamaz
     const hops = await a.ev(() => {
-      const g = __game, T = g.input.touch, run = n => { for (let i = 0; i < n; i++) g.frame(1 / 60); }; let n = 0; g.bus.on('jump', () => n++); g.missions.skipTutorial(); run(60);
+      const g = __game, T = g.input.touch, run = n => { for (let i = 0; i < n; i++) g.frame(1 / 60); }; let n = 0; g.bus.on('jump', () => n++); g.missions.abort(); run(60);
       T.jump = true; run(20); const full = g.P.charge; g.ui.open('pause'); run(3); T.jump = false; g.ui.close(); run(30); return [full > 0.3, n].join();
     });
     check(hops === 'true,0', 'molada bırakılan Zıpla boşa gider', hops);
