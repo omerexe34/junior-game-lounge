@@ -1,14 +1,14 @@
 /**
  * Sürüş kolaylığı ölçümü (tarayıcısız). node dev/feel-olcum.mjs <kasaba|dag|transfer|bolge|yaris|yol|teslimat|ogretici|avlu|para|hepsi>
- *   --level kolay,normal,pro   --n 6 (yineleme)   --only id,id   --lo pro (en iyi donanım)   --v (ayrıntı)   --log (başarısız denemenin dökümü)
+ *   --level kolay,normal,pro   --n 6 (yineleme)   --only id,id   --lo pro (en iyi donanım)   --tepki 0.5 (acemilerin tepki süresi, sn)   --v (ayrıntı)   --log (başarısız denemenin dökümü)
  */
 import { makeWorld } from '../tests/feel-world.mjs';
-import { casual, createGame, DEFAULT_LOADOUT, PRO_LOADOUT, DT } from '../tests/feel-bots.mjs';
+import { HAND, casual, createGame, DEFAULT_LOADOUT, PRO_LOADOUT, DT } from '../tests/feel-bots.mjs';
 import { createLab, DESCENTS } from '../tests/feel-lab.mjs';
 
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, has = n => a.includes('--' + n);
 const what = a[0] && !a[0].startsWith('--') ? a[0] : 'hepsi', levels = opt('level', 'kolay,normal,pro').split(','), only = opt('only', '').split(',').filter(Boolean);
-const lo = opt('lo', '') === 'pro' ? PRO_LOADOUT : DEFAULT_LOADOUT, N = +opt('n', 6), W = makeWorld(), { world } = W, lab = createLab(W);
+const lo = opt('lo', '') === 'pro' ? PRO_LOADOUT : DEFAULT_LOADOUT, N = +opt('n', 6), W = makeWorld(), { world } = W, lab = createLab(W); HAND.reaction = +opt('tepki', HAND.reaction);
 const pad = (s, n) => String(s).padEnd(n), num = (s, n = 6) => String(s).padStart(n), pct = (x, y) => '%' + (x / Math.max(1, y) * 100).toFixed(0);
 const why = o => Object.entries(o).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(', '), merge = (o, p) => { for (const k in p) o[k] = (o[k] || 0) + p[k]; };
 const wanted = list => list.filter(q => !only.length || only.includes(q.id ?? q));

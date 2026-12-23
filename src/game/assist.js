@@ -16,11 +16,13 @@ import { createHints } from './assist-hint.js';
  *   hop: bu karede zıpla (m/s), push: transfer hızına asıl (m/s), pivot: önü kapalıyken yerinde dön (-1..1), rescue: son sağlam yere dön.
  */
 // magnet: hatta çekim, avoid: engelden kaçış, hop: kendiliğinden atlanan engel (m), fly: uçuş düzeltmesi, lift: uçuşta en çok kaldırma (m/s),
-// ease: tehlikeden önce yavaşlama, up: kazadan sonra kendiliğinden kalkma süresi (sn), tap: dokununca kalkabilmek için geçmesi gereken süre
+// ease: tehlikeden önce yavaşlama, up: kazadan sonra kendiliğinden kalkma süresi (sn), tap: dokununca kalkabilmek için geçmesi gereken süre,
+// turn: tam kırılan çubuğun dönüş hızı oranı (keskin direksiyonda geç bırakan savrulur; hızlı el de bu ayarla daha çabuk varıyor),
+// late: dönüşü geç bırakana tanınan sürenin başı ve sonu (sn; magnet() içindeki meant)
 const LEVELS = {
-  kolay: { magnet: 0.88, avoid: 1, hop: 0.78, fly: 1, lift: 2.6, ease: 1, push: true, up: 0.9, tap: 0.12 },
-  normal: { magnet: 0.4, avoid: 0.45, hop: 0.4, fly: 0.4, lift: 0.8, ease: 0.6, push: false, up: 2, tap: 0.4 },
-  pro: { magnet: 0, avoid: 0, hop: 0, fly: 0, lift: 0, ease: 0, push: false, up: 3, tap: 0.45 },
+  kolay: { turn: 0.75, late: [0.3, 0.6], magnet: 0.88, avoid: 1, hop: 0.78, fly: 1, lift: 2.6, ease: 1, push: true, up: 0.9, tap: 0.12 },
+  normal: { turn: 1, late: null, magnet: 0.4, avoid: 0.45, hop: 0.4, fly: 0.4, lift: 0.8, ease: 0.6, push: false, up: 2, tap: 0.4 },
+  pro: { turn: 1, late: null, magnet: 0, avoid: 0, hop: 0, fly: 0, lift: 0, ease: 0, push: false, up: 3, tap: 0.45 },
 };
 const CRUISE = [0.85, 7, 9.8], ARCS = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1], N = ARCS.length, AHEAD = 1.35, HB = 0.6, G = 12, TURN = 4.4; // CRUISE: gezinti hızı bisikletin tepe hızının bu kadarı, en az ve en çok (m/s)
 
@@ -40,23 +42,32 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   bus?.on('bump', e => { if (e.impact > 1) knocks++; }); setLevel(store?.data.settings.assist); bus?.on('setting', e => { if (e?.key === 'assist') setLevel(e.value); }); bus?.on('reset', () => setLevel(store.data.settings.assist));
 
   /* ---- Direksiyon ---- */
+  /**
+   * Yola (ok, patika, merdiven) doğru kıran oyuncu o yöne vardıktan sonra çubuğu bir an daha tutuyorsa bu sapma isteği değil, geç
+   * bırakılmış dönüştür: bisiklet o yönde bekler, ısrar eden yine döner. e: yolun yönüne kalan açı -> çubuğun geçerli sayılan kısmı (0..1)
+   */
+  let aimed = 0, lateT = 0; // aimed: çubuğun yönü, yola doğru basıldıysa
+  function meant(p, e, dt) {
+    if (!L.late) return 1; const k = Math.abs(p) > 0.3 ? Math.sign(p) : 0; if (k !== aimed) { aimed = k && e * k > 0.12 ? k : 0; lateT = 0; } if (!aimed) return 1;
+    lateT = e * k > 0.12 ? 0 : lateT + dt; return lateT > 0 ? smooth(L.late[0], L.late[1], lateT) : 1;
+  }
   /** Hatta çekim. Çubuk hatta göre sapma ister; ters yöne bilerek asılınca hat bırakılır. */
   function magnet(p, v, dt) {
     const job = missions?.active, q = L.magnet && guide?.lead ? guide.lead(clamp(1.4 + v * 0.45, 2.4, 7)) : null, to = q ? Math.atan2(q.x - P.pos.x, q.z - P.pos.z) : 0; lines.road = q && Math.abs(wrap(to - P.yaw)) < 1.75 ? to : null;
     lines.want = job?.kind === 'transfer' ? job.run.item.src?.id || '' : ''; lines.stick = p; lines.fork = !!q && !missions?.route?.(); lines.find(); const C = lines.cur; let help = p, w = 0; bend = 0;
     if (C && v > 0.8) {
       const d = clamp(1.4 + v * 0.45, 2.4, 7), room = C.half(lines.s) * (C.kind === 'transfer' ? 0.55 : 0.6), u = clamp(lines.u * lines.way, -room, room); lines.look(d, o);
-      const e = wrap(Math.atan2(o.x + o.tz * u - P.pos.x, o.z - o.tx * u - P.pos.z) - P.yaw), jump = C.kind === 'transfer', want = clamp(e + p * (jump ? 0.22 : 0.6), -1.4, 1.4);
+      const e = wrap(Math.atan2(o.x + o.tz * u - P.pos.x, o.z - o.tx * u - P.pos.z) - P.yaw), jump = C.kind === 'transfer'; p *= meant(p, e, dt); const want = clamp(e + p * (jump ? 0.22 : 0.6), -1.4, 1.4);
       away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / (jump ? 0.9 : 0.45) : -dt / 0.3), 0, 1); help = clamp((turning(C) ? 3.6 : 2) * v * Math.sin(want) / d / P.turnMax, -1, 1); w = ring && !jump ? 0 : lines.w * L.magnet * (1 - smooth(0.45, 1, away));
       if (lines.fork && C.T && leaves(C, guide.lead(clamp(v * 1.4, 5, 15)))) bend = 1.2; // oklar az sonra patikadan ayrılıyor: sapağı kaçırmayacak kadar yavaşla
     } else if (!q && road.w > 0.3 && v > 0.8 && missions?.route?.()) { // yarışta yoldan taşan sürücüyü oklara geri çevirir
-      const e = wrap(road.yaw - P.yaw); away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / 0.45 : -dt / 0.3), 0, 1);
+      const e = wrap(road.yaw - P.yaw); p *= meant(p, e, dt); away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / 0.45 : -dt / 0.3), 0, 1);
       help = clamp(2 * v * Math.sin(clamp(e + p * 0.6, -1.4, 1.4)) / 7 / P.turnMax, -1, 1); w = 0.6 * L.magnet * (1 - smooth(1.4, 2.2, Math.abs(e))) * (1 - smooth(0.45, 1, away)); bend = Math.abs(e);
     } else if (q && v > 0.8) { // hedefi olan sürücü okları izler; bilerek sapan ya da ters yöne asılan bırakılır
-      const e = wrap(to - P.yaw); away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / 0.4 : -dt / 0.3), 0, 1);
+      const e = wrap(to - P.yaw); p *= meant(p, e, dt); away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / 0.4 : -dt / 0.3), 0, 1);
       help = clamp(2 * v * Math.sin(clamp(e + p * 0.6, -1.4, 1.4)) / clamp(1.4 + v * 0.45, 2.4, 7) / P.turnMax, -1, 1); w = 0.8 * L.magnet * (1 - smooth(1, 1.6, Math.abs(e))) * (1 - smooth(0.45, 1, away)); bend = Math.max(Math.abs(e), q.turn * 0.8);
     } else away = Math.max(0, away - dt * 3);
-    pull = damp(pull, w, w <= pull ? 14 : C && turning(C) ? 25 : 7, dt); return lerp(p, help, pull);
+    pull = damp(pull, w, w <= pull ? 14 : C && turning(C) ? 25 : 7, dt); return lerp(p * L.turn, help, pull);
   }
   /** Yer okları bu noktada patikanın dışında mı? */
   const leaves = (C, q) => !!q && !(C.nearest(q.x, q.z, o) && Math.abs(o.u) < C.half(o.s) + 1.2);

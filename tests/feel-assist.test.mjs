@@ -1,8 +1,8 @@
 // Sürüş yardımı: acemi botla kısa denetimler (uzun ölçüm: node dev/feel-olcum.mjs hepsi) ve yardımın oyuncuya verdiği sözler.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { makeWorld } from './feel-world.mjs';
-import { casual, createGame, DT, rng, wrap } from './feel-bots.mjs';
-import { createLab, DESCENTS } from './feel-lab.mjs';
+import { casual, clamp, createGame, DT, rng, wrap } from './feel-bots.mjs';
+import { createLab, DESCENTS, nextMark } from './feel-lab.mjs';
 
 const W = makeWorld(), { ground, world } = W, lab = createLab(W), T = id => world.transfers.find(t => t.id === id);
 const run = (g, sec, inp) => { for (let t = 0; t < sec; t += DT) { const i = typeof inp === 'function' ? inp(t, g.P) : inp; if (i === false) return t; g.frame(i || {}); } return sec; };
@@ -26,6 +26,17 @@ test('kolay: transferlere eğri büğrü yaklaşan acemi çoğunu ilk denemede y
 test('kolay: hedefi olan acemi okları izleyip yokuş yukarı da varır; yol kenarındaki merdiven onu kapmaz', () => {
   const at = n => world.deliveries.find(d => d.name === n), late = []; for (const [a, b, most] of [['Usta Bisiklet', 'Çay Ocağı', 110], ['Saatli Meydan', 'İmam Evi', 90], ['Mendirek Feneri', 'Saatli Meydan', 80], ['Çay Ocağı', 'Kör Hasan', 75]]) for (const k of [0, 1]) { const t = lab.errand('kolay', at(a), at(b), k); if (t > most) late.push(`${a} → ${b}: ${t.toFixed(0)} sn`); }
   assert.ok(late.length <= 1, late.join(', '));
+});
+test('kolay: tepkisi yavaş acemi de varır: dönüşü geç bırakınca bisiklet oku geçip savrulmaz', () => {
+  const at = n => world.deliveries.find(d => d.name === n), late = [], see = (a, b, o, most) => { for (const k of [0, 1]) { const t = lab.errand('kolay', at(a), at(b), k, { reaction: 0.6, limit: 160, ...o }); if (t > most) late.push(`${a} → ${b}${o.soft ? ' (öneri)' : ''} #${k}: ${t.toFixed(0)} sn`); } };
+  for (const [a, b, most] of [['Usta Bisiklet', 'Çay Ocağı', 110], ['Saatli Meydan', 'İmam Evi', 90], ['Mendirek Feneri', 'Saatli Meydan', 80], ['Çay Ocağı', 'Kör Hasan', 75]]) see(a, b, {}, most);
+  for (const [a, b, most] of [['Yel Merdiveni', 'Saatli Meydan', 100], ['İmam Evi', 'Fırın', 90], ['Çay Ocağı', 'Kör Hasan', 90], ['Fırın', 'Saatli Meydan', 70]]) see(a, b, { soft: true }, most); assert.ok(late.length <= 1, late.join(', '));
+});
+test('öneri okları yalnız izleyene yardım eder: kendi yoluna giden sürücü çekilmez', () => {
+  const g = createGame(W, { level: 'kolay', guide: true }), P = g.P, a = world.deliveries.find(d => d.name === 'İmam Evi'), b = world.deliveries.find(d => d.name === 'Fırın'), job = { x: b.x, y: b.y, z: b.z, kind: 'goal' }; g.missions.hud = () => job; g.missions.route = () => null; g.missions.setShuttle = () => {};
+  g.ph.place(a.x, a.y, a.z, 0); const M = g.guide.marks; let n = 0; while (g.guide.state.marks < 4 && n++ < 900) g.frame({ brake: 1 }); assert.ok(g.guide.state.soft && g.guide.state.marks > 3, 'oklar serilir'); assert.equal(g.guide.lead(4), null, 'daha izlemedi');
+  const to = q => ({ steer: clamp(wrap(Math.atan2(q.x - P.pos.x, q.z - P.pos.z) - P.yaw) * 2, -1, 1) }), next = () => { const i = nextMark(M, P.pos); return i < 0 ? b : { x: M.x[i], z: M.z[i] }; }; let on = 0; for (let t = 0; t < 14 && !on; t += DT) { g.frame(to(next())); if (g.guide.lead(4)) on = t; } assert.ok(on > 0.8, 'izleyene yardım başlar ' + on);
+  const x0 = P.pos.x, z0 = P.pos.z, w = P.yaw + Math.PI; let off = 0; for (let t = 0; t < 8 && !off; t += DT) { g.frame({ steer: clamp(wrap(w - P.yaw) * 2, -1, 1) }); if (!g.guide.lead(4)) off = t || DT; } assert.ok(off && off < 4, 'sırtını dönen bırakılır ' + off); assert.ok(Math.hypot(P.pos.x - x0, P.pos.z - z0) < 30);
 });
 test('kolay: acemi listeden seçtiği transfere okları izleyip gider ve atlar', () => {
   const late = []; for (const id of ['garaj', 'dolmus', 'yolustu', 'kahveci', 'cifte', 'saman', 'simitci', 'liman']) for (const k of [0, 2]) { const t = lab.pick('kolay', id, k); if (t > 120) late.push(`${id} #${k}: ${t.toFixed(0)} sn`); }

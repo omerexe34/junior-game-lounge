@@ -47,11 +47,13 @@ export function createGame({ ground, world }, { level = 'kolay', auto = level ==
   return G;
 }
 
+/** Acemilerin tepki süresi (sn): dokunmatik ekranda yeni oyuncu 0,3-0,5; 0,6 çok yavaş. Ölçümler değiştirebilir (--tepki). */
+export const HAND = { reaction: 0.3 };
 /**
  * Acemi sürücü. aim(gördüğü durum): gitmek istediği nokta {x, z} ya da null (düz git).
  * reaction sn, wobble derece. Döndürdüğü fonksiyon her kare çağrılır ve girdi nesnesi verir.
  */
-export function novice(g, aim, { seed = 1, reaction = 0.3, wobble = 25, jumps = true, tricks = true, rescue = true } = {}) {
+export function novice(g, aim, { seed = 1, reaction = HAND.reaction, wobble = 25, jumps = true, tricks = true, rescue = true } = {}) {
   const R = rng(seed), N = Math.max(1, Math.round(reaction / DT)), past = Array.from({ length: N }, () => ({ x: g.P.pos.x, y: g.P.pos.y, z: g.P.pos.z, yaw: g.P.yaw, v: 0 }));
   const inp = { steer: 0, pedal: false, brake: 0, jump: false, trick: null }; let n = 0, noise = 0, to = 0, nT = 0, thumb = 0, jumpAt = 9, jumpFor = 0, edgeT = 0, air = false, trickAt = 9, trickFor = 0, id = null, still = 0, back = 0, side = 1, ox = 0, oz = 0, way = 0, wayT = 0;
   return function drive() {

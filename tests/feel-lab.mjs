@@ -121,10 +121,10 @@ export function createLab(W) {
     return novice(g, s => { if (free?.()) return null; const i = nextMark(M, s); if (i >= 0) { out.x = M.x[i]; out.z = M.z[i]; return out; } const H = g.missions.hud(); return H?.x != null ? H : null; }, { seed, wobble: 18, ...o });
   }
   /** Görevi olan acemi okları izleyip a'dan b'ye gider (servissiz). -> süre (sn); varamazsa limit */
-  function errand(level, a, b, k, { limit = 260 } = {}) {
-    const g = createGame(W, { level, guide: true }), P = g.P, job = { x: b.x, y: b.y, z: b.z, kind: 'delivery' }; g.ph.place(a.x, ground.height(a.x, a.z, a.y + 1), a.z, k);
-    Object.defineProperty(g.missions, 'active', { get: () => job }); g.missions.hud = () => job; g.missions.route = () => null; const drive = onArrows(g, k + 5);
-    for (let t = 0; t < limit; t += DT) { g.frame(drive()); if (Math.hypot(P.pos.x - b.x, P.pos.z - b.z) < 6 && Math.abs(P.pos.y - b.y) < 3.5) return t; } return limit;
+  function errand(level, a, b, k, { limit = 260, soft = false, ...o } = {}) { // soft: hedef yalnız öneri, yolu servise çıkıyorsa durağa varmak yeter; o: acemi ayarları (reaction: tepki süresi)
+    const g = createGame(W, { level, guide: true }), P = g.P, job = { x: b.x, y: b.y, z: b.z, kind: soft ? 'goal' : 'delivery' }; let bus = null; g.ph.place(a.x, ground.height(a.x, a.z, a.y + 1), a.z, k);
+    if (soft) g.missions.setShuttle = s => { bus = s; }; else Object.defineProperty(g.missions, 'active', { get: () => job }); g.missions.hud = () => job; g.missions.route = () => null; const drive = onArrows(g, k + 5, o);
+    for (let t = 0; t < limit; t += DT) { g.frame(drive()); if (bus || Math.hypot(P.pos.x - b.x, P.pos.z - b.z) < 6 && Math.abs(P.pos.y - b.y) < 3.5) return t; } return limit;
   }
   /** Acemi doğuş yerinde transferi listeden seçer, okları izleyip oraya gider ve atlar. -> süre (sn); yapamazsa limit */
   function pick(level, id, k, { limit = 200 } = {}) {
