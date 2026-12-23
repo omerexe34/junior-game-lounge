@@ -8,7 +8,7 @@ import { PIECE } from './swarm.js';
 const HEAD = 'precision highp float; uniform mat4 projectionMatrix;', FRAG = 'precision mediump float; void main() {}';
 /** Ağaç türü, gövde yarıçapının çarpışma boyuna oranından bulunur (nature.js TR). [ad, oran, boy, tacın dibi, tepesi, yarıçapı] ölçek 1 için metre. */
 const KIND = [
-  ['cam0', 0.27 / 4.2, 4.2, 2.6, 9.5, 1.9], ['cam1', 0.3 / 4.2, 4.2, 2.6, 9, 2.2], ['cam2', 0.22 / 4.2, 4.2, 1.4, 7, 1.7], ['servi', 0.34 / 5, 5, 0.5, 9, 0.8],
+  ['cam0', 0.27 / 4.2, 4.2, 3.2, 10, 2.4], ['cam1', 0.3 / 4.2, 4.2, 4.9, 12, 2.4], ['cam2', 0.22 / 4.2, 4.2, 4.6, 7.4, 2.7], ['servi', 0.34 / 5, 5, 0.5, 9, 0.8],
   ['zeytin0', 0.36 / 1.35, 1.35, 1.1, 4.4, 2.1], ['zeytin1', 0.3 / 1.35, 1.35, 1, 4, 1.9], ['cinar', 0.52 / 4.2, 4.2, 3, 12, 4.6],
 ];
 export function treeKind(c) { const h = c.y1 - c.y0 - 1, q = c.r / h; let best = 0, d = 1e9; KIND.forEach((k, i) => { const e = Math.abs(k[1] / q - 1); if (e < d) { d = e; best = i; } }); return d < 0.02 ? { kind: best, s: h / KIND[best][2] } : null; }

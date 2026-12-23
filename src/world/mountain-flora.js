@@ -6,9 +6,11 @@ import { clamp, lerp, rng } from '../core/math.js';
  * derinlik sırasıyla boyanmış hâli, tek dörtgen.
  */
 const TAU = Math.PI * 2, T = 256;
-export const TILE = { needle: 0, olive: 1, plane: 2, cypress: 3, maki: 4, heath: 5, grass: 6, bark: 7 };
+export const TILE = { needle: 0, olive: 1, plane: 2, cypress: 3, maki: 4, heath: 5, grass: 6, bark: 7, spray: 8 };
 const BASE = ['#56703a', '#7d8a62', '#6f8d40', '#3f5a34', '#5f7038', '#8a6f6a', '#c9ad68', '#7d5a44'];
-const tileUV = (t, u, v) => [((t % 4) + 0.012 + u * 0.976) / 4, 1 - (((t >> 2) + 0.012 + (1 - v) * 0.976) / 2)];
+/** Çam karosu ikiye bölünür: üst yarı (needle) dal demetinin yandan, alt yarı (spray) sürgünlü dalın üstten görünüşü. [sol, üst, en, boy] piksel. */
+const tileBox = t => (t === 0 ? [0, 0, T, T / 2] : t === 8 ? [0, T / 2, T, T / 2] : [(t % 4) * T, (t >> 2) * T, T, T]);
+const tileUV = (t, u, v) => { const [x, y, w, h] = tileBox(t); return [(x + 3 + u * (w - 6)) / 1024, 1 - (y + 3 + (1 - v) * (h - 6)) / 512]; };
 const mixHex = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 
 /** 8 karo: çam iğnesi, zeytin, çınar, servi, maki, funda, kuru ot, kabuk. {canvas, data} */
@@ -16,11 +18,14 @@ export function paintLeafAtlas() {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round';
   const tile = (i, fn) => { g.save(); g.beginPath(); g.rect((i % 4) * T, (i >> 2) * T, T, T); g.clip(); g.translate((i % 4) * T, (i >> 2) * T); fn(rng(400 + i)); g.restore(); };
   const spot = (r, R = 104) => { const a = r() * TAU, q = Math.sqrt(r()) * R; return [128 + Math.cos(a) * q, 128 + Math.sin(a) * q, q / R]; };
-  tile(0, r => { // çam: sürgünlerden fırçalar
-    for (let k = 0; k < 46; k++) {
-      const [x, y] = spot(r, 84), a = Math.atan2(y - 128, x - 128) + r.range(-0.7, 0.7), f = k / 46, L = r.range(26, 42);
-      for (let i = 0; i < 26; i++) { const b = a + r.range(-1.15, 1.15), l = L * r.range(0.65, 1.05), bx = x + Math.cos(a) * r.range(-8, 8), by = y + Math.sin(a) * r.range(-8, 8); g.strokeStyle = mixHex('#33491f', r() < 0.2 ? '#a9b465' : '#7f9a48', clamp(f * 0.75 + r.range(0, 0.3), 0, 1)); g.lineWidth = r.range(1.5, 2.7); g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + Math.cos(b) * l, by + Math.sin(b) * l); g.stroke(); }
-    }
+  /** Sürgün ucundaki iğne demeti: yelpaze gibi açılan uzun, ince iğneler. (x, y) uç, a yön, l iğne boyu, w açılma (rad), n sayı, f 0 gölgede .. 1 güneşte. */
+  const needles = (r, x, y, a, l, w, n, f) => { for (let i = 0; i < n; i++) { const t = ((i * 0.618) % 1) * 2 - 1, b = a + t * w + r.range(-0.08, 0.08), q = l * (1 - Math.abs(t) * 0.2) * r.range(0.8, 1.08), s = r.range(-6, 2), x0 = x + Math.cos(a) * s, y0 = y + Math.sin(a) * s; g.strokeStyle = mixHex('#2b3f20', r() < 0.2 ? '#bcc873' : '#86a34c', clamp(f + (i / n - 0.5) * 0.3 - Math.sin(b) * 0.2 + r.range(-0.08, 0.08), 0, 1)); g.lineWidth = r.range(1.5, 2.3); g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + Math.cos(b) * q * 0.6, y0 + Math.sin(b) * q * 0.6, x0 + Math.cos(b) * q, y0 + Math.sin(b) * q - q * 0.08); g.stroke(); } };
+  const stem = (x0, y0, x1, y1, w) => { g.strokeStyle = '#5f4433'; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2, y0 * 0.75 + y1 * 0.25, x1, y1); g.stroke(); };
+  tile(0, r => { // çam
+    g.save(); g.beginPath(); g.rect(0, 0, T, 128); g.clip(); // yandan: tabanı düz, üstü demet demet kubbe
+    for (const [n, h, f] of [[8, 14, 0.12], [7, 60, 0.42], [8, 38, 0.36], [6, 22, 0.5]]) for (let k = 0; k < n; k++) { const u = ((k + 0.5) / n * 2 - 1) * 0.98 + r.range(-0.06, 0.06), y = 112 - (h + r.range(-6, 6)) * Math.sqrt(Math.max(0.12, 1 - u * u * 0.85)), x = 128 + u * 96; stem(128 + u * 78, 118, x, y, 2.2); needles(r, x, y, -Math.PI / 2 + u * 1.05, r.range(27, 35), 1.5, 26, f + r.range(-0.08, 0.14)); }
+    g.restore(); g.save(); g.beginPath(); g.rect(0, 128, T, 128); g.clip(); stem(2, 193, 205, 191, 5); // üstten: orta dal, iki yanda sürgünler
+    for (let k = 0; k < 12; k++) { const f = k / 11, s = k % 2 ? 1 : -1, x = 34 + f * 158 + r.range(-6, 6), l = lerp(36, 20, f) * r.range(0.7, 1.2), a = s * r.range(0.7, 1.15), ex = x + Math.cos(a) * l, ey = 192 + Math.sin(a) * l; stem(x - 8, 192, ex, ey, 2.4); needles(r, ex, ey, a * 0.7, r.range(25, 33), 2, 30, r.range(0.28, 0.62)); } needles(r, 208, 191, 0, 33, 1.6, 30, 0.6); g.restore();
   });
   const leaf = (x, y, a, l, w, c, rib) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * 0.5, -w, l, 0); g.quadraticCurveTo(l * 0.5, w, 0, 0); g.fill(); if (rib) { g.strokeStyle = rib; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 0); g.lineTo(l * 0.9, 0); g.stroke(); } g.restore(); };
   tile(1, r => { for (let k = 0; k < 60; k++) { const [x, y] = spot(r, 82), a = r() * TAU, f = k / 60; g.strokeStyle = '#6b6450'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 34, y + Math.sin(a) * 34); g.stroke(); for (let i = 0; i < 9; i++) { const t = i / 8 * 36, s = i % 2 ? 1 : -1; leaf(x + Math.cos(a) * t, y + Math.sin(a) * t, a + s * r.range(0.4, 0.9), r.range(17, 26), r.range(3.4, 5), mixHex('#4a5638', r() < 0.3 ? '#c3c9ac' : '#8f9c6c', clamp(f * 0.8 + r.range(0, 0.3), 0, 1)), null); } } });
@@ -48,10 +53,10 @@ class Plant {
     for (let k = 0; k < pts.length; k++) { if (k) v += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1], pts[k][2] - pts[k - 1][2]); for (let q = 0; q <= seg; q++) { const a = q / seg * TAU, c = Math.cos(a), s = Math.sin(a); this.p.push(pts[k][0] + c * rad[k], pts[k][1], pts[k][2] + s * rad[k]); this.n.push(c, 0.1, s); this.u.push(...tileUV(7, q / seg, (v * 0.45) % 1)); const d = clamp(0.75 + pts[k][1] * 0.08, 0.7, 1); this.c.push(tint[0] * d, tint[1] * d, tint[2] * d); } }
     for (let k = 0; k < pts.length - 1; k++) for (let q = 0; q < seg; q++) { const a = o + k * (seg + 1) + q, b = a + seg + 1; this.i.push(a, b, b + 1, a, b + 1, a + 1); }
   }
-  /** Kart: merkez, sağ ve yukarı yarım vektörler, karo; normal = ışık için yapay (kümeden dışa). */
-  card(c, R, U, tile, N, k) {
-    const o = this.p.length / 3; this.cards.push({ c, R, U, tile, k });
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { this.p.push(c[0] + R[0] * a + U[0] * b, c[1] + R[1] * a + U[1] * b, c[2] + R[2] * a + U[2] * b); this.n.push(N[0], N[1], N[2]); this.u.push(...tileUV(tile, a / 2 + 0.5, b / 2 + 0.5)); this.c.push(k, k, k * 0.98); }
+  /** Kart: merkez, sağ ve yukarı yarım vektörler, karo; normal = ışık için yapay (kümeden dışa); k, low: üst ve alt kenarın parlaklığı. */
+  card(c, R, U, tile, N, k, low = k) {
+    const o = this.p.length / 3; this.cards.push({ c, R, U, tile, k: (k + low) / 2 });
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = b < 0 ? low : k; this.p.push(c[0] + R[0] * a + U[0] * b, c[1] + R[1] * a + U[1] * b, c[2] + R[2] * a + U[2] * b); this.n.push(N[0], N[1], N[2]); this.u.push(...tileUV(tile, a / 2 + 0.5, b / 2 + 0.5)); this.c.push(q, q, q * 0.98); }
     this.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
   }
   /** Yaprak kümesi: elipsoit yüzeyine dağılmış, rastgele dönük kartlar. */
@@ -67,16 +72,38 @@ class Plant {
   geometry() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); return g; }
 }
 const curve = (r, a, b, wob, n) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, w = Math.sin(t * Math.PI) * wob; return [lerp(a[0], b[0], t) + r.range(-w, w), lerp(a[1], b[1], t), lerp(a[2], b[2], t) + r.range(-w, w)]; });
-/** Kızılçam: kızıl gövde, seyrek dal, yassı bulut kümeleri. tall: orman içi dar form. */
+/**
+ * İğne yaprak demeti: dalın dış ucunda yassı bir yastık. Bir yatık kart (sürgünlü dal) ve üstünde dik duran kartlar (tabanı düz, üstü iğneli).
+ * e: demetin ortası, a: dalın yönü, L, W, h: boyu, eni, kalınlığı, rise: dışa doğru yükselme (rad), k: parlaklık.
+ */
+function pad(P, e, a, L, W, h, rise, k) {
+  const { r } = P, c = Math.cos(a), s = Math.sin(a), cr = Math.cos(rise), sr = Math.sin(rise), N = [c * 0.42, 0.86, s * 0.42], roll = r.range(-0.22, 0.22), D = [c * cr, sr, s * cr], at = (t, y) => [e[0] + D[0] * t * L, e[1] + D[1] * t * L + y, e[2] + D[2] * t * L];
+  P.card(at(0, 0.04), D.map(v => v * L * 0.56), [-s * W / 2, Math.sin(roll) * W / 2, c * W / 2], TILE.spray, N, k * 0.82);
+  P.card(at(0, h * 0.4), D.map(v => v * L * 0.54), [-s * h * 0.12, h * 0.56, c * h * 0.12], TILE.needle, N, k * 1.08, k * 0.6);
+  for (const t of [-0.5, 0.5]) { const b = a + Math.PI / 2 + r.range(-0.3, 0.3), w = W * 0.44, lean = 0.1 + t * 0.5; P.card(at(t * 0.62, h * 0.38), [Math.cos(b) * w, r.range(-0.08, 0.08) * w, Math.sin(b) * w], [c * h * 0.56 * lean, h * 0.54, s * h * 0.56 * lean], TILE.needle, [N[0] + c * t * 0.5, N[1], N[2] + s * t * 0.5], k * r.range(1, 1.12), k * 0.6); }
+}
+/** Çamın eğri gövdesi ve üstünde bir noktayı veren işlev. */
+function pineTrunk(P, H, top) { const trunk = curve(P.r, [0, -0.5, 0], top, 0.28, 5), rad = trunk.map((_, i) => lerp(0.3, 0.07, i / 5) * H / 9); rad[0] *= 1.35; P.tube(trunk, rad, 6, [1.12, 0.92, 0.82]); return t => { const f = clamp(t, 0, 0.999) * 5, i = f | 0; return trunk[i].map((v, q) => lerp(v, trunk[i + 1][q], f - i)); }; }
+/** Kızılçam: kızıl çıplak gövde, kat kat dal; katların arasından gökyüzü görünür. */
 function pine(seed, H, spread, low, lean) {
-  const P = new Plant(seed), { r } = P, top = [lean, H * 0.93, r.range(-0.3, 0.3)], trunk = curve(r, [0, -0.5, 0], top, 0.28, 5), rad = trunk.map((_, i) => lerp(0.3, 0.07, i / 5) * H / 9); rad[0] *= 1.35; P.tube(trunk, rad, 6, [1.12, 0.92, 0.82]);
-  const at = t => { const f = clamp(t, 0, 0.999) * 5, i = f | 0; return trunk[i].map((v, q) => lerp(v, trunk[i + 1][q], f - i)); }, crown = [lean * 0.7, H * 0.7, 0, H * 0.42], n = 9;
-  for (let i = 0; i < n; i++) {
-    const t = lerp(low, 0.93, i / (n - 1)), a = i * 2.4 + r() * 0.7, L = spread * Math.sin(clamp(0.35 + (t - low) / (1 - low) * 0.62, 0, 1) * Math.PI) ** 0.7 * r.range(0.75, 1.15), b = at(t - 0.05), e = [b[0] + Math.cos(a) * L, b[1] + L * r.range(0.15, 0.42), b[2] + Math.sin(a) * L];
-    if (i < n - 1) P.tube(curve(r, b, e, 0.1, 2), [0.07 * H / 9, 0.05, 0.025], 3, [0.95, 0.8, 0.72]); const q = r.range(0.9, 1.15) * H / 9; P.clump(e[0], e[1] + 0.15, e[2], 1.25 * q, 0.62 * q, i < 3 ? 6 : 7, 1.75 * q, 0, crown);
-    if (i % 2) P.clump(lerp(b[0], e[0], 0.5), lerp(b[1], e[1], 0.5) + 0.25, lerp(b[2], e[2], 0.5), 0.8 * q, 0.4 * q, 3, 1.4 * q, 0, crown);
+  const P = new Plant(seed), { r } = P, at = pineTrunk(P, H, [lean, H * 0.93, r.range(-0.3, 0.3)]), tiers = [[3, 1], [4, 1], [4, 0.86], [4, 0.66], [3, 0.42]];
+  tiers.forEach(([n, reach], i) => {
+    const f = i / (tiers.length - 1), a0 = i * 0.9 + r() * 0.6;
+    for (let j = 0; j < n; j++) {
+      const t = lerp(low, 0.9, f ** 0.9) + r.range(-0.045, 0.045) * (i < 4 ? 1 : 0.4), b = at(t - 0.03), a = a0 + j * TAU / n + r.range(-0.32, 0.32), L = spread * reach * r.range(0.74, 1.16), rise = r.range(0.08, 0.3) + f * 0.22, e = [b[0] + Math.cos(a) * L * 0.66, b[1] + L * 0.66 * Math.tan(rise), b[2] + Math.sin(a) * L * 0.66], q = clamp(L * 1.06, 1.5, 2.8);
+      if (i < 3) P.tube([b, e], [0.068 * H / 9, 0.03], 3, [0.95, 0.8, 0.72]); pad(P, e, a, q, q * r.range(0.84, 1.02), q * 0.2 + 0.62 * H / 9, rise * 0.7, lerp(0.84, 1.04, f) * r.range(0.93, 1.07));
+    }
+  });
+  const e = at(0.999), k = H / 9; for (const a of [0.7, 2.27]) { // tepe: yassı bir kubbe ve ortasından çıkan sivri sürgün
+    const c = Math.cos(a), s = Math.sin(a), N = [-s * 0.3, 0.92, c * 0.3]; P.card([e[0], e[1] - 0.12 * k, e[2]], [c * 0.92 * k, 0, s * 0.92 * k], [s * 0.1 * k, 0.46 * k, -c * 0.1 * k], TILE.needle, N, 1.08, 0.75);
+    P.card([e[0], e[1] + 0.42 * k, e[2]], [-s * 0.08 * k, 0.72 * k, c * 0.08 * k], [c * 0.5 * k, 0, s * 0.5 * k], TILE.spray, N, 1.08);
   }
-  P.clump(top[0], H * 0.96, top[2], 0.75 * H / 9, 0.6 * H / 9, 5, 1.5 * H / 9, 0, crown); return P;
+  return P;
+}
+/** Fıstık çamı: eğik gövde, yukarıda çatallanan dallar, altı düz şemsiye taç. */
+function umbrella(seed, H, spread, lean) {
+  const P = new Plant(seed), { r } = P, at = pineTrunk(P, H, [lean, H * 0.86, r.range(-0.3, 0.3)]), fork = at(0.6), x = at(0.97)[0] * 0.8, ring = (n, R, y, q, h, k, a0) => { for (let i = 0; i < n; i++) { const a = a0 + i * TAU / n + r.range(-0.16, 0.16), L = spread * R * r.range(0.9, 1.1), e = [x + Math.cos(a) * L, H * (y + r.range(-0.018, 0.018)), Math.sin(a) * L]; if (n > 7 && i % 2 === 0) P.tube([fork, [lerp(fork[0], e[0], 0.5), lerp(fork[1], e[1], 0.68), lerp(fork[2], e[2], 0.5)], [e[0], e[1] + 0.05, e[2]]], [0.11, 0.075, 0.03], 3, [1.02, 0.84, 0.76]); pad(P, e, a, q, q * 1.05, h, n > 7 ? -0.06 : 0.04, k * r.range(0.95, 1.05)); } };
+  ring(9, 0.7, 0.75, 1.75, 0.85, 0.9, 0); ring(5, 0.36, 0.84, 1.8, 0.9, 1.02, 0.5); ring(1, 0, 0.92, 1.7, 0.75, 1.1, r() * TAU); return P;
 }
 function cypress(seed, H, w) {
   const P = new Plant(seed), { r } = P, crown = [0, H * 0.5, 0, H * 0.5]; P.tube([[0, -0.4, 0], [0, 0.9, 0], [0, H * 0.6, 0]], [0.17, 0.14, 0.05], 5, [0.85, 0.85, 0.85]); const n = 11;
@@ -99,7 +126,7 @@ function tuft(seed, w, h, tile, n, k) { const P = new Plant(seed), { r } = P; fo
 /** kind -> {plant, r gövde, h gövde yüksekliği, w,H afiş boyutu} */
 export function makePlants() {
   const L = {
-    cam0: { plant: pine(11, 9.5, 2.7, 0.42, 0.5), r: 0.27 }, cam1: { plant: pine(23, 11.5, 2.5, 0.52, -0.4), r: 0.3 }, cam2: { plant: pine(37, 7, 2.6, 0.32, 0.9), r: 0.22 }, servi: { plant: cypress(5, 9, 0.95), r: 0.3 },
+    cam0: { plant: pine(11, 9.5, 2.8, 0.4, 0.5), r: 0.27 }, cam1: { plant: pine(23, 11.5, 2.8, 0.48, -0.4), r: 0.3 }, cam2: { plant: umbrella(37, 7, 2.9, 0.9), r: 0.22 }, servi: { plant: cypress(5, 9, 0.95), r: 0.3 },
     zeytin0: { plant: olive(61, 4.2, true), r: 0.36 }, zeytin1: { plant: olive(67, 3.6, false), r: 0.3 }, cinar: { plant: plane(71, 12.5), r: 0.5 }, cali: { plant: bush(81, 1.3, 4, 11, 1.25), r: 0 },
     cali2: { plant: bush(83, 0.75, 4, 7, 0.95), r: 0 }, funda: { plant: tuft(85, 0.95, 0.62, 5, 4, 1), r: 0 }, ot: { plant: tuft(87, 0.95, 0.62, 6, 3, 1), r: 0 }, ot2: { plant: tuft(89, 0.75, 0.38, 6, 3, 1.05), r: 0 },
   };
@@ -109,14 +136,14 @@ export function makePlants() {
 export const FAR = ['cam0', 'cam1', 'cam2', 'servi', 'zeytin0', 'zeytin1', 'cinar', 'cali'];
 export function paintFarAtlas(leaf, plants) {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d'), tiles = new Map();
-  const tinted = (tile, k) => { const q = Math.round(clamp(k, 0.4, 1.2) * 10), id = tile * 100 + q; let c = tiles.get(id); if (c) return c; c = document.createElement('canvas'); c.width = c.height = 128; const h = c.getContext('2d'); h.drawImage(leaf, (tile % 4) * T, (tile >> 2) * T, T, T, 0, 0, 128, 128); h.globalCompositeOperation = 'source-atop'; const d = q / 10; if (d < 1) { h.fillStyle = `rgba(14,22,10,${(1 - d) * 0.95})`; h.fillRect(0, 0, 128, 128); } tiles.set(id, c); return c; };
+  const tinted = (tile, k) => { const q = Math.round(clamp(k, 0.4, 1.2) * 10), id = tile * 100 + q; let c = tiles.get(id); if (c) return c; c = document.createElement('canvas'); c.width = c.height = 128; const h = c.getContext('2d'); h.drawImage(leaf, ...tileBox(tile), 0, 0, 128, 128); h.globalCompositeOperation = 'source-atop'; const d = q / 10; if (d < 1) { h.fillStyle = `rgba(14,22,10,${(1 - d) * 0.95})`; h.fillRect(0, 0, 128, 128); } tiles.set(id, c); return c; };
   FAR.forEach((id, i) => {
     const e = plants[id], P = e.plant, s = 250 / Math.max(e.H, e.W), ox = (i % 4) * T + 128, oy = (i >> 2) * T + 253, X = p => ox + p[0] * s, Y = p => oy - Math.max(0, p[1]) * s; g.save(); g.beginPath(); g.rect((i % 4) * T, (i >> 2) * T, T, T); g.clip();
     const items = [...P.tubes.map(t => ({ z: t.pts[t.pts.length - 1][2] - 0.2, t })), ...P.cards.map(c => ({ z: c.c[2], c }))].sort((a, b) => a.z - b.z);
     for (const it of items) {
       if (it.t) { const { pts, rad, tint } = it.t; g.strokeStyle = '#' + new THREE.Color('#8a6450').multiply(new THREE.Color().setRGB(...tint)).getHexString(); g.lineCap = 'round'; for (let k = 0; k < pts.length - 1; k++) { g.lineWidth = Math.max(1.2, (rad[k] + rad[k + 1]) * s); g.beginPath(); g.moveTo(X(pts[k]), Y(pts[k])); g.lineTo(X(pts[k + 1]), Y(pts[k + 1])); g.stroke(); } continue; }
-      const { c, R, U, tile, k } = it.c, rl = Math.hypot(...R) * s, w = Math.max(Math.abs(R[0]) * s, rl * 0.72) * (R[0] < 0 ? -1 : 1), ux = U[0] * s, uy = -U[1] * s, light = k + clamp(-c[0] * 0.03, -0.08, 0.08) + it.z * 0.02;
-      g.setTransform(w / 64, 0, -ux / 64, -uy / 64, X(c), oy - c[1] * s); g.drawImage(tinted(tile, light), -64, -64, 128, 128); g.setTransform(1, 0, 0, 1, 0, 0);
+      const { c, R, U, tile, k } = it.c, wide = v => Math.max(Math.abs(v[0]), Math.hypot(...v) * 0.72) * (v[0] < 0 ? -s : s), up = Math.abs(R[1]) > Math.abs(R[0]) + Math.abs(R[2]), w = up ? R[0] * s : wide(R), ux = up ? wide(U) : U[0] * s, uy = -U[1] * s, light = k + clamp(-c[0] * 0.03, -0.08, 0.08) + it.z * 0.02;
+      g.setTransform(w / 64, -R[1] * s / 64, -ux / 64, -uy / 64, X(c), oy - c[1] * s); g.drawImage(tinted(tile, light), -64, -64, 128, 128); g.setTransform(1, 0, 0, 1, 0, 0);
     }
     g.restore(); e.far = { i, size: 250 / s * (T / 250) };
   });
