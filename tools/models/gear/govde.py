@@ -43,8 +43,11 @@ def bas(H, name='bas'):
 
 
 def el(H):
-    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); p = SPart('el', R); p.opt = {'scale': .8}
-    for s in (0, 1): a, b = R.pos('fore', s), R.pos('hand', s); L = np.linalg.norm(b - a); t = (c - a) @ (b - a) / L; uv = H.UV[H.FT]; m = (reg == 6) & (c[:, 0] * (1 - 2 * s) > 0) & (uv[..., 1] < .212).all(1) & (t > L - .012); add(p, take(H, m, 'el'), 'skin')
+    """Eller. Kolun bilekten 5 cm yukarısı da buradadır: eldivensiz elde uzun kolun ağzından bakınca el kopuk durmasın. Kısa kolda, görünen kolun 7 mm altında kalır."""
+    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('el', R); p.opt = {'scale': .8, 'alone': True, 'floor': .3}
+    for s, k in ((0, 'kolL'), (1, 'kolR')):
+        a, b = R.pos('fore', s), R.pos('hand', s); L = np.linalg.norm(b - a); t = (c - a) @ (b - a) / L; yan = (reg < 250) & (c[:, 0] * (1 - 2 * s) > 0); m = yan & (reg == 6) & (uv[..., 1] < .212).all(1) & (t > L - .012); el = take(H, m, 'el'); add(p, el, 'skin'); (u0, v0, u1, v1), _ = MAP[k]
+        V, N, F, W, U = take(H, yan & ~m & (uv > [u0, v0]).all((1, 2)) & (uv < [u1, v1]).all((1, 2)) & (t > L - .055), k); g = C.cKDTree(el[0]).query(V)[0] > 1e-6; add(p, (V - N * (.007 * g)[:, None], N, F, W, U), 'skin')
     return p
 
 
@@ -57,7 +60,7 @@ def kol(H):
     """Kısa kolda görünen kol ve koltuk altı (kol ağzından bakınca boşluk kalmaz). Örtülü kısım içeri çekilir ve serilmiş formanın ağırlıklarıyla oynar: hiçbir duruşta kumaştan çıkmaz."""
     from gear.forma import arm_tube, armhole, jersey
     from jf.soft import dense
-    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('kol', R); p.opt = {'floor': .3, 'alone': True, 'scale': [1, 1, 1, 1]}; J = jersey(H, 'kisa'); cv = J.extra['v']; n = len(cv); cw = dense(*(a[:n] for a in J.soft()[1:3]), R.n); near = C.cKDTree(cv)
+    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('kol', R); p.opt = {'floor': .62, 'calm': 6, 'alone': True, 'scale': [1, 1, 1, 1]}; J = jersey(H, 'kisa'); cv = J.extra['v']; n = len(cv); cw = dense(*(a[:n] for a in J.soft()[1:3]), R.n); near = C.cKDTree(cv)
     for s, k in ((0, 'kolL'), (1, 'kolR')):
         (a, b, u1, v1), _ = MAP[k]; tb = arm_tube(R, s); S, d = R.pos('arm', s), B.unit(R.pos('fore', s) - R.pos('arm', s)); q = 1 - 2 * s; t = (c - S) @ d; m = (reg < 250) & (c[:, 0] * q > .19) & (uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1) & (t > .06)
         g = m | (reg < 250) & (np.linalg.norm(c - [.178 * q, 1.295, -.022], axis=1) < .088) & (t < .13); V, N, F, W, U = take(H, g, k); kl = np.zeros(len(V), bool); kl[F[m[g]]] = True; U[~kl] = U[kl][C.cKDTree(V[kl]).query(V[~kl])[1]]  # koltuk altının rengi kolun en yakın köşesinden
@@ -78,6 +81,17 @@ def bacak(H):
 PARTS = {'bas': lambda H: bas(H), 'boyun': lambda H: bas(H, 'boyun'), 'el': el, 'kol': kol, 'bacak': bacak}
 VIEWS = {'yuz': ((.16, .02, .62), (0, 1.63, .06), 26, 'head'), 'profil': ((.62, .02, .1), (0, 1.62, .04), 26, 'head'), 'el': ((.25, .30, .30), (.62, 1.02, .05), 24, ('hand', 0))}
 SKIN = False
+
+
+def doldur(im, P):
+    """Adaların kenarını iç rengiyle dışa taşırır (sadeleşen ağın üçgenleri adanın biraz dışına çıkınca dikişte koyu çizgi görünmesin), kullanılmayan yeri düz renkle kapatır."""
+    from PIL import Image, ImageDraw
+    from scipy.ndimage import binary_erosion, distance_transform_edt
+    m = Image.new('L', im.size); g = ImageDraw.Draw(m)
+    for p in P.values():
+        t, mat = p.arrays()[2:4]; u = p.soft()[0]; q = np.stack([u[:, 0], 1 - u[:, 1]], 1) * SIZE
+        for f in t[mat[t[:, 0]] == 0]: g.polygon([tuple(x) for x in q[f]], fill=255)
+    d, i = distance_transform_edt(~binary_erosion(np.array(m) > 0, iterations=2), return_indices=True); a = np.array(im); return Image.fromarray(np.where((d < 16)[..., None], a[tuple(i)], a[-1, 0]))
 
 
 def MAPS(P):
@@ -110,4 +124,4 @@ def MAPS(P):
     for i in range(m_):
         if np.linalg.norm(px[i] - px[m_ + i]) < 16 * K: d = int(rng.integers(0, 30)); g.line([tuple(px[i]), tuple(px[m_ + i])], fill=(40 + d, 27 + d * 3 // 4, 19 + d // 2, 105), width=3)
     soft = soft.filter(ImageFilter.GaussianBlur(5)); big.paste(soft, (0, 0), soft)
-    ov = ov.filter(ImageFilter.GaussianBlur(.9)); big.paste(ov, (0, 0), ov); out = big.resize((SIZE, SIZE), Image.LANCZOS); x, y, s = GOZ; q = 4; yy, xx = np.mgrid[0:s * q, 0:s * q]; X, Y = (xx + .5) / (s * q) * 2 - 1, (yy + .5) / (s * q) * 2 - 1; r = np.hypot(X, Y) * 1.25; a = np.arctan2(Y, X); ir, pu = .47, .17; sm = lambda a_, b_, v_: B.smooth(a_, b_, v_); white = np.stack([228 - 26 * sm(.7, 1.25, r), 220 - 52 * sm(.6, 1.25, r), 212 - 60 * sm(.6, 1.25, r)], -1); fib = .5 + .5 * np.sin(a * 46 + 3 * np.sin(a * 9)) * (.6 + .4 * np.sin(a * 17 + 1)); base = np.array([112, 78, 48.]); iris = base * (.62 + .5 * fib[..., None] * sm(pu, ir, r)[..., None] + .35 * np.exp(-((r - .25) / .07) ** 2)[..., None]); iris *= (1 - .62 * sm(ir - .09, ir, r))[..., None]; img = white + (iris - white) * (1 - sm(ir - .02, ir + .02, r))[..., None]; img *= sm(pu - .02, pu + .02, r)[..., None] * .97 + .03; out.paste(Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize((s, s), Image.LANCZOS), (x, y)); out.save('assets/models/ten.webp', quality=82, method=6); print('ten.webp', os.path.getsize('assets/models/ten.webp') // 1024, 'KB')
+    ov = ov.filter(ImageFilter.GaussianBlur(.9)); big.paste(ov, (0, 0), ov); out = doldur(big.resize((SIZE, SIZE), Image.LANCZOS), P); x, y, s = GOZ; q = 4; yy, xx = np.mgrid[0:s * q, 0:s * q]; X, Y = (xx + .5) / (s * q) * 2 - 1, (yy + .5) / (s * q) * 2 - 1; r = np.hypot(X, Y) * 1.25; a = np.arctan2(Y, X); ir, pu = .47, .17; sm = lambda a_, b_, v_: B.smooth(a_, b_, v_); white = np.stack([228 - 26 * sm(.7, 1.25, r), 220 - 52 * sm(.6, 1.25, r), 212 - 60 * sm(.6, 1.25, r)], -1); fib = .5 + .5 * np.sin(a * 46 + 3 * np.sin(a * 9)) * (.6 + .4 * np.sin(a * 17 + 1)); base = np.array([112, 78, 48.]); iris = base * (.62 + .5 * fib[..., None] * sm(pu, ir, r)[..., None] + .35 * np.exp(-((r - .25) / .07) ** 2)[..., None]); iris *= (1 - .62 * sm(ir - .09, ir, r))[..., None]; img = white + (iris - white) * (1 - sm(ir - .02, ir + .02, r))[..., None]; img *= sm(pu - .02, pu + .02, r)[..., None] * .97 + .03; out.paste(Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize((s, s), Image.LANCZOS), (x, y)); out.save('assets/models/ten.webp', quality=82, method=6); print('ten.webp', os.path.getsize('assets/models/ten.webp') // 1024, 'KB')

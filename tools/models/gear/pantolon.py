@@ -6,7 +6,7 @@ from jf.soft import SPart
 
 ON_L, ON_R, AR_L, AR_R = 0, 1, 2, 3; SIZE = 1024; OLCEK = .70  # metre -> atlas
 BOX = {k: (x, .024, w, .972) for k, (x, w) in enumerate(((.003, .267), (.273, .267), (.543, .225), (.772, .225)))}; RIB = (.003, .018); N = 1
-BEL = (.955, .985)  # bel yüksekliği (ön, arka)
+BEL = (.955, 1.035)  # bel yüksekliği (ön, arka): öne eğilince forma yukarı kayar, arkası onun altında kalacak kadar yüksektir
 MODEL = {  # paça yüksekliği ve bolluklar (m): kalça, üst bacak, diz, baldır, paça
     'jean': {'hem': .076, 'ease': (.010, .017, .017, .023, .038), 'slack': .92, 'flare': .006},
     'sort': {'hem': .455, 'ease': (.012, .026, .036, .036, .036), 'slack': .95, 'flare': .010},
@@ -46,7 +46,7 @@ def pants(H0, name, n=None, frames=34):
         if q[1] > .9: gk = np.maximum(gk, B.smooth(.035, .006, d) * .4)  # kemer yerinde durur
         elif name == 'dh': scale -= B.smooth(.022, .004, d) * .12
         else: gk = np.maximum(gk, B.smooth(.014, .0, d) * .02)
-    Y = pbd.drape(X, start, F, (bv, bt), frames=frames, sub=30, gravity=6.0, scale=scale, goal=start, goal_k=gk, gap=.0040, bend=9.0, log=12); Y = C.relax(Y, F, 3, .5, keep=.6); Y = C.unfold(Y, F, 4, body=S); v = B.unskin(Y, w, P); k = B.smooth(.83, .875, v[:, 1] + .03 * B.smooth(.0, -.08, v[:, 2])); v = C.clampd(H, v, .002, np.where(k > .01, .0050 + (1 - k) * .05, np.nan), F, 4)  # formanın altında kalan kısım gövdeye yakın durur
+    Y = pbd.drape(X, start, F, (bv, bt), frames=frames, sub=30, gravity=6.0, scale=scale, goal=start, goal_k=gk, gap=.0040, bend=9.0, log=12); Y = C.relax(Y, F, 3, .5, keep=.6); Y = C.unfold(Y, F, 4, body=S); v = B.unskin(Y, w, P); k = B.smooth(.83, .875, v[:, 1] + .03 * B.smooth(.0, -.08, v[:, 2])); g = .013 * B.smooth(.93, .99, v[:, 1]); v = C.clampd(H, v, .002 - g, np.where(k > .01, .0050 - g + (1 - k) * .05, np.nan), F, 4)  # formanın altında kalan kısım gövdeye yakın durur, bel (orada ten çizilmez) biraz da içeride: hiçbir duruşta formadan çıkmaz
     for K in C.loops(F):  # paça kenarı: ayakkabı çarpışmasından kalan dişler düzelir, dalgası kalır
         if v[K][:, 1].mean() < .9: Q = v[K]; [Q := (np.roll(Q, 1, 0) + 2 * Q + np.roll(Q, -1, 0)) / 4 for _ in range(26)]; Q[:, 1] = v[K][:, 1].mean() + (Q[:, 1] - Q[:, 1].mean()) * .6; v = v + C.diffuse(F, len(v), K, Q - v[K], 5)
     if name == 'sort':  # düzelen kenar dizin içine girmesin: paça tenin dışında yumuşar, önü serildiği yerdeki tenin ağırlığıyla oynar (diz bükülünce kumaştan çıkmaz)
