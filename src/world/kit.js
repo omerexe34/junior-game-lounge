@@ -165,7 +165,8 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
 
     /** Saati ayarlar (0..24). Kadranlar bunu gösterir. */
     setClock(h) { const m = Math.floor(h * 60); if (m !== clockMin) { clockMin = m; turnHands(); } },
-    flush, update,
+    /** Türü verilen eşyayı çarpışmasız koyar (deneme sayfaları). */
+    put: prop, flush, update,
   };
   kit.ramp = o => kit.kicker(o); kit.woodKicker = kit.ramp; kit.table = kit.cafeTable; kit.simitCart = o => kit.kiosk({ ...o, kind: 'simit' });
 

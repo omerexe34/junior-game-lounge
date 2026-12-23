@@ -28,7 +28,7 @@ export class Rig {
   /** begin/end arasında çizilenler tek canlıdır; end() sıra numarasını verir (görünürlük için). */
   begin() { this.open = this.buf.i.length; }
   end() { this.ranges.push([this.open, this.buf.i.length]); return this.ranges.length - 1; }
-  /** Hazır kişi: kad life-pack'in üç kademesi. tint(kademe, yuva) -> doğrusal çarpan [r, g, b]. */
+  /** Hazır model: üç kademe. Kişi ve hayvan life-pack.js'ten gelir, tint(kademe, yuva) -> doğrusal çarpan [r, g, b]; araç life-traffic.js'ten, rengi köşesinde. */
   ready(base, kad, tint) { this.packs.push({ base, kad, tint, id: this.ranges.length }); this.ranges.push(null); return this.ranges.length - 1; }
 
   /** cell, far: 2. ve 3. kademenin köşe kümeleme boyu (m). at: bu kademelerin başladığı uzaklıklar (m). shade: gölge haritasına girer mi. */
@@ -67,6 +67,10 @@ export class Rig {
     for (let v = 0; v < n0; v++) F[v * 4 + 1] = F[v * 4 + 3] = 0; let o = n0, at = i0;
     for (const { base, kad, tint, id } of this.packs) {
       this.ranges[id] = { lods: kad.map((l, q) => {
+        if (l.c) { // araç: renk, parlaklık ve ışıma köşede yazılı, dokusuz
+          P.set(l.p, o * 3); N.set(l.n, o * 4); C.set(l.c, o * 4); F.set(l.f, o * 4); for (let v = 0; v < l.nv; v++) { S[(o + v) * 4] = base + l.bone[v]; W[(o + v) * 4] = 255; }
+          const a = at; for (let k = 0; k < l.i.length; k++) I0[at++] = l.i[k] + o; o += l.nv; return [a, at];
+        }
         const T = [0, 1, 2, 3, 4].map(k => { const c = tint(q, k), x = Math.min(255, Math.ceil((Math.max(1, ...c) - 1) / 7 * 255)); return [...c.map(e => Math.sqrt(Math.min(1, e / (1 + x * 7 / 255)))), x]; }); P.set(l.p, o * 3);
         for (let v = 0; v < l.nv; v++) {
           const k = o + v, j = k * 4, s = l.s[v], c = T[s & 7], d = (s >> 3) / 31 * 255, w = Math.round(l.w[v] * 255 / 63); for (let e = 0; e < 3; e++) { N[j + e] = l.n[v * 3 + e]; C[j + e] = Math.min(255, c[e] * d); } C[j + 3] = 255;

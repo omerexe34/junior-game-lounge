@@ -21,7 +21,7 @@ export function inflate(src, size = 0) {
   const room = n => { if (o + n <= out.length) return; if (size) throw new Error('paket taşması'); const b = new Uint8Array(Math.max(out.length * 2, o + n)); b.set(out); out = b; };
   for (let last = 0; !last;) {
     if (p > end + 8) throw new Error('paket yarım'); last = take(1); const type = take(2);
-    if (type === 0) { hold = 0; bits = 0; const n = src[p] | src[p + 1] << 8; p += 4; room(n); out.set(src.subarray(p, p + n), o); o += n; p += n; continue; }
+    if (type === 0) { p -= bits >> 3; hold = 0; bits = 0; /* önden okunan tam baytlar geri verilir */ const n = src[p] | src[p + 1] << 8; p += 4; room(n); out.set(src.subarray(p, p + n), o); o += n; p += n; continue; }
     let lt, lb, dt, db;
     if (type === 1) { if (!FIXED) { const l = new Uint8Array(288).fill(8, 0, 144).fill(9, 144, 256).fill(7, 256, 280).fill(8, 280, 288); FIXED = [table(l, 288), table(new Uint8Array(30).fill(5), 30)]; } [[lt, lb], [dt, db]] = FIXED; }
     else if (type === 2) {

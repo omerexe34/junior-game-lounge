@@ -95,8 +95,9 @@ export class Swarm {
 
     const h = Math.max(1, Math.ceil(this.pieces * VERTS / TEX_W)), data = new Uint32Array(TEX_W * h * 4); let o = 0; for (const D of this.chunks) { data.set(D, o); o += D.length; } this.chunks = this.items = null;
     const tex = new THREE.DataTexture(data, TEX_W, h, THREE.RGBAIntegerFormat, THREE.UnsignedIntType); tex.internalFormat = 'RGBA32UI'; tex.needsUpdate = true; this.uniforms.uSwarm.value = tex;
-    const corner = new THREE.BufferAttribute(new Uint8Array(VERTS).map((_, i) => i), 1), build = (cap, m) => {
-      const g = new THREE.InstancedBufferGeometry(), mesh = new THREE.Mesh(g, m); g.setAttribute('position', corner); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e4, -1e4, -1e4), new THREE.Vector3(1e4, 1e4, 1e4));
+    // normal dokudan okunur; yine de adı duyurulmalı, yoksa three düz yüzeyli (köşeli) boyamaya zorlar
+    const corner = new THREE.BufferAttribute(new Uint8Array(VERTS).map((_, i) => i), 1), said = new THREE.BufferAttribute(new Int8Array(VERTS * 4), 4, true), build = (cap, m) => {
+      const g = new THREE.InstancedBufferGeometry(), mesh = new THREE.Mesh(g, m); g.setAttribute('position', corner); g.setAttribute('normal', said); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e4, -1e4, -1e4), new THREE.Vector3(1e4, 1e4, 1e4));
       mesh.name = name; mesh.isSwarm = true; mesh.frustumCulled = false; mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false; mesh.userData.list = createList(g, cap); return mesh;
     };
     this.mesh = build(2048, material); this.mesh.receiveShadow = receive; this.mesh.castShadow = false;
