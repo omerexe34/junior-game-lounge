@@ -26,9 +26,9 @@ def bas(H, name='bas'):
     R = H.rig; c = H.V[H.F].mean(1); W = H.W[H.F].mean(1); reg = H.region[H.F].max(1); up = W[:, R('head')] + W[:, R('neck')] + W[:, R('lids')]; uv = H.UV[H.FT]; (a, b, u1, v1), _ = MAP['bas']; isl = (uv[..., 0] > a).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1); r = np.hypot(c[:, 0], c[:, 2]); m = (reg < 250) & isl & (c[:, 1] > 1.36)
     n = np.cross(H.V[H.F[:, 1]] - H.V[H.F[:, 0]], H.V[H.F[:, 2]] - H.V[H.F[:, 0]]); e = c - np.where(c[:, :1] > 0, 1, -1) * [1, 0, 0] * E0 - [0, 1, 1] * E0; inn = (np.linalg.norm(e, axis=1) < RG * .97); m &= ~inn; jaw = c[:, 1] - 1.565 - .030 * B.smooth(.02, .10, c[:, 2]) * -1 - .035 * B.smooth(.02, -.07, c[:, 2]); p = SPart(name, R); p.opt = {'scale': [.8, .8, .7, .42], 'floor': .3, 'calm': 1, 'alone': True}; low = name == 'boyun'; add(p, take(H, m & ((jaw < .022) if low else (jaw > -.022)), 'bas'), 'skin')
     if low:  # boyun + omuz başı: yakadan içeri bakınca boşluk görünmesin; forma altında kalan kısım içeri çekilir
-        from gear.forma import neck
-        a, b, u1, v1 = .180, .860, .580, .980; r = np.hypot(c[:, 0], c[:, 2]); m = (reg < 250) & ~isl & (c[:, 1] > 1.335) & (np.abs(c[:, 0]) < .155) & (((uv[..., 1] > .60).all(1) & (uv[..., 0] < .66).all(1) & (c[:, 1] < 1.50) & (W[:, [R('arm', 0), R('arm', 1)]].sum(1) < .3)) | ((uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (r < .125) & (np.abs(c[:, 0]) < .11)))
-        v, n, f, w, t = take(H, m, 'boyun'); add(p, (v - n * (.011 * B.smooth(-.016, .020, neck(v)))[:, None], n, f, w, t), 'skin'); return p
+        from gear.forma import cloth_w, neck
+        a, b, u1, v1 = .180, .860, .580, .980; r = np.hypot(c[:, 0], c[:, 2]); m = (reg < 250) & ~isl & (c[:, 1] > 1.335 + .6 * np.maximum(np.abs(c[:, 0]) - .08, 0)) & (np.abs(c[:, 0]) < .155) & (((uv[..., 1] > .60).all(1) & (uv[..., 0] < .66).all(1) & (c[:, 1] < 1.50) & (W[:, [R('arm', 0), R('arm', 1)]].sum(1) < .3)) | ((uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (r < .125) & (np.abs(c[:, 0]) < .11)))
+        v, n, f, w, t = take(H, m, 'boyun'); d = neck(v); w = w + (cloth_w(H)(v) - w) * B.smooth(.01, .04, d)[:, None]; add(p, (v - n * (.011 * B.smooth(-.016, .020, d) + .008 * B.smooth(.02, .055, d))[:, None], n, f, w, t), 'skin'); return p  # omuz başı formanın ağırlıklarıyla oynar
     v, n, t = [np.asarray(a) for a in p.arrays()[:3]]; key = np.unique(np.round(v * 1e5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1); vw = np.zeros((key.max() + 1, 3)); vw[key] = v
     for L in C.loops(key[t]):  # ağız aralığı: karanlık dolgu
         q = vw[L].mean(0)
@@ -44,16 +44,21 @@ def el(H):
     return p
 
 
-def icte(p, H, m, k, *sink):
-    """Giysinin örttüğü teni içeri çeker (metre): sadeleşen ağda kumaşın içinden ten çıkmaz. sink[0] ana biçim, sonrakiler (ad, işlev): başka kuşanımdaki biçim."""
-    V, N, F, W, U = finer(*take(H, m, k)); n = B.unit(N); f = B.tri(F); X = [V - n * q(V)[:, None] for q in (sink[0], *(q for _, q in sink[1:]))]; p.add((X[0], N, f), 'skin', w=W, uv=U, alt={a: (x, N) for (a, _), x in zip(sink[1:], X[1:])} or None)
+def icte(p, d, *sink):
+    """Giysinin örttüğü teni içeri çeker (metre): sadeleşen ağda kumaşın içinden ten çıkmaz. d: take çıktısı. sink[0] ana biçim, sonrakiler (ad, işlev): başka kuşanımdaki biçim."""
+    V, N, F, W, U = finer(*d); n = B.unit(N); f = B.tri(F); X = [V - n * q(V)[:, None] for q in (sink[0], *(q for _, q in sink[1:]))]; p.add((X[0], N, f), 'skin', w=W, uv=U, alt={a: (x, N) for (a, _), x in zip(sink[1:], X[1:])} or None)
 
 
 def kol(H):
-    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('kol', R); p.opt = {'floor': .3, 'alone': True, 'scale': [1, 1, .9, .7]}
+    """Kısa kolda görünen kol ve koltuk altı (kol ağzından bakınca boşluk kalmaz). Örtülü kısım içeri çekilir ve serilmiş formanın ağırlıklarıyla oynar: hiçbir duruşta kumaştan çıkmaz."""
+    from gear.forma import arm_tube, armhole, jersey
+    from jf.soft import dense
+    R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('kol', R); p.opt = {'floor': .3, 'alone': True, 'scale': [1, 1, .9, .7]}; J = jersey(H, 'kisa'); cv = J.extra['v']; n = len(cv); cw = dense(*(a[:n] for a in J.soft()[1:3]), R.n); near = C.cKDTree(cv)
     for s, k in ((0, 'kolL'), (1, 'kolR')):
-        (a, b, u1, v1), _ = MAP[k]; S, d = R.pos('arm', s), B.unit(R.pos('fore', s) - R.pos('arm', s)); m = (reg < 250) & (c[:, 0] * (1 - 2 * s) > .19) & (uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1) & ((c - S) @ d > .06)
-        icte(p, H, m, k, lambda v: .012 * B.smooth(.200, .165, (v - S) @ d))  # kol ağzı omuzdan .22 m aşağıda
+        (a, b, u1, v1), _ = MAP[k]; tb = arm_tube(R, s); S, d = R.pos('arm', s), B.unit(R.pos('fore', s) - R.pos('arm', s)); q = 1 - 2 * s; t = (c - S) @ d; m = (reg < 250) & (c[:, 0] * q > .19) & (uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1) & (t > .06)
+        g = m | (reg < 250) & (np.linalg.norm(c - [.178 * q, 1.295, -.022], axis=1) < .088) & (t < .13); V, N, F, W, U = take(H, g, k); kl = np.zeros(len(V), bool); kl[F[m[g]]] = True; U[~kl] = U[kl][C.cKDTree(V[kl]).query(V[~kl])[1]]  # koltuk altının rengi kolun en yakın köşesinden
+        V, N, F, W, U = finer(V, N, F, W, U); t, a, _ = tb.to(V); L = [tb.to(x) for x in J.extra['agiz'][s]]; h = np.min([np.interp(a, *(z[np.argsort(l[1])] for z in (l[1], l[0])), period=2 * np.pi) for l in L], 0) - .002; k = B.smooth(h, h - .024, t)  # h: kol ağzının o yöndeki yeri (sürüşte ve ayakta, hangisi yukarıdaysa)
+        e, i = near.query(V, k=6); e = 1 / np.maximum(e, 4e-3) ** 2; W = W + ((cw[i] * e[..., None]).sum(1) / e.sum(1)[:, None] - W) * B.smooth(0, .5, k)[:, None]; p.add((V - N * (.013 * k + .014 * B.smooth(.005, -.03, armhole(s)(V)))[:, None], N, B.tri(F)), 'skin', w=W, uv=U)
     return p
 
 
@@ -62,11 +67,11 @@ def bacak(H):
     R = H.rig; reg = H.region[H.F].max(1); c = H.V[H.F].mean(1); uv = H.UV[H.FT]; p = SPart('bacak', R); p.opt = {'floor': .3, 'alone': True, 'scale': [1, 1, .9, .7]}; ust = lambda y: lambda v: .012 * B.smooth(y, y + .035, v[:, 1]); alt = lambda v: .008 * B.smooth(.222, .200, v[:, 1])
     for s, k in ((0, 'bacakL'), (1, 'bacakR')):
         (a, b, u1, v1), _ = MAP[k]; m = (reg < 250) & (c[:, 0] * (1 - 2 * s) > 0) & (c[:, 1] < .70) & (c[:, 1] > .12) & (uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1)
-        icte(p, H, m, k, lambda v: np.maximum(ust(.490)(v), alt(v)), ('diz', lambda v: np.maximum(ust(.625)(v), alt(v))), ('dizy', lambda v: np.maximum(ust(.350)(v), alt(v))))
+        icte(p, take(H, m, k), lambda v: np.maximum(ust(.490)(v), alt(v)), ('diz', lambda v: np.maximum(ust(.625)(v), alt(v))), ('dizy', lambda v: np.maximum(ust(.350)(v), alt(v))))
     return p
 
 
-PARTS = {'bas': bas, 'boyun': lambda H: bas(H, 'boyun'), 'el': el, 'kol': kol, 'bacak': bacak}
+PARTS = {'bas': lambda H: bas(H), 'boyun': lambda H: bas(H, 'boyun'), 'el': el, 'kol': kol, 'bacak': bacak}
 VIEWS = {'yuz': ((.16, .02, .62), (0, 1.63, .06), 26, 'head'), 'profil': ((.62, .02, .1), (0, 1.62, .04), 26, 'head'), 'el': ((.25, .30, .30), (.62, 1.02, .05), 24, ('hand', 0))}
 SKIN = False
 
