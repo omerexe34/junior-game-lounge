@@ -8,6 +8,7 @@ import { finish } from '../core/slice.js';
 
 export const SCALE = 2, DUR = 32767 * 2e-5;
 const Q = 32767 / SCALE, CHUNK = 3000; // bir seferde yazılan köşe
+const ORTULU = { 'ten:cloth': 'forma:cloth' }; // tenin giysi altında kalan yeri giysinin rengindedir (govde.py, ortulu)
 
 export class SoftBuilder {
   constructor() { this.mats = []; this.id = {}; this.list = []; this.nv = this.ni = 0; this.dark = -1; }
@@ -32,7 +33,7 @@ export class SoftBuilder {
   *pour() { // normal iki bileşenlidir (sekizyüzlü); adı 'normal' olmalı: three bu öznitelik yoksa yüzeyi köşeli çizer
     const { nv, ni } = this, P = new Int16Array(nv * 4), N = new Int16Array(nv * 2), M = new Uint8Array(nv * 4), T = new Uint16Array(nv * 2), B = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), morph = this.list.some(l => l.d), D = morph && new Int16Array(nv * 4), E = morph && new Int8Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), out = { P, N, M, T, B, W, D, E }; let v = 0, i = 0, since = 0;
     for (const q of this.list) {
-      const { g, slot, names, box, plain, used } = q, { raw } = g, map = new Uint8Array(256), at = new Uint8Array(256); for (let k = 0; k < g.nv; k++) used[raw[k * 24 + 6]] = 1; names.forEach((n, k) => { if (used[k]) { map[k] = this.mat(slot + n); at[k] = box && !plain?.has(n) ? 1 : 0; } });
+      const { g, slot, names, box, plain, used } = q, { raw } = g, map = new Uint8Array(256), at = new Uint8Array(256); for (let k = 0; k < g.nv; k++) used[raw[k * 24 + 6]] = 1; names.forEach((n, k) => { if (used[k]) { map[k] = this.mat(ORTULU[slot + n] || slot + n); at[k] = box && !plain?.has(n) ? 1 : 0; } });
       for (let k = 0; k < g.nv; k += CHUNK) { const e = Math.min(g.nv, k + CHUNK); this.write(out, q, map, at, k, e, v); if ((since += e - k) >= CHUNK) { since = 0; yield; } }
       for (let k = 0; k < g.idx.length; k++) I[i++] = v + g.idx[k]; v += g.nv;
     }

@@ -49,6 +49,15 @@ def pants(H0, name, n=None, frames=34):
     Y = pbd.drape(X, start, F, (bv, bt), frames=frames, sub=30, gravity=6.0, scale=scale, goal=start, goal_k=gk, gap=.0040, bend=9.0, log=12); Y = C.relax(Y, F, 3, .5, keep=.6); Y = C.unfold(Y, F, 4, body=S); v = B.unskin(Y, w, P); k = B.smooth(.83, .875, v[:, 1] + .03 * B.smooth(.0, -.08, v[:, 2])); v = C.clampd(H, v, .002, np.where(k > .01, .0050 + (1 - k) * .05, np.nan), F, 4)  # formanın altında kalan kısım gövdeye yakın durur
     for K in C.loops(F):  # paça kenarı: ayakkabı çarpışmasından kalan dişler düzelir, dalgası kalır
         if v[K][:, 1].mean() < .9: Q = v[K]; [Q := (np.roll(Q, 1, 0) + 2 * Q + np.roll(Q, -1, 0)) / 4 for _ in range(26)]; Q[:, 1] = v[K][:, 1].mean() + (Q[:, 1] - Q[:, 1].mean()) * .6; v = v + C.diffuse(F, len(v), K, Q - v[K], 5)
+    if name == 'sort':  # düzelen kenar dizin içine girmesin: paça tenin dışında yumuşar, önü serildiği yerdeki tenin ağırlığıyla oynar (diz bükülünce kumaştan çıkmaz)
+        on = B.smooth(-.015, .015, yan(X)); pay = np.where(X[:, 1] < .62, .0035 + .0045 * B.smooth(.53, .47, X[:, 1]), -1); duz = C.Surface(H.V, bt)
+        def yumusat(Y, S, k):
+            for _ in range(8):
+                for K in C.loops(F): Y = Y + C.diffuse(F, len(Y), K, (C.relax_loop(Y[K], 3) - Y[K]) * k[K, None], 5) * (X[K, 1].mean() < .9)
+                Y = Y + (S.push(Y, pay) - Y) * k[:, None]
+            return Y
+        Y = B.skin(yumusat(v, duz, 1 - on), w, P); Y = yumusat(Y, S, on)  # arkası düz, önü bükülü bacakta
+        _, t, b, _ = S.near(Y); k = B.smooth(.62, .55, X[:, 1]) * on; w = w + (C.relax(S.carry(H.W, t, b), F, 6, .6) - w) * k[:, None]; w = w / w.sum(1, keepdims=True); v = B.unskin(Y, w, P)
     return finish(H, name, o, X, v, F, w, tubes, pid)
 
 
@@ -84,7 +93,7 @@ def finish(H, name, o, X, v, F, w, tubes, pid):
     for K in C.loops(F):
         if v[K][:, 1].mean() > .9: continue
         if name == 'dh': a, b, t, u, (wl,) = C.band(v, lo, F, K, (H.V, B.tri(H.F)), .022, .0014, .0026, lean=.12, m=64, att=(w,)); p.add((a, b, t), 'cloth', w=wl / wl.sum(1, keepdims=True), uv=np.stack([.004 + u[:, 0] * OLCEK, RIB[0] + (RIB[1] - RIB[0]) * u[:, 1]], 1), alt={'diz': (a, b), 'dizy': (a, b)})
-        else: a, b, t, (wl, ul, fx) = C.lip(v, lo, F, K, 3 if name == 'jean' else 7, .0014, (w, uv[src], fl[src] * .8)); L2 = [C.lip(*q, F, K, 3 if name == 'jean' else 7, .0014)[:2] if name == 'sort' else (a, b) for q in ((va, na), (vb, nb))]; p.add((a, b, t), 'cloth', w=wl, uv=ul, flex=fx, alt={'diz': L2[0], 'dizy': L2[1]})
+        else: ic = (3, .0014) if name == 'jean' else (7, .0024); a, b, t, (wl, ul, fx) = C.lip(v, lo, F, K, *ic, (w, uv[src], fl[src] * .8)); L2 = [C.lip(*q, F, K, *ic)[:2] if name == 'sort' else (a, b) for q in ((va, na), (vb, nb))]; p.add((a, b, t), 'cloth', w=wl, uv=ul, flex=fx, alt={'diz': L2[0], 'dizy': L2[1]})
     p.extra = {'meta': lines(H, name, X2, uv, vp, tubes), 'v': v[old], 'T': T2, 'uv': uv, 'hi': hi[old], 'lo': lo[old], 'info': info, 'X': X2, 'pid': vp}; return p
 
 

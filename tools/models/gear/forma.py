@@ -70,12 +70,12 @@ def jersey(H, name, n=N, frames=30):
 
 
 def astar(v, N, F, F0, L, X):
-    """Kısa kolun astarı: ağızdan bakınca kumaşın içi görünür. Dış yüzle aynı ağız halkasından başlar (sadeleşince arası açılmaz), kol evinin 5 cm ötesine dek gider. F0: bölünmemiş ağ. -> V, N, tri, köşelerin asıl numarası"""
-    n, n0 = len(L), F0.max() + 1; a, b, t, _ = C.lip(v, N, F, L, 1, .0012); t = t[(t < 2 * n).all(1)]; s = 0 if v[L][:, 0].mean() > 0 else 1; _, e, ne = C.edges(F0); e = e.reshape(4, -1).T; k = ((armhole(s)(X) > -.05) & (X[:, 1] > np.where(np.abs(X[:, 0]) < .2, 1.225, 0)))[F0].all(1); T = []
+    """Kısa kolun astarı: ağızdan bakınca kumaşın içi görünür. Dış yüzle aynı ağız halkasından başlar (sadeleşince arası açılmaz), koltuk altında kol evinin 5, omuz başında 1 cm ötesine dek gider ve orada 1 cm derine iner: sadeleşen düzeylerde dış yüzü kesmez. F0: bölünmemiş ağ. -> V, N, tri, köşelerin asıl numarası"""
+    n, n0 = len(L), F0.max() + 1; a, b, t, _ = C.lip(v, N, F, L, 1, .0012); t = t[(t < 2 * n).all(1)]; s = 0 if v[L][:, 0].mean() > 0 else 1; _, e, ne = C.edges(F0); e = e.reshape(4, -1).T; ev = armhole(s)(X); k = ((ev > -.05 + .04 * B.smooth(1.33, 1.41, X[:, 1])) & (X[:, 1] > np.where(np.abs(X[:, 0]) < .2, 1.225, 0)))[F0].all(1); T = []
     for i in range(4):  # ağızdaki dörtgenler, kenarın orta köşesini de alır (N = 1)
         A, B_, C_, D = (F0[:, (i + j) % 4] for j in range(4)); m = k & (ne[e[:, i]] == 1) & np.isin(A, L); o = n0 + e[:, i]; T += [np.stack(q, 1)[m] for q in ((o, B_, C_), (o, C_, D), (o, D, A))]; k = k & ~m
     T += [F0[k][:, [0, 1, 2]], F0[k][:, [0, 2, 3]]]; T = np.vstack(T); _, T, i = C.compact(v, T); g = np.unique(np.concatenate(C.loops(T))); z = C.relax(v[i], T, 12, .6, fix=g); q = B.normals(z, T); no = np.full(len(v), -1); no[L] = n + np.arange(n); m = no[i] < 0; new = np.where(m, 2 * n + np.cumsum(m) - 1, no[i])
-    return np.vstack([a[:2 * n], (z - q * .0025)[m]]), np.vstack([b[:2 * n], -q[m]]), np.vstack([t, new[T][:, ::-1]]), np.r_[L, L, i[m]]
+    return np.vstack([a[:2 * n], (z - q * (.0025 + .0100 * B.smooth(.03, -.02, ev[i]))[:, None])[m]]), np.vstack([b[:2 * n], -q[m]]), np.vstack([t, new[T][:, ::-1]]), np.r_[L, L, i[m]]
 
 
 def finish(H, name, X, v, F, w, tubes, vs, F0):

@@ -30,7 +30,8 @@ export function clothMaterial(map, normalMap, uWind = { value: new Vector4() }) 
       .replace('#include <normal_fragment_maps>', `
 #ifdef USE_NORMALMAP_TANGENTSPACE
 vec3 nm = texture2D(normalMap, vNormalMapUv).xyz; vec3 mapN; mapN.xy = (nm.xy * 2. - 1.) * normalScale * (1. - .86 * uWind.w); mapN.z = sqrt(max(.04, 1. - dot(mapN.xy, mapN.xy))); normal = normalize(tbn * mapN); cav = .45 + .55 * nm.z; cav += (1. - cav) * .9 * uWind.w; // kırışıklar sürüş duruşunundur: ayakta hafifler
-#endif`).replace('#include <aomap_fragment>', AO.replaceAll('vAo', '(vAo * cav)'));
+#endif
+{ vec3 bak = normalize(vViewPosition); normal = normalize(normal - 1.8 * min(0., dot(normal, bak)) * bak); } // keskin kıvrımda yönü öteye bakan yüz kararmasın`).replace('#include <aomap_fragment>', AO.replaceAll('vAo', '(vAo * cav)'));
   };
   m.customProgramCacheKey = () => 'surucu-kumas'; m.userData.uWind = uWind; return m;
 }
