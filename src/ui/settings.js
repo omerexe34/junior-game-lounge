@@ -118,7 +118,7 @@ export function createSettings(ctx) {
     else if (step === 'yapistir') {
       area.value = ''; area.readOnly = false; put('Kodu buraya yapıştır', 'Kutuya basılı tut, Yapıştır de.', area, h('div.pair', null, ctx.btn('btn.yellow', 'Devam', () => {
         const s = readSave(area.value); if (s) moveStep('emin', s); else ctx.toast({ text: 'Kod eksik ya da bozuk', sub: 'Baştan kopyalayıp yeniden yapıştır', kind: 'bad' });
-      }), no())); area.focus();
+      }), no())); if (!ctx.touch) area.focus(); // telefonda klavye açılıp kutuyu örtmesin
     } else if (step === 'emin') {
       put('Bu kayıt yüklensin mi?', `${tl(got.money)}, seviye ${got.level}, ${got.owned.filter(id => byId[id].slot === 'bike').length} bisiklet. Buradaki kaydın yerine geçer.`, h('div.pair', null,
         ctx.btn('btn.red', 'Evet, yükle', () => { ctx.store.adopt(got); moveStep(); ctx.toast({ text: 'Kayıt yüklendi', sub: 'Kaldığın yerden sür', kind: 'good' }); }), no()));
