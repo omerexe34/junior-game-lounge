@@ -27,6 +27,7 @@ Metre, y yukarı, +x doğu, -z kuzey (dağ), +z güney (deniz). `yaw` = `Object3
 ## Zemin ve malzeme adları
 Fizik malzemeleri (ground `mat`): `asphalt cobble stone concrete tile wood metal dirt trail grass gravel sand rock`. Çizim malzemeleri: `world/materials.js` içindeki `MATERIAL_KEYS`. Batch UV'leri metre cinsinden.
 Her katı görselin çarpışma karşılığı olmalı ve ikisi milimetrik örtüşmeli. Çarpışması olmayan duvar ya da görünmez duvar hatadır.
+Tek ayrıcalık yol kaplaması gibi ince örtülerdir: arazi delmesin diye fizik zemininden 2-8 cm yukarıda çizilirler. Üçgenleri `ground.addCover(P, I)` ile bildirilir; görünen şeyler (teker, ayak, iz, gölge lekesi) `ground.cover(x, z, y)` kadar yukarı alınır, fizik bunu bilmez.
 
 ## Dünya modülleri
 Kurulum sırası `world/index.js`'te. Her bölge modülü (`town.js`, `mountain.js`):
