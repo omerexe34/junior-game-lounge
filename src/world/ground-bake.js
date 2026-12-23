@@ -28,7 +28,7 @@ export function groundTint(avg, macro) {
     }
     if (fs > 1e-5) { s0 /= fs; s1 /= fs; s2 /= fs; } else [s0, s1, s2] = C[G]; if (fh > 1e-5) { h0 /= fh; h1 /= fh; h2 /= fh; } else [h0, h1, h2] = C[D];
     const dry = step(0.2, 0.7, tap(bu, bv, 0) * 0.55 + tap(mu, mv, 1) * 0.45 + nz * 0.28), gk = fs > 1e-5 ? w[G] / (w[G] + w[S]) : 1, rock = id === R ? 1 : 0, v = (1 + ((midR - 0.5) * 0.34 + (fineG - 0.5) * 0.22) * (1 - 0.25 * (w[CO] + w[AS]))) * shade, o = out.soft, q = out.hard;
-    o[0] = s0 * (1 + (-0.22 + 0.6 * dry) * gk) * v * tint[0]; o[1] = s1 * (1 + (-0.07 + 0.27 * dry) * gk) * v * tint[1]; o[2] = s2 * (1 + (-0.05 + 0.65 * dry) * gk) * v * tint[2];
+    o[0] = s0 * (1 + (-0.22 + 0.48 * dry) * gk) * v * tint[0]; o[1] = s1 * (1 + (-0.07 + 0.27 * dry) * gk) * v * tint[1]; o[2] = s2 * (1 + (-0.05 + 0.55 * dry) * gk) * v * tint[2];
     q[0] = h0 * (1 + 0.02 * rock) * v * tint[0]; q[1] = h1 * (1 - 0.13 * rock) * v * tint[1]; q[2] = h2 * (1 - 0.38 * rock) * v * tint[2];
     out.share = fh / Math.max(fs + fh, 1e-6); out.top = id; out.sand = w[S] > w[G]; out.green = (1 - out.share) * gk; return out;
   };

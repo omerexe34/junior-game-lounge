@@ -149,7 +149,7 @@ function terrainMaterial(mats, [wa, wb], quality) {
           if ( dist > 14. && a.r > .02 ) { float f = smoothstep( 14., 60., dist ) * a.r; vec3 g = textureGrad( uLA, vec3( q * .047, 0. ), jfDx * .047, jfDy * .047 ).rgb; col = mix( col, col * ( .35 + g / vec3( .27, .27, .075 ) * .65 ), f * .75 ); }
         #endif
         // kuru Ege otu: samandan zeytin yeşiline; çukur ve gölgeli kuzey yüzlerde daha yeşil
-        float dry = smoothstep( .2, .7, big.r * .55 + mid.g * .45 + jfWN.z * .28 ); vec3 tint = mix( vec3( .78, .93, .95 ), vec3( 1.38, 1.2, 1.6 ), dry );
+        float dry = smoothstep( .2, .7, big.r * .55 + mid.g * .45 + jfWN.z * .28 ); vec3 tint = mix( vec3( .78, .93, .95 ), vec3( 1.26, 1.2, 1.5 ), dry );
         col *= mix( vec3( 1. ), tint, a.r ) * mix( vec3( 1. ), vec3( 1.02, .87, .62 ), b.r ); col *= 1. + ( ( mid.r - .5 ) * .34 + ( fine.g - .5 ) * .22 ) * ( 1. - .25 * ( b.b + b.a ) );
         // ıslak kum ve su altı
         float swash = .32 + .16 * sin( uTime * .55 + ( big.r + mid.r ) * 9. ), wet = smoothstep( swash + .28, swash - .12, vJfW.y ) * ( 1. - b.b * .5 ); col *= mix( vec3( 1. ), vec3( .6, .58, .56 ), wet );
