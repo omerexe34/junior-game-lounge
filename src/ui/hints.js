@@ -82,8 +82,11 @@ export function createHints(ctx) {
       const [steer, hop, trick] = cards, ride = s.mode === 'ride';
       if (steer.shown && ride && Math.abs(T.steer) > 0.3 && s.speed > 2 && (turned += dt) > 0.5) learn('yon');
       if (trick.shown) waited += dt;
-      const turnFirst = oneByOne && !learned('yon'); show(steer, ride && !learned('yon') && due(steer, dt)); show(hop, ride && !turnFirst && !learned('zipla') && due(hop, dt));
-      show(trick, ride && !turnFirst && learned('zipla') && !learned('hareket') && (waited < LINGER || !!s.airborne));
+      // Tek kartlık yer varsa sıra öğreticinin o an istediğinindir, yoksa önce yön
+      const turn = !learned('yon'), step = oneByOne && turn ? ctx.missions?.tutorial?.id : null, jump = !learned('zipla'), move = !jump && !learned('hareket');
+      const first = !oneByOne ? null : step === 'zipla' && jump ? hop : step === 'hareket' && move ? trick : turn ? steer : null, room = c => !first || first === c;
+      show(steer, ride && turn && room(steer) && due(steer, dt)); show(hop, ride && jump && room(hop) && due(hop, dt));
+      show(trick, ride && move && room(trick) && (waited < LINGER || !!s.airborne));
       return low && (steer.shown || hop.shown || trick.shown);
     },
     /** Yön kartı kombonun yerinde mi duruyor? */
