@@ -13,7 +13,8 @@ export const levelForXp = xp => Math.min(MAX_LEVEL, Math.max(1, Math.floor((1 + 
 /** Seviye çubuğu 0..1 */
 export const levelProgress = d => d.level >= MAX_LEVEL ? 1 : (d.xp - xpForLevel(d.level)) / (xpForLevel(d.level + 1) - xpForLevel(d.level));
 /** 12345 -> "12.345 ₺" */
-export const lira = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' ₺';
+const nokta = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+export const lira = n => nokta(n) + ' ₺';
 
 const FREE = ITEMS.filter(i => !i.price).map(i => i.id);
 /** İstatistikler. dist ve crashes değerlerini main.js işler, gerisini missions.js. dist m, time/air s, topSpeed km/sa, drop ve stairs m; kalanlar adet/puan. */
@@ -134,7 +135,7 @@ export function statRows(d) {
   const s = d.stats, h = Math.floor(s.time / 3600), m = Math.floor(s.time / 60) % 60;
   return [
     ['Sürüş süresi', h ? `${h} sa ${m} dk` : `${m} dk`], ['Toplam yol', `${fmt(s.dist / 1000, 1)} km`], ['En yüksek hız', `${fmt(s.topSpeed)} km/sa`],
-    ['En uzun hava süresi', `${fmt(s.air, 2)} sn`], ['En yüksek düşüş', `${fmt(s.drop, 1)} m`], ['En iyi kombo', fmt(s.combo)], ['Transfer', fmt(s.transfers)],
+    ['En uzun hava süresi', `${fmt(s.air, 2)} sn`], ['En yüksek düşüş', `${fmt(s.drop, 1)} m`], ['En iyi kombo', nokta(s.combo)], ['Transfer', fmt(s.transfers)],
     ['En uzun transfer zinciri', fmt(s.chain)], ['Kusursuz iniş', fmt(s.perfect)], ['Teslimat', fmt(s.deliveries)], ['Yere kapaklanma', fmt(s.crashes)], ['Toplam kazanç', lira(s.earned)],
   ].map(([label, value]) => ({ label, value }));
 }

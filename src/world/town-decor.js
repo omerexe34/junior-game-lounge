@@ -25,7 +25,9 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   const near = (x, z, r) => { for (let i = 0; i < used.length; i++) { const u = used[i]; if ((u[0] - x) ** 2 + (u[1] - z) ** 2 < (u[2] + r) ** 2) return true; } return false; };
   const free = (x, z, r, o) => !near(x, z, r) && !blocked(x, z, r, { houses, plazas: false, lane: 0.25, ...o });
   const take = (x, z, r) => used.push([x, z, r]);
-  const put = (r, x, z, fn, o) => { if (!free(x, z, r, o)) return false; take(x, z, r); fn(x, y(x, z, o?.top ?? streetTop(z, x)), z); return true; };
+  const put = (r, x, z, fn, o) => { const top = o?.top ?? streetTop(z, x); if (!free(x, z, r, o) || (o?.even && !even(x, z, r, top))) return false; take(x, z, r); fn(x, y(x, z, top), z); return true; };
+  /** Ayağı boşluğa taşmıyor mu? (Tarh duvarının kenarına denk gelen yer kullanılmaz.) */
+  const even = (x, z, r, top) => [[r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => y(x, z, top) - y(x + a, z + b, top) < 0.1);
   const streetTop = (z, x) => { let l = 0; for (let k = 7; k > 0; k--) if (z < edgeZ(k, x)) { l = k; break; } return LEVEL[l] + (z < -96 ? 6 : 2.2); };
 
   gardens(); harbour(); square(); teaGarden(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); murals(); marks(); edges(); shore();
@@ -94,7 +96,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     for (let x = -50; x < 112; x += 13) put(0.9, x, 168.6, (a, b, c) => kit.tree({ kind: 'palm', x: a, y: b, z: c, yaw: R() * 6, seed: Math.round(x) }), { lane: 0.8 });
     for (let x = -43; x < 108; x += 13) put(0.9, x, 170.4, (a, b, c) => kit.bench({ x: a, y: b, z: c, yaw: 0 }));
     for (let x = -46; x < 112; x += 16) put(0.3, x, 166.6, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: PI }));
-    for (const [x, z] of [[-30, 155.6], [18.5, 153.4], [22, 153.4], [66, 153], [74, 153]]) put(1.5, x, z, (a, b, c) => { kit.cafeTable({ x: a, y: b, z: c, yaw: R() * 6 }); kit.umbrella({ x: a, y: b, z: c, color: '#1747a6' }); });
+    for (const [x, z] of [[-30, 155.6], [18.5, 153.4], [28.4, 153.4], [66, 153], [74, 153]]) put(1.5, x, z, (a, b, c) => { kit.cafeTable({ x: a, y: b, z: c, yaw: R() * 6 }); kit.umbrella({ x: a, y: b, z: c, color: '#1747a6' }); });
     for (const [x, z, s] of [[56, 147, 0], [64, 147.5, 1], [86, 148, 2]]) put(1.8, x, z, (a, b, c) => kit.stall({ x: a, y: b, z: c, yaw: 0, color: ['#1773b8', '#c8502b', '#ffc629'][s] }));
     put(2.8, 31, 168.4, (a, b, c) => kit.shuttleVan({ x: a, y: b, z: c, yaw: PI / 2 })); put(0.4, 24.4, 166.6, (a, b, c) => kit.streetSign({ x: a, y: b, z: c, yaw: PI, text: 'SERVİS DURAĞI' }));
     for (const x of [-56, 0.5, 17, 106]) put(0.5, x, 171.5, (a, b, c) => kit.flag({ x: a, y: b, z: c }));
@@ -176,10 +178,10 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   }
   function lamps() {
     for (let k = 7; k > 0; k--) for (let x = X0 + 6; x < X1 - 4; x += 15) {
-      const x1 = x + R.range(-2, 2), promenade = edgeZ(k, x1) - 0.9; put(0.3, x1, promenade, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: PI }), { top: LEVEL[k] + 1 });
-      const z = edgeZ(k, x1) - 17 + R.range(-1.5, 1.5); if (R.chance(0.6)) put(0.3, x1 + 7, z, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: 0 }), { top: LEVEL[k] + 1 });
+      const x1 = x + R.range(-2, 2), promenade = edgeZ(k, x1) - 0.9; put(0.3, x1, promenade, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: PI }), { top: LEVEL[k] + 1, even: true });
+      const z = edgeZ(k, x1) - 17 + R.range(-1.5, 1.5); if (R.chance(0.6)) put(0.3, x1 + 7, z, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: 0 }), { top: LEVEL[k] + 1, even: true });
       if (R.chance(0.45)) put(0.9, x1 + 4, promenade - 0.2, (a, b, c) => kit.bench({ x: a, y: b, z: c, yaw: 0 }), { top: LEVEL[k] + 1 });
-      if (R.chance(0.3)) put(0.35, x1 + 9, promenade, (a, b, c) => kit.bin({ x: a, y: b, z: c }), { top: LEVEL[k] + 1 });
+      if (R.chance(0.3) && x1 + 9 < X1 - 2) put(0.35, x1 + 9, promenade, (a, b, c) => kit.bin({ x: a, y: b, z: c }), { top: LEVEL[k] + 1 });
     }
   }
   function parking() {
@@ -187,7 +189,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     for (let i = 6; i < ROAD.length - 6; i += 5) for (const e of [1, -1]) {
       const a = ROAD[i], b = ROAD[i + 1], l = Math.hypot(b.x - a.x, b.z - a.z), tx = (b.x - a.x) / l, tz = (b.z - a.z) / l, o = 3.3 + 1.35, x = a.x + tz * o * e, z = a.z - tx * o * e;
       if (n > 26 || Math.abs(b.y - a.y) > 0.01 || roadDist(x, z) < 1.2 || !R.chance(0.6)) continue; const yaw = Math.atan2(tx, tz) + (e > 0 ? PI : 0);
-      let ok = true; for (const q of [-1.5, 0, 1.5]) if (!freeCar(x + tx * q, z + tz * q)) ok = false; if (!ok) continue; take(x, z, 2.6); kit.car({ x, y: y(x, z, a.y + 0.6), z, yaw, color: C[n % C.length], kind: K[(n * 7) % 3], seed: n }); n++;
+      let ok = true; for (const q of [-1.5, 0, 1.5]) if (!freeCar(x + tx * q, z + tz * q) || [-0.75, 0.75].some(w => Math.abs(ground.terrainY(x + tx * q + tz * w, z + tz * q - tx * w) - ground.terrainY(x, z)) > 0.1)) ok = false; if (!ok) continue; take(x, z, 2.6); kit.car({ x, y: y(x, z, a.y + 0.6), z, yaw, color: C[n % C.length], kind: K[(n * 7) % 3], seed: n }); n++;
     }
   }
   function freeCar(x, z) { return !near(x, z, 1.6) && !blocked(x, z, 0.6, { houses, plazas: false, lane: 0.6 }) && ground.height(x, z, streetTop(z, x)) - ground.terrainY(x, z) < 0.1; }
@@ -233,7 +235,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     for (let z = -114; z > -134; z -= 4) for (const e of [1, -1]) plant('cypress', e * 6.6, z, 0.85, 0.7, z & 3);
     for (let x = -128; x < 118; x += 11) if (Math.abs(x) > 12) { const z = -110.6; if (plant('plane', x, z, 0.5, 1.1, x & 3)) put(0.9, x + 3.4, z, (a, b, c) => kit.bench({ x: a, y: b, z: c, yaw: 0 }), O); }
     // Tepe pazarı
-    const TENTE = ['#c8502b', '#1773b8', '#ffc629', '#2f6350']; for (let i = 0; i < 4; i++) put(1.7, -30 - i * 4.4, -107.4, (a, b, c) => { kit.stall({ x: a, y: b, z: c, yaw: 0, color: TENTE[i] }); }, O); for (const x of [-27.4, -47.4]) put(0.5, x, -107, (a, b, c) => kit.crate({ x: a, y: b, z: c, yaw: 0.2 }), O);
+    const TENTE = ['#c8502b', '#1773b8', '#ffc629', '#2f6350']; for (let i = 0; i < 4; i++) put(1.7, -30 - i * 4.4, -107.4, (a, b, c) => { kit.stall({ x: a, y: b - 0.06, z: c, yaw: 0, color: TENTE[i] }); }, O); for (const x of [-27.4, -47.4]) put(0.5, x, -107, (a, b, c) => kit.crate({ x: a, y: b, z: c, yaw: 0.2 }), O);
     // Bulvarın iki ucunda taş duvarlı zeytinlikler
     for (const [x0, x1] of [[-138, -86], [76, 131]]) { dry(x0, -119.6, x1, -119.6); dry(x0, -119.6, x0, -133); dry(x1, -119.6, x1, -133); for (let x = x0 + 4; x < x1 - 2; x += 7) for (const z of [-123.6, -130.4]) if (R.chance(0.45 + 0.5 * lush)) plant('olive', x + R.range(-0.6, 0.6), z + R.range(-0.6, 0.6), 0.9, 1.5, (x | 0) & 3, 0.08); }
     // Değirmenlerin eteğinde lavanta sıraları

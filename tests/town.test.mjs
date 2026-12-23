@@ -1,5 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { buildHeadless, fly } from '../dev/town-headless.mjs';
+import { createStubKit } from '../dev/town-stubkit.js';
 import { createKit } from '../src/world/kit.js';
 import { GATES } from '../src/world/layout.js';
 import { ROADS, ROAD, STAIRS, LINES, LEVEL, layoutStair, roadDist } from '../src/world/town-plan.js';
@@ -18,6 +19,13 @@ test('yol eğimi en çok %14, yüzey kesintisiz ve boş', () => {
     const a = pts[i - 1], b = pts[i], l = Math.hypot(b.x - a.x, b.z - a.z); assert.ok(Math.abs(b.y - a.y) / l <= 0.14, `eğim ${JSON.stringify(b)}`);
     for (const e of [-2.4, 0, 2.4]) { const x = b.x - (b.z - a.z) / l * e, z = b.z + (b.x - a.x) / l * e, y = ground.height(x, z, b.y + 0.6, o); if (x < 133) near(y, b.y, 0.45, `yol ${x.toFixed(0)},${z.toFixed(0)}`); ground.collide(x, z, 0.5, y + 0.3, y + 2.6, c); assert.ok(!c.hit, `yolda engel ${x.toFixed(1)},${z.toFixed(1)}`); }
   }
+});
+test('sokak eşyasının ayağı boşluğa taşmaz', () => {
+  const FOOT = { lamp: 0.14, bin: 0.2, bench: 0.6, cafeTable: 0.9 }, bad = [];
+  for (const [level, foliage] of [['low', 0.35], ['mid', 0.65], ['high', 1]]) {
+    const L = [], make = o => new Proxy(createStubKit(o), { get: (t, k) => (FOOT[k] ? a => { L.push([k, a]); return t[k](a); } : t[k]) }), { ground: G } = buildHeadless(make, { level, foliage }); assert.ok(L.length > 200, 'eşya sayısı ' + L.length);
+    for (const [k, { x, y, z }] of L) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const r = FOOT[k], g = Math.max(G.terrainY(x + a * r, z + b * r), G.height(x + a * r, z + b * r, y + 0.06)); if (y - g > 0.4) bad.push(`${level} ${k} ${x.toFixed(1)},${z.toFixed(1)} ayağı ${(y - g).toFixed(2)} m havada`); }
+  } assert.deepEqual(bad, []);
 });
 test('merdiven uçları zemine oturur', () => {
   assert.ok(new Set(STAIRS.map(s => s.name)).size >= 14);

@@ -17,7 +17,9 @@ export function createFx({ scene, renderer, ground = null }) {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uH: { value: 600 }, uLight: { value: 1 } },
     vertexShader: `attribute vec4 aCol;attribute vec3 aInf;varying vec4 vC;varying vec3 vK;uniform float uH;
 void main(){vC=aCol;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;float px=aInf.x*uH*projectionMatrix[1][1]/max(.1,-p.z)*.5;
-gl_PointSize=clamp(px,aInf.y>.5?1.6:1.,uH*.22);if(aInf.y<.5)vC.a*=smoothstep(.5,1.9,-p.z);vK=vec3(aInf.y,cos(aInf.z),sin(aInf.z));}`,
+gl_PointSize=clamp(px,aInf.y>.5?1.6:1.,uH*.22);if(aInf.y<.5){vC.a*=smoothstep(.5,1.9,-p.z);
+vec4 q=projectionMatrix*vec4(p.xy,p.z+min(aInf.x*1.1,-p.z*.35),1.);gl_Position.z=q.z/q.w*gl_Position.w;} // toz kendi boyu kadar öne alınır: yere cetvelle kesilmiş gibi bitmez
+vK=vec3(aInf.y,cos(aInf.z),sin(aInf.z));}`,
     // Toz öbeği: üç kaydırılmış yuvarlağın birleşimi; kenarı düzensiz, üstü aydınlık
     fragmentShader: `varying vec4 vC;varying vec3 vK;uniform float uLight;
 float ball(vec2 q,vec2 o,float r){return 1.-smoothstep(r*.1,r,length(q-o));}
@@ -76,7 +78,7 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
     update(dt, P, light = 1) {
       m.uniforms.uH.value = renderer.domElement.height; m.uniforms.uLight.value = light;
       if (P.mode === 'ride' && P.grounded) {
-        const loose = LOOSE[P.mat] || 0.08, av = Math.abs(P.speed), sx = P.pos.x - Math.sin(P.yaw) * 0.58, sz = P.pos.z - Math.cos(P.yaw) * 0.58, sy = above(sx, P.pos.y - Math.sin(P.pitch) * 0.58, sz), wet = P.pos.y < 0.55 && P.mat === 'sand';
+        const loose = LOOSE[P.mat] || 0.08, av = Math.abs(P.speed), sx = P.pos.x - Math.sin(P.yaw) * 0.58, sz = P.pos.z - Math.cos(P.yaw) * 0.58, sy = above(sx, ground ? ground.height(sx, sz, P.pos.y + 0.5) : P.pos.y, sz) /* süspansiyon çökünce bisikletin konumu zeminin altına iner */, wet = P.pos.y < 0.55 && P.mat === 'sand';
         acc += dt * ((loose > 0.25 ? loose : 0) * Math.max(0, av - 3) * 7 + P.skid * (30 + loose * 50)) * share; if (acc > 14) acc = 14;
         while (acc > 1) { acc--; if (wet) put(DROP, sx, sy + 0.05, sz, P.vel.x * 0.2 + R() * 1.6, 1 + Math.random() * 1.4, P.vel.z * 0.2 + R() * 1.6, '#dff4f5', 0.7, 0.03 + Math.random() * 0.04, 0.6, 11); else puff(sx + R() * 0.1, sy + 0.04, sz + R() * 0.1, P.vel.x * 0.3 + R() * 0.8, 0.25 + Math.random() * 0.55, P.vel.z * 0.3 + R() * 0.8, P.mat, 0.7 + P.skid * 0.5 + loose * 0.3); if (!wet && (loose >= 0.3 || P.skid > 0.5) && Math.random() < 0.3) chips(sx, sy, sz, 1, 1.2 + av * 0.18, P.mat); }
         if (P.onStairs && av > 4.5) { stairT += dt * av; if (stairT > 1.5) { stairT = 0; puff(sx, sy + 0.05, sz, P.vel.x * 0.12 + R() * 0.5, 0.2, P.vel.z * 0.12 + R() * 0.5, P.mat, 0.7); if (Math.random() < 0.5) chips(sx, sy, sz, 1, 1.6, P.mat); } }

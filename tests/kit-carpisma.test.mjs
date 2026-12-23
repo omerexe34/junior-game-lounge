@@ -22,6 +22,11 @@ for (const [roof, ridge] of [['gable', 'x'], ['gable', 'z'], ['hip', 'x'], ['fla
   assert.ok(pct(D, 0.88) < 0.01, `çatı düzlemi örtüşmüyor: ${pct(D, 0.88)}`); assert.ok(D[D.length - 1] < 0.14, `en büyük sapma ${D[D.length - 1]}`); // mahya kiremidi en çok 11 cm
   assert.equal(W.out.eaveY, 8); if (roof === 'gable') assert.ok(Math.abs(W.out.ridgeY - (8 + 0.4 * ((ridge === 'x' ? 7 : 9) / 2 + 0.35))) < 1e-6); assert.ok(W.out.tris <= 2500, 'üçgen ' + W.out.tris);
 });
+test('yokuştaki servis minibüsü yolla birlikte yatar', () => {
+  const ground = new Ground(), n = 21, data = new Float32Array(n * n), up = z => 5 - 0.13 * z; for (let j = 0; j < n; j++) data.fill(up(-20 + j * 2), j * n, (j + 1) * n); ground.setHeightmap({ x0: -20, z0: -20, cell: 2, nx: n, nz: n, data }, () => 'cobble');
+  createKit({ scene: new THREE.Scene(), batch: new Batch(), ground, quality: { level: 'low' }, mats }).shuttleVan({ x: 1, y: up(2), z: 2, yaw: Math.PI });
+  for (const z of [1, 2, 4]) assert.ok(Math.abs(ground.height(1, z, 99) - up(z) - 2.42) < 0.03, `tavan zeminden ${(ground.height(1, z, 99) - up(z)).toFixed(2)} m yukarıda (z ${z})`);
+});
 test('dönen değerler çarpışmayla aynı', () => { const W = world(k => k.house({ x: 0, y: 1, z: 0, w: 8, d: 6, floors: 2, yaw: 0.3, seed: 9, props: false })); assert.ok(Math.abs(W.ground.height(0, 0, 99) - W.out.ridgeY) < 1e-4); });
 for (const curve of [0, 0.5, 1]) test(`kicker eğrisi ${curve}`, () => {
   const o = { x: -2, y: 0.5, z: 6, w: 2.4, d: 3.2, h: 1.3, yaw: 1.1, curve }, W = world(k => k.kicker(o)), D = diffs(W, o, 2.3, 3.18, 400);

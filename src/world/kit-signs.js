@@ -10,8 +10,8 @@ export const upperTR = s => String(s).toLocaleUpperCase('tr');
 /** Stil başına doku çözünürlüğü (piksel). */
 const PX = { street: [288, 88], number: [56, 56], shop: [384, 88], board: [432, 232], clock: [208, 208], service: [256, 56], plaque: [160, 72], warn: [96, 96], trail: [208, 56], plate: [104, 24], flat: [128, 32], sprey: [176, 60], seksek: [72, 176], kedi: [72, 72] };
 
-export function createSigns(size = 1024) {
-  const items = [], P = [[-1, -1], [1, -1], [1, 1], [-1, 1]], v = new THREE.Vector3(), n = new THREE.Vector3();
+export function createSigns() {
+  const size = 1024, items = [], P = [[-1, -1], [1, -1], [1, 1], [-1, 1]], v = new THREE.Vector3(), n = new THREE.Vector3();
   return {
     items,
     /** matrix: tabelanın merkezi, +z'ye bakar. w,h metre. two: arka yüze de bas. */

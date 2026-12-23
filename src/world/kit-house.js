@@ -36,9 +36,9 @@ function wallStrip(S, x0, x1, y0, y1, ops, kb, kt) {
   for (const o of ops) { if (o.x0 > x + 1e-4) S.rect(x, o.x0, y0, y1); if (o.y0 > y0 + 1e-4) S.grad(kb, k(o.y0)).rect(o.x0, o.x1, y0, o.y0); if (o.y1 < y1 - 1e-4) S.grad(k(o.y1), kt).rect(o.x0, o.x1, o.y1, y1); S.grad(kb, kt); x = o.x1; }
   if (x < x1 - 1e-4) S.rect(x, x1, y0, y1); S.grad();
 }
-/** Boşluğun iç yanakları. rise > 0 ise üst kenar basık kemer. */
-function reveal(S, o, d, rise = 0) {
-  const { x0, x1, y0, y1 } = o, ys = y1 - rise, k = 0.72;
+/** Boşluğun iç yanakları. rise > 0 ise üst kenar basık kemer. sill: sokak kapısında eşiğin yüksekliği (sokak taşıyla çakışmasın). */
+function reveal(S, o, d, rise = 0, sill = 0) {
+  const { x0, x1, y1 } = o, y0 = o.y0 + sill, ys = y1 - rise, k = 0.72; if (sill) S.at().rect(x0, x1, o.y0, y0);
   S.at().quad([x0, y0, 0], [x0, y0, -d], [x0, ys, -d], [x0, ys, 0], [0, y0, d, y0, d, ys, 0, ys], k, k * 0.8); S.quad([x1, y0, -d], [x1, y0, 0], [x1, ys, 0], [x1, ys, -d], [0, y0, d, y0, d, ys, 0, ys], k * 0.8, k);
   S.quad([x0, y0, 0], [x1, y0, 0], [x1, y0, -d], [x0, y0, -d], null, 0.95, 0.95, 0.8, 0.8);
   if (!rise) { S.quad([x0, y1, 0], [x0, y1, -d], [x1, y1, -d], [x1, y1, 0], null, 0.55); return; }
@@ -150,7 +150,7 @@ function cumba(S, K, s, c, w, y0, y1, o2, low) {
 function shopFront(S, K, s, W, y, o, o2) {
   const r = s.r, m = 0.45, H = 2.35, dw = 1.0, doorLeft = r.chance(0.5), a = -W / 2 + m, b = W / 2 - m, dx0 = doorLeft ? a : b - dw, door = { x0: dx0, x1: dx0 + dw, y0: y, y1: y + H }, vit = doorLeft ? { x0: a + dw + 0.2, x1: b, y0: y + 0.5, y1: y + H } : { x0: a, x1: b - dw - 0.2, y0: y + 0.5, y1: y + H };
   const ops = doorLeft ? [door, vit] : [vit, door], shop = typeof o.shop === 'object' ? o.shop : { sign: String(o.shop) }, frame = shop.color || s.door;
-  S.use(s.wall + (o2.lite ? '@hep' : '')).brush(s.color); wallStrip(S, -W / 2, W / 2, y, y + FLOOR_H, ops, 0.84, 1); S.use('plaster').brush(s.color); reveal(S, door, 0.3);
+  S.use(s.wall + (o2.lite ? '@hep' : '')).brush(s.color); wallStrip(S, -W / 2, W / 2, y, y + FLOOR_H, ops, 0.84, 1); S.use('plaster').brush(s.color); reveal(S, door, 0.3, 0, 0.03);
   // Vitrin içi: derin kutu, raflar ve renkli mallar
   const d = 0.75, { x0, x1, y0, y1 } = vit; S.at().use('fx').brush('#cbb999').grad(); S.quad([x0, y0, 0], [x0, y0, -d], [x0, y1, -d], [x0, y1, 0], null, 0.6, 0.35); S.quad([x1, y0, -d], [x1, y0, 0], [x1, y1, 0], [x1, y1, -d], null, 0.35, 0.6);
   S.quad([x0, y0, 0], [x1, y0, 0], [x1, y0, -d], [x0, y0, -d], null, 0.9, 0.9, 0.55, 0.55); S.brush('#8a7450', { glow: 0.5 }).rect(x0, x1, y0, y1, -d); S.brush('#fff1cf', { glow: 1 }).box(x0 + 0.1, x1 - 0.1, y1 - 0.06, y1, -0.4, -0.3, 'kt');
