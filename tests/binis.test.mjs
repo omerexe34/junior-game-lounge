@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Matrix4, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three';
 import { createAvatar } from '../src/game/avatar.js';
 import { createCamera } from '../src/game/camera.js';
+import { BEAT, beatEvery, beatFirst, stepRate } from '../src/game/stair-beat.js';
 import { Ragdoll } from '../src/models/rider-ragdoll.js';
 import { L } from '../src/models/rider-rig.js';
 import { DEFAULT_LOADOUT, ITEMS } from '../src/data/catalog.js';
@@ -61,10 +62,19 @@ test('uzun düz yolda kenar yokken çömelmez, sıçramaz', () => {
   P.pos.set(0, 0, 0); P.vel.set(0, 0, 7); P.speed = 7; P.grounded = true; for (let t = 0; t < 20; t += DT) { P.pos.z += 7 * DT; A.pose(DT); if (t > 1.5) hip.push(A.rider.rig.pos[0].y); } const low = Math.min(...hip), high = Math.max(...hip); assert.ok(high - low < 0.03, `kalça ${low.toFixed(3)}..${high.toFixed(3)}`);
 });
 test('merdivende teker takırdar, baş sakindir; vuruş gözün ve ekranın seçebileceği sıklıktadır', () => {
-  for (const [rate, most] of [[60, 11.6], [30, 7.6]]) for (const bike of ['marti', 'firtina']) {
+  for (const [rate, most] of [[60, BEAT + 0.1], [30, 7.6]]) for (const bike of ['marti', 'firtina']) {
     const wheel = [], head = [], T = []; play('merdiven', bike, rate, ({ A, P, t }) => { if (P.stair.k < 0.98) return; const r = p => { A.vf.updateMatrixWorld(true); return v.copy(p).applyMatrix4(A.vf.matrixWorld).y; }, base = P.pos.y; wheel.push(r(A.bike.points.axleR) - base); head.push(r(A.rider.headPos) - base); T.push(t); });
     const w = Math.round(rate * 0.12), high = L => L.slice(w, -w).map((h, i) => { let m = 0; for (let k = -w; k <= w; k++) m += L[i + w + k]; return h - m / (2 * w + 1); }), rms = L => Math.sqrt(L.reduce((s, a) => s + a * a, 0) / L.length), a = high(wheel), b = high(head); let beats = 0; for (let i = 1; i < a.length; i++) if (a[i - 1] < 0 && a[i] >= 0) beats++;
     const hz = beats / (T[T.length - 1 - w] - T[w]); assert.ok(rms(a) > 0.008 && rms(b) < rms(a) * 0.45, `${bike} ${rate}: teker ${(rms(a) * 1000).toFixed(1)} mm baş ${(rms(b) * 1000).toFixed(1)} mm`); assert.ok(hz > 3 && hz < most, `${bike} ${rate}: ${hz.toFixed(1)} vuruş/sn`);
+  }
+});
+test('merdivende görünen vuruş sesin vuruşudur: ses "tac" derken ön teker en alttadır', () => {
+  for (const [rate, slip] of [[60, 1.01], [30, 1.01]]) {
+    const y = [], beat = []; let every = 1, next = -1; play('merdiven', 'marti', rate, ({ A, P, t }) => {
+      const S = P.stair; A.vf.updateMatrixWorld(true); y.push(v.copy(A.bike.points.axleF).applyMatrix4(A.vf.matrixWorld).y - P.pos.y - P.compF * 0.04); if (!S.on) return; every = beatEvery(S, stepRate(S, Math.abs(P.speed)), every); if (next < 0) next = beatFirst(S, every); if (S.step >= next) { next += every; if (S.k > 0.98) beat.push(y.length - 1); }
+    });
+    const low = y.map((h, i) => i > 1 && i < y.length - 2 && h <= y[i - 1] && h < y[i + 1] && h < Math.max(y[i - 2], y[i + 2]) - 0.004 ? i : -1).filter(i => i >= 0), shown = low.filter(i => i >= beat[0] - 1 && i <= beat[beat.length - 1] + 1); assert.ok(beat.length > 8, `${beat.length} vuruş`);
+    for (const i of shown) assert.ok(beat.some(b => Math.abs(b - i) <= slip), `${rate}: ${i}. karede teker altta ama vuruş yok (${beat.join()})`); if (rate === 60) for (const b of beat.slice(1, -1)) assert.ok(low.some(i => Math.abs(b - i) <= slip), `${rate}: ${b}. karede ses var, teker altta değil (${low.join()})`);
   }
 });
 test('pedal çevrilmezken kollar yere paraleldir, yatarken dıştaki ayak aşağıdadır', () => {
@@ -93,6 +103,10 @@ test('kamera kalkışta, inişte ve merdivende kesilmez: karede eğim en çok bi
     for (let t = 0; t < 17; t += DT) { g.frame(drive()); C.update(DT, P, null); camera.getWorldDirection(dir); const p = Math.asin(dir.y) * 57.3, h = camera.position.y - P.pos.y; if (P.mode !== 'ride') { pit = null; continue; } if (pit !== null) { n++; assert.ok(Math.abs(p - pit) < 1.5 * k && Math.abs(h - y) < 0.2 * k, `yer ${i} ${t.toFixed(2)}: eğim ${(p - pit).toFixed(2)}°, yükseklik ${(h - y).toFixed(2)} m`); } pit = p; y = h; }
   });
   assert.ok(lands > 12 && n * DT > 80, `iniş ${lands}, ${(n * DT).toFixed(0)} sn`);
+});
+test('iniş darbesi görüntüyü önce aşağı çöktürür, gücüyle orantılıdır, yarım saniyede söner; kare hızı değişince sıçramaz', () => {
+  const dip = (v, dt) => { const camera = new PerspectiveCamera(58, 844 / 390, 0.1, 100), g = createGame(W, { level: 'kolay', auto: false }), P = g.P, C = createCamera({ camera, ground: W.ground, input: { lookX: 0, lookY: 0 } }), look = () => Math.asin(camera.getWorldDirection(new Vector3()).y) * 57.3, L = []; g.ph.place(10, 35.1, -12, 1.57, 0); C.snap(P); for (let i = 0; i < 30; i++) C.update(dt, P, null); const base = look(); C.kick(v); for (let t = 0; t < 0.8; t += dt) { C.update(dt, P, null); L.push(look() - base); } return L; };
+  const soft = dip(0.12, 1 / 60), hard = dip(0.5, 1 / 60), low = L => Math.min(...L); assert.ok(hard[0] < -0.1 && hard[1] < -0.2, `ilk kareler ${hard[0].toFixed(2)} ${hard[1].toFixed(2)}`); assert.ok(low(hard) < -0.35 && low(soft) > low(hard) / 2 && low(soft) < -0.05, `${low(soft).toFixed(2)} / ${low(hard).toFixed(2)}`); assert.ok(hard.slice(33).every(a => Math.abs(a) < 0.06), 'sönmedi'); for (const a of dip(0.5, 1 / 30)) assert.ok(Math.abs(a) < 0.9);
 });
 test('kamera hiçbir merdivende duvara, babaya sokulmaz: kenardan girilince geniş yana açılır', () => {
   const camera = new PerspectiveCamera(58, 844 / 390, 0.1, 100), lines = createGame(W).assist.lines.lines.filter(l => l.kind === 'stairs'); let n = 0, close = 0, wide = 0, jumps = 0, runs = 0;

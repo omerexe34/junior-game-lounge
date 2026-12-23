@@ -124,10 +124,10 @@ export function createCamera({ camera, ground, input, reduced = false }) {
     roll = damp(roll, reduced ? 0 : -P.lean * 0.2, 5, dt); camera.rotateZ(roll); fov = damp(fov, 76 + (reduced ? 0 : sat((Math.hypot(P.vel.x, P.vel.z) - 5) / 15) * 6), 4, dt);
   }
 
-  /** Darbe sarsıntısı: yer değiştirmeden, dönerek; darbeler birikir, karesiyle duyulur (küçük darbe görüntüyü bozmaz, sert iniş sarsar). Dalga en çok karenin beşte biri sıklığında. */
+  /** Darbe sarsıntısı: yer değiştirmeden, dönerek; hızla başlar, karesel söner (sert iniş yarım saniye sarsar, küçük darbe hemen geçer). Dalga en çok karenin beşte biri sıklığında. */
   function quake(dt) {
     if (!(shake > 0)) return; shake = Math.max(0, shake - dt * 1.7); wave += Math.min(dt, 0.02); const s = shake * shake;
-    camera.rotateX(Math.sin(wave * 47) * s * QUAKE); camera.rotateY(Math.sin(wave * 37 + 1) * s * QUAKE * 0.45); camera.rotateZ(Math.sin(wave * 41 + 2) * s * QUAKE * 0.9);
+    camera.rotateX(-Math.sin(wave * 47) * s * QUAKE); camera.rotateY(Math.sin(wave * 37) * s * QUAKE * 0.45); camera.rotateZ(Math.sin(wave * 41) * s * QUAKE * 0.7);
   }
 
   function chase(dt, P, hs, walk, snap) {
@@ -164,7 +164,8 @@ export function createCamera({ camera, ground, input, reduced = false }) {
     /** Bisikletin bu karede yediği basamak vuruşu (avatar.js). */
     jolt(v) { jolt = v; },
     /** Darbe (0..1): üst üste gelenler birikir. */
-    kick(v) { if (!reduced) shake = Math.min(1, shake + v); },
+    /** v: darbenin gücü (0..1). Açı güçle doğru orantılıdır, üst üste gelen darbeler toplanır. */
+    kick(v) { if (reduced || !(v > 0)) return; if (shake < 0.15) wave = 0; shake = Math.min(1, Math.sqrt(shake * shake + v)); }, // yeni darbe hep aşağı doğru başlar: görüntü inişle birlikte çöker
     snap(P) { oy = op = roll = shake = turn = nod = holdT = 0; gap[0] = hold = 12; side = lift = swing = sideDir = 0; C.update(1, P, null, true); },
     update(dt, P, head, snap = false) {
       t += dt; const walk = P.mode === 'walk', hs = Math.hypot(P.vel.x, P.vel.z); steer(dt, P, hs, walk, snap); follow(dt, P, hs, walk, snap);
