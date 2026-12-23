@@ -116,3 +116,9 @@ test('kamera hiçbir merdivende duvara, babaya sokulmaz: kenardan girilince geni
   }
   assert.ok(runs > 80 && close / n < 0.02 && wide / n > 0.7 && jumps < runs * 0.06, `yakın ${(100 * close / n).toFixed(1)}% yandan ${(100 * wide / n).toFixed(0)}% sıçrama ${jumps}/${runs}`);
 });
+test('yayanın bacakları set altındaki çatının arkasında kalmaz: kamera kenarın üstünden bakar', () => {
+  const camera = new PerspectiveCamera(58, 844 / 390, 0.1, 100), g = createGame(W, { level: 'kolay', auto: false }), P = g.P, C = createCamera({ camera, ground: W.ground, input: { lookX: 0, lookY: 0 } }), c = camera.position; let hidden = 0, n = 0;
+  g.ph.place(10, 35.1, -12, 1.57, 0); for (let i = 0; i < 20; i++) g.ph.step(DT, { steer: 0, moveY: 0 }, 0); assert.ok(g.ph.dismount()); C.snap(P);
+  for (let i = 0; i < 130; i++) { g.ph.step(DT, { steer: 0, moveY: i > 60 ? 1 : 0 }, C.yaw); C.update(DT, P, null); if (i < 45) continue; v.set(P.pos.x - c.x, P.pos.y + 0.45 - c.y, P.pos.z - c.z); const l = v.length(); v.multiplyScalar(1 / l); n++; if (W.ground.ray(c.x, c.y, c.z, v.x, v.y, v.z, l, 0.05) < l - 0.2) hidden++; }
+  assert.ok(hidden < n * 0.1, `${hidden}/${n} karede bacaklar örtülü`);
+});
