@@ -99,9 +99,12 @@ export function createShots(M, bus, state) {
     stepHard: (mat = 'stone') => { H(stepSound(mat), 0.6, 0.8); H('soft', 0.45); },
     // ---- çevreden gelenler (life.js ipuçları)
     gec: (g = 1, pan = 0) => H('gec', 0.62 * g, rr(0.9, 1.08), 0, pan, 0.06),
-    alkis: (g = 1, pan = 0) => { for (let i = 0; i < 9; i++) H('alkis', g * rr(0.1, 0.24), rr(0.85, 1.2), i * 0.13 + rr(0, 0.08), pan + rr(-0.15, 0.15), 0.3); },
+    /** Çevredekiler: alkış; büyük harekette bağırış ve ıslık da; uçuş sürerken tek kişinin "hey"i. */
+    alkis: (g = 1, pan = 0) => H('alkis', 0.5 * g, rr(0.94, 1.08), 0.06, pan, 0.3), hey: (g = 1, pan = 0) => H('hey', 0.34 * g, rr(0.95, 1.08), 0, pan, 0.35),
+    sevinc: (g = 1, pan = 0) => { S.alkis(g, pan); H('vuu', 0.44 * g, rr(0.95, 1.08), 0.12, pan, 0.35); if (Math.random() < 0.5) H('islik', 0.12 * g, rr(0.95, 1.08), 0.45, pan * 0.5, 0.4); },
+    suru: (g = 1, pan = 0) => H('suru', 0.6 * g, rr(0.94, 1.06), 0, pan, 0.15),
     korna: (g = 1, pan = 0) => { H('korna', 0.24 * g, 1, 0, pan, 0.3); H('korna', 0.24 * g, 1, 0.5, pan, 0.3); }, miyav: (g = 1, pan = 0) => H('miyav', 0.22 * g, rr(0.92, 1.12), 0, pan, 0.2),
-    pat: (g = 1, pan = 0) => { H('stepSoft', 0.3 * g, 1.2, 0, pan, 0.1); H('stepHard', 0.25 * g, 1, 0.22, pan, 0.1); }, kanat: (g = 1, pan = 0) => { for (let i = 0; i < 6; i++) H('shaker', 0.09 * g, 0.45, i * 0.085, pan, 0.1); H('marti', 0.13 * g, rr(0.95, 1.1), 0.12, pan, 0.3); },
+    pat: (g = 1, pan = 0) => { H('stepSoft', 0.3 * g, 1.2, 0, pan, 0.1); H('stepHard', 0.25 * g, 1, 0.22, pan, 0.1); }, kanat: (g = 1, pan = 0) => { H('suru', 0.34 * g, 0.78, 0, pan, 0.1); H('marti', 0.13 * g, rr(0.95, 1.1), 0.12, pan, 0.3); },
   };
 
   // ---- olay bağları

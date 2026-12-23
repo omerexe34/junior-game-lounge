@@ -99,3 +99,21 @@ test('yan yana iki kişi aynı anda konuşunca balonlar üst üste binmez', asyn
     if (b.x === 6) assert.ok(sprites.every(s => Math.abs(s.lift) < 1e-3), 'uzak duranların balonu yerinde kalır');
   }
 });
+test('güvercinler: bisiklet hızla gelince hep birden havalanır, başka bir meydana düz konar', () => {
+  const F = life.flock, B = F.birds, said = () => view.cues.list.slice(0, view.cues.n).map(q => q.name), hava = new THREE.Vector3(), c = {}; assert.ok(F.spots.length > 20 && B.length >= 7); let kalkis = 0, konus = 0, ters = 0;
+  for (let n = 0; n < 14; n++) {
+    const at = [B[0].x - B[0].ox, B[0].y, B[0].z - B[0].oz], a = n * 1.1, v = 6 + n % 4 * 2, go = i => { P.pos.set(at[0] - Math.sin(a) * (16 - v * i / 60), at[1], at[2] - Math.cos(a) * (16 - v * i / 60)); }; P.yaw = a; P.speed = v; P.vel.set(Math.sin(a) * v, 0, Math.cos(a) * v); go(0); step(1 / 60); if (F.up) continue; // sürü bu sıçramada zaten taşınmış
+    let ses = 0, i = 0; for (; i < 1200 / v; i++) { go(i); step(1 / 60); if (said().includes('suru')) ses++; } if (!F.up) continue; kalkis++; assert.equal(ses, 1, 'kanat sesi bir kez'); assert.ok(B.filter(b => b.air && b.y > at[1] + 1.2).length > B.length * 0.8, 'yerde kalan var');
+    for (const b of B) if ((b.x - at[0]) * Math.sin(a) + (b.z - at[2]) * Math.cos(a) < 0) ters++;
+    P.vel.set(0, 0, 0); P.speed = 0; for (i = 0; i < 25 * 30 && F.up; i++) step(1 / 30); assert.ok(!F.up, 'konmadı'); konus++; assert.ok(Math.hypot(B[0].x - at[0], B[0].z - at[2]) > 8, 'aynı yere döndü');
+    for (const b of B) { assert.ok(Math.abs(ground.height(b.x, b.z, b.y + 0.5) - b.y) < 0.15, 'havada ya da gömülü'); ground.collide(b.x, b.z, 0.12, b.y + 0.2, b.y + 0.6, c); assert.ok(!c.hit, 'duvarın içinde'); hava.set(b.x, b.y, b.z); assert.ok(Number.isFinite(hava.length())); }
+  } P.speed = 0; P.vel.set(0, 0, 0); console.log('kalkış', kalkis, 'konuş', konus, 'arkaya kaçan', ters); assert.ok(kalkis > 6 && konus === kalkis); assert.ok(ters < kalkis * B.length * 0.1, 'kuşlar bisikletin üstüne uçuyor');
+});
+test('uçan sürücüye dönüp kollarını kaldırırlar, büyük inişte bağırırlar; kedi yana sıçrar', () => {
+  const W = life.walkers.list, w = W.find(q => q.mode === 'walk' && !q.gone), said = new Set(), hear = () => { for (let i = 0; i < view.cues.n; i++) said.add(view.cues.list[i].name); }, near = () => W.filter(q => !q.gone && q.mode !== 'hop' && Math.hypot(q.x - P.pos.x, q.z - P.pos.z) < 26); P.vel.set(0, 0, 0); P.speed = 0; P.airborne = false; P.yaw = w.yaw + 2; for (let i = 0; i < 100; i++) { P.pos.set(w.x + 7, w.y, w.z); step(1 / 30); }
+  const y0 = P.pos.y; P.airborne = true; for (let i = 1; i <= 42; i++) { P.airTime = i / 60; P.flip = i * 0.15; P.pos.y = y0 + 3 * Math.sin(i / 42 * Math.PI); step(1 / 60); hear(); } assert.ok(said.has('hey'), 'kimse seslenmedi'); const N = near(); assert.ok(N.length); assert.ok(N.some(q => q.joy > 0.5 || q.point > 0.5), 'kol kalkmadı');
+  assert.ok(N.filter(q => q.act > 0).every(q => Math.abs(Math.atan2(Math.sin(Math.atan2(P.pos.x - q.x, P.pos.z - q.z) - q.yaw), Math.cos(Math.atan2(P.pos.x - q.x, P.pos.z - q.z) - q.yaw))) < 0.7), 'sürücüye dönmedi');
+  P.airborne = false; P.flip = P.airTime = 0; step(1 / 60); hear(); assert.ok(said.has('sevinc'), 'sevinç sesi yok'); for (let i = 0; i < 90; i++) step(1 / 30);
+  const k = life.cats.cats.find(q => q.mode !== 'run' && !q.gone), x = k.x, z = k.z; let top = 0; P.yaw = 0.4; P.vel.set(Math.sin(0.4) * 8, 0, Math.cos(0.4) * 8); P.speed = 8; const D = life.meshes[0].boneData, o = k.d.base * 16; for (let i = 0; i < 70; i++) { P.pos.set(x - Math.sin(0.4) * (6 - i * 0.13), k.y, z - Math.cos(0.4) * (6 - i * 0.13)); step(1 / 60); if (k.leap < 1) top = Math.max(top, D[o + 13] - k.y); }
+  assert.ok(top > 0.35, `sıçrama ${top.toFixed(2)} m`); assert.ok(Math.hypot(k.x - x, k.z - z) > 1.5, 'kaçmadı'); P.vel.set(0, 0, 0); P.speed = 0;
+});

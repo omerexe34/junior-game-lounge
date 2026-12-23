@@ -66,6 +66,12 @@ export function makeBank(D, rng) {
     }
     return filter(filter(d, 'lp', 1500, 0.6), 'hp', 180, 0.7);
   }
+  /** Sözsüz bağırış. p: perdenin üç durağı (Hz), ünlü A'dan B'ye kayar ([biçimlendirici Hz, güç] x 3); titreyen perde ve nefes sesi insana benzetir. */
+  const E = [[560, 0.8], [1840, 2.6], [2480, 1.9]], I = [[340, 0], [2250, 0], [3000, 0]], O = [[600, 0.9], [1020, 1.3], [2410, 0.9]], U = [[430, 0.9], [900, 1.2], [2240, 0.7]], AA = [[780, 0.9], [1250, 1.6], [2500, 1.4]];
+  function cry(r, l, [p0, p1, p2], A, B, size = 1, breath = 0.12) {
+    const w = r.range(4.6, 6.4) * l * TAU, o = r() * 6, p = q => (q < 0.3 ? p0 + (p1 - p0) * q / 0.3 : p1 + (p2 - p1) * (q - 0.3) / 0.7) * (1 + 0.013 * Math.sin(o + q * w) + (r() - 0.5) * 0.03);
+    return shape(voice(l, p, A.map(([f, g], i) => [f * size, [3.5, 6, 7][i], g, B[i][0] * size]), r, breath), [[0, 0], [0.04, 1], [l * 0.6, 0.8], [l, 0]]);
+  }
   /** Kâğıt gibi kısa el çırpma. */
   const clap = r => { const d = buf(0.12); for (const t of [0, 0.007, 0.013]) add(d, puff(r, 0.03, r.range(950, 1500), 1.3, 0.004), r.range(0.5, 0.9), t); return add(d, puff(r, 0.09, r.range(1000, 1700), 1, 0.018), 1, 0.017); };
 
@@ -109,7 +115,13 @@ export function makeBank(D, rng) {
     citir: [2, (r, i) => { const d = buf(0.3); add(d, crackle(r, 0.2, 260, 1400, 5200, 0.003), 1); for (let k = 0; k < 6; k++) add(d, puff(r, 0.03, 1200 + r() * 1800, 1, 0.004), 0.9, k * 0.021 + r() * 0.012); return shape(d, [[0, 1], [0.14, 0.7], [0.3, 0]]); }],
     zil: [1, () => bellHit(1318, 0.24)],
     cin: [1, r => { const d = buf(0.8), f = CIN; modes(d, [[f, 1, 0.16], [f * 1.003, 0.5, 0.13], [f * 2, 0.2, 0.08], [f * 3.93, 0.3, 0.035], [f * 6.8, 0.1, 0.012]], 1); return add(d, puff(r, 0.01, 3500, 0.7, 0.0015), 0.35); }], // kombo notası: cam gibi kısa çınlama, perdesi çalınca verilir
-    alkis: [4, r => clap(r)],
+    // --- insanlar: küçük bir topluluğun alkışı, sevinç bağırışı, tek kişinin "hey"i, ıslık
+    alkis: [2, (r, i) => { const l = 1.7, d = buf(l); for (let k = 0; k < 5; k++) { const hz = r.range(3.9, 5.6), g = r.range(0.45, 1); for (let t = r() * 0.3; t < l - 0.13; t += (0.93 + r() * 0.14) / hz) add(d, clap(r), g * r.range(0.7, 1), t); } return shape(d, [[0, 1], [1 - i * 0.15, 0.8], [l, 0]]); }],
+    vuu: [3, (r, i) => { const l = 1.25, d = buf(l + 0.25); for (let k = 0; k < 5; k++) { const p = [128, 235, 158, 330, 205][k] * r.range(0.93, 1.08), size = [1, 1.16, 1.02, 1.3, 1.12][k], [A, B] = [[U, O], [AA, E], [O, AA]][(i + k) % 3]; add(d, cry(r, l * r.range(0.75, 1), [p * 1.15, p * r.range(1.75, 2), p * 1.4], A, B, size), r.range(0.6, 1), r() * 0.2); } return d; }],
+    hey: [4, (r, i) => { const p = [150, 262, 385, 180][i]; return cry(r, 0.42, [p * 1.2, p * 1.75, p * 1.3], i === 2 ? AA : E, I, [1, 1.16, 1.3, 1.04][i], 0.15); }],
+    islik: [2, (r, i) => { const d = buf(0.8), f = 2050 + i * 260; for (const [t, l, a, m, b] of [[0, 0.2, 0.72, 1, 1.18], [0.25, 0.46, 0.95, 1.3, 0.7]]) { const n = glide(S(l), q => f * (q < 0.4 ? a + (m - a) * q / 0.4 : m + (b - m) * (q - 0.4) / 0.6) * (1 + 0.006 * Math.sin(q * l * 170))); add(n, filter(white(n.length, r), 'bp', f, 3), 0.25); add(d, shape(n, [[0, 0], [0.025, 1], [l * 0.7, 0.85], [l, 0]]), 1, t); } return d; }],
+    /** Havalanan sürü: her kuş kendi temposunda kanat vurur, uzaklaştıkça seyrelir ve pesleşir. */
+    suru: [2, (r, i) => { const l = 1.25, d = buf(l); for (let k = 0; k < 7; k++) { const hz = r.range(9.5, 13), f = r.range(950, 1700), g = r.range(0.5, 1); for (let t = r() * r() * 0.35, n = 0; t < l - 0.06; t += (1 + n * 0.012) / hz, n++) add(d, puff(r, 0.05, f * (1 - 0.25 * t), 0.8, n < 4 ? 0.007 : 0.012, 0.003), g * (n < 4 ? 1 : 0.8), t); } return shape(d, [[0, 0.7], [0.08, 1], [0.5, 0.75], [l, 0]]); }],
     tahta: [2, (r, i) => { const d = buf(0.14); modes(d, [[780 + i * 180, 1, 0.022], [1690 + i * 300, 0.35, 0.012]], 1); return d; }],
     // --- ortam ayrıntıları
     marti: [4, (r, i) => { // iki üç kısa, inişli çığlık
