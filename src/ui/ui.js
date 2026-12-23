@@ -97,7 +97,7 @@ export function createUI(opts) {
   function close() { const cur = top(); if (!cur) return; hide(cur); stack.length = 0; paint(); document.activeElement?.blur?.(); sfx('close'); }
 
   // --- Klavye: yalnız ekran açıkken ---
-  const FOCUS = 'button:not(:disabled),input,[tabindex="0"]';
+  const FOCUS = 'button:not(:disabled),input,textarea,[tabindex="0"]';
   const visible = el => el.offsetParent !== null || el.getClientRects().length > 0;
   function moveFocus(dx, dy) {
     const list = [...S[top()].el.querySelectorAll(FOCUS)].filter(visible), a = document.activeElement;
@@ -114,6 +114,7 @@ export function createUI(opts) {
     const t = top(); if (!t || !loading.el.hidden) return;
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (e.code === 'Escape') { stop(); if (!e.repeat) backKey(); return; }
+    if (e.target?.tagName === 'TEXTAREA' && e.code !== 'Tab') return; // yazı kutusunun kendi tuşları
     if (e.code === 'KeyM' && t === 'map') { stop(); if (!e.repeat) back(); return; }
     if ((e.code === 'Enter' || e.code === 'Space') && document.activeElement === S[t].el) { stop(); if (!e.repeat) primary(t)?.click(); return; }
     const slider = e.target?.type === 'range', d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
@@ -125,7 +126,7 @@ export function createUI(opts) {
   }, true);
 
   // --- Dokunmatik tarayıcının kendi hareketlerini kapat ---
-  for (const ev of ['gesturestart', 'gesturechange', 'contextmenu']) host.addEventListener(ev, e => e.preventDefault());
+  for (const ev of ['gesturestart', 'gesturechange', 'contextmenu']) host.addEventListener(ev, e => { if (e.target?.tagName !== 'TEXTAREA') e.preventDefault(); }); // yazı kutusunda basılı tutunca Yapıştır çıkmalı
   host.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('.scroll,input[type=range]')) e.preventDefault(); }, { passive: false });
   host.addEventListener('dblclick', e => e.preventDefault());
 

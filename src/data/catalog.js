@@ -70,10 +70,10 @@ export const ITEMS = [
   { slot: 'brakes', id: 'br_pro', name: 'Karayel Pro', kisa: 'Yarış', price: 9500, desc: 'Yarış freni. 220 mm rotor, dibine kadar fren.', stop: 100, style: 'hyd4', rotor: 0.22, color: '#c9352b', level: 7 },
 
   { slot: 'tires', id: 'ti_std', name: 'Şehir dişlisi', kisa: 'Şehir', price: 0, desc: 'Asfaltta hızlı, toprakta kaygan.', grip: 50, roll: 70, knob: 0.35, wall: '#1a1a1a' },
-  { slot: 'tires', id: 'ti_kaldirim', name: 'Kaldırım 2.3', kisa: 'Sokak 2.3', price: 900, desc: 'Sık dişli, krem yanaklı. Betonda uçar, çamurda ağlar.', grip: 58, roll: 80, knob: 0.2, wall: '#c79a62' },
+  { slot: 'tires', id: 'ti_kaldirim', name: 'Kaldırım 2.3', kisa: 'Sokak 2.3', price: 900, desc: 'Sık dişli, krem yanaklı. Betonda uçar, çamurda ağlar.', grip: 58, roll: 80, knob: 0.2, wall: '#c6a274' },
   { slot: 'tires', id: 'ti_dirt', name: 'Sırt 2.4', kisa: 'Dağ 2.4', price: 1200, desc: 'Her zemine uyar.', grip: 68, roll: 62, knob: 0.65, wall: '#1a1a1a' },
   { slot: 'tires', id: 'ti_dh', name: 'Pençe DH 2.5', kisa: 'DH 2.5', price: 3200, desc: 'Toprağı ısırır.', grip: 90, roll: 52, knob: 1, wall: '#1a1a1a', level: 3 },
-  { slot: 'tires', id: 'ti_tan', name: 'Pençe Tan 2.5', kisa: 'DH 2.5', price: 4000, desc: 'Krem yanaklı, yumuşak hamur.', grip: 95, roll: 56, knob: 1, wall: '#b98a55', level: 5 },
+  { slot: 'tires', id: 'ti_tan', name: 'Pençe Tan 2.5', kisa: 'DH 2.5', price: 4000, desc: 'Krem yanaklı, yumuşak hamur.', grip: 95, roll: 56, knob: 1, wall: '#b8926a', level: 5 },
 
   { slot: 'rims', id: 'ri_siyah', name: 'Siyah jant', price: 0, color: '#1b1c1e' },
   { slot: 'rims', id: 'ri_gumus', name: 'Gümüş jant', price: 600, color: '#c9ccd0' },

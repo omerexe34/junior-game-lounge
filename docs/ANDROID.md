@@ -21,7 +21,7 @@ Android 7 ya da daha yeni bir telefon yeter. Beş dakika sürer.
 
 **Yeni sürüm gelince** yeni APK'yı aynı yolla aç. Eskisinin üstüne kurulur, paran ve bisikletlerin durur.
 
-**"Uygulama yüklenmedi" ya da "paket çakışıyor" derse** yeni dosya başka bir anahtarla imzalanmıştır. Önce eskisini kaldırman gerekir, kaldırınca da kayıt silinir. Bunu yaşamamak için sana gelen her APK'nın aynı anahtarla imzalanmasını iste ([Anahtar ve imza](#anahtar-ve-imza)).
+**"Uygulama yüklenmedi" ya da "paket çakışıyor" derse** yeni dosya başka bir anahtarla imzalanmıştır. Önce eskisini kaldırman gerekir, kaldırınca da kayıt silinir. Kaldırmadan önce oyunda **Ayarlar > Kayıt > Kopyala** de, kodu kendine mesajla yolla, yenisini kurunca aynı yerde **Yapıştır**. Bunu hiç yaşamamak için her APK aynı anahtarla imzalanmalı ([Anahtar ve imza](#anahtar-ve-imza)).
 
 **Geri tuşu** sürerken molaya alır, menüde bir önceki ekrana döner, başlık ekranında oyunu küçültür. Oyunu bütünüyle kapatan düğme başlık ekranındaki **Çık**'tır.
 
@@ -37,7 +37,7 @@ Android 7 ya da daha yeni bir telefon yeter. Beş dakika sürer.
 | Titreşim yok | Oyunda **Ayarlar > Kontroller > Titreşim**. Açıksa telefonun kendi ses ve titreşim ayarlarında medya titreşimine bak. |
 | Kaydı baştan başlatmak | **Ayarlar > Kayıt > Sıfırla**. Uygulamayı kaldırmak da kaydı siler. |
 
-Telefon değiştirirken Google yedeklemesi açıksa Android kaydı da taşıyabilir. Buna güvenme: eski telefonu silmeden önce yenisinde kaydın geldiğine bak.
+**Telefon değiştirirken** ya da tarayıcıdaki kaydını uygulamaya taşırken: **Ayarlar > Kayıt > Kopyala**, kodu kendine yolla, öbür telefonda aynı yerde **Yapıştır**. Google yedeklemesi açıksa Android kaydı kendi de taşıyabilir ama buna güvenme.
 
 ## 3. Google Play'e koymak
 
@@ -51,7 +51,7 @@ Bu bölümün bilgisi Aralık 2026'da Google'ın sayfalarından denetlendi. Kura
 ### Adım adım
 1. [Play Console](https://play.google.com/console)'da hesabını aç ve kimliğini doğrula.
 2. Bilgisayarına [Android Studio](https://developer.android.com/studio)'yu kur (2026.2.2 ya da daha yenisi). Projenin tamamını indir, Android Studio'da **Open** deyip içindeki `android` klasörünü seç. İlk açılışta eksik parçaları kendisi indirir.
-3. Oyunun koduna dokunduysan önce depo kökünde `npm install` ve `npm run build` çalıştır: Android Studio kökteki `index.html` dosyasını paketler, onu kendisi üretmez. (Dokunmadıysan depodaki dosya günceldir. Eski kaldıysa derleme durur ve bunu söyler.)
+3. Oyunun koduna dokunduysan önce depo kökünde `npm install` ve `npm run build` çalıştır: Android Studio kökteki `index.html` dosyasını paketler, onu kendisi üretmez. (Dokunmadıysan depodaki dosya günceldir. Sayfanın başında kaynakların özeti yazar; şimdiki kaynaklara uymuyorsa derleme durur ve bunu söyler.)
 4. **Build > Generate Signed App Bundle or APK** yolunu aç, **Android App Bundle**'ı seç, **Create new** ile anahtarını oluştur. Anahtar dosyasını ve parolasını iki ayrı yerde sakla, kimseye verme.
 5. **release** seçip bitir. Çıkan `app-release.aab` mağazaya yüklenecek dosyadır.
 6. Play Console'da **Uygulama oluştur**: ad Junior Freeride, dil Türkçe, tür Oyun, ücretsiz.

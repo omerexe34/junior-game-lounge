@@ -54,10 +54,9 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
             @Override public void onInsets(String sides) { js("insets(" + sides + ")"); }
         });
         sound = new GameSound(this, new GameSound.Listener() {
-            /** Telefon çaldı ya da başka bir uygulama ses istedi: oyun molaya geçer ve susar. */
-            @Override public void onSilenced(boolean silent) {
-                if (silent) js("pause()");
-                js("sound(" + !silent + ")");
+            @Override public void onSound(boolean on, boolean interrupted) {
+                if (interrupted) js("pause()");
+                js("sound(" + on + ")");
             }
         });
         bridge = new Bridge(this, this);
@@ -84,6 +83,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         web.requestFocus();
         window.loading();
+        web.resumeTimers(); // hata ekranındayken arkaya gidip gelindiyse hepsi durmuş olabilir
         web.open();
     }
 
@@ -208,7 +208,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
 
     @Override public void onGameReady() {
         main.post(new Runnable() {
-            @Override public void run() { window.ready(); }
+            @Override public void run() { window.ready(); sound.tell(); }
         });
     }
 

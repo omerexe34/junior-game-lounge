@@ -1,4 +1,6 @@
-import { h, icon, text, shower } from './dom.js';
+import { byId } from '../data/catalog.js';
+import { packSave, readSave } from '../game/savecode.js';
+import { h, icon, text, shower, tl } from './dom.js';
 import { RIDER } from './icons.js';
 import { createPads } from './pads.js';
 import { padLayout } from './padlayout.js';
@@ -102,6 +104,24 @@ export function createSettings(ctx) {
   const quality = choice('quality', 'Kalite', QUALITY, null, checkQuality); quality.querySelector('.lab').append(qualityNote);
 
   // --- Kayıt ---
+  // Taşıma: kayıt bir yazı olarak kopyalanır, öbür telefonda yapıştırılır
+  const moveBox = h('div.set.wide'), area = h('textarea.kod', { rows: 3, spellcheck: false, autocomplete: 'off', autocapitalize: 'off', 'aria-label': 'Kayıt kodu' }); let moving = '';
+  function moveStep(step = '', got = null) {
+    moving = step; const put = (t, n, ...rest) => moveBox.replaceChildren(h('div.lab', null, h('span', null, t), h('small', null, n)), ...rest), no = (t = 'Vazgeç') => ctx.btn('btn', t, () => moveStep());
+    if (step === 'kopya') { area.value = packSave(ctx.store.data); area.readOnly = true; put('Kaydın bu kod', 'Kutuya basılı tut, tümünü seç, kopyala. Sonra kendine mesajla yolla.', area, h('div.pair', null, no('Tamam'))); area.focus(); area.select(); }
+    else if (step === 'yapistir') {
+      area.value = ''; area.readOnly = false; put('Kodu buraya yapıştır', 'Kutuya basılı tut, Yapıştır de.', area, h('div.pair', null, ctx.btn('btn.yellow', 'Devam', () => {
+        const s = readSave(area.value); if (s) moveStep('emin', s); else ctx.toast({ text: 'Kod eksik ya da bozuk', sub: 'Baştan kopyalayıp yeniden yapıştır', kind: 'bad' });
+      }), no())); area.focus();
+    } else if (step === 'emin') {
+      put('Bu kayıt yüklensin mi?', `${tl(got.money)}, seviye ${got.level}, ${got.owned.filter(id => byId[id].slot === 'bike').length} bisiklet. Buradaki kaydın yerine geçer.`, h('div.pair', null,
+        ctx.btn('btn.red', 'Evet, yükle', () => { ctx.store.adopt(got); moveStep(); ctx.toast({ text: 'Kayıt yüklendi', sub: 'Kaldığın yerden sür', kind: 'good' }); }), no()));
+    } else put('Başka telefona taşı', 'Kopyala, kendine mesajla yolla, öbür telefonda burada yapıştır.', h('div.pair', null, ctx.btn('btn', 'Kopyala', copySave), ctx.btn('btn', 'Yapıştır', () => moveStep('yapistir'))));
+  }
+  async function copySave() {
+    let ok = true; try { await navigator.clipboard.writeText(packSave(ctx.store.data)); } catch { moveStep('kopya'); try { ok = document.execCommand('copy'); } catch { ok = false; } } // pano kapalıysa kod ekranda durur, elle kopyalanır
+    if (ok) ctx.toast({ text: 'Kayıt kopyalandı', sub: 'Şimdi kendine mesajla yolla', kind: 'good' });
+  }
   const resetBox = h('div.set'); let sure = false;
   function resetStep(on, focus) {
     sure = on; const lab = (t, n) => h('div.lab', null, h('span', null, t), n && h('small', null, n));
@@ -125,7 +145,7 @@ export function createSettings(ctx) {
     view: h('div.pane.scroll', null, quality, restart, choice('fps', 'Kare hızı', FPS, '30 daha az ısıtır, pili uzun götürür.'),
       slider('hour', 'Günün saati', [5, 23, 0.5], hour)),
     audio: h('div.pane.scroll', null, slider('sound', 'Ses', [0, 1, 0.05], pct), slider('music', 'Müzik', [0, 1, 0.05], pct)),
-    save: h('div.pane.scroll', null, resetBox, h('div.set', null, h('div.lab', null, h('span', null, 'Sürüm')), version)),
+    save: h('div.pane.scroll', null, moveBox, resetBox, h('div.set', null, h('div.lab', null, h('span', null, 'Sürüm')), version)),
   };
   let tab = 'ride'; const tabs = TABS.map(([id, t, ic]) => ctx.btn('tab', [icon(ic), h('span', null, t)], () => show(id), { role: 'tab' }));
   function show(id) {
@@ -143,10 +163,10 @@ export function createSettings(ctx) {
     open(t) {
       panes.ctl.replaceChildren(ctx.touch ? touchPane : keyPane); panes.ctl.classList.toggle('scroll', !ctx.touch);
       panes.ctl.classList.toggle('bare', ctx.touch);
-      movesBox.hidden = all().controls === 'klasik'; sync.forEach(f => f()); resetStep(false); text(version, String(ctx.native?.version || 'geliştirme'));
+      movesBox.hidden = all().controls === 'klasik'; sync.forEach(f => f()); resetStep(false); moveStep(); text(version, String(ctx.native?.version || 'geliştirme'));
       show(t === 'keys' ? 'ctl' : panes[t] ? t : 'ride');
     },
     close() { clearInterval(timer); },
-    esc() { if (!sure) return false; resetStep(false); return true; },
+    esc() { if (!sure && !moving) return false; resetStep(false); moveStep(); return true; },
   };
 }

@@ -57,7 +57,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   const live = { best: { get() { return D.best[this.id] ?? null; }, enumerable: true }, count: { get() { return D.done[this.key] || 0; }, enumerable: true }, medal: { get() { return medalOf[this.kind]?.(this) || 0; }, enumerable: true }, done: { get() { return this.kind === 'race' || this.kind === 'zone' ? this.medal > 0 : this.count > 0; }, enumerable: true } };
   const def = o => add(Object.defineProperties(o, live));
   for (const r of W.races) def({ id: r.id, kind: 'race', name: r.name, desc: r.desc, x: r.points[0].x, y: r.points[0].y, z: r.points[0].z, reward: Math.round(RACE_PAY.money[3] * raceScale(r)), at: behindGate(r.points[0], ground), src: r });
-  for (const z of W.zones) def({ id: z.id, kind: 'zone', name: z.name, desc: z.desc || '60 saniyede komboları bu alanda bankala.', x: z.x, y: z.y, z: z.z, reward: ZONE_PAY.money[3], at: { x: z.x, y: z.y, z: z.z, yaw: z.yaw || 0 }, src: z });
+  for (const z of W.zones) def({ id: z.id, kind: 'zone', name: z.name, desc: z.desc || '60 saniyede bu alanda en çok puanı topla.', x: z.x, y: z.y, z: z.z, reward: ZONE_PAY.money[3], at: { x: z.x, y: z.y, z: z.z, yaw: z.yaw || 0 }, src: z });
   if (W.deliveries.length > 1 && baker) def({ id: 'teslimat', kind: 'delivery', name: 'Simit teslimatı', desc: 'Simitçiden al, soğumadan ve düşürmeden kapıya bırak.', x: baker.x, y: baker.y, z: baker.z, reward: 0, at: { x: baker.x, y: baker.y, z: baker.z, yaw: baker.yaw || 0 }, points: W.deliveries.filter(d => Math.hypot(d.x - baker.x, d.z - baker.z) > 5), src: baker });
   for (const t of W.transfers) def({ id: t.id, kind: 'transfer', name: t.name, desc: t.desc, difficulty: t.difficulty || 1, x: t.from.x, y: t.from.y, z: t.from.z, reward: transferBase(t), at: null, src: t });
 
@@ -233,7 +233,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   }
 
   /* ---- Gösterge ---- */
-  const words = s => (!isTouch ? s.text : D.settings.controls === 'klasik' && s.padText || s.touchText);
+  const words = s => { const t = !isTouch ? s.text : D.settings.controls === 'klasik' && s.padText || s.touchText; return isTouch && D.settings.hand === 'sol' ? t.replace('ol başparmağınla', 'ağ başparmağınla') : t; };
   const O = { title: '', sub: '', note: '', step: '', time: null, progress: null, x: null, y: null, z: null, kind: '' };
   function hud() {
     if (run) { O.kind = run.item.kind; run.hud(O); return O; }

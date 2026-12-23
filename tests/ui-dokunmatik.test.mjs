@@ -96,8 +96,8 @@ test('bırakma: her durumda sıfırlanır, bilinmeyen parmak zarar vermez', () =
 
 test('dükkân: her bisiklet bir sınıfa düşer, ölçüleri eksiksiz yazılır', () => {
   const name = type => bikeClass({ type })[1];
-  for (const [t, c] of [['Downhill', 'Downhill'], ['DH karbon', 'Downhill'], ['Freeride', 'Freeride'], ['Enduro karbon', 'Enduro'], ['Slopestyle', 'Dirt, slope'],
-    ['Dirt jump', 'Dirt, slope'], ['Sokak hardtail', 'Hardtail'], ['Dağ hardtail', 'Hardtail'], [undefined, 'Hardtail']]) assert.equal(name(t), c, t);
+  for (const [t, c] of [['Downhill', 'Downhill'], ['DH karbon', 'Downhill'], ['Freeride', 'Freeride'], ['Enduro karbon', 'Enduro'], ['Slopestyle', 'Sokak, park'],
+    ['Dirt jump', 'Sokak, park'], ['Sokak hardtail', 'Hardtail'], ['Dağ hardtail', 'Hardtail'], [undefined, 'Hardtail']]) assert.equal(name(t), c, t);
   for (const b of ITEMS.filter(i => i.slot === 'bike')) for (const [k, v] of specs(b)) assert.doesNotMatch(`${k} ${v}`, /undefined|NaN|null/, b.id);
   const geo = { wheelR: 0.37, wheelRr: 0.352, hta: 63.5, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true };
   assert.deepEqual(specs({ geo }).map(s => s[1]), ['203 mm', '200 mm', '29/27,5"', '63,5°', 'Çift taç']);

@@ -58,7 +58,7 @@ export function createHud(ctx) {
     setMul = writer(cMul, v => '×' + (Number.isInteger(v) ? v : v.toFixed(1).replace('.', ',')));
   const showMul = shower(cMul), cState = h('span.cstate'), setState = writer(cState), cBar = h('i'), setLife = styler(cBar, 'transform', scaleX),
     cBox = h('span.clife', null, cBar), showLife = toggler(cBox, 'on');
-  const combo = h('div.combo', { hidden: true }, cAir, cItems, h('span.crow', null, cPts, cMul, cState), cBox), showCombo = shower(combo);
+  const combo = h('div.combo', { hidden: true }, cAir, cItems, h('span.crow', null, cPts, cMul, cState), cBox), showCombo = shower(combo), veilCombo = toggler(combo, 'veil');
   const countN = h('b'), count = h('div.count', { hidden: true, 'aria-live': 'assertive' }, countN); let countT = 0;
 
   // --- Etkileşim: dokunmatikte düğmenin kendisidir ---
@@ -211,7 +211,7 @@ export function createHud(ctx) {
         if (s.zone && s.zone !== zone0) { zone0 = s.zone; banner({ kind: 'zone', text: s.zone, sub: 'Rakım ' + Math.max(0, Math.round(s.player.y)) + ' m' }); }
         paintPrompt(s); paintHint(s);
       }
-      if (!ctx.touch) { const c = Math.round((s.charge || 0) * 40); setArc(c); setFull(c >= 39); }
+      if (!ctx.touch) { const c = Math.round((s.charge || 0) * 40); setArc(c); setFull(c >= 39); } else veilCombo(!!ctx.hints?.overCombo);
       mini.draw(s, now); paintObjective(s, now, slow); paintCombo(s, now, slow); nextBanner(now);
     },
   };

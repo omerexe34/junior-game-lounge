@@ -32,7 +32,7 @@ import { createAudio } from './audio/audio.js';
 
 const $ = s => document.querySelector(s), REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const TRY_TIME = 180;
+const TRY_TIME = 180, WAKE = 0.6; // WAKE sn: menü arkasında duran dünya, bir değişiklikten sonra bu kadar çizilir
 
 /**
  * Yükleme aşamaları: [bildirilen p, o aşamaya kadar geçen sürenin payı] (orta düzey telefon yolunda ölçüldü, tools/load-profile.mjs).
@@ -55,6 +55,7 @@ async function boot() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.level !== 'low', powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = quality.shadows; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = true;
   renderer.debug.checkShaderErrors = !TOUCH || query.has('q'); // telefonda her programın denetimi ekran kartını beklemek demek
+  let awake = 0; const wake = () => { awake = WAKE; }; // duran dünyayı uyandırır (bkz. frame)
   const pacer = createPacer({ quality, mode: query.get('fps') || set0.fps, resize: () => resize(), detail: k => setDetail(k), gpu: createGpuProbe(renderer.getContext()) });
   renderer.setDrawingBufferSize(innerWidth, innerHeight, pacer.dpr);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.12, 2600), ground = new Ground();
@@ -159,19 +160,22 @@ async function boot() {
   const hush = () => audio.otherMusic(native.otherMusic);
   /** Bu aygıtta oyun gerçekte nasıl aktı? Kademe yanlış seçildiyse bir dahaki açılış doğrusuyla başlar. */
   function learn() { const v = quality.auto && judge(quality.level, pacer.tally, set0.autoKey); if (v) keepLevel(v.level, v.key); }
-  function resize() { renderer.setDrawingBufferSize(innerWidth, innerHeight, pacer.dpr); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); showroom?.resize(innerWidth, innerHeight); }
+  function resize() { renderer.setDrawingBufferSize(innerWidth, innerHeight, pacer.dpr); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); showroom?.resize(innerWidth, innerHeight); wake(); }
   let resizeT = 0; const refit = () => { pacer.refit(); resize(); }, later = () => { refit(); clearTimeout(resizeT); resizeT = setTimeout(refit, 260); }; // telefonda dönüşün ölçüsü gecikmeli gelir
   addEventListener('resize', later); addEventListener('orientationchange', later); visualViewport?.addEventListener('resize', later);
-  const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onSound: () => hush() }); ui.native = native;
+  const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onResume: () => hush(), onSound: () => hush() }); ui.native = native; hush(); // başlık müziği başlamadan sorulur
   /** Android geri tuşu: açık ekranı kapatır, oyundaysa molaya alır; başlıkta false döner (kabuk uygulamayı küçültür). */
   function goBack() { if (ui.screen === 'title' || !ui.screen && !playing) return false; if (ui.screen) ui.back ? ui.back() : ui.close(); else ui.open('pause'); return true; }
   const pauseNow = () => { if (playing && !ui.screen) ui.open('pause'); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseNow(); learn(); store.save(); } }); addEventListener('gamepaddisconnected', pauseNow);
   // Ekran kartı bağlamı koptu (telefon başka uygulamaya bellek açtı): çoğu kez kendi döner; dönmezse kayıt yazılır, sayfa baştan açılır
   let lostT = 0; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; pauseNow(); store.save(); clearInterval(lostT); let left = 8; lostT = setInterval(() => { if (!document.hidden && --left <= 0) { clearInterval(lostT); location.reload(); } }, 1000); });
-  canvas.addEventListener('webglcontextrestored', () => { lost = false; clearInterval(lostT); refit(); world.env.rebake(); });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; clearInterval(lostT); refit(); world.env.rebake(); showroom?.rebake(); });
 
   const hud = { player: { x: 0, y: 0, z: 0, yaw: 0 }, combo: null, touch: TOUCH }; let lost = false;
+  // Mola, harita, görevler, ayarlar: arkadaki dünya durur, son resim ekranda kalır. Yalnız ekran açılınca, ayar ya da pencere değişince WAKE sn çizilir; saniyede bir de tazelenir. Telefon menüde soğur.
+  let behind = null, stale = 0;
+  bus.on('setting', wake); document.addEventListener('visibilitychange', wake);
   const roomScreens = { shop: 1, garage: 1 }; 
 
   function frame(dt) {
@@ -192,12 +196,14 @@ async function boot() {
       pose(dt); fx.update(dt, P, 1 - 0.75 * (world.env.nightFactor || 0));
       cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); rider.group.visible = !(cam.mode === 3 && P.mode === 'ride') && !cam.near;
     }
-    camera.updateMatrixWorld(); if (demo || !paused) life.update(dt, view); world.update(dt, view); // canlılar kameranın yeni yerine göre seçilir
+    if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= dt) <= 0;
+    camera.updateMatrixWorld(); if (demo || !paused) life.update(dt, view); if (!asleep) world.update(dt, view); // canlılar kameranın yeni yerine göre seçilir
     cloth.rotation.y = Math.sin(view.time * 3) * 0.25;
     ringT -= dt; if (ringT <= 0) { ringT = 0.4; keepPrograms(renderer); let z = '', br = 1e9; for (const q of world.zones) { const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z); if (d < q.r && q.r < br) { br = q.r; z = q.name; } } if (z && z !== zone && playing) { zone = z; bus.emit('zone', { name: z }); } }
     hud.mode = P.mode; hud.speed = Math.abs(P.speed) * 3.6; hud.grounded = P.grounded; hud.airborne = !!P.airborne; hud.airTime = P.airborne ? P.airTime : 0; hud.combo = tricks.combo; hud.live = tricks.liveText(); hud.money = store.data.money; hud.level = store.data.level; hud.xpK = store.xpK?.() ?? 0; hud.zone = zone; hud.prompt = playing && P.mode !== 'crash' ? missions.prompt(P) : null;
     hud.objective = missions.hud(); hud.way = guide.way(); hud.blips = missions.blips(); hud.charge = P.charge; hud.camYaw = cam.yaw; hud.manual = P.manual; hud.canDismount = P.mode === 'walk' || (P.grounded && Math.abs(P.speed) < 3.5); hud.marker = marker; hud.fps = pacer.fps; hud.trial = trial; hud.hint = assist.hint; hud.stuck = P.stuck;
-    hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); audio.update(dt, { player: P, view, paused }); lampOn(world.env, P.pos, camera); renderer.render(scene, camera); lampOff();
+    hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); audio.update(dt, { player: P, view, paused });
+    if (asleep && (stale += dt) < 1) return; stale = 0; lampOn(world.env, P.pos, camera); renderer.render(scene, camera); lampOff();
   }
   /** Dükkân odası başlıkta, menüde ve dururken azar azar kurulur; erken girilirse kalan iş karelere yayılır, o sırada son kare ekranda kalır ve menü çalışır. */
   function roomWork(ms) {

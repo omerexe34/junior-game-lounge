@@ -33,7 +33,7 @@ export function createTitle(ctx) {
     arrow('yellow', 'Oyna', 'play', () => ctx.ride(), true), arrow('blue', 'Garaj', 'garage', () => ctx.open('garage')),
     arrow('blue', 'Ayarlar', 'gear', () => ctx.open('settings'))), exit, hint);
   const touchHint = () => (innerHeight > innerWidth ? 'Telefonu yan çevir.'
-    : ctx.store.data.settings.controls === 'klasik' ? 'Solda yön, sağda pedal ve zıpla.' : 'Solda yön, sağda zıpla. Pedal kendiliğinden.');
+    : (ctx.store.data.settings.hand === 'sol' ? 'Sağda yön, solda ' : 'Solda yön, sağda ') + (ctx.store.data.settings.controls === 'klasik' ? 'pedal ve zıpla.' : 'zıpla. Pedal kendiliğinden.'));
   function open() {
     exit.hidden = !ctx.native?.present; // tarayıcı sekmesini oyun kapatamaz
     hint.replaceChildren(...(ctx.touch ? [touchHint()] : [h('kbd', null, 'W'), ' pedal ', h('kbd', null, 'A'), h('kbd', null, 'D'), ' yön ',

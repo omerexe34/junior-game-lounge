@@ -33,6 +33,15 @@ export function createMapScreen(ctx) {
   /** Harita kenarı ekranın ortasına kadar gelmesin; az bir pay kalsın ki kenardaki yer kartın altından çıkabilsin. */
   function inside(c, a, b, size) { const k = Math.min(size / scale * 0.3, (b - a) / 2); return clamp(c, a + k, b - k); }
   function center(p) { if (p) { cx = p.x; cz = p.z; } limit(); }
+  /** Harita açılırken iğneler yakınlaştırma düğmelerinin altında kalmasın: birkaç parmak eni içinde en az iğne örten duruşu seçer. */
+  function settle() {
+    const [x0, y0, x1, y1] = boxOf(zoomBtns), a = cx, b = cz; let low = 1e9, at = [a, b];
+    for (const dx of [0, 20, -20, 40, -40, 60, -60]) for (const dy of [0, 24, -24, 48]) {
+      cx = a + dx / scale; cz = b + dy / scale; limit(); let n = (Math.abs(dx) + Math.abs(dy)) / 1000;
+      for (const p of pts) { const x = sx(p.x), y = sy(p.z); if (x > x0 - 9 && x < x1 + 9 && y > y0 - 9 && y < y1 + 9) n++; } if (n < low) { low = n; at = [cx, cz]; }
+    }
+    [cx, cz] = at; limit();
+  }
   function zoomAt(x, y, k) {
     const wx = cx + (x - W / 2) / scale, wz = cz + (y - H / 2) / scale, s0 = scale; scale *= k; limit();
     if (scale !== s0) { cx = wx - (x - W / 2) / scale; cz = wz - (y - H / 2) / scale; } limit();
@@ -210,7 +219,7 @@ export function createMapScreen(ctx) {
       resize(); pts = mapPoints(ctx); chipText(); const p = focus?.x != null ? focus : ctx.hud?.player;
       if (first && ctx.map) { first = false; scale = Math.max(minScale(), clamp(Math.min(W, H) / 210, 2, 3.6)); }
       if (focus?.x != null) scale = Math.max(scale, 2.4);
-      center(p); select(focus?.id ? pts.find(q => q.id === focus.id) || null : null);
+      center(p); if (focus?.x == null) settle(); select(focus?.id ? pts.find(q => q.id === focus.id) || null : null);
     },
     arrow(dx, dy) { if (document.activeElement !== cv) return false; keyMode = true; cx += dx * 60 / scale; cz += dy * 60 / scale; limit(); return true; },
     esc() { if (sel) { select(null); return true; } return false; },

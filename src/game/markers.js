@@ -165,10 +165,17 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
 
   const S = new Soup(), doneRange = [];
   for (const r of races) { const g = r.points[0]; arch(S, g, 'r:' + r.id, { top: 4.3, h: 1.05, poleColor: INK.tile }); decal(g, Math.min(g.w || 4, 9), 1.1, chalk.cells.start, 0, 0.22); }
+  /** Burası sürülen bir çizginin ortası mı: merdivenin ve önünün ekseni ya da yarış hattı. Direk oraya dikilirse iniş yolunda engel gibi durur, bezi de sürücüyü örter. */
+  const flights = (ground.solids || []).filter(s => s.kind === 2 && s.hw >= 0.9 && s.yHigh - s.yLow > 1);
+  function onLine(x, y, z) {
+    for (const s of flights) { const dx = x - s.x, dz = z - s.z, lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c; if (Math.abs(lx) < s.hw - 0.35 && Math.abs(lz) < s.hd + 7 && y > s.yLow - 1.5 && y < s.yHigh + 1.5) return true; }
+    for (const r of races) for (let i = 1; i < r.points.length; i++) { const a = r.points[i - 1], b = r.points[i], ux = b.x - a.x, uz = b.z - a.z, k = Math.min(1, Math.max(0, ((x - a.x) * ux + (z - a.z) * uz) / (ux * ux + uz * uz || 1))); if (Math.hypot(a.x + ux * k - x, a.z + uz * k - z) < 1.7 && Math.abs(a.y + (b.y - a.y) * k - y) < 3) return true; }
+    return false;
+  }
   /** Kutunun yanına, olmazsa biraz gerisine bayrak diker; hiçbir yer uygun değilse dikmez. ys: kutu ekseninde denenecek yerler. */
   const sideFlag = (b, key, ys) => {
     const s = Math.sin(b.yaw || 0), c = Math.cos(b.yaw || 0);
-    for (const lz of ys) for (const e of [0.55, 1.2, 2]) for (const m of [-1, 1]) { const lx = m * ((b.w || 3) / 2 + e), x = b.x + lx * c + lz * s, z = b.z - lx * s + lz * c; if (clear(x, z, b.y, 1.1)) return feather(S, x, _o.y, z, (b.yaw || 0) + (m > 0 ? 0 : Math.PI), key); }
+    for (const lz of ys) for (const e of [0.55, 1.2, 2, 2.9]) for (const m of [-1, 1]) { const lx = m * ((b.w || 3) / 2 + e), x = b.x + lx * c + lz * s, z = b.z - lx * s + lz * c; if (clear(x, z, b.y, 1.1) && !onLine(x, _o.y, z)) return feather(S, x, _o.y, z, (b.yaw || 0) + (m > 0 ? 0 : Math.PI), key); }
   };
   /** Kalkış oku: ucu dudağa değecek kadar geriye kayar, boşluğa taşmaz. */
   function takeoffArrow(a, g) {

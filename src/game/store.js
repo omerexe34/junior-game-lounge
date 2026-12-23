@@ -113,18 +113,19 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   function setting(k, v) { if (v === undefined) return data.settings[k]; data.settings[k] = LIMITS[k] ? num(v, SETTINGS[k], ...LIMITS[k]) : v; touch(); bus.emit('setting', { key: k, value: data.settings[k] }); return data.settings[k]; }
   /** İstatistik işle. mode 'add' toplar, 'max' rekoru saklar. */
   function stat(k, v, mode = 'add') { const o = data.stats[k] || 0; if (!Number.isFinite(v)) return o; const n = mode === 'max' ? Math.max(o, v) : o + v; if (n !== o) { data.stats[k] = n; touch(); } return n; }
-  /** İlerlemeyi sıfırlar, ayarları korur. */
-  function reset() {
-    const { settings, loadout } = data; Object.assign(data, fresh(), { settings }); save(); bus.emit('reset', {});
+  /** İlerlemenin yerine next geçer, ayarlar kalır. */
+  function swap(next) {
+    const { settings, loadout } = data; Object.assign(data, next, { settings }); save(); bus.emit('reset', {});
     for (const slot in data.loadout) if (data.loadout[slot] !== loadout[slot]) bus.emit('equip', { id: data.loadout[slot], slot }); // modeller eski donanımda kalmasın
   }
+  const reset = () => swap(fresh()), /** Başka aygıttan taşınan kaydı alır (savecode.js). */ adopt = raw => swap(repairSave(raw));
 
   // Sayfa kapanırken ya da arka plana geçerken bekleyen kaydı kaçırma
   const w = globalThis.window, flush = () => { if (timer) save(); };
   w?.addEventListener?.('pagehide', flush);
   globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
-  return { data, buy, canBuy, gift, equip, owned, money, xp, setting, stat, save, touch, reset, xpK: () => levelProgress(data), get persistent() { return !!storage; } };
+  return { data, buy, canBuy, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, xpK: () => levelProgress(data), get persistent() { return !!storage; } };
 }
 
 const fmt = (v, d = 0) => v.toFixed(d).replace('.', ',');

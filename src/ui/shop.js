@@ -14,7 +14,7 @@ const SHOWN = {
 /** Bisiklet sınıfları, kolaydan serte. Katalogdaki tür adından bulunur; ilk uyan geçerlidir. */
 const CLASSES = [
   ['dh', 'Downhill', /downhill|\bdh\b/i], ['fr', 'Freeride', /freeride|\bfr\b/i], ['en', 'Enduro', /enduro|all.?mountain/i],
-  ['ss', 'Dirt, slope', /slope|dirt|sokak 24|bmx/i], ['ht', 'Hardtail', /./],
+  ['ss', 'Sokak, park', /slope|dirt|sokak 24|bmx/i], ['ht', 'Hardtail', /./],
 ];
 const ORDER = ['ht', 'ss', 'en', 'fr', 'dh'];
 export const bikeClass = b => CLASSES.find(c => c[2].test(b.type || '')) || CLASSES[4];

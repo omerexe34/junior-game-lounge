@@ -25,16 +25,16 @@ export function mountainData(ground) {
     jump(sarikiz, 'sonDrop', 'son', 'Son Taş', 'Bitişten önce son sınav.', 3, 220),
     jump(P.buyuk, 'devTable', 'devtable', 'Ocak Isınması', 'Büyük sıranın ilki. Tepesi düz, kısa kalırsan affeder.', 2, 180),
     jump(P.buyuk, 'devGap', 'devgap', 'Birinci Dev', 'Boşluk gerçek. Kuleden pedalsız gelirsen yetmez.', 4, 380), jump(P.buyuk, 'devGap2', 'devgap2', 'İkinci Dev', 'Birinciden çıkan hız ikinciyi besler.', 5, 480),
-    jump(P.buyuk, 'parkHip', 'parkhip', 'Sıranın Sonu', 'Son büyük table. Geniş iniş, istediğin numara.', 4, 320),
-    jump(P.dropKucuk, 0, 'drop1', 'Bir Metre', 'Dropa burada başlanır.', 1, 80), jump(P.dropOrta, 0, 'drop2', 'Ocak Dropu', 'İki metre ahşap, sonrası sarı toprak.', 3, 220), jump(P.dropBuyuk, 0, 'drop3', 'Üç Buçuk', 'Kenara gelince geri dönmek daha zor.', 5, 460),
+    jump(P.buyuk, 'parkHip', 'parkhip', 'Sıranın Sonu', 'Son büyük rampa. Geniş iniş, istediğin numara.', 4, 320),
+    jump(P.dropKucuk, 0, 'drop1', 'Bir Metre', 'Yüksekten inmeye burada başlanır.', 1, 80), jump(P.dropOrta, 0, 'drop2', 'Ocak Dropu', 'İki metre ahşap, sonrası sarı toprak.', 3, 220), jump(P.dropBuyuk, 0, 'drop3', 'Üç Buçuk', 'Kenara gelince geri dönmek daha zor.', 5, 460),
     jump(P.mega, 0, 'mega', 'Dev Rampa', 'Ocağın gösteri rampası. On üç metre hava.', 5, 700),
     { id: 'dag_konteyner', name: 'Konteynerden Konteynere', desc: 'Üstten alttakine, aradaki boşluk dört metre. İçleri boş, ses çok çıkıyor.', difficulty: 4, reward: 420, minSpeed: 8.4, from: { x: K.x, y: K.top, z: K.from.z - 1.1, yaw: 0, w: 2.6, d: 4 }, to: { x: K.x, y: yB, z: -69, yaw: 0, w: 2.6, d: 6.6 } },
     { id: 'dag_atlagel', name: 'Atla Gel', desc: 'İkinci konteynerin ucundan toprak inişe.', difficulty: 2, reward: 150, minSpeed: 5, from: { x: K.x, y: yB, z: K.to.z - 1.1, yaw: 0, w: 2.6, d: 4 }, to: { x: K.x, y: ground.height(K.x, -59.2, yB), z: -59.2, yaw: 0, w: 3.6, d: 9 } },
     jump(OLIVES.patika, 'harimDrop', 'harim', 'Harım Duvarı', 'Taş duvardan alt terasa. Zeytinlere selam.', 2, 140), jump(OLIVES.patika, 'terasGap', 'teras', 'Terastan Terasa', 'İki teras, bir atlayış.', 3, 240),
   ];
   const races = [
-    race(cam, 'cam', 'Çam Hattı', 'Uzun, akışkan, bermli. Fren yapmayan kazanır.', { gold: 96, silver: 108, bronze: 125 }, 25, 8, cam.length - 6), race(sarikiz, 'sarikiz', 'Sarıkız DH', 'Dik, taşlı, köklü. Zirveden meydana en kısa yol.', { gold: 36, silver: 42, bronze: 52 }, 20, 6, sarikiz.length - 6),
-    race(kaz, 'kaz', 'Kaz Uçuran', 'Köprüler, dam, yol gap. Yerde geçen süre kayıp.', { gold: 46, silver: 52, bronze: 62 }, 21, 6, kaz.length - 6), race(P.kucuk, 'slalom', 'Park Slalomu', 'Altı berm, bir atlayış. Dizler çalışsın.', { gold: 17, silver: 20, bronze: 25 }, 14, 4, P.kucuk.length - 6),
+    race(cam, 'cam', 'Çam Hattı', 'Uzun, akıcı, virajları yatık. Fren yapmayan kazanır.', { gold: 96, silver: 108, bronze: 125 }, 25, 8, cam.length - 6), race(sarikiz, 'sarikiz', 'Sarıkız DH', 'Dik, taşlı, köklü. Zirveden meydana en kısa yol.', { gold: 36, silver: 42, bronze: 52 }, 20, 6, sarikiz.length - 6),
+    race(kaz, 'kaz', 'Kaz Uçuran', 'Köprüler, dam, yolun üstünden atlayış. Yerde geçen süre kayıp.', { gold: 46, silver: 52, bronze: 62 }, 21, 6, kaz.length - 6), race(P.kucuk, 'slalom', 'Park Slalomu', 'Altı berm, bir atlayış. Dizler çalışsın.', { gold: 17, silver: 20, bronze: 25 }, 14, 4, P.kucuk.length - 6),
   ];
   const scoreZones = [
     { id: 'dag_ocak', name: 'Büyük Sıra', ...T(P.buyuk, 78), r: 48, target: { bronze: 1200, silver: 3000, gold: 6500 } }, { id: 'dag_pump', name: 'Pump Çukuru', x: 178, y: pitY(-34), z: -34, r: 26, target: { bronze: 700, silver: 1800, gold: 4000 } }, { id: 'dag_kaz', name: 'Kaz Uçuran Ortası', ...T(kaz, 285), r: 55, target: { bronze: 1500, silver: 3500, gold: 7500 } },

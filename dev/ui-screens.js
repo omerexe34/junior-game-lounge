@@ -17,6 +17,8 @@ const click = q => document.querySelector('.screen:not([hidden]) ' + q).click();
 export const VIEWS = {
   title: e => e.ui.open('title'),
   ilk: e => { for (const k in LEARNED) delete e.store.data.done[k]; },
+  ilkklasik: e => { for (const k in LEARNED) delete e.store.data.done[k]; e.set('controls', 'klasik'); e.set('steerBy', 'tus'); },
+  ilksol: e => { for (const k in LEARNED) delete e.store.data.done[k]; e.set('controls', 'klasik'); e.set('hand', 'sol'); },
   ride: e => { e.bus.emit('ui', {}); Object.assign(e.hud, { charge: 0.6, prompt: { text: 'Dükkâna gir' }, marker: { x: 30, y: 0, z: 0 } }); },
   zone: e => { e.hud.zone = 'Yukarı Mahalle'; e.hud.stuck = true; },
   hint: e => { e.hud.hint = { text: 'Basılı tut, basamağın ucunda bırak', icon: 'jump' }; },
@@ -43,7 +45,8 @@ export const VIEWS = {
   stops: e => e.ui.open('stops'),
   settings: e => e.ui.open('settings', 'ride'), ctl: e => e.ui.open('settings', 'keys'), audio: e => e.ui.open('settings', 'audio'),
   view: e => { e.ui.open('settings', 'view'); click('.pane:not([hidden]) .seg:nth-child(2)'); },
-  save: e => { e.ui.open('settings', 'save'); click('.pane:not([hidden]) .btn'); },
+  save: e => { e.ui.open('settings', 'save'); click('.pane:not([hidden]) .btn.quiet'); },
+  tasi: e => { e.ui.open('settings', 'save'); [...document.querySelectorAll('.pane:not([hidden]) .btn')].find(b => b.textContent === 'Yapıştır').click(); },
   shop: async e => { e.ui.open('shop'); await e.run(2); click('.gtab'); await e.run(2); click('.card:nth-of-type(6)'); },
   gear: async e => { e.ui.open('shop'); await e.run(2); click('.gtab[data-g=koruma]'); await e.run(2); click('.card:nth-child(5)'); },
   garage: e => e.ui.open('garage'),

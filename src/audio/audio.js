@@ -57,7 +57,7 @@ export function createAudio(bus, opts = {}) {
     /** Arkada başka bir uygulamanın müziği çalıyor: oyunun müziği susar, sesleri sürer. */
     otherMusic(on) { if (state.other === !!on) return; state.other = !!on; E?.volume('music'); },
     play(name, ...a) { if (E && ctx.state === 'running') E.shots[name]?.(...a); },
-    get debug() { return E && { state: ctx.state, rate: ctx.sampleRate, bank: bank.done, voices: E.M.voices, music: E.music.state, mix: E.amb.mix }; },
+    get debug() { return E && { state: ctx.state, other: state.other, rate: ctx.sampleRate, bank: bank.done, voices: E.M.voices, music: E.music.state, mix: E.amb.mix }; },
   };
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => { if (document.hidden) rest(); else if (ctx) resume(); });

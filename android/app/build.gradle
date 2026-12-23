@@ -1,5 +1,6 @@
 import groovy.json.JsonSlurper
 
+import java.security.MessageDigest
 import javax.inject.Inject
 
 plugins {
@@ -55,10 +56,14 @@ abstract class GamePage extends DefaultTask {
     @PathSensitive(PathSensitivity.NONE)
     abstract RegularFileProperty getPage()
 
-    /** Oyunun kaynakları: sayfa bunlardan eskiyse uygulamaya eski oyun girerdi. */
-    @InputDirectory
+    /** Oyunun kaynakları (src ve assets): sayfa bunlardan üretilmemişse uygulamaya eski oyun girerdi. */
+    @InputFiles
     @PathSensitive(PathSensitivity.RELATIVE)
-    abstract DirectoryProperty getSources()
+    abstract ConfigurableFileCollection getSources()
+
+    /** Depo kökü: özet hesabında dosya adları buna göre yazılır. */
+    @Internal
+    abstract DirectoryProperty getRoot()
 
     @OutputDirectory
     abstract DirectoryProperty getOutput()
@@ -68,15 +73,26 @@ abstract class GamePage extends DefaultTask {
 
     @TaskAction
     void copyPage() {
-        long newest = 0
-        sources.get().asFile.eachFileRecurse { if (it.isFile()) newest = Math.max(newest, it.lastModified()) }
-        if (newest - page.get().asFile.lastModified() > 600000L) { // depo indirilirken dosyalar arasında oluşan birkaç dakikalık fark sayılmaz
-            throw new GradleException('index.html eski: src klasöründe ondan yeni dosya var. Depo kökünde "npm run build" çalıştır, sonra yeniden dene.')
+        String head = page.get().asFile.withReader('UTF-8') { r -> (1..30).collect { r.readLine() ?: '' }.join('\n') }
+        if (!head.contains('name="kaynak" content="' + stamp() + '"')) {
+            throw new GradleException('index.html eski: şimdiki src ve assets klasörlerinden üretilmemiş. Depo kökünde "npm run build" çalıştır, sonra yeniden dene.')
         }
         files.sync {
             from(page)
             into(output.dir('www'))
         }
+    }
+
+    /** tools/build.mjs içindeki sourceStamp() ile aynı hesap. */
+    private String stamp() {
+        def base = root.get().asFile.toPath(), sum = MessageDigest.getInstance('SHA-256'), byName = new TreeMap<String, File>()
+        sources.files.each { File f -> byName.put(base.relativize(f.toPath()).toString().replace('\\', '/'), f) }
+        byName.each { name, file ->
+            sum.update(name.getBytes('UTF-8'))
+            byte[] b = file.bytes
+            sum.update(name ==~ /.*\.(js|css|html|txt|json)/ ? new String(b, 'ISO-8859-1').replace('\r', '').getBytes('ISO-8859-1') : b)
+        }
+        return sum.digest().encodeHex().toString().substring(0, 16)
     }
 }
 
@@ -84,7 +100,8 @@ androidComponents {
     onVariants(selector().all()) { variant ->
         def task = tasks.register("${variant.name}GamePage", GamePage) {
             page = layout.projectDirectory.file('../../index.html') // yoksa ya da eskiyse önce depo kökünde: npm run build
-            sources = layout.projectDirectory.dir('../../src')
+            root = layout.projectDirectory.dir('../..')
+            sources.from(fileTree('../../src'), fileTree('../../assets'))
         }
         variant.sources.assets.addGeneratedSourceDirectory(task) { it.output }
     }

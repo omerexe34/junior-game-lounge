@@ -12,7 +12,7 @@ const DISC = (fill, body = '') => svg('60 60', `<circle cx="30" cy="30" r="27" f
 const BIKE = () => h('span.bike', { svg: `<svg viewBox="-2 -4 90 78" aria-hidden="true">${RIDER}</svg>` });
 const stroke = (d, w) => `<path d="${d}" fill="none" stroke="${SUN}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const WAY = side => svg('24 40', stroke(side === 'l' ? 'M18 5 5 20l13 15' : 'M6 5l13 15L6 35', 7), 'way-' + side);
-const STEP = () => svg('70 26', '<path d="M0 26V14h30V2h40v24z" fill="#ffffff55"/>', 'step');
+const STEP = () => svg('78 5', '<path d="M0 0h78v5H0z" fill="#fff"/>', 'step');
 const SWOOSH = () => svg('90 60', stroke('M8 40C16 14 52 2 76 18M77 4l1 15-15 1', 6), 'swoosh');
 
 const TIPS = [
@@ -24,6 +24,7 @@ const TIPS = [
 ];
 const KEY = id => 'ip_' + id;                      // store.data.done içinde; kayıt sıfırlanınca ipuçları da geri gelir
 const MOVES = /^(tailwhip|barspin|superman|tabletop|nohander|cancan|nofoot|xup|onehand|backflip|frontflip)/;
+const PLATE = 112;                                  // px: üst köşelerdeki levhaların (para, harita) alt sınırı
 const LINGER = 14;                                  // sn: hareket ipucu yerde bu kadar durur, sonra yalnız havada çıkar
 
 /** Üç ipucu: yön, zıpla, hareket. Her biri ilk başarılı kullanımda kaybolur. */
@@ -62,6 +63,10 @@ export function createHints(ctx) {
         const left = own === L.right; // kumandası solda
         const x = !low ? clamp(cx - W / 2, L.safe.l + 8, L.w - L.safe.r - W - 8) : oneByOne ? (g0 + g1 - W) / 2 : left ? g0 + 18 : g1 - W - 18;
         const y = low ? L.h - L.safe.b - H - 14 : topOf(pads) - 12 - H;
+        if (!low && !own && y < L.safe.t + PLATE) { // üstünde para levhası ya da harita var: düğmelerin iç yanına
+          const inner = left ? jump.x + jump.r + 16 : jump.x - jump.r - W - 16;
+          c.el.style.left = Math.round(inner) + 'px'; c.el.style.top = Math.round(clamp(jump.y - H / 2, L.safe.t + PLATE, L.h - L.safe.b - H - 10)) + 'px'; c.el.dataset.to = left ? 'left' : 'right'; continue;
+        }
         c.el.style.left = Math.round(x) + 'px'; c.el.style.top = Math.round(y) + 'px'; c.el.dataset.to = !low ? 'down' : left ? 'left' : 'right';
         c.el.style.setProperty('--tip', Math.round(cx - x) + 'px');
       }
@@ -77,6 +82,8 @@ export function createHints(ctx) {
       show(trick, ride && !turnFirst && learned('zipla') && !learned('hareket') && (waited < LINGER || !!s.airborne));
       return low && (steer.shown || hop.shown || trick.shown);
     },
+    /** Yön kartı kombonun yerinde mi duruyor? */
+    get overCombo() { return cards[0].shown && !low; },
     /** Ekranda kart var mı? */
     get busy() { return cards.some(c => c.shown); },
     /** Ayarlardan yeniden göster. */

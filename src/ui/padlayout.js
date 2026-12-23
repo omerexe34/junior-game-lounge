@@ -7,7 +7,7 @@ import { clamp } from '../core/math.js';
  */
 export const REACH = 45;    // çubukta tam kırma mesafesi
 export const MARGIN = 14;   // düğme çevresindeki görünmez pay
-const TOP = 104;            // yatay telefonda üst göstergelere ayrılan yükseklik
+const TOP = 104, DIAL = 128; // yatay telefonda üst göstergelere ayrılan yükseklik; DIAL: hız levhasının durduğu sol yanda
 
 const STICK = [98, 96, 56], KNOB = 26;
 const ARROWS = { outer: [64, 72, 46], inner: [168, 72, 46] };
@@ -29,11 +29,11 @@ const NONE = { l: 0, r: 0, t: 0, b: 0 };
 const far = (list, i) => Math.max(...list.map(p => p[i] + p[2]));
 
 /** Ayardaki boy, ekrana sığan en büyük boyla sınırlanır: düğmeler üst üste ya da göstergelerin üstüne binmez. */
-export function padScale({ w, h, safe = NONE, controls = 'basit', steerBy = 'cubuk', scale = 1 }) {
+export function padScale({ w, h, safe = NONE, controls = 'basit', steerBy = 'cubuk', scale = 1, hand = 'sag' }) {
   const all = Object.values(PADS[controls] || PADS.basit).flatMap(s => Object.values(s));
   const steer = steerBy === 'tus' ? [STICK, ...Object.values(ARROWS)] : [STICK];
   const across = far(all, 0) + far(steer, 0), up = Math.max(far(all, 1), STICK[1] + STICK[2]);
-  return clamp(scale, 0.6, Math.max(0.6, Math.min((w - safe.l - safe.r - 12) / across, (h - safe.b - (h < 480 ? TOP : h * 0.4)) / up)));
+  return clamp(scale, 0.6, Math.max(0.6, Math.min((w - safe.l - safe.r - 12) / across, (h - safe.b - (h < 480 ? (hand === 'sol' && controls === 'klasik' ? DIAL : TOP) : h * 0.4)) / up)));
 }
 
 export function padLayout(o) {

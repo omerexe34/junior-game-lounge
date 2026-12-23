@@ -34,19 +34,19 @@ const browser = await chromium.launch({
  * Bridge.java'nın karşılığı; sayfanın kendi kodundan önce çalışır. Yedek, SharedPreferences gibi localStorage'dan bağımsız durur
  * (sessionStorage: sayfa yenilenince kalır).
  */
-function mock({ backup, insets, old, noWebgl, chrome88 }) {
+function mock({ backup, insets, old, noWebgl, chrome88, music = false }) {
   const calls = [], log = (name, ...a) => { calls.push([name, ...a]); };
   const read = () => JSON.parse(sessionStorage.getItem('kabuk') || 'null') || backup || ['', '0'];
   const JFNative = {
     buzz: ms => log('buzz', ms), exit: () => log('exit'), version: () => '9.8.7', insets: () => insets || '0,0,0,0',
     ready: () => log('ready'), playing: on => log('playing', on), fps: mode => log('fps', mode),
-    otherMusic: () => false, updateWebView: () => log('updateWebView'),
+    otherMusic: () => window.shell.music, updateWebView: () => log('updateWebView'),
     load: () => read()[0], saved: () => read()[1],
     save: (json, stamp) => { log('save'); sessionStorage.setItem('kabuk', JSON.stringify([json, stamp])); },
   };
   Object.defineProperty(window, 'JFNative', { value: JFNative });
   const of = name => calls.filter(c => c[0] === name);
-  window.shell = { calls, count: name => of(name).length, last: name => of(name).pop()?.[1] };
+  window.shell = { music, calls, count: name => of(name).length, last: name => of(name).pop()?.[1] };
 
   if (old) delete Promise.any;
   if (noWebgl) {
@@ -175,6 +175,7 @@ const PARTS = {
     }, hidden);
     await a.booted(); await a.play();
     await sound('running', 'sürüşte ses çalışır');
+    check(await a.ev(() => __game.audio.debug.other) === false, 'başka müzik yok: oyunun müziği çalar');
     await a.ev(() => { JFHost.pause(); JFHost.sound(false); });
     await sound('suspended', 'telefon çaldı: ses susar'); check(await a.screen() === 'pause', 'telefon çaldı: oyun molada');
     await a.page.mouse.click(8, 200); await a.page.touchscreen?.tap(8, 200).catch(() => {}); await sound('suspended', 'görüşme sürerken ekrana dokunmak sesi açmaz');
@@ -183,7 +184,10 @@ const PARTS = {
     await hide(true); await sound('suspended', 'arka planda ses durur');
     await a.ev(() => JFHost.sound(true)); await sound('suspended', 'arka plandayken ses açılmaz');
     await hide(false); await sound('running', 'geri dönünce ses açılır');
+    await a.ev(() => { shell.music = true; JFHost.pause(); JFHost.resume(); }); check(await a.ev(() => __game.audio.debug.other) === true, 'arkadayken başka müzik açıldı: dönünce oyunun müziği susar');
     await a.close();
+    const b = await launch({ music: true }); await b.booted(); check(await b.ev(() => __game.audio.debug.other) === true, 'açılışta başka müzik çalıyordu: başlıkta oyunun müziği susar');
+    await b.play(); await b.ev(() => JFHost.sound(false)); await b.page.waitForTimeout(250); check(await b.screen() === null, 'görüşme sürerken sürülür: yalnız ses kapalı', await b.screen()); await b.close();
   },
 
   async kayit() {

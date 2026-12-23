@@ -11,7 +11,8 @@ import android.os.SystemClock;
 /** Ses odağı: müzik dinleyenin müziği kesilmez, telefon çalınca oyun susar, sonra geri açılır. */
 final class GameSound implements AudioManager.OnAudioFocusChangeListener {
     interface Listener {
-        void onSilenced(boolean silent);
+        /** on: oyunun sesi açık mı? interrupted: ses sürüşün ortasında elimizden alındı (telefon çaldı), oyun molaya da geçmeli. */
+        void onSound(boolean on, boolean interrupted);
     }
 
     /** Oyunun kendi sesi arkaya geçince bu kadar sürede susar; daha erken bakılırsa başkasının müziği sanılır. */
@@ -34,14 +35,17 @@ final class GameSound implements AudioManager.OnAudioFocusChangeListener {
     void start() {
         if (SystemClock.elapsedRealtime() - stoppedAt >= FADE_MS) otherMusic = audio.isMusicActive();
         boolean call = !focused && !otherMusic && !ask(); // telefon görüşmesi sürüyor
-        silenced = !call; // sayfa bu arada yeniden açılmış olabilir: durum her öne gelişte yeniden bildirilir
-        silence(call);
+        silenced = call;
+        tell(); // sayfa bu arada yeniden açılmış olabilir: durum her öne gelişte yeniden bildirilir
     }
 
-    /** Oyuncu sürüşe döndü: ses bu arada susturulduysa geri aç. */
+    /** Oyuncu sürüşe döndü: ses bu arada susturulduysa geri aç. Görüşme hâlâ sürüyorsa oyun sessiz oynanır. */
     void wake() {
         if (silenced) start();
     }
+
+    /** Ses şu an açık mı, sayfaya söyler. Sayfa hazır olmadan söylenen boşa gider: başlık ekranı gelince bir daha çağrılır. */
+    void tell() { listener.onSound(!silenced, false); }
 
     /** Uygulama arkaya geçti; sayfa kendi sesini gizlenince durdurur. */
     @SuppressWarnings("deprecation")
@@ -76,14 +80,14 @@ final class GameSound implements AudioManager.OnAudioFocusChangeListener {
     }
 
     @Override public void onAudioFocusChange(int change) {
-        if (change == AudioManager.AUDIOFOCUS_GAIN) silence(false);
-        else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) silence(true); // bitince GAIN gelir
-        else if (change == AudioManager.AUDIOFOCUS_LOSS) { focused = false; silence(true); } // oyuncu sürüşe dönünce wake()
+        if (change == AudioManager.AUDIOFOCUS_GAIN) interrupt(false);
+        else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) interrupt(true); // bitince GAIN gelir
+        else if (change == AudioManager.AUDIOFOCUS_LOSS) { focused = false; interrupt(true); } // oyuncu sürüşe dönünce wake()
     }
 
-    private void silence(boolean on) {
+    private void interrupt(boolean on) {
         if (on == silenced) return;
         silenced = on;
-        listener.onSilenced(on);
+        listener.onSound(!on, on);
     }
 }

@@ -32,13 +32,13 @@ export function createShowroom({ renderer, quality = {} }) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 40); scene.background = new THREE.Color('#2b211b');
   const low = quality.level === 'low';
 
-  // --- Işık ---
-  scene.add(new THREE.HemisphereLight('#ffe9cf', '#4a4038', 0.62));
-  const key = new THREE.SpotLight('#ffe2ba', 62, 12, 0.62, 0.55, 1.8); key.position.set(1.5, 3.5, 3.4); key.target.position.set(0, 0.6, 0); key.castShadow = !!renderer.shadowMap.enabled; key.shadow.mapSize.setScalar(low ? 512 : 1024); key.shadow.camera.near = 1; key.shadow.camera.far = 8; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.015; scene.add(key, key.target);
-  const sun = new THREE.SpotLight('#ffbf73', 46, 11, 0.5, 0.7, 1.7); sun.position.set(-4, 2.6, 0.9); sun.target.position.set(0.2, 0.7, -0.3); scene.add(sun, sun.target);
+  // --- Işık --- platforma düşen ışık nötre yakın: boya burada ne görünüyorsa sokakta da o. Sıcaklık arkadaki atölyenin.
+  scene.add(new THREE.HemisphereLight('#f7f2ec', '#46403a', 0.62));
+  const key = new THREE.SpotLight('#fffaf3', 60, 12, 0.62, 0.55, 1.8); key.position.set(1.5, 3.5, 3.4); key.target.position.set(0, 0.6, 0); key.castShadow = !!renderer.shadowMap.enabled; key.shadow.mapSize.setScalar(low ? 512 : 1024); key.shadow.camera.near = 1; key.shadow.camera.far = 8; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.015; scene.add(key, key.target);
+  const sun = new THREE.SpotLight('#ffe2bf', 38, 11, 0.5, 0.7, 1.7); sun.position.set(-4, 2.6, 0.9); sun.target.position.set(0.2, 0.7, -0.3); scene.add(sun, sun.target);
   const cool = new THREE.DirectionalLight('#a9c9e6', 0.55); cool.position.set(3, 2.4, -2); scene.add(cool);
   // kahraman kontur ışığı: arkadan iki yanı çizer, koyu donanım sıcak duvardan ayrılır (yalnız platformu görür)
-  for (const [x, i, c] of [[1.75, 42, '#dcecff'], [-1.6, 26, '#ffe6c4']]) { const l = new THREE.SpotLight(c, i, 6, 0.42, 0.8, 1.8); l.position.set(x, 2.75, -1.75); l.target.position.set(0, 1.05, 0.1); scene.add(l, l.target); }
+  for (const [x, i, c] of [[1.75, 42, '#dcecff'], [-1.6, 26, '#fff0da']]) { const l = new THREE.SpotLight(c, i, 6, 0.42, 0.8, 1.8); l.position.set(x, 2.75, -1.75); l.target.position.set(0, 1.05, 0.1); scene.add(l, l.target); }
   scene.environmentIntensity = 0.55;
 
   // --- Döner platform ---
@@ -111,6 +111,8 @@ export function createShowroom({ renderer, quality = {} }) {
     /** d > 0 yaklaşır. */
     zoom(d) { zoomGoal = clamp(zoomGoal * Math.exp(-d * 0.14), 0.45, 1.5); idle = 0; },
     render() { renderer.render(scene, camera); },
+    /** Ekran kartı bağlamı kaybolup geldi: yansıma dokusu yalnız ekran kartındaydı, yeniden pişer. */
+    rebake() { if (scene.environment) { scene.environment.dispose(); scene.environment = envMap(renderer); } },
     resize(w, h) { W = w; H = h; camera.aspect = w / h; cur.ox = (inset.right - inset.left) / 2; cur.oy = (inset.bottom - inset.top) / 2; camera.setViewOffset(w, h, cur.ox, cur.oy, w, h); camera.updateProjectionMatrix(); },
     setInset(o) { Object.assign(inset, { left: 0, right: 0, top: 0, bottom: 0 }, o); },
   };
@@ -119,7 +121,7 @@ export function createShowroom({ renderer, quality = {} }) {
 /** Parlak yüzeylerin yansıtacağı sıcak atölye: karanlık kutu + ışıklı pencereler. */
 function envMap(renderer) {
   const s = new THREE.Scene(), add = (w, h, d, x, y, z, c, k = 1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); s.add(m); };
-  add(12, 7, 12, 0, 2, 0, '#7d6a55', 0.5); add(12, 0.1, 12, 0, -1.4, 0, '#3a3633', 0.6); add(2.6, 0.05, 1, -1.4, 5, 0.6, '#ffe3b8', 13); add(2.6, 0.05, 1, 1.6, 5, 1.6, '#ffe3b8', 13); add(0.05, 2.4, 2.8, -5.6, 2.4, 0.4, '#ffc987', 8); add(0.05, 3, 1.4, 5.6, 2, 2.4, '#b9d6ef', 3); add(5, 0.5, 0.05, 0, 3.4, 5.6, '#fff3df', 5);
+  add(12, 7, 12, 0, 2, 0, '#716a62', 0.5); add(12, 0.1, 12, 0, -1.4, 0, '#3a3633', 0.6); add(2.6, 0.05, 1, -1.4, 5, 0.6, '#fff7ea', 12.5); add(2.6, 0.05, 1, 1.6, 5, 1.6, '#fff7ea', 12.5); add(0.05, 2.4, 2.8, -5.6, 2.4, 0.4, '#ffe6c6', 7.5); add(0.05, 3, 1.4, 5.6, 2, 2.4, '#b9d6ef', 3); add(5, 0.5, 0.05, 0, 3.4, 5.6, '#fff3df', 5);
   const g = new THREE.PMREMGenerator(renderer), rt = g.fromScene(s, 0.03); g.dispose(); s.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); return rt.texture;
 }
 const make = (n, draw) => { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
