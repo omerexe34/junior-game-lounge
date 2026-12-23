@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Sculpt, newBuf, appendBuf, toFxGeometry } from './kit-mesh.js';
 import { clusterIndex } from '../core/cluster.js';
+import { once } from '../core/release.js';
 import { SHARED, GLSL_BEAM_IN, GLSL_HORIZON } from './materials.js';
 /**
  * Canlıların ortak iskeleti: yüzlerce kemik tek SkinnedMesh'te toplanır (kaç canlı olursa olsun 1 çizim çağrısı).
@@ -57,7 +58,7 @@ export class Rig {
       if (shade) for (let k = 0; k < L.length; k++) if (shown[k] === 1) { const src = L[k][2]; out.set(src, n); n += src.length; } dark = n - main;
       attr.clearUpdateRanges(); attr.addUpdateRange(0, n); attr.needsUpdate = true; g.setDrawRange(0, main); mesh.visible = main > 0;
     };
-    mesh.onBeforeShadow = (r, o, cam, sc) => g.setDrawRange(main, sc.userData.uzak ? 0 : dark); mesh.onAfterShadow = () => g.setDrawRange(0, main); mesh.commit();
+    mesh.onBeforeShadow = (r, o, cam, sc) => g.setDrawRange(main, sc.userData.uzak ? 0 : dark); mesh.onAfterShadow = () => g.setDrawRange(0, main); mesh.commit(); g.boundingSphere = mesh.boundingSphere; once(g);
     this.buf = this.si = this.sw = this.packs = null; return mesh;
   }
   /** Yontulan köşelerle hazır kişilerin köşelerini tek ağda toplar; hazırların dizin aralıkları ranges'a yazılır. */

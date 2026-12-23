@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { onceTexture } from '../core/release.js';
 import { FIELDS, MAX_LEVELS, PIECE, POS, SCALE, SWAY, SwarmBuild, TEX_W, VERTS, WORDS } from './swarm-build.js';
 export { PIECE };
 /**
@@ -53,7 +54,7 @@ export class Swarm extends SwarmBuild {
   /** pack() edilmiş verileri alır (FIELDS). */
   take(d) {
     for (const k of FIELDS) this[k] = d[k]; this.state = new Int8Array(this.n).fill(-1); this.near = this.cells.slice(); this.key.x = 1e9;
-    const tex = new THREE.DataTexture(this.data, TEX_W, this.data.length / 4 / TEX_W, THREE.RGBAIntegerFormat, THREE.UnsignedIntType); tex.internalFormat = 'RGBA32UI'; tex.needsUpdate = true; this.uniforms.uSwarm.value = tex; this.data = null; return this;
+    const tex = new THREE.DataTexture(this.data, TEX_W, this.data.length / 4 / TEX_W, THREE.RGBAIntegerFormat, THREE.UnsignedIntType); tex.internalFormat = 'RGBA32UI'; tex.needsUpdate = true; this.uniforms.uSwarm.value = onceTexture(tex); this.data = null; return this;
   }
   /** Eklenmiş bir örneği taşır (saat ibreleri). Hücresi değişmez, hücrenin kapsayan küresi gerekirse büyür. */
   move(id, matrix) {
