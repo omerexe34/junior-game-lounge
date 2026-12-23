@@ -95,7 +95,7 @@ Dokunmatik kontrol DOM'u arayüzündür ve `input.touch = {steer:-1..1, pitch:-1
 `{ update(dt, {player,camera,time}) }`: yayalar, kediler, martılar, araçlar, tekneler. Bisiklet yaklaşınca kaçışırlar.
 
 ## Tuşlar
-W/↑ pedal, S/↓ fren, A D/← → yön, Boşluk (basılı tut-bırak) zıpla, Shift çömel/pompa, havada W/S takla, A/D spin; J tailwhip, K barspin, L superman, U ellersiz, I can-can, O tabletop, P x-up; E etkileşim, F bisikletten in/bin, R kalk/geri dön, T işaret koy, G işarete dön, C kamera, M harita, Esc duraklat, B zil.
+W/↑ pedal, S/↓ fren, A D/← → yön, Boşluk zıpla (kolayda basınca, havada tutunca hareket; öbür düzeylerde ve klasikte basılı tut, bırak), Shift çömel/pompa, havada W/S takla, A/D spin; J tailwhip, K barspin, L superman, U ellersiz, I can-can, O tabletop, P x-up; E etkileşim, F bisikletten in/bin, R kalk/geri dön, T işaret koy, G işarete dön, C kamera, M harita, Esc duraklat, B zil.
 
 ## İki çizim yolu
 Aynı dünya iki yoldan çizilir; hangisi olacağına `quality.level` karar verir (`materials.js` `patchChunks`).
@@ -134,8 +134,22 @@ Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve a
 
 Hava kararınca bisikletin lambaları kendiliğinden yanar (`models/headlamp.js`): gidonda beyaz far, sele borusunda kırmızı arka lamba. Farın ışığı `env.setBeam(yer, yön, güç)` ile bütün malzemelere gider (`lite-glsl.js` `GLSL_BEAM`: geniş yaygın koni ve parlak orta; telefonda `uPk`, hazır malzemelerde `SHARED.uBeam`). Yalnız gece dalında hesaplanır, gündüz piksel maliyeti yoktur.
 
+## Kumanda ve göstergeler (`ui/touch.js`, `ui/hud.js`)
+İlke: tek kelime okumayan biri on saniyede oynar. Dünya resimdir, arayüz görünmeye yakın durur.
+
+**Parmaklar.** `ui/fingers.js` karar verir (DOM'suz, saatsiz, denenebilir), `ui/pads.js` çizer, `ui/padlayout.js` yerleri hesaplar. Diskler ve halkalar yalnız resimdir: dokunuşu ekranı kaplayan tek katman alır. Basit düzende ekran ikiye bölünür, sol elde aynalanır:
+- **Yön yarısı:** çubuk parmağın değdiği yerde belirir, 62 px'te tam kırar, ötesine geçen parmağı taban izler. 38 px aşağı çekmek frendir (26 px'in altında bırakır), dururken çekmek geri geri çıkarır. Frenin sıfırı rahat duran eli ağır ağır izler ama fren basılıyken yerinde kalır; yoksa basılı tutulan fren yarım saniyede kendiliğinden bırakır.
+- **Zıpla yarısı** (üst 56 px'in altı): her yeri aynı iştir. Yerde değince zıplar, kalkışta basılı kalan parmak havada harekettir, bırakınca toplanır; 22 px kaydırmak hareketi seçer (`SWIPES`). İnişte basılı kalan parmak yeniden zıplatmaz. Dururken sürüklemek bakışı çevirir, dokunmak zıplatır. Düşünce ekranın her yeri kaldırır.
+- Zıplama kolayda basınca olur (`rules.pop`; tuş ve oyun kolunda da). Klasik düzende ve normal/pro düzeylerinde basılı tutup kurulur (`charge`), bırakınca zıplar.
+- `ui/haptics.js` titreşimin tek kapısıdır: aynı karede gelen olaylardan yalnız en önemlisi kabuğa gider, basamaklar tek tek değil birkaç vuruşluk desen olarak yollanır (her köprü çağrısı ana iş parçacığını bekletir). `native.buzz`: süre (ms), desen dizisi ya da 0 (sus).
+
+**Göstergeler.** Sürerken yalnız duraklat düğmesi, hedefin oku ve uzaklığı (yarışta ok ve süre), kısa süren puan ve seyrek tek bir söz vardır. Harita, para, sıradaki iş, "Yukarı çık" ve "Garaj" oyuncu 1,2 saniye durunca açılır (`.sees`), yola çıkınca çekilir. Kazanç sürerken yazılmaz; bildirim (`toast`) da çıkmaz: üç kelimeye kadarı söz olur, uzunu durmayı bekler, `good` hiç yazılmaz. Hız sayısı isteyene (`kmh` ayarı).
+- Sınırlar: sürerken kaplama 844x390'da en çok %6, 740x340'ta %7, en çok 3 kelime. Yeni bir yazı ya da levha eklemeden önce: bunu dünya ya da durunca açılan bölüm söyleyebilir mi?
+- `update()` her karede çalışır ama DOM'a yalnız değer değişince dokunur (`dom.js` `writer/toggler/shower/styler/mover`), yazılar saniyede en çok on kez değişir. Canlandırma yalnız `transform` ve `opacity` ile.
+- Okuduğu alanlar (hepsi eksik olabilir): `lesson` 'steer' | 'hop' | 'trick' (yazısız ders: `ui/hints.js` parmağı çizer, oyuncu yapınca `lesson {id,done}` gönderir), `lift {name,drop}`, `stuck`, `way`, `trial`, `beat` (basamak sayacı), `charge`. Yazdığı tek alan `still`: oyuncu duruyor.
+
 ## Kolay sürüş (`game/assist*.js`, `game/guide*.js`)
-`assist.filter(girdi, dt)` oyuncunun girdisini fizik okumadan düzeltir: iniş açısı, denge, hıza göre dönüş, transfer yönü, tek düğmeli hareket seçimi. Düzey: `kolay` (varsayılan), `normal`, `pro`. `guide` hedefe giden yolu yere boyalı oklarla çizer. Ölçü: `dev/feel-olcum.mjs` (robot sürücüler: acemi, özensiz, usta; `ogretici` öğreticinin süresini, `avlu` duvarlı avludan çıkışı ölçer; `--tepki 0.5` acemilerin elini yavaşlatır, ortam değişkeni `KARE=30` zayıf telefonun kare hızıyla ölçer). Telefonda el geç kalır: yola doğru kıran çubuk o yöne varınca bir an daha tutulsa da bisiklet yolu geçmez (`late`), tam kırılan çubuk dönüşün dörtte üçünü ister (`turn`). Öneri okları yalnız onları izleyene yardım eder (`guide.js` içinde `HEED`): serbest gezen çekilmez.
+`assist.filter(girdi, dt)` oyuncunun girdisini fizik okumadan düzeltir: iniş açısı, denge, hıza göre dönüş, transfer yönü, tek düğmeli hareket seçimi. Düzey: `kolay` (varsayılan), `normal`, `pro`. `guide` hedefe giden yolu yere boyalı oklarla çizer. Ölçü: `dev/feel-olcum.mjs` (robot sürücüler: acemi, özensiz, usta; `ogretici` öğreticinin süresini, `avlu` duvarlı avludan çıkışı ölçer; `--tepki 0.5` acemilerin elini yavaşlatır, ortam değişkeni `KARE=30` zayıf telefonun kare hızıyla ölçer). Telefonda el geç kalır: yola doğru kıran çubuk o yöne varınca bir an daha tutulsa da bisiklet yolu geçmez (`late`), tam kırılan çubuk dönüşün tamamını ister (`turn`), kararlı parmak yardımı yener (`give`). Öneri okları yalnız onları izleyene yardım eder (`guide.js` içinde `HEED`): serbest gezen çekilmez.
 
 | dosya | işi |
 |---|---|
@@ -155,7 +169,7 @@ Yeni bir merdiven, transfer ya da dağ yolu eklenince hatlar kendiliğinden tan�
 
 ## Ekranlar ve kayıt
 - Oyunun üstüne açılan ekranlarda (mola, harita, görevler, ayarlar) dünya uyur: sahne saniyede bir çizilir. Sahneyi menü ardındayken değiştiren kod `wake()` çağırmalıdır, yoksa değişiklik en geç bir saniye sonra görünür (`main.js` `frame`).
-- `ui/padlayout.js` düğmelerin yerini hesaplar (sağ/sol el, basit/klasik, çentik payı), `ui/hints.js` ilk kez çıkan düğmenin yanına resimli kart koyar. İkisi de öbür levhalara çarpmamalı: `node dev/ui-tour.mjs` çakışanı ve taşanı yazar.
+- `ui/padlayout.js` kumandanın yerini hesaplar (sağ/sol el, basit/klasik, çentik payı); Ayarlar'daki resim de aynı hesabı çizer. Öbür levhalara çarpmamalı: `node dev/ui-tour.mjs` çakışanı ve taşanı yazar.
 - Yer değiştirme isteği `bus.emit('goto', { stop } | { x, y, z, yaw })` ile gider, ışınlamayı `main.js` yapar.
 - `game/savecode.js` kaydı tek satırlık koda çevirir (`JF1.<base64>.<sağlama>`, hayalet ve ayarlar dışında). `store.adopt` okunanı süzer: bilinmeyen parça ya da bozuk sayı kayda giremez. Android'de `core/native.js` aynı kaydı kabuğa da yedekler.
 

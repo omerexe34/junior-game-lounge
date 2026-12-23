@@ -9,37 +9,27 @@ import { createUI } from '../src/ui/ui.js';
 import { createShowroom } from '../src/ui/showroom.js';
 import { stubWorld, stubGround, stubMap, stubScene } from './ui-stub.js';
 
-const Q = new URLSearchParams(location.search), touch = Q.get('dokun') === '1', LEARNED = { ip_yon: 1, ip_zipla: 1, ip_hareket: 1 };
-const GIFT = e => e.bus.emit('toast', { text: 'Kabuk yarım kask hediye', sub: 'Ustadan sana', kind: 'good' }); // ipucu kartı ekrandayken gelen bildirim
+const Q = new URLSearchParams(location.search), touch = Q.get('dokun') === '1', LEARNED = { 'ders:steer': 1, 'ders:hop': 1, 'ders:trick': 1 };
 const items = [{ name: 'Tailwhip' }, { name: '360' }, { name: 'Kuyulu Çıkmaz' }];
 const click = q => document.querySelector('.screen:not([hidden]) ' + q).click();
+const AIR = { grounded: false, airborne: true, airTime: 1 }, CALM = ['ride', 'hiz', 'zone', 'puan', 'yon', 'zipla', 'hareket', 'air']; // CALM: sürüş anları, ekran boş kalmalı
+/** Oyuncu durdu: harita, para, sıradaki iş ve kestirmeler açılana dek bekler. */
+const stand = (e, o) => { Object.assign(e.hud, { speed: 0, lift: { name: 'Tepeden Limana', drop: 46 } }, o); return e.run(40); };
+const score = (e, o) => { e.bus.emit('combo', { items, total: 1240, mult: 2.5, state: 'add', ...o }); e.bus.emit('transfer', { name: 'Kuyulu Çıkmaz' }); };
 
 /** Her görünüm: hud alanlarını ve ekranı kurar. e = { ui, hud, bus, store, missions, P, run } */
 export const VIEWS = {
   title: e => e.ui.open('title'),
-  ilk: e => { for (const k in LEARNED) delete e.store.data.done[k]; GIFT(e); },
-  ilkklasik: e => { for (const k in LEARNED) delete e.store.data.done[k]; e.set('controls', 'klasik'); e.set('steerBy', 'tus'); },
-  ilksol: e => { for (const k in LEARNED) delete e.store.data.done[k]; e.set('controls', 'klasik'); e.set('hand', 'sol'); GIFT(e); },
-  ride: e => { e.bus.emit('ui', {}); Object.assign(e.hud, { charge: 0.6, prompt: { text: 'Dükkâna gir' }, marker: { x: 30, y: 0, z: 0 } }); },
-  zone: e => { e.hud.zone = 'Yukarı Mahalle'; e.hud.stuck = true; },
-  hint: e => { e.hud.hint = { text: 'Basılı tut, basamağın ucunda bırak', icon: 'jump' }; },
-  trial: e => { e.hud.trial = { id: 'keci', left: 151 }; e.hud.prompt = { text: 'Hatice Teyze’nin siparişini al' }; },
-  air: e => {
-    e.missions.start('z0'); e.missions.update(0.1, e.P); e.hud.objective = e.missions.hud();
-    Object.assign(e.hud, { grounded: false, airborne: true, airTime: 1.4, live: ['Backflip', 'Superman'], combo: { items: [{ name: 'Merdiven' }], total: 145, mult: 1, lifeK: 0.5 } });
-  },
-  klasik: e => { e.set('controls', 'klasik'); e.hud.charge = 1; },
-  klasikhava: e => { e.set('controls', 'klasik'); Object.assign(e.hud, { grounded: false, airborne: true, airTime: 1 }); },
-  oklar: e => { e.set('steerBy', 'tus'); e.set('hand', 'sol'); },
-  bank: e => combo(e, 'bank'), lost: e => combo(e, 'lost'),
-  walk: e => {
-    Object.assign(e.hud, { mode: 'walk', speed: 9, canDismount: true }); e.bus.emit('mission', { state: 'win', name: 'Kasaba inişi', medal: 'gold', time: 51.3, reward: 1100 });
-    e.bus.emit('toast', { text: 'Kasaba inişi', sub: 'Yeni rekor, 7,1 sn', kind: 'good' });
-  },
-  crash: e => {
-    e.hud.mode = 'crash'; e.bus.emit('mission', { state: 'fail', name: 'Yukarı Çeşme' }); e.bus.emit('toast', { text: 'Yukarı Çeşme', sub: '820 puan. Bronz için 1.500 gerek', kind: 'bad' });
-    e.bus.emit('toast', { text: 'Ön teker saplandı', sub: touch ? 'Zıpla ile hemen kalk' : 'Boşluk ile hemen kalk', kind: 'bad' });
-  },
+  ride: e => { e.hud.marker = { x: 30, y: 0, z: 0 }; }, hiz: e => { e.set('kmh', true); score(e); },
+  zone: e => { e.hud.zone = 'Yukarı Mahalle'; }, puan: e => { Object.assign(e.hud, AIR); score(e); },
+  dur: e => stand(e), kapida: e => stand(e, { prompt: { text: 'Hatice Teyze’nin siparişini al' } }), takildi: e => stand(e, { stuck: true }), hint: e => stand(e, { objective: null, hint: { text: 'Basılı tut, basamağın ucunda bırak' } }),
+  bildirim: async e => { await stand(e); e.bus.emit('toast', { text: 'Yıldırım DH Karbon alındı', sub: 'Garajda seni bekliyor' }); }, trial: e => stand(e, { trial: { id: 'keci', left: 151 }, lift: null }),
+  yon: e => { e.hud.lesson = 'steer'; }, zipla: e => { e.hud.lesson = 'hop'; }, hareket: e => { Object.assign(e.hud, AIR, { lesson: 'trick' }); }, yonsol: e => { e.set('hand', 'sol'); e.hud.lesson = 'steer'; }, yonok: e => { e.set('steerBy', 'tus'); e.hud.lesson = 'steer'; },
+  air: e => { e.missions.start('z0'); e.missions.update(0.1, e.P); e.hud.objective = e.missions.hud(); Object.assign(e.hud, AIR); },
+  klasik: e => { e.set('controls', 'klasik'); e.hud.charge = 1; }, klasikhava: e => { e.set('controls', 'klasik'); Object.assign(e.hud, AIR); }, klasikdur: e => { e.set('controls', 'klasik'); return stand(e); },
+  oklar: e => { e.set('steerBy', 'tus'); e.set('hand', 'sol'); }, soldur: e => { e.set('hand', 'sol'); return stand(e, { prompt: { text: 'Dükkâna gir' } }); },
+  walk: e => stand(e, { mode: 'walk', canDismount: true }),
+  crash: e => { e.set('assist', 'normal'); e.hud.mode = 'crash'; e.bus.emit('crash', { reason: 'Ön teker saplandı' }); return e.run(28); },
   count: e => e.bus.emit('countdown', { n: 3 }),
   pause: e => { e.hud.marker = { x: 30, z: 0 }; e.ui.open('pause'); },
   quick: e => { e.marker = { x: 60, y: 0, z: 40, yaw: 0 }; e.ui.open('quick'); },
@@ -55,11 +45,6 @@ export const VIEWS = {
   missions: e => e.ui.open('missions'), transfers: e => e.ui.open('missions', 'transfer'), simit: e => e.ui.open('missions', 'simit'), goals: e => e.ui.open('missions', 'goals'),
   loading: e => e.ui.loading(0.55, 'Merdivenler diziliyor'),
 };
-async function combo(e, state) {
-  e.hud.combo = { items, total: 1240, mult: 2.5, lifeK: 0.6 }; e.bus.emit('transfer', { name: 'Kuyulu Çıkmaz', reward: 390, first: true });
-  e.bus.emit('toast', { text: 'Altın simit 6/30', sub: '+75 ₺', kind: 'good' }); e.bus.emit('toast', { text: 'İnmek için yavaşla' }); e.bus.emit('money', { amount: 390 }); await e.run(8);
-  e.hud.combo = { items: [], total: 0, mult: 1 }; e.bus.emit('combo', { items, total: 3100, mult: 2.5, state }); await e.run(state === 'lost' ? 8 : 10);
-}
 
 /** Katalog büyüyünce de sığmalı: eksikse 14 bisiklete tamamlar. Aralarında önü 29, arkası 27,5 olanlar da var. */
 const EXTRA = [
@@ -105,9 +90,9 @@ async function start() {
 
 /** Taşan, kırpılan, küçük kalan ve üst üste binen parçalar. */
 window.__denetle = () => {
-  const W = innerWidth, H = innerHeight, out = new Set(), shown = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width && r.height && s.visibility !== 'hidden' && +s.opacity > 0 && r; };
+  const W = innerWidth, H = innerHeight, out = new Set(), shown = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e), k = e.closest('.sees'); return r.width && r.height && s.visibility !== 'hidden' && +s.opacity > 0 && (!k || +getComputedStyle(k).opacity > 0) && r; };
   for (const e of document.querySelectorAll('.ui *')) {
-    if (e.closest('svg,.pscreen,.namesign,.tips') || e.tagName === 'CANVAS') continue; const r = shown(e); if (!r) continue; const cs = getComputedStyle(e), sc = e.closest('.scroll'), id = `${e.className || e.tagName} "${e.textContent.trim().slice(0, 26)}"`;
+    if (e.closest('svg,.pscreen,.namesign') || e.tagName === 'CANVAS') continue; const r = shown(e); if (!r) continue; const cs = getComputedStyle(e), sc = e.closest('.scroll'), id = `${e.className || e.tagName} "${e.textContent.trim().slice(0, 26)}"`;
     const own = [...e.childNodes].some(c => c.nodeType === 3 && c.data.trim()); if (!own && e.tagName !== 'BUTTON') continue; if (cs.position === 'absolute' && r.width <= 1.5) continue;
     if (!sc && (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1)) out.add(`[taşma] ${id} ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`);
     if (sc && sc.scrollWidth <= sc.clientWidth + 1 && r.right > sc.getBoundingClientRect().right + 2) out.add(`[yan taşma] ${id}`);
@@ -121,12 +106,19 @@ window.__denetle = () => {
     return c.width / 2 - Math.hypot(Math.max(r.left - x, x - r.right, 0), Math.max(r.top - y, y - r.bottom, 0));
   };
   if (!document.querySelector('.ui.open')) {
-    const list = ['.mini', '.speed', '.objective', '.banner', '.hint', '.cbtns', '.plate', '.trial', '.toast', '.combo', '.prompt', '.pad', '.stick', '.tip', '.arrows'].flatMap(q => [...document.querySelectorAll('.layer ' + q)]).filter(e => !e.closest('.banner .hint')).map(e => [e, shown(e)]).filter(q => q[1]);
+    const list = ['.mini', '.mini-btn', '.objective', '.kmh', '.combo', '.word', '.place', '.plate', '.trial', '.line', '.short', '.prompt', '.tus', '.pad', '.stick', '.arrows'].flatMap(q => [...document.querySelectorAll('.layer ' + q)]).map(e => [e, shown(e)]).filter(q => q[1]);
     for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-      const [a, r] = list[i], [b, q] = list[j], n = e => '.' + e.className.split(' ').slice(0, 2).join('.'); if (a.matches('.mini') && b.matches('.speed')) continue;
+      const [a, r] = list[i], [b, q] = list[j], n = e => '.' + e.className.split(' ').slice(0, 2).join('.');
       const x = Math.min(r.right, q.right) - Math.max(r.left, q.left), y = Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top), deep = Math.min(x, y, round(a, r, q), round(b, q, r));
       if (deep > 5) out.add(`[üst üste] ${n(a)} ile ${n(b)} ${Math.round(deep)} px`);
     }
+  }
+  // Sürerken ekran boş kalmalı: göstergelerin ve kumandanın kapladığı alan (4 px'lik ızgarada) ve kelime sayısı
+  if (CALM.includes(Q.get('v'))) {
+    const seen = [...document.querySelectorAll('.layer :is(.mini-btn, .objective, .kmh, .combo, .word, .place, .prompt, .line, .stick, .arrows), .layer .pad .face')].map(e => [e, shown(e)]).filter(q => q[1]), grid = new Set(), n = 4;
+    for (const [, r] of seen) for (let y = Math.floor(r.top / n); y < r.bottom / n; y++) for (let x = Math.floor(r.left / n); x < r.right / n; x++) grid.add(y * 9999 + x);
+    const cover = grid.size * n * n / (W * H) * 100, words = seen.map(q => q[0].textContent).join(' ').match(/[a-zçğıöşü]{3,}/gi)?.length || 0, most = W > 800 ? 7 : 11; // puanın ve sözün çıktığı en dolu an; sürüşün ortalaması %6'nın altında kalır
+    if (cover > most || words > 3) out.add(`[kalabalık] kaplama %${cover.toFixed(1)} (en çok ${most}), ${words} kelime`);
   }
   // Açık ekranda düğmeler birbirinin üstüne binmemeli (kaydırılan listede görünen kısım sayılır)
   const seen = [...document.querySelectorAll('.screen:not([hidden]) button, .screen:not([hidden]) input')].map(e => {
