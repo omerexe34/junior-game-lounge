@@ -3,18 +3,19 @@ import { clamp, damp, lerp, wrap } from '../core/math.js';
 import { byId, DEFAULT_LOADOUT } from '../data/catalog.js';
 import { createBike } from '../models/bike.js';
 import { createRider } from '../models/rider.js';
+import { B, SIDE_N } from '../models/rider-rig.js';
 import { buildSet } from './showroom-set.js';
 import { reduced } from './dom.js';
 
 const FOV = 30, BIKE_SLOTS = new Set(['bike', 'paint', 'brakes', 'tires', 'rims']);
 /**
  * Odak: at = bakılan nokta, w/h = kadraja girecek alan (m), yaw = platform açısı, pitch = kamera eğimi (rad).
- * at 'axleF' ise bisikletin o noktası izlenir; sayı ise platformun ortasında o yükseklik.
+ * at 'axleF' ise bisikletin o noktası, 'el' ise sürücünün öndeki eli izlenir; sayı ise platformun ortasında o yükseklik.
  */
 const VIEW = {
   bike: { at: 0.56, w: 2.35, h: 1.45, yaw: 1.02, pitch: 0.12 }, paint: { at: 0.56, w: 2.2, h: 1.4, yaw: 1.3, pitch: 0.12 }, brakes: { at: 'axleF', w: 0.4, h: 0.36, yaw: -1.95, pitch: 0.14 }, tires: { at: 'axleF', w: 0.95, h: 0.95, yaw: 0.75, pitch: 0.12 }, rims: { at: 'axleF', w: 0.95, h: 0.95, yaw: 1.3, pitch: 0.08 },
   helmet: { at: 1.63, w: 0.56, h: 0.54, yaw: 0.6, pitch: 0.05 }, goggles: { at: 1.65, w: 0.44, h: 0.4, yaw: 0.35, pitch: 0.02 }, armor: { at: 1.27, w: 0.8, h: 0.8, yaw: 0.4, pitch: 0.06 }, pads: { at: 0.48, w: 0.9, h: 1, yaw: 0.45, pitch: 0.1 },
-  jersey: { at: 1.2, w: 0.92, h: 0.95, yaw: 0.35, pitch: 0.06 }, pants: { at: 0.62, w: 1, h: 1.3, yaw: 0.45, pitch: 0.08 }, gloves: { at: 0.92, w: 0.95, h: 0.62, yaw: 0.4, pitch: 0.1 }, shoes: { at: 0.12, w: 0.6, h: 0.42, yaw: 0.6, pitch: 0.24 },
+  jersey: { at: 1.2, w: 0.92, h: 0.95, yaw: 0.35, pitch: 0.06 }, pants: { at: 0.62, w: 1, h: 1.3, yaw: 0.45, pitch: 0.08 }, gloves: { at: 'el', w: 0.5, h: 0.44, yaw: 1.2, pitch: 0.14 }, shoes: { at: 0.12, w: 0.6, h: 0.42, yaw: 0.6, pitch: 0.24 },
 };
 const DECK = 0.14, ASIDE = { x: -1.72, z: -0.62, yaw: 0.75 }; // sürücünün bisiklet bölümünde beklediği yer
 
@@ -77,7 +78,7 @@ export function createShowroom({ renderer, quality = {} }) {
     g.position.copy(pt); g.rotation.y = g.rotation.y + wrap(want - g.rotation.y) * (1 - Math.exp(-(step ? 8 : 6) * dt)); if (aside === 0 && Math.abs(wrap(rest - g.rotation.y)) < 0.3) g.rotation.y += wrap(rest - g.rotation.y) * Math.min(1, dt * 14);
     rs.dt = dt; rs.walk.speed = rs.speed = damp(rs.speed, step ? 1.7 : 0, 8, dt); rs.look = clamp(wrap(-g.rotation.y) * 0.5, -0.6, 0.6); rider.update(rs); manShade.position.set(pt.x, pt.y + 0.005, pt.z);
     // kamera: sürücü yürürken onu geniş kadrajla izler, yerine varınca yaklaşır
-    if (V.at === 'axleF') { tgt.copy(bike.points.axleF); bikeSlot.updateMatrix(); tgt.applyMatrix4(bikeSlot.matrix).applyAxisAngle(THREE.Object3D.DEFAULT_UP, table.rotation.y); } else tgt.set(asideGoal ? 0 : pt.x, V.at + DECK, asideGoal ? 0 : pt.z);
+    if (V.at === 'axleF') { tgt.copy(bike.points.axleF); bikeSlot.updateMatrix(); tgt.applyMatrix4(bikeSlot.matrix).applyAxisAngle(THREE.Object3D.DEFAULT_UP, table.rotation.y); } else if (V.at === 'el') tgt.copy(rider.rig.pos[B.hand + SIDE_N]).applyAxisAngle(THREE.Object3D.DEFAULT_UP, g.rotation.y).add(g.position); else tgt.set(asideGoal ? 0 : pt.x, V.at + DECK, asideGoal ? 0 : pt.z);
     const q = 5.5, wide = asideGoal ? 1 : 1 + 0.8 * k; cur.x = damp(cur.x, tgt.x, q, dt); cur.y = damp(cur.y, tgt.y, q, dt); cur.z = damp(cur.z, tgt.z, q, dt); cur.w = damp(cur.w, V.w * wide, q, dt); cur.h = damp(cur.h, V.h * wide, q, dt); cur.zoom = damp(cur.zoom, zoomGoal, 9, dt); cur.pitch = damp(cur.pitch, clamp(V.pitch + pitchOff, -0.02, 1), 8, dt);
     const fw = Math.max(80, W - inset.left - inset.right), fh = Math.max(80, H - inset.top - inset.bottom), T = Math.tan(FOV * Math.PI / 360), d = clamp(Math.max(cur.h * H / fh, cur.w * H / fw) / (2 * T) * cur.zoom, 0.62, 8.5);
     const ox = damp(cur.ox, (inset.right - inset.left) / 2, 8, dt), oy = damp(cur.oy, (inset.bottom - inset.top) / 2, 8, dt); if (Math.abs(ox - cur.ox) + Math.abs(oy - cur.oy) > 0.01) { cur.ox = ox; cur.oy = oy; camera.setViewOffset(W, H, ox, oy, W, H); }

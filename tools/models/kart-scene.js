@@ -20,6 +20,9 @@ function bikeShot(l, dir, { bones = null, circle = null, flex = true } = {}) {
   const b = createBike({ ...PRO_LOADOUT, ...l }, { quality: { level: 'high' } }); b.update({ crank: 0.55, steer: 0, wheelF: 0.2, wheelR: 0.2 }); if (bones) { bare(b); keepBones(b, bones); }
   return { group: b.group, dir, circle: circle && circle(b), dispose: () => b.dispose() };
 }
+/** Arka yüz (gözlük kayışının içi gibi) resimsiz kalır: yazı tersten okunmasın. */
+function plainBack(m) { const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f(s, r); s.fragmentShader = s.fragmentShader.replace('vec4 a = textureGrad(uArt, vArt, dx, dy);', 'vec4 a = textureGrad(uArt, vArt, dx, dy); if (!gl_FrontFacing) a.a = 0.;'); }; }
+
 /** Sürücüden yalnız istenen yuvalar. place: kemiği yeni yerine koyan matris (null: gizle); apart: iki yanı ayıran pay. */
 function gearShot(l, dir, only, { bind = false, place = null, apart = 0 } = {}) {
   const r = createRider({ ...DEFAULT_LOADOUT, helmet: 'he_sapka', goggles: 'go_yok', armor: 'ar_yok', pads: 'pa_yok', gloves: 'gl_yok', ...l }, { quality: { level: 'high' }, only });
@@ -27,7 +30,7 @@ function gearShot(l, dir, only, { bind = false, place = null, apart = 0 } = {}) 
   const R = r.rig, S = R.skeleton.boneMatrices; if (bind) for (let k = 0; k < R.pos.length; k++) R.set(k, R.bindPos[k], R.bindQ[k]);
   if (place) for (let i = 0; i < R.pos.length; i++) { const m = place(i); if (m) m.toArray(S, i * 16); else S.fill(0, i * 16, i * 16 + 16); }
   if (apart) for (let i = B.clav; i < R.pos.length; i++) S[i * 16 + 12] += i < B.clav + SIDE_N ? apart : -apart;
-  if (R.skeleton.boneTexture) R.skeleton.boneTexture.needsUpdate = true; r.group.traverse(o => { if (o.isMesh) { o.material.side = THREE.DoubleSide; o.frustumCulled = false; } });
+  if (R.skeleton.boneTexture) R.skeleton.boneTexture.needsUpdate = true; r.group.traverse(o => { if (o.isMesh) { o.material.side = THREE.DoubleSide; o.frustumCulled = false; plainBack(o.material); } });
   return { group: r.group, dir, dispose: () => r.dispose() };
 }
 /** Bağlama uzayındaki teki alıp a noktasını çekime göre c'ye getirir, q ile çevirir. */
@@ -55,16 +58,18 @@ const SHOT = {
   jersey: i => gearShot({ jersey: i.id }, [0.10, 0.06, 1], has('forma')),
   pants: i => gearShot({ pants: i.id }, [0.35, 0.05, 0.94], has('pantolon')),
   gloves: i => gearShot({ gloves: i.id }, [0, 0.06, 1], has('eldiven'), { bind: true, place: gloves(i) }),
-  shoes: i => gearShot({ shoes: i.id }, [0.12, 0.34, 1], has('ayak'), { bind: true, place: shoes() }),
+  shoes: i => gearShot({ shoes: i.id, pants: 'pt_sort' }, [0.12, 0.34, 1], (slot, name) => slot === 'ayak' && !name.startsWith('corap'), { bind: true, place: shoes() }),
 };
 
-export async function shoot(ids, { w, h, ss = 3 }) {
+/** list: [[kimlik, { w, h }]...] */
+export async function shoot(list, ss = 3) {
   await Promise.all(imageNames.map(n => image(n).ready));
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-  const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer), cam = new THREE.PerspectiveCamera(13, w / h, 0.1, 60), out = {}; scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = 0.62;
+  const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer), cam = new THREE.PerspectiveCamera(13, 1, 0.1, 60), out = {}; scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = 0.62;
   const key = new THREE.DirectionalLight('#fff4e2', 2.7), rim = new THREE.DirectionalLight('#dcebff', 1.7); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.008; for (const e of ['left', 'right', 'top', 'bottom']) key.shadow.camera[e] = (e === 'left' || e === 'bottom' ? -1 : 1) * 1.25; scene.add(key, key.target, rim, rim.target);
-  const gl = renderer.getContext(), P = [Math.round(240 * w / h), 240], px = new Uint8Array(P[0] * P[1] * 4), cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = w; cv.height = h;
-  for (const id of ids) {
+  const gl = renderer.getContext(), cv = document.createElement('canvas'), g = cv.getContext('2d');
+  for (const [id, { w, h }] of list) {
+    const P = [Math.round(240 * w / h), 240], px = new Uint8Array(P[0] * P[1] * 4); cv.width = w; cv.height = h;
     const item = byId[id], s = SHOT[item.slot](item); scene.add(s.group); await new Promise(r => setTimeout(r, 40)); const dir = V(...s.dir).normalize(), right = V().crossVectors(V(0, 1, 0), dir).normalize(), c = s.circle ? s.circle.at.clone() : V(0, /helmet|goggles/.test(item.slot) ? 1.6 : 0.9, 0); s.group.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
     const D = s.circle ? 3 : 9; cam.fov = s.circle ? 2 * Math.atan(s.circle.r * 1.04 / D) * 180 / Math.PI : 18; cam.aspect = w / h; cam.position.copy(c).addScaledVector(dir, D); cam.lookAt(c); cam.clearViewOffset(); cam.updateProjectionMatrix();
     key.position.copy(c).addScaledVector(dir, 3).addScaledVector(right, -2.2).add(V(0, 3.4, 0)); key.target.position.copy(c); rim.position.copy(c).addScaledVector(dir, -2.4).addScaledVector(right, 2.6).add(V(0, 1.8, 0)); rim.target.position.copy(c);

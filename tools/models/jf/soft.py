@@ -22,12 +22,12 @@ class SPart(Part):
         elif w is None: raise ValueError(f'{self.name}: ağırlık yok')
         else: bi, bw = B.top4(np.asarray(w))
         self.BI.append(bi); self.BW.append(bw); self.U.append(np.zeros((k, 2)) if uv is None else np.asarray(uv, float)); self.FX.append(np.broadcast_to(np.asarray(flex, float), (k,)).copy()); self.A.append(alt or {})
-    def both(self, mesh, mat, keep=0, w=None, uv=None, flex=0, uvr=None):
-        """Sol yan parçayı ve sağdaki aynasını ekler (alt taşınmaz). uvr: sağ yanın uv'si (verilmezse aynı resim, yani ters okunan yazı)."""
-        self.add(mesh, mat, keep, w, uv, flex); v, n, t = mesh; s = np.array([-1, 1, 1]); R = self.rig
+    def both(self, mesh, mat, keep=0, w=None, uv=None, flex=0, uvr=None, alt=None):
+        """Sol yan parçayı ve sağdaki aynasını ekler. uvr: sağ yanın uv'si (verilmezse aynı resim, yani ters okunan yazı)."""
+        self.add(mesh, mat, keep, w, uv, flex, alt); v, n, t = mesh; s = np.array([-1, 1, 1]); R = self.rig
         if isinstance(w, tuple): w = (w[0], 1)
         elif not isinstance(w, str) and w is not None: w = np.asarray(w); p = np.arange(R.n); a, b = np.arange(6, 6 + R.side), np.arange(6 + R.side, 6 + 2 * R.side); p[a], p[b] = b, a; w = w[:, p]
-        self.add((np.asarray(v) * s, np.asarray(n) * s, np.asarray(t)[:, ::-1]), mat, keep, w, uv if uvr is None else uvr, flex)
+        self.add((np.asarray(v) * s, np.asarray(n) * s, np.asarray(t)[:, ::-1]), mat, keep, w, uv if uvr is None else uvr, flex, {k: (np.asarray(a) * s, np.asarray(b) * s) for k, (a, b) in (alt or {}).items()})
     def soft(self):
         """-> uv, kemik, ağırlık, dalga, {alt: (v2, n2)}"""
         V, N = np.vstack(self.V), np.vstack(self.N); keys = sorted({k for a in self.A for k in a}); alts = {}

@@ -95,14 +95,20 @@ def shoe(H, name):
         if i + 1 < n: add(lace(base, e[0](zs[i]), e[1](zs[i + 1]), off + .0034), 'lace', 1); add(lace(base, e[1](zs[i]), e[0](zs[i + 1]), off + .0052), 'lace', 1)
     for i in range(n):
         for s in (0, 1): q, N = drape(base, e[s](zs[i])[None], .0004); add(M.ring(q[0] - N[0] * .001, q[0] + N[0] * .0013, .0036, .0019, 9, .0005), 'metal' if name != 'bez' else 'lace', 2)
-    if not high:
-      k, N = drape(base, np.array([[cx(zs[-1]), np.interp(zs[-1], Z, TOP) + .012, zs[-1]]]), .0075); k, N = k[0], N[0]; add(M.solid(S.ellipsoid(k, (.0052, .0036, .0045)), .0012), 'lace', 1); fw = M.unit(np.array([0, -.25, 1.0]) - N * (np.array([0, -.25, 1.0]) @ N))
-      for s in (-1, 1):
-        out = np.array([s, 0, 0.]); L = [k, k + out * .012 + N * .006 + fw * .003, k + out * .026 + N * .002 + fw * .012, k + out * .031 - N * .006 + fw * .024, k + out * .022 - N * .004 + fw * .023, k + out * .010 + N * .001 + fw * .010, k]; add(M.sweep(S.curve(L, 13), .0017, 5), 'lace', 1); L = [k, k + out * .008 + N * .003 + fw * .012, k + out * .016 - N * .006 + fw * .028, k + out * .019 - N * .012 + fw * .040]; add(M.sweep(S.curve(L, 6), .0017, 5), 'lace', 1)
     if name == 'dh':  # bilek bandı: iç yandan dışa saran cırtlı kayış
         th = np.radians(np.linspace(-84, 78, 31)); vv = np.array([-1.0, -1, -.5, 0, .5, 1, 1]); hw = np.interp(np.linspace(0, 1, 31), [0, .82, .93, 1], [.0165, .0165, .0150, .0095]); zc = .064 - .010 * np.sin(th) + .010 * np.cos(th); TT, VV = np.meshgrid(th, vv, indexing='ij'); zz = zc[:, None] + hw[:, None] * VV; o0 = np.stack([cx(zz), np.full(zz.shape, AX), zz], -1).reshape(-1, 3); d = np.stack([np.sin(TT), np.cos(TT), 0 * TT], -1).reshape(-1, 3); q = o0 + d * .15
         for _ in range(70): q -= d * np.clip(base(q, 1.0), -.004, .02)[:, None] * .75
         N = M.unit(S.grad(base, q, 4e-3)); lift_ = np.tile([.0004, .0056, .0060, .0060, .0060, .0056, .0004], 31); lift_[-7:] = .0004; q = q + N * lift_[:, None]; mm, nn = 31, 7; N = N.reshape(mm, nn, 3); side = M.unit(np.gradient(q.reshape(mm, nn, 3), axis=1)); N[:, 0] = N[:, 0] * .3 - side[:, 0]; N[:, -1] = N[:, -1] * .3 + side[:, -1]; I = np.arange(mm * nn).reshape(mm, nn); T = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); Nn = M.unit(N.reshape(-1, 3)); g_ = np.cross(q[T[:, 1]] - q[T[:, 0]], q[T[:, 2]] - q[T[:, 0]]); bad = (g_ * Nn[T].mean(1)).sum(1) < 0; T[bad] = T[bad][:, ::-1]; add((q, Nn, T), 'strap', 0, np.stack([.52 + .46 * np.repeat(np.linspace(0, 1, mm), nn), .62 + .30 * np.tile((vv + 1) / 2, mm)], 1))
+    return p
+
+
+def bag(H, name):
+    """Bağcığın düğümü ve ilmekleri: ayrı parça. Yalnız şortla takılır; uzun paçada paçanın altında kalır, yoksa kumaşı delerdi."""
+    o = MODEL[name]; R = H.rig; f, base = upper(o, last(o)); p = SPart(name + '.bag', R); p.opt = {'scale': [3.4, 3.2, 2.4, 2.4], 'floor': .12, 'alone': True}; add = lambda m, mat, keep: p.both(m, mat, keep, w=weights(R, m[0], 0.0))
+    cx = lambda z: np.interp(z, Z, CX); zs = [.046]
+    k, N = drape(base, np.array([[cx(zs[-1]), np.interp(zs[-1], Z, TOP) + .012, zs[-1]]]), .0075); k, N = k[0], N[0]; add(M.solid(S.ellipsoid(k, (.0052, .0036, .0045)), .0012), 'lace', 1); fw = M.unit(np.array([0, -.25, 1.0]) - N * (np.array([0, -.25, 1.0]) @ N))
+    for s in (-1, 1):
+      out = np.array([s, 0, 0.]); L = [k, k + out * .012 + N * .006 + fw * .003, k + out * .026 + N * .002 + fw * .012, k + out * .031 - N * .006 + fw * .024, k + out * .022 - N * .004 + fw * .023, k + out * .010 + N * .001 + fw * .010, k]; add(M.sweep(S.curve(L, 13), .0017, 5), 'lace', 1); L = [k, k + out * .008 + N * .003 + fw * .012, k + out * .016 - N * .006 + fw * .028, k + out * .019 - N * .012 + fw * .040]; add(M.sweep(S.curve(L, 6), .0017, 5), 'lace', 1)
     return p
 
 
@@ -121,7 +127,7 @@ def corap(H, kisa=False):
 
 
 def META(P): return {'z': ZR, 't': TR, 'panel': {k: [[[round(float(z), 4), t] for z, t in q] for q, _ in o['panel']] for k, o in MODEL.items()}, 'agiz': AGIZ, 'taban': [.105, .14]}
-PARTS = {**{k: (lambda H, k=k: shoe(H, k)) for k in MODEL}, 'corap': corap, 'corapk': lambda H: corap(H, True)}
+PARTS = {**{k: (lambda H, k=k: shoe(H, k)) for k in MODEL}, **{k + '.bag': (lambda H, k=k: bag(H, k)) for k in MODEL if MODEL[k]['yaka'][0] <= .13}, 'corap': corap, 'corapk': lambda H: corap(H, True)}
 VIEWS = {'dis': ((.62, .22, .30), (.17, .06, .06), 26, ('foot', 0)), 'on': ((.30, .35, .55), (.17, .05, .07), 26, ('foot', 0)), 'arka': ((.30, .25, -.55), (.17, .07, .04), 26, ('foot', 0))}
 SKIN = False
 LOOK = {'leather': ('#2a2d33', .7, 0, 0), 'leatherB': ('#3a3e45', .8, 0, 0), 'liner': ('#1a1b1e', .95, 0, 0), 'sole': ('#b98a55', .75, 0, 0), 'soleB': ('#a07445', .8, 0, 0), 'lace': ('#e6e1d6', .85, 0, 0), 'metal': ('#b8bcc0', .3, 1, 0), 'strap': ('#d9532c', .8, 0, 0), 'knit': ('#e8e4da', .9, 0, 0), 'knitB': ('#d9532c', .9, 0, 0)}

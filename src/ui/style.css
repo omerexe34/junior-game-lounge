@@ -384,7 +384,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
   box-shadow: inset 0 0 0 1.5px var(--cizgi);
 }
 .card[aria-selected=true] { background: #eef3ff; box-shadow: inset 0 0 0 3px var(--emaye); }
-.thumb { width: 100%; max-width: 104px; }
+.thumb { width: 100%; max-width: 128px; }
 .thumb svg, .thumb canvas { display: block; width: 100%; height: auto; }
 .locked .thumb { opacity: .5; }
 .card.addall { justify-content: center; color: var(--emaye); background: none; box-shadow: none; outline: 2px dashed var(--emaye); outline-offset: -2px; }
@@ -789,7 +789,11 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
   .mapcard { width: auto; right: calc(72px + var(--sr)); }
   .shopboard { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: 69%; border-radius: 10px 10px 0 0; padding-bottom: calc(5px + var(--sb)); }
   .cards { display: flex; flex: 1 0 142px; padding: 8px 10px; overflow-y: hidden; }
-  .card { flex: 0 0 112px; }
+  .card { flex: 0 0 148px; gap: 5px; justify-content: center; }
+  .cards.wide .card { flex-basis: 184px; }
+  .cname { flex: none; }
+  .thumb { flex: 0 1 auto; max-width: none; min-height: 0; }
+  .thumb svg, .thumb canvas { height: 100%; object-fit: contain; }
   .sinfo { flex: 0 1 auto; min-height: 60px; padding: 7px 16px 0; overflow: hidden auto; } /* boy yetmezse bilgiler kayar, satın alma hep görünür */
   .specs, .bars { margin-top: 5px; }
   .buy { padding: 7px 16px 12px; }
@@ -836,7 +840,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
   .menu .yellow { grid-column: 1 / -1; }
   .cards { display: flex; padding: 8px 10px; overflow-y: hidden; }
   .card { flex: 0 0 112px; }
-  .thumb { max-width: 84px; }
+  .thumb { max-width: none; }
 }
 @media (max-height: 640px) and (min-width: 641px), (max-height: 480px), (max-width: 640px) {
   /* Kart şeridinde sınıf adı dik durur ve kaydırırken solda bekler */
@@ -889,10 +893,12 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
   .slots { padding: 3px 8px; }
   .slot { min-height: 44px; padding: 1px 6px; }
   .slot .ic { width: 21px; height: 21px; }
-  .card { flex-basis: 108px; gap: 1px; padding: 3px 6px 5px; justify-content: center; }
+  .card { flex-basis: 112px; gap: 1px; padding: 3px 5px 5px; justify-content: center; }
+  .cards.wide { padding-block: 6px; }
+  .cards.wide .card { flex-basis: 140px; gap: 0; }
   .cname { flex: none; font-size: 15px; }
   .thumb { flex: 0 1 auto; min-height: 0; }
-  .thumb svg, .thumb canvas { height: 100%; max-height: 84px; object-fit: contain; }
+  .thumb svg, .thumb canvas { height: 100%; max-height: 118px; object-fit: contain; }
   .sinfo { padding: 6px 14px 9px; }
   .what h3 { font-size: 19px; }
   .what p { font-size: 15px; }
@@ -963,7 +969,8 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
   .many .specs { margin-top: 0; border-top: 0; }
   .slots { padding: 1px 8px; }
   .cards { padding: 6px 8px; }
-  .card { flex-basis: 98px; }
+  .card { flex-basis: 104px; }
+  .cards.wide .card { flex-basis: 132px; }
   .cname { font-size: 14px; }
   .tag { font-size: 14px; }
   /* Haritayla çubuğun arası dar: hava süresi ve kombonun ömrü puanın yanında */

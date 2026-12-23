@@ -1,6 +1,6 @@
 import { SLOTS, ITEMS, byId, deriveStats } from '../data/catalog.js';
 import { h, icon, text, cls, tl, num, replay, reduced } from './dom.js';
-import { thumb } from './thumbs.js';
+import { thumb, warmThumbs } from './thumbs.js';
 
 const GROUPS = [['bisiklet', 'Bisiklet', 'bike'], ['koruma', 'Koruma', 'helmet'], ['kiyafet', 'Kıyafet', 'jersey']];
 const STATS = {
@@ -80,7 +80,7 @@ export function createShop(ctx, name) {
       ctx.btn('slot', [icon(s.id), h('span', null, s.name)], () => setSlot(s.id), { role: 'tab', 'aria-selected': s.id === slot })));
     const more = garage && ctx.btn('card.addall', [icon(all ? 'minus' : 'plus'),
       h('span.cname', null, all ? 'Yalnız benimkiler' : 'Dükkândakileri de göster')], () => { all = !all; render(); reveal(); });
-    cards.replaceChildren(...list(), ...(more ? [more] : [])); renderInfo();
+    cards.classList.toggle('wide', slot === 'bike' || slot === 'paint'); cards.replaceChildren(...list(), ...(more ? [more] : [])); renderInfo(); // enine resimli kartlar daha geniş
   }
 
   // --- Seçilen ürün ---
@@ -151,7 +151,7 @@ export function createShop(ctx, name) {
   return {
     el, resize, sync() { resize(); ctx.act('focus', slot); ctx.act('preview', preview()); },
     /** Dükkân, cebe göre sıradaki koruma parçasını göstererek açılır. */
-    open() { const n = !garage && ctx.missions?.nextBuy, it = n && n.ok && byId[n.id]; setSlot(it ? it.slot : slot); if (it) select(it.id); resize(); },
+    open() { warmThumbs(); const n = !garage && ctx.missions?.nextBuy, it = n && n.ok && byId[n.id]; setSlot(it ? it.slot : slot); if (it) select(it.id); resize(); },
     close() { ctx.act('preview', null); },
   };
 }
