@@ -34,7 +34,7 @@ function caliperAt(axle, x, a, r) { const u = V(0, Math.sin(a), Math.cos(a)); re
 /** Teker ağları bisikletten bisiklete ortaktır (aynı lastik, çap ve göbek): dükkânda gezinirken yeniden kurulmaz. */
 const WHEELS = new Map(), KEEP = 6;
 function* wheel(R, o) {
-  const k = [R, o.tire.knob, o.level, o.seed, ...Object.values(o.hub)].join(); let s = WHEELS.get(k); if (s) { WHEELS.delete(k); WHEELS.set(k, s); return s; }
+  const k = [R, o.tire.knob, o.level, o.bold, o.seed, ...Object.values(o.hub)].join(); let s = WHEELS.get(k); if (s) { WHEELS.delete(k); WHEELS.set(k, s); return s; }
   s = (yield* wheelSteps(R, o)).trim(); yield; WHEELS.set(k, s); if (WHEELS.size > KEEP) WHEELS.delete(WHEELS.keys().next().value); return s;
 }
 
@@ -90,8 +90,8 @@ export function* assembleSteps(item, { brake, tire }, level, { shadow = 0, flex 
     if (o.dropper) { const c = T0.clone().addScaledVector(D, Math.min(0.075, k * 0.4)); s.rod(q(T0.clone().addScaledVector(D, -0.03)), q(c), post.r, post.r, sides); s.mat = ids.stanchion; s.rod(q(c), q(up), post.r - 0.0026, post.r - 0.0026, sides); if (P.cock.has('collar')) b.part(P.cock, 'collar', level, { m: basis(V(1, 0, 0), D, V().crossVectors(V(1, 0, 0), D), c), bone: BONE.frame }); }
     else s.rod(q(T0.clone().addScaledVector(D, -0.03)), q(up), post.r, post.r, sides);
   }, { bone: BONE.frame }); yield;
-  // --- Tekerler
-  const tyre = function* (name, Rw, axle, bone, seed) { b.soup(yield* wheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, level, ids, seed: seed * Math.PI / 4 }), { m: at(0, ...axle), bone }); yield; };
+  // --- Tekerler (gölge kopyası istenmeyen düzey 2 düşük ayarın vitrinidir: teller kalın)
+  const tyre = function* (name, Rw, axle, bone, seed) { b.soup(yield* wheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, level, bold: level === 2 && !shadow, ids, seed: seed * Math.PI / 4 }), { m: at(0, ...axle), bone }); yield; };
   yield* tyre('hubF_' + (o.fork.hub > 0.052 ? 110 : 100), o.R, o.axleF, BONE.wheelF, 1); yield* tyre(kit.hubR, o.Rr, o.axleR, BONE.wheelR, 4);
   // --- Kablolar ve zincir
   let chain = null; const lm = P.cock.meta[stop.lever] || {}; if (flex) { hoses(b, o, { F, R, FM, BC, lm, brake, level, L, ids, seal, fm }); yield; chain = new ChainPath(o); b.soup(chainSoup(chain.N, level, ids), { bone: FLEX.chain }); yield; }

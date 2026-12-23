@@ -47,14 +47,14 @@ function casing(R, b) {
   };
 }
 
-/** R: dış yarıçap. hub: { fl, fr: flanş x'leri, rl, rr: tel deliği yarıçapları }. seed: TAU/8'in katı olmalı (göbekteki delikler tellere denk gelsin). art: { wall, rim } atlastaki yazı kutuları [u0,v0,u1,v1]. ids: malzeme adı -> numara. */
+/** R: dış yarıçap. hub: { fl, fr: flanş x'leri, rl, rr: tel deliği yarıçapları }. seed: TAU/8'in katı olmalı (göbekteki delikler tellere denk gelsin). art: { wall, rim } atlastaki yazı kutuları [u0,v0,u1,v1]. ids: malzeme adı -> numara. bold: düşük ayarın vitrini, teller kalın. */
 export const buildWheel = (R, opt) => finish(wheelSteps(R, opt));
 /** Aynısı, üreteç olarak: diş dizilimi uzun sürer, arada durabilir. */
-export function* wheelSteps(R, { tire, hub, art = {}, level, ids, seed = 0 }) {
+export function* wheelSteps(R, { tire, hub, art = {}, level, ids, seed = 0, bold = false }) {
   const s = new Soup(), kind = TREADS[treadOf(tire.knob)], half = HALF(tire.knob), rim = R - TIRE_H, set = (m, ao = 1) => { s.mat = ids[m]; s.ao = ao; }, L = (...v) => v[level], blocks = level < 2 || (level === 2 && kind.depth > 0.004);
   tyre(s, set, { R, kind, half, blocks, seed, wall: level < 3 ? art.wall : null, N: L(112, 72, 48, 36), nB: L(7, 5, 3, 3), nW: L(7, 5, 3, 2), level }); yield;
   if (blocks) yield* knobs(s, set, { R, kind, half, seed, level });
-  rimSpokes(s, set, { rim, hub, seed, art: level < 3 ? art.rim : null, level, L }); return s;
+  rimSpokes(s, set, { rim, hub, seed, art: level < 3 ? art.rim : null, level, L, bold }); return s;
 }
 
 function tyre(s, set, { R, kind, half, blocks, seed, wall, N, nB, nW, level }) {
@@ -96,19 +96,20 @@ function* knobs(s, set, { R, kind, half, seed, level }) {
 }
 const fineSipe = (kind, type) => kind.depth > 0.004 && type !== 1;
 
-function rimSpokes(s, set, { rim, hub, seed, art, level, L }) {
+function rimSpokes(s, set, { rim, hub, seed, art, level, L, bold }) {
   const w = 0.0172, D = rim - 0.0205, seg = L(96, 60, 40, 24), prof = e => (level < 2
     ? [[e * (w - 0.0030), rim + 0.0052, -e * 0.6, 0.8, 0.5], [e * (w - 0.0004), rim + 0.0056, e * 0.5, 0.86, 0.8], [e * w, rim + 0.0044, e * 0.97, 0.2, 0.9], [e * w, rim - 0.0042, e * 0.98, -0.18, 1], [e * (w - 0.0030), rim - 0.0110, e * 0.90, -0.43, 1], [e * 0.0085, D + 0.0014, e * 0.62, -0.78, 1], [e * 0.0052, D, e * 0.22, -0.975, 1], [0, D - 0.0002, 0, -1, 1]]
     : [[e * (w - 0.002), rim + 0.0054, e * 0.2, 0.98, 0.7], [e * w, rim + 0.002, e, 0, 0.95], [e * (w - 0.0016), rim - 0.0085, e * 0.93, -0.36, 1], [0, D, e * 0.1, -0.99, 1]]);
   set('rim'); for (const e of [1, -1]) { const p = prof(e); if (art) for (const h of [0, 1]) half2(s, p, seg / 2, seed + 0.8 + h * Math.PI, (k, a) => [art[0] + (art[2] - art[0]) * (e > 0 ? a : 1 - a), art[1] + (art[3] - art[1]) * Math.max(0, Math.min(1, (p[k][1] - (rim - 0.0118)) / 0.0105))]); else s.lathe(p, seg, { a0: seed }); }
   const rod = (r0, r1, a, r, q, n, caps) => { const p = k => [0, Math.sin(a) * k, Math.cos(a) * k]; s.rod(p(r0), p(r1), r, q, n, { caps }); };
   if (level < 2) { const a = seed + TAU * 1.5 / 32; set('steel'); rod(D - 0.034, D + 0.001, a, 0.0028, 0.0028, 8, false); set('anoC'); rod(D - 0.040, D - 0.026, a, 0.0036, 0.0040, 8, true); rod(D - 0.002, D + 0.0005, a, 0.0052, 0.0052, 8, true); } // sibop
-  // 32 tel, üç çaprazlı: başlar flanş deliğinde, nipel jant yatağında
-  const n = 32, lace = 6 * TAU / 32, // üç çapraz: göbek deliği jant deliğinden 67.5° ileride/geride; delikler flanşta çift (sol) ve tek (sağ) birimlere düşer
-     sides = L(6, 4, 3, 3), rad = L(0.00092, 0.00095, 0.0011, 0.0013), at = (r, t, x) => [x, Math.sin(t) * r, Math.cos(t) * r], far = level === 3 ? 2 : 1;
-  for (let i = 0; i < n; i += far) {
-    const e = (i / far) % 2 ? -1 : 1, lead = ((i / far) >> 1) % 2 ? 1 : -1, a = i / n * TAU + seed, ha = a + lead * lace, fx = e > 0 ? hub.fl : hub.fr, fr = e > 0 ? hub.rl : hub.rr, A = at(fr, ha, fx + lead * 0.0021), B = at(D + 0.0002, a, e * 0.0028), d = B.map((v, k) => v - A[k]), len = Math.hypot(...d), to = q => B.map((v, k) => v - d[k] / len * q);
-    set('spoke'); s.rod(A, to(0.012), rad, rad, sides); if (level === 0) { s.rod(at(fr, ha, fx - lead * 0.0021), A, 0.00115, 0.00115, 6, { caps: true }); s.rod(A, A.map((v, k) => v + d[k] / len * 0.014), 0.00115, 0.00098, 6); }
-    if (level < 3) { set('nipple'); s.rod(to(0.0135), B, 0.00165, 0.0019, level < 2 ? 6 : 3, { caps: level === 0 }); }
+  // 32 tel, üç çaprazlı: başlar flanş deliğinde, nipel jant yatağında.
+  // Düşük ayarda gerçek incelikteki tel pikselden dar kalır, kopuk noktalara döner: orada daha az, daha kalın tel. [sayı, göbekte ve jantta yarıçap]
+  const few = level === 3 ? [12, 0.0046, 0.0062] : bold ? [20, 0.0036, 0.0046] : null, n = few ? few[0] : 32, lace = 6 * TAU / 32, // üç çapraz: göbek deliği jant deliğinden 67.5° ileride/geride; delikler flanşta çift (sol) ve tek (sağ) birimlere düşer
+     sides = L(6, 4, 3, 3), rad = few ? few[2] : L(0.00092, 0.00095, 0.0011), root = few ? few[1] : rad, at = (r, t, x) => [x, Math.sin(t) * r, Math.cos(t) * r];
+  for (let i = 0; i < n; i++) {
+    const e = i % 2 ? -1 : 1, lead = (i >> 1) % 2 ? 1 : -1, a = i / n * TAU + seed, ha = a + lead * lace, fx = e > 0 ? hub.fl : hub.fr, fr = e > 0 ? hub.rl : hub.rr, A = at(fr, ha, fx + lead * 0.0021), B = at(D + 0.0002, a, e * 0.0028), d = B.map((v, k) => v - A[k]), len = Math.hypot(...d), to = q => B.map((v, k) => v - d[k] / len * q);
+    set('spoke'); s.rod(A, to(few ? -0.002 : 0.012), root, rad, sides); if (level === 0) { s.rod(at(fr, ha, fx - lead * 0.0021), A, 0.00115, 0.00115, 6, { caps: true }); s.rod(A, A.map((v, k) => v + d[k] / len * 0.014), 0.00115, 0.00098, 6); }
+    if (!few) { set('nipple'); s.rod(to(0.0135), B, 0.00165, 0.0019, level < 2 ? 6 : 3, { caps: level === 0 }); }
   }
 }
