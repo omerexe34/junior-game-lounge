@@ -87,7 +87,7 @@ abstract class GamePage extends DefaultTask {
     private String stamp() {
         def base = root.get().asFile.toPath(), sum = MessageDigest.getInstance('SHA-256'), byName = new TreeMap<String, File>()
         sources.files.each { File f -> byName.put(base.relativize(f.toPath()).toString().replace('\\', '/'), f) }
-        byName.each { name, file ->
+        byName.findAll { name, file -> name.split('/').every { it ==~ /[\w-][\w.-]*/ } }.each { name, file -> // .DS_Store ve yedek dosyalar sayılmaz
             sum.update(name.getBytes('UTF-8'))
             byte[] b = file.bytes
             sum.update(name ==~ /.*\.(js|css|html|txt|json)/ ? new String(b, 'ISO-8859-1').replace('\r', '').getBytes('ISO-8859-1') : b)

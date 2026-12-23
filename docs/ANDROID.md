@@ -49,7 +49,7 @@ Bu bölümün bilgisi Aralık 2026'da Google'ın sayfalarından denetlendi. Kura
 - Mağazaya APK değil **AAB** dosyası yüklenir. Elden dağıttığın APK ile mağazadaki uygulama ayrı anahtarlarla imzalanırsa biri öbürünün üstüne kurulmaz.
 
 ### Adım adım
-Elinde hazır **`junior-freeride.aab`** varsa 2-5. adımları atla, bilgisayar bile gerekmez: mağazaya o dosyayı yükle. Play Console dosyayı kabul etmezse yazdığı iletiyi bana yapıştır ya da 2-5. adımlarla kendin üret.
+Elinde hazır **`junior-freeride.aab`** varsa 2-5. adımları atla, bilgisayar bile gerekmez: mağazaya o dosyayı yükle. **Onu imzalayan anahtar dosyasını (`junior-freeride-anahtar.keystore`) sakla:** sonraki sürüm de aynı anahtarla imzalanmalı. Play Console dosyayı kabul etmezse yazdığı iletiyi bana yapıştır ya da 2-5. adımlarla kendin üret.
 
 1. [Play Console](https://play.google.com/console)'da hesabını aç ve kimliğini doğrula.
 2. Bilgisayarına [Android Studio](https://developer.android.com/studio)'yu kur (2026.2.2 ya da daha yenisi). Projenin tamamını indir, Android Studio'da **Open** deyip içindeki `android` klasörünü seç. İlk açılışta eksik parçaları kendisi indirir.
@@ -75,7 +75,7 @@ Elinde hazır **`junior-freeride.aab`** varsa 2-5. adımları atla, bilgisayar b
 | Haber, devlet, finans, sağlık uygulaması mı? | Hayır | |
 
 ### Yeni sürüm yayımlamak
-Depo kökündeki `package.json` içinde `"version": "2.1.0"` satırını büyüt (düzeltme için `2.1.1`, yenilik için `2.2.0`). Android'in istediği sürüm numarası buradan hesaplanır ve her yüklemede büyümek zorundadır. Sonra `npm run build` ile oyunu, Android Studio ile AAB'yi yeniden üret.
+Depo kökündeki `package.json` içinde `"version": "2.1.0"` satırını büyüt (düzeltme için `2.1.1`, yenilik için `2.2.0`). Android'in istediği sürüm numarası buradan hesaplanır ve her yüklemede büyümek zorundadır. Sonra `npm run build` ile oyunu, Android Studio ile AAB'yi yeniden üret. İmzalarken **ilk sürümde kullandığın anahtarı** seç: başka anahtarla imzalanan paketi Play kabul etmez, elden kurulan APK da eskisinin üstüne kurulmaz.
 
 ### Mağazaya koymadan elden dağıtmak
 Bugün Türkiye'de APK'yı istediğine verebilirsin. Google 2027'den başlayarak mağaza dışından kurulan uygulamaların da kimliği doğrulanmış bir geliştiriciye kayıtlı olmasını isteyecek; bu kural Brezilya, Endonezya, Singapur ve Tayland'da 30 Eylül 2026'da başladı, Türkiye için kesin gün açıklanmadı. O gün gelince eş dost arasında dağıtmak için ücretsiz [sınırlı dağıtım hesabı](https://developer.android.com/developer-verification/guides/limited-distribution) ya da Play hesabın yeter.

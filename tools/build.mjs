@@ -54,10 +54,11 @@ const crates = into => ({ name: 'kutu', setup(b) {
 /**
  * Kaynakların özeti. Sayfanın başına yazılır; android/app/build.gradle aynı hesabı yapıp kökteki index.html'in eski kalmadığına bakar
  * (dosya tarihleri depodan indirince hep aynı olur). Satır sonları sayılmaz: Windows'ta git onları değiştirebilir.
+ * Adında harf, rakam, _ - . dışında bir şey olan ya da noktayla başlayan dosyalar (.DS_Store, yedekler) da sayılmaz.
  */
 export function sourceStamp() {
   const sum = createHash('sha256'), names = ['src', 'assets'].flatMap(d => readdirSync(join(ROOT, d), { recursive: true, withFileTypes: true }).filter(e => e.isFile())
-    .map(e => join(e.parentPath, e.name).slice(ROOT.length + 1).replaceAll('\\', '/'))).sort();
+    .map(e => join(e.parentPath, e.name).slice(ROOT.length + 1).replaceAll('\\', '/')).filter(n => n.split('/').every(q => /^[\w-][\w.-]*$/.test(q)))).sort();
   for (const name of names) { const b = read(name); sum.update(name); sum.update(/\.(js|css|html|txt|json)$/.test(name) ? b.toString('latin1').replaceAll('\r', '') : b, 'latin1'); }
   return sum.digest('hex').slice(0, 16);
 }
