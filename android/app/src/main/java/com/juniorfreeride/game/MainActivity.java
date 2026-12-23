@@ -159,11 +159,11 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         if (dead != web) return;
         forgetBack();
         closeWeb();
+        if (!resumed) { reopen = true; return; } // arka planda belleği boşaltmak için kapatıldı, çökme sayılmaz: dönünce aç
         long now = SystemClock.elapsedRealtime();
         if (crashes == 0 || now - firstCrash > CRASH_WINDOW_MS) { crashes = 0; firstCrash = now; }
         if (++crashes >= CRASH_LIMIT) showNotice(R.string.crashed_title, R.string.crashed_text);
-        else if (resumed) openGame();
-        else reopen = true; // arka planda belleği boşaltmak için kapatıldı: dönünce aç
+        else openGame();
     }
 
     // --- Geri tuşu ---

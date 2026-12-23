@@ -43,19 +43,26 @@ export function createBackup(native = N, store = storage()) {
 
 const restored = restoreSave(), backup = createBackup();
 
-// Telefon görüşmesi gibi kesintilerde sesi kabuk susturur; bunun için oyunun açtığı ses bağlamları bilinmeli
-const contexts = new Set(), AC = globalThis.AudioContext;
-if (N && AC) globalThis.AudioContext = class extends AC { constructor(...a) { super(...a); contexts.add(this); } };
+// Telefon görüşmesi gibi kesintilerde sesi kabuk susturur; bunun için oyunun açtığı ses bağlamları bilinmeli. Oyun her dokunuşta
+// sesi açmayı dener (tarayıcılar böyle ister); kabuk susturmuşken bu deneme boşa düşer, görüşmenin üstüne ses binmez.
+const contexts = new Set(), AC = globalThis.AudioContext; let hushed = false;
+if (N && AC) globalThis.AudioContext = class extends AC {
+  constructor(...a) { super(...a); contexts.add(this); }
+  resume() { return hushed ? Promise.resolve() : super.resume(); }
+};
 
 const H = {
-  back: () => false, pause() {}, resume() {},
+  back: () => false, pause() {}, resume() {}, heard() {},
   /** Çentik ve sistem çubuğu payları: style.css'teki --st --sr --sb --sl değerlerinin (env(safe-area-inset-*)) yerine geçer. */
   insets(...px) {
     const style = document.documentElement.style; let changed = false;
     SIDES.forEach((k, i) => { const v = (+px[i] || 0) + 'px'; if (style.getPropertyValue(k) !== v) { style.setProperty(k, v); changed = true; } });
     if (changed) dispatchEvent(new Event('resize'));
   },
-  sound(on) { for (const c of contexts) if (c.state !== 'closed') (on && !document.hidden ? c.resume() : c.suspend()).catch(() => {}); },
+  sound(on) {
+    hushed = !on; for (const c of contexts) if (c.state !== 'closed') (on && !document.hidden ? c.resume() : c.suspend()).catch(() => {});
+    if (on) H.heard(); // kabuk bu arada başka uygulamanın müziğini duymuş olabilir
+  },
 };
 if (typeof document !== 'undefined') {
   globalThis.JFHost = H;
@@ -68,10 +75,11 @@ async function goFullscreen() {
   try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch { /* izin yok */ }
 }
 
-export function createNative({ onBack = () => false, onPause = () => {}, onResume = () => {} } = {}) {
+/** onSound: kabuk sesi açtı (otherMusic yeniden okunmalı). */
+export function createNative({ onBack = () => false, onPause = () => {}, onResume = () => {}, onSound = () => {} } = {}) {
   H.back = () => { try { return !!onBack(); } catch (e) { console.error('[geri]', e); return false; } };
   H.pause = () => { onPause(); backup(); };
-  H.resume = () => onResume();
+  H.resume = () => onResume(); H.heard = () => onSound();
   let fps = null;
   const native = {
     /** Uygulamanın içinde miyiz? · Bu açılışta kayıt yedekten mi geldi? */
@@ -79,7 +87,7 @@ export function createNative({ onBack = () => false, onPause = () => {}, onResum
     version: call('version') || (typeof __SURUM__ === 'string' ? __SURUM__ : ''),
     /** Titreşim (ms). */
     buzz(ms) { if (N) call('buzz', ms | 0); else globalThis.navigator?.vibrate?.(ms); },
-    exit() { backup(); call('exit'); },
+    exit() { H.pause(); call('exit'); }, // önce oyun kaydeder, sonra yedek gider
     /** Kare hızı ayarı: ekranın yenileme hızı buna göre istenir ('auto', '30' ve '60' için 60 Hz, 'max' için en yükseği). */
     fps(mode) { if (mode && mode !== fps) call('fps', fps = String(mode)); },
     /** Arkada başka bir uygulama müzik çalıyor mu? Çalıyorsa oyunun müziği susmalı. */

@@ -64,6 +64,16 @@ test('darboğaz çizim komutlarıysa (çözünürlük işe yaramıyor) netlik ge
 test('yük geçince uzun sakinlikten sonra 60a ve tam görüntüye döner', () => {
   const o = play({ seconds: 400, cost: (t, s) => (t < 40 ? { js: 5, gpu: 18 + 12 * (s.dpr / 2) ** 2 } : { js: 3, gpu: 2 + 4 * (s.dpr / 2) ** 2 }) }); assert.equal(o.pacer.state.target, 60, JSON.stringify(o.pacer.state)); assert.ok(o.st.dpr > 1.9 && o.st.detail === 2, JSON.stringify(o.pacer.state));
 });
+test('90 Hz ekran: 60 Hz ekranda rahat 60 veren telefon düşük kademeye itilmez, 45 karede tam netlikte kalır', () => {
+  const o = play({ hz: 90, seconds: 300, cost: fill(3, 13, 4), jitter: 0.3 }), s = o.pacer.state; assert.equal(s.target, 45, JSON.stringify(s)); assert.equal(s.res, 0); assert.equal(judge('mid', o.pacer.tally, 'v2|x'), null, JSON.stringify(o.pacer.tally));
+  const z = play({ hz: 90, seconds: 300, cost: fill(12, 30, 4) }); assert.equal(judge('mid', z.pacer.tally, 'v2|x')?.level, 'low', 'gerçekten zayıf telefon düşürülmeli ' + JSON.stringify(z.pacer.state));
+});
+test('90 Hz ekranda her kare iki tazeleme sürse de ekran 48 Hz sanılmaz, oyunun saati geri kalmaz', () => {
+  for (const warm of [true, false]) { const o = play({ hz: 90, seconds: 60, cost: () => ({ js: 15, gpu: 2 }), warm }), k = o.draws.findIndex(t => t > 8000), sum = o.dts.slice(k + 1).reduce((a, b) => a + b, 0), real = (o.draws[o.draws.length - 1] - o.draws[k]) / 1000; assert.equal(o.pacer.state.hz, 90, `ısınma ${warm}`); assert.ok(Math.abs(sum / real - 1) < 0.004, `saat ${sum / real}`); }
+});
+test('dalgalı yükte 90 ile 45 kare arasında gidip gelinmez', () => {
+  let was = 0, flips = 0; play({ hz: 90, seconds: 900, cost: (t, s) => { const g = 18 + 8 * Math.sin(t / 90 * 6.283); return { js: 4, gpu: g * (0.8 * (s.dpr / 2) ** 2 + 0.2) }; } }).draws.forEach((t, i, d) => { if (i < 30 || t - d[i - 30] > 900) return; const f = (t - d[i - 30]) / 30 > 16 ? 45 : 90; if (was && f !== was) flips++; was = f; }); assert.ok(flips <= 8, `${flips} geçiş`);
+});
 test('zorunlu kare hızları', () => {
   assert.ok(share(gaps(play({ seconds: 10, mode: '30', cost: fill(2, 4) }), 3), 1000 / 30) > 0.99); assert.ok(share(gaps(play({ hz: 120, seconds: 10, mode: 'max', cost: fill(2, 3, 2) }), 3), 1000 / 120) > 0.98);
 });

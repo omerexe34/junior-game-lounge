@@ -21,7 +21,12 @@ export const SLOTS = [
 // geo: wheelR / wheelRr ön ve arka teker yarıçapı (lastik dahil, m; wheelRr yoksa ikisi aynı), wheelbase dingil mesafesi, hta kafa açısı (derece),
 // travelF/R süspansiyon yolu (m), fork 'single'|'dual' (çift taç), shock arka amortisör var mı, bars gidon genişliği, rise gidon yükselişi, stem boğaz boyu.
 // Eklem noktaları models/bike-spec.js'te; type dükkândaki sınıfı belirler (ui/shop.js).
-const B = (id, name, price, type, desc, stats, geo, colors, level = 1) => ({ slot: 'bike', id, name, price, type, desc, stats, geo, colors, level });
+// Fabrika donanımı [fren, lastik]: bisiklet bunlarla satılır, alınınca parçalar da dolaba girer. Sınıfına yakışanlar; yükseltmeye yer kalır.
+const KIT = {
+  marti: ['br_tel', 'ti_std'], yoruk: ['br_h2', 'ti_dirt'], keci: ['br_h2', 'ti_kaldirim'], cakal: ['br_h2', 'ti_kaldirim'], poyraz: ['br_h2', 'ti_dirt'], sahin: ['br_h4', 'ti_dh'],
+  kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim'], firtina: ['br_h4', 'ti_dh'], kackar: ['br_h4', 'ti_tan'], ida: ['br_pro', 'ti_tan'],
+};
+const B = (id, name, price, type, desc, stats, geo, colors, level = 1) => ({ slot: 'bike', id, name, price, type, desc, stats, geo, colors, kit: KIT[id], level });
 export const ITEMS = [
   B('marti', 'Martı 27,5', 0, 'Patika hardtail', 'Amcaoğlundan kalma. Eski ama merdivene de girer, kaldırıma da.',
     { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.352, wheelbase: 1.15, hta: 67, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.02, stem: 0.05 }, { frame: '#2f6f9e', accent: '#f1ece0', fork: '#2a2d31' }),
@@ -58,17 +63,17 @@ export const ITEMS = [
   { slot: 'paint', id: 'p_ham', name: 'Ham alüminyum', price: 1500, color: '#c3c7ca', metal: true },
   { slot: 'paint', id: 'p_altin', name: 'Altın', price: 5000, color: '#d9a520', metal: true, level: 8 },
 
-  // stop: fren gücü; style 'mech' tek disk telli, 'hyd2' 2 piston, 'hyd4' 4 piston; rotor çapı (m)
-  { slot: 'brakes', id: 'br_tel', name: 'Telli disk', price: 0, desc: 'Durur. Er ya da geç.', stop: 40, style: 'mech', rotor: 0.16, color: '#4a4d50' },
-  { slot: 'brakes', id: 'br_h2', name: 'Lodos 2 piston', price: 1800, desc: 'Hidrolik. Tek parmak yeter.', stop: 65, style: 'hyd2', rotor: 0.18, color: '#22252a' },
-  { slot: 'brakes', id: 'br_h4', name: 'Lodos 4 piston', price: 4800, desc: 'Uzun inişlerde ısınmaz.', stop: 85, style: 'hyd4', rotor: 0.203, color: '#c7922e', level: 4 },
-  { slot: 'brakes', id: 'br_pro', name: 'Karayel Pro', price: 9500, desc: 'Yarış freni. 220 mm rotor, dibine kadar fren.', stop: 100, style: 'hyd4', rotor: 0.22, color: '#c9352b', level: 7 },
+  // kisa: bisikletin ölçü satırındaki adı. stop: fren gücü; style 'mech' tek disk telli, 'hyd2' 2 piston, 'hyd4' 4 piston; rotor çapı (m)
+  { slot: 'brakes', id: 'br_tel', name: 'Telli disk', kisa: 'Telli', price: 0, desc: 'Durur. Er ya da geç.', stop: 40, style: 'mech', rotor: 0.16, color: '#4a4d50' },
+  { slot: 'brakes', id: 'br_h2', name: 'Lodos 2 piston', kisa: '2 piston', price: 1800, desc: 'Hidrolik. Tek parmak yeter.', stop: 65, style: 'hyd2', rotor: 0.18, color: '#22252a' },
+  { slot: 'brakes', id: 'br_h4', name: 'Lodos 4 piston', kisa: '4 piston', price: 4800, desc: 'Uzun inişlerde ısınmaz.', stop: 85, style: 'hyd4', rotor: 0.203, color: '#c7922e', level: 4 },
+  { slot: 'brakes', id: 'br_pro', name: 'Karayel Pro', kisa: 'Yarış', price: 9500, desc: 'Yarış freni. 220 mm rotor, dibine kadar fren.', stop: 100, style: 'hyd4', rotor: 0.22, color: '#c9352b', level: 7 },
 
-  { slot: 'tires', id: 'ti_std', name: 'Şehir dişlisi', price: 0, desc: 'Asfaltta hızlı, toprakta kaygan.', grip: 50, roll: 70, knob: 0.35, wall: '#1a1a1a' },
-  { slot: 'tires', id: 'ti_kaldirim', name: 'Kaldırım 2.3', price: 900, desc: 'Sık dişli, krem yanaklı. Betonda uçar, çamurda ağlar.', grip: 58, roll: 80, knob: 0.2, wall: '#c79a62' },
-  { slot: 'tires', id: 'ti_dirt', name: 'Sırt 2.4', price: 1200, desc: 'Her zemine uyar.', grip: 68, roll: 62, knob: 0.65, wall: '#1a1a1a' },
-  { slot: 'tires', id: 'ti_dh', name: 'Pençe DH 2.5', price: 3200, desc: 'Toprağı ısırır.', grip: 90, roll: 52, knob: 1, wall: '#1a1a1a', level: 3 },
-  { slot: 'tires', id: 'ti_tan', name: 'Pençe Tan 2.5', price: 4000, desc: 'Krem yanaklı, yumuşak hamur.', grip: 95, roll: 56, knob: 1, wall: '#b98a55', level: 5 },
+  { slot: 'tires', id: 'ti_std', name: 'Şehir dişlisi', kisa: 'Şehir', price: 0, desc: 'Asfaltta hızlı, toprakta kaygan.', grip: 50, roll: 70, knob: 0.35, wall: '#1a1a1a' },
+  { slot: 'tires', id: 'ti_kaldirim', name: 'Kaldırım 2.3', kisa: 'Sokak 2.3', price: 900, desc: 'Sık dişli, krem yanaklı. Betonda uçar, çamurda ağlar.', grip: 58, roll: 80, knob: 0.2, wall: '#c79a62' },
+  { slot: 'tires', id: 'ti_dirt', name: 'Sırt 2.4', kisa: 'Dağ 2.4', price: 1200, desc: 'Her zemine uyar.', grip: 68, roll: 62, knob: 0.65, wall: '#1a1a1a' },
+  { slot: 'tires', id: 'ti_dh', name: 'Pençe DH 2.5', kisa: 'DH 2.5', price: 3200, desc: 'Toprağı ısırır.', grip: 90, roll: 52, knob: 1, wall: '#1a1a1a', level: 3 },
+  { slot: 'tires', id: 'ti_tan', name: 'Pençe Tan 2.5', kisa: 'DH 2.5', price: 4000, desc: 'Krem yanaklı, yumuşak hamur.', grip: 95, roll: 56, knob: 1, wall: '#b98a55', level: 5 },
 
   { slot: 'rims', id: 'ri_siyah', name: 'Siyah jant', price: 0, color: '#1b1c1e' },
   { slot: 'rims', id: 'ri_gumus', name: 'Gümüş jant', price: 600, color: '#c9ccd0' },
@@ -160,6 +165,11 @@ export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 export const DEFAULT_LOADOUT = { bike: 'marti', paint: 'p_orj', brakes: 'br_tel', tires: 'ti_std', rims: 'ri_siyah', helmet: 'he_bere', goggles: 'go_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_kot', gloves: 'gl_yok', shoes: 'sh_spor' };
 /** Vitrin ve test için tam donanım. */
 export const PRO_LOADOUT = { bike: 'kartal', paint: 'p_orj', brakes: 'br_h4', tires: 'ti_tan', rims: 'ri_siyah', helmet: 'he_dh', goggles: 'go_mavi', armor: 'ar_gogus', pads: 'pa_sert', jersey: 'je_korfez', pants: 'pt_dh', gloves: 'gl_kor', shoes: 'sh_dh' };
+
+/** l donanımında bisiklet id olunca takılacaklar: fabrika parçası, takılı olandan iyiyse (pahalıysa) bisikletle birlikte gelir. */
+export function withBike(l, id) {
+  const r = { ...l, bike: id }; for (const p of byId[id]?.kit || []) { const s = byId[p].slot; if (byId[p].price > (byId[l[s]]?.price || 0)) r[s] = p; } return r;
+}
 
 /** Kuşanılanlardan sürüş istatistikleri (0..100). Fizik ve dükkân çubukları bunu kullanır. */
 export function deriveStats(l) {

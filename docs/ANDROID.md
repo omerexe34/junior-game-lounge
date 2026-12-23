@@ -51,12 +51,13 @@ Bu bölümün bilgisi Aralık 2026'da Google'ın sayfalarından denetlendi. Kura
 ### Adım adım
 1. [Play Console](https://play.google.com/console)'da hesabını aç ve kimliğini doğrula.
 2. Bilgisayarına [Android Studio](https://developer.android.com/studio)'yu kur (2026.2.2 ya da daha yenisi). Projenin tamamını indir, Android Studio'da **Open** deyip içindeki `android` klasörünü seç. İlk açılışta eksik parçaları kendisi indirir.
-3. **Build > Generate Signed App Bundle or APK** yolunu aç, **Android App Bundle**'ı seç, **Create new** ile anahtarını oluştur. Anahtar dosyasını ve parolasını iki ayrı yerde sakla, kimseye verme.
-4. **release** seçip bitir. Çıkan `app-release.aab` mağazaya yüklenecek dosyadır.
-5. Play Console'da **Uygulama oluştur**: ad Junior Freeride, dil Türkçe, tür Oyun, ücretsiz.
-6. Mağaza sayfasını doldur. Metinlerin hepsi `android/store/metinler.txt` dosyasında, görseller aynı klasörde hazır.
-7. **Uygulama içeriği** formlarını aşağıdaki tabloyla yanıtla.
-8. Önce **Kapalı test** kanalına yükle, denemeyi tamamla, sonra yayın izni iste.
+3. Oyunun koduna dokunduysan önce depo kökünde `npm install` ve `npm run build` çalıştır: Android Studio kökteki `index.html` dosyasını paketler, onu kendisi üretmez. (Dokunmadıysan depodaki dosya günceldir. Eski kaldıysa derleme durur ve bunu söyler.)
+4. **Build > Generate Signed App Bundle or APK** yolunu aç, **Android App Bundle**'ı seç, **Create new** ile anahtarını oluştur. Anahtar dosyasını ve parolasını iki ayrı yerde sakla, kimseye verme.
+5. **release** seçip bitir. Çıkan `app-release.aab` mağazaya yüklenecek dosyadır.
+6. Play Console'da **Uygulama oluştur**: ad Junior Freeride, dil Türkçe, tür Oyun, ücretsiz.
+7. Mağaza sayfasını doldur. Metinlerin hepsi `android/store/metinler.txt` dosyasında, görseller aynı klasörde hazır.
+8. **Uygulama içeriği** formlarını aşağıdaki tabloyla yanıtla.
+9. Önce **Kapalı test** kanalına yükle, denemeyi tamamla, sonra yayın izni iste.
 
 ### Formların yanıtları
 

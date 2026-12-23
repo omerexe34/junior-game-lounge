@@ -1,4 +1,4 @@
-import { SLOTS, ITEMS, byId, deriveStats } from '../data/catalog.js';
+import { SLOTS, ITEMS, byId, deriveStats, withBike } from '../data/catalog.js';
 import { h, icon, text, cls, tl, num, replay, reduced } from './dom.js';
 import { thumb, warmThumbs } from './thumbs.js';
 
@@ -22,12 +22,12 @@ export const bikeClass = b => CLASSES.find(c => c[2].test(b.type || '')) || CLAS
 const comma = v => String(v).replace('.', ','), mm = v => Math.round(v * 1000) + ' mm';
 /** Lastik dahil yarıçaptan (m) jant boyu. */
 const inch = r => (r < 0.318 ? '24' : r < 0.342 ? '26' : r < 0.3585 ? '27,5' : '29');
-/** Bisikletin gerçek ölçüleri: [ad, değer]. Arka teker küçükse (wheelRr) ikisi de yazılır: 29/27,5". */
-export function specs({ geo: G }) {
+/** Bisikletin gerçek ölçüleri ve fabrika donanımı: [ad, değer]. Arka teker küçükse (wheelRr) ikisi de yazılır: 29/27,5". */
+export function specs({ geo: G, kit = [] }) {
   const front = inch(G.wheelR), rear = inch(G.wheelRr || G.wheelR), wheels = front === rear ? front : front + '/' + rear;
   return [
     ['Ön', mm(G.travelF)], ['Arka', G.shock && G.travelR ? mm(G.travelR) : 'Yok'], ['Teker', wheels + '"'], ['Kafa açısı', comma(G.hta) + '°'],
-    ['Maşa', G.fork === 'dual' ? 'Çift taç' : 'Tek taç'],
+    ...(kit.length ? [['Fren', byId[kit[0]].kisa], ['Lastik', byId[kit[1]].kisa]] : [['Maşa', G.fork === 'dual' ? 'Çift taç' : 'Tek taç']]),
   ];
 }
 
@@ -47,7 +47,7 @@ export function createShop(ctx, name) {
   const el = h('section.screen.shop', { role: 'dialog', 'aria-label': title }, stage, panel);
   const short = matchMedia('(max-height: 480px)'); // yatay telefon: satın alma düğmeleri bisikletin altına iner, kartlara yer açılır
 
-  const preview = () => { const l = { ...L() }; if (sel) l[slot] = sel; return l; };
+  const preview = () => (slot === 'bike' && sel && !store().owned(sel) ? withBike(L(), sel) : { ...L(), ...(sel && { [slot]: sel }) }); // satın alınmamış bisiklet fabrika donanımıyla görünür
   const chosen = () => cards.querySelector('[aria-selected=true]');
   /** Seçili kartı görünür kılar; yalnız kart şeridi kayar. */
   function reveal(smooth) { chosen()?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: smooth && !reduced() ? 'smooth' : 'auto' }); }

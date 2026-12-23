@@ -177,6 +177,8 @@ const PARTS = {
     await sound('running', 'sürüşte ses çalışır');
     await a.ev(() => { JFHost.pause(); JFHost.sound(false); });
     await sound('suspended', 'telefon çaldı: ses susar'); check(await a.screen() === 'pause', 'telefon çaldı: oyun molada');
+    await a.page.mouse.click(8, 200); await a.page.touchscreen?.tap(8, 200).catch(() => {}); await sound('suspended', 'görüşme sürerken ekrana dokunmak sesi açmaz');
+    await hide(true); await hide(false); await sound('suspended', 'görüşme sürerken oyuna dönmek sesi açmaz');
     await a.ev(() => JFHost.sound(true)); await sound('running', 'görüşme bitti: ses geri geldi');
     await hide(true); await sound('suspended', 'arka planda ses durur');
     await a.ev(() => JFHost.sound(true)); await sound('suspended', 'arka plandayken ses açılmaz');
@@ -189,6 +191,7 @@ const PARTS = {
     await a.booted(); await a.play();
     await a.ev(() => { __game.store.money(4321, 'deneme'); JFHost.pause(); });
     const want = await money();
+    await a.ev(() => { __game.store.money(5, 'deneme'); __game.native.exit(); }); check(JSON.parse(await a.ev(() => JFNative.load())).money === want + 5, 'Çık: son kazanılan da kaydedilir'); await a.ev(() => { __game.store.money(-5, 'deneme'); JFHost.pause(); });
     check(await a.screen() === 'pause', 'uygulama arkaya geçince mola');
     check(JSON.parse(await a.ev(() => JFNative.load())).money === want, 'yedek güncel');
     check(await a.ev(key => JFNative.saved() === localStorage.getItem(key + '.an'), KEY), 'damgalar eşit');

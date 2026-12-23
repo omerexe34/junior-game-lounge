@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { createBus } from '../src/core/events.js';
-import { ITEMS, DEFAULT_LOADOUT } from '../src/data/catalog.js';
+import { ITEMS, byId, DEFAULT_LOADOUT } from '../src/data/catalog.js';
 import { createStore, repairSave, levelForXp, xpForLevel, lira, statRows, SAVE_KEY } from '../src/game/store.js';
 const mem = (init = {}) => { const m = { ...init }; return { m, writes: 0, getItem: k => (k in m ? m[k] : null), setItem(k, v) { this.writes++; m[k] = String(v); }, removeItem(k) { delete m[k]; } }; };
 const mk = o => { const bus = createBus(), ev = []; for (const t of ['money', 'level', 'buy', 'equip', 'setting', 'reset']) bus.on(t, d => ev.push([t, d])); return { ev, s: createStore(bus, o) }; };
@@ -18,8 +18,15 @@ test('bozuk kayıt: oyun açılır, eski metin yedeklenir', () => { for (const b
 test('eksik ve sahte alanlar onarılır, silinmiş ürünler temizlenir', () => {
   const d = repairSave({ money: 'çok', xp: 5200, level: 99, owned: ['keci', 'eski_bisiklet', 3, 'keci', '__proto__'], loadout: { bike: 'keci', helmet: 'he_dh', brakes: 'keci', tires: 'yok' }, done: { a: 2, b: 'x', c: null }, best: [], found: [1, 1, -2, 2.5, 'a', 7], ghosts: { r: { o: [0, 0, 0], d: 'AAAA' }, k: 5 }, stats: { dist: -5, air: 2, combo: null }, settings: { sound: 9, invert: true, quality: 'low', hour: NaN, x: {} } });
   assert.equal(d.money, 1500); assert.equal(d.level, 5); assert.ok(d.owned.includes('keci') && d.owned.includes('marti') && !d.owned.includes('eski_bisiklet')); assert.equal(new Set(d.owned).size, d.owned.length);
-  assert.deepEqual([d.loadout.bike, d.loadout.helmet, d.loadout.brakes, d.loadout.tires], ['keci', 'he_bere', 'br_tel', 'ti_std']); assert.deepEqual(d.done, { a: 2 }); assert.deepEqual(d.found, [1, 7]); assert.deepEqual(Object.keys(d.ghosts), ['r']); assert.equal(d.stats.dist, 0); assert.equal(d.stats.air, 2); assert.equal(d.stats.combo, 0);
+  assert.deepEqual([d.loadout.bike, d.loadout.helmet, d.loadout.brakes, d.loadout.tires], ['keci', 'he_bere', 'br_h2', 'ti_kaldirim'], 'bozuk parçanın yerine bisikletin kendi donanımı'); assert.deepEqual(d.done, { a: 2 }); assert.deepEqual(d.found, [1, 7]); assert.deepEqual(Object.keys(d.ghosts), ['r']); assert.equal(d.stats.dist, 0); assert.equal(d.stats.air, 2); assert.equal(d.stats.combo, 0);
   assert.deepEqual([d.settings.sound, d.settings.invert, d.settings.quality, d.settings.hour, 'x' in d.settings], [1, true, 'low', 17, false]);
+});
+test('bisiklet fabrika donanımıyla gelir: parçalar dolaba girer, takılı olandan iyiyse takılır', () => {
+  for (const b of ITEMS.filter(i => i.slot === 'bike')) { assert.deepEqual(b.kit.map(p => byId[p].slot), ['brakes', 'tires'], b.id); assert.ok(b.kit.reduce((a, p) => a + byId[p].price, 0) < Math.max(1, b.price * 0.5), b.id + ' donanımı bisikletin yarısından pahalı'); }
+  const { s } = mk({ storage: null }); s.money(200000); s.xp(1e5); assert.ok(s.buy('kartal').ok); assert.ok(s.owned('br_h4') && s.owned('ti_dh')); assert.deepEqual([s.data.loadout.brakes, s.data.loadout.tires], ['br_h4', 'ti_dh']); assert.equal(s.canBuy('br_h4').code, 'owned');
+  s.buy('ti_tan'); s.equip('ti_tan'); s.buy('taklaci'); assert.equal(s.data.loadout.tires, 'ti_tan', 'daha iyi lastik sökülmez'); assert.ok(s.owned('ti_kaldirim'));
+  s.equip('ti_std'); const again = repairSave(JSON.parse(JSON.stringify(s.data))); assert.equal(again.loadout.tires, 'ti_std', 'oyuncunun seçimi her açılışta ezilmez');
+  const old = repairSave({ owned: ['firtina'], loadout: { bike: 'firtina', brakes: 'br_tel', tires: 'ti_std' } }); assert.deepEqual([old.loadout.brakes, old.loadout.tires], ['br_h4', 'ti_dh'], 'eski kayıttaki bisiklet donanımını alır'); assert.ok(old.owned.includes('ti_dh'));
 });
 test('depolama hata verirse bellekte sürer; kota dolunca hayaletler feda edilir', () => {
   const err = { getItem() { throw Error('yasak'); }, setItem() { throw Error('yasak'); }, removeItem() {} }, { s } = mk({ storage: err }); s.money(100); assert.equal(s.data.money, 1600); assert.equal(s.save(), false);

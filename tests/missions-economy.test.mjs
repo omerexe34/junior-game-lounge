@@ -54,7 +54,7 @@ function simulate(tempo = 1, hours = 14) {
     if (every(20)) pay('teslimat', 400, 55);
     if (every(4.5) && simit < 40) pay('altın simit', E.simitPay(++simit, 40), E.SIMIT_PAY.xp);
     if (every(min < 60 ? 5 : 25) && stone < stones.length - 2) pay('kilometre taşı', stones[stone++], 60);
-    while (PLAN.length > Object.keys(at).length) { const id = PLAN[Object.keys(at).length]; if (!s.buy(id).ok) break; at[id] = min; }
+    while (PLAN.length > Object.keys(at).length) { const id = PLAN[Object.keys(at).length]; if (!s.owned(id) && !s.buy(id).ok) break; at[id] = min; } // bisikletle gelen parça ayrıca alınmaz
   }
   return { at, lv, src, data: s.data };
 }

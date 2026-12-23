@@ -7,7 +7,7 @@ import { sat } from './core/math.js';
 import { createNative } from './core/native.js';
 import { drain, keepPrograms, prewarm } from './core/prewarm.js';
 import { TOUCH, createGpuProbe, createPacer, judge, pickQuality } from './core/quality.js';
-import { byId, deriveStats, PRO_LOADOUT } from './data/catalog.js';
+import { byId, deriveStats, withBike, PRO_LOADOUT } from './data/catalog.js';
 import { createWorld } from './world/index.js';
 import { prepareTextures } from './world/materials.js';
 import { createLife } from './world/life.js';
@@ -68,7 +68,7 @@ async function boot() {
 
   // Oyuncu. Başlık ekranında aynı bisiklet ve fizik, tam donanımla sinema sürücüsünü oynatır (demo): olayları görev ve ödüllere ulaşmaz.
   // Deneme sürüşü (trial): dükkândaki bisiklet TRY_TIME saniye bedava sürülür.
-  let shown = store.data.loadout, demo = true, trial = null; const wear = () => (demo ? PRO_LOADOUT : trial ? { ...store.data.loadout, bike: trial.id, paint: 'p_orj' } : store.data.loadout);
+  let shown = store.data.loadout, demo = true, trial = null; const wear = () => (demo ? PRO_LOADOUT : trial ? { ...withBike(store.data.loadout, trial.id), paint: 'p_orj' } : store.data.loadout);
   const pbus = { on: bus.on, emit(k, d) { if (!demo) bus.emit(k, d); } };
   let stats = deriveStats(wear()); const ph = createPhysics({ ground, bus: pbus, stats: () => stats, geo: () => byId[wear().bike].geo, obstacles: life }), P = ph.player;
   const tricks = createTricks({ bus, player: P }), cam = createCamera({ camera, ground, input, reduced: REDUCED }), fx = createFx({ scene, renderer });
@@ -155,12 +155,14 @@ async function boot() {
   function resize() { renderer.setDrawingBufferSize(innerWidth, innerHeight, pacer.dpr); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); showroom?.resize(innerWidth, innerHeight); }
   let resizeT = 0; const refit = () => { pacer.refit(); resize(); }, later = () => { refit(); clearTimeout(resizeT); resizeT = setTimeout(refit, 260); }; // telefonda dönüşün ölçüsü gecikmeli gelir
   addEventListener('resize', later); addEventListener('orientationchange', later); visualViewport?.addEventListener('resize', later);
-  const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); } }); ui.native = native;
+  const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onSound: () => hush() }); ui.native = native;
   /** Android geri tuşu: açık ekranı kapatır, oyundaysa molaya alır; başlıkta false döner (kabuk uygulamayı küçültür). */
   function goBack() { if (ui.screen === 'title' || !ui.screen && !playing) return false; if (ui.screen) ui.back ? ui.back() : ui.close(); else ui.open('pause'); return true; }
   const pauseNow = () => { if (playing && !ui.screen) ui.open('pause'); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseNow(); learn(); store.save(); } }); addEventListener('gamepaddisconnected', pauseNow);
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; pauseNow(); bus.emit('toast', { text: 'Görüntü koptu', sub: 'Birazdan geri gelir; gelmezse sayfayı yenile', kind: 'bad' }); }); canvas.addEventListener('webglcontextrestored', () => { lost = false; refit(); world.env.rebake(); });
+  // Ekran kartı bağlamı koptu (telefon başka uygulamaya bellek açtı): çoğu kez kendi döner; dönmezse kayıt yazılır, sayfa baştan açılır
+  let lostT = 0; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; pauseNow(); store.save(); clearInterval(lostT); let left = 8; lostT = setInterval(() => { if (!document.hidden && --left <= 0) { clearInterval(lostT); location.reload(); } }, 1000); });
+  canvas.addEventListener('webglcontextrestored', () => { lost = false; clearInterval(lostT); refit(); world.env.rebake(); });
 
   const hud = { player: { x: 0, y: 0, z: 0, yaw: 0 }, combo: null, touch: TOUCH }; let lost = false;
   const roomScreens = { shop: 1, garage: 1 }; 
@@ -170,7 +172,7 @@ async function boot() {
     const inp = input.update(dt, P.airborne && playing); if (demo) input.lookX = input.lookY = 0;
     if (room) {
       if (!showroom && (roomWait++ || manualStep)) openRoom(); // önce ekran görünsün, oda bir kare sonra kurulur
-      ui.update(hud); audio.update(dt, { player: P, view, paused: true }); if (roomReady) { showroom.update(dt); showroom.render(); } return;
+      ui.update(hud); audio.update(dt, { player: P, view, paused: true }); if (roomReady) { showroom.update(dt); showroom.render(); keepPrograms(renderer); } return; // parça değişince atılan gölgelendirici yeniden derlenmesin
     }
     if (demo) { // başlık ekranı
       const d = dt * cinema.slow; ph.step(d, cinema.input()); const L = P.landInfo; if (L && L.airTime > 0.25) fx.burst(P.pos, P.mat, sat(L.impact / 14), P); cinema.update(dt); pose(d); fx.update(d, P, 1 - 0.75 * (world.env.nightFactor || 0)); rider.group.visible = true;

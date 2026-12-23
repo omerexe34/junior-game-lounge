@@ -1,4 +1,4 @@
-import { ITEMS, SLOTS, byId, DEFAULT_LOADOUT } from '../data/catalog.js';
+import { ITEMS, SLOTS, byId, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
 
 /**
  * Kalıcı oyuncu kaydı: para, seviye, dolap, istatistik, ayarlar.
@@ -41,6 +41,8 @@ export function repairSave(raw) {
   d.money = Math.round(num(raw.money, START_MONEY)); d.xp = Math.round(num(raw.xp)); d.level = levelForXp(d.xp);
   if (Array.isArray(raw.owned)) d.owned = [...new Set([...FREE, ...raw.owned.filter(id => typeof id === 'string' && Object.hasOwn(byId, id))])];
   if (isObj(raw.loadout)) for (const { id: slot } of SLOTS) { const id = raw.loadout[slot]; if (d.owned.includes(id) && byId[id].slot === slot) d.loadout[slot] = id; }
+  // Fabrika donanımından önceki kayıt: alınmış bisikletlerin parçaları bir kez verilir, binilende daha iyiyse takılır
+  const kits = d.owned.flatMap(id => byId[id].kit || []).filter(id => !d.owned.includes(id)); if (kits.length) { const l = withBike(d.loadout, d.loadout.bike); d.owned = [...new Set([...d.owned, ...kits])]; for (const s of ['brakes', 'tires']) if (kits.includes(l[s])) d.loadout[s] = l[s]; }
   d.done = nums(raw.done); d.best = nums(raw.best);
   if (Array.isArray(raw.found)) d.found = [...new Set(raw.found.filter(i => Number.isInteger(i) && i >= 0))];
   if (isObj(raw.ghosts)) for (const k of Object.keys(raw.ghosts)) { const g = raw.ghosts[k]; if (isObj(g) && Array.isArray(g.o) && typeof g.d === 'string') d.ghosts[k] = g; }
@@ -86,9 +88,10 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
     if (it.price > data.money) return { ok: false, code: 'money', reason: `${lira(it.price - data.money)} eksik` };
     return { ok: true, code: 'ok', reason: '' };
   }
+  /** Bisiklet fabrika donanımıyla gelir; takılı olandan iyi parçaları hemen takılır (withBike). */
   function buy(id) {
     const r = canBuy(id); if (!r.ok) return r;
-    const it = byId[id]; data.owned.push(id); data.stats.spent += it.price; money(-it.price, it.name); touch(); bus.emit('buy', { id }); return r;
+    const it = byId[id]; data.owned.push(id); data.stats.spent += it.price; if (it.kit) { const l = withBike(data.loadout, id); for (const p of it.kit) { if (!owned(p)) data.owned.push(p); if (l[byId[p].slot] === p) equip(p); } } money(-it.price, it.name); touch(); bus.emit('buy', { id }); return r;
   }
   /** Hediye: bedelsiz dolaba girer; o yuvada hâlâ başlangıç parçası varsa hemen takılır. Zaten varsa false. */
   function gift(id) {

@@ -55,6 +55,11 @@ abstract class GamePage extends DefaultTask {
     @PathSensitive(PathSensitivity.NONE)
     abstract RegularFileProperty getPage()
 
+    /** Oyunun kaynakları: sayfa bunlardan eskiyse uygulamaya eski oyun girerdi. */
+    @InputDirectory
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract DirectoryProperty getSources()
+
     @OutputDirectory
     abstract DirectoryProperty getOutput()
 
@@ -63,6 +68,11 @@ abstract class GamePage extends DefaultTask {
 
     @TaskAction
     void copyPage() {
+        long newest = 0
+        sources.get().asFile.eachFileRecurse { if (it.isFile()) newest = Math.max(newest, it.lastModified()) }
+        if (newest - page.get().asFile.lastModified() > 600000L) { // depo indirilirken dosyalar arasında oluşan birkaç dakikalık fark sayılmaz
+            throw new GradleException('index.html eski: src klasöründe ondan yeni dosya var. Depo kökünde "npm run build" çalıştır, sonra yeniden dene.')
+        }
         files.sync {
             from(page)
             into(output.dir('www'))
@@ -73,7 +83,8 @@ abstract class GamePage extends DefaultTask {
 androidComponents {
     onVariants(selector().all()) { variant ->
         def task = tasks.register("${variant.name}GamePage", GamePage) {
-            page = layout.projectDirectory.file('../../index.html') // yoksa önce depo kökünde: npm run build
+            page = layout.projectDirectory.file('../../index.html') // yoksa ya da eskiyse önce depo kökünde: npm run build
+            sources = layout.projectDirectory.dir('../../src')
         }
         variant.sources.assets.addGeneratedSourceDirectory(task) { it.output }
     }

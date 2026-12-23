@@ -46,7 +46,7 @@ function shoes() { // önde sol tekin dış yanı, arkada sağ tek hafif dönük
 }
 const has = (...s) => (slot, name) => s.includes(slot) && !/^corap/.test(name);
 const SHOT = {
-  bike: i => bikeShot({ ...DEFAULT_LOADOUT, bike: i.id, paint: 'p_orj', brakes: i.level > 3 ? 'br_h4' : 'br_h2', tires: i.price > 12000 ? 'ti_dh' : 'ti_dirt', rims: 'ri_siyah' }, [-1, 0.10, 0.30]),
+  bike: i => bikeShot({ ...DEFAULT_LOADOUT, bike: i.id, paint: 'p_orj', brakes: i.kit[0], tires: i.kit[1], rims: 'ri_siyah' }, [-1, 0.10, 0.30]),
   paint: i => bikeShot({ bike: HERO, paint: i.id }, [-1, 0.10, 0.22], { bones: FRAME }),
   brakes: i => bikeShot({ bike: HERO, brakes: i.id, rims: 'ri_siyah' }, [1, 0.16, -0.30], { bones: ['wheelF', 'lowers', 'steer'], circle: b => ({ at: b.points.axleF.clone().add(V(0.05, 0.03, -0.045)), r: 0.150 }) }),
   tires: i => bikeShot({ bike: HERO, tires: i.id, rims: 'ri_siyah' }, [0.72, 0.20, 0.70], { bones: ['wheelF'] }),

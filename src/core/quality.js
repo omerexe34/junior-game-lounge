@@ -52,11 +52,15 @@ export function createRefreshMeter(guess = 1000 / 60) {
       for (let i = 0; i < m; i++) { const v = ring[i]; let j = i - 1; while (j >= 0 && tmp[j] > v) { tmp[j + 1] = tmp[j]; j--; } tmp[j + 1] = v; }
       // alt yüzdelik en kısa aralıkların kümesini bulur; titreme kümenin ortalamasında söner
       const low = tmp[Math.floor(m * 0.14)]; let sum = 0, near = 0; for (let i = 0; i < m; i++) if (tmp[i] > low * 0.7 && tmp[i] < low * 1.45) { sum += tmp[i]; near++; }
-      const q = sum / near; let p = 0; for (let i = 0; i < RATES.length && !p; i++) { const c = 1000 / RATES[i]; if (c < q * 1.05 && fits(c) > 0.9 && ones > 0.3) p = c; }
-      if (!p && q < 1000 / 46 && fits(q) > 0.9) p = q; if (!p) return; // ölçü gürültülü ya da ekran hiç yetişilemiyor: bilinen değer kalsın
+      const q = sum / near; let p = 0; for (let i = 0; i < RATES.length && !p; i++) { const c = 1000 / RATES[i], k = q / c; if (k > 0.95 && Math.abs(k / Math.round(k) - 1) < 0.035 && fits(c) > 0.9 && ones > 0.3) p = c; } // k: ortalama tam kat olmalı (90 Hz'de hep iki tazeleme süren kare 48 Hz ekran değildir)
+      if (!p && q < 1000 / 46 && fits(q) > 0.9 && !(M.known && fits(M.period) > 0.9)) p = q;
+      // tek tazelemelik aralık hiç yok (her kare iki tazeleme sürüyor) ve bilinen hız da açıklamıyor: katları tutan en yavaş hız
+      if (!p && fits(M.period) < 0.5) for (let i = 0; i < RATES.length && !p; i++) { const k = q * RATES[i] / 1000; if (k > 1.5 && Math.abs(k / Math.round(k) - 1) < 0.015 && fits(1000 / RATES[i]) > 0.9) p = 1000 / RATES[i]; }
+      if (!p) return; // ölçü gürültülü ya da ekran hiç yetişilemiyor: bilinen değer kalsın
       if (Math.abs(p / M.period - 1) < 0.02) { M.known = true; hold = 0; return; }
       if (Math.abs(p / cand - 1) < 0.02) hold++; else { cand = p; hold = 1; }
-      if (!M.known || hold >= (p > M.period ? 6 : 2)) { M.period = p; M.known = true; hold = 0; }
+      const twice = p / M.period, even = twice > 1.5 && Math.abs(twice - Math.round(twice)) < 0.03; // tam katı: ekran yavaşlamamış, kareler yetişmiyor olabilir; uzun beklenir
+      if (!M.known || hold >= (p < M.period ? 2 : even ? 40 : 6)) { M.period = p; M.known = true; hold = 0; }
     },
   };
   return M;
@@ -90,7 +94,7 @@ export function createPacer({
   let hz = 60, gears = gearsFor(hz, mode), gear = 0, res = 0, det = 2, step = gears[0];
   let lastCb = 0, last = 0, drift = 0, t0 = 0, hush = 2500, fresh = false; // hush: değerlendirme dışı süre (ms)
   let frames = 0, span = 0, late = 0, cpu = 0, cpuLate = 0; // o anki ölçü penceresi
-  let bad = 0, calm = 0, wait = 1, trial = null, check = null, fillHelps = true, fillAge = 0, latency = 0, seen = 0, tick = 0, quietAge = 1e9, cpuShare = 0;
+  let bad = 0, calm = 0, wait = 1, trial = null, check = null, fillHelps = true, fillAge = 0, latency = 0, seen = 0, tick = 0, quietAge = 1e9, cpuShare = 0, luxe = 0; // luxe: 90 kareden kaç kez geri dönüldü
   const T = () => meter.period, E = () => step * meter.period, dprAt = r => Math.max(low, full * SCALE[r]);
   const finer = r => r < SCALE.length - 1 && dprAt(r + 1) < dprAt(r) * 0.98; // tabana varıldıysa alt basamak yoktur
   const wipe = () => { frames = span = late = cpu = cpuLate = 0; }, calmDown = () => { trial = check = null; bad = calm = 0; wait = 1; };
@@ -109,7 +113,7 @@ export function createPacer({
       if (since < (step - 0.4) * P) return 0; last = t; t0 = now();
       // oyuna tam tazeleme katı verilir (küçük oynamalar hareketi titretmesin); aradaki fark azar azar ödenir, saat doğru kalır
       const n = Math.max(1, Math.round(since / P)), snap = n * P; drift += since - snap;
-      const pay = Math.max(-0.04 * P, Math.min(0.04 * P, drift * 0.2)); drift -= pay; S.raw = since / 1000;
+      const lim = 0.04 * P + Math.max(0, Math.abs(drift) - 2 * P), pay = Math.max(-lim, Math.min(lim, drift * 0.2 + Math.sign(drift) * (lim - 0.04 * P))); drift -= pay; S.raw = since / 1000;
       hush -= since; fresh = hush <= 0 && n > step; if (hush <= 0) { frames++; span += since; if (fresh) late++; }
       return Math.min(MAX_DT, (snap + pay) / 1000);
     },
@@ -158,16 +162,16 @@ export function createPacer({
   function lighten(kind, mean, far) {
     const from = { gear, res, det }; let s = lighter(from, kind); if (!s) return false;
     if (far && s.gear === gear) s = lighter(s, kind) || s; // çok uzaksa basamaklar ikişer inilir
-    check = s.res > res && s.gear === gear ? { res, mean } : null; put(s); return true;
+    check = s.res > res && s.gear === gear ? { res, mean } : null; if (s.gear > gear && hz / gears[gear] > 75) luxe++; put(s); return true;
   }
 
   /** Bir basamak iyi durum: önce netlik ve ayrıntı, en son kare hızı. Ekran kartı ölçülebiliyorsa yer olduğundan emin olunur. */
   function richer() {
-    const load = seen > 2 ? latency / E() : null, patient = calm > 90000 * wait; // düşük yükte kart yavaşlar, ölçü yanıltır: çok sakinse yine dene
+    const load = seen > 2 ? latency / E() : null, lux = gear && hz / gears[gear - 1] > 75, patient = calm > (lux ? 3e5 : 90000) * wait; // düşük yükte kart yavaşlar, ölçü yanıltır: çok sakinse yine dene (90 kare için seyrek)
     const room = k => patient || load === null || load * k < 0.72, work = r => (dprAt(r) / dprAt(res)) ** 2 * 0.8 + 0.2;
     if (gear && calm > 24000 * wait) {
-      const ratio = gears[gear] / gears[gear - 1], fancy = hz / gears[gear - 1] > 75; let r = fancy ? 1 : SCALE.length - 1; while (r > 0 && !finer(r - 1)) r--;
-      if ((res <= 1 || load !== null) && (!fancy || det === 2) && room(work(r) * ratio) && cpuShare * ratio < 0.6) return { gear: gear - 1, res: r, det: fancy ? 2 : 0 };
+      const ratio = gears[gear] / gears[gear - 1], fancy = lux; let r = fancy ? 1 : SCALE.length - 1; while (r > 0 && !finer(r - 1)) r--;
+      if ((res <= 1 || load !== null) && (!fancy || (det === 2 && calm > 24000 * wait * (1 + 2 * luxe))) && room(work(r) * ratio) && cpuShare * ratio < 0.6) return { gear: gear - 1, res: r, det: fancy ? 2 : 0 };
     }
     if (calm < 11000 * wait) return null;
     if (res && res >= 2 - det && room(work(res - 1))) return { gear, res: res - 1, det };
@@ -183,7 +187,7 @@ export function createPacer({
   function review() {
     const k = late / frames, mean = span / frames, slow = cpu / frames / E(), kind = slow > 0.75 || (late > 2 && cpuLate > late * 0.5) ? 'cpu' : 'gpu', was = span;
     cpuShare = cpuShare ? cpuShare * 0.6 + slow * 0.4 : slow; S.fps = 1000 / mean; wipe(); quietAge += was; fillAge += was; if (fillAge > 90000) fillHelps = true;
-    tally.time += was / 1000; if (gear || res > 1 || (res && !det)) tally.weak += was / 1000;
+    tally.time += was / 1000; if (S.target < 42 || res > 1 || (res && !det)) tally.weak += was / 1000;
     else if (!res && det === 2 && k < 0.03 && cpuShare < 0.4 && seen > 2 && latency < E() * 0.5) tally.strong += was / 1000;
 
     // tek tük kaçırma olağandır; ama her pencerede yineleniyorsa (saniyede 1-2 titreme) o da birikir

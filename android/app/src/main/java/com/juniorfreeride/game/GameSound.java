@@ -33,8 +33,9 @@ final class GameSound implements AudioManager.OnAudioFocusChangeListener {
     /** Uygulama öne geldi. Oyunun kendi sesi bu anda kapalıdır, duyulan müzik başkasınındır. */
     void start() {
         if (SystemClock.elapsedRealtime() - stoppedAt >= FADE_MS) otherMusic = audio.isMusicActive();
-        if (!focused && !otherMusic && !ask()) { silence(true); return; } // telefon görüşmesi sürüyor
-        silence(false);
+        boolean call = !focused && !otherMusic && !ask(); // telefon görüşmesi sürüyor
+        silenced = !call; // sayfa bu arada yeniden açılmış olabilir: durum her öne gelişte yeniden bildirilir
+        silence(call);
     }
 
     /** Oyuncu sürüşe döndü: ses bu arada susturulduysa geri aç. */
