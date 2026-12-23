@@ -88,6 +88,9 @@ Bütün parçalar hem çizer hem çarpışma ekler. `y` taban yüksekliği. Dön
 Dokunmatik kontrol DOM'u arayüzündür ve `input.touch = {steer:-1..1, pitch:-1..1, pedal, brake, jump, trick:null|id}` alanına yazar; anlık eylemler `input.press('interact'|'dismount'|'respawn'|'marker'|'goto'|'camera'|'map'|'pause'|'bell')`.
 ### `ui/showroom.js`: `createShowroom({renderer, quality})`
 `{ setLoadout(l), focus(slot), drag(dx,dy), zoom(d), update(dt), render(), resize(w,h), setInset({left,right,top,bottom}) }`: dükkân/garaj arka planı; bisiklet ve sürücü döner platformda.
+- Oda geri çekilir, ürün öne çıkar: arka duvar koyu, soluk ve maviye çalar; ışık önden ılık bir ana spot, arkadan iki soğuk kenar ışığıdır. Odanın kendi ışığı (bisikletin ardındaki havuz, iki lamba, kararan köşeler) `showroom-set.js` `bake` ile köşe rengine işlenir, gerçek ışık harcanmaz.
+- Yere basma: her tekerin ve ayağın altında iki katman gölge vardır (geniş yumuşak + dar koyu). Dar olanın resmi ortada düzdür, yoksa koyu yeri lastiğin altında kalır ve görünmez.
+- Yeni eşya rengi seçerken bak: ürünle aynı parlaklıkta ya da aynı doygunlukta hiçbir şey arkada durmamalı.
 
 ## `audio/audio.js`: `createAudio(bus)`
 `{ unlock(), update(dt,{player,view,paused}), setVolume(k,v), play(name) }`. Tamamı WebAudio sentezi; örnekler açılışta ayrı işçide üretilir.
@@ -132,6 +135,8 @@ Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve a
 ## Gece
 `environment.js` `setLamps` sokak lambalarını kuşbakışı bir dokuya yazar (R güç, G yükseklik). Dünya, kit ve canlılar bunu kendi okur. Sürücü ve bisiklet için harita işlemcide bir kez okunur (`env.lampAt`), yön ve güç `models/lamp-light.js` ile malzemeye verilir; güç yalnız dünya çizilirken açıktır, dükkân odası lambasız kalır.
 
+Aynı dosya oyuncunun gündüz ışığını da verir (`HERO`): kamera arkada, güneş çoğu kez öndedir; yukarıdan ılık bir dolgu ve gök renginde ince bir kenar ışığı sırtı düz leke olmaktan çıkarır. Gece (`env.nightFactor`) söner. Değer 0 iken de gölgelendirici aynıdır, `core/prewarm.js` hepsini açılışta derler. Vernik katmanı olmayan düşük ayarda verniğin parıltısını `COAT_LIGHT` ekler: yalnız vernikli piksellerde bir çevre okuması.
+
 Hava kararınca bisikletin lambaları kendiliğinden yanar (`models/headlamp.js`): gidonda beyaz far, sele borusunda kırmızı arka lamba. Farın ışığı `env.setBeam(yer, yön, güç)` ile bütün malzemelere gider (`lite-glsl.js` `GLSL_BEAM`: geniş yaygın koni ve parlak orta; telefonda `uPk`, hazır malzemelerde `SHARED.uBeam`). Yalnız gece dalında hesaplanır, gündüz piksel maliyeti yoktur.
 
 ## Kolay sürüş (`game/assist*.js`, `game/guide*.js`)
@@ -157,12 +162,12 @@ Yeni bir merdiven, transfer ya da dağ yolu eklenince hatlar kendiliğinden tan�
 - Oyunun üstüne açılan ekranlarda (mola, harita, görevler, ayarlar) dünya uyur: sahne saniyede bir çizilir. Sahneyi menü ardındayken değiştiren kod `wake()` çağırmalıdır, yoksa değişiklik en geç bir saniye sonra görünür (`main.js` `frame`).
 - `ui/padlayout.js` düğmelerin yerini hesaplar (sağ/sol el, basit/klasik, çentik payı), `ui/hints.js` ilk kez çıkan düğmenin yanına resimli kart koyar. İkisi de öbür levhalara çarpmamalı: `node dev/ui-tour.mjs` çakışanı ve taşanı yazar.
 - Yer değiştirme isteği `bus.emit('goto', { stop } | { x, y, z, yaw })` ile gider, ışınlamayı `main.js` yapar.
-- `game/savecode.js` kaydı tek satırlık koda çevirir (`JF1.<base64>.<sağlama>`, hayalet ve ayarlar dışında). `store.adopt` okunanı süzer: bilinmeyen parça ya da bozuk sayı kayda giremez. Android'de `core/native.js` aynı kaydı kabuğa da yedekler.
+- `game/savecode.js` kaydı tek satırlık koda çevirir (`JF1.<base64>.<sağlama>`, hayalet ve ayarlar dışında). `store.adopt` okunanı süzer: bilinmeyen parça ya da bozuk sayı kayda giremez. Kaydın biçimi ya da bedava parçalar değişince `SAVE_VERSION` artar, `MIGRATE[n]` eskisini bir sonrakine taşır; para harcanarak seçilmiş hiçbir şeye dokunmaz. Android'de `core/native.js` aynı kaydı kabuğa da yedekler.
 
 ## Bütçe
 | kademe | çizim | üçgen | gölge |
 |---|---|---|---|
-| low | ≤ 80 | ≤ 140 bin | dünya gölgesi tek doku okuması, sürücünün altında yumuşak leke |
+| low | ≤ 80 | ≤ 140 bin | dünya gölgesi tek doku okuması, sürücünün altında yumuşak leke, iki tekerin değdiği yerde koyu birer leke |
 | mid | ≤ 120 | ≤ 260 bin | aynısı + sürücü ve bisiklet için küçük gölge haritası (inince ve düşünce sürücüyle gider, `view.fallen`; geride kalan bisikletin altına leke konur) |
 | high | ≤ 420 | ≤ 1 milyon | iki kademeli gölge haritası |
 
