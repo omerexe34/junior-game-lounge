@@ -95,9 +95,9 @@ const LAMP_VERTEX = `  if (uNight > .01) {
     }
   }`;
 
-/** Köşe rengi (karekök kodlu) + aFx (parlaklık, doku payı, gece ışıması, renk çarpanı 1..8). map: kasabalıların dokusu; dokusuzlar da aynı gölgelendiriciyi kullanır. Sis, dünya malzemeleriyle aynı ufuk rengidir. */
+/** Köşe rengi (karekök kodlu) + aFx (parlaklık, doku payı, gece ışıması, renk çarpanı 1..8). map: kasabalıların dokusu; dokusuzlar da aynı gölgelendiriciyi kullanır. Sis, dünya malzemeleriyle aynı ufuk rengidir. İki yüz de çizilir: kol ağzından, etek ve önlük altından bakınca kumaşın koyu içi görünür. */
 export function lifeMaterial(map = null) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map }); m.name = 'canli'; m.defines = { ...m.defines, JF_WORLD: '' };
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map, side: THREE.DoubleSide, shadowSide: THREE.BackSide }); m.name = 'canli'; m.defines = { ...m.defines, JF_WORLD: '' };
   m.onBeforeCompile = s => {
     for (const k of ['uHorizon', 'uGlow', 'uGlowK', 'uSunFlat', 'uNight', 'uLamps', 'uHeightBox', 'uBeam', 'uBeamD']) s.uniforms[k] = SHARED[k];
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aFx; varying vec4 vFx; varying vec3 vJfW, vLamp; uniform highp sampler2D uLamps; uniform highp vec4 uHeightBox; uniform float uNight; ${GLSL_BEAM_IN}`)
@@ -108,7 +108,8 @@ ${LAMP_VERTEX}`)
       .replace('#include <skinbase_vertex>', 'mat4 jfBone = getBoneMatrix( skinIndex.x ); if ( skinWeight.y > 0. ) jfBone = jfBone * skinWeight.x + getBoneMatrix( skinIndex.y ) * skinWeight.y;')
       .replace('#include <skinnormal_vertex>', 'objectNormal = mat3( jfBone ) * objectNormal;').replace('#include <skinning_vertex>', 'transformed = ( jfBone * vec4( transformed, 1. ) ).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFx; varying vec3 vJfW, vLamp; uniform float uNight;\n' + GLSL_HORIZON)
-      .replace('#include <map_fragment>', '#ifdef USE_MAP\n  diffuseColor.rgb *= mix(vec3(1.0), texture2D(map, vMapUv).rgb, vFx.y);\n#endif')
+      .replace('#include <map_fragment>', '#ifdef USE_MAP\n  diffuseColor.rgb *= mix(vec3(1.0), texture2D(map, vMapUv).rgb, vFx.y);\n#endif\n  bool jfIn = !gl_FrontFacing && dot(vNormal, vViewPosition) < 0.; if (jfIn) diffuseColor.rgb *= .5;')
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  if (!gl_FrontFacing && !jfIn) normal = - normal;') // bükülen eklemde ters dönen incecik üçgen dış yüz sayılır
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.95, 0.14, vFx.x);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vFx.z * (0.1 + 1.6 * uNight) + diffuseColor.rgb * vLamp;');
   };
   m.customProgramCacheKey = () => 'canli5'; return m;

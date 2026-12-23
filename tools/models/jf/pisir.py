@@ -5,6 +5,8 @@ import ctypes
 import numpy as np
 import trimesh
 from trimesh.ray.ray_pyembree import RayMeshIntersector
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 from .bake import _simp, _u, _f
 from .insan import normals, oku
@@ -13,9 +15,9 @@ from .mesh import unit
 
 class Yuksek:
     """grup: birlikte sadeleşen ve pişen parçalar. img: doku (uv ile) ya da düz renk (3,). alfa: dokunun dördüncü kanalı delik açar.
-    boya(p, n, uv, rgb) -> rgb: konuma bağlı renk. slot: köşe rengiyle çarpılan giysi yuvası. yalniz: 'pis' yalnız pişirmede, 'ag' yalnız ağda görünür, 'ust' başka parçayı örtmez (martının açılıp kapanan kanadı). key: dikişte ayrılmış köşelerin ortak numarası. egri(V): sadeleştirme hatasının ve doku yoğunluğunun ölçüldüğü yer (kedide yüzü büyütür; modül düzeyinde işlev olmalı)."""
+    boya(p, n, uv, rgb) -> rgb: konuma bağlı renk. slot: köşe rengiyle çarpılan giysi yuvası. yalniz: 'pis' yalnız pişirmede, 'ag' yalnız ağda, 'yakin' yalnız yakın kademede görünür, 'ust' başka parçayı örtmez (martının açılıp kapanan kanadı). key: dikişte ayrılmış köşelerin ortak numarası. gom: köşenin üst katın altına ne kadar girdiği (0..1; halk.gom yazar). egri(V): sadeleştirme hatasının ve doku yoğunluğunun ölçüldüğü yer (kedide yüzü büyütür; modül düzeyinde işlev olmalı)."""
     def __init__(s, V, T, W, grup, img, uv=None, N=None, key=None, alfa=False, boya=None, slot=0, parlak=.1, nmap=None, yalniz='', ao=1., egri=None):
-        s.V, s.T, s.W, s.grup, s.uv, s.alfa, s.boya, s.slot, s.parlak, s.nmap, s.yalniz, s.ao, s.egri = np.asarray(V, float), np.asarray(T, np.int64), np.asarray(W, float), grup, uv, alfa, boya, slot, parlak, nmap, yalniz, ao, egri
+        s.V, s.T, s.W, s.grup, s.uv, s.alfa, s.boya, s.slot, s.parlak, s.nmap, s.yalniz, s.ao, s.egri = np.asarray(V, float), np.asarray(T, np.int64), np.asarray(W, float), grup, uv, alfa, boya, slot, parlak, nmap, yalniz, ao, egri; s.gom = None
         s.img = np.asarray(img, np.float32); s.key = np.arange(len(s.V)) if key is None else np.unique(key, return_inverse=True)[1].reshape(-1); s.N = normals(s.V, s.T, s.key) if N is None else unit(N)
         if s.W.ndim == 1: s.W = np.tile(s.W, (len(s.V), 1))
     def renk(s, t, b):
@@ -40,15 +42,8 @@ def _birlesik(parts):
 def isik(V, T): return RayMeshIntersector(trimesh.Trimesh(V, T, process=False), scale_to_box=False)
 
 
-ESIK = {'ust': (.13, 5), 'bas': (.02, 6), 'kol': (.02, 4), 'el': (.02, 3), 'agiz': (-1, 0), 'goz': (-1, 0)}  # grup -> (görünürlük eşiği, kenar payı): ten giysi ve saçın altına doğru sürer
+ESIK = {'ayak': (.10, 1), 'ust': (.13, 5), 'bas': (.02, 6), 'kol': (.02, 4), 'el': (.02, 3), 'agiz': (-1, 0), 'goz': (-1, 0), 'tabla': (-1, 0), 'canta': (-1, 0)}  # grup -> (görünürlük eşiği, kenar payı): ten giysi ve saçın altına doğru sürer; -1 hiç ayıklanmaz (tablanın iri üçgenleri simitlerin arasından görünür, çantanın kapağı tırtıklı kesim kenarı yüzünden biçimini yitirir)
 KUMAS = ('ust', 'alt')
-def icyuz(p, eks):
-    """Kol ve paça ağzında, etek ucunda içe kıvrılan yüzler: kumaş tam kıvrım çizgisinde biter."""
-    q = p.V[p.T]; c = q.mean(1); n = unit(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])); k = p.W[p.T].sum(1).argmax(1); a, d = eks[k, 0], unit(eks[k, 1] - eks[k, 0]); r = c - a; r = unit(r - d * (r * d).sum(1, keepdims=True)); ic = (n * r).sum(1) < .3; uc = np.zeros(len(k), bool)
-    for g in ((0, 1), (3, 4), (5, 6), (7, 8), (9, 10)):
-        t = np.isin(k, g)
-        if t.any(): uc |= t & (c[:, 1] < c[t, 1].min() + .05)
-    return ic & uc
 UST_KEMIK = [0, 0, 1, 1, 3, 1, 5, 0, 7, 0, 9, 8, 10]
 POZLAR = [{}, {3: (0, 0, 1.9), 5: (0, 0, -1.9), 4: (0, 0, .4), 6: (0, 0, -.4), 7: (-.55, 0, 0), 9: (.4, 0, 0), 10: (.6, 0, 0)}, {3: (-1.25, 0, 0), 5: (-.7, 0, 0), 4: (-1.5, 0, 0), 6: (-1.3, 0, 0), 7: (.4, 0, 0), 8: (.6, 0, 0), 9: (-.55, 0, 0)}]  # duruş; kollar yukarıda ve adım; eller önde ve öbür adım
 def poz(V, W, piv, aci):
@@ -60,21 +55,21 @@ def poz(V, W, piv, aci):
     B = np.einsum('vk,kij->vij', W / W.sum(1, keepdims=True), M); return np.einsum('vij,vj->vi', B[:, :3, :3], V) + B[:, :3, 3]
 
 
-def gorunur(parts, rays=32, esik=.13, halka=3, seed=2, eks=None, piv=None):
-    """Her parçada dışarıdan görülebilen yüzler (artı kenarında birkaç halka). piv verilirse birkaç pozda bakılır: kol kalkınca koltuk altı, adımda kasık açılır."""
+def gorunur(parts, rays=32, esik=.13, halka=3, seed=2, eks=None, piv=None, dolgu=()):
+    """Her parçada dışarıdan görülebilen yüzler (artı kenarında birkaç halka). piv verilirse birkaç pozda bakılır: kol kalkınca koltuk altı, adımda kasık açılır. dolgu: yalnız örten ağlar (V, T, W); giysi altında silinmiş ten, kumaşın iç yüzünü yine örter."""
     solid = [p for p in parts if p.yalniz != 'pis' and not p.alfa]; V0, T, I = _birlesik(solid); W = np.vstack([p.W for p in solid]); ort = np.concatenate([np.full(len(p.T), p.yalniz != 'ust') for p in solid]); g = np.random.default_rng(seed); see = np.zeros(len(T)); out = {}
     for aci in POZLAR if piv is not None else [{}]:
-        V = poz(V0, W, piv, aci); X = isik(V, T[ort]); A, B, C = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; n = unit(np.cross(B - A, C - A)); c = (A + B + C) / 3; acc = np.zeros(len(T))
+        V = poz(V0, W, piv, aci); D = [(poz(v, w, piv, aci), t) for v, t, w in dolgu]; k = np.cumsum([len(V)] + [len(v) for v, _ in D]); X = isik(np.vstack([V] + [v for v, _ in D]), np.vstack([T[ort]] + [t + a for (_, t), a in zip(D, k)])); A, B, C = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; n = unit(np.cross(B - A, C - A)); c = (A + B + C) / 3; acc = np.zeros(len(T))
         for _ in range(rays): d = unit(n + unit(g.normal(size=n.shape)) * .98); acc += ~X.intersects_any(c + n * 8e-4, d)
         see = np.maximum(see, acc / rays)
-    A, B, C = V0[T[:, 0]], V0[T[:, 1]], V0[T[:, 2]]; n = unit(np.cross(B - A, C - A)); c = (A + B + C) / 3
+    A, B, C = V0[T[:, 0]], V0[T[:, 1]], V0[T[:, 2]]; n = unit(np.cross(B - A, C - A)); c = (A + B + C) / 3; yer = np.unique(np.round(V0 * 1e5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1); acik = np.zeros(yer.max() + 1, bool)
+    ten = np.isin(I, [i for i, p in enumerate(solid) if p.grup in ('bas', 'el', 'kol')]); acik[yer[T[ten & (see > .02)]]] = True; see[ten & acik[yer[T]].any(1)] += .021  # ten parçaları birbirinin payını sürdürür (boyun -> göğüs)
     for i, p in enumerate(solid):
         z = I == i; lim, pay = ESIK.get(p.grup, (esik, halka)); m = see[z] > lim; ykl = eks is not None and p.grup == 'ust' and p.uv is not None
         if ykl: m |= (np.linalg.norm(c[z] - eks[2, 0] + [0, .04, 0], axis=1) < .19)  # yaka altı ayıklanmaz
         m = m; k = p.key[p.T]; q = n[z]; e = np.sort(np.vstack([k[:, [0, 1]], k[:, [1, 2]], k[:, [2, 0]]]), 1); o = np.lexsort(e.T); same = (e[o[1:]] == e[o[:-1]]).all(1); f = np.tile(np.arange(len(k)), 3); a, b = f[o[1:][same]], f[o[:-1][same]]; ok = (q[a] * q[b]).sum(1) > (.25 if lim > .05 else -.2); a, b = a[ok], b[ok]
-        for _ in range(pay): g2 = m.copy(); g2[a] |= m[b]; g2[b] |= m[a]; m = g2  # keskin kıvrımın (paça içi) ötesine geçmez
-        if eks is not None and p.grup in KUMAS and p.uv is not None: m &= ~icyuz(p, eks)
-        out[id(p)] = m
+        for _ in range(pay): g2 = m.copy(); g2[a[m[b]]] = True; g2[b[m[a]]] = True; m = g2  # keskin kıvrımın (paça içi) ötesine geçmez
+        out[id(p)] = m; p.gor = see[z]
     return out
 
 
@@ -89,6 +84,22 @@ def azalt(V, N, T, hedef, nw=.012, lock=None, esik=1e9, ek=None, ekw=.02):
     return out[:c].reshape(-1, 3).astype(np.int64)
 
 
+def uclar(V, T, tol=.005, gor=None, gizli=None):
+    """Açık kenarın biçimini taşıyan köşeler (Douglas-Peucker): kilitlenir ki etek ucu, yaka ve kol ağzı sadeleşince tırtıklanmasın. Dışarıdan az görünen (gor: yüz başına) ve başka katın altında biten (gizli: köşe başına) kenar kilitlenmez. Tende her açık kenar kilitlidir: giysinin altına doğru sürsün."""
+    e = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); k = set(map(tuple, e)); son = {a: b for a, b in map(tuple, e) if (b, a) not in k}; L = np.zeros(len(V), np.uint8)
+    while son:
+        a, b = son.popitem(); z = [a, b]
+        while b in son: b = son.pop(b); z.append(b)
+        q = V[z]; tut = {0, len(z) - 1}; y = [(0, len(z) - 1)] if z[0] != z[-1] else [(0, m := int(np.linalg.norm(q - q[0], axis=1).argmax())), (m, len(z) - 1)]; tut |= {i for p in y for i in p}
+        while y:
+            i, j = y.pop()
+            if j - i < 2: continue
+            d = q[j] - q[i]; r = q[i + 1:j] - q[i]; h = np.linalg.norm(r - np.clip(r @ d / max(d @ d, 1e-12), 0, 1)[:, None] * d, axis=1); m = int(h.argmax())
+            if h[m] > tol: tut.add(i + 1 + m); y += [(i, i + 1 + m), (i + 1 + m, j)]
+        L[np.array(z)[sorted(tut)]] = 1
+    if gor is not None: g = np.zeros(len(V)); np.maximum.at(g, T.ravel(), np.repeat(gor, 3)); L[g < .3] = 0
+    if gizli is not None: L[gizli] = 0
+    return L
 def _tara(p, h, g):
     """Parça yüzeyinden h aralıklı örnekler -> yüz, ağırlık merkezli yer."""
     A = np.linalg.norm(np.cross(p.V[p.T[:, 1]] - p.V[p.T[:, 0]], p.V[p.T[:, 2]] - p.V[p.T[:, 0]]), axis=1) / 2; n = int(A.sum() / (h * h) * 2.2) + 200; f = g.choice(len(A), n, p=A / A.sum()); u, v = g.random((2, n)); q = u + v > 1; u[q], v[q] = 1 - u[q], 1 - v[q]; return f, np.stack([1 - u - v, u, v], 1)
@@ -99,20 +110,24 @@ def kabuk(parts, h, renkler, kapa=.024, rays=24, reach=.13, seed=3):
     from skimage.measure import marching_cubes
     g = np.random.default_rng(seed); P, W, S, G, C, NN, M, R = [], [], [], [], [], [], [], []
     for p in parts:
+        if p.yalniz == 'yakin': continue
         f, b = _tara(p, h * .5, g); q = p.T[f]; a = (p.V[q] * b[..., None]).sum(1); c, al, nn = p.renk(f, b); ok = al > .45
         P.append(a[ok]); W.append((p.W[q] * b[..., None]).sum(1)[ok]); S.append(np.full(ok.sum(), p.slot)); G.append(np.full(ok.sum(), p.parlak)); C.append((np.clip(c, 0, 1) * renkler.get(p.slot, 1.))[ok]); NN.append(nn[ok]); M.append(np.full(ok.sum(), p.yalniz != 'pis' and not p.alfa)); R.append(np.full(ok.sum(), p.yalniz != 'ag'))
-    P, W, S, G, C, NN, M, R = [np.concatenate(x) for x in (P, W, S, G, C, NN, M, R)]; u5 = UZUV[W.argmax(1)]; kl = np.where(u5 == 1, 1, np.where(u5 == 2, 2, 0)); pad = int(np.ceil(kapa / h)) + 3; lo = P[M].min(0) - pad * h; n = np.ceil((P[M].max(0) - lo) / h).astype(int) + pad + 1; r = kapa / h; F = np.zeros(n, bool)
+    P, W, S, G, C, NN, M, R = [np.concatenate(x) for x in (P, W, S, G, C, NN, M, R)]; u5 = UZUV[W.argmax(1)]; kl = np.where(u5 == 1, 1, np.where(u5 == 2, 2, 0)); pad = int(np.ceil(kapa / h)) + 3; lo = P[M].min(0) - pad * h; n = np.ceil((P[M].max(0) - lo) / h).astype(int) + pad + 1; r = kapa / h; B = np.zeros((3, *n), bool)
     def disi(X): l, _ = label(~X); return l == l.flat[0]
     for q in range(5):  # kapama uzuv uzuv: bacak arası dolmaz
         z = M & (u5 == q)
         if z.sum() < 20: continue
-        O = np.zeros(n, bool); O[tuple(np.round((P[z] - lo) / h).astype(int).T)] = True; D = edt(~O) <= r; F |= O | (edt(~disi(D)) > r)
-    for y in range(n[1]): F[:, y] |= ~disi(F[:, y])  # etek, kova gibi altı üstü açık borular
-    F = ~disi(F); c = np.stack(np.where(F), 1); ts = cKDTree(P[M]); lab = np.full(n, -1); lab[F] = kl[M][ts.query(lo + c * h)[1]]; out = []; k0 = 0
+        O = np.zeros(n, bool); O[tuple(np.round((P[z] - lo) / h).astype(int).T)] = True; D = edt(~O) <= r; B[1 if q == 1 else 2 if q == 2 else 0] |= O | (edt(~disi(D)) > r)
+    F = B.any(0)
+    for X in (*B, F):
+        for y in range(n[1]): X[:, y] |= ~disi(X[:, y])  # etek, kova gibi altı üstü açık borular
+    F = ~disi(F); alt = np.arange(n[1]) * h + lo[1] < P[M & (kl > 0)][:, 1].max(initial=-9.) - .2; c = np.stack(np.where(F), 1); ts = cKDTree(P[M]); lab = np.full(n, -1); lab[F] = kl[M][ts.query(lo + c * h)[1]]; out = []; k0 = 0
     for q in range(3):
         A = lab == q
         if A.sum() < 30: continue
         if q: A |= F & (edt(~A) <= 2.5)  # kol omuzun içine biraz girer
+        A = np.where(alt[:, None], B[q], A)  # koltuk altından aşağıda her parça kendi hacmidir: el kalçayı oymaz, uyluk ele katılmaz
         D = gaussian_filter(np.where(A, .5 - edt(A), edt(~A) - .5), .8); v, t, _, _ = marching_cubes(D.astype(np.float32), .45); v = v * h + lo; t = t.astype(np.int64); vol = np.einsum('ij,ij->', v[t[:, 0]] - v.mean(0), np.cross(v[t[:, 1]] - v.mean(0), v[t[:, 2]] - v.mean(0)))
         if vol < 0: t = t[:, ::-1]
         N = normals(v, t); z = np.where(M & (kl == q))[0]; d, i = cKDTree(P[z]).query(v, k=6); e = P[z][i] - v[:, None]; a = (e * N[:, None]).sum(2); yan = np.sqrt(np.maximum((e ** 2).sum(2) - a ** 2, 0)); a = np.where(yan < 1.3 * h, a, -9.).max(1); a = np.where(a < -2.2 * h, -.8 * h, np.clip(a, -1.6 * h, .4 * h)); v = v + N * a[:, None]; e = np.vstack([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]); dg = np.bincount(e.ravel(), minlength=len(v))[:, None]  # yüzeye oturt, hafif düzelt
@@ -143,9 +158,14 @@ def pisir_uzak(K_, aglar, w, h, img, dolu):
         img.reshape(-1, 3)[px] = c; dolu.reshape(-1)[px] = True
 
 
-def sade(parts, butce, nw=None, halka=3, eks=None, piv=None):
+def tekil(T):
+    """Sadeleşince yakanın iki katı üst üste biner: aynı üç köşedeki ikizlerden biri kalır (oyunda kumaş çift yüz çizilir). İkizler açılımda yer bulamaz, kapkara görünürdü."""
+    return T[np.sort(np.unique(np.sort(T, 1), axis=0, return_index=True)[1])]
+
+
+def sade(parts, butce, nw=None, halka=3, eks=None, piv=None, dolgu=()):
     """-> [{grup, V, N, T, W, slot, parlak}] grup başına tek ağ. butce: grup -> üçgen."""
-    see = gorunur(parts, halka=halka, eks=eks, piv=piv); L = []; order = []
+    see = gorunur(parts, halka=halka, eks=eks, piv=piv, dolgu=dolgu); L = []; order = []
     for p in parts:
         if p.yalniz != 'pis' and p.grup not in order and butce.get(p.grup): order.append(p.grup)
     seen = {}
@@ -157,10 +177,12 @@ def sade(parts, butce, nw=None, halka=3, eks=None, piv=None):
         Q = [p for p in parts if p.grup == g and p.yalniz != 'pis']; area = []
         for p in Q: m = see.get(id(p), np.ones(len(p.T), bool)); t = p.T[m]; area.append(np.linalg.norm(np.cross(p.V[t[:, 1]] - p.V[t[:, 0]], p.V[t[:, 2]] - p.V[t[:, 0]]), axis=1).sum())
         for p, a in zip(Q, area):
-            m = see.get(id(p), np.ones(len(p.T), bool)); first = np.unique(p.key, return_index=True)[1]; t = p.key[p.T[m]]; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
+            m = see.get(id(p), np.ones(len(p.T), bool)); first = np.unique(p.key, return_index=True)[1]; t = p.key[p.T[m]]; dz = (t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2]); t = t[dz]; gr = p.gor[m][dz] if getattr(p, 'gor', None) is not None else None
             if not len(t): continue
-            V, N, W = p.V[first], p.N[first], p.W[first]; ks = p.uv is not None and g in KUMAS; N = np.where((np.abs(q := normals(V, t)).sum(1) > 0)[:, None], q, N) if ks else N; b = butce[g]; b = b * a / max(sum(area), 1e-12) if not isinstance(b, dict) else b[p.slot]; lk = np.array([tuple(q) in ortak for q in np.round(V * 1e5).astype(np.int64)], np.uint8) if g in ('bas', 'el', 'kol') else None; t = azalt(p.egri(V) if p.egri else V, N, t, max(8, round(b)), (nw or {}).get(g, .012), lk); u, inv = np.unique(t, return_inverse=True)
-            L.append({'grup': g, 'kumas': p.uv is not None and g in KUMAS, 'V': V[u], 'N': N[u], 'T': inv.reshape(-1, 3), 'W': W[u], 'slot': p.slot, 'parlak': p.parlak, 'egri': p.egri})
+            V, N, W = p.V[first], p.N[first], p.W[first]; ks = p.uv is not None and g in KUMAS; N = np.where((np.abs(q := normals(V, t)).sum(1) > 0)[:, None], q, N) if ks else N; b = butce[g]; b = b * a / max(sum(area), 1e-12) if not isinstance(b, dict) else b[p.slot]; lk = np.maximum(np.array([tuple(q) in ortak for q in np.round(V * 1e5).astype(np.int64)], np.uint8), 0 if p.gom is None else uclar(V, t, .009)) if g in ('bas', 'el', 'kol') else np.maximum(uclar(V, t, gor=gr, gizli=None if p.gom is None else p.gom[first] > .3), uclar(V, t, .012)) if ks else uclar(V, t, .007, gor=gr) if g == 'ayak' else None; t = azalt(p.egri(V) if p.egri else V, N, t, max(8, round(b)), (nw or {}).get(g, .012), lk, ek=W[:, 3:] if g == 'kol' else None, ekw=.03); fn = normals(V[t].reshape(-1, 3), np.arange(t.size).reshape(-1, 3))[::3]; ters = ((N[t] * fn[:, None]).sum(2) < -.2).all(1) & (g not in ('bas', 'el', 'kol')); t[ters] = t[ters][:, ::-1]; t = tekil(t); G = normals(V, t); N = np.where((g in ('bas', 'el', 'kol')) & ((N * G).sum(1) < .3)[:, None] & (np.abs(G).sum(1) > 0)[:, None], G, N); u, inv = np.unique(t, return_inverse=True)  # çıplak kol ve bacakta kemik ağırlığı da korunur: dirsek ve diz bükülünce sivrilmez; sadeleşirken ters dönen üçgen kumaşta delik görünürdü, çevrilir; tende çevrilmez: göz kapağının içi göz küresinin rengini alırdı
+            ic = N.copy()
+            if ks: k = np.vstack([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]); v = set(map(tuple, k)); k = np.unique([e for e in map(tuple, k) if (e[1], e[0]) not in v] or np.zeros((0, 2), int)); N[k] = normals(V, t)[k]  # ucu içe dönen kumaşta kenarın normali aşağı bakar, koca üçgeni karartırdı
+            L.append({'grup': g, 'kumas': p.uv is not None and g in KUMAS, 'V': V[u], 'N': N[u], 'T': inv.reshape(-1, 3), 'W': W[u], 'slot': p.slot, 'parlak': p.parlak, 'egri': p.egri, 'gom': None if p.gom is None else p.gom[first][u], 'ic': ic[u]})
     return L
 
 
@@ -172,18 +194,38 @@ def ac(kisiler, olcek, en=2048, texel=190., pay=2):
     c = xatlas.ChartOptions(); c.max_cost = 14.; c.max_iterations = 4; c.normal_deviation_weight = .9; c.straightness_weight = 4.; c.roundness_weight = .02; p = xatlas.PackOptions(); p.resolution = en; p.texels_per_unit = texel; p.padding = pay; p.bilinear = True; p.blockAlign = False; p.bruteForce = False; A.generate(c, p)
     while A.atlas_count != 1: texel *= .97; p.texels_per_unit = texel; A.generate(c, p)
     w, h = A.width, A.height
-    for i, m in enumerate(L): s, t, uv = A.get_mesh(i); m['src'] = s.astype(np.int64); m['uvT'] = t.astype(np.int64); m['uv'] = uv.astype(float)
+    for i, m in enumerate(L):
+        s, t, uv = A.get_mesh(i); m['src'] = s.astype(np.int64); m['uvT'] = t.astype(np.int64); m['uv'] = uv.astype(float); f = np.where((uv[t] == 0).all((1, 2)))[0]
+        if len(f):  # açılımda yersiz kalan kıymıklar: bitişik olanlar hep birlikte en yakın köşenin rengini alır
+            u, k = np.unique(t[f], return_inverse=True); k = k.reshape(-1, 3); no = connected_components(coo_matrix((np.ones(2 * len(f)), (k[:, [0, 0]].ravel(), k[:, [1, 2]].ravel())), shape=(len(u),) * 2), directed=False)[1]; q = np.setdiff1d(t, u); C = m['V'][s[u]]; o = np.stack([np.bincount(no, x) for x in C.T], 1) / np.bincount(no)[:, None]
+            m['uv'][u] = m['uv'][q[cKDTree(m['V'][s[q]]).query(o)[1]]][no]
     return w, h, float(np.ravel(A.utilization)[0]), texel
 
 
+def onde(V, T, q, uzak=.012):
+    """q (n, 3, 3) üçgenlerinden kumaşın önüne yatanlar: hemen arkasında (uzak, m) aynı kumaşın dış yüzü var, o yüzün önü açık. Böyle dudak kumaşın üstünde koyu yama gibi durur."""
+    I, fn = isik(V, T), unit(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])); n = unit(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])); m = np.zeros(len(q), bool)
+    def ilk(p, d): i = I.intersects_first(p + d * 3e-4, d); f = fn[np.maximum(i, 0)]; c = (d * f).sum(1); return np.where(i < 0, 9, ((V[T[np.maximum(i, 0), 0]] - p) * f).sum(1) / np.where(np.abs(c) < 1e-9, 1e-9, c)), c, f
+    for b in ((1 / 3, 1 / 3, 1 / 3), (.7, .15, .15), (.15, .7, .15), (.15, .15, .7)):
+        p = (q * np.array(b)[:, None]).sum(1)
+        for s in (n, -n): u, c, f = ilk(p, -s); m |= (u < uzak) & (c < -.35) & (ilk(p, f)[0] > .03)
+    return m
+
+
 def dudak(m, kalin=.011):
-    """Kumaşın açık kenarına içe dönen dudak ekler (pişirmeden sonra): rengi kenarınkidir, koyulaşır; içi boş görünmez."""
-    T, U = m['T'], m['uvT']; assert (m['src'][U] == T).all(); e = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); f = np.vstack([U[:, [0, 1]], U[:, [1, 2]], U[:, [2, 0]]]); k = set(map(tuple, e)); o = np.array([(b, a) not in k for a, b in e]); e, f = e[o], f[o]; m['koyu'] = np.ones(len(m['src']))
+    """Kumaşın açık kenarına içe dönen dudak ekler (pişirmeden sonra): rengi kenarınkidir, koyulaşır; içi boş görünmez. Üst katın altında biten (gömülü) kenara gerek yoktur."""
+    T, U = m['T'], m['uvT']; assert (m['src'][U] == T).all(); e = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); f = np.vstack([U[:, [0, 1]], U[:, [1, 2]], U[:, [2, 0]]]); k = set(map(tuple, e)); o = np.array([(b, a) not in k for a, b in e]); o &= m.get('gom') is None or ~(m['gom'][e] > .3).all(1); e, f = e[o], f[o]; m['koyu'] = np.ones(len(m['src']))
     if not len(e): return m
     V, N, S = m['V'], m['N'], m['src']; g = np.zeros((len(V), 3)); a, b = V[e[:, 0]], V[e[:, 1]]; fn = np.cross(a - b, b - N[e[:, 1]] * kalin - b)
     for i in (0, 1): np.add.at(g, e[:, i], fn)
-    g = unit(g); u, inv = np.unique(f, return_inverse=True); inv = inv.reshape(-1, 2); c = S[u]; nv, q, n = len(V), len(S), len(u); m['V'] = np.vstack([V, V[c], V[c] - N[c] * kalin]); m['N'] = np.vstack([N, g[c], g[c]]); m['W'] = np.vstack([m['W'], m['W'][c], m['W'][c]]); m['koyu'] = np.concatenate([m['koyu'], np.full(n, .8), np.full(n, .4)]); m['src'] = np.concatenate([S, np.arange(nv, nv + 2 * n)]); m['uv'] = np.vstack([m['uv'], m['uv'][u], m['uv'][u]])
-    A, B = inv[:, 0], inv[:, 1]; L = np.vstack([np.stack([B, A, A + n], 1), np.stack([B, A + n, B + n], 1)]); m['uvT'] = np.vstack([U, L + q]); m['T'] = np.vstack([T, L + nv]); return m
+    j = np.tile(np.arange(len(T)), 3)[o]; fn = np.cross(V[T[j, 1]] - V[T[j, 0]], V[T[j, 2]] - V[T[j, 0]]); G = np.zeros((len(V), 3))
+    for i in (0, 1): np.add.at(G, e[:, i], fn)
+    tek = np.linalg.norm(G, axis=1) > .8 * np.bincount(e.ravel(), np.repeat(np.linalg.norm(fn, axis=1), 2), len(V)); G = unit(G); tek &= (m['ic'] * G).sum(1) < .3; b = e[tek[e].all(1)]; no = connected_components(coo_matrix((np.ones(len(b)), (b[:, 0], b[:, 1])), shape=(len(V),) * 2), directed=False)[1]
+    tek &= np.bincount(no[b[:, 0]], np.linalg.norm(V[b[:, 0]] - V[b[:, 1]], axis=1), len(V))[no] > .05; ic = np.where(tek[:, None], G, m['ic']); y = e[(ic[e[:, 0]] * ic[e[:, 1]]).sum(1) > .3]  # ceketin kalın yaka ucunda ayrıntılı normal boydan boya yana bakar, dudak öne çıkardı: orada komşu yüzlerin ortak normali
+    for _ in range(5): t = ic.copy(); np.add.at(t, y[:, 0], ic[y[:, 1]]); np.add.at(t, y[:, 1], ic[y[:, 0]]); ic = unit(t)  # dudağın yönü ayrıntılı ağın normalidir, kenar boyunca yumuşar: tırtıklı yaka ağzı saçaklanmasın. Yakanın dış ve iç katı birbirine karışmaz
+    g = unit(g); u, inv = np.unique(f, return_inverse=True); inv = inv.reshape(-1, 2); c = S[u]; nv, q, n = len(V), len(S), len(u); b = V[c] - ic[c] * 5e-4; i = isik(V, T).intersects_first(b, -ic[c]); t = T[np.maximum(i, 0)]; fn = np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]); k = (ic[c] * fn).sum(1); uz = np.where((i < 0) | (t == c[:, None]).any(1) | (np.abs(k) < 1e-12), 9, ((b - V[t[:, 0]]) * fn).sum(1) / np.where(np.abs(k) < 1e-12, 1, k)); boy = np.clip(uz - .0015, 5e-4, kalin)[:, None]  # iki katlı kumaşta dudak öbür katı delip öne çıkmaz
+    A, B = inv[:, 0], inv[:, 1]; L = np.vstack([np.stack([B, A, A + n], 1), np.stack([B, A + n, B + n], 1)]); X = np.vstack([V[c], V[c] - ic[c] * boy]); k, L = np.unique(L[~onde(V, T, X[L])], return_inverse=True); L = L.reshape(-1, 3); r = k % n  # k: kullanılan dudak köşeleri
+    m['V'] = np.vstack([V, X[k]]); m['N'] = np.vstack([N, g[c[r]]]); m['W'] = np.vstack([m['W'], m['W'][c[r]]]); m['koyu'] = np.concatenate([m['koyu'], np.where(k < n, .8, .4)]); m['src'] = np.concatenate([S, nv + np.arange(len(k))]); m['uv'] = np.vstack([m['uv'], m['uv'][u[r]]]); m['uvT'] = np.vstack([U, L + q]); m['T'] = np.vstack([T, L + nv]); return m
 
 
 def _raster(uv, T, w, h, y0=0, ss=1):

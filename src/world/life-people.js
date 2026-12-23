@@ -23,7 +23,7 @@ export const TYPES = {
   delikanli: { voice: 'genc', speed: 1.35, renk: [{ 1: '#2f6350', 2: '#3a3f46', 4: '#1f1713' }] },
   hanim: { voice: 'teyze', speed: 1.05, held: ['canta', null], skirt: 1, renk: [{ 1: '#d3dcea', 2: '#a4846f', 3: '#b5447a' }] },
   kiz: { voice: 'cocuk', speed: 1.6, renk: [{ 1: '#e58aa6', 4: '#2b1c14', 3: '#1f8a83' }] },
-  turistK: { voice: 'turist', speed: 0.9, held: [null, 'canta'], renk: [{ 1: '#cfe0f0', 4: '#7a4a2a' }] },
+  turistK: { voice: 'turist', speed: 0.9, held: [null, 'canta'], skirt: 0.7, renk: [{ 1: '#cfe0f0', 4: '#7a4a2a' }] },
   balikci: { voice: 'amca', speed: 0.95, held: ['kova', null] },
   garson: { voice: 'genc', speed: 1.25 },
   gencK2: { voice: 'genc', speed: 1.35 },
@@ -41,7 +41,7 @@ export function buildPerson(R, type, seed) {
   const id = R.ready(b, M.kad, tint), size = n ? r.range(0.96, 1.03) : 1, held = T.held || [null, null];
   return {
     type, id, base: b, bones: skeleton(UP.map((u, k) => (k ? [u, P[k * 3], P[k * 3 + 1], P[k * 3 + 2]] : [0, 0, 0, 0]))), size, scale: M.boy * size / 1.75, hunch: T.hunch || 0, armUp: T.armUp || 0, held, speed: T.speed, voice: T.voice, skirt: T.skirt || 0,
-    thigh: y(THIGH[0]) - y(SHIN[0]), shin: y(SHIN[0]) - y(FOOT[0]), ankle: y(FOOT[0]), free: held[1] && held[1] !== 'telefon' && !held[0] ? 0 : 1, // free: el sallayan kol
+    thigh: y(THIGH[0]) - y(SHIN[0]), shin: y(SHIN[0]) - y(FOOT[0]), ankle: y(FOOT[0]), free: held[1] && !held[0] ? 0 : 1, full: !!(T.armUp || held[0] || held[1]), // free: el sallayan (boş) kol; full: eli dolu olan alkışlamaz
   };
 }
 
@@ -55,7 +55,7 @@ function roll(k, a, b) { const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin
  *           talk 0..1, look (baş yaw), nod (baş eğimi), t (sn), fear 0..1 }
  */
 export function posePerson(out, D, P) {
-  const w = P.walk, t = P.t, s = Math.sin(P.phase), c = Math.cos(P.phase), A = (0.42 + 0.22 * P.run) * w * (1 - 0.28 * D.skirt), calm = 1 - w, br = Math.sin(t * 1.7 + D.base) * 0.012, hop = P.hop;
+  const w = P.walk, t = P.t, clap = D.full ? 0 : P.clap, wave = D.full ? Math.max(P.wave, P.clap) : P.wave, s = Math.sin(P.phase), c = Math.cos(P.phase), A = (0.42 + 0.22 * P.run) * w * (1 - 0.28 * D.skirt), calm = 1 - w, br = Math.sin(t * 1.7 + D.base) * 0.012, hop = P.hop;
   const sway = calm * Math.sin(t * 0.55 + D.base) * 0.025, lean = 0.03 * w + 0.12 * P.run * w + D.hunch * 0.35, k0 = D.scale; let low = 0;
   // Bacaklar: q>0 öne savrulur (rx eksi); diz arkadan öne geçerken bükülür, topuk önde basar, arkada kalkar
   for (let i = 0; i < 2; i++) {
@@ -65,25 +65,24 @@ export function posePerson(out, D, P) {
   }
   // Gövde, basan ayağın tabanı tam yere değecek kadar iner
   ROOT[0] = P.x; ROOT[1] = P.y + ((low - D.thigh - D.shin - D.ankle) * (1 - hop) - hop * 0.02) * D.size; ROOT[2] = P.z; ROOT[3] = P.yaw + s * 0.07 * w; ROOT[4] = 0; ROOT[5] = sway + c * 0.02 * w; ROOT[6] = ROOT[7] = ROOT[8] = D.size; root(out, D.base * 16);
-  turn(CHEST, lean + D.hunch * 0.6 + br + P.clap * 0.06 * Math.sin(t * 9) - hop * 0.12 + P.fear * 0.1, -s * 0.16 * w + P.talk * Math.sin(t * 1.9) * 0.08, -sway * 1.4);
+  turn(CHEST, lean + D.hunch * 0.6 + br + clap * 0.05 * Math.sin(t * 9) - hop * 0.12 + P.fear * 0.1, -s * 0.16 * w + P.talk * Math.sin(t * 1.9) * 0.08, -sway * 1.4);
   if (D.armUp) turn(HEAD, -lean - br, P.look * 0.35, 0); else turn(HEAD, P.nod - lean * 0.7 - D.hunch * 0.45 + P.talk * Math.sin(t * 5.1) * 0.05, P.look, sway * 0.8);
   for (let i = 0; i < 2; i++) {
     const sd = i ? -1 : 1, carry = D.held[i], phone = carry === 'telefon', still = carry && !phone ? 0.35 : 1, tray = D.armUp && !i; // tray: simit tablasını tutan kol
     // Kol: yürüyüş sallanışı, üstüne tavırlar karışır
-    let ax = (i ? 1 : -1) * -s * (0.42 + 0.3 * P.run) * w * still + 0.04 - D.hunch * 0.1, az = 0, ay = 0, fx = -0.1 - 0.12 * w - P.run * w * 1.1 * still, fz = 0, up = 0;
-    if (phone && P.run < 0.3) { ax = ax * 0.2 - 0.5 * calm - 0.1; fx = -0.4 - 1.35 * calm; ay = -sd * 0.25 * calm; up = calm; }
+    let ax = (i ? 1 : -1) * -s * (0.42 + 0.3 * P.run) * w * still + 0.04 - D.hunch * 0.1, az = 0, ay = 0, fx = -0.1 - 0.12 * w - P.run * w * 1.1 * still, fy = 0, fz = 0, up = 0;
+    if (phone && P.run < 0.3) { ax = ax * 0.2 - 0.5 * calm - 0.1; fx = -0.4 - 1.05 * calm; ay = -sd * 0.25 * calm; up = calm; }
     if (carry === 'baston') { ax = -0.12 - s * 0.22 * w; fx = -0.12; }
     if (carry === 'tesbih') { fx = -0.95 * calm - 0.2; ay = -sd * 0.3 * calm; }
-    if (tray) { ax = -0.12; az = sd * 2.25; fx = 0; fz = sd * 0.75; }
+    if (tray) { ax = -1.8; ay = -0.31; az = 0.23; fx = -0.87; fy = 1.04; fz = -0.92; } // parmaklar tablanın ön kenarını kavrar
     if (P.talk > 0.01 && !tray) { const k = P.talk * (0.55 + 0.45 * Math.sin(t * 2.3 + i * 2.2 + D.base)) * (carry && !phone ? 0.3 : 1); ax += (-0.42 - ax) * k; fx += (-1.25 + Math.sin(t * 6 + i) * 0.22 - fx) * k; ay += sd * 0.35 * k; }
-    if (P.clap > 0.01 && !tray) {
-      const k = P.clap, q2 = 0.5 + 0.5 * Math.sin(t * 19); ax += (-0.95 - ax) * k; az += (sd * 0.02 - az) * k; ay += (-sd * (0.42 + q2 * 0.24) - ay) * k; fx += (-0.98 - fx) * k; fz += (-sd * (0.52 - q2 * 0.5) - fz) * k; up -= up * k;
-    }
-    if (P.point > 0.01 && i === D.free) { const k = P.point; ax += (-1.75 + Math.sin(t * 11) * 0.12 - ax) * k; fx += (-0.75 + Math.sin(t * 11) * 0.38 - fx) * k; az += (sd * 0.08 - az) * k; up -= up * k; }
-    if (P.wave > 0.01 && i === D.free) { const k = P.wave; ax += (-0.25 - ax) * k; az += (sd * 2.25 - az) * k; fz += (sd * (0.35 - Math.sin(t * 9) * 0.42) - fz) * k; fx -= fx * k; up -= up * k; }
-    if (hop > 0.01 && !tray) { ax += (-0.55 - ax) * hop; az += (sd * (carry ? 1.1 : 1.9) - az) * hop; fx += (-0.4 - fx) * hop; fz += (sd * 0.5 - fz) * hop; }
+    if (clap > 0.01) { const k = clap, q2 = 0.5 + 0.5 * Math.sin(t * 19); ax += (-0.5 - ax) * k; ay += (-sd * (0.11 + q2 * 0.22) - ay) * k; az += (-sd * 0.2 - az) * k; fx += (-1.3 - fx) * k; }
+    if (P.point > 0.01 && i === D.free) { const k = P.point; ax += (-1.2 + Math.sin(t * 11) * 0.12 - ax) * k; ay += (-sd * 0.12 - ay) * k; az += (sd * 0.12 - az) * k; fx += (-1.3 + Math.sin(t * 11) * 0.34 - fx) * k; up -= up * k; }
+    // El sallama: üst kol yana omuz hizasına kalkar, önkol dik durur, avuç öne bakar (dönüşün yarısı omuzda, yarısı önkolda)
+    if (wave > 0.01 && i === D.free) { const k = wave; ax += (-0.7 - ax) * k; ay += (sd * 0.21 - ay) * k; az += (sd * 1.28 - az) * k; fx += (-1.65 + Math.sin(t * 9) * 0.32 - fx) * k; fy += (sd * 0.77 - fy) * k; up -= up * k; }
+    if (hop > 0.01 && !tray) { ax += (-0.4 - ax) * hop; az += (sd * (carry ? 0.4 : 1.25) - az) * hop; fx += (-0.4 - fx) * hop; fz += (sd * (carry ? 0.1 : 0.45) - fz) * hop; }
     if (P.fear > 0.01 && !tray) { const k = P.fear * (carry && !phone ? 0.4 : 1); ax += (-1.35 - ax) * k; ay += (-sd * 0.35 - ay) * k; fx += (-1.95 - fx) * k; az += (sd * 0.02 - az) * k; up -= up * k; }
-    turn(ARM[i], ax, ay, az); if (up > 0.01) roll(FORE[i], fx, sd * 1.35 * up); else turn(FORE[i], fx, 0, fz);
+    turn(ARM[i], ax, ay, az); if (up > 0.01) roll(FORE[i], fx, sd * 1.35 * up); else turn(FORE[i], fx, fy, fz);
   }
   solve(out, D.base, D.bones, ANG);
 }

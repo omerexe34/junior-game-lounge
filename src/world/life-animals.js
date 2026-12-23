@@ -7,7 +7,7 @@ const WHITE = [1, 1, 1];
 function animal(R, name, up) { const M = people()[name], P = M.piv, base = R.alloc(up.length); return { id: R.ready(base, M.kad, () => WHITE), base, bones: skeleton(up.map((u, k) => (k ? [u, P[k * 3], P[k * 3 + 1], P[k * 3 + 2]] : [0, 0, 0, 0]))) }; }
 // ---------------------------------------------------------------- kedi
 /** Ayaklar sol ön, sağ ön, sol arka, sağ arka; LEG üst, SHANK alt parça. Kök kemiği kalça, HIP onun dinlenme yeri (y, z). */
-const FRONT = 1, CHEAD = 2, T1 = 3, T2 = 4, LEG = 5, SHANK = 9, EYE = 13, CAT_UP = [0, 0, 1, 0, 3, 1, 1, 0, 0, 5, 6, 7, 8, 2], CAT_BONES = CAT_UP.length, HIP = [0.2, -0.13];
+const FRONT = 1, CHEAD = 2, T1 = 3, T2 = 4, LEG = 5, SHANK = 9, EYE = 13, T3 = 14, CAT_UP = [0, 0, 1, 0, 3, 1, 1, 0, 0, 5, 6, 7, 8, 2, 4], CAT_BONES = CAT_UP.length, HIP = [0.2, -0.13];
 const COATS = ['kedi_sarman', 'kedi_tekir', 'kedi_smokin', 'kedi_uc_renk', 'kedi_duman', 'kedi_van'];
 export function buildCat(R, seed) { return { ...animal(R, COATS[seed % COATS.length], CAT_UP), scale: rng(seed * 131 + 5).range(0.95, 1.12) }; }
 const ANG = new Float32Array(CAT_BONES * 3), turn = (k, x, y, z) => { const j = k * 3; ANG[j] = x; ANG[j + 1] = y; ANG[j + 2] = z; };
@@ -16,19 +16,19 @@ function curl(k, t, b, a) {
   const st = Math.sin(t), ct = Math.cos(t), sb = Math.sin(b), cb = Math.cos(b), sa = Math.sin(a), ca = Math.cos(a);
   turn(k, Math.asin(ct * sa + st * cb * ca), Math.atan2(sb * ca, ct * cb * ca - st * sa), Math.atan2(st * sb, ct * ca - st * cb * sa));
 }
-/** C: { x,y,z,yaw, sleep, sit, walk, run 0..1, phase, look, t } */
+/** C: { x,y,z,yaw, sleep, sit, walk, run 0..1, phase, look, t }. Uyuyan kedi sağ yanına yatar: gövde, bacaklar ve kuyruk yere değerek karna doğru kıvrılır. */
 export function poseCat(out, D, C) {
-  const sl = C.sleep, si = C.sit * (1 - sl), up = 1 - sl - si, w = C.walk, g = C.run, t = C.t, s = Math.sin(C.phase), c = Math.cos(C.phase), breath = Math.sin(t * 1.6 + D.base) * 0.02, trot = 0.48 * w * (1 - g);
-  // Kalçanın yeri (yükseklik, geri kayma) ve gövdenin dikliği: ayakta, oturur, uyur
-  const pitch = -0.62 * si + g * s * 0.16, hy = up * (HIP[0] - 0.17 * (1 - Math.cos(trot * s)) + Math.abs(s) * 0.045 * g) + si * 0.072 + sl * (0.064 + breath * 0.05), hz = HIP[1] + si * 0.03, cp = Math.cos(pitch), sp = Math.sin(pitch), k = D.scale;
-  const dy = (hy - HIP[0] * cp + HIP[1] * sp) * k, dz = (hz - HIP[0] * sp - HIP[1] * cp) * k; ROOT[0] = C.x + Math.sin(C.yaw) * dz; ROOT[1] = C.y + dy; ROOT[2] = C.z + Math.cos(C.yaw) * dz; ROOT[3] = C.yaw; ROOT[4] = pitch; ROOT[5] = 0; ROOT[6] = ROOT[7] = ROOT[8] = k; root(out, D.base * 16);
-  turn(FRONT, si * 0.12 - g * s * 0.42 + breath * 0.3 + sl * 0.16, sl * 0.95 + s * 0.06 * w * (1 - g), 0); turn(CHEAD, sl * 0.62 + si * 0.46 - g * 0.1 + s * s * 0.03 * w, sl * 0.62 + C.look * (1 - sl), sl * -0.62);
-  const wag = Math.sin(t * 0.9 + D.base) * 0.35, tip = Math.sin(t * 1.4 + 1) * 0.5 * (1 - sl);
-  curl(T1, up * (0.75 + 0.2 * Math.sin(t * 1.1) - g * 0.45) - pitch * si, -sl * 1.25 - si * 0.7 + wag * up, -sl * 0.58 - si * 0.24); curl(T2, up * (0.55 - g * 0.5) + sl * 0.58 + si * 0.24, -sl * 1.15 - si * 1.05 + tip, 0);
+  const sl = C.sleep, si = C.sit * (1 - sl), up = 1 - sl - si, w = C.walk, g = C.run, t = C.t, s = Math.sin(C.phase), c = Math.cos(C.phase), breath = Math.sin(t * 1.6 + D.base), trot = 0.48 * w * (1 - g);
+  // Kalçanın yeri (yükseklik, geri kayma), gövdenin dikliği ve yana yatışı: ayakta, oturur, uyur
+  const pitch = -0.82 * si + g * s * 0.16, roll = sl * 1.4, hy = up * (HIP[0] - 0.17 * (1 - Math.cos(trot * s)) + Math.abs(s) * (0.045 * g + 0.016 * w * (1 - g))) + si * (0.09 + 0.06 * (1 - si)) + sl * (0.058 + 0.11 * (1 - sl)), hz = HIP[1] + si * 0.03, cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll) * HIP[0], k = D.scale;
+  const dx = (Math.sin(roll) * HIP[0] - sl * 0.05) * k, dy = (hy - cr * cp + HIP[1] * sp) * k, dz = (hz - cr * sp - HIP[1] * cp) * k, sy = Math.sin(C.yaw), cy = Math.cos(C.yaw); ROOT[0] = C.x + sy * dz + cy * dx; ROOT[1] = C.y + dy; ROOT[2] = C.z + cy * dz - sy * dx; ROOT[3] = C.yaw; ROOT[4] = pitch; ROOT[5] = roll; ROOT[6] = ROOT[7] = ROOT[8] = k; root(out, D.base * 16);
+  turn(FRONT, si * 0.65 - g * s * 0.42 + breath * 0.006 + sl * 1.05, s * 0.06 * w * (1 - g) + sl * 0.24, 0); turn(CHEAD, sl * 1.0 + si * 0.17 - g * 0.1 + s * s * 0.03 * w, C.look * (1 - sl) + sl * 0.15, 0);
+  const wag = Math.sin(t * 0.9 + D.base) * 0.35, tip = Math.sin(t * 1.4 + 1) * 0.35;
+  curl(T1, up * (0.75 + 0.2 * Math.sin(t * 1.1) - g * 0.45) - pitch * si, -si * 1.05 + wag * up + sl * 0.5, -si * 0.4 - sl * 0.9); curl(T2, up * (0.35 - g * 0.3) + si * 0.4, -si * 0.85 + tip * up, -sl * 1.0); curl(T3, up * (0.3 - g * 0.3), -si * (0.6 + tip * 0.5) + tip * up, -sl * 0.8);
   for (let i = 0; i < 4; i++) {
     const fr = i < 2, side = i % 2 ? -1 : 1, a = i === 0 || i === 3 ? 1 : -1, lift = Math.max(0, -a * c) * w * (1 - g), ph = fr ? s : -s, fold = Math.max(0, fr ? c : -c) * g; // a: çapraz ayaklar birlikte gider
     const leg = a * s * trot + ph * 1.0 * g + (i % 2 ? -0.12 : 0.12) * g * c - lift * 0.15, shank = fr ? lift * 0.9 + fold * 1.1 : lift * 0.55 + fold * 0.8;
-    turn(LEG + i, up * leg + si * (fr ? 0.50 : -0.55) + sl * (fr ? -1.15 : -1.2), 0, side * (sl * 0.18 + si * (fr ? -0.02 : 0.16))); turn(SHANK + i, up * shank + si * (fr ? 0 : 0.16) + sl * (fr ? 2.3 : 0.62), 0, 0);
+    turn(LEG + i, up * leg + si * (fr ? 0.18 : -0.78) + sl * (fr ? 0.7 : -1.5), 0, side * si * (fr ? -0.02 : 0.08) + sl * (side > 0 ? -0.45 : fr ? 0.38 : 0.2)); turn(SHANK + i, up * shank + si * (fr ? 0 : 0.63) + sl * (fr ? -2.0 : 0.6), 0, 0);
   }
   solve(out, D.base, D.bones, ANG); if (sl > 0.5 || (t * 0.21 + D.base * 0.37) % 1 > 0.965) hide(out, (D.base + EYE) * 16, 1); // uyurken ve kırparken göz kapağı görünür
 }
@@ -38,7 +38,7 @@ export function createCats({ ground, spots, D, mesh, sound, discs, sight, disc0 
   const r = rng(77), col = {}, cats = D.map((d, i) => {
     const p = spots[i % spots.length], up = i % 3 === 2;
     return { d, id: i, x: p.x, y: p.y, z: p.z, hx: p.x, hy: p.y, hz: p.z, yaw: r() * TAU, sleep: up ? 0 : 1, sit: up ? 1 : 0, mode: up ? 'sit' : 'sleep', walk: 0, run: 0, phase: r() * 6, look: 0, t: r() * 50, timer: r.range(8, 40), v: 0, wantYaw: 0,
-      wait: r() * 0.06, beat: 0, lod: 1 };
+      wait: r() * 0.06, beat: 0, lod: 1, gone: false };
   }), kitty = { cats, limit: cats.length };
   function home(c) { c.x = c.hx; c.y = c.hy; c.z = c.hz; c.mode = 'sleep'; c.sleep = 1; c.sit = c.run = c.walk = c.v = 0; }
   /** Duvardan sıyrılarak ilerler; uçuruma ve denize gelince döner. */
@@ -57,8 +57,8 @@ export function createCats({ ground, spots, D, mesh, sound, discs, sight, disc0 
     const vx = P.vel?.x || 0, vz = P.vel?.z || 0, sp = Math.sqrt(vx * vx + vz * vz);
     for (const c of cats) {
       c.wait += frameDt; if (c.wait < c.beat) continue; const dt = c.wait; c.wait = 0; c.t += dt;
-      const dx = c.x - P.pos.x, dz = c.z - P.pos.z, d = Math.sqrt(dx * dx + dz * dz), dc = Math.sqrt((c.x - cam.x) ** 2 + (c.z - cam.z) ** 2), near = d < 60 && Math.abs(c.y - P.pos.y) < 12, here = dc < 48 && c.id < kitty.limit;
-      c.beat = !here ? 0.25 : d < 16 || c.mode === 'run' ? 0 : c.mode === 'sleep' ? 0.08 : 0.05;
+      const dx = c.x - P.pos.x, dz = c.z - P.pos.z, d = Math.sqrt(dx * dx + dz * dz), dc = Math.sqrt((c.x - cam.x) ** 2 + (c.z - cam.z) ** 2), near = d < 60 && Math.abs(c.y - P.pos.y) < 12, seen = dc < 20 && sight.sees(c.x, c.y + 0.2, c.z, 1.2), here = dc < 48 && !(c.gone = c.id >= kitty.limit ? !(c.lod && seen) : c.gone && seen);
+      c.beat = !here ? 0.1 : d < 16 || c.mode === 'run' ? 0 : c.mode === 'sleep' ? 0.08 : 0.05;
       c.lod = here && (dc < 8 || sight.sees(c.x, c.y + 0.2, c.z, 1.2)) ? mesh.level(dc * 1.6, c.lod) : 0; mesh.show(c.d.id, c.lod);
       if (!here) { hide(mesh.boneData, c.d.base * 16, CAT_BONES); mesh.touch(); discs.drop(disc0 + c.id); if (d > 70 && c.mode !== 'sleep') home(c); continue; }
       const scare = near && Math.abs(c.y - P.pos.y) < 2.2 && c.mode !== 'run' && (sp > 2.5 ? d < 2 + sp * 0.45 && (dx * vx + dz * vz) / (sp * Math.max(d, 0.1)) > 0.2 || d < 1.6 : d < 0.75);
@@ -69,7 +69,7 @@ export function createCats({ ground, spots, D, mesh, sound, discs, sight, disc0 
       c.run = damp(c.run, c.mode === 'run' ? sat(c.v / 4) : 0, 9, dt); c.walk = damp(c.walk, c.v > 0.1 ? 1 : 0, 9, dt); c.phase += dt * (c.mode === 'run' ? 15 : 7.5) * c.walk;
       c.sleep = damp(c.sleep, c.mode === 'sleep' ? 1 : 0, c.mode === 'run' ? 16 : 2.2, dt); c.sit = damp(c.sit, c.mode === 'sit' ? 1 : 0, c.mode === 'run' ? 16 : 3, dt);
       c.look = damp(c.look, near && d < 14 ? clamp(wrap(Math.atan2(-dx, -dz) - c.yaw), -1.1, 1.1) : Math.sin(c.t * 0.4) * 0.6, 4, dt);
-      if (c.lod) { poseCat(mesh.boneData, c.d, c); mesh.touch(); } discs.put(disc0 + c.id, c, 0.2, 0.32, 0.8, dc);
+      if (c.lod) { poseCat(mesh.boneData, c.d, c); mesh.touch(); } discs.put(disc0 + c.id, c, 0.2, 0.32, c.lod ? 0.8 : 0, dc); // çizilmeyen kedinin lekesi de çizilmez
     }
   };
   return kitty;

@@ -36,8 +36,8 @@ class Iskelet:
 # ---------------------------------------------------------------- kedi
 ON, ARKA = .112, -.150
 BO, BK = np.array([0., .285, .200]), 1.18  # başın kökü ve büyütmesi
-KEDI_PIV = [A(0, .2, -.13), A(0, .205, .0), A(0, .245, .165), A(0, .228, -.215), A(0, .236, -.345), A(.036, .185, ON), A(-.036, .185, ON), A(.040, .190, ARKA), A(-.040, .190, ARKA), A(.034, .118, ON - .014), A(-.034, .118, ON - .014), A(.043, .118, ARKA + .030), A(-.043, .118, ARKA + .030), A(0, BO[1] + .028 * BK, BO[2] + .0535 * BK)]
-KEDI_UZUV = [0, 0, 0, 0, 0, 3, 4, 3, 4, 3, 4, 3, 4, 0]  # son kemik gözler: uyurken ve kırparken gizlenir, altından boyalı göz kapağı çıkar
+KEDI_PIV = [A(0, .2, -.13), A(0, .205, .0), A(0, .245, .165), A(0, .224, -.215), A(0, .233, -.310), A(.036, .185, ON), A(-.036, .185, ON), A(.040, .190, ARKA), A(-.040, .190, ARKA), A(.034, .118, ON - .014), A(-.034, .118, ON - .014), A(.043, .118, ARKA + .030), A(-.043, .118, ARKA + .030), A(0, BO[1] + .028 * BK, BO[2] + .0535 * BK), A(0, .241, -.405)]
+KEDI_UZUV = [0, 0, 0, 0, 0, 3, 4, 3, 4, 3, 4, 3, 4, 0, 0]  # 13 gözler: uyurken ve kırparken gizlenir, altından boyalı göz kapağı çıkar; 14 kuyruk ucu
 # [zemin, çizgi, açık (karın, çene, pati), desen, göz]
 TUY = {
     'sarman': dict(ana='#c07a32', cizgi='#8f4a18', acik='#ecd3ab', tur='tekir', goz='#c9a227'),
@@ -72,12 +72,15 @@ def _kedi_yuzey():
         def f(p, t=t, ta=ta, s=s): u = t - ta; L = np.linalg.norm(u); e1 = u / L; e0 = unit(np.cross(e1, A(-s * .32, 0, 1))); e2 = np.cross(e0, e1); q = p - ta; h = np.clip(q @ e1 / L, 0, 1); x, y, z = q @ e0, q @ e1, q @ e2; w = .0250 * (1 - h) ** .72 + .0026; return (np.sqrt((x / w) ** 2 + (z / (.0095 * (1 - h) + .0024)) ** 2) - 1) * np.minimum(w, .0095 * (1 - h) + .0024) + np.maximum(np.abs(y - L / 2) - L / 2, 0)
         kn = S.S(f, np.minimum(t, ta) - .03, np.maximum(t, ta) + .03); ku.append(S.cut(kn, S.ellipsoid(ta + (t - ta) * .42 + A(s * .003, 0, .0125), (.0150, .022, .0105)), k=.002))
     govde = S.union(*g, k=.030); alt = S.union(*on, *ar, k=.004); f = S.union(S.union(govde, alt, k=.022), *pat, k=.010); kafa = S.union(S.union(*bas, k=.012), *ku, k=.008); f = S.union(S.union(f, kafa, k=.020), ky, k=.016)
-    m = kati(f, .0034, 2); V = m[0]; kb = {0: [((0, .195, -.185), (0, .195, -.075), .055)], 1: [((0, .195, .0), (0, .200, .115), .055), ((0, .21, .12), (0, .245, .16), .035)], 2: [((0, .278, .205), (0, .305, .260), .040), ((.034, .345, .215), (.046, .395, .215), .014), ((-.034, .345, .215), (-.046, .395, .215), .014)], 3: [((0, .226, -.225), (0, .235, -.340), .015)], 4: [((0, .236, -.350), (0, .250, -.500), .012)]}
+    m = kati(f, .0034, 2); V = m[0]; kb = {0: [((0, .195, -.185), (0, .195, -.075), .055)], 1: [((0, .195, .0), (0, .200, .115), .055), ((0, .21, .12), (0, .245, .16), .035)], 2: [((0, .278, .205), (0, .305, .260), .040), ((.034, .345, .215), (.046, .395, .215), .014), ((-.034, .345, .215), (-.046, .395, .215), .014)], 3: [((0, .224, -.225), (0, .233, -.306), .015)], 4: [((0, .233, -.314), (0, .241, -.401), .013)], 14: [((0, .241, -.409), (0, .250, -.500), .011)]}
     for i, s in enumerate((1, -1)): kb[5 + i] = [((s * .036, .165, ON), (s * .034, .122, ON - .012), .018)]; kb[9 + i] = [((s * .034, .112, ON - .013), (s * .0325, .02, ON + .004), .012), ((s * .0325, .014, ON), (s * .0325, .012, ON + .03), .012)]; kb[7 + i] = [((s * .040, .165, ARKA), (s * .043, .124, ARKA + .026), .028)]; kb[11 + i] = [((s * .043, .112, ARKA + .024), (s * .040, .076, ARKA - .038), .013), ((s * .040, .07, ARKA - .038), (s * .037, .02, ARKA - .01), .011), ((s * .037, .013, ARKA - .01), (s * .037, .012, ARKA + .02), .012)]
-    return m, yakin_kemik(V, kb, np.where(V[:, 2] < -.2, .030, .012), 14)  # kuyruk eklemleri geniş kıvrılır
+    return m, yakin_kemik(V, kb, np.where(V[:, 2] < -.2, .022, .012 + .030 * smooth(.13, .17, V[:, 1]) * smooth(.10, .03, np.abs(V[:, 2] + .02))), 15)  # kuyruk ve sırt geniş kıvrılır
 
 
-def buyut(V): k = np.clip((V[:, 2] - .165) / .03, 0, 1) * np.clip((V[:, 1] - .25) / .02, 0, 1); return BO + (V - BO) * (1 + .9 * k[:, None])  # sadeleşirken ve dokuda yüz iki kat önemli
+def buyut(V):
+    """Sadeleşirken ve dokuda yüz iki kat önemlidir; kuyruk yay gibi bükülü ve kalın sayılır, boğumları kalır."""
+    k = np.clip((V[:, 2] - .165) / .03, 0, 1) * np.clip((V[:, 1] - .25) / .02, 0, 1); X = BO + (V - BO) * (1 + .9 * k[:, None]); u = np.maximum(-.215 - V[:, 2], 0); m = u > 0; a = u[m] / .11; e = 1 + .5 * np.clip(u[m] / .03, 0, 1); v = (V[m, 1] - np.interp(u[m], [0, .19, .285], [.224, .241, .250])) * e
+    X[m] = np.stack([V[m, 0] * e, .224 + .11 * (1 - np.cos(a)) + v * np.cos(a), -.215 - .11 * np.sin(a) + v * np.sin(a)], 1); return X
 _KY = None
 def kedi(ad):
     """Bir kedi: ortak yüzey, kendi tüyü."""
@@ -103,7 +106,7 @@ def kedi(ad):
     for s in (1, -1):
         c, d = A(s * .0190 * BK, BO[1] + (.3130 - BO[1]) * BK, BO[2] + (.2535 - BO[2]) * BK), unit(A(s * .40, .03, 1)); c = c + d * .0062; g = kati(S.ellipsoid(c, (.0122, .0122, .0122)), .0012, 1)
         def goz(p, n, uv, rgb, c=c, d=d): q = p - c; yan = unit(np.cross(A(0, 1, 0), d)); u = q @ yan; v = q[:, 1]; r = np.hypot(u, v); o = np.tile(gr, (len(p), 1)) * (.80 + .55 * smooth(.001, .008, r))[:, None]; o = np.where((np.hypot(u / .0023, v / .0078) < 1)[:, None], .015, o); o = np.where((r > .0100)[:, None], .03, o); return np.where((np.hypot(u - .0026, v - .0036) < .0017)[:, None], 1., o)
-        P.append(tek(g, np.eye(14)[13], 'goz', '#ffffff', boya=goz, parlak=.95, ao=.35, yalniz='ust'))
+        P.append(tek(g, np.eye(15)[13], 'goz', '#ffffff', boya=goz, parlak=.95, ao=.35, yalniz='ust'))
     return Iskelet(KEDI_PIV, KEDI_UZUV), P, {'butce': {'kedi': 1050, 'goz': 36}, 'uzak': (.42, .5), 'h': .34, 'yog': 1.5, 'katla': (13, 2)}
 
 

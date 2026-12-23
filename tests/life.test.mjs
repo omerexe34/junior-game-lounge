@@ -3,7 +3,7 @@ import { buildHeadless } from '../dev/town-headless.mjs';
 const ctx2d = new Proxy({}, { get: (_, k) => (k === 'measureText' ? t => ({ width: t.length * 24 }) : () => {}), set: () => true });
 globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) };
 const { createLife } = await import('../src/world/life.js'), { lineCount, LINES } = await import('../src/world/life-talk.js');
-const { ground, town } = buildHeadless(), world = { ...town }, scene = new THREE.Scene(), life = createLife({ scene, world, ground, quality: { level: 'high' } });
+const { ground, town } = buildHeadless(), world = { ...town }, scene = new THREE.Scene(), ears = {}, life = createLife({ scene, world, ground, quality: { level: 'high' }, bus: { on: (k, f) => { ears[k] = f; } } });
 const cam = new THREE.PerspectiveCamera(), P = { mode: 'ride', pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, speed: 0, airborne: false, height: 0, spin: 0, flip: 0, airTime: 0 }, view = { camera: cam, player: P, time: 0 };
 const step = dt => { cam.position.set(P.pos.x - Math.sin(P.yaw) * 5, P.pos.y + 2, P.pos.z - Math.cos(P.yaw) * 5); cam.lookAt(P.pos); cam.updateMatrixWorld(); view.time += dt; view.cues && (view.cues.n = 0); life.update(dt, view); };
 console.log(JSON.stringify(life.stats), 'yol', world.walkPaths.length, 'replik', lineCount());
@@ -20,10 +20,23 @@ test('bisiklet yayaya çarpamaz: üstlerine 300 dalış', () => {
     for (let i = 0; i < 150; i++) { P.pos.addScaledVector(P.vel, 1 / 60); step(1 / 60); for (const q of W) { if (Math.abs(q.y - P.pos.y) > 1.4) continue; const fx = Math.sin(a), fz = Math.cos(a), k = Math.max(-0.6, Math.min(0.6, (q.x - P.pos.x) * fx + (q.z - P.pos.z) * fz)), d = Math.hypot(q.x - P.pos.x - fx * k, q.z - P.pos.z - fz * k); if (d < min) min = d; if (d < 0.6) close++; } if (w.mode === 'hop') hops = Math.max(hops, 1); } }
   console.log('en yakın geçiş', min.toFixed(2), 'm; 0.6 m altı kare', close); assert.ok(close < 60, 'çok yakın kare ' + close); assert.ok(hops);
 });
+test('zil çalınca, büyük harekette ve düşünce yayalar karşılık verir', () => {
+  const W = life.walkers.list, w = W.find(q => q.mode === 'walk' && !q.gone), at = u => { P.yaw = w.yaw; P.pos.set(w.x - Math.sin(w.yaw) * u, w.y, w.z - Math.cos(w.yaw) * u); }; P.vel.set(0, 0, 0); P.speed = 0; at(6); step(1 / 60); w.act = 0; at(6); ears.bell(); step(1 / 60); assert.ok(w.mode === 'hop' || w.act > 0, 'zili duymadı');
+  for (const q of W) q.cheer = 0; P.airborne = true; P.spin = 6; P.flip = 6; P.airTime = 1.4; at(6); step(1 / 60); P.airborne = false; step(1 / 60); P.spin = P.flip = P.airTime = 0; assert.ok(W.some(q => q.cheer > 0), 'alkışlamadı'); P.mode = 'crash'; at(6); step(1 / 60); P.mode = 'ride'; assert.ok(W.some(q => q.act > 0 && q.actK === 'fear'), 'üzülmedi');
+});
 test('araç oyuncunun önünde durur ve katıdır', () => {
   const c = life.traffic.cars[0]; let s = 0; P.vel.set(0, 0, 0); P.speed = 0; P.pos.set(0, 60, -20); for (let i = 0; i < 60; i++) step(1 / 30);
   const k = Math.round((c.s + 16) / c.p.L * c.p.N) % c.p.N; P.pos.set(c.p.X[k], c.p.Y[k], c.p.Z[k]); const v0 = c.v; for (let i = 0; i < 300; i++) { step(1 / 30); if (c.v === 0) s++; }
   const d = Math.hypot(P.pos.x - c.x, P.pos.z - c.z); console.log('araç', v0.toFixed(1), 'm/s iken durdu, merkez mesafesi', d.toFixed(1), 'korna sayacı', c.honk.toFixed(1)); assert.ok(v0 > 1 && s > 100, `durmadı v=${c.v}`); assert.ok(d > c.d.L / 2 + 0.8 && d < 8);
   const o = {}; life.collide(c.x, c.z + 0, 0.3, c.y + 0.3, c.y + 1, o); assert.ok(o.hit && o.solid === c); const p = life.collide(c.x + Math.cos(c.yaw) * (c.d.W / 2 + 0.2), c.z - Math.sin(c.yaw) * (c.d.W / 2 + 0.2), 0.3, c.y + 0.3, c.y + 1, {}); assert.ok(p.hit && Math.abs(p.depth - 0.1) < 0.02);
+});
+test('yük değişince göz önündeki kimse ansızın kaybolmaz, belirmez', () => {
+  const W = life.walkers.list, C = life.cats.cats, seen = q => q.lod && Math.hypot(q.x - cam.position.x, q.z - cam.position.z) < 18; let gelen = 0; P.vel.set(0, 0, 0); P.speed = 0;
+  for (const q of [W[W.length - 1], C[C.length - 1]]) {
+    P.yaw = 0; P.pos.set(q.x, q.y, q.z - 3); life.setDetail(2); for (let i = 0; i < 40; i++) step(1 / 30); P.pos.set(q.x, q.y, q.z - 3); step(1 / 30); assert.ok(seen(q), 'göz önünde değil'); life.setDetail(0); step(1 / 30); step(1 / 30); assert.ok(q.lod, 'göz önündeyken kayboldu');
+    P.yaw = Math.PI; for (let i = 0; i < 40; i++) { P.pos.set(q.x, q.y, q.z - 40); step(1 / 30); } assert.equal(q.lod, 0, 'gözden uzakken çekilmedi'); P.yaw = 0; for (let i = 0; i < 20; i++) { P.pos.set(q.x, q.y, q.z - 3); step(1 / 30); } assert.equal(q.lod, 0);
+    life.setDetail(2); for (let i = 0; i < 40; i++) step(1 / 30); if (q.lod) gelen++; P.yaw = Math.PI; for (let i = 0; i < 40; i++) { P.pos.set(q.x, q.y, q.z - 40); step(1 / 30); } P.yaw = 0; for (let i = 0; i < 6; i++) { P.pos.set(q.x, q.y, q.z - 3); step(1 / 30); } assert.ok(q.lod, 'geri gelmedi');
+  }
+  assert.equal(gelen, 0, 'göz önünde belirdi');
 });
 test('kare maliyeti', () => { const t = performance.now(); for (let i = 0; i < 600; i++) step(1 / 60); const ms = (performance.now() - t) / 600; console.log('update', ms.toFixed(3), 'ms/kare'); assert.ok(ms < 3); });
