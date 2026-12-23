@@ -9,11 +9,11 @@ import * as town from './town.js';
 import * as mountain from './mountain.js';
 
 const LISTS = ['transfers', 'races', 'scoreZones', 'deliveries', 'simit', 'zones', 'walkPaths', 'carPaths', 'boats', 'shuttleStops'];
-/** Bütün dünyayı kurar. progress(0..1, yazı) yükleme çubuğu içindir. textures: prepareTextures sözü (verilmezse dokular burada üretilir). */
+/** Bütün dünyayı kurar. progress(0..1, yazı) yükleme çubuğu içindir. textures: prepareTextures sözü; dünya dokuları beklemeden kurulur (verilmezse dokular burada üretilir). */
 export async function createWorld({ scene, renderer, ground, quality, textures = null, progress = () => {} }) {
   /** Aşama başı. Telefonda o ana dek kurulan malzemeler hemen derlenmeye gönderilir: ekran kartı sürücüsü onları dünya kurulurken arka planda hazırlar. */
   const eye = new PerspectiveCamera(), tick = async (p, t) => { if (phonePath() && p > 0.2) renderer.compile(scene, eye); progress(p, t); await new Promise(r => setTimeout(r)); };
-  await tick(0.05, 'Taşlar yontuluyor'); const plans = [mountain.plan(), town.plan()], mats = createMaterials(quality, renderer, await textures);
+  await tick(0.05, 'Taşlar yontuluyor'); const plans = [mountain.plan(), town.plan()], mats = createMaterials(quality, renderer, textures);
   await tick(0.2, 'Arazi şekilleniyor'); const env = createEnvironment({ scene, renderer, quality }); const land = buildTerrain({ scene, ground, mats, plans, quality });
   const batch = new Batch({ low: 80, mid: 80 }[quality.level]), kit = createKit({ scene, batch, ground, quality: phonePath() ? { ...quality, shadows: true } : quality, mats }), /* telefonda eşya gölgesi güneş haritasına girer */ ctx = { scene, batch, ground, quality, mats, kit, plans };
   await tick(0.35, 'Merdivenler diziliyor'); const a = town.build(ctx);
@@ -28,5 +28,5 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
   };
   /** Telefon kareyi yetiştiremeyince (core/quality.js pacer) ayrıntıyı kısar. k: 2 tam, 0 en az; ara değerler de olur. Derleme ya da yeniden kurma yoktur, yalnız kademe uzaklıkları kısalır. */
   world.setDetail = k => { LOD.k = 1 + (2 - Math.max(0, Math.min(2, k))) * 0.4; kit.setDetail?.(k); };
-  await tick(0.9, 'Lastikler şişiriliyor'); return world;
+  await tick(0.9, 'Lastikler şişiriliyor'); await mats.ready; return world; // bundan sonra çizim başlar: dokular yerinde olmalı
 }

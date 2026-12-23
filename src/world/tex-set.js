@@ -1,7 +1,7 @@
-import { makeLeafCard, makeMacro, makeTexture, makeWater, releaseFields } from './textures.js';
+import { makeLeafCard, makeTexture, makeWater, releaseFields } from './textures.js';
 /**
- * Telefon yolunun bütün dokuları tek işte: malzeme katmanları, dünya gürültüsü, su, yaprak kartı. three'ye bağımlı değildir; ayrı bir işçide
- * (tex-worker.js) çalışır ki telefonun ana çekirdeği o sırada araziyi kursun. İşçi açılamazsa aynı işlev ana iş parçacığında çağrılır.
+ * Telefon yolunun bütün dokuları tek işte: malzeme katmanları, su, yaprak kartı. three'ye bağımlı değildir; ayrı bir işçide
+ * (tex-worker.js) çalışır ki telefonun ana çekirdeği o sırada dünyayı kursun. İşçi açılamazsa aynı işlev ana iş parçacığında çağrılır.
  */
 const ROOT = Float32Array.from({ length: 256 }, (_, i) => { const c = i / 255; return Math.sqrt(c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); });
 
@@ -30,11 +30,11 @@ export function packLayer(a, n, out, o = 0) {
   return { c0: mean.map((m, k) => (m + ax[k] * t0) * top), c1: mean.map((m, k) => (m + ax[k] * t1) * top), mean: sum / N / top, avg: M.map(v => v / N) };
 }
 
-/** names: katman sırası, S: kenar (nokta). Son katman düz beyazdır (boya). Dönen: { S, data, packs: [{ c0, c1, mean, avg, metres }], macro, water, leaf }. */
+/** names: katman sırası, S: kenar (nokta). Son katman düz beyazdır (boya). Dönen: { S, data, packs: [{ c0, c1, mean, avg, metres }], water, leaf }. */
 export function buildTextures({ S, names }) {
   const px = S * S * 4, n = names.length, data = new Uint8Array(px * (n + 1)), packs = names.map((k, i) => { const t = makeTexture(k, S); return { ...packLayer(t.albedo, t.normal, data, i * px), metres: t.metres }; });
   for (let i = n * px; i < data.length; i += 4) { data[i] = 255; data[i + 2] = data[i + 3] = 128; }
-  const out = { S, data, packs, macro: makeMacro(256), water: makeWater(256), leaf: makeLeafCard(S) }; releaseFields(); return out;
+  const out = { S, data, packs, water: makeWater(256), leaf: makeLeafCard(S) }; releaseFields(); return out;
 }
 /** Kopyalanmadan aktarılacak tamponlar. */
-export const textureBuffers = r => [r.data.buffer, r.macro.data.buffer, r.water.data.buffer, r.leaf.albedo.buffer, r.leaf.normal.buffer];
+export const textureBuffers = r => [r.data.buffer, r.water.data.buffer, r.leaf.albedo.buffer, r.leaf.normal.buffer];

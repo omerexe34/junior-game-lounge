@@ -1,0 +1,5 @@
+// Telefon malzemelerinin katman renkleri: node --import ./tools/node-assets.mjs tools/layer-packs.mjs  → src/world/layer-packs.js
+// Dokular açılışta ayrı bir işçide üretilir; renkleri burada hazır durduğu için dünya onları beklemeden kurulur. world/textures.js'teki bir tarif değişince yeniden çalıştırın (tests/terrain.test.mjs denetler).
+import { writeFileSync } from 'node:fs'; import { buildTextures } from '../src/world/tex-set.js'; import { LAYERS } from '../src/world/materials.js';
+const names = LAYERS(), r = v => +v.toPrecision(5), size = S => { const { packs } = buildTextures({ S, names }); return `  ${S}: {\n${names.map((k, i) => { const p = packs[i]; return `    ${k}: [${[...p.c0, ...p.c1, p.mean, ...p.avg, ...p.metres].map(r).join(', ')}],`; }).join('\n')}\n  },`; };
+writeFileSync(new URL('../src/world/layer-packs.js', import.meta.url), `/** Üretilir: tools/layer-packs.mjs. Kenar (nokta) → katman → [c0 (3), c1 (3), mean, avg (3), metre (2)]; anlamları tex-set.js packLayer'dadır. */\nexport const LAYER_PACKS = {\n${[256, 512].map(size).join('\n')}\n};\n`);
