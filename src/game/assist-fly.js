@@ -23,7 +23,7 @@ export function createFlight({ ground, player: P, lines }) {
     for (const L of lines.transfers) {
       const dx = P.from.x - L.lipX, dz = P.from.z - L.lipZ; if (dx * dx + dz * dz > 49) continue;
       const a = dx * L.dirX + dz * L.dirZ, b = Math.abs(dx * L.dirZ - dz * L.dirX), dir = (P.vel.x * L.dirX + P.vel.z * L.dirZ) / sp;
-      if (a < -4.6 || a > 1.6 || b > L.t.from.w / 2 + 1.3 || Math.abs(P.from.y - L.lipY) > 1.6 || dir < 0.72) continue; const d = b + (1 - dir) * 6; if (d < bd) { bd = d; best = L; }
+      if (a < -4.6 || a > 1.6 || b > L.t.from.w / 2 + 1.3 || Math.abs(P.from.y - L.lipY) > 1.6 || dir < (L.side && a < -2 ? 0.9 : 0.72)) continue; const d = b + (1 - dir) * 6; if (d < bd) { bd = d; best = L; }
     } return best;
   }
   /** Kutunun içinde, doğal inişe en yakın hedef nokta. */
@@ -31,7 +31,7 @@ export function createFlight({ ground, player: P, lines }) {
 
   function begin(power, up) {
     F.on = power > 0; if (!F.on) return; much = power; maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9;
-    F.line = match(); trail = lines.cur?.T && lines.w > 0.3 ? lines.cur : null;
+    F.line = match(); const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
   }
   function end() { F.on = false; }
 
@@ -72,7 +72,7 @@ export function createFlight({ ground, player: P, lines }) {
       let bad = 0; const lo = f - 0.6, hi = f + 0.5; for (let s = 0; s < 4; s++) { const e = ground.height(x + (s < 2 ? dx * (s ? 0.9 : -0.7) : dz * (s === 2 ? 0.6 : -0.6)), z + (s < 2 ? dz * (s ? 0.9 : -0.7) : -dx * (s === 2 ? 0.6 : -0.6)), f + 0.9); if (e < lo || e > hi) bad += 0.45; }
       ground.normal(x, z, f + 0.5, g, 0.4); if (g.y < 0.68) bad += 0.7; const vn = -(ux * g.x + vy * g.y + uz * g.z); bad += 0.8 * smooth(P.hard * 0.55, P.hard * 0.95, vn);
       for (let s = 1; s <= 3; s++) { ground.collide(x + dx * s, z + dz * s, 0.42, f + 0.6, f + 1.6, c); if (c.hit) { bad += 0.9 - s * 0.2; break; } }
-      if (trail && trail.nearest(x, z, q)) { const w = trail.half(q.s); bad += 0.8 * smooth(w - 0.5, w + 1.4, Math.abs(q.u)); } return bad;
+      if (trail && trail.nearest(x, z, q)) { const w = trail.T ? trail.half(q.s) : 0.4; bad += 0.8 * smooth(w - 0.5, w + 1.4, Math.abs(q.u)); } return bad;
     }
     return 0.6;
   }

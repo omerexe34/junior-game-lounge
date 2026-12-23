@@ -170,8 +170,8 @@ const L = LEVEL;
 export const STAIRS = [
   { id: 'garaj', name: 'Garaj Merdiveni', x: 26, z: -90, w: 4, y: 49.725, yb: L[7], go: [10] },
   // A: orta hat
-  { id: 'imam', name: 'İmam Yokuşu', x: 26, z: -76, w: 4.6, y: L[7], yb: L[6], go: [18, { land: 2.4 }, 22], open: [[1, 'L']] },
-  { id: 'ikizA', name: 'İkiz Merdiven (batı)', x: 22, z: -44, w: 3.4, y: L[6], yb: L[5], go: [13, { land: 3 }, 27], open: [[1, 'L']] },
+  { id: 'imam', name: 'İmam Yokuşu', x: 26, z: -76, w: 4.6, y: L[7], yb: L[6], go: [18, { land: 4.4 }, 22], open: [[0, 'L'], [1, 'L']] },
+  { id: 'ikizA', name: 'İkiz Merdiven (batı)', x: 22, z: -44, w: 3.4, y: L[6], yb: L[5], go: [9, { land: 5 }, 31], open: [[0, 'L'], [1, 'L']] },
   { id: 'ikizB', name: 'İkiz Merdiven (doğu)', x: 27.9, z: -44, w: 6, y: L[6], yb: L[5], go: [40], open: [[0, 'R']] },
   { id: 'cinar', name: 'Çınaraltı Merdiveni', x: 10, z: 0, w: 12, y: L[5], yb: L[4], go: [20, { land: 3 }, 20], run: 0.34 },
   { id: 'cesme', name: 'Çeşme Merdiveni', x: 14, z: 30, w: 4.4, y: L[4], yb: L[3], go: [40] },

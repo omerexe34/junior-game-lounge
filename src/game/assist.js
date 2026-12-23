@@ -22,7 +22,7 @@ const LEVELS = {
   normal: { magnet: 0.4, avoid: 0.45, hop: 0.4, fly: 0.4, lift: 0.8, ease: 0.6, push: false, up: 2, tap: 0.4 },
   pro: { magnet: 0, avoid: 0, hop: 0, fly: 0, lift: 0, ease: 0, push: false, up: 3, tap: 0.45 },
 };
-const CRUISE = [0.85, 7, 9.8], ARCS = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1], N = ARCS.length, AHEAD = 1.35, HB = 0.6, G = 12; // CRUISE: gezinti hızı bisikletin tepe hızının bu kadarı, en az ve en çok (m/s)
+const CRUISE = [0.85, 7, 9.8], ARCS = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1], N = ARCS.length, AHEAD = 1.35, HB = 0.6, G = 12, TURN = 4.4; // CRUISE: gezinti hızı bisikletin tepe hızının bu kadarı, en az ve en çok (m/s)
 
 export function createAssist({ player: P, ground, world, missions, store, bus, guide = null }) {
   const out = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto: false, hop: 0, push: 0, pivot: 0, rescue: false };
@@ -42,17 +42,19 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   /* ---- Direksiyon ---- */
   /** Hatta çekim. Çubuk hatta göre sapma ister; ters yöne bilerek asılınca hat bırakılır. */
   function magnet(p, v, dt) {
-    lines.find(); const C = lines.cur; let help = p, w = 0; bend = 0;
+    const job = missions?.active; lines.want = job?.kind === 'transfer' ? job.run.item.src?.id || '' : ''; lines.stick = p; lines.find(); const C = lines.cur; let help = p, w = 0; bend = 0;
     if (C && v > 0.8) {
       const d = clamp(1.4 + v * 0.45, 2.4, 7), room = C.half(lines.s) * (C.kind === 'transfer' ? 0.55 : 0.6), u = clamp(lines.u * lines.way, -room, room); lines.look(d, o);
       const e = wrap(Math.atan2(o.x + o.tz * u - P.pos.x, o.z - o.tx * u - P.pos.z) - P.yaw), jump = C.kind === 'transfer', want = clamp(e + p * (jump ? 0.22 : 0.6), -1.4, 1.4);
-      away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / (jump ? 0.9 : 0.45) : -dt / 0.3), 0, 1); help = clamp(2 * v * Math.sin(want) / d / P.turnMax, -1, 1); w = ring && !jump ? 0 : lines.w * L.magnet * (1 - smooth(0.45, 1, away));
+      away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / (jump ? 0.9 : 0.45) : -dt / 0.3), 0, 1); help = clamp((turning(C) ? 3.6 : 2) * v * Math.sin(want) / d / P.turnMax, -1, 1); w = ring && !jump ? 0 : lines.w * L.magnet * (1 - smooth(0.45, 1, away));
     } else if (road.w > 0.3 && v > 0.8 && missions?.route?.()) { // yarışta yoldan taşan sürücüyü oklara geri çevirir
       const e = wrap(road.yaw - P.yaw); away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / 0.45 : -dt / 0.3), 0, 1);
       help = clamp(2 * v * Math.sin(clamp(e + p * 0.6, -1.4, 1.4)) / 7 / P.turnMax, -1, 1); w = 0.6 * L.magnet * (1 - smooth(1.4, 2.2, Math.abs(e))) * (1 - smooth(0.45, 1, away)); bend = Math.abs(e);
     } else away = Math.max(0, away - dt * 3);
-    pull = damp(pull, w, w > pull ? 7 : 14, dt); return lerp(p, help, pull);
+    pull = damp(pull, w, w <= pull ? 14 : C && turning(C) ? 25 : 7, dt); return lerp(p, help, pull);
   }
+  /** Merdivenden çapraz inilen kalkışta sahanlıktaki kısa dönüş: yer dar, direksiyon çabuk ve sert. */
+  const turning = C => C.side && C.lipS - lines.s < 3.4;
   /** Puan bölgesinde dışarı süzülen oyuncuyu içeri döndürür: başparmağı zıplamaya ve harekete kalır. */
   function leash(s, p, v) {
     if (!ring || v < 1) { rein = 0; return s; } const z = ring, e = wrap(Math.atan2(z.x - P.pos.x, z.z - P.pos.z) - P.yaw); if (Math.abs(e) < 1.1) { rein = 0; return s; }
@@ -119,7 +121,10 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   function pace(input, v, s) {
     const C = lines.cur; let goal = cruise;
     if (C && lines.w > 0.3) {
-      if (C.kind === 'transfer') { const need = Math.min(11, C.t.minSpeed * 1.06); goal = Math.max(goal, need); if (L.push && C.lipS - lines.s < 9) out.push = need; }
+      if (C.kind === 'transfer') {
+        const need = Math.min(11, C.t.minSpeed * 1.06), d = C.lipS - lines.s; // merdivenden çapraz inilen kalkışta sahanlığa ağır varılır, hız dudağa dönünce gelir
+        if (C.side && d > 0.7 && (d > 3 || Math.abs(wrap(C.t.from.yaw - P.yaw)) > 0.3)) goal = Math.min(goal, TURN + d * 0.1); else { goal = Math.max(goal, need); if (L.push && d < 9) out.push = need; }
+      }
       else if (C.T) {
         goal = P.vmax * 1.04; for (let d = 2; d < 4 + v * 1.5; d += 2.5) { const k = Math.abs(C.curv(lines.s + lines.way * d)); if (k > 0.02) goal = Math.min(goal, Math.sqrt(9.5 / k + 7 * d)); }
         for (const j of C.T.jumps) { const d = j.sL - lines.s; if (d > -0.5 && d < 15 && lines.way > 0) { const need = Math.min(12, j.v * 0.99); goal = need; if (L.push && d < 9) out.push = need; break; } }

@@ -129,7 +129,7 @@ Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve a
 
 | dosya | işi |
 |---|---|
-| `assist-lines.js` | bilinen hatlar: merdiven eksenleri, transfer kalkışları, dağ yolları |
+| `assist-lines.js` | bilinen hatlar: merdiven eksenleri, transfer kalkışları, dağ yolları; sahanlıktan yana kırılan kalkışlarda (`imam`, `ikiz`) basamakları çapraz inen yol (`side`), ona yalnız isteyen çekilir; `stairRun`: oraya "git" deyince başlanan yer |
 | `assist-look.js` | bu hız ve direksiyonla önümüzdeki saniyelerde ne olur (deniz ve uçurum dahil) |
 | `assist-fly.js` | uçuşu inişin içine getiren küçük hız düzeltmesi |
 | `assist-trick.js` | tek "Hareket" düğmesi: kalan havaya sığan hareketi seçer; yerdeyken ya da geç basılan istek borç yazılır, kolayda yardım kendiliğinden zıplatır |

@@ -41,7 +41,15 @@ test('merdivene çeker ama oyuncu bilerek kırınca direnmez', () => { // her me
     const go = (level, inp) => { const g = createGame(W, { level, auto: true }); g.ph.place(x, y, z, yaw + 0.2, 6); run(g, 1.6, inp); return g.P; }, side = q => l.nearest(q.pos.x, q.pos.z, {}).d;
     n++; if (side(go('kolay', {})) < l.half(0) + 0.3) on++; if (side(go('pro', { pedal: true })) > l.half(0) + 0.3) missed++; if (Math.abs(wrap(go('kolay', { steer: 1 }).yaw - yaw)) > 1) away++;
   }
-  assert.ok(n > 25 && on >= n * 0.9, `eksene gelen ${on}/${n}`); assert.ok(missed > n * 0.5, `yardımsız da gelen ${n - missed}/${n}: sınav kolay kaçmış`); assert.ok(away >= n * 0.9, `kırınca ayrılabilen ${away}/${n}`);
+  assert.ok(n > 25 && on >= n * 0.9, `eksene gelen ${on}/${n}`); assert.ok(missed >= n * 0.5, `yardımsız da gelen ${n - missed}/${n}: sınav kolay kaçmış`); assert.ok(away >= n * 0.9, `kırınca ayrılabilen ${away}/${n}`);
+});
+test('sahanlıktan kırılan transferler: "git" deyince elle dokunmadan olur, acemi çoğunu yapar; dümdüz inen merdivende kalır', () => {
+  for (const id of ['imam', 'ikiz']) {
+    const g = createGame(W, {}), M = g.missions, it = M.list.find(m => m.kind === 'transfer' && m.src?.id === id).id, a = M.runUp(it), t = T(id); g.bus.emit('goto', a); M.start(it); run(g, 9, () => (g.count.transfer ? false : {}));
+    assert.ok(g.count.transfer, id + ': başlangıçtan bırakılan bisiklet transferi yapmadı'); const r = lab.sloppy(t, 'kolay', 12, { job: true }); assert.ok(r.ok >= 8, `${id}: acemi ${r.ok}/12 ${JSON.stringify(r.why)}`);
+    const h = createGame(W, {}), l = h.assist.lines.lines.find(l => l.kind === 'stairs' && l.id === (id === 'ikiz' ? 'ikizA' : id)), o = {}; l.at(1, o); h.ph.place(o.x, l.y(1) + 0.1, o.z, Math.atan2(o.tx, o.tz), 5); let far = 0;
+    run(h, 9, () => { const q = l.nearest(h.P.pos.x, h.P.pos.z, {}); if (q.s > l.len - 5) return false; far = Math.max(far, q.d); return {}; }); assert.ok(far < l.half(0), `${id}: düz inen oyuncu ${far.toFixed(1)} m yana çekildi`); assert.ok(!h.count.transfer && !h.count.crash);
+  }
 });
 test('kendi pedallar; fren baskındır, durunca kısa soluk alır, basılı fren geri götürür', () => {
   const g = createGame(W, {}), P = g.P; g.ph.place(72, 2.6, 166, -1.57); run(g, 4, {}); const v = P.speed; assert.ok(v > 6 && v < P.vmax, 'gezinti hızı ' + v.toFixed(1));

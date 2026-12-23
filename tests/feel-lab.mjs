@@ -4,14 +4,14 @@
  */
 import { mountainField } from '../src/world/mountain-field.js';
 import { LINES } from '../src/world/town-plan.js';
-import { createLines } from '../src/game/assist-lines.js';
+import { linesOf } from '../src/game/assist-lines.js';
 import { createGame, novice, roamer, follower, DEFAULT_LOADOUT, DT, rng, clamp, wrap } from './feel-bots.mjs';
 
 export const DESCENTS = ['cam', 'sarikiz', 'kaz', 'patika', 'buyuk', 'orta', 'kucuk', 'hatA', 'hatB', 'hatC', 'hatD'];
 const tally = (o, k) => { o[k] = (o[k] || 0) + 1; };
 
 export function createLab(W) {
-  const { ground, world } = W, trails = mountainField().trails, STILL = { ground, world, player: { pos: { x: 0, y: 0, z: 0 }, yaw: 0 } };
+  const { ground, world } = W, trails = mountainField().trails;
   const starts = [world.spawn, ...world.shuttleStops.filter(s => s.z > -130)];
 
   /** Kasabada amaçsız gezinti. each(g): her kare. -> { sec, crash, splash, dist, stuck (sn), money, why, g } */
@@ -45,14 +45,15 @@ export function createLab(W) {
     } return true;
   }
   let stairs = null;
-  /** Yaklaşma: dudaktan geriye en çok L m düz pist; pist kısaysa (sahanlıktan kırılan transferler) oraya inen merdivenden. */
+  /** Yaklaşma: dudaktan geriye en çok L m düz pist; sahanlıktan kırılan transferlerde oraya inen merdivenin tepesinden. */
   function approach(t, L) {
+    const all = linesOf(world, ground), bent = all.find(l => l.id === t.id && l.side); if (bent) { const o = {}, at = Math.max(0.5, bent.lipS - L - 5); bent.at(at, o); return { x: o.x, y: bent.y(at) + 0.1, z: o.z, yaw: Math.atan2(o.tx, o.tz), d: L, line: bent }; }
     const s = Math.sin(t.from.yaw), c = Math.cos(t.from.yaw), y0 = ground.height(t.from.x, t.from.z, t.from.y + 0.6); let best = null;
     for (let d = Math.min(L, 2); d <= L; d += 0.5) {
       const x = t.from.x - s * d, z = t.from.z - c * d; let y = y0; for (let q = 0.25; q <= d; q += 0.25) y = ground.height(t.from.x - s * q, t.from.z - c * q, y + 0.35);
       if (rideable(x, y, z, t.from.x, t.from.z)) best = { x, y, z, yaw: t.from.yaw, d };
     }
-    if (best && best.d >= Math.min(L, 5)) return best; stairs ??= createLines(STILL).lines.filter(l => l.kind === 'stairs');
+    if (best && best.d >= Math.min(L, 5)) return best; stairs ??= all.filter(l => l.kind === 'stairs');
     for (const l of stairs) {
       const q = l.nearest(t.from.x, t.from.z, {}), o = {}; if (q.d > 2.6 || Math.abs(l.y(q.s) - t.from.y) > 1.2 || q.s < 3) continue;
       const at = Math.max(0.5, q.s - L); l.at(at, o); return { x: o.x, y: l.y(at) + 0.1, z: o.z, yaw: Math.atan2(o.tx, o.tz), d: L, line: l };
@@ -61,15 +62,15 @@ export function createLab(W) {
 
   /**
    * Bir transfer denemesi: L m geriden, da kadar eğri, off kadar yana kaçık, v hızıyla. perfect: düzgün sürücü (hop: dudakta zıplar).
-   * Yalnız ilk deneme sayılır. -> { ok, why, g }
+   * job: oyuncu bu transferi görev edinmiş. Yalnız ilk deneme sayılır. -> { ok, why, g }
    */
-  function attempt(t, level, { lo = DEFAULT_LOADOUT, L = 7, v = t.minSpeed, da = 0, off = 0, seed = 1, hop = false, perfect = false, tricks = true, jumps = true } = {}) {
-    const g = createGame(W, { level, lo }), P = g.P, s = Math.sin(t.from.yaw), c = Math.cos(t.from.yaw), A = approach(t, L), as = Math.sin(A.yaw), ac = Math.cos(A.yaw), col = {}; let k = 1, x, y, z;
+  function attempt(t, level, { lo = DEFAULT_LOADOUT, L = 7, v = t.minSpeed, da = 0, off = 0, seed = 1, hop = false, perfect = false, tricks = true, jumps = true, job = false } = {}) {
+    const g = createGame(W, { level, lo }), P = g.P, s = Math.sin(t.from.yaw), c = Math.cos(t.from.yaw), A = approach(t, L), as = Math.sin(A.yaw), ac = Math.cos(A.yaw), col = {}; let k = A.line?.side ? 0.5 : 1, x, y, z; // merdivenin başındaki kapı dar: oraya bakan oyuncu daha az kaçırır
     for (;; k -= 0.2) { // yana kaçık başlangıç duvara denk geliyorsa kaçıklık azaltılır
       x = A.x + ac * off * k; z = A.z - as * off * k; y = ground.height(x, z, A.y + 0.5); ground.collide(x, z, 0.45, y + 0.35, y + 1.4, col);
       if (k <= 0 || !col.hit && Math.abs(y - A.y) < 0.6 && (A.line || rideable(x, y, z, t.from.x, t.from.z))) break;
     }
-    g.ph.place(x, y, z, A.yaw + da, v); const aim = { x: t.from.x + s * 3, z: t.from.z + c * 3 }, near = { x: t.from.x, z: t.from.z }, before = q => (q.x - t.from.x) * s + (q.z - t.from.z) * c;
+    g.ph.place(x, y, z, A.yaw + da, v); if (job) g.missions.start(g.missions.list.find(m => m.kind === 'transfer' && m.src?.id === t.id).id); const aim = { x: t.from.x + s * 3, z: t.from.z + c * 3 }, near = { x: t.from.x, z: t.from.z }, before = q => (q.x - t.from.x) * s + (q.z - t.from.z) * c;
     const drive = perfect ? null : novice(g, q => (before(q) > -0.5 ? null : before(q) < -2.5 && A.line ? near : aim), { seed, tricks, jumps, rescue: false });
     function ideal(d) {
       const line = clamp(((P.pos.x - t.from.x) * c - (P.pos.z - t.from.z) * s) * 0.3, -0.4, 0.4), tl = (0.9 - d) / Math.max(2, P.speed);

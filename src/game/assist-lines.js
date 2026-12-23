@@ -38,6 +38,24 @@ function stairLine(st) {
   return polyline('stairs', pts.filter((p, i) => !i || Math.hypot(p[0] - pts[i - 1][0], p[2] - pts[i - 1][2]) > 0.05), st.w / 2, { prio: 1, id: st.id });
 }
 
+/**
+ * Sahanlıktan yana kırılan kalkış: yol merdivene uzak yanından girer, basamakları çapraz inip dudağa az bir dönüşle varır
+ * (eksenden inip sahanlıkta 45° dönmeye yer yok). Dudağa inen merdiven yoksa null. -> { pts: dudağa kadar olan noktalar, side: dudak hangi yanda (+ sol) }
+ */
+function fromStairs(x, y, z, sx, sz, ground) {
+  for (const st of STAIRS) for (let i = 1; i < st._parts.length; i++) {
+    const p = st._parts[i - 1], tx = Math.sin(p.yaw), tz = Math.cos(p.yaw), ax = p.x + tx * p.len / 2, az = p.z + tz * p.len / 2; if (p.kind !== 'flight' || st._parts[i].kind === 'flight' || Math.abs(p.yBot - y) > 0.4 || Math.hypot(x - ax, z - az) > 6) continue;
+    const u = (x - ax) * tz - (z - az) * tx, side = Math.sign(u), turn = sx * tz - sz * tx; if (Math.abs(u) > st.w / 2 + 1.2 || turn * side < 0.4 || tx * sx + tz * sz < 0.4) continue;
+    const far = (st.w / 2 - 1) * side, bx = x - sx, bz = z - sz, cx = ax - tx * p.len - tz * far, cz = az - tz * p.len + tx * far, across = Math.atan2(bx - cx, bz - cz), hit = {}; let best = null;
+    for (const k of [1, 0.7, 0.4, 0.1]) { // merdivenin üstü: çaprazın uzantısından başlayıp en geniş girişi arar
+      const w = p.yaw + wrap(across - p.yaw) * k, dx = Math.sin(w), dz = Math.cos(w); let h = p.yTop, d = 0.5, back = 0;
+      for (; d <= 7; d += 0.5) { const px = cx - dx * d, pz = cz - dz * d, n = ground.height(px, pz, h + 0.5); if (Math.abs(n - h) > STEP) break; ground.collide(px, pz, d < 1.5 ? 0.7 : 1.1, n + 0.35, n + 1.4, hit); if (hit.hit) break; h = n; back = d; }
+      if (!best || back > best.back + 0.9) best = { back, h, dx, dz };
+    }
+    const { back, h, dx, dz } = best, r = p.len / Math.cos(across - p.yaw); return { side, axis: p.yaw, pts: [[cx - dx * back, h, cz - dz * back], [cx, p.yTop, cz], [cx + Math.sin(across) * r, p.yBot, cz + Math.cos(across) * r], [bx, y, bz]] };
+  } return null;
+}
+
 /** Transferin kalkış ekseni: dudağı bulur, geriye doğru sürülebilen yaklaşma yolunu ölçer. */
 function transferLine(t, ground) {
   const f = t.from, sx = Math.sin(f.yaw), sz = Math.cos(f.yaw), c = {}, at = (d, y) => ground.height(f.x + sx * d, f.z + sz * d, y);
@@ -49,9 +67,10 @@ function transferLine(t, ground) {
   const lipY = y, slope = clamp((lipY - at(lip - 0.7, lipY + 0.3)) / 0.7, -0.3, 1.2); let back = lip; y = lipY;
   for (let d = lip - 0.25; d > lip - RUN; d -= 0.25) { const h = at(d, y + STEP); if (Math.abs(h - y) > STEP) break; ground.collide(f.x + sx * d, f.z + sz * d, 0.4, h + 0.35, h + 1.4, c); if (c.hit) break; y = h; back = d; }
   const pts = [[f.x + sx * back, y, f.z + sz * back], [f.x + sx * lip, lipY, f.z + sz * lip]]; if (lip - back < 1) pts[0] = [f.x + sx * (lip - 1), lipY, f.z + sz * (lip - 1)];
-  const far = Math.max(4, (t.to.x - pts[1][0]) * sx + (t.to.z - pts[1][2]) * sz), lipS = Math.hypot(pts[1][0] - pts[0][0], pts[1][2] - pts[0][2]); // dudaktan sonrası: nişan hep iniş yerine
-  pts.push([pts[1][0] * 0.4 + t.to.x * 0.6 + sx * far * 0.1, t.to.y, pts[1][2] * 0.4 + t.to.z * 0.6 + sz * far * 0.1]);
-  return polyline('transfer', pts, Math.max(0.6, f.w / 2 - 0.5), { prio: 1.15, id: t.id, t, lipS, lipX: f.x + sx * lip, lipZ: f.z + sz * lip, lipY, slope, dirX: sx, dirZ: sz });
+  const X = f.x + sx * lip, Z = f.z + sz * lip, far = Math.max(4, (t.to.x - X) * sx + (t.to.z - Z) * sz), bent = lip - back < 7 ? fromStairs(X, lipY, Z, sx, sz, ground) : null; if (bent) pts.splice(0, 1, ...bent.pts);
+  let lipS = 0; for (let i = 1; i < pts.length; i++) lipS += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][2] - pts[i - 1][2]);
+  pts.push([X * 0.4 + t.to.x * 0.6 + sx * far * 0.1, t.to.y, Z * 0.4 + t.to.z * 0.6 + sz * far * 0.1]); // dudaktan sonrası: nişan hep iniş yerine
+  return polyline('transfer', pts, Math.max(0.6, f.w / 2 - 0.5), { prio: 1.15, id: t.id, t, lipS, lipX: X, lipZ: Z, lipY, slope, dirX: sx, dirZ: sz, side: bent ? bent.side : 0, axis: bent ? bent.axis : 0 });
 }
 
 const trailLine = T => {
@@ -70,13 +89,21 @@ export function linesOf(world, ground) {
   if (!L) made.set(world, L = [...STAIRS.map(stairLine), ...world.transfers.map(t => transferLine(t, ground)), ...mountainField().trails.map(trailLine)]); return L;
 }
 
+/** Merdivenden çapraz inilen kalkışın başlangıcı: merdivenin üstü, yüzü dudağa ({x, y, z, yaw}). Kalkış öyle değilse null. */
+export function stairRun(world, ground, id) {
+  const L = linesOf(world, ground).find(l => l.kind === 'transfer' && l.id === id); if (!L?.side) return null; const o = {}; L.at(0.6, o); return { x: o.x, y: L.y(0.6), z: o.z, yaw: Math.atan2(o.tx, o.tz) };
+}
+
 /**
  * Sürücünün o an izlediği hattı seçer. find(dt) her karede çağrılır; taramayı karelere böler.
  * cur: seçilen hat ya da null; s, u: üstündeki yer; w: 0..1 ne kadar ona gidiyor; way: yolda 1 ileri, -1 geri.
+ * want: oyuncunun peşinde olduğu transferin kimliği, stick: çubuğu (+ sol) (yardım her karede yazar).
  */
 export function createLines({ ground, world, player: P }) {
   const lines = linesOf(world, ground);
-  const q = {}, o = {}, S = { lines, cur: null, s: 0, u: 0, w: 0, way: 1, transfers: lines.filter(l => l.kind === 'transfer'), trails: lines.filter(l => l.T), find, look }; let i = 0, best = null, bestW = 0;
+  const q = {}, o = {}, S = { lines, cur: null, s: 0, u: 0, w: 0, way: 1, transfers: lines.filter(l => l.kind === 'transfer'), trails: lines.filter(l => l.T), want: '', stick: 0, find, look }; let i = 0, best = null, bestW = 0;
+  /** Merdivenden kırılan kalkışa ancak isteyen çekilir: transferi görev edinen, çubuğu ya da burnu o yana kıran. Öbür herkes merdivenden iner. */
+  const prio = (L, s) => (!L.side || s > L.lipS - 1.5 ? L.prio : S.want === L.id || S.stick * L.side > 0.3 || wrap(P.yaw - L.axis) * L.side > 0.21 ? 1.35 : 0.5);
 
   /** Hattın o an ne kadar çektiği: yöne ve yana uzaklığa bağlı. Bulduklarını q'ya yazar. */
   function pull(L) {
@@ -88,10 +115,10 @@ export function createLines({ ground, world, player: P }) {
     return side * (1 - smooth(0.62, 0.95, far)) * (1 - smooth(1.1, 1.4, Math.abs(e)));
   }
   function find() {
-    if (S.cur) { const w = pull(S.cur); if (w > 0.02) { S.w = w; S.s = q.s; S.u = q.u; S.way = q.way; } else { S.cur = null; S.w = 0; } }
+    if (S.cur) { const w = pull(S.cur); if (w > 0.02) { S.w = w; S.s = q.s; S.u = q.u; S.way = q.way; } else { S.cur = null; S.w = 0; } } const now = S.cur ? S.w * prio(S.cur, S.s) : 0;
     for (let k = 0; k < 16 && lines.length; k++) { // tur 8 karede biter
-      if (i >= lines.length) { i = 0; if (best && best !== S.cur && bestW > (S.cur ? S.w * S.cur.prio + 0.2 : 0.15)) { const w = pull(best); if (w > 0.1) { S.cur = best; S.w = w; S.s = q.s; S.u = q.u; S.way = q.way; } } best = null; bestW = 0; return S; }
-      const L = lines[i++], w = pull(L) * L.prio; if (w > bestW) { bestW = w; best = L; }
+      if (i >= lines.length) { i = 0; if (best && best !== S.cur && bestW > (S.cur ? now + 0.2 : 0.15)) { const w = pull(best); if (w > 0.1) { S.cur = best; S.w = w; S.s = q.s; S.u = q.u; S.way = q.way; } } best = null; bestW = 0; return S; }
+      const L = lines[i++]; let w = pull(L); if (w) w *= prio(L, q.s); if (w > bestW) { bestW = w; best = L; }
     } return S;
   }
   /** d metre ilerideki nokta ve yön (gidiş yönünde). */

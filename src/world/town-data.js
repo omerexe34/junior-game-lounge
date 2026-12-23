@@ -3,18 +3,19 @@ const Q = Math.PI / 4;
 export const REWARD = [0, 150, 300, 500, 800, 1200];
 /**
  * Transferler. at: kalkış dudağı [x, z], yaw uçuş yönü, y kalkış kotu, to: iniş kutusu {x, z, w, d, y: yaklaşık kot}.
+ * early: sahanlıktan kırılan kalkışlarda, sahanlığa inen basamaklardan bu kadar metre erken uçan da sayılır (kolay düzey).
  * kicker {h, d}: dudaktaki ahşap rampa. wedge {z, h, len}: iniş kaması (üst dudağı z'de). v: gereken en düşük hız.
  * Her satır tests/town.test.mjs içinde v .. 1.35v aralığında gerçek çarpışmayla denenir.
  */
 export const TRANSFERS = [
   { id: 'garaj', name: 'Garaj Önü', desc: 'Isınma turu: sekiden kamaya. Annen pencereden bakıyor.', dif: 1, at: [34, -90], y: 49.725, v: 5, wedge: { z: -88, h: 0.95, len: 5 }, to: { x: 34, z: -84, w: 5, d: 9 } },
   { id: 'muezzin', name: 'Müezzinin Avlusu', desc: 'İmam evinin damından avludaki kamaya, sessizce.', dif: 2, at: [35, -60], y: L[6] + 3, v: 6.5, wedge: { z: -57.8, h: 2.2, len: 6.6 }, to: { x: 35, z: -53, w: 5, d: 9 } },
-  { id: 'imam', name: 'İmam Yokuşu', desc: 'Sahanlıktan kır, imam evinin damına kon. Ezana kadar inmiş ol.', dif: 3, at: [28.3, -69.2], yaw: Q, y: L[7] - 18 * 0.1625, v: 7.2, hop: true, to: { x: 34.6, z: -64.4, w: 8, d: 8 } },
+  { id: 'imam', name: 'İmam Yokuşu', desc: 'Sahanlıktan kır, imam evinin damına kon. Ezana kadar inmiş ol.', dif: 3, at: [28.3, -69.2], yaw: Q, y: L[7] - 18 * 0.1625, v: 7.2, hop: true, early: 2, to: { x: 34.6, z: -64.4, w: 8, d: 8 } },
   { id: 'hasan', name: "Kör Hasan'ın Damı", desc: 'Üst mahalleden sokağın üstünden dama. Hasan amca görmez, ama duyar.', dif: 3, at: [-108, -84], y: L[7], v: 7.5, kicker: { h: 0.5, d: 2.2 }, to: { x: -108, z: -76.4, w: 7, d: 8.6 } },
   { id: 'damdan', name: 'Damdan Dama', desc: 'Kör Hasan bitti, bacanağın damı başladı. Arada bir sokak var.', dif: 3, at: [-108, -71.6], y: L[6] + 6, v: 7.6, to: { x: -108, z: -62, w: 7, d: 9 } },
   { id: 'bacanak', name: 'Bacanağın Bahçesi', desc: 'Damdan bahçedeki kamaya. Domates fidelerine dikkat.', dif: 2, at: [-108, -57.6], y: L[6] + 3, v: 6.5, wedge: { z: -55.2, h: 2.15, len: 6.4 }, to: { x: -108, z: -50.4, w: 5, d: 10 } },
   { id: 'degirmen', name: 'Değirmen Uçuşu', desc: 'Servis yolunun üstünden geç, karşı merdivene in. Yolda minibüs varsa daha güzel.', dif: 4, at: [-24, -84], y: L[7], v: 9.4, kicker: { h: 0.62, d: 2.6 }, to: { x: -24, z: -71, w: 5, d: 11 } },
-  { id: 'ikiz', name: 'İkiz Merdiven', desc: 'Batıdaki merdivenin sahanlığından doğudaki merdivene transfer. Kasabanın klasiği.', dif: 4, at: [23.7, -38.4], yaw: Q, y: L[6] - 13 * 0.1625, v: 7.3, to: { x: 28, z: -34.4, w: 6.4, d: 9.6 } },
+  { id: 'ikiz', name: 'İkiz Merdiven', desc: 'Batıdaki merdivenin sahanlığından doğudaki merdivene transfer. Kasabanın klasiği.', dif: 4, at: [23.7, -38.4], yaw: Q, y: L[6] - 9 * 0.1625, v: 6.8, early: 2, to: { x: 28, z: -34.4, w: 6.4, d: 9.6 } },
   { id: 'dolmus', name: 'Dolmuş Üstü', desc: 'Dolmuş yokuşta, sen havada. Şoför korna çalar, sen selam verirsin. Hızlı bisiklet ister.', dif: 4, at: [-44, -44], y: L[6], v: 9.2, kicker: { h: 0.62, d: 2.6 }, to: { x: -44, z: -31, w: 5, d: 11 } },
   { id: 'dirsek', name: 'Dirsek Transferi', desc: 'Merdiven sola döner, sen dümdüz gidersin.', dif: 3, at: [-98, -28.4], y: L[5] + 26 * 0.1625, v: 7, wedge: { z: -25.8, h: 3.15, len: 8.1, w: 6.4 }, to: { x: -98, z: -20.6, w: 6, d: 10.6 } },
   { id: 'yolustu', name: 'Yol Üstü', desc: 'Asfaltın üstünden Çınaraltı\'na. Hız az gelirse yola inersin, sorun değil.', dif: 4, at: [50, -8], y: L[5], v: 9.4, kicker: { h: 0.62, d: 2.6 }, to: { x: 50, z: 5, w: 5, d: 11 } },

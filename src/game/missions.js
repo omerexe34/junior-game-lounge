@@ -4,6 +4,7 @@ import { EASE, MEDALS, RACE_PAY, SIMIT_PAY, ZONE_PAY, chainPay, comboFatigue, co
 import { raceRun, zoneRun, deliveryRun, transferRun, behindGate } from './missions-modes.js';
 import { createGhostView } from './missions-ghost.js';
 import { createAim, runUp } from './missions-aim.js';
+import { stairRun } from './assist-lines.js';
 import { createMarkers } from './markers.js';
 import { byId } from '../data/catalog.js';
 import { lira } from './store.js';
@@ -106,9 +107,9 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     let hit = null; for (const t of W.transfers) if ((inBox(t.from, e.from) && inBox(t.to, e.pos, 0.9, 1.4) || D.settings.assist === 'kolay' && nearly(t, e)) && (!hit || transferBase(t) > transferBase(hit))) hit = t;
     if (hit) award(hit);
   }
-  /** Kolayda boşluğu gerçekten geçen sayılır: kutunun biraz dışına inmek ya da dudaktan bir adım önce zıplamak ödülü yakmaz. */
+  /** Kolayda boşluğu gerçekten geçen sayılır: kutunun biraz dışına inmek ya da dudaktan bir adım önce zıplamak ödülü yakmaz (early: merdivenden kırılan kalkışta basamaklardan uçmak da sayılır, o kadar m daha geriden). */
   function nearly(t, e) {
-    if (!inBox(t.from, e.from, 2.2, 1.6) || !inBox(t.to, e.pos, 2, 2.4)) return false;
+    if (!inBox(t.from, e.from, 2.2 + (t.early || 0), 1.6) || !inBox(t.to, e.pos, 2, 2.4)) return false;
     const dx = e.pos.x - e.from.x, dz = e.pos.z - e.from.z, l = Math.hypot(dx, dz); return l > 0.6 * flat(t.from, t.to) && dx * Math.sin(t.from.yaw) + dz * Math.cos(t.from.yaw) > 0.88 * l;
   }
   function award(t) {
@@ -279,7 +280,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     get nextBuy() { return nextBuy(); },
     startPoint: id => items.get(id)?.at || null,
     /** Transferin gerisinde hız alınacak yer. */
-    runUp(id) { const t = items.get(id)?.src; return t?.from ? runUp(ground, t.from) : null; },
+    runUp(id) { const t = items.get(id)?.src; return t?.from ? stairRun(world, ground, t.id) || runUp(ground, t.from) : null; },
     /** Yol gösterme oyuncuyu servise götürüyorsa ineceği durak: "Servise bin" haritayı açmadan oraya çıkarır. */
     setShuttle(s) { if (s !== lift) { lift = s; if (s) liftOut.text = 'Servise bin: ' + s.name; } },
     setTouch(v) { isTouch = !!v; },
