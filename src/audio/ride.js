@@ -12,9 +12,9 @@ const SURF = {
 };
 export const stepSound = mat => (mat === 'wood' ? 'stepWood' : /gravel|sand|dirt|trail/.test(mat) ? 'stepLoose' : mat === 'grass' ? 'stepSoft' : 'stepHard');
 const HARD = /asphalt|concrete|cobble|stone|tile|metal|rock/;
-/** Rüzgârın düzeyi: hız (m/s) -> kazanç. 3,5'ten önce yok; 5'te fısıltı, 8'de lastikle eşit, 12'den sonra önde. */
-const WIND = [[3.5, 0], [5, 0.1], [8, 0.25], [12, 0.45], [16, 0.6], [22, 0.72]];
-export const windOf = v => { let i = 1; while (i < WIND.length - 1 && v > WIND[i][0]) i++; const [a, x] = WIND[i - 1], [b, y] = WIND[i]; return x + (y - x) * sat((v - a) / (b - a)); };
+/** Rüzgârın düzeyi: hız (m/s) ve kazanç. 3,5'ten önce yok; 5'te fısıltı, 8'de lastikle eşit, 12'den sonra önde. */
+const WIND = [3.5, 5, 8, 12, 16, 22], GUST = [0, 0.1, 0.25, 0.45, 0.6, 0.72];
+export const windOf = v => { let i = 1; while (i < WIND.length - 1 && v > WIND[i]) i++; return GUST[i - 1] + (GUST[i] - GUST[i - 1]) * sat((v - WIND[i - 1]) / (WIND[i] - WIND[i - 1])); };
 /** Kadronun sertliği: 1 arkası sert, kısa çatallı bisiklet, 0 uzun süspansiyonlu iniş bisikleti. */
 export const hardness = b => (b ? 1 - 0.75 * sat(b.geo.travelR / 0.17) - 0.25 * sat(b.geo.travelF / 0.2) : 0.85);
 
