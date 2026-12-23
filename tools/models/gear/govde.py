@@ -1,6 +1,6 @@
 """Sürücünün görünen teni: baş, eller, kollar, bacaklar ve gözler (CC0 MakeHuman gövdesinden; docs/MODELLER.md). Doku: assets/models/ten.webp, MakeHuman derisinden yeniden dizilir.
 Doku üretimi kaynak paketi ister: TEN=<paket>/assets python3 tools/models/gear.py gear.govde --bake"""
-import os
+import copy, os
 import numpy as np
 from jf import body as B, cloth as C, mesh as M
 from jf.soft import SPart
@@ -26,9 +26,16 @@ def ortulu(p, d, m):
     for k, mat in ((~g, 'skin'), (g, 'cloth')): u, i = np.unique(f[k], return_inverse=True); p.add((V[u], N[u], i.reshape(-1, 3)), mat, w=W[u], uv=U[u])
 
 
+def ifade(H):
+    """Hafif gülümseyen yüz: ağız köşeleri yukarı ve dışa, yanaklar dolgun, kaşların iç ucu aşağıda. Ham gövdenin donuk bakışı yakından kaygılı duruyordu. Yalnız yer değişir: iskelet, uv ve öteki parçalar aynı."""
+    Y = copy.copy(H); P = H.V; d = np.zeros_like(P)
+    for s in (1, -1):
+        for at, r, go in (((.026, 1.566, .131), (.013, .011, .03), (.0028, .0060, -.0020)), ((.038, 1.590, .112), (.015, .014, .03), (.0022, .0022, .0014)), ((.013, 1.662, .145), (.010, .010, .02), (0, -.0026, 0)), ((.042, 1.664, .128), (.012, .009, .02), (0, .0012, 0))):
+            d += np.exp(-(((P - np.array(at) * [s, 1, 1]) / r) ** 2).sum(1))[:, None] * go * np.array([s, 1, 1])
+    Y.V = P + d; Y.N = B.normals(Y.V, B.tri(H.F)); return Y
 def bas(H, name='bas'):
     R = H.rig; c = H.V[H.F].mean(1); W = H.W[H.F].mean(1); reg = H.region[H.F].max(1); up = W[:, R('head')] + W[:, R('neck')] + W[:, R('lids')]; uv = H.UV[H.FT]; (a, b, u1, v1), _ = MAP['bas']; isl = (uv[..., 0] > a).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1); r = np.hypot(c[:, 0], c[:, 2]); m = (reg < 250) & isl & (c[:, 1] > 1.36)
-    n = np.cross(H.V[H.F[:, 1]] - H.V[H.F[:, 0]], H.V[H.F[:, 2]] - H.V[H.F[:, 0]]); e = c - np.where(c[:, :1] > 0, 1, -1) * [1, 0, 0] * E0 - [0, 1, 1] * E0; inn = (np.linalg.norm(e, axis=1) < RG * .97); m &= ~inn; cene = lambda q: q[:, 1] - 1.565 + .030 * B.smooth(.02, .10, q[:, 2]) - .035 * B.smooth(.02, -.07, q[:, 2]); jaw = cene(c); p = SPart(name, R); p.opt = {'scale': [.8, .8, .7, .42], 'floor': .3, 'calm': 1, 'alone': True}; low = name == 'boyun'; v, n, f, w, t = take(H, m & ((jaw < .022) if low else (jaw > -.022)), 'bas'); add(p, (v - n * (low * .004 * B.smooth(-.010, .008, cene(v)))[:, None], n, f, w, t), 'skin')  # boyun, başın altına girdiği yerde içeride kalır: ikisi titreşmez
+    n = np.cross(H.V[H.F[:, 1]] - H.V[H.F[:, 0]], H.V[H.F[:, 2]] - H.V[H.F[:, 0]]); e = c - np.where(c[:, :1] > 0, 1, -1) * [1, 0, 0] * E0 - [0, 1, 1] * E0; inn = (np.linalg.norm(e, axis=1) < RG * .97); m &= ~inn; cene = lambda q: q[:, 1] - 1.565 + .030 * B.smooth(.02, .10, q[:, 2]) - .035 * B.smooth(.02, -.07, q[:, 2]); jaw = cene(c); p = SPart(name, R); p.opt = {'scale': [.8, .8, .7, .42], 'floor': .3, 'calm': 1, 'alone': True}; low = name == 'boyun'; v, n, f, w, t = take(H if low else ifade(H), m & ((jaw < .022) if low else (jaw > -.022)), 'bas'); add(p, (v - n * (low * .004 * B.smooth(-.010, .008, cene(v)))[:, None], n, f, w, t), 'skin')  # boyun, başın altına girdiği yerde içeride kalır: ikisi titreşmez
     if low:  # boyun + omuz başı: yakadan içeri bakınca boşluk görünmesin; forma altında kalan kısım içeri çekilir
         from gear.forma import cloth_w, neck
         a, b, u1, v1 = .180, .860, .580, .980; r = np.hypot(c[:, 0], c[:, 2]); m = (reg < 250) & ~isl & (c[:, 1] > 1.335 + .6 * np.maximum(np.abs(c[:, 0]) - .08, 0)) & (np.abs(c[:, 0]) < .155) & (((uv[..., 1] > .60).all(1) & (uv[..., 0] < .66).all(1) & (c[:, 1] < 1.50) & (W[:, [R('arm', 0), R('arm', 1)]].sum(1) < .3)) | ((uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (r < .125) & (np.abs(c[:, 0]) < .11)))
