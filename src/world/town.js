@@ -1,5 +1,5 @@
 import { RAMPS, STAIRS, LEVEL } from './town-plan.js';
-import { TRANSFERS, FINALE, REWARD } from './town-data.js';
+import { TRANSFERS, FINALE } from './town-data.js';
 import { planHouses } from './town-houses.js';
 import { createMasonry } from './town-masonry.js';
 import { decorate } from './town-decor.js';
@@ -42,6 +42,6 @@ function exportTransfers(ground) {
   return TRANSFERS.map(t => {
     const yaw = t.yaw || 0, s = Math.sin(yaw), c = Math.cos(yaw), lip = t.y + (t.kicker?.h || 0);
     const x = t.at[0] - s * 0.5, z = t.at[1] - c * 0.5, y = ground.height(x, z, lip + 0.4), to = t.to;
-    return { id: t.id, name: t.name, desc: t.desc, difficulty: t.dif, reward: REWARD[t.dif], minSpeed: t.v, hop: !!t.hop, early: t.early || 0, after: !!t.after, from: { x, y, z, yaw, w: t.kicker ? 2.6 : 3.4, d: 2.4 }, to: { x: to.x, y: ground.height(to.x, to.z, t.y + 1), z: to.z, yaw, w: to.w, d: to.d } };
+    return { id: t.id, name: t.name, desc: t.desc, difficulty: t.dif, minSpeed: t.v, hop: !!t.hop, early: t.early || 0, from: { x, y, z, yaw, w: t.kicker ? 2.6 : 3.4, d: 2.4 }, to: { x: to.x, y: ground.height(to.x, to.z, t.y + 1), z: to.z, yaw, w: to.w, d: to.d } };
   });
 }

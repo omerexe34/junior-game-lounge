@@ -17,6 +17,9 @@ test('kayıt kodu: ilerleme eksiksiz gider gelir, ayar ve hayalet girmez', () =>
   assert.deepEqual(b.ghosts, {}); assert.equal(b.settings.quality, 'auto');
 });
 
+test('kayıt kodu: eski sürümde kopyalanmış kod da açılır ve yeni sürüme taşınır', () => {
+  const a = rich(); Object.assign(a.data, { v: 1, done: { tutorial: 5, dam: 1 }, best: { tepedenLimana: 40, gecitler: 61 } }); const b = readSave(packSave(a.data)); assert.equal(b.v, 2); assert.equal(b.money, a.data.money); assert.deepEqual(b.owned, a.data.owned); assert.deepEqual(b.done, { dam: 1, 'md:tepedenLimana': 3 }); assert.deepEqual(b.best, { gecitler: 61 });
+});
 test('kayıt kodu: mesajdan geçerken araya giren boşluk, satır sonu ve çevresindeki yazı bozmaz', () => {
   const a = rich(), code = packSave(a.data), cut = code.match(/.{1,60}/g).join('\n ');
   for (const t of [` ${cut} \n`, `Kaydım:\n${code}\nbunu yapıştır`, `>${code}`, code.replace(/(.{30})/g, '$1\u200b')]) assert.equal(readSave(t)?.money, a.data.money, t.slice(0, 40));

@@ -6,7 +6,9 @@ import { createBus } from '../src/core/events.js';
 import { clamp, rng, wrap } from '../src/core/math.js';
 import { byId, deriveStats, DEFAULT_LOADOUT, PRO_LOADOUT } from '../src/data/catalog.js';
 import { createAssist } from '../src/game/assist.js';
+import { createFinale } from '../src/game/finale.js';
 import { createGuide } from '../src/game/guide.js';
+import { createLessons } from '../src/game/lessons.js';
 import { createMissions } from '../src/game/missions.js';
 import { createPhysics } from '../src/game/physics.js';
 import { createStore } from '../src/game/store.js';
@@ -16,28 +18,37 @@ export { DEFAULT_LOADOUT, PRO_LOADOUT, clamp, rng, wrap };
 export const DT = 1 / (+process.env.KARE || 60); // KARE=30: zayıf telefonun kare hızıyla ölçer
 const DEG = Math.PI / 180, BUTTONS = ['tailwhip', 'barspin', 'superman', 'tabletop'];
 
-/** Görselsiz oyun. level: yardım düzeyi; auto: kendiliğinden pedal. frame(girdi) bir kare ilerletir, olayları log'a yazar. */
-export function createGame({ ground, world }, { level = 'kolay', auto = level === 'kolay', lo = DEFAULT_LOADOUT, tutorial = false, obstacles = null, guide = false } = {}) {
+/**
+ * Görselsiz oyun. level: yardım düzeyi; auto: kendiliğinden pedal. frame(girdi) bir kare ilerletir, olayları log'a yazar.
+ * begin(): başlıktaki Oyna; lift(hat): yukarı çıkış. Biten koşunun kartı G.card olur, CARD sn sonra büyük düğmeye basılmış gibi sıradaki hat başlar (stay: kart kapanır, sürücü yerinde kalır).
+ * teach: yazısız dersler açık (lessons.js).
+ */
+const CARD = 2.5;
+export function createGame({ ground, world }, { level = 'kolay', auto = level === 'kolay', lo = DEFAULT_LOADOUT, obstacles = null, guide = false, stay = false, teach = false } = {}) {
   const bus = createBus(), store = createStore(bus, { storage: null }), log = [], count = {}; let st = deriveStats(lo);
   store.data.settings.assist = level; store.data.settings.controls = auto ? 'basit' : 'klasik'; store.data.loadout = { ...lo };
   const ph = createPhysics({ ground, bus, stats: () => st, geo: () => byId[store.data.loadout.bike].geo, obstacles }), P = ph.player;
   bus.on('equip', () => { st = deriveStats(store.data.loadout); });
-  for (const k of ['takeoff', 'land', 'crash', 'bump', 'respawn', 'splash', 'jump', 'transfer', 'combo', 'mission', 'money', 'trick', 'toast']) {
+  for (const k of ['takeoff', 'land', 'crash', 'bump', 'respawn', 'splash', 'jump', 'transfer', 'combo', 'mission', 'money', 'trick', 'toast', 'dive', 'result']) {
     bus.on(k, d => { count[k] = (count[k] || 0) + 1; if (k !== 'bump' && k !== 'money' && k !== 'toast') log.push({ k, t: G.t, ...d }); });
   }
   let odd = ''; bus.on('toast', d => { if (!d.text || typeof d.text !== 'string' || typeof (d.sub ?? '') !== 'string' || /undefined|null|NaN|true|false/.test(d.text + (d.sub ?? ''))) odd = `bozuk bildirim: ${d.text} | ${d.sub}`; }); // ekrana giden her bildirim düz yazıdır
-  const missions = createMissions({ world, ground, store, bus, touch: true }), tricks = createTricks({ bus, player: P });
-  if (!tutorial) missions.skipTutorial();
+  const missions = createMissions({ world, ground, store, bus }), tricks = createTricks({ bus, player: P }), finale = createFinale({ player: P, bus, missions, store }), lessons = createLessons({ player: P, ground, store, bus });
+  if (!teach) for (const id of ['steer', 'hop', 'trick']) store.data.done['ders:' + id] = 1;
   const way = guide ? createGuide({ scene: null, player: P, ground, world, missions, store, bus, quality: { level: 'mid' } }) : null;
   const assist = createAssist({ player: P, ground, world, missions, store, bus, guide: way });
   bus.on('goto', d => { const q = d.stop ? world.shuttleStops.find(s => s.id === d.stop) : d; missions.active && missions.abort(); ph.clearSafe?.(); ph.place(q.x, q.y, q.z, q.yaw || 0); bus.emit('respawn', { travel: true }); });
   const S = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto }; let wake = 0;
   const G = {
-    bus, store, missions, tricks, assist, guide: way, ph, P, log, count, ground, world, level, auto, S, t: 0, marker: null, out: null,
-    /** main.js karesi: yardım, fizik, hareketler, görevler, kazadan kalkış (perde 150 ms). */
-    frame(inp, dt = DT) {
-      Object.assign(S, { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto }, inp); G.t += dt;
-      assist.update(dt); ph.step(dt, G.out = assist.filter(S, dt), P.yaw); tricks.update(dt); missions.update(dt, P);
+    bus, store, missions, tricks, assist, finale, lessons, guide: way, ph, P, log, count, ground, world, level, auto, S, t: 0, marker: null, out: null, card: null, cardT: 0,
+    lift(id) { const q = missions.rollPoint(id); G.card = null; ph.clearSafe?.(); ph.place(q.x, q.y, q.z, q.yaw, q.v); bus.emit('respawn', { travel: true }); return missions.fly(id); },
+    begin() { while (way && !way.net.ready) way.net.build(9999); lessons.begin(); return G.lift(missions.nextLine().id); },
+    /** main.js karesi: yardım, bitiş, fizik, hareketler, görevler, kazadan kalkış (perde 150 ms). Kart açıkken oyun durur. */
+    frame(inp, real = DT) {
+      Object.assign(S, { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto }, inp); G.t += real;
+      if (G.card) { if ((G.cardT -= real) > 0) return; if (stay) { G.card = null; if (finale.phase === 'sea') ph.respawn(2); finale.clear(); } else G.lift(G.card.up.id); }
+      finale.update(real); if (finale.ready) { G.card = missions.result(); G.cardT = CARD; return; } lessons.update(real, S, !finale.phase); const dt = real * Math.min(finale.slow, lessons.slow);
+      assist.update(dt); G.out = assist.filter(S, dt); finale.steer(G.out, S); lessons.steer(G.out); if (finale.step(dt)) ph.step(dt, G.out, P.yaw); tricks.update(dt); missions.update(dt, P);
       if (P.mode === 'crash') { if (wake) { if ((wake -= dt) <= 0) { wake = 0; ph.respawn(1); } } else if (assist.recover(S, Math.max(0, P.crashT - 1.5))) wake = 0.15; } else wake = 0;
       way?.update(dt, G.marker); missions.hud(); missions.blips(); missions.prompt(P);
       if (!Number.isFinite(P.pos.x + P.pos.y + P.pos.z + P.yaw + P.pitch + P.vel.x + P.vel.y + P.vel.z)) throw new Error('NaN: ' + JSON.stringify(P.pos)); if (odd) throw new Error(odd);
@@ -111,8 +122,8 @@ export function follower(line, look = 9) {
 }
 
 /**
- * Sıradan oyuncu: yerdeki okları izler, önüne çıkan görevi çoğunlukla alır, yokuşu servisle çıkar, parası yetince dükkânda
- * sıradaki bisikleti alıp biner; arada canı ister, öylesine gezer. createGame({ guide: true }) ister. bought: [{ id, t }]
+ * Sıradan oyuncu: yerdeki okları izler, önüne çıkan görevi çoğunlukla alır, parası yetince sonuç kartındaki Garaj'dan ya da önünden geçtiği
+ * dükkândan sıradaki bisikleti alıp biner; arada canı ister, öylesine gezer. createGame({ guide: true }) ister. bought: [{ id, t }]
  */
 export function casual(g, { seed = 1, roam = 0.3, wobble = 18, buy = true } = {}) {
   const R = rng(seed * 77 + 5), wander = roamer(g, seed), M = g.guide.marks, out = { x: 0, z: 0 }; let mood = 0, moodT = R.range(40, 90), look = 0, hop = 0, from = null;
@@ -120,13 +131,13 @@ export function casual(g, { seed = 1, roam = 0.3, wobble = 18, buy = true } = {}
     if (mood > 0) return wander(s); let b = -1, bs = 1e9; for (let i = 0; i < M.live.length; i++) { const d = Math.hypot(M.x[i] - s.x, M.z[i] - s.z); if (M.live[i] && d > 4.5 && d < 22 && M.s[i] < bs) { bs = M.s[i]; b = i; } }
     if (b >= 0) { out.x = M.x[b]; out.z = M.z[b]; return out; } const H = g.missions.hud(); if (H && H.x != null && Math.hypot(H.x - s.x, H.z - s.z) < 26) { out.x = H.x; out.z = H.z; return out; } return wander(s);
   }
-  const drive = novice(g, aim, { seed, wobble }), f = () => {
-    const P = g.P, run = g.missions.active; if (mood > 0) mood -= DT; else if ((moodT -= DT) <= 0) { moodT = R.range(50, 110); if (!run && !g.missions.tutorial && R() < roam * 2) mood = R.range(15, 45); }
+  const shop = id => { if (g.store.buy(id).ok) { g.store.equip(id); f.bought.push({ id, t: g.t }); } }, drive = novice(g, aim, { seed, wobble }), f = () => {
+    const P = g.P, run = g.missions.active; if (mood > 0) mood -= DT; else if ((moodT -= DT) <= 0) { moodT = R.range(50, 110); if (!run && R() < roam * 2) mood = R.range(15, 45); }
     if ((look -= DT) <= 0) {
-      look = 0.6; const p = g.missions.prompt(P), next = g.missions.nextBuy; if (p && P.grounded && P.mode === 'ride') {
+      look = 0.6; const p = g.card ? null : g.missions.prompt(P), next = g.missions.nextBuy; if (buy && g.card && next?.ok) shop(next.id); if (p && P.grounded && P.mode === 'ride') {
         if (!run && /yarışa gir|saniye başlat|teslimat/.test(p.text) && p !== from) { from = p; if (R() < 0.75) p.run(); }
-        else if (buy && /Dükkân/.test(p.text) && next?.ok && g.store.buy(next.id).ok) { g.store.equip(next.id); f.bought.push({ id: next.id, t: g.t }); }
-        else if (/Servise bin:|götür/.test(p.text) && !run) p.run();
+        else if (buy && /Dükkân/.test(p.text) && next?.ok) shop(next.id);
+        else if (/Servise bin:/.test(p.text) && !run) p.run();
       }
     }
     const inp = drive(); if (run?.kind === 'zone' && run.phase !== 'goto') { hop = (hop + DT) % 2.6; if (P.grounded) inp.jump = hop > 0.4 && hop < 0.8; else inp.trick = P.airTime < 0.3 ? 'oto' : null; } return inp;

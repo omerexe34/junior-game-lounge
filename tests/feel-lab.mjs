@@ -5,7 +5,7 @@
 import { mountainField } from '../src/world/mountain-field.js';
 import { LINES } from '../src/world/town-plan.js';
 import { linesOf } from '../src/game/assist-lines.js';
-import { createGame, novice, roamer, follower, DEFAULT_LOADOUT, DT, rng, clamp, wrap } from './feel-bots.mjs';
+import { casual, createGame, novice, roamer, follower, DEFAULT_LOADOUT, DT, rng, clamp, wrap } from './feel-bots.mjs';
 
 export const DESCENTS = ['cam', 'sarikiz', 'kaz', 'patika', 'buyuk', 'orta', 'kucuk', 'hatA', 'hatB', 'hatC', 'hatD'];
 const tally = (o, k) => { o[k] = (o[k] || 0) + 1; };
@@ -131,13 +131,31 @@ export function createLab(W) {
     const g = createGame(W, { level, guide: true }), s = world.spawn; let done = false, t = 0; g.ph.place(s.x, s.y, s.z, s.yaw); g.bus.on('transfer', e => { done ||= e.id === id; });
     g.missions.start(g.missions.list.find(m => m.kind === 'transfer' && m.src?.id === id).id); const drive = onArrows(g, k + 5); for (; t < limit && !done; t += DT) g.frame(drive()); return done ? t : limit;
   }
-  /** Öğretici, from'uncu adımdan sona: acemi isteneni yapar, yer gösterilen adımda okları izler, ötekilerde dümdüz sürer. -> { steps: her adımın süresi (sn), total, done } */
-  function tutor(level, k, { at = world.spawn, from = 0, limit = 240 } = {}) {
-    const g = createGame(W, { level, tutorial: true, guide: true }), P = g.P, r = rng(k * 7 + 3), steps = [], D = g.store.data.done; D.tutorial = from; g.ph.place(at.x, at.y, at.z, at.yaw || 0); const arrows = onArrows(g, k, { jumps: false, tricks: false }, () => !g.missions.tutorial?.at);
-    let i = from, since = 0, next = 1.5, hold = 0, air = 0; while (g.t < limit && g.missions.tutorial) {
-      const q = arrows(), id = g.missions.tutorial.id; if ((id === 'zipla' || id === 'hareket') && P.grounded && P.mode === 'ride' && (next -= DT) <= 0) { hold = r.range(0.15, 0.5); next = r.range(2, 3.5); }
-      if ((hold -= DT) > 0) q.jump = true; air = P.airborne ? air + DT : 0; if (id === 'hareket' && air > 0.2) q.trick = level === 'kolay' ? 'oto' : 'superman'; g.frame(q); if (D.tutorial !== i) { steps.push(+(g.t - since).toFixed(1)); since = g.t; i = D.tutorial; }
-    } return { steps, total: +g.t.toFixed(1), done: !g.missions.tutorial, g };
+  /**
+   * İlk oturum: Oyna'ya basan sıradan acemi, kartlarda büyük düğmeye basarak. passive: hiç zıplamaz, hareket yapmaz (dersler kendiliğinden biter).
+   * -> { down, stairs: ilk metrenin ve ilk basamağın inildiği an (sn), kmh, kmh40: ortalama hız ve ilk 40 sn'si, up, air: yokuş yukarı ve havada geçen pay, lines: [{ id, t, medal }], crash, splash, money, lessons: [{ id, t, bad }], g }
+   */
+  function session(level, k, { seconds = 120, teach = true, passive = false } = {}) {
+    const g = createGame(W, { level, guide: true, teach }), P = g.P, v = [], ys = [], lines = [], lessons = []; let down = Infinity, stairs = Infinity, air = 0, up = 0, now = null;
+    g.bus.on('mission', e => { if (e.state === 'win' && e.kind === 'race') lines.push({ id: e.id, t: g.t, medal: e.medal }); }); g.begin(); const y0 = P.pos.y, drive = casual(g, { seed: k + 1, roam: 0, buy: false });
+    while (g.t < seconds) {
+      const i = drive(); if (passive) { i.jump = false; i.trick = null; } g.frame(i); if (g.card) continue; v.push(Math.abs(P.speed) * 3.6); ys.push(P.pos.y); if (P.mode === 'ride' && P.airTime > 0.14) air++; if (P.pos.y < y0 - 1) down = Math.min(down, g.t); if (P.onStairs && P.vel.y < -0.3) stairs = Math.min(stairs, g.t);
+      const l = g.lessons.now; if (l !== now) { now = l; if (l) lessons.push({ id: l, t: g.t, bad: l !== 'steer' && (P.rub > 0 || P.mode !== 'ride' || P.airTime > 0.35) }); }
+    }
+    for (let i = 60; i < ys.length - 60; i++) if ((ys[i + 60] - ys[i - 60]) / 2 > 0.25) up++; const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+    return { down, stairs, kmh: mean(v), kmh40: mean(v.slice(0, 40 / DT)), up: up / v.length, air: air / v.length, lines, lessons, crash: g.count.crash || 0, splash: g.count.splash || 0, money: g.store.data.stats.earned, g };
+  }
+  /** Yukarı çıkıp bir hattı yuvarlanarak baştan sona inen acemi. -> { ok, time, crash, splash, dive: denize uçtu, g } */
+  function rolling(level, id, k, { limit = 200, ...o } = {}) {
+    const g = createGame(W, { level, guide: true, stay: true }); while (!g.guide.net.ready) g.guide.net.build(9999); g.lift(id); const drive = onArrows(g, k * 17 + 3, o); while (g.t < limit && !g.card) g.frame(drive()); return { ok: !!g.card, time: g.t, crash: g.count.crash || 0, splash: g.count.splash || 0, dive: !!g.count.dive, g };
+  }
+  /** Denizde biten hattın sonu: son merdivenin başından v hızıyla, eğri büğrü gelen acemi. -> { ok: kart açıldı, lip: rampadan uçuş hızı ya da 0, dive, out: dudaktan suya kadar (m), crash, splash } */
+  function finish(level, id, k, v, o = {}) {
+    const g = createGame(W, { level, guide: true, stay: true }), P = g.P, r = rng(k * 31 + 7), run = world.races.find(q => q.id === id), G = run.points, sea = run.sea, s = Math.sin(sea.yaw), c = Math.cos(sea.yaw), far = p => (p.x - sea.x) * s + (p.z - sea.z) * c; let lip = 0, out = 0; g.begin(); g.frame({});
+    for (const q of G.slice(0, -3)) for (const d of [-0.3, 0.3]) { P.pos.set(q.x + Math.sin(q.yaw) * d, q.y + 0.05, q.z + Math.cos(q.yaw) * d); g.missions.active.run.update(DT, P, 0); } // önceki kapılar geçilmiş sayılır
+    const q = G.at(-3), a = r.range(-2.5, 2.5), x = q.x + Math.cos(q.yaw) * a, z = q.z - Math.sin(q.yaw) * a; g.bus.emit('respawn', {}); g.ph.place(x, ground.height(x, z, q.y + 1), z, q.yaw + r.range(-0.5, 0.5), v);
+    g.bus.on('takeoff', () => { if (Math.abs(far(P.pos)) < 2) lip = Math.hypot(P.vel.x, P.vel.z); }); g.bus.on('dive', e => { out = far(e.pos); }); const drive = onArrows(g, k * 17 + 3, o); for (let t = 0; t < 45 && !g.card; t += DT) g.frame(drive());
+    return { ok: !!g.card, lip, dive: !!g.count.dive, out, crash: g.count.crash || 0, splash: g.count.splash || 0 };
   }
   /** Duvarlı avluya giren, hedefi b olan acemi dışarı ne kadar sürede çıkar? y: world.yards'tan biri. -> sn; çıkamazsa limit */
   function leave(level, y, b, k, { limit = 60 } = {}) {
@@ -151,7 +169,7 @@ export function createLab(W) {
     g.bus.on('mission', e => { if (e.state !== 'start') end = e; }); g.missions.start(it.id); const { plan } = g.missions.active.run, drive = onArrows(g, k + 5); for (; t < 700 && !end; t += DT) g.frame(drive());
     return { ok: end?.state === 'win', time: t, limit: plan.limit, stops: plan.stops.map(s => s.name) };
   }
-  return { roam, descend, approach, attempt, can, sloppy, zone, race, errand, deliver, pick, tutor, leave, trails };
+  return { roam, descend, approach, attempt, can, sloppy, zone, race, errand, deliver, pick, session, rolling, finish, leave, trails };
 }
 
 /** Oyuncunun 5-22 m önündeki, yolun en gerisindeki ok (yoksa -1). */

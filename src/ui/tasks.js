@@ -1,5 +1,6 @@
 import { h, icon, text, tl, num, clock } from './dom.js';
 import { transferBase } from '../game/missions-econ.js';
+import { statRows } from '../game/store.js';
 import { best, isDone, raceMedal, zoneMedal, MEDALS, MEDAL_NAME, deliveryMissions, activeId, raceStart, missionId, zoneBest } from './worldinfo.js';
 
 /** Görev listesi: yarış, transfer, puan bölgesi, teslimat, altın simit. */
@@ -60,8 +61,9 @@ export function createTasks(ctx) {
     goals: ['Hedefler', 'medal', () => {
       const L = ctx.missions?.milestones?.() || []; text(sum, `${L.filter(m => m.done).length} / ${L.length} tamam`);
       const bar = k => h('span.bar', { role: 'img', 'aria-label': `Yüzde ${Math.round(k * 100)}` }, h('i', { style: `width:${k * 100}%` }));
-      return [...L].sort((a, b) => a.done - b.done || b.k - a.k).map(m =>
-        task('medal', m.name, m.desc, [h('span', null, m.done ? 'Ödül alındı' : 'Ödül ' + tl(m.reward)), !m.done && bar(m.k)], [], m.done));
+      return [...[...L].sort((a, b) => a.done - b.done || b.k - a.k).map(m =>
+        task('medal', m.name, m.desc, [h('span', null, m.done ? 'Ödül alındı' : 'Ödül ' + tl(m.reward)), !m.done && bar(m.k)], [], m.done)),
+        h('dl.stats', null, statRows(ctx.store.data).map(r => h('div', null, h('dt', null, r.label), h('dd', null, r.value))))];
     }],
   };
   const keys = Object.keys(TABS); let tab = 'race';
