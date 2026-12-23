@@ -9,7 +9,7 @@ import { LOD } from './lod-tiles.js';
 import * as town from './town.js';
 import * as mountain from './mountain.js';
 
-const LISTS = ['transfers', 'races', 'scoreZones', 'deliveries', 'simit', 'zones', 'walkPaths', 'carPaths', 'boats', 'shuttleStops'];
+const LISTS = ['transfers', 'races', 'scoreZones', 'deliveries', 'simit', 'zones', 'walkPaths', 'carPaths', 'boats', 'shuttleStops', 'yards'];
 /** Bütün dünyayı kurar. progress(0..1, yazı) yükleme çubuğu içindir. textures: prepareTextures sözü; dünya dokuları beklemeden kurulur (verilmezse dokular burada üretilir). */
 export async function createWorld({ scene, renderer, ground, quality, textures = null, progress = () => {} }) {
   /** Aşama başı. Telefonda o ana dek kurulan malzemeler hemen derlenmeye gönderilir: ekran kartı sürücüsü onları dünya kurulurken arka planda hazırlar. */

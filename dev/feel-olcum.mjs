@@ -1,5 +1,5 @@
 /**
- * Sürüş kolaylığı ölçümü (tarayıcısız). node dev/feel-olcum.mjs <kasaba|dag|transfer|bolge|yaris|yol|teslimat|para|hepsi>
+ * Sürüş kolaylığı ölçümü (tarayıcısız). node dev/feel-olcum.mjs <kasaba|dag|transfer|bolge|yaris|yol|teslimat|ogretici|avlu|para|hepsi>
  *   --level kolay,normal,pro   --n 6 (yineleme)   --only id,id   --lo pro (en iyi donanım)   --v (ayrıntı)   --log (başarısız denemenin dökümü)
  */
 import { makeWorld } from '../tests/feel-world.mjs';
@@ -57,6 +57,16 @@ function transfers(level) {
 function medals(level, name, list, run) {
   for (const q of wanted(list)) { const m = {}; for (let k = 0; k < N; k++) { const e = run(q, k); m[e?.state === 'win' ? e.medal || 'madalyasız' : e?.reason || 'süre'] = (m[e?.state === 'win' ? e.medal || 'madalyasız' : e?.reason || 'süre'] || 0) + 1; } console.log(pad(`${name} ${level}`, 14), pad(q.id, 15), why(m)); }
 }
+/** Öğretici: doğuş yerinden, sonra kasabanın her katından yer gösterilen adımlar. */
+function tutorial(level) {
+  const mid = v => v.sort((x, y) => x - y)[v.length >> 1], say = (ad, L) => console.log(pad('öğretici ' + level, 16), pad(ad, 12), 'ortalama', (L.reduce((s, q) => s + q.total, 0) / L.length).toFixed(0), 'sn | en uzun', Math.max(...L.map(q => q.total)).toFixed(0), '| adımların ortancası', L[0].steps.map((_, i) => mid(L.map(q => q.steps[i] ?? 240))).join(' '), '| bitmeyen', L.filter(q => !q.done).length);
+  say('doğuş', Array.from({ length: N }, (_, k) => lab.tutor(level, k + 1))); for (const [i, d] of world.deliveries.slice(0, 8).entries()) say(d.name.slice(0, 12), Array.from({ length: N }, (_, k) => lab.tutor(level, k + 1, { at: { ...d, yaw: i }, from: 3 })));
+}
+/** Duvarlı avluya giren acemi oklarla ne kadar sürede çıkıyor? */
+function yards(level) {
+  const T = []; world.yards.forEach((y, i) => { for (let k = 0; k < N; k++) { const far = world.deliveries.slice(0, 8).filter(d => Math.hypot(d.x - y.x, d.z - y.z) > 45); T.push(lab.leave(level, y, far[(i + k) % far.length], k)); } });
+  T.sort((a, b) => a - b); console.log(pad('avlu ' + level, 16), 'ortanca', T[T.length >> 1].toFixed(1), 'sn | %90', T[T.length * 0.9 | 0].toFixed(1), '| bir dakikada çıkamayan', `${T.filter(t => t >= 60).length}/${T.length}`);
+}
 /** Sıradan oyuncunun --dk dakikalık geliri ve alışverişi. */
 function money(level) {
   const minutes = +opt('dk', 60); for (let k = 1; k <= N; k++) {
@@ -73,5 +83,6 @@ for (const l of levels) {
   if (what === 'bolge' || what === 'hepsi') medals(l, 'bölge', world.scoreZones, (z, k) => lab.zone(l, z, k));
   if (what === 'yol' || what === 'hepsi') errands(l); if (what === 'teslimat' || what === 'hepsi') deliveries(l);
   if (what === 'yaris' || what === 'hepsi') medals(l, 'yarış', world.races, (r, k) => lab.race(l, r, k));
+  if (what === 'ogretici' || what === 'hepsi') tutorial(l); if (what === 'avlu' || what === 'hepsi') yards(l);
   if (what === 'para') money(l);
 }

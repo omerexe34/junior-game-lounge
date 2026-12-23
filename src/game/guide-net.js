@@ -57,7 +57,14 @@ export function createNet({ ground, world }) {
     const stops = (world.shuttleStops || []).map(s => { g++; return node(s.x, s.y, s.z); });
     // Servis yalnız yukarı çıkarır: aşağısı zaten sürülür
     stops.forEach((a, i) => { N[a].stop = world.shuttleStops[i]; for (const b of stops) if (N[b].y - N[a].y > RIDE_UP) link(a, b, SHUTTLE, FAR, 'servis'); });
-    fill(); neighbours();
+    fill(); for (const q of world.yards || []) yard(q); neighbours();
+  }
+
+  /** Duvarlı avlu: kapının içi, önü ve duvarın köşeleri. İçeri giren çıkışı, çıkan da duvarın çevresini bulur. */
+  function yard(q) {
+    const open = (x, z) => { ground.collide(x, z, BODY + 0.1, q.y + FOOT, q.y + HEAD, c); return !c.hit && Math.abs(ground.height(x, z, q.y + 0.8) - q.y) < 0.4; }, z = q.z + q.out * ([2.2, 1.6].find(d => open(q.x, q.z + q.out * d)) || 1.2);
+    g++; const b = node(q.x, q.y, z); pairs.push([node(q.x, q.y, q.z - q.out * 1.9), b]); const z2 = q.back - q.out * 1.4;
+    for (const x of [q.x0 - 1.4, q.x1 + 1.4]) if (open(x, z)) { g++; const e = node(x, q.y, z); pairs.push([b, e]); if (open(x, z2)) { g++; pairs.push([e, node(x, q.y, z2)]); } }
   }
 
   /** Çizgisi olmayan açıklıklar (kumsal, bahçe, meydan kenarı): yakınında düğüm yoksa seyrek düğüm. */

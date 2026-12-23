@@ -151,6 +151,14 @@ test('öğretici: erken yapılan adımlar atlanır, ilgilenmeyen oyuncu beklemez
   const g = setup({ skip: false }); g.land(A, A2); g.p.speed = 4; g.step(50, 0.05); assert.equal(g.mi.tutorial.id, 'zipla'); g.step(430, 0.05); assert.equal(g.mi.tutorial, null, 'hiçbir adım kilitlemez');
   const h = setup({ skip: false }); h.mi.skipTutorial(); assert.equal(h.mi.tutorial, null); h.step(3); assert.equal(h.store.data.owned.filter(id => byId[id].price > 0).length, 2); assert.equal(h.store.data.stats.earned, 0);
 });
+test('merdivenin üstünden uçan da inmiş sayılır; başka yerden atlayan ve ışınlanan sayılmaz', () => {
+  const g = setup({ skip: false }), n = () => g.store.data.stats.stairs || 0, fly = (from, to, o = {}) => { g.p.airborne = false; g.p.pos.y = from; g.step(0.1); g.p.airborne = true; for (let i = 1; i <= 6; i++) { g.p.pos.y = from + 0.3 - i * 0.05; g.p.overStairs = !!o.over && i > 2 && i < 5; g.step(0.05); } g.p.overStairs = false; g.p.airborne = false; g.p.pos.y = to; g.step(0.1); };
+  fly(1.6, 0); assert.equal(n(), 0, 'duvardan atlamak merdiven değildir'); fly(1.6, 0, { over: true }); assert.ok(Math.abs(n() - 1.6) < 0.01, 'uçarak ' + n()); fly(0, 0.4, { over: true }); assert.ok(Math.abs(n() - 1.6) < 0.01, 'yukarı çıkmak inmek değildir'); g.tp(0, 60); g.p.pos.y = 0; g.step(0.1); assert.ok(Math.abs(n() - 1.6) < 0.01);
+});
+test('öğretici oyuncuyu aşağısında kaldığı yere geri çağırmaz: önündekini gösterir', () => {
+  const at = (x, y, z) => ({ from: { x, y, z, yaw: 0, w: 3, d: 2 }, difficulty: 1 }), A = createAim({ transfers: [at(0, 6, 0), at(0, 0, 32), { ...at(0, 0, 8), after: true }], ground: flat() });
+  assert.equal(A.at('transfer', { x: 0, y: 6, z: -8 }).z, 0); A.tick(3); assert.equal(A.at('transfer', { x: 0, y: 6, z: 14 }).z, 0, 'aynı kotta kaldıkça hedef değişmez'); A.tick(3); assert.equal(A.at('transfer', { x: 0, y: 0, z: 14 }).z, 32, 'aşağıdaysa öndeki; damdaki hiç seçilmez');
+});
 test('öğreticinin yeri oyuncuya göre seçilir; uzaktaysa oraya götüren düğme çıkar', () => {
   const at = (x, y, z, yaw = 0) => ({ from: { x, y, z, yaw, w: 3, d: 2 }, difficulty: 1 }), g = flat(), J = [at(0, 0, 0), at(60, 0, 0), at(20, 12, 0), { ...at(8, 0, 0), difficulty: 4 }], A = createAim({ transfers: J, ground: g });
   assert.equal(A.at('transfer', { x: 22, y: 0, z: 0 }).x, 0, 'tepedeki de zor olan da seçilmez'); A.tick(3); assert.equal(A.at('transfer', { x: 34, y: 0, z: 0 }).x, 0, 'az farkla yer değişmez'); A.tick(3); assert.equal(A.at('transfer', { x: 75, y: 0, z: 0 }).x, 60); const r = A.approach(); assert.deepEqual([r.x, r.z, r.yaw], [60, -16, 0]); assert.equal(createAim({ transfers: [], ground: g }).at('transfer', { x: 0, y: 0, z: 0 }), null);

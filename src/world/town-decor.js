@@ -21,7 +21,7 @@ function drum(r1, r0, h, seg, tile = 0, open = false) {
 }
 
 export function decorate({ batch, ground, kit, quality }, M, houses) {
-  const R = rng(3301), lush = 0.45 + 0.55 * (quality.foliage ?? 1), used = [], vine = [], CLIFFS = cliffs();
+  const R = rng(3301), lush = 0.45 + 0.55 * (quality.foliage ?? 1), used = [], vine = [], yards = [], CLIFFS = cliffs(); // yards: avlu kapıları {x, y, z, out: dışarının yönü (z), x0, x1: avlunun iki yanı, back: arka duvar}
   const y = (x, z, top = 60) => ground.height(x, z, top);
   /** Boş yer mi? Meydan eşyası için plazas=false. Konan eşyalar birbirinden de uzak durur. */
   const near = (x, z, r) => { for (let i = 0; i < used.length; i++) { const u = used[i]; if ((u[0] - x) ** 2 + (u[1] - z) ** 2 < (u[2] + r) ** 2) return true; } return false; };
@@ -33,7 +33,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   const streetTop = (z, x) => { let l = 0; for (let k = 7; k > 0; k--) if (z < edgeZ(k, x)) { l = k; break; } return LEVEL[l] + (z < -96 ? 6 : 2.2); };
 
   gardens(); harbour(); square(); teaGarden(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); murals(); marks(); edges(); shore();
-  return { update() {} };
+  return { update() {}, yards };
 
   // ---------------------------------------------------------------------------------------------- bahçeler
   function gardens() {
@@ -60,7 +60,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
       for (const s of [1, -1]) batch.quad(P(-e * s, h, s * q), P(e * s, h, s * q), P(0, h + 0.17, s * q), P(0, h + 0.17, s * q - s * 0.001), 'plaster', '#e6d5b4');
     };
     wall(g.x - a, g.z - b - t / 2, g.x - a, g.z + b + t / 2); wall(g.x + a, g.z - b - t / 2, g.x + a, g.z + b + t / 2);
-    const zg = g.z + g.gate * b, zb = g.z - g.gate * b; wall(g.x - a + t / 2, zb, g.x + a - t / 2, zb); wall(g.x - a + t / 2, zg, gx - 1, zg); wall(gx + 1, zg, g.x + a - t / 2, zg);
+    const zg = g.z + g.gate * b, zb = g.z - g.gate * b; yards.push({ x: gx, y: gy, z: zg, out: g.gate, x0: g.x - g.w / 2, x1: g.x + g.w / 2, back: g.z - g.gate * g.d / 2 }); wall(g.x - a + t / 2, zb, g.x + a - t / 2, zb); wall(g.x - a + t / 2, zg, gx - 1, zg); wall(gx + 1, zg, g.x + a - t / 2, zg);
     for (const s of [1, -1]) { ground.addBox({ x: gx + s * 1.14, z: zg, w: 0.34, d: 0.42, y0: gy - 0.4, y1: gy + 2.95, mat: 'stone' }); batch.box({ x: gx + s * 1.14, z: zg, w: 0.34, d: 0.42, y0: gy - 0.4, y1: gy + 2.7, mat: 'marble', color: '#efdcb8', top: false }); }
     ground.addBox({ x: gx, z: zg, w: 2.62, d: 0.42, y0: gy + 2.7, y1: gy + 2.95, mat: 'stone' }); batch.box({ x: gx, z: zg, w: 2.8, d: 0.5, y0: gy + 2.7, y1: gy + 2.95, mat: 'marble', color: '#efdcb8', bottom: true }); // kapı lentosu
     batch.box({ x: gx, z: zg, w: 1.96, d: 0.3, y0: gy + 0.01, y1: gy + 0.03, mat: false, top: 'marble', topColor: '#fff' });

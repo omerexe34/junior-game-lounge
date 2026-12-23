@@ -11,7 +11,7 @@ import { lira } from './store.js';
 
 const RUNS = { race: raceRun, zone: zoneRun, delivery: deliveryRun, transfer: transferRun };
 const CHAIN_TIME = 25, off = () => {};
-const PATIENCE = { here: 45, there: 150 }, SEEN = 1.2, TAKE = { t: 6, far: 34 }; // öğretici: yerinde / uzakta yapılan adım bu kadar bekler (sn); yapılmış adım da bu kadar görünür; bu kadar sonra ve uzaktaysa "Beni oraya götür" çıkar
+const PATIENCE = { here: 45, there: 120 }, SEEN = 1.2, TAKE = { t: 6, far: 34, late: 25 }; // öğretici: yerinde / uzakta yapılan adım bu kadar bekler (sn); yapılmış adım da bu kadar görünür; bu kadar sonra ve uzaktaysa "Beni oraya götür" çıkar
 const ARRIVED = 6; // bir yere yeni gelen (başlangıç, servis) oradaki kapının düğmesini bu kadar saniye görmez
 const HOLD = 0.7; // istem, koşulu bozulunca bu kadar saniye daha basılabilir kalır
 const BORED = { near: 14, age: 170, rest: 300, lift: 170 }; // öneri: yanında ya da yolunda bu kadar oyalanınca (sn) sırasını savar; lift: servisle çıkmanın bedeli (m)
@@ -175,8 +175,15 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
       if (it && !D.owned.some(id => byId[id].slot === slot && byId[id].price >= it.price) && store.gift(it.id)) return say(`${it.name} hediye`, 'Ustadan sana', 'good');
     }
   }
+  const hop = { y: 0, up: false, stair: false };
+  /** Bu karede merdivenden inilen yükseklik (m): basamaklara değerek ya da üstlerinden uçarak. Hızlı gelen bisiklet kısa merdivenin üstünden uçar, o da inmiştir. */
+  function stairDrop(dt, p, moved) {
+    let d = 0; if (p.mode !== 'ride' || moved > 3) hop.up = hop.stair = false; else if (p.airborne) { hop.up = true; hop.stair ||= !!(p.overStairs || p.onStairs); return 0; }
+    else if (hop.up) d = hop.stair || p.onStairs ? Math.max(0, hop.y - p.pos.y) : 0; else if (p.onStairs && p.vel.y < 0) d = -p.vel.y * dt;
+    hop.up = hop.stair = false; hop.y = p.pos.y; return d;
+  }
   function teach(dt, p, moved) {
-    if (p.mode === 'ride' && !p.airborne) { if (moved < 3) C.dist += moved; if (Math.abs(p.steer || 0) > 0.3 && p.speed > 1.5) C.turn += dt; } if (p.onStairs && !p.airborne && p.vel.y < 0) { C.stairs -= p.vel.y * dt; store.stat('stairs', -p.vel.y * dt); }
+    if (p.mode === 'ride' && !p.airborne) { if (moved < 3) C.dist += moved; if (Math.abs(p.steer || 0) > 0.3 && p.speed > 1.5) C.turn += dt; } const fell = stairDrop(dt, p, moved); if (fell > 0) { C.stairs += fell; store.stat('stairs', fell); }
     const s = step(); if (!s) return; seenT += dt; aim.tick(dt); if (s.p(C) >= 1) { if (seenT > SEEN) advance(true); return; }
     if (!run && p.speed > 1 && (stepT += dt) > (s.at ? PATIENCE.there : PATIENCE.here)) advance(false); // takılan ya da ilgilenmeyen oyuncuyu bekletme
   }
@@ -225,7 +232,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   }
   function atHand(p) {
     if ((p.airborne ?? !p.grounded) || Math.abs(p.speed) > 9) return null; const busy = run && !run.free, P = p.pos, learning = step(); let b = null, bd = 1e9;
-    if (learning?.at && !run && seenT > TAKE.t && learning.p(C) < 1) { const at = spotOf(learning); if (at && flat(at, P) > TAKE.far) return take; }
+    if (learning?.at && !run && seenT > TAKE.t && learning.p(C) < 1) { const at = spotOf(learning); if (at && (seenT > TAKE.late || flat(at, P) > TAKE.far)) return take; }
     for (const s of spotsNear) {
       if (s.work && learning || s.door && fresh > 0 && flat(s, came) < s.r + 2) continue; // öğreticideyken yalnız dükkân, garaj, servis
       if (busy && !(s.race === run.item.id && run.phase === 'run' && run.time > 4)) continue; const d = Math.hypot(P.x - s.x, P.z - s.z); if (d > s.r || Math.abs(P.y - s.y) > 3) continue;

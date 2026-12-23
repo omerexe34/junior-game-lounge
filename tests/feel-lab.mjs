@@ -116,9 +116,9 @@ export function createLab(W) {
     const drive = onArrows(g, k + 11); for (let t = 0; t < limit && !end; t += DT) g.frame(drive()); return end;
   }
   /** Yer oklarını izleyen acemi: aim(s) sıradaki ok, ok yoksa hedefin kendisi. */
-  function onArrows(g, seed) {
+  function onArrows(g, seed, o = {}, free = null) { // free: o an hedefi yok
     const M = g.guide.marks, out = { x: 0, z: 0 }; while (!g.guide.net.ready) g.guide.net.build(9999);
-    return novice(g, s => { const i = nextMark(M, s); if (i >= 0) { out.x = M.x[i]; out.z = M.z[i]; return out; } const H = g.missions.hud(); return H?.x != null ? H : null; }, { seed, wobble: 18 });
+    return novice(g, s => { if (free?.()) return null; const i = nextMark(M, s); if (i >= 0) { out.x = M.x[i]; out.z = M.z[i]; return out; } const H = g.missions.hud(); return H?.x != null ? H : null; }, { seed, wobble: 18, ...o });
   }
   /** Görevi olan acemi okları izleyip a'dan b'ye gider (servissiz). -> süre (sn); varamazsa limit */
   function errand(level, a, b, k, { limit = 260 } = {}) {
@@ -131,13 +131,27 @@ export function createLab(W) {
     const g = createGame(W, { level, guide: true }), s = world.spawn; let done = false, t = 0; g.ph.place(s.x, s.y, s.z, s.yaw); g.bus.on('transfer', e => { done ||= e.id === id; });
     g.missions.start(g.missions.list.find(m => m.kind === 'transfer' && m.src?.id === id).id); const drive = onArrows(g, k + 5); for (; t < limit && !done; t += DT) g.frame(drive()); return done ? t : limit;
   }
+  /** Öğretici, from'uncu adımdan sona: acemi isteneni yapar, yer gösterilen adımda okları izler, ötekilerde dümdüz sürer. -> { steps: her adımın süresi (sn), total, done } */
+  function tutor(level, k, { at = world.spawn, from = 0, limit = 240 } = {}) {
+    const g = createGame(W, { level, tutorial: true, guide: true }), P = g.P, r = rng(k * 7 + 3), steps = [], D = g.store.data.done; D.tutorial = from; g.ph.place(at.x, at.y, at.z, at.yaw || 0); const arrows = onArrows(g, k, { jumps: false, tricks: false }, () => !g.missions.tutorial?.at);
+    let i = from, since = 0, next = 1.5, hold = 0, air = 0; while (g.t < limit && g.missions.tutorial) {
+      const q = arrows(), id = g.missions.tutorial.id; if ((id === 'zipla' || id === 'hareket') && P.grounded && P.mode === 'ride' && (next -= DT) <= 0) { hold = r.range(0.15, 0.5); next = r.range(2, 3.5); }
+      if ((hold -= DT) > 0) q.jump = true; air = P.airborne ? air + DT : 0; if (id === 'hareket' && air > 0.2) q.trick = level === 'kolay' ? 'oto' : 'superman'; g.frame(q); if (D.tutorial !== i) { steps.push(+(g.t - since).toFixed(1)); since = g.t; i = D.tutorial; }
+    } return { steps, total: +g.t.toFixed(1), done: !g.missions.tutorial, g };
+  }
+  /** Duvarlı avluya giren, hedefi b olan acemi dışarı ne kadar sürede çıkar? y: world.yards'tan biri. -> sn; çıkamazsa limit */
+  function leave(level, y, b, k, { limit = 60 } = {}) {
+    const g = createGame(W, { level, guide: true }), P = g.P, r = rng(k * 13 + 5), job = { x: b.x, y: b.y, z: b.z, kind: 'delivery' }, z0 = Math.min(y.z, y.back), z1 = Math.max(y.z, y.back), x = y.x0 + (y.x1 - y.x0) * r.range(0.3, 0.7), z = z0 + (z1 - z0) * r.range(0.35, 0.65);
+    g.ph.place(x, y.y + 0.1, z, r() * 6.28); Object.defineProperty(g.missions, 'active', { get: () => job }); g.missions.hud = () => job; g.missions.route = () => null; const drive = onArrows(g, k + 5);
+    for (let t = 0; t < limit; t += DT) { g.frame(drive()); const p = P.pos; if (p.x < y.x0 - 1 || p.x > y.x1 + 1 || p.z < z0 - 1 || p.z > z1 + 1) return t; } return limit;
+  }
   /** Simit teslimatı, baştan sona. done: tamamlanmış teslimat sayısı (rotayı seçer). -> { ok, time, limit, stops } */
   function deliver(level, done, k) {
     const g = createGame(W, { level, guide: true }), it = g.missions.list.find(m => m.kind === 'delivery'), c = it.at; let end = null, t = 0; g.store.data.stats.deliveries = done; g.ph.place(c.x, ground.height(c.x, c.z, c.y + 1), c.z + 1, c.yaw || 0);
     g.bus.on('mission', e => { if (e.state !== 'start') end = e; }); g.missions.start(it.id); const { plan } = g.missions.active.run, drive = onArrows(g, k + 5); for (; t < 700 && !end; t += DT) g.frame(drive());
     return { ok: end?.state === 'win', time: t, limit: plan.limit, stops: plan.stops.map(s => s.name) };
   }
-  return { roam, descend, approach, attempt, can, sloppy, zone, race, errand, deliver, pick, trails };
+  return { roam, descend, approach, attempt, can, sloppy, zone, race, errand, deliver, pick, tutor, leave, trails };
 }
 
 /** Oyuncunun 5-22 m önündeki, yolun en gerisindeki ok (yoksa -1). */

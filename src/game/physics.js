@@ -26,7 +26,7 @@ const SURF = { asphalt: [1, 0.22], cobble: [0.9, 0.42], stone: [0.92, 0.35], con
 export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
   const P = {
     mode: 'ride', pos: new Vector3(), vel: new Vector3(), quat: new Quaternion(), yaw: 0, pitch: 0, lean: 0, speed: 0,
-    grounded: true, airTime: 0, height: 0, mat: 'asphalt', onStairs: false, brake: 0, pedaling: false, steer: 0, crouch: 0, charge: 0,
+    grounded: true, airTime: 0, height: 0, mat: 'asphalt', onStairs: false, overStairs: false, brake: 0, pedaling: false, steer: 0, crouch: 0, charge: 0,
     trick: null, spin: 0, flip: 0, compF: 0.25, compR: 0.25, wheelF: 0, wheelR: 0, crank: 0, barspin: 0, whip: 0, table: 0,
     skid: 0, manual: 0, impact: 0, landing: null, crashT: 0, ahead: { yaw: 0, w: 0 }, from: new Vector3(), fromYaw: 0, takeoffVel: new Vector3(), walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 },
     bikePos: new Vector3(), bikeYaw: 0, bikePitch: 0, stopT: 0, turn: 0, wobble: 0, rub: 0, airborne: false, stuck: false,
@@ -133,7 +133,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     let cF = hf.y - yf, cR = hr.y - yr; const cM = hm.y - P.pos.y;
     contactF = cF > -0.015 && sinceJump > 0.06; contactR = cR > -0.015 && sinceJump > 0.06;
     let any = contactF || contactR; if (!any && cM > 0.05 && sinceJump > 0.06) { any = true; contactF = contactR = true; cF = Math.max(cF, cM); cR = Math.max(cR, cM); } // karın teması (rampa sırtı)
-    P.height = Math.max(0, P.pos.y - hm.y);
+    P.height = Math.max(0, P.pos.y - hm.y); P.overStairs = hm.solid?.kind === 2; // altında merdiven var (uçarken de)
 
     if (any) {
       // Yüzey normali: iki teker değiyorsa dingil hattı, değilse değen tekerin çevresi
