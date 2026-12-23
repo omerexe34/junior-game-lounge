@@ -25,6 +25,7 @@ export function createGame({ ground, world }, { level = 'kolay', auto = level ==
   for (const k of ['takeoff', 'land', 'crash', 'bump', 'respawn', 'splash', 'jump', 'transfer', 'combo', 'mission', 'money', 'trick', 'toast']) {
     bus.on(k, d => { count[k] = (count[k] || 0) + 1; if (k !== 'bump' && k !== 'money' && k !== 'toast') log.push({ k, t: G.t, ...d }); });
   }
+  let odd = ''; bus.on('toast', d => { if (!d.text || typeof d.text !== 'string' || typeof (d.sub ?? '') !== 'string' || /undefined|null|NaN|true|false/.test(d.text + (d.sub ?? ''))) odd = `bozuk bildirim: ${d.text} | ${d.sub}`; }); // ekrana giden her bildirim düz yazıdır
   const missions = createMissions({ world, ground, store, bus, touch: true }), tricks = createTricks({ bus, player: P });
   if (!tutorial) missions.skipTutorial();
   const way = guide ? createGuide({ scene: null, player: P, ground, world, missions, store, bus, quality: { level: 'mid' } }) : null;
@@ -39,7 +40,7 @@ export function createGame({ ground, world }, { level = 'kolay', auto = level ==
       assist.update(dt); ph.step(dt, G.out = assist.filter(S, dt), P.yaw); tricks.update(dt); missions.update(dt, P);
       if (P.mode === 'crash') { if (wake) { if ((wake -= dt) <= 0) { wake = 0; ph.respawn(1); } } else if (assist.recover(S, Math.max(0, P.crashT - 1.5))) wake = 0.15; } else wake = 0;
       way?.update(dt, G.marker); missions.hud(); missions.blips(); missions.prompt(P);
-      if (!Number.isFinite(P.pos.x + P.pos.y + P.pos.z + P.yaw + P.pitch + P.vel.x + P.vel.y + P.vel.z)) throw new Error('NaN: ' + JSON.stringify(P.pos));
+      if (!Number.isFinite(P.pos.x + P.pos.y + P.pos.z + P.yaw + P.pitch + P.vel.x + P.vel.y + P.vel.z)) throw new Error('NaN: ' + JSON.stringify(P.pos)); if (odd) throw new Error(odd);
     },
     last: (k, from = 0) => { for (let i = log.length; i-- > from;) if (log[i].k === k) return log[i]; return null; },
   };
