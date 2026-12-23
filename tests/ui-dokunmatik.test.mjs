@@ -1,8 +1,10 @@
-// Dokunmatik düzenin geometrisi ve parmak takibi. DOM gerekmez; gerçek dokunma olaylarıyla deneme: dev/ui-touch.mjs
+// Dokunmatik düzenin geometrisi, parmak takibi ve titreşim. DOM gerekmez; gerçek dokunma olaylarıyla deneme: dev/ui-touch.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { padLayout, hitPad, MARGIN, REACH } from '../src/ui/padlayout.js';
 import { createFingers, SWIPES } from '../src/ui/fingers.js';
+import { createHaptics } from '../src/ui/haptics.js';
+import { createBus } from '../src/core/events.js';
 import { TRICKS } from '../src/game/tricks.js';
 import { bikeClass, specs } from '../src/ui/shop.js';
 import { ITEMS } from '../src/data/catalog.js';
@@ -92,6 +94,17 @@ test('oklar: dokununca ince ayar, tutunca tam kırma; iki ok birbirini götürü
 test('bırakma: her durumda sıfırlanır, bilinmeyen parmak zarar vermez', () => {
   const { T, F, pad } = setup(), j = pad('jump'); F.down(1, 100, 300, 0); F.move(1, 200, 300); F.down(2, j.x, j.y, 0); F.release(); assert.ok(!T.jump && T.steer === 0 && T.pitch === 0); assert.equal(F.move(1, 10, 10), false); assert.equal(F.up(2), false); assert.ok(!T.jump && T.steer === 0);
   F.down(5, j.x, j.y, 0); F.down(5, 100, 300, 10); assert.ok(!T.jump, 'aynı kimlik yeniden gelirse eskisi biter'); assert.equal(F.count, 1);
+});
+
+/* ---- Titreşim ---- */
+test('titreşim: aynı karenin olayları tek çağrı, merdiven desen olarak gider, inince susar', () => {
+  const bus = createBus(), out = [], H = createHaptics({ bus, buzz: p => out.push(p) }); bus.emit('jump', {}); bus.emit('land', { quality: 'good', airTime: 0.8, impact: 6, score: 100 }); bus.emit('combo', { state: 'add', mult: 2 }); H.update(0, 8, 0); assert.equal(out.length, 1, 'tek çağrı'); assert.ok(Array.isArray(out[0]) && out[0][0] > 15, 'iniş kazanır');
+  out.length = 0; for (let t = 0; t < 3000; t += 1000 / 60) H.update(t < 2500 ? 14 : 0, 8, 1000 + t); assert.ok(out.length <= 6, `3 saniyelik merdivende ${out.length} çağrı`); assert.equal(out[out.length - 1], 0, 'basamak bitince susar');
+  const p = out[0]; for (let i = 0; i < p.length; i += 2) { assert.ok(p[i] >= 18 && p[i] <= 26, `vuruş ${p[i]} ms`); assert.ok(p[i + 1] >= 60, `ara ${p[i + 1]} ms`); }
+});
+test('titreşim: sert iniş yumuşaktan uzun, küçük sekme ve düşüşten önceki iniş sessiz', () => {
+  const at = e => { const bus = createBus(), out = []; const H = createHaptics({ bus, buzz: p => out.push(p) }); bus.emit('land', { quality: 'good', airTime: 0.8, impact: 3, score: 0, ...e }); H.update(0, 8, 0); return out[0]; };
+  assert.ok(at({ impact: 10 }) > at({ impact: 2 }) + 10); assert.equal(at({ airTime: 0.1 }), undefined); assert.equal(at({ quality: 'crash' }), undefined);
 });
 
 test('dükkân: her bisiklet bir sınıfa düşer, ölçüleri eksiksiz yazılır', () => {
