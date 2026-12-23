@@ -39,7 +39,7 @@ const sarikiz = new Trail(new Path([[-3, -497.5], [-3, -468, 14], [19, -436, 10]
   decks: [{ jump: 2, before: -4, w: 2.4, clear: 0.5 }],
   rough: [{ leg: 0, t: 6, len: 14, kind: 'rock' }, { leg: 1, t: 4, len: 18, kind: 'root' }, { leg: 3, t: 6, len: 20, kind: 'rock' }, { leg: 7, t: 5, len: 18, kind: 'rock' }],
 });
-const kazPath = new Path([[4.5, -497.5], [10, -484, 14], [36, -473, 16], [102, -448, 12], [34, -398, 12], [104, -346, 12], [42, -306, 12], [72, -262, 24], [78, -200, 14], [38, -170, 16], [3, -160]]);
+const kazPath = new Path([[4.5, -497.5], [10, -484, 14], [36, -473, 16], [102, -448, 12], [34, -398, 12], [104, -346, 12], [42, -306, 12], [72, -262, 24], [78, -200, 14], [40, -176, 16], [3, -160]]);
 export const kazCross = crossings(kazPath, roadPath).map(c => ({ s: c.sa, y: road.base(c.sb), sb: c.sb }));
 const [X1, X2] = kazCross;
 const kaz = new Trail(kazPath, {

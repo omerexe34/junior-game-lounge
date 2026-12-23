@@ -6,6 +6,10 @@ const collect = r => { for (const e of r.ev) if (e.k === 'land' && e.from) for (
 test('arazi hiçbir şeridin üstüne çıkmaz', () => {
   let worst = -1, where = ''; for (const m of field.meshes) { const { pos, n, rows } = m, gate = m.T.id === 'parkYol' || m.T.id === 'zeytinYol' || m.T.id === 'road'; for (let i = 0; i + 1 < rows.length; i++) for (let k = 0; k + 1 < n; k++) for (const [a, b, c] of [[1 / 3, 1 / 3, 1 / 3], [0.6, 0.2, 0.2], [0.2, 0.2, 0.6], [0.05, 0.05, 0.9]]) for (const tri of [[0, n, n + 1], [0, n + 1, 1]]) { const I = tri.map(q => (i * n + k + q) * 3), P = q => a * pos[I[0] + q] + b * pos[I[1] + q] + c * pos[I[2] + q], e = ground.terrainY(P(0), P(2)) - P(1); if (gate && rows[i] < 1.7 && e < 0.05) continue; /* kapıda komşu bölgenin yolu */ if (e > worst) { worst = e; where = `${m.T.id} s=${rows[i].toFixed(1)}`; } } } assert.ok(worst < 0, `${where}: ${worst.toFixed(3)} m`);
 });
+test('servis yolunun üstüne toprak taşmaz: araçların geçtiği şeritte köprüden başka engel yok', () => {
+  const R = LINES.road, o = {}, bad = []; for (let s = 24; s < R.length; s += 1) { R.path.at(s, o); for (let u = -3; u <= 3; u += 0.5) { const x = o.x + o.tz * u, z = o.z - o.tx * u, h = ground.height(x, z, R.y(s) + 2.4) - R.y(s); if (h > 0.25) bad.push(`${s} m (${x.toFixed(0)}, ${z.toFixed(0)}) ${h.toFixed(2)} m`); } }
+  assert.deepEqual(bad, []);
+});
 test('toprak kabuğun açık kenarı havada kalmaz: kesik uçlar, yarma üstündeki etekler ve masa dudakları dik yüzle kapalı; yüz yalnız çizilir, orada basılacak zemin yoktur', () => {
   const near = {}, bad = []; let faces = 0;
   for (const m of field.meshes) {
