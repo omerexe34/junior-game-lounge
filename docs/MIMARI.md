@@ -165,6 +165,8 @@ Yeni bir merdiven, transfer ya da dağ yolu eklenince hatlar kendiliğinden tan�
 | high | ≤ 420 | ≤ 1 milyon | iki kademeli gölge haritası |
 
 Orta telefon 60, zayıf telefon 30 kare. Kare başına çöp üretme yok (Vector3'leri ve dizileri yeniden kullan). `quality = {level, shadows, shadowSize, dpr, px, foliage:0..1, far}`.
+- Eşyanın uzak hâli (`kit-props.js`, `kit-plants.js`): `far: true` diyen türün `build(S, far)`'ı elle yontulmuş sade sürümü de verir (`far2`: en uzaktaki, `far === 2`); ötekilerinki `kit-lod.js` ile türetilir. Türetirken ince ayak, direk ve tel düşer: uzaktan eksik görünecek eşyaya `far` yazılır.
+- Patika uçları (`mountain-mesh.js`) yuvarlak burunla 12 cm toprağa gömülür, yan etekler ışığını araziye karıştırır. Çakışık iki yüz bırakma: telefonda titrer; ya biri çizilmez ya da birkaç milimetre ayrılır.
 - `world/lod.js`: durağan ağlarda üçgenler kalından inceye dizilir, uzakta yalnız dizinin başı çizilir (`LodSet`, `drawRange`). `userData.lod` taşıyan ağın `drawRange`'ine başka yerden dokunma.
 - `Batch.flush(scene, mats, quality)`: hücre başına tek ağ, tek malzeme (`mats.uber`, doku dizisi). Yeni opak malzeme `materials.js` katman listesine eklenir.
 - Araziler (`terrain.js`): fizik en yakın kademeyle birebir aynıdır; uzak kademeler yalnız görüntüdür.
