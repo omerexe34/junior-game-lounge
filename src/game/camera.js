@@ -8,6 +8,8 @@ const FRAMES = [[4.5, 0.25, 2.5], [3.1, 0.19, 1.8], [6.9, 0.31, 3.2]], WALK = [3
 /** Arkası kapalıyken denenecek [yana kayma, yükselme] çiftleri; ucuzdan pahalıya. */
 const DODGE = []; for (const y of [0, 0.45, -0.45, 0.85, -0.85]) for (const l of [0, 0.2, 0.4, 0.6, 0.8, 1, 1.15]) if ((y || l) && !(y && l > 0.6)) DODGE.push([y, l]);
 DODGE.sort((a, b) => Math.abs(a[0]) * 0.6 + a[1] - Math.abs(b[0]) * 0.6 - b[1]);
+const VEIL = 2.3; // m: tente altında kamera sürücüye en çok bu kadar sokulur
+const SOON = 0.35; // sn: kamera arkasının kapanacağını bu kadar önceden görür
 const SPIN_MAX = 2.1; // en hızlı dönüş (rad/sn): sürücü birden döner, görüntü savrulmaz
 const EDGE = [0.55, 1, 1.6]; // önündeki zemine bu oranlardaki uzaklıklardan bakılır
 
@@ -15,19 +17,29 @@ const EDGE = [0.55, 1, 1.6]; // önündeki zemine bu oranlardaki uzaklıklardan 
  * Takip kamerası. Telefonda mide bulandırmasın diye sakin: küçük sallantıları izlemez, dönüşü yumuşak başlayıp biter, az yatar, az titrer.
  * Gideceği yeri gösterir: dönüşün içine ve yolun kıvrımına (P.ahead) döner, düşüş yaklaşınca yükselip aşağı bakar, uçuşta inilecek yeri kadraja alır.
  * Uzun uçuşta ve harekette sürücünün yanına süzülür (yan = C.yaw'a KATILMAZ, yön duygusu şaşmaz), inişten önce toparlanır.
- * Duvara girmez: arkası kapalıysa sırta yapışmak yerine yana kayar ya da tepeden bakar. Elle çevrilirse birkaç saniye sonra geri döner.
+ * Duvara girmez: arkası kapalıysa sırta yapışmak yerine yana kayar ya da tepeden bakar. Köşeyi ve şemsiyeyi önceden görüp yumuşakça yaklaşır. Elle çevrilirse birkaç saniye sonra geri döner.
  */
 export function createCamera({ camera, ground, input, reduced = false }) {
-  const foc = new Vector3(), pos = new Vector3(), tgt = new Vector3(), dir = new Vector3(), hit = {};
+  const foc = new Vector3(), pos = new Vector3(), tgt = new Vector3(), dir = new Vector3(), far = new Vector3(), hit = {};
   let mode = 0, t = 0, yaw = 0, spin = 0, turn = 0, oy = 0, op = 0, idle = 9; // yön ve elle bakış
   let slope = 0, drop = 0, look = 0, vy = 0, nod = 0, roll = 0, shake = 0, fov = 60, dist = 4.5; // kadraj
-  let clear = 5, side = 0, sideDir = 0, lift = 0, swing = 0, wantL = 0, wantS = 0, dodgeT = 0, near = false; // engeller
+  let clear = 5, side = 0, sideDir = 0, lift = 0, swing = 0, wantL = 0, wantS = 0, dodgeT = 0, near = false, hold = 5, holdT = 0, pull = 0; // engeller
 
+  /** (x, y, z)'den d yönünde katı engele kadar mesafe. cloth: şemsiye ve tente de sayılır, ama onlar için VEIL'den fazla yaklaşılmaz. */
+  function room(x, y, z, d, max, cloth) { const r = ground.ray(x, y, z, d.x, d.y, d.z, max + 0.35, 0.16) - 0.3; return cloth ? Math.min(r, veil(x, y, z, d, max)) : r; }
+  const veil = (x, y, z, d, max) => Math.max(VEIL, ground.shade(x, y, z, d.x, d.y, d.z, max + 0.35) - 0.3);
+  const back = (a, p, v) => v.set(-Math.sin(a) * Math.cos(p), Math.sin(p), -Math.cos(a) * Math.cos(p));
   /** Odaktan geriye, verilen yön ve eğimde engele kadar mesafe. dir'i de doldurur. */
-  function probe(a, p, max) {
-    dir.set(-Math.sin(a) * Math.cos(p), Math.sin(p), -Math.cos(a) * Math.cos(p));
-    return ground.ray(foc.x, foc.y + 0.15, foc.z, dir.x, dir.y, dir.z, max + 0.35, 0.16) - 0.3;
+  const probe = (a, p, max, cloth = true) => room(foc.x, foc.y + 0.15, foc.z, back(a, p, dir), max, cloth);
+  /** Aynı ölçü, SOON sn sonrası için: sürücü bu hızla gider, kamera bu hızla dönerse arkası nerede kapanır? */
+  function soon(P, a, p, max) {
+    for (let k = 1; k < 3; k++) {
+      const s = SOON / k, x = foc.x + P.vel.x * s, z = foc.z + P.vel.z * s, y = Math.max(foc.y + P.vel.y * s, ground.height(x, z, foc.y) + 0.9) + 0.15;
+      if (!ground.inside(x, y, z)) return room(x, y, z, back(a + clamp(spin, -1.6, 1.6) * s, p, far), max, true);
+    } return max;
   }
+  /** clear'ı yaklaşık T sn'de hedefe götürür: yumuşak kalkar, yumuşak durur. */
+  function glide(to, T, dt) { const w = 2 / T, x = w * dt, k = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), c = clear - to, q = (pull + w * c) * dt; pull = (pull - w * q) * k; clear = to + (c + q) * k; }
 
   /* ---- Yön ---- */
   function steer(dt, P, hs, walk, snap) {
@@ -98,8 +110,10 @@ export function createCamera({ camera, ground, input, reduced = false }) {
     const pit = clamp(F[1] + op + clamp(-slope, -0.32, 0.5) * 0.62 + drop * 0.26 + fall, -0.4, 1.35); flank(dt, P, a, pit, walk, left, snap); const sk = Math.abs(side) / 0.44;
     const full = (F[0] + sat(hs / 18) * 0.9 + drop * 0.5 + (P.airborne ? Math.min(1, P.airTime * 0.8) : 0) + sk * 0.5 + (P.mode === 'crash' ? 1 : 0)) * (input.zoom ?? 1); dist = snap ? full : damp(dist, full, 3, dt);
     dodge(dt, P, a + side, pit, walk, hs, snap);
-    // Yer: engelin önünde; duvar dibinden geçerken yandan da pay bırakır
-    const d0 = probe(a + side + swing, Math.min(1.38, pit + lift - sk * 0.1), dist); clear = snap || d0 < clear ? Math.max(0.7, d0) : damp(clear, d0, 3, dt); const d = clamp(Math.min(clear, dist), 0.7, 12); near = d < 1.05;
+    // Yer: katı engelin hep önünde. Az sonra kapanacak yere ve beze (şemsiye, tente) yumuşak yaklaşır: köşe dönerken görüntü sıçramaz. Duvar dibinden geçerken yandan da pay bırakır
+    const b = a + side + swing, e = Math.min(1.38, pit + lift - sk * 0.1), next = hs > 2 || Math.abs(spin) > 0.3 ? Math.max(1.8, soon(P, b, e, dist)) : dist, wall = probe(b, e, dist, false), bez = veil(foc.x, foc.y + 0.15, foc.z, dir, dist);
+    if (next <= hold || (holdT -= dt) <= 0) { hold = next; holdT = SOON; } clear = Math.min(clear, dist);
+    if (snap || wall <= clear) { clear = Math.max(0.7, wall); pull = 0; } else { const to = Math.min(wall, bez, hold); glide(to, to < clear ? 0.2 : 0.5, dt); } const d = clamp(Math.min(clear, dist), 0.7, 12); near = d < 1.05;
     pos.copy(foc).addScaledVector(dir, d); pos.y += 0.15; const g = ground.height(pos.x, pos.z, pos.y + 0.3) + 0.26; if (pos.y < g && g - pos.y < 0.5) pos.y = g;
     if (d > 1.4) { ground.collide(pos.x, pos.z, 0.3, pos.y - 0.2, pos.y + 0.2, hit); if (hit.hit && Math.hypot(hit.x - pos.x, hit.z - pos.z) < 0.35) { pos.x = hit.x; pos.z = hit.z; } }
     // Bakış: sürücünün biraz önü; tepeden bakarken yakını
@@ -120,7 +134,7 @@ export function createCamera({ camera, ground, input, reduced = false }) {
     /** Kamera sürücünün içine girecek kadar yakın mı (main sürücüyü gizler). */
     get near() { return near; }, get side() { return side; }, get lift() { return lift; }, get drop() { return drop; },
     kick(v) { if (!reduced && v > 0.25) shake = Math.min(0.9, Math.max(shake, v)); },
-    snap(P) { oy = op = roll = shake = turn = nod = look = 0; clear = 12; side = lift = swing = sideDir = 0; C.update(1, P, null, true); },
+    snap(P) { oy = op = roll = shake = turn = nod = look = pull = holdT = 0; clear = hold = 12; side = lift = swing = sideDir = 0; C.update(1, P, null, true); },
     update(dt, P, head, snap = false) {
       t += dt; const walk = P.mode === 'walk', hs = Math.hypot(P.vel.x, P.vel.z); steer(dt, P, hs, walk, snap); follow(dt, P, hs, walk, snap);
       if (mode === HELMET && P.mode === 'ride' && head) helmet(dt, P, head); else chase(dt, P, hs, walk, snap);

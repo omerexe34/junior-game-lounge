@@ -57,6 +57,16 @@ test('kamera: sırt duvardayken yapışmaz, oyuncuyu yukarıdan ya da yandan gö
   const { c, C } = cam(), r = rider(ground); r.ph.place(26, 49.8, -98.38, 0, 0); r.step({}); C.snap(r.p); for (let t = 0; t < 1.5; t += 1 / 60) { r.step({}); C.update(1 / 60, r.p); }
   assert.ok(!C.near); assert.ok(c.position.distanceTo(r.p.pos) > 1.8, c.position.distanceTo(r.p.pos).toFixed(2)); assert.ok(!ground.inside(c.position.x, c.position.y, c.position.z));
 });
+test('kamera: tentenin ve şemsiyenin bezine girmez, önceden ve yumuşakça yaklaşır', () => {
+  let rides = 0, frames = 0, inside = 0; const bad = [];
+  for (const q of ground.shades) for (const dir of [1, -1]) {
+    const { c, C } = cam(), r = rider(ground), yaw = Math.atan2(q.c, -q.s) + (dir < 0 ? Math.PI : 0), fx = Math.sin(yaw), fz = Math.cos(yaw), off = q.hd < 0.9 ? 0.1 : 1.25, x = q.x + q.s * off, z = q.z + q.c * off, y = ground.height(x, z, q.y0), p0 = r.p.pos; // yerel x boyunca; şemsiyede masanın yanından
+    if (Math.abs(ground.height(x - fx * 6, z - fz * 6, y + 0.6) - y) > 0.4) continue; r.ph.place(x - fx * 6, y + 0.05, z - fz * 6, yaw, 6.5); C.snap(r.p); let last = null, cut = 0, near = 9, n = 0, k = 0;
+    r.run(2.2, p => { C.update(1 / 60, p); near = Math.min(near, Math.hypot(p.pos.x - x, p.pos.z - z)); const d = c.position.distanceTo(p.pos); if (last !== null) cut = Math.max(cut, Math.abs(d - last)); last = d; const dx = c.position.x - q.x, dz = c.position.z - q.z; n++; if (Math.abs(dx * q.c - dz * q.s) < q.hw - 0.15 && Math.abs(dx * q.s + dz * q.c) < q.hd - 0.15 && c.position.y > q.y0 + 0.15 && c.position.y < q.y1 - 0.15) k++; return { pedal: p.speed < 6.5, steer: Math.max(-1, Math.min(1, wrap(yaw - p.yaw) * 2)) }; });
+    if (near > 0.7 || r.crash() || Math.hypot(p0.x - x, p0.z - z) < 4) continue; rides++; frames += n; inside += k; if (cut > 0.45) bad.push(`${x.toFixed(0)},${z.toFixed(0)}: bir karede ${cut.toFixed(2)} m`);
+  }
+  assert.ok(rides > 18, `${rides} geçiş`); assert.ok(inside < frames * 0.012, `bezin içinde ${inside}/${frames} kare`); assert.ok(bad.length < 9, bad.join(' | '));
+});
 test('sıkışınca ipucu bayrağı kalkar, geri gidince kurtulur', () => {
   const r = rider(ground); r.ph.place(26, 49.8, -98.2, Math.PI, 0); let hint = false; r.run(5, p => { hint ||= !!p.stuck; return !hint && { pedal: true }; }); assert.ok(hint, 'ipucu yok'); const a = r.p.pos.clone(); r.run(2.5, { brake: 1 }); const d = r.p.pos.distanceTo(a); assert.ok(d > 1.5, `geri ${d.toFixed(2)}`);
 });

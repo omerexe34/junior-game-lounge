@@ -28,6 +28,7 @@ Metre, y yukarı, +x doğu, -z kuzey (dağ), +z güney (deniz). `yaw` = `Object3
 Fizik malzemeleri (ground `mat`): `asphalt cobble stone concrete tile wood metal dirt trail grass gravel sand rock`. Çizim malzemeleri: `world/materials.js` içindeki `MATERIAL_KEYS`. Batch UV'leri metre cinsinden.
 Her katı görselin çarpışma karşılığı olmalı ve ikisi milimetrik örtüşmeli. Çarpışması olmayan duvar ya da görünmez duvar hatadır.
 Tek ayrıcalık yol kaplaması gibi ince örtülerdir: arazi delmesin diye fizik zemininden 2-8 cm yukarıda çizilirler. Üçgenleri `ground.addCover(P, I)` ile bildirilir; görünen şeyler (teker, ayak, iz, gölge lekesi) `ground.cover(x, z, y)` kadar yukarı alınır, fizik bunu bilmez.
+Şemsiye ve tente bezi `ground.addShade` ile ayrıca bildirilir: çarpışmaya katılmaz, yalnız takip kamerası bezin içine girmemek için `ground.shade` ile sorar.
 
 ## Dünya modülleri
 Kurulum sırası `world/index.js`'te. Her bölge modülü (`town.js`, `mountain.js`):
@@ -187,4 +188,4 @@ Derlenmiş oyunu başsız tarayıcıda sınayan araçlar (`node tools/play.mjs <
 | `dev/life-play.mjs` | kasabalılar ve araçlar oyun içinde |
 | `dev/duyarlik.mjs` | telefon çiplerinin 16 bit `mediump` hesabı görüntüyü bozuyor mu (`--mesa`) |
 
-Kendi başına çalışanlar: `node tools/load-profile.mjs` (açılışın dökümü), `node dev/ui-tour.mjs` (bütün ekranlar, altı ekran boyu), `node dev/ses-olcum.mjs` (seslerin yüksekliği; telefonun küçük hoparlöründe hangisi duyulmaz), `node tools/android/webview.mjs` (Android kabuğunun benzetimi), `node --import ./tools/node-assets.mjs dev/feel-olcum.mjs kasaba --level kolay` (sürüş kolaylığı). Başsız tarayıcı yazılım GPU'su kullanır: milisaniyeler yalnız kıyas içindir.
+Kendi başına çalışanlar: `node tools/load-profile.mjs` (açılışın dökümü), `node dev/ui-tour.mjs` (bütün ekranlar, altı ekran boyu), `node dev/ses-olcum.mjs` (seslerin yüksekliği; telefonun küçük hoparlöründe hangisi duyulmaz), `node tools/android/webview.mjs` (Android kabuğunun benzetimi), `node --import ./tools/node-assets.mjs dev/feel-olcum.mjs kasaba --level kolay` (sürüş kolaylığı), `node --import ./tools/node-assets.mjs dev/kamera-olcum.mjs` (sürücü ne kadar görünüyor, kamera ne kadar sıçrıyor). Başsız tarayıcı yazılım GPU'su kullanır: milisaniyeler yalnız kıyas içindir.

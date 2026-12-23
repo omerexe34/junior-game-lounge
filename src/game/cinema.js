@@ -15,7 +15,7 @@ const IDLE = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false
 export function createCinema({ camera, ground, world, ph, reduced = false }) {
   const P = ph.player, eye = new Vector3(), look = new Vector3(), aim = new Vector3(), inp = { ...IDLE }, jumps = JUMPS.map(j => ({ t: (world.transfers || []).find(q => q.id === j[0]), air: j[1], side: j[2] })).filter(j => j.t);
   let own = null, shot = null, n = -1, t = 0, end = 0, fov = 46, landed = 0, slow = 1, offX = 0, offY = 0;
-  const free = (a, b) => { const d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); return ground.ray(a.x, a.y, a.z, (b.x - a.x) / d, (b.y - a.y) / d, (b.z - a.z) / d, d - 0.6, 0.35) >= d - 0.7; };
+  const free = (a, b) => { const d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), u = (b.x - a.x) / d, v = (b.y - a.y) / d, w = (b.z - a.z) / d; return ground.shade(a.x, a.y, a.z, u, v, w, d) >= d && ground.ray(a.x, a.y, a.z, u, v, w, d - 0.6, 0.35) >= d - 0.7; };
 
   /** Kalkışı, uçuşu ve inişi birlikte gören bir köşe arar; bulamazsa null. */
   function tripod({ t: T, side }) {

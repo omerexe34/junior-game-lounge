@@ -21,7 +21,7 @@ export class Ground {
    * Katı cisimler nesne, yüzey üçgenleri düz dizidir: dünyada yüz bine yakın üçgen var, her biri nesne olunca çöp toplayıcı
    * hepsini tek tek gezer ve telefonda oyun donar. İkisinin hücre listeleri de ayrıdır; duvar aramaları üçgenlere hiç bakmaz.
    */
-  constructor() { this.grid = new Map(); this.solids = []; this.hm = null; this.matFn = () => 'grass'; this._q = 0; this._stamp = []; this.triGrid = new Map(); this.tris = new Float64Array(1024 * T); this.nt = 0; this.sheets = []; this.sheetOf = new Uint16Array(1024); }
+  constructor() { this.grid = new Map(); this.solids = []; this.hm = null; this.matFn = () => 'grass'; this._q = 0; this._stamp = []; this.triGrid = new Map(); this.tris = new Float64Array(1024 * T); this.nt = 0; this.sheets = []; this.sheetOf = new Uint16Array(1024); this.shades = []; }
 
   /** hm = { x0, z0, cell, nx, nz, data:Float32Array(nx*nz) }, indeks iz*nx+ix. matFn(x,z)->malzeme adı. */
   setHeightmap(hm, matFn) { this.hm = hm; if (matFn) this.matFn = matFn; }
@@ -180,6 +180,19 @@ export class Ground {
   /** Kaba ışın (kamera için): engele kadar mesafe, yoksa max. Yön birim vektör olmalı. */
   ray(ox, oy, oz, dx, dy, dz, max, step = 0.2) {
     for (let t = step; t <= max; t += step) if (this.inside(ox + dx * t, oy + dy * t, oz + dz * t)) return t - step;
+    return max;
+  }
+
+  /** İnce örtü (şemsiye, tente): çarpışmaya da ray'e de katılmaz; kamera içine girip ekranı bezle kaplamasın diye shade ile sorulur. */
+  addShade({ x, z, w, d, y0, y1, yaw = 0 }) { this.shades.push({ x, z, hw: w / 2, hd: d / 2, y0, y1, c: Math.cos(yaw), s: Math.sin(yaw), far: Math.hypot(w, d) / 2 }); }
+  /** Işının girdiği ilk örtüye mesafe, yoksa max. Örtünün içinde başlayan ışın onu görmez. */
+  shade(ox, oy, oz, dx, dy, dz, max) {
+    for (let n = 0; n < this.shades.length; n++) {
+      const s = this.shades[n], px = ox - s.x, pz = oz - s.z, R = max + s.far; if (px > R || px < -R || pz > R || pz < -R) continue;
+      const x = px * s.c - pz * s.s, z = px * s.s + pz * s.c, u = dx * s.c - dz * s.s, v = dx * s.s + dz * s.c; // yerel eksende kutu
+      const ix = 1 / (u || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (v || 1e-9), x0 = (-s.hw - x) * ix, x1 = (s.hw - x) * ix, y0 = (s.y0 - oy) * iy, y1 = (s.y1 - oy) * iy, z0 = (-s.hd - z) * iz, z1 = (s.hd - z) * iz;
+      const a = Math.max(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)), b = Math.min(Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)); if (a > 0 && a < b && a < max) max = a;
+    }
     return max;
   }
 }

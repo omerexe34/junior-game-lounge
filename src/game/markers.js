@@ -37,10 +37,10 @@ function clothMaterial(tex, U) {
       vec2 pd = transformed.xz - uP.xz; float pl = length(pd);
       float pk = (1. - smoothstep(.15, 1.25, pl)) * aSway.z * step(abs(transformed.y - uP.y - 1.), 2.6);
       transformed.xz += pd / max(pl, .05) * pk; transformed.y -= pk * .35;`);
-    // Bezin arkasından güneş vurunca hafif ışık sızar. Kameranın burnundaki bez erir: takın altından geçerken ekranı kapatmaz
+    // Bezin arkasından güneş vurunca hafif ışık sızar. Kameranın burnundaki ve sürücüyle kamera arasındaki bez erir: ekranı da sürücüyü de kapatmaz
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * .24;')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if ( vViewPosition.z < 2.8 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) > smoothstep( 1.1, 2.8, vViewPosition.z ) ) discard;`);
+      if ( vViewPosition.z < 4.4 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) > max( smoothstep( 3.4, 4.4, vViewPosition.z ), smoothstep( .16, .36, abs( vViewPosition.x ) / vViewPosition.z ) * smoothstep( 1.1, 2.8, vViewPosition.z ) ) ) discard;`);
   };
   return m;
 }
