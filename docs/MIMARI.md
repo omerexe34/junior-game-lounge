@@ -110,6 +110,7 @@ Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve a
 - Boyacı: bütün dokular (`tex-set.js`). Malzemeler dokuları beklemeden kurulur, katman renkleri `world/layer-packs.js` tablosunda hazırdır (`tools/layer-packs.mjs` üretir); dokular gelince yerine oturur.
 - Dokumacı: telefon arazisinin ağları ve zemin haritası (`terrain-set.js`, `ground-bake.js`), sonra durağan yapıların karolu ağları (`weave.js`). O sırada ana iş parçacığı kasabayı, canlıları, sürücüyü ve arayüzü kurar.
 - `world.ready` hepsinin yerinde olduğunu söyler; ilk çizimden önce beklenir. `buildTerrain(...).ready` ve `batch.flush(...).ready` tek tek de beklenebilir (`dev/` betikleri).
+- Yaya yolları da hazır tablodadır (`town-walks.js`, `tools/yaya-yollari.mjs` yazar, `tests/town.test.mjs` denetler): sokak değişince yeniden üretilir.
 - İşçide çalışan dosyalar (`crew-worker.js`'ten ulaşılanlar) three'yi ÇAĞIRMAZ.
 - `audio/bank-load.js`: ses bankası.
 - `import kod from './x.js?isci'` dosyayı bağımlılıklarıyla yazı olarak getirir (`tools/build.mjs` `workers`); işçi bundan kurulur, ayrı dosya gerekmez. Node'da boş yazı gelir.

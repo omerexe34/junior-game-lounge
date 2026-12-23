@@ -4,7 +4,7 @@ import { createKit } from '../src/world/kit.js';
 import { GATES } from '../src/world/layout.js';
 import { ROADS, ROAD, STAIRS, LINES, LEVEL, layoutStair, roadDist } from '../src/world/town-plan.js';
 import { planHouses } from '../src/world/town-houses.js';
-import { createWalker } from '../src/world/town-routes.js';
+import { createWalker, findWalks } from '../src/world/town-routes.js';
 const { ground, town } = buildHeadless(createKit), o = {}, c = {};
 const near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m}: ${a.toFixed(2)} ~ ${b.toFixed(2)}`);
 const collect = (list, f) => { const bad = list.map(f).filter(Boolean); assert.deepEqual(bad, []); };
@@ -12,6 +12,7 @@ const collect = (list, f) => { const bad = list.map(f).filter(Boolean); assert.d
 test('kapı kotları yolla ve araziyle tutar', () => {
   for (const [g, r] of [['mountainRoad', 0], ['parkRoad', 1], ['oliveRoad', 2]]) { const G = GATES[g], e = ROADS[r].pts.at(-1); near(e.x, G.x, 0.01, g); near(e.z, G.z, 0.01, g); near(e.y, G.y, 0.01, g); near(ground.terrainY(G.x, G.z), G.y, 0.3, g + ' arazi'); }
 });
+test('hazır yaya yolları, gerçek zeminde aranan yollarla aynı (değilse: tools/yaya-yollari.mjs)', () => { assert.deepEqual(town.walkPaths, findWalks(ground)); });
 test('yol eğimi en çok %14, yüzey kesintisiz ve boş', () => {
   for (const { pts } of ROADS) for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i], l = Math.hypot(b.x - a.x, b.z - a.z); assert.ok(Math.abs(b.y - a.y) / l <= 0.14, `eğim ${JSON.stringify(b)}`);

@@ -26,7 +26,7 @@ function gather(bins, layers, wrap) {
   const G = { p: new Float32Array(nv * 3), n: new Int8Array(nv * 4), u: new Float32Array(nv * 2), c: new Uint8Array(nv * 4), i: new Uint32Array(ni), w: new Float32Array(ni / 3), nv }; let o = 0, oi = 0;
   for (const b of bins) {
     const n = b.p.length / 3, l = layers[b.mat]; G.p.set(b.p, o * 3); G.u.set(b.u, o * 2); b.at = o; if (b.w.length) G.w.set(b.w, oi / 3);
-    for (let i = 0; i < n; i++) { const q = (o + i) * 4; for (let j = 0; j < 3; j++) { G.n[q + j] = Math.round(b.n[i * 3 + j] * 127); G.c[q + j] = Math.min(255, Math.round(Math.sqrt(b.c[i * 3 + j] / 1.5) * 255)); } G.c[q + 3] = l; }
+    for (let i = 0; i < n; i++) { const q = (o + i) * 4; for (let j = 0; j < 3; j++) { G.n[q + j] = b.n[i * 3 + j]; G.c[q + j] = b.c[i * 3 + j]; } G.c[q + 3] = l; }
     for (let i = 0; i < b.i.length; i++) G.i[oi + i] = b.i[i] + o; o += n; oi += b.i.length;
   }
   return G;
@@ -77,7 +77,7 @@ function stripNode(bins, layers, wrap, R, range) {
 export const weaveBuffers = r => r.flatMap(m => [m.position, m.normal, m.uv, m.color, m.index]).map(a => a.buffer);
 
 /**
- * bins: Batch kutuları (strip olanlar ızgara şerit), layers: malzeme → katman, wrap: üç yönden kaplanan malzemeler. Komşu hücreler, 16 bitlik dizine sığdıkça
+ * bins: paketlenmiş Batch kutuları (lite-batch.js packed; strip olanlar ızgara şerit), layers: malzeme → katman, wrap: üç yönden kaplanan malzemeler. Komşu hücreler, 16 bitlik dizine sığdıkça
  * tek ağda toplanır. Dönen: [{ position, normal, uv, color, index, nodes: karo ağacı (lod-tiles.js), shade: gölge parçaları }].
  */
 export function weave({ bins, layers, wrap, level, range, cell }) {

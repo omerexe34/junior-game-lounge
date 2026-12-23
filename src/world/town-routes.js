@@ -1,5 +1,6 @@
 import { LINES, ROAD, CIRCLES, X0, X1 } from './town-plan.js';
 import { DELIVERIES } from './town-data.js';
+import { WALK_POINTS } from './town-walks.js';
 /** Görev noktaları, yarış kapıları, simitler, yaya ve araç yolları. Yükseklikler hep gerçek zeminden okunur. */
 const PI = Math.PI;
 
@@ -65,6 +66,9 @@ const WALKS = [
   [[-4, -62], [16, -54], [44, -52], [66, -56]], [[86, -62], [108, -60]], [[-104, -96], [-70, -94], [-46, -96], [-14, -90]], [[48, -92], [80, -94], [106, -96]], [[28, 98], [28, 117], [12, 130], [8, 158]], [[10, -4], [10, 20], [14, 46]],
 ];
 
+/** Yaya yollarını gerçek zeminde arar. Sonuç town-walks.js'te hazır durur (tools/yaya-yollari.mjs yazar, tests/town.test.mjs denetler). */
+export const findWalks = ground => { const w = createWalker(ground); return WALKS.map(p => w.route(p)).filter(p => p.length > 1); };
+
 /** Hat çizgisinden 12-30 m aralıklı yarış kapıları. */
 function gates(ground, line, from = 0) {
   const P = line.pts, out = [], put = (x, z, tx, tz) => out.push({ x, z, yaw: Math.atan2(tx, tz), w: 4 }); let since = 1e9;
@@ -106,7 +110,7 @@ export function routes(ground) {
     deliveries: DELIVERIES.map(([name, x, z], i) => ({ id: 'teslim' + (i + 1), name, x, y: at(x, z), z })),
     simit: SIMIT.map(([x, z, top, up]) => ({ x, y: at(x, z, top) + up, z })),
     zones: ZONES.map(([name, x, z, r]) => ({ name, x, z, r })),
-    walkPaths: WALKS.map(w => walker.route(w)).filter(p => p.length > 1),
+    walkPaths: WALK_POINTS.map(w => { const out = []; for (let i = 0; i < w.length; i += 2) { const k = walker.idx(w[i], w[i + 1]); walker.cell(k); out.push({ x: w[i], y: walker.hy[k], z: w[i + 1] }); } return out; }), // hazır tablo: aranması açılışta çeyrek saniye sürüyordu
     carPaths: [{ closed: true, points: carLoop() }],
     shuttleStops: [{ id: 'liman', name: 'Liman', ...stop(26, 167.5, PI, 4) }, { id: 'meydan', name: 'Saatli Meydan', ...stop(30, 93, 0, 17) }, { id: 'carsi', name: 'Çarşı', ...stop(2, 124, 0, 10) }, { id: 'cinaralti', name: 'Çınaraltı', ...stop(24, 22, 0, 30) }, { id: 'tepe', name: 'Tepe', ...stop(9.5, -97, 0, 50) }],
   };

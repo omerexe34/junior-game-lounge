@@ -4,8 +4,11 @@ import { tile } from './lod-tiles.js';
 import { weave } from './weave.js';
 /** Telefon yolunda durağan yapıların (batch.js) ağları. Örme işi ayrı bir işçidedir (weave.js, crew.js): ana iş parçacığı o sırada canlıları, sürücüyü ve arayüzü kurar. */
 
-/** Kutunun dizileri işçiye bir seferde kopyalanabilen türde. Çift duyarlıdır: yuvarlama işçide yapılır. */
-const packed = ({ mat, cell, noShadow, strip, parts, p, n, u, c, i, w, far }) => ({ mat, cell, noShadow, strip, parts, p: new Float64Array(p), n: new Float64Array(n), u: new Float64Array(u), c: new Float64Array(c), i: new Uint32Array(i), w: new Float64Array(w), far: new Uint32Array(far) });
+/** Kutu, işçiye kopyalanacak en küçük hâlinde: konum ve uv f32, normal i8, renk u8 (karekök). */
+function packed({ mat, cell, noShadow, strip, parts, p, n, u, c, i, w, far }) {
+  const N = new Int8Array(n.length), C = new Uint8Array(c.length); for (let k = 0; k < N.length; k++) N[k] = Math.round(n[k] * 127); for (let k = 0; k < C.length; k++) C[k] = Math.min(255, Math.round(Math.sqrt(c[k] / 1.5) * 255));
+  return { mat, cell, noShadow, strip, parts, p: new Float32Array(p), n: N, u: new Float32Array(u), c: C, i: new Uint32Array(i), w: new Float32Array(w), far: new Uint32Array(far) };
+}
 
 /**
  * Doku dizisindeki bütün kutuları karolu ağlara çevirip root'a ekler. o: { layers, wrap, level, range, cell, material, scene }. Dönen söz ağlar
