@@ -47,7 +47,7 @@ function fig(S, far, v) {
 function lemon(S, far, v) {
   const r = rng(131 + v); S.brush('#7a6a50').tube([[0, -0.2, 0], [0.04, 0.6, 0], [0, 1.3, 0.03]], [0.12, 0.09, 0.07], 6);
   [[0.4, 1.75, 0.1, 0.62], [-0.38, 1.8, 0.2, 0.62], [0, 1.8, -0.4, 0.6], [0, 2.2, 0, 0.68]].forEach(([x, y, z, q], i) => clump(S, r, x, y, z, q, q * 0.85, q, { col: '#4c7a33', n: far ? 0 : 65, seed: i }));
-  S.brush('#f0cf2c', { gloss: 0.5 }); for (let i = 0; i < 16; i++) { const a = r() * 6.28, y = r.range(1.45, 2.4), q = 0.78 - Math.abs(y - 1.9) * 0.3; S.at(Math.cos(a) * q, y, Math.sin(a) * q).blob(0.055, 0.07, 0.055, { detail: 0, kb: 0.8 }); } S.at();
+  S.brush('#f0cf2c', { gloss: 0.5 }); for (let i = 0; i < 16; i++) { const a = r() * 6.28, y = r.range(1.45, 2.4), q = 0.78 - Math.abs(y - 1.9) * 0.3; S.at(Math.cos(a) * q, y, Math.sin(a) * q); far ? S.lathe([[0, -0.07], [0.06, 0], [0, 0.07]], 4) : S.blob(0.055, 0.07, 0.055, { detail: 0, kb: 0.8 }); } S.at();
 }
 function palm(S, far, v) {
   const r = rng(151 + v), H = 4.6 + v, n = far ? 3 : 7, P = [], R = []; for (let i = 0; i <= n * 2; i++) { const t = i / n / 2; P.push([Math.sin(t) * 0.25, t * H - 0.2, 0]); R.push((0.27 - t * 0.07) * (i % 2 ? 0.95 : 1.05)); } S.brush('#8d7455', { gloss: 0.05 }).tube(P, R, far ? 5 : 8);

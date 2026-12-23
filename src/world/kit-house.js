@@ -150,7 +150,7 @@ function cumba(S, K, s, c, w, y0, y1, o2, low) {
 function shopFront(S, K, s, W, y, o, o2) {
   const r = s.r, m = 0.45, H = 2.35, dw = 1.0, doorLeft = r.chance(0.5), a = -W / 2 + m, b = W / 2 - m, dx0 = doorLeft ? a : b - dw, door = { x0: dx0, x1: dx0 + dw, y0: y, y1: y + H }, vit = doorLeft ? { x0: a + dw + 0.2, x1: b, y0: y + 0.5, y1: y + H } : { x0: a, x1: b - dw - 0.2, y0: y + 0.5, y1: y + H };
   const ops = doorLeft ? [door, vit] : [vit, door], shop = typeof o.shop === 'object' ? o.shop : { sign: String(o.shop) }, frame = shop.color || s.door;
-  S.use(s.wall).brush(s.color); wallStrip(S, -W / 2, W / 2, y, y + FLOOR_H, ops, 0.84, 1); S.use('plaster').brush(s.color); reveal(S, door, 0.3);
+  S.use(s.wall + (o2.lite ? '@hep' : '')).brush(s.color); wallStrip(S, -W / 2, W / 2, y, y + FLOOR_H, ops, 0.84, 1); S.use('plaster').brush(s.color); reveal(S, door, 0.3);
   // Vitrin içi: derin kutu, raflar ve renkli mallar
   const d = 0.75, { x0, x1, y0, y1 } = vit; S.at().use('fx').brush('#cbb999').grad(); S.quad([x0, y0, 0], [x0, y0, -d], [x0, y1, -d], [x0, y1, 0], null, 0.6, 0.35); S.quad([x1, y0, -d], [x1, y0, 0], [x1, y1, 0], [x1, y1, -d], null, 0.35, 0.6);
   S.quad([x0, y0, 0], [x1, y0, 0], [x1, y0, -d], [x0, y0, -d], null, 0.9, 0.9, 0.55, 0.55); S.brush('#8a7450', { glow: 0.5 }).rect(x0, x1, y0, y1, -d); S.brush('#fff1cf', { glow: 1 }).box(x0 + 0.1, x1 - 0.1, y1 - 0.06, y1, -0.4, -0.3, 'kt');
@@ -205,6 +205,7 @@ function hipRoof(S, s, w, d, y, K, ridgeAxis) {
 }
 
 export function buildHouse(o, K) {
+  const lite = K.lite; // düşük ayar: duvarın yakın ve uzak hâli ayrıdır
   const { x, y, z, w, d, floors = 2, yaw = 0, roof = 'gable', foundation = 1.5, shop = null, ridge = 'x', plain = [], props = true } = o, s = persona(o), r = s.r, S = new Sculpt();
   s.shutters = o.shutters ?? (s.kind !== 'yeni' || r.chance(0.5)); s.bandColor = r.chance(0.4) ? s.shut : s.trim; s.ironColor = r.pick([IRON, IRON, WHITE, '#2f6350']);
   const eave = floors * FLOOR_H, wt = roof === 'flat' ? eave : eave - ROOF.t; // yerel yükseklikler; y en sonda eklenir
@@ -213,7 +214,7 @@ export function buildHouse(o, K) {
   const wantBal = o.balcony ?? (floors > 1 && s.kind !== 'cumba' && r.chance(0.5)), wantCum = floors > 1 && !wantBal && o.cumba !== false && (o.cumba || s.kind === 'cumba');
   const sides = [['front', 0, w, d / 2], ['back', Math.PI, w, d / 2], ['left', Math.PI / 2, d, w / 2], ['right', -Math.PI / 2, d, w / 2]];
   for (const [name, a, W, half] of sides) S.within(Math.sin(a) * half, 0, Math.cos(a) * half, a, () => {
-    const front = name === 'front', blind = plain.includes(name), n = Math.max(1, Math.floor((W - 0.3) / (front ? 2.2 : 2.7))), sp = W / n, o2 = { yaw: a, half }, u = i => -W / 2 + (i + 0.5) * sp, dw = Math.min(s.kind === 'rum' ? 1.3 : 1.12, W - 0.9);
+    const front = name === 'front', blind = plain.includes(name), n = Math.max(1, Math.floor((W - 0.3) / (front ? 2.2 : 2.7))), sp = W / n, o2 = { yaw: a, half, lite }, u = i => -W / 2 + (i + 0.5) * sp, dw = Math.min(s.kind === 'rum' ? 1.3 : 1.12, W - 0.9);
     const dc = n > 2 ? (s.kind === 'rum' ? n >> 1 : r.int(0, n - 1)) : r.int(0, n - 1), bc = wantBal && front ? (n > 2 ? r.int(0, n - 1) : r.int(0, n - 1)) : -1, cw = wantCum && front ? Math.min(W - 0.9, n > 2 ? sp * 2 - 0.5 : Math.max(2.3, sp)) : 0, cc = cw ? (n > 2 ? clamp(u(dc), -W / 2 + cw / 2 + 0.3, W / 2 - cw / 2 - 0.3) : 0) : 0;
     for (let f = 0; f < floors; f++) {
       const y0 = f * FLOOR_H, y1 = f === floors - 1 ? wt : y0 + FLOOR_H, kb = f ? 0.97 : 0.8, kt = f === floors - 1 ? 0.88 : 1;
@@ -225,7 +226,9 @@ export function buildHouse(o, K) {
         if (f >= 1 && i === bc && (f === 1 || s.kind === 'yeni')) { ops.push({ type: 'balkon', x0: c - 0.5, x1: c + 0.5, y0, y1: y0 + 2.2, c }); continue; }
         if (!front && r.chance((name === 'back' ? 0.3 : 0.45) + (floors > 2 ? 0.12 : 0))) continue; const low = !front && f === 0 && r.chance(0.4), h = low ? 0.7 : s.winH, b = low ? 1.55 : s.sill; ops.push({ type: 'pencere', x0: c - hw, x1: c + hw, y0: y0 + b, y1: y0 + b + h });
       }
-      S.use(s.wall).brush(s.color); wallStrip(S, -W / 2, W / 2, y0, y1, ops, kb, kt);
+      const iki = lite && !blind; S.use(s.wall + (iki ? '@yakin' : '')).brush(s.color); wallStrip(S, -W / 2, W / 2, y0, y1, ops, kb, kt);
+      // Uzakta duvar, camların hemen arkasından geçen tek parçadır: pencere üstündeki ince parçalar düşüp delik açmaz, üçgen de azalır. Üstte ve dükkânın üstünde biraz uzar ki girinti aralık bırakmasın
+      if (iki) S.use(s.wall + '@uzak').within(0, 0, -D - 0.02, 0, () => wallStrip(S, -W / 2, W / 2, f === 1 && front && shop ? y0 - 0.3 : y0, f === floors - 1 && roof !== 'flat' ? y1 + 0.1 : y1, ops.filter(p => p.type === 'kapi'), kb, kt));
       for (const p of ops) {
         const c = (p.x0 + p.x1) / 2; if (p.type === 'kapi') doorUnit(S, K, s, p, o2);
         else if (p.type === 'balkon') { S.use(s.wall).brush(s.color); reveal(S, p, D); surround(S, s, p, 0, false); glazing(S, s, p, { cols: 2, bars: 2 }); const lw = 0.5, bw = Math.min(sp - 0.1, 2.4), cx = clamp(c, -W / 2 + bw / 2, W / 2 - bw / 2); if (s.shutters) for (const q of [-1, 1]) leaf(S, K, s, q < 0 ? p.x0 - 0.09 : p.x1 + 0.09, p.y0 + 0.02, p.y1, q, lw, r.range(0.1, 0.5), 0.055); balcony(S, K, s, cx, bw, y0, o2); }

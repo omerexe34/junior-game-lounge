@@ -154,8 +154,9 @@ export function createMasonry({ batch, ground, kit }) {
       if (i > i0) v += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z);
       for (const c of cols) { const x = p.x + tz * c, z = p.z - tx * c; P.push(x, ground.height(x, z, p.y + 0.5) + (mat === 'asphalt' ? 0.034 : 0.02) + (p.up || 0), z); U.push(c, v); }
     }
-    const n = cols.length, idx = (from, to) => { const I = []; for (let r = 0; r < i1 - i0; r++) for (let c = from; c < to; c++) { const a = r * n + c, b = a + 1, d = a + n, e = d + 1; I.push(a, d, b, b, d, e); } return I; };
-    batch.surface(P, idx(1, n - 2), U, mat, mat === 'asphalt' ? '#fff' : '#d9c9ad'); batch.surface(P, [...idx(0, 1), ...idx(n - 2, n - 1)], U, 'marble', '#e9dcc3'); void D;
+    const n = cols.length, N = i1 - i0, idx = (from, to, k = 1) => { const I = []; for (let r = 0; r < N; r += k) for (let c = from; c < to; c++) { const a = r * n + c, b = a + 1, d = Math.min(r + k, N) * n + c, e = d + 1; I.push(a, d, b, b, d, e); } return I; };
+    batch.surface(P, idx(1, n - 2), U, mat, mat === 'asphalt' ? '#fff' : '#d9c9ad'); const bordur = k => batch.surface(P, [...idx(0, 1, k), ...idx(n - 2, n - 1, k)], U, 'marble', '#e9dcc3');
+    if (kit.lite) { batch.band = 'uzak'; bordur(3); batch.band = 'yakin'; } bordur(1); batch.band = null; void D; // bordür tepeden bakınca yolu çizer: uzakta seyrek satırla da olsa kalır
   }
   function disc(x, z, r, fy, mat, color, seg = 20) {
     const P = [x, fy(x, z), z], U = [x, z], I = [];
@@ -181,13 +182,16 @@ export function createMasonry({ batch, ground, kit }) {
       const y0 = p.base - 0.6, P = p.kind !== 'fan' ? frame(p.x, p.z, p.yaw) : null, a = p.w / 2, off = a + T / 2 - cik;
       if (p.kind === 'flight') {
         ground.addStairs({ x: p.x, z: p.z, w: p.w, d: p.len, y0, yLow: p.yBot, yHigh: p.yTop, steps: p.steps, yaw: p.yaw + PI, mat: 'stone', tag: YOL });
-        for (let j = 0; j < p.steps; j++) {
+        // kat: tek basamak gibi çizilen basamak sayısı. Düşük ayarda uzaktan üçlü çizilir: tek basamak orada pikselden incedir. Alın ve üst yüz oranı, ışık ve boya sırası aynı kalır.
+        const kol = kat => { for (let j = 0, c; j < p.steps; j += kat) {
           // Basamak iki dörtgenle ortadan bölünür: ortası tekerlek ve ayakla aşınıp açılmış, duvar dipleri kirli
-          const y = p.yTop - j * p.rise, z0 = -p.len / 2 + j * p.run, z1 = z0 + p.run, k = 0.88 + R() * 0.2, u = R() * 2.4, [t0, t1] = band.tread, [r0, r1] = band.riser, e = [k * 0.66, k * 0.64, k * 0.6], m = [k * 1.12, k * 1.11, k * 1.07], n = nth++, q = paint ? paint[n % paint.length] : [k * 1.02, k, k * 0.96], g = q.map(v => v * 0.72);
-          tinted(P(-a, y, z1), P(0, y, z1), P(0, y, z0), P(-a, y, z0), [u - a, t0, u, t0, u, t1, u - a, t1], [e, m, m, e]); tinted(P(0, y, z1), P(a, y, z1), P(a, y, z0), P(0, y, z0), [u, t0, u + a, t0, u + a, t1, u, t1], [m, e, e, m]);
-          tinted(P(-a, y - p.rise, z1), P(a, y - p.rise, z1), P(a, y, z1), P(-a, y, z1), [u - a, r0, u + a, r0, u + a, r1, u - a, r1], [g, g, q, q]);
+          c = Math.min(kat, p.steps - j); const y = p.yTop - j * p.rise, z0 = -p.len / 2 + j * p.run, z1 = z0 + c * p.run, uz = kat > 1, k = uz ? 0.98 : 0.88 + R() * 0.2, u = uz ? 0 : R() * 2.4, [t0, t1] = band.tread, [r0, r1] = band.riser, e = [k * 0.66, k * 0.64, k * 0.6], m = [k * 1.12, k * 1.11, k * 1.07], n = uz ? j / kat : nth++, q = paint ? paint[n % paint.length] : [k * 1.02, k, k * 0.96], g = q.map(v => v * 0.72);
+          if (uz) { const o = e.map((v, i) => (v + m[i]) / 2); tinted(P(-a, y, z1), P(a, y, z1), P(a, y, z0), P(-a, y, z0), [-a, t0, a, t0, a, t1, -a, t1], [o, o, o, o]); }
+          else { tinted(P(-a, y, z1), P(0, y, z1), P(0, y, z0), P(-a, y, z0), [u - a, t0, u, t0, u, t1, u - a, t1], [e, m, m, e]); tinted(P(0, y, z1), P(a, y, z1), P(a, y, z0), P(0, y, z0), [u, t0, u + a, t0, u + a, t1, u, t1], [m, e, e, m]); }
+          tinted(P(-a, y - c * p.rise, z1), P(a, y - c * p.rise, z1), P(a, y, z1), P(-a, y, z1), [u - a, r0, u + a, r0, u + a, r1, u - a, r1], [g, g, q, q]);
           for (const h of [1, -1]) if (open(i, h > 0 ? 'L' : 'R') && !s.slot) { const A = P(h * a, y0, h > 0 ? z1 : z0), B = P(h * a, y0, h > 0 ? z0 : z1); batch.quad(A, B, [B[0], y, B[2]], [A[0], y, A[2]], 'stoneWall', wallCol); }
-        }
+        } };
+        if (kit.lite) { batch.band = 'uzak'; kol(3); batch.band = 'yakin'; } kol(1); batch.band = null;
         if (i === 0 && !s.slot) { const [l, r] = ['L', 'R'].map(q => (open(i, q) ? a : a - cik)), b = -p.len / 2; batch.quad(P(l, y0, b), P(-r, y0, b), P(-r, p.yTop, b), P(l, p.yTop, b), 'stoneWall', wallCol); } // yan duvarların ucuna binmez
         for (const e of [1, -1]) { const q = e > 0 ? 'L' : 'R'; if (!open(i, q)) { const c = P(e * off, 0, 0); slopedWall({ x: c[0], z: c[2], yaw: p.yaw, w: T, d: p.len, y0, ya: p.yTop + 0.5, yb: p.yBot + 0.5, mat: wallMat, color: wallCol, alin: [!duz(i - 1, q), !duz(i + 1, q)] }); } }
       } else if (p.kind === 'land') {

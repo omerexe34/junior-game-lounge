@@ -23,7 +23,7 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
   for (const k of LISTS) world[k] = [...(a[k] || []), ...(b[k] || [])];
   const shade = { pos: { x: 0, y: 0, z: 0 } }, kitView = {}; // kit gölge listesini oyuncunun değil, çizilecek güneş haritasının çevresinden toplar
   world.update = (dt, view) => {
-    env.update(dt, view); a.update?.(dt, view); b.update?.(dt, view); const c = env.maps?.center; if (c && view) { shade.pos.x = c.x; shade.pos.z = c.z; Object.assign(kitView, view); kitView.player = shade; }
+    env.update(dt, view); a.update?.(dt, view); b.update?.(dt, view); const c = env.maps?.center; if (c && view) { shade.pos.x = c.x; shade.pos.z = c.z; shade.sunAt = c.at; Object.assign(kitView, view); kitView.player = shade; }
     kit.update?.(dt, c && view ? kitView : view); if (view?.camera) { batch.lod.update(view.camera.position); land.lod.update(view.camera.position); } env.drawSun(view);
   };
   /** Telefon kareyi yetiştiremeyince (core/quality.js pacer) ayrıntıyı kısar. k: 2 tam, 0 en az; ara değerler de olur. Derleme ya da yeniden kurma yoktur, yalnız kademe uzaklıkları kısalır. */

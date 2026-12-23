@@ -9,6 +9,8 @@ export const STEPS = [0, 14, 30, 55, 90, 140, 210, 310];
 /** Piksel karşılığı (radyan): bundan ince görünen parça çizilmez. */
 const PIXEL = { low: 0.0068, mid: 0.0021, high: 0.001 };
 export const pixelOf = quality => PIXEL[quality?.level] || PIXEL.high;
+/** Düşük ayarda 55 m'den ötesi daha da sadedir. */
+const COARSE = [1, 1, 1, 1.7, 1.7, 1.7, 1.7, 1.7];
 
 /** Dizinle bağlı parçaların genişliği (alan / köşegen), üçgen başına. Uzun ince çizgi (korkuluk, tel, direk) göze daha uzaktan görünür: stretch kata kadar kalın sayılır. idx: tris*3; pos: xyz dizisi. */
 export function triWidths(pos, idx, scale = 1, stretch = 3) {
@@ -24,10 +26,10 @@ export function triWidths(pos, idx, scale = 1, stretch = 3) {
   const out = new Array(idx.length / 3); for (let i = 0; i < out.length; i++) { const r = find(idx[i * 3] - lo), d = Math.hypot(box[r * 6 + 3] - box[r * 6], box[r * 6 + 4] - box[r * 6 + 1], box[r * 6 + 5] - box[r * 6 + 2]); out[i] = d > 1e-6 ? area[r] / d * scale * Math.min(stretch, Math.max(1, d / 0.6)) : 0; }
   return out;
 }
-/** Üçgenleri kademelere göre sıralar. Dönen: { index (tipli dizi), counts[kademe] }; counts dizin sayısıdır. px: pixelOf(quality). Düşük ayarda 55 m'den ötesi daha da sadedir. */
-export function sortByWidth(idx, w, vertexCount, px) {
+/** Üçgenleri kademelere göre sıralar. Dönen: { index (tipli dizi), counts[kademe] }; counts dizin sayısıdır. px: pixelOf(quality). grow: kademe başına eşik çarpanı (azalmamalı). */
+export function sortByWidth(idx, w, vertexCount, px, grow = px > 0.004 ? COARSE : null) {
   const K = STEPS.length, n = w.length, cls = new Uint8Array(n), size = new Uint32Array(K + 1); // sınıf: üçgenin hâlâ çizildiği en uzak kademe
-  for (let i = 0; i < n; i++) { let c = K - 1; while (c > 0 && w[i] < STEPS[c] * px * (px > 0.004 && c > 2 ? 1.7 : 1)) c--; cls[i] = c; size[c]++; }
+  for (let i = 0; i < n; i++) { let c = K - 1; while (c > 0 && w[i] < STEPS[c] * px * (grow ? grow[c] : 1)) c--; cls[i] = c; size[c]++; }
   const at = new Uint32Array(K), counts = new Array(K); let s = 0; for (let c = K - 1; c >= 0; c--) { at[c] = s; s += size[c]; counts[c] = s * 3; }
   const index = new (vertexCount > 65535 ? Uint32Array : Uint16Array)(n * 3); for (let i = 0; i < n; i++) { const o = at[cls[i]]++ * 3; index[o] = idx[i * 3]; index[o + 1] = idx[i * 3 + 1]; index[o + 2] = idx[i * 3 + 2]; }
   return { index, counts };

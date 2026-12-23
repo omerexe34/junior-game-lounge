@@ -44,11 +44,32 @@ void main() {
   if ( mu > .86 ) c += uSunCol * ( up * ( .2 * exp2( ( mu - 1. ) * 1010. ) + .09 * exp2( ( mu - 1. ) * 58. ) ) + smoothstep( .99988, .99994, mu ) * ( 1. - a * .87 ) * 2. );
   o = vec4( toScreen( c ) + ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) - .5 ) / 255., 1. ); // renk basamağı oluşmasın
 }`;
-/** Yarım küre: halkalar ufka doğru sıklaşır (renk orada hızlı değişir). uv.x yön, uv.y = √yükseklik. Altı yoktur: orayı deniz ve kara örter. */
-function domeGeometry(n = 40) {
+const DOME = 40;
+/** Yarım küre: halkalar ufka doğru sıklaşır (renk orada hızlı değişir). uv.x yön, uv.y = √yükseklik. Altı yoktur: orayı deniz ve kara örter. Üçgenler dilim dilim dizilir ve iki kez yazılır: görünen dilimler hep tek parçadır (faceDome). */
+function domeGeometry(n = DOME) {
   const Y = [-0.05, 0, 0.008, 0.018, 0.03, 0.044, 0.06, 0.08, 0.103, 0.13, 0.16, 0.2, 0.245, 0.3, 0.36, 0.43, 0.51, 0.6, 0.7, 0.81, 0.92, 1], P = [], U = [], I = [];
-  Y.forEach((y, j) => { const r = Math.sqrt(1 - y * y); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; P.push(Math.cos(a) * r, y, Math.sin(a) * r); U.push(i / n, Math.sqrt(Math.max(0, y))); if (j && i) { const c = j * (n + 1) + i, b = c - n - 1; I.push(b - 1, c - 1, b, b, c - 1, c); } } });
+  Y.forEach((y, j) => { const r = Math.sqrt(1 - y * y); for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; P.push(Math.cos(a) * r, y, Math.sin(a) * r); U.push(i / n, Math.sqrt(Math.max(0, y))); } });
+  for (let i = 1; i <= n * 2; i++) for (let j = 1; j < Y.length; j++) { const c = j * (n + 1) + (i > n ? i - n : i), b = c - n - 1; I.push(b - 1, c - 1, b, b, c - 1, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g;
+}
+
+const _look = new THREE.Vector3();
+/** Bakış yönü ile ekranın en uzak köşesi arasındaki açı (radyan). İzdüşümden okunur: açılış ekranının kaydırılmış görüntüsünde de doğrudur. */
+export const viewCone = ({ projectionMatrix: { elements: p } }) => Math.atan(Math.hypot((1 + Math.abs(p[8])) / p[0], (1 + Math.abs(p[9])) / p[5]));
+/** Kubbenin yalnız bakılan dilimlerini çizer. Kamera hep ortadadır; yukarı bakınca görünen yön aralığı genişler, tepe görünüyorsa bütün kubbe çizilir. */
+function faceDome(renderer, scene, camera) {
+  const g = this.geometry, per = g.index.count / DOME / 2, d = camera.getWorldDirection(_look), flat = Math.hypot(d.x, d.z), s = camera.isPerspectiveCamera ? Math.sin(viewCone(camera)) / Math.max(flat, 1e-3) : 9; if (s > 0.97) return void g.setDrawRange(0, per * DOME);
+  const half = Math.asin(s) + 0.02, k = DOME / Math.PI / 2, a = Math.floor((Math.atan2(d.z, d.x) - half) * k), n = Math.min(DOME, Math.ceil(half * 2 * k) + 1); g.setDrawRange((((a % DOME) + DOME) % DOME) * per, n * per);
+}
+
+const _sea = new THREE.Matrix4();
+/** Denizin yalnız ekrana girebilen sıralarını çizer (sıra: doğudan batıya bir kuşak). Kuzeye bakınca güneydeki deniz çizilmez. */
+function faceSea(renderer, scene, camera) {
+  const g = this.geometry, rows = g.userData.rows, e = _sea.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, per = g.index.count / rows.length; let lo = rows.length, hi = -1;
+  for (let j = 0; j < rows.length; j++) { // köşelerin hepsi ekranın aynı kenarının dışındaysa kuşak görünmez
+    let out = 15; for (let k = 0; k < 4; k++) { const x = k & 1 ? 12e3 : -12e3, z = rows[j][k >> 1], w = e[3] * x + e[11] * z + e[15], X = e[0] * x + e[8] * z + e[12], Y = e[1] * x + e[9] * z + e[13]; out &= (X > w ? 1 : 0) | (X < -w ? 2 : 0) | (Y > w ? 4 : 0) | (Y < -w ? 8 : 0); } if (!out) { if (j < lo) lo = j; hi = j; }
+  }
+  g.setDrawRange(hi < 0 ? 0 : lo * per, hi < 0 ? 0 : (hi - lo + 1) * per);
 }
 
 // ---------------------------------------------------------------- yıldızlar
@@ -117,11 +138,11 @@ export function createPhoneSky({ renderer, root, U, level, landGeometry, seaGeom
   const cloudRT = new THREE.WebGLRenderTarget(mid ? 2048 : 1024, mid ? 512 : 256, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping });
   const bakeScene = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), raw('bulut-pisir', `precision highp float; ${CLOUD_V}`, CLOUD_F, { uMacro: U.uMacro }, { depthTest: false, depthWrite: false })), flatCam = new THREE.Camera(); quad.frustumCulled = false; bakeScene.add(quad); geos.push(quad.geometry);
   const V = { ...U, uClouds: { value: cloudRT.texture }, uTurn: { value: 0 }, uSunC: { value: new THREE.Vector2() }, uPx: { value: 1 } };
-  const sky = add(domeGeometry(), raw('gokyuzu', DOME_V, DOME_F, V, { side: THREE.DoubleSide, depthWrite: false }), 60, 'gokyuzu');
+  const sky = add(domeGeometry(), raw('gokyuzu', DOME_V, DOME_F, V, { side: THREE.DoubleSide, depthWrite: false }), 60, 'gokyuzu'); sky.onBeforeRender = faceDome;
   const stars = add(starGeometry(), raw('yildiz', STAR_V, STAR_F, V, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 61, 'yildizlar', THREE.Points); stars.visible = false; stars.onBeforeRender = r => { const t = r.getRenderTarget(); V.uPx.value = Math.max(1, (t ? t.height : r.domElement.height) / 540); };
   const land = add(landGeometry, raw('uzak-kara', LAND_V, LAND_F, U, { side: THREE.DoubleSide }), 50, 'uzak-kara'); land.onBeforeRender = faceLand; const L = landGeometry.attributes.position; for (let i = 0; i < L.count; i++) if (L.getY(i) < 0 && L.getZ(i) > 0) L.setY(i, 0); // ada etekleri su çizgisinde biter: piksel atmaya gerek kalmaz
   // Karıştırmalı ama opak sırada: karadan sonra, gökten önce. Böylece denizin arkasındaki gök hiç boyanmaz
-  const sea = add(seaGeometry, raw('deniz', SEA_V, SEA_F, U, { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), 55, 'deniz');
+  const sea = add(seaGeometry, raw('deniz', SEA_V, SEA_F, U, { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), 55, 'deniz'); sea.onBeforeRender = faceSea;
   const bake = () => { const old = renderer.getRenderTarget(); renderer.setRenderTarget(cloudRT); renderer.render(bakeScene, flatCam); renderer.setRenderTarget(old); }; bake();
   return {
     sky, sea, land, bake,

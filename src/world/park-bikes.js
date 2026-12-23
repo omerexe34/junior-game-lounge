@@ -17,7 +17,25 @@ function open() {
     const n = l.nv * 3, p = new Int16Array(n); for (let k = 0, v = 0; k < n; k++) { if (k % l.nv === 0) v = 0; v += raw[l.p + k] | raw[l.p + n + k] << 8; p[k] = v; } // sütun sütun farklar
     return { nv: l.nv, p, n: new Int8Array(raw.buffer, raw.byteOffset + l.n, n), m: raw.subarray(l.m, l.m + l.nv), i: wide(l.i, l.ni, Uint16Array) };
   }) };
-  return K;
+  for (const id in K) K[id].lods[2] = closeWheels(K[id]); return K;
+}
+/**
+ * Uzak kademenin tekerleri burada yeniden kurulur: arşivdeki halka içi açık ve jantsızdır, çaprazdan bakınca tekerin yarısı kaybolur, kalanı tel gibi durur.
+ * Kesit üçgendir: iki yanak dışarı, jant yüzü içeri bakar; açık yanaklı lastikte koyu taban ayrı şerittir. Yanak ve jant rengi bir üst kademenin aynı yerdeki köşesinden okunur.
+ */
+function closeWheels({ lods: [, mid, far], mats, front, rear }) {
+  const tread = far.m[far.nv - 1], V = [], I = [], id = []; let w = 0;
+  for (let v = 0; v < far.nv; v++) { if (far.m[v] === tread) { w = Math.max(w, far.p[v] / 8e3); continue; } id[v] = V.length; V.push([0, 1, 2].map(c => far.p[c * far.nv + v]).concat([0, 1, 2].map(c => far.n[c * far.nv + v]), far.m[v])); }
+  for (let k = 0; k < far.i.length; k++) if (far.m[far.i[k]] !== tread) I.push(id[far.i[k]]);
+  const at = (x, r) => { let best = 9, m = tread; for (let v = 0; v < mid.nv; v++) { const d = Math.hypot(mid.p[v] / 1e4 - x, Math.hypot(mid.p[mid.nv + v] / 1e4 - front[0], mid.p[2 * mid.nv + v] / 1e4 - front[1]) - r); if (d < best) { best = d; m = mid.m[v]; } } return m; };
+  const wall = at(w, front[2] - w * 0.7), rim = at(0.011, front[2] - w * 1.75 - 0.021), tan = mats[wall].rgb[0] > mats[tread].rgb[0] + 0.1, N = 10;
+  for (const [y, z, R] of [front, rear]) {
+    const r = R - w * 1.75 - 0.02, q = R - w * 0.7, side = k => [[k * w, r, k * 0.9, 0.44, wall], ...(tan ? [[k * w, q, k * 0.9, 0.44, wall], [k * w, q, k * 0.7, 0.7, tread]] : [])];
+    const L = [...side(-1), [0, R, 0, 1, tread], ...side(1).reverse(), [w, r, 0, -1, rim], [-w, r, 0, -1, rim]], from = V.length; // kesitin noktaları: [x, yarıçap, normal x, normal r, malzeme]
+    for (const [x, d, nx, nr, m] of L) for (let s = 0; s < N; s++) { const a = s / N * 2 * Math.PI, S = Math.sin(a), C = Math.cos(a); V.push([x * 1e4, (y + S * d) * 1e4, (z + C * d) * 1e4, nx * 127, S * nr * 127, C * nr * 127, m]); }
+    for (let k = 0; k + 1 < L.length; k++) if (L[k][0] !== L[k + 1][0] || L[k][1] !== L[k + 1][1]) for (let s = 0; s < N; s++) { const a = from + k * N, b = a + N, t = (s + 1) % N; I.push(a + s, b + s, b + t, a + s, b + t, a + t); }
+  }
+  const n = V.length, col = (T, c) => T.from({ length: n * 3 }, (_, k) => V[k % n][c + Math.floor(k / n)]); return { nv: n, p: col(Int16Array, 0), n: col(Int8Array, 3), m: Uint8Array.from(V, v => v[6]), i: Uint16Array.from(I) };
 }
 /** Bisikleti geçerli çerçeveye ekler. lod 0 yakın, 1 orta, 2 uzak. color verilirse boya köşeye işlenir, verilmezse örnek rengiyle boyanır. */
 export function parkBike(S, id, lod = 0, color = null) {

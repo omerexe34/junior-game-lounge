@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { STEPS, LodSet, pixelOf, sortByWidth, triWidths } from './lod.js';
-import { tiledMeshes } from './lite-batch.js';
+import { FARAWAY, NEARBY, tiledMeshes } from './lite-batch.js';
 import { phonePath } from './materials.js';
 /**
  * Durağan geometriyi 64 m'lik parçalarda toplar (az çizim çağrısı, görüş dışı eleme). Doku dizisindeki bütün malzemeler
@@ -9,13 +9,14 @@ import { phonePath } from './materials.js';
  * Bütün UV'ler METRE cinsindendir: 1 uv = 1 m. Doku ölçeği malzemenin içindedir.
  * Malzeme anahtarları: world/materials.js. Renk: köşe rengi, dokuyu çarpar ('#fff' = değişmez).
  */
-const CHUNK = 64;
+const CHUNK = 64, BAND = { yakin: NEARBY, uzak: FARAWAY, hep: 1e5 };
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _n = new THREE.Vector3(), _m3 = new THREE.Matrix3();
 export class Batch {
   /** cell: parça boyu (m). range: verilirse ağ, kameraya bu uzaklıktan sonra gizlenir. */
   constructor(cell = CHUNK, range = Infinity) {
     this.bins = new Map(); this.cell = cell; this.range = range; this.lod = new LodSet(); this.stretch = phonePath() ? 1.7 : 3; // uzun ince çizginin genişliği en çok bu kat sayılır (triWidths)
     this.lit = null; // [x, y, z] verilirse sonraki dörtgenler o yöne bakıyormuş gibi aydınlanır
+    this.band = null; // 'yakin' | 'uzak': sonraki yüzler yalnız o yanda çizilir (merdiven basamağı, pencere boşluklu duvar ve uzakta yerlerini tutan sade yüzler), 'hep': incelse de düşmez. Yalnız telefon yolu (lite-batch.js)
   }
   _bin(mat, x, z, noShadow, strip = false) {
     const cell = Math.floor(x / this.cell) + '|' + Math.floor(z / this.cell) + (noShadow ? '|n' : '') + (strip ? '|s' : ''), k = mat + '|' + cell; let b = this.bins.get(k);
@@ -31,7 +32,7 @@ export class Batch {
     uv = uv || [o0, o1, o0 + W, o1, o0 + W2, o1 + H, o0, o1 + H];
     if (this.lit) _n.fromArray(this.lit);
     B.p.push(...a, ...b, ...c, ...d); for (let k = 0; k < 4; k++) B.n.push(_n.x, _n.y, _n.z); B.u.push(...uv);
-    _c.set(color); for (let k = 0; k < 4; k++) B.c.push(_c.r, _c.g, _c.b); B.i.push(o, o + 1, o + 2, o, o + 2, o + 3); const wm = (W + W2) / 2, w = Math.min(wm, H) * Math.min(this.stretch, Math.max(1, Math.max(wm, H) / 0.6)) * (mat === 'step' ? 8 : 1); B.w.push(w, w);
+    _c.set(color); for (let k = 0; k < 4; k++) B.c.push(_c.r, _c.g, _c.b); B.i.push(o, o + 1, o + 2, o, o + 2, o + 3); const wm = (W + W2) / 2, w = Math.min(wm, H) * Math.min(this.stretch, Math.max(1, Math.max(wm, H) / 0.6)) * (mat === 'step' ? 8 : 1), q = this.band ? BAND[this.band] : w; B.w.push(q, q);
   }
   /** Eksenleri yaw ile dönmüş kutu. y0 taban, y1 tepe. top/side/bottom için ayrı malzeme verilebilir; false = çizme. */
   box({ x, z, w, d, y0, y1, yaw = 0, mat = 'plaster', color = '#fff', top = mat, topColor = color, bottom = false, noShadow = false }) {
@@ -52,7 +53,7 @@ export class Batch {
       B.u.push(U ? U.getX(k) : 0, U ? U.getY(k) : 0); C ? B.c.push(_c.r * C.getX(k), _c.g * C.getY(k), _c.b * C.getZ(k)) : B.c.push(_c.r, _c.g, _c.b);
     }
     if (g.index) for (let k = 0; k < g.index.count; k++) B.i.push(o + g.index.getX(k)); else for (let k = 0; k < P.count; k++) B.i.push(o + k);
-    for (const w of triWidths(B.p, i0 ? B.i.slice(i0) : B.i, 1, this.stretch)) B.w.push(w);
+    for (const w of triWidths(B.p, i0 ? B.i.slice(i0) : B.i, 1, this.stretch)) B.w.push(this.band ? BAND[this.band] : w);
   }
   /** Dünya koordinatlı üçgen ağ; ground.addSurface ile aynı dizileri alır. colors isteğe bağlı [r,g,b,...]. far: aynı köşelerle uzak sürümün dizinleri. soft: köşe başına [nx,ny,nz,pay], normal bu yöne pay kadar çevrilir. */
   surface(positions, indices, uvs, mat, color = '#fff', colors = null, far = null, soft = null) {
@@ -63,7 +64,7 @@ export class Batch {
     for (let k = 0; k < positions.length; k++) { B.p.push(positions[k]); B.n.push(N[k]); } for (const u of uvs) B.u.push(u);
     for (let k = 0; k < positions.length / 3; k++) colors ? B.c.push(_c.r * colors[k * 3], _c.g * colors[k * 3 + 1], _c.b * colors[k * 3 + 2]) : B.c.push(_c.r, _c.g, _c.b);
     const i0 = B.i.length, f0 = B.far.length; for (const i of indices) B.i.push(o + i);
-    if (far) { for (const i of far) B.far.push(o + i); B.parts.push([i0, B.i.length, f0, B.far.length]); } else for (const w of triWidths(positions, indices, 1, this.stretch)) B.w.push(w * (mat === 'step' ? 8 : 1));
+    if (far) { for (const i of far) B.far.push(o + i); B.parts.push([i0, B.i.length, f0, B.far.length]); } else for (const w of triWidths(positions, indices, 1, this.stretch)) B.w.push(this.band ? BAND[this.band] : w * (mat === 'step' ? 8 : 1));
   }
   /** Toplananları sahneye ekler. quality.level kademe eşiğini belirler. */
   flush(scene, mats, quality = null) {

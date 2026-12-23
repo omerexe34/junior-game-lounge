@@ -15,7 +15,7 @@ const LEVELS = [
   { up: 0.2, down: 1.2, drop: 0.25, soft: 3, hem: 3 }, { up: 0.4, down: 3, drop: 0.5, soft: 4, hem: 6 }, { up: 0.8, down: 6, drop: 0.9, soft: 6, hem: 10 },
 ];
 /** Kademelerin başladığı uzaklıklar (m); loose: sapma paylarının çarpanı (düşük ayarda görüntü de küçüktür). */
-const FROM = { low: { loose: 1.8, at: [0, 18, 52, 110, 190, 300] }, mid: { loose: 1, at: [0, 30, 85, 170, 300, 460] } }, PAINT = 16; // PAINT: orta kademede köşe boyasının sapma payı
+const FROM = { low: { loose: 1.8, at: [0, 16, 45, 94, 160, 260] }, mid: { loose: 1, at: [0, 30, 85, 170, 300, 460] } }, PAINT = 16; // PAINT: orta kademede köşe boyasının sapma payı
 
 /** Zemin haritasını ve köşe boyasını pişirir. kinds: tür başına { layer, tint }, map: { W, H, idx } 1 m'lik tür haritası (terrain.js kindMap). */
 export function phoneGround({ hm, ground, kinds, map }) {

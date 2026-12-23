@@ -18,6 +18,10 @@ const byte = v => (v <= 0 ? 0 : v >= 1 ? 255 : Math.round(v * 255)), F = new Flo
 const snorm = v => Math.round(Math.max(-1, Math.min(1, v)) * 32767) & 0xffff;
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color();
 
+/** Alansız üçgenler (koni ucu) atılmış dizin. */
+function solidOnly({ p, i }) {
+  const out = []; for (let t = 0; t < i.length; t += 3) { const [a, b, c] = [i[t] * 3, i[t + 1] * 3, i[t + 2] * 3], ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2]; if (Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) > 1e-9) out.push(i[t], i[t + 1], i[t + 2]); } return out;
+}
 /** Örnek tamponu: dolunca büyür, yalnız dolu başı gönderilir. */
 function createList(g, cap) {
   const range = { start: 0, count: 0 }, list = {
@@ -55,11 +59,14 @@ export class Swarm {
     this.chunks.push(D); this.pieces += count; return { first, count };
   }
 
-  /** Yeni biçim. levels: [{ from: başladığı uzaklık (m), buf (null: bu aralıkta çizilmez) }], end: görünürlük sonu (m), cast: gölge atar mı. Dönen numara add() içindir. */
-  type(levels, end, { leaf = false, cast = true, name = '' } = {}) {
+  /**
+   * Yeni biçim. levels: [{ from: başladığı uzaklık (m), buf (null: bu aralıkta çizilmez) }], end: görünürlük sonu (m), cast: gölge atar mı. Dönen numara add() içindir.
+   * front: cepheye takılı, yalnız önünden (+z) görülen eşya; kamera duvarın arkasındayken çizilmez. Değer, duvardan taşan eşyanın payıdır (0 düz, 0.6 klima gibi kutu).
+   */
+  type(levels, end, { leaf = false, cast = true, name = '', front = -1 } = {}) {
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const l of levels) if (l.buf) for (let i = 0; i < l.buf.p.length; i++) { const k = i % 3, v = l.buf.p[i]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; }
     const c = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2); let r = 0; for (const l of levels) if (l.buf) for (let i = 0; i < l.buf.p.length; i += 3) r = Math.max(r, Math.hypot(l.buf.p[i] - c[0], l.buf.p[i + 1] - c[1], l.buf.p[i + 2] - c[2]));
-    this.types.push({ levels: levels.slice(0, MAX_LEVELS).map(l => ({ from: l.from, ...(l.buf ? this.encode(l.buf, leaf) : { first: 0, count: 0 }) })), name, end, cast, c, r }); return this.types.length - 1;
+    this.types.push({ levels: levels.slice(0, MAX_LEVELS).map(l => ({ from: l.from, ...(l.buf ? this.encode(l.buf, leaf, solidOnly(l.buf)) : { first: 0, count: 0 }) })), name, end, cast, front, c, r }); return this.types.length - 1;
   }
   /**
    * Yerinde duran, tek örnekli biçim (pervaz, tel, korkuluk): köşeler dünya konumundadır. idx kalından inceye dizilidir ve kademeler
@@ -68,9 +75,9 @@ export class Swarm {
   fixed(B, idx, counts, steps, at, half, { cast = true } = {}) {
     let r = 0, far = 0; for (let i = 0; i < idx.length; i++) { const a = idx[i] * 3, x = B.p[a] - at[0], y = B.p[a + 1] - at[1], z = B.p[a + 2] - at[2]; r = Math.max(r, Math.hypot(x, y, z)); far = Math.max(far, Math.abs(x), Math.abs(y), Math.abs(z)); }
     // uzun üçgen (tek parça küpeşte) hücresinden taşar: konumlar sığacak kadar küçültülüp örnek ölçeğiyle geri büyütülür
-    const k = Math.ceil(Math.max(1, far / 16.3) * SCALE) / SCALE, all = this.encode(B, false, idx, at[0], at[1], at[2], k), levels = [];
+    const k = Math.ceil(Math.max(1, far / 16.3) * SCALE) / SCALE, all = this.encode(B, false, idx, at[0], at[1], at[2], k), levels = [], bos = counts.indexOf(0); // bos: hiç üçgeni kalmayan ilk kademe
     counts.forEach((c, i) => { const n = Math.ceil(c / 3 / PIECE); if (n && (!i || n < levels[levels.length - 1].count)) levels.push({ from: i ? steps[i] + half : 0, first: all.first, count: n }); });
-    this.types.push({ levels, end: counts[counts.length - 1] ? 1e9 : steps[levels.length] + half || 1e9, cast, near: true, c: [0, 0, 0], r: r / k });
+    this.types.push({ levels, end: bos < 0 ? 1e9 : steps[bos] + half, cast, near: true, front: -1, c: [0, 0, 0], r: r / k });
     this.items.push({ type: this.types.length - 1, m: [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, at[0], at[1], at[2], 1], c: [1, 1, 1] });
   }
   /** Örnek ekler; dönen numara move() ile sonradan oynatmak içindir. color: tint payı olan köşelerin boyası. */
@@ -82,11 +89,11 @@ export class Swarm {
     for (let i = 0; i < n; i++) { order[i] = i; cellOf[i] = (Math.floor(L[i].m[12] / CELL) + 512) * 1024 + Math.floor(L[i].m[14] / CELL) + 512; }
     order.sort((a, b) => cellOf[a] - cellOf[b]);
     this.at = new Uint32Array(n); this.kind = new Uint16Array(n); this.state = new Int8Array(n).fill(-1);
-    this.x = new Float32Array(n); this.y = new Float32Array(n); this.z = new Float32Array(n); this.r = new Float32Array(n); this.rec = new Uint32Array(n * WORDS);
+    this.x = new Float32Array(n); this.y = new Float32Array(n); this.z = new Float32Array(n); this.r = new Float32Array(n); this.rec = new Uint32Array(n * WORDS); this.face = new Float32Array(T.some(t => t.front >= 0) ? n * 2 : 0);
     const cells = []; for (let k = 0; k < n; k++) { const i = order[k]; this.at[i] = k; this.kind[k] = L[i].type; this.pose(k, L[i].m, L[i].c); if (!k || cellOf[i] !== cellOf[order[k - 1]]) cells.push(k); } cells.push(n);
     // tür tabloları düz dizide: listeyi kuran döngü nesne aramasın
-    this.from2 = new Float32Array(T.length * MAX_LEVELS).fill(Infinity); this.first = new Uint32Array(T.length * MAX_LEVELS); this.many = new Uint16Array(T.length * MAX_LEVELS); this.last = new Uint8Array(T.length); this.end = new Float32Array(T.length); this.cast = new Uint8Array(T.length);
-    T.forEach((t, i) => { this.last[i] = t.levels.length - 1; this.end[i] = t.end; this.cast[i] = t.cast ? 1 : 0; t.levels.forEach((l, k) => { this.from2[i * MAX_LEVELS + k] = l.from * l.from; this.first[i * MAX_LEVELS + k] = l.first; this.many[i * MAX_LEVELS + k] = l.count; }); });
+    this.from2 = new Float32Array(T.length * MAX_LEVELS).fill(Infinity); this.first = new Uint32Array(T.length * MAX_LEVELS); this.many = new Uint16Array(T.length * MAX_LEVELS); this.last = new Uint8Array(T.length); this.end = new Float32Array(T.length); this.cast = new Uint8Array(T.length); this.front = new Float32Array(T.length);
+    T.forEach((t, i) => { this.last[i] = t.levels.length - 1; this.end[i] = t.end; this.cast[i] = t.cast ? 1 : 0; this.front[i] = t.front; t.levels.forEach((l, k) => { this.from2[i * MAX_LEVELS + k] = l.from * l.from; this.first[i * MAX_LEVELS + k] = l.first; this.many[i * MAX_LEVELS + k] = l.count; }); });
     this.cells = cells.slice(0, -1).map((a, k) => { // hücrenin kapsayan küresi ve en uzun görünürlüğü
       const b = cells[k + 1], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; let end = 0; for (let i = a; i < b; i++) { const p = [this.x[i], this.y[i], this.z[i]]; for (let j = 0; j < 3; j++) { lo[j] = Math.min(lo[j], p[j] - this.r[i]); hi[j] = Math.max(hi[j], p[j] + this.r[i]); } end = Math.max(end, this.end[this.kind[i]]); }
       return { a, b, x: (lo[0] + hi[0]) / 2, y: (lo[1] + hi[1]) / 2, z: (lo[2] + hi[2]) / 2, r: Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2, end, d: 0 };
@@ -111,7 +118,7 @@ export class Swarm {
   }
   pose(k, m, c) {
     const t = this.types[this.kind[k]], e = m, R = this.rec, o = k * WORDS; M4.fromArray(e).decompose(_p, _q, _s); const [cx, cy, cz] = t.c;
-    this.x[k] = e[0] * cx + e[4] * cy + e[8] * cz + e[12]; this.y[k] = e[1] * cx + e[5] * cy + e[9] * cz + e[13]; this.z[k] = e[2] * cx + e[6] * cy + e[10] * cz + e[14]; this.r[k] = t.r * Math.max(_s.x, _s.y, _s.z);
+    this.x[k] = e[0] * cx + e[4] * cy + e[8] * cz + e[12]; this.y[k] = e[1] * cx + e[5] * cy + e[9] * cz + e[13]; this.z[k] = e[2] * cx + e[6] * cy + e[10] * cz + e[14]; this.r[k] = t.r * Math.max(_s.x, _s.y, _s.z); if (t.front >= 0) { const l = Math.hypot(e[8], e[10]) || 1; this.face[k * 2] = e[8] / l; this.face[k * 2 + 1] = e[10] / l; }
     R[o] = bits(_p.x); R[o + 1] = bits(_p.y); R[o + 2] = bits(_p.z); R[o + 4] = snorm(_q.x) | (snorm(_q.y) << 16); R[o + 5] = snorm(_q.z) | (snorm(_q.w) << 16);
     const q = v => Math.max(1, Math.min(1023, Math.round(v * SCALE))); R[o + 6] = q(_s.x) | (q(_s.y) << 10) | (q(_s.z) << 20);
     if (c) R[o + 7] = byte(Math.sqrt(c[0])) | (byte(Math.sqrt(c[1])) << 8) | (byte(Math.sqrt(c[2])) << 16) | (Math.min(255, Math.round(t.end / 2)) << 24); // 255: sonu yok
@@ -135,7 +142,7 @@ export class Swarm {
     this.fill(this.mesh.userData.list, x, y, z, e, tx, ty, Math.sqrt(1 + tx * tx), Math.sqrt(1 + ty * ty)); return true;
   }
   fill(list, x, y, z, e, tx, ty, sx, sy) {
-    const near = this.near, X = this.x, Y = this.y, Z = this.z, R = this.r, ST = this.state, KD = this.kind, inv = 1 / (this.reach * this.reach); let shown = 0; list.n = 0;
+    const near = this.near, X = this.x, Y = this.y, Z = this.z, R = this.r, ST = this.state, KD = this.kind, FR = this.front, F = this.face, inv = 1 / (this.reach * this.reach); let shown = 0; list.n = 0;
     for (let i = 0; i < near.length; i++) { const c = near[i], dx = c.x - x, dy = c.y - y, dz = c.z - z; c.d = Math.sqrt(dx * dx + dy * dy + dz * dz) - c.r; }
     for (let i = 1; i < near.length; i++) { const c = near[i], d = c.d; let j = i - 1; while (j >= 0 && near[j].d > d) { near[j + 1] = near[j]; j--; } near[j + 1] = c; } // yakından uzağa: örtülen piksel boşuna boyanmaz
     for (let i = 0; i < near.length; i++) {
@@ -145,6 +152,7 @@ export class Swarm {
         const qx = X[k] - x, qy = Y[k] - y, qz = Z[k] - z, d2 = (qx * qx + qy * qy + qz * qz) * inv, t = KD[k], end = this.end[t], was = ST[k]; if (d2 > end * end) { ST[k] = -1; continue; }
         let l = this.last[t]; const o = t * MAX_LEVELS; while (l > 0 && d2 < this.from2[o + l] * (was >= 0 && was < l ? 1.12 : 1)) l--; ST[k] = l; // sınırda gidip gelmesin
         const g = -(qx * e[8] + qy * e[9] + qz * e[10]), w = R[k] + SLACK_M; if (g < -w || Math.abs(qx * e[0] + qy * e[1] + qz * e[2]) > g * tx + w * sx || Math.abs(qx * e[4] + qy * e[5] + qz * e[6]) > g * ty + w * sy) continue;
+        if (FR[t] >= 0 && qx * F[k * 2] + qz * F[k * 2 + 1] > SLACK_M + FR[t] * Math.sqrt(qx * qx + qy * qy + qz * qz)) continue; // duvarın arkasındayız
         shown++; this.push(list, k, o + l);
       }
     }
@@ -155,12 +163,13 @@ export class Swarm {
     const a = rec[o], b = rec[o + 1], c = rec[o + 2], d = rec[o + 4], e = rec[o + 5], f = rec[o + 6], g = rec[o + 7];
     for (let i = 0; i < n; i++) { out[w] = a; out[w + 1] = b; out[w + 2] = c; out[w + 3] = first + i; out[w + 4] = d; out[w + 5] = e; out[w + 6] = f; out[w + 7] = g; w += WORDS; } list.n += n;
   }
-  /** Yakın gölge haritasının listesi: (x, z) çevresinde yarı boyu half olan karedeki eşya, uzaklığına göre sade. */
-  updateShade(x, z, half) {
-    if (!this.shade) return; const K = this.shadeKey || (this.shadeKey = { x: 1e9, z: 0 }); if (Math.abs(x - K.x) < 3 && Math.abs(z - K.z) < 3) return; K.x = x; K.z = z; const list = this.shade.userData.list; list.n = 0;
+  /** Yakın gölge haritasının listesi: (x, z) çevresinde yarı boyu half olan karedeki eşya, uzaklığına göre sade. rough: hiçbir eşya bu uzaklıktaki hâlinden ayrıntılı çizilmez, pervaz üç katındakinden (haritanın noktası 10 cm'dir). at: haritanın izdüşümü (sun.js); gölgesi haritaya düşmeyen eşya listeye girmez. */
+  updateShade(x, z, half, rough = 0, at = null) {
+    if (!this.shade) return; const K = this.shadeKey || (this.shadeKey = { x: 1e9, z: 0, u: 0, v: 0 }), eu = at ? at[4] : 0, ev = at ? at[5] : 0; if (Math.abs(x - K.x) < 3 && Math.abs(z - K.z) < 3 && Math.abs(eu - K.u) + Math.abs(ev - K.v) < 1e-4) return; K.x = x; K.z = z; K.u = eu; K.v = ev; const list = this.shade.userData.list; list.n = 0;
+    const gu = at ? Math.hypot(at[0], at[4], at[8]) : 0, gv = at ? Math.hypot(at[1], at[5], at[9]) : 0, off = (x, y, z, r) => { const u = at[0] * x + at[4] * y + at[8] * z + at[12], v = at[1] * x + at[5] * y + at[9] * z + at[13]; return u < -r * gu || u > 1 + r * gu || v < -r * gv || v > 1 + r * gv; };
     for (const c of this.cells) {
-      if (Math.abs(c.x - x) > half + c.r + 3 || Math.abs(c.z - z) > half + c.r + 3) continue;
-      for (let k = c.a; k < c.b; k++) { const t = this.kind[k]; if (!this.cast[t]) continue; const dx = Math.abs(this.x[k] - x), dz = Math.abs(this.z[k] - z), w = half + this.r[k] + 3; if (dx > w || dz > w) continue; const d2 = dx * dx + dz * dz; let l = this.last[t]; while (l > 0 && d2 < this.from2[t * MAX_LEVELS + l]) l--; this.push(list, k, t * MAX_LEVELS + Math.max(l, Math.min(1, this.last[t]))); }
+      if (Math.abs(c.x - x) > half + c.r + 3 || Math.abs(c.z - z) > half + c.r + 3 || (at && off(c.x, c.y, c.z, c.r))) continue;
+      for (let k = c.a; k < c.b; k++) { const t = this.kind[k]; if (!this.cast[t]) continue; const dx = Math.abs(this.x[k] - x), dz = Math.abs(this.z[k] - z), w = half + this.r[k] + 3; if (dx > w || dz > w || (at && off(this.x[k], this.y[k], this.z[k], this.r[k]))) continue; const d2 = Math.max(dx * dx + dz * dz, rough * rough * (this.types[t].near ? 9 : 1)); let l = this.last[t]; while (l > 0 && d2 < this.from2[t * MAX_LEVELS + l]) l--; this.push(list, k, t * MAX_LEVELS + Math.max(l, Math.min(1, this.last[t]))); }
     }
     list.send();
   }
@@ -170,7 +179,8 @@ export class Swarm {
   fillTop(cam, big) {
     const e = cam.matrixWorld.elements, p = cam.projectionMatrix.elements, list = this.mesh.userData.list; list.n = 0; this.key.x = 1e9;
     for (let k = 0; k < this.n; k++) {
-      const t = this.kind[k]; if (this.end[t] < big) continue; const dx = this.x[k] - e[12], dy = this.y[k] - e[13], dz = this.z[k] - e[14], r = this.r[k];
+      const t = this.kind[k], far = this.types[t].levels; if (this.end[t] < big || (!far[0].count && far[1].from > big)) continue; // yalnız çok uzakta görünen vekil haritaya girmez
+      const dx = this.x[k] - e[12], dy = this.y[k] - e[13], dz = this.z[k] - e[14], r = this.r[k];
       if (Math.abs((dx * e[0] + dy * e[1] + dz * e[2]) * p[0] + p[12]) > 1 + r * p[0] || Math.abs((dx * e[4] + dy * e[5] + dz * e[6]) * p[5] + p[13]) > 1 + r * p[5]) continue; this.push(list, k, t * MAX_LEVELS + Math.min(1, this.last[t]));
     }
     list.send(); list.g.instanceCount = list.n;

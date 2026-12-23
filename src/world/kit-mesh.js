@@ -39,6 +39,8 @@ export class Sculpt {
     B.p.push(_p.x, _p.y, _p.z); B.n.push(_n.x, _n.y, _n.z); B.u.push(u, w); B.c.push(this.rgb[0] * k, this.rgb[1] * k, this.rgb[2] * k); B.f.push(...this.fx); return i;
   }
   tri(i, j, k) { this.buf.i.push(i, j, k); }
+  /** fn'in çizdikleri uzakta tek parça sayılır (tentenin şeritleri): her biri ayrı ayrı incelik sınırına takılıp yarı yolda kaybolmaz. */
+  whole(fn) { const B = this.buf, t = B.i.length / 3; fn(); (B.whole ||= []).push([t, B.i.length / 3]); return this; }
   /** a,b,c,d dışarıdan bakınca saat yönünün tersi. */
   quad(a, b, c, d, uv = null, k0 = 1, k1 = k0, k2 = k1, k3 = k0) {
     _a.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); _b.set(d[0] - a[0], d[1] - a[1], d[2] - a[2]);
@@ -182,7 +184,7 @@ export function toFxGeometry(B, uv = false) {
 }
 /** src tamponunu matrisle dönüştürüp dst'ye ekler. */
 export function appendBuf(dst, src, matrix) {
-  const o = dst.p.length / 3, m3 = new THREE.Matrix3().getNormalMatrix(matrix);
+  const o = dst.p.length / 3, t = dst.i.length / 3, m3 = new THREE.Matrix3().getNormalMatrix(matrix); if (src.whole) (dst.whole ||= []).push(...src.whole.map(([a, b]) => [a + t, b + t]));
   for (let i = 0; i < src.p.length; i += 3) { _p.set(src.p[i], src.p[i + 1], src.p[i + 2]).applyMatrix4(matrix); dst.p.push(_p.x, _p.y, _p.z); _n.set(src.n[i], src.n[i + 1], src.n[i + 2]).applyMatrix3(m3).normalize(); dst.n.push(_n.x, _n.y, _n.z); }
   for (const v of src.c) dst.c.push(v); for (const v of src.f) dst.f.push(v); for (const v of src.i) dst.i.push(v + o);
 }

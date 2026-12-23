@@ -3,7 +3,7 @@ import { clamp, fbm2, lerp, noise2, sat, smooth } from '../core/math.js';
 import { BOUNDS } from './layout.js';
 import { GLSL_HORIZON, SHARED, dataTexture, phonePath } from './materials.js';
 import { createPhoneLight } from './lite-light.js';
-import { createEnvBaker, createPhoneSky } from './lite-sky.js';
+import { createEnvBaker, createPhoneSky, viewCone } from './lite-sky.js';
 import { coolTiles, pickTiles } from './lod-tiles.js';
 import { createSunMaps } from './sun.js';
 /**
@@ -130,17 +130,23 @@ function farLandGeometry(few = false) {
   return g;
 }
 
-const SLICES = 32, _look = new THREE.Vector3();
-/** Yalnız bakılan yöndeki dağ ve ada dilimlerini çizer. Kamera merkezden 330 m uzaklaşabilir, en yakın kara 860 m'dedir: pay 0.45 radyan. */
+const SLICES = 32, TURN = Math.PI * 2, _look = new THREE.Vector3();
+/** Yalnız görünen dağ ve ada dilimlerini çizer. Dilim, kameradan bakınca köşelerinin (en yakın ve en uzak kara: 860 ve 9000 m) arasında kalan açıdır; pay, dilimden taşan üçgenler içindir. */
 function faceFarLand(renderer, scene, camera) {
   const at = this.geometry.userData.at, d = camera.getWorldDirection(_look), flat = Math.hypot(d.x, d.z); if (!camera.isPerspectiveCamera || flat < 0.75) return void this.geometry.setDrawRange(0, at[SLICES]);
-  const half = Math.atan(Math.tan(camera.fov * RAD / 2) * Math.hypot(1, camera.aspect)) / flat + 0.45, k = SLICES / Math.PI / 2, a = Math.floor((Math.atan2(d.z, d.x) - half) * k), n = Math.min(SLICES, Math.ceil(half * 2 * k) + 1), s = ((a % SLICES) + SLICES) % SLICES; this.geometry.setDrawRange(at[s], at[s + n] - at[s]);
+  const e = camera.matrixWorld.elements, look = Math.atan2(d.z, d.x), half = viewCone(camera) / flat + 0.09, s = Math.floor(look / TURN * SLICES); let lo = 99, hi = -99;
+  for (let i = -SLICES / 2; i < SLICES / 2; i++) {
+    let a = 9, b = -9; for (let k = 0; k < 4; k++) { const t = (s + i + (k & 1)) / SLICES * TURN, r = k & 2 ? 9000 : 860; let q = Math.atan2(Math.sin(t) * r - 130 - e[14], Math.cos(t) * r - e[12]) - look; q -= Math.round(q / TURN) * TURN; if (q < a) a = q; if (q > b) b = q; }
+    if (b - a < Math.PI && b > -half && a < half) { if (i < lo) lo = i; if (i > hi) hi = i; }
+  }
+  const n = Math.min(SLICES, hi - lo + 1), f = (((s + lo) % SLICES) + SLICES) % SLICES; n > 0 ? this.geometry.setDrawRange(at[f], at[f + n] - at[f]) : this.geometry.setDrawRange(0, 0);
 }
 
 /** Deniz yüzeyi: kıyıda sık, ufka doğru seyrekleşen ızgara (y = 0). */
 function seaGeometry() {
   const g = new THREE.PlaneGeometry(1, 1, 40, 24).rotateX(-Math.PI / 2), A = g.attributes.position; g.deleteAttribute('normal'); g.deleteAttribute('uv');
-  for (let i = 0; i < A.count; i++) { const u = A.getX(i) * 2, v = A.getZ(i) + 0.5; A.setXYZ(i, u * (500 + 11500 * u * u), 0, -60 - 3200 * smooth(0.36, 0.62, Math.abs(u)) * (1 - v) ** 3 + 660 * v + 14000 * v ** 4); } return g;
+  for (let i = 0; i < A.count; i++) { const u = A.getX(i) * 2, v = A.getZ(i) + 0.5; A.setXYZ(i, u * (500 + 11500 * u * u), 0, -60 - 3200 * smooth(0.36, 0.62, Math.abs(u)) * (1 - v) ** 3 + 660 * v + 14000 * v ** 4); }
+  g.userData.rows = Array.from({ length: 24 }, (_, j) => { const r = [1e9, -1e9]; for (let i = j * 41; i < (j + 2) * 41; i++) { r[0] = Math.min(r[0], A.getZ(i)); r[1] = Math.max(r[1], A.getZ(i)); } return r; }); return g; // rows: her sıranın kuzey ve güney ucu (lite-sky.js faceSea)
 }
 
 /** Kuşbakışı lamba haritası: R parlaklık, G lamba yüksekliği / 200 m. Bütün dünya malzemeleri tek okumayla gece ışığı alır. */

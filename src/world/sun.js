@@ -11,8 +11,8 @@ import { createCasters } from './sun-casters.js';
  * Çizim düzlemi ışığa değil zemine paraleldir (ışık boyunca kaydırılmış izdüşüm): alçak güneşte de zemindeki doku noktası hep aynı boydadır.
  */
 const SET = {
-  low: { near: 640, half: 34, far: [768, 1024], turn: 0.6, slice: 26e3, player: 0, lift: [0.13, 0.7] },
-  mid: { near: 1024, half: 46, far: [1280, 1536], turn: 0.4, slice: 42e3, player: 320, lift: [0.11, 0.5] },
+  low: { near: 640, half: 34, far: [768, 1024], turn: 0.6, slice: 15e3, most: 12, player: 0, lift: [0.13, 0.7] },
+  mid: { near: 1024, half: 46, far: [1280, 1536], turn: 0.4, slice: 42e3, most: 24, player: 320, lift: [0.11, 0.5] },
 };
 const RAD = Math.PI / 180, LOW_SUN = Math.sin(10 * RAD), UP = new THREE.Vector3(0, 1, 0);
 
@@ -78,10 +78,10 @@ export function createSunMaps({ renderer, level, world }) {
     const kids = stage.children; kids.length = 0; for (const q of items) { q.before?.(renderer, cam); kids.push(q.mesh); } if (kids.length) paint.call(renderer, stage, cam); for (const q of items) q.after?.(renderer, cam); kids.length = 0; renderer.setRenderTarget(old); renderer.autoClear = auto; stats.slices++;
   }
   const flip = j => { const i = j.set.indexOf(j.t); if (j.set === near) { nearAt = i; SUN_TEX[0] = j.t.depthTexture; world.near.copy(j.t.userData.at); stats.near++; } else { farAt = i; SUN_TEX[1] = j.t.depthTexture; world.far.copy(j.t.userData.at); stats.far++; } };
-  function begin(set, c) { const t = set[(set === near ? nearAt : farAt) ^ 1], isFar = set === far; isFar ? frameFar(t) : frameNear(t, c); cam.userData.uzak = isFar; job = { set, t, i: 0, items: casters.pick(t.userData, isFar, isFar ? null : { x: t.userData.x, z: t.userData.z, half: K.half }) }; spot = isFar ? spot : { x: t.userData.x, z: t.userData.z }; }
-  /** İşin bir dilimini çizer: üçgen bütçesi dolana dek. all: hepsini. */
+  function begin(set, c) { const t = set[(set === near ? nearAt : farAt) ^ 1], isFar = set === far; isFar ? frameFar(t) : frameNear(t, c); cam.userData.uzak = isFar; job = { set, t, i: 0, items: casters.pick(t.userData, isFar, isFar ? null : { x: t.userData.x, z: t.userData.z, half: K.half }) }; spot = isFar ? spot : { x: t.userData.x, z: t.userData.z, at: t.userData.at.elements }; }
+  /** İşin bir dilimini çizer: üçgen (slice) ya da çizim (most) bütçesi dolana dek. all: hepsini. */
   function advance(all) {
-    const J = job, n = J.items.length, from = J.i; let sum = 0; while (J.i < n && (all || sum === 0 || sum + J.items[J.i].tris <= K.slice)) sum += J.items[J.i++].tris;
+    const J = job, n = J.items.length, from = J.i; let sum = 0; while (J.i < n && (all || sum === 0 || (J.i - from < K.most && sum + J.items[J.i].tris <= K.slice))) sum += J.items[J.i++].tris;
     cam.userData.uzak = J.set === far; draw(J.t, J.t.userData.at, J.items.slice(from, J.i), from === 0); if (J.i >= n) { job = null; flip(J); }
   }
   const turned = D => D.L.dot(want) < Math.cos(K.turn * RAD);

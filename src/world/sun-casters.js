@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PIECE } from './swarm.js';
 /**
  * Güneş haritalarına çizilecekler (sun.js). Durağan ağlar sahnedekiyle aynı köşe tamponunu paylaşır, yalnız dizinin uygun kademesi çizilir.
  * Ağaçlar çarpışma kayıtlarından kurulur: yakın haritaya kendi yaprak kartlarıyla, dünya haritasına sade bir taçla girer.
@@ -35,7 +36,7 @@ export function createCasters({ scene, ground, level }) {
       m.onBeforeRender = () => item.before(); m.onAfterRender = () => item.after(); still.push({ ...item, mesh: m, before: null, after: null, use(k) { item.k = k; this.tris = R[k][1] / 3; } });
     } else if (custom && o.onBeforeShadow !== THREE.Object3D.prototype.onBeforeShadow) { // sürü ve toplu ağlar kendi gölge listesini taşır: malzemesi çizim süresince değişir
       const both = !/gölge/.test(o.name), isFar = /uzak/.test(o.name); custom.side = THREE.DoubleSide;
-      swarms.push({ mesh: o, tris: 15e3, far: both || isFar, near: both || !isFar, before(r, cam) { this.m = o.material; o.material = custom; o.onBeforeShadow(r, o, cam, cam, o.geometry, custom, null); }, after(r, cam) { o.onAfterShadow(r, o, cam, cam, o.geometry, custom, null); o.material = this.m; } });
+      const list = o.userData.list; swarms.push({ mesh: o, get tris() { return list ? list.n * PIECE : 15e3; }, far: both || isFar, near: both || !isFar, before(r, cam) { this.m = o.material; o.material = custom; o.onBeforeShadow(r, o, cam, cam, o.geometry, custom, null); }, after(r, cam) { o.onAfterShadow(r, o, cam, cam, o.geometry, custom, null); o.material = this.m; } });
     }
   });
 
