@@ -1,6 +1,8 @@
 import { Vector3 } from 'three';
 import { clamp, damp, lerp, sat, smooth, wrap } from '../core/math.js';
 import { RULES } from './physics.js';
+
+const SHOW = { ...RULES.kolay, low: 0, lift: 1, snap: 1 }; // çekimlerin uçuşları bu zıplamaya göre ayarlı
 /**
  * Başlık ekranının sineması: manzaralı damda bekleyen sürücü, ardından merdiven transferlerini yineleyen yan planlar.
  * Oyuncu nesnesinin kendisini gerçek fizikle sürer; main bu sırada ödül ve görev olaylarını susturur.
@@ -36,7 +38,7 @@ export function createCinema({ camera, ground, world, ph, reduced = false }) {
     set pose([x, z, yaw, cam]) { Object.assign(POSE, { x, z, yaw, cam, top: 80 }); },
     cutT: 1, get slow() { return slow; }, get shot() { return shot ? shot.t.id : 'poz'; },
     /** Gösteri sürücüsü ayar ne olursa olsun bağışlayıcı kurallarla sürer: başlıkta kimse duvara çarpmasın. */
-    start() { if (P.rules !== RULES.kolay) own = P.rules; P.rules = RULES.kolay; n = -1; next(); },
+    start() { if (P.rules !== SHOW) own = P.rules; P.rules = SHOW; n = -1; next(); },
     stop() { if (own) P.rules = own; camera.clearViewOffset(); shot = null; },
     /** Bu karenin sanal girdisi. */
     input() {

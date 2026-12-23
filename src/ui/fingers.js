@@ -78,7 +78,8 @@ export function createFingers({ T, look = () => {}, press = () => {} }) {
   /** m: 'ride' | 'walk' | 'crash'; a: havada; since: havalanma anı (o andan sonra basılan Zıpla, hareket demektir). Kip değiştiyse true. */
   function setMode(m, a, t, since = t) {
     if (!L || (m === mode && a === air)) return false;
-    const was = mode; mode = m; air = a; now = t; set = L.sets[m === 'ride' && a ? 'air' : m]; view.swipe = null; if (!a) tapUntil = 0;
+    const was = mode; mode = m; air = a; now = t; set = L.sets[m === 'ride' && a ? 'air' : m]; view.swipe = null;
+    const last = !a && m === 'ride' && fingers.find(f => f.pad?.id === 'trick' && t - f.t < THINK); tapUntil = last ? t + 50 : 0; tapTrick = last ? (last.dir ? SWIPES[last.dir] : 'oto') : null; // inerken basılan Hareket de sayılır (yardım yeniden zıplatır)
     for (const f of fingers) {
       const late = f.t > since; f.sx = f.x; f.sy = f.y; f.t = t; f.dir = null;
       if (f.role === 'pad') { if (a && basic && late && f.pad.id === 'jump') toTrick(f, null); else rebind(f, was); }
@@ -106,7 +107,7 @@ export function createFingers({ T, look = () => {}, press = () => {} }) {
       else if (mode === 'ride' && !air && !f.live && t - f.t > AGAIN) { f.pad = set.find(p => p.id === 'jump'); f.live = true; changed = true; }
     }
     if (turn && ramp < 1) { ramp = Math.min(1, ramp + dt / ARROW_RAMP); T.steer = turn * ramp; }
-    if (air) trick(); // THINK ve TAP süreleri işlesin
+    if (air) trick(); else if (T.trick && now >= tapUntil) T.trick = null; // THINK ve TAP süreleri işlesin
     if (changed) sync(); return changed;
   }
 
@@ -142,7 +143,7 @@ export function createFingers({ T, look = () => {}, press = () => {} }) {
       if (way !== turn) { turn = way; ramp = way ? ARROW_START : 0; }
       T.steer = turn * ramp; T.pitch = tilt; T.press = false; view.kx = view.ky = 0;
     } else turn = ramp = 0;
-    view.stick = on; T.pedal = pedal || run; T.brake = brake; T.jump = jump; if (air) trick(); else { T.trick = null; view.swipe = null; }
+    view.stick = on; T.pedal = pedal || run; T.brake = brake; T.jump = jump; if (air) trick(); else { T.trick = now < tapUntil ? tapTrick : null; view.swipe = null; }
   }
 
   return {

@@ -64,6 +64,14 @@ test('Hareket düğmesi: kalan süreye sığanı seçer, çeşitlenir, inişten 
   }
   assert.ok(seen.size >= 4, 'çeşit: ' + [...seen]); assert.equal(g.count.crash || 0, 0);
 });
+test('kolay: Hareket düğmesi insan tepkisiyle düz zeminde de çalışır; geç ya da yerde basılan istek sonraki sıçrayışta yapılır', () => {
+  const go = (late, inp, level = 'kolay') => { // rıhtım boyunca düz yol; Zıpla 1. saniyede bırakılır, late sn sonra harekete basılır
+    const g = createGame(W, { level, auto: true }), got = []; g.bus.on('trick', e => got.push(e.id)); g.ph.place(-20, 2.6, 171.5, Math.PI / 2, 7);
+    run(g, 3.4, t => ({ jump: t > 0.6 && t < 1, trick: t > 1 + late && t < 1.15 + late ? inp : null })); return got.filter(id => /^(barspin|tailwhip|nohander|superman|cancan|nofoot|tabletop|xup|onehand)/.test(id));
+  };
+  for (const late of [0.1, 0.2, 0.3, 0.45, 0.6, 0.9]) { assert.ok(go(late, 'oto').length, `${late} sn sonra basınca hareket olmadı`); assert.ok(go(late, 'barspin').some(id => id.startsWith('barspin')), `${late} sn: barspin olmadı`); }
+  assert.equal(go(0.6, 'oto', 'pro').length, 0, 'yardımsızken kendiliğinden zıpladı');
+});
 test('kazadan sonra: kolayda kendiliğinden kalkar ve yuvarlanarak sürer, dokununca hemen; yardımsızken eski süreler', () => {
   const fall = level => { // 24 m'den düze: her düzeyde kaza
     const g = createGame(W, { level }), P = g.P, s = world.spawn; g.ph.place(s.x, s.y, s.z, s.yaw); run(g, 2, { pedal: true }); g.ph.place(P.pos.x, P.pos.y + 24, P.pos.z, P.yaw, 2);

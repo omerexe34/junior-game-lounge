@@ -108,6 +108,11 @@ export function createAssist({ player: P, ground, world, missions, store, bus })
     if (o.a / v + half * 0.9 < v0 / G || o.a < 0.12) { out.hop = v0; sinceHop = 0; solidT = 0; }
   }
 
+  /** Yerde ya da geç basılan Hareket: kendiliğinden zıplar, hareket o uçuşta yapılır. Atlayışın dudağına yakınsa zaten uçacaktır; suya doğru zıplamaz. */
+  function again(input, v, s) {
+    if (P.charge > 0 || input.jump || input.brake > 0.3 || sinceHop < 0.12 || v < 1 || toLip(v) < 1.5) return; const a = arcs[nearest(s)]; if (a.kind === WATER || a.kind === WALL && a.t < 0.5) return; out.hop = 4.7; sinceHop = 0;
+  }
+
   /* ---- Pedal ---- */
   /** Sürülebilecek en yüksek uygun hız: hattın eğriliği, tehlike, görev. */
   let shore = false, haste = 0; // haste: suya varmadan durmak için gereken yavaşlama (m/s²)
@@ -159,6 +164,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus })
   function grounded(input, dt) {
     if (was) { was = false; flight.end(); pull = 0; fix = 0; } const v = Math.max(0, P.speed), p = clamp(input.steer, -1, 1); let s = p;
     ring = L.magnet ? missions?.leash?.() : null; if (L.magnet || L.avoid) { s = avoid(leash(magnet(p, v, dt), p, v), p, dt); if (P.speed < -0.1) s = p; out.steer = s; if (L.hop || L.lift) hops(input, v, s, dt); }
+    if (oto.owed) again(input, v, s);
     if (input.auto) drive(input, v, s, dt); else if (L.push) { pace(input, v, s); if (input.brake > 0.2 || !input.pedal) out.push = 0; }
     if (L.magnet) { unstick(input, v, dt); gaze(v); }
   }
@@ -174,7 +180,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus })
     update(dt) { road.yaw = P.ahead.yaw; road.w = P.ahead.w; P.ahead.w = 0; if (P.mode !== 'crash') { held = true; tapped = false; } back.update(dt); A.hint = hints.update(dt, parked ? idle : 0); },
     filter(input, dt = 1 / 60) {
       out.steer = input.steer; out.pitch = input.pitch; out.moveY = input.moveY; out.pedal = input.pedal; out.brake = input.brake; out.jump = input.jump; out.press = input.press; out.manual = input.manual; out.run = input.run; out.auto = !!input.auto;
-      const tr = input.trick === 'oto'; out.trick = oto(dt, tr); if (!tr && input.trick) out.trick = input.trick; out.hop = out.push = out.pivot = 0; out.rescue = false; cruise = level === 'pro' ? 99 : clamp(P.vmax * CRUISE[0], CRUISE[1], CRUISE[2]);
+      out.trick = oto.pick(dt, input.trick, L.push); out.hop = out.push = out.pivot = 0; out.rescue = false; cruise = level === 'pro' ? 99 : clamp(P.vmax * CRUISE[0], CRUISE[1], CRUISE[2]);
       if (P.mode !== 'crash') keys = bits(input); if (P.mode !== 'ride') { was = false; parked = false; return out; }
       if (P.airborne) { if (level === 'pro') was = true; else airborne(input, dt); if (input.auto && !input.brake) out.pedal = false; } else grounded(input, dt);
       return out;

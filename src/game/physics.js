@@ -13,12 +13,13 @@ const COM = 0.92, STEP = 0.28, DEG = Math.PI / 180, LIE = 1.25; // LIE: devrilmi
 /**
  * Yardım düzeyinin fizikteki karşılığı; assist.js oyuncunun ayarına göre P.rules'a yazar. Varsayılan, yardımsız ('pro') kurallardır.
  * wall: kaza yaptıran çarpma hızı (m/s), slide: çarpma duvar boyunca kayışa döner, fall: sert iniş toleransı çarpanı,
- * open: yarım kalan hareketin kaza sınırı, tip/side: inişteki yunuslama/yön hatasının kaza sınırı (derece), keep: kazada komboda kalan pay, life: kombonun ömrü (sn).
+ * open: yarım kalan hareketin kaza sınırı, tip/side: inişteki yunuslama/yön hatasının kaza sınırı (derece), keep: kazada komboda kalan pay, life: kombonun ömrü (sn),
+ * low: kısa dokunuşun en az kurulmuş sayıldığı pay, lift: zıplama hızı çarpanı, snap: hava süresi azsa hareket en çok bu kadar hızlanıp yine tamamlanır.
  */
 export const RULES = {
-  pro: { wall: 6.9, slide: 0, fall: 1, open: 0.55, tip: 62, side: 58, keep: 0, life: 2.6 },
-  normal: { wall: 9.5, slide: 0.6, fall: 1.25, open: 0.75, tip: 75, side: 70, keep: 0.25, life: 2.9 },
-  kolay: { wall: 13, slide: 1, fall: 1.6, open: 9, tip: 105, side: 180, keep: 0.6, life: 3.4 },
+  pro: { wall: 6.9, slide: 0, fall: 1, open: 0.55, tip: 62, side: 58, keep: 0, life: 2.6, low: 0, lift: 1, snap: 1 },
+  normal: { wall: 9.5, slide: 0.6, fall: 1.25, open: 0.75, tip: 75, side: 70, keep: 0.25, life: 2.9, low: 0.15, lift: 1.04, snap: 1.4 },
+  kolay: { wall: 13, slide: 1, fall: 1.6, open: 9, tip: 105, side: 180, keep: 0.6, life: 3.4, low: 0.45, lift: 1.1, snap: 2.2 },
 };
 const SURF = { asphalt: [1, 0.22], cobble: [0.9, 0.42], stone: [0.92, 0.35], concrete: [1, 0.25], tile: [0.78, 0.5], wood: [0.9, 0.3], metal: [0.72, 0.25], dirt: [0.8, 0.5], trail: [0.92, 0.36], grass: [0.68, 0.85], gravel: [0.58, 0.8], sand: [0.5, 1.6], rock: [0.82, 0.5] };
 
@@ -71,24 +72,24 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
 
   /** k: 0..1 kurulma; want: yardımın istediği kalkış hızı (m/s), verilirse k yerine geçer. */
   function hop(k, want = 0) {
-    const st = stats(), v = want || lerp(2.5, 3.6 + st.jump * 0.0165, k); if (want) k = sat((want - 2) / 3);
+    const st = stats(), R = P.rules; k = Math.max(k, R.low); const v = want || lerp(2.5, 3.6 + st.jump * 0.0165, k) * R.lift; if (want) k = sat((want - 2) / 3);
     P.vel.y = Math.max(P.vel.y, 0) + v * (0.75 + 0.25 * n.y); P.vel.x += n.x * v * 0.15; P.vel.z += n.z * v * 0.15;
     sinceJump = 0; P.charge = 0; jumpHeld = false; P.pos.y += 0.02; noseRate = 0.9; bus.emit('jump', { k, auto: want > 0 });
   }
 
   function trickStep(dt, input) {
-    const air = airborne, id = air ? input.trick : null, tr = P.trick, q = stats().air / 100;
-    const spinny = id === 'barspin' || id === 'tailwhip', quick = spinny ? (id === 'barspin' ? lerp(0.52, 0.36, q) : lerp(0.72, 0.5, q)) / 1.6 + 0.09 : 0.3; // tamamlanamayacak harekete hiç başlamaz
-    if (id && timeLeft() > quick && (!tr || (tr.id !== id && tr.k < 0.15))) P.trick = { id, k: 0, hold: 0, turns: 0 };
+    const air = airborne, id = air ? input.trick : null, tr = P.trick, q = stats().air / 100, snap = P.rules.snap, most = 1.6 * Math.min(snap, 1.35), rest = snap > 1 ? 0.06 : 0.09; // most: turun en çok hızlanması
+    const spinny = id === 'barspin' || id === 'tailwhip', quick = spinny ? (id === 'barspin' ? lerp(0.52, 0.36, q) : lerp(0.72, 0.5, q)) / most + rest : snap > 1 ? 0.24 : 0.3; // tamamlanamayacak harekete hiç başlamaz
+    if (id && timeLeft() > quick && (!tr || (tr.id !== id && tr.k < 0.15))) P.trick = { id, k: 0, hold: 0, turns: 0, fast: clamp(0.55 / timeLeft(), 1, snap) };
     const T = P.trick; if (!T) { barRate = whipRate = 0; return; }
-    const left = timeLeft(), held = id === T.id && left > 0.2; // inişten önce kendiliğinden toplanır
+    const left = timeLeft(), F = T.fast || 1, held = id === T.id && left > 0.2 / F; // inişten önce kendiliğinden toplanır
     if (T.id === 'barspin' || T.id === 'tailwhip') { // tam tur tamamlanana kadar döner
       const a = T.id === 'barspin' ? 'barspin' : 'whip', rate = TAU / (T.id === 'barspin' ? lerp(0.52, 0.36, q) : lerp(0.72, 0.5, q));
       const next = Math.floor(P[a] / TAU + 1e-6) + 1, need = next * TAU - P[a], fresh = P[a] % TAU <= 0.02;
-      if (fresh ? held && !T.done && need / rate / 1.6 < left - 0.09 : true) { P[a] += clamp(need / Math.max(0.05, left - 0.05), rate, rate * 1.6) * dt; T.k = Math.min(1, T.k + dt * 7); if (P[a] >= next * TAU) { T.turns = next; P[a] = next * TAU; if (!held) T.done = true; } } else T.done = true;
+      if (fresh ? held && !T.done && need / rate / most < left - rest : true) { P[a] += clamp(need / Math.max(0.05, left - 0.05), rate, rate * most) * dt; T.k = Math.min(1, T.k + dt * 7); if (P[a] >= next * TAU) { T.turns = next; P[a] = next * TAU; if (!held) T.done = true; } } else T.done = true;
       if (T.done) { T.k -= dt * 7; if (T.k <= 0) { P[a] = 0; if (T.turns) P.done = { id: T.id, turns: T.turns, hold: 0 }; P.trick = null; } }
     } else {
-      if (held && !T.done) { T.k = Math.min(1, T.k + dt * lerp(4.2, 6, q)); if (T.k > 0.75) T.hold += dt; } else { T.done = T.k > 0.4 || T.done; T.k -= dt * lerp(7, 9, q); if (T.k <= 0) { if (T.hold > 0.05) P.done = { id: T.id, turns: 0, hold: T.hold }; P.trick = null; } }
+      if (held && !T.done) { T.k = Math.min(1, T.k + dt * lerp(4.2, 6, q) * F); if (T.k > 0.75) T.hold += dt * F; } else { T.done = T.k > 0.4 || T.done; T.k -= dt * lerp(7, 9, q) * F; if (T.k <= 0) { if (T.hold > 0.05) P.done = { id: T.id, turns: 0, hold: T.hold }; P.trick = null; } }
       if (T.id === 'tabletop') P.table = sat(T.k) * 1.25;
     }
     if (!P.trick) P.table = 0;

@@ -20,8 +20,8 @@ import { SHOPPING, TUTORIAL, milestones } from '../src/game/missions-data.js';
 // Dünyadaki transferler: [zorluk, ödül] kolaydan zora. town-data.js ve mountain-data.js ile aynı olduğunu en alttaki test denetler.
 const TR = [
   [1, 80], [1, 150], [1, 150], [2, 140], [2, 150], [2, 160], [2, 180], ...Array(6).fill([2, 300]),
-  [3, 220], [3, 220], [3, 240], [3, 240], [3, 260], ...Array(9).fill([3, 500]),
-  [4, 320], [4, 320], [4, 340], [4, 340], [4, 360], [4, 380], [4, 380], [4, 420], ...Array(9).fill([4, 800]),
+  [3, 220], [3, 220], [3, 240], [3, 240], [3, 260], ...Array(8).fill([3, 500]),
+  [4, 320], [4, 320], [4, 340], [4, 340], [4, 360], [4, 380], [4, 380], [4, 420], ...Array(10).fill([4, 800]),
   [5, 460], [5, 480], [5, 600], [5, 700], [5, 1200], [5, 1200],
 ];
 const GOLD = [42, 44, 56, 96, 36, 46, 17], NZ = 7; // yarışların altın süreleri (sn), puan bölgesi sayısı
