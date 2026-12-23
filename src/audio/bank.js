@@ -6,7 +6,7 @@ import { DSP } from './dsp.js';
  * makeBank kendine yeter (bkz. dsp.js): oyunda bir işçide, testlerde burada çalışır.
  */
 export function makeBank(D, rng) {
-  const { SR, white, pink, filter, decay, shape, add, modes, glide, drive, norm, level, loop, edges, pluck, peak } = D, TAU = Math.PI * 2;
+  const { SR, white, pink, filter, decay, shape, add, modes, glide, gain, drive, norm, level, loop, edges, pluck, peak, rms } = D, TAU = Math.PI * 2;
   const S = s => Math.round(s * SR), buf = s => new Float32Array(S(s));
   /** Kısa süzülmüş gürültü vuruşu. */
   const puff = (r, dur, f, q, tau, a = 0.001, type = 'bp', f1 = f) => decay(filter(white(S(dur), r), type, f, q, f1), a, tau);
@@ -15,9 +15,9 @@ export function makeBank(D, rng) {
   const metal = (r, d, f, g, tau, at = 0) => modes(d, [1, 1.51, 2.27, 2.94, 3.86, 5.21].map((m, i) => [f * m * (0.97 + r() * 0.06), (0.5 + r() * 0.5) / (1 + i * 0.5), tau / (1 + i * 0.6)]), g, at);
 
   /** Taneli yuvarlanma: v0 hızında, 'gap' metrede bir vuruş; hem ön hem arka teker. Baş ve son birbirine sarar. */
-  function grains(r, dur, v0, gap, jit, hit, bed, bedG) {
+  function grains(r, dur, v0, gap, jit, hit, bed, bedG, wild = 0.8) {
     const n = Math.round(dur * v0 / gap), d = buf(dur), b = loop(bed(S(dur + 0.25)), 0.25), kit = Array.from({ length: 7 }, (_, i) => hit(i));
-    for (const [ph, g] of [[0, 1], [0.37, 0.75]]) for (let i = 0; i < n; i++) add(d, kit[Math.floor(r() * 7)], g * (0.45 + r() * r() * 0.8), ((i + ph + (r() - 0.5) * jit) / n * dur + dur) % dur, true);
+    for (const [ph, g] of [[0, 1], [0.37, 0.75]]) for (let i = 0; i < n; i++) add(d, kit[Math.floor(r() * 7)], g * (1 - wild + r() * r() * wild * 1.9), ((i + ph + (r() - 0.5) * jit) / n * dur + dur) % dur, true);
     return level(add(d, b, bedG * (peak(d) || 1) / (peak(b) || 1)), 0.17);
   }
   /** Yoğun çıtırtı (toprak, çakıl): saniyede 'rate' minik tane. */
@@ -26,18 +26,30 @@ export function makeBank(D, rng) {
     for (let i = 0; i < n; i++) { const f = f0 * Math.pow(f1 / f0, r()), g = Math.pow(r(), 3), o = Math.floor(r() * d.length), w = TAU * f / SR, k = Math.exp(-1 / (tau * (0.5 + r()) * SR)); let e = g, p = r() * 6; for (let j = 0; j < 260 && e > 0.002; j++) { d[(o + j) % d.length] += Math.sin(p) * e * Math.min(1, j / 3); p += w; e *= k; } }
     return d;
   }
-  const cobbleHit = r => i => { const d = buf(0.06); modes(d, [[120 + i * 9, 0.9, 0.011], [225 + i * 17, 0.45, 0.008]], 1); return add(d, puff(r, 0.03, 760 + i * 90, 1.2, 0.005), 0.9); };
-  const stoneHit = r => i => { const d = buf(0.07); modes(d, [[105 + i * 6, 1, 0.014], [310 + i * 20, 0.35, 0.007]], 1); return add(d, puff(r, 0.03, 1100 + i * 80, 1, 0.004), 0.6); };
-  const woodHit = r => i => { const d = buf(0.14); modes(d, [[92 + i * 5, 1, 0.035], [176 + i * 11, 0.8, 0.026], [334 + i * 19, 0.5, 0.014], [612 + i * 30, 0.2, 0.008]], 1, 0, 0.0015); return add(d, puff(r, 0.02, 1500, 0.9, 0.003), 0.3); };
-  const tileHit = r => i => { const d = buf(0.06); modes(d, [[860 + i * 70, 0.7, 0.008], [1720 + i * 120, 0.5, 0.006], [2600 + i * 150, 0.25, 0.004], [170, 0.6, 0.01]], 1); return add(d, puff(r, 0.02, 2400, 1, 0.003), 0.5); };
-  const metalHit = r => i => { const d = buf(0.2); modes(d, [[210 + i * 14, 0.8, 0.05], [540 + i * 31, 0.55, 0.045], [1130 + i * 47, 0.35, 0.03], [2210 + i * 63, 0.2, 0.02]], 1); return d; };
+  // Gövdeler 450 Hz'in üstünde: zemin telefonda da ayırt edilsin. Parke tok ve gürültülü, taş döşeme kuru tık, ahşap kof, çini cam gibi, saç tınlar.
+  const cobbleHit = r => i => { const d = buf(0.06); modes(d, [[120 + i * 9, 0.6, 0.011], [540 + i * 38, 0.5, 0.007]], 1); return add(d, puff(r, 0.04, 690 + i * 70, 1.3, 0.0075), 2.2); };
+  const stoneHit = r => i => { const d = buf(0.06); modes(d, [[105 + i * 6, 0.6, 0.014], [1180 + i * 70, 0.35, 0.005]], 1); add(d, puff(r, 0.03, 1350 + i * 110, 1.1, 0.005), 1.7); return add(d, puff(r, 0.01, 3200, 0.8, 0.0014), 0.5); };
+  const woodHit = r => i => { const d = buf(0.14); modes(d, [[92 + i * 5, 0.5, 0.035], [236 + i * 11, 0.6, 0.026], [505 + i * 19, 0.9, 0.02], [742 + i * 26, 0.65, 0.014], [1130 + i * 30, 0.25, 0.008]], 1, 0, 0.0015); return add(d, puff(r, 0.02, 1500, 0.9, 0.003), 0.3); };
+  const tileHit = r => i => { const d = buf(0.06); modes(d, [[1240 + i * 90, 0.7, 0.008], [2480 + i * 140, 0.6, 0.006], [3750 + i * 150, 0.35, 0.004], [170, 0.35, 0.01]], 1); return add(d, puff(r, 0.02, 3000, 1, 0.003), 0.7); };
+  const metalHit = r => i => { const d = buf(0.2); modes(d, [[210 + i * 14, 0.4, 0.05], [620 + i * 31, 0.7, 0.05], [1330 + i * 47, 0.6, 0.036], [2710 + i * 63, 0.4, 0.024], [4300 + i * 80, 0.2, 0.012]], 1); return d; };
   const pinkBed = (r, f, q = 0.6) => n => filter(pink(n, r), 'lp', f, q);
 
-  /** Adım/teker darbeleri için basamak takırtısı: lastik topuğu + kadro + zincir. */
-  function stairHit(r, i) {
-    const d = buf(0.16); add(d, low(0.12, 165, 84 + i * 5, 0.016), 0.62); add(d, puff(r, 0.05, 420 + i * 45, 0.9, 0.009), 1.3); add(d, puff(r, 0.03, 1700 + i * 130, 1.1, 0.004), 0.5);
-    metal(r, d, 640 + i * 55, 0.09, 0.018, 0.006); for (let k = 0; k < 3; k++) modes(d, [[3100 + r() * 2200, 0.05, 0.006]], 1, 0.008 + r() * 0.03); return d;
+  /**
+   * Küçük hoparlörde de seçilen vuruş. Telefon 450 Hz altını çalamaz: ağırlık 500-1500 Hz'lik gövdede (süzülmüş gürültü + aynı perdede kısa kip), vuruşu ayıran keskinlik
+   * 2-5 kHz'lik kısa çıtlamadadır; pes yalnız kulaklık içindir. f: gövde (Hz), tau: gövdenin sönümü (sn), click/bass: çıtlama ve pes payı,
+   * hot: tepeyi yumuşakça bastırır; varyantlar aynı güçte duyulur.
+   */
+  function knock(r, dur, f, tau, { click = 0.8, cf = 3300, ct = 0.0018, bass = 0.4, bf = 95, bt = 0.016, hot = 2.2 } = {}) {
+    const d = buf(dur); add(d, puff(r, dur, f * 1.18, 2.4, tau, 0.0006, 'bp', f * 0.9), 2.6); add(d, puff(r, dur, f * 1.85, 2, tau * 0.62, 0.0004), 1.5); modes(d, [[f, 0.42, tau * 1.15], [f * 1.74, 0.24, tau * 0.7], [f * 2.9, 0.12, tau * 0.4]], 1);
+    if (click) add(d, puff(r, 0.012, cf, 0.6, ct, 0.0002), click * 2.2); if (bass) add(d, low(dur, bf * 1.8, bf, bt), bass); return drive(norm(d, 1), hot);
   }
+  /** Süpüren hışırtı: süzgeç f0'dan fm'ye çıkar, f1'e iner; tepe noktası m (sn). */
+  function sweep(r, dur, m, f0, fm, f1, q) {
+    const w = white(S(dur), r), a = filter(w.slice(), 'bp', f0, q, f0 * Math.pow(fm / f0, dur / m)), k = Math.pow(f1 / fm, 1 / (1 - m / dur)), b = filter(w, 'bp', fm / Math.pow(k, m / dur), q, fm / Math.pow(k, m / dur) * k), o = S(m), x = S(0.02);
+    for (let i = 0; i < a.length; i++) { const g = Math.min(1, Math.max(0, (i - o + x) / (2 * x))); a[i] = a[i] * (1 - g) + b[i] * g; } return shape(a, [[0, 0], [m * 0.55, 0.35], [m, 1], [m + (dur - m) * 0.45, 0.3], [dur, 0]]);
+  }
+  /** Titreyen zarf: hz0'dan hz1'e yavaşlayan vuruşlar (kumaş çırpınması, tutup bırakan lastik). */
+  const flutter = (d, hz0, hz1, deep, pow = 2) => { let p = 0; for (let i = 0; i < d.length; i++) { p += (hz0 + (hz1 - hz0) * i / d.length) / SR; d[i] *= 1 - deep + deep * Math.pow(Math.abs(Math.sin(p * Math.PI)), pow); } return d; };
   const foot = (r, i, f, q, g, tau) => { const d = buf(0.16); add(d, low(0.1, 120, 70 + i * 5, 0.018), 0.55); add(d, puff(r, 0.12, f * (0.9 + i * 0.07), q, tau, 0.002), g); add(d, puff(r, 0.05, f * 1.8, q, tau * 0.5), g * 0.4, 0.045); return d; };
 
   /** Ünlü benzeri ses: testere + iki biçimlendirici. Kalabalık uğultusu ve martı için. */
@@ -57,18 +69,26 @@ export function makeBank(D, rng) {
   /** Kâğıt gibi kısa el çırpma. */
   const clap = r => { const d = buf(0.12); for (const t of [0, 0.007, 0.013]) add(d, puff(r, 0.03, r.range(950, 1500), 1.3, 0.004), r.range(0.5, 0.9), t); return add(d, puff(r, 0.09, r.range(1000, 1700), 1, 0.018), 1, 0.017); };
 
-  const bellHit = (f, tau) => { const d = buf(tau * 4); modes(d, [[f, 1, tau], [f * 1.005, 0.6, tau * 0.9], [f * 2.41, 0.6, tau * 0.55], [f * 3.9, 0.35, tau * 0.3], [f * 5.7, 0.18, tau * 0.16]], 1); return d; };
+  const CIN = 880, bellHit = (f, tau) => { const d = buf(tau * 4); modes(d, [[f, 1, tau], [f * 1.005, 0.6, tau * 0.9], [f * 2.41, 0.6, tau * 0.55], [f * 3.9, 0.35, tau * 0.3], [f * 5.7, 0.18, tau * 0.16]], 1); return d; };
 
-  /** ad: [varyant sayısı, üretici, tepe] */
+  /** ad: [varyant sayısı, üretici, eş güç]. Eş güç verilirse varyantlar 450 Hz üstündeki RMS'e göre kısılır: ritim kuran vuruşların vurgusu varyanttan değil çalandan gelir. */
   const HITS = {
     // --- bisiklet
-    stair: [6, (r, i) => stairHit(r, i)],
+    // Basamak: ön tekerin vurgusu, arka tekerin karşılığı, aradaki basamaklar; sert kadronun takırtısı ya da uzun süspansiyonun tok pofu
+    tac: [6, (r, i) => knock(r, 0.075, 735 + (i * 5 % 6) * 26, 0.0105, { click: 0.95, cf: 3000 + i * 160, bass: 0.36, bf: 92 }), 0.132], toc: [6, (r, i) => knock(r, 0.085, 520 + (i * 5 % 6) * 17, 0.0135, { click: 0.42, cf: 2300 + i * 90, bass: 0.5, bf: 78 }), 0.138],
+    ta: [5, (r, i) => knock(r, 0.045, 960 + (i * 2 % 5) * 45, 0.0052, { click: 0.6, cf: 3600, bass: 0 }), 0.156],
+    takir: [5, (r, i) => { const d = buf(0.07); for (let k = 0, t = 0; k < 3 + i % 2; k++) { metal(r, d, 2150 + r() * 1300, 0.9 - k * 0.2, 0.0045 + r() * 0.003, t); t += 0.008 + r() * 0.009; } return add(d, puff(r, 0.02, 1500, 1.2, 0.004), 0.5); }, 0.112],
+    pof: [3, (r, i) => { const d = buf(0.12); add(d, puff(r, 0.12, 560 + i * 35, 1.1, 0.02, 0.0025, 'bp', 430), 2.2); add(d, puff(r, 0.1, 1100, 0.8, 0.011, 0.003), 0.7); return add(d, low(0.12, 120, 62, 0.028, 0.003), 0.55); }],
     chain: [5, (r, i) => { const d = buf(0.22), n = 5 + i; for (let k = 0; k < n; k++) metal(r, d, 1900 + r() * 1500, 0.2 + r() * 0.6, 0.012 + r() * 0.012, r() * 0.11); add(d, puff(r, 0.04, 900, 1.4, 0.006), 0.5); return d; }],
-    hop: [3, (r, i) => { const d = buf(0.3); add(d, puff(r, 0.09, 260 + i * 25, 1.1, 0.018), 1.1); add(d, puff(r, 0.1, 720 + i * 60, 0.8, 0.026), 0.9); add(d, low(0.12, 130, 190, 0.03), 0.5); add(d, puff(r, 0.28, 1500, 0.7, 0.07, 0.02, 'bp', 3600), 0.32); add(d, modes(buf(0.1), [[410 + i * 20, 0.4, 0.02]]), 0.5, 0.01); return d; }],
-    whoosh: [3, (r, i) => { const d = filter(white(S(0.55), r), 'bp', 380 + i * 60, 0.9, 1300 + i * 200); return shape(d, [[0, 0], [0.16, 1], [0.3, 0.55], [0.55, 0]]); }],
-    land: [4, (r, i) => { const d = buf(0.42); add(d, low(0.4, 135 - i * 6, 46 + i * 3, 0.075), 1.25); add(d, puff(r, 0.16, 330 + i * 35, 0.8, 0.026), 1.1); add(d, puff(r, 0.2, 640 + i * 60, 0.9, 0.042), 1.5); add(d, puff(r, 0.12, 1700 + i * 160, 0.7, 0.02), 1.5); add(d, modes(buf(0.2), [[430 + i * 14, 0.5, 0.05], [705 + i * 22, 0.4, 0.036], [1120, 0.28, 0.022]]), 0.8, 0.002); add(d, puff(r, 0.3, 5200, 0.6, 0.05, 0.015, 'hp'), 0.05, 0.02); return drive(d, 1.5); }],
-    soft: [3, (r, i) => { const d = buf(0.2); add(d, low(0.16, 105, 58 + i * 5, 0.03), 1); add(d, puff(r, 0.09, 300 + i * 40, 0.8, 0.016), 0.7); add(d, puff(r, 0.1, 760 + i * 70, 0.8, 0.024), 0.9); return d; }],
+    hop: [3, (r, i) => { const d = buf(0.26), k = i * 0.05; add(d, decay(glide(S(0.09), q => (430 + 520 * Math.min(1, q * 4.5)) * (1 + k)), 0.0012, 0.017), 0.95); add(d, puff(r, 0.05, 1250 + i * 90, 0.9, 0.006, 0.0005), 1.5); add(d, puff(r, 0.012, 3200, 0.7, 0.0016, 0.0002), 0.9); add(d, low(0.12, 90, 165, 0.03), 0.45); return add(d, sweep(r, 0.24, 0.07, 900, 2600, 1500, 0.8), 0.45, 0.012); }],
+    // İniş: 10 ms çıtlama + 600-900 Hz tok gövde + kulaklık için pes
+    land: [4, (r, i) => { const d = knock(r, 0.4, 640 + i * 38, 0.027, { click: 1.15, cf: 2700 + i * 200, ct: 0.0032, bass: 0.85, bf: 50 + i * 2, bt: 0.07, hot: 1.4 }); modes(d, [[612 + i * 17, 0.5, 0.042], [765 + i * 21, 0.45, 0.034], [905 + i * 24, 0.35, 0.026]], 1, 0.001); add(d, puff(r, 0.2, 1500 + i * 120, 0.7, 0.022, 0.002), 0.75, 0.004); return drive(d, 1.5); }],
+    soft: [3, (r, i) => knock(r, 0.16, 610 + i * 55, 0.017, { click: 0.4, cf: 2400, bass: 0.6, bf: 66, bt: 0.026 })],
     bottom: [3, (r, i) => { const d = buf(0.5); add(d, low(0.3, 88, 40, 0.08), 1); metal(r, d, 176 + i * 13, 0.75, 0.05, 0.012); metal(r, d, 432 + i * 21, 0.45, 0.035, 0.014); add(d, puff(r, 0.05, 900, 1, 0.008), 0.7, 0.012); return drive(d, 1.8); }],
+    gec: [3, (r, i) => sweep(r, 0.3, 0.075, 900, 1750 + i * 170, 620, 1.2)], // yanından geçilen direk, duvar ucu, insan: yaklaşırken tizleşir, geçince pesleşir
+    // Hareketler: gidonun kısa savruluşu, kadronun uzun ve titrek dönüşü, havada çırpınan forma, taklanın ağır dönüşü; tutuş 'clack'
+    savur: [3, (r, i) => sweep(r, 0.24, 0.1, 700, 2500 + i * 260, 1100, 1.5)], firil: [2, (r, i) => flutter(sweep(r, 0.5, 0.2, 480, 1500 + i * 200, 620, 1.3), 13, 19, 0.6)], bez: [3, (r, i) => flutter(sweep(r, 0.36, 0.07, 700, 1300 + i * 150, 800, 0.7), 27, 17, 0.9, 3)], devir: [2, (r, i) => sweep(r, 0.62, 0.26, 330, 980 + i * 120, 420, 1.1)],
+    surt: [3, (r, i) => { const l = 0.3, d = flutter(puff(r, l, 1450 + i * 120, 1.6, 0.16, 0.012, 'bp', 820), 88 - i * 6, 46, 0.85), s = filter(glide(S(l), q => 640 + i * 40 - 230 * q, 'saw'), 'bp', 1150, 2.4); return shape(add(d, flutter(decay(s, 0.02, 0.1), 60, 34, 0.5), 0.3), [[0, 1], [0.2, 0.8], [l, 0]]); }],
     psss: [3, (r, i) => shape(filter(white(S(0.26), r), 'bp', 3300 + i * 350, 0.8, 1500), [[0, 0], [0.03, 1], [0.1, 0.45], [0.26, 0]])],
     clang: [6, (r, i) => { const d = buf(0.9); metal(r, d, 330 + i * 88, 0.8, 0.13 + r() * 0.1); metal(r, d, 1240 + i * 140, 0.35, 0.06, 0.003); add(d, puff(r, 0.04, 2400, 0.8, 0.005), 0.8); add(d, low(0.1, 150, 80, 0.02), 0.5); return drive(d, 1.3); }],
     body: [4, (r, i) => { const d = buf(0.4); add(d, low(0.36, 100 - i * 5, 48, 0.06, 0.004), 1.3); add(d, puff(r, 0.2, 230 + i * 25, 0.7, 0.035, 0.004), 1); add(d, puff(r, 0.2, 610 + i * 50, 0.8, 0.045, 0.003), 1); add(d, puff(r, 0.3, 1900, 0.5, 0.06, 0.02), 0.24, 0.02); return drive(d, 1.4); }],
@@ -88,6 +108,7 @@ export function makeBank(D, rng) {
     para: [4, (r, i) => { const d = buf(0.5), f = 2960 * [1, 1.06, 1.12, 0.94][i]; modes(d, [[f, 0.8, 0.07], [f * 1.48, 0.5, 0.055], [f * 2.3, 0.3, 0.03]], 1); modes(d, [[f * 1.33, 0.9, 0.11], [f * 1.98, 0.5, 0.07], [f * 2.9, 0.2, 0.03]], 1, 0.065); return d; }],
     citir: [2, (r, i) => { const d = buf(0.3); add(d, crackle(r, 0.2, 260, 1400, 5200, 0.003), 1); for (let k = 0; k < 6; k++) add(d, puff(r, 0.03, 1200 + r() * 1800, 1, 0.004), 0.9, k * 0.021 + r() * 0.012); return shape(d, [[0, 1], [0.14, 0.7], [0.3, 0]]); }],
     zil: [1, () => bellHit(1318, 0.24)],
+    cin: [1, r => { const d = buf(0.8), f = CIN; modes(d, [[f, 1, 0.16], [f * 1.003, 0.5, 0.13], [f * 2, 0.2, 0.08], [f * 3.93, 0.3, 0.035], [f * 6.8, 0.1, 0.012]], 1); return add(d, puff(r, 0.01, 3500, 0.7, 0.0015), 0.35); }], // kombo notası: cam gibi kısa çınlama, perdesi çalınca verilir
     alkis: [4, r => clap(r)],
     tahta: [2, (r, i) => { const d = buf(0.14); modes(d, [[780 + i * 180, 1, 0.022], [1690 + i * 300, 0.35, 0.012]], 1); return d; }],
     // --- ortam ayrıntıları
@@ -118,15 +139,16 @@ export function makeBank(D, rng) {
 
   /** Sürekli sesler. Hız varyantlı olanlar "ad.a" (yavaş, 4 m/s) ve "ad.b" (hızlı, 11 m/s). */
   const LOOPS = {
-    smooth: r => level(loop(add(filter(pink(S(2.6), r), 'lp', 1100, 0.6), filter(white(S(2.6), r), 'bp', 2600, 0.5), 0.05), 0.3), 0.17),
-    'cobble.a': r => grains(r, 2, 4, 0.105, 0.5, cobbleHit(r), pinkBed(r, 700), 0.35), 'cobble.b': r => grains(r, 1.6, 11, 0.105, 0.6, cobbleHit(r), pinkBed(r, 1100), 0.45),
-    'stone.a': r => grains(r, 2.4, 4, 0.4, 0.25, stoneHit(r), pinkBed(r, 900), 0.4), 'stone.b': r => grains(r, 2, 11, 0.4, 0.25, stoneHit(r), pinkBed(r, 1300), 0.5),
+    smooth: r => level(loop(add(filter(pink(S(2.6), r), 'bp', 620, 0.35), filter(white(S(2.6), r), 'bp', 2200, 0.5), 0.12), 0.3), 0.17),
+    'cobble.a': r => grains(r, 2, 4, 0.105, 0.5, cobbleHit(r), pinkBed(r, 700), 0.2, 0.9), 'cobble.b': r => grains(r, 1.6, 11, 0.105, 0.6, cobbleHit(r), pinkBed(r, 1100), 0.22, 0.95),
+    'stone.a': r => grains(r, 2.4, 4, 0.4, 0.25, stoneHit(r), pinkBed(r, 900), 0.12, 0.5), 'stone.b': r => grains(r, 2, 11, 0.4, 0.25, stoneHit(r), pinkBed(r, 1300), 0.14, 0.55),
     'wood.a': r => grains(r, 2.4, 4, 0.16, 0.12, woodHit(r), pinkBed(r, 420), 0.25), 'wood.b': r => grains(r, 1.6, 11, 0.16, 0.12, woodHit(r), pinkBed(r, 600), 0.3),
     'tile.a': r => grains(r, 2, 4, 0.14, 0.4, tileHit(r), pinkBed(r, 900), 0.3), 'tile.b': r => grains(r, 1.6, 11, 0.14, 0.45, tileHit(r), pinkBed(r, 1400), 0.35),
     'metal.a': r => grains(r, 2, 4, 0.22, 0.4, metalHit(r), pinkBed(r, 1600), 0.3), 'metal.b': r => grains(r, 1.6, 11, 0.22, 0.4, metalHit(r), pinkBed(r, 2000), 0.35),
-    dirt: r => { const d = crackle(r, 2.2, 520, 700, 3200, 0.0016), b = loop(filter(pink(S(2.5), r), 'bp', 420, 0.5), 0.3); return level(add(norm(b, 0.7), norm(d, 0.9), 0.8), 0.17); },
-    gravel: r => { const d = crackle(r, 2.2, 900, 900, 5200, 0.0026), b = loop(filter(pink(S(2.5), r), 'bp', 900, 0.4), 0.3); return level(add(norm(b, 0.4), norm(d, 0.9), 1), 0.17); },
-    grass: r => { const n = S(2.5), d = filter(white(n, r), 'bp', 2100, 0.5), m = filter(white(n, r), 'lp', 9, 0.7); norm(m, 1); for (let i = 0; i < n; i++) d[i] *= 0.55 + 0.45 * m[i]; return level(loop(add(d, filter(pink(n, r), 'lp', 330, 0.7), 0.9), 0.3), 0.17); },
+    dirt: r => { const d = crackle(r, 2.2, 430, 560, 1900, 0.0026), b = loop(filter(pink(S(2.5), r), 'bp', 640, 0.6), 0.3); return level(add(norm(b, 0.55), norm(d, 0.9), 1), 0.17); }, // gevşek toprak: tok, sık hışırtı
+    trail: r => { const d = crackle(r, 2.2, 26, 1300, 3400, 0.0035), t = crackle(r, 2.2, 15, 480, 760, 0.008), b = loop(filter(pink(S(2.5), r), 'bp', 760, 0.5), 0.3); return level(add(add(norm(b, 0.5), norm(d, 0.9), 0.8), norm(t, 0.9), 0.9), 0.17); }, // basılmış patika: düz akar, arada taş sıçrar
+    gravel: r => { const d = crackle(r, 2.2, 620, 1300, 5600, 0.0026), b = loop(filter(pink(S(2.5), r), 'bp', 1500, 0.4), 0.3); return level(add(norm(b, 0.3), norm(d, 0.9), 1), 0.17); },
+    grass: r => { const n = S(2.5), d = filter(white(n, r), 'bp', 3100, 0.8), m = filter(white(n, r), 'lp', 11, 0.7); norm(m, 1); for (let i = 0; i < n; i++) d[i] *= Math.max(0.12, 0.5 + 0.9 * m[i]); return level(loop(add(d, filter(pink(n, r), 'lp', 330, 0.7), 0.5), 0.3), 0.17); },
     sand: r => level(loop(filter(filter(white(S(2.5), r), 'lp', 1500, 0.5), 'hp', 160, 0.6), 0.3), 0.17),
     // Tek teker turu: 36 diş. Dar, keskin kenarlı darbeler; tını oyunda sabit süzgeçten gelir.
     ratchet: r => { const n = Math.round(SR * TAU * 0.345 / 22), d = new Float32Array(n); for (let k = 0; k < 36; k++) { const o = Math.round((k + (r() - 0.5) * 0.12) / 36 * n + n) % n, g = 0.7 + r() * 0.3; d[o] += g; d[(o + 1) % n] -= g * 0.8; d[(o + 2) % n] += g * 0.25; } return d; },
@@ -143,9 +165,9 @@ export function makeBank(D, rng) {
   };
 
   /** Tarayıcısız üretim (test + AudioBuffer dolgusu). */
-  function renderHit(name, i = 0) { const [, make] = HITS[name], r = rng(hash(name) + i * 7919); const d = make(r, i); return edges(norm(d, 0.9), 0.0003, Math.min(0.01, d.length / SR / 4)); }
+  function renderHit(name, i = 0) { const [, make, even] = HITS[name], d = norm(make(rng(hash(name) + i * 7919), i), 0.9); if (even) gain(d, Math.min(1, even / rms(filter(d.slice(), 'hp', 450)))); return edges(d, 0.0003, Math.min(0.01, d.length / SR / 4)); }
   function renderLoop(name) { return LOOPS[name](rng(hash(name))); }
   const hash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
-  return { HITS, LOOPS, SAZ_ROOTS, renderHit, renderLoop };
+  return { HITS, LOOPS, SAZ_ROOTS, CIN, renderHit, renderLoop };
 }
-export const { HITS, LOOPS, SAZ_ROOTS, renderHit, renderLoop } = makeBank(DSP, rng);
+export const { HITS, LOOPS, SAZ_ROOTS, CIN, renderHit, renderLoop } = makeBank(DSP, rng);

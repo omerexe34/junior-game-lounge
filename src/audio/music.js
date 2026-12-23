@@ -28,7 +28,7 @@ export function createMusic(M, seed = (Math.random() * 1e9) | 0) {
   const melody = M.node(1, dry), drums = M.node(1, dry), perc = M.node(0, dry), hats = M.node(0, dry), low = M.node(1, dry), chop = M.node(1, dry), pad = M.node(1, dry), echo = (from, g) => { const e = M.node(g); from.connect(e); e.connect(dub); };
   echo(melody, 0.3); echo(chop, 0.55); echo(perc, 0.1); echo(pad, 0.35); const rim = M.node(1, drums); echo(rim, 0.22);
   const busOf = { melody, drums, perc, hats, chop, rim }; for (const k in busOf) M.bus['m_' + k] = busOf[k];
-  let act = 0, next = 0, step = 0, bar = 0, secN = -1, sec = FORM[0], secBar = 0, mode = MODES[0], prog = mode.p[0], tonic = TONICS[0], bassP = BASS[0], bassQ = BASS[1], phrase = [], A = CALL[0], B = REPLY[0], started = false;
+  let act = 0, loud = 0, next = 0, step = 0, bar = 0, secN = -1, sec = FORM[0], secBar = 0, mode = MODES[0], prog = mode.p[0], tonic = TONICS[0], bassP = BASS[0], bassQ = BASS[1], phrase = [], A = CALL[0], B = REPLY[0], started = false;
   const hz = (deg, oct = 0) => { const n = mode.s.length, o = Math.floor(deg / n); return tonic * Math.pow(2, (mode.s[deg - o * n] + 12 * (o + oct)) / 12); };
   const H = (b, n, g, t, rate = 1) => M.hit('m_' + b, n, g, rate, t - ctx.currentTime);
 
@@ -77,10 +77,12 @@ export function createMusic(M, seed = (Math.random() * 1e9) | 0) {
   section();
   return {
     get state() { return { section: sec[0], mode: mode.n, bar, act }; },
-    /** intensity 0..1; on=false ise hiçbir düğüm üretilmez. */
+    /** Çalan makamın perdesi (Hz): dizi derecesi ve sekizli. Ödül sesleri bunu kullanır, müzikle hep uyumlu kalır. */
+    note: hz,
+    /** intensity 0..1; on=false ise hiçbir düğüm üretilmez. Hız artınca rüzgâr da yükselir: parça onun altında kalmasın diye aksiyonla birlikte açılır. */
     update(dt, intensity, on) {
       act = damp(act, sat(intensity), intensity > act ? 0.9 : 0.28, dt); const t = ctx.currentTime; if (!on) { next = 0; return; }
-      if (next < t - 0.05) next = t + 0.06; const p = sat((act - 0.12) / 0.35), h = sat((act - 0.32) / 0.35); if (Math.abs(p - perc.gain.value) > 0.01) perc.gain.setTargetAtTime(p, t, 0.2); if (Math.abs(h - hats.gain.value) > 0.01) hats.gain.setTargetAtTime(h, t, 0.2);
+      if (next < t - 0.05) next = t + 0.06; const p = sat((act - 0.12) / 0.35), h = sat((act - 0.32) / 0.35); if (Math.abs(act - loud) > 0.04) out.gain.setTargetAtTime(1 + 1.2 * (loud = act), t, 0.3); if (Math.abs(p - perc.gain.value) > 0.01) perc.gain.setTargetAtTime(p, t, 0.2); if (Math.abs(h - hats.gain.value) > 0.01) hats.gain.setTargetAtTime(h, t, 0.2);
       while (next < t + LOOK) { tick(next); next += S16; }
     },
   };

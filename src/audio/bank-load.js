@@ -10,7 +10,7 @@ const LONG = ['cricket', 'cicada', 'trees', 'town', 'sea']; // kare arasına sı
 
 /** Üretim sırası: önce ara yüz ve bisiklet, sonra müzik, en son uzun ortam döngüleri. [anahtar, ad, varyant (-1: döngü)] */
 export function bankOrder() {
-  const first = ['tik', 'ac', 'kapat', 'tahta', 'stepHard', 'hop', 'soft', 'land', 'chain', 'whoosh', 'psss', 'stair', 'kick', 'rim', 'shaker', 'saz1', 'saz2', 'saz3', 'saz4', 'saz0', 'saz5'];
+  const first = ['tik', 'ac', 'kapat', 'tahta', 'stepHard', 'hop', 'soft', 'land', 'tac', 'toc', 'ta', 'chain', 'takir', 'pof', 'psss', 'devir', 'gec', 'cin', 'savur', 'kick', 'rim', 'shaker', 'saz1', 'saz2', 'saz3', 'saz4', 'saz0', 'saz5'];
   const hits = [...first, ...Object.keys(HITS).filter(n => !first.includes(n))], loops = Object.keys(LOOPS).filter(n => !LONG.includes(n)), out = [];
   const hit = n => { for (let i = 0; i < HITS[n][0]; i++) out.push([n + i, n, i]); }, loop = n => out.push([n, n, -1]);
   hits.slice(0, first.length).forEach(hit); loops.forEach(loop); hits.slice(first.length).forEach(hit); LONG.forEach(loop); return out;
