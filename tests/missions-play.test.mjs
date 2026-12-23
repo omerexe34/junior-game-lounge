@@ -89,6 +89,10 @@ test('yarış: yoldan kopup uzaklaşan son geçtiği kapıya geri alınır; prod
     if (taken) { assert.ok(Math.hypot(q.x - 100, q.z - 20) < 3.5, `${q.x} ${q.z}`); assert.equal(q.yaw, 0); assert.equal(g.mi.astray(), null); } else assert.equal(q, null);
   }
 });
+test('yarış: aynı kapıya üç kez alınıp yine giden bırakılır, kapı geçince hak yenilenir', () => {
+  const g = setup({ assist: 'kolay' }), off = () => { g.ride(130, 30); g.ride(190, 30); return !!g.mi.astray(); }; g.tp(100, -3); g.mi.start('yaris'); g.step(3.2); g.ride(100, 25);
+  assert.deepEqual([off(), off(), off(), off()], [true, true, true, false]); g.ride(100, 41); assert.equal(off(), true);
+});
 test('yarış: süre dolar, ışınlanma bitirir, bırakma ödülsüz, başa dönüş yeniden başlatır', () => {
   const g = setup(), money = () => g.store.data.money; g.tp(100, -3); g.mi.start('yaris'); g.step(3.2); const m0 = money(); g.step(85); assert.equal(g.last('mission').state, 'fail'); assert.match(g.last('mission').reason, /Süre/); assert.equal(g.mi.active, null);
   g.mi.start('yaris'); g.step(3.2); g.tp(100, 70); assert.equal(g.last('mission').state, 'fail'); g.tp(100, -3); g.mi.start('yaris'); g.step(3.2); g.mi.abort(); assert.equal(g.last('mission').state, 'cancel'); assert.equal(money(), m0); assert.equal(g.store.data.best.yaris, undefined);

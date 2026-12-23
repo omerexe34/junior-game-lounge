@@ -37,7 +37,7 @@ export function raceRun(ctx, item) {
     const g = P[k], q = P[k + 1], dx = q.x - g.x, dz = q.z - g.z, f = ((p.x - g.x) * dx + (p.z - g.z) * dz) / (dx * dx + dz * dz || 1);
     return f > 0.25 && along(g, p.x, p.z) > 1.5 || f > 0 && g.y - p.y > 4;
   }
-  let gone = 0, gap = 1e9; // yoldan kopalı kaç saniye oldu, gösterilen kapıya uzaklık
+  let gone = 0, gap = 1e9, pulls = 0; // yoldan kopalı kaç saniye oldu, gösterilen kapıya uzaklık, bu kapıya kaç kez geri alındı
   /** Yoldan koptu mu (yardım açıkken): son iki kapının arasından 26 m'den fazla uzakta ya da belirgin aşağıda ve kapıya yaklaşmıyor. */
   function stray(dt, q) {
     const a = P[i - 1], b = P[aim], dx = b.x - a.x, dz = b.z - a.z, f = sat(((q.x - a.x) * dx + (q.z - a.z) * dz) / (dx * dx + dz * dz || 1)), off = Math.hypot(a.x + dx * f - q.x, a.z + dz * f - q.z), d = flat(q, b), closer = d < gap - 0.01; gap = d;
@@ -52,6 +52,7 @@ export function raceRun(ctx, item) {
   }
   /** aside: bitiş kapısının kendisi de kaçtı. */
   function reach(k, time, aside = false) {
+    pulls = 0;
     const lost = k - i + aside; if (lost) { const fine = penalty * lost; t += fine; time += fine; skipped += lost; for (let j = i; j < k; j++) splits[j] = time; if (aside) ctx.say('Bitişi yandan geçtin', `+${penalty} sn ceza`, 'bad'); else if (back || k > aim) ctx.say('Kapı atladın', `+${fine} sn ceza`, 'bad'); }
     splits[k] = time; i = aim = k + 1; warned = false; delta = old?.s?.[k] != null ? time - old.s[k] : null;
     bus.emit('checkpoint', { i: k, n: n - 1, time, delta }); if (i >= n) return end(time); markers.gates(P, i);
@@ -85,8 +86,8 @@ export function raceRun(ctx, item) {
       if (phase === 'run') return 99; if (phase === 'count') return 0;
       const d = flat(p.pos, P[0]); return d < 16 && Math.abs(p.pos.y - P[0].y) < 4 ? Math.max(1.6, (d - 6) * 0.9) : 99;
     },
-    /** Yoldan kopan sürücünün geri alınacağı kapı (son geçtiği); bir kez okunur. */
-    get astray() { if (phase !== 'run' || gone < 2.5) return null; gone = 0; return behindGate(P[i - 1], ctx.ground); },
+    /** Yoldan kopan sürücünün geri alınacağı kapı (son geçtiği); bir kez okunur. Aynı kapıya üç kez alınan yine gidiyorsa bilerek gidiyordur, bırakılır. */
+    get astray() { if (phase !== 'run' || gone < 2.5 || pulls > 2) return null; gone = 0; pulls++; return behindGate(P[i - 1], ctx.ground); },
     /** Yer oklarının izleyeceği kapılar ve sıradaki. */
     get route() { path.i = phase === 'run' ? Math.min(aim, n - 1) : 0; return path; },
     hud(o) {
