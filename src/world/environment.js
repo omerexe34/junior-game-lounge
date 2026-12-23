@@ -4,7 +4,7 @@ import { BOUNDS } from './layout.js';
 import { GLSL_HORIZON, SHARED, dataTexture, phonePath } from './materials.js';
 import { AT, GRADE, glslGrade, lampPool, put4 } from './lite-glsl.js';
 import { createPhoneLight } from './lite-light.js';
-import { createEnvBaker, createPhoneSky, viewCone } from './lite-sky.js';
+import { GLSL_LAND, GLSL_LAND_UV, createEnvBaker, createPhoneSky, viewCone } from './lite-sky.js';
 import { coolTiles, pickTiles } from './lod-tiles.js';
 import { createSunMaps } from './sun.js';
 /**
@@ -98,45 +98,63 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-const LAND_VERT = /* glsl */`attribute vec2 aHaze; varying vec3 vW, vN; varying vec2 vH; void main() { vW = position; vN = normal; vH = aHaze; vec4 mv = viewMatrix * vec4( position, 1. ); gl_Position = projectionMatrix * mv; ${GLSL_FAR_DEPTH} gl_Position.z -= gl_Position.w * 5e-5; }`; // küçük pay: iri denizin derinlik hatası ada eteğini yemesin
-const LAND_FRAG = /* glsl */`varying vec3 vW, vN; varying vec2 vH; uniform float uSea;
-${GLSL_SKY}
+const LAND_VERT = /* glsl */`attribute vec4 aLand; varying vec3 vW, vN, vM; varying vec4 vL; ${GLSL_LAND_UV} void main() { vW = position; vN = normal; vL = aLand; vM = landUv( position ); vec4 mv = viewMatrix * vec4( position, 1. ); gl_Position = projectionMatrix * mv; ${GLSL_FAR_DEPTH} gl_Position.z -= gl_Position.w * 5e-5; }`; // küçük pay: iri denizin derinlik hatası ada eteğini yemesin
+const LAND_FRAG = /* glsl */`varying vec3 vW, vN, vM; varying vec4 vL; uniform float uSea;
+${GLSL_SKY}${GLSL_LAND}
 void main() {
-  if ( vW.y < 0. && vW.z > 0. ) discard; vec3 N = normalize( vN ); float t = texture2D( uMacro, vW.xz * .0011 ).r, u = texture2D( uMacro, ( vW.xz + vW.y ) * .0052 ).g; N = normalize( N + vec3( t - .5, 0., u - .5 ) * .9 );
-  vec3 land = mix( vec3( .085, .125, .05 ), vec3( .33, .27, .15 ), smoothstep( .35, .7, t * .5 + u * .5 + ( 1. - N.y ) * .3 ) );
-  vec3 c = land * ( uSunCol * max( dot( N, uSunDir ), 0. ) * 1.15 * smoothstep( -.05, .1, uSunDir.y ) + mix( uMid, uZenith, .4 ) * .75 * uSea );
-  float haze = clamp( vH.x + .3 * exp( - max( vW.y, 0. ) / vH.y ), 0., 1. );
-  gl_FragColor = vec4( mix( c, horizonColor( vW - cameraPosition ), haze ), 1. );
+  if ( vW.y < 0. && vW.z > 0. ) discard; float t = texture2D( uMacro, vM.xy ).g, u = texture2D( uMacro, vM.xy * 3.7 ).g; vec3 N = normalize( normalize( vN ) + vec3( t - .5, 0., u - .5 ) * .5 );
+  gl_FragColor = vec4( mix( mix( landOpen( vL.y ), PINE, landWood( t * .8 + u * .2, vL.x ) ) * landLight( N ) * vL.z, landHaze( vW - cameraPosition ), vL.w ), 1. );
   #include <colorspace_fragment>
 }`;
 
-/** Uzak kara parçaları: kuzey/doğu/batıda sıradağlar, güneyde Ayvalık adaları ve arkada Midilli. Tek çizim çağrısı. few: telefon, köşeler seyrek. */
+/**
+ * Uzak kara parçaları: kuzey/doğu/batıda sıradağlar, güneyde Ayvalık adaları ve arkada Midilli. Tek çizim çağrısı. few: telefon, köşeler seyrek.
+ * Normaller ağdan değil yüksekliğin kendisinden, köşe aralığından sık örneklenerek çıkar: sırtlar ve dereler üçgen sayısı artmadan ışık alır. Dereler yamaç aşağı uzanır, köşe sıraları da
+ * öyle: ışık bantlanmaz. aLand: ağaçlığın payı, kayanın payı, dere loşluğu, pus.
+ */
 export function farLandGeometry(few = false) {
-  const P = [], H = [], I = [];
-  const grid = (nu, nv, fn, haze, base) => { const o = P.length / 3; for (let v = 0; v <= nv; v++) for (let u = 0; u <= nu; u++) { const p = fn(u / nu, v / nv); P.push(p[0], p[1], p[2]); H.push(typeof haze === 'function' ? haze(u / nu, v / nv) : haze, base); } for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { const a = o + v * (nu + 1) + u, b = a + 1, c = a + nu + 1, d = c + 1; I.push(a, b, c, b, d, c); } };
-  const ridge = (x, z, s) => { const q = 1 - Math.abs(fbm2(x * s, z * s, 4) * 2 - 1); return q * q; };
-  const range = (r0, r1, top, seed, haze, a0, a1) => grid(few ? 150 : 220, few ? 6 : 9, (u, v) => { // açı: 0 doğu, -90 kuzey
-    const a = lerp(a0, a1, u) * RAD, r = lerp(r0, r1, v), uc = u + (noise2(u * 40 + seed, v * 2) - 0.5) * 0.045, x = Math.cos(a) * r, z = -130 + Math.sin(a) * r, cape = smooth(0.01, 0.1, uc) * smooth(0.99, 0.9, uc), body = Math.sin(Math.PI * Math.min(v * 0.85 + 0.04, 0.5)) * (0.5 + 0.5 * v);
-    return [x, top * cape * body * (0.42 + 0.95 * ridge(x + seed, z, 0.00065) + 0.4 * (noise2(x * 0.004 + seed, z * 0.004) - 0.5)) - 25 * (1 - cape) - (v === 0 ? 60 : 0), z];
-  }, haze, 90);
-  range(3000, 5200, 620, 900, 0.62, 34, -214); range(860, 2300, 330, 0, 0.34, 26, -206);
+  const P = [], N = [], K = [], I = [], ridge = (x, z, s) => { const q = 1 - Math.abs(fbm2(x * s, z * s, 4) * 2 - 1); return q * q; };
+  /** at(u, v) → [x, z]; h(x, z) → yükseklik; gap: normalin örnek aralığı (m); haze(v, y): pus; hem(j, y): sıranın çizildiği yükseklik. */
+  const sheet = (nu, rows, at, h, gap, haze, hem) => {
+    const o = P.length / 3, W = nu + 1;
+    rows.forEach((v, j) => {
+      for (let i = 0; i <= nu; i++) {
+        const [x, z] = at(i / nu, v), y = h(x, z), e = h(x + gap, z), w = h(x - gap, z), n = h(x, z + gap), q = h(x, z - gap), dx = (e - w) / gap / 2, dz = (n - q) / gap / 2, up = 1 / Math.hypot(dx, 1, dz), hollow = ((e + w + n + q) / 4 - y) / gap;
+        P.push(x, hem(j, y), z); N.push(-dx * up, up, -dz * up);
+        K.push(255 * (0.96 - 0.62 * smooth(0.36, 0.66, fbm2(x * 0.003 + 7, z * 0.003, 3) + (1 - up) * 0.2)), 255 * smooth(0.18, 0.4, 1 - up), 255 * clamp(0.86 - hollow * 1.6, 0.55, 1), 255 * Math.min(1, haze(v, Math.max(y, 0))));
+      }
+    });
+    const near = (a, b) => N[a * 3] * N[b * 3] + N[a * 3 + 1] * N[b * 3 + 1] + N[a * 3 + 2] * N[b * 3 + 2];
+    for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < nu; i++) { const a = o + j * W + i, b = a + 1, c = a + W, d = c + 1; if (near(a, d) > near(b, c)) I.push(a, b, d, a, d, c); else I.push(a, b, c, b, d, c); } // köşegen, ışığı birbirine benzeyen iki köşeyi bağlar: sırtta testere dişi olmaz
+  };
+  const range = (r0, r1, top, seed, haze, k, a0, a1, nu, rows) => { // açı: 0 doğu, -90 kuzey. k: şekillerin sıklığı (uzak sırada geniş)
+    const span = (a0 - a1) * RAD, mid = (r0 + r1) / 2; sheet(nu, rows, (u, v) => { const a = lerp(a0, a1, u) * RAD, r = lerp(r0, r1, v); return [Math.cos(a) * r, Math.sin(a) * r - 130]; }, (x, z) => {
+      const r = Math.hypot(x, z + 130), v = (r - r0) / (r1 - r0); let a = a0 * RAD - Math.atan2(z + 130, x); if (a < -0.1) a += TURN; const u = a / span, uc = u + (noise2(u * 40 + seed, v * 2) - 0.5) * 0.045, cape = smooth(0.01, 0.1, uc) * smooth(0.99, 0.9, uc);
+      const s = a * mid, lean = noise2(s * 0.0009 * k + seed, 3.7) - 0.5, t = s + (r1 - r) * lean * 1.1 + seed, rib = ridge(t, r * 0.4, 0.002 * k), big = ridge(x + seed, z, 0.00065 * k), foot = smooth(0, 0.3, v) * (1 - 0.75 * smooth(0.34, 0.6, v)) * (0.25 + 1.1 * ridge(t + 900, r * 0.5, 0.0011 * k)); // lean: sırtlar yamaç aşağı düz değil, verev iner
+      return top * cape * (0.34 * foot * (0.75 + 0.5 * rib) + smooth(0.34, 1, v) * (0.4 + 0.6 * big + 0.3 * Math.sqrt(big) * rib + 0.24 * (rib - 0.35) + 0.14 * (fbm2(s * 0.011 * k, r * 0.004, 2) - 0.5))) - 25 * (1 - cape);
+    }, mid * 0.008, haze, (j, y) => (j ? y : y - 60));
+  };
+  range(3000, 5200, 800, 900, (v, y) => 0.5 + 0.2 * Math.exp(-y / 200), 0.6, 34, -214, few ? 120 : 220, few ? [0, 0.4, 0.62, 0.8, 1] : [0, 0.2, 0.35, 0.5, 0.65, 0.8, 0.9, 1]);
+  range(860, 2300, 370, 0, (v, y) => 0.12 + 0.15 * v + 0.18 * Math.exp(-y / 70), 1, 26, -206, few ? 220 : 360, few ? [0, 0.12, 0.23, 0.34, 0.5, 0.64, 0.77, 0.89, 1] : [0, 0.07, 0.14, 0.21, 0.28, 0.35, 0.45, 0.55, 0.64, 0.73, 0.82, 0.91, 1]);
   if (few) { // masaüstü suyun altında kalan pikseli atar; telefonda dağların denize inen yüzü su çizgisinde kesilir (adaların eteğini lite-sky.js suya oturtur, kuzeyde deniz yoktur)
-    const all = I.splice(0), made = new Map(), shore = (a, b) => { if (a > b) return shore(b, a); const k = a * 1e4 + b; if (!made.has(k)) { const t = P[a * 3 + 1] / (P[a * 3 + 1] - P[b * 3 + 1]); made.set(k, P.length / 3); P.push(lerp(P[a * 3], P[b * 3], t), 0, lerp(P[a * 3 + 2], P[b * 3 + 2], t)); H.push(H[a * 2], H[a * 2 + 1]); } return made.get(k); };
+    const all = I.splice(0), made = new Map(), mix = (L, n, a, b, t) => { for (let k = 0; k < n; k++) L.push(lerp(L[a * n + k], L[b * n + k], t)); }, shore = (a, b) => { if (a > b) return shore(b, a); const k = a * 1e4 + b; if (!made.has(k)) { const t = P[a * 3 + 1] / (P[a * 3 + 1] - P[b * 3 + 1]); made.set(k, P.length / 3); mix(P, 3, a, b, t); P[P.length - 2] = 0; mix(N, 3, a, b, t); mix(K, 4, a, b, t); } return made.get(k); };
     for (let i = 0; i < all.length; i += 3) {
       const T = all.slice(i, i + 3), O = []; if (T.every(v => P[v * 3 + 2] <= 0)) { I.push(...T); continue; }
       T.forEach((a, k) => { const b = T[(k + 1) % 3], dry = P[a * 3 + 1] > 0; if (dry) O.push(a); if (dry !== P[b * 3 + 1] > 0) O.push(shore(a, b)); }); for (let k = 2; k < O.length; k++) I.push(O[0], O[k - 1], O[k]);
     }
   }
-  const island = (x, z, rx, rz, h, seed, haze) => grid(few ? (rx > 2e3 ? 64 : rx > 200 ? 36 : 18) : 48, few ? (rx > 200 ? 6 : 4) : 9, (u, v) => { // tepeden kıyıya halkalar
-    const a = u * Math.PI * 2, shore = 0.72 + 0.5 * noise2(Math.cos(a) * 1.7 + seed, Math.sin(a) * 1.7 + 5), r = v * shore, px = x + Math.cos(a) * r * rx, pz = z + Math.sin(a) * r * rz, f = 1 - v;
-    return [px, v === 1 ? -6 : h * smooth(0, 0.75, f) * (0.3 + 0.95 * fbm2(px / rx * 2.1 + seed, pz / rz * 1.6 + seed, 3)) + 2, pz];
-  }, haze, Math.max(12, h * 0.25));
-  island(-900, 7600, 5200, 1500, 760, 3, 0.7); island(-5200, 5600, 2300, 1200, 380, 11, 0.68); // Midilli
-  island(-1750, 1500, 620, 380, 105, 21, 0.3); island(-760, 2250, 520, 300, 74, 22, 0.4); island(330, 1750, 330, 210, 48, 23, 0.32); island(1050, 2500, 560, 330, 92, 24, 0.44); island(1900, 1450, 760, 420, 120, 25, 0.34); island(-150, 1080, 105, 70, 17, 26, 0.2); island(760, 1240, 75, 55, 12, 27, 0.22);
+  const island = (x, z, rx, rz, h, seed, haze) => { // tepeden kıyıya halkalar; telefonda yalnız kasabaya bakan yanı ve iki ucu
+    const rows = few ? (rx > 200 ? 6 : 4) : 10, arc = few ? 230 * RAD : TURN, a0 = Math.atan2((-100 - z) / rz, -x / rx) - arc / 2, rim = a => 0.72 + 0.5 * noise2(Math.cos(a) * 1.7 + seed, Math.sin(a) * 1.7 + 5);
+    sheet(few ? (rx > 2e3 ? 44 : rx > 200 ? 26 : 12) : 64, Array.from({ length: rows + 1 }, (_, j) => j / rows), (u, v) => { const a = a0 + arc * u, r = v * rim(a); return [x + Math.cos(a) * r * rx, z + Math.sin(a) * r * rz]; }, (px, pz) => {
+      const X = (px - x) / rx, Z = (pz - z) / rz, f = 1 - Math.hypot(X, Z) / rim(Math.atan2(Z, X)); return h * smooth(0, 0.75, f) * (0.24 + 0.85 * fbm2(px / rx * 2.1 + seed, pz / rz * 1.6 + seed, 3) + 0.4 * (ridge(X * 3 + seed, Z * 2 + seed, 0.8) - 0.3)) + 2;
+    }, rx * 0.03, (v, y) => haze + 0.3 * Math.exp(-y / Math.max(12, h * 0.25)), (j, y) => (j === rows ? -6 : y));
+  };
+  island(-900, 7600, 5200, 1500, 760, 3, 0.62); island(-5200, 5600, 2300, 1200, 380, 11, 0.6); // Midilli
+  island(-1750, 1500, 620, 380, 105, 21, 0.2); island(-760, 2250, 520, 300, 74, 22, 0.28); island(330, 1750, 330, 210, 48, 23, 0.22); island(1050, 2500, 560, 330, 92, 24, 0.32); island(1900, 1450, 760, 420, 120, 25, 0.24); island(-150, 1080, 105, 70, 17, 26, 0.12); island(760, 1240, 75, 55, 12, 27, 0.14);
   // Üçgenler, kasabadan bakılan yöne göre 32 dilime dizilir ve dizin iki kez yazılır: hangi yöne bakılırsa bakılsın görünen dilimler tek parçadır (faceFarLand)
   const cut = Array.from({ length: SLICES }, () => []); for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3]; cut[Math.floor((Math.atan2(P[a + 2] + P[b + 2] + P[c + 2] + 390, P[a] + P[b] + P[c]) / Math.PI / 2 + 1) * SLICES) % SLICES].push(I[i], I[i + 1], I[i + 2]); }
   const at = [0]; I.length = 0; for (let r = 0; r < 2; r++) for (const s of cut) { for (const v of s) I.push(v); at.push(I.length); }
-  const g = new THREE.BufferGeometry(); g.userData.at = at; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aHaze', new THREE.Float32BufferAttribute(H, 2)); g.setIndex(I); g.computeVertexNormals();
+  const g = new THREE.BufferGeometry(); g.userData.at = at; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aLand', new THREE.Uint8BufferAttribute(K, 4, true)); g.setIndex(I);
   return g;
 }
 
