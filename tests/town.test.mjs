@@ -3,7 +3,7 @@ import { buildHeadless, fly } from '../dev/town-headless.mjs';
 import { createStubKit } from '../dev/town-stubkit.js';
 import { createKit } from '../src/world/kit.js';
 import { GATES } from '../src/world/layout.js';
-import { ROADS, ROAD, STAIRS, LINES, LEVEL, layoutStair, roadDist } from '../src/world/town-plan.js';
+import { ROADS, ROAD, STAIRS, LINES, LEVEL, cliffs, layoutStair, roadDist } from '../src/world/town-plan.js';
 import { planHouses } from '../src/world/town-houses.js';
 import { createWalker, findWalks } from '../src/world/town-routes.js';
 const { ground, town } = buildHeadless(createKit), o = {}, c = {};
@@ -97,6 +97,11 @@ test('çizim çarpışmayla örtüşür: bozuk üçgen, havada halka, görünmez
     const g = ground.height(x, z, y + 0.3); if (b.mat === 'step') steps++; if (y - g > pay || (b.mat === 'step' && g - y > pay)) bad.push(`${b.mat} ${x.toFixed(1)},${z.toFixed(1)} çizim ${y.toFixed(2)} zemin ${g.toFixed(2)}`);
   }
   assert.ok(steps > 1000, 'basamak üçgeni ' + steps); assert.deepEqual(bad.slice(0, 12), []);
+});
+test('kot farkı olan her kenarda taş yüz var: döşemenin eteği görünmez', () => {
+  const { batch } = buildHeadless(), F = []; for (const b of batch.bins.values()) if (b.mat === 'stoneWall') for (let i = 0; i < b.i.length; i += 3) F.push([0, 1, 2].map(k => b.p.slice(b.i[i + k] * 3, b.i[i + k] * 3 + 3)));
+  const box = F.map(t => [0, 1, 2].map(k => [Math.min(...t.map(v => v[k])) - 1e-3, Math.max(...t.map(v => v[k])) + 1e-3])), E = cliffs(0.04), low = E.filter(e => e.y - e.yLow < 0.7); assert.ok(low.length > 2, `alçak kenar ${low.length}`);
+  assert.deepEqual(E.filter(e => { const p = [(e.x0 + e.x1) / 2, (e.y + e.yLow) / 2, (e.z0 + e.z1) / 2]; return !box.some(B => p.every((v, k) => v >= B[k][0] && v <= B[k][1])); }).map(e => `${e.x0},${e.z0} ${e.x1},${e.z1}`), []);
 });
 test('yol kaplamasını arazi delmez', () => {
   const { ground: g, batch } = buildHeadless(), bad = [];

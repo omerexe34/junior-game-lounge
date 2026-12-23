@@ -110,17 +110,17 @@ export function covers() {
   }
   return out;
 }
-/** Uçurum kenarları: {x0,z0,x1,z1,y (üst kot), yLow, nx, nz (aşağıya bakan yön)}. Korkuluk ve duvar süsü bundan üretilir. */
-export function cliffs() {
-  const out = [], runs = new Map();
+/** Uçurum kenarları: {x0,z0,x1,z1,y (üst kot), yLow, nx, nz (aşağıya bakan yön)}. Korkuluk ve duvar süsü bundan üretilir. min: kenar sayılan en küçük kot farkı. */
+export function cliffs(min = 0.7) {
+  const out = [], runs = new Map(), doga = (x, z) => cellLevel(x, z) === NATURAL; // iki yanı da doğal olan eğim kenar değildir
   const val = (x, z) => { const l = cellLevel(x, z); return l === NATURAL ? (z > 0 ? naturalY(x, z) : null) : l; };
   const put = (key, a, e) => { const l = runs.get(key); if (l && Math.abs(l.end - a) < 1e-6 && l.e.y === e.y && Math.abs(l.e.yLow - e.yLow) < 0.05) { l.end = a + CELL; return; } const n = { start: a, end: a + CELL, e }; runs.set(key, n); out.push(n); };
   for (let z = SLOPE_Z - 10; z <= 198; z += CELL) for (let x = X0; x < X1; x += CELL) { // z sabit kenarlar
-    const n = val(x + 1, z - 1), s = val(x + 1, z + 1); if (n === null || s === null || Math.abs(n - s) < 0.7) continue;
+    const n = val(x + 1, z - 1), s = val(x + 1, z + 1); if (n === null || s === null || Math.abs(n - s) < min || (doga(x + 1, z - 1) && doga(x + 1, z + 1))) continue;
     put('z' + z, x, { axis: 0, c: z, y: Math.max(n, s), yLow: Math.min(n, s), nx: 0, nz: n > s ? 1 : -1 });
   }
   for (let x = X0 + CELL; x < X1; x += CELL) for (let z = SLOPE_Z - 10; z < 198; z += CELL) {
-    const w = val(x - 1, z + 1), e = val(x + 1, z + 1); if (w === null || e === null || Math.abs(w - e) < 0.7) continue;
+    const w = val(x - 1, z + 1), e = val(x + 1, z + 1); if (w === null || e === null || Math.abs(w - e) < min || (doga(x - 1, z + 1) && doga(x + 1, z + 1))) continue;
     put('x' + x, z, { axis: 1, c: x, y: Math.max(w, e), yLow: Math.min(w, e), nx: w > e ? 1 : -1, nz: 0 });
   }
   return out.map(({ start, end, e }) => (e.axis ? { x0: e.c, x1: e.c, z0: start, z1: end, ...e } : { x0: start, x1: end, z0: e.c, z1: e.c, ...e }));

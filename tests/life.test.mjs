@@ -54,6 +54,7 @@ test('sürücüden ayrılan bisikletin altında kendi lekesi, sürücünün alt�
   assert.deepEqual(seen(off, pose('ride', -10, -10)), [-10, -10]); assert.deepEqual(seen(on, pose('ride', -10, -10)), []);
   assert.deepEqual(seen(off, pose('walk', -10, -14)), [-10, -10, -14, -14]); assert.deepEqual(seen(on, pose('walk', -10, -14)), [-14, -14], 'gölgeli ayarda yalnız uzakta kalan bisiklet');
   assert.deepEqual(seen(off, pose('crash', -10, -14)), [-10, -10, -14, -14]); assert.deepEqual(seen(on, pose('crash', -10, -14)), [-14, -14]); assert.deepEqual(seen(on, pose('walk', -10, -11)), [], 'yan yanayken ikisi de gölge penceresinde');
+  for (const lean of [1.24, -1.24]) { const v = pose('crash', -10, -14); v.player.yaw = 0; v.player.lean = lean; const x = seen(off, v)[2] + 14; assert.ok(x * Math.sign(lean) > 0.3 && Math.abs(x) < 0.6, `devrilen bisikletin lekesi yattığı yanda değil: ${x}`); }
 });
 test('kasabalılar iç içe girmez, bir adım aralıkla konuşur, ayakları kaymaz', () => {
   const W = life.walkers.list, sure = new Map(); let sohbet = 0, kayma = 0, adim = 0; P.vel.set(0, 0, 0); P.speed = 0;

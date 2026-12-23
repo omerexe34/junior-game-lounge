@@ -60,13 +60,12 @@ export function createMasonry({ batch, ground, kit }) {
       for (const [ax, az, bx, bz] of [[X0, Z1, X1, Z1], [X1, Z1, X1, Z0], [X1, Z0, X0, Z0], [X0, Z0, X0, Z1]]) batch.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], 'cobble', renk, [ax, v(az), bx, v(bz), bx, v(bz), ax, v(az)]);
       batch.lit = null;
     }
-    let n = 0; const edges = cliffs(), spans = edges.flatMap(e => parapetSpans(e, openings));
-    for (const e of edges) {
-      const col = STONE[n++ % 4], H = e.y - e.yLow;
-      // Yüz: dışarıdan bakınca soldan sağa
-      const flip = e.axis ? e.nx > 0 : e.nz < 0, A = flip ? [e.x1, e.z1] : [e.x0, e.z0], B = flip ? [e.x0, e.z0] : [e.x1, e.z1];
-      const face = (o, y0, y1, mat, color) => { const ox = e.nx * o, oz = e.nz * o; batch.quad([A[0] + ox, y0, A[1] + oz], [B[0] + ox, y0, B[1] + oz], [B[0] + ox, y1, B[1] + oz], [A[0] + ox, y1, A[1] + oz], mat, color); };
-      face(0, e.yLow - 0.6, e.y, 'stoneWall', col);
+    let n = 0; const edges = cliffs(), spans = edges.flatMap(e => parapetSpans(e, openings)), renk = edges.map(() => STONE[n++ % 4]);
+    // Yüz: dışarıdan bakınca soldan sağa
+    const face = (e, color) => { const flip = e.axis ? e.nx > 0 : e.nz < 0, A = flip ? [e.x1, e.z1] : [e.x0, e.z0], B = flip ? [e.x0, e.z0] : [e.x1, e.z1], y0 = e.yLow - 0.6; batch.quad([A[0], y0, A[1]], [B[0], y0, B[1]], [B[0], e.y, B[1]], [A[0], e.y, A[1]], 'stoneWall', color); };
+    for (const e of cliffs(0.04)) if (e.y - e.yLow < 0.7) face(e, renk[Math.max(0, edges.findIndex(o => o.axis === e.axis && o.c === e.c && o.y === e.y))]); // korkuluksuz alçak basamak (kumsaldan mendireğe): sürdürdüğü duvarın renginde
+    for (const [i, e] of edges.entries()) {
+      const H = e.y - e.yLow; face(e, renk[i]);
       if (H > 3 && e.yLow > 0) { kusak(e, edges, e.y - 0.62, e.y - 0.46, 'marble', '#f3e3c6', true); kusak(e, edges, e.yLow - 0.1, e.yLow + 0.4, 'stoneWall', '#d9c4a0', false); } // kat silmesi ve kaide
     }
     for (const s of spans) parapet(s, spans);
