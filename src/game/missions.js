@@ -170,7 +170,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   function gifts() {
     const n = D.done.tutorial || 0; for (let i = 0; i < n && i < TUTORIAL.length; i++) {
       const slot = TUTORIAL[i].gift; if (!slot || D.done['hediye_' + slot]) continue; D.done['hediye_' + slot] = 1; const it = GIFTS[slot];
-      if (it && !D.owned.some(id => byId[id].slot === slot && byId[id].price >= it.price) && store.gift(it.id)) return say(`${it.name} hediye`, 'Usta gönderdi, güle güle kullan', 'good');
+      if (it && !D.owned.some(id => byId[id].slot === slot && byId[id].price >= it.price) && store.gift(it.id)) return say(`${it.name} hediye`, 'Ustadan sana', 'good');
     }
   }
   function teach(dt, p, moved) {

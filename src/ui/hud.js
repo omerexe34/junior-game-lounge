@@ -51,7 +51,7 @@ export function createHud(ctx) {
   const hintIcon = h('span.hic'), hintText = h('span'), hintBox = h('div.hint', { hidden: true, 'aria-live': 'polite' }, hintIcon, hintText);
   const banners = h('div.banners', { 'aria-live': 'polite' }), topmid = h('div.topmid', null, obj, banners, hintBox), setBusy = toggler(topmid, 'busy'),
     setSwap = toggler(topmid, 'swap');
-  const toasts = h('div.toasts', { 'aria-live': 'polite' });
+  const toasts = h('div.toasts', { 'aria-live': 'polite' }); let aside = 0;
 
   // --- Kombo ve geri sayım ---
   const cAir = h('span.cair'), setAir = writer(cAir), cItems = h('span.citems'), cPts = h('b'), setPts = writer(cPts), cMul = h('span.cmul'),
@@ -79,8 +79,9 @@ export function createHud(ctx) {
     if (!t) return; const key = t + (sub || ''), stay = k => { clearTimeout(k._t); k._t = setTimeout(() => k.remove(), 3200); };
     for (const k of toasts.children) if (k._key === key) { replay(k, 'bump'); stay(k); return; }
     const k = h('div.toast.' + kind, null, h('b', null, t), sub && h('span', null, sub)); k._key = key; toasts.prepend(k); stay(k);
-    while (toasts.children.length > roomForToasts()) toasts.lastChild.remove();
+    fewer();
   }
+  function fewer() { while (toasts.children.length > roomForToasts()) toasts.lastChild.remove(); }
   /**
    * Üstten inen tabela. Hedef kutusunun yerine geçer, sırayla gösterilir; böylece ekran ortasına inmez.
    * Mahalle adı en sona kalır, görevdeyken hiç çıkmaz ve yenisi gelince eskisi beklemeden değişir.
@@ -211,7 +212,7 @@ export function createHud(ctx) {
         if (s.zone && s.zone !== zone0) { zone0 = s.zone; banner({ kind: 'zone', text: s.zone, sub: 'Rakım ' + Math.max(0, Math.round(s.player.y)) + ' m' }); }
         paintPrompt(s); paintHint(s);
       }
-      if (!ctx.touch) { const c = Math.round((s.charge || 0) * 40); setArc(c); setFull(c >= 39); } else veilCombo(!!ctx.hints?.overCombo);
+      if (!ctx.touch) { const c = Math.round((s.charge || 0) * 40); setArc(c); setFull(c >= 39); } else { veilCombo(!!ctx.hints?.overCombo); const a = ctx.hints?.aside || 0; if (a !== aside) { aside = a; toasts.style.right = a ? `calc(${a + 8}px - var(--m))` : ''; fewer(); } }
       mini.draw(s, now); paintObjective(s, now, slow); paintCombo(s, now, slow); nextBanner(now);
     },
   };

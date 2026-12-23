@@ -684,7 +684,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 .pic .disc { width: 42px; left: 78px; top: 14px; }
 .pic .finger { width: 34px; left: 82px; top: 30px; }
 .pic .bike { width: 62px; left: 4px; top: 8px; color: #fff; }
-.pic .step { width: 78px; left: 0; bottom: 0; }
+.pic .step { width: 68px; left: 7px; bottom: 0; }
 .pic .swoosh { width: 74px; left: 0; top: -2px; }
 .tip-yon .disc { left: 43px; }
 .tip-yon .finger { left: 47px; animation: gezin 2s infinite ease-in-out; }

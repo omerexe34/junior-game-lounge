@@ -10,15 +10,16 @@ import { createShowroom } from '../src/ui/showroom.js';
 import { stubWorld, stubGround, stubMap, stubScene } from './ui-stub.js';
 
 const Q = new URLSearchParams(location.search), touch = Q.get('dokun') === '1', LEARNED = { ip_yon: 1, ip_zipla: 1, ip_hareket: 1 };
+const GIFT = e => e.bus.emit('toast', { text: 'Kabuk yarım kask hediye', sub: 'Ustadan sana', kind: 'good' }); // ipucu kartı ekrandayken gelen bildirim
 const items = [{ name: 'Tailwhip' }, { name: '360' }, { name: 'Kuyulu Çıkmaz' }];
 const click = q => document.querySelector('.screen:not([hidden]) ' + q).click();
 
 /** Her görünüm: hud alanlarını ve ekranı kurar. e = { ui, hud, bus, store, missions, P, run } */
 export const VIEWS = {
   title: e => e.ui.open('title'),
-  ilk: e => { for (const k in LEARNED) delete e.store.data.done[k]; },
+  ilk: e => { for (const k in LEARNED) delete e.store.data.done[k]; GIFT(e); },
   ilkklasik: e => { for (const k in LEARNED) delete e.store.data.done[k]; e.set('controls', 'klasik'); e.set('steerBy', 'tus'); },
-  ilksol: e => { for (const k in LEARNED) delete e.store.data.done[k]; e.set('controls', 'klasik'); e.set('hand', 'sol'); },
+  ilksol: e => { for (const k in LEARNED) delete e.store.data.done[k]; e.set('controls', 'klasik'); e.set('hand', 'sol'); GIFT(e); },
   ride: e => { e.bus.emit('ui', {}); Object.assign(e.hud, { charge: 0.6, prompt: { text: 'Dükkâna gir' }, marker: { x: 30, y: 0, z: 0 } }); },
   zone: e => { e.hud.zone = 'Yukarı Mahalle'; e.hud.stuck = true; },
   hint: e => { e.hud.hint = { text: 'Basılı tut, basamağın ucunda bırak', icon: 'jump' }; },

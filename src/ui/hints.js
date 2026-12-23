@@ -25,6 +25,7 @@ const TIPS = [
 const KEY = id => 'ip_' + id;                      // store.data.done içinde; kayıt sıfırlanınca ipuçları da geri gelir
 const MOVES = /^(tailwhip|barspin|superman|tabletop|nohander|cancan|nofoot|xup|onehand|backflip|frontflip)/;
 const PLATE = 112;                                  // px: üst köşelerdeki levhaların (para, harita) alt sınırı
+const TOAST = 170;                                  // px: para levhasının altındaki bildirimin alt sınırı
 const LINGER = 14;                                  // sn: hareket ipucu yerde bu kadar durur, sonra yalnız havada çıkar
 
 /** Üç ipucu: yön, zıpla, hareket. Her biri ilk başarılı kullanımda kaybolur. */
@@ -34,6 +35,7 @@ export function createHints(ctx) {
     return { ...t, el, label, shown: false };
   });
   const el = h('div.tips', { 'aria-hidden': 'true' }, cards.map(c => c.el));
+  const put = (c, x, y, L) => { c.el.style.left = Math.round(x) + 'px'; c.el.style.top = Math.round(y) + 'px'; c.aside = !low && L.w > L.h && x > L.w / 2 && y < L.safe.t + TOAST ? Math.round(L.w - L.safe.r - x) : 0; };
   let turned = 0, waited = 0, hopAt = -1e9, low = false, oneByOne = false; // low: kartlar altta, düğmelerin yanında
 
   const learned = id => !!done()[KEY(id)];
@@ -65,9 +67,9 @@ export function createHints(ctx) {
         const y = low ? L.h - L.safe.b - H - 14 : topOf(pads) - 12 - H;
         if (!low && !own && y < L.safe.t + PLATE) { // üstünde para levhası ya da harita var: düğmelerin iç yanına
           const inner = left ? jump.x + jump.r + 16 : jump.x - jump.r - W - 16;
-          c.el.style.left = Math.round(inner) + 'px'; c.el.style.top = Math.round(clamp(jump.y - H / 2, L.safe.t + PLATE, L.h - L.safe.b - H - 10)) + 'px'; c.el.dataset.to = left ? 'left' : 'right'; continue;
+          put(c, inner, clamp(jump.y - H / 2, L.safe.t + PLATE, L.h - L.safe.b - H - 10), L); c.el.dataset.to = left ? 'left' : 'right'; continue;
         }
-        c.el.style.left = Math.round(x) + 'px'; c.el.style.top = Math.round(y) + 'px'; c.el.dataset.to = !low ? 'down' : left ? 'left' : 'right';
+        put(c, x, y, L); c.el.dataset.to = !low ? 'down' : left ? 'left' : 'right';
         c.el.style.setProperty('--tip', Math.round(cx - x) + 'px');
       }
     },
@@ -84,6 +86,8 @@ export function createHints(ctx) {
     },
     /** Yön kartı kombonun yerinde mi duruyor? */
     get overCombo() { return cards[0].shown && !low; },
+    /** Sağdaki kart bildirimlerin yerine taşıyorsa bildirimler sağ kenardan bu kadar içeride durur (px). */
+    get aside() { let a = 0; for (const c of cards) if (c.shown && c.aside > a) a = c.aside; return a; },
     /** Ekranda kart var mı? */
     get busy() { return cards.some(c => c.shown); },
     /** Ayarlardan yeniden göster. */
