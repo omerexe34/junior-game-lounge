@@ -5,11 +5,11 @@ import { ROOT, Rig, lifeMaterial, root } from './life-rig.js';
 import { CAST, buildPerson } from './life-people.js';
 import { peopleTexture } from './life-pack.js';
 import { createWalkers } from './life-walkers.js';
+import { createPass } from './life-pass.js';
 import { buildCat, createCats, buildDove, buildGull, createGulls } from './life-animals.js';
 import { createFlock, openSpots } from './life-flock.js';
 import { buildVehicles, buildBoats, createTraffic, createBoats } from './life-traffic.js';
 import { createTalk } from './life-talk.js';
-import { createPass } from './life-pass.js';
 /**
  * Kasabanın canlıları: yayalar, kediler, martılar, güvercinler, araçlar, tekneler, laf balonları. Sürüşe karşılık verirler: büyük uçuşta dönüp kollarını kaldırır, inişte alkışlar ve bağırırlar;
  * kediler yana sıçrar, güvercinler hep birden havalanır.
