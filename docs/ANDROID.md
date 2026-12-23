@@ -154,6 +154,9 @@ adb logcat -s JuniorFreeride        # sayfadaki hatalar
 ### Yayından önce gerçek telefonda bakılacaklar
 Bu ortamda telefon ya da emülatör yoktu. Kabuğun kodu Android 7, 10 ve 16'nın kendi sınıflarıyla masaüstünde (Robolectric), sayfa da WebView koşullarında başsız Chromium'da denendi; aşağıdakiler ancak gerçek telefonda görülür.
 
+**Android Studio ile derleme de burada denenemedi.** Google'ın derleme eklentisi (AGP) `dl.google.com` üzerinden iniyor, o adres bu ortama kapalıydı. Gradle betikleri eklentinin taklidiyle çalıştırıldı; `npm run android` da aynı kaynaklardan, aynı bildirim dosyasından APK üretip denetliyor. Yani AAB'yi ilk kez sen derlemiş olacaksın: hata çıkarsa iletiyi olduğu gibi bana yapıştır.
+
+- [ ] Android Studio'da **Generate Signed App Bundle** hatasız bitiyor
 - [ ] İlk açılış: mavi ekrandan oyuna geçerken beyaz ya da siyah parlama yok
 - [ ] Telefon iki yatay yönde de: çentik düğmelerin üstüne gelmiyor
 - [ ] Kenardan kaydırarak geri: sürerken istemeden tetiklenmiyor, menüde çalışıyor
