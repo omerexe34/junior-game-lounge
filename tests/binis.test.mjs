@@ -62,6 +62,11 @@ test('pedal çevrilmezken kollar yere paraleldir, yatarken dıştaki ayak aşağ
   play('viraj', 'marti', 60, ({ A, P, t }) => { const B = A.bike.points; if (t > 0.6 && t < 0.9) assert.ok(P.lean > 0.35 && B.pedalR.y < B.pedalL.y - 0.2, `sola ${P.lean.toFixed(2)}`); if (t > 1.6) assert.ok(P.lean < -0.35 && B.pedalL.y < B.pedalR.y - 0.2, `sağa ${P.lean.toFixed(2)}`); });
   play('merdiven', 'marti', 60, ({ A, P }) => { const B = A.bike.points; if (P.stair.k > 0.98) assert.ok(Math.abs(B.pedalL.y - B.pedalR.y) < 0.06); });
 });
+test('hareket donuk bir duruş değildir: gövde önce toplanır, açılırken taşar, tutarken açılmayı sürdürür, bitince bisikleti yakalar', () => {
+  const run = trick => { const L = []; SCENE.hareket = [SCENE.uçuş[0], P => ({ ...SCENE.uçuş[1](P), trick: P.airborne && P.airTime > 0.1 && P.airTime < 0.85 ? trick : null }), 2]; play('hareket', 'marti', 60, ({ P, rig, J }) => { if (P.airborne) L.push({ at: P.airTime, k: P.trick?.k ?? 0, hip: rig.pos[0].y, open: J.W[0].x - J.W[1].x }); }); delete SCENE.hareket; return L; };
+  const calm = run(null), show = run('nohander'), at = (L, t, k) => L.find(q => q.at >= t)[k], top = show.findIndex(q => q.k >= 1), early = show.filter(q => q.at > 0.1 && q.at < 0.26), peak = Math.max(...show.slice(top, top + 16).map(q => q.open)), after = at(show, show[top].at + 0.3, 'open'), end = Math.max(...show.filter(q => q.k >= 1).slice(-8).map(q => q.open));
+  assert.ok(early.some(q => q.hip < at(calm, q.at, 'hip') - 0.02), 'toplanmıyor'); assert.ok(peak > 1.1 && peak > after + 0.01, `taşma ${peak.toFixed(3)} sonra ${after.toFixed(3)}`); assert.ok(end > after + 0.005, `tutarken ${after.toFixed(3)} → ${end.toFixed(3)}`);
+});
 test('kamera kalkışta, inişte ve merdivende kesilmez: karede eğim en çok bir buçuk derece, sürücüye göre yükseklik en çok 20 cm değişir', () => {
   const dir = new Vector3(), camera = new PerspectiveCamera(58, 844 / 390, 0.1, 100), k = DT * 60; let lands = 0, n = 0;
   [[27.9, -50], [14, 24], [-84, -6], [-86, 102], [72, -82], [64, 66]].forEach(([x, z], i) => {
