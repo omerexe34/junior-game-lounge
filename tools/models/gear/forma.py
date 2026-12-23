@@ -114,11 +114,14 @@ def seyrelt(t, n, kal):
     r = kal[np.searchsorted(kal, t // n)]; return (r * n + t % n)[r.min(1) < r.max(1)]
 
 
+def serit(n, k): j = (np.arange(n - 1)[:, None] * k + np.arange(k - 1)).ravel(); return np.vstack([np.stack([j, j + 1, k + j], 1), np.stack([j + 1, k + j + 1, k + j], 1)])  # n sıra x k köşe (sıranın sonu başıyla aynı yerdedir)
+
+
 def yakaici(H, p, N, dip):
     """Yakanın içi: şeridin (C.band) iç yüzünden tenin altına inen huni. Ten yakanın altında içeri çekilidir (govde.py, boyun); huni olmayınca önden bakınca boynun iki yanında giysinin arkası görünüyordu. Şeride yaslanır ama ayrı parçadır: şeride ya da kumaşa bağlansa sade düzeyde yakanın biçimi bozuluyordu.
-    p, N: şeridin iç yüzünün orta sırası (sonu başıyla aynı) ve normali, dip: şeridin dibindeki sıra. -> V, N, tri, huninin ucunun kumaştaki yeri"""
+    p, N: şeridin iç yüzünün orta sırası ve normali, dip: şeridin dibindeki sıra. -> V, N, tri, huninin ucunun kumaştaki yeri"""
     k, S, p = len(p), C.Surface(H.V, B.tri(H.F)), p + N * .0004; x = dip + B.unit(dip - p) * .025; q, i, c, _ = S.near(x); v = np.vstack([p, q - B.unit(S.carry(S.N, i, c)) * (.017 + .018 * B.smooth(.02, .055, neck(q)))[:, None]])
-    j = np.arange(k - 1); t = np.vstack([np.stack([j, j + 1, k + j], 1), np.stack([j + 1, k + j + 1, k + j], 1)]); n = B.normals(v, t); n[k - 1::k] = n[::k]; g = (n[:k] * N).sum() > 0; return v, n if g else -n, t if g else t[:, ::-1], x
+    t = serit(2, k); n = B.normals(v, t); n[k - 1::k] = n[::k]; g = (n[:k] * N).sum() > 0; return v, n if g else -n, t if g else t[:, ::-1], x
 
 
 def finish(H, name, X, v, F, w, tubes, vs, F0):
@@ -141,7 +144,9 @@ def finish(H, name, X, v, F, w, tubes, vs, F0):
     p.add((v2, n2, T2), 'cloth', w=q('w'), uv=uv, flex=q('fl')[:, 0], alt={k: (q(('S', k)), B.unit(q(('N', k)))) for k in SH}); N = lo; src = np.zeros(len(A['X']), int); src[old] = np.arange(len(old)); src = src[:len(X)]
     for L in C.loops(F):
         if v[L][:, 1].mean() > 1.3 and abs(v[L][:, 0].mean()) < .1:  # yaka: fitilli şerit
-            a, b, t, u, (wl,) = C.band(v, N, F, L, (H.V, B.tri(H.F)), .017, .0014, .0030, att=(w,)); wl = wl / wl.sum(1, keepdims=True); d_, i_ = C.cKDTree(v[L]).query(a, k=6); k_ = 1 / np.maximum(d_, 2e-3); D = ((vs[L] - v[L])[i_] * k_[..., None]).sum(1) / k_.sum(1)[:, None]; p.add((a, b, t), 'cloth', w=wl, uv=np.stack([.004 + u[:, 0] * OLCEK, RIB[0] + (RIB[1] - RIB[0]) * u[:, 1]], 1), alt=edge(a, b, wl, a + D, b))
+            a, b, _, u, (wl,) = C.band(v, N, F, L, (H.V, B.tri(H.F)), .017, .0014, .0030, att=(w,)); k = 97; e = B.unit(a[:k] - a[k:2 * k]); a, b, u, wl = np.vstack([a[:k] - b[:k] * .0045 + e * .0015, a]), np.vstack([B.unit(b[:k] + e), b]), np.vstack([u[:k], u]), np.vstack([wl[:k], wl])  # ilk sıra kumaşın altına girer: şeridin dibinde aralık kalmaz
+            wl = wl / wl.sum(1, keepdims=True); d_, i_ = C.cKDTree(v[L]).query(a, k=6); k_ = 1 / np.maximum(d_, 2e-3); D = ((vs[L] - v[L])[i_] * k_[..., None]).sum(1) / k_.sum(1)[:, None]; u = np.stack([.004 + u[:, 0] * OLCEK, RIB[0] + (RIB[1] - RIB[0]) * u[:, 1]], 1); p.add((a, b, serit(12, k)), 'cloth', 1, w=wl, uv=u, alt=edge(a, b, wl, a + D, b))
+            q = (np.array([0, 1, 5, 7, 11])[:, None] * k + np.arange(0, k, 4)).ravel(); p.add((a[q], b[q], serit(5, k // 4 + 1)), 'cloth', 4, w=wl[q], uv=u[q], alt=edge(a[q], b[q], wl[q], (a + D)[q], b[q]))  # uzak düzeylerde az köşeli düzgün eşi: ayrıntılı şerit sadeleşince eğri büğrü kalıyordu
             r = np.arange(-291, -194, 2) + len(a); c, n, t, x = yakaici(H, a[r], b[r], a[r + 194]); m = len(r); i_ = np.r_[L[C.cKDTree(v[L]).query(c[:m])[1]], C.cKDTree(v).query(x)[1]]; wl = np.vstack([wl[r], w[i_[m:]]]); p.add((c, n, t), 'cloth', w=wl, uv=uv[src[i_]], alt=edge(c, n, wl, np.vstack([c[:m] + D[r], c[m:]]), n))  # köşelerin yarısı yeter
         elif name == 'kisa' and abs(v[L][:, 0].mean()) > .15: a, b, t, i = astar(v, N, F, F0, L, X); a2, b2 = astar(vs, los, F, F0, L, X)[:2]; l_, c_, _ = tubes[0 if v[L][:, 0].mean() > 0 else 1].to(X[i]); p.add((a, b, t), 'cloth', w=w[i], uv=ASTAR[:2] + np.stack([np.clip(l_ / .27, 0, 1), np.abs(c_) / np.pi], 1) * ASTAR[2:], alt=edge(a, b, w[i], a2, b2))
         else:
