@@ -38,7 +38,7 @@ const BUDGET = { high: [230000, 100000, 8500], mid: [100000, 31500, 8500], low: 
 test('bütün bisiklet tek çizim, üçgen bütçesi aşılmaz, kalite düştükçe hafifler', () => {
   for (const { id } of bikes) for (const [brakes, tires] of [['br_tel', 'ti_std'], ['br_pro', 'ti_dh']]) {
     const at = {}; for (const level in BUDGET) for (const game of [false, true]) {
-      const b = createBike({ bike: id, brakes, tires }, { quality: { level }, game }), g = b.group.children[0].geometry, dark = g.index.count / 3 - b.tris; at[level + game] = b.tris; assert.equal(b.group.children.length, 1);
+      const b = createBike({ bike: id, brakes, tires }, { quality: { level }, game }), g = b.group.children[0].geometry, dark = (g.index.count - g.userData.dark) / 3; at[level + game] = b.tris; assert.equal(b.group.children.length, 1);
       assert.ok(b.tris <= BUDGET[level][+game] && dark <= (game ? BUDGET[level][2] : 0), `${id} ${level} ${game} ${b.tris} gölge ${dark}`); assert.ok(g.attributes.position.count < 65536 || !game || level === 'high', id + ' köşe sayısı'); b.dispose();
     }
     assert.ok(at.lowtrue < at.midtrue * 0.6 && at.midtrue < at.hightrue * 0.5, `${id} ${JSON.stringify(at)}`); const far = createBike({ bike: id, brakes, tires }, { lod: 1 }); assert.ok(far.tris <= 11000, id + ' lod1 ' + far.tris); far.dispose();

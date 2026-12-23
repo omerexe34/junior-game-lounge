@@ -39,11 +39,15 @@ function* wheel(R, o) {
 }
 
 export const assemble = (...a) => finish(assembleSteps(...a));
-/** Aynısı, üreteç olarak (core/slice.js): parça parça kurar, arada durabilir. */
-export function* assembleSteps(item, { brake, tire }, level, { shadow = 0, flex = true } = {}) {
+/**
+ * Aynısı, üreteç olarak (core/slice.js): parça parça kurar, arada durabilir. shadow: gölge haritasına çizilen sade kopyanın düzeyi.
+ * far: o kopyanın parçaları uzaktan bakışta ekrana da çizilir (geometry.userData.far). Dizin sırası: ayrıntılı parçalar | tekerler | sade boru, kablo, zincir | sade parçalar | yalnız gölge;
+ * yakın = ilk iki öbek, uzak = 2-4. öbekler: tekerler ortaktır, geçişte yazı ve teller kıpırdamaz.
+ */
+export function* assembleSteps(item, { brake, tire }, level, { shadow = 0, flex = true, far = false } = {}) {
   const o = makeSpec(item), kit = KIT[item.id] || KIT.marti, F = pack(item.id), P = { fork: pack('forks'), shock: pack('shocks'), cock: pack('cockpit'), drive: pack('drive'), brake: pack('brakes') }, b = new Builder(F.mats), ids = b.id, S = sideMap(o), stop = BRAKE[brake.style] || BRAKE.mech;
   const fm = P.fork.meta[o.forkId] || {}, side = { uv: S.frame }, FM = forkMatrix(o), inFork = m => FM.clone().multiply(m), top = o.a2c + o.head, T = V(), rotorR = Math.max(brake.rotor, NATIVE_ROTOR), rf = o.fork.hub - 0.0165, rr = o.hub - 0.0165;
-  const L = (a, b, c, d) => [a, b, c, d][level], soup = (fn, opt) => { const s = new Soup(); fn(s); b.soup(s, opt); };
+  const soup = (fn, opt) => { const s = new Soup(); fn(s); b.soup(s, opt); };
 
   // --- Sele: borunun ekseni kadrodan gelir, sele o eksene oturur (sürücünün oturduğu nokta da budur)
   const fm0 = { post: { r: 0.0157, top: [0, o.seat[0] - 0.12, o.seat[1] + 0.03], dir: [0, 0.97, -0.243] }, shock: { body: 'P6', pig: 0 }, caliper: 0.3, caliperBone: 'frame', ...F.meta }, post = fm0.post, tilt = kit.tilt, ct = Math.cos(tilt), st = Math.sin(tilt), H = 0.045, k = (o.seat[0] - H * ct - post.top[1]) / post.dir[1], clampP = [post.top[1] + post.dir[1] * k, post.top[2] + post.dir[2] * k]; o.seat = [clampP[0] + H * ct, clampP[1] - H * st];
@@ -81,24 +85,28 @@ export function* assembleSteps(item, { brake, tire }, level, { shadow = 0, flex 
   }
   const R = yield* parts(level); yield;
 
-  // --- Düz borular: iç borular, gidon borusu, gidon, sele borusu
-  const seal = fm.sealTop ?? o.a2c - 0.2, y0 = seal - o.geo.travelF / o.up[0] * 0.25 - 0.02, y1 = o.dual ? top + (fm.legTop ?? 0.028) : o.a2c - 0.012, n = L(40, 26, 14, 8);
-  soup(s => { s.mat = ids.stanchion; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, n); s.mat = ids.ano; s.rod([0, o.a2c + 0.004, 0], [0, stemY + 0.002, 0], 0.0152, 0.0152, L(28, 18, 10, 6)); if (!o.dual && stemY - top > 0.009) { s.mat = ids.ano; s.lathe([[0, 0]], 1); } }, { m: FM, bone: BONE.steer });
-  soup(s => { s.mat = ids.bar; const Fr = frames(BC.pts, L(72, 44, 26, 14), { ref: [0, 1, 0] }), w = BC.w; tube(s, null, t => { const x = Math.abs(t * 2 - 1) * w; return 0.0111 + (0.0175 - 0.0111) * (1 - smooth(0.034, 0.125, x)); }, { F: Fr, sides: L(22, 14, 9, 6), caps: true }); }, { m: FM, bone: BONE.steer });
-  soup(s => {
-    const D = V(...post.dir), T0 = V(...post.top), up = T0.clone().addScaledVector(D, k), q = p => [p.x, p.y, p.z], sides = L(28, 18, 10, 6); s.mat = ids.post;
-    if (o.dropper) { const c = T0.clone().addScaledVector(D, Math.min(0.075, k * 0.4)); s.rod(q(T0.clone().addScaledVector(D, -0.03)), q(c), post.r, post.r, sides); s.mat = ids.stanchion; s.rod(q(c), q(up), post.r - 0.0026, post.r - 0.0026, sides); if (P.cock.has('collar')) b.part(P.cock, 'collar', level, { m: basis(V(1, 0, 0), D, V().crossVectors(V(1, 0, 0), D), c), bone: BONE.frame }); }
-    else s.rod(q(T0.clone().addScaledVector(D, -0.03)), q(up), post.r, post.r, sides);
-  }, { bone: BONE.frame }); yield;
+  // --- Düz borular (iç borular, gidon borusu, gidon, sele borusu), kablolar ve zincir
+  const seal = fm.sealTop ?? o.a2c - 0.2, y0 = seal - o.geo.travelF / o.up[0] * 0.25 - 0.02, y1 = o.dual ? top + (fm.legTop ?? 0.028) : o.a2c - 0.012, lm = P.cock.meta[stop.lever] || {}, chain = flex ? new ChainPath(o) : null;
+  function* lines(lv) {
+    const L = (a, b, c, d) => [a, b, c, d][lv], n = L(40, 26, 14, 8);
+    soup(s => { s.mat = ids.stanchion; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, n); s.mat = ids.ano; s.rod([0, o.a2c + 0.004, 0], [0, stemY + 0.002, 0], 0.0152, 0.0152, L(28, 18, 10, 6)); if (!o.dual && stemY - top > 0.009) { s.mat = ids.ano; s.lathe([[0, 0]], 1); } }, { m: FM, bone: BONE.steer });
+    soup(s => { s.mat = ids.bar; const Fr = frames(BC.pts, L(72, 44, 26, 14), { ref: [0, 1, 0] }), w = BC.w; tube(s, null, t => { const x = Math.abs(t * 2 - 1) * w; return 0.0111 + (0.0175 - 0.0111) * (1 - smooth(0.034, 0.125, x)); }, { F: Fr, sides: L(22, 14, 9, 6), caps: true }); }, { m: FM, bone: BONE.steer });
+    soup(s => {
+      const D = V(...post.dir), T0 = V(...post.top), up = T0.clone().addScaledVector(D, k), q = p => [p.x, p.y, p.z], sides = L(28, 18, 10, 6); s.mat = ids.post;
+      if (o.dropper) { const c = T0.clone().addScaledVector(D, Math.min(0.075, k * 0.4)); s.rod(q(T0.clone().addScaledVector(D, -0.03)), q(c), post.r, post.r, sides); s.mat = ids.stanchion; s.rod(q(c), q(up), post.r - 0.0026, post.r - 0.0026, sides); if (P.cock.has('collar')) b.part(P.cock, 'collar', lv, { m: basis(V(1, 0, 0), D, V().crossVectors(V(1, 0, 0), D), c), bone: BONE.frame }); }
+      else s.rod(q(T0.clone().addScaledVector(D, -0.03)), q(up), post.r, post.r, sides);
+    }, { bone: BONE.frame }); yield;
+    if (chain) { hoses(b, o, { F, R, FM, BC, lm, brake, level: lv, L, ids, seal, fm, mech: kit.mech }); yield; b.soup(chainSoup(chain.N, lv, ids), { bone: FLEX.chain }); yield; }
+  }
+  yield* lines(level); const from = b.ni;
   // --- Tekerler (gölge kopyası istenmeyen düzey 2 düşük ayarın vitrinidir: teller kalın)
   const tyre = function* (name, Rw, axle, bone, seed) { b.soup(yield* wheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, level, bold: level === 2 && !shadow, ids, seed: seed * Math.PI / 4 }), { m: at(0, ...axle), bone }); yield; };
   yield* tyre('hubF_' + (o.fork.hub > 0.052 ? 110 : 100), o.R, o.axleF, BONE.wheelF, 1); yield* tyre(kit.hubR, o.Rr, o.axleR, BONE.wheelR, 4);
-  // --- Kablolar ve zincir
-  let chain = null; const lm = P.cock.meta[stop.lever] || {}; if (flex) { hoses(b, o, { F, R, FM, BC, lm, brake, level, L, ids, seal, fm, mech: kit.mech }); yield; chain = new ChainPath(o); b.soup(chainSoup(chain.N, level, ids), { bone: FLEX.chain }); yield; }
-  if (shadow) { b.shadow(); yield* parts(shadow); soup(s => { s.mat = 0; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, 4); tube(s, null, () => 0.013, { F: frames(BC.pts, 8), sides: 4 }); }, { m: FM, bone: BONE.steer }); for (const [Rw, a, bone] of [[o.R, o.axleF, BONE.wheelF], [o.Rr, o.axleR, BONE.wheelR]]) soup(s => { s.mat = 0; s.lathe([[-0.02, Rw - 0.05, -0.7, -0.7], [-0.028, Rw - 0.03, -1, 0], [0, Rw, 0, 1], [0.028, Rw - 0.03, 1, 0], [0.02, Rw - 0.05, 0.7, -0.7], [-0.02, Rw - 0.05, 0, -1]], 20); }, { m: at(0, ...a), bone }); }
+  const main = b.ni; let end = main; if (far) yield* lines(shadow);
+  if (shadow) { b.shadow(); yield* parts(shadow); end = b.ni; soup(s => { s.mat = 0; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, 4); tube(s, null, () => 0.013, { F: frames(BC.pts, 8), sides: 4 }); }, { m: FM, bone: BONE.steer }); for (const [Rw, a, bone] of [[o.R, o.axleF, BONE.wheelF], [o.Rr, o.axleR, BONE.wheelR]]) soup(s => { s.mat = 0; s.lathe([[-0.02, Rw - 0.05, -0.7, -0.7], [-0.028, Rw - 0.03, -1, 0], [0, Rw, 0, 1], [0.028, Rw - 0.03, 1, 0], [0.02, Rw - 0.05, 0.7, -0.7], [-0.02, Rw - 0.05, 0, -1]], 20); }, { m: at(0, ...a), bone }); }
 
   // --- Durağan ölçüler: sürücünün tuttuğu noktalar, kol mafsalları
-  const geometry = yield* b.pour();
+  const geometry = yield* b.pour(), G = geometry.userData; G.dark = G.main; if (far) { G.main = main; G.far = [from, end - from]; geometry.setDrawRange(0, main); }
   const g = gripPoint(BC, 0.068).applyMatrix4(FM), pv = V(...(lm.pivot || [0.01, 0, 0.03])).applyMatrix4(R.C).applyMatrix4(FM), an = V(...(lm.axis || [0, 1, 0])).transformDirection(R.C).transformDirection(FM), pull = lm.pull ?? 0.28;
   return {
     o, geometry, mats: b.mats, chain, forkLen: seal, pedal: { x: R.face + 0.055, top: PEDAL.top }, shock: o.fs ? shockLay(o, fm0.shock, P.shock.meta) : null, lever: { pL: pv, pR: pv.clone().setX(-pv.x), aL: an, aR: V(an.x, -an.y, -an.z), pull },

@@ -26,17 +26,18 @@ export class ChainPath {
   }
 }
 
-/** Baklalar: konum bakla yerelinde (z boyuna, −/+ yarım adım), bakla sırası uv.x'te. level: 0-1 ayrı levhalar, 2 tek gövde, 3 sade kutu. */
+/** Baklalar: konum bakla yerelinde (z boyuna, −/+ yarım adım), bakla sırası uv.x'te. level: 0-1 ayrı levhalar, 2 sade kutu, 3 iki baklaya bir kutu (uzaktan boğumlar seçilmez, zincirin köşesi ise en pahalısıdır). */
 export function chainSoup(N, level, ids) {
   const s = new Soup(), h = PITCH / 2, plate = (x0, x1, r, waist, i) => { // iki uçta yuvarlak, belden ince levha
     const n = level === 0 ? 6 : 3, P = []; for (const e of [1, -1]) for (let k = 0; k <= n; k++) { const a = (k / n - 0.5) * Math.PI; P.push([Math.sin(a) * r * e, e * (h + Math.cos(a) * r)]); } if (waist) { P.splice(n + 1, 0, [r * waist, 0]); P.push([-r * waist, 0]); } // P: [y, z]
     for (const [x, d] of [[x1, 1], [x0, -1]]) { const c = s.v(x, 0, 0, d, 0, 0, 1, i), k = P.map(p => s.v(x, p[0], p[1], d, 0, 0, 1, i)); for (let j = 0; j < k.length; j++) { const g = (j + 1) % k.length; if (d > 0) s.tri(c, k[g], k[j]); else s.tri(c, k[j], k[g]); } }
     if (level < 2) for (let j = 0; j < P.length; j++) { const a = P[j], b = P[(j + 1) % P.length], ny = b[1] - a[1], nz = a[0] - b[0], l = Math.hypot(ny, nz) || 1, sgn = (a[0] + b[0]) * ny + (a[1] + b[1]) * nz >= 0 ? 1 : -1, n1 = [0, sgn * ny / l, sgn * nz / l]; s.face(s.v(x0, a[0], a[1], ...n1, 0.8, i), s.v(x0, b[0], b[1], ...n1, 0.8, i), s.v(x1, b[0], b[1], ...n1, 0.8, i), s.v(x1, a[0], a[1], ...n1, 0.8, i)); }
   };
-  for (let i = 0; i < N; i++) {
-    const u = (i + 0.5) / 65535 * 256, out = i % 2 === 0, x = out ? 0.0032 : 0.0021; s.mat = ids.chain; s.ao = out ? 1 : 0.62;
+  const hop = level > 2 ? 2 : 1, H = h * hop;
+  for (let i = 0; i < N; i += hop) {
+    const u = (i + 0.5) / 65535 * 256, out = i % 2 === 0, x = out ? 0.0032 : 0.0021; s.mat = ids.chain; s.ao = hop > 1 ? 0.8 : out ? 1 : 0.62;
     if (level < 2) for (const e of [1, -1]) plate(e > 0 ? x - 0.0010 : -x, e > 0 ? x : -x + 0.0010, 0.0041, 0.62, u);
-    else { const r = 0.0040, q = [[r * 0.75, -h - r * 0.6], [r * 0.75, h + r * 0.6], [-r * 0.75, h + r * 0.6], [-r * 0.75, -h - r * 0.6]]; for (const e of [1, -1]) { const k = q.map(p => s.v(e * x, p[0], p[1], e, 0, 0, 1, u)); if (e > 0) s.quad(k[0], k[1], k[2], k[3]); else s.quad(k[3], k[2], k[1], k[0]); } for (const e of [1, -1]) s.face(s.v(-x, e * r * 0.75, -h, 0, e, 0, 0.7, u), s.v(-x, e * r * 0.75, h, 0, e, 0, 0.7, u), s.v(x, e * r * 0.75, h, 0, e, 0, 0.7, u), s.v(x, e * r * 0.75, -h, 0, e, 0, 0.7, u)); }
+    else { const r = 0.0040, q = [[r * 0.75, -H - r * 0.6], [r * 0.75, H + r * 0.6], [-r * 0.75, H + r * 0.6], [-r * 0.75, -H - r * 0.6]]; for (const e of [1, -1]) { const k = q.map(p => s.v(e * x, p[0], p[1], e, 0, 0, 1, u)); if (e > 0) s.quad(k[0], k[1], k[2], k[3]); else s.quad(k[3], k[2], k[1], k[0]); } for (const e of [1, -1]) s.face(s.v(-x, e * r * 0.75, -H, 0, e, 0, 0.7, u), s.v(-x, e * r * 0.75, H, 0, e, 0, 0.7, u), s.v(x, e * r * 0.75, H, 0, e, 0, 0.7, u), s.v(x, e * r * 0.75, -H, 0, e, 0, 0.7, u)); }
     if (level < 2) { s.mat = ids.steel; s.ao = 0.75; const n = level === 0 ? 8 : 5; for (let j = 0; j < n; j++) { const a = j / n * TAU, b = (j + 1) / n * TAU, P = (w, q) => s.v(w, Math.sin(q) * 0.0038, -h + Math.cos(q) * 0.0038, 0, Math.sin(q), Math.cos(q), 1, u); s.face(P(-0.0022, a), P(-0.0022, b), P(0.0022, b), P(0.0022, a)); }
       if (level === 0) for (const e of [1, -1]) { const c = s.v(e * 0.0037, 0, -h, e, 0, 0, 1, u), k = Array.from({ length: 6 }, (_, j) => s.v(e * 0.0036, Math.sin(j / 6 * TAU) * 0.0017, -h + Math.cos(j / 6 * TAU) * 0.0017, e, 0, 0, 1, u)); for (let j = 0; j < 6; j++) e > 0 ? s.tri(c, k[(j + 1) % 6], k[j]) : s.tri(c, k[j], k[(j + 1) % 6]); } }
   }
