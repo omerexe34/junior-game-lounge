@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, damp, wrap } from '../core/math.js';
 import { byId } from '../data/catalog.js';
 import { createBike } from '../models/bike.js';
+import { createHeadlamp } from '../models/headlamp.js';
 import { createRider } from '../models/rider.js';
 
 /**
@@ -9,7 +10,7 @@ import { createRider } from '../models/rider.js';
  * vf: araç çerçevesi (docs/MIMARI.md). crashView: kazada kameranın izleyeceği sahte oyuncu durumu.
  */
 export function createAvatar({ scene, ground, quality, player: P, loadout, cam, fx, isDemo }) {
-  const vf = new THREE.Group(), bike = createBike(loadout, { quality, game: true }), rider = createRider(loadout, { quality, game: true });
+  const vf = new THREE.Group(), bike = createBike(loadout, { quality, game: true }), rider = createRider(loadout, { quality, game: true }), lamps = createHeadlamp(bike);
   vf.add(bike.group, rider.group); scene.add(vf);
   const rp = { dt: 0, mode: 'ride', bike, walk: P.walk }, bp = { dt: 0 }, low = new THREE.Vector3(), head = new THREE.Vector3(), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
   const rag = new THREE.Vector3(), ragP = new THREE.Vector3(), ragV = new THREE.Vector3();
@@ -31,7 +32,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   }
 
   const A = {
-    vf, bike, rider, crashView, settled: 0, endCrash, startCrash,
+    vf, bike, rider, lamps, crashView, settled: 0, endCrash, startCrash,
     dress(l) { worn = l; bike.apply(l); rider.apply(l); },
     /** Aynısı, karelere yayılarak (core/slice.js). */
     *dressing(l) { yield* bike.dressing(l); yield* rider.dressing(l); worn = l; },

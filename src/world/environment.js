@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { clamp, fbm2, lerp, noise2, sat, smooth } from '../core/math.js';
 import { BOUNDS } from './layout.js';
 import { GLSL_HORIZON, SHARED, dataTexture, phonePath } from './materials.js';
+import { AT, put4 } from './lite-glsl.js';
 import { createPhoneLight } from './lite-light.js';
 import { createEnvBaker, createPhoneSky, viewCone } from './lite-sky.js';
 import { coolTiles, pickTiles } from './lod-tiles.js';
@@ -13,8 +14,8 @@ import { createSunMaps } from './sun.js';
 const RAD = Math.PI / 180, DEFAULT_HOUR = 17.2, SECONDS_PER_HOUR = 300, SHADOW_HALF = 36, FAR_HALF = 290;
 // Güneş yüksekliğine (derece) göre renk anahtarları: [açı, tepe, orta, ufuk, güneş yanı, ışık rengi, ışık gücü, gök dolgusu, yer dolgusu, dolgu gücü, parıltı, deniz ışığı, bulut aydınlık, bulut gölge]
 const KEYS = [
-  [-18, '#0a1530', '#13233f', '#22385a', '#22385a', '#a9c2f0', 0.95, '#6f8dc4', '#46506a', 0.86, 0.0, 0.10, '#3a4c6c', '#17243c'],
-  [-9, '#13244c', '#24406b', '#46587d', '#7a5a70', '#a9c2f0', 0.7, '#7490c2', '#4c5470', 0.84, 0.5, 0.15, '#56637f', '#24304c'],
+  [-18, '#0c1938', '#172b4c', '#294268', '#294268', '#a9c2f0', 1.45, '#7896ce', '#4e5976', 1.2, 0.0, 0.10, '#3a4c6c', '#17243c'],
+  [-9, '#152853', '#284674', '#4a5d84', '#7c5c74', '#a9c2f0', 1.05, '#7996c9', '#525b78', 1.08, 0.5, 0.15, '#56637f', '#24304c'],
   [-5, '#22407a', '#46679a', '#8f86a0', '#e07a52', '#ff8a4a', 0.0, '#7c92bf', '#5e5a68', 0.75, 0.85, 0.28, '#d98d7c', '#4d5476'],
   [-1, '#2f5697', '#6d8bb4', '#d8a898', '#ff8b4a', '#ff7a3a', 0.35, '#94a5c9', '#8a7468', 0.85, 0.95, 0.5, '#ffb08a', '#7b7690'],
   [4, '#2e5da6', '#7d9fc6', '#f2bd8c', '#ff9c4a', '#ff9348', 2.3, '#93add6', '#b08a66', 0.92, 0.95, 0.74, '#ffd2a2', '#9c93a4'],
@@ -258,6 +259,11 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
     drawSun(view) { const p = view?.player?.pos || view?.camera?.position; if (p) maps?.step(p); },
     /** Sokak lambaları [{x,y,z}] (kit.lamps): gece zeminde ışık havuzu ve lamba çevresinde hale. Dünya kurulduktan sonra bir kez çağrılır. */
     setLamps(list) { const old = S.uLamps.value; S.uLamps.value = lampMap(list); old?.dispose(); if (halo) { root.remove(halo); halo.geometry.dispose(); halo.material.dispose(); } root.add(halo = lampHalos(list, U)); halo.visible = night > 0.02; },
+    /** Bisiklet farı: at dünya noktası, dir birim yön, power 0 ise kapalı. Dünya, eşya ve canlılar bununla aydınlanır (lite-glsl.js GLSL_BEAM). */
+    setBeam(at, dir, power) {
+      const w = power * night; S.uBeam.value.w = w > 0.01 ? w : 0; if (w > 0.01) { S.uBeam.value.set(at.x, at.y, at.z, w); S.uBeamD.value.copy(dir); }
+      const B = S.uBeam.value, D = S.uBeamD.value; put4(AT.beam, B.x, B.y, B.z, B.w); put4(AT.beamD, D.x, D.y, D.z, 0);
+    },
     /** Bir noktadaki lamba ışığı: out.xyz lambaya doğru birim yön, out.w güç 0..1 (gündüz 0). Oyuncunun ağları bununla aydınlanır (models/lamp-light.js). */
     lampAt(x, y, z, out) {
       out.set(0, 1, 0, 0); const t = S.uLamps.value?.image, b = S.uHeightBox.value; if (night < 0.01 || !t || t.width < 2) return out;

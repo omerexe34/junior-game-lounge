@@ -20,8 +20,9 @@ export const AT = {
   lift: 30, //   gölge okuması için yüzeyden öteleme (m): x yakın, y dünya haritası
   riderOn: 31,
   box: 32, //   xy yükseklik dokusunun köşesi, zw ölçeği (uHeight ve uLamps)
+  beam: 33, beamD: 34, // bisiklet farının yeri (dünya) ve gücü (0: kapalı), yönü
 };
-export const PK_ROWS = 33;
+export const PK_ROWS = 35;
 export const PK = new Float32Array(PK_ROWS * 4);
 /** Bir satırı yazar. */
 export function put4(i, x, y, z, w) { const k = i * 4; PK[k] = x; PK[k + 1] = y; PK[k + 2] = z; if (w !== undefined) PK[k + 3] = w; }
@@ -79,10 +80,23 @@ vec3 pkOut( vec3 c ) { c = min( sqrt( max( c, 0. ) ), 1.2327 ); return c * ( 1.0
 /** pkOut'un işlemcideki karşılığı (denemeler ve hazır renkler için). */
 export const pkOut = c => { const s = Math.min(Math.sqrt(Math.max(c, 0)), 1.2327); return s * (1.0461 + s * (0.2423 - 0.3605 * s)); };
 
-/** Sokak lambalarının sıcak ışık havuzu (gece). xz: dünya, y: yükseklik. Dönen, ışığa eklenir. */
+/**
+ * Bisiklet farı (yalnız gece, models/headlamp.js açar). p: dünya noktası, at: farın yeri ve gücü, dir: yönü. Dönen, ışığa eklenir.
+ * Gerçek bisiklet farı gibi yolu yakından uzağa eşit aydınlatır: yüzeyin eğimi sorulmaz, uzaklıkla ağır ağır söner.
+ */
+export const GLSL_BEAM = /* glsl */`
+vec3 bikeBeam( highp vec3 p, highp vec4 at, highp vec3 dir ) {
+  highp vec3 v = p - at.xyz; highp float f = dot( v, dir ), r = length( v - dir * f ) / ( .7 + max( f, 0. ) * .78 );
+  float m = 1. - min( r, 1. ), c = 1. - min( r * 2.3, 1. ); m = ( m * m * .62 + c * c * ( 3. - 2. * c ) * .55 ) * smoothstep( - .3, 1.5, f ); // geniş yaygın ışık ve parlak orta
+  return vec3( 1.08, 1., .86 ) * ( at.w * m / ( 1. + f * f * .0032 ) );
+}`;
+
+/** Gece ışığı: sokak lambalarının sıcak havuzu ve bisikletin farı. xz: dünya, y: yükseklik. Dönen, ışığa eklenir. */
 export const GLSL_LAMP = /* glsl */`
 uniform sampler2D uLamps;
+${GLSL_BEAM}
 vec3 pkLamp( highp vec3 p, float up ) {
   vec4 l = textureLod( uLamps, ( p.xz - uPk[ ${AT.box} ].xy ) * uPk[ ${AT.box} ].zw, 0. ); float h = l.g * 200. - p.y;
-  return vec3( 2.3, 1.22, .46 ) * ( l.r * uPk[ ${AT.sun} ].w * smoothstep( 9.5, 2., h ) * smoothstep( -1.6, .2, h ) * ( .4 + .6 * max( up, 0. ) ) );
+  vec3 c = vec3( 2.3, 1.22, .46 ) * ( l.r * uPk[ ${AT.sun} ].w * smoothstep( 9.5, 2., h ) * smoothstep( -1.6, .2, h ) * ( .4 + .6 * max( up, 0. ) ) );
+  return uPk[ ${AT.beam} ].w > 0. ? c + bikeBeam( p, uPk[ ${AT.beam} ], uPk[ ${AT.beamD} ].xyz ) : c;
 }`;

@@ -207,7 +207,7 @@ async function boot() {
     hud.mode = P.mode; hud.speed = Math.abs(P.speed) * 3.6; hud.grounded = P.grounded; hud.airborne = !!P.airborne; hud.airTime = P.airborne ? P.airTime : 0; hud.combo = tricks.combo; hud.live = tricks.liveText(); hud.money = store.data.money; hud.level = store.data.level; hud.xpK = store.xpK?.() ?? 0; hud.zone = zone; hud.prompt = playing && P.mode !== 'crash' ? missions.prompt(P) : null;
     hud.objective = missions.hud(); hud.way = guide.way(); hud.blips = missions.blips(); hud.charge = P.charge; hud.camYaw = cam.yaw; hud.manual = P.manual; hud.canDismount = P.mode === 'walk' || (P.grounded && Math.abs(P.speed) < 3.5); hud.marker = marker; hud.fps = pacer.fps; hud.trial = trial; hud.hint = assist.hint; hud.stuck = P.stuck;
     hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); audio.update(dt, { player: P, view, paused });
-    if (asleep && (stale += dt) < 1) return; stale = 0; lampOn(world.env, P.pos, camera); renderer.render(scene, camera); lampOff();
+    if (asleep && (stale += dt) < 1) return; stale = 0; lampOn(world.env, P.pos, camera); avatar.lamps.update(world.env); renderer.render(scene, camera); lampOff();
   }
   /** Dükkân odası başlıkta, menüde ve dururken azar azar kurulur; erken girilirse kalan iş karelere yayılır, o sırada son kare ekranda kalır ve menü çalışır. */
   function roomWork(ms) {

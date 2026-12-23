@@ -37,7 +37,7 @@ const geoCache = new Map(); // NPC bisikletleri aynı ağı paylaşır
  */
 export function createBike(loadout, { lod = 0, quality = null, planted = false, game = false, shade = game ? 3 : 0, lazy = false } = {}) {
   const group = new THREE.Group(); group.name = 'bisiklet'; const V = () => new THREE.Vector3();
-  const points = { gripL: V(), gripR: V(), pedalL: V(), pedalR: V(), seat: V(), bb: V(), head: V(), axleF: V(), axleR: V(), barDir: new THREE.Vector3(-1, 0, 0), pedalAngle: 0, quat: new THREE.Quaternion() };
+  const points = { gripL: V(), gripR: V(), pedalL: V(), pedalR: V(), seat: V(), bb: V(), head: V(), axleF: V(), axleR: V(), lamp: V(), tail: V(), barDir: new THREE.Vector3(-1, 0, 0), pedalAngle: 0, quat: new THREE.Quaternion() };
   const bones = Array.from({ length: BONES }, () => new THREE.Matrix4()), B = bones, link = makeLinkState(), chassis = new THREE.Matrix4(), tmpA = [0, 0], tmpB = [0, 0], jA = [0, 0], jB = [0, 0];
   const level = lod ? 3 : (LEVEL[quality?.level] || LEVEL.high)[game ? 1 : 0], palette = new Palette(64), flex = lod ? null : { uChain: { value: new Float32Array(32) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() } };
   let o = null, A = null, key = '', mesh = null, livery = null, artKey = '', rolled = 0; const last = {}, owned = [];
@@ -92,7 +92,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     const U = mesh.material.userData.bone; for (let i = 0; i < BONES; i++) putBone(U, i, B[i]);
     if (s !== last && s.dt) { const w = last.wheelR || 0, d = Math.abs(w - rolled); rolled = w; mesh.material.uniforms2.uSpin.value = sat((d * 12 - 0.2) * 2.5); } // karede çeyrek dilimden hızlı dönen lastiğin dişleri birbirine karışır
     points.gripL.copy(rest.gripL).applyMatrix4(front); points.gripR.copy(rest.gripR).applyMatrix4(front); points.barDir.subVectors(points.gripR, points.gripL).normalize();
-    points.seat.copy(rest.seat).applyMatrix4(frame); points.bb.copy(rest.bb).applyMatrix4(frame); points.head.copy(rest.head).applyMatrix4(chassis); points.axleF.set(0, tmpA[0], tmpA[1]).applyMatrix4(front); points.axleR.set(0, rear[0], rear[1]).applyMatrix4(frame); points.quat.setFromRotationMatrix(frame);
+    points.seat.copy(rest.seat).applyMatrix4(frame); points.bb.copy(rest.bb).applyMatrix4(frame); points.head.copy(rest.head).applyMatrix4(chassis); points.axleF.set(0, tmpA[0], tmpA[1]).applyMatrix4(front); points.axleR.set(0, rear[0], rear[1]).applyMatrix4(frame); points.lamp.copy(rest.lamp).applyMatrix4(front); points.tail.copy(rest.tail).applyMatrix4(frame); points.quat.setFromRotationMatrix(frame);
   }
   if (!lazy) apply(loadout);
   return { group, points, bones, update, apply, dressing, get spec() { return o; }, get tris() { return A.geometry.userData.main / 3; }, dispose() { clear(); livery?.dispose(); palette.texture.dispose(); group.removeFromParent(); } };

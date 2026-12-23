@@ -211,23 +211,24 @@ export function createFxMaterial(uniforms, leafMap = null, swarm = null) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }), sh = MAT.SHARED, world = !!(MAT.GLSL_HORIZON && sh); m.name = leafMap ? 'kitYaprak' : 'kitFx';
   if (leafMap) { m.map = leafMap; m.alphaTest = 0.42; m.side = THREE.DoubleSide; } if (world) m.defines = { ...m.defines, JF_WORLD: '' };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, uniforms, swarm, world ? { uHorizon: sh.uHorizon, uGlow: sh.uGlow, uGlowK: sh.uGlowK, uSunFlat: sh.uSunFlat, uLamps: sh.uLamps, uHeightBox: sh.uHeightBox, uNight: sh.uNight } : {});
+    Object.assign(s.uniforms, uniforms, swarm, world ? { uHorizon: sh.uHorizon, uGlow: sh.uGlow, uGlowK: sh.uGlowK, uSunFlat: sh.uSunFlat, uLamps: sh.uLamps, uHeightBox: sh.uHeightBox, uNight: sh.uNight, uBeam: sh.uBeam, uBeamD: sh.uBeamD } : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${swarm ? '' : 'attribute vec4 aFx; '}varying vec4 vFx; varying vec3 vJfW; uniform float uKitTime;`)
       .replace('#include <color_vertex>', swarm ? 'vFx = swFx; vColor = vec4(mix(swRgb, swRgb * swTint, swFx.y), 1.0);' : 'vFx = aFx; vColor = vec4(color.rgb * color.rgb, 1.0);')
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vJfW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.vertexShader = swarm ? swarmVertex(s.vertexShader, !!leafMap, false) : s.vertexShader.replace('#include <begin_vertex>', SWAY);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFx; varying vec3 vJfW; uniform float uKitGlow;\n' + (world ? MAT.GLSL_HORIZON + 'uniform sampler2D uLamps; uniform vec4 uHeightBox; uniform float uNight;\n' : ''))
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFx; varying vec3 vJfW; uniform float uKitGlow;\n' + (world ? MAT.GLSL_HORIZON + MAT.GLSL_BEAM_IN + 'uniform sampler2D uLamps; uniform vec4 uHeightBox; uniform float uNight;\n' : ''))
       .replace('#include <roughnessmap_fragment>', leafMap ? 'float roughnessFactor = 0.8;' : 'float roughnessFactor = mix(0.95, 0.12, vFx.x);')
       .replace('#include <emissivemap_fragment>', `{ float kl = dot(vColor.rgb, vec3(0.3, 0.6, 0.1)); totalEmissiveRadiance += mix(vColor.rgb, vec3(1.7, 0.74, 0.22) * kl, 0.88) * vFx.z * uKitGlow; } // içeriden vuran ampul sarısı` + (world ? `
       if (uNight > 0.01) { // sokak lambasının sıcak havuzu eşyaya ve yaprağa da düşer (bkz. materials.js)
         vec4 kq = texture2D(uLamps, (vJfW.xz - uHeightBox.xy) * uHeightBox.zw); float kh = kq.g * 200.0 - vJfW.y;
         totalEmissiveRadiance += diffuseColor.rgb * vec3(2.0, 1.08, 0.42) * kq.r * uNight * smoothstep(9.5, 2.0, kh) * smoothstep(-1.6, 0.2, kh) * 0.75;
+        if (uBeam.w > 0.0) totalEmissiveRadiance += diffuseColor.rgb * bikeBeam(vJfW, uBeam, uBeamD);
       }` : ''));
     if (leafMap) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal *= faceDirection;')
       .replace('#include <map_fragment>', `#include <map_fragment>
   { vec2 kpx = vMapUv * vec2(textureSize(map, 0)), kdx = dFdx(kpx), kdy = dFdy(kpx); diffuseColor.a = min(1.0, diffuseColor.a * (1.0 + max(0.0, 0.5 * log2(max(dot(kdx, kdx), dot(kdy, kdy)))) * 0.28)); }`);
   };
-  m.customProgramCacheKey = () => 'kitFx3' + (leafMap ? 'L' : '') + (swarm ? 'S' : '') + (world ? 'W' : ''); return m;
+  m.customProgramCacheKey = () => 'kitFx4' + (leafMap ? 'L' : '') + (swarm ? 'S' : '') + (world ? 'W' : ''); return m;
 }
 /** Sürünün gölge geçişi: salınan bez ve yaprak kendi gölgesinden ayrılmasın. */
 export function createFxDepth(uniforms, leafMap, swarm) {

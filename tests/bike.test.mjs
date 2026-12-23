@@ -4,6 +4,7 @@ import { Vector3 } from 'three';
 import { ITEMS } from '../src/data/catalog.js';
 import { BONE, PITCH, makeSpec, makeLinkState, solveLink } from '../src/models/bike-spec.js';
 import { createBike } from '../src/models/bike.js';
+import { createHeadlamp } from '../src/models/headlamp.js';
 import { assemble, barCurve, forkMatrix } from '../src/models/bike-build.js';
 import { SCALE } from '../src/models/builder.js';
 import { ChainPath } from '../src/models/flex.js';
@@ -93,4 +94,13 @@ test('fizik sıkışması: teker yerde kalır, kuşanım değişimi çalışır'
   const b = createBike({ bike: 'marti' }, { quality: { level: 'low' }, game: true });
   for (const i of bikes) { b.apply({ bike: i.id }); b.update({ ...REST, compF: 0.5, compR: 0.5 }); const o = b.spec; assert.ok(Math.abs(b.points.axleF.y - o.R - 0.5 * o.geo.travelF) < 0.006, i.id + ' ön ' + b.points.axleF.y); assert.ok(Math.abs(b.points.axleR.y - o.Rr - 0.5 * Math.max(o.geo.travelR, 0.07)) < 0.006, i.id + ' arka'); assert.equal(b.group.children.length, 1); }
   const t = performance.now(); for (let k = 0; k < 2000; k++) b.update({ dt: 0.016, crank: k * 0.1, steer: Math.sin(k), compR: 0.5 + 0.5 * Math.sin(k * 0.3), compF: 0.3 }); const ms = (performance.now() - t) / 2000; if (process.env.SHOW) console.log('kare başı güncelleme ms', ms.toFixed(3)); assert.ok(ms < 1); b.dispose();
+});
+test('gece lambaları: her bisiklette far gidonda, arka lamba sele borusunda; far öne ve hafif aşağı bakar, gündüz kapalıdır', () => {
+  for (const { id } of bikes) {
+    const b = createBike({ bike: id }, { quality: { level: 'mid' }, game: true }), lamps = createHeadlamp(b), beam = { at: new Vector3(), dir: new Vector3(), power: -1 }, env = { nightFactor: 0, setBeam(a, d, w) { beam.at.copy(a); beam.dir.copy(d); beam.power = w; } };
+    b.group.position.set(10, 2, -5); b.group.rotation.y = Math.PI / 2; b.update({ dt: 0.016, steer: 0 }); lamps.update(env); assert.equal(beam.power, 0); assert.equal(lamps.far.visible, false);
+    env.nightFactor = 1; lamps.update(env); const { at, dir } = beam, P = b.points; assert.ok(beam.power > 1 && lamps.far.visible && lamps.tail.visible, id);
+    assert.ok(Math.abs(at.y - 2 - P.gripL.y) < 0.12 && Math.hypot(at.x - 10 - P.gripL.z, at.z + 5) < 0.2, `${id} far ${at.toArray()} elcik ${P.gripL.toArray()}`); assert.ok(dir.x > 0.98 && Math.abs(dir.z) < 1e-6 && dir.y < -0.05 && dir.y > -0.25, `${id} yön ${dir.toArray()}`);
+    assert.ok(P.tail.y < P.seat.y - 0.05 && P.tail.y > P.seat.y - 0.14 && P.tail.z < 0, `${id} arka ${P.tail.toArray()} sele ${P.seat.toArray()}`); b.update({ dt: 0.016, steer: 0.5 }); lamps.update(env); assert.ok(Math.abs(beam.dir.z) > 0.3, id + ': far gidonla döner'); lamps.dispose(); b.dispose();
+  }
 });

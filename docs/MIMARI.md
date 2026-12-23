@@ -124,6 +124,8 @@ Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve a
 ## Gece
 `environment.js` `setLamps` sokak lambalarını kuşbakışı bir dokuya yazar (R güç, G yükseklik). Dünya, kit ve canlılar bunu kendi okur. Sürücü ve bisiklet için harita işlemcide bir kez okunur (`env.lampAt`), yön ve güç `models/lamp-light.js` ile malzemeye verilir; güç yalnız dünya çizilirken açıktır, dükkân odası lambasız kalır.
 
+Hava kararınca bisikletin lambaları kendiliğinden yanar (`models/headlamp.js`): gidonda beyaz far, sele borusunda kırmızı arka lamba. Farın ışığı `env.setBeam(yer, yön, güç)` ile bütün malzemelere gider (`lite-glsl.js` `GLSL_BEAM`: geniş yaygın koni ve parlak orta; telefonda `uPk`, hazır malzemelerde `SHARED.uBeam`). Yalnız gece dalında hesaplanır, gündüz piksel maliyeti yoktur.
+
 ## Kolay sürüş (`game/assist*.js`, `game/guide*.js`)
 `assist.filter(girdi, dt)` oyuncunun girdisini fizik okumadan düzeltir: iniş açısı, denge, hıza göre dönüş, transfer yönü, tek düğmeli hareket seçimi. Düzey: `kolay` (varsayılan), `normal`, `pro`. `guide` hedefe giden yolu yere boyalı oklarla çizer. Ölçü: `dev/feel-olcum.mjs` (robot sürücüler: acemi, özensiz, usta).
 

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makeLeafCard, makeMacro, makeTexture, makeWater, releaseFields } from './textures.js';
 import { patchLite } from './lite-chunks.js';
+import { GLSL_BEAM } from './lite-glsl.js';
 import { uberLite } from './lite-uber.js';
 import { buildTextures } from './tex-set.js';
 import workerCode from './tex-worker.js?isci';
@@ -16,6 +17,7 @@ export const SHARED = {
   uTime: { value: 0 }, uNight: { value: 0 }, uMacro: { value: null }, uWater: { value: null },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunFlat: { value: new THREE.Vector2(0, 1) }, uHorizon: { value: new THREE.Color('#dfe6df') }, uGlow: { value: new THREE.Color('#ffe2ad') }, uGlowK: { value: 0 },
   uLite: { value: 1 }, uHeight: { value: null }, uLamps: { value: null }, uHeightBox: { value: new THREE.Vector4(0, 0, 1, 1) },
+  uBeam: { value: new THREE.Vector4(0, 0, 0, 0) }, uBeamD: { value: new THREE.Vector3(0, 0, 1) }, // bisiklet farı (lite-glsl.js GLSL_BEAM)
   uGround: { value: null }, uGroundBox: { value: new THREE.Vector4(0, 0, 1, 1) }, // yalnız telefonda: 1 m'lik zemin haritası (lite-ground.js)
 };
 
@@ -25,6 +27,9 @@ uniform vec3 uHorizon, uGlow; uniform vec2 uSunFlat; uniform float uGlowK;
 float glowAt( vec3 d ) { float m = dot( d.xz / max( length( d.xz ), 1e-4 ), uSunFlat ) * .5 + .5; m *= m; return m * m * m * uGlowK; }
 vec3 horizonColor( vec3 d ) { return mix( uHorizon, uGlow, glowAt( d ) ); }
 `;
+
+/** Bisiklet farı: SHARED.uBeam ve uBeamD ile birlikte kullanılır. */
+export const GLSL_BEAM_IN = 'uniform highp vec4 uBeam; uniform highp vec3 uBeamD;' + GLSL_BEAM + '\n';
 
 let chunksReady = false, phone = null; // phone: 'low' | 'mid' ise telefon yolu (bkz. lite-chunks.js), değilse masaüstü
 const PHONE_PATH = !/[?&]gpu=0/.test(globalThis.location?.search || ''); // ?gpu=0: kıyas için masaüstü yolu
@@ -103,7 +108,7 @@ const FRAG_PARS = `#ifdef JF_UBER
   precision highp sampler2DArray; flat varying float vJfL; varying vec2 vJfUv; uniform sampler2DArray uLA, uLN; uniform vec4 uLayP[ JF_UBER ], uLayQ[ JF_UBER ]; vec4 jfP0;
 #endif
 vec4 jfU; varying vec3 vJfW; uniform sampler2D uMacro, uLamps, uHeight; uniform float uNight, uLite; uniform vec4 uJf, uHeightBox; float jfRough = 1.;
-${GLSL_HORIZON}
+${GLSL_BEAM_IN}${GLSL_HORIZON}
 #ifdef JF_UBER
   vec4 jfLay( sampler2DArray t, vec2 q, vec2 a, vec2 b ) { return textureGrad( t, vec3( q, vJfL ), a, b ); }
 #endif
@@ -206,6 +211,7 @@ export function worldMaterial(mat, o = {}) {
       if ( uNight > .01 ) { // sokak lambalarının altındaki sıcak ışık havuzu (bkz. env.setLamps)
         vec4 l = texture2D( uLamps, ( vJfW.xz - uHeightBox.xy ) * uHeightBox.zw ); float h = l.g * 200. - vJfW.y;
         totalEmissiveRadiance += diffuseColor.rgb * vec3( 2.3, 1.22, .46 ) * l.r * uNight * smoothstep( 9.5, 2., h ) * smoothstep( -1.6, .2, h ) * ( .4 + .6 * max( dot( normal, viewMatrix[ 1 ].xyz ), 0. ) );
+        if ( uBeam.w > 0. ) totalEmissiveRadiance += diffuseColor.rgb * bikeBeam( vJfW, uBeam, uBeamD );
       }
       #ifdef JF_GLASS
         { float r = texture2D( uMacro, ( vJfW.xz * .6 + vJfW.y * vec2( .9, .5 ) ) * .035 ).a; totalEmissiveRadiance += vec3( 1., .62, .27 ) * smoothstep( .5, .62, r ) * uNight * 1.1; }
@@ -216,7 +222,7 @@ export function worldMaterial(mat, o = {}) {
   return mat;
 }
 
-const LITE_PARS = `vec4 jfU; varying vec3 vJfW; uniform sampler2D uMacro, uLamps; uniform float uNight; uniform vec4 uJf, uHeightBox;\nvoid main() {`;
+const LITE_PARS = `vec4 jfU; varying vec3 vJfW; uniform sampler2D uMacro, uLamps; uniform float uNight; uniform vec4 uJf, uHeightBox;\n${GLSL_BEAM_IN}void main() {`;
 /** Aynı kaplamanın telefon sürümü: en çok iki ek okuma (ton değişimi, gece lambası); ışık lite-chunks.js'ten gelir. */
 function worldLite(mat, o) {
   const D = mat.defines = { ...mat.defines, JF_WORLD: '' }; if (o.sway) D.JF_SWAY = ''; if (o.leaf) D.JF_LEAF = ''; if (o.glass) D.JF_GLASS = ''; if (o.glow) D.JF_GLOW = ''; if (o.var !== 0 && phone === 'mid') D.JF_VAR = '';
@@ -245,6 +251,7 @@ function worldLite(mat, o) {
       if ( uNight > .01 ) {
         vec4 l = texture2D( uLamps, ( vJfW.xz - uHeightBox.xy ) * uHeightBox.zw ); float h = l.g * 200. - vJfW.y;
         totalEmissiveRadiance += diffuseColor.rgb * vec3( 2.3, 1.22, .46 ) * l.r * uNight * smoothstep( 9.5, 2., h ) * smoothstep( -1.6, .2, h ) * ( .4 + .6 * max( dot( normal, viewMatrix[ 1 ].xyz ), 0. ) );
+        if ( uBeam.w > 0. ) totalEmissiveRadiance += diffuseColor.rgb * bikeBeam( vJfW, uBeam, uBeamD );
         #ifdef JF_GLASS
           { float r = texture2D( uMacro, ( vJfW.xz * .6 + vJfW.y * vec2( .9, .5 ) ) * .035 ).a; totalEmissiveRadiance += vec3( 1., .62, .27 ) * smoothstep( .5, .62, r ) * uNight * 1.1; }
         #endif

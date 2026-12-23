@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Sculpt, newBuf, appendBuf, toFxGeometry } from './kit-mesh.js';
 import { clusterIndex } from '../core/cluster.js';
-import { SHARED, GLSL_HORIZON } from './materials.js';
+import { SHARED, GLSL_BEAM_IN, GLSL_HORIZON } from './materials.js';
 /**
  * Canlıların ortak iskeleti: yüzlerce kemik tek SkinnedMesh'te toplanır (kaç canlı olursa olsun 1 çizim çağrısı).
  * Kemikler THREE.Bone değildir; matrisler doğrudan dokuya yazılır. Dinlenme pozunda her kemiğin dönüşü birimdir.
@@ -83,14 +83,15 @@ export class Rig {
   }
 }
 
-/** Gece sokak lambasının sıcak ışığı köşede hesaplanır: haritanın eğimi lambanın yönünü, düşüş eğrisi uzaklığını verir (environment.js lampMap ve lampAt ile aynı). */
+/** Gece ışığı köşede hesaplanır. Sokak lambası: haritanın eğimi lambanın yönünü, düşüş eğrisi uzaklığını verir (environment.js lampMap ve lampAt ile aynı). Bisiklet farı: lite-glsl.js. */
 const LAMP_VERTEX = `  if (uNight > .01) {
+    if (uBeam.w > 0.) vLamp += bikeBeam(vJfW, uBeam, uBeamD) * (.25 + .75 * max(dot(normalize(objectNormal), normalize(uBeam.xyz - vJfW)), 0.));
     vec2 lq = (vJfW.xz - uHeightBox.xy) * uHeightBox.zw, le = 1.7 * uHeightBox.zw; vec4 l0 = textureLod(uLamps, lq, 0.);
     if (l0.r > .004) {
       float lh = l0.g * 200. - vJfW.y, lf = 12.5 * (.5 + sin(asin(clamp(1. - 2.17 * l0.r, -1., 1.)) / 3.));
       vec2 lg = vec2(textureLod(uLamps, lq + vec2(le.x, 0.), 0.).r - textureLod(uLamps, lq - vec2(le.x, 0.), 0.).r, textureLod(uLamps, lq + vec2(0., le.y), 0.).r - textureLod(uLamps, lq - vec2(0., le.y), 0.).r);
       vec3 ld = normalize(vec3(lg / max(length(lg), 1e-4) * lf, lh).xzy);
-      vLamp = vec3(2., 1.08, .42) * (l0.r * uNight * smoothstep(9.5, 2., lh) * smoothstep(-1.6, .2, lh) * (.2 + .8 * max(dot(normalize(objectNormal), ld) * .72 + .28, 0.)));
+      vLamp += vec3(2., 1.08, .42) * (l0.r * uNight * smoothstep(9.5, 2., lh) * smoothstep(-1.6, .2, lh) * (.2 + .8 * max(dot(normalize(objectNormal), ld) * .72 + .28, 0.)));
     }
   }`;
 
@@ -98,8 +99,8 @@ const LAMP_VERTEX = `  if (uNight > .01) {
 export function lifeMaterial(map = null) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map }); m.name = 'canli'; m.defines = { ...m.defines, JF_WORLD: '' };
   m.onBeforeCompile = s => {
-    for (const k of ['uHorizon', 'uGlow', 'uGlowK', 'uSunFlat', 'uNight', 'uLamps', 'uHeightBox']) s.uniforms[k] = SHARED[k];
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aFx; varying vec4 vFx; varying vec3 vJfW, vLamp; uniform highp sampler2D uLamps; uniform highp vec4 uHeightBox; uniform float uNight;`)
+    for (const k of ['uHorizon', 'uGlow', 'uGlowK', 'uSunFlat', 'uNight', 'uLamps', 'uHeightBox', 'uBeam', 'uBeamD']) s.uniforms[k] = SHARED[k];
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aFx; varying vec4 vFx; varying vec3 vJfW, vLamp; uniform highp sampler2D uLamps; uniform highp vec4 uHeightBox; uniform float uNight; ${GLSL_BEAM_IN}`)
       .replace('#include <color_vertex>', 'vFx = aFx; vColor = vec4(color.rgb * color.rgb * (1.0 + 7.0 * aFx.w), 1.0);').replace('#include <project_vertex>', `#include <project_vertex>
   vJfW = (modelMatrix * vec4(transformed, 1.0)).xyz; vLamp = vec3(0.);
 ${LAMP_VERTEX}`)
@@ -110,7 +111,7 @@ ${LAMP_VERTEX}`)
       .replace('#include <map_fragment>', '#ifdef USE_MAP\n  diffuseColor.rgb *= mix(vec3(1.0), texture2D(map, vMapUv).rgb, vFx.y);\n#endif')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.95, 0.14, vFx.x);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vFx.z * (0.1 + 1.6 * uNight) + diffuseColor.rgb * vLamp;');
   };
-  m.customProgramCacheKey = () => 'canli4'; return m;
+  m.customProgramCacheKey = () => 'canli5'; return m;
 }
 
 // ---- kemik matematiği: Float32Array içinde sütun öncelikli 4x4. Girdiler dizilerden okunur: işleve verilen her ondalık sayı çöp üretirdi.
