@@ -52,12 +52,12 @@ function solidNode(bins, layers, wrap, R, range) {
 }
 
 /** Şerit parçasının ızgarası; batch.surface'a verilen dizinlerden çıkarılır: { full: satırdaki köşe, rows, cols: uzakta kalan sütunlar }. Izgara değilse null. */
-export function gridOf(near, far) {
+function gridOf(near, far) {
   const v0 = near[0], full = near[1] - v0; let top = 0; for (const v of near) if (v > top) top = v; const rows = (top - v0 + 1) / full; if (!(full > 1) || !Number.isInteger(rows) || near.length !== (rows - 1) * (full - 1) * 6 || !far.length) return null;
   const cols = [far[0] - v0]; for (let o = 0; o < far.length && far[o] - v0 === cols[cols.length - 1]; o += 6) cols.push(far[o + 5] - v0); return cols[cols.length - 1] === full - 1 ? { v0, full, rows, cols } : null;
 }
 /** Izgaranın seyrek hâli: yüzey asıl satırların en çok up üstünde, down altında, side yanında kalır. bare: etek sütunları da atılır. */
-export function thin(P, g, { up, down, side, bare }) {
+function thin(P, g, { up, down, side, bare }) {
   const { v0, full, rows } = g, skirted = g.cols.length > 3, cols = bare ? [g.cols[skirted ? 1 : 0], g.cols[g.cols.length - (skirted ? 2 : 1)]] : g.cols, out = [], y = (r, c, k) => P[(v0 + r * full + c) * 3 + k];
   const fits = (a, b) => { for (let i = a + 1; i < b; i++) for (let q = 0; q < cols.length; q++) { const c = cols[q], t = (i - a) / (b - a), d = y(a, c, 1) + (y(b, c, 1) - y(a, c, 1)) * t - y(i, c, 1), hem = skirted && !bare && (q === 0 || q === cols.length - 1); if (d > (hem ? 0.25 : up) || (!hem && d < -down) || Math.hypot(y(a, c, 0) + (y(b, c, 0) - y(a, c, 0)) * t - y(i, c, 0), y(a, c, 2) + (y(b, c, 2) - y(a, c, 2)) * t - y(i, c, 2)) > side) return false; } return true; };
   for (let a = 0; a < rows - 1;) { let b = a + 1; while (b + 1 < rows && b - a < 48 && fits(a, b + 1)) b++; const p = v0 + a * full, q = v0 + b * full; for (let k = 0; k + 1 < cols.length; k++) out.push(p + cols[k], q + cols[k], q + cols[k + 1], p + cols[k], q + cols[k + 1], p + cols[k + 1]); a = b; } return out;
@@ -111,7 +111,7 @@ function join(pack) {
 function tangents(P, N, U, I) { let lo = Infinity, hi = -1; for (const v of I) { if (v < lo) lo = v; if (v > hi) hi = v; } if (hi >= 0) writeTangents(P.subarray(lo * 3, hi * 3 + 3), N.subarray(lo * 4, hi * 4 + 4), U.subarray(lo * 2, hi * 2 + 2), I.map(v => v - lo)); }
 
 /** Köşe normaline göre teğet çatısının başlangıç ekseni; gölgelendiricideki jfT0 ile aynı kural. n: birim normal, ny: tampondaki (yuvarlanmış) y. */
-export function tangentBase(nx, ny, nz, raw, out) {
+function tangentBase(nx, ny, nz, raw, out) {
   if (Math.abs(raw) > 0.9) { out[0] = 1 - nx * nx; out[1] = -nx * ny; out[2] = -nx * nz; } else { out[0] = nz; out[1] = 0; out[2] = -nx; }
   const l = Math.hypot(out[0], out[1], out[2]) || 1; out[0] /= l; out[1] /= l; out[2] /= l; return out;
 }
@@ -119,7 +119,7 @@ export function tangentBase(nx, ny, nz, raw, out) {
  * Dokunun yüzeydeki yönünü köşe normalinin boş baytına yazar: |w| teğetin açısı (1..127 → 0..360°), işareti ayna.
  * P konum, N normal (i8x4), U uv, I dizin.
  */
-export function writeTangents(P, N, U, I) {
+function writeTangents(P, N, U, I) {
   const n = P.length / 3, T = new Float32Array(n * 3), B = new Float32Array(n * 3), t0 = [0, 0, 0];
   for (let i = 0; i < I.length; i += 3) {
     const a = I[i], b = I[i + 1], c = I[i + 2], ux = U[b * 2] - U[a * 2], uy = U[b * 2 + 1] - U[a * 2 + 1], vx = U[c * 2] - U[a * 2], vy = U[c * 2 + 1] - U[a * 2 + 1], det = ux * vy - vx * uy; if (Math.abs(det) < 1e-12) continue;
@@ -140,7 +140,7 @@ export function writeTangents(P, N, U, I) {
  * Kaya: masaüstünde üç yönden kaplanır (piksel başına altı okuma). Burada her üçgen baskın düzleminden bir kez kaplanır; düzlemi farklı
  * komşular köşe paylaşmaz. b: Batch kutusu (p, n, u, c, i, far dizileri), yerinde değişir.
  */
-export function flatWrap(b) {
+function flatWrap(b) {
   const { p, n, c } = b, map = new Map(), P = [], N = [], C = [], U = [];
   const turn = I => {
     for (let t = 0; t < I.length; t += 3) {
