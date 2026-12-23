@@ -1,7 +1,8 @@
 /**
  * Sürücü birleştirici: derili paket parçalarını (tools/models/gear) kuşanıma göre iki ağda toplar: kumaş (forma + pantolon atlası) ve takım (ten, kask, koruma, ayakkabı).
  * Köşe düzeni (28 bayt): position i16x4 (±SCALE m), normal i16x2, aMix u8x4 (malzeme, gölge, dalga, -), uv u16x2, skinIndex u8x4, skinWeight u8x4.
- * Kumaş ağında ayrıca ayakta duruş biçimi: aDur i16x4 (konum farkı, ±DUR m), aDurN i8x4 (normal).
+ * Kumaş ağında ayrıca ayakta duruş biçimi: aDur i16x4 (konum farkı, ±DUR m), aDurN i8x4 (normal). Kumaşın teğeti (kırışık haritasının yatay ekseni) boş duran
+ * iki yere yazılır: aMix.w ve position.w, sekizyüzlü iki sayı; position.w'nin eksi işareti uv'nin aynalı olduğunu söyler. Telefonun kumaşı (lite-model.js) okur.
  */
 import { BufferAttribute, BufferGeometry, Sphere, Vector3 } from 'three';
 import { finish } from '../core/slice.js';
@@ -37,10 +38,23 @@ export class SoftBuilder {
       for (let k = 0; k < g.nv; k += CHUNK) { const e = Math.min(g.nv, k + CHUNK); this.write(out, q, map, at, k, e, v); if ((since += e - k) >= CHUNK) { since = 0; yield; } }
       for (let k = 0; k < g.idx.length; k++) I[i++] = v + g.idx[k]; v += g.nv;
     }
+    if (morph) yield* tangents(out, I);
     const geo = new BufferGeometry(), at = (n, a, s, norm) => geo.setAttribute(n, new BufferAttribute(a, s, norm)); at('position', P, 4, true); at('normal', N, 2, true); at('aMix', M, 4, false); at('uv', T, 2, true); at('skinIndex', B, 4, false); at('skinWeight', W, 4, true); if (morph) { at('aDur', D, 4, true); at('aDurN', E, 4, true); } geo.setIndex(new BufferAttribute(I, 1));
     geo.boundingSphere = new Sphere(new Vector3(0, 0.95, 0), 1.5); geo.userData.main = this.dark < 0 ? ni : this.dark; geo.setDrawRange(0, geo.userData.main); return geo;
   }
   geometry() { return finish(this.pour()); }
 }
 const sift = ({ idx, nv, u16, o, s }, keep) => { const at = new Uint8Array(nv), out = []; for (let k = 0; k < nv; k++) at[k] = keep(o[0] + u16[k * 12] * s, o[1] + u16[k * 12 + 1] * s, o[2] + u16[k * 12 + 2] * s) ? 1 : 0; for (let k = 0; k < idx.length; k += 3) if (at[idx[k]] | at[idx[k + 1]] | at[idx[k + 2]]) out.push(idx[k], idx[k + 1], idx[k + 2]); return out; };
+/** Köşe teğetleri: üçgenlerin uv yönlerinin ortalaması, normale dik. */
+function* tangents({ P, N, T: U, M }, I) {
+  const n = N.length / 2, A = new Float32Array(n * 4), oct = (x, y, z) => { const l = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; x /= l; y /= l; return z >= 0 ? [x, y] : [(1 - Math.abs(y)) * (x < 0 ? -1 : 1), (1 - Math.abs(x)) * (y < 0 ? -1 : 1)]; };
+  for (let i = 0; i < I.length; i += 3) {
+    const [a, b, c] = [I[i], I[i + 1], I[i + 2]], u1 = U[b * 2] - U[a * 2], v1 = U[b * 2 + 1] - U[a * 2 + 1], u2 = U[c * 2] - U[a * 2], v2 = U[c * 2 + 1] - U[a * 2 + 1], d = Math.sign(u1 * v2 - u2 * v1), k = v2 * d, m = v1 * d;
+    for (const v of [a, b, c]) { for (let j = 0; j < 3; j++) A[v * 4 + j] += (P[b * 4 + j] - P[a * 4 + j]) * k - (P[c * 4 + j] - P[a * 4 + j]) * m; A[v * 4 + 3] += d; } if (i % 6000 === 5997) yield;
+  }
+  for (let v = 0; v < n; v++) {
+    let x = N[v * 2] / 32767, y = N[v * 2 + 1] / 32767, z = 1 - Math.abs(x) - Math.abs(y); const t = Math.max(-z, 0); x += x >= 0 ? -t : t; y += y >= 0 ? -t : t; const k = v * 4, s = (A[k] * x + A[k + 1] * y + A[k + 2] * z) / (x * x + y * y + z * z); let a = A[k] - x * s, b = A[k + 1] - y * s, c = A[k + 2] - z * s; if (Math.hypot(a, b, c) < 1e-3 * Math.hypot(A[k], A[k + 1], A[k + 2]) + 1e-6) { a = z; b = 0; c = -x || 1e-3; } // uv'si ezik üçgen: normale dik herhangi bir yön
+    const [p, q] = oct(a, b, c); M[k + 3] = Math.max(2, Math.round((p * 0.5 + 0.5) * 255)); P[k + 3] = Math.max(1, Math.round((q * 0.5 + 0.5) * 32767)) * (A[k + 3] < 0 ? -1 : 1);
+  }
+}
 const missed = new Set(), miss = n => { if (!missed.has(n)) { missed.add(n); console.warn('sürücü parçası yok:', n); } return null; };

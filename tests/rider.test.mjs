@@ -90,7 +90,7 @@ test('genç oran: baş ve ayak büyür, taban basılan yerde kalır, büyüme ka
   r.apply({ ...DEFAULT_LOADOUT, helmet: 'he_dh' }); r.update(ride(b)); olc(BIG.full, 'tam kask');
 });
 test('kumaş hızla ve havada kabarır, dururken kıpırdamaz; plaka altında az kabarır', () => {
-  const b = createBike(DEFAULT_LOADOUT, { lod: 1 }), o = { quality: { level: 'low' }, game: true }, r = createRider(DEFAULT_LOADOUT, o), kumas = q => q.group.children.find(m => m.name === 'surucu-kumas'), W = kumas(r).material.userData.uWind.value; b.update({ dt: 0 });
+  const b = createBike(DEFAULT_LOADOUT, { lod: 1 }), o = { quality: { level: 'low' }, game: true }, r = createRider(DEFAULT_LOADOUT, o), kumas = q => q.group.children.find(m => m.name === 'surucu-kumas'), W = kumas(r).material.uniforms.uWind.value; b.update({ dt: 0 });
   r.update(ride(b, { speed: 0 })); assert.equal(W.y, 0); r.update(ride(b, { speed: 0, airTime: 0.6 })); assert.ok(W.y > 0.015); r.update(ride(b, { speed: 12 })); assert.ok(W.y > 0.03 && W.y < 0.05);
   const pay = q => { const { array: a, count: n } = kumas(q).geometry.attributes.aMix; let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, a[i * 4 + 2]); return m / 255; }; assert.ok(pay(r) > 0.9); assert.ok(pay(createRider({ ...DEFAULT_LOADOUT, armor: 'ar_gogus', pads: 'pa_sert' }, o)) < 0.25);
 });

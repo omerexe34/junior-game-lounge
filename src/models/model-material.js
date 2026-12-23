@@ -10,11 +10,11 @@ import { COAT_LIGHT, HERO, LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
 
 /** Kemik numaraları: 0..n-1 katı parçalar; sonrakiler köşede hesaplanan esnek parçalardır. */
 export const FLEX = { wrap: 200, slide: 201, chain: 202, rear: 203 };
-const VERT_PARS = (bones, flex) => `
-attribute vec4 aMix; attribute vec2 aUv; uniform vec4 uBone[${bones * 3}];
-vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }
-mat3x4 boneOf(int i) { int b = i * 3; return mat3x4(uBone[b], uBone[b + 1], uBone[b + 2]); }
-${flex ? `uniform highp vec4 uChain[8], uChainI; uniform vec4 uAxisP, uAxisD; // zincir yolu; direksiyon ekseni (nokta, yön), w: kablo burulması
+const OCT = 'vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }';
+const BONE_OF = 'mat3x4 boneOf(int i) { int b = i * 3; return mat3x4(uBone[b], uBone[b + 1], uBone[b + 2]); }';
+/** Kabloları, çatalı ve zinciri köşede büken parça; telefonun malzemesi de (lite-model.js) bunu kullanır. */
+export const GLSL_FLEX = `${BONE_OF}
+uniform highp vec4 uChain[8], uChainI; uniform vec4 uAxisP, uAxisD; // zincir yolu; direksiyon ekseni (nokta, yön), w: kablo burulması
 vec2 onChain(float s) { // yol üstünde (y, z)
   for (int k = 0; k < 4; k++) { vec4 c = uChain[k * 2], d = uChain[k * 2 + 1]; if (s <= d.z) { float a = d.x - c.w * s / c.z; return c.xy + c.w * c.z * vec2(cos(a), -sin(a)); } s -= d.z; if (s <= d.w) return c.xy + c.w * c.z * vec2(cos(d.y), -sin(d.y)) + s * vec2(sin(d.y), cos(d.y)); s -= d.w; }
   return uChain[0].xy + vec2(uChain[0].w * uChain[0].z, 0.);
@@ -26,7 +26,11 @@ void flexible(inout vec4 p, inout vec3 n, inout mat3x4 bm) {
   else if (aMix.z < 201.5 || aMix.z > 202.5) { int k = aMix.z > 202.5 ? 5 : 1; mat3x4 A = boneOf(k), B = boneOf(k + 1); // çatalda boğaz → bacak, arkada salınım kolu → üst destek
     bm = mat3x4(mix(A[0], B[0], w), mix(A[1], B[1], w), mix(A[2], B[2], w)); }
   else { bm = boneOf(0); float i = floor(aUv.x * 256.), s = i * uChainI.y + uChainI.z; vec2 a = onChain(mod(s, uChainI.x)), b = onChain(mod(s + uChainI.y, uChainI.x)), t = b - a; float l = max(length(t), 1e-5); t /= l; vec2 u = vec2(t.y, -t.x); p.yz = (a + b) * .5 + u * p.y + t * p.z; p.x += uChainI.w; n.yz = u * n.y + t * n.z; }
-}` : ''}`;
+}`;
+const VERT_PARS = (bones, flex) => `
+attribute vec4 aMix; attribute vec2 aUv; uniform vec4 uBone[${bones * 3}];
+${OCT}
+${flex ? GLSL_FLEX : BONE_OF}`;
 const FETCH = flex => `vec4 rest = vec4(position.xyz * ${SCALE.toFixed(4)}, 1.); vec3 restN = octN(normal.xy); mat3x4 bm = boneOf(${flex ? 'aMix.z > 199.5 ? 0 : int(aMix.z + .5)' : 'int(aMix.z + .5)'});${flex ? ' flexible(rest, restN, bm);' : ''}`;
 const NORMAL = flex => `${FETCH(flex)} vec3 objectNormal = vec3(dot(bm[0].xyz, restN), dot(bm[1].xyz, restN), dot(bm[2].xyz, restN));`;
 const BEGIN = 'vec3 transformed = rest * bm;';
