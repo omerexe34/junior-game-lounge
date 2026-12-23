@@ -76,6 +76,6 @@ export function paintJersey(g, item, W, H, P) {
   if (long) sleeve(p => strip(p, p.end - 0.024, p.end + 0.03, pat === 'plain' ? a : b));
   torso(p => { for (const d of [0.02, 0.0165]) seam(p, row(p, ...hem(p, d)), 0.0012, ink, { dash: dash(p), a: 0.5 }); for (const i of [0, 1]) seam(p, join(p, i, 1.28), 0.003, shade, { a: 0.34 }); });
   sleeve(p => { seam(p, row(p, p.end - (long ? 0.027 : 0.02)), 0.0012, ink, { dash: dash(p), a: 0.5 }); for (const i of [0, 1]) { seam(p, p.k[i].map(q => q.slice(1)), 0.003, shade, { a: 0.34 }); seam(p, p.e[i].map(q => q.slice(1)), 0.003, shade, { a: 0.34 }); } });
-  g.restore(); if (!long) { g.fillStyle = dark(a, 0.16); g.fillRect(W * 0.36, H * 0.67, W * 0.14, H * 0.3); } // kısa kolun astarı (forma.py ASTAR)
+  g.restore(); if (!long) { g.fillStyle = dark(pat === 'raglan' ? b : a, 0.16); g.fillRect(W * 0.36, H * 0.67, W * 0.14, H * 0.3); } // kısa kolun astarı (forma.py ASTAR)
   g.fillStyle = collar; g.fillRect(0, H * 0.984, W, H * 0.016 + 1); g.fillStyle = 'rgba(0,0,0,.16)'; for (let x = 0; x < W; x += W / 205) g.fillRect(x, H * 0.984, W / 410, H * 0.016 + 1);
 }

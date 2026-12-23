@@ -20,7 +20,7 @@ export const STYLE = {
   poyraz: { tube: 'altin', lowers: '#17181b', pop: null },
   kackar: { tube: 'altin', lowers: '#17181b', pop: '#c8ccd0' },
   taklaci: { tube: 'siyah', lowers: '#17181b', pop: null },
-  marti: { tube: 'krom', lowers: '#202226', pop: '#f0a81c', rim: '#f7b718', simple: true },
+  marti: { tube: 'krom', lowers: '#202226', pop: '#f0a81c', rim: '#cfcabb', simple: true },
   yoruk: { tube: 'siyah', lowers: '#17181b', pop: null },
   keci: { tube: 'siyah', lowers: '#17181b', pop: '#c8ccd0' },
   cakal: { tube: 'siyah', lowers: '#17181b', pop: '#c8ccd0' },

@@ -42,7 +42,7 @@ const STYLE = {
   short(c, item, W, H, M) {
     const [a, b] = item.colors, ink = inkOn(a), tone = Math.abs(lum(a) - lum(b)) < 0.12, st = tone ? light(a, 0.3) : mix(a, b, 0.75); c.fillStyle = a; c.fillRect(0, 0, W, H); grain(c, 0, 0, W, H, { a: 0.3 });
     for (const key of ['onL', 'onR', 'arL', 'arR']) panel(c, M[key], W, H, p => {
-      const m = p.m, front = key[0] === 'o', sw = Math.max(1.1, m * 0.0012), in1 = item.stripe ? 0.021 : front ? 0.050 : 0.034, E = p.edge(1, -0.004), I = p.edge(1, in1), dash = DASH(m); // stripe: yanda geniş pano yerine, iki kenarı açık biyeli şerit
+      const m = p.m, front = key[0] === 'o', sw = Math.max(1.1, m * 0.0012), in1 = item.stripe ? 0.021 : front ? 0.050 : 0.034, E = p.edge(1, item.stripe ? -0.012 : -0.004), I = p.edge(1, in1), dash = DASH(m); // stripe: yanda geniş pano yerine, iki kenarı açık biyeli şerit; dikişten taşar ki araya kumaş rengi girmesin
       poly(c, [...E, ...I.slice().reverse()], b); if (item.stripe) line(c, p.edge(1, in1 + 0.003), m * 0.008, '#fbf3e2'); else line(c, I, m * 0.002, dark(a, 0.35), { a: 0.7 }); line(c, p.edge(1, in1 + (item.stripe ? 0.011 : 0.004)), sw, st, { dash }); line(c, p.edge(-1, 0.007), sw, st, { dash, a: 0.8 }); line(c, p.edge(-1, 0.003), m * 0.006, dark(a, 0.4), { a: 0.35 });
       if (front) { // fermuarlı yan cep, sol paçada marka
         const L = p.edge(1, 0.058, 0.68, 0.84); line(c, L, m * 0.0055, '#101113', { a: 0.9 }); line(c, L, m * 0.0022, '#8b9096', { dash: [m * 0.0016, m * 0.0016] }); if (key === 'onL') p.frame(0.545, () => { word(c, 'KIYI', -p.side * 0.018, 0, 0.018, { fill: ink }); c.fillStyle = tone ? '#d9532c' : b; c.fillRect(-p.side * 0.018 - 0.030, 0.014, 0.060, 0.0032); }); if (p.fly) line(c, p.fly, sw, st, { dash, a: 0.8 });

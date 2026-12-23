@@ -41,7 +41,7 @@ export const ITEMS = [
   B('sahin', 'Şahin Park', 19000, 'Freeride', 'Tek taçlı park bisikleti. Hem döner hem büyük atlar.',
     { speed: 64, accel: 64, jump: 74, air: 76, susp: 72, agility: 76 }, { wheelR: 0.352, wheelbase: 1.245, hta: 63.8, travelF: 0.18, travelR: 0.18, fork: 'single', shock: true, bars: 0.8, rise: 0.035, stem: 0.04 }, { frame: '#bf8f3f', accent: '#17181a', fork: '#17181b' }, 4),
   B('kartal', 'Kartal FR', 24000, 'Freeride', 'Büyük droplar, çatı transferleri. Ne atsan yutar.',
-    { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.352, wheelbase: 1.235, hta: 63.5, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#d6402b', accent: '#17181a', fork: '#d8b04a' }, 5),
+    { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.352, wheelbase: 1.235, hta: 63.5, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#d6402b', accent: '#17181a', fork: '#d8b04a', text: '#fbf3e2' }, 5),
   B('taklaci', 'Taklacı SS', 31000, 'Slopestyle', 'Kısa kadro, az ama sert süspansiyon. Ayağının altından fırlar, havada seni bekler.',
     { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.338, wheelbase: 1.1, hta: 68.5, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.77, rise: 0.06, stem: 0.04 }, { frame: '#12a0a8', accent: '#fbf7ee', fork: '#17181a' }, 6),
   B('firtina', 'Fırtına DH', 36000, 'Downhill', 'Dağdan aşağı en kısa yol. Yarış geometrisi.',
