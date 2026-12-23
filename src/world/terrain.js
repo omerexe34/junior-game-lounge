@@ -179,16 +179,26 @@ function outskirts(hm, material, lod, ink = null, scene = null) {
      // ilk halka: uzak ağla arada boşluk kalmasın diye etek
     C.push(1, 1, 1); }
   // Dışa doğru köşe adımı 1 → 8: iç sıra ince ağla dikişsiz, dış sıralar ucuz
-  const L = M - 1, weave = (rows, step) => { const I = []; for (let r = 0; r < rows.length - 1; r++) { const k = rows[r] * M, n = rows[r + 1] * M, s0 = step[r], s1 = step[r + 1]; for (let i = 0; i < L; i += s1) { const e = Math.min(L, i + s1); for (let q = i; q < e; q += s0) I.push(k + q, k + Math.min(e, q + s0), n + i); I.push(k + e, n + e, n + i); } } return I; };
-  I.push(...weave(D.map((_, k) => k), [1, 1, 2, 4, 4, 4, 4, 8, 8, 8, 8])); const F = weave([0, 1, 3, 5, 7, 10], [4, 4, 8, 8, 8, 8]);
+  const L = M - 1, weave = (rows, step, i0, i1) => {
+    const I = []; for (let r = 0; r < rows.length - 1; r++) {
+      const k = rows[r] * M, n = rows[r + 1] * M, s0 = step[r], s1 = step[r + 1];
+      for (let i = i0; i < i1; i += s1) {
+        const e = Math.min(i1, i + s1), a = Math.min(e, i + s0); for (let m = k; m < n; m += M) if (m === k || i === i0) I.push(m + i, k + a, (i === i0 ? m + M : n) + i); // dilimin kıyısında atlanan sıraların köşelerine de uğranır
+        for (let q = a; q < e; q += s0) I.push(k + q, k + Math.min(e, q + s0), n + i);
+        for (let m = k; m < n; m += M) if (m === k || e === i1) I.push(m + e, (e === i1 ? m + M : n) + e, n + i);
+      }
+    } return I;
+  };
+  // Dört dilim; kesim yerleri en seyrek adımın (8) katı. Sınırına yaklaşılan dilim ayrıntılı, ötekiler seyrek dizinle çizilir; kıyı köşeleri ortak olduğundan iki kademe arasında yarık açılmaz.
+  const N = 4, cut = Array.from({ length: N + 1 }, (_, s) => (s === N ? L : Math.round(L * s / N / 8) * 8)), parts = (rows, step) => Array.from({ length: N }, (_, s) => weave(rows, step, cut[s], cut[s + 1]));
+  const near = parts(D.map((_, k) => k), [1, 1, 2, 4, 4, 4, 4, 8, 8, 8, 8]), rest = parts([0, 1, 3, 5, 7, 10], [4, 4, 8, 8, 8, 8]); for (const p of near) I.push(...p);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
   const A = g.attributes.normal, at = (i, j) => hm.data[Math.max(0, Math.min(hm.nz - 1, j)) * hm.nx + Math.max(0, Math.min(hm.nx - 1, i))]; // sınırdaki normal içerideki ağla aynı olsun: dikiş görünmesin
   ring.forEach(([x, z], k) => { const i = (x - x0) / CELL, j = (z - z0) / CELL, nx = at(i - 1, j) - at(i + 1, j), nz = at(i, j - 1) - at(i, j + 1), l = Math.hypot(nx, 2 * CELL, nz); for (const o of [k, k + M]) A.setXYZ(o, nx / l, 2 * CELL / l, nz / l); });
   if (ink) { const q = outsidePaint(P, A.array, ink); g.deleteAttribute('color'); for (const [k, v] of [['aSoft', q.soft], ['aHard', q.hard]]) g.setAttribute(k, new THREE.BufferAttribute(v, 4, true)); g.setAttribute('aLay', new THREE.BufferAttribute(q.lay, 4)); }
-  // Beş dilim, köşeler ortak: sınırına yaklaşılan dilim ayrıntılı, ötekiler seyrek dizinle çizilir
-  const root = new THREE.Group(), N = 5, pos = g.attributes.position.array, split = I => { const parts = Array.from({ length: N }, () => []); for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3; parts[Math.floor((Math.atan2(pos[a + 2] - (z0 + z1) / 2, pos[a]) / Math.PI / 2 + 1.05) * N) % N].push(I[i], I[i + 1], I[i + 2]); } return parts; }, near = split(I), rest = split(F);
+  const root = new THREE.Group(), pos = g.attributes.position.array;
   const boxOf = p => { const b = new THREE.Box3(), v = new THREE.Vector3(); for (const i of p) b.expandByPoint(v.fromArray(pos, i * 3)); return b; };
-  if (ink) { // telefon: beş dilim tek ağın karolarıdır (lod-tiles.js)
+  if (ink) { // telefon: dilimler tek ağın karolarıdır (lod-tiles.js)
     const all = [], add = p => { const o = all.length; for (const i of p) all.push(i); return [o, p.length]; }, nodes = near.map(p => { const b = boxOf(p); return { b: [...b.min.toArray(), ...b.max.toArray()], at: [0, 45], run: [add(p)] }; }); nodes.forEach((q, s) => q.run.push(add(rest[s])));
     g.setIndex(all); const mesh = new THREE.Mesh(g, material); mesh.matrixAutoUpdate = false; mesh.name = 'cevre-tepeler'; root.add(tile(mesh, nodes, scene)); return root;
   }
