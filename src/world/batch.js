@@ -54,11 +54,12 @@ export class Batch {
     if (g.index) for (let k = 0; k < g.index.count; k++) B.i.push(o + g.index.getX(k)); else for (let k = 0; k < P.count; k++) B.i.push(o + k);
     for (const w of triWidths(B.p, i0 ? B.i.slice(i0) : B.i, 1, this.stretch)) B.w.push(w);
   }
-  /** Dünya koordinatlı üçgen ağ; ground.addSurface ile aynı dizileri alır. colors isteğe bağlı [r,g,b,...]. far: aynı köşelerle uzak sürümün dizinleri. */
-  surface(positions, indices, uvs, mat, color = '#fff', colors = null, far = null) {
+  /** Dünya koordinatlı üçgen ağ; ground.addSurface ile aynı dizileri alır. colors isteğe bağlı [r,g,b,...]. far: aynı köşelerle uzak sürümün dizinleri. soft: köşe başına [nx,ny,nz,pay], normal bu yöne pay kadar çevrilir. */
+  surface(positions, indices, uvs, mat, color = '#fff', colors = null, far = null, soft = null) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     if (colors) g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); g.setIndex(indices); g.computeVertexNormals();
     const B = this._bin(mat, positions[0], positions[2], false, !!far), o = B.p.length / 3; _c.set(color); const N = g.attributes.normal.array;
+    if (soft) for (let k = 0; k < positions.length / 3; k++) { const w = soft[k * 4 + 3]; if (w) _n.fromArray(N, k * 3).lerp(_v.fromArray(soft, k * 4), w).normalize().toArray(N, k * 3); }
     for (let k = 0; k < positions.length; k++) { B.p.push(positions[k]); B.n.push(N[k]); } for (const u of uvs) B.u.push(u);
     for (let k = 0; k < positions.length / 3; k++) colors ? B.c.push(_c.r * colors[k * 3], _c.g * colors[k * 3 + 1], _c.b * colors[k * 3 + 2]) : B.c.push(_c.r, _c.g, _c.b);
     const i0 = B.i.length, f0 = B.far.length; for (const i of indices) B.i.push(o + i);

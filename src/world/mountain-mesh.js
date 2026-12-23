@@ -17,30 +17,54 @@ export function mainMesh(T, p) {
 }
 /** Dizin üretimi: u artışı SOLA, s artışı ileri; yüz yukarı baksın. */
 const quadIdx = (I, a, b, c, d) => I.push(a, b, c, a, c, d);
-/** Ağı eteklerle ve ~42 m'lik parçalarla son hâline getirir. terrain(x,z) arazinin son yüksekliği. */
-export function finishMesh(m, terrain) {
-  const { T, p, pos, rows, n, cols, mat, phys } = m, flat = T.isFlat(p.kind), o = {}, out = [], CH = 40;
-  const full = flat ? n : n + 4, V = new Float64Array(rows.length * full * 3), C = new Float32Array(rows.length * full * 3), U = new Float32Array(rows.length * full * 2);
-  for (let i = 0; i < rows.length; i++) {
-    const s = rows[i], hw = m.hws[i]; T.path.at(s, o); const lx = o.tz, lz = -o.tx;
-    const put = (k, x, y, z, u, c) => { const a = (i * full + k) * 3; V[a] = x; V[a + 1] = y; V[a + 2] = z; C[a] = c[0]; C[a + 1] = c[1]; C[a + 2] = c[2]; const b = (i * full + k) * 2; U[b] = u; U[b + 1] = s; };
-    const off = flat ? 0 : 2;
-    for (let k = 0; k < n; k++) { const a = (i * n + k) * 3; put(k + off, pos[a], pos[a + 1], pos[a + 2], cols[k] * hw, shade(T, p, s, cols[k], hw)); }
+/** Kenardan (ex, ey, ez) dışa inen etek: zeminin az üstünde biten şevin eni ve yüksekliği, sonra zemine giren son karışınki. */
+function hem(ex, ey, ez, ox, oz, s, sg, terrain) {
+  const at = q => terrain(ex + ox * q, ez + oz * q); let w = 0.9;
+  // Şev araziye sığ açıyla girerse 2 m'lik arazi üçgenleri kenarı testere gibi keser: şev zeminin az üstünde biter, son karış dik iner
+  for (let q = 0; q < 4; q++) w = clamp((ey - at(w)) * 0.95 + 0.3, 0.5, 3.8);
+  const y = Math.min(Math.max(at(w) + 0.07, 2 * (at(w * 0.5) + 0.05) - ey) + noise2(s * 0.8, sg * 5) * 0.05, ey + 0.08); return [w, y, w + 0.32, Math.min(at(w + 0.32), y) - 0.3];
+}
+/** Bir hattın (etekleri dahil) a noktasındaki yüksekliği; hat orada yoksa -sonsuz. a: index.nearest sonucu. */
+function deckY(T, a, terrain) {
+  if (!a || (!T.path.closed && (a.s < 0.02 || a.s > T.length - 0.02))) return -Infinity; const p = T.partAt(a.s), hw = T.half(a.s), d = a.d - hw, { s } = a; if (p.kind === 'none' || p.deck || d > 4.1) return -Infinity; if (d <= 0) return T.surf(s, a.u);
+  const sg = Math.sign(a.u), o = T.path.at(s), y = T.surf(s, sg * hw), h = hem(o.x + o.tz * sg * hw, y, o.z - o.tx * sg * hw, o.tz * sg, -o.tx * sg, s, sg, terrain); return d < h[0] ? lerp(y, h[1], d / h[0]) : d < h[2] ? lerp(h[1], h[3], (d - h[0]) / 0.32) : -Infinity;
+}
+/** Hattın açık ucu: baş, son ve yol geçişi için kesildiği yer. Yol üstü boşluğunun kendi taş yüzü vardır. */
+const open = (T, p, dir) => { if (T.isFlat(p.kind) || T.path.closed) return false; const q = T.parts[T.parts.indexOf(p) + dir]; return !q || (q.kind === 'none' && q.jump?.type !== 'road'); };
+const NOSE = [[0.3, 0.12], [0.64, 0.6], [1, 1]], BURY = 0.12; // uç burnunun ek satırları [boyun katı, ışığın zemine karışma payı]; gömme (m)
+/**
+ * Ağı eteklerle, açık uçlarda yere akan burunla ve ~42 m'lik parçalarla son hâline getirir. terrain(x,z): arazinin son yüksekliği; trails: burnun oturabileceği öbür hatlar.
+ * Etek ve burun zemine yaklaştıkça zeminin ışığını alır (g.soft: köşe başına zemin normali ve payı).
+ */
+export function finishMesh(m, terrain, trails = []) {
+  const { T, p, pos, n, cols, mat, phys } = m, R = m.rows, flat = T.isFlat(p.kind), o = {}, out = [], CH = 40, e0 = open(T, p, -1) ? NOSE.length : 0, e1 = open(T, p, 1) ? NOSE.length : 0, rows = new Float64Array(R.length + e0 + e1);
+  const full = flat ? n : n + 4, V = new Float64Array(rows.length * full * 3), C = new Float32Array(rows.length * full * 3), U = new Float32Array(rows.length * full * 2), Z = new Float32Array(rows.length * full * 4);
+  const put = (i, k, x, y, z, u, s, c, w = 0) => { const q = i * full + k, a = q * 3; V[a] = x; V[a + 1] = y; V[a + 2] = z; C[a] = c[0]; C[a + 1] = c[1]; C[a + 2] = c[2]; U[q * 2] = u; U[q * 2 + 1] = s; if (w) { const gx = (terrain(x - 1, z) - terrain(x + 1, z)) / 2, gz = (terrain(x, z - 1) - terrain(x, z + 1)) / 2, l = Math.hypot(gx, 1, gz); Z[q * 4] = gx / l; Z[q * 4 + 1] = 1 / l; Z[q * 4 + 2] = gz / l; Z[q * 4 + 3] = w; } };
+  for (let i = 0; i < R.length; i++) {
+    const s = rows[i + e0] = R[i], hw = m.hws[i]; T.path.at(s, o); const lx = o.tz, lz = -o.tx, off = flat ? 0 : 2;
+    for (let k = 0; k < n; k++) { const a = (i * n + k) * 3; put(i + e0, k + off, pos[a], pos[a + 1], pos[a + 2], cols[k] * hw, s, shade(T, p, s, cols[k], hw)); }
     if (!flat) for (const sg of [-1, 1]) {
-      const e = (i * n + (sg < 0 ? 0 : n - 1)) * 3, ex = pos[e], ey = pos[e + 1], ez = pos[e + 2]; const at = q => terrain(ex + lx * sg * q, ez + lz * sg * q); let w = 0.9;
-      // Şev araziye sığ açıyla girerse 2 m'lik arazi üçgenleri kenarı testere gibi keser: şev zeminin az üstünde biter, son karış dik iner
-      for (let q = 0; q < 4; q++) w = clamp((ey - at(w)) * 0.95 + 0.3, 0.5, 3.8);
-      const wm = w, j = noise2(s * 0.8, sg * 5) * 0.05, ym = Math.min(Math.max(at(w) + 0.07, 2 * (at(w * 0.5) + 0.05) - ey) + j, ey + 0.08); w += 0.32; const ty = Math.min(at(w), ym) - 0.3;
-      const k1 = sg < 0 ? 1 : full - 2, k0 = sg < 0 ? 0 : full - 1, d = [0.98, 0.98, 0.94], g = [1.02, 1.06, 0.98];
-      put(k1, ex + lx * sg * wm, ym, ez + lz * sg * wm, sg * (hw + wm), d); put(k0, ex + lx * sg * w, ty, ez + lz * sg * w, sg * (hw + w), g);
+      const e = (i * n + (sg < 0 ? 0 : n - 1)) * 3, ex = pos[e], ez = pos[e + 2], h = hem(ex, pos[e + 1], ez, lx * sg, lz * sg, s, sg, terrain);
+      put(i + e0, sg < 0 ? 1 : full - 2, ex + lx * sg * h[0], h[1], ez + lz * sg * h[0], sg * (hw + h[0]), s, [0.98, 0.98, 0.94], 0.6); put(i + e0, sg < 0 ? 0 : full - 1, ex + lx * sg * h[2], h[3], ez + lz * sg * h[2], sg * (hw + h[2]), s, [1.02, 1.06, 0.98], 1);
     }
+  }
+  for (const dir of [-1, 1]) {
+    if (!(dir < 0 ? e0 : e1)) continue; const r = dir < 0 ? e0 : e0 + R.length - 1, s = rows[r], near = {}; T.path.at(s, o); const dx = o.tx * dir, dz = o.tz * dir, g = Math.min(0, T.slope(s) * dir), by = trails.filter(q => q !== T && q.index.nearest(o.x, o.z, near)?.d < 9);
+    const floor = (x, z) => { let y = terrain(x, z); for (const q of by) y = Math.max(y, deckY(q, q.index.nearest(x, z, near), terrain)); return y; };
+    const road = by.some(q => isRoad(q) && q.index.nearest(o.x, o.z, near).d < q.half(near.s) + 2.4), L = clamp((road ? 0.35 : 0.9) + 1.1 * (T.y(s) - floor(o.x + dx * 1.2, o.z + dz * 1.2)), road ? 0.6 : 1.1, 2.7), W = Math.abs(U[r * full * 2]); // yola inen burun kısa kesilir, yolun ortası açık kalır
+    NOSE.forEach(([t, w], j) => { const i = r + dir * (j + 1), e = smooth(0, 1, t); rows[i] = s + dir * L * t; for (let k = 0; k < full; k++) {
+      const q = r * full + k, a = q * 3, u = U[q * 2], f = L * t * Math.sqrt(1 - 0.75 * Math.min(1, (u / W) ** 2)) * (0.85 + 0.3 * noise2(u * 1.3 + s, 3)), x = V[a] + dx * f, z = V[a + 2] + dz * f, c = v => lerp(v, 1, t * 0.8);
+      put(i, k, x, lerp(V[a + 1] + g * f, floor(x, z) - BURY, k < 2 || k > full - 3 ? 1 : e), z, u, s + dir * f, [c(C[a]), c(C[a + 1]), c(C[a + 2])], Math.max(w, Z[q * 4 + 3]));
+    } });
   }
   for (let a = 0; a < rows.length - 1;) {
     let b = a; while (b < rows.length - 1 && rows[b] - rows[a] < CH) b++;
     if (rows[rows.length - 1] - rows[b] < 8) b = rows.length - 1;
     const h = b - a + 1, P = V.slice(a * full * 3, (b + 1) * full * 3), I = [];
-    for (let i = 0; i < h - 1; i++) for (let k = 0; k < full - 1; k++) { const q = i * full + k; quadIdx(I, q, q + full, q + full + 1, q + 1); }
-    let g = { positions: Array.from(P), indices: I, uvs: Array.from(U.slice(a * full * 2, (b + 1) * full * 2)), colors: Array.from(C.slice(a * full * 3, (b + 1) * full * 3)), mat, phys };
+    for (let i = 0; i < h - 1; i++) for (let k = 0; k < full - 1; k++) {
+      const q = i * full + k, side = k < (full - 1) / 2; if (a + i < e0 ? side : a + i >= rows.length - 1 - e1 && !side) I.push(q, q + full, q + 1, q + full, q + full + 1, q + 1); else quadIdx(I, q, q + full, q + full + 1, q + 1); // burnun iki yanı bakışık bölünür, yoksa etek çizgisi tırtıklı çıkar
+    }
+    let g = { positions: Array.from(P), indices: I, uvs: Array.from(U.slice(a * full * 2, (b + 1) * full * 2)), colors: Array.from(C.slice(a * full * 3, (b + 1) * full * 3)), soft: Z.slice(a * full * 4, (b + 1) * full * 4), mat, phys };
     if (p.kind === 'rock') g = facet(g); else g.far = farGrid(P, h, full, flat); out.push(g); a = b;
   }
   return out;
@@ -59,6 +83,6 @@ function shade(T, p, s, q, hw) {
 }
 /** Köşeli görünüm: her üçgene kendi köşeleri. */
 function facet(g) {
-  const P = [], U = [], C = [], I = []; for (const i of g.indices) { I.push(P.length / 3); P.push(g.positions[i * 3], g.positions[i * 3 + 1], g.positions[i * 3 + 2]); U.push(g.uvs[i * 2], g.uvs[i * 2 + 1]); C.push(g.colors[i * 3], g.colors[i * 3 + 1], g.colors[i * 3 + 2]); }
-  return { ...g, positions: P, uvs: U, colors: C, indices: I };
+  const P = [], U = [], C = [], I = [], Z = []; for (const i of g.indices) { I.push(P.length / 3); for (let k = 0; k < 4; k++) Z.push(g.soft[i * 4 + k]); P.push(g.positions[i * 3], g.positions[i * 3 + 1], g.positions[i * 3 + 2]); U.push(g.uvs[i * 2], g.uvs[i * 2 + 1]); C.push(g.colors[i * 3], g.colors[i * 3 + 1], g.colors[i * 3 + 2]); }
+  return { ...g, positions: P, uvs: U, colors: C, soft: Z, indices: I };
 }

@@ -5,7 +5,7 @@ import { LINES } from './mountain-lines.js';
 /** Bütün hatların şeritleri, ahşap bölümleri, dudak yüzleri ve kökleri. */
 export function buildTrails(ctx, W, field) {
   const { batch, ground } = ctx, terr = (x, z) => ground.terrainY(x, z);
-  for (const m of field.meshes) for (const g of finishMesh(m, terr)) { batch.surface(g.positions, g.indices, g.uvs, g.mat, '#fff', g.colors, g.far); ground.addSurface(g.positions, g.indices, g.phys, m.T.id); }
+  for (const m of field.meshes) for (const g of finishMesh(m, terr, field.trails)) { batch.surface(g.positions, g.indices, g.uvs, g.mat, '#fff', g.colors, g.far, g.soft); ground.addSurface(g.positions, g.indices, g.phys, m.T.id); }
   const near = {}, road = LINES.road, onRoad = (x, z) => { const q = road.index.nearest(x, z, near); return q && Math.abs(q.u) < 3.9; };
   for (const T of field.trails) {
     for (const p of T.parts) { if (p.deck && p.kind !== 'none') { p.deck.over = onRoad; buildDeck(W, T, p, terr); } if (p.kind === 'root') roots(ctx, T, p); }
