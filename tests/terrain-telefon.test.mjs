@@ -1,4 +1,4 @@
-// Telefon yolunun arazisi ve dokuları. Masaüstü yolu aynı süreçte açılmışsa telefon yolu açılamaz (materials.js patchChunks); bu yüzden ayrı dosyadadır.
+// Telefon yolunun arazisi, dokuları, güneş haritaları ve uzak dağları. Masaüstü yolu aynı süreçte açılmışsa telefon yolu açılamaz (materials.js patchChunks); bu yüzden ayrı dosyadadır.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -9,6 +9,8 @@ import { buildTextures } from '../src/world/tex-set.js';
 import { LAYERS, createMaterials } from '../src/world/materials.js';
 import { buildTerrainSet, terrainBuffers } from '../src/world/terrain-set.js';
 import { LAYER_PACKS } from '../src/world/layer-packs.js';
+import { createSunMaps } from '../src/world/sun.js';
+import { farLandGeometry } from '../src/world/environment.js';
 
 test('telefon dokuları: hazır renk tablosu üretilen dokularla aynı', () => {
   const names = LAYERS();
@@ -39,4 +41,37 @@ test('telefonda yapılar: her yüz yakın karolarda tam bir kez, uzakta duvarlar
   const root = batch.flush(scene, mats, { level: 'mid' }); await root.ready; const list = root.children.filter(m => m.userData.tiles); assert.equal(list.length, root.children.length, 'yer tutan boş ağ kalmamalı'); let near = 0, far = 0;
   for (const m of list) for (const q of m.userData.tiles.nodes) { for (const k of q.kids) near += k.run[0][1] / 3; far += (q.run[0].s[8] - q.run[0].d) / 3; const P = m.geometry.attributes.position; for (let k = 0; k < 3; k++) assert.ok(q.b[k] <= q.b[k + 3]); assert.ok(P.count >= 4); }
   assert.equal(near, quads * 2); assert.equal(far, quads * 2);
+});
+
+test('yakın güneş haritasına giren arazi yarmaların dibinde de zeminin üstüne çıkmaz', async () => {
+  const cut = (x, z, y) => y - 3 * Math.max(0, 1 - Math.max(0, Math.abs(x + z) - 3) / 3) - 3 * Math.max(0, 1 - Math.max(0, Math.abs(x - z) - 3) / 3); // iki köşegen boyunca dik kenarlı iki yarma
+  const scene = new THREE.Scene(), ground = new Ground(), hm = buildTerrain({ scene, ground, mats: createMaterials({ level: 'mid' }), plans: [{ mods: [{ bounds: { x0: -90, x1: 90, z0: -90, z1: 90 }, fn: cut }] }], quality: { level: 'mid' } }); await hm.ready; let n = 0, high = 0, area = 0, land = 0; const p = new THREE.Vector3();
+  scene.traverse(o => {
+    if (o.name !== 'arazi' || !o.userData.tiles) return; const P = o.geometry.attributes.position, I = o.geometry.index, at = (q, k) => p.fromBufferAttribute(P, I.getX(q + k));
+    for (const [b, from, count] of o.userData.tiles.shade.near) {
+      assert.equal(b[3] - b[0], 64, 'karo küçülürse haritanın çizim sayısı artar'); if (b[0] < -96 || b[3] > 96 || b[2] < -96 || b[5] > 96) continue; land += 64 * 64;
+      for (let q = from; q < from + count; q += 3) { const [A, B, C] = [0, 1, 2].map(k => at(q, k).clone()), s = Math.abs((B.x - A.x) * (C.z - A.z) - (C.x - A.x) * (B.z - A.z)) / 2; if (s < 1e-6) continue; area += s; // dik etekler sayılmaz
+        for (const [u, v] of [[1 / 3, 1 / 3], [0.5, 0.5], [0.5, 0], [0, 0.5]]) { p.copy(A).multiplyScalar(1 - u - v).addScaledVector(B, u).addScaledVector(C, v); n++; high = Math.max(high, p.y - ground.terrainY(p.x, p.z)); } }
+    }
+  });
+  assert.ok(n > 4000 && Math.abs(area - land) < 1, `örnek ${n}, alan ${area} / ${land}`); assert.ok(high < 0.1, `gölge atan yüzey zeminin ${high.toFixed(2)} m üstünde`);
+});
+
+test('telefonda uzak dağlar su çizgisinde biter: denizde düz yüz kalmaz', () => {
+  const g = farLandGeometry(true), P = g.attributes.position, I = g.index; let shore = 0;
+  for (let q = 0; q < I.count; q += 3) { const v = [0, 1, 2].map(k => I.getX(q + k)), y = v.map(i => P.getY(i)); if (v.every(i => P.getZ(i) <= 0)) continue; assert.ok(Math.max(...y) > 0 && Math.min(...y) >= -6, `yüz ${y}`); if (y.filter(k => k === 0).length === 2) shore++; } // -6: ada etekleri (lite-sky.js suya oturtur); kuzeyde deniz yoktur
+  assert.ok(shore > 100, `kıyı ${shore}`); assert.ok(I.count / 6 < 8000);
+});
+
+test('güneş haritası: alçak güneşte direk tek satırda kalır ve yitmez, gündüz eksen dünyanınkidir, sürerken doku noktaları yerinden oynamaz', () => {
+  const world = { near: new THREE.Matrix4(), far: new THREE.Matrix4(), rider: new THREE.Matrix4() }, renderer = { autoClear: true, getRenderTarget: () => null, setRenderTarget() {}, clear() {}, render() {} }, maps = createSunMaps({ renderer, level: 'mid', world }), cam = new THREE.PerspectiveCamera(), p = new THREE.Vector3(), S = maps.debug()[0].width;
+  maps.setWorld({ scene: new THREE.Scene(), ground: { solids: [], terrainY: () => 0 } }); const texel = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(world.near).multiplyScalar(S), near = (a, b, why) => assert.ok(Math.abs(a - b) < 0.02, `${why}: ${a} ${b}`);
+  for (const [deg, low] of [[14, true], [55, false]]) {
+    const y = Math.sin(deg * Math.PI / 180), k = Math.sqrt(1 - y * y); maps.turn(new THREE.Vector3(-0.8 * k, y, 0.6 * k)); maps.refresh(); p.set(5, 0, 7); let turns = 0;
+    for (let i = 0; i < 60; i++, p.x += 0.8, p.z -= 0.5) { const old = world.near.clone(), n = maps.stats.near; maps.plan(p, cam); maps.step(p); if (maps.stats.near === n || !i) continue; turns++; const a = texel(9, 0, -4), b = new THREE.Vector3(9, 0, -4).applyMatrix4(old).multiplyScalar(S); for (const c of ['x', 'y']) near(a[c] - b[c], Math.round(a[c] - b[c]), 'yenilenince kaydı'); }
+    assert.ok(turns > 1, 'harita yolda yenilenmedi'); const x = p.x + 6, z = p.z - 9, foot = texel(x, 0, z);
+    if (low) { near(texel(x, 6, z).y, foot.y, 'direğin gölgesi satırdan çıktı'); assert.ok(Math.abs(texel(x + 0.6 * 0.08, 0, z + 0.8 * 0.08).y - foot.y) >= 1, '8 cm direk iki satırın arasına düşebilir'); }
+    else { near(texel(x + 5, 0, z).y, foot.y, 'x ekseni'); near(texel(x, 0, z + 5).x, foot.x, 'z ekseni'); }
+  }
+  maps.dispose();
 });

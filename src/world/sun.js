@@ -14,20 +14,20 @@ const SET = {
   low: { near: 640, half: 34, far: [768, 1024], turn: 0.6, slice: 15e3, most: 12, player: 0, lift: [0.13, 0.7] },
   mid: { near: 1024, half: 46, far: [1280, 1536], turn: 0.4, slice: 42e3, most: 24, player: 320, lift: [0.11, 0.5] },
 };
-const RAD = Math.PI / 180, LOW_SUN = Math.sin(10 * RAD), UP = new THREE.Vector3(0, 1, 0);
+const RAD = Math.PI / 180, LOW_SUN = Math.sin(10 * RAD), SIDE_SUN = Math.sin(32 * RAD), LONG = 1.16, UP = new THREE.Vector3(0, 1, 0); // SIDE_SUN: güneş bundan alçakken yakın kare ona döner ve o yönde LONG kat uzar (frameNear); oyunun başladığı 17.2 (30°) da içindedir
 
 /** Gölge yönü: güneş ufka çok yakınken gölgeler sonsuza uzamasın diye yüksekliği sınırlanır. */
 export function shadowDir(light, out) { const y = Math.max(light.y, LOW_SUN), h = Math.hypot(light.x, light.z), k = h > 1e-6 ? Math.sqrt(Math.max(0, 1 - y * y)) / h : 0; return out.set(light.x * k, y, light.z * k).normalize(); }
 
 /**
- * Eğik izdüşüm. L: güneşe doğru birim yön. plane: { y0, sx, sz } yüzey y = y0 + sx·x + sz·z. box: { x0, x1, z0, z1 } düzlemdeki kare (dünya x, z).
- * d0, d1: P·L aralığı (d1 güneşe yakın uç). out: dünya konumu → [0,1]³ (z: 0 güneş, 1 uzak).
+ * Eğik izdüşüm. L: güneşe doğru birim yön. plane: { y0, sx, sz } yüzey y = y0 + sx·x + sz·z. box: { x0, x1, z0, z1 } düzlemdeki kare; eksenleri
+ * (c, s) ve (-s, c), verilmezse dünyanın x ve z'si. d0, d1: P·L aralığı (d1 güneşe yakın uç). out: dünya konumu → [0,1]³ (z: 0 güneş, 1 uzak).
  */
-export function sunMatrix(L, plane, box, d0, d1, out) {
-  const n = L.y - plane.sx * L.x - plane.sz * L.z, ax = L.x / n, az = L.z / n, iu = 1 / (box.x1 - box.x0), iv = 1 / (box.z1 - box.z0), id = 1 / (d1 - d0); // P, L boyunca t = (y0 + sx·Px + sz·Pz - Py) / n kadar kayınca düzleme oturur
+export function sunMatrix(L, plane, box, d0, d1, out, c = 1, s = 0) {
+  const n = L.y - plane.sx * L.x - plane.sz * L.z, ax = (c * L.x + s * L.z) / n, az = (c * L.z - s * L.x) / n, iu = 1 / (box.x1 - box.x0), iv = 1 / (box.z1 - box.z0), id = 1 / (d1 - d0); // P, L boyunca t = (y0 + sx·Px + sz·Pz - Py) / n kadar kayınca düzleme oturur
   return out.set(
-    (1 + ax * plane.sx) * iu, -ax * iu, ax * plane.sz * iu, (ax * plane.y0 - box.x0) * iu,
-    az * plane.sx * iv, -az * iv, (1 + az * plane.sz) * iv, (az * plane.y0 - box.z0) * iv,
+    (c + ax * plane.sx) * iu, -ax * iu, (s + ax * plane.sz) * iu, (ax * plane.y0 - box.x0) * iu,
+    (az * plane.sx - s) * iv, -az * iv, (c + az * plane.sz) * iv, (az * plane.y0 - box.z0) * iv,
     -L.x * id, -L.y * id, -L.z * id, d1 * id, 0, 0, 0, 1);
 }
 /** Noktalara en iyi oturan düzlem; ışık düzleme çok yatık düşecekse eğim azaltılır. pts: xyz dizisi. */
@@ -49,7 +49,7 @@ export function createSunMaps({ renderer, level, world }) {
   const K = SET[level] || SET.mid, want = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), fwd = new THREE.Vector3();
   const target = (w, h) => {
     const depth = new THREE.DepthTexture(w, h, THREE.UnsignedShortType); depth.compareFunction = THREE.LessEqualCompare; depth.minFilter = depth.magFilter = THREE.LinearFilter;
-    const t = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, stencilBuffer: false, depthTexture: depth }); t.userData = { at: new THREE.Matrix4(), L: new THREE.Vector3(), x: 1e9, z: 1e9 }; return t;
+    const t = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, stencilBuffer: false, depthTexture: depth }); t.userData = { at: new THREE.Matrix4(), L: new THREE.Vector3(), x: 0, z: 0, half: 0 }; return t;
   };
   /** Kenar halkası hep boş kalır: haritanın dışına düşen her okuma "güneşli" döner. */
   const wipe = t => { t.scissorTest = false; const c = renderer.getRenderTarget(), auto = renderer.autoClear; renderer.setRenderTarget(t); renderer.clear(true, true, false); renderer.setRenderTarget(c); renderer.autoClear = auto; t.scissor.set(1, 1, t.width - 2, t.height - 2); t.scissorTest = true; };
@@ -59,11 +59,18 @@ export function createSunMaps({ renderer, level, world }) {
   let casters = null, ground = null, job = null, nearAt = 0, farAt = 0, fresh = false, player = null, tick = 0, scan = 0, size = 1, spot = null; const plane = { y0: 0, sx: 0, sz: 0 }, pts = [], anchor = new THREE.Vector3(), back = new THREE.Vector3(), _c = new THREE.Vector3(), stats = { near: 0, far: 0, slices: 0 };
   world.lift = K.lift; all.forEach(wipe); SUN_TEX[0] = near[0].depthTexture; SUN_TEX[1] = far[0].depthTexture; SUN_TEX[2] = (mine || near[0]).depthTexture;
 
-  /** Yakın kare: merkez c, zemine oturan düzlem, gölge düşürebilecek her şeyi içine alan derinlik. */
-  function frameNear(t, c) {
-    const h = K.half, tx = 2 * h / K.near, D = t.userData; D.L.copy(want); pts.length = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const x = c.x + i * h * 0.45, z = c.z + j * h * 0.45; pts.push(x, ground.terrainY(x, z), z); }
-    fitPlane(pts, D.L, plane); const x = Math.round(c.x / tx) * tx, z = Math.round(c.z / tx) * tx, y = plane.y0 + plane.sx * x + plane.sz * z; D.x = x; D.z = z; // karenin ortası oyuncunun zemininde; yuvarlama titremeyi önler
-    const d = x * D.L.x + y * D.L.y + z * D.L.z, reach = 200 / D.L.y; sunMatrix(D.L, plane, { x0: x - h, x1: x + h, z0: z - h, z1: z + h }, d - 170, d + Math.min(700, reach), D.at);
+  /**
+   * Yakın kare: merkez m, zemine oturan düzlem, gölge düşürebilecek her şeyi içine alan derinlik. Alçak güneşte gölge duvarlara vurur: karenin ekseni
+   * güneşin yatay yönüne döner, direğin ve bina köşesinin gölgesi tek doku satırında kalır, tarak gibi dişlenmez. Gölgeler o yönde uzadığından kare de uzar,
+   * yanlardan daralır: satır incelir (orta ayarda 7.7 cm), 8 cm'lik direk iki satırın arasına düşüp yitmez. Gündüz eksen dünyanınkidir: saçaklar onunla aynı yöndedir.
+   * Yeni kare eskisinden tam sayıda doku noktası uzağa konur: sürerken kenarlar titremez.
+   */
+  function frameNear(t, m) {
+    const D = t.userData, N = near[nearAt].userData, low = want.y < SIDE_SUN, l = Math.hypot(want.x, want.z), c = low ? want.x / l : 1, s = low ? want.z / l : 0, k = low ? LONG : 1, hu = K.half * k, hv = K.half / k, tu = 2 * hu / K.near, tv = 2 * hv / K.near;
+    D.L.copy(want); pts.length = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const x = m.x + i * K.half * 0.45, z = m.z + j * K.half * 0.45; pts.push(x, ground.terrainY(x, z), z); }
+    fitPlane(pts, D.L, plane); const dx = m.x - N.x, dz = m.z - N.z, a = Math.round((c * dx + s * dz) / tu) * tu, b = Math.round((c * dz - s * dx) / tv) * tv, x = N.x + c * a - s * b, z = N.z + s * a + c * b, y = plane.y0 + plane.sx * x + plane.sz * z; D.x = x; D.z = z;
+    const p = Math.abs(c), q = Math.abs(s); D.half = low ? 0.9 * Math.max(hu * p + hv * q, hu * q + hv * p) : K.half; // half: ağaçların arandığı, dünya eksenli kutu; dönük karenin uçları zaten uzak haritaya karışır
+    const d = x * D.L.x + y * D.L.y + z * D.L.z, reach = 200 / D.L.y, u = c * x + s * z, w = c * z - s * x; sunMatrix(D.L, plane, { x0: u - hu, x1: u + hu, z0: w - hv, z1: w + hv }, d - 170, d + Math.min(700, reach), D.at, c, s);
   }
   /** Dünya haritası: bütün arazi ve çatılar karenin içinde kalacak biçimde. */
   function frameFar(t) {
@@ -78,7 +85,7 @@ export function createSunMaps({ renderer, level, world }) {
     const kids = stage.children; kids.length = 0; for (const q of items) { q.before?.(renderer, cam); kids.push(q.mesh); } if (kids.length) paint.call(renderer, stage, cam); for (const q of items) q.after?.(renderer, cam); kids.length = 0; renderer.setRenderTarget(old); renderer.autoClear = auto; stats.slices++;
   }
   const flip = j => { const i = j.set.indexOf(j.t); if (j.set === near) { nearAt = i; SUN_TEX[0] = j.t.depthTexture; world.near.copy(j.t.userData.at); stats.near++; } else { farAt = i; SUN_TEX[1] = j.t.depthTexture; world.far.copy(j.t.userData.at); stats.far++; } };
-  function begin(set, c) { const t = set[(set === near ? nearAt : farAt) ^ 1], isFar = set === far; isFar ? frameFar(t) : frameNear(t, c); cam.userData.uzak = isFar; job = { set, t, i: 0, items: casters.pick(t.userData, isFar, isFar ? null : { x: t.userData.x, z: t.userData.z, half: K.half }) }; spot = isFar ? spot : { x: t.userData.x, z: t.userData.z, at: t.userData.at.elements }; }
+  function begin(set, c) { const t = set[(set === near ? nearAt : farAt) ^ 1], isFar = set === far; isFar ? frameFar(t) : frameNear(t, c); cam.userData.uzak = isFar; job = { set, t, i: 0, items: casters.pick(t.userData, isFar, isFar ? null : t.userData) }; spot = isFar ? spot : { x: t.userData.x, z: t.userData.z, at: t.userData.at.elements }; }
   /** İşin bir dilimini çizer: üçgen (slice) ya da çizim (most) bütçesi dolana dek. all: hepsini. */
   function advance(all) {
     const J = job, n = J.items.length, from = J.i; let sum = 0; while (J.i < n && (all || sum === 0 || (J.i - from < K.most && sum + J.items[J.i].tris <= K.slice))) sum += J.items[J.i++].tris;

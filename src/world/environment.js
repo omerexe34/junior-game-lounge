@@ -109,7 +109,7 @@ void main() {
 }`;
 
 /** Uzak kara parçaları: kuzey/doğu/batıda sıradağlar, güneyde Ayvalık adaları ve arkada Midilli. Tek çizim çağrısı. few: telefon, köşeler seyrek. */
-function farLandGeometry(few = false) {
+export function farLandGeometry(few = false) {
   const P = [], H = [], I = [];
   const grid = (nu, nv, fn, haze, base) => { const o = P.length / 3; for (let v = 0; v <= nv; v++) for (let u = 0; u <= nu; u++) { const p = fn(u / nu, v / nv); P.push(p[0], p[1], p[2]); H.push(typeof haze === 'function' ? haze(u / nu, v / nv) : haze, base); } for (let v = 0; v < nv; v++) for (let u = 0; u < nu; u++) { const a = o + v * (nu + 1) + u, b = a + 1, c = a + nu + 1, d = c + 1; I.push(a, b, c, b, d, c); } };
   const ridge = (x, z, s) => { const q = 1 - Math.abs(fbm2(x * s, z * s, 4) * 2 - 1); return q * q; };
@@ -118,6 +118,13 @@ function farLandGeometry(few = false) {
     return [x, top * cape * body * (0.42 + 0.95 * ridge(x + seed, z, 0.00065) + 0.4 * (noise2(x * 0.004 + seed, z * 0.004) - 0.5)) - 25 * (1 - cape) - (v === 0 ? 60 : 0), z];
   }, haze, 90);
   range(3000, 5200, 620, 900, 0.62, 34, -214); range(860, 2300, 330, 0, 0.34, 26, -206);
+  if (few) { // masaüstü suyun altında kalan pikseli atar; telefonda dağların denize inen yüzü su çizgisinde kesilir (adaların eteğini lite-sky.js suya oturtur, kuzeyde deniz yoktur)
+    const all = I.splice(0), made = new Map(), shore = (a, b) => { if (a > b) return shore(b, a); const k = a * 1e4 + b; if (!made.has(k)) { const t = P[a * 3 + 1] / (P[a * 3 + 1] - P[b * 3 + 1]); made.set(k, P.length / 3); P.push(lerp(P[a * 3], P[b * 3], t), 0, lerp(P[a * 3 + 2], P[b * 3 + 2], t)); H.push(H[a * 2], H[a * 2 + 1]); } return made.get(k); };
+    for (let i = 0; i < all.length; i += 3) {
+      const T = all.slice(i, i + 3), O = []; if (T.every(v => P[v * 3 + 2] <= 0)) { I.push(...T); continue; }
+      T.forEach((a, k) => { const b = T[(k + 1) % 3], dry = P[a * 3 + 1] > 0; if (dry) O.push(a); if (dry !== P[b * 3 + 1] > 0) O.push(shore(a, b)); }); for (let k = 2; k < O.length; k++) I.push(O[0], O[k - 1], O[k]);
+    }
+  }
   const island = (x, z, rx, rz, h, seed, haze) => grid(few ? (rx > 2e3 ? 64 : rx > 200 ? 36 : 18) : 48, few ? (rx > 200 ? 6 : 4) : 9, (u, v) => { // tepeden kıyıya halkalar
     const a = u * Math.PI * 2, shore = 0.72 + 0.5 * noise2(Math.cos(a) * 1.7 + seed, Math.sin(a) * 1.7 + 5), r = v * shore, px = x + Math.cos(a) * r * rx, pz = z + Math.sin(a) * r * rz, f = 1 - v;
     return [px, v === 1 ? -6 : h * smooth(0, 0.75, f) * (0.3 + 0.95 * fbm2(px / rx * 2.1 + seed, pz / rz * 1.6 + seed, 3)) + 2, pz];

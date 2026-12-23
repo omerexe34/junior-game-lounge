@@ -45,7 +45,7 @@ function buildMesh(hm, paint, ci, cj, from, loose) {
       if (at(i0 + ax, j0 + ay) < DEEP && at(i0 + bx, j0 + by) < DEEP && at(i0 + cx, j0 + cy) < DEEP) return;
       I.push(vert(i0 + ax, j0 + ay), vert(i0 + bx, j0 + by), vert(i0 + cx, j0 + cy)); mark(ax, ay); mark(bx, by); mark(cx, cy);
     };
-    k ? rtin(n, k === 1 ? near(i0, j0, L) : rough(i0, j0, L), emit) : exact(i0, j0, n, emit);
+    k === 0 ? exact(i0, j0, n, emit) : k === 2 ? turned(n, (x, y) => bow(i0 + x, j0 + y) > L.drop * loose, rough(i0, j0, L), emit) : rtin(n, k === 1 ? near(i0, j0, L) : rough(i0, j0, L), emit); // 2. kademe yakın güneş haritasında gölge düşürür: zeminin üstüne çıkan ters köşegen yarma diplerine koyu üçgen basardı
     const hem = (list, x, y, flip) => { let t = -1, q0 = -1; for (let s = 0; s <= n; s++) { if (!list[s]) continue; const i = i0 + (x < 0 ? s : x), j = j0 + (y < 0 ? s : y), c = vert(i, j), q = put(i, j, at(i, j) - L.drop * loose - L.hem, L.soft, k < 2 ? 1 : 0); if (t >= 0) flip ? I.push(t, c, q0, c, q, q0) : I.push(t, q0, c, c, q0, q); t = c; q0 = q; } };
     if (I.length > a0) { hem(used[0], -1, 0, true); hem(used[1], -1, n, false); hem(used[2], 0, -1, false); hem(used[3], n, -1, true); } return [a0, I.length - a0];
   }
@@ -58,21 +58,25 @@ function buildMesh(hm, paint, ci, cj, from, loose) {
       return Math.max(e / PAINT / 2 / loose, h(ax, ay, bx, by, mx, my));
     };
   };
+  /** Karenin ters köşegeni çarpışma ağınınkinden ne kadar yukarıdan geçer (m). */
+  const bow = (i, j) => (at(i, j) + at(i + 1, j + 1) - at(i + 1, j) - at(i, j + 1)) / 2;
+  /** rtin; yalnız bent(x, y) diyen kare en inceye dek bölünür ve köşegeni çarpışma ağınınkiyle aynı yönde durur. */
+  function turned(n, bent, cost, emit) {
+    const half = new Set(), is = (x, y) => x >= 0 && y >= 0 && x < n && y < n && bent(x, y);
+    rtin(n, (ax, ay, bx, by, mx, my) => (Math.abs(ax - bx) + Math.abs(ay - by) === 2 && (ax === bx || ay === by) && (is(mx - 1, my - 1) || is(mx, my - 1) || is(mx - 1, my) || is(mx, my)) ? 2 : cost(ax, ay, bx, by, mx, my)), (ax, ay, bx, by, cx, cy) => {
+      const i = Math.min(ax, bx, cx), j = Math.min(ay, by, cy); if (Math.abs(ax - bx) !== 1 || Math.abs(ay - by) !== 1 || ((i + j) & 1) || !is(i, j)) return emit(ax, ay, bx, by, cx, cy);
+      const q = j * n + i; half.has(q) ? emit(i, j, i, j + 1, i + 1, j) : emit(i, j + 1, i + 1, j + 1, i + 1, j); half.add(q);
+    });
+  }
   /** İlk kademe: çarpışmayla birebir. Yalnız düzlemi, boyası ve ışığı hiç değişmeyen kareler birleşir (teraslar, meydanlar). */
   function exact(i0, j0, n, emit) {
-    const Y = (x, y) => at(i0 + x, j0 + y), bent = (x, y) => x >= 0 && y >= 0 && x < n && y < n && Math.abs(Y(x, y) + Y(x + 1, y + 1) - Y(x + 1, y) - Y(x, y + 1)) > 4e-4, half = new Set();
     const slope = (x, y, k) => { const i = i0 + x, j = j0 + y, dx = at(i - 1, j) - at(i + 1, j), dz = at(i, j - 1) - at(i, j + 1); return (k ? dz : dx) / Math.hypot(dx, 2 * CELL, dz); };
     const same = (ax, ay, bx, by, mx, my) => {
       const a = slot(i0 + ax, j0 + ay), b = slot(i0 + bx, j0 + by), m = slot(i0 + mx, j0 + my); if (Math.abs(data[a] + data[b] - 2 * data[m]) > 4e-4 || lay[a] !== lay[m] || lay[b] !== lay[m] || own[a] !== own[m] || own[b] !== own[m] || wide[a] !== wide[m] || wide[b] !== wide[m] || Math.abs(share[a] + share[b] - 2 * share[m]) > 24) return false;
       for (let k = 0; k < 3; k++) if (Math.abs(soft[a * 3 + k] + soft[b * 3 + k] - 2 * soft[m * 3 + k]) > 24 || Math.abs(hard[a * 3 + k] + hard[b * 3 + k] - 2 * hard[m * 3 + k]) > 24) return false;
       for (let k = 0; k < 2; k++) if (Math.abs(slope(ax, ay, k) + slope(bx, by, k) - 2 * slope(mx, my, k)) > 0.02) return false; return true;
     };
-    rtin(n, (ax, ay, bx, by, mx, my) => (!same(ax, ay, bx, by, mx, my) || (Math.abs(ax - bx) + Math.abs(ay - by) === 2 && (ax === bx || ay === by) && (bent(mx - 1, my - 1) || bent(mx, my - 1) || bent(mx - 1, my) || bent(mx, my))) ? 2 : 0), (ax, ay, bx, by, cx, cy) => {
-      const i = Math.min(ax, bx, cx), j = Math.min(ay, by, cy); if (Math.abs(ax - bx) === 1 && Math.abs(ay - by) === 1 && !((i + j) & 1) && bent(i, j)) { // bükük karenin köşegeni çarpışma ağıyla aynı yönde olmalı
-        const q = j * n + i; half.has(q) ? emit(i, j, i, j + 1, i + 1, j) : emit(i, j + 1, i + 1, j + 1, i + 1, j); half.add(q); return;
-      }
-      emit(ax, ay, bx, by, cx, cy);
-    });
+    turned(n, (x, y) => Math.abs(bow(i0 + x, j0 + y)) > 2e-4, (ax, ay, bx, by, mx, my) => (same(ax, ay, bx, by, mx, my) ? 0 : 2), emit);
   }
 
   // ---- ağaç: 128 m'lik düğüm → 64 m → 32 m. Kademeler dizinde art arda durur ki yan yana görünen karolar tek aralıkta birleşsin
