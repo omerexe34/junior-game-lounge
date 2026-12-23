@@ -19,13 +19,22 @@ clearcoatSpecularIndirect *= so;
 #endif
 #endif`;
 
-/** uWind: zaman, genlik (m), -, ayakta duruş payı (0 sürüş biçimi .. 1 ayaktaki biçim). Dalga kumaşı yalnız dışa kabartır (0 .. 0,75 genlik): içe girse kıpırdamayan astar üstüne çıkardı. */
+/**
+ * Rüzgâr: göğüsten eteğe inen iki dalga. Kumaş yalnız dışa kabarır (0 .. genlik): içe girse kıpırdamayan astar üstüne çıkardı. Normal de dalgayla yatar,
+ * kıvrım ışıkta görünür. aMix.z kumaşın payıdır: bel, dikiş ve ağızlarda 0, sırtın altında 1.
+ */
+const FLAP = `float puff = 0.;
+if (uWind.y > 0. && aMix.z > 0.) {
+  const vec3 k1 = vec3(9., 21., -6.), k2 = vec3(-17., 34., 13.); vec3 q = position * ${SCALE.toFixed(1)}; float e = aMix.z / 255., f = e * (1.6 - .6 * e) * uWind.y, a = dot(q, k1) + uWind.x, b = dot(q, k2) + uWind.x * 1.7 + 1.3;
+  puff = f * (.5 + .3 * sin(a) + .2 * sin(b)); vec3 g = f * (.3 * cos(a) * k1 + .2 * cos(b) * k2); objectNormal = normalize(objectNormal - g + objectNormal * dot(g, objectNormal));
+}`;
+/** uWind: zaman, genlik (m), -, ayakta duruş payı (0 sürüş biçimi .. 1 ayaktaki biçim). */
 export function clothMaterial(map, normalMap, uWind = { value: new Vector4() }) {
   const m = new MeshStandardMaterial({ roughness: 0.86, metalness: 0, ...(map && { map, normalMap }) });
   m.onBeforeCompile = s => {
     s.uniforms.uWind = uWind; s.uniforms.uLampHere = LAMP; s.uniforms.uHero = HERO;
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nattribute vec4 aDur; attribute vec4 aDurN; uniform vec4 uWind; varying float vAo;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(mix(octN(normal.xy), octN(aDurN.xy), uWind.w));')
-      .replace('#include <begin_vertex>', `${REST} transformed += aDur.xyz * (${DUR.toFixed(5)} * uWind.w); vAo = aMix.y / 255.; vAo += (1. - vAo) * .7 * uWind.w; { float f = aMix.z / 255. * uWind.y; vec3 q = transformed; float w = sin(q.y * 31. + q.x * 17. - uWind.x * 1.0) * .6 + sin(q.y * 53. - q.z * 23. - uWind.x * 1.7 + 1.3) * .4; transformed += octN(normal.xy) * f * (w * .375 + .375); }`);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nattribute vec4 aDur; attribute vec4 aDurN; uniform vec4 uWind; varying float vAo;`).replace('#include <beginnormal_vertex>', `vec3 objectNormal = normalize(mix(octN(normal.xy), octN(aDurN.xy), uWind.w)); ${FLAP}`)
+      .replace('#include <begin_vertex>', `${REST} transformed += aDur.xyz * (${DUR.toFixed(5)} * uWind.w); vAo = aMix.y / 255.; vAo += (1. - vAo) * .7 * uWind.w; transformed += octN(normal.xy) * puff;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAo; uniform vec4 uWind; ${LAMP_PARS} float cav = 1.;`)
       .replace('#include <normal_fragment_maps>', `
 #ifdef USE_NORMALMAP_TANGENTSPACE
