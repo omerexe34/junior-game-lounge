@@ -27,7 +27,7 @@ const CRUISE = [0.85, 7, 9.8], ARCS = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1], N = 
 export function createAssist({ player: P, ground, world, missions, store, bus, guide = null }) {
   const out = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto: false, hop: 0, push: 0, pivot: 0, rescue: false };
   const lines = createLines({ ground, world, player: P }), look = createLook({ ground, player: P }), flight = createFlight({ ground, player: P, lines }), oto = createTrickPicker({ player: P, bus });
-  const back = createComeback({ ground, player: P, lines, flight, bus, stops: world?.shuttleStops }), hints = createHints({ player: P, bus, lines });
+  const back = createComeback({ ground, player: P, lines, flight, bus, stops: world?.shuttleStops, streets: world?.walkPaths?.flat() }), hints = createHints({ player: P, bus, lines });
   const arcs = ARCS.map(() => ({ t: AHEAD, kind: CLEAR, sev: 0, hop: 0, solid: null, top: 0, side: 0 })), opt = { maxHop: 0, deep: 11 }, o = {}, c = {}, g = {}, open = new Float32Array(8);
   let L = LEVELS.kolay, level = 'kolay', turn = 0, fan = 0, pull = 0, away = 0, fix = 0, side = 0, firm = 0, was = false, latchS = false, latchP = false, spinT = 0, flipT = 0, sinceHop = 9, solid = null, solidT = 0;
   const road = { yaw: 0, w: 0 }; let bend = 0; // yer oklarının gösterdiği yön (bir önceki kareden) ve ona göre sapma
@@ -159,8 +159,9 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   }
   /** Önü kapalı ve durmuş: açık tarafa yerinde döner. Hiç ilerleyemezse ya da dar bir avluda dönüp duruyorsa dışarı alır. */
   function unstick(input, v, dt) {
-    const go = (out.pedal || shore && input.auto) && !(input.brake > 0.3); if (go && Math.hypot(P.pos.x - ax, P.pos.z - az) < 0.8) {
-      if ((lost += dt) > 5) rescue(); else if (P.pitch < -0.4 && sinceHop > 0.8 && lost > 0.5) { out.hop = 4; sinceHop = 0; P.vel.x += Math.sin(P.yaw) * 2.2; P.vel.z += Math.cos(P.yaw) * 2.2; } // korkuluğa bindi, burnu boşlukta: arkayı kaldırıp aşırır
+    const go = (out.pedal || v > 0.6 || shore && input.auto) && !(input.brake > 0.3); if (go && Math.hypot(P.pos.x - ax, P.pos.z - az) < 0.8) {
+      if ((lost += dt) > 5) { if (v > 1.5) back.escape(); back.unjam(); rescue(); } // hızı var ama yeri değişmiyor: iki duvar arasında itiliyor
+      else if (P.pitch < -0.4 && sinceHop > 0.8 && lost > 0.5) { out.hop = 4; sinceHop = 0; P.vel.x += Math.sin(P.yaw) * 2.2; P.vel.z += Math.cos(P.yaw) * 2.2; } // korkuluğa bindi, burnu boşlukta: arkayı kaldırıp aşırır
     } else { lost = 0; ax = P.pos.x; az = P.pos.z; }
     if (Math.hypot(P.pos.x - hx, P.pos.z - hz) > 10) { hx = P.pos.x; hz = P.pos.z; penT = knocks = 0; } else if (go && (penT += dt) > 11 && knocks > 4) { back.escape(); rescue(); }
     if (!go || v > 1.5 && !pivot) { blockedT = 0; pivot = 0; return; } const a = look(0, 0.9, arcs[3], opt);

@@ -176,7 +176,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     }
   }
   function teach(dt, p, moved) {
-    if (p.mode === 'ride' && !p.airborne) { if (moved < 3) C.dist += moved; if (Math.abs(p.steer || 0) > 0.3 && p.speed > 1.5) C.turn += dt; } if (p.onStairs && p.vel.y < 0) { C.stairs -= p.vel.y * dt; store.stat('stairs', -p.vel.y * dt); }
+    if (p.mode === 'ride' && !p.airborne) { if (moved < 3) C.dist += moved; if (Math.abs(p.steer || 0) > 0.3 && p.speed > 1.5) C.turn += dt; } if (p.onStairs && !p.airborne && p.vel.y < 0) { C.stairs -= p.vel.y * dt; store.stat('stairs', -p.vel.y * dt); }
     const s = step(); if (!s) return; seenT += dt; aim.tick(dt); if (s.p(C) >= 1) { if (seenT > SEEN) advance(true); return; }
     if (!run && p.speed > 1 && (stepT += dt) > (s.at ? PATIENCE.there : PATIENCE.here)) advance(false); // takılan ya da ilgilenmeyen oyuncuyu bekletme
   }

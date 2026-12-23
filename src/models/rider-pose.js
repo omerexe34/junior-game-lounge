@@ -22,7 +22,7 @@ const EDGE = new WeakMap(), _m = new Matrix4();
  * Bisikletin kendi ağından, her ağ için bir kez okunur: kol hangi donanımda, hangi ayrıntı düzeyindeyse parmak onun üstüne oturur.
  */
 function leverEdges(bike) {
-  const g = bike.group?.children[0]?.geometry, M = g?.attributes.aMix?.array; if (!M) return null; if (EDGE.has(g)) return EDGE.get(g);
+  const g = bike.group?.children.find(c => c.name === 'bisiklet')?.geometry, M = g?.attributes.aMix?.array; if (!M) return null; if (EDGE.has(g)) return EDGE.get(g);
   const P = g.attributes.position, I = g.index.array, n = g.userData.main, G = V().copy(bike.points.gripL).applyMatrix4(_m.copy(bike.bones[BIKE.steer]).invert()), x = G.x - 0.0288, cut = []; let y = 0, z = 0, front = 0, hi = -1, lo = 1, out = null;
   for (let i = 0; i < n; i++) { // parmak düzlemini kesen kenarlar, gidon eksenine göre
     const a = I[i]; if (M[a * 4 + 2] !== BIKE.leverL) continue; const b = I[i % 3 === 2 ? i - 2 : i + 1], p = P.getX(a) * SCALE - x, q = P.getX(b) * SCALE - x; if (p * q >= 0) continue;

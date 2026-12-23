@@ -15,6 +15,9 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const along = (g, x, z) => (x - g.x) * Math.sin(g.yaw) + (z - g.z) * Math.cos(g.yaw);
 const side = (g, x, z) => (x - g.x) * Math.cos(g.yaw) - (z - g.z) * Math.sin(g.yaw);
 
+/** Ödülü ödenmiş en iyi madalya. Listede görünen değildir: o, yardım düzeyi değişince eski dereceden de çıkabilir. */
+const paid = (store, item) => store.data.done['md:' + item.id] || 0;
+
 /** Başlangıç çizgisinin gerisinde düzgün bir bekleme yeri: zemini düz, arkasında kameraya yer var (yoksa en çok yer olanı). */
 export function behindGate(g, ground) {
   let best = { x: g.x, y: g.y, z: g.z, yaw: g.yaw }, room = -1;
@@ -66,7 +69,7 @@ export function raceRun(ctx, item) {
     bus.emit('checkpoint', { i: k, n: n - 1, time, delta }); if (i >= n) return end(time); markers.gates(P, i);
   }
   function end(time) {
-    const medal = raceMedal(race.times, time), prev = item.medal, runs = item.count, pay = medalPay(RACE_PAY, medal, prev, runs, raceScale(race)), record = best == null || time < best;
+    const medal = raceMedal(race.times, time), prev = paid(store, item), runs = item.count, pay = medalPay(RACE_PAY, medal, prev, runs, raceScale(race)), record = best == null || time < best;
     if (record) { store.data.best[item.id] = +time.toFixed(2); store.data.ghosts[item.id] = rec.finish(time, splits); }
     if (medal) { store.stat('raceWins', 1); store.data.done['md:' + item.id] = Math.max(prev, medal); }
     ctx.finish({ medal: MEDALS[medal], time, record, delta: best == null ? null : time - best, ...pay, sub: (record ? (best == null ? 'İlk derecen' : 'Yeni rekor, ' + fmtDelta(time - best)) : `Rekorundan ${fmtDelta(time - best).slice(1)} geride`) + (skipped ? ` (+${skipped * penalty} sn ceza)` : '') });
@@ -80,7 +83,7 @@ export function raceRun(ctx, item) {
       if (phase === 'goto') { if (inPlace(p)) { phase = 'count'; count = COUNT; t = clock = 0; i = aim = 1; splits = [0]; delta = null; skipped = 0; warned = false; bus.emit('countdown', { n: COUNT }); } }
       else if (phase === 'count') {
         if (!inPlace(p)) { phase = 'goto'; ctx.say('Erken çıkış', 'Takın arkasına dön, geri sayım yeniden başlar', 'bad'); }
-        else { const c = Math.ceil(count); count -= dt; if (count <= 0) { phase = 'run'; rec.start(q, p.yaw); ghost.load(old ? decodeGhost(old) : null); markers.gates(P, 1); bus.emit('countdown', { n: 0 }); if (best != null) ctx.say('Hayalet önünde', 'Rekorunu yakala', 'good'); } else if (Math.ceil(count) < c) bus.emit('countdown', { n: Math.ceil(count) }); }
+        else { const c = Math.ceil(count); count -= dt; if (count <= 0) { phase = 'run'; rec.start(q, p.yaw); ghost.load(old ? decodeGhost(old) : null); markers.gates(P, 1); bus.emit('countdown', { n: 0 }); if (old) ctx.say('Hayalet önünde', 'Rekorunu yakala', 'good'); } else if (Math.ceil(count) < c) bus.emit('countdown', { n: Math.ceil(count) }); }
       } else {
         t += dt; clock += dt; rec.step(dt, q, p.yaw); ghost.update(clock, dt, p); if (t > limit) return ctx.fail('Süre doldu');
         if (!onBike) { last.x = q.x; last.y = q.y; last.z = q.z; return; } // kapılar yalnız bisikletle geçilir
@@ -114,7 +117,7 @@ export function zoneRun(ctx, item) {
   let phase = 'goto', left = ZONE_TIME, score = 0, held = 0, was = 0, open = false, grace = GRACE, out = 0, inside = false, medal = 0;
   /** Süre bittiğinde açık kalan kombo da sayılır: durmadan zincir yapan eli boş kalmaz. */
   function end() {
-    score += held; held = 0; medal = Math.max(medal, zoneMedal(T, score)); const prev = item.medal, pay = medalPay(ZONE_PAY, medal, prev, item.count), record = best == null || score > best;
+    score += held; held = 0; medal = Math.max(medal, zoneMedal(T, score)); const prev = paid(store, item), pay = medalPay(ZONE_PAY, medal, prev, item.count), record = best == null || score > best;
     if (record && score > 0) store.data.best[item.id] = Math.round(score);
     if (!medal) return ctx.fail(`${num(score)} puan. Bronz için ${num(T.bronze)} gerek`);
     store.stat('zoneWins', 1); store.data.done['md:' + item.id] = Math.max(prev, medal); ctx.finish({ medal: MEDALS[medal], score, record, ...pay, sub: `${num(score)} puan` });

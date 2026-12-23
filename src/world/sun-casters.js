@@ -62,7 +62,7 @@ export function createCasters({ scene, ground, level, roots = [...scene.children
   const seek = (o, out, deep) => { if (!o.visible) return; if (o.isMesh && o.castShadow && !o.isSkinnedMesh && !o.isInstancedMesh && !o.userData.lod && !o.customDepthMaterial && o.onBeforeShadow !== THREE.Object3D.prototype.onBeforeShadow) { if (!late.has(o)) late.set(o, lateItem(o)); out.push(late.get(o)); } if (deep) for (const k of o.children) seek(k, out, deep - 1); };
 
   // ---- hareketliler (oyuncu)
-  const cache = new Map(), live = [], at = new THREE.Vector3(), box = new THREE.Box3(); live.c = new THREE.Vector3(); live.r = 1;
+  const cache = new WeakMap(), live = [], at = new THREE.Vector3(), box = new THREE.Box3(); live.c = new THREE.Vector3(); live.r = 1;
   const visit = o => {
     if (!o.visible) return; if (o.isMesh && o.castShadow) {
       let q = cache.get(o); if (!q) cache.set(o, q = { mesh: o, tris: 0, before(r, cam) { this.m = o.material; this.f = o.frustumCulled; o.material = o.customDepthMaterial || basic; o.frustumCulled = false; o.onBeforeShadow(r, o, cam, cam, o.geometry, o.material, null); }, after(r, cam) { o.onAfterShadow(r, o, cam, cam, o.geometry, o.material, null); o.material = this.m; o.frustumCulled = this.f; } }); live.push(q); // sürücü ve bisiklet gölgeye en sade ağlarını verir

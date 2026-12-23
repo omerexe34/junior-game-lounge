@@ -164,6 +164,10 @@ test('kolay: bronz süresi uzar, puan hedefi düşer, altın değişmez; alınan
   const g = setup({ assist: 'kolay' }), it = g.mi.list.find(i => i.id === 'yaris'); assert.ok(it.src.times.bronze > 20 && it.src.times.gold === 10); assert.ok(g.mi.list.find(i => i.id === 'meydan').src.target.bronze < 1000); race(g, 3.5); assert.equal(g.last('mission').medal, 'bronze'); const pay = g.last('mission').reward;
   g.store.setting('assist', 'pro'); assert.equal(it.src.times.bronze, 20); assert.equal(it.medal, 1); race(g, 4.5); assert.equal(g.last('mission').medal, 'bronze'); assert.ok(g.last('mission').reward < pay * 0.5);
 });
+test('yardım düzeyi değişince eski dereceden görünen madalya ödenmiş sayılmaz', () => {
+  const full = setup({ assist: 'kolay' }); race(full, 3.5); const pay = full.last('mission').reward, g = setup({ assist: 'pro' }), it = g.mi.list.find(i => i.id === 'yaris'); race(g, 3.5); assert.equal(g.last('mission').medal, null);
+  g.store.setting('assist', 'kolay'); assert.equal(it.medal, 1); race(g, 3.6); assert.equal(g.last('mission').medal, 'bronze'); assert.ok(g.last('mission').reward > pay * 0.9, `${g.last('mission').reward} ${pay}`);
+});
 test('sürüş parası: gezmek kazandırır, yerinde dönmek kazandırmaz', () => {
   const g = setup(); g.p.speed = 6; g.step(0.1); const m0 = g.store.data.money; g.ride(300, 0, 6); const roam = g.store.data.money - m0; assert.ok(roam >= 60, String(roam)); g.tp(-300, 0); const m1 = g.store.data.money; for (let i = 0; i < 30; i++) { g.ride(-300, 4, 6); g.ride(-296, 0, 6); g.ride(-300, 0, 6); } assert.ok(g.store.data.money - m1 <= 60);
 });

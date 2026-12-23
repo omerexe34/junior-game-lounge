@@ -140,6 +140,12 @@ test('kolay: dubada ve mavnada dokunmayan sürücü suya düşmeden döner, okla
   } assert.ok(wet <= 4, `24 sürücüden ${wet} tanesi denizde`);
   for (const [x, z] of [[9, 191], [45, 190]]) for (let k = 0; k < 4; k++) if (lab.errand('kolay', { x, y: 1.9, z }, { ...world.shuttleStops.find(s => s.id === 'liman') }, k, { limit: 60 }) < 60) home++; assert.ok(home >= 7, `8 sürücüden ${home} tanesi karaya çıktı`);
 });
+test('kolay: dar yarıkta yerinde sayan bisiklet kurtarılır; dönüş yeri de kapandaysa sokağa alınır', () => {
+  const long = []; for (const [x0, z0, list] of [[74.3, 100.3, [[12, -1], [12, 0.5], [11, -0.5]]], [-84.3, -84.6, [[12, 0.5], [4, 0]]], [99.1, 97, [[4, 0], [12, 1]]], [-38.7, 30.3, [[9, 0.5], [15, -0.5]]]]) for (const [a, steer] of list) {
+    const yaw = a / 8 * Math.PI, x = x0 - Math.sin(yaw) * 3, z = z0 - Math.cos(yaw) * 3, y0 = ground.height(x0, z0, 60), g = createGame(W, {}), P = g.P; g.ph.place(x, ground.height(x, z, y0 + 0.6), z, yaw, 3);
+    let ax = P.pos.x, az = P.pos.z, stay = 0, most = 0; run(g, 24, () => { if (Math.hypot(P.pos.x - ax, P.pos.z - az) > 0.6) { ax = P.pos.x; az = P.pos.z; stay = 0; } else most = Math.max(most, stay += DT); return { steer }; }); if (most > 12) long.push(`${x0},${z0} yön ${a} çubuk ${steer}: ${most.toFixed(0)} sn`);
+  } assert.deepEqual(long, [], 'yerinde saydı');
+});
 test('uzun rastgele sürüş: NaN yok, bir yere sıkışıp kalmaz', () => { // createGame her karede sayıları denetler
   const g = createGame(W, {}), R = rng(77), s = world.spawn, P = g.P; g.ph.place(s.x, s.y, s.z, s.yaw); let i = {}, n = 0, ax = P.pos.x, az = P.pos.z, pen = 0, worst = 0;
   run(g, 720, () => {

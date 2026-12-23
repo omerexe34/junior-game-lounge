@@ -88,8 +88,8 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
   }
   /** Duran ya da sohbet eden. Dönen: baktığı kişi. */
   function standStep(w, dt) {
-    const m = w.mate; w.timer -= dt; w.v = damp(w.v, 0, 9, dt); if (w.mode === 'chat' && (!m || m.mate !== w || flat(m.x - w.x, m.z - w.z) > 2.6)) w.timer = 0;
-    if (w.timer < 0) { if (w.mate) { w.mate.mate = null; w.mate.mode = 'walk'; w.mate.timer = r.range(12, 30); w.mate = null; } w.mode = 'walk'; w.timer = r.range(8, 34); return null; }
+    const m = w.mate; w.timer -= dt; w.v = damp(w.v, 0, 9, dt); if (w.mode === 'chat' && (!m || m.mate !== w || flat(m.x - w.x, m.z - w.z) > 2.6)) w.timer = -1; // eşi gitti: yürümeye döner
+    if (w.timer < 0) { if (m) { if (m.mate === w) { m.mate = null; m.mode = 'walk'; m.timer = r.range(12, 30); } w.mate = null; } w.mode = 'walk'; w.timer = r.range(8, 34); return null; }
     return w.mode === 'chat' ? m : null;
   }
   function walkStep(w, dt, dc) {

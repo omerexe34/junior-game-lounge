@@ -33,7 +33,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     turnMax: 2.9, hard: 9, vmax: 8, stop: 5, // o anki en yüksek dönüş hızı (rad/s), kaza yaptıran iniş hızı, düz yol hızı (m/s), tam frenle yavaşlama (m/s²; yokuş aşağı ve kumda azalır)
     rules: { ...RULES.pro }, obstacles, comeback: null, // comeback: assist.js'in seçtiği dönüş yeri {ok,x,y,z,yaw,speed}
   };
-  let pitchRate = 0, spinRate = 0, noseRate = 0, airborne = false, sinceContact = 0, sinceJump = 9, jumpHeld = false, contactF = true, contactR = true, predictT = 0, topY = 0, jumpBoost = 0, whipRate = 0, barRate = 0, landLock = 0, stuckT = 0, sinceLand = 1, clock = 0, latchP = 0, latchS = 0, loop = 0, glance = 0, glanceYaw = 0, glanceBy = null;
+  let pitchRate = 0, spinRate = 0, noseRate = 0, airborne = false, sinceContact = 0, sinceJump = 9, jumpHeld = false, contactF = true, contactR = true, predictT = 0, topY = 0, jumpBoost = 0, whipRate = 0, barRate = 0, landLock = 0, stuckT = 0, stuckX = 0, stuckZ = 0, sinceLand = 1, clock = 0, latchP = 0, latchS = 0, loop = 0, glance = 0, glanceYaw = 0, glanceBy = null;
   const n = new Vector3(0, 1, 0), f = new Vector3(), t = new Vector3(), s = new Vector3(), com = new Vector3(), v3 = new Vector3(), e = new Euler(0, 0, 0, 'YXZ');
   const hf = {}, hr = {}, hm = {}, col = {}, safe = []; let safeT = 0, home = null, edge = false;
   const landInfo = { t: 0, x: 0, y: 0, z: 0, slope: 0, nx: 0, ny: 1, nz: 0 };
@@ -199,8 +199,9 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       if (input.hop > 0 && !jumpHeld && landLock <= 0 && sinceJump > 0.3) hop(0, input.hop);
       P.crouch = damp(P.crouch, press ? 0.8 : P.charge * 0.95, 14, dt); if (press) P.vel.y -= G * 0.6 * dt;
 
-      safeT += dt; if (safeT > 0.4 && contactF && contactR && n.y > 0.85 && av > 0.5 && !P.onStairs && P.pos.y > 0.5) { safeT = 0; safe.push([P.pos.x, P.pos.y, P.pos.z, P.yaw]); if (safe.length > 12) safe.shift(); }
-      stuckT = input.pedal && !input.pivot && av < 0.25 ? stuckT + dt : 0; P.stuck = stuckT > 1.2;
+      safeT += dt; const q = safe[safe.length - 1]; if (safeT > 0.4 && contactF && contactR && n.y > 0.85 && av > 0.5 && !P.onStairs && P.pos.y > 0.5 && !(q && Math.hypot(P.pos.x - q[0], P.pos.z - q[2]) < 1)) { safeT = 0; safe.push([P.pos.x, P.pos.y, P.pos.z, P.yaw]); if (safe.length > 12) safe.shift(); }
+      // Sıkıştı: gitmek istiyor (ya da dar yarıkta iki duvarın ittiği hızı var) ama yeri değişmiyor
+      if (Math.hypot(P.pos.x - stuckX, P.pos.z - stuckZ) > 0.3 || !(input.pedal || av > 0.6) || brake > 0.3 || input.pivot) { stuckX = P.pos.x; stuckZ = P.pos.z; stuckT = 0; } else stuckT += dt; P.stuck = stuckT > 1.2;
       P.crank += (P.pedaling ? Math.min(11, 3.5 + av * 0.75) : 0) * dt;
       P.from.copy(P.pos); P.fromYaw = P.yaw; topY = P.pos.y; P.takeoffVel.copy(P.vel);
       P.compF = damp(P.compF, sat(cF / trF), 30, dt); P.compR = damp(P.compR, sat(cR / trR), 30, dt);

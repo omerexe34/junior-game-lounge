@@ -7,7 +7,8 @@ import { sea } from './assist-look.js';
  */
 const EVERY = 0.2, KEEP = 150;
 
-export function createComeback({ ground, player: P, lines, flight, bus, stops = [] }) {
+/** streets: sokakların üstünden noktalar ({x, y, z}); geçmişi de kapanda kalan oyuncu en yakınına alınır. */
+export function createComeback({ ground, player: P, lines, flight, bus, stops = [], streets = [] }) {
   const past = Array.from({ length: KEEP }, () => ({ t: -99, x: 0, y: 0, z: 0, yaw: 0, v: 0 })), C = { ok: false, x: 0, y: 0, z: 0, yaw: 0, speed: 0 }, o = {}, c = {}, g = {};
   let n = 0, clock = 0, due = 0, tried = null, triedT = -99, trail = null, trailT = -99, trailS = 0, road = 1, ready = 0, chain = 0, chainT = -99, trap = false, tx = 0, tz = 0; P.comeback = C;
 
@@ -49,6 +50,13 @@ export function createComeback({ ground, player: P, lines, flight, bus, stops = 
   }
   /** Çıkışı bulunamayan küçük bir avlu: oraya girmeden önceki yola alır. */
   function escape() { C.ok = false; trap = true; tx = P.pos.x; tz = P.pos.z; const ok = fromPast(2, 14); trap = false; return ok; }
+  /** Yerinden kıpırdayamayan: önce az önceki yer. Aynı yerde yineleniyorsa geçmişi de o kapandadır: daha geriye, olmadı en yakın sokağa. */
+  let jamX = 0, jamZ = 0, jamT = -99;
+  function unjam() {
+    const x = P.pos.x, z = P.pos.z, again = clock - jamT < 25 && Math.hypot(x - jamX, z - jamZ) < 6; jamT = clock; if (!again) { jamX = x; jamZ = z; return; }
+    if (escape()) return; let b = null, bd = 1e9; for (const s of streets) { const d = Math.hypot(s.x - x, s.z - z) + 3 * Math.abs(s.y - P.pos.y); if (d < bd && d > 6 && clearSpot(s.x, s.y, s.z)) { bd = d; b = s; } }
+    if (b) { let a = 0, f = 0; for (let k = 0; k < 8; k++) { const q = free(b.x, b.y, b.z, k * 0.785); if (q > f) { f = q; a = k * 0.785; } } set(b.x, b.y, b.z, a, 2.5); }
+  }
   /** Denizden: düşülen yerden en az 5 m uzağa, kıyıdan içeri, sırtı suya dönük ve yavaş; art arda düşülüyorsa her seferinde daha uzağa, olmadı en yakın durağa. */
   let falls = 0, fellT = -99;
   function ashore() {
@@ -61,7 +69,7 @@ export function createComeback({ ground, player: P, lines, flight, bus, stops = 
   bus?.on('respawn', e => { ready = 0; if (e?.travel) { n = 0; for (const p of past) p.t = -99; trail = tried = null; C.ok = false; } });
 
   return {
-    choose, escape, /** Dönüş yerini dışarıdan verir. */ at: (q, speed) => set(q.x, q.y, q.z, q.yaw, speed),
+    choose, escape, unjam, /** Dönüş yerini dışarıdan verir. */ at: (q, speed) => set(q.x, q.y, q.z, q.yaw, speed),
     update(dt) {
       clock += dt; if (P.mode !== 'ride') return; if (P.airborne) { if (flight.on && flight.line) { tried = flight.line; triedT = clock; } return; }
       const L = lines.cur; if (L?.T && lines.w > 0.3) { trail = L; trailT = clock; trailS = lines.s; road = lines.way; }
