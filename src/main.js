@@ -6,6 +6,7 @@ import { createInput } from './core/input.js';
 import { sat } from './core/math.js';
 import { createNative } from './core/native.js';
 import { drain, keepPrograms, prewarm } from './core/prewarm.js';
+import { advance, finish } from './core/slice.js';
 import { TOUCH, createGpuProbe, createPacer, judge, pickQuality } from './core/quality.js';
 import { byId, deriveStats, withBike, PRO_LOADOUT } from './data/catalog.js';
 import { createWorld } from './world/index.js';
@@ -24,6 +25,7 @@ import { createAvatar } from './game/avatar.js';
 import { createGuide } from './game/guide.js';
 import { createMissions } from './game/missions.js';
 import { createUI } from './ui/ui.js';
+import { freePacks } from './models/packs.js';
 import { createShowroom } from './ui/showroom.js';
 import { lampOn, lampOff } from './models/lamp-light.js';
 import { createAudio } from './audio/audio.js';
@@ -78,14 +80,17 @@ async function boot() {
   const assist = createAssist({ player: P, ground, world, missions, store, bus }), guide = createGuide({ scene, player: P, ground, world, missions, store, bus, quality });
   const sp = world.spawn; ph.place(sp.x, sp.y, sp.z, sp.yaw); cam.snap(P);
   const cinema = createCinema({ camera, ground, world, ph, reduced: REDUCED }); let resumeAt = null;
-  /** Donanımı (yeniden) giydirir. Modeller baştan kurulur, telefonda yarım saniye sürebilir: sürüşün ortasında çağrılmaz (bkz. dressSoon). */
-  function dress() { const l = wear(); undressed = false; stats = deriveStats(l); avatar.dress(l); pacer.excuse(0.6); }
-  /** Hız ve denge hemen değişir; görünüş ise oyuncu durunca, bir ekran açılınca ya da perdenin arkasında. Sürerken gelen hediye kareyi düşürmesin. */
-  function dressSoon() { stats = deriveStats(wear()); undressed = true; }
-  let undressed = false, fromRoom = false; const calm = () => ui.screen || P.mode === 'walk' || (P.mode === 'ride' && Math.abs(P.speed) < 0.5);
-  /** Bekleyen giysi değişimi. Dükkândan çıkarken perde arkasında, yoksa ilk sakin anda. */
+  /** Donanımı (yeniden) hemen giydirir; telefonda çeyrek saniye sürebilir: perde arkasında çağrılır (bkz. dressSoon). */
+  function dress() { const l = wear(); undressed = false; fitting = null; stats = deriveStats(l); avatar.dress(l); pacer.excuse(0.6); }
+  /** Hız ve denge hemen değişir; görünüş ise oyuncu dururken ya da bir ekran açıkken karelere yayılarak. Sürerken gelen hediye kareyi düşürmesin. */
+  function dressSoon() { stats = deriveStats(wear()); undressed = true; fitting = null; }
+  let undressed = false, fitting = null, fromRoom = false, tidy = false; const calm = () => ui.screen || P.mode === 'walk' || (P.mode === 'ride' && Math.abs(P.speed) < 0.5);
+  /** Bekleyen giysi değişimi: dükkândayken vitrinden artan zamanda, dışarıda sakin anlarda adım adım. Bitmeden dükkândan çıkılırsa kalanı perde arkasında. */
   function redress(room) {
-    if (undressed && !room && !demo && !veiled) { if (fromRoom && !manualStep) { undressed = false; cut(dress, 120); } else if (calm()) dress(); }
+    if (undressed && !demo && !veiled) {
+      if (manualStep) { if (!room && calm()) dress(); } else if (fromRoom && !room) { undressed = false; cut(dress, 120); } else if (room ? roomReady && !showroom.busy : calm()) { fitting ||= avatar.dressing(wear()); if (advance(fitting, 4)) { fitting = null; undressed = false; } }
+    }
+    if (fromRoom && !room) tidy = true; if (tidy && !undressed && !room && !veiled && roomReady) { tidy = false; freePacks(); } // bakılan bütün malların çözülmüş verisi bellekte kalmasın
     fromRoom = room;
   }
   function startDemo() { if (demo) return; missions.active && missions.abort(); endCrash(); if (P.mode === 'walk') ph.dismount(); resumeAt = [P.pos.x, P.pos.y, P.pos.z, P.yaw]; playing = false; demo = true; flag.visible = false; dress(); cinema.start(); }
@@ -171,8 +176,8 @@ async function boot() {
     view.time += dt; view.hour = world.env.hour; const scr = ui.screen, room = roomScreens[scr], paused = !!scr; redress(room); input.enabled = playing && !paused; if (hitstop > 0) { hitstop -= dt; dt *= 0.15; }
     const inp = input.update(dt, P.airborne && playing); if (demo) input.lookX = input.lookY = 0;
     if (room) {
-      if (!showroom && (roomWait++ || manualStep)) openRoom(); // önce ekran görünsün, oda bir kare sonra kurulur
-      ui.update(hud); audio.update(dt, { player: P, view, paused: true }); if (roomReady) { showroom.update(dt); showroom.render(); keepPrograms(renderer); } return; // parça değişince atılan gölgelendirici yeniden derlenmesin
+      if (!roomReady && (roomWait++ || manualStep)) roomWork(12); // önce ekran görünsün, oda bir kare sonra kurulmaya başlar
+      ui.update(hud); audio.update(dt, { player: P, view, paused: true }); if (roomReady) { showroom.update(dt, manualStep ? 1e9 : undefined); showroom.render(); keepPrograms(renderer); } return; // parça değişince atılan gölgelendirici yeniden derlenmesin
     }
     if (demo) { // başlık ekranı
       const d = dt * cinema.slow; ph.step(d, cinema.input()); const L = P.landInfo; if (L && L.airTime > 0.25) fx.burst(P.pos, P.mat, sat(L.impact / 14), P); cinema.update(dt); pose(d); fx.update(d, P, 1 - 0.75 * (world.env.nightFactor || 0)); rider.group.visible = true;
@@ -191,16 +196,17 @@ async function boot() {
     hud.objective = missions.hud(); hud.blips = missions.blips(); hud.charge = P.charge; hud.camYaw = cam.yaw; hud.manual = P.manual; hud.canDismount = P.mode === 'walk' || (P.grounded && Math.abs(P.speed) < 3.5); hud.marker = marker; hud.fps = pacer.fps; hud.trial = trial; hud.hint = assist.hint; hud.stuck = P.stuck;
     hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); audio.update(dt, { player: P, view, paused }); lampOn(world.env, P.pos, camera); renderer.render(scene, camera); lampOff();
   }
-  /** Dükkân odası ilk girişte kurulur. Gölgelendiricileri arka planda derlenirken son kare ekranda kalır, menü çalışır. */
-  function openRoom() {
-    showroom = createShowroom({ renderer, quality }); showroom.resize(innerWidth, innerHeight); showroom.setLoadout(shown); pacer.excuse(1); const ready = () => { roomReady = true; ui.showroomReady?.(); };
-    if (manualStep) ready(); else renderer.compileAsync(showroom.scene, showroom.camera).then(ready, ready);
+  /** Dükkân odası başlıkta, menüde ve dururken azar azar kurulur; erken girilirse kalan iş karelere yayılır, o sırada son kare ekranda kalır ve menü çalışır. */
+  function roomWork(ms) {
+    if (!showroom) { showroom = createShowroom({ renderer, quality }); showroom.resize(innerWidth, innerHeight); showroom.setLoadout(shown); roomJob = showroom.boot(() => manualStep); if (!manualStep) return; }
+    if (manualStep) finish(roomJob); else if (!advance(roomJob, ms)) return; roomJob = null; roomReady = true; ui.showroomReady?.();
   }
-  let manualStep = false, roomWait = 0, roomReady = false;
+  let manualStep = false, roomWait = 0, roomReady = false, roomJob = null;
   function loop(t) {
     requestAnimationFrame(loop); if (manualStep) return;
     const dt = pacer.begin(t); if (!dt || document.hidden || lost) return;
-    frame(dt); if (ui.screen || veiled) pacer.quiet(); pacer.end();
+    const t0 = performance.now(); frame(dt); if (ui.screen || veiled) pacer.quiet(); pacer.end();
+    if (!roomReady && !veiled && (demo || calm()) && !roomScreens[ui.screen]) { const spare = 11 - (performance.now() - t0); if (spare > 3) roomWork(Math.min(4, spare)); } // kareden artan zaman
   }
   // Son hazırlık: her şey bir kez çizilir, ekran kartı işini bitirir, ekranın yenilenme hızı ölçülür; başlık ekranı takılmadan başlar
   audio.prepare(); renderer.compile(scene, camera); cinema.start(); ph.step(0.016, cinema.input()); cinema.update(0.016); pose(0.016); fx.burst(P.pos, 'dirt', 0.5, P); fx.update(0.016, P, 1); await step(0.97, 'Gölgeler düşüyor');

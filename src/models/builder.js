@@ -3,9 +3,11 @@
  * Köşe düzeni (24 bayt): position i16x4 (±SCALE m), normal i16x2 (sekizyüzlü), aMix u8x4 (malzeme, gölge, kemik, esneme payı), aUv u16x2 (çıkartma atlası).
  */
 import { BufferAttribute, BufferGeometry, Sphere, Vector3 } from 'three';
+import { finish } from '../core/slice.js';
 
 export const SCALE = 1.5;
-const Q = 32767 / SCALE;
+const Q = 32767 / SCALE, CHUNK = 3000, ONE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; // CHUNK: bir seferde yazılan köşe
+const cl = x => (x < -32767 ? -32767 : x > 32767 ? 32767 : Math.round(x));
 
 /** Birim normali sekizyüzlü kodlar. */
 function oct(out, at, x, y, z) {
@@ -14,12 +16,18 @@ function oct(out, at, x, y, z) {
   out[at] = Math.round(u * 32767); out[at + 1] = Math.round(v * 32767);
 }
 
-/** JS'te üretilen ağ: düz diziler. Yardımcılar yüzleri dışa dönük sarar. */
+const grow = (a, n) => { const b = new a.constructor(n); b.set(a); return b; };
+/** JS'te üretilen ağ: doldukça iki katına çıkan düz diziler (nv köşe, ni dizin). Yardımcılar yüzleri dışa dönük sarar. */
 export class Soup {
-  constructor() { this.p = []; this.n = []; this.m = []; this.a = []; this.t = []; this.uv = []; this.i = []; this.mat = 0; this.ao = 1; }
-  v(x, y, z, nx, ny, nz, ao = 1, u = 0, w = 0) { const k = this.m.length; this.p.push(x, y, z); this.n.push(nx, ny, nz); this.m.push(this.mat); this.a.push(ao * this.ao); this.uv.push(u, w); return k; }
-  tri(a, b, c) { this.i.push(a, b, c); }
-  quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
+  constructor(n = 256) { this.p = new Float32Array(n * 3); this.n = new Float32Array(n * 3); this.a = new Float32Array(n); this.uv = new Float32Array(n * 2); this.m = new Uint8Array(n); this.i = new Uint32Array(n * 6); this.w = null; this.nv = this.ni = this.mat = 0; this.ao = 1; }
+  fit(n) { this.p = grow(this.p, n * 3); this.n = grow(this.n, n * 3); this.a = grow(this.a, n); this.uv = grow(this.uv, n * 2); this.m = grow(this.m, n); }
+  v(x, y, z, nx, ny, nz, ao = 1, u = 0, w = 0) {
+    const k = this.nv++, a = k * 3; if (k >= this.m.length) this.fit(k * 2); const { p, n, uv } = this; p[a] = x; p[a + 1] = y; p[a + 2] = z; n[a] = nx; n[a + 1] = ny; n[a + 2] = nz; this.a[k] = ao * this.ao; uv[k * 2] = u; uv[k * 2 + 1] = w; this.m[k] = this.mat; return k;
+  }
+  tri(a, b, c) { let k = this.ni; if (k + 3 > this.i.length) this.i = grow(this.i, k * 2 + 6); const I = this.i; I[k++] = a; I[k++] = b; I[k++] = c; this.ni = k; }
+  quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
+  /** Fazla yeri bırakır (saklanacak ağlar için). */
+  trim() { const { nv, ni } = this; this.p = this.p.slice(0, nv * 3); this.n = this.n.slice(0, nv * 3); this.a = this.a.slice(0, nv); this.uv = this.uv.slice(0, nv * 2); this.m = this.m.slice(0, nv); this.i = this.i.slice(0, ni); return this; }
   /**
    * x ekseni çevresinde torna. prof: [[x, r, nx, nr, ao, u?]...] sıralı noktalar; aynı noktayı iki farklı normalle vermek keskin köşe yapar (null ara koparır).
    * uv(k, a): isteğe bağlı doku (k profil sırası, a 0..1 çevre).
@@ -53,23 +61,34 @@ export class Builder {
   part(pack, name, level, { m = null, bone = 0, swap = null, uv = null } = {}) {
     const g = pack.get(name, level); if (!g) return this; const map = new Uint8Array(256); pack.mats.forEach((k, i) => { map[i] = this.id[(swap && swap[k]) || k] ?? 0; }); this.list.push({ g, m, bone, map, uv }); this.nv += g.nv; this.ni += g.idx.length; return this;
   }
-  soup(s, { m = null, bone = 0 } = {}) { if (s.i.length) { this.list.push({ s, m, bone }); this.nv += s.m.length; this.ni += s.i.length; } return this; }
+  soup(s, { m = null, bone = 0 } = {}) { if (s.ni) { this.list.push({ s, m, bone }); this.nv += s.nv; this.ni += s.ni; } return this; }
   get tris() { return this.ni / 3; }
-  geometry() {
-    const { nv, ni } = this, P = new Int16Array(nv * 4), N = new Int16Array(nv * 2), M = new Uint8Array(nv * 4), T = new Uint16Array(nv * 2), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, i = 0, r2 = 0; const cl = x => (x < -32767 ? -32767 : x > 32767 ? 32767 : Math.round(x));
-    for (const { g, s, m, bone, map, uv } of this.list) {
-      const e = m ? m.elements : null, flip = m ? m.determinant() < 0 : false, inv = e ? 1 / Math.hypot(e[0], e[1], e[2]) : 1, n = g ? g.nv : s.m.length, base = v;
-      for (let k = 0; k < n; k++, v++) {
-        let x, y, z, nx, ny, nz, mat, ao, u = 0, w = 0;
-        if (g) {
-          const h = k * 6; x = g.o[0] + g.u16[h] * g.s; y = g.o[1] + g.u16[h + 1] * g.s; z = g.o[2] + g.u16[h + 2] * g.s; mat = map[g.raw[k * 12 + 6]]; ao = g.raw[k * 12 + 7]; nx = g.i16[h + 4] / 32767; ny = g.i16[h + 5] / 32767; nz = 1 - Math.abs(nx) - Math.abs(ny); const t = nz < 0 ? -nz : 0; nx += nx >= 0 ? -t : t; ny += ny >= 0 ? -t : t;
-        } else { const h = k * 3; x = s.p[h]; y = s.p[h + 1]; z = s.p[h + 2]; nx = s.n[h]; ny = s.n[h + 1]; nz = s.n[h + 2]; mat = s.m[k]; ao = Math.round(s.a[k] * 255); u = s.uv[k * 2]; w = s.uv[k * 2 + 1]; }
-        if (e) { const X = x, Y = y, Z = z; x = e[0] * X + e[4] * Y + e[8] * Z + e[12]; y = e[1] * X + e[5] * Y + e[9] * Z + e[13]; z = e[2] * X + e[6] * Y + e[10] * Z + e[14]; const a = nx, b = ny, c = nz; nx = (e[0] * a + e[4] * b + e[8] * c) * inv; ny = (e[1] * a + e[5] * b + e[9] * c) * inv; nz = (e[2] * a + e[6] * b + e[10] * c) * inv; }
-        if (uv) { const t = uv(x, y, z, nx, this.mats[mat]); if (t) { u = t[0]; w = t[1]; } }
-        P[v * 4] = cl(x * Q); P[v * 4 + 1] = cl(y * Q); P[v * 4 + 2] = cl(z * Q); oct(N, v * 2, nx, ny, nz); M[v * 4] = mat; M[v * 4 + 1] = ao; M[v * 4 + 2] = bone; if (s && s.w) M[v * 4 + 3] = s.w[k] || 0; T[v * 2] = Math.max(0, Math.min(1, u)) * 65535; T[v * 2 + 1] = Math.max(0, Math.min(1, w)) * 65535; const d = x * x + y * y + z * z; if (d > r2) r2 = d;
-      }
-      const src = g ? g.idx : s.i; if (flip) for (let k = 0; k < src.length; k += 3) { I[i++] = base + src[k]; I[i++] = base + src[k + 2]; I[i++] = base + src[k + 1]; } else for (let k = 0; k < src.length; k++) I[i++] = base + src[k];
+  /** Bir girdinin [k0, k1) köşelerini base'ten başlayarak dizilere yazar. */
+  write(out, { g, s, m, bone, map, uv }, k0, k1, base) {
+    const { P, N, M, T } = out, [a0, a1, a2, , a4, a5, a6, , a8, a9, a10, , a12, a13, a14] = m ? m.elements : ONE, inv = m ? 1 / Math.hypot(a0, a1, a2) : 1, w8 = s ? s.w : null; let r2 = out.r2;
+    const u16 = g?.u16, i16 = g?.i16, raw = g?.raw, S = g ? g.s : 1, ox = g ? g.o[0] : 0, oy = g ? g.o[1] : 0, oz = g ? g.o[2] : 0, sp = s?.p, sn = s?.n, sm = s?.m, sa = s?.a, su = s?.uv;
+    for (let k = k0, v = base + k0; k < k1; k++, v++) {
+      let X, Y, Z, a, b, c, mat, ao, u = 0, w = 0; const v2 = v * 2, v4 = v * 4;
+      if (g) {
+        const h = k * 6, r = k * 12; X = ox + u16[h] * S; Y = oy + u16[h + 1] * S; Z = oz + u16[h + 2] * S; mat = map[raw[r + 6]]; ao = raw[r + 7]; a = i16[h + 4] / 32767; b = i16[h + 5] / 32767; c = 1 - Math.abs(a) - Math.abs(b); if (c < 0) { a += a >= 0 ? c : -c; b += b >= 0 ? c : -c; }
+      } else { const h = k * 3; X = sp[h]; Y = sp[h + 1]; Z = sp[h + 2]; a = sn[h]; b = sn[h + 1]; c = sn[h + 2]; mat = sm[k]; ao = sa[k] * 255 + 0.5; u = su[k * 2]; w = su[k * 2 + 1]; }
+      const x = a0 * X + a4 * Y + a8 * Z + a12, y = a1 * X + a5 * Y + a9 * Z + a13, z = a2 * X + a6 * Y + a10 * Z + a14, nx = (a0 * a + a4 * b + a8 * c) * inv;
+      if (uv) { const t = uv(x, y, z, nx, this.mats[mat]); if (t) { u = t[0]; w = t[1]; } }
+      P[v4] = cl(x * Q); P[v4 + 1] = cl(y * Q); P[v4 + 2] = cl(z * Q); oct(N, v2, nx, (a1 * a + a5 * b + a9 * c) * inv, (a2 * a + a6 * b + a10 * c) * inv);
+      M[v4] = mat; M[v4 + 1] = ao; M[v4 + 2] = bone; if (w8) M[v4 + 3] = w8[k] || 0; T[v2] = u <= 0 ? 0 : u >= 1 ? 65535 : u * 65535; T[v2 + 1] = w <= 0 ? 0 : w >= 1 ? 65535 : w * 65535; const d = x * x + y * y + z * z; if (d > r2) r2 = d;
     }
-    const geo = new BufferGeometry(); geo.setAttribute('position', new BufferAttribute(P, 4, true)); geo.setAttribute('normal', new BufferAttribute(N, 2, true)); geo.setAttribute('aMix', new BufferAttribute(M, 4, false)); geo.setAttribute('aUv', new BufferAttribute(T, 2, true)); geo.setIndex(new BufferAttribute(I, 1)); geo.boundingSphere = new Sphere(new Vector3(), Math.sqrt(r2) + 0.3); geo.userData.main = this.dark < 0 ? ni : this.dark; geo.setDrawRange(0, geo.userData.main); return geo;
+    out.r2 = r2;
   }
+  /** Üreteç (core/slice.js): köşeleri öbek öbek yazar, arada durabilir. Dönüş: BufferGeometry. */
+  *pour() {
+    const { nv, ni } = this, P = new Int16Array(nv * 4), N = new Int16Array(nv * 2), M = new Uint8Array(nv * 4), T = new Uint16Array(nv * 2), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), out = { P, N, M, T, r2: 0 }; let v = 0, i = 0, since = 0;
+    for (const q of this.list) {
+      const { g, s, m } = q, n = g ? g.nv : s.nv, src = g ? g.idx : s.i, ns = g ? src.length : s.ni, flip = m ? m.determinant() < 0 : false;
+      for (let k = 0; k < n; k += CHUNK) { const e = Math.min(n, k + CHUNK); this.write(out, q, k, e, v); if ((since += e - k) >= CHUNK) { since = 0; yield; } }
+      if (flip) for (let k = 0; k < ns; k += 3) { I[i++] = v + src[k]; I[i++] = v + src[k + 2]; I[i++] = v + src[k + 1]; } else for (let k = 0; k < ns; k++) I[i++] = v + src[k];
+      v += n;
+    }
+    const geo = new BufferGeometry(), r2 = out.r2; geo.setAttribute('position', new BufferAttribute(P, 4, true)); geo.setAttribute('normal', new BufferAttribute(N, 2, true)); geo.setAttribute('aMix', new BufferAttribute(M, 4, false)); geo.setAttribute('aUv', new BufferAttribute(T, 2, true)); geo.setIndex(new BufferAttribute(I, 1)); geo.boundingSphere = new Sphere(new Vector3(), Math.sqrt(r2) + 0.3); geo.userData.main = this.dark < 0 ? ni : this.dark; geo.setDrawRange(0, geo.userData.main); return geo;
+  }
+  geometry() { return finish(this.pour()); }
 }

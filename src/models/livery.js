@@ -4,6 +4,7 @@
  * Çizim metre cinsindendir: her yan, bisiklete o yandan bakıldığı gibi çizilir (sol yanda ön taraf solda kalır).
  */
 import * as THREE from 'three';
+import { finish } from '../core/slice.js';
 import { CAP, GLYPH, HEAVY, LOGO } from './logos.js';
 
 export const W = 1024, H = 512, HW = W / 2;
@@ -84,14 +85,16 @@ function soften(g) { if ('filter' in g) { const c = document.createElement('canv
  * o: ölçü seti, art(side, o): kadro deseni, kit: { tire, rimText, forkText }
  * scale: çözünürlük çarpanı (vitrin 2, telefon 1). Canvas yoksa (testler) null döner.
  */
-export function paintLivery(o, art, kit, scale = 1) {
+export const paintLivery = (...a) => finish(liverySteps(...a));
+/** Aynısı, üreteç olarak (core/slice.js). */
+export function* liverySteps(o, art, kit, scale = 1) {
   if (typeof document === 'undefined' || typeof Path2D === 'undefined') return null;
   const c = document.createElement('canvas'); c.width = W * scale; c.height = H * scale; const g = c.getContext('2d'), M = sideMap(o); g.scale(scale, scale); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
-  for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, 0, HW, ROW.frame[1]); g.clip(); art(new Side(g, o, M, left), o); g.restore(); }
+  for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, 0, HW, ROW.frame[1]); g.clip(); art(new Side(g, o, M, left), o); g.restore(); yield; }
   // Çatal: yazı iki yanda da bacak boyunca yukarıdan aşağıya okunur; atlasta aşağı = ileri olduğundan sağ yarı düşeyde aynalı
   const [fy, fh] = ROW.fork; for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, fy, HW, fh); g.clip(); if (!left) { g.translate(0, 2 * fy + fh); g.scale(1, -1); } forkArt(g, left ? 0 : HW, fy, HW, fh, kit, M, o); g.restore(); }
   strip(g, kit.tire, 8, ROW.wall[0], W - 16, ROW.wall[1], { size: 0.5, stretch: 1.5 }); strip(g, kit.rimText, 60, ROW.rim[0], W * 0.42, ROW.rim[1], { size: 0.62, stretch: 1.7 });
-  g.globalCompositeOperation = 'source-over'; soften(g);
+  g.globalCompositeOperation = 'source-over'; yield; soften(g); yield;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 }
 /** Bacak yazısı keçenin hemen altından başlar. */

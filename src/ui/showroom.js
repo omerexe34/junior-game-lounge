@@ -1,10 +1,13 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp, damp, lerp, wrap } from '../core/math.js';
+import { keepPrograms, prewarm } from '../core/prewarm.js';
+import { advance, WAIT } from '../core/slice.js';
 import { byId, DEFAULT_LOADOUT } from '../data/catalog.js';
 import { createBike } from '../models/bike.js';
 import { createRider } from '../models/rider.js';
 import { B, SIDE_N } from '../models/rider-rig.js';
-import { buildSet } from './showroom-set.js';
+import { buildSet, shine, surface, tint } from './showroom-set.js';
 import { reduced } from './dom.js';
 
 const FOV = 30, BIKE_SLOTS = new Set(['bike', 'paint', 'brakes', 'tires', 'rims']);
@@ -19,10 +22,15 @@ const VIEW = {
 };
 const DECK = 0.14, ASIDE = { x: -1.72, z: -0.62, yaw: 0.75 }; // sürücünün bisiklet bölümünde beklediği yer
 
-/** Dükkân ve garajın arka planı: usta dükkânı, döner platform, bisiklet ve sürücü. Kendi sahnesini kendi çizer. */
+const SHARE = 7; // donanım değişirken kareden alınan süre (ms)
+
+/**
+ * Dükkân ve garajın arka planı: usta dükkânı, döner platform, bisiklet ve sürücü. Kendi sahnesini kendi çizer.
+ * Oda kurulu gelmez: boot() üreteci (core/slice.js) bitince çizilebilir. Donanım değişince yeni model karelere yayılarak kurulur, o sırada eskisi döner.
+ */
 export function createShowroom({ renderer, quality = {} }) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.08, 40); scene.background = new THREE.Color('#2b211b');
-  const { lamps } = buildSet(scene), low = quality.level === 'low';
+  const low = quality.level === 'low';
 
   // --- Işık ---
   scene.add(new THREE.HemisphereLight('#ffe9cf', '#4a4038', 0.62));
@@ -31,41 +39,54 @@ export function createShowroom({ renderer, quality = {} }) {
   const cool = new THREE.DirectionalLight('#a9c9e6', 0.55); cool.position.set(3, 2.4, -2); scene.add(cool);
   // kahraman kontur ışığı: arkadan iki yanı çizer, koyu donanım sıcak duvardan ayrılır (yalnız platformu görür)
   for (const [x, i, c] of [[1.75, 42, '#dcecff'], [-1.6, 26, '#ffe6c4']]) { const l = new THREE.SpotLight(c, i, 6, 0.42, 0.8, 1.8); l.position.set(x, 2.75, -1.75); l.target.position.set(0, 1.05, 0.1); scene.add(l, l.target); }
-  for (const [x, y, z] of lamps) { const p = new THREE.PointLight('#ffcf8a', 5, 5, 1.9); p.position.set(x, y - 0.18, z - 0.4); scene.add(p); }
-  scene.environment = envMap(renderer); scene.environmentIntensity = 0.55;
+  scene.environmentIntensity = 0.55;
 
   // --- Döner platform ---
   const table = new THREE.Group(); scene.add(table);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.26, 1.3, 0.1, 64), new THREE.MeshStandardMaterial({ color: '#33363a', roughness: 0.5 })), deck = new THREE.Mesh(new THREE.CylinderGeometry(1.24, 1.24, 0.04, 64), [new THREE.MeshStandardMaterial({ color: '#ffc629', roughness: 0.4 }), new THREE.MeshStandardMaterial({ map: deckTexture(), roughness: 0.55 }), new THREE.MeshStandardMaterial({ color: '#333' })]);
+  const base = new THREE.Mesh(tint(new THREE.CylinderGeometry(1.26, 1.3, 0.1, 64)), surface({ color: '#33363a', roughness: 0.5 })), deck = new THREE.Mesh(tint(new THREE.CylinderGeometry(1.24, 1.24, 0.04, 64)), [surface({ color: '#ffc629', roughness: 0.4 }), surface({ map: deckTexture(), roughness: 0.55 }), surface({ color: '#333' })]);
   base.position.y = 0.05; deck.position.y = DECK - 0.02; base.receiveShadow = deck.receiveShadow = true; base.castShadow = true; scene.add(base); table.add(deck);
   const bikeSlot = new THREE.Group(); table.add(bikeSlot); bikeSlot.position.y = DECK;
-  const blob = blobTexture(), shade = (w, d, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: o, color: '#000' })); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; return m; };
+  const blob = blobTexture(), shade = (w, d, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), shine({ map: blob, depthWrite: false, opacity: o, color: '#000' })); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; return m; };
   const bikeShade = shade(0.55, 2, 0.5), manShade = shade(0.75, 0.75, 0.55); bikeShade.position.y = 0.004; bikeSlot.add(bikeShade); scene.add(manShade);
   // Arka dingil sehpası
-  const stand = new THREE.Group(), steel = new THREE.MeshStandardMaterial({ color: '#3a3e43', roughness: 0.4, metalness: 0.6 }); bikeSlot.add(stand);
-  { const tube = (a, b, r = 0.011) => { const d = new THREE.Vector3().subVectors(b, a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 10), steel); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); m.castShadow = true; stand.add(m); }, V = (x, y, z) => new THREE.Vector3(x, y, z); for (const s of [1, -1]) { tube(V(s * 0.115, 1, 0), V(s * 0.17, 0.02, -0.17)); tube(V(s * 0.115, 1, 0), V(s * 0.17, 0.02, 0.12)); tube(V(s * 0.17, 0.014, -0.18), V(s * 0.17, 0.014, 0.13)); tube(V(s * 0.075, 1, 0), V(s * 0.125, 1, 0), 0.016); } tube(V(-0.17, 0.014, -0.17), V(0.17, 0.014, -0.17)); }
+  const stand = new THREE.Group(); bikeSlot.add(stand);
+  { const parts = [], tube = (a, b, r = 0.011) => { const d = new THREE.Vector3().subVectors(b, a), L = d.length(), p = a.clone().addScaledVector(d, 0.5); parts.push(new THREE.CylinderGeometry(r, r, L, 10).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(p.x, p.y, p.z)); }, V = (x, y, z) => new THREE.Vector3(x, y, z); for (const s of [1, -1]) { tube(V(s * 0.115, 1, 0), V(s * 0.17, 0.02, -0.17)); tube(V(s * 0.115, 1, 0), V(s * 0.17, 0.02, 0.12)); tube(V(s * 0.17, 0.014, -0.18), V(s * 0.17, 0.014, 0.13)); tube(V(s * 0.075, 1, 0), V(s * 0.125, 1, 0), 0.016); } tube(V(-0.17, 0.014, -0.17), V(0.17, 0.014, -0.17)); const m = new THREE.Mesh(tint(mergeGeometries(parts)), surface({ color: '#3a3e43', roughness: 0.4, metalness: 0.6 })); m.castShadow = true; stand.add(m); }
 
-  let loadout = { ...DEFAULT_LOADOUT }, bike = null, rider = null, slot = 'bike', V = VIEW.bike, W = 1, H = 1, pending = true;
+  let loadout = { ...DEFAULT_LOADOUT }, slot = 'bike', V = VIEW.bike, W = 1, H = 1, work = null, ready = false;
   const inset = { left: 0, right: 0, top: 0, bottom: 0 };
   const cur = { yaw: 0.4, pitch: 0.12, y: 0.6, x: 0, z: 0, w: 2.6, h: 1.6, zoom: 1, ox: 0, oy: 0 }; let yawGoal = V.yaw, spin = 0, pitchOff = 0, zoomGoal = 1, idle = 0, aside = 1, asideGoal = 1, t = 0, pop = 0, wheel = 0;
   const bs = { dt: 0, steer: 0.16, barspin: 0, whip: 0, table: 0, crank: 0.35, wheelF: 0, wheelR: 0, compF: 0.04, compR: 0.04, brakeF: 0, brakeR: 0 };
   const rs = { dt: 0, mode: 'walk', walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 }, speed: 0, look: 0, grounded: true, trick: null, crouch: 0, fore: 0, lean: 0, steer: 0, impact: 0, idle: true };
   const tgt = new THREE.Vector3(), pt = new THREE.Vector3(), still = reduced();
-  const shadows = g => g.traverse(o => { if (o.isMesh) o.receiveShadow = true; }), dark = low ? 0 : quality.level === 'mid' ? 2 : 1; // gölgeyi sade kopya düşürür: ayrıntılı ağ iki kez çizilmez
+  const dark = low ? 0 : quality.level === 'mid' ? 2 : 1; // gölgeyi sade kopya düşürür: ayrıntılı ağ iki kez çizilmez
+  const bike = createBike(loadout, { quality, shade: dark, lazy: true }), rider = createRider(loadout, { quality, shade: dark, lazy: true }); bikeSlot.add(bike.group); scene.add(rider.group);
 
-  function build() {
-    if (!bike) { bike = createBike(loadout, { quality, shade: dark }); bikeSlot.add(bike.group); rider = createRider(loadout, { quality, shade: dark }); scene.add(rider.group); } else { bike.apply(loadout); rider.apply(loadout); }
-    bike.group.position.y = 0; shadows(bike.group); shadows(rider.group); bs.dt = 0; bike.update(bs); const a = bike.points.axleR; stand.position.set(0, 0, a.z); stand.scale.set(1, a.y, 1); pending = false;
+  function* dressing(l) {
+    yield* bike.dressing(l); bs.dt = 0; bike.update(bs); const a = bike.points.axleR; stand.position.set(0, 0, a.z); stand.scale.set(1, a.y, 1); if (ready && !still) pop = 1;
+    yield* rider.dressing(l);
+  }
+  /** Odayı kurar: dekor, yansıma, bisiklet, sürücü, gölgelendiriciler, dokular. now() doğruysa ekran kartı beklenmez, hazırlık çizimleri atlanır (araçlar). */
+  function* boot(now = () => false) {
+    const { lamps } = yield* buildSet(scene); for (const [x, y, z] of lamps) { const p = new THREE.PointLight('#ffcf8a', 5, 5, 1.9); p.position.set(x, y - 0.18, z - 0.4); scene.add(p); }
+    yield; scene.environment = envMap(renderer); yield; while (work) { const w = work; yield* w; if (work === w) work = null; }
+    if (!now()) { // gölgelendiriciler arka planda derlenir; sonra her nesne bir kez birkaç piksele çizilir ki dokusu, tamponu ve gölgesi ilk görünen kareye kalmasın
+      const list = []; scene.traverse(o => { if (o.isMesh) list.push(o); }); let left = 0; for (const o of list) { left++; const done = () => { left--; }; renderer.compileAsync(o, camera, scene).then(done, done); yield; } while (left && !now()) yield WAIT; keepPrograms(renderer);
+      const maps = new Set(); for (const o of list) for (const m of [o.material].flat()) for (const x of [m.map, m.normalMap, ...Object.values(m.uniforms2 || {}).map(u => u.value)]) if (x?.isTexture && x.image) maps.add(x); for (const t of maps) { renderer.initTexture(t); yield; }
+      const shown = list.filter(o => o.visible); for (const o of shown) o.visible = false; for (const o of shown) { o.visible = true; prewarm(renderer, scene, camera, q => q.isMesh && q !== o); o.visible = false; yield; } for (const o of shown) o.visible = true; keepPrograms(renderer);
+    }
+    while (work) { const w = work; yield* w; if (work === w) work = null; } ready = true;
   }
   /** Bölüm değişince platform o parçayı gösteren açıya döner, kamera yaklaşır. */
   function focus(s) {
     if (!VIEW[s]) return; slot = s; V = VIEW[s]; asideGoal = BIKE_SLOTS.has(s) ? 1 : 0; const y = table.rotation.y; yawGoal = y + wrap(V.yaw - y); spin = 0; pitchOff = 0; zoomGoal = 1; idle = 0;
   }
-  function setLoadout(l) { const n = { ...DEFAULT_LOADOUT, ...l }; if (!Object.keys(n).some(k => n[k] !== loadout[k]) && !pending) return; loadout = n; for (const k in n) if (!byId[n[k]]) n[k] = DEFAULT_LOADOUT[k]; build(); pop = still ? 0 : 1; }
-  build();
+  /** Yarım kalan kurulum bırakılır: hızlı hızlı dokununca yalnız sonuncusu kurulur. */
+  function setLoadout(l) { const n = { ...DEFAULT_LOADOUT, ...l }; for (const k in n) if (!byId[n[k]]) n[k] = DEFAULT_LOADOUT[k]; if (!Object.keys(n).some(k => n[k] !== loadout[k])) return; loadout = n; work = dressing(n); }
+  work = dressing(loadout);
 
-  function update(dt) {
-    dt = Math.min(dt, 0.05); t += dt; idle += dt;
+  /** share: süren donanım değişimine bu karede verilecek süre (ms). */
+  function update(dt, share = SHARE) {
+    if (work && advance(work, share)) work = null; dt = Math.min(dt, 0.05); t += dt; idle += dt;
     // platform: sürüklemenin ataleti, uzun süre dokunulmazsa yavaş dönüş
     yawGoal += spin * dt; spin = damp(spin, 0, 3.2, dt); if (idle > 6 && !still) yawGoal += dt * 0.16 * Math.min(1, (idle - 6) / 2); table.rotation.y = damp(table.rotation.y, yawGoal, 7, dt);
     aside += clamp(asideGoal - aside, -dt / 0.95, dt / 0.95); const k = aside * aside * (3 - 2 * aside), moving = Math.abs(asideGoal - aside) > 0.01;
@@ -85,7 +106,7 @@ export function createShowroom({ renderer, quality = {} }) {
     camera.position.set(cur.x, Math.max(0.1, cur.y + Math.sin(cur.pitch) * d), cur.z + Math.cos(cur.pitch) * d); camera.lookAt(cur.x, cur.y, cur.z);
   }
   return {
-    setLoadout, focus, update, scene, camera,
+    setLoadout, focus, update, boot, scene, camera, get busy() { return !!work; },
     drag(dx, dy) { yawGoal += dx * 0.0085; spin = clamp(dx * 0.32, -5, 5); pitchOff = clamp(pitchOff + dy * 0.004, -0.3, 0.85); idle = 0; },
     /** d > 0 yaklaşır. */
     zoom(d) { zoomGoal = clamp(zoomGoal * Math.exp(-d * 0.14), 0.45, 1.5); idle = 0; },

@@ -33,6 +33,8 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   const A = {
     vf, bike, rider, crashView, settled: 0, endCrash, startCrash,
     dress(l) { worn = l; bike.apply(l); rider.apply(l); },
+    /** Aynısı, karelere yayılarak (core/slice.js). */
+    *dressing(l) { yield* bike.dressing(l); yield* rider.dressing(l); worn = l; },
     pose(dt) {
       const walk = P.mode === 'walk', riding = P.mode === 'ride', hs = Math.abs(P.speed), T = P.trick;
       steerVis = P.mode === 'crash' ? damp(steerVis, clamp(P.lean / 1.2, -1, 1) * 0.7, 5, dt) : damp(steerVis, riding ? P.steer * clamp(0.62 - hs * 0.045, 0.1, 0.62) : 0, 14, dt); // devrilen bisikletin gidonu yere doğru döner

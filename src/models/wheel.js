@@ -4,6 +4,7 @@
  * Düzey 0-1 pahlı bloklar; 2-3 (telefon, uzak) dişler aynı dizilimden çıkan kabartma dokusudur, 2'de kalın lastiğin omuz dişleri yine ağdır.
  */
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three';
+import { finish } from '../core/slice.js';
 import { Soup } from './builder.js';
 const TAU = Math.PI * 2, SQ = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 
@@ -47,10 +48,12 @@ function casing(R, b) {
 }
 
 /** R: dış yarıçap. hub: { fl, fr: flanş x'leri, rl, rr: tel deliği yarıçapları }. seed: TAU/8'in katı olmalı (göbekteki delikler tellere denk gelsin). art: { wall, rim } atlastaki yazı kutuları [u0,v0,u1,v1]. ids: malzeme adı -> numara. */
-export function buildWheel(R, { tire, hub, art = {}, level, ids, seed = 0 }) {
+export const buildWheel = (R, opt) => finish(wheelSteps(R, opt));
+/** Aynısı, üreteç olarak: diş dizilimi uzun sürer, arada durabilir. */
+export function* wheelSteps(R, { tire, hub, art = {}, level, ids, seed = 0 }) {
   const s = new Soup(), kind = TREADS[treadOf(tire.knob)], half = HALF(tire.knob), rim = R - TIRE_H, set = (m, ao = 1) => { s.mat = ids[m]; s.ao = ao; }, L = (...v) => v[level], blocks = level < 2 || (level === 2 && kind.depth > 0.004);
-  tyre(s, set, { R, kind, half, blocks, seed, wall: level < 3 ? art.wall : null, N: L(112, 72, 48, 36), nB: L(7, 5, 3, 3), nW: L(7, 5, 3, 2), level });
-  if (blocks) knobs(s, set, { R, kind, half, seed, level });
+  tyre(s, set, { R, kind, half, blocks, seed, wall: level < 3 ? art.wall : null, N: L(112, 72, 48, 36), nB: L(7, 5, 3, 3), nW: L(7, 5, 3, 2), level }); yield;
+  if (blocks) yield* knobs(s, set, { R, kind, half, seed, level });
   rimSpokes(s, set, { rim, hub, seed, art: level < 3 ? art.rim : null, level, L }); return s;
 }
 
@@ -71,14 +74,14 @@ function half2(s, prof, seg, a0, uv) {
   for (let k = 0; k < seg; k++) for (let i = 0; i + 1 < prof.length; i++) s.face(rows[k][i], rows[k + 1][i], rows[k + 1][i + 1], rows[k][i + 1]);
 }
 
-function knobs(s, set, { R, kind, half, seed, level }) {
+function* knobs(s, set, { R, kind, half, seed, level }) {
   const far = level === 2, count = slices(R, kind, level), st = TAU / count, w = half * 1.06, P = [];
   for (const r of kind.rows) { if (far && r[6] < 2) continue; P.push(r); if (r[0]) P.push([-r[0], r[1] + 0.5, r[2], r[3], -r[4], r[5], r[6]]); }
   const pt = (q, a, lift) => { // sırt eğrisi üstünde: lift 0 taban, 1 tepe
     const m = Math.abs(q), nq = q * 0.95, base = kind.depth * (1 + 0.25 * m) / Math.hypot(1, nq), r = R - 0.0165 * m ** 2.15 - (1 - lift) * base; return [q * w - (1 - lift) * base * nq, Math.sin(a) * r, Math.cos(a) * r];
   };
   const unit = v => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }; set('tread');
-  for (let i = 0; i < count; i++) for (const [q, f, bw, bh, sk, hi, type] of P) {
+  const slice = i => { for (const [q, f, bw, bh, sk, hi, type] of P) {
     const a0 = (i + f) * st + seed, c = Math.cos(a0), d = Math.sin(a0), up = unit([q * 1.05, d, c]), at = (k, z, lift) => pt(q + SQ[k][0] * bw * z, a0 + (SQ[k][1] * bh * z + SQ[k][0] * sk * 0.5) * st, lift), bevel = level === 0 || (level === 1 && type === 2);
     const V = (p, n, ao) => s.v(p[0], p[1], p[2], n[0], n[1], n[2], ao), z0 = bevel ? 0.84 : 0.95, top = [0, 1, 2, 3].map(k => V(at(k, z0, hi + (bevel ? 0.02 : 0)), up, 1)); s.quad(...top);
     for (let e = 0; e < 4; e++) {
@@ -88,7 +91,8 @@ function knobs(s, set, { R, kind, half, seed, level }) {
       else s.face(V(at(e, z0, hi), m, 0.9), V(at(g, z0, hi), m, 0.9), V(at(g, 1.08, -0.05), m, 0.4), V(at(e, 1.08, -0.05), m, 0.4));
     }
     if (level === 0 && fineSipe(kind, type)) { set('tread', 0.3); const T = SQ.map(([u, v]) => pt(q + u * bw * (type === 2 ? 0.10 : 0.72), a0 + (v * bh * (type === 2 ? 0.72 : 0.09) + u * sk * 0.5 * (type === 2 ? 0.1 : 0.72)) * st, hi + 0.05)); s.quad(...T.map(p => V(p, up, 1))); set('tread'); } // bıçak yarığı
-  }
+  } };
+  for (let i = 0; i < count; i++) { slice(i); if (i % 14 === 13) yield; }
 }
 const fineSipe = (kind, type) => kind.depth > 0.004 && type !== 1;
 

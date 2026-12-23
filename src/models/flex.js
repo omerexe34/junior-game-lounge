@@ -49,5 +49,5 @@ export function chainSoup(N, level, ids) {
  */
 export function cableSoup(s, points, r, weight, { rings = 22, sides = 6, relax = 10 } = {}) {
   const F = frames(points, rings), P = F.map(f => f.p); for (let k = 0; k < relax; k++) for (let i = 2; i < P.length - 2; i++) P[i].lerp(new Vector3().addVectors(P[i - 1], P[i + 1]).multiplyScalar(0.5), 0.5);
-  const from = s.m.length; tube(s, P, r, { seg: rings, sides, caps: false }); s.w = s.w || []; const n = s.m.length - from, per = n / (rings + 1); for (let i = 0; i < n; i++) s.w[from + i] = Math.round(255 * Math.max(0, Math.min(1, weight(Math.floor(i / per) / rings)))); return P;
+  const from = s.nv; tube(s, P, r, { seg: rings, sides, caps: false }); s.w = s.w || []; const n = s.nv - from, per = n / (rings + 1); for (let i = 0; i < n; i++) s.w[from + i] = Math.round(255 * Math.max(0, Math.min(1, weight(Math.floor(i / per) / rings)))); return P;
 }

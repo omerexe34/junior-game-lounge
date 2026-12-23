@@ -9,9 +9,19 @@ import { clamp } from './math.js';
 const CELL = 6;
 const WHEEL_R = 0.35;
 const key = (i, j) => (i + 4096) * 8192 + (j + 4096);
+const T = 10; // üçgen başına sayı: a (3), a->b (3), a->c (3), 1 / izdüşüm alanı
+/** id'yi dikdörtgenin değdiği bütün hücrelere yazar. */
+function spread(grid, id, minX, minZ, maxX, maxZ) {
+  for (let i = Math.floor(minX / CELL); i <= Math.floor(maxX / CELL); i++)
+    for (let j = Math.floor(minZ / CELL); j <= Math.floor(maxZ / CELL); j++) { const k = key(i, j), c = grid.get(k); if (c) c.push(id); else grid.set(k, [id]); }
+}
 
 export class Ground {
-  constructor() { this.grid = new Map(); this.solids = []; this.hm = null; this.matFn = () => 'grass'; this._q = 0; this._stamp = []; }
+  /**
+   * Katı cisimler nesne, yüzey üçgenleri düz dizidir: dünyada yüz bine yakın üçgen var, her biri nesne olunca çöp toplayıcı
+   * hepsini tek tek gezer ve telefonda oyun donar. İkisinin hücre listeleri de ayrıdır; duvar aramaları üçgenlere hiç bakmaz.
+   */
+  constructor() { this.grid = new Map(); this.solids = []; this.hm = null; this.matFn = () => 'grass'; this._q = 0; this._stamp = []; this.triGrid = new Map(); this.tris = new Float64Array(1024 * T); this.nt = 0; this.sheets = []; this.sheetOf = new Uint16Array(1024); }
 
   /** hm = { x0, z0, cell, nx, nz, data:Float32Array(nx*nz) }, indeks iz*nx+ix. matFn(x,z)->malzeme adı. */
   setHeightmap(hm, matFn) { this.hm = hm; if (matFn) this.matFn = matFn; }
@@ -26,12 +36,7 @@ export class Ground {
   }
 
   _insert(s, minX, minZ, maxX, maxZ) {
-    s.id = this.solids.length; this.solids.push(s); this._stamp.push(0);
-    for (let i = Math.floor(minX / CELL); i <= Math.floor(maxX / CELL); i++)
-      for (let j = Math.floor(minZ / CELL); j <= Math.floor(maxZ / CELL); j++) {
-        const k = key(i, j); let c = this.grid.get(k); if (!c) this.grid.set(k, c = []); c.push(s.id);
-      }
-    return s;
+    s.id = this.solids.length; this.solids.push(s); this._stamp.push(0); spread(this.grid, s.id, minX, minZ, maxX, maxZ); return s;
   }
   _oriented(s) {
     const c = Math.cos(s.yaw), n = Math.sin(s.yaw); s.c = c; s.s = n;
@@ -66,12 +71,14 @@ export class Ground {
    * positions: [x,y,z,...] DÜNYA koordinatı; indices: üçgen indeksleri. Çizilen ağın aynısını ver.
    */
   addSurface(positions, indices, mat = 'dirt', tag = null) {
+    const P = positions, sheet = this.sheets.push({ kind: 4, mat, tag }) - 1, need = this.nt + indices.length / 3;
+    if (need > this.sheetOf.length) { const n = Math.ceil(Math.max(need, this.nt * 1.6)), a = new Float64Array(n * T), b = new Uint16Array(n); a.set(this.tris.subarray(0, this.nt * T)); b.set(this.sheetOf.subarray(0, this.nt)); this.tris = a; this.sheetOf = b; }
     for (let t = 0; t < indices.length; t += 3) {
-      const a = indices[t] * 3, b = indices[t + 1] * 3, c = indices[t + 2] * 3, P = positions;
+      const a = indices[t] * 3, b = indices[t + 1] * 3, c = indices[t + 2] * 3;
       const ax = P[a], ay = P[a + 1], az = P[a + 2], e1x = P[b] - ax, e1y = P[b + 1] - ay, e1z = P[b + 2] - az, e2x = P[c] - ax, e2y = P[c + 1] - ay, e2z = P[c + 2] - az;
       const det = e1x * e2z - e2x * e1z; if (Math.abs(det) < 1e-8) continue;
-      const s = { kind: 4, ax, ay, az, e1x, e1y, e1z, e2x, e2y, e2z, inv: 1 / det, mat, tag };
-      this._insert(s, Math.min(ax, P[b], P[c]), Math.min(az, P[b + 2], P[c + 2]), Math.max(ax, P[b], P[c]), Math.max(az, P[b + 2], P[c + 2]));
+      const id = this.nt++, q = this.tris, o = id * T; q[o] = ax; q[o + 1] = ay; q[o + 2] = az; q[o + 3] = e1x; q[o + 4] = e1y; q[o + 5] = e1z; q[o + 6] = e2x; q[o + 7] = e2y; q[o + 8] = e2z; q[o + 9] = 1 / det; this.sheetOf[id] = sheet;
+      spread(this.triGrid, id, Math.min(ax, P[b], P[c]), Math.min(az, P[b + 2], P[c + 2]), Math.max(ax, P[b], P[c]), Math.max(az, P[b + 2], P[c + 2]));
     }
   }
 
@@ -85,17 +92,20 @@ export class Ground {
     return Math.max(tread, s.yLow + s.rise * (1 + q) - dip);
   }
 
-  /** yMax altındaki en yüksek basılabilir yüzey. out={y,mat,solid} (solid=null ise arazi). Arazi her zaman sayılır. */
+  /** yMax altındaki en yüksek basılabilir yüzey. out={y,mat,solid} (solid: katı cisim, yüzeyin {kind: 4, mat, tag} kaydı ya da arazide null). Arazi her zaman sayılır. */
   height(x, z, yMax, out) {
-    let y = this.terrainY(x, z), best = null;
-    const cell = this.grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
+    let y = this.terrainY(x, z), best = null; const k = key(Math.floor(x / CELL), Math.floor(z / CELL)), tris = this.triGrid.get(k), cell = this.grid.get(k);
+    if (tris) {
+      const q = this.tris; let top = -1;
+      for (let n = 0; n < tris.length; n++) {
+        const o = tris[n] * T, px = x - q[o], pz = z - q[o + 2], inv = q[o + 9], u = (px * q[o + 8] - q[o + 6] * pz) * inv; if (u < -1e-4) continue; const v = (q[o + 3] * pz - px * q[o + 5]) * inv; if (v < -1e-4 || u + v > 1.0002) continue;
+        const t = q[o + 1] + u * q[o + 4] + v * q[o + 7]; if (t > y && t <= yMax) { y = t; top = tris[n]; }
+      }
+      if (top >= 0) best = this.sheets[this.sheetOf[top]];
+    }
     if (cell) for (let n = 0; n < cell.length; n++) {
-      const s = this.solids[cell[n]]; let t;
-      if (s.kind === 4) {
-        const px = x - s.ax, pz = z - s.az, u = (px * s.e2z - s.e2x * pz) * s.inv, v = (s.e1x * pz - px * s.e1z) * s.inv;
-        if (u < -1e-4 || v < -1e-4 || u + v > 1.0002) continue; t = s.ay + u * s.e1y + v * s.e2y;
-      } else if (s.noTop) continue;
-      else if (s.kind === 3) { const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz > s.r * s.r) continue; t = s.y1; }
+      const s = this.solids[cell[n]]; let t; if (s.noTop) continue;
+      if (s.kind === 3) { const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz > s.r * s.r) continue; t = s.y1; }
       else {
         const dx = x - s.x, dz = z - s.z, lx = dx * s.c - dz * s.s; if (lx > s.hw || lx < -s.hw) continue;
         const lz = dx * s.s + dz * s.c; if (lz > s.hd || lz < -s.hd) continue; t = this._top(s, lz);
@@ -124,7 +134,7 @@ export class Ground {
         const cell = this.grid.get(key(i, j)); if (!cell) continue;
         for (let n = 0; n < cell.length; n++) {
           const id = cell[n]; if (this._stamp[id] === q) continue; this._stamp[id] = q;
-          const s = this.solids[id]; if (s.kind === 4 || s.noSide || s.y1 <= yLo || s.y0 >= yHi) continue;
+          const s = this.solids[id]; if (s.noSide || s.y1 <= yLo || s.y0 >= yHi) continue;
           const dx = x - s.x, dz = z - s.z; let nx, nz, depth;
           if (s.kind === 3) {
             const l = Math.hypot(dx, dz); if (l >= r + s.r) continue;
@@ -153,7 +163,7 @@ export class Ground {
     if (y < this.terrainY(x, z)) return true;
     const cell = this.grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (!cell) return false;
     for (let n = 0; n < cell.length; n++) {
-      const s = this.solids[cell[n]]; if (s.kind === 4 || y >= s.y1 || y <= s.y0) continue;
+      const s = this.solids[cell[n]]; if (y >= s.y1 || y <= s.y0) continue;
       const dx = x - s.x, dz = z - s.z;
       if (s.kind === 3) { if (s.r > 0.4 && dx * dx + dz * dz < s.r * s.r) return true; continue; }
       if (Math.min(s.hw, s.hd) < 0.08) continue;

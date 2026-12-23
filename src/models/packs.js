@@ -31,3 +31,5 @@ const BYTES = { ayak, brakes, cakal, cockpit, diz, drive, eldiven, firtina, fork
 /** Paket yoksa boş paket döner: eksik parça uyarıyla atlanır, oyun çalışmayı sürdürür. */
 export const pack = name => OPEN[name] || (OPEN[name] = BYTES[name] ? new Pack(fromBase64(BYTES[name])) : { mats: [], meta: {}, parts: {}, has: () => false, get: () => null, alt: () => null });
 export const packNames = Object.keys(BYTES);
+/** Çözülmüş ara veriyi bırakır (dükkândan çıkınca); paket yeniden istenirse baştan çözülür. */
+export function freePacks() { for (const k in OPEN) OPEN[k].free?.(); }

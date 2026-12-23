@@ -4,6 +4,7 @@
  */
 import { CanvasTexture, DetachedBindMode, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, NoColorSpace, SkinnedMesh, SRGBColorSpace, Texture, Vector3, Vector4 } from 'three';
 import { sat, smooth } from '../core/math.js';
+import { finish } from '../core/slice.js';
 import { byId, DEFAULT_LOADOUT } from '../data/catalog.js';
 import { paintJersey } from './gear/forma.js';
 import { SLOTS } from './gear/index.js';
@@ -30,59 +31,67 @@ function skinTexture() { if (skinTex || !hasDOM) return skinTex; const t = skinT
 /** Kumaş atlası: solda forma, sağda pantolon; renk ve kırışık haritası aynı düzende. */
 class Cloth {
   constructor(size) {
-    this.key = ''; if (!hasDOM) return; const make = space => { const c = document.createElement('canvas'); c.width = size * 2; c.height = size; const t = new CanvasTexture(c); t.colorSpace = space; t.anisotropy = 4; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; return [c, t]; };
+    this.key = this.seen = ''; if (!hasDOM) return; const make = space => { const c = document.createElement('canvas'); c.width = size * 2; c.height = size; const t = new CanvasTexture(c); t.colorSpace = space; t.anisotropy = 4; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; return [c, t]; };
     this.size = size; [this.c, this.map] = make(SRGBColorSpace); [this.n, this.normal] = make(NoColorSpace);
   }
-  paint(g, names, metas) {
-    const k = JSON.stringify([g.jersey.id, g.jersey.colors, g.pants.id, g.pants.colors, names]); if (k === this.key || !this.c) return; this.key = k; const S = this.size, c = this.c.getContext('2d'), n = this.n.getContext('2d');
-    c.save(); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (metas[0]) paintJersey(c, g.jersey, S, S, metas[0]); c.restore(); c.save(); c.translate(S, 0); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (SLOTS.pantolon) SLOTS.pantolon.paint(c, g.pants, S, S, metas[1], g); else { c.fillStyle = g.pants.colors[0]; c.fillRect(0, 0, S, S); } c.restore(); this.map.needsUpdate = true;
-    n.fillStyle = 'rgb(128,128,255)'; n.fillRect(0, 0, S * 2, S); this.normal.needsUpdate = true; names.forEach((name, i) => { const r = image(name + '_n'), put = b => { if (!b || this.key !== k) return; n.drawImage(b, i * S, 0, S, S); this.normal.needsUpdate = true; }; if (r.bitmap) put(r.bitmap); else r.ready.then(put); });
+  /** Tuvali boyar (üreteç); ekrandaki doku show() ile değişir. */
+  *paint(g, names, metas) {
+    const k = JSON.stringify([g.jersey.id, g.jersey.colors, g.pants.id, g.pants.colors, names]); if (k === this.key || !this.c) return; this.key = ''; const S = this.size, c = this.c.getContext('2d'), n = this.n.getContext('2d');
+    c.save(); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (metas[0]) paintJersey(c, g.jersey, S, S, metas[0]); c.restore(); yield; c.save(); c.translate(S, 0); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (SLOTS.pantolon) SLOTS.pantolon.paint(c, g.pants, S, S, metas[1], g); else { c.fillStyle = g.pants.colors[0]; c.fillRect(0, 0, S, S); } c.restore(); yield; this.key = k; // yarıda bırakılırsa boş kalır: sonraki istek baştan boyar
+    n.fillStyle = 'rgb(128,128,255)'; n.fillRect(0, 0, S * 2, S); names.forEach((name, i) => { const r = image(name + '_n'), put = b => { if (!b || this.key !== k) return; n.drawImage(b, i * S, 0, S, S); if (this.seen === k) this.normal.needsUpdate = true; }; if (r.bitmap) put(r.bitmap); else r.ready.then(put); });
   }
+  show() { if (this.seen !== this.key) { this.seen = this.key; this.map.needsUpdate = this.normal.needsUpdate = true; } }
   dispose() { this.map?.dispose(); this.normal?.dispose(); }
 }
 /** Takım atlası: her yuva kendi karesini boyar. */
 class Art {
-  constructor(size) { this.key = ''; if (!hasDOM) return; this.size = size; this.c = document.createElement('canvas'); this.c.width = this.c.height = size; this.map = new CanvasTexture(this.c); this.map.colorSpace = SRGBColorSpace; this.map.anisotropy = 4; }
-  paint(list) {
-    const k = JSON.stringify(list.map(l => [l.slot, l.item.id, l.item.colors, l.item.lens])); if (k === this.key || !this.c) return; this.key = k; const c = this.c.getContext('2d'), S = this.size; c.clearRect(0, 0, S, S);
-    for (const { slot, item, g } of list) { const m = SLOTS[slot]; if (!m.paint || !m.box || !m.parts(item, g).length) continue; const [x, y, w, h] = m.box; c.save(); c.translate(x * S, (1 - y - h) * S); c.beginPath(); c.rect(0, 0, w * S, h * S); c.clip(); m.paint(c, item, w * S, h * S, pack(m.pack).meta, g); c.restore(); } this.map.needsUpdate = true;
+  constructor(size) { this.key = this.seen = ''; if (!hasDOM) return; this.size = size; this.c = document.createElement('canvas'); this.c.width = this.c.height = size; this.map = new CanvasTexture(this.c); this.map.colorSpace = SRGBColorSpace; this.map.anisotropy = 4; }
+  *paint(list) {
+    const k = JSON.stringify(list.map(l => [l.slot, l.item.id, l.item.colors, l.item.lens])); if (k === this.key || !this.c) return; this.key = ''; const c = this.c.getContext('2d'), S = this.size; c.clearRect(0, 0, S, S);
+    for (const { slot, item, g } of list) { const m = SLOTS[slot]; if (!m.paint || !m.box || !m.parts(item, g).length) continue; const [x, y, w, h] = m.box; c.save(); c.translate(x * S, (1 - y - h) * S); c.beginPath(); c.rect(0, 0, w * S, h * S); c.clip(); m.paint(c, item, w * S, h * S, pack(m.pack).meta, g); c.restore(); yield; } this.key = k;
   }
+  show() { if (this.seen !== this.key) { this.seen = this.key; this.map.needsUpdate = true; } }
   dispose() { this.map?.dispose(); }
 }
 const ITEM = { kask: 'helmet', kaskyarim: 'helmet', gozluk: 'goggles', koruma: 'armor', diz: 'pads', eldiven: 'gloves', ayak: 'shoes' };
 
 /**
  * opts: lod 0 | 1 (tek ağ, dokusuz), look {skin, hair, eyes}, quality {level}, game: oyun kamerasına göre bir düzey sade. shade: gölgeyi düşüren sade kopyanın düzeyi (oyunda 3; 0: kopya yok). Kumaş yalnız oyunda kopyadandır; vitrinde ayakta durur, kendi biçimiyle gölge düşürür.
- * only(yuva, parça): yalnız seçilen parçalar kurulur (dükkân kartları).
+ * only(yuva, parça): yalnız seçilen parçalar kurulur (dükkân kartları). lazy: kurulurken giydirilmez; dressing(l) adım adım bitirilince görünür.
  */
-export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, quality = null, game = false, only = null, shade = game ? 3 : 0 } = {}) {
+export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, quality = null, game = false, only = null, shade = game ? 3 : 0, lazy = false } = {}) {
   const ql = quality?.level ?? quality ?? 'high', level = lod ? 3 : (LEVEL[ql] || LEVEL.high)[game ? 1 : 0]; look = { id: 'ten', skin: '#d79c74', hair: '#2b1c13', eyes: '#5a3a20', ...look };
   const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, palette = new Palette(64), cloth = lod ? null : new Cloth(level < 2 ? 1024 : 512), art = lod ? null : new Art(level < 1 ? 2048 : level < 2 ? 1024 : 512); group.name = 'surucu';
   const mats = { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low' }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind) }, depth = { takim: riderDepth(wind), kumas: lod ? null : riderDepth(wind, true) }; let meshes = [], key = '', doll = null, tris = 0;
 
-  function apply(l) {
-    const g = resolve(l), k = JSON.stringify(g); if (k === key) return; key = k; for (const m of meshes) { group.remove(m); m.geometry.dispose(); } meshes = []; tris = 0;
+  /** Kuşanımı değiştirir. Üreteç (core/slice.js): yeni ağlar hazır olana dek eskileri yerinde durur, değişim tek adımda olur. */
+  function* dressing(l) {
+    const g = resolve(l), k = JSON.stringify(g); if (k === key) return;
     const soft = new SoftBuilder(), hard = new SoftBuilder(), J = g.jersey.sleeve === 'long' ? 'uzun' : 'kisa', Pn = PANTS[g.pants.style] || 'jean', list = Object.keys(SLOTS).filter(s => s !== 'pantolon').map(slot => { const m = SLOTS[slot], item = slot === 'ten' ? look : g[ITEM[slot]], spec = m.mats(item, g); return { slot, m, item, g, spec, plain: new Set(Object.keys(spec).filter(n => spec[n].kind === 4 || spec[n].kind === 5)) }; });
-    const wear = (b, lv, flat) => { if (!only || only('forma', J)) b.part(pack('forma'), J, lv, { alt: jerseyAlt(g), dur: flat ? null : standAlt(g), box: [0, 0, 0.5, 1], slot: flat ? 'forma:' : '' }); if (!only || only('pantolon', Pn)) b.part(pack('pantolon'), Pn, lv, { alt: pantsAlt(g), box: [0.5, 0, 0.5, 1], slot: flat ? 'pantolon:' : '' }); }, kit = lv => { for (const { slot, m, item, plain } of list) for (const [name, alt] of m.parts(item, g)) if (!only || only(slot, name)) hard.part(pack(m.pack), name, lv, { slot: slot + ':', alt, box: m.box, plain }); };
-    if (lod) wear(hard, 3, true); else wear(soft, level); kit(level); if (shade && !lod) { hard.shadow(); if (game) wear(hard, shade, true); kit(shade); }
-    const G = hard.geometry(), pal = { forma: () => ({ cloth: { color: g.jersey.colors[0], rough: 0.88 } }), pantolon: () => ({ cloth: { color: g.pants.colors[0], rough: 0.88 } }) }; for (const { slot, spec } of list) pal[slot] = () => spec; const memo = {};
+    const wear = function* (b, lv, flat) { if (!only || only('forma', J)) { b.part(pack('forma'), J, lv, { alt: jerseyAlt(g), dur: flat ? null : standAlt(g), box: [0, 0, 0.5, 1], slot: flat ? 'forma:' : '' }); yield; } if (!only || only('pantolon', Pn)) { b.part(pack('pantolon'), Pn, lv, { alt: pantsAlt(g), box: [0.5, 0, 0.5, 1], slot: flat ? 'pantolon:' : '' }); yield; } };
+    const kit = function* (lv) { for (const { slot, m, item, plain } of list) for (const [name, alt] of m.parts(item, g)) if (!only || only(slot, name)) { hard.part(pack(m.pack), name, lv, { slot: slot + ':', alt, box: m.box, plain }); yield; } };
+    if (lod) yield* wear(hard, 3, true); else yield* wear(soft, level); yield* kit(level); if (shade && !lod) { hard.shadow(); if (game) yield* wear(hard, shade, true); yield* kit(shade); }
+    const G = yield* hard.pour(), C = lod ? null : yield* soft.pour(), pal = { forma: () => ({ cloth: { color: g.jersey.colors[0], rough: 0.88 } }), pantolon: () => ({ cloth: { color: g.pants.colors[0], rough: 0.88 } }) }; for (const { slot, spec } of list) pal[slot] = () => spec; const memo = {};
+    if (!lod) { yield; yield* cloth.paint(g, [J, Pn], [pack('forma').meta[J], pack('pantolon').meta[Pn]]); yield* art.paint(list.filter(e => e.item)); }
+    // --- değişim: buradan sonrası tek adım
+    key = k; for (const m of meshes) { group.remove(m); m.geometry.dispose(); } meshes = []; tris = 0; cloth?.show(); art?.show();
     hard.mats.forEach((name, i) => { const [slot, mat] = name.split(':'), spec = (memo[slot] ??= pal[slot]())[mat]; if (spec) palette.set(i, lod && spec.kind ? { ...spec, kind: 0 } : spec); else console.warn('palet kaydı yok:', name); });
-    if (!lod) { cloth.paint(g, [J, Pn], [pack('forma').meta[J], pack('pantolon').meta[Pn]]); art.paint(list.filter(e => e.item)); }
-    for (const [n, geo, mat] of [['takim', G, mats.gear], ...(lod ? [] : [['kumas', soft.geometry(), mats.cloth]])]) {
+    for (const [n, geo, mat] of [['takim', G, mats.gear], ...(lod ? [] : [['kumas', C, mats.cloth]])]) {
       if (!geo.index.count) continue; const mesh = new SkinnedMesh(geo, mat), main = geo.userData.main, sh = geo.index.count - main; mesh.bindMode = DetachedBindMode; mesh.bind(rig.skeleton, identity); mesh.name = 'surucu-' + n; mesh.boundingSphere = geo.boundingSphere.clone(); mesh.customDepthMaterial = depth[n]; mesh.castShadow = n === 'takim' || !game; mesh.receiveShadow = true; tris += main / 3;
       if (sh > 0) { mesh.onBeforeShadow = (r, q, cam, sc) => geo.setDrawRange(main, sc.userData.uzak ? 0 : sh); mesh.onAfterShadow = () => geo.setDrawRange(0, main); } group.add(mesh); meshes.push(mesh);
     }
   }
+  const apply = l => finish(dressing(l));
   const sphere = (x, y, z) => { for (const m of meshes) m.boundingSphere.center.set(x, y, z); };
   const trackHead = () => { const h = rig.pos[4]; headPos.set(0, BIND.skull.y - BIND.head.y, 0).applyQuaternion(rig.quat[4]).add(h); };
 
   /** Ayakta duruş payı: bacaklar gövdeyle aynı doğrultudaysa 1, sürüşteki gibi öne bükülüyse 0 (kumaşın iki biçimi buna göre karışır). */
   const stance = () => { const J = rig.J, p = rig.pos[B.pelvis]; _up.subVectors(rig.pos[B.neck], p).normalize(); let d = 0; for (let s = 0; s < 2; s++) d -= _leg.subVectors(J.K[s], J.H[s]).normalize().dot(_up) / 2; wind.value.w = smooth(STAND[0], STAND[1], d); };
 
-  apply(loadout);
+  if (!lazy) apply(loadout);
   return {
     group, headPos, rig, pose, get parts() { return meshes.map(m => m.name.slice(7) + ' ' + m.geometry.userData.main / 3).join(', '); }, get tris() { return tris; }, get drawCalls() { return meshes.length; }, get standing() { return wind.value.w; },
-    apply, update(p) { if (doll) return; pose.update(p); trackHead(); stance(); sphere(0, 0.95, 0); const v = Math.abs(p.speed || 0), w = wind.value; w.x = (w.x + (p.dt || 0) * (5 + v * 1.9)) % 6283; w.y = 0.0075 * sat(v / 13); },
+    apply, dressing, update(p) { if (doll) return; pose.update(p); trackHead(); stance(); sphere(0, 0.95, 0); const v = Math.abs(p.speed || 0), w = wind.value; w.x = (w.x + (p.dt || 0) * (5 + v * 1.9)) % 6283; w.y = 0.0075 * sat(v / 13); },
     /** Geçiş yumuşatmasını atla (ışınlanma, vitrin, ilk kare). */
     snap() { pose.snap(); },
     startRagdoll(o) { doll = new Ragdoll(rig, o); doll.write(); const p = doll.pelvis; sphere(p.x, p.y, p.z); trackHead(); stance(); },
