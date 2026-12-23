@@ -52,10 +52,10 @@ class Art {
 const ITEM = { kask: 'helmet', kaskyarim: 'helmet', gozluk: 'goggles', koruma: 'armor', diz: 'pads', eldiven: 'gloves', ayak: 'shoes' };
 
 /**
- * opts: lod 0 | 1 (tek ağ, dokusuz), look {skin, hair, eyes}, quality {level}, game: oyun kamerasına göre bir düzey sade, gölgeye en sade sürüm.
+ * opts: lod 0 | 1 (tek ağ, dokusuz), look {skin, hair, eyes}, quality {level}, game: oyun kamerasına göre bir düzey sade. shade: gölgeyi düşüren sade kopyanın düzeyi (oyunda 3; 0: kopya yok). Kumaş yalnız oyunda kopyadandır; vitrinde ayakta durur, kendi biçimiyle gölge düşürür.
  * only(yuva, parça): yalnız seçilen parçalar kurulur (dükkân kartları).
  */
-export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, quality = null, game = false, only = null } = {}) {
+export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, quality = null, game = false, only = null, shade = game ? 3 : 0 } = {}) {
   const ql = quality?.level ?? quality ?? 'high', level = lod ? 3 : (LEVEL[ql] || LEVEL.high)[game ? 1 : 0]; look = { id: 'ten', skin: '#d79c74', hair: '#2b1c13', eyes: '#5a3a20', ...look };
   const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, palette = new Palette(64), cloth = lod ? null : new Cloth(level < 2 ? 1024 : 512), art = lod ? null : new Art(level < 1 ? 2048 : level < 2 ? 1024 : 512); group.name = 'surucu';
   const mats = { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low' }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind) }, depth = { takim: riderDepth(wind), kumas: lod ? null : riderDepth(wind, true) }; let meshes = [], key = '', doll = null, tris = 0;
@@ -64,7 +64,7 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
     const g = resolve(l), k = JSON.stringify(g); if (k === key) return; key = k; for (const m of meshes) { group.remove(m); m.geometry.dispose(); } meshes = []; tris = 0;
     const soft = new SoftBuilder(), hard = new SoftBuilder(), J = g.jersey.sleeve === 'long' ? 'uzun' : 'kisa', Pn = PANTS[g.pants.style] || 'jean', list = Object.keys(SLOTS).filter(s => s !== 'pantolon').map(slot => { const m = SLOTS[slot], item = slot === 'ten' ? look : g[ITEM[slot]], spec = m.mats(item, g); return { slot, m, item, g, spec, plain: new Set(Object.keys(spec).filter(n => spec[n].kind === 4 || spec[n].kind === 5)) }; });
     const wear = (b, lv, flat) => { if (!only || only('forma', J)) b.part(pack('forma'), J, lv, { alt: jerseyAlt(g), dur: flat ? null : standAlt(g), box: [0, 0, 0.5, 1], slot: flat ? 'forma:' : '' }); if (!only || only('pantolon', Pn)) b.part(pack('pantolon'), Pn, lv, { alt: pantsAlt(g), box: [0.5, 0, 0.5, 1], slot: flat ? 'pantolon:' : '' }); }, kit = lv => { for (const { slot, m, item, plain } of list) for (const [name, alt] of m.parts(item, g)) if (!only || only(slot, name)) hard.part(pack(m.pack), name, lv, { slot: slot + ':', alt, box: m.box, plain }); };
-    if (lod) wear(hard, 3, true); else wear(soft, level); kit(level); if (game && !lod) { hard.shadow(); wear(hard, 3, true); kit(3); }
+    if (lod) wear(hard, 3, true); else wear(soft, level); kit(level); if (shade && !lod) { hard.shadow(); if (game) wear(hard, shade, true); kit(shade); }
     const G = hard.geometry(), pal = { forma: () => ({ cloth: { color: g.jersey.colors[0], rough: 0.88 } }), pantolon: () => ({ cloth: { color: g.pants.colors[0], rough: 0.88 } }) }; for (const { slot, spec } of list) pal[slot] = () => spec; const memo = {};
     hard.mats.forEach((name, i) => { const [slot, mat] = name.split(':'), spec = (memo[slot] ??= pal[slot]())[mat]; if (spec) palette.set(i, lod && spec.kind ? { ...spec, kind: 0 } : spec); else console.warn('palet kaydı yok:', name); });
     if (!lod) { cloth.paint(g, [J, Pn], [pack('forma').meta[J], pack('pantolon').meta[Pn]]); art.paint(list.filter(e => e.item)); }

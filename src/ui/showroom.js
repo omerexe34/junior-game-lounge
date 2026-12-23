@@ -51,10 +51,10 @@ export function createShowroom({ renderer, quality = {} }) {
   const bs = { dt: 0, steer: 0.16, barspin: 0, whip: 0, table: 0, crank: 0.35, wheelF: 0, wheelR: 0, compF: 0.04, compR: 0.04, brakeF: 0, brakeR: 0 };
   const rs = { dt: 0, mode: 'walk', walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 }, speed: 0, look: 0, grounded: true, trick: null, crouch: 0, fore: 0, lean: 0, steer: 0, impact: 0, idle: true };
   const tgt = new THREE.Vector3(), pt = new THREE.Vector3(), still = reduced();
-  const shadows = g => g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  const shadows = g => g.traverse(o => { if (o.isMesh) o.receiveShadow = true; }), dark = low ? 0 : quality.level === 'mid' ? 2 : 1; // gölgeyi sade kopya düşürür: ayrıntılı ağ iki kez çizilmez
 
   function build() {
-    if (!bike) { bike = createBike(loadout, { quality }); bikeSlot.add(bike.group); rider = createRider(loadout, { quality }); scene.add(rider.group); } else { bike.apply(loadout); rider.apply(loadout); }
+    if (!bike) { bike = createBike(loadout, { quality, shade: dark }); bikeSlot.add(bike.group); rider = createRider(loadout, { quality, shade: dark }); scene.add(rider.group); } else { bike.apply(loadout); rider.apply(loadout); }
     bike.group.position.y = 0; shadows(bike.group); shadows(rider.group); bs.dt = 0; bike.update(bs); const a = bike.points.axleR; stand.position.set(0, 0, a.z); stand.scale.set(1, a.y, 1); pending = false;
   }
   /** Bölüm değişince platform o parçayı gösteren açıya döner, kamera yaklaşır. */

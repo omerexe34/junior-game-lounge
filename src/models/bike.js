@@ -30,10 +30,10 @@ const geoCache = new Map(); // NPC bisikletleri aynı ağı paylaşır
 /**
  * @param loadout data/catalog.js kuşanımı. lod 0 oyuncu/vitrin, 1 NPC (en sade düzey, ortak ağ). quality.level ayrıntı düzeyini seçer.
  * Araç çerçevesi şasiye bağlıdır (fizik gövdeyi sıkışma kadar alçaltır): sıkışınca tekerler çerçevede yükselir.
- * game: true ise oyun kamerasına göre bir düzey sade kurulur ve gölgeye en sade sürüm düşer.
+ * game: true ise oyun kamerasına göre bir düzey sade kurulur. shade: gölgeyi düşüren sade kopyanın düzeyi (oyunda 3, vitrinde 1-2; 0: kopya yok, ağın kendisi düşürür).
  * planted: true verilirse tersine tekerler y=0'da kalır, şasi çöker (vitrin gibi fiziksiz sahneler için).
  */
-export function createBike(loadout, { lod = 0, quality = null, planted = false, game = false } = {}) {
+export function createBike(loadout, { lod = 0, quality = null, planted = false, game = false, shade = game ? 3 : 0 } = {}) {
   const group = new THREE.Group(); group.name = 'bisiklet'; const V = () => new THREE.Vector3();
   const points = { gripL: V(), gripR: V(), pedalL: V(), pedalR: V(), seat: V(), bb: V(), head: V(), axleF: V(), axleR: V(), barDir: new THREE.Vector3(-1, 0, 0), pedalAngle: 0, quat: new THREE.Quaternion() };
   const bones = Array.from({ length: BONES }, () => new THREE.Matrix4()), B = bones, link = makeLinkState(), chassis = new THREE.Matrix4(), tmpA = [0, 0], tmpB = [0, 0], jA = [0, 0], jB = [0, 0];
@@ -44,7 +44,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   function apply(l) {
     const get = s => byId[l && l[s]] || byId[DEFAULT_LOADOUT[s]], item = get('bike'), paint = get('paint'), brake = get('brakes'), tire = get('tires'), rim = get('rims'), shape = [item, brake, tire].map(i => i.id).join('|'), k = [shape, paint.id, rim.id].join('|'); if (k === key) return; key = k;
     if (!mesh || mesh.userData.shape !== shape) {
-      clear(); const hit = lod ? geoCache.get(shape) : null; A = hit || assemble(item, { brake, tire }, level, { shadow: game && !lod, flex: !!flex }); if (lod && !hit) geoCache.set(shape, A); o = A.o;
+      clear(); const hit = lod ? geoCache.get(shape) : null; A = hit || assemble(item, { brake, tire }, level, { shadow: lod ? 0 : shade, flex: !!flex }); if (lod && !hit) geoCache.set(shape, A); o = A.o;
       const art = item.id + tire.id; if (art !== artKey && !lod) { livery?.dispose(); livery = paintLivery(o, DESIGN[item.id] || DESIGN.firtina, { tire: tire.name + (o.Rr === o.R ? ` · ${o.R < 0.32 ? 24 : o.R < 0.345 ? 26 : o.R < 0.36 ? '27,5' : 29}` : ''), rimText: 'JUNIOR FREERIDE', forkText: `${o.dual ? 'ZİRVE' : 'YAMAÇ'} ${Math.round(o.geo.travelF * 1000)}`, forkLen: A.forkLen }, level < 1 || quality?.level === 'high' ? 2 : level < 3 ? 1.5 : 1); artKey = art; }
       const mat = modelMaterial({ bones: BONES, palette, livery, tread: level > 1 ? treadMap(tire.knob) : null, coat: level < 3 && quality?.level !== 'low', flex }); mesh = new THREE.Mesh(A.geometry, mat); mesh.customDepthMaterial = modelDepth(mat, BONES); mesh.userData = { shape, shared: !!lod }; mesh.name = 'bisiklet'; mesh.castShadow = true; mesh.receiveShadow = !lod;
       mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1.35); mesh.matrixAutoUpdate = false; const g = A.geometry, n = g.userData.main, m = g.index.count - n; if (m > 0) { mesh.onBeforeShadow = (r, q, cam, sc) => g.setDrawRange(n, sc.userData.uzak ? 0 : m); mesh.onAfterShadow = () => g.setDrawRange(0, n); } group.add(mesh);

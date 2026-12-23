@@ -30,7 +30,7 @@ function onBar(B, d) { const c = B.curve || (B.curve = new THREE.CatmullRomCurve
 /** Kaliperin çatal/araç çerçevesindeki yeri: disk düzleminde a açısında, balata merkezi r uzaklığında. */
 function caliperAt(axle, x, a, r) { const u = V(0, Math.sin(a), Math.cos(a)); return basis(V(1, 0, 0), u, V(0, -Math.cos(a), Math.sin(a)), V(x, axle[0] + u.y * r, axle[1] + u.z * r)); }
 
-export function assemble(item, { brake, tire }, level, { shadow = false, flex = true } = {}) {
+export function assemble(item, { brake, tire }, level, { shadow = 0, flex = true } = {}) {
   const o = makeSpec(item), kit = KIT[item.id] || KIT.marti, F = pack(item.id), P = { fork: pack('forks'), shock: pack('shocks'), cock: pack('cockpit'), drive: pack('drive'), brake: pack('brakes') }, b = new Builder(F.mats), ids = b.id, S = sideMap(o), stop = BRAKE[brake.style] || BRAKE.mech;
   const fm = P.fork.meta[o.forkId] || {}, side = { uv: S.frame }, FM = forkMatrix(o), inFork = m => FM.clone().multiply(m), top = o.a2c + o.head, T = V(), rotorR = Math.max(brake.rotor, NATIVE_ROTOR), rf = o.fork.hub - 0.0165, rr = o.hub - 0.0165;
   const L = (a, b, c, d) => [a, b, c, d][level], soup = (fn, opt) => { const s = new Soup(); fn(s); b.soup(s, opt); };
@@ -82,7 +82,7 @@ export function assemble(item, { brake, tire }, level, { shadow = false, flex = 
   tyre('hubF_' + (o.fork.hub > 0.052 ? 110 : 100), o.R, o.axleF, BONE.wheelF, 1); tyre(kit.hubR, o.Rr, o.axleR, BONE.wheelR, 4);
   // --- Kablolar ve zincir
   let chain = null; const lm = P.cock.meta[stop.lever] || {}; if (flex) { hoses(b, o, { F, R, FM, BC, lm, brake, level, L, ids, seal, fm }); chain = new ChainPath(o); b.soup(chainSoup(chain.N, level, ids), { bone: FLEX.chain }); }
-  if (shadow) { b.shadow(); parts(3); soup(s => { s.mat = 0; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, 4); tube(s, null, () => 0.013, { F: frames(BC.pts, 8), sides: 4 }); }, { m: FM, bone: BONE.steer }); for (const [Rw, a, bone] of [[o.R, o.axleF, BONE.wheelF], [o.Rr, o.axleR, BONE.wheelR]]) soup(s => { s.mat = 0; s.lathe([[-0.02, Rw - 0.05, -0.7, -0.7], [-0.028, Rw - 0.03, -1, 0], [0, Rw, 0, 1], [0.028, Rw - 0.03, 1, 0], [0.02, Rw - 0.05, 0.7, -0.7], [-0.02, Rw - 0.05, 0, -1]], 20); }, { m: at(0, ...a), bone }); }
+  if (shadow) { b.shadow(); parts(shadow); soup(s => { s.mat = 0; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, 4); tube(s, null, () => 0.013, { F: frames(BC.pts, 8), sides: 4 }); }, { m: FM, bone: BONE.steer }); for (const [Rw, a, bone] of [[o.R, o.axleF, BONE.wheelF], [o.Rr, o.axleR, BONE.wheelR]]) soup(s => { s.mat = 0; s.lathe([[-0.02, Rw - 0.05, -0.7, -0.7], [-0.028, Rw - 0.03, -1, 0], [0, Rw, 0, 1], [0.028, Rw - 0.03, 1, 0], [0.02, Rw - 0.05, 0.7, -0.7], [-0.02, Rw - 0.05, 0, -1]], 20); }, { m: at(0, ...a), bone }); }
 
   // --- Durağan ölçüler: sürücünün tuttuğu noktalar, kol mafsalları
   const g = gripPoint(BC, 0.068).applyMatrix4(FM), pv = V(...(lm.pivot || [0.01, 0, 0.03])).applyMatrix4(R.C).applyMatrix4(FM), an = V(...(lm.axis || [0, 1, 0])).transformDirection(R.C).transformDirection(FM), pull = lm.pull ?? 0.28;
