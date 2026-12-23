@@ -32,7 +32,7 @@ export function buildTerrain({ scene, ground, mats, plans, quality = {} }) {
   if (G.phone) { // telefon yolu: zemin haritası ve karolu ağlar (lite-terrain.js)
     const all = Object.keys(LAYER_OF), kinds = all.map(k => { const [layer, hex, gain = 1] = LAYER_OF[k], c = new THREE.Color(hex); return { layer: GROUND_LAYERS.indexOf(layer), tint: [c.r * gain, c.g * gain, c.b * gain] }; });
     const g = phoneTerrain({ hm, ground: G, kinds, map: kindMap(names, matAt, nx, nz, n => Math.max(0, all.indexOf(n))), root, scene, level: quality.level });
-    root.add(outskirts(hm, g.material, lod, g.ink, scene)); scene.add(root); hm.ready = g.ready; return hm; // ready: ağlar ayrı işçide örülür, dünya çizilmeden önce beklenir
+    root.add(outskirts(hm, g.material, lod, g.ink, scene)); scene.add(root); hm.ready = g.ready; hm.contact = g.contact; return hm; // ready: ağlar ayrı işçide örülür, dünya çizilmeden önce beklenir
   }
   const material = terrainMaterial(mats, splatMaps(names, matAt, nx, nz), quality);
   const at = (a, b) => data[(b < 0 ? 0 : b >= nz ? nz - 1 : b) * nx + (a < 0 ? 0 : a >= nx ? nx - 1 : a)], tints = new Map(Object.entries(LAYER_OF).map(([k, v]) => { const c = new THREE.Color(v[1]).multiplyScalar(v[2] || 1); return [k, c]; }));

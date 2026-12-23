@@ -226,7 +226,8 @@ export function buildHouse(o, K) {
         if (f >= 1 && i === bc && (f === 1 || s.kind === 'yeni')) { ops.push({ type: 'balkon', x0: c - 0.5, x1: c + 0.5, y0, y1: y0 + 2.2, c }); continue; }
         if (!front && r.chance((name === 'back' ? 0.3 : 0.45) + (floors > 2 ? 0.12 : 0))) continue; const low = !front && f === 0 && r.chance(0.4), h = low ? 0.7 : s.winH, b = low ? 1.55 : s.sill; ops.push({ type: 'pencere', x0: c - hw, x1: c + hw, y0: y0 + b, y1: y0 + b + h });
       }
-      const iki = lite && !blind; S.use(s.wall + (iki ? '@yakin' : '')).brush(s.color); wallStrip(S, -W / 2, W / 2, y0, y1, ops, kb, kt);
+      const iki = lite && !blind, golge = f === floors - 1 && (roof === 'hip' || (roof === 'gable' && (front || name === 'back') === (ridge !== 'z'))) ? 0.38 : 0; // saçağın altında duvarın son 38 cm'i yukarı doğru kararır
+      S.use(s.wall + (iki ? '@yakin' : '')).brush(s.color); wallStrip(S, -W / 2, W / 2, y0, y1 - golge, ops, kb, golge ? 1 : kt); if (golge) S.at().grad(1, 0.5).rect(-W / 2, W / 2, y1 - golge, y1).grad();
       // Uzakta duvar, camların hemen arkasından geçen tek parçadır: pencere üstündeki ince parçalar düşüp delik açmaz, üçgen de azalır. Üstte ve dükkânın üstünde biraz uzar ki girinti aralık bırakmasın
       if (iki) S.use(s.wall + '@uzak').within(0, 0, -D - 0.02, 0, () => wallStrip(S, -W / 2, W / 2, f === 1 && front && shop ? y0 - 0.3 : y0, f === floors - 1 && roof !== 'flat' ? y1 + 0.1 : y1, ops.filter(p => p.type === 'kapi'), kb, kt));
       for (const p of ops) {

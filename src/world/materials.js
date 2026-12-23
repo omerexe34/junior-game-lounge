@@ -20,6 +20,7 @@ export const SHARED = {
   uLite: { value: 1 }, uHeight: { value: null }, uLamps: { value: null }, uHeightBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   uBeam: { value: new THREE.Vector4(0, 0, 0, 0) }, uBeamD: { value: new THREE.Vector3(0, 0, 1) }, // bisiklet farı (lite-glsl.js GLSL_BEAM)
   uGround: { value: null }, uGroundBox: { value: new THREE.Vector4(0, 0, 1, 1) }, // yalnız telefonda: 1 m'lik zemin haritası (lite-ground.js)
+  uContact: { value: null }, // yalnız orta ayarda: temas gölgesi (contact-bake.js)
 };
 
 /** Ufuk rengi: gökyüzü, deniz, uzak dağlar ve sis aynı fonksiyonu kullanır; böylece birbirine karışırlar. */
@@ -170,7 +171,7 @@ export function worldMaterial(mat, o = {}) {
           float up = 1. - abs( normalize( cross( dFdx( vJfW ), dFdy( vJfW ) ) ).y ); float s = texture2D( uMacro, vec2( ( vJfW.x + vJfW.z ) * .11, vJfW.y * .013 ) ).g;
           diffuseColor.rgb *= mix( vec3( 1. ), vec3( .84, .79, .7 ), smoothstep( .52, .9, s * .7 + a.b * .4 ) * jfU.y * up );
           #ifndef JF_LITE // duvar dibine sıçrayan toz: yapı yere otursun
-            { float hb = vJfW.y - texture2D( uHeight, ( vJfW.xz - uHeightBox.xy ) * uHeightBox.zw ).r + ( b.g - .5 ) * .9; diffuseColor.rgb *= mix( vec3( .8, .73, .63 ), vec3( 1. ), min( 1., smoothstep( -.1, .85, hb ) + 1. - up ) ); }
+            { float hb = vJfW.y - texture2D( uHeight, ( vJfW.xz - uHeightBox.xy ) * uHeightBox.zw ).r + ( b.g - .5 ) * .9; diffuseColor.rgb *= mix( vec3( .66, .59, .52 ), vec3( 1. ), min( 1., smoothstep( -.1, 1.15, hb ) + 1. - up ) ); }
           #endif
           #ifdef JF_CRACK // çatlaklar yalnız seyrek, yıpranmış köşelerde
             #ifdef JF_UBER
@@ -321,13 +322,13 @@ function createLite(quality, renderer, soon) {
   const macro = makeMacro(256), sharp = Math.min(mid ? 4 : 2, renderer?.capabilities?.getMaxAnisotropy?.() ?? 1), water = dataTexture(null, 256, { aniso: sharp }), leaf = dataTexture(null, S, { srgb: true }), detail = dataTexture(null, S, { layers: n + 1, aniso: mid ? Math.min(2, sharp) : 1 });
   const fill = r => { for (const [t, d] of [[detail, r.data], [water, r.water.data], [leaf, r.leaf.albedo]]) { t.image.data = d; t.needsUpdate = true; } }, own = () => fill(buildTextures({ S, names }));
   if (soon) Object.defineProperty(m, 'ready', { value: Promise.resolve(soon).then(r => (r?.S === S ? fill(r) : own())) }); else own();
-  SHARED.uMacro.value = dataTexture(macro.data, 256); SHARED.uWater.value = water; SHARED.uLamps.value ||= dataTexture(new Uint8Array(4), 1, { clamp: true });
+  SHARED.uMacro.value = dataTexture(macro.data, 256); SHARED.uWater.value = water; for (const k of ['uLamps', 'uContact']) SHARED[k].value ||= dataTexture(new Uint8Array(4), 1, { clamp: true });
   const P = [], T = [], C = [], layers = {}, ground = [];
   names.forEach((k, i) => {
     const o = LOOK[k], c = packs[i], r = 1 / c.metres[0]; layers[k] = i;
-    P.push(new THREE.Vector4(r, o.n, o.var ?? 0.1, 1 / c.metres[1])); T.push(new THREE.Vector3(o.var ?? 0.1, o.streak ?? 0, o.rows ?? 0)); C.push(V3(c.c0), V3(c.c1)); if (i < GROUND_LAYERS.length) ground.push({ name: k, scale: r, n: o.n, ...c });
+    P.push(new THREE.Vector4(r, o.n, o.var ?? 0.1, 1 / c.metres[1])); T.push(new THREE.Vector4(o.var ?? 0.1, o.streak ?? 0, o.rows ?? 0, k === 'step' || (i < GROUND_LAYERS.length && !o.tri) ? 1 : 0)); C.push(V3(c.c0), V3(c.c1)); if (i < GROUND_LAYERS.length) ground.push({ name: k, scale: r, n: o.n, ...c });
   });
-  layers.paint = n; P.push(new THREE.Vector4(0, 0, 0, 0)); T.push(new THREE.Vector3()); C.push(V3([1, 1, 1]), V3([1, 1, 1])); // son katman düz beyaz boyadır
+  layers.paint = n; P.push(new THREE.Vector4(0, 0, 0, 0)); T.push(new THREE.Vector4()); C.push(V3([1, 1, 1]), V3([1, 1, 1])); // son katman düz beyaz boyadır
   const uber = uberLite({ detail, P, T, C, mid, shared: SHARED }); uber.userData.layers = layers; uber.userData.phone = { wrap: names.filter(k => LOOK[k].tri) }; Object.defineProperty(m, 'uber', { value: uber });
   const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   // Tek tek döşenen malzemeler oyunda yalnız kumaş için kurulur; ötekiler vitrin denemeleri içindir

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ask } from './crew.js';
+import { bakeContact, packSolids, stainGround } from './contact-bake.js';
 import { BOUNDS } from './layout.js';
 import { groundTint } from './ground-bake.js';
 import { groundMaterial } from './lite-ground.js';
@@ -9,13 +10,20 @@ import { buildTerrainSet } from './terrain-set.js';
 /**
  * Telefon arazisinin ağları. 256 m'lik her ağ bir karo ağacıdır (lod-tiles.js): oyuncunun çevresinde 32 m'lik karolar çarpışmayla birebirdir;
  * uzaklaştıkça karolar büyür ve seyrekleşir. Seyrek yüzey asıl zeminin üstüne en çok birkaç santim çıkabilir, yollar ve hatlar gömülmez.
- * Hesap ayrı bir işçidedir (terrain-set.js, crew.js). Dönen: { ink: dış tepelerin rengi (ground-bake.js), material, ready: ağlar root'a eklenince çözülen söz }.
+ * Hesap ayrı bir işçidedir (terrain-set.js, crew.js). Dönen: { ink: dış tepelerin rengi (ground-bake.js), material, ready: ağlar root'a eklenince çözülen söz,
+ * contact(solids, floor): bütün yapılar kurulunca çağrılır; temas gölgesi haritaya işlenince çözülen söz }.
  */
 export function phoneTerrain({ hm, ground, kinds, map, root, scene, level }) {
   const { x0, z0, cell, nx, nz, data } = hm, avg = ground.layers.map(l => l.avg), macro = ground.macro, job = { hm: { x0, z0, cell, nx, nz, data }, map, kinds, avg, macro, level };
-  const { material, fill } = groundMaterial({ ground, shared: SHARED, box: [BOUNDS.x0, BOUNDS.z0, 1 / (BOUNDS.x1 - BOUNDS.x0), 1 / (BOUNDS.z1 - BOUNDS.z0)] });
+  const { material, map: paint, fill } = groundMaterial({ ground, shared: SHARED, box: [BOUNDS.x0, BOUNDS.z0, 1 / (BOUNDS.x1 - BOUNDS.x0), 1 / (BOUNDS.z1 - BOUNDS.z0)] });
   const show = r => { fill(r); for (const m of r.meshes) root.add(terrainMesh(m, material, scene)); };
-  return { ink: groundTint(avg, macro), material, ready: ask('dokumaci', 'arazi', job).then(r => show(r || buildTerrainSet(job))) };
+  const ready = ask('dokumaci', 'arazi', job).then(r => show(r || buildTerrainSet(job)));
+  async function contact(solids, floor) {
+    const o = { hm: { nx, nz, data }, solids: packSolids(solids, floor), W: map.W, H: map.H }, { W, H, dark } = await ask('boyaci', 'temas', o) || bakeContact(o); await ready;
+    stainGround(paint.image.data, dark); paint.needsUpdate = true; if (level === 'low') return;
+    const t = new THREE.DataTexture(dark, W, H, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; SHARED.uContact.value.dispose(); SHARED.uContact.value = t;
+  }
+  return { ink: groundTint(avg, macro), material, ready, contact };
 }
 
 function terrainMesh({ position, normal, soft, hard, lay, index, blocks, shade }, material, scene) {

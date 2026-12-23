@@ -182,7 +182,7 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
     } else if (w.d.voice === 'simitci' && w.greet < -6 && d < 18) { w.greet = r.range(10, 20); say('selam', w, false); }
     if (w.act > 0 || w.cheer > 0) face = w.face; const want = face ? Math.atan2(face.x - w.x, face.z - w.z) : w.mode === 'walk' ? Math.atan2(to.x, to.z) : w.yaw; w.yaw = dampAngle(w.yaw, want, face ? 7 : 6, dt);
     // 4) Görünüş
-    if (lod) pose(w, dt, aware, dx, dz, d); discs.put(disc0 + w.id, w, 0.3 * w.d.scale, 0.26 * w.d.scale, lod ? 1 - w.hopY * 2 : 0, dc);
+    if (lod) pose(w, dt, aware, dx, dz, d); discs.cast(disc0 + w.id, w, 1.75 * w.d.scale, 0.3 * w.d.scale, lod ? 1 - w.hopY * 2 : 0, dc);
   }
 
   const reach = (w, P, far, high) => !w.gone && Math.abs(w.y - P.pos.y) <= high && flat(w.x - P.pos.x, w.z - P.pos.z) <= far;

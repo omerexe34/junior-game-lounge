@@ -8,6 +8,7 @@ import { closeCrew } from './crew.js';
 import { LOD } from './lod-tiles.js';
 import * as town from './town.js';
 import * as mountain from './mountain.js';
+import { YOL } from './town-masonry.js';
 
 const LISTS = ['transfers', 'races', 'scoreZones', 'deliveries', 'simit', 'zones', 'walkPaths', 'carPaths', 'boats', 'shuttleStops', 'yards'];
 /** Bütün dünyayı kurar. progress(0..1, yazı) yükleme çubuğu içindir. textures: prepareTextures sözü; dünya dokuları beklemeden kurulur (verilmezse dokular burada üretilir). */
@@ -19,9 +20,9 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
   const batch = new Batch({ low: 80, mid: 80 }[quality.level]), kit = createKit({ scene, batch, ground, quality: phonePath() ? { ...quality, shadows: true } : quality, mats }), /* telefonda eşya gölgesi güneş haritasına girer */ ctx = { scene, batch, ground, quality, mats, kit, plans };
   await tick(0.35, 'Merdivenler diziliyor'); const a = town.build(ctx);
   await tick(0.6, 'Parkur kazılıyor'); const b = mountain.build(ctx);
-  await tick(0.8, 'Boya kuruyor'); const still = batch.flush(scene, mats, quality), things = kit.flush(); env.setLamps?.(kit.lamps); const roots = [...scene.children]; // canlılar ve görev nesneleri durağan gölgeye girmez
+  await tick(0.8, 'Boya kuruyor'); const contact = land.contact?.(ground.solids, YOL), still = batch.flush(scene, mats, quality), things = kit.flush(); env.setLamps?.(kit.lamps); const roots = [...scene.children]; // canlılar ve görev nesneleri durağan gölgeye girmez
   /** ready: işçilerde örülen ağlar ve dokular yerinde. İlk çizimden önce beklenir. */
-  const world = { ready: Promise.all([land.ready, b.ready, still.ready, things, mats.ready]).then(() => { closeCrew(); env.setWorld({ ground, roots }); }), env, mats, spawn: a.spawn, places: { ...b.places, ...a.places } };
+  const world = { ready: Promise.all([land.ready, contact, b.ready, still.ready, things, mats.ready]).then(() => { closeCrew(); env.setWorld({ ground, roots }); }), env, mats, spawn: a.spawn, places: { ...b.places, ...a.places } };
   for (const k of LISTS) world[k] = [...(a[k] || []), ...(b[k] || [])];
   const shade = { pos: { x: 0, y: 0, z: 0 } }, kitView = {}; // kit gölge listesini oyuncunun değil, çizilecek güneş haritasının çevresinden toplar
   world.update = (dt, view) => {
