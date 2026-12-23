@@ -566,6 +566,11 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 .toast span { font-size: 16px; }
 .toast.good { background: var(--gunes); }
 .toast.bad { color: #fff; background: var(--kiremit); }
+/* Açık ekranın üstünde, altta ortada */
+.note { position: absolute; left: 0; right: 0; bottom: calc(var(--m) + var(--sb) + 14px); display: grid; justify-items: center; pointer-events: none; }
+.note .toast { max-width: 88vw; text-align: center; animation: alttan .25s cubic-bezier(.2, .9, .3, 1.2), sol .3s 2.9s forwards; }
+.note .toast.info { color: #fff; background: var(--gece); }
+@keyframes alttan { from { transform: translateY(26px); opacity: 0; } }
 @keyframes yandan { from { transform: translateX(60px); opacity: 0; } }
 @keyframes sol { to { opacity: 0; } }
 .botmid { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; transition: transform .2s; }

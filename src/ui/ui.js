@@ -54,7 +54,12 @@ export function createUI(opts) {
     },
   };
 
-  const loading = createLoading(ctx), hud = createHud(ctx), touch = createTouch(ctx); ctx.hints = touch.hints; ctx.toast = hud.toast;
+  const loading = createLoading(ctx), hud = createHud(ctx), touch = createTouch(ctx); ctx.hints = touch.hints; ctx.toast = o => (top() ? tell : hud.toast)(o);
+  /** Ekran açıkken göstergeler gizlidir: bildirim o zaman ekranın üstünde, altta ortada çıkar. */
+  const note = h('div.note', { 'aria-live': 'polite' }); let noteT = 0;
+  function tell({ text, sub, kind = 'info' }) {
+    clearTimeout(noteT); note.replaceChildren(h('div.toast.' + kind, null, h('b', null, text), sub && h('span', null, sub))); noteT = setTimeout(() => note.replaceChildren(), 3200);
+  }
   const S = {
     title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx),
     shop: createShop(ctx, 'shop'), garage: createShop(ctx, 'garage'), map: createMapScreen(ctx), missions: createTasks(ctx),
@@ -63,13 +68,13 @@ export function createUI(opts) {
   touch.resize(); // çentik payı ancak sayfaya eklenince okunur; uygulamada pay arayüzden önce gelir, ardından 'resize' gelmez
   const setOpen = toggler(host, 'open'), setTouch = toggler(host, 'touch');
   for (const k in S) { S[k].el.hidden = true; screens.append(S[k].el); }
-  screens.append(loading.el);
+  screens.append(loading.el, note);
 
   const top = () => stack[stack.length - 1] || null;
   function paint() {
     const t = top(); host.dataset.screen = t || ''; setOpen(!!t); hudEl.inert = !!t;
     for (const k in S) S[k].el.hidden = k !== t;
-    if (t) touch.release();
+    if (t) touch.release(); else note.replaceChildren();
   }
   function hide(name) { S[name].close?.(); }
   /** Ekran aç. Başka bir ekran açıksa üstüne gelir, Esc ile ona dönülür. */
