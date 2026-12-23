@@ -64,7 +64,8 @@ const ITEM = { kask: 'helmet', kaskyarim: 'helmet', gozluk: 'goggles', koruma: '
  */
 export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, quality = null, game = false, only = null, shade = game ? 3 : 0, lazy = false } = {}) {
   const ql = quality?.level ?? quality ?? 'high', level = lod ? 3 : (LEVEL[ql] || LEVEL.high)[game ? 1 : 0]; look = { id: 'ten', skin: '#d79c74', hair: '#2b1c13', eyes: '#5a3a20', ...look };
-  const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, palette = new Palette(64), cloth = lod ? null : new Cloth(level < 2 ? 1024 : 512), art = lod ? null : new Art(level < 1 ? 2048 : level < 2 ? 1024 : 512); group.name = 'surucu';
+  const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, palette = new Palette(64), near = level < 2 || !game, cloth = lod ? null : new Cloth(near ? 1024 : 512), art = lod ? null : new Art(level < 1 ? 2048 : near ? 1024 : 512); // vitrin düşük ayarda da yakından bakar: kask yazısı bulanmasın
+  group.name = 'surucu';
   const mats = { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low' }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind) }, depth = { takim: riderDepth(wind, palette), kumas: lod ? null : riderDepth(wind) }; let meshes = [], key = '', doll = null, tris = 0, full = false;
 
   /** Kuşanımı değiştirir. Üreteç (core/slice.js): yeni ağlar hazır olana dek eskileri yerinde durur, değişim tek adımda olur. */

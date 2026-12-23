@@ -69,7 +69,7 @@ export const ITEMS = [
   { slot: 'brakes', id: 'br_h4', name: 'Lodos 4 piston', kisa: '4 piston', price: 4800, desc: 'Uzun inişlerde ısınmaz.', stop: 85, style: 'hyd4', rotor: 0.203, color: '#c7922e', level: 4 },
   { slot: 'brakes', id: 'br_pro', name: 'Karayel Pro', kisa: 'Yarış', price: 9500, desc: 'Yarış freni. 220 mm rotor, dibine kadar fren.', stop: 100, style: 'hyd4', rotor: 0.22, color: '#c9352b', level: 7 },
 
-  { slot: 'tires', id: 'ti_std', name: 'Şehir dişlisi', kisa: 'Şehir', price: 0, desc: 'Asfaltta hızlı, toprakta kaygan.', grip: 50, roll: 70, knob: 0.35, wall: '#b5824f' },
+  { slot: 'tires', id: 'ti_std', name: 'Şehir dişlisi', kisa: 'Şehir', price: 0, desc: 'Asfaltta hızlı, toprakta kaygan.', grip: 50, roll: 70, knob: 0.35, wall: '#a98056' },
   { slot: 'tires', id: 'ti_kaldirim', name: 'Kaldırım 2.3', kisa: 'Sokak 2.3', price: 900, desc: 'Sık dişli, krem yanaklı. Betonda uçar, çamurda ağlar.', grip: 58, roll: 80, knob: 0.2, wall: '#e0cfa9' },
   { slot: 'tires', id: 'ti_dirt', name: 'Sırt 2.4', kisa: 'Dağ 2.4', price: 1200, desc: 'Her zemine uyar.', grip: 68, roll: 62, knob: 0.65, wall: '#1a1a1a' },
   { slot: 'tires', id: 'ti_dh', name: 'Pençe DH 2.5', kisa: 'DH 2.5', price: 3200, desc: 'Toprağı ısırır.', grip: 90, roll: 52, knob: 1, wall: '#1a1a1a', level: 3 },
