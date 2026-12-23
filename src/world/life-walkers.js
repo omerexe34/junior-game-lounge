@@ -21,7 +21,7 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
   }
   const W = !lines.length ? [] : D.map((d, i) => ({
     d, id: i, l: lines[i % lines.length], s: r() * lines[i % lines.length].L, dir: r.chance(0.5) ? 1 : -1, lat: r.range(-0.35, 0.35), x: 0, y: 0, z: 0, gy: 0, yaw: 0, v: 0, vx: 0, vz: 0, mode: 'walk', timer: r.range(4, 25), hopT: 0, hopD: 0.42,
-    mate: null, cool: 0, cheer: 0, honked: 0, stuck: 0, greet: r.range(2, 10), face: null, pace: d.speed * r.range(0.92, 1.1), rest: r.range(0.3, 1), mat: '', act: 0, actK: '', after: 0, scared: false, lead: 0, chatT: -1, lane: 0,
+    mate: null, cool: 0, cheer: 0, honked: 0, stuck: 0, greet: r.range(2, 10), face: null, pace: d.speed * r.range(0.92, 1.1), rest: r.range(0.3, 1), mat: '', act: 0, actK: '', after: 0, scared: false, lead: 0, chatT: -1, lane: 0, px: 0, pz: 0, pm: 0,
     walk: 0, run: 0, hop: 0, clap: 0, wave: 0, point: 0, talk: 0, fear: 0, look: 0, nod: 0, phase: r() * TAU, t: r() * 90, hopY: 0,
     wait: r() * 0.08, beat: 0, lod: 1, away: false, gone: false, // wait: son düşünmeden beri geçen süre, beat: düşünme aralığı, gone: kadro azaltıldı
   }));
@@ -96,7 +96,7 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
       room = Math.min(room, Math.max(0, (k - 0.55) * 2.5 + Math.max(0, (Math.sin(o.yaw) * sx + Math.cos(o.yaw) * sz) * o.v))); bend += (side < 0 ? -3 : 3) * Math.max(0, 0.65 - flat(k, side));
     } to.room = room; to.bend = bend;
   }
-  const spot = new Float64Array(8), ahead = new Float64Array(8); // karşılaşacakları: yolun enine yeri, oraya kalan yol
+  const spot = new Float64Array(11), ahead = new Float64Array(11); // karşılaşacakları: yolun enine yeri, oraya kalan yol
   const fits = (q, n) => { for (let i = 0; i < n; i++) if (Math.abs(spot[i] - q) < GAP - 1e-3) return false; return true; };
   /** Yolun d metre ilerisinde, enine q kadar yanda duvar, basamak ya da taşıt yolu yok mu? */
   function open(w, d, q) {
@@ -113,6 +113,12 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
       const rx = o.x - w.x, rz = o.z - w.z, f = rx * tx + rz * tz; if (o === w || o.gone || n > 7 || f < -0.3 || rx * rx + rz * rz > 25 || Math.abs(o.y - w.y) > 1) continue;
       const vx = Math.sin(o.yaw) * o.v, vz = Math.cos(o.yaw) * o.v, t = clamp(f / Math.max(v - vx * tx - vz * tz, 0.01), 0, 2.5); if (t === 2.5 && f > 1) continue;
       const b = along(w.l, clamp(w.s + w.dir * v * t, 0, w.l.L)); spot[n] = (o.z + vz * t - b.z) * b.dx - (o.x + vx * t - b.x) * b.dz; ahead[n++] = v * t;
+    }
+    // Duran oyuncu da engeldir: bisikletliyse iki tekerinin ucu ve ortası
+    const P = now.P, px = P.pos.x - w.x, pz = P.pos.z - w.z, pf = px * tx + pz * tz;
+    if (now.sp < 0.8 && pf > -1.2 && px * px + pz * pz < 25 && Math.abs(P.pos.y - w.y) < 1.5) {
+      const b = along(w.l, clamp(w.s + w.dir * pf, 0, w.l.L)), q = (P.pos.z - b.z) * b.dx - (P.pos.x - b.x) * b.dz, h = P.mode === 'walk' ? 0.02 : SAFE + 0.1 - GAP + 0.62 * Math.abs(Math.cos(P.yaw) * b.dx - Math.sin(P.yaw) * b.dz);
+      for (let e = -1; e < 2; e++) { spot[n] = q + e * h; ahead[n++] = Math.max(0, pf); }
     }
     if (fits(w.lat, n)) return w.lat; let best = w.lane, cost = 1.6;
     for (let i = 0; i < n * 2; i++) { const g = i & 1 ? -w.dir : w.dir, q = spot[i >> 1] + g * GAP, c = Math.abs(q - w.lane) - (i & 1 ? 0 : 0.2); if (c < cost && fits(q, n) && open(w, ahead[i >> 1], q)) { cost = c; best = q; } }
@@ -135,7 +141,7 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
     const a = along(w.l, clamp(w.s + w.dir * 0.9, 0, w.l.L)), ex = a.x - a.dz * w.lane - w.x, ez = a.z + a.dx * w.lane - w.z, e = flat(ex, ez); if (e > 0.05) { to.x = ex / e; to.z = ez / e; }
     if (bend) { const x = to.x; to.x -= to.z * bend; to.z += x * bend; }
     w.v = damp(w.v, Math.min(room, w.pace * slow), 5, dt);
-    const m = w.v * dt, x0 = w.x, z0 = w.z, ok = move(w, sx * m, sz * m); w.stuck = slow && (room < 0.2 || flat(w.x - x0, w.z - z0) < m * 0.25) ? w.stuck + dt : ok ? 0 : w.stuck; // baktığı yöne adım atar: ayak kaymaz
+    const m = w.v * dt, x0 = w.x, z0 = w.z, held = w.pm > 0.003 && flat(x0 - w.px, z0 - w.pz) < w.pm * 0.25, ok = move(w, sx * m, sz * m); w.px = x0; w.pz = z0; w.pm = m; w.stuck = slow && (room < 0.2 || held || flat(w.x - x0, w.z - z0) < m * 0.25) ? w.stuck + dt : ok ? 0 : w.stuck; // baktığı yöne adım atar: ayak kaymaz. held: attığı adım, oyuncunun önünden geri itilmiş
     w.s += w.dir * w.v * dt * clamp(1.9 - e, 0, 1.5); // hedef hep 0.9 m önde kalır: yaklaşınca hızlanır, uzaklaşınca bekler
     if (w.stuck > 1.2) { w.stuck = 0; w.dir *= -1; w.lat = 0; w.s = clamp(w.s + w.dir * 1.2, 0, w.l.L); if (e > 3 && dc > 45) put(w); }
     if (w.s <= 0.02 || w.s >= w.l.L - 0.02) { w.s = clamp(w.s, 0.03, w.l.L - 0.03); w.dir *= -1; w.lat = r.range(-0.35, 0.35); if (w.mat !== 'asphalt') { w.mode = 'stand'; w.timer = r.range(2, 7) * w.rest + 1; } }

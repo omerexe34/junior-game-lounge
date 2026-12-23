@@ -225,8 +225,8 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
           if (need < base * 1.6 || mid) turn = d * clamp(need, base, base * 1.6); else tilt = d * 0.3;
         }
         if (turn) spinRate = damp(spinRate, turn, 9, dt);
-        else { // en yakın tam (ya da yarım) tura yumuşak tamamla
-          const goal = Math.round((P.spin + clamp(spinRate * 0.16, -0.9, 0.9)) / Math.PI) * Math.PI, hv = Math.hypot(P.vel.x, P.vel.z), al = hv > 2 ? wrap(Math.atan2(P.vel.x, P.vel.z) - P.fromYaw) : 0;
+        else { // gidiş yönüne göre en yakın tam (ya da yarım) tura yumuşak tamamla
+          const hv = Math.hypot(P.vel.x, P.vel.z), al = hv > 2 ? wrap(Math.atan2(P.vel.x, P.vel.z) - P.fromYaw) : 0, goal = Math.round((P.spin - al + clamp(spinRate * 0.16, -0.9, 0.9)) / Math.PI) * Math.PI;
           spinRate = damp(spinRate, clamp((goal + al + tilt - P.spin) * 9, -9, 9), 12, dt);
         }
         const sl = L ? clamp(slopeAlong(v3.set(L.nx, L.ny, L.nz), back ? P.yaw + Math.PI : P.yaw), -0.8, 0.8) * (back ? -1 : 1) : -0.25; let roll = 0; tilt = 0;
@@ -305,8 +305,8 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     const g = ground.height(P.pos.x, P.pos.z, P.pos.y + 0.5), side = c.roll >= 0 ? 1 : -1, lie = 0.03; // yan yatan bisiklet iki lastiğinin kenarı ve gidon ucu üzerinde durur
     P.compF = damp(P.compF, 0.05, 9, dt); P.compR = damp(P.compR, 0.05, 9, dt); P.crank = dampAngle(P.crank, side > 0 ? 3.9 : 0.76, 5, dt); // alttaki pedal yukarı kalkar, kadroyu yerden kaldırmaz
     if (P.pos.y <= g + lie * Math.min(1, Math.abs(P.lean) / 1.4)) {
-      P.pos.y = damp(P.pos.y, g + lie * Math.min(1, Math.abs(P.lean) / 1.4), 25, dt); if (P.vel.y < 0) P.vel.y *= -0.25; const k = Math.exp(-2.6 * dt); P.vel.x *= k; P.vel.z *= k;
-      ground.normal(P.pos.x, P.pos.z, P.pos.y + 0.4, v3); P.pitch = dampAngle(wrap(P.pitch), slopeAlong(v3, P.yaw), 6, dt); c.pitch = 0; P.lean = damp(P.lean, side * LIE - clamp(slopeAlong(v3, P.yaw + Math.PI / 2), -0.6, 0.6), 5, dt); c.yaw = damp(c.yaw, 0, 3, dt); // yamaçta zeminin yan eğimine de yatar
+      P.pos.y = damp(P.pos.y, g + lie * Math.min(1, Math.abs(P.lean) / 1.4), 25, dt); ground.normal(P.pos.x, P.pos.z, P.pos.y + 0.4, v3); const vn = P.vel.dot(v3); if (vn < 0) P.vel.addScaledVector(v3, -1.25 * vn); const k = Math.exp(-2.6 * dt); P.vel.x *= k; P.vel.z *= k;
+      P.pitch = dampAngle(wrap(P.pitch), slopeAlong(v3, P.yaw), 6, dt); c.pitch = 0; P.lean = damp(P.lean, side * LIE - clamp(slopeAlong(v3, P.yaw + Math.PI / 2), -0.6, 0.6), 5, dt); c.yaw = damp(c.yaw, 0, 3, dt); // yamaçta zeminin yan eğimine de yatar
     } else { P.pitch += c.pitch * dt; const m = Math.max(LIE, Math.abs(P.lean)); P.lean = clamp(P.lean + c.roll * dt, -m, m); }
     P.yaw += c.yaw * dt; ground.collide(P.pos.x, P.pos.z, 0.4, P.pos.y + 0.35, P.pos.y + 1, col); if (col.hit) { P.pos.x = col.x; P.pos.z = col.z; const i = P.vel.x * col.nx + P.vel.z * col.nz; if (i < 0) { P.vel.x -= col.nx * i * 1.4; P.vel.z -= col.nz * i * 1.4; } }
     const sp = Math.hypot(P.vel.x, P.vel.z); P.speed = sp; P.wheelF += (4 + sp) * dt * Math.exp(-P.crashT); P.wheelR += (6 + sp) * dt * Math.exp(-P.crashT); setQuat(); if (P.pos.y < -0.7) P.vel.set(0, 0, 0);

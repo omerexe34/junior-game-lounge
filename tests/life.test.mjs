@@ -82,3 +82,12 @@ test('araç eğimli yola dört tekeriyle basar; lekesi yolun altında kalmaz, ha
     } console.log(c.d.kind, `gömülü %${(alt / n * 4).toFixed(1)}, yerden ${(boy / n * 4).toFixed(1)} cm, teker sapması ${(teker / n * 25).toFixed(1)} cm`); assert.ok(alt / n / 25 < 0.01, 'leke yolun altında'); assert.ok(boy / n / 25 < 0.04, 'leke havada'); assert.ok(teker / n / 4 < 0.01, 'teker yere basmıyor');
   }
 });
+test('bisikletinin üstünde duran oyuncuya gelen kasabalı yerinde saymaz: dolaşır ya da döner', () => {
+  const L = createLife({ scene: new THREE.Scene(), world, ground, quality: { level: 'mid' }, bus: null }), W = L.walkers.list, keep = P.pos.clone(), yaw0 = P.yaw; let worst = 0, past = 0, n = 0; P.vel.set(0, 0, 0); P.speed = 0; P.mode = 'ride';
+  for (let i = 0; i < W.length; i++) for (const turn of [0, Math.PI / 2]) {
+    const w = W[i]; if (w.gone) continue; P.pos.set(w.x + 40, w.y, w.z + 40); for (let k = 0; k < 30; k++) { cam.position.set(w.x, w.y + 30, w.z - 30); cam.lookAt(w.x, w.y, w.z); cam.updateMatrixWorld(); L.update(1 / 30, { camera: cam, player: P, time: 0 }); } if (w.mode !== 'walk') continue;
+    const x = w.x + Math.sin(w.yaw) * 5, z = w.z + Math.cos(w.yaw) * 5, y = ground.height(x, z, w.y + 1); if (Math.abs(y - w.y) > 0.6 || ground.inside(x, y + 1, z)) continue; P.pos.set(x, y, z); P.yaw = w.yaw + turn; n++; let still = 0, last = [w.x, w.z], t0 = 0;
+    for (let k = 0; k < 30 * 20; k++) { L.update(1 / 30, { camera: cam, player: P, time: k / 30 }); if (w.mode !== 'walk' || w.act > 0 || w.cheer > 0) { last = [w.x, w.z]; t0 = k; continue; } if (Math.hypot(w.x - last[0], w.z - last[1]) > 0.35) { last = [w.x, w.z]; t0 = k; } still = Math.max(still, (k - t0) / 30); } worst = Math.max(worst, still);
+  }
+  P.pos.copy(keep); P.yaw = yaw0; assert.ok(n > 12, `${n} deneme`); assert.ok(worst < 2.4, `en uzun yerinde sayma ${worst.toFixed(1)} sn`);
+});

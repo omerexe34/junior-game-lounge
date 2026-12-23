@@ -40,7 +40,7 @@ function clothMaterial(tex, U) {
     // Bezin arkasından güneş vurunca hafif ışık sızar. Kameranın burnundaki ve sürücüyle kamera arasındaki bez erir: ekranı da sürücüyü de kapatmaz
     s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * .24;')
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if ( vViewPosition.z < 4.4 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) > max( smoothstep( 3.4, 4.4, vViewPosition.z ), smoothstep( .16, .36, abs( vViewPosition.x ) / vViewPosition.z ) * smoothstep( 1.1, 2.8, vViewPosition.z ) ) ) discard;`);
+      if ( vViewPosition.z < 4.4 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) > max( smoothstep( 3.4, 4.4, vViewPosition.z ), smoothstep( .16, .36, max( abs( vViewPosition.x ), -vViewPosition.y ) / vViewPosition.z ) * smoothstep( 1.1, 2.8, vViewPosition.z ) ) ) discard;`);
   };
   return m;
 }
@@ -222,8 +222,8 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
 
   return {
     root, simit: pos, /** Kamera verilirse bakış dışında kalanlar çizilmez. */ eye: null,
-    /** Yarışın i. kapısından başlayarak görünen üç kapıyı kurar; ilki vurgulu. points null ise kaldırır. */
-    gates(points, i = 0) { if (!points || i >= points.length) return show(null); const S2 = new Soup(); for (let k = Math.min(points.length, i + 3) - 1; k >= i; k--) arch(S2, points[k], k === points.length - 1 ? 'finish' : k === i ? 'next' : 'gate', { top: k === i ? 4.15 : 3.7, h: k === i ? 1.05 : 0.7, poleColor: k === i ? INK.sun : INK.lime }); show(S2); },
+    /** Yarışın i. kapısından başlayarak görünen üç kapıyı kurar; ilki vurgulu. Başlangıç noktasında yarışın kendi takı durur, ikincisi kurulmaz. points null ise kaldırır. */
+    gates(points, i = 0) { if (!points || i >= points.length) return show(null); i = Math.max(1, i); const S2 = new Soup(); for (let k = Math.min(points.length, i + 3) - 1; k >= i; k--) arch(S2, points[k], k === points.length - 1 ? 'finish' : k === i ? 'next' : 'gate', { top: k === i ? 4.15 : 3.7, h: k === i ? 1.05 : 0.7, poleColor: k === i ? INK.sun : INK.lime }); show(S2); },
     /** Teslimat hedefi: iki yanında kırmızı beyaz bayrak. */
     target(p) { if (!p) return show(null); const S2 = new Soup(); for (let k = 0, n = 0; k < 8 && n < 3; k++) { const a = (p.yaw || 0) + k * TAU / 8 * 3, x = p.x + Math.sin(a) * 1.7, z = p.z + Math.cos(a) * 1.7; if (clear(x, z, p.y, 1)) { feather(S2, x, _o.y, z, a, 'target', 4); n++; } } show(S2.p.length ? S2 : null); },
     /** Yapılmış transferin tebeşiri soluklaşır. */
