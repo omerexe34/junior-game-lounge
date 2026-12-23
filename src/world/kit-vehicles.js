@@ -1,3 +1,4 @@
+import { crownOf, parkBike } from './park-bikes.js';
 /** Park etmiş araçlar ve tekneler. +z ön. Gövde rengi örnek rengidir (tint). */
 const GLASS = ['#7fa2b0', { gloss: 0.95 }], BLACK = ['#1b1d1f', { gloss: 0.25 }], CHROME = ['#c9cdd0', { gloss: 0.9 }], PAINT = { gloss: 0.8, tint: 1 };
 
@@ -51,19 +52,19 @@ export const CARS = {
 /** Eşit aralıklı üst profil örnekleri (ground.addProfile). */
 export function sampleTop(pts, L, n = 28) { const ys = []; for (let i = 0; i <= n; i++) { const z = -L / 2 + L * i / n; let y = pts[0][1]; for (let k = 1; k < pts.length; k++) { const [a, b] = pts[k - 1], [c, d] = pts[k]; if (z >= a) y = z >= c ? d : b + (d - b) * (z - a) / (c - a); } ys.push(y); } return ys; }
 
-/** Basit bisiklet (servis askılığı, dükkân önü süsü). */
-export function miniBike(S, x, y, z, ry, col) {
-  S.at(x, y, z, ry); for (const q of [-0.56, 0.56]) { S.at(x, y, z, ry).brush('#17191a'); const P = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * 6.283; P.push([0, 0.34 + Math.sin(a) * 0.32, q + Math.cos(a) * 0.32]); } S.tube(P, 0.028, 4, false); }
-  S.brush(col, { gloss: 0.7, tint: 1 }); const T = (a, b, r = 0.022) => S.tube([a, b], r, 5, false); T([0, 0.34, -0.56], [0, 0.36, -0.08]); T([0, 0.36, -0.08], [0, 0.78, 0.36], 0.03); T([0, 0.36, -0.08], [0, 0.72, -0.2]); T([0, 0.7, -0.2], [0, 0.82, 0.34]); T([0, 0.34, -0.56], [0, 0.7, -0.19]); S.brush('#23272b', { gloss: 0.6 }); T([0, 0.95, 0.32], [0, 0.34, 0.56], 0.026); T([-0.36, 1.0, 0.3], [0.36, 1.0, 0.3], 0.016); S.box(-0.06, 0.06, 0.8, 0.85, -0.36, -0.1); S.at();
-}
-export function dolmus(S) { // yokuş servisi: arka askıda bisikletler
+/** Servis minibüsünün arkasındaki dikey askı: bisiklet çatal tacından üst boruya takılır; ön teker yukarıda, seleler minibüse bakar. */
+export const HANG = [['firtina', '#c8302a'], ['kartal', '#e9e4d6'], ['yoruk', '#1773b8']].map(([id, color], i) => ({ id, color, x: (i - 1) * 0.62, y: 1.96 - (i % 2) * 0.13, z: -2.98, yaw: Math.PI + 0.42 }));
+/** Askıdaki bisikletin yontma çerçevesi: at() değerleri. */
+export function hangAt({ id, x, y, z, yaw }) { const [cy, cz] = crownOf(id); return [x + cy * Math.sin(yaw), y - cz, z + cy * Math.cos(yaw), yaw, -Math.PI / 2, 0]; }
+/** Yokuş servisi. bikes: askıdaki bisikletler gövdeye işlenir (trafikte); park hâlindeyken ayrı eşyadır (kit.shuttleVan). */
+export function dolmus(S, bikes = false) {
   const W = 2.0, w = W / 2; S.at().brush('#ffffff', PAINT).loft([ring(2.62, w - 0.14, 0.42, 1.0, 0.12), ring(2.55, w - 0.04, 0.34, 1.12, 0.12), ring(1.95, w, 0.32, 1.3, 0.1), ring(-2.5, w, 0.32, 1.34, 0.08), ring(-2.58, w - 0.06, 0.38, 1.32)].reverse(), { crease: 0.6 });
   cabin(S, [2.0, -2.56, w - 0.02, 1.28], [1.42, -2.46, w - 0.16, 2.4], [0.24, 0.5, 0.76]); face(S, W, 2.628, -2.585, 0.8, { lw: 0.34, lh: 0.2, yb: 0.34, amb: 0.24 });
   S.at().brush('#1747a6', { gloss: 0.7 }).box(-w - 0.018, w + 0.018, 0.66, 0.86, -2.45, 1.75, 'tbfk'); S.brush('#ffc629', { gloss: 0.7 }).box(-w - 0.018, w + 0.018, 0.88, 0.94, -2.45, 1.75, 'tbfk'); wheels(S, W, [1.62, -1.6], 0.36); trimLines(S, W, [1.1], 0.42, 1.15); mirrors(S, w + 0.12, 1.3, 1.62);
-  S.brush('#e8eaea', { gloss: 0.5 }).box(-0.66, 0.66, 2.38, 2.73, 0.925, 1.015, 'b'); S.brush('#23272b', { gloss: 0.4 }); for (const s of [1, -1]) S.beam(s * 0.72, 2.38, -2.2, s * 0.72, 2.38, 0.85, 0.05).beam(s * 0.7, 0.5, -2.6, s * 0.7, 1.7, -2.72, 0.05).beam(s * 0.7, 0.55, -2.6, s * 0.7, 0.55, -3.3, 0.05); for (const z of [-2.1, -1.1, -0.1, 0.75]) S.beam(-0.8, 2.41, z, 0.8, 2.41, z, 0.04); S.beam(-0.9, 0.55, -3.3, 0.9, 0.55, -3.3, 0.05).beam(-0.8, 1.7, -2.72, 0.8, 1.7, -2.72, 0.05);
-  miniBike(S, 0, 0.58, -2.8, Math.PI / 2, '#c8502b'); miniBike(S, 0.1, 0.58, -3.0, -Math.PI / 2, '#12a0a8'); miniBike(S, -0.05, 0.58, -3.2, Math.PI / 2, '#ffc629');
+  S.brush('#e8eaea', { gloss: 0.5 }).box(-0.66, 0.66, 2.38, 2.73, 0.925, 1.015, 'b'); S.brush('#23272b', { gloss: 0.4 }); for (const s of [1, -1]) S.beam(s * 0.72, 2.38, -2.2, s * 0.72, 2.38, 0.85, 0.05).beam(s * 0.55, 0.5, -2.56, s * 0.55, 0.5, -2.98, 0.06).beam(s * 0.55, 0.47, -2.96, s * 0.55, 2.0, -2.98, 0.06); for (const z of [-2.1, -1.1, -0.1, 0.75]) S.beam(-0.8, 2.41, z, 0.8, 2.41, z, 0.04); S.beam(-0.95, 1.9, -3.0, 0.95, 1.9, -3.0, 0.06).beam(-0.95, 0.95, -3.02, 0.95, 0.95, -3.02, 0.05);
+  for (const h of HANG) { S.brush('#1b1d1f').beam(h.x - 0.07, h.y - 0.05, -3.0, h.x - 0.07, h.y - 0.01, -2.9, 0.03).beam(h.x + 0.07, h.y - 0.05, -3.0, h.x + 0.07, h.y - 0.01, -2.9, 0.03); if (bikes) parkBike(S.at(...hangAt(h)), h.id, 1, h.color).at(); }
 }
-export const DOLMUS = { W: 2.04, L: 5.9, off: -0.35, top: [[-3.0, 1.55], [-2.35, 1.6], [-2.3, 2.42], [1.65, 2.42], [1.8, 2.3], [2.35, 1.3], [2.9, 1.12], [2.95, 1.0]] };
+export const DOLMUS = { W: 2.04, L: 6.44, off: -0.62, top: [[-3.8, 2.3], [-2.5, 2.42], [-2.3, 2.42], [1.65, 2.42], [1.8, 2.3], [2.35, 1.3], [2.9, 1.12], [2.95, 1.0]] };
 
 export function scooter(S) {
   wheel(S, 0.04, 0.58, 0.215, 0.1, '#d5d8da'); wheel(S, -0.04, 0.58, 0.215, 0.1, '#d5d8da'); wheel(S, 0.04, -0.56, 0.215, 0.1, '#d5d8da'); wheel(S, -0.04, -0.56, 0.215, 0.1, '#d5d8da');

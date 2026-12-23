@@ -1,6 +1,7 @@
 import { rng } from '../core/math.js';
 import { TREES, bougain, clump } from './kit-plants.js';
-import { CARS, scooter, tekne, sandal, dolmus, miniBike } from './kit-vehicles.js';
+import { CARS, scooter, tekne, sandal, dolmus } from './kit-vehicles.js';
+import { PARK, parkBike } from './park-bikes.js';
 /**
  * Çok tekrarlanan eşyaların geometrileri. Hepsi 'fx' malzemesiyle, taban y=0, ön +z.
  * { build(S, far), far: uzak sürüm var mı, far2: çok uzak sürüm de var mı (build(S, 2)), keep: türetilmiş sade sürüm kullanılmaz (bayrağın ay yıldızı silinmesin), d: görünürlük mesafesi, lod: yakın->uzak geçişi, shadow }
@@ -85,8 +86,23 @@ function good(S, r, kind, pal, x, y, z, hh) {
   const w = r.range(0.14, 0.28), h = hh * r.range(0.45, 0.95); S.brush(c, { gloss: 0.3 }).grad(0.8, 1.05).box(x, x + w, y, y + h, z, z + 0.18, 'kb').brush('#efe8d6').rect(x + w * 0.15, x + w * 0.85, y + h * 0.3, y + h * 0.65, z + 0.183); return w;
 }
 
+/** Bisikletçi vitrini: altta jantlar, ortada tam yüz kasklar, üstte kutular ve göğüslük. Uzakta renk öbekleri. */
+const vitrin = v => (S, far) => {
+  S.at(); const r = rng(29 + v), wheel = (x, y, z, R, rim) => {
+    if (far) { S.at(x, y + R, z, 0, Math.PI / 2).brush('#1a1b1c').lathe([[R * 0.76, 0.02], [R, 0.02]], 9); S.at(); return; }
+    const P = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI * 2; P.push([Math.cos(a) * R, y + R + Math.sin(a) * R, z]); } S.at(x).brush('#1a1b1c').tube(P, 0.031, 4, false).brush(rim, { gloss: 0.8 }).tube(P.map(p => [p[0] * 0.87, y + R + (p[1] - y - R) * 0.87, p[2]]), 0.015, 3, false); S.brush('#b9bdc1', { gloss: 0.8 });
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI, c = Math.cos(a) * R * 0.87, d = Math.sin(a) * R * 0.87, w = 0.0035; S.quad([-c + d * w / R, y + R - d - c * w / R, z + 0.004], [c + d * w / R, y + R + d - c * w / R, z + 0.004], [c - d * w / R, y + R + d + c * w / R, z + 0.004], [-c - d * w / R, y + R - d + c * w / R, z + 0.004]); } S.at(x, y + R, z, 0, Math.PI / 2).brush('#23272b', { gloss: 0.6 }).cyl(0.03, 0.03, -0.03, 0.04, 8); S.at();
+  };
+  wheel(-0.2, 0, -0.42, 0.29, v ? '#c9a24a' : '#c8502b'); if (!far) wheel(0.16, 0, -0.5, 0.29, v ? '#17191a' : '#c9ccd0');
+  (v ? [['#1f8f88', '#17191a'], ['#ffc629', '#17191a'], ['#7c2f34', '#e9e4d6']] : [['#d9532c', '#17191a'], ['#e9e4d6', '#1747a6'], ['#1f2125', '#ffc629']]).forEach(([c, v], i) => { // kasklar
+    const x = -0.34 + i * 0.31, y = 0.8, z = -0.54; S.at(x, y, z, (i - 1) * -0.35).brush(c, { gloss: 0.85 }); if (far) { S.blob(0.12, 0.14, 0.14, { detail: 0, kb: 0.8, kt: 1.05 }); S.at(); return; }
+    S.blob(0.12, 0.13, 0.144, { detail: 1, kb: 0.8, kt: 1.05 }); S.loft([[-0.075, -0.115, 0.02], [-0.07, -0.05, 0.05]].map(([y0, , z0]) => [[-0.1, y0 - 0.035, z0], [-0.085, y0 - 0.03, z0 + 0.1], [0, y0 - 0.025, z0 + 0.155], [0.085, y0 - 0.03, z0 + 0.1], [0.1, y0 - 0.035, z0], [0.07, y0 - 0.035, z0 - 0.02], [-0.07, y0 - 0.035, z0 - 0.02]].map(([a, b, d]) => [a, b + (z0 > 0.03 ? 0.05 : 0), d])), { crease: 0.6 });
+    S.brush('#101214', { gloss: 0.7 }).box(-0.078, 0.078, -0.035, 0.035, 0.06, 0.128, 'kb'); S.brush(v, { gloss: 0.6 }).quad([-0.085, 0.055, 0.1], [0.085, 0.055, 0.1], [0.075, 0.085, 0.245], [-0.075, 0.085, 0.245]).quad([-0.075, 0.08, 0.245], [0.075, 0.08, 0.245], [0.085, 0.05, 0.1], [-0.085, 0.05, 0.1]); S.at();
+  });
+  for (let x = -0.46; x < 0.28;) { const w = r.range(0.17, 0.27), h = r.range(0.14, 0.27), c = r.pick(['#1747a6', '#17191a', '#e9e1cf', '#c8502b']); S.brush(c, { gloss: 0.3 }).grad(0.8, 1.05).box(x, x + w, 1.23, 1.23 + h, -0.68, -0.48, 'kb').grad(); if (!far) S.brush(c === '#e9e1cf' ? '#17191a' : '#ffc629').rect(x + w * 0.12, x + w * 0.88, 1.23 + h * 0.4, 1.23 + h * 0.62, -0.477); x += w + r.range(0.02, 0.06); }
+};
 /** 1 m'lik vitrin rafı takımı (üç kat). Uzakta yalnız renk öbekleri. */
-const mal = kind => (S, far) => { const r = rng(kind.length * 7 + 3), pal = GOODS[kind]; S.at(); for (const [y, z, h] of [[0, -0.5, 0.36], [0.65, -0.68, 0.36], [1.23, -0.68, 0.34]]) for (let x = -0.48; x < 0.32;) { if (far) { S.brush(r.pick(pal)).box(x, x + 0.26, y, y + h * r.range(0.4, 0.8), z, z + 0.18, 'kblr'); x += 0.32; } else x += good(S, r, kind, pal, x, y, z, h) + r.range(0.03, 0.09); } };
+const mal = (kind, v = 0) => (S, far) => { const r = rng(kind.length * 7 + 3 + v * 11), pal = GOODS[kind]; S.at(); for (const [y, z, h] of [[0, -0.5, 0.36], [0.65, -0.68, 0.36], [1.23, -0.68, 0.34]]) for (let x = -0.48; x < 0.32;) { if (far) { S.brush(r.pick(pal)).box(x, x + 0.26, y, y + h * r.range(0.4, 0.8), z, z + 0.18, 'kblr'); x += 0.32; } else x += good(S, r, kind, pal, x, y, z, h) + r.range(0.03, 0.09); } };
 
 function anten(S) { S.at().brush('#a9adb0', { gloss: 0.6 }).box(-0.02, 0.02, 0, 1.9, -0.02, 0.02, 'b').beam(0, 1.8, -0.55, 0, 1.8, 0.6, 0.025); for (let i = 0; i < 6; i++) S.box(-0.28 + i * 0.025, 0.28 - i * 0.025, 1.8, 1.812, -0.5 + i * 0.2, -0.485 + i * 0.2, 'b'); S.box(-0.012, 0.012, 1.4, 1.41, -0.3, 0.3, 'b'); }
 function gunesEnerjisi(S) {
@@ -117,9 +133,10 @@ export const PROPS = {
   pancur: P(pancur, 38, { far: true, keep: true, lod: 13, shadow: false }), parmaklik: P(parmaklik, 60, { shadow: false }), ferforje: P(ferforje, 90, { far: true, lod: 26 }), sacakKiremit: P(sacakKiremit, 48, { far: true, keep: true, lod: 16, shadow: false }), klima: P(klima, 90, { shadow: false }),
   anten: P(anten, 160), gunesEnerjisi: P(gunesEnerjisi, 260), bayrak: P(bayrak(false), 260, { keep: true }), bayrakDuz: P(bayrak(true), 260), tisort: P(bez([[-0.16, 0], [-0.08, -0.03], [0.08, -0.03], [0.16, 0], [0.36, -0.2], [0.27, -0.29], [0.19, -0.22], [0.2, -0.68], [0, -0.7], [-0.2, -0.68], [-0.19, -0.22], [-0.27, -0.29], [-0.36, -0.2]]), 90), havlu: P(bez(grid(0.5, 0.9)), 90), carsaf: P(bez(grid(1.5, 1.25, 6)), 110), pantolon: P(bez([[-0.2, 0], [0, 0], [0.2, 0], [0.22, -0.95], [0.05, -0.95], [0, -0.32], [-0.05, -0.95], [-0.22, -0.95]]), 90),
   akrep: P(S => S.at().brush('#14202b', { gloss: 0.5 }).poly([[-0.035, -0.12], [0.035, -0.12], [0.05, 0.3], [0, 0.52], [-0.05, 0.3]], 0), 260, { shadow: false }), yelkovan: P(S => { S.at().brush('#14202b', { gloss: 0.5 }).poly([[-0.025, -0.16], [0.025, -0.16], [0.03, 0.5], [0, 0.8], [-0.03, 0.5]], 0); S.at(0, 0, 0.002, 0, Math.PI / 2).cyl(0.05, 0.04, 0, 0.02, 10); }, 260, { shadow: false }),
-  scooter: P(scooter, 110), tekne: P(tekne, 400), sandal: P(sandal, 260), dolmus: P(dolmus, 300), begonvil: P(bougain, 200, { far: true, lod: 26 }), bisiklet: P(S => miniBike(S, 0, 0, 0, 0, '#ffffff'), 90),
+  scooter: P(scooter, 110), tekne: P(tekne, 400), sandal: P(sandal, 260), dolmus: P(S => dolmus(S), 300), begonvil: P(bougain, 200, { far: true, lod: 26 }),
 };
-for (const k in GOODS) PROPS['mal_' + k] = P(mal(k), 110, { far: true, lod: 30, shadow: false });
+for (const id of PARK) PROPS['bisiklet_' + id] = P((S, far) => parkBike(S, id, far === 2 ? 2 : far ? 1 : 0), 130, { far: true, far2: true, lod: 9 });
+for (const [e, v] of [['', 0], ['_b', 1]]) { for (const k in GOODS) PROPS['mal_' + k + e] = P(mal(k, v), 110, { far: true, lod: 30, shadow: false }); PROPS['mal_bisiklet' + e] = P(vitrin(v), 110, { far: true, lod: 14, shadow: false }); }
 for (const k in CARS) PROPS['car_' + k] = P(CARS[k].build, 260, { far: true, lod: 36 });
 /** Diz boyu bitkiler: uzakta zaten görünmez, erken sadeleşir ve kaybolur. */
 const ALCAK = new Set(['bush', 'lavender', 'oleander']);

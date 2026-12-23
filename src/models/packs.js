@@ -1,4 +1,5 @@
 /** Üretilmiş dosya: node tools/models/packs.mjs. Model paketleri; ilk istendiğinde açılır. */
+import { fromBase64 } from './inflate.js';
 import { Pack } from './pack.js';
 import ayak from '../../assets/models/ayak.bin';
 import brakes from '../../assets/models/brakes.bin';
@@ -27,8 +28,6 @@ import shocks from '../../assets/models/shocks.bin';
 import taklaci from '../../assets/models/taklaci.bin';
 import yoruk from '../../assets/models/yoruk.bin';
 const BYTES = { ayak, brakes, cakal, cockpit, diz, drive, eldiven, firtina, forks, forma, govde, gozluk, ida, kackar, kartal, kask, kaskyarim, keci, koruma, marti, pantolon, poyraz, sahin, shocks, taklaci, yoruk }, OPEN = {};
-/** Paket yazısı (base64) -> bayt. Yeni tarayıcıda yerleşik çözücü kullanılır. */
-const bytes = s => { if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), r = new Uint8Array(b.length); for (let i = 0; i < r.length; i++) r[i] = b.charCodeAt(i); return r; };
 /** Paket yoksa boş paket döner: eksik parça uyarıyla atlanır, oyun çalışmayı sürdürür. */
-export const pack = name => OPEN[name] || (OPEN[name] = BYTES[name] ? new Pack(bytes(BYTES[name])) : { mats: [], meta: {}, parts: {}, has: () => false, get: () => null, alt: () => null });
+export const pack = name => OPEN[name] || (OPEN[name] = BYTES[name] ? new Pack(fromBase64(BYTES[name])) : { mats: [], meta: {}, parts: {}, has: () => false, get: () => null, alt: () => null });
 export const packNames = Object.keys(BYTES);

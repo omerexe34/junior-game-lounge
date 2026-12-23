@@ -74,7 +74,7 @@ export class Swarm {
     this.items.push({ type: this.types.length - 1, m: [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, at[0], at[1], at[2], 1], c: [1, 1, 1] });
   }
   /** Örnek ekler; dönen numara move() ile sonradan oynatmak içindir. color: tint payı olan köşelerin boyası. */
-  add(type, matrix, color = '#ffffff') { this.items.push({ type, m: matrix.elements.slice(), c: _c.set(color).toArray() }); return this.items.length - 1; }
+  add(type, matrix, color = '#ffffff') { if (matrix.determinant() < 0) throw new Error('Sürüye aynalı örnek eklenemez: ' + (this.types[type]?.name || type)); this.items.push({ type, m: matrix.elements.slice(), c: _c.set(color).toArray() }); return this.items.length - 1; }
 
   /** Kayıtları bitirir: eşyalar hücrelere dizilir, doku ve ağlar kurulur. depth verilirse gölge atan ikinci ağ da kurulur. */
   finish({ name, material, depth = null, receive = true }) {

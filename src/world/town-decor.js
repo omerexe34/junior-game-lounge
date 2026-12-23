@@ -148,6 +148,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     }
     // Usta Bisiklet'in önü
     const s = houses.find(h => h.id === 'dukkan'), z = s.z + s.d / 2; for (const [dx, w] of [[-5.3, 1], [5.3, 1]]) put(0.6, s.x + dx, z + 0.6, (a, b, c) => kit.planter({ x: a, y: b, z: c, yaw: 0, w }));
+    put(1.5, s.x - 3.1, z + 1.5, (a, b, c) => kit.bikeRack({ x: a, y: b, z: c, yaw: 0, n: 5, kinds: ['kartal', 'yoruk', 'firtina', 'keci', 'poyraz'], colors: ['#d9532c', '#2f8f83', '#c8302a', '#e9e4d6', '#1773b8'] }));
   }
   /** Gece okunurluğu: her merdivenin başına ve ayağına, meydanların kıyısına sabit lamba. */
   function beacons() {

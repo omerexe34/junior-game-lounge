@@ -3,7 +3,7 @@ import { CARS, DOLMUS, dolmus, tekne, sandal, sampleTop } from './kit-vehicles.j
 import { hide, setRoot } from './life-rig.js';
 /** Ağır ağır dolaşan araçlar (oyuncunun ve yayaların önünde durur) ve körfezde salınan tekneler. Uzaktakiler seyrek düşünür. */
 const FLEET = [['sahin', '#c8302a'], ['kamyonet', '#1f5f8b'], ['hatch', '#e0a526'], ['dolmus', '#f4f1e8'], ['sahin', '#8fb4c4']];
-const spec = k => (k === 'dolmus' ? { build: dolmus, W: DOLMUS.W, L: 6, top: DOLMUS.top } : CARS[k]);
+const spec = k => (k === 'dolmus' ? { build: S => dolmus(S, true), W: DOLMUS.W, L: 6.4, top: DOLMUS.top } : CARS[k]);
 /** Kitin boyanabilir yüzeyleri (aFx.y) burada köşe rengine işlenir. */
 function paint(R, from, hex) { const n = parseInt(hex.slice(1), 16), lin = v => Math.pow(v / 255, 2.2), c = [lin(n >> 16), lin((n >> 8) & 255), lin(n & 255)], B = R.buf; for (let i = from; i < B.p.length / 3; i++) if (B.f[i * 4 + 1] > 0.5) for (let j = 0; j < 3; j++) B.c[i * 3 + j] *= c[j]; }
 

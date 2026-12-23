@@ -8,7 +8,8 @@ import { createSigns } from './kit-signs.js';
 import { buildHouse } from './kit-house.js';
 import { PROPS, SEMSIYE, TEZGAH, flama } from './kit-props.js';
 import { TREES, TREE_ALIAS } from './kit-plants.js';
-import { CARS, DOLMUS, sampleTop } from './kit-vehicles.js';
+import { CARS, DOLMUS, HANG, hangAt, sampleTop } from './kit-vehicles.js';
+import { PARK, PARK_COLORS, saddlePose } from './park-bikes.js';
 import * as L from './kit-landmarks.js';
 export { kickerProfile, kickerCurve } from './kit-landmarks.js';
 /**
@@ -100,7 +101,17 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     /** kind: 'demir' | 'tas' */
     bollard(o) { const t = o.kind === 'tas'; prop(t ? 'tasDuba' : 'duba', o); loc(o).pole(0, 0, t ? 0.2 : 0.09, -0.1, t ? 0.54 : 0.88, 0, t ? 'stone' : 'metal'); return o; },
     net(o) { prop('ag', o); loc(o).solid(0.05, 0.05, 1.5, 1.0, 0, 0.26, 'sand'); return o; },
-    bike(o) { prop('bisiklet', o, o.color || pick(o, ['#c8502b', '#12a0a8', '#ffc629', '#2b2d30'])); loc(o).solid(0, 0, 0.14, 1.6, 0, 0.8, 'metal', 0, 0, true); return o; },
+    /** kind: park-bikes.js PARK; hang: bu yükseklikteki kirişe seleden takılı durur (x, y, z kirişin yeridir). */
+    bike(o) {
+      const id = o.kind || pick(o, PARK), yaw = o.yaw || 0, p = o.hang ? saddlePose(id, o.hang) : { rx: 0, y: 0, z: 0 }, q = { x: o.x + Math.sin(yaw) * p.z, y: (o.y || 0) + p.y, z: o.z + Math.cos(yaw) * p.z, yaw };
+      addProp('bisiklet_' + id, compose(new THREE.Matrix4(), q.x, q.y, q.z, yaw, p.rx, o.lean || 0), o.color || pick({ ...o, seed: seedOf(o) + 3 }, PARK_COLORS)); loc({ ...q, y: o.y }).solid(0, 0, 0.16, 1.7, 0, 0.85, 'metal', 0, 0, true); return o;
+    },
+    /** Sergi askısı: boyalı demir kiriş, bisikletler bir o yana bir bu yana seleden asılı. n bisiklet; kinds, colors: sırayla. */
+    bikeRack(o) {
+      const n = o.n || 4, L = n * 0.6 + 0.3, S = new Sculpt(), W = frame(o), K = loc(o); S.brush(o.frame || '#1f4f6e', { gloss: 0.5 }).tube([[-L / 2, 0.93, 0], [L / 2, 0.93, 0]], 0.03, 8); for (const s of [1, -1]) S.tube([[s * L / 2, 0.93, 0], [s * L / 2, 0.02, 0.34]], 0.024, 6).tube([[s * L / 2, 0.93, 0], [s * L / 2, 0.02, -0.34]], 0.024, 6).tube([[s * L / 2, 0.02, 0.4], [s * L / 2, 0.02, -0.4]], 0.02, 6);
+      emit(S, W); K.solid(0, 0, L + 0.06, 0.12, 0, 0.96, 'metal', 0, 0, true); const c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0); for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 0.6; kit.bike({ x: o.x + u * c, y: o.y, z: o.z - u * s, yaw: (o.yaw || 0) + (i % 2 ? Math.PI : 0), hang: 0.96, kind: o.kinds?.[i % o.kinds.length] || PARK[(i + seedOf(o)) % PARK.length], color: o.colors?.[i % o.colors.length] || PARK_COLORS[(i * 3 + seedOf(o)) % PARK_COLORS.length] }); }
+      return o;
+    },
 
     // ---- Bitkiler
     /** tree({kind,...}) ya da tree('zeytin', {...}); s ölçek. Çeşitler: kit-plants.js TREES + 'bougainvillea' */
@@ -118,7 +129,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     /** kind: 'tekne' 7 m balıkçı | 'sandal' 4 m. y su çizgisi (karada zemin + 0.6 / 0.22). */
     boat(o) { const small = o.kind === 'sandal'; prop(small ? 'sandal' : 'tekne', o, o.color || pick(o, ['#1f5f8b', '#2f6350', '#c8502b', '#e0a526', '#12a0a8'])); const K = loc(o); if (small) { K.solid(0, -0.45, 1.36, 2.9, -0.2, 0.46, 'wood'); K.solid(0, 1.4, 0.7, 0.8, -0.1, 0.62, 'wood'); } else { K.solid(0, -1.1, 2.3, 4.2, -0.5, 0.76, 'wood'); K.solid(0, 1.65, 1.6, 1.3, -0.4, 1.0, 'wood'); K.solid(0, 2.75, 0.7, 0.9, -0.1, 1.25, 'wood'); K.solid(0, -0.1, 1.74, 2.06, 0.76, 1.93, 'wood'); } return o; },
     /** Yokuş servisi: arkasında bisiklet askılı minibüs. */
-    shuttleVan(o) { prop('dolmus', o, o.color || '#fbf7ee'); const K = loc(o), W = frame(o); K.profile(0, DOLMUS.off, DOLMUS.W, DOLMUS.L, 0.2, sampleTop(DOLMUS.top.map(([z, y]) => [z - DOLMUS.off, y]), DOLMUS.L), 'metal'); const put = (x, y, z, yaw, s) => signs.add({ matrix: compose(new THREE.Matrix4(), x, y, z, yaw).premultiply(W), depth: 0.01, ...s }); const text = o.text || 'Dağ Servisi'; for (const s of [1, -1]) put(s * 1.022, 1.06, -0.4, s * Math.PI / 2, { w: 1.5, h: 0.24, style: 'service', text }); put(0, 2.58, 1.02, 0, { w: 1.24, h: 0.26, style: 'service', text, bg: '#1747a6', fg: '#ffffff' }); put(0, 2.58, 0.92, Math.PI, { w: 1.24, h: 0.26, style: 'service', text, bg: '#1747a6', fg: '#ffffff' }); put(0, 0.42, 2.7, 0, { w: 0.48, h: 0.11, style: 'plate', text: '10 J 2026' }); return o; },
+    shuttleVan(o) { prop('dolmus', o, o.color || '#fbf7ee'); const K = loc(o), W = frame(o); for (const h of HANG) K.detail('bisiklet_' + h.id, compose(new THREE.Matrix4(), ...hangAt(h)), h.color); K.profile(0, DOLMUS.off, DOLMUS.W, DOLMUS.L, 0.2, sampleTop(DOLMUS.top.map(([z, y]) => [z - DOLMUS.off, y]), DOLMUS.L), 'metal'); const put = (x, y, z, yaw, s) => signs.add({ matrix: compose(new THREE.Matrix4(), x, y, z, yaw).premultiply(W), depth: 0.01, ...s }); const text = o.text || 'Dağ Servisi'; for (const s of [1, -1]) put(s * 1.022, 1.06, -0.4, s * Math.PI / 2, { w: 1.5, h: 0.24, style: 'service', text }); put(0, 2.58, 1.02, 0, { w: 1.24, h: 0.26, style: 'service', text, bg: '#1747a6', fg: '#ffffff' }); put(0, 2.58, 0.92, Math.PI, { w: 1.24, h: 0.26, style: 'service', text, bg: '#1747a6', fg: '#ffffff' }); put(0, 0.42, 2.7, 0, { w: 0.48, h: 0.11, style: 'plate', text: '10 J 2026' }); return o; },
 
     // ---- Tabelalar
     /**

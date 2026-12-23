@@ -1,3 +1,4 @@
+import { PARK, PARK_COLORS } from './park-bikes.js';
 import { SUMMIT, LINES } from './mountain-lines.js';
 import { PLAZA } from './mountain-field.js';
 /** Zirve: ahşap kalkış platformu, seyir terası, dağ kulübesi, servis durağı. Aşağıda parkur bitiş meydanı ve yol kapısı. */
@@ -17,10 +18,12 @@ export function timberGate({ W, kit, terr }, { x, z, w, h, yaw = 0, y = null, te
   const f = P(0, 0.17), g = P(0, -0.17), sw = Math.min(w - 0.7, 4.6); kit.sign({ x: f[0], y: top - 0.52, z: f[1], yaw, w: sw, h: 0.84, wall: true, style: 'shop', text, sub, bg, fg }); if (back) kit.sign({ x: g[0], y: top - 0.52, z: g[1], yaw: yaw + Math.PI, w: sw, h: 0.84, wall: true, style: 'shop', text, sub, bg, fg });
   W.g.addBox({ x, z, w: w + 1, d: 0.3, y0: top - 1.15, y1: top + 0.14, yaw, mat: 'wood', noTop: true });
 }
-/** Bisiklet askısı: yatay boru gibi alçak kütük + iki ayak + bisikletler. */
+/** Bisiklet askısı: iki çatal ayak üstünde kütük; bisikletler bir o yana bir bu yana seleden asılı. */
 export function bikeRack({ W, kit }, x, y, z, yaw, n = 3) {
-  const c = Math.cos(yaw), s = Math.sin(yaw), L = n * 0.62 + 0.5; for (const u of [-L / 2, L / 2]) W.post(x + u * c, z - u * s, y - 0.3, y + 0.72, 0.07, false); W.log([x - L / 2 * c, y + 0.68, z + L / 2 * s], [x + L / 2 * c, y + 0.68, z - L / 2 * s], 0.05);
-  W.g.addBox({ x, z, w: L, d: 0.14, y0: y, y1: y + 0.73, yaw, mat: 'wood', noTop: true }); for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 0.62; kit.bike({ x: x + u * c + 0.15 * s, y, z: z - u * s + 0.15 * c, yaw: yaw + 0.06 * (i - 1), seed: 11 + i + Math.round(x) }); }
+  const c = Math.cos(yaw), s = Math.sin(yaw), L = n * 0.62 + 0.5, P = (u, w, h) => [x + u * c + w * s, y + h, z - u * s + w * c]; W.log(P(-L / 2 - 0.12, 0, 0.9), P(L / 2 + 0.12, 0, 0.9), 0.055);
+  for (const u of [-L / 2, L / 2]) for (const w of [-1, 1]) W.log(P(u, w * 0.42, -0.15), P(u, -w * 0.05, 1.02), 0.045);
+  W.g.addBox({ x, z, w: L + 0.24, d: 0.14, y0: y, y1: y + 0.95, yaw, mat: 'wood', noTop: true });
+  for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 0.62, k = i + Math.abs(Math.round(x)); kit.bike({ x: x + u * c, y, z: z - u * s, yaw: yaw + (i % 2 ? Math.PI : 0), hang: 0.955, kind: PARK[k % PARK.length], color: PARK_COLORS[(k * 3) % PARK_COLORS.length] }); }
 }
 
 export function buildSummit(ctx, W, terr) {

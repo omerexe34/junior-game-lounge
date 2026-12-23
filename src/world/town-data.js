@@ -39,7 +39,7 @@ export const TRANSFERS = [
 
 /** Elle yerleştirilen yapılar: transfer damları ve hikâyesi olan binalar. role adları town.js'te kullanılır. */
 export const SPECIAL = [
-  { id: 'garaj', x: 25, z: -103.2, w: 9, d: 8, floors: 2, roof: 'gable', y: 49.725, wall: 'plaster', color: '#fbf7ee', shop: { sign: 'GARAJ 48', awning: false, color: '#2d6ea6' }, plain: ['back'] },
+  { id: 'garaj', x: 25, z: -103.2, w: 9, d: 8, floors: 2, roof: 'gable', y: 49.725, wall: 'plaster', color: '#fbf7ee', shop: { sign: 'GARAJ 48', awning: false, color: '#2d6ea6' }, plain: ['back'], balcony: false },
   { id: 'hasan1', x: -108, z: -76, w: 8, d: 8.8, floors: 2, roof: 'flat', flat: true, k: 6 },
   { id: 'hasan2', x: -108, z: -62, w: 8, d: 8.8, floors: 1, roof: 'flat', flat: true, k: 6 },
   { id: 'imamEvi', x: 35, z: -64.6, w: 8.4, d: 9.2, floors: 1, roof: 'flat', flat: true, k: 6 },
