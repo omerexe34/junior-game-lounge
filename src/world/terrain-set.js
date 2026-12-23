@@ -1,6 +1,6 @@
 import { ledge } from '../core/math.js';
 import { BOUNDS } from './layout.js';
-import { bakeGround, knitLayers, layBytes, vertexPaint } from './ground-bake.js';
+import { bakeGround, knitLayers, layBytes, softenEdges, vertexPaint } from './ground-bake.js';
 import { rtin } from './rtin.js';
 /**
  * Telefon arazisinin bütün ağları ve zemin haritası tek işte. Saf hesaptır, three'ye bağımlı değildir: ayrı bir işçide (crew.js) çalışır,
@@ -22,7 +22,7 @@ const FROM = { low: { loose: 1.8, at: [0, 16, 45, 94, 160, 260] }, mid: { loose:
 export function buildTerrainSet({ hm, map, kinds, avg, macro, level }) {
   const bake = bakeGround({ hm, ...map, kinds, avg, macro }), paint = vertexPaint(hm, bake), { at: from, loose } = FROM[level] || FROM.mid, meshes = [];
   for (let j = 0; j < hm.nz - 1; j += MESH) for (let i = 0; i < hm.nx - 1; i += MESH) { const m = buildMesh(hm, paint, i, j, from, loose); if (m) meshes.push(m); }
-  return { W: bake.W, H: bake.H, base: bake.base, meshes };
+  softenEdges(bake); return { W: bake.W, H: bake.H, base: bake.base, meshes };
 }
 /** Kopyalanmadan aktarılacak tamponlar. */
 export const terrainBuffers = r => [r.base, ...r.meshes.flatMap(m => [m.position, m.normal, m.soft, m.hard, m.lay, m.index])].map(a => a.buffer);

@@ -11,7 +11,7 @@ ${GLSL_VERTEX_LIGHT}
 void main() {
   gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) ); vec3 N = normalize( normal.xyz ), L = uPk[ ${AT.sun} ].xyz, d = position - cameraPosition; float dist = length( d );
   int f = int( aLay.w + .5 ); vL = aLay.xyz; vW = vec3( float( f & 1 ), float( ( f >> 1 ) & 1 ), float( ( f >> 2 ) & 1 ) );
-  vS = vec4( dot( N, L ), L.xz * N.y, mix( 7., 1.4, smoothstep( 8., 50., dist ) ) ); // güneş açısı, üstten kaplanan katmanın teğet ışığı, yol kenarının keskinliği
+  vS = vec4( dot( N, L ), L.xz * N.y, mix( 8., 2.4, smoothstep( 8., 55., dist ) ) ); // güneş açısı, üstten kaplanan katmanın teğet ışığı, yol kenarının keskinliği
   vLit = vec4( L.zy, L.xy ); // yandan kaplanan kayanın teğet ışığı (x ve z yönü)
   vec4 m = textureLod( uMacro, position.xz * .021, 0. ); float swash = .32 + .16 * sin( uPk[ ${AT.flat} ].w * .55 + m.r * 16. );
   vEdge = vec4( position.y - swash, aHard.a, aSoft.a, 1. - smoothstep( 40., 90., dist ) ); // ıslaklık yüksekliği, alan dışı, sert pay, köşe rengi yalnız yakında

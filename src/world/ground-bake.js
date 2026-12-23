@@ -59,6 +59,19 @@ export function bakeGround({ hm, idx, W, H, kinds, avg, macro }) {
   }
   return { W, H, base, soft, hard, kind, ink };
 }
+/**
+ * Sert ve yumuşak zeminin sınırını yayar. Tür haritası 2 m'lik ızgaradan gelir; olduğu gibi keskinleştirilince yol ve patika kenarında testere dişi okunurdu. İki kez
+ * 1-2-1 süzgeci dişleri eritir, tek tük noktalar kaybolur; çizgi yerinden en çok yarım metre oynar, iki metrelik patika silinmez. Renk de payla birlikte yayılır ki
+ * lite-ground.js'in kenarda aldığı parlaklık oranı doğru kalsın. Sınırdan uzak noktalar değişmez. Köşe boyasından (vertexPaint) sonra çağrılır.
+ */
+export function softenEdges({ W, H, base }) {
+  const n = W * H; let a = new Float32Array(n), b = new Float32Array(n);
+  for (const c of [3, 0, 1, 2]) { // önce pay: hangi noktanın sınırda olduğunu o söyler
+    for (let i = 0; i < n; i++) { const v = base[i * 4 + c]; a[i] = c === 3 ? v : v * v; }
+    for (let k = 0; k < 4; k++, [a, b] = [b, a]) { const s = k & 1 ? W : 1; b.set(a); for (let y = 1; y < H - 1; y++) for (let i = y * W + 1, e = i + W - 2; i < e; i++) b[i] = (a[i - s] + 2 * a[i] + a[i + s]) / 4; }
+    if (c === 3) for (let i = 0; i < n; i++) base[i * 4 + 3] = a[i] + 0.5; else for (let i = 0; i < n; i++) { const p = base[i * 4 + 3]; if (p > 2 && p < 253) base[i * 4 + c] = Math.sqrt(a[i]) + 0.5; }
+  }
+}
 /** Çevre ortalaması (yaklaşık 10 m): çukurları ve sırtları bulmak için. */
 function blurHeights({ nx, nz, data }) {
   const a = Float32Array.from(data), b = new Float32Array(nx * nz), r = 3;
@@ -124,10 +137,10 @@ export function knitLayers(P, N, V, I, count, { own, share, lay }) {
   }
   return [A, B, C, T];
 }
-/** Üçgenin eğimi: 50 dereceden dikse kaplanacağı yan (1 x yönü, 2 z yönü), 25 dereceden yatıksa -1, arada 0. */
+/** Üçgenin eğimi: 38 dereceden dikse kaplanacağı yan (1 x yönü, 2 z yönü), 25 dereceden yatıksa -1, arada 0. */
 function lean(P, a, b, c) {
   a *= 3; b *= 3; c *= 3; const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
-  const l = x * x + y * y + z * z; return y * y > 0.82 * l ? -1 : y * y > 0.41 * l ? 0 : Math.abs(x) > Math.abs(z) ? 1 : 2;
+  const l = x * x + y * y + z * z; return y * y > 0.82 * l ? -1 : y * y > 0.62 * l ? 0 : Math.abs(x) > Math.abs(z) ? 1 : 2;
 }
 /** aLay köşe verisi: yumuşak katman, taban ve tek sert katman, bayraklar (1: tek kalan köşe, 2: yumuşak ayrıntı, 4: sert ayrıntı). */
 export const layBytes = (soft, base, odd, t, wa, wb) => [soft, base, odd, t + 2 * wa + 4 * wb];

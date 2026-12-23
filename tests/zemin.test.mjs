@@ -1,9 +1,10 @@
-// Zeminin üstündekiler: temas gölgesi (contact-bake.js). Tarayıcısız, saf hesap.
+// Telefon zemininin işçide yapılan boyası: temas gölgesi (contact-bake.js) ve yol kenarları (ground-bake.js). Tarayıcısız, saf hesap.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Ground } from '../src/core/ground.js';
 import { BOUNDS } from '../src/world/layout.js';
 import { bakeContact, contactBuffers, packSolids, stainGround } from '../src/world/contact-bake.js';
+import { softenEdges } from '../src/world/ground-bake.js';
 
 const W = BOUNDS.x1 - BOUNDS.x0, H = BOUNDS.z1 - BOUNDS.z0, nx = W / 2 + 1, nz = H / 2 + 1;
 /** Yüksekliği f(x, z) olan arazi. */
@@ -29,4 +30,13 @@ test('temas gölgesi bütçesi: nokta başına bir bayt, işçiden kopyasız dö
   const job = structuredClone({ hm: field(() => 5), solids: packSolids(g.solids, 'yol'), W, H }), t = performance.now(), r = bakeContact(job), ms = performance.now() - t; assert.equal(r.dark.length, W * H); assert.ok(ms < 1500, `${ms.toFixed(0)} ms`);
   const moved = structuredClone(r, { transfer: contactBuffers(r) }); assert.equal(moved.dark.length, W * H); assert.equal(r.dark.length, 0);
   const base = new Uint8Array(W * H * 4).fill(200); stainGround(base, moved.dark); let o = moved.dark.findIndex(v => v > 60) * 4; assert.ok(base[o] < 190 && base[o] > 100 && base[o + 3] === 200, 'renk kararır, sert zemin payı değişmez'); o = moved.dark.findIndex(v => v === 0) * 4; assert.equal(base[o], 200);
+});
+
+test('yol kenarı: testere dişi erir, çizgi yerinde kalır, iki metrelik patika silinmez, tek nokta kaybolur', () => {
+  const W = 64, H = 64, base = new Uint8Array(W * H * 4), set = (x, y, hard) => base.set(hard ? [150, 140, 130, 255] : [90, 110, 50, 0], (y * W + x) * 4), share = (x, y) => base[(y * W + x) * 4 + 3] / 255;
+  const line = y => 20 + y * 0.4; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) set(x, y, (x & ~1) + 1 < line((y & ~1) + 1)); for (let y = 0; y < H; y++) { set(56, y, true); set(57, y, true); } set(50, 10, true); // eğik yol (2 m'lik basamaklar), iki metrelik patika, tek nokta
+  const cross = y => { for (let x = 5; x < 54; x++) { const a = share(x, y), b = share(x + 1, y); if (a >= 0.5 && b < 0.5) return x + 0.5 + (a - 0.5) / (a - b); } return NaN; }, wobble = () => { let m = 0; for (let y = 6; y < H - 6; y++) m = Math.max(m, Math.abs(cross(y) - line(y + 0.5))); return m; };
+  const before = wobble(), rgb = base.slice(0, 3); softenEdges({ W, H, base }); const after = wobble(); assert.ok(after < before * 0.62 && after < 1.1, `sapma ${before.toFixed(2)} -> ${after.toFixed(2)} m`);
+  assert.ok(share(56, 30) > 0.55 && share(57, 30) > 0.55, 'patika duruyor'); assert.ok(share(50, 10) < 0.4, 'tek nokta kayboldu'); assert.deepEqual(base.slice(0, 3), rgb, 'sınırdan uzakta renk aynı');
+  const o = (30 * W + 55) * 4; assert.ok(base[o] > 95 && base[o] < 145, 'kenarda renk de geçişli');
 });
