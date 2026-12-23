@@ -64,7 +64,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
 
   /* ---- Ortak durum ---- */
   const came = { x: 0, z: 0, set: false }, last = { x: 0, y: 0, z: 0, set: false }, C = { dist: 0, turn: 0, stairs: 0, hops: 0, tricks: 0, transfers: 0 }, tally = { transfers: 0, raceMedals: 0, raceGold: 0, zoneMedals: 0, simit: 0 };
-  let run = null, player = null, time = 0, traveled = false, slowT = 0, blipT = 0, blipDirty = true, isTouch = !!touch, goal = null, goalT = 0, stepT = 0, seenT = 0, shopSeen = null, fresh = 0;
+  let run = null, player = null, time = 0, traveled = false, revived = false, slowT = 0, blipT = 0, blipDirty = true, isTouch = !!touch, goal = null, goalT = 0, stepT = 0, seenT = 0, shopSeen = null, fresh = 0;
   const chain = { ids: [], t: 0 }, banked = [], goals = milestones({ transfers: W.transfers.length, races: W.races.length, zones: W.zones.length, simit: simit.length });
   const say = (text, sub, kind = 'info') => bus.emit('toast', { text, sub: sub || undefined, kind });
   const pay = (money, xp, why) => { if (money) store.money(money, why); if (xp) store.xp(xp); };
@@ -135,7 +135,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     run?.on?.('combo', e);
   });
   bus.on('crash', e => { chain.ids.length = 0; run?.on?.('crash', e); });
-  bus.on('respawn', e => { if (e?.travel) traveled = true; run?.on?.('respawn', e); });
+  bus.on('respawn', e => { if (e?.travel) traveled = true; else revived = true; run?.on?.('respawn', e); });
   bus.on('buy', () => check()); bus.on('equip', () => { slowT = 0; }); bus.on('setting', e => { if (e?.key === 'assist') { ease(); blipDirty = true; } });
   bus.on('level', e => { const g = levelGift(e.level); store.money(g, `Seviye ${e.level} sponsor zarfı`); goalT = 0; });
   bus.on('ui-open', e => { if (e?.screen === 'shop') { shopSeen = nextBuy()?.id; } });
@@ -253,7 +253,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   function blips() { if (blipDirty) { blipDirty = false; blipT = 1; buildBlips(); } return B; }
 
   function update(dt, p) {
-    player = p; time += dt; const P = p.pos, moved = last.set ? Math.hypot(P.x - last.x, P.y - last.y, P.z - last.z) : 0, jump = moved > 3 && (traveled || moved > 60) ? moved : 0; traveled = false;
+    player = p; time += dt; const P = p.pos, moved = last.set ? Math.hypot(P.x - last.x, P.y - last.y, P.z - last.z) : 0, jump = moved > 3 && (traveled || moved > 60 && !revived) ? moved : 0; traveled = revived = false; // düşüp uzun bir atlayışın gerisine dönmek ışınlanma değildir
     if (jump || !last.set && !came.set) { came.x = P.x; came.z = P.z; came.set = true; fresh = ARRIVED; } else if (fresh > 0) fresh -= dt;
     if (jump) last.set = false; store.stat('time', dt); if (p.mode === 'ride' && !p.airborne) store.stat('topSpeed', Math.abs(p.speed) * 3.6, 'max');
     collect(p); teach(dt, p, moved); purse.update(time, p, jump > 0 || moved > 12); run?.update(dt, p, jump); drift(p);

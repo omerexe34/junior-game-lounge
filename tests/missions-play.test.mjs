@@ -80,6 +80,9 @@ test('yarış: bitişi yandan geçen, yardım açıkken cezayla bitirir; proda k
   for (const [assist, fine] of [['kolay', 2], ['normal', 3]]) { const g = run(assist), m = g.last('mission'); assert.equal(m.state, 'win'); assert.ok(m.time > 8 + fine && m.time < 9.5 + fine, String(m.time)); assert.match(m.sub, new RegExp(`\\+${fine} sn ceza`)); assert.equal(g.mi.active, null); }
   const g = run('pro'); assert.equal(g.mi.active.run.gate, 4); g.ride(100, 84); g.ride(100, 76); assert.equal(g.last('mission').state, 'win');
 });
+test('yarış: düşüp 60 metreden uzağa dönmek yarışı bitirmez', () => {
+  const g = setup(); g.tp(100, -3); g.mi.start('yaris'); g.step(3.2); g.ride(100, 70); g.bus.emit('respawn', {}); g.p.pos.z = 2; g.step(0.1); assert.equal(g.mi.active.phase, 'run'); g.ride(100, 84); assert.equal(g.last('mission').state, 'win');
+});
 test('yarış: süre dolar, ışınlanma bitirir, bırakma ödülsüz, başa dönüş yeniden başlatır', () => {
   const g = setup(), money = () => g.store.data.money; g.tp(100, -3); g.mi.start('yaris'); g.step(3.2); const m0 = money(); g.step(85); assert.equal(g.last('mission').state, 'fail'); assert.match(g.last('mission').reason, /Süre/); assert.equal(g.mi.active, null);
   g.mi.start('yaris'); g.step(3.2); g.tp(100, 70); assert.equal(g.last('mission').state, 'fail'); g.tp(100, -3); g.mi.start('yaris'); g.step(3.2); g.mi.abort(); assert.equal(g.last('mission').state, 'cancel'); assert.equal(money(), m0); assert.equal(g.store.data.best.yaris, undefined);
