@@ -20,8 +20,13 @@ const TRAILS = LINES.map(({ pts }) => {
   const S = P.map((_, i) => { const m = Math.min(3, i, P.length - 1 - i); let x = 0, z = 0; for (let k = -m; k <= m; k++) { x += P[i + k][0]; z += P[i + k][1]; } return [x / (2 * m + 1), z / (2 * m + 1)]; });
   return S.map(([x, z], i) => { const [a, b] = S[Math.max(0, i - 1)], [c, d] = S[Math.min(S.length - 1, i + 1)], l = Math.hypot(c - a, d - b) || 1; return { x, z, tx: (c - a) / l, tz: (d - b) / l }; });
 });
+/** Hatların doğru parçaları, düz dizide: x, z, boy vektörü, 1/boy², yarı en, hattın sırası. Binlerce kez sorulur. */
+const SEGS = Float64Array.from(LINES.flatMap(({ pts, w }, j) => pts.slice(1).flatMap(([c, d], i) => { const [a, b] = pts[i], vx = c - a, vz = d - b; return [a, b, vx, vz, 1 / (vx * vx + vz * vz || 1), w, j]; })));
 /** (x, z) bir hattın yolunda mı? j numaralı hat sayılmaz. */
-const onOther = (j, x, z, r) => LINES.some((l, i) => i !== j && l.pts.some(([c, d], k) => { if (!k) return false; const [a, b] = l.pts[k - 1], vx = c - a, vz = d - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(x - a - vx * t, z - b - vz * t) < l.w + r; }));
+function onOther(j, x, z, r) {
+  for (let i = 0; i < SEGS.length; i += 7) { if (SEGS[i + 6] === j) continue; const px = x - SEGS[i], pz = z - SEGS[i + 1], vx = SEGS[i + 2], vz = SEGS[i + 3], t = Math.max(0, Math.min(1, (px * vx + pz * vz) * SEGS[i + 4])), a = px - vx * t, b = pz - vz * t, w = SEGS[i + 5] + r; if (a * a + b * b < w * w) return true; }
+  return false;
+}
 
 // ---------------------------------------------------------------------------------------------- meydan döşemesi
 /**
@@ -41,16 +46,16 @@ export const onMosaic = (x, z, r = 0) => [WHEEL, SUN, DIAL, ROSE].some(([a, b, q
 
 /** Evler ve duvarlar örüldükten sonra, eşyalardan önce çağrılır: şeritler merdivene, tarha, yola ve çimene gelince kesilir. */
 export function pave({ batch, ground }) {
-  const LIFT = 0.012, lay = (P, I, color) => { const U = []; for (let i = 0; i < P.length; i += 3) U.push(P[i], P[i + 2]); ground.addCover(P, I); batch.surface(P, I, U, 'marble', color); };
+  const LIFT = 0.012, PARCA = 8, lay = (P, I, color) => { const U = []; for (let i = 0; i < P.length; i += 3) U.push(P[i], P[i + 2]); ground.addCover(P, I); batch.surface(P, I, U, 'marble', color); };
   const quad = (y, a, b, c, d, color) => lay([a, b, c, d].flatMap(p => [p[0], y, p[1]]), [0, 1, 2, 0, 2, 3], color);
   /** Düz parke mi? Merdiven, duvar ve ev yukarıdan bakınca zeminden yüksektir. */
   const clear = (x, z, y) => ground.matFn(x, z) === 'cobble' && roadDist(x, z) > 0.4 && Math.abs(ground.height(x, z, y + 4) - y) < 0.02;
-  /** İki nokta arasında w enli şerit; skip(x, z) doğruysa orada kesilir. */
+  /** İki nokta arasında w enli şerit; skip(x, z) doğruysa orada kesilir. Boyu PARCA'yı geçmeyen dörtgenlerden dizilir: uzun üçgen, içinde durduğu karonun kutusunu büyütür ve uzaktaki karolar da en ayrıntılı hâliyle çizilirdi. */
   function band(x0, z0, x1, z1, w, color, skip = () => false) {
     const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 0.4), tx = (x1 - x0) / L, tz = (z1 - z0) / L, ox = tz * w / 2, oz = -tx * w / 2, y = floorAt((x0 + x1) / 2, (z0 + z1) / 2), at = i => [x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n];
     for (let i = 0, a = -1; i <= n + 1; i++) {
       const [x, z] = at(i), ok = i <= n && !skip(x, z) && [-1, 1].every(e => clear(x + ox * e, z + oz * e, y)); if (ok && a < 0) a = i; if (ok || a < 0) continue;
-      if (i - 1 - a > 2) { const [p, q] = at(a), [r, s] = at(i - 1); quad(y + LIFT, [p + ox, q + oz], [p - ox, q - oz], [r - ox, s - oz], [r + ox, s + oz], color); } a = -1;
+      if (i - 1 - a > 2) for (let m = Math.ceil((i - 1 - a) * L / n / PARCA), k = 0; k < m; k++) { const [p, q] = at(a + (i - 1 - a) * k / m), [r, s] = at(a + (i - 1 - a) * (k + 1) / m); quad(y + LIFT, [p + ox, q + oz], [p - ox, q - oz], [r - ox, s - oz], [r + ox, s + oz], color); } a = -1;
     }
   }
   function ring(x, z, r0, r1, color, seg = 40) { const y = floorAt(x, z) + LIFT + 0.004, P = [], I = []; for (let i = 0; i <= seg; i++) { const a = i / seg * 2 * PI; for (const r of [r0, r1]) P.push(x + Math.sin(a) * r, y, z + Math.cos(a) * r); if (i) { const b = i * 2; I.push(b - 2, b - 1, b + 1, b - 2, b + 1, b); } } lay(P, I, color); }
@@ -65,8 +70,9 @@ export function pave({ batch, ground }) {
       for (let i = 0; i <= T.length; i++) {
         const t = T[i], [a, b] = t ? at(t, o0) : [0, 0], [c, d] = t ? at(t, o1) : [0, 0], g = t ? floorAt(a, b) : 0, ok = t && !square(a, b) && !onOther(j, a, b, 0.2) && !onMosaic(a, b, 0.4) && clear(a, b, g) && clear(c, d, g);
         if (ok && (!run.length || g === y)) { run.push(t); y = g; continue; }
-        if (run.length > 3) { // düz giderken ara köşe konmaz
-          const P = [], I = []; let was = null; run.forEach((q, k) => { if (k && k < run.length - 1 && was.tx * q.tx + was.tz * q.tz > 0.9995) return; was = q; const [p, r] = e > 0 ? [o1, o0] : [o0, o1], n = P.length / 3; for (const w of [p, r]) { const [u, v] = at(q, w); P.push(u, y + LIFT, v); } if (n) I.push(n - 2, n - 1, n + 1, n - 2, n + 1, n); }); lay(P, I, TAS);
+        if (run.length > 3) for (let k = 0; k < run.length - 1; k += PARCA) { // düz giderken ara köşe konmaz
+          const piece = run.slice(k, run.length - k - PARCA < 3 ? undefined : k + PARCA + 1), P = [], I = [], [p, r] = e > 0 ? [o1, o0] : [o0, o1]; let was = null;
+          piece.forEach((q, i) => { if (i && i < piece.length - 1 && was.tx * q.tx + was.tz * q.tz > 0.9995) return; was = q; const n = P.length / 3; for (const w of [p, r]) { const [u, v] = at(q, w); P.push(u, y + LIFT, v); } if (n) I.push(n - 2, n - 1, n + 1, n - 2, n + 1, n); }); lay(P, I, TAS); if (piece.length > PARCA + 1) break;
         }
         run = ok ? [t] : []; y = g;
       }
@@ -104,7 +110,7 @@ export function dress({ batch, ground, kit }, { put, near, take }, houses) {
   /** Bahçe duvarının dışında, terasın düz kotunda mı? */
   const street = (x, z, r) => { const g = floorAt(x, z); return !GARDENS.some(q => Math.abs(x - q.x) < q.w / 2 + r && Math.abs(z - q.z) < q.d / 2 + r) && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => Math.abs(y(x + a, z + b, g + 2) - g) < 0.06); };
   /** Sokağa eşya: hatlardan GERI kadar uzakta, bahçe ve kapı önünde değil. spare: düşük ayarda yalnız yeri ayrılır, konmaz; öteki eşyalar her ayarda aynı yerde kalır (kasabalıların yolları: town-walks.js). */
-  let spare = false; const nothing = () => {}, place = (r, x, z, fn) => street(x, z, r) && put(r, x, z, spare && kit.lite ? nothing : fn, { lane: GERI });
+  let spare = false; const nothing = () => {}, place = (r, x, z, fn) => !near(x, z, r) && street(x, z, r) && put(r, x, z, spare && kit.lite ? nothing : fn, { lane: GERI });
 
   take(40.4, 8, 7); kit.mosque({ x: 41.1, y: LEVEL[4], z: 9.6, yaw: PI }); // Çınaraltı'nın doğu yanında; minaresi meydan köşesinde
   crowns(); jars(); avenue(); across(); climbers(); verge(); quay();
@@ -147,8 +153,8 @@ export function dress({ batch, ground, kit }, { put, near, take }, houses) {
       T.forEach((t, i) => [1, -1].forEach((e, q) => {
         if (i < next[q] || ground.matFn(t.x, t.z) !== 'cobble' || Math.abs(y(t.x, t.z) - floorAt(t.x, t.z)) > 0.05) return;
         const L = VERGE[levelAt(t.x, t.z)], what = L[n[q] % L.length]; spare = n[q] % 2 > 0;
-        for (let o = LINES[j].w + GERI + 0.9; o < 8.5; o += 0.6) { const x = t.x + t.tz * o * e, z = t.z - t.tx * o * e; if (levelAt(x, z) !== levelAt(t.x, t.z) || !scene(what, x, z, Math.atan2(-t.tz * e, t.tx * e))) continue; n[q]++; next[q] = i + R.range(7, 10); return; }
-        next[q] = i + 1.5;
+        for (let o = LINES[j].w + GERI + 0.9; o < 8.5; o += 0.8) { const x = t.x + t.tz * o * e, z = t.z - t.tx * o * e; if (levelAt(x, z) !== levelAt(t.x, t.z) || !scene(what, x, z, Math.atan2(-t.tz * e, t.tx * e))) continue; n[q]++; next[q] = i + R.range(7, 10); return; }
+        next[q] = i + 2.5;
       }));
     });
   }
@@ -171,13 +177,13 @@ export function dress({ batch, ground, kit }, { put, near, take }, houses) {
         const [p, q, w, d] = ax ? ['z', 'x', 'd', 'w'] : ['x', 'z', 'w', 'd'], gap = o[p] - o[w] / 2 - h[p] - h[w] / 2, lo = Math.max(h[q] - h[d] / 2, o[q] - o[d] / 2) + 0.5, hi = Math.min(h[q] + h[d] / 2, o[q] + o[d] / 2) - 0.5; if (gap < 3.4 || gap > 15 || hi < lo) continue;
         const c = lo + (hi - lo) * R.range(0.25, 0.75), yy = wall(h), A = h[p] + h[w] / 2, B = o[p] - o[w] / 2, P = v => (ax ? [c, v] : [v, c]); let open = true; for (let v = A + 0.4; v < B - 0.3; v += 0.7) if (y(...P(v), yy + 0.6) > yy - ALTI) open = false;
         const [mx, mz] = P((A + B) / 2); if (!open || done.some(([a, b]) => Math.hypot(a - mx, b - mz) < 7)) continue; done.push([mx, mz]);
-        const from = [P(A)[0], yy, P(A)[1]], to = [P(B)[0], yy, P(B)[1]]; gap < 8.5 ? kit.laundry({ from, to, seed: done.length * 7 }) : kit.bunting({ from, to });
+        const from = [P(A)[0], yy, P(A)[1]], to = [P(B)[0], yy, P(B)[1]]; gap < 8.5 ? kit.laundry({ from, to, seed: done.length * 7 }) : kit.bunting({ from, to, light: true });
       }
     }
   }
   /** Kordon'da lambadan lambaya flama; hatların geldiği aralık boş kalır. */
   function quay() {
-    const z = 166.6, g = LEVEL[0]; for (let x = -46; x < 98; x += 16) { let open = near(x, z, 0) && near(x + 16, z, 0); for (let a = x; a <= x + 16; a++) if (onOther(-1, a, z, 1.5)) open = false; if (open) kit.bunting({ from: [x, g + 3.5, z], to: [x + 16, g + 3.5, z], sag: 0.3 }); }
+    const z = 166.6, g = LEVEL[0]; for (let x = -46; x < 98; x += 16) { let open = near(x, z, 0) && near(x + 16, z, 0); for (let a = x; a <= x + 16; a++) if (onOther(-1, a, z, 1.5)) open = false; if (open) kit.bunting({ from: [x, g + 3.5, z], to: [x + 16, g + 3.5, z], sag: 0.3, light: true }); }
   }
   /** Hattan görünen ev köşelerine tırmanan begonvil: kapıya ve vitrine uzak, komşusundan en az 18 m ötede. */
   function climbers() {
@@ -186,8 +192,8 @@ export function dress({ batch, ground, kit }, { put, near, take }, houses) {
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         if (h.shop && a === n[0] && b === n[1]) continue; const face = a ? h.w / 2 : h.d / 2, half = (a ? h.d : h.w) / 2 - 0.75;
         for (const e of [1, -1]) {
-          const x = h.x + a * (face + 0.02) + b * e * half, z = h.z + b * (face + 0.02) - a * e * half; let best = 0;
-          for (const l of LINES) for (let i = 1; i < l.pts.length; i++) { const [px, pz] = l.pts[i - 1], [qx, qz] = l.pts[i], L = Math.hypot(qx - px, qz - pz); for (let s = 0; s < L; s += 2) { const vx = px + (qx - px) * s / L - x, vz = pz + (qz - pz) * s / L - z, D = Math.hypot(vx, vz), face1 = (vx * a + vz * b) / D, ahead = -(vx * (qx - px) + vz * (qz - pz)) / D / L; if (D > 4 && D < 16 && face1 > 0.3 && ahead > 0.6) best += face1 * ahead * (1 - D / 18); } }
+          const x = h.x + a * (face + 0.02) + b * e * half, z = h.z + b * (face + 0.02) - a * e * half; let best = 0; // hattaki sürücü bu duvarı ne kadar uzun ve karşıdan görüyor?
+          for (const T of TRAILS) for (let i = 0; i < T.length; i += 2) { const t = T[i], vx = t.x - x, vz = t.z - z, q = vx * vx + vz * vz; if (q < 16 || q > 256) continue; const D = Math.sqrt(q), seen = (vx * a + vz * b) / D, ahead = -(vx * t.tx + vz * t.tz) / D; if (seen > 0.3 && ahead > 0.6) best += seen * ahead * (1 - D / 18); }
           if (best > 0.6 && !near(x + a * 0.5, z + b * 0.5, 0.3)) spots.push({ best, x, z, yaw: Math.atan2(a, b), h });
         }
       }
