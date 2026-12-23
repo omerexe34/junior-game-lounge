@@ -7,6 +7,7 @@ import { sat } from './core/math.js';
 import { createNative } from './core/native.js';
 import { drain, keepPrograms, prewarm } from './core/prewarm.js';
 import { createFlow } from './core/flow.js';
+import { createBlackBox } from './core/karakutu.js';
 import { gpuName } from './core/device.js';
 import { advance, finish } from './core/slice.js';
 import { TOUCH, createGpuProbe, createPacer, judge, pickQuality } from './core/quality.js';
@@ -45,7 +46,8 @@ async function boot() {
   renderer.shadowMap.enabled = quality.shadows; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = true;
   renderer.debug.checkShaderErrors = !TOUCH || query.has('q'); // telefonda her programın denetimi ekran kartını beklemek demek
   let awake = 0; const wake = () => { awake = WAKE; }; // duran dünyayı uyandırır (bkz. frame)
-  const pacer = createPacer({ quality, mode: query.get('fps') || set0.fps, resize: () => resize(), detail: k => setDetail(k), gpu: createGpuProbe(renderer.getContext()) });
+  let kutu = null; const probe = createGpuProbe(renderer.getContext());
+  const pacer = createPacer({ quality, mode: query.get('fps') || set0.fps, resize: () => resize(), detail: k => setDetail(k), gpu: probe && { sample: cb => probe.sample(ms => { kutu?.gpu(ms); cb(ms); }) } });
   renderer.setDrawingBufferSize(innerWidth, innerHeight, pacer.dpr);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.12, 2600), ground = new Ground();
   const input = createInput(canvas, a => onAction(a)); input.enabled = false;
@@ -121,7 +123,7 @@ async function boot() {
     gotoTransfer(id) { const at = missions.runUp(id); if (missions.active) missions.abort(); if (at) teleport(at.x, at.y, at.z, at.yaw, () => missions.start(id)); else missions.start(id); },
     preview(l) { shown = l || store.data.loadout; showroom?.setLoadout(shown); }, focus(s) { showroom?.focus(s); },
     /** Ayarlar > Görüntü: bu telefonda son sürüş nasıl aktı. */
-    flow() { return { ...pacer.state, level: quality.level, gpu: gpuName(renderer.getContext()), ride: flow.report() }; },
+    flow() { return { ...pacer.state, level: quality.level, gpu: gpuName(renderer.getContext()), ride: flow.report(), sent: kutu.wrote, box: kutu.ready }; }, report: () => kutu.text(),
     drag(dx, dy) { showroom?.drag(dx, dy); }, zoom(d) { showroom?.zoom(d); }, inset(o) { showroom?.setInset(o); }, toggleBike() { ph.dismount(); }, clearMarker() { marker = null; flag.visible = false; }, get marker() { return marker; },
   };
   const map = query.has('harita') ? renderMap({ renderer, scene, hide: [vf, flag] }) : mapImage(); // ilki yalnız resmi üretmek için (tools/harita.mjs)
@@ -169,7 +171,7 @@ async function boot() {
 
   const hud = { player: { x: 0, y: 0, z: 0, yaw: 0 }, combo: null, touch: TOUCH }; let lost = false;
   // Mola, harita, görevler, ayarlar: arkadaki dünya durur, son resim ekranda kalır. Yalnız ekran açılınca, ayar ya da pencere değişince WAKE sn çizilir; saniyede bir de tazelenir. Telefon menüde soğur.
-  let behind = null, stale = 0; const flow = createFlow();
+  let behind = null, stale = 0; const flow = createFlow(); kutu = createBlackBox({ store, bus, player: P, renderer, pacer, quality, version: native.version, screen: () => (ui.screen ? ui.screen : demo ? 'baslik' : ''), gpu: gpuName(renderer.getContext()) });
   bus.on('setting', wake); document.addEventListener('visibilitychange', wake);
   const roomScreens = { shop: 1, garage: 1 }; 
 
@@ -184,21 +186,21 @@ async function boot() {
       guide.prepare();
       const d = dt * cinema.slow; ph.step(d, cinema.input()); const L = P.landInfo; if (L && L.airTime > 0.25) fx.burst(P.pos, P.mat, sat(L.impact / 14), P); cinema.update(dt); pose(d); fx.update(d, P, 1 - 0.75 * (world.env.nightFactor || 0)); rider.group.visible = true;
     } else if (!paused) {
-      if (!veiled && !manualStep) flow.add(pacer.raw); assist.update(dt); ph.step(dt, assist.filter(inp, dt), cam.yaw); tricks.update(dt); missions.update(dt, P); if (P.mode === 'ride') store.data.stats.dist = (store.data.stats.dist || 0) + Math.sqrt(P.vel.x * P.vel.x + P.vel.z * P.vel.z) * dt;
+      if (!veiled && !manualStep) flow.add(pacer.raw); assist.update(dt); ph.step(dt, assist.filter(inp, dt), cam.yaw); tricks.update(dt); kutu.lap(0); missions.update(dt, P); if (P.mode === 'ride') store.data.stats.dist = (store.data.stats.dist || 0) + Math.sqrt(P.vel.x * P.vel.x + P.vel.z * P.vel.z) * dt;
       if (P.mode === 'crash' && assist.recover(inp, avatar.settled)) actions.respawn();
-      if (trial && (trial.left -= dt) <= 0) endTry(); guide.update(dt, marker);
+      if (trial && (trial.left -= dt) <= 0) endTry(); guide.update(dt, marker); kutu.lap(1);
       stuckTip -= dt; if (P.stuck && P.mode === 'ride' && stuckTip <= 0) { stuckTip = 14; bus.emit('toast', { text: 'Sıkıştın mı?', sub: TOUCH ? 'Fren düğmesine basılı tut, geri geri çık' : input.lastDevice === 'pad' ? 'Freni basılı tut, geri geri çık' : 'S ile geri geri çık ya da R ile son sağlam yere dön', kind: 'info' }); }
       pose(dt); fx.update(dt, P, 1 - 0.75 * (world.env.nightFactor || 0));
-      cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); rider.group.visible = !(cam.mode === 3 && P.mode === 'ride') && !cam.near;
+      cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); rider.group.visible = !(cam.mode === 3 && P.mode === 'ride') && !cam.near; kutu.lap(2);
     }
     if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= dt) <= 0;
-    camera.updateMatrixWorld(); if (demo || !paused) life.update(dt, view); if (!asleep) world.update(dt, view); // canlılar kameranın yeni yerine göre seçilir
+    camera.updateMatrixWorld(); if (demo || !paused) life.update(dt, view); kutu.lap(3); if (!asleep) world.update(dt, view); kutu.lap(4); // canlılar kameranın yeni yerine göre seçilir
     cloth.rotation.y = Math.sin(view.time * 3) * 0.25;
     ringT -= dt; if (ringT <= 0) { ringT = 0.4; keepPrograms(renderer); let z = '', br = 1e9; for (const q of world.zones) { const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z); if (d < q.r && q.r < br) { br = q.r; z = q.name; } } if (z !== nearZone) { nearZone = z; zoneT = 0; } else if (z && z !== zone && playing && (zoneT += 0.4) > 1.5) { zone = z; bus.emit('zone', { name: z }); } } // köşeden geçen girmiş sayılmaz
     hud.mode = P.mode; hud.speed = Math.abs(P.speed) * 3.6; hud.grounded = P.grounded; hud.airborne = !!P.airborne; hud.airTime = P.airborne ? P.airTime : 0; hud.combo = tricks.combo; hud.live = tricks.liveText(); hud.money = store.data.money; hud.level = store.data.level; hud.xpK = store.xpK?.() ?? 0; hud.zone = zone; hud.prompt = playing && P.mode !== 'crash' ? missions.prompt(P) : null;
     hud.objective = missions.hud(); hud.way = guide.way(); hud.blips = missions.blips(); hud.charge = P.charge; hud.camYaw = cam.yaw; hud.manual = P.manual; hud.canDismount = P.mode === 'walk' || (P.grounded && Math.abs(P.speed) < 3.5); hud.marker = marker; hud.fps = pacer.fps; hud.trial = trial; hud.hint = assist.hint; hud.stuck = P.stuck;
-    hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); audio.update(dt, { player: P, view, paused });
-    if (asleep && (stale += dt) < 1) return; stale = 0; lampOn(world.env, P.pos, camera); avatar.lamps.update(world.env); size(); renderer.render(scene, camera); lampOff();
+    hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); kutu.lap(5); audio.update(dt, { player: P, view, paused }); kutu.lap(6);
+    if (asleep && (stale += dt) < 1) return; stale = 0; lampOn(world.env, P.pos, camera); avatar.lamps.update(world.env); size(); renderer.render(scene, camera); lampOff(); kutu.lap(7);
   }
   /** Dükkân odası başlıkta, menüde ve dururken azar azar kurulur; erken girilirse kalan iş karelere yayılır, o sırada son kare ekranda kalır ve menü çalışır. */
   function roomWork(ms) {
@@ -209,7 +211,7 @@ async function boot() {
   function loop(t) {
     requestAnimationFrame(loop); if (manualStep) return;
     const dt = pacer.begin(t); if (!dt || document.hidden || lost) return;
-    const t0 = performance.now(); frame(dt); if (ui.screen || veiled) pacer.quiet(); pacer.end();
+    const t0 = performance.now(); kutu.begin(t); frame(dt); if (ui.screen || veiled) pacer.quiet(); pacer.end(); kutu.end();
     if (!roomReady && !veiled && (demo || calm()) && !roomScreens[ui.screen]) { const spare = 11 - (performance.now() - t0); if (spare > 3) roomWork(Math.min(4, spare)); } // kareden artan zaman
   }
   // Son hazırlık: her şey bir kez çizilir, ekran kartı işini bitirir, ekranın yenilenme hızı ölçülür; başlık ekranı takılmadan başlar
@@ -218,8 +220,8 @@ async function boot() {
   refit(); // dünya kurulurken telefon döndüyse olayı dinleyiciden önce geçti
   ui.ready ? ui.ready() : ui.open('title'); $('#loading')?.remove(); bar.done();
   if (renderer.getContext().isContextLost()) canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); // dünya kurulurken kopan bağlamın olayı dinleyiciden önce geçti: aynı toparlanma işlesin
-  requestAnimationFrame(loop);
+  requestAnimationFrame(loop); kutu.open();
   addEventListener('pagehide', () => { learn(); store.save(); }); try { window.claude?.hot?.snapshot?.(() => ({ save: store.data })); } catch (e) { console.warn('[anlık kayıt]', e); }
-  window.__game = { lampOn, lampOff, audio, cinema, avatar, assist, guide, pacer, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, map, quality, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return showroom; } };
+  window.__game = { lampOn, lampOff, audio, cinema, avatar, assist, guide, pacer, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, map, quality, kutu, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return showroom; } };
 }
 boot().catch(e => { console.error(e); const l = $('#load-text') || document.body; l.textContent = /webgl/i.test(e.message) ? 'Tarayıcın WebGL açamadı. Başka bir tarayıcı ya da güncel bir telefon dene.' : 'Oyun açılamadı: ' + e.message; });

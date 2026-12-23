@@ -107,6 +107,13 @@ export function createSettings(ctx) {
     const f = ctx.act('flow'), r = f?.ride; flowRow.hidden = !f; if (!f) return; text(flowVal, r ? `Saniyede ${Math.round(r.fps)} kare` : 'Henüz ölçülmedi');
     text(flowNote, r ? `En uzun duraksama ${dec(r.worst)} sn. Netlik %${Math.round(f.sharp * 100)}, ayrıntı ${['az', 'orta', 'tam'][f.detail]}.${f.gpu ? ' ' + f.gpu.replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 60) : ''}` : 'Biraz sür, sonra yine bak.');
   });
+  const boxNote = h('small'), boxRow = choice('olcum', 'Akıcılık ölçümünü paylaş', ON, null, () => boxSync()), copyBox = ctx.btn('btn', 'Kopyala', () => {
+    const ok = ctx.native?.copy?.(ctx.act('report') || ''); ctx.toast(ok ? { text: 'Ölçüm kopyalandı', sub: 'Sohbete yapıştır', kind: 'good' } : { text: 'Kopyalanamadı', kind: 'bad' });
+  }); boxRow.querySelector('.lab').append(boxNote);
+  const boxSync = () => {
+    const f = ctx.act('flow'), app = ctx.native?.present; copyBox.hidden = !app || all().olcum === false; if (app && !copyBox.parentNode) boxRow.append(copyBox);
+    text(boxNote, all().olcum === false ? 'Kapalı: hiçbir şey yazılmaz.' : app ? 'Kare süreleri, telefon modeli ve sürüş izi telefonunda kalır. Göndermek istersen kopyala.' : `Kare süreleri, telefon modeli ve sürüş izi yalnız senin açabildiğin sayfa deposuna yazılır.${f?.sent ? ' Yazıldı.' : f?.box ? '' : ' Bu sayfada depo yok, yazılmıyor.'}`);
+  }; sync.push(boxSync);
   const quality = choice('quality', 'Kalite', QUALITY, null, checkQuality); quality.querySelector('.lab').append(qualityNote);
 
   // --- Kayıt ---
@@ -150,7 +157,7 @@ export function createSettings(ctx) {
       slider('sens', 'Bakış hızı', [0.2, 3, 0.1], v => v.toFixed(1).replace('.', ',') + '×'),
       choice('invert', 'Dikey bakış', [[false, 'Düz'], [true, 'Ters']])),
     ctl: h('div.pane.bare'),
-    view: h('div.pane.scroll', null, quality, restart, choice('fps', 'Kare hızı', FPS, '30 daha az ısıtır, pili uzun götürür.'), flowRow,
+    view: h('div.pane.scroll', null, quality, restart, choice('fps', 'Kare hızı', FPS, '30 daha az ısıtır, pili uzun götürür.'), flowRow, boxRow,
       slider('hour', 'Günün saati', [5, 23, 0.5], hour)),
     audio: h('div.pane.scroll', null, slider('sound', 'Ses', [0, 1, 0.05], pct), slider('music', 'Müzik', [0, 1, 0.05], pct)),
     save: h('div.pane.scroll', null, !ctx.store.persistent && h('div.set', null, h('div.lab', null, h('span', null, 'Bu tarayıcı kaydını tutmuyor'), h('small', null, 'Sekme kapanınca silinir. Çıkmadan önce kaydını kopyala.'))), moveBox, resetBox, h('div.set', null, h('div.lab', null, h('span', null, 'Sürüm')), version)),
