@@ -35,8 +35,8 @@ function cypress(S, far, v) {
   const r = rng(71 + v), H = v ? 6.2 : 7.8, w = v ? 0.72 : 0.62; S.brush('#6b5340').tube([[0, -0.3, 0], [0, 1.2, 0]], [0.16, 0.13], 5); const n = 5;
   for (let i = 0; i < n; i++) { const t = i / (n - 1), R = w * (0.72 + 0.5 * Math.sin((0.12 + t * 0.82) * Math.PI)) * (1 - t * 0.62); clump(S, r, r.range(-0.06, 0.06), 0.9 + H * (0.08 + t * 0.72), r.range(-0.06, 0.06), R, H * 0.17, R, { col: i % 2 ? '#3d5a34' : '#36522f', n: far ? 0 : 90, size: 0.62, seed: i + v, sway: 0.03 }); }
 }
-/** Çınarın taç kümeleri: yedisi çevrede, biri tepede, biri ortada. */
-const planeCrown = r => { const C = []; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + r() * 0.4; C.push([Math.cos(a) * 2.3, r.range(4.1, 5.0), Math.sin(a) * 2.3, r.range(1.45, 1.8)]); } C.push([0.2, 5.9, 0.1, 2.1], [0, 4.7, 0, 1.9]); return C; };
+/** Çınarın taç kümeleri: yedisi çevrede, biri tepede, biri ortada (yaprakları dalların çatalına sarkmayacak yükseklikte). */
+const planeCrown = r => { const C = []; for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283 + r() * 0.4; C.push([Math.cos(a) * 2.3, r.range(4.1, 5.0), Math.sin(a) * 2.3, r.range(1.45, 1.8)]); } C.push([0.2, 5.9, 0.1, 2.1], [0, 5.2, 0, 1.9]); return C; };
 /** Kalın dallar: [tacın hangi kümelerine gider]. Komşu iki küme tek daldan çatallanır. */
 const PLANE_LIMBS = [[0, 1], [2, 3], [4, 5], [6], [7]];
 function plane(S, far, v) { // çınar: meydan ağacı. Yakındaki gövdesi planeTrunk'tır; burada yalnız uzakta onun yerini tutan sade çubuklar vardır
@@ -52,8 +52,8 @@ export function planeTrunk(S, v, s) {
   const r = rng(91 + v), C = planeCrown(r), old = s > 1, B = S.brush('#ffffff').buf, TEX = 1.7, k = rng(7 + v), roots = [0, 1, 2, 3, 4].map(i => i * 1.2566 + k.range(-0.3, 0.3));
   const arms = PLANE_LIMBS.map(g => { const E = g.map(i => C[i]), m = [0, 1, 2].map(j => E.reduce((a, c) => a + c[j], 0) / E.length); return { E, a: Math.atan2(m[2], m[0]), top: g[0] === 7 }; }), bump = (a, b, w) => { const d = Math.cos(a - b); return d > 0 ? d ** w : 0; };
   // gövde: açıya ve yüksekliğe göre yarıçap; normal aynı işlevin eğiminden çıkar
-  const R = (a, y) => { const low = Math.max(0, 1 - Math.max(0, y + 0.1) / 1.1) ** 2.4, high = smooth01((y - 1.3) / 1.4); let f = 0, g = 0; for (const q of roots) f = Math.max(f, bump(a, q, 5)); for (const q of arms) if (!q.top) g = Math.max(g, bump(a, q.a, 4)); return (0.355 + 0.02 * Math.cos(2 * a + y * 1.3) + low * (0.1 + 0.2 * f) + high * (0.2 * g - 0.02)) * (y > 2.8 ? 0.4 : y > 2.65 ? 0.82 : 1); };
-  const mid = y => [0.05 * Math.sin(y * 1.9), 0.04 * Math.sin(y * 1.4 + 1)], P = (a, y) => { const q = R(a, y), [cx, cz] = mid(y); return [cx + Math.cos(a) * q, y, cz + Math.sin(a) * q]; }, Y = old ? [-0.35, 0.02, 0.22, 0.55, 1.1, 1.7, 2.2, 2.6, 2.78, 2.86] : [-0.3, 0.05, 0.5, 1.5, 2.45, 2.75], n = old ? 16 : 8, turns = Math.max(1, Math.round(2.4 * s / TEX)), uv = turns * TEX / 2.4, o = B.p.length / 3;
+  const R = (a, y) => { const low = Math.max(0, 1 - Math.max(0, y + 0.1) / 1.1) ** 2.4, high = smooth01((y - 1.3) / 1.4); let f = 0, g = 0; for (const q of roots) f = Math.max(f, bump(a, q, 5)); for (const q of arms) if (!q.top) g = Math.max(g, bump(a, q.a, 4)); return (0.355 + 0.02 * Math.cos(2 * a + y * 1.3) + low * (0.1 + 0.2 * f) + high * (0.2 * g - 0.02)) * (1 - 0.6 * smooth01((y - 2.5) / 0.75)); }; // tepesi orta dala doğru incelir
+  const mid = y => [0.05 * Math.sin(y * 1.9), 0.04 * Math.sin(y * 1.4 + 1)], P = (a, y) => { const q = R(a, y), [cx, cz] = mid(y); return [cx + Math.cos(a) * q, y, cz + Math.sin(a) * q]; }, Y = old ? [-0.35, 0.02, 0.22, 0.55, 1.1, 1.7, 2.15, 2.55, 2.85, 3.2] : [-0.3, 0.05, 0.5, 1.5, 2.5, 3.1], n = old ? 16 : 8, turns = Math.max(1, Math.round(2.4 * s / TEX)), uv = turns * TEX / 2.4, o = B.p.length / 3;
   for (const y of Y) for (let i = 0; i <= n; i++) {
     const a = i / n * Math.PI * 2, p = P(a, y), e = 0.02, u = P(a + e, y), w = P(a - e, y), t = P(a, y + e), b = P(a, y - e), A = [u[0] - w[0], u[1] - w[1], u[2] - w[2]], D = [t[0] - b[0], t[1] - b[1], t[2] - b[2]];
     S.v(...p, D[1] * A[2] - D[2] * A[1], D[2] * A[0] - D[0] * A[2], D[0] * A[1] - D[1] * A[0], i / n * turns * TEX, y * uv, 0.66 + 0.34 * smooth01((y + 0.05) / 0.6)); // dipte toprağın gölgesi
