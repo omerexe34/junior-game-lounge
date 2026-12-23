@@ -11,6 +11,13 @@ import { SACAK } from './town-masonry.js';
 const i2 = s => (s > 0 ? 1 : 2);
 const PI = Math.PI, BEGONVIL = ['#c72a78', '#c72a78', '#d8408c', '#a8246a', '#e86aa6'], HF = h => (h.yaw ? -1 : 1);
 
+/** Silindir; dokusu öteki yüzeyler gibi metreyle döşenir. tile: dokunun eni (m), çevre onun tam katına yuvarlanır ki dikişte kopmasın. */
+function drum(r1, r0, h, seg, tile = 0, open = false) {
+  const g = new THREE.CylinderGeometry(r1, r0, h, seg, 1, open), U = g.attributes.uv, side = (seg + 1) * 2, turn = 2 * PI * Math.max(r0, r1), c = tile ? Math.max(1, Math.round(turn / tile)) * tile : turn;
+  for (let k = 0; k < U.count; k++) k < side ? U.setXY(k, U.getX(k) * c, U.getY(k) * h) : U.setXY(k, U.getX(k) * 2 * r1, U.getY(k) * 2 * r1);
+  return g;
+}
+
 export function decorate({ batch, ground, kit, quality }, M, houses) {
   const R = rng(3301), lush = 0.45 + 0.55 * (quality.foliage ?? 1), used = [], vine = [], CLIFFS = cliffs();
   const y = (x, z, top = 60) => ground.height(x, z, top);
@@ -62,7 +69,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
 
   // ---------------------------------------------------------------------------------------------- liman
   function deck(x, z, w, d, top, t = 0.3, mat = 'plank', color = '#e8d3b0') { ground.addBox({ x, z, w, d, y0: top - t, y1: top, mat: 'wood' }); batch.box({ x, z, w, d, y0: top - t, y1: top, mat: 'wood', color: '#b99a74', top: mat, topColor: color, bottom: true }); }
-  function pile(x, z, top, r = 0.14) { ground.addCylinder({ x, z, r, y0: -3, y1: top, mat: 'wood' }); batch.geo(new THREE.CylinderGeometry(r, r * 1.1, top + 3, 8), 'wood', new THREE.Matrix4().makeTranslation(x, (top - 3) / 2, z), '#a08262'); }
+  function pile(x, z, top, r = 0.14) { ground.addCylinder({ x, z, r, y0: -3, y1: top, mat: 'wood' }); batch.geo(drum(r, r * 1.1, top + 3, 8), 'wood', new THREE.Matrix4().makeTranslation(x, (top - 3) / 2, z), '#a08262'); }
   function gangway(x, z0, z1, ya, yb, w = 1.6) { ground.addProfile({ x, z: (z0 + z1) / 2, w, d: z1 - z0, y0: Math.min(ya, yb) - 0.12, ys: [ya, yb], mat: 'wood' }); const a = w / 2; batch.quad([x - a, yb, z1], [x + a, yb, z1], [x + a, ya, z0], [x - a, ya, z0], 'plank', '#fff'); batch.quad([x - a, ya - 0.1, z0], [x + a, ya - 0.1, z0], [x + a, yb - 0.1, z1], [x - a, yb - 0.1, z1], 'wood'); for (const s of [1, -1]) { const p = [x + s * a, ya - 0.1, s > 0 ? z1 : z0], q = [x + s * a, ya - 0.1, s > 0 ? z0 : z1]; const top = z => (z === z0 ? ya : yb); batch.quad([p[0], top(p[2]) - 0.1, p[2]], [q[0], top(q[2]) - 0.1, q[2]], [q[0], top(q[2]), q[2]], [p[0], top(p[2]), p[2]], 'wood'); } }
   function harbour() {
     // Rıhtım taşı ve babalar
@@ -74,7 +81,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     for (const z of [187, 191.5, 198]) for (const e of [1, -1]) batch.box({ x: 9 + e * 2.4, z, w: 0.5, d: 1.2, y0: 0.9, y1: 1.4, mat: 'paint', color: '#1747a6' });
     barge(46, 188.4);
     // Mendirek feneri: beyaz gövde, kırmızı kuşak, camlı fener odası
-    const fx = -62, fz = 195.6, tower = (r0, r1, a, b, mat, col) => batch.geo(new THREE.CylinderGeometry(r1, r0, b - a, 16, 1), mat, new THREE.Matrix4().makeTranslation(fx, (a + b) / 2, fz), col);
+    const fx = -62, fz = 195.6, tower = (r0, r1, a, b, mat, col) => batch.geo(drum(r1, r0, b - a, 16, mat === 'marble' ? 2 : 0), mat, new THREE.Matrix4().makeTranslation(fx, (a + b) / 2, fz), col);
     ground.addCylinder({ x: fx, z: fz, r: 1.35, y0: 1, y1: 9.6, mat: 'stone' }); tower(1.7, 1.6, 2.6, 2.86, 'marble', '#efe4cf'); tower(1.35, 1.2, 2.86, 5, 'plaster', '#ffffff'); tower(1.2, 1.1, 5, 6.4, 'paint', '#c8372b'); tower(1.1, 1, 6.4, 7.7, 'plaster', '#ffffff'); tower(1.35, 1.35, 7.7, 7.88, 'marble', '#efe4cf'); tower(0.7, 0.7, 7.88, 8.8, 'emissive', '#fff2c8'); tower(0.95, 0.12, 8.8, 9.6, 'paint', '#c8372b');
     for (let i = 0; i < 8; i++) { const a = i / 8 * 2 * PI; batch.box({ x: fx + Math.sin(a) * 0.74, z: fz + Math.cos(a) * 0.74, w: 0.06, d: 0.06, y0: 7.88, y1: 8.8, yaw: a, mat: 'paint', color: '#3a3f42' }); }
     // Mendirek kayaları
@@ -115,7 +122,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     put(1.5, 7.5, 81.5, (a, b, c) => kit.fountain({ x: a, y: b, z: c, yaw: 0 })); for (const [x, z] of [[8.4, 95.6], [26.5, 95.8], [3.4, 81]]) put(0.9, x, z, (a, b, c) => kit.tree({ kind: 'plane', x: a, y: b, z: c, scale: 0.62, seed: 3 }));
   }
   function teaGarden() { // Çınaraltı
-    const cx = -11, cz = 15.5, gy = LEVEL[4]; ground.addCylinder({ x: cx, z: cz, r: 2.1, y0: gy - 0.4, y1: gy + 0.46, mat: 'stone' }); batch.geo(new THREE.CylinderGeometry(2.05, 2.1, 0.5, 24, 1, true), 'stoneWall', new THREE.Matrix4().makeTranslation(cx, gy + 0.2, cz), '#fff4e2'); M.disc(cx, cz, 2.18, () => gy + 0.465, 'marble', '#efe4cf', 24); M.disc(cx, cz, 1.45, () => gy + 0.475, 'dirt', '#ffffff', 20);
+    const cx = -11, cz = 15.5, gy = LEVEL[4]; ground.addCylinder({ x: cx, z: cz, r: 2.1, y0: gy - 0.4, y1: gy + 0.46, mat: 'stone' }); batch.geo(drum(2.05, 2.1, 0.5, 24, 2.4, true), 'stoneWall', new THREE.Matrix4().makeTranslation(cx, gy + 0.2, cz), '#fff4e2'); M.disc(cx, cz, 2.18, () => gy + 0.465, 'marble', '#efe4cf', 24); M.disc(cx, cz, 1.45, () => gy + 0.475, 'dirt', '#ffffff', 20);
     kit.tree({ kind: 'plane', x: cx, y: gy + 0.4, z: cz, scale: 1.35, seed: 1 }); take(cx, cz, 2.4); ring(cx, cz, 3.6, 4, '#c98a5a', 48); ring(cx, cz, 7.4, 7.7, '#efe4cf', 60);
     for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * PI + 0.3, r = i % 2 ? 5 : 7.6; put(1.35, cx + Math.sin(a) * r, cz + Math.cos(a) * r, (x, b, z) => { kit.cafeTable({ x, y: b, z, yaw: a }); if (i % 3 === 0) kit.umbrella({ x, y: b, z, color: '#2f6350' }); }); }
     put(1.6, 0, 6.8, (a, b, c) => kit.fountain({ x: a, y: b, z: c, yaw: 0 })); put(1.1, 20.6, 26.6, (a, b, c) => kit.well({ x: a, y: b, z: c }));
@@ -195,7 +202,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     for (const [id, h] of [['hasan', 3.5], ['kedili', 3.4], ['cinarDibi', 3.5], ['dar', 3.4], ['zeytinci', 3.6], ['dalyan', 3.6], ['bag', 3.6]]) { const s = STAIRS.find(q => q.id === id); kit.arch({ x: s.x, y: s.y, z: s.z - 0.62, yaw: 0, w: s.w + 0.3, h, t: 0.8 }); }
     let n = 0; for (const h of houses) { if (h.side || h.yaw || h.floors < 2 || n > 22) continue; const o = houses.find(q => q !== h && !q.side && q.k === h.k && Math.abs(q.x - h.x) < 5 && q.z - q.d / 2 - h.z - h.d / 2 > 3 && q.z - q.d / 2 - h.z - h.d / 2 < 14); if (!o) continue; n++; const yy = h.y + h.floors * 3 - 0.6; kit.cable({ from: [h.x - 1, yy, h.z + h.d / 2], to: [o.x + 0.6, o.y + o.floors * 3 - 0.5, o.z - o.d / 2] }); if (n % 2) kit.cable({ from: [h.x + 1.4, yy - 0.3, h.z + h.d / 2], to: [o.x + 1.6, o.y + o.floors * 3 - 0.8, o.z - o.d / 2] }); }
     for (const [ax, az, bx, bz, k, up] of [[-20.6, 118.4, -6, 129.4, 1, 5.2], [-1.4, 118.4, -8, 129.6, 1, 5.2], [22.9, 86, 8, 79, 2, 6.4], [31, 86, 40, 97, 2, 6], [-11, 15.5, 6, 25, 4, 5.4], [-11, 15.5, 2.6, 6, 4, 5.4]]) kit.bunting({ from: [ax, LEVEL[k] + up, az], to: [bx, LEVEL[k] + up - 0.6, bz] });
-    for (const [x, z, k, up] of [[-20.6, 118.4, 1, 5.3], [-1.4, 118.4, 1, 5.3], [-6, 129.4, 1, 4.8], [-8, 129.6, 1, 4.8], [8, 79, 2, 6], [40, 97, 2, 5.6], [6, 25, 4, 5], [2.6, 6, 4, 5]]) { ground.addCylinder({ x, z, r: 0.06, y0: LEVEL[k] - 0.3, y1: LEVEL[k] + up, mat: 'metal', noTop: true }); batch.geo(new THREE.CylinderGeometry(0.05, 0.06, up + 0.3, 8), 'metal', new THREE.Matrix4().makeTranslation(x, LEVEL[k] + up / 2 - 0.15, z), '#5a6468'); take(x, z, 0.2); }
+    for (const [x, z, k, up] of [[-20.6, 118.4, 1, 5.3], [-1.4, 118.4, 1, 5.3], [-6, 129.4, 1, 4.8], [-8, 129.6, 1, 4.8], [8, 79, 2, 6], [40, 97, 2, 5.6], [6, 25, 4, 5], [2.6, 6, 4, 5]]) { ground.addCylinder({ x, z, r: 0.06, y0: LEVEL[k] - 0.3, y1: LEVEL[k] + up, mat: 'metal', noTop: true }); batch.geo(drum(0.05, 0.06, up + 0.3, 8), 'metal', new THREE.Matrix4().makeTranslation(x, LEVEL[k] + up / 2 - 0.15, z), '#5a6468'); take(x, z, 0.2); }
   }
   /** Begonviller istinat duvarlarından sarkar. */
   function vines() {
