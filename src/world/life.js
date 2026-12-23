@@ -124,8 +124,8 @@ function createDiscs(scene, ground, max, reach, shade) {
     /** Boyu tall olanın gölgesi: gölge haritası yoksa güneşin tersine uzanan yumuşak elips, varsa yalnız ayak altı lekesi. w: yarı en; up: yerden yüksekliği (havada gölge altına toplanır, iniş yerini gösterir). */
     cast(i, o, tall, w, k, far, up = 0) {
       if (shade) return discs.put(i, o, w, w * 0.87, k, far); if (k <= 0.05 || far > reach) return discs.drop(i);
-      const s = SHARED.uSunDir.value, flat = Math.hypot(s.x, s.z) || 1, l = Math.max(w, tall * Math.min(1.5, flat / Math.max(s.y, 0.2)) / 2), on = l * 0.6 * Math.max(0, 1 - up); far1.x = o.x - s.x / flat * on; far1.z = o.z - s.z / flat * on; far1.yaw = Math.atan2(s.x, s.z);
-      far1.y = ground.lay(far1.x, far1.z, o.y + 0.5); if (Math.abs(far1.y - o.y) > 0.2 + on * 0.7) { far1.x = o.x; far1.y = o.y; far1.z = o.z; } discs.put(i, far1, w, l, k, far, 0.66); // set kenarında gölge alt terasa atlamaz
+      const s = SHARED.uSunDir.value, flat = Math.hypot(s.x, s.z) || 1, l = Math.max(w, tall * Math.min(1.5, flat / Math.max(s.y, 0.2)) / 2), kay = l * 0.6 * Math.max(0, 1 - up); far1.x = o.x - s.x / flat * kay; far1.z = o.z - s.z / flat * kay; far1.yaw = Math.atan2(s.x, s.z);
+      far1.y = ground.lay(far1.x, far1.z, o.y + 0.5); if (Math.abs(far1.y - o.y) > 0.2 + kay * 0.7) { far1.x = o.x; far1.y = o.y; far1.z = o.z; } discs.put(i, far1, w, l, k, far, 0.66); // set kenarında gölge alt terasa atlamaz
     },
     drop(i) { if (on[i]) { on[i] = 0; n--; out.fill(0, i * 16, i * 16 + 16); changed = true; } },
     end() { m.visible = n > 0; if (changed) { m.instanceMatrix.needsUpdate = true; changed = false; } },

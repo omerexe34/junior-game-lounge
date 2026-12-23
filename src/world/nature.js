@@ -67,21 +67,23 @@ function posters(stands, plants) {
   return out;
 }
 /**
- * Mesafe geçişi. 'yakin': R'nin içinde görünür; 'uzak': dışında görünür ve kameraya döner; 'yer' (ot, çalı): uzakta karşılığı yoktur, R'ye varırken toprağa çekilir.
+ * Mesafe geçişi. 'yakin' (ağaç): R'nin içinde görünür; 'uzak': dışında görünür ve kameraya döner; 'yer' (ot, küçük çalı): uzakta karşılığı yoktur, R'ye varırken toprağa çekilir.
+ * 'cali' ağaç gibi geçer. Çalı ve ot kameranın dibine gelince de toprağa çekilir: takip eden kamera çalıya girse bile sürücü yaprağın arkasında kalmaz.
  * Kuşağın ortasında yakın ağaç da afişi de tamdır, biri açılıp öbürü ondan sonra kapanır: ne delik ne nokta deseni görünür. Çok örnekli ekranda kapanan ağaç gerçekten
  * saydamlaşır (alphaToCoverage); öbüründe yaprakları kenarından yenerek seyrelir. Kameranın burnundaki dal da öyle kapanır.
  */
 export function lodMaterial(map, R, band, role, lite, sway) {
   const far = role === 'uzak', soft = SHARED.msaa, m = worldMaterial(new THREE.MeshStandardMaterial({ map, alphaTest: far ? 0.5 : 0.42, alphaToCoverage: soft, vertexColors: true, roughness: 1, side: THREE.DoubleSide }), { var: 0.2, warm: 0.06, leaf: true, sway: far ? 0 : sway, lite });
-  const base = m.onBeforeCompile, uR = { value: new THREE.Vector2(R, band) }; m.userData.uR = uR; m.name = far ? 'afis' : 'bitki'; m.customProgramCacheKey = () => 'jf-bitki-' + role;
+  const base = m.onBeforeCompile, uR = { value: new THREE.Vector3(R, band, role === 'yer' || role === 'cali' ? 1 : 0) }; m.userData.uR = uR; m.name = far ? 'afis' : 'bitki'; m.customProgramCacheKey = () => 'jf-bitki-' + (role === 'cali' ? 'yakin' : role); // uR: yarıçap, kuşak, kameranın dibinde çekilir mi
   m.onBeforeCompile = s => {
     base(s); s.uniforms.uR = uR;
-    s.vertexShader = s.vertexShader.replace('void main() {', `uniform vec2 uR; varying float vFade;\n${far ? 'attribute vec3 aC;' : ''}\nvoid main() {`).replace('#include <project_vertex>', far ? `
+    s.vertexShader = s.vertexShader.replace('void main() {', `uniform vec3 uR; varying float vFade;\n${far ? 'attribute vec3 aC;' : ''}\nvoid main() {`).replace('#include <project_vertex>', far ? `
       { vec3 c = vec3( aC.x, transformed.y, aC.y ); vec2 d = cameraPosition.xz - c.xz; float l = max( length( d ), .01 ); d /= l; vFade = min( 1., 2. * smoothstep( uR.x - uR.y, uR.x, l ) );
         float e = max( 0., cameraPosition.y - c.y ) / max( length( cameraPosition - c ), .01 ), k = smoothstep( .45, .95, e ) * .9; // kuşbakışında afiş arkaya yatar
         float h = transformed.y - aC.z; transformed.xz = c.xz + vec2( d.y, - d.x ) * uv2x - d * h * k; transformed.y = aC.z + h * ( 1. - k * .75 ); if ( vFade <= 0. ) transformed = vec3( 0., -1e4, 0. ); }
       #include <project_vertex>`.replace('uv2x', 'aOff') : `
-      { vec3 c = ( modelMatrix * instanceMatrix * vec4( 0., 0., 0., 1. ) ).xyz; float k = 1. - smoothstep( uR.x - uR.y, uR.x, distance( c.xz, cameraPosition.xz ) ); vFade = min( 1., k * 2. ); transformed *= ${role === 'yer' ? 'k' : 'step( 1e-4, k )'}; }
+      { vec3 e = cameraPosition - ( modelMatrix * instanceMatrix * vec4( 0., 0., 0., 1. ) ).xyz; float k = 1. - smoothstep( uR.x - uR.y, uR.x, length( e.xz ) ); vFade = min( 1., k * 2. );
+        transformed *= ${role === 'yer' ? 'k' : 'step( 1e-4, k )'} * mix( 1., smoothstep( 1.2, 3., length( vec3( e.x, max( 0., e.y - 2. ), e.z ) ) ), uR.z ); }
       #include <project_vertex>
       vFade *= smoothstep( .8, 1.5, - mvPosition.z ); // kameranın burnundaki dal`);
     if (far) s.vertexShader = s.vertexShader.replace('attribute vec3 aC;', 'attribute vec3 aC; attribute float aOff;');
@@ -151,11 +153,11 @@ export function createNature({ scene, batch, ground, quality = {}, plans = [], k
   if (typeof document === 'undefined') return { counts, stands, update() {}, setDetail() {} };
   // ---- Çizim
   const plants = makePlants(), leaf = paintLeafAtlas(), farMap = paintFarAtlas(leaf.canvas, plants), lite = level === 'low';
-  const near = lodMaterial(leaf.tex, R, 9, 'yakin', lite, 0.05), low = lodMaterial(leaf.tex, Rg, 10, 'yer', lite, 0.07), far = lodMaterial(farMap, R, 9, 'uzak', lite, 0);
+  const near = lodMaterial(leaf.tex, R, 9, 'yakin', lite, 0.05), bush = lodMaterial(leaf.tex, R, 9, 'cali', lite, 0.05), low = lodMaterial(leaf.tex, Rg, 10, 'yer', lite, 0.07), far = lodMaterial(farMap, R, 9, 'uzak', lite, 0);
   const root = new THREE.Group(), LOW = new Set(['cali2', 'funda', 'ot', 'ot2']), CAP = { ot: 1900, ot2: 1500, cali: 420, cali2: 420, funda: 420 }; root.name = 'bitki'; root.matrixAutoUpdate = false;
   for (const g of posters(stands, plants)) { const m = new THREE.Mesh(g, far); m.matrixAutoUpdate = false; m.name = 'afis'; root.add(m); }
   const white = new THREE.Color(1, 1, 1), kinds = Object.keys(plants).filter(k => stands[k]).map(kind => {
-    const g = LOW.has(kind), S = pack(stands[kind]), m = new THREE.InstancedMesh(plants[kind].geo, g ? low : near, Math.min(S.n, CAP[kind] || 260)); m.setColorAt(0, white); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    const g = LOW.has(kind), S = pack(stands[kind]), m = new THREE.InstancedMesh(plants[kind].geo, g ? low : kind === 'cali' ? bush : near, Math.min(S.n, CAP[kind] || 260)); m.setColorAt(0, white); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     m.count = 0; m.visible = false; m.castShadow = !g; m.receiveShadow = true; m.frustumCulled = false; m.matrixAutoUpdate = false; m.name = 'bitki-' + kind; root.add(m);
     return { mesh: m, ground: g, x: 1e9, z: 1e9, fx: 0, fz: 0, thin: g && kind !== 'cali2', ranges: [{ start: 0, count: 0 }, { start: 0, count: 0 }], ...S };
   });
@@ -188,10 +190,10 @@ export function createNature({ scene, batch, ground, quality = {}, plans = [], k
     if (last >= 0) turn = (turn + last + 1) % n;
   }
   return {
-    counts, update, root, materials: [near, low, far],
+    counts, update, root, materials: [near, bush, low, far],
     /** k: 2 tam, 0 en az. Ot seyrelir, ağaçlar afişe daha yakında döner; geçiş yine yumuşaktır. */
     setDetail(k) {
-      const f = clamp(k / 2, 0, 1); share = lerp(0.45, 1, f); full.tree = R * lerp(0.7, 1, f); full.ground = Rg * lerp(0.75, 1, f); near.userData.uR.value.x = far.userData.uR.value.x = full.tree; low.userData.uR.value.x = full.ground; for (const K of kinds) K.x = 1e9;
+      const f = clamp(k / 2, 0, 1); share = lerp(0.45, 1, f); full.tree = R * lerp(0.7, 1, f); full.ground = Rg * lerp(0.75, 1, f); for (const m of [near, bush, far]) m.userData.uR.value.x = full.tree; low.userData.uR.value.x = full.ground; for (const K of kinds) K.x = 1e9;
     },
   };
 }

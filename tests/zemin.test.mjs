@@ -56,6 +56,8 @@ test('yaprak ve ağaç geçişi: çok örnekli ekranda gerçekten saydamlaşır,
       const cut = f.indexOf('#include <alphatest_fragment>'), at = f.lastIndexOf('vFade'); assert.ok(cut > 0 && (soft ? at > cut : at < cut), `${role}: pay ${soft ? 'sınamadan sonra' : 'sınamadan önce'} uygulanır`);
     }
   }
+  const [tree, bush, tuft] = ['yakin', 'cali', 'yer'].map(r => lodMaterial(null, 40, 9, r, true, 0.05)); assert.equal(bush.customProgramCacheKey(), tree.customProgramCacheKey(), 'çalı ağacın gölgelendiricisini kullanır, yenisi derlenmez');
+  assert.deepEqual([tree, bush, tuft].map(m => m.userData.uR.value.z), [0, 1, 1], 'kameranın dibinde çalı ve ot çekilir, ağaç durur'); assert.equal(code(bush).vertexShader, code(tree).vertexShader);
   assert.ok(THREE.ShaderChunk.map_fragment.includes('vec4 sampledDiffuseColor'), 'yeni three sürümünde dokunun ham alfası hâlâ bu addadır'); assert.ok(THREE.ShaderChunk.alphatest_fragment.includes('ALPHA_TO_COVERAGE'));
 });
 

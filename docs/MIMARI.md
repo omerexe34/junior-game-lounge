@@ -112,7 +112,7 @@ Aynı dünya iki yoldan çizilir; hangisi olacağına `quality.level` karar veri
 - `world/swarm.js`: kitin binlerce küçük eşyası TEK çizim komutudur (köşeler veri dokusundan okunur). Sürü ağı `normal` özniteliğini duyurmak ZORUNDADIR: yoksa three bütün eşyayı düz yüzeyli boyar. `add` aynalanmış matris kabul etmez, aynalı parça ayrı biçim (`_b`) ister.
 
 - Ton eğrisi tektir: `lite-glsl.js` `GRADE` ve `pkOut` telefonda, `glslGrade` masaüstünde (`CustomToneMapping`) aynı eğriyi uygular; güneş ılık, gölge serindir (`environment.js` `TINT`). Dünyaya giren yeni bir malzeme kendi eğrisini uydurmaz, yoksa sürücü ile yol ayrı ışıkta durur.
-- Yaprak kenarı ve yakın/uzak ağaç geçişi: tuval çok örnekliyse (`SHARED.msaa`) `alphaToCoverage`, değilse eşik kesimi. Nokta deseni (dither) KULLANMA: telefonda görünür. Geçişin ortasında iki sürüm de tam durur, biri tamamlanmadan öbürü çekilmez (`nature.js` `lodMaterial`).
+- Yaprak kenarı ve yakın/uzak ağaç geçişi: tuval çok örnekliyse (`SHARED.msaa`) `alphaToCoverage`, değilse eşik kesimi. Nokta deseni (dither) KULLANMA: telefonda görünür. Geçişin ortasında iki sürüm de tam durur, biri tamamlanmadan öbürü çekilmez (`nature.js` `lodMaterial`). Çalı ve ot kameranın üç metre yakınında toprağa çekilir ki takip kamerası çalıya girince sürücü yaprağın arkasında kalmasın.
 
 ## Açılış
 Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve arazi, kasaba, dağ, birleştirme, canlılar, ön ısıtma. Ana iş parçacığı kimseyi beklemez, ağır hesap işçilerde sürer. Dünyayı iki işçi kurar (`world/crew.js`); ikisi de açılışın başında açılır, çünkü tarayıcı işçiyi ancak ana iş parçacığı soluk alınca başlatır:
