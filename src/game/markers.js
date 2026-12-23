@@ -118,7 +118,7 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
 
   /** İki direk arası boyalı bez. x,y,z yol ortası, w yol genişliği. */
   function arch(S, { x, y, z, yaw = 0, w = 4 }, key, { top = 4.05, h = 0.92, poleColor = INK.lime } = {}) {
-    const lx = Math.cos(yaw), lz = -Math.sin(yaw), ph = x * 0.7 + z * 0.4, foot = side => { let d = w / 2 + 0.25; while (d > w * 0.3 && ground.inside(x + lx * side * d, y + 1.4, z + lz * side * d)) d -= 0.25; return d * side; };
+    const lx = Math.cos(yaw), lz = -Math.sin(yaw), ph = x * 0.7 + z * 0.4, foot = side => { let d = w / 2 + 0.25; const bad = () => { const px = x + lx * side * d, pz = z + lz * side * d; return ground.inside(px, y + 1.4, pz) || height(px, pz, y) < y - 1.2; }; while (d > w * 0.3 && bad()) d -= 0.25; return d * side; }; // direk duvarın içine girmez, köprüden aşağıdaki yola inmez
     const a = foot(1), b = foot(-1), W = a - b, Y = y + top;
     for (const s of [a, b]) { const px = x + lx * s, pz = z + lz * s, y0 = Math.max(y - 9, height(px, pz, y)) - 0.15, H = Y + 0.18 - y0, P = []; for (let k = 0; k <= 5; k++) P.push([px, y0 + H * k / 5, pz, (k / 5) ** 1.6 * 0.9]); pole(S, white, P, 0.045, poleColor); }
     const C = art.cells[key]; h = Math.min(h, Math.max(0.5, W * 1.25 / art.aspect)); const tw = Math.min(W - 0.16, h * art.aspect), pad = (W - 0.16 - tw) / 2 / (W - 0.16), eu = (C[2] - C[0]) * 0.006, N = [Math.sin(yaw), Math.cos(yaw)];

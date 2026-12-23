@@ -46,6 +46,10 @@ test('evler yola, merdivene ve birbirine girmez', () => {
     for (const s of STAIRS) for (const p of s._parts) { const r = p.kind === 'fan' ? p.r : 0, cx = Math.abs(p.x - h.x), cz = Math.abs(p.z - h.z), n = Math.abs(Math.sin(p.yaw)), k = Math.abs(Math.cos(p.yaw)), hx = r || k * p.w / 2 + n * p.len / 2, hz = r || n * p.w / 2 + k * p.len / 2; if (cx < h.w / 2 + hx && cz < h.d / 2 + hz) return `${s.id} içinde ev ${h.x},${h.z}`; }
     for (const q of H) if (q !== h && Math.abs(q.x - h.x) < (q.w + h.w) / 2 - 0.01 && Math.abs(q.z - h.z) < (q.d + h.d) / 2 - 0.01) return `iç içe ${h.x},${h.z}`; return null; });
 });
+test('dükkânın önünde müşterinin duracağı yer var: vitrin merdiven duvarına bakmaz', () => {
+  const S = planHouses().filter(h => h.shop); assert.ok(S.length >= 15, 'dükkân ' + S.length);
+  collect(S, h => { const s = Math.sin(h.yaw), c = Math.cos(h.yaw), d = h.d / 2, w = h.w / 2, side = Math.abs(s) > 0.5, out = (side ? w : d) + 1.6; for (const t of [-0.3, 0, 0.3]) { const x = h.x + s * out + (side ? 0 : t * h.w), z = h.z + c * out + (side ? t * h.d : 0), y = ground.height(x, z, h.y + 1.2); if (Math.abs(y - h.y) > 0.6) return `${h.shop.sign} önü ${(y - h.y).toFixed(1)} m (${x.toFixed(1)}, ${z.toFixed(1)})`; } return null; });
+});
 test('dört iniş hattı tepeden limana engelsiz sürülür', () => {
   for (const l of LINES) {
     let y = ground.height(l.pts[0][0], l.pts[0][1], 52); assert.ok(y > 47);

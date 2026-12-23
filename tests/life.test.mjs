@@ -91,3 +91,11 @@ test('bisikletinin üstünde duran oyuncuya gelen kasabalı yerinde saymaz: dola
   }
   P.pos.copy(keep); P.yaw = yaw0; assert.ok(n > 12, `${n} deneme`); assert.ok(worst < 2.4, `en uzun yerinde sayma ${worst.toFixed(1)} sn`);
 });
+test('yan yana iki kişi aynı anda konuşunca balonlar üst üste binmez', async () => {
+  const { createTalk } = await import('../src/world/life-talk.js'), sc = new THREE.Scene(), T = createTalk({ scene: sc, n: 3 }), eye = { x: 0, y: 2, z: 0 };
+  for (const [a, b] of [[{ x: 0, y: 0, z: 8 }, { x: 0.7, y: 0, z: 8.4 }], [{ x: 0, y: 0, z: 14 }, { x: 0.3, y: 0, z: 7 }], [{ x: -2, y: 0, z: 6 }, { x: 6, y: 0, z: 9 }]]) {
+    for (const s of T.slots) { s.t = 0; s.who = null; } T.say('selam', 'teyze', a); for (let i = 0; i < 20; i++) T.update(1 / 60, eye); T.say('selam', 'amca', b); let sprites = [];
+    for (let i = 0; i < 40; i++) { T.update(1 / 60, eye); sprites = T.slots.filter(s => s.t > 0); assert.equal(sprites.length, 2); if (i < 6) continue; const box = q => { const p = q.s.position, d = Math.hypot(p.x, p.z), k = q.s.scale; return { x: Math.atan2(p.x, p.z), w: k.x * q.w / d / 2, lo: (p.y - 2) / d, hi: (p.y - 2 + k.y) / d }; }, [m, n] = sprites.map(box); assert.ok(Math.abs(m.x - n.x) > m.w + n.w - 0.03 || m.lo > n.hi - 0.02 || n.lo > m.hi - 0.02, 'balonlar çakışıyor'); }
+    if (b.x === 6) assert.ok(sprites.every(s => Math.abs(s.lift) < 1e-3), 'uzak duranların balonu yerinde kalır');
+  }
+});

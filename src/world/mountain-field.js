@@ -37,13 +37,13 @@ function build() {
       if (!inside(box[k], x, z)) continue; const T = trails[k], q = T.index.nearest(x, z, near, skip.get(T)); if (!q) continue;
       if (!T.path.closed && (q.s <= 0.01 || q.s >= T.length - 0.01)) { const o = T.path.at(q.s), f = Math.abs((x - o.x) * o.tx + (z - o.z) * o.tz); if (f > 5) continue; }
       const hw = T.half(q.s), p = T.partAt(q.s), dd = Math.max(0, q.d - hw); let ys;
-      if (p.deck) { ys = T.y(q.s) - p.deck.clear; if (dd < 6) y = Math.min(y, ys + dd * 0.9); } else { ys = T.surf(q.s, q.u) - 0.05; hits.push({ dd, ys, road: isRoad(T), T }); }
+      if (p.deck) { ys = T.y(q.s) - p.deck.clear; if (dd < 6) y = Math.min(y, ys + dd * 0.9); } else { ys = T.surf(q.s, q.u) - 0.05; hits.push({ dd, ys, road: isRoad(T), air: p.kind === 'none' }); }
       D[i] = Math.min(D[i], dd);
     }
     // Yakın hat son sözü söyler: kenardan uzaklaştıkça serbest kalan bir yükseklik bandı
     hits.sort((a, b) => b.dd - a.dd);
     for (const h of hits) { const n = clamp(y, h.ys - 0.62 * h.dd, h.ys + 0.8 * h.dd + (h.dd > 0.5 ? 0.1 : 0)); if (Math.abs(n - y) > 0.12) F[i] = 1; y = n; }
-    if (hits.length) { const h = hits[hits.length - 1]; if (h.dd < 0.2) m = h.road ? 3 : 1; else if (h.dd < Math.max(1.6, Math.min(3.8, (h.ys - y) * 0.95 + 0.3) + 0.9) + noise2(x * 0.3, z * 0.3) * 1.8) m = h.road ? 3 : 2; }
+    if (hits.length) { let h = hits[hits.length - 1]; if (h.air) h = hits.find(q => q.road && q.dd < 2.5) || h; /* patikanın üstünden uçtuğu servis yolu çakıl kalır */ if (h.dd < 0.2) m = h.road ? 3 : 1; else if (h.dd < Math.max(1.6, Math.min(3.8, (h.ys - y) * 0.95 + 0.3) + 0.9) + noise2(x * 0.3, z * 0.3) * 1.8) m = h.road ? 3 : 2; }
     if (!m && zn.id === 'mountain' && fbm2(x * 0.03 + 9, z * 0.03, 3) > 0.62) m = 2;
     H[i] = y; M[i] = m;
   }

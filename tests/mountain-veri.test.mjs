@@ -13,3 +13,10 @@ test('hatların üstünde ağaç, direk ya da duvar yok', () => {
 });
 test('ağaçlar avoid alanlarına ve yola girmez', () => { let n = 0; for (const s of ground.solids) if (s.tag === 'agac') { n++; for (const f of plan.avoid) assert.ok(!f(s.x, s.z)); assert.ok(LINES.road.index.nearest(s.x, s.z, near)?.d > 3.25 || !LINES.road.index.nearest(s.x, s.z, near)); } assert.ok(n > 1500, `${n} ağaç`); });
 test('servis yolu trafiği: düğümler yola oturur, ani kırılma yok', () => { const P = w.carPaths[0].points; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 12); } });
+test('servis minibüsü yolun iki ucunda bir otobüs gibi döner: hiçbir yerde 3,5 m\'den dar dönmez, yönü bir düğümde 40 dereceden çok kırılmaz', () => {
+  const P = w.carPaths[0].points; for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length], c = P[(i + 2) % P.length], l1 = Math.hypot(b.x - a.x, b.z - a.z), l2 = Math.hypot(c.x - b.x, c.z - b.z), l3 = Math.hypot(c.x - a.x, c.z - a.z), area = Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)) / 2;
+    assert.ok(l1 > 0.2, `üst üste düğüm ${b.x.toFixed(1)},${b.z.toFixed(1)}`); const r = area > 1e-6 ? l1 * l2 * l3 / (4 * area) : Infinity, k = Math.atan2(c.x - b.x, c.z - b.z) - Math.atan2(b.x - a.x, b.z - a.z), q = Math.abs(Math.atan2(Math.sin(k), Math.cos(k))) * 180 / Math.PI;
+    assert.ok(r > 3.5, `${b.x.toFixed(1)},${b.z.toFixed(1)}: yarıçap ${r.toFixed(2)} m`); assert.ok(q < 40, `${b.x.toFixed(1)},${b.z.toFixed(1)}: ${q.toFixed(0)} derece`);
+  }
+});

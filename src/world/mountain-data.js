@@ -42,8 +42,17 @@ export function mountainData(ground) {
   const deliveries = [{ id: 'dag_t_zirve', name: 'Zirve Çay Ocağı', ...on(-7, -516.4) }, { id: 'dag_t_bag', name: "Nafia'nın Bağı", ...on(FARM.x, FARM.z - 4) }, { id: 'dag_t_degirmen', name: 'Değirmen Tepesi', ...on(MILL.x + 5, MILL.z) }, { id: 'dag_t_ocak', name: 'Ocak Büfe', ...on(169, -58.9) }];
   const simit = [fly(cam, 2), fly(cam, 8), T(cam, 470, 0, 0.9), fly(kaz, 'dam'), fly(kaz, 'yolGap', 2), fly(kaz, 'hip'), fly(sarikiz, 'kokStep'), T(sarikiz, 150, 0, 0.9), fly(P.buyuk, 'devGap2'), fly(P.mega, 0, 3), { x: K.x, y: K.top + 1, z: -71.8 - 2.3 }, { x: 175, y: pitY(-28) + 1.1, z: -29 }, { x: -14, y: 166.18 + 0.9, z: -490 }, on(MILL.x + 3, MILL.z - 7, 0.9), fly(OLIVES.patika, 'terasGap'), on(FARM.x + 1, FARM.z - 1, 0.9)];
   const zones = [{ name: 'Sarıkız Zirvesi', x: 0, z: -506, r: 34 }, { name: 'Çam Ormanı', x: -130, z: -390, r: 105 }, { name: 'Kaz Uçuran', x: 75, z: -350, r: 90 }, { name: 'Parkur Meydanı', x: 0, z: -166, r: 28 }, { name: 'Taş Ocağı Bike Park', x: 224, z: -48, r: 78 }, { name: 'Zeytinlik', x: -225, z: 20, r: 78 }, { name: 'Değirmen Tepesi', x: MILL.x, z: MILL.z, r: 26 }];
-  // Servis yolu: sağdan gidiş, zirvede ve kapıda dönüş
-  const loop = [], n = Math.round((road.length - 26) / 9); for (let i = 0; i <= n; i++) loop.push(T(road, 12 + (road.length - 26) * i / n, -1.45)); for (let i = n; i >= 0; i--) loop.push(T(road, 12 + (road.length - 26) * i / n, 1.45));
+  // Servis yolu: sağdan gidiş; zirvede ve kapının dışında araç önce sağa açılır, geniş bir halkayla geri döner
+  const LANE = 1.45, TURN = 4.5, WIDE = 1, OPEN = 10.5, loop = [], n = Math.round((road.length - 21) / 4.5), lane = i => 6.5 + (road.length - 21) * i / n, ease = t => t * t * (3 - 2 * t);
+  /** Halkanın ortası (cx, cz), geliş yönü (hx, hz); geliş şeridi o yönün sağındadır. */
+  const turn = (cx, cz, hx, hz) => {
+    const top = ground.height(cx, cz) + 1.5, put = (ahead, right) => { const x = cx + hx * ahead - hz * right, z = cz + hz * ahead + hx * right; loop.push({ x, y: ground.height(x, z, top), z }); };
+    for (let k = 1; k < 7; k++) put(OPEN * (k / 7 - 1), LANE + (TURN + WIDE - LANE) * ease(k / 7));
+    for (let k = 0; k <= 9; k++) put(TURN * Math.sin(k * Math.PI / 9), WIDE + TURN * Math.cos(k * Math.PI / 9));
+    for (let k = 6; k > 0; k--) put(OPEN * (k / 7 - 1), -LANE - (TURN - WIDE - LANE) * ease(k / 7));
+  };
+  for (let i = 0; i <= n; i++) loop.push(T(road, lane(i), -LANE)); turn(26, -508.96, -1, 0);
+  for (let i = n; i >= 0; i--) loop.push(T(road, lane(i), LANE)); turn(0, -131, 0, 1);
   const at = (x, z, yaw) => ({ ...on(x, z), yaw });
   return {
     places: { summit: { ...at(15, -513, -Math.PI / 2), name: 'Sarıkız Zirvesi' }, park: { ...at(spot.x, spot.z, spot.yaw), name: 'Taş Ocağı Bike Park' } }, transfers, races, scoreZones, deliveries, simit, zones, walkPaths: [], carPaths: [{ closed: true, points: loop }],

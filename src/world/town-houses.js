@@ -40,7 +40,7 @@ export function blocked(x, z, r = 0.5, { plazas = true, houses = null, lane = 0 
   if (houses) for (const h of houses) if (Math.abs(x - h.x) < h.w / 2 + r && Math.abs(z - h.z) < h.d / 2 + r) return 'ev';
   return null;
 }
-const PLAZA_IDS = new Set(PLAZAS.map(p => p.id));
+const PLAZA_IDS = new Set(PLAZAS.map(p => p.id)), STAIR_IDS = new Set(STAIRS.map(s => s.id));
 const houseFits = (x, z, w, d, front) => {
   for (let a = -w / 2; a <= w / 2 + 1e-6; a += w / Math.ceil(w / 1.5)) for (let b = -d / 2; b <= d / 2 + 1e-6; b += d / Math.ceil(d / 1.5)) if (blocked(x + a, z + b, 0.4)) return false;
   for (let a = -w / 2; a <= w / 2; a += 1.5) if (blocked(x + a, z + front * (d / 2 + 1), 0.1)) return false; // tente ve balkon payı
@@ -49,6 +49,9 @@ const houseFits = (x, z, w, d, front) => {
 /** Yan yana evler bitişir; hat boyu evlerin yanında geçilebilir aralık kalır. */
 const overlaps = (list, x, z, w, d, m = 0.05) => list.some(h => Math.abs(h.x - x) < (h.w + w) / 2 + (h.side ? 1.7 : m) && Math.abs(h.z - z) < (h.d + d) / 2 + m + 1.2 * (Math.abs(h.x - x) < (h.w + w) / 2 - 0.5));
 const SHOPS = ['BAKKAL HÜSEYİN', 'MANAV', 'BERBER', 'KASAP', 'AKTAR', 'ZEYTİNCİ', 'KAHVECİ', 'NALBUR', 'TUHAFİYE', 'PASTANE', 'ECZANE', 'KİTABEVİ', 'BALIK EKMEK', 'LOKANTA', 'PEYNİRCİ', 'BAHARATÇI', 'SAATÇİ', 'AYAKKABI TAMİRİ', 'EMLAK', 'DONDURMACI', 'ÇİÇEKÇİ', 'MEYHANE'];
+
+/** Evin önü merdiven duvarına mı bakıyor? Oraya dükkân olmaz: girecek yer kalmaz, tente duvara girer. e: cephenin baktığı yön (x). */
+const atStair = (x, z, w, d, e) => rects.some(q => STAIR_IDS.has(q.tag) && [-0.3, 0, 0.3].some(t => { const a = x + e * (w / 2 + 1.6), b = z + t * d; return a > q.x0 && a < q.x1 && b > q.z0 && b < q.z1; }));
 
 /** Kasabanın kenarlarına doğru evler seyrelir, bahçeler başlar. */
 const rim = x => (x < -108 || x > 92 ? 0.93 : x < -72 || x > 62 ? 0.62 : 0.4);
@@ -81,7 +84,8 @@ export function planHouses() {
       const w = R.range(6.6, 8), d = R.range(7, 9.4), t = s / len, x = ax + (bx - ax) * t + e * (l.w + 1.35 + w / 2 + Math.abs(bx - ax) / len * d / 2), z = az + (bz - az) * t; let k = 0; for (let q = 7; q > 0; q--) if (z < edgeZ(q, x)) { k = q; break; }
       if (Math.abs(x) > 100 || z < -97 || (k < 7 && z - d / 2 < Math.max(edgeZ(k + 1, x - w / 2), edgeZ(k + 1, x + w / 2)) + (rampAt(k, x, w) ? 8.4 : 0.35)) || (k && z + d / 2 > Math.min(edgeZ(k, x - w / 2), edgeZ(k, x + w / 2)) - 2.6)) continue;
       if (!houseFits(x, z, w, d, 1) || overlaps(list, x, z, w + 3.4, d + 0.6, 0)) continue;
-      const fl = R.pick([1, 2, 2]); list.push({ x, z, w, d, side: true, yaw: -e * Math.PI / 2, k, y: LEVEL[k], floors: fl, seed: seed++, roof: R.chance(0.8) ? 'gable' : 'hip', ridge: R.chance(0.6) ? 'x' : 'z', wall: R.chance(0.35) ? 'stoneWall' : 'plaster', ...(R.chance(k < 4 ? 0.45 : 0.12) ? { shop: { sign: SHOPS[shop++ % SHOPS.length] } } : {}) }); s += d + 1.5;
+      const fl = R.pick([1, 2, 2]), h = { x, z, w, d, side: true, yaw: -e * Math.PI / 2, k, y: LEVEL[k], floors: fl, seed: seed++, roof: R.chance(0.8) ? 'gable' : 'hip', ridge: R.chance(0.6) ? 'x' : 'z', wall: R.chance(0.35) ? 'stoneWall' : 'plaster' };
+      if (R.chance(k < 4 ? 0.45 : 0.12)) { const sign = SHOPS[shop++ % SHOPS.length]; if (!atStair(x, z, w, d, -e)) h.shop = { sign }; } list.push(h); s += d + 1.5;
     }
   }
   // 7: Yukarı Mahalle, yamaca sırtını veren sıra ve batı sokağı

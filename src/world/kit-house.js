@@ -113,14 +113,14 @@ function doorUnit(S, K, s, o, o2) {
     for (const x of [a + 0.1, b - 0.1]) { S.beam(x, yb - 0.6, 0.03, x, yb - 0.1, pr - 0.15, 0.07); S.box(x - 0.04, x + 0.04, yb - 0.72, yb - 0.07, 0, 0.07, 'kt'); }
     K.profile(c, pr / 2, b - a, pr, yb - 0.07, [yt, yb], 'tile', o2.yaw, o2.half);
   } else if (p === 'korniş') { S.box(x0 - 0.3, x1 + 0.3, T, T + 0.1, 0, 0.2, 'k'); for (const x of [x0 - 0.2, x1 + 0.08]) S.box(x, x + 0.12, T - 0.22, T, 0, 0.14, 'k'); }
-  K.sign({ matrix: S.frame(x1 + 0.42, y0 + 1.75, 0.02), w: 0.24, h: 0.24, style: 'number', text: String(1 + Math.floor(s.r() * 98)), depth: 0.02 });
+  const no = String(1 + Math.floor(s.r() * 98)); K.sign(p === 'ucgen' ? { matrix: S.frame(x1 + 0.25, y0 + 1.75, 0.092), w: 0.19, h: 0.19, style: 'number', text: no, depth: 0.012 } : { matrix: S.frame(Math.min(x1 + 0.42, o2.W / 2 - 0.16), y0 + 1.75, s.quoins && x1 + 0.54 > o2.W / 2 - 0.5 ? 0.037 : 0.02), w: 0.24, h: 0.24, style: 'number', text: no, depth: 0.02 }); // alınlıklı kapıda yan sütuna, köşeye denk gelirse köşe taşının üstüne çakılır
   if (r.chance(0.7)) K.detail('duvarLambasi', S.frame(x0 - 0.42, y0 + 2.2, 0), '#ffffff');
 }
 
-/** Ferforje balkon. yf döşeme üstü. */
-function balcony(S, K, s, c, w, yf, o2) {
+/** Ferforje balkon. yf döşeme üstü. low: altında dükkân tabelası var, konsolsuz. */
+function balcony(S, K, s, c, w, yf, o2, low) {
   const dp = 0.95; S.at().use('plaster').brush(s.trim).grad(0.9, 1); S.box(c - w / 2, c + w / 2, yf - 0.13, yf, 0, dp, 'k');
-  for (const x of [c - w / 2 + 0.2, c + w / 2 - 0.36]) S.at(x, 0, 0, 0).use('plaster').faces([ // taş konsol
+  if (!low) for (const x of [c - w / 2 + 0.2, c + w / 2 - 0.36]) S.at(x, 0, 0, 0).use('plaster').faces([ // taş konsol
     [[0, yf - 0.6, 0.02], [0.16, yf - 0.6, 0.02], [0.16, yf - 0.42, 0.22], [0, yf - 0.42, 0.22]], [[0, yf - 0.42, 0.22], [0.16, yf - 0.42, 0.22], [0.16, yf - 0.13, dp - 0.25], [0, yf - 0.13, dp - 0.25]],
     [[0, yf - 0.6, 0.02], [0, yf - 0.42, 0.22], [0, yf - 0.13, dp - 0.25], [0, yf - 0.13, 0]], [[0.16, yf - 0.6, 0.02], [0.16, yf - 0.13, 0], [0.16, yf - 0.13, dp - 0.25], [0.16, yf - 0.42, 0.22]]], 0.1);
   const a = c - w / 2 + 0.04, b = c + w / 2 - 0.04, z = dp - 0.04, h = 0.95; S.at().use('fx').brush(s.ironColor, { gloss: 0.5 });
@@ -146,8 +146,8 @@ function cumba(S, K, s, c, w, y0, y1, o2, low) {
   K.solid(c, pr / 2, w, pr, yb, yt - 0.08, 'wood', o2.yaw, o2.half); K.profile(c, (pr + e) / 2, w + 2 * e, pr + e, yt - 0.08, [y1 - 0.14, yt], 'tile', o2.yaw, o2.half);
 }
 
-/** Dükkân cephesi: vitrin, camlı kapı, tabela, çizgili tente. */
-function shopFront(S, K, s, W, y, o, o2) {
+/** Dükkân cephesi: vitrin, camlı kapı, tabela, çizgili tente. over: üstünde balkon ya da cumba var, tabela onun altına sığar. */
+function shopFront(S, K, s, W, y, o, o2, over) {
   const r = s.r, m = 0.45, H = 2.35, dw = 1.0, doorLeft = r.chance(0.5), a = -W / 2 + m, b = W / 2 - m, dx0 = doorLeft ? a : b - dw, door = { x0: dx0, x1: dx0 + dw, y0: y, y1: y + H }, vit = doorLeft ? { x0: a + dw + 0.2, x1: b, y0: y + 0.5, y1: y + H } : { x0: a, x1: b - dw - 0.2, y0: y + 0.5, y1: y + H };
   const ops = doorLeft ? [door, vit] : [vit, door], shop = typeof o.shop === 'object' ? o.shop : { sign: String(o.shop) }, frame = shop.color || s.door;
   S.use(s.wall + (o2.lite ? '@hep' : '')).brush(s.color); wallStrip(S, -W / 2, W / 2, y, y + FLOOR_H, ops, 0.84, 1); S.use('plaster').brush(s.color); reveal(S, door, 0.3, 0, 0.03);
@@ -161,8 +161,8 @@ function shopFront(S, K, s, W, y, o, o2) {
   // Camlı kapı
   const z = -0.28; S.use('fx').brush('#5e7a86', { gloss: 0.9, glow: 0.3 }).grad(0.45, 1).rect(door.x0, door.x1, y, door.y1, z); S.brush(frame, { gloss: 0.45 }).grad(0.85, 1); S.box(door.x0, door.x0 + 0.1, y, door.y1, z, z + 0.06, 'krtb').box(door.x1 - 0.1, door.x1, y, door.y1, z, z + 0.06, 'kltb').box(door.x0 + 0.1, door.x1 - 0.1, y, y + 0.5, z, z + 0.05, 'klrb').box(door.x0 + 0.1, door.x1 - 0.1, y + 2.04, y + 2.12, z, z + 0.06, 'klr'); S.brush('#d3a33c', { gloss: 0.95 }).box(door.x0 + 0.14, door.x0 + 0.18, y + 0.8, y + 1.2, z + 0.05, z + 0.1, 'k');
   // Tabela
-  const sw = Math.min(W - 0.5, 4.2), sh = Math.min(0.56, sw * 0.23); S.brush(shop.signColor || frame, { gloss: 0.4 }).grad().box(-sw / 2 - 0.05, sw / 2 + 0.05, y + 2.66 - sh / 2 - 0.05, y + 2.66 + sh / 2 + 0.05, 0, 0.12, 'k'); // saçak silmesinin 2 cm önünde
-  if (shop.sign) K.sign({ matrix: S.frame(0, y + 2.66, 0.13), w: sw, h: sh, style: 'shop', text: shop.sign, sub: shop.sub || '', bg: shop.signColor || frame, fg: shop.signFg, depth: 0.012 });
+  const sw = Math.min(W - 0.5, 4.2), sh = Math.min(over ? 0.42 : 0.56, sw * 0.23), sy = y + (over ? 2.59 : 2.66); S.brush(shop.signColor || frame, { gloss: 0.4 }).grad().box(-sw / 2 - 0.05, sw / 2 + 0.05, sy - sh / 2 - 0.05, sy + sh / 2 + 0.05, 0, 0.12, 'k'); // saçak silmesinin 2 cm önünde
+  if (shop.sign) K.sign({ matrix: S.frame(0, sy, 0.13), w: sw, h: sh, style: 'shop', text: shop.sign, sub: shop.sub || '', bg: shop.signColor || frame, fg: shop.signFg, depth: 0.012 });
   if (shop.awning !== false && shop.awning !== null) K.awning(S.frame(0, y + 2.36, 0), W - 0.5, 1.25, typeof shop.awning === 'string' ? shop.awning : r.pick(['#c8502b', '#1747a6', '#2f6350', '#7c2f34', '#e0a526']), 0.3);
 }
 
@@ -214,11 +214,11 @@ export function buildHouse(o, K) {
   const wantBal = o.balcony ?? (floors > 1 && s.kind !== 'cumba' && r.chance(0.5)), wantCum = floors > 1 && !wantBal && o.cumba !== false && (o.cumba || s.kind === 'cumba');
   const sides = [['front', 0, w, d / 2], ['back', Math.PI, w, d / 2], ['left', Math.PI / 2, d, w / 2], ['right', -Math.PI / 2, d, w / 2]];
   for (const [name, a, W, half] of sides) S.within(Math.sin(a) * half, 0, Math.cos(a) * half, a, () => {
-    const front = name === 'front', blind = plain.includes(name), n = Math.max(1, Math.floor((W - 0.3) / (front ? 2.2 : 2.7))), sp = W / n, o2 = { yaw: a, half, lite }, u = i => -W / 2 + (i + 0.5) * sp, dw = Math.min(s.kind === 'rum' ? 1.3 : 1.12, W - 0.9);
+    const front = name === 'front', blind = plain.includes(name), n = Math.max(1, Math.floor((W - 0.3) / (front ? 2.2 : 2.7))), sp = W / n, o2 = { yaw: a, half, lite, W }, u = i => -W / 2 + (i + 0.5) * sp, dw = Math.min(s.kind === 'rum' ? 1.3 : 1.12, W - 0.9);
     const dc = n > 2 ? (s.kind === 'rum' ? n >> 1 : r.int(0, n - 1)) : r.int(0, n - 1), bc = wantBal && front ? (n > 2 ? r.int(0, n - 1) : r.int(0, n - 1)) : -1, cw = wantCum && front ? Math.min(W - 0.9, n > 2 ? sp * 2 - 0.5 : Math.max(2.3, sp)) : 0, cc = cw ? (n > 2 ? clamp(u(dc), -W / 2 + cw / 2 + 0.3, W / 2 - cw / 2 - 0.3) : 0) : 0;
     for (let f = 0; f < floors; f++) {
       const y0 = f * FLOOR_H, y1 = f === floors - 1 ? wt : y0 + FLOOR_H, kb = f ? 0.97 : 0.8, kt = f === floors - 1 ? 0.88 : 1;
-      if (f === 0 && front && shop) { shopFront(S, K, s, W, 0, o, o2); continue; }
+      if (f === 0 && front && shop) { shopFront(S, K, s, W, 0, o, o2, floors > 1 && (bc >= 0 || cw > 0)); continue; }
       const ops = [], cum = cw && f === 1;
       if (!blind) for (let i = 0; i < n; i++) {
         const c = u(i), hw = s.winW / 2; if (cum && c + hw + 0.2 > cc - cw / 2 && c - hw - 0.2 < cc + cw / 2) continue;
@@ -231,7 +231,7 @@ export function buildHouse(o, K) {
       if (iki) S.use(s.wall + '@uzak').within(0, 0, -D - 0.02, 0, () => wallStrip(S, -W / 2, W / 2, f === 1 && front && shop ? y0 - 0.3 : y0, f === floors - 1 && roof !== 'flat' ? y1 + 0.1 : y1, ops.filter(p => p.type === 'kapi'), kb, kt));
       for (const p of ops) {
         const c = (p.x0 + p.x1) / 2; if (p.type === 'kapi') doorUnit(S, K, s, p, o2);
-        else if (p.type === 'balkon') { S.use(s.wall).brush(s.color); reveal(S, p, D); surround(S, s, p, 0, false); glazing(S, s, p, { cols: 2, bars: 2 }); const lw = 0.5, bw = Math.min(sp - 0.1, 2.4), cx = clamp(c, -W / 2 + bw / 2, W / 2 - bw / 2); if (s.shutters) for (const q of [-1, 1]) leaf(S, K, s, q < 0 ? p.x0 - 0.09 : p.x1 + 0.09, p.y0 + 0.02, p.y1, q, lw, r.range(0.1, 0.5), 0.055); balcony(S, K, s, cx, bw, y0, o2); }
+        else if (p.type === 'balkon') { S.use(s.wall).brush(s.color); reveal(S, p, D); surround(S, s, p, 0, false); glazing(S, s, p, { cols: 2, bars: 2 }); const lw = 0.5, bw = Math.min(sp - 0.1, 2.4), cx = clamp(c, -W / 2 + bw / 2, W / 2 - bw / 2); if (s.shutters) for (const q of [-1, 1]) leaf(S, K, s, q < 0 ? p.x0 - 0.09 : p.x1 + 0.09, p.y0 + 0.02, p.y1, q, lw, r.range(0.1, 0.5), 0.055); balcony(S, K, s, cx, bw, y0, o2, f === 1 && !!shop); }
         else windowUnit(S, K, s, p, { rich: front && f < 2, room: sp, ground: f === 0, edge: W / 2 - Math.abs(c) });
       }
       if (cum) { cumba(S, K, s, cc, cw, y0, y0 + FLOOR_H, o2, !!shop); }
