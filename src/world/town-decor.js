@@ -3,6 +3,7 @@ import { rng } from '../core/math.js';
 import { LEVEL, X0, X1, QUAY, STAIRS, ROAD, cliffs, edgeZ, roadDist } from './town-plan.js';
 import { TRANSFERS } from './town-data.js';
 import { blocked, planGardens } from './town-houses.js';
+import { SACAK } from './town-masonry.js';
 /**
  * Sokağın canı: bahçeler, liman, meydanlar, lamba, saksı, begonvil, tabela, park etmiş araçlar.
  * Her şey blocked() süzgecinden geçer; iniş hattı, yol ve transfer koridoruna hiçbir eşya konmaz.
@@ -31,9 +32,9 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
       if (gy - y0 > 0.4) continue; take(g.x, g.z, 0);
       if (g.kind === 'avlu') { courtyard(g, g0, r); continue; }
       ground.addBox({ x: g.x, z: g.z, w: g.w - 2 * t, d: g.d - 2 * t, y0: y0 - 0.4, y1: soil, mat: 'grass' }); batch.box({ x: g.x, z: g.z, w: g.w - 2 * t, d: g.d - 2 * t, y0, y1: soil, mat: false, top: g.kind === 'bostan' ? 'dirt' : 'grass', topColor: '#e8f0cc' });
-      const color = r.pick(['#fff4e2', '#f4e4c8', '#ffffff']), mat = r.chance(0.35) ? 'plaster' : 'stoneWall', o = { mat, color, t };
+      const color = r.pick(['#fff4e2', '#f4e4c8', '#ffffff']), mat = r.chance(0.35) ? 'plaster' : 'stoneWall', o = { mat, color, t, uc: [SACAK, SACAK] }, ic = { ...o, uc: [-SACAK, -SACAK], alin: [false, false] }; // yan duvarlar ön ve arka duvarın harpuştasına dayanır
       M.flatWall(g.x - g.w / 2, g.z - g.d / 2 + t / 2, g.x + g.w / 2, g.z - g.d / 2 + t / 2, y0 - 0.3, rim, o); M.flatWall(g.x - g.w / 2, g.z + g.d / 2 - t / 2, g.x + g.w / 2, g.z + g.d / 2 - t / 2, y0 - 0.3, rim, o);
-      M.flatWall(g.x - g.w / 2 + t / 2, g.z - g.d / 2 + t, g.x - g.w / 2 + t / 2, g.z + g.d / 2 - t, y0 - 0.3, rim, o); M.flatWall(g.x + g.w / 2 - t / 2, g.z - g.d / 2 + t, g.x + g.w / 2 - t / 2, g.z + g.d / 2 - t, y0 - 0.3, rim, o);
+      M.flatWall(g.x - g.w / 2 + t / 2, g.z - g.d / 2 + t, g.x - g.w / 2 + t / 2, g.z + g.d / 2 - t, y0 - 0.3, rim, ic); M.flatWall(g.x + g.w / 2 - t / 2, g.z - g.d / 2 + t, g.x + g.w / 2 - t / 2, g.z + g.d / 2 - t, y0 - 0.3, rim, ic);
       const [kind, gap, sc] = TREE[g.kind], nx = Math.max(1, Math.floor((g.w - 1) / gap)), nz = Math.max(1, Math.floor((g.d - 0.8) / gap));
       for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (r.chance((nx * nz > 4 ? 0.3 : 0.6) + 0.25 * lush)) kit.tree({ kind, x: g.x - g.w / 2 + (i + 0.5) * g.w / nx + r.range(-0.3, 0.3), y: soil, z: g.z - g.d / 2 + (j + 0.5) * g.d / nz + r.range(-0.2, 0.2), yaw: r() * 6.28, scale: sc * r.range(0.88, 1.12), seed: g.seed + i * 7 + j });
       if (r.chance(0.5 * lush)) for (let i = 0; i < Math.min(3, g.w / 3); i++) { const px = g.x - g.w / 2 + 0.8 + r() * (g.w - 1.6), pz = g.z + (g.d / 2 - 0.75) * (r.chance(0.6) ? 1 : -1); kit.tree({ kind: r.pick(['lavender', 'bush', 'lavender', 'oleander']), x: px, y: soil, z: pz, yaw: r() * 6, scale: r.range(0.5, 0.75), seed: i }); }
@@ -44,7 +45,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     const t = 0.28, h = gy + 2.05, a = g.w / 2 - t / 2, b = g.d / 2 - t / 2, stone = r.chance(0.4), o = { t, mat: stone ? 'stoneWall' : 'plaster', color: stone ? '#fff4e2' : r.pick(['#fbf7ee', '#fbf7ee', '#f3e2bd', '#eccbb8', '#d3dfde']), cap: false }, gx = Math.round(g.x + r.range(-0.2, 0.2) * g.w), trim = r.pick(['#1747a6', '#2f6350', '#8f4038', '#2d6ea6']);
     const wall = (x0, z0, x1, z1) => {
       M.flatWall(x0, z0, x1, z1, gy - 0.5, h, o); const L = Math.hypot(x1 - x0, z1 - z0), P = M.frame((x0 + x1) / 2, (z0 + z1) / 2, Math.atan2(x1 - x0, z1 - z0)), e = 0.26, q = L / 2 + 0.02;
-      batch.quad(P(e, h, q), P(e, h, -q), P(0, h + 0.17, -q), P(0, h + 0.17, q), 'roofTile', '#fff'); batch.quad(P(-e, h, -q), P(-e, h, q), P(0, h + 0.17, q), P(0, h + 0.17, -q), 'roofTile', '#fff'); batch.quad(P(-e, h, -q), P(e, h, -q), P(e, h, q), P(-e, h, q), 'plaster', '#cbb391');
+      batch.quad(P(e, h, q), P(e, h, -q), P(0, h + 0.17, -q), P(0, h + 0.17, q), 'roofTile', '#fff'); batch.quad(P(-e, h, -q), P(-e, h, q), P(0, h + 0.17, q), P(0, h + 0.17, -q), 'roofTile', '#fff'); const alt = [P(-e, h, -q), P(e, h, -q), P(e, h, q), P(-e, h, q)]; batch.quad(...alt, 'plaster', '#cbb391', alt.flatMap(p => [p[0], p[2]])); // doku dünya ekseninde: köşede üst üste gelen iki saçak altı aynı görünür
       for (const s of [1, -1]) batch.quad(P(-e * s, h, s * q), P(e * s, h, s * q), P(0, h + 0.17, s * q), P(0, h + 0.17, s * q - s * 0.001), 'plaster', '#e6d5b4');
     };
     wall(g.x - a, g.z - b - t / 2, g.x - a, g.z + b + t / 2); wall(g.x + a, g.z - b - t / 2, g.x + a, g.z + b + t / 2);
@@ -65,7 +66,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   function gangway(x, z0, z1, ya, yb, w = 1.6) { ground.addProfile({ x, z: (z0 + z1) / 2, w, d: z1 - z0, y0: Math.min(ya, yb) - 0.12, ys: [ya, yb], mat: 'wood' }); const a = w / 2; batch.quad([x - a, yb, z1], [x + a, yb, z1], [x + a, ya, z0], [x - a, ya, z0], 'plank', '#fff'); batch.quad([x - a, ya - 0.1, z0], [x + a, ya - 0.1, z0], [x + a, yb - 0.1, z1], [x - a, yb - 0.1, z1], 'wood'); for (const s of [1, -1]) { const p = [x + s * a, ya - 0.1, s > 0 ? z1 : z0], q = [x + s * a, ya - 0.1, s > 0 ? z0 : z1]; const top = z => (z === z0 ? ya : yb); batch.quad([p[0], top(p[2]) - 0.1, p[2]], [q[0], top(q[2]) - 0.1, q[2]], [q[0], top(q[2]), q[2]], [p[0], top(p[2]), p[2]], 'wood'); } }
   function harbour() {
     // Rıhtım taşı ve babalar
-    batch.box({ x: (X1 - 58) / 2, z: QUAY - 0.45, w: X1 + 58, d: 0.9, y0: 2.3, y1: 2.635, mat: false, top: 'marble', topColor: '#efe4cf' });
+    batch.box({ x: (X1 - 58) / 2, z: QUAY - 0.45, w: X1 + 58, d: 0.9, y0: 2.3, y1: 2.628, mat: false, top: 'marble', topColor: '#efe4cf' });
     for (let x = -52; x < 112; x += 8) if (![[6, 12], [42, 50]].some(([a, b]) => x > a - 1 && x < b + 1) && Math.abs(x - 36) > 2 && Math.abs(x + 36) > 2) kit.bollard({ x, y: 2.6, z: QUAY - 0.9 });
     // İskele, duba ve aralarındaki kalas
     deck(8, 179.5, 5, 7, 2.6); for (const [px, pz] of [[5.7, 178], [10.3, 178], [5.7, 182.7], [10.3, 182.7]]) pile(px, pz, 3.3);
@@ -209,7 +210,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   /** Kalkış dudağının gerisine boyanmış sarı oklar: "buradan at". */
   function marks() {
     for (const t of TRANSFERS) {
-      const w = t.yaw || 0, s = Math.sin(w), c = Math.cos(w), P = (lx, lz) => { const x = t.at[0] + lx * c + lz * s, z = t.at[1] - lx * s + lz * c; return [x, ground.height(x, z, t.y + 0.3) + 0.035, z]; }, d0 = t.kicker ? t.kicker.d + 0.7 : 0.7, m = t.yaw ? 1 : 3;
+      const w = t.yaw || 0, s = Math.sin(w), c = Math.cos(w), P = (lx, lz) => { const x = t.at[0] + lx * c + lz * s, z = t.at[1] - lx * s + lz * c; return [x, ground.height(x, z, t.y + 0.3) + 0.048, z]; }, d0 = t.kicker ? t.kicker.d + 0.7 : 0.7, m = t.yaw ? 1 : 3;
       for (let i = 0; i < m; i++) { const z = -d0 - i * 1.3, a = 0.8, b = 0.22; batch.quad(P(0, z), P(a, z - 0.6), P(a, z - 0.6 - b), P(0, z - b), 'paint', '#ffc629'); batch.quad(P(-a, z - 0.6), P(0, z), P(0, z - b), P(-a, z - 0.6 - b), 'paint', '#ffc629'); }
     }
   }

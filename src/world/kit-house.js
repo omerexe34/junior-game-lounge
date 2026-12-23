@@ -51,7 +51,7 @@ function surround(S, s, o, rise, sill = true, rich = true) {
   if (!rich) { S.box(x0 - 0.16, x1 + 0.16, y0 - 0.09, y0, 0, 0.09, 'klr'); if (st === 'none') return; if (st === 'band') S.brush(s.bandColor || s.trim); S.rect(x0 - 0.12, x0, y0, y1 + 0.13, 0.03).rect(x1, x1 + 0.12, y0, y1 + 0.13, 0.03).rect(x0, x1, y1, y1 + 0.13, 0.03); return; }
   if (sill) S.box(x0 - 0.18, x1 + 0.18, y0 - 0.09, y0, 0, 0.12, 'k');
   if (st === 'none') return;
-  if (st === 'band') { S.brush(s.bandColor || s.trim); S.box(x0 - 0.1, x0, y0, y1 + 0.1, 0, 0.02, 'kbt'); S.box(x1, x1 + 0.1, y0, y1 + 0.1, 0, 0.02, 'kbt'); S.box(x0, x1, y1, y1 + 0.1, 0, 0.02, 'klr'); return; }
+  if (st === 'band') { const p = 0.032; S.brush(s.bandColor || s.trim); S.box(x0 - 0.1, x0, y0, y1 + 0.1, 0, p, 'kbt'); S.box(x1, x1 + 0.1, y0, y1 + 0.1, 0, p, 'kbt'); S.box(x0, x1, y1, y1 + 0.1, 0, p, 'klr'); return; } // subasmanın 1 cm önünde
   const w = 0.13, p = 0.045, ys = y1 - rise; S.box(x0 - w, x0, y0, ys, 0, p, 'kbt').box(x1, x1 + w, y0, ys, 0, p, 'kbt');
   if (rise) { // kemer taşları: her taş hafif farklı ton
     const A = archPts(o, rise), B = archPts(o, rise, w + 0.03); for (let i = 0; i < A.length - 1; i++) { const a = A[i], b = A[i + 1], c = B[i + 1], d = B[i], k = i % 2 ? 0.93 : 1.04; S.quad([...a, p], [...b, p], [...c, p], [...d, p], null, k); S.quad([...d, p], [...c, p], [...c, 0], [...d, 0], null, k); S.quad([...a, 0], [...b, 0], [...b, p], [...a, p], null, 0.7); }
@@ -161,8 +161,8 @@ function shopFront(S, K, s, W, y, o, o2) {
   // Camlı kapı
   const z = -0.28; S.use('fx').brush('#5e7a86', { gloss: 0.9, glow: 0.3 }).grad(0.45, 1).rect(door.x0, door.x1, y, door.y1, z); S.brush(frame, { gloss: 0.45 }).grad(0.85, 1); S.box(door.x0, door.x0 + 0.1, y, door.y1, z, z + 0.06, 'krtb').box(door.x1 - 0.1, door.x1, y, door.y1, z, z + 0.06, 'kltb').box(door.x0 + 0.1, door.x1 - 0.1, y, y + 0.5, z, z + 0.05, 'klrb').box(door.x0 + 0.1, door.x1 - 0.1, y + 2.04, y + 2.12, z, z + 0.06, 'klr'); S.brush('#d3a33c', { gloss: 0.95 }).box(door.x0 + 0.14, door.x0 + 0.18, y + 0.8, y + 1.2, z + 0.05, z + 0.1, 'k');
   // Tabela
-  const sw = Math.min(W - 0.5, 4.2), sh = Math.min(0.56, sw * 0.23); S.brush(shop.signColor || frame, { gloss: 0.4 }).grad().box(-sw / 2 - 0.05, sw / 2 + 0.05, y + 2.66 - sh / 2 - 0.05, y + 2.66 + sh / 2 + 0.05, 0, 0.09, 'k');
-  if (shop.sign) K.sign({ matrix: S.frame(0, y + 2.66, 0.1), w: sw, h: sh, style: 'shop', text: shop.sign, sub: shop.sub || '', bg: shop.signColor || frame, fg: shop.signFg, depth: 0.012 });
+  const sw = Math.min(W - 0.5, 4.2), sh = Math.min(0.56, sw * 0.23); S.brush(shop.signColor || frame, { gloss: 0.4 }).grad().box(-sw / 2 - 0.05, sw / 2 + 0.05, y + 2.66 - sh / 2 - 0.05, y + 2.66 + sh / 2 + 0.05, 0, 0.12, 'k'); // saçak silmesinin 2 cm önünde
+  if (shop.sign) K.sign({ matrix: S.frame(0, y + 2.66, 0.13), w: sw, h: sh, style: 'shop', text: shop.sign, sub: shop.sub || '', bg: shop.signColor || frame, fg: shop.signFg, depth: 0.012 });
   if (shop.awning !== false && shop.awning !== null) K.awning(S.frame(0, y + 2.36, 0), W - 0.5, 1.25, typeof shop.awning === 'string' ? shop.awning : r.pick(['#c8502b', '#1747a6', '#2f6350', '#7c2f34', '#e0a526']), 0.3);
 }
 
@@ -172,14 +172,14 @@ function quoins(S, s, W, y0, y1, both = true) {
 }
 
 /** Beşik çatı; yerel z boyunca saçak-mahya-saçak. len mahya boyu, span saçaktan saçağa. */
-function gableRoof(S, s, len, span, wallLen, wallSpan, y, K) {
+function gableRoof(S, s, len, span, wallLen, wallSpan, y, K, yw = y - ROOF.t) {
   const { t, slope } = ROOF, U0 = -0.042, U1 = Math.max(1, Math.round(len / 3)) * 3 - 0.042, hs = span / 2, hw = wallSpan / 2, L = len / 2, wl = wallLen / 2, R = y + slope * hs, top = z => R - slope * Math.abs(z), sl = Math.hypot(hs, slope * hs);
   S.at().use('roofTile').brush(s.roofTint); S.quad([-L, y, hs], [L, y, hs], [L, R, 0], [-L, R, 0], [U0, 0, U1, 0, U1, sl, U0, sl], 0.92, 0.92, 1, 1).quad([L, y, -hs], [-L, y, -hs], [-L, R, 0], [L, R, 0], [U0, 0, U1, 0, U1, sl, U0, sl], 0.92, 0.92, 1, 1);
   S.use('plaster').brush(s.trim).grad(0.85, 1); S.quad([-L, y - t, hs], [L, y - t, hs], [L, y, hs], [-L, y, hs]).quad([L, y - t, -hs], [-L, y - t, -hs], [-L, y, -hs], [L, y, -hs]); for (const q of [1, -1]) S.quad([-L * q, y - t, q * hw], [L * q, y - t, q * hw], [L * q, y - t, q * hs], [-L * q, y - t, q * hs], null, 0.62); // saçak altı
   for (const q of [1, -1]) {
     const x = q * L, xw = q * wl, F = (a, b, c, d, k = 1) => (q > 0 ? S.quad(a, b, c, d, null, k) : S.quad(b, a, d, c, null, k)); S.use('plaster').brush(s.trim);
     for (const e of [1, -1]) { const f = (z, yy) => [x, yy, z * e], A = [f(hs, y - t), f(hw, y - t), f(hw, top(hw)), f(hs, y)], B = [f(hw, top(hw) - t), f(0, R - t), f(0, R), f(hw, top(hw))]; e > 0 ? (F(...A), F(...B)) : (F(A[1], A[0], A[3], A[2]), F(B[1], B[0], B[3], B[2])); const g = (xx, z, yy) => [xx, yy, z * e], U = [g(x, hw, top(hw) - t), g(xw, hw, top(hw) - t), g(xw, 0, R - t), g(x, 0, R - t)]; e > 0 === q > 0 ? S.quad(...U, null, 0.6) : S.quad(U[1], U[0], U[3], U[2], null, 0.6); }
-    S.use(s.wall).brush(s.color); const p = [[-hw, y - t], [hw, y - t], [hw, top(hw) - t], [0, R - t], [-hw, top(hw) - t]]; S.within(xw, 0, 0, q * Math.PI / 2, () => { S.poly(p, 0, true);
+    S.use(s.wall).brush(s.color); const p = [[-hw, yw], [hw, yw], [hw, top(hw) - t], [0, R - t], [-hw, top(hw) - t]]; S.within(xw, 0, 0, q * Math.PI / 2, () => { S.poly(p, 0, true);
       if (wallSpan > 5) { S.use('plaster').brush(s.trim); const yy = y + slope * hw * 0.42; S.box(-0.32, 0.32, yy - 0.3, yy + 0.3, 0, 0.05, 'k'); S.use('fx').brush(s.shut, { gloss: 0.3 }).box(-0.22, 0.22, yy - 0.2, yy + 0.2, 0.05, 0.062, 'k'); K.detail('pancur', S.frame(0, yy - 0.2, 0.06, 0, 0, 0, 0.44, 0.4, 1), s.shut); } });
   }
   S.at().use('roofTile').brush(s.roofTint).grad(0.86, 0.86); cap(S, [-L, R - 0.03, 0], [L, R - 0.03, 0]); for (const x of [-L + 0.07, L - 0.07]) for (const e of [1, -1]) cap(S, [x, y - 0.03, e * hs], [x, R - 0.03, 0], 0.075);
@@ -208,6 +208,7 @@ export function buildHouse(o, K) {
   const { x, y, z, w, d, floors = 2, yaw = 0, roof = 'gable', foundation = 1.5, shop = null, ridge = 'x', plain = [], props = true } = o, s = persona(o), r = s.r, S = new Sculpt();
   s.shutters = o.shutters ?? (s.kind !== 'yeni' || r.chance(0.5)); s.bandColor = r.chance(0.4) ? s.shut : s.trim; s.ironColor = r.pick([IRON, IRON, WHITE, '#2f6350']);
   const eave = floors * FLOOR_H, wt = roof === 'flat' ? eave : eave - ROOF.t; // yerel yükseklikler; y en sonda eklenir
+  const pay = Math.abs(Math.round(o.seed ?? 1)) % 2 ? 0.02 : 0, sacak = eave - pay, tas = 2 * (ROOF.eave - pay); // bitişik evlerin tohumu ardışıktır: çatıları aynı düzleme düşüp birbirini titretmesin
   const W0 = new THREE.Matrix4(); compose(W0, x, y, z, yaw); K = K.local(W0, yaw, y); K.solid(0, 0, w, d, -foundation, wt, 'stone', 0, 0);
   const wantBal = o.balcony ?? (floors > 1 && s.kind !== 'cumba' && r.chance(0.5)), wantCum = floors > 1 && !wantBal && o.cumba !== false && (o.cumba || s.kind === 'cumba');
   const sides = [['front', 0, w, d / 2], ['back', Math.PI, w, d / 2], ['left', Math.PI / 2, d, w / 2], ['right', -Math.PI / 2, d, w / 2]];
@@ -233,9 +234,9 @@ export function buildHouse(o, K) {
       if (cum) { cumba(S, K, s, cc, cw, y0, y0 + FLOOR_H, o2, !!shop); }
       if (s.course && f > 0 && (front || s.stone)) { S.at().use('plaster').brush(s.trim).grad(); if (!(cum)) S.box(-W / 2 - 0.05, W / 2 + 0.05, y0 - 0.08, y0 + 0.06, 0, 0.055, 'k'); }
     }
-    // Subasman ve temel
-    S.at().use('stoneWall').brush('#ffffff').grad(0.7, 0.86); const e = 0.022; const gaps = front ? (shop ? null : [u(dc) - dw / 2, u(dc) + dw / 2]) : []; if (gaps) { const xs = [-W / 2 - e, ...gaps, W / 2 + e]; for (let i = 0; i < xs.length; i += 2) S.box(xs[i], xs[i + 1], 0, 0.42, 0, e, 'kb'); }
-    S.grad(0.6, 0.78); S.box(-W / 2 - e, W / 2 + e, -foundation, 0, 0, e, 'kb');
+    // Subasman ve temel. Köşede yan yüz çizilmez: komşu cephenin subasmanı aynı düzlemdedir, ikisi birbirini titretir
+    S.at().use('stoneWall').brush('#ffffff').grad(0.7, 0.86); const e = 0.022; const gaps = front ? (shop ? null : [u(dc) - dw / 2 - 0.06, u(dc) + dw / 2 + 0.06]) : []; if (gaps) { const xs = [-W / 2 - e, ...gaps, W / 2 + e]; for (let i = 0; i < xs.length; i += 2) S.box(xs[i], xs[i + 1], 0, 0.42, 0, e, 'kblr'); } // kapı yanında ucu sövenin içinde kalır
+    S.grad(0.6, 0.78); S.box(-W / 2 - e, W / 2 + e, -foundation, gaps ? 0 : -0.012, 0, e, gaps ? 'kblrt' : 'kblr');
     if (s.quoins && front) quoins(S, s, W, 0.42, wt); if (s.quoins && (name === 'left' || name === 'right')) quoins(S, s, W, 0.42, wt, s.stone);
     if (front && roof !== 'flat') { S.at().use('plaster').brush(s.trim).grad(0.95, 0.85).box(-W / 2 - 0.02, W / 2 + 0.02, wt - 0.2, wt, 0, 0.1, 'kt'); if (s.kind === 'rum') for (let i = 0, m = Math.round(W / 0.7); i < m; i++) { const c = -W / 2 + (i + 0.5) * W / m; S.box(c - 0.07, c + 0.07, wt - 0.32, wt - 0.2, 0, 0.09, 'ktb'); } }
     // Duvar eklentileri
@@ -248,9 +249,9 @@ export function buildHouse(o, K) {
   // Çatı
   let ridgeY = eave, topY = eave;
   if (roof === 'gable') {
-    const rot = ridge === 'z', len = rot ? d : w, sp = rot ? w : d, a = rot ? Math.PI / 2 : 0; S.within(0, 0, 0, a, () => { ridgeY = gableRoof(S, s, len + 2 * ROOF.verge, sp + 2 * ROOF.eave, len, sp, eave, K); }); topY = ridgeY;
-    K.profile(0, 0, len + 2 * ROOF.verge, sp + 2 * ROOF.eave, eave - ROOF.t, [eave, ridgeY, eave], 'tile', a, 0); if (props) roofProps(S, K, s, len, sp, eave, a);
-  } else if (roof === 'hip') { ridgeY = topY = hipRoof(S, s, w + 2 * ROOF.eave, d + 2 * ROOF.eave, eave, K, ridge); if (props && r.chance(0.7)) { const cx = (w / 2 - 0.7) * (r.chance(0.5) ? 1 : -1), cz = -d / 2 + 0.7; chimney(S, K, s, cx, cz, eave - 0.1, eave + 1.5, 0); } }
+    const rot = ridge === 'z', len = rot ? d : w, sp = rot ? w : d, a = rot ? Math.PI / 2 : 0; S.within(0, 0, 0, a, () => { ridgeY = gableRoof(S, s, len + 2 * ROOF.verge, sp + tas, len, sp, sacak, K, wt); }); topY = ridgeY;
+    K.profile(0, 0, len + 2 * ROOF.verge, sp + tas, sacak - ROOF.t, [sacak, ridgeY, sacak], 'tile', a, 0); if (props) roofProps(S, K, s, len, sp, sacak, a, pay);
+  } else if (roof === 'hip') { ridgeY = topY = hipRoof(S, s, w + tas, d + tas, sacak, K, ridge); if (props && r.chance(0.7)) { const cx = (w / 2 - 0.7) * (r.chance(0.5) ? 1 : -1), cz = -d / 2 + 0.7; chimney(S, K, s, cx, cz, eave - 0.1, eave + 1.5, 0); } }
   else {
     const ph = o.parapet ?? 0.25; S.at().use('plaster').brush('#d8c9b0').quad([-w / 2, eave, d / 2], [w / 2, eave, d / 2], [w / 2, eave, -d / 2], [-w / 2, eave, -d / 2], [0, 0, w, 0, w, d, 0, d]);
     if (ph > 0) for (const [cx, cz, pw, pd] of [[0, d / 2 - 0.1, w, 0.2], [0, -d / 2 + 0.1, w, 0.2], [w / 2 - 0.1, 0, 0.2, d - 0.4], [-w / 2 + 0.1, 0, 0.2, d - 0.4]]) { S.use(s.wall).brush(s.color).grad(0.9, 1).box(cx - pw / 2, cx + pw / 2, eave, eave + ph - 0.05, cz - pd / 2, cz + pd / 2, 'tb'); S.use('plaster').brush(s.trim).box(cx - pw / 2 - 0.03, cx + pw / 2 + 0.03, eave + ph - 0.05, eave + ph, cz - pd / 2 - 0.03, cz + pd / 2 + 0.03); K.solid(cx, cz, pw + 0.06, pd + 0.06, eave, eave + ph, 'stone', 0, 0); }
@@ -266,8 +267,8 @@ function chimney(S, K, s, cx, cz, y0, y1, a) {
   K.solid(cx, cz, 0.68, 0.68, y0, y1 + 0.1, 'stone', a, 0);
 }
 /** Beşik çatı eklentileri kalkan duvarına yakın durur; orta hat sürüş için boş kalır. */
-function roofProps(S, K, s, len, sp, y, a) {
-  const r = s.r, q = r.chance(0.5) ? 1 : -1, e = r.chance(0.5) ? 1 : -1, hs = sp / 2 + ROOF.eave, at = z => y + ROOF.slope * (hs - Math.abs(z)), kind = r();
+function roofProps(S, K, s, len, sp, y, a, pay = 0) {
+  const r = s.r, q = r.chance(0.5) ? 1 : -1, e = r.chance(0.5) ? 1 : -1, hs = sp / 2 + ROOF.eave - pay, at = z => y + ROOF.slope * (hs - Math.abs(z)), kind = r();
   S.within(0, 0, 0, a, () => {
     if (kind < 0.75) { const z = e * sp * 0.24; chimney(S, K, s, q * (len / 2 - 0.55), z, at(z) - 0.3, at(0) + 0.55, a); }
     if (r.chance(0.55)) antenna(S, K, -q * (len / 2 - 0.3), -e * sp * 0.2, at(sp * 0.2), a, r);
