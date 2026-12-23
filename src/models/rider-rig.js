@@ -1,5 +1,5 @@
 import { Bone, Matrix4, Quaternion, Skeleton, Vector3 } from 'three';
-import { clamp } from '../core/math.js';
+import { clamp, smooth } from '../core/math.js';
 
 /**
  * Sürücünün iskeleti. Kemikler sahne düğümü değildir: her kare konum + yönelim yazılır, matrisler doğrudan
@@ -63,7 +63,7 @@ export class Rig {
     /** Son çözülen eklemler: ragdoll ve testler okur. [sol, sağ] */
     this.J = { S: [v(), v()], E: [v(), v()], W: [v(), v()], H: [v(), v()], K: [v(), v()], A: [v(), v()], armPole: [v(0, 0, -1), v(0, 0, -1)], legPole: [v(0, 0, 1), v(0, 0, 1)] };
     this._bind(); this._t = { a: v(), b: v(), c: v(), d: v(), e: v(), q: new Quaternion(), q2: new Quaternion(), q3: new Quaternion() };
-    this.toe = [0, 0];
+    this.toe = [0, 0]; this.reach = [0, 0, 0, 0];
     for (let i = 0; i < BONE_COUNT; i++) this.set(i, this.bindPos[i], this.bindQ[i]);
   }
 
@@ -165,15 +165,26 @@ export class Rig {
   }
 
   /**
-   * Parmaklar. curl[k] 0 açık .. 1 tutamacı kavramış; thumb aynı; spread açık elde yelpaze.
+   * İşaret parmağının fren kolundaki eklem açıları (hand'e verilir). a, b: kolun parmak hizasındaki üst ve alt ön kenarı (grup uzayı); pull 0..1 çekiş; w pay.
+   * Her boğum, avuç yüzü kenarlara değecek kadar kapanır: bırakılmışken parmak kolun üstünden aşar, çekerken kökü kalkar ve kola kanca gibi geçer.
+   */
+  onLever(s, a, b, pull, w) {
+    if (!this.fingers) return null; const t = this._t, o = s * SIDE_N, f = this.fLocal[s][0], qh = this.quat[B.hand + o], q = t.q.copy(qh).multiply(f.q).invert(), p = t.a.copy(f.p).applyQuaternion(qh).add(this.pos[B.hand + o]), A = t.b.copy(a).sub(p).applyQuaternion(q), C = t.c.copy(b).sub(p).applyQuaternion(q), R = this.reach, l = FINGER[0].len;
+    const up = Math.atan2(A.z, A.y), k = smooth(-1.5, -1.1, up) * smooth(0.7, 0.35, up) * smooth(0.1, 0.085, Math.hypot(A.y, A.z)); R[3] = w * k; if (!R[3]) return null; // kol parmağın önünde değil (gidon ters): öteki parmaklar gibi tutamacı kavrar
+    const d0 = Math.min(over(0, 0, A, 0.0135) + 0.03 + 0.36 * pull, 0.14), y1 = l[0] * Math.cos(d0), z1 = l[0] * Math.sin(d0), d1 = clamp(over(y1, z1, A, 0.0135), d0 - 1.75, d0), y2 = y1 + l[1] * Math.cos(d1), z2 = z1 + l[1] * Math.sin(d1), d2 = clamp(Math.max(over(y2, z2, A, 0.01), over(y2, z2, C, 0.01)), d1 - 1.05, d1);
+    R[0] = -d0; R[1] = d0 - d1; R[2] = d1 - d2; return R;
+  }
+
+  /**
+   * Parmaklar. curl[k] 0 açık .. 1 tutamacı kavramış; thumb aynı; spread açık elde yelpaze; lever: işaret parmağı frende (onLever).
    * El yerelinde X çevresinde -açı, avuca doğru büker.
    */
-  hand(s, curl, thumb, spread = 0) {
+  hand(s, curl, thumb, spread = 0, lever = null) {
     if (!this.fingers) return; const t = this._t, o = s * SIDE_N, qh = this.quat[B.hand + o], loc = this.fLocal[s], ph = this.pos[B.hand + o], sx = s ? -1 : 1, p = t.a;
     for (let k = 0; k < FINGERS; k++) {
       const c = curl[k], base = B.f0a - B.f0a + k * 3, f0 = loc[base]; p.copy(f0.p).applyQuaternion(qh).add(ph);
       const q = t.q.copy(qh).multiply(f0.q).multiply(t.q2.setFromAxisAngle(t.b.set(0, 0, 1), sx * spread * (k - 1.4) * 0.16)), A = GRIP;
-      for (let j = 0; j < 3; j++) { q.multiply(t.q2.setFromAxisAngle(t.b.set(1, 0, 0), -(0.1 + c * A[j]))); this.set(B.f0a + o + k * 3 + j, p, q); p.addScaledVector(t.b.set(0, 1, 0).applyQuaternion(q), FINGER[k].len[j]); }
+      for (let j = 0; j < 3; j++) { let e = 0.1 + c * A[j]; if (lever && !k) e += (lever[j] - e) * lever[3]; q.multiply(t.q2.setFromAxisAngle(t.b.set(1, 0, 0), -e)); this.set(B.f0a + o + k * 3 + j, p, q); p.addScaledVector(t.b.set(0, 1, 0).applyQuaternion(q), FINGER[k].len[j]); }
     }
     const t0 = loc[12]; p.copy(t0.p).applyQuaternion(qh).add(ph);
     const q = t.q.copy(qh).multiply(t.q2.setFromAxisAngle(t.b.set(0, sx, 0), thumb * 0.9)).multiply(t0.q);
@@ -181,3 +192,5 @@ export class Rig {
   }
 }
 const GRIP = [1.05, 1.5, 1.0];
+/** Parmak düzleminde (y, z) noktasından e kenarının r kadar üstünden geçen doğrultu. Kenar arkadaysa engel değildir. */
+const over = (y, z, e, r) => { const a = Math.atan2(e.z - z, e.y - y); return a > 1.6 ? -9 : a + Math.asin(Math.min(1, r / Math.max(1e-6, Math.hypot(e.y - y, e.z - z)))); };

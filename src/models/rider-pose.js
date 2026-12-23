@@ -1,5 +1,7 @@
-import { Euler, Quaternion, Vector3 } from 'three';
+import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { clamp, damp, lerp, sat, smooth } from '../core/math.js';
+import { BONE as BIKE } from './bike-spec.js';
+import { SCALE } from './builder.js';
 import { B as BONE, L, frameYZ } from './rider-rig.js';
 
 /**
@@ -10,8 +12,27 @@ import { B as BONE, L, frameYZ } from './rider-rig.js';
 const NAMES = ['hx', 'hy', 'hz', 'pp', 'pr', 'py', 'cp', 'cr', 'cy', 'np', 'nr', 'ny',
   ...[0, 1].flatMap(s => ['ga', 'gx', 'gy', 'gz', 'ox', 'oy', 'oz', 'ex', 'ey', 'ez', 'cu', 'sp', 'fa', 'fx', 'fy', 'fz', 'ft', 'fw', 'kx', 'ky', 'kz', 'tb'].map(n => n + s))];
 const K = Object.fromEntries(NAMES.map((n, i) => [n, i])), SIDE = K.ga1 - K.ga0;
-const GRIP = new Vector3(0, 0.088, -0.0315), SOLE = new Vector3(0.004, -L.ankle - 0.0125, 0.078), BALL = new Vector3(0.004, -L.ankle, 0.118);
+const GRIP = new Vector3(0, 0.088, -0.0315), SOLE = new Vector3(0.004, -L.ankle - 0.01, 0.078), BALL = new Vector3(0.004, -L.ankle, 0.118);
 const V = () => new Vector3();
+
+const EDGE = new WeakMap(), _m = new Matrix4();
+/**
+ * Fren kolunun işaret parmağı hizasındaki kesiti: [üst ön kenar, alt ön kenar, gidondan kola doğrultu], dinlenme çatkısında sol kol (sağdaki aynası).
+ * Bisikletin kendi ağından, her ağ için bir kez okunur: kol hangi donanımda, hangi ayrıntı düzeyindeyse parmak onun üstüne oturur.
+ */
+function leverEdges(bike) {
+  const g = bike.group?.children[0]?.geometry, M = g?.attributes.aMix?.array; if (!M) return null; if (EDGE.has(g)) return EDGE.get(g);
+  const P = g.attributes.position, I = g.index.array, n = g.userData.main, G = V().copy(bike.points.gripL).applyMatrix4(_m.copy(bike.bones[BIKE.steer]).invert()), x = G.x - 0.0288, cut = []; let y = 0, z = 0, front = 0, hi = -1, lo = 1, out = null;
+  for (let i = 0; i < n; i++) { // parmak düzlemini kesen kenarlar, gidon eksenine göre
+    const a = I[i]; if (M[a * 4 + 2] !== BIKE.leverL) continue; const b = I[i % 3 === 2 ? i - 2 : i + 1], p = P.getX(a) * SCALE - x, q = P.getX(b) * SCALE - x; if (p * q >= 0) continue;
+    const f = p / (p - q), Y = lerp(P.getY(a), P.getY(b), f) * SCALE - G.y, Z = lerp(P.getZ(a), P.getZ(b), f) * SCALE - G.z; cut.push([Y, Z]); y += Y; z += Z;
+  }
+  if (cut.length) { // (y, z) gidondan kola, (z, -y) ona dik yukarı
+    const l = Math.hypot(y, z); y /= l; z /= l; for (const [Y, Z] of cut) { const u = Y * z - Z * y; front = Math.max(front, Y * y + Z * z); hi = Math.max(hi, u); lo = Math.min(lo, u); }
+    out = [hi, lo].map(u => V().set(x, G.y + front * y + u * z, G.z + front * z - u * y)); out.push(V().set(0, y, z));
+  }
+  EDGE.set(g, out); return out;
+}
 
 export class Pose {
   constructor(rig) {
@@ -90,8 +111,6 @@ export class Pose {
       const x = s ? -1 : 1, out = -lean * x; // dış taraf (+): dirsek yukarı ve dışa
       this.set('ga' + s, 1); this.hand(s, 0.12, -0.3, 0.3); this.back(s, 0.5, 0.8, 0.1); this.elbow(s, 1 + 0.2 * out, lerp(0.5, 0.32, crouch) + 0.6 * out - 0.88 * sit - 0.5 * tuckF, -0.62); this.set('cu' + s, 1); this.set('sp' + s, 0);
       this.set('fa' + s, 1); this.foot(s, 0.14, bb.y + 0.1, bb.z, 0.1); this.set('fw' + s, 0.1); this.knee(s, 0.26 + 0.36 * crouch + 0.45 * Math.max(0, lean * x) + 0.12 * im - 0.05 * this.ped - 0.16 * tuckF, 0.1, 1); this.set('tb' + s, 0);
-      // pedalda bilek: geride topuk aşağı, çevirirken yukarı çıkan pedalda topuk yukarı
-      const up = (s ? -1 : 1) * ph; this.set('ft' + s, lerp(-0.14 - 0.12 * br - 0.16 * im - 0.1 * bob, 0.1 + 0.22 * up, this.ped) + 0.14 * tuck + 0.34 * pop + 0.16 * tuckF);
     }
     if (this.idle > 0.001) { // sol ayak yerde
       const w = this.idle; this.mix('fa0', 0, w); this.foot(0, 0.27, L.ankle, this.seat.z + 0.24, 0, w); this.mix('fw0', 0.3, w); this.knee(0, 0.35, 0, 1, w); this.mix('hx', 0.035, w); this.mix('pr', -0.05, w); this.mix('cr', 0.03, w); this.mix('cp', 0.5, w); this.mix('hz', this.seat.z + 0.05, w); this.mix('np', 0.08, w); this.mix('ny', this.look + Math.sin(this.time * 0.45) * 0.3, w);
@@ -153,13 +172,16 @@ export class Pose {
   // -------------------------------------------------------------- parametrelerden iskelete
   q(out, pitch, yaw, roll) { return out.setFromEuler(this.e.set(pitch, yaw, roll)); }
   apply(p) {
-    const c = this.c, rig = this.rig, J = rig.J, ride = p.mode !== 'walk', P = ride ? p.bike.points : null, a = this.a, b = this.b, d = this.d; let cp = c[K.cp], pp = c[K.pp];
+    const c = this.c, rig = this.rig, J = rig.J, ride = p.mode !== 'walk', P = ride ? p.bike.points : null, edge = this.edge = ride ? leverEdges(p.bike) : null, a = this.a, b = this.b, d = this.d; let cp = c[K.cp], pp = c[K.pp];
     this.pel.set(c[K.hx], c[K.hy], c[K.hz]);
     // temas hedefleri
     for (let s = 0; s < 2; s++) {
       const o = s * SIDE, x = s ? -1 : 1, fa = c[K.fa0 + o], A = this.A[s];
       this.q(this.qf[s], c[K.ft0 + o], x * c[K.fw0 + o], 0); A.set(x * c[K.fx0 + o], c[K.fy0 + o], c[K.fz0 + o]); if (!ride) A.sub(a.copy(BALL).setX(BALL.x * x).applyQuaternion(this.qf[s])).add(b.set(0, 0, BALL.z)); // yürürken parmak ucu izlenir
-      if (ride && fa > 0.001) { const ped = s ? P.pedalR : P.pedalL; this.q2.setFromAxisAngle(d.set(0, 0, 1), this.tab * 0.85); this.q1.copy(this.q2).multiply(this.qf[s]); a.copy(ped).sub(b.copy(SOLE).setX(SOLE.x * x).applyQuaternion(this.q1)); A.lerp(a, smoothK(fa)); this.qf[s].slerp(this.q1, fa); }
+      if (ride && fa > 0.001) { // taban pedala paralel, dişler tabana 3 mm batar
+        this.q1.copy(P.quat).multiply(this.q2.setFromAxisAngle(d.set(1, 0, 0), P.pedalAngle)).multiply(this.q2.setFromAxisAngle(d.set(0, 1, 0), x * c[K.fw0 + o]));
+        a.copy(s ? P.pedalR : P.pedalL).sub(b.copy(SOLE).setX(SOLE.x * x).applyQuaternion(this.q1)); A.lerp(a, smoothK(fa)); this.qf[s].slerp(this.q1, fa);
+      }
     }
     // gövde: kollar ve bacaklar yetişene, kalça seleden ve lastikten çıkana kadar kalçayı/göğsü düzelt
     const lift = this.lift.set(0, 0, 0); for (let n = 0; n < 5; n++) {
@@ -168,7 +190,7 @@ export class Pose {
       rig.torso(this.pel, this.qp, this.qc, this.qh, this.blink); if (n === 4 || !ride) break; let fix = 0;
       for (let s = 0; s < 2; s++) {
         const o = s * SIDE, ga = c[K.ga0 + o], fa = c[K.fa0 + o]; // paylar iki yanla birlikte 1'i aşmaz: aşarsa kalça geri seker
-        if (ga > 0.01) { this.grip(s, P); d.copy(this.gw[s]).sub(J.S[s]); const l = d.length(), hi = l - 0.5, lo = 0.3 - l; if (hi > 0) { this.pel.addScaledVector(d, hi / l * ga * 0.25); cp += hi * ga * 0.5; pp += hi * ga * 0.14; fix = 1; } else if (lo > 0) { this.pel.addScaledVector(d, -lo / l * ga * 0.3); cp -= lo * ga * 0.4; fix = 1; } }
+        if (ga > 0.01) { this.grip(s, P, p.bike); d.copy(this.gw[s]).sub(J.S[s]); const l = d.length(), hi = l - 0.5, lo = 0.3 - l; if (hi > 0) { this.pel.addScaledVector(d, hi / l * ga * 0.25); cp += hi * ga * 0.5; pp += hi * ga * 0.14; fix = 1; } else if (lo > 0) { this.pel.addScaledVector(d, -lo / l * ga * 0.3); cp -= lo * ga * 0.4; fix = 1; } }
         if (fa > 0.01) { d.copy(this.A[s]).sub(J.H[s]); const l = d.length(), hi = l - 0.822, lo = 0.3 - l; if (hi > 0) { this.pel.addScaledVector(d, hi / l * fa * 0.6); fix = 1; } else if (lo > 0) { this.pel.addScaledVector(d, -lo / l * fa * 0.6); fix = 1; } }
       }
       // Yumuşak sınır: temasa yaklaşırken başlar. Sele payı bacağın boyuyla sınırlı, lastik payı değil.
@@ -180,7 +202,7 @@ export class Pose {
     }
     for (let s = 0; s < 2; s++) {
       const o = s * SIDE, x = s ? -1 : 1, ga = ride ? c[K.ga0 + o] : 0, W = this.W[s], gk = smoothK(ga);
-      W.copy(J.S[s]).add(a.set(x * c[K.gx0 + o], c[K.gy0 + o], c[K.gz0 + o])); if (gk > 0) { this.grip(s, P); W.lerp(this.gw[s], gk); }
+      W.copy(J.S[s]).add(a.set(x * c[K.gx0 + o], c[K.gy0 + o], c[K.gz0 + o])); if (gk > 0) { this.grip(s, P, p.bike); W.lerp(this.gw[s], gk); }
       this.pole.set(x * c[K.ex0 + o], c[K.ey0 + o], c[K.ez0 + o]).normalize(); if (ride) this.pole.applyQuaternion(this.q2.identity().slerp(this.qc, 0.35)); if (this.keep) this.pole.lerp(J.armPole[s], this.keep); rig.armIK(s, W, this.pole);
       frameYZ(this.q1, a.copy(J.W[s]).sub(J.E[s]), b.set(x * c[K.ox0 + o], c[K.oy0 + o], c[K.oz0 + o])); if (gk > 0) this.q1.slerp(this.qg[s], gk); rig.armJoints(s, this.q1);
       this.pole.set(x * c[K.kx0 + o], c[K.ky0 + o], c[K.kz0 + o]).normalize(); if (ride) {
@@ -189,13 +211,17 @@ export class Pose {
         this.pole.add(b.set(x * 1.3 * w * smooth(R + 0.2, R + 0.03, Math.hypot(a.y, a.z)) * (1 - smooth(0.2, 0.4, Math.abs(a.x))), 0, 0).applyQuaternion(P.quat)).normalize();
       }
       if (this.keep) this.pole.lerp(J.legPole[s], this.keep * 0.6); rig.leg(s, this.A[s], this.pole, this.qf[s], c[K.tb0 + o]);
-      const cu = c[K.cu0 + o], q = s ? this.curlR : this.curl; q[0] = ride && gk > 0.5 ? lerp(cu, lerp(0.42, 0.8, sat(p.brake || 0)), (gk - 0.5) * 2) : cu * 0.85; q[1] = q[2] = cu; q[3] = Math.min(1, cu * 1.05 + 0.03); rig.hand(s, q, lerp(0.1, 1, cu), c[K.sp0 + o]);
+      const cu = c[K.cu0 + o], q = s ? this.curlR : this.curl; q[0] = cu * lerp(0.85, 1, gk); q[1] = q[2] = cu; q[3] = Math.min(1, cu * 1.05 + 0.03); let lever = null; // işaret parmağı fren kolunun üstünde durur, kolla birlikte çekilir
+      if (edge && gk > 0.5) { const M = p.bike.bones[s ? BIKE.leverR : BIKE.leverL], hi = edge[0], lo = edge[1]; lever = rig.onLever(s, a.copy(hi).setX(hi.x * x).applyMatrix4(M), b.copy(lo).setX(lo.x * x).applyMatrix4(M), sat(p.brake || 0), smooth(0.5, 1, gk)); }
+      rig.hand(s, q, lerp(0.1, 1, cu), c[K.sp0 + o], lever);
     }
   }
-  /** Tutamaçtaki bilek konumu (gw) ve el çatkısı (qg). X ekseni gidon boyunca, parmaklar omuz->tutamaç yönünde. */
-  grip(s, P) {
+  /** Tutamaçtaki bilek konumu (gw) ve el çatkısı (qg). X ekseni gidon boyunca, parmaklar omuz->tutamaç yönünde; el fren kolundan çok sapmaz: parmak kola yetişir, bilek kırılmaz. */
+  grip(s, P, bike) {
     const G = s ? P.gripR : P.gripL, x = this._gx || (this._gx = V()), y = this._gy || (this._gy = V()), z = this._gz || (this._gz = V()), S = this.rig.J.S[s]; x.copy(P.barDir).normalize(); y.copy(G).sub(S); y.addScaledVector(x, -y.dot(x)); if (y.lengthSq() < 1e-4) y.set(0, 0, 1); y.normalize(); z.crossVectors(x, y);
-    y.multiplyScalar(0.94).addScaledVector(z, 0.34).normalize(); z.crossVectors(x, y); frameYZ(this.qg[s], y, z); this.gw[s].copy(G).sub(z.copy(GRIP).applyQuaternion(this.qg[s])); return this.gw[s];
+    y.multiplyScalar(0.94).addScaledVector(z, 0.34).normalize(); z.crossVectors(x, y);
+    if (this.edge) { const n = this.a.copy(this.edge[2]).transformDirection(bike.bones[BIKE.steer]), e = Math.atan2(n.dot(z), n.dot(y)) + 0.05, r = e * 0.65 * smooth(2.1, 0.8, Math.abs(e)); y.multiplyScalar(Math.cos(r)).addScaledVector(z, Math.sin(r)); z.crossVectors(x, y); } // e: kol parmakların ne kadar üstünde; gidon tersse (xup) el serbesttir
+    frameYZ(this.qg[s], y, z); this.gw[s].copy(G).sub(z.copy(GRIP).applyQuaternion(this.qg[s])); return this.gw[s];
   }
 }
 const smoothK = k => { k = sat(k); return k * k * (3 - 2 * k); };
