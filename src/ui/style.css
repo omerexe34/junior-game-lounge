@@ -167,11 +167,7 @@ kbd {
 }
 .qcard:active { transform: scale(.97); }
 .qcard.wide { grid-column: span 2; }
-.qcard.q-stairs { --c: var(--kiremit2); }
-.qcard.q-transfer { --c: var(--turkuaz); }
 .qcard.q-brown { --c: var(--kahve); }
-.qcard.q-shop { --c: var(--gunes); --k: var(--gece); }
-.qcard.q-mark { --c: var(--kirec); --k: var(--gece); }
 .qic .ic { display: block; width: 38px; height: 38px; }
 .qtext { min-width: 0; }
 .qtext b { display: block; font: 700 21px/1.1 var(--boya); }
@@ -930,7 +926,7 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
   .touch .ohead { font-size: 17px; }
   .touch .osub { font-size: 15px; }
 }
-/* Hızlı git: dört sütun dar gelir; simge alt köşeye iner, ad bütün eni alır */
+/* Servis durakları: dört sütun dar gelir; simge alt köşeye iner, ad bütün eni alır */
 @media (max-width: 700px) and (max-height: 480px) {
   .qcard { grid-template: 1fr auto / 1fr; }
   .qic { position: absolute; right: 11px; bottom: 9px; }
