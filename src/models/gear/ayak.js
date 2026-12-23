@@ -5,10 +5,14 @@ const model = i => i.model || (i.id?.startsWith('sh_dh') ? 'dh' : i.id?.startsWi
 const SOLE = { spor: i => ['#e4dfd3', '#6c6455'], bez: i => [i.colors[1], '#a9743f'], flat: i => [lum(i.colors[1]) > 0.75 ? '#b98a55' : i.colors[1], '#a3713e'], dh: i => ['#24262a', '#a3713e'] };
 export default {
   pack: 'ayak', box: [0, 0.25, 0.5, 0.25],
-  parts: (i, g) => [[model(i)], ...(g.pants.style === 'short' && model(i) !== 'dh' ? [[model(i) + '.bag']] : []), ...(g.pants.style === 'jean' ? [] : [[g.pants.style === 'dh' ? 'corapk' : 'corap']])], // düğüm yalnız şortla: uzun paçanın altında kalır
+  parts: (i, g) => {
+    const m = model(i), dh = m === 'dh', paca = dh && g.pants.style === 'jean' ? 'paca' : null, out = [[m, paca]]; if (dh) out.push(['dh.topuk', paca]); // botun bileği bol paçada içeri çekilir
+    if (g.pants.style === 'short' && !dh) out.push([m + '.bag']); // düğüm yalnız şortla: uzun paçanın altında kalır
+    if (g.pants.style !== 'jean') out.push([g.pants.style === 'dh' ? 'corapk' : 'corap', dh ? 'bot' : null]); return out;
+  },
   mats: (i, g) => {
     const m = model(i), [a, b] = i.colors, [s, t] = SOLE[m](i), w = m === 'bez' ? b : m === 'spor' ? '#efe9dc' : lum(a) < 0.3 ? (m === 'dh' ? light(b, 0.1) : '#d9d3c6') : lum(a) > 0.7 ? '#2b2e33' : '#efe9dc';
-    return { leather: { color: a, rough: m === 'bez' ? 0.92 : m === 'dh' ? 0.6 : 0.82, kind: 1 }, leatherB: { color: a, rough: 0.9, kind: 1 }, liner: { color: m === 'spor' ? '#77705f' : '#1d1f23', rough: 0.95 }, sole: { color: s, rough: 0.78 }, soleB: { color: t, rough: 0.85, kind: 1 }, lace: { color: w, rough: 0.9 }, metal: { color: '#aeb3b8', rough: 0.35, metal: 1 }, strap: { color: b, rough: 0.85, kind: 1 }, knit: { color: '#ece7db', rough: 0.95, kind: 4, freq: 420 }, knitB: { color: lum(b) > 0.75 ? '#c8502b' : b, rough: 0.95, kind: 4, freq: 420 } };
+    return { leather: { color: a, rough: m === 'bez' ? 0.92 : m === 'dh' ? 0.6 : 0.82, kind: 1 }, leatherB: { color: a, rough: 0.9, kind: 1 }, liner: { color: m === 'spor' ? '#77705f' : '#1d1f23', rough: 0.95 }, sole: { color: s, rough: 0.78 }, soleB: { color: t, rough: 0.85, kind: 1 }, lace: { color: w, rough: 0.9 }, metal: { color: '#aeb3b8', rough: 0.35, metal: 1 }, strap: { color: b, rough: 0.85, kind: 1 }, plateB: { color: b, rough: 0.55, coat: 0.15 }, knit: { color: '#ece7db', rough: 0.95, kind: 4, freq: 420 }, knitB: { color: lum(b) > 0.75 ? '#c8502b' : b, rough: 0.95, kind: 4, freq: 420 } };
   },
   paint(c, i, W, H, meta) {
     const m = model(i), [a, b] = i.colors, [z0, z1] = meta.z, T = meta.t, P = meta.panel[m], U = W / 2, X = z => (z - z0) / (z1 - z0) * U, Y = t => (0.5 - t / T / 2) * H, K = U / (z1 - z0) / 1000, path = L => { c.beginPath(); L.forEach(([z, t], k) => (k ? c.lineTo(X(z), Y(t)) : c.moveTo(X(z), Y(t)))); c.closePath(); };
@@ -21,7 +25,7 @@ export default {
       const bar = (z, w, col, lo = 88, hi = 34, lean = 0.030) => { path([[z, s * lo], [z + w, s * lo], [z + w - lean, s * hi], [z - lean, s * hi]]); c.fillStyle = col; c.fill(); };
       if (m === 'flat' || m === 'dh') { const col = m === 'dh' ? b : lum(b) > 0.4 ? b : light(a, 0.5); bar(0.026, 0.021, col, 92, 32); bar(0.053, 0.0062, col, 92, 31); bar(0.064, 0.0062, mix(col, a, 0.45), 92, 30); } else if (m === 'spor') { path([[0.118, s * 66], [0.060, s * 80], [0.010, s * 70], [-0.036, s * 40], [-0.030, s * 52], [0.004, s * 88], [0.066, s * 94]]); c.fillStyle = b; c.fill(); }
     }
-    if (topuk) { path(topuk); c.fillStyle = m === 'spor' ? b : m === 'dh' ? '#0f1012' : low; c.fill(); if (m === 'dh') { path([[-0.2, 60], [-0.2, -60], [-0.075, -40], [-0.066, 0], [-0.075, 40]]); c.fillStyle = b; c.fill(); } edge(topuk); }
+    if (topuk) { path(topuk); c.fillStyle = m === 'spor' ? b : m === 'dh' ? '#0f1012' : low; c.fill(); edge(topuk); }
     path(goz); c.fillStyle = m === 'spor' ? mix(a, b, 0.5) : m === 'bez' ? a : low; c.fill(); edge(goz); path(burun); c.fillStyle = m === 'bez' ? b : m === 'spor' ? mix(a, b, 0.55) : m === 'dh' ? '#0f1012' : low; c.fill(); if (m !== 'bez') edge(burun); else { path(burun); c.strokeStyle = dark(b, 0.35); c.lineWidth = 1.2 * K; c.stroke(); }
     path(meta.agiz); c.fillStyle = m === 'spor' ? b : m === 'dh' ? low : dark(a, 0.12); c.fill(); path([[0.010, 7], [0.010, -7], [-0.030, -7], [-0.030, 7]]); c.fillStyle = m === 'dh' || m === 'flat' ? b : inkOn(a); c.fill(); // dildeki etiket
     if (m === 'spor') { glow(c, X(0.17), Y(60), U * 0.16, H * 0.16, '#5c4d38', 0.5); glow(c, X(0.15), Y(-70), U * 0.2, H * 0.14, '#5c4d38', 0.45); glow(c, X(-0.04), Y(80), U * 0.2, H * 0.1, '#5c4d38', 0.4); } for (const s of [1, -1]) { const q = c.createLinearGradient(0, Y(s * 104), 0, Y(s * 74)); q.addColorStop(0, 'rgba(60,48,34,.40)'); q.addColorStop(1, 'rgba(60,48,34,0)'); c.fillStyle = q; c.fillRect(0, Math.min(Y(s * 104), Y(s * 74)), U, Math.abs(Y(104) - Y(74))); } c.restore();
