@@ -12,6 +12,27 @@ export function rig(build = () => {}, lo = DEFAULT_LOADOUT, h0 = () => 0) {
 }
 test('düzde hızlanır, titremez, fren durdurur', () => { const r = rig(); r.ph.place(0, 10, -100, 0); r.run(8, { pedal: true }); console.log('hız', r.p.speed.toFixed(1), 'y', r.p.pos.y.toFixed(3)); assert.ok(r.p.speed > 7 && r.p.speed < 10); assert.ok(!r.has('takeoff')); const z = r.p.pos.z; r.run(4, { brake: 1 }); console.log('fren mesafesi', (r.p.pos.z - z).toFixed(1)); assert.ok(Math.abs(r.p.speed) < 2.0); });
 test('hop yüksekliği', () => { const r = rig(); r.ph.place(0, 10, -100, 0, 6); let top = 0; r.run(0.5, { jump: true }); r.run(1.2, {}, (t, p) => { top = Math.max(top, p.pos.y - 10); }); console.log('hop', top.toFixed(2)); assert.ok(top > 0.45 && top < 1.2); assert.ok(r.has('land') && !r.has('crash')); });
+test('kolay kumanda: Zıpla basınca zıplatır, dokunuş ne kadar kısa olursa olsun tam boydur; basılı kalan parmak inişte yeniden zıplatmaz', () => {
+  const go = hold => { const r = rig(), jumps = []; r.p.rules.pop = true; r.bus.on('jump', () => jumps.push(1)); r.ph.place(0, 10, -100, 0, 6); r.run(0.4, {}); let top = 0, off = 0; r.run(2.4, t => IN({ jump: t < hold }), (t, p) => { top = Math.max(top, p.pos.y - 10); if (!off && p.pos.y > 10.03) off = t; }); return { r, n: jumps.length, top, off }; };
+  const tap = go(0.02), held = go(2.4); assert.ok(tap.off < 0.05, `${(tap.off * 1000).toFixed(0)} ms sonra kalktı`); assert.ok(Math.abs(tap.top - held.top) < 0.02 && tap.top > 0.7, `kısa ${tap.top.toFixed(2)} m, uzun ${held.top.toFixed(2)} m`); assert.equal(held.n, 1, 'basılı parmak yeniden zıplattı');
+});
+test('kolay kumanda: inişten az önce basılan ve dudaktan az sonra basılan Zıpla da geçerlidir', () => {
+  const land = early => { const r = rig(), jumps = []; r.p.rules.pop = true; r.ph.place(0, 10, -100, 0, 6); r.run(0.4, {}); r.run(0.05, { jump: true }); let down = 0; r.run(2, {}, t => { if (r.has('land')) { down = t; return false; } }); // ilk uçuşun süresi
+    const q = rig(); q.p.rules.pop = true; q.bus.on('jump', () => jumps.push(1)); q.ph.place(0, 10, -100, 0, 6); q.run(0.4, {}); q.run(0.05, { jump: true }); q.run(down + 0.6, t => IN({ jump: t > down - early && t < down - early + 0.04 })); return jumps.length; };
+  assert.equal(land(0.08), 2, 'inmeden 80 ms önce basılan unutuldu'); assert.equal(land(0.3), 1, 'havada basılan zıplama inişi bekledi');
+  const r = rig(drop(2.5)), jumps = []; r.p.rules.pop = true; r.bus.on('jump', () => jumps.push(r.p.pos.z)); r.ph.place(0, 12.5, -8, 0, 7); let off = 0; r.run(2.5, (t, p) => { if (!off && p.pos.z > 0.9) off = t; return IN({ jump: off > 0 && t < off + 0.05 }); }); assert.equal(jumps.length, 1, 'dudaktan az sonra basılan zıplatmadı');
+});
+test('gidon parmağın ardında kalmaz: tam kırış beşte bir saniyede, ters kırış ondan çabuk oturur', () => {
+  const r = rig(), P = r.p, until = (s, ok) => { let n = 0; r.run(2, { steer: s, pedal: true }, t => { n = t; return !ok(); }); return n; }; r.ph.place(0, 10, -100, 0, 9);
+  const a = until(1, () => P.steer > 0.9), b = until(-1, () => P.steer < 0), c = until(-1, () => P.steer < -0.9), d = until(0, () => Math.abs(P.steer) < 0.1);
+  assert.ok(a < 0.2, `tam kırış ${(a * 1000).toFixed(0)} ms`); assert.ok(b < 0.06 && b + c < 0.24, `ters kırış ${((b + c) * 1000).toFixed(0)} ms`); assert.ok(d < 0.13, `toplanma ${(d * 1000).toFixed(0)} ms`);
+});
+test('uçurum eğim değildir: burnu önde inip fren yapan bisiklet kenardan aşağı çekilmez', () => {
+  for (const [z, v, pitch] of [[-1.2, 1.5, -0.35], [-1, 1.5, -0.2], [-1, 1, -0.5], [-0.9, 0.5, -0.35]]) { const r = rig(drop(4)), P = r.p; r.ph.place(0, 14, z, 0, v); P.pitch = pitch; P.pos.y += 0.55 * Math.sin(-pitch); let top = 0; r.run(2.5, { brake: 1 }, () => { top = Math.max(top, P.speed); }); assert.ok(P.pos.y > 13.5, `${-z} m kala, ${v} m/s: düştü`); assert.ok(top < v + 0.6, `frende hızlandı: ${top.toFixed(1)}`); }
+});
+test('kenarda yerinde dönen bisiklet ön tekerini boşluğa sarkıtmaz: önce geri çekilir', () => {
+  for (const side of [-1, 1]) for (const [z, yaw] of [[-0.3, 0], [-0.5, 0.6], [-0.7, 1], [-0.5, 1.4]]) { const r = rig(drop(4)), P = r.p; r.ph.place(0, 14, z, yaw, 0); let low = 0; r.run(3, { pivot: side }, () => { low = Math.min(low, P.pitch); }); assert.ok(P.pos.y > 13.9 && low > -0.25, `yön ${yaw}: yunus ${low.toFixed(2)}, kot ${P.pos.y.toFixed(1)}`); }
+});
 test('zıplama doldurulurken ekran açılırsa dönüşte bisiklet kendiliğinden zıplamaz', () => { const r = rig(); r.ph.place(0, 10, -100, 0, 5); r.run(0.5, { jump: true }); assert.ok(r.p.charge > 0.6); r.ph.letGo(); let top = 0; r.run(1, {}, (t, p) => { top = Math.max(top, p.pos.y - 10); }); assert.ok(top < 0.05 && !r.has('takeoff')); r.run(0.5, { jump: true }); r.run(1.2, {}, (t, p) => { top = Math.max(top, p.pos.y - 10); }); assert.ok(top > 0.4, 'sonraki zıplama çalışır'); });
 const stairs = g => { g.addBox({ x: 0, z: -20, w: 8, d: 40, y0: 9, y1: 16 }); g.addStairs({ x: 0, z: 5.5, w: 8, d: 11, yLow: 10, yHigh: 16, steps: 36, yaw: Math.PI }); };
 test('merdivenden inme (yapışarak)', () => { const r = rig(stairs); r.ph.place(0, 16, -12, 0, 6); r.run(4, { press: true }); console.log('merdiven sonrası', r.p.speed.toFixed(1), r.p.pos.z.toFixed(1), r.ev.map(e => e[0] + (e[1].quality || '')).join()); assert.ok(!r.has('crash')); assert.ok(r.p.pos.z > 11); });

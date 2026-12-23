@@ -1,10 +1,13 @@
 import { clamp, smooth } from '../core/math.js';
+import { sea } from './assist-look.js';
 
 /**
  * Uçuş yardımı: kalkışta bir transferdeysek iniş kutusunun içine, değilsek kenarsız ve engelsiz bir yere inecek
  * küçük hız düzeltmesini bulur, uçuşun ilk yarısına yumuşakça yayar. Oyuncu bunu "tam denk getirdim" diye yaşar.
+ * Yardım tamken zıplayan suya ve duvara uçmaz: önünde yol bitiyorsa oradan önce inip durabileceği hıza havada düşer.
  */
 const G = 12, SIDE = Math.tan(12 * Math.PI / 180), ALONG = 0.2;
+const SHORE = 8, HALT = 4.5, REIN = 16; // SHORE: denize yalnız bundan alçakta bakılır (m), HALT: inişten sonra güvenilen fren, REIN: havada en çok yavaşlama (m/s²)
 // Denenecek düzeltmeler, küçükten büyüğe: [ileri, yana] (-1..1)
 const TRY = []; for (const a of [0, -0.5, 0.5, -1, 1]) for (const b of [0, -0.5, 0.5, -1, 1]) TRY.push([a, b]);
 TRY.sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - Math.abs(q[0]) - Math.abs(q[1]));
@@ -15,7 +18,7 @@ const fromBox = (b, a, d, o) => { const c = Math.cos(b.yaw || 0), s = Math.sin(b
 
 export function createFlight({ ground, player: P, lines }) {
   const F = { on: false, line: null, begin, update, end, wanted }, q = {}, r = {}, c = {}, g = {};
-  let vx = 0, vz = 0, v0 = 0, da = 0, dl = 0, lift = 0, much = 1, maxLift = 0, k = 0, ga = 0, gl = 0, cost = 0, base = 0, trail = null;
+  let vx = 0, vz = 0, v0 = 0, da = 0, dl = 0, lift = 0, much = 1, maxLift = 0, k = 0, ga = 0, gl = 0, cost = 0, base = 0, trail = null, room = 99, roomT = 0;
 
   /** Kalkış noktası bir transferin dudağında mı ve ona doğru mu gidiyor? */
   function match() {
@@ -30,7 +33,7 @@ export function createFlight({ ground, player: P, lines }) {
   function target(b, x, z) { toBox(b, x, z, q); const w = b.w * 0.28, d = b.d * 0.27; fromBox(b, clamp(q.a, -w, w), clamp(q.b, -d, d), r); r.y = ground.height(r.x, r.z, b.y + 2.2); if (Math.abs(r.y - b.y) > 2.4) r.y = b.y; return r; }
 
   function begin(power, up) {
-    F.on = power > 0; if (!F.on) return; much = power; maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9;
+    F.on = power > 0; if (!F.on) return; much = power; maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9; room = 99; roomT = 0;
     F.line = match(); const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
   }
   function end() { F.on = false; }
@@ -45,8 +48,20 @@ export function createFlight({ ground, player: P, lines }) {
     const a = clamp(ax * vx + az * vz, -ALONG * v0 * much - da, ALONG * v0 * much - da), l = clamp(ax * vz - az * vx, -SIDE * v0 * much - dl, SIDE * v0 * much - dl), f = 1 - Math.exp(-7.5 * dt), pa = a * f, pl = l * f;
     da += pa; dl += pl; P.vel.x += vx * pa + vz * pl; P.vel.z += vz * pa - vx * pl;
   }
+  /** Bu doğrultuda, yolun bittiği yerden (deniz, duvar) önce inip durmaya yeten hız; önü açıksa 99. */
+  function ahead() {
+    const sp = Math.hypot(P.vel.x, P.vel.z); if (sp < 0.8) return 99; const dx = P.vel.x / sp, dz = P.vel.z / sp, wet = P.from.y < SHORE, far = sp * 0.9 + sp * sp / 2 / HALT + 1; let y = P.from.y, e = 0;
+    const stop = d => { const T = Math.max(0.1, (P.vel.y + Math.sqrt(Math.max(0, P.vel.y * P.vel.y + 2 * G * (P.pos.y - y)))) / G); return HALT * (Math.sqrt(T * T + 2 * Math.max(0, d) / HALT) - T); };
+    for (let d = 0.35; d < far; d += 0.35) {
+      const t = d / sp, px = P.pos.x + dx * d, pz = P.pos.z + dz * d, fly = P.pos.y + P.vel.y * t - G / 2 * t * t, h = ground.height(px, pz, Math.max(y, fly) + 0.3, g);
+      if (wet && (h < 0.1 || sea(h, y, g))) return stop(e - 0.5);
+      const feet = Math.max(h, fly); ground.collide(px, pz, 0.42, feet + 0.4, feet + 1.4, c); if (c.hit && -(dx * c.nx + dz * c.nz) > 0.55) return stop(d - 0.8);
+      if (h > y - 0.6 || d - e > 3.5) { y = h; e = d; } // kenarın altındaki dar kaya ya da tekne kara sayılmaz
+    } return 99;
+  }
   function update(dt) {
     if (!F.on) return;
+    if (!F.line && !trail && much >= 1) { if ((roomT -= dt) <= 0) { roomT = 0.06; room = ahead(); } const sp = Math.hypot(P.vel.x, P.vel.z); if (sp > room) { const q = Math.max(room, sp - REIN * dt) / sp; P.vel.x *= q; P.vel.z *= q; return; } }
     if (F.line) {
       const b = F.line.t.to, dy = P.pos.y - b.y, d0 = P.vel.y * P.vel.y + 2 * G * dy; let T = d0 > 0 ? (P.vel.y + Math.sqrt(d0)) / G : 0.4; if (T < 0.06) return;
       target(b, P.pos.x + P.vel.x * T, P.pos.z + P.vel.z * T); const d1 = P.vel.y * P.vel.y + 2 * G * (P.pos.y - r.y); T = d1 > 0 ? Math.max(0.1, (P.vel.y + Math.sqrt(d1)) / G) : T;
