@@ -61,11 +61,10 @@ export function createTraffic({ ground, paths, D, mesh, sound, discs, say, sight
     for (let q = 0; q < 2; q++) for (let i = N - 1; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[(i + 1) % N] ** 2 + 2 * 1.6 * 1.5)); // önceden yavaşla
     return { N, L, X, Y, Z, V };
   }).filter(p => p.N > 20);
-  const cars = !P0.length ? [] : D.map((d, i) => ({ d, id: i, wait: 0, beat: 0, lod: 1, stop: 0, p: P0[i % P0.length], s: (i + 0.3) / D.length * P0[i % P0.length].L, v: 3, cruise: r.range(4.2, 5.8), x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, honk: 0, blocked: false, t: r() * 9, c: 1, sn: 0, first: true, spin: 0, steer: 0, dive: 0, ang: new Float64Array((BODY + 1) * 3) })), q = { x: 0, y: 0, z: 0 };
+  const cars = !P0.length ? [] : D.map((d, i) => ({ d, id: i, wait: 0, beat: 0, lod: 1, stop: 0, p: P0[i % P0.length], s: (i + 0.3) / D.length * P0[i % P0.length].L, v: 3, cruise: r.range(4.2, 5.8), x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bank: 0, up: 0, roll: 0, honk: 0, blocked: false, t: r() * 9, c: 1, sn: 0, first: true, spin: 0, steer: 0, dive: 0, ang: new Float64Array((BODY + 1) * 3) })), q = { x: 0, y: 0, z: 0 };
   const at = (p, s) => { const f = ((s / p.L) % 1 + 1) % 1 * p.N, i = Math.floor(f) % p.N, j = (i + 1) % p.N, t = f - Math.floor(f); q.x = p.X[i] + (p.X[j] - p.X[i]) * t; q.y = p.Y[i] + (p.Y[j] - p.Y[i]) * t; q.z = p.Z[i] + (p.Z[j] - p.Z[i]) * t; return i; };
   /** Yol boyunca önünde (x,z) var mı? Tampona uzaklık ya da -1. */
   function ahead(c, x, y, z, reach, half) { for (let s = 0; s <= reach; s += 1.5) { at(c.p, c.s + c.d.L / 2 + s); if (Math.abs(q.x - x) < half && Math.abs(q.z - z) < half && Math.abs(q.y - y) < 2.4 && Math.hypot(q.x - x, q.z - z) < half) return s; } return -1; }
-  for (const c of cars) at(c.p, c.s), c.y = q.y;
   /** Önündekine göre hız: oyuncu, yola bırakılmış bisiklet, yaya, öndeki araç. */
   function drive(c, dt, P, walkers) {
     const i = at(c.p, c.s + c.d.L / 2), reach = 3.5 + c.v * c.v / 6, half = c.d.W / 2, B = P.mode === 'walk' && P.bikePos; let to = Math.min(c.cruise, c.p.V[i]), gap = -1, who = 0;
@@ -77,18 +76,21 @@ export function createTraffic({ ground, paths, D, mesh, sound, discs, say, sight
     if (who !== 1 || c.v >= 0.4) { c.stop = 0; c.honk = Math.max(0, c.honk - dt); return; }
     c.stop += dt; c.honk -= dt; if (c.stop > 2.2 && c.honk < 0) { c.honk = 7 + r() * 5; sound('korna', c.x, c.y + 1, c.z, 1); say(c); }
   }
-  /** Dingiller zemine oturur, gövde virajda ve frende hafifçe yatar. */
+  /** Aracın tabanına göre u yanda, v önde zeminin yüksekliği. Çeyrek metreden yükseği yol değildir: üstünden geçen parkur toprağı sayılmaz. */
+  const bump = (c, u, v) => { const y = c.y + Math.tan(c.bank) * u - Math.tan(c.pitch) * v; return ground.height(c.x + u * c.c + v * c.sn, c.z - u * c.sn + v * c.c, y + 0.25) - y; };
+  /** Taban ilerlediği kadar kendi eğiminde kayar, sonra dört tekerin altındaki zemine oturur (pitch: boyuna, bank: enine eğim). up: altında kalan en yüksek tümsek, leke onun üstüne serilir. Gövde virajda ve frende hafifçe yatar. */
   function settle(c, dt) {
-    const h = c.d.L * 0.3; at(c.p, c.s - h); const ax = q.x, az = q.z, ay = ground.height(ax, az, Math.max(q.y, c.y) + 0.8); at(c.p, c.s + h); const bx = q.x, bz = q.z, by = ground.height(bx, bz, Math.max(q.y, c.y) + 0.8);
-    const yaw = Math.atan2(bx - ax, bz - az), pit = -Math.atan2(by - ay, 2 * h); if (c.first) { c.yaw = yaw; c.pitch = pit; c.y = (ay + by) / 2; c.first = false; } const old = c.yaw;
-    c.x = (ax + bx) / 2; c.z = (az + bz) / 2; c.y = damp(c.y, (ay + by) / 2, 14, dt); c.yaw = dampAngle(c.yaw, yaw, 9, dt); c.pitch = damp(c.pitch, pit, 10, dt); c.dive = damp(c.dive, c.brake ? 0.02 : 0, 7, dt);
-    const turn = Math.sin(c.yaw - old) / Math.max(dt, 1e-3); c.roll = damp(c.roll, clamp(turn * c.v * 0.012, -0.05, 0.05) + Math.sin(c.t * 7) * 0.0025 * sat(c.v), 6, dt); c.c = Math.cos(c.yaw); c.sn = Math.sin(c.yaw);
+    const v = c.d.L * 0.3, u = c.d.W * 0.42; at(c.p, c.s - v); const ax = q.x, az = q.z, ay = q.y; at(c.p, c.s + v); const yaw = Math.atan2(q.x - ax, q.z - az); if (c.first) { c.first = false; c.yaw = yaw; c.y = (ay + q.y) / 2; c.pitch = -Math.atan2(q.y - ay, 2 * v); }
+    const old = c.yaw; c.x = (ax + q.x) / 2; c.z = (az + q.z) / 2; c.y -= Math.tan(c.pitch) * c.v * dt; c.yaw = dampAngle(old, yaw, 9, dt); c.c = Math.cos(c.yaw); c.sn = Math.sin(c.yaw);
+    const a = bump(c, u, v), b = bump(c, -u, v), d = bump(c, u, -v), e = bump(c, -u, -v), k = 1 - Math.exp(-12 * dt); c.up = clamp(Math.max(bump(c, 0, 0), a, b, d, e), 0, 0.1);
+    c.y += (a + b + d + e) / 4 * k; c.pitch -= (a + b - d - e) / (4 * v) * k; c.bank += (a - b + d - e) / (4 * u) * k; c.dive = damp(c.dive, c.brake ? 0.02 : 0, 7, dt);
+    const turn = Math.sin(c.yaw - old) / Math.max(dt, 1e-3); c.roll = damp(c.roll, clamp(turn * c.v * 0.012, -0.05, 0.05) + Math.sin(c.t * 7) * 0.0025 * sat(c.v), 6, dt);
     c.spin = (c.spin + c.v * dt / c.d.r) % TAU; if (c.v > 0.3) c.steer = damp(c.steer, clamp(Math.atan2(c.d.axle * turn, c.v), -0.55, 0.55), 6, dt); // duran aracın direksiyonu olduğu gibi kalır
   }
   /** Kemikler: 0 şasi, 1..4 tekerlekler (dönüş ve direksiyon), 5 gövde (motor titremesi, fren dalması, viraj yatması). */
   function pose(c) {
     const a = c.ang, B = BODY * 3; for (let k = 3; k < B; k += 3) { a[k] = c.spin; a[k + 1] = k < 9 ? c.steer : 0; } a[B] = c.dive; a[B + 2] = c.roll;
-    setRoot(mesh.boneData, c.d.base * 16, c.x, c.y, c.z, c.yaw, c.pitch, 0, 1); solve(mesh.boneData, c.d.base, c.d.bones, a); mesh.boneData[(c.d.base + BODY) * 16 + 13] += 0.003 * Math.sin(c.t * 31); mesh.touch();
+    setRoot(mesh.boneData, c.d.base * 16, c.x, c.y, c.z, c.yaw, c.pitch, c.bank, 1); solve(mesh.boneData, c.d.base, c.d.bones, a); mesh.boneData[(c.d.base + BODY) * 16 + 13] += 0.003 * Math.sin(c.t * 31); mesh.touch();
   }
   const T = {
     cars,

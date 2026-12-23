@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import * 
 import { buildHeadless } from '../dev/town-headless.mjs';
 const ctx2d = new Proxy({}, { get: (_, k) => (k === 'measureText' ? t => ({ width: t.length * 24 }) : () => {}), set: () => true });
 globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => ctx2d }) };
-const { createLife } = await import('../src/world/life.js'), { lineCount, LINES } = await import('../src/world/life-talk.js');
+const { createLife, createFloor } = await import('../src/world/life.js'), { lineCount, LINES } = await import('../src/world/life-talk.js');
 const { ground, town } = buildHeadless(), world = { ...town }, scene = new THREE.Scene(), ears = {}, life = createLife({ scene, world, ground, quality: { level: 'high' }, bus: { on: (k, f) => { ears[k] = f; } } });
 const cam = new THREE.PerspectiveCamera(), P = { mode: 'ride', pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, speed: 0, airborne: false, height: 0, spin: 0, flip: 0, airTime: 0 }, view = { camera: cam, player: P, time: 0 };
 const step = dt => { cam.position.set(P.pos.x - Math.sin(P.yaw) * 5, P.pos.y + 2, P.pos.z - Math.cos(P.yaw) * 5); cam.lookAt(P.pos); cam.updateMatrixWorld(); view.time += dt; view.cues && (view.cues.n = 0); life.update(dt, view); };
@@ -54,4 +54,30 @@ test('sürücüden ayrılan bisikletin altında kendi lekesi, sürücünün alt�
   assert.deepEqual(seen(off, pose('ride', -10, -10)), [-10, -10]); assert.deepEqual(seen(on, pose('ride', -10, -10)), []);
   assert.deepEqual(seen(off, pose('walk', -10, -14)), [-10, -10, -14, -14]); assert.deepEqual(seen(on, pose('walk', -10, -14)), [-14, -14], 'gölgeli ayarda yalnız uzakta kalan bisiklet');
   assert.deepEqual(seen(off, pose('crash', -10, -14)), [-10, -10, -14, -14]); assert.deepEqual(seen(on, pose('crash', -10, -14)), [-14, -14]); assert.deepEqual(seen(on, pose('walk', -10, -11)), [], 'yan yanayken ikisi de gölge penceresinde');
+});
+test('kasabalılar iç içe girmez, bir adım aralıkla konuşur, ayakları kaymaz', () => {
+  const W = life.walkers.list, sure = new Map(); let sohbet = 0, kayma = 0, adim = 0; P.vel.set(0, 0, 0); P.speed = 0;
+  for (const [ad, x, z] of [['çarşı', -10, 121], ['üst mahalle', -30, -60], ['meydan', 26, 94]]) {
+    let icice = 0; P.pos.set(x, ground.height(x, z, 60), z); for (let i = 0; i < 90; i++) step(1 / 30);
+    for (let i = 0; i < 3600; i++) {
+      const once = W.map(w => [w.x, w.z, w.mode]); let dip = 0; P.yaw = i * 0.01; step(1 / 30);
+      W.forEach((p, a) => {
+        if (p.gone || !p.lod) return; const [x0, z0, m0] = once[a], v = p.v / 30, s = Math.hypot(p.x - x0 - Math.sin(p.yaw) * v, p.z - z0 - Math.cos(p.yaw) * v); if (p.mode === 'walk' && m0 === 'walk' && !p.beat && s < 0.3) { adim++; kayma += s * 30; }
+        for (let b = a + 1; b < W.length; b++) {
+          const q = W[b], k = a * 100 + b, d = Math.hypot(p.x - q.x, p.z - q.z); if (q.gone || !q.lod || Math.abs(p.y - q.y) > 1) continue; if (d < 0.42) dip = 1; if (p.mode !== 'chat' || p.mate !== q) { sure.delete(k); continue; }
+          const t = sure.get(k) || 0; sure.set(k, t + 1); if (!t) { sohbet++; assert.ok(d > 0.7 && d < 1.75, 'sohbet başlangıcı ' + d); } else if (t > 45) assert.ok(d > 0.75 && d < 1.1, 'sohbet aralığı ' + d);
+        }
+      }); icice += dip;
+    } assert.ok(icice / 3600 < 0.02, `${ad}: sürenin %${(icice / 36).toFixed(1)}'inde iç içe duran var`);
+  } console.log('sohbet', sohbet, 'ayak kayması', (kayma / adim).toFixed(3), 'm/s'); assert.ok(sohbet > 20, 'sohbet azaldı ' + sohbet); assert.ok(kayma / adim < 0.08, 'ayak kayıyor ' + kayma / adim);
+});
+test('araç eğimli yola dört tekeriyle basar; lekesi yolun altında kalmaz, havada da durmaz', () => {
+  const yol = createFloor(ground), D = scene.getObjectByName('temas').instanceMatrix.array, m = new THREE.Matrix4(), v = new THREE.Vector3(); P.vel.set(0, 0, 0); P.speed = P.yaw = 0;
+  for (const c of life.traffic.cars) {
+    let n = 0, alt = 0, boy = 0, teker = 0; for (let i = 0; i < 7200; i++) {
+      P.pos.set(c.x, c.y + 30, c.z + 5); step(1 / 60); if (i < 60 || i % 12) continue; let k = 0; while (Math.abs(D[k * 16 + 12] - c.x) + Math.abs(D[k * 16 + 14] - c.z) > 0.01) k++; m.fromArray(D, k * 16); n++;
+      for (let j = 0; j < 25; j++) { v.set((j % 5 - 2) * 0.35, 0, (Math.floor(j / 5) - 2) * 0.35).applyMatrix4(m); const h = v.y - yol.height(v.x, v.z, v.y + 0.3); if (h < -0.004) alt++; boy += h; }
+      for (const [u, w] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { const a = u * c.d.W * 0.42, b = w * c.d.axle / 2, y = c.y + Math.tan(c.bank) * a - Math.tan(c.pitch) * b; teker += Math.abs(y - yol.height(c.x + a * c.c + b * c.sn, c.z - a * c.sn + b * c.c, y + 0.3)); }
+    } console.log(c.d.kind, `gömülü %${(alt / n * 4).toFixed(1)}, yerden ${(boy / n * 4).toFixed(1)} cm, teker sapması ${(teker / n * 25).toFixed(1)} cm`); assert.ok(alt / n / 25 < 0.01, 'leke yolun altında'); assert.ok(boy / n / 25 < 0.04, 'leke havada'); assert.ok(teker / n / 4 < 0.01, 'teker yere basmıyor');
+  }
 });

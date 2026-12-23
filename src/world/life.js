@@ -101,12 +101,15 @@ function createDiscs(scene, ground, max, reach) {
   m.name = 'temas'; m.frustumCulled = false; m.renderOrder = 1; m.matrixAutoUpdate = false; m.raycast = () => {}; scene.add(m);
   const out = m.instanceMatrix.array.fill(0), N = { x: 0, y: 1, z: 0 }, at = new Float32Array(max * 5).fill(1e9), on = new Uint8Array(max); let changed = true, n = 0; // at: normalin ölçüldüğü yer (x, z) ve normal
   const discs = {
-    /** o: { x, y, z, yaw }; w, d: yarı boyutlar; k: koyuluk ve boy payı (0: yok); far: kameraya uzaklık. */
+    /** o: { x, y, z, yaw }; aracınki kendi eğimiyle (pitch, bank) ve altındaki tümsek kadar (up) yukarıda serilir. w, d: yarı boyutlar; k: koyuluk ve boy payı (0: yok); far: kameraya uzaklık. */
     put(i, o, w, d, k, far) {
-      if (k <= 0.05 || far > reach) return discs.drop(i); const j = i * 5;
-      if ((o.x - at[j]) ** 2 + (o.z - at[j + 1]) ** 2 > 0.03) { ground.normal(o.x, o.z, o.y + 0.35, N, 0.18); const q = N.y < 0.8 ? 0.5 : 1; at[j] = o.x; at[j + 1] = o.z; at[j + 2] = N.x * q; at[j + 3] = N.y; at[j + 4] = N.z * q; }
-      const s = Math.sin(o.yaw), c = Math.cos(o.yaw), nx = at[j + 2], ny = at[j + 3], nz = at[j + 4]; if (!on[i]) { on[i] = 1; n++; } changed = true;
-      ROOT[0] = o.x; ROOT[1] = o.y + 0.018; ROOT[2] = o.z; ROOT[3] = o.yaw; ROOT[4] = Math.atan2(nx * s + nz * c, ny); ROOT[5] = -Math.atan2(nx * c - nz * s, ny); ROOT[6] = w * (0.7 + 0.3 * k); ROOT[7] = 1; ROOT[8] = d * (0.7 + 0.3 * k); root(out, i * 16);
+      if (k <= 0.05 || far > reach) return discs.drop(i); let { pitch, bank, up = 0 } = o;
+      if (bank === undefined) {
+        const j = i * 5; if ((o.x - at[j]) ** 2 + (o.z - at[j + 1]) ** 2 > 0.03) { ground.normal(o.x, o.z, o.y + 0.35, N, 0.18); const q = N.y < 0.8 ? 0.5 : 1; at[j] = o.x; at[j + 1] = o.z; at[j + 2] = N.x * q; at[j + 3] = N.y; at[j + 4] = N.z * q; }
+        const s = Math.sin(o.yaw), c = Math.cos(o.yaw), nx = at[j + 2], ny = at[j + 3], nz = at[j + 4]; pitch = Math.atan2(nx * s + nz * c, ny); bank = -Math.atan2(nx * c - nz * s, ny);
+      }
+      if (!on[i]) { on[i] = 1; n++; } changed = true;
+      ROOT[0] = o.x; ROOT[1] = o.y + 0.018 + up; ROOT[2] = o.z; ROOT[3] = o.yaw; ROOT[4] = pitch; ROOT[5] = bank; ROOT[6] = w * (0.7 + 0.3 * k); ROOT[7] = 1; ROOT[8] = d * (0.7 + 0.3 * k); root(out, i * 16);
     },
     drop(i) { if (on[i]) { on[i] = 0; n--; out.fill(0, i * 16, i * 16 + 16); changed = true; } },
     end() { m.visible = n > 0; if (changed) { m.instanceMatrix.needsUpdate = true; changed = false; } },
