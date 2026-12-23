@@ -77,7 +77,7 @@ export function createCasters({ scene, ground, level }) {
     /** D: haritanın userData'sı (at, L). area: yakın karenin ortası ve yarı boyu. */
     pick(D, isFar, area) {
       out.length = 0; const e = D.at.elements; for (const q of still) { const k = isFar ? q.far : q.near; if (k < 0 || !inside(q.box, e)) continue; q.use(k); if (q.tris) out.push(q); }
-      if (isFar) { if (crowns) out.push(crowns); } else { for (const c of scene.children) seek(c, out, 2); for (const w of wood) if (w.fill(area.x, area.z, area.half, D.L)) out.push(w); }
+      if (isFar) { if (crowns) out.push(crowns); } else { for (const c of scene.children) seek(c, out, 2); for (const w of wood) if (w.fill(area.x, area.z, area.half, D.L) || !w.warm) { w.mesh.onAfterRender = () => { w.warm = true; }; out.push(w); } } // ilk seferde çevrede ağaç olmasa da girer: gölgelendiricisi oyunun ortasında değil yüklemede derlenir
       for (const w of swarms) if (isFar ? w.far : w.near) out.push(w); return out.slice();
     },
     /** Görünen oyuncu ağları; c, r: hepsini içine alan pencerenin ortası ve yarı boyu. fresh: bu kare çizilecek, matrisler bugünkü duruşa getirilir. */

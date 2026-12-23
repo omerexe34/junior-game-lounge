@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { makeLeafCard, makeMacro, makeTexture, makeWater, releaseFields } from './textures.js';
 import { patchLite } from './lite-chunks.js';
-import { packLayer, uberLite } from './lite-uber.js';
+import { uberLite } from './lite-uber.js';
+import { buildTextures } from './tex-set.js';
+import workerCode from './tex-worker.js?isci';
 /**
  * Bütün dünya malzemeleri. UV'ler metre cinsindendir; dokunun gerçek boyu `repeat` içindedir. Köşe rengi dokuyu çarpar.
  * Her malzemede iki doku vardır: albedo ve normal (normal.a = pürüzlülük, fazladan doku okuması olmasın diye).
@@ -266,8 +268,8 @@ const LOOK = { // var: ton değişimi, rough: pürüz çarpanı, n: normal şidd
   grass: { var: 0.24, warm: 0.08, n: 1 }, dirt: { var: 0.16, n: 1.1 }, trail: { var: 0.16, n: 1.1 }, sand: { var: 0.08, n: 1 }, rock: { var: 0.16, n: 0.9, tri: true }, gravel: { var: 0.12, n: 1.1 }, bark: { var: 0.12, n: 1.2 },
 };
 
-export function createMaterials(quality = {}, renderer = null) {
-  patchChunks(quality.level); if (phone) return createLite(quality, renderer); const lite = quality.level === 'low', S = lite ? 256 : 512, aniso = lite ? 2 : Math.min(quality.level === 'high' ? 8 : 4, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4), m = {};
+export function createMaterials(quality = {}, renderer = null, ready = null) {
+  patchChunks(quality.level); if (phone) return createLite(quality, renderer, ready); const lite = quality.level === 'low', S = lite ? 256 : 512, aniso = lite ? 2 : Math.min(quality.level === 'high' ? 8 : 4, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4), m = {};
   const macro = makeMacro(256), water = makeWater(256); SHARED.uMacro.value = dataTexture(macro.data, 256); SHARED.uWater.value = dataTexture(water.data, 256, { aniso }); SHARED.uLamps.value ||= dataTexture(new Uint8Array(4), 1, { clamp: true });
   // Arazi ve birleşik malzeme aynı doku dizisini okur; ilk sekiz katman arazininkidir. Tek tek malzemeler ancak istenirse kurulur (vitrin denemeleri, metal, kumaş).
   const LAY = [...GROUND_LAYERS, ...MATERIAL_KEYS.filter(k => LOOK[k] && !GROUND_LAYERS.includes(k) && k !== 'fabric')], n = LAY.length, layerA = new Uint8Array(S * S * 4 * n), layerN = new Uint8Array(S * S * 4 * n), scale = new Float32Array(GROUND_LAYERS.length), P = [], Q = [], layers = {}, px = S * S * 4;
@@ -298,16 +300,27 @@ export function createMaterials(quality = {}, renderer = null) {
 }
 
 /** Telefon malzemeleri: yapı ve arazi tek paket doku dizisini okur (lite-uber.js, lite-ground.js), gerisi ışıklı hazır malzemedir. */
-function createLite(quality, renderer) {
-  const mid = phone === 'mid', S = mid ? 512 : 256, m = {}, macro = makeMacro(256), water = makeWater(256), px = S * S * 4, V3 = a => new THREE.Vector3(...a);
-  SHARED.uMacro.value = dataTexture(macro.data, 256); SHARED.uWater.value = dataTexture(water.data, 256, { aniso: Math.min(mid ? 4 : 2, renderer?.capabilities?.getMaxAnisotropy?.() ?? 1) }); SHARED.uLamps.value ||= dataTexture(new Uint8Array(4), 1, { clamp: true });
-  const names = [...GROUND_LAYERS, ...MATERIAL_KEYS.filter(k => LOOK[k] && !GROUND_LAYERS.includes(k) && k !== 'fabric')], n = names.length, data = new Uint8Array(px * (n + 1)), P = [], T = [], C = [], layers = {}, ground = [];
-  names.forEach((k, i) => {
-    const o = LOOK[k], t = makeTexture(k, S), c = packLayer(t.albedo, t.normal, data, i * px), r = 1 / t.metres[0]; layers[k] = i;
-    P.push(new THREE.Vector4(r, o.n, o.var ?? 0.1, 1 / t.metres[1])); T.push(new THREE.Vector2(o.var ?? 0.1, o.streak ?? 0)); C.push(V3(c.c0), V3(c.c1)); if (i < GROUND_LAYERS.length) ground.push({ name: k, scale: r, n: o.n, ...c });
+const LAYERS = () => [...GROUND_LAYERS, ...MATERIAL_KEYS.filter(k => LOOK[k] && !GROUND_LAYERS.includes(k) && k !== 'fabric')], side = level => (level === 'mid' ? 512 : 256);
+/**
+ * Telefon dokularını ayrı bir işçide üretmeye başlar; açılışın en başında çağrılır. Dönen söz createMaterials'ın üçüncü değeri olur.
+ * Masaüstü yolunda ya da işçi açılamazsa null gelir; o zaman dokular createMaterials içinde üretilir.
+ */
+export function prepareTextures({ level }) {
+  if (!PHONE_PATH || (level !== 'low' && level !== 'mid') || !workerCode || typeof Worker === 'undefined') return Promise.resolve(null);
+  return new Promise(done => {
+    let w = null, url = null; const end = r => { w?.terminate(); w = null; if (url) URL.revokeObjectURL(url); url = null; done(r); };
+    try { url = URL.createObjectURL(new Blob([workerCode], { type: 'text/javascript' })); w = new Worker(url); w.onmessage = e => end(e.data); w.onerror = e => { e.preventDefault?.(); end(null); }; w.postMessage({ S: side(level), names: LAYERS() }); } catch { end(null); }
   });
-  layers.paint = n; for (let i = n * px; i < data.length; i += 4) { data[i] = 255; data[i + 2] = data[i + 3] = 128; } // boya: düz beyaz katman
-  P.push(new THREE.Vector4(0, 0, 0, 0)); T.push(new THREE.Vector2(0, 0)); C.push(V3([1, 1, 1]), V3([1, 1, 1]));
+}
+function createLite(quality, renderer, ready) {
+  const mid = phone === 'mid', S = side(phone), m = {}, V3 = a => new THREE.Vector3(...a), names = LAYERS(), n = names.length, { data, packs, macro, water, leaf: L } = ready?.S === S ? ready : buildTextures({ S, names });
+  SHARED.uMacro.value = dataTexture(macro.data, 256); SHARED.uWater.value = dataTexture(water.data, 256, { aniso: Math.min(mid ? 4 : 2, renderer?.capabilities?.getMaxAnisotropy?.() ?? 1) }); SHARED.uLamps.value ||= dataTexture(new Uint8Array(4), 1, { clamp: true });
+  const P = [], T = [], C = [], layers = {}, ground = [];
+  names.forEach((k, i) => {
+    const o = LOOK[k], c = packs[i], r = 1 / c.metres[0]; layers[k] = i;
+    P.push(new THREE.Vector4(r, o.n, o.var ?? 0.1, 1 / c.metres[1])); T.push(new THREE.Vector2(o.var ?? 0.1, o.streak ?? 0)); C.push(V3(c.c0), V3(c.c1)); if (i < GROUND_LAYERS.length) ground.push({ name: k, scale: r, n: o.n, ...c });
+  });
+  layers.paint = n; P.push(new THREE.Vector4(0, 0, 0, 0)); T.push(new THREE.Vector2(0, 0)); C.push(V3([1, 1, 1]), V3([1, 1, 1])); // son katman düz beyaz boyadır
   const detail = dataTexture(data, S, { layers: n + 1, aniso: mid ? Math.min(2, renderer?.capabilities?.getMaxAnisotropy?.() ?? 1) : 1 });
   const uber = uberLite({ detail, P, T, C, mid, shared: SHARED }); uber.userData.layers = layers; uber.userData.phone = { wrap: names.filter(k => LOOK[k].tri) }; Object.defineProperty(m, 'uber', { value: uber });
   const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
@@ -319,7 +332,7 @@ function createLite(quality, renderer) {
   m.glass = worldLite(std({ color: '#86a0ab', roughness: 0.06, metalness: 0.55 }), { var: 0, glass: true });
   m.emissive = worldLite(std({ color: '#fff3d8', roughness: 0.75, emissive: '#ffd08a' }), { var: 0, glow: true }); SHARED.emissive = m.emissive;
   m.foliage = worldLite(std({ roughness: 0.85 }), { var: 0.22, warm: 0.05, sway: 0.02 });
-  const L = makeLeafCard(S); m.leafcard = worldLite(std({ map: dataTexture(L.albedo, S, { srgb: true }), alphaTest: 0.42, roughness: 1, side: THREE.DoubleSide }), { var: 0.18, warm: 0.05, leaf: true, sway: 0.045 });
-  releaseFields(); for (const k of ['paint', 'glass', 'emissive', 'foliage', 'leafcard']) m[k].name = k;
+  m.leafcard = worldLite(std({ map: dataTexture(L.albedo, S, { srgb: true }), alphaTest: 0.42, roughness: 1, side: THREE.DoubleSide }), { var: 0.18, warm: 0.05, leaf: true, sway: 0.045 });
+  for (const k of ['paint', 'glass', 'emissive', 'foliage', 'leafcard']) m[k].name = k;
   Object.defineProperty(m, 'ground', { value: { lite: true, phone, detail, layers: ground, macro } }); return m;
 }

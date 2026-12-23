@@ -76,21 +76,36 @@ function blurHeights({ nx, nz, data }) {
  * wide: çevresinde yumuşak katmanı değişmeyen köşe (ayrıntısı tam); ot-kum sınırında ayrıntı söner, geçiş çizgisi görünmez.
  */
 export function vertexPaint(hm, bake) {
-  const { nx, nz, data, cell } = hm, { W, H, base, soft, hard, kind } = bake, n = nx * nz, vote = new Float32Array(8), queue = [], axis = new Uint8Array(n), s = [0, 0, 0, 0], h = [0, 0, 0, 0];
+  const { nx, nz, data, cell } = hm, { W, H, soft, hard, base, kind } = bake, n = nx * nz, axis = new Uint8Array(n), F = 18; // F: karo başına toplam sayısı
   const out = { soft: new Uint8Array(n * 3), hard: new Uint8Array(n * 3), share: new Uint8Array(n), lay: new Uint8Array(n), own: new Uint8Array(n).fill(255), wide: new Uint8Array(n) }, { lay, own, wide } = out;
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const k = j * nx + i, cx = i * W / (nx - 1), cy = j * H / (nz - 1), x0 = Math.max(0, cx - 3), x1 = Math.min(W, cx + 3), y0 = Math.max(0, cy - 3), y1 = Math.min(H, cy + 3); let sum = 0, sand = 0, near = 0, nn = 0; vote.fill(0); s.fill(0); h.fill(0);
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-      const o = y * W + x, a = base[o * 4 + 3] / 255, close = Math.abs(x + 0.5 - cx) < 1.1 && Math.abs(y + 0.5 - cy) < 1.1 ? 4 : 0.15, p = (1 - a) * close, q = a * close;
-      for (let c = 0; c < 3; c++) { s[c] += soft[o * 3 + c] * p; h[c] += hard[o * 3 + c] * q; } s[3] += p; h[3] += q; vote[kind[o] & 7] += q; sum += a; if (close > 1) { near += a; nn++; } sand += kind[o] > 7 ? p : -p;
+  // Köşenin çevresi 6x6 noktadır: köşeyi ortalayan 2x2'lik karo ve sekiz komşusu. Karo toplamları bir kez alınır (son üç satır yeter), köşe dokuzunu toplar.
+  // karo: 0-2 yumuşak renk x pay, 3-5 sert renk x pay, 6 yumuşak pay, 7 sert pay, 8-15 katman oyu, 16 kum - ot, 17 nokta sayısı
+  const rows = [0, 1, 2].map(() => new Float64Array((nx + 2) * F)), sum = new Float64Array(F), queue = new Int32Array(n); let tail = 0;
+  const tiles = (r, j) => { // j. köşe satırının karoları; r'de her karo bir sağa kaydırılmış durur (kenar karoları boş)
+    r.fill(0); const cy = j * 2; if (j < 0 || j >= nz) return;
+    for (let y = Math.max(0, cy - 1); y <= cy && y < H; y++) for (let x = 0; x < W; x++) {
+      const o = y * W + x, at = (((x + 1) >> 1) + 1) * F, q = base[o * 4 + 3] / 255, p = 1 - q, k = kind[o], a = o * 3;
+      r[at] += soft[a] * p; r[at + 1] += soft[a + 1] * p; r[at + 2] += soft[a + 2] * p; r[at + 3] += hard[a] * q; r[at + 4] += hard[a + 1] * q; r[at + 5] += hard[a + 2] * q; r[at + 6] += p; r[at + 7] += q; r[at + 8 + (k & 7)] += q; r[at + 16] += k > 7 ? p : -p; r[at + 17]++;
     }
-    const mid = (Math.min(H - 1, cy) * W + Math.min(W - 1, cx)) * 3; for (let c = 0; c < 3; c++) { out.soft[k * 3 + c] = s[3] > 0.05 ? s[c] / s[3] : soft[mid + c]; out.hard[k * 3 + c] = h[3] > 0.02 ? h[c] / h[3] : hard[mid + c]; }
-    out.share[k] = byte(near / Math.max(nn, 1)); lay[k] = sand > 0 ? S : G; if (sum > 0.6) { let b = 1; for (let l = 1; l < 8; l++) if (vote[l] > vote[b]) b = l; own[k] = b; queue.push(k); }
-    const dx = data[j * nx + Math.max(0, i - 1)] - data[j * nx + Math.min(nx - 1, i + 1)], dz = data[Math.max(0, j - 1) * nx + i] - data[Math.min(nz - 1, j + 1) * nx + i], l = Math.hypot(dx, 2 * cell, dz), ax = Math.abs(dx) / l, az = Math.abs(dz) / l; axis[k] = Math.max(ax, az) > 0.5 ? (ax > az ? 1 : 2) : 0;
+  };
+  tiles(rows[1], -1); tiles(rows[2], 0);
+  for (let j = 0; j < nz; j++) {
+    const r0 = rows[1], r1 = rows[2], r2 = rows[0]; rows[0] = r0; rows[1] = r1; rows[2] = r2; tiles(r2, j + 1);
+    for (let i = 0; i < nx; i++) {
+      const k = j * nx + i, a = i * F, b = a + F, c = b + F, k3 = k * 3; for (let f = 0; f < F; f++) sum[f] = 0.15 * (r0[a + f] + r0[b + f] + r0[c + f] + r1[a + f] + r1[b + f] + r1[c + f] + r2[a + f] + r2[b + f] + r2[c + f]) + 3.85 * r1[b + f];
+      const p = sum[6], q = sum[7], mid = (Math.min(H - 1, j * 2) * W + Math.min(W - 1, i * 2)) * 3; for (let f = 0; f < 3; f++) { out.soft[k3 + f] = p > 0.05 ? sum[f] / p : soft[mid + f]; out.hard[k3 + f] = q > 0.02 ? sum[3 + f] / q : hard[mid + f]; }
+      out.share[k] = byte(r1[b + 7] / Math.max(r1[b + 17], 1)); lay[k] = sum[16] > 0 ? S : G;
+      if (r0[a + 7] + r0[b + 7] + r0[c + 7] + r1[a + 7] + r1[b + 7] + r1[c + 7] + r2[a + 7] + r2[b + 7] + r2[c + 7] > 0.6) { let l = 1; for (let f = 2; f < 8; f++) if (sum[8 + f] > sum[8 + l]) l = f; own[k] = l; queue[tail++] = k; }
+      const dx = data[j * nx + Math.max(0, i - 1)] - data[j * nx + Math.min(nx - 1, i + 1)], dz = data[Math.max(0, j - 1) * nx + i] - data[Math.min(nz - 1, j + 1) * nx + i], l = 0.5 * Math.sqrt(dx * dx + 4 * cell * cell + dz * dz), ax = Math.abs(dx), az = Math.abs(dz); axis[k] = Math.max(ax, az) > l ? (ax > az ? 1 : 2) : 0;
+    }
   }
-  for (let q = 0; q < queue.length; q++) { const k = queue[q], i = k % nx, j = (k - i) / nx; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= nx || y >= nz) continue; const p = y * nx + x; if (own[p] === 255) { own[p] = own[k]; queue.push(p); } } } // sert zeminden uzak köşeler en yakın sert katmanı bilir
+  for (let q = 0; q < tail; q++) { // sert zeminden uzak köşeler en yakın sert katmanı bilir
+    const k = queue[q], i = k % nx, v = own[k]; if (i + 1 < nx && own[k + 1] === 255) { own[k + 1] = v; queue[tail++] = k + 1; } if (i && own[k - 1] === 255) { own[k - 1] = v; queue[tail++] = k - 1; } if (k + nx < n && own[k + nx] === 255) { own[k + nx] = v; queue[tail++] = k + nx; } if (k >= nx && own[k - nx] === 255) { own[k - nx] = v; queue[tail++] = k - nx; }
+  }
   for (let k = 0; k < n; k++) { if (own[k] === 255) own[k] = D; if (own[k] === R) own[k] += 8 * axis[k]; }
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; wide[k] = 1; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const x = i + p, y = j + q; if (x >= 0 && y >= 0 && x < nx && y < nz && lay[y * nx + x] !== lay[k]) wide[k] = 0; } }
+  wide.fill(1); for (let k = 0; k < n; k++) { // komşularının hepsi aynı yumuşak katmandaysa geniş
+    const i = k % nx, l = lay[k]; for (let q = -nx; q <= nx; q += nx) for (let p = -1; p <= 1; p++) { const o = k + q + p; if (o >= 0 && o < n && i + p >= 0 && i + p < nx && lay[o] !== l) { wide[k] = 0; p = q = nx + 1; } }
+  }
   return out;
 }
 

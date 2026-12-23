@@ -11,7 +11,7 @@ import { createRider } from '../models/rider.js';
 export function createAvatar({ scene, ground, quality, player: P, loadout, cam, fx, isDemo }) {
   const vf = new THREE.Group(), bike = createBike(loadout, { quality, game: true }), rider = createRider(loadout, { quality, game: true });
   vf.add(bike.group, rider.group); scene.add(vf);
-  const rp = { dt: 0, mode: 'ride', bike, walk: P.walk }, bp = { dt: 0 }, low = new THREE.Vector3(), head = new THREE.Vector3(), m4 = new THREE.Matrix4();
+  const rp = { dt: 0, mode: 'ride', bike, walk: P.walk }, bp = { dt: 0 }, low = new THREE.Vector3(), head = new THREE.Vector3(), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
   const rag = new THREE.Vector3(), ragP = new THREE.Vector3(), ragV = new THREE.Vector3();
   const crashView = { mode: 'crash', pos: rag, vel: P.vel, yaw: 0, pitch: 0, lean: 0, speed: 0, airTime: 0, grounded: true, airborne: false };
   let steerVis = 0, doll = false, worn = loadout;
@@ -23,7 +23,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     doll = true; rider.startRagdoll({ matrix: matrix(m4), vel: P.vel.clone(), spin: 3, bike });
   }
   function ragdoll(dt) {
-    const r = rider.updateRagdoll(dt, ground); if (!r) return;
+    m4.compose(vf.position, vf.quaternion, one); const r = rider.updateRagdoll(dt, ground, m4); if (!r) return;
     A.settled = r.settled ? A.settled + dt : 0; rag.set(r.x, r.y, r.z);
     if (!(dt > 0) || isDemo()) return;
     ragV.subVectors(rag, ragP).divideScalar(Math.max(dt, 1e-3)); ragP.copy(rag); const y = ground.height(rag.x, rag.z, rag.y + 0.4);
@@ -35,7 +35,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     dress(l) { worn = l; bike.apply(l); rider.apply(l); },
     pose(dt) {
       const walk = P.mode === 'walk', riding = P.mode === 'ride', hs = Math.abs(P.speed), T = P.trick;
-      steerVis = damp(steerVis, riding ? P.steer * clamp(0.62 - hs * 0.045, 0.1, 0.62) : 0, 14, dt);
+      steerVis = P.mode === 'crash' ? damp(steerVis, clamp(P.lean / 1.2, -1, 1) * 0.7, 5, dt) : damp(steerVis, riding ? P.steer * clamp(0.62 - hs * 0.045, 0.1, 0.62) : 0, 14, dt); // devrilen bisikletin gidonu yere doğru döner
       if (walk) { vf.position.copy(P.bikePos); vf.rotation.set(-(P.bikePitch || 0), P.bikeYaw, 0.13, 'YXZ'); } else { vf.position.copy(P.pos); vf.quaternion.copy(P.quat); }
       bp.dt = dt; bp.steer = steerVis + (T?.id === 'xup' ? T.k * 2.5 : 0) + (walk ? 0.45 : 0); bp.barspin = P.barspin; bp.whip = P.whip; bp.table = P.table; bp.crank = P.crank;
       bp.wheelF = P.wheelF; bp.wheelR = P.wheelR; bp.compF = walk ? 0.12 : P.compF; bp.compR = walk ? 0.12 : P.compR; bp.brakeF = bp.brakeR = P.brake; bike.update(bp);

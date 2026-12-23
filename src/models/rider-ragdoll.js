@@ -55,10 +55,19 @@ export class Ragdoll {
     this.rawH = frameYZ(this.rawH || new Quaternion(), t.b.copy(P[HEAD]).sub(P[NECK]), t.c.set(0, 0, 1).applyQuaternion(this.rawC));
   }
 
-  step(dt, ground) {
+  /** Bisiklet kalın bir levha sayılır: içinde kalan nokta, bisiklet yatıyorsa üstüne, ayaktaysa bulunduğu yana yavaşça çıkarılır (hız üretmez). */
+  _bike(m) {
+    const e = m.elements, up = e[1], soft = clamp((this.t - 0.25) / 0.4, 0, 1) * 0.006; if (!soft) return;
+    for (let i = 0; i < COUNT; i++) {
+      const p = this.p[i], dx = p.x - e[12], dy = p.y - e[13], dz = p.z - e[14], x = dx * e[0] + dy * e[1] + dz * e[2], y = dx * e[4] + dy * e[5] + dz * e[6], z = dx * e[8] + dy * e[9] + dz * e[10], r = RADIUS[i] + 0.05;
+      if (Math.abs(x) > r || y < -0.02 || y > 0.98 || Math.abs(z) > 0.92 || (Math.abs(z) > 0.45 && y > 0.7)) continue;
+      const side = Math.abs(up) > 0.45 ? Math.sign(up) : Math.sign(x) || 1, d = Math.min(soft, r - side * x) * side; p.x += e[0] * d; p.y += e[1] * d; p.z += e[2] * d; const o = this.o[i]; o.x += e[0] * d; o.y += e[1] * d; o.z += e[2] * d;
+    }
+  }
+  step(dt, ground, bike = null) {
     dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.1); this.impact = 0;
     if (!this.done) {
-      this.acc = Math.min(this.acc + dt, 0.1); let max = 0; while (this.acc >= STEP) { this.acc -= STEP; this.t += STEP; max = Math.max(max, this._sub(ground)); }
+      this.acc = Math.min(this.acc + dt, 0.1); let max = 0; while (this.acc >= STEP) { this.acc -= STEP; this.t += STEP; max = Math.max(max, this._sub(ground)); if (bike) this._bike(bike); }
       this.still = max < 0.32 ? this.still + dt : 0;
       // hız eşiğini titreyen tek bir uzuv geciktirmesin: çeyrek saniyede kimse 3,5 cm'den çok yer değiştirmediyse beden durmuştur
       let calm = false; if (this.t - this.markT > 0.25) { let far = 0; for (let i = 0; i < COUNT; i++) { far = Math.max(far, this.p[i].distanceTo(this.mark[i])); this.mark[i].copy(this.p[i]); } calm = this.markT > 0 && far < 0.035 + Math.max(0, this.t - 1.6) * 0.07; this.markT = this.t; }

@@ -9,6 +9,7 @@ import { drain, keepPrograms, prewarm } from './core/prewarm.js';
 import { TOUCH, createGpuProbe, createPacer, judge, pickQuality } from './core/quality.js';
 import { byId, deriveStats, PRO_LOADOUT } from './data/catalog.js';
 import { createWorld } from './world/index.js';
+import { prepareTextures } from './world/materials.js';
 import { createLife } from './world/life.js';
 import { mapImage } from './world/map-image.js';
 import { renderMap } from './world/minimap.js';
@@ -34,7 +35,7 @@ const TRY_TIME = 180;
  * Yükleme aşamaları: [bildirilen p, o aşamaya kadar geçen sürenin payı] (orta düzey telefon yolunda ölçüldü, tools/load-profile.mjs).
  * Çubuk her aşamada bir sonrakinin yerine doğru, beklenen sürede akar: geçişi tarayıcının birleştiricisi yürütür, iş parçacığı meşgulken de durmaz.
  */
-const STAGES = [[0.05, 0.03], [0.2, 0.15], [0.35, 0.45], [0.6, 0.6], [0.8, 0.72], [0.9, 0.82], [0.97, 0.94], [1, 1]];
+const STAGES = [[0.05, 0.08], [0.2, 0.25], [0.35, 0.41], [0.6, 0.54], [0.8, 0.62], [0.9, 0.76], [0.97, 0.87], [1, 1]];
 function loadBar() {
   const start = performance.now(), bar = $('#load-bar'), text = $('#load-text');
   return (p, t) => {
@@ -47,7 +48,7 @@ function loadBar() {
 async function boot() {
   const canvas = $('#game') || $('canvas'), root = $('#ui'), bus = createBus(), store = createStore(bus), query = new URLSearchParams(location.search), set0 = store.data.settings;
   const keepLevel = (level, key) => { store.setting('autoLevel', level); store.setting('autoKey', key); }; // ölçülen kademe bir dahaki açılışta hazır olsun
-  const quality = pickQuality(query.get('q') || set0.quality, { memo: { level: set0.autoLevel, key: set0.autoKey }, save: keepLevel });
+  const quality = pickQuality(query.get('q') || set0.quality, { memo: { level: set0.autoLevel, key: set0.autoKey }, save: keepLevel }), textures = prepareTextures(quality); // dokular ayrı çekirdekte üretilir, dünya kurulurken hazır olur
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.level !== 'low', powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = quality.shadows; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = true;
   renderer.debug.checkShaderErrors = !TOUCH || query.has('q'); // telefonda her programın denetimi ekran kartını beklemek demek
@@ -58,7 +59,7 @@ async function boot() {
   const audio = createAudio(bus, { helmet: byId[store.data.loadout.helmet]?.style !== 'none', touch: TOUCH, level: quality.level }); // sesler dünya kurulurken ayrı bir işçide üretilir
   let ui = null; const early = loadBar();
   const step = async (p, t) => { early(p, t); await new Promise(r => setTimeout(r)); };
-  const world = await createWorld({ scene, renderer, ground, quality, progress: early });
+  const world = await createWorld({ scene, renderer, ground, quality, textures, progress: early });
   const life = createLife({ scene, world, ground, quality, mats: world.mats, bus });
   const missions = createMissions({ scene, world, ground, store, bus, quality }); if (missions.markers) missions.markers.eye = camera; // bakış dışındaki işaretler çizilmez
   missions.setTouch?.(TOUCH); world.env.setHour?.(store.data.settings.hour ?? 17.2);

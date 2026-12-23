@@ -31,10 +31,16 @@ function warnGlyphs(js, rest) {
   if (lost.size) console.warn('Yazı tipinde olmayan harf:', [...lost].join(' '), '(tools/fonts.py)');
 }
 
+/** `import kod from './x.js?isci'`: x.js bağımlılıklarıyla paketlenir ve yazı olarak gelir; işçi (Worker) bundan kurulur, ayrı dosya gerekmez. */
+const workers = minify => ({ name: 'isci', setup(b) {
+  b.onResolve({ filter: /\?isci$/ }, a => ({ path: join(a.resolveDir, a.path.slice(0, -5)), namespace: 'isci' }));
+  b.onLoad({ filter: /.*/, namespace: 'isci' }, async a => ({ loader: 'text', contents: (await build({ entryPoints: [a.path], bundle: true, format: 'iife', minify, write: false, target: 'es2021', legalComments: 'none', logLevel: 'warning' })).outputFiles[0].text }));
+} });
+
 export async function bundle({ minify = true } = {}) {
   const r = await build({
     entryPoints: [join(ROOT, 'src/main.js')], absWorkingDir: ROOT, bundle: true, format: 'esm', minify, write: false, target: 'es2021',
-    legalComments: 'none', logLevel: 'warning', loader: LOADERS, define: { __SURUM__: JSON.stringify(VERSION) },
+    legalComments: 'none', logLevel: 'warning', loader: LOADERS, plugins: [workers(minify)], define: { __SURUM__: JSON.stringify(VERSION) },
   });
   const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
   let css = readFileSync(join(ROOT, 'src/ui/style.css'), 'utf8');

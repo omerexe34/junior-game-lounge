@@ -9,6 +9,7 @@ import { LOADERS } from './build.mjs';
 
 registerHooks({
   load(url, context, next) {
+    if (url.endsWith('?isci')) return { format: 'module', shortCircuit: true, source: "export default '';" }; // işçi kodu: node'da iş ana parçacıkta yapılır
     const kind = url.startsWith('file:') && LOADERS[extname(new URL(url).pathname)];
     if (!kind) return next(url, context);
     const data = readFileSync(fileURLToPath(url));

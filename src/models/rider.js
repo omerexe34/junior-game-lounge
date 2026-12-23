@@ -86,7 +86,7 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
     /** Geçiş yumuşatmasını atla (ışınlanma, vitrin, ilk kare). */
     snap() { pose.snap(); },
     startRagdoll(o) { doll = new Ragdoll(rig, o); doll.write(); const p = doll.pelvis; sphere(p.x, p.y, p.z); trackHead(); stance(); },
-    updateRagdoll(dt, ground) { if (!doll) return { settled: true, x: 0, y: 0, z: 0 }; const r = doll.step(dt, ground); sphere(r.x, r.y, r.z); trackHead(); stance(); return r; },
+    updateRagdoll(dt, ground, bike = null) { if (!doll) return { settled: true, x: 0, y: 0, z: 0 }; const r = doll.step(dt, ground, bike); sphere(r.x, r.y, r.z); trackHead(); stance(); return r; },
     stopRagdoll() { doll = null; pose.snap(); sphere(0, 0.95, 0); },
     dispose() { for (const m of meshes) { group.remove(m); m.geometry.dispose(); } meshes = []; mats.gear.dispose(); mats.cloth?.dispose(); depth.takim.dispose(); depth.kumas?.dispose(); cloth?.dispose(); art?.dispose(); palette.texture.dispose(); rig.skeleton.dispose(); group.removeFromParent(); },
   };

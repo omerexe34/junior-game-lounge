@@ -8,7 +8,7 @@ import { BOUNDS } from '../world/layout.js';
  * pitch + burun yukarı, lean + sola yatış, yaw + sola dönüş.
  */
 export const G = 12;
-const COM = 0.92, STEP = 0.28, DEG = Math.PI / 180;
+const COM = 0.92, STEP = 0.28, DEG = Math.PI / 180, LIE = 1.25; // LIE: devrilmiş bisikletin yatıklığı
 // [tutunma çarpanı, yuvarlanma direnci m/s²]
 /**
  * Yardım düzeyinin fizikteki karşılığı; assist.js oyuncunun ayarına göre P.rules'a yazar. Varsayılan, yardımsız ('pro') kurallardır.
@@ -56,7 +56,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     if (P.mode !== 'ride') return;
     P.mode = 'crash'; P.crashT = 0; P.trick = null; P.charge = 0; P.grounded = false; airborne = false; P.airTime = 0; P.barspin = P.whip = 0;
     P.crashSpin = { pitch: noseRate * 0.6 - clamp(P.speed * 0.25, 0, 3), roll: (P.lean >= 0 ? 1 : -1) * 2.4, yaw: spinRate * 0.4 };
-    P.airborne = false; P.stuck = false; bus.emit('crash', { pos: P.pos.clone(), impact, reason });
+    P.airborne = false; P.stuck = false; bus.emit('crash', { pos: P.pos.clone(), impact, reason }); P.vel.x *= 0.72; P.vel.z *= 0.72; // sürücü ileri savrulur, bisiklet geride kalır
   }
 
   /** Uçuşun nereye ineceğini kestirir (otomatik denge, kamera ve ses için). */
@@ -299,11 +299,12 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
   /** Kazada bisiklet yuvarlanır; sürücü ragdoll'u rider modülündedir. */
   function tumble(dt) {
     P.crashT += dt; const c = P.crashSpin; P.vel.y -= G * dt; P.pos.addScaledVector(P.vel, dt);
-    const g = ground.height(P.pos.x, P.pos.z, P.pos.y + 0.5), side = c.roll >= 0 ? 1 : -1, lie = 0.16;
+    const g = ground.height(P.pos.x, P.pos.z, P.pos.y + 0.5), side = c.roll >= 0 ? 1 : -1, lie = 0.03; // yan yatan bisiklet iki lastiğinin kenarı ve gidon ucu üzerinde durur
+    P.compF = damp(P.compF, 0.05, 9, dt); P.compR = damp(P.compR, 0.05, 9, dt); P.crank = dampAngle(P.crank, side > 0 ? 3.9 : 0.76, 5, dt); // alttaki pedal yukarı kalkar, kadroyu yerden kaldırmaz
     if (P.pos.y <= g + lie * Math.min(1, Math.abs(P.lean) / 1.4)) {
       P.pos.y = damp(P.pos.y, g + lie * Math.min(1, Math.abs(P.lean) / 1.4), 25, dt); if (P.vel.y < 0) P.vel.y *= -0.25; const k = Math.exp(-2.6 * dt); P.vel.x *= k; P.vel.z *= k;
-      ground.normal(P.pos.x, P.pos.z, P.pos.y + 0.4, v3); P.pitch = dampAngle(wrap(P.pitch), slopeAlong(v3, P.yaw), 6, dt); c.pitch = 0; P.lean = damp(P.lean, side * 1.42, 5, dt); c.yaw = damp(c.yaw, 0, 3, dt);
-    } else { P.pitch += c.pitch * dt; P.lean = clamp(P.lean + c.roll * dt, -1.42, 1.42); }
+      ground.normal(P.pos.x, P.pos.z, P.pos.y + 0.4, v3); P.pitch = dampAngle(wrap(P.pitch), slopeAlong(v3, P.yaw), 6, dt); c.pitch = 0; P.lean = damp(P.lean, side * LIE, 5, dt); c.yaw = damp(c.yaw, 0, 3, dt);
+    } else { P.pitch += c.pitch * dt; P.lean = clamp(P.lean + c.roll * dt, -LIE, LIE); }
     P.yaw += c.yaw * dt; ground.collide(P.pos.x, P.pos.z, 0.4, P.pos.y + 0.35, P.pos.y + 1, col); if (col.hit) { P.pos.x = col.x; P.pos.z = col.z; const i = P.vel.x * col.nx + P.vel.z * col.nz; if (i < 0) { P.vel.x -= col.nx * i * 1.4; P.vel.z -= col.nz * i * 1.4; } }
     const sp = Math.hypot(P.vel.x, P.vel.z); P.speed = sp; P.wheelF += (4 + sp) * dt * Math.exp(-P.crashT); P.wheelR += (6 + sp) * dt * Math.exp(-P.crashT); setQuat(); if (P.pos.y < -0.7) P.vel.set(0, 0, 0);
   }
