@@ -39,6 +39,13 @@ export const TRANSFERS = [
   { id: 'mavna', name: 'Kaptan Rıza\'nın Mavnası', desc: 'Rıhtımdan mavnanın güvertesine. Kaptan çayını döktürme.', dif: 3, at: [46, 176], y: L[0], v: 7.4, kicker: { h: 0.7, d: 2.4 }, to: { x: 46, z: 184.6, w: 5.4, d: 9 } },
 ];
 
+/**
+ * "Tepeden Limana" yarışının sonu: rıhtımın kenarında, iki babanın arasında ahşap rampa. Bitiş takı dudağındadır, sürücü denize uçar (game/finale.js).
+ * x, z: dudağın ortası, uçuş yönü güney; w, d, h: rampanın eni, boyu, yüksekliği. İskele 5 m doğuda, en yakın tekne 11 m batıda: uçuşun önü açıktır.
+ * run: Orta Hat'tan ayrılan yol [x, z]: liman merdiveninin batı yarısından inilir ki yumuşak bir yayla rampaya dönülsün. shore: denizden çıkanın konacağı yer [x, z, yön].
+ */
+export const FINALE = { x: 0, z: 176, y: L[0], yaw: 0, w: 3.6, d: 3.4, h: 0.9, run: [[5, 138.5], [4.6, 145], [4, 151.4], [3.4, 158.3], [0, 170.5], [0, 175.7]], shore: [-7, 172, -2 * Q] };
+
 /** Elle yerleştirilen yapılar: transfer damları ve hikâyesi olan binalar. role adları town.js'te kullanılır. */
 export const SPECIAL = [
   { id: 'garaj', x: 25, z: -103.2, w: 9, d: 8, floors: 2, roof: 'gable', y: 49.725, wall: 'plaster', color: '#fbf7ee', shop: { sign: 'GARAJ 48', awning: false, color: '#2d6ea6' }, plain: ['back'], balcony: false },

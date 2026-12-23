@@ -25,7 +25,7 @@ const TR = [
   [4, 320], [4, 320], [4, 340], [4, 340], [4, 360], [4, 380], [4, 380], [4, 420], ...Array(10).fill([4, 800]),
   [5, 460], [5, 480], [5, 600], [5, 700], [5, 1200], [5, 1200],
 ];
-const GOLD = [42, 44, 56, 96, 36, 46, 17], NZ = 7; // yarışların altın süreleri (sn), puan bölgesi sayısı
+const GOLD = [43, 44, 56, 96, 36, 46, 17], NZ = 7; // yarışların altın süreleri (sn), puan bölgesi sayısı
 const bikes = ITEMS.filter(i => i.slot === 'bike' && i.price).sort((a, b) => a.price - b.price);
 const FIRST = bikes[0].id, FREERIDE = bikes.find(b => b.stats.susp >= 75).id, LAST = bikes.at(-1).id;
 const WARDROBE = ['br_h2', 'ti_tan', 'je_korfez', 'pt_dh', 'go_mavi', 'sh_dh', 'br_h4', 'he_dh', 'ar_zirh'].filter(id => byId[id]);
