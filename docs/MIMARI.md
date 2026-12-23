@@ -102,7 +102,7 @@ Aynı dünya iki yoldan çizilir; hangisi olacağına `quality.level` karar veri
 - **Telefon (low, mid):** `world/lite-*.js`. Piksel başına iş yükleme anına taşınmıştır. `?gpu=0` telefon kademesini masaüstü yoluyla çizer, kıyas içindir.
   - `lite-glsl.js`: bütün malzemelerin okuduğu ortak `uPk` dizisi, ton eğrisi, sis, güneş ve lamba okuması. `lite-light.js` bu diziyi doldurur.
   - `lite-uber.js` yapılar, `lite-ground.js` + `lite-terrain.js` arazi, `lite-sky.js` gök, deniz, uzak kara. `lite-chunks.js` three'nin hazır malzemelerini (sürücü, bisiklet, kit, canlılar) aynı ışığa bağlar.
-  - `sun.js` + `sun-casters.js`: dünyanın gölgesi her karede çizilmez, iki derinlik dokusuna dilim dilim yazılır. Yalnız mid'de sürücü ve bisikletin kendi küçük gölge haritası vardır.
+  - `sun.js` + `sun-casters.js`: dünyanın gölgesi her karede çizilmez, iki derinlik dokusuna dilim dilim yazılır. Güneş 32 dereceden alçakken yakın karenin ekseni güneşin yatay yönüne döner; yoksa direk ve bina köşelerinin duvardaki gölgesi tarak gibi dişlenir. Yalnız mid'de sürücü ve bisikletin kendi küçük gölge haritası vardır.
   - `lod-tiles.js` + `weave.js` (`lite-batch.js`): karo ağacı ve onu ören hesap. Uzak kademede duvarlar baktıkları yöne göre dizilidir, arkası dönükler ekran kartına gitmez.
 - `world/swarm.js`: kitin binlerce küçük eşyası TEK çizim komutudur (köşeler veri dokusundan okunur). Sürü ağı `normal` özniteliğini duyurmak ZORUNDADIR: yoksa three bütün eşyayı düz yüzeyli boyar. `add` aynalanmış matris kabul etmez, aynalı parça ayrı biçim (`_b`) ister.
 
