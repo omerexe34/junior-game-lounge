@@ -26,6 +26,7 @@ Metre, y yukarı, +x doğu, -z kuzey (dağ), +z güney (deniz). `yaw` = `Object3
 
 ## Zemin ve malzeme adları
 Fizik malzemeleri (ground `mat`): `asphalt cobble stone concrete tile wood metal dirt trail grass gravel sand rock`. Çizim malzemeleri: `world/materials.js` içindeki `MATERIAL_KEYS`. Batch UV'leri metre cinsinden.
+Üstünde sürülen dokular (`textures.js`) SAKİN olur: açıklığının (L*) standart sapması 7'yi geçmez (`tests/terrain.test.mjs`). Sert taş araları bisikletle giderken kaynaşır, basamak ve yol kenarı gibi okunması gereken çizgileri yutar. Karşıtlık desende değil şekilde durur: merdivende her sıranın burnu açık, alnı koyudur (`town-masonry.js` `stair`), kolun başında açık bir mermer eşik vardır.
 Her katı görselin çarpışma karşılığı olmalı ve ikisi milimetrik örtüşmeli. Çarpışması olmayan duvar ya da görünmez duvar hatadır.
 Tek ayrıcalık yol kaplaması gibi ince örtülerdir: arazi delmesin diye fizik zemininden 2-8 cm yukarıda çizilirler. Üçgenleri `ground.addCover(P, I)` ile bildirilir; görünen şeyler (teker, ayak, iz, gölge lekesi) `ground.cover(x, z, y)` kadar yukarı alınır, fizik bunu bilmez.
 Şemsiye ve tente bezi `ground.addShade` ile ayrıca bildirilir: çarpışmaya katılmaz, yalnız takip kamerası bezin içine girmemek için `ground.shade` ile sorar.
@@ -103,14 +104,20 @@ Aynı dünya iki yoldan çizilir; hangisi olacağına `quality.level` karar veri
 - **Telefon (low, mid):** `world/lite-*.js`. Piksel başına iş yükleme anına taşınmıştır. `?gpu=0` telefon kademesini masaüstü yoluyla çizer, kıyas içindir.
   - `lite-glsl.js`: bütün malzemelerin okuduğu ortak `uPk` dizisi, ton eğrisi, sis, güneş ve lamba okuması. `lite-light.js` bu diziyi doldurur.
   - `lite-uber.js` yapılar, `lite-ground.js` + `lite-terrain.js` arazi, `lite-sky.js` gök, deniz, uzak kara. `lite-chunks.js` three'nin hazır malzemelerini (sürücü, bisiklet, kit, canlılar) aynı ışığa bağlar.
+  - `contact-bake.js`: temas gölgesi. Duvar, ev, ağaç ve set diplerinin loşluğu işçide bir kez hesaplanır (iş `temas`, kasaba ve dağ yerleşince), zemin haritasının rengine çarpılır; mid'de döşeme ve basamaklar aynı haritayı `SHARED.uContact`'tan okur. Üstünde yürünen katı (`tag: YOL`) kendi üstünü karartmaz. Aynı iş otun bitmeyeceği yerleri de çıkarır (`bare`).
+  - `lite-grass.js`: kameranın çevresindeki çim, tek örnekli çizim (low en çok 5.200, mid 15.500 üçgen). Otun yeri, boyu ve rengi zemin haritasından İŞLEMCİDE okunur, yalnız yeni girilen öbekler hesaplanır; köşe gölgelendiricisi doku okumaz. Yol ve patika kenarında kısalıp biter. Üstü çimli duvar `ground.addBox({ tag: LAWN })` ile bildirilir. Tempo ayrıntıyı düşürünce (`setDetail`) önce çim seyrelir, 0'da çizilmez.
+  - Uzak kara (`environment.js` `farLandGeometry`): normaller ağdan değil yüksekliğin kendisinden çıkar, köşede ağaçlık, kaya, dere loşluğu ve pus payı vardır (`aLand`); ışığı ve pusu iki yolda da `GLSL_LAND` verir. Telefonda bütün uzak kara 8.000 üçgeni geçmez.
   - `sun.js` + `sun-casters.js`: dünyanın gölgesi her karede çizilmez, iki derinlik dokusuna dilim dilim yazılır. Güneş 32 dereceden alçakken yakın karenin ekseni güneşin yatay yönüne döner; yoksa direk ve bina köşelerinin duvardaki gölgesi tarak gibi dişlenir. Yalnız mid'de sürücü ve bisikletin kendi küçük gölge haritası vardır.
   - `lod-tiles.js` + `weave.js` (`lite-batch.js`): karo ağacı ve onu ören hesap. Uzak kademede duvarlar baktıkları yöne göre dizilidir, arkası dönükler ekran kartına gitmez.
 - `world/swarm.js`: kitin binlerce küçük eşyası TEK çizim komutudur (köşeler veri dokusundan okunur). Sürü ağı `normal` özniteliğini duyurmak ZORUNDADIR: yoksa three bütün eşyayı düz yüzeyli boyar. `add` aynalanmış matris kabul etmez, aynalı parça ayrı biçim (`_b`) ister.
 
+- Ton eğrisi tektir: `lite-glsl.js` `GRADE` ve `pkOut` telefonda, `glslGrade` masaüstünde (`CustomToneMapping`) aynı eğriyi uygular; güneş ılık, gölge serindir (`environment.js` `TINT`). Dünyaya giren yeni bir malzeme kendi eğrisini uydurmaz, yoksa sürücü ile yol ayrı ışıkta durur.
+- Yaprak kenarı ve yakın/uzak ağaç geçişi: tuval çok örnekliyse (`SHARED.msaa`) `alphaToCoverage`, değilse eşik kesimi. Nokta deseni (dither) KULLANMA: telefonda görünür. Geçişin ortasında iki sürüm de tam durur, biri tamamlanmadan öbürü çekilmez (`nature.js` `lodMaterial`).
+
 ## Açılış
 Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve arazi, kasaba, dağ, birleştirme, canlılar, ön ısıtma. Ana iş parçacığı kimseyi beklemez, ağır hesap işçilerde sürer. Dünyayı iki işçi kurar (`world/crew.js`); ikisi de açılışın başında açılır, çünkü tarayıcı işçiyi ancak ana iş parçacığı soluk alınca başlatır:
 - Boyacı: bütün dokular (`tex-set.js`). Malzemeler dokuları beklemeden kurulur, katman renkleri `world/layer-packs.js` tablosunda hazırdır (`tools/layer-packs.mjs` üretir); dokular gelince yerine oturur. Ardından kitin eşya listesini alır, biçimleri yontar, uzak hâllerini türetir ve iki sürünün verisini hazırlar (`kit-gather.js`, `kit-sculpt.js`, `swarm-build.js`); ağlar ve malzemeler o sırada kuruludur, veri gelince dolar.
-- Dokumacı: telefon arazisinin ağları ve zemin haritası (`terrain-set.js`, `ground-bake.js`), sonra durağan yapıların karolu ağları (`weave.js`). O sırada ana iş parçacığı kasabayı, canlıları, sürücüyü ve arayüzü kurar.
+- Dokumacı: telefon arazisinin ağları ve zemin haritası (`terrain-set.js`, `ground-bake.js`), sonra durağan yapıların karolu ağları (`weave.js`), en son temas gölgesi (`contact-bake.js`). O sırada ana iş parçacığı kasabayı, canlıları, sürücüyü ve arayüzü kurar.
 - `world.ready` hepsinin yerinde olduğunu söyler; ilk çizimden önce beklenir. `buildTerrain(...).ready`, `batch.flush(...).ready` ve `kit.flush()` tek tek de beklenebilir (`dev/` betikleri).
 - Yaya yolları da hazır tablodadır (`town-walks.js`, `tools/yaya-yollari.mjs` yazar, `tests/town.test.mjs` denetler): sokak değişince yeniden üretilir.
 - Yükleme çubuğu (`ui/load-bar.js`) her cihazın son açılışında ölçülen sürelerle akar; `STAGES` yalnız ilk açılış içindir. Yeni bir aşama eklenince oraya da eklenir.
@@ -130,7 +137,7 @@ Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve a
 - `park-bikes.js`: askıdaki, dükkân önündeki, minibüsteki bisikletler; oyunun kendi modellerinden türetilir (`assets/park.bin`).
 
 ## Gece
-`environment.js` `setLamps` sokak lambalarını kuşbakışı bir dokuya yazar (R güç, G yükseklik). Dünya, kit ve canlılar bunu kendi okur. Sürücü ve bisiklet için harita işlemcide bir kez okunur (`env.lampAt`), yön ve güç `models/lamp-light.js` ile malzemeye verilir; güç yalnız dünya çizilirken açıktır, dükkân odası lambasız kalır.
+`environment.js` `setLamps` sokak lambalarını kuşbakışı bir dokuya yazar (R güç, G yükseklik). Işığın yere düşüşü `lite-glsl.js` `lampPool`'dadır; gölgelendirici ile işlemcideki eşi (`env.lampAt`) aynı eğriyi kullanır. Lambanın altı ekran beyazını geçmez: taşın dokusu gece de okunur. Dünya, kit ve canlılar bunu kendi okur. Sürücü ve bisiklet için harita işlemcide bir kez okunur (`env.lampAt`), yön ve güç `models/lamp-light.js` ile malzemeye verilir; güç yalnız dünya çizilirken açıktır, dükkân odası lambasız kalır.
 
 Hava kararınca bisikletin lambaları kendiliğinden yanar (`models/headlamp.js`): gidonda beyaz far, sele borusunda kırmızı arka lamba. Farın ışığı `env.setBeam(yer, yön, güç)` ile bütün malzemelere gider (`lite-glsl.js` `GLSL_BEAM`: geniş yaygın koni ve parlak orta; telefonda `uPk`, hazır malzemelerde `SHARED.uBeam`). Yalnız gece dalında hesaplanır, gündüz piksel maliyeti yoktur.
 
@@ -162,7 +169,7 @@ Yeni bir merdiven, transfer ya da dağ yolu eklenince hatlar kendiliğinden tan�
 ## Bütçe
 | kademe | çizim | üçgen | gölge |
 |---|---|---|---|
-| low | ≤ 80 | ≤ 140 bin | dünya gölgesi tek doku okuması, sürücünün altında yumuşak leke |
+| low | ≤ 80 | ≤ 140 bin | dünya gölgesi tek doku okuması, sürücünün gölgesi güneşin tersine uzanan yumuşak bir leke (`life.js`) |
 | mid | ≤ 120 | ≤ 260 bin | aynısı + sürücü ve bisiklet için küçük gölge haritası (inince ve düşünce sürücüyle gider, `view.fallen`; geride kalan bisikletin altına leke konur) |
 | high | ≤ 420 | ≤ 1 milyon | iki kademeli gölge haritası |
 
