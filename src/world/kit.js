@@ -216,7 +216,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
   }
 
   /** Düşük ayarda kademe başına pervaz eşiği: korkuluk telleri ve flamalar orta uzaklığa kadar kalır, ötesinde bir iki pikselden ince her şey düşer. */
-  const TRIM_LOW = [0.45, 0.45, 0.5, 1, 1, 0.95, 0.74, 0.95];
+  const TRIM_LOW = [0.45, 0.45, 0.54, 1, 1, 0.95, 0.74, 0.95];
   /** Pervaz, tel ve korkulukları üçgen üçgen TRIM metrelik hücrelere ayırıp sürüye katar; ince parçalar uzakta düşer. */
   function gatherTrims() {
     for (const B of trim.values()) {

@@ -40,7 +40,8 @@ const planeCrown = r => { const C = []; for (let i = 0; i < 7; i++) { const a = 
 /** Kalın dallar: [tacın hangi kümelerine gider]. Komşu iki küme tek daldan çatallanır. */
 const PLANE_LIMBS = [[0, 1], [2, 3], [4, 5], [6], [7]];
 function plane(S, far, v) { // çınar: meydan ağacı. Yakındaki gövdesi planeTrunk'tır; burada yalnız uzakta onun yerini tutan sade çubuklar vardır
-  const r = rng(91 + v), C = planeCrown(r); if (far) { S.brush('#a89d88', { gloss: 0.05 }).tube([[0, -0.3, 0], [0, 0.7, 0], [0, 2.7, 0]], [0.52, 0.34, 0.33], 6, false); for (const g of PLANE_LIMBS.slice(0, 4)) { const c = C[g[0]], d = C[g[g.length - 1]]; S.tube([[0, 2.2, 0], [(c[0] + d[0]) * 0.36, 3.8, (c[2] + d[2]) * 0.36]], [0.17, 0.09], 3, false); } }
+  const C = planeCrown(rng(91 + v)), r = rng(far ? 1009 : 32); // tohumlar ölçülerek seçildi: taçtan diken gibi çıkan yan kart en az, uzaktaki taç yakındakine en çok benzer
+  if (far) { S.brush('#a89d88', { gloss: 0.05 }).tube([[0, -0.3, 0], [0, 0.7, 0], [0, 2.7, 0]], [0.52, 0.34, 0.33], 6, false); for (const g of PLANE_LIMBS.slice(0, 4)) { const c = C[g[0]], d = C[g[g.length - 1]]; S.tube([[0, 2.2, 0], [(c[0] + d[0]) * 0.36, 3.8, (c[2] + d[2]) * 0.36]], [0.17, 0.09], 3, false); } }
   C.forEach(([x, y, z, q], i) => clump(S, r, x, y, z, q, q * 0.75, q, { col: ['#86a548', '#769640', '#90ab52'][i % 3], n: far ? 0 : 130, size: 0.66, seed: i, sway: 0.025 }));
 }
 /**
