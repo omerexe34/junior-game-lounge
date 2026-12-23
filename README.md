@@ -25,6 +25,8 @@ Tarayıcıdaki kaydını uygulamaya taşımak için oyunda **Ayarlar > Kayıt > 
 
 Zorlanırsan Ayarlar > Sürüş > **Kolay** (telefonda böyle başlar): denge, iniş ve hareketleri bisiklet toparlar. Tuşların ve dokunmatik düzenin tamamı oyunda: Mola > Kontroller.
 
+Oyunda zaman akar; hava kararınca bisikletin farı kendiliğinden yanar. Saati Ayarlar'daki **Günün saati** ile değiştirebilirsin.
+
 ## Geliştirme
 
 ```
