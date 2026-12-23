@@ -11,7 +11,7 @@ MAP = {'bas': ((.632, .140, .999, .828), (2, 2, 508, 952)), 'el': ((.350, .004, 
 MAP['boyun'] = ((.200, .770, .560, .980), (706, 836, 316, 184)); GOZ = (520, 836, 180); E0 = np.array([.03035, 1.6408, .12144]); RG = .01635  # göz bebeği yaması (x, y, boy), göz merkezi, yarıçap
 
 
-SAC = ([0, .55, .85, 1.02, 1.14, 1.30, 1.42, 1.80, 1.96, 2.2, 2.7, 3.15], [1.738, 1.735, 1.722, 1.700, 1.646, 1.640, 1.690, 1.694, 1.640, 1.610, 1.592, 1.588]); KULAK = .0795  # saçın alt sınırı; bundan dışarısı kulaktır
+SAC = ([0, .55, .85, 1.02, 1.14, 1.30, 1.42, 1.80, 1.96, 2.2, 2.7, 3.15], [1.738, 1.733, 1.714, 1.688, 1.636, 1.632, 1.682, 1.686, 1.624, 1.594, 1.576, 1.572]); KULAK = .0795  # saçın alt sınırı; bundan dışarısı kulaktır
 
 
 def place(uv, k): (a, b, c, d), (x, y, w, h) = MAP[k]; uv = np.clip(uv, [a, b], [c, d]) if k == 'boyun' else uv; return np.stack([(x + (uv[:, 0] - a) / (c - a) * w) / SIZE, 1 - (y + (d - uv[:, 1]) / (d - b) * h) / SIZE], 1)
@@ -94,13 +94,21 @@ def doldur(im, P):
     d, i = distance_transform_edt(~binary_erosion(np.array(m) > 0, iterations=2), return_indices=True); a = np.array(im); return Image.fromarray(np.where((d < 16)[..., None], a[tuple(i)], a[-1, 0]))
 
 
+def dudak(im):
+    """Kaynak fotoğrafta dudaklar rujlu gibi durur: kırmızısı ten tonuna çekilir, kendi ışığı ve çizgileri kalır."""
+    a = np.asarray(im).astype(float); y, x = np.mgrid[0:SIZE, 0:SIZE]; m = B.smooth(1.25, .75, np.hypot((x - 387) / 26, (y - 480) / 34))[..., None]; g = a @ [.3, .59, .11]
+    from PIL import Image
+    return Image.fromarray(np.clip(a + (g[..., None] * [1.30, .92, .76] - a) * m * .72, 0, 255).astype(np.uint8))
+
+
 def MAPS(P):
-    """Ten dokusu: adalar yeniden dizilir; kaş, kirpik dibi, iris boyanır."""
+    """Ten dokusu: adalar yeniden dizilir; saç, kaş, kirpik dibi, dudak, iris boyanır."""
     src = os.environ.get('TEN')
     if not src: print('TEN verilmedi: ten.webp yenilenmedi'); return
     from PIL import Image, ImageDraw, ImageFilter
     H = B.Human(); im = Image.open(src + '/textures/skin_young_caucasian_male2.jpg').convert('RGB'); n = im.size[0]; out = Image.new('RGB', (SIZE, SIZE), im.getpixel((n // 2, n // 3)))
     for k, ((a, b, c, d), (x, y, w, h)) in MAP.items(): out.paste(im.crop((round(a * n), round((1 - d) * n), round(c * n), round((1 - b) * n))).resize((w, h), Image.LANCZOS), (x, y))
+    out = dudak(out)
     K = 3; big = out.resize((SIZE * K, SIZE * K), Image.LANCZOS); ov = Image.new('RGBA', big.size, (0, 0, 0, 0)); g = ImageDraw.Draw(ov); p = P['bas']; v, nn, t = p.arrays()[:3]; uv, bi, bw, fx, _ = p.soft(); m = p.arrays()[3]; sk = np.isin(np.arange(len(t)), np.where(m[t[:, 0]] == 0)[0]); T = t[sk]; f = (nn[T].mean(1)[:, 2] > .2) & (v[T].mean(1)[:, 2] > .08); T = T[f]; S = C.Surface(v, T)
     def at(q): _, tr, ba, _ = S.near(np.asarray(q, float), 8); u = (uv[T[tr]] * ba[:, :, None]).sum(1); return np.stack([u[:, 0], 1 - u[:, 1]], 1) * SIZE * K
     rng = np.random.default_rng(4); soft = Image.new('RGBA', big.size, (0, 0, 0, 0)); gs_ = ImageDraw.Draw(soft); line = lambda G, q, w, c: [G.line([tuple(a_), tuple(b_)], fill=c, width=w) for a_, b_ in zip(q[:-1], q[1:])]
@@ -108,20 +116,25 @@ def MAPS(P):
     import trimesh
     ray = trimesh.Trimesh(v, T, process=False).ray
     for s in (1, -1):
-        for a in np.linspace(.03, .97, 60): x, y, w = brow(a); z = at([[x * s, y, .16]])[0]; r = w * 1.05e3 * K * .95; gs_.ellipse((z[0] - r, z[1] - r, z[0] + r, z[1] + r), fill=(84, 58, 42, 120))  # kaşın altındaki yumuşak ton
+        for a in np.linspace(.03, .97, 60): x, y, w = brow(a); z = at([[x * s, y, .16]])[0]; r = w * 1.05e3 * K * .95; gs_.ellipse((z[0] - r, z[1] - r, z[0] + r, z[1] + r), fill=(62, 42, 31, 175))  # kaşın altındaki yumuşak ton
         for i in range(520):  # kaş kılları: içte dik, dışa doğru yatık
-            a = rng.random() ** .92; x, y, w = brow(a); h = rng.uniform(-1, 1); an = np.radians(66 - 58 * min(1, a * 2.0) - 30 * max(0, a - .5) - h * 20); l = rng.uniform(.0040, .0068) * (1 - .35 * a); q0 = np.array([x, y + h * w, .16]); q = [q0 + np.array([np.cos(an), np.sin(an), 0]) * l * z for z in (-.35, .15, .65)]; d = rng.integers(0, 34); line(g, at(np.array(q) * [s, 1, 1]), 2, (58 + d, 40 + d, 29 + d, 120))
+            a = rng.random() ** .92; x, y, w = brow(a); h = rng.uniform(-1, 1); an = np.radians(66 - 58 * min(1, a * 2.0) - 30 * max(0, a - .5) - h * 20); l = rng.uniform(.0040, .0068) * (1 - .35 * a); q0 = np.array([x, y + h * w, .16]); q = [q0 + np.array([np.cos(an), np.sin(an), 0]) * l * z for z in (-.35, .15, .65)]; d = rng.integers(0, 34); line(g, at(np.array(q) * [s, 1, 1]), 2, (38 + d, 26 + d, 19 + d, 170))
         e = E0 * [s, 1, 1]; an = np.linspace(0, 2 * np.pi, 120, endpoint=False); lo, hi = np.zeros(len(an)), np.full(len(an), .021)  # kapak kenarı: önden bakınca derinin başladığı yer
         for _ in range(9): r = (lo + hi) / 2; q = np.stack([e[0] + np.cos(an) * r * 1.05, e[1] + np.sin(an) * r, np.full(len(an), .22)], 1); loc, ri, _t = ray.intersects_location(q, np.tile([0, 0, -1.0], (len(q), 1)), multiple_hits=False); hit = np.zeros(len(an), bool); hit[ri] = loc[:, 2] > e[2] + RG * .25; hi = np.where(hit, r, hi); lo = np.where(hit, lo, r)
         r = hi + .0003; q = np.stack([e[0] + np.cos(an) * r * 1.05, e[1] + np.sin(an) * r, np.full(len(an), .22)], 1); loc, ri, _t = ray.intersects_location(q, np.tile([0, 0, -1.0], (len(q), 1)), multiple_hits=False); L = np.full((len(an), 3), np.nan); L[ri] = loc; ok = ~np.isnan(L[:, 0]); L, A = L[ok], an[ok]; z = at(L)
         for i in range(len(z)):
             j = (i + 1) % len(z); up = np.sin(A[i]) > -.12
             if np.linalg.norm(z[i] - z[j]) < 26 * K: line(g, [z[i], z[j]], 5 if up else 3, (40, 25, 20, 225 if up else 90))
-    # saç: kısa kesim. Şapkanın altından görünen ense ve favori; alt sınırda tene karışır. (açı: 0 ön, pi arka; en alt yükseklik)
-    ST = t[sk]; HS = C.Surface(v, ST); cr = np.cross(v[ST[:, 1]] - v[ST[:, 0]], v[ST[:, 2]] - v[ST[:, 0]]); ar = np.linalg.norm(cr, axis=1); cf = v[ST].mean(1); ar[(cf[:, 1] < 1.56) | (np.abs(cf[:, 0]) > KULAK)] = 0; n_ = 90000; j = rng.choice(len(ST), n_, p=ar / ar.sum()); r1, r2 = np.sqrt(rng.random(n_)), rng.random(n_); q = v[ST[j, 0]] * (1 - r1)[:, None] + v[ST[j, 1]] * (r1 * (1 - r2))[:, None] + v[ST[j, 2]] * (r1 * r2)[:, None]
-    nq = B.unit(cr[j]); nq *= np.sign((nq * nn[ST[j, 0]]).sum(1))[:, None]; A = np.abs(np.arctan2(q[:, 0], q[:, 2] - .028)); dy = q[:, 1] - np.interp(A, *SAC); ok = rng.random(n_) < B.smooth(-.006, .016, dy) ** 1.2; q, nq, A = q[ok], nq[ok], A[ok]; w_ = rng.normal(0, .30, len(q)); d_ = np.stack([np.sin(w_), -np.cos(w_), 0 * w_], 1); d_ = B.unit(d_ - (d_ * nq).sum(1)[:, None] * nq); l_ = rng.uniform(.0035, .0075, len(q))[:, None]
+    # saç: kısa kesim, yanlarda tene doğru incelir. Kaskın ve şapkanın altından görünen ense ve favori budur: önce dolu bir taban, üstüne tel tel açık ve koyu kıllar. (açı: 0 ön, pi arka; en alt yükseklik)
+    ST = t[sk]; HS = C.Surface(v, ST); cr = np.cross(v[ST[:, 1]] - v[ST[:, 0]], v[ST[:, 2]] - v[ST[:, 0]]); ar = np.linalg.norm(cr, axis=1); cf = v[ST].mean(1); ar[(cf[:, 1] < 1.56) | ((np.abs(cf[:, 0]) > KULAK) & (cf[:, 1] < 1.705))] = 0; n_ = 90000; j = rng.choice(len(ST), n_, p=ar / ar.sum()); r1, r2 = np.sqrt(rng.random(n_)), rng.random(n_); K3 = np.stack([1 - r1, r1 * (1 - r2), r1 * r2], 1); q = (v[ST[j]] * K3[:, :, None]).sum(1); px = (uv[ST[j]] * K3[:, :, None]).sum(1); px = np.stack([px[:, 0], 1 - px[:, 1]], 1) * SIZE * K
+    nq = B.unit(cr[j]); nq *= np.sign((nq * nn[ST[j, 0]]).sum(1))[:, None]; A = np.abs(np.arctan2(q[:, 0], q[:, 2] - .028)); dy = q[:, 1] - np.interp(A, *SAC); yan = B.smooth(.55, 1.0, A)
+    dolu = Image.new('L', big.size, 0); gd = ImageDraw.Draw(dolu); koyu = B.smooth(-.003, .005 + .009 * yan, dy) * 236; o = np.argsort(koyu); r = 3.4 * K
+    for (x, y), a in zip(px[o], koyu[o]):
+        if a > 2: gd.ellipse((x - r, y - r, x + r, y + r), fill=int(a))
+    big.paste(Image.new('RGB', big.size, (47, 34, 26)), (0, 0), dolu.filter(ImageFilter.GaussianBlur(2.2 * K)))
+    ok = rng.random(n_) < B.smooth(-.006, .016, dy) ** 1.2; q, nq, A = q[ok], nq[ok], A[ok]; w_ = rng.normal(0, .30, len(q)); d_ = np.stack([np.sin(w_), -np.cos(w_), 0 * w_], 1); d_ = B.unit(d_ - (d_ * nq).sum(1)[:, None] * nq); l_ = rng.uniform(.0035, .0075, len(q))[:, None]
     _, tr, ba, _ = HS.near(np.concatenate([q - d_ * l_ * .5, q + d_ * l_ * .5]), 8); uu = (uv[ST[tr]] * ba[:, :, None]).sum(1); px = np.stack([uu[:, 0], 1 - uu[:, 1]], 1) * SIZE * K; m_ = len(q)
     for i in range(m_):
-        if np.linalg.norm(px[i] - px[m_ + i]) < 16 * K: d = int(rng.integers(0, 30)); g.line([tuple(px[i]), tuple(px[m_ + i])], fill=(40 + d, 27 + d * 3 // 4, 19 + d // 2, 105), width=3)
+        if np.linalg.norm(px[i] - px[m_ + i]) < 16 * K: d = int(rng.integers(0, 30)); g.line([tuple(px[i]), tuple(px[m_ + i])], fill=(26 + d // 3, 18 + d // 3, 13 + d // 3, 120) if i % 5 else (92 + d, 67 + d * 3 // 4, 47 + d // 2, 105), width=3)
     soft = soft.filter(ImageFilter.GaussianBlur(5)); big.paste(soft, (0, 0), soft)
     ov = ov.filter(ImageFilter.GaussianBlur(.9)); big.paste(ov, (0, 0), ov); out = doldur(big.resize((SIZE, SIZE), Image.LANCZOS), P); x, y, s = GOZ; q = 4; yy, xx = np.mgrid[0:s * q, 0:s * q]; X, Y = (xx + .5) / (s * q) * 2 - 1, (yy + .5) / (s * q) * 2 - 1; r = np.hypot(X, Y) * 1.25; a = np.arctan2(Y, X); ir, pu = .47, .17; sm = lambda a_, b_, v_: B.smooth(a_, b_, v_); white = np.stack([228 - 26 * sm(.7, 1.25, r), 220 - 52 * sm(.6, 1.25, r), 212 - 60 * sm(.6, 1.25, r)], -1); fib = .5 + .5 * np.sin(a * 46 + 3 * np.sin(a * 9)) * (.6 + .4 * np.sin(a * 17 + 1)); base = np.array([112, 78, 48.]); iris = base * (.62 + .5 * fib[..., None] * sm(pu, ir, r)[..., None] + .35 * np.exp(-((r - .25) / .07) ** 2)[..., None]); iris *= (1 - .62 * sm(ir - .09, ir, r))[..., None]; img = white + (iris - white) * (1 - sm(ir - .02, ir + .02, r))[..., None]; img *= sm(pu - .02, pu + .02, r)[..., None] * .97 + .03; out.paste(Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize((s, s), Image.LANCZOS), (x, y)); out.save('assets/models/ten.webp', quality=82, method=6); print('ten.webp', os.path.getsize('assets/models/ten.webp') // 1024, 'KB')
