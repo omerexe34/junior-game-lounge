@@ -83,7 +83,7 @@ export class Rig {
   }
 }
 
-/** Gece ışığı köşede hesaplanır. Sokak lambası: haritanın eğimi lambanın yönünü, düşüş eğrisi uzaklığını verir (environment.js lampMap ve lampAt ile aynı). Bisiklet farı: lite-glsl.js. */
+/** Gece ışığı köşede hesaplanır. Sokak lambası: haritanın eğimi lambanın yönünü, düşüş eğrisi uzaklığını verir (environment.js lampMap ve lampAt ile aynı). Lambanın gücü (lampPool) ve bisiklet farı: lite-glsl.js. */
 const LAMP_VERTEX = `  if (uNight > .01) {
     if (uBeam.w > 0.) vLamp += bikeBeam(vJfW, uBeam, uBeamD) * (.25 + .75 * max(dot(normalize(objectNormal), normalize(uBeam.xyz - vJfW)), 0.));
     vec2 lq = (vJfW.xz - uHeightBox.xy) * uHeightBox.zw, le = 1.7 * uHeightBox.zw; vec4 l0 = textureLod(uLamps, lq, 0.);
@@ -91,7 +91,7 @@ const LAMP_VERTEX = `  if (uNight > .01) {
       float lh = l0.g * 200. - vJfW.y, lf = 12.5 * (.5 + sin(asin(clamp(1. - 2.17 * l0.r, -1., 1.)) / 3.));
       vec2 lg = vec2(textureLod(uLamps, lq + vec2(le.x, 0.), 0.).r - textureLod(uLamps, lq - vec2(le.x, 0.), 0.).r, textureLod(uLamps, lq + vec2(0., le.y), 0.).r - textureLod(uLamps, lq - vec2(0., le.y), 0.).r);
       vec3 ld = normalize(vec3(lg / max(length(lg), 1e-4) * lf, lh).xzy);
-      vLamp += vec3(2., 1.08, .42) * (l0.r * uNight * smoothstep(9.5, 2., lh) * smoothstep(-1.6, .2, lh) * (.2 + .8 * max(dot(normalize(objectNormal), ld) * .72 + .28, 0.)));
+      vLamp += lampPool(l0.r, lh, uNight) * (.2 + .8 * max(dot(normalize(objectNormal), ld) * .72 + .28, 0.));
     }
   }`;
 
@@ -112,7 +112,7 @@ ${LAMP_VERTEX}`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  if (!gl_FrontFacing && !jfIn) normal = - normal;') // bükülen eklemde ters dönen incecik üçgen dış yüz sayılır
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.95, 0.14, vFx.x);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vFx.z * (0.1 + 1.6 * uNight) + diffuseColor.rgb * vLamp;');
   };
-  m.customProgramCacheKey = () => 'canli5'; return m;
+  m.customProgramCacheKey = () => 'canli6'; return m;
 }
 
 // ---- kemik matematiği: Float32Array içinde sütun öncelikli 4x4. Girdiler dizilerden okunur: işleve verilen her ondalık sayı çöp üretirdi.

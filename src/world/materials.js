@@ -211,7 +211,7 @@ export function worldMaterial(mat, o = {}) {
       #endif
       if ( uNight > .01 ) { // sokak lambalarının altındaki sıcak ışık havuzu (bkz. env.setLamps)
         vec4 l = texture2D( uLamps, ( vJfW.xz - uHeightBox.xy ) * uHeightBox.zw ); float h = l.g * 200. - vJfW.y;
-        totalEmissiveRadiance += diffuseColor.rgb * vec3( 2.3, 1.22, .46 ) * l.r * uNight * smoothstep( 9.5, 2., h ) * smoothstep( -1.6, .2, h ) * ( .4 + .6 * max( dot( normal, viewMatrix[ 1 ].xyz ), 0. ) );
+        totalEmissiveRadiance += diffuseColor.rgb * lampPool( l.r, h, uNight ) * ( .4 + .6 * max( dot( normal, viewMatrix[ 1 ].xyz ), 0. ) );
         if ( uBeam.w > 0. ) totalEmissiveRadiance += diffuseColor.rgb * bikeBeam( vJfW, uBeam, uBeamD );
       }
       #ifdef JF_GLASS
@@ -251,7 +251,7 @@ function worldLite(mat, o) {
       #endif
       if ( uNight > .01 ) {
         vec4 l = texture2D( uLamps, ( vJfW.xz - uHeightBox.xy ) * uHeightBox.zw ); float h = l.g * 200. - vJfW.y;
-        totalEmissiveRadiance += diffuseColor.rgb * vec3( 2.3, 1.22, .46 ) * l.r * uNight * smoothstep( 9.5, 2., h ) * smoothstep( -1.6, .2, h ) * ( .4 + .6 * max( dot( normal, viewMatrix[ 1 ].xyz ), 0. ) );
+        totalEmissiveRadiance += diffuseColor.rgb * lampPool( l.r, h, uNight ) * ( .4 + .6 * max( dot( normal, viewMatrix[ 1 ].xyz ), 0. ) );
         if ( uBeam.w > 0. ) totalEmissiveRadiance += diffuseColor.rgb * bikeBeam( vJfW, uBeam, uBeamD );
         #ifdef JF_GLASS
           { float r = texture2D( uMacro, ( vJfW.xz * .6 + vJfW.y * vec2( .9, .5 ) ) * .035 ).a; totalEmissiveRadiance += vec3( 1., .62, .27 ) * smoothstep( .5, .62, r ) * uNight * 1.1; }

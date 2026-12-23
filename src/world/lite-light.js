@@ -9,15 +9,15 @@ const DIRS = Array.from({ length: 192 }, (_, i) => { const y = 1 - (i + 0.5) / 9
 const mix = (a, b, k) => a + (b - a) * k, step = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /**
- * Gökyüzünün ortalaması ve birinci momenti. s: { zenith, mid, horizon, glow, ground, sunCol (Color), sun (yön), flat (Vector2), glowK, night, env }.
+ * Gökyüzünün ortalaması ve birinci momenti. s: { zenith, mid, horizon, glow, ground, sunCol (Color), sun (yön), flat (Vector2), glowK, night, env, tint }.
  * out: 9 sayı → [sabit rgb, yukarı rgb, güneş yanı rgb]. Yüzey normali n için ortam = sabit + yukarı·n.y + yan·dot(n.xz, flat).
  */
 export function skyAmbient(s, out) {
-  out.fill(0); const { zenith: Z, mid: M, horizon: H, glow: Gw, ground: Gr, sunCol: SC, sun, flat } = s, up = step(-0.12, 0.06, sun.y), keep = mix(0.4, 0.75, s.night), c = [0, 0, 0], K = ['r', 'g', 'b'], W = [1.06, 1, 0.92];
+  out.fill(0); const { zenith: Z, mid: M, horizon: H, glow: Gw, ground: Gr, sunCol: SC, sun, flat } = s, up = step(-0.12, 0.06, sun.y), keep = mix(0.4, 0.75, s.night), c = [0, 0, 0], K = ['r', 'g', 'b'], K2 = ['x', 'y', 'z'], W = [1.06, 1, 0.92];
   for (const [x, y, z] of DIRS) {
     const h = Math.max(y, 0), a = Math.exp(-h * 3.1), b = Math.exp(-h * 12.5), side = (x * flat.x + z * flat.y) / Math.max(Math.hypot(x, z), 1e-4) * 0.5 + 0.5, g = side ** 6 * s.glowK * Math.exp(-h * 6.2), mu = Math.max(0, x * sun.x + y * sun.y + z * sun.z), low = step(0.02, -0.12, y), lobe = up * (2.2 * mu ** 60 + 0.5 * mu ** 8);
     for (let k = 0; k < 3; k++) { const q = K[k]; c[k] = mix(mix(mix(Z[q], M[q], a), H[q], b), Gw[q], g); } const l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15;
-    for (let k = 0; k < 3; k++) { const v = (mix(mix(W[k] * l, c[k], keep), Gr[K[k]], low) * s.env + SC[K[k]] * lobe) / DIRS.length; out[k] += v; out[3 + k] += 2 * v * y; out[6 + k] += 2 * v * (x * flat.x + z * flat.y); }
+    for (let k = 0; k < 3; k++) { const v = (mix(mix(W[k] * l, c[k], keep), Gr[K[k]], low) * s.env * s.tint[K2[k]] + SC[K[k]] * lobe) / DIRS.length; out[k] += v; out[3 + k] += 2 * v * y; out[6 + k] += 2 * v * (x * flat.x + z * flat.y); }
   }
   return out;
 }

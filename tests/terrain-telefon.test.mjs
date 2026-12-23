@@ -11,6 +11,7 @@ import { buildTerrainSet, terrainBuffers } from '../src/world/terrain-set.js';
 import { LAYER_PACKS } from '../src/world/layer-packs.js';
 import { createSunMaps } from '../src/world/sun.js';
 import { farLandGeometry } from '../src/world/environment.js';
+import { lampPool, pkOut } from '../src/world/lite-glsl.js';
 
 test('telefon dokuları: hazır renk tablosu üretilen dokularla aynı', () => {
   const names = LAYERS();
@@ -81,4 +82,15 @@ test('güneş haritası: alçak güneşte direk tek satırda kalır ve yitmez, g
     else { near(texel(x + 5, 0, z).y, foot.y, 'x ekseni'); near(texel(x, 0, z + 5).x, foot.x, 'z ekseni'); }
   }
   maps.dispose();
+});
+
+test('ekran eğrisi: karşıtlık artar, siyah ve beyaz taşmaz; gölge serin, güneş ılık okunur', () => {
+  let last = -1; for (let i = 0; i <= 60; i++) { const c = pkOut([i / 40, i / 40, i / 40]), l = c[1]; assert.ok(l >= last - 1e-3 && l <= 1.03, `${i}: ${l}`); last = l; }
+  assert.ok(pkOut([0, 0, 0]).every(v => v < 1e-6)); const dark = pkOut([0.03, 0.03, 0.03]), light = pkOut([0.7, 0.7, 0.7]); assert.ok(dark[2] > dark[0] * 1.05, 'gölge serin'); assert.ok(light[0] > light[2] * 1.03, 'ışık ılık');
+  const grey = v => pkOut([v, v, v])[1]; assert.ok(grey(0.35) - grey(0.05) > 0.4, 'orta tonlar birbirinden ayrılır');
+});
+
+test('sokak lambası taşı yakmaz: gücü biri geçmez, akşam yanar, gündüz söner', () => {
+  assert.equal(lampPool(1, 3, 0), 0); let top = 0; for (let r = 0; r <= 1; r += 0.05) for (let h = -2; h < 12; h += 0.5) top = Math.max(top, lampPool(r, h, 1)); assert.ok(top <= 1, `en çok ${top}`);
+  assert.ok(lampPool(0.9, 3, 0.4) > 0.75, 'alacakaranlıkta havuz görünür'); assert.ok(lampPool(0.4, 3, 1) < 0.2, 'havuzun kenarı yumuşak söner');
 });

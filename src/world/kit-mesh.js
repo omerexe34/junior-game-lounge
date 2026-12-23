@@ -48,7 +48,7 @@ export function createFxMaterial(uniforms, leafMap = null, swarm = null) {
       .replace('#include <emissivemap_fragment>', `{ float kl = dot(vColor.rgb, vec3(0.3, 0.6, 0.1)); totalEmissiveRadiance += mix(vColor.rgb, vec3(1.7, 0.74, 0.22) * kl, 0.88) * vFx.z * uKitGlow; } // içeriden vuran ampul sarısı` + (world ? `
       if (uNight > 0.01) { // sokak lambasının sıcak havuzu eşyaya ve yaprağa da düşer (bkz. materials.js)
         vec4 kq = texture2D(uLamps, (vJfW.xz - uHeightBox.xy) * uHeightBox.zw); float kh = kq.g * 200.0 - vJfW.y;
-        totalEmissiveRadiance += diffuseColor.rgb * vec3(2.0, 1.08, 0.42) * kq.r * uNight * smoothstep(9.5, 2.0, kh) * smoothstep(-1.6, 0.2, kh) * 0.75;
+        totalEmissiveRadiance += diffuseColor.rgb * lampPool(kq.r, kh, uNight) * 0.75;
         if (uBeam.w > 0.0) totalEmissiveRadiance += diffuseColor.rgb * bikeBeam(vJfW, uBeam, uBeamD) * (0.3 + 0.7 * max(dot(normal, normalize((viewMatrix * vec4(uBeam.xyz - vJfW, 0.0)).xyz)), 0.0));
       }` : ''));
     if (leafMap) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  normal *= faceDirection;')
