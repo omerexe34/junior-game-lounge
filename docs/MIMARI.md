@@ -64,13 +64,20 @@ Bütün parçalar hem çizer hem çarpışma ekler. `y` taban yüksekliği. Dön
 
 ### `models/rider.js`: `createRider(loadout, {lod=0})`
 `{ group, update(p), apply(loadout), dispose(), startRagdoll(o), updateRagdoll(dt, ground), stopRagdoll(), headPos }`. Boy 1.78 m.
-- Sürüş: `p = {dt, mode:'ride', bike, crouch:0..1, fore:-1..1 (+ öne), lean, steer, grounded, airTime, speed, pedaling, sprint, brake, trick:null|{id,k:0..1}, look:rad, impact:0..1, idle}`. Eller/ayaklar `bike.points`'e IK ile oturur.
+- Sürüş: `p = {dt, mode:'ride', bike, crouch:0..1, lean, steer, grounded, airTime, speed, pedaling, sprint, brake, manual:0..1, trick:null|{id,k:0..1}, look:rad, impact:0..1, idle}`. Eller/ayaklar `bike.points`'e IK ile oturur.
+- Gövde bir kütledir: `vel`, `yaw`, `pitch` (dünya) verilirse ivmenin gerisinde kalır, inişte çöker, burun aşağıyken kalça göbeğin arkasına geçer (verilmezse durur, vitrinde böyledir). `toLand` inişe, `lip` önündeki kenara kalan süredir (sn; yoksa 9): kenardan önce çömelir, inmeden yeri arar. `flipRate` taklanın hızı (rad/sn). `heave` (m) ve `shake` (rad) takırtının kadroyu oynattığı paydır: kollar ve bacaklar onu yutar, baş sakin kalır.
 - Hareket (`trick.id`) pozları: `barspin tailwhip nohander superman cancan nofoot tabletop xup onehand`. `k` uzanma miktarı. barspin'de eller, tailwhip'te ayaklar bırakılır.
 - Yürüme: `mode:'walk'`, `walk:{speed, run, turn, grounded, vy}`; orijin iki ayak arası.
-- `startRagdoll({matrix:Matrix4 (AÇ dünya), vel, spin, bike})` sonrası `group` sahne köküne taşınmış ve matrisi birim kabul edilir; `updateRagdoll` → `{settled, x,y,z (leğen)}`.
+- `startRagdoll({matrix:Matrix4 (AÇ dünya), vel, spin, vault, bike})` sonrası `group` sahne köküne taşınmış ve matrisi birim kabul edilir; `updateRagdoll` → `{settled, x,y,z (leğen)}`. Hızla savrulan beden 0,85 sn toplanır (dizler göğse, eller yüze) ve yuvarlanır, sonra gevşeyip kayar. `vault`: alçak engele takılanın ayaklarının engelden sıyrıldığı süre (sn).
+
+### Görünen hareket: `game/avatar.js`, `game/camera.js`, `game/stair-beat.js`
+- Fizik gövdesi ile görünen bisiklet ayrıdır: takırtı, krank ve gidon yalnız `avatar.js`'te oynar. Basamak vuruşu ortaktır (`stair-beat.js`): ses, görünen takırtı ve toz aynı basamakta vurur; kare hızı yetmezse görüntü vuruş atlar ama hep duyulan bir vuruşa denk gelir.
+- Takip kamerasında bir karede değişebilen her hedef (iniş noktası, yan açı, yükseklik, uzaklık) `ease` yayından geçer: görüntü kesilmez. Merdivende ve hareketlerde boş yana açılır (`berth`, `SHOW`), yanı kapalıysa arkada kalır. `kick(v)` 0..1 darbedir ve yalnız döndürür.
+- Kazada sürücü `P.fling` hızıyla savrulur, bisiklet `P.vel` ile geride kalır.
 
 ## Oyuncu durumu (physics çıktısı, herkes okur, kimse yazmaz)
 `player = {mode:'ride'|'walk'|'crash', pos:Vector3, vel:Vector3, yaw, pitch, lean, speed, grounded, airTime, height, mat, onStairs, brake, pedaling, steer, crouch, charge, trick, spin, flip}`
+- `stair = {on, k:0..1, n, drop, step (kesirli basamak sayacı), rate (basamak/sn), t}` merdiven inişi; `landing = {t, x, y, z, ...}` havadayken inilecek yer (0,1 sn'de bir yenilenir); `fling:Vector3` son kazada sürücünün savrulduğu hız.
 
 ## Olaylar (`bus`)
 `takeoff {pos,vel,yaw}`, `land {pos,from,airTime,dist,drop,impact,quality:'perfect'|'clean'|'sketchy',tricks:[{name,points}],score}`, `crash {pos,impact,reason}`, `trick {id,name,points}`, `combo {items,total,mult,state:'add'|'bank'|'lost'}`, `respawn`, `mount {on}`, `transfer {id,name,reward,first}`, `simit {found,total}`, `money {amount,total,why}`, `level {level}`, `buy {id}`, `equip {id,slot}`, `zone {name}`, `checkpoint {i,n,time}`, `mission {state:'start'|'win'|'fail',id,name,medal,time,reward}`, `toast {text,sub,kind:'info'|'good'|'bad'}`, `ui {name:'click'|'open'|'close'|'error'|'buy'}`, `setting {key,value}`.
@@ -188,4 +195,4 @@ Derlenmiş oyunu başsız tarayıcıda sınayan araçlar (`node tools/play.mjs <
 | `dev/life-play.mjs` | kasabalılar ve araçlar oyun içinde |
 | `dev/duyarlik.mjs` | telefon çiplerinin 16 bit `mediump` hesabı görüntüyü bozuyor mu (`--mesa`) |
 
-Kendi başına çalışanlar: `node tools/load-profile.mjs` (açılışın dökümü), `node dev/ui-tour.mjs` (bütün ekranlar, altı ekran boyu), `node dev/ses-olcum.mjs` (seslerin yüksekliği; telefonun küçük hoparlöründe hangisi duyulmaz), `node tools/android/webview.mjs` (Android kabuğunun benzetimi), `node --import ./tools/node-assets.mjs dev/feel-olcum.mjs kasaba --level kolay` (sürüş kolaylığı), `node --import ./tools/node-assets.mjs dev/kamera-olcum.mjs` (sürücü ne kadar görünüyor, kamera ne kadar sıçrıyor). Başsız tarayıcı yazılım GPU'su kullanır: milisaniyeler yalnız kıyas içindir.
+Kendi başına çalışanlar: `node tools/load-profile.mjs` (açılışın dökümü), `node dev/ui-tour.mjs` (bütün ekranlar, altı ekran boyu), `node dev/ses-olcum.mjs` (seslerin yüksekliği; telefonun küçük hoparlöründe hangisi duyulmaz), `node tools/android/webview.mjs` (Android kabuğunun benzetimi), `node --import ./tools/node-assets.mjs dev/feel-olcum.mjs kasaba --level kolay` (sürüş kolaylığı), `node --import ./tools/node-assets.mjs dev/kamera-olcum.mjs hepsi` (sürücü ne kadar görünüyor, kamera ne kadar sıçrıyor; `kesik`: dakikada, eğimi 1,5 dereceden ya da sürücüye göre yüksekliği 20 cm'den çok değişen kare). Başsız tarayıcı yazılım GPU'su kullanır: milisaniyeler yalnız kıyas içindir.
