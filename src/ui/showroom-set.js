@@ -59,7 +59,7 @@ function collector() {
   return {
     bins,
     add(geo, mat, color, [x, y, z], [rx, ry, rz] = [0, 0, 0], k = 1) {
-      const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(m.compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), s.setScalar(k))); (bins[mat] ||= []).push(mat === 'glow' ? tint(g, color) : bake(tint(g, color), 0.35, mat === 'metal' ? 0.45 : 1)); // metal çevreyi yansıtır, köşe rengi az kısar
+      const g = geo.clone(); if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); g.applyMatrix4(m.compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), s.setScalar(k))); (bins[mat] ||= []).push(mat === 'glow' ? tint(g, color) : bake(tint(g, color), 0.35, mat === 'metal' ? 0.45 : 1)); // metal çevreyi yansıtır, köşe rengi az kısar
     },
   };
 }
