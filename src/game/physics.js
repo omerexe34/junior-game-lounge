@@ -305,8 +305,8 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     P.compF = damp(P.compF, 0.05, 9, dt); P.compR = damp(P.compR, 0.05, 9, dt); P.crank = dampAngle(P.crank, side > 0 ? 3.9 : 0.76, 5, dt); // alttaki pedal yukarı kalkar, kadroyu yerden kaldırmaz
     if (P.pos.y <= g + lie * Math.min(1, Math.abs(P.lean) / 1.4)) {
       P.pos.y = damp(P.pos.y, g + lie * Math.min(1, Math.abs(P.lean) / 1.4), 25, dt); if (P.vel.y < 0) P.vel.y *= -0.25; const k = Math.exp(-2.6 * dt); P.vel.x *= k; P.vel.z *= k;
-      ground.normal(P.pos.x, P.pos.z, P.pos.y + 0.4, v3); P.pitch = dampAngle(wrap(P.pitch), slopeAlong(v3, P.yaw), 6, dt); c.pitch = 0; P.lean = damp(P.lean, side * LIE, 5, dt); c.yaw = damp(c.yaw, 0, 3, dt);
-    } else { P.pitch += c.pitch * dt; P.lean = clamp(P.lean + c.roll * dt, -LIE, LIE); }
+      ground.normal(P.pos.x, P.pos.z, P.pos.y + 0.4, v3); P.pitch = dampAngle(wrap(P.pitch), slopeAlong(v3, P.yaw), 6, dt); c.pitch = 0; P.lean = damp(P.lean, side * LIE - clamp(slopeAlong(v3, P.yaw + Math.PI / 2), -0.6, 0.6), 5, dt); c.yaw = damp(c.yaw, 0, 3, dt); // yamaçta zeminin yan eğimine de yatar
+    } else { P.pitch += c.pitch * dt; const m = Math.max(LIE, Math.abs(P.lean)); P.lean = clamp(P.lean + c.roll * dt, -m, m); }
     P.yaw += c.yaw * dt; ground.collide(P.pos.x, P.pos.z, 0.4, P.pos.y + 0.35, P.pos.y + 1, col); if (col.hit) { P.pos.x = col.x; P.pos.z = col.z; const i = P.vel.x * col.nx + P.vel.z * col.nz; if (i < 0) { P.vel.x -= col.nx * i * 1.4; P.vel.z -= col.nz * i * 1.4; } }
     const sp = Math.hypot(P.vel.x, P.vel.z); P.speed = sp; P.wheelF += (4 + sp) * dt * Math.exp(-P.crashT); P.wheelR += (6 + sp) * dt * Math.exp(-P.crashT); setQuat(); if (P.pos.y < -0.7) P.vel.set(0, 0, 0);
   }
