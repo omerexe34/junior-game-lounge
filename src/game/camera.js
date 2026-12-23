@@ -42,8 +42,8 @@ export function createCamera({ camera, ground, input, reduced = false }) {
   /** Odaktan geriye, verilen yön ve eğimde engele kadar mesafe. dir'i de doldurur. */
   const probe = (a, p, max, cloth = true) => room(foc.x, foc.y + 0.15, foc.z, back(a, p, dir), max, cloth);
   /** Yayada bacaklar da görünmeli: dizinden kameraya giden doğruyu alçak duvar ya da set altındaki çatı kesiyorsa orası da kapalıdır. */
-  function clear(a, p, max, walk) {
-    const d = probe(a, p, max); if (!walk || d < max * 0.86) return d;
+  function clear(a, p, max) {
+    const d = probe(a, p, max); if (d < max * 0.86) return d;
     far.copy(dir).multiplyScalar(d).y += 1; const l = far.length(); return room(foc.x, foc.y - 0.85, foc.z, far.multiplyScalar(1 / l), l) < l * 0.9 ? 1 : d;
   }
   /** Aynı ölçü, SOON sn sonrası için: sürücü bu hızla gider, kamera bu hızla döner ve go kadar daha yana açılırsa arkası nerede kapanır? */
@@ -108,13 +108,13 @@ export function createCamera({ camera, ground, input, reduced = false }) {
 
   /** Arkası kapalıysa yeterli mesafeyi veren en küçük kayma + yükselme. Aday taraması saniyede sekiz kez yapılır. */
   function dodge(dt, P, a, pit, walk, hs, snap) {
-    const need = Math.min(dist, 2.6) * 0.86; let best = P.mode === 'crash' && gap[0] > 1.6 ? 9 : clear(a, pit, dist, walk); dodgeT -= dt;
+    const need = Math.min(dist, 2.6) * 0.86; let best = P.mode === 'crash' && gap[0] > 1.6 ? 9 : walk ? clear(a, pit, dist) : probe(a, pit, dist); dodgeT -= dt;
     if (best >= need) wantL = wantS = 0;
     else if (dodgeT <= 0 || snap) {
       dodgeT = 0.12; wantL = wantS = 0;
       for (let i = 0; i < DODGE.length && best < need; i++) {
         const dy = DODGE[i][0], dl = DODGE[i][1]; if (dy && (walk || hs > 5)) continue;
-        const y = swing < -0.05 ? -dy : dy, e = Math.min(1.3, pit + dl); let d = clear(a + y, e, dist, walk); if (y) d = Math.min(d, probe(a + y * 0.72, e, dist));
+        const y = swing < -0.05 ? -dy : dy, e = Math.min(1.3, pit + dl); let d = walk ? clear(a, e, dist) : probe(a + y, e, dist); if (y) d = Math.min(d, probe(a + y * 0.72, e, dist));
         if (d > best + 0.12) { best = d; wantL = dl; wantS = y; }
       }
     }

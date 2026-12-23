@@ -13,6 +13,8 @@ const SAG = 0.006, BASE = 0.58, TIRE = 0.028;
 const KNOCK = [0.043, 0.065];
 /** Kaplamaya göre tekerin titreşimi (m). */
 const ROUGH = { cobble: 0.0055, stone: 0.0035, tile: 0.003, wood: 0.003, dirt: 0.006, trail: 0.006, grass: 0.005, gravel: 0.007, rock: 0.008 };
+/** Takırtının dalgaları, birim büyüklükte. q yarım: vuruş (teker en altta), aralarda basamak ucu. Taşlı yolda iki uyumsuz dalga: düzenli sallanmaz. */
+const wave = q => Math.abs(Math.cos(Math.PI * q)) - 0.64, stony = q => (Math.sin(q) + Math.sin(q * 0.62 + 1.7)) * 0.6;
 
 /**
  * Oyuncunun görünen hâli: bisiklet ve sürücü modeli, her karede fizik durumundan duruşa çevrilir; kazada ragdoll.
@@ -82,9 +84,9 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
       knock = damp(knock, down * sat(hs / 3), down ? 34 : 12, dt);
     }
     rough = damp(rough, on ? (ROUGH[P.mat] || 0) * sat(hs / 6) * (1 - down) : 0, 6, dt); jig = (jig + Math.min(7.5, 1 + hs * 0.7, 0.2 / frameT) * 6.2832 * dt) % 6283.2;
-    const big = lerp(KNOCK[0], KNOCK[1], sat((hs - 4) / 4)) * knock, wave = q => big * (Math.abs(Math.cos(Math.PI * q)) - 0.64), stony = q => rough * (Math.sin(q) + Math.sin(q * 0.62 + 1.7)) * 0.6, front = wave(phase) + stony(jig), rear = wave(phase - 0.4) + stony(jig - 2.1);
+    const big = lerp(KNOCK[0], KNOCK[1], sat((hs - 4) / 4)) * knock, hit = big * wave(phase), front = hit + rough * stony(jig), rear = big * wave(phase - 0.4) + rough * stony(jig - 2.1);
     const softF = 0.75 * sat(g.travelF / 0.2), softR = 0.75 * sat(g.travelR / 0.2); o.compF = sat(o.compF + front * softF / g.travelF); if (softR) o.compR = sat(o.compR + rear * softR / g.travelR);
-    const f = front * (1 - softF), r = rear * (1 - softR); rp.heave = (f + r) / 2; rp.shake = (f - r) / g.wheelbase; vf.translateY(rp.heave); vf.rotateX(-rp.shake); cam.jolt?.(wave(phase) / KNOCK[1]);
+    const f = front * (1 - softF), r = rear * (1 - softR); rp.heave = (f + r) / 2; rp.shake = (f - r) / g.wheelbase; vf.translateY(rp.heave); vf.rotateX(-rp.shake); cam.jolt?.(hit / KNOCK[1]);
   }
 
   /** Pedal çevrilmiyorken kollar yere paraleldir; yatarken dıştaki ayak aşağıda durur, içteki pedal yere değmez. İnişte ve havada çevrilmez. */
