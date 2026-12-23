@@ -135,14 +135,14 @@ export class Rig {
     S.addScaledVector(d, 0.022 + 0.016 * far).addScaledVector(rest, -0.022);
     this.solve(S, J.W[s].copy(W), J.armPole[s].copy(pole), L.upper, L.fore, J.E[s]);
   }
-  /** Kol kemiklerini J'deki eklemlerden yazar. */
-  armJoints(s, qHand) {
+  /** Kol kemiklerini J'deki eklemlerden yazar. bend: üst kolun bükülme yönü (verilmezse dirseğin gerçek yönü). */
+  armJoints(s, qHand, bend = null) {
     const J = this.J, t = this._t, o = s * SIDE_N, S = J.S[s], E = J.E[s], W = J.W[s], flex = t.c.copy(J.armPole[s]).negate();
     const qc = this.quat[B.chest];
     // köprücük kemiği: göğse göre omuzun kaymasını dönüşe çevir
     const rel = t.a.copy(S).sub(this.carry(t.b, B.chest, this.bindPos[B.clav + o])).normalize(), rst = t.b.copy(this.bindPos[B.shoulder + o]).sub(this.bindPos[B.clav + o]).applyQuaternion(qc).normalize();
     t.q.setFromUnitVectors(rst, rel).multiply(qc); this.set(B.clav + o, this.carry(t.b, B.chest, this.bindPos[B.clav + o]), t.q); const qClav = t.q3.copy(t.q);
-    const qa = frameYZ(t.q, t.a.copy(E).sub(S), flex); this.set(B.arm + o, S, qa);
+    const qa = frameYZ(t.q, t.a.copy(E).sub(S), bend || flex); this.set(B.arm + o, S, qa);
     t.q2.copy(qa).multiply(this.bindInv[B.arm + o]); t.q2.slerp(qClav, 0.5); this.set(B.shoulder + o, S, t.q2);
     const qf = frameYZ(t.q2, t.b.copy(W).sub(E), flex); this.set(B.fore + o, E, qf);
     this.set(B.elbow + o, E, qa.slerp(qf, 0.5));
