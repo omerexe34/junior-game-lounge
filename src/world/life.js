@@ -3,6 +3,7 @@ import { rng } from '../core/math.js';
 import { createFrustum } from '../core/frustum.js';
 import { ROOT, Rig, lifeMaterial, root } from './life-rig.js';
 import { CAST, buildPerson } from './life-people.js';
+import { peopleTexture } from './life-pack.js';
 import { createWalkers } from './life-walkers.js';
 import { buildCat, createCats, buildGull, createGulls } from './life-animals.js';
 import { buildVehicles, buildBoats, createTraffic, createBoats } from './life-traffic.js';
@@ -24,7 +25,7 @@ const LOOK = {
 const TURN_ROOM = 0.32;
 
 export function createLife({ scene, world, ground, quality = {}, bus = null }) {
-  const C = COUNT[quality.level] || COUNT.mid, V = LOOK[quality.level] || LOOK.mid, shade = quality.shadows !== false && quality.level !== 'low', r = rng(8), walk = world.walkPaths || [], paths = world.carPaths || [], mat = lifeMaterial();
+  const C = COUNT[quality.level] || COUNT.mid, V = LOOK[quality.level] || LOOK.mid, shade = quality.shadows !== false && quality.level !== 'low', r = rng(8), walk = world.walkPaths || [], paths = world.carPaths || [], skin = peopleTexture(quality.level), mat = lifeMaterial(skin);
   const soft = new Rig(), people = walk.length ? CAST.slice(0, C.people).map((t, i) => buildPerson(soft, t, i + 3)) : [], spots = catSpots(ground, walk, C.cats, r), cats = spots.map((_, i) => buildCat(soft, i)), gulls = Array.from({ length: C.gulls }, () => buildGull(soft));
   const hard = new Rig(), vans = paths.length ? buildVehicles(hard, C.cars) : [], boats = buildBoats(hard, C.boats);
   const A = soft.mesh('canlilar', mat, { cell: V.cell, far: V.far, at: V.at, shade }), B = hard.mesh('araclar', mat, { cell: 0.12, far: 0.3, at: V.at.map(d => d * 2.2), shade }); scene.add(A, B);
@@ -55,6 +56,7 @@ export function createLife({ scene, world, ground, quality = {}, bus = null }) {
     discs.put(me, foot, ride ? 0.52 : 0.4, ride ? 1.25 : 0.36, Math.max(0.35, 1 - Math.max(0, q.y - foot.y) * 0.12), 0);
   }
   return {
+    /** Doku çözülünce biten söz: yükleme ekranı bunu bekler. */ ready: skin.ready,
     walkers, cats: kitty, gulls: sky, traffic, boats: sea, talk, cues, meshes: [A, B],
     stats: { people: nP, cats: nC, gulls: gulls.length, cars: vans.length, boats: boats.length, tris: A.tris + B.tris },
     /** Yük: 2 tam kadro, 1 dörtte üçü, 0 yarısı. Görünenler ansızın kaybolmaz, gözden uzaklaşınca çekilir. */

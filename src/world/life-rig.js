@@ -6,13 +6,14 @@ import { SHARED, GLSL_HORIZON } from './materials.js';
  * Canlıların ortak iskeleti: yüzlerce kemik tek SkinnedMesh'te toplanır (kaç canlı olursa olsun 1 çizim çağrısı).
  * Kemikler THREE.Bone değildir; matrisler doğrudan dokuya yazılır. Dinlenme pozunda her kemiğin dönüşü birimdir.
  * Her canlının üç kademesi vardır: 1 ayrıntılı, 2 kaba, 3 uzaktan (birkaç yüz üçgen); 0 görünmez.
+ * Hazır modellerin (life-pack.js) kademeleri kendi köşeleriyle gelir ve dokuludur; yontma ile çizilenlerinki aynı köşelerin kümelenmesidir.
  */
 const I = new THREE.Matrix4();
 /** Çizilecekler listesi en çok bu sıklıkta (sn) yeniden dizilir; görüş hacmi ve kademe sınırları payını buna göre bırakır. */
 const REBUILD = 0.12;
 
 export class Rig {
-  constructor() { this.buf = newBuf(); this.si = []; this.sw = []; this.bones = 0; this.ranges = []; this.open = 0; }
+  constructor() { this.buf = newBuf(); this.si = []; this.sw = []; this.bones = 0; this.ranges = []; this.packs = []; this.open = 0; }
   /** n kemiklik yer ayırır, ilk kemiğin sırasını döndürür. */
   alloc(n) { const b = this.bones; this.bones += n; return b; }
   /** build(S): Sculpt ile çizer. w(x,y,z) -> [kemikA, kemikB, B ağırlığı] ya da tek sayı; base'e göre. */
@@ -27,11 +28,12 @@ export class Rig {
   /** begin/end arasında çizilenler tek canlıdır; end() sıra numarasını verir (görünürlük için). */
   begin() { this.open = this.buf.i.length; }
   end() { this.ranges.push([this.open, this.buf.i.length]); return this.ranges.length - 1; }
+  /** Hazır kişi: kad life-pack'in üç kademesi. tint(kademe, yuva) -> doğrusal çarpan [r, g, b]. */
+  ready(base, kad, tint) { this.packs.push({ base, kad, tint, id: this.ranges.length }); this.ranges.push(null); return this.ranges.length - 1; }
 
   /** cell, far: 2. ve 3. kademenin köşe kümeleme boyu (m). at: bu kademelerin başladığı uzaklıklar (m). shade: gölge haritasına girer mi. */
   mesh(name, material, { cell = 0.055, far = 0.14, at = [16, 34], shade = true } = {}) {
-    const g = toFxGeometry(this.buf), pos = this.buf.p, col = this.buf.c, si = this.si;
-    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(si), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(this.sw), 4, true));
+    const g = this.geometry(), pos = g.attributes.position.array, col = this.buf.c, si = this.si;
     const size = Math.max(4, Math.ceil(Math.sqrt(this.bones * 4) / 4) * 4), m = new Float32Array(size * size * 4), tex = new THREE.DataTexture(m, size, size, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
     const sk = new THREE.Skeleton([]); sk.boneMatrices = m; sk.boneTexture = tex; sk.update = () => {};
     const mesh = new THREE.SkinnedMesh(g, material); mesh.name = name; mesh.bind(sk, I); mesh.bindMode = 'detached'; mesh.frustumCulled = false; mesh.castShadow = shade; mesh.receiveShadow = true;
@@ -40,10 +42,10 @@ export class Rig {
     // Dizin tamponu her değişimde yeniden dizilir: [görünenler, her biri kendi kademesinde | yakındakilerin kaba ağı (yalnız gölge)].
     // Görünmeyen canlının üçgeni hiç gönderilmez; uzak gölge haritası seyrek tazelendiğinden orada hareketli gölge yoktur.
     const q8 = v => (Math.min(1, Math.sqrt(Math.max(0, v))) * 7.9) | 0, tone = v => si[v * 4] * 512 + q8(col[v * 3]) * 64 + q8(col[v * 3 + 1]) * 8 + q8(col[v * 3 + 2]);
-    const all = g.index.array.slice(), L = this.ranges.map(([a, b]) => { const near = all.subarray(a, b); return [null, near, clusterIndex(pos, near, cell, tone), clusterIndex(pos, near, far, tone)]; });
-    const out = new all.constructor(all.length + (shade ? L.reduce((n, l) => n + l[2].length, 0) : 0)), attr = new THREE.BufferAttribute(out, 1).setUsage(THREE.DynamicDrawUsage), shown = new Uint8Array(L.length).fill(1);
+    const all = g.index.array, L = this.ranges.map(R => { if (R.lods) return [null, ...R.lods.map(([a, b]) => all.subarray(a, b))]; const near = all.subarray(R[0], R[1]); return [null, near, clusterIndex(pos, near, cell, tone), clusterIndex(pos, near, far, tone)]; });
+    const out = new all.constructor(L.reduce((n, l) => n + l[1].length + (shade ? l[2].length : 0), 0)), attr = new THREE.BufferAttribute(out, 1).setUsage(THREE.DynamicDrawUsage), shown = new Uint8Array(L.length).fill(1);
     let dirty = true, moved = true, wait = 0, main = 0, dark = 0; g.setIndex(attr);
-    mesh.shown = shown; mesh.tris = all.length / 3;
+    mesh.shown = shown; mesh.tris = L.reduce((n, l) => n + l[1].length, 0) / 3;
     /** Uzaklığın kademesi. was: şimdiki kademe (sınırda gidip gelmesin). */
     mesh.level = (d, was) => (d < at[0] * (was > 1 ? 0.92 : 1) ? 1 : d < at[1] * (was > 2 ? 0.92 : 1) ? 2 : 3);
     mesh.show = (id, level) => { if (shown[id] !== level) { shown[id] = level; dirty = true; } };
@@ -56,24 +58,42 @@ export class Rig {
       attr.clearUpdateRanges(); attr.addUpdateRange(0, n); attr.needsUpdate = true; g.setDrawRange(0, main); mesh.visible = main > 0;
     };
     mesh.onBeforeShadow = (r, o, cam, sc) => g.setDrawRange(main, sc.userData.uzak ? 0 : dark); mesh.onAfterShadow = () => g.setDrawRange(0, main); mesh.commit();
-    this.buf = this.si = this.sw = null; return mesh;
+    this.buf = this.si = this.sw = this.packs = null; return mesh;
+  }
+  /** Yontulan köşelerle hazır kişilerin köşelerini tek ağda toplar; hazırların dizin aralıkları ranges'a yazılır. */
+  geometry() {
+    const g = toFxGeometry(this.buf), A = g.attributes, n0 = A.position.count, i0 = g.index.count, nv = this.packs.reduce((n, q) => n + q.kad.reduce((m, l) => m + l.nv, 0), n0), ni = this.packs.reduce((n, q) => n + q.kad.reduce((m, l) => m + l.i.length, 0), i0);
+    const grow = (a, k) => { const r = new a.constructor(nv * k); r.set(a); return r; }, P = grow(A.position.array, 3), N = grow(A.normal.array, 4), C = grow(A.color.array, 4), F = grow(A.aFx.array, 4), S = grow(new Uint16Array(this.si), 4), W = grow(new Uint8Array(this.sw), 4), U = new Uint16Array(nv * 2), I0 = new (nv > 65535 ? Uint32Array : Uint16Array)(ni); I0.set(g.index.array);
+    for (let v = 0; v < n0; v++) F[v * 4 + 1] = F[v * 4 + 3] = 0; let o = n0, at = i0;
+    for (const { base, kad, tint, id } of this.packs) {
+      this.ranges[id] = { lods: kad.map((l, q) => {
+        const T = [0, 1, 2, 3, 4].map(k => { const c = tint(q, k), x = Math.min(255, Math.ceil((Math.max(1, ...c) - 1) / 7 * 255)); return [...c.map(e => Math.sqrt(Math.min(1, e / (1 + x * 7 / 255)))), x]; }); P.set(l.p, o * 3);
+        for (let v = 0; v < l.nv; v++) {
+          const k = o + v, j = k * 4, s = l.s[v], c = T[s & 7], d = (s >> 3) / 31 * 255, w = Math.round(l.w[v] * 255 / 63); for (let e = 0; e < 3; e++) { N[j + e] = l.n[v * 3 + e]; C[j + e] = Math.min(255, c[e] * d); } C[j + 3] = 255;
+          F[j] = l.gloss[v]; F[j + 1] = 255; F[j + 3] = c[3]; S[j] = base + (l.bone[v] & 15); S[j + 1] = base + (l.bone[v] >> 4); W[j] = 255 - w; W[j + 1] = w; U[k * 2] = l.u[v] * 8.0009; U[k * 2 + 1] = l.v[v] * 8.0009;
+        }
+        const a = at; for (let k = 0; k < l.i.length; k++) I0[at++] = l.i[k] + o; o += l.nv; return [a, at];
+      }) };
+    }
+    const r = new THREE.BufferGeometry(), put = (k, a, size, norm = false) => r.setAttribute(k, new THREE.BufferAttribute(a, size, norm)); put('position', P, 3); put('normal', N, 4, true); put('color', C, 4, true); put('aFx', F, 4, true); put('uv', U, 2, true); put('skinIndex', S, 4); put('skinWeight', W, 4, true); r.setIndex(new THREE.BufferAttribute(I0, 1)); return r;
   }
 }
 
-/** Köşe rengi (karekök kodlu) + aFx (parlaklık, -, gece ışıması). Sis, dünya malzemeleriyle aynı ufuk rengini kullanır. */
-export function lifeMaterial() {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }); m.name = 'canli'; m.defines = { ...m.defines, JF_WORLD: '' };
+/** Köşe rengi (karekök kodlu) + aFx (parlaklık, doku payı, gece ışıması, renk çarpanı 1..8). map: kasabalıların dokusu; dokusuzlar da aynı gölgelendiriciyi kullanır. Sis, dünya malzemeleriyle aynı ufuk rengidir. */
+export function lifeMaterial(map = null) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map }); m.name = 'canli'; m.defines = { ...m.defines, JF_WORLD: '' };
   m.onBeforeCompile = s => {
     for (const k of ['uHorizon', 'uGlow', 'uGlowK', 'uSunFlat', 'uNight']) s.uniforms[k] = SHARED[k];
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aFx; varying vec4 vFx; varying vec3 vJfW;')
-      .replace('#include <color_vertex>', 'vFx = aFx; vColor = vec4(color.rgb * color.rgb, 1.0);').replace('#include <project_vertex>', '#include <project_vertex>\n  vJfW = (modelMatrix * vec4(transformed, 1.0)).xyz;')
+      .replace('#include <color_vertex>', 'vFx = aFx; vColor = vec4(color.rgb * color.rgb * (1.0 + 7.0 * aFx.w), 1.0);').replace('#include <project_vertex>', '#include <project_vertex>\n  vJfW = (modelMatrix * vec4(transformed, 1.0)).xyz;')
       // Köşe başına en çok iki kemik vardır: üç.js'in dört kemiklik okuması (16 doku erişimi) yerine çoğu köşede 4, eklemde 8 erişim
       .replace('#include <skinbase_vertex>', 'mat4 jfBone = getBoneMatrix( skinIndex.x ); if ( skinWeight.y > 0. ) jfBone = jfBone * skinWeight.x + getBoneMatrix( skinIndex.y ) * skinWeight.y;')
       .replace('#include <skinnormal_vertex>', 'objectNormal = mat3( jfBone ) * objectNormal;').replace('#include <skinning_vertex>', 'transformed = ( jfBone * vec4( transformed, 1. ) ).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFx; varying vec3 vJfW; uniform float uNight;\n' + GLSL_HORIZON)
+      .replace('#include <map_fragment>', '#ifdef USE_MAP\n  diffuseColor.rgb *= mix(vec3(1.0), texture2D(map, vMapUv).rgb, vFx.y);\n#endif')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.95, 0.14, vFx.x);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vColor.rgb * vFx.z * (0.1 + 1.6 * uNight);');
   };
-  m.customProgramCacheKey = () => 'canli2'; return m;
+  m.customProgramCacheKey = () => 'canli3'; return m;
 }
 
 // ---- kemik matematiği: Float32Array içinde sütun öncelikli 4x4. Girdiler dizilerden okunur: işleve verilen her ondalık sayı çöp üretirdi.
