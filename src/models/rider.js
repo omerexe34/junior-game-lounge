@@ -2,7 +2,7 @@
  * Sürücü: gövde, giysi ve koruma paketlerini (assets/models, üreten: tools/models/gear) kuşanıma göre iki derili ağda birleştirir.
  * Kumaş (forma + pantolon) kendi atlası ve kırışık haritasıyla, geri kalan her şey tek paletli malzemeyle çizilir. Sözleşme: docs/MIMARI.md.
  */
-import { CanvasTexture, DetachedBindMode, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, NoColorSpace, SkinnedMesh, SRGBColorSpace, Texture, Vector3, Vector4 } from 'three';
+import { CanvasTexture, CustomBlending, DetachedBindMode, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, NoColorSpace, NormalBlending, SkinnedMesh, SRGBColorSpace, Texture, Vector3, Vector4 } from 'three';
 import { sat, smooth } from '../core/math.js';
 import { finish } from '../core/slice.js';
 import { byId, DEFAULT_LOADOUT } from '../data/catalog.js';
@@ -62,7 +62,7 @@ const ITEM = { kask: 'helmet', kaskyarim: 'helmet', gozluk: 'goggles', koruma: '
 export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, quality = null, game = false, only = null, shade = game ? 3 : 0, lazy = false } = {}) {
   const ql = quality?.level ?? quality ?? 'high', level = lod ? 3 : (LEVEL[ql] || LEVEL.high)[game ? 1 : 0]; look = { id: 'ten', skin: '#d79c74', hair: '#2b1c13', eyes: '#5a3a20', ...look };
   const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, palette = new Palette(64), cloth = lod ? null : new Cloth(level < 2 ? 1024 : 512), art = lod ? null : new Art(level < 1 ? 2048 : level < 2 ? 1024 : 512); group.name = 'surucu';
-  const mats = { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low' }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind) }, depth = { takim: riderDepth(wind), kumas: lod ? null : riderDepth(wind, true) }; let meshes = [], key = '', doll = null, tris = 0;
+  const mats = { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low' }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind) }, depth = { takim: riderDepth(wind, palette), kumas: lod ? null : riderDepth(wind) }; let meshes = [], key = '', doll = null, tris = 0;
 
   /** Kuşanımı değiştirir. Üreteç (core/slice.js): yeni ağlar hazır olana dek eskileri yerinde durur, değişim tek adımda olur. */
   function* dressing(l) {
@@ -76,8 +76,9 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
     // --- değişim: buradan sonrası tek adım
     key = k; for (const m of meshes) { group.remove(m); m.geometry.dispose(); } meshes = []; tris = 0; cloth?.show(); art?.show();
     hard.mats.forEach((name, i) => { const [slot, mat] = name.split(':'), spec = (memo[slot] ??= pal[slot]())[mat]; if (spec) palette.set(i, lod && spec.kind ? { ...spec, kind: 0 } : spec); else console.warn('palet kaydı yok:', name); });
+    const glass = list.some(e => Object.values(e.spec).some(s => s.glow)); mats.gear.blending = glass ? CustomBlending : NormalBlending; // saydam cam aynı çizimde karışır
     for (const [n, geo, mat] of [['takim', G, mats.gear], ...(lod ? [] : [['kumas', C, mats.cloth]])]) {
-      if (!geo.index.count) continue; const mesh = new SkinnedMesh(geo, mat), main = geo.userData.main, sh = geo.index.count - main; mesh.bindMode = DetachedBindMode; mesh.bind(rig.skeleton, identity); mesh.name = 'surucu-' + n; mesh.boundingSphere = geo.boundingSphere.clone(); mesh.customDepthMaterial = depth[n]; mesh.castShadow = n === 'takim' || !game; mesh.receiveShadow = true; tris += main / 3;
+      if (!geo.index.count) continue; const mesh = new SkinnedMesh(geo, mat), main = geo.userData.main, sh = geo.index.count - main; mesh.bindMode = DetachedBindMode; mesh.bind(rig.skeleton, identity); mesh.name = 'surucu-' + n; mesh.boundingSphere = geo.boundingSphere.clone(); mesh.customDepthMaterial = depth[n]; mesh.castShadow = n === 'takim' || !game; mesh.receiveShadow = true; if (glass && n === 'takim') mesh.renderOrder = 65; tris += main / 3; // cam: arkası (kumaş, dünya, gök) önce çizilmiş olsun
       if (sh > 0) { mesh.onBeforeShadow = (r, q, cam, sc) => geo.setDrawRange(main, sc.userData.uzak ? 0 : sh); mesh.onAfterShadow = () => geo.setDrawRange(0, main); } group.add(mesh); meshes.push(mesh);
     }
   }
