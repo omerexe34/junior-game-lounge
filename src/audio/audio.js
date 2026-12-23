@@ -40,7 +40,7 @@ const CONTEXT = [{ latencyHint: 'balanced', sampleRate: 32000 }, { latencyHint: 
 /** opts.touch: telefon; opts.level: açılış kademesi ('low' aynı anda en az ses çalar). */
 export function createAudio(bus, opts = {}) {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext, vols = { sound: 0.8, music: 0.5 }, state = { vol: vols, helmet: opts.helmet ?? true, player: null, other: false }; let ctx = null, E = null, dead = !AC;
-  const bank = dead ? null : loadBank(), load = { voices: opts.level === 'low' ? 22 : opts.touch ? 30 : 56, bank, awake: () => ctx.state === 'running' };
+  const bank = dead ? null : loadBank(), load = { voices: opts.level === 'low' ? 22 : opts.touch ? 30 : 56, bank, awake: () => ctx.state === 'running', boost: opts.touch ? 1.4 : 1 };
   bus.on('equip', e => { if (e.slot === 'helmet') state.helmet = byId[e.id]?.style !== 'none'; });
   const silent = () => vols.sound <= 0 && vols.music <= 0;
   const resume = () => { if (ctx && ctx.state !== 'running' && !document.hidden && !silent()) ctx.resume().catch(() => {}); }, rest = () => { if (ctx?.state === 'running') ctx.suspend().catch(() => {}); };

@@ -5,7 +5,7 @@ import { clamp, sat, smooth } from '../core/math.js';
 // zemin -> [döngü, tane hız varyantı var mı, düzey, açıklık (Hz), diş uğultusu]
 const SURF = {
   asphalt: ['smooth', 0, 0.6, 900, 1], concrete: ['smooth', 0, 0.66, 1300, 0.6], cobble: ['cobble', 1, 0.95, 2400, 0], stone: ['stone', 1, 0.8, 2200, 0.35], tile: ['tile', 1, 0.62, 4200, 0], wood: ['wood', 1, 1, 1700, 0], metal: ['metal', 1, 0.6, 4200, 0.2],
-  dirt: ['dirt', 0, 0.85, 1500, 0], trail: ['dirt', 0, 0.72, 1150, 0], grass: ['grass', 0, 0.8, 1500, 0], gravel: ['gravel', 0, 0.95, 2600, 0], sand: ['sand', 0, 0.9, 700, 0], rock: ['stone', 1, 0.95, 2600, 0],
+  dirt: ['dirt', 0, 0.62, 1500, 0], trail: ['dirt', 0, 0.56, 1150, 0], grass: ['grass', 0, 0.62, 1500, 0], gravel: ['gravel', 0, 0.5, 2600, 0], sand: ['sand', 0, 0.9, 700, 0], rock: ['stone', 1, 0.95, 2600, 0],
 };
 export const stepSound = mat => (mat === 'wood' ? 'stepWood' : /gravel|sand|dirt|trail/.test(mat) ? 'stepLoose' : mat === 'grass' ? 'stepSoft' : 'stepHard');
 const HARD = /asphalt|concrete|cobble|stone|tile|metal|rock/;

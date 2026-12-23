@@ -22,9 +22,9 @@ export function createShots(M, bus, state) {
   let coinT = 0;
   const S = {
     // ---- ara yüz
-    click: () => U('tik', 0.13, rr(0.96, 1.04)),
+    click: () => U('tik', 0.2, rr(0.96, 1.04)),
     open: () => U('ac', 0.26, 1, 0, 0.1), close: () => U('kapat', 0.24, 1, 0, 0.08),
-    buy: () => { U('kasa', 0.42, 1, 0, 0.12); saz(12, 0.2, 0.16); saz(19, 0.2, 0.26); },
+    buy: () => { U('kasa', 0.32, 1, 0, 0.12); saz(12, 0.2, 0.16); saz(19, 0.2, 0.26); },
     equip: () => { U('clack', 0.26, 1.15); U('tik', 0.12, 0.8, 0.09); },
     error: () => { saz(6, 0.26, 0, 0.1, 0.09); saz(5, 0.28, 0.12, 0.1, 0.14); U('tahta', 0.12, 0.6, 0.12); },
     money: (n = 100) => { const t = M.ctx.currentTime; if (t - coinT < 0.12) return; coinT = t; const c = clamp(Math.round(Math.log10(Math.max(10, n)) * 1.6) - 1, 1, 6); for (let i = 0; i < c; i++) U('para', 0.17 - i * 0.012, 1 + i * 0.045, i * 0.068, 0.1); },
@@ -52,7 +52,7 @@ export function createShots(M, bus, state) {
     /** impact: yüzeye dik hız (m/s). 1-14 arası anlamlı. */
     land: (impact = 5, quality = 'clean', mat = 'stone') => {
       const k = sat(impact / 11); if (k < 0.12) return H('soft', 0.12 + k, rr(0.95, 1.1)); H(k < 0.3 ? 'soft' : 'land', 0.28 + 0.62 * k, rr(0.92, 1.06) * (1.08 - 0.16 * k), 0, 0, 0.14); H('psss', 0.1 + 0.14 * k, rr(0.8, 1), 0.015); H('chain', 0.08 + 0.2 * k, rr(0.9, 1.1), 0.012);
-      if (/wood/.test(mat)) H('stepWood', 0.5 * k + 0.1, 0.62); if (/dirt|trail|gravel|sand/.test(mat)) H('stepLoose', 0.25 + 0.4 * k, 0.7, 0.01);
+      if (k > 0.2) M.dip(0.75 - 0.45 * k); if (/wood/.test(mat)) H('stepWood', 0.5 * k + 0.1, 0.62); if (/dirt|trail|gravel|sand/.test(mat)) H('stepLoose', 0.25 + 0.4 * k, 0.7, 0.01);
       if (k > 0.62) H('bottom', 0.3 + 0.5 * (k - 0.62) / 0.38, rr(0.94, 1.05), 0.035, 0, 0.12);
       if (quality === 'sketchy') { H('bump', 0.4, rr(0.85, 1), 0.06, 0, 0.1); H('clang', 0.13, 1.25, 0.09, 0, 0.15); H('chain', 0.25, 0.85, 0.12); H('soft', 0.35, 1.1, 0.17); }
     },
@@ -64,7 +64,7 @@ export function createShots(M, bus, state) {
       let t = 0.16; for (let i = 0; i < 5; i++) { H(i % 2 ? 'clang' : 'bump', (0.34 - i * 0.05) * k * rr(0.7, 1), rr(0.8, 1.35), t, rr(-0.4, 0.4), 0.25); if (i < 3) H('body', (0.42 - i * 0.11) * k, rr(1, 1.2), t + rr(0.03, 0.09), 0, 0.12); t += rr(0.11, 0.24) * (1 + i * 0.2); }
       if (state.helmet) { H('helmet', 0.42 * k, rr(0.92, 1.08), rr(0.12, 0.2), 0.1, 0.1); if (impact > 7) H('helmet', 0.24 * k, rr(1, 1.2), rr(0.5, 0.65), -0.1, 0.1); }
     },
-    splash: () => { H('splash', 0.75, 1, 0, 0, 0.1); H('body', 0.3, 0.8); },
+    splash: () => { H('splash', 0.5, 1, 0, 0, 0.1); H('body', 0.3, 0.8); },
     mount: () => { H('clack', 0.3, rr(0.95, 1.05)); H('chain', 0.14, 1.1, 0.05); },
     dismount: () => { H('clack', 0.3, 0.85, 0.08); H('stepHard', 0.2); },
     respawn: () => { H('whoosh', 0.2, 0.8, 0, 0, 0.2); },

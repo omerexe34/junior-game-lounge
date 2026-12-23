@@ -8,14 +8,15 @@ import { HITS, SAZ_ROOTS, renderHit, renderLoop } from './bank.js';
  *   music ------------------------------------------------- musicVol ----┘
  * Yük bu ağın büyüklüğüyle belirlenir (telefonda ses ipi de aynı çekirdekleri paylaşır): tek yankı, sesi kısılınca duran üreteçler,
  * sınırlı ses sayısı. o.voices: aynı anda en çok ses; o.bank: loadBank() (yoksa burada üretilir);
+ * o.boost: bütün sesin çıkış kazancı (tepeler yumuşak kırpılır). Telefonda 1'den büyük; hoparlörünün çalamadığı pes orada kısılır, sınırlayıcıyı boşuna bastırmasın;
  * o.awake: saat işliyor mu (duran bağlamda planlanan sesler birikip hepsi birden çalmasın).
  */
-export function createMixer(ctx, { voices: MAX = 56, bank = null, awake = () => true } = {}) {
+export function createMixer(ctx, { voices: MAX = 56, bank = null, awake = () => true, boost = 1 } = {}) {
   const node = (g, to) => { const n = ctx.createGain(); n.gain.value = g; if (to) n.connect(to); return n; };
   const clip = ctx.createWaveShaper(), curve = new Float32Array(1025); for (let i = 0; i <= 1024; i++) { const x = i / 512 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); } clip.curve = curve; clip.connect(ctx.destination);
   const comp = (th, kn, ra, at, re) => { const c = ctx.createDynamicsCompressor(); c.threshold.value = th; c.knee.value = kn; c.ratio.value = ra; c.attack.value = at; c.release.value = re; return c; };
-  const trim = node(0.78, clip), limit = comp(-7, 3, 18, 0.002, 0.09), glue = comp(-17, 14, 2.4, 0.012, 0.22); limit.connect(trim); glue.connect(limit);
-  const sound = node(1, glue), musicVol = node(1, glue), world = node(1, sound), low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 48; low.connect(world);
+  const trim = node(0.78 * boost, clip), limit = comp(-7, 3, 18, 0.002, 0.09), glue = comp(-17, 14, 2.4, 0.012, 0.22); limit.connect(trim); glue.connect(limit);
+  const sound = node(1, glue), musicVol = node(1, glue), world = node(1, sound), low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = boost > 1 ? 85 : 48; low.connect(world);
   const bus = { ride: node(0.62, low), fx: node(1, low), amb: node(0.34, world), ui: node(1, sound), music: node(1, musicVol) };
 
   // Taş sokak yankısı: kısa, koyu; ilk yansımalar belirgin. Dünya kısılınca (mola) yalnız ara yüzün yankısı kalsın diye kısma girişte de yapılır.
@@ -36,7 +37,10 @@ export function createMixer(ctx, { voices: MAX = 56, bank = null, awake = () => 
   let voices = 0; const done = () => { voices--; }, last = {};
 
   const M = {
-    ctx, bus, send, sendUi, duck(k, tau) { world.gain.setTargetAtTime(k, ctx.currentTime, tau); wetWorld.gain.setTargetAtTime(k * 0.75, ctx.currentTime, tau); }, world: world.gain, sound: sound.gain, musicVol: musicVol.gain, node, get voices() { return voices; },
+    ctx, bus, send, sendUi, duck(k, tau) { world.gain.setTargetAtTime(k, ctx.currentTime, tau); wetWorld.gain.setTargetAtTime(k * 0.75, ctx.currentTime, tau); }, world: world.gain, sound: sound.gain,
+    /** Vuruş anında sürüş uğultusu bir an çekilir: iniş, küçük hoparlörde de seçilsin. k: kalan pay. */
+    dip(k = 0.4) { const g = bus.ride.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.62 * k, t, 0.006); g.setTargetAtTime(0.62, t + 0.16, 0.11); },
+     musicVol: musicVol.gain, node, get voices() { return voices; },
     /** Tek vuruş. at: şimdiden itibaren sn. wet: yankıya giden pay. Aynı varyant art arda gelmez. */
     hit(to, name, gain, rate = 1, at = 0, pan = 0, wet = 0, dur = 0) {
       if (gain < 0.002 || (voices >= MAX && (gain < 0.25 || voices >= MAX * 1.5))) return null; const n = HITS[name][0]; let i = Math.floor(Math.random() * n); if (n > 1 && i === last[name]) i = (i + 1) % n; last[name] = i;
