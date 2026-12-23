@@ -107,12 +107,12 @@ Aynı dünya iki yoldan çizilir; hangisi olacağına `quality.level` karar veri
 
 ## Açılış
 Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve arazi, kasaba, dağ, birleştirme, canlılar, ön ısıtma. Ana iş parçacığı kimseyi beklemez, ağır hesap işçilerde sürer. Dünyayı iki işçi kurar (`world/crew.js`); ikisi de açılışın başında açılır, çünkü tarayıcı işçiyi ancak ana iş parçacığı soluk alınca başlatır:
-- Boyacı: bütün dokular (`tex-set.js`). Malzemeler dokuları beklemeden kurulur, katman renkleri `world/layer-packs.js` tablosunda hazırdır (`tools/layer-packs.mjs` üretir); dokular gelince yerine oturur.
+- Boyacı: bütün dokular (`tex-set.js`). Malzemeler dokuları beklemeden kurulur, katman renkleri `world/layer-packs.js` tablosunda hazırdır (`tools/layer-packs.mjs` üretir); dokular gelince yerine oturur. Ardından kitin eşya listesini alır, biçimleri yontar, uzak hâllerini türetir ve iki sürünün verisini hazırlar (`kit-gather.js`, `kit-sculpt.js`, `swarm-build.js`); ağlar ve malzemeler o sırada kuruludur, veri gelince dolar.
 - Dokumacı: telefon arazisinin ağları ve zemin haritası (`terrain-set.js`, `ground-bake.js`), sonra durağan yapıların karolu ağları (`weave.js`). O sırada ana iş parçacığı kasabayı, canlıları, sürücüyü ve arayüzü kurar.
-- `world.ready` hepsinin yerinde olduğunu söyler; ilk çizimden önce beklenir. `buildTerrain(...).ready` ve `batch.flush(...).ready` tek tek de beklenebilir (`dev/` betikleri).
+- `world.ready` hepsinin yerinde olduğunu söyler; ilk çizimden önce beklenir. `buildTerrain(...).ready`, `batch.flush(...).ready` ve `kit.flush()` tek tek de beklenebilir (`dev/` betikleri).
 - Yaya yolları da hazır tablodadır (`town-walks.js`, `tools/yaya-yollari.mjs` yazar, `tests/town.test.mjs` denetler): sokak değişince yeniden üretilir.
 - Yükleme çubuğu (`ui/load-bar.js`) her cihazın son açılışında ölçülen sürelerle akar; `STAGES` yalnız ilk açılış içindir. Yeni bir aşama eklenince oraya da eklenir.
-- İşçide çalışan dosyalar (`crew-worker.js`'ten ulaşılanlar) three'yi ÇAĞIRMAZ.
+- İşçide çalışan dosyalar (`crew-worker.js`'ten ulaşılanlar) three'den yalnız `core/three-math.js`'teki matematik sınıflarını kullanabilir: işçi paketinde `'three'` adının yerine o dosya geçer, başka bir şey istenirse derleme durur. Model arşivleri (`.bin`) işçi paketine girmez, işle birlikte gönderilir (`park-bikes.js` `archive`/`feed`). `tests/isci-esya.test.mjs` işçinin ana iş parçacığıyla aynı veriyi ürettiğini denetler.
 - `audio/bank-load.js`: ses bankası.
 - `import kod from './x.js?isci'` dosyayı bağımlılıklarıyla yazı olarak getirir (`tools/build.mjs` `workers`); işçi bundan kurulur, ayrı dosya gerekmez. Node'da boş yazı gelir.
 - İşçi açılmaz ya da susarsa bekçi (`core/worker.js` 4 sn, ses 12 sn) işi ana iş parçacığına alır; oyun her durumda açılır.

@@ -1,6 +1,6 @@
 // Kitin bütün işlevleri DOM olmadan çalışır, sonlu geometri üretir ve flush/update hatasız biter.
 import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
-import { Ground } from '../src/core/ground.js'; import { Batch } from '../src/world/batch.js'; import { createKit } from '../src/world/kit.js'; import { upperTR } from '../src/world/kit-signs.js';
+import { Ground } from '../src/core/ground.js'; import { Batch } from '../src/world/batch.js'; import { createKit } from '../src/world/kit.js'; import { upperTR } from '../src/world/kit-signs.js'; import { closeCrew, openCrew } from '../src/world/crew.js';
 
 const any = new THREE.MeshBasicMaterial(), mats = new Proxy({}, { get: (_, k) => (k === 'leafcard' ? undefined : any) }), at = (x, z, o) => ({ x, y: 0, z, yaw: 0.4, ...o });
 const calls = {
@@ -16,6 +16,11 @@ test('hepsi birlikte: sonlu köşeler, geçerli dizinler, az çizim çağrısı'
   const { kit, batch, scene } = setup(); for (const n in calls) kit[n](calls[n]); batch.flush(scene, mats); kit.flush(); let meshes = 0;
   scene.traverse(o => { if (!o.isMesh) return; meshes++; const g = o.geometry, p = g.attributes.position; if (o.isSwarm) return; for (let i = 0; i < p.count * 3; i++) if (!Number.isFinite(p.array[i])) assert.fail('sonsuz köşe: ' + o.name); if (g.index) for (const i of g.index.array) if (i >= p.count) assert.fail('dizin taşması: ' + o.name); });
   assert.ok(meshes < 45, 'ağ sayısı ' + meshes); const camera = new THREE.PerspectiveCamera(); for (let i = 0; i < 30; i++) { camera.position.set(i * 3, 2, 10); camera.updateMatrixWorld(); kit.update(0.016, { camera, time: i * 0.016 }); } kit.setClock(14.5);
+});
+test('işçiler açıkken eşya sonradan gelir: beklerken hiçbir şey bozulmaz, sonuç ve saat aynıdır', async () => {
+  const A = setup(), B = setup(), camera = new THREE.PerspectiveCamera(), rec = s => { const q = s.kit.swarms.solid; return [q.n, q.pieces, Buffer.from(q.rec.buffer).toString('base64'), Buffer.from(q.uniforms.uSwarm.value.image.data.buffer).toString('base64')]; }; for (const s of [A, B]) for (const n in calls) s.kit[n](calls[n]);
+  A.kit.flush(); openCrew(); const wait = B.kit.flush(); assert.equal(B.kit.swarms.solid.near, null); assert.ok(B.kit.swarms.solid.mesh.parent); for (const s of [A, B]) s.kit.update(0.016, { camera, hour: 9.5 });
+  await wait; closeCrew(); assert.ok(B.kit.swarms.solid.near.length); assert.deepEqual(rec(B), rec(A)); B.kit.update(0.016, { camera, hour: 9.5 }); assert.equal(B.kit.stats.props, A.kit.stats.props);
 });
 test('aynı tohum aynı evi verir', () => { const f = () => { const s = setup(), r = s.kit.house(calls.house); return JSON.stringify(r); }; assert.equal(f(), f()); });
 test('Türkçe büyük harf', () => { assert.equal(upperTR('ışık iğne şöför çağrı'), 'IŞIK İĞNE ŞÖFÖR ÇAĞRI'); });

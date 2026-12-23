@@ -7,8 +7,10 @@ import { fromBase64, inflate } from '../models/inflate.js';
 import data from '../../assets/arac.bin';
 
 let K = null; const _c = new Color();
+/** Arşivin baytları. İşçiye işle birlikte gider (kit-gather.js); işçi feed ile kendi kopyasını kurar. */
+let bytes = null; export const archive = () => (bytes ||= fromBase64(data)), feed = b => { bytes = b; };
 function open() {
-  if (K) return K; const b = fromBase64(data), n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), raw = inflate(b.subarray(4 + n), J.boyut); K = {};
+  if (K) return K; const b = archive(), n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), raw = inflate(b.subarray(4 + n), J.boyut); K = {};
   const mats = Object.entries(J.malzeme).map(([ad, [hex, gloss, tint, glow]]) => { _c.set(hex); return { ad, rgb: [_c.r, _c.g, _c.b], gloss, tint, glow }; });
   const block = ([at, nv, ni]) => {
     let o = at; const wide = (n, T) => { const r = new T(n); let v = 0; for (let k = 0; k < n; k++) { const d = raw[o + k] | raw[o + n + k] << 8; v += (d >> 1) ^ -(d & 1); r[k] = v; } o += n * 2; return r; }, thin = T => { const r = new T(nv); let v = 0; for (let k = 0; k < nv; k++) r[k] = v += raw[o + k]; o += nv; return r; };

@@ -32,10 +32,14 @@ function warnGlyphs(js, rest) {
   if (lost.size) console.warn('Yazı tipinde olmayan harf:', [...lost].join(' '), '(tools/fonts.py)');
 }
 
-/** `import kod from './x.js?isci'`: x.js bağımlılıklarıyla paketlenir ve yazı olarak gelir; işçi (Worker) bundan kurulur, ayrı dosya gerekmez. */
+/**
+ * `import kod from './x.js?isci'`: x.js bağımlılıklarıyla paketlenir ve yazı olarak gelir; işçi (Worker) bundan kurulur, ayrı dosya gerekmez.
+ * İşçide 'three' yalnız matematik sınıflarıdır (src/core/three-math.js); arşivler pakete girmez, işle birlikte gönderilir.
+ */
+const bare = { name: 'arsivsiz', setup(b) { b.onLoad({ filter: /\.(bin|webp|png|jpg)$/ }, () => ({ loader: 'js', contents: 'export default null;' })); } };
 export const workers = minify => ({ name: 'isci', setup(b) {
   b.onResolve({ filter: /\?isci$/ }, a => ({ path: join(a.resolveDir, a.path.slice(0, -5)), namespace: 'isci' }));
-  b.onLoad({ filter: /.*/, namespace: 'isci' }, async a => ({ loader: 'text', contents: (await build({ entryPoints: [a.path], bundle: true, format: 'iife', minify, write: false, target: 'es2021', legalComments: 'none', logLevel: 'warning' })).outputFiles[0].text }));
+  b.onLoad({ filter: /.*/, namespace: 'isci' }, async a => ({ loader: 'text', contents: (await build({ entryPoints: [a.path], bundle: true, format: 'iife', minify, write: false, alias: { three: join(ROOT, 'src/core/three-math.js') }, plugins: [bare], target: 'es2021', legalComments: 'none', logLevel: 'warning' })).outputFiles[0].text }));
 } });
 
 /** Paketler ve resimler sayfada kendi kutularına (src/core/crate.js): .bin içe aktarınca yazıyı veren işlev, resim içe aktarınca bayt dizisi gelir. */

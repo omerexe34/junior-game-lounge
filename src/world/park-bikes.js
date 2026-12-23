@@ -10,8 +10,10 @@ export const PARK = ['firtina', 'kartal', 'yoruk', 'poyraz', 'keci'];
 /** Askıda duran bisikletlerin boyaları. */
 export const PARK_COLORS = ['#c8302a', '#1773b8', '#e9e4d6', '#2f8f83', '#d9a21f', '#2c2e33', '#d9532c'];
 let K = null; const PAINT = { gloss: 0.78 }, _c = new Color();
+/** Arşivin baytları. İşçiye işle birlikte gider (kit-gather.js); işçi feed ile kendi kopyasını kurar. */
+let bytes = null; export const archive = () => (bytes ||= fromBase64(data)), feed = b => { bytes = b; };
 function open() {
-  if (K) return K; const b = fromBase64(data), n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), raw = inflate(b.subarray(4 + n), J.size); K = {};
+  if (K) return K; const b = archive(), n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), J = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), raw = inflate(b.subarray(4 + n), J.size); K = {};
   const wide = (at, n, T) => { const r = new T(n); let v = 0; for (let k = 0; k < n; k++) { v = v + (raw[at + k] | raw[at + n + k] << 8); r[k] = v; } return r; };
   for (const { id, mats, lods, ...pose } of J.bikes) K[id] = { ...pose, mats: mats.map(([hex, gloss, tint]) => { _c.set(hex); return { rgb: [_c.r, _c.g, _c.b], fx: [tint ? PAINT.gloss : gloss, tint, 0, 0], tint }; }), lods: lods.map(l => {
     const n = l.nv * 3, p = new Int16Array(n); for (let k = 0, v = 0; k < n; k++) { if (k % l.nv === 0) v = 0; v += raw[l.p + k] | raw[l.p + n + k] << 8; p[k] = v; } // sütun sütun farklar

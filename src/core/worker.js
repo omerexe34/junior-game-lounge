@@ -1,7 +1,7 @@
 /**
  * Arka plan işçisi: açılıştaki ağır hesap ana iş parçacığını meşgul etmeden ayrı çekirdekte yapılır. code: `import kod from './x.js?isci'` yazısı.
  * Erken açılmalıdır: tarayıcı işçiyi ancak ana iş parçacığı soluk alınca başlatır, açılmış işçiye verilen iş ise hemen yürür. İşler sırayla yapılır.
- * run(ad, iş): sonucun sözü. İşçi açılamaz, hata verir ya da susarsa null gelir; o zaman işi çağıran yapar. Oyun her durumda açılır.
+ * run(ad, iş, aktarılan): sonucun sözü. aktarılan: kopyalanmadan geçen tamponlar; gönderenin elinde boşalırlar. İşçi açılamaz, hata verir ya da susarsa null gelir; o zaman işi çağıran yapar. Oyun her durumda açılır.
  */
 export function openWorker(code, { start = 4000, max = 25000 } = {}) {
   let w = null, url = null, t = 0, alive = false; const queue = [];
@@ -14,7 +14,7 @@ export function openWorker(code, { start = 4000, max = 25000 } = {}) {
       w.onmessage = e => { alive = true; if (e.data !== 'hazir') queue.shift()?.(e.data); watch(); }; w.onerror = w.onmessageerror = e => { e.preventDefault?.(); close(); };
     } catch { close(); }
   }
-  return { close, run: (name, job) => new Promise(done => { if (!w) return done(null); queue.push(done); try { w.postMessage({ name, job }); watch(); } catch { close(); } }) };
+  return { close, run: (name, job, move = []) => new Promise(done => { if (!w) return done(null); queue.push(done); try { w.postMessage({ name, job }, move); watch(); } catch { close(); } }) };
 }
 /** İşçi tarafı. works: { ad: [iş(girdi) → sonuç, sonuç → kopyalanmadan aktarılacak tamponlar] }. */
 export function serve(works) {

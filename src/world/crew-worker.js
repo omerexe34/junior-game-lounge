@@ -2,5 +2,6 @@ import { serve } from '../core/worker.js';
 import { buildTerrainSet, terrainBuffers } from './terrain-set.js';
 import { buildTextures, textureBuffers } from './tex-set.js';
 import { weave, weaveBuffers } from './weave.js';
-// Ayrı iş parçacığında çalışan dünya işleri (crew.js). Derlenirken yazı olarak pakete girer; buradan ulaşılan hiçbir dosya three'yi çağırmaz.
-serve({ doku: [buildTextures, textureBuffers], arazi: [buildTerrainSet, terrainBuffers], yapi: [weave, weaveBuffers] });
+import { gatherKit, kitBuffers } from './kit-gather.js';
+// Ayrı iş parçacığında çalışan dünya işleri (crew.js). Derlenirken yazı olarak pakete girer. Buradan ulaşılan dosyalar three'den yalnız core/three-math.js'tekileri kullanır; model arşivleri (.bin) işle birlikte gelir.
+serve({ doku: [buildTextures, textureBuffers], arazi: [buildTerrainSet, terrainBuffers], yapi: [weave, weaveBuffers], esya: [gatherKit, kitBuffers] });
