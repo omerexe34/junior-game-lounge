@@ -149,13 +149,13 @@ export function createLab(W) {
   function rolling(level, id, k, { limit = 200, ...o } = {}) {
     const g = createGame(W, { level, guide: true, stay: true }); while (!g.guide.net.ready) g.guide.net.build(9999); g.lift(id); const drive = onArrows(g, k * 17 + 3, o); while (g.t < limit && !g.card) g.frame(drive()); return { ok: !!g.card, time: g.t, crash: g.count.crash || 0, splash: g.count.splash || 0, dive: !!g.count.dive, g };
   }
-  /** Denizde biten hattın sonu: son merdivenin başından v hızıyla, eğri büğrü gelen acemi. -> { ok: kart açıldı, lip: rampadan uçuş hızı ya da 0, dive, out: dudaktan suya kadar (m), crash, splash } */
+  /** Denizde biten hattın sonu: son merdivenin başından v hızıyla, eğri büğrü gelen acemi. -> { ok: kart açıldı, lip: rampadan uçuş hızı ya da 0, dive, out: dudaktan suya kadar (m), said: sudayken gelen yazı, crash, splash } */
   function finish(level, id, k, v, o = {}) {
-    const g = createGame(W, { level, guide: true, stay: true }), P = g.P, r = rng(k * 31 + 7), run = world.races.find(q => q.id === id), G = run.points, sea = run.sea, s = Math.sin(sea.yaw), c = Math.cos(sea.yaw), far = p => (p.x - sea.x) * s + (p.z - sea.z) * c; let lip = 0, out = 0; g.begin(); g.frame({});
+    const g = createGame(W, { level, guide: true, stay: true }), P = g.P, r = rng(k * 31 + 7), run = world.races.find(q => q.id === id), G = run.points, sea = run.sea, s = Math.sin(sea.yaw), c = Math.cos(sea.yaw), far = p => (p.x - sea.x) * s + (p.z - sea.z) * c; let lip = 0, out = 0, said = 0; g.begin(); g.frame({});
     for (const q of G.slice(0, -3)) for (const d of [-0.3, 0.3]) { P.pos.set(q.x + Math.sin(q.yaw) * d, q.y + 0.05, q.z + Math.cos(q.yaw) * d); g.missions.active.run.update(DT, P, 0); } // önceki kapılar geçilmiş sayılır
     const q = G.at(-3), a = r.range(-2.5, 2.5), x = q.x + Math.cos(q.yaw) * a, z = q.z - Math.sin(q.yaw) * a; g.bus.emit('respawn', {}); g.ph.place(x, ground.height(x, z, q.y + 1), z, q.yaw + r.range(-0.5, 0.5), v);
-    g.bus.on('takeoff', () => { if (Math.abs(far(P.pos)) < 2) lip = Math.hypot(P.vel.x, P.vel.z); }); g.bus.on('dive', e => { out = far(e.pos); }); const drive = onArrows(g, k * 17 + 3, o); for (let t = 0; t < 45 && !g.card; t += DT) g.frame(drive());
-    return { ok: !!g.card, lip, dive: !!g.count.dive, out, crash: g.count.crash || 0, splash: g.count.splash || 0 };
+    g.bus.on('takeoff', () => { if (Math.abs(far(P.pos)) < 2) lip = Math.hypot(P.vel.x, P.vel.z); }); g.bus.on('dive', e => { out = far(e.pos); }); g.bus.on('toast', () => { said += +(g.finale.phase === 'sea'); }); const drive = onArrows(g, k * 17 + 3, o); for (let t = 0; t < 45 && !g.card; t += DT) g.frame(drive());
+    return { ok: !!g.card, lip, dive: !!g.count.dive, out, said, crash: g.count.crash || 0, splash: g.count.splash || 0 };
   }
   /** Duvarlı avluya giren, hedefi b olan acemi dışarı ne kadar sürede çıkar? y: world.yards'tan biri. -> sn; çıkamazsa limit */
   function leave(level, y, b, k, { limit = 60 } = {}) {

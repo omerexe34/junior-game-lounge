@@ -5,9 +5,9 @@ import { clamp, lerp, sat, wrap } from '../core/math.js';
  * Bitişle sonuç kartının arası. Koşu bitince (missions.due) bisiklet kendiliğinden durur, kart birazdan açılır (ready).
  * Denizde biten hatta (yarışın `sea` alanı, world/town-data.js FINALE) son metrelerden başlayarak:
  *   'run'  rampaya geliş: yardım hızı tutar, bisikleti rampanın ortasına alır      'air'  bitişi geçti, uçuyor: ağır çekim ve yan plan
- *   'sea'  suda: fizik adımı atılmaz (yoksa kıyıya ışınlanırdı), sürücü dalıp yüzeye çıkar; kart kapanana dek orada kalır
+ *   'sea'  suda: yardım da fizik de çalışmaz (yoksa kıyıya ışınlanırdı), sürücü dalıp yüzeye çıkar; kart kapanana dek orada kalır
  * Bitişten sonra denize giden her yol 'sea' olur: rampayı ıskalayan da "denize uçtun" yazısını görmez. Olaylar: 'leap' { sea } uçuş başladı, 'dive' { pos } suya girdi, 'plume' { pos } ardından su yükseldi.
- * main ve tests/feel-bots.mjs her karede aynı sırayla çağırır: update(gerçek dt); assist.filter'dan sonra steer(çıktı, girdi); step(dt) false dönerse fizik adımı yok.
+ * main ve tests/feel-bots.mjs her karede aynı sırayla çağırır: update(gerçek dt); step(dt) false dönerse yardım ve fizik adımı yok, yoksa assist.filter'dan sonra steer(çıktı, girdi).
  */
 const RUN = 20, WIDE = 12, SPEED = 9, HEAD = 4, FAR = 6, TURN = 6; // m, m, m/s, m: yardımın başladığı uzaklık, yana payı, rampada tutulan en az hız, bakılan nokta; bundan uzaktan dönen (m) dönüşü bu hızla alır (m/s)
 const SLOW = 0.4, HELD = 1.1, BACK = 0.3; // ağır çekim oranı, süresi ve hıza dönüşü (gerçek sn)
@@ -45,7 +45,7 @@ export function createFinale({ player: P, bus, missions, store }) {
     },
     /** Yardımın çıktısının üstüne yazar. Rampada oyuncunun kırması az da olsa işler; yardımsız kipte rampada yalnızdır. */
     steer(out, inp) {
-      if (phase === 'stop') { out.brake = Math.abs(P.speed) > 0.5 ? 1 : 0.5; /* durana tam fren basılı kalırsa bisiklet geri gider */ out.pedal = out.manual = out.jump = false; out.push = out.hop = out.pivot = 0; out.trick = null; return; }
+      if (phase === 'stop') { out.brake = Math.abs(P.speed) > 0.5 ? 1 : 0.5; /* durana tam fren basılı kalırsa bisiklet geri gider */ out.pedal = out.manual = out.jump = out.rescue = false; out.push = out.hop = out.pivot = 0; out.trick = null; return; }
       if (phase !== 'run' || store.data.settings.assist === 'pro' || P.airborne) return; const s = Math.sin(sea.yaw), c = Math.cos(sea.yaw), d = Math.min(along() + HEAD, 2.5), e = wrap(Math.atan2(sea.x + s * d - P.pos.x, sea.z + c * d - P.pos.z) - P.yaw), sharp = Math.abs(side()) > FAR && Math.abs(e) > 0.5 && P.speed > TURN;
       out.steer = clamp(e * 3 + (inp.steer || 0) * 0.15, -1, 1); out.brake = sharp ? 0.8 : 0; out.pivot = out.hop = out.pitch = 0; out.manual = out.rescue = false; out.pedal = !sharp; out.push = sharp ? 0 : Math.max(out.push || 0, SPEED);
     },
