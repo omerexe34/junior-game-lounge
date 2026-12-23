@@ -270,8 +270,8 @@ export function dataTexture(data, S, { srgb = false, repeat = null, aniso = 1, l
 }
 /** Arazi karışımının katman sırası (terrain.js). */
 export const GROUND_LAYERS = ['grass', 'dirt', 'trail', 'sand', 'rock', 'gravel', 'cobble', 'asphalt'];
-const LOOK = { // var: ton değişimi, rough: pürüz çarpanı, n: normal şiddeti
-  plaster: { var: 0.07, streak: 1, n: 1, crack: true }, step: { var: 0.1, n: 1 }, stoneWall: { var: 0.13, streak: 0.8, n: 1.1 }, cobble: { var: 0.14, n: 1.1 }, asphalt: { var: 0.14, n: 1 }, concrete: { var: 0.1, streak: 0.8, n: 1 }, marble: { var: 0.06, n: 1 },
+const LOOK = { // var: ton değişimi, rough: pürüz çarpanı, n: normal şiddeti, rows: metredeki enine çizgi (lite-uber.js)
+  plaster: { var: 0.07, streak: 1, n: 1, crack: true }, step: { var: 0.1, n: 1, rows: 6 }, stoneWall: { var: 0.13, streak: 0.8, n: 1.1 }, cobble: { var: 0.14, n: 1.1 }, asphalt: { var: 0.14, n: 1 }, concrete: { var: 0.1, streak: 0.8, n: 1 }, marble: { var: 0.06, n: 1 },
   roofTile: { var: 0.16, n: 1.15 }, wood: { var: 0.1, n: 1 }, plank: { var: 0.1, n: 1 }, metal: { var: 0.03, n: 0.8, metalness: 0.75 }, fabric: { var: 0.03, n: 0.7, side: THREE.DoubleSide },
   grass: { var: 0.24, warm: 0.08, n: 1 }, dirt: { var: 0.16, n: 1.1 }, trail: { var: 0.16, n: 1.1 }, sand: { var: 0.08, n: 1 }, rock: { var: 0.16, n: 0.9, tri: true }, gravel: { var: 0.12, n: 1.1 }, bark: { var: 0.12, n: 1.2 }, cinar: { var: 0.05, n: 1.1 },
 };
@@ -325,9 +325,9 @@ function createLite(quality, renderer, soon) {
   const P = [], T = [], C = [], layers = {}, ground = [];
   names.forEach((k, i) => {
     const o = LOOK[k], c = packs[i], r = 1 / c.metres[0]; layers[k] = i;
-    P.push(new THREE.Vector4(r, o.n, o.var ?? 0.1, 1 / c.metres[1])); T.push(new THREE.Vector2(o.var ?? 0.1, o.streak ?? 0)); C.push(V3(c.c0), V3(c.c1)); if (i < GROUND_LAYERS.length) ground.push({ name: k, scale: r, n: o.n, ...c });
+    P.push(new THREE.Vector4(r, o.n, o.var ?? 0.1, 1 / c.metres[1])); T.push(new THREE.Vector3(o.var ?? 0.1, o.streak ?? 0, o.rows ?? 0)); C.push(V3(c.c0), V3(c.c1)); if (i < GROUND_LAYERS.length) ground.push({ name: k, scale: r, n: o.n, ...c });
   });
-  layers.paint = n; P.push(new THREE.Vector4(0, 0, 0, 0)); T.push(new THREE.Vector2(0, 0)); C.push(V3([1, 1, 1]), V3([1, 1, 1])); // son katman düz beyaz boyadır
+  layers.paint = n; P.push(new THREE.Vector4(0, 0, 0, 0)); T.push(new THREE.Vector3()); C.push(V3([1, 1, 1]), V3([1, 1, 1])); // son katman düz beyaz boyadır
   const uber = uberLite({ detail, P, T, C, mid, shared: SHARED }); uber.userData.layers = layers; uber.userData.phone = { wrap: names.filter(k => LOOK[k].tri) }; Object.defineProperty(m, 'uber', { value: uber });
   const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   // Tek tek döşenen malzemeler oyunda yalnız kumaş için kurulur; ötekiler vitrin denemeleri içindir

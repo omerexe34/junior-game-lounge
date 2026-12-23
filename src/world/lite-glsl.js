@@ -17,7 +17,7 @@ export const AT = {
   near: 12, far: 15, // güneş haritalarının üçer satırı: dünya konumu → [0,1]³
   rider: 18, //  üç satır: yakın harita koordinatı → oyuncunun gölge penceresi. riderOn.w: 0 ise kapalı
   nearV: 21, farV: 24, // aynıları kamera uzayından
-  lift: 30, //   gölge okuması için yüzeyden öteleme (m): x yakın, y dünya haritası
+  lift: 30, //   gölge okuması için yüzeyden öteleme (m): x yakın, y dünya haritası. z: 1 m uzakta bir pikselin kapladığı boy (m)
   riderOn: 31,
   box: 32, //   xy yükseklik dokusunun köşesi, zw ölçeği (uHeight ve uLamps)
   beam: 33, beamD: 34, // bisiklet farının yeri (dünya) ve gücü (0: kapalı), yönü

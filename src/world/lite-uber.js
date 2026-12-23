@@ -21,8 +21,8 @@ precision highp float; precision highp int;
 in vec3 position; in vec4 normal; in vec2 uv; in vec4 color;
 uniform mat4 projectionMatrix, viewMatrix; uniform vec3 cameraPosition;
 ${GLSL_PACK}
-uniform vec4 uLayP[ LAYERS ]; uniform vec2 uLayT[ LAYERS ]; uniform vec3 uLayC[ LAYERS * 2 ]; uniform sampler2D uHeight, uMacro;
-out highp vec2 vUv; flat out highp float vL; out mediump vec3 vC0, vC1, vSn, vUt; out mediump vec4 vFog, vAmb; out highp vec3 vP, vSunN, vSunF;
+uniform vec4 uLayP[ LAYERS ]; uniform vec3 uLayT[ LAYERS ]; uniform vec3 uLayC[ LAYERS * 2 ]; uniform sampler2D uHeight, uMacro;
+out highp vec3 vUv; flat out highp float vL; out mediump vec3 vC0, vC1, vSn, vUt; out mediump vec4 vFog, vAmb; out highp vec3 vP, vSunN, vSunF;
 #ifdef MID
   out highp vec2 vM; out mediump vec4 vWall; // ton değişimi payı, akıntı izi payı, yataylık, zeminden yükseklik
 #endif
@@ -30,7 +30,8 @@ ${GLSL_VERTEX_LIGHT}
 ${GLSL_TANGENT}
 void main() {
   int l = int( color.a * 255. + .5 ); vec4 lp = uLayP[ l ]; vec3 N = normalize( normal.xyz ), T, B, C = color.rgb * 1.2247449; pkFrame( N, normal.y, normal.w, T, B );
-  gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) ); vUv = uv * lp.xw; vL = float( l );
+  gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) ); vL = float( l );
+  vUv = vec3( uv * lp.xw, 2.2 * smoothstep( .13, .3, length( position - cameraPosition ) * uPk[ ${AT.lift} ].z * uLayT[ l ].z ) ); // z: basamak çizgileri ekranda birkaç piksele inince doku bulanıklaşır, yoksa merdiven kaynaşır
   float up = 1. - abs( N.y ), hb = position.y - textureLod( uHeight, ( position.xz - uPk[ ${AT.box} ].xy ) * uPk[ ${AT.box} ].zw, 0. ).r;
   vec3 A = pkAmbient( N ), L = uPk[ ${AT.sun} ].xyz; vAmb = vec4( A, pkSheen( N, position - cameraPosition ) ); float k = lp.y * 2.;
   vSn = vec3( dot( N, L ), vec2( dot( T, L ), dot( B, L ) ) * k ); // ışık yönü dokunun ekseninde: kabartma tek iç çarpım
@@ -49,7 +50,7 @@ const FRAG = rider => /* glsl */`
 precision mediump float; precision highp int; precision mediump sampler2DArray;
 ${GLSL_PACK}
 uniform sampler2DArray uDet; uniform sampler2D uMacro;
-in highp vec2 vUv; flat in highp float vL; in vec3 vC0, vC1, vSn, vUt; in vec4 vFog, vAmb; in highp vec3 vP, vSunN, vSunF;
+in highp vec3 vUv; flat in highp float vL; in vec3 vC0, vC1, vSn, vUt; in vec4 vFog, vAmb; in highp vec3 vP, vSunN, vSunF;
 #ifdef MID
   in highp vec2 vM; in vec4 vWall;
 #endif
@@ -58,7 +59,7 @@ ${glslSun(rider)}
 ${GLSL_LAMP}
 ${GLSL_OUT}
 void main() {
-  vec4 t = texture( uDet, vec3( vUv, vL ) ); vec2 n = t.ba - .5; vec3 g = t.r * ( vC0 + vC1 * t.g ); g *= g;
+  vec4 t = texture( uDet, vec3( vUv.xy, vL ), vUv.z ); vec2 n = t.ba - .5; vec3 g = t.r * ( vC0 + vC1 * t.g ); g *= g;
   #ifdef MID // tekrar desenini kıran ton değişimi, duvarda akıntı izi ve dibinde toz: tek okuma
     vec4 m = texture( uMacro, vM ); float v = ( ( m.r - .5 ) * 1.1 + ( m.g - .5 ) * .9 ) * vWall.x; g *= 1. + v * vec3( 1.12, 1., .82 );
     g *= mix( vec3( 1. ), vec3( .84, .79, .7 ), smoothstep( .5, .86, m.g * .7 + m.b * .4 ) * vWall.y );
@@ -71,7 +72,7 @@ void main() {
 
 /**
  * detail: paket doku dizisi. P: katman başına (1/en, kabartma, ton payı, 1/boy). C: renk ekseninin iki ucu (katman başına iki Vector3).
- * T: katman başına (ton değişimi, akıntı izi) payı. mid: ton değişimi okuması ve oyuncunun kendi gölgesi açık.
+ * T: katman başına (ton değişimi payı, akıntı izi payı, metredeki enine çizgi sayısı: yalnız basamakta). mid: ton değişimi okuması ve oyuncunun kendi gölgesi açık.
  */
 export function uberLite({ detail, P, C, T, mid, shared }) {
   return new THREE.RawShaderMaterial({

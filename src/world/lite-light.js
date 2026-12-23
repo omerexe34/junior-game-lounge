@@ -35,12 +35,12 @@ export function createPhoneLight() {
       put4(AT.amb, amb[0], amb[1], amb[2], 0.018 * (amb[0] + amb[1] + amb[2]) / 3); put4(AT.amb + 1, amb[3], amb[4], amb[5], 0); put4(AT.amb + 2, amb[6], amb[7], amb[8], 0);
       srgb(sky.horizon); put4(AT.horizon, c.r, c.g, c.b, sky.glowK); srgb(sky.glow); put4(AT.glow, c.r, c.g, c.b); srgb(sky.zenith); put4(AT.zenith, c.r, c.g, c.b, 0);
     },
-    /** Dünya sahnesi çizilmeden hemen önce (scene.onBeforeRender). */
-    before(camera, fog, time) {
+    /** Dünya sahnesi çizilmeden hemen önce (scene.onBeforeRender). rows: çizilen resmin boyu (piksel). */
+    before(camera, fog, time, rows) {
       const e = camera.matrixWorldInverse.elements; put4(AT.flat, flat.x, flat.y, camera.isPerspectiveCamera ? 1 / camera.far : 0, time); PK[AT.glow * 4 + 3] = fog; inv.setFromMatrix4(camera.matrixWorldInverse);
       put4(AT.upV, e[4], e[5], e[6], 0); v.copy(dir).applyMatrix3(inv); put4(AT.sunV, v.x, v.y, v.z, 0); v.set(flat.x, 0, flat.y).applyMatrix3(inv); put4(AT.flatV, v.x, v.y, v.z, 0);
       putRows(AT.near, world.near.elements); putRows(AT.far, world.far.elements); putRows(AT.rider, world.rider.elements); putRows(AT.nearV, M.multiplyMatrices(world.near, camera.matrixWorld).elements); putRows(AT.farV, M.multiplyMatrices(world.far, camera.matrixWorld).elements);
-      put4(AT.lift, world.lift[0], world.lift[1], 0, 0); PK[AT.riderOn * 4 + 3] = world.riderOn ? 1 : 0; PK[AT.light * 4 + 3] = SUN_TEX[1] ? 1 : 0;
+      put4(AT.lift, world.lift[0], world.lift[1], 2 / (rows * camera.projectionMatrix.elements[5]), 0); PK[AT.riderOn * 4 + 3] = world.riderOn ? 1 : 0; PK[AT.light * 4 + 3] = SUN_TEX[1] ? 1 : 0;
     },
     after() { PK[AT.light * 4 + 3] = 0; },
     box(b) { put4(AT.box, b.x, b.y, b.z, b.w); },

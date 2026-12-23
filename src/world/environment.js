@@ -294,6 +294,6 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
     },
     dispose() { scene.remove(root); maps?.dispose(); envRT?.dispose(); pmrem?.dispose(); baker?.dispose(); lit?.dispose(); ball.dispose(); seaGeo.dispose(); land.geometry.dispose(); for (const m of [sky, land, sea]) m.material.dispose(); sun.dispose(); far?.dispose(); },
   };
-  if (phone) { scene.onBeforeRender = (r, sc, cam) => { phone.box(S.uHeightBox.value); phone.before(cam, scene.fog.density, S.uTime.value); pickTiles(scene, cam); }; scene.onAfterRender = () => phone.after(); }
+  if (phone) { scene.onBeforeRender = (r, sc, cam) => { phone.box(S.uHeightBox.value); phone.before(cam, scene.fog.density, S.uTime.value, (r.getRenderTarget() || r.domElement).height); pickTiles(scene, cam); }; scene.onAfterRender = () => phone.after(); }
   lastLight.set(0, 0, 0); applyHour(); return env;
 }
