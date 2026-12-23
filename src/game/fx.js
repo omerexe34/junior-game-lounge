@@ -5,7 +5,7 @@ import { beatEvery, beatFirst, stepRate } from './stair-beat.js';
  * Toz, çakıl, ot, su, kıvılcım ve lastik izi. Tek Points + tek iz ağı: iki çizim çağrısı.
  * Toz kendi zemininden açıktır: aynı renkte olan toz telefonda hiç görünmez.
  */
-const DUST = { asphalt: '#c3beb3', cobble: '#e9dfc9', stone: '#eee4cf', concrete: '#e2ddd0', tile: '#dca98c', wood: '#d8bb90', dirt: '#e2c39d', trail: '#dcbb94', grass: '#c9c290', gravel: '#e0d8c8', sand: '#eedcb2', rock: '#cbc1b1', metal: '#bcc0c3', basamak: '#d2bd96' }; // basamak: merdivenin taşı güneşte bembeyazdır, tozu ondan koyudur
+const DUST = { asphalt: '#c3beb3', cobble: '#e9dfc9', stone: '#eee4cf', concrete: '#e2ddd0', tile: '#dca98c', wood: '#d8bb90', dirt: '#e2c39d', trail: '#dcbb94', grass: '#c9c290', gravel: '#e0d8c8', sand: '#eedcb2', rock: '#cbc1b1', metal: '#bcc0c3', basamak: '#ab9268' }; // basamak: merdivenin taşı güneşte bembeyazdır, tozu ondan koyudur
 /** Yüzeyin tozluluğu: taş ve asfalt az, toprak çok tozar. */
 const LOOSE = { dirt: 1, trail: 0.7, gravel: 1, sand: 1.4, grass: 0.3, rock: 0.3, cobble: 0.16, stone: 0.12, wood: 0.05, tile: 0.1, asphalt: 0.05, concrete: 0.08 };
 const PUFF = 0, GRIT = 1, SPARK = 2, DROP = 3, LEAF = 4, REAR = 0.4; // REAR: arka teker basamağa vuruştan bu kadar vuruş sonra basar (audio/stairs.js ve avatar.js ile aynı)
@@ -104,7 +104,7 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
         // Basamak: arka teker her ortak vuruşta bir toz öbeği ve iki üç taş kırıntısı sıçratır; ses, takırtı ve toz aynı anda
         const S = P.stair; if (S?.on && P.onStairs && av > 2.5) {
           every = beatEvery(S, stepRate(S, av), every); if (!beat) beat = beatFirst(S, every); if (S.step - beat >= REAR * every) {
-            beat += every; const k = sat((av - 2) / 8), ux = P.vel.x * 0.3, uz = P.vel.z * 0.3, c = Math.cos(P.yaw), q = -Math.sin(P.yaw); for (let e = -1; e < 2; e += 2) puff(sx + c * e * 0.06, sy + 0.05, sz + q * e * 0.06, c * e * (0.7 + 0.6 * k) + ux + R() * 0.4, 0.25 + Math.random() * 0.35, q * e * (0.7 + 0.6 * k) + uz + R() * 0.4, 'basamak', 1.25 + 0.3 * k, 0.9 + 0.3 * k, 0.55);
+            beat += every; const k = sat((av - 2) / 8), ux = P.vel.x * 0.3, uz = P.vel.z * 0.3, c = Math.cos(P.yaw), q = -Math.sin(P.yaw); for (let e = -1; e < 2; e += 2) puff(sx + c * e * 0.06, sy + 0.05, sz + q * e * 0.06, c * e * (0.7 + 0.6 * k) + ux + R() * 0.4, 0.25 + Math.random() * 0.35, q * e * (0.7 + 0.6 * k) + uz + R() * 0.4, 'basamak', 1.3 + 0.3 * k, 1.05 + 0.3 * k, 0.62);
             chips(sx, sy, sz, 2 + Math.random() * 2 * k, 1.5 + k, 'basamak', ux, uz);
           }
         } else beat = 0;

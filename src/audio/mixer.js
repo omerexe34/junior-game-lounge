@@ -41,9 +41,9 @@ export function createMixer(ctx, { voices: MAX = 56, bank = null, awake = () => 
     ctx, bus, send, sendUi, duck(k, tau) { world.gain.setTargetAtTime(k, ctx.currentTime, tau); wetWorld.gain.setTargetAtTime(k * 0.75, ctx.currentTime, tau); }, world: world.gain, sound: sound.gain,
     /** Vuruş anında geri kalan her şey (sürüş, ortam, müzik) 120 ms'liğine çekilir: iniş küçük hoparlörde de seçilsin. k: kalan pay (0.63: 4 dB). */
     dip(k = 0.63) { const t = ctx.currentTime; for (const n in REST) { const g = bus[n].gain; g.cancelScheduledValues(t); g.setTargetAtTime(REST[n] * (n === 'ride' ? k : Math.max(k, 0.63)), t, 0.005); g.setTargetAtTime(REST[n], t + 0.12, 0.08); } },
-    /** Müziğin süzgeci. open 0..1 tizi açar; havada (up) bas çekilir ve tiz sonuna dek açılır, inişte ikisi birden geri gelir. */
-    sky(open, up) { const t = ctx.currentTime; veil.frequency.setTargetAtTime(up ? 15000 : 3600 + 5400 * open, t, up ? 0.14 : 0.03); thin.frequency.setTargetAtTime(up ? 210 : 20, t, up ? 0.1 : 0.012); },
-     musicVol: musicVol.gain, node, get voices() { return voices; },
+    /** Müziğin süzgeci. open 0..1 tizi açar ve müziği yükseltir (en çok 2,6 dB: rüzgâr ve lastik onu örtmesin); havada (up) bas çekilir ve tiz sonuna dek açılır, inişte ikisi birden geri gelir. */
+    sky(open, up) { const t = ctx.currentTime; REST.music = 1 + 0.35 * open; bus.music.gain.setTargetAtTime(REST.music, t, 0.3); veil.frequency.setTargetAtTime(up ? 15000 : 3600 + 5400 * open, t, up ? 0.14 : 0.03); thin.frequency.setTargetAtTime(up ? 210 : 20, t, up ? 0.1 : 0.012); },
+    musicVol: musicVol.gain, node, get voices() { return voices; },
     /** Tek vuruş. at: şimdiden itibaren sn. wet: yankıya giden pay. Aynı varyant art arda gelmez. */
     hit(to, name, gain, rate = 1, at = 0, pan = 0, wet = 0, dur = 0) {
       if (gain < 0.002 || (voices >= MAX && (gain < 0.25 || voices >= MAX * 1.5))) return null; const n = HITS[name][0]; let i = Math.floor(Math.random() * n); if (n > 1 && i === last[name]) i = (i + 1) % n; last[name] = i;

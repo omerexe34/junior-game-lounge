@@ -92,7 +92,7 @@ export function createShots(M, bus, state) {
       let t = 0.16; for (let i = 0; i < 5; i++) { H(i % 2 ? 'clang' : 'bump', (0.34 - i * 0.05) * k * rr(0.7, 1), rr(0.8, 1.35), t, rr(-0.4, 0.4), 0.25); if (i < 3) H('body', (0.42 - i * 0.11) * k, rr(1, 1.2), t + rr(0.03, 0.09), 0, 0.12); t += rr(0.11, 0.24) * (1 + i * 0.2); }
       if (state.helmet) { H('helmet', 0.42 * k, rr(0.92, 1.08), rr(0.12, 0.2), 0.1, 0.1); if (impact > 7) H('helmet', 0.24 * k, rr(1, 1.2), rr(0.5, 0.65), -0.1, 0.1); }
     },
-    splash: () => { M.dip(0.6); H('splash', 0.5, 1, 0, 0, 0.1); H('body', 0.3, 0.8); H('land', 0.3, 0.75); },
+    splash: () => { H('splash', 0.5, 1, 0, 0, 0.1); H('body', 0.3, 0.8); H('land', 0.3, 0.75); },
     mount: () => { H('clack', 0.3, rr(0.95, 1.05)); H('chain', 0.14, 1.1, 0.05); },
     dismount: () => { H('clack', 0.3, 0.85, 0.08); H('stepHard', 0.2); },
     respawn: () => { H('devir', 0.26, 1.1, 0, 0, 0.2); },
