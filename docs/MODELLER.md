@@ -1,5 +1,7 @@
 # Model atölyesi
 
+Üç aile vardır: bisiklet ve parçaları, sürücü ve ekipman (ikisi de `assets/models/*.bin`), dünyanın sakinleri ve eşyası (`assets/halk.*`, `arac.bin`, `park.bin`; en sondaki bölüm).
+
 Bisiklet, sürücü ve ekipman modelleri `tools/models/` içindeki Python betikleriyle üretilir, `assets/models/*.bin` olarak pakete girer, `src/models/` içinde birleştirilir. Hedef: gerçek bir DH/FR/enduro/hardtail bisikletin fotoğrafıyla yan yana konunca oranı, kesiti ve ayrıntısı tutan modeller. Oyuncak görünüm (düz borular, dev yazılar, bombe parçalar) istemiyoruz.
 
 ## Akış
@@ -11,7 +13,8 @@ Bisiklet, sürücü ve ekipman modelleri `tools/models/` içindeki Python betikl
 - `sdf.py`: `Tube` (kesiti yol boyunca değişen hidroform boru), `cyl box sphere ellipsoid slab tube_ring`, `union(.., k=yumuşak geçiş)`, `cut`, `inter`, `.mirror()`, `.move()`, `.grow()`; `curve`, `spread`. `union(k=0.010)` kaynak/karbon geçişi, `k=0.0006` frezelenmiş kenar pahı verir.
 - `mesh.py`: `solid(sdf, h)` (h örnekleme adımı: kadro 1.8 mm, küçük parça 0.6-1.1 mm), `lathe`, `plate` (pahlı levha, shapely çokgeni), `rod`, `ring`, `sweep`, `helix`, `weld` (TIG dikişi), `bolt` (alyan yuvalı), `hexa`, `mirror/move/rot/join`. `Part.add(mesh, malzeme, keep)`: keep 0 her düzeyde, 1 yalnız vitrin+yüksek, 2 yalnız vitrin, 3 telefon ortaya kadar, 4 yalnız telefon düzeyleri (2-3), 5 yalnız düzey 3, 6 yalnız düzey 1. Sadeleştirme delikleri kapatamaz: delikli parçanın (disk, ruble, dişli) yakın sürümünü keep=1, deliksiz karşılığını keep=4 ile ekle.
 - `frame.py`: `head_tube headset bb_cups pivot_cap bearing seat_clamp port strip post_mount warp_x` ve çokgen yardımcıları.
-- `view.py`: hızlı ışın izleme önizlemesi. `bake.py`: `simplify`, `Occluder.ao`, `write`.
+- `view.py`: hızlı ışın izleme önizlemesi. `bake.py`: `simplify`, `Occluder.ao`, `write` (ara biçim). `pak.py`: `write`ın çıktısını düzeyine yetecek duyarlığa indirip sıkıştırır (JFM2, yaklaşık yarı boy); okuyan `src/models/pack.js`, biçim dosyanın başında yazılıdır.
+- `fast.py`: numba ile hızlanmış uzaklık alanı ve eğri levha (`sheet`: çokgeni bir yüzeye serer; `rings_in` kenardan içeri ek köşe sıraları koyar, pah düzgün gölgelenir). Değişirse `.preview/models/cache-gear/` altındaki ilgili önbelleği sil.
 
 ## Eksenler ve malzeme
 Metre. **+x bisikletin solu**, +y yukarı, +z ileri. Aktarma sağda, yani **−x**. Malzeme adları `mesh.py` `MATS` listesindedir; renk JS tarafında seçilir. `paint` ana boya (üstüne yandan izdüşümle yazı/desen gelir), `paintB` ikinci renk, `weld` boyalı dikiş, `link` CNC salıncak, `anoC` vurgu renkli eloksal, `ano` siyah eloksal, `alloy` ham alüminyum, `steel` çelik cıvata/mil, `rubber` lastik koruma.
@@ -38,14 +41,14 @@ Gövde, giysi ve korumalar derili parçadır: `tools/models/gear/<modül>.py` ü
 ## Akış
 1. `node tools/models/rig.mjs` iskeleti ve örnek duruşları `.preview/models/rig.json` dosyasına yazar (yalnız iskelet değişirse).
 2. `python3 tools/models/gear.py gear.kask [parça] [--view] [--level L] [--pose atak|bind|dur|otur|...] [--views a,b] [--size 760x720] [--out ad] [--bake] [--jobs 2]`. Modül: `PARTS {ad: işlev(H) -> SPart}`, isteğe bağlı `META(P)` (JSON olur, JS'te `pack(modül).meta`), `VIEWS {ad: (göz payı, bakılan nokta | None = göğüs, görüş açısı[, kemik])}`, `WITH` (yanında çizilecek parçalar), `HIDE`, `SKIN`, `LOOK`, `MAPS(P)` (doku yazar).
-3. `node tools/models/packs.mjs` içe aktarma listelerini yeniler (yeni .bin/.webp eklenince).
+3. `node tools/models/packs.mjs` içe aktarma listelerini yeniler (yeni .bin/.webp eklenince). Ten pişirmek için `TEN=<ara3d-data>/assets` gerekir (aşağıda, Kasabalılar).
 4. **Asıl denetim oyunun kendi çizim hattında:** `node tools/models/look.mjs .preview/x.png '{"wear":{"helmet":"he_dh","goggles":"go_mavi"},"cams":["on","bas","basYan","basArka"]}' --cell 520x520` (yaklaşık 20 s). Alanlar dosyanın başında yazılı; `"lv":"mid","game":true` telefondaki düzeyi, `sets` yan yana birden çok kuşanımı gösterir.
 
 ## Bağlama uzayı
 Metre, +x sürücünün **solu**, +y yukarı, +z ön. Ayakta, kollar yatayın 40° altında. Eklemler: pelvis (0,.95,0), chest (0,1.2,−.018), neck (0,1.478,−.026), head (0,1.55,−.008), arm.L (.187,1.418,−.02), fore.L (.405,1.235,−.011), hand.L (.596,1.072,.032), thigh.L (.092,.925,0), shin.L (.141,.503,.004), foot.L (.17,.089,−.014). Yer y=0; pedala basan taban düzlemi **y=−.012**. Göz (±.030,1.641,.121). `H = B.Human()`: `V N F FT UV W region rig` (region: 250 ve üstü göz/ağız içi; 6 el). `H.rig.pos('arm', 0)` eklem, `H.rig('arm', 1)` sağ kemik numarası, `H.rig.poses['atak']` sürüş duruşu.
 
 ## Araçlar
-- `jf/soft.py`: `SPart(ad, H.rig).add((v, n, tri), 'malzeme', keep, w=..., uv=..., flex=..., alt={...})`. `w`: kemik adı (`'head'`), `(kemik, yan)` ya da (nv, kemik) ağırlık dizisi. `.both(...)` sol parçayı sağa aynalar. `keep` bisiklettekiyle aynı. `p.opt = {'scale': sadeleştirme payı (büyük = az üçgen), 'floor': en koyu gölge, 'calm': gölge yumuşatma turu, 'alone': gövdeden gölge almasın}`. Malzeme adları `MATS` listesindedir.
+- `jf/soft.py`: `SPart(ad, H.rig).add((v, n, tri), 'malzeme', keep, w=..., uv=..., flex=..., alt={...})`. `w`: kemik adı (`'head'`), `(kemik, yan)` ya da (nv, kemik) ağırlık dizisi. `.both(...)` sol parçayı sağa aynalar; `uvr` sağ yanın kendi uv'si (yoksa yazı ters okunur), `alt` da aynalanır. `keep` bisiklettekiyle aynı. `p.opt = {'scale': sadeleştirme payı (büyük = az üçgen), 'floor': en koyu gölge, 'calm': gölge yumuşatma turu, 'alone': gövdeden gölge almasın, 'morph': oyunda duruşa göre karışan biçimler}`. `scale` tek sayı, düzey başına dört sayı ya da `(konum payı, normal payı)` çiftleri olabilir. `write` içindeki `agree`, sadeleşince yönü yüzeyinden kopan köşeyi düzeltir (kara leke bundan çıkar). Malzeme adları `MATS` listesindedir.
 - `jf/sdf.py`, `jf/mesh.py`: sert parçalar (kask kabuğu, plaka, taban, toka) bisikletteki gibi SDF + `mesh.solid` ile kurulur; kemiğe `w='head'` gibi tek ağırlıkla bağlanır.
 - `jf/cloth.py`: `base(H)` sadeleşmiş gövde, `shell` (gövdeden kumaş kalıbı), `boxy` (kutu kesim), `hemline curve_smooth spread snap`, `weights(H, X, it, F)` (kumaş ağırlıkları gövdeden), `split` + `unwrap` (panolar ve uv), `lip` (kıvrılmış kenar), `band` (fitilli yaka/manşet), `unfold` (keskin plileri açar), `clampd(H, v, lo, hi, F)` (gövdeye uzaklığı sınırlar), `normal_map(V, T, uv, Nhi, Nlo, (g, y), yol, ...)`.
 - `jf/pbd.py`: `drape(kalıp, başlangıç, F, (gövde v, tri), frames, sub, gap, scale, goal, goal_k, ...)` kumaş çözücü. Kumaş **sürüş duruşunda** (`atak`) serilir, `B.unskin` ile bağlama uzayına geri alınır: böylece sürüşte kusursuz durur.
@@ -53,17 +56,44 @@ Metre, +x sürücünün **solu**, +y yukarı, +z ön. Ayakta, kollar yatayın 40
 
 ## Malzeme ve boya (`src/models/gear/<yuva>.js`, sözleşme `gear/index.js`)
 `mats(item, g)` her malzeme adına bir kayıt verir: `{ color, rough, metal, coat (cila 0..1), kind, freq, second }`. `kind`: 0 düz renk · 1 takım atlasındaki resim, alfası taban rengi üstüne kaplama · 2 karbon örgü + resim · 3 ten dokusu × renk · 4 fitilli örgü · 5 delikli kumaş · 6 ten dokusu olduğu gibi. 1 ve 2'de uv yuvanın kendi karesidir (0..1; `box` atlastaki yerine taşır), 2'de `freq` atlas genişliğindeki iplik sayısıdır (≈ 300). 4 ve 5'te **uv metredir**, `freq` 1/metre (≈ 250-500).
-Resim gereken yüzeyler (kabuk, plaka, bilek kapağı, ayakkabı yanı, kayış) `paint(c, item, W, H, meta, g)` ile 2B tuvalde çizilir; yer bulmak için Python tarafı `META` ile atlas noktalarını yazar. Karelerin yeri (x, y, g, y; sol alt köşeden): kask ve kaskyarim [0,.5,.5,.5], koruma [.5,.5,.5,.25], gozluk [.5,.75,.5,.25], ayak [0,.25,.5,.25], eldiven [.5,.25,.5,.25], diz [0,0,.5,.25]. Atlas 1024² (telefonda 512²): ince yazı ve çizgi 512'de de okunmalı.
+Resim gereken yüzeyler (kabuk, plaka, bilek kapağı, ayakkabı yanı, kayış) `paint(c, item, W, H, meta, g)` ile 2B tuvalde çizilir; yer bulmak için Python tarafı `META` ile atlas noktalarını yazar. Karelerin yeri (x, y, g, y; sol alt köşeden): kask ve kaskyarim [0,.5,.5,.5] (yarım kaskta kabuğun solu ve sağı karenin iki yarısıdır), koruma [.5,.5,.5,.25], gozluk [.5,.75,.5,.25], ayak [0,.25,.5,.25], eldiven [.5,.25,.5,.25], diz [0,0,.5,.25]. Atlas 1024² (telefonda 512²): ince yazı ve çizgi 512'de de okunmalı.
 
 ## Parça sözleşmesi (yuva → paket, parçalar)
-- **forma** `uzun kisa`: başka biçimleri (alt) `yelek` (altındaki yelek kabartır), `gogus`, `zirh` (plakanın altında ezilir).
-- **pantolon** `jean sort dh`, alt `diz` (dizliğin altında bacağa ≤ 4 mm yaklaşır: dizden 15 cm yukarısı ile bilekten 10 cm yukarısı arası). Bel formanın altında kalır (y ≈ .97), paça: kot y≈.085, dh bilekte lastikli y≈.115, şort diz altı y≈.47.
-- **ayak** `spor bez flat dh` (çift; taban altı y=−.012, bükülme `toe` kemiğiyle), `corap` (bilekten y≈.24'e; şortta ve kotun altında görünür).
+- **forma** `uzun kisa`: ayakta duruş `dur` biçimidir (sürüşten duruşa karışır), başka biçimleri (alt) `yelek` (altındaki yelek kabartır), `gogus`, `zirh` (plakanın altında ezilir).
+- **ten** (`gear/govde.py`) `bas boyun el kol bacak`: yalnız kuşanımda görünen parçalar çizilir. `icte` giysinin örttüğü teni içeri çeker, sadeleşen ağda kumaştan ten çıkmaz. Saç çizgisi `SAC` tablosudur.
+- **pantolon** `jean sort dh`, alt `diz` (sert) ve `dizy` (yumuşak dizlik; dizliğin altında bacağa ≤ 4 mm yaklaşır: dizden 15 cm yukarısı ile bilekten 10 cm yukarısı arası). Bel formanın altında kalır (y ≈ .97), paça: kot y≈.085, dh bilekte lastikli y≈.115, şort diz altı y≈.47.
+- **ayak** `spor bez flat dh` (çift; bağcık ayrı parçadır: `<ad>.bag`; taban altı y=−.012, bükülme `toe` kemiğiyle), `corap` (bilekten y≈.24'e; şortta ve kotun altında görünür).
 - **eldiven** `eldiven`: çıplak elin (`region 6`) yerine geçer; bilek ucu formanın manşetinin altında, tenden ≤ 4 mm. Parmaklar gidonu tutarken de ayrı ayrı bükülür (gövdenin el ağırlıkları).
 - **kask** `siper zirve karbon` (tam kask) ve `<ad>.kayis` (kaskın üstünden geçen gözlük kayışı); **kaskyarim** `yarim bere kep` ve `yarim.kayis bere.kayis kep.kayis`. Baş ağına değmez (saçlı deri dahil ≥ 2 mm), içi köpük/astarla kapalıdır, dışarıdan bakınca kafa görünmez. Tam kask + gözlükte baş çizilmez, yalnız boyun: vizörden içeri bakınca karanlık astar ve gözlük görünmeli. Çene koruması göğüs plakasına ve formaya değmemeli (baş 35° öne eğikken de).
 - **gozluk** `cerceve` (çerçeve + köpük; yüze oturur) ve `cam` (tek katlı bombeli cam, malzeme `lens`). Bütün kasklarla aynı yerdedir: cam yüzeyi z ≈ .165, genişlik ≈ 178 mm, yükseklik ≈ 86 mm, merkez y ≈ 1.632.
-- **koruma** `gogus` (ön + arka sert plaka, omuz askıları, yan tokalar), `zirh` (gogus + omuz, üst kol, dirsek ve önkol plakaları). Formanın **üstüne** giyilir: iç yüzü gövdeden ≥ 16 mm (forma payı). `vest` yalnız formayı kabartır, ayrı parça gerekmez.
+- **koruma** `gogus` (ön ve arka sert plaka, omuz askıları, yan tokalar), `kol` (zırhta gogus'a eklenen omuz, üst kol, dirsek ve önkol plakaları), `yelek` (formanın altından görünen yaka ve kenar). Plakalar `levha(...)` ile kurulur: yakında pahlı ve kalın, uzakta aynı çizgiden seyrek levha. Formanın **üstüne** giyilir: iç yüzü gövdeden ≥ 16 mm (forma payı).
 - **diz** `yumusak` (örgü kılıf + köpük diz) ve `sert` (diz kapağı + kaval plakası, kayışlar): pantolonun ya da çıplak bacağın üstüne; kenarda iç yüz tenden 5 mm, plaka altında ≥ 8 mm.
 
 ## Üçgen bütçesi (düzey 0 / 1 / 2 / 3, çiftler birlikte)
 baş 5.5 / 3.4 / 1.4 / .5 bin · forma 16 / 10 / 4 / 1.4 · pantolon 12 / 7 / 3 / 1 · ayakkabı 7 / 4 / 1.5 / .45 · eldiven 6 / 3.6 / 1.5 / .5 · tam kask 11 / 6 / 2.2 / .6 · yarım kask 7 / 4 / 1.5 / .45 · gözlük 3 / 1.6 / .7 / .2 · göğüslük 8 / 4.5 / 1.8 / .5 (zırh 16 / 9 / 3.5 / 1) · dizlik 6 / 3.4 / 1.3 / .4. Paket başına ≤ 350 KB. Düzey 1 oyun kamerasında (4-6 m) ve düzey 2-3 telefonda görünür: siluet ve ana ayrım (vizör açıklığı, plaka kenarı, taban çizgisi) her düzeyde kalmalı.
+
+## Dükkân kartları
+`node tools/models/kart.mjs` katalogdaki her ürünü gerçek modelinden çeker (`assets/kart/<bölüm>.webp`, `src/ui/kartlar.js`). Model, boya ya da katalog değişince yeniden çalıştır.
+
+# Dünyanın sakinleri ve eşyası
+
+Hepsinde aynı kural: üç kademe (yakın, orta, uzak), silueti kademeler arasında tutan sadeleştirme, gölgesi köşede ya da dokuda pişmiş. Marka, logo ve gerçek kişi yoktur.
+
+## Kasabalılar ve hayvanlar (`assets/halk.bin`, `assets/halk.webp`)
+`TEN=<paket>/assets python3 -W ignore tools/models/halk.py --bake --isin 40 --jobs 4` (iki dakikayı aşar: arka planda, günlükle çalıştır). `--yalniz amca,teyze` yalnız o kişileri kurar, önizleme `.preview/halk/<ad>.glb`.
+- **Kaynak:** `TEN`, npm'deki `ara3d-data@1.4.0` paketinin `assets` klasörüdür (CC0 MakeHuman gövdesi, giysi ve saç ağları). Depoda durmaz; indirilen paket ayrı bir klasöre açılır, oradan yalnız okunur.
+- `jf/insan.py`: `Beden(sürgüler)` gövdeyi kurar (yaş, kilo, kas, boy), `giy` hazır giysiyi oturtur, doğal duruş verir, metreye çevirir. Beden yalnız giysili çizilir ve pişirilir.
+- `halk_esya.py`: kaynakta olmayan giysi ve eşya (yemeni, şalvar, yelek, takke, sakal, simit tablası, çanta, top). `halk_kisi.py`: on altı kişinin tanımı. `hayvan.py`: kediler (`TUY` tüy desenleri) ve martı.
+- `jf/pisir.py`: `Yuksek` ayrıntılı parça → `gorunur` (hiç görünmeyen yüzü atar) → `azalt` (üçgen hedefi) → `ac` (xatlas, herkes tek atlas) → `pisir` (renk, AO, kıvrım gölgesi). `yalniz='ust'` olan parça gölge düşürmez. Uzak kademe `kabuk` ile kapalı tek kabuktur, ince uzuvlar kaybolmaz.
+- İskelet 13 kemiktir ve `src/world/life-people.js` / `life-animals.js` ile aynı sırada olmalıdır.
+
+## Taşıtlar (`assets/arac.bin`)
+`python3 -W ignore tools/models/arac.py [--yalniz sahin,hatch] [--jobs 4] [--dok]`. `--dok` üçgen dökümünü yazar.
+- Gövde yan, üst ve ön görünüşün yumuşak kesişimi olan bir uzaklık alanıdır; soldaki yarısı ağa çevrilir, aynası oyunda kurulur.
+- **Bölgeler** (cam, far, ızgara, karakter çizgisi) eğri boyunca ağdan kesilir: `(malzeme, g, seçim[, son kademe])`. `kilit` bölge köşelerini sadeleşmeden korur: cam çerçevesine her kademede oturur.
+- `ger`: gerçek yüzey normalinin payı. 0 olunca düz saclar keskin, 1 olunca yuvarlak gövde pürüzsüz görünür.
+- Tekerlek bir kez yazılır, dingillere kopyalanır; böylece trafikte döner ve direksiyonla kırılır.
+- Ölçüyü değiştirirsen `src/world/kit-vehicles.js` `CARS` (çarpışma ve plaka yeri) ile birlikte değiştir; `tests/tasit.test.mjs` ikisini karşılaştırır.
+
+## Duran bisikletler (`assets/park.bin`)
+`node --import ./tools/node-assets.mjs tools/models/park.mjs`: oyunun kendi bisikletlerinden türetilir. Bisiklet modelleri değişince yeniden çalıştır.

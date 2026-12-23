@@ -1,6 +1,7 @@
 # Junior Freeride: mimari ve modül sözleşmeleri
 
-Ege'de yamaca kurulu bir kasabada açık dünya freeride bisiklet oyunu. Tarayıcıda çalışır (masaüstü + telefon), harici model/doku/ses dosyası YOKTUR: her şey kodla üretilir. three r186, düz JavaScript ES modülleri, tek dosyalık `index.html` çıktısı (`npm run build`).
+Ege'de yamaca kurulu bir kasabada açık dünya freeride bisiklet oyunu. Tarayıcıda ve Android uygulamasında çalışır (`docs/ANDROID.md`). three r186, düz JavaScript ES modülleri, tek dosyalık `index.html` çıktısı (`npm run build`, ~15,7 MB; artifact sınırı 16 MiB).
+Oyun hiçbir şey indirmez. Dünya, dokular ve sesler açılışta kodla üretilir; bisiklet, sürücü, ekipman, kasabalı, hayvan ve taşıt modelleri `assets/` içindeki sıkı paketlerden okunur. Paketlerin hepsi depodaki betiklerle üretilir (`docs/MODELLER.md`), dışarıdan alınan tek kaynak CC0 MakeHuman bedenidir. Yazı tipleri pakete gömülüdür (`src/fonts`).
 
 Dil: oyundaki tüm metinler, yorumlar ve hata mesajları **Türkçe** (doğru ç ğ ı İ ö ş ü). Kod adları İngilizce.
 
@@ -12,7 +13,7 @@ Arayüzün dili: mavi emaye sokak tabelaları (beyaz yazı, ince beyaz kontur, k
 ## Eksenler
 Metre, y yukarı, +x doğu, -z kuzey (dağ), +z güney (deniz). `yaw` = `Object3D.rotation.y`; ileri yön `(sin yaw, 0, cos yaw)`. Modeller +z'ye bakar; **+x modelin SOLUDUR**. yaw artınca sola döner.
 
-## Ortak dosyalar (sahibi: ana geliştirici, başkası DEĞİŞTİRMEZ)
+## Ortak dosyalar (birden çok kişi çalışırken tek sahibi olur)
 `core/math.js` (rng, noise2, fbm2, clamp, damp...), `core/events.js`, `core/ground.js`, `core/input.js`, `data/catalog.js`, `world/layout.js`, `world/batch.js`, `world/index.js`, `game/physics.js`, `game/tricks.js`, `game/camera.js`, `main.js`, `tools/`. Bir hata ya da eksik görürsen dosyayı düzeltme, raporunda yaz.
 
 ## Sürüş yetenekleri (seviye tasarımı buna göre)
@@ -87,24 +88,67 @@ Dokunmatik kontrol DOM'u arayüzündür ve `input.touch = {steer:-1..1, pitch:-1
 `{ setLoadout(l), focus(slot), drag(dx,dy), zoom(d), update(dt), render(), resize(w,h), setInset({left,right,top,bottom}) }`: dükkân/garaj arka planı; bisiklet ve sürücü döner platformda.
 
 ## `audio/audio.js`: `createAudio(bus)`
-`{ unlock(), update(dt,{player,view,paused}), setVolume(k,v), play(name) }`. Tamamı WebAudio sentezi.
+`{ unlock(), update(dt,{player,view,paused}), setVolume(k,v), play(name) }`. Tamamı WebAudio sentezi; örnekler açılışta ayrı işçide üretilir.
 ## `world/life.js`: `createLife({scene,world,ground,quality,mats})`
 `{ update(dt, {player,camera,time}) }`: yayalar, kediler, martılar, araçlar, tekneler. Bisiklet yaklaşınca kaçışırlar.
 
 ## Tuşlar
 W/↑ pedal, S/↓ fren, A D/← → yön, Boşluk (basılı tut-bırak) zıpla, Shift çömel/pompa, havada W/S takla, A/D spin; J tailwhip, K barspin, L superman, U ellersiz, I can-can, O tabletop, P x-up; E etkileşim, F bisikletten in/bin, R kalk/geri dön, T işaret koy, G işarete dön, C kamera, M harita, Esc duraklat, B zil.
 
-## Bütçe
-Orta telefon 30+ fps: karede low 160 çizim / 250 bin üçgen, mid 260 / 500 bin, high 420 / 1 milyon (gölgeler dahil, en kötü görüş), doku ≤ 1024², başsız yükleme ≤ 7 s, kare başına çöp üretme yok (Vector3'leri yeniden kullan). `quality = {level:'low'|'mid'|'high', shadows:bool, shadowSize, dpr, foliage:0..1, far}`.
+## İki çizim yolu
+Aynı dünya iki yoldan çizilir; hangisi olacağına `quality.level` karar verir (`materials.js` `patchChunks`).
+- **Masaüstü (high):** three'nin standart malzemeleri, iki kademeli gölge haritası, PMREM yansıması.
+- **Telefon (low, mid):** `world/lite-*.js`. Piksel başına iş yükleme anına taşınmıştır. `?gpu=0` telefon kademesini masaüstü yoluyla çizer, kıyas içindir.
+  - `lite-glsl.js`: bütün malzemelerin okuduğu ortak `uPk` dizisi, ton eğrisi, sis, güneş ve lamba okuması. `lite-light.js` bu diziyi doldurur.
+  - `lite-uber.js` yapılar, `lite-ground.js` + `lite-terrain.js` arazi, `lite-sky.js` gök, deniz, uzak kara. `lite-chunks.js` three'nin hazır malzemelerini (sürücü, bisiklet, kit, canlılar) aynı ışığa bağlar.
+  - `sun.js` + `sun-casters.js`: dünyanın gölgesi her karede çizilmez, iki derinlik dokusuna dilim dilim yazılır. Yalnız mid'de sürücü ve bisikletin kendi küçük gölge haritası vardır.
+  - `lod-tiles.js` + `lite-batch.js`: karo ağacı. Uzak kademede duvarlar baktıkları yöne göre dizilidir, arkası dönükler ekran kartına gitmez.
+- `world/swarm.js`: kitin binlerce küçük eşyası TEK çizim komutudur (köşeler veri dokusundan okunur). Sürü ağı `normal` özniteliğini duyurmak ZORUNDADIR: yoksa three bütün eşyayı düz yüzeyli boyar. `add` aynalanmış matris kabul etmez, aynalı parça ayrı biçim (`_b`) ister.
 
-Bütçeyi tutan düzen:
-- `world/lod.js`: durağan ağlarda üçgenler kalından inceye dizilir, uzakta yalnız dizinin başı çizilir (`LodSet`, `drawRange`). Eşikler `PIXEL`. `userData.lod` taşıyan ağın `drawRange`'ine başka yerden dokunma.
+## Açılış
+Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve arazi, kasaba, dağ, birleştirme, canlılar, ön ısıtma. Ana çekirdeği boş tutmak için iki işçi çalışır:
+- `world/tex-worker.js`: bütün dokular (`prepareTextures`). `audio/bank-load.js`: ses bankası.
+- `import kod from './x.js?isci'` dosyayı bağımlılıklarıyla yazı olarak getirir (`tools/build.mjs` `workers`); işçi bundan kurulur, ayrı dosya gerekmez. Node'da boş yazı gelir.
+- İşçi açılmaz ya da susarsa bekçi (doku 4 sn, ses 12 sn) işi ana iş parçacığına alır; oyun her durumda açılır.
+- `core/prewarm.js` bütün gölgelendiricileri ve tamponları yükleme çubuğunun ardında bir kez çizer. Oyun sırasında ilk kez görünen yeni bir malzeme takılma demektir: prewarm'a girmesini sağla, `tools/hitch.mjs` ile denetle.
+- `core/device.js` telefonun gücünü kestirir, `core/quality.js` kare temposunu tutar (`pacer`): çözünürlük, 30/60 seçimi, gerekirse bir kademe aşağısı.
+
+## Canlılar ve taşıtlar (`world/life*.js`)
+- `life-rig.js`: bütün canlılar TEK `SkinnedMesh`, bütün araç ve tekneler ikincisidir. Kemik matrisleri doğrudan dokuya yazılır. `Rig.ready(kök, kademeler, tint)` hazır modeli üç kademesiyle ekler; dizin tamponu yalnız görünenlerden yeniden dizilir.
+- `life-pack.js` kasabalı, kedi ve martı paketini (`assets/halk.bin` + `halk.webp`) açar; `life.ready` dokusu çözülünce biter, yükleme bunu bekler. `life-people.js` yürüyüş ve jestler, `life-animals.js` kedi ve martı, `life-walkers.js` davranış, `life-talk.js` söz balonları.
+- `park-cars.js` taşıt paketini (`assets/arac.bin`) açar; park edenler kit eşyası, trafiktekiler `life-traffic.js`'te canlıdır. Araç kemikleri: 0 kasa, 1-4 teker (ön sol, ön sağ, arka sol, arka sağ), 5 gövde. Plaka ve hat tabelası çizgi yazıdır, doku bağlanmaz. Çarpışma ölçüsü `kit-vehicles.js` `CARS`.
+- `park-bikes.js`: askıdaki, dükkân önündeki, minibüsteki bisikletler; oyunun kendi modellerinden türetilir (`assets/park.bin`).
+
+## Gece
+`environment.js` `setLamps` sokak lambalarını kuşbakışı bir dokuya yazar (R güç, G yükseklik). Dünya, kit ve canlılar bunu kendi okur. Sürücü ve bisiklet için harita işlemcide bir kez okunur (`env.lampAt`), yön ve güç `models/lamp-light.js` ile malzemeye verilir; güç yalnız dünya çizilirken açıktır, dükkân odası lambasız kalır.
+
+## Kolay sürüş (`game/assist*.js`, `game/guide*.js`)
+`assist.filter(girdi, dt)` oyuncunun girdisini fizik okumadan düzeltir: iniş açısı, denge, hıza göre dönüş, transfer yönü, tek düğmeli hareket seçimi. Düzey: `kolay` (varsayılan), `normal`, `pro`. `guide` hedefe giden yolu yere boyalı oklarla çizer. Ölçü: `dev/feel-olcum.mjs` (robot sürücüler: acemi, özensiz, usta).
+
+## Bütçe
+| kademe | çizim | üçgen | gölge |
+|---|---|---|---|
+| low | ≤ 80 | ≤ 140 bin | dünya gölgesi tek doku okuması, sürücünün altında yumuşak leke |
+| mid | ≤ 120 | ≤ 260 bin | aynısı + sürücü ve bisiklet için küçük gölge haritası |
+| high | ≤ 420 | ≤ 1 milyon | iki kademeli gölge haritası |
+
+Orta telefon 60, zayıf telefon 30 kare. Kare başına çöp üretme yok (Vector3'leri ve dizileri yeniden kullan). `quality = {level, shadows, shadowSize, dpr, px, foliage:0..1, far}`.
+- `world/lod.js`: durağan ağlarda üçgenler kalından inceye dizilir, uzakta yalnız dizinin başı çizilir (`LodSet`, `drawRange`). `userData.lod` taşıyan ağın `drawRange`'ine başka yerden dokunma.
 - `Batch.flush(scene, mats, quality)`: hücre başına tek ağ, tek malzeme (`mats.uber`, doku dizisi). Yeni opak malzeme `materials.js` katman listesine eklenir.
 - Araziler (`terrain.js`): fizik en yakın kademeyle birebir aynıdır; uzak kademeler yalnız görüntüdür.
-- Gölge: yakın harita 72 m, her kare; uzak harita (`shadow.camera.userData.uzak`) 90 m yol, ışınlanma ya da saat değişiminde, yakın haritadan ayrı karede tazelenir. Hareketli gövdeler ve küçük eşya uzak haritaya girmez. low'da gölge yok, sürücünün altında yumuşak leke var.
+- high'da yakın gölge haritası 72 m, her kare; uzak harita (`shadow.camera.userData.uzak`) 90 m yol, ışınlanma ya da saat değişiminde, yakın haritadan ayrı karede tazelenir.
 - `createBike` / `createRider` `{quality, game:true}`: oyun içi sadeleştirilmiş ağ; vitrin bu seçeneği vermez.
-- `world/minimap.js`: `renderMap()` hemen döner; karolar başlık ekranında `step()` ile, kalanı oyuna girerken `finish()` ile çizilir.
-- Kare içinde nesne ve dizi üretme: `main.js` `hud`, `bp`, `rp` nesnelerini yeniden kullanır.
+- `world/map-image.js`: haritanın resmi hazırdır (`harita.webp`). Kasaba, dağ ya da arazi değişince `tools/harita.mjs` ile yenile.
 
 ## Deneme
 `node tools/preview.mjs dev/<ad>.js .preview/<ad>.png --size 960x600 --views 4` modülü başsız Chromium'da çizer; PNG'yi Read ile aç ve GÖZLE değerlendir. Saf mantık için `tests/*.test.mjs` + `npm test`. Kendi dev/test dosyalarına modül adınla başlayan adlar ver.
+
+Derlenmiş oyunu başsız tarayıcıda sınayan araçlar (`node tools/play.mjs <betik> --size 844x390 --touch --q mid [--url dosya.html]`):
+| betik | ne ölçer |
+|---|---|
+| `tools/perf.mjs` | sabit bakışlarda çizim ve üçgen, sürüşte JS süresi ve çöp |
+| `tools/hitch.mjs --part kasaba\|dag\|ekran` | takılan her kare ve nedeni |
+| `dev/ui-touch.mjs`, `dev/ui-flow.mjs`, `dev/ui-play.mjs`, `dev/ui-perf.mjs` | parmakla kullanım, ekran akışı, arayüzün yükü |
+| `dev/life-play.mjs` | kasabalılar ve araçlar oyun içinde |
+
+Kendi başına çalışanlar: `node tools/load-profile.mjs` (açılışın dökümü), `node dev/ui-tour.mjs` (bütün ekranlar, altı ekran boyu), `node tools/android/webview.mjs` (Android kabuğunun benzetimi), `node --import ./tools/node-assets.mjs dev/feel-olcum.mjs kasaba --level kolay` (sürüş kolaylığı). Başsız tarayıcı yazılım GPU'su kullanır: milisaniyeler yalnız kıyas içindir.
