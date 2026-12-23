@@ -14,5 +14,5 @@ export default async function (ctx) {
     return m.update(1 / 60, 2, p);
   }
   const t = o.transfers.find(q => q.id === first), f = t.from, s = Math.sin(f.yaw), c = Math.cos(f.yaw), at = p.pos.set(f.x - s * 5, f.y, f.z - c * 5);
-  camera.fov = 62; camera.updateProjectionMatrix(); camera.position.set(f.x - s * 8 + c * 1.2, f.y + 2.8, f.z - c * 8 - s * 1.2); camera.lookAt(t.to.x, t.to.y + 0.8, t.to.z); m.update(1 / 60, 2, p);
+  camera.fov = 62; camera.updateProjectionMatrix(); camera.position.set(f.x - s * 8 + c * 1.2, f.y + 2.8, f.z - c * 8 - s * 1.2); camera.lookAt(t.to.x, t.to.y + 0.8, t.to.z); m.update(1 / 60, 0, p, f); m.update(1 / 60, 2, p, f);
 }

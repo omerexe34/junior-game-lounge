@@ -276,7 +276,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     if ((slowT -= dt) <= 0) { slowT = 1; check(); if (p.mode === 'ride' && !p.airborne) gifts(); } if ((blipT -= dt) <= 0) blipDirty = true;
     if (!run && !step()) bore(dt, p);
     if (!run && !step() && (goalT -= dt) <= 0) { goalT = 6; note = nextBuy()?.note || ''; const g = pickGoal(p); if (!(goal && g && g.kind !== 'shop' && g.id !== goal.id && goal.kind !== 'shop' && still(goal))) { if (goal?.id !== g?.id) goalAge = goalNear = 0; goal = g; } }
-    markers.update(dt, time, p); last.x = P.x; last.y = P.y; last.z = P.z; last.set = true;
+    markers.update(dt, time, p, run ? run.item : step() ? spotOf(step()) : goal, !!run); last.x = P.x; last.y = P.y; last.z = P.z; last.set = true;
   }
   /** Öneri yapılana ya da çok uzaklaşılana kadar değişmesin. */
   const still = g => { const it = items.get(g.id); return it && !(it.kind === 'transfer' && it.done) && it.kind !== 'delivery' && !(it.medal === 3) && player && Math.hypot(g.x - player.pos.x, g.z - player.pos.z) < 160; };

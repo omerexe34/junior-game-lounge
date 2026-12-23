@@ -32,7 +32,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   const even = (x, z, r, top) => [[r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => y(x, z, top) - y(x + a, z + b, top) < 0.1);
   const streetTop = (z, x) => { let l = 0; for (let k = 7; k > 0; k--) if (z < edgeZ(k, x)) { l = k; break; } return LEVEL[l] + (z < -96 ? 6 : 2.2); };
 
-  gardens(); harbour(); square(); teaGarden(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); murals(); marks(); edges(); shore();
+  gardens(); harbour(); square(); teaGarden(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); murals(); edges(); shore();
   return { update() {}, yards };
 
   // ---------------------------------------------------------------------------------------------- bahçeler
@@ -220,13 +220,6 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
         if (TRANSFERS.some(t => Math.abs(t.at[0] - x) < 4 && Math.abs(t.at[1] - e.c) < 2) || STAIRS.some(s => Math.abs(s.x - x) < s.w / 2 + 2.2 && Math.abs(s.z - e.c) < 3) || houses.some(h => Math.abs(h.x - x) < h.w / 2 + 0.8 && h.z > e.c && h.z - h.d / 2 < e.c + 2)) continue;
         const h = R.range(2.2, 5.2), w = R.range(2, 4.2); kit.bougainvillea({ x, y: e.y + 0.45 - h, z: e.c + 0.02, yaw: 0, w, h, color: BEGONVIL[n++ % 5], seed: n }); vine.push([x, e.c, w]); x += w * 0.7;
       }
-    }
-  }
-  /** Kalkış dudağının gerisine boyanmış sarı oklar: "buradan at". */
-  function marks() {
-    for (const t of TRANSFERS) {
-      const w = t.yaw || 0, s = Math.sin(w), c = Math.cos(w), P = (lx, lz) => { const x = t.at[0] + lx * c + lz * s, z = t.at[1] - lx * s + lz * c; return [x, ground.height(x, z, t.y + 0.3) + 0.048, z]; }, d0 = t.kicker ? t.kicker.d + 0.7 : 0.7, m = t.yaw ? 1 : 3;
-      for (let i = 0; i < m; i++) { const z = -d0 - i * 1.3, a = 0.8, b = 0.22; batch.quad(P(0, z), P(a, z - 0.6), P(a, z - 0.6 - b), P(0, z - b), 'paint', '#ffc629'); batch.quad(P(-a, z - 0.6), P(0, z), P(0, z - b), P(-a, z - 0.6 - b), 'paint', '#ffc629'); }
     }
   }
   /** Kasabanın kıyısı: tepe bulvarının ağaç sırası, pazarı ve kuru duvarlı zeytinlikleri; yan yamaçlarda teras duvarları, bağ ve lavanta sıraları. */
