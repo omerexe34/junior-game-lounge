@@ -39,7 +39,7 @@ export function loadBank() {
     const url = URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' })); worker = new Worker(url);
     worker.onerror = e => { e.preventDefault?.(); fall(); };
     worker.onmessage = ({ data }) => { if (data) { ready.set(data[0], data[1]); got.add(data[0]); return; } store.done = true; store.left = []; worker.terminate(); worker = null; URL.revokeObjectURL(url); };
-    worker.postMessage(store.left);
+    worker.postMessage(store.left); const mute = () => { if (worker && !got.size) fall(); }; setTimeout(() => setTimeout(mute, 500), 12000); // bekçi: ses vermeyen işçi bırakılır, örnekler burada üretilir
   } catch { fall(); }
   return store;
 }

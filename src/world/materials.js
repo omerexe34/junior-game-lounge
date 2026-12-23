@@ -308,8 +308,13 @@ const LAYERS = () => [...GROUND_LAYERS, ...MATERIAL_KEYS.filter(k => LOOK[k] && 
 export function prepareTextures({ level }) {
   if (!PHONE_PATH || (level !== 'low' && level !== 'mid') || !workerCode || typeof Worker === 'undefined') return Promise.resolve(null);
   return new Promise(done => {
-    let w = null, url = null; const end = r => { w?.terminate(); w = null; if (url) URL.revokeObjectURL(url); url = null; done(r); };
-    try { url = URL.createObjectURL(new Blob([workerCode], { type: 'text/javascript' })); w = new Worker(url); w.onmessage = e => end(e.data); w.onerror = e => { e.preventDefault?.(); end(null); }; w.postMessage({ S: side(level), names: LAYERS() }); } catch { end(null); }
+    let w = null, url = null, t = 0; const end = r => { clearTimeout(t); w?.terminate(); w = null; if (url) URL.revokeObjectURL(url); url = null; done(r); };
+    // Bekçi: işçi ses vermezse (sessizce engellenen blob, ölen süreç) dokular ana iş parçacığında üretilir. Ana parçacık o sırada meşgul olabilir; sıradaki ileti süre dolduktan sonra da bir tur beklenir.
+    const watch = ms => { clearTimeout(t); t = setTimeout(() => { t = setTimeout(() => end(null), 300); }, ms); };
+    try {
+      url = URL.createObjectURL(new Blob([workerCode], { type: 'text/javascript' })); w = new Worker(url); w.onmessage = e => (e.data === 'basladi' ? watch(25000) : end(e.data)); w.onerror = w.onmessageerror = e => { e.preventDefault?.(); end(null); };
+      w.postMessage({ S: side(level), names: LAYERS() }); watch(4000);
+    } catch { end(null); }
   });
 }
 function createLite(quality, renderer, ready) {
