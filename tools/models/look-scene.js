@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { createBike } from '../../src/models/bike.js';
 import { image, imageNames } from '../../src/models/images.js';
 import { createRider } from '../../src/models/rider.js';
+import { HERO } from '../../src/models/lamp-light.js';
 import { DEFAULT_LOADOUT, PRO_LOADOUT, byId } from '../../src/data/catalog.js';
 
 export const CAMS = {
@@ -15,6 +16,7 @@ export default async function ({ THREE, scene, camera, renderer, size, Q }) {
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = 0.6; scene.background = new THREE.Color(Q.bg || '#aeb9bd');
   const s = new THREE.DirectionalLight('#fff1d8', 2.6); s.position.set(...(Q.sun || [2.6, 5, 3])); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.camera.left = -2; s.shadow.camera.right = 2; s.shadow.camera.top = 2; s.shadow.camera.bottom = -2; s.shadow.bias = -0.0004; s.shadow.normalBias = 0.01; scene.add(s);
   if (Q.floor !== false) { const f = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: '#a9a294', roughness: 0.95 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; scene.add(f); }
+  if (Q.hero) HERO.value.set(...(Array.isArray(Q.hero) ? Q.hero : [0.45, 0.24])); // oyundaki dolgu ve kenar ışığı
   const sets = Q.sets || [Q.wear || {}], step = Q.step || 1.3, opt = { quality: { level: Q.lv || 'high' }, game: !!Q.game }, line = [];
   for (const [i, w] of sets.entries()) {
     const l = { ...(Q.pro ? PRO_LOADOUT : DEFAULT_LOADOUT), ...w }; for (const [k, v] of Object.entries(l)) if (typeof v === 'string' && !byId[v]) console.warn('katalogda yok:', k, v); const x = (i - (sets.length - 1) / 2) * step, g = new THREE.Group(); g.position.x = x; scene.add(g);

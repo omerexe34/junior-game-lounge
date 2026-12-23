@@ -5,7 +5,7 @@
  */
 import { DoubleSide, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, RGBADepthPacking, Vector4 } from 'three';
 import { DUR, SCALE } from './rider-build.js';
-import { LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
+import { COAT_LIGHT, HERO, LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
 
 const PARS = `attribute vec4 aMix;
 vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }`;
@@ -23,7 +23,7 @@ clearcoatSpecularIndirect *= so;
 export function clothMaterial(map, normalMap, uWind = { value: new Vector4() }) {
   const m = new MeshStandardMaterial({ roughness: 0.86, metalness: 0, ...(map && { map, normalMap }) });
   m.onBeforeCompile = s => {
-    s.uniforms.uWind = uWind; s.uniforms.uLampHere = LAMP;
+    s.uniforms.uWind = uWind; s.uniforms.uLampHere = LAMP; s.uniforms.uHero = HERO;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nattribute vec4 aDur; attribute vec4 aDurN; uniform vec4 uWind; varying float vAo;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(mix(octN(normal.xy), octN(aDurN.xy), uWind.w));')
       .replace('#include <begin_vertex>', `${REST} transformed += aDur.xyz * (${DUR.toFixed(5)} * uWind.w); vAo = aMix.y / 255.; vAo += (1. - vAo) * .7 * uWind.w; { float f = aMix.z / 255. * uWind.y; vec3 q = transformed; float w = sin(q.y * 31. + q.x * 17. - uWind.x * 1.0) * .6 + sin(q.y * 53. - q.z * 23. - uWind.x * 1.7 + 1.3) * .4; transformed += octN(normal.xy) * f * (w * .375 + .375); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vAo; uniform vec4 uWind; ${LAMP_PARS} float cav = 1.;`)
@@ -37,7 +37,7 @@ vec3 nm = texture2D(normalMap, vNormalMapUv).xyz; vec3 mapN; mapN.xy = (nm.xy * 
 }
 
 export function gearMaterial({ palette, art, skin, coat = true }) {
-  const U = { uPal: { value: palette.texture }, uArt: { value: art }, uSkin: { value: skin }, uLampHere: LAMP }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.06 }) : new MeshStandardMaterial(); m.roughness = m.metalness = 1; m.blendSrc = OneFactor; m.side = DoubleSide; // tek kat plakanın içi de dolu görünür; saydam cam: blending rider.js'te açılır
+  const U = { uPal: { value: palette.texture }, uArt: { value: art }, uSkin: { value: skin }, uLampHere: LAMP, uHero: HERO }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.06 }) : new MeshStandardMaterial(); m.roughness = m.metalness = 1; m.blendSrc = OneFactor; m.side = DoubleSide; // tek kat plakanın içi de dolu görünür; saydam cam: blending rider.js'te açılır
   m.defines = { ...m.defines, ...(art ? { ART: '' } : {}), ...(skin ? { SKIN: '' } : {}) };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
@@ -60,7 +60,7 @@ if (kind > 5.5 || (kind > 2.5 && kind < 3.5)) {
   else { vec2 g = fract(w + vec2(.5 * mod(floor(w.y), 2.), 0.)) - .5; base *= mix(1., smoothstep(.16, .30, length(g)) * .55 + .5, f); }
 }
 diffuseColor = vec4(base, 1. - see);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mMetal;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= mCoat;\n#endif').replace('#include <aomap_fragment>', AO).replace('#include <opaque_fragment>', 'gl_FragColor = vec4(outgoingLight, diffuseColor.a);').replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb *= mix(vec3(1.), gl_FragColor.rgb, see); // karışım ekran renginde olur: camın yansıması doğrusal büyüklüğüyle eklenir');
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mMetal;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= mCoat;\n#endif').replace('#include <aomap_fragment>', COAT_LIGHT + AO).replace('#include <opaque_fragment>', 'gl_FragColor = vec4(outgoingLight, diffuseColor.a);').replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb *= mix(vec3(1.), gl_FragColor.rgb, see); // karışım ekran renginde olur: camın yansıması doğrusal büyüklüğüyle eklenir');
   };
   m.customProgramCacheKey = () => `surucu-takim-${coat ? 1 : 0}${art ? 1 : 0}${skin ? 1 : 0}`; m.uniforms2 = U; return m;
 }
