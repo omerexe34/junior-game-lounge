@@ -104,7 +104,7 @@ export function createPacer({
     fps: 60, dpr: full, raw: 0, tally,
     get detail() { return det; }, get target() { return 1000 / E(); },
     /** Tanı için: ekran hızı, hedef kare hızı ve basamaklar. */
-    get state() { return { hz: Math.round(1000 / T()), target: Math.round(1000 / E()), step, gear, res, detail: det, dpr: S.dpr, fillHelps, gpu: seen ? Math.round(latency * 10) / 10 : null }; },
+    get state() { return { hz: Math.round(1000 / T()), target: Math.round(1000 / E()), step, gear, res, detail: det, dpr: S.dpr, sharp: S.dpr / full, fillHelps, gpu: seen ? Math.round(latency * 10) / 10 : null }; },
     begin(t) {
       const cb = t - lastCb; if (lastCb && cb < STALL) meter.push(cb); lastCb = t;
       if (Math.abs(1000 / T() / hz - 1) > 0.02) { replan(); bad = 0; wipe(); } // ekran hızı bulundu ya da değişti (pil koruma, oyun kipi)

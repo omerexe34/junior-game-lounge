@@ -74,7 +74,7 @@ Bütün parçalar hem çizer hem çarpışma ekler. `y` taban yüksekliği. Dön
 `takeoff {pos,vel,yaw}`, `land {pos,from,airTime,dist,drop,impact,quality:'perfect'|'clean'|'sketchy',tricks:[{name,points}],score}`, `crash {pos,impact,reason}`, `trick {id,name,points}`, `combo {items,total,mult,state:'add'|'bank'|'lost'}`, `respawn`, `mount {on}`, `transfer {id,name,reward,first}`, `simit {found,total}`, `money {amount,total,why}`, `level {level}`, `buy {id}`, `equip {id,slot}`, `zone {name}`, `checkpoint {i,n,time}`, `mission {state:'start'|'win'|'fail',id,name,medal,time,reward}`, `toast {text,sub,kind:'info'|'good'|'bad'}`, `ui {name:'click'|'open'|'close'|'error'|'buy'}`, `setting {key,value}`.
 
 ## `game/store.js`: `createStore(bus)`
-`{ data, buy(id)→{ok,reason}, equip(id), owned(id), money(n,why), xp(n), setting(k,v), save(), reset() }`. `data = {v,money,xp,level,owned:[],loadout,done:{},best:{},found:[],stats:{},settings:{quality,sound,music,sens,invert,cam,hour}}`. localStorage erişimi try/catch içinde; yoksa bellekte çalışır.
+`{ data, buy(id)→{ok,reason}, equip(id), owned(id), money(n,why), xp(n), setting(k,v), save(), reset(), adopt(kayıt) }`. `data = {v,money,xp,level,owned:[],loadout,done:{},best:{},found:[],stats:{},settings:{quality,sound,music,sens,invert,cam,hour}}`. localStorage erişimi try/catch içinde; yoksa bellekte çalışır.
 
 ## `game/missions.js`: `createMissions({scene,world,ground,store,bus})`
 `{ list, active, update(dt,player), start(id), abort(), hud()→objective|null, blips()→[{x,z,type,label}], prompt(player)→{text,run()}|null }`. Dünya içi işaretler (kapı, ışık sütunu yerine boyalı bayrak/tak), yarış, transfer listesi, puan bölgesi, simit teslimatı, altın simit toplama, başlangıç öğretici zinciri.
@@ -110,6 +110,8 @@ Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve a
 - `world/tex-worker.js`: bütün dokular (`prepareTextures`). `audio/bank-load.js`: ses bankası.
 - `import kod from './x.js?isci'` dosyayı bağımlılıklarıyla yazı olarak getirir (`tools/build.mjs` `workers`); işçi bundan kurulur, ayrı dosya gerekmez. Node'da boş yazı gelir.
 - İşçi açılmaz ya da susarsa bekçi (doku 4 sn, ses 12 sn) işi ana iş parçacığına alır; oyun her durumda açılır.
+- **Veri kutuları:** derleme, model paketlerini ve resimleri betiğe değil kendi `<script type="text/plain">` kutularına yazar (`tools/build.mjs` `crates`). `core/crate.js` kutuyu okur ve sayfadan siler. Betik 2 MB'ın altında ve düz ASCII kalır: 14 MB'lık yazı bellekte ayrıca durmaz. Kaynakta hiçbir şey değişmez, `import veri from './x.bin'` yazılır.
+- **Uzun iş dilimlenir** (`core/slice.js`): iş bir üreteçtir, yükleme `finish` ile bir kerede, oyun `advance` ile karede birkaç milisaniye sürer. Bisiklet ve sürücü böyle giyinir (`dressing`): yenisi hazır olana dek eskisi yerinde durur. Dükkân odası da oyun sürerken böyle hazırlanır.
 - `core/prewarm.js` bütün gölgelendiricileri ve tamponları yükleme çubuğunun ardında bir kez çizer. Oyun sırasında ilk kez görünen yeni bir malzeme takılma demektir: prewarm'a girmesini sağla, `tools/hitch.mjs` ile denetle.
 - `core/device.js` telefonun gücünü kestirir, `core/quality.js` kare temposunu tutar (`pacer`): çözünürlük, 30/60 seçimi, gerekirse bir kademe aşağısı.
 
@@ -124,6 +126,25 @@ Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve a
 
 ## Kolay sürüş (`game/assist*.js`, `game/guide*.js`)
 `assist.filter(girdi, dt)` oyuncunun girdisini fizik okumadan düzeltir: iniş açısı, denge, hıza göre dönüş, transfer yönü, tek düğmeli hareket seçimi. Düzey: `kolay` (varsayılan), `normal`, `pro`. `guide` hedefe giden yolu yere boyalı oklarla çizer. Ölçü: `dev/feel-olcum.mjs` (robot sürücüler: acemi, özensiz, usta).
+
+| dosya | işi |
+|---|---|
+| `assist-lines.js` | bilinen hatlar: merdiven eksenleri, transfer kalkışları, dağ yolları |
+| `assist-look.js` | bu hız ve direksiyonla önümüzdeki saniyelerde ne olur (deniz ve uçurum dahil) |
+| `assist-fly.js` | uçuşu inişin içine getiren küçük hız düzeltmesi |
+| `assist-trick.js` | tek "Hareket" düğmesi: kalan havaya sığan hareketi seçer; yerdeyken ya da geç basılan istek borç yazılır, kolayda yardım kendiliğinden zıplatır |
+| `assist-comeback.js` | kazadan dönüş yeri: hatanın az öncesi, sağlam zemin, denize bakmayan yön |
+| `assist-hint.js` | takılan oyuncuya kısa ve seyrek ipucu |
+| `guide-net.js`, `guide-paint.js` | dilimli yol ağı ve arama; okların tek çizimlik boyası |
+| `missions-aim.js` | öğretici adımının yeri: oyuncunun durduğu yere göre kolay, yakın, yokuş aşağı; önü düz mü (`runUp`) |
+
+Yeni bir merdiven, transfer ya da dağ yolu eklenince hatlar kendiliğinden tanınır. `game/markers.js` bayrakları merdiven eksenlerinden ve yarış hatlarından uzağa diker (`onLine`).
+
+## Ekranlar ve kayıt
+- Oyunun üstüne açılan ekranlarda (mola, harita, görevler, ayarlar) dünya uyur: sahne saniyede bir çizilir. Sahneyi menü ardındayken değiştiren kod `wake()` çağırmalıdır, yoksa değişiklik en geç bir saniye sonra görünür (`main.js` `frame`).
+- `ui/padlayout.js` düğmelerin yerini hesaplar (sağ/sol el, basit/klasik, çentik payı), `ui/hints.js` ilk kez çıkan düğmenin yanına resimli kart koyar. İkisi de öbür levhalara çarpmamalı: `node dev/ui-tour.mjs` çakışanı ve taşanı yazar.
+- Yer değiştirme isteği `bus.emit('goto', { stop } | { x, y, z, yaw })` ile gider, ışınlamayı `main.js` yapar.
+- `game/savecode.js` kaydı tek satırlık koda çevirir (`JF1.<base64>.<sağlama>`, hayalet ve ayarlar dışında). `store.adopt` okunanı süzer: bilinmeyen parça ya da bozuk sayı kayda giremez. Android'de `core/native.js` aynı kaydı kabuğa da yedekler.
 
 ## Bütçe
 | kademe | çizim | üçgen | gölge |

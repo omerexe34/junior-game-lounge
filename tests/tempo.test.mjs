@@ -1,6 +1,7 @@
 // Kare temposu ve açılış kademesi: yapay ekran ve yapay telefonla, tarayıcısız. Sayılar gerçek zamandan bağımsızdır.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { createPacer, createRefreshMeter, gearsFor, judge, chooseLevel, pickQuality, fitDpr } from '../src/core/quality.js'; import { gpuLevel } from '../src/core/device.js'; import { rng } from '../src/core/math.js';
+import { createFlow } from '../src/core/flow.js';
 
 /**
  * Yapay telefon: ekran hz ile tazelenir. rAF, ana iş parçacığı boşalınca gelir (geç kalırsa kaçırdığı tazelemenin zamanıyla) ve
@@ -92,4 +93,10 @@ test('açılış kademesi: telefon kendiliğinden high açılmaz, ölçü saklan
 });
 test('çözünürlük: 1600x720 sınıfı orta, 960x540 sınıfı düşük', () => {
   const m = fitDpr({ px: 1.2e6, dpr: 2 }, 844, 390, 3), l = fitDpr({ px: 0.6e6, dpr: 2 }, 844, 390, 3); assert.ok(390 * m > 690 && 390 * m < 760, 390 * m); assert.ok(390 * l > 500 && 390 * l < 560, 390 * l); assert.equal(fitDpr({ px: 1.2e6, dpr: 2 }, 844, 390, 1), 1);
+});
+
+test('akıcılık kaydı: kare hızı ve en uzun duraksama son bir iki dakikayı anlatır, uygulama değiştirmek sayılmaz', () => {
+  const f = createFlow(60); assert.equal(f.report(), null); for (let i = 0; i < 300; i++) f.add(1 / 60); assert.equal(f.report(), null, 'kısa sürüşte konuşmaz');
+  f.add(0.4); f.add(5); f.add(0); f.add(NaN); for (let i = 0; i < 600; i++) f.add(1 / 60); let r = f.report(); assert.ok(Math.abs(r.fps - 58.4) < 0.5, `${r.fps}`); assert.equal(r.worst, 0.4); assert.equal(r.stalls, 1);
+  for (let i = 0; i < 60 * 125; i++) f.add(1 / 60); r = f.report(); assert.ok(r.worst < 0.02 && r.stalls === 0 && r.seconds < 122, 'eski takılma unutulur');
 });

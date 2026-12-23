@@ -101,6 +101,12 @@ export function createSettings(ctx) {
     text(qualityNote, all().quality === 'auto' ? 'Telefonuna göre seçilir' + (l ? ': şu an ' + l : '') + '.' : 'Takılıyorsa bir düşüğünü seç.');
   };
   sync.push(checkQuality);
+  // Oyunun bu telefonda nasıl aktığı: "kasıyor" diyen oyuncu buraya bakınca nedenini görür
+  const flowVal = h('b.flow'), flowNote = h('small'), dec = v => v.toFixed(2).replace('.', ','), flowRow = h('div.set', null, h('div.lab', null, h('span', null, 'Son sürüşte ölçülen'), flowNote), flowVal);
+  sync.push(() => {
+    const f = ctx.act('flow'), r = f?.ride; flowRow.hidden = !f; if (!f) return; text(flowVal, r ? `Saniyede ${Math.round(r.fps)} kare` : 'Henüz ölçülmedi');
+    text(flowNote, r ? `En uzun duraksama ${dec(r.worst)} sn. Netlik %${Math.round(f.sharp * 100)}, ayrıntı ${['az', 'orta', 'tam'][f.detail]}.${f.gpu ? ' ' + f.gpu.replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 60) : ''}` : 'Biraz sür, sonra yine bak.');
+  });
   const quality = choice('quality', 'Kalite', QUALITY, null, checkQuality); quality.querySelector('.lab').append(qualityNote);
 
   // --- Kayıt ---
@@ -142,7 +148,7 @@ export function createSettings(ctx) {
       slider('sens', 'Bakış hızı', [0.2, 3, 0.1], v => v.toFixed(1).replace('.', ',') + '×'),
       choice('invert', 'Dikey bakış', [[false, 'Düz'], [true, 'Ters']])),
     ctl: h('div.pane.bare'),
-    view: h('div.pane.scroll', null, quality, restart, choice('fps', 'Kare hızı', FPS, '30 daha az ısıtır, pili uzun götürür.'),
+    view: h('div.pane.scroll', null, quality, restart, choice('fps', 'Kare hızı', FPS, '30 daha az ısıtır, pili uzun götürür.'), flowRow,
       slider('hour', 'Günün saati', [5, 23, 0.5], hour)),
     audio: h('div.pane.scroll', null, slider('sound', 'Ses', [0, 1, 0.05], pct), slider('music', 'Müzik', [0, 1, 0.05], pct)),
     save: h('div.pane.scroll', null, moveBox, resetBox, h('div.set', null, h('div.lab', null, h('span', null, 'Sürüm')), version)),

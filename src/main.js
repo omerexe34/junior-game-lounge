@@ -6,6 +6,8 @@ import { createInput } from './core/input.js';
 import { sat } from './core/math.js';
 import { createNative } from './core/native.js';
 import { drain, keepPrograms, prewarm } from './core/prewarm.js';
+import { createFlow } from './core/flow.js';
+import { gpuName } from './core/device.js';
 import { advance, finish } from './core/slice.js';
 import { TOUCH, createGpuProbe, createPacer, judge, pickQuality } from './core/quality.js';
 import { byId, deriveStats, withBike, PRO_LOADOUT } from './data/catalog.js';
@@ -129,6 +131,8 @@ async function boot() {
     /** Transferin gerisine götürür ve onu hedef yapar. Önce ışınlan, sonra başlat: ışınlanma göreve hile sayılmasın. */
     gotoTransfer(id) { const at = missions.runUp(id); if (missions.active) missions.abort(); if (at) teleport(at.x, at.y, at.z, at.yaw, () => missions.start(id)); else missions.start(id); },
     preview(l) { shown = l || store.data.loadout; showroom?.setLoadout(shown); }, focus(s) { showroom?.focus(s); },
+    /** Ayarlar > Görüntü: bu telefonda son sürüş nasıl aktı. */
+    flow() { return { ...pacer.state, level: quality.level, gpu: gpuName(renderer.getContext()), ride: flow.report() }; },
     drag(dx, dy) { showroom?.drag(dx, dy); }, zoom(d) { showroom?.zoom(d); }, inset(o) { showroom?.setInset(o); }, toggleBike() { ph.dismount(); }, clearMarker() { marker = null; flag.visible = false; }, get marker() { return marker; },
   };
   const map = query.has('harita') ? renderMap({ renderer, scene, hide: [vf, flag] }) : mapImage(); // ilki yalnız resmi üretmek için (tools/harita.mjs)
@@ -174,7 +178,7 @@ async function boot() {
 
   const hud = { player: { x: 0, y: 0, z: 0, yaw: 0 }, combo: null, touch: TOUCH }; let lost = false;
   // Mola, harita, görevler, ayarlar: arkadaki dünya durur, son resim ekranda kalır. Yalnız ekran açılınca, ayar ya da pencere değişince WAKE sn çizilir; saniyede bir de tazelenir. Telefon menüde soğur.
-  let behind = null, stale = 0;
+  let behind = null, stale = 0; const flow = createFlow();
   bus.on('setting', wake); document.addEventListener('visibilitychange', wake);
   const roomScreens = { shop: 1, garage: 1 }; 
 
@@ -189,7 +193,7 @@ async function boot() {
       guide.prepare();
       const d = dt * cinema.slow; ph.step(d, cinema.input()); const L = P.landInfo; if (L && L.airTime > 0.25) fx.burst(P.pos, P.mat, sat(L.impact / 14), P); cinema.update(dt); pose(d); fx.update(d, P, 1 - 0.75 * (world.env.nightFactor || 0)); rider.group.visible = true;
     } else if (!paused) {
-      assist.update(dt); ph.step(dt, assist.filter(inp, dt), cam.yaw); tricks.update(dt); missions.update(dt, P); if (P.mode === 'ride') store.data.stats.dist = (store.data.stats.dist || 0) + Math.sqrt(P.vel.x * P.vel.x + P.vel.z * P.vel.z) * dt;
+      if (!veiled && !manualStep) flow.add(pacer.raw); assist.update(dt); ph.step(dt, assist.filter(inp, dt), cam.yaw); tricks.update(dt); missions.update(dt, P); if (P.mode === 'ride') store.data.stats.dist = (store.data.stats.dist || 0) + Math.sqrt(P.vel.x * P.vel.x + P.vel.z * P.vel.z) * dt;
       if (P.mode === 'crash' && assist.recover(inp, avatar.settled)) actions.respawn();
       if (trial && (trial.left -= dt) <= 0) endTry(); guide.update(dt, marker);
       stuckTip -= dt; if (P.stuck && P.mode === 'ride' && stuckTip <= 0) { stuckTip = 14; bus.emit('toast', { text: 'Sıkıştın mı?', sub: TOUCH ? 'Fren düğmesine basılı tut, geri geri çık' : input.lastDevice === 'pad' ? 'Freni basılı tut, geri geri çık' : 'S ile geri geri çık ya da R ile son sağlam yere dön', kind: 'info' }); }

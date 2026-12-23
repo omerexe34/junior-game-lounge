@@ -11,7 +11,7 @@ Oyun artık bir Android uygulaması. İnternetsiz çalışır, tam ekran ve yata
 
 ## 1. Telefona kurmak
 
-Android 7 ya da daha yeni bir telefon yeter. Beş dakika sürer.
+Android 7 ya da daha yeni, en az 3 GB bellekli bir telefon önerilir. Kurmak beş dakika sürer.
 
 1. `junior-freeride.apk` dosyasını telefonuna al: kendine mesajla yolla, Drive'a koy ya da kabloyla kopyala. Sonra telefonda dosyaya dokun.
 2. Telefon ilk seferde "bu kaynaktan uygulama yüklemeye izin yok" der. **Ayarlar**'a dokun, **Bu kaynağa izin ver**'i aç, geri dön ve **Yükle**'ye bas. İzin yalnız dosyayı açtığın uygulama içindir (Dosyalar, Chrome, WhatsApp gibi); kurduktan sonra geri kapatabilirsin.
@@ -32,7 +32,7 @@ Android 7 ya da daha yeni bir telefon yeter. Beş dakika sürer.
 | **Bir güncelleme gerekiyor** | Oyunu telefonundaki "Android System WebView" (bazı telefonlarda Chrome) çizer ve seninki eski kalmış. Ekrandaki düğme Play Store'da açar: güncelle, oyunu yeniden aç. |
 | **Görüntü açılamadı** | Telefonu kapatıp aç. Sürerse aynı parçayı güncelle. |
 | **Oyun üst üste kapandı** | Telefonun belleği yetmiyor. Açık duran uygulamaları kapat, yeniden dene, sonra kaliteyi düşür. Kaydın durur. |
-| Takılıyor, telefon ısınıyor | Oyunda **Ayarlar > Görüntü**: Kalite'yi bir düşüğüne al, Kare hızı'nı 30 yap. Telefonun pil tasarrufu kipi de oyunu yavaşlatır. |
+| Takılıyor, telefon ısınıyor | Oyunda **Ayarlar > Görüntü**: Kalite'yi bir düşüğüne al, Kare hızı'nı 30 yap. Telefonun pil tasarrufu kipi de oyunu yavaşlatır. Aynı ekrandaki **Son sürüşte ölçülen** satırı telefonun saniyede kaç kare çizdiğini söyler: bir geliştiriciye soracaksan önce o ekranın resmini yolla. |
 | Düğmeler küçük ya da ters elde | **Ayarlar > Kontroller**: düğme boyu, görünürlük, zıpla düğmesinin yeri. |
 | Titreşim yok | Oyunda **Ayarlar > Kontroller > Titreşim**. Açıksa telefonun kendi ses ve titreşim ayarlarında medya titreşimine bak. |
 | Kaydı baştan başlatmak | **Ayarlar > Kayıt > Sıfırla**. Uygulamayı kaldırmak da kaydı siler. |
