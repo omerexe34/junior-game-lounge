@@ -214,12 +214,13 @@ export function createMapScreen(ctx) {
   });
 
   return {
-    el, resize,
+    el, resize() { resize(); if (W) draw(); },
     open(focus) {
       resize(); pts = mapPoints(ctx); chipText(); const p = focus?.x != null ? focus : ctx.hud?.player;
       if (first && ctx.map) { first = false; scale = Math.max(minScale(), clamp(Math.min(W, H) / 210, 2, 3.6)); }
       if (focus?.x != null) scale = Math.max(scale, 2.4);
       center(p); if (focus?.x == null) settle(); select(focus?.id ? pts.find(q => q.id === focus.id) || null : null);
+      if (W) draw(); // boyu yeni verilen tuval boştur: 30 karede bir sonraki kareye dek düz renk görünmesin
     },
     arrow(dx, dy) { if (document.activeElement !== cv) return false; keyMode = true; cx += dx * 60 / scale; cz += dy * 60 / scale; limit(); return true; },
     esc() { if (sel) { select(null); return true; } return false; },
