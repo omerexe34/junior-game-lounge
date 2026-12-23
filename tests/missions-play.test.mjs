@@ -22,9 +22,9 @@ const WORLD = () => ({
   simit: Array.from({ length: 12 }, (_, i) => ({ x: 200 + i * 5, y: 1, z: 200 })), shuttleStops: [{ id: 's1', name: 'Tepe', x: 0, y: 0, z: 200, yaw: 0 }], zones: [],
 });
 const mem = (init = {}) => { const m = { ...init }; return { m, getItem: k => (k in m ? m[k] : null), setItem(k, v) { m[k] = String(v); }, removeItem(k) { delete m[k]; } }; };
-// Ölçüler yardımsız kurallarladır; kolaydaki yumuşatma ayrı testte. rides: daha önce inilen hat sayısı (ilk üç inişin kapı cezası yoktur)
+// Ölçüler yardımsız kurallarladır; kolaydaki yumuşatma ayrı testte. rides: daha önce inilen hat sayısı (ilk üç inişin kapı cezası yoktur); inmişse hediyelerini de almıştır
 function setup({ storage = null, rides = 3, assist = 'pro' } = {}) {
-  const bus = createBus(), store = createStore(bus, { storage }), ground = flat(), log = []; store.data.settings.assist = assist; if (rides) store.data.done['in:yaris'] ??= rides;
+  const bus = createBus(), store = createStore(bus, { storage }), ground = flat(), log = []; store.data.settings.assist = assist; if (rides) { store.data.done['in:yaris'] ??= rides; store.data.done.hediye_gloves = store.data.done.hediye_helmet = 1; }
   for (const t of ['mission', 'transfer', 'toast', 'simit', 'checkpoint', 'money', 'ui-open', 'countdown', 'milestone', 'goto', 'result', 'level']) bus.on(t, d => log.push([t, d]));
   const mi = createMissions({ world: WORLD(), ground, store, bus });
   const p = { mode: 'ride', pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, yaw: 0, speed: 0, grounded: true, airborne: false, pedaling: false, brake: 0, onStairs: false };
@@ -199,9 +199,9 @@ test('yukarı çık: geri sayım yok, süre ilk takı geçince işler; başında
 });
 test('sonuç: tek ödeme, parçaların toplamı; koşu biter bitmez yazılır, kart açılınca bir kez söylenir', () => {
   const g = setup({ rides: 0 }), m0 = g.store.data.money; g.tp(195, 200); g.ride(207, 200); g.tp(100, -20); fly(g); assert.ok(g.mi.due); assert.equal(g.n('money'), 0, 'sürerken para yazısı yok'); assert.equal(g.n('result'), 0); const sum = g.store.data.money - m0; assert.ok(sum > 2250);
-  g.step(3); assert.equal(g.n('money'), 0, 'kart açılmadan durmak da söyletmez'); const q = g.mi.result(); assert.equal(g.last('result'), q); assert.equal(g.mi.due, null); assert.equal(g.mi.result(), null); assert.equal(q.money, sum); assert.equal(q.parts.reduce((n, p) => n + p.money, 0), sum); assert.ok(q.parts.every((p, i, L) => !i || p.money <= L[i - 1].money));
+  g.step(3); assert.equal(g.n('money'), 0, 'kart açılmadan durmak da söyletmez'); assert.equal(g.mi.hud(), null, 'bitişle kart arasında yeni hedef gösterilmez'); const q = g.mi.result(); assert.equal(g.last('result'), q); assert.equal(g.mi.due, null); assert.equal(g.mi.result(), null); assert.equal(q.money, sum); assert.equal(q.parts.reduce((n, p) => n + p.money, 0), sum); assert.ok(q.parts.every((p, i, L) => !i || p.money <= L[i - 1].money));
   assert.deepEqual([q.kind, q.id, q.name, q.medal, q.before, q.best, q.fail], ['race', 'yaris', 'Çarşı inişi', 'gold', null, g.store.data.best.yaris, '']); assert.equal(paid(q)['Altın simit ×2'], 50); assert.equal(q.aim, null, 'altından ötesi yok'); assert.deepEqual([q.up.id, q.up.drop], ['yaris', 0]); assert.equal(q.next.left, byId[q.next.bike].price - g.store.data.money);
-  g.mi.tell(q); assert.equal(g.n('money'), 1); assert.equal(g.last('money').amount, sum); g.step(3); g.mi.settle(); assert.equal(g.n('money'), 1);
+  g.mi.tell(q); assert.equal(g.n('money'), 1); assert.equal(g.last('money').amount, sum); g.step(3); g.mi.settle(); assert.equal(g.n('money'), 1); assert.ok(g.mi.hud(), 'kart kapanınca öneri döner');
 });
 test('sonuç: alınmamış bir üst madalya hedef olur; süresi dolan da kart alır, ışınlanan almaz', () => {
   const g = setup(); fly(g, 6.5); let q = g.mi.result(); assert.equal(q.medal, 'silver'); assert.deepEqual(q.aim, { medal: 'gold', at: 10 }); const at = g.mi.rollPoint('yaris'); g.bus.emit('respawn', { travel: true }); Object.assign(g.p.pos, { x: at.x, z: at.z }); g.mi.fly('yaris'); g.ride(100, 3); g.step(85); q = g.mi.result(); assert.equal(q.fail, 'Süre doldu'); assert.equal(q.medal, null); assert.equal(paid(q)['İniş'], undefined);
@@ -215,6 +215,7 @@ test('hediye: ilk inişte eldiven, ikincide kask; her kart tek hediye taşır, s
   const g = setup({ rides: 0 }), own = s => g.store.data.owned.find(id => byId[id].slot === s && byId[id].price > 0), gift = () => { fly(g); return g.mi.result().gift; }; assert.ok(!own('gloves') && !own('helmet'));
   assert.deepEqual(gift(), { kind: 'item', id: GIFTS[1].id, name: GIFTS[1].name }); assert.equal(own('gloves'), GIFTS[1].id); assert.equal(g.store.data.loadout.gloves, GIFTS[1].id, 'takılı gelir'); assert.ok(!own('helmet')); assert.equal(gift().id, GIFTS[2].id); assert.equal(own('helmet'), GIFTS[2].id); assert.notEqual(gift()?.kind, 'item');
   const h = setup({ rides: 0 }); h.store.data.money = 1e5; h.store.xp(1e5); assert.ok(h.store.buy('he_ff').ok); h.store.equip('he_ff'); for (let i = 0; i < 2; i++) { fly(h); h.mi.result(); } assert.equal(h.store.data.loadout.helmet, 'he_ff'); assert.ok(!h.store.data.owned.includes(GIFTS[2].id));
+  const st = mem(), a = setup({ storage: st, rides: 0 }); fly(a); a.store.save(); const b = setup({ storage: st, rides: 0 }); for (const i of [1, 2]) { fly(b); assert.equal(b.mi.result().gift.id, GIFTS[i].id, 'kart açılmadan kapanan oyunun hediyesi sıradaki kartta'); }
 });
 test('kese: sürerken sessiz birikir, 1,2 sn durunca bir kez söylenir; görev sürerken söylenmez', () => {
   const g = setup(); g.p.speed = 6; g.step(0.1); g.land(A, A2); g.step(3); assert.equal(g.n('money'), 0); assert.ok(g.mi.earned >= DAM); g.p.speed = 0; g.step(1); assert.equal(g.n('money'), 0); g.step(0.4); assert.equal(g.n('money'), 1); assert.ok(g.last('money').amount >= DAM); assert.equal(g.mi.earned, g.last('money').amount, 'söylenen de bir süre okunur'); g.p.speed = 6; g.step(0.1); assert.equal(g.mi.earned, 0); g.p.speed = 0; g.step(5); assert.equal(g.n('money'), 1);

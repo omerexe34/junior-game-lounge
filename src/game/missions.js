@@ -125,9 +125,10 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     r.points = r.score ?? r.bag.combo; r.money = r.bag.money; r.parts = r.bag.parts.sort((a, b) => b.money - a.money); r.best = D.best[r.id] ?? null; r.aim = goal && top ? { medal: top, at: goal[top] } : null; r.gift = present(r); const l = lines.next(); r.up = l && { id: l.id, name: l.name, drop: l.drop };
     r.next = piggy(); if (!quiet) bus.emit('result', r); return r;
   }
+  /** Sırası gelmiş, verilmemiş ilk hediye: uygulama kart açılmadan kapandıysa sonraki kartta gelir. */
   function present(r) {
-    const it = r.kind === 'race' && !r.fail ? GIFTS[lines.total()] : null, { level, mark } = r.bag;
-    if (it && !D.done['hediye_' + it.slot]) { D.done['hediye_' + it.slot] = 1; if (!D.owned.some(id => byId[id].slot === it.slot && byId[id].price >= it.price) && store.gift(it.id)) return { kind: 'item', id: it.id, name: it.name }; }
+    const n = lines.total(), it = r.kind === 'race' && !r.fail ? GIFTS.find((g, i) => g && i <= n && !D.done['hediye_' + g.slot]) : null, { level, mark } = r.bag;
+    if (it) { D.done['hediye_' + it.slot] = 1; if (!D.owned.some(id => byId[id].slot === it.slot && byId[id].price >= it.price) && store.gift(it.id)) return { kind: 'item', id: it.id, name: it.name }; }
     return level ? { kind: 'level', level } : mark ? { kind: 'mark', name: mark.name, won: mark.won } : null;
   }
   /** Süren kombo da sayılır (final atlayışının hareketi karta yetişsin); sonradan yazılınca yalnız artanı ödenir. */
@@ -291,8 +292,8 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     collect(p); const fell = stairDrop(dt, p, moved); if (fell > 0) store.stat('stairs', fell); if (!run || run.free) ride.update(time, p, jump > 0 || moved > 12); run?.update(dt, p, jump); drift(p);
     if ((slowT -= dt) <= 0) { slowT = 1; check(); } if ((blipT -= dt) <= 0) blipDirty = true;
     if (Math.abs(p.speed) > 1.5) { restT = 0; purse.moved(); } else if (p.mode === 'crash' || p.airborne) restT = 0; else if ((restT += dt) > STILL) settle();
-    if (!run) bore(dt, p); if (goal && goal.y > P.y + AHEAD.up + 1) { goal = null; goalT = 0; } // altına inilen iş geri çağırmaz
-    if (!run && (goalT -= dt) <= 0) { goalT = 6; note = nextBuy()?.note || ''; const g = pickGoal(p); if (!(goal && g && g.kind !== 'shop' && g.id !== goal.id && goal.kind !== 'shop' && still(goal))) { if (goal?.id !== g?.id) goalAge = goalNear = 0; goal = g; } }
+    if (due || goal && goal.y > P.y + AHEAD.up + 1) { goal = null; goalT = 0; } else if (!run) bore(dt, p); // finalde yeni iş gösterilmez; altına inilen iş geri çağırmaz
+    if (!run && !due && (goalT -= dt) <= 0) { goalT = 6; note = nextBuy()?.note || ''; const g = pickGoal(p); if (!(goal && g && g.kind !== 'shop' && g.id !== goal.id && goal.kind !== 'shop' && still(goal))) { if (goal?.id !== g?.id) goalAge = goalNear = 0; goal = g; } }
     if ((upT -= dt) <= 0) { upT = 0.5; pickLift(); } markers.update(dt, time, p, run ? run.item : goal, !!run); last.x = P.x; last.y = P.y; last.z = P.z; last.set = true;
   }
   /** Öneri yapılana ya da çok uzaklaşılana kadar değişmesin. */
