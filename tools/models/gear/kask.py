@@ -7,7 +7,7 @@ import numpy as np
 import shapely
 from scipy.interpolate import PchipInterpolator
 from scipy.spatial import Delaunay, cKDTree
-from jf import bake, fast, mesh as M, sdf as S
+from jf import bake, fast, mesh as M, sdf as S, soft
 from jf.soft import SPart
 
 O = np.array([0, 1.650, .045]); SPAN = np.radians(97); RC = np.pi / 2 / SPAN  # RC: x = 0 düzleminin resimdeki yarıçapı
@@ -76,10 +76,15 @@ def seat(f, p, n=6):
 def hole(f, p, pts, fwd, dep=.018, r=.0016):
     """Yüzeye dik oyuk. pts: (ileri, yan) düzleminde kesit."""
     c, u = seat(f, p); a = np.asarray(fwd, float); a = M.unit(a - u * (a @ u)); s = np.cross(u, a); P = Poly(pts).buffer(0); P = P.buffer(-r).buffer(r); D = fast.flat(P, .0006, .012); fn = lambda q: np.maximum(D((q - c) @ a, (q - c) @ s), np.abs((q - c) @ u) - dep); R = np.max(np.linalg.norm(np.array(pts), axis=1)); e = np.abs(a) * R + np.abs(s) * R + np.abs(u) * dep; h = S.S(fn, c - e, c + e); h.iz = (c, a, s, np.asarray(pts, float)); return h
-def lekeler(p, f, holes, mat, on=None, keep=5, uv=(.5, .5)):
-    """Uzak düzeyde deliklerin yerine yüzeye yapışık koyu çokgenler (gerçek oyuk o düzeyde yalnız gölge lekesi bırakır)."""
+def lekeler(p, f, holes, mat, keep=5, L=None, uv=(.5, .5)):
+    """Uzak düzeyde deliklerin yerine koyu çokgenler (gerçek oyuk o düzeyde yalnız gölge lekesi bırakır). L: o düzeyde çizilen kabuğun düz yüzlerine oturur (kuramsal yüzeye konsa yandan havada durur)."""
+    if L is not None: v, n, t, m, k = p.arrays()[:5]; r = soft._simplify(v, n, p.soft()[0], t[bake.kept(k, L)[t[:, 0]]], L, p.opt['scale'][L]); I = bake.Occluder([(v, n, r[m[r[:, 0]] == soft.MID['shell']])]).I
     for h in holes:
-        c, a, s, P = h.iz; P = P[np.linspace(0, len(P), 9)[:-1].astype(int)] if len(P) > 9 else P; q = np.vstack([c, c + P[:, :1] * a + P[:, 1:] * s]); r = [seat(on or f, x) for x in q]; v = np.array([x + n * .0011 for x, n in r]); n = np.array([n for _, n in r]); k = len(P); t = np.array([[0, 1 + i, 1 + (i + 1) % k] for i in range(k)]); g = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); b = (g * n[0]).sum(1) < 0; t[b] = t[b][:, ::-1]; p.both((v, n, t), mat, keep, w='head', uv=np.tile(uv, (len(v), 1)))
+        c, a, s, P = h.iz; P = P[np.linspace(0, len(P), 9)[:-1].astype(int)] if len(P) > 9 else P; q = np.vstack([c, c + P[:, :1] * a + P[:, 1:] * s]); r = [seat(f, x) for x in q]; v = np.array([x + n * .0011 for x, n in r]); n = np.array([n for _, n in r]); k = len(P); t = np.array([[0, 1 + i, 1 + (i + 1) % k] for i in range(k)]); g = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); b = (g * n[0]).sum(1) < 0; t[b] = t[b][:, ::-1]
+        if L is not None:
+            def yer(x): z, i, _ = I.intersects_location(x + n[0] * .02, np.tile(-n[0], (len(x), 1)), multiple_hits=False); y = x.copy(); y[i] = z; return y
+            v = yer(v); e = np.array([(i, j, 5 - i - j) for i in range(6) for j in range(6 - i)]) / 5; x = np.einsum('kj,ijd->ikd', e, v[t]).reshape(-1, 3); v = v + n[0] * (.0008 + max(0, ((yer(x) - x) @ n[0]).max()))  # iki yüzün sırtına denk gelen yama sırtın altında kalmaz
+        p.both((v, n, t), mat, keep, w='head', uv=np.tile(uv, (len(v), 1)))
 def vent(f, a, b, deg, pts):
     """Yan resimdeki (a, b) noktasında, deg yönüne bakan oyuk."""
     t = np.radians(deg); p, q = lift(f, np.array([[a, b], [a + .02 * np.cos(t), b + .02 * np.sin(t)]])); return hole(f, p, pts, q - p)
@@ -270,7 +275,7 @@ FITIL = ([(-.0044, -.0004, -1, .3), (-.0040, .0010, -.7, .7), (-.0018, .0017, 0,
 ACI = [90, 72, 55, 43, 38, 35, 30, 22, 12, 2, -8, -17, -23, -29, -35, -42, -52, -64, -77, -90.], [90, 72, 55, 43, 37, 30, 15, 2, -10, -17, -24, -30, -38, -48, -64, -90.], [90, 55, 36, 15, 0, -17, -28, -38, -52, -90.], [90, 40, 15, -10, -28, -42, -90.]  # dolgunun istasyonları
 def helmet(H, name):
     o = MODEL[name]; f = outer(o); base = fast.grid(body(o), .003, half=True); far = base.grow(.0028); mid, slits = chin(o); V = vents(o, f); sl = [hole(f, (x, y, o['cene'] - 3.6 * x * x), blade(L, .0036, .7), (-.30, 1, 0), .016, .0009) for x, y, L in slits]
-    p = SPart(name, H.rig); p.opt = {'scale': [(.12, 1), (.12, 1), 1.0, .3], 'floor': .06, 'alone': True, 'own': True}; eye = np.array([0, 1.640, .3]); lekeler(p, f, sl, 'liner', keep=7); lekeler(p, f, V + sl, 'liner', far)
+    p = SPart(name, H.rig); p.opt = {'scale': [(.12, 1), (.12, 1), 1.0, .3], 'floor': .06, 'alone': True, 'own': True}; eye = np.array([0, 1.640, .3])
     for L, (keep, *how) in enumerate(KABUK):
         rim, rn, dip, foot = shell(p, o, far if L == 3 else f, f if L < 2 else base, (V + sl, V + sl, V, [])[L], mid, keep, *how)
         m = side(rim, rn, eye, False); p.both(strip([rim + m * a + rn * b for a, b, _, _ in FITIL[L]], [m * a + rn * b for _, _, a, b in FITIL[L]]), 'rubber', keep, w='head'); lining(p, o, rim, rn, keep, np.array(ACI[L]), (5, 5, 4, 3)[L])
@@ -281,6 +286,7 @@ def helmet(H, name):
         def neck(q): c, t = q[:, 0] / .0806, (q[:, 2] - .052) / np.where(q[:, 2] > .052, .1264, .1158); return np.stack([.050 * c, 1.545 - np.where(t > 0, .036 * np.abs(t) ** 1.5, .033 * t), .034 + np.where(t > 0, .054, .048) * t], 1)  # yastığın boyundaki karşılığı
         if L == 3: p.both(down(np.array([foot, neck(ends)])), 'pad', keep, w='head'); continue  # en uzakta kıvrımdan boyna tek şerit
         p.both(down(np.array([foot, ends])), 'pad', keep, w='head'); p.add(M.sweep(R, r, (5, 5, 4)[L], closed=True), 'pad', keep, w='head'); q = neck(R); R = R + [0, .002, 0]; p.add(down(np.array([R, R * .5 + q * .5 - [0, .003, 0], q] if L < 2 else [R, q]), True), 'liner', keep, w='head')
+    lekeler(p, f, sl, 'liner', 7, 2); lekeler(p, far, V + sl, 'liner', 5, 3)
     # siperlik, altında iki kaburga; üç vida ve yan vida
     near, blunt, up, toU = visor(o, base); x, y, w, hh = SIPER
     for (bot, top, rm, Q), keep, e in ((near, 2, .0004), (near, 6, .00045), (near, 7, .0012), (blunt, 5, 1e-6)):
