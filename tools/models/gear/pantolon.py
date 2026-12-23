@@ -1,6 +1,7 @@
 """Pantolonlar: kot, diz altı şort ve DH pantolonu. Forma ile aynı akış: gövdeden kalıp, sürüş duruşunda serilen kumaş, dört pano (ön/arka × sol/sağ).
 Atlas (pantolonun kendi karesi 0..1): dört sütun, sırayla ön sol, ön sağ, arka sol, arka sağ; en altta lastikli paça şeridi. META: boya ve kabartmanın ortak çizgileri (uv)."""
 import numpy as np
+from scipy.interpolate import LinearNDInterpolator
 from jf import body as B, cloth as C, pbd
 from jf.soft import SPart
 
@@ -38,6 +39,16 @@ def boots(H):
     N = B.normals(H.V, B.tri(H.F)); y = H.V[:, 1]; k = B.smooth(.158, .118, y) * (H.W[:, [H.rig(n, s) for n in ('shin', 'foot', 'toe') for s in (0, 1)]].sum(1) > .5); return H.V + N * (k * (.0205 + .0085 * np.maximum(N[:, 2], 0)))[:, None]
 
 
+def esle(v, X, F, w, k, n=120):
+    """Kumaşı kendi yüzeyinde kaydırır: örgü kalıptaki boylarına döner, biçim değişmez. Paça yumuşatılırken yalnız kenar yer değiştirir; bu adım olmadan bant, dikiş ve baskı dalgalanır. k: köşe başına 0..1. -> v, w"""
+    S = C.Surface(v, B.tri(F)); E = np.unique(np.sort(np.vstack([F[:, [i, (i + 1) % 4]] for i in range(4)] + [F[:, [0, 2]], F[:, [1, 3]]]), 1), axis=0); a, b = E.T; L = np.linalg.norm(X[a] - X[b], axis=1); val = np.bincount(E.ravel(), minlength=len(v)); K = [K for K in C.loops(F) if k[K].max() > 0]; Y = v.copy()
+    for _ in range(n):
+        d = Y[b] - Y[a]; l = np.maximum(np.linalg.norm(d, axis=1), 1e-6); f = d * ((l - L) / l * .5)[:, None]; D = np.stack([np.bincount(a, f[:, i], len(v)) - np.bincount(b, f[:, i], len(v)) for i in range(3)], 1); Y = S.near(Y + D * (k * 1.6 / val)[:, None])[0]
+        for q in K:  # kenar köşeleri kenar çizgisinin üstünde kayar
+            A = v[q]; B_ = np.roll(A, -1, 0) - A; t = np.clip(((Y[q][:, None] - A) * B_).sum(2) / np.maximum((B_ ** 2).sum(1), 1e-12), 0, 1); Z = A + B_ * t[..., None]; j = np.linalg.norm(Y[q][:, None] - Z, axis=2).argmin(1); Y[q] = Z[np.arange(len(q)), j]
+    _, t, bar, _ = S.near(Y); w = S.carry(w, t, bar); return Y, w / w.sum(1, keepdims=True)
+
+
 def pants(H0, name, n=None, frames=34):
     n = N if n is None else n; o = MODEL[name]; H = C.base(H0); R = H.rig; X, F, tubes, pid = pattern(H, o); X, F = C.subdivide(X, F, n=n); pid = np.tile(pid, 4 ** n) if n else pid; w = C.weights(H, X, 30, F); P = R.poses['atak']; bv, bt = B.skin(boots(H) if name == 'jean' else H.V, H.W, P), B.tri(H.F); S = C.Surface(bv, bt); start = S.push(B.skin(X, w, P), .004)
     scale = np.ones(len(X)); gk = np.zeros(len(X))
@@ -58,21 +69,36 @@ def pants(H0, name, n=None, frames=34):
             return Y
         Y = B.skin(yumusat(v, duz, 1 - on), w, P); Y = yumusat(Y, S, on)  # arkası düz, önü bükülü bacakta
         _, t, b, _ = S.near(Y); k = B.smooth(.62, .55, X[:, 1]) * on; w = w + (C.relax(S.carry(H.W, t, b), F, 6, .6) - w) * k[:, None]; w = w / w.sum(1, keepdims=True); v = B.unskin(Y, w, P)
-    return finish(H, name, o, X, v, F, w, tubes, pid)
+    for K in C.loops(F):  # bel kenarı: gövdeye göre sıkışırken kalan basamaklar düzelir
+        if v[K][:, 1].mean() > .9: v = v + C.diffuse(F, len(v), K, C.relax_loop(v[K], 14) - v[K], 4)
+    v, w = esle(v, X, F, w, B.smooth(.24, .18, X[:, 1] - o['hem'])); return finish(H, name, o, X, v, F, w, tubes, pid)
 
 
-def lines(H, name, X2, uv, vp, tubes):
+def paca(X, F, uv, m, kenar, tube, side, n=13):
+    """Paça kenarının uv'deki izi: kenarın kendisi ve ondan 1.2, 2.8, 4.5 cm yukarısı, iç dikişten yan dikişe n'er nokta. Kumaş açılınca kenar düz kalmaz: bant ve dikiş bu eğrileri izler. m: panonun, kenar: paça ağzının köşeleri."""
+    T = B.tri(F); T = T[m[T].all(1)]; k = np.where(m & kenar)[0]; y0 = X[k, 1].mean(); c = [np.interp(y0, tube.p[::-1, 1], tube.p[::-1, i]) for i in (0, 2)]; on = 1 if X[k, 2].mean() > c[1] else -1
+    g = np.arctan2((X[:, 2] - c[1]) * on, (X[:, 0] - c[0]) * side); g = np.where(g < -.6 * np.pi, g + 2 * np.pi, g); k = k[np.argsort(-g[k])]; r = []  # g: yan dikişte 0, iç dikişte pi
+    E = np.unique(np.sort(np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1), axis=0); a, b = E.T; h = X[:, 1] - np.interp(-g, -g[k], X[k, 1])  # h: kenardan yükseklik
+    for d in (0, .012, .028, .045):
+        if d: j = (h[a] - d) * (h[b] - d) < 0; t = ((d - h[a[j]]) / (h[b[j]] - h[a[j]]))[:, None]; mix = lambda z: z[a[j]] * (1 - t) + z[b[j]] * t; P, Q, o = mix(X), mix(uv), np.argsort(-mix(g[:, None])[:, 0])
+        else: P, Q, o = X[k], uv[k], slice(None)
+        P, Q = P[o], Q[o]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; s = np.linspace(0, L[-1], n); r.append(np.stack([np.interp(s, L, Q[:, i]) for i in (0, 1)], 1).round(4).tolist())
+    return r
+
+
+def lines(H, name, X2, uv, vp, tubes, F2, kenar):
     """Boya ve kabartma çizgileri: kalıptaki (x, y) noktaları uv'ye çevrilir. x: sol bacak için; sağ aynalanır. ör. arka cep, diz paneli."""
     out = {}; T = {q: C.cKDTree(X2[vp == q][:, :2] * [1, 1]) for q in range(4)}; U = {q: uv[vp == q] for q in range(4)}
     def at(q, pts):
-        P = np.array(pts, float); P[:, 0] *= 1 if q in (ON_L, AR_L) else -1; d, i = T[q].query(P, k=6); w = 1 / (d + 1e-3) ** 2; return ((U[q][i] * w[..., None]).sum(1) / w.sum(1)[:, None]).round(4).tolist()
+        P = np.array(pts, float); P[:, 0] *= 1 if q in (ON_L, AR_L) else -1; r = LinearNDInterpolator(T[q].data, U[q])(P); m = np.isnan(r[:, 0]); r[m] = U[q][T[q].query(P[m])[1]]; return r.round(4).tolist()
     ax = lambda y: float(np.interp(y, [.089, .503, .925], [tubes[0].p[2][0], tubes[0].p[1][0], tubes[0].p[0][0]]))
     for q, k in ((ON_L, 'onL'), (ON_R, 'onR'), (AR_L, 'arL'), (AR_R, 'arR')):
-        ys = np.arange(MODEL[name]['hem'] + .012, .945, .035); r = {'k': OLCEK, 'kutu': BOX[q], 'orta': [[round(float(y), 3)] + at(q, [(ax(y), y)])[0] for y in ys]}; m = vp == q; x = np.abs(X2[m, 0]); u = uv[m]; yy = X2[m, 1]
-        for nm, f in (('dis', 1), ('ic', -1)):  # yan ve iç dikiş: her yükseklikte en dıştaki / en içteki nokta
+        ys = np.arange(MODEL[name]['hem'] + .012, .945, .035); r = {'k': OLCEK, 'kutu': BOX[q], 'orta': [[round(float(y), 3)] + at(q, [(ax(y), y)])[0] for y in ys]}; m = vp == q; T_ = B.tri(F2); K = max(C.loops(T_[m[T_].all(1)]), key=len); a, b = K, np.roll(K, -1)
+        for nm, f in (('dis', 1), ('ic', -1)):  # yan ve iç dikiş: panonun kenarının her yükseklikteki en dış / en iç kesişimi
             L = []
-            for y in ys: b = np.where(np.abs(yy - y) < .012)[0]; j = b[(x[b] * f).argmax()]; L.append([round(float(y), 3)] + u[j].round(4).tolist())
+            for y in ys: j = np.where((X2[a, 1] - y) * (X2[b, 1] - y) <= 0)[0]; t = ((y - X2[a[j], 1]) / np.where(X2[a[j], 1] == X2[b[j], 1], 1, X2[b[j], 1] - X2[a[j], 1]))[:, None]; x = np.abs((X2[a[j]] * (1 - t) + X2[b[j]] * t)[:, 0]) * f; L.append([round(float(y), 3)] + (uv[a[j]] * (1 - t) + uv[b[j]] * t)[x.argmax()].round(4).tolist())
             r[nm] = L
+        r['paca'] = paca(X2, F2, uv, m, kenar, tubes[0 if q in (ON_L, AR_L) else 1], 1 if q in (ON_L, AR_L) else -1)
         if q in (ON_L, ON_R): r['cep'] = at(q, [(.098, .945), (.112, .915), (.135, .885), (.160, .865)]); r['fly'] = at(q, [(.030, .945), (.030, .885), (.022, .862), (.004, .850)])
         else: r['cep'] = at(q, [(.045, .905), (.128, .915), (.130, .815), (.088, .785), (.047, .803)])
         out[k] = r
@@ -94,7 +120,7 @@ def finish(H, name, o, X, v, F, w, tubes, pid):
         if v[K][:, 1].mean() > .9: continue
         if name == 'dh': a, b, t, u, (wl,) = C.band(v, lo, F, K, (H.V, B.tri(H.F)), .022, .0014, .0026, lean=.12, m=64, att=(w,)); p.add((a, b, t), 'cloth', w=wl / wl.sum(1, keepdims=True), uv=np.stack([.004 + u[:, 0] * OLCEK, RIB[0] + (RIB[1] - RIB[0]) * u[:, 1]], 1), alt={'diz': (a, b), 'dizy': (a, b)})
         else: ic = (3, .0014) if name == 'jean' else (7, .0024); a, b, t, (wl, ul, fx) = C.lip(v, lo, F, K, *ic, (w, uv[src], fl[src] * .8)); L2 = [C.lip(*q, F, K, *ic)[:2] if name == 'sort' else (a, b) for q in ((va, na), (vb, nb))]; p.add((a, b, t), 'cloth', w=wl, uv=ul, flex=fx, alt={'diz': L2[0], 'dizy': L2[1]})
-    p.extra = {'meta': lines(H, name, X2, uv, vp, tubes), 'v': v[old], 'T': T2, 'uv': uv, 'hi': hi[old], 'lo': lo[old], 'info': info, 'X': X2, 'pid': vp}; return p
+    p.extra = {'meta': lines(H, name, X2, uv, vp, tubes, F2, np.isin(old, np.concatenate([K for K in C.loops(F) if X[K, 1].mean() < .9]))), 'v': v[old], 'T': T2, 'uv': uv, 'hi': hi[old], 'lo': lo[old], 'info': info, 'X': X2, 'pid': vp}; return p
 
 
 PARTS = {k: (lambda H, k=k: pants(H, k)) for k in MODEL}

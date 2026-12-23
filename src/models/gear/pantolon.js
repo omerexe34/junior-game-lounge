@@ -1,17 +1,23 @@
-/** Pantolon boyası. META[parça][pano]: kutu (uv karesi), k (metre -> uv), orta/dis/ic [[gövde yüksekliği, u, v]...] (bacak ortası, yan dikiş, iç dikiş), cep, fly çizgileri. */
+/** Pantolon boyası. META[parça][pano]: kutu (uv karesi), k (metre -> uv), orta/dis/ic [[gövde yüksekliği, u, v]...] (bacak ortası, yan dikiş, iç dikiş), paca (ağız kenarı ve ondan ROW metre yukarısı, iç dikişten yan dikişe), cep, fly çizgileri. */
 import { dark, glow, grain, inkOn, light, line, lum, mix, offset, poly, word } from './boya.js';
 
 const at = (L, y) => { let i = 1; while (i < L.length - 1 && L[i][2] < y) i++; const a = L[i - 1], b = L[i], t = (y - a[2]) / (b[2] - a[2] || 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
 /** Panoyu piksele çevirir; draw(p): p.at(y) bacak ortası, p.frame(y, fn) o yükseklikte metre ölçekli yerel çizim (x sağ, y aşağı). */
 function panel(c, r, W, H, fn) {
-  const q = ([y, u, v]) => [u * W, (1 - v) * H, y], uv = L => L.map(([u, v]) => [u * W, (1 - v) * H]), m = r.k * W, [bx, by, bw, bh] = r.kutu, p = { m, o: r.orta.map(q), dis: r.dis.map(q), ic: r.ic.map(q), cep: uv(r.cep), fly: r.fly ? uv(r.fly) : null, box: [bx * W - 1, (1 - by - bh) * H, bw * W + 2, bh * H + 1] };
+  const q = ([y, u, v]) => [u * W, (1 - v) * H, y], uv = L => L.map(([u, v]) => [u * W, (1 - v) * H]), m = r.k * W, [bx, by, bw, bh] = r.kutu, p = { m, o: r.orta.map(q), dis: r.dis.map(q), ic: r.ic.map(q), cep: uv(r.cep), paca: r.paca.map(uv), fly: r.fly ? uv(r.fly) : null, box: [bx * W - 1, (1 - by - bh) * H, bw * W + 2, bh * H + 1] };
   p.side = Math.sign(at(p.dis, 0.6)[0] - at(p.o, 0.6)[0]) || 1; // yan dikiş resmin hangi yanında
   p.frame = (y, f) => { const o = at(p.o, y), a = at(p.o, y + 0.03), b = at(p.o, y - 0.03); c.save(); c.translate(o[0], o[1]); c.rotate(Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.PI / 2); c.scale(m, m); f(); c.restore(); };
-  /** Yan (k = 1) ya da iç (k = -1) kenardan içeri d metre kaydırılmış çizgi, y0..y1 arası. */
-  p.edge = (k, d, y0 = 0, y1 = 2) => { const L = (k > 0 ? p.dis : p.ic).filter(q => q[2] >= y0 && q[2] <= y1), s = k * p.side; return L.map(([x, y]) => [x - s * d * m, y]); };
+  /** Yan (k = 1) ya da iç (k = -1) kenardan içeri d metre kaydırılmış çizgi, y0..y1 arası. Kenardan uzak çizgi dikişin küçük kıvrımlarını izlemez. */
+  const soft = L => { for (let n = 0; n < 6; n++) L = L.map((q, i) => (i && i < L.length - 1 ? [(L[i - 1][0] + 2 * q[0] + L[i + 1][0]) / 4, q[1], q[2]] : q)); return L; };
+  p.edge = (k, d, y0 = 0, y1 = 2) => { const A = k > 0 ? p.dis : p.ic, L = (d > 0.02 ? soft(A) : A).filter(q => q[2] >= y0 && q[2] <= y1), s = k * p.side; return L.map(([x, y]) => [x - s * d * m, y]); };
   c.save(); c.beginPath(); c.rect(...p.box); c.clip(); fn(p); c.restore();
 }
-const hem = (c, p, up, w, col, o) => line(c, [p.ic[0], p.o[0], p.dis[0]].map(([x, y], i, A) => { const n = [p.ic[1], p.o[1], p.dis[1]][i], l = Math.hypot(n[0] - x, n[1] - y) || 1; return [x + (n[0] - x) / l * up * p.m, y + (n[1] - y) / l * up * p.m]; }), w * p.m, col, o);
+const ROW = [0, 0.012, 0.028, 0.045];
+/** Paça ağzından up metre yukarıdaki çizgi: kumaşın kendi kenarını izler. Eksi değer ağzın dışıdır (boya kenara taşsın diye). */
+const rise = (p, up) => { let i = 1; while (i < 3 && ROW[i] < up) i++; const t = (up - ROW[i - 1]) / (ROW[i] - ROW[i - 1]), A = p.paca[i - 1], B = p.paca[i]; return A.map(([x, y], k) => [x + (B[k][0] - x) * t, y + (B[k][1] - y) * t]); };
+/** Çizginin iki ucunu d piksel uzatır: dolgu dikişin ötesine taşar. */
+const wide = (L, d) => { const f = (a, b) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [a[0] + (a[0] - b[0]) / l * d, a[1] + (a[1] - b[1]) / l * d]; }, n = L.length; return [f(L[0], L[1]), ...L, f(L[n - 1], L[n - 2])]; };
+const hem = (c, p, up, w, col, o) => line(c, wide(rise(p, up), p.m * 0.004), w * p.m, col, o);
 const DASH = m => [Math.max(2.4, m * 0.0034), Math.max(1.6, m * 0.0022)];
 
 const STYLE = {
@@ -29,7 +35,7 @@ const STYLE = {
         const pk = p.cep, cx = pk.reduce((s, q) => s + q[0], 0) / 5, cy = pk.reduce((s, q) => s + q[1], 0) / 5, ins = d => pk.map(([x, y]) => { const l = Math.hypot(x - cx, y - cy); return [x - (x - cx) / l * d * m, y - (y - cy) / l * d * m]; }); poly(c, pk, light(a, black ? 0.05 : 0.1)); line(c, pk, m * 0.0045, deep, { a: 0.7, close: true }); line(c, ins(0.006), Math.max(1.1, m * 0.0013), thread, { dash: DASH(m), close: true }); line(c, ins(0.0105), Math.max(1.1, m * 0.0013), thread, { dash: DASH(m), close: true, a: 0.8 });
         const T = ins(0.010), mid = (u, v) => [T[0][0] + (T[1][0] - T[0][0]) * u, T[0][1] + (T[1][1] - T[0][1]) * u + v * m]; for (const e of [0, 0.006]) st([mid(0.02, 0.026 + e), mid(0.25, 0.034 + e), mid(0.5, 0.050 + e), mid(0.75, 0.034 + e), mid(0.98, 0.026 + e)], 0.9); if (key === 'arR') { const q = mid(0.5, 0.004); c.fillStyle = '#b3392a'; c.fillRect(q[0] + m * 0.028, q[1] - m * 0.002, m * 0.007, m * 0.016); }
       }
-      hem(c, p, 0.0125, 0.004, deep, { a: 0.55 }); hem(c, p, 0.015, 0.0013, thread, { dash: DASH(m) }); hem(c, p, 0, 0.004, worn, { a: 0.5 });
+      hem(c, p, 0.0155, 0.004, deep, { a: 0.55 }); hem(c, p, 0.018, 0.0013, thread, { dash: DASH(m) }); hem(c, p, 0.001, 0.004, worn, { a: 0.5 });
     });
     c.fillStyle = a; c.fillRect(0, H * 0.978, W, H * 0.022);
   },
@@ -41,7 +47,7 @@ const STYLE = {
       if (front) { // fermuarlı yan cep, sol paçada marka
         const L = p.edge(1, 0.058, 0.68, 0.84); line(c, L, m * 0.0055, '#101113', { a: 0.9 }); line(c, L, m * 0.0022, '#8b9096', { dash: [m * 0.0016, m * 0.0016] }); if (key === 'onL') p.frame(0.545, () => { word(c, 'KIYI', -p.side * 0.018, 0, 0.018, { fill: ink }); c.fillStyle = tone ? '#d9532c' : b; c.fillRect(-p.side * 0.018 - 0.030, 0.014, 0.060, 0.0032); }); if (p.fly) line(c, p.fly, sw, st, { dash, a: 0.8 });
       } else p.frame(0.875, () => { c.fillStyle = dark(a, 0.35); c.fillRect(-0.045, -0.002, 0.095, 0.004); c.fillStyle = st; c.globalAlpha = 0.7; c.fillRect(-0.045, 0.0035, 0.095, 0.0012); });
-      hem(c, p, 0.010, 0.030, tone ? dark(a, 0.18) : b, { a: tone ? 0.6 : 0.95 }); hem(c, p, 0.027, 0.0012, st, { dash }); hem(c, p, 0.024, 0.0012, st, { dash });
+      poly(c, [...wide(rise(p, -0.012), m * 0.02), ...wide(rise(p, 0.026), m * 0.02).reverse()], tone ? dark(a, 0.11) : b); hem(c, p, 0.0265, 0.002, dark(a, 0.35), { a: 0.7 }); hem(c, p, 0.0235, 0.0012, tone ? st : dark(b, 0.3), { dash }); hem(c, p, 0.0295, 0.0012, st, { dash });
     });
     c.fillStyle = b; c.fillRect(0, H * 0.978, W, H * 0.022);
   },

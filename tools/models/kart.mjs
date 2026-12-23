@@ -1,5 +1,5 @@
 // Dükkân kartlarının resimleri: katalogdaki ürünlerin gerçek modellerinden (assets/models) çekilir.
-//   node tools/models/kart.mjs [--only kimlik,kimlik] [--out .preview/kart.webp]   (--only: yazmadan yalnız önizleme)
+//   node tools/models/kart.mjs [--only kimlik,kimlik] [--kat 4] [--out .preview/kart.webp]   (--only: yazmadan yalnız önizleme, --kat: önizleme kaç kat büyük)
 // Bisiklet bölümü enine (SIZE.bisiklet), giyilenler kare çekilir: uzun parçalar (forma, göğüslük, pantolon) kartı doldurur.
 // Çıktı: assets/kart/<bölüm>.webp + src/ui/kartlar.js. Katalog, model ya da boya değişince yeniden çalıştır.
 import { build } from 'esbuild';
@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { ITEMS, SLOTS } from '../../src/data/catalog.js';
 import { LOADERS } from '../build.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'), a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
-const SIZE = { bisiklet: { w: 208, h: 156 }, koruma: { w: 184, h: 184 }, kiyafet: { w: 184, h: 184 } }, COLS = 8, Q = 0.84, JOBS = 4, only = opt('only', null)?.split(','), GROUPS = [...new Set(SLOTS.map(s => s.group))], shown = i => i.style !== 'none' || i.slot === 'helmet', groupOf = i => SLOTS.find(s => s.id === i.slot).group;
+const only = opt('only', null)?.split(','), kat = only ? +opt('kat', 1) : 1, SIZE = { bisiklet: { w: 208 * kat, h: 156 * kat }, koruma: { w: 184 * kat, h: 184 * kat }, kiyafet: { w: 184 * kat, h: 184 * kat } }, COLS = 8, Q = 0.84, JOBS = 4, GROUPS = [...new Set(SLOTS.map(s => s.group))], shown = i => i.style !== 'none' || i.slot === 'helmet', groupOf = i => SLOTS.find(s => s.id === i.slot).group;
 const all = ITEMS.filter(i => shown(i) && (!only || only.includes(i.id) || only.includes(i.slot))), dir = mkdtempSync(join(tmpdir(), 'kart-'));
 const r = await build({ stdin: { contents: `import * as K from ${JSON.stringify(resolve('tools/models/kart-scene.js'))}; window.K = K;`, resolveDir: resolve('.'), loader: 'js' }, bundle: true, format: 'esm', write: false, logLevel: 'error', loader: LOADERS });
 writeFileSync(join(dir, 'b.js'), r.outputFiles[0].text); writeFileSync(join(dir, 'p.html'), '<!DOCTYPE html><meta charset=utf8><body><script type=module src=b.js></script>');
