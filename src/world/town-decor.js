@@ -77,7 +77,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     for (let x = -52; x < 112; x += 8) if (![[6, 12], [42, 50]].some(([a, b]) => x > a - 1 && x < b + 1) && Math.abs(x - 36) > 2 && Math.abs(x + 36) > 2) kit.bollard({ x, y: 2.6, z: QUAY - 0.9 });
     // İskele, duba ve aralarındaki kalas
     deck(8, 179.5, 5, 7, 2.6); for (const [px, pz] of [[5.7, 178], [10.3, 178], [5.7, 182.7], [10.3, 182.7]]) pile(px, pz, 3.3);
-    deck(9, 192.6, 5, 12, 1.9, 0.5); for (const [px, pz] of [[6.3, 189], [11.7, 189], [6.3, 196], [11.7, 196]]) pile(px, pz, 3); gangway(6.9, 183, 187, 2.6, 1.9, 0.8 * 1.6);
+    deck(9, 192.6, 5, 12, 1.9, 0.5); for (const [px, pz] of [[6.3, 189], [11.7, 189], [6.3, 196], [11.7, 196]]) pile(px, pz, 3); gangway(7.2, 183, 187, 2.6, 1.9, 1.7);
     for (const z of [187, 191.5, 198]) for (const e of [1, -1]) batch.box({ x: 9 + e * 2.4, z, w: 0.5, d: 1.2, y0: 0.9, y1: 1.4, mat: 'paint', color: '#1747a6' });
     barge(46, 188.4);
     // Mendirek feneri: beyaz gövde, kırmızı kuşak, camlı fener odası

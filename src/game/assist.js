@@ -91,7 +91,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     const n = nearest(s); sure = toLip(P.speed); far = P.pos.y < 3.4 && (P.mat === 'sand' || P.mat === 'grass') ? 2 : AHEAD; opt.maxHop = L.hop; opt.deep = ring && ring.r < 24 ? 1.6 : P.hard * 0.72; look(ARCS[n], far, arcs[n], opt); turn = (turn + 1) % N; if (turn === n) turn = (turn + 1) % N; look(ARCS[turn], far, arcs[turn], opt); scan();
     const f = (s + 1) * (N - 1) / 2, i = Math.min(N - 2, f | 0), now = Math.max(danger(arcs[n]) * 0.8, lerp(danger(arcs[i]), danger(arcs[i + 1]), f - i)); let goal = 0;
     if (now > 0.05) {
-      const tilt = clamp(freer() / 9, -1, 1) * 0.16; let best = 1e9, b = n; for (let k = 0; k < N; k++) { const j = (ARCS[k] - s) ** 2 * 0.85 + danger(arcs[k]) - tilt * ARCS[k] - (Math.sign(ARCS[k]) === side ? 0.12 : 0) - (Math.sign(ARCS[k]) === Math.sign(p) ? Math.abs(p) * 0.25 : 0); if (j < best) { best = j; b = k; } }
+      const tilt = clamp(freer() / 9, -1, 1) * 0.16, stay = arcs[n].kind === WATER ? 0.7 : 0.12; let best = 1e9, b = n; for (let k = 0; k < N; k++) { const j = (ARCS[k] - s) ** 2 * 0.85 + danger(arcs[k]) - tilt * ARCS[k] - (Math.sign(ARCS[k]) === side ? stay : 0) - (Math.sign(ARCS[k]) === Math.sign(p) ? Math.abs(p) * 0.25 : 0); if (j < best) { best = j; b = k; } }
       const gain = now - danger(arcs[b]); goal = (ARCS[b] - s) * smooth(0.03, 0.45, gain); side = Math.sign(ARCS[b]); firm = Math.abs(p) > 0.7 && p * goal < 0 ? firm + dt : 0; const hard = arcs[n].kind === WALL && arcs[n].t < 0.7 || arcs[n].kind === WATER; goal *= L.avoid * (firm > 0.45 && !hard ? 0.45 : 1); // ısrar edeni bırakır, duvara sürtene kadar
     } else { side = 0; firm = 0; }
     fix = damp(fix, goal, Math.abs(goal) > Math.abs(fix) ? 13 : 7, dt); return clamp(s + fix, -1, 1);
@@ -104,6 +104,10 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
       const x = P.pos.x + sx * (HB + 0.25 + d) - q.x, z = P.pos.z + sz * (HB + 0.25 + d) - q.z, inn = q.kind === 3 ? x * x + z * z < (q.r + 0.12) ** 2 : Math.abs(x * q.c - z * q.s) < q.hw + 0.12 && Math.abs(x * q.s + z * q.c) < q.hd;
       if (inn) { if (a < 0) a = d; b = d; } else if (a >= 0) break; } o.a = a; o.b = b; return a >= 0;
   }
+  /** Atlanacak engelin ardı deniz mi? Rıhtımın ve iskelenin kenar kalasları bisikleti durdurmak içindir. */
+  function overSea(len) {
+    if (P.pos.y > 5) return false; const sx = Math.sin(P.yaw), sz = Math.cos(P.yaw); for (let d = o.b + HB + 0.4, e = Math.max(d, len) + 1.2; d < e; d += 0.4) if (ground.height(P.pos.x + sx * d, P.pos.z + sz * d, P.pos.y + 1, g) < 0.1) return true; return false;
+  }
   function hops(input, v, s, dt) {
     sinceHop += dt; solidT -= dt; if (P.charge > 0 || input.jump || sinceHop < 0.45) return; const C = lines.cur;
     // Transferin dudağı: oyuncu bir şey yapmadıysa boyu yetecek kadar kaldırır
@@ -114,7 +118,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     const a = arcs[nearest(s)]; if (a.hop > 0 && a.solid) { solid = a.solid; solidT = 0.25; } if (!solid || solidT <= 0 || v < 0.9 || input.brake > 0.3) return;
     if (!span(solid)) return; const H = solid.y1 - P.pos.y; if (H < 0.14 || H > L.hop + 0.05) return;
     const thick = o.b - o.a, wide = thick > 1.3 ? 0 : thick, half = (1.2 + wide) / 2 / Math.max(v, 2.4), v0 = clamp(Math.sqrt(2 * G * (H + (wide ? 0.06 : -0.08) + 0.5 * G * half * half)), 2.2, 5.3);
-    if (o.a / v + half * 0.9 < v0 / G || o.a < 0.12) { out.hop = v0; sinceHop = 0; solidT = 0; }
+    if ((o.a / v + half * 0.9 < v0 / G || o.a < 0.12) && !overSea(v * 2 * v0 / G)) { out.hop = v0; sinceHop = 0; solidT = 0; }
   }
 
   /** Yerde ya da geç basılan Hareket: kendiliğinden zıplar, hareket o uçuşta yapılır. Atlayışın dudağına yakınsa zaten uçacaktır; suya doğru zıplamaz. */
@@ -139,8 +143,8 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     }
     if (bend > 0.4) goal = Math.min(goal, lerp(cruise, 4.5, smooth(0.4, 1.4, bend)));
     shore = false; haste = 0; if (L.ease) {
-      if (L.push && !(C && lines.w > 0.3)) { let wets = 0; for (const q of arcs) if (q.kind === WATER && q.t < 1.2) wets++; if (wets > 3) goal = Math.min(goal, 3.6); } // dar iskelede ağır gider
-      goal *= 1 - 0.4 * L.ease * smooth(0.6, 1, Math.abs(input.steer)); const a = arcs[nearest(s)]; if (a.kind === WATER && a.t < sure - 0.06 && L.push && !(P.charge > 0)) { const d = a.t * Math.max(v, 1.6) - 1.1; shore = d < 0.8; haste = v * v / 2 / Math.max(d, 0.15); goal = Math.min(goal, d > 0 ? Math.sqrt(1.3 * clamp(P.stop, 1, 5.5) * d) : 0); out.push = 0; } // rıhtımın ucunda durur; zıplamaya basan atlayabilir
+      if (L.push && !(C && lines.w > 0.3)) { let wets = 0; for (const q of arcs) if (q.kind === WATER && q.t < 1.2) wets++; if (wets > 3) goal = Math.min(goal, wets > 4 ? 2.2 : 3.6); } // dar iskelede ağır gider, dubada yürüyüş hızıyla döner
+      goal *= 1 - 0.4 * L.ease * smooth(0.6, 1, Math.abs(input.steer)); const a = arcs[nearest(s)]; if (a.kind === WATER && a.t < sure - 0.06 && L.push && !(P.charge > 0)) { const d = a.t * Math.max(v, 1.6) - 0.6; shore = d < 0.8; haste = v * v / 2 / Math.max(d, 0.15); goal = Math.min(goal, d > 0 ? Math.sqrt(1.3 * clamp(P.stop, 1, 5.5) * d) : 0); out.push = 0; } // rıhtımın ucunda durur; zıplamaya basan atlayabilir
       else if (a.kind !== CLEAR && a.sev > 0.35 && !out.push) goal = Math.min(goal, lerp(goal, Math.max(2.6, v * a.t / 1.05), L.ease));
     }
     return goal;

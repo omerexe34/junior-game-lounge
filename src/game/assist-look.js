@@ -5,13 +5,13 @@ import { BOUNDS } from '../world/layout.js';
  * İleri bakış: bisiklet bu hızla ve verilen direksiyonla sürülürse önümüzdeki T saniyede ne olur?
  * Tek noktalı ucuz benzetim: yerde zemini izler, zemin kaçınca uçar, alçak engelin üstünden zıplanabileceğini varsayar.
  */
-const G = 12, R = 0.42, FOOT = 0.36, HEAD = 1.5, RIM = 7.5; // RIM: dünyanın kenarındaki görünmez sınır (fizikte 6 m)
+const G = 12, R = 0.42, FOOT = 0.36, HEAD = 1.5, RIM = 7.5, NOSE = 0.8, QUAY = 5; // RIM: dünyanın kenarındaki görünmez sınır (fizikte 6 m), NOSE: suya önce ön teker varır, QUAY: rıhtımların kotu (m)
 export const CLEAR = 0, WALL = 1, DROP = 2, WATER = 3;
 /** Deniz mi? Kumsalın dik ve ıslak son şeridi de sayılır: frenin tutmadığı yer orasıdır. Sudan karaya çıkarken (zemin yükselirken) sayılmaz. y: önceki adımın kotu. */
 export const sea = (h, y, g) => h < y + 0.02 && (h < 0.1 || h < 1.05 && (g.mat === 'sand' || g.mat === 'grass'));
 
 export function createLook({ ground, player: P }) {
-  const g = {}, c = {};
+  const g = {}, c = {}, tip = {};
   /** Araç ve yayalar da engeldir (varsa). */
   function blocked(x, z, r, lo, hi) { ground.collide(x, z, r, lo, hi, c); if (c.hit || !P.obstacles) return c.hit; P.obstacles.collide(x, z, r, lo, hi, c); if (c.hit) c.solid = null; return c.hit; }
 
@@ -24,11 +24,11 @@ export function createLook({ ground, player: P }) {
     let x = P.pos.x, y = P.pos.y, z = P.pos.z, yaw = P.yaw, s = P.steer, vy = 0, slope = 9, air = false, top = y, t = 0, fell = 0, hopSev = 0, brink = -9;
     out.t = T; out.kind = CLEAR; out.sev = 0; out.hop = 0; out.solid = null; out.top = 0; out.side = 0;
     const stop = (at, kind, sev) => { out.t = out.hop ? Math.min(out.hop, at) : at; out.kind = kind; out.sev = out.hop ? Math.max(hopSev, sev) : sev; out.hop = 0; return out; };
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n || air && out.hop && i < n + 9; i++) { // atlanan engelin ardı su mu: yere değene dek bakılır
       t += dt; if (!air) { s += (steer - s) * k; yaw += s * w * dt; }
       const dx = Math.sin(yaw), dz = Math.cos(yaw); x += dx * ds; z += dz * ds;
       const rim = (x < BOUNDS.x0 + RIM ? -dx : x > BOUNDS.x1 - RIM ? dx : 0) + (z < BOUNDS.z0 + RIM ? -dz : z > BOUNDS.z1 - RIM ? dz : 0); if (rim > 0.15) return stop(t, WALL, Math.min(1, rim));
-      const fly = y + vy * dt - 0.5 * G * dt * dt, h = ground.height(x, z, y + (air ? 0.3 : 0.44), g), feet = Math.max(h, fly); if (air ? h < 0.1 : sea(h, y, g)) return stop(t - brink < 0.9 ? brink : t, WATER, 1); // kenardan sonra yalnız dar bir kaya ya da tekne varsa sınır, kenarın kendisidir
+      const fly = y + vy * dt - 0.5 * G * dt * dt, h = ground.height(x, z, y + (air ? 0.3 : 0.44), g), feet = Math.max(h, fly); if (air ? h < 0.1 : sea(h, y, g) || y < QUAY && sea(ground.height(x + dx * NOSE, z + dz * NOSE, y + 0.44, tip), y, tip)) return stop(t - brink < 0.9 ? brink : t, WATER, 1); // kenardan sonra yalnız dar bir kaya ya da tekne varsa sınır, kenarın kendisidir
       if (blocked(x, z, R, feet + FOOT, feet + HEAD)) {
         const into = -(dx * c.nx + dz * c.nz), q = c.solid, low = q ? q.y1 - feet : 9;
         if (into < 0.22) { x = c.x; z = c.z; out.side += dt; } // sıyırma: duvar boyunca kayar

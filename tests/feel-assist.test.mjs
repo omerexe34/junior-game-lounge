@@ -127,6 +127,19 @@ test('kolay: kumsalda bırakılan bisiklet denize girmez; rıhtımdan uçan, yü
     assert.ok(g.count.splash, 'denize uçmadı'); assert.ok(P.pos.y > 1 && ahead(3) > 1 && ahead(6) > 1, `${x}: yüzü denize dönük`); assert.ok(P.speed < 4.5, 'hızlı döndü ' + P.speed); run(g, 10); assert.equal(g.count.splash, 1, 'yeniden denize girdi');
   }
 });
+test('kolay: deniz üstündeki atlayışlar dokunmadan geçilir, rampanın ucunda bisiklet suya girmiş sayılmaz', () => {
+  for (const id of ['iskele', 'mavna']) for (const off of [-0.8, 0, 0.8]) {
+    const t = T(id), f = t.from, s = Math.sin(f.yaw), c = Math.cos(f.yaw), g = createGame(W, {}), P = g.P; let y = f.y, most = 0; for (let d = 0; d <= 12; d += 0.25) y = ground.height(f.x - s * d, f.z - c * d, y + 0.35);
+    g.ph.place(f.x - s * 12 + c * off, y, f.z - c * 12 - s * off, f.yaw, 6); for (let k = 0; k < 360 && !g.count.transfer && !g.count.splash; k++) { g.frame({}); if (P.airborne && !most) most = P.speed; }
+    assert.ok(g.count.transfer && !g.count.splash, `${id} ${off}: denize düştü`); assert.ok(most > t.minSpeed * 0.85, `${id}: rampadan ${most.toFixed(1)} m/sn ile çıktı`);
+  }
+});
+test('kolay: dubada ve mavnada dokunmayan sürücü suya düşmeden döner, oklar kalastan karaya çıkarır', () => {
+  const R = rng(5); let wet = 0, home = 0; for (const [x0, x1, z0, z1] of [[7.6, 10.4, 189, 196], [44, 46, 183, 194]]) for (let k = 0; k < 12; k++) {
+    const g = createGame(W, {}), x = R.range(x0, x1), z = R.range(z0, z1); g.ph.place(x, ground.height(x, z, 3), z, k * 0.52, 2); run(g, 20); if (g.count.splash) wet++; // kenar kalaslarının üstünden kendiliğinden zıplamaz
+  } assert.ok(wet <= 4, `24 sürücüden ${wet} tanesi denizde`);
+  for (const [x, z] of [[9, 191], [45, 190]]) for (let k = 0; k < 4; k++) if (lab.errand('kolay', { x, y: 1.9, z }, { ...world.shuttleStops.find(s => s.id === 'liman') }, k, { limit: 60 }) < 60) home++; assert.ok(home >= 7, `8 sürücüden ${home} tanesi karaya çıktı`);
+});
 test('uzun rastgele sürüş: NaN yok, bir yere sıkışıp kalmaz', () => { // createGame her karede sayıları denetler
   const g = createGame(W, {}), R = rng(77), s = world.spawn, P = g.P; g.ph.place(s.x, s.y, s.z, s.yaw); let i = {}, n = 0, ax = P.pos.x, az = P.pos.z, pen = 0, worst = 0;
   run(g, 720, () => {

@@ -13,6 +13,7 @@ const BEHIND = 8; // m: geri dönmek, öndeki yola göre bu kadar (iki katı) uz
 const OPEN = { x0: -200, x1: 128, z0: -128, z1: 196, step: 15, clear: 12 };
 // Zemin çarpanı: yol ve patika varken çimenden götürmez
 const MAT = { grass: 1.9, gravel: 1.4, sand: 1.9, rock: 1.7, dirt: 1.3 };
+const PLANK = [[9, 1.9, 196.5], [8.6, 1.9, 190.5], [7.2, 1.9, 187.6], [7.2, 2.6, 182.4], [8, 2.6, 177.5]].map(([x, y, z]) => ({ x, y, z })); // dubadan iskeleye dönen kalas
 const CLIMB = 5, STAIR_UP = 9, SHUTTLE = 160, RIDE_UP = 18, LEAP = 40, SIDEWAYS = 14, FAR = 1e9;
 
 export function createNet({ ground, world }) {
@@ -52,7 +53,7 @@ export function createNet({ ground, world }) {
   }
   if (lines.length) {
     for (const L of lines) if (L.kind === 'transfer') leap(L); else if (L.len >= 8) track(L);
-    for (const r of ROADS) street(r.pts, true); for (const w of world.walkPaths || []) street(w.points || w, false);
+    for (const r of ROADS) street(r.pts, true); street(PLANK, false); for (const w of world.walkPaths || []) street(w.points || w, false);
     const stops = (world.shuttleStops || []).map(s => { g++; return node(s.x, s.y, s.z); });
     // Servis yalnız yukarı çıkarır: aşağısı zaten sürülür
     stops.forEach((a, i) => { N[a].stop = world.shuttleStops[i]; for (const b of stops) if (N[b].y - N[a].y > RIDE_UP) link(a, b, SHUTTLE, FAR, 'servis'); });
