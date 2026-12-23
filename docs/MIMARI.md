@@ -85,7 +85,7 @@ Bütün parçalar hem çizer hem çarpışma ekler. `y` taban yüksekliği. Dön
 `{ data, buy(id)→{ok,reason}, equip(id), owned(id), money(n,why), xp(n), setting(k,v), save(), reset(), adopt(kayıt) }`. `data = {v,money,xp,level,owned:[],loadout,done:{},best:{},found:[],stats:{},settings:{quality,sound,music,sens,invert,cam,hour}}`. localStorage erişimi try/catch içinde; yoksa bellekte çalışır.
 
 ## `game/missions.js`: `createMissions({scene,world,ground,store,bus})`
-`{ list, active, update(dt,player), start(id), abort(), hud()→objective|null, blips()→[{x,z,type,label}], prompt(player)→{text,run()}|null }`. Dünya içi işaretler (ışık sütunu yerine yer boyası ve hedefte açılan bez), yarış, transfer listesi, puan bölgesi, simit teslimatı, altın simit toplama, başlangıç öğretici zinciri.
+`{ list, active, update(dt,player), start(id), abort(), hud()→objective|null, blips()→[{x,z,type,label}], prompt(player)→{text,run()}|null }`. Dünya içi işaretler (kapı, ışık sütunu yerine boyalı bayrak/tak), yarış, transfer listesi, puan bölgesi, simit teslimatı, altın simit toplama, başlangıç öğretici zinciri.
 `objective = {title, sub, time, progress:0..1, x, y, z}`.
 
 ## `ui/ui.js`: `createUI({root, store, bus, input, actions, missions, world, map})`

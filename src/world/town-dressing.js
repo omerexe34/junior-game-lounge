@@ -120,7 +120,7 @@ export function dress({ batch, ground, kit }, { put, near, take }, houses) {
     STAIRS.forEach((s, n) => {
       if (s.yaw) return; const color = CICEK[n % CICEK.length];
       for (const e of [1, -1]) {
-        const at = k => s.x + e * (s.w / 2 + 1.25 + k * 0.6), wall = x => { const h = y(x, s.z - 0.16, s.y + 1.3) - s.y; return h > 0.4 && h < 1.2 ? h : 0; }; let m = 0; while (m < (kit.lite ? 5 : 6) && wall(at(m)) && !near(at(m), s.z - 0.5, 0.25)) m++;
+        const at = k => s.x + e * (s.w / 2 + 1.25 + k * 0.6), wall = x => { const h = y(x, s.z - 0.16, s.y + 1.3) - s.y; return h > 0.4 && h < 1.2 ? h : 0; }; let m = 0; while (m < (kit.lite ? 4 : 6) && wall(at(m)) && !near(at(m), s.z - 0.5, 0.25)) m++;
         if (m > 2) kit.bougainvillea({ x: (at(0) + at(m - 1)) / 2, y: s.y, z: s.z - 0.36, yaw: PI, w: (m - 1) * 0.6 + 0.8, h: wall(at(0)) + 0.3, color, seed: n * 2 + (e > 0) });
       }
     });
@@ -181,9 +181,9 @@ export function dress({ batch, ground, kit }, { put, near, take }, houses) {
       }
     }
   }
-  /** Kordon'da lambadan lambaya flama; hatların geldiği aralık boş kalır. */
+  /** Kordon'da lambadan lambaya flama; hatların geldiği aralık ve liman merdiveninin denize bakan önü boş kalır. */
   function quay() {
-    const z = 166.6, g = LEVEL[0]; for (let x = -46; x < 98; x += 16) { let open = near(x, z, 0) && near(x + 16, z, 0); for (let a = x; a <= x + 16; a++) if (onOther(-1, a, z, 1.5)) open = false; if (open) kit.bunting({ from: [x, g + 3.5, z], to: [x + 16, g + 3.5, z], sag: 0.3, light: true }); }
+    const z = 166.6, g = LEVEL[0]; for (let x = -46; x < 98; x += 16) { let open = near(x, z, 0) && near(x + 16, z, 0); for (let a = x; a <= x + 16; a++) if (onOther(-1, a, z, 1.5) || Math.abs(a) < 5) open = false; if (open) kit.bunting({ from: [x, g + 3.5, z], to: [x + 16, g + 3.5, z], sag: 0.3, light: true }); }
   }
   /** Hattan görünen ev köşelerine tırmanan begonvil: kapıya ve vitrine uzak, komşusundan en az 18 m ötede. */
   function climbers() {
