@@ -29,7 +29,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     mode: 'ride', pos: new Vector3(), vel: new Vector3(), quat: new Quaternion(), yaw: 0, pitch: 0, lean: 0, speed: 0,
     grounded: true, airTime: 0, height: 0, mat: 'asphalt', onStairs: false, overStairs: false, brake: 0, pedaling: false, steer: 0, crouch: 0, charge: 0,
     trick: null, spin: 0, flip: 0, compF: 0.25, compR: 0.25, wheelF: 0, wheelR: 0, crank: 0, barspin: 0, whip: 0, table: 0,
-    skid: 0, manual: 0, impact: 0, landing: null, crashT: 0, ahead: { yaw: 0, w: 0 }, from: new Vector3(), fromYaw: 0, takeoffVel: new Vector3(), walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 },
+    skid: 0, manual: 0, impact: 0, landing: null, crashT: 0, fling: new Vector3(), ahead: { yaw: 0, w: 0 }, from: new Vector3(), fromYaw: 0, takeoffVel: new Vector3(), walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 },
     bikePos: new Vector3(), bikeYaw: 0, bikePitch: 0, stopT: 0, turn: 0, wobble: 0, rub: 0, airborne: false, stuck: false,
     turnMax: 2.9, hard: 9, vmax: 8, stop: 5, // o anki en yüksek dönüş hızı (rad/s), kaza yaptıran iniş hızı, düz yol hızı (m/s), tam frenle yavaşlama (m/s²; yokuş aşağı ve kumda azalır)
     stair: { k: 0, n: 0, drop: 0, step: 0, rate: 0, t: 0, on: false }, // merdiven inişi: k 0..1 yumuşak varlık, n inilen basamak, drop inilen yükseklik, step ön tekerin basamak sayacı (kesirli), rate basamak/sn
@@ -55,11 +55,14 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     P.from.copy(P.pos); topY = P.pos.y; setQuat();
   }
 
-  function crash(reason, impact) {
+  /** over: takılınan alçak engelin geri verdiği hız (m/s); sürücü onu geri almaz, engelin üstünden aşar. Arkası uçurumsa aşmaz. */
+  function crash(reason, impact, over = 0) {
     if (P.mode !== 'ride') return;
     P.mode = 'crash'; P.crashT = 0; P.trick = null; P.charge = 0; P.grounded = false; airborne = false; P.airTime = 0; P.barspin = P.whip = 0;
-    P.crashSpin = { pitch: noseRate * 0.6 - clamp(P.speed * 0.25, 0, 3), roll: (P.lean >= 0 ? 1 : -1) * 2.4, yaw: spinRate * 0.4 };
-    P.airborne = false; P.stuck = false; bus.emit('crash', { pos: P.pos.clone(), impact, reason }); P.vel.x *= 0.72; P.vel.z *= 0.72; // sürücü ileri savrulur, bisiklet geride kalır
+    P.crashSpin = { pitch: noseRate * 0.6 - clamp(P.speed * 0.25, 0, 3), roll: (P.lean >= 0 ? 1 : -1) * 2.4, yaw: spinRate * 0.4, over: over > 0 && ground.height(P.pos.x - col.nx * 2.2, P.pos.z - col.nz * 2.2, P.pos.y + 1) > P.pos.y - 1.2 }; if (!P.crashSpin.over) over = 0;
+    // Sürücü hızını korur, gidonun üstünden savrulur; bisiklet arkasını kaldırıp yarı hızla yana devrilir: ayrı yerlere düşerler
+    const hs = Math.hypot(P.vel.x, P.vel.z), k = smooth(2, 7, hs), side = Math.sign(P.crashSpin.roll) * 1.6 * k; fwd(); P.fling.set(P.vel.x - (over && col.nx * over) - f.z * side * 0.3, Math.max(P.vel.y, -3) + 1.7 * Math.max(k, sat(over / 6)), P.vel.z - (over && col.nz * over) + f.x * side * 0.3);
+    P.airborne = false; P.stuck = false; bus.emit('crash', { pos: P.pos.clone(), impact, reason }); fwd(); P.vel.set(P.vel.x * 0.55 + f.z * side, P.vel.y + 1.3 * k, P.vel.z * 0.55 - f.x * side);
   }
 
   /** Uçuşun nereye ineceğini kestirir (otomatik denge, kamera ve ses için). */
@@ -302,7 +305,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
         const dx = col.x - (P.pos.x + ox), dz = col.z - (P.pos.z + oz); P.pos.x += dx; P.pos.z += dz;
         const into = -(P.vel.x * col.nx + P.vel.z * col.nz); if (into <= 0) continue;
         const hs = Math.hypot(P.vel.x, P.vel.z), R = P.rules, lim = R.wall + stats().guard * 0.024 + (into < hs * 0.75 ? 1.6 : 0); // yandan sıyırma daha affedicidir
-        if (into > lim) { P.vel.x += col.nx * into * 1.25; P.vel.z += col.nz * into * 1.25; crash(src !== ground ? 'Araca çarptın' : col.solid && col.solid.y1 - base < 0.95 ? 'Engele takıldın' : 'Duvara girdin', into); return; }
+        if (into > lim) { P.vel.x += col.nx * into * 1.25; P.vel.z += col.nz * into * 1.25; const low = src === ground && col.solid && col.solid.y1 - base < 0.95; crash(src !== ground ? 'Araca çarptın' : low ? 'Engele takıldın' : 'Duvara girdin', into, low ? into * 1.25 : 0); return; }
         if (R.slide && k >= 0 && into > 1.4) slide(into, hs, R.slide); else { P.vel.x += col.nx * into * 1.12; P.vel.z += col.nz * into * 1.12; }
         if (into > 1.5) bus.emit('bump', { impact: into, x: P.pos.x + ox - col.nx * r, y: base + 0.6, z: P.pos.z + oz - col.nz * r, nx: col.nx, nz: col.nz, speed: hs }); P.rub = 0.12;
         // sıyırınca duvar boyunca döndür

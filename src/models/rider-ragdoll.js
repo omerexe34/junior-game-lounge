@@ -23,13 +23,14 @@ const scratch = { m: new Matrix4(), q: new Quaternion(), q2: new Quaternion(), q
 /** Sol-sağ çiftinden ve yukarıdan çatkı. */
 function bodyFrame(out, left, right, up) { const t = scratch; t.x.copy(left).sub(right).normalize(); t.y.copy(up).addScaledVector(t.x, -up.dot(t.x)); if (t.y.lengthSq() < 1e-8) t.y.set(0, 1, 0.01); t.y.normalize(); t.z.crossVectors(t.x, t.y); return out.setFromRotationMatrix(t.m.makeBasis(t.x, t.y, t.z)); }
 
+const ROLL = 0.85; // savrulan bedenin toplanmış kaldığı süre (sn)
 const OPEN_HIP = 0.74, OPEN_KNEE = 0.66, KO = 0.07;
 const SOFT = 0.5;
 const MS = INV[S] / INV[E], TWIST = [-1.75, 1.3]; // üst kolun kendi çevresinde dönebildiği açı (rad, bağlama duruşuna göre)
 const MK = INV[H] / INV[K]; // tepki payı: sınırlar bedene dışarıdan itme vermesin
 const sum = (a, b) => a + b, LIMB = Array.from({ length: COUNT }, (_, i) => [W, W + 1, E, E + 1, K, K + 1, A, A + 1, T, T + 1].includes(i));
 export class Ragdoll {
-  /** o: {matrix: araç çerçevesinin dünya matrisi, vel: Vector3 m/s, spin: Vector3 rad/s ya da sayı (öne takla)} */
+  /** o: {matrix: araç çerçevesinin dünya matrisi, vel: Vector3 m/s, spin: Vector3 rad/s ya da sayı (öne takla), vault: ayakların alçak engelden sıyrılma süresi (sn)} */
   constructor(rig, o = {}) {
     this.rig = rig; this.t = 0; this.acc = 0; this.still = 0; this.done = false; this.markT = 0; this.touched = false; this.rest = 0; this.headR = RADIUS[HEAD]; this.turn = this.side = 0; this.flat = [0, 0]; this.palm = [0, 0]; this.tw = [0, 0]; this.bend = [V(), V()]; this.floor = null; this.dt = 0; this.lay = 0; this.mark = Array.from({ length: COUNT }, V); this.p = Array.from({ length: COUNT }, V); this.o = Array.from({ length: COUNT }, V); this.ok = Array.from({ length: COUNT }, V); this.pelvis = V();
     this.g = {}; this.c = {}; this.out = { settled: false, x: 0, y: 0, z: 0 }; this.hit = new Uint8Array(COUNT); this.impact = 0;
@@ -44,6 +45,9 @@ export class Ragdoll {
     this.links = [d(NECK, HEAD, dist(BIND.neck, BIND.skull)), d(S, S + 1, Sh.x * 2), d(H, H + 1, Hp.x * 2)];
     const bend = clamp(P[S].distanceTo(P[H]) / dist(Sh, Hp), 0.86, 1.02);
     for (let s = 0; s < 2; s++) this.links.push(d(S + s, H + s, dist(Sh, Hp) * bend), d(S + s, H + 1 - s, dist(Sh, Hp, -1) * bend), d(NECK, S + s, dist(N, Sh)), d(NECK, H + s, dist(N, Hp) * bend), d(S + s, E + s, L.upper), d(E + s, W + s, L.fore), d(H + s, K + s, L.thigh), d(K + s, A + s, L.shin), d(A + s, T + s, TOE.length()));
+    // Hızla savrulan beden kendini toplar: dizler göğse, topuklar kalçaya, eller yüze. [i, j, başlangıç açıklığı, toplanmış açıklık]
+    this.tuck = []; for (let s = 0; s < 2; s++) for (const [i, j, l] of [[S + s, K + s, 0.42], [H + s, A + s, 0.5], [W + s, HEAD, 0.32]]) { const n = P[i].distanceTo(P[j]); this.tuck.push([i, j, n, Math.min(n, l)]); }
+    this.fling = smooth(2.5, 6, Math.hypot(o.vel?.x || 0, o.vel?.z || 0)); this.tone = this.wall = 0; this.wallN = V(); this.vault = o.vault || 0;
     // Yönelim payları: ham çatkıdan gerçek kemik yönelimine (ilk karede sıçrama olmaz)
     this._frames(); this.offP = this.rawP.clone().invert().multiply(Q[B.pelvis]); this.offC = this.rawC.clone().invert().multiply(Q[B.chest]); this.offH = this.rawH.clone().invert().multiply(Q[B.head]);
     this.offHand = [0, 1].map(s => frameYZ(new Quaternion(), t.a.copy(P[W + s]).sub(P[E + s]), t.b.copy(this.armPole[s]).negate()).invert().multiply(Q[B.hand + s * SIDE_N]));
@@ -88,9 +92,12 @@ export class Ragdoll {
   _sub(ground) {
     const P = this.p, O = this.o, t = scratch, n = this.hit.reduce(sum, 0), late = this.t > 2.6 || (this.t > 1.3 && n > 2) ? clamp(1 - (this.t - 1.3) * 0.075, 0.86, 1) : 1; let max = 0;
     // yere yayıldıkça enerji beden içinde erir: yuvarlanma bir iki dönüşte söner, uzuvlar çırpınmaz
-    const lay = clamp((n - 1) / 4, 0, 1) * clamp((this.t - 0.25) / 0.9, 0, 1), drag = 0.9985 * late * (1 - 0.055 * lay);
+    // toplanmış beden taş gibi yuvarlanır: gevşeyene dek sönüm de yayılma da başlamaz
+    this.tone = this.fling * (1 - smooth(ROLL, ROLL + 0.3, this.t)); const lay = clamp((n - 1) / 4, 0, 1) * clamp((this.t - 0.25) / 0.9, 0, 1) * (1 - this.tone), drag = 0.9985 * late * (1 - 0.055 * lay);
     // temas düzeltmeleri bedeni zıplatamaz: ağırlık merkezinin yukarı hızı ilk temastan sonra sınırlıdır
     let vy = 0; for (let i = 0; i < COUNT; i++) vy += (P[i].y - O[i].y) / COUNT; if (n) this.touched = true; const over = this.touched ? Math.max(0, vy - lerp(1.1, 0.15, clamp((this.t - 0.5) / 0.7, 0, 1)) * STEP) : 0; if (over) for (let i = 0; i < COUNT; i++) O[i].y += over;
+    // duvara çarpan beden de geri fırlamaz: ağırlık merkezi duvardan yavaşça ayrılır
+    if (this.wall > 0) { this.wall -= STEP; let v = 0; for (let i = 0; i < COUNT; i++) v += ((P[i].x - O[i].x) * this.wallN.x + (P[i].z - O[i].z) * this.wallN.z) / COUNT; const back = v - 0.8 * STEP; if (back > 0) for (let i = 0; i < COUNT; i++) O[i].addScaledVector(this.wallN, back); }
     // gevşeme: el ve ayaklar kayar, havada kalan kalça ve omuz çöker (köprü ya da şınav duruşunda donmasın)
     // kalça yere değene dek bacaklar gevşek kalır
     const down = this.hit[H] || this.hit[H + 1]; this.down = down; this.grip = n; this.lay = lay * clamp(((down ? 2 : 2.7) - this.t) / 0.6, 0, 1); const sagG = G * STEP * STEP * (1 + 1.6 * lay);
@@ -113,6 +120,8 @@ export class Ragdoll {
   _solve() {
     const P = this.p, t = scratch; for (let q = 0; q < this.links.length; q++) { const c = this.links[q]; this._pair(c[0], c[1], c[2], 0.95); }
     for (let q = 0; q < RANGE.length; q++) { const c = RANGE[q], n = P[c[0]].distanceTo(P[c[1]]); if (n < c[2]) this._pair(c[0], c[1], c[2], 0.35); else if (n > c[3]) this._pair(c[0], c[1], c[3], 0.6); }
+    // sınır başlangıç açıklığından yavaşça daralır (uzuv sıçramaz) ve sonunda yavaşça bırakılır; çiftler birbirini çektiği için dönüşü bozmaz
+    if (this.tone > 0) for (let q = 0; q < this.tuck.length; q++) { const c = this.tuck[q], l = lerp(c[2], c[3], smooth(0, 0.22, this.t) * this.fling) + (1 - this.tone / this.fling) * 0.5; if (P[c[0]].distanceTo(P[c[1]]) > l) this._pair(c[0], c[1], l, 0.35); }
     // yerde kasılı kalmaz: kalça ve diz yavaşça açılır, gövde yüzükoyun ya da yan uzanır
     const open = this.hit[H] && this.hit[H + 1] ? 0 : clamp((this.t - 0.6) / 0.6, 0, 1) * clamp((this.grip || 0) / 4, 0, 1) * clamp((2.6 - this.t) / 0.4, 0, 1);
     if (open) for (let s = 0; s < 2; s++) { const m = S + s, k = K + s, h = H + s, a = A + s; if (P[m].distanceTo(P[k]) < OPEN_HIP) this._ease(m, k, OPEN_HIP, KO * open); if (P[h].distanceTo(P[a]) < OPEN_KNEE) this._ease(h, a, OPEN_KNEE, KO * open); }
@@ -122,9 +131,10 @@ export class Ragdoll {
     const still = this.touched ? SOFT : 0, add = (i, v, f) => { P[i].addScaledVector(v, f); if (still) this.o[i].addScaledVector(v, f * still); };
     for (let s = 0; s < 2; s++) {
       const h = P[H + s], k = P[K + s], a = P[A + s], th = t.a.copy(k).sub(h), back = th.dot(fr) + 0.14; if (back < 0) { add(K + s, fr, -back * 0.3); add(H + s, fr, back * 0.3 * MK); }
-      this._front(t.n, th.normalize(), up, fr); const ha = t.b.copy(a).sub(h), l2 = ha.lengthSq() || 1, e = t.c.copy(k).sub(h).addScaledVector(ha, -t.c.dot(ha) / l2), bent = e.dot(t.n);
+      // dizin önü kalça-bilek çizgisine diktir (uyluğa değil): yoksa çok bükülü diz "yana kaçmış" sayılır ve düzeltme bedeni havada iter
+      this._front(t.n, th.normalize(), up, fr); const ha = t.b.copy(a).sub(h), l2 = ha.lengthSq() || 1; t.n.addScaledVector(ha, -t.n.dot(ha) / l2).normalize(); const e = t.c.copy(k).sub(h).addScaledVector(ha, -t.c.dot(ha) / l2), bent = e.dot(t.n);
       if (bent < 0.012) { const f = (0.012 - bent) * 0.4; add(K + s, t.n, f); add(H + s, t.n, -f * 0.3); add(A + s, t.n, -f * 0.7); }
-      const side = t.d.copy(e).addScaledVector(t.n, -bent), sl = side.length(); if (sl > 0.03 + Math.max(0, bent) * 1.1) { const f = (sl - 0.03 - Math.max(0, bent) * 1.1) / sl * 0.3; add(K + s, side, -f); add(A + s, side, f * 0.7); }
+      const side = t.d.copy(e).addScaledVector(t.n, -bent), sl = side.length(); if (sl > 0.03 + Math.max(0, bent) * 1.1) { const f = (sl - 0.03 - Math.max(0, bent) * 1.1) / sl * 0.3; add(K + s, side, -f); add(A + s, side, f * 0.7); add(H + s, side, f * 0.27); }
     }
     for (let s = 0; s < 2; s++) this._shoulder(s, add);
     const hd = t.a.copy(P[HEAD]).sub(P[NECK]).dot(t.b.set(0, 0, 1).applyQuaternion(this.rawC)); if (hd < -0.08) { P[HEAD].addScaledVector(t.b, (-0.08 - hd) * 0.5); P[NECK].addScaledVector(t.b, (0.08 + hd) * 0.2); }
@@ -148,8 +158,9 @@ export class Ragdoll {
   /** Uyluk yönüne göre dizin ön tarafı: leğen önünü "aşağı -> uyluk" dönüşüyle taşı. */
   _front(out, thigh, up, fr) { const t = scratch; t.q3.setFromUnitVectors(t.e.copy(up).negate(), thigh); return out.copy(fr).applyQuaternion(t.q3); }
   _collide(i, ground, last) {
-    const p = this.p[i], o = this.o[i], r = i === HEAD ? this.headR : RADIUS[i], t = scratch, ref = Math.max(p.y, o.y) + 0.1; let hit = false;
-    ground.collide(p.x, p.z, r, ref, ref + r, this.c); if (this.c.hit) { const c = this.c, dx = c.x - p.x, dz = c.z - p.z; if (Math.hypot(dx, dz) < 0.6) { p.x = c.x; p.z = c.z; this._respond(p, o, t.n.set(c.nx, 0, c.nz), last, true); hit = true; } }
+    const p = this.p[i], o = this.o[i]; if (i >= A && this.t < this.vault) { p.y += 0.01; o.y += 0.01; if (last) this.hit[i] = 0; return; } // alçak engele takılan: ayaklar kenardan sıyrılır, beden engelin üstünden aşar
+    const r = i === HEAD ? this.headR : RADIUS[i], t = scratch, ref = Math.max(p.y, o.y) + 0.1; let hit = false;
+    ground.collide(p.x, p.z, r, ref, ref + r, this.c); if (this.c.hit) { const c = this.c, dx = c.x - p.x, dz = c.z - p.z; if (Math.hypot(dx, dz) < 0.6) { p.x = c.x; p.z = c.z; this._respond(p, o, t.n.set(c.nx, 0, c.nz), last, true); hit = true; this.wallN.copy(t.n); this.wall = 0.25; } }
     const h = ground.height(p.x, p.z, ref + r * 0.5, this.g); if (p.y - r < h) { ground.normal(p.x, p.z, ref + r * 0.5, t.n, 0.16); if (!(t.n.y > 0.2)) t.n.set(0, 1, 0); const d = Math.min(0.5, h - p.y + r); p.addScaledVector(t.n, d * t.n.y); if (h - p.y + r > 0.02) p.y = h + r - 0.02; this._respond(p, o, t.n, last, LIMB[i]); hit = true; }
     if (last) this.hit[i] = hit ? 1 : 0;
   }

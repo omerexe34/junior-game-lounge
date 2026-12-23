@@ -54,16 +54,17 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
 
   function home() { vf.add(rider.group); rider.group.position.set(0, 0, 0); rider.group.rotation.set(0, 0, 0); }
   function endCrash() { doll = false; if (rider.group.parent !== vf) { rider.stopRagdoll?.(); home(); } A.settled = 0; }
+  /** Sürücü bisikletten ayrılır: hızla (P.fling) gidonun üstünden öne takla atar, yattığı yana hafifçe döner. */
   function startCrash(matrix) {
     vf.updateMatrixWorld(true); rider.group.removeFromParent(); rider.group.position.set(0, 0, 0); rider.group.quaternion.identity(); scene.add(rider.group);
-    doll = true; propF = propR = 0; matrix(m4).elements[13] += rise - SAG; rider.startRagdoll({ matrix: m4, vel: P.vel.clone(), spin: 3, bike });
+    doll = true; propF = propR = 0; matrix(m4).elements[13] += rise - SAG; const v = P.fling.clone(); rider.startRagdoll({ matrix: m4, vel: v, spin: low.set(2.6 + 3.6 * smooth(1.5, 5, Math.hypot(v.x, v.z)), 0, P.lean >= 0 ? -1.1 : 1.1).applyQuaternion(vf.quaternion), vault: P.crashSpin.over ? 0.3 : 0, bike });
   }
   function ragdoll(dt) {
     m4.compose(vf.position, vf.quaternion, one); const r = rider.updateRagdoll(dt, deck, m4); if (!r) return;
     A.settled = r.settled ? A.settled + dt : 0; rag.set(r.x, r.y, r.z);
     if (!(dt > 0) || isDemo()) return;
     ragV.subVectors(rag, ragP).divideScalar(Math.max(dt, 1e-3)); ragP.copy(rag); const y = ground.height(rag.x, rag.z, rag.y + 0.4);
-    if (rag.y - y < 0.5 && ragV.lengthSq() < 900) fx.scrape(low.set(rag.x, y + 0.04, rag.z), ragV, P.mat, byId[worn.helmet].style === 'full', dt);
+    if (rag.y - y < 0.5 && ragV.lengthSq() < 900) fx.scrape(low.set(rag.x - ragV.x * 0.05, y + 0.04, rag.z - ragV.z * 0.05), ragV, P.mat, byId[worn.helmet].style === 'full', dt * 0.45); // seyrek ve bedenin arkasında: toz düşeni örtmesin
   }
 
   /**

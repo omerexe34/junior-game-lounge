@@ -1,9 +1,10 @@
 // Sürücünün beden dili gerçek dünyada, gerçek fizikle: eller elcikte, ayaklar pedalda kalır, beden sıçramaz; merdivende kalça geride, inişte gövde çöker, tekerler takırdar baş sakin durur.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three';
+import { Matrix4, PerspectiveCamera, Quaternion, Scene, Vector3 } from 'three';
 import { createAvatar } from '../src/game/avatar.js';
 import { createCamera } from '../src/game/camera.js';
+import { Ragdoll } from '../src/models/rider-ragdoll.js';
 import { DEFAULT_LOADOUT, ITEMS } from '../src/data/catalog.js';
 import { rng } from '../src/core/math.js';
 import { DT, createGame, novice, roamer } from './feel-bots.mjs';
@@ -66,6 +67,16 @@ test('hareket donuk bir duruş değildir: gövde önce toplanır, açılırken t
   const run = trick => { const L = []; SCENE.hareket = [SCENE.uçuş[0], P => ({ ...SCENE.uçuş[1](P), trick: P.airborne && P.airTime > 0.1 && P.airTime < 0.85 ? trick : null }), 2]; play('hareket', 'marti', 60, ({ P, rig, J }) => { if (P.airborne) L.push({ at: P.airTime, k: P.trick?.k ?? 0, hip: rig.pos[0].y, open: J.W[0].x - J.W[1].x }); }); delete SCENE.hareket; return L; };
   const calm = run(null), show = run('nohander'), at = (L, t, k) => L.find(q => q.at >= t)[k], top = show.findIndex(q => q.k >= 1), early = show.filter(q => q.at > 0.1 && q.at < 0.26), peak = Math.max(...show.slice(top, top + 16).map(q => q.open)), after = at(show, show[top].at + 0.3, 'open'), end = Math.max(...show.filter(q => q.k >= 1).slice(-8).map(q => q.open));
   assert.ok(early.some(q => q.hip < at(calm, q.at, 'hip') - 0.02), 'toplanmıyor'); assert.ok(peak > 1.1 && peak > after + 0.01, `taşma ${peak.toFixed(3)} sonra ${after.toFixed(3)}`); assert.ok(end > after + 0.005, `tutarken ${after.toFixed(3)} → ${end.toFixed(3)}`);
+});
+test('kaza: sürücü gidonun üstünden takla atar, kayar, bisikletten ayrı düşer; toplanan gövde havada kendiliğinden hızlanmaz', () => {
+  const one = new Vector3(1, 1, 1), ride = (place, sec, input) => { const g = createGame(W, { level: 'kolay', auto: false }), P = g.P, A = createAvatar({ scene: new Scene(), ground: W.ground, quality: { level: 'low' }, player: P, loadout: DEFAULT_LOADOUT, cam: { yaw: 0 }, fx: { scrape() {} }, isDemo: () => false }); g.bus.on('crash', () => A.startCrash(m => m.compose(A.vf.position, A.vf.quaternion, one))); g.ph.place(...place); for (let t = 0; t < sec; t += DT) { g.frame(input); A.pose(DT); } return { g, P, A, J: A.rider.rig.J }; };
+  for (const [place, wait, slide] of [[[10, 35.1, -12, 1.57, 8], 0.5, 4], [[10, 35.1, -12, 1.57, 5], 0.5, 1.8], [[14, 28.6, 22, 0, 8], 1.4, 5]]) for (const dt of [1 / 60, 1 / 30]) {
+    const { g, P, A, J } = ride(place, wait, {}), from = P.pos.clone(), sn = Math.sin(P.yaw), cs = Math.cos(P.yaw), id = `${place[4]} m/sn, ${place[2] > 0 ? 'merdiven' : 'düz'}, ${Math.round(1 / dt)} kare`; let last = null, roll = 0, turned = 0, apart = 0, t = 0; g.ph.crash('deneme', 8);
+    for (; t < 3 && !A.settled; t += dt) { g.ph.step(dt, { steer: 0 }, P.yaw); A.pose(dt); const up = v.copy(J.S[0]).add(J.S[1]).sub(J.H[0]).sub(J.H[1]), a = Math.atan2(up.x * sn + up.z * cs, up.y); if (last !== null) roll += Math.atan2(Math.sin(a - last), Math.cos(a - last)); last = a; if (t < 0.9) { turned = Math.max(turned, roll); apart = J.H[0].distanceTo(P.pos); } assert.ok(J.H[0].y > W.ground.height(J.H[0].x, J.H[0].z, J.H[0].y + 0.6) - 0.02, `${id}: yerin altında`); }
+    assert.ok(turned > 2.6, `${id}: ${(turned * 57.3).toFixed(0)}° döndü`); assert.ok(apart > 1, `${id}: bisiklet ${apart.toFixed(1)} m`); assert.ok(t < 2.7, `${id}: durmadı`); const d = Math.hypot(J.H[0].x - from.x, J.H[0].z - from.z); assert.ok(d > slide && d < slide * 3, `${id}: ${d.toFixed(1)} m kaydı`);
+  }
+  const air = { height: () => -99, normal: (x, z, y, n) => n.set(0, 1, 0), collide: (x, z, r, a, b, c) => { c.hit = false; } }, mid = d => d.p.reduce((s, p) => s + p.z, 0) / d.p.length;
+  for (let sec = 0.3; sec < 1.3; sec += 0.09) { const { A } = ride([10, 35.1, -12, 1.57, 8], sec, { pedal: true }), d = new Ragdoll(A.rider.rig, { matrix: new Matrix4(), vel: new Vector3(0, 1.7, 8), spin: new Vector3(6, 0, -1) }), z = mid(d); for (let t = 0; t < 0.4; t += DT) d.step(DT, air); assert.ok(Math.abs(mid(d) - z - 2.9) < 0.35, `pedal ${sec.toFixed(2)} sn: ${(mid(d) - z).toFixed(2)} m gitti`); }
 });
 test('kamera kalkışta, inişte ve merdivende kesilmez: karede eğim en çok bir buçuk derece, sürücüye göre yükseklik en çok 20 cm değişir', () => {
   const dir = new Vector3(), camera = new PerspectiveCamera(58, 844 / 390, 0.1, 100), k = DT * 60; let lands = 0, n = 0;
