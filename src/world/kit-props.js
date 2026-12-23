@@ -8,7 +8,7 @@ import { PARK, parkBike } from './park-bikes.js';
  * { build(S, far), far: uzak sürüm var mı, far2: çok uzak sürüm de var mı (build(S, 2)), keep: türetilmiş sade sürüm kullanılmaz (bayrağın ay yıldızı silinmesin), trim: far2'den sonra da türetilir, once: ilk sadeleşme düşük ayarda öne çekilmez (iri, yakından görülen eşya), d: görünürlük mesafesi, lod: yakın->uzak geçişi, shadow, front: duvara takılı, arkadan çizilmez (swarm.js) }
  */
 const WOOD = '#a5784c', DWOOD = '#7a5537', IRON = '#23292b', GREEN = '#24453a', TERRA = '#b9623d';
-const FLOWERS = (S, r, n, x, y, z, rx, ry, rz) => { S.at(); for (let i = 0; i < n; i++) { const a = r() * 6.283, q = Math.sqrt(r()), px = x + Math.cos(a) * q * rx, pz = z + Math.sin(a) * q * rz, py = y + ry * Math.sqrt(Math.max(0, 1 - q * q)) + r.range(-0.02, 0.03); S.brush('#ffffff', { tint: 1, gloss: 0.2, sway: 0.01 }); for (const t of [0, 1.05]) S.leaf(px, py, pz, Math.cos(a) * q, 0.9, Math.sin(a) * q, 0.045, 0.045, t + i, r.range(0.85, 1.1)); } };
+const FLOWERS = (S, r, n, x, y, z, rx, ry, rz) => { S.at(); for (let i = 0; i < n; i++) { const a = r() * 6.283, q = Math.sqrt(r()), px = x + Math.cos(a) * q * rx, pz = z + Math.sin(a) * q * rz, py = y + ry * Math.sqrt(Math.max(0, 1 - q * q)) + r.range(-0.02, 0.03); S.brush('#ffffff', { tint: 1, gloss: 0.2, sway: 0.01 }); for (const t of [0, 1.05]) S.leaf(px, py + t * 0.0025, pz, Math.cos(a) * q, 0.9, Math.sin(a) * q, 0.045, 0.045, t + i, r.range(0.85, 1.1)); } };
 
 // ---- Uzak sürümlerin ortak parçaları. Uzak sürüm 24'ün katı üçgendir (swarm.js parçası); türetilmişi (kit-lod.js) ince ayakları ve çıtaları siler, örtü havada kalırdı.
 /** İki yüzlü levha. */
@@ -137,7 +137,7 @@ function good(S, r, kind, pal, x, y, z, hh) {
 function goodFar(S, r, kind, pal, x, y, z, hh) {
   const c = r.pick(pal); if (!kind.startsWith('genel')) { const w = 0.34; S.brush('#a5784c').rect(x, x + w, y, y + 0.1, z + 0.24).brush(c, { gloss: 0.35 }).quad([x, y + 0.09, z + 0.22], [x + w, y + 0.09, z + 0.22], [x + w * 0.84, y + 0.23, z + 0.06], [x + w * 0.16, y + 0.23, z + 0.06], null, 0.8, 0.8, 1.1, 1.1); return w; }
   if (r.chance(0.4)) { const h = hh * r.range(0.6, 0.9), q = r.range(0.055, 0.08); S.brush(c, { gloss: 0.8 }).rect(x, x + q * 2, y, y + h * 0.83, z + 0.1 + q).brush('#c9a24a', { gloss: 0.6 }).rect(x + q * 0.35, x + q * 1.65, y + h * 0.83, y + h, z + 0.1 + q); return q * 2; }
-  const w = r.range(0.14, 0.28), h = hh * r.range(0.45, 0.95); S.brush(c, { gloss: 0.3 }).grad(0.8, 1.05).rect(x, x + w, y, y + h, z + 0.18).grad(); if (w > 0.17) S.brush('#efe8d6').rect(x + w * 0.15, x + w * 0.85, y + h * 0.3, y + h * 0.65, z + 0.183); return w;
+  const w = r.range(0.14, 0.28), h = hh * r.range(0.45, 0.95); S.brush(c, { gloss: 0.3 }).grad(0.8, 1.05).rect(x, x + w, y, y + h, z + 0.18).grad(); if (w > 0.17) S.brush('#efe8d6').rect(x + w * 0.15, x + w * 0.85, y + h * 0.3, y + h * 0.65, z + 0.192); return w;
 }
 
 /** Bisikletçi vitrini: altta jantlar, ortada tam yüz kasklar, üstte kutular. far: 1 yassı jant ve sade kask, 2 yalnız çemberler ve yuvarlak kasklar. */
@@ -154,7 +154,7 @@ const vitrin = v => (S, far) => {
     S.blob(0.12, 0.13, 0.144, { detail: 1, kb: 0.8, kt: 1.05 }); S.loft([[-0.075, -0.115, 0.02], [-0.07, -0.05, 0.05]].map(([y0, , z0]) => [[-0.1, y0 - 0.035, z0], [-0.085, y0 - 0.03, z0 + 0.1], [0, y0 - 0.025, z0 + 0.155], [0.085, y0 - 0.03, z0 + 0.1], [0.1, y0 - 0.035, z0], [0.07, y0 - 0.035, z0 - 0.02], [-0.07, y0 - 0.035, z0 - 0.02]].map(([a, b, d]) => [a, b + (z0 > 0.03 ? 0.05 : 0), d])), { crease: 0.6 });
     S.brush('#101214', { gloss: 0.7 }).box(-0.078, 0.078, -0.035, 0.035, 0.06, 0.128, 'kb'); S.brush(v, { gloss: 0.6 }).quad([-0.085, 0.055, 0.1], [0.085, 0.055, 0.1], [0.075, 0.085, 0.245], [-0.075, 0.085, 0.245]).quad([-0.075, 0.08, 0.245], [0.075, 0.08, 0.245], [0.085, 0.05, 0.1], [-0.085, 0.05, 0.1]); S.at();
   });
-  for (let x = -0.46; x < 0.28;) { const w = r.range(0.17, 0.27), h = r.range(0.14, 0.27), c = r.pick(['#1747a6', '#17191a', '#e9e1cf', '#c8502b']); S.brush(c, { gloss: 0.3 }).grad(0.8, 1.05); if (far === 2) S.rect(x, x + w, 1.23, 1.23 + h, -0.48).grad(); else S.box(x, x + w, 1.23, 1.23 + h, -0.68, -0.48, 'kb').grad().brush(c === '#e9e1cf' ? '#17191a' : '#ffc629').rect(x + w * 0.12, x + w * 0.88, 1.23 + h * 0.4, 1.23 + h * 0.62, -0.477); x += w + r.range(0.02, 0.06); }
+  for (let x = -0.46; x < 0.28;) { const w = r.range(0.17, 0.27), h = r.range(0.14, 0.27), c = r.pick(['#1747a6', '#17191a', '#e9e1cf', '#c8502b']); S.brush(c, { gloss: 0.3 }).grad(0.8, 1.05); if (far === 2) S.rect(x, x + w, 1.23, 1.23 + h, -0.48).grad(); else S.box(x, x + w, 1.23, 1.23 + h, -0.68, -0.48, 'kb').grad().brush(c === '#e9e1cf' ? '#17191a' : '#ffc629').rect(x + w * 0.12, x + w * 0.88, 1.23 + h * 0.4, 1.23 + h * 0.62, far ? -0.468 : -0.477); x += w + r.range(0.02, 0.06); }
 };
 /** 1 m'lik vitrin rafı takımı (üç kat). */
 const mal = (kind, v = 0) => (S, far) => { const r = rng(kind.length * 7 + 3 + v * 11), pal = GOODS[kind]; S.at(); for (const [y, z, h] of [[0, -0.5, 0.36], [0.65, -0.68, 0.36], [1.23, -0.68, 0.34]]) for (let x = -0.48; x < 0.32;) x += (far ? goodFar : good)(S, r, kind, pal, x, y, z, h) + r.range(0.03, 0.09); };
