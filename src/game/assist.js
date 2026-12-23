@@ -170,10 +170,10 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   }
   /** Önü kapalı ve durmuş: açık tarafa yerinde döner. Hiç ilerleyemezse ya da dar bir avluda dönüp duruyorsa dışarı alır. */
   function unstick(input, v, dt) {
-    const go = (out.pedal || v > 0.6 || shore && input.auto) && !(input.brake > 0.3); if (go && Math.hypot(P.pos.x - ax, P.pos.z - az) < 0.8) {
+    const go = (out.pedal || v > 0.6 || shore && input.auto) && !(input.brake > 0.3), stuck = Math.hypot(P.pos.x - ax, P.pos.z - az) < 0.8; if (go && stuck) {
       if ((lost += dt) > 5) { if (v > 1.5) back.escape(); back.unjam(); rescue(); } // hızı var ama yeri değişmiyor: iki duvar arasında itiliyor
       else if (P.pitch < -0.4 && sinceHop > 0.8 && lost > 0.5) { out.hop = 4; sinceHop = 0; P.vel.x += Math.sin(P.yaw) * 2.2; P.vel.z += Math.cos(P.yaw) * 2.2; } // korkuluğa bindi, burnu boşlukta: arkayı kaldırıp aşırır
-    } else { lost = 0; ax = P.pos.x; az = P.pos.z; }
+    } else if (!stuck || parked || input.brake > 0.3) { lost = 0; ax = P.pos.x; az = P.pos.z; } // yokuşta ve uçurum başında pedal bir var bir yok: sayaç yalnız kıpırdayınca, frende ya da bekleyince sıfırlanır
     if (Math.hypot(P.pos.x - hx, P.pos.z - hz) > 10) { hx = P.pos.x; hz = P.pos.z; penT = knocks = 0; } else if (go && (penT += dt) > 11 && knocks > 4) { back.escape(); rescue(); }
     if (!go || v > 1.5 && !pivot) { blockedT = 0; pivot = 0; return; } const a = look(0, 0.9, arcs[3], opt);
     if (a.kind === WALL ? a.t > (pivot ? 0.8 : 0.42) : a.kind !== WATER || a.t > (pivot ? 1.5 : 0.85) || sure < 90) { blockedT = 0; pivot = 0; return; } if ((blockedT += dt) < 0.1) return;

@@ -71,6 +71,12 @@ test('yarış: madalya yükseltmek yalnız farkı öder (bilerek yavaş gitmek k
 test('yarış: erken çıkış geri sayımı yeniden başlatır', () => {
   const g = setup(); g.tp(100, -3); g.mi.start('yaris'); g.step(1); g.ride(100, 5); assert.equal(g.mi.active.phase, 'goto'); assert.match(g.last('toast').text, /Erken/); g.ride(100, -3); g.step(0.1); assert.equal(g.mi.active.phase, 'count'); g.step(3.1); assert.equal(g.mi.active.phase, 'run');
 });
+test('yarış: başlangıç yerinin tam sınırında milim oynayan bisiklet geri sayımı baştan almaz', () => {
+  for (const [a, b] of [[-8.97, -9.04], [0.97, 1.04]]) {
+    const g = setup(); g.tp(100, a); g.mi.start('yaris'); for (let k = 0; k < 20; k++) { g.p.pos.z = k & 1 ? b : a; g.step(0.16); }
+    assert.equal(g.mi.active.phase, 'run', `${a}`); assert.equal(g.n('toast', e => /Erken/.test(e.text)), 0);
+  }
+});
 test('yarış: kaçan kapı uyarır, sonrakinden geçince 5 sn ceza; kapılar sıradan', () => {
   const g = setup(); g.tp(100, -3); g.mi.start('yaris'); g.step(3.2); g.ride(110, 10); g.ride(110, 25); assert.match(g.last('toast').text, /kaçırdın/); assert.equal(g.mi.active.run.gate, 1); g.ride(100, 35); g.ride(100, 45); assert.equal(g.mi.active.run.gate, 3); assert.ok(g.mi.active.run.time > 9);
   g.ride(100, 81); const m = g.last('mission'); assert.equal(m.state, 'win'); assert.ok(Math.abs(m.time - 14.1) < 0.15, String(m.time)); assert.equal(m.medal, 'bronze'); // 91 m yol + 5 sn ceza

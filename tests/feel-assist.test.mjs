@@ -171,6 +171,12 @@ test('kolay: dar yarıkta yerinde sayan bisiklet kurtarılır; dönüş yeri de 
     let ax = P.pos.x, az = P.pos.z, stay = 0, most = 0; run(g, 24, () => { if (Math.hypot(P.pos.x - ax, P.pos.z - az) > 0.6) { ax = P.pos.x; az = P.pos.z; stay = 0; } else most = Math.max(most, stay += DT); return { steer }; }); if (most > 12) long.push(`${x0},${z0} yön ${a} çubuk ${steer}: ${most.toFixed(0)} sn`);
   } assert.deepEqual(long, [], 'yerinde saydı');
 });
+test('kolay: pedalı kesilip geri gelen bisiklet dik yerde çakılı kalmaz, kurtarma sayacı baştan almaz', () => {
+  for (const [x, z, y, yaw] of [[1.15, -488.58, 166, 2.44], [0.6, -488.35, 166, 2.53]]) {
+    const g = createGame(W, {}), P = g.P; let f = 0; g.missions.pace = () => (f++ % 6 < 3 ? 0 : 1.6); g.ph.place(x, ground.height(x, z, y), z, yaw, 0); const x0 = P.pos.x, z0 = P.pos.z;
+    const t = run(g, 40, () => (Math.hypot(P.pos.x - x0, P.pos.z - z0) > 2.5 ? false : { steer: -1 })); assert.ok(t < 28, `${x},${z}: ${t.toFixed(0)} sn yerinde`);
+  }
+});
 test('uzun rastgele sürüş: NaN yok, bir yere sıkışıp kalmaz', () => { // createGame her karede sayıları denetler
   const g = createGame(W, {}), R = rng(77), s = world.spawn, P = g.P; g.ph.place(s.x, s.y, s.z, s.yaw); let i = {}, n = 0, ax = P.pos.x, az = P.pos.z, pen = 0, worst = 0;
   run(g, 720, () => {

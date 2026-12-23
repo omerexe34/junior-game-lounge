@@ -36,7 +36,8 @@ export function raceRun(ctx, item) {
   // i: beklenen kapı, aim: gösterilen kapı. Yardım açıkken geride kalan kapıya döndürülmez, sıradaki gösterilir
   const back = store.data.settings.assist === 'pro', penalty = SKIP[store.data.settings.assist] || SKIP.pro, path = { points: P, i: 0 };
   let phase = 'goto', onBike = true, count = 0, t = 0, clock = 0, i = 1, aim = 1, splits = [0], warned = false, delta = null, skipped = 0; markers.gates(P, 0);
-  const inPlace = p => p.mode === 'ride' && flat(p.pos, P[0]) < 9 && Math.abs(p.pos.y - P[0].y) < 4 && along(P[0], p.pos.x, p.pos.z) < 1;
+  // Sayım başlayınca yer biraz genişler: tam sınırda duran bisikletin milim oynaması sayımı baştan almaz
+  const inPlace = (p, slack = phase === 'count' ? 1.2 : 0) => p.mode === 'ride' && flat(p.pos, P[0]) < 9 + slack && Math.abs(p.pos.y - P[0].y) < 4 + slack && along(P[0], p.pos.x, p.pos.z) < 1 + slack;
   /** Bu karede g kapısının düzlemi geçildi mi? 0 hayır, >0 geçiş oranı, -1 yandan kaçtı. */
   function crossed(g, p) {
     const a = along(g, last.x, last.z), b = along(g, p.x, p.z); if ((a < 0) === (b < 0)) return 0;
