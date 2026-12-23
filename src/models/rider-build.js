@@ -14,9 +14,9 @@ export class SoftBuilder {
   /** Bundan sonrakiler yalnız gölge haritasına çizilir. */
   shadow() { this.dark = this.ni; return this; }
   mat(name) { return this.id[name] ??= this.mats.push(name) - 1; }
-  /** slot: malzeme adlarının önüne gelen takım yuvası ('kask:shell'). alt: başka kuşanımdaki biçim. box: parçanın uv karesinin atlastaki yeri [x, y, g, y] (0..1, sol alt). plain: uv'si metre olan (atlassız) malzeme adları. dur: ayakta duruştaki biçimin adı. */
-  part(pack, name, level, { slot = '', alt = null, dur = null, box = null, plain = null } = {}) {
-    const g = pack.has(name) ? pack.get(name, level) : miss(name); if (!g) return this; const used = new Uint8Array(256); this.list.push({ g, a: alt && pack.alt(name, level, alt), d: dur && pack.alt(name, level, dur), slot, names: pack.mats, box, plain, used }); this.nv += g.nv; this.ni += g.idx.length; return this;
+  /** slot: malzeme adlarının önüne gelen takım yuvası ('kask:shell'). alt: başka kuşanımdaki biçim. box: parçanın uv karesinin atlastaki yeri [x, y, g, y] (0..1, sol alt). plain: uv'si metre olan (atlassız) malzeme adları. dur: ayakta duruştaki biçimin adı. keep(x, y, z): bağlama uzayında görünen köşeler; hiçbir köşesi görünmeyen üçgen atılır. */
+  part(pack, name, level, { slot = '', alt = null, dur = null, box = null, plain = null, keep = null } = {}) {
+    let g = pack.has(name) ? pack.get(name, level) : miss(name); if (!g) return this; if (keep) g = { ...g, idx: sift(g, keep) }; const used = new Uint8Array(256); this.list.push({ g, a: alt && pack.alt(name, level, alt), d: dur && pack.alt(name, level, dur), slot, names: pack.mats, box, plain, used }); this.nv += g.nv; this.ni += g.idx.length; return this;
   }
   /** Bir parçanın [k0, k1) köşelerini base'ten başlayarak dizilere yazar. */
   write(out, { g, a, d, box }, map, at, k0, k1, base) {
@@ -41,4 +41,5 @@ export class SoftBuilder {
   }
   geometry() { return finish(this.pour()); }
 }
+const sift = ({ idx, nv, u16, o, s }, keep) => { const at = new Uint8Array(nv), out = []; for (let k = 0; k < nv; k++) at[k] = keep(o[0] + u16[k * 12] * s, o[1] + u16[k * 12 + 1] * s, o[2] + u16[k * 12 + 2] * s) ? 1 : 0; for (let k = 0; k < idx.length; k += 3) if (at[idx[k]] | at[idx[k + 1]] | at[idx[k + 2]]) out.push(idx[k], idx[k + 1], idx[k + 2]); return out; };
 const missed = new Set(), miss = n => { if (!missed.has(n)) { missed.add(n); console.warn('sürücü parçası yok:', n); } return null; };

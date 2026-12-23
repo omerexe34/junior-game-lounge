@@ -14,8 +14,8 @@ _simp.argtypes = [_u, _u, _sz, _f, _sz, _sz, _f, _sz, _f, _sz, ctypes.c_void_p, 
 
 # Düzeyler: 0 vitrin, 1 oyun yüksek, 2 oyun orta (telefon), 3 oyun düşük / uzak. (konum hatası m, normal ağırlığı m)
 LEVELS = [(0.00026, 0.0021), (0.00045, 0.0026), (0.0012, 0.0034), (0.0032, 0.0040)]
-# keep işareti -> (ilk, son) düzey: 0 hepsi, 1: 0-1, 2: yalnız 0, 3: 0-2, 4: 2-3 (delikli yakın ağın sade karşılığı), 5: yalnız 3, 6: yalnız 1
-KEEP = {0: (0, 3), 1: (0, 1), 2: (0, 0), 3: (0, 2), 4: (2, 3), 5: (3, 3), 6: (1, 1)}
+# keep işareti -> (ilk, son) düzey: 0 hepsi, 1: 0-1, 2: yalnız 0, 3: 0-2, 4: 2-3 (delikli yakın ağın sade karşılığı), 5: yalnız 3, 6: yalnız 1, 7: yalnız 2
+KEEP = {0: (0, 3), 1: (0, 1), 2: (0, 0), 3: (0, 2), 4: (2, 3), 5: (3, 3), 6: (1, 1), 7: (2, 2)}
 def kept(k, L): return np.array([a <= L <= b for a, b in KEEP.values()])[k]
 
 

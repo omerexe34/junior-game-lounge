@@ -45,7 +45,7 @@ class Cloth {
 }
 /** Takım atlası: her yuva kendi karesini boyar. */
 class Art {
-  constructor(size) { this.key = this.seen = ''; if (!hasDOM) return; this.size = size; this.c = document.createElement('canvas'); this.c.width = this.c.height = size; this.map = new CanvasTexture(this.c); this.map.colorSpace = SRGBColorSpace; this.map.anisotropy = 4; }
+  constructor(size) { this.key = this.seen = ''; if (!hasDOM) return; this.size = size; this.c = document.createElement('canvas'); this.c.width = this.c.height = size; this.map = new CanvasTexture(this.c); this.map.colorSpace = SRGBColorSpace; this.map.anisotropy = 4; this.map.premultiplyAlpha = true; } // gölgelendirici rengi alfaya böler: çarpılmamış yüklenirse yarı saydam kenar pikseli parlar, çizgi basamaklanır
   *paint(list) {
     const k = JSON.stringify(list.map(l => [l.slot, l.item.id, l.item.colors, l.item.lens])); if (k === this.key || !this.c) return; this.key = ''; const c = this.c.getContext('2d'), S = this.size; c.clearRect(0, 0, S, S);
     for (const { slot, item, g } of list) { const m = SLOTS[slot]; if (!m.paint || !m.box || !m.parts(item, g).length) continue; const [x, y, w, h] = m.box; c.save(); c.translate(x * S, (1 - y - h) * S); c.beginPath(); c.rect(0, 0, w * S, h * S); c.clip(); m.paint(c, item, w * S, h * S, pack(m.pack).meta, g); c.restore(); yield; } this.key = k;
@@ -69,8 +69,8 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
     const g = resolve(l), k = JSON.stringify(g); if (k === key) return;
     const soft = new SoftBuilder(), hard = new SoftBuilder(), J = g.jersey.sleeve === 'long' ? 'uzun' : 'kisa', Pn = PANTS[g.pants.style] || 'jean', list = Object.keys(SLOTS).filter(s => s !== 'pantolon').map(slot => { const m = SLOTS[slot], item = slot === 'ten' ? look : g[ITEM[slot]], spec = m.mats(item, g); return { slot, m, item, g, spec, plain: new Set(Object.keys(spec).filter(n => spec[n].kind === 4 || spec[n].kind === 5)) }; });
     const wear = function* (b, lv, flat) { if (!only || only('forma', J)) { b.part(pack('forma'), J, lv, { alt: jerseyAlt(g), dur: flat ? null : standAlt(g), box: [0, 0, 0.5, 1], slot: flat ? 'forma:' : '' }); yield; } if (!only || only('pantolon', Pn)) { b.part(pack('pantolon'), Pn, lv, { alt: pantsAlt(g), box: [0.5, 0, 0.5, 1], slot: flat ? 'pantolon:' : '' }); yield; } };
-    const kit = function* (lv) { for (const { slot, m, item, plain } of list) for (const [name, alt] of m.parts(item, g)) if (!only || only(slot, name)) { hard.part(pack(m.pack), name, lv, { slot: slot + ':', alt, box: m.box, plain }); yield; } };
-    if (lod) yield* wear(hard, 3, true); else yield* wear(soft, level); yield* kit(level); if (shade && !lod) { hard.shadow(); if (game) yield* wear(hard, shade, true); yield* kit(shade); }
+    const kit = function* (lv, dark = false) { for (const { slot, m, item, plain } of list) for (const [name, alt, keep] of m.parts(item, g, dark)) if (!only || only(slot, name)) { hard.part(pack(m.pack), name, lv, { slot: slot + ':', alt, box: m.box, plain, keep }); yield; } };
+    if (lod) yield* wear(hard, 3, true); else yield* wear(soft, level); yield* kit(level); if (shade && !lod) { hard.shadow(); if (game) yield* wear(hard, shade, true); yield* kit(shade, true); }
     const G = yield* hard.pour(), C = lod ? null : yield* soft.pour(), pal = { forma: () => ({ cloth: { color: g.jersey.colors[0], rough: 0.88 } }), pantolon: () => ({ cloth: { color: g.pants.colors[0], rough: 0.88 } }) }; for (const { slot, spec } of list) pal[slot] = () => spec; const memo = {};
     if (!lod) { yield; yield* cloth.paint(g, [J, Pn], [pack('forma').meta[J], pack('pantolon').meta[Pn]]); yield* art.paint(list.filter(e => e.item)); }
     // --- değişim: buradan sonrası tek adım
