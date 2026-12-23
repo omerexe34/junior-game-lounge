@@ -58,16 +58,25 @@ def bere(H):
 
 
 def kep(H):
-    S0 = Bas(H); n = 96; t = np.linspace(-np.pi, np.pi, n + 1); tt = t[:-1]; ye = smooth_y(ycurve(tt, 1.6930, 1.6620, 1.6290)); pe = S0.edge(tt, ye, .006); pe = np.r_[pe, pe[0]]; p = SPart('kep', H.rig); p.opt = {'scale': [1.3, 1.2, 1.1, 1.1], 'floor': .30, 'calm': 1, 'alone': True}
+    """Altı parçalı şapka. alt 'ters': gözlükle giyilen ters kep; aynı ağ başın çevresinde yarım tur döner, siperlik enseye iner, alın kenarı gözlük çerçevesinin üstünde kalır."""
+    S0 = Bas(H); n = 96; t = np.linspace(-np.pi, np.pi, n + 1); p = SPart('kep', H.rig); p.opt = {'scale': [1.3, 1.2, 1.1, 1.1], 'floor': .30, 'calm': 1, 'alone': True}
     seam = lambda a: np.min([np.abs(np.arctan2(np.sin(a - s), np.cos(a - s))) for s in np.radians([0, 60, 120, 180, -120, -60])], 0)
     def off(k, a): f = np.exp(-(a / .85) ** 4); g = k * k * (3 - 2 * k); return .0052 + .0120 * g + .0135 * f * np.exp(-((k - .42) / .26) ** 2) + .0045 * (1 - f) * np.exp(-((k - .45) / .3) ** 2) - .0011 * np.exp(-(seam(a) * .095 * np.cos(k * 1.45) / .0022) ** 2) * (k < .93)
-    ks = np.r_[0, .012, np.linspace(.05, .93, 20), .97, 1]; G = np.array([S0.P(t, pe + (np.pi / 2 - pe) * k, off(k, t)) for k in ks]); G[-1] = G[-1].mean(0); x, y, w, h = TEPE; UV = np.stack([np.tile(x + (t / (2 * np.pi) + .5) * w, (len(ks), 1)), np.tile((y + ks * h)[:, None], (1, n + 1))], -1); m, u = grid_mesh(G, False, UV); v, N, T = m; e = np.arange(len(ks)) * (n + 1); N[e] = N[e + n] = M.unit(N[e] + N[e + n]); p.add(flip_out(m), 'canvas', w='head', uv=u)
-    lip = np.array([S0.P(t, pe + s / .098, o) for s, o in ((0, .0052), (-.0010, .0036), (.0006, .0020), (.024, .0016))]); m, _ = grid_mesh(lip, False); v, N, T = flip_out(m); p.add((v, N, T), 'liner', w='head')
-    top = G[-1][0]; p.add(M.solid(S.ellipsoid(top + [0, .0006, 0], (.0078, .0042, .0078)), .0016), 'canvas', 1, w='head', uv=None if False else np.tile([x + .02, y + h * .5], (len(M.solid(S.ellipsoid(top + [0, .0006, 0], (.0078, .0042, .0078)), .0016)[0]), 1)))
-    # siperlik: tepenin ön kenarından ileri uzanan, yanlara kıvrılan ince levha
-    a = np.radians(np.linspace(-66, 66, 45)); E = S0.P(a, np.interp(a, t, pe) + .004, .0040); ex, ey, ez = E.T; out = S.curve([(x, z, 0) for x, z in SIP], 60)[:, :2]; inn = np.c_[ex, ez][::-1]; P = Poly(np.vstack([out, inn])).buffer(0); zi = lambda q: np.interp(q, ex, ez); yi = lambda q: np.interp(q, ex, ey)
-    def lift(q): X = np.clip(q[:, 0], ex[0], ex[-1]); d = np.maximum(q[:, 1] - zi(X), 0); return np.stack([q[:, 0], yi(X) + .0010 - .10 * d - .8 * d * d - 1.9 * q[:, 0] ** 2 * sm(d / .045), q[:, 1]], 1)
-    a_, b_, rim, q = fast.sheet(P, lift, .0032, .0060, 3); up, dn = (a_, b_) if a_[1][:, 1].mean() > 0 else (b_, a_); x, y, w, h = SIPER; uv = np.stack([x + (q[:, 0] / SPX + 1) / 2 * w, y + (q[:, 1] - SPZ[0]) / (SPZ[1] - SPZ[0]) * h], 1); p.add(up, 'canvas', w='head', uv=uv); p.add(dn, 'padB', w='head'); p.add(rim, 'canvas', w='head', uv=np.tile([x + w / 2, y + h * .55], (len(rim[0]), 1))); return p
+    # siperlik: tepenin ön kenarından ileri uzanan, yanlara kıvrılan ince levha (kepin kendi uzayında; P düz kepin kenarından çizilir)
+    a = np.radians(np.linspace(-66, 66, 45)); out = S.curve([(x, z, 0) for x, z in SIP], 60)[:, :2]; hold = {}
+    def form(tur, on, yan, arka, egim):
+        """tur: kepin başın üstünde döndüğü açı; on, yan, arka: kenarın başın önünde, yanında, arkasındaki yüksekliği; egim: siperliğin inişi. -> [(ağ, malzeme, keep, uv)]"""
+        h = t + tur; c = np.array([-1, 1, -1]) if tur else np.ones(3); turn = lambda q: (q - [0, 0, O[2]]) * c + [0, 0, O[2]]
+        ye = smooth_y(ycurve(np.arctan2(np.sin(h[:-1]), np.cos(h[:-1])), on, yan, arka)); pe = S0.edge(h[:-1], ye, .006); pe = np.r_[pe, pe[0]]; L = []
+        ks = np.r_[0, .012, np.linspace(.05, .93, 20), .97, 1]; G = np.array([S0.P(h, pe + (np.pi / 2 - pe) * k, off(k, t)) for k in ks]); G[-1] = G[-1].mean(0); x, y, w, hh = TEPE; UV = np.stack([np.tile(x + (t / (2 * np.pi) + .5) * w, (len(ks), 1)), np.tile((y + ks * hh)[:, None], (1, n + 1))], -1); m, u = grid_mesh(G, False, UV); N = m[1]; e = np.arange(len(ks)) * (n + 1); N[e] = N[e + n] = M.unit(N[e] + N[e + n]); L.append((flip_out(m), 'canvas', 0, u))
+        L.append((flip_out(grid_mesh(np.array([S0.P(h, pe + s / .098, o) for s, o in ((0, .0052), (-.0010, .0036), (.0006, .0020), (.024, .0016))]), False)[0]), 'liner', 0, None))
+        m = M.solid(S.ellipsoid(G[-1][0] + [0, .0006, 0], (.0078, .0042, .0078)), .0016) if not hold else (hold['m'][0] + G[-1][0] - hold['g'], *hold['m'][1:]); hold.setdefault('m', m); hold.setdefault('g', G[-1][0]); L.append((m, 'canvas', 1, np.tile([x + .02, y + hh * .5], (len(m[0]), 1))))
+        E = turn(S0.P(a + tur, np.interp(a, t, pe) + .004, .0040)); ex, ey, ez = E.T; hold.setdefault('e', (ex, ez)); z0 = lambda q: np.interp(q, *hold['e']); zi = lambda q: np.interp(q, ex, ez); yi = lambda q: np.interp(q, ex, ey)
+        def lift(q): X = np.clip(q[:, 0], ex[0], ex[-1]); d = np.maximum(q[:, 1] - z0(X), 0); return turn(np.stack([q[:, 0], yi(X) + .0010 - egim * d - .8 * d * d - 1.9 * q[:, 0] ** 2 * sm(d / .045), q[:, 1] + zi(X) - z0(X)], 1))
+        a_, b_, rim, q = fast.sheet(Poly(np.vstack([out, np.c_[hold['e']][::-1]])).buffer(0), lift, .0032, .0060, 3); up, dn = (a_, b_) if a_[1][:, 1].mean() > 0 else (b_, a_); x, y, w, hh = SIPER; uv = np.stack([x + (q[:, 0] / SPX + 1) / 2 * w, y + (q[:, 1] - SPZ[0]) / (SPZ[1] - SPZ[0]) * hh], 1)
+        return L + [(up, 'canvas', 0, uv), (dn, 'padB', 0, None), (rim, 'canvas', 0, np.tile([x + w / 2, y + hh * .55], (len(rim[0]), 1)))]
+    for (m, mat, keep, uv), (q, *_) in zip(form(0, 1.6930, 1.6620, 1.6290, .10), form(np.pi, 1.7020, 1.6640, 1.6400, .10)): p.add(m, mat, keep, w='head', uv=uv, alt={'ters': q[:2]})
+    return p
 
 
 KENAR = [(.200, 1.6970), (.155, 1.6950), (.120, 1.6860), (.090, 1.6720), (.062, 1.6625), (.022, 1.6600), (.004, 1.6480), (-.012, 1.6240), (-.030, 1.6050), (-.056, 1.5975), (-.200, 1.5960)]  # kaskın alt kenarı (z, y)
@@ -95,11 +104,10 @@ def yarim(H):
 
 def kayis(H, name):
     """Gözlük kayışı: başlığın dış yüzünü (yoksa başı) ışınla izler. Uv ve kesit kask.strap ile aynı."""
-    from gear.koruma import rays, far_hit; b = {'yarim': yarim, 'bere': bere, 'kep': kep}[name](H); v, n, t, m, k = b.arrays()[:5]; from jf.soft import MID; skip = np.isin(m, [MID[a] for a in ('velcro', 'buckle', 'metal', 'label')]) | (k > 3); T = t[~skip[t].any(1)]; hv = H.V; ht = B.tri(H.F[(H.region[H.F].max(1) < 250)]); V = np.vstack([v, hv]); T = np.vstack([T, ht + len(v)])
-    if name == 'kep': c = V[T].mean(1); T = T[~((c[:, 2] > .158) & (c[:, 1] > 1.64) & (np.arange(len(T)) < len(T) - len(ht)))]  # siperlik kayışı itmesin
+    from gear.koruma import rays, far_hit; b = {'yarim': yarim, 'bere': bere, 'kep': kep}[name](H); v, n, t, m, k = b.arrays()[:5]; v = b.soft()[-1]['ters'][0] if name == 'kep' else v; from jf.soft import MID; skip = np.isin(m, [MID[a] for a in ('velcro', 'buckle', 'metal', 'label')]) | (k > 3); T = t[~skip[t].any(1)]; hv = H.V; ht = B.tri(H.F[(H.region[H.F].max(1) < 250)]); V = np.vstack([v, hv]); T = np.vstack([T, ht + len(v)])
     I = rays(V, T); th = np.linspace(-1, 1, 57) * np.radians(122); s = np.linspace(-1, 1, 5); hw = .0190; G = np.zeros((57, 5, 3)); R_ = np.zeros((57, 5)); Dv = np.zeros((57, 5, 3)); Q0 = np.zeros((57, 5, 3))
     for i, a in enumerate(th):
-        d = np.array([np.sin(a), 0, -np.cos(a)]); z0 = .02 - .10 * np.cos(a); y = 1.640 + (.018 if name == 'yarim' else .012) * np.clip((.09 - z0) / .19, 0, 1) + .021 * np.exp(-((z0 - .012) / .056) ** 2) + s * hw; Q0[i] = np.stack([0 * y, y, 0 * y + .02], 1); Dv[i] = d; r = far_hit(I, Q0[i], np.tile(d, (5, 1)), .16); R_[i] = np.where(np.isnan(r), .09, r)
+        d = np.array([np.sin(a), 0, -np.cos(a)]); z0 = .02 - .10 * np.cos(a); y = s * hw + (1.640 + .034 * sm((.080 - z0) / .10) if name == 'kep' else 1.640 + (.018 if name == 'yarim' else .012) * np.clip((.09 - z0) / .19, 0, 1) + .021 * np.exp(-((z0 - .012) / .056) ** 2)); Q0[i] = np.stack([0 * y, y, 0 * y + .02], 1); Dv[i] = d; r = far_hit(I, Q0[i], np.tile(d, (5, 1)), .16); R_[i] = np.where(np.isnan(r), .09, r)
     R_ = np.maximum(R_, gaussian_filter(R_, [1.5, .8], mode='nearest')); R_ = gaussian_filter(np.maximum(R_, gaussian_filter(R_, [1.5, .8], mode='nearest')), [1.0, .5], mode='nearest'); G = Q0 + Dv * (R_ + .0016)[..., None]; g = M.unit(Dv + 0)
     for i in range(57): k = K.sm((abs(th[i]) - np.radians(100)) / np.radians(22)); E = K.EAR * [np.sign(th[i]), 1, 1] + np.outer(s, [0, hw * .92, 0]); G[i] = G[i] * (1 - k) + E * k
     G = np.concatenate([G[:, :1] - g[:, :1] * .0016, G, G[:, -1:] - g[:, -1:] * .0016], 1); m, n = G.shape[:2]; du, dv = np.gradient(G, axis=0), np.gradient(G, axis=1); N = M.unit(np.cross(du, dv)); N *= np.sign((N * (G - [0, 1.65, .03])).sum(2, keepdims=True)); N[:, 0], N[:, -1] = N[:, 1] * .4 + [0, -.8, 0], N[:, -2] * .4 + [0, .8, 0]
