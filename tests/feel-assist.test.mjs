@@ -12,7 +12,7 @@ test('kolay: acemi kasabada düşmeden gezer, takılmaz; yardımsızken sık dü
     const r = lab.roam('kolay', k, { seconds: 150 }); falls += r.crash; sec += r.sec; assert.ok(r.stuck < 4, `${k}. gezintide ${r.stuck.toFixed(0)} sn takılı`); assert.ok(r.dist / r.sec > 3.5, 'çok yavaş');
   }
   assert.ok(falls / sec * 300 <= 1, `5 dakikada ${(falls / sec * 300).toFixed(1)} kaza`);
-  const pro = lab.roam('pro', 0, { seconds: 150 }); assert.ok(pro.crash >= 2, 'yardımsız kurallar gevşemiş: ' + pro.crash);
+  let hard = 0; for (let k = 0; k < 3; k++) hard += lab.roam('pro', k, { seconds: 150 }).crash; assert.ok(hard >= 6, 'yardımsız kurallar gevşemiş: ' + hard); // tek gezinti şansa kalır: bir saksının yeri değişince 1 kaza da çıkar 10 da
 });
 test('kolay: dağ hatlarını ve kasaba inişlerini acemi en çok bir kazayla bitirir', () => {
   let ok = 0; const bad = []; for (const id of DESCENTS) { const r = lab.descend('kolay', id, 1); if (r.done && r.crash <= 1) ok++; else bad.push(`${id}: ${r.done ? r.crash + ' kaza' : 'bitmedi'}`); }

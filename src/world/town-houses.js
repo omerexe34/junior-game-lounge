@@ -56,6 +56,33 @@ const atStair = (x, z, w, d, e) => rects.some(q => STAIR_IDS.has(q.tag) && [-0.3
 /** Kasabanın kenarlarına doğru evler seyrelir, bahçeler başlar. */
 const rim = x => (x < -108 || x > 92 ? 0.93 : x < -72 || x > 62 ? 0.62 : 0.4);
 
+/**
+ * Badana renkleri ve her birine yakışan panjur ile kapılar. share: kasabadaki payı; beyaz ve krem birlikte evlerin en çok beşte ikisi,
+ * gerisi Ege'nin toprak boyaları. Taş evin duvarı boyanmaz, yalnız doğraması renklenir.
+ */
+const TONES = [
+  { ad: 'badana', share: 1.5, wall: ['#fbf7ee', '#f8f2e4'], shut: ['#2d6ea6', '#23608f', '#2f6f9a'], door: ['#2d6ea6', '#1f4f74', '#a8432c'] },
+  { ad: 'krem', share: 0.9, wall: ['#f4e4c0', '#f2ddb4'], shut: ['#3f7a5c', '#7d5232', '#2f6350'], door: ['#335a4a', '#6b4429', '#7c2f34'] },
+  { ad: 'aşı', share: 1.1, wall: ['#e9c383', '#e6b86e'], shut: ['#2f6350', '#f1ebdd', '#7c2f34'], door: ['#335a4a', '#7c2f34', '#6b4429'] },
+  { ad: 'gül', share: 1.1, wall: ['#e6b09c', '#dea08f'], shut: ['#f1ebdd', '#4c7d73', '#7c2f34'], door: ['#3f6b62', '#7c2f34', '#6b4429'] },
+  { ad: 'gök', share: 1.1, wall: ['#bcd3dc', '#a5c4d3'], shut: ['#f4f1e8', '#23608f', '#f1ebdd'], door: ['#1f4f74', '#8a5a35', '#a8432c'] },
+  { ad: 'kayısı', share: 1, wall: ['#e3a877', '#dd9a66'], shut: ['#2d6ea6', '#f1ebdd', '#2f6350'], door: ['#1f4f74', '#6b4429', '#335a4a'] },
+  { ad: 'adaçayı', share: 0.9, wall: ['#cfd6b4', '#bfcaa0'], shut: ['#7c2f34', '#f1ebdd', '#7d5232'], door: ['#7c2f34', '#6b4429', '#8f4038'] },
+], STONE = { ad: 'taş', shut: ['#2d6ea6', '#3f7a5c', '#7c2f34', '#4b8bb0', '#2f6350'], door: ['#2d6ea6', '#335a4a', '#7c2f34', '#6b4429', '#8a5a35'] };
+/** Komşu evler ayrı renk ailesinden: her ev, yakınındakilerin ve kasabanın en az kullandığı rengi alır. Yerleşimin çekilişine dokunmaz. */
+function paintHouses(list) {
+  const R = rng(5077), used = new Map(), total = TONES.reduce((n, t) => n + t.share, 0); let n = 0;
+  for (const h of list) {
+    if (h.color) continue; let tone = STONE;
+    if (h.wall !== 'stoneWall') {
+      let best = Infinity; n++;
+      for (const t of TONES) { let c = (used.get(t) || 0) / (t.share / total * n) + R() * 0.35; for (const o of list) if (o !== h && o.tone?.ad === t.ad) { const d = Math.hypot(o.x - h.x, o.z - h.z); if (d < 34) c += d < 18 ? 6 : 1.6; } if (c < best) { best = c; tone = t; } }
+      used.set(tone, (used.get(tone) || 0) + 1);
+    }
+    h.tone = { ad: tone.ad, wall: tone.wall && R.pick(tone.wall), shut: R.pick(tone.shut), door: R.pick(tone.door) };
+  }
+}
+
 let cache = null;
 export function planHouses() {
   if (cache) return cache;
@@ -98,7 +125,7 @@ export function planHouses() {
     row({ x0: -70, x1: 90, k, yaw: k % 2 ? 0 : Math.PI, zOf: (x, w, d) => { const a = edgeZ(k + 1, x), b = k ? edgeZ(k, x) : 157; return rampAt(k, x, w) || b - a < 30 ? null : a + 12.2 + d / 2; }, floors: [1, 1, 2], south: true, shops: k < 4 ? 0.3 : 0.05, skip: 0.12, dep: [6.4, 7.4] });
     if (k) row({ x0: E, x1: W, k, yaw: Math.PI, zOf: south(k), floors: [1, 1, 2], south: true, shops: k < 4 ? 0.25 : 0.08, skip: 0.04, dep: [7, 8.2] });
   }
-  return cache = list;
+  paintHouses(list); return cache = list;
 }
 
 /**

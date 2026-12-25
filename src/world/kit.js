@@ -14,6 +14,7 @@ import { CARS, DOLMUS, HANG, hangAt, sampleTop } from './kit-vehicles.js';
 import { PARK, PARK_COLORS, saddlePose } from './park-bikes.js';
 import { axles } from './park-cars.js';
 import * as L from './kit-landmarks.js';
+import { mosque } from './kit-mosque.js';
 export { kickerProfile, kickerCurve } from './kit-landmarks.js';
 /**
  * Bina ve şehir eşyası kiti. Her parça hem çizer hem çarpışma ekler (API: docs/MIMARI.md).
@@ -60,6 +61,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
       emit, local,
     }; return K;
   }
+  const VINE = { low: 1.3, mid: 1.15 }[quality.level] || 1; // begonvil kümesinin boyu: telefonda az ve iri küme, aynı duvarı üçte iki üçgenle örter
   const frame = (o, s = 1) => compose(new THREE.Matrix4(), o.x, o.y || 0, o.z, o.yaw || 0, 0, 0, s);
   const loc = o => local(frame(o), o.yaw || 0, o.y || 0);
   /** Tek parça yontma nesne: build(S, K, o) çağırır ve sahneye dağıtır. */
@@ -125,7 +127,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
       if (k === 'plane') { const S = new Sculpt(); planeTrunk(S.use(phonePath() ? 'cinar@cokyakin' : 'cinar'), v, s); emit(S, W); } if (t.r) ground.addCylinder({ x: o.x, z: o.z, r: t.r * s, y0: (o.y || 0) - 0.5, y1: (o.y || 0) + t.h * s, mat: 'wood', noTop: true }); return o;
     },
     /** Duvara tırmanan begonvil; ön yüzü +z, w x h alanı doldurur. */
-    bougainvillea(o) { const { w = 2.4, h = 2.8, color = pick(o, ['#d2307f', '#c72a78', '#d2307f', '#e0662c', '#efe6ee']) } = o, r = rng(seedOf(o) * 11 + 1), W = frame(o); const n = Math.ceil(h / 0.62); for (let j = 0; j < n; j++) { const t = (j + 0.5) / n, ww = w * (0.22 + 0.78 * Math.min(1, t * 1.5)), m = Math.max(1, Math.round(ww / 0.8)); for (let i = 0; i < m; i++) { if (t < 0.9 && r.chance(0.12)) continue; const s = r.range(0.75, 1.1); addProp('begonvil', compose(new THREE.Matrix4(), (i - (m - 1) / 2) * 0.8 + r.range(-0.14, 0.14), 0.25 + t * (h - 0.3) + r.range(-0.12, 0.12), 0.12, r.range(-0.5, 0.5), 0, r() * 6, s, s, s * 0.6).premultiply(W), color); } } const S = new Sculpt(); S.brush('#6b5340'); for (const e of [-0.12, 0.1]) S.tube([[e, -0.2, 0.12], [e * 2 + 0.05, h * 0.3, 0.07], [e * 5, h * 0.7, 0.07]], [0.05, 0.035, 0.015], 5, false); emit(S, W); return o; },
+    bougainvillea(o) { const { w = 2.4, h = 2.8, color = pick(o, ['#d2307f', '#c72a78', '#d2307f', '#e0662c', '#efe6ee']) } = o, r = rng(seedOf(o) * 11 + 1), W = frame(o); const n = Math.ceil(h / 0.62 / VINE); for (let j = 0; j < n; j++) { const t = (j + 0.5) / n, ww = w * (0.22 + 0.78 * Math.min(1, t * 1.5)), m = Math.max(1, Math.round(ww / 0.8 / VINE)); for (let i = 0; i < m; i++) { if (m > 1 && t < 0.9 && r.chance(0.12)) continue; const s = r.range(0.75, 1.1) * VINE; addProp('begonvil', compose(new THREE.Matrix4(), (i - (m - 1) / 2) * 0.8 * VINE + r.range(-0.14, 0.14), 0.25 + t * (h - 0.3) + r.range(-0.12, 0.12), 0.12, r.range(-0.5, 0.5), 0, r() * 6, s, s, s * 0.6 / VINE).premultiply(W), color); } } const S = new Sculpt(); S.brush('#6b5340'); for (const e of [-0.12, 0.1]) S.tube([[e, -0.2, 0.12], [e * 2 + 0.05, h * 0.3, 0.07], [e * 5, h * 0.7, 0.07]], [0.05, 0.035, 0.015], 5, false); emit(S, W); return o; },
 
     // ---- Taşıtlar
     /** kind: 'sahin' | 'hatch' | 'kamyonet' */
@@ -154,15 +156,19 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     /** İki uç arasında çamaşır ipi (uç yükseklikleri ip yüksekliğidir). */
     laundry(o) { const from = o.from || [o.x - Math.cos(o.yaw || 0) * (o.w || 3) / 2, (o.y || 0) + 2.1, o.z + Math.sin(o.yaw || 0) * (o.w || 3) / 2], to = o.to || [o.x + Math.cos(o.yaw || 0) * (o.w || 3) / 2, (o.y || 0) + 2.1, o.z - Math.sin(o.yaw || 0) * (o.w || 3) / 2], len = Math.hypot(to[0] - from[0], to[2] - from[2]), sag = o.sag ?? len * 0.03, yaw = Math.atan2(-(to[2] - from[2]), to[0] - from[0]), r = rng(o.seed || Math.round(from[0] * 3 + from[2] * 5) + 77); kit.cable({ from, to, sag, color: '#e8e2d2', r: 0.008 }); if (!o.from) { const S = new Sculpt(), K = loc(o), w = (o.w || 3) / 2; S.brush('#8d9296', { gloss: 0.5 }); for (const x of [-w, w]) { S.box(x - 0.03, x + 0.03, -0.2, 2.2, -0.03, 0.03, 'b'); K.solid(x, 0, 0.07, 0.07, -0.2, 2.2, 'metal', 0, 0, true); } emit(S, frame(o)); }
       const W = { tisort: 0.8, havlu: 0.62, carsaf: 1.65, pantolon: 0.55 }, col = ['#f4f1e8', '#f4f1e8', '#8fb4c4', '#d8352f', '#ffc629', '#2d6ea6', '#e2a4b4', '#6d9a86', '#e0662c']; for (let x = 0.35; x < len - 0.4;) { const k = r.pick(['tisort', 'tisort', 'havlu', 'carsaf', 'pantolon']), w = W[k]; if (x + w > len - 0.25) { x += 0.3; continue; } const t = (x + w / 2) / len; addProp(k, compose(new THREE.Matrix4(), from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - sag * 4 * t * (1 - t), from[2] + (to[2] - from[2]) * t, yaw), k === 'pantolon' ? r.pick(['#2f4a66', '#3a3f44', '#7d6a4c']) : r.pick(col)); x += w + r.range(0.08, 0.3); } return o; },
-    /** Sokak üstü renkli flama dizisi. */
-    bunting(o) { const [ax, ay, az] = o.from, [bx, by, bz] = o.to, len = Math.hypot(bx - ax, bz - az), sag = o.sag ?? len * 0.05, n = Math.round(len / 0.42), yaw = Math.atan2(-(bz - az), bx - ax), C = ['#c8302a', '#ffc629', '#1747a6', '#f4f1e8', '#2f6350']; kit.cable({ ...o, sag, color: '#e8e2d2', r: 0.008 }); const S = new Sculpt(), W = new THREE.Matrix4().setPosition((ax + bx) / 2, 0, (az + bz) / 2); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; S.at((bx - ax) * (t - 0.5), ay + (by - ay) * t - sag * 4 * t * (1 - t), (bz - az) * (t - 0.5), yaw); flama(S, C[i % 5]); } emit(S, W); return o; },
+    /** Sokak üstü renkli flama dizisi. light: flamaların arasında gece yanan ampuller. */
+    bunting(o) {
+      const [ax, ay, az] = o.from, [bx, by, bz] = o.to, len = Math.hypot(bx - ax, bz - az), sag = o.sag ?? len * 0.05, n = Math.round(len / 0.42), yaw = Math.atan2(-(bz - az), bx - ax), C = ['#c8302a', '#ffc629', '#1747a6', '#f4f1e8', '#2f6350'], y = t => ay + (by - ay) * t - sag * 4 * t * (1 - t); kit.cable({ ...o, sag, color: '#e8e2d2', r: 0.008 });
+      const S = new Sculpt(), W = new THREE.Matrix4().setPosition((ax + bx) / 2, 0, (az + bz) / 2); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; S.at((bx - ax) * (t - 0.5), y(t), (bz - az) * (t - 0.5), yaw); flama(S, C[i % 5]); } emit(S, W);
+      if (o.light) for (let i = 5; i + 4 < n; i += 9) { const t = i / n; addProp('ampul', compose(new THREE.Matrix4(), ax + (bx - ax) * t, y(t), az + (bz - az) * t, yaw, 0, Math.atan2(by - ay - sag * 4 * (1 - 2 * t), len))); } return o;
+    },
     /** Tente. y duvara bağlanma yüksekliği (zeminden > 1.2 m); y zemindeyse 2.5 m'ye direkli kurulur. */
     awning(o) { const free = !(o.wall ?? hung(o)), W = compose(new THREE.Matrix4(), o.x, (o.y || 0) + (free ? 2.5 : 0), o.z, o.yaw || 0), S = new Sculpt(); L.awning(S, local(W, o.yaw || 0, (o.y || 0) + (free ? 2.5 : 0)), { ...o, depth: o.depth || o.d || 1.3, posts: free ? 2.5 : false }); emit(S, W); return o; },
     /** Türk bayrağı; color verilirse o renkte düz bayrak. pole false ise yalnız kumaş (y üst kenar). */
     flag(o) { const h = o.h || 6, s = o.s || 1; if (o.pole !== false) { const S = new Sculpt(); S.use('plaster').brush('#dcc49a').box(-0.3, 0.3, -0.4, 0.3, -0.3, 0.3, 'b').use('fx').at(0, h, 0).brush('#c99a35', { gloss: 0.9 }).blob(0.07); emit(S, frame(o)); addProp('direk', compose(new THREE.Matrix4(), 0, 0.3, 0).scale(new THREE.Vector3(1, (h - 0.3) / 3, 1)).premultiply(frame(o))); const K = loc(o); K.solid(0, 0, 0.6, 0.6, -0.4, 0.3, 'stone'); K.pole(0, 0, 0.05, 0.3, h, 0, 'metal'); } addProp(o.color ? 'bayrakDuz' : 'bayrak', compose(new THREE.Matrix4(), 0.04, o.pole === false ? 0 : h - 0.1, 0, 0, 0, 0, s).premultiply(frame(o)), o.color || '#ffffff'); return o; },
 
     // ---- Yapılar
-    arch: carve((S, K, o) => { const r = L.arch(S, K, o); return { ...r, top: (o.y || 0) + r.top }; }), fountain: carve(L.fountain), well: carve(L.well), clockTower: carve(L.clockTower), windmill: carve(L.windmill), kiosk: carve(L.kiosk), pergola: carve((S, K, o) => L.pergola(S, K, { ...o, seed: seedOf(o) })), billboard: carve(L.billboard),
+    arch: carve((S, K, o) => { const r = L.arch(S, K, o); return { ...r, top: (o.y || 0) + r.top }; }), fountain: carve(L.fountain), well: carve(L.well), clockTower: carve(L.clockTower), mosque: carve(mosque), windmill: carve(L.windmill), kiosk: carve(L.kiosk), pergola: carve((S, K, o) => L.pergola(S, K, { ...o, seed: seedOf(o) })), billboard: carve(L.billboard),
     /** kind: 'cop' belediye çöp konteyneri; aksi hâlde 20 ft yük konteyneri. */
     container: o => { if (o.kind !== 'cop') return carve(L.container)(o); prop('copKonteyner', o, o.color || '#3f7a5c'); const K = loc(o); K.profile(0, 0, 1.02, 1.34, 0.18, [1.16, 1.16], 'metal', Math.PI / 2); K.profile(0, 0, 1.32, 1.1, 1.1, [1.14, 1.26, 1.345, 1.375, 1.345, 1.26, 1.14], 'metal'); return o; },
     /** Ahşap kicker: +z yönünde yükselir, taban y. Dönen: {lipY, lipAngle}. curve 0 düz, 1 parabol (varsayılan 0.5). */
