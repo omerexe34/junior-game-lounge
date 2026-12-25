@@ -74,6 +74,10 @@ test('formül sınırları', () => {
   const D = W.STOPS.map((id, i) => ({ id, x: i * 60, y: 0, z: 0 })), lim = l => E.planDelivery(D[2], D, 0, l).limit; assert.ok(lim('kolay') > lim('normal') && lim('normal') > lim('pro')); assert.ok(Math.abs(E.rideTime({ ...D[0], y: 0 }, { ...D[1], y: 10 }) - (W.WAYS[0][1] / 5.5 + 10)) < 1e-9);
   const pts = Array.from({ length: 6 }, (_, i) => ({ x: 80 + i * 30, y: i * 4, z: 0 })); for (let s = 0; s < 60; s++) { const p = E.planDelivery({ x: 0, y: 0, z: 0 }, pts, s); assert.ok(p.stops.length >= 1 && p.stops.length <= 3 && new Set(p.stops).size === p.stops.length); assert.ok(p.limit > 25 && p.limit < 400); const full = E.deliveryPay(p, p.stops.map(() => 4), p.limit), low = E.deliveryPay(p, p.stops.map(() => 1), 0); assert.ok(full.money > low.money && low.money > 0 && full.money < 1100); }
 });
+test('teslimat hep iniştir: tepedeki simitçiden aşağı, son kapı aşağı mahallede', async () => {
+  const { makeWorld } = await import('./feel-world.mjs'), { world } = makeWorld(), from = world.places.simitci; assert.ok(from.y > 45);
+  for (let s = 0; s < 40; s++) { const { stops, limit } = E.planDelivery(from, world.deliveries, s, 'kolay'); let y = from.y; for (const d of stops) { assert.ok(d.y < y + 0.6, `${s}. rota yokuş yukarı: ${stops.map(q => q.name)}`); y = d.y; } assert.ok(from.y - y > 25, `${s}. rota kısa: ${stops.map(q => q.name)}`); assert.ok(limit > 60 && limit < 330, limit + ' sn'); }
+});
 test('denge hesabındaki transfer ve yarış listesi dünyayla aynı', async () => {
   const { buildHeadless } = await import('../dev/town-headless.mjs'), { createKit } = await import('../src/world/kit.js'), { makeWorld } = await import('./mountain-world.mjs'), a = buildHeadless(createKit).town, b = makeWorld().world, all = k => [...a[k], ...b[k]];
   assert.deepEqual(all('transfers').map(t => t.difficulty).sort(), TR); assert.deepEqual(all('races').map(r => r.times.gold).sort((x, y) => x - y), [...GOLD].sort((x, y) => x - y)); assert.equal(all('scoreZones').length, NZ);

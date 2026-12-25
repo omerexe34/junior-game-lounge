@@ -5,7 +5,8 @@ import { VIEW, viewRoom } from './missions-aim.js';
 
 /**
  * Görev türleri. Her fabrika ortak arayüzlü bir "koşu" döndürür:
- *   { item, phase, at, update(dt, player, jump), hud(o), on?(olay, veri), pace?(player), leash?, astray? }
+ *   { item, phase, at, update(dt, player, jump), hud(o), on?(olay, veri), pace?(player), leash?, astray?, keep?(), load?(saklanan) }
+ * keep/load: sayfa yenilenirse (ui/donus.js) koşu kaldığı yerden sürer; saklanan JSON'a sığar.
  * jump: bu karede ışınlandıysa metre cinsinden mesafe, yoksa 0. pace: kendi pedallayan bisikletin uyacağı hız sınırı (m/s).
  * ctx: { store, bus, markers, ghost, ground, lines, gentle, finish(sonuç), fail(neden, kart), say(metin, alt, tür) }. Koşu bitince yalnız finish/fail çağrılır;
  * sonuç: { money, xp, parts: [[ad, para]], medal, time | score, before: bundan önceki en iyi derece ya da null }. gentle: ilk inişler, kapı cezası ve uyarısı yok.
@@ -38,7 +39,7 @@ export function raceRun(ctx, item, flying = false) {
   const slack = store.data.settings.assist === 'kolay' ? 1.5 : 1, limit = Math.max(race.times.bronze * 2, race.times.bronze + 60) * slack, last = { x: 0, y: 0, z: 0 };
   // i: beklenen kapı, aim: gösterilen kapı. Yardım açıkken geride kalan kapıya döndürülmez, sıradaki gösterilir
   const gentle = ctx.gentle, warn = gentle ? () => {} : ctx.say, back = store.data.settings.assist === 'pro' && !gentle, penalty = gentle ? 0 : SKIP[store.data.settings.assist] || SKIP.pro, path = { points: P, i: 0 };
-  let phase = flying ? 'fly' : 'goto', onBike = true, count = 0, t = 0, clock = 0, i = 1, aim = 1, splits = [0], warned = false, delta = null, skipped = 0; markers.gates(P, 0);
+  let phase = flying ? 'fly' : 'goto', onBike = true, count = 0, t = 0, clock = 0, i = 1, aim = 1, splits = [0], warned = false, delta = null, skipped = 0, whole = true; markers.gates(P, 0); // whole: hayalet kaydı baştan beri tutuluyor
   // Sayım başlayınca yer biraz genişler: tam sınırda duran bisikletin milim oynaması sayımı baştan almaz
   const inPlace = (p, slack = phase === 'count' ? 1.2 : 0) => p.mode === 'ride' && flat(p.pos, P[0]) < 9 + slack && Math.abs(p.pos.y - P[0].y) < 4 + slack && along(P[0], p.pos.x, p.pos.z) < 1 + slack;
   /** Bu karede g kapısının düzlemi geçildi mi? 0 hayır, >0 geçiş oranı, -1 yandan kaçtı. */
@@ -74,12 +75,12 @@ export function raceRun(ctx, item, flying = false) {
   }
   function end(time) {
     const medal = raceMedal(race.times, time), prev = paid(store, item), runs = ctx.lines.rides(item.id), pay = linePay(medal, prev, runs, race.times.gold), record = best == null || time < best;
-    if (record) { store.data.best[item.id] = +time.toFixed(2); store.data.ghosts[item.id] = rec.finish(time, splits); }
+    if (record) { store.data.best[item.id] = +time.toFixed(2); if (whole) store.data.ghosts[item.id] = rec.finish(time, splits); }
     if (medal) { store.stat('raceWins', 1); store.data.done['md:' + item.id] = Math.max(prev, medal); }
     ctx.finish({ medal: MEDALS[medal] || null, time, before: best ?? null, fine: skipped * penalty, money: pay.money, xp: pay.xp, parts: [[runs ? 'İniş' : 'İlk iniş', pay.base], ['Madalya primi', pay.bonus]] });
   }
   /** Süre işlemeye başlar: takın arkasından kalkışta geri sayımla, yukarıdan yuvarlanarak gelende takı geçerken. */
-  function go(p) { phase = 'run'; t = clock = 0; i = aim = 1; splits = [0]; delta = null; skipped = 0; warned = false; rec.start(p.pos, p.yaw); ghost.load(old ? decodeGhost(old) : null); markers.gates(P, 1); }
+  function go(p) { phase = 'run'; t = clock = 0; i = aim = 1; splits = [0]; delta = null; skipped = 0; warned = false; whole = true; rec.start(p.pos, p.yaw); ghost.load(old ? decodeGhost(old) : null); markers.gates(P, 1); }
   return {
     item, at: item.at, get phase() { return phase; }, get gate() { return i; }, get time() { return t; },
     update(dt, p, jump) {
@@ -92,13 +93,15 @@ export function raceRun(ctx, item, flying = false) {
         if (!inPlace(p)) { phase = 'goto'; ctx.say('Erken çıkış', 'Takın arkasına dön, geri sayım yeniden başlar', 'bad'); }
         else { const c = Math.ceil(count); count -= dt; if (count <= 0) { go(p); bus.emit('countdown', { n: 0 }); } else if (Math.ceil(count) < c) bus.emit('countdown', { n: Math.ceil(count) }); }
       } else {
-        t += dt; clock += dt; rec.step(dt, q, p.yaw); ghost.update(clock, dt, p); if (t > limit) return ctx.fail('Süre doldu', true);
+        t += dt; clock += dt; if (whole) rec.step(dt, q, p.yaw); ghost.update(clock, dt, p); if (t > limit) return ctx.fail('Süre doldu', true);
         if (!onBike) { last.x = q.x; last.y = q.y; last.z = q.z; return; } // kapılar yalnız bisikletle geçilir
         const f = crossed(P[i], q); let hit = f > 0 ? i : 0, at = f; for (let k = i + 1; !hit && k <= Math.min(n - 1, aim + 1); k++) if ((at = crossed(P[k], q)) > 0) hit = k;
         stray(dt, q); if (hit) reach(hit, t - dt * (1 - at)); else if (wide(q)) reach(n - 1, t, true); else if (aim === i && f < 0 || !back && aim < n - 1 && behind(aim, q)) miss();
       }
       last.x = q.x; last.y = q.y; last.z = q.z;
     },
+    keep: () => (phase === 'run' ? [i, aim, +t.toFixed(2), +clock.toFixed(2), skipped, splits.map(v => +v.toFixed(2))] : phase),
+    load(s) { if (Array.isArray(s)) { phase = 'run'; [i, aim, t, clock, skipped, splits] = s; whole = false; last.x = last.z = NaN; /* ilk karede geçilen kapı aranmasın */ ghost.load(old ? decodeGhost(old) : null); markers.gates(P, aim); } else if (s === 'fly') phase = 'fly'; },
     /** Takın arkasında durur, geri sayım bitince kendiliğinden kalkar. */
     pace(p) {
       if (phase === 'run' || phase === 'fly') return 99; if (phase === 'count') return 0;
@@ -148,6 +151,7 @@ export function zoneRun(ctx, item) {
       if (open && inside && grace > 0) { grace -= dt; return; } // süre dolarken açık kalan son komboya izin ver
       end();
     },
+    keep: () => [phase, +left.toFixed(1), score, medal], load(s) { [phase, left, score, medal] = s; },
     /** Koşu sürerken yardımın oyuncuyu içinde tutacağı daire. */
     get leash() { return phase === 'run' || phase === 'ready' ? z : null; },
     /** Küçük bölgede ağır sürer: dönmeye ve zıplamaya yer kalır. */
@@ -182,6 +186,7 @@ export function deliveryRun(ctx, item) {
       if (jump) return ctx.fail('Servisle ya da işaretle simit taşınmaz'); left -= dt; if (left <= 0) return ctx.fail('Simitler soğudu', true);
       const s = plan.stops[k], near = flat(p.pos, s) < 4.5 && Math.abs(p.pos.y - s.y) < 3.5 && p.mode !== 'crash'; slow = near && Math.abs(p.speed) > 5; if (near && !slow) give(p);
     },
+    keep: () => [phase, +left.toFixed(1), simit, k, given], load(s) { let done; [phase, left, simit, k, done] = s; given.push(...done); if (phase === 'run') markers.target(plan.stops[k]); }, // plan teslimat sayısından üretilir, aynısı çıkar
     /** Kapının önünde simit verecek kadar yavaşlar. */
     pace(p) { const s = phase === 'goto' ? from : plan.stops[Math.min(k, plan.stops.length - 1)], d = flat(p.pos, s); return d < 14 && Math.abs(p.pos.y - s.y) < 3.5 ? Math.max(4, (d - 3) * 0.95) : 99; },
     hud(o) {
