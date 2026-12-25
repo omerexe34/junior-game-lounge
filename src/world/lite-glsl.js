@@ -120,3 +120,6 @@ vec3 pkLamp( highp vec3 p, float up ) {
   vec3 c = lampPool( l.r, h, uPk[ ${AT.sun} ].w ) * ( .4 + .6 * max( up, 0. ) );
   return uPk[ ${AT.beam} ].w > 0. ? c + bikeBeam( p, uPk[ ${AT.beam} ], uPk[ ${AT.beamD} ].xyz ) : c;
 }`;
+
+/** Yön → sekizyüzlü yansıma haritasındaki yer (lite-env.js). Yönün boyu önemsizdir. */
+export const GLSL_OCT = 'vec2 octAt( vec3 r ) { r /= abs( r.x ) + abs( r.y ) + abs( r.z ); return ( r.y >= 0. ? r.xz : ( 1. - abs( r.zx ) ) * vec2( r.x >= 0. ? 1. : -1., r.z >= 0. ? 1. : -1. ) ) * .5 + .5; }';

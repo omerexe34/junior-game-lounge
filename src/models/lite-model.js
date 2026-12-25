@@ -7,7 +7,7 @@
  * iki parıltısı (malzemenin kendi pürüzü ve üstündeki vernik), kenar ışığı. Türev ve discard yoktur: 4x MSAA ucuz kalır. Hesap dünya uzayındadır.
  */
 import { Color, DataArrayTexture, DataTexture, DoubleSide, GLSL3, LinearFilter, LinearMipmapLinearFilter, OneFactor, RawShaderMaterial, RepeatWrapping, SRGBColorSpace, Vector2, Vector3, Vector4 } from 'three';
-import { GLSL_OUT } from '../world/lite-glsl.js';
+import { GLSL_OCT, GLSL_OUT } from '../world/lite-glsl.js';
 import { SCALE as BIKE_SCALE } from './builder.js';
 import { F, F_ROWS, noShade, V, V_ROWS } from './lite-light.js';
 import { GLSL_FLEX } from './model-material.js';
@@ -54,10 +54,10 @@ ${GLSL_OUT}
 float sun() { float s = 1.; if (uF[${F.sun}].w > 0.) { s = textureLod(uSunT[0], vS, 0.); if (uF[${F.light}].w > 0.) s = min(s, textureLod(uSunT[2], vR, 0.)); } return s; }`;
 const LIT = `
 in vec4 vM, vG;
-vec2 oct(vec3 r) { r /= abs(r.x) + abs(r.y) + abs(r.z); return (r.y >= 0. ? r.xz : (1. - abs(r.zx)) * vec2(r.x >= 0. ? 1. : -1., r.z >= 0. ? 1. : -1.)) * .5 + .5; }
+${GLSL_OCT}
 vec3 lit(vec3 base, vec3 N, float bump) {
   float nv = max(dot(N, vV), 0.), q = 1. - nv, q3 = q * q * q, s = sun(), nl = max(dot(N, uF[${F.sun}].xyz) + bump, 0.) * s * vO.x;
-  vec3 R = 2. * nv * N - vV, d = R - uF[${F.gloss}].xyz, env = textureLod(uEnv, oct(R), vO.y).rgb, S = uF[${F.shine}].rgb * max(s, uF[${F.gloss}].w); vec2 g = exp2(-dot(d, d) * vG.xz) * vG.yw;
+  vec3 R = 2. * nv * N - vV, d = R - uF[${F.gloss}].xyz, env = textureLod(uEnv, octAt(R), vO.y).rgb, S = uF[${F.shine}].rgb * max(s, uF[${F.gloss}].w); vec2 g = exp2(-dot(d, d) * vG.xz) * vG.yw;
   return base * (vA + uF[${F.light}].rgb * nl + (env + S * g.x) * vM.x) + (env + S * g.y) * (vM.y + q3 * q * q * vM.z) + uF[${F.rim}].rgb * (vO.z * q3);
 }`;
 

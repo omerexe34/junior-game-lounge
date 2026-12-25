@@ -38,7 +38,7 @@ export function createSigns() {
         }
       }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
-      const mesh = new THREE.Mesh(geo, worldWrap(new THREE.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0, alphaTest: 0.4 }), { var: 0 })); mesh.name = 'tabelalar'; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; scene.add(mesh); items.length = 0; return mesh;
+      const mesh = new THREE.Mesh(geo, worldWrap(new THREE.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0, alphaTest: 0.4 }), { var: 0, lean: { map: true, base: 'vec3( 1. )', alpha: '.4', gloss: '.5', grain: 200 } })); mesh.name = 'tabelalar'; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; scene.add(mesh); items.length = 0; return mesh;
     },
   };
 }

@@ -130,13 +130,13 @@ void main() {
     foam = smoothstep( .3, .02, abs( depth - lap ) ) * smoothstep( .32, .62, br + .1 ); float w = fract( depth * .42 + uTime * .06 + nz * .6 ); foam = max( foam, smoothstep( .0, .1, w ) * smoothstep( .34, .1, w ) * smoothstep( 2.7, .9, depth ) * smoothstep( .1, .5, depth ) * smoothstep( .44, .66, br ) );
   } else if ( a.z > .6 && near > .1 ) foam = clamp( a.z * 5. + b.z * 1.4 - 5.2, 0., 1. ) * .5 * near * clamp( depth * .2 - .8, 0., 1. );
   if ( foam > .004 ) col = mix( col, mix( uHorizon, vec3( 1. ), .55 ) * min( uSea + .05, 1. ), min( foam, 1. ) * .9 );
-  float fog = 1. - exp2( - .606 * uFog / id ), alpha = depth < - .6 ? 0. : max( max( ramp.a, fog ), max( F, foam ) ); if ( depth > 3. ) alpha = 1.;
+  float fog = 1. - exp2( - .606 * uFog / id ), alpha = depth < - .6 ? 0. : max( max( max( .985 - .825 * exp2( - 1.226 * depth ), depth * 1.25 - 3. ), fog ), max( F, foam ) ); // 3 m'den derinde dip çizilmez, deniz orada örtücüdür
   o = vec4( toScreen( mix( col, mix( uHorizon, uGlow, g ), fog ) ), alpha );
 }`;
-/** Suyun derinliğe göre rengi (karekök) ve örtüsü: x = √(derinlik / 24). */
+/** Suyun derinliğe göre rengi (karekök): x = √(derinlik / 24). */
 function rampTexture() {
   const n = 128, d = new Uint8Array(n * 4), S = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, M = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-  for (let i = 0; i < n; i++) { const x = (i / (n - 1)) ** 2 * 24, c = M(M(M([.15, .7, .6], [0, .42, .47], S(.2, 3, x)), [0, .2, .4], S(3, 8, x)), [.004, .085, .24], S(7, 24, x)), al = Math.max(.16 + .825 * (1 - Math.exp(-x * .85)), S(2.4, 3.2, x)); for (let k = 0; k < 3; k++) d[i * 4 + k] = Math.round(Math.sqrt(c[k]) * 255); d[i * 4 + 3] = Math.round(al * 255); }
+  for (let i = 0; i < n; i++) { const x = (i / (n - 1)) ** 2 * 24, c = M(M(M([.15, .7, .6], [0, .42, .47], S(.2, 3, x)), [0, .2, .4], S(3, 8, x)), [.004, .085, .24], S(7, 24, x)); for (let k = 0; k < 3; k++) d[i * 4 + k] = Math.round(Math.sqrt(c[k]) * 255); d[i * 4 + 3] = 255; }
   const t = new THREE.DataTexture(d, n, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 

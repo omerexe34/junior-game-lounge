@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { makeLeafCard, makeMacro, makeTexture, makeWater, releaseFields } from './textures.js';
 import { ask, openCrew } from './crew.js';
 import { patchLite } from './lite-chunks.js';
-import { GLSL_BEAM } from './lite-glsl.js';
+import { AT, GLSL_BEAM } from './lite-glsl.js';
+import { leanProp } from './lite-prop.js';
 import { uberLite } from './lite-uber.js';
 import { buildTextures } from './tex-set.js';
 import { LAYER_PACKS } from './layer-packs.js';
@@ -225,40 +226,14 @@ export function worldMaterial(mat, o = {}) {
   return mat;
 }
 
-const LITE_PARS = `vec4 jfU; varying vec3 vJfW; uniform sampler2D uMacro, uLamps; uniform float uNight; uniform vec4 uJf, uHeightBox;\n${GLSL_BEAM_IN}void main() {`;
-/** Aynı kaplamanın telefon sürümü: en çok iki ek okuma (ton değişimi, gece lambası); ışık lite-chunks.js'ten gelir. */
+/** Aynı kaplamanın telefon sürümü: köşede rüzgâr ve dünya konumu kalır, ışık ve piksel lite-prop.js'ten gelir. o.lean: onun seçenekleri (verilmezse çağıran kendisi bağlar). */
 function worldLite(mat, o) {
-  const D = mat.defines = { ...mat.defines, JF_WORLD: '' }; if (o.sway) D.JF_SWAY = ''; if (o.leaf) D.JF_LEAF = ''; if (o.glass) D.JF_GLASS = ''; if (o.glow) D.JF_GLOW = ''; if (o.var !== 0 && phone === 'mid') D.JF_VAR = '';
-  if (o.leaf && o.sway === 0) D.JF_FAR = ''; // rüzgârsız yaprak: uzak ağaç afişi (nature.js)
-  const uJf = { value: new THREE.Vector4(o.var ?? 0.1, o.streak ?? 0, o.warm ?? 0.03, 0) }, uSway = { value: o.sway || 0 }; mat.customProgramCacheKey = () => 'jf-telefon';
+  const D = mat.defines = { ...mat.defines, JF_WORLD: '' }, uSway = { value: o.sway || 0 }, key = 'jf-telefon' + JSON.stringify(o.lean || ''); if (o.sway) D.JF_SWAY = ''; if (o.leaf && o.sway === 0) D.JF_FAR = ''; // rüzgârsız yaprak: uzak ağaç afişi (nature.js)
+  if (mat.map) mat.map.colorSpace = THREE.NoColorSpace; mat.customProgramCacheKey = () => key; // ışık ekran renginde çarpılır
   mat.onBeforeCompile = s => {
-    for (const k in SHARED) if (k[0] === 'u') s.uniforms[k] = SHARED[k]; Object.assign(s.uniforms, { uJf, uSway });
-    s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vJfW; uniform float uTime, uSway; uniform vec4 uJf;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>' + VERT_SWAY).replace('#include <project_vertex>', '#include <project_vertex>' + VERT_POS);
-    s.fragmentShader = s.fragmentShader.replace('void main() {', LITE_PARS).replace('#include <map_fragment>', `#include <map_fragment>
-      jfU = uJf;
-      #if defined( JF_LEAF ) && defined( USE_MAP ) // uzakta yaprak kartı incelip kaybolmasın
-        { vec2 px = vMapUv * vec2( textureSize( map, 0 ) ), dx = dFdx( px ), dy = dFdy( px ); diffuseColor.a = min( 1., diffuseColor.a * ( 1. + max( 0., .5 * log2( max( dot( dx, dx ), dot( dy, dy ) ) ) ) * .28 ) ); }
-      #endif
-      #ifdef JF_VAR
-        { vec4 a = texture2D( uMacro, ( vJfW.xz + vJfW.y * vec2( .61, .37 ) ) * .034 ); diffuseColor.rgb *= 1. + ( ( a.r - .5 ) * 1.1 + ( a.g - .5 ) * .9 ) * jfU.x * vec3( 1. + jfU.z * 4., 1., 1. - jfU.z * 6. ); }
-      #endif`).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-      #ifdef JF_LEAF
-        normal *= faceDirection; if ( normal.y < 0. ) normal.y *= .35; normal = normalize( normal + vec3( 0., .25, 0. ) );
-      #endif`).replace('#include <normal_fragment_maps>', `
-      #ifdef JF_GLASS
-        normal = normalize( normal + ( viewMatrix * vec4( ( texture2D( uMacro, ( vJfW.xz + vJfW.y * .7 ) * .06 ).rga - .5 ) * .07, 0. ) ).xyz );
-      #endif`).replace('#include <emissivemap_fragment>', `
-      #ifdef JF_GLOW
-        totalEmissiveRadiance *= vColor.rgb;
-      #endif
-      if ( uNight > .01 ) {
-        vec4 l = texture2D( uLamps, ( vJfW.xz - uHeightBox.xy ) * uHeightBox.zw ); float h = l.g * 200. - vJfW.y;
-        totalEmissiveRadiance += diffuseColor.rgb * lampPool( l.r, h, uNight ) * ( .4 + .6 * max( dot( normal, viewMatrix[ 1 ].xyz ), 0. ) );
-        if ( uBeam.w > 0. ) totalEmissiveRadiance += diffuseColor.rgb * bikeBeam( vJfW, uBeam, uBeamD );
-        #ifdef JF_GLASS
-          { float r = texture2D( uMacro, ( vJfW.xz * .6 + vJfW.y * vec2( .9, .5 ) ) * .035 ).a; totalEmissiveRadiance += vec3( 1., .62, .27 ) * smoothstep( .5, .62, r ) * uNight * 1.1; }
-        #endif
-      }`);
+    for (const k in SHARED) if (k[0] === 'u') s.uniforms[k] = SHARED[k]; s.uniforms.uSway = uSway;
+    s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vJfW; uniform float uTime, uSway;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>' + VERT_SWAY).replace('#include <project_vertex>', '#include <project_vertex>' + VERT_POS);
+    if (o.lean) leanProp(s, o.lean);
   };
   return mat;
 }
@@ -320,7 +295,7 @@ export async function prepareTextures({ level }) {
 }
 function createLite(quality, renderer, soon) {
   const mid = phone === 'mid', S = side(phone), m = {}, V3 = a => new THREE.Vector3(...a), names = LAYERS(), n = names.length, packs = names.map(k => { const v = LAYER_PACKS[S][k]; return { c0: v.slice(0, 3), c1: v.slice(3, 6), mean: v[6], avg: v.slice(7, 10), metres: v.slice(10) }; });
-  const macro = makeMacro(256), sharp = Math.min(mid ? 4 : 2, renderer?.capabilities?.getMaxAnisotropy?.() ?? 1), water = dataTexture(null, 256, { aniso: sharp }), leaf = dataTexture(null, S, { srgb: true }), detail = dataTexture(null, S, { layers: n + 1, aniso: mid ? Math.min(2, sharp) : 1 });
+  const macro = makeMacro(256), sharp = Math.min(mid ? 4 : 2, renderer?.capabilities?.getMaxAnisotropy?.() ?? 1), water = dataTexture(null, 256, { aniso: sharp }), leaf = dataTexture(null, S), detail = dataTexture(null, S, { layers: n + 1, aniso: mid ? Math.min(2, sharp) : 1 });
   const fill = r => { for (const [t, d] of [[detail, r.data], [water, r.water.data], [leaf, r.leaf.albedo]]) { t.image.data = d; t.needsUpdate = true; } }, own = () => fill(buildTextures({ S, names }));
   if (soon) Object.defineProperty(m, 'ready', { value: Promise.resolve(soon).then(r => (r?.S === S ? fill(r) : own())) }); else own();
   SHARED.uMacro.value = dataTexture(macro.data, 256); SHARED.uWater.value = water; for (const k of ['uLamps', 'uContact']) SHARED[k].value ||= dataTexture(new Uint8Array(4), 1, { clamp: true });
@@ -334,13 +309,13 @@ function createLite(quality, renderer, soon) {
   const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
   // Tek tek döşenen malzemeler oyunda yalnız kumaş için kurulur; ötekiler vitrin denemeleri içindir
   for (const k of [...names, 'fabric']) Object.defineProperty(m, k, { enumerable: true, configurable: true, get() {
-    const o = LOOK[k], t = makeTexture(k, S), v = worldLite(std({ name: k, map: dataTexture(t.albedo, S, { srgb: true, repeat: t.metres }), roughness: 0.9, metalness: o.metalness || 0, side: o.side ?? THREE.FrontSide }), o); releaseFields(); Object.defineProperty(m, k, { value: v, enumerable: true }); return v;
+    const o = LOOK[k], t = makeTexture(k, S), v = worldLite(std({ name: k, map: dataTexture(t.albedo, S, { repeat: t.metres }), side: o.side ?? THREE.FrontSide }), { lean: { map: true } }); releaseFields(); Object.defineProperty(m, k, { value: v, enumerable: true }); return v;
   } });
-  m.paint = worldLite(std({ roughness: 0.42, metalness: 0.02 }), { var: 0 });
-  m.glass = worldLite(std({ color: '#86a0ab', roughness: 0.06, metalness: 0.55 }), { var: 0, glass: true });
-  m.emissive = worldLite(std({ color: '#fff3d8', roughness: 0.75, emissive: '#ffd08a' }), { var: 0, glow: true }); SHARED.emissive = m.emissive;
-  m.foliage = worldLite(std({ roughness: 0.85 }), { var: 0.22, warm: 0.05, sway: 0.02 });
-  m.leafcard = worldLite(std({ map: leaf, alphaTest: 0.42, alphaToCoverage: SHARED.msaa, roughness: 1, side: THREE.DoubleSide }), { var: 0.18, warm: 0.05, leaf: true, sway: 0.045 });
+  m.paint = worldLite(std({}), { lean: { gloss: '.58' } });
+  m.glass = worldLite(std({ color: '#86a0ab' }), { lean: { gloss: '.94', metal: '.55', glow: `vec3( .5, .31, .13 ) * uPk[ ${AT.sun} ].w` } });
+  m.emissive = worldLite(std({ color: '#fff3d8', emissive: '#ffd08a' }), { lean: { pars: 'uniform vec3 emissive;', glow: 'emissive * vColor.rgb' } }); SHARED.emissive = m.emissive;
+  m.foliage = worldLite(std({}), { sway: 0.02, lean: { vary: '.15' } });
+  m.leafcard = worldLite(std({ map: leaf, alphaTest: 0.42, alphaToCoverage: SHARED.msaa, side: THREE.DoubleSide }), { sway: 0.045, lean: { map: true, alpha: '.42', grain: 500, soft: SHARED.msaa, leaf: true, lift: true, vary: '.12' } });
   for (const k of ['paint', 'glass', 'emissive', 'foliage', 'leafcard']) m[k].name = k;
   Object.defineProperty(m, 'ground', { value: { lite: true, phone, detail, layers: ground, macro } }); return m;
 }
