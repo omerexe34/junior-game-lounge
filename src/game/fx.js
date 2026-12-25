@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, sat } from '../core/math.js';
-import { beatEvery, beatFirst, stepRate } from './stair-beat.js';
+import { accent, countBeats } from './stair-beat.js';
 /**
  * Toz, çakıl, ot, su, kıvılcım ve lastik izi. Tek Points + tek iz ağı: iki çizim çağrısı.
  * Toz kendi zemininden açıktır: aynı renkte olan toz telefonda hiç görünmez.
@@ -67,7 +67,7 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
       ta[q] = ta[q + 1] = last.a; ta[q + 2] = ta[q + 3] = a; th = (th + 1) % M; touch(tpos, range[0], o, 12); touch(tink, range[1], q, 4); has = true;
     } last.x = x; last.y = y; last.z = z; last.a = a;
   }
-  let beat = 0, every = 1, bits = 0, wasAir = false; // beat: sıradaki ortak basamak vuruşu
+  let beat = -2, bits = 0, wasAir = false; // beat: tozu kalkmış son ortak basamak vuruşu
   /** İz ve parça, yolun kaplamasının üstünde durur (Ground.cover). */
   const above = (x, y, z) => (ground ? y + ground.cover(x, z, y) : y);
   const api = {
@@ -103,13 +103,13 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
         if (av > 4 && !P.onStairs && !wet && (bits += dt * (P.mat === 'grass' ? 4 + 1.6 * av : loose < 0.25 ? Math.max(0, av - 6) * 0.6 : 0) * (0.4 + 0.6 * share)) > 1) { bits = Math.min(bits - 1, 2); chips(sx, sy, sz, 1, 1 + av * 0.14, P.mat, P.vel.x * 0.35, P.vel.z * 0.35); }
         // Basamak: arka teker her ortak vuruşta bir toz öbeği ve iki üç taş kırıntısı sıçratır; ses, takırtı ve toz aynı anda
         const S = P.stair; if (S?.on && P.onStairs && av > 2.5) {
-          every = beatEvery(S, stepRate(S, av), every); if (!beat) beat = beatFirst(S, every); if (S.step - beat >= REAR * every) {
-            beat += every; const k = sat((av - 2) / 8), ux = P.vel.x * 0.3, uz = P.vel.z * 0.3, c = Math.cos(P.yaw), q = -Math.sin(P.yaw); for (let e = -1; e < 2; e += 2) puff(sx + c * e * 0.06, sy + 0.05, sz + q * e * 0.06, c * e * (0.7 + 0.6 * k) + ux + R() * 0.4, 0.25 + Math.random() * 0.35, q * e * (0.7 + 0.6 * k) + uz + R() * 0.4, 'basamak', 1.3 + 0.3 * k, 1.05 + 0.3 * k, 0.62);
+          countBeats(S, av); if (beat < -1) beat = S.last; if (S.last !== beat && S.step - S.last >= REAR * S.every) {
+            beat = S.last; const k = sat((av - 2) / 8) * accent(beat + 7.3), ux = P.vel.x * 0.3, uz = P.vel.z * 0.3, c = Math.cos(P.yaw), q = -Math.sin(P.yaw); for (let e = -1; e < 2; e += 2) puff(sx + c * e * 0.06, sy + 0.05, sz + q * e * 0.06, c * e * (0.7 + 0.6 * k) + ux + R() * 0.4, 0.25 + Math.random() * 0.35, q * e * (0.7 + 0.6 * k) + uz + R() * 0.4, 'basamak', 1.3 + 0.3 * k, 1.05 + 0.3 * k, 0.62);
             chips(sx, sy, sz, 2 + Math.random() * 2 * k, 1.5 + k, 'basamak', ux, uz);
           }
-        } else beat = 0;
+        } else beat = -2;
         if (P.skid > 0.22 || (loose >= 0.7 && av > 2)) mark(P, sx, sy + 0.022, sz, Math.min(0.55, P.skid * 0.5 + (loose >= 0.7 ? loose * 0.13 : 0))); else last.on = false; wasAir = false;
-      } else { last.on = false; beat = 0; if (P.mode === 'ride' && !wasAir && P.airborne) { wasAir = true; if (P.airTime < 0.2) for (let i = 0; i < 3; i++) puff(P.from.x + R() * 0.3, P.from.y + 0.04, P.from.z + R() * 0.3, R() * 0.8, 0.2, R() * 0.8, P.mat, 0.7); } }
+      } else { last.on = false; beat = -2; if (P.mode === 'ride' && !wasAir && P.airborne) { wasAir = true; if (P.airTime < 0.2) for (let i = 0; i < 3; i++) puff(P.from.x + R() * 0.3, P.from.y + 0.04, P.from.z + R() * 0.3, R() * 0.8, 0.2, R() * 0.8, P.mat, 0.7); } }
       if (has && (fade += dt) > 0.5) { fade = 0; let any = false; for (let i = 0; i < ta.length; i++) if (ta[i] > 0.004) { ta[i] *= 0.975; any = true; } else ta[i] = 0; touch(tink, range[1], 0, ta.length); has = any; } trail.visible = has;
       const puffDrag = Math.exp(-3 * dt), leafDrag = Math.exp(-1.8 * dt), gritDrag = Math.exp(-0.4 * dt);
       for (let i = 0; i < n; i++) {

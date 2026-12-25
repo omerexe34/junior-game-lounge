@@ -1,8 +1,10 @@
 /**
  * Merdivenin ortak vuruşu. Tekerler saniyede 17-37 basamağa vurur; tek tek çalınan ses uğultuya, tek tek gösterilen sarsıntı bulanıklığa döner.
- * Her n basamaktan biri vuruş olur (saniyede en çok BEAT): ses (audio/stairs.js) ve toz (fx.js) aynı basamakta vurur. n ile evre fizikten gelirse (S.every, S.beat) onlar geçerlidir.
+ * Her n basamaktan biri vuruş olur (saniyede en çok BEAT). Sayaç tektir ve P.stair'de durur (S.every kaç basamakta bir, S.next sıradaki vuruşun, S.last son vuruşun sırası):
+ * ses (audio/stairs.js), bisikletin takırtısı (wheels.js), toz (fx.js) ve titreşim (ui/haptics.js) aynı basamakta, aynı güçte vurur; hiçbiri kendi saymaz.
  */
 export const BEAT = 10.5;
+const NONE = {};
 /** Basamak sıklığı (1/sn). Sayaç inişin başında sıfırdan ısınır; o ana dek hızdan kestirilir (merdiven boyunca 0,3 m'de bir basamak). */
 export const stepRate = (S, v) => Math.max(S.rate, S.t < 0.4 ? v * 2.7 : 0.8);
 /** Kaç basamakta bir vurulur. was: önceki değer; sınırda gidip gelmesin diye geri dönüş daha geç olur. */
@@ -11,8 +13,12 @@ export function beatEvery(S, rate, was = 1) {
 }
 /** İnişin ilk vuruşu, basamak sayacıyla. Teker iki basamak burnunun tam ortasında öbürüne çarpar (ground.js, _top): vuruşlar buçuklu basamaklardadır; ilki girişin tok sesine yer bırakır. */
 export const beatFirst = (S, every) => Math.floor(S.step + 0.4) + 0.5 + Math.max(1, every - 1);
-/** Sıradaki vuruşa kaç basamak var. next: çağıranın beklediği vuruş. */
-export const beatAhead = (S, every, next) => (S.beat >= 0 ? (1 - S.beat) * every : next - S.step);
+/** Sayacı S.step'e getirir. Aynı karede kaç kez çağrılırsa çağrılsın sonuç aynıdır. v: hız (m/s). */
+export function countBeats(S, v) {
+  const n = beatEvery(NONE, stepRate(S, v), S.every || 1); if (!(S.next >= 0)) { S.next = beatFirst(S, n); S.last = -1; } S.every = n; while (S.step >= S.next) { S.last = S.next; S.next += n; }
+}
+/** Yeni bir iniş başlarken. */
+export function clearBeats(S) { S.every = 0; S.next = S.last = -1; }
 /**
  * Vuruşun kendi gücü (lo..hi): basamağın sırasından gelir, bu yüzden göz, kulak ve el aynı vuruşu aynı güçte duyar; ama art arda iki vuruş birbirine benzemez, örüntü hiç yinelenmez.
  */

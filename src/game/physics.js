@@ -1,6 +1,7 @@
 import { Vector3, Quaternion, Euler, Matrix4 } from 'three';
 import { clamp, lerp, sat, smooth, damp, dampAngle, wrap, TAU } from '../core/math.js';
 import { BOUNDS } from '../world/layout.js';
+import { clearBeats, countBeats } from './stair-beat.js';
 
 /**
  * Bisiklet fiziği. Gövde konumu (pos) araç çerçevesinin orijinidir: süspansiyon boştayken tekerlerin yere
@@ -38,7 +39,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     slam: { n: 0, v: 0, f: 0.5, air: false }, // yere çarpış: n sayaç, v yüzeye dik hız (m/s), f ön tekerin payı (0 yalnız arka, 1 yalnız ön), air: uçuştan indi (yoksa merdivenin dibi). Görünen ağırlık (wheels.js, rider-pose.js) buradan gelir
     lift: { t: 9, k: 0 }, // zıplayış: basıldığından beri geçen süre (sn), gücü 0..1
     turnMax: 2.9, hard: 9, vmax: 8, stop: 5, // o anki en yüksek dönüş hızı (rad/s), kaza yaptıran iniş hızı, düz yol hızı (m/s), tam frenle yavaşlama (m/s²; yokuş aşağı ve kumda azalır)
-    stair: { k: 0, n: 0, drop: 0, step: 0, rate: 0, t: 0, on: false }, // merdiven inişi: k 0..1 yumuşak varlık, n inilen basamak, drop inilen yükseklik, step ön tekerin basamak sayacı (kesirli), rate basamak/sn
+    stair: { k: 0, n: 0, drop: 0, step: 0, rate: 0, t: 0, on: false, every: 0, next: -1, last: -1 }, // merdiven inişi: k 0..1 yumuşak varlık, n inilen basamak, drop inilen yükseklik, step ön tekerin basamak sayacı (kesirli), rate basamak/sn; every, next, last ortak vuruşun sayacı (stair-beat.js)
     rules: { ...RULES.pro }, obstacles, comeback: null, // comeback: assist.js'in seçtiği dönüş yeri {ok,x,y,z,yaw,speed}
   };
   let pitchRate = 0, leanV = 0.0001, spinRate = 0, noseRate = 0, airborne = false, sinceContact = 0, sinceJump = 9, jumpHeld = false, contactF = true, contactR = true, predictT = 0, topY = 0, jumpBoost = 0, whipRate = 0, barRate = 0, landLock = 0, popT = 0, jumpWas = false, stuckT = 0, stuckX = 0, stuckZ = 0, sinceLand = 1, clock = 0, loose = false, stairY = 0, stairQ = 0, stairS = null, offT = 9, latchP = 0, latchS = 0, loop = 0, glance = 0, glanceYaw = 0, glanceBy = null, heave = 0, heaveA = 0, clearT = 0.06; // clearT: zıplayınca tekerler bu kadar süre yeri görmez; heave: arka tekerin yeri itişine kalan süre, heaveA: o sıradaki yukarı ivme
@@ -98,10 +99,10 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
   function tally(dt) {
     const S = P.stair, q = contactF && hf.solid?.kind === 2 ? hf.solid : null, on = !airborne && P.onStairs && P.vel.y < -0.4; S.k = damp(S.k, on ? 1 : 0, on ? 16 : 7, dt);
     if (on) {
-      if (!S.on) { S.on = true; S.n = S.step = S.drop = S.t = S.rate = 0; stairY = P.pos.y; stairS = null; bus.emit('stairs', { phase: 'in', v: P.speed }); } offT = 0; S.t += dt;
+      if (!S.on) { S.on = true; S.n = S.step = S.drop = S.t = S.rate = 0; clearBeats(S); stairY = P.pos.y; stairS = null; bus.emit('stairs', { phase: 'in', v: P.speed, stair: S }); } offT = 0; S.t += dt;
       if (q) { const w = geo().wheelbase / 2 * Math.cos(P.pitch), u = ((P.pos.x + f.x * w - q.x) * q.s + (P.pos.z + f.z * w - q.z) * q.c + q.hd) / q.run, d = stairQ - u; if (q === stairS && d > 0) { S.step += d; S.rate = damp(S.rate, d / dt, 10, dt); } else if (q !== stairS) { const k = q.steps - u, m = k - Math.floor(k); S.step = S.step ? Math.ceil(S.step - m) + m : clamp(k, 0, 2); } stairQ = u; } // sahanlıktan sonraki kolda da tam sayı basamağın burnudur: vuruşlar gerçek oyuklara denk gelir
       else if (stairS && contactF) { const v = -P.vel.y; P.impact = Math.max(P.impact, sat(0.06 + v * 0.075)); slam(v, 0.8, false); bus.emit('stairs', { phase: 'floor', v, n: Math.round(S.step) }); }
-      stairS = q; const m = Math.round(S.step); if (m > S.n && Math.floor(m / 10) > Math.floor(S.n / 10)) bus.emit('stairs', { phase: 'tens', n: Math.floor(m / 10) * 10 }); S.n = m; S.drop = stairY - P.pos.y; return;
+      stairS = q; countBeats(S, Math.abs(P.speed)); const m = Math.round(S.step); if (m > S.n && Math.floor(m / 10) > Math.floor(S.n / 10)) bus.emit('stairs', { phase: 'tens', n: Math.floor(m / 10) * 10 }); S.n = m; S.drop = stairY - P.pos.y; return;
     }
     if (!S.on) return; offT += dt; if (offT > 0.75 || airborne || P.mode !== 'ride') { S.on = false; S.rate = 0; bus.emit('stairs', { phase: 'end', n: S.n, drop: S.drop, t: S.t, air: airborne }); }
   }

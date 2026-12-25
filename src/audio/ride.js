@@ -12,8 +12,8 @@ const SURF = {
 };
 export const stepSound = mat => (mat === 'wood' ? 'stepWood' : /gravel|sand|dirt|trail/.test(mat) ? 'stepLoose' : mat === 'grass' ? 'stepSoft' : 'stepHard');
 const HARD = /asphalt|concrete|cobble|stone|tile|metal|rock/;
-/** Rüzgârın düzeyi: hız (m/s) ve kazanç. 3,5'ten önce yok; 5'te fısıltı, 8'de lastikle eşit, 12'den sonra önde. */
-const WIND = [3.5, 5, 8, 12, 16, 22], GUST = [0, 0.1, 0.25, 0.45, 0.6, 0.72];
+/** Rüzgârın düzeyi: hız (m/s) ve kazanç. 7'den önce yok (kaskın altında duyulmaz); 10'da fısıltı, 13'te lastikle eşit, 17'den sonra önde: rüzgârı duyan gerçekten hızlıdır. */
+const WIND = [7, 8.5, 11, 14, 18, 24], GUST = [0, 0.05, 0.19, 0.38, 0.58, 0.74];
 export const windOf = v => { let i = 1; while (i < WIND.length - 1 && v > WIND[i]) i++; return GUST[i - 1] + (GUST[i] - GUST[i - 1]) * sat((v - WIND[i - 1]) / (WIND[i] - WIND[i - 1])); };
 /** Kadronun sertliği: 1 arkası sert, kısa çatallı bisiklet, 0 uzun süspansiyonlu iniş bisikleti. */
 export const hardness = b => (b ? 1 - 0.75 * sat(b.geo.travelR / 0.17) - 0.25 * sat(b.geo.travelF / 0.2) : 0.85);
@@ -42,15 +42,15 @@ export function createRide(M, bike) {
       // Lastik
       const S = SURF[P.mat] || SURF.stone; if (touch) cur = S; const k = Math.pow(sat(v / 12), 0.8), stairK = P.onStairs ? 0.2 : 1; tire(cur[0], cur[1]); // basamakta lastik susar: vuruşlar arasında boşluk kalmalı
       for (const n in tires) {
-        const T = tires[n], live = touch && cur[0] === n; const g = live && v > 0.15 ? cur[2] * (0.08 + 0.92 * k) * 0.62 * stairK * (1 + 0.3 * wall) * smooth(0.15, 1.2, v) : 0; const f = clamp(cur[3] * (0.35 + v * 0.105), 200, 9000), tau = live ? 0.05 : 0.03;
+        const T = tires[n], live = touch && cur[0] === n; const g = live && v > 0.15 ? cur[2] * (0.07 + 0.93 * k) * 0.47 * stairK * (1 + 0.3 * wall) * smooth(0.15, 1.2, v) : 0; const f = clamp(cur[3] * (0.35 + v * 0.105), 200, 9000), tau = live ? 0.05 : 0.03;
         if (T.b) { const m = smooth(5, 9, v); T.a.set(g * Math.sqrt(1 - m), clamp(v / 4, 0.3, 2), f, tau); T.b.set(g * Math.sqrt(m), clamp(v / 11, 0.45, 1.7), f, tau); } else T.a.set(g, clamp(0.75 + v * 0.03, 0.6, 1.4), f, tau);
       }
       const hg = touch && v > 1 ? cur[4] * 0.045 * k * stairK : 0; humT.set(hg); if (hg) { go(hum.frequency, 18 + v * 27); go(humF.frequency, 260 + v * 70); }
       steps.update(dt, P, stepping, v, stiff); moves.update(P, on);
       // Cırcır: teker döner, pedal dönmez. Havada tekerler dönmeyi sürdürür ve ses öne çıkar.
       if (ride) wheel = touch ? v : wheel * Math.exp(-0.35 * dt); else wheel *= Math.exp(-(crash ? 0.7 : 6) * dt); const spin = (ride && !P.pedaling && !(touch && P.brake > 0.85)) || crash ? wheel : 0;
-      pawl.set(spin > 0.35 ? (air ? 0.2 : crash ? 0.11 : 0.085) * (0.55 + 0.45 * sat(spin / 9)) * (stepping ? 0.3 : 1) : 0, clamp(spin / 22 * (1 - 0.4 * stiff), 0.012, 1), 0, 0.03); // ucuz göbeğin dişi seyrektir: tık tık sayılır
-      const push = ride && P.pedaling && touch; chain.set(push ? 0.11 * (0.4 + 0.6 * Math.abs(Math.cos(P.crank || 0))) * sat(0.35 + v / 9) : 0, clamp(0.6 + v * 0.06, 0.6, 1.4), 1700 + v * 90, 0.02);
+      pawl.set(spin > 0.35 ? (air ? 0.125 : crash ? 0.11 : 0.08) * (0.55 + 0.45 * sat(spin / 9)) * (stepping ? 0.25 : 1) : 0, clamp(spin / 22 * (1 - 0.4 * stiff), 0.012, 1), 0, 0.03); // ucuz göbeğin dişi seyrektir: tık tık sayılır
+      const push = ride && P.pedaling && touch; chain.set(push ? 0.15 * (0.12 + 0.88 * Math.cos(P.crank || 0) ** 2) * sat(0.35 + v / 9) : 0, clamp(0.6 + v * 0.06, 0.6, 1.4), 1700 + v * 90, 0.02);
       // Zincir vurması: bozuk zeminde ara sıra
       if (touch && v > 3 && !P.onStairs && /cobble|rock|gravel|dirt|trail|stone/.test(P.mat) && (slap -= dt * v * (0.5 + (P.compF || 0))) < 0) { slap = 2.2 + Math.random() * 6; M.hit('ride', 'chain', (0.05 + 0.13 * k * Math.random()) * (0.45 + 0.7 * stiff), 0.85 + Math.random() * 0.35); }
       // Rüzgâr: yumuşak girer, havada açılır ve tizleşir; basamakta vuruşlara yer bırakır

@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { clamp, damp, dampAngle, lerp, sat, smooth, wrap } from '../core/math.js';
+import { heft } from './impact.js';
 
 export const CAM_MODES = ['takip', 'yakın', 'geniş', 'kask'];
 const HELMET = 3;
@@ -135,7 +136,7 @@ export function createCamera({ camera, ground, input, reduced = false }) {
    * İnişin sarsıntısı düşüşün enerjisiyle büyür (P.slam): 3 metreden iniş 0,8 metredekinin üç katı sallar.
    */
   function quake(dt, P) {
-    const S = P.slam; if (S && S.n !== slams) { if (slams >= 0 && S.v > 1 && !reduced) due = (S.air ? 0.92 : 0.5) * Math.pow(Math.min(1.15, S.v / 8.5), 1.7); slams = S.n; } // aynı olay için gelen kick() sayılmaz: çarpışın hızı ondan doğrudur
+    const S = P.slam; if (S && S.n !== slams) { if (slams >= 0 && S.v > 1 && !reduced) due = (S.air ? 0.92 : 0.5) * heft(S.v); slams = S.n; } // aynı olay için gelen kick() sayılmaz: çarpışın hızı ondan doğrudur
     if (due > 0) { if (shake < 0.15) wave = 0; shake = Math.min(1, Math.sqrt(shake * shake + due)); due = 0; } // yeni darbe hep aşağı doğru başlar: görüntü inişle birlikte çöker
     if (joltA || joltV || tiltV) { const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) { joltV -= (joltA * 2300 + joltV * 34) * h; joltA += joltV * h; tiltV -= (tiltA * 1500 + tiltV * 24) * h; tiltA += tiltV * h; } camera.rotateX(joltA); camera.rotateZ(tiltA); }
     if (!(shake > 0)) return; shake = Math.max(0, shake - dt * 1.7); const s = shake * shake; wave += Math.min(dt, 0.02) * (1 - 0.3 * s); // ağır darbe ağır sallar

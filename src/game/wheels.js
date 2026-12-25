@@ -1,5 +1,6 @@
 import { clamp, damp, lerp, sat, wrap } from '../core/math.js';
-import { accent, beatEvery, beatFirst, stepRate } from './stair-beat.js';
+import { heft } from './impact.js';
+import { accent, countBeats, stepRate } from './stair-beat.js';
 
 /**
  * Görünen tekerler ve süspansiyon. Fizik gövdeyi yumuşak taşır (physics.js); burada her karede:
@@ -24,7 +25,7 @@ function ring(s, w, z, dt) { const n = Math.max(1, Math.ceil(dt * w * 3)), h = d
 export function createWheels({ ground, player: P }) {
   const out = { compF: 0, compR: 0, heave: 0, shake: 0, fastH: 0, fastS: 0, roll: 0, bar: 0, hit: 0, accel: 0, pitch: 0 }, hit = {};
   const sinkF = [0.001, 0.001], sinkR = [0.001, 0.001], ringF = [0.001, 0.001], ringR = [0.001, 0.001], rollS = [0.001, 0.001], barS = [0.001, 0.001];
-  let eF = 0.026, eR = 0.026, slow = 0.026, squash = 0.001, slams = 0, vWas = 0.5, acc = 0.001, rough = 0.001, jig = 0.5, note = 42.5, calm = 0.001, posS = 0.5, velS = 0.5, frameT = 1 / 60, every = 1, next = 0.5, rearAt = 1e9, rearK = 0.5, was = 0.5, live = false;
+  let eF = 0.026, eR = 0.026, slow = 0.026, squash = 0.001, slams = 0, vWas = 0.5, acc = 0.001, rough = 0.001, jig = 0.5, note = 42.5, calm = 0.001, posS = 0.5, velS = 0.5, frameT = 1 / 60, seen = 0.5, from = 0.5, rearAt = 1e9, rearK = 0.5, live = false;
 
   let tilt = 0.5; // under()'ın baktığı yerde, gidilen yönde zeminin eğimi (rad); 9: kenar, eğim yok
   /** (x, z)'de tekerin değdiği yükseklik. fall: tekeri aşağı iten ivme, v: basamaklar boyunca hız. */
@@ -48,21 +49,22 @@ export function createWheels({ ground, player: P }) {
     E.px = x; E.py = h; E.pz = z; return e;
   }
 
-  /** Basamak vuruşları: sesle ortak sayaç (stair-beat.js). Her vuruşun gücü ayrıdır; ses, toz ve titreşim aynı gücü okur. */
+  /** Basamak vuruşları: ses, toz ve titreşimle ortak sayaç ve güç (stair-beat.js). */
   function beats(dt, hs, soft) {
     const S = P.stair; out.hit = 0; if (!S || !S.on || S.k < 0.02 || P.airborne) { live = false; return; }
-    const rate = stepRate(S, Math.abs(P.speed)); every = beatEvery(S, rate, every); const show = every * Math.max(1, Math.ceil(rate / every * 4 * frameT - 0.05)); // kare hızı yetmezse vuruşlar seyrelir, ama hep duyulan bir vuruşa denk gelir
-    if (!live || S.step < was) { live = true; next = beatFirst(S, every); rearAt = 1e9; } was = S.step;
-    if (S.step >= next) {
-      const k = accent(next) * sat(hs / 5) * S.k; note += (clamp(4.6 * rate / every, 22, 48) - note) * 0.5; ringF[1] += (0.036 + 0.008 * (1 - soft)) * note * k; rearAt = next + 0.4 * every; rearK = accent(next + 7.3) * sat(hs / 5) * S.k; out.hit = k;
-      const side = accent(next + 3.1, -1, 1); barS[1] += side * k * (1.8 + 0.14 * hs); rollS[1] -= side * k * (0.42 + 0.03 * hs); while (next <= S.step) next += show;
+    const av = Math.abs(P.speed), rate = stepRate(S, av); countBeats(S, av); if (!live) { live = true; seen = S.last; from = -1; rearAt = 1e9; }
+    if (S.last !== seen) {
+      const i = seen = S.last; if (i >= from) {
+        const k = accent(i) * sat(hs / 5) * S.k; note += (clamp(4.6 * rate / S.every, 22, 48) - note) * 0.5; ringF[1] += (0.036 + 0.008 * (1 - soft)) * note * k; rearAt = i + 0.4 * S.every; rearK = accent(i + 7.3) * sat(hs / 5) * S.k; out.hit = k;
+        const side = accent(i + 3.1, -1, 1); barS[1] += side * k * (1.8 + 0.14 * hs); rollS[1] -= side * k * (0.42 + 0.03 * hs); from = i + S.every * Math.max(1, Math.ceil(rate / S.every * 4 * frameT - 0.05)) - 0.3; // kare hızı yetmezse gösterilen vuruşlar seyrelir, ama hep duyulan bir vuruşa denk gelir
+      }
     }
-    if (S.step >= rearAt) { rearAt = 1e9; ringR[1] += (0.034 + 0.03 * (1 - soft)) * note * rearK; rollS[1] += accent(next + 5.7, -1, 1) * rearK * 0.4; }
+    if (S.step >= rearAt) { rearAt = 1e9; ringR[1] += (0.034 + 0.03 * (1 - soft)) * note * rearK; rollS[1] += accent(seen + 5.7, -1, 1) * rearK * 0.4; }
   }
 
   /** Yere çarpış: çöküş düşüşün enerjisiyle büyür (3 m, 0,8 m'nin dört katıdır); uzun yol aynı düşüşü daha küçük payla karşılar. */
   function slam(trF, trR) {
-    const S = P.slam; if (!S || S.n === slams) return; slams = S.n; const k = 0.62 * Math.pow(Math.min(1.3, S.v / 8.5), 1.7), f = clamp(2 * S.f, 0, 1.6), r = clamp(2 - 2 * S.f, 0, 1.6);
+    const S = P.slam; if (!S || S.n === slams) return; slams = S.n; const k = 0.62 * heft(S.v), f = clamp(2 * S.f, 0, 1.6), r = clamp(2 - 2 * S.f, 0, 1.6);
     sinkF[1] -= k * f * trF * Math.sqrt(0.12 / trF) * SINK * 1.7; sinkR[1] -= k * r * trR * Math.sqrt(0.12 / trR) * SINK * 1.7; squash = Math.max(squash, 0.016 * Math.min(1, S.v / 7));
   }
 
