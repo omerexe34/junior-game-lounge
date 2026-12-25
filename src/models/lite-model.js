@@ -82,7 +82,7 @@ const CLOTH_F = `precision mediump float; ${PIXEL}
 uniform sampler2D uMap, uNor; in highp vec2 vUv; in vec4 vT; in vec2 vC; in vec3 vH;
 void main() {
   vec3 base = texture(uMap, vUv).rgb + .016, m = texture(uNor, vUv).xyz, N = normalize(vN); // .016: en koyu kumaşın bile yüzünden dönen ışık, yoksa siyah pantolon delik gibi durur
-  vec2 t = m.xy * 2. - 1.; float cav = vC.x + vC.y * m.z, nv = dot(N, vV); N -= (1.8 * min(nv, 0.)) * vV; // keskin kıvrımda öteye bakan yüz kararmasın
+  vec2 t = (m.xy * 2. - 1.) * 1.8; float cav = vC.x + vC.y * m.z, nv = dot(N, vV); cav *= cav; // telefonda biniciye 6 m'den bakılır: kıvrım gerçeğinden derin çizilir, yoksa forma boyalı plastik gibi durur N -= (1.8 * min(nv, 0.)) * vV; // keskin kıvrımda öteye bakan yüz kararmasın
   float q = 1. - abs(nv), nl = max(dot(N, uF[${F.sun}].xyz) + dot(t, vT.xy), 0.) * sun() * vO.x;
   o = vec4(pkOut(base * (vA * (cav + dot(t, vT.zw)) + uF[${F.light}].rgb * (nl * (.6 + .4 * cav))) + uF[${F.rim}].rgb * (q * q * q * vO.z) + vH), 1.);
 }`;
