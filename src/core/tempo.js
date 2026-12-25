@@ -10,6 +10,7 @@ export const UPDATE = 1, DRAW = 2, SHOW = 4;
 const WITH = 0, BEFORE = 1, AFTER = 2;
 const STALL = 250, MAX_DT = 0.05, PART = 0.62; // PART: ilk dakikada sürenin bu kadarı doldurulur, kalanı ısınmaya ve ağır yerlere kalır
 const HOT = 1.54, NIGHT = 1.4; // ısınan telefon hızının üçte birini yitirir; gece ışıkları kareyi ağırlaştırır
+const GOV = 0.93; // ekran kartı saatini, sürenin %70-90'ı dolu geçecek kadar kısar: netlik ne olursa olsun bundan kısası istenemez
 const SAFE = { F: 1.5, B: 16 }; // ölçü tutmadıysa varsayılan ekran kartı: 60 karede yarım milyon piksel
 
 /** Ekranın kaç tazelemesinde bir çizileceği, hızlıdan yavaşa; hepsi eşit aralıklıdır (90 Hz'de 60 kare eşit bölünmez). mode: 'auto' | '30' | '60' | 'max'. */
@@ -28,7 +29,7 @@ export function place(step, P, c, was = WITH) {
  * Doğrudan yolda resim bitince ekrana gider: süre son tazelemenin ortasına kadardır, böylece hep aynı tazelemede görünür.
  * hold: resim bir tazeleme daha bekletilir; o zaman sınır yalnız ekran kartının kare başına bir resim bitirmesidir.
  */
-export function room(step, P, late, lead, all, hold = 0) { return step === 1 ? Math.min(1.1 * P, 1.9 * P - lead) : Math.min(0.9 * step * P, (late ? (step + hold) * P + 1.5 + 0.12 * all : (step - 0.35) * P) - lead); }
+export function room(step, P, late, lead, all, hold = 0) { return step === 1 ? Math.min(1.1 * P, 1.9 * P - lead) : Math.min(0.96 * step * P, (late ? (step + hold) * P + 1.5 + 0.12 * all : (step - 0.35) * P) - lead); }
 
 /** Kare hızı ve netlik: en hızlıdan başlar, serinken de sıcak gecede de sığan ilk hız seçilir. cpu: { oyun, cizim, sayfa }, k: ekran kartının kat sayısı. */
 export function plan({ F, B, cpu, P, steps, late = false, cap = 1.2, floor = 0.3, k = 1 }) {
@@ -49,10 +50,10 @@ export function plan({ F, B, cpu, P, steps, late = false, cap = 1.2, floor = 0.3
 export function createPacer({ now = () => performance.now(), cap = () => 1.2, floor = () => 0.3, late = false, mode = 'auto', memo = null, apply = () => {}, detail = () => {}, probe = null, hz = 60 } = {}) {
   const meter = createRefreshMeter(1000 / hz), cpu = { oyun: 4, cizim: 4, sayfa: 2 }, places = {}, tally = { time: 0, weak: 0, strong: 0 }, hzStep = new Map();
   let P = meter.period, step = 1, when = WITH, F = SAFE.F, B = SAFE.B, low = 0.3, det = 2; // ekran, hız, güç
-  let mp = 0.5, top = 1.2, m = 0, safe = 9, on = 'ride', fixed = false, hold = 0, pend = false, from = 1, began = 0, base = 1; // m: ekran kartının bir karesi (ms), yumuşatılmış. safe: en son bundan netinde ağır geldi. from, began: inişin başındaki mp ve m. base: seçilen mp
-  let last = 0, lastCb = 0, drift = 0, hush = 600, updated = false, lead = 4, count = 0, seen = 0, downAt = 0, upAt = 0;
+  let mp = 0.5, top = 1.2, m = 0, safe = 9, on = 'ride', fixed = false, hold = 0, pend = false, flat = 0, from = 0, began = 0; // m: ekran kartının bir karesi (ms), yumuşatılmış. safe: en son bundan netinde ağır geldi. flat: saat yöneticisinin tuttuğu doluluk (öğrenilen). from, began: inişin başındaki mp ve m
+  let heldAt = 0, last = 0, lastCb = 0, drift = 0, hush = 2200, updated = false, lead = 4, count = 0, seen = 0, downAt = 0, upAt = 0;
   let frames = 0, missed = 0, win = 0, stuck = 0, ride = 0, floorE = 0, failE = 0, why = '', drops = 0, moves = 0;
-  const all = () => cpu.oyun + cpu.cizim + cpu.sayfa, cost = x => F + B * x, limit = () => Math.max(2, room(step, P, late, lead, all(), hold)), steps = () => stepsFor(1000 / P, mode);
+  const all = () => cpu.oyun + cpu.cizim + cpu.sayfa, cost = x => F + B * x, limit = () => Math.max(Math.max(GOV, flat) * step * P, room(step, P, late, lead, all(), hold)), steps = () => stepsFor(1000 / P, mode);
   const best = (list, k) => plan({ F, B, cpu, P, steps: list, late, cap: cap(), floor: low, k }), slower = (list, E) => { const l = list.filter(s => s * P > E * 0.9); return l.length ? l : list.slice(-1); };
   const set = (x, reason) => { x = Math.min(top, Math.max(low, x)); if (Math.abs(x / mp - 1) < 0.004) return; m *= cost(x) / cost(mp); mp = x; moves++; why = reason; apply(mp, top); };
   const S = {
@@ -100,22 +101,27 @@ export function createPacer({ now = () => performance.now(), cap = () => 1.2, fl
     /** Yalnız ekranın boyu değişti (dönüş, bölünmüş ekran). */ refit() { if (fixed) return S.fix(cap()); low = floor(); top = Math.min(cap(), Math.max(top, low)); mp = Math.min(top, Math.max(low, mp)); apply(mp, top); S.excuse(1); },
     /** Ekranın hızını ölçer; ilk karardan (boot) hemen önce. */ async calibrate(raf) { const hz = await measureRefresh({ meter, raf }); P = meter.period; return hz; },
   };
-  function start(q, reason) { step = q.step; when = place(step, P, cpu); lead = cpu.cizim + 0.5 + (when === WITH ? cpu.oyun : 0); base = q.mp; top = Math.min(cap(), q.mp * 1.25); why = reason; hush = Math.max(hush, 200); hzStep.set(Math.round(1000 / P), step); }
+  function start(q, reason) { step = q.step; when = place(step, P, cpu); lead = cpu.cizim + 0.5 + (when === WITH ? cpu.oyun : 0); from = 0; top = Math.min(cap(), q.mp * 1.25); why = reason; hush = Math.max(hush, 200); hzStep.set(Math.round(1000 / P), step); }
   /** Oyuna tam tazeleme katı verilir (küçük oynamalar hareketi titretmesin); aradaki fark azar azar ödenir, saat doğru kalır. */
   function pay(whole) { const lim = 0.04 * P + Math.max(0, Math.abs(drift) - 2 * P), p = Math.max(-lim, Math.min(lim, drift * 0.2)); drift -= p; return Math.min(MAX_DT, (whole + p) / 1000); }
   /** Ekranın hızı bulundu ya da değişti (pil koruma, 60 ile 90 arasında gidip gelen ekran): o ekranda bir kez seçilen hıza dönülür, ilk kez görülende yeniden seçilir. */
   function retime() { P = meter.period; const hz = Math.round(1000 / P), L = steps(); let s = hzStep.get(hz); if (!L.includes(s)) s = best(floorE ? slower(L, floorE) : L, Math.max(0.8, m / cost(mp)) || 1).step; hzStep.set(hz, s); step = s; when = place(step, P, cpu); frames = missed = win = 0; hush = Math.max(hush, 300); }
   /**
-   * Netlik: ağır gelince hemen iner, yer açılınca ağır ağır çıkar. En son ağır gelen netliğe yaklaşınca daha da sabırlıdır.
-   * Ekran kartı saatini yüke göre düşürür (dolu geçen süresi hep %80-85 olsun diye): o bölgede netlik insin inmesin süre aynı kalır. Netliği boşuna harcamamak için
-   * iki ya da daha çok tazelemelik karede önce resim bir tazeleme daha bekletilir (hold); doğrudan yolda ise süre inmiyorsa netlik de inmez.
+   * Netlik: ağır gelince hemen iner, yer açılınca ağır ağır çıkar; en son ağır gelen netliğe yaklaşınca daha da sabırlıdır.
+   * Saat yöneticisi: ekran kartı işi azalınca saatini de kısar, ölçülen süre netlik düşse de aynı kalır. Bu iki yerde anlaşılır:
+   *  - resim kendi sırasına yetişmiyor ama kart kare başına bir resim bitiriyorsa çare netlik değil, resmi bir tazeleme daha bekletmektir (hold);
+   *  - iniş boşuna çıktıysa (yük azaldı, süre azalmadı) o süre bu kartın olağan süresidir (flat): netlik geri verilir, bir daha onun için inilmez.
    */
   function steer() {
-    if (fixed) return; const load = m / limit(), t = now();
-    if (load > 1 && t - downAt > 130) {
-      if (step > 1 && late && !hold && mp < 0.85 * base) { hold = 1; pend = false; downAt = upAt = t; why = 'resim bekletiliyor'; return; } if (t - downAt > 3000) { safe = from = mp; began = m; } else if (cost(mp) < 0.72 * cost(from) && m > 0.9 * began) return;
-      downAt = upAt = t; set(Math.max(mp * 0.945, (0.95 * limit() * cost(mp) / m - F) / B), 'ağır yer'); safe = Math.min(safe, mp); }
-    else if (load < 0.95 && t - upAt > (mp < safe * 0.98 || load < 0.7 ? 700 : 3500)) { upAt = t; set(mp * 1.03, 'yer açıldı'); }
+    if (fixed) return; const t = now(), E = step * P; if (t - downAt < 130) return;
+    if (step > 1 && late && !hold && m > room(step, P, late, lead, all())) { if (!heldAt) heldAt = t; else if (t - heldAt > 400) { hold = 1; pend = false; why = 'resim bekletiliyor'; } } else heldAt = 0;
+    const load = m / limit();
+    if (load > 1) {
+      if (t - downAt > 3000) { from = mp; began = m; }
+      else if (from && cost(mp) < 0.8 * cost(from) && t - downAt > 300 && m > began * (0.6 + 0.4 * cost(mp) / cost(from))) { flat = Math.min(1.02, m / E * 1.04); downAt = upAt = t; safe = from; from = 0; why = 'saat yöneticisi'; return; }
+      if (from && cost(mp) < 0.8 * cost(from) && t - downAt < 300) return; // yeni netliğin ölçüsü beklenir
+      downAt = upAt = t; safe = mp; set(Math.max(mp * 0.945, (0.95 * limit() * cost(mp) / m - F) / B), 'ağır yer'); }
+    else if (load < 0.97 && t - upAt > (mp < safe * 0.9 ? 700 : mp < safe * 0.98 ? 2000 : 9000)) { upAt = t; if (mp > safe) safe = 9; set(mp * 1.03, 'yer açıldı'); }
   }
   /** Saniyede bir: işlemci yetişiyor mu, en bulanık resimde bile ekran kartı geç mi kalıyor? Yetişmiyorsa önce ayrıntı azalır, uzun sürerse kare hızı bir basamak iner. */
   function review() {

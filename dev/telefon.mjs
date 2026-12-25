@@ -11,19 +11,20 @@ import { createLoop, createPacer } from '../src/core/tempo.js';
 /**
  * Ekran kartı: gündüz, orta yerde, en yüksek saatte bir karenin süresi = F + B * milyon piksel (ms), 4x kenar yumuşatmayla, telefon için sadeleştirilmiş gölgelendiricilerle.
  * Kaynak: çevrimdışı gölgelendirici derleyicisinin çevrim sayıları x çizilen piksel, verim 0,65. eski: bugünkü (masaüstü) gölgelendiricilerin katı. gece: gece / gündüz.
- * cpu: ana iş parçacığının kare başına süresi (ms, serin). Hepsi kestirimdir; işe yarayan yanı kartların birbirine oranı ve yayılımıdır.
+ * cpu: ana iş parçacığının kare başına süresi (ms, serin): bu oyunun masaüstünde ölçülen 1,3 ms'si (betik 1,07 + biçim, yerleşim, boyama, devir 0,2) x çekirdeğin yavaşlığı
+ * (A53 12, A55 11, A73 ve A75 5,5-6,5, A76 4, A78 3, X2 2,3). Hepsi kestirimdir; işe yarayan yanı telefonların birbirine oranı ve yayılımıdır.
  */
 export const PHONES = {
-  'Mali-G52 MC1': { F: 0.8, B: 23, cpu: 18, gece: 1.56, eski: 1.9 }, // Exynos 850
-  'Mali-G52 MC2': { F: 0.5, B: 12, cpu: 9, gece: 1.55, eski: 1.9 }, // Helio G80, G85, G88
-  'Mali-G57 MC1': { F: 1.6, B: 16.4, cpu: 10.5, gece: 1.2, eski: 2.3 }, // Unisoc T606, T612
-  'Mali-G57 MC2': { F: 0.5, B: 5.6, cpu: 6, gece: 1.2, eski: 2.3 }, // Dimensity 700, 6100+; Helio G99
-  'Mali-G68 MC4': { F: 0.5, B: 3.1, cpu: 4.5, gece: 1.2, eski: 2.3 }, // Exynos 1280, Dimensity 1080
-  'Adreno 610 (600)': { F: 0.8, B: 9.4, cpu: 11, gece: 1.37, eski: 1.65 }, // Snapdragon 460, 662
-  'Adreno 610 (950)': { F: 0.5, B: 5.9, cpu: 8.5, gece: 1.37, eski: 1.65 }, // Snapdragon 680, 685
-  'Adreno 618': { F: 0.5, B: 3.8, cpu: 6, gece: 1.38, eski: 1.65 }, // Snapdragon 720G, 732G
-  'Adreno 730': { F: 0.4, B: 1.2, cpu: 4, gece: 1.38, eski: 1.65 },
-  'PowerVR GE8320': { F: 1.5, B: 26, cpu: 20, gece: 1.5, eski: 1.9 }, // Helio P35, G35
+  'Mali-G52 MC1': { F: 0.8, B: 23, cpu: 14, gece: 1.56, eski: 1.9 }, // Exynos 850
+  'Mali-G52 MC2': { F: 0.5, B: 12, cpu: 7, gece: 1.55, eski: 1.9 }, // Helio G80, G85, G88
+  'Mali-G57 MC1': { F: 1.6, B: 16.4, cpu: 8.5, gece: 1.2, eski: 2.3 }, // Unisoc T606, T612
+  'Mali-G57 MC2': { F: 0.5, B: 5.6, cpu: 5, gece: 1.2, eski: 2.3 }, // Dimensity 700, 6100+; Helio G99
+  'Mali-G68 MC4': { F: 0.5, B: 3.1, cpu: 4, gece: 1.2, eski: 2.3 }, // Exynos 1280, Dimensity 1080
+  'Adreno 610 (600)': { F: 0.8, B: 9.4, cpu: 8.5, gece: 1.37, eski: 1.65 }, // Snapdragon 460, 662
+  'Adreno 610 (950)': { F: 0.5, B: 5.9, cpu: 7, gece: 1.37, eski: 1.65 }, // Snapdragon 680, 685
+  'Adreno 618': { F: 0.5, B: 3.8, cpu: 5, gece: 1.38, eski: 1.65 }, // Snapdragon 720G, 732G
+  'Adreno 730': { F: 0.4, B: 1.2, cpu: 3, gece: 1.38, eski: 1.65 },
+  'PowerVR GE8320': { F: 1.5, B: 26, cpu: 15.5, gece: 1.5, eski: 1.9 }, // Helio P35, G35
 };
 
 const WINDOW = 100; // saat yöneticisi yükü bu aralıkla ölçer (ms)
