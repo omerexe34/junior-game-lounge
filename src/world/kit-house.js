@@ -9,11 +9,16 @@ export const FLOOR_H = 3, ROOF = { slope: 0.4, eave: 0.35, verge: 0.12, t: 0.14 
 const WALLS = ['#fbf7ee', '#fbf7ee', '#f8f1e0', '#f5ecd8', '#f3e2bd', '#eccf9d', '#eccbb8', '#d3dfde', '#dde0c8', '#e8bd92'];
 const SHUTTERS = ['#2d6ea6', '#23608f', '#4b8bb0', '#3f7a5c', '#2f6350', '#6d9a86', '#7c2f34', '#8f4038', '#7d5232', '#e6dfcd'];
 const DOORS = ['#2d6ea6', '#1f4f74', '#3f7a5c', '#7c2f34', '#6b4429', '#8a5a35', '#335a4a', '#a8432c'];
-const TRIMS = ['#dcc49a', '#e6d5b4', '#d8b886', '#e9e1cf', '#cdb591'];
-const ROOFTINT = ['#ffffff', '#f6e3d6', '#ecd2c2', '#fff1e4', '#e0c8ba'];
+const TRIMS = ['#d3c6ad', '#ded3bf', '#c8baa0', '#e4ddcf', '#bfb29b']; // küfeki ve mermer: hardal sarısına kaçarsa mukavva gibi durur
+const ROOFTINT = ['#ffffff', '#efe0d3', '#dccabb', '#fff3e6', '#cfc3b6']; // yenisi kızıl, eskisi yosunlu ve boz
 const DARK = '#24282b', IRON = '#1f2427', WHITE = '#f4f1e8';
 const _c = new THREE.Color();
 const D = 0.17; // pencere girintisi
+const mixHex = (a, b, k) => { const p = parseInt(a.slice(1), 16), q = parseInt(b.slice(1), 16); return '#' + [16, 8, 0].map(i => Math.round((p >> i & 255) * (1 - k) + (q >> i & 255) * k).toString(16).padStart(2, '0')).join(''); };
+/** 0..1, yerinden: aynı pencere hep aynı çıkar, evin çekiliş sırası (ona bağlı çarpışma) kaymaz. */
+const lot = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+/** Güneşte solmuş boya: her evinki başka yaştadır. Taze boya telefonda plastik gibi parlar. */
+const faded = (c, i) => mixHex(c, '#b4ada0', 0.12 + 0.24 * lot(i, 3));
 
 /**
  * Tohumdan ev kişiliği. Aynı sokakta ardışık tohumlar bilerek farklı renk ailesine düşer.
@@ -31,7 +36,7 @@ function persona(o) {
   };
   if (o.tone?.wall) s.color = o.tone.wall; _c.set(s.color); s.trim = !stone && Math.min(_c.r, _c.b) < 0.68 ? r.pick(['#f6eedb', '#efe4ca', '#fbf3e0']) : r.pick(TRIMS); // renkli sıvada açık söve
   if (s.door === s.shut && r.chance(0.5)) s.door = DOORS[(DOORS.indexOf(s.door) + 3) % DOORS.length];
-  if (o.tone) { s.shut = o.tone.shut; s.door = o.tone.door; }
+  if (o.tone) { s.shut = o.tone.shut; s.door = o.tone.door; } s.shut = faded(s.shut, i); s.door = faded(s.door, i + 0.5); s.no = i;
   s.winW = s.tall ? 0.95 : r.range(0.95, 1.1); s.winH = s.tall ? r.range(1.6, 1.75) : r.range(1.25, 1.4); s.sill = s.tall ? 0.72 : 0.95; return s;
 }
 
@@ -66,11 +71,23 @@ function surround(S, s, o, rise, sill = true, rich = true) {
     else S.quad([c - 0.07, y1 - 0.01, p + 0.05], [c + 0.07, y1 - 0.01, p + 0.05], [c + 0.11, y1 + 0.2, p + 0.05], [c - 0.11, y1 + 0.2, p + 0.05], null, 1.05);
   }
 }
-/** Doğrama + cam. Üstte açık, altta koyu cam gök yansımasını taklit eder. */
+/**
+ * Camın ardı. Gündüz oda karanlıktır; camı cam yapan önündeki yansıma (lite-prop.js) ile ardındaki perdedir. Işıklı pencerenin perdesi çekilidir, gece o parlar.
+ * tul: iki yana toplanmış perdenin eni (0 yok).
+ */
+function pane(S, s, { x0, x1, y0, y1 }, z, lit, tul = 0) {
+  const w = x1 - x0, H = y1 - y0, h = lot(x0 + s.no * 1.37, y0), n = Math.max(2, Math.round(w / 0.24)) & ~1; S.at().use('fx').whole(() => {
+    if (lit) { // kıvrım kıvrım perde
+      S.brush('#b8a988', { gloss: 1, glow: 1 }); const q = w / n; for (let i = 0; i < n; i++) { const a = i % 2 ? 0.62 : 1, b = 1.62 - a, c = x0 + q * i; S.quad([c, y0, z], [c + q, y0, z], [c + q, y1, z], [c, y1, z], null, a * 0.72, b * 0.72, b * 0.88, a * 0.88); } return;
+    }
+    S.brush('#3a4245', { gloss: 1 }).grad(1.15, 0.5).rect(x0, x1, y0, y1, z); if (tul) { // toplanmış tül perde
+      S.brush('#b7b9b3', { gloss: 0.9 }); const c = w * tul, t = y1 - H * 0.02, m = y0 + H * 0.45, g = z + 0.004; for (const [a, d] of [[x0, 1], [x1, -1]]) { const P = [[a, y0, g], [a + d * c * 0.55, y0, g], [a + d * c * 0.4, m, g], [a, m, g]], Q = [[a, m, g], [a + d * c * 0.4, m, g], [a + d * c * 1.5, t, g], [a, t, g]]; if (d < 0) { P.reverse(); Q.reverse(); } S.quad(...P, null, 0.5, 0.74).quad(...Q, null, 0.5, 0.74, 0.98, 0.72); }
+    } else if (h < 0.55) { const m = y1 - H * (0.22 + h * 0.75), g = z + 0.004; S.brush('#bdb6a5', { gloss: 0.9 }).grad(0.86, 0.6).rect(x0, x1, m, y1, g).brush('#6f6a5e').rect(x0, x1, m - 0.035, m, g); } // yarıya inmiş stor
+  });
+}
+/** Doğrama + cam. */
 function glazing(S, s, o, { rich = true, cols = 2, bars = 1 } = {}) {
-  const { x0, x1, y0, y1 } = o, r = s.r, lit = r(), z = -D + 0.012; S.at().use('fx');
-  const glass = lit < 0.42 ? { gloss: 0.8, glow: 1 } : { gloss: 0.9 }; S.brush(lit < 0.42 ? '#a8987a' : '#6f8d9b', glass).grad(lit < 0.42 ? 0.7 : 0.4, 1.0).rect(x0, x1, y0, y1, z);
-  if (rich && lit >= 0.42 && r.chance(0.55)) { S.brush('#a9b3b2', { gloss: 0.7 }); const w = (x1 - x0) * r.range(0.17, 0.26), t = y1 - (y1 - y0) * 0.02, m = y0 + (y1 - y0) * 0.45, g = z + 0.004; for (const [a, d] of [[x0, 1], [x1, -1]]) { const P = [[a, y0, g], [a + d * w * 0.55, y0, g], [a + d * w * 0.4, m, g], [a, m, g]], Q = [[a, m, g], [a + d * w * 0.4, m, g], [a + d * w * 1.5, t, g], [a, t, g]]; if (d < 0) { P.reverse(); Q.reverse(); } S.quad(...P, null, 0.62, 0.72).quad(...Q, null, 0.68, 0.72, 0.98, 0.9); } } // toplanmış tül perde
+  const { x0, x1, y0, y1 } = o, r = s.r, lit = r() < 0.42; pane(S, s, o, -D + 0.012, lit, rich && !lit && r.chance(0.55) ? r.range(0.17, 0.26) : 0);
   const f = 0.055, z0 = -D + 0.015, z1 = -D + 0.06; S.brush(s.frame, { gloss: 0.4 });
   if (!rich) { for (const [a, b, c, d] of [[x0, x0 + f, y0, y1], [x1 - f, x1, y0, y1], [x0 + f, x1 - f, y0, y0 + f], [x0 + f, x1 - f, y1 - f, y1], [(x0 + x1) / 2 - 0.03, (x0 + x1) / 2 + 0.03, y0 + f, y1 - f], [x0 + f, x1 - f, y0 + (y1 - y0) * 0.68 - 0.02, y0 + (y1 - y0) * 0.68 + 0.02]]) S.rect(a, b, c, d, z1); return; }
   S.box(x0, x0 + f, y0, y1, z0, z1, 'krtb').box(x1 - f, x1, y0, y1, z0, z1, 'kltb').box(x0 + f, x1 - f, y0, y0 + f, z0, z1, 'klrb').box(x0 + f, x1 - f, y1 - f, y1, z0, z1, 'klrt');
@@ -99,7 +116,7 @@ function windowUnit(S, K, s, o, { rich, room, ground, edge }) {
 function flatWindow(S, s, o, r) {
   const { x0, x1, y0, y1 } = o, w = x1 - x0, m = (x0 + x1) / 2, open = s.shutters && r.chance(0.5); surround(S, s.surround === 'none' ? { ...s, surround: 'band', bandColor: s.trim } : s, o, 0, true, false); S.at().use('fx');
   if (s.shutters && !open) { S.brush(s.shut, { gloss: 0.3 }).grad(0.84, 1).rect(x0, m - 0.012, y0, y1, 0.02).rect(m + 0.012, x1, y0, y1, 0.02).brush(DARK).grad().rect(m - 0.012, m + 0.012, y0, y1, 0.015); return; }
-  const lit = r.chance(0.4); S.brush(lit ? '#a8987a' : '#6f8d9b', lit ? { gloss: 0.8, glow: 1 } : { gloss: 0.9 }).grad(lit ? 0.7 : 0.4, 1).rect(x0, x1, y0, y1, 0.012).brush(s.frame, { gloss: 0.4 }).grad().rect(m - 0.035, m + 0.035, y0, y1, 0.018).rect(x0, x1, y0 + (y1 - y0) * 0.68 - 0.025, y0 + (y1 - y0) * 0.68 + 0.025, 0.018);
+  pane(S, s, o, 0.012, r.chance(0.4)); S.brush(s.frame, { gloss: 0.4 }).grad().rect(m - 0.035, m + 0.035, y0, y1, 0.018).rect(x0, x1, y0 + (y1 - y0) * 0.68 - 0.025, y0 + (y1 - y0) * 0.68 + 0.025, 0.018);
   if (open) S.brush(s.shut, { gloss: 0.3 }).grad(0.84, 1).rect(x0 - 0.13 - w / 2, x0 - 0.13, y0, y1, 0.04).rect(x1 + 0.13, x1 + 0.13 + w / 2, y0, y1, 0.04);
 }
 
@@ -107,7 +124,7 @@ function flatWindow(S, s, o, r) {
 function doorUnit(S, K, s, o, o2) {
   const r = s.r, { x0, x1, y0 } = o, y1 = o.y1, w = x1 - x0, c = (x0 + x1) / 2, d = 0.24, rise = s.arch || s.pediment === 'kemer' ? w * 0.36 : 0, two = w > 1.15;
   S.use(s.wall).brush(s.color); reveal(S, o, d, rise); surround(S, { ...s, surround: s.surround === 'none' ? 'band' : s.surround }, o, rise, false);
-  const zd = -d + 0.02, top = y0 + 2.1; S.at().use('fx').brush('#6f8d9b', { gloss: 0.9, glow: r.chance(0.5) ? 0.8 : 0 }).grad(0.6, 1).rect(x0, x1, top, y1, zd);
+  const zd = -d + 0.02, top = y0 + 2.1; const lit = r.chance(0.5); S.at().use('fx').brush(lit ? '#8f8570' : '#3a4245', { gloss: 1, glow: lit ? 1 : 0 }).grad(0.7, 1).rect(x0, x1, top, y1, zd);
   S.brush(s.door, { gloss: 0.45 }).grad(0.8, 1); S.box(x0, x1, top - 0.02, top + 0.06, zd, zd + 0.1, 'klr'); for (const x of [x0, x1 - 0.07]) S.box(x, x + 0.07, y0, y1, zd, zd + 0.08, 'ktb'); for (let i = 1; i < 4; i++) S.box(x0 + w * i / 4 - 0.015, x0 + w * i / 4 + 0.015, top, y1, zd, zd + 0.04, 'ktb');
   S.box(x0 + 0.07, x1 - 0.07, y0, top - 0.02, zd - 0.01, zd + 0.02, 'klrtb'); const leaves = two ? [[x0 + 0.08, c - 0.012], [c + 0.012, x1 - 0.08]] : [[x0 + 0.08, x1 - 0.08]];
   for (const [a, b] of leaves) { S.grad(1.06, 1.12); for (const [p, q] of [[0.14, 0.7], [0.84, 1.42], [1.56, 1.96]]) S.box(a + 0.07, b - 0.07, y0 + p, y0 + q, zd + 0.02, zd + 0.05, 'k'); S.grad(0.8, 1); }
