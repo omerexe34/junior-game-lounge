@@ -41,7 +41,7 @@ export function createTricks({ bus, player: P }) {
       if (sp) was.push({ id: 'spin' + sp, name: String(sp * 180), points: 130 * sp ** 1.6 });
       if (L.airTime > 0.75) was.push({ id: 'air', name: `Hava ${L.airTime.toFixed(1).replace('.', ',')} sn`, points: L.airTime * 90 });
       if (L.drop > 2.2) was.push({ id: 'drop', name: `Drop ${L.drop.toFixed(1).replace('.', ',')} m`, points: L.drop * 45 });
-      if (L.quality === 'perfect' && was.length) was.push({ id: 'perfect', name: 'Tertemiz iniş', points: 80 });
+      if (L.quality === 'perfect' && was.length) was.push({ id: 'perfect', name: 'Kusursuz iniş', points: 80 });
       for (const t of was) out.push(add(t.id, t.name, t.points * k));
     }
     const { limit, spin, flip, trick, ...ev } = L; bus.emit('land', { ...ev, tricks: out, score: out.reduce((a, b) => a + b.points, 0) });

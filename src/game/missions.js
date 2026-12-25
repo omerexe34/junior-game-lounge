@@ -65,8 +65,8 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   const live = { best: { get() { return D.best[this.id] ?? null; }, enumerable: true }, count: { get() { return D.done[this.key] || 0; }, enumerable: true }, medal: { get() { return medalOf[this.kind]?.(this) || 0; }, enumerable: true }, done: { get() { return this.kind === 'race' || this.kind === 'zone' ? this.medal > 0 : this.count > 0; }, enumerable: true } };
   const def = o => add(Object.defineProperties(o, live));
   for (const r of W.races) def({ id: r.id, kind: 'race', name: r.name, desc: r.desc, x: r.points[0].x, y: r.points[0].y, z: r.points[0].z, reward: LINE_PAY.first, at: behindGate(r.points[0], ground), src: r });
-  for (const z of W.zones) def({ id: z.id, kind: 'zone', name: z.name, desc: z.desc || '60 saniyede bu alanda en çok puanı topla.', x: z.x, y: z.y, z: z.z, reward: ZONE_PAY.money[3], at: { x: z.x, y: z.y, z: z.z, yaw: z.yaw || 0 }, src: z });
-  if (W.deliveries.length > 1 && baker) def({ id: 'teslimat', kind: 'delivery', name: 'Simit teslimatı', desc: 'Simitçiden al, soğumadan ve düşürmeden kapıya bırak.', x: baker.x, y: baker.y, z: baker.z, reward: 0, at: { x: baker.x, y: baker.y, z: baker.z, yaw: baker.yaw || 0 }, points: W.deliveries.filter(d => Math.hypot(d.x - baker.x, d.z - baker.z) > 5), src: baker });
+  for (const z of W.zones) def({ id: z.id, kind: 'zone', name: z.name, desc: z.desc || '60 saniyede en çok puan', x: z.x, y: z.y, z: z.z, reward: ZONE_PAY.money[3], at: { x: z.x, y: z.y, z: z.z, yaw: z.yaw || 0 }, src: z });
+  if (W.deliveries.length > 1 && baker) def({ id: 'teslimat', kind: 'delivery', name: 'Simit teslimatı', desc: 'Simitçiden al, soğumadan kapıya bırak', x: baker.x, y: baker.y, z: baker.z, reward: 0, at: { x: baker.x, y: baker.y, z: baker.z, yaw: baker.yaw || 0 }, points: W.deliveries.filter(d => Math.hypot(d.x - baker.x, d.z - baker.z) > 5), src: baker });
   for (const t of W.transfers) def({ id: t.id, kind: 'transfer', name: t.name, desc: t.desc, difficulty: t.difficulty || 1, x: t.from.x, y: t.from.y, z: t.from.z, reward: transferBase(t), at: null, src: t });
 
   const lines = createLineBook({ list, ground, data: D });
@@ -109,7 +109,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   /** Başlangıcına hiç uğramadan ya da uğrayıp başka yere giden oyuncu vazgeçmiş sayılır: yanlışlıkla alınan görev peşinden sürüklemez. */
   function drift(p) {
     if (!run || run.free || run.phase !== 'goto' || !run.at) return; const d = flat(run.at, p.pos); run.near = Math.min(run.near ?? 1e9, d);
-    if (d > run.near + (run.near < 15 ? 45 : 130)) { rested.set(run.item.id, time + BORED.rest / 2); abort('Başlangıcından uzaklaştın'); }
+    if (d > run.near + (run.near < 15 ? 45 : 130)) { rested.set(run.item.id, time + BORED.rest / 2); abort('Başlangıçtan uzaklaştın'); }
   }
 
   /* ---- Kesenin sayılması ---- */
@@ -129,12 +129,12 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   function present(r) {
     const n = lines.total(), it = r.kind === 'race' && !r.fail ? GIFTS.find((g, i) => g && i <= n && !D.done['hediye_' + g.slot]) : null, { level, mark } = r.bag;
     if (it) { D.done['hediye_' + it.slot] = 1; if (!D.owned.some(id => byId[id].slot === it.slot && byId[id].price >= it.price) && store.gift(it.id)) return { kind: 'item', id: it.id, name: it.name }; }
-    return level ? { kind: 'level', level } : mark ? { kind: 'mark', name: mark.name, won: mark.won } : null;
+    return level ? { kind: 'level', level } : mark ? { kind: 'mark', name: mark.name } : null;
   }
   /** Süren kombo da sayılır (final atlayışının hareketi karta yetişsin); sonradan yazılınca yalnız artanı ödenir. */
   function countOpen() { if (openCombo > counted) { purse.combo(openCombo, 1, counted); counted = openCombo; } }
   /** Koşu dışında biriken: oyuncu durunca ya da bir ekran açılınca bir kez söylenir. */
-  function settle() { if (due || run && !run.free || !purse.waiting && openCombo <= counted) return; countOpen(); const bag = purse.close(); purse.tell(bag); if (bag.mark) say(bag.mark.name, bag.mark.won, 'good'); }
+  function settle() { if (due || run && !run.free || !purse.waiting && openCombo <= counted) return; countOpen(); const bag = purse.close(); purse.tell(bag); if (bag.mark) say('Hedef tamam', bag.mark.name, 'good'); }
 
   /* ---- Transfer ---- */
   function onLand(e) {
@@ -156,7 +156,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     if (!chain.ids.includes(t.id)) { chain.ids.push(t.id); chain.t = time + CHAIN_TIME; bonus = chainPay(diff, chain.ids.length); store.stat('chain', chain.ids.length, 'max'); }
     pay(reward, transferXp(diff, n), 'Transfer', 1);
     bus.emit('transfer', { id: t.id, name: t.name, reward, first, difficulty: diff, chain: chain.ids.length, bonus, points: first ? 200 + 100 * diff : 60 * diff });
-    if (bonus) pay(bonus, 0, 'Transfer zinciri');
+    if (bonus) pay(bonus, 0, 'Art arda transfer');
     run?.on?.('transfer', t); goalT = 0; blipDirty = true; check();
   }
 
@@ -216,7 +216,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   /** Kumbara: koruma takımı, sonra büyük bisikletler. {id, name, ok, note} ya da null */
   function nextBuy() {
     const s = SHOPPING.find(q => !q.has(D)); if (!s) return null; const it = byId[s.id], c = store.canBuy(it.id);
-    return { id: it.id, name: it.name, ok: c.ok, note: c.ok ? `${it.name} artık cebine göre` : c.code === 'money' || it.price > D.money ? `${it.name} için ${lira(it.price - D.money)} kaldı` : `${it.name} ${it.level}. seviyede açılır` };
+    return { id: it.id, name: it.name, ok: c.ok, note: c.ok ? `${it.name} için paran yeter` : c.code === 'money' || it.price > D.money ? `${it.name} için ${lira(it.price - D.money)} daha` : `${it.name} ${it.level}. seviyede açılır` };
   }
   /** Oyuncunun önündeki, aşağıdaki ya da düzündeki en uygun iş. Yukarıdaki hiçbir şey önerilmez: yokuşu yukarı çıkış (lift) çözer. */
   function pickGoal(p) {
@@ -229,10 +229,10 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     const n = nextBuy(), s = W.places.shop; if (n?.ok && n.id !== shopSeen && s && s.y < P.y + AHEAD.up) { G.sub = n.note; G.x = s.x; G.y = s.y; G.z = s.z; G.id = 'shop'; G.kind = 'shop'; return G; }
     const skill = 1 + D.level * 0.5;
     for (const it of list) {
-      if (it.kind === 'transfer' && !it.done) offer(it, Math.max(0, it.difficulty - skill) * 250, `Transfer: ${it.name}, ${lira(it.reward)}`);
-      else if (it.kind === 'race') { const m = it.medal; if (m < 3) offer(it, 60 + m * 220, m ? `${it.name}: ${['', 'gümüş', 'altın'][m]} seni bekliyor` : `Yarış: ${it.name}`); }
-      else if (it.kind === 'zone') { const m = it.medal; if (m < 3) offer(it, 60 + m * 220, m ? `${it.name}: ${['', 'gümüş', 'altın'][m]} seni bekliyor` : `Puan bölgesi: ${it.name}`); }
-      else if (it.kind === 'delivery') offer(it, 420, 'Simitçi teslimat için birini arıyor');
+      if (it.kind === 'transfer' && !it.done) offer(it, Math.max(0, it.difficulty - skill) * 250, `Transfer: ${it.name}`);
+      else if (it.kind === 'race') { const m = it.medal; if (m < 3) offer(it, 60 + m * 220, `Yarış: ${it.name}`); }
+      else if (it.kind === 'zone') { const m = it.medal; if (m < 3) offer(it, 60 + m * 220, `60 saniye: ${it.name}`); }
+      else if (it.kind === 'delivery') offer(it, 420, 'Simit teslimatı');
     }
     return G.id ? G : null;
   }
@@ -243,9 +243,9 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   spot(W.places.shop, 5, 'Dükkâna gir', open('shop')); spot(W.places.garage, 5, 'Garaja gir', open('garage'));
   for (const s of W.stops) { spot(s, 7, 'Servise bin', stops); spotsNear.at(-1).stop = s; } if (W.places.shuttle && !W.stops.some(s => flat(s, W.places.shuttle) < 8)) spot(W.places.shuttle, 5, 'Servise bin', stops); for (const s of spotsNear) s.door = s.out.text !== 'Dükkâna gir'; // yeni gelene gösterilmeyen kapılar
   for (const it of list) {
-    if (it.kind === 'delivery') spot(it, 5, 'Simit teslimatı al', () => start(it.id));
-    if (it.kind === 'race') { spot(it, 7, `${it.name}: yarışa gir`, () => start(it.id), 1); spotsNear.at(-1).race = it.id; spotsNear.at(-1).again = { text: 'Baştan başla', run: () => { if (run) close(); start(it.id); } }; }
-    if (it.kind === 'zone') spot(it, Math.min(9, it.src.r), `${it.name}: 60 saniye başlat`, () => start(it.id), 2);
+    if (it.kind === 'delivery') spot(it, 5, 'Simitleri al', () => start(it.id));
+    if (it.kind === 'race') { spot(it, 7, `Yarış: ${it.name}`, () => start(it.id), 1); spotsNear.at(-1).race = it.id; spotsNear.at(-1).again = { text: 'Baştan başla', run: () => { if (run) close(); start(it.id); } }; }
+    if (it.kind === 'zone') spot(it, Math.min(9, it.src.r), `60 saniye: ${it.name}`, () => start(it.id), 2);
   }
   function atHand(p) {
     if ((p.airborne ?? !p.grounded) || Math.abs(p.speed) > 9) return null; const busy = run && !run.free, P = p.pos; let b = null, bd = 1e9;
@@ -319,7 +319,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     runUp(id) { const t = items.get(id)?.src; return t?.from ? stairRun(world, ground, t.id) || runUp(ground, t.from) : null; },
     /** Yol gösterme oyuncuyu servise götürüyorsa ineceği durak: "Servise bin" haritayı açmadan oraya çıkarır. */
     setShuttle(s) { if (s !== shuttle) { shuttle = s; if (s) busOut.text = 'Servise bin: ' + s.name; } },
-    /** Kilometre taşları ekranı için: [{id,name,desc,k:0..1,done,reward}] */
-    milestones() { count(); return goals.map(m => ({ id: m.id, name: m.name, desc: m.desc, reward: m.money, done: !!D.done[m.id], k: D.done[m.id] ? 1 : Math.min(1, m.value(D, tally) / m.goal) })); },
+    /** Kilometre taşları ekranı için: [{id,name,k:0..1,done,reward}] */
+    milestones() { count(); return goals.map(m => ({ id: m.id, name: m.name, reward: m.money, done: !!D.done[m.id], k: D.done[m.id] ? 1 : Math.min(1, m.value(D, tally) / m.goal) })); },
   };
 }

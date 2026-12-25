@@ -55,13 +55,13 @@
     if (W.stop) W.stop(); // sayfanın kalanı (oyunun kendisi) okunmaz
     var css = D.querySelector('style'); css.parentNode.replaceChild(css.cloneNode(true), css); // yarıda kesilen yazı tipleri yeniden açılsın
     var ver = (/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1], T = kind === 'eski' ? {
-      title: N ? 'Bir güncelleme gerekiyor' : 'Tarayıcın eski kalmış',
-      text: N ? 'Oyunu telefonundaki Chrome parçası (Android System WebView) çizer; sendeki sürüm' + (ver ? ' (' + ver + ')' : '') + ' eski kalmış. ' +
-        'Play Store’dan güncelle, sonra oyunu yeniden aç.' : 'Chrome, Edge, Firefox ya da Safari’nin güncel bir sürümüyle açar mısın?',
+      title: N ? 'Güncelleme gerekiyor' : 'Tarayıcın eski',
+      text: N ? 'Oyunu “Android System WebView” çizer. Telefonundaki sürüm' + (ver ? ' (' + ver + ')' : '') + ' eski. Play Store’dan güncelle, sonra oyunu yeniden aç.' :
+        'Oyunu güncel bir Chrome, Edge, Firefox ya da Safari ile aç.',
     } : {
       title: 'Görüntü açılamadı',
-      text: N ? 'Telefonun ekran kartı WebGL 2’yi açamadı. Telefonu kapatıp açmak çoğu zaman yeter. Olmazsa Play Store’dan ' +
-        '“Android System WebView” uygulamasını güncelle.' : 'Tarayıcın WebGL 2’yi açamadı. Donanım hızlandırmasını aç ya da başka bir tarayıcıyla dene.',
+      text: N ? 'Telefonu kapatıp aç, çoğu zaman yeter. Olmazsa Play Store’dan “Android System WebView” uygulamasını güncelle.' :
+        'Tarayıcının ayarından donanım hızlandırmayı aç ya da başka bir tarayıcıyla dene.',
     };
     var box = D.getElementById('loading'), wrap = D.createElement('div'), h = D.createElement('h1'), p = D.createElement('p'), row = D.createElement('div');
     box.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;color:#fff;background:#1747a6;text-align:center;' +
@@ -71,7 +71,7 @@
     h.appendChild(D.createTextNode(T.title)); p.appendChild(D.createTextNode(T.text)); p.id = 'load-text';
     function button(label, run) {
       var b = D.createElement('button'); b.type = 'button'; b.appendChild(D.createTextNode(label)); b.onclick = run;
-      b.style.cssText = 'font:700 18px/1 "Asap Condensed",sans-serif;color:#14202b;background:#ffc629;border:0;border-radius:6px;' +
+      b.style.cssText = 'font:700 18px/1 "Asap Condensed",sans-serif;color:#14202b;background:#ffc629;border:0;border-radius:4px;' +
         'padding:14px 22px 15px;margin:0 6px';
       row.appendChild(b);
     }

@@ -34,7 +34,7 @@ export function createCard(ctx) {
     seal.hidden = !m; seal.className = 'damga para var ' + m; text(seal, m ? MEDAL_NAME[m].toLocaleUpperCase('tr-TR') : '');
     const L = r.parts.length > ROWS ? [...r.parts.slice(0, ROWS - 1), { label: 'Diğer', money: r.parts.slice(ROWS - 1).reduce((n, p) => n + p.money, 0) }] : r.parts, one = L.length === 1;
     rows.replaceChildren(...(one ? [] : L).map(p => h('div', null, h('span', null, p.label), h('b', null, tl(p.money))))); text(sum, one ? L[0].label : 'Toplam'); rows.hidden = total.parentNode.hidden = !r.money;
-    gift.hidden = !g; if (g) gift.replaceChildren(...(g.kind === 'item' ? [thumb(g.id), h('span', null, 'Hediye'), h('b', null, g.name)] : g.kind === 'level' ? opened(g.level) : [h('span', null, g.name), h('b', null, g.won)]));
+    gift.hidden = !g; if (g) gift.replaceChildren(...(g.kind === 'item' ? [thumb(g.id), h('span', null, 'Hediye'), h('b', null, g.name)] : g.kind === 'level' ? opened(g.level) : [h('span', null, 'Hedef tamam'), h('b', null, g.name)]));
     card.hidden = !r.up; if (r.up) { setPhoto(pic, r.up.id); text(upName, r.up.name); text(drop, `${r.up.drop} m iniş`); }
   }
   /** Garajdan dönüşte de çağrılır: para ve bisiklet değişmiş olabilir. */

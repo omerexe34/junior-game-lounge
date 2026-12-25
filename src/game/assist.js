@@ -201,7 +201,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     // Taraf bir kez seçilir ve önü açılana kadar korunur: açık taraf, eşitse oyuncunun tuttuğu yön
     if (!pivot) { knocks++; pivot = Math.sign(clamp(freer() / 5, -1, 1) + clamp(input.steer, -1, 1) * 0.8 || 1); } out.pivot = pivot; out.steer = 0; if (v > 0.6) out.pedal = false; if (a.kind === WATER) { out.pedal = false; if (v > 0.1) out.brake = 1; } // kenarda dönerken ileri kaymaz
   }
-  function rescue(sub = '') { out.rescue = true; lost = penT = knocks = 0; bus?.emit('toast', { text: 'Yola geri alındın', sub, kind: 'info' }); }
+  function rescue(sub = '') { out.rescue = true; lost = penT = knocks = 0; bus?.emit('toast', { text: 'Yola döndün', sub, kind: 'info' }); }
   /** Yarışta yoldan kopan son geçtiği kapıya döner: dağı yeniden tırmanmaz. */
   function regate() { const q = L.magnet && missions?.astray?.(); if (q) { back.at(q, 4); rescue('Son geçtiğin kapı'); } }
 
