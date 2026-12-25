@@ -23,7 +23,7 @@ vec3 nightAt( highp vec3 p, vec3 n ) {
 }`;
 /**
  * s: onBeforeCompile'ın verdiği gölgelendirici; köşe kodu vJfW'ye dünya konumunu yazmış, uniformlarına uLamps konmuş olmalı. o:
- *  - map: doku var (vMapUv), tint: dokunun payını veren ifade (0 dokusuz .. 1), alpha: kesme eşiği, grain: dokunun metre başına nokta sayısı, fade: vFade ile saydamlaşır
+ *  - map: doku var (vMapUv), tint: dokunun payını veren ifade (0 dokusuz .. 1), alpha: kesme eşiği, grain: dokunun metre başına nokta sayısı (sayı ya da ifade), fade: vFade ile saydamlaşır
  *  - soft: ekran çok örnekli (alphaToCoverage), değilse kenar keskindir
  *  - leaf: ışık içinden geçer, lift: normal yukarı kalkar, normal: dünya normalini veren ifade, far: gölge köşede okunur (uzak afiş)
  *  - base: köşe rengi (verilmezse vColor), gloss: 0..1 parlaklık ifadesi, metal: metal payı, glow: eklenen ışıma (doğrusal), lamp: gece ışığını veren ifade, vary: yer yer ton değişimi, back: içi görünen yüz koyudur
@@ -40,7 +40,7 @@ export function leanProp(s, o) {
   ${o.map ? `float mean = ${o.tint ? `mix( 1., ${MEAN}, ${part} )` : MEAN}, k = mist.a * ${o.tint ? `mix( 1., ${(1 / SHOWN).toFixed(4)}, ${part} )` : (1 / SHOWN).toFixed(4)}; base *= mean; G *= mean; vMist = mist.rgb; ${o.tint ? `vPart = ${part};` : ''}` : 'float k = mist.a;'}
   vec3 lo = pkOut( base * A + G ) * k, hi = pkOut( base * ( A + S ) + G ) * k;
   ${o.far ? `lo = mix( lo, hi, uPk[ ${AT.light} ].w > 0. ? textureLod( uSunT[ 1 ], vPkF, 0. ) : 1. );` : `vHi = hi - lo; if ( uPk[ ${AT.light} ].w <= 0. ) { lo = hi; vHi = vec3( 0. ); }`} vLo = lo${o.map ? '' : ' + mist.rgb'};
-  ${cut ? `{ float px = - mvPosition.z * uPk[ ${AT.lift} ].z * ${(o.grain || 100).toFixed(1)}, gain = 1. + .28 * max( 0., log2( max( px, .01 ) ) ), slope = ${o.soft ? 'clamp( 2.5 / max( px, .01 ), 2.5, 7. )' : '8.'}; // px: bir piksele düşen doku noktası. Uzakta yaprak incelip kaybolmasın, yakında kenarı bulanmasın
+  ${cut ? `{ float px = - mvPosition.z * uPk[ ${AT.lift} ].z * ${typeof o.grain === 'string' ? o.grain : (o.grain || 100).toFixed(1)}, gain = 1. + .28 * max( 0., log2( max( px, .01 ) ) ), slope = ${o.soft ? 'clamp( 2.5 / max( px, .01 ), 2.5, 7. )' : '8.'}; // px: bir piksele düşen doku noktası. Uzakta yaprak incelip kaybolmasın, yakında kenarı bulanmasın
     vCut = vec3( gain * slope, .5 - ${o.alpha} * slope${o.fade && !o.soft ? ' - ( .62 - vFade * 1.3 > 0. ? ( .62 - vFade * 1.3 ) * slope : 0. )' : ''}, ${o.fade && o.soft ? 'vFade' : '1.'} ); }` : ''}
   ${o.gloss ? `float g = ${o.gloss}; vRe = vec4( 0. ); vGl = vec3( 0. ); if ( g > .3 ) { vec3 V = normalize( cameraPosition - vJfW ), R = reflect( - V, N ); float f = 1. - max( dot( N, V ), 0. ); f *= f; f *= f;
     vRe = vec4( R, ( ${o.metal ? `mix( .045, dot( base, vec3( .33 ) ), ${o.metal} )` : '.045'} + f * .75 * smoothstep( .3, .85, g ) ) * g * mist.a ); vGl = vec3( ( 1. - g ) * 5., 12. + 320. * g * g, g * g * 5. ); }` : ''} }`);

@@ -73,14 +73,14 @@ function posters(stands, plants) {
  * Kuşağın ortasında yakın ağaç da afişi de tamdır, biri açılıp öbürü ondan sonra kapanır: ne delik ne nokta deseni görünür. Çok örnekli ekranda kapanan ağaç gerçekten
  * saydamlaşır (alphaToCoverage); öbüründe yaprakları kenarından yenerek seyrelir. Kameranın burnundaki dal da öyle kapanır.
  */
-/** Yaprak dokusunun metre başına nokta sayısı: ağaç, çalı, ot. */
-const GRAIN = { yakin: 95, cali: 205, yer: 260 };
+/** Yaprak dokusunun metre başına nokta sayısı: ağaç, çalı, ot, uzak afiş. */
+const GRAIN = { yakin: 95, cali: 205, yer: 260, uzak: 24 };
 export function lodMaterial(map, R, band, role, lite, sway) {
   const far = role === 'uzak', soft = SHARED.msaa, m = worldMaterial(new THREE.MeshStandardMaterial({ map, alphaTest: far ? 0.5 : 0.42, alphaToCoverage: soft, vertexColors: true, roughness: 1, side: THREE.DoubleSide }), { var: 0.2, warm: 0.06, leaf: true, sway: far ? 0 : sway, lite });
-  const base = m.onBeforeCompile, uR = { value: new THREE.Vector3(R, band, role === 'yer' || role === 'cali' ? 1 : 0) }; m.userData.uR = uR; m.name = far ? 'afis' : 'bitki'; m.customProgramCacheKey = () => 'jf-bitki-' + (role === 'cali' ? 'yakin' : role); // uR: yarıçap, kuşak, kameranın dibinde çekilir mi
+  const base = m.onBeforeCompile, uR = { value: new THREE.Vector4(R, band, role === 'yer' || role === 'cali' ? 1 : 0, GRAIN[role]) }; m.userData.uR = uR; m.name = far ? 'afis' : 'bitki'; m.customProgramCacheKey = () => 'jf-bitki-' + (role === 'cali' ? 'yakin' : role); // uR: yarıçap, kuşak, kameranın dibinde çekilir mi, dokunun sıklığı (çalı ağacın programını kullanır, sayısı ayrıdır)
   m.onBeforeCompile = s => {
     base(s); s.uniforms.uR = uR;
-    s.vertexShader = s.vertexShader.replace('void main() {', `uniform vec3 uR; varying float vFade;\n${far ? 'attribute vec3 aC;' : ''}\nvoid main() {`).replace('#include <project_vertex>', far ? `
+    s.vertexShader = s.vertexShader.replace('void main() {', `uniform vec4 uR; ${phonePath() ? '' : 'varying '}float vFade;\n${far ? 'attribute vec3 aC;' : ''}\nvoid main() {`).replace('#include <project_vertex>', far ? `
       vec3 farN; // afiş yassıdır ama taç yuvarlaktır: güneşe bakan yanı aydınlık, öbür yanı gölgede kalır
       { vec3 c = vec3( aC.x, transformed.y, aC.y ); vec2 d = cameraPosition.xz - c.xz; float l = max( length( d ), .01 ); d /= l; vFade = min( 1., 2. * smoothstep( uR.x - uR.y, uR.x, l ) );
         float e = max( 0., cameraPosition.y - c.y ) / max( length( cameraPosition - c ), .01 ), k = smoothstep( .45, .95, e ) * .9; // kuşbakışında afiş arkaya yatar
@@ -91,7 +91,7 @@ export function lodMaterial(map, R, band, role, lite, sway) {
       #include <project_vertex>
       vFade *= smoothstep( .8, 1.5, - mvPosition.z ); // kameranın burnundaki dal`);
     if (far) s.vertexShader = s.vertexShader.replace('attribute vec3 aC;', 'attribute vec3 aC; attribute float aOff;');
-    if (phonePath()) return leanProp(s, { map: true, alpha: far ? '.5' : '.42', grain: far ? 24 : GRAIN[role], fade: true, soft, leaf: true, lift: !far, far, normal: far ? 'farN' : '', vary: far ? '' : '.12' });
+    if (phonePath()) return leanProp(s, { map: true, alpha: far ? '.5' : '.42', grain: 'uR.w', fade: true, soft, leaf: true, lift: !far, far, normal: far ? 'farN' : '', vary: far ? '' : '.12' });
     s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vFade;\nvoid main() {').replace('#include <alphatest_fragment>', soft ? '#include <alphatest_fragment>\ndiffuseColor.a *= vFade;' : 'diffuseColor.a = min( diffuseColor.a, sampledDiffuseColor.a - .62 + vFade * 1.3 );\n#include <alphatest_fragment>');
   }; return m;
 }
