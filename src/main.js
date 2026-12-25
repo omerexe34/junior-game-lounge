@@ -52,7 +52,7 @@ async function boot() {
   const keepLevel = (level, key) => { store.setting('autoLevel', level); store.setting('autoKey', key); }; // ölçülen kademe bir dahaki açılışta hazır olsun
   let ride = () => null, paint = () => null, lost = false; // sürüş kurulana dek saklanacak yer, çizilecek resim yoktur
   const comeback = createReturn({ canvas, state: () => ride(), picture: () => paint(), onLost: () => { lost = true; store.save(); } });
-  const quality = pickQuality(query.get('q') || set0.quality, { memo: { level: set0.autoLevel, key: set0.autoKey }, save: keepLevel }), textures = prepareTextures(quality), baked = openBaked(quality.level); // dokular ayrı çekirdekte üretilir, dünya kurulurken hazır olur; hazır dünya paketi sayfanın yanındaysa o sırada iner
+  const quality = pickQuality(query.get('q') || set0.quality, { memo: { level: set0.autoLevel, key: set0.autoKey }, save: keepLevel }), baked = openBaked(quality.level), textures = prepareTextures(quality, baked); // dokular ayrı çekirdekte üretilir, dünya kurulurken hazır olur; hazır dünya paketi sayfanın yanındaysa o sırada iner
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.level !== 'low', powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = quality.shadows; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = true;
   renderer.debug.checkShaderErrors = !TOUCH || query.has('q'); // telefonda her programın denetimi ekran kartını beklemek demek

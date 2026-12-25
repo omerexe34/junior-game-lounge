@@ -10,7 +10,7 @@ const CELL = 6;
 const WHEEL_R = 0.35;
 const key = (i, j) => (i + 4096) * 8192 + (j + 4096);
 const T = 10; // üçgen başına sayı: a (3), a->b (3), a->c (3), 1 / izdüşüm alanı
-export const GRAIN = 16384; // yüzey köşelerinin ızgarası: metrede bu kadar nokta
+export const GRAIN = 65536; // yüzey köşelerinin ızgarası: metrede bu kadar nokta
 /** id'yi dikdörtgenin değdiği bütün hücrelere yazar. */
 function spread(grid, id, minX, minZ, maxX, maxZ) {
   for (let i = Math.floor(minX / CELL); i <= Math.floor(maxX / CELL); i++)
@@ -69,7 +69,7 @@ export class Ground {
   }
   /**
    * Üçgen yüzey (parkur şeridi, berm, eğri rampa). Yalnızca üstten basılır, yan duvarı yoktur.
-   * positions: [x,y,z,...] DÜNYA koordinatı; indices: üçgen indeksleri. Çizilen ağın aynısını ver. Köşeler 0,06 mm'lik ızgaraya
+   * positions: [x,y,z,...] DÜNYA koordinatı; indices: üçgen indeksleri. Çizilen ağın aynısını ver. Köşeler 0,015 mm'lik ızgaraya
    * oturtulur: hazır dünya paketinde (dump) az yer tutarlar ve paketten kurulan dünya hesaplananla bit bit aynı olur.
    */
   addSurface(positions, indices, mat = 'dirt', tag = null) {

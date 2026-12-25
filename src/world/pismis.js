@@ -3,36 +3,42 @@ import { openWorker } from '../core/worker.js';
 /**
  * Pişmiş dünya. Kasabayı ve dağı kurmak telefonun ana çekirdeğini saniyelerce meşgul eder; sonuç ise her açılışta aynıdır. Bu yüzden kurulmuş dünya (çarpışma, ağlar,
  * eşya sürüleri, görev noktaları) oyunun sayfasının yanında kademe başına bir dosyada hazır durur: dunya-low.bin, dunya-mid.bin. tools/pisir.mjs sayfayı bir kez açıp
- * kaydeder. Dosya yoksa, başka sürümündense, bozuksa ya da ağ yavaşsa dünya eskisi gibi burada kurulur: tek dosyalık sayfa her yerde çalışır.
+ * kaydeder. Dosya yoksa, başka derlemeninse, bozuksa ya da ağ yavaşsa dünya eskisi gibi burada kurulur: tek dosyalık sayfa her yerde çalışır.
  *
- * Dosya: 'JFD1', başlığın boyu (u32), başlık { kaynak, seviye, parts: { ad: [baş, boy] } }, parçalar. Her parça deflate ile sıkışmış bir core/paket.js ağacıdır.
+ * Dosya: 'JFD1', başlığın boyu (u32), başlık { kaynak, seviye, parts: { ad: [baş, boy, açılmış boy] } }, parçalar (dosyadaki sırayla). Her parça deflate ile sıkışmış
+ * bir core/paket.js ağacıdır. Parçalar indikçe iki işçide açılır; ana iş parçacığı o sırada malzemeleri ve göğü kurar.
  */
-const MAGIC = 0x3144464a, SLOW = 7000; // ms: dosyanın inmesi bundan uzun sürecekse beklenmez
+const MAGIC = 0x3144464a, SLOW = 7000; // ms: dosyanın inmesi toplam bundan uzun sürecek gibiyse beklenmez, dünya burada kurulur
 /** Pişirme kaydı: tools/pisir.mjs sayfayı __pisir nesnesiyle açar, dünya kurulurken her parça oraya da yazılır. */
 const tape = globalThis.__pisir || null;
 export const baking = !!tape;
-/** Parçayı pişirme kaydına kopyalar, değeri geri verir. */
-export function keep(name, value) { if (tape) tape[name] = structuredClone(value); return value; }
+/** Parçayı pişirme kaydına kopyalar, değeri geri verir. Adı yoksa kaydedilmez. */
+export function keep(name, value) { if (tape && name) tape[name] = structuredClone(value); return value; }
 
-/** Sayfanın kendisi ne hızla indi (bayt/ms)? Bilinmiyorsa 0. */
-function speed() { const n = performance.getEntriesByType?.('navigation')[0]; return n?.transferSize > 1e6 && n.responseEnd > n.responseStart ? n.transferSize / (n.responseEnd - n.responseStart) : 0; }
-const stamp = () => document.querySelector('meta[name=kaynak]')?.content || '';
-
-async function load(level) {
-  const file = await fetch(new URL(`dunya-${level}.bin`, document.baseURI)); if (!file.ok) return null;
-  const size = +file.headers.get('content-length') || 0, v = speed(); if (v && size / v > SLOW) { file.body?.cancel(); return null; }
-  const all = await file.arrayBuffer(), view = new DataView(all); if (all.byteLength < 12 || view.getUint32(0, true) !== MAGIC) return null;
-  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(all, 8, view.getUint32(4, true)))), base = 8 + view.getUint32(4, true); if (head.kaynak !== stamp() || head.seviye !== level) return null;
-  // Parçalar iki işçiye, sıradaki en iri parça o an daha az yükü olana verilir
-  const crew = [openWorker(code), openWorker(code)], load = [0, 0], out = {};
+/** say(true): başlık okundu, paket bu sayfanın. Dönen: { ad: ağaç }, kullanılamıyorsa null. */
+async function load(level, say) {
+  const stop = new AbortController(), from = performance.now(); let n = 0, size = 0, all = new Uint8Array(1 << 16), crew = null;
+  const watch = setInterval(() => { const t = performance.now() - from, left = n ? t * (size / n - 1) : t; if (t > 900 && left > 2500 && t + left > SLOW) stop.abort(); }, 300); // hızı gidişinden anlar; hiç gelmiyorsa da bekletmez
   try {
-    await Promise.all(Object.entries(head.parts).sort((a, b) => b[1][2] - a[1][2]).map(async ([name, [at, n, raw]]) => {
-      const w = load[0] <= load[1] ? 0 : 1; load[w] += raw; const u = new Uint8Array(all.slice(base + at, base + at + n)), r = await crew[w].run('ac', u, [u.buffer]); if (!r) throw new Error('açılamadı: ' + name); out[name] = r;
-    }));
-  } finally { for (const w of crew) w.close(); } return out;
+    const file = await fetch(new URL(`dunya-${level}.bin`, document.baseURI), { signal: stop.signal }); if (!file.ok || !file.body) return null;
+    const reader = file.body.getReader(), load = [0, 0], out = {}, jobs = []; let list = null, base = 0; crew = [openWorker(code), openWorker(code)];
+    const open = async ([name, [at, count, raw]]) => { const w = load[0] <= load[1] ? 0 : 1, u = all.slice(base + at, base + at + count); load[w] += raw; const r = await crew[w].run('ac', u, [u.buffer]); if (!r) throw new Error(name + ' açılamadı'); out[name] = r; };
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      if (n + value.length > all.length) { const b = new Uint8Array(Math.max(size, all.length * 2, n + value.length)); b.set(all.subarray(0, n)); all = b; } all.set(value, n); n += value.length;
+      if (!list) {
+        if (n < 12) continue; const view = new DataView(all.buffer), long = view.getUint32(4, true); if (view.getUint32(0, true) !== MAGIC) return stop.abort(), null; if (n < 8 + long) continue;
+        const head = JSON.parse(new TextDecoder().decode(all.subarray(8, 8 + long))); if (head.kaynak !== document.querySelector('meta[name=kaynak]')?.content || head.seviye !== level) return stop.abort(), null;
+        list = Object.entries(head.parts); base = 8 + long; size = base + Math.max(...list.map(q => q[1][0] + q[1][1])); say(true);
+      }
+      while (jobs.length < list.length && n >= base + list[jobs.length][1][0] + list[jobs.length][1][1]) { const j = open(list[jobs.length]); j.catch(() => {}); jobs.push(j); } // parça bütünüyle indi: açılmaya gider
+    }
+    if (!list || jobs.length < list.length) throw new Error('yarım'); all = null; await Promise.all(jobs); return out;
+  } finally { clearInterval(watch); if (crew) for (const w of crew) w.close(); }
 }
-/** Paketi ister; parçaları açılınca { ad: ağaç }, kullanılamıyorsa null verir. Hata vermez. */
-export async function openBaked(level) {
-  if (tape || (level !== 'low' && level !== 'mid') || !globalThis.DecompressionStream || !/^http/.test(location.protocol)) return null;
-  try { const r = await load(level); performance.mark('jf:pismis ' + (r ? 'hazır' : 'yok')); return r; } catch (e) { console.warn('[pişmiş dünya]', e.message); return null; }
+/** Paketi ister. Dönen söz, parçaları açılınca { ad: ağaç }, kullanılamıyorsa null verir; hata vermez. found: paketin geleceği (true) ya da gelmeyeceği (false) erkenden belli olan söz. */
+export function openBaked(level) {
+  let say; const found = new Promise(r => { say = r; }), end = r => { say(false); performance.mark?.('jf:pismis ' + (r ? 'hazır' : 'yok')); return r; };
+  const able = !tape && (level === 'low' || level === 'mid') && globalThis.DecompressionStream && /^http/.test(location.protocol);
+  return Object.assign(able ? load(level, say).catch(e => { console.warn('[pişmiş dünya] kullanılamadı:', e.message); return null; }).then(end) : Promise.resolve(end(null)), { found });
 }
