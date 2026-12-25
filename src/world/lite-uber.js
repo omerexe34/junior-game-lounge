@@ -39,7 +39,7 @@ void main() {
   vec2 sf = uPk[ ${AT.flat} ].xy; // gölgede de kabartma okunur: gökyüzü yukarıdan, sıçrayan ışık güneş yanından
   vUt = vec3( ( vec2( T.y, B.y ) * uPk[ ${AT.amb + 1} ].g + vec2( dot( T.xz, sf ), dot( B.xz, sf ) ) * uPk[ ${AT.amb + 2} ].g ) / max( A.g, .02 ) * k, N.y );
   #ifdef MID
-    vWall = vec4( uLayT[ l ].x, uLayT[ l ].y * up, max( 1. - up, uLayT[ l ].w ), hb ); vM = up > .6 ? vec2( ( position.x + position.z ) * .075, position.y * .021 ) : position.xz * .034;
+    vWall = vec4( uLayT[ l ].x, uLayT[ l ].y * up, 1. - up, hb ); vM = up > .6 ? vec2( ( position.x + position.z ) * .075, position.y * .021 ) : position.xz * .034;
   #else // düşük ayarda ton değişimi köşeden köşeye geçer: piksel başına okuma yok
     vec4 m = textureLod( uMacro, position.xz * .021 + position.y * .013, 1. ); C *= 1. + ( ( m.r - .5 ) * .7 + ( m.g - .5 ) * .5 ) * lp.z; C *= mix( vec3( 1. ), mix( vec3( .8, .74, .68 ), vec3( 1. ), smoothstep( -.2, 2.2, hb ) ), up * ( 1. - uLayT[ l ].w ) );
   #endif
@@ -61,11 +61,10 @@ ${GLSL_LAMP}
 ${GLSL_OUT}
 void main() {
   vec4 t = texture( uDet, vec3( vUv.xy, vL ), vUv.z ); vec2 n = t.ba - .5; vec3 g = t.r * ( vC0 + vC1 * t.g ); g *= g;
-  #ifdef MID // tekrar desenini kıran ton değişimi, duvarda akıntı izi ve dibinde toz: tek okuma
-    vec4 m = texture( uMacro, vM ); float v = ( ( m.r - .5 ) * 1.1 + ( m.g - .5 ) * .9 ) * vWall.x; g *= 1. + v * vec3( 1.12, 1., .82 );
-    g *= mix( vec3( 1. ), vec3( .84, .79, .7 ), smoothstep( .5, .86, m.g * .7 + m.b * .4 ) * vWall.y );
-    g *= mix( vec3( .66, .59, .52 ), vec3( 1. ), min( 1., smoothstep( - .1, 1.15, vWall.w + ( m.a - .5 ) * .9 ) + vWall.z ) );
-    if ( vUv.w > .5 ) g *= 1. - textureLod( uContact, ( vP.xz - uPk[ ${AT.box} ].xy ) * uPk[ ${AT.box} ].zw, 0. ).r * vec3( ${CONTACT_TINT.map(v => v.toFixed(2)).join(', ')} ); // duvar, direk ve ağaç dipleri (contact-bake.js)
+  #ifdef MID // tekrar desenini kıran ton değişimi; sürülen zeminde duvar, direk ve ağaç diplerinin loşluğu (contact-bake.js), duvarda aynı okumadan akıntı izi ve dibinde toz
+    vec4 m = texture( uMacro, vM ); g *= 1. + ( ( m.r - .5 ) * 1.1 + ( m.g - .5 ) * .9 ) * vWall.x * vec3( 1.12, 1., .82 );
+    if ( vUv.w > .5 ) g *= 1. - textureLod( uContact, ( vP.xz - uPk[ ${AT.box} ].xy ) * uPk[ ${AT.box} ].zw, 0. ).r * vec3( ${CONTACT_TINT.map(v => v.toFixed(2)).join(', ')} );
+    else g *= mix( vec3( 1. ), vec3( .84, .79, .7 ), smoothstep( .5, .86, m.g * .7 + m.b * .4 ) * vWall.y ) * mix( vec3( .66, .59, .52 ), vec3( 1. ), min( 1., smoothstep( - .1, 1.15, vWall.w + ( m.a - .5 ) * .9 ) + vWall.z ) );
   #endif
   float s = pkSun( vSunN, vSunF ); vec3 li = vAmb.rgb * ( 1. + dot( n, vUt.xy ) ) + uPk[ ${AT.light} ].rgb * ( max( vSn.x + dot( n, vSn.yz ), 0. ) * s );
   if ( uPk[ ${AT.sun} ].w > .01 ) li += pkLamp( vP, vUt.z );
