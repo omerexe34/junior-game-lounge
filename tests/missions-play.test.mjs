@@ -151,7 +151,7 @@ test('merdivenin üstünden uçan da inmiş sayılır; başka yerden atlayan ve 
   fly(1.6, 0); assert.equal(n(), 0, 'duvardan atlamak merdiven değildir'); fly(1.6, 0, { over: true }); assert.ok(Math.abs(n() - 1.6) < 0.01, 'uçarak ' + n()); fly(0, 0.4, { over: true }); assert.ok(Math.abs(n() - 1.6) < 0.01, 'yukarı çıkmak inmek değildir'); g.tp(0, 60); g.p.pos.y = 0; g.step(0.1); assert.ok(Math.abs(n() - 1.6) < 0.01);
 });
 test('eski kayıt: hiçbir şeyi eksilmez; döngü onda da baştan başlar, her hattın ilk inişi bir kez büyük öder', () => {
-  const st = mem({ 'junior-freeride': JSON.stringify({ v: 1, money: 4000, xp: 3000, owned: ['he_ff', 'gl_siyah'], loadout: { helmet: 'he_ff', gloves: 'gl_siyah' }, done: { tutorial: 9, dam: 2, 'n:yaris': 4 }, best: { yaris: 13 } }) }), g = setup({ storage: st, rides: 0 });
+  const st = mem({ 'junior-freeride': JSON.stringify({ v: 1, money: 4000, xp: 3000, owned: ['he_ff', 'gl_kor'], loadout: { helmet: 'he_ff', gloves: 'gl_kor' }, done: { tutorial: 9, dam: 2, 'n:yaris': 4 }, best: { yaris: 13 } }) }), g = setup({ storage: st, rides: 0 });
   g.step(3); assert.ok(g.store.data.money >= 4000); assert.equal(g.store.data.loadout.helmet, 'he_ff'); assert.equal(g.mi.list.find(i => i.id === 'yaris').medal, 2); assert.equal(g.mi.list.find(i => i.id === 'yaris').count, 4); assert.equal(g.mi.list.find(i => i.id === 'dam').count, 2);
   assert.equal(g.mi.rides('yaris'), 0); race(g, 10); assert.equal(paid(g.mi.result())['İlk iniş'], LINE_PAY.first); assert.equal(g.store.data.owned.filter(id => byId[id].price > 0).length, 2, 'eldiveni olana eldiven gelmez');
 });

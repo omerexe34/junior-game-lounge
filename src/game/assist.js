@@ -33,7 +33,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   let dive = null; bus?.on('leap', e => { dive = e.sea; flight.end(); }); // denizde biten hat (game/finale.js): son rampadan suya uçulsun diye atlanır, o uçuşa karışılmaz
   const leaping = () => { const q = missions?.active?.run?.item?.src?.sea || dive; return !!q && Math.hypot(P.pos.x - q.x, P.pos.z - q.z) < 8; };
   const arcs = ARCS.map(() => ({ t: AHEAD, kind: CLEAR, sev: 0, hop: 0, solid: null, top: 0, side: 0 })), opt = { maxHop: 0, deep: 11 }, o = {}, c = {}, g = {}, open = new Float32Array(8);
-  let L = LEVELS.kolay, level = 'kolay', turn = 0, fan = 0, pull = 0, away = 0, fix = 0, side = 0, firm = 0, was = false, latchS = false, latchP = false, spinT = 0, flipT = 0, sinceHop = 9, solid = null, solidT = 0;
+  let L = LEVELS.kolay, level = 'kolay', turn = 0, fan = 0, pull = 0, away = 0, fix = 0, side = 0, firm = 0, was = false, latchS = false, latchP = false, spinT = 0, flipT = 0, askS = 0.28, askP = 0.28, sinceHop = 9, solid = null, solidT = 0;
   const road = { yaw: 0, w: 0 }; let bend = 0, grip = 1; // yer oklarının gösterdiği yön (bir önceki kareden), ona göre sapma; grip: hat hâlâ izleniyor mu (0..1). Oyuncu hattan koptuysa dudağın ötesi yine boşluktur, sudur
   let parked = false, rest = 0, still = 0, ring = null, rein = 0, idle = 0, blockedT = 0, pivot = 0, lost = 0, ax = 0, az = 0, hx = 0, hz = 0, penT = 0, knocks = 0, held = true, tapped = false, keys = 0, cruise = CRUISE[1];
 
@@ -207,11 +207,11 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
 
   /* ---- Kare ---- */
   function airborne(input, dt) {
-    if (!was) { was = true; latchS = !!L.give || Math.abs(input.steer) > 0.2; latchP = !!L.give || Math.abs(input.pitch) > 0.25; spinT = flipT = 0; if (P.mode === 'ride' && !leaping()) flight.begin(L.fly, L.lift); }
+    if (!was) { was = true; latchS = !!L.give || Math.abs(input.steer) > 0.2; latchP = !!L.give || Math.abs(input.pitch) > 0.25; spinT = flipT = 0; askS = L.give && Math.abs(input.steer) > 0.2 ? 0.6 : 0.28; askP = L.give && Math.abs(input.pitch) > 0.25 ? 0.6 : 0.28; if (P.mode === 'ride' && !leaping()) flight.begin(L.fly, L.lift); }
     flight.update(dt); const left = P.landing ? P.landing.t : 0.8;
-    // Çubuk basılıyken kalkıldıysa takla/dönüş istenmiş sayılmaz: bırakılıp yeniden basılınca ya da havada ısrarla tutulunca başlar. Kolayda hep ısrar ister: zıplarken yön veren parmak bisikleti döndürmesin
-    if (latchS) { spinT = Math.abs(input.steer) > 0.85 && left > 0.65 ? spinT + dt : 0; if (Math.abs(input.steer) < 0.22 && !L.give || spinT > 0.28) latchS = false; else out.steer = 0; }
-    if (latchP) { flipT = Math.abs(input.pitch) > 0.85 && left > 0.7 ? flipT + dt : 0; if (Math.abs(input.pitch) < 0.22 && !L.give || flipT > 0.28) latchP = false; else out.pitch = 0; }
+    // Çubuk basılıyken kalkıldıysa takla/dönüş istenmiş sayılmaz: bırakılıp yeniden basılınca ya da havada ısrarla tutulunca başlar. Kolayda hep ısrar ister, yerden basılı gelen parmak daha uzun: dudakta dönmekte olan acemi havada ters dönmesin
+    if (latchS) { spinT = Math.abs(input.steer) > 0.85 && left > 0.65 ? spinT + dt : 0; if (Math.abs(input.steer) < 0.22 && !L.give || spinT > askS) latchS = false; else out.steer = 0; }
+    if (latchP) { flipT = Math.abs(input.pitch) > 0.85 && left > 0.7 ? flipT + dt : 0; if (Math.abs(input.pitch) < 0.22 && !L.give || flipT > askP) latchP = false; else out.pitch = 0; }
   }
   function grounded(input, dt) {
     if (was) { was = false; flight.end(); pull = 0; fix = 0; } const v = Math.max(0, P.speed), p = clamp(input.steer, -1, 1); let s = p;

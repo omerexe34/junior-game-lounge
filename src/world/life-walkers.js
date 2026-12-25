@@ -143,7 +143,7 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
     w.v = damp(w.v, Math.min(room, w.pace * slow), 5, dt);
     const m = w.v * dt, x0 = w.x, z0 = w.z, held = w.pm > 0.003 && flat(x0 - w.px, z0 - w.pz) < w.pm * 0.25, ok = move(w, sx * m, sz * m); w.px = x0; w.pz = z0; w.pm = m; w.stuck = slow && (room < 0.2 || held || flat(w.x - x0, w.z - z0) < m * 0.25) ? w.stuck + dt : ok ? 0 : w.stuck; // baktığı yöne adım atar: ayak kaymaz. held: attığı adım, oyuncunun önünden geri itilmiş
     w.s += w.dir * w.v * dt * clamp(1.9 - e, 0, 1.5); // hedef hep 0.9 m önde kalır: yaklaşınca hızlanır, uzaklaşınca bekler
-    if (w.stuck > 1.2) { w.stuck = 0; w.dir *= -1; w.lat = 0; w.s = clamp(w.s + w.dir * 1.2, 0, w.l.L); if (e > 3 && dc > 45) put(w); }
+    if (w.stuck > 0.9) { w.stuck = 0; w.dir *= -1; w.lat = 0; w.s = clamp(w.s + w.dir * 1.2, 0, w.l.L); if (e > 3 && dc > 45) put(w); }
     if (w.s <= 0.02 || w.s >= w.l.L - 0.02) { w.s = clamp(w.s, 0.03, w.l.L - 0.03); w.dir *= -1; w.lat = r.range(-0.35, 0.35); if (w.mat !== 'asphalt') { w.mode = 'stand'; w.timer = r.range(2, 7) * w.rest + 1; } }
     w.timer -= dt; if (w.timer < 0) { w.timer = r.range(8, 30); if (w.mat !== 'asphalt' && !w.d.armUp) { w.mode = 'stand'; w.timer = r.range(2, 6); } }
     if (w.mate || w.mat === 'asphalt' || taken(w, w.x, w.z, 0.9, 0.2)) return;

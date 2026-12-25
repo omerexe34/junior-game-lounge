@@ -1,5 +1,6 @@
 import { rng } from '../core/math.js';
 import { LEVEL, LINES, PATCHES, ROAD, STAIRS, edgeZ, roadDist } from './town-plan.js';
+import { FINALE } from './town-data.js';
 import { planGardens } from './town-houses.js';
 /**
  * Kasabanın süsü: hat boyunu iki yandan ve yukarıdan çerçeveleyen çiçek, ağaç ve ip; bir de meydanların döşemesi.
@@ -112,6 +113,7 @@ export function dress({ batch, ground, kit }, { put, near, take }, houses) {
   /** Sokağa eşya: hatlardan GERI kadar uzakta, bahçe ve kapı önünde değil. spare: düşük ayarda yalnız yeri ayrılır, konmaz; öteki eşyalar her ayarda aynı yerde kalır (kasabalıların yolları: town-walks.js). */
   let spare = false; const nothing = () => {}, place = (r, x, z, fn) => !near(x, z, r) && street(x, z, r) && put(r, x, z, spare && kit.lite ? nothing : fn, { lane: GERI });
 
+  FINALE.run.forEach(([c, d], i, R) => { if (!i) return; const [a, b] = R[i - 1], n = Math.ceil(Math.hypot(c - a, d - b)); for (let k = 0; k <= n; k++) take(a + (c - a) * k / n, b + (d - b) * k / n, 2.2); }); // denize uçulan son düzlük boş kalır
   take(40.4, 8, 7); kit.mosque({ x: 41.1, y: LEVEL[4], z: 9.6, yaw: PI }); // Çınaraltı'nın doğu yanında; minaresi meydan köşesinde
   crowns(); jars(); avenue(); across(); climbers(); verge(); quay();
 

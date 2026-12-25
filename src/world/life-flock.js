@@ -13,7 +13,7 @@ export function openSpots(ground, paths, n, r) {
   const lone = (x, z, y) => { for (const p of paths) for (let i = 1; i < p.length; i++) { const a = p[i - 1], dx = p[i].x - a.x, dz = p[i].z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.abs(a.y - y) < 4 && Math.hypot(a.x + dx * t - x, a.z + dz * t - z) < 1.6) return false; } return true; };
   for (let k = 0; k < 1400 && out.length < n; k++) {
     const p = r.pick(paths), i = r.int(0, p.length - 2), t = r(), a = p[i], b = p[i + 1], ang = r() * TAU, d = r.range(1.6, 4.5), x = a.x + (b.x - a.x) * t + Math.sin(ang) * d, z = a.z + (b.z - a.z) * t + Math.cos(ang) * d, y0 = a.y + (b.y - a.y) * t, y = ground.height(x, z, y0 + 0.8, info);
-    if (y < 1 || Math.abs(y - y0) > 0.6 || !/stone|cobble|concrete|tile/.test(info.mat) || out.some(q => Math.hypot(q.x - x, q.z - z) < 14)) continue; ground.collide(x, z, 1.9, y + 0.2, y + 1.4, col); if (col.hit) continue;
+    if (y < 1 || Math.abs(y - y0) > 0.6 || !/stone|cobble|concrete|tile/.test(info.mat) || out.some(q => Math.hypot(q.x - x, q.z - z) < 14)) continue; ground.collide(x, z, 2.5, y + 0.2, y + 1.4, col); if (col.hit) continue; // sürünün en dıştaki kuşu 2,2 m açıkta durur
     let flat = true; for (let e = 0; e < 8 && flat; e++) flat = Math.abs(ground.height(x + Math.sin(e * 0.785) * 1.5, z + Math.cos(e * 0.785) * 1.5, y + 0.6) - y) < 0.14; if (flat && lone(x, z, y)) out.push({ x, y, z });
   } return out;
 }

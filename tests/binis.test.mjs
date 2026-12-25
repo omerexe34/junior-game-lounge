@@ -19,9 +19,9 @@ const RATE = { 60: () => () => 1 / 60, 30: () => () => 1 / 30, takılan: () => {
 const SCENE = {
   merdiven: [[14, 28.6, 22, 0, 7], () => ({}), 3],
   uçuş: [[liman.from.x - Math.sin(liman.from.yaw) * 4, liman.from.y, liman.from.z - Math.cos(liman.from.yaw) * 4, liman.from.yaw, liman.minSpeed * 1.12], P => ({ pedal: P.grounded && P.speed < liman.minSpeed * 1.12 && !P.landInfo }), 2.8],
-  zıpla: [[10, 35.1, -12, 1.57, 7.5], (P, t) => ({ jump: t > 0.3 && t < 0.72 }), 2],
-  viraj: [[10, 35.1, -12, 1.57, 8], (P, t) => ({ steer: t < 0.9 ? 1 : -1 }), 1.8],
-  manual: [[10, 35.1, -12, 1.57, 7], () => ({ manual: true, pedal: true }), 1.2],
+  zıpla: [[10, 35.1, -9, 1.57, 7.5], (P, t) => ({ jump: t > 0.3 && t < 0.72 }), 2],
+  viraj: [[10, 35.1, -9, 1.57, 8], (P, t) => ({ steer: t < 0.9 ? 1 : -1 }), 1.8],
+  manual: [[10, 35.1, -9, 1.57, 7], () => ({ manual: true, pedal: true }), 1.2],
 };
 /** Sahneyi oynatır; her karede each({ P, A, pose, J, t, dt, cam }) çağrılır. */
 function play(name, bike, rate, each) {
@@ -88,13 +88,13 @@ test('hareket donuk bir duruş değildir: gövde önce toplanır, açılırken t
 });
 test('kaza: sürücü gidonun üstünden takla atar, kayar, bisikletten ayrı düşer; toplanan gövde havada kendiliğinden hızlanmaz', () => {
   const one = new Vector3(1, 1, 1), ride = (place, sec, input) => { const g = createGame(W, { level: 'kolay', auto: false }), P = g.P, A = createAvatar({ scene: new Scene(), ground: W.ground, quality: { level: 'low' }, player: P, loadout: DEFAULT_LOADOUT, cam: { yaw: 0 }, fx: { scrape() {} }, isDemo: () => false }); g.bus.on('crash', () => A.startCrash(m => m.compose(A.vf.position, A.vf.quaternion, one))); g.ph.place(...place); for (let t = 0; t < sec; t += DT) { g.frame(input); A.pose(DT); } return { g, P, A, J: A.rider.rig.J }; };
-  for (const [place, wait, slide] of [[[10, 35.1, -12, 1.57, 8], 0.5, 4], [[10, 35.1, -12, 1.57, 5], 0.5, 1.8], [[14, 28.6, 22, 0, 8], 1.4, 5]]) for (const dt of [1 / 60, 1 / 30]) {
+  for (const [place, wait, slide] of [[[10, 35.1, -9, 1.57, 8], 0.5, 4], [[10, 35.1, -9, 1.57, 5], 0.5, 1.8], [[14, 28.6, 22, 0, 8], 1.4, 5]]) for (const dt of [1 / 60, 1 / 30]) {
     const { g, P, A, J } = ride(place, wait, {}), from = P.pos.clone(), sn = Math.sin(P.yaw), cs = Math.cos(P.yaw), id = `${place[4]} m/sn, ${place[2] > 0 ? 'merdiven' : 'düz'}, ${Math.round(1 / dt)} kare`; let last = null, roll = 0, turned = 0, apart = 0, t = 0; g.ph.crash('deneme', 8);
     for (; t < 3 && !A.settled; t += dt) { g.ph.step(dt, { steer: 0 }, P.yaw); A.pose(dt); const up = v.copy(J.S[0]).add(J.S[1]).sub(J.H[0]).sub(J.H[1]), a = Math.atan2(up.x * sn + up.z * cs, up.y); if (last !== null) roll += Math.atan2(Math.sin(a - last), Math.cos(a - last)); last = a; if (t < 0.9) { turned = Math.max(turned, roll); apart = J.H[0].distanceTo(P.pos); } assert.ok(J.H[0].y > W.ground.height(J.H[0].x, J.H[0].z, J.H[0].y + 0.6) - 0.02, `${id}: yerin altında`); }
     assert.ok(turned > 2.6, `${id}: ${(turned * 57.3).toFixed(0)}° döndü`); assert.ok(apart > 1, `${id}: bisiklet ${apart.toFixed(1)} m`); assert.ok(t < 2.7, `${id}: durmadı`); const d = Math.hypot(J.H[0].x - from.x, J.H[0].z - from.z); assert.ok(d > slide && d < slide * 3, `${id}: ${d.toFixed(1)} m kaydı`);
   }
   const air = { height: () => -99, normal: (x, z, y, n) => n.set(0, 1, 0), collide: (x, z, r, a, b, c) => { c.hit = false; } }, mid = d => d.p.reduce((s, p) => s + p.z, 0) / d.p.length;
-  for (let sec = 0.3; sec < 1.3; sec += 0.09) { const { A } = ride([10, 35.1, -12, 1.57, 8], sec, { pedal: true }), d = new Ragdoll(A.rider.rig, { matrix: new Matrix4(), vel: new Vector3(0, 1.7, 8), spin: new Vector3(6, 0, -1) }), z = mid(d); for (let t = 0; t < 0.4; t += DT) d.step(DT, air); assert.ok(Math.abs(mid(d) - z - 2.9) < 0.35, `pedal ${sec.toFixed(2)} sn: ${(mid(d) - z).toFixed(2)} m gitti`); }
+  for (let sec = 0.3; sec < 1.3; sec += 0.09) { const { A } = ride([10, 35.1, -9, 1.57, 8], sec, { pedal: true }), d = new Ragdoll(A.rider.rig, { matrix: new Matrix4(), vel: new Vector3(0, 1.7, 8), spin: new Vector3(6, 0, -1) }), z = mid(d); for (let t = 0; t < 0.4; t += DT) d.step(DT, air); assert.ok(Math.abs(mid(d) - z - 2.9) < 0.35, `pedal ${sec.toFixed(2)} sn: ${(mid(d) - z).toFixed(2)} m gitti`); }
 });
 test('kamera kalkışta, inişte ve merdivende kesilmez: karede eğim en çok bir buçuk derece, sürücüye göre yükseklik en çok 20 cm değişir', () => {
   const dir = new Vector3(), camera = new PerspectiveCamera(58, 844 / 390, 0.1, 100), k = DT * 60; let lands = 0, n = 0;
@@ -105,7 +105,7 @@ test('kamera kalkışta, inişte ve merdivende kesilmez: karede eğim en çok bi
   assert.ok(lands > 12 && n * DT > 80, `iniş ${lands}, ${(n * DT).toFixed(0)} sn`);
 });
 test('iniş darbesi görüntüyü önce aşağı çöktürür, gücüyle orantılıdır, yarım saniyede söner; kare hızı değişince sıçramaz', () => {
-  const dip = (v, dt) => { const camera = new PerspectiveCamera(58, 844 / 390, 0.1, 100), g = createGame(W, { level: 'kolay', auto: false }), P = g.P, C = createCamera({ camera, ground: W.ground, input: { lookX: 0, lookY: 0 } }), look = () => Math.asin(camera.getWorldDirection(new Vector3()).y) * 57.3, L = []; g.ph.place(10, 35.1, -12, 1.57, 0); C.snap(P); for (let i = 0; i < 30; i++) C.update(dt, P, null); const base = look(); C.kick(v); for (let t = 0; t < 0.8; t += dt) { C.update(dt, P, null); L.push(look() - base); } return L; };
+  const dip = (v, dt) => { const camera = new PerspectiveCamera(58, 844 / 390, 0.1, 100), g = createGame(W, { level: 'kolay', auto: false }), P = g.P, C = createCamera({ camera, ground: W.ground, input: { lookX: 0, lookY: 0 } }), look = () => Math.asin(camera.getWorldDirection(new Vector3()).y) * 57.3, L = []; g.ph.place(10, 35.1, -9, 1.57, 0); C.snap(P); for (let i = 0; i < 30; i++) C.update(dt, P, null); const base = look(); C.kick(v); for (let t = 0; t < 0.8; t += dt) { C.update(dt, P, null); L.push(look() - base); } return L; };
   const soft = dip(0.12, 1 / 60), hard = dip(0.5, 1 / 60), low = L => Math.min(...L); assert.ok(hard[0] < -0.1 && hard[1] < -0.2, `ilk kareler ${hard[0].toFixed(2)} ${hard[1].toFixed(2)}`); assert.ok(low(hard) < -0.35 && low(soft) > low(hard) / 2 && low(soft) < -0.05, `${low(soft).toFixed(2)} / ${low(hard).toFixed(2)}`); assert.ok(hard.slice(33).every(a => Math.abs(a) < 0.06), 'sönmedi'); for (const a of dip(0.5, 1 / 30)) assert.ok(Math.abs(a) < 0.9);
 });
 test('kamera hiçbir merdivende duvara, babaya sokulmaz: kenardan girilince geniş yana açılır', () => {
@@ -118,7 +118,7 @@ test('kamera hiçbir merdivende duvara, babaya sokulmaz: kenardan girilince geni
 });
 test('yayanın bacakları set altındaki çatının arkasında kalmaz: kamera kenarın üstünden bakar', () => {
   const camera = new PerspectiveCamera(58, 844 / 390, 0.1, 100), g = createGame(W, { level: 'kolay', auto: false }), P = g.P, C = createCamera({ camera, ground: W.ground, input: { lookX: 0, lookY: 0 } }), c = camera.position; let hidden = 0, n = 0;
-  g.ph.place(10, 35.1, -12, 1.57, 0); for (let i = 0; i < 20; i++) g.ph.step(DT, { steer: 0, moveY: 0 }, 0); assert.ok(g.ph.dismount()); C.snap(P);
+  g.ph.place(10, 35.1, -9, 1.57, 0); for (let i = 0; i < 20; i++) g.ph.step(DT, { steer: 0, moveY: 0 }, 0); assert.ok(g.ph.dismount()); C.snap(P);
   for (let i = 0; i < 130; i++) { g.ph.step(DT, { steer: 0, moveY: i > 60 ? 1 : 0 }, C.yaw); C.update(DT, P, null); if (i < 45) continue; v.set(P.pos.x - c.x, P.pos.y + 0.45 - c.y, P.pos.z - c.z); const l = v.length(); v.multiplyScalar(1 / l); n++; if (W.ground.ray(c.x, c.y, c.z, v.x, v.y, v.z, l, 0.05) < l - 0.2) hidden++; }
   assert.ok(hidden < n * 0.1, `${hidden}/${n} karede bacaklar örtülü`);
 });
