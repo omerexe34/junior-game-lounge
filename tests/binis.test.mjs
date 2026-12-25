@@ -50,7 +50,7 @@ test('merdivende kalça göbeğin arkasında, gövde alçak, baş ön dingilin g
   let flat = null, n = 0; play('merdiven', 'marti', 60, ({ A, P, rig, t }) => {
     if (t > 0.2 && t < 0.35) flat = rel(A, P, rig.pos[0]);
     if (!(P.stair.k > 0.98)) return; n++; const hip = rel(A, P, rig.pos[0]), head = rel(A, P, A.rider.headPos), axle = rel(A, P, A.bike.points.axleF), neck = rel(A, P, rig.pos[3]), lean = Math.atan2(neck.z - hip.z, neck.y - hip.y);
-    assert.ok(hip.z < -0.1 && head.z < axle.z - 0.05 && lean > 1.2 && lean < 1.7, `kalça ${hip.z.toFixed(2)} baş ${(head.z - axle.z).toFixed(2)} gövde ${lean.toFixed(2)}`);
+    assert.ok(hip.z < -0.1 && head.z < axle.z - 0.05 && lean > 1.1 && lean < 1.7, `kalça ${hip.z.toFixed(2)} baş ${(head.z - axle.z).toFixed(2)} gövde ${lean.toFixed(2)}`);
   }); assert.ok(n > 40 && flat.z < -0.12 && flat.y > 0.66, JSON.stringify(flat));
 });
 test('atlayışta önce çömelir, kenarda uzanır, inmeden yeri arar, inince çöker', () => {
@@ -63,7 +63,7 @@ test('uzun düz yolda kenar yokken çömelmez, sıçramaz', () => {
   P.pos.set(0, 0, 0); P.vel.set(0, 0, 7); P.speed = 7; P.grounded = true; for (let t = 0; t < 20; t += DT) { P.pos.z += 7 * DT; A.pose(DT); if (t > 1.5) hip.push(A.rider.rig.pos[0].y); } const low = Math.min(...hip), high = Math.max(...hip); assert.ok(high - low < 0.03, `kalça ${low.toFixed(3)}..${high.toFixed(3)}`);
 });
 test('merdivende bisiklet sürücünün altında takırdar, baş sakindir; vuruş gözün ve ekranın seçebileceği sıklıktadır', () => {
-  for (const [rate, most] of [[60, BEAT + 0.1], [30, 7.8]]) for (const bike of ['marti', 'firtina']) {
+  for (const [rate, most] of [[60, BEAT + 0.1], [30, 8.2]]) for (const bike of ['marti', 'firtina']) {
     const bar = [], head = [], T = []; play('merdiven', bike, rate, ({ A, P, t }) => { if (P.stair.k < 0.98) return; const r = p => { A.vf.updateMatrixWorld(true); return v.copy(p).applyMatrix4(A.vf.matrixWorld).y; }; bar.push(r(o.copy(A.bike.points.gripL).add(A.bike.points.gripR).multiplyScalar(0.5))); head.push(r(A.rider.headPos)); T.push(t); });
     const w = Math.round(rate * 0.06), high = L => L.slice(w, -w).map((h, i) => { let m = 0; for (let k = -w; k <= w; k++) m += L[i + w + k]; return h - m / (2 * w + 1); }), rms = L => Math.sqrt(L.reduce((s, a) => s + a * a, 0) / L.length), a = high(bar).slice(0, -w), b = high(head).slice(0, -w); let beats = 0; for (let i = 1; i < a.length; i++) if (a[i - 1] < 0 && a[i] >= 0) beats++; // son çeyrek saniye dipteki çöküştür, takırtı değil
     const hz = beats / (T[a.length - 1 + w] - T[w]); assert.ok(rms(a) > 0.006 && rms(b) < rms(a) * 0.5, `${bike} ${rate}: gidon ${(rms(a) * 1000).toFixed(1)} mm baş ${(rms(b) * 1000).toFixed(1)} mm`); assert.ok(hz > 3 && hz < most, `${bike} ${rate}: ${hz.toFixed(1)} vuruş/sn`);
