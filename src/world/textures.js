@@ -150,7 +150,7 @@ const RECIPES = {
   } },
   roofTile: { m: [1.6, 1.6], k: 0.85, make({ S, F, at, put }) {
     // Alaturka kiremit: iç bükey yatak + dış bükey kapak, alt ucu alttakinin üstüne biner. v eğim yukarı.
-    const P = pal('#b4745a', '#a3664f', '#c89a7b', '#966050', '#be8465', '#ab7f6c', '#d0ab8c'), moss = hex('#8f8c74'), soot = hex('#6b4a3c'), NC = 8, NR = 4, R = rng(5), jit = new Float32Array(NC * 2), ids = new Float32Array(NC * 2 * NR);
+    const P = pal('#b4745a', '#a86b54', '#bf8d70', '#a0695a', '#b97f62', '#aa7f6d', '#c29a7e'), moss = hex('#94917a'), soot = hex('#6b4a3c'), NC = 8, NR = 4, R = rng(5), jit = new Float32Array(NC * 2), ids = new Float32Array(NC * 2 * NR);
     for (let i = 0; i < jit.length; i++) jit[i] = (R() - 0.5) * 0.09; for (let i = 0; i < ids.length; i++) ids[i] = R();
     return (x, y, i) => {
       const u = x / S * NC, c = u | 0, t = u - c, cap = t < 0.58, s = cap ? (t / 0.58) * 2 - 1 : ((t - 0.58) / 0.42) * 2 - 1, col = c * 2 + (cap ? 0 : 1);
