@@ -38,13 +38,14 @@ export class Swarm extends SwarmBuild {
   /** Ağları kurar; verileri sonra gelebilir (take). O zamana dek hiçbir şey çizilmez. depth verilirse gölge atan ikinci ağ da kurulur. */
   open({ name, material, depth = null, receive = true }) {
     // normal dokudan okunur; yine de adı duyurulmalı, yoksa three düz yüzeyli (köşeli) boyamaya zorlar
-    const corner = new THREE.BufferAttribute(new Uint8Array(VERTS).map((_, i) => i), 1), said = new THREE.BufferAttribute(new Int8Array(VERTS * 4), 4, true), build = (cap, m) => {
+    const corner = new THREE.BufferAttribute(new Uint8Array(VERTS).map((_, i) => i), 1), said = new THREE.BufferAttribute(new Int8Array(VERTS * 4), 4, true); for (const a of [corner, said]) a.setUsage(THREE.DynamicDrawUsage); // liste büyüyünce yeniden yüklenirler: işlemcideki kopyaları silinmesin (core/release.js once), yoksa kasabanın bütün eşyası kaybolur
+    const build = (cap, m) => { // cap: orta ayarda kasabanın en kalabalık bakışı (3400 parça, gölgede 2100) sığar; sürerken tampon büyütülmez
       const g = new THREE.InstancedBufferGeometry(), mesh = new THREE.Mesh(g, m); g.setAttribute('position', corner); g.setAttribute('normal', said); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1e4, -1e4, -1e4), new THREE.Vector3(1e4, 1e4, 1e4));
       mesh.name = name; mesh.isSwarm = true; mesh.frustumCulled = false; mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false; mesh.userData.list = createList(g, cap); return mesh;
     };
-    this.mesh = build(2048, material); this.mesh.receiveShadow = receive; this.mesh.castShadow = false;
+    this.mesh = build(4096, material); this.mesh.receiveShadow = receive; this.mesh.castShadow = false;
     if (depth) {
-      const s = this.shade = build(2048, material); s.name += '-gölge'; s.castShadow = true; s.customDepthMaterial = depth; s.geometry.instanceCount = 0; // renkli geçişte hiç çizilmez
+      const s = this.shade = build(2560, material); s.name += '-gölge'; s.castShadow = true; s.customDepthMaterial = depth; s.geometry.instanceCount = 0; // renkli geçişte hiç çizilmez
       s.onBeforeShadow = (r, ob, cam, sc) => { s.geometry.instanceCount = sc.userData.uzak ? 0 : s.userData.list.n; }; s.onAfterShadow = () => { s.geometry.instanceCount = 0; };
       const f = this.shadeFar = build(1024, material); f.name += '-uzak-gölge'; f.castShadow = true; f.customDepthMaterial = depth; f.geometry.instanceCount = 0;
       f.onBeforeShadow = (r, ob, cam, sc) => { f.geometry.instanceCount = sc.userData.uzak ? f.userData.list.n : 0; }; f.onAfterShadow = () => { f.geometry.instanceCount = 0; };

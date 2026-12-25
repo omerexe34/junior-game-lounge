@@ -9,6 +9,7 @@ import { createMaterials } from '../src/world/materials.js';
 import { buildTerrain } from '../src/world/terrain.js';
 import { createKit } from '../src/world/kit.js';
 import { pickTiles } from '../src/world/lod-tiles.js';
+import { Swarm, PIECE } from '../src/world/swarm.js';
 import * as town from '../src/world/town.js';
 import * as mountain from '../src/world/mountain.js';
 
@@ -35,6 +36,13 @@ test('doku: yüklenince veri, resim ya da tuval bırakılır, ölçü kalır', a
   const data = new Uint8Array(64), t = onceTexture(new THREE.DataTexture(data, 4, 4)); t.needsUpdate = true; upload(t); assert.equal(data.length, 0); assert.deepEqual([t.image.width, t.image.height, t.image.data], [4, 4, null]); upload(t); assert.equal((await warned(() => { t.needsUpdate = true; })).length, 1);
   let closed = 0; const b = onceTexture(new THREE.Texture({ width: 8, height: 2, close() { closed++; } })); upload(b); assert.equal(closed, 1); assert.equal(b.image.width, 8);
   const cv = { width: 32, height: 16, getContext() {} }, c = onceTexture(new THREE.Texture(cv)); upload(c); assert.deepEqual([cv.width, cv.height, c.image.width], [0, 0, 32]);
+});
+
+test('eşya sürüsü: listesi büyüyünce de çizilir, köşe sırası bırakılmaz', () => {
+  const sw = new Swarm(), box = new THREE.BoxGeometry(), n = box.attributes.position.count, B = { p: [...box.attributes.position.array], n: [...box.attributes.normal.array], c: new Array(n * 3).fill(1), f: new Array(n * 4).fill(0), u: [...box.attributes.uv.array], i: [...box.index.array] };
+  const t = sw.type([{ from: 0, buf: B }], 900); for (let i = 0; i < 5000; i++) sw.add(t, new THREE.Matrix4().makeTranslation(i % 100 - 50, 0, -10 - Math.floor(i / 100))); sw.finish({ name: 'deneme', material: new THREE.MeshBasicMaterial() });
+  const g = sw.mesh.geometry, c = new THREE.PerspectiveCamera(120, 2, 0.1, 900), cap = sw.mesh.userData.list.cap; c.position.set(0, 2, 40); c.updateMatrixWorld(); onceAll([sw.mesh]); attributes(g).forEach(upload); // ilk çizim: köşeler karta gider
+  sw.update(c); assert.ok(sw.mesh.userData.list.cap > cap, 'liste büyüdü'); assert.equal(g.attributes.position.array.length, PIECE * 3); assert.equal(g.attributes.normal.array.length, PIECE * 12); // büyüyen ağ baştan yüklenir: veri yerinde değilse kasabanın bütün eşyası kaybolur
 });
 
 test('telefon dünyası: her şey yüklenip bırakıldıktan sonra zemin, çarpışma ve ayrıntı seçimi aynen çalışır', async () => {
