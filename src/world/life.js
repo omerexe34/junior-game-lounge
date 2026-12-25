@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { rng } from '../core/math.js';
 import { createFrustum } from '../core/frustum.js';
-import { ROOT, Rig, lifeMaterial, root } from './life-rig.js';
+import { ROOT, Rig, lifeMaterial, rigMesh, root } from './life-rig.js';
 import { CAST, buildPerson } from './life-people.js';
 import { peopleTexture } from './life-pack.js';
 import { createWalkers } from './life-walkers.js';
@@ -11,6 +11,7 @@ import { createFlock, openSpots } from './life-flock.js';
 import { buildVehicles, buildBoats, createTraffic, createBoats } from './life-traffic.js';
 import { createTalk } from './life-talk.js';
 import { SHARED } from './materials.js';
+import { keep } from './pismis.js';
 /**
  * Kasabanın canlıları: yayalar, kediler, martılar, güvercinler, araçlar, tekneler, laf balonları. Sürüşe karşılık verirler: büyük uçuşta dönüp kollarını kaldırır, inişte alkışlar ve bağırırlar;
  * kediler yana sıçrar, güvercinler hep birden havalanır.
@@ -37,12 +38,17 @@ export function createFloor(ground) {
   return { height: (x, z, yMax, out = info) => { const y = ground.height(x, z, yMax, out), s = out.solid; return s?.kind === 2 ? tread(s, x, z) : y + ground.cover(x, z, y); }, /** Yere serilen lekenin yüksekliği: merdivende burunların düzlemidir, leke basamakların içine gömülmez. */ lay: (x, z, yMax) => { const y = ground.height(x, z, yMax, info), s = info.solid; return s?.kind === 2 ? crest(s, x, z) : y + ground.cover(x, z, y); }, collide: (x, z, r, lo, hi, out) => ground.collide(x, z, r, lo, hi, out), normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e) };
 }
 
+/** Bütün canlıların ölçüleri ve iki ağın verisi (Rig.cook). n: kaçar tane, V: LOOK. Pişmiş dünyada (pismis.js) hazır gelir. */
+function breed(n, V) {
+  const soft = new Rig(), hard = new Rig(), many = (k, f) => Array.from({ length: k }, (_, i) => f(i));
+  return { people: many(n.people, i => buildPerson(soft, CAST[i], i + 3)), cats: many(n.cats, i => buildCat(soft, i)), gulls: many(n.gulls, () => buildGull(soft)), doves: many(n.doves, i => buildDove(soft, i)), vans: n.cars ? buildVehicles(hard, n.cars) : [], boats: buildBoats(hard, n.boats), soft: soft.cook(V), hard: hard.cook({ cell: 0.12, far: 0.3 }) };
+}
+
 export function createLife({ scene, world, ground: solid, quality = {}, bus = null }) {
   const ground = createFloor(solid);
   const C = COUNT[quality.level] || COUNT.mid, V = LOOK[quality.level] || LOOK.mid, shade = quality.shadows !== false && quality.level !== 'low', r = rng(8), walk = world.walkPaths || [], paths = world.carPaths || [], skin = peopleTexture(quality.level), mat = lifeMaterial(skin);
-  const soft = new Rig(), people = walk.length ? CAST.slice(0, C.people).map((t, i) => buildPerson(soft, t, i + 3)) : [], spots = catSpots(ground, walk, C.cats, r), cats = spots.map((_, i) => buildCat(soft, i)), gulls = Array.from({ length: C.gulls }, () => buildGull(soft)), yards = openSpots(ground, walk, 40, rng(19)), doves = yards.length ? Array.from({ length: C.doves }, (_, i) => buildDove(soft, i)) : [];
-  const hard = new Rig(), vans = paths.length ? buildVehicles(hard, C.cars) : [], boats = buildBoats(hard, C.boats);
-  const A = soft.mesh('canlilar', mat, { cell: V.cell, far: V.far, at: V.at, shade }), B = hard.mesh('araclar', mat, { cell: 0.12, far: 0.3, at: V.at.map(d => d * 2.2), shade }); scene.add(A, B);
+  const spots = catSpots(ground, walk, C.cats, r), yards = openSpots(ground, walk, 40, rng(19)), { people, cats, gulls, doves, vans, boats, soft, hard } = world.takeLife?.() || keep('canli', breed({ people: walk.length && C.people, cats: spots.length, gulls: C.gulls, doves: yards.length && C.doves, cars: paths.length && C.cars, boats: C.boats }, V));
+  const A = rigMesh(soft, 'canlilar', mat, { at: V.at, shade }), B = rigMesh(hard, 'araclar', mat, { at: V.at.map(d => d * 2.2), shade }); scene.add(A, B);
   const cues = { n: 0, list: Array.from({ length: 12 }, () => ({ name: '', x: 0, y: 0, z: 0, g: 1 })) };
   const sound = (name, x, y, z, g = 1) => { if (cues.n >= cues.list.length) return; const q = cues.list[cues.n++]; q.name = name; q.x = x; q.y = y; q.z = z; q.g = g; };
   const nP = people.length, nC = cats.length, me = nP + nC + vans.length, discs = createDiscs(scene, ground, me + 4, V.discs, shade), sight = createFrustum(TURN_ROOM), talk = createTalk({ scene, n: V.talk });

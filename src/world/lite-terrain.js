@@ -6,6 +6,7 @@ import { groundTint } from './ground-bake.js';
 import { groundMaterial } from './lite-ground.js';
 import { tile } from './lod-tiles.js';
 import { SHARED } from './materials.js';
+import { baking, keep } from './pismis.js';
 import { buildTerrainSet } from './terrain-set.js';
 /**
  * Telefon arazisinin ağları. 256 m'lik her ağ bir karo ağacıdır (lod-tiles.js): oyuncunun çevresinde 32 m'lik karolar çarpışmayla birebirdir;
@@ -17,7 +18,7 @@ export function phoneTerrain({ hm, ground, kinds, map, root, scene, level, hot =
   const { x0, z0, cell, nx, nz, data } = hm, avg = ground.layers.map(l => l.avg), macro = ground.macro;
   const { material, map: paint, fill } = groundMaterial({ ground, shared: SHARED, box: [BOUNDS.x0, BOUNDS.z0, 1 / (BOUNDS.x1 - BOUNDS.x0), 1 / (BOUNDS.z1 - BOUNDS.z0)] });
   let green = null, stain = hot?.temas; const show = r => { fill(r); green = r.green; for (const m of r.meshes) root.add(terrainMesh(m, material, scene)); };
-  const ready = hot ? Promise.resolve(hot.arazi).then(show) : ask('dokumaci', 'arazi', { hm: { x0, z0, cell, nx, nz, data }, map: map(), kinds, avg, macro, level }, buildTerrainSet).then(show);
+  const ready = hot ? Promise.resolve(hot.arazi).then(show) : ask('dokumaci', 'arazi', { hm: { x0, z0, cell, nx, nz, data }, map: map(), kinds, avg, macro, level, seed: baking }, buildTerrainSet, { label: null }).then(r => { if (baking) keep('arazi', { W: r.W, H: r.H, base: r.base, green: r.green, ...r.seed }); show(r); });
   async function contact(solids, floor) {
     const { W, H, dark, bare } = stain || await ask('boyaci', 'temas', { hm: { nx, nz, data }, solids: packSolids(solids, floor), W: (nx - 1) * 2, H: (nz - 1) * 2 }, bakeContact); stain = null; await ready; const base = paint.image.data, field = { W, H, base, green };
     stainGround(base, dark); paint.needsUpdate = true; for (let i = 0; i < bare.length; i++) green[i] = bare[i] === 2 ? 1 : bare[i] || green[i] < 2 ? 0 : green[i]; // 1: üstü çimli duvar (lite-grass.js)

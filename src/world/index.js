@@ -28,12 +28,13 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
   await tick(0.2, 'Arazi şekilleniyor'); const land = buildTerrain({ scene, ground, mats, plans, quality, hot }); if (hot) ground.load(hot.yer);
   const batch = new Batch({ low: 80, mid: 80 }[quality.level]), kit = createKit({ scene, batch, ground, quality: phonePath() ? { ...quality, shadows: true } : quality, mats }), /* telefonda eşya gölgesi güneş haritasına girer */ ctx = { scene, batch, ground, quality, mats, kit, plans };
   await tick(0.35, 'Merdivenler diziliyor'); const a = town.build(ctx, hot);
-  await tick(0.6, 'Parkur kazılıyor'); const b = mountain.build(ctx, hot); if (baking && !hot) { keep('yer', { data: ground.hm.data, ...ground.dump() }); keep('izgara', { dag: mountainField().M, kasaba: townSurface() }); }
+  await tick(0.6, 'Parkur kazılıyor'); const b = mountain.build(ctx, hot); if (baking && !hot) { keep('yer', ground.dump()); keep('izgara', { dag: mountainField().M, kasaba: townSurface() }); }
   await tick(0.8, 'Boya kuruyor'); const grass = land.contact ? createGrass({ scene, ground, level: quality.level, macro: mats.ground.macro }) : null, contact = land.contact?.(ground.solids, YOL).then(grass.open), still = batch.flush(scene, mats, quality, 'statik', hot), things = kit.flush(hot); env.setLamps?.(kit.lamps); const roots = [...scene.children]; // canlılar ve görev nesneleri durağan gölgeye girmez
   /** ready: işçilerde örülen ağlar ve dokular yerinde. İlk çizimden önce beklenir. */
   const world = { ready: Promise.all([land.ready, contact, b.ready, still.ready, things, mats.ready]).then(() => { closeCrew(); for (const k in hot) delete hot[k]; env.setWorld({ ground, roots }); onceAll(roots); for (const t of [mats.ground.detail, mats.leafcard.map, ...(b.nature.materials || []).map(m => m.map)]) if (t) onceTexture(t); /* bunları bir daha kimse okumaz; lamba, gürültü ve zemin haritaları işlemciden de okunur, kalır */ }), env, mats, spawn: a.spawn, places: { ...b.places, ...a.places } };
   for (const k of LISTS) world[k] = [...(a[k] || []), ...(b[k] || [])];
   const shade = { pos: { x: 0, y: 0, z: 0 } }, kitView = {}; // kit gölge listesini oyuncunun değil, çizilecek güneş haritasının çevresinden toplar
+  let life = hot?.canli; /** Canlıların hazır verisi; bir kez alınır (life.js). */ world.takeLife = () => { const r = life; life = null; return r; };
   world.update = (dt, view) => {
     env.update(dt, view); a.update?.(dt, view); b.update?.(dt, view); const c = env.maps?.center; if (c && view) { shade.pos.x = c.x; shade.pos.z = c.z; shade.sunAt = c.at; Object.assign(kitView, view); kitView.player = shade; }
     kit.update?.(dt, c && view ? kitView : view); if (view?.camera) { batch.lod.update(view.camera.position); land.lod.update(view.camera.position); } grass?.update(view); env.drawSun(view);

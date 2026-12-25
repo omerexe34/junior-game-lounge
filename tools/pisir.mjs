@@ -5,19 +5,23 @@ import { createRequire } from 'node:module'; import { existsSync, mkdirSync, rea
 import { decode, encode } from '../src/core/paket.js'; import { GRAIN } from '../src/core/ground.js'; import { host } from './host.mjs';
 
 /**
- * Dizi başına denenecek paket ayarları (core/paket.js pack); en küçüğü seçilir. Yuvarlananlar yalnız çizilen şeylerdir: konum 1 mm'nin, doku yeri 2 mm'nin altında.
- * Çarpışma (yer.*) ve oyun verisi bit bit saklanır: paketten açılan dünya, hesaplanandan ayrı davranamaz.
+ * Dizi başına denenecek paket ayarları (core/paket.js pack); en küçüğü seçilir. Yuvarlananlar yalnız çizilen şeylerdir: konum 0,5 mm'nin, doku yeri 1 mm'nin, renk 255'te 1'in altında oynar.
+ * Çarpışma (yer.*) ve oyun verisi bit bit saklanır: paketten açılan dünya, hesaplanandan ayrı davranamaz. Seçenek işlevse parçanın ağacından satır boyunu okur.
  */
-const RULES = [
-  [/^yer\.box$/, { s: 6 }], [/^yer\.(top|skin)\.P$/, { s: 3, f: GRAIN, way: 1 }], [/\.position$/, { s: 3, f: 1024, way: 1 }, { s: 3, f: 1024 }], [/\.uv$/, { s: 2, f: 512, way: 1 }, { s: 2, f: 512 }], [/(\.|^)index$/, { way: 1 }, { s: 3, way: 1 }, { way: 2 }],
-  [/\.(normal|soft|hard|lay|color|base)$/, { s: 4, way: 1 }, { s: 4 }], [/^esya\.(solid|leaves)\.data$/, { s: 4, way: 3 }, { s: 4 }], [/\.rec$/, { s: 8 }, { s: 8, way: 1 }], [/^bitki\.stands\.\w+\.a$/, { s: 9 }], [/./, {}, { way: 1 }],
+const EACH = [0, 1], FLAT = [0, 1, 4], RULES = [
+  [/^arazi\.base$/, t => [{ s: 4, way: FLAT, row: t.W, mix: 1, step: 3 }]], [/^(arazi\.green|temas\.bare)$/, t => [{ way: FLAT, row: t.W }]], [/^temas\.dark$/, t => [{ way: FLAT, row: t.W, step: 3 }]],
+  [/^arazi\.paint\.(soft|hard)$/, t => [{ s: 3, way: FLAT, row: t.nx, mix: 1, step: 3 }, { s: 3, way: FLAT, row: t.nx, step: 3 }]], [/^arazi\.paint\./, t => [{ way: FLAT, row: t.nx }]],
+  [/^yer\.box$/, { s: 6, way: EACH }], [/^yer\.(top|skin)\.P$/, { s: 3, f: GRAIN, way: EACH }], [/^bitki\.stands\.\w+\.a$/, { s: 9, f: 1024, way: EACH }],
+  [/^canli\.\w+\.points\.position$/, { s: 3, f: 1e4 / 3, way: EACH }], [/^canli\.\w+\.points\.uv$/, { s: 2, way: EACH }], [/^canli\.\w+\.points\./, { s: 4, way: EACH }],
+  [/\.position$/, { s: 3, f: 1024, way: EACH }], [/\.uv$/, { s: 2, f: 512, way: EACH }], [/(\.|^)index$|^canli\.\w+\.levels\./, { way: 1 }, { s: 3, way: EACH }, { way: 2 }],
+  [/\.(normal|soft|hard|lay|color|base)$/, { s: 4, way: EACH }], [/^esya\.(solid|leaves)\.data$/, { s: 4, way: 3 }], [/\.rec$/, { s: 8, f: -1, way: EACH }], [/./, { way: EACH }],
 ];
-export const how = (name, path) => { const [, ...o] = RULES.find(r => r[0].test(name + '.' + path)); return o; };
+export const how = (name, path, tree = {}) => { const [, ...o] = RULES.find(r => r[0].test(name + '.' + path)); return typeof o[0] === 'function' ? o[0](tree) : o; };
 const squeeze = u => deflateSync(u, { level: 6 }).length;
 
 /** Kayıttan dosya: got { ad: ağaç }. Dönen: { file: baytlar, rows: [ad, dizi sayısı, ham, paketli, sıkışmış], detail: dizi dizi boylar }. */
 export function wrap(got, stamp, level) {
-  const rows = [], detail = [], parts = {}, packed = Object.entries(got).map(([name, tree]) => { let raw = 0, n = 0; return { name, u: encode(tree, path => how(name, path), squeeze, (path, a, o, z) => { detail.push([name + '.' + path, a.byteLength, z, JSON.stringify(o)]); raw += a.byteLength; n++; }), raw, n }; }); let at = 0; const bodies = [];
+  const rows = [], detail = [], parts = {}, packed = Object.entries(got).map(([name, tree]) => { let raw = 0, n = 0; return { name, u: encode(tree, path => how(name, path, tree), squeeze, (path, a, o, z) => { detail.push([name + '.' + path, a.byteLength, z, JSON.stringify(o)]); raw += a.byteLength; n++; }), raw, n }; }); let at = 0; const bodies = [];
   for (const { name, u, raw, n } of packed.sort((a, b) => b.u.length - a.u.length)) { const z = deflateSync(u, { level: 9 }); rows.push([name, n, raw, u.length, z.length]); parts[name] = [at, z.length, u.length]; at += z.length; bodies.push(z); } // en iri parça önce: iki açıcının yükü denk olsun
   const head = Buffer.from(JSON.stringify({ kaynak: stamp, seviye: level, parts })), start = Buffer.alloc(8); start.write('JFD1', 0, 'latin1'); start.writeUInt32LE(head.length, 4); return { file: Buffer.concat([start, head, ...bodies]), rows, detail };
 }

@@ -21,7 +21,7 @@ const LAYER_OF = {
 };
 
 export function buildTerrain({ scene, ground, mats, plans, quality = {}, hot = null }) {
-  const nx = (BOUNDS.x1 - BOUNDS.x0) / CELL + 1, nz = (BOUNDS.z1 - BOUNDS.z0) / CELL + 1, data = hot?.yer.data || new Float32Array(nx * nz);
+  const nx = (BOUNDS.x1 - BOUNDS.x0) / CELL + 1, nz = (BOUNDS.z1 - BOUNDS.z0) / CELL + 1, data = hot?.arazi.data || new Float32Array(nx * nz);
   const mods = plans.flatMap(p => p.mods || []), surf = plans.flatMap(p => p.surfaces || []);
   if (!hot) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = BOUNDS.x0 + i * CELL, z = BOUNDS.z0 + j * CELL; let y = NaN; for (const m of mods) if (m.own && inB(m.bounds, x, z)) y = m.own(x, z); if (Number.isNaN(y)) y = baseHeight(x, z); for (const m of mods) if (inB(m.bounds, x, z)) y = m.fn(x, z, y); data[j * nx + i] = y; } // own: doğal zemini zaten hesaba katmış hazır yükseklik
   const matAt = (x, z) => { for (let k = surf.length - 1; k >= 0; k--) if (inB(surf[k].bounds, x, z)) { const m = surf[k].fn(x, z); if (m) return m; } return z > 180.5 || (z > 171.5 && z > 176 + (fbm2(x * 0.09 + 7, z * 0.09, 3) - 0.5) * 9) ? 'sand' : 'grass'; };

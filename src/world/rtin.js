@@ -1,8 +1,10 @@
+/** Bölünme kararlarının kaydı, karar başına bir bit. Pişirirken yazılır (log); pişmiş dünyada okunur (read), hatalar hiç hesaplanmaz (terrain-set.js regrow). */
+export const CUTS = { log: null, read: null, n: 0 };
 /** İkiye bölünen dik üçgenlerle uyarlanır ağ (n = 2^k hücre). cost(a, b, orta): kenar bölünmezse ortasında oluşan hata; 1'i aşan kenar bölünür. */
 export function rtin(n, cost, emit) {
-  const S = n + 1, err = new Float32Array(S * S);
+  const S = n + 1, { read, log } = CUTS, err = read || new Float32Array(S * S);
   /** Alt üçgenlerin hatası yukarı taşınır; böylece komşular aynı yerde bölünür, çatlak olmaz. */
-  const levels = []; for (let s = n; s >= 2; s >>= 1) levels.push(s);
+  const levels = []; if (!read) for (let s = n; s >= 2; s >>= 1) levels.push(s);
   for (const s of levels.reverse()) { const q = s >> 1; // önce kenar ortaları, sonra kare ortaları (küçükten büyüğe)
     for (let j = 0; j <= n; j += q) for (let i = (j / q) % 2 ? 0 : q; i <= n; i += s) { // kenar ortası: köşegenin komşu kareleri
       let e = 0; const horiz = (j / q) % 2 === 0; e = horiz ? cost(i - q, j, i + q, j, i, j) : cost(i, j - q, i, j + q, i, j);
@@ -14,6 +16,7 @@ export function rtin(n, cost, emit) {
       err[j * S + i] = Math.max(e, err[j * S + i - q], err[j * S + i + q], err[(j - q) * S + i], err[(j + q) * S + i]);
     }
   }
-  const cut = (ax, ay, bx, by, cx, cy) => { const mx = (ax + bx) >> 1, my = (ay + by) >> 1; if (Math.abs(ax - cx) + Math.abs(ay - cy) > 1 && err[my * S + mx] > 1) { cut(cx, cy, ax, ay, mx, my); cut(bx, by, cx, cy, mx, my); } else emit(ax, ay, bx, by, cx, cy); };
+  const split = k => { if (read) return read[CUTS.n >> 3] >> (CUTS.n++ & 7) & 1; const yes = err[k] > 1; if (log) log.push(yes ? 1 : 0); return yes; };
+  const cut = (ax, ay, bx, by, cx, cy) => { const mx = (ax + bx) >> 1, my = (ay + by) >> 1; if (Math.abs(ax - cx) + Math.abs(ay - cy) > 1 && split(my * S + mx)) { cut(cx, cy, ax, ay, mx, my); cut(bx, by, cx, cy, mx, my); } else emit(ax, ay, bx, by, cx, cy); };
   cut(0, 0, n, n, n, 0); cut(n, n, 0, 0, 0, n);
 }
