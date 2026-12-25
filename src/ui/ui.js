@@ -13,8 +13,8 @@ import { createTouch } from './touch.js';
 
 /**
  * Arayüzün tek giriş noktası.
- *   createUI({ root, store, bus, input, actions, missions, world, map }) -> { update, open, close, back, screen, native, bind, el }
- * - world / missions / map yükleme bitince de verilebilir: ui.bind({ world, missions, map }).
+ *   createUI({ root, store, bus, input, actions, missions, world }) -> { update, open, close, back, screen, native, bind, el }
+ * - world / missions yükleme bitince de verilebilir: ui.bind({ world, missions }).
  * - Oyunda bir ekran açıkken `ui.screen` ekran adıdır, oynarken null.
  * - Bir ekran açıkken Esc / M arayüzündür (yakalama aşamasında durdurulur); oynarken arayüz tuş dinlemez.
  * - ui.back() (Android geri tuşu, Esc): önce ekranın içinde açılanı kapatır, sonra bir üst ekrana, en sonda oyuna döner.
@@ -32,7 +32,7 @@ export function createUI(opts) {
   const act = (name, ...a) => { const f = opts.actions?.[name]; return f ? f(...a) : undefined; };
 
   const ctx = {
-    get store() { return opts.store; }, get world() { return opts.world; }, get missions() { return opts.missions; }, get map() { return opts.map; },
+    get store() { return opts.store; }, get world() { return opts.world; }, get missions() { return opts.missions; },
     get native() { return api.native; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
     bus, input, act, sfx, has: n => !!opts.actions?.[n], hud: null, waypoint: null, touch: opts.touch ?? matchMedia('(pointer: coarse)').matches,
     host, open, back, leave,

@@ -7,7 +7,7 @@ import { createMissions } from '../src/game/missions.js';
 import { ITEMS, byId } from '../src/data/catalog.js';
 import { createUI } from '../src/ui/ui.js';
 import { createRoom } from '../src/ui/room.js';
-import { stubGround, stubMap, stubScene } from './ui-stub.js';
+import { stubGround, stubScene } from './ui-stub.js';
 
 const Q = new URLSearchParams(location.search), touch = Q.get('dokun') === '1', LEARNED = { 'ders:steer': 1, 'ders:hop': 1, 'ders:trick': 1 };
 const items = [{ name: 'Tailwhip' }, { name: '360' }, { name: 'Kuyulu Çıkmaz' }];
@@ -46,7 +46,7 @@ export const VIEWS = {
   kart: e => card(e, { medal: 'gold', time: 38.42, before: 41.06, points: 18240, money: 2750, parts: [{ label: 'İlk iniş', money: 1500 }, { label: 'Madalya primi', money: 750 }, { label: 'Transfer ×3', money: 310 }, { label: 'Kombo', money: 182 }, { label: 'Sürüş', money: 8 }], gift: { kind: 'item', id: 'gl_siyah', name: byId.gl_siyah.name } }),
   kartsade: e => card(e, { time: 71.3, before: 66.2, money: 300, parts: [{ label: 'İniş', money: 300 }], aim: { medal: 'bronze', at: 67 } }),
   kartbolge: e => card(e, { kind: 'zone', id: 'kordon', name: 'Kordon', time: null, score: 820, fail: 'Bronz için 1.500 puan gerek', money: 40, parts: [{ label: 'Kombo', money: 40 }] }),
-  kartteslim: e => card(e, { kind: 'delivery', id: 'teslimat', name: 'Simit teslimatı', time: null, note: '8 simit, tam kadro', money: 486, parts: [{ label: 'Teslimat', money: 320 }, { label: 'Bahşiş', money: 118 }, { label: 'Temizlik primi', money: 48 }], gift: { kind: 'level', level: 6 } }),
+  kartteslim: e => card(e, { kind: 'delivery', id: 'teslimat', name: 'Simit teslimatı', time: null, note: 'Tek simit düşmedi', money: 486, parts: [{ label: 'Teslimat', money: 320 }, { label: 'Bahşiş', money: 118 }, { label: 'Eksiksiz teslim', money: 48 }], gift: { kind: 'level', level: 6 } }),
   loading: () => { const l = document.getElementById('loading'); l.hidden = false; l.style.display = ''; const b = l.querySelector('#load-bar'); b.style.transform = 'translate(45%,45%)'; },
 };
 
@@ -82,7 +82,7 @@ async function start() {
   let room = null; if (/^(shop|gear|garage|bike|pahali|renk|giysi)$/.test(name)) {
     const R = createRoom({ renderer, quality: { level: 'low' }, scene }); R.resize(...size); R.work(D.loadout); room = R.show; Object.assign(actions, { preview: l => room.setLoadout(byId[l?.bike]?.id.startsWith('ek') ? D.loadout : l || D.loadout), focus: s => room.focus(s), inset: o => room.setInset(o) });
   }
-  const ui = e.ui = createUI({ root, store, bus, input, actions, missions, world, map: stubMap(), touch }); if (Q.get('kabuk') === '1') ui.native = { present: true, version: '2.0.0', buzz() {}, exit() {} };
+  const ui = e.ui = createUI({ root, store, bus, input, actions, missions, world, touch }); if (Q.get('kabuk') === '1') ui.native = { present: true, version: '2.0.0', buzz() {}, exit() {} };
   const hud = e.hud = {
     mode: 'ride', speed: 34, grounded: true, airborne: false, airTime: 0, combo: { items: [], total: 0, mult: 1, lifeK: 0 }, live: null, money: D.money, level: 5, xpK: 0.38, zone: '', prompt: null,
     objective: missions.hud(), player: { x: 10, y: 38, z: -40, yaw: 0.35 }, blips: missions.blips(), charge: 0, camYaw: 0.35, touch, marker: null, canDismount: false, trial: null, hint: null, stuck: false,

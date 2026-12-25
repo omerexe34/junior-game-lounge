@@ -1,14 +1,14 @@
-/* Junior Freeride arayüzü: mavi emaye sokak tabelası, plaka, trafik levhası.
+/* Junior Freeride arayüzü. Üç malzeme: emaye tabela (yerler ve yollar), kâğıt (okunan her şey), fiyat etiketi (garaj). Sarı, ekranda basılacak tek şeydir.
+ * Bütün ölçüler rem: kök yazı ekran boyuna göre büyür, her boyda aynı düzen kalır. Köşe 4 px, çizgi 2 px, beş yazı boyu.
  * Telefon için kural: bulanık gölge, filtre ve arkadan bulanıklaştırma yok; yalnız transform ve opacity canlandırılır. */
 :root {
-  --emaye: #1747a6; --emaye2: #0f3480; --kirec: #fbf7ee; --kirec2: #efe7d6; --kiremit: #c8502b; --kiremit2: #963617;
-  --gunes: #ffc629; --gunes2: #c98f00; --turkuaz: #0e7f86; --kahve: #7a4a24; --gece: #14202b; --soluk: #55616c; --cizgi: #d8ccb4;
+  --emaye: #1747a6; --koyu: #0f3480; --kagit: #fbf7ee; --kagit2: #efe7d3; --gunes: #ffc629; --kiremit: #c8502b; --turkuaz: #0e7f86; --gece: #14202b; --soluk: #55616c; --cizik: #14202b26;
   --boya: 'Rowdies', 'Arial Black', 'Arial Bold', sans-serif;
   --yazi: 'Asap Condensed', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', sans-serif;
-  --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px);
-  --m: 20px; --golge: #14202b59;
-  --vida: radial-gradient(circle at 50% 45%, #f4f1e8 0 1.4px, #7d8894 1.8px 3.2px, transparent 3.8px);
+  --y1: .9375rem; --y2: 1.0625rem; --y3: 1.3125rem; --y4: 1.75rem; --y5: 2.75rem;
+  --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --m: 20px;
 }
+html { font-size: clamp(15px, min(4.1vh, 1.9vw), 22px); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--gece); touch-action: none; }
 h1, h2, h3, p, dl, dd { margin: 0; }
@@ -28,7 +28,7 @@ button:disabled { cursor: default; }
 .ic .f { fill: currentColor; stroke: none; }
 kbd {
   display: inline-block; min-width: 1.7em; padding: .12em .45em .2em; font: 700 .92em/1.2 var(--yazi); text-align: center;
-  color: var(--gece); background: var(--kirec); border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--gece), 0 2.5px 0 var(--gece);
+  color: var(--gece); background: var(--kagit); border-radius: 4px; box-shadow: inset 0 0 0 2px var(--gece);
 }
 .scroll {
   overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;
@@ -194,14 +194,7 @@ kbd {
   .ui *, .ui *::before, .ui *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
-/* ==================== Yeni düzen ====================
- * Üç malzeme: emaye (yerler ve yollar), kâğıt (okunan her şey), etiket (fiyat). Sarı, ekranda basılacak tek şeydir.
- * Bütün ölçüler rem: kök yazı ekran boyuna göre büyür, her boyda aynı düzen kalır. Köşe 4 px, çizgi 2 px, beş yazı boyu. */
-:root {
-  --kagit: #fbf7ee; --kagit2: #efe7d3; --cizik: #14202b26; --koyu: #0f3480;
-  --y1: .9375rem; --y2: 1.0625rem; --y3: 1.3125rem; --y4: 1.75rem; --y5: 2.75rem;
-}
-html { font-size: clamp(15px, min(4.1vh, 1.9vw), 22px); }
+/* ---------- Ortak parçalar: derece, fotoğraf, kesit ---------- */
 .para { flex: none; display: inline-block; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 2px solid #14202b59; }
 .para.var { border-color: var(--gece); box-shadow: inset 0 0 0 .16rem var(--p1), inset 0 0 0 .24rem var(--p2); background: var(--p1); }
 .para.bronze { --p1: #d08a4e; --p2: #97562a; }
@@ -501,7 +494,7 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
 .thumb canvas { display: block; max-width: 100%; max-height: 100%; }
 .urun .thumb { flex: 1; grid-template: minmax(0, 1fr) / minmax(0, 1fr); width: 100%; min-height: 0; }
 .kilit canvas { opacity: .5; }
-.takili { padding: .15rem .5rem .25rem; font: 700 var(--y1)/1.1 var(--yazi); color: #fff; background: var(--emaye); border-radius: 3px; box-shadow: inset 0 0 0 1px var(--emaye), inset 0 0 0 2px #fff; }
+.takili { padding: .15rem .5rem .25rem; font: 700 var(--y1)/1.1 var(--yazi); color: #fff; background: var(--emaye); border-radius: 4px; box-shadow: inset 0 0 0 1px var(--emaye), inset 0 0 0 2px #fff; }
 .fiyat { position: relative; padding: .2rem .5rem .28rem 1.1rem; font: 700 var(--y1)/1.1 var(--yazi); white-space: nowrap; background: var(--kagit); clip-path: polygon(.55rem 0, 100% 0, 100% 100%, .55rem 100%, 0 50%); transform: rotate(-2.5deg); }
 .urun:nth-child(3n+2) .fiyat { transform: rotate(1.5deg); }
 .fiyat::before { content: ''; position: absolute; left: .5rem; top: 50%; width: .28rem; height: .28rem; margin-top: -.14rem; border-radius: 50%; background: #80603b; }

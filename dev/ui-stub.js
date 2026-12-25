@@ -1,19 +1,10 @@
-// Arayüz denemeleri için sahte dünya, harita ve sahne. Kayıt ve görevler gerçek modüllerdir.
+// Arayüz denemeleri için sahte zemin ve sahne. Kayıt ve görevler gerçek modüllerdir.
 import * as THREE from 'three';
 import { rng } from '../src/core/math.js';
-import { BOUNDS, baseHeight } from '../src/world/layout.js';
 import { Ground } from '../src/core/ground.js';
 
 export function stubGround() { const g = new Ground(), nx = 5, nz = 5; g.setHeightmap({ x0: -400, z0: -600, cell: 250, nx, nz, data: new Float32Array(nx * nz) }, () => 'stone'); return g; }
 
-/** Kuşbakışı görüntü taklidi. */
-export function stubMap() {
-  const s = 1.6, W = BOUNDS.x1 - BOUNDS.x0, H = BOUNDS.z1 - BOUNDS.z0, c = document.createElement('canvas'), g = c.getContext('2d'), r = rng(3); c.width = W * s; c.height = H * s; g.scale(s, s); g.translate(-BOUNDS.x0, -BOUNDS.z0);
-  for (let x = BOUNDS.x0; x < BOUNDS.x1; x += 5) for (let z = BOUNDS.z0; z < BOUNDS.z1; z += 5) { const y = baseHeight(x, z), n = r() * 8; g.fillStyle = y < 0 ? '#1aa0a6' : y < 2 ? '#e2cfa2' : z < -140 ? `rgb(${92 + n + y / 4},${112 + n + y / 5},62)` : `rgb(${150 + n},${152 + n},92)`; g.fillRect(x, z, 5.2, 5.2); }
-  g.strokeStyle = '#d5c8ad'; g.lineWidth = 5; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(-140 + i * 32, 170); g.lineTo(-120 + i * 29, -130); g.stroke(); g.beginPath(); g.moveTo(-145, 165 - i * 36); g.lineTo(130, 150 - i * 36); g.stroke(); }
-  for (let i = 0; i < 420; i++) { const x = r.range(-145, 125), z = r.range(-130, 168); g.fillStyle = r.pick(['#c8602f', '#b85528', '#d47a48', '#efe6d4']); g.fillRect(x, z, r.range(6, 12), r.range(6, 11)); }
-  g.strokeStyle = '#a9713c'; g.lineWidth = 3; g.beginPath(); g.moveTo(20, -500); for (let i = 1; i < 14; i++) g.lineTo(20 + Math.sin(i * 1.3) * 90, -500 + i * 28); g.stroke(); return { canvas: c, x0: BOUNDS.x0, x1: BOUNDS.x1, z0: BOUNDS.z0, z1: BOUNDS.z1 };
-}
 /** Arayüzün arkasında duracak, ışığı ve renkleri gerçeğe benzeyen küçük bir kasaba. */
 export function stubScene(scene, camera) {
   const r = rng(5); scene.background = new THREE.Color('#a9d3e6'); scene.fog = new THREE.Fog('#cfe0dd', 60, 190); scene.add(new THREE.HemisphereLight('#cfe6f5', '#c9a071', 1.6)); const sun = new THREE.DirectionalLight('#ffdca8', 3); sun.position.set(30, 30, 12); scene.add(sun);
