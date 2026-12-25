@@ -1,9 +1,4 @@
-/**
- * Öğretici adımının yeri ve oraya götüren kısa yol.
- * Yer, oyuncunun o anda durduğu noktaya göre seçilir: kolay, yakın, yokuş aşağı. (Baştan seçilen sabit yer, oyuncu
- * aşağı sallandıktan sonra yüz metre arkada ve tepede kalıyordu.)
- */
-const UP = 5, BACK = 25, HARD = 45, STAY = 1.5, AGAIN = 2; // bir metre yokuş, tepeye geri dönmek ve bir zorluk basamağı kaç metre yol sayılır; yenisi ancak bu kadar iyiyse seçilir; bakma aralığı (sn)
+/** Işınlanan oyuncunun konacağı yer: önünde hız alacak düz pist, arkasında kameraya yer. */
 
 /** Takip kamerası q'nun ({x, y, z, yaw}) arkasında kaç metre açık yer bulur? VIEW kadarı yetmezse kamera tepeye kalkar, yol görünmez. */
 export const VIEW = 2.2;
@@ -25,25 +20,4 @@ export function runUp(ground, from, want = 16) {
   const i = Math.max(0, way.length - (way.length > want * 2 ? 1 : 4)); // engelin dibinde değil, bir buçuk metre önünde dur
   for (let k = i; k >= 0 && k > i - 7; k--) if (viewRoom(ground, way[k]) >= VIEW) return way[k];
   return way[i];
-}
-
-export function createAim({ transfers, ground }) {
-  const easy = transfers.filter(t => (t.difficulty || 1) <= 2 && !t.after && !/^dag_/.test(t.id)), sets = { // kasabadaki kolaylar: dağın dar kalkışlarında acemi hattı tutturamaz, damlara da başka bir transferle çıkılır
-    transfer: (easy.length ? easy : transfers).map(t => ({ x: t.from.x, y: t.from.y, z: t.from.z, yaw: t.from.yaw, hard: ((t.difficulty || 1) - 1) * HARD })),
-    stairs: (ground.solids || []).filter(s => s.kind === 2 && s.yHigh - s.yLow >= 1.5 && s.hw >= 1) // tepe basamağının bir metre gerisi, yüzü aşağı
-      .map(s => ({ x: s.x + s.s * (s.hd + 1), y: s.yHigh, z: s.z + s.c * (s.hd + 1), yaw: Math.atan2(-s.s, -s.c), hard: 0 })),
-  };
-  const above = (o, p) => o.y - p.y > 1, cost = (o, p) => Math.hypot(o.x - p.x, o.z - p.z) + (above(o, p) ? BACK + UP * (o.y - p.y - 1) : 0) + o.hard;
-  let kind = '', cur = null, t = 0;
-  return {
-    /** Adımın yeri ({x, y, z, yaw}) ya da null. Seçilen yer, belirgin biçimde iyisi çıkmadıkça değişmez. */
-    at(k, p) {
-      if (k !== kind) { kind = k; cur = null; } else if (cur && t > 0) return cur; t = AGAIN;
-      let best = cur, b = cur ? cost(cur, p) / STAY - (above(cur, p) ? 0 : 15) : Infinity; // aşağısında kalınan yere geri çağırmaz
-      for (const o of sets[k] || []) { const d = cost(o, p); if (d < b) { b = d; best = o; } } return cur = best;
-    },
-    tick(dt) { t -= dt; },
-    /** Seçili yerin gerisi: oradan düz sürünce adım biter. */
-    approach: () => (cur ? runUp(ground, cur, kind === 'stairs' ? 8 : 16) : null),
-  };
 }

@@ -11,6 +11,8 @@ import { stubWorld, stubGround, stubMap, stubScene } from './ui-stub.js';
 
 const Q = new URLSearchParams(location.search), touch = Q.get('dokun') === '1', LEARNED = { 'ders:steer': 1, 'ders:hop': 1, 'ders:trick': 1 };
 const items = [{ name: 'Tailwhip' }, { name: '360' }, { name: 'Kuyulu Çıkmaz' }];
+/** Sonuç kartı: görevlerin verdiği sonucun aynı biçimi (missions.js result). */
+const card = (e, o) => { const l = e.missions.nextLine(); e.ui.open('kart', { kind: 'race', id: 'r0', name: 'Kasaba inişi', medal: null, fail: '', time: 44.12, before: null, points: 0, money: 0, parts: [], aim: null, gift: null, up: { id: l.id, name: l.name, drop: l.drop }, next: e.missions.piggy, bag: { money: 0, level: 0, mark: null }, ...o }); };
 const click = q => document.querySelector('.screen:not([hidden]) ' + q).click();
 const AIR = { grounded: false, airborne: true, airTime: 1 }, CALM = ['ride', 'hiz', 'zone', 'puan', 'yon', 'zipla', 'hareket', 'air']; // CALM: sürüş anları, ekran boş kalmalı
 /** Oyuncu durdu: harita, para, sıradaki iş ve kestirmeler açılana dek bekler. */
@@ -43,6 +45,10 @@ export const VIEWS = {
   garage: e => e.ui.open('garage'),
   map: e => e.ui.open('map', { id: 'r0', x: 10, z: -120 }),
   missions: e => e.ui.open('missions'), transfers: e => e.ui.open('missions', 'transfer'), simit: e => e.ui.open('missions', 'simit'), goals: e => e.ui.open('missions', 'goals'),
+  kart: e => card(e, { medal: 'gold', time: 38.42, before: 41.06, points: 18240, money: 2750, parts: [{ label: 'İlk iniş', money: 1500 }, { label: 'Madalya primi', money: 750 }, { label: 'Transfer ×3', money: 310 }, { label: 'Kombo', money: 182 }, { label: 'Sürüş', money: 8 }], gift: { kind: 'item', id: 'gl_siyah', name: byId.gl_siyah.name } }),
+  kartsade: e => card(e, { time: 71.3, before: 66.2, money: 300, parts: [{ label: 'İniş', money: 300 }], aim: { medal: 'bronze', at: 67 } }),
+  kartbolge: e => card(e, { kind: 'zone', id: 'z2', name: 'Yukarı Çeşme', time: null, score: 820, fail: 'Bronz için 1.500 puan gerek', money: 40, parts: [{ label: 'Kombo', money: 40 }] }),
+  kartteslim: e => card(e, { kind: 'delivery', id: 'teslimat', name: 'Simit teslimatı', time: null, note: '8 simit, tam kadro', money: 486, parts: [{ label: 'Teslimat', money: 320 }, { label: 'Bahşiş', money: 118 }, { label: 'Temizlik primi', money: 48 }], gift: { kind: 'level', level: 6 } }),
   loading: e => e.ui.loading(0.55, 'Merdivenler diziliyor'),
 };
 
@@ -67,14 +73,14 @@ async function start() {
   const name = Q.get('v') || 'ride', size = [innerWidth, innerHeight], root = document.querySelector('#ui'), canvas = document.querySelector('#game');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setSize(...size, false); renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, size[0] / size[1], 0.05, 2000); stubScene(scene, camera); await document.fonts.ready;
-  const bus = createBus(), store = createStore(bus, { storage: null }), world = stubWorld(), missions = createMissions({ world, ground: stubGround(), store, bus, touch }), D = store.data;
+  const bus = createBus(), store = createStore(bus, { storage: null }), world = stubWorld(), missions = createMissions({ world, ground: stubGround(), store, bus }), D = store.data;
   D.owned.push('keci', 'he_yarim', 'ar_yelek', 'ti_dirt'); D.loadout.helmet = 'he_yarim'; for (let i = 0; i < 6; i++) D.done['tr' + i * 2] = 1;
-  Object.assign(D.best, { r0: 58.4, r2: 71.2, z0: 4820 }); D.found = [1, 4, 7, 9, 15]; Object.assign(D.done, LEARNED, { tutorial: /^(ride|ilk)$/.test(name) ? 1 : 99 });
+  Object.assign(D.best, { r0: 58.4, r2: 71.2, z0: 4820 }); D.found = [1, 4, 7, 9, 15]; Object.assign(D.done, LEARNED, { 'in:r0': 2, 'in:r2': 1 });
   Object.assign(D.stats, { dist: 48210, time: 8230, air: 2.31, topSpeed: 58, combo: 8450, transfers: 21, perfect: 34, crashes: 51, drop: 6.4 }); moreBikes();
   const P = { pos: { x: 10, y: 38, z: -40 }, mode: 'ride', speed: 5, vel: { y: 0 } }; missions.update(0.016, P); missions.update(2, P); Object.assign(D, { money: 12480, xp: 6900, level: 5 }); // kilometre taşları önceden ödensin
 
   const input = { touch: {}, press() {}, addLook() {} }, e = { bus, store, missions, P, marker: null, set: (k, v) => store.setting(k, v) }, actions = { get marker() { return e.marker; }, get trial() { return null; }, tryBike() {} };
-  for (const k of ['play', 'resume', 'respawn', 'setMarker', 'gotoMarker', 'markAt', 'clearMarker', 'travel', 'startMission', 'abortMission', 'preview', 'focus', 'drag', 'zoom', 'inset', 'title', 'endTry']) actions[k] = () => {};
+  for (const k of ['play', 'resume', 'respawn', 'setMarker', 'gotoMarker', 'markAt', 'clearMarker', 'travel', 'startMission', 'abortMission', 'preview', 'focus', 'drag', 'zoom', 'inset', 'title', 'endTry', 'lift', 'liftList', 'garage']) actions[k] = () => {}; actions.where = () => missions.nextLine().name;
   let room = null; if (/^(shop|gear|garage)$/.test(name)) {
     room = createShowroom({ renderer, quality: { level: 'low' } }); room.resize(...size); Object.assign(actions, { preview: l => room.setLoadout(byId[l?.bike]?.id.startsWith('ek') ? D.loadout : l || D.loadout), focus: s => room.focus(s), inset: o => room.setInset(o) });
   }
@@ -84,7 +90,7 @@ async function start() {
     objective: missions.hud(), player: { x: 10, y: 38, z: -40, yaw: 0.35 }, blips: missions.blips(), charge: 0, camYaw: 0.35, touch, marker: null, canDismount: false, trial: null, hint: null, stuck: false,
   };
   const run = e.run = (n, ms = 40) => new Promise(r => { let i = 0; const t = setInterval(() => { ui.update(hud); if (++i >= n) { clearInterval(t); r(); } }, ms); });
-  ui.update(hud); await run(2); await VIEWS[name](e); await run(name === 'bank' || name === 'lost' ? 2 : 14);
+  ui.update(hud); await run(2); await VIEWS[name](e); await run(name === 'bank' || name === 'lost' ? 2 : name.startsWith('kart') ? 60 : 14); // kartın sayımı bitsin
   if (room) { for (let i = 0; i < 90; i++) room.update(1 / 30); room.render(); } else renderer.render(scene, camera);
 }
 

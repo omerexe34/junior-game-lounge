@@ -4,7 +4,7 @@ import { BOUNDS } from '../world/layout.js';
  * Sürüş parası: görevsiz gezmek de kazandırır. Yeni yer görmek, aşağı inmek ve düzgün inmek küçük küçük birikir;
  * kumbara dolunca kasaya yazılır. Aynı yerde dönüp durmak ve telefonu bırakıp gitmek kazandırmaz.
  */
-export const RIDE_PAY = { cell: 4, metre: 3, clean: 8, perfect: 16, drop: 10, lump: 60, xp: 7 };
+export const RIDE_PAY = { cell: 2, metre: 1, clean: 4, perfect: 8, drop: 5, lump: 50, xp: 3 };
 const CELL = 14, FRESH = 150, SLACK = 3; // m, sn, m: SLACK kadar inip çıkmak iniş sayılmaz (pump parkuru)
 const NX = Math.ceil((BOUNDS.x1 - BOUNDS.x0) / CELL), NZ = Math.ceil((BOUNDS.z1 - BOUNDS.z0) / CELL);
 

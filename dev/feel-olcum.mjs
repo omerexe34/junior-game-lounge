@@ -1,5 +1,5 @@
 /**
- * Sürüş kolaylığı ölçümü (tarayıcısız). node dev/feel-olcum.mjs <kasaba|dag|transfer|bolge|yaris|yol|teslimat|ogretici|avlu|para|hepsi>
+ * Sürüş kolaylığı ölçümü (tarayıcısız). node dev/feel-olcum.mjs <kasaba|dag|transfer|bolge|yaris|yol|teslimat|ilk|avlu|para|hepsi>
  *   --level kolay,normal,pro   --n 6 (yineleme)   --only id,id   --lo pro (en iyi donanım)   --tepki 0.5 (acemilerin tepki süresi, sn)   --v (ayrıntı)   --log (başarısız denemenin dökümü)
  */
 import { makeWorld } from '../tests/feel-world.mjs';
@@ -57,10 +57,11 @@ function transfers(level) {
 function medals(level, name, list, run) {
   for (const q of wanted(list)) { const m = {}; for (let k = 0; k < N; k++) { const e = run(q, k); m[e?.state === 'win' ? e.medal || 'madalyasız' : e?.reason || 'süre'] = (m[e?.state === 'win' ? e.medal || 'madalyasız' : e?.reason || 'süre'] || 0) + 1; } console.log(pad(`${name} ${level}`, 14), pad(q.id, 15), why(m)); }
 }
-/** Öğretici: doğuş yerinden, sonra kasabanın her katından yer gösterilen adımlar. */
-function tutorial(level) {
-  const mid = v => v.sort((x, y) => x - y)[v.length >> 1], say = (ad, L) => console.log(pad('öğretici ' + level, 16), pad(ad, 12), 'ortalama', (L.reduce((s, q) => s + q.total, 0) / L.length).toFixed(0), 'sn | en uzun', Math.max(...L.map(q => q.total)).toFixed(0), '| adımların ortancası', L[0].steps.map((_, i) => mid(L.map(q => q.steps[i] ?? 240))).join(' '), '| bitmeyen', L.filter(q => !q.done).length);
-  say('doğuş', Array.from({ length: N }, (_, k) => lab.tutor(level, k + 1))); for (const [i, d] of world.deliveries.slice(0, 8).entries()) say(d.name.slice(0, 12), Array.from({ length: N }, (_, k) => lab.tutor(level, k + 1, { at: { ...d, yaw: i }, from: 3 })));
+/** İlk iki dakika (Oyna'dan başlayarak), sonra her hattın tepesinden yuvarlanarak baştan sona iniş. */
+function first(level) {
+  const R = Array.from({ length: N }, (_, k) => lab.session(level, k)), q = (f, p = 0.5) => R.map(f).sort((x, y) => x - y)[Math.min(N - 1, N * p | 0)], mean = f => R.reduce((s, r) => s + f(r), 0) / N;
+  console.log(pad('ilk ' + level, 16), `ilk iniş ${q(r => r.down).toFixed(1)} sn (%90 ${q(r => r.down, 0.9).toFixed(1)}) | ilk 40 sn ${mean(r => r.kmh40).toFixed(1)}, ortalama ${mean(r => r.kmh).toFixed(1)} km/sa | yokuş yukarı ${pct(mean(r => r.up), 1)}, havada ${pct(mean(r => r.air), 1)} | biten hat ${mean(r => r.lines.length).toFixed(1)}, ilki ${q(r => r.lines[0]?.t ?? 999).toFixed(0)}. sn | kaza ${mean(r => r.crash).toFixed(2)}, deniz ${mean(r => r.splash).toFixed(2)} | ${q(r => r.money)} ₺`);
+  for (const l of wanted(world.races)) { const G = Array.from({ length: N }, (_, k) => lab.rolling(level, l.id, k)); console.log(pad('hat ' + level, 16), pad(l.id, 15), 'biten', num(`${G.filter(r => r.ok).length}/${N}`), '| süre', num((G.reduce((s, r) => s + r.time, 0) / N).toFixed(0)), 'sn | kaza', (G.reduce((s, r) => s + r.crash, 0) / N).toFixed(2)); }
 }
 /** Duvarlı avluya giren acemi oklarla ne kadar sürede çıkıyor? */
 function yards(level) {
@@ -70,7 +71,7 @@ function yards(level) {
 /** Sıradan oyuncunun --dk dakikalık geliri ve alışverişi. */
 function money(level) {
   const minutes = +opt('dk', 60); for (let k = 1; k <= N; k++) {
-    const g = createGame(W, { level, tutorial: true, guide: true }), s = world.spawn, at = []; while (!g.guide.net.ready) g.guide.net.build(9999); g.ph.place(s.x, s.y, s.z, s.yaw);
+    const g = createGame(W, { level, guide: true }), at = []; g.begin();
     const drive = casual(g, { seed: k }); let next = 5; while (g.t < minutes * 60) { g.frame(drive()); if (g.t >= next * 60) { at.push(`${next} dk ${g.store.data.stats.earned}`); next *= 2; } }
     console.log(pad(`para ${level}`, 12), at.join(' | '), '| sonunda', g.store.data.stats.earned, '₺, seviye', g.store.data.level, '| alınan', drive.bought.map(b => `${b.id} ${(b.t / 60).toFixed(1)}. dk`).join(', ') || '-');
   }
@@ -83,6 +84,6 @@ for (const l of levels) {
   if (what === 'bolge' || what === 'hepsi') medals(l, 'bölge', world.scoreZones, (z, k) => lab.zone(l, z, k));
   if (what === 'yol' || what === 'hepsi') errands(l); if (what === 'teslimat' || what === 'hepsi') deliveries(l);
   if (what === 'yaris' || what === 'hepsi') medals(l, 'yarış', world.races, (r, k) => lab.race(l, r, k));
-  if (what === 'ogretici' || what === 'hepsi') tutorial(l); if (what === 'avlu' || what === 'hepsi') yards(l);
+  if (what === 'ilk' || what === 'hepsi') first(l); if (what === 'avlu' || what === 'hepsi') yards(l);
   if (what === 'para') money(l);
 }

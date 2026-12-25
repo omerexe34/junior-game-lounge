@@ -4,7 +4,7 @@ import { ITEMS, SLOTS, byId, withBike, DEFAULT_LOADOUT } from '../data/catalog.j
  * Kalıcı oyuncu kaydı: para, seviye, dolap, istatistik, ayarlar.
  * `store.data` nesnesinin kimliği hiç değişmez (reset dahil); başka modüller referansını saklayabilir.
  */
-export const SAVE_KEY = 'junior-freeride', SAVE_VERSION = 2, START_MONEY = 1500, MAX_LEVEL = 50;
+export const SAVE_KEY = 'junior-freeride', SAVE_VERSION = 2, START_MONEY = 500, MAX_LEVEL = 50;
 const AUTOSAVE_MS = 5000;
 
 /** Bir seviyeye ulaşmak için gereken TOPLAM deneyim: 2→500, 3→1500, 5→5000, 7→10500, 10→22500. */
@@ -32,12 +32,18 @@ const num = (v, d = 0, a = 0, b = 1e12) => (typeof v === 'number' && Number.isFi
 const nums = o => { const r = {}; if (isObj(o)) for (const k of Object.keys(o)) if (Number.isFinite(o[k])) r[k] = o[k]; return r; };
 const fresh = () => ({ v: SAVE_VERSION, money: START_MONEY, xp: 0, level: 1, owned: [...FREE], loadout: { ...DEFAULT_LOADOUT }, done: {}, best: {}, found: [], ghosts: {}, stats: { ...STATS }, settings: { ...SETTINGS } });
 
-/** Eski sürüm kaydını bir sonrakine taşıyan adımlar: MIGRATE[n] n -> n+1. */
+/** Eski sürüm kaydını bir sonrakine taşıyan adımlar: MIGRATE[n] n -> n+1. Alınmış hiçbir şey, para ve madalya eksilmez. */
 const MIGRATE = {
-  /** Başlangıç kıyafeti yenilendi. Eskiden tek bedava seçenek bere ve kottu: o yuvaya hiç para harcamamış oyuncu yenisini giyer, seçerek giyenin üstü değişmez. */
-  1(r) {
-    const l = { ...r.loadout }, bought = slot => Array.isArray(r.owned) && r.owned.some(id => Object.hasOwn(byId, id) && byId[id].slot === slot && byId[id].price > 0);
-    if (l.helmet === 'he_bere' && !bought('helmet')) l.helmet = 'he_mahalle'; if (l.pants === 'pt_kot' && !bought('pants')) l.pants = 'pt_junior'; return { ...r, loadout: l };
+  /**
+   * 3.0. Öğretici kalktı. "Tepeden Limana" artık denizde bitiyor: eski yoldan kalan derece ve hayalet yeni yolla yarışamaz, madalyası kalır.
+   * Başlangıç kıyafeti yenilendi: eskiden tek bedava seçenek bere ve kottu; o yuvaya hiç para harcamamış oyuncu yenisini giyer, seçerek giyenin üstü değişmez.
+   */
+  1(raw) {
+    const without = (o, k) => { if (!isObj(o)) return o; const r = { ...o }; delete r[k]; return r; }, L = 'tepedenLimana', done = without(raw.done, 'tutorial'), t = isObj(raw.best) && raw.best[L];
+    if (t > 0 && isObj(done) && !done['md:' + L]) { const m = 3 - [42, 58, 100].filter(s => t > s).length; if (m) done['md:' + L] = m; } // ilk sürüm madalyayı yazmıyor, dereceden çıkarıyordu: o yolun kolaydaki süreleri
+    const loadout = isObj(raw.loadout) ? { ...raw.loadout } : raw.loadout, bought = slot => Array.isArray(raw.owned) && raw.owned.some(id => Object.hasOwn(byId, id) && byId[id].slot === slot && byId[id].price > 0);
+    if (isObj(loadout)) { if (loadout.helmet === 'he_bere' && !bought('helmet')) loadout.helmet = 'he_mahalle'; if (loadout.pants === 'pt_kot' && !bought('pants')) loadout.pants = 'pt_junior'; }
+    return { ...raw, loadout, done, best: without(raw.best, L), ghosts: without(raw.ghosts, L) };
   },
 };
 
@@ -109,13 +115,14 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
     if (!owned(id)) return false; const slot = byId[id].slot; if (data.loadout[slot] === id) return true;
     data.loadout[slot] = id; touch(); bus.emit('equip', { id, slot }); return true;
   }
-  function money(n, why = '') {
+  /** quiet: olay yayılmaz; sürerken kazanılan kesede birikir, toplamı sonra bir kez duyurulur (missions-purse.js). */
+  function money(n, why = '', quiet = false) {
     n = Math.round(num(n, 0, -1e12)); n = Math.max(n, -data.money); if (!n) return data.money;
-    data.money += n; if (n > 0) data.stats.earned += n; touch(); bus.emit('money', { amount: n, total: data.money, why }); return data.money;
+    data.money += n; if (n > 0) data.stats.earned += n; touch(); if (!quiet) bus.emit('money', { amount: n, total: data.money, why }); return data.money;
   }
-  function xp(n) {
+  function xp(n, quiet = false) {
     n = Math.round(num(n)); if (!n) return data.level; data.xp += n; touch(); const l = levelForXp(data.xp);
-    while (data.level < l) { data.level++; bus.emit('level', { level: data.level }); } return data.level;
+    while (data.level < l) { data.level++; if (!quiet) bus.emit('level', { level: data.level }); } return data.level;
   }
   function setting(k, v) { if (v === undefined) return data.settings[k]; data.settings[k] = LIMITS[k] ? num(v, SETTINGS[k], ...LIMITS[k]) : v; touch(); bus.emit('setting', { key: k, value: data.settings[k] }); return data.settings[k]; }
   /** İstatistik işle. mode 'add' toplar, 'max' rekoru saklar. */

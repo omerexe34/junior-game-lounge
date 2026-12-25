@@ -113,7 +113,9 @@ export function createShots(M, bus, state) {
   bus.on('money', e => { if (e.amount > 0) S.money(e.amount); }); bus.on('level', () => later('level', 1.15, S.level));
   bus.on('combo', e => { if (e.state === 'add') S.combo(e.items?.length || 1); else if (e.state === 'bank') S.comboBank(e.total); else if (e.state === 'lost') S.comboLost(); });
   bus.on('checkpoint', () => S.checkpoint()); bus.on('countdown', e => (e.n > 0 ? S.countdown() : e.n === 0 && S.go()));
-  bus.on('mission', e => { if (e.state === 'win') later('mission', e.medal === 'gold' ? 1.3 : 0.75, S[{ gold: 'medalGold', silver: 'medalSilver', bronze: 'medalBronze' }[e.medal]] || S.medalSilver); else if (e.state === 'fail') S.fail(); else if (e.state === 'start') S.open(); });
+  bus.on('mission', e => { if (e.state === 'fail') S.fail(); else if (e.state === 'start') S.open(); });
+  bus.on('result', e => { if (!e.fail) later('mission', e.medal === 'gold' ? 1.3 : 0.75, S[{ gold: 'medalGold', silver: 'medalSilver' }[e.medal]] || S.medalBronze); }); // madalya bitişte değil, sonuç kartında damgayla birlikte çalar
+  bus.on('leap', () => S.alkis(0.9)); bus.on('dive', () => S.splash()); bus.on('plume', () => H('splash', 0.34, 0.7, 0, 0, 0.15));
   bus.on('transfer', e => later('transfer', 0.85, () => S.transfer(e.chain || 1))); bus.on('simit', () => later('simit', 0.4, S.simit)); bus.on('milestone', () => later('milestone', 0.6, S.milestone)); bus.on('zone', () => once('zone', 12) && S.zone());
   bus.on('bell', () => S.bell()); bus.on('jump', e => S.jump(e.k ?? 0.5)); bus.on('takeoff', e => S.takeoff(e.vel?.length?.() ?? 8)); bus.on('bump', e => once('bump', 0.1) && S.bump(e.impact));
   bus.on('land', e => { if (e.airTime < 0.12 || e.quality === 'crash') return; S.land(e.impact, e.quality, state.player?.mat); if (e.quality === 'perfect') S.perfect(); });
