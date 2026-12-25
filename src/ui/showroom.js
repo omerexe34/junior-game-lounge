@@ -65,9 +65,9 @@ export function createShowroom({ renderer, quality = {} }) {
     yield* bike.dressing(l); bs.dt = 0; bike.update(bs); const a = bike.points.axleR, f = bike.points.axleF; stand.position.set(0, 0, a.z); stand.scale.set(1, a.y, 1); tread[0].position.z = a.z; tread[1].position.z = f.z; bikeShade.position.z = (a.z + f.z) / 2; if (ready && !still) pop = 1;
     yield* rider.dressing(l);
   }
-  /** Odayı kurar: dekor, yansıma, bisiklet, sürücü, gölgelendiriciler, dokular. now() doğruysa ekran kartı beklenmez, hazırlık çizimleri atlanır (araçlar). */
+  /** Odayı kurar: dekor, yansıma, (boş) gölge haritası — o olmadan hazırlık çizimleri geçersiz sayılır —, bisiklet, sürücü, gölgelendiriciler, dokular. now() doğruysa ekran kartı beklenmez, hazırlık çizimleri atlanır (araçlar). */
   function* boot(now = () => false) {
-    yield* buildSet(scene); yield; if (lite) { yield* light.bake(); yield* bakeRoom(scene, light, moving, dusk); } else scene.environment = envMap(renderer); yield; while (work) { const w = work; yield* w; if (work === w) work = null; }
+    yield* buildSet(scene); yield; if (lite) { yield* light.bake(); yield* bakeRoom(scene, light, moving, dusk); dusk?.draw(); } else scene.environment = envMap(renderer); yield; while (work) { const w = work; yield* w; if (work === w) work = null; }
     if (!now()) { // gölgelendiriciler arka planda derlenir; sonra her nesne bir kez birkaç piksele çizilir ki dokusu, tamponu ve gölgesi ilk görünen kareye kalmasın
       const list = []; scene.traverse(o => { if (o.isMesh) list.push(o); }); let left = 0; for (const o of list) { left++; const done = () => { left--; }; renderer.compileAsync(o, camera, scene).then(done, done); yield; } while (left && !now()) yield WAIT; keepPrograms(renderer);
       const maps = new Set(); for (const o of list) for (const m of [o.material].flat()) for (const x of [m.map, m.normalMap, ...Object.values(m.uniforms || m.uniforms2 || {}).map(u => u.value)]) if (x?.isTexture && x.image && !x.isDepthTexture) maps.add(x); for (const t of maps) { renderer.initTexture(t); yield; }
