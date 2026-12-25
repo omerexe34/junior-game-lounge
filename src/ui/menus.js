@@ -43,7 +43,7 @@ export function createPause(ctx) {
     const d = ctx.store.data, M = ctx.missions, s = ctx.hud || {}, on = !!(M?.active && s.objective), l = M?.nextLine?.(), ride = fn => () => ctx.leave(() => { fn(); ctx.act('resume'); }), small = (label, fn) => ctx.btn('btn.bos', label, fn);
     text(task, on ? s.objective.title : ''); text(line, l ? `${l.name}, ${l.drop} m iniş` : ''); text(purse, pocket(d.money, M?.piggy)); text(level, 'Seviye ' + num(d.level));
     few.replaceChildren(...(on ? [small('Bırak', ride(() => ctx.act('abortMission'))), small('Yola dön', ride(() => ctx.act('respawn')))]
-      : [s.mode === 'walk' ? small('Bin', ride(() => setTimeout(() => ctx.input?.press?.('dismount')))) : s.stuck ? small('Yola dön', ride(() => ctx.act('respawn'))) : ctx.trial ? small('Denemeyi bitir', ride(() => ctx.act('endTry'))) : small('Yürü', ride(() => ctx.getOff())), small('Ana ekran', () => ctx.act('title'))]));
+      : [s.mode === 'walk' ? small('Bin', ride(() => setTimeout(() => ctx.input?.press?.('dismount')))) : s.stuck ? small('Yola dön', ride(() => ctx.act('respawn'))) : ctx.trial ? small('Denemeyi bitir', ride(() => ctx.act('endTry'))) : ctx.marker ? small('İşarete dön', ride(() => ctx.act('gotoMarker'))) : small('Yürü', ride(() => ctx.getOff())), small('Ana ekran', () => ctx.act('title'))]));
     piece.el.classList.remove('cizildi'); requestAnimationFrame(() => requestAnimationFrame(draw)); // önce tabelalar görünür, harita bir kare sonra çizilir
   }
   return { el, open, resize: draw };
