@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { smooth } from '../core/math.js';
 import { BONE } from './bike-spec.js';
+import { liteRoom } from './lite-model.js';
 /**
  * Gece lambaları: gidonda beyaz far, sele borusunda kırmızı arka lamba. Hava kararınca kendiliğinden yanar, gündüz çizilmez.
  * Farın yola düşen ışığını dünya malzemeleri hesaplar (env.setBeam, world/lite-glsl.js GLSL_BEAM); burada yalnız lambanın kendisi, yeri ve yönü vardır.
@@ -22,7 +23,7 @@ const rear = () => mergeGeometries([
 ]);
 
 export function createHeadlamp(bike) {
-  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), make = (g, name) => { const m = new THREE.Mesh(g, mat); m.name = name; m.visible = m.matrixAutoUpdate = m.castShadow = false; bike.group.add(m); return m; };
+  const mat = bike.lite ? liteRoom() : new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), make = (g, name) => { const m = new THREE.Mesh(g, mat); m.name = name; m.visible = m.matrixAutoUpdate = m.castShadow = false; bike.group.add(m); return m; };
   const far = make(front(), 'far'), tail = make(rear(), 'arka lamba'), at = new THREE.Vector3(), dir = new THREE.Vector3(), up = new THREE.Vector3();
   return {
     far, tail,

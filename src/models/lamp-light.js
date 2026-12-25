@@ -9,6 +9,8 @@ import { Vector2, Vector4 } from 'three';
 
 /** xyz: lambaya doğru birim yön (görüş uzayı), w: güç 0..1. */
 export const LAMP = { value: new Vector4(0, 1, 0, 0) };
+/** Aynı lamba dünya uzayında: telefonun gölgelendiricileri orada hesaplar (lite-light.js). */
+export const LAMP_AT = new Vector4(0, 1, 0, 0);
 /** x dolgu, y kenar ışığı. */
 export const HERO = { value: new Vector2(0, 0) };
 const FILL = 0.45, RIM = 0.24;
@@ -35,11 +37,10 @@ if (mCoat > .01) {
   #endif
 }
 #endif`;
-const at = new Vector4();
 /** Dünya çizilmeden hemen önce. env: world.env, p: oyuncunun yeri. */
 export function lampOn(env, p, camera) {
-  const day = 1 - env.nightFactor; HERO.value.set(FILL * day, RIM * day);
-  env.lampAt(p.x, p.y + 0.9, p.z, at); const v = LAMP.value; if (!(at.w > 0.002)) { v.w = 0; return; }
+  const day = 1 - env.nightFactor, at = LAMP_AT; HERO.value.set(FILL * day, RIM * day);
+  env.lampAt(p.x, p.y + 0.9, p.z, at); const v = LAMP.value; if (!(at.w > 0.002)) { v.w = at.w = 0; return; }
   const e = camera.matrixWorldInverse.elements, { x, y, z } = at; v.set(e[0] * x + e[4] * y + e[8] * z, e[1] * x + e[5] * y + e[9] * z, e[2] * x + e[6] * y + e[10] * z, at.w);
 }
-export const lampOff = () => { LAMP.value.w = 0; HERO.value.set(0, 0); };
+export const lampOff = () => { LAMP.value.w = LAMP_AT.w = 0; HERO.value.set(0, 0); };

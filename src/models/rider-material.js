@@ -23,9 +23,9 @@ clearcoatSpecularIndirect *= so;
  * Rüzgâr: göğüsten eteğe inen iki dalga. Kumaş yalnız dışa kabarır (0 .. genlik): içe girse kıpırdamayan astar üstüne çıkardı. Normal de dalgayla yatar,
  * kıvrım ışıkta görünür. aMix.z kumaşın payıdır: bel, dikiş ve ağızlarda 0, sırtın altında 1.
  */
-const FLAP = `float puff = 0.;
+export const FLAP = `float puff = 0.;
 if (uWind.y > 0. && aMix.z > 0.) {
-  const vec3 k1 = vec3(9., 21., -6.), k2 = vec3(-17., 34., 13.); vec3 q = position * ${SCALE.toFixed(1)}; float e = aMix.z / 255., f = e * (1.6 - .6 * e) * uWind.y, a = dot(q, k1) + uWind.x, b = dot(q, k2) + uWind.x * 1.7 + 1.3;
+  const vec3 k1 = vec3(9., 21., -6.), k2 = vec3(-17., 34., 13.); vec3 q = position.xyz * ${SCALE.toFixed(1)}; float e = aMix.z / 255., f = e * (1.6 - .6 * e) * uWind.y, a = dot(q, k1) + uWind.x, b = dot(q, k2) + uWind.x * 1.7 + 1.3;
   puff = f * (.5 + .3 * sin(a) + .2 * sin(b)); vec3 g = f * (.3 * cos(a) * k1 + .2 * cos(b) * k2); objectNormal = normalize(objectNormal - g + objectNormal * dot(g, objectNormal));
 }`;
 /** uWind: zaman, genlik (m), -, ayakta duruş payı (0 sürüş biçimi .. 1 ayaktaki biçim). */
