@@ -52,6 +52,7 @@ vec3 pkAmbient( vec3 n ) { return uPk[ ${AT.amb} ].rgb + uPk[ ${AT.amb + 1} ].rg
 void pkSunAt( highp vec3 p, highp vec3 n, out highp vec3 a, out highp vec3 b, bool view ) {
   int k = view ? ${AT.nearV} : ${AT.near}; highp vec4 q = vec4( p + n * uPk[ ${AT.lift} ].x, 1. ), r = vec4( p + n * uPk[ ${AT.lift} ].y, 1. );
   a = vec3( dot( uPk[ k ], q ), dot( uPk[ k + 1 ], q ), dot( uPk[ k + 2 ], q ) ); b = vec3( dot( uPk[ k + 3 ], r ), dot( uPk[ k + 4 ], r ), dot( uPk[ k + 5 ], r ) );
+  if ( uPk[ ${AT.light} ].w <= 0. ) { a = vec3( 9. ); b = vec3( .5, .5, 0. ); } // dünya dışındaki sahne: harita okunmaz, her yer güneşlidir
 }`;
 
 /**
@@ -151,20 +152,19 @@ export const GLSL_LIT = 'vec3 pkLit( vec4 lo, vec4 hi, float e ) { return lo.rgb
 export const rise = p2 => Math.sqrt(0.03 + p2) - Math.sqrt(0.03);
 /**
  * Yüzeylerin gece ışığı: lamba haritasının B kanalı ve farın deseni (beamPattern), ikisi de karekök uzayında karanlığa eklenecek payı hazır tutar (rise). Köşe yalnız rengi ve
- * yüksekliğe göre sönmeyi verir. Far, desenin perspektifle yansıtılmasıdır: vBeam üç köşede doğrusaldır.
+ * sönmeyi verir: lamp.rgb lambanın payı (yüksekliğe ve yüzün yönüne göre), lamp.w farınki (önünde açılır, 50 m'de söner). Far, desenin perspektifle yansıtılmasıdır: beam üç
+ * köşede doğrusaldır. at: lamba haritasındaki yer. m, a, veil: pkSurface'teki gibi; ton eğrisinin omzu burada hesaba girer, açık renkli taş parlamaz.
  */
-const NIGHT_IO = q => `${q} mediump vec3 vLampC; ${q} mediump vec2 vRamp; ${q} highp vec2 vLq; ${q} highp vec3 vBeam;`;
-export const GLSL_NIGHT_V = /* glsl */`${NIGHT_IO('out')} uniform highp sampler2D uLamps;
-void pkNight( highp vec3 p, float up, vec3 m, vec3 a, float veil ) { // m, a, veil: pkSurface'teki gibi
-  vLampC = vec3( 0. ); vRamp = vec2( 0. ); vLq = vec2( 0. ); vBeam = vec3( 0., 0., 1. ); if ( uPk[ ${AT.sun} ].w <= .01 ) return;
-  m = max( m, .04 ); vec3 gain = ( pkTone( m * sqrt( a + 1. ) ) - pkTone( m * sqrt( a ) ) ) / m * veil * ${(1 / rise(1)).toFixed(3)}; // açık renkli taş parlamasın: ton eğrisinin omzu burada
-  vLq = ( p.xz - uPk[ ${AT.box} ].xy ) * uPk[ ${AT.box} ].zw; float h = textureLod( uLamps, vLq, 0. ).g * 200. - p.y;
-  vLampC = gain * vec3( 1., .723, .437 ) * sqrt( min( 1., uPk[ ${AT.sun} ].w * 2.5 ) * smoothstep( 9.5, 2., h ) * smoothstep( - 1.6, .2, h ) * ( .4 + .6 * max( up, 0. ) ) );
+export const GLSL_NIGHT_V = /* glsl */`uniform mediump sampler2D uLamps; // iki aşamada aynı duyarlık: farklısını telefonun derleyicisi bağlamaz
+void pkNight( highp vec3 p, highp vec2 at, float up, vec3 m, vec3 a, float veil, out vec4 lamp, out highp vec3 beam ) {
+  lamp = vec4( 0. ); beam = vec3( 0., 0., 1. ); if ( uPk[ ${AT.sun} ].w <= .01 ) return; m = max( m, .04 );
+  vec3 gain = ( pkTone( m * sqrt( a + 1. ) ) - pkTone( m * sqrt( a ) ) ) / m * veil * ${(1 / rise(1)).toFixed(3)}; float h = textureLod( uLamps, at, 0. ).g * 200. - p.y;
   highp vec3 d = uPk[ ${AT.beamD} ].xyz, v = p - uPk[ ${AT.beam} ].xyz, x = normalize( vec3( - d.z, 0., d.x ) ), y = cross( x, d ); highp float f = dot( v, d ), w = .7 + f * .78;
-  vBeam = vec3( vec2( dot( v, x ), dot( v, y ) ) * .5 + .5 * w, w ); vRamp = vec2( .2 + f * .3, 1. - f * .02 ) * ( gain.g * sqrt( uPk[ ${AT.beam} ].w ) ); // önünde açılır, 50 m'de söner
+  lamp = vec4( gain * vec3( 1., .723, .437 ) * sqrt( min( 1., uPk[ ${AT.sun} ].w * 2.5 ) * smoothstep( 9.5, 2., h ) * smoothstep( - 1.6, .2, h ) * ( .4 + .6 * max( up, 0. ) ) ), clamp( min( .2 + f * .3, 1. - f * .02 ), 0., 1. ) * gain.g * sqrt( uPk[ ${AT.beam} ].w ) );
+  beam = vec3( vec2( dot( v, x ), dot( v, y ) ) * .5 + .5 * w, w );
 }`;
-export const GLSL_NIGHT_F = /* glsl */`${NIGHT_IO('in')} uniform mediump sampler2D uLamps, uCookie;
-vec3 pkNight() { vec3 a = vLampC * textureLod( uLamps, vLq, 0. ).b; return a + ( vec3( 1.02, .97, .87 ) - a * .6 ) * ( textureProj( uCookie, vBeam ).r * max( min( vRamp.x, vRamp.y ), 0. ) ); }`; // iki ışığın üst üste geldiği yer patlamasın
+export const GLSL_NIGHT_F = /* glsl */`uniform mediump sampler2D uLamps, uCookie;
+vec3 pkNight( highp vec2 at, vec4 lamp, highp vec3 beam ) { vec3 a = lamp.rgb * textureLod( uLamps, at, 0. ).b; return a + ( vec3( 1.02, .97, .87 ) - a * .6 ) * ( textureProj( uCookie, beam ).r * lamp.w ); }`; // iki ışığın üst üste geldiği yer patlamasın
 /** Farın deseni, n x n RGBA8 (yalnız R okunur): ortada parlak, enine yayvan bir göbek ve ona yumuşak karışan geniş ışık. Kenarı sıfırdır. Güç birdir; farınki vRamp'tadır. */
 export function beamPattern(n) {
   const d = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {

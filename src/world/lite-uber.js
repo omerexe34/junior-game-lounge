@@ -20,7 +20,7 @@ in vec3 position; in vec4 normal; in vec2 uv; in vec4 color;
 uniform mat4 projectionMatrix, viewMatrix; uniform vec3 cameraPosition;
 ${GLSL_PACK}
 uniform vec4 uLayP[ LAYERS ], uLayT[ LAYERS ]; uniform vec3 uLayC[ LAYERS * 2 ]; uniform sampler2D uHeight, uMacro;
-out highp vec4 vUv; out mediump vec3 vC0, vC1, vMist; out mediump vec4 vLo, vHi, vRel; out highp vec3 vSunN, vSunF;
+out highp vec4 vUv, vSunN, vSunF; out mediump vec3 vC0, vC1, vMist; out mediump vec4 vLo, vHi, vRel, vLamp; out highp vec3 vBeam; // vSunN.w, vSunF.w: lamba haritasındaki yer. En çok 14 sıra: Mali 15'ten fazlasını bağlamaz
 #ifdef MID
   out highp vec4 vM; out mediump vec4 vWall; out highp vec3 vSunR; // ton değişimi ve temas haritasının yeri; kirin payları; oyuncunun kendi gölgesi
 #endif
@@ -33,9 +33,9 @@ void main() {
   int l = int( color.a * 255. + .5 ); vec4 lp = uLayP[ l ], lt = uLayT[ l ]; vec3 N = normalize( normal.xyz ), T, B, C = color.rgb * 1.2247449, d = position - cameraPosition; pkFrame( N, normal.y, normal.w, T, B );
   gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) );
   vUv = vec4( uv * lp.xw, 2.2 * smoothstep( .13, .3, length( d ) * uPk[ ${AT.lift} ].z * lt.z ), float( l ) ); // z: basamak çizgileri ekranda birkaç piksele inince doku bulanıklaşır, yoksa merdiven kaynaşır; w: katman
-  float up = 1. - abs( N.y ), hb = position.y - textureLod( uHeight, ( position.xz - uPk[ ${AT.box} ].xy ) * uPk[ ${AT.box} ].zw, 0. ).r;
+  highp vec2 at = ( position.xz - uPk[ ${AT.box} ].xy ) * uPk[ ${AT.box} ].zw; float up = 1. - abs( N.y ), hb = position.y - textureLod( uHeight, at, 0. ).r;
   #ifdef MID
-    vM = vec4( up > .6 ? vec2( ( position.x + position.z ) * .075, position.y * .021 ) : position.xz * .034, lt.w > .5 ? ( position.xz - uPk[ ${AT.box} ].xy ) * uPk[ ${AT.box} ].zw : vec2( 0. ) ); // sürülmeyen yüz temas haritasının boş köşesini okur
+    vM = vec4( up > .6 ? vec2( ( position.x + position.z ) * .075, position.y * .021 ) : position.xz * .034, lt.w > .5 ? at : vec2( 0. ) ); // sürülmeyen yüz temas haritasının boş köşesini okur
     vWall = vec4( lt.x * .55, lt.y * mix( .5, 1., up ), up > .3 ? .72 - hb * .85 : -1., up > .3 ? .9 : 0. ); // ton payı, akıntı ve leke payı, dip tozu: duvarın dibinde başlar, bir metrede biter
     highp vec4 q = vec4( position + N * uPk[ ${AT.lift} ].x, 1. ), n = vec4( dot( uPk[ ${AT.near} ], q ), dot( uPk[ ${AT.near + 1} ], q ), dot( uPk[ ${AT.near + 2} ], q ), 1. );
     vSunR = uPk[ ${AT.riderOn} ].w > 0. ? vec3( dot( uPk[ ${AT.rider} ], n ), dot( uPk[ ${AT.rider + 1} ], n ), dot( uPk[ ${AT.rider + 2} ], n ) ) : vec3( 9. );
@@ -47,14 +47,14 @@ void main() {
   vec2 sf = uPk[ ${AT.flat} ].xy; // gölgede de kabartma okunur: gökyüzü yukarıdan, sıçrayan ışık güneş yanından
   vRel = vec4( ( vec2( T.y, B.y ) * uPk[ ${AT.amb + 1} ].g + vec2( dot( T.xz, sf ), dot( B.xz, sf ) ) * uPk[ ${AT.amb + 2} ].g ) / max( A.g, .02 ) * k, vec2( dot( T, L ), dot( B, L ) ) * k * vLo.w ); // ışık yönü dokunun ekseninde: kabartma tek iç çarpım
   vLo.w *= dot( N, L ) + 1.4 * lp.z * pkSheen( N, d ) / max( dot( mean * mean, vec3( .3, .59, .11 ) ), .02 ); // alçak güneşe karşı ılık parıltı da aynı sayıya girer
-  pkNight( position, N.y, mean, A, mist.a ); pkSunAt( position, N, vSunN, vSunF, false );
+  highp vec3 a, b; pkNight( position, at, N.y, mean, A, mist.a, vLamp, vBeam ); pkSunAt( position, N, a, b, false ); vSunN = vec4( a, at.x ); vSunF = vec4( b, at.y );
 }`;
 
 const FRAG = rider => /* glsl */`
 precision mediump float; precision highp int; precision mediump sampler2DArray;
 ${GLSL_PACK}
 uniform sampler2DArray uDet;
-in highp vec4 vUv; in vec3 vC0, vC1, vMist; in vec4 vLo, vHi, vRel; in highp vec3 vSunN, vSunF;
+in highp vec4 vUv, vSunN, vSunF; in vec3 vC0, vC1, vMist; in vec4 vLo, vHi, vRel, vLamp; in highp vec3 vBeam;
 #ifdef MID
   in highp vec4 vM; in vec4 vWall; in highp vec3 vSunR; uniform sampler2D uMacro, uContact;
 #endif
@@ -63,7 +63,7 @@ ${GLSL_SUN2}
 ${GLSL_LIT}
 ${GLSL_NIGHT_F}
 void main() {
-  vec4 t = texture( uDet, vUv.xyw, vUv.z ); vec2 n = t.ba - .5; vec3 g = t.r * ( vC0 + vC1 * t.g ); float s = pkSun2( vSunN, vSunF );
+  vec4 t = texture( uDet, vUv.xyw, vUv.z ); vec2 n = t.ba - .5; vec3 g = t.r * ( vC0 + vC1 * t.g ); float s = pkSun2( vSunN.xyz, vSunF.xyz );
   #ifdef MID
     ${rider ? 'highp vec2 r = abs( vSunR.xy - .5 ); if ( max( r.x, r.y ) < .49 ) s = min( s, textureLod( uSunT[ 2 ], vSunR, 0. ) );' : ''}
     // Tekrar desenini kıran ton değişimi; aynı okumadan duvarda akıntı izi ve dip tozu, meydanda ayak izi lekesi. Sürülen zeminde duvar, direk ve ağaç dipleri loştur (contact-bake.js)
@@ -71,7 +71,7 @@ void main() {
     g = mix( g * tone, vec3( .53, .47, .39 ), clamp( ( m.g * .7 + m.b * .4 - .5 ) * vWall.y + max( vWall.z + ( m.a - .5 ) * vWall.w, 0. ), 0., .5 ) );
   #endif
   vec3 L = pkLit( vLo, vHi, 1. + dot( n, vRel.xy ) + max( vLo.w + dot( n, vRel.zw ), 0. ) * s );
-  if ( uPk[ ${AT.sun} ].w > .01 ) L += pkNight();
+  if ( uPk[ ${AT.sun} ].w > .01 ) L += pkNight( vec2( vSunN.w, vSunF.w ), vLamp, vBeam );
   outColor = vec4( g * L + vMist, 1. );
 }`;
 
