@@ -50,7 +50,7 @@ export function createRide(M, bike) {
       // Cırcır: teker döner, pedal dönmez. Havada tekerler dönmeyi sürdürür ve ses öne çıkar.
       if (ride) wheel = touch ? v : wheel * Math.exp(-0.35 * dt); else wheel *= Math.exp(-(crash ? 0.7 : 6) * dt); const spin = (ride && !P.pedaling && !(touch && P.brake > 0.85)) || crash ? wheel : 0;
       pawl.set(spin > 0.35 ? (air ? 0.2 : crash ? 0.11 : 0.085) * (0.55 + 0.45 * sat(spin / 9)) * (stepping ? 0.3 : 1) : 0, clamp(spin / 22 * (1 - 0.4 * stiff), 0.012, 1), 0, 0.03); // ucuz göbeğin dişi seyrektir: tık tık sayılır
-      const push = ride && P.pedaling && touch; chain.set(push ? 0.11 * (0.4 + 0.6 * Math.abs(Math.sin(P.crank || 0))) * sat(0.35 + v / 9) : 0, clamp(0.6 + v * 0.06, 0.6, 1.4), 1700 + v * 90, 0.02);
+      const push = ride && P.pedaling && touch; chain.set(push ? 0.11 * (0.4 + 0.6 * Math.abs(Math.cos(P.crank || 0))) * sat(0.35 + v / 9) : 0, clamp(0.6 + v * 0.06, 0.6, 1.4), 1700 + v * 90, 0.02);
       // Zincir vurması: bozuk zeminde ara sıra
       if (touch && v > 3 && !P.onStairs && /cobble|rock|gravel|dirt|trail|stone/.test(P.mat) && (slap -= dt * v * (0.5 + (P.compF || 0))) < 0) { slap = 2.2 + Math.random() * 6; M.hit('ride', 'chain', (0.05 + 0.13 * k * Math.random()) * (0.45 + 0.7 * stiff), 0.85 + Math.random() * 0.35); }
       // Rüzgâr: yumuşak girer, havada açılır ve tizleşir; basamakta vuruşlara yer bırakır
