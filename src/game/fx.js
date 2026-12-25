@@ -72,12 +72,12 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
   const above = (x, y, z) => (ground ? y + ground.cover(x, z, y) : y);
   const api = {
     /**
-     * İniş, düşme, sıçrama tozu. k 0..1 sertlik; P verilirse iki tekerin altından, halka hâlinde yere yakın yayılır: halkanın hızı ve boyu darbeyle büyür, sert inişte ortadan ayrıca kabarır.
-     * Bisikletin hızından pay alır, kamera yanından geçene dek göz önünde kalır.
+     * İniş, düşme, sıçrama tozu. k 0..1 çarpma hızının payı; P verilirse iki tekerin altından, halka hâlinde yere yakın yayılır: halkanın hızı ve boyu darbenin enerjisiyle büyür (impact.js'in ölçeği), sert inişte ortadan ayrıca kabarır.
+     * Bisikletin hızından pay alır, kamera yanından geçene dek göz önünde kalır. Temiz taş ve asfalt toprak kadar tozmaz.
      */
     burst(p, mat, k, P = null) {
-      const loose = LOOSE[mat] ?? 0.1, n = Math.max(7, Math.round((8 + k * 13 + loose * 7 * k) * share)), fx = P ? Math.sin(P.yaw) * 0.55 : 0, fz = P ? Math.cos(P.yaw) * 0.55 : 0, vx = P ? P.vel.x * 0.32 : 0, vz = P ? P.vel.z * 0.32 : 0, y = above(p.x, p.y, p.z) + 0.05, o = Math.random() * 6.283;
-      for (let i = 0; i < n; i++) { const a = o + (i + R() * 0.6) / n * 6.283, v = (1.3 + 3.4 * k) * (0.82 + Math.random() * 0.36), e = i & 1 ? 1 : -1, c = Math.cos(a), q = Math.sin(a); puff(p.x + fx * e + c * 0.16, y, p.z + fz * e + q * 0.16, c * v + vx, 0.1 + Math.random() * 0.3 * (0.5 + k), q * v + vz, mat, 1.2 + k * 0.4 - loose * 0.15, 0.85 + 0.5 * k, 0.55 + 0.3 * k); }
+      const loose = LOOSE[mat] ?? 0.1, clean = 0.72 + 0.28 * sat(loose / 0.6); k = Math.min(1.15, 2.1 * Math.pow(k, 1.6)); const n = Math.max(7, Math.round((8 + k * 13 + loose * 7 * k) * share)), fx = P ? Math.sin(P.yaw) * 0.55 : 0, fz = P ? Math.cos(P.yaw) * 0.55 : 0, vx = P ? P.vel.x * 0.32 : 0, vz = P ? P.vel.z * 0.32 : 0, y = above(p.x, p.y, p.z) + 0.05, o = Math.random() * 6.283;
+      for (let i = 0; i < n; i++) { const a = o + (i + R() * 0.6) / n * 6.283, v = (1.3 + 3.4 * k) * (0.82 + Math.random() * 0.36), e = i & 1 ? 1 : -1, c = Math.cos(a), q = Math.sin(a); puff(p.x + fx * e + c * 0.16, y, p.z + fz * e + q * 0.16, c * v + vx, 0.1 + Math.random() * 0.3 * (0.5 + k), q * v + vz, mat, (1.05 + k * 0.55 - loose * 0.15) * clean, 0.75 + 0.62 * k, 0.5 + 0.38 * k); }
       if (k > 0.45) for (let i = Math.round((k - 0.3) * 8 * share); i > 0; i--) puff(p.x - fx * Math.random() + R() * 0.3, y, p.z - fz * Math.random() + R() * 0.3, R() * 1.2 + vx, 0.6 + Math.random() * 0.9 * k, R() * 1.2 + vz, mat, 0.9 + loose * 0.3, 1.1 + 0.3 * k, 0.8);
       chips(p.x - fx, y - 0.05, p.z - fz, Math.round(k * (6 + loose * 12)), 1.8 + k * 2.6, mat, vx, vz);
     },
@@ -95,7 +95,7 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
     update(dt, P, light = 1) {
       m.uniforms.uH.value = renderer.domElement.height; m.uniforms.uLight.value = light;
       if (P.mode === 'ride' && P.grounded) {
-        const loose = LOOSE[P.mat] || 0.08, av = Math.abs(P.speed), sx = P.pos.x - Math.sin(P.yaw) * 0.58, sz = P.pos.z - Math.cos(P.yaw) * 0.58, sy = above(sx, ground ? ground.height(sx, sz, P.pos.y + 0.5) : P.pos.y, sz) /* süspansiyon çökünce bisikletin konumu zeminin altına iner */, wet = P.pos.y < 0.55 && P.mat === 'sand';
+        const loose = LOOSE[P.mat] || 0.08, av = Math.abs(P.speed), head = P.yaw + (P.slip || 0), sx = P.pos.x - Math.sin(head) * 0.58, sz = P.pos.z - Math.cos(head) * 0.58, sy = above(sx, ground ? ground.height(sx, sz, P.pos.y + 0.5) : P.pos.y, sz) /* süspansiyon çökünce bisikletin konumu zeminin altına iner */, wet = P.pos.y < 0.55 && P.mat === 'sand';
         // Tekerin kaldırdığı toz: gevşek zeminde hızla sıklaşır, büyür ve yana açılır
         const fast = sat((av - 3) / 9), side = (0.7 + fast) * 0.8; acc += dt * ((loose > 0.25 ? loose : 0) * Math.max(0, av - 3) * 6 + P.skid * (30 + loose * 50)) * share; if (acc > 14) acc = 14;
         while (acc > 1) { acc--; if (wet) put(DROP, sx, sy + 0.05, sz, P.vel.x * 0.2 + R() * 1.6, 1 + Math.random() * 1.4, P.vel.z * 0.2 + R() * 1.6, '#dff4f5', 0.7, 0.03 + Math.random() * 0.04, 0.6, 11); else puff(sx + R() * 0.1, sy + 0.04, sz + R() * 0.1, P.vel.x * 0.3 + R() * side, 0.25 + Math.random() * (0.4 + 0.5 * fast), P.vel.z * 0.3 + R() * side, P.mat, 0.6 + P.skid * 0.5 + loose * 0.25 + fast * 0.2, 0.85 + 0.45 * fast, 0.8 + 0.2 * fast); if (!wet && (loose >= 0.3 || P.skid > 0.5) && Math.random() < 0.3) chips(sx, sy, sz, 1, 1.2 + av * 0.18, P.mat); }
