@@ -47,6 +47,10 @@ export function createUI(opts) {
     btn(sel, label, fn, props = {}) {
       return h('button.' + sel, { type: 'button', ...props, onclick: e => { sfx(props['data-sfx'] || 'click'); fn(e); } }, ...[].concat(label));
     },
+    /** Kâğıt ekran: solda geriye bakan ok tabela (ekranın adı), yanında extra, altında gövde. */
+    page(name, title, body, extra) {
+      return h('section.screen.sayfa.' + name, { role: 'dialog', 'aria-label': title }, h('header.ust', null, ctx.btn('geri', h('span', null, title), () => back(), { 'aria-label': 'Geri', 'data-sfx': 'close' }), extra), body);
+    },
     /** Ekran çerçevesi: başlık tabelası, geri düğmesi, gövde. */
     frame(name, title, ic, body, extra) {
       const backBtn = ctx.btn('round', icon('back'), () => back(), { 'aria-label': 'Geri', title: 'Geri (Esc)' });

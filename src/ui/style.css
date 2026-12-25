@@ -152,8 +152,7 @@ kbd {
 .keyhint kbd { margin: 0 3px; }
 
 /* ---------- İki sütunlu bilgi listeleri ---------- */
-.stats > div, .keys dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--cizgi); }
-.stats dd { font-weight: 700; }
+.keys dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--cizgi); }
 
 /* ---------- Servis durakları ---------- */
 .qcards {
@@ -244,33 +243,14 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 .moves dd { font-weight: 700; font-size: 14px; }
 .moves .ic { display: block; width: 28px; height: 28px; margin: 2px auto; }
 
-/* ---------- Görev listesi ---------- */
-.tasksum { padding: 12px 20px 4px; font-weight: 700; color: var(--emaye); }
-.tasks { flex: 1; padding: 0 20px 16px; }
-.task { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--cizgi); }
-.task:first-child { border: 0; }
-.tic { display: grid; place-items: center; flex: none; width: 44px; height: 44px; color: #fff; background: var(--emaye); border-radius: 50%; }
-.task.done .tic { color: var(--gece); background: var(--gunes); }
-.tbody { flex: 1; min-width: 0; }
-.task h3, .mapcard h3 { font: 700 20px/1.15 var(--yazi); }
-.task p { color: var(--soluk); }
-.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 4px; font-weight: 700; font-size: 16px; }
-.meta .bar { flex: 0 1 180px; margin: 0; }
-.medals { display: flex; gap: 12px; }
+/* ---------- Madalya simgesi (hat listesi) ---------- */
 .md { display: flex; align-items: center; gap: 3px; color: #8b8272; }
 .md .ic { width: 20px; height: 20px; }
 .md.has { color: var(--gece); }
 .md.bronze.has .ic { color: #b06a2c; }
 .md.silver.has .ic { color: #8d99a3; }
 .md.gold.has .ic { color: #d99a00; }
-.diff { display: flex; gap: 3px; }
-.diff i { width: 12px; height: 12px; border-radius: 2px; background: var(--cizgi); }
-.diff i.on { background: var(--kiremit); }
-.empty { padding: 20px 0; font-size: 18px; color: var(--soluk); }
-.simits { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 8px; padding: 12px 0; }
-.simits span { display: grid; place-items: center; color: var(--cizgi); }
-.simits .ic { width: 40px; height: 40px; }
-.simits .has { color: #c07a10; }
+.mapcard h3 { font: 700 20px/1.15 var(--yazi); }
 
 /* ---------- Harita ---------- */
 .mapscreen { padding: 0; background: #12a0a8; }
@@ -977,3 +957,94 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
 }
 .haykir.in { animation: haykir 2.2s cubic-bezier(.2, .9, .3, 1.1) forwards; }
 @keyframes haykir { 0% { opacity: 0; transform: scale(1.7) rotate(-5deg); } 10%, 82% { opacity: 1; transform: rotate(-3deg); } 100% { opacity: 0; transform: translateY(-22px) rotate(-3deg); } }
+
+/* ==================== Yeni düzen ====================
+ * Üç malzeme: emaye (yerler ve yollar), kâğıt (okunan her şey), etiket (fiyat). Sarı, ekranda basılacak tek şeydir.
+ * Bütün ölçüler rem: kök yazı ekran boyuna göre büyür, her boyda aynı düzen kalır. Köşe 4 px, çizgi 2 px, beş yazı boyu. */
+:root {
+  --kagit: #fbf7ee; --kagit2: #efe7d3; --cizik: #14202b26; --koyu: #0f3480;
+  --y1: .9375rem; --y2: 1.0625rem; --y3: 1.3125rem; --y4: 1.75rem; --y5: 2.75rem;
+}
+html { font-size: clamp(15px, min(4.1vh, 1.9vw), 22px); }
+.para { flex: none; display: inline-block; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 2px solid #14202b59; }
+.para.var { border-color: var(--gece); box-shadow: inset 0 0 0 .16rem var(--p1), inset 0 0 0 .24rem var(--p2); background: var(--p1); }
+.para.bronze { --p1: #d08a4e; --p2: #97562a; }
+.para.silver { --p1: #d5dde2; --p2: #8b99a3; }
+.para.gold { --p1: #ffc629; --p2: #b57f00; }
+.foto { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--kagit2); -webkit-user-drag: none; }
+.kesit { display: block; width: 100%; height: auto; }
+.kesit .yer { fill: #e6dabb; }
+.kesit .iz { fill: none; stroke: var(--gece); stroke-width: 1.8; stroke-linejoin: round; }
+.kesit .bas { fill: none; stroke: var(--kiremit); stroke-width: 3.4; stroke-linejoin: round; stroke-linecap: round; }
+
+/* Düğme: sarı olan asıl iş, ötekiler kâğıt üstüne mürekkep çerçeve. Basınca ters döner */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: max(48px, 3rem); padding: .2rem 1.1rem .3rem; font: 700 var(--y2)/1.1 var(--yazi); white-space: nowrap;
+  color: var(--gece); background: var(--kagit); border-radius: 4px; box-shadow: inset 0 0 0 2px var(--gece); transition: none;
+}
+.btn.yellow { font: 700 var(--y3)/1 var(--boya); background: var(--gunes); }
+.btn.red { color: #fff; background: var(--kiremit); }
+.btn:active, .btn.bas { transform: none; color: var(--gunes); background: var(--gece); }
+
+/* Kâğıt ekran: üstte geriye bakan ok tabela, altında gövde */
+.sayfa {
+  display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); place-items: stretch; gap: .5rem; background: var(--kagit); font-size: var(--y2);
+  padding: calc(.5rem + var(--st)) calc(1rem + var(--sr)) calc(.6rem + var(--sb)) calc(1rem + var(--sl)); animation: gel .14s ease-out;
+}
+@keyframes gel { from { opacity: 0; transform: translateY(.5rem); } }
+.ust { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.geri { --p: 1.35rem; position: relative; isolation: isolate; flex: none; height: max(48px, 3rem); }
+.geri span { display: flex; align-items: center; height: 100%; padding: 0 1.1rem .1rem 2.1rem; font: 700 var(--y3)/1 var(--boya); color: #fff; }
+.geri::before, .geri span::before, .geri span::after { content: ''; position: absolute; z-index: -1; clip-path: polygon(100% 0, 100% 100%, var(--p) 100%, 0 50%, var(--p) 0); }
+.geri::before { inset: 0; background: var(--emaye); }
+.geri span::before { inset: 3px 3px 3px 4.2px; --p: 1.2rem; background: #fff; }
+.geri span::after { inset: 5px 5px 5px 7px; --p: 1.12rem; background: var(--emaye); }
+
+/* Görevler: geri tabelası ve adlar solda, seçilen iş sağda ekranın bütün boyunda */
+.gorev { grid-template: auto minmax(0, 1fr) / 12.25rem minmax(0, 1fr); gap: .25rem 1.25rem; }
+.ggovde { display: contents; }
+.gsol { display: grid; grid-auto-rows: minmax(0, 1fr); }
+.gbir, .gliste { grid-area: 1 / 2 / 3 / 3; }
+.gad { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 0; padding: 0 .75rem; text-align: left; border-top: 1px solid var(--cizik); }
+.gad:first-child { border-color: transparent; }
+.gad b { font: 700 var(--y2)/1.1 var(--boya); }
+.gad span { font-size: var(--y1); font-weight: 700; color: var(--soluk); }
+.gad[aria-selected=true], .gbolge[aria-pressed=true] { color: #fff; background: var(--emaye); border-radius: 4px; border-color: transparent; box-shadow: inset 0 0 0 2px var(--emaye), inset 0 0 0 3.5px #fff; }
+[aria-selected=true] > span, [aria-pressed=true] > span { color: #fff !important; }
+.gad[aria-selected=true] + .gad { border-color: transparent; }
+.gbir { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1.2fr) minmax(0, 1fr); gap: .75rem 1.25rem; min-height: 0; }
+.gresim { position: relative; min-height: 0; overflow: hidden; border-radius: 4px; box-shadow: 0 0 0 1px var(--cizik); }
+.parca { display: block; width: 100%; height: 100%; }
+.gyan { display: flex; flex-direction: column; gap: .4rem; min-width: 0; min-height: 0; }
+.gyan h3 { font: 700 var(--y4)/1.05 var(--boya); }
+.gbilgi { flex: 1; display: flex; flex-direction: column; gap: .4rem; min-height: 0; }
+.gbilgi p { line-height: 1.2; }
+.gbilgi .btn { margin-top: auto; }
+.gderece { display: flex; justify-content: space-between; gap: .5rem; }
+.gderece span { display: flex; align-items: center; gap: .35rem; font-weight: 700; color: var(--soluk); white-space: nowrap; }
+.gderece .var { color: var(--gece); }
+.gserit { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; }
+.gserit:empty { display: none; }
+.gkare { position: relative; height: max(48px, 3.4rem); border-radius: 4px; overflow: hidden; }
+.gkare .para { position: absolute; right: .25rem; bottom: .25rem; }
+.gkare[aria-pressed=true] { box-shadow: 0 0 0 2px var(--kagit), 0 0 0 5px var(--emaye); }
+.gbolge { display: grid; align-content: center; justify-items: center; min-height: max(48px, 3.4rem); padding: .2rem; font-size: var(--y1); line-height: 1.1; text-align: center; border-radius: 4px; }
+button.gbolge { box-shadow: inset 0 0 0 1px var(--cizik); }
+.gbolge span { color: var(--soluk); }
+.gliste { padding-right: .5rem; }
+.ghedef { margin: 0; padding: 0; list-style: none; }
+.ghedef li { display: grid; grid-template-columns: minmax(0, 1fr) 8rem 5rem; align-items: center; gap: 1rem; min-height: 2.75rem; line-height: 1.15; border-top: 1px solid var(--cizik); }
+.ghedef li:first-child { border: 0; }
+.ghedef .bitti { color: var(--soluk); }
+.ghedef i { height: .5rem; background: var(--kagit2); position: relative; }
+.ghedef i::after { content: ''; position: absolute; inset: 0; background: var(--emaye); transform: scaleX(var(--k)); transform-origin: 0 0; }
+.ghedef strong, .ghedef em { text-align: right; font-style: normal; white-space: nowrap; }
+.ghedef em { grid-column: 2 / 4; color: var(--soluk); }
+.gdefter { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; margin-top: 1.25rem; padding-top: .5rem; border-top: 2px solid var(--gece); }
+.gdefter div { display: flex; justify-content: space-between; gap: .75rem; padding: .3rem 0; border-top: 1px solid var(--cizik); }
+.gdefter div:nth-child(-n+2) { border: 0; }
+.gdefter dd { font-weight: 700; white-space: nowrap; }
+@media (max-height: 350px) {
+  .sayfa { padding-top: calc(.3rem + var(--st)); padding-bottom: calc(.3rem + var(--sb)); }
+  .gorev { grid-template-columns: 11rem minmax(0, 1fr); row-gap: 0; column-gap: 1rem; }
+}

@@ -1,78 +1,86 @@
-import { h, icon, text, tl, num, clock } from './dom.js';
-import { transferBase } from '../game/missions-econ.js';
+import { h, text, tl, num, clock } from './dom.js';
+import { photo } from './foto.js';
+import { profile, lineLength } from './pafta.js';
+import { createPiece } from './parca.js';
 import { statRows } from '../game/store.js';
-import { best, isDone, raceMedal, zoneMedal, MEDALS, MEDAL_NAME, deliveryMissions, activeId, raceStart, missionId, zoneBest } from './worldinfo.js';
+import { linePay, transferBase, ZONE_PAY } from '../game/missions-econ.js';
+import { best, coin, deliveryMissions, isDone, MEDAL, missionId, region, REGIONS } from './worldinfo.js';
 
-/** Görev listesi: yarış, transfer, puan bölgesi, teslimat, altın simit. */
+/**
+ * Görevler: solda altı iş, sağda seçilenin resmi, bilgisi ve oraya götüren tek düğme, altta aynı işin ötekileri.
+ * Elli transfer elli satır değildir: altı bölgeye ayrılır, bölgenin haritasında dokunulan seçilir.
+ */
 export function createTasks(ctx) {
-  const list = h('div.tasks.scroll'), sum = h('p.tasksum'), D = () => ctx.world || {};
-  const start = (id, t = 'Başla') => {
-    const on = activeId(ctx) === id;
-    return ctx.btn('btn.yellow', on ? 'Sürüyor' : t, () => ctx.leave(() => { ctx.act('startMission', id); ctx.act('resume'); }), { disabled: on });
-  };
-  const show = p => ctx.btn('btn', 'Haritada', () => ctx.open('map', p));
-  const medals = (got, vals, fmt) => h('span.medals', null, [...MEDALS].reverse().map(m => {
-    const has = got && MEDALS.indexOf(got) <= MEDALS.indexOf(m);
-    return h('span.md.' + m + (has ? '.has' : ''), { title: MEDAL_NAME[m] }, icon('medal'), fmt(vals[m]));
-  }));
-  const task = (ic, name, desc, meta, buttons, done) => h('article.task' + (done ? '.done' : ''), null, h('span.tic', null, icon(done ? 'check' : ic)),
-    h('div.tbody', null, h('h3', null, name), desc && h('p', null, desc), h('div.meta', null, meta)), h('div.pair', null, buttons));
-  const empty = t => h('p.empty', null, t);
+  const W = () => ctx.world || {}, D = () => ctx.store.data, whole = v => clock(v).replace(/,0$/, ''), sel = {}; let kind = 'hat';
+  const go = (label, fn) => ctx.btn('btn.yellow', label, () => ctx.ride(fn), { 'data-focus': true }), start = id => ctx.act('startMission', id);
+  const line = t => t && h('p', null, t), left = (l, f) => l.filter(i => !f(i)).length;
+  /** Üç derece: alınanlar dolu, alınmayanlar boş halka. */
+  const steps = (medal, vals, fmt) => h('div.gderece', null, [3, 2, 1].map(m => h('span' + (medal >= m ? '.var' : ''), null, coin(m, medal >= m), fmt(vals[MEDAL[m]]))));
+  /** Sıradaki derecenin parası. */
+  const prize = (medal, pay) => (medal < 3 ? `${medal ? ['', 'Gümüş', 'Altın'][medal] : 'İlk seferde'} ${tl(pay(medal ? medal + 1 : 1))}` : 'Bütün dereceler tamam');
 
-  const TABS = {
-    race: ['Yarışlar', 'race', () => {
-      const L = D().races || []; text(sum, `${L.filter(r => raceMedal(r, best(ctx, r.id)) === 'gold').length} / ${L.length} altın madalya`);
-      return L.map(r => {
-        const b = best(ctx, r.id), m = raceMedal(r, b), p = raceStart(r);
-        return task('race', r.name, r.desc, [h('span', null, b != null ? 'En iyi ' + clock(b) : 'Henüz koşmadın'), medals(m, r.times, clock)],
-          [show({ id: r.id, x: p.x, z: p.z }), start(missionId(ctx, 'race', r.id))], m === 'gold');
-      });
-    }],
-    transfer: ['Transferler', 'transfer', () => {
-      const done = t => isDone(ctx, t.id), L = [...(D().transfers || [])].sort((a, b) => done(a) - done(b) || a.difficulty - b.difficulty);
-      const dots = n => h('span.diff', { 'aria-label': 'Zorluk ' + n }, [1, 2, 3, 4, 5].map(i => h('i' + (i <= n ? '.on' : ''))));
-      text(sum, `${L.filter(done).length} / ${L.length} yapıldı`);
-      return L.map(t => task('transfer', t.name, t.desc,
-        [dots(t.difficulty), h('span', null, done(t) ? 'Ödül alındı' : 'Ödül ' + tl(transferBase(t))),
-          t.minSpeed && h('span', null, `en az ${Math.round(t.minSpeed * 3.6)} km/sa`)],
-        [show({ id: t.id, x: t.from.x, z: t.from.z }), start(missionId(ctx, 'transfer', t.id), 'Hedef yap')], done(t)));
-    }],
-    score: ['Puan', 'star', () => {
-      const L = D().scoreZones || []; text(sum, `${L.filter(z => zoneMedal(z, zoneBest(ctx, z))).length} / ${L.length} bölgede madalya`);
-      return L.map(z => {
-        const b = zoneBest(ctx, z), m = zoneMedal(z, b);
-        return task('star', z.name, z.desc, [h('span', null, b != null ? 'En iyi ' + num(b) : 'Henüz denemedin'), medals(m, z.target, num)],
-          [show({ id: z.id, x: z.x, z: z.z }), start(missionId(ctx, 'zone', z.id))], m === 'gold');
-      });
-    }],
-    delivery: ['Teslimat', 'box', () => {
-      text(sum, `${num(ctx.store.data.stats.deliveries)} teslimat, ${num(ctx.store.data.stats.simitSold)} simit`);
-      return deliveryMissions(ctx).map(m => {
-        const b = best(ctx, m.id), note = b != null ? 'En iyi kazanç ' + tl(b) : 'Bahşiş hıza ve temiz sürüşe göre';
-        return task('box', m.name, m.desc, [h('span', null, note)], [show({ id: m.id, x: m.x, z: m.z }), start(m.id)]);
-      });
-    }],
-    simit: ['Altın simit', 'simit', () => {
-      const n = ctx.store.data.found.length, T = (D().simit || []).length; text(sum, `${n} / ${T} bulundu`);
-      const row = Array.from({ length: T }, (_, i) => h('span' + (ctx.store.data.found.includes(i) ? '.has' : ''), null, icon('simit')));
-      return [h('div.simits', { role: 'img', 'aria-label': `${T} simitten ${n} tanesi bulundu` }, row),
-        empty(n < T ? 'Çatılara, teraslara, merdiven altlarına bak.' : 'Hepsini buldun. Helal olsun.')];
-    }],
-    goals: ['Hedefler', 'medal', () => {
-      const L = ctx.missions?.milestones?.() || []; text(sum, `${L.filter(m => m.done).length} / ${L.length} tamam`);
-      const bar = k => h('span.bar', { role: 'img', 'aria-label': `Yüzde ${Math.round(k * 100)}` }, h('i', { style: `width:${k * 100}%` }));
-      return [...[...L].sort((a, b) => a.done - b.done || b.k - a.k).map(m =>
-        task('medal', m.name, m.desc, [h('span', null, m.done ? 'Ödül alındı' : 'Ödül ' + tl(m.reward)), !m.done && bar(m.k)], [], m.done)),
-        h('dl.stats', null, statRows(ctx.store.data).map(r => h('div', null, h('dt', null, r.label), h('dd', null, r.value))))];
-    }],
+  const lines = {
+    name: 'Hatlar', items: () => (ctx.missions?.lines || []).map(l => ({ id: l.id, name: l.name, pic: l.id, medal: l.item.medal, l })), first: () => ctx.missions?.nextLine?.()?.id,
+    facts({ l, medal }) {
+      const b = best(ctx, l.id), n = ctx.missions?.rides?.(l.id) || 0, S = l.item.src;
+      return [h('div', { svg: profile(l.id, 280, 46) }), line(`${l.drop} m iniş, ${num(lineLength(l.id))} m yol`), steps(medal, S.times, whole), line(b == null ? prize(0, () => linePay(0, 0, 0).money) : `En iyin ${clock(b)}`), b != null && medal < 3 && line(prize(Math.max(1, medal), m => linePay(m, medal, n, S.times.gold).bonus)), go('Yukarı çık', () => ctx.act('lift', l.id))];
+    },
   };
-  const keys = Object.keys(TABS); let tab = 'race';
-  const tabs = keys.map(k => ctx.btn('tab', [icon(TABS[k][1]), h('span', null, TABS[k][0])], () => show2(k), { role: 'tab' }));
-  function show2(k) {
-    tab = k; tabs.forEach((b, i) => b.setAttribute('aria-selected', keys[i] === k));
-    tabs[keys.indexOf(k)].scrollIntoView({ block: 'nearest', inline: 'center' }); const L = TABS[k][2]();
-    list.replaceChildren(...(L.length ? L : [empty('Burada henüz bir şey yok.')])); list.scrollTop = 0;
+  const zones = {
+    name: 'Meydanlar', items: () => (W().scoreZones || []).map(z => { const id = missionId(ctx, 'zone', z.id), m = (ctx.missions?.list || []).find(q => q.id === id); return { id, name: z.name, pic: 'm_' + z.id, medal: m?.medal || 0, z }; }),
+    facts({ id, z, medal }) { const b = best(ctx, id); return [line('60 saniyede en çok puan'), steps(medal, z.target, num), line(b == null ? '' : `En iyin ${num(b)}`), line(prize(medal, m => ZONE_PAY.money[m])), go('Git', () => start(id))]; },
+  };
+  const transfers = {
+    name: 'Transferler', regions: true, all: () => W().transfers || [], done: t => isDone(ctx, t.id), at: t => t.from,
+    facts(t) { const ok = isDone(ctx, t.id); return [line(t.desc), t.minSpeed && line(`En az ${Math.round(t.minSpeed * 3.6)} km/sa`), line(ok ? 'Yaptın' : `İlk seferde ${tl(transferBase(t))}`), go('Git', () => ctx.act('gotoTransfer', missionId(ctx, 'transfer', t.id)))]; },
+  };
+  const golden = { name: 'Altın simit', all: () => W().simit || [], done: (_, i) => D().found.includes(i), at: s => s };
+  const KINDS = { hat: lines, meydan: zones, transfer: transfers, teslimat: { name: 'Simit teslimatı' }, altin: golden, hedef: { name: 'Hedefler' } };
+  const goals = () => ctx.missions?.milestones?.() || [], part = (n, all) => `${n}/${all}`;
+  /** Adın yanındaki sayı. */
+  const count = k => {
+    const K = KINDS[k]; if (K.items) { const l = K.items(); return part(l.filter(i => i.medal).length, l.length); }
+    if (K.all) { const l = K.all(); return part(l.filter(K.done).length, l.length); } if (k === 'hedef') return part(goals().filter(g => g.done).length, goals().length); return num(D().stats.deliveries || 0);
+  };
+
+  const names = h('nav.gsol', { role: 'tablist' }), pic = h('div.gresim'), title = h('h3'), facts = h('div.gbilgi'), strip = h('div.gserit'), one = h('div.gbir', null, pic, h('div.gyan', null, title, facts), strip), list = h('div.gliste.scroll'), piece = createPiece();
+  const tabs = Object.keys(KINDS).map(k => { const b = ctx.btn('gad', [h('b', null, KINDS[k].name), h('span')], () => show(k), { role: 'tab' }); b._k = k; return b; }); names.append(...tabs);
+  piece.el.addEventListener('click', e => { const m = piece.pick(e); if (m && kind === 'transfer') { sel.transfer = m.t.id; ctx.sfx('click'); paint(); } });
+
+  function paint() {
+    const K = KINDS[kind]; for (const b of tabs) { b.setAttribute('aria-selected', b._k === kind); text(b.lastChild, count(b._k)); }
+    one.hidden = kind === 'hedef'; list.hidden = !one.hidden; strip.replaceChildren(); let map = null;
+    if (kind === 'hedef') return paintGoals();
+    if (K.items) {
+      const l = K.items().sort((a, b) => (a.medal === 3) - (b.medal === 3)), it = l.find(i => i.id === sel[kind]) || l.find(i => i.id === K.first?.()) || l[0]; if (!it) return;
+      text(title, it.name); pic.replaceChildren(photo(it.pic)); facts.replaceChildren(...K.facts(it).filter(Boolean));
+      strip.append(...l.map(i => ctx.btn('gkare', [photo(i.pic), i.medal ? coin(i.medal, true) : null], () => { sel[kind] = i.id; paint(); }, { 'aria-label': i.name, 'aria-pressed': i === it })));
+    } else if (kind === 'transfer') {
+      const all = K.all(), t = all.find(q => q.id === sel.transfer) || [...all].sort((a, b) => K.done(a) - K.done(b) || a.difficulty - b.difficulty)[0]; if (!t) return; const R = region(t.from), here = all.filter(q => region(q.from) === R), xs = here.map(q => q.from.x), zs = here.map(q => q.from.z);
+      text(title, t.name); pic.replaceChildren(piece.el); facts.replaceChildren(...K.facts(t).filter(Boolean)); map = { box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], marks: here.map(q => ({ x: q.from.x, z: q.from.z, kind: 'gecis', done: K.done(q), on: q === t, t: q })) };
+      paintRegions(all, K, R, r => { const l = all.filter(q => region(q.from) === r); sel.transfer = (l.filter(q => !K.done(q)).sort((a, b) => a.difficulty - b.difficulty)[0] || l[0]).id; paint(); });
+    } else if (kind === 'altin') {
+      const all = K.all(), n = left(all, q => K.done(q, all.indexOf(q))); text(title, n ? `${n} simit kaldı` : 'Hepsi sende'); pic.replaceChildren(photo('simit'));
+      facts.replaceChildren(line(n ? 'Çatılara, teraslara, merdiven altlarına bak.' : `${all.length} simidin hepsini buldun.`)); paintRegions(all, K, null);
+    } else {
+      const m = deliveryMissions(ctx)[0], b = m && best(ctx, m.id), doors = W().deliveries || []; if (!m) return; text(title, m.name); pic.replaceChildren(piece.el);
+      facts.replaceChildren(...[line(m.desc), line(b != null ? `En iyi kazancın ${tl(b)}` : 'Hızlı ve temiz gidene bahşiş var'), go('Git', () => start(m.id))].filter(Boolean));
+      map = { box: [-115, -70, 80, 150], marks: [...doors.map(d => ({ x: d.x, z: d.z, kind: 'gecis' })), { x: m.x, z: m.z, kind: 'simit', on: true }] };
+    }
+    if (map) piece.draw(map);
   }
-  const el = ctx.frame('missions', 'Görevler', 'list', h('div.fill', null, h('div.tabs.scroll', { role: 'tablist' }, tabs), sum, list));
-  return { el, open(k) { show2(TABS[k] ? k : tab); } };
+  /** Altı bölge: ad ve sayı. pick verilirse düğmedir. */
+  function paintRegions(all, K, on, pick) {
+    for (const [id, name] of REGIONS) {
+      const l = all.map((q, i) => [q, i]).filter(([q]) => region(K.at(q)) === id); if (!l.length) continue; const body = [h('b', null, name), h('span', null, part(l.filter(([q, i]) => K.done(q, i)).length, l.length))];
+      strip.append(pick ? ctx.btn('gbolge', body, () => pick(id), { 'aria-pressed': id === on }) : h('div.gbolge', null, body));
+    }
+  }
+  function paintGoals() {
+    const l = goals().sort((a, b) => a.done - b.done || b.k - a.k);
+    list.replaceChildren(h('ul.ghedef', null, l.map(g => h('li' + (g.done ? '.bitti' : ''), null, h('b', null, g.desc.replace(/\.$/, '')), g.done ? h('em', null, 'Tamam') : h('i', { style: `--k:${g.k.toFixed(3)}` }), !g.done && h('strong', null, tl(g.reward))))),
+      h('dl.gdefter', null, statRows(D()).map(r => h('div', null, h('dt', null, r.label), h('dd', null, r.value))))); list.scrollTop = 0;
+  }
+  function show(k) { kind = k; paint(); }
+  return { el: ctx.page('gorev', 'Görevler', h('div.ggovde', null, names, one, list)), open(k) { show(KINDS[k] ? k : kind); }, resize: paint };
 }

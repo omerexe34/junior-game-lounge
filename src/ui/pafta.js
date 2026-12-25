@@ -67,6 +67,26 @@ export function drawMap(g, v, dpr = 1, { lines: L = [], on } = {}) {
   g.globalAlpha = 1; g.strokeStyle = C.cerceve; g.lineWidth = 4 * px; g.strokeRect(X0, Z0, X1 - X0, Z1 - Z0); g.restore(); // yarısı kırpılır: 2 piksel
 }
 
+const INK = '#14202b', TAU = Math.PI * 2;
+/** Harita işareti, merkez (x, y), css pikseli. kind: gecis (transfer) | meydan | durak | simit | kapi | bayrak. on: seçili (büyük), done: yapılmış (içi boş). */
+export function mark(g, kind, x, y, { on, done } = {}) {
+  const r = on ? 9 : 6; g.lineWidth = 2; g.lineJoin = 'round'; g.strokeStyle = INK; g.fillStyle = done ? '#fbf7ee' : '#ffc629'; g.beginPath();
+  if (kind === 'durak' || kind === 'kapi') { // Türkiye'de durak levhası: mavi zemin, beyaz D
+    const q = r + 2; g.fillStyle = '#1747a6'; g.fillRect(x - q, y - q, q * 2, q * 2); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.strokeRect(x - q + 1.75, y - q + 1.75, q * 2 - 3.5, q * 2 - 3.5);
+    if (kind === 'durak') { g.fillStyle = '#fff'; g.font = `700 ${r + 5}px Rowdies, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('D', x, y + 1); } return;
+  }
+  if (kind === 'meydan') { for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - TAU / 4, q = (r + 3) * (i & 1 ? 0.45 : 1); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); }
+  else if (kind === 'simit') { g.lineWidth = r; g.arc(x, y, r, 0, TAU); g.stroke(); g.lineWidth = r - 3; g.strokeStyle = done ? '#e0a020' : '#fbf7ee'; g.stroke(); return; }
+  else if (kind === 'bayrak') { g.moveTo(x, y); g.lineTo(x, y - r * 2.4); g.stroke(); g.beginPath(); g.moveTo(x, y - r * 2.4); g.lineTo(x + r * 1.7, y - r * 1.7); g.lineTo(x, y - r); g.closePath(); }
+  else g.arc(x, y, r, 0, TAU);
+  g.fill(); g.stroke();
+}
+/** Oyuncu oku; a: tuvalde saat yönünde açı, 0 yukarı. */
+export function drawPlayer(g, x, y, s, a) {
+  g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.72, s * 0.78); g.lineTo(0, s * 0.36); g.lineTo(-s * 0.72, s * 0.78); g.closePath();
+  g.lineJoin = 'round'; g.lineWidth = s * 0.5; g.strokeStyle = INK; g.stroke(); g.fillStyle = '#ffc629'; g.fill(); g.restore();
+}
+
 const HIGH = 110; // m: en uzun inişin yüksekliği; kesitlerin boyu buna göre kısalır
 /** Hattın yükseklik kesiti (svg yazısı): ince çizgi arazi, kalın kiremit parçalar merdiven. w x h: çizim alanı. */
 export function profile(id, w = 240, h = 48) {
