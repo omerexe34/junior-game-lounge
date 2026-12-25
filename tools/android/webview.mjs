@@ -38,7 +38,7 @@ function mock({ backup, insets, old, noWebgl, chrome88, music = false }) {
   const calls = [], log = (name, ...a) => { calls.push([name, ...a]); };
   const read = () => JSON.parse(sessionStorage.getItem('kabuk') || 'null') || backup || ['', '0'];
   const JFNative = {
-    buzz: ms => log('buzz', ms), exit: () => log('exit'), version: () => '9.8.7', insets: () => insets || '0,0,0,0',
+    buzz: ms => log('buzz', ms), pattern: (parts, power) => log('pattern', parts, power), exit: () => log('exit'), version: () => '9.8.7', insets: () => insets || '0,0,0,0',
     ready: () => log('ready'), playing: on => log('playing', on), fps: mode => log('fps', mode),
     otherMusic: () => window.shell.music, updateWebView: () => log('updateWebView'),
     load: () => read()[0], saved: () => read()[1],

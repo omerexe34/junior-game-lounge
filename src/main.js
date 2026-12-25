@@ -106,7 +106,7 @@ async function boot() {
     curtain(1, 0); if (manualStep) return go(); veiled = true; requestAnimationFrame(() => setTimeout(go));
   }
 
-  let showroom = null, playing = false, hitstop = 0, zone = '', nearZone = '', zoneT = 0, ringT = 0, stuckTip = 0; const view = { camera, player: P, time: 0, hour: 17, fallen: crashView.pos };
+  let showroom = null, playing = false, hitstop = 0, zone = '', nearZone = '', zoneT = 0, ringT = 0; const view = { camera, player: P, time: 0, hour: 17, fallen: crashView.pos };
   const teleport = (x, y, z, yaw, then) => cut(() => { endCrash(); ph.clearSafe(); ph.place(x, y, z, yaw); bus.emit('respawn', { travel: true }); then?.(); });
   function endTry(silent) { if (!trial) return; const b = byId[trial.id]; trial = null; if (!demo) dressSoon(); if (!silent) bus.emit('toast', { text: 'Deneme bitti', sub: b.name + ' dükkânda seni bekliyor', kind: 'info' }); }
   const actions = {
@@ -140,7 +140,7 @@ async function boot() {
     if (a === 'dismount') { if (!ph.dismount() && P.mode === 'ride') bus.emit('toast', { text: 'İnmek için yavaşla', kind: 'info' }); return; }
     if (a === 'interact') { const p = missions.prompt(P); if (p) p.run(); }
   }
-  bus.on('crash', d => { hitstop = REDUCED ? 0 : 0.05; cam.kick(0.9); avatar.startCrash(ph.matrix); fx.burst(P.pos, P.mat, 0.8, P); bus.emit('toast', { text: d.reason, sub: TOUCH ? 'Zıpla ile hemen kalk' : 'Boşluk ile hemen kalk', kind: 'bad' }); store.data.stats.crashes = (store.data.stats.crashes || 0) + 1; });
+  bus.on('crash', () => { hitstop = REDUCED ? 0 : 0.05; cam.kick(0.9); avatar.startCrash(ph.matrix); fx.burst(P.pos, P.mat, 0.8, P); store.data.stats.crashes = (store.data.stats.crashes || 0) + 1; });
   bus.on('land', d => { if (d.quality !== 'crash' && d.airTime > 0.2) { const k = sat(d.impact / 11); if (k > 0.12) fx.burst(P.pos, P.mat, k * 0.8, P); cam.kick(k * 0.6); } });
   bus.on('stairs', d => { if (d.phase === 'floor') { cam.kick(0.22 + d.v * 0.05); fx.burst(P.pos, P.mat, sat(d.v / 12), P); } });
   bus.on('splash', d => { fx.splash(d.pos); endCrash(); bus.emit('toast', { text: 'Denize uçtun', kind: 'bad' }); }); bus.on('respawn', () => { endCrash(); if (!veiled) cam.snap(P); }); bus.on('jump', d => { if (d.k > 0.3) fx.burst(P.pos, P.mat, 0.12 * d.k, P); });
@@ -190,7 +190,6 @@ async function boot() {
       if (!veiled && !manualStep) flow.add(pacer.raw); assist.update(dt); ph.step(dt, assist.filter(inp, dt), cam.yaw); tricks.update(dt); kutu.lap(0); missions.update(dt, P); if (P.mode === 'ride') store.data.stats.dist = (store.data.stats.dist || 0) + Math.sqrt(P.vel.x * P.vel.x + P.vel.z * P.vel.z) * dt;
       if (P.mode === 'crash' && assist.recover(inp, avatar.settled)) actions.respawn();
       if (trial && (trial.left -= dt) <= 0) endTry(); guide.update(dt, marker); kutu.lap(1);
-      stuckTip -= dt; if (P.stuck && P.mode === 'ride' && stuckTip <= 0) { stuckTip = 14; bus.emit('toast', { text: 'Sıkıştın mı?', sub: TOUCH ? 'Fren düğmesine basılı tut, geri geri çık' : input.lastDevice === 'pad' ? 'Freni basılı tut, geri geri çık' : 'S ile geri geri çık ya da R ile son sağlam yere dön', kind: 'info' }); }
       pose(dt); fx.update(dt, P, 1 - 0.75 * (world.env.nightFactor || 0));
       cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); rider.group.visible = !(cam.mode === 3 && P.mode === 'ride') && !cam.near; kutu.lap(2);
     }

@@ -8,8 +8,10 @@ import { padOptions } from './touch.js';
 import { SWIPES } from './fingers.js';
 import { TRICKS } from '../game/tricks.js';
 
+/** Zıplama basınca mı (kolay), yoksa kurup bırakınca mı? physics.js rules.pop ile aynı karar. */
+const winds = s => s.controls === 'klasik' || s.assist !== 'kolay';
 const KEYS = [
-  ['Yerde', [['W ↑', 'Pedal'], ['S ↓', 'Fren'], ['A D ← →', 'Yön'], ['Boşluk', 'Basılı tut, bırak: zıpla'], ['Shift', 'Çömel, pompala'],
+  ['Yerde', [['W ↑', 'Pedal'], ['S ↓', 'Fren'], ['A D ← →', 'Yön'], ['Boşluk', s => (winds(s) ? 'Basılı tut, bırak: zıpla' : 'Zıpla; havada tut: hareket')], ['Shift', 'Çömel, pompala'],
     ['Q', 'Ön tekeri kaldır'], ['F', 'Bisikletten in, bin'], ['E', 'Gir, al, konuş']]],
   ['Havada', [['W S', 'Öne, arkaya takla'], ['A D', 'Spin'], ['J', 'Tailwhip'], ['K', 'Barspin'], ['L', 'Superman'], ['U', 'Ellersiz'], ['I', 'Can-can'],
     ['O', 'Tabletop'], ['P', 'X-up'], ['N', 'Ayaksız']]],
@@ -25,14 +27,23 @@ const ASSIST = [
   ['pro', 'Pro', 'Yardım yok. Her hata düşürür.'],
 ];
 const CONTROLS = [
-  ['basit', 'Basit', 'Bisiklet kendi pedallar. Sen dön, zıpla, fren yap.'],
-  ['klasik', 'Klasik', 'Pedal da sende. Havada dört hareket düğmesi.'],
+  ['basit', 'Basit', 'Bisiklet kendi pedallar. Bir parmak döndürür, öbürü zıplatır.'],
+  ['klasik', 'Klasik', 'Pedal da sende. Her işin ayrı düğmesi var.'],
 ];
 const CAMS = [[0, 'Takip'], [1, 'Yakın'], [2, 'Geniş'], [3, 'Kask']], ON = [[true, 'Açık'], [false, 'Kapalı']];
 const QUALITY = [['auto', 'Otomatik'], ['low', 'Düşük'], ['mid', 'Orta'], ['high', 'Yüksek']],
   FPS = [['auto', 'Otomatik'], ['30', '30'], ['60', '60'], ['max', 'En yüksek']];
 const LEVEL = { low: 'düşük', mid: 'orta', high: 'yüksek' };
 const pct = v => (v ? '%' + Math.round(v * 100) : 'Kapalı'), hour = v => `${Math.floor(v)}:${v % 1 ? '30' : '00'}`;
+
+/** Önizlemede gösterilen işler: [ad, yazı, kip, basılı düğmeler, parmak]. L: padLayout sonucu. half: anlatılan yarı ('yon' çubuğunki, 'is' öbürü). */
+function demos(s, L) {
+  const tus = s.steerBy === 'tus', at = { stick: !tus, bx: L.stick.x, by: L.stick.y, kx: 0, ky: 0 }, j = L.sets.air.find(p => p.id === 'jump'), hop = 'basılı tut, bırak';
+  const turn = ['Dön', tus ? 'Oka bas, o yana döner.' : (s.hand === 'sol' ? 'Sağ' : 'Sol') + ' yarıya dokun, parmağını yana kaydır.', 'ride', tus ? ['right'] : [], { ...at, kx: L.reach * 0.6, half: tus ? '' : 'yon' }];
+  if (s.controls === 'klasik') return [turn, ['Yerde', `Pedal, fren ve zıpla ayrı. Zıpla: ${hop}.`, 'ride', ['pedal'], {}], ['Havada', 'Hareket düğmesine bas, inmeden bırak.', 'air', ['superman'], {}]];
+  return [turn, ['Fren', tus ? 'İki oka birden bas.' : 'Aynı parmağı aşağı çek.', 'ride', tus ? ['left', 'right'] : [], { ...at, ky: L.reach * 0.75, slow: true, half: tus ? '' : 'yon' }],
+    ['Zıpla', winds(s) ? `Öbür yarının her yeri: ${hop}.` : 'Öbür yarının her yeri: dokun, hemen zıplar.', 'ride', ['jump'], { half: 'is' }], ['Hareket', 'Havada basılı tut ya da bir yöne kaydır.', 'air', ['jump'], { half: 'is', ways: true, wx: j.x, wy: j.y, swipe: 'up' }]];
+}
 
 /** Ayarlar: Sürüş, Kontroller (canlı önizlemeli), Görüntü, Ses, Kayıt. Her seçim anında uygulanır ve saklanır. */
 export function createSettings(ctx) {
@@ -50,33 +61,32 @@ export function createSettings(ctx) {
   /** Seçenek takımı: seçili olan basılı görünür. */
   function group(k, label, list, sel, face, after) {
     const bs = list.map(o => ctx.btn(sel, face(o), () => { set(k, o[0]); paint(); after?.(); })),
-      paint = () => bs.forEach((b, i) => b.setAttribute('aria-pressed', all()[k] === list[i][0]));
+      paint = () => bs.forEach((b, i) => b.setAttribute('aria-pressed', (all()[k] ?? list[0][0]) === list[i][0])); // hiç seçilmemişse ilki geçerlidir
     sync.push(paint); return { role: h('div.' + sel + 's', { role: 'group', 'aria-label': label }, bs) };
   }
   const choice = (k, label, list, note, after) => line(label, group(k, label, list, 'seg', o => o[1], after).role, note);
   const picks = (k, label, list, after) => h('div.set.wide', null, h('div.lab', null, h('span', null, label)),
     group(k, label, list, 'pick', o => [h('b', null, o[1]), h('span', null, o[2])], after).role);
 
-  // --- Kontroller: üstte gerçek düzenin küçüğü ---
+  // --- Kontroller: üstte gerçek düzenin küçüğü, her işi sırayla gösterir ---
   const pads = createPads(), rider = h('span.prider', { svg: `<svg viewBox="-2 -4 90 78" aria-hidden="true">${RIDER}</svg>` });
-  const scene = h('div.pscreen', null, rider, pads.el), phone = h('div.phone', { 'aria-hidden': 'true' }, scene);
-  const when = h('b'), legend = h('span'), preview = h('div.preview', null, phone, h('p', null, when, legend)); let airView = false, timer = 0;
+  const half = h('i.phalf'), scene = h('div.pscreen', null, half, rider, pads.el), phone = h('div.phone', { 'aria-hidden': 'true' }, scene);
+  const when = h('b'), legend = h('span'), preview = h('div.preview', null, phone, h('p', null, when, legend)); let L = null, turn = 0, timer = 0;
   function drawPads() {
     const box = phone.clientWidth; if (!box) return;
     const s = all(), w = Math.max(innerWidth, innerHeight), hgt = Math.min(innerWidth, innerHeight), k = box / w;
     phone.style.height = Math.round(hgt * k) + 'px'; scene.style.cssText = `width:${w}px;height:${hgt}px;transform:scale(${k})`;
     scene.style.setProperty('--pa', s.padAlpha);
-    pads.place(padLayout({ w, h: hgt, ...padOptions(s) })); view(airView);
+    L = padLayout({ w, h: hgt, ...padOptions(s) }); pads.place(L); view(turn);
   }
-  function view(air) {
-    airView = air; pads.show(air ? 'air' : 'ride'); const basic = all().controls !== 'klasik';
-    text(when, air ? 'Havada' : 'Yerde');
-    text(legend, !air ? (basic ? 'Zıpla: basılı tut, bırak.' : 'Pedala basılı tut, zıplarken parmağını kaydır.')
-      : basic ? 'Basılı tut ya da bir yöne kaydır.' : 'Düğmeye bas, inmeden bırak.');
+  function view(i) {
+    if (!L) return; const D = demos(all(), L), [name, say, mode, on, finger] = D[turn = i % D.length]; pads.show(mode); text(when, name); text(legend, say);
+    half.hidden = !finger.half; half.style.left = (finger.half === 'yon') === L.right ? '0' : '50%';
+    pads.paint({ view: { stick: false, slow: false, ways: false, swipe: null, ...finger }, set: L.sets[mode], arrows: L.arrows, held: id => on.includes(id) });
   }
   const moves = h('dl.moves', null, Object.entries(SWIPES).map(([d, id]) =>
     h('div', null, h('dt', null, { up: 'Yukarı', left: 'Sola', right: 'Sağa', down: 'Aşağı' }[d]), h('dd', null, icon(id), TRICKS[id].name))));
-  const movesBox = h('div.set.wide', null, h('div.lab', null, h('span', null, 'Hareket düğmesinde kaydırma')), moves);
+  const movesBox = h('div.set.wide', null, h('div.lab', null, h('span', null, 'Havada kaydırınca')), moves);
   const tips = ctx.btn('btn', 'İpuçlarını yeniden göster', () => {
     ctx.hints?.reset(); ctx.toast({ text: 'İpuçları açıldı', sub: 'Sürerken göreceksin', kind: 'good' });
   });
@@ -89,8 +99,9 @@ export function createSettings(ctx) {
     choice('buzz', 'Titreşim', ON, null, () => ctx.buzz(25)),
     movesBox, h('div.set', null, h('div.lab', null, h('span', null, 'İpuçları')), tips)));
   ctx.bus.on('setting', ({ key }) => { if (!el.hidden && !panes.ctl.hidden && (key === 'padScale' || key === 'padAlpha')) drawPads(); });
+  function keyText(v) { const dd = h('dd', null, typeof v === 'string' ? v : ''); if (typeof v !== 'string') sync.push(() => text(dd, v(all()))); return dd; }
   const keyPane = h('div.keys', null, KEYS.map(([t, list]) => h('div', null, h('h3', null, t),
-    h('dl', null, list.map(([k, v]) => h('div', null, h('dt', null, k.split(' ').map(x => h('kbd', null, x))), h('dd', null, v)))))));
+    h('dl', null, list.map(([k, v]) => h('div', null, h('dt', null, k.split(' ').map(x => h('kbd', null, x))), keyText(v)))))));
 
   // --- Görüntü: kalite ancak yeniden başlayınca bütünüyle değişir ---
   const boot = all().quality, restart = h('div.restart', { hidden: true },
@@ -153,7 +164,7 @@ export function createSettings(ctx) {
   const version = h('span');
 
   const panes = {
-    ride: h('div.pane.scroll', null, picks('assist', 'Yardım', ASSIST), choice('cam', 'Kamera', CAMS),
+    ride: h('div.pane.scroll', null, picks('assist', 'Yardım', ASSIST), choice('cam', 'Kamera', CAMS), choice('kmh', 'Hız göstergesi', [[false, 'Kapalı'], [true, 'Açık']]),
       slider('sens', 'Bakış hızı', [0.2, 3, 0.1], v => v.toFixed(1).replace('.', ',') + '×'),
       choice('invert', 'Dikey bakış', [[false, 'Düz'], [true, 'Ters']])),
     ctl: h('div.pane.bare'),
@@ -169,7 +180,7 @@ export function createSettings(ctx) {
       panes[k].hidden = k !== id; tabs[i].setAttribute('aria-selected', k === id);
       if (k === id) tabs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
-    clearInterval(timer); if (id !== 'ctl' || !ctx.touch) return; drawPads(); view(false); timer = setInterval(() => view(!airView), 2600);
+    clearInterval(timer); if (id !== 'ctl' || !ctx.touch) return; turn = 0; drawPads(); timer = setInterval(() => view(turn + 1), 2200);
   }
   const el = ctx.frame('settings', 'Ayarlar', 'gear', h('div.fill', null, h('div.tabs.scroll', { role: 'tablist' }, tabs), Object.values(panes)));
   return {

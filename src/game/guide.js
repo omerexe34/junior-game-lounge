@@ -86,7 +86,7 @@ export function createGuide({ scene = null, player: P, ground, world, missions, 
   /** Ölçüm bitti: kestirme (CUT) ya da köşe yontma (BEND, EXIT) için sonucu işler. */
   function measured(ok) {
     if (test === CUT) { if (ok && W.ab < net.cost(node) + legs(node) - net.cost(cand) + 1) { node = cand; if (straight()) return; } arrive(); }
-    else if (!ok) { if (++bend < BENDS.length) shave(); else arrive(true); }
+    else if (!ok || W.low) { if (++bend < BENDS.length) shave(); else arrive(true); } // köşe, korkuluğun üstünden kesilmez
     else if (test === BEND) { const e = net.nodes[net.hop(node)]; test = EXIT; net.aim(kx, ky, kz, e.x, e.y, e.z); }
     else { push(kx, ky, kz); node = net.hop(node); fresh = true; }
   }

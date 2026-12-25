@@ -8,7 +8,7 @@ import { linesOf } from './assist-lines.js';
  * Arama hedeften geriye doğrudur (yönlü Dijkstra): sonuç bütün düğümler için geçerlidir, oyuncu yoldan çıksa da yeniden aranmaz.
  */
 const GAP = 12, REACH = 30, WILD = 16, SUMMIT_Z = -480, FOREST_Z = -135, NEIGHBOURS = 7;
-const HALF = 0.45, UP = 0.55, DOWN = 1.3, BODY = 0.6, FOOT = 0.6, HEAD = 1.4, WATER = 0.3; // UP: bu kadar basamağa zıplanır
+const HALF = 0.45, UP = 0.55, DOWN = 1.3, BODY = 0.6, FOOT = 0.6, HEAD = 1.4, WATER = 0.3, LOW = 0.32; // UP: bu kadar basamağa zıplanır; LOW ile FOOT arasındaki alçak duvarın üstünden de zıplanır
 const BEHIND = 8; // m: geri dönmek, öndeki yola göre bu kadar (iki katı) uzun sayılır
 const OPEN = { x0: -200, x1: 128, z0: -128, z1: 196, step: 15, clear: 12 };
 // Zemin çarpanı: yol ve patika varken çimenden götürmez
@@ -96,9 +96,9 @@ export function createNet({ ground, world }) {
   }
 
   /* ---- Düz geçiş ölçümü ---- */
-  const W = { on: false, i: 0, n: 0, x: 0, y: 0, z: 0, dx: 0, dz: 0, ab: 0, ba: 0, y1: 0 };
+  const W = { on: false, i: 0, n: 0, x: 0, y: 0, z: 0, dx: 0, dz: 0, ab: 0, ba: 0, y1: 0, low: 0 }; // low: üstünden zıplanan alçak duvar sayısı; çapraz gelen aşamaz, köşe oradan kesilmez
   function aim(x, y, z, x1, y1, z1) {
-    const d = Math.hypot(x1 - x, z1 - z); W.n = Math.max(1, Math.ceil(d / HALF)); W.i = 0; W.x = x; W.z = z; W.dx = (x1 - x) / W.n; W.dz = (z1 - z) / W.n; W.y = y; W.y1 = y1; W.ab = W.ba = 0; W.on = true;
+    const d = Math.hypot(x1 - x, z1 - z); W.n = Math.max(1, Math.ceil(d / HALF)); W.i = 0; W.x = x; W.z = z; W.dx = (x1 - x) / W.n; W.dz = (z1 - z) / W.n; W.y = y; W.y1 = y1; W.ab = W.ba = W.low = 0; W.on = true;
   }
   /** En çok `left` örnek ilerletir, kalan hakkı döner. Bitince W.on kapanır; W.ab ve W.ba iki yönün bedelidir (FAR: geçilmez). */
   function probe(left) {
@@ -109,7 +109,7 @@ export function createNet({ ground, world }) {
       const d = y - W.y, k = st * (MAT[h.mat] || 1); W.y = y;
       const up = h.solid?.kind === 2 ? STAIR_UP : Math.abs(d) > 0.3 ? CLIMB * 3 : CLIMB; W.ab += k + Math.max(0, d) * up; W.ba += k + Math.max(0, -d) * up; if (y < WATER) W.ab = W.ba = FAR;
       if (d > UP) { W.ab = FAR; if (d > DOWN) W.ba = FAR; } else if (d < -UP) { W.ba = FAR; if (d < -DOWN) W.ab = FAR; }
-      if (!(W.i & 1) || W.i === W.n) { ground.collide(W.x, W.z, W.i > W.n - 2 ? 0.3 : BODY, y + FOOT, y + HEAD, c); if (c.hit) W.ab = W.ba = FAR; }
+      if (!(W.i & 1) || W.i === W.n) { ground.collide(W.x, W.z, W.i > W.n - 2 ? 0.3 : BODY, y + FOOT, y + HEAD, c); if (c.hit) W.ab = W.ba = FAR; else { ground.collide(W.x, W.z, 0.3, y + LOW, y + FOOT, c); if (c.hit) W.low++; } }
     }
     if (W.i >= W.n || W.ab >= FAR && W.ba >= FAR) { if (Math.abs(W.y - W.y1) > 1.2) W.ab = W.ba = FAR; W.on = false; } return left;
   }
