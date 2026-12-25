@@ -26,11 +26,12 @@ vec3 nightAt( highp vec3 p, vec3 n ) {
  *  - map: doku var (vMapUv), tint: dokunun payını veren ifade (0 dokusuz .. 1), alpha: kesme eşiği, grain: dokunun metre başına nokta sayısı (sayı ya da ifade), fade: vFade ile saydamlaşır
  *  - soft: ekran çok örnekli (alphaToCoverage), değilse kenar keskindir
  *  - leaf: ışık içinden geçer, lift: normal yukarı kalkar, normal: dünya normalini veren ifade, far: gölge köşede okunur (uzak afiş)
+ *  - clear: saydam çizilir (yer boyası), değeri dokunun alfasını çarpan köşe ifadesi
  *  - base: köşe rengi (verilmezse vColor), gloss: 0..1 parlaklık ifadesi, metal: metal payı, glow: eklenen ışıma (doğrusal), lamp: gece ışığını veren ifade, vary: yer yer ton değişimi, back: içi görünen yüz koyudur
  */
 export function leanProp(s, o) {
   Object.assign(s.uniforms, { uPk: { value: PK }, uSunT: { value: SUN_TEX } }); if (o.gloss) s.uniforms.uEnv = { value: skyMap().texture };
-  const cut = !!o.alpha, lamp = o.lamp || 'nightAt( vJfW, N )', part = o.map && (o.tint || '1.'), pass = [`${o.far ? '' : 'varying vec3 vHi; '}varying vec3 vLo;`, o.map ? `varying vec3 vMist;` : '', cut ? 'varying vec3 vCut;' : '', o.tint ? 'varying float vPart;' : '', o.gloss ? 'varying vec4 vRe; flat varying vec3 vGl;' : ''].join(' ');
+  const cut = !!o.alpha, lamp = o.lamp || 'nightAt( vJfW, N )', part = o.map && (o.tint || '1.'), pass = [`${o.far ? '' : 'varying vec3 vHi; '}varying vec3 vLo;`, o.map ? `varying vec3 vMist;` : '', cut ? 'varying vec3 vCut;' : '', o.clear ? 'varying float vClear;' : '', o.tint ? 'varying float vPart;' : '', o.gloss ? 'varying vec4 vRe; flat varying vec3 vGl;' : ''].join(' ');
   s.vertexShader = s.vertexShader.replace('void main() {', `${pass} uniform vec3 diffuse; ${o.pars || ''} ${o.lamp ? '' : NIGHT}\n${GLSL_OUT}\n${o.far ? 'uniform highp sampler2DShadow uSunT[ 3 ];' : ''}\nvoid main() {`).replace('#include <fog_vertex>', `
 { vec4 mist = pkFog( mvPosition.xyz * mat3( viewMatrix ) ); vec3 N = ${o.normal || 'normalize( transformedNormal ) * mat3( viewMatrix )'}; ${o.lift ? 'if ( N.y < 0. ) N.y *= .35; N = normalize( N + vec3( 0., .25, 0. ) );' : ''}
   vec3 A = max( pkAmbient( N ), 0. ), S = uPk[ ${AT.light} ].rgb * max( dot( N, uPk[ ${AT.sun} ].xyz )${o.leaf ? ' * .78 + .22' : ''}, 0. ), base = ${o.base || 'vColor.rgb'} * diffuse, G = vec3( uPk[ ${AT.amb} ].w );
@@ -40,6 +41,7 @@ export function leanProp(s, o) {
   ${o.map ? `float mean = ${o.tint ? `mix( 1., ${MEAN}, ${part} )` : MEAN}, k = mist.a * ${o.tint ? `mix( 1., ${(1 / SHOWN).toFixed(4)}, ${part} )` : (1 / SHOWN).toFixed(4)}; base *= mean; G *= mean; vMist = mist.rgb; ${o.tint ? `vPart = ${part};` : ''}` : 'float k = mist.a;'}
   vec3 lo = pkOut( base * A + G ) * k, hi = pkOut( base * ( A + S ) + G ) * k;
   ${o.far ? `lo = mix( lo, hi, uPk[ ${AT.light} ].w > 0. ? textureLod( uSunT[ 1 ], vPkF, 0. ) : 1. );` : `vHi = hi - lo; if ( uPk[ ${AT.light} ].w <= 0. ) { lo = hi; vHi = vec3( 0. ); }`} vLo = lo${o.map ? '' : ' + mist.rgb'};
+  ${o.clear ? `vClear = ${o.clear};` : ''}
   ${cut ? `{ float px = - mvPosition.z * uPk[ ${AT.lift} ].z * ${typeof o.grain === 'string' ? o.grain : (o.grain || 100).toFixed(1)}, gain = 1. + .28 * max( 0., log2( max( px, .01 ) ) ), slope = ${o.soft ? 'clamp( 2.5 / max( px, .01 ), 2.5, 7. )' : '8.'}; // px: bir piksele düşen doku noktası. Uzakta yaprak incelip kaybolmasın, yakında kenarı bulanmasın
     vCut = vec3( gain * slope, .5 - ${o.alpha} * slope${o.fade && !o.soft ? ' - ( .62 - vFade * 1.3 > 0. ? ( .62 - vFade * 1.3 ) * slope : 0. )' : ''}, ${o.fade && o.soft ? 'vFade' : '1.'} ); }` : ''}
   ${o.gloss ? `float g = ${o.gloss}; vRe = vec4( 0. ); vGl = vec3( 0. ); if ( g > .3 ) { vec3 V = normalize( cameraPosition - vJfW ), R = reflect( - V, N ); float f = 1. - max( dot( N, V ), 0. ); f *= f; f *= f;
@@ -47,7 +49,7 @@ export function leanProp(s, o) {
   s.fragmentShader = `precision mediump float;\n${o.gloss ? GLSL_PACK : ''}\n${pass} ${o.map ? 'uniform sampler2D map; varying highp vec2 vMapUv;' : ''} ${o.far ? '' : `varying highp vec3 vPkN, vPkF;\n${SUN}`}\n${o.gloss ? `uniform sampler2D uEnv;\n${GLSL_OCT}` : ''}
 void main() {
   float al = 1.; ${o.map ? 'vec4 t = texture2D( map, vMapUv );' : ''}
-  ${cut ? `al = clamp( t.a * vCut.x + vCut.y, 0., 1. )${o.soft ? ' * vCut.z' : ''}; if ( al < ${o.soft ? '.12' : '.5'} ) discard;` : ''}
+  ${cut ? `al = clamp( t.a * vCut.x + vCut.y, 0., 1. )${o.soft ? ' * vCut.z' : ''}; if ( al < ${o.soft ? '.12' : '.5'} ) discard;` : ''} ${o.clear ? 'al = t.a * vClear;' : ''}
   ${o.far ? 'vec3 c = vLo;' : 'float s = sun1( vPkN, vPkF ); vec3 c = vLo + vHi * s;'} ${o.map ? `c = c * ${o.tint ? 'mix( vec3( 1. ), t.rgb, vPart )' : 't.rgb'} + vMist;` : ''} ${o.back ? 'if ( ! gl_FrontFacing ) c *= .75;' : ''}
   ${o.gloss ? `if ( vRe.w > .002 ) { // boya, metal, cam: çevrenin ve güneşin yansıması
     vec3 r = textureLod( uEnv, octAt( vRe.xyz ), vGl.x ).rgb + uPk[ ${AT.light} ].rgb * ( ${o.far ? '1.' : 's'} * vGl.z * exp2( vGl.y * ( dot( normalize( vRe.xyz ), uPk[ ${AT.sun} ].xyz ) - 1. ) ) ); c = sqrt( c * c + r * vRe.w );
