@@ -165,6 +165,8 @@ Hava kararınca bisikletin lambaları kendiliğinden yanar (`models/headlamp.js`
 Okları izletme: hedefi olan oyuncuya (görev, haritadaki işaret, öğretici) `guide.lead(d)` yolun biraz ilerisini verir, `assist` oraya hafifçe kırar. Bilerek sapan ya da ters yöne asılan bırakılır; öneriler (`soft`) hiç kırmaz. Bu sürerken yol kenarındaki merdiven ve transferler ancak oklar o yana gidiyorsa çeker (`lines.road`). Seçilen transferde hedef, oyuncu havalanana dek kalkıştır; iniş yeri ondan sonra gösterilir. Yarışta yoldan kopan (`run.astray`) son geçtiği kapıya geri alınır, proda alınmaz.
 | `missions-aim.js` | öğretici adımının yeri: oyuncunun durduğu yere göre kolay, yakın, yokuş aşağı; önü düz mü (`runUp`) |
 
+Hız ve kenar (kolay): yardım yalnız bir nedenle fren yapar (su, viraj, yoldan kopma, durak); yokuşun verdiği hız 14,5 m/s'ye dek oyuncunundur (`FREE`). Nedeni olan her sınır `cap()` ile girer: hem pedal hem fren ona uyar. Rıhtımın altındaki kayalık da su sayılır (`ledge`: oraya inen geri çıkamaz), kenarda sıkışan bisiklet dönmeden önce geri alınır, zıplayan da önünde yol bitiyorsa durabileceği yere iner (`assist-fly.js` `ahead`). Frenle duran bisiklet 6 saniye bekler, kıran ya da zıplayan hemen kalkar.
+
 Yeni bir merdiven, transfer ya da dağ yolu eklenince hatlar kendiliğinden tanınır. `game/markers.js` bayrakları merdiven eksenlerinden ve yarış hatlarından uzağa diker (`onLine`).
 
 ## Ekranlar ve kayıt
@@ -198,7 +200,7 @@ Derlenmiş oyunu başsız tarayıcıda sınayan araçlar (`node tools/play.mjs <
 |---|---|
 | `tools/perf.mjs` | sabit bakışlarda çizim ve üçgen, sürüşte JS süresi ve çöp |
 | `tools/hitch.mjs --part kasaba\|dag\|ekran` | takılan her kare ve nedeni |
-| `dev/ui-touch.mjs`, `dev/ui-flow.mjs`, `dev/ui-play.mjs`, `dev/ui-perf.mjs` | parmakla kullanım, ekran akışı, arayüzün yükü |
+| `dev/ui-touch.mjs`, `dev/ui-flow.mjs`, `dev/ui-play.mjs`, `dev/ui-perf.mjs` | parmakla kullanım, ekran akışı, arayüzün yükü ve kare başına DOM yazması |
 | `dev/life-play.mjs` | kasabalılar ve araçlar oyun içinde |
 | `dev/duyarlik.mjs` | telefon çiplerinin 16 bit `mediump` hesabı görüntüyü bozuyor mu (`--mesa`) |
 

@@ -59,6 +59,7 @@ export function createHud(ctx) {
   bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10) say(e.n + ' basamak', 3); });
   bus.on('land', e => { if (e.quality === 'perfect' && e.airTime > 0.7) say('Tertemiz iniş', 2); });
   bus.on('mission', e => { if (e.state === 'fail') say('Olmadı', 5); });
+  bus.on('result', () => { money = null; }); // karttaki parayı plaka bir daha söylemez
   bus.on('combo', e => { if (e.state === 'add' && e.total) { total = e.total; mult = e.mult; dirty = true; } });
   bus.on('crash', e => { wake = ctx.store.data.settings.assist === 'kolay' ? '' : ctx.touch ? 'Dokun, kalk' : 'Boşluk: kalk'; if (wake) say(e.reason || '', 6, 900); }); // kolayda kendiliğinden kalkar: söylenecek bir şey yok
 
