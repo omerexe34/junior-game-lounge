@@ -6,7 +6,7 @@
 import { Color, DataTexture, FloatType, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NearestFilter, RGBADepthPacking, RGBAFormat, Vector4 } from 'three';
 import { SCALE } from './builder.js';
 import { SLICES } from './wheel.js';
-import { LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
+import { COAT_LIGHT, HERO, LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
 
 /** Kemik numaraları: 0..n-1 katı parçalar; sonrakiler köşede hesaplanan esnek parçalardır. */
 export const FLEX = { wrap: 200, slide: 201, chain: 202, rear: 203 };
@@ -45,7 +45,7 @@ export class Palette {
  * uniforms.uBone.value doğrudan bones*12 uzunlukta Float32Array'dir (satır düzeninde 3x4).
  */
 export function modelMaterial({ bones, palette, livery = null, tread = null, coat = true, flex = null }) {
-  const U = { uBone: { value: new Float32Array(bones * 12) }, uPal: { value: palette.texture }, uLiv: { value: livery }, uTread: { value: tread }, uSpin: { value: 0 }, uLampHere: LAMP, ...flex }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.07 }) : new MeshStandardMaterial();
+  const U = { uBone: { value: new Float32Array(bones * 12) }, uPal: { value: palette.texture }, uLiv: { value: livery }, uTread: { value: tread }, uSpin: { value: 0 }, uLampHere: LAMP, uHero: HERO, ...flex }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.07 }) : new MeshStandardMaterial();
   m.roughness = 1; m.metalness = 1; if (livery) m.defines = { ...m.defines, LIVERY: '' }; if (tread) m.defines = { ...m.defines, TREAD: '' };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
@@ -78,7 +78,7 @@ if (mTilt.x != 0. || mTilt.y != 0.) { // lastik dişi: eğim, yüzeyin ekran tü
 }
 #endif`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= mCoat;\n#endif')
-      .replace('#include <aomap_fragment>', `${LAMP_LIGHT}
+      .replace('#include <aomap_fragment>', `${COAT_LIGHT}${LAMP_LIGHT}
 float mAo = vAo * vAo * .35 + vAo * .65; reflectedLight.indirectDiffuse *= mAo; reflectedLight.directDiffuse *= .72 + .28 * mAo; reflectedLight.directSpecular *= .5 + .5 * mAo;
 #ifdef USE_ENVMAP
 float nv = saturate(dot(geometryNormal, geometryViewDir)); float so = computeSpecularOcclusion(nv, mAo, material.roughness); reflectedLight.indirectSpecular *= so;

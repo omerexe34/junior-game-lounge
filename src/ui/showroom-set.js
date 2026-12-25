@@ -19,10 +19,10 @@ const rubber = () => canvasTex(256, 256, (g, w) => {
   grime(g, w, w, 0.35, 3, 4);
 }, 7, 7);
 const wallTex = () => canvasTex(512, 512, (g, w, h) => {
-  g.fillStyle = '#e9dfc9'; g.fillRect(0, 0, w, h); const y = h * (1 - 1.32 / 3.3); g.fillStyle = '#5f8676'; g.fillRect(0, y, w, h); g.fillStyle = '#2f4a44'; g.fillRect(0, y - 5, w, 9);
+  g.fillStyle = '#c9c3b4'; g.fillRect(0, 0, w, h); const y = h * (1 - 1.32 / 3.3); g.fillStyle = '#58748a'; g.fillRect(0, y, w, h); g.fillStyle = '#2a3d4c'; g.fillRect(0, y - 5, w, 9);
   grime(g, w, h, 0.16, 9, 6); const r = rng(4); g.fillStyle = '#d8ceb8'; for (let i = 0; i < 9; i++) g.fillRect(r() * w, y + 20 + r() * (h - y - 30), 3 + r() * 9, 2 + r() * 5);
 });
-const pegTex = () => canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#caa36a'; g.fillRect(0, 0, w, h); grime(g, w, h, 0.2, 5, 9); g.fillStyle = '#6b4c28'; for (let x = 8; x < w; x += 16) for (let y = 8; y < h; y += 16) { g.beginPath(); g.arc(x, y, 1.9, 0, 7); g.fill(); } }, 3.4 / 1.0, 1.5 / 0.5);
+const pegTex = () => canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#6c8093'; g.fillRect(0, 0, w, h); grime(g, w, h, 0.2, 5, 9); g.fillStyle = '#2f3e4b'; for (let x = 8; x < w; x += 16) for (let y = 8; y < h; y += 16) { g.beginPath(); g.arc(x, y, 1.9, 0, 7); g.fill(); } }, 3.4 / 1.0, 1.5 / 0.5);
 const woodTex = () => canvasTex(256, 256, (g, w, h) => { const r = rng(8); for (let i = 0; i < 4; i++) { g.fillStyle = ['#9b6a3e', '#a8764a', '#8f5f36', '#a2703f'][i]; g.fillRect(0, i * 64, w, 64); g.fillStyle = '#4e321b'; g.fillRect(0, i * 64, w, 2); } g.globalAlpha = 0.25; for (let i = 0; i < 120; i++) { g.strokeStyle = r.chance(0.5) ? '#5d3c20' : '#c4925c'; g.beginPath(); const y = r() * h; g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + r.range(-4, 4), w * 0.6, y + r.range(-4, 4), w, y); g.stroke(); } g.globalAlpha = 1; });
 /** Emaye dükkân tabelası. */
 const signTex = () => canvasTex(768, 160, (g, w, h) => {
@@ -40,22 +40,36 @@ export const surface = o => new THREE.MeshStandardMaterial({ map: blank(), verte
 export const shine = o => new THREE.MeshBasicMaterial({ map: blank(), transparent: true, toneMapped: false, ...o });
 export function tint(geo, color = '#fff') { const c = new THREE.Color(color), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; }
 
+/**
+ * Odanın ışığı köşe rengine pişer: bisikletin arkasında geniş, yumuşak bir ışık havuzu, kenarlara doğru loşluk, tezgâh altında gölge. Dekor hep bisikletten sönüktür,
+ * göz önce onu görür; ekran kartına bedeli yoktur. Uzaktaki renk biraz da odanın petrol tonuna çekilir: takımların alacası bisikletin boyasıyla yarışmaz.
+ */
+const HAZE = new THREE.Color('#5b6c7c');
+function bake(geo, haze = 0, gain = 1) {
+  const p = geo.attributes.position, c = geo.attributes.color.array;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), under = (z < -1.5 && y < 0.88 ? 0.6 : 1) * gain, w = Math.exp(-((x / 1.7) ** 2) - ((y - 1.05) / 1.1) ** 2 - (Math.max(0, z - 0.4) / 1.8) ** 2) * 0.5, l = Math.exp(-(((Math.abs(x) - 1.15) / 0.6) ** 2) - ((y - 2.15) / 0.75) ** 2 - (Math.max(0, z) / 1.5) ** 2) * 0.46, o = i * 3; // w: havuz, l: iki lambanın altı; loş yer serin kalır
+    c[o] = (c[o] + (HAZE.r - c[o]) * haze) * (0.065 + w * 1.06 + l * 1.3) * under; c[o + 1] = (c[o + 1] + (HAZE.g - c[o + 1]) * haze) * (0.075 + w + l * 0.95) * under; c[o + 2] = (c[o + 2] + (HAZE.b - c[o + 2]) * haze) * (0.085 + w * 0.9 + l * 0.55) * under;
+  }
+  return geo;
+}
 /** Parça toplayıcı: add(geometri, malzeme, renk, konum, dönüş, ölçek). */
 function collector() {
   const bins = {}, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3();
   return {
     bins,
     add(geo, mat, color, [x, y, z], [rx, ry, rz] = [0, 0, 0], k = 1) {
-      const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(m.compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), s.setScalar(k))); (bins[mat] ||= []).push(tint(g, color));
+      const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.applyMatrix4(m.compose(v.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), s.setScalar(k))); (bins[mat] ||= []).push(mat === 'glow' ? tint(g, color) : bake(tint(g, color), 0.35, mat === 'metal' ? 0.45 : 1)); // metal çevreyi yansıtır, köşe rengi az kısar
     },
   };
 }
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (r0, r1, h, n = 14) => new THREE.CylinderGeometry(r0, r1, h, n), tor = (r, t, a = 8, b = 40) => new THREE.TorusGeometry(r, t, a, b);
+const cut = l => Math.ceil(l / 0.45), box = (w, h, d) => new THREE.BoxGeometry(w, h, d, cut(w), cut(h), cut(d)), // uzun parça bölünür: pişen ışık köşeden köşeye akar
+  cyl = (r0, r1, h, n = 14) => new THREE.CylinderGeometry(r0, r1, h, n), tor = (r, t, a = 8, b = 40) => new THREE.TorusGeometry(r, t, a, b);
 const extrude = (pts, d = 0.012) => { const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 1 }); };
 /** Açık ağızlı anahtar; L boy (m). */
 function spanner(L) { const r = L * 0.13, p = []; for (const [cy, dir] of [[L / 2, 1], [-L / 2, -1]]) { const a0 = dir > 0 ? -1.15 : Math.PI - 1.15; for (let i = 0; i <= 12; i++) { const a = a0 + (i / 12) * 5.44; if (i === 6) p.push([Math.cos(a) * r * 0.25, cy + Math.sin(a) * r * 0.25]); const jaw = i === 5 || i === 7 ? 1.02 : 1; p.push([Math.cos(a) * r * jaw, cy + Math.sin(a) * r * jaw]); } } return extrude(p); }
 
-/** Üreteç (core/slice.js): dekoru sahneye ekler. Dönüş: { lamps } lambaların yerleri. */
+/** Üreteç (core/slice.js): dekoru sahneye ekler. */
 export function* buildSet(scene) {
   const C = collector(), { add } = C, r = rng(12), WALL = -2.3, steel = '#b9bfc4', dark = '#2a2d31', red = '#c0402a', wood = '#ffffff';
   // --- Tezgâh ve çekmeceler ---
@@ -103,12 +117,11 @@ export function* buildSet(scene) {
   };
   for (const k in C.bins) { const m = new THREE.Mesh(mergeGeometries(C.bins[k].map(g => { if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); return g; })), M[k]); m.castShadow = k !== 'glow' && k !== 'lamp'; m.receiveShadow = true; scene.add(m); yield; }
 
-  const plane = (w, h, mat, x, y, z, ry = 0, rx = 0) => { const m = new THREE.Mesh(tint(new THREE.PlaneGeometry(w, h)), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); m.receiveShadow = true; scene.add(m); return m; };
+  const plane = (w, h, mat, x, y, z, ry = 0, rx = 0) => { const g = new THREE.PlaneGeometry(w, h, cut(w), cut(h)); g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, 0)).setPosition(x, y, z)); const m = new THREE.Mesh(bake(tint(g)), mat); m.receiveShadow = true; scene.add(m); };
   yield; const wt = wallTex(), wall = surface({ map: wt, roughness: 0.7 }); wt.repeat.set(1, 1);
   plane(9, 3.3, wall, 0, 1.65, WALL); plane(9.5, 3.3, wall, -4.2, 1.65, 2.4, Math.PI / 2); plane(9.5, 3.3, wall, 4.2, 1.65, 2.4, -Math.PI / 2);
   yield; plane(9, 10, surface({ map: rubber(), roughness: 0.82 }), 0, 0, 2.5, 0, -Math.PI / 2);
   yield; plane(pw, ph, surface({ map: pegTex(), roughness: 0.8 }), px, py, WALL + 0.03); plane(1.9, 0.4, surface({ map: signTex(), roughness: 0.22 }), px, 2.83, WALL + 0.04);
   // Soldan giren gün ışığı: pencere
   const win = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.2), shine({ color: '#ffdf9f' })); win.position.set(-4.17, 1.95, 0.2); win.rotation.y = Math.PI / 2; scene.add(win);
-  return { lamps };
 }

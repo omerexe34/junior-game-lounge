@@ -37,7 +37,7 @@ const ART = {
     s.along('ida', dt, 0.232, 0.031, { off: 0.0085 }); s.ribbon(dt, 0.345, 0.352, -0.050, 0.050, { slant: 0.5 }); s.ribbon(dt, 0.359, 0.362, -0.050, 0.050, { slant: 0.5 });
     s.ribbon(tt, 0.03, 0.40, 0.0040, 0.0062); s.ribbon(tt, 0.03, 0.40, 0.0082, 0.0092); s.along('KARBON 208', tt, 0.17, 0.0150, { off: -0.0070 }); s.along('JUNIOR', ss, 0.105, 0.0140);
   },
-  /** Kartal: üst boruda kanat tüyleri, kara yazı. */
+  /** Kartal: üst boruda kanat tüyleri. */
   kartal(s, dt, tt, ss, b) {
     s.along('kartal', dt, 0.280, 0.037); for (const [a, w] of [[0.110, 0.010], [0.082, 0.018], [0.030, 0.040]]) s.ribbon(dt, a, a + w, -0.036, 0.036, { slant: -0.7 });
     for (let i = 0; i < 4; i++) s.ribbon(tt, 0.445 - i * 0.018, 0.205 + i * 0.030, 0.0165 - i * 0.0110, 0.0085 - i * 0.0110, { slant: 1.1, taper: 0.12 });

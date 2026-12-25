@@ -16,6 +16,7 @@ import { clothMaterial, gearMaterial, riderDepth } from './rider-material.js';
 import { Pose } from './rider-pose.js';
 import { Ragdoll } from './rider-ragdoll.js';
 import { B, BIND, Rig } from './rider-rig.js';
+import { growRider } from './rider-scale.js';
 
 const GEAR = ['helmet', 'goggles', 'armor', 'pads', 'jersey', 'pants', 'gloves', 'shoes'], LEVEL = { high: [0, 1], mid: [1, 2], low: [2, 3] }, hasDOM = typeof document !== 'undefined'; // [vitrin, oyun]
 /** Loadout kimliklerini katalog kayıtlarına çevirir; doğrudan kayıt nesnesi de verilebilir. */
@@ -23,6 +24,8 @@ const resolve = l => Object.fromEntries(GEAR.map(s => { const v = l?.[s]; return
 /** Zırhın altında ezilen ya da yeleğin üstünde kabaran forma biçimi. */
 const jerseyAlt = g => ({ vest: 'gogus', chest: 'gogus', suit: 'zirh' })[g.armor.style] || null, standAlt = g => ({ vest: 'durg', chest: 'durg', suit: 'durz' })[g.armor.style] || 'dur', pantsAlt = g => ({ hard: 'diz', soft: 'dizy' })[g.pads.style] || null;
 const PANTS = { jean: 'jean', short: 'sort', dh: 'dh' };
+/** Sert korumanın altındaki kumaş az kabarır: plakanın üstüne taşmasın. */
+const jerseyFlap = g => ({ vest: 0.2, chest: 0.2, suit: 0.14 })[g.armor.style] || 1, pantsFlap = g => (g.pads.style === 'none' ? 1 : 0.2);
 
 const STAND = [0.25, 0.80], _up = new Vector3(), _leg = new Vector3();
 let skinTex = null;
@@ -60,21 +63,22 @@ const ITEM = { kask: 'helmet', kaskyarim: 'helmet', gozluk: 'goggles', koruma: '
  * only(yuva, parça): yalnız seçilen parçalar kurulur (dükkân kartları). lazy: kurulurken giydirilmez; dressing(l) adım adım bitirilince görünür.
  */
 export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, quality = null, game = false, only = null, shade = game ? 3 : 0, lazy = false } = {}) {
-  const ql = quality?.level ?? quality ?? 'high', level = lod ? 3 : (LEVEL[ql] || LEVEL.high)[game ? 1 : 0]; look = { id: 'ten', skin: '#d79c74', hair: '#2b1c13', eyes: '#5a3a20', ...look };
-  const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, palette = new Palette(64), cloth = lod ? null : new Cloth(level < 2 ? 1024 : 512), art = lod ? null : new Art(level < 1 ? 2048 : level < 2 ? 1024 : 512); group.name = 'surucu';
-  const mats = { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low' }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind) }, depth = { takim: riderDepth(wind, palette), kumas: lod ? null : riderDepth(wind) }; let meshes = [], key = '', doll = null, tris = 0;
+  const ql = quality?.level ?? quality ?? 'high', level = lod ? 3 : (LEVEL[ql] || LEVEL.high)[game ? 1 : 0]; look = { id: 'ten', skin: '#cc8f68', hair: '#2b1c13', eyes: '#5a3a20', ...look };
+  const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, palette = new Palette(64), near = level < 2 || !game, cloth = lod ? null : new Cloth(near ? 1024 : 512), art = lod ? null : new Art(level < 1 ? 2048 : near ? 1024 : 512); // vitrin düşük ayarda da yakından bakar: kask yazısı bulanmasın
+  group.name = 'surucu';
+  const mats = { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low' }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind) }, depth = { takim: riderDepth(wind, palette), kumas: lod ? null : riderDepth(wind) }; let meshes = [], key = '', doll = null, tris = 0, full = false;
 
   /** Kuşanımı değiştirir. Üreteç (core/slice.js): yeni ağlar hazır olana dek eskileri yerinde durur, değişim tek adımda olur. */
   function* dressing(l) {
     const g = resolve(l), k = JSON.stringify(g); if (k === key) return;
     const soft = new SoftBuilder(), hard = new SoftBuilder(), J = g.jersey.sleeve === 'long' ? 'uzun' : 'kisa', Pn = PANTS[g.pants.style] || 'jean', list = Object.keys(SLOTS).filter(s => s !== 'pantolon').map(slot => { const m = SLOTS[slot], item = slot === 'ten' ? look : g[ITEM[slot]], spec = m.mats(item, g); return { slot, m, item, g, spec, plain: new Set(Object.keys(spec).filter(n => spec[n].kind === 4 || spec[n].kind === 5)) }; });
-    const wear = function* (b, lv, flat) { if (!only || only('forma', J)) { b.part(pack('forma'), J, lv, { alt: jerseyAlt(g), dur: flat ? null : standAlt(g), box: [0, 0, 0.5, 1], slot: flat ? 'forma:' : '' }); yield; } if (!only || only('pantolon', Pn)) { b.part(pack('pantolon'), Pn, lv, { alt: pantsAlt(g), box: [0.5, 0, 0.5, 1], slot: flat ? 'pantolon:' : '' }); yield; } };
+    const wear = function* (b, lv, flat) { if (!only || only('forma', J)) { b.part(pack('forma'), J, lv, { alt: jerseyAlt(g), dur: flat ? null : standAlt(g), box: [0, 0, 0.5, 1], slot: flat ? 'forma:' : '', flap: jerseyFlap(g) }); yield; } if (!only || only('pantolon', Pn)) { b.part(pack('pantolon'), Pn, lv, { alt: pantsAlt(g), box: [0.5, 0, 0.5, 1], slot: flat ? 'pantolon:' : '', flap: pantsFlap(g) }); yield; } };
     const kit = function* (lv, dark = false) { for (const { slot, m, item, plain } of list) for (const [name, alt, keep] of m.parts(item, g, dark)) if (!only || only(slot, name)) { hard.part(pack(m.pack), name, lv, { slot: slot + ':', alt, box: m.box, plain, keep }); yield; } };
     if (lod) yield* wear(hard, 3, true); else yield* wear(soft, level); yield* kit(level); if (shade && !lod) { hard.shadow(); if (game) yield* wear(hard, shade, true); yield* kit(shade, true); }
     const G = yield* hard.pour(), C = lod ? null : yield* soft.pour(), pal = { forma: () => ({ cloth: { color: g.jersey.colors[0], rough: 0.88 } }), pantolon: () => ({ cloth: { color: g.pants.colors[0], rough: 0.88 } }) }; for (const { slot, spec } of list) pal[slot] = () => spec; const memo = {};
     if (!lod) { yield; yield* cloth.paint(g, [J, Pn], [pack('forma').meta[J], pack('pantolon').meta[Pn]]); yield* art.paint(list.filter(e => e.item)); }
     // --- değişim: buradan sonrası tek adım
-    key = k; for (const m of meshes) { group.remove(m); m.geometry.dispose(); } meshes = []; tris = 0; cloth?.show(); art?.show();
+    key = k; full = g.helmet.style === 'full'; for (const m of meshes) { group.remove(m); m.geometry.dispose(); } meshes = []; tris = 0; cloth?.show(); art?.show();
     hard.mats.forEach((name, i) => { const [slot, mat] = name.split(':'), spec = (memo[slot] ??= pal[slot]())[mat]; if (spec) palette.set(i, lod && spec.kind ? { ...spec, kind: 0 } : spec); else console.warn('palet kaydı yok:', name); });
     const glass = list.some(e => Object.values(e.spec).some(s => s.glow)); mats.gear.blending = glass ? CustomBlending : NormalBlending; // saydam cam aynı çizimde karışır
     for (const [n, geo, mat] of [['takim', G, mats.gear], ...(lod ? [] : [['kumas', C, mats.cloth]])]) {
@@ -92,11 +96,11 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
   if (!lazy) apply(loadout);
   return {
     group, headPos, rig, pose, get parts() { return meshes.map(m => m.name.slice(7) + ' ' + m.geometry.userData.main / 3).join(', '); }, get tris() { return tris; }, get drawCalls() { return meshes.length; }, get standing() { return wind.value.w; },
-    apply, dressing, update(p) { if (doll) return; pose.update(p); trackHead(); stance(); sphere(0, 0.95, 0); const v = Math.abs(p.speed || 0), w = wind.value; w.x = (w.x + (p.dt || 0) * (5 + v * 1.9)) % 6283; w.y = 0.0075 * sat(v / 13); },
+    apply, dressing, update(p) { if (doll) return; pose.update(p); growRider(rig, full); trackHead(); stance(); sphere(0, 0.95, 0); const v = Math.abs(p.speed || 0), w = wind.value; w.x = (w.x + (p.dt || 0) * (5 + v * 1.5)) % 6283; w.y = 0.038 * Math.max(sat((v - 2) / 8), 0.6 * sat(((p.airTime || 0) - 0.15) * 3)); },
     /** Geçiş yumuşatmasını atla (ışınlanma, vitrin, ilk kare). */
     snap() { pose.snap(); },
-    startRagdoll(o) { doll = new Ragdoll(rig, o); doll.write(); const p = doll.pelvis; sphere(p.x, p.y, p.z); trackHead(); stance(); },
-    updateRagdoll(dt, ground, bike = null) { if (!doll) return { settled: true, x: 0, y: 0, z: 0 }; const r = doll.step(dt, ground, bike); sphere(r.x, r.y, r.z); trackHead(); stance(); return r; },
+    startRagdoll(o) { doll = new Ragdoll(rig, o); doll.write(); growRider(rig, full); const p = doll.pelvis; sphere(p.x, p.y, p.z); trackHead(); stance(); },
+    updateRagdoll(dt, ground, bike = null) { if (!doll) return { settled: true, x: 0, y: 0, z: 0 }; const r = doll.step(dt, ground, bike); growRider(rig, full); sphere(r.x, r.y, r.z); trackHead(); stance(); return r; },
     stopRagdoll() { doll = null; pose.snap(); sphere(0, 0.95, 0); },
     dispose() { for (const m of meshes) { group.remove(m); m.geometry.dispose(); } meshes = []; mats.gear.dispose(); mats.cloth?.dispose(); depth.takim.dispose(); depth.kumas?.dispose(); cloth?.dispose(); art?.dispose(); palette.texture.dispose(); rig.skeleton.dispose(); group.removeFromParent(); },
   };

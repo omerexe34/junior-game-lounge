@@ -5,7 +5,8 @@ import { Ground } from '../src/core/ground.js';
 import { createRider } from '../src/models/rider.js';
 import { createBike } from '../src/models/bike.js';
 import { DEFAULT_LOADOUT, ITEMS, PRO_LOADOUT, SLOTS } from '../src/data/catalog.js';
-import { BONE_COUNT, L } from '../src/models/rider-rig.js';
+import { B, BONE_COUNT, L, SIDE_N } from '../src/models/rider-rig.js';
+import { BIG } from '../src/models/rider-scale.js';
 import { pack } from '../src/models/packs.js';
 import { Ragdoll } from '../src/models/rider-ragdoll.js';
 import { rng } from '../src/core/math.js';
@@ -79,4 +80,17 @@ test('düz zeminde kaza 2,5 saniyede durur, beden yere uzanır', () => {
     r.snap(); r.update(ride(b, { crouch: q() * 0.6 })); const d = new Ragdoll(r.rig, { matrix: new Matrix4().makeRotationFromEuler(new Euler(q() * 2 - 1, q() * 6, q() * 1.6 - 0.8)).setPosition(0, q() * 2, 0), vel: new Vector3(q() * 6 - 3, q() * 2, q() * 10), spin: { x: q() * 10 - 3, y: q() * 4 - 2, z: q() * 6 - 3 } });
     let t = 0; for (; t < 6; t += 1 / 60) if (d.step(1 / 60, g).settled) break; assert.ok(t < 2.5, `kaza ${n}: ${t.toFixed(2)} sn`); assert.ok(d.pelvis.y < 0.3, `kaza ${n}: kalça havada ${d.pelvis.y.toFixed(2)}`);
   }
+});
+test('genç oran: baş ve ayak büyür, taban basılan yerde kalır, büyüme kareden kareye birikmez', () => {
+  const r = createRider(DEFAULT_LOADOUT, { lod: 1 }), b = createBike(DEFAULT_LOADOUT, { lod: 1 }), M = new Matrix4(), v = new Vector3(), w = new Vector3(), at = i => M.fromArray(r.rig.skeleton.boneMatrices, i * 16), size = i => at(i).getMaxScaleOnAxis(); b.update({ dt: 0 });
+  const olc = (head, label) => { for (const [i, k] of [[B.head, head], [B.lids, head], [B.neck, BIG.neck], [B.foot, BIG.foot], [B.toe + SIDE_N, BIG.foot], [B.chest, 1], [B.shin, 1]]) assert.ok(Math.abs(size(i) - k) < 1e-3, `${label} kemik ${i}: ${size(i)}`); };
+  for (let i = 0; i < 90; i++) r.update(ride(b, { crouch: i / 90 })); olc(BIG.head, 'sürüş');
+  for (const i of [B.foot, B.foot + SIDE_N]) { v.set(0, -0.1, 0).add(r.rig.bindPos[i]).applyMatrix4(at(i)); w.set(0, -0.1, 0).applyQuaternion(r.rig.quat[i]).add(r.rig.pos[i]); assert.ok(v.distanceTo(w) < 1e-3, 'taban kaydı ' + v.distanceTo(w)); }
+  r.startRagdoll({ matrix: new Matrix4().setPosition(0, 1.5, 0), vel: new Vector3(3, 0, 3) }); for (let i = 0; i < 60; i++) r.updateRagdoll(1 / 60, world()); olc(BIG.head, 'düşüş'); r.stopRagdoll();
+  r.apply({ ...DEFAULT_LOADOUT, helmet: 'he_dh' }); r.update(ride(b)); olc(BIG.full, 'tam kask');
+});
+test('kumaş hızla ve havada kabarır, dururken kıpırdamaz; plaka altında az kabarır', () => {
+  const b = createBike(DEFAULT_LOADOUT, { lod: 1 }), o = { quality: { level: 'low' }, game: true }, r = createRider(DEFAULT_LOADOUT, o), kumas = q => q.group.children.find(m => m.name === 'surucu-kumas'), W = kumas(r).material.userData.uWind.value; b.update({ dt: 0 });
+  r.update(ride(b, { speed: 0 })); assert.equal(W.y, 0); r.update(ride(b, { speed: 0, airTime: 0.6 })); assert.ok(W.y > 0.015); r.update(ride(b, { speed: 12 })); assert.ok(W.y > 0.03 && W.y < 0.05);
+  const pay = q => { const { array: a, count: n } = kumas(q).geometry.attributes.aMix; let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, a[i * 4 + 2]); return m / 255; }; assert.ok(pay(r) > 0.9); assert.ok(pay(createRider({ ...DEFAULT_LOADOUT, armor: 'ar_gogus', pads: 'pa_sert' }, o)) < 0.25);
 });

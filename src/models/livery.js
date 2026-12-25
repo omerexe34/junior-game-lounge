@@ -93,7 +93,7 @@ export function* liverySteps(o, art, kit, scale = 1) {
   for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, 0, HW, ROW.frame[1]); g.clip(); art(new Side(g, o, M, left), o); g.restore(); yield; }
   // Çatal: yazı iki yanda da bacak boyunca yukarıdan aşağıya okunur; atlasta aşağı = ileri olduğundan sağ yarı düşeyde aynalı
   const [fy, fh] = ROW.fork; for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, fy, HW, fh); g.clip(); if (!left) { g.translate(0, 2 * fy + fh); g.scale(1, -1); } forkArt(g, left ? 0 : HW, fy, HW, fh, kit, M, o); g.restore(); }
-  strip(g, kit.tire, 8, ROW.wall[0], W - 16, ROW.wall[1], { size: 0.5, stretch: 1.5 }); strip(g, kit.rimText, 60, ROW.rim[0], W * 0.42, ROW.rim[1], { size: 0.62, stretch: 1.7 });
+  strip(g, kit.tire, 8, ROW.wall[0], W - 16, ROW.wall[1], { size: 0.36, stretch: 1.4 }); strip(g, kit.rimText, 60, ROW.rim[0], W * 0.42, ROW.rim[1], { size: 0.62, stretch: 1.7 });
   g.globalCompositeOperation = 'source-over'; yield; soften(g); yield;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 }

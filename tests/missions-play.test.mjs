@@ -172,7 +172,7 @@ test('öğreticinin yeri oyuncuya göre seçilir; uzaktaysa oraya götüren dü�
 });
 test('eski kayıt: öğreticisi bitmiş ya da kaskı olan oyuncu bozulmaz', () => {
   const st = mem({ 'junior-freeride': JSON.stringify({ v: 1, money: 4000, xp: 3000, owned: ['he_ff', 'gl_siyah'], loadout: { helmet: 'he_ff', gloves: 'gl_siyah' }, done: { tutorial: 9, dam: 2 }, best: { yaris: 13 } }) }), g = setup({ storage: st, skip: false });
-  g.step(3); assert.equal(g.mi.tutorial, null); assert.equal(g.store.data.loadout.helmet, 'he_ff'); assert.equal(g.store.data.owned.filter(id => byId[id].price > 0).length, 2); assert.equal(g.mi.list.find(i => i.id === 'yaris').medal, 2); assert.equal(g.mi.list.find(i => i.id === 'dam').count, 2);
+  g.step(3); assert.equal(g.mi.tutorial, null); assert.equal(g.store.data.loadout.helmet, 'he_ff'); assert.equal(g.store.data.loadout.gloves, 'gl_siyah', 'hediye eldiven dolaba girer, takılı olanı değiştirmez'); assert.deepEqual(g.store.data.owned.filter(id => byId[id].price > 0), ['he_ff', 'gl_siyah', 'gl_kor'], 'daha iyi kaskı olana kask gelmez'); assert.equal(g.mi.list.find(i => i.id === 'yaris').medal, 2); assert.equal(g.mi.list.find(i => i.id === 'dam').count, 2);
 });
 test('kolay: bronz süresi uzar, puan hedefi düşer, altın değişmez; alınan madalya geri gitmez ve iki kez ödenmez', () => {
   const g = setup({ assist: 'kolay' }), it = g.mi.list.find(i => i.id === 'yaris'); assert.ok(it.src.times.bronze > 20 && it.src.times.gold === 10); assert.ok(g.mi.list.find(i => i.id === 'meydan').src.target.bronze < 1000); race(g, 3.5); assert.equal(g.last('mission').medal, 'bronze'); const pay = g.last('mission').reward;

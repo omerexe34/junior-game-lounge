@@ -4,7 +4,7 @@ import { ITEMS, SLOTS, byId, withBike, DEFAULT_LOADOUT } from '../data/catalog.j
  * Kalıcı oyuncu kaydı: para, seviye, dolap, istatistik, ayarlar.
  * `store.data` nesnesinin kimliği hiç değişmez (reset dahil); başka modüller referansını saklayabilir.
  */
-export const SAVE_KEY = 'junior-freeride', SAVE_VERSION = 1, START_MONEY = 1500, MAX_LEVEL = 50;
+export const SAVE_KEY = 'junior-freeride', SAVE_VERSION = 2, START_MONEY = 1500, MAX_LEVEL = 50;
 const AUTOSAVE_MS = 5000;
 
 /** Bir seviyeye ulaşmak için gereken TOPLAM deneyim: 2→500, 3→1500, 5→5000, 7→10500, 10→22500. */
@@ -33,7 +33,13 @@ const nums = o => { const r = {}; if (isObj(o)) for (const k of Object.keys(o)) 
 const fresh = () => ({ v: SAVE_VERSION, money: START_MONEY, xp: 0, level: 1, owned: [...FREE], loadout: { ...DEFAULT_LOADOUT }, done: {}, best: {}, found: [], ghosts: {}, stats: { ...STATS }, settings: { ...SETTINGS } });
 
 /** Eski sürüm kaydını bir sonrakine taşıyan adımlar: MIGRATE[n] n -> n+1. */
-const MIGRATE = {};
+const MIGRATE = {
+  /** Başlangıç kıyafeti yenilendi. Eskiden tek bedava seçenek bere ve kottu: o yuvaya hiç para harcamamış oyuncu yenisini giyer, seçerek giyenin üstü değişmez. */
+  1(r) {
+    const l = { ...r.loadout }, bought = slot => Array.isArray(r.owned) && r.owned.some(id => Object.hasOwn(byId, id) && byId[id].slot === slot && byId[id].price > 0);
+    if (l.helmet === 'he_bere' && !bought('helmet')) l.helmet = 'he_mahalle'; if (l.pants === 'pt_kot' && !bought('pants')) l.pants = 'pt_junior'; return { ...r, loadout: l };
+  },
+};
 
 /** Ne gelirse gelsin geçerli bir kayıt döndürür; tanınmayan ve bozuk alanlar varsayılana düşer. */
 export function repairSave(raw) {
