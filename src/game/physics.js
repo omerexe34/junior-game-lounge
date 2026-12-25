@@ -209,12 +209,13 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       t.copy(f).addScaledVector(n, -f.dot(n)).normalize(); s.crossVectors(n, t); // s = sol
       let vf = P.vel.dot(t), vl = P.vel.dot(s); const vN = P.vel.dot(n); if (Math.abs(vf) > 1) vf += Math.sign(vf) * loss; const av = Math.abs(vf);
       const vmax = 6.2 + st.speed * 0.062, acc = 3.1 + st.accel * 0.038;
-      P.pedaling = input.pedal && !P.brake; 
-      if (input.pedal && vf < vmax * 1.02) { const up = Math.max(0, G * Math.sin(slope)); vf += (acc * (1 - Math.pow(sat(vf / vmax), 3)) + (vf < 1.8 ? up * 0.95 + 1 : 0)) * dt; }
+      // Pedal: güç ayağın bastığı yerde doğar (krank yatayken), dipte söner; hız vuruş vuruş artar. Derin yatarken çevrilmez, pedal yere çarpar
+      const push = input.pedal && (av < 3 || Math.abs(P.lean) < 0.64); P.pedaling = push && !P.brake;
+      if (push && vf < vmax * 1.02) { const up = Math.max(0, G * Math.sin(slope)); vf += (acc * (0.35 + 1.3 * Math.sin(P.crank) ** 2) * (1 - Math.pow(sat(vf / vmax), 3)) + (vf < 1.8 ? up * 0.95 + 1 : 0)) * dt; }
       if (input.push > 0 && vf > 0 && vf < input.push) vf = Math.min(input.push, vf + 3.4 * dt); // yardım: transferin istediği hıza son metrelerde asılır
       const brake = clamp(input.brake, 0, 1); P.brake = brake; P.stop = (4 + st.brake * 0.075) * gripK + roll + G * Math.sin(slope);
       if (brake > 0) { if (vf > 0.15) vf = Math.max(0, vf - (4 + st.brake * 0.075) * brake * gripK * dt); else if (!input.pedal && slope > -0.35 && P.stopT > 0.35) vf = Math.max(vf - 3 * dt, -1.9); }
-      P.stopT = brake > 0.5 && vf < 0.15 ? P.stopT + dt : 0; const res = (roll + (0.0085 + P.stair.k * Math.max(0.006, 0.034 - 0.1 * tr)) * av * av) * dt; /* basamaklar hızı yer; uzun süspansiyon daha az kaptırır */ vf = Math.abs(vf) < res ? 0 : vf - Math.sign(vf) * res;
+      P.stopT = brake > 0.5 && vf < 0.15 ? P.stopT + dt : 0; const res = (roll + (0.0046 + P.stair.k * Math.max(0.0036, 0.0204 - 0.06 * tr)) * av * av) * dt; /* hava direnci gerçek bisikletinki kadar: merdivenden kazanılan hız düzlükte hemen erimez. Basamaklar hızı yer; uzun süspansiyon daha az kaptırır */ vf = Math.abs(vf) < res ? 0 : vf - Math.sign(vf) * res;
       const wade = sat(-Math.max(hm.y, P.pos.y) / 0.45); if (wade) vf /= 1 + wade * (1.5 + 1.8 * Math.abs(vf)) * dt; // sığ su tekeri tutar: kumsaldan giren bisiklet batmadan durur (rampanın ucunda altı deniz olan bisiklet suda değildir)
       if (!input.pedal && !brake && av < 0.5 && Math.abs(slope) < 0.5) vf = damp(vf, 0, 12, dt);
       const turning = input.pivot && av < 1.7, hang = turning && over(input.pivot * 2.7 * dt, hb, wb, yf, yr); if (hang) vf = Math.max(vf - 9 * dt, -1.1); // önce geri çeker, sonra döner
@@ -253,7 +254,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       safeT += dt; const q = safe[safe.length - 1]; if (safeT > 0.4 && contactF && contactR && n.y > 0.85 && av > 0.5 && !P.onStairs && P.pos.y > 0.5 && !(q && Math.hypot(P.pos.x - q[0], P.pos.z - q[2]) < 1)) { safeT = 0; safe.push([P.pos.x, P.pos.y, P.pos.z, P.yaw]); if (safe.length > 12) safe.shift(); }
       // Sıkıştı: gitmek istiyor (ya da dar yarıkta iki duvarın ittiği hızı var) ama yeri değişmiyor
       if (Math.hypot(P.pos.x - stuckX, P.pos.z - stuckZ) > 0.3 || !(input.pedal || av > 0.6) || brake > 0.3 || input.pivot) { stuckX = P.pos.x; stuckZ = P.pos.z; stuckT = 0; } else stuckT += dt; P.stuck = stuckT > 1.2;
-      P.crank += (P.pedaling ? Math.min(11, 3.5 + av * 0.75) : 0) * dt;
+      P.crank += (P.pedaling ? Math.min(10.5, 3 + av * 0.62) : 0) * dt; // kalkışta dakikada 30, düz yolda 75 devir
       P.from.copy(P.pos); P.fromYaw = P.yaw; topY = P.pos.y; P.takeoffVel.copy(P.vel);
       P.compF = damp(P.compF, sat(cF / trF), 30, dt); P.compR = damp(P.compR, sat(cR / trR), 30, dt);
     } else {
