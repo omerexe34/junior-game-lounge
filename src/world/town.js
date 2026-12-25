@@ -29,7 +29,7 @@ export function build(ctx) {
   for (const q of houses) { const h = q.side ? { ...q, w: q.d, d: q.w } : q; kit.house(h.flat ? { ...h, parapet: 0, props: false, balcony: false, cumba: false, seed: h.seed ?? Math.abs(Math.round(h.x * 3 + h.z)) } : { seed: 5, ...h }); }
   for (const t of TRANSFERS) {
     if (t.kicker) kit.kicker({ x: t.at[0], y: t.y, z: t.at[1] - t.kicker.d / 2, w: 2.4, d: t.kicker.d, h: t.kicker.h, yaw: 0, curve: 0.5 });
-    if (t.wedge) M.wedge({ x: t.at[0], z: t.wedge.z, y: ground.terrainY(t.at[0], t.wedge.z + t.wedge.len), h: t.wedge.h, len: t.wedge.len, w: t.wedge.w || 4 });
+    if (t.wedge) M.wedge({ x: t.at[0], z: t.wedge.z, y: ground.height(t.at[0], t.wedge.z + t.wedge.len, t.y - 0.5), h: t.wedge.h, len: t.wedge.len, w: t.wedge.w || 4 });
   }
   kit.kicker({ ...FINALE, z: FINALE.z - FINALE.d / 2, curve: 0.5 });
   const live = decorate(ctx, M, houses);

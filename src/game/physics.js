@@ -36,7 +36,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     bikePos: new Vector3(), bikeYaw: 0, bikePitch: 0, stopT: 0, turn: 0, wobble: 0, rub: 0, airborne: false, stuck: false,
     slam: { n: 0, v: 0, f: 0.5 }, // yere çarpış: n sayaç, v yüzeye dik hız (m/s), f ön tekerin payı (0 yalnız arka, 1 yalnız ön). Görünen ağırlık (avatar.js, rider-pose.js) buradan gelir
     lift: { t: 9, k: 0 }, // zıplayış: basıldığından beri geçen süre (sn), gücü 0..1
-    pop: 4.5, aim: { on: false, yaw: 0, g: 1 }, // pop: tam boy zıplayışın hızı (m/s), aim: uçuşta bisikletin döneceği yön ve düşüşün kaç kat hızlandığı (assist-fly.js: merdivene oturan uçuş)
+    pop: 4.5, aim: { on: false, yaw: 0, g: 1, nx: 0, ny: 1, nz: 0 }, // pop: tam boy zıplayışın hızı (m/s), aim: merdivene oturan uçuş (assist-fly.js): bisikletin döneceği yön, inilecek kolun dikmesi (n), düşüşün kaç kat hızlandığı (g)
     turnMax: 2.9, hard: 9, vmax: 8, stop: 5, // o anki en yüksek dönüş hızı (rad/s), kaza yaptıran iniş hızı, düz yol hızı (m/s), tam frenle yavaşlama (m/s²; yokuş aşağı ve kumda azalır)
     stair: { k: 0, n: 0, drop: 0, step: 0, rate: 0, t: 0, on: false }, // merdiven inişi: k 0..1 yumuşak varlık, n inilen basamak, drop inilen yükseklik, step ön tekerin basamak sayacı (kesirli), rate basamak/sn
     rules: { ...RULES.pro }, obstacles, comeback: null, // comeback: assist.js'in seçtiği dönüş yeri {ok,x,y,z,yaw,speed}
@@ -77,7 +77,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     let x = P.pos.x, y = P.pos.y, z = P.pos.z, vy = P.vel.y; const h = 0.05;
     for (let i = 1; i <= 60; i++) {
       const y0 = y; x += P.vel.x * h; z += P.vel.z * h; vy -= G * P.aim.g * h; y += vy * h; const g = ground.height(x, z, y0 + 0.35);
-      if (g >= y - 0.02) { ground.normal(x, z, g + 0.4, v3, 0.6); landInfo.t = i * h; landInfo.x = x; landInfo.y = g; landInfo.z = z; landInfo.nx = v3.x; landInfo.ny = v3.y; landInfo.nz = v3.z; return P.landing = landInfo; }
+      if (g >= y - 0.02) { if (P.aim.on) v3.set(P.aim.nx, P.aim.ny, P.aim.nz); else ground.normal(x, z, g + 0.4, v3, 0.6); landInfo.t = i * h; landInfo.x = x; landInfo.y = g; landInfo.z = z; landInfo.nx = v3.x; landInfo.ny = v3.y; landInfo.nz = v3.z; return P.landing = landInfo; }
     }
     return P.landing = null;
   }
@@ -113,8 +113,8 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
   function hop(k, want = 0, leap = 0, clear = 0) {
     const R = P.rules; k = Math.max(k, R.low); const v = want || lerp(2.5 * R.lift, P.pop, k), up = leap ? want : Math.max(P.vel.y, 0) + v * (0.75 + 0.25 * n.y);
     if (leap) k = sat((up - P.vel.y) / P.pop); else { if (want) k = sat((want - 2) / 3); P.vel.x += n.x * v * 0.15; P.vel.z += n.z * v * 0.15; }
-    // Yerden: önce ön teker kalkar, arka teker HEAVE sn daha iter. Dudakta ve havada (geç basılan) hız hemen verilir: orada beklemek boyu kısaltır
-    if (want || leap || !P.grounded || sinceContact > 0.02) { P.vel.y = up; P.pos.y += 0.02; clearT = leap ? Math.max(0.06, clear) : 0.06; noseRate = leap ? clamp((up - G / 2 * clearT - 0.05 / clearT) * 2.2, -1.6, 0.9) : 0.9; } // alçak uçuşta arka tekeri kenardan aşırmak için burun öne eğilir else { heave = HEAVE; heaveA = (up * 0.955 - P.vel.y) / HEAVE; clearT = HEAVE + 0.035; }
+    // Yerden: önce ön teker kalkar, arka teker HEAVE sn daha iter. Dudakta ve havada (geç basılan) hız hemen verilir: orada beklemek boyu kısaltır. Merdivene alçak uçuşta burun öne eğilir ki arka teker kenarı aşsın
+    if (want || leap || !P.grounded || sinceContact > 0.02) { P.vel.y = up; P.pos.y += 0.02; clearT = leap ? Math.max(0.06, clear) : 0.06; noseRate = leap ? clamp((up - G / 2 * clearT - 0.05 / clearT) * 2.2, -1.6, 0.9) : 0.9; } else { heave = HEAVE; heaveA = (up * 0.955 - P.vel.y) / HEAVE; clearT = HEAVE + 0.035; }
     P.lift.t = 0; P.lift.k = k; sinceJump = popT = 0; loose = true; P.charge = 0; jumpHeld = false; bus.emit('jump', { k, auto: leap ? leap > 1 : want > 0 });
   }
 

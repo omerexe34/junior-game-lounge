@@ -80,7 +80,7 @@ export function createFlight({ ground, player: P, lines, fit }) {
 
   /** Merdivene oturan uçuş: kalan yol planlanan sürede alınır. Hızın yetmediği yerde süreyi yol belirler; sürücü bisikleti bastırarak ya da hafifletip bekleyerek aynı anda basamağa değdirir. */
   function ride(p, dt) {
-    const x = p.x - P.pos.x, z = p.z - P.pos.z, D = Math.hypot(x, z), left = p.T - P.lift.t * p.mine - P.airTime * (1 - p.mine); P.aim.on = P.airTime > 0.1; P.aim.yaw = faceStairs(Math.atan2(P.vel.x, P.vel.z), p.yaw); if (D < 0.35 || x * vx + z * vz < 0) return;
+    const x = p.x - P.pos.x, z = p.z - P.pos.z, D = Math.hypot(x, z), left = p.T - P.lift.t * p.mine - P.airTime * (1 - p.mine); P.aim.on = P.airTime > 0.1; P.aim.nx = p.F.nx; P.aim.ny = p.F.cos; P.aim.nz = p.F.nz; P.aim.yaw = faceStairs(Math.atan2(P.vel.x, P.vel.z), p.yaw); if (D < 0.35 || x * vx + z * vz < 0) return;
     const u = clamp(D / Math.max(left, 0.05), v0 * (1 - ALONG * much), v0 * (1 + ALONG * much)), T = D / u, g = 2 * (P.vel.y * T + P.pos.y - p.y) / (T * T); steer(x / D * u - P.vel.x, z / D * u - P.vel.z, dt);
     if (T > 0.07) P.aim.g = damp(P.aim.g, clamp(g / G, LIGHT, PUSH + 0.1), 25, dt);
   }

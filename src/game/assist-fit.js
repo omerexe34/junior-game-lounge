@@ -7,14 +7,14 @@ import { STAIRS } from '../world/town-plan.js';
  * temas, büyük hız farkı, çapraz iniş kötü), en iyisi için gereken kalkış hızı bulunur. Uçuşta assist-fly.js bisikleti o basamağa taşır.
  * Hızı yetiyorsa bir sonraki kola uçar: merdivenden merdivene transfer. Basamağa yetişilmiyorsa zıplayış düz inişi kaldıracağı kadar alçalır.
  */
-const G = 12, HB = 0.6, HEAD = 1.1, TAIL = 1, WIDE = 0.55; // HEAD, TAIL: tekerlerin ortası kolun başına ve sonuna en çok bu kadar yaklaşır (m); WIDE: yan pay
+const G = 12, HB = 0.6, HEAD = 1.1, TAIL = 1, WIDE = 0.55; // HEAD, TAIL: tekerlerin ortası kolun başına ve sonuna en çok bu kadar yaklaşır (m); WIDE: yan pay (geniş merdivende yarım metre fazlası)
 const LONG = 1.3, SOFT = 4.4, FACE = 0.68, BEND = Math.tan(9 * Math.PI / 180); // LONG: bundan uzun uçuş artık daha iyi değil (sn), SOFT: bundan yumuşak temas bedelsiz (m/s), FACE: kola en çok bu kadar çapraz (kosinüs), BEND: havada merdivene doğru bükülen yol
 export const PUSH = 1.75; const CAP = 0.72, LATE = 0.2; // CAP: düz inişte kaza sınırının en çok bu kadarı; PUSH: kısa kola hızlı giren sürücü bisikleti havada bastırır, düşüş en çok bu kat hızlanır; LATE: hız düzeltmesi uçuşun başında ancak bu kadar sonra yerleşir (sn)
 
 /** Kasabanın bütün kolları: x, y, z üst kenarın ortası, (dx, dz) iniş yönü, tan eğim, half yarım en. */
 const FLIGHTS = STAIRS.flatMap(st => st._parts.filter(p => p.kind === 'flight').map((p, i) => {
   const dx = Math.sin(p.yaw), dz = Math.cos(p.yaw), tan = (p.yTop - p.yBot) / p.len, cos = 1 / Math.hypot(1, tan);
-  return { id: st.id, i, yaw: p.yaw, dx, dz, x: p.x - dx * p.len / 2, y: p.yTop, z: p.z - dz * p.len / 2, len: p.len, tan, cos, sin: tan * cos, half: p.w / 2, run: p.run, steps: p.steps };
+  return { id: st.id, i, yaw: p.yaw, dx, dz, x: p.x - dx * p.len / 2, y: p.yTop, z: p.z - dz * p.len / 2, len: p.len, tan, cos, sin: tan * cos, nx: dx * tan * cos, nz: dz * tan * cos, half: p.w / 2, run: p.run, steps: p.steps };
 }));
 
 export function createFit({ ground, player: P }) {
@@ -38,8 +38,8 @@ export function createFit({ ground, player: P }) {
   function plan(vx, vz, lo, hi, along, side, box = null) {
     const v = Math.hypot(vx, vz); n = 0; if (v < 2.5) return null; const hx = vx / v, hz = vz / v, y0 = P.pos.y;
     for (const F of FLIGHTS) {
-      const dx = P.pos.x - F.x, dz = P.pos.z - F.z, k = hx * F.dx + hz * F.dz; if (dx * dx + dz * dz > 1200 || k < FACE || F.y > y0 + 0.7) continue;
-      const s0 = dx * F.dx + dz * F.dz, a0 = dx * F.dz - dz * F.dx, t = (hx * F.dz - hz * F.dx) / k, lim = F.half - WIDE; if (s0 > F.len || (s0 < 0 && Math.abs(a0 - s0 * t) > F.half + 6)) continue;
+      const dx = P.pos.x - F.x, dz = P.pos.z - F.z, k = hx * F.dx + hz * F.dz; if (dx * dx + dz * dz > 1200 || k < FACE || F.y - F.tan * F.len > y0 - 0.3) continue;
+      const s0 = dx * F.dx + dz * F.dz, a0 = dx * F.dz - dz * F.dx, t = (hx * F.dz - hz * F.dx) / k, lim = F.half - Math.min(WIDE + 0.5, F.half * 0.4); if (s0 > F.len || (s0 < 0 && Math.abs(a0 - s0 * t) > F.half + 6)) continue;
       for (let i = Math.ceil(HEAD / F.run); i * F.run <= F.len - TAIL; i++) {
         const b = i * F.run, d = b - s0; if (d < 1.6) continue; const a = a0 + d * t, bend = clamp(a - a0, -d * BEND, d * BEND), a1 = clamp(a - bend, -lim, lim), D = Math.hypot(d, a1 - a0), slip = Math.abs(a1 - a) * k / D; if (slip > side) continue;
         const y = F.y - F.tan * b, dy = y - y0, T0 = D / v, at = u => (u + Math.sqrt(Math.max(0, u * u - 2 * G * dy))) / G; if (dy > 0.3) continue;
