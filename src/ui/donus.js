@@ -24,8 +24,8 @@ export function carrier(win = globalThis) {
 const read = text => { try { const s = JSON.parse(text); return s && typeof s === 'object' ? s : null; } catch { return null; } };
 
 /**
- * canvas: oyunun tuvali. state(): saklanacak durum; açılış bitmeden ya da başlıkta boş olabilir. picture(): sayfa arkaya geçerken ekrandaki resim (tuval),
- * sözün arkasında durur. onLost(): bağlam koptu. Dönen: { back: önceki sayfanın bıraktığı durum ya da null, lost }.
+ * canvas: oyunun tuvali. state(): saklanacak durum; açılış bitmeden ya da başlıkta boş olabilir. picture(): sayfa arkaya geçerken ekrandaki resmin işlemci belleğinde duran
+ * küçük kopyası (core/stage.js snapshot), sözün arkasında durur. onLost(): bağlam koptu. Dönen: { back: önceki sayfanın bıraktığı durum ya da null, lost }.
  */
 export function createReturn({ canvas, state, picture = () => null, onLost = () => {}, box = carrier(), reload = () => location.reload(), win = window, doc = document, now = Date.now }) {
   const born = now(), was = read(box.get()), back = was && born - was.t < LIFE ? was : null; box.clear();
@@ -39,11 +39,9 @@ export function createReturn({ canvas, state, picture = () => null, onLost = () 
       stuck && h('button.btn.yellow.big', { type: 'button', onclick: go }, 'Devam et')))); if (!stuck) wait();
   });
   doc.addEventListener('visibilitychange', () => {
-    if (gone) return; if (doc.hidden) { if (!lost) { keep(); shot = small(picture()); } } else if (!lost) { box.clear(); shot = null; } else if (timer || !doc.querySelector('.donus button')) wait();
+    if (gone) return; if (doc.hidden) { if (!lost) { keep(); shot = picture(); } } else if (!lost) { box.clear(); shot = null; } else if (timer || !doc.querySelector('.donus button')) wait();
   });
   // Oyuncunun kapattığı ya da yenilediği sayfa: Chrome önce pagehide, sonra visibilitychange gönderir, durum yeniden yazılmasın. Arkadayken kapanan sayfayı ise Android kapatmıştır, durumu kalır
   win.addEventListener('pagehide', () => { if (!leaving && !doc.hidden) { gone = true; box.clear(); } }); win.addEventListener('pageshow', () => { gone = false; });
-  /** Ekranın küçük kopyası. İşlemci belleğinde durur (willReadFrequently): ekran kartındaki kopya bağlamla birlikte giderdi. */
-  function small(from) { if (!from?.width) return null; const c = doc.createElement('canvas'); c.width = 480; c.height = Math.round(480 * from.height / from.width); c.getContext('2d', { willReadFrequently: true }).drawImage(from, 0, 0, c.width, c.height); return c; }
   return { back, get lost() { return lost; } };
 }

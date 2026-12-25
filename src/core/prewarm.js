@@ -2,6 +2,7 @@
  * Oyun içi takılmaları yükleme çubuğunun ardına taşır. Telefonda bir gölgelendiriciyi derlemek 50-300 ms, büyük bir tamponu yüklemek
  * birkaç ms sürer; ikisi de nesne ilk göründüğü karede olur. Burada her şey bir kez, dört piksellik bir pencereye çizilir.
  */
+import { Vector4 } from 'three';
 const px = new Uint8Array(4);
 
 /** Bekleyen bütün ekran kartı işi bitene kadar durur. */
@@ -15,12 +16,12 @@ export function keepPrograms(renderer) { for (const p of renderer.info.programs)
 
 /** Gizli ve görüş dışı nesneler dahil bütün sahneyi bir kez çizer. skip(nesne): hiç açılmayacaklar. */
 export function prewarm(renderer, scene, camera, skip = null) {
-  const hidden = [], culled = [], gl = renderer.getContext(), auto = renderer.info.autoReset;
+  const hidden = [], culled = [], auto = renderer.info.autoReset;
   const open = o => { if (skip?.(o)) return; if (!o.visible) { hidden.push(o); o.visible = true; } if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } for (const c of o.children) open(c); };
-  open(scene); const w = gl.drawingBufferWidth / renderer.getPixelRatio(), h = gl.drawingBufferHeight / renderer.getPixelRatio();
+  open(scene); const view = renderer.getViewport(new Vector4());
   renderer.setViewport(0, 0, 2, 2); renderer.setScissor(0, 0, 2, 2); renderer.setScissorTest(true); renderer.info.autoReset = false;
   try { renderer.render(scene, camera); } finally {
-    renderer.info.autoReset = auto; renderer.setScissorTest(false); renderer.setScissor(0, 0, w, h); renderer.setViewport(0, 0, w, h);
+    renderer.info.autoReset = auto; renderer.setScissorTest(false); renderer.setViewport(view);
     for (const o of hidden) o.visible = false; for (const o of culled) o.frustumCulled = true;
   }
 }

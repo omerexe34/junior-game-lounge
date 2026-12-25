@@ -196,7 +196,7 @@ function lampHalos(list, U) {
   const p = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { uNight: U.uNight, uPx: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: 'varying float vF; uniform float uPx; void main() { vec4 v = modelViewMatrix * vec4( position, 1. ); float d = length( v.xyz ); gl_Position = projectionMatrix * v; gl_PointSize = clamp( uPx * 3.2 / d, 4., uPx * .3 ); vF = smoothstep( .8, 4., d ) * exp( - d * .0022 ); }',
     fragmentShader: 'varying float vF; uniform float uNight; void main() { float r = length( gl_PointCoord - .5 ) * 2., a = max( 0., 1. - r ); gl_FragColor = vec4( vec3( 1., .62, .26 ) * ( a * a * a * .6 + pow( a, 9. ) * .7 ) * vF * uNight, 1. ); }' }));
-  p.name = 'lamba-haleleri'; p.frustumCulled = false; p.renderOrder = 70; p.onBeforeRender = (r, s, cam) => { const t = r.getRenderTarget(); p.material.uniforms.uPx.value = (t ? t.height : r.domElement.height) * cam.projectionMatrix.elements[5] * 0.5; }; return p;
+  p.name = 'lamba-haleleri'; p.frustumCulled = false; p.renderOrder = 70; const vp = new THREE.Vector4(); p.onBeforeRender = (r, s, cam) => { p.material.uniforms.uPx.value = r.getCurrentViewport(vp).w * cam.projectionMatrix.elements[5] * 0.5; }; return p;
 }
 
 /** Yumuşak omuzlu ton eğrisi: parlakları nazikçe büker; ardından karşıtlık ve renk dokunuşu gelir (lite-glsl.js GRADE). Telefonda dünya aynı eğriyi tek polinomla hesaplar (pkOut); bu parça orada yalnız oyuncuyu ve işaretleri boyar. */
@@ -320,6 +320,6 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
     },
     dispose() { scene.remove(root); maps?.dispose(); envRT?.dispose(); pmrem?.dispose(); baker?.dispose(); lit?.dispose(); ball.dispose(); seaGeo.dispose(); land.geometry.dispose(); for (const m of [sky, land, sea]) m.material.dispose(); sun.dispose(); far?.dispose(); },
   };
-  if (phone) { scene.onBeforeRender = (r, sc, cam) => { phone.box(S.uHeightBox.value); phone.before(cam, scene.fog.density, S.uTime.value, (r.getRenderTarget() || r.domElement).height); pickTiles(scene, cam); }; scene.onAfterRender = () => phone.after(); }
+  if (phone) { const vp = new THREE.Vector4(); scene.onBeforeRender = (r, sc, cam) => { phone.box(S.uHeightBox.value); phone.before(cam, scene.fog.density, S.uTime.value, r.getCurrentViewport(vp).w); pickTiles(scene, cam); }; scene.onAfterRender = () => phone.after(); }
   lastLight.set(0, 0, 0); applyHour(); return env;
 }

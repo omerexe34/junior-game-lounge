@@ -18,7 +18,7 @@ const W = 10, Q = 9, X = 0, COL = 3, ALPHA = 6, SIZE = 7, KIND = 8, SPIN = 9, LI
 const CROWD = [140, 260, 420], SHARE = [0.4, 0.7, 1];
 
 export function createFx({ scene, renderer, ground = null }) {
-  const N = CROWD[2], A = new Float32Array(N * W), V = new Float32Array(N * Q), c = new THREE.Color(), palette = {}; let n = 0, oldest = 0, cap = N, share = 1, acc = 0;
+  const N = CROWD[2], A = new Float32Array(N * W), V = new Float32Array(N * Q), c = new THREE.Color(), vp = new THREE.Vector4(), palette = {}; let n = 0, oldest = 0, cap = N, share = 1, acc = 0;
   const g = new THREE.BufferGeometry(), data = new THREE.InterleavedBuffer(A, W).setUsage(THREE.DynamicDrawUsage), sent = { start: 0, count: 0 }; for (const [k, size, at] of [['position', 3, X], ['aCol', 4, COL], ['aInf', 3, SIZE]]) g.setAttribute(k, new THREE.InterleavedBufferAttribute(data, size, at));
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uH: { value: 600 }, uLight: { value: 1 } },
     vertexShader: `attribute vec4 aCol;attribute vec3 aInf;varying vec4 vC;varying vec3 vK;uniform float uH;
@@ -93,7 +93,7 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
     /** Kaza sürüklenmesi: leğen noktası p, hız v; full: sert kask kıvılcım çıkarır. */
     scrape(p, v, mat, hard, dt) { const sp = Math.sqrt(v.x * v.x + v.z * v.z); if (sp < 1.2 || Math.random() > dt * sp * 9) return; puff(p.x + R() * 0.4, p.y, p.z + R() * 0.4, v.x * 0.2 + R(), 0.3, v.z * 0.2 + R(), mat, 1.1); if (hard && sp > 2.5 && /asphalt|cobble|stone|concrete|rock|metal/.test(mat)) api.sparks(p.x, p.y + 0.05, p.z, 0, 0, v.x, 0.5, v.z, 3, mat); },
     update(dt, P, light = 1) {
-      m.uniforms.uH.value = renderer.domElement.height; m.uniforms.uLight.value = light;
+      m.uniforms.uH.value = renderer.getCurrentViewport ? renderer.getCurrentViewport(vp).w : renderer.domElement.height; m.uniforms.uLight.value = light;
       if (P.mode === 'ride' && P.grounded) {
         const loose = LOOSE[P.mat] || 0.08, av = Math.abs(P.speed), sx = P.pos.x - Math.sin(P.yaw) * 0.58, sz = P.pos.z - Math.cos(P.yaw) * 0.58, sy = above(sx, ground ? ground.height(sx, sz, P.pos.y + 0.5) : P.pos.y, sz) /* süspansiyon çökünce bisikletin konumu zeminin altına iner */, wet = P.pos.y < 0.55 && P.mat === 'sand';
         // Tekerin kaldırdığı toz: gevşek zeminde hızla sıklaşır, büyür ve yana açılır
