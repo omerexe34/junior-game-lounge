@@ -316,28 +316,41 @@ export function makeTexture(name, S) {
   return { size: S, metres: r.m, albedo: col, normal: nrm };
 }
 
-/** Yaprak kartı: alt ortadan çıkan dallar üstünde yapraklar. Renk beyaza yakın gri tonlar; tonu köşe rengi verir. */
+/**
+ * Kasaba bitkilerinin yaprak atlası, 2×2 karo (kit-plants.js TILE): 0 geniş yaprak (çınar, incir, limon, çalı), 1 dar yaprak (zeytin, zakkum), 2 ince sürgün (servi, lavanta), 3 begonvil çiçeği.
+ * Yapraklar gerçek boydadır ve arkadan öne yığılır: dipte koyu kalan aralar tacın derinliğidir, üstte tek tek ışık alan ayalar görünür. Her yaprak altındakine ince bir gölge bırakır.
+ */
 export function makeLeafCard(S) {
-  const N = S * S, col = new Uint8Array(N * 4), nrm = new Uint8Array(N * 4), R = rng(404);
-  for (let i = 0; i < N; i++) { col[i * 4] = 178; col[i * 4 + 1] = 192; col[i * 4 + 2] = 160; col[i * 4 + 3] = 0; nrm[i * 4] = nrm[i * 4 + 1] = 128; nrm[i * 4 + 2] = 255; nrm[i * 4 + 3] = 190; }
-  const dot = (x, y, l, a, nx, ny, g) => { x |= 0; y |= 0; if (x < 1 || y < 1 || x >= S - 1 || y >= S - 1) return; const k = (y * S + x) * 4; col[k] = Math.min(255, l * (g ? 0.93 : 0.8)); col[k + 1] = Math.min(255, l * (g ? 1 : 0.72)); col[k + 2] = Math.min(255, l * (g ? 0.82 : 0.6)); col[k + 3] = Math.max(col[k + 3], a); nrm[k] = 128 + nx * 110; nrm[k + 1] = 128 + ny * 110; nrm[k + 2] = 220; };
-  const leaf = (x, y, a, len, wid, l) => {
-    const c = Math.cos(a), s = Math.sin(a), tilt = R.range(-0.5, 0.5);
-    for (let t = 0; t < len; t += 0.5) { const f = t / len, w = wid * Math.sin(Math.PI * Math.pow(f, 0.8)) ; for (let q = -w; q <= w; q += 0.5) { const m = Math.abs(q) < 0.7 ? 1.12 : q > 0 ? 1 : 0.88; dot(x + c * t - s * q, y + s * t + c * q, l * m * (0.86 + f * 0.2), 255, -s * (q / wid) * 0.7 + c * tilt, c * (q / wid) * 0.7 + s * tilt, true); } }
-  };
-  // Dallar ortadan dışa yayılır; yapraklar dıştan içe değil arkadan öne çizilir, üsttekiler daha aydınlıktır.
-  const u = S / 512, c0 = S * 0.5, list = [];
-  for (let b = 0; b < 15; b++) {
-    let a = b / 15 * TAU + R.range(-0.2, 0.2), x = c0, y = c0; const len = S * R.range(0.3, 0.43), curve = R.range(-1, 1) / len;
-    for (let t = 0; t < len; t++) {
-      x += Math.cos(a); y += Math.sin(a); a += curve; const w = 2.4 * u * (1 - t / len) + 0.5; for (let q = -w; q <= w; q += 0.7) dot(x - Math.sin(a) * q, y + Math.cos(a) * q, 120, 255, 0, 0, false);
-      if (R() < 0.075 / u) list.push([x, y, a + (R() < 0.5 ? 1 : -1) * R.range(0.4, 1.3)]);
+  const N = S * S, Q = S / 2, col = new Uint8Array(N * 4), nrm = new Uint8Array(N * 4), R = rng(404), u = S / 512; let ox = 0, oy = 0;
+  for (let i = 0; i < N; i++) { col[i * 4] = 92; col[i * 4 + 1] = 104; col[i * 4 + 2] = 70; nrm[i * 4] = nrm[i * 4 + 1] = 128; nrm[i * 4 + 2] = 255; nrm[i * 4 + 3] = 190; }
+  /** Yaprağın dipten uca yarı eni (0..1): en geniş yeri fat payında. */
+  const form = fat => Float32Array.from({ length: 33 }, (_, i) => { const f = i / 32; return Math.pow(Math.sin(Math.PI * (f < fat ? f / fat * 0.5 : 0.5 + (f - fat) / (1 - fat) * 0.5)), 0.75) || 0; }), MID = form(0.45), TWIG = form(0.2), SPEAR = form(0.5);
+  /** (x, y) dibinden a yönüne len boyunda, wid yarı enli yaprak. c: rengi, l: aydınlığı. */
+  const leaf = (x, y, a, len, wid, c, l, shape = MID) => {
+    const ca = Math.cos(a), sa = Math.sin(a), rim = 1.7 * u + 0.5, W = wid + rim, side = R.range(0.8, 0.94), lit = R() < 0.5 ? 1 : -1, tilt = R.range(-0.5, 0.5), y0 = Math.max(2, Math.min(y, y + sa * len) - W | 0), y1 = Math.min(Q - 3, Math.max(y, y + sa * len) + W | 0);
+    for (let py = y0; py <= y1; py++) {
+      const dy = py - y, span = (at, k, lo, hi) => (Math.abs(k) < 1e-3 ? (at < lo || at > hi ? null : [-1e4, 1e4]) : k > 0 ? [(lo - at) / k, (hi - at) / k] : [(hi - at) / k, (lo - at) / k]), A = span(dy * sa, ca, -1, len + 1), B = span(dy * ca, -sa, -W, W); if (!A || !B) continue; // satırın yaprağa değen aralığı
+      for (let px = Math.max(2, Math.ceil(x + Math.max(A[0], B[0]))), x1 = Math.min(Q - 3, x + Math.min(A[1], B[1])); px <= x1; px++) {
+        const dx = px - x, f = Math.max(0, Math.min(1, (dx * ca + dy * sa) / len)), q = dy * ca - dx * sa, d = wid * shape[f * 32 | 0] - Math.abs(q), k = ((oy + py) * S + ox + px) * 4;
+        if (d < -0.5) { if (d > -rim && col[k + 3]) for (let j = 0; j < 3; j++) col[k + j] *= 0.8; continue; } // çevresine düşen gölge
+        const m = Math.min(1, d + 0.5), e = l * (q * lit > 0 ? 1 : side) * (0.8 + f * 0.24) * (Math.abs(q) < 0.45 && wid > 2.2 ? 1.1 : 1), o = col[k + 3] ? 1 - m : 0; for (let j = 0; j < 3; j++) col[k + j] = Math.min(255, col[k + j] * o + c[j] * e * 255 * (1 - o)); col[k + 3] = Math.max(col[k + 3], m * 255);
+        nrm[k] = 128 + (-sa * q / wid * 0.7 + ca * tilt) * 110; nrm[k + 1] = 128 + (ca * q / wid * 0.7 + sa * tilt) * 110; nrm[k + 2] = 220;
+      }
     }
-    list.push([x, y, a]);
-  }
-  for (let n = 0; n < 130; n++) { const a = R() * TAU, r = Math.sqrt(R()) * S * 0.36; list.push([c0 + Math.cos(a) * r, c0 + Math.sin(a) * r, a + R.range(-0.9, 0.9)]); }
-  for (let i = list.length - 1; i > 0; i--) { const j = R.int(0, i), t = list[i]; list[i] = list[j]; list[j] = t; }
-  list.forEach(([x, y, a], i) => leaf(x, y, a, R.range(30, 52) * u, R.range(7.5, 12) * u, 150 + 85 * i / list.length + R.range(-14, 14)));
+  };
+  const WOOD = [0.9, 0.78, 0.62], tones = (...L) => L.map(h => { const c = hex(h), m = Math.max(...c); return c.map(v => v / m); }), G = tones('#d3e8b4', '#e2e9b2', '#c4e2b4', '#ece2a6', '#dbeac6'), O = tones('#e2e8cf', '#eceee0', '#d6e0c2', '#f4f4ee', '#ebe8c6'), Z = tones('#d2e8c0', '#e2e8bc', '#c0dfc0'), F = tones('#ffffff', '#fff4f4', '#f3f6ff'), sel = L => L[R() * L.length | 0];
+  /** Kat kat: n sap, ortadan dışa; her sap boyunca put(x, y, yön, aydınlık) çağrılır. Alttaki katlar koyu ve geniş, üsttekiler açıktır. */
+  const heap = (tile, layers, put) => { ox = (tile & 1) * Q; oy = (tile >> 1) * Q; for (const [n, r0, r1, step, lo, hi] of layers) for (let b = 0; b < n; b++) {
+    const a0 = b / n * TAU + R.range(-0.4, 0.4), from = R() * r0 * Q, len = R.range(0.6, 1) * r1 * Q; let a = a0 + R.range(-0.5, 0.5), x = Q / 2 + Math.cos(a0) * from, y = Q / 2 + Math.sin(a0) * from; const bend = R.range(-1.2, 1.2) / len, P = [];
+    for (let t = 0; t < len; t += step * u) { P.push([x, y, a]); x += Math.cos(a) * step * u; y += Math.sin(a) * step * u; a += bend * step * u; } if (lo > 0.4) leaf(P[0][0], P[0][1], a0, len * 0.9, 1.1 * u + 0.3, WOOD, lo * 0.7, TWIG); P.forEach(([px, py, pa], i) => put(px, py, pa, R.range(lo, hi), i)); } };
+  // geniş: 5-7 cm'lik ayalar sapın iki yanında; en üstte tepe yaprakları
+  heap(0, [[19, 0.14, 0.33, 5, 0.3, 0.42], [16, 0.2, 0.27, 7, 0.54, 0.72], [18, 0.26, 0.21, 8, 0.78, 1.1]], (x, y, a, l, i) => { for (const e of [1, -1]) leaf(x, y, a + e * R.range(0.5, 1.25), R.range(15, 24) * u, R.range(4.2, 6.6) * u, sel(G), l); });
+  // dar: ince sapta karşılıklı mızrak yapraklar, arada gümüşi alt yüzler
+  heap(1, [[20, 0.16, 0.33, 4.5, 0.34, 0.48], [18, 0.22, 0.28, 5, 0.58, 0.76], [19, 0.26, 0.23, 6, 0.8, 1.1]], (x, y, a, l) => { for (const e of [1, -1]) leaf(x, y, a + e * R.range(0.35, 0.85), R.range(14, 22) * u, R.range(1.7, 2.7) * u, sel(O), l, SPEAR); });
+  // ince: hep yukarı büyüyen pullu sürgünler (kart da dik durur)
+  ox = 0; oy = Q; for (const [n, lo, hi] of [[150, 0.28, 0.42], [130, 0.5, 0.68], [120, 0.74, 1.08]]) for (let i = 0; i < n; i++) { const r = Math.sqrt(R()), t = R() * TAU, x = Q * (0.5 + Math.cos(t) * r * 0.37), y = Q * (0.44 + Math.sin(t) * r * 0.36), a = Math.PI / 2 + (x / Q - 0.5) * 1.3 + R.range(-0.35, 0.35), l = R.range(lo, hi), c = sel(Z), L = R.range(20, 34) * u; leaf(x, y, a, L, 1.5 * u + 0.2, c, l); for (let k = 1; k < 6; k++) { const q = L * k / 6.5; for (const e of [1, -1]) leaf(x + Math.cos(a) * q, y + Math.sin(a) * q, a + e * R.range(0.4, 0.75), L * (0.36 - k * 0.035), 1.4 * u + 0.15, c, l * R.range(0.85, 1.08)); } }
+  // çiçek: üçer kâğıtsı yaprak, dal boyunca salkım salkım; ortalarında krem nokta. Renk örnekten gelir, dip katlar koyudur
+  heap(3, [[14, 0.16, 0.32, 10, 0.44, 0.56], [14, 0.2, 0.28, 11, 0.64, 0.8], [15, 0.26, 0.22, 12, 0.86, 1.06]], (x, y, a, l) => { for (const e of [1, -1]) { const q = a + e * R.range(0.3, 1.5), d = R.range(3, 9) * u, cx = x + Math.cos(q) * d, cy = y + Math.sin(q) * d, t = R() * TAU, c = sel(F); for (let k = 0; k < 3; k++) leaf(cx, cy, t + k * 2.09 + R.range(-0.25, 0.25), R.range(9, 12.5) * u, R.range(4, 5.4) * u, c, l * R.range(0.88, 1.06), SPEAR); if (l > 0.55) leaf(cx - 1.4 * u, cy, 0, 2.8 * u, 1.3 * u, [1, 0.96, 0.8], 1.15); } });
   return { size: S, albedo: col, normal: nrm };
 }
 
