@@ -1,3 +1,4 @@
+import { Color } from 'three';
 import { rng } from '../core/math.js';
 import { STEP } from './textures.js';
 import { RAMPS, ROADS, CIRCLES, STAIRS, QUAY, SLOPE_Z, layoutStair, rampY, roadY, covers, cliffs } from './town-plan.js';
@@ -164,8 +165,8 @@ export function createMasonry({ batch, ground, kit }) {
   }
 
   // ------------------------------------------------------------------------------------------ merdivenler
-  // [basamak dokusu bandı (textures.js STEP), sahanlık rengi, yan duvar malzemesi, yan duvar rengi]
-  const STYLE = [[STEP[2], '#f7ead0', 'plaster', KIREC], [STEP[1], '#fbe6bd', 'stoneWall', '#fbeacb'], [STEP[0], '#f6eedd', 'plaster', '#fff6e2']];
+  // [basamak dokusu bandı (textures.js STEP), sahanlık taşının çarpanı (doğrusal; 1'den büyük: basamakla aynı açık taş, hardal değil), yan duvar malzemesi, yan duvar rengi]
+  const tas = (...c) => new Color().setRGB(...c), STYLE = [[STEP[2], tas(1.2, 1.1, 0.92), 'plaster', KIREC], [STEP[1], tas(1.24, 1.11, 0.9), 'stoneWall', '#fbeacb'], [STEP[0], tas(1.18, 1.11, 0.97), 'plaster', '#fff6e2']];
   /** Mahallelinin boyadığı merdivenler: alınlar sırayla renklenir, basamak üstleri taş kalır. */
   const BOYALI = { kedili: ['#2d7fc0', '#f4f1e8', '#e0a526', '#c8502b', '#3f8f6a'], dalyan: ['#1747a6', '#1773b8', '#2f9ab0', '#7cc0c4', '#f4f1e8'], bag: ['#c72a78', '#e2788f', '#f4e3c0', '#7fa35a'], gumruk: ['#c8302a', '#f4f1e8'], dar: ['#12a0a8', '#f4f1e8', '#ffc629'] };
   const rgb = (h, k = 1) => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(v => ((v / 255 + 0.055) / 1.055) ** 2.4 * k); };
@@ -183,19 +184,25 @@ export function createMasonry({ batch, ground, kit }) {
         ground.addStairs({ x: p.x, z: p.z, w: p.w, d: p.len, y0, yLow: p.yBot, yHigh: p.yTop, steps: p.steps, yaw: p.yaw + PI, mat: 'stone', tag: YOL });
         // kat: tek basamak gibi çizilen basamak sayısı. Düşük ayarda uzaktan üçlü çizilir: tek basamak orada pikselden incedir. Alın ve üst yüz oranı, ışık ve boya sırası aynı kalır.
         const kol = kat => { for (let j = 0, c; j < p.steps; j += kat) {
-          // Basamak iki dörtgenle ortadan bölünür: ortası tekerlek ve ayakla aşınıp açılmış, duvar dipleri kirli
-          c = Math.min(kat, p.steps - j); const y = p.yTop - j * p.rise, z0 = -p.len / 2 + j * p.run, z1 = z0 + c * p.run, uz = kat > 1, k = uz ? 0.98 : 0.88 + R() * 0.2, u = uz ? 0 : R() * 2.4, [t0, t1] = band.tread, [r0, r1] = band.riser, e = [k * 0.66, k * 0.64, k * 0.6], m = [k * 1.12, k * 1.11, k * 1.07], n = uz ? j / kat : nth++, q = paint ? paint[n % paint.length] : [k * 1.02, k, k * 0.96], g = q.map(v => v * 0.72);
-          if (uz) { const o = e.map((v, i) => (v + m[i]) / 2); tinted(P(-a, y, z1), P(a, y, z1), P(a, y, z0), P(-a, y, z0), [-a, t0, a, t0, a, t1, -a, t1], [o, o, o, o]); }
-          else { tinted(P(-a, y, z1), P(0, y, z1), P(0, y, z0), P(-a, y, z0), [u - a, t0, u, t0, u, t1, u - a, t1], [e, m, m, e]); tinted(P(0, y, z1), P(a, y, z1), P(a, y, z0), P(0, y, z0), [u, t0, u + a, t0, u + a, t1, u, t1], [m, e, e, m]); }
-          tinted(P(-a, y - c * p.rise, z1), P(a, y - c * p.rise, z1), P(a, y, z1), P(-a, y, z1), [u - a, r0, u + a, r0, u + a, r1, u - a, r1], [g, g, q, q]);
+          // Basamak iki dörtgenle ortadan bölünür: ortası tekerlek ve ayakla aşınıp açılmış, duvar dipleri kirli. Basamaktan basamağa ton az oynar: sırayı burunların açık çizgisi okutur
+          c = Math.min(kat, p.steps - j); const y = p.yTop - j * p.rise, z0 = -p.len / 2 + j * p.run, z1 = z0 + c * p.run, za = j ? z0 : z0 + p.run, uz = kat > 1, k = uz ? 1 : 0.97 + R() * 0.06, u = uz ? 0 : R() * 2.4, [t0, t1] = band.tread, [r0, r1] = band.riser, e = [k * 0.7, k * 0.68, k * 0.64], m = [k * 1.1, k * 1.09, k * 1.06], n = uz ? j / kat : nth++, q = paint ? paint[n % paint.length] : [k * 1.02, k, k * 0.96], g = q.map(v => v * 0.9);
+          if (z1 > za + 1e-3) { // kolun ilk basamağının üstü mermer eşiktir (aşağıda)
+            if (uz) { const o = e.map((v, i) => (v + m[i]) / 2); tinted(P(-a, y, z1), P(a, y, z1), P(a, y, za), P(-a, y, za), [-a, t0, a, t0, a, t1, -a, t1], [o, o, o, o]); }
+            else { tinted(P(-a, y, z1), P(0, y, z1), P(0, y, za), P(-a, y, za), [u - a, t0, u, t0, u, t1, u - a, t1], [e, m, m, e]); tinted(P(0, y, z1), P(a, y, z1), P(a, y, za), P(0, y, za), [u, t0, u + a, t0, u + a, t1, u, t1], [m, e, e, m]); }
+          }
+          const alt = y - c * p.rise - 0.004, ust = y + 0.004; // alın, komşu yüzlere 4 mm girer: üst yüz ortadan bölünmüş olduğu için kenarları ancak böyle deliksiz kapanır
+          tinted(P(-a, alt, z1), P(a, alt, z1), P(a, ust, z1), P(-a, ust, z1), [u - a, r0, u + a, r0, u + a, r1, u - a, r1], [g, g, q, q]);
           for (const h of [1, -1]) if (open(i, h > 0 ? 'L' : 'R') && !s.slot) { const A = P(h * a, y0, h > 0 ? z1 : z0), B = P(h * a, y0, h > 0 ? z0 : z1); batch.quad(A, B, [B[0], y, B[2]], [A[0], y, A[2]], 'stoneWall', wallCol); }
         } };
         if (kit.lite) { batch.band = 'uzak'; kol(3); batch.band = 'yakin'; } kol(1); batch.band = null;
+        { // Mermer eşik: her kolun başında, bütün genişlikte açık şerit. Üstten gelen sürücü merdivenin nerede başladığını basamağı görmeden okur. Arkaya 2 cm yükselir ki sahanlık taşıyla aynı düzleme düşmesin
+          const b = -p.len / 2, on = b + p.run, ark = b - (i ? 0.12 : 0.22), h = p.yTop + 0.02; batch.quad(P(-a, p.yTop, on), P(a, p.yTop, on), P(a, h, ark), P(-a, h, ark), 'marble', '#fff6e4', [-a, on, a, on, a, ark, -a, ark]);
+        }
         if (i === 0 && !s.slot) { const [l, r] = ['L', 'R'].map(q => (open(i, q) ? a : a - cik)), b = -p.len / 2; batch.quad(P(l, y0, b), P(-r, y0, b), P(-r, p.yTop, b), P(l, p.yTop, b), 'stoneWall', wallCol); } // yan duvarların ucuna binmez
         for (const e of [1, -1]) { const q = e > 0 ? 'L' : 'R'; if (!open(i, q)) { const c = P(e * off, 0, 0); slopedWall({ x: c[0], z: c[2], yaw: p.yaw, w: T, d: p.len, y0, ya: p.yTop + 0.5, yb: p.yBot + 0.5, mat: wallMat, color: wallCol, alin: [!duz(i - 1, q), !duz(i + 1, q)] }); } }
       } else if (p.kind === 'land') {
         ground.addBox({ x: p.x, z: p.z, w: p.w, d: p.len, y0, y1: p.y, yaw: p.yaw, mat: 'stone', tag: YOL });
-        batch.box({ x: p.x, z: p.z, w: p.w, d: p.len, y0, y1: p.y, yaw: p.yaw, mat: false, top: treadMat, topColor: shade(tread, 0.96) });
+        batch.box({ x: p.x, z: p.z, w: p.w, d: p.len, y0, y1: p.y, yaw: p.yaw, mat: false, top: treadMat, topColor: tread });
         const sides = p.turn ? [p.turn > 0 ? 'R' : 'L', 'F'] : ['L', 'R'], h = p.y + 0.5, b = p.len / 2;
         for (const q of sides) if (open(i, q)) { // duvarsız yanda sahanlığın gövdesi görünür
           if (s.slot) continue; const [A, B] = { L: [[a, b], [a, -b]], R: [[-a, -b], [-a, b]], F: [[-a, b], [a, b]] }[q]; batch.quad(P(A[0], y0, A[1]), P(B[0], y0, B[1]), P(B[0], p.y, B[1]), P(A[0], p.y, A[1]), 'stoneWall', wallCol);
@@ -209,7 +216,7 @@ export function createMasonry({ batch, ground, kit }) {
         const chain = sd => { const A = corner(p.yaw, sd, -1), B = corner(p.yaw1, sd, 1), pts = [A]; if (sd === out) { const a0 = Math.atan2(A[0] - p.x, A[1] - p.z); let a1 = Math.atan2(B[0] - p.x, B[1] - p.z); while (a1 - a0 > PI) a1 -= 2 * PI; while (a0 - a1 > PI) a1 += 2 * PI; for (let j = 1; j < 6; j++) { const g = a0 + (a1 - a0) * j / 6; pts.push([p.x + N(g) * p.r, p.z + C(g) * p.r]); } } pts.push(B); return pts; };
         const Lc = chain(1), Rc = chain(-1), poly = [...Rc, ...Lc.reverse()], pos = [p.x, p.y, p.z], uv = [p.x, p.z], idx = [];
         for (const q of poly) { pos.push(q[0], p.y, q[1]); uv.push(q[0], q[1]); } for (let j = 0; j < poly.length; j++) idx.push(0, j + 1, (j + 1) % poly.length + 1);
-        ground.addSurface(pos, idx, 'stone', YOL); batch.surface(pos, idx, uv, treadMat, shade(tread, 0.96)); ground.addCylinder({ x: p.x, z: p.z, r: p.c * 0.96, y0, y1: p.y - 0.002, mat: 'stone', tag: YOL });
+        ground.addSurface(pos, idx, 'stone', YOL); batch.surface(pos, idx, uv, treadMat, tread); ground.addCylinder({ x: p.x, z: p.z, r: p.c * 0.96, y0, y1: p.y - 0.002, mat: 'stone', tag: YOL });
         for (const [ch, sd] of [[Lc.reverse(), 1], [Rc, -1]]) bentWall(ch, [p.yaw, p.yaw1].map(w => [C(w) * sd, -N(w) * sd]), y0, p.y + 0.5, wallMat, wallCol);
       }
     });
@@ -255,10 +262,4 @@ export function createMasonry({ batch, ground, kit }) {
     for (let i = 0; i < 6; i++) { const u0 = a - w * i / 6, u1 = a - w * (i + 1) / 6; batch.quad(P(u0, top - 0.3, -0.012), P(u1, top - 0.3, -0.012), P(u1, top, -0.012), P(u0, top, -0.012), 'paint', i % 2 ? '#ffc629' : '#c8502b'); }
   }
   return { terraces, ramps, roads, stairs, wedge, slopedWall, flatWall, newel, disc, frame };
-}
-const shadeCache = new Map();
-function shade(hex, k) {
-  const q = Math.round(k * 24) / 24, id = hex + q; let v = shadeCache.get(id);
-  if (!v) { const n = parseInt(hex.slice(1), 16), f = c => Math.max(0, Math.min(255, Math.round(c * q))).toString(16).padStart(2, '0'); shadeCache.set(id, v = '#' + f(n >> 16) + f((n >> 8) & 255) + f(n & 255)); }
-  return v;
 }

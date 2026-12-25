@@ -18,7 +18,12 @@ export default async function (h) {
       const tick = () => { vt += 1000 / 60; g.frame(1 / 60); if (++n < frames) requestAnimationFrame(tick); else { g.ui.update = ui; done(); } }; requestAnimationFrame(tick);
     });
   });
-  const learn = on => h.eval(on => { for (const k of ['ip_yon', 'ip_zipla', 'ip_hareket']) on ? __game.store.data.done[k] = 1 : delete __game.store.data.done[k]; }, on);
+  /** DOM'a kaç kez yazılıyor? Değişmeyen değer yazılmamalı: kare başına bir iki yazma demek, her karede değişen bir şey var demektir. */
+  const writes = () => h.eval(async n => {
+    const by = {}; let all = 0; const o = new MutationObserver(l => { for (const m of l) { const e = m.target.nodeType === 1 ? m.target : m.target.parentElement, k = '.' + (e.getAttribute('class') || e.parentElement.className).split(' ').slice(0, 2).join('.'); by[k] = (by[k] || 0) + 1; all++; } });
+    o.observe(document.querySelector('.ui'), { subtree: true, attributes: true, childList: true, characterData: true }); await window.__kos(n, false); o.disconnect();
+    return `${(all / n).toFixed(2)} yazma/kare  ` + Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${(v / n).toFixed(2)}`).join('  ');
+  }, FRAMES);
   /** Sol başparmak çubukta gezer: gerçek dokunuş olayları. */
   async function thumb(on) {
     const x0 = h.w * 0.17, y = h.h * 0.72, send = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ id: 1, x, y }] }); await send('touchStart', x0);
@@ -37,6 +42,6 @@ export default async function (h) {
     const per = k => (sum[k] || 0) / FRAMES, r = { dom: STEPS.reduce((a, k) => a + per(k), 0), raster: per('RasterTask') }; if (off) base = r;
     h.log(label.padEnd(18), `| arayüzün payı, ms/kare: tarayıcı ${(r.dom - base.dom).toFixed(3)}  işleme ${(r.raster - base.raster).toFixed(3)} |`, STEPS.map(k => `${k} ${per(k).toFixed(3)} (${((cnt[k] || 0) / FRAMES).toFixed(2)})`).join('  '));
   }
-  await learn(true); await h.eval(() => window.__kos(240, false)); await run('arayüz kapalı', { off: true }); await run('arayüz açık'); await run('arayüz açık 2'); await run('parmak çubukta', { finger: true });
-  h.log('ui.update betiği', (await script()).toFixed(4), 'ms/kare'); await learn(false); await run('ilk ipuçları açık');
+  await h.eval(() => window.__kos(240, false)); await run('arayüz kapalı', { off: true }); await run('arayüz açık'); await run('arayüz açık 2'); await run('parmak çubukta', { finger: true });
+  h.log('ui.update betiği', (await script()).toFixed(4), 'ms/kare'); h.log('DOM', await writes());
 }

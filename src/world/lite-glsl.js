@@ -1,3 +1,4 @@
+import { smooth } from '../core/math.js';
 /**
  * Telefon yolunun (low ve mid) ortak uniform paketi ve GLSL parçaları. three'ye bağımlı değildir.
  *
@@ -17,7 +18,7 @@ export const AT = {
   near: 12, far: 15, // güneş haritalarının üçer satırı: dünya konumu → [0,1]³
   rider: 18, //  üç satır: yakın harita koordinatı → oyuncunun gölge penceresi. riderOn.w: 0 ise kapalı
   nearV: 21, farV: 24, // aynıları kamera uzayından
-  lift: 30, //   gölge okuması için yüzeyden öteleme (m): x yakın, y dünya haritası
+  lift: 30, //   gölge okuması için yüzeyden öteleme (m): x yakın, y dünya haritası. z: 1 m uzakta bir pikselin kapladığı boy (m)
   riderOn: 31,
   box: 32, //   xy yükseklik dokusunun köşesi, zw ölçeği (uHeight ve uLamps)
   beam: 33, beamD: 34, // bisiklet farının yeri (dünya) ve gücü (0: kapalı), yönü
@@ -72,22 +73,41 @@ float pkSun( highp vec3 n, highp vec3 f ) {
 }`;
 
 /**
- * Ton eğrisi ve sRGB tek adımda: karekök uzayında üçüncü derece polinom (environment.js installToneMapping eğrisine uydurulmuştur,
- * ortalama sapma 1.4 / 255). c: doğrusal renk.
+ * Son dokunuş, ekran renginde: renkler biraz doyar, koyular serine, açıklar ılığa çalar; krem duvar, krem taş ve krem zemin böyle ayrışır. Gökyüzüne, denize ve
+ * sise uygulanmaz. name: iki yolun parçaları aynı gölgelendiricide buluşabilir, adları ayrı olmalı. GRADE işlemcideki karşılığı da besler (denemeler).
  */
-export const GLSL_OUT = /* glsl */`
-vec3 pkOut( vec3 c ) { c = min( sqrt( max( c, 0. ) ), 1.2327 ); return c * ( 1.0461 + c * ( .2423 - .3605 * c ) ); }`;
-/** pkOut'un işlemcideki karşılığı (denemeler ve hazır renkler için). */
-export const pkOut = c => { const s = Math.min(Math.sqrt(Math.max(c, 0)), 1.2327); return s * (1.0461 + s * (0.2423 - 0.3605 * s)); };
+export const GRADE = { sat: 1.12, low: [0.94, 0.99, 1.07], high: [1.03, 1, 0.95], s: 0.5, mid: 0.45 };
+const vec = a => `vec3( ${a.map(v => v.toFixed(4)).join(', ')} )`;
+export const glslGrade = name => /* glsl */`
+vec3 ${name}( vec3 c ) { float l = dot( c, vec3( .3, .59, .11 ) ); return max( l + ( c - l ) * ${GRADE.sat.toFixed(4)}, 0. ) * mix( ${vec(GRADE.low)}, ${vec(GRADE.high)}, l ); }`;
+/**
+ * Ton eğrisi, karşıtlık ve sRGB tek adımda: karekök uzayında dördüncü derece polinom (environment.js installToneMapping eğrisine uydurulmuştur,
+ * ortalama sapma 1 / 255). c: doğrusal renk.
+ */
+const OUT = [0.7042, 1.6161, -1.909, 0.5324];
+export const GLSL_OUT = /* glsl */`${glslGrade('pkGrade')}
+vec3 pkOut( vec3 c ) { c = min( sqrt( max( c, 0. ) ), 1.2327 ); return pkGrade( c * ( ${OUT[0]} + c * ( ${OUT[1]} + c * ( ${OUT[2]} + c * ${OUT[3]} ) ) ) ); }`;
+/** pkOut'un işlemcideki karşılığı. c: doğrusal [r, g, b], dönen: ekran rengi. */
+export const pkOut = c => grade(c.map(v => { const s = Math.min(Math.sqrt(Math.max(v, 0)), 1.2327); return s * (OUT[0] + s * (OUT[1] + s * (OUT[2] + s * OUT[3]))); }));
+export const grade = c => { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return c.map((v, k) => Math.max(l + (v - l) * GRADE.sat, 0) * (GRADE.low[k] + (GRADE.high[k] - GRADE.low[k]) * l)); };
+
+/**
+ * Sokak lambasının havuzu. r: lamba haritasındaki parlaklık, h: lambanın yüzeyden yüksekliği (m), n: gece katsayısı. Dönen, yüzeyin baktığı yöne göre kısılıp ışığa
+ * eklenir. Düşüş kareseldir: lambanın altı beyaza yanmaz, taşın dokusu kalır; lambalar güneş ufka değerken tam yanar, alacakaranlıkta da havuzları görünür.
+ */
+const GLSL_POOL = 'vec3 lampPool( float r, float h, float n ) { return vec3( 1.15, .6, .22 ) * ( r * r * min( 1., n * 2.5 ) * smoothstep( 9.5, 2., h ) * smoothstep( -1.6, .2, h ) ); }';
+/** lampPool'un işlemcideki karşılığı; yalnız güç, renksiz (environment.js lampAt). */
+export const lampPool = (r, h, n) => r * r * Math.min(1, n * 2.5) * smooth(9.5, 2, h) * smooth(-1.6, 0.2, h);
 
 /**
  * Bisiklet farı (yalnız gece, models/headlamp.js açar). p: dünya noktası, at: farın yeri ve gücü, dir: yönü. Dönen, ışığa eklenir.
  * Gerçek bisiklet farı gibi yolu yakından uzağa eşit aydınlatır: yüzeyin eğimi sorulmaz, uzaklıkla ağır ağır söner.
  */
 export const GLSL_BEAM = /* glsl */`
+${GLSL_POOL}
 vec3 bikeBeam( highp vec3 p, highp vec4 at, highp vec3 dir ) {
   highp vec3 v = p - at.xyz; highp float f = dot( v, dir ), r = length( v - dir * f ) / ( .7 + max( f, 0. ) * .78 );
-  float m = 1. - min( r, 1. ), c = 1. - min( r * 2.3, 1. ); m = ( m * m * .62 + c * c * ( 3. - 2. * c ) * .55 ) * smoothstep( - .3, 1.5, f ); // geniş yaygın ışık ve parlak orta
+  float m = 1. - min( r, 1. ), c = 1. - min( r * 2.3, 1. ); m = ( m * m * .46 + c * c * ( 3. - 2. * c ) * .26 ) * smoothstep( - .3, 5., f ); // geniş yaygın ışık ve parlak orta; tekerin dibi kısık, yoksa taş beyaza yanar
   return vec3( 1.08, 1., .86 ) * ( at.w * m / ( 1. + f * f * .0032 ) );
 }`;
 
@@ -97,6 +117,6 @@ uniform sampler2D uLamps;
 ${GLSL_BEAM}
 vec3 pkLamp( highp vec3 p, float up ) {
   vec4 l = textureLod( uLamps, ( p.xz - uPk[ ${AT.box} ].xy ) * uPk[ ${AT.box} ].zw, 0. ); float h = l.g * 200. - p.y;
-  vec3 c = vec3( 2.3, 1.22, .46 ) * ( l.r * uPk[ ${AT.sun} ].w * smoothstep( 9.5, 2., h ) * smoothstep( -1.6, .2, h ) * ( .4 + .6 * max( up, 0. ) ) );
+  vec3 c = lampPool( l.r, h, uPk[ ${AT.sun} ].w ) * ( .4 + .6 * max( up, 0. ) );
   return uPk[ ${AT.beam} ].w > 0. ? c + bikeBeam( p, uPk[ ${AT.beam} ], uPk[ ${AT.beamD} ].xyz ) : c;
 }`;

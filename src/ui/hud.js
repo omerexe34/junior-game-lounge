@@ -1,222 +1,113 @@
 import { wrap } from '../core/math.js';
-import { h, icon, text, cls, quickTap, replay, num, tl, dist, clock, writer, toggler, shower, styler } from './dom.js';
-import { levelProgress } from '../game/store.js';
-import { unlocksAt, MEDAL_NAME } from './worldinfo.js';
+import { h, icon, quickTap, reduced, replay, num, tl, dist, writer, toggler, shower, styler } from './dom.js';
 import { createMinimap } from './minimap.js';
 
-const RING = 2 * Math.PI * 45;
-const LANDING = { perfect: 'Jilet gibi indin', sketchy: 'Ucuz atlattın' };
-const AGAIN = 90000; // ms: aynı mahallenin adı bu süre içinde bir daha yazılmaz
+const STILL = 1.5, WAIT = 1.2; // m/s, sn: bundan yavaş ve bu kadar uzun durana bilgi açılır, yola çıkınca hepsi çekilir
+const POP = 900, WORD = 1300, NOTE = 3400, KEEP = 60000; // ms: puan son değiştikten, söz yazıldıktan sonra ne kadar durur; sürerken gelen bildirim ne kadar süre durmayı bekler
 const SLOW = 95; // ms: yazılar saniyede en çok on kez değişir; göz daha hızlısını okuyamaz, telefon da boşuna boyamaz
-const DIGITS = Array.from({ length: 200 }, (_, i) => String(i)), ANGLES = Array.from({ length: 120 }, (_, i) => `rotate(${i * 3}deg)`);
-const digits = v => DIGITS[v] || String(v), comma = v => (v / 10).toFixed(1).replace('.', ','), percent = v => v + '%', scaleX = v => `scaleX(${v / 100})`;
+const DIGITS = Array.from({ length: 200 }, (_, i) => String(i)), ANGLES = Array.from({ length: 120 }, (_, i) => `rotate(${i * 3}deg)`), digits = v => DIGITS[v] || String(v);
 const minutes = s => Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
+const KEYS = { steer: ['A', 'D'], hop: ['Boşluk'], trick: ['Boşluk'] }; // klavyede dersin resmi tuştur; hareket, zıplama tuşunu havada basılı tutmaktır
 
 /**
- * Oyun sırasındaki göstergeler. Ortası boştur: köşe levhaları, üstte hedef, altta istem düğmesi.
+ * Oyun sırasındaki göstergeler. Sürerken yalnız duraklat düğmesi, hedefin yönü ve uzaklığı, kısa süren puan ve çok seyrek tek bir söz vardır;
+ * harita, para, sıradaki iş ve kestirme düğmeleri oyuncu durunca açılır. Kazanılan şey sürerken yazılmaz: sonuç kartı ya da plaka söyler.
  * update() her karede çağrılır: değer değişmedikçe DOM'a dokunmaz, yerleşim okumaz, bellek harcamaz (bkz. dom.js writer/toggler/shower/styler).
  */
 export function createHud(ctx) {
-  const { bus } = ctx, press = a => ctx.input?.press?.(a);
+  const { bus } = ctx, press = a => ctx.input?.press?.(a), tap = (sel, label, fn, name) => quickTap(ctx.btn(sel, label, fn, { 'aria-label': name, tabindex: -1 }));
 
-  // --- Harita ve hız levhası. Hız, trafik levhasıdır; klavyede kırmızı halka zıplama gücüyle sarıya döner (dokunmatikte düğme dolar) ---
-  const mini = createMinimap(ctx), speedB = h('b'), setSpeed = writer(speedB, digits);
-  const ring = h('span', { svg: `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/>`
-    + `<circle class="c" cx="50" cy="50" r="45" stroke-dasharray="0 ${RING}" transform="rotate(-90 50 50)"/></svg>` });
-  const disc = h('div.speed', null, ring, speedB, h('small', null, 'km/sa')),
-    setArc = styler(ring.querySelector('.c'), 'strokeDasharray', v => `${v / 40 * RING} ${RING}`), setFull = toggler(disc, 'full');
-  const miniBtn = quickTap(ctx.btn('mini', mini.el, () => press('map'), { 'aria-label': 'Haritayı aç', tabindex: -1 })),
-    cluster = h('div.cluster', null, miniBtn, disc);
+  // --- Hep duran: duraklat, hedefin yönü ve uzaklığı (yarışta süre), isteyene hız ---
+  const pause = tap('mini-btn', icon('pause'), () => press('pause'), 'Mola');
+  const oArrow = h('span.oarrow', null, icon('up')), setTurn = styler(oArrow, 'transform', i => ANGLES[i]), oDist = h('b.odist'), setDist = writer(oDist, dist), oTime = h('b.otime'), setTime = writer(oTime, minutes);
+  const chip = h('div.objective', { hidden: true }, oArrow, oDist, oTime), showChip = shower(chip), showArrow = shower(oArrow), showDist = shower(oDist), showTime = shower(oTime);
+  const kmh = h('div.kmh', { hidden: true }), setKmh = writer(kmh, v => digits(v) + ' km/sa'), showKmh = shower(kmh);
 
-  // --- Sağ üst: dokunmatikte iki düğme; altında plaka (soldaki mavi şeritte seviye, beyazda para) ya da deneme sürüşü ---
-  const quick = quickTap(ctx.btn('mini-btn.quick', icon('sign'), () => ctx.open('quick'), { 'aria-label': 'Hızlı git', tabindex: -1 }));
-  const pause = quickTap(ctx.btn('mini-btn', icon('pause'), () => press('pause'), { 'aria-label': 'Mola', tabindex: -1 }));
-  const lvlB = h('b'), setLevel = writer(lvlB), moneyB = h('span.money'), setMoney = writer(moneyB, tl), xp = h('i'), setXp = styler(xp, 'transform', scaleX),
-    delta = h('span.delta');
-  const plate = h('div.plate', null, h('span.band', null, h('small', null, 'SV'), lvlB), moneyB, h('span.xp', null, xp), delta);
-  const leftB = h('b'), setLeft = writer(leftB, minutes);
-  const trial = h('div.trial', { hidden: true }, icon('clock'), leftB,
-    quickTap(ctx.btn('tend', 'Bitir', () => ctx.act('endTry'), { 'aria-label': 'Deneme sürüşünü bitir', tabindex: -1 })));
-  const corner = h('div.corner', null, h('div.cbtns', null, quick, pause), plate, trial), setTrying = toggler(corner, 'trying'), showTrial = shower(trial);
+  // --- Kısa süren: puan, tek söz, ilk kez girilen mahallenin adı, geri sayım ---
+  const pts = h('b'), setPts = writer(pts, num), mul = h('span.cmul'), setMul = writer(mul, v => '×' + (Number.isInteger(v) ? v : v.toFixed(1).replace('.', ','))), showMul = shower(mul);
+  const combo = h('div.combo', { hidden: true }, pts, mul), showCombo = shower(combo), word = h('div.word', { hidden: true, 'aria-live': 'polite' }), setWord = writer(word), showWord = shower(word);
+  const place = h('div.place', { 'aria-live': 'polite' }), countN = h('b'), setCount = writer(countN), count = h('div.count', { hidden: true, 'aria-live': 'assertive' }, countN), showCount = shower(count);
 
-  // --- Hedef levhası ve ipucu ---
-  const oArrow = h('span.oarrow', null, icon('up')), setTurn = styler(oArrow, 'transform', i => ANGLES[i]), oTitle = h('b'), setTitle = writer(oTitle),
-    oStep = h('small.ostep'), setStep = writer(oStep);
-  const oSub = h('span.osub'), setSub = writer(oSub), showSub = shower(oSub), oDist = h('small'), setDist = writer(oDist, dist);
-  const oTime = h('span.otime'), setTime = writer(oTime, v => clock(v / 10)), showTime = shower(oTime), oBar = h('i'),
-    setBar = styler(oBar, 'transform', scaleX), oBarBox = h('span.obar', null, oBar), showBar = shower(oBarBox);
-  let skipT = 0; const oSkip = quickTap(ctx.btn('oskip', '', skipTutorial, { hidden: true, tabindex: -1, 'aria-label': 'Öğreticiyi geç' }));
-  const setSkip = writer(oSkip), showSkip = shower(oSkip), setSure = toggler(oSkip, 'sure');
-  const obj = h('div.objective', { hidden: true }, h('span.oway', null, oArrow, oDist), h('span.otext', null, h('span.ohead', null, oTitle, oStep), oSub),
-    oTime, oSkip, oBarBox), showObj = shower(obj), setNoWay = toggler(obj, 'noway');
-  const hintIcon = h('span.hic'), hintText = h('span'), hintBox = h('div.hint', { hidden: true, 'aria-live': 'polite' }, hintIcon, hintText);
-  const banners = h('div.banners', { 'aria-live': 'polite' }), topmid = h('div.topmid', null, obj, banners, hintBox), setBusy = toggler(topmid, 'busy'),
-    setSwap = toggler(topmid, 'swap');
-  const toasts = h('div.toasts', { 'aria-live': 'polite' }), setLow = toggler(toasts, 'low'); let aside = 0;
-
-  // --- Kombo ve geri sayım ---
-  const cAir = h('span.cair'), setAir = writer(cAir), cItems = h('span.citems'), cPts = h('b'), setPts = writer(cPts), cMul = h('span.cmul'),
-    setMul = writer(cMul, v => '×' + (Number.isInteger(v) ? v : v.toFixed(1).replace('.', ',')));
-  const showMul = shower(cMul), cState = h('span.cstate'), setState = writer(cState), cBar = h('i'), setLife = styler(cBar, 'transform', scaleX),
-    cBox = h('span.clife', null, cBar), showLife = toggler(cBox, 'on');
-  const combo = h('div.combo', { hidden: true }, cAir, cItems, h('span.crow', null, cPts, cMul, cState), cBox), showCombo = shower(combo), veilCombo = toggler(combo, 'veil');
-  const countN = h('b'), count = h('div.count', { hidden: true, 'aria-live': 'assertive' }, countN); let countT = 0;
-
-  // --- Etkileşim: dokunmatikte düğmenin kendisidir ---
+  // --- Durunca açılanlar (.sees): harita, para ve seviye ya da deneme sürüşü, sıradaki iş, iki kestirme ---
+  const mini = createMinimap(ctx), miniBtn = tap('mini', mini.el, () => press('map'), 'Haritayı aç');
+  const lvl = h('b'), setLevel = writer(lvl), moneyB = h('span.money'), setMoney = writer(moneyB, tl), delta = h('span.delta'), setDelta = writer(delta, v => '+' + tl(v));
+  const left = h('b'), setLeft = writer(left, minutes), trial = h('div.trial', { hidden: true }, icon('clock'), left, tap('tend', 'Bitir', () => ctx.act('endTry'), 'Deneme sürüşünü bitir'));
+  const plate = h('div.plate', null, h('span.band', null, h('small', null, 'SV'), lvl), moneyB, delta), showPlate = shower(plate), showTrial = shower(trial);
+  const line = h('b'), setLine = writer(line), more = h('span'), setMore = writer(more), showMore = shower(more), lineBox = h('div.line.sees', { 'aria-live': 'polite', hidden: true }, line, more), showLine = shower(lineBox);
+  const lift = tap('short', [icon('summit'), h('span', null, 'Yukarı çık')], () => (ctx.has('lift') ? ctx.act('lift') : ctx.open('quick')), 'Yukarı çık'), showLift = shower(lift);
+  const garage = tap('short', [icon('garage'), h('span', null, 'Garaj')], () => (ctx.has('garage') ? ctx.act('garage') : ctx.open('garage')), 'Garaj'), showGarage = shower(garage);
+  // Kapının önünde yavaşlayınca yapılacak iş düğmenin kendisidir
   const pKey = h('kbd'), setKey = writer(pKey), pText = h('span'), setPrompt = writer(pText); let promptAct = 'interact';
-  const prompt = quickTap(h('button.prompt', { type: 'button', tabindex: -1, hidden: true, onclick: () => press(promptAct) }, pKey, pText)),
-    showPrompt = shower(prompt);
-  const el = h('div.hud', null, cluster, topmid, corner, toasts, combo, count, h('div.botmid', null, prompt));
+  const prompt = quickTap(h('button.prompt', { type: 'button', tabindex: -1, hidden: true, onclick: () => press(promptAct) }, pKey, pText)), showPrompt = shower(prompt);
+  const keys = h('div.tus', { hidden: true }); let keysFor = null;
+  const el = h('div.hud', null, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, kmh, combo, word, place), h('div.corner', null, h('div.sees', null, plate, trial), pause), count,
+    h('div.botmid', null, keys, h('div.sees', null, lift), prompt, lineBox, h('div.sees', null, garage))), setStill = toggler(el, 'still');
 
-  function skipTutorial() {
-    if (performance.now() >= skipT) { skipT = performance.now() + 4000; return; }
-    skipT = 0; ctx.missions?.skipTutorial?.(); toast({ text: 'Öğretici kapandı', sub: 'Hedefler mola ekranında' });
+  // --- Olaylar ---
+  let counting = 0, popTo = 0, dirty = false, total = 0, mult = 1, wordTo = 0, wordAt = -1e9, wordRank = 0, wake = '', kept = null, noteTo = 0;
+  const pat = (node, k) => { if (!reduced()) node.animate?.([{ transform: `scale(${k})` }, { transform: 'none' }], { duration: 170, easing: 'ease-out' }); };
+  /** Tek kısa söz. Aynı anda birkaçı gelirse en önemlisi kalır. */
+  function say(t, rank = 1, ms = WORD) { const now = performance.now(); if (now - wordAt < 400 && rank < wordRank) return; wordAt = now; wordRank = rank; wordTo = now + ms; setWord(t); showWord(true); pat(word, 1.2); }
+  /** Sürerken bildirim çıkmaz: birkaç sözlük uyarı tek satırda geçer, uzunu durmayı bekler, ödül hiç yazılmaz. */
+  function toast(e) {
+    if (!e?.text) return; const now = performance.now(), moving = !was; if (!moving) { kept = e; noteTo = now + NOTE; return; }
+    if (e.kind === 'good') return; if (e.text.split(' ').length <= 3) say(e.text, 2); else kept = { ...e, at: now };
   }
-
-  // --- Bildirimler: olaylarla gelir ---
-  // resimli ipucunun üstüne binmesin
-  const roomForToasts = () => (ctx.touch && ctx.hints?.busy ? 1 : innerHeight < 480 ? (innerWidth < 760 ? 1 : 2) : innerWidth < 640 ? 1 : 3);
-  function toast({ text: t, sub, kind = 'info' }) {
-    if (!t) return; const key = t + (sub || ''), stay = k => { clearTimeout(k._t); k._t = setTimeout(() => k.remove(), 3200); };
-    for (const k of toasts.children) if (k._key === key) { replay(k, 'bump'); stay(k); return; }
-    const k = h('div.toast.' + kind, null, h('b', null, t), sub && h('span', null, sub)); k._key = key; toasts.prepend(k); stay(k);
-    fewer();
-  }
-  function fewer() { while (toasts.children.length > roomForToasts()) toasts.lastChild.remove(); }
-  /**
-   * Üstten inen tabela. Hedef kutusunun yerine geçer, sırayla gösterilir; böylece ekran ortasına inmez.
-   * Mahalle adı en sona kalır, görevdeyken ve öğreticide hiç çıkmaz, aynısı AGAIN ms içinde yinelenmez, yenisi gelince eskisi beklemeden değişir.
-   */
-  const queue = []; let bannerT = 0, shown = null, busy = false, empty = true;
-  function dropZones() { for (let i = queue.length; i--;) if (queue[i].kind === 'zone') queue.splice(i, 1); if (shown?.kind === 'zone') bannerT = 0; }
-  function banner(o) {
-    if (o.kind === 'zone') { if (busy) return; dropZones(); queue.push(o); return; }
-    if (shown?.kind === 'zone') bannerT = 0;
-    // art arda gelen seviyelerin sonuncusu yeter
-    if (o.kind === 'level') { const j = queue.findIndex(q => q.kind === 'level'); if (j >= 0) queue.splice(j, 1); }
-    const i = queue.findIndex(q => q.kind === 'zone');
-    if (o.kind.startsWith('win')) queue.unshift(o); else if (i < 0) queue.push(o); else queue.splice(i, 0, o); // görev sonucu, onun getirdiği seviyeden önce
-    if (queue.length > 4) queue.pop();
-  }
-  function nextBanner(now) {
-    if (!count.hidden) { if (shown?.kind === 'zone') { shown = null; bannerT = 0; empty = true; setSwap(false); banners.replaceChildren(); } return; }
-    if (now < bannerT || (empty && !queue.length)) return;
-    const o = shown = queue.shift() || null; empty = !o; setSwap(!!o); if (!o) { banners.replaceChildren(); return; }
-    const time = o.kind === 'zone' ? 2300 : 3000; bannerT = now + time;
-    banners.replaceChildren(h('div.banner.' + o.kind, { style: `--t:${time}ms` }, o.over && h('small', null, o.over), h('b', null, o.text),
-      o.sub && h('span', null, o.sub)));
-  }
-  bus.on('respawn', e => { if (e?.travel) dropZones(); });
-  /** Görev biter bitmez gelen aynı başlıklı bildirimi ayrı gösterme, tabelanın alt satırına kat. */
-  let last = null; const result = o => { o.at = performance.now(); last = o; banner(o); };
-  bus.on('toast', e => {
-    if (!last || e.text !== last.text || performance.now() - last.at >= 60) return toast(e);
-    if (e.sub) last.sub = [last.sub, e.sub].filter(Boolean).join('\n');
-  });
-  bus.on('countdown', e => {
-    count.hidden = !(e.n >= 0); text(countN, e.n ? String(e.n) : 'Bas!'); replay(countN, 'pop'); clearTimeout(countT);
-    countT = setTimeout(() => { count.hidden = true; }, e.n ? 1100 : 700);
-  });
-  bus.on('transfer', e => banner({ kind: 'transfer', over: e.first === false ? 'Transfer' : 'Yeni transfer', text: e.name,
-    sub: e.reward ? '+' + tl(e.reward) : '' }));
-  bus.on('mission', e => {
-    if (e.state === 'win') result({ kind: 'win ' + (e.medal || ''), over: e.medal ? MEDAL_NAME[e.medal] + ' madalya' : 'Tamam', text: e.name,
-      sub: [e.time ? clock(e.time) : '', e.reward ? '+' + tl(e.reward) : ''].filter(Boolean).join('\u2003') });
-    if (e.state === 'fail') result({ kind: 'fail', over: 'Olmadı', text: e.name, sub: '' });
-  });
-  bus.on('level', e => {
-    const l = unlocksAt(e.level);
-    banner({ kind: 'level', over: 'Seviye atladın', text: 'Seviye ' + e.level, sub: l.length ? 'Dükkânda yeni: ' + l.slice(0, 2).join(', ') : '' });
-  });
-  bus.on('money', e => {
-    if (!e.amount) return; text(delta, (e.amount > 0 ? '+' : '−') + tl(Math.abs(e.amount))); cls(delta, 'minus', e.amount < 0); replay(delta, 'go');
-  });
-
-  // --- Kombo ---
-  let live = false, hold = 0, airHold = 0, n0 = -1, last0 = '', live0 = [];
-  bus.on('land', e => { if (live && LANDING[e.quality]) { setAir(LANDING[e.quality]); airHold = performance.now() + 900; } });
-  bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10 && live) { setAir(e.n + ' basamak'); airHold = performance.now() + 900; } });
-  bus.on('combo', e => {
-    if (e.state === 'add') return; writeCombo(e.items || [], null, e.total, e.mult); live = false; setAir(''); showLife(false); const bank = e.state === 'bank';
-    if (bank && !e.total) { hold = 0; return; } hold = performance.now() + 1700;
-    setState(bank ? 'Yazıldı' : 'Kaçtı'); showCombo(true); combo.classList.remove('bank', 'lost'); replay(combo, bank ? 'bank' : 'lost');
-    if (bank) { setPts('+' + num(e.total)); showMul(false); }
-  });
-  const sameList = (a, b) => {
-    const n = a ? a.length : 0; if (n !== b.length) return false; for (let i = 0; i < n; i++) if (a[i] !== b[i]) return false; return true;
-  };
-  /** Son hareketleri yan yana yazar, sığmayanı kırpar. items: [{name}], extra: havadaki hareketlerin adları. */
-  function writeItems(items, extra) {
-    const n = items.length, end = n ? items[n - 1].name : ''; if (n === n0 && end === last0 && sameList(extra, live0)) return; n0 = n; last0 = end;
-    live0 = extra ? extra.slice() : [];
-    const all = items.map(i => i.name).concat(live0), room = ctx.touch || innerWidth < 800 ? 30 : 64; let k = all.length, len = 0;
-    while (k > 0 && all.length - k < 4 && (k === all.length || len + all[k - 1].length + 3 <= room)) len += all[--k].length + 3;
-    text(cItems, (k ? '… + ' : '') + all.slice(k).join(' + ')); if (all.length) replay(cItems, 'pop');
-  }
-  let pts0 = -1;
-  function writeCombo(items, extra, total, mult) {
-    writeItems(items, extra); if (total !== pts0) { pts0 = total; setPts(total ? num(total) : ''); } showMul(mult > 1); if (mult > 1) setMul(mult);
-  }
-  const NONE = [];
-  function paintCombo(s, now, slow) {
-    const c = s.combo, has = !!c && !!c.items && c.items.length > 0, air = !s.grounded && s.mode === 'ride' && s.airTime > 0.35, down = !air && s.mode === 'ride' && s.steps > 4;
-    if (has || air || down) {
-      if (!live) { live = true; hold = 0; combo.classList.remove('bank', 'lost'); setState(''); n0 = -1; pts0 = -1; }
-      showCombo(true); writeCombo(has ? c.items : NONE, air ? s.live : null, has ? c.total : 0, has ? c.mult : 1);
-      if (air) { if (slow) setAir(comma(Math.round(s.airTime * 10)) + ' sn hava'); } else if (down) { if (slow) setAir(s.steps + ' basamak'); } else if (now > airHold) setAir('');
-      const k = has && !air && c.lifeK != null ? Math.round(c.lifeK * 25) * 4 : 0; setLife(k); showLife(k > 0);
-    } else if (live) { live = false; if (!hold) showCombo(false); }
-    else if (hold && now > hold) { hold = 0; showCombo(false); }
-  }
+  bus.on('toast', toast);
+  bus.on('countdown', e => { showCount(e.n >= 0); setCount(e.n ? String(e.n) : 'Bas!'); pat(countN, 1.6); counting = performance.now() + (e.n ? 1100 : 700); });
+  bus.on('transfer', () => say('Transfer!', 4));
+  bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10) say(e.n + ' basamak', 3); });
+  bus.on('land', e => { if (e.quality === 'perfect' && e.airTime > 0.7) say('Tertemiz iniş', 2); });
+  bus.on('mission', e => { if (e.state === 'fail') say('Olmadı', 5); });
+  bus.on('result', () => { money = null; }); // karttaki parayı plaka bir daha söylemez
+  bus.on('combo', e => { if (e.state === 'add' && e.total) { total = e.total; mult = e.mult; dirty = true; } });
+  bus.on('crash', e => { wake = ctx.store.data.settings.assist === 'kolay' ? '' : ctx.touch ? 'Dokun, kalk' : 'Boşluk: kalk'; if (wake) say(e.reason || '', 6, 900); }); // kolayda kendiliğinden kalkar: söylenecek bir şey yok
 
   // --- Her karede bakılanlar ---
-  function paintObjective(s, now, slow) {
-    let o = s.objective; const w = ctx.waypoint; if (w && (!o || o.kind === 'goal' || o.kind === 'tutorial')) o = w; showObj(!!o); if (!o) return;
-    if (slow) {
-      const tut = o.kind === 'tutorial', sub = o === w && !o.sub ? 'Haritada sen koydun' : o.sub;
-      setTitle(o.title || ''); setStep(tut && o.step || ''); setSub(sub || ''); showSub(!!sub);
-      showSkip(tut); if (tut) { const sure = now < skipT; setSkip(sure ? 'Hepsini geç?' : 'Geç'); setSure(sure); }
-      showTime(o.time != null); if (o.time != null) setTime(Math.round(o.time * 10)); showBar(o.progress != null);
-      if (o.progress != null) setBar(Math.round(o.progress * 50) * 2);
-    }
-    const here = o.x != null; setNoWay(!here); if (!here) return;
-    const dx = o.x - s.player.x, dz = o.z - s.player.z, w2 = s.way, on = w2 && o.time == null && Math.hypot(w2.tx - o.x, w2.tz - o.z) < 4, // yol çiziliyse ok da onu gösterir, yoksa hedefi
-      a = Math.round(-wrap((on ? Math.atan2(w2.x - s.player.x, w2.z - s.player.z) : Math.atan2(dx, dz)) - (s.camYaw ?? s.player.yaw)) * 57.2958 / 3);
-    setTurn((a + 120) % 120);
-    if (slow) { const d = Math.hypot(dx, dz); setDist(d > 100 ? Math.round(d / 5) * 5 : Math.round(d)); if (o === w && d < 6) ctx.waypoint = null; }
+  function paintChip(s) {
+    let o = s.objective; const w = ctx.waypoint; if (w && (!o || o.kind === 'goal')) o = w; const time = o?.time ?? (was ? null : s.trial?.left) ?? null, here = !!o && o.x != null; showChip(here || time != null); if (!here && time == null) return;
+    showTime(time != null); if (time != null) setTime(Math.max(0, s.trial && o?.time == null ? Math.ceil(time) : Math.floor(time))); showArrow(here); if (!here) return showDist(false);
+    const dx = o.x - s.player.x, dz = o.z - s.player.z, q = s.way, on = q && o.time == null && Math.hypot(q.tx - o.x, q.tz - o.z) < 4; // yol çiziliyse ok da onu gösterir, yoksa hedefi
+    const d = Math.hypot(dx, dz), a = Math.round(-wrap((on ? Math.atan2(q.x - s.player.x, q.z - s.player.z) : Math.atan2(dx, dz)) - (s.camYaw ?? s.player.yaw)) * 57.2958 / 3);
+    const gate = o.kind === 'race' && d < 40; showDist(!gate); // kapılar sık: aradaki metre durmadan değişen, işe yaramayan bir sayıdır
+    setTurn((a + 120) % 120); if (!gate) setDist(d > 100 ? Math.round(d / 10) * 10 : d > 20 ? Math.round(d / 5) * 5 : Math.round(d)); if (o === w && d < 6) ctx.waypoint = null;
   }
-  function paintPrompt(s) {
-    let t = s.prompt ? s.prompt.text ?? s.prompt : null, key = 'E'; promptAct = 'interact';
-    if (s.mode === 'crash') { t = ctx.touch ? null : 'Kalk'; key = 'R'; promptAct = 'respawn'; } // dokunmatikte kalkmanın kendi büyük düğmesi var
-    else if (!t && s.stuck && s.mode === 'ride') { t = 'Yola dön'; key = 'R'; promptAct = 'respawn'; }
-    showPrompt(!!t); if (t) { setPrompt(t); setKey(key); }
+  function paintPrompt(s, slow) {
+    let t = slow && s.prompt ? s.prompt.text ?? s.prompt : null, key = 'E'; promptAct = 'interact'; if (!t && s.stuck && s.mode === 'ride') { t = 'Yola dön'; key = 'R'; promptAct = 'respawn'; }
+    showPrompt(!!t); if (t) { setPrompt(t); setKey(key); } return !!t;
   }
-  let hintNow = null;
-  function paintHint(s) {
-    const t = s.hint && s.hint.text || null; if (t === hintNow) return; hintNow = t; hintBox.hidden = !t; if (!t) return;
-    hintText.textContent = t; hintIcon.replaceChildren(icon(s.hint.icon || 'bulb')); replay(hintBox, 'in');
+  function paintLine(s, now, busy) {
+    const n = now < noteTo ? kept : null, o = s.objective, t = busy ? '' : n?.text || ctx.waypoint?.title || o?.title || s.hint?.text || (s.lift ? s.lift.name : ''); // yalnız biri: düğme, bildirim, hedef, ipucu, çıkılacak hat
+    showLine(!!t); if (t) { setLine(t); const b = n?.sub || ''; setMore(b); showMore(!!b); }
   }
-  /** Para, sayaç gibi akar; akış bitince yazı da durur. */
-  let money = null;
-  function paintMoney(s) {
-    if (money == null) money = s.money; if (money === s.money) return; const d = s.money - money; money = Math.abs(d) < 3 ? s.money : money + d * 0.4;
+  function paintPlate(s) {
+    const t = s.trial; showTrial(!!t); showPlate(!t); if (t) setLeft(Math.max(0, Math.ceil(t.left))); setLevel(s.level || 1);
+    if (money !== s.money) { const d = s.money - money; money = Math.abs(d) < 3 ? s.money : money + d * 0.35; } setMoney(Math.round(money)); // para sayaç gibi akar; akış bitince yazı da durur
   }
+  /** Oyuncu durdu: birikenler bir kez söylenir. */
+  function settle(s, now) {
+    if (money == null || money > s.money) money = s.money; const more = s.money - money; if (more > 0) { setDelta(Math.round(more)); replay(delta, 'go'); }
+    if (kept && now - (kept.at || now) < KEEP) noteTo = now + NOTE; else kept = null;
+  }
+  /** Mahallenin adı kayıt boyunca bir kez, ilk girişte yazılır. */
+  function paintPlace(s) {
+    if (!s.zone || s.zone === zone || s.lesson || s.objective?.time != null || popTo || wordTo) return; zone = s.zone; const D = ctx.store.data.done, k = 'yer_' + zone; if (D[k]) return; D[k] = 1; ctx.store.touch(); setPlace(zone); replay(place, 'in');
+  }
+  function paintKeys(s) { const id = ctx.touch ? null : s.lesson || null; if (id === keysFor) return; keysFor = id; keys.hidden = !id; keys.replaceChildren(...(KEYS[id] || []).map(k => h('kbd', null, k))); keys.dataset.id = id || ''; }
 
-  let mode = '', slowT = -1e9, zone0 = null; const named = new Map();
+  const setPlace = writer(place); let was = false, money = null, zone = null, rest = 0, last = 0, slowT = -1e9, mode = '', crashT = 0;
   return {
-    el, toast, banner, resize() { mini.resize(); },
+    el, toast, resize() { mini.resize(); },
     update(s) {
-      const now = performance.now(), slow = now - slowT >= SLOW; busy = s.objective?.time != null || s.objective?.kind === 'tutorial'; setBusy(busy);
-      if (mode !== s.mode) { mode = s.mode; el.dataset.mode = mode || ''; }
-      if (slow) {
-        slowT = now; setSpeed(Math.round(Math.abs(s.speed || 0))); paintMoney(s); setMoney(Math.round(money || 0)); setLevel(s.level || 1);
-        setXp(Math.round((s.xpK || levelProgress(ctx.store.data)) * 100));
-        const t = s.trial; showTrial(!!t); setTrying(!!t); if (t) setLeft(Math.max(0, Math.ceil(t.left)));
-        if (s.zone && s.zone !== zone0) { zone0 = s.zone; if (!(now - named.get(zone0) < AGAIN)) { if (!busy) named.set(zone0, now); banner({ kind: 'zone', text: s.zone, sub: 'Rakım ' + Math.max(0, Math.round(s.player.y)) + ' m' }); } }
-        paintPrompt(s); paintHint(s);
-      }
-      if (!ctx.touch) { const c = Math.round((s.charge || 0) * 40); setArc(c); setFull(c >= 39); } else { veilCombo(!!ctx.hints?.overCombo); const a = ctx.hints?.aside || 0; if (a !== aside) { aside = a; toasts.style.right = a ? `calc(${a + 8}px - var(--m))` : ''; fewer(); } setLow(!!a && busy && !!shown); }
-      mini.draw(s, now); paintObjective(s, now, slow); paintCombo(s, now, slow); nextBanner(now);
+      const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000), slow = now - slowT >= SLOW; last = now; if (mode !== s.mode) { mode = s.mode; el.dataset.mode = mode || ''; crashT = 0; }
+      const ride = mode === 'ride', crawl = mode === 'walk' || ride && s.grounded && Math.abs(s.speed || 0) < STILL * 3.6; rest = crawl ? rest + dt : 0; if (counting && now > counting) { counting = 0; showCount(false); }
+      const still = !counting && (mode === 'walk' || rest > WAIT); s.still = still && ride; ctx.hints?.update(s);
+      if (still !== was) { was = still; setStill(still); slowT = -1e9; if (still) settle(s, now); else noteTo = 0; }
+      if (dirty) { dirty = false; popTo = now + POP; place.classList.remove('in'); setPts(total); showMul(mult > 1); setMul(mult); showCombo(true); pat(combo, 1.25); } else if (popTo && now > popTo) { popTo = 0; showCombo(false); }
+      if (wordTo && now > wordTo) { wordTo = 0; showWord(false); } if (wake && mode === 'crash' && (crashT += dt) > 1) { say(wake, 1, 4000); wake = ''; } else if (mode !== 'crash') { if (wordTo > now + WORD) wordTo = now; wake = ''; }
+      if (slow || still) paintChip(s); if (still) mini.draw(s, now); if (!slow && now - slowT < SLOW) return; slowT = now;
+      const busy = paintPrompt(s, crawl && !counting); if (still) { paintPlate(s); paintLine(s, now, busy); showLift(ride && (!!s.lift || !ctx.has('lift'))); showGarage(ride); } paintPlace(s); paintKeys(s);
+      const fast = ctx.store.data.settings.kmh === true && !still; showKmh(fast); if (fast) setKmh(Math.round(Math.abs(s.speed || 0)));
     },
   };
 }

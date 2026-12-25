@@ -30,7 +30,7 @@ export function createTricks({ bus, player: P }) {
   bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10 && P.mode === 'ride') add('stairs', `Merdiven ${e.n} basamak`, e.n * 3.5); });
 
   function takeDone() {
-    const d = P.done; if (!d) return; P.done = null; const T = TRICKS[d.id]; if (!T) return;
+    const d = P.done; if (!d) return; P.done = null; const T = TRICKS[d.id]; if (!T) return; bus.emit('caught', { id: d.id }); // hareket toplandı: el duyar, puanı inişte yazılır
     air.push({ id: d.id + (d.turns > 1 ? d.turns : ''), name: T.spin ? (TIMES[d.turns] || '') + T.name : T.name, points: T.spin ? T.base * d.turns * (1 + 0.25 * (d.turns - 1)) : T.base + d.hold * 160 });
   }
   function landed(L) {

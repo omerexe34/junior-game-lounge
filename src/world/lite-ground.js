@@ -11,7 +11,7 @@ ${GLSL_VERTEX_LIGHT}
 void main() {
   gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) ); vec3 N = normalize( normal.xyz ), L = uPk[ ${AT.sun} ].xyz, d = position - cameraPosition; float dist = length( d );
   int f = int( aLay.w + .5 ); vL = aLay.xyz; vW = vec3( float( f & 1 ), float( ( f >> 1 ) & 1 ), float( ( f >> 2 ) & 1 ) );
-  vS = vec4( dot( N, L ), L.xz * N.y, mix( 7., 1.4, smoothstep( 8., 50., dist ) ) ); // güneş açısı, üstten kaplanan katmanın teğet ışığı, yol kenarının keskinliği
+  vS = vec4( dot( N, L ), L.xz * N.y, mix( 8., 2.4, smoothstep( 8., 55., dist ) ) ); // güneş açısı, üstten kaplanan katmanın teğet ışığı, yol kenarının keskinliği
   vLit = vec4( L.zy, L.xy ); // yandan kaplanan kayanın teğet ışığı (x ve z yönü)
   vec4 m = textureLod( uMacro, position.xz * .021, 0. ); float swash = .32 + .16 * sin( uPk[ ${AT.flat} ].w * .55 + m.r * 16. );
   vEdge = vec4( position.y - swash, aHard.a, aSoft.a, 1. - smoothstep( 40., 90., dist ) ); // ıslaklık yüksekliği, alan dışı, sert pay, köşe rengi yalnız yakında
@@ -33,14 +33,17 @@ void main() {
   if ( w.x > .02 ) { vec4 p = texture( uDet, vec3( ua, float( la ) ) ); float h = p.r * A.y, f = w.x * w.x * ( .1 + h ); o += vec3( mix( 1., h, vW.y ), dot( p.ba - .5, xa == 0 ? vS.yz : xa == 1 ? vLit.xy : vLit.zw ) * A.z * vW.y, 1. ) * f; }
   if ( w.y > .02 ) { vec4 p = texture( uDet, vec3( ub, float( lb ) ) ); float h = p.r * B.y, f = w.y * w.y * ( .1 + h ); o += vec3( mix( 1., h, vW.z ), dot( p.ba - .5, xb == 0 ? vS.yz : xb == 1 ? vLit.xy : vLit.zw ) * B.z * vW.z, 1. ) * f; }
   if ( w.z > .02 ) { vec4 p = texture( uDet, vec3( uc, float( lc ) ) ); float h = p.r * C.y, f = w.z * w.z * ( .1 + h ); o += vec3( mix( 1., h, vW.z ), dot( p.ba - .5, xc == 0 ? vS.yz : xc == 1 ? vLit.xy : vLit.zw ) * C.z * vW.z, 1. ) * f; }
-  o.xy /= max( o.z, 1e-3 ); vec3 g = mix( b.rgb, mix( vSoft, vHard, k ), min( min( 1., a * ( 1. - a ) * 8. ) * vEdge.w + vEdge.y, 1. ) ) * o.x; g *= g;
+  vec3 g = b.rgb; float seam = min( min( 1., a * ( 1. - a ) * 8. ) * vEdge.w + vEdge.y, 1. );
+  if ( seam > .01 ) { // kenarda renk köşeden gelir (keskin çizgi), parlaklığı yine haritadan: temas gölgesi ve ton değişimi yol kenarında da sürer
+    vec3 e = mix( vSoft, vHard, k ), l = vec3( .3, .55, .15 ); g = mix( g, e * mix( clamp( dot( b.rgb, l ) / max( dot( mix( vSoft, vHard, b.a ), l ), .05 ), .4, 1.2 ), 1., vEdge.y ), seam ); }
+  o.xy /= max( o.z, 1e-3 ); g *= o.x; g *= g;
   if ( vEdge.y > .5 ) { vec4 m = texture( uMacro, vP.xz * .0121 ); g *= 1. + ( m.r - .5 ) * vec3( 1., .62, .5 ) + ( m.g - .5 ) * .4; } // oynanan alanın dışında köşeler seyrek: öbek öbek ton burada verilir
   float wet = smoothstep( .28, - .12, vEdge.x ); g *= mix( vec3( 1. ), vec3( .6, .58, .56 ), wet );
   float s = pkSun( vSunN, vSunF ); vec3 li = vAmb.rgb + uPk[ ${AT.light} ].rgb * ( max( vS.x + o.y, 0. ) * s ); if ( uPk[ ${AT.sun} ].w > .01 ) li += pkLamp( vP, 1. );
   outColor = vec4( pkOut( g * li + uPk[ ${AT.light} ].rgb * ( vAmb.a * s * o.x * o.x ) + uPk[ ${AT.amb} ].w + wet * .07 * uPk[ ${AT.horizon} ].rgb ) * vFog.a + vFog.rgb, 1. );
 }`;
 
-/** ground: mats.ground (materials.js createLite). Dönen: { material, fill({ W, H, base }): zemin haritası hazır olunca yerine oturur }. */
+/** ground: mats.ground (materials.js createLite). Dönen: { material, map: zemin haritası (RGBA8), hesaplanınca fill({ W, H, base }) ile yerine oturur }. */
 export function groundMaterial({ ground, shared, box }) {
   const t = new THREE.DataTexture(null, 1, 1); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; if (ground.phone === 'mid') t.anisotropy = 2;
   const mid = ground.phone === 'mid'; shared.uGround.value = t; shared.uGroundBox.value.set(...box);
@@ -51,5 +54,5 @@ export function groundMaterial({ ground, shared, box }) {
       uLay: { value: ground.layers.map(l => new THREE.Vector4(l.scale, 1 / l.mean, l.n * 2.3, 0)) },
     },
   });
-  return { material, fill({ W, H, base }) { t.image = { data: base, width: W, height: H }; t.needsUpdate = true; } };
+  return { material, map: t, fill({ W, H, base }) { t.image = { data: base, width: W, height: H }; t.needsUpdate = true; } };
 }

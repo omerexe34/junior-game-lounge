@@ -1,13 +1,15 @@
 import * as THREE from 'three';
+import { Pile, once } from '../core/release.js';
 import { STEPS, LodSet, pixelOf, sortByWidth, triWidths } from './lod.js';
 import { tiledMeshes } from './lite-batch.js';
 import { CLOSE, FARAWAY, NEARBY } from './weave.js';
 import { phonePath } from './materials.js';
-import { linear } from './tint.js';
+import { linear, tint8 } from './tint.js';
 /**
  * Durağan geometriyi 64 m'lik parçalarda toplar (az çizim çağrısı, görüş dışı eleme). Doku dizisindeki bütün malzemeler
  * tek ağa iner (materials.js 'uber': katman numarası köşe renginin alfasında); cam ve ışıyan yüzey gibi özel olanlar ayrı kalır.
  * Ayrıntı kademeleri: lod.js. Köşe 28 bayttır (konum f32x3, normal i8x4, uv f32x2, renk+katman u8x4).
+ * Toplanan köşeler tipli kutularda durur (core/release.js Pile): normal ×127 tam sayı, ötekiler f32. flush() kutuları boşaltır, Batch bir daha kullanılmaz.
  * Bütün UV'ler METRE cinsindendir: 1 uv = 1 m. Doku ölçeği malzemenin içindedir.
  * Malzeme anahtarları: world/materials.js. Renk: köşe rengi, dokuyu çarpar ('#fff' = değişmez).
  */
@@ -37,19 +39,21 @@ export class Batch {
   }
   _bin(mat, x, z, noShadow, strip = false) {
     const X = Math.floor(x / this.cell), Z = Math.floor(z / this.cell), q = ((X + 4096) * 8192 + Z + 4096) * 4 + (noShadow ? 2 : 0) + (strip ? 1 : 0); let L = this.quick.get(mat); if (!L) this.quick.set(mat, L = new Map()); let b = L.get(q); if (b) return b;
-    const cell = X + '|' + Z + (noShadow ? '|n' : '') + (strip ? '|s' : ''); L.set(q, b = { mat, cell, noShadow, strip, p: [], n: [], u: [], c: [], i: [], w: [], far: [], parts: [] }); this.bins.set(mat + '|' + cell, b); return b;
+    const cell = X + '|' + Z + (noShadow ? '|n' : '') + (strip ? '|s' : ''); L.set(q, b = { mat, cell, noShadow, strip, p: new Pile(Float32Array), n: new Pile(Int8Array), u: new Pile(Float32Array), c: new Pile(Float32Array), i: new Pile(Uint32Array), w: new Pile(Float32Array), far: new Pile(Uint32Array), parts: [] }); this.bins.set(mat + '|' + cell, b); return b;
   }
   /** Dörtgen: a,b,c,d dışarıdan bakınca saat yönünün TERSİ [x,y,z]. uv verilmezse metre cinsinden üretilir. */
   quad(a, b, c, d, mat, color = '#fff', uv = null, noShadow = false) {
-    const B = this._bin(mat, (a[0] + c[0]) / 2, (a[2] + c[2]) / 2, noShadow), o = B.p.length / 3;
+    const B = this._bin(mat, (a[0] + c[0]) / 2, (a[2] + c[2]) / 2, noShadow), o = B.p.n / 3;
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     _n.set(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx).normalize();
     const W = Math.hypot(ux, uy, uz), H = Math.hypot(vx, vy, vz), W2 = Math.hypot(c[0] - d[0], c[1] - d[1], c[2] - d[2]);
     const o0 = Math.abs(_n.y) > 0.7 ? a[0] : (Math.abs(_n.x) > Math.abs(_n.z) ? a[2] : a[0]), o1 = Math.abs(_n.y) > 0.7 ? a[2] : a[1];
     uv = uv || [o0, o1, o0 + W, o1, o0 + W2, o1 + H, o0, o1 + H];
     if (this.lit) _n.fromArray(this.lit);
-    B.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]); for (let k = 0; k < 4; k++) B.n.push(_n.x, _n.y, _n.z); for (let k = 0; k < 8; k++) B.u.push(uv[k]);
-    const t = linear(color); for (let k = 0; k < 4; k++) B.c.push(t[0], t[1], t[2]); B.i.push(o, o + 1, o + 2, o, o + 2, o + 3); const wm = (W + W2) / 2, w = Math.min(wm, H) * Math.min(this.stretch, Math.max(1, Math.max(wm, H) / 0.6)) * (mat === 'step' ? 8 : 1), q = this.band ? BAND[this.band] : w; B.w.push(q, q);
+    const t = linear(color), p0 = B.p.add(12), n0 = B.n.add(12), c0 = B.c.add(12), i0 = B.i.add(6), P = B.p.a, N = B.n.a, C = B.c.a, I = B.i.a, x = Math.round(_n.x * 127), y = Math.round(_n.y * 127), z = Math.round(_n.z * 127);
+    for (let k = 0; k < 3; k++) { P[p0 + k] = a[k]; P[p0 + 3 + k] = b[k]; P[p0 + 6 + k] = c[k]; P[p0 + 9 + k] = d[k]; } B.u.put(uv);
+    for (let k = 0; k < 12; k += 3) { N[n0 + k] = x; N[n0 + k + 1] = y; N[n0 + k + 2] = z; C[c0 + k] = t[0]; C[c0 + k + 1] = t[1]; C[c0 + k + 2] = t[2]; }
+    I[i0] = I[i0 + 3] = o; I[i0 + 1] = o + 1; I[i0 + 2] = I[i0 + 4] = o + 2; I[i0 + 5] = o + 3; const wm = (W + W2) / 2, w = Math.min(wm, H) * Math.min(this.stretch, Math.max(1, Math.max(wm, H) / 0.6)) * (mat === 'step' ? 8 : 1), w0 = B.w.add(2); B.w.a[w0] = B.w.a[w0 + 1] = this.band ? BAND[this.band] : w;
   }
   /** Eksenleri yaw ile dönmüş kutu. y0 taban, y1 tepe. top/side/bottom için ayrı malzeme verilebilir; false = çizme. */
   box({ x, z, w, d, y0, y1, yaw = 0, mat = 'plaster', color = '#fff', top = mat, topColor = color, bottom = false, noShadow = false }) {
@@ -63,49 +67,49 @@ export class Batch {
   }
   /** Herhangi bir BufferGeometry. matrix: THREE.Matrix4. UV yoksa 0 yazılır. */
   geo(g, mat, matrix, color = '#fff', noShadow = false) {
-    const e = matrix.elements, B = this._bin(mat, e[12], e[14], noShadow), o = B.p.length / 3, i0 = B.i.length, count = g.attributes.position.count, P = plain(g.attributes.position, 3), N = plain(g.attributes.normal, 3), U = plain(g.attributes.uv, 2), C = plain(g.attributes.color, 3);
+    const e = matrix.elements, B = this._bin(mat, e[12], e[14], noShadow), o = B.p.n / 3, count = g.attributes.position.count, p0 = B.p.add(count * 3), n0 = B.n.add(count * 3), u0 = B.u.add(count * 2), c0 = B.c.add(count * 3), BP = B.p.a, BN = B.n.a, BU = B.u.a, BC = B.c.a, P = plain(g.attributes.position, 3), N = plain(g.attributes.normal, 3), U = plain(g.attributes.uv, 2), C = plain(g.attributes.color, 3);
     const q = _m3.getNormalMatrix(matrix).elements, t = linear(color);
     for (let k = 0; k < count; k++) {
       const j = k * 3, x = P[j], y = P[j + 1], z = P[j + 2], nx = N[j], ny = N[j + 1], nz = N[j + 2], a = q[0] * nx + q[3] * ny + q[6] * nz, b = q[1] * nx + q[4] * ny + q[7] * nz, d = q[2] * nx + q[5] * ny + q[8] * nz, l = 1 / (Math.sqrt(a * a + b * b + d * d) || 1);
-      B.p.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); B.n.push(a * l, b * l, d * l);
-      U ? B.u.push(U[k * 2], U[k * 2 + 1]) : B.u.push(0, 0); C ? B.c.push(t[0] * C[j], t[1] * C[j + 1], t[2] * C[j + 2]) : B.c.push(t[0], t[1], t[2]);
+      BP[p0 + j] = e[0] * x + e[4] * y + e[8] * z + e[12]; BP[p0 + j + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; BP[p0 + j + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; BN[n0 + j] = Math.round(a * l * 127); BN[n0 + j + 1] = Math.round(b * l * 127); BN[n0 + j + 2] = Math.round(d * l * 127);
+      if (U) { BU[u0 + k * 2] = U[k * 2]; BU[u0 + k * 2 + 1] = U[k * 2 + 1]; } for (let q = 0; q < 3; q++) BC[c0 + j + q] = C ? t[q] * C[j + q] : t[q];
     }
-    if (g.index) for (let k = 0, I = g.index.array; k < I.length; k++) B.i.push(o + I[k]); else for (let k = 0; k < count; k++) B.i.push(o + k);
-    for (const w of triWidths(B.p, i0 ? B.i.slice(i0) : B.i, 1, this.stretch)) B.w.push(this.band ? BAND[this.band] : w);
+    const I = g.index?.array, ni = I ? I.length : count, i0 = B.i.add(ni), BI = B.i.a; for (let k = 0; k < ni; k++) BI[i0 + k] = o + (I ? I[k] : k); this._widths(B, BP, BI.subarray(i0, i0 + ni));
   }
+  /** Üçgen genişliklerini (lod.js) kutuya ekler; band seçiliyse onun imini. k: çarpan. */
+  _widths(B, pos, idx, k = 1) { const n = idx.length / 3, o = B.w.add(n), W = B.w.a; if (this.band) return void W.fill(BAND[this.band], o, o + n); const w = triWidths(pos, idx, 1, this.stretch); for (let i = 0; i < n; i++) W[o + i] = w[i] * k; }
   /** Dünya koordinatlı üçgen ağ; ground.addSurface ile aynı dizileri alır. colors isteğe bağlı [r,g,b,...]. far: aynı köşelerle uzak sürümün dizinleri. soft: köşe başına [nx,ny,nz,pay], normal bu yöne pay kadar çevrilir. */
   surface(positions, indices, uvs, mat, color = '#fff', colors = null, far = null, soft = null) {
-    const B = this._bin(mat, positions[0], positions[2], false, !!far), o = B.p.length / 3, n = positions.length / 3, t = linear(color), N = vertexNormals(new Float32Array(positions), indices);
+    const B = this._bin(mat, positions[0], positions[2], false, !!far), o = B.p.n / 3, n = positions.length / 3, t = linear(color), N = vertexNormals(new Float32Array(positions), indices);
     if (soft) for (let k = 0; k < n; k++) { const w = soft[k * 4 + 3]; if (w) _n.fromArray(N, k * 3).lerp(_v.fromArray(soft, k * 4), w).normalize().toArray(N, k * 3); }
-    for (let k = 0; k < n * 3; k++) { B.p.push(positions[k]); B.n.push(N[k]); } for (let k = 0; k < uvs.length; k++) B.u.push(uvs[k]);
-    for (let k = 0; k < n; k++) colors ? B.c.push(t[0] * colors[k * 3], t[1] * colors[k * 3 + 1], t[2] * colors[k * 3 + 2]) : B.c.push(t[0], t[1], t[2]);
-    const i0 = B.i.length, f0 = B.far.length; for (const i of indices) B.i.push(o + i);
-    if (far) { for (const i of far) B.far.push(o + i); B.parts.push([i0, B.i.length, f0, B.far.length]); } else for (const w of triWidths(positions, indices, 1, this.stretch)) B.w.push(this.band ? BAND[this.band] : w * (mat === 'step' ? 8 : 1));
+    const n0 = B.n.add(n * 3), c0 = B.c.add(n * 3), BN = B.n.a, BC = B.c.a, add = (pile, list) => { const at = pile.add(list.length), a = pile.a; for (let k = 0; k < list.length; k++) a[at + k] = o + list[k]; return at; }; B.p.put(positions); B.u.put(uvs);
+    for (let k = 0; k < n * 3; k++) { BN[n0 + k] = Math.round(N[k] * 127); BC[c0 + k] = colors ? t[k % 3] * colors[k] : t[k % 3]; }
+    const i0 = add(B.i, indices); if (far) { const f0 = add(B.far, far); B.parts.push([i0, B.i.n, f0, B.far.n]); } else this._widths(B, positions, indices, mat === 'step' ? 8 : 1);
   }
   /** Toplananları sahneye ekler. quality.level kademe eşiğini belirler. Dönen grubun ready alanı: telefonda ağlar ayrı işçide örülür, çizimden önce beklenir. */
   flush(scene, mats, quality = null) {
     const root = new THREE.Group(), px = pixelOf(quality), groups = new Map(), uber = mats.uber, layers = uber?.userData.layers || {}, phone = uber?.userData.phone, tiled = []; root.name = 'statik';
     for (const b of this.bins.values()) {
-      if (!(b.mat in layers) && !mats[b.mat]) throw new Error('Bilinmeyen malzeme: ' + b.mat); if (!b.i.length) continue; if (phone && b.mat in layers) { tiled.push(b); continue; }
+      if (!(b.mat in layers) && !mats[b.mat]) throw new Error('Bilinmeyen malzeme: ' + b.mat); if (!b.i.n) continue; if (phone && b.mat in layers) { tiled.push(b); continue; }
       const k = (b.mat in layers ? '*' : b.mat) + '|' + b.cell; let G = groups.get(k); if (!G) groups.set(k, G = []); G.push(b);
     }
     root.ready = tiled.length ? tiledMeshes(root, tiled, { layers, wrap: phone.wrap, level: quality?.level, range: this.range, cell: this.cell, material: uber, scene }) : null; // telefon yolu
     for (const G of groups.values()) {
-      const one = G[0].mat in layers, m = one ? uber : mats[G[0].mat]; let nv = 0, ni = 0, nf = 0; for (const b of G) { nv += b.p.length / 3; ni += b.i.length; nf += b.far.length; }
+      const one = G[0].mat in layers, m = one ? uber : mats[G[0].mat]; let nv = 0, ni = 0, nf = 0; for (const b of G) { nv += b.p.n / 3; ni += b.i.n; nf += b.far.n; }
       const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), U = new Float32Array(nv * 2), C = one ? new Uint8Array(nv * 4) : new Float32Array(nv * 3), I = new Uint32Array(ni), F = new Uint32Array(nf), W = new Float32Array(ni / 3); let o = 0, oi = 0, of = 0;
       for (const b of G) {
-        const n = b.p.length / 3; P.set(b.p, o * 3); U.set(b.u, o * 2); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) N[(o + i) * 4 + j] = Math.round(b.n[i * 3 + j] * 127);
-        if (one) { const l = layers[b.mat]; for (let i = 0; i < n; i++) { const q = (o + i) * 4; for (let j = 0; j < 3; j++) C[q + j] = Math.min(255, Math.round(Math.sqrt(b.c[i * 3 + j] / 1.5) * 255)); C[q + 3] = l; } } else C.set(b.c, o * 3);
-        for (let i = 0; i < b.i.length; i++) I[oi + i] = b.i[i] + o; for (let i = 0; i < b.far.length; i++) F[of + i] = b.far[i] + o; if (!b.strip) W.set(b.w, oi / 3); o += n; oi += b.i.length; of += b.far.length;
+        const n = b.p.n / 3, bn = b.n.a, bc = b.c.a, bi = b.i.a, bf = b.far.a, l = one ? layers[b.mat] : 0; P.set(b.p.all, o * 3); U.set(b.u.all, o * 2); if (!one) C.set(b.c.all, o * 3);
+        for (let i = 0; i < n; i++) { const q = (o + i) * 4; for (let j = 0; j < 3; j++) { N[q + j] = bn[i * 3 + j]; if (one) C[q + j] = tint8(bc[i * 3 + j]); } if (one) C[q + 3] = l; }
+        for (let i = 0; i < b.i.n; i++) I[oi + i] = bi[i] + o; for (let i = 0; i < b.far.n; i++) F[of + i] = bf[i] + o; if (!b.strip) W.set(b.w.all, oi / 3); o += n; oi += b.i.n; of += b.far.n; for (const k of ['p', 'n', 'u', 'c', 'i', 'w', 'far']) b[k].free();
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, one ? 4 : 3, one));
       let ranges; const steps = G[0].strip ? [0, STRIP_FAR] : STEPS;
       if (G[0].strip) { const A = new (nv > 65535 ? Uint32Array : Uint16Array)(ni + nf); A.set(I); A.set(F, ni); g.setIndex(new THREE.BufferAttribute(A, 1)); ranges = [[0, ni], [ni, nf]]; }
       else { const q = sortByWidth(I, W, nv, px); g.setIndex(new THREE.BufferAttribute(q.index, 1)); ranges = q.counts.map(c => [0, c]); }
       const mesh = new THREE.Mesh(g, m); mesh.castShadow = !G[0].noShadow && !m.transparent; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.name = m.name; root.add(mesh);
-      this.lod.add(mesh, ranges, { steps, range: this.range, shadow: G[0].strip ? 0 : 3, farShadow: G[0].strip ? 1 : 6 });
+      once(g); this.lod.add(mesh, ranges, { steps, range: this.range, shadow: G[0].strip ? 0 : 3, farShadow: G[0].strip ? 1 : 6 });
     }
-    this.bins.clear(); scene.add(root); return root;
+    this.bins.clear(); this.quick.clear(); scene.add(root); return root; // ikisi de aynı kutuları tutar: biri kalsa 50 MB çöpe gitmezdi
   }
 }
 /** Hat ve yol şeritleri bu uzaklıktan sonra seyrek ızgaraya geçer (m). */

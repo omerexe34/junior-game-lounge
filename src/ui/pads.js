@@ -1,53 +1,45 @@
-import { h, icon, text, toggler, shower } from './dom.js';
+import { h, icon, toggler, shower, mover } from './dom.js';
 import { SWIPES } from './fingers.js';
 
-/** Düğme -> simge, ad. */
-const FACES = {
-  jump: ['jump', 'Zıpla'], brake: ['stop', 'Fren'], pedal: ['up', 'Pedal'], mount: ['bike', 'Bin'], trick: [null, 'Hareket'], left: ['left', ''],
-    right: ['right', ''],
-  tailwhip: ['tailwhip', 'Tailwhip'], barspin: ['barspin', 'Barspin'], superman: ['superman', 'Superman'], tabletop: ['tabletop', 'Tabletop'],
-};
-const TRICKY = new Set(['tailwhip', 'barspin', 'superman', 'tabletop']), STEPS = 10;
+/** Düğme -> simge. Ana diskte yazı yoktur: hep aynı yerde, hep aynı resim. */
+const FACES = { jump: 'jump', brake: 'stop', pedal: 'up', mount: 'bike', left: 'left', right: 'right', tailwhip: 'tailwhip', barspin: 'barspin', superman: 'superman', tabletop: 'tabletop' };
+const NAMES = { tailwhip: 'Tailwhip', barspin: 'Barspin', superman: 'Superman', tabletop: 'Tabletop' }, STEPS = 10, WHEEL = 72; // WHEEL px: yönlerin parmağa uzaklığı, başparmağın altında kalmasınlar; klasikte dört hareket düğmesi yan yanadır: adsız ayırt edilmez
 
 /**
- * Dokunmatik kumandanın görünüşü. Oyun ve ayarlardaki canlı önizleme aynı parçaları kullanır; dokunuşu ui/touch.js izler.
+ * Dokunmatik kumandanın görünüşü: camsı diskler, yalnız dokununca beliren çubuk halkası ve parmak havada basılıyken çıkan yön halkası.
+ * Oyun ve ayarlardaki canlı önizleme aynı parçaları kullanır; dokunuşu ui/touch.js izler.
  *   place(L): padLayout sonucunu uygular · show(kip): 'ride' | 'air' | 'walk' | 'crash' · paint(F): parmak durumunu gösterir · charge(0..1)
  */
 export function createPads() {
-  const knob = h('i'), stick = h('div.stick', null, knob), el = h('div.pads', { 'aria-hidden': 'true' }, stick), pads = {};
+  const knob = h('i', null, icon('stop')), stick = h('div.stick', null, knob), ways = h('div.ways', null, Object.entries(SWIPES).map(([dir, move]) => h('em.' + dir, null, icon(move))));
+  const el = h('div.pads', { 'aria-hidden': 'true' }, stick), pads = {};
   for (const id in FACES) {
-    const [ic, name] = FACES[id], label = name ? h('span', null, name) : null;
-    const face = h('div.face', null, ic && icon(ic), label, id === 'trick' && Object.entries(SWIPES).map(([dir, move]) => h('em.' + dir, null, icon(move))));
-    const box = h('div.pad.' + id + (TRICKY.has(id) ? '.move' : ''), { hidden: true }, face); el.append(box);
-    pads[id] = { box, face, label, show: shower(box), press: toggler(box, 'on'), at: '' };
+    const face = h('div.face', null, icon(FACES[id]), NAMES[id] && h('span', null, NAMES[id])), box = h('div.pad.' + id + (NAMES[id] ? '.move' : ''), { hidden: true }, face); el.append(box);
+    pads[id] = { box, show: shower(box), press: toggler(box, 'on'), at: '' };
   }
-  const fill = h('u'), setFull = toggler(pads.jump.box, 'full'); pads.jump.face.prepend(fill);
-  const setStick = shower(stick), setOn = toggler(stick, 'on'), dirs = Object.keys(SWIPES).map(d => [d, toggler(pads.trick.box, 'to-' + d)]);
-  let L = null, mode = '', filled = 0, moved = false;
+  const fill = h('u'), setFull = toggler(pads.jump.box, 'full'); pads.jump.box.firstChild.prepend(fill); el.append(ways); // yönler en üstte: diskin yanına değen parmakta hiçbiri diskin altında kalmaz
+  const showStick = shower(stick), setOn = toggler(stick, 'on'), setSlow = toggler(el, 'slow'), setWays = toggler(ways, 'on'), dirs = Object.keys(SWIPES).map(d => [d, toggler(ways, 'to-' + d)]);
+  const ring = mover(stick), thumb = mover(knob), wheel = mover(ways); let L = null, mode = '', filled = 0;
 
   function put(id, p) {
     const at = `${p.x} ${p.y} ${p.r}`, q = pads[id]; if (q.at === at) return; q.at = at;
     q.box.style.cssText = `left:${p.x - p.r}px;top:${p.y - p.r}px;--r:${p.r}px`;
   }
-  function rest() { stick.style.transform = `translate(${L.stick.x}px,${L.stick.y}px)`; knob.style.transform = ''; moved = false; }
   function show(m, force) {
     if (!L || (m === mode && !force)) return; mode = m; const set = L.sets[m], arrows = m === 'walk' ? null : L.arrows;
     for (const p of set) put(p.id, p); if (arrows) for (const p of arrows) put(p.id, p);
-    for (const id in pads) pads[id].show(set.some(p => p.id === id) || !!arrows?.some(p => p.id === id));
-    setStick(!arrows); text(pads.jump.label, m === 'crash' ? 'Kalk' : 'Zıpla');
+    for (const id in pads) pads[id].show(set.some(p => p.id === id) || !!arrows?.some(p => p.id === id)); showStick(!arrows);
   }
   return {
     el, show,
     place(l) {
-      L = l; stick.style.setProperty('--r', L.stick.r + 'px'); stick.style.setProperty('--k', L.stick.knob + 'px'); rest(); show(mode || 'ride', true);
+      L = l; stick.style.setProperty('--r', L.stick.r + 'px'); stick.style.setProperty('--k', L.stick.knob + 'px'); ways.style.setProperty('--w', Math.round(WHEEL * L.k) + 'px');
+      ring(L.stick.x, L.stick.y); thumb(0, 0); show(mode || 'ride', true);
     },
     paint(F) {
-      const v = F.view; setOn(v.stick);
-      if (v.stick) {
-        stick.style.transform = `translate(${v.bx}px,${v.by}px)`; knob.style.transform = `translate(${v.kx}px,${v.ky}px)`; moved = true;
-      } else if (moved) rest();
+      const v = F.view; setOn(v.stick); setSlow(v.slow); if (v.stick) { ring(v.bx, v.by); thumb(v.kx, v.ky); } // kalkan parmağın halkası olduğu yerde söner
       for (const p of F.set) pads[p.id].press(F.held(p.id)); if (F.arrows) for (const p of F.arrows) pads[p.id].press(F.held(p.id));
-      for (const [d, set] of dirs) set(v.swipe === d);
+      setWays(v.ways); if (v.ways) { const m = (WHEEL + 22) * L.k; wheel(Math.min(L.w - m, Math.max(m, v.wx)), Math.min(L.h - m, Math.max(m, v.wy))); for (const [d, set] of dirs) set(v.swipe === d); }
     },
     charge(c) { const k = Math.round(c * STEPS); if (k !== filled) { filled = k; fill.style.transform = `scaleY(${k / STEPS})`; setFull(k === STEPS); } },
   };

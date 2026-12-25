@@ -1,5 +1,5 @@
-// Takılma avcısı. node tools/play.mjs tools/hitch.mjs --size 844x390 --touch --q mid [--part kasaba|ekran|dag]
-// Oyunun her anından geçer (başlık, sürüş, kaza, yürüyüş, görev, ekranlar, dükkân, dağ, gece, deniz) ve işlemci zamanı ortancanın
+// Takılma avcısı. node tools/play.mjs tools/hitch.mjs --size 844x390 --touch --q mid [--part dongu|kasaba|ekran|dag]
+// Oyunun her anından geçer (başlık, ilk hat, denize atlayış, sonuç kartı, sürüş, kaza, yürüyüş, görev, ekranlar, dükkân, dağ, gece, deniz) ve işlemci zamanı ortancanın
 // 4 katını aşan her kareyi nedeniyle yazar: derlenen gölgelendirici, yüklenen doku ya da tampon, çöp toplama, oyunun hangi işlevi.
 // Çizim komutları ekran kartına gönderilmez (yazılım GPU'nun kuyruğu ölçüyü bozar); derleme ve yükleme gerçektir.
 import { markFrames, traced } from './cpu-time.mjs';
@@ -33,8 +33,13 @@ async function tour(part) {
   const g = __game, W = g.world, P = g.P, play = window.__oyna, act = window.__is, wait = ms => new Promise(r => setTimeout(r, ms)), on = p => !part || part === p;
   const go = p => { if (P.mode === 'crash') g.bus.emit('respawn', {}); g.ph.place(p.x, p.y, p.z, p.yaw || 0); g.cam.snap(P); };
   const weave = (k = 0.7, hop = 3) => () => { let t = 0; return () => { t += 1 / 60; return { steer: Math.sin(t * k) * 0.5, jump: t % hop > hop - 0.2 }; }; };
-  g.manual(true); if (on('kasaba')) await play('başlık', 2);
+  g.manual(true); if (on('kasaba') || on('dongu')) await play('başlık', 2);
   act('Oyna', () => { g.actions.play(); g.ui.close?.(); }); await wait(50); await play('ilk kareler', 0.5);
+  if (on('dongu')) { // okları izleyerek iner, denize atlar, kartta "Yukarı çık"a basar
+    const follow = () => () => { const w = g.hud.way || g.hud.objective, a = w?.x == null ? 0 : Math.atan2(w.x - P.pos.x, w.z - P.pos.z) - P.yaw; return { steer: Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a)) * 2.2)) }; };
+    for (let k = 0; k < 90 && !g.missions.due; k++) await play('ilk hat', 1, follow); for (let k = 0; k < 16 && !g.ui.screen; k++) await play('final', 0.25); await play('kart', 2.5); await wait(600);
+    act('yukarı çık', () => document.querySelector('.kyukari').click()); await wait(700); await play('ikinci hat', 8, follow);
+  }
   if (on('kasaba')) {
     go(W.spawn); await play('kasaba', 9, weave()); act('kaza', () => g.ph.crash('Deneme', 9)); await play('kaza', 2.5); go(W.spawn); await play('kaza sonrası', 0.5);
     P.speed = 0; P.vel.set(0, 0, 0); act('inme', () => g.ph.dismount()); await play('yürüyüş', 2, () => () => ({ moveY: 1 })); act('binme', () => g.ph.dismount()); await play('bindi', 0.5);

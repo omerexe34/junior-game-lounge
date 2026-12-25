@@ -26,6 +26,7 @@ Metre, y yukarı, +x doğu, -z kuzey (dağ), +z güney (deniz). `yaw` = `Object3
 
 ## Zemin ve malzeme adları
 Fizik malzemeleri (ground `mat`): `asphalt cobble stone concrete tile wood metal dirt trail grass gravel sand rock`. Çizim malzemeleri: `world/materials.js` içindeki `MATERIAL_KEYS`. Batch UV'leri metre cinsinden.
+Üstünde sürülen dokular (`textures.js`) SAKİN olur: açıklığının (L*) standart sapması 7'yi geçmez (`tests/terrain.test.mjs`). Sert taş araları bisikletle giderken kaynaşır, basamak ve yol kenarı gibi okunması gereken çizgileri yutar. Karşıtlık desende değil şekilde durur: merdivende her sıranın burnu açık, alnı koyudur (`town-masonry.js` `stair`), kolun başında açık bir mermer eşik vardır.
 Her katı görselin çarpışma karşılığı olmalı ve ikisi milimetrik örtüşmeli. Çarpışması olmayan duvar ya da görünmez duvar hatadır.
 Tek ayrıcalık yol kaplaması gibi ince örtülerdir: arazi delmesin diye fizik zemininden 2-8 cm yukarıda çizilirler. Üçgenleri `ground.addCover(P, I)` ile bildirilir; görünen şeyler (teker, ayak, iz, gölge lekesi) `ground.cover(x, z, y)` kadar yukarı alınır, fizik bunu bilmez.
 Şemsiye ve tente bezi `ground.addShade` ile ayrıca bildirilir: çarpışmaya katılmaz, yalnız takip kamerası bezin içine girmemek için `ground.shade` ile sorar.
@@ -38,8 +39,8 @@ Bölge sınırları ve sabit bağlantı noktaları: `REGIONS`, `GATES`.
 
 Dönen veri:
 - `spawn {x,y,z,yaw}` (town), `places {shop, garage, shuttle, cafe, summit, park, harbor...: {x,y,z,yaw,name}}`
-- `transfers [{id,name,desc,difficulty:1-5,reward, from:{x,y,z,yaw,w,d}, to:{x,y,z,yaw,w,d}, minSpeed}]`: `from` son temas kutusu (kalkış), `to` ilk temas kutusu (iniş), y yüzey yüksekliği. Transfer: bir merdivenden/terastan/çatıdan diğerine boşluğu atlayarak geçmek. Hız ve mesafe yukarıdaki formülle hesaplanıp DOĞRULANMIŞ olmalı ve iniş sonrası en az 8 m kaçış alanı olmalı. `after`: kalkış damdadır, oraya ancak başka bir transferle çıkılır (öğretici böylesini göstermez).
-- `races [{id,name,desc,points:[{x,y,z,yaw,w}],times:{gold,silver,bronze}}]` 12-30 m aralıklı kapılar
+- `transfers [{id,name,desc,difficulty:1-5, from:{x,y,z,yaw,w,d}, to:{x,y,z,yaw,w,d}, minSpeed}]`: `from` son temas kutusu (kalkış), `to` ilk temas kutusu (iniş), y yüzey yüksekliği. Transfer: bir merdivenden/terastan/çatıdan diğerine boşluğu atlayarak geçmek. Hız ve mesafe yukarıdaki formülle hesaplanıp DOĞRULANMIŞ olmalı ve iniş sonrası en az 8 m kaçış alanı olmalı.
+- `races [{id,name,desc,points:[{x,y,z,yaw,w}],times:{gold,silver,bronze},sea?}]` 12-30 m aralıklı kapılar. `sea {x,y,z,yaw,w,shore:[x,z,yaw]}`: hat denize atlayarak biter, orası rampanın dudağıdır; `shore` kart kapanınca çıkılan yer
 - `scoreZones [{id,name,x,y,z,r,target:{bronze,silver,gold}}]`, `deliveries [{id,name,x,y,z}]`, `simit [{x,y,z}]` (toplanabilir altın simit), `zones [{name,x,z,r}]` (mahalle adları)
 - `walkPaths [[{x,y,z},...]]` yaya rotaları (kaldırım/meydan), `carPaths [{closed,points:[{x,y,z}]}]`, `shuttleStops [{id,name,x,y,z,yaw}]`, `yards [{x,y,z,out,x0,x1,back}]` duvarlı avluların kapıları (ok ağı içeriden dışarı yol bulsun)
 - `update(dt, view)` isteğe bağlı; `view={camera, player, time}`.
@@ -47,8 +48,14 @@ Dönen veri:
 ### `world/kit.js`: `createKit({scene,batch,ground,quality,mats})`
 Bütün parçalar hem çizer hem çarpışma ekler. `y` taban yüksekliği. Dönüşlerde yaw, ön cephe yerel +z.
 - `house({x,y,z,w,d,floors,yaw,seed,roof:'gable'|'hip'|'flat',wall:'plaster'|'stoneWall',color,foundation=1.5,shop:null|{sign,awning},balcony,ridge:'x'|'z',plain:[] })` → `{eaveY,ridgeY,topY}`. `plain`: 'front','back','left','right' cephelerinden penceresiz istenenler. Beşik çatı `ground.addProfile` ile üstünde sürülebilir, düz çatı teras olur (parapet 0.0 ya da 0.25 m; `parapet` seçeneği).
-- Şehir eşyaları: `lamp bench planter pot bin cafeTable umbrella stall crate barrel bollard railing wall arch fountain well tree(kind) car scooter boat net sign streetSign clockTower windmill kiosk pergola laundry cable awning flag shuttleVan ramp(woodKicker) container billboard`. Hepsi `kit.ad({x,y,z,yaw,...})`. `railing({from:[x,y,z],to:[x,y,z],h=0.9})`, `wall({from,to,h,t,mat,cap})`, `kicker({x,y,z,w,d,h,yaw,curve})` (ahşap rampa, +z yönünde yükselir), `streetSign({x,y,z,yaw,text})` (mavi emaye tabela, gerçek Türkçe yazı).
+- Şehir eşyaları: `lamp bench planter pot bin cafeTable umbrella stall crate barrel bollard railing wall arch fountain well tree(kind) car scooter boat net sign streetSign clockTower mosque windmill kiosk pergola laundry cable awning flag shuttleVan ramp(woodKicker) container billboard`. Hepsi `kit.ad({x,y,z,yaw,...})`. `railing({from:[x,y,z],to:[x,y,z],h=0.9})`, `wall({from,to,h,t,mat,cap})`, `kicker({x,y,z,w,d,h,yaw,curve})` (ahşap rampa, +z yönünde yükselir), `streetSign({x,y,z,yaw,text})` (mavi emaye tabela, gerçek Türkçe yazı).
 - `kit.flush()` instance'ları sahneye ekler, `kit.update(dt,view)` bayrak/çamaşır sallar.
+
+### Kasabanın yüzü ve süsü
+- `town-houses.js` `TONES`: badana renkleri, her birine yakışan panjur ve kapılar, kasabadaki payı. `paintHouses` komşu iki eve aynı rengi vermez; taş evin duvarı boyanmaz, yalnız doğraması renklenir. Düz dam kiremit döşelidir, kenarı 34 cm açık taştır (`kit-house.js`).
+- `town-dressing.js`: `pave()` eşyalardan önce meydan döşemesini (tekerlek, güneş, kadran, rüzgâr gülü) ve hatların iki kıyısındaki kenar taşını serer; `dress()` bütün eşyalardan sonra merdiven başlarını, yol ve hat boyunu, ev köşelerini donatır. Kendi rastgele akışı vardır: buraya bir şey eklemek eski eşyaların yerini oynatmaz.
+- Kurallar (`tests/town.test.mjs` denetler): katı eşya hat kıyısından en az 2 m ötede (`GERI`), hattın üstünden geçen ip en az 4,4 m yukarıda (`ALTI`). Döşeme `ground.addCover` örtüsüdür, fiziğe girmez, en çok 2 cm kalkıktır.
+- Bütçe: bütün eşya iki çizim komutudur, süs yalnız üçgen harcar. En ucuzu begonvildir (uzakta beş küme bir küme olur); çalı ve çiçek çarpışmasızdır. Düşük ayarda hat boyunun yarısı konmaz ama yeri ayrılır (`spare`): katı eşya her ayarda aynı yerdedir, `town-walks.js` hepsine uyar. Sürü eşyayı 24 üçgenlik kayıtlarla çizer: tek ampul de koca bir kayıt yer, küçük şeyleri üçer beşer tek türde topla (`ampul`). Uzun şerit döşeme 8 m'lik parçalara bölünür (`PARCA`); yoksa karonun kutusu şişer, uzaktaki yapılar da en ayrıntılı hâliyle çizilir.
 
 ### `world/environment.js`: `createEnvironment({scene,renderer,quality})`
 `{ sun, hour, setHour(h), update(dt,view) , nightFactor }`. Gökyüzü, güneş/gölge (oyuncuyu izleyen, texel'e oturtulmuş), deniz, uzak adalar/dağ silueti, sis, bulut. `materials.js` ve `terrain.js` de çevre modülünün sahipliğindedir; `terrain.js`'te yükseklik kurulumu ve üçgen bölünmesi korunmalı.
@@ -64,38 +71,55 @@ Bütün parçalar hem çizer hem çarpışma ekler. `y` taban yüksekliği. Dön
 
 ### `models/rider.js`: `createRider(loadout, {lod=0})`
 `{ group, update(p), apply(loadout), dispose(), startRagdoll(o), updateRagdoll(dt, ground), stopRagdoll(), headPos }`. Boy 1.78 m.
-- Sürüş: `p = {dt, mode:'ride', bike, crouch:0..1, fore:-1..1 (+ öne), lean, steer, grounded, airTime, speed, pedaling, sprint, brake, trick:null|{id,k:0..1}, look:rad, impact:0..1, idle}`. Eller/ayaklar `bike.points`'e IK ile oturur.
+- Sürüş: `p = {dt, mode:'ride', bike, crouch:0..1, lean, steer, grounded, airTime, speed, pedaling, sprint, brake, manual:0..1, trick:null|{id,k:0..1}, look:rad, impact:0..1, idle}`. Eller/ayaklar `bike.points`'e IK ile oturur.
+- Gövde bir kütledir: `vel`, `yaw`, `pitch` (dünya) verilirse ivmenin gerisinde kalır, inişte çöker, burun aşağıyken kalça göbeğin arkasına geçer (verilmezse durur, vitrinde böyledir). `toLand` inişe, `lip` önündeki kenara kalan süredir (sn; yoksa 9): kenardan önce çömelir, inmeden yeri arar. `flipRate` taklanın hızı (rad/sn). `heave` (m) ve `shake` (rad) takırtının kadroyu oynattığı paydır: kollar ve bacaklar onu yutar, baş sakin kalır.
 - Hareket (`trick.id`) pozları: `barspin tailwhip nohander superman cancan nofoot tabletop xup onehand`. `k` uzanma miktarı. barspin'de eller, tailwhip'te ayaklar bırakılır.
 - Yürüme: `mode:'walk'`, `walk:{speed, run, turn, grounded, vy}`; orijin iki ayak arası.
-- `startRagdoll({matrix:Matrix4 (AÇ dünya), vel, spin, bike})` sonrası `group` sahne köküne taşınmış ve matrisi birim kabul edilir; `updateRagdoll` → `{settled, x,y,z (leğen)}`.
+- `startRagdoll({matrix:Matrix4 (AÇ dünya), vel, spin, vault, bike})` sonrası `group` sahne köküne taşınmış ve matrisi birim kabul edilir; `updateRagdoll` → `{settled, x,y,z (leğen)}`. Hızla savrulan beden 0,85 sn toplanır (dizler göğse, eller yüze) ve yuvarlanır, sonra gevşeyip kayar. `vault`: alçak engele takılanın ayaklarının engelden sıyrıldığı süre (sn).
+
+### Görünen hareket: `game/avatar.js`, `game/camera.js`, `game/stair-beat.js`
+- Fizik gövdesi ile görünen bisiklet ayrıdır: takırtı, krank ve gidon yalnız `avatar.js`'te oynar. Basamak vuruşu ortaktır (`stair-beat.js`): ses, görünen takırtı ve toz aynı basamakta vurur; kare hızı yetmezse görüntü vuruş atlar ama hep duyulan bir vuruşa denk gelir.
+- Takip kamerasında bir karede değişebilen her hedef (iniş noktası, yan açı, yükseklik, uzaklık) `ease` yayından geçer: görüntü kesilmez. Merdivende ve hareketlerde boş yana açılır (`berth`, `SHOW`), yanı kapalıysa arkada kalır. `kick(v)` 0..1 darbedir ve yalnız döndürür.
+- Kazada sürücü `P.fling` hızıyla savrulur, bisiklet `P.vel` ile geride kalır.
 
 ## Oyuncu durumu (physics çıktısı, herkes okur, kimse yazmaz)
 `player = {mode:'ride'|'walk'|'crash', pos:Vector3, vel:Vector3, yaw, pitch, lean, speed, grounded, airTime, height, mat, onStairs, brake, pedaling, steer, crouch, charge, trick, spin, flip}`
+- `stair = {on, k:0..1, n, drop, step (kesirli basamak sayacı), rate (basamak/sn), t}` merdiven inişi; `landing = {t, x, y, z, ...}` havadayken inilecek yer (0,1 sn'de bir yenilenir); `fling:Vector3` son kazada sürücünün savrulduğu hız.
 
 ## Olaylar (`bus`)
-`takeoff {pos,vel,yaw}`, `land {pos,from,airTime,dist,drop,impact,quality:'perfect'|'clean'|'sketchy',tricks:[{name,points}],score}`, `crash {pos,impact,reason}`, `trick {id,name,points}`, `combo {items,total,mult,state:'add'|'bank'|'lost'}`, `respawn`, `mount {on}`, `transfer {id,name,reward,first}`, `simit {found,total}`, `money {amount,total,why}`, `level {level}`, `buy {id}`, `equip {id,slot}`, `zone {name}`, `checkpoint {i,n,time}`, `mission {state:'start'|'win'|'fail',id,name,medal,time,reward}`, `toast {text,sub,kind:'info'|'good'|'bad'}`, `ui {name:'click'|'open'|'close'|'error'|'buy'}`, `setting {key,value}`.
+`takeoff {pos,vel,yaw}`, `land {pos,from,airTime,dist,drop,impact,quality:'perfect'|'clean'|'sketchy',tricks:[{name,points}],score}`, `crash {pos,impact,reason}`, `trick {id,name,points}`, `combo {items,total,mult,state:'add'|'bank'|'lost'}`, `respawn`, `mount {on}`, `transfer {id,name,reward,first}`, `simit {found,total}`, `money {amount,total,why}`, `level {level}`, `buy {id}`, `equip {id,slot}`, `zone {name}`, `checkpoint {i,n,time}`, `mission {state:'start'|'win'|'fail',id,name,medal,time,reward}`, `toast {text,sub,kind:'info'|'good'|'bad'}`, `ui {name:'click'|'open'|'close'|'error'|'buy'}`, `setting {key,value}`, `result {…}` (koşu bitti, kart açılacak; biçimi `missions.js` `result`), `lesson {id,done}` (oyuncu dersi kendi yaptı), `leap` `dive` `plume` (finalin uçuşu, suya girişi, yükselen su).
 
 ## `game/store.js`: `createStore(bus)`
 `{ data, buy(id)→{ok,reason}, equip(id), owned(id), money(n,why), xp(n), setting(k,v), save(), reset(), adopt(kayıt) }`. `data = {v,money,xp,level,owned:[],loadout,done:{},best:{},found:[],stats:{},settings:{quality,sound,music,sens,invert,cam,hour}}`. localStorage erişimi try/catch içinde; yoksa bellekte çalışır.
 
 ## `game/missions.js`: `createMissions({scene,world,ground,store,bus})`
-`{ list, active, update(dt,player), start(id), abort(), hud()→objective|null, blips()→[{x,z,type,label}], prompt(player)→{text,run()}|null }`. Dünya içi işaretler (kapı, ışık sütunu yerine boyalı bayrak/tak), yarış, transfer listesi, puan bölgesi, simit teslimatı, altın simit toplama, başlangıç öğretici zinciri.
+`{ list, active, update(dt,player), start(id), fly(id), rollPoint(id), nextLine(), lines, rides(id), abort(), due, result(sessiz), settle(), earned, lift, piggy, hud()→objective|null, blips()→[{x,z,type,label}], prompt(player)→{text,run()}|null }`. Dünya içi işaretler (kapı, ışık sütunu yerine boyalı bayrak/tak), yarış, transfer listesi, puan bölgesi, simit teslimatı, altın simit toplama. Döngüyü kuran kısmı aşağıda "Döngü" başlığında.
 `objective = {title, sub, time, progress:0..1, x, y, z}`.
 
 ## `ui/ui.js`: `createUI({root, store, bus, input, actions, missions, world, map})`
-`{ update(hud), open(name), close(), screen, loading(p,text) }`. Ekranlar: `title pause shop garage map missions settings`. `hud = {mode, speed (km/h), grounded, airTime, combo, money, level, xpK, zone, prompt, objective, player:{x,y,z,yaw}, blips, charge, camYaw, touch}`. `map={canvas,x0,z0,x1,z1}` kuşbakışı görsel.
-`actions = {play, resume, respawn, setMarker, gotoMarker, travel(stopId), startMission(id), abortMission, preview(loadout|null), focus(slot)}`. Satın alma/kuşanma `store` ile.
+`{ update(hud), open(name), close(), screen, loading(p,text) }`. Ekranlar: `title pause quick kart shop garage map missions settings` (`quick` "Yukarı çık" listesi, `kart` sonuç kartı). `hud = {mode, speed (km/h), grounded, airTime, combo, money, level, xpK, zone, prompt, objective, player:{x,y,z,yaw}, blips, charge, camYaw, touch}`. `map={canvas,x0,z0,x1,z1}` kuşbakışı görsel.
+`actions = {play, resume, respawn, setMarker, gotoMarker, travel(stopId), startMission(id), abortMission, lift(id?), liftList(), garage(), where(), preview(loadout|null), focus(slot)}`. Satın alma/kuşanma `store` ile.
 Dokunmatik kontrol DOM'u arayüzündür ve `input.touch = {steer:-1..1, pitch:-1..1, pedal, brake, jump, trick:null|id}` alanına yazar; anlık eylemler `input.press('interact'|'dismount'|'respawn'|'marker'|'goto'|'camera'|'map'|'pause'|'bell')`.
 ### `ui/showroom.js`: `createShowroom({renderer, quality})`
 `{ setLoadout(l), focus(slot), drag(dx,dy), zoom(d), update(dt), render(), resize(w,h), setInset({left,right,top,bottom}) }`: dükkân/garaj arka planı; bisiklet ve sürücü döner platformda.
+- Oda geri çekilir, ürün öne çıkar: arka duvar koyu, soluk ve maviye çalar; ışık önden ılık bir ana spot, arkadan iki soğuk kenar ışığıdır. Odanın kendi ışığı (bisikletin ardındaki havuz, iki lamba, kararan köşeler) `showroom-set.js` `bake` ile köşe rengine işlenir, gerçek ışık harcanmaz.
+- Yere basma: her tekerin ve ayağın altında iki katman gölge vardır (geniş yumuşak + dar koyu). Dar olanın resmi ortada düzdür, yoksa koyu yeri lastiğin altında kalır ve görünmez.
+- Yeni eşya rengi seçerken bak: ürünle aynı parlaklıkta ya da aynı doygunlukta hiçbir şey arkada durmamalı.
 
-## `audio/audio.js`: `createAudio(bus)`
-`{ unlock(), update(dt,{player,view,paused}), setVolume(k,v), play(name) }`. Tamamı WebAudio sentezi; örnekler açılışta ayrı işçide üretilir.
+## `audio/audio.js`: `createAudio(bus, {level, bike, ...})`
+`{ unlock(), update(dt,{player,view,paused}), setVolume(k,v), play(name) }`. Tamamı WebAudio sentezi; örnekler açılışta ayrı işçide üretilir. `bike()` binilen bisikletin katalog kaydıdır: arkası sert kadro takırdar, uzun süspansiyon tok ve derin çalar.
+- Telefon hoparlörü 450 Hz'in altını çalmaz: her sesin asıl gücü 500-1500 Hz'dedir, altı yalnız kulaklık içindir. Yeni sesi `dev/ses-olcum.mjs` ile ölç; "hoparlör" sütunu telefonda duyulanı verir.
+- `ride.js` süren sesler (rüzgâr 3,5 m/s'de başlar ve hızla büyür, lastik, gövde, cırcır), `stairs.js` merdiven, `moves.js` havadaki hareketler, `shots.js` tek vuruşluklar ve olay bağları, `mixer.js` yollar, ses sınırı (zayıf 22, dokunmatik 30, masaüstü 56), iniş kısması (`dip`: 4 dB, 120 ms) ve havada açılan müzik süzgeci (`sky`). Ödül ve kombo notaları müziğin o anki makamındandır.
+- Ortak basamak vuruşu (`game/stair-beat.js`): tekerler saniyede 17-37 basamağa vurur, tek tek çalınsa uğultu olur. Ses, görünen takırtı ve toz her n'inci basamakta birleşir (saniyede en çok 10,5), arka teker 0,4 vuruş sonra gelir. Merdivene tepki veren her şey bunu kullanır, kendi saatini kurmaz.
+
+## `game/fx.js`: `createFx({scene, renderer, ground})`
+`{ burst(p,mat,k,P), splash(p,k), sparks(...), scrape(...), update(dt,P,light), setDetail(0..2) }`: iniş halkası, patika tozu, basamak tozu, taş kırıntısı, ot, su, kıvılcım ve lastik izi. İki çizim çağrısı, en çok 420 tane, kare başına nesne yok. Zayıf telefonda pahalı olan tane sayısı değil kapladığı alandır: en sert inişte bile ekranın yarısını geçmez; tozu büyütmek yerine yerini ve anını doğru seç.
+
 ## `world/life.js`: `createLife({scene,world,ground,quality,mats})`
 `{ update(dt, {player,camera,time}) }`: yayalar, kediler, martılar, araçlar, tekneler. Bisiklet yaklaşınca kaçışırlar.
 
 ## Tuşlar
-W/↑ pedal, S/↓ fren, A D/← → yön, Boşluk (basılı tut-bırak) zıpla, Shift çömel/pompa, havada W/S takla, A/D spin; J tailwhip, K barspin, L superman, U ellersiz, I can-can, O tabletop, P x-up; E etkileşim, F bisikletten in/bin, R kalk/geri dön, T işaret koy, G işarete dön, C kamera, M harita, Esc duraklat, B zil.
+W/↑ pedal, S/↓ fren, A D/← → yön, Boşluk zıpla (kolayda basınca, havada tutunca hareket; öbür düzeylerde ve klasikte basılı tut, bırak), Shift çömel/pompa, havada W/S takla, A/D spin; J tailwhip, K barspin, L superman, U ellersiz, I can-can, O tabletop, P x-up; E etkileşim, F bisikletten in/bin, R kalk/geri dön, T işaret koy, G işarete dön, C kamera, M harita, Esc duraklat, B zil.
 
 ## İki çizim yolu
 Aynı dünya iki yoldan çizilir; hangisi olacağına `quality.level` karar verir (`materials.js` `patchChunks`).
@@ -103,14 +127,20 @@ Aynı dünya iki yoldan çizilir; hangisi olacağına `quality.level` karar veri
 - **Telefon (low, mid):** `world/lite-*.js`. Piksel başına iş yükleme anına taşınmıştır. `?gpu=0` telefon kademesini masaüstü yoluyla çizer, kıyas içindir.
   - `lite-glsl.js`: bütün malzemelerin okuduğu ortak `uPk` dizisi, ton eğrisi, sis, güneş ve lamba okuması. `lite-light.js` bu diziyi doldurur.
   - `lite-uber.js` yapılar, `lite-ground.js` + `lite-terrain.js` arazi, `lite-sky.js` gök, deniz, uzak kara. `lite-chunks.js` three'nin hazır malzemelerini (sürücü, bisiklet, kit, canlılar) aynı ışığa bağlar.
+  - `contact-bake.js`: temas gölgesi. Duvar, ev, ağaç ve set diplerinin loşluğu işçide bir kez hesaplanır (iş `temas`, kasaba ve dağ yerleşince), zemin haritasının rengine çarpılır; mid'de döşeme ve basamaklar aynı haritayı `SHARED.uContact`'tan okur. Üstünde yürünen katı (`tag: YOL`) kendi üstünü karartmaz. Aynı iş otun bitmeyeceği yerleri de çıkarır (`bare`).
+  - `lite-grass.js`: kameranın çevresindeki çim, tek örnekli çizim (low en çok 5.200, mid 15.500 üçgen). Otun yeri, boyu ve rengi zemin haritasından İŞLEMCİDE okunur, yalnız yeni girilen öbekler hesaplanır; köşe gölgelendiricisi doku okumaz. Yol ve patika kenarında kısalıp biter. Üstü çimli duvar `ground.addBox({ tag: LAWN })` ile bildirilir. Tempo ayrıntıyı düşürünce (`setDetail`) önce çim seyrelir, 0'da çizilmez.
+  - Uzak kara (`environment.js` `farLandGeometry`): normaller ağdan değil yüksekliğin kendisinden çıkar, köşede ağaçlık, kaya, dere loşluğu ve pus payı vardır (`aLand`); ışığı ve pusu iki yolda da `GLSL_LAND` verir. Telefonda bütün uzak kara 8.000 üçgeni geçmez.
   - `sun.js` + `sun-casters.js`: dünyanın gölgesi her karede çizilmez, iki derinlik dokusuna dilim dilim yazılır. Güneş 32 dereceden alçakken yakın karenin ekseni güneşin yatay yönüne döner; yoksa direk ve bina köşelerinin duvardaki gölgesi tarak gibi dişlenir. Yalnız mid'de sürücü ve bisikletin kendi küçük gölge haritası vardır.
   - `lod-tiles.js` + `weave.js` (`lite-batch.js`): karo ağacı ve onu ören hesap. Uzak kademede duvarlar baktıkları yöne göre dizilidir, arkası dönükler ekran kartına gitmez.
 - `world/swarm.js`: kitin binlerce küçük eşyası TEK çizim komutudur (köşeler veri dokusundan okunur). Sürü ağı `normal` özniteliğini duyurmak ZORUNDADIR: yoksa three bütün eşyayı düz yüzeyli boyar. `add` aynalanmış matris kabul etmez, aynalı parça ayrı biçim (`_b`) ister.
 
+- Ton eğrisi tektir: `lite-glsl.js` `GRADE` ve `pkOut` telefonda, `glslGrade` masaüstünde (`CustomToneMapping`) aynı eğriyi uygular; güneş ılık, gölge serindir (`environment.js` `TINT`). Dünyaya giren yeni bir malzeme kendi eğrisini uydurmaz, yoksa sürücü ile yol ayrı ışıkta durur.
+- Yaprak kenarı ve yakın/uzak ağaç geçişi: tuval çok örnekliyse (`SHARED.msaa`) `alphaToCoverage`, değilse eşik kesimi. Nokta deseni (dither) KULLANMA: telefonda görünür. Geçişin ortasında iki sürüm de tam durur, biri tamamlanmadan öbürü çekilmez (`nature.js` `lodMaterial`). Çalı ve ot kameranın üç metre yakınında toprağa çekilir ki takip kamerası çalıya girince sürücü yaprağın arkasında kalmasın.
+
 ## Açılış
 Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve arazi, kasaba, dağ, birleştirme, canlılar, ön ısıtma. Ana iş parçacığı kimseyi beklemez, ağır hesap işçilerde sürer. Dünyayı iki işçi kurar (`world/crew.js`); ikisi de açılışın başında açılır, çünkü tarayıcı işçiyi ancak ana iş parçacığı soluk alınca başlatır:
 - Boyacı: bütün dokular (`tex-set.js`). Malzemeler dokuları beklemeden kurulur, katman renkleri `world/layer-packs.js` tablosunda hazırdır (`tools/layer-packs.mjs` üretir); dokular gelince yerine oturur. Ardından kitin eşya listesini alır, biçimleri yontar, uzak hâllerini türetir ve iki sürünün verisini hazırlar (`kit-gather.js`, `kit-sculpt.js`, `swarm-build.js`); ağlar ve malzemeler o sırada kuruludur, veri gelince dolar.
-- Dokumacı: telefon arazisinin ağları ve zemin haritası (`terrain-set.js`, `ground-bake.js`), sonra durağan yapıların karolu ağları (`weave.js`). O sırada ana iş parçacığı kasabayı, canlıları, sürücüyü ve arayüzü kurar.
+- Dokumacı: telefon arazisinin ağları ve zemin haritası (`terrain-set.js`, `ground-bake.js`), sonra durağan yapıların karolu ağları (`weave.js`), en son temas gölgesi (`contact-bake.js`). O sırada ana iş parçacığı kasabayı, canlıları, sürücüyü ve arayüzü kurar.
 - `world.ready` hepsinin yerinde olduğunu söyler; ilk çizimden önce beklenir. `buildTerrain(...).ready`, `batch.flush(...).ready` ve `kit.flush()` tek tek de beklenebilir (`dev/` betikleri).
 - Yaya yolları da hazır tablodadır (`town-walks.js`, `tools/yaya-yollari.mjs` yazar, `tests/town.test.mjs` denetler): sokak değişince yeniden üretilir.
 - Yükleme çubuğu (`ui/load-bar.js`) her cihazın son açılışında ölçülen sürelerle akar; `STAGES` yalnız ilk açılış içindir. Yeni bir aşama eklenince oraya da eklenir.
@@ -126,16 +156,34 @@ Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve a
 ## Canlılar ve taşıtlar (`world/life*.js`)
 - `life-rig.js`: bütün canlılar TEK `SkinnedMesh`, bütün araç ve tekneler ikincisidir. Kemik matrisleri doğrudan dokuya yazılır. `Rig.ready(kök, kademeler, tint)` hazır modeli üç kademesiyle ekler; dizin tamponu yalnız görünenlerden yeniden dizilir.
 - `life-pack.js` kasabalı, kedi ve martı paketini (`assets/halk.bin` + `halk.webp`) açar; `life.ready` dokusu çözülünce biter, yükleme bunu bekler. `life-people.js` yürüyüş ve jestler, `life-animals.js` kedi ve martı, `life-walkers.js` davranış, `life-talk.js` söz balonları.
+- Kasaba sürüşe karşılık verir; hepsi eldeki iki çizimin içindedir. `life-walkers.js` `gaze` (uçan bisiklete dönüp kollarını kaldırır), `applaud` (iyi iniş, numara, uzun merdiven), hızla geçenin ardından bakış; `life-animals.js` kedinin yana sıçrayışı. `life-flock.js` tek güvercin sürüsü: hızla gelen bisikletin önünde havalanır, başka meydana konar; gözden ırakken oyuncunun gideceği yere taşınır.
+- `life-pass.js` yandan geçişleri duyurur (duvar ucu, direk, insan, araç: `gec`) ve dar sokağın yakınlığını verir (`view.wall`, `ride.js` sürüş sesini duvardan geri yansıtır).
 - `park-cars.js` taşıt paketini (`assets/arac.bin`) açar; park edenler kit eşyası, trafiktekiler `life-traffic.js`'te canlıdır. Araç kemikleri: 0 kasa, 1-4 teker (ön sol, ön sağ, arka sol, arka sağ), 5 gövde. Plaka ve hat tabelası çizgi yazıdır, doku bağlanmaz. Çarpışma ölçüsü `kit-vehicles.js` `CARS`.
 - `park-bikes.js`: askıdaki, dükkân önündeki, minibüsteki bisikletler; oyunun kendi modellerinden türetilir (`assets/park.bin`).
 
 ## Gece
-`environment.js` `setLamps` sokak lambalarını kuşbakışı bir dokuya yazar (R güç, G yükseklik). Dünya, kit ve canlılar bunu kendi okur. Sürücü ve bisiklet için harita işlemcide bir kez okunur (`env.lampAt`), yön ve güç `models/lamp-light.js` ile malzemeye verilir; güç yalnız dünya çizilirken açıktır, dükkân odası lambasız kalır.
+`environment.js` `setLamps` sokak lambalarını kuşbakışı bir dokuya yazar (R güç, G yükseklik). Işığın yere düşüşü `lite-glsl.js` `lampPool`'dadır; gölgelendirici ile işlemcideki eşi (`env.lampAt`) aynı eğriyi kullanır. Lambanın altı ekran beyazını geçmez: taşın dokusu gece de okunur. Dünya, kit ve canlılar bunu kendi okur. Sürücü ve bisiklet için harita işlemcide bir kez okunur (`env.lampAt`), yön ve güç `models/lamp-light.js` ile malzemeye verilir; güç yalnız dünya çizilirken açıktır, dükkân odası lambasız kalır.
+
+Aynı dosya oyuncunun gündüz ışığını da verir (`HERO`): kamera arkada, güneş çoğu kez öndedir; yukarıdan ılık bir dolgu ve gök renginde ince bir kenar ışığı sırtı düz leke olmaktan çıkarır. Gece (`env.nightFactor`) söner. Değer 0 iken de gölgelendirici aynıdır, `core/prewarm.js` hepsini açılışta derler. Vernik katmanı olmayan düşük ayarda verniğin parıltısını `COAT_LIGHT` ekler: yalnız vernikli piksellerde bir çevre okuması.
 
 Hava kararınca bisikletin lambaları kendiliğinden yanar (`models/headlamp.js`): gidonda beyaz far, sele borusunda kırmızı arka lamba. Farın ışığı `env.setBeam(yer, yön, güç)` ile bütün malzemelere gider (`lite-glsl.js` `GLSL_BEAM`: geniş yaygın koni ve parlak orta; telefonda `uPk`, hazır malzemelerde `SHARED.uBeam`). Yalnız gece dalında hesaplanır, gündüz piksel maliyeti yoktur.
 
+## Kumanda ve göstergeler (`ui/touch.js`, `ui/hud.js`)
+İlke: tek kelime okumayan biri on saniyede oynar. Dünya resimdir, arayüz görünmeye yakın durur.
+
+**Parmaklar.** `ui/fingers.js` karar verir (DOM'suz, saatsiz, denenebilir), `ui/pads.js` çizer, `ui/padlayout.js` yerleri hesaplar. Diskler ve halkalar yalnız resimdir: dokunuşu ekranı kaplayan tek katman alır. Basit düzende ekran ikiye bölünür, sol elde aynalanır:
+- **Yön yarısı:** çubuk parmağın değdiği yerde belirir, 62 px'te tam kırar, ötesine geçen parmağı taban izler. 38 px aşağı çekmek frendir (26 px'in altında bırakır), dururken çekmek geri geri çıkarır. Frenin sıfırı rahat duran eli ağır ağır izler ama fren basılıyken yerinde kalır; yoksa basılı tutulan fren yarım saniyede kendiliğinden bırakır.
+- **Zıpla yarısı** (üst 56 px'in altı): her yeri aynı iştir. Yerde değince zıplar, kalkışta basılı kalan parmak havada harekettir, bırakınca toplanır; 22 px kaydırmak hareketi seçer (`SWIPES`). İnişte basılı kalan parmak yeniden zıplatmaz. Dururken sürüklemek bakışı çevirir, dokunmak zıplatır. Düşünce ekranın her yeri kaldırır.
+- Zıplama kolayda basınca olur (`rules.pop`; tuş ve oyun kolunda da). Klasik düzende ve normal/pro düzeylerinde basılı tutup kurulur (`charge`), bırakınca zıplar.
+- `ui/haptics.js` titreşimin tek kapısıdır: aynı karede gelen olaylardan yalnız en önemlisi kabuğa gider, basamaklar tek tek değil birkaç vuruşluk desen olarak yollanır (her köprü çağrısı ana iş parçacığını bekletir). `native.buzz`: süre (ms), desen dizisi ya da 0 (sus).
+
+**Göstergeler.** Sürerken yalnız duraklat düğmesi, hedefin oku ve uzaklığı (yarışta ok ve süre), kısa süren puan ve seyrek tek bir söz vardır. Harita, para, sıradaki iş, "Yukarı çık" ve "Garaj" oyuncu 1,2 saniye durunca açılır (`.sees`), yola çıkınca çekilir. Kazanç sürerken yazılmaz; bildirim (`toast`) da çıkmaz: üç kelimeye kadarı söz olur, uzunu durmayı bekler, `good` hiç yazılmaz. Hız sayısı isteyene (`kmh` ayarı).
+- Sınırlar: sürerken kaplama 844x390'da en çok %6, 740x340'ta %7, en çok 3 kelime. Yeni bir yazı ya da levha eklemeden önce: bunu dünya ya da durunca açılan bölüm söyleyebilir mi?
+- `update()` her karede çalışır ama DOM'a yalnız değer değişince dokunur (`dom.js` `writer/toggler/shower/styler/mover`), yazılar saniyede en çok on kez değişir. Canlandırma yalnız `transform` ve `opacity` ile.
+- Okuduğu alanlar (hepsi eksik olabilir): `lesson` 'steer' | 'hop' | 'trick' (yazısız ders: `ui/hints.js` parmağı çizer, oyuncu yapınca `lesson {id,done}` gönderir), `lift {name,drop}`, `stuck`, `way`, `trial`, `beat` (basamak sayacı), `charge`. Yazdığı tek alan `still`: oyuncu duruyor.
+
 ## Kolay sürüş (`game/assist*.js`, `game/guide*.js`)
-`assist.filter(girdi, dt)` oyuncunun girdisini fizik okumadan düzeltir: iniş açısı, denge, hıza göre dönüş, transfer yönü, tek düğmeli hareket seçimi. Düzey: `kolay` (varsayılan), `normal`, `pro`. `guide` hedefe giden yolu yere boyalı oklarla çizer. Ölçü: `dev/feel-olcum.mjs` (robot sürücüler: acemi, özensiz, usta; `ogretici` öğreticinin süresini, `avlu` duvarlı avludan çıkışı ölçer; `--tepki 0.5` acemilerin elini yavaşlatır, ortam değişkeni `KARE=30` zayıf telefonun kare hızıyla ölçer). Telefonda el geç kalır: yola doğru kıran çubuk o yöne varınca bir an daha tutulsa da bisiklet yolu geçmez (`late`), tam kırılan çubuk dönüşün dörtte üçünü ister (`turn`). Öneri okları yalnız onları izleyene yardım eder (`guide.js` içinde `HEED`): serbest gezen çekilmez.
+`assist.filter(girdi, dt)` oyuncunun girdisini fizik okumadan düzeltir: iniş açısı, denge, hıza göre dönüş, transfer yönü, tek düğmeli hareket seçimi. Düzey: `kolay` (varsayılan), `normal`, `pro`. `guide` hedefe giden yolu yere boyalı oklarla çizer. Ölçü: `dev/feel-olcum.mjs` (robot sürücüler: acemi, özensiz, usta; `ilk` Oyna'dan sonraki iki dakikayı ve her hattın baştan sona inilişini, `para` bir saatlik geliri, `avlu` duvarlı avludan çıkışı ölçer; `--tepki 0.5` acemilerin elini yavaşlatır, ortam değişkeni `KARE=30` zayıf telefonun kare hızıyla ölçer). Telefonda el geç kalır: yola doğru kıran çubuk o yöne varınca bir an daha tutulsa da bisiklet yolu geçmez (`late`), tam kırılan çubuk dönüşün tamamını ister (`turn`), kararlı parmak yardımı yener (`give`). Öneri okları yalnız onları izleyene yardım eder (`guide.js` içinde `HEED`): serbest gezen çekilmez.
 
 | dosya | işi |
 |---|---|
@@ -148,21 +196,37 @@ Hava kararınca bisikletin lambaları kendiliğinden yanar (`models/headlamp.js`
 | `guide-net.js`, `guide-paint.js` | dilimli yol ağı ve arama; okların tek çizimlik boyası |
 | `teslim-yol.js` | teslimat noktaları arasındaki sürüş yolu (m), teslimat süresi bundan hesaplanır. Elle yazılmaz: dünya değişince `node --import ./tools/node-assets.mjs dev/teslim-yol.mjs` (eskidiyse test söyler) |
 
-Okları izletme: hedefi olan oyuncuya (görev, haritadaki işaret, öğretici) `guide.lead(d)` yolun biraz ilerisini verir, `assist` oraya hafifçe kırar. Bilerek sapan ya da ters yöne asılan bırakılır; öneriler (`soft`) hiç kırmaz. Bu sürerken yol kenarındaki merdiven ve transferler ancak oklar o yana gidiyorsa çeker (`lines.road`). Seçilen transferde hedef, oyuncu havalanana dek kalkıştır; iniş yeri ondan sonra gösterilir. Yarışta yoldan kopan (`run.astray`) son geçtiği kapıya geri alınır, proda alınmaz.
-| `missions-aim.js` | öğretici adımının yeri: oyuncunun durduğu yere göre kolay, yakın, yokuş aşağı; önü düz mü (`runUp`) |
+Okları izletme: hedefi olan oyuncuya (görev, haritadaki işaret) `guide.lead(d)` yolun biraz ilerisini verir, `assist` oraya hafifçe kırar. Bilerek sapan ya da ters yöne asılan bırakılır; öneriler (`soft`) hiç kırmaz. Bu sürerken yol kenarındaki merdiven ve transferler ancak oklar o yana gidiyorsa çeker (`lines.road`). Seçilen transferde hedef, oyuncu havalanana dek kalkıştır; iniş yeri ondan sonra gösterilir. Yarışta yoldan kopan (`run.astray`) son geçtiği kapıya geri alınır, proda alınmaz.
 
-Yeni bir merdiven, transfer ya da dağ yolu eklenince hatlar kendiliğinden tanınır. `game/markers.js` bayrakları merdiven eksenlerinden ve yarış hatlarından uzağa diker (`onLine`).
+Hız ve kenar (kolay): yardım yalnız bir nedenle fren yapar (su, viraj, yoldan kopma, durak); yokuşun verdiği hız 14,5 m/s'ye dek oyuncunundur (`FREE`). Nedeni olan her sınır `cap()` ile girer: hem pedal hem fren ona uyar. Rıhtımın altındaki kayalık da su sayılır (`ledge`: oraya inen geri çıkamaz), kenarda sıkışan bisiklet dönmeden önce geri alınır, zıplayan da önünde yol bitiyorsa durabileceği yere iner (`assist-fly.js` `ahead`). Frenle duran bisiklet 6 saniye bekler, kıran ya da zıplayan hemen kalkar.
+
+Yeni bir merdiven, transfer ya da dağ yolu eklenince hatlar kendiliğinden tanınır. `game/markers.js`: yerde tek renk kireç boya durur (kalkış oku, iniş işareti ve yanında zorluk çentikleri); bez yalnız oynanan ya da sıradaki önerilen hedefte açılır, yarış takı yalnız o yarış sürerken. Bezin altı en az 5 m'dir, takip kamerasını kesmez; direkler merdiven eksenlerinden ve yarış hatlarından uzağa dikilir (`onLine`). Kalıcı bayrak ekleme: manzara onlarla doluydu.
+
+## Döngü: in, yukarı çık, in
+Oyun hat hat oynanır: tepede yuvarlanarak başla, in, sonuç kartı, "Yukarı çık" ve sıradaki hattın tepesindesin. Kural: oyuncu Oyna'ya bastıktan bir iki saniye sonra yokuş aşağıdadır, hiçbir öneri yukarıyı göstermez, sürerken ekranda para konuşulmaz.
+
+- **Hat** = kasabadaki ve dağdaki yarış (`races`), tepeden inenler. Sıra ve öneri `missions-lines.js`'te (`nextLine`: önce inilmemiş, sonra en kötü madalyalı; ilk üçü sabit: `tepedenLimana`, `dag_slalom`, `dag_sarikiz`). `rollPoint(id)` ilk kapının 7 m gerisi, 6,5 m/s; `fly(id)` geri sayımsız başlatır. İlk üç inişte kapı cezası ve "Kapı kaçtı" yazısı yoktur.
+- **Oyna**: sürücü başlık filminde sıradaki hattın tepesinde bekler (`cinema.js` `still`), kararma olmadan kamera arkasına süzülür (`shots.js` `glide`). Aynı oturumda kaldığın yerden devam eder (`resumeAt`).
+- **Dersler** (`lessons.js`): `hud.lesson` = 'steer' | 'hop' | 'trick'. Yazı yok; resmi kumanda tarafı çizer. Son ikisinde zaman ağırlaşır ve iş gerekirse kendiliğinden yapılır. Bir işi kendi yapan dersi görmez; bilinen ders `done['ders:…']`.
+- **Final** (`finale.js`): koşu bitince bisiklet kendiliğinden durur, kart birazdan açılır. Hattın `sea` alanı varsa rampa, ağır çekim, yan plan, suya giriş. Rampaya 12 m yandan gelen de yardımla ortaya alınır. Suda yardım da fizik adımı da çalışmaz (`step` false).
+- **Ağır çekim**: `main.js` `frame(real)` içinde tek çarpan (ders ile finalin yavaş olanı): fizik, sürücü, iz ve toz, takip kamerası, görevin süresi ve canlılar aynı `dt`'yi alır. Girdi, ses, arayüz, dersler ve kamera çekimleri (`shots.js`) gerçek zamanla işler.
+- **Kart** (`ui/kart.js`): `result` olayının yazdığını gösterir, kendi hesabı yoktur. İlk 0,45 saniyede dokunuş sayılmaz (sürerken basılı parmak kartı geçmesin), sonra büyük düğme her an basılır; sayım bitmeden de.
+- **Kese** (`missions-purse.js`): kombo, transfer, simit ve kilometre taşı parası sürerken yazılmaz, birikir: koşunun sonunda kartta satır satır, serbest sürerken durunca tek yazıyla ödenir. Bir kombodan en çok bir kez para çıkar.
+- **Öneri** (`missions-aim.js`): serbest sürerken 40-250 m önde, aşağıda ya da aynı kotta olan iş. Aşağıda iş kalmayınca ya da 6 m rakımın altında `hud.lift` dolar: yukarı çık. Yavaşlamadan (3 m/s) çıkmaz.
+- **Ekonomi** tek yerde: `missions-econ.js` (hat, madalya, transfer, kombo, bölge, teslimat) ve `missions-data.js` (kilometre taşları, hediyeler), sürüşün kuruşları `missions-ride.js` `RIDE_PAY`. Dünya verisinde ödül yazmaz. Hedef: ilk bisiklet üç dört hatta, kapalı kask ikide, dükkânın tamamı saatler sonra; `tests/missions-economy.test.mjs` ve `dev/feel-olcum.mjs para` bakar.
+- Yeni hat eklerken: `node --import ./tools/node-assets.mjs dev/feel-olcum.mjs ilk` hepsini acemi robotla baştan sona iner; bitmeyen ya da düşüren hat orada görünür. `tests/ilk-oturum.test.mjs` aynısını denetler.
 
 ## Ekranlar ve kayıt
 - Oyunun üstüne açılan ekranlarda (mola, harita, görevler, ayarlar) dünya uyur: sahne saniyede bir çizilir. Sahneyi menü ardındayken değiştiren kod `wake()` çağırmalıdır, yoksa değişiklik en geç bir saniye sonra görünür (`main.js` `frame`).
-- `ui/padlayout.js` düğmelerin yerini hesaplar (sağ/sol el, basit/klasik, çentik payı), `ui/hints.js` ilk kez çıkan düğmenin yanına resimli kart koyar. İkisi de öbür levhalara çarpmamalı: `node dev/ui-tour.mjs` çakışanı ve taşanı yazar.
+- `ui/padlayout.js` kumandanın yerini hesaplar (sağ/sol el, basit/klasik, çentik payı); Ayarlar'daki resim de aynı hesabı çizer. Öbür levhalara çarpmamalı: `node dev/ui-tour.mjs` çakışanı ve taşanı yazar.
 - Yer değiştirme isteği `bus.emit('goto', { stop } | { x, y, z, yaw })` ile gider, ışınlamayı `main.js` yapar.
+- Kaydın sürümü `store.js` `SAVE_VERSION`; kaydın biçimi ya da bedava parçalar değişince artar, eski kayıt `MIGRATE` adımlarından geçer (2: beş adımlı öğretici kalktı, yolu değişen "Tepeden Limana"nın derecesi ve hayaleti gitti, madalyası durur; başlangıç kıyafeti yenilendi). Para, eşya, madalya ve para harcanarak seçilmiş hiçbir şey hiçbir adımda eksilmez. `savecode.js` ile gelen eski kod da aynı yoldan geçer.
 - `game/savecode.js` kaydı tek satırlık koda çevirir (`JF1.<base64>.<sağlama>`, hayalet ve ayarlar dışında). `store.adopt` okunanı süzer: bilinmeyen parça ya da bozuk sayı kayda giremez. Android'de `core/native.js` aynı kaydı kabuğa da yedekler.
 
 ## Bütçe
 | kademe | çizim | üçgen | gölge |
 |---|---|---|---|
-| low | ≤ 80 | ≤ 140 bin | dünya gölgesi tek doku okuması, sürücünün altında yumuşak leke |
+| low | ≤ 80 | ≤ 140 bin | dünya gölgesi tek doku okuması; sürücünün gölgesi güneşin tersine uzanan yumuşak bir leke, iki tekerin değdiği yerde koyu birer leke (`life.js`) |
 | mid | ≤ 120 | ≤ 260 bin | aynısı + sürücü ve bisiklet için küçük gölge haritası (inince ve düşünce sürücüyle gider, `view.fallen`; geride kalan bisikletin altına leke konur) |
 | high | ≤ 420 | ≤ 1 milyon | iki kademeli gölge haritası |
 
@@ -183,9 +247,9 @@ Derlenmiş oyunu başsız tarayıcıda sınayan araçlar (`node tools/play.mjs <
 | betik | ne ölçer |
 |---|---|
 | `tools/perf.mjs` | sabit bakışlarda çizim ve üçgen, sürüşte JS süresi ve çöp |
-| `tools/hitch.mjs --part kasaba\|dag\|ekran` | takılan her kare ve nedeni |
-| `dev/ui-touch.mjs`, `dev/ui-flow.mjs`, `dev/ui-play.mjs`, `dev/ui-perf.mjs` | parmakla kullanım, ekran akışı, arayüzün yükü |
+| `tools/hitch.mjs --part dongu\|kasaba\|dag\|ekran` | takılan her kare ve nedeni |
+| `dev/ui-touch.mjs`, `dev/ui-flow.mjs`, `dev/ui-play.mjs`, `dev/ui-perf.mjs` | parmakla kullanım, ekran akışı, arayüzün yükü ve kare başına DOM yazması |
 | `dev/life-play.mjs` | kasabalılar ve araçlar oyun içinde |
 | `dev/duyarlik.mjs` | telefon çiplerinin 16 bit `mediump` hesabı görüntüyü bozuyor mu (`--mesa`) |
 
-Kendi başına çalışanlar: `node tools/load-profile.mjs` (açılışın dökümü), `node dev/ui-tour.mjs` (bütün ekranlar, altı ekran boyu), `node dev/ses-olcum.mjs` (seslerin yüksekliği; telefonun küçük hoparlöründe hangisi duyulmaz), `node tools/android/webview.mjs` (Android kabuğunun benzetimi), `node --import ./tools/node-assets.mjs dev/feel-olcum.mjs kasaba --level kolay` (sürüş kolaylığı), `node --import ./tools/node-assets.mjs dev/kamera-olcum.mjs` (sürücü ne kadar görünüyor, kamera ne kadar sıçrıyor). Başsız tarayıcı yazılım GPU'su kullanır: milisaniyeler yalnız kıyas içindir.
+Kendi başına çalışanlar: `node tools/load-profile.mjs` (açılışın dökümü), `node dev/ui-tour.mjs` (bütün ekranlar, altı ekran boyu), `node dev/ses-olcum.mjs` (seslerin yüksekliği; telefonun küçük hoparlöründe hangisi duyulmaz), `node tools/android/webview.mjs` (Android kabuğunun benzetimi), `node --import ./tools/node-assets.mjs dev/feel-olcum.mjs kasaba --level kolay` (sürüş kolaylığı), `node --import ./tools/node-assets.mjs dev/kamera-olcum.mjs hepsi` (sürücü ne kadar görünüyor, kamera ne kadar sıçrıyor; `kesik`: dakikada, eğimi 1,5 dereceden ya da sürücüye göre yüksekliği 20 cm'den çok değişen kare). Başsız tarayıcı yazılım GPU'su kullanır: milisaniyeler yalnız kıyas içindir.

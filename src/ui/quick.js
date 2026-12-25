@@ -1,14 +1,14 @@
-import { h, icon, dist } from './dom.js';
+import { h, icon, dist, tl, clock } from './dom.js';
 import { deriveStats } from '../data/catalog.js';
-import { raceStart, missionId, isDone, isMountain } from './worldinfo.js';
+import { missionId, isDone, isMountain, MEDAL_NAME } from './worldinfo.js';
 
 /**
- * "Hızlı git": tek dokunuşla sevdiğin yere. Altında sürerken az lazım olan işler durur; ekranda sürekli düğme olmasınlar.
- * Yerler ve görevler dünyadan okunur; burada uydurma yer yoktur.
+ * "Yukarı çık": hatların listesi. Başta önerilen (hiç inilmemiş, sonra madalyası en düşük), ardından ötekiler; altta tek dokunuşluk yerler.
+ * Hatlar görevlerden (missions.lines), yerler dünyadan okunur.
  */
+const MEDAL = ['', 'bronze', 'silver', 'gold'];
 export function createQuick(ctx) {
-  const cards = h('div.qcards'), acts = h('div.qacts'), el = ctx.frame('quick', 'Hızlı git', 'sign', h('div.fill.scroll', null, cards, acts)), recent = [];
-  const ride = ctx.ride;
+  const lines = h('div.hatlar'), spots = h('div.yerler'), el = ctx.frame('quick', 'Yukarı çık', 'summit', h('div.fill.scroll', null, lines, spots)), recent = [];
 
   /** Bisikletin kaldıracağı zorlukta, daha yapılmamış ve yakın bir transfer. */
   function suited(me) {
@@ -23,40 +23,22 @@ export function createQuick(ctx) {
   }
   function toTransfer(t) { recent.unshift(t.id); recent.length = Math.min(recent.length, 3); ctx.act('gotoTransfer', missionId(ctx, 'transfer', t.id)); }
 
-  function places() {
-    const w = ctx.world || {}, me = ctx.hud?.player || { x: 0, y: 0, z: 0 }, far = p => Math.hypot(p.x - me.x, p.z - me.z), out = [];
-    const stop = (id, c, ic, title) => {
-      const s = (w.shuttleStops || []).find(q => q.id === id);
-      if (s) out.push({ c, ic, title, name: s.name === title ? '' : s.name, at: s, run: () => ctx.act('travel', s.id) });
-    };
-    const line = (w.races || []).filter(r => !isMountain(r)).sort((a, b) => far(raceStart(a)) - far(raceStart(b)))[0], t = suited(me), shop = w.places?.shop,
-      m = ctx.marker;
-    if (line) out.push({ c: 'stairs', ic: 'stairs', title: 'Merdiven', name: line.name, at: raceStart(line),
-      run: () => ctx.act('startMission', missionId(ctx, 'race', line.id)) });
-    if (t) out.push({ c: 'transfer', ic: 'transfer', title: 'Transfer', name: t.name, at: t.from, run: () => toTransfer(t) });
-    stop('zirve', 'brown', 'summit', 'Zirve'); stop('park', 'brown', 'ramp', 'Park'); stop('liman', 'blue', 'anchor', 'Liman');
-    if (shop) out.push({ c: 'shop', ic: 'shop', title: 'Dükkân', name: shop.name || '', at: shop, here: true });
-    if (m) out.push({ c: 'mark', ic: 'flag', title: 'İşaretin', name: 'Koyduğun yer', at: m, run: () => ctx.act('gotoMarker') });
-    return out.map(o => ({ ...o, far: dist(far(o.at)) }));
+  /** Önerilen hattın vaadi: hiç inilmemişte ödül, sonra alınmamış bir üst madalyanın süresi. */
+  const promise = (l, n) => { const m = MEDAL[l.item.medal + 1]; return n ? (m ? `${MEDAL_NAME[m]} için ${clock(l.item.src.times[m])}` : 'Rekorunu geç') : `İlk inişte ${tl(l.item.reward)}`; };
+  function line(l, i) {
+    const n = ctx.missions?.rides?.(l.id) || 0, m = MEDAL[l.item.medal];
+    return ctx.btn('hat' + (isMountain(l) ? '.dag' : '') + (i ? '' : '.ilk'), [h('b', null, l.name), !i && h('em', null, promise(l, n)), h('span', null, icon('up'), `${l.drop} m`), m ? h('i.md.has.' + m, { 'aria-label': MEDAL_NAME[m] }, icon('medal')) : !n && h('i.yeni', null, 'Yeni')],
+      () => ctx.ride(() => ctx.act('lift', l.id)), { 'data-focus': !i });
   }
-  function card(o, i, list) {
-    const wide = list.length % 2 && i === list.length - 1 ? '.wide' : ''; // tek sayıda kart: sonuncusu boş kalan yeri doldurur
-    const face = [h('span.qic', null, icon(o.ic)), h('span.qtext', null, h('b', null, o.title), h('span', null, o.name)),
-      h('small', null, o.here ? 'Hemen aç' : o.far)];
-    return ctx.btn('qcard.q-' + o.c + wide, face, () => ride(o.here ? () => setTimeout(() => ctx.bus.emit('ui-open', { screen: 'shop' })) : o.run),
-      { 'data-focus': !i });
+  function places() {
+    const w = ctx.world || {}, me = ctx.hud?.player || { x: 0, y: 0, z: 0 }, out = [], put = (ic, name, at, fn) => out.push([ic, name, dist(Math.hypot(at.x - me.x, at.z - me.z)), fn]);
+    for (const [id, ic] of [['zirve', 'summit'], ['park', 'ramp'], ['liman', 'anchor']]) { const s = (w.shuttleStops || []).find(q => q.id === id); if (s) put(ic, s.name, s, () => ctx.act('travel', s.id)); }
+    const t = suited(me), m = ctx.marker, shop = w.places?.shop; if (t) put('transfer', t.name, t.from, () => toTransfer(t)); if (m) put('flag', 'İşaretin', m, () => ctx.act('gotoMarker'));
+    if (shop) out.push(['shop', 'Dükkân', 'hemen', () => setTimeout(() => ctx.bus.emit('ui-open', { screen: 'shop' }))]); return out;
   }
   function open() {
-    const s = ctx.hud || {}, list = places(), walking = s.mode === 'walk',
-      act = (ic, label, fn, c = '') => ctx.btn('qact' + c, [icon(ic), h('span', null, label)], fn);
-    cards.style.setProperty('--n', Math.max(2, Math.ceil(list.length / 2))); cards.replaceChildren(...list.map(card));
-    acts.replaceChildren(...[
-      ctx.missions?.active && act('close', 'Görevi bırak', () => ride(() => ctx.act('abortMission')), '.red'),
-      act('respawn', 'Yola dön', () => ride(() => ctx.act('respawn'))), act('flag', 'İşaret koy', () => ride(() => ctx.act('setMarker'))),
-      act(walking ? 'bike' : 'walk', walking ? 'Bisiklete bin' : 'Bisikletten in',
-        () => ride(() => (walking ? setTimeout(() => ctx.input?.press?.('dismount')) : ctx.getOff()))),
-      act('camera', 'Kamera', () => ride(() => setTimeout(() => ctx.input?.press?.('camera')))), act('map', 'Harita', () => ctx.open('map')),
-    ].filter(Boolean));
+    const M = ctx.missions, first = M?.nextLine?.()?.id, L = [...(M?.lines || [])].sort((a, b) => (b.id === first) - (a.id === first));
+    lines.replaceChildren(...L.map(line)); spots.replaceChildren(...places().map(([ic, name, sub, fn]) => ctx.btn('yer', [icon(ic), h('b', null, name), h('small', null, sub)], () => ctx.ride(fn))));
   }
   return { el, open };
 }

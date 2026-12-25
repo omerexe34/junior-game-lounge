@@ -39,8 +39,9 @@ export function createShop(ctx, name) {
     { role: 'tab', 'data-g': id, 'aria-label': t }));
   const slots = h('div.slots.scroll', { role: 'tablist', 'aria-label': 'Parça' });
   const cards = h('div.cards.scroll', { role: 'listbox', 'aria-label': 'Ürünler' });
+  const fill = h('i'), wait = h('div.opening', { hidden: true }, h('b', null, title + ' açılıyor'), h('span.track', null, fill)); // oda karelere yayılarak kurulurken (ui/room.js)
   const info = h('div.sinfo'), buy = h('div.buy'), stage = h('div.stage', { 'aria-hidden': 'true' },
-    h('span.draghint', null, icon('rotate'), 'Çevirmek için sürükle'));
+    h('span.draghint', null, icon('rotate'), 'Çevirmek için sürükle'), wait);
   const back = ctx.btn('round', icon('back'), () => ctx.back(), { 'aria-label': 'Geri', title: 'Geri (Esc)' });
   const head = h('header.shophead', null, back, h('h2', null, title), money, h('div.gtabs', { role: 'tablist', 'aria-label': 'Bölüm' }, groups));
   const panel = h('div.board.shopboard', null, head, slots, cards, info, buy);
@@ -144,14 +145,16 @@ export function createShop(ctx, name) {
   /** Panelin ve düğmelerin kapattığı kenarları sahneye bildir; bisiklet boş kalan alana ortalanır. */
   function resize() {
     (short.matches ? el : panel).append(buy); if (!panel.offsetWidth) return;
-    const W = innerWidth, H = innerHeight, wide = panel.offsetHeight > H * 0.8;
-    ctx.act('inset', { left: 0, top: 0, right: wide ? W - panel.offsetLeft : 0, bottom: !wide ? H - panel.offsetTop : short.matches ? 58 : 0 }); reveal();
+    const W = innerWidth, H = innerHeight, wide = panel.offsetHeight > H * 0.8, right = wide ? W - panel.offsetLeft : 0, bottom = !wide ? H - panel.offsetTop : short.matches ? 58 : 0;
+    wait.style.right = right + 'px'; wait.style.bottom = bottom + 'px'; ctx.act('inset', { left: 0, top: 0, right, bottom }); reveal();
   }
   ctx.bus.on('money', () => { if (!el.hidden) text(money, tl(store().data.money)); });
   return {
     el, resize, sync() { resize(); ctx.act('focus', slot); ctx.act('preview', preview()); },
     /** Dükkân, cebe göre sıradaki koruma parçasını göstererek açılır. */
     open() { warmThumbs(); const n = !garage && ctx.missions?.nextBuy, it = n && n.ok && byId[n.id]; setSlot(it ? it.slot : slot); if (it) select(it.id); resize(); },
-    close() { ctx.act('preview', null); },
+    close() { ctx.act('preview', null); cards.replaceChildren(); }, // kart resimleri bellekte kalmasın
+    /** Oda kuruluyor (0..1): sahnenin yerinde ne kadar kaldığı yazar, bitince kalkar. */
+    wait(k) { fill.style.width = k * 100 + '%'; if (wait.hidden !== k >= 1) { wait.hidden = k >= 1; cls(stage, 'closed', k < 1); } },
   };
 }

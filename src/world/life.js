@@ -5,17 +5,21 @@ import { ROOT, Rig, lifeMaterial, root } from './life-rig.js';
 import { CAST, buildPerson } from './life-people.js';
 import { peopleTexture } from './life-pack.js';
 import { createWalkers } from './life-walkers.js';
-import { buildCat, createCats, buildGull, createGulls } from './life-animals.js';
+import { createPass } from './life-pass.js';
+import { buildCat, createCats, buildDove, buildGull, createGulls } from './life-animals.js';
+import { createFlock, openSpots } from './life-flock.js';
 import { buildVehicles, buildBoats, createTraffic, createBoats } from './life-traffic.js';
 import { createTalk } from './life-talk.js';
+import { SHARED } from './materials.js';
 /**
- * Kasabanın canlıları: yayalar, kediler, martılar, araçlar, tekneler, laf balonları.
+ * Kasabanın canlıları: yayalar, kediler, martılar, güvercinler, araçlar, tekneler, laf balonları. Sürüşe karşılık verirler: büyük uçuşta dönüp kollarını kaldırır, inişte alkışlar ve bağırırlar;
+ * kediler yana sıçrar, güvercinler hep birden havalanır.
  *   createLife({scene,world,ground,quality,mats,bus?}) -> { update(dt, view), setDetail(0..2), collide(x,z,r,yLo,yHi,out), stats, ... }
  * Hepsi 2 ağ + temas gölgesi + en çok 3 balon: gölge geçişi dahil 14 çizimin altında.
- * Sesler view.cues'a yazılır ({n, list:[{name,x,y,z,g}]}); audio.js oradan okur ve boşaltır.
+ * Sesler view.cues'a yazılır ({n, list:[{name,x,y,z,g}]}); audio.js oradan okur ve boşaltır. view.wall: yanlardaki duvarın yakınlığı (life-pass.js).
  */
 const COUNT = {
-  low: { people: 10, cats: 4, gulls: 5, cars: 3, boats: 3 }, mid: { people: 16, cats: 6, gulls: 8, cars: 4, boats: 4 }, high: { people: 26, cats: 9, gulls: 12, cars: 5, boats: 6 },
+  low: { people: 10, cats: 4, gulls: 5, doves: 5, cars: 3, boats: 3 }, mid: { people: 16, cats: 6, gulls: 8, doves: 7, cars: 4, boats: 4 }, high: { people: 26, cats: 9, gulls: 12, doves: 10, cars: 5, boats: 6 },
 };
 /** Kademe uzaklıkları (m) ve kaba ağların küme boyu (m): insan 1.7 m, 16 m öteden bir telefonda ~80 piksel. */
 const LOOK = {
@@ -29,54 +33,64 @@ export function createFloor(ground) {
   const info = {};
   // Merdivende katı yüzey teker izidir, basamağın üstünde kalır: ayak basamağa basar, son beşte ikisinde öbür basamağa yükselir
   const tread = (s, x, z) => { const q = Math.max(0, ((x - s.x) * s.s + (z - s.z) * s.c + s.hd) / s.run), k = Math.min(Math.floor(q), s.steps - 1), f = k < s.steps - 1 ? Math.max(0, (q - k) * 2.5 - 1.5) : 0; return s.yLow + s.rise * (k + 1 + f * f * (3 - 2 * f)); };
-  return { height: (x, z, yMax, out = info) => { const y = ground.height(x, z, yMax, out), s = out.solid; return s?.kind === 2 ? tread(s, x, z) : y + ground.cover(x, z, y); }, collide: (x, z, r, lo, hi, out) => ground.collide(x, z, r, lo, hi, out), normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e) };
+  const crest = (s, x, z) => s.yLow + s.rise * Math.min(s.steps, 1 + Math.max(0, (x - s.x) * s.s + (z - s.z) * s.c + s.hd) / s.run); // basamak burunlarından geçen düzlem
+  return { height: (x, z, yMax, out = info) => { const y = ground.height(x, z, yMax, out), s = out.solid; return s?.kind === 2 ? tread(s, x, z) : y + ground.cover(x, z, y); }, /** Yere serilen lekenin yüksekliği: merdivende burunların düzlemidir, leke basamakların içine gömülmez. */ lay: (x, z, yMax) => { const y = ground.height(x, z, yMax, info), s = info.solid; return s?.kind === 2 ? crest(s, x, z) : y + ground.cover(x, z, y); }, collide: (x, z, r, lo, hi, out) => ground.collide(x, z, r, lo, hi, out), normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e) };
 }
 
 export function createLife({ scene, world, ground: solid, quality = {}, bus = null }) {
   const ground = createFloor(solid);
   const C = COUNT[quality.level] || COUNT.mid, V = LOOK[quality.level] || LOOK.mid, shade = quality.shadows !== false && quality.level !== 'low', r = rng(8), walk = world.walkPaths || [], paths = world.carPaths || [], skin = peopleTexture(quality.level), mat = lifeMaterial(skin);
-  const soft = new Rig(), people = walk.length ? CAST.slice(0, C.people).map((t, i) => buildPerson(soft, t, i + 3)) : [], spots = catSpots(ground, walk, C.cats, r), cats = spots.map((_, i) => buildCat(soft, i)), gulls = Array.from({ length: C.gulls }, () => buildGull(soft));
+  const soft = new Rig(), people = walk.length ? CAST.slice(0, C.people).map((t, i) => buildPerson(soft, t, i + 3)) : [], spots = catSpots(ground, walk, C.cats, r), cats = spots.map((_, i) => buildCat(soft, i)), gulls = Array.from({ length: C.gulls }, () => buildGull(soft)), yards = openSpots(ground, walk, 40, rng(19)), doves = yards.length ? Array.from({ length: C.doves }, (_, i) => buildDove(soft, i)) : [];
   const hard = new Rig(), vans = paths.length ? buildVehicles(hard, C.cars) : [], boats = buildBoats(hard, C.boats);
   const A = soft.mesh('canlilar', mat, { cell: V.cell, far: V.far, at: V.at, shade }), B = hard.mesh('araclar', mat, { cell: 0.12, far: 0.3, at: V.at.map(d => d * 2.2), shade }); scene.add(A, B);
   const cues = { n: 0, list: Array.from({ length: 12 }, () => ({ name: '', x: 0, y: 0, z: 0, g: 1 })) };
   const sound = (name, x, y, z, g = 1) => { if (cues.n >= cues.list.length) return; const q = cues.list[cues.n++]; q.name = name; q.x = x; q.y = y; q.z = z; q.g = g; };
-  const nP = people.length, nC = cats.length, me = nP + nC + vans.length, discs = createDiscs(scene, ground, me + 4, V.discs), sight = createFrustum(TURN_ROOM), talk = createTalk({ scene, n: V.talk });
+  const nP = people.length, nC = cats.length, me = nP + nC + vans.length, discs = createDiscs(scene, ground, me + 4, V.discs, shade), sight = createFrustum(TURN_ROOM), talk = createTalk({ scene, n: V.talk });
   const say = (kind, w, urgent) => talk.say(kind, w.d.voice, w, 1.95 * w.d.scale * (w.d.armUp ? 1.08 : 1), urgent), honk = c => talk.say('kornaci', '', c, c.d.kind === 'dolmus' ? 2.9 : 1.75, true);
   const walkers = createWalkers({ ground, paths: walk, D: people, mesh: A, sound, discs, say, sight }), kitty = createCats({ ground, spots, D: cats, mesh: A, sound, discs, sight, disc0: nP });
   const quay = world.places?.harbor || { x: 8, y: 2, z: 171 }, perches = [[-9, 5], [-7.4, 6.2], [7, 5.4], [15, 6]].map(([a, b]) => ({ x: quay.x + a, y: quay.y + 1, z: quay.z + b })).filter(p => { const h = ground.height(p.x, p.z, p.y); return h > 0.8 && h < quay.y + 1.2; });
-  const sky = createGulls({ ground, D: gulls, mesh: A, sound, perches }), traffic = createTraffic({ ground, paths, D: vans, mesh: B, sound, discs, say: honk, sight, disc0: nP + nC }), sea = createBoats({ D: boats, mesh: B, sight });
-  const air = { spin: 0, flip: 0, t: 0, top: 0, trick: false, was: false, mode: 'ride' }, foot = { x: 0, y: 0, z: 0, yaw: 0 }, eye = new THREE.Vector3(1e6, 0, 0); let quiet = 0, bell = false; bus?.on('bell', () => { bell = true; });
+  const flock = createFlock({ ground, spots: yards, D: doves, mesh: A, sound, sight }), sky = createGulls({ ground, D: gulls, mesh: A, sound, perches }), traffic = createTraffic({ ground, paths, D: vans, mesh: B, sound, discs, say: honk, sight, disc0: nP + nC }), sea = createBoats({ D: boats, mesh: B, sight }), pass = createPass({ ground: solid, sound, walkers: walkers.list, cars: traffic.cars });
+  const air = { spin: 0, flip: 0, t: 0, top: 0, trick: false, told: false, was: false, mode: 'ride', steps: 0 }, foot = { x: 0, y: 0, z: 0, yaw: 0 }, eye = new THREE.Vector3(1e6, 0, 0); let quiet = 0, bell = false; bus?.on('bell', () => { bell = true; });
 
   /** Büyük hareketi oyuncu durumundan sezer: havadayken en büyük değerleri tutar, iniş anında tartar. */
   function watch(dt, P) {
     quiet -= dt;
     if (P.airborne) {
-      if (!air.was) { air.spin = air.flip = air.t = 0; air.top = P.pos.y; air.trick = false; } air.was = true; if (P.trick && P.trick.k > 0.6) air.trick = true;
+      if (!air.was) { air.spin = air.flip = air.t = 0; air.top = P.pos.y; air.trick = air.told = false; } air.was = true; if (P.trick && P.trick.k > 0.6) air.trick = true;
       air.spin = Math.max(air.spin, Math.abs(P.spin || 0)); air.flip = Math.max(air.flip, Math.abs(P.flip || 0)); air.t = Math.max(air.t, P.airTime || 0); air.top = Math.max(air.top, P.pos.y);
+      if (!air.told && quiet < 0.4 && (air.trick || air.flip > 0.6 || air.spin > 1.2 || air.t > 0.55)) air.told = P.mode !== 'ride' || walkers.gaze(P);
     } else if (air.was) {
-      air.was = false; const p = (air.flip > 5 ? 0.6 : 0) + (air.spin > 2.6 ? 0.4 : 0) + (air.trick ? 0.3 : 0) + Math.max(0, air.t - 0.6) * 0.5 + Math.max(0, air.top - P.pos.y - 2) * 0.12;
+      air.was = false; flock.startle(P); const p = (air.flip > 5 ? 0.6 : 0) + (air.spin > 2.6 ? 0.4 : 0) + (air.trick ? 0.3 : 0) + Math.max(0, air.t - 0.6) * 0.5 + Math.max(0, air.top - P.pos.y - 2) * 0.12;
       if (P.mode === 'ride' && quiet < 0 && p > 0.22) { quiet = 2.5; walkers.applaud(P, Math.min(1, p)); }
     }
+    const n = P.stair?.on ? P.stair.n : 0; if (!n && air.steps > 14 && P.mode === 'ride' && quiet < 0) { quiet = 2.5; walkers.applaud(P, Math.min(0.6, air.steps / 60)); } air.steps = n; // uzun merdiveni inen de alkış alır
     if (P.mode === 'crash' && air.mode !== 'crash') walkers.pity(P); air.mode = P.mode;
   }
-  /** Gölgesiz ayarda sürücünün altındaki leke. Geniş ve yumuşak olanı havadayken iniş yerini gösterir; dar ve koyu olanı tekerleri (ayakları) yere oturtur, yerden kesilince silinir. u: yana kayma (m). */
-  function stain(i, q, yaw, w, l, w1, l1, k = 1, u = 0) { foot.x = q.x + Math.cos(yaw) * u; foot.z = q.z - Math.sin(yaw) * u; foot.y = ground.height(foot.x, foot.z, q.y + 0.4); foot.yaw = yaw; const up = Math.max(0, q.y - foot.y); discs.put(i, foot, w, l, k * Math.max(0.35, 1 - up * 0.12), 0); discs.put(i + 1, foot, w1, l1, k * (1 - up / 1.2), 0); }
+  /**
+   * Sürücünün altındaki lekeler. Yumuşak olanı gölgedir: boyu tall kadar olanın güneşin tersine uzanan gölgesi; havadayken iniş yerini gösterir. Dar olanı ayakları (yatan bisikleti) yere
+   * oturtur, yerden kesilince silinir. w: gölgenin yarı eni, w1, l1: dar lekenin yarı boyutları (0: yok), u: yana kayma (m).
+   */
+  function stain(i, q, yaw, tall, w, w1, l1, k = 1, u = 0) { foot.x = q.x + Math.cos(yaw) * u; foot.z = q.z - Math.sin(yaw) * u; foot.y = ground.lay(foot.x, foot.z, q.y + 0.4); foot.yaw = yaw; const up = Math.max(0, q.y - foot.y); discs.cast(i, foot, tall, w, k * Math.max(0.35, 1 - up * 0.12), 0, up); if (w1) discs.put(i + 1, foot, w1, l1, k * (1 - up / 1.2), 0); }
+  /** Binerken dar leke ikiye bölünür: ön ve arka tekerin değdiği yer. Ortada tek leke, tekerleri havada gösteriyordu. */
+  function treads(q, yaw) { for (let e = 0; e < 2; e++) { const f = e ? -0.55 : 0.6; foot.x = q.x + Math.sin(yaw) * f; foot.z = q.z + Math.cos(yaw) * f; foot.y = ground.lay(foot.x, foot.z, q.y + 0.6); foot.yaw = yaw; discs.put(me + 1 + e, foot, 0.23, 0.56, 1 - Math.max(0, q.y - foot.y) / 0.8, 0); } }
+  /** Bisikletin gölgesi güneşi yandan alınca geniş, boydan alınca dardır. */
+  const girth = yaw => 0.38 + 0.3 * Math.abs(Math.sin(yaw - Math.atan2(SHARED.uSunDir.value.x, SHARED.uSunDir.value.z)));
   /** fallen: düşen sürücünün gövdesi. Sürücüden ayrılan bisikletin kendi lekesi olur: gölge penceresi onunla gittiği için gölgeli ayarda da. */
   function blob(P, fallen) {
     const ride = P.mode === 'ride', walk = P.mode === 'walk', body = !ride && !walk && fallen || P.pos, bike = walk ? P.bikePos : P.pos, apart = ride ? 0 : Math.hypot(body.x - bike.x, body.z - bike.z), own = quality.shadows ? Math.min(1, (apart - 2.3) / 0.4) : 1;
-    if (quality.shadows) { discs.drop(me); discs.drop(me + 1); } else if (ride) stain(me, body, P.yaw, 0.68, 1.36, 0.34, 1.12); else if (walk) stain(me, body, P.yaw, 0.46, 0.44, 0.3, 0.28); else stain(me, body, P.yaw, 0.6, 0.6, 0.42, 0.42);
-    if (ride || own <= 0) { discs.drop(me + 2); discs.drop(me + 3); } else if (walk) stain(me + 2, bike, P.bikeYaw, 0.62, 1.3, 0.3, 1.06, own); else stain(me + 2, bike, P.yaw, 0.7, 1.05, 0.5, 0.85, own, Math.sin(P.lean || 0) * 0.45); // devrilen bisiklet teker çizgisinin yalnız bir yanındadır
+    if (quality.shadows) { discs.drop(me); discs.drop(me + 1); } else if (ride) { stain(me, body, P.yaw, 1.7, girth(P.yaw), 0, 0); treads(body, P.yaw); } else if (walk) stain(me, body, P.yaw, 1.8, 0.32, 0.26, 0.24); else stain(me, body, P.yaw, 0.6, 0.56, 0.42, 0.42);
+    if (ride || own <= 0) { if (!ride || quality.shadows) discs.drop(me + 2); discs.drop(me + 3); } else if (walk) stain(me + 2, bike, P.bikeYaw, 1, girth(P.bikeYaw), 0.17, 1, own); else stain(me + 2, bike, P.yaw, 0.5, 0.7, 0.5, 0.85, own, Math.sin(P.lean || 0) * 0.45); // devrilen bisiklet teker çizgisinin yalnız bir yanındadır
   }
   return {
     /** Doku çözülünce biten söz: yükleme ekranı bunu bekler. */ ready: skin.ready,
-    walkers, cats: kitty, gulls: sky, traffic, boats: sea, talk, cues, meshes: [A, B],
-    stats: { people: nP, cats: nC, gulls: gulls.length, cars: vans.length, boats: boats.length, tris: A.tris + B.tris },
+    walkers, cats: kitty, gulls: sky, flock, traffic, boats: sea, talk, cues, meshes: [A, B],
+    stats: { people: nP, cats: nC, gulls: gulls.length, doves: doves.length, cars: vans.length, boats: boats.length, tris: A.tris + B.tris },
     /** Yük: 2 tam kadro, 1 dörtte üçü, 0 yarısı. Kimse göz önünde kaybolmaz ya da belirmez: gözden uzaktayken çekilir ve döner. */
-    setDetail(k) { const f = [0.5, 0.75, 1][k] ?? 1; walkers.limit = Math.ceil(nP * f); kitty.limit = Math.ceil(nC * f); sky.limit = Math.ceil(gulls.length * f); },
+    setDetail(k) { const f = [0.5, 0.75, 1][k] ?? 1; walkers.limit = Math.ceil(nP * f); kitty.limit = Math.ceil(nC * f); sky.limit = Math.ceil(gulls.length * f); flock.limit = Math.ceil(doves.length * f); },
     update(dt, view) {
       const P = view.player, cam = view.camera, cut = eye.distanceToSquared(cam.position) > 36; // kamera sıçradı (yeniden doğma, ışınlanma, sinema kesmesi): sırasını bekleyenler de bu karede yerini alır
       view.cues = cues; dt = cut ? 0.1 : Math.min(dt, 0.1); eye.copy(cam.position); if (cut) for (const q of [...walkers.list, ...kitty.cats]) { q.gone = false; q.beat = 0; } sight.update(cam); blob(P, view.fallen); if (bell) { bell = false; walkers.bell(P); } watch(dt, P);
-      walkers.update(dt, P, cam, traffic); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.update(dt, cam.position);
+      walkers.update(dt, P, cam, traffic); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); flock.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.update(dt, cam.position); view.wall = pass.update(dt, P);
       A.commit(cut ? 1 : dt); B.commit(cut ? 1 : dt); discs.end();
     },
     /** Yalnız araçlar katıdır; imza ve dönüş Ground.collide ile aynıdır. */
@@ -92,24 +106,33 @@ function catSpots(ground, paths, n, r) {
   } return out;
 }
 
-/** Ayak altı temas gölgesi. Canlı başına sabit bir yuva, tek InstancedMesh; yalnız yeri değişen yazılır. reach: görünme uzaklığı (m). */
-function createDiscs(scene, ground, max, reach) {
+/** Ayak altı temas gölgesi. Canlı başına sabit bir yuva, tek InstancedMesh; yalnız yeri değişen yazılır. reach: görünme uzaklığı (m), shade: gerçek gölgeler açık mı (canlılar gölge haritasına giriyor). */
+function createDiscs(scene, ground, max, reach, shade) {
   const S = 64, data = new Uint8Array(S * S * 4);
   for (let i = 0; i < S * S; i++) { const x = (i % S) / (S - 1) * 2 - 1, y = Math.floor(i / S) / (S - 1) * 2 - 1, d = Math.min(1, Math.hypot(x, y)); data[i * 4 + 3] = 255 * Math.pow(1 - d, 1.5) * 0.62; }
   const tex = new THREE.DataTexture(data, S, S); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true; const g = new THREE.PlaneGeometry(2, 2); g.rotateX(-Math.PI / 2);
-  const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: tex, color: '#1b1510', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), Math.max(1, max));
+  const ink = new THREE.MeshBasicMaterial({ map: tex, color: '#1a1f33', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), m = new THREE.InstancedMesh(g, ink, Math.max(1, max));
+  ink.onBeforeCompile = s => { // lekenin kalınlığı yoktur: matrisin y ölçeği koyuluğunu taşır
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vInk;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vInk = length( instanceMatrix[ 1 ].xyz );'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vInk;').replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a *= vInk;');
+  };
   m.name = 'temas'; m.frustumCulled = false; m.renderOrder = 1; m.matrixAutoUpdate = false; m.raycast = () => {}; scene.add(m);
-  const out = m.instanceMatrix.array.fill(0), N = { x: 0, y: 1, z: 0 }, at = new Float32Array(max * 5).fill(1e9), on = new Uint8Array(max); let changed = true, n = 0; // at: normalin ölçüldüğü yer (x, z) ve normal
+  const out = m.instanceMatrix.array.fill(0), N = { x: 0, y: 1, z: 0 }, far1 = { x: 0, y: 0, z: 0, yaw: 0 }, at = new Float32Array(max * 5).fill(1e9), on = new Uint8Array(max); let changed = true, n = 0; // at: normalin ölçüldüğü yer (x, z) ve normal
   const discs = {
-    /** o: { x, y, z, yaw }; aracınki kendi eğimiyle (pitch, bank) ve altındaki tümsek kadar (up) yukarıda serilir. w, d: yarı boyutlar; k: koyuluk ve boy payı (0: yok); far: kameraya uzaklık. */
-    put(i, o, w, d, k, far) {
+    /** o: { x, y, z, yaw }; aracınki kendi eğimiyle (pitch, bank) ve altındaki tümsek kadar (up) yukarıda serilir. w, d: yarı boyutlar; k: koyuluk ve boy payı (0: yok); far: kameraya uzaklık; dark: koyuluk çarpanı. */
+    put(i, o, w, d, k, far, dark = 1) {
       if (k <= 0.05 || far > reach) return discs.drop(i); let { pitch, bank, up = 0 } = o;
       if (bank === undefined) {
         const j = i * 5; if ((o.x - at[j]) ** 2 + (o.z - at[j + 1]) ** 2 > 0.03) { ground.normal(o.x, o.z, o.y + 0.35, N, 0.18); const q = N.y < 0.8 ? 0.5 : 1; at[j] = o.x; at[j + 1] = o.z; at[j + 2] = N.x * q; at[j + 3] = N.y; at[j + 4] = N.z * q; }
         const s = Math.sin(o.yaw), c = Math.cos(o.yaw), nx = at[j + 2], ny = at[j + 3], nz = at[j + 4]; pitch = Math.atan2(nx * s + nz * c, ny); bank = -Math.atan2(nx * c - nz * s, ny);
       }
       if (!on[i]) { on[i] = 1; n++; } changed = true;
-      ROOT[0] = o.x; ROOT[1] = o.y + 0.018 + up; ROOT[2] = o.z; ROOT[3] = o.yaw; ROOT[4] = pitch; ROOT[5] = bank; ROOT[6] = w * (0.7 + 0.3 * k); ROOT[7] = 1; ROOT[8] = d * (0.7 + 0.3 * k); root(out, i * 16);
+      ROOT[0] = o.x; ROOT[1] = o.y + 0.018 + up; ROOT[2] = o.z; ROOT[3] = o.yaw; ROOT[4] = pitch; ROOT[5] = bank; ROOT[6] = w * (0.7 + 0.3 * k); ROOT[7] = dark; ROOT[8] = d * (0.7 + 0.3 * k); root(out, i * 16);
+    },
+    /** Boyu tall olanın gölgesi: gölge haritası yoksa güneşin tersine uzanan yumuşak elips, varsa yalnız ayak altı lekesi. w: yarı en; up: yerden yüksekliği (havada gölge altına toplanır, iniş yerini gösterir). */
+    cast(i, o, tall, w, k, far, up = 0) {
+      if (shade) return discs.put(i, o, w, w * 0.87, k, far); if (k <= 0.05 || far > reach) return discs.drop(i);
+      const s = SHARED.uSunDir.value, flat = Math.hypot(s.x, s.z) || 1, l = Math.max(w, tall * Math.min(1.5, flat / Math.max(s.y, 0.2)) / 2), kay = l * 0.6 * Math.max(0, 1 - up); far1.x = o.x - s.x / flat * kay; far1.z = o.z - s.z / flat * kay; far1.yaw = Math.atan2(s.x, s.z);
+      far1.y = ground.lay(far1.x, far1.z, o.y + 0.5); if (Math.abs(far1.y - o.y) > 0.2 + kay * 0.7) { far1.x = o.x; far1.y = o.y; far1.z = o.z; } discs.put(i, far1, w, l, k, far, 0.66); // set kenarında gölge alt terasa atlamaz
     },
     drop(i) { if (on[i]) { on[i] = 0; n--; out.fill(0, i * 16, i * 16 + 16); changed = true; } },
     end() { m.visible = n > 0; if (changed) { m.instanceMatrix.needsUpdate = true; changed = false; } },

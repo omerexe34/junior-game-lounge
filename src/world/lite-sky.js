@@ -119,17 +119,24 @@ void main() {
 }`;
 
 // ---------------------------------------------------------------- uzak kara: bütün ışık köşede
-const LAND_V = /* glsl */`precision highp float; in vec3 position, normal; in vec2 aHaze; uniform mat4 projectionMatrix, viewMatrix; uniform vec3 cameraPosition, uSunCol, uSunDir; uniform float uSea; uniform sampler2D uMacro; out mediump vec3 vC;
+/** Uzak kara (masaüstüyle ortak: environment.js). Köşede ağaçlığın, kayanın ve pusun payı vardır (farLandGeometry); çamla kuru otun sınırını gürültü dokusu çizer. Pus ufka doğru sıcak, yukarıda gök mavisidir: uzaklık bejleşmez, mavileşir. */
+export const GLSL_LAND = /* glsl */`
+const vec3 PINE = vec3( .05, .11, .03 );
+vec3 landOpen( float rock ) { return mix( vec3( .22, .225, .065 ), vec3( .4, .34, .23 ), rock ); }
+float landWood( float t, float share ) { return smoothstep( - .26, .26, share - t ); }
+vec3 landLight( vec3 N ) { return uSunCol * ( max( dot( N, uSunDir ), 0. ) * 1.25 * smoothstep( -.05, .1, uSunDir.y ) ) + mix( uMid, uZenith, .4 ) * ( uSea * ( .5 + .3 * N.y ) ); }
+vec3 landHaze( vec3 d ) { return mix( horizonColor( d ), mix( uMid, uZenith, .25 ), .42 ); }`;
+export const GLSL_LAND_UV = 'vec3 landUv( vec3 p ) { return vec3( ( p.xz + p.y * vec2( .7, -.5 ) ) * ( dot( p.xz, p.xz ) > 7.3e6 ? .0012 : .0036 ), 0. ); }'; // 2,7 km'den ötede desen iridir: pikselden küçük kalmasın
+const LAND_V = /* glsl */`precision highp float; in vec3 position, normal; in vec4 aLand; uniform mat4 projectionMatrix, viewMatrix; uniform vec3 cameraPosition, uSunCol, uSunDir; uniform float uSea; out mediump vec3 vOpen, vPine; out highp vec3 vM;
 ${GLSL_BASE}
 ${GLSL_SCREEN}
+${GLSL_LAND}
+${GLSL_LAND_UV}
 void main() {
-  gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) ); ${FAR_Z} gl_Position.z -= gl_Position.w * 5e-5;
-  float t = textureLod( uMacro, position.xz * .0011, 2. ).r, u = textureLod( uMacro, ( position.xz + position.y ) * .0052, 3. ).g; vec3 N = normalize( normalize( normal ) + vec3( t - .5, 0., u - .5 ) * .9 );
-  vec3 land = mix( vec3( .085, .125, .05 ), vec3( .33, .27, .15 ), smoothstep( .35, .7, t * .5 + u * .5 + ( 1. - N.y ) * .3 ) );
-  vec3 c = land * ( uSunCol * ( max( dot( N, uSunDir ), 0. ) * 1.15 * smoothstep( -.05, .1, uSunDir.y ) ) + mix( uMid, uZenith, .4 ) * .75 * uSea ); float haze = clamp( aHaze.x + .3 * exp( - max( position.y, 0. ) / aHaze.y ), 0., 1. );
-  vC = toScreen( mix( c, horizonColor( position - cameraPosition ), haze ) );
+  gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) ); ${FAR_Z} gl_Position.z -= gl_Position.w * 5e-5; vM = landUv( position ); vM.z = aLand.x;
+  vec3 light = landLight( normal ) * aLand.z, haze = landHaze( position - cameraPosition ); vOpen = toScreen( mix( landOpen( aLand.y ) * light, haze, aLand.w ) ); vPine = toScreen( mix( PINE * light, haze, aLand.w ) );
 }`;
-const LAND_F = 'precision mediump float; in mediump vec3 vC; out vec4 o; void main() { o = vec4( vC, 1. ); }';
+const LAND_F = `precision mediump float; in vec3 vOpen, vPine; in highp vec3 vM; uniform sampler2D uMacro; out vec4 o; void main() { o = vec4( mix( vOpen, vPine, smoothstep( - .26, .26, vM.z - texture( uMacro, vM.xy ).g ) ), 1. ); }`;
 
 /** U: environment.js uniformları. landGeometry, seaGeometry: aynı dosyanın ağları. */
 export function createPhoneSky({ renderer, root, U, level, landGeometry, seaGeometry, faceLand }) {

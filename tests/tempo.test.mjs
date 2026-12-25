@@ -101,7 +101,7 @@ test('akıcılık kaydı: kare hızı ve en uzun duraksama son bir iki dakikayı
   for (let i = 0; i < 60 * 125; i++) f.add(1 / 60); r = f.report(); assert.ok(r.worst < 0.02 && r.stalls === 0 && r.seconds < 122, 'eski takılma unutulur');
 });
 test('tuvalin boyu yalnız çizimin hemen önünde değişir: sonradan değişen boy ekranı bir kare karartır', () => {
-  const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), frame = src.slice(src.indexOf('  function frame(dt) {'), src.indexOf('  function loop(t) {'));
+  const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), frame = src.slice(src.indexOf('  function frame(real) {'), src.indexOf('  function loop(t) {'));
   assert.equal(src.match(/set(DrawingBuffer)?Size\(|setPixelRatio\(/g).length, 2, 'açılış ve size() dışında boy değiştiren var'); assert.match(src, /const size = \(\) => \{ if \(!sized\)/);
   const draws = frame.match(/.{8}(renderer|showroom)\.render\(/g); assert.equal(draws.length, 2); for (const d of draws) assert.match(d, /size\(\); (renderer|showroom)/, d);
 });

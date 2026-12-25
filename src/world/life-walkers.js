@@ -21,8 +21,8 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
   }
   const W = !lines.length ? [] : D.map((d, i) => ({
     d, id: i, l: lines[i % lines.length], s: r() * lines[i % lines.length].L, dir: r.chance(0.5) ? 1 : -1, lat: r.range(-0.35, 0.35), x: 0, y: 0, z: 0, gy: 0, yaw: 0, v: 0, vx: 0, vz: 0, mode: 'walk', timer: r.range(4, 25), hopT: 0, hopD: 0.42,
-    mate: null, cool: 0, cheer: 0, honked: 0, stuck: 0, greet: r.range(2, 10), face: null, pace: d.speed * r.range(0.92, 1.1), rest: r.range(0.3, 1), mat: '', act: 0, actK: '', after: 0, scared: false, lead: 0, chatT: -1, lane: 0, px: 0, pz: 0, pm: 0,
-    walk: 0, run: 0, hop: 0, clap: 0, wave: 0, point: 0, talk: 0, fear: 0, look: 0, nod: 0, phase: r() * TAU, t: r() * 90, hopY: 0,
+    mate: null, cool: 0, cheer: 0, turnT: 0, honked: 0, stuck: 0, greet: r.range(2, 10), face: null, pace: d.speed * r.range(0.92, 1.1), rest: r.range(0.3, 1), mat: '', act: 0, actK: '', after: 0, scared: false, lead: 0, chatT: -1, lane: 0, px: 0, pz: 0, pm: 0,
+    walk: 0, run: 0, hop: 0, clap: 0, wave: 0, point: 0, talk: 0, fear: 0, joy: 0, look: 0, nod: 0, phase: r() * TAU, t: r() * 90, hopY: 0,
     wait: r() * 0.08, beat: 0, lod: 1, away: false, gone: false, // wait: son düşünmeden beri geçen süre, beat: düşünme aralığı, gone: kadro azaltıldı
   }));
   function put(w) {
@@ -143,7 +143,7 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
     w.v = damp(w.v, Math.min(room, w.pace * slow), 5, dt);
     const m = w.v * dt, x0 = w.x, z0 = w.z, held = w.pm > 0.003 && flat(x0 - w.px, z0 - w.pz) < w.pm * 0.25, ok = move(w, sx * m, sz * m); w.px = x0; w.pz = z0; w.pm = m; w.stuck = slow && (room < 0.2 || held || flat(w.x - x0, w.z - z0) < m * 0.25) ? w.stuck + dt : ok ? 0 : w.stuck; // baktığı yöne adım atar: ayak kaymaz. held: attığı adım, oyuncunun önünden geri itilmiş
     w.s += w.dir * w.v * dt * clamp(1.9 - e, 0, 1.5); // hedef hep 0.9 m önde kalır: yaklaşınca hızlanır, uzaklaşınca bekler
-    if (w.stuck > 1.2) { w.stuck = 0; w.dir *= -1; w.lat = 0; w.s = clamp(w.s + w.dir * 1.2, 0, w.l.L); if (e > 3 && dc > 45) put(w); }
+    if (w.stuck > 0.9) { w.stuck = 0; w.dir *= -1; w.lat = 0; w.s = clamp(w.s + w.dir * 1.2, 0, w.l.L); if (e > 3 && dc > 45) put(w); }
     if (w.s <= 0.02 || w.s >= w.l.L - 0.02) { w.s = clamp(w.s, 0.03, w.l.L - 0.03); w.dir *= -1; w.lat = r.range(-0.35, 0.35); if (w.mat !== 'asphalt') { w.mode = 'stand'; w.timer = r.range(2, 7) * w.rest + 1; } }
     w.timer -= dt; if (w.timer < 0) { w.timer = r.range(8, 30); if (w.mat !== 'asphalt' && !w.d.armUp) { w.mode = 'stand'; w.timer = r.range(2, 6); } }
     if (w.mate || w.mat === 'asphalt' || taken(w, w.x, w.z, 0.9, 0.2)) return;
@@ -156,23 +156,24 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
   /** Tavırlar yumuşak geçer, sonra iskelet kurulur. aware: bisiklet yakında; (dx, dz): bisiklete doğru. */
   function pose(w, dt, aware, dx, dz, d) {
     const P = now.P, act = w.act > 0 ? w.actK : '', k = 1 - Math.exp(-8 * dt), slow = 1 - Math.exp(-5 * dt), moving = w.mode !== 'hop' && w.v > 0.2, ease = (a, b, q) => a + (b - a) * q;
-    w.walk = ease(w.walk, moving ? sat(w.v / (w.d.scale * 1.05)) : 0, k); w.run = ease(w.run, sat((w.v - 1.9) / 2), k); w.hop = ease(w.hop, w.mode === 'hop' && w.scared ? 1 : 0, 1 - Math.exp(-16 * dt)); w.clap = ease(w.clap, w.cheer > 0 ? 1 : 0, k);
-    w.wave = ease(w.wave, act === 'wave' && w.cheer < 0 ? 1 : 0, k); w.point = ease(w.point, act === 'point' ? 1 : 0, k); w.fear = ease(w.fear, act === 'fear' ? 1 : 0, k);
+    w.walk = ease(w.walk, moving ? sat(w.v / (w.d.scale * 1.05)) : 0, k); w.run = ease(w.run, sat((w.v - 1.9) / 2), k); w.hop = ease(w.hop, w.mode === 'hop' && w.scared ? 1 : 0, 1 - Math.exp(-16 * dt)); w.clap = ease(w.clap, w.cheer > 0 && act !== 'joy' ? 1 : 0, k);
+    w.wave = ease(w.wave, act === 'wave' && w.cheer < 0 ? 1 : 0, k); w.point = ease(w.point, act === 'point' ? 1 : 0, k); w.fear = ease(w.fear, act === 'fear' ? 1 : 0, k); w.joy = ease(w.joy, act === 'joy' ? 1 : 0, k);
     w.talk = ease(w.talk, w.mode === 'chat' && Math.sin(w.t * 0.9 + (w.lead ? 0 : Math.PI)) > -0.15 ? 1 : 0, slow);
     const head = aware && d > 0.4 && (now.sp > 1 || w.act > 0) ? clamp(wrap(Math.atan2(dx, dz) - w.yaw), -1.15, 1.15) : w.mode === 'stand' ? Math.sin(w.t * 0.5 + w.id) * 0.6 : 0; w.look = ease(w.look, head, slow);
     w.nod = ease(w.nod, aware && P.pos.y > w.y + 2 ? -0.35 : w.d.held[1] === 'telefon' && w.mode === 'stand' && !act ? 0.3 : 0, slow); if (w.walk > 0.05) w.phase += w.v * dt / (w.d.scale * 0.23);
-    const y = w.y; w.y += w.hopY; posePerson(mesh.boneData, w.d, w); w.y = y; mesh.touch();
+    const y = w.y; w.y += w.hopY + (w.d.voice === 'cocuk' ? Math.abs(Math.sin(w.t * 7)) * 0.14 * w.joy : 0); posePerson(mesh.boneData, w.d, w); w.y = y; mesh.touch();
   }
   function think(w) {
     const P = now.P, dt = w.dt = w.wait; w.wait = 0; w.t += dt; const dx = P.pos.x - w.x, dz = P.pos.z - w.z, d = flat(dx, dz), dc = flat(now.cx - w.x, now.cz - w.z);
     w.gone = w.id >= api.limit ? !(w.lod && dc < 40) : w.gone && dc < 40 && sight.sees(w.x, w.y + 1, w.z, 2); w.away = d > FAR + 6 && dc > FAR; const here = dc < FAR && !w.gone;
     const lod = here && (dc < 14 || sight.sees(w.x, w.y + 1, w.z, 2)) ? mesh.level(dc, w.lod) : 0; w.beat = w.gone ? 0.5 : !here ? 0.1 : d < 24 || dc < 20 || w.mode === 'hop' ? 0 : dc < 45 ? 0.045 : 0.075;
     if (lod !== w.lod) { mesh.show(w.d.id, lod); if (!lod) { hide(mesh.boneData, w.d.base * 16, BONES); mesh.touch(); } w.lod = lod; } if (w.gone) return discs.drop(disc0 + w.id);
-    w.cool -= dt; w.honked -= dt; w.greet -= dt; w.cheer -= dt; w.act -= dt; const aware = d < 24 && Math.abs(P.pos.y - w.y) < 5; let face = null; to.x = Math.sin(w.yaw); to.z = Math.cos(w.yaw);
+    w.cool -= dt; w.honked -= dt; w.greet -= dt; w.cheer -= dt; w.act -= dt; w.turnT -= dt; const aware = d < 24 && Math.abs(P.pos.y - w.y) < 5; let face = null; to.x = Math.sin(w.yaw); to.z = Math.cos(w.yaw);
     // 1) Tehlike
     if (w.mode !== 'hop') {
       if (now.riding && aware && dodge(w, P)) { if (w.cool < 0) { w.cool = 5; if (r.chance(0.8)) say('yakin', w, true); } w.after = 1.1 + r(); } else if (now.traffic && w.honked > 0) makeWay(w);
     }
+    if (now.riding && now.sp > 6.5 && d < 5 && w.turnT < 0 && w.act <= 0 && w.mode !== 'hop' && aware && dx * now.vx + dz * now.vz > 0) { w.turnT = 8; if (r.chance(0.6)) { w.act = 1.2 + r(); w.actK = ''; w.face = P.pos; } } // hızla geçenin ardından dönüp bakar
     // 2) Hareket
     front(w); if (w.mode === 'hop') hopStep(w, dt, P); else if (w.mode === 'walk') walkStep(w, dt, dc); else face = standStep(w, dt);
     clear(w, P); w.y = Math.abs(w.gy - w.y) > 0.8 ? w.gy : damp(w.y, w.gy, 16, dt);
@@ -182,15 +183,19 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
     } else if (w.d.voice === 'simitci' && w.greet < -6 && d < 18) { w.greet = r.range(10, 20); say('selam', w, false); }
     if (w.act > 0 || w.cheer > 0) face = w.face; const want = face ? Math.atan2(face.x - w.x, face.z - w.z) : w.mode === 'walk' ? Math.atan2(to.x, to.z) : w.yaw; w.yaw = dampAngle(w.yaw, want, face ? 7 : 6, dt);
     // 4) Görünüş
-    if (lod) pose(w, dt, aware, dx, dz, d); discs.put(disc0 + w.id, w, 0.3 * w.d.scale, 0.26 * w.d.scale, lod ? 1 - w.hopY * 2 : 0, dc);
+    if (lod) pose(w, dt, aware, dx, dz, d); discs.cast(disc0 + w.id, w, 1.75 * w.d.scale, 0.3 * w.d.scale, lod ? 1 - w.hopY * 2 : 0, dc);
   }
 
   const reach = (w, P, far, high) => !w.gone && Math.abs(w.y - P.pos.y) <= high && flat(w.x - P.pos.x, w.z - P.pos.z) <= far;
   const api = {
     list: W, /** Kaç yaya dolaşsın: yük azalınca kadro küçülür; görünür olan, gözden uzaklaşınca çekilir, dönen de göz önünde belirmez. */ limit: W.length,
-    /** Çevredekiler alkışlar. */
+    /** Sürücü havada: çevredekiler durur, ona döner, kollarını kaldırır; en yakındaki seslenir. */
+    gaze(P) {
+      let best = null, m = 1e9; for (const w of W) { if (w.mode === 'hop' || !reach(w, P, 28, 12)) continue; w.act = 1.3 + r() * 0.7; w.actK = r.chance(0.7) ? 'joy' : 'point'; w.face = P.pos; const d = flat(w.x - P.pos.x, w.z - P.pos.z); if (d < m) { m = d; best = w; } } if (best) sound('hey', best.x, best.y + 1.5, best.z, 1); return !!best;
+    },
+    /** İnişten sonra çevredekiler alkışlar; hareket büyükse bağırırlar, gençler ve çocuklar kolları havada sevinir. */
     applaud(P, power) {
-      let n = 0; for (const w of W) { if (w.mode === 'hop' || !reach(w, P, 30, 9)) continue; w.cheer = 2 + power * 1.6 + r(); w.face = P.pos; if (!n++) sound('alkis', w.x, w.y + 1, w.z, 0.6 + 0.4 * power); if (n < 4 && r.chance(0.35 + 0.4 * power)) say('alkis', w, n === 1); } return n;
+      let n = 0; for (const w of W) { if (w.mode === 'hop' || !reach(w, P, 30, 9)) continue; w.cheer = 2 + power * 1.6 + r(); w.face = P.pos; if (power > 0.45 && /cocuk|genc|turist/.test(w.d.voice)) { w.act = w.cheer * 0.7; w.actK = 'joy'; } if (!n++) sound(power > 0.45 ? 'sevinc' : 'alkis', w.x, w.y + 1, w.z, 0.7 + 0.3 * power); if (n < 4 && r.chance(0.35 + 0.4 * power)) say('alkis', w, n === 1); } return n;
     },
     pity(P) { let n = 0; for (const w of W) { if (!reach(w, P, 20, 6)) continue; w.act = 2.4; w.actK = 'fear'; w.face = P.pos; if (n++ < 2) say('kaza', w, n === 1); } },
     /** Zil: öndekiler baştan kenara çekilir. */

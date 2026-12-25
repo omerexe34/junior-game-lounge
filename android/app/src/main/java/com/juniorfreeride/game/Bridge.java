@@ -1,5 +1,6 @@
 package com.juniorfreeride.game;
 
+import android.annotation.TargetApi;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -22,7 +23,7 @@ import java.util.concurrent.Executors;
 final class Bridge {
     /** Kaydın yedeği ve kabuğun aklında tuttukları. Dosya adı res/xml içindeki yedekleme kurallarında da geçer. */
     private static final String PREFS = "kayit", JSON = "json", STAMP = "an", FPS = "kareHizi";
-    private static final int MAX_BUZZ_MS = 400;
+    private static final int MAX_BUZZ_MS = 400, MAX_PARTS = 40;
 
     interface Host {
         void onGameReady();
@@ -64,6 +65,26 @@ final class Bridge {
         });
     }
 
+    /** Titreşim deseni: "titre,dur,titre,..." (ms). Boş yazı süren deseni keser. amplitude 1..255, şiddeti ayarlanabilen motorda. */
+    @JavascriptInterface public void pattern(final String parts, final int amplitude) {
+        if (vibrator == null) return;
+        buzzer.execute(new Runnable() {
+            @Override public void run() { if (parts.isEmpty()) vibrator.cancel(); else play(parts.split(","), amplitude); }
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    private void play(String[] parts, int amplitude) {
+        int n = Math.min(parts.length, MAX_PARTS);
+        long[] times = new long[n + 1]; // ilk süre beklemedir
+        int[] power = new int[n + 1];
+        try { for (int i = 0; i < n; i++) times[i + 1] = Math.max(1, Math.min(Integer.parseInt(parts[i]), MAX_BUZZ_MS)); } // hepsi sıfır olan deseni Android reddeder
+        catch (NumberFormatException e) { return; }
+        for (int i = 1; i <= n; i += 2) power[i] = Math.max(1, Math.min(amplitude, 255));
+        if (Build.VERSION.SDK_INT < 26) { vibrator.vibrate(times, -1); return; }
+        send(vibrator.hasAmplitudeControl() ? VibrationEffect.createWaveform(times, power, -1) : VibrationEffect.createWaveform(times, -1));
+    }
+
     /** Kısa vuruşlar, destekleyen telefonda üreticinin ayarladığı net "tık" ile çalınır. */
     @SuppressWarnings("deprecation")
     private void vibrate(int ms) {
@@ -71,6 +92,12 @@ final class Bridge {
         VibrationEffect effect = Build.VERSION.SDK_INT >= 29 && ms <= 30
             ? VibrationEffect.createPredefined(ms <= 12 ? VibrationEffect.EFFECT_TICK : VibrationEffect.EFFECT_CLICK)
             : VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE);
+        send(effect);
+    }
+
+    @TargetApi(26)
+    @SuppressWarnings("deprecation")
+    private void send(VibrationEffect effect) {
         if (Build.VERSION.SDK_INT >= 33) vibrator.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA));
         else vibrator.vibrate(effect, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build());
     }

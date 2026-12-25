@@ -1,6 +1,6 @@
 /**
  * Forma boyası. Kılavuz çizgileri META'dadır (tools/models/gear/forma.py, raylar): k0, orta, k1 = [ölçü, u, v] dizileri; ölçü gövdede yükseklik, kolda omuzdan uzaklıktır (m).
- * Desen her panoda aynı ölçüden geçer, bu yüzden yan dikişte ve kol altında buluşur. e0, e1: kol evi yayı (ölçü koltuk altına uzaklık). Desenler: plain, stripe, fade, block, logo.
+ * Desen her panoda aynı ölçüden geçer, bu yüzden yan dikişte ve kol altında buluşur. e0, e1: kol evi yayı (ölçü koltuk altına uzaklık). Desenler: plain, raglan, stripe, fade, block, logo.
  */
 import { rng } from '../../core/math.js';
 import { dark, grain, inkOn, line, mix, poly, word } from './boya.js';
@@ -37,7 +37,20 @@ export function paintJersey(g, item, W, H, P) {
   const loud = vivid(b), trim = loud ? b : mix(a, b, 0.3); let collar = b; // düz tişörtte canlı ikinci renk biyedir, ötekilerde aynı rengin tonu
   if (pat === 'plain') {
     collar = loud ? b : a; sleeve(p => strip(p, p.end - 0.022, p.end + 0.03, trim));
-    torso((p, front) => { if (front) local(p, () => { g.globalAlpha = 0.62; g.strokeStyle = b; g.lineWidth = 0.003; g.beginPath(); g.ellipse(0, 0.165, 0.105, 0.072, 0, 0, 7); g.stroke(); word(g, print('EGE')[0], 0, 0.155, 0.052, { fill: b, max: 0.18 }); word(g, print('EGE')[1], 0, 0.204, 0.018, { fill: b, set: 'text', max: 0.13 }); g.globalAlpha = 1; }); });
+    torso((p, front) => local(p, () => { // göğüste küçük, sırtta büyük baskı
+      const k = front ? 1 : 1.45, y = front ? 0.165 : 0.225; g.strokeStyle = b; g.lineWidth = 0.004 * k; g.beginPath(); g.ellipse(0, y, 0.105 * k, 0.072 * k, 0, 0, 7); g.stroke(); word(g, print('EGE')[0], 0, y - 0.010 * k, 0.052 * k, { fill: b, max: 0.18 * k }); word(g, print('EGE')[1], 0, y + 0.039 * k, 0.018 * k, { fill: b, set: 'text', max: 0.13 * k });
+    }));
+  } else if (pat === 'raglan') { // kolun rengi koltuk altından yakaya tırmanır, sınırında açık biye: arkadan bakınca omuzlar koyu, sırt parlak
+    sleeve(p => { strip(p, -0.3, p.end + 0.05, b); strip(p, p.end - 0.052, p.end - 0.036, paper); });
+    torso((p, front) => {
+      const [x, y] = front ? [0.080, -0.058] : [0.060, -0.020], c = Math.cos(p.a), s = Math.sin(p.a); // çizginin yakaya değdiği yer (yaka ortasından, m)
+      local(p, () => { for (const i of [0, 1]) {
+        const e = at(p.e[i], 0), X = (e[0] - p.o[0]) / p.m, Y = (e[1] - p.o[1]) / p.m, A = [X * c + Y * s, Y * c - X * s], k = Math.sign(A[0]), M = [(A[0] + x * k) / 2 - 0.018 * k, (A[1] + y) / 2 + 0.020]; // M: çizgi göğse doğru hafif bombelidir
+        const L = Array.from({ length: 13 }, (_, n) => { const t = n / 12, u = 1 - t; return [u * u * A[0] + 2 * u * t * M[0] + t * t * x * k, u * u * A[1] + 2 * u * t * M[1] + t * t * y]; });
+        poly(g, [...L, [x * k, -0.2], [0.4 * k, -0.2], [0.4 * k, A[1]]], b); line(g, L, 0.0085, paper);
+      } });
+      strip(p, hem(p, -0.03), hem(p, 0.03), b); strip(p, hem(p, 0.036), hem(p, 0.043), paper); if (front) local(p, () => word(g, print('JUNIOR')[0], 0.004, 0.116, 0.046, { skew: 0.16, fill: b, max: 0.185 }));
+    });
   } else if (pat === 'stripe') { // çizgiler altta eteğe koşut, göğüste yatay
     torso((p, front) => { const y = s => hem(p, 0).map(h => h + (1.4 - h) * s); for (let i = 0; i < 10; i++) strip(p, y(0.023 + i * 0.096), y(0.064 + i * 0.096), b); if (front) local(p, () => word(g, print('KÖRFEZ')[0], 0.085, 0.045, 0.014, { fill: b, set: 'text', max: 0.08 })); });
     sleeve(p => { for (let s = 0.03; s < p.end; s += 0.05) strip(p, s, s + 0.021, b); });
@@ -56,13 +69,13 @@ export function paintJersey(g, item, W, H, P) {
     torso((p, front) => { if (front) local(p, () => { word(g, print('JUNIOR')[0], 0, 0.115, 0.056, { skew: 0.16, fill: ink, max: 0.255 }); g.fillStyle = '#d9532c'; g.fillRect(-0.1, 0.15, 0.2, 0.0065); word(g, 'FREERIDE', 0, 0.173, 0.02, { fill: ink, set: 'text', max: 0.18 }); }); });
   }
   if (pat !== 'plain' && pat !== 'stripe') torso((p, front) => { // sırt: isim ve numara
-    if (front) return; const under = pat === 'fade' ? b : pat === 'block' ? '#17181a' : a, f = pat === 'logo' ? ink : paper, n = print('JUNIOR')[0]; local(p, () => { word(g, n === 'KOR' ? 'JUNIOR' : n, 0, 0.115, 0.046, { skew: 0.16, fill: f, stroke: under, lw: 0.008, max: 0.27 }); word(g, no, 0, 0.29, 0.205, { skew: 0.08, fill: f, stroke: under, lw: 0.014, max: 0.3 }); });
+    if (front) return; const two = pat === 'raglan', under = pat === 'fade' ? b : pat === 'block' ? '#17181a' : two ? paper : a, f = pat === 'logo' ? ink : two ? b : paper, n = print('JUNIOR')[0]; local(p, () => { word(g, n === 'KOR' ? 'JUNIOR' : n, 0, 0.115, 0.046, { skew: 0.16, fill: f, stroke: under, lw: 0.008, max: 0.27 }); word(g, no, 0, 0.29, 0.205, { skew: 0.08, fill: f, stroke: under, lw: 0.014, max: 0.3 }); });
   });
   // manşet, dikiş izleri, fitilli yaka şeridi
   const shade = dark(a, 0.55), join = (p, i, top) => [...p.k[i].filter(q => q[0] < top).map(q => q.slice(1)), ...p.e[i].map(q => q.slice(1)), ...p.k[i].filter(q => q[0] > 1.4).map(q => q.slice(1))];
   if (long) sleeve(p => strip(p, p.end - 0.024, p.end + 0.03, pat === 'plain' ? a : b));
   torso(p => { for (const d of [0.02, 0.0165]) seam(p, row(p, ...hem(p, d)), 0.0012, ink, { dash: dash(p), a: 0.5 }); for (const i of [0, 1]) seam(p, join(p, i, 1.28), 0.003, shade, { a: 0.34 }); });
   sleeve(p => { seam(p, row(p, p.end - (long ? 0.027 : 0.02)), 0.0012, ink, { dash: dash(p), a: 0.5 }); for (const i of [0, 1]) { seam(p, p.k[i].map(q => q.slice(1)), 0.003, shade, { a: 0.34 }); seam(p, p.e[i].map(q => q.slice(1)), 0.003, shade, { a: 0.34 }); } });
-  g.restore(); if (!long) { g.fillStyle = dark(a, 0.16); g.fillRect(W * 0.36, H * 0.67, W * 0.14, H * 0.3); } // kısa kolun astarı (forma.py ASTAR)
+  g.restore(); if (!long) { g.fillStyle = dark(pat === 'raglan' ? b : a, 0.16); g.fillRect(W * 0.36, H * 0.67, W * 0.14, H * 0.3); } // kısa kolun astarı (forma.py ASTAR)
   g.fillStyle = collar; g.fillRect(0, H * 0.984, W, H * 0.016 + 1); g.fillStyle = 'rgba(0,0,0,.16)'; for (let x = 0; x < W; x += W / 205) g.fillRect(x, H * 0.984, W / 410, H * 0.016 + 1);
 }

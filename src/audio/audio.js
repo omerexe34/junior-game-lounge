@@ -11,11 +11,13 @@ import { createMusic } from './music.js';
  *   createAudio(bus) -> { unlock(), update(dt,{player,view,paused}), setVolume('sound'|'music', 0..1), play(ad) }
  * Ses ağı yüklenirken kurulur (prepare), ses ilk dokunuşta başlar (unlock); öncesinde bütün çağrılar sessizce geçilir.
  * Sesler dünya kurulurken ayrı bir işçide üretilir (bank-load.js). view.cues (life.js) konumlu sesler taşır.
- * opts.helmet: başta kask var mı (kaza sürtmesi). Verilmezse kask takılı sayılır, 'equip' olayıyla güncellenir.
+ * opts.helmet: başta kask var mı (kaza sürtmesi). Verilmezse kask takılı sayılır, 'equip' olayıyla güncellenir. opts.bike(): binilen bisikletin katalog kaydı;
+ * merdiven, cırcır ve iniş ona göre duyulur (sert kadro takırdar, uzun süspansiyon tok iner). view.wall: yanlardaki duvarın yakınlığı.
  */
 const vol = v => { v = clamp(+v || 0, 0, 1); return v * v * 1.25; };
 export function createEngine(ctx, bus, state, o) {
-  const M = createMixer(ctx, o), ride = createRide(M), shots = createShots(M, bus, state), amb = createAmbience(M), music = createMusic(M, state.seed), sound = state.vol; let duck = 1, heat = 0, combo = 0, late = 0;
+  const M = createMixer(ctx, o), ride = createRide(M, o.bike), music = createMusic(M, state.seed), amb = createAmbience(M), sound = state.vol; let duck = 1, heat = 0, combo = 0, late = 0, up = false, open = 0;
+  state.note = music.note; state.bike = o.bike; const shots = createShots(M, bus, state); // ödül sesleri müziğin o anki perdesinden çalar
   bus.on('combo', e => { combo = e.state === 'add' ? sat((e.total * e.mult) / 2500) * 0.6 + 0.15 : 0; }); bus.on('transfer', () => { heat = Math.min(1, heat + 0.35); });
   const musicVol = () => (state.other ? 0 : vol(sound.music) * 0.95); M.sound.value = vol(sound.sound); M.musicVol.value = musicVol();
   function cues(view) {
@@ -28,8 +30,9 @@ export function createEngine(ctx, bus, state, o) {
     update(dt, { player: P, view, paused }) {
       state.player = P; cues(view); late += dt; if (late < 0.024) return; dt = late; late = 0; // sürekli sesler 30-40 Hz'de yeter: ses ipine daha az buyruk gider
       const on = !paused, d = on ? 1 : 0; if (d !== duck) M.duck(duck = d, on ? 0.12 : 0.06);
-      if (P) { ride.update(dt, P, on); if (P.pos) amb.update(dt, P.pos.x, P.pos.y, P.pos.z, view?.hour ?? 17, on); }
-      const v = P && on && P.mode === 'ride' ? Math.abs(P.speed) || 0 : 0; heat = damp(heat, sat((v - 5) / 9) * 0.62 + (P?.airborne && on ? 0.3 : 0) + combo, 0.8, dt); music.update(dt, on ? heat : heat * 0.3, sound.music > 0.004 && !state.other);
+      if (P) { ride.update(dt, P, on, view?.wall); if (P.pos) amb.update(dt, P.pos.x, P.pos.y, P.pos.z, view?.hour ?? 17, on); }
+      const riding = P && on && P.mode === 'ride', v = riding ? Math.abs(P.speed) || 0 : 0, air = !!(riding && P.airborne); heat = damp(heat, sat((v - 5) / 9) * 0.62 + (air ? 0.3 : 0) + combo, 0.8, dt);
+      const clear = Math.max(sat(v / 12), heat); if (air !== up || Math.abs(clear - open) > 0.06) M.sky(open = clear, up = air); music.update(dt, on ? heat : heat * 0.3, sound.music > 0.004 && !state.other);
     },
   };
 }
@@ -40,7 +43,7 @@ const CONTEXT = [{ latencyHint: 'balanced', sampleRate: 32000 }, { latencyHint: 
 /** opts.touch: telefon; opts.level: açılış kademesi ('low' aynı anda en az ses çalar). */
 export function createAudio(bus, opts = {}) {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext, vols = { sound: 0.8, music: 0.5 }, state = { vol: vols, helmet: opts.helmet ?? true, player: null, other: false }; let ctx = null, E = null, dead = !AC;
-  const bank = dead ? null : loadBank(), load = { voices: opts.level === 'low' ? 22 : opts.touch ? 30 : 56, bank, awake: () => ctx.state === 'running', boost: opts.touch ? 1.4 : 1 };
+  const bank = dead ? null : loadBank(), load = { voices: opts.level === 'low' ? 22 : opts.touch ? 30 : 56, bank, awake: () => ctx.state === 'running', boost: opts.touch ? 1.4 : 1, bike: opts.bike };
   bus.on('equip', e => { if (e.slot === 'helmet') state.helmet = byId[e.id]?.style !== 'none'; });
   const silent = () => vols.sound <= 0 && vols.music <= 0;
   const resume = () => { if (ctx && ctx.state !== 'running' && !document.hidden && !silent()) ctx.resume().catch(() => {}); }, rest = () => { if (ctx?.state === 'running') ctx.suspend().catch(() => {}); };

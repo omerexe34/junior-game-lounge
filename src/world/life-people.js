@@ -52,7 +52,7 @@ const turn = (k, x, y, z) => { const j = k * 3; ANG[j] = x; ANG[j + 1] = y; ANG[
 function roll(k, a, b) { const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b); turn(k, Math.asin(sa * cb), Math.atan2(sb, ca * cb), Math.atan2(sa * sb, ca)); }
 /**
  * Poz. P: { x,y,z,yaw, phase (yürüyüş evresi rad), walk 0..1 (adım genliği), run 0..1, hop 0..1 (sıçrama: kollar havada), clap 0..1, wave 0..1, point 0..1 (el sallayıp azarlama),
- *           talk 0..1, look (baş yaw), nod (baş eğimi), t (sn), fear 0..1 }
+ *           talk 0..1, look (baş yaw), nod (baş eğimi), t (sn), fear 0..1, joy 0..1 (kollar havada, sevinç) }
  */
 export function posePerson(out, D, P) {
   const w = P.walk, t = P.t, clap = D.full ? 0 : P.clap, wave = D.full ? Math.max(P.wave, P.clap) : P.wave, s = Math.sin(P.phase), c = Math.cos(P.phase), A = (0.42 + 0.22 * P.run) * w * (1 - 0.28 * D.skirt), calm = 1 - w, br = Math.sin(t * 1.7 + D.base) * 0.012, hop = P.hop;
@@ -82,6 +82,7 @@ export function posePerson(out, D, P) {
     if (wave > 0.01 && i === D.free) { const k = wave; ax += (-0.7 - ax) * k; ay += (sd * 0.21 - ay) * k; az += (sd * 1.28 - az) * k; fx += (-1.65 + Math.sin(t * 9) * 0.32 - fx) * k; fy += (sd * 0.77 - fy) * k; up -= up * k; }
     if (hop > 0.01 && !tray) { ax += (-0.4 - ax) * hop; az += (sd * (carry ? 0.4 : 1.25) - az) * hop; fx += (-0.4 - fx) * hop; fz += (sd * (carry ? 0.1 : 0.45) - fz) * hop; }
     if (P.fear > 0.01 && !tray) { const k = P.fear * (carry && !phone ? 0.4 : 1); ax += (-1.35 - ax) * k; ay += (-sd * 0.35 - ay) * k; fx += (-1.95 - fx) * k; az += (sd * 0.02 - az) * k; up -= up * k; }
+    if (P.joy > 0.01 && !tray && (!carry || phone)) { const k = P.joy; ax += (-0.2 - ax) * k; ay -= ay * k; az += (sd * (2.45 + Math.sin(t * 9 + i * 1.7) * 0.16) - az) * k; fx += (-0.3 + Math.sin(t * 9 + i) * 0.22 - fx) * k; up -= up * k; }
     turn(ARM[i], ax, ay, az); if (up > 0.01) roll(FORE[i], fx, sd * 1.35 * up); else turn(FORE[i], fx, fy, fz);
   }
   solve(out, D.base, D.bones, ANG);

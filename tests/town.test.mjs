@@ -4,8 +4,9 @@ import { createStubKit } from '../dev/town-stubkit.js';
 import { createKit } from '../src/world/kit.js';
 import { GATES } from '../src/world/layout.js';
 import { ROADS, ROAD, STAIRS, LINES, LEVEL, cliffs, layoutStair, roadDist } from '../src/world/town-plan.js';
-import { planHouses } from '../src/world/town-houses.js';
+import { blocked, planHouses } from '../src/world/town-houses.js';
 import { WALKS, createWalker, findWalks } from '../src/world/town-routes.js';
+import { dress } from '../src/world/town-dressing.js';
 const { ground, town } = buildHeadless(createKit), o = {}, c = {};
 const near = (a, b, e, m) => assert.ok(Math.abs(a - b) <= e, `${m}: ${a.toFixed(2)} ~ ${b.toFixed(2)}`);
 const collect = (list, f) => { const bad = list.map(f).filter(Boolean); assert.deepEqual(bad, []); };
@@ -24,6 +25,17 @@ test('yol eğimi en çok %14, yüzey kesintisiz ve boş', () => {
     const a = pts[i - 1], b = pts[i], l = Math.hypot(b.x - a.x, b.z - a.z); assert.ok(Math.abs(b.y - a.y) / l <= 0.14, `eğim ${JSON.stringify(b)}`);
     for (const e of [-2.4, 0, 2.4]) { const x = b.x - (b.z - a.z) / l * e, z = b.z + (b.x - a.x) / l * e, y = ground.height(x, z, b.y + 0.6, o); if (x < 133) near(y, b.y, 0.45, `yol ${x.toFixed(0)},${z.toFixed(0)}`); ground.collide(x, z, 0.5, y + 0.3, y + 2.6, c); assert.ok(!c.hit, `yolda engel ${x.toFixed(1)},${z.toFixed(1)}`); }
   }
+});
+test('süs hatların önünü kesmez: katı eşya hat kıyısından en az 2 m ötede, sokağı aşan ip en az 4 m yukarıda', () => {
+  const houses = planHouses(), bad = [], used = [], HALF = { cafeTable: 1.1, tree: 0.25, net: 0.8, crate: 0.3, barrel: 0.31, bench: 0.9, planter: 0.8, pot: 0.25, mosque: 6 }; let n = 0;
+  const gap = (x, z) => Math.min(...LINES.flatMap(l => l.pts.slice(1).map(([c, d], i) => { const [a, b] = l.pts[i], vx = c - a, vz = d - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(x - a - vx * t, z - b - vz * t) - l.w; })));
+  const kit = new Proxy({}, { get: (_, k) => (k === 'lite' ? false : q => {
+    if (HALF[k]) { n++; const d = gap(q.x, q.z) - HALF[k]; if (d < 2 && q.kind !== 'oleander') bad.push(`${k} ${q.x.toFixed(1)},${q.z.toFixed(1)} hatta ${d.toFixed(1)} m`); }
+    if (k === 'laundry' || k === 'bunting') for (let i = 0; i <= 20; i++) { const [x, y, z] = [0, 1, 2].map(a => q.from[a] + (q.to[a] - q.from[a]) * i / 20); if (gap(x, z) < 0.6 && y - ground.height(x, z, y) < 4) bad.push(`${k} ${x.toFixed(1)},${z.toFixed(1)} hattın üstünde ${(y - ground.height(x, z, y)).toFixed(1)} m`); }
+  }) });
+  const close = (x, z, r) => used.some(u => Math.hypot(u[0] - x, u[1] - z) < u[2] + r), take = (x, z, r) => used.push([x, z, r]);
+  dress({ batch: { box() {} }, ground, kit }, { near: close, take, put: (r, x, z, fn, q) => !close(x, z, r) && !blocked(x, z, r, { houses, plazas: false, lane: 0.25, ...q }) && (take(x, z, r), fn(x, LEVEL[0], z), true) }, houses);
+  assert.ok(n > 80, `yalnız ${n} eşya`); assert.deepEqual(bad, []);
 });
 test('sokak eşyasının ayağı boşluğa taşmaz', () => {
   const FOOT = { lamp: 0.14, bin: 0.2, bench: 0.6, cafeTable: 0.9 }, bad = [];
@@ -95,26 +107,28 @@ test('kapana kısılma yok: her boş hücreden dükkâna yürünür', () => {
 });
 void LEVEL; void ROAD;
 
+/** Batch kutularının dolu kısımları (normal ×127). */
+const bins = batch => [...batch.bins.values()].map(b => ({ mat: b.mat, p: b.p.all, n: b.n.all, i: b.i.all, w: b.w.all }));
 /** Çizilen üst yüzeylerle çarpışma karşılaştırması: havada duran ya da görünmez zemin olmasın. */
 test('çizim çarpışmayla örtüşür: bozuk üçgen, havada halka, görünmez basamak yok', () => {
   const { batch } = buildHeadless(), bad = []; let steps = 0;
-  for (const b of batch.bins.values()) for (let i = 0; i < b.i.length; i += 3) {
+  for (const b of bins(batch)) for (let i = 0; i < b.i.length; i += 3) {
     const [p, q, r] = [0, 1, 2].map(k => b.i[i + k] * 3), P = b.p, N = b.n, x = (P[p] + P[q] + P[r]) / 3, y = (P[p + 1] + P[q + 1] + P[r + 1]) / 3, z = (P[p + 2] + P[q + 2] + P[r + 2]) / 3;
-    if (Math.hypot(N[p], N[p + 1], N[p + 2]) < 0.5) bad.push(`normalsiz ${b.mat} ${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}`);
-    const area = Math.abs((P[q] - P[p]) * (P[r + 2] - P[p + 2]) - (P[r] - P[p]) * (P[q + 2] - P[p + 2])) / 2; if (N[p + 1] < 0.99 || area < 0.15 || !['step', 'cobble'].includes(b.mat) || Math.max(P[p + 1], P[q + 1], P[r + 1]) - y > 0.01) continue;
+    if (Math.hypot(N[p], N[p + 1], N[p + 2]) < 64) bad.push(`normalsiz ${b.mat} ${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}`);
+    const area = Math.abs((P[q] - P[p]) * (P[r + 2] - P[p + 2]) - (P[r] - P[p]) * (P[q + 2] - P[p + 2])) / 2; if (N[p + 1] < 126 || area < 0.15 || !['step', 'cobble'].includes(b.mat) || Math.max(P[p + 1], P[q + 1], P[r + 1]) - y > 0.01) continue;
     const pay = b.w[i / 3] < 0 ? 0.33 : 0.13; // yalnız 76 m'den sonra çizilen birleştirilmiş basamak (batch.band 'uzak') iki gerçek basamak kadar oynayabilir
     const g = ground.height(x, z, y + 0.3); if (b.mat === 'step') steps++; if (y - g > pay || (b.mat === 'step' && g - y > pay)) bad.push(`${b.mat} ${x.toFixed(1)},${z.toFixed(1)} çizim ${y.toFixed(2)} zemin ${g.toFixed(2)}`);
   }
   assert.ok(steps > 1000, 'basamak üçgeni ' + steps); assert.deepEqual(bad.slice(0, 12), []);
 });
 test('kot farkı olan her kenarda taş yüz var: döşemenin eteği görünmez', () => {
-  const { batch } = buildHeadless(), F = []; for (const b of batch.bins.values()) if (b.mat === 'stoneWall') for (let i = 0; i < b.i.length; i += 3) F.push([0, 1, 2].map(k => b.p.slice(b.i[i + k] * 3, b.i[i + k] * 3 + 3)));
+  const { batch } = buildHeadless(), F = []; for (const b of bins(batch)) if (b.mat === 'stoneWall') for (let i = 0; i < b.i.length; i += 3) F.push([0, 1, 2].map(k => b.p.slice(b.i[i + k] * 3, b.i[i + k] * 3 + 3)));
   const box = F.map(t => [0, 1, 2].map(k => [Math.min(...t.map(v => v[k])) - 1e-3, Math.max(...t.map(v => v[k])) + 1e-3])), E = cliffs(0.04), low = E.filter(e => e.y - e.yLow < 0.7); assert.ok(low.length > 2, `alçak kenar ${low.length}`);
   assert.deepEqual(E.filter(e => { const p = [(e.x0 + e.x1) / 2, (e.y + e.yLow) / 2, (e.z0 + e.z1) / 2]; return !box.some(B => p.every((v, k) => v >= B[k][0] && v <= B[k][1])); }).map(e => `${e.x0},${e.z0} ${e.x1},${e.z1}`), []);
 });
 test('yol kaplamasını arazi delmez', () => {
   const { ground: g, batch } = buildHeadless(), bad = [];
-  for (const b of batch.bins.values()) if (['asphalt', 'cobble'].includes(b.mat)) for (let i = 0; i < b.i.length; i += 3) {
+  for (const b of bins(batch)) if (['asphalt', 'cobble'].includes(b.mat)) for (let i = 0; i < b.i.length; i += 3) {
     const v = [0, 1, 2].map(k => b.i[i + k] * 3), P = b.p, [ux, uy, uz] = [0, 1, 2].map(k => P[v[1] + k] - P[v[0] + k]), [wx, wy, wz] = [0, 1, 2].map(k => P[v[2] + k] - P[v[0] + k]), ny = uz * wx - ux * wz; if (ny < 0.9 * Math.hypot(uy * wz - uz * wy, ny, ux * wy - uy * wx)) continue; // yalnız gerçekten yukarı bakanlar
     for (const w of [[1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0.5, 0, 0.5], [0, 0.5, 0.5]]) { const [x, y, z] = [0, 1, 2].map(k => P[v[0] + k] * w[0] + P[v[1] + k] * w[1] + P[v[2] + k] * w[2]), t = g.terrainY(x, z) - y; if (t > 0.05) bad.push(`${b.mat} ${x.toFixed(1)},${z.toFixed(1)} +${t.toFixed(2)}`); }
   }
@@ -122,7 +136,7 @@ test('yol kaplamasını arazi delmez', () => {
 });
 test('teker çizilen asfaltın üstünde durur (Ground.cover)', () => {
   const { ground: g, batch } = buildHeadless(); let n = 0, ok = 0;
-  for (const b of batch.bins.values()) if (b.mat === 'asphalt') for (let i = 0; i < b.i.length; i += 3) {
+  for (const b of bins(batch)) if (b.mat === 'asphalt') for (let i = 0; i < b.i.length; i += 3) {
     const v = [0, 1, 2].map(k => b.i[i + k] * 3), [x, y, z] = [0, 1, 2].map(k => (b.p[v[0] + k] + b.p[v[1] + k] + b.p[v[2] + k]) / 3), h = g.height(x, z, y + 0.1); n++; if (Math.abs(h + g.cover(x, z, h) - y) < 0.003) ok++;
   }
   assert.ok(n > 1000 && ok / n > 0.98, `${ok}/${n}`);

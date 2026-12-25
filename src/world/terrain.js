@@ -32,7 +32,7 @@ export function buildTerrain({ scene, ground, mats, plans, quality = {} }) {
   if (G.phone) { // telefon yolu: zemin haritası ve karolu ağlar (lite-terrain.js)
     const all = Object.keys(LAYER_OF), kinds = all.map(k => { const [layer, hex, gain = 1] = LAYER_OF[k], c = new THREE.Color(hex); return { layer: GROUND_LAYERS.indexOf(layer), tint: [c.r * gain, c.g * gain, c.b * gain] }; });
     const g = phoneTerrain({ hm, ground: G, kinds, map: kindMap(names, matAt, nx, nz, n => Math.max(0, all.indexOf(n))), root, scene, level: quality.level });
-    root.add(outskirts(hm, g.material, lod, g.ink, scene)); scene.add(root); hm.ready = g.ready; return hm; // ready: ağlar ayrı işçide örülür, dünya çizilmeden önce beklenir
+    root.add(outskirts(hm, g.material, lod, g.ink, scene)); scene.add(root); hm.ready = g.ready; hm.contact = g.contact; return hm; // ready: ağlar ayrı işçide örülür, dünya çizilmeden önce beklenir
   }
   const material = terrainMaterial(mats, splatMaps(names, matAt, nx, nz), quality);
   const at = (a, b) => data[(b < 0 ? 0 : b >= nz ? nz - 1 : b) * nx + (a < 0 ? 0 : a >= nx ? nx - 1 : a)], tints = new Map(Object.entries(LAYER_OF).map(([k, v]) => { const c = new THREE.Color(v[1]).multiplyScalar(v[2] || 1); return [k, c]; }));
@@ -149,7 +149,7 @@ function terrainMaterial(mats, [wa, wb], quality) {
           if ( dist > 14. && a.r > .02 ) { float f = smoothstep( 14., 60., dist ) * a.r; vec3 g = textureGrad( uLA, vec3( q * .047, 0. ), jfDx * .047, jfDy * .047 ).rgb; col = mix( col, col * ( .35 + g / vec3( .27, .27, .075 ) * .65 ), f * .75 ); }
         #endif
         // kuru Ege otu: samandan zeytin yeşiline; çukur ve gölgeli kuzey yüzlerde daha yeşil
-        float dry = smoothstep( .2, .7, big.r * .55 + mid.g * .45 + jfWN.z * .28 ); vec3 tint = mix( vec3( .8, .9, .74 ), vec3( 1.5, 1.2, 1.12 ), dry );
+        float dry = smoothstep( .2, .7, big.r * .55 + mid.g * .45 + jfWN.z * .28 ); vec3 tint = mix( vec3( .78, .93, .95 ), vec3( 1.26, 1.2, 1.5 ), dry );
         col *= mix( vec3( 1. ), tint, a.r ) * mix( vec3( 1. ), vec3( 1.02, .87, .62 ), b.r ); col *= 1. + ( ( mid.r - .5 ) * .34 + ( fine.g - .5 ) * .22 ) * ( 1. - .25 * ( b.b + b.a ) );
         // ıslak kum ve su altı
         float swash = .32 + .16 * sin( uTime * .55 + ( big.r + mid.r ) * 9. ), wet = smoothstep( swash + .28, swash - .12, vJfW.y ) * ( 1. - b.b * .5 ); col *= mix( vec3( 1. ), vec3( .6, .58, .56 ), wet );

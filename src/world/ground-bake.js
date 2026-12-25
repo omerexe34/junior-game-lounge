@@ -14,7 +14,7 @@ const sat = v => (v < 0 ? 0 : v > 1 ? 1 : v), step = (a, b, v) => { const t = sa
  * avg: katman başına ortalama renk (karekök), macro: 256² RGBA gürültü. Dönen işlev ağırlıkları (w) değiştirir ve sonucu out'a yazar.
  */
 export function groundTint(avg, macro) {
-  const M = macro.data, MS = macro.size, MM = MS - 1, C = avg.map(c => c.map(v => v * v)), out = { soft: [0, 0, 0], hard: [0, 0, 0], share: 0, top: D, sand: false };
+  const M = macro.data, MS = macro.size, MM = MS - 1, C = avg.map(c => c.map(v => v * v)), out = { soft: [0, 0, 0], hard: [0, 0, 0], share: 0, top: D, sand: false, green: 0 };
   /** Gürültünün bir kanalı, iki doğrusal süzme ile. u, v: doku noktası biriminde. */
   const tap = (u, v, c) => { const x = Math.floor(u), y = Math.floor(v), fx = u - x, fy = v - y, a = (y & MM) * MS, b = ((y + 1) & MM) * MS, p = x & MM, q = (x + 1) & MM; return ((M[(a + p) * 4 + c] * (1 - fx) + M[(a + q) * 4 + c] * fx) * (1 - fy) + (M[(b + p) * 4 + c] * (1 - fx) + M[(b + q) * 4 + c] * fx) * fy) / 255; };
   return (w, tint, X, Z, h, ny, nz, shade) => {
@@ -28,18 +28,18 @@ export function groundTint(avg, macro) {
     }
     if (fs > 1e-5) { s0 /= fs; s1 /= fs; s2 /= fs; } else [s0, s1, s2] = C[G]; if (fh > 1e-5) { h0 /= fh; h1 /= fh; h2 /= fh; } else [h0, h1, h2] = C[D];
     const dry = step(0.2, 0.7, tap(bu, bv, 0) * 0.55 + tap(mu, mv, 1) * 0.45 + nz * 0.28), gk = fs > 1e-5 ? w[G] / (w[G] + w[S]) : 1, rock = id === R ? 1 : 0, v = (1 + ((midR - 0.5) * 0.34 + (fineG - 0.5) * 0.22) * (1 - 0.25 * (w[CO] + w[AS]))) * shade, o = out.soft, q = out.hard;
-    o[0] = s0 * (1 + (-0.2 + 0.7 * dry) * gk) * v * tint[0]; o[1] = s1 * (1 + (-0.1 + 0.3 * dry) * gk) * v * tint[1]; o[2] = s2 * (1 + (-0.26 + 0.38 * dry) * gk) * v * tint[2];
+    o[0] = s0 * (1 + (-0.22 + 0.48 * dry) * gk) * v * tint[0]; o[1] = s1 * (1 + (-0.07 + 0.27 * dry) * gk) * v * tint[1]; o[2] = s2 * (1 + (-0.05 + 0.55 * dry) * gk) * v * tint[2];
     q[0] = h0 * (1 + 0.02 * rock) * v * tint[0]; q[1] = h1 * (1 - 0.13 * rock) * v * tint[1]; q[2] = h2 * (1 - 0.38 * rock) * v * tint[2];
-    out.share = fh / Math.max(fs + fh, 1e-6); out.top = id; out.sand = w[S] > w[G]; return out;
+    out.share = fh / Math.max(fs + fh, 1e-6); out.top = id; out.sand = w[S] > w[G]; out.green = (1 - out.share) * gk; return out;
   };
 }
 
 /**
  * hm: yükseklik haritası (2 m). idx: 1 m'lik W x H tür numaraları. kinds: [{ layer, tint: [r, g, b] }].
- * Dönen: { base (RGBA8), soft, hard (RGB8), kind (baskın sert katman, +8: kum) }; hepsi W x H.
+ * Dönen: { base (RGBA8), soft, hard (RGB8), kind (baskın sert katman, +8: kum), green (otun payı) }; hepsi W x H.
  */
 export function bakeGround({ hm, idx, W, H, kinds, avg, macro }) {
-  const { nx, nz, data, cell } = hm, n = nx * nz, base = new Uint8Array(W * H * 4), soft = new Uint8Array(W * H * 3), hard = new Uint8Array(W * H * 3), kind = new Uint8Array(W * H), NY = new Float32Array(n), NZ = new Float32Array(n), low = blurHeights(hm);
+  const { nx, nz, data, cell } = hm, n = nx * nz, base = new Uint8Array(W * H * 4), soft = new Uint8Array(W * H * 3), hard = new Uint8Array(W * H * 3), kind = new Uint8Array(W * H), green = new Uint8Array(W * H), NY = new Float32Array(n), NZ = new Float32Array(n), low = blurHeights(hm);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const a = data[j * nx + Math.max(0, i - 1)] - data[j * nx + Math.min(nx - 1, i + 1)], b = data[Math.max(0, j - 1) * nx + i] - data[Math.min(nz - 1, j + 1) * nx + i], l = 1 / Math.hypot(a, 2 * cell, b); NY[j * nx + i] = 2 * cell * l; NZ[j * nx + i] = b * l;
   }
@@ -55,9 +55,22 @@ export function bakeGround({ hm, idx, W, H, kinds, avg, macro }) {
     const h = data[a] * wa + data[b] * wb + data[c] * wc + data[d] * wd, hl = low[a] * wa + low[b] * wb + low[c] * wc + low[d] * wd, shade = 1 + Math.max(-0.16, Math.min(0.07, (h - hl) * 0.05)); // çukurlar biraz loş, sırtlar biraz açık
     const sx = (data[b] - data[a] + data[d] - data[c]) / 2, sz = (data[c] - data[a] + data[d] - data[b]) / 2, own = cell / Math.hypot(sx, cell, sz), ny = Math.max(own, NY[a] * wa + NY[b] * wb + NY[c] * wc + NY[d] * wd); // set kenarındaki düz kare, yumuşatılmış normal yüzünden kaya sanılmasın
     const q = ink(w, tint, hm.x0 + u * cell, hm.z0 + v * cell, h, ny, NZ[a] * wa + NZ[b] * wb + NZ[c] * wc + NZ[d] * wd, shade), k = q.share;
-    for (let i = 0; i < 3; i++) { base[o * 4 + i] = byte(Math.sqrt(q.soft[i] + (q.hard[i] - q.soft[i]) * k)); soft[o * 3 + i] = byte(Math.sqrt(q.soft[i])); hard[o * 3 + i] = byte(Math.sqrt(q.hard[i])); } base[o * 4 + 3] = byte(k); kind[o] = q.top + (q.sand ? 8 : 0);
+    for (let i = 0; i < 3; i++) { base[o * 4 + i] = byte(Math.sqrt(q.soft[i] + (q.hard[i] - q.soft[i]) * k)); soft[o * 3 + i] = byte(Math.sqrt(q.soft[i])); hard[o * 3 + i] = byte(Math.sqrt(q.hard[i])); } base[o * 4 + 3] = byte(k); kind[o] = q.top + (q.sand ? 8 : 0); green[o] = byte(q.green);
   }
-  return { W, H, base, soft, hard, kind, ink };
+  return { W, H, base, soft, hard, kind, green, ink };
+}
+/**
+ * Sert ve yumuşak zeminin sınırını yayar. Tür haritası 2 m'lik ızgaradan gelir; olduğu gibi keskinleştirilince yol ve patika kenarında testere dişi okunurdu. İki kez
+ * 1-2-1 süzgeci dişleri eritir, tek tük noktalar kaybolur; çizgi yerinden en çok yarım metre oynar, iki metrelik patika silinmez. Renk de payla birlikte yayılır ki
+ * lite-ground.js'in kenarda aldığı parlaklık oranı doğru kalsın. Sınırdan uzak noktalar değişmez. Köşe boyasından (vertexPaint) sonra çağrılır.
+ */
+export function softenEdges({ W, H, base, green }) {
+  const n = W * H; let a = new Float32Array(n), b = new Float32Array(n);
+  for (const c of green ? [3, 0, 1, 2, 4] : [3, 0, 1, 2]) { // önce pay: hangi noktanın sınırda olduğunu o söyler; 4: otun payı
+    if (c > 3) a.set(green); else for (let i = 0; i < n; i++) { const v = base[i * 4 + c]; a[i] = c === 3 ? v : v * v; }
+    for (let k = 0; k < 4; k++, [a, b] = [b, a]) { const s = k & 1 ? W : 1; b.set(a); for (let y = 1; y < H - 1; y++) for (let i = y * W + 1, e = i + W - 2; i < e; i++) b[i] = (a[i - s] + 2 * a[i] + a[i + s]) / 4; }
+    if (c > 3) for (let i = 0; i < n; i++) green[i] = a[i] + 0.5; else if (c === 3) for (let i = 0; i < n; i++) base[i * 4 + 3] = a[i] + 0.5; else for (let i = 0; i < n; i++) { const p = base[i * 4 + 3]; if (p > 2 && p < 253) base[i * 4 + c] = Math.sqrt(a[i]) + 0.5; }
+  }
 }
 /** Çevre ortalaması (yaklaşık 10 m): çukurları ve sırtları bulmak için. */
 function blurHeights({ nx, nz, data }) {
@@ -124,10 +137,10 @@ export function knitLayers(P, N, V, I, count, { own, share, lay }) {
   }
   return [A, B, C, T];
 }
-/** Üçgenin eğimi: 50 dereceden dikse kaplanacağı yan (1 x yönü, 2 z yönü), 25 dereceden yatıksa -1, arada 0. */
+/** Üçgenin eğimi: 38 dereceden dikse kaplanacağı yan (1 x yönü, 2 z yönü), 25 dereceden yatıksa -1, arada 0. */
 function lean(P, a, b, c) {
   a *= 3; b *= 3; c *= 3; const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
-  const l = x * x + y * y + z * z; return y * y > 0.82 * l ? -1 : y * y > 0.41 * l ? 0 : Math.abs(x) > Math.abs(z) ? 1 : 2;
+  const l = x * x + y * y + z * z; return y * y > 0.82 * l ? -1 : y * y > 0.62 * l ? 0 : Math.abs(x) > Math.abs(z) ? 1 : 2;
 }
 /** aLay köşe verisi: yumuşak katman, taban ve tek sert katman, bayraklar (1: tek kalan köşe, 2: yumuşak ayrıntı, 4: sert ayrıntı). */
 export const layBytes = (soft, base, odd, t, wa, wb) => [soft, base, odd, t + 2 * wa + 4 * wb];

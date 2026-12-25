@@ -1,13 +1,15 @@
-// Dokunmatik düzenin geometrisi ve parmak takibi. DOM gerekmez; gerçek dokunma olaylarıyla deneme: dev/ui-touch.mjs
+// Dokunmatik düzenin geometrisi, parmak takibi ve titreşim. DOM gerekmez; gerçek dokunma olaylarıyla deneme: dev/ui-touch.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { padLayout, hitPad, MARGIN, REACH } from '../src/ui/padlayout.js';
+import { padLayout, hitPad, MARGIN, REACH, TOP } from '../src/ui/padlayout.js';
 import { createFingers, SWIPES } from '../src/ui/fingers.js';
+import { createHaptics } from '../src/ui/haptics.js';
+import { createBus } from '../src/core/events.js';
 import { TRICKS } from '../src/game/tricks.js';
 import { bikeClass, specs } from '../src/ui/shop.js';
 import { ITEMS } from '../src/data/catalog.js';
 
-const SCREENS = [[568, 320], [640, 360], [740, 360], [844, 390], [915, 412], [1280, 800], [390, 844], [360, 640]];
+const SCREENS = [[568, 320], [640, 320], [640, 360], [740, 340], [844, 390], [915, 412], [1280, 800], [390, 844], [360, 640]];
 const CUTOUT = { l: 44, r: 44, t: 0, b: 21 }, NONE = { l: 0, r: 0, t: 0, b: 0 };
 const every = f => {
   for (const [w, h] of SCREENS) for (const safe of [NONE, CUTOUT]) for (const controls of ['basit', 'klasik']) for (const steerBy of ['cubuk', 'tus']) for (const hand of ['sag', 'sol']) for (const scale of [0.75, 1, 1.5])
@@ -15,83 +17,131 @@ const every = f => {
 };
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r;
 
+/* ---- Yerleşim ---- */
 test('düğmeler hiçbir ekranda taşmaz, üst üste binmez, güvenli alanda kalır', () => every((L, o, name) => {
   for (const [mode, set] of Object.entries(L.sets)) {
     const steer = L.arrows && mode !== 'walk' ? L.arrows : [L.stick], all = [...set, ...steer];
     for (const p of all) {
       assert.ok(p.x - p.r >= o.safe.l - 1 && p.x + p.r <= o.w - o.safe.r + 1 && p.y + p.r <= o.h - o.safe.b + 1, `${name}: ${mode}/${p.id || 'çubuk'} taştı`);
-      assert.ok(p.y - p.r >= (o.h < 480 ? 96 : o.h * 0.38), `${name}: ${mode}/${p.id || 'çubuk'} göstergelerin üstünde`);
+      assert.ok(p.y - p.r >= (o.h < 480 ? TOP - 1 : o.h * 0.38), `${name}: ${mode}/${p.id || 'çubuk'} göstergelerin üstünde`);
     }
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) assert.ok(gap(all[i], all[j]) > 2, `${name}: ${mode} ${all[i].id}/${all[j].id || 'çubuk'} çakıştı`);
   }
 }));
-test('başparmak ölçüsü: Zıpla ~100 px, Fren en az 64 px, hepsi 44 px üstünde', () => {
-  const L = padLayout({ w: 844, h: 390 }), [jump, brake] = L.sets.ride; assert.equal(jump.id, 'jump'); assert.equal(jump.r, 50); assert.equal(brake.r, 36); assert.equal(L.reach, REACH);
+test('tek eylem: disk 76 px üstünde, yerde ve havada aynı yerde; hiçbir düğme 44 px altında değil', () => {
+  const L = padLayout({ w: 844, h: 390 }), [jump] = L.sets.ride; assert.equal(L.sets.ride.length, 1); assert.ok(jump.r * 2 >= 76, `${jump.r * 2} px`); assert.deepEqual(L.sets.air, L.sets.ride); assert.deepEqual(L.sets.crash, L.sets.ride); assert.equal(L.reach, REACH);
   every((q, o, name) => { for (const set of Object.values(q.sets)) for (const p of set) assert.ok(p.r >= 22, name); });
 });
 test('sol el düzeni sağın aynasıdır; soldaki ok hep sola çevirir', () => {
-  const o = { w: 844, h: 390, steerBy: 'tus' }, a = padLayout(o), b = padLayout({ ...o, hand: 'sol' });
-  for (const k in a.sets) a.sets[k].forEach((p, i) => { assert.equal(b.sets[k][i].x, 844 - p.x); assert.equal(b.sets[k][i].y, p.y); }); assert.equal(b.stick.x, 844 - a.stick.x);
-  for (const L of [a, b]) { assert.equal(L.arrows[0].id, 'left'); assert.ok(L.arrows[0].x < L.arrows[1].x); }
+  for (const controls of ['basit', 'klasik']) {
+    const o = { w: 844, h: 390, steerBy: 'tus', controls }, a = padLayout(o), b = padLayout({ ...o, hand: 'sol' });
+    for (const k in a.sets) a.sets[k].forEach((p, i) => { assert.equal(b.sets[k][i].x, 844 - p.x); assert.equal(b.sets[k][i].y, p.y); }); assert.equal(b.stick.x, 844 - a.stick.x); assert.deepEqual([b.zone.x0, b.zone.x1], [844 - a.zone.x1, 844 - a.zone.x0]);
+    for (const L of [a, b]) { assert.equal(L.arrows[0].id, 'left'); assert.ok(L.arrows[0].x < L.arrows[1].x); }
+  }
 });
-test('görünmez pay: düğmenin 12 px dışı ve ekranın kenarı da basılır, uzağı basılmaz', () => {
-  const L = padLayout({ w: 844, h: 390 }), [jump, brake] = L.sets.ride;
-  assert.equal(hitPad(L.sets.ride, jump.x, jump.y - jump.r - 12, true), jump); assert.equal(hitPad(L.sets.ride, 843, 389, true), jump); assert.equal(hitPad(L.sets.ride, brake.x, 389, true), brake);
+test('klasikte görünmez pay: düğmenin 12 px dışı ve ekranın kenarı da basılır, uzağı basılmaz', () => {
+  const L = padLayout({ w: 844, h: 390, controls: 'klasik' }), at = id => L.sets.ride.find(p => p.id === id), jump = at('jump'), brake = at('brake'), pedal = at('pedal');
+  assert.equal(hitPad(L.sets.ride, jump.x, jump.y - jump.r - 12, true), jump); assert.equal(hitPad(L.sets.ride, 843, 389, true), pedal); assert.equal(hitPad(L.sets.ride, brake.x, 389, true), brake);
   assert.equal(hitPad(L.sets.ride, jump.x, jump.y - jump.r - MARGIN - 2, true), null); assert.equal(hitPad(L.sets.ride, 300, 300, true), null);
 });
 
+/* ---- Parmaklar. t ms; F.tick oyunun bir karesidir ---- */
 const setup = (o = {}) => {
-  const T = {}, log = { look: [0, 0], press: [] }, L = padLayout({ w: 844, h: 390, ...o });
-  const F = createFingers({ T, look: (x, y) => { log.look[0] += x; log.look[1] += y; }, press: id => log.press.push(id) }); F.layout(L, o.controls || 'basit'); return { T, F, L, log, pad: (id, m = 'ride') => L.sets[m].find(p => p.id === id) };
+  const T = {}, log = { look: [0, 0], press: [], hops: 0 }, L = padLayout({ w: 844, h: 390, ...o }); let was = false;
+  const F = createFingers({ T, look: (x, y) => { log.look[0] += x; log.look[1] += y; }, press: id => log.press.push(id) }); F.layout(L, o.controls || 'basit', o.kur);
+  /** ms kadar oynat: her karede önce girdi okunur (zıplama basış anında bir kez sayılır), sonra tick. */
+  const play = (t0, ms) => { for (let t = t0; t < t0 + ms; t += 1000 / 60) { if (T.jump && !was) log.hops++; was = !!T.jump; F.tick(t, 1 / 60); } };
+  return { T, F, L, log, play, pad: (id, m = 'ride') => L.sets[m].find(p => p.id === id) };
 };
-test('iki parmak birbirini engellemez: yön + zıpla + fren + bakış', () => {
-  const { T, F, pad, log } = setup(), j = pad('jump'), b = pad('brake');
-  F.down(1, 120, 300, 0); F.move(1, 120 + REACH, 300); assert.ok(T.steer > 0.99, 'tam kırma 45 px'); F.down(2, j.x, j.y, 10); assert.ok(T.jump && T.steer > 0.99);
-  F.down(3, b.x, b.y, 20); assert.ok(T.brake && T.jump); F.down(4, 500, 150, 30); F.move(4, 520, 140); assert.deepEqual(log.look, [20, -10]);
-  F.up(2); assert.ok(!T.jump && T.brake && T.steer > 0.99); F.up(1); assert.ok(T.steer === 0 && T.brake); F.up(3); F.up(4); assert.ok(!T.brake); assert.equal(F.count, 0);
+test('sağ yarının her yeri zıplatır, üst şerit zıplatmaz; sol yarının her yeri döndürür', () => {
+  for (const hand of ['sag', 'sol']) {
+    const X = x => (hand === 'sol' ? 844 - x : x);
+    for (const [x, y] of [[430, 200], [500, 60], [840, 385], [752, 302], [600, 120]]) { const { T, F } = setup({ hand }); F.down(1, X(x), y, 0); assert.ok(T.jump, `${hand} ${x},${y} zıplatmadı`); }
+    for (const [x, y] of [[430, 40], [800, 20]]) { const { T, F } = setup({ hand }); F.down(1, X(x), y, 0); assert.ok(!T.jump, `${hand} ${x},${y} göstergelerin üstü`); }
+    for (const [x, y] of [[10, 380], [410, 70], [200, 200]]) { const { T, F } = setup({ hand }); F.down(1, X(x), y, 0); F.move(1, X(x) + 60, y); assert.ok(T.steer > 0.9 && !T.jump, `${hand} ${x},${y} döndürmedi`); }
+  }
 });
-test('çubuk: ölü bölge küçük, başlangıç yumuşak, taban parmağı izler', () => {
-  const { T, F } = setup(); F.down(1, 100, 300, 0); F.move(1, 104, 300); assert.equal(T.steer, 0); F.move(1, 100 + REACH / 2, 300); assert.ok(T.steer > 0.25 && T.steer < 0.45, String(T.steer));
-  F.move(1, 220, 300); assert.ok(T.steer > 0.99); F.move(1, 220 - REACH, 300); assert.equal(T.steer, 0, 'taban izledi: 45 px geri gelince düz'); F.move(1, 220 - 2 * REACH, 300); assert.ok(T.steer < -0.99);
+test('basınca hemen zıplar, bir kez: tutmak da bırakmak da yeniden zıplatmaz', () => {
+  const { T, F, log, play } = setup(); F.down(1, 700, 300, 0); assert.ok(T.jump, 'basış karesinde'); play(0, 1500); F.up(1); play(1500, 500); assert.equal(log.hops, 1);
+  F.down(2, 700, 300, 2100); F.up(2); assert.ok(T.jump, 'iki kare arasında kalkan parmak da sayılır'); play(2100, 200); F.down(3, 600, 200, 2300); play(2300, 200); assert.equal(log.hops, 3);
+});
+test('iki başparmak birbirini engellemez: dönerken zıplar, zıplarken fren yapar', () => {
+  const { T, F } = setup(); F.down(1, 120, 250, 0); F.move(1, 120 + REACH, 250); assert.ok(T.steer > 0.99); F.down(2, 700, 300, 10); assert.ok(T.jump && T.steer > 0.99);
+  F.move(1, 120, 250 + 60); assert.ok(T.brake && T.jump); F.up(2); assert.ok(T.brake); F.up(1); assert.ok(!T.brake && T.steer === 0); assert.equal(F.count, 0);
+});
+test('çubuk: ölü bölge birkaç piksel, sonrası neredeyse doğrusal, taban parmağı izler', () => {
+  const { T, F } = setup(); F.down(1, 100, 250, 0); F.move(1, 103, 250); assert.equal(T.steer, 0); F.move(1, 110, 250); assert.ok(T.steer > 0.06 && T.steer < 0.16, `10 px ${T.steer}`); F.move(1, 100 + REACH / 2, 250); assert.ok(T.steer > 0.4 && T.steer < 0.52, `yarım yol ${T.steer}`);
+  F.move(1, 260, 250); assert.ok(T.steer > 0.99); F.move(1, 260 - REACH, 250); assert.equal(T.steer, 0, 'taban izledi: menzil kadar geri gelince düz'); F.move(1, 260 - 2 * REACH, 250); assert.ok(T.steer < -0.99);
+});
+test('fren: parmak aşağı çekilince basılır, tuttukça sürer, az kaldırınca bırakılır', () => {
+  const { T, F, play } = setup(); F.down(1, 120, 220, 0); F.move(1, 120, 220 + 34); assert.ok(!T.brake, '34 px fren değil'); F.move(1, 122, 220 + 42); assert.ok(T.brake); play(0, 4000); assert.ok(T.brake, 'tutarken bıraktı');
+  F.setMode('ride', true, 4000); assert.ok(T.brake, 'tümsekte havalanınca bıraktı'); F.setMode('ride', false, 4200); assert.ok(T.brake); F.move(1, 122, 220 + 30); assert.ok(T.brake, 'titreme freni açıp kapamamalı'); F.move(1, 122, 220 + 20); assert.ok(!T.brake);
+  F.move(1, 122, 385); assert.ok(T.brake); F.move(1, 122, 385 - REACH); assert.ok(!T.brake, 'en alta inen parmak menzil kadar kalkınca bıraktı');
+});
+test('fren yanlışlıkla basılmaz: yana kırarken çizilen yay, yorulup aşağı süzülen el', () => {
+  let q = setup(); q.F.down(1, 100, 220, 0); q.play(0, 50); q.F.move(1, 130, 232); q.play(50, 60); q.F.move(1, 152, 248); q.play(110, 60); q.F.move(1, 160, 262); assert.ok(!q.T.brake && q.T.steer > 0.9, 'yay fren sayıldı');
+  q = setup(); q.F.down(1, 100, 220, 0); for (let i = 1; i <= 60; i++) { q.F.move(1, 100, 220 + i); q.play(i * 100, 100); } assert.ok(!q.T.brake, 'altı saniyede 60 px süzülen el fren yaptı'); q.F.move(1, 100, 280 + 42); assert.ok(q.T.brake, 'sonra bilerek çekince basmalı');
 });
 test('yerde dikey kayma takla ya da pompa sayılmaz; kalkışta dikey sıfırdan başlar', () => {
-  const { T, F } = setup(); F.down(1, 100, 250, 0); F.move(1, 100, 330); assert.equal(T.pitch, 0); assert.ok(!T.press); F.setMode('ride', true, 100); F.move(1, 101, 330); assert.equal(T.pitch, 0); F.move(1, 101, 380); assert.ok(T.pitch > 0.9);
+  const { T, F } = setup(); F.down(1, 100, 250, 0); F.move(1, 100, 330); assert.equal(T.pitch, 0); assert.ok(!T.press); F.setMode('ride', true, 100); F.move(1, 101, 330); assert.equal(T.pitch, 0); F.move(1, 101, 385); assert.ok(T.pitch > 0.8);
 });
-test('Hareket düğmesi: basılı tut = oto, kaydır = yön; kısa dokunuş da sayılır', () => {
-  const { T, F, pad } = setup(), t = pad('trick', 'air'); F.setMode('ride', true, 0);
-  F.down(1, t.x, t.y, 1000); assert.equal(T.trick, null, 'önce kaydırma beklenir'); F.tick(1100, 0.016); assert.equal(T.trick, 'oto');
-  for (const [dir, dx, dy] of [['up', 0, -40], ['left', -40, 0], ['right', 40, 0], ['down', 0, 40]]) { F.move(1, t.x + dx, t.y + dy); assert.equal(T.trick, SWIPES[dir]); assert.ok(TRICKS[T.trick], T.trick); } F.tick(1300, 0.016); F.up(1); assert.equal(T.trick, null);
-  F.down(2, t.x, t.y, 2000); F.tick(2030, 0.016); F.up(2); assert.equal(T.trick, 'oto', 'dokun çek'); F.tick(2200, 0.016); assert.equal(T.trick, null);
+test('basılı kalan parmak kalkıştan hemen sonra hareket yapar, bırakınca biter; inişte dinlenir, sonraki uçuşta yine yapar', () => {
+  const { T, F, log, play } = setup(); F.down(1, 700, 300, 0); play(0, 100); F.setMode('ride', true, 100); play(100, 34); assert.equal(T.trick, 'oto', 'kipten sonraki iki karede'); assert.ok(!T.jump);
+  play(134, 400); F.setMode('ride', false, 550); assert.equal(T.trick, null); play(550, 900); assert.equal(T.trick, null); assert.equal(log.hops, 1, 'basılı parmak inişte zıplattı'); F.setMode('ride', true, 1500); play(1500, 34); assert.equal(T.trick, 'oto', 'yokuştan uçunca'); F.up(1); play(1540, 100); assert.equal(T.trick, null);
 });
-test('basılı zıpla parmağı havada hemen hareket yapmaz; kaydırınca ya da uzun tutunca yapar', () => {
-  const { T, F, pad } = setup(), j = pad('jump'); F.down(1, j.x, j.y, 0); F.setMode('ride', true, 100); F.tick(200, 0.016); assert.equal(T.trick, null); F.move(1, j.x, j.y - 40); assert.equal(T.trick, 'superman'); assert.ok(!T.jump); F.release();
-  F.setMode('ride', false, 300); F.down(2, j.x, j.y, 400); F.setMode('ride', true, 500); F.tick(800, 0.016); assert.equal(T.trick, null); F.tick(1100, 0.016); assert.equal(T.trick, 'oto');
+test('havada: dokun = oto, kaydır = yön; kısa dokunuş ve fiske de hareketi gösterir', () => {
+  const { T, F, play } = setup(); F.setMode('ride', true, 0); F.down(1, 700, 250, 1000); assert.equal(T.trick, null, 'önce kaydırma beklenir'); play(1000, 120); assert.equal(T.trick, 'oto');
+  for (const [dir, dx, dy] of [['up', 0, -24], ['left', -24, 0], ['right', 24, 0], ['down', 0, 24]]) { F.release(); F.down(1, 700, 250, 1200); F.move(1, 700 + dx, 250 + dy); assert.equal(T.trick, SWIPES[dir]); assert.ok(TRICKS[T.trick], T.trick); assert.equal(F.view.swipe, dir); }
+  F.move(1, 700, 330); F.move(1, 700, 270); assert.equal(T.trick, SWIPES.up, 'yön değiştirmek için başa dönmek gerekmez'); F.release();
+  F.down(2, 700, 250, 2000); play(2000, 30); F.up(2); assert.equal(T.trick, 'oto', 'dokun çek'); play(2030, 200); assert.equal(T.trick, null); F.down(3, 700, 250, 2300); F.move(3, 735, 250); play(2300, 30); F.up(3); play(2330, 150); assert.equal(T.trick, 'barspin', 'fiske'); play(2480, 200); assert.equal(T.trick, null);
 });
-test('teker yerden kesildikten sonra basılan Zıpla beklemeden hareket olur', () => {
-  const { T, F, pad } = setup(), j = pad('jump'); F.down(1, j.x, j.y, 1050); F.setMode('ride', true, 1160, 1000); F.tick(1170, 0.016); assert.equal(T.trick, 'oto'); assert.ok(!T.jump);
+test('yön halkası yalnız havada ve parmak basılıyken görünür', () => {
+  const { F, play } = setup(); F.down(1, 700, 250, 0); assert.ok(!F.view.ways); F.setMode('ride', true, 100); assert.ok(F.view.ways); assert.deepEqual([F.view.wx, F.view.wy], [700, 250]); F.up(1); play(100, 300); assert.ok(!F.view.ways);
+  F.down(2, 700, 250, 500); assert.ok(F.view.ways); F.setMode('ride', false, 700); assert.ok(!F.view.ways);
 });
-test('hareketi tutarak inen parmak hemen zıplama kurmaz', () => {
-  const { T, F, pad } = setup(), t = pad('trick', 'air'); F.setMode('ride', true, 0); F.down(1, t.x, t.y, 10); F.tick(200, 0.016); F.setMode('ride', false, 300); assert.ok(!T.jump && !T.trick); F.tick(500, 0.016); assert.ok(!T.jump); F.tick(800, 0.016); assert.ok(T.jump, 'tutmaya devam ederse kurulur');
+test('inerken basılan parmak unutulmaz: yardım yeniden zıplatır, hareketi yapar', () => { const { T, F } = setup(); F.setMode('ride', true, 0); F.down(1, 700, 250, 500); F.setMode('ride', false, 540); assert.equal(T.trick, 'oto'); F.tick(620, 1 / 60); assert.equal(T.trick, null); });
+test('kaza: ekranın neresine dokunursa dokunsun kaldırır; kalkınca kendiliğinden zıplamaz', () => {
+  for (const [x, y] of [[100, 300], [700, 300], [420, 30], [800, 100]]) { const { T, F, play } = setup(); F.setMode('crash', false, 0); assert.ok(!T.jump); F.down(1, x, y, 300); play(300, 200); assert.ok(T.jump, `${x},${y}`); F.setMode('ride', false, 600); assert.ok(!T.jump && !T.trick, 'kalkınca zıpladı'); }
+  const { T, F } = setup(); F.down(1, 700, 300, 0); F.tick(100, 1 / 60); F.tick(120, 1 / 60); F.setMode('crash', false, 200); assert.ok(!T.jump, 'düşerken basılı olan parmak yeni dokunuş sayılmaz');
 });
-test('kaza: tutan parmak kalkmaya geçer, sonra kendiliğinden zıplamaz', () => {
-  const { T, F, pad } = setup(), t = pad('trick', 'air'); F.setMode('ride', true, 0); F.down(1, t.x, t.y, 10); F.setMode('crash', false, 300); assert.ok(T.jump); F.setMode('ride', false, 900); assert.ok(!T.jump);
+test('dururken: sağ yarıda sürüklemek kamerayı çevirir, dokunmak zıplatır, disk hep zıplatır', () => {
+  const { T, F, log, pad, play } = setup(), j = pad('jump'); F.still = true; F.down(1, 560, 160, 0); assert.ok(!T.jump, 'sürükleyecek mi belli değil'); F.move(1, 580, 150); F.move(1, 620, 140); assert.ok(log.look[0] > 30); F.up(1); play(0, 100); assert.equal(log.hops, 0);
+  F.down(2, 560, 160, 200); F.up(2); play(200, 100); assert.equal(log.hops, 1, 'dokunuş zıplatır'); F.down(3, j.x, j.y, 400); assert.ok(T.jump); F.still = false; F.release(); F.down(4, 560, 160, 600); assert.ok(T.jump, 'giderken her yer hemen zıplatır');
 });
-test('düğmeler arasında kayma: fren <-> zıpla; klasikte pedal <-> zıpla', () => {
-  let q = setup(), b = q.pad('brake'), j = q.pad('jump'); q.F.down(1, b.x, b.y, 0); q.F.move(1, (b.x + j.x) / 2 - 4, b.y + 5); assert.ok(q.T.brake, 'arada kalınca eski düğme sürer'); q.F.move(1, j.x - 20, j.y); assert.ok(q.T.jump && !q.T.brake);
-  q = setup({ controls: 'klasik' }); const p = q.pad('pedal'); j = q.pad('jump'); q.F.down(1, p.x, p.y, 0); assert.ok(q.T.pedal); q.F.move(1, j.x, j.y); assert.ok(q.T.jump && !q.T.pedal); q.F.move(1, p.x, p.y); assert.ok(q.T.pedal && !q.T.jump);
+test('yardımsız düzeyde Zıpla kurulur: basılı tut, bırak', () => {
+  const { T, F } = setup({ kur: true }); F.down(1, 700, 300, 0); for (let i = 0; i < 30; i++) F.tick(i * 16, 0.016); assert.ok(T.jump, 'kurma sürmeli'); F.up(1); assert.ok(!T.jump);
+  F.down(1, 700, 300, 600); F.setMode('ride', true, 700); F.tick(800, 0.016); assert.equal(T.trick, null, 'dudaktan kurarak çıkan parmak hareket yapmaz'); assert.ok(T.jump); F.tick(1200, 0.016); assert.equal(T.trick, 'oto'); assert.ok(!T.jump); F.setMode('ride', false, 1300); assert.ok(!T.jump); F.tick(1800, 0.016); assert.ok(T.jump, 'tutmaya devam ederse yeniden kurulur');
+});
+test('klasik: pedal, fren ve zıpla ayrı düğmedir; parmak aralarında kayar', () => {
+  const { T, F, pad, log } = setup({ controls: 'klasik' }), p = pad('pedal'), j = pad('jump'), b = pad('brake'); F.down(1, p.x, p.y, 0); assert.ok(T.pedal && !T.jump); F.move(1, j.x, j.y); assert.ok(T.jump && !T.pedal); F.move(1, p.x, p.y); assert.ok(T.pedal && !T.jump); F.move(1, b.x, b.y); assert.ok(T.brake && !T.pedal); F.up(1);
+  F.down(2, 100, 300, 0); F.move(2, 100, 380); assert.ok(!T.brake, 'klasikte çubuk fren yapmaz'); F.down(3, 420, 150, 30); F.move(3, 440, 140); assert.deepEqual(log.look, [20, -10], 'boşluk kamerayı çevirir');
 });
 test('klasik: havada parmağın altında beliren düğme kendiliğinden basılmaz; kaydırınca basılır, inince pedala döner', () => {
   const { T, F, pad } = setup({ controls: 'klasik' }), p = pad('pedal'), s = pad('superman', 'air'), w = pad('tailwhip', 'air'); F.down(1, p.x, p.y, 0); F.setMode('ride', true, 100); F.move(1, p.x + 3, p.y); assert.equal(T.trick, null); assert.ok(T.pedal);
   F.move(1, s.x, s.y); assert.equal(T.trick, 'superman'); F.move(1, w.x, w.y); assert.equal(T.trick, 'tailwhip'); F.setMode('ride', false, 900); assert.ok(T.pedal && !T.trick);
 });
-test('oklar: dokununca ince ayar, tutunca tam kırma; iki ok birbirini götürür; yürürken çubuk olur', () => {
+test('oklar: dokununca ince ayar, tutunca tam kırma; ikisi birden ya da aşağı çekmek fren; yürürken çubuk olur', () => {
   const { T, F, L } = setup({ steerBy: 'tus' }), [l, r] = L.arrows; F.down(1, l.x, l.y, 0); assert.ok(T.steer < -0.25 && T.steer > -0.4); for (let i = 0; i < 20; i++) F.tick(16 * i, 0.016); assert.equal(T.steer, -1);
-  F.down(2, r.x, r.y, 400); assert.equal(Math.abs(T.steer), 0); F.up(1); assert.ok(T.steer > 0.25); F.move(2, l.x + 10, l.y); assert.ok(T.steer < 0, 'kayınca yön değişir'); F.up(2); assert.equal(Math.abs(T.steer), 0);
-  F.setMode('walk', false, 900); F.down(3, 120, 300, 900); F.move(3, 120, 300 - REACH); assert.ok(T.pitch < -0.9 && T.pedal, 'sonuna dayanınca koşar'); F.move(3, 120, 300 - REACH / 2); assert.ok(!T.pedal);
+  F.down(2, r.x, r.y, 400); assert.ok(Math.abs(T.steer) === 0 && T.brake, 'iki ok birden durdurur'); F.up(1); assert.ok(T.steer > 0.25 && !T.brake); F.move(2, l.x + 10, l.y); assert.ok(T.steer < 0, 'kayınca yön değişir'); F.move(2, l.x + 10, l.y + 45); assert.ok(T.brake); F.up(2); assert.ok(Math.abs(T.steer) === 0 && !T.brake);
+  F.setMode('walk', false, 900); F.down(3, 120, 250, 900); F.move(3, 120, 250 - REACH); assert.ok(T.pitch < -0.9 && T.pedal, 'sonuna dayanınca koşar'); F.move(3, 120, 250 - REACH / 2); assert.ok(!T.pedal && !T.brake);
+});
+test('yürürken: çubuk dört yöne yürütür, disk zıplatır, Bin düğmesi bindirir, boşluk kamerayı çevirir', () => {
+  const { T, F, pad, log } = setup(); F.setMode('walk', false, 0); const j = pad('jump', 'walk'), m = pad('mount', 'walk'); F.down(1, 100, 250, 0); F.move(1, 100, 300); assert.ok(T.pitch > 0.7 && !T.brake); F.down(2, j.x, j.y, 10); assert.ok(T.jump); F.up(2); F.down(3, m.x, m.y, 20); assert.deepEqual(log.press.slice(-1), ['mount']); F.down(4, 500, 120, 30); F.move(4, 530, 120); assert.equal(log.look[0], 30);
 });
 test('bırakma: her durumda sıfırlanır, bilinmeyen parmak zarar vermez', () => {
-  const { T, F, pad } = setup(), j = pad('jump'); F.down(1, 100, 300, 0); F.move(1, 200, 300); F.down(2, j.x, j.y, 0); F.release(); assert.ok(!T.jump && T.steer === 0 && T.pitch === 0); assert.equal(F.move(1, 10, 10), false); assert.equal(F.up(2), false); assert.ok(!T.jump && T.steer === 0);
-  F.down(5, j.x, j.y, 0); F.down(5, 100, 300, 10); assert.ok(!T.jump, 'aynı kimlik yeniden gelirse eskisi biter'); assert.equal(F.count, 1);
+  const { T, F } = setup(); F.down(1, 100, 300, 0); F.move(1, 200, 300); F.down(2, 700, 300, 0); F.release(); assert.ok(!T.jump && T.steer === 0 && T.pitch === 0); assert.equal(F.move(1, 10, 10), false); assert.equal(F.up(2), false); assert.ok(!T.jump && T.steer === 0);
+  F.down(5, 700, 300, 0); F.down(5, 100, 300, 10); assert.equal(F.count, 1, 'aynı kimlik yeniden gelirse eskisi biter'); F.move(5, 160, 300); assert.ok(T.steer > 0.8);
+});
+
+/* ---- Titreşim ---- */
+test('titreşim: aynı karenin olayları tek çağrı, merdiven desen olarak gider, inince susar', () => {
+  const bus = createBus(), out = [], H = createHaptics({ bus, buzz: p => out.push(p) }); bus.emit('jump', {}); bus.emit('land', { quality: 'good', airTime: 0.8, impact: 6, score: 100 }); bus.emit('combo', { state: 'add', mult: 2 }); H.update(0, 8, 0); assert.equal(out.length, 1, 'tek çağrı'); assert.ok(Array.isArray(out[0]) && out[0][0] > 15, 'iniş kazanır');
+  out.length = 0; for (let t = 0; t < 3000; t += 1000 / 60) H.update(t < 2500 ? 14 : 0, 8, 1000 + t); assert.ok(out.length <= 6, `3 saniyelik merdivende ${out.length} çağrı`); assert.equal(out[out.length - 1], 0, 'basamak bitince susar');
+  const p = out[0]; for (let i = 0; i < p.length; i += 2) { assert.ok(p[i] >= 18 && p[i] <= 26, `vuruş ${p[i]} ms`); assert.ok(p[i + 1] >= 60, `ara ${p[i + 1]} ms`); }
+});
+test('titreşim: sert iniş yumuşaktan uzun, küçük sekme ve düşüşten önceki iniş sessiz', () => {
+  const at = e => { const bus = createBus(), out = []; const H = createHaptics({ bus, buzz: p => out.push(p) }); bus.emit('land', { quality: 'good', airTime: 0.8, impact: 3, score: 0, ...e }); H.update(0, 8, 0); return out[0]; };
+  assert.ok(at({ impact: 10 }) > at({ impact: 2 }) + 10); assert.equal(at({ airTime: 0.1 }), undefined); assert.equal(at({ quality: 'crash' }), undefined);
 });
 
 test('dükkân: her bisiklet bir sınıfa düşer, ölçüleri eksiksiz yazılır', () => {

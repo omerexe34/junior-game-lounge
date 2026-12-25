@@ -11,6 +11,7 @@ import { buildTerrainSet, terrainBuffers } from '../src/world/terrain-set.js';
 import { LAYER_PACKS } from '../src/world/layer-packs.js';
 import { createSunMaps } from '../src/world/sun.js';
 import { farLandGeometry } from '../src/world/environment.js';
+import { lampPool, pkOut } from '../src/world/lite-glsl.js';
 
 test('telefon dokuları: hazır renk tablosu üretilen dokularla aynı', () => {
   const names = LAYERS();
@@ -69,6 +70,12 @@ test('telefonda uzak dağlar su çizgisinde biter: denizde düz yüz kalmaz', ()
   for (let q = 0; q < I.count; q += 3) { const v = [0, 1, 2].map(k => I.getX(q + k)), y = v.map(i => P.getY(i)); if (v.every(i => P.getZ(i) <= 0)) continue; assert.ok(Math.max(...y) > 0 && Math.min(...y) >= -6, `yüz ${y}`); if (y.filter(k => k === 0).length === 2) shore++; } // -6: ada etekleri (lite-sky.js suya oturtur); kuzeyde deniz yoktur
   assert.ok(shore > 100, `kıyı ${shore}`); assert.ok(I.count / 6 < 8000);
 });
+test('uzak kara: ufuk çizgisi iki yolda aynıdır (adaların yalnız arka yüzü eksik), sırtlar ışık alır', () => {
+  const sky = (g, x, y, z) => { const P = g.attributes.position, I = g.index, out = new Float32Array(720).fill(-9), at = (i, k) => P.getComponent(i, k) - [x, y, z][k]; for (let q = 0; q < I.count / 2; q += 3) for (let k = 0; k < 3; k++) { const a = I.getX(q + k), b = I.getX(q + (k + 1) % 3); for (let t = 0; t <= 1; t += 0.125) { const X = at(a, 0) * (1 - t) + at(b, 0) * t, Z = at(a, 2) * (1 - t) + at(b, 2) * t, e = Math.atan2(at(a, 1) * (1 - t) + at(b, 1) * t, Math.hypot(X, Z)) * 180 / Math.PI, o = Math.floor((Math.atan2(Z, X) / Math.PI / 2 + 1) * 720) % 720; if (e > out[o]) out[o] = e; } } return out; };
+  const few = farLandGeometry(true), full = farLandGeometry(); for (const [x, y, z] of [[0, 60, -100], [300, 5, 170], [-300, 5, 170], [-3, 175, -489]]) { // zirvenin arkasındaki sıra çok yakındır, köşe farkı orada büyür
+    const a = sky(few, x, y, z), b = sky(full, x, y, z); let bad = 0; for (let i = 0; i < 720; i++) if (Math.abs(a[i] - b[i]) > 0.6) bad++; assert.ok(bad < (z < -400 ? 80 : 40), `${x},${z}: ${bad} yarım derecede ufuk farklı`); }
+  const N = few.attributes.normal, L = few.attributes.aLand; let s = 0, q = 0, haze = 1; for (let i = 0; i < N.count; i++) { const v = N.getX(i); s += v; q += v * v; haze = Math.min(haze, L.getW(i)); } assert.ok(Math.sqrt(q / N.count - (s / N.count) ** 2) > 0.2, 'yüzler düz boya gibi'); assert.ok(haze < 0.2, 'yakın sıra pusun içinde kaybolmaz');
+});
 
 test('güneş haritası: alçak güneşte direk tek satırda kalır ve yitmez, gündüz eksen dünyanınkidir, sürerken doku noktaları yerinden oynamaz', () => {
   const world = { near: new THREE.Matrix4(), far: new THREE.Matrix4(), rider: new THREE.Matrix4() }, renderer = { autoClear: true, getRenderTarget: () => null, setRenderTarget() {}, clear() {}, render() {} }, maps = createSunMaps({ renderer, level: 'mid', world }), cam = new THREE.PerspectiveCamera(), p = new THREE.Vector3(), S = maps.debug()[0].width;
@@ -81,4 +88,15 @@ test('güneş haritası: alçak güneşte direk tek satırda kalır ve yitmez, g
     else { near(texel(x + 5, 0, z).y, foot.y, 'x ekseni'); near(texel(x, 0, z + 5).x, foot.x, 'z ekseni'); }
   }
   maps.dispose();
+});
+
+test('ekran eğrisi: karşıtlık artar, siyah ve beyaz taşmaz; gölge serin, güneş ılık okunur', () => {
+  let last = -1; for (let i = 0; i <= 60; i++) { const c = pkOut([i / 40, i / 40, i / 40]), l = c[1]; assert.ok(l >= last - 1e-3 && l <= 1.03, `${i}: ${l}`); last = l; }
+  assert.ok(pkOut([0, 0, 0]).every(v => v < 1e-6)); const dark = pkOut([0.03, 0.03, 0.03]), light = pkOut([0.7, 0.7, 0.7]); assert.ok(dark[2] > dark[0] * 1.05, 'gölge serin'); assert.ok(light[0] > light[2] * 1.03, 'ışık ılık');
+  const grey = v => pkOut([v, v, v])[1]; assert.ok(grey(0.35) - grey(0.05) > 0.4, 'orta tonlar birbirinden ayrılır');
+});
+
+test('sokak lambası taşı yakmaz: gücü biri geçmez, akşam yanar, gündüz söner', () => {
+  assert.equal(lampPool(1, 3, 0), 0); let top = 0; for (let r = 0; r <= 1; r += 0.05) for (let h = -2; h < 12; h += 0.5) top = Math.max(top, lampPool(r, h, 1)); assert.ok(top <= 1, `en çok ${top}`);
+  assert.ok(lampPool(0.9, 3, 0.4) > 0.75, 'alacakaranlıkta havuz görünür'); assert.ok(lampPool(0.4, 3, 1) < 0.2, 'havuzun kenarı yumuşak söner');
 });

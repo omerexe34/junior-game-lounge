@@ -2,7 +2,7 @@
  * Android kabuğuyla köprü (android/app/src/main/java/com/juniorfreeride/game). Tarayıcıda kabuk çağrıları sessizce boşa düşer.
  *
  * Kabuk -> oyun, window.JFHost:   back() oyun işledi mi · pause() · resume() · insets(üst, sağ, alt, sol) CSS pikseli · sound(açık mı)
- * Oyun -> kabuk, window.JFNative: buzz(ms) exit() version() insets() playing(açık) fps(kip) ready() otherMusic() updateWebView()
+ * Oyun -> kabuk, window.JFNative: buzz(ms) pattern(süreler, şiddet) exit() version() insets() playing(açık) fps(kip) ready() otherMusic() updateWebView()
  *                                 save(json, damga) load() saved() copy(yazı) paste()
  *
  * Kayıt yedeği: WebView'in deposu temizlenebilir, uygulama aniden kapatılırsa son yazılanı da kaybedebilir. Kayıt bu yüzden kabuğun kendi
@@ -85,8 +85,13 @@ export function createNative({ onBack = () => false, onPause = () => {}, onResum
     /** Uygulamanın içinde miyiz? · Bu açılışta kayıt yedekten mi geldi? */
     present: !!N, restored,
     version: call('version') || (typeof __SURUM__ === 'string' ? __SURUM__ : ''),
-    /** Titreşim (ms). */
-    buzz(ms) { if (N) call('buzz', ms | 0); else globalThis.navigator?.vibrate?.(ms); },
+    /**
+     * Titreşim: ms ya da [titre, dur, titre, ...]; 0 süren deseni keser. Desen tek çağrıdır: her yeni çağrı bir öncekini keser, vuruş vuruş yollanamaz.
+     * Uzun desen (merdiven) yarı şiddette çalar; desen bilmeyen eski kabuk ilk vuruşu çalar.
+     */
+    buzz(p) {
+      if (!N) globalThis.navigator?.vibrate?.(p); else if (p > 0) call('buzz', p | 0); else if (!N.pattern) { if (p.length) call('buzz', p[0]); } else call('pattern', p ? p.join() : '', p.length > 3 ? 130 : 255);
+    },
     exit() { H.pause(); call('exit'); }, // önce oyun kaydeder, sonra yedek gider
     /** Kare hızı ayarı: ekranın yenileme hızı buna göre istenir ('auto', '30' ve '60' için 60 Hz, 'max' için en yükseği). */
     fps(mode) { if (mode && mode !== fps) call('fps', fps = String(mode)); },

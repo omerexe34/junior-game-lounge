@@ -4,3 +4,5 @@ const known = new Map(), _c = new Color();
 export function linear(c) {
   let v = known.get(c); if (v) return v; v = _c.set(c).toArray(); if (typeof c === 'string' || typeof c === 'number') known.set(c, v); return v;
 }
+/** Köşe renginin sıkıştırılmış hâli: doğrusal 0..1.5 → karekök 0..255. */
+export const tint8 = v => Math.min(255, Math.round(Math.sqrt(v / 1.5) * 255));

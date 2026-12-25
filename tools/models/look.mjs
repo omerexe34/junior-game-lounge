@@ -1,7 +1,7 @@
 // Modelleri oyunun kendi çizim hattında gösterir (sürücü + bisiklet), birden çok kamerayı tek resimde.
 //   node tools/models/look.mjs cikti.png '{"wear":{"helmet":"he_dh"},"cams":["on","bas",[[1,1,1],[0,1,0],30]]}' [--cell 520x520]
 // Alanlar: wear {slot: katalog kimliği} · sets [wear...] yan yana · pro true (dolu kuşanım) · cams [ad | [göz, hedef, görüş açısı]] (adlar: look-scene.js CAMS) · cols · lv high|mid|low · game true (oyundaki düzey)
-//   bike/rider/floor false · bind true (bağlama duruşu) · pose, motion (update alanları) · look {skin, hair, eyes} · bg, sun · dbg (parça gölgelendiriciye eklenecek satır; ör. "outgoingLight = normal * .5 + .5;")
+//   bike/rider/floor false · bind true (bağlama duruşu) · pose, motion (update alanları) · look {skin, hair, eyes} · bg, sun · hero true|[dolgu, kenar] (oyundaki kahraman ışığı) · dbg (parça gölgelendiriciye eklenecek satır; ör. "outgoingLight = normal * .5 + .5;")
 import { spawnSync } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';

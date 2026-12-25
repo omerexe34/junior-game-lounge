@@ -38,6 +38,14 @@ test('kabuk ya da depo hata verirse oyun durmaz', () => {
 test('tarayıcıda köprü boştur ama hata vermez', () => {
   const n = createNative(); assert.equal(n.present, false); assert.equal(n.otherMusic, false); n.buzz(8); n.fps('max'); n.exit();
 });
+test('titreşim deseni kabuğa tek çağrıyla gider; desen bilmeyen eski kabuk ilk vuruşu çalar', async () => {
+  const played = async (...names) => { // köprü kabuğu bir kez, yüklenirken arar: her kabuk için ayrı yüklenir
+    const out = []; globalThis.JFNative = Object.fromEntries(names.map(k => [k, (...a) => { out.push([k, ...a]); }]));
+    try { const n = (await import('../src/core/native.js?' + names)).createNative(); for (const p of [8, [14, 45, 22], [20, 90, 20, 90], 0]) n.buzz(p); return out; } finally { delete globalThis.JFNative; }
+  };
+  assert.deepEqual(await played('buzz', 'pattern'), [['buzz', 8], ['pattern', '14,45,22', 255], ['pattern', '20,90,20,90', 130], ['pattern', '', 255]]);
+  assert.deepEqual(await played('buzz'), [['buzz', 8], ['buzz', 14], ['buzz', 20]]);
+});
 
 test('Android manifesti yalnız titreşim izni ister', () => {
   const m = read('android/app/src/main/AndroidManifest.xml'); assert.deepEqual([...m.matchAll(/uses-permission[^>]*name="([^"]+)"/g)].map(x => x[1]), ['android.permission.VIBRATE']);
