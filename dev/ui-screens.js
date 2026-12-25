@@ -35,14 +35,14 @@ export const VIEWS = {
   count: e => e.bus.emit('countdown', { n: 3 }),
   pause: e => { e.hud.marker = { x: 30, z: 0 }; e.ui.open('pause'); },
   quick: e => { e.marker = { x: 60, y: 0, z: 40, yaw: 0 }; e.ui.open('quick'); },
-  stops: e => e.ui.open('stops'),
+  stops: e => { Object.assign(e.hud.player, { x: 26, z: 24 }); e.ui.open('stops'); },
   settings: e => e.ui.open('settings', 'ride'), ctl: e => e.ui.open('settings', 'keys'), audio: e => e.ui.open('settings', 'audio'),
   view: e => { e.ui.open('settings', 'view'); click('.pane:not([hidden]) .seg:nth-child(2)'); },
   save: e => { e.ui.open('settings', 'save'); click('.pane:not([hidden]) .btn.quiet'); },
   tasi: e => { e.ui.open('settings', 'save'); [...document.querySelectorAll('.pane:not([hidden]) .btn')].find(b => b.textContent === 'Yapıştır').click(); },
   garage: e => e.ui.open('garage'), bike: async e => { e.ui.open('garage'); await e.run(2); click('.urun:nth-child(6)'); }, pahali: async e => { e.ui.open('garage'); await e.run(2); click('.urun:nth-child(12)'); },
   shop: e => e.ui.open('shop'), gear: async e => { e.ui.open('garage'); await e.run(2); click('.rad:nth-child(6)'); await e.run(2); click('.urun:nth-child(9)'); }, renk: async e => { e.ui.open('garage'); await e.run(2); click('.rad:nth-child(2)'); }, giysi: async e => { e.ui.open('garage'); await e.run(2); click('.rad:nth-child(10)'); await e.run(2); click('.urun:nth-child(6)'); },
-  map: e => e.ui.open('map', { id: 'tepedenLimana', x: 26, z: -92 }),
+  map: e => e.ui.open('map'), mapkart: e => e.ui.open('map', { id: 'tepedenLimana', x: 26, z: -92 }), mapyakin: async e => { e.ui.open('map'); const c = document.querySelector('.harita canvas'); for (let i = 0; i < 2; i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: -160, clientX: innerWidth / 2, clientY: innerHeight / 2, bubbles: true })); await e.run(2); }, mapuzak: async e => { e.ui.open('map'); const c = document.querySelector('.harita canvas'); for (let i = 0; i < 6; i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: 160, clientX: innerWidth / 2, clientY: innerHeight / 2, bubbles: true })); await e.run(2); }, mapgecis: e => e.ui.open('map', { id: 'keci', x: 30, z: -40 }), isaret: e => { e.marker = { x: 60, y: 0, z: 40, yaw: 0 }; e.hud.marker = e.marker; e.ui.open('map'); },
   missions: e => e.ui.open('missions'), meydan: e => e.ui.open('missions', 'meydan'), transfers: e => e.ui.open('missions', 'transfer'), teslimat: e => e.ui.open('missions', 'teslimat'), simit: e => e.ui.open('missions', 'altin'), goals: e => e.ui.open('missions', 'hedef'),
   kart: e => card(e, { medal: 'gold', time: 38.42, before: 41.06, points: 18240, money: 2750, parts: [{ label: 'İlk iniş', money: 1500 }, { label: 'Madalya primi', money: 750 }, { label: 'Transfer ×3', money: 310 }, { label: 'Kombo', money: 182 }, { label: 'Sürüş', money: 8 }], gift: { kind: 'item', id: 'gl_siyah', name: byId.gl_siyah.name } }),
   kartsade: e => card(e, { time: 71.3, before: 66.2, money: 300, parts: [{ label: 'İniş', money: 300 }], aim: { medal: 'bronze', at: 67 } }),
@@ -71,7 +71,7 @@ function moreBikes(n = 14) {
 async function start() {
   const name = Q.get('v') || 'ride', size = [innerWidth, innerHeight], root = document.querySelector('#ui'), canvas = document.querySelector('#game');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setSize(...size, false); renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, size[0] / size[1], 0.05, 2000); stubScene(scene, camera); await document.fonts.ready;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, size[0] / size[1], 0.05, 2000); stubScene(scene, camera); await Promise.all(['500 20px "Asap Condensed"', '700 20px "Asap Condensed"', '700 20px Rowdies'].map(f => document.fonts.load(f, 'Ağış')));
   const bus = createBus(), store = createStore(bus, { storage: null }), world = window.__dunya, missions = createMissions({ world, ground: stubGround(), store, bus }), D = store.data;
   D.owned.push('keci', 'he_yarim', 'ar_yelek', 'ti_dirt'); D.loadout.helmet = 'he_yarim'; world.transfers.forEach((t, i) => { if (i % 7 === 0) D.done[t.id] = 1; });
   Object.assign(D.best, { tepedenLimana: 51.3, dag_slalom: 16.8, batiHatti: 78.4, kordon: 2310 }); D.found = [1, 4, 7, 9, 15]; Object.assign(D.done, LEARNED, { 'in:tepedenLimana': 4, 'in:dag_slalom': 3, 'in:batiHatti': 1 });

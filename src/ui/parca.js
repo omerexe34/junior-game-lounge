@@ -17,7 +17,7 @@ export function createPiece() {
       const fit = (c, lo, hi, half) => (hi - lo < 2 * half ? (lo + hi) / 2 : Math.min(hi - half, Math.max(lo + half, c))); cx = fit(cx, X0, X1, w / 2 / s); cz = fit(cz, Z0, Z1, k / 2 / s); // paftanın dışı görünmesin
       v = { w, h: k, cx, cz, s }; M = o.marks || []; drawMap(g, v, d, o); g.setTransform(d, 0, 0, d, 0, 0);
       for (const top of [false, true]) for (const m of M) if (!!m.on === top) { const [x, y] = at(m); mark(g, m.kind, x, y, m); }
-      if (o.me) { const [x, y] = at(o.me); drawPlayer(g, x, y, 9, Math.PI - o.me.yaw); }
+      if (o.me) { const [x, y] = at(o.me); drawPlayer(g, x, y, 12, Math.PI - o.me.yaw); }
     },
     /** Dokunulan yere en yakın işaret. */
     pick(e) { const r = el.getBoundingClientRect(); let best = null, bd = 34; for (const m of M) { const [x, y] = at(m), d = Math.hypot(x - e.clientX + r.left, y - e.clientY + r.top); if (d < bd) { bd = d; best = m; } } return best; },
