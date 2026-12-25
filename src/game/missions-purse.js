@@ -27,6 +27,8 @@ export function createPurse({ store, bus }) {
       if (bag.money) bus.emit('money', { amount: bag.money, total: D.money, why: 'Kese' }); if (bag.level) bus.emit('level', { level: bag.level });
       if (bag.mark) bus.emit('milestone', { id: bag.mark.id, name: bag.mark.name, desc: bag.mark.desc, reward: bag.mark.money });
     },
+    /** Sayfa yenilenirse (ui/donus.js): para kayıttadır, yalnız henüz söylenmemişi taşınır. */
+    keep: () => [sum, best, comboPaid, seen, [...parts].map(([k, p]) => [k, p.money, p.n])], load([a, b, c, d, list]) { sum = a; best = b; comboPaid = c; seen = d; for (const [k, money, n] of list) parts.set(k, { money, n }); },
     /** Kesenin dışından gelen deneyim (hile, geliştirici) de seviye zarfını getirir. */
     sync() { if (level > D.level) level = seen = D.level; add(0, 0); }, reset() { parts.clear(); sum = told = best = comboPaid = 0; level = seen = D.level; mark = null; },
   };

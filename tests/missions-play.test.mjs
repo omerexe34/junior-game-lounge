@@ -260,3 +260,19 @@ test('sıradaki alım: önce yeni bir bisiklet; para yetince dükkâna yollar, d
   const g = setup(), first = SHOPPING[0].id; assert.equal(byId[first].slot, 'bike'); assert.deepEqual([g.mi.nextBuy.id, g.mi.nextBuy.ok], [first, false]); g.step(0.1); assert.notEqual(g.mi.nextGoal.kind, 'shop'); assert.match(g.mi.hud().sub, /kaldı/);
   g.store.money(byId[first].price); g.store.xp(60000); g.step(6.2); g.step(0.1); assert.equal(g.mi.nextGoal.kind, 'shop'); g.bus.emit('ui-open', { screen: 'shop' }); g.step(12.2); assert.notEqual(g.mi.nextGoal.kind, 'shop'); g.store.buy(first); assert.equal(g.mi.nextBuy.id, SHOPPING[1].id);
 });
+
+/* ---- Sayfa yenilenince (ui/donus.js) ---- */
+/** Süren oyunun saklananı JSON'dan geçer, aynı kayıtla yeni bir oyun açılır, sürücü yerine konur. */
+function reopen(g) {
+  const kept = JSON.parse(JSON.stringify(g.mi.keep())), storage = mem(), h = setup({ storage, rides: 3 }); Object.assign(h.store.data, JSON.parse(JSON.stringify(g.store.data))); Object.assign(h.p.pos, g.p.pos); h.mi.load(kept); h.mi.update(1 / 60, h.p); return h;
+}
+test('yenilenen sayfada yarış süresi ve kapısıyla kaldığı yerden sürer; yarım hayalet saklanmaz', () => {
+  const g = setup(); g.tp(100, -3); g.mi.start('yaris'); g.step(3.2); g.ride(100, 45, 10); const t = g.mi.active.run.time; assert.ok(t > 4 && t < 6); assert.equal(g.mi.active.run.gate, 3);
+  const h = reopen(g); assert.equal(h.mi.active.phase, 'run'); assert.equal(h.mi.active.run.gate, 3); assert.ok(Math.abs(h.mi.active.run.time - t) < 0.05); h.ride(100, 81, 10); const m = h.last('mission'); assert.equal(m.state, 'win'); assert.equal(m.medal, 'gold'); assert.ok(m.time > 7.9 && m.time < 8.8, String(m.time)); assert.equal(h.store.data.ghosts.yaris, undefined);
+  const k = setup(); k.tp(100, -8); k.mi.fly('yaris'); k.step(0.05); const j = reopen(k); assert.equal(j.mi.active.phase, 'fly'); j.ride(100, 81, 10); assert.equal(j.last('mission').state, 'win'); assert.ok(j.store.data.ghosts.yaris, 'baştan koşulanın hayaleti saklanır');
+});
+test('yenilenen sayfada puan bölgesi, teslimat ve söylenmemiş kazanç kaybolmaz', () => {
+  const g = setup(); g.tp(-100, 0); g.mi.start('meydan'); g.step(0.1); g.p.airborne = true; g.step(0.1); g.p.airborne = false; g.bus.emit('combo', { total: 1200, mult: 1, state: 'add' }); g.bus.emit('combo', { total: 1200, mult: 1, state: 'bank' }); g.step(20); const h = reopen(g), r = h.mi.active.run; assert.equal(r.score, 1200); assert.ok(r.left > 39 && r.left < 41, String(r.left)); h.step(45); assert.equal(h.last('mission').medal, 'bronze');
+  const d = setup(); d.store.data.stats.deliveries = 6; d.tp(0, -40); d.mi.start('teslimat'); d.step(0.1); const plan = d.mi.active.run.plan, first = plan.stops[0]; assert.ok(plan.stops.length > 1); d.bus.emit('crash', { impact: 4 }); d.ride(first.x, first.z, 8); d.p.speed = 2; d.step(0.1); assert.equal(d.mi.active.run.stop, 1); const e = reopen(d), q = e.mi.active.run; assert.equal(q.phase, 'run'); assert.equal(q.stop, d.mi.active.run.stop); assert.equal(q.simit, d.mi.active.run.simit); assert.deepEqual(q.plan.stops.map(s => s.id), plan.stops.map(s => s.id));
+  const f = setup(); f.step(0.1); f.land(A, A2); assert.ok(f.mi.earned > 0); const money = f.store.data.money, w = reopen(f); assert.equal(w.mi.earned, f.mi.earned); assert.equal(w.store.data.money, money, 'para iki kez ödenmez'); w.step(2); assert.equal(w.last('money').amount, f.mi.earned);
+});

@@ -310,6 +310,9 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     list, update, start, abort, hud, blips, prompt, pace, leash: () => run?.leash || null, astray: () => run?.astray || null, route: () => run?.route || null, markers,
     /** Hattı tepesinden başlatır. Sürücü önce rollPoint(id) noktasına yuvarlanırken konur. */
     fly: id => (lines.get(id) ? start(id, true) : null), rollPoint: id => lines.roll(id), nextLine: () => lines.next(), lines: lines.all, rides: lines.rides,
+    /** Sayfa yenilenirse (ui/donus.js) süren görev ve kese; load yeni sayfada, sürücü yerine konduktan sonra çağrılır. */
+    keep: () => ({ id: run?.item.id || '', s: run?.keep?.(), purse: purse.keep() }),
+    load(q) { purse.load(q.purse); if (q.id && start(q.id) && q.s) run.load?.(q.s); traveled = false; last.set = false; },
     result, settle, tell: r => purse.tell(r.bag), get due() { return due; }, get earned() { return purse.earned; }, get lift() { return lift(); },
     get active() { if (!run) return null; act.id = run.item.id; act.kind = run.item.kind; act.name = run.item.name; act.phase = run.phase; act.run = run; return act; },
     get nextGoal() { return goal; },
