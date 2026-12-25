@@ -5,7 +5,7 @@ import { createQuick } from './quick.js';
 import { createStops } from './stops.js';
 import { createCard } from './kart.js';
 import { createHud } from './hud.js';
-import { createShop } from './shop.js';
+import { createGarage } from './garaj.js';
 import { createMapScreen } from './mapscreen.js';
 import { createTasks } from './tasks.js';
 import { createTouch } from './touch.js';
@@ -67,7 +67,7 @@ export function createUI(opts) {
   }
   const S = {
     title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx),
-    shop: createShop(ctx, 'shop'), garage: createShop(ctx, 'garage'), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx),
+    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx),
   };
   hudEl.append(touch.el, hud.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
   touch.resize(); // çentik payı ancak sayfaya eklenince okunur; uygulamada pay arayüzden önce gelir, ardından 'resize' gelmez
@@ -86,6 +86,7 @@ export function createUI(opts) {
   function hide(name) { S[name].close?.(); }
   /** Ekran aç. Başka bir ekran açıksa üstüne gelir, Esc ile ona dönülür. */
   function open(name, arg) {
+    if (name === 'shop' || name === 'garage') { arg = arg || name; name = 'garage'; } // dükkân da garajdır: aynı pano
     if (!S[name]) return; const cur = top();
     if (cur === name) { S[name].open?.(arg); return; }
     if (cur) hide(cur);
@@ -160,9 +161,9 @@ export function createUI(opts) {
   return Object.assign(api, {
     el: host, open, close, back: backKey,
     /** Showroom sonradan kurulduysa odak ve boşluk bilgisini yeniden yollar. */
-    showroomReady() { const t = top(); if (t === 'shop' || t === 'garage') S[t].sync(); },
+    showroomReady() { if (top() === 'garage') S.garage.sync(); },
     /** Oda kuruluyor: ne kadarı bitti (0..1). */
-    showroomWait(k) { S.shop.wait(k); S.garage.wait(k); },
+    showroomWait(k) { S.garage.wait(k); },
     bind(o) { Object.assign(opts, o); },
     loading: (p, t) => loading.set(p, t),
     /** Bir anlık büyük söz ("Körfeze atladın!"). */

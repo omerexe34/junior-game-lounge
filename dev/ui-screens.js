@@ -6,7 +6,7 @@ import { createStore } from '../src/game/store.js';
 import { createMissions } from '../src/game/missions.js';
 import { ITEMS, byId } from '../src/data/catalog.js';
 import { createUI } from '../src/ui/ui.js';
-import { createShowroom } from '../src/ui/showroom.js';
+import { createRoom } from '../src/ui/room.js';
 import { stubGround, stubMap, stubScene } from './ui-stub.js';
 
 const Q = new URLSearchParams(location.search), touch = Q.get('dokun') === '1', LEARNED = { 'ders:steer': 1, 'ders:hop': 1, 'ders:trick': 1 };
@@ -40,9 +40,8 @@ export const VIEWS = {
   view: e => { e.ui.open('settings', 'view'); click('.pane:not([hidden]) .seg:nth-child(2)'); },
   save: e => { e.ui.open('settings', 'save'); click('.pane:not([hidden]) .btn.quiet'); },
   tasi: e => { e.ui.open('settings', 'save'); [...document.querySelectorAll('.pane:not([hidden]) .btn')].find(b => b.textContent === 'Yapıştır').click(); },
-  shop: async e => { e.ui.open('shop'); await e.run(2); click('.gtab'); await e.run(2); click('.card:nth-of-type(6)'); },
-  gear: async e => { e.ui.open('shop'); await e.run(2); click('.gtab[data-g=koruma]'); await e.run(2); click('.card:nth-child(5)'); },
-  garage: e => e.ui.open('garage'),
+  garage: e => e.ui.open('garage'), bike: async e => { e.ui.open('garage'); await e.run(2); click('.urun:nth-child(6)'); }, pahali: async e => { e.ui.open('garage'); await e.run(2); click('.urun:nth-child(12)'); },
+  shop: e => e.ui.open('shop'), gear: async e => { e.ui.open('garage'); await e.run(2); click('.rad:nth-child(6)'); await e.run(2); click('.urun:nth-child(9)'); }, renk: async e => { e.ui.open('garage'); await e.run(2); click('.rad:nth-child(2)'); }, giysi: async e => { e.ui.open('garage'); await e.run(2); click('.rad:nth-child(10)'); await e.run(2); click('.urun:nth-child(6)'); },
   map: e => e.ui.open('map', { id: 'tepedenLimana', x: 26, z: -92 }),
   missions: e => e.ui.open('missions'), meydan: e => e.ui.open('missions', 'meydan'), transfers: e => e.ui.open('missions', 'transfer'), teslimat: e => e.ui.open('missions', 'teslimat'), simit: e => e.ui.open('missions', 'altin'), goals: e => e.ui.open('missions', 'hedef'),
   kart: e => card(e, { medal: 'gold', time: 38.42, before: 41.06, points: 18240, money: 2750, parts: [{ label: 'İlk iniş', money: 1500 }, { label: 'Madalya primi', money: 750 }, { label: 'Transfer ×3', money: 310 }, { label: 'Kombo', money: 182 }, { label: 'Sürüş', money: 8 }], gift: { kind: 'item', id: 'gl_siyah', name: byId.gl_siyah.name } }),
@@ -81,8 +80,8 @@ async function start() {
 
   const input = { touch: {}, press() {}, addLook() {} }, e = { bus, store, missions, P, marker: null, set: (k, v) => store.setting(k, v) }, actions = { get marker() { return e.marker; }, get trial() { return null; }, tryBike() {} };
   for (const k of ['play', 'resume', 'respawn', 'setMarker', 'gotoMarker', 'markAt', 'clearMarker', 'travel', 'startMission', 'abortMission', 'preview', 'focus', 'drag', 'zoom', 'inset', 'title', 'endTry', 'lift', 'liftList', 'garage']) actions[k] = () => {}; actions.where = () => missions.nextLine().name;
-  let room = null; if (/^(shop|gear|garage)$/.test(name)) {
-    room = createShowroom({ renderer, quality: { level: 'low' } }); room.resize(...size); Object.assign(actions, { preview: l => room.setLoadout(byId[l?.bike]?.id.startsWith('ek') ? D.loadout : l || D.loadout), focus: s => room.focus(s), inset: o => room.setInset(o) });
+  let room = null; if (/^(shop|gear|garage|bike|pahali|renk|giysi)$/.test(name)) {
+    const R = createRoom({ renderer, quality: { level: 'low' }, scene }); R.resize(...size); R.work(D.loadout); room = R.show; Object.assign(actions, { preview: l => room.setLoadout(byId[l?.bike]?.id.startsWith('ek') ? D.loadout : l || D.loadout), focus: s => room.focus(s), inset: o => room.setInset(o) });
   }
   const ui = e.ui = createUI({ root, store, bus, input, actions, missions, world, map: stubMap(), touch }); if (Q.get('kabuk') === '1') ui.native = { present: true, version: '2.0.0', buzz() {}, exit() {} };
   const hud = e.hud = {
