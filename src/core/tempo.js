@@ -115,9 +115,12 @@ export function createPacer({ now = () => performance.now(), cap = () => 1.2, fl
     if (load > 1) { const least = overrun() ? low : Math.max(low, (limit() / WORST - F) / B); if (mp <= least) return; downAt = upAt = t; safe = mp; set(Math.max(least, mp * 0.945, (0.95 * limit() * cost(mp) / m - F) / B), 'ağır yer'); }
     else if (load < 0.97 && t - upAt > (mp < safe * 0.9 ? 700 : mp < safe * 0.98 ? 2000 : 9000)) { upAt = t; if (mp > safe) safe = 9; set(mp * 1.03, 'yer açıldı'); }
   }
-  /** Saniyede bir: işlemci yetişiyor mu, en bulanık resimde bile ekran kartı geç mi kalıyor? Yetişmiyorsa önce ayrıntı azalır, uzun sürerse kare hızı bir basamak iner. */
+  /**
+   * Saniyede bir: işlemci yetişiyor mu, en bulanık resimde bile ekran kartı geç mi kalıyor? Yetişmiyorsa önce ayrıntı azalır, uzun sürerse kare hızı bir basamak iner.
+   * Ölçülen süre tek başına kanıt değildir (saat yöneticisi kartı sürenin %93'ünde tutabilir): kart gerçekten yetişemiyorsa kuyruk dolar, geri çağrılar kaçar (miss).
+   */
   function review() {
-    const E = step * P, miss = missed / frames, busy = all() / E, over = mp <= low * 1.02 && overrun(), tight = busy > 0.93 || over || miss > 0.25, s = win / 1000; ahead = early(step, P, cpu, ahead); S.fps = frames / s; frames = missed = win = 0; if (fixed) return;
+    const E = step * P, miss = missed / frames, busy = all() / E, over = mp <= low * 1.02 && overrun() && miss > 0.03, tight = busy > 0.93 || over || miss > 0.25, s = win / 1000; ahead = early(step, P, cpu, ahead); S.fps = frames / s; frames = missed = win = 0; if (fixed) return;
     tally.time += s; if (E > 24 && mp < 0.45 || E > 40) tally.weak += s; else if (E < 21 && mp > 0.97 * cap() && m < 0.55 * limit() && busy < 0.4) tally.strong += s;
     stuck = tight ? stuck + s * 1000 : Math.max(0, stuck - 2000 * s); if (busy > 0.8 && det && stuck > 1500) { det--; detail(det); stuck = 500; return; }
     if (stuck < (ride < 60000 ? 15000 : 8000)) return; const L = steps(), next = L[L.indexOf(step) + 1]; if (!next) return;

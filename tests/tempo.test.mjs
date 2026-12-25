@@ -1,84 +1,127 @@
-// Kare temposu ve açılış kademesi: yapay ekran ve yapay telefonla, tarayıcısız. Sayılar gerçek zamandan bağımsızdır.
+// Kare temposunun parçaları tek tek: ekranın hızı, karar tablosu, oyunun saati, ölçü, tuval, telefonun belleği, açılış kademesi. Tarayıcısız, gerçek saatsiz.
+// Hepsinin birlikte nasıl aktığı: tests/tempo-telefon.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { createPacer, createRefreshMeter, gearsFor, judge, chooseLevel, pickQuality, fitDpr } from '../src/core/quality.js'; import { gpuLevel } from '../src/core/device.js'; import { rng } from '../src/core/math.js';
-import { createFlow } from '../src/core/flow.js';
+import { DRAW, UPDATE, createPacer, early, plan, room, stepsFor } from '../src/core/tempo.js';
+import { createRefreshMeter, measureRefresh } from '../src/core/refresh.js'; import { bench, createGpuProbe } from '../src/core/bench.js';
+import { canHandOver, createStage, needsHandOver } from '../src/core/stage.js'; import { openPhone, readPhone, smoothEdges, writePhone } from '../src/core/phone.js';
+import { chooseLevel, judge, leastPixels, mostPixels, pickQuality } from '../src/core/quality.js'; import { gpuLevel, steady60 } from '../src/core/device.js';
+import { rng } from '../src/core/math.js'; import { createFlow } from '../src/core/flow.js'; import { PHONES } from '../dev/telefon.mjs';
 
-/**
- * Yapay telefon: ekran hz ile tazelenir. rAF, ana iş parçacığı boşalınca gelir (geç kalırsa kaçırdığı tazelemenin zamanıyla) ve
- * ekran kartının kuyruğunda en çok bir kare varken. cost(sn, {dpr, detail}) -> { js, gpu } ms.
- * Çözünürlük değişimi ekran kartına bir kerelik 15 ms ek iş çıkarır.
- */
-function play({ hz = 60, seconds = 60, cost, mode = 'auto', probe = true, jitter = 0, base = 2, hold = null, warm = true, seed = 5 }) {
-  const R = rng(seed), st = { dpr: base, detail: 2 }, out = { draws: [], dts: [], sizes: [], steps: [], st }, flight = [];
-  let clock = 0, extra = 0, ask = null, tv = 0;
-  const pacer = createPacer({
-    quality: { level: 'mid', dpr: 2, px: 1e9 }, base: () => base, floor: 0.5, mode, now: () => clock, gpu: probe ? { sample: cb => { ask = cb; } } : null,
-    resize: d => { st.dpr = d; extra = 15; out.sizes.push([clock / 1000, d]); }, detail: d => { st.detail = d; out.steps.push([clock / 1000, d]); },
-  });
-  out.pacer = pacer; if (warm) { let t = 0; pacer.calibrate(f => f(t += 1000 / (typeof hz === 'function' ? hz(0) : hz))); } // açılıştaki boş kareler
-  while (clock < seconds * 1000) {
-    const P = 1000 / (typeof hz === 'function' ? hz(clock / 1000) : hz); tv += P; while (tv + P <= clock) tv += P;
-    while (flight.filter(f => f > Math.max(tv, clock)).length > 1) tv += P;
-    clock = Math.max(clock, tv) + (hold?.(tv / 1000) || 0);
-    const dt = pacer.begin(tv + (jitter ? (R() - 0.5) * 2 * jitter : 0)); if (!dt) continue;
-    const c = cost(tv / 1000, st); out.draws.push(tv); out.dts.push(dt); clock += c.js; pacer.end();
-    const end = Math.max(clock, flight[flight.length - 1] || 0) + c.gpu + extra; extra = 0; if (ask) { const f = ask; ask = null; f(end - clock); }
-    flight.push(end); if (flight.length > 4) flight.shift();
+const near = (a, b, tol, say = '') => assert.ok(Math.abs(a - b) <= tol, `${say} ${a} yerine ${b} beklendi (pay ${tol})`);
+/** Belli aralıklarla çağrılan tempo: her çizimde oyuna verilen süreler. gap(i): i. geri çağrıdan öncekine kadar geçen ms. */
+function run(pacer, n, gap, from = 1000) { let t = from; const dts = [], draws = []; for (let i = 0; i < n; i++) { t += gap(i); const k = pacer.tick(t); if (k & UPDATE) dts.push(pacer.dt); if (k & DRAW) draws.push(t); } return { dts, draws, t }; }
+const sum = a => a.reduce((x, y) => x + y, 0);
+
+test('ekran hızı: 60, 72, 90, 120, 144 Hz titrek zamanlarla da bulunur; yük altında bozulmaz', () => {
+  for (const hz of [60, 72, 90, 120, 144]) { const m = createRefreshMeter(), r = rng(hz); let t = 0, was = 0; for (let i = 0; i < 60; i++) { t += 1000 / hz * (r() < 0.15 ? 2 : 1); const s = t + (r() - 0.5) * 0.8; if (i) m.push(s - was); was = s; } near(1000 / m.period, hz, 0.5); }
+  const m = createRefreshMeter(); for (let i = 0; i < 60; i++) m.push(1000 / 120); for (let i = 0; i < 300; i++) m.push(1000 / 40); near(1000 / m.period, 120, 0.5, 'ağır yük ekran hızı sanıldı');
+});
+test('ekran hızı: 60 ile 90 arasında gidip gelen ekran on iki karede tanınır, atlanan tazelemeler şaşırtmaz', () => {
+  const m = createRefreshMeter(1000 / 90), r = rng(3), feed = (hz, n) => { for (let i = 0; i < n; i++) m.push(1000 / hz * (r() < 0.2 ? 2 : 1) + (r() - 0.5) * 0.6); return Math.round(1000 / m.period); };
+  assert.equal(feed(90, 60), 90); assert.equal(feed(60, 26), 60); assert.equal(feed(90, 26), 90); assert.equal(feed(120, 26), 120); assert.equal(feed(60, 60), 120, '120 Hz ekranda iki tazelemede bir gelen kare ekranı 60 yapmaz');
+});
+test('ekran hızı: açılışta boş karelerle ölçülür, sayfa gizliyse tahminle döner', async () => {
+  let t = 0; near(await measureRefresh({ raf: f => f(t += 1000 / 90), count: 20 }), 90, 0.5); near(await measureRefresh({ meter: createRefreshMeter(1000 / 60), raf: () => {}, limit: 5 }), 60, 0.01);
+});
+
+test('hızlar: hep tazelemenin tam katı, birbirinden belirgin ayrı', () => {
+  assert.deepEqual(stepsFor(60), [1, 2, 3]); assert.deepEqual(stepsFor(90), [1, 2, 3, 4]); assert.deepEqual(stepsFor(120), [2, 3, 4, 5, 6]); assert.equal(stepsFor(144)[0], 2); assert.deepEqual(stepsFor(30), [1]);
+  assert.deepEqual(stepsFor(120, '30'), [4]); assert.deepEqual(stepsFor(120, '60'), [2]); assert.deepEqual(stepsFor(120, 'max'), [1]); assert.deepEqual(stepsFor(60, '30'), [2]); assert.deepEqual(stepsFor(90, '60'), [2], '90 Hz ekranda 60 eşit bölünmez');
+});
+test('karar: on telefon, üç ekran; ilk dakikada sürenin en çok %62si dolar, sıcak gecede de sığar', () => {
+  const fps = {}; for (const [name, g] of Object.entries(PHONES)) for (const hz of [60, 90, 120]) {
+    const P = 1000 / hz, cpu = { oyun: g.cpu * 0.4, cizim: g.cpu * 0.4, sayfa: g.cpu * 0.2 }, q = plan({ F: g.F + 1.5, B: g.B, cpu, P, steps: stepsFor(hz), late: true }), E = q.step * P, gpu = g.F + g.B * q.mp, all = g.cpu;
+    (fps[name] ||= []).push(Math.round(1000 / E)); assert.ok(q.mp >= 0.3 && q.mp <= 1.2, `${name} ${hz}: ${q.mp}`); assert.ok(E > 30 || gpu <= 0.62 * 1.1 * E + 0.01, `${name} ${hz} Hz: ekran kartı ${gpu.toFixed(1)} / ${E.toFixed(1)}`); assert.ok(all < 0.9 * E, `${name} ${hz} Hz: işlemci`);
+    const early = cpu.cizim * 1.54 + 0.5; assert.ok(E > 30 || (g.F + g.B * 0.3) * 1.54 * 1.4 <= 0.95 * Math.min(1.1 * E, E + 6 - early), `${name} ${hz} Hz: sıcak gecede en bulanık resim bile sığmıyor`);
   }
-  return out;
-}
-const gaps = (o, from) => { const g = []; for (let i = 1; i < o.draws.length; i++) if (o.draws[i] > from * 1000) g.push(o.draws[i] - o.draws[i - 1]); return g; }, share = (g, v) => g.filter(x => Math.abs(x - v) < 1).length / g.length;
-const fill = (a, b, js = 3) => (t, s) => ({ js, gpu: a + b * (s.dpr / 2) ** 2 }); // ekran kartı darboğazı: b tam çözünürlükteki dolgu süresi
+  assert.deepEqual(fps, { 'Mali-G52 MC1': [30, 30, 30], 'Mali-G52 MC2': [60, 45, 60], 'Mali-G57 MC1': [30, 45, 40], 'Mali-G57 MC2': [60, 90, 60], 'Mali-G68 MC4': [60, 90, 60], 'Adreno 610 (600)': [60, 45, 60], 'Adreno 610 (950)': [60, 45, 60], 'Adreno 618': [60, 90, 60], 'Adreno 730': [60, 90, 60], 'PowerVR GE8320': [30, 30, 30] });
+});
+test('karar: titrek 60 yerine düzgün 30; zorunlu hız değişmez', () => {
+  const slow = { F: 1, B: 24, cpu: { oyun: 6, cizim: 6, sayfa: 2 }, P: 1000 / 60 }; assert.equal(plan({ ...slow, steps: stepsFor(60) }).step, 2); assert.equal(plan({ ...slow, steps: stepsFor(60, '60') }).step, 1);
+  assert.equal(plan({ F: 1, B: 60, cpu: { oyun: 12, cizim: 14, sayfa: 6 }, P: 1000 / 60, steps: stepsFor(60) }).step, 3, 'işlemci 30a da yetişmiyorsa 20');
+});
+test('oyunun yeri: hızlı işlemcide çizimin önünde (az gecikme), yavaşta önceki çizimin ardında; tek tazelemede hep önünde', () => {
+  assert.equal(early(1, 16.7, { oyun: 9, cizim: 9 }), false); assert.equal(early(2, 16.7, { oyun: 1.5, cizim: 1.5 }), false); assert.equal(early(2, 16.7, { oyun: 5, cizim: 5 }), true); assert.equal(early(2, 16.7, { oyun: 2.7, cizim: 2.6 }, true), true, 'sınırda gidip gelmez'); assert.equal(early(2, 16.7, { oyun: 2.7, cizim: 2.6 }, false), false);
+  assert.ok(room(2, 16.7, true, 6, 14) > room(2, 16.7, false, 6, 14), 'devir yolu ekran kartına daha çok süre verir');
+});
 
-test('ekran hızı: 60, 90, 120, 144 Hz titrek zamanlarla da bulunur; yük altında bozulmaz', () => {
-  for (const hz of [60, 72, 90, 120, 144]) { const m = createRefreshMeter(), r = rng(hz); let t = 0, was = 0; for (let i = 0; i < 60; i++) { t += 1000 / hz * (r() < 0.15 ? 2 : 1); const s = t + (r() - 0.5) * 0.8; if (i) m.push(s - was); was = s; } assert.ok(Math.abs(1000 / m.period - hz) < 0.5, `${hz} -> ${1000 / m.period}`); }
-  const m = createRefreshMeter(); for (let i = 0; i < 60; i++) m.push(1000 / 120); for (let i = 0; i < 300; i++) m.push(1000 / 40); assert.ok(Math.abs(1000 / m.period - 120) < 0.5, 'ağır yük ekran hızı sanıldı');
+test('saat: oyuna verilen sürelerin toplamı gerçek zamandır, kare kare titremez', () => {
+  for (const [hz, step] of [[59.94, 1], [120, 2], [90, 1]]) {
+    const r = rng(9), p = createPacer({ hz }); p.boot({ F: 1, B: 2, cpu: { oyun: 1, cizim: 1, sayfa: 1 } }); assert.equal(p.step, step); let was = 0; const { dts, draws } = run(p, 60 * 60, () => { const j = (r() - 0.5) * 0.8, g = 1000 / hz + j - was; was = j; return g; });
+    near(sum(dts.slice(1)), (draws[draws.length - 1] - draws[0]) / 1000, 0.02, `${hz} Hz`); const d = dts.slice(120), want = step / hz; assert.ok(Math.max(...d) - want < 0.0008 && want - Math.min(...d) < 0.0008, `${hz} Hz süre titriyor: ${Math.min(...d)} .. ${Math.max(...d)}`);
+  }
 });
-test('vitesler hep eşit aralıklıdır', () => {
-  assert.deepEqual(gearsFor(60), [1, 2]); assert.deepEqual(gearsFor(90), [1, 2, 3]); assert.deepEqual(gearsFor(120), [2, 3, 4]); assert.deepEqual(gearsFor(144).slice(0, 2), [2, 3]);
-  assert.deepEqual(gearsFor(120, '30'), [4]); assert.deepEqual(gearsFor(120, '60'), [2]); assert.deepEqual(gearsFor(120, 'max'), [1]); assert.deepEqual(gearsFor(60, '30'), [2]);
+test('saat: geç gelen kareden sonra dünya düzgün yürür, uzun duraklama bisikleti sıçratmaz', () => {
+  const p = createPacer({ hz: 60 }); p.boot({ F: 1, B: 2, cpu: { oyun: 1, cizim: 1, sayfa: 1 } }); const P = 1000 / 60, a = run(p, 300, i => (i === 100 ? 3 * P : i === 200 ? 300000 : P));
+  assert.ok(Math.max(...a.dts) <= 0.0501, `en uzun adım ${Math.max(...a.dts)}`); near(a.dts[100], 0.05, 0.001, 'üç tazeleme geç kalan kare'); near(a.dts[101], P / 1000, 0.0008); near(a.dts[200], P / 1000, 0.0001, 'beş dakika arka planda kaldıktan sonra tek olağan adım'); near(a.dts[201], P / 1000, 0.0008);
 });
-test('hızlı ekranda 60 kare: tazelemeler eşit atlanır, süre tam 1/60 verilir', () => {
-  for (const [hz, want] of [[120, 1000 / 60], [144, 1000 / 72], [60, 1000 / 60]]) { const o = play({ hz, seconds: 12, cost: fill(2, 4, 2), jitter: 0.25 }), g = gaps(o, 3); assert.ok(share(g, want) > 0.995, `${hz} Hz: ${share(g, want)}`); const d = o.dts.slice(200); assert.ok(Math.max(...d) - Math.min(...d) < 0.0006, 'süre titriyor ' + (Math.max(...d) - Math.min(...d))); assert.equal(o.sizes.length, 0); }
+test('saat: önceden ilerletilen kare bir kez ilerler, bir kez çizilir', () => {
+  const p = createPacer({ hz: 60 }); p.boot({ F: 1, B: 14, cpu: { oyun: 6, cizim: 6, sayfa: 2 } }); assert.equal(p.step, 2); let t = 1000, updates = 0, draws = 0, time = 0; const P = 1000 / 60;
+  for (let i = 0; i < 600; i++) { t += P; const k = p.tick(t); if (k & UPDATE) { updates++; time += p.dt; } if (k & DRAW) { draws++; if (p.ahead) { p.next(); updates++; time += p.dt; } } }
+  near(draws, 300, 1); near(updates, draws + 1, 1); near(time, 10, 0.06);
 });
-test('oyuna verilen sürenin toplamı gerçek zamanla aynı kalır', () => {
-  const o = play({ hz: 59.94, seconds: 60, cost: fill(2, 4), jitter: 0.6 }), sum = o.dts.slice(1).reduce((a, b) => a + b, 0), real = (o.draws[o.draws.length - 1] - o.draws[0]) / 1000; assert.ok(Math.abs(sum - real) < 0.02, `${sum} / ${real}`);
+test('araçların sayfası: netlik hep istenen, hiçbir ölçü onu değiştirmez', () => {
+  let n = 0; const p = createPacer({ hz: 60, apply: () => n++, probe: { sample: cb => cb(90, 80) } }); p.fix(1.1); let t = 1000; for (let i = 0; i < 1200; i++) { t += 16.7; if (p.tick(t)) p.drawn(t); } assert.equal(p.mp, 1.1); assert.equal(p.step, 1); assert.equal(n, 1); assert.ok(p.state.k > 0);
 });
-test('uzun duraklama sıçrama yaratmaz, tek takılma yükü düşürmez', () => {
-  const o = play({ seconds: 30, cost: fill(2, 6), hold: t => (Math.abs(t - 10) < 0.005 ? 900 : Math.abs(t - 20) < 0.005 ? 120 : 0) }); assert.ok(Math.max(...o.dts) <= 0.0501, 'en uzun adım ' + Math.max(...o.dts)); assert.equal(o.sizes.length, 0); assert.equal(o.pacer.state.target, 60);
+test('ilk karar: saçma ölçüde güvenli varsayılan, geçen oturumda yetişilemeyen hız bir süre denenmez', () => {
+  const cpu = { oyun: 2, cizim: 2, sayfa: 1 }, bad = createPacer({ hz: 60 }), q = bad.boot({ F: 3, B: -2, cpu }); assert.equal(q.step, 1); near(q.mp, 0.6, 0.1, 'yarım milyon piksel dolayı'); assert.equal(createPacer({ hz: 60 }).boot({ F: 0.5, B: 6, cpu }).step, 1);
+  const again = createPacer({ hz: 60, memo: { E: 16.7, wait: 3, tries: 1 } }); assert.equal(again.boot({ F: 0.5, B: 6, cpu }).step, 2); assert.deepEqual(again.memo, { E: 16.7, wait: 2, tries: 1 }); assert.equal(createPacer({ hz: 60, memo: { E: 0, wait: 0, tries: 1 } }).boot({ F: 0.5, B: 6, cpu }).step, 1, 'süre dolunca yeniden denenir');
 });
-test('dolgu darboğazı: ~1.5 sn içinde çözünürlük iner, 60 tutar, gidip gelmez', () => {
-  const o = play({ seconds: 150, cost: fill(4, 20) }), g = gaps(o, 20); assert.equal(o.pacer.state.target, 60); assert.ok(o.st.dpr < 1.8, 'çözünürlük inmedi'); assert.ok(o.sizes[0][0] < 4.8, 'ilk tepki ' + o.sizes[0][0]); assert.ok(o.sizes.length <= 8, 'çok kez değişti: ' + JSON.stringify(o.sizes)); assert.ok(share(g, 1000 / 60) > 0.97, 'düzgünlük ' + share(g, 1000 / 60));
+test('dükkân ve menü: dükkânın kendi netliği vardır, menüden bir şey öğrenilmez, sürüşe aynı netlikle dönülür', () => {
+  const p = createPacer({ hz: 60, cap: () => 1.2 }); p.boot({ F: 1, B: 14, cpu: { oyun: 3, cizim: 3, sayfa: 1 } }); const mp = p.mp, top = p.top; p.scene('still'); assert.equal(p.mp, mp); p.scene('room'); assert.ok(p.mp > mp, 'dükkân daha net'); assert.equal(p.top, 1.2); p.scene('ride'); assert.equal(p.mp, mp); assert.equal(p.top, top);
 });
-test('en düşük çözünürlükte de 60 tutmayan telefon eşit 30a kilitlenir ve orada kalır', () => {
-  for (const probe of [true, false]) { const o = play({ seconds: 240, cost: fill(16, 16), probe }), g = gaps(o, 25); assert.equal(o.pacer.state.target, 30); assert.ok(share(g, 1000 / 30) > (probe ? 0.985 : 0.93), 'düzgünlük ' + share(g, 1000 / 30) + ' ölçer ' + probe); assert.ok(o.sizes.length < 16, 'değişim ' + o.sizes.length); }
+
+/** Sahte ekran kartı: komutlar sıraya girer, F + B * mp ms sürer; işlemci payı draw() süresince geçer. */
+const fakeGpu = (F, B, js = 2) => { let t = 0, free = 0; return { now: () => t, draw(mp) { t += js; free = Math.max(t, free) + F + B * mp; }, drain() { t = Math.max(t, free) + 0.4; }, step() { t += 3; }, get t() { return t; } }; };
+test('ölçü: iki netlikten F ve B bulunur, süresi sınırlıdır', () => {
+  for (const [F, B] of [[1, 6], [0.5, 23], [2, 40]]) { const g = fakeGpu(F, B), b = bench({ draw: g.draw, drain: g.drain, step: g.step, high: 1, now: g.now }); near(b.B, B, B * 0.05 + 0.05, `B (${F},${B})`); near(b.F, F, 0.6, `F (${F},${B})`); near(b.cpu.oyun, 3.75, 0.01); near(b.cpu.cizim, 2.5, 0.01); assert.ok(g.t < 1000, `ölçü ${g.t} ms sürdü`); }
+  const g = fakeGpu(0.4, 1.2), b = bench({ draw: g.draw, drain: g.drain, step: g.step, high: 1, now: g.now }), p = createPacer({ hz: 60 }); assert.ok(b.B > 0 && b.F + b.B < 3, 'çok güçlü kart: işlemci darboğazında ölçü saçma sayılmaz'); assert.equal(p.boot(b).mp, 1.2);
 });
-test('120 Hz ekranda ara vites: 40', () => { const o = play({ hz: 120, seconds: 120, cost: fill(15, 10) }), g = gaps(o, 30); assert.ok(share(g, 25) > 0.95, JSON.stringify(o.pacer.state) + share(g, 25)); });
-test('açılış ölçüsü kaçırılsa da ekran hızı oynarken bulunur', () => { const o = play({ hz: 120, seconds: 20, cost: fill(2, 4, 2), warm: false, jitter: 0.2 }), g = gaps(o, 2); assert.equal(o.pacer.state.hz, 120); assert.ok(share(g, 1000 / 60) > 0.99); });
-test('işlemci darboğazında çözünürlük düşmez, ayrıntı azalır', () => {
-  const o = play({ seconds: 90, cost: (t, s) => ({ js: 11 + s.detail * 3.5, gpu: 6 }) }); assert.equal(o.st.dpr, 2, 'çözünürlük boşuna düştü'); assert.ok(o.st.detail < 2); assert.equal(o.pacer.state.target, 60);
-  const p = play({ seconds: 90, cost: (t, s) => ({ js: 19 + s.detail, gpu: 6 }) }); assert.equal(p.pacer.state.target, 30); assert.ok(share(gaps(p, 20), 1000 / 30) > 0.97);
+test('ölçer: işaret bir aralık verir, ana iş parçacığı geç baksa da süreyi olduğundan uzun sanmaz', () => {
+  let t = 0, done = 0; const timers = [], gl = { SYNC_GPU_COMMANDS_COMPLETE: 1, SYNC_STATUS: 2, SIGNALED: 3, isContextLost: () => false, fenceSync: () => ({}), flush() {}, deleteSync() {}, getSyncParameter: () => (t >= done ? 3 : 4) }, p = createGpuProbe(gl, () => t, (f, ms) => timers.push([t + ms, f]));
+  const go = until => { while (timers.length && timers[0][0] <= until) { const [at, f] = timers.shift(); t = Math.max(t, at); f(); } t = until; }; let got = null; done = 10; p.sample((hi, lo) => { got = [hi, lo]; }); go(9); t = 30; p.look(); assert.deepEqual(got, [30, 8], 'dokuzuncu ms ile otuzuncu ms arasında bitti'); timers.length = 0;
+  got = null; done = t + 500; p.sample((hi, lo) => { got = [hi, lo]; }); go(t + 400); assert.ok(got && got[0] >= 150 && got[0] < 160, 'takılan işaret sonsuza dek beklenmez'); assert.equal(createGpuProbe({}), null);
 });
-test('darboğaz çizim komutlarıysa (çözünürlük işe yaramıyor) netlik geri verilir', () => {
-  const o = play({ seconds: 80, cost: (t, s) => ({ js: 4, gpu: 12.5 + s.detail * 4 }) }); assert.equal(o.st.dpr, 2, JSON.stringify(o.sizes)); assert.ok(o.st.detail < 2); assert.equal(o.pacer.state.target, 60);
+
+/** Sahte sayfa: tuvaller boylarını ve kaç kez ayrıldıklarını sayar. */
+function fakePage({ blank = false, noRenderer = false } = {}) {
+  const log = { alloc: 0, shown: 0, closed: 0 }, gl = { SAMPLES: 7, getParameter: () => 4, isContextLost: () => false }, listeners = {};
+  const two = w => ({ drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(256).fill(blank ? 0 : 120) }) }), canvas = { style: {}, getContext: (type, a) => (type === 'webgl2' ? (log.attrs = a, gl) : type === 'bitmaprenderer' && !noRenderer ? { transferFromImageBitmap: () => { log.shown++; } } : null), dispatchEvent: e => { log.event = e.type; return true; } };
+  class Off { constructor() { this.off = true; } getContext(type, a) { log.attrs = a; return gl; } transferToImageBitmap() { return { close() { log.closed++; } }; } addEventListener(n, f) { listeners[n] = f; } }
+  const doc = { createElement: () => ({ getContext: two }) }, renderer = { setDrawingBufferSize: () => { log.alloc++; }, setViewport: (x, y, w, h) => { log.view = [w, h]; } };
+  return { log, canvas, doc, renderer, gl, listeners, with(fn) { const keep = [globalThis.OffscreenCanvas, globalThis.ImageBitmapRenderingContext]; globalThis.OffscreenCanvas = Off; globalThis.ImageBitmapRenderingContext = class {}; try { return fn(); } finally { [globalThis.OffscreenCanvas, globalThis.ImageBitmapRenderingContext] = keep; } } };
+}
+test('tuval: ekran değişmedikçe bir kez ayrılır, netlik yalnız çizilen köşeyi ve CSS ölçeğini değiştirir', () => {
+  const f = fakePage(), s = createStage({ canvas: f.canvas, doc: f.doc }); s.use(f.renderer); assert.deepEqual([f.log.attrs.alpha, f.log.attrs.stencil, f.log.attrs.preserveDrawingBuffer, f.log.attrs.antialias], [false, false, false, true]); s.fit(844, 390, 1.2, 2.75); assert.equal(f.log.alloc, 1); near(s.size.full[0] * s.size.full[1], 1.2e6, 4000);
+  for (let mp = 1.2; mp > 0.3; mp *= 0.95) { s.scale(mp); s.draw(() => {}); near(f.log.view[0] * f.log.view[1], mp * 1e6, 4000); near(f.log.view[0] / f.log.view[1], 844 / 390, 0.01, 'resim yassılmaz'); } assert.equal(f.log.alloc, 1, 'netlik değişince tuval yeniden ayrıldı'); assert.match(f.canvas.style.transform, /^scale\(/); assert.equal(f.canvas.style.transformOrigin, '0 100%');
+  s.scale(1.2); s.draw(() => {}); assert.equal(f.canvas.style.transform, 'none'); s.fit(844, 390, 1.2, 2.75); assert.equal(f.log.alloc, 1); s.fit(390, 844, 1.2, 2.75); assert.equal(f.log.alloc, 2, 'dönüşte bir kez'); s.fit(844, 390, 9, 1); assert.deepEqual(s.size.full, [844, 390], 'aygıtın kendi pikselinden çok olmaz');
 });
-test('yük geçince uzun sakinlikten sonra 60a ve tam görüntüye döner', () => {
-  const o = play({ seconds: 400, cost: (t, s) => (t < 40 ? { js: 5, gpu: 18 + 12 * (s.dpr / 2) ** 2 } : { js: 3, gpu: 2 + 4 * (s.dpr / 2) ** 2 }) }); assert.equal(o.pacer.state.target, 60, JSON.stringify(o.pacer.state)); assert.ok(o.st.dpr > 1.9 && o.st.detail === 2, JSON.stringify(o.pacer.state));
+test('tuval: devir yolunda resim show() ile görünür, atlanan resim bırakılır, bağlam olayları sayfadaki tuvale gelir', () => {
+  const f = fakePage(); f.with(() => {
+    const s = createStage({ canvas: f.canvas, handOver: true, doc: f.doc }); s.use(f.renderer); assert.equal(s.late, true); s.fit(844, 390, 1.2, 2); s.scale(0.6); s.draw(() => {}); assert.equal(f.canvas.style.transform, undefined, 'ölçek resimden önce değişmez'); s.show(); assert.match(f.canvas.style.transform, /^scale\(/); assert.equal(f.log.shown, 1); s.show(); assert.equal(f.log.shown, 1);
+    s.draw(() => {}); s.draw(() => {}); assert.equal(f.log.closed, 1); assert.equal(s.works(() => {}), true); globalThis.Event ||= class { constructor(t) { this.type = t; } }; f.listeners.webglcontextlost({ preventDefault() {} }); assert.equal(f.log.event, 'webglcontextlost');
+  });
+  const g = fakePage({ noRenderer: true }); g.with(() => { const s = createStage({ canvas: g.canvas, handOver: true, doc: g.doc }); assert.equal(s.late, false, 'devir kurulamazsa doğrudan yola düşer'); assert.equal(s.works(() => {}), true); }); const b = fakePage({ blank: true }); b.with(() => { const s = createStage({ canvas: b.canvas, handOver: true, doc: b.doc }); s.use(b.renderer); s.fit(844, 390, 1, 2); assert.equal(s.works(() => {}), false, 'boş gelen resim anlaşılır'); });
 });
-test('90 Hz ekran: 60 Hz ekranda rahat 60 veren telefon düşük kademeye itilmez, 45 karede tam netlikte kalır', () => {
-  const o = play({ hz: 90, seconds: 300, cost: fill(3, 13, 4), jitter: 0.3 }), s = o.pacer.state; assert.equal(s.target, 45, JSON.stringify(s)); assert.equal(s.res, 0); assert.equal(judge('mid', o.pacer.tally, 'v2|x'), null, JSON.stringify(o.pacer.tally));
-  const z = play({ hz: 90, seconds: 300, cost: fill(12, 30, 4) }); assert.equal(judge('mid', z.pacer.tally, 'v2|x')?.level, 'low', 'gerçekten zayıf telefon düşürülmeli ' + JSON.stringify(z.pacer.state));
+test('devir yolu: yalnız bir resmin birkaç tazeleme kalabileceği telefonda, yalnız Chromium', () => {
+  const T = { 'Adreno (TM) 610': 0, 'ANGLE (Qualcomm, Adreno (TM) 619, OpenGL ES 3.2)': 1, 'Adreno (TM) 702': 0, 'Adreno (TM) 740': 1, 'Mali-G57': 0, 'Mali-G57 MC2': 1, 'Mali-G57 MC1': 0, 'Mali-G52 MC2': 0, 'Mali-G68 MC4': 1, 'Mali-G76': 1, 'Mali-G310': 0, 'Mali-G610 MC6': 1, 'Immortalis-G720': 1, 'ANGLE (Samsung Xclipse 920) on Vulkan': 1, 'PowerVR Rogue GE8320': 0, '': 0 }; for (const n in T) assert.equal(+steady60(n), T[n], n);
+  assert.equal(needsHandOver({ touch: true, sure: true, hz: 60 }), false); assert.equal(needsHandOver({ touch: true, sure: true, hz: 90 }), true); assert.equal(needsHandOver({ touch: true, sure: false, hz: 60 }), true); assert.equal(needsHandOver({ touch: true, sure: true, hz: 60, every: 33.3 }), true, 'geçen sürüş 30da bitti'); assert.equal(needsHandOver({ touch: false, sure: false, hz: 144 }), false, 'masaüstü');
+  assert.equal(canHandOver({ userAgent: 'Mozilla/5.0 (iPhone) Version/17 Safari/604' }), false); assert.equal(smoothEdges('Adreno (TM) 506'), false); assert.equal(smoothEdges('Adreno (TM) 610'), true); assert.equal(smoothEdges('Mali-G52'), true);
 });
-test('90 Hz ekranda her kare iki tazeleme sürse de ekran 48 Hz sanılmaz, oyunun saati geri kalmaz', () => {
-  for (const warm of [true, false]) { const o = play({ hz: 90, seconds: 60, cost: () => ({ js: 15, gpu: 2 }), warm }), k = o.draws.findIndex(t => t > 8000), sum = o.dts.slice(k + 1).reduce((a, b) => a + b, 0), real = (o.draws[o.draws.length - 1] - o.draws[k]) / 1000; assert.equal(o.pacer.state.hz, 90, `ısınma ${warm}`); assert.ok(Math.abs(sum / real - 1) < 0.004, `saat ${sum / real}`); }
+
+/** Sahte depo. */
+const disk = (closed = false) => { const m = {}; return { m, getItem: k => m[k] ?? null, setItem(k, v) { if (closed) throw new Error('kapalı'); m[k] = v; } }; };
+test('telefonun belleği: ikinci açılış ilkinin öğrendikleriyle başlar; yarım kalan devir denemesi iki kezden sonra bırakılır', async () => {
+  const f = fakePage(), store = disk(), nav = globalThis.navigator, ua = { userAgent: 'Mozilla/5.0 (Linux; Android 13) Chrome/120.0 Mobile Safari/537.36' }; Object.defineProperty(globalThis, 'navigator', { value: ua, configurable: true });
+  const keep = [globalThis.OffscreenCanvas, globalThis.ImageBitmapRenderingContext, globalThis.document]; f.with(() => { keep.push(globalThis.OffscreenCanvas, globalThis.ImageBitmapRenderingContext); }); [globalThis.OffscreenCanvas, globalThis.ImageBitmapRenderingContext] = keep.slice(3); globalThis.document = f.doc;
+  try {
+    let asked = 0; const open = (more = {}) => openPhone({ canvas: f.canvas, quality: { gpu: 'Mali-G52', level: 'low' }, query: new URLSearchParams(''), touch: true, version: '3', store, measure: async () => { asked++; return 90; }, ...more }), pacer = { state: { hz: 90 }, every: 33.33, memo: { E: 22.2, wait: 3, tries: 1 } };
+    const a = await open(); assert.equal(a.stage.late, true); assert.equal(a.memo, null); assert.equal(asked, 1); a.opened(); a.save(pacer, 'Mali-G52'); const b = await open(); assert.equal(asked, 1, 'ekranın hızı bilinirken yeniden beklenmez'); assert.equal(b.hz, 90); assert.deepEqual(b.memo, pacer.memo); assert.equal((await open({ version: '4' })).memo, null, 'yeni sürümde ölçüler eskir');
+    assert.equal((await open()).stage.late, false, 'başlığa varamayan iki açılıştan sonra doğrudan yol'); const s2 = disk(); assert.equal((await open({ store: s2 })).flat(), true); assert.equal((await open({ store: s2 })).stage.late, false); assert.equal((await open({ store: disk(true) })).flat(), false, 'depo kapalıysa sayfa boşuna yenilenmez');
+    const t = await open({ query: new URLSearchParams('q=mid'), store: disk() }); assert.equal(t.tools, true); assert.equal(t.stage.late, false); assert.equal((await open({ query: new URLSearchParams('q=mid&resim=1'), store: disk() })).stage.late, true);
+  } finally { [globalThis.OffscreenCanvas, globalThis.ImageBitmapRenderingContext, globalThis.document] = keep; Object.defineProperty(globalThis, 'navigator', { value: nav, configurable: true }); }
+  assert.deepEqual(readPhone({ getItem: () => '{bozuk' }), {}); assert.deepEqual(readPhone({ getItem: () => '{"v":99}' }), {}); assert.equal(writePhone({ hz: 60 }, disk(true)), false);
 });
-test('dalgalı yükte 90 ile 45 kare arasında gidip gelinmez', () => {
-  let was = 0, flips = 0; play({ hz: 90, seconds: 900, cost: (t, s) => { const g = 18 + 8 * Math.sin(t / 90 * 6.283); return { js: 4, gpu: g * (0.8 * (s.dpr / 2) ** 2 + 0.2) }; } }).draws.forEach((t, i, d) => { if (i < 30 || t - d[i - 30] > 900) return; const f = (t - d[i - 30]) / 30 > 16 ? 45 : 90; if (was && f !== was) flips++; was = f; }); assert.ok(flips <= 8, `${flips} geçiş`);
-});
-test('zorunlu kare hızları', () => {
-  assert.ok(share(gaps(play({ seconds: 10, mode: '30', cost: fill(2, 4) }), 3), 1000 / 30) > 0.99); assert.ok(share(gaps(play({ hz: 120, seconds: 10, mode: 'max', cost: fill(2, 3, 2) }), 3), 1000 / 120) > 0.98);
-});
-test('oynarken ekran 120den 60a düşerse tempo bozulmaz', () => { const o = play({ hz: t => (t < 10 ? 120 : 60), seconds: 25, cost: fill(2, 4) }); assert.ok(share(gaps(o, 12), 1000 / 60) > 0.98); });
 
 test('ekran kartı tablosu', () => {
   const T = { 'Adreno (TM) 610': 'mid', 'ANGLE (Qualcomm, Adreno (TM) 619, OpenGL ES 3.2)': 'mid', 'Adreno (TM) 506': 'low', 'Adreno (TM) 740': 'mid', 'Adreno (TM) 702': 'low', 'Mali-G57 MC2': 'mid', 'ANGLE (ARM, Mali-G52, OpenGL ES 3.2)': 'low', 'Mali-T830': 'low', 'Mali-G710': 'mid', 'Immortalis-G720': 'mid', 'PowerVR Rogue GE8320': 'low', 'PowerVR B-Series BXM-8-256': 'mid', 'ANGLE (Samsung Xclipse 920) on Vulkan': 'mid', 'Google SwiftShader': 'low', 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060)': 'high', 'Mali-G72': null, 'Bilinmeyen 9000': null };
@@ -91,8 +134,8 @@ test('açılış kademesi: telefon kendiliğinden high açılmaz, ölçü saklan
   const j = judge('mid', { time: 200, weak: 150, strong: 0 }, kept.key); assert.equal(j.level, 'low'); assert.equal(pickQuality('auto', { touch: true, memo: j, save, probe: probe('Mali-G72') }).level, 'low'); assert.equal(judge('low', { time: 900, weak: 0, strong: 890 }, j.key), null, 'iki kademe arasında gidip gelir');
   assert.equal(judge('low', { time: 900, weak: 0, strong: 890 }, 'v2|x').level, 'mid'); assert.equal(judge('mid', { time: 30, weak: 30, strong: 0 }, 'v2|x'), null); assert.equal(pickQuality('high', { touch: true }).level, 'high');
 });
-test('çözünürlük: 1600x720 sınıfı orta, 960x540 sınıfı düşük', () => {
-  const m = fitDpr({ px: 1.2e6, dpr: 2 }, 844, 390, 3), l = fitDpr({ px: 0.6e6, dpr: 2 }, 844, 390, 3); assert.ok(390 * m > 690 && 390 * m < 760, 390 * m); assert.ok(390 * l > 500 && 390 * l < 560, 390 * l); assert.equal(fitDpr({ px: 1.2e6, dpr: 2 }, 844, 390, 1), 1);
+test('piksel sınırları: telefonda en çok 1,2 milyon ve ekranın kendisi; en az kısa kenar 360', () => {
+  const q = { px: 1.2e6, dpr: 3 }; near(mostPixels(q, q.px, 844, 390, 2.75), 1.2, 1e-9); near(mostPixels(q, q.px, 844, 390, 1), 0.329, 0.001); near(mostPixels(q, 1.8e6, 844, 390, 2.75), 1.8, 1e-9); const low = leastPixels(1.2, 844, 390); assert.ok(low >= 0.3 && low < 0.31); near(leastPixels(0.2, 844, 390), 0.2, 1e-9); near(leastPixels(1.2, 960, 400), 0.1296 * 2.4, 1e-6, 'uzun ekranda kısa kenar 360 kalır');
 });
 
 test('akıcılık kaydı: kare hızı ve en uzun duraksama son bir iki dakikayı anlatır, uygulama değiştirmek sayılmaz', () => {
@@ -100,8 +143,7 @@ test('akıcılık kaydı: kare hızı ve en uzun duraksama son bir iki dakikayı
   f.add(0.4); f.add(5); f.add(0); f.add(NaN); for (let i = 0; i < 600; i++) f.add(1 / 60); let r = f.report(); assert.ok(Math.abs(r.fps - 58.4) < 0.5, `${r.fps}`); assert.equal(r.worst, 0.4); assert.equal(r.stalls, 1);
   for (let i = 0; i < 60 * 125; i++) f.add(1 / 60); r = f.report(); assert.ok(r.worst < 0.02 && r.stalls === 0 && r.seconds < 122, 'eski takılma unutulur');
 });
-test('tuvalin boyu yalnız çizimin hemen önünde değişir: sonradan değişen boy ekranı bir kare karartır', () => {
-  const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), frame = src.slice(src.indexOf('  function frame(real) {'), src.indexOf('  function loop(t) {'));
-  assert.equal(src.match(/set(DrawingBuffer)?Size\(|setPixelRatio\(/g).length, 2, 'açılış ve size() dışında boy değiştiren var'); assert.match(src, /const size = \(\) => \{ if \(!sized\)/);
-  const draws = frame.match(/.{8}(renderer|showroom)\.render\(/g); assert.equal(draws.length, 2); for (const d of draws) assert.match(d, /size\(\); (renderer|showroom)/, d);
+test('oyunun tuvali yalnız stage.js boylanır, çizimin hemen önünde: sonradan değişen boy ekranı bir kare karartır', () => {
+  const src = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'); assert.equal(src.match(/renderer\.(setSize|setPixelRatio|setDrawingBufferSize|setViewport)\(/g), null, 'main.js çizim boyuna dokunuyor'); assert.match(src, /const size = \(\) => \{ if \(!sized\) \{ sized = true; stage\.fit\(innerWidth, innerHeight, pacer\.top\); stage\.scale\(pacer\.mp\); \} \};/);
+  assert.match(src, /function draw\(\) \{ if \(!paint\) return false; size\(\); stage\.draw\(paint\);/); assert.equal(src.match(/stage\.draw\(/g).length, 1, 'ekrana tek yerden çizilir');
 });

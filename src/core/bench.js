@@ -11,7 +11,8 @@ export function bench({ draw, drain, step = () => {}, high = 1, now = () => perf
   const run = (mp, n) => { drain(); const t = now(); let first = 0; for (let i = 0; i < n; i++) { const a = now(); draw(mp); const d = now() - a; cizim = Math.min(cizim, d); if (!i) first = d; } drain(); return (now() - t - first) / n; }; // kart ilk karenin işlemci payı bitmeden başlayamaz: o pay çıkarılır
   run(high, 1); let a = run(high, 3), b = run(low, 3); for (let i = 0; i < 3 && left() > limit * 0.35; i++) { a = Math.min(a, run(high, 3)); b = Math.min(b, run(low, 3)); }
   for (let i = 0; i < 24 && (i < 4 || left() > 0); i++) { const t = now(); step(); oyun = Math.min(oyun, now() - t); } // ilk adımlar daha derlenmemiş kodla koşar
-  const B = (a - b) / (high - low); return { F: Math.max(0.3, a - B * high), B, cpu: { oyun: oyun * 1.25, cizim: cizim * 1.25 }, took: now() - from };
+  let B = (a - b) / (high - low), F = Math.max(0.3, a - B * high); if (a < 1.6 * cizim) { B = 0.6 * a / high; F = 0.4 * a; } // kart işlemciden hızlı: payı görünmez, ama bir karesi en çok a sürer
+  return { F, B, cpu: { oyun: oyun * 1.25, cizim: cizim * 1.25 }, took: now() - from };
 }
 
 /**

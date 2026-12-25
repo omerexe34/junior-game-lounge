@@ -14,7 +14,7 @@ export function createRefreshMeter(guess = 1000 / 60) {
   /** Son on iki aralıktan kaçı p'nin tam katı? single: kaçı tek tazelemelik, off: ortalama sapma. */
   let single = 0, off = 0; const recent = (p, tol = 0.12) => { let f = 0; single = off = 0; for (let i = 1; i <= 12; i++) { const k = ring[(n - i + N) % N] / p, r = Math.round(k); off += Math.abs(k - r) / 12; if (r && Math.abs(k - r) < tol) { f++; if (r === 1) single++; } } return f; };
   /** Son aralıklar bugünkü hıza hiç uymuyor, başka bir bilinen hıza ise tıpatıp uyuyor: ekran hız değiştirdi. */
-  const hop = () => { if (n < 12 || recent(M.period, 0.2) > 2) return; let best = 1, p = 0; for (const hz of RATES) if (recent(1000 / hz) > 10 && single > 6 && off < best) { best = off; p = 1000 / hz; } if (p) { M.period = p; ring.fill(p); hold = 0; } };
+  const hop = () => { if (n < 12 || recent(M.period, 0.2) > 4) return; let best = 1, p = 0; for (const hz of RATES) if (recent(1000 / hz) > 10 && single > 6 && off < best) { best = off; p = 1000 / hz; } if (p) { M.period = p; ring.fill(p); hold = 0; } };
   const M = {
     period: guess, known: false,
     push(d) {
