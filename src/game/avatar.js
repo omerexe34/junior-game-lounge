@@ -22,7 +22,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   const crashView = { mode: 'crash', pos: rag, vel: P.vel, yaw: 0, pitch: 0, lean: 0, speed: 0, airTime: 0, grounded: true, airborne: false };
   const wheels = createWheels({ ground, player: P });
   let crank = 0, crankP = 0, coast = 0, pitchP = 0, landT = 0, toLand = 9, edge = 9; // görünen krank, fiziğinki, kaç sn'dir çevrilmiyor; taklanın hızı için önceki yunuslama; inişe ve kenara kalan süre
-  let steerVis = 0, doll = false, worn = loadout, rise = 0, step = 0;
+  let steerVis = 0, doll = false, worn = loadout, rise = 0, step = 0, gaze = -0.12, gazeT = 0, gazeTo = -0.12, sway = 0; // gaze: sürücünün baktığı yerin eğimi (rad); sway: pedala asılırken bisikletin sağa sola yatması
   /** Ragdoll'un zemini: kaplamanın üstü. */
   const deck = { height: (x, z, y, out) => { const h = ground.height(x, z, y, out); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, out) => ground.collide(x, z, r, lo, hi, out) };
   /** Fizik zemini ile çizilen kaplama arasındaki pay: yolda teker ve ayak asfalta gömülmez. */
@@ -65,9 +65,11 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   }
 
   /** Tekerler yerde, kadro yayda (wheels.js). Gövdenin izlemediği hızlı pay rp'ye yazılır; kamera basamak vuruşunu buradan duyar. */
-  function ride(dt, o, hs) {
+  function ride(dt, o, hs, pedal) {
     const w = wheels.update(dt, byId[worn.bike].geo, hs, Math.max(P.crouch, 0), bike.points.axleF, bike.points.axleR, rise); o.compF = w.compF; o.compR = w.compR; o.steer += w.bar;
-    vf.translateY(w.heave); vf.rotateX(-w.shake); vf.rotateZ(w.roll); rp.heave = w.fastH; rp.shake = w.fastS; rp.roll = w.roll; rp.accel = w.accel; if (w.hit) cam.jolt?.(w.hit);
+    // Pedala asılınca bisiklet basan bacağın karşısına yatar; hızlandıkça azalır
+    const B = bike.points, push = pedal ? sat((8.5 - hs) / 6) * sat(0.35 + w.accel * 0.3) : 0; sway = damp(sway, push, 7, dt); const roll = w.roll + sway * 0.1 * clamp((B.pedalL.z - B.pedalR.z) / 0.34, -1, 1);
+    vf.translateY(w.heave); vf.rotateX(-w.shake); vf.rotateZ(roll); rp.heave = w.fastH; rp.shake = w.fastS; rp.roll = roll; rp.accel = w.accel; if (w.hit) cam.jolt?.(w.hit);
   }
 
   /** Pedal çevrilmiyorken kollar yere paraleldir; yatarken dıştaki ayak aşağıda durur, içteki pedal yere değmez. İnişte ve havada çevrilmez. */
@@ -87,6 +89,18 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     for (let i = 1; i < 7; i++) { const y = ground.height(P.pos.x + P.vel.x * s * i, P.pos.z + P.vel.z * s * i, h + 0.6); if (h + up - y > 0.25 + 0.5 * d) return edge = Math.min(edge, s * i); up = y - h; h = y; } return edge;
   }
 
+  /**
+   * Nereye bakıyor: bir saniye sonra olacağı yere (havada: ineceği yere). Merdivene varmadan başı basamaklara iner, iniş biterken düze kalkar. Göz kafanın içinde de döner: baş açının dörtte üçünü alır.
+   * Yer saniyede on kez sorulur.
+   */
+  function watch(dt, hs) {
+    if ((gazeT -= dt) <= 0) {
+      gazeT = 0.1; const eye = P.pos.y + 1.45, L = P.airborne && P.landing; let d = clamp(hs * 1.05, 4.5, 13), y;
+      if (L) { d = Math.max(1.2, Math.hypot(L.x - P.pos.x, L.z - P.pos.z)); y = L.y; } else { const k = d / Math.max(hs, 0.5), x = P.pos.x + (hs > 0.5 ? P.vel.x * k : Math.sin(P.yaw) * d), z = P.pos.z + (hs > 0.5 ? P.vel.z * k : Math.cos(P.yaw) * d); y = ground.height(x, z, P.pos.y + 0.7 + Math.max(0, d * Math.tan(clamp(P.pitch, 0, 0.6)))); }
+      gazeTo = clamp(Math.atan2(y - eye, d), -0.85, 0.3) * 0.76;
+    } return gaze = damp(gaze, gazeTo, 7, dt);
+  }
+
   const A = {
     vf, bike, rider, lamps, crashView, wheels: wheels.out, settled: 0, endCrash, startCrash,
     dress(l) { worn = l; bike.apply(l); rider.apply(l); },
@@ -98,13 +112,14 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
       level(dt, walk);
       if (walk) { vf.position.copy(P.bikePos); vf.rotation.set(-(P.bikePitch || 0), P.bikeYaw, 0.13, 'YXZ'); } else { vf.position.copy(P.pos); vf.quaternion.copy(P.quat); } vf.position.y += rise - SAG;
       bp.dt = dt; bp.steer = steerVis + (T?.id === 'xup' ? T.k * 2.5 : 0) + (walk ? 0.45 : 0); bp.barspin = P.barspin; bp.whip = P.whip; bp.table = P.table; if (riding) lip(dt, hs); const pedaling = cranks(dt); bp.crank = crank;
-      bp.wheelF = P.wheelF; bp.wheelR = P.wheelR; bp.compF = walk ? 0.12 : P.compF; bp.compR = walk ? 0.12 : P.compR; if (P.mode === 'ride') ride(dt, bp, hs); bp.brakeF = bp.brakeR = P.brake; bike.update(bp);
+      bp.wheelF = P.wheelF; bp.wheelR = P.wheelR; bp.compF = walk ? 0.12 : P.compF; bp.compR = walk ? 0.12 : P.compR; if (riding) ride(dt, bp, hs, pedaling); bp.brakeF = bp.brakeR = P.brake; bike.update(bp);
       if (P.mode === 'crash') { settle(dt); return ragdoll(dt); }
       if (doll) endCrash();
       if (walk) { if (rider.group.parent !== scene) scene.add(rider.group); rider.group.position.copy(P.pos); rider.group.position.y += step; rider.group.rotation.set(0, P.yaw, 0); } else if (rider.group.parent !== vf) home();
-      rp.dt = dt; rp.mode = P.mode; rp.vel = P.vel; rp.yaw = P.yaw + (P.turn || 0); rp.pitch = P.pitch; rp.lean = P.lean; rp.steer = steerVis; rp.speed = hs; rp.grounded = P.grounded; rp.airTime = P.airTime; rp.toLand = countdown(dt); rp.lip = edge;
+      rp.dt = dt; rp.mode = P.mode; rp.vel = P.vel; rp.yaw = P.yaw + (P.turn || 0); rp.pitch = riding ? wheels.out.pitch : P.pitch; rp.lean = P.lean; rp.steer = steerVis; rp.speed = hs; rp.grounded = P.grounded; rp.airTime = P.airTime; rp.toLand = countdown(dt); rp.lip = edge;
       rp.crouch = P.crouch; rp.manual = P.manual; rp.trick = T; rp.impact = P.impact; rp.flipRate = P.airborne && dt > 0 ? wrap(P.pitch - pitchP) / dt * smooth(0.7, 1.2, Math.abs(P.flip)) : 0; pitchP = P.pitch; // inişten önce burnunu düzelten bisiklet takla atmıyor
-      rp.pedaling = pedaling; rp.sprint = pedaling && hs < 7; rp.brake = P.brake; rp.look = clamp(wrap(cam.yaw - P.yaw) * 0.5, -0.8, 0.8); rp.idle = riding && hs < 0.3 && P.grounded;
+      const S = P.slam, Y = P.ahead; rp.slams = S ? S.n : 0; rp.slamV = S && S.air ? S.v : 0; rp.lift = P.lift ? P.lift.t : 9; rp.turn = riding ? P.steer : 0; rp.stairs = riding && P.stair ? P.stair.k : 0; if (riding) rp.gaze = watch(dt, hs);
+      rp.pedaling = pedaling; rp.sprint = pedaling && hs < 7; rp.brake = P.brake; rp.look = clamp(wrap(cam.yaw - P.yaw) * 0.5 + (Y && Y.w > 0 ? clamp(wrap(Y.yaw - P.yaw), -0.7, 0.7) * 0.4 * Y.w : 0), -0.8, 0.8); rp.idle = riding && hs < 0.3 && P.grounded;
       rider.update(rp);
     },
     /** Kask kamerası için baş konumu (dünya) ya da null. */

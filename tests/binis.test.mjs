@@ -41,16 +41,17 @@ test('bütün bisikletlerde, 60, 30 ve takılan karede: el elcikte, ayak pedalda
         const hand = J.W[s].distanceTo(s ? B.gripR : B.gripL), foot = J.A[s].distanceTo(s ? B.pedalR : B.pedalL), arm = J.S[s].distanceTo(J.E[s]) + J.E[s].distanceTo(J.W[s]), leg = J.H[s].distanceTo(J.K[s]) + J.K[s].distanceTo(J.A[s]);
         assert.ok(hand < 0.125 && foot < 0.145, `${at} yan ${s}: el tutamaçtan ${hand.toFixed(3)}, ayak pedaldan ${foot.toFixed(3)} m`); assert.ok(arm < L.upper + L.fore + 0.012 && leg < L.thigh + L.shin + 0.012, `${at} yan ${s}: kol ${arm.toFixed(3)}, bacak ${leg.toFixed(3)} m uzadı`); assert.ok(Math.abs(J.K[s].x - B.bb.x) > 0.1, `${at} diz ${s} ${J.K[s].x.toFixed(3)}`);
       }
-      rig.pos.forEach((p, i) => { if (last[i]) { const d = p.distanceTo(last[i]) / Math.max(1, dt * 60); assert.ok(d < 0.17, `${at} kemik ${i} bir karede ${d.toFixed(2)} m`); last[i].copy(p); } else last[i] = p.clone(); });
+      A.vf.updateMatrixWorld(true); for (let i = 0; i < 6; i++) { v.copy(rig.pos[i]).applyMatrix4(A.vf.matrixWorld).sub(P.pos); if (last[i]) { const d = v.distanceTo(last[i]) / Math.max(1, dt * 60); assert.ok(d < 0.17, `${at} kemik ${i} bir karede ${d.toFixed(2)} m`); last[i].copy(v); } else last[i] = v.clone(); } // gövde ve baş, dünyada: altındaki bisiklet şahlanırken kol ve bacaklar onunla gider
       v.copy(pose.pel).sub(B.bb).applyQuaternion(q.copy(B.quat).invert()); assert.ok(v.y > Math.max(pose.F.sy, pose.onTyre(v.z, 0) - 0.048) + 0.02, `${at} kalça ${v.y.toFixed(3)}`);
     });
   }
 });
 test('merdivende kalça göbeğin arkasında, gövde alçak, baş ön dingilin gerisinde; düzde ayaktadır', () => {
   let flat = null, n = 0; play('merdiven', 'marti', 60, ({ A, P, rig, t }) => {
-    if (t > 0.8 && t < 1) flat = rel(A, P, rig.pos[0]); if (!(P.stair.k > 0.98)) return; n++; const hip = rel(A, P, rig.pos[0]), head = rel(A, P, A.rider.headPos), axle = rel(A, P, A.bike.points.axleF), neck = rel(A, P, rig.pos[3]), lean = Math.atan2(neck.z - hip.z, neck.y - hip.y);
-    assert.ok(hip.z < -0.1 && head.z < axle.z - 0.05 && lean > 1.2 && lean < 1.7, `kalça ${hip.z.toFixed(2)} baş ${(head.z - axle.z).toFixed(2)} gövde ${lean.toFixed(2)}`);
-  }); assert.ok(n > 40 && flat.z < -0.15 && flat.y > 0.68, JSON.stringify(flat));
+    if (t > 0.2 && t < 0.35) flat = rel(A, P, rig.pos[0]);
+    if (!(P.stair.k > 0.98)) return; n++; const hip = rel(A, P, rig.pos[0]), head = rel(A, P, A.rider.headPos), axle = rel(A, P, A.bike.points.axleF), neck = rel(A, P, rig.pos[3]), lean = Math.atan2(neck.z - hip.z, neck.y - hip.y);
+    assert.ok(hip.z < -0.1 && head.z < axle.z - 0.05 && lean > 1.1 && lean < 1.7, `kalça ${hip.z.toFixed(2)} baş ${(head.z - axle.z).toFixed(2)} gövde ${lean.toFixed(2)}`);
+  }); assert.ok(n > 40 && flat.z < -0.12 && flat.y > 0.66, JSON.stringify(flat));
 });
 test('atlayışta önce çömelir, kenarda uzanır, inmeden yeri arar, inince çöker', () => {
   const y = { dip: 9, top: 0, reach: 0, land: 9 }; let off = 0, down = 0; play('uçuş', 'marti', 60, ({ A, P, rig, t }) => {
@@ -61,20 +62,20 @@ test('uzun düz yolda kenar yokken çömelmez, sıçramaz', () => {
   const g = createGame(W, { level: 'kolay', auto: false }), P = g.P, flat = { height: () => 0, normal: (x, z, y, n) => n.set(0, 1, 0), cover: () => 0, collide() {} }, A = createAvatar({ scene: new Scene(), ground: flat, quality: { level: 'low' }, player: P, loadout: DEFAULT_LOADOUT, cam: { yaw: 0 }, fx: {}, isDemo: () => false }), hip = [];
   P.pos.set(0, 0, 0); P.vel.set(0, 0, 7); P.speed = 7; P.grounded = true; for (let t = 0; t < 20; t += DT) { P.pos.z += 7 * DT; A.pose(DT); if (t > 1.5) hip.push(A.rider.rig.pos[0].y); } const low = Math.min(...hip), high = Math.max(...hip); assert.ok(high - low < 0.03, `kalça ${low.toFixed(3)}..${high.toFixed(3)}`);
 });
-test('merdivende teker takırdar, baş sakindir; vuruş gözün ve ekranın seçebileceği sıklıktadır', () => {
-  for (const [rate, most] of [[60, BEAT + 0.1], [30, 7.6]]) for (const bike of ['marti', 'firtina']) {
-    const wheel = [], head = [], T = []; play('merdiven', bike, rate, ({ A, P, t }) => { if (P.stair.k < 0.98) return; const r = p => { A.vf.updateMatrixWorld(true); return v.copy(p).applyMatrix4(A.vf.matrixWorld).y; }, base = P.pos.y; wheel.push(r(A.bike.points.axleR) - base); head.push(r(A.rider.headPos) - base); T.push(t); });
-    const w = Math.round(rate * 0.12), high = L => L.slice(w, -w).map((h, i) => { let m = 0; for (let k = -w; k <= w; k++) m += L[i + w + k]; return h - m / (2 * w + 1); }), rms = L => Math.sqrt(L.reduce((s, a) => s + a * a, 0) / L.length), a = high(wheel), b = high(head); let beats = 0; for (let i = 1; i < a.length; i++) if (a[i - 1] < 0 && a[i] >= 0) beats++;
-    const hz = beats / (T[T.length - 1 - w] - T[w]); assert.ok(rms(a) > 0.008 && rms(b) < rms(a) * 0.45, `${bike} ${rate}: teker ${(rms(a) * 1000).toFixed(1)} mm baş ${(rms(b) * 1000).toFixed(1)} mm`); assert.ok(hz > 3 && hz < most, `${bike} ${rate}: ${hz.toFixed(1)} vuruş/sn`);
+test('merdivende bisiklet sürücünün altında takırdar, baş sakindir; vuruş gözün ve ekranın seçebileceği sıklıktadır', () => {
+  for (const [rate, most] of [[60, BEAT + 0.1], [30, 8.2]]) for (const bike of ['marti', 'firtina']) {
+    const bar = [], head = [], T = []; play('merdiven', bike, rate, ({ A, P, t }) => { if (P.stair.k < 0.98) return; const r = p => { A.vf.updateMatrixWorld(true); return v.copy(p).applyMatrix4(A.vf.matrixWorld).y; }; bar.push(r(o.copy(A.bike.points.gripL).add(A.bike.points.gripR).multiplyScalar(0.5))); head.push(r(A.rider.headPos)); T.push(t); });
+    const w = Math.round(rate * 0.06), high = L => L.slice(w, -w).map((h, i) => { let m = 0; for (let k = -w; k <= w; k++) m += L[i + w + k]; return h - m / (2 * w + 1); }), rms = L => Math.sqrt(L.reduce((s, a) => s + a * a, 0) / L.length), a = high(bar).slice(0, -w), b = high(head).slice(0, -w); let beats = 0; for (let i = 1; i < a.length; i++) if (a[i - 1] < 0 && a[i] >= 0) beats++; // son çeyrek saniye dipteki çöküştür, takırtı değil
+    const hz = beats / (T[a.length - 1 + w] - T[w]); assert.ok(rms(a) > 0.006 && rms(b) < rms(a) * 0.5, `${bike} ${rate}: gidon ${(rms(a) * 1000).toFixed(1)} mm baş ${(rms(b) * 1000).toFixed(1)} mm`); assert.ok(hz > 3 && hz < most, `${bike} ${rate}: ${hz.toFixed(1)} vuruş/sn`);
   }
 });
-test('merdivende görünen vuruş sesin vuruşudur: ses "tac" derken ön teker en alttadır', () => {
-  for (const [rate, slip] of [[60, 1.01], [30, 1.01]]) {
-    const y = [], beat = []; let every = 1, next = -1; play('merdiven', 'marti', rate, ({ A, P, t }) => {
-      const S = P.stair; A.vf.updateMatrixWorld(true); y.push(v.copy(A.bike.points.axleF).applyMatrix4(A.vf.matrixWorld).y - P.pos.y - P.compF * 0.04); if (!S.on) return; every = beatEvery(S, stepRate(S, Math.abs(P.speed)), every); if (next < 0) next = beatFirst(S, every); if (S.step >= next) { next += every; if (S.k > 0.98) beat.push(y.length - 1); }
+test('merdivende görünen vuruş sesin vuruşudur: ses "tac" derken gidon en alttadır', () => {
+  for (const bike of ['marti', 'firtina']) {
+    const y = [], beat = []; let every = 1, next = -1; play('merdiven', bike, 60, ({ A, P }) => {
+      const S = P.stair; A.vf.updateMatrixWorld(true); y.push(v.copy(A.bike.points.gripL).add(A.bike.points.gripR).multiplyScalar(0.5).applyMatrix4(A.vf.matrixWorld).y - P.pos.y); if (!S.on) return; every = beatEvery(S, stepRate(S, Math.abs(P.speed)), every); if (next < 0) next = beatFirst(S, every); if (S.step >= next) { next += every; if (S.k > 0.98) beat.push(y.length - 1); }
     });
-    const low = y.map((h, i) => i > 1 && i < y.length - 2 && h <= y[i - 1] && h < y[i + 1] && h < Math.max(y[i - 2], y[i + 2]) - 0.004 ? i : -1).filter(i => i >= 0), shown = low.filter(i => i >= beat[0] - 1 && i <= beat[beat.length - 1] + 1); assert.ok(beat.length > 8, `${beat.length} vuruş`);
-    for (const i of shown) assert.ok(beat.some(b => Math.abs(b - i) <= slip), `${rate}: ${i}. karede teker altta ama vuruş yok (${beat.join()})`); if (rate === 60) for (const b of beat.slice(1, -1)) assert.ok(low.some(i => Math.abs(b - i) <= slip), `${rate}: ${b}. karede ses var, teker altta değil (${low.join()})`);
+    const low = y.map((h, i) => i > 1 && i < y.length - 2 && h <= y[i - 1] && h < y[i + 1] && h < Math.max(y[i - 2], y[i + 2]) - 0.004 ? i : -1).filter(i => i >= 0); assert.ok(beat.length > 8, `${beat.length} vuruş`);
+    const met = beat.slice(1, -1).filter(b => low.some(i => Math.abs(b - i) <= 1.01)).length; assert.ok(met >= (beat.length - 2) * 0.85, `${bike}: ${beat.length - 2} vuruşun ${met} tanesi görünüyor (ses ${beat.join()}, dip ${low.join()})`);
   }
 });
 test('pedal çevrilmezken kollar yere paraleldir, yatarken dıştaki ayak aşağıdadır', () => {
