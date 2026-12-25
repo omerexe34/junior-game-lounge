@@ -48,6 +48,19 @@ const roads = [[HILL.road.w, thin(trail(HILL.road), 0.5)], ...ROADS.map(r => [r.
 const paths = [...Object.values(PARK).filter(T => T?.point && T.length), OLIVES.patika].map(T => thin(trail(T), 0.6));
 /** Hatların tam yolu: kasabada iniş hatları, dağda patikalar. */
 const routes = { tepedenLimana: TOWN[0].pts, gecitler: TOWN[3].pts, batiHatti: TOWN[1].pts, dag_cam: trail(HILL.cam), dag_sarikiz: trail(HILL.sarikiz), dag_kaz: trail(HILL.kaz), dag_slalom: trail(PARK.kucuk) };
+/** Yükseklik kesiti: hat boyunca eşit aralıkla N yükseklik (çeyrek metre) ve merdivende geçen parçalar. Yerde kalmak için bir önceki yükseklikten aşağı bakılır. */
+const N = 120, onStairs = (x, z) => steps.some(([a, b, w, l, yaw, n]) => { const s = Math.sin(yaw), c = Math.cos(yaw), dx = x - a, dz = z - b; return n && Math.abs(dx * s + dz * c) < l / 2 && Math.abs(dx * c - dz * s) < w / 2; });
+const kesit = {};
+for (const r of world.races) {
+  const p = routes[r.id]; if (!p) throw new Error('hattın yolu yok: ' + r.id); const P0 = r.points[0], P1 = r.points.at(-1), cum = [0], gap = (q, e) => Math.hypot(q.x - e[0], q.z - e[1]);
+  if (gap(P1, p.at(-1)) < 12 && gap(P1, p.at(-1)) > 2) p.push([P1.x, P1.z]); for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); // hat son kapıya kadar
+  const at = s => { let i = 1; while (i < p.length - 1 && cum[i] < s) i++; const t = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t]; };
+  const near = q => { let b = 1e9, bs = 0; for (let s = 0; s <= cum.at(-1); s += 1) { const [x, z] = at(s), d = Math.hypot(x - q.x, z - q.z); if (d < b) { b = d; bs = s; } } return bs; }, a = near(P0), b = near(P1), ys = [], st = []; let y = P0.y ?? ground.terrainY(P0.x, P0.z), next = 0;
+  if (r.points.some(q => { const [x, z] = at(near(q)); return Math.hypot(x - q.x, z - q.z) > 9; })) throw new Error('hat kapılardan geçmiyor: ' + r.id);
+  for (let s = a; s <= b + 0.01; s += 0.5) { const [x, z] = at(s); y = ground.height(x, z, y + 1.4); while (next < N && (s - a) >= next / (N - 1) * (b - a) - 0.26) { ys.push(Math.round(y * 4)); st.push(onStairs(x, z)); next++; } }
+  while (ys.length < N) { ys.push(ys.at(-1)); st.push(false); } const run = []; st.forEach((v, i) => { if (v !== !!(run.length & 1)) run.push(i); }); if (run.length & 1) run.push(N - 1); // çift sayıda: baş, son, baş, son
+  kesit[r.id] = [Math.round(b - a), ys, run];
+}
 for (const k in routes) routes[k] = thin(routes[k], 0.7);
 // ---- Ağaçlar: orman, zeytinlik ve sahil sırtında, yollardan ve patikalardan uzakta seyrek serpme
 const R = rng(48), lines = [...roads.map(r => r[1]), ...paths, ...Object.values(routes)], trees = [], away = (x, z, m) => lines.every(p => p.slice(1).every((b, i) => { const a = p[i], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) > m; }));
@@ -65,6 +78,7 @@ const LEVELS = []; for (let h = 60; h <= 160; h += 10) LEVELS.push(h);
 const data = {
   ev: boxes(houses), bahce: boxes(gardens), duvar: poly(walls.map(w => [[w[0], w[1]], [w[2], w[3]]])), basamak: boxes(steps), yol: roads.map(([w, p]) => [w, poly([p])]), patika: poly(paths), kiyi: poly(curve(0.35, 0.8, 60)),
   egri: LEVELS.map(h => poly(curve(h, 1, 50))), agac: poly([trees.filter(t => !t[2]).map(t => [t[0], t[1]]), trees.filter(t => t[2]).map(t => [t[0], t[1]])]), hat: Object.fromEntries(Object.entries(routes).map(([k, p]) => [k, poly([p])])),
+  kesit: Object.fromEntries(Object.entries(kesit).map(([k, [m, ys, run]]) => [k, [m, pack(ys.map((v, i) => v - (ys[i - 1] ?? 0))), run]])),
 };
 const text = `/** Üretilmiş dosya: node --import ./tools/node-assets.mjs tools/arayuz/pafta.mjs. Kasaba haritasının çizgileri (src/ui/pafta.js çizer). */
 export const SINIR = ${JSON.stringify([B.x0, B.z0, B.x1, B.z1])}, HARF = ${JSON.stringify(A)};
