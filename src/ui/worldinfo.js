@@ -1,4 +1,4 @@
-import { h } from './dom.js';
+import { h, tl } from './dom.js';
 
 /** Dünya verisi + kayıttan okunur görev bilgisi. Harita ve görev listesi aynı kaynağı kullanır. */
 export const MEDAL_NAME = { gold: 'Altın', silver: 'Gümüş', bronze: 'Bronz' };
@@ -14,6 +14,8 @@ export const deliveryMissions = ctx => (ctx.missions?.list || []).filter(m => m.
 export const MEDAL = ['', 'bronze', 'silver', 'gold'];
 /** Madalya: dolu para ya da boş halka. m: 1 bronz, 2 gümüş, 3 altın. */
 export const coin = (m, has) => h('i.para.' + MEDAL[m] + (has ? '.var' : ''), has ? { role: 'img', 'aria-label': MEDAL_NAME[MEDAL[m]] } : { 'aria-hidden': 'true' });
+/** Sıradaki bisiklet tek satırda. n: missions.piggy. */
+export const wish = n => (!n ? '' : n.left > 0 ? `${n.name} için ${tl(n.left)} daha` : n.level ? `${n.name} ${n.level}. seviyede` : `${n.name} için paran yeter`);
 /** Kasaba ve dağ altı bölgedir. */
 export const REGIONS = [['yukari', 'Yukarı Mahalle'], ['cinar', 'Çınaraltı'], ['carsi', 'Çarşı, Liman'], ['dag', 'Sarıkız Dağı'], ['park', 'Bike park'], ['zeytin', 'Zeytinlik']];
 export const region = p => (p.z < -140 ? 'dag' : p.x > 145 ? 'park' : p.x < -150 ? 'zeytin' : p.z < -24 ? 'yukari' : p.z < 62 ? 'cinar' : 'carsi');

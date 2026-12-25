@@ -1,6 +1,7 @@
 import { h, icon, replay, toggler } from './dom.js';
 import { createTitle, createPause, createLoading } from './menus.js';
 import { createSettings } from './settings.js';
+import { createMore } from './diger.js';
 import { createQuick } from './quick.js';
 import { createStops } from './stops.js';
 import { createCard } from './kart.js';
@@ -66,7 +67,7 @@ export function createUI(opts) {
     clearTimeout(noteT); note.replaceChildren(h('div.toast.' + kind, null, h('b', null, text), sub && h('span', null, sub))); noteT = setTimeout(() => note.replaceChildren(), 3200);
   }
   const S = {
-    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx),
+    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx), more: createMore(ctx),
     garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx),
   };
   hudEl.append(touch.el, hud.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
@@ -167,7 +168,7 @@ export function createUI(opts) {
     bind(o) { Object.assign(opts, o); },
     loading: (p, t) => loading.set(p, t),
     /** Bir anlık büyük söz ("Körfeze atladın!"). */
-    shout(t) { big.textContent = t; replay(big, 'in'); ctx.buzz(60); },
+    shout(t) { hud.hush(); big.textContent = t; replay(big, 'in'); ctx.buzz(60); },
     /** Her kare. `s` sözleşmedeki hud nesnesidir. */
     update(s) {
       ctx.hud = s; ctx.touch = forced ?? s?.touch ?? opts.touch ?? coarse.matches; setTouch(ctx.touch);

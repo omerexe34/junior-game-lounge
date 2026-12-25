@@ -2,6 +2,7 @@ import { h, text, cls, tl, num } from './dom.js';
 import { RIDER } from './icons.js';
 import { createPiece } from './parca.js';
 import { lineLength } from './pafta.js';
+import { wish } from './worldinfo.js';
 
 /** Boyalı oyun adı tabelası. */
 export const nameSign = () => h('div.namesign', { role: 'img', 'aria-label': 'Junior Freeride' },
@@ -50,7 +51,7 @@ export function createPause(ctx) {
   const el = h('section.screen.mola', { role: 'dialog', 'aria-label': 'Mola' }, h('div.direk', null, sign(ctx, 'Devam', () => ctx.leave(), { sub: task, yellow: true, focus: true }), sign(ctx, 'Yukarı çık', () => ctx.act('liftList'), { sub: line }), sign(ctx, 'Garaj', () => ctx.act('garage'), { sub: purse })),
     few, map, h('div.ikili', null, ctx.btn('btn', ['Görevler', level], () => ctx.open('missions')), ctx.btn('btn', 'Ayarlar', () => ctx.open('settings'))));
   /** Cepteki para ve sıradaki bisiklet. */
-  const pocket = (money, p) => tl(money) + (!p ? '' : p.left > 0 ? `, ${p.name} için ${tl(p.left)} daha` : p.level ? `, ${p.name} ${p.level}. seviyede` : `, ${p.name} senin olabilir`);
+  const pocket = (money, p) => [tl(money), wish(p)].filter(Boolean).join(', ');
   function draw() {
     const s = ctx.hud, me = s?.player; if (el.hidden || !me) return; const M = ctx.missions, on = M?.active, id = on && lineLength(on.id) ? on.id : M?.nextLine?.()?.id, w = ctx.world || {}, m = ctx.marker;
     piece.draw({ cx: me.x, cz: me.z, s: NEAR, me, on: id, lines: id ? [id] : [], marks: [...(w.shuttleStops || []).map(q => ({ x: q.x, z: q.z, kind: 'durak' })), ...(m ? [{ x: m.x, z: m.z, kind: 'bayrak' }] : [])] }); piece.el.classList.add('cizildi');

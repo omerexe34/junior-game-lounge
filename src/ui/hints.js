@@ -1,22 +1,21 @@
 import { h } from './dom.js';
 
-const INK = '#14202b', LIME = '#fbf7ee';
-/** Alttan uzanan başparmak; ucu (24, 6)'da. */
-const THUMB = `<svg viewBox="0 0 48 60" aria-hidden="true"><path d="M8 62V22a16 17 0 0 1 32 0v40" fill="${LIME}" stroke="${INK}" stroke-width="3"/>`
-  + `<path d="M16 21a8 9 0 0 1 16 0v5c0 3-16 3-16 0z" fill="#e7c9ae" stroke="${INK}" stroke-width="2"/></svg>`;
+/** Ekranın köşesinden uzanan başparmak; ucu (30, 4)'te. */
+const THUMB = `<svg viewBox="0 0 60 150" aria-hidden="true"><path d="M13 152C13 104 8 86 9 64c.4-13 3-22 3-34C12 12 20 4 30 4s18 8 18 26c0 12 3.5 21 3.5 36 0 21-3.5 38-1.5 86z" fill="#e2b28a" stroke="#14202b" stroke-width="2.6"/>`
+  + `<path d="M20.5 27C20.5 14 25 11 30 11s9.5 3 9.5 16c0 7-3 9.5-9.5 9.5s-9.5-2.5-9.5-9.5z" fill="#f8e6d8" stroke="#14202b80" stroke-width="1.6"/><path d="M18 64c6 3 18 3 24 0M21 70c5 2 13 2 18 0" fill="none" stroke="#14202b70" stroke-width="2" stroke-linecap="round"/></svg>`;
 
 /**
  * İlk sürüşün sessiz dersleri. Ne zaman gösterileceğine görevler karar verir (s.lesson: 'steer' | 'hop' | 'trick' | null); burada parmağın
  * yapacağı şey yazısız çizilir ve oyuncu onu ilk kez gerçekten yapınca haber verilir: bus 'lesson' { id, done }.
  */
 export function createHints(ctx) {
-  const el = h('div.ghost', { 'aria-hidden': 'true', hidden: true }, h('u'), h('span', { svg: THUMB })), did = new Set(); let L = null, now = null;
+  const el = h('div.ghost', { 'aria-hidden': 'true', hidden: true }, h('u'), h('span', null, h('i', { svg: THUMB }))), did = new Set(); let L = null, now = null;
   const tell = id => ctx.bus.emit('lesson', { id, done: true }), done = id => { if (!did.has(id)) { did.add(id); tell(id); } };
   ctx.bus.on('jump', e => { if (!e.auto) done('hop'); }); // yardımın kendi zıplaması sayılmaz
 
   function put() {
     if (!L || !now) return; const A = L.arrows, p = now !== 'steer' ? L.sets.ride.find(q => q.id === 'jump') : A ? { x: L.mid, y: A[0].y, r: A[0].r } : L.stick;
-    el.style.cssText = `left:${Math.round(p.x)}px;top:${Math.round(p.y)}px;--r:${p.r}px;--d:${A ? Math.round((A[1].x - A[0].x) / 2) : 30}px`;
+    el.style.cssText = `left:${Math.round(p.x)}px;top:${Math.round(p.y)}px;--r:${p.r}px;--d:${A ? Math.round((A[1].x - A[0].x) / 2) : 30}px;--a:${p.x < L.w / 2 ? 34 : -34}deg`; // parmak kendi köşesinden gelir
   }
   return {
     el,
