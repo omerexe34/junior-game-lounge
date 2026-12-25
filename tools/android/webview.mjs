@@ -153,9 +153,9 @@ const PARTS = {
     // Zıpla basılıyken mola: parmak molada kalkar, dönüşte bisiklet kendiliğinden zıplamaz
     const hops = await a.ev(() => {
       const g = __game, T = g.input.touch, run = n => { for (let i = 0; i < n; i++) g.frame(1 / 60); }; let n = 0; g.bus.on('jump', () => n++); g.missions.abort(); run(60);
-      T.jump = true; run(20); const full = g.P.charge; g.ui.open('pause'); run(3); T.jump = false; g.ui.close(); run(30); return [full > 0.3, n].join();
+      T.jump = true; run(20); const now = n; g.ui.open('pause'); run(3); T.jump = false; g.ui.close(); run(60); return [now, n].join(); // kolay kumandada Zıpla basılınca zıplatır; önemli olan dönüşte bir daha zıplatmaması
     });
-    check(hops === 'true,0', 'molada bırakılan Zıpla boşa gider', hops);
+    check(hops === '1,1', 'molada bırakılan Zıpla boşa gider', hops);
 
     for (const name of ['settings', 'quick', 'shop', 'garage', 'map', 'missions']) {
       await a.ev(n => { __game.ui.open('pause'); __game.ui.open(n); __game.frame(1 / 60); }, name);
@@ -165,7 +165,7 @@ const PARTS = {
       await a.back();
     }
 
-    await a.ev(() => { __game.bus.emit('crash', { pos: __game.P.pos, impact: 9, reason: 'deneme' }); __game.frame(1 / 60); });
+    await a.ev(() => { __game.ph.crash('deneme', 9); __game.frame(1 / 60); });
     check(await a.back() && await a.screen() === 'pause', 'düşmüşken geri: mola');
     await a.ev(() => __game.actions.title()); await a.page.waitForFunction(() => __game.ui.screen === 'title');
     check(await a.back() === false, 'ana ekrana dönünce geri yine küçültür');
