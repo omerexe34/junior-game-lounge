@@ -1,6 +1,17 @@
 /** Ekran kartının ölçülmesi: bir kez yükleme çubuğunun ardında (bench), sonra sürerken bekletmeden (createGpuProbe). Birimler: ms ve milyon piksel (mp). */
 
 /**
+ * Isınma: kod ilk karelerde yorumlayıcıda koşar, tarayıcı onu ancak yüzlerce çağrıdan sonra derler; o kareler iki üç kat uzundur. Başlığın ilk saniyeleri bunu titreyerek ödemesin,
+ * ölçü de soğuk kodu telefonun hızı sanmasın: kareler perdenin ardında arka arkaya koşar, süre düşmez olunca ya da limit dolunca biter.
+ *   step(): oyunu bir kare ilerletir. draw(): bir kare çizer (en küçük boyda). rest(): tarayıcıya nefes, ekran kartının sırası boşalır.
+ */
+export async function warmUp({ step, draw, rest, now = () => performance.now(), limit = 800 }) {
+  const from = now(), BLOCK = 8; let n = 0, best = Infinity, flat = 0;
+  while (now() - from < limit) { const t = now(); for (let i = 0; i < BLOCK; i++) { step(); draw(); } const ms = now() - t; n += BLOCK; await rest(); flat = ms > best * 0.93 ? flat + 1 : 0; best = Math.min(best, ms); if (flat > 2 && n >= 48) break; }
+  return { n, ms: best / BLOCK, took: now() - from };
+}
+
+/**
  * Bu telefon bu sahnenin bir karesini ne kadar sürede çiziyor? İki netlikte ölçülür, doğru geçirilir: F + B * mp. Telefonda 0,3-0,9 sn sürer.
  *   draw(mp): oyunun bir karesini çizer. drain(): ekran kartı bitene dek bekler. step(): oyunu bir kare ilerletir.
  * Kareler arka arkaya gönderilir: kart uykudan uyanır, saatini yükseltir. Hep en hızlı ölçü alınır: araya giren başka bir iş süreyi yalnız uzatır.
