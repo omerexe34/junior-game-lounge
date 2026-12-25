@@ -319,7 +319,12 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 
   color: #fff; font-weight: 700; background: #14202b99; border-radius: 18px; transition: opacity .3s;
 }
 .draghint .ic { width: 20px; height: 20px; }
-.used .draghint { opacity: 0; }
+.used .draghint, .closed .draghint { opacity: 0; }
+.stage.closed { background: #14202bb8; cursor: default; }
+.opening { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; color: #fff; text-align: center; font: 700 19px/1.2 var(--boya); } /* oda kurulurken; panonun kapattığı kenarları shop.js verir */
+.opening[hidden] { display: none; }
+.opening .track { width: 220px; background: #ffffff38; }
+.opening .track i { background: var(--gunes); }
 .shopboard { position: absolute; right: calc(14px + var(--sr)); top: calc(14px + var(--st)); bottom: calc(18px + var(--sb)); width: 440px; height: auto; }
 .shophead {
   flex: none; display: grid; grid-template: "geri ad para" auto "bolum bolum bolum" auto / auto 1fr auto; align-items: center; gap: 0 12px; padding: 8px 12px 0;

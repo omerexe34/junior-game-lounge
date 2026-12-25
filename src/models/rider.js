@@ -4,6 +4,7 @@
  */
 import { BufferAttribute, CanvasTexture, CustomBlending, DetachedBindMode, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, NoColorSpace, NormalBlending, SkinnedMesh, SRGBColorSpace, Texture, Vector3, Vector4 } from 'three';
 import { sat, smooth } from '../core/math.js';
+import { once, onceTexture } from '../core/release.js';
 import { finish } from '../core/slice.js';
 import { byId, DEFAULT_LOADOUT } from '../data/catalog.js';
 import { paintJersey } from './gear/forma.js';
@@ -31,7 +32,7 @@ const jerseyFlap = g => ({ vest: 0.2, chest: 0.2, suit: 0.14 })[g.armor.style] |
 
 const STAND = [0.25, 0.80], _up = new Vector3(), _leg = new Vector3();
 let skinTex = null;
-function skinTexture() { if (skinTex || !hasDOM) return skinTex; const t = skinTex = new Texture(), r = image('ten'); t.colorSpace = SRGBColorSpace; t.flipY = false; t.anisotropy = 4; r.ready.then(b => { if (b) createImageBitmap(b, { imageOrientation: 'flipY' }).then(f => { t.image = f; t.needsUpdate = true; }); }); return t; }
+function skinTexture() { if (skinTex || !hasDOM) return skinTex; const t = skinTex = new Texture(), r = image('ten'); t.colorSpace = SRGBColorSpace; t.flipY = false; t.anisotropy = 4; r.ready.then(b => { if (b) { t.image = b; t.needsUpdate = true; } }); return onceTexture(t); }
 
 /** Kumaş atlası: solda forma, sağda pantolon; renk ve kırışık haritası aynı düzende. */
 class Cloth {
@@ -90,7 +91,7 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
     const glass = list.some(e => Object.values(e.spec).some(s => s.glow)); mats.gear.blending = glass ? CustomBlending : NormalBlending; // saydam cam aynı çizimde karışır
     for (const [n, geo, mat] of [['takim', G, mats.gear], ...(lod ? [] : [['kumas', C, mats.cloth]])]) {
       if (!geo.index.count) continue; const mesh = new SkinnedMesh(geo, mat), main = geo.userData.main, sh = geo.index.count - main; mesh.bindMode = DetachedBindMode; mesh.bind(rig.skeleton, identity); mesh.name = 'surucu-' + n; mesh.boundingSphere = geo.boundingSphere.clone(); mesh.customDepthMaterial = depth[n]; mesh.castShadow = n === 'takim' || !game; mesh.receiveShadow = true; if (glass && n === 'takim') mesh.renderOrder = 65; tris += main / 3; // cam: arkası (kumaş, dünya, gök) önce çizilmiş olsun
-      if (sh > 0) { mesh.onBeforeShadow = (r, q, cam, sc) => geo.setDrawRange(main, sc.userData.uzak ? 0 : sh); mesh.onAfterShadow = () => geo.setDrawRange(0, main); } group.add(mesh); meshes.push(mesh);
+      if (sh > 0) { mesh.onBeforeShadow = (r, q, cam, sc) => geo.setDrawRange(main, sc.userData.uzak ? 0 : sh); mesh.onAfterShadow = () => geo.setDrawRange(0, main); } group.add(mesh); meshes.push(mesh); once(geo);
     }
     if (lights) for (const m of meshes) m.onBeforeRender = ready;
   }

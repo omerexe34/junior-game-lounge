@@ -157,6 +157,8 @@ export function createUI(opts) {
     el: host, open, close, back: backKey,
     /** Showroom sonradan kurulduysa odak ve boşluk bilgisini yeniden yollar. */
     showroomReady() { const t = top(); if (t === 'shop' || t === 'garage') S[t].sync(); },
+    /** Oda kuruluyor: ne kadarı bitti (0..1). */
+    showroomWait(k) { S.shop.wait(k); S.garage.wait(k); },
     bind(o) { Object.assign(opts, o); },
     loading: (p, t) => loading.set(p, t),
     /** Bir anlık büyük söz ("Körfeze atladın!"). */

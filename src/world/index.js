@@ -1,4 +1,5 @@
 import { PerspectiveCamera } from 'three';
+import { onceAll, onceTexture } from '../core/release.js';
 import { Batch } from './batch.js';
 import { createMaterials, phonePath } from './materials.js';
 import { buildTerrain } from './terrain.js';
@@ -23,7 +24,7 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
   await tick(0.6, 'Parkur kazılıyor'); const b = mountain.build(ctx);
   await tick(0.8, 'Boya kuruyor'); const grass = land.contact ? createGrass({ scene, ground, level: quality.level, macro: mats.ground.macro }) : null, contact = land.contact?.(ground.solids, YOL).then(grass.open), still = batch.flush(scene, mats, quality), things = kit.flush(); env.setLamps?.(kit.lamps); const roots = [...scene.children]; // canlılar ve görev nesneleri durağan gölgeye girmez
   /** ready: işçilerde örülen ağlar ve dokular yerinde. İlk çizimden önce beklenir. */
-  const world = { ready: Promise.all([land.ready, contact, b.ready, still.ready, things, mats.ready]).then(() => { closeCrew(); env.setWorld({ ground, roots }); }), env, mats, spawn: a.spawn, places: { ...b.places, ...a.places } };
+  const world = { ready: Promise.all([land.ready, contact, b.ready, still.ready, things, mats.ready]).then(() => { closeCrew(); env.setWorld({ ground, roots }); onceAll(roots); for (const t of [mats.ground.detail, mats.leafcard.map, ...(b.nature.materials || []).map(m => m.map)]) if (t) onceTexture(t); /* bunları bir daha kimse okumaz; lamba, gürültü ve zemin haritaları işlemciden de okunur, kalır */ }), env, mats, spawn: a.spawn, places: { ...b.places, ...a.places } };
   for (const k of LISTS) world[k] = [...(a[k] || []), ...(b[k] || [])];
   const shade = { pos: { x: 0, y: 0, z: 0 } }, kitView = {}; // kit gölge listesini oyuncunun değil, çizilecek güneş haritasının çevresinden toplar
   world.update = (dt, view) => {

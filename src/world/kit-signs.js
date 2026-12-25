@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { onceTexture } from '../core/release.js';
 import { worldWrap } from './kit-mesh.js';
 /**
  * Bütün yazılı tabelalar tek doku atlasında, tek ağda toplanır (bir çizim çağrısı).
@@ -25,7 +26,7 @@ export function createSigns() {
       if (typeof document !== 'undefined') {
         const cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d'); g.fillStyle = '#1747a6'; g.fillRect(0, 0, size, size);
         for (const c of cells) { g.save(); g.beginPath(); g.rect(c.x, c.y, c.pw, c.ph); g.clip(); if (DECAL.has(c.style)) g.clearRect(c.x, c.y, c.pw, c.ph); g.translate(c.x, c.y); g.scale(c.pw / PX[c.style][0], c.ph / PX[c.style][1]); DRAW[c.style](g, PX[c.style][0], PX[c.style][1], c); g.restore(); }
-        map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+        map = onceTexture(new THREE.CanvasTexture(cv)); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
       }
       const pos = [], nor = [], uv = [], idx = [];
       for (const s of items) {

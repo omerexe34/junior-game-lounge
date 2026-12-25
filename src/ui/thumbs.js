@@ -19,6 +19,8 @@ const none = slot => `<svg viewBox="0 0 96 72" aria-hidden="true" focusable="fal
 export const hasPicture = id => !!AT[id];
 /** Bütün dizgileri önceden aç: bölüm değişince kartlar boş görünmesin. */
 export const warmThumbs = () => { for (const g in DIZGI) sheet(g); };
+/** Açılmış dizgiler 13 MB tutar: dükkândan çıkınca bırakılır. */
+export function freeThumbs() { for (const g in SHEET) { SHEET[g].then(b => b?.close()); delete SHEET[g]; } }
 /** Ürünün kart resmi (span.thumb). Resim dizgisi ilk istendiğinde açılır, gelince yerine çizilir. */
 export function thumb(id) {
   const at = AT[id]; if (!at) return h('span.thumb', { svg: none(byId[id].slot) });
