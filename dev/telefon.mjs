@@ -6,6 +6,7 @@
  * geç kalırsa geri çağrı kaçırılmaz, geç gelir ve kendi tazelemesinin zamanını taşır.
  */
 import { rng } from '../src/core/math.js';
+import { createLoop, createPacer } from '../src/core/tempo.js';
 
 /**
  * Ekran kartı: gündüz, orta yerde, en yüksek saatte bir karenin süresi = F + B * milyon piksel (ms), 4x kenar yumuşatmayla, telefon için sadeleştirilmiş gölgelendiricilerle.
@@ -121,4 +122,20 @@ export function look(phone, { from = 0, to = Infinity } = {}) {
   }
   let uneven = 0; for (const [, w] of bySec) if (w[1] >= 2) uneven++; const n = Math.max(1, iv.length), last = pres[pres.length - 1];
   return { n: iv.length, late: late / n, over: over / n, uneven, seconds: bySec.size, mp: mp / n, jump, rates, fps: last ? Math.round(1000 / last.every) : 0, Pp };
+}
+
+/**
+ * Bugünkü tempoyu ve döngüyü (src/core/tempo.js) sanal telefonda sürer. late: devir yolu (stage.js). boot: ölçü (yoksa kartın kendi değerleri, işaret payı eklenmiş).
+ * scene(s): o saniyede oynatılan { name: 'ride' | 'room' | 'still', load }. cut: { at, ms } telefonun arka planda kaldığı aralıklar.
+ */
+export function drive(o, seconds, { late = true, cap = 1.2, floor = 0.3, mode = 'auto', memo = null, boot = null, scene = null, settleAt = 0, events = {} } = {}) {
+  const phone = createPhone(o), P = 1000 / (o.raf || o.hz || 60), k = o.old ? phone.spec.eski : 1, c = phone.spec.cpu; let mp = 0.5, held = null, sim = 0, pic = null, hold = null, load = 1, settled = !settleAt; const steps = [];
+  const probe = { sample(cb) { if (hold) return; const p = hold = pic, t0 = phone.now(); let lo = 0; const go = () => { const ms = phone.now() - t0; if (phone.done(p) || ms > 150) { hold = null; cb(ms, lo); } else { lo = ms; phone.after(2, go); } }; phone.after(2, go); } };
+  const pacer = createPacer({ now: phone.now, hz: 1000 / P, late, mode, memo, cap: () => cap, floor: () => floor, apply: v => { mp = v; }, detail: d => { phone.detail = d; }, probe });
+  { let t = 0; pacer.calibrate(f => f(t += P)); } pacer.boot(boot || { F: phone.spec.F * k + 1.5, B: phone.spec.B * k, cpu: { oyun: c * 0.4, cizim: c * 0.4, sayfa: c * 0.2 } });
+  const stage = { show() { if (held) { phone.show(held); held = null; } } };
+  const loop = createLoop({ pacer, stage, now: phone.now, post: phone.post,
+    update(dt) { sim += dt; steps.push(dt); const s = phone.now() / 1000; if (!settled && s > settleAt) { settled = true; pacer.settle(); } if (scene) { const q = scene(s); load = q.load ?? 1; pacer.scene(q.name); } for (const at in events) if (s > +at) { events[at](pacer, phone); delete events[at]; } phone.work('oyun', load); },
+    draw() { pic = phone.draw(mp, { direct: !late, sim, scene: load, every: pacer.every }); if (late) held = pic; return true; } });
+  phone.run(seconds, loop); return { phone, pacer, steps, sim };
 }

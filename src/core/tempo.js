@@ -1,98 +1,138 @@
-import { createRefreshMeter } from './quality.js';
+import { createRefreshMeter, measureRefresh } from './refresh.js';
 /**
- * Kare temposu. Karar BİR KEZ, yükleme çubuğunun ardında verilir: bu telefon bu sahneyi ne kadar sürede çiziyor (measure), ekran kaç kez tazeleniyor;
- * buna göre kare hızı ve netlik (plan). Sürerken yalnız netlik, gözle seçilmeyen basamaklarla oynar; kare hızı hiç artmaz, gerçekten gerekirse bir kez iner.
- * Birimler: süre ms, netlik milyon piksel (mp). Ekran kartının bir karesi F + B * mp sürer; K o anki kat sayıdır (yer, sıcaklık, gece).
+ * Kare temposu. Karar BİR KEZ, yükleme çubuğunun ardında verilir: bu telefon bu sahneyi ne kadar sürede çiziyor (bench.js), ekran kaç kez tazeleniyor;
+ * buna göre kare hızı ve netlik (plan). Sürerken yalnız netlik, gözle seçilmeyen basamaklarla oynar; kare hızı sürerken hiç artmaz, gerçekten gerekirse bir kez iner.
+ * Birimler: süre ms, netlik milyon piksel (mp). Ekran kartının bir karesi k * (F + B * mp) sürer; k o anki kat sayıdır (yer, sıcaklık, gece).
+ * P: ekranın tazeleme aralığı. step: bir resmin kaç tazeleme ekranda kalacağı. late: resim hazır olunca değil, sırası gelince gösterilir (stage.js, devir yolu).
  */
 export const UPDATE = 1, DRAW = 2;
 /** Oyunun ilerletildiği an: çizimin hemen önünde (en az gecikme) · bir tazeleme önce (ekran kartına yer açar) · önceki çizimin hemen ardında (işlemci ancak böyle yetişiyor). */
 const WITH = 0, BEFORE = 1, AFTER = 2;
-const STALL = 250, MAX_DT = 0.05, HOT = 1.54, NIGHT = 1.4; // HOT: ısınan telefon hızının üçte birini yitirir
+const STALL = 250, MAX_DT = 0.05, PART = 0.62; // PART: ilk dakikada sürenin bu kadarı doldurulur, kalanı ısınmaya ve ağır yerlere kalır
+const HOT = 1.54, NIGHT = 1.4; // ısınan telefon hızının üçte birini yitirir; gece ışıkları kareyi ağırlaştırır
+const SAFE = { F: 1.5, B: 16 }; // ölçü tutmadıysa varsayılan ekran kartı: 60 karede yarım milyon piksel
 
-/** Ekranın kaç tazelemesinde bir çizileceği, hızlıdan yavaşa; hepsi eşit aralıklıdır. mode: 'auto' | '30' | '60' | 'max'. */
+/** Ekranın kaç tazelemesinde bir çizileceği, hızlıdan yavaşa; hepsi eşit aralıklıdır (90 Hz'de 60 kare eşit bölünmez). mode: 'auto' | '30' | '60' | 'max'. */
 export function stepsFor(hz, mode = 'auto') {
   if (mode === 'max') return [1]; if (mode === '60' || mode === '30') return [Math.max(1, Math.round(hz / +mode))];
-  const out = []; for (let s = Math.max(1, Math.floor(hz / 60 + 0.3)); hz / s >= 19; s++) if (!out.length || s / out[out.length - 1] >= 1.2) out.push(s); return out;
+  const out = []; for (let s = Math.max(1, Math.floor(hz / 60 + 0.3)); hz / s >= 19 || !out.length; s++) if (!out.length || s / out[out.length - 1] >= 1.2) out.push(s); return out;
 }
-/** Kare step tazeleme sürüyorsa oyun ne zaman ilerletilsin? was: şu anki yer (iki yer arasında gidip gelinmesin). */
+/** Oyun ne zaman ilerletilsin? c: işlemcinin süreleri { oyun, cizim, sayfa }. was: şu anki yer (iki yer arasında gidip gelinmesin). */
 export function place(step, P, c, was = WITH) {
-  if (step === 1) return WITH; const e = was === WITH ? 1.1 : 1; if (c.oyun + c.cizim < 0.3 * step * P * e) return WITH; return c.oyun + c.sayfa < 0.8 * P * (was === AFTER ? 0.9 : 1) ? BEFORE : AFTER;
+  if (step === 1 || c.oyun + c.cizim < 0.3 * step * P * (was === WITH ? 1.1 : 1)) return WITH;
+  return c.oyun + c.sayfa < 0.8 * P * (was === AFTER ? 0.9 : 1) ? BEFORE : AFTER;
 }
 /**
  * Ekran kartının bir kare için en çok ne kadar süresi var (çizimin sonundan bitişine)? lead: tazelemeden çizimin sonuna geçen süre, all: işlemcinin bütün işi.
- * tol: resim devir anında bitmemiş olabilir, birleştirici ona ancak birkaç ms sonra gelir; yavaş işlemcide daha da geç.
+ * Tek tazelemelik karede işlemci ile ekran kartı koşut çalışır, sıra kendini toplar. Devir yolunda resim step tazeleme bekler; o anda bitmemişse birleştirici ona ancak birkaç ms sonra gelir (tol).
+ * Doğrudan yolda resim bitince ekrana gider: süre son tazelemenin ortasına kadardır, böylece hep aynı tazelemede görünür.
  */
-export function room({ step, P, late, fine }, lead, all) {
-  const tol = 1.5 + 0.12 * all; if (step === 1 && !fine) return Math.min(1.1 * P, 1.9 * P - lead); // işlemci ile ekran kartı koşut çalışır, sıra kendini toplar
-  return (step > 1 && late ? step * P : P) + tol - lead; // devir yoksa resim bir sonraki tazelemede ekrana gider: süre step'ten bağımsız, tek tazelemedir
-}
-/** Kare hızı ve netlik: en hızlıdan başlar, serinken de sıcak gecede de sığan ilk hız seçilir. */
-export function plan({ F, B, cpu, P, steps, late, fine, cap, floor, k = 1 }) {
-  const all = cpu.oyun + cpu.cizim + cpu.sayfa, scaled = h => ({ oyun: cpu.oyun * h, cizim: cpu.cizim * h, sayfa: cpu.sayfa * h });
+export function room(step, P, late, lead, all) { return step === 1 ? Math.min(1.1 * P, 1.9 * P - lead) : (late ? step * P + 1.5 + 0.12 * all : (step - 0.35) * P) - lead; }
+
+/** Kare hızı ve netlik: en hızlıdan başlar, serinken de sıcak gecede de sığan ilk hız seçilir. cpu: { oyun, cizim, sayfa }, k: ekran kartının kat sayısı. */
+export function plan({ F, B, cpu, P, steps, late = false, cap = 1.2, floor = 0.3, k = 1 }) {
+  const all = cpu.oyun + cpu.cizim + cpu.sayfa;
   for (let i = 0; ; i++) {
-    const step = steps[i], E = step * P, at = { step, P, late, fine: fine && step === 1 };
-    const fill = (part, h) => { const c = scaled(h), lead = c.cizim + 0.5 + (place(step, P, c) === WITH ? c.oyun + (at.fine ? c.sayfa : 0) : 0); return (part * room(at, lead, all * h) / (k * h) - F) / B; };
-    const mp = fill(0.62, 1), fast = E < 21, last = E > 30; // last: bundan yavaşı ancak şimdi bile sığmıyorsa
-    if (i === steps.length - 1 || (last ? all < 0.85 * E && fill(0.85, 1) >= floor : all < 0.58 * E && mp >= Math.min(cap, fast ? 0.55 : 0.4) && fill(0.92, HOT) / NIGHT >= floor)) return { step, mp: Math.min(cap, Math.max(floor, mp)), i };
+    const step = steps[i], E = step * P, fill = (part, h) => {
+      const c = { oyun: cpu.oyun * h, cizim: cpu.cizim * h, sayfa: cpu.sayfa * h }, lead = c.cizim + 0.5 + (place(step, P, c) === WITH ? c.oyun : 0); return (part * room(step, P, late, lead, all * h) / (k * h) - F) / B;
+    };
+    const mp = fill(PART, 1), slow = E > 30; // bundan yavaşı (20 kare) ancak bu hız ŞİMDİ bile sığmıyorsa
+    if (i === steps.length - 1 || (slow ? all < 0.9 * E && fill(0.9, 1) >= floor : all < 0.58 * E && mp >= Math.min(cap, E < 21 ? 0.55 : 0.4) && fill(0.92, HOT) / NIGHT >= floor)) return { step, mp: Math.min(cap, Math.max(floor, mp)) };
   }
 }
 
-export function createPacer({
-  now = () => performance.now(), cap = () => 1.2, floor = () => 0.3, late = false, fine = false, mode = 'auto', memo = null, apply = () => {}, detail = () => {}, probe = null,
-} = {}) {
-  const meter = createRefreshMeter(), cpu = { oyun: 4, cizim: 4, sayfa: 2 };
-  let P = meter.period, step = 1, when = WITH, mp = 0.5, F = 1, B = 8, top = 1.2, low = 0.3, det = 2;
-  let last = 0, lastCb = 0, drift = 0, hush = 600, updated = false, m = 0, count = 0, downAt = 0, upAt = 0, lead = 4, safe = 9;
-  let frames = 0, missed = 0, win = 0, why = '', drops = 0, moves = 0, stuck = 0, ride = 0;
-  const all = () => cpu.oyun + cpu.cizim + cpu.sayfa, cost = x => F + B * x, limit = () => Math.max(2, room({ step, P, late, fine: fine && step === 1 }, lead, all()));
-  const set = (x, reason) => { x = Math.min(top, Math.max(low, x)); if (Math.abs(x / mp - 1) < 0.004) return false; m *= cost(x) / cost(mp); mp = x; moves++; why = reason; apply(mp); return true; };
+/**
+ * cap() / floor(): çizilebilecek en çok ve en az milyon piksel. apply(mp, top): netlik değişti; top bu sahnede ayrılacak en büyük boy. detail(k): ayrıntı 2 tam, 1 az, 0 en az.
+ * probe: ekran kartının ölçeri (bench.js). memo: önceki oturumdan { k, E, wait } (bkz. S.memo). hz: ekranın tahmini hızı.
+ */
+export function createPacer({ now = () => performance.now(), cap = () => 1.2, floor = () => 0.3, late = false, mode = 'auto', memo = null, apply = () => {}, detail = () => {}, probe = null, hz = 60 } = {}) {
+  const meter = createRefreshMeter(1000 / hz), cpu = { oyun: 4, cizim: 4, sayfa: 2 }, places = {}, tally = { time: 0, weak: 0, strong: 0 }, hzStep = new Map();
+  let P = meter.period, step = 1, when = WITH, F = SAFE.F, B = SAFE.B, low = 0.3, det = 2; // ekran, hız, güç
+  let mp = 0.5, top = 1.2, m = 0, safe = 9, on = 'ride', fixed = false; // m: ekran kartının bir karesi (ms), yumuşatılmış. safe: en son bundan netinde ağır geldi
+  let last = 0, lastCb = 0, drift = 0, hush = 600, updated = false, lead = 4, count = 0, seen = 0, downAt = 0, upAt = 0;
+  let frames = 0, missed = 0, win = 0, stuck = 0, ride = 0, floorE = 0, failE = 0, kSum = 0, kN = 0, why = '', drops = 0, moves = 0;
+  const all = () => cpu.oyun + cpu.cizim + cpu.sayfa, cost = x => F + B * x, limit = () => Math.max(2, room(step, P, late, lead, all())), steps = () => stepsFor(1000 / P, mode);
+  const best = (list, k) => plan({ F, B, cpu, P, steps: list, late, cap: cap(), floor: low, k }), slower = (list, E) => { const l = list.filter(s => s * P > E * 0.9); return l.length ? l : list.slice(-1); };
+  const set = (x, reason) => { x = Math.min(top, Math.max(low, x)); if (Math.abs(x / mp - 1) < 0.004) return; m *= cost(x) / cost(mp); mp = x; moves++; why = reason; apply(mp, top); };
   const S = {
-    dt: 0, raw: 0, fps: 60, get step() { return step; }, get mp() { return mp; }, get every() { return step * P; }, get queued() { return step > 1 || fine; }, /** Çizimden hemen sonra bir sonraki kare ilerletilsin mi? */ get ahead() { return step > 1 && when === AFTER && !updated; },
-    get state() { return { hz: Math.round(1000 / P), target: Math.round(1000 / (step * P)), step, when, mp, F, B, gpu: m, cpu: { ...cpu }, load: m / limit(), k: m / cost(mp), detail: det, why, drops, moves }; },
+    dt: 0, /** Çizilen iki kare arasındaki gerçek süre (sn). */ raw: 0, fps: 60, tally, get step() { return step; }, get mp() { return mp; }, get top() { return top; }, get every() { return step * P; }, get target() { return 1000 / (step * P); }, get detail() { return det; },
+    /** Bu karenin resmi sonra mı gösterilecek? */ get queued() { return late && step > 1; }, /** Çizimden hemen sonra bir sonraki kare ilerletilsin mi? */ get ahead() { return step > 1 && when === AFTER && !updated; },
+    get state() { return { hz: Math.round(1000 / P), target: Math.round(1000 / (step * P)), step, late, when, mp, top, sharp: Math.sqrt(Math.min(1, mp / cap())), F, B, k: m / cost(mp), gpu: m, cpu: all(), parts: { ...cpu }, load: m / limit(), detail: det, why, drops, moves }; },
+    /** Saklanacaklar. k: gerçek sürüş ölçülenin kaç katı sürdü. E: yetişilemeyen kare süresi (0: yok), wait: kaç açılış daha denenmeyecek. */
+    get memo() { const w = memo?.wait || 0; return { k: kN > 60 ? Math.min(1.5, Math.max(0.8, kSum / kN)) : memo?.k || 1, E: failE || (w > 1 && memo.E) || 0, wait: failE ? Math.min(24, 3 * Math.max(1, memo?.tries || 0)) : Math.max(0, w - 1), tries: failE ? Math.min(8, (memo?.tries || 0) + 1) : memo?.tries || 0 }; },
+
+    /** İlk karar. b: { F, B, cpu } (bench.js). Ölçü saçmaysa güvenli varsayılan. */
     boot(b) {
-      F = b.F; B = b.B; Object.assign(cpu, b.cpu); low = floor(); const q = plan({ F, B, cpu, P, steps: stepsFor(1000 / P, mode), late, fine, cap: cap(), floor: low, k: memo?.k || 1 });
-      step = q.step; when = place(step, P, cpu); top = Math.min(cap(), q.mp * 1.25); mp = q.mp; m = cost(mp); lead = cpu.cizim + 0.5 + (when === WITH ? cpu.oyun : 0); why = 'ilk'; apply(mp); return q;
+      const ok = b && b.B > 0.02 && b.B < 200 && b.F >= 0 && b.F < 100; F = ok ? b.F : SAFE.F; B = ok ? b.B : SAFE.B; if (b?.cpu) for (const p in cpu) if (b.cpu[p] >= 0) cpu[p] = b.cpu[p];
+      low = floor(); const k = memo?.k || 1; let q = best(steps(), k); if (memo?.wait > 0 && memo.E * 0.9 > q.step * P && mode === 'auto') q = best(slower(steps(), memo.E * 1.2), k); start(q, k, 'ilk'); mp = q.mp; m = k * cost(mp); drops = moves = 0; apply(mp, top); return q;
     },
-    tick(t) {
-      const cb = t - lastCb; if (lastCb && cb < STALL) meter.push(cb); lastCb = t; if (Math.abs(meter.period / P - 1) > 0.02) P = meter.period;
-      const since = t - last; if (!last || since > STALL || since < 0) { last = t; drift = 0; S.raw = step * P / 1000; if (updated) { updated = false; return DRAW; } S.dt = Math.min(MAX_DT, S.raw); return UPDATE | DRAW; }
-      if (since < (step - 0.4) * P) { if (when !== BEFORE || updated || since < (step - 1.4) * P) return 0; return S.next(); }
-      last = t; const n = Math.max(1, Math.round(since / P)), had = updated; updated = false; S.raw = since / 1000; ride += since; if (hush > 0) hush -= since; else { frames++; win += since; if (n > step) missed++; if (win > 1000) review(); }
-      if (had) { drift += since - step * P; return DRAW; } drift += since - n * P; S.dt = pay(n * P); return UPDATE | DRAW;
+    /** Araçlar ve resimler için: ölçü ve uyarlama yok, netlik hep x. */ fix(x) { fixed = true; low = 0.01; top = mp = x; apply(mp, top); },
+    /** Ekranın her tazelemesi. t: rAF zamanı. waiting: önceki kare daha çizilmedi. Döner: şimdi yapılacaklar (UPDATE | DRAW) ya da 0. */
+    tick(t, waiting = false) {
+      const cb = t - lastCb; if (lastCb && cb < STALL) { meter.push(cb); if (Math.abs(meter.period / P - 1) > 0.02) retime(); } lastCb = t; if (waiting) return 0;
+      const since = t - last; if (!last || since > STALL || since < 0) { last = t; drift = 0; S.raw = step * P / 1000; if (updated) { updated = false; return DRAW; } S.dt = Math.min(MAX_DT, S.raw); return UPDATE | DRAW; } // uzun duraklama: tek olağan adım
+      if (since < (step - 0.4) * P) return when === BEFORE && step > 1 && !updated && since > (step - 1.4) * P ? S.next() : 0;
+      last = t; const n = Math.max(1, Math.round(since / P)), had = updated; updated = false; S.raw = since / 1000; ride += since;
+      if (hush > 0) hush -= since; else if (on === 'ride') { frames++; win += since; if (n > step) missed++; if (win > 1000) review(); }
+      drift += since - (had ? step : n) * P; if (had) return DRAW; S.dt = pay(n * P); return UPDATE | DRAW;
     },
-    /** Bir sonraki kare için ilerletme payı alınır: o kare tam vaktinde çizilecek sayılır, sapma sonradan azar azar ödenir. */
-    next() { updated = true; S.dt = pay(step * P); return UPDATE; },
-    spent(part, ms) { if (hush > 0) return; cpu[part] += (ms - cpu[part]) * 0.04; },
+    /** Bir sonraki kare önceden ilerletilir: tam vaktinde çizilecek sayılır, sapma sonradan azar azar ödenir. */ next() { updated = true; S.dt = pay(step * P); return UPDATE; },
+    /** İşlemcinin bir işi: 'oyun' | 'cizim' | 'sayfa' (ms). Tek tük uzun iş (çöp toplama) ortalamayı bozmasın diye kırpılır. */
+    spent(part, ms) { if (on === 'ride' && hush <= 0) cpu[part] += (Math.min(ms, 3 * cpu[part] + 3) - cpu[part]) * 0.04; },
+    /** Resim çizildi. tick: karenin rAF zamanı. */
     drawn(tick) {
-      if (!probe || hush > 0) return; lead += (now() - tick - lead) * 0.05; if (++count % (step === 1 ? 4 : 2)) return;
-      probe.sample((hi, lo) => { if (hush > 0 || !(hi < 400)) return; m += (Math.min(Math.max(m, lo), hi) - m) * 0.3; steer(); });
+      if (hush > 0 || on === 'still') return; lead += (Math.min(now() - tick, 3 * P) - lead) * 0.05; if (!probe || ++count % (step === 1 ? 4 : 2)) return; const at = on;
+      probe.sample((hi, lo) => { if (hush > 0 || on !== at || !(hi >= 0)) return; seen++; m += (Math.min(Math.max(m, lo), hi) - m) * 0.3; if (at === 'ride') { kSum = kSum * 0.9995 + m / cost(mp); kN = kN * 0.9995 + 1; } steer(); }); // ölçü bir aralıktır (son "bitmedi", ilk "bitti"): içindeyken bir şey öğrenilmez
     },
-    excuse(sec = 0.5) { hush = Math.max(hush, sec * 1000); },
-    calibrate(raf, count = 12) { return new Promise(done => { let k = 0, was = 0; raf(function f(t) { if (was) meter.push(t - was); was = t; if (++k > count) { P = meter.period; done(1000 / P); } else raf(f); }); }); },
+    /** Beklenen takılma (ışınlanma, giyinme, ekran açma): bu süre (sn) ölçüye katılmaz. */ excuse(sec = 0.5) { hush = Math.max(hush, sec * 1000); },
+    /** Çizilen yer: 'ride' sürüş ve başlık, 'room' dükkân (kendi netliğiyle), 'still' menü ve perde (ondan bir şey öğrenilmez). */
+    scene(name) {
+      if (name === on) return; const was = on === 'room', is = name === 'room'; on = name; if (was === is) return; places[was ? 'room' : 'ride'] = { mp, top, m, safe }; hush = Math.max(hush, 200);
+      const q = places[is ? 'room' : 'ride'] || { mp: Math.min(cap(), mp * 1.3), top: fixed ? top : cap(), m: 0, safe: 9 }; ({ mp, top, m, safe } = q); if (!m) m = cost(mp) * 0.8; apply(mp, top);
+    },
+    /** "Oyna"ya basıldı: karar, başlıkta gerçek döngüyle ölçülenlerle bir kez gözden geçirilir. Yavaşa ancak kanıtla geçilir; bu oturumda yetişilemeyen hıza dönülmez. */
+    settle() {
+      if (fixed || seen < 30 || on === 'room') return false; const k = m / cost(mp), miss = missed / Math.max(1, frames), hard = stuck > 2000 || all() > 0.9 * step * P || miss > 0.2, L = steps(), q = best(floorE ? slower(L, floorE) : L, k); ride = stuck = seen = 0;
+      if (q.step === step || (q.step > step && !hard)) return false; const down = q.step < step; start(q, k, down ? 'başlıkta hızlı çıktı' : 'başlıkta yavaş çıktı'); if (down) set(q.mp, why); else apply(mp, top); return true;
+    },
+    setMode(v) { if (v === mode) return; mode = v; floorE = 0; if (!fixed) S.reset(); }, /** Kalite ya da kare hızı ayarı değişti. */ reset() { if (fixed) return; low = floor(); const k = m / cost(mp) || 1, q = best(steps(), k); start(q, k, 'ayar'); mp = q.mp; m = k * cost(mp); apply(mp, top); S.excuse(1); },
+    /** Yalnız ekranın boyu değişti (dönüş, bölünmüş ekran). */ refit() { if (fixed) return S.fix(cap()); low = floor(); top = Math.min(cap(), Math.max(top, low)); mp = Math.min(top, Math.max(low, mp)); apply(mp, top); S.excuse(1); },
+    /** Ekranın hızını ölçer; ilk karardan (boot) hemen önce. */ async calibrate(raf) { const hz = await measureRefresh({ meter, raf }); P = meter.period; return hz; },
   };
+  function start(q, k, reason) { step = q.step; when = place(step, P, cpu); lead = cpu.cizim + 0.5 + (when === WITH ? cpu.oyun : 0); top = Math.min(cap(), q.mp * 1.25); why = reason; hush = Math.max(hush, 200); hzStep.set(Math.round(1000 / P), step); }
+  /** Oyuna tam tazeleme katı verilir (küçük oynamalar hareketi titretmesin); aradaki fark azar azar ödenir, saat doğru kalır. */
   function pay(whole) { const lim = 0.04 * P + Math.max(0, Math.abs(drift) - 2 * P), p = Math.max(-lim, Math.min(lim, drift * 0.2)); drift -= p; return Math.min(MAX_DT, (whole + p) / 1000); }
+  /** Ekranın hızı bulundu ya da değişti (pil koruma, 60 ile 90 arasında gidip gelen ekran): o ekranda bir kez seçilen hıza dönülür, ilk kez görülende yeniden seçilir. */
+  function retime() { P = meter.period; const hz = Math.round(1000 / P), L = steps(); let s = hzStep.get(hz); if (!L.includes(s)) s = best(floorE ? slower(L, floorE) : L, Math.max(0.8, m / cost(mp)) || 1).step; hzStep.set(hz, s); step = s; when = place(step, P, cpu); frames = missed = win = 0; hush = Math.max(hush, 300); }
+  /** Netlik: ağır gelince hemen iner, yer açılınca ağır ağır çıkar. En son ağır gelen netliğe yaklaşınca daha da sabırlıdır. */
   function steer() {
-    const load = m / limit(), t = now();
-    if (load > 1 && t - downAt > 130) { if (t - downAt > 3000) safe = mp; downAt = upAt = t; set(Math.max(mp * 0.945, (0.95 * limit() * cost(mp) / m - F) / B), 'yük'); safe = Math.min(safe, mp); }
-    else if (load < 0.95 && t - upAt > (mp < safe * 0.98 || load < 0.7 ? 700 : 3500)) { upAt = t; set(mp * 1.03, 'yer var'); }
+    if (fixed) return; const load = m / limit(), t = now();
+    if (load > 1 && t - downAt > 130) { if (t - downAt > 3000) safe = mp; downAt = upAt = t; set(Math.max(mp * 0.945, (0.95 * limit() * cost(mp) / m - F) / B), 'ağır yer'); safe = Math.min(safe, mp); }
+    else if (load < 0.95 && t - upAt > (mp < safe * 0.98 || load < 0.7 ? 700 : 3500)) { upAt = t; set(mp * 1.03, 'yer açıldı'); }
   }
-  /** Saniyede bir: işlemci yetişiyor mu, en bulanık resimde bile ekran kartı geç mi kalıyor? */
+  /** Saniyede bir: işlemci yetişiyor mu, en bulanık resimde bile ekran kartı geç mi kalıyor? Yetişmiyorsa önce ayrıntı azalır, uzun sürerse kare hızı bir basamak iner. */
   function review() {
-    const E = step * P, miss = missed / frames, busy = all() / E, tight = busy > 0.93 || (mp <= low * 1.02 && m > 1.03 * limit()) || miss > 0.25; when = place(step, P, cpu, when);
-    stuck = tight ? stuck + win : Math.max(0, stuck - 2 * win); S.fps = 1000 * frames / win; frames = missed = win = 0;
-    if (tight && det && busy > 0.8 && stuck > 1500) { det--; detail(det); stuck = 500; return; }
-    if (stuck < (ride < 60000 ? 15000 : 8000)) return; const L = stepsFor(1000 / P, mode), i = L.indexOf(step); if (i < 0 || i >= L.length - 1) return;
-    const E2 = L[i + 1] / step; step = L[i + 1]; drops++; stuck = 0; hush = 200; when = place(step, P, cpu); why = busy > 0.93 ? 'işlemci yetişmiyor' : 'ekran kartı yetişmiyor'; void E2;
+    const E = step * P, miss = missed / frames, busy = all() / E, over = mp <= low * 1.02 && m > 1.03 * limit(), tight = busy > 0.93 || over || miss > 0.25, s = win / 1000; when = place(step, P, cpu, when); S.fps = frames / s; frames = missed = win = 0; if (fixed) return;
+    tally.time += s; if (E > 24 && mp < 0.45 || E > 40) tally.weak += s; else if (E < 21 && mp > 0.97 * cap() && m < 0.55 * limit() && busy < 0.4) tally.strong += s;
+    stuck = tight ? stuck + s * 1000 : Math.max(0, stuck - 2000 * s); if (busy > 0.8 && det && stuck > 1500) { det--; detail(det); stuck = 500; return; }
+    if (stuck < (ride < 60000 ? 15000 : 8000)) return; const L = steps(), next = L[L.indexOf(step) + 1]; if (!next) return;
+    const real = busy > 0.93 || over; if (real) { floorE = next * P; failE = Math.max(failE, step * P); } const k = Math.max(1, m / cost(mp)), q = best([next], k); drops++; stuck = 0; start(q, k, busy > 0.93 ? 'işlemci yetişmiyor' : over ? 'ekran kartı yetişmiyor' : 'telefon kareleri seyreltti'); top = Math.max(mp, top); apply(mp, top);
   }
   return S;
 }
 
-/** Oyunun döngüsü: geri çağrıda ne yapılacağına tempo karar verir. stage.show(): hazır resmi ekrana verir (devir yolunda). post: hemen sonraki göreve. */
+/** Oyunun döngüsü: geri çağrıda ne yapılacağına tempo karar verir. stage.show(): hazır resmi ekrana verir. draw(): çizdiyse true. post: hemen sonraki göreve. */
 export function createLoop({ pacer, stage, update, draw, post, now = () => performance.now() }) {
-  let due = 0, tick = 0;
-  const run = k => { let a = now(); if (k & UPDATE) { update(pacer.dt); const b = now(); pacer.spent('oyun', b - a); a = b; } if (k & DRAW) { draw(); pacer.spent('cizim', now() - a); pacer.drawn(tick); if (pacer.ahead) { due = pacer.next(); post(later); } } };
+  let due = 0, tick = 0, touched = false, count = 0;
+  const run = k => {
+    let a = now(); if (k & UPDATE) { update(pacer.dt); const b = now(); pacer.spent('oyun', b - a); a = b; touched = true; }
+    if (k & DRAW) { if (draw()) { pacer.spent('cizim', now() - a); pacer.drawn(tick); } if (pacer.ahead) { due = pacer.next(); post(later); } }
+  };
   const later = () => { const k = due; due = 0; if (k) run(k); };
+  /** Tarayıcının işi (biçim, yerleşim, boyama) geri çağrı bitince başlar, sonraki görevden önce biter. */
+  const page = () => { if (!touched) return; touched = false; if (++count % 4) return; const a = now(); post(() => pacer.spent('sayfa', now() - a)); };
   return t => {
-    const k = pacer.tick(t); if (!k) return; tick = t; if (!(k & DRAW)) return run(k); stage.show(); if (!pacer.queued) { run(k); stage.show(); return; } due = k; post(later);
+    const k = pacer.tick(t, !!due); if (!k) return void page(); tick = t; if (!(k & DRAW)) { run(k); return void page(); }
+    stage.show(); if (pacer.queued) { page(); due = k; post(later); } else { run(k); stage.show(); page(); }
   };
 }

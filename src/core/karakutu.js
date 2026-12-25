@@ -21,20 +21,20 @@ export function createBlackBox({ store, bus, player, renderer, pacer, quality, v
   const doc = {
     v: 1, surum: version, basla: new Date().toISOString(), sure: 0,
     aygit: { ua: String(nav.userAgent || '').slice(0, 220), model: '', os: '', gpu, cekirdek: nav.hardwareConcurrency || 0, bellek: nav.deviceMemory || 0, ekran: `${G.innerWidth}x${G.innerHeight}@${n1(G.devicePixelRatio || 1)}`, cerceve: G.parent !== G, uygulama: !!G.JFNative, dokun: nav.maxTouchPoints || 0 },
-    kalite: { level: quality.level, auto: !!quality.auto, px: quality.px, ayar: { ...store.data.settings } }, acilis: [], alan: 't ekran kare fps p50 p95 enuzun >33 >50 >100 >250 js jsmax ' + PART_NAMES.join(' ') + ' gpu gpumax adim res ayrinti dpr hz cizim bincgen MB x z hiz direksiyon fren temas',
+    kalite: { level: quality.level, auto: !!quality.auto, px: quality.px, ayar: { ...store.data.settings } }, acilis: [], alan: 't ekran kare fps p50 p95 enuzun >33 >50 >100 >250 js jsmax ' + PART_NAMES.join(' ') + ' gpu gpumax adim mp ayrinti k hz cizim bincgen MB x z hiz direksiyon fren temas',
     dilim: [], takil: [], uzun: [], olay: [], soluk: [], hata: [], iz: '',
   };
   try { nav.userAgentData?.getHighEntropyValues?.(['model', 'platformVersion']).then(v => { doc.aygit.model = v.model || ''; doc.aygit.os = `${v.platform || ''} ${v.platformVersion || ''}`; }, () => {}); } catch { /* tarayıcı söylemiyor */ }
   for (const m of performance.getEntriesByType?.('mark') || []) if (m.name.startsWith('jf:')) doc.acilis.push(`${Math.round(m.startTime)} ${m.name.slice(3)}`);
 
   // --- dilim: beş saniyelik özet
-  const raws = new Float32Array(1024), part = new Float64Array(PARTS), sums = new Float64Array(PARTS), was = new Float64Array(PARTS); let n = 0, began = 0, own = 0, ownMax = 0, wasOwn = 0, gpuSum = 0, gpuN = 0, gpuMax = 0, slow = [0, 0, 0, 0], a = 0, b = 0, steerSum = 0, brakeN = 0, touch = 0, touchN = 0, trail = [], trailT = 0, scr = '', state = '', dirty = false, raw = 0, lastT = 0;
+  const raws = new Float32Array(1024), part = new Float64Array(PARTS), sums = new Float64Array(PARTS), was = new Float64Array(PARTS); let n = 0, began = 0, own = 0, ownMax = 0, wasOwn = 0, gpuSum = 0, gpuN = 0, gpuMax = 0, slow = [0, 0, 0, 0], b = 0, steerSum = 0, brakeN = 0, touch = 0, touchN = 0, trail = [], trailT = 0, scr = '', state = '', dirty = false, raw = 0;
   const LIMITS = [33.5, 50, 100, 250];
   function closeSlice(t) {
     const c = Math.min(n, raws.length); if (c < 3) { began = t; n = 0; return; }
     const s = raws.slice(0, c).sort(), q = k => n1(s[Math.min(c - 1, Math.floor(c * k))]), st = pacer.state, info = renderer.info.render, m = performance.memory?.usedJSHeapSize || 0, p = player;
     let sum = 0; for (let i = 0; i < c; i++) sum += s[i];
-    doc.dilim.push([sec(t), scr || 'surus', n, n1(1000 * c / sum), q(0.5), q(0.95), n1(s[c - 1]), ...slow, n1(own / n), n1(ownMax), ...[...sums].map(v => n1(v / n)), gpuN ? n1(gpuSum / gpuN) : '-', n1(gpuMax), st.step, st.res, st.detail, Math.round(st.dpr * 100) / 100, st.hz,
+    doc.dilim.push([sec(t), scr || 'surus', n, n1(1000 * c / sum), q(0.5), q(0.95), n1(s[c - 1]), ...slow, n1(own / n), n1(ownMax), ...[...sums].map(v => n1(v / n)), gpuN ? n1(gpuSum / gpuN) : '-', n1(gpuMax), st.step, Math.round(st.mp * 100) / 100, st.detail, Math.round(st.k * 100) / 100, st.hz,
       info.calls, Math.round(info.triangles / 1000), Math.round(m / 1048576), Math.round(p.pos.x), Math.round(p.pos.z), n1(p.speed), Math.round(steerSum / n * 100) / 100, Math.round(brakeN / n * 100) / 100, touchN ? Math.round(touch / touchN) : '-'].join(' '));
     trim(doc.dilim, 'dilim'); sums.fill(0); n = 0; own = ownMax = gpuSum = gpuN = gpuMax = steerSum = brakeN = touch = touchN = 0; slow = [0, 0, 0, 0]; began = t; dirty = true;
   }
@@ -59,7 +59,7 @@ export function createBlackBox({ store, bus, player, renderer, pacer, quality, v
     const t = performance.now(); if (!db || busy || !dirty || !on() || t - saved < gap) return; busy = true; dirty = false; saved = t;
     try { await db.doc('olcum/' + id).set(JSON.parse(JSON.stringify(pack()))); wrote++; } catch (e) { if (e?.code !== 'unavailable' && e?.code !== 'resource_exhausted') db = null; dirty = true; } busy = false;
   }
-  G.document?.addEventListener('visibilitychange', () => { event(G.document.hidden ? 'gizlendi' : 'geri geldi'); lastT = 0; if (G.document.hidden) { closeSlice(performance.now()); save(0); } });
+  G.document?.addEventListener('visibilitychange', () => { event(G.document.hidden ? 'gizlendi' : 'geri geldi'); if (G.document.hidden) { closeSlice(performance.now()); save(0); } });
 
   return {
     get wrote() { return wrote; }, get ready() { return !!db; }, doc,
@@ -67,15 +67,16 @@ export function createBlackBox({ store, bus, player, renderer, pacer, quality, v
     async open() { event('acildi'); beat(); try { db = (await G.claude?.use?.('db')) || null; } catch { db = null; } if (db) { dirty = true; setTimeout(() => save(0), 4000); } },
     /** Bir karenin ekran kartındaki süresi (ms). */
     gpu(ms) { gpuSum += ms; gpuN++; if (ms > gpuMax) gpuMax = ms; },
-    /** t: requestAnimationFrame zamanı. Çizilen iki kare arasındaki gerçek süre buradan ölçülür. */
-    begin(t) { raw = lastT ? t - lastT : 0; lastT = t; a = b = performance.now(); part.fill(0); },
+    /** Oyun ilerletilmeye başladı. */
+    begin() { b = performance.now(); part.fill(0); },
     /** Karenin i. bölümü bitti. */
     lap(i) { const t = performance.now(); part[i] += t - b; b = t; },
-    /** Kare bitti. */
-    end() {
-      if (!on() || !raw) return; const t = performance.now(), mine = t - a, st = pacer.state, now = screen(), p = player; if (!began) began = t;
+    /** Çizim başlıyor: oyun bir önceki görevde ilerletilmiş olabilir, aradaki bekleyiş hiçbir bölüme yazılmaz. */ mark() { b = performance.now(); },
+    /** Kare bitti. ms: önceki çizimden bu yana geçen gerçek süre. */
+    end(ms) {
+      raw = ms; if (!on() || !(raw > 0)) return; let mine = 0; for (let i = 0; i < PARTS; i++) mine += part[i]; const t = performance.now(), st = pacer.state, now = screen(), p = player; if (!began) began = t;
       if (now !== scr) { closeSlice(t); event('ekran', now || 'surus'); scr = now; if (now) save(10000); }
-      const s = `h${st.target} r${st.res} a${st.detail} ${Math.round(st.dpr * 100)}`; if (s !== state) { state = s; event('tempo', s); }
+      const s = `h${st.target} a${st.detail}`; if (s !== state) { state = s; event('tempo', s); }
       if (raw < 3000) {
         if (n < raws.length) raws[n] = raw; for (let i = 0; i < 4; i++) if (raw > LIMITS[i]) slow[i]++;
         // uzun aralığı bir önceki kare yaratır: onun kendi işi uzun değilse neden oyunun dışındadır (ekran kartı, tarayıcı, telefon)
