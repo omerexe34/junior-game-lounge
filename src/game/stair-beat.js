@@ -5,8 +5,8 @@
  */
 export const BEAT = 10.5;
 const NONE = {};
-/** Basamak sıklığı (1/sn). Sayaç inişin başında sıfırdan ısınır; o ana dek hızdan kestirilir (merdiven boyunca 0,3 m'de bir basamak). */
-export const stepRate = (S, v) => Math.max(S.rate, S.t < 0.4 ? v * 2.7 : 0.8);
+/** Basamak sıklığı (1/sn). Sayaç inişin başında sıfırdan ısınır; o ana dek hızdan kestirilir (0,3 m basamak, 28° eğim: yol boyunca 0,34 m'de bir). */
+export const stepRate = (S, v) => Math.max(S.rate, S.t < 0.4 ? v * 2.9 : 0.8);
 /** Kaç basamakta bir vurulur. was: önceki değer; sınırda gidip gelmesin diye geri dönüş daha geç olur. */
 export function beatEvery(S, rate, was = 1) {
   if (S.every > 0) return S.every; let n = Math.max(1, was); while (rate / n > BEAT) n++; while (n > 1 && rate / (n - 1) < BEAT * 0.86) n--; return n;
