@@ -155,7 +155,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
         : yawErr > R.side * DEG && spun ? 'Yan indin' : vn > limit * 1.12 * R.fall ? 'Çok sert indin' : null;
       if (why) { bus.emit('land', { ...info, quality: 'crash', tricks: [], score: 0 }); return crash(why, vn); }
       if (pe > 32 * DEG || yawErr > 30 * DEG || vn > limit * 0.86 || open > 0.25 || (fakie && !spun)) info.quality = 'sketchy';
-      else if (seat || pe < 13 * DEG && yawErr < 13 * DEG && raw < limit * 0.55 && P.airTime > 0.45) info.quality = 'perfect';
+      else if (seat || pe < 13 * DEG && yawErr < 13 * DEG && raw < limit * 0.6 && P.airTime > 0.45) info.quality = 'perfect';
     }
     if (T) { const a = T.id === 'barspin' ? 'barspin' : T.id === 'tailwhip' ? 'whip' : null; if (a ? P[a] > TAU * 0.6 : T.hold > 0.05) P.done = { id: T.id, turns: a ? Math.round(P[a] / TAU) : 0, hold: T.hold }; }
     P.trick = null; P.barspin = P.whip = P.table = 0;

@@ -35,7 +35,12 @@ export function createFlight({ ground, player: P, lines, fit }) {
 
   function begin(power, up) {
     F.on = power > 0; const due = P.lift.t < 0.4 || F.due?.auto ? F.due : null; F.due = null; if (!F.on) return; much = power; maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9; room = 99; roomT = 0;
-    P.aim.on = false; P.aim.g = 1; F.line = match(); F.plan = due || fit.plan(P.vel.x, P.vel.z, P.vel.y - 1.2 * power, P.vel.y + up * 0.8, ALONG * power, SIDE * power, F.line?.t.to); if (F.plan) { F.plan.mine = due ? 1 : 0; P.aim.g = F.plan.g; } const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
+    P.aim.on = false; P.aim.g = 1; F.line = match(); if (F.line && !reach(F.line.t.to, up)) F.line = null; F.plan = due || fit.plan(P.vel.x, P.vel.z, P.vel.y - 1.2 * power, P.vel.y + up * 0.8, ALONG * power, SIDE * power, F.line?.t.to); if (F.plan) { F.plan.mine = due ? 1 : 0; P.aim.g = F.plan.g; } const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
+  }
+  /** Bu hızla, en çok kaldırmayla bile kutunun yakın kenarına varılmıyorsa transfer değildir: uçuş yakına, denizden önce iner. */
+  function reach(b, up) {
+    toBox(b, P.pos.x, P.pos.z, q); fromBox(b, clamp(q.a, -b.w * 0.4, b.w * 0.4), clamp(q.b, -b.d * 0.42, b.d * 0.42), r); const vy = P.vel.y + up, d = vy * vy + 2 * G * (P.pos.y - b.y); if (d < 0) return false;
+    return Math.hypot(r.x - P.pos.x, r.z - P.pos.z) < (vy + Math.sqrt(d)) / G * v0 * (1 + ALONG * much) + 0.3;
   }
   function end() { F.on = false; F.plan = null; P.aim.on = false; P.aim.g = 1; }
 

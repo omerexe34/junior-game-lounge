@@ -18,7 +18,7 @@ const FLIGHTS = STAIRS.flatMap(st => st._parts.filter(p => p.kind === 'flight').
 }));
 
 export function createFit({ ground, player: P }) {
-  const pool = [], g = {}, c = {}, S = { edge, plan, soften, near: null }; let n = 0;
+  const pool = [], g = {}, c = {}, S = { edge, plan, arc, soften, near: null }, hit = { x: 0, z: 0, t: 0 }; let n = 0;
   const slot = () => pool[n] || (pool[n] = { F: null, b: 0, x: 0, y: 0, z: 0, T: 0, vy: 0, v: 0, vn: 0, g: 1, score: 0, yaw: 0, step: 0, auto: false, mine: 1 });
 
   /** Ön tekerin, gidilen yöndeki en yakın kolun üst kenarına varmasına kalan süre (sn); yoksa 99. */
@@ -69,10 +69,18 @@ export function createFit({ ground, player: P }) {
     const cap = P.hard / 1.12 / P.rules.fall * CAP; let best = 0, low = 1e9;
     for (let i = 0; i < 4; i++) { const vy = full * [1, 0.72, 0.48, 0.3][i], vn = thump(vx, vz, vy); if (vn < cap) return i ? vy : 0; if (vn < low - 0.15) { low = vn; best = i ? vy : 0; } } return best;
   }
-  /** Bu kalkışın yere dik iniş hızı (m/s). */
+  /** Merdivene inmeyen işaretli atlayış: kutuya düşen uçuşların en uzunu, sertliği kadar cezalı. Kalkış hızını (m/s) döner; hiçbiri varmıyorsa 0. */
+  function arc(vx, vz, lo, hi, along, b) {
+    const v = Math.max(2, Math.hypot(vx, vz)), k = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0); let best = 0, top = -9;
+    for (let i = 0; i <= 12; i++) {
+      const vy = lo + (hi - lo) * i / 12, vn = thump(vx, vz, vy); if (!hit.t) continue; const dx = hit.x - b.x, dz = hit.z - b.z, out = Math.max(0, Math.abs(dx * s + dz * k) - b.d / 2 + 0.8), dv = out / hit.t / v; if (dv > along || Math.abs(dx * k - dz * s) > b.w / 2 + 0.6) continue;
+      const n = Math.min(hit.t, LONG) - 1.4 * (Math.max(0, vn - SOFT) / 2.4) ** 2 - 1.1 * dv; if (n > top) { top = n; best = vy; }
+    } return best;
+  }
+  /** Bu kalkışın yere dik iniş hızı (m/s); yeri ve süresi hit'e yazılır (denizse süre 0). */
   function thump(vx, vz, vy) {
-    const h = 0.05; let x = P.pos.x, y = P.pos.y, z = P.pos.z; for (let i = 0; i < 50; i++) {
-      const y0 = y; x += vx * h; z += vz * h; vy -= G * h; y += vy * h; const f = ground.height(x, z, y0 + 0.3, g); if (y > f) continue; ground.normal(x, z, f + 0.5, g, 0.4); return -(vx * g.x + vy * g.y + vz * g.z);
+    hit.t = 0; const h = 0.05; let x = P.pos.x, y = P.pos.y, z = P.pos.z; for (let i = 0; i < 50; i++) {
+      const y0 = y; x += vx * h; z += vz * h; vy -= G * h; y += vy * h; const f = ground.height(x, z, y0 + 0.3, g); if (y > f) continue; if (f < 0.1) return 0; hit.x = x; hit.z = z; hit.t = (i + 1) * h; ground.normal(x, z, f + 0.5, g, 0.4); return -(vx * g.x + vy * g.y + vz * g.z);
     } return 0;
   }
   return S;
