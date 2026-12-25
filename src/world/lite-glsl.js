@@ -87,7 +87,7 @@ float pkSun2( highp vec3 n, highp vec3 f ) {
  * Son dokunuş, ekran renginde: renkler biraz doyar, koyular serine, açıklar ılığa çalar; krem duvar, krem taş ve krem zemin böyle ayrışır. Gökyüzüne, denize ve
  * sise uygulanmaz. name: iki yolun parçaları aynı gölgelendiricide buluşabilir, adları ayrı olmalı. GRADE işlemcideki karşılığı da besler (denemeler).
  */
-export const GRADE = { sat: 1.12, low: [0.94, 0.99, 1.07], high: [1.03, 1, 0.95], s: 0.5, mid: 0.45 };
+export const GRADE = { sat: 1.02, low: [0.97, 1, 1.035], high: [1.015, 1, 0.975], s: 0.5, mid: 0.45 };
 const vec = a => `vec3( ${a.map(v => v.toFixed(4)).join(', ')} )`;
 export const glslGrade = name => /* glsl */`
 vec3 ${name}( vec3 c ) { float l = dot( c, vec3( .3, .59, .11 ) ); return max( l + ( c - l ) * ${GRADE.sat.toFixed(4)}, 0. ) * mix( ${vec(GRADE.low)}, ${vec(GRADE.high)}, l ); }`;
@@ -134,7 +134,7 @@ vec3 pkLamp( highp vec3 p, float up ) {
 
 // ---------------------------------------------------------------- yüzeyler (yapı, arazi): ton eğrisi köşede, pikselde tek karekök
 /** Kanal başına ton eğrisi: pkOut'un, renk dokunuşu içine katılmış (doygunluk hariç) hâli. Girdi rengin kareköküdür. TONE işlemcideki karşılığını da besler (denemeler). */
-export const TONE = [[0.654, 0.6963, 0.7646], [1.6414, 1.6137, 1.5618], [-1.7539, -1.8856, -2.0889], [0.427, 0.519, 0.6637]];
+export const TONE = [[0.6726, 0.7042, 0.7428], [1.6635, 1.6161, 1.5449], [-1.8833, -1.909, -1.9334], [0.5029, 0.5324, 0.5688]];
 /**
  * Yüzey ışığı köşede: m yüzeyin ortalama rengi (karekök), a ortam ışığı, veil sisten geriye kalan pay. lo.rgb gölgedeki, lo.rgb + hi.rgb güneşe tam bakan yüzün ekrandaki
  * rengi (yüzey rengine oranı). Piksel kabartmayı ve gölgeyi tek sayıda (e: ışığın ortam ışığına oranı) toplar, iki renk arasındaki yerini karekökü verir: üç kanal için

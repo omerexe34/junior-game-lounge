@@ -18,15 +18,15 @@ const KEYS = [
   [-18, '#0c1938', '#172b4c', '#294268', '#294268', '#a9c2f0', 1.45, '#7896ce', '#4e5976', 1.2, 0.0, 0.10, '#3a4c6c', '#17243c'],
   [-9, '#152853', '#284674', '#4a5d84', '#7c5c74', '#a9c2f0', 1.05, '#7996c9', '#525b78', 1.08, 0.5, 0.15, '#56637f', '#24304c'],
   [-5, '#22407a', '#46679a', '#8f86a0', '#e07a52', '#ff8a4a', 0.0, '#7c92bf', '#5e5a68', 0.75, 0.85, 0.28, '#d98d7c', '#4d5476'],
-  [-1, '#2f5697', '#6d8bb4', '#d8a898', '#ff8b4a', '#ff7a3a', 0.35, '#94a5c9', '#8a7468', 0.85, 0.95, 0.5, '#ffb08a', '#7b7690'],
-  [4, '#2e5da6', '#7d9fc6', '#f2bd8c', '#ff9c4a', '#ff9348', 2.3, '#93add6', '#b08a66', 0.92, 0.95, 0.74, '#ffd2a2', '#9c93a4'],
-  [13, '#2b6ab6', '#79add6', '#ecd2a8', '#ffc06c', '#ffb263', 3.3, '#98b9e2', '#c49c6c', 0.95, 0.9, 0.92, '#ffecd0', '#b3b0b8'],
-  [29, '#2167bf', '#64abde', '#c4dce2', '#ffdfa6', '#ffdca4', 3.75, '#98bfea', '#cda673', 0.96, 0.7, 1.0, '#fffaf0', '#bcc6d0'],
-  [58, '#1a60c4', '#569fe0', '#aed6ea', '#f0ecd6', '#ffecc6', 3.9, '#9dc8f2', '#d0b083', 0.98, 0.28, 1.05, '#ffffff', '#c4d0da'],
+  [-1, '#2f5697', '#6d8bb4', '#d8a898', '#ff8b4a', '#ff8848', 0.35, '#94a5c9', '#8a7468', 0.85, 0.95, 0.5, '#ffb08a', '#7b7690'],
+  [4, '#2f5ca0', '#7f9dc0', '#efbf94', '#ff9f52', '#ffa766', 2.4, '#9fb2d2', '#a68c70', 0.8, 0.95, 0.74, '#ffd2a2', '#9c93a4'],
+  [13, '#2c66ab', '#7aa8ce', '#e6d2b2', '#ffc57a', '#ffd09a', 3.6, '#a9bfdb', '#b59e82', 0.68, 0.9, 0.92, '#ffecd0', '#b3b0b8'],
+  [29, '#2563b2', '#69a4d3', '#c8dade', '#fbe0b2', '#ffeacb', 4.4, '#adc4e0', '#bca88c', 0.55, 0.7, 1.0, '#fffaf0', '#bcc6d0'],
+  [58, '#1f5cb4', '#5c9ad4', '#b6d3e2', '#ecead8', '#fff4e2', 4.4, '#b0c8e4', '#c2b196', 0.56, 0.28, 1.05, '#ffffff', '#c4d0da'],
 ];
 const COLS = KEYS.map(k => k.map(v => typeof v === 'string' ? new THREE.Color(v) : v));
 /** Işığın tonu, [gündüz, gece] çarpanı: gündüz güneş ılık, gölge koyu ve serin; gece gölge ay mavisi. Yalnız yüzeylere düşen ışığı boyar, gökyüzünün kendi rengi değişmez. Gölgenin kırmızısı 0,74'ün altına inerse taş morarır. */
-const TINT = { sun: [new THREE.Vector3(1.1, 1.05, 0.95), new THREE.Vector3(1, 1, 1)], sky: [new THREE.Vector3(0.74, 0.82, 0.96), new THREE.Vector3(0.85, 0.95, 1.15)] };
+const TINT = { sun: [new THREE.Vector3(1.04, 1.02, 0.97), new THREE.Vector3(1, 1, 1)], sky: [new THREE.Vector3(0.79, 0.83, 0.9), new THREE.Vector3(0.85, 0.95, 1.12)] };
 
 const GLSL_SKY = /* glsl */`
 uniform vec3 uZenith, uMid, uSunDir, uSunCol; uniform float uNight; uniform sampler2D uMacro;
