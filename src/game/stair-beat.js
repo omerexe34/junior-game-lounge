@@ -13,3 +13,7 @@ export function beatEvery(S, rate, was = 1) {
 export const beatFirst = (S, every) => Math.floor(S.step + 0.4) + 0.5 + Math.max(1, every - 1);
 /** Sıradaki vuruşa kaç basamak var. next: çağıranın beklediği vuruş. */
 export const beatAhead = (S, every, next) => (S.beat >= 0 ? (1 - S.beat) * every : next - S.step);
+/**
+ * Vuruşun kendi gücü (lo..hi): basamağın sırasından gelir, bu yüzden göz, kulak ve el aynı vuruşu aynı güçte duyar; ama art arda iki vuruş birbirine benzemez, örüntü hiç yinelenmez.
+ */
+export function accent(n, lo = 0.5, hi = 1.25) { let a = Math.sin(n * 12.9898 + 4.137) * 43758.5453; a -= Math.floor(a); return lo + (hi - lo) * a; }

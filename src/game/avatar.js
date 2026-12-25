@@ -5,16 +5,10 @@ import { createBike } from '../models/bike.js';
 import { BONE } from '../models/bike-spec.js';
 import { createHeadlamp } from '../models/headlamp.js';
 import { createRider } from '../models/rider.js';
-import { beatEvery, beatFirst, stepRate } from './stair-beat.js';
+import { createWheels } from './wheels.js';
 
 /** Yük altındaki lastiğin yere yayılan payı (m). */
 const SAG = 0.006, BASE = 0.58, TIRE = 0.028;
-/** Basamakta tekerin inip kalktığı yol (m; yavaşken gerçek basamağınki, hızlanınca abartılı). */
-const KNOCK = [0.043, 0.065];
-/** Kaplamaya göre tekerin titreşimi (m). */
-const ROUGH = { cobble: 0.0055, stone: 0.0035, tile: 0.003, wood: 0.003, dirt: 0.006, trail: 0.006, grass: 0.005, gravel: 0.007, rock: 0.008 };
-/** Takırtının dalgaları, birim büyüklükte. q yarım: vuruş (teker en altta), aralarda basamak ucu. Taşlı yolda iki uyumsuz dalga: düzenli sallanmaz. */
-const wave = q => Math.abs(Math.cos(Math.PI * q)) - 0.64, stony = q => (Math.sin(q) + Math.sin(q * 0.62 + 1.7)) * 0.6;
 
 /**
  * Oyuncunun görünen hâli: bisiklet ve sürücü modeli, her karede fizik durumundan duruşa çevrilir; kazada ragdoll.
@@ -26,7 +20,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   const rp = { dt: 0, mode: 'ride', bike, walk: P.walk }, bp = { dt: 0 }, low = new THREE.Vector3(), head = new THREE.Vector3(), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
   const rag = new THREE.Vector3(), ragP = new THREE.Vector3(), ragV = new THREE.Vector3();
   const crashView = { mode: 'crash', pos: rag, vel: P.vel, yaw: 0, pitch: 0, lean: 0, speed: 0, airTime: 0, grounded: true, airborne: false };
-  let phase = 0, knock = 0, stepP = 0, steps = 0, every = 1, next = 0, span = 1, rough = 0, jig = 0, frameT = 1 / 60; // sarsıntı: vuruşun evresi ve şiddeti; sayaç ve izleyeni, kaç basamakta bir, sıradaki vuruşun basamağı ve arası; taşın şiddeti ve evresi, karenin süresi
+  const wheels = createWheels({ ground, player: P });
   let crank = 0, crankP = 0, coast = 0, pitchP = 0, landT = 0, toLand = 9, edge = 9; // görünen krank, fiziğinki, kaç sn'dir çevrilmiyor; taklanın hızı için önceki yunuslama; inişe ve kenara kalan süre
   let steerVis = 0, doll = false, worn = loadout, rise = 0, step = 0;
   /** Ragdoll'un zemini: kaplamanın üstü. */
@@ -70,23 +64,10 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     if (rag.y - y < 0.5 && ragV.lengthSq() < 900) fx.scrape(low.set(rag.x - ragV.x * 0.05, y + 0.04, rag.z - ragV.z * 0.05), ragV, P.mat, byId[worn.helmet].style === 'full', dt * 0.45); // seyrek ve bedenin arkasında: toz düşeni örtmesin
   }
 
-  /**
-   * Basamak ve taş sarsıntısı. Tekerler gerçekte saniyede 30 basamağa vurur; ekran bunu gösteremez. Görünen vuruşlar sesle ortaktır (stair-beat.js); kare hızı yetmezse vuruş başına
-   * en az dört kare kalacak kadar seyrelir, ama hep duyulan bir vuruşa denk gelir. Vuruş anında teker en altta, arada basamak ucunun üstündedir; arka teker sonra gelir. Yolunu süspansiyon
-   * kadar yutar, kalanı kadroyu oynatır (sert arkada hepsi); gövde sakindir (rider-pose.js), diz ve dirsek çalışır. Kamera aynı vuruşu duyar.
-   */
-  function rattle(dt, o, hs) {
-    const S = P.stair, down = S && P.mode === 'ride' && !P.airborne ? S.k : 0, on = P.mode === 'ride' && P.grounded, g = byId[worn.bike].geo; frameT += (dt - frameT) * Math.min(1, dt * 2);
-    if (S) {
-      const rate = stepRate(S, Math.abs(P.speed)), d = S.step - stepP; if (down) every = beatEvery(S, rate, every); const show = every * Math.max(1, Math.ceil(rate / every * 4 * frameT - 0.05)); stepP = S.step;
-      if (d < 0 || knock < 0.01) { steps = S.step; next = beatFirst(S, every); span = show; } else steps = damp(steps + (d > 0 && d < 4 ? d : rate * dt), S.step, 4, dt); // teker bir an havalanınca sayaç durur, takırtı durmaz
-      while (steps >= next) { span = show; next += show; } phase = 0.5 - (next - steps) / span; // yarım: vuruş
-      knock = damp(knock, down * sat(hs / 3), down ? 34 : 12, dt);
-    }
-    rough = damp(rough, on ? (ROUGH[P.mat] || 0) * sat(hs / 6) * (1 - down) : 0, 6, dt); jig = (jig + Math.min(7.5, 1 + hs * 0.7, 0.2 / frameT) * 6.2832 * dt) % 6283.2;
-    const big = lerp(KNOCK[0], KNOCK[1], sat((hs - 4) / 4)) * knock, hit = big * wave(phase), front = hit + rough * stony(jig), rear = big * wave(phase - 0.4) + rough * stony(jig - 2.1);
-    const softF = 0.75 * sat(g.travelF / 0.2), softR = 0.75 * sat(g.travelR / 0.2); o.compF = sat(o.compF + front * softF / g.travelF); if (softR) o.compR = sat(o.compR + rear * softR / g.travelR);
-    const f = front * (1 - softF), r = rear * (1 - softR); rp.heave = (f + r) / 2; rp.shake = (f - r) / g.wheelbase; vf.translateY(rp.heave); vf.rotateX(-rp.shake); cam.jolt?.(hit / KNOCK[1]);
+  /** Tekerler yerde, kadro yayda (wheels.js). Gövdenin izlemediği hızlı pay rp'ye yazılır; kamera basamak vuruşunu buradan duyar. */
+  function ride(dt, o, hs) {
+    const w = wheels.update(dt, byId[worn.bike].geo, hs, Math.max(P.crouch, 0), bike.points.axleF, bike.points.axleR, rise); o.compF = w.compF; o.compR = w.compR; o.steer += w.bar;
+    vf.translateY(w.heave); vf.rotateX(-w.shake); vf.rotateZ(w.roll); rp.heave = w.fastH; rp.shake = w.fastS; rp.roll = w.roll; rp.accel = w.accel; if (w.hit) cam.jolt?.(w.hit);
   }
 
   /** Pedal çevrilmiyorken kollar yere paraleldir; yatarken dıştaki ayak aşağıda durur, içteki pedal yere değmez. İnişte ve havada çevrilmez. */
@@ -107,7 +88,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   }
 
   const A = {
-    vf, bike, rider, lamps, crashView, settled: 0, endCrash, startCrash,
+    vf, bike, rider, lamps, crashView, wheels: wheels.out, settled: 0, endCrash, startCrash,
     dress(l) { worn = l; bike.apply(l); rider.apply(l); },
     /** Aynısı, karelere yayılarak (core/slice.js). */
     *dressing(l) { yield* bike.dressing(l); yield* rider.dressing(l); worn = l; },
@@ -117,7 +98,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
       level(dt, walk);
       if (walk) { vf.position.copy(P.bikePos); vf.rotation.set(-(P.bikePitch || 0), P.bikeYaw, 0.13, 'YXZ'); } else { vf.position.copy(P.pos); vf.quaternion.copy(P.quat); } vf.position.y += rise - SAG;
       bp.dt = dt; bp.steer = steerVis + (T?.id === 'xup' ? T.k * 2.5 : 0) + (walk ? 0.45 : 0); bp.barspin = P.barspin; bp.whip = P.whip; bp.table = P.table; if (riding) lip(dt, hs); const pedaling = cranks(dt); bp.crank = crank;
-      bp.wheelF = P.wheelF; bp.wheelR = P.wheelR; bp.compF = walk ? 0.12 : P.compF; bp.compR = walk ? 0.12 : P.compR; rattle(dt, bp, hs); bp.brakeF = bp.brakeR = P.brake; bike.update(bp);
+      bp.wheelF = P.wheelF; bp.wheelR = P.wheelR; bp.compF = walk ? 0.12 : P.compF; bp.compR = walk ? 0.12 : P.compR; if (P.mode === 'ride') ride(dt, bp, hs); bp.brakeF = bp.brakeR = P.brake; bike.update(bp);
       if (P.mode === 'crash') { settle(dt); return ragdoll(dt); }
       if (doll) endCrash();
       if (walk) { if (rider.group.parent !== scene) scene.add(rider.group); rider.group.position.copy(P.pos); rider.group.position.y += step; rider.group.rotation.set(0, P.yaw, 0); } else if (rider.group.parent !== vf) home();
