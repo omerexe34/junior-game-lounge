@@ -1,14 +1,16 @@
 /**
- * Teslimat noktaları arasındaki sürüş yolunu yol ağından ölçer (metre, satırdan sütuna) ve src/game/teslim-yol.js dosyasına yazar.
+ * Simitçiyle teslimat kapıları arasındaki sürüş yolunu yol ağından ölçer (metre, satırdan sütuna) ve src/game/teslim-yol.js dosyasına yazar.
  * Çalıştır: node --import ./tools/node-assets.mjs dev/teslim-yol.mjs   (dünya değişince; tests/missions-ride.test.mjs eskimiş tabloyu yakalar)
  */
 import { writeFileSync } from 'node:fs';
 import { makeWorld } from '../tests/feel-world.mjs';
 import { createNet } from '../src/game/guide-net.js';
 
+/** Tepedeki simitçi ve kapılar. */
+export const places = w => [w.places.simitci, ...w.deliveries];
 /** Bütün çiftlerin yolu; ulaşılamıyorsa 0. */
 export function routes({ ground, world }) {
-  const net = createNet({ ground, world }), P = world.deliveries, flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z); while (!net.build(1e6)); const M = P.map(() => P.map(() => 0));
+  const net = createNet({ ground, world }), P = places(world), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z); while (!net.build(1e6)); const M = P.map(() => P.map(() => 0));
   P.forEach((to, j) => {
     net.goal(to.x, to.y, to.z, null, false); while (!net.step(1e6));
     P.forEach((from, i) => {
@@ -18,7 +20,7 @@ export function routes({ ground, world }) {
   }); return M;
 }
 if (process.argv[1]?.endsWith('teslim-yol.mjs')) {
-  const W = makeWorld(), M = routes(W), ids = W.world.deliveries.map(d => d.id);
+  const W = makeWorld(), M = routes(W), P = places(W.world), ids = P.map(d => d.id);
   writeFileSync('src/game/teslim-yol.js', `/** Teslimat noktaları arasındaki sürüş yolu (m), satırdan sütuna. dev/teslim-yol.mjs yol ağından ölçüp yazar; elle değiştirme. */\nexport const STOPS = ${JSON.stringify(ids).replaceAll('"', "'").replaceAll(',', ', ')};\nexport const WAYS = [\n${M.map(r => '  [' + r.join(', ') + '],').join('\n')}\n];\n`);
-  W.world.deliveries.forEach((d, i) => console.log(d.name.padEnd(18), M[i].map(v => String(v).padStart(5)).join('')));
+  P.forEach((d, i) => console.log(d.name.padEnd(18), M[i].map(v => String(v).padStart(5)).join('')));
 }

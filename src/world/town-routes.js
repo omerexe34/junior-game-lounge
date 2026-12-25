@@ -101,6 +101,7 @@ export function routes(ground) {
     spawn: { x: 26, y: at(26, -96.2, 50.5), z: -96.2, yaw: 0 },
     places: {
       garage: spot(24, -97.6, PI, 'Garaj', 50.5), shop: spot(-10, 120.4, PI, 'Usta Bisiklet', 10), shuttle: spot(26, 167.5, PI, 'Servis Durağı', 4), cafe: spot(-20, 11, PI, 'Çınaraltı Çay Ocağı', 30),
+      simitci: { id: 'simitci', ...spot(21.4, -93.4, PI / 2, 'Tepe Simitçisi', 50.5) }, // yol hep aşağı: tepede yüklenir, limana doğru dağıtılır
       harbor: spot(8, 171, 0, 'Liman', 4), square: spot(26, 94, 0, 'Saatli Meydan', 17), breakwater: spot(-62, 192, 0, 'Mendirek', 4),
     },
     races: [

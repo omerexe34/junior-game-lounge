@@ -14,7 +14,7 @@ const OPEN = { x0: -200, x1: 128, z0: -128, z1: 196, step: 15, clear: 12 };
 // Zemin çarpanı: yol ve patika varken çimenden götürmez
 const MAT = { grass: 1.9, gravel: 1.4, sand: 1.9, rock: 1.7, dirt: 1.3 };
 const PLANK = [[9, 1.9, 196.5], [8.6, 1.9, 190.5], [7.2, 1.9, 187.6], [7.2, 2.6, 182.4], [8, 2.6, 177.5]].map(([x, y, z]) => ({ x, y, z })); // dubadan iskeleye dönen kalas
-const CLIMB = 5, STAIR_UP = 9, SHUTTLE = 160, RIDE_UP = 18, LEAP = 40, SIDEWAYS = 14, FAR = 1e9;
+const CLIMB = 5, STAIR_UP = 16, SHUTTLE = 160, RIDE_UP = 18, LEAP = 40, SIDEWAYS = 14, FAR = 1e9;
 
 export function createNet({ ground, world }) {
   const lines = linesOf(world, ground), N = [], pairs = [], edges = []; // düğüm: {x, y, z, L: hat ya da null, s, g: çizgi sırası}

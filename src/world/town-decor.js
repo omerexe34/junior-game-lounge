@@ -134,8 +134,9 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     for (const [x, z] of [[21.4, 13], [33, 24], [33.4, 4]]) put(0.8, x, z, (a, b, c) => kit.tree({ kind: 'plane', x: a, y: b, z: c, scale: 0.7, seed: 5 }));
     put(1.7, -18.4, 25.8, (a, b, c) => kit.pergola({ x: a, y: b, z: c, yaw: 0, w: 3, d: 3 })); put(2.8, 33.2, 14, (a, b, c) => kit.shuttleVan({ x: a, y: b, z: c, yaw: 0 }));
   }
-  function hilltop() { // tepe: değirmenler, servis durağı
+  function hilltop() { // tepe: değirmenler, simit arabası, servis durağı
     for (const [x, z, a] of [[-52, -127, 0.3], [-74, -128, -0.2], [66, -127, 0.1]]) { const gy = ground.terrainY(x, z + 2.6); take(x, z, 4); kit.windmill({ x, y: gy, z, yaw: a }); }
+    take(19.3, -93.4, 1); kit.simitCart({ x: 19.3, y: y(19.3, -93.4, 50.5), z: -93.4, yaw: PI / 2, sign: 'Taze Simit' }); // garajın sekisinde, teslimatın çıkışı
     put(2.8, 9.8, -104, (a, b, c) => kit.shuttleVan({ x: a, y: b, z: c, yaw: PI })); put(0.4, 11.6, -99.6, (a, b, c) => kit.streetSign({ x: a, y: b, z: c, yaw: -PI / 2, text: 'SERVİS DURAĞI' }));
     for (let i = 0; i < 18 * lush; i++) { const x = R.range(-140, 130), z = R.range(-133, -120); if (Math.abs(x) > 12 && !(x > 10 && x < 48) && z < -119) put(1.6, x, z, (a, b, c) => kit.tree({ kind: R.pick(['pine', 'pine', 'olive', 'cypress']), x: a, y: ground.terrainY(a, c) - 0.05, z: c, yaw: R() * 6, scale: R.range(0.8, 1.15), seed: i }), { plazas: true, top: 70 }); }
   }
