@@ -108,14 +108,14 @@ const RECIPES = {
      * enine: her basamak aşınmış açık bir burunla başlar, arkaya doğru bir üst basamağın gölgesine girer. İnerken burunlar tek tek üstünüze gelir, çıkarken alınlar koyu kalır.
      */
     const M = 2.4, soil = hex('#8d7c66'), SET = [
-      { joints: [0.12, 0.98, 1.74], body: pal('#dcd2be', '#d3c8b2', '#e0d7c5'), nose: hex('#fbf4e6') }, // kireç taşı
-      { joints: [0.3, 0.86, 1.5, 2.08], body: pal('#dbc297', '#d3b88c', '#e0c9a0', '#d6bb91'), nose: hex('#fbecca') }, // Sarımsak taşı
-      { joints: [0.2, 1.3], body: pal('#c9bda6', '#bfb39c', '#d0c5af', '#c4b8a2'), nose: hex('#fbf3e3'), sett: true }]; // çakıl dolgu, mermer burun
+      { joints: [0.12, 0.98, 1.74], body: pal('#dcd2be', '#d3c8b2', '#e0d7c5'), nose: hex('#f3ebdc') }, // kireç taşı
+      { joints: [0.3, 0.86, 1.5, 2.08], body: pal('#d2bf9f', '#c9b494', '#d7c6a8', '#cdb898'), nose: hex('#f1e3c8') }, // Sarımsak taşı
+      { joints: [0.2, 1.3], body: pal('#c9bda6', '#bfb39c', '#d0c5af', '#c4b8a2'), nose: hex('#f2eadb'), sett: true }]; // çakıl dolgu, mermer burun
     const G = cellField(S, 26, 52, 131, 0.6, 0.5), C = [0, 0, 0];
     return (x, y, i) => {
-      const v = y / S, band = v < 0.375 ? 0 : v < 0.75 ? 1 : 2, w = v - band * 0.375, riser = band < 2 && w < 0.125, B = SET[band], u = x * M / S, f = F.f[i] - 0.5, big = at(F.a, x, y), mid = at(F.m, x, y) - 0.5;
+      const v = y / S, band = v < 0.375 ? 0 : v < 0.75 ? 1 : 2, w = v - band * 0.375, riser = band < 2 && w < 0.125, B = SET[band], u = x * M / S, f = F.w[i] - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, big = at(F.a, x, y), mid = at(F.m, x, y) - 0.5;
       let k = 0, dj = 9; for (let q = 0; q < B.joints.length; q++) { if (u > B.joints[q]) k = q + 1; dj = Math.min(dj, Math.abs(u - B.joints[q]), Math.abs(u - B.joints[q] - M), Math.abs(u - B.joints[q] + M)); } k %= B.joints.length;
-      const joint = 1 - smooth(0.002, 0.008, dj + mid * 0.003), chip = smooth(0.62, 0.86, at(F.m, x * 2, band * 97 + 13)), c = mix3(B.body[k % B.body.length], B.body[(k + 1) % B.body.length], big * 0.7, C), grain = 0.98 + f * 0.05 + mid * 0.06;
+      const joint = 1 - smooth(0.002, 0.008, dj + mid * 0.003), chip = smooth(0.62, 0.86, at(F.m, x * 2, band * 97 + 13)), c = mix3(B.body[k % B.body.length], B.body[(k + 1) % B.body.length], big * 0.7, C), grain = 0.98 + f * 0.1 + mid * 0.07 + cr * 0.13 - (F.w[i] > 0.965 ? 0.08 : 0);
       if (riser) { // h: 0 dip .. 1 tepe (0.165 m). Tepede burnun alnı, altında onun gölgesi, dipte birikmiş toz
         const h = w / 0.125, nose = smooth(0.7, 0.76, h); mix3(c, soil, 0.18 + smooth(0.45, 0, h) * 0.4, c); mix3(c, B.nose, nose * 0.9, c);
         put(i, c, grain * lerp((0.66 - 0.2 * smooth(0.4, 0.72, h) - 0.12 * smooth(0.35, 0, h)) * (1 - joint * 0.2), 0.97 - chip * 0.04, nose), nose * 0.012 + mid * 0.002 - joint * 0.002 * (1 - nose), 0.86); return;
@@ -162,24 +162,23 @@ const RECIPES = {
     };
   } },
   wood: { m: [1.2, 1.2], k: 1, make({ S, F, at, put }) {
-    // Dikey tahtalar, damar v boyunca
-    const lo = hex('#5d3f29'), hi = hex('#93694a'), N = 8, R = rng(12), ids = Array.from({ length: N }, () => R()), K = cellField(S, 5, 3, 71, 0.9);
+    // Dikey tahtalar, damar v boyunca: güneşte bozarmış yüz, koyu kış halkaları, ince lif
+    const lo = hex('#634e3c'), hi = hex('#8f7359'), grey = hex('#8d8272'), N = 8, R = rng(12), ids = Array.from({ length: N }, () => R()), K = cellField(S, 5, 3, 71, 0.9);
     return (x, y, i) => {
-      const u = x / S * N, b = u | 0, t = u - b, id = ids[b], o = (id * 400) | 0, kn = K.id[i] > 0.72 ? 1 - smooth(0.05, 0.3, K.d1[i]) : 0, sx = (kn * 22 * S / 512) | 0;
-      const g1 = at(F.a, x * 7 + o + sx, y + o), g2 = at(F.m, x * 6 + sx, y), e = Math.min(t, 1 - t), gap = 1 - smooth(0.012, 0.05, e);
-      const g = sat(g1 * 0.7 + g2 * 0.4 - 0.05 + (id - 0.5) * 0.35 - kn * 0.5);
-      put(i, mix3(lo, hi, g, T0), (0.94 + F.w[i] * 0.06) * (1 - gap * 0.6), g * 0.0016 - gap * 0.006, 0.72 + g * 0.18);
+      const u = x / S * N, b = u | 0, t = u - b, id = ids[b], o = (id * 400) | 0, e = Math.min(t, 1 - t), kn = K.id[i] > 0.76 ? 1 - smooth(0.04, 0.3, K.d1[i]) : 0, gap = 1 - smooth(0.012, 0.05, e), q = Math.abs(t - 0.5 + (at(F.b, b * 61 + 9, y) - 0.5) * 0.7) * (5 + id * 5) + at(F.m, x, y >> 1 << 1) * 0.35 + kn * 1.6;
+      const ring = smooth(0.35, 1, q - Math.floor(q)), lif = (at(F.w, x, (y >> 4) + o) + at(F.w, x + 7, (y + 5 >> 3) + o)) / 2 - 0.5, big = at(F.a, x * 3 + o, y) - 0.5, w = F.w[i] - 0.5;
+      mix3(lo, hi, sat(0.5 + big * 0.5 + (id - 0.5) * 0.5 - ring * 0.35 - kn * 0.4), T0); put(i, mix3(T0, grey, smooth(0.3, 0.8, at(F.b, x + o, y)) * 0.55, T0), (1 + lif * 0.2 + w * 0.06 - ring * 0.1) * (1 - gap * 0.55), lif * 0.0012 - ring * 0.0007 - gap * 0.006, 0.9);
     };
   } },
   plank: { m: [2, 2], k: 1, make({ S, F, at, put }) {
-    // Rampa kalası: 0.2 m tahtalar u boyunca uzanır, uçlarda vida
-    const lo = hex('#8b6544'), hi = hex('#bd9467'), grey = hex('#a39684'), N = 10, R = rng(31), ids = Array.from({ length: N }, () => R()), end = Array.from({ length: N }, () => R()), K = cellField(S, 4, 7, 72, 0.9);
+    // Rampa kalası: 0.2 m tahtalar u boyunca uzanır, uçlarda vida. Tekerin geçtiği, yağmur görmüş ağaç: bozarmış yüz, kış halkaları, ince lif
+    const lo = hex('#83705b'), hi = hex('#a99174'), grey = hex('#a39a8b'), N = 10, R = rng(31), ids = Array.from({ length: N }, () => R()), end = Array.from({ length: N }, () => R()), K = cellField(S, 4, 7, 72, 0.9);
     return (x, y, i) => {
-      const v = y / S * N, b = v | 0, t = v - b, e = Math.min(t, 1 - t), u = (x / S + end[b]) % 1, half = u < 0.5 ? 0 : 1, id = (ids[b] + half * 0.37) % 1, o = (id * 400) | 0, ue = Math.min(u, 1 - u, Math.abs(u - 0.5));
-      const kn = K.id[i] > 0.7 ? 1 - smooth(0.04, 0.26, K.d1[i]) : 0, sy = (kn * 24 * S / 512) | 0, g1 = at(F.a, x + o, y * 6 + o + sy), g2 = at(F.m, x, y * 6 + sy), g = sat(g1 * 0.75 + g2 * 0.35 - 0.08 + (id - 0.5) * 0.4 - kn * 0.55);
-      const gap = 1 - Math.min(smooth(0.018, 0.055, e), smooth(0.0008, 0.0035, ue)), sd = Math.hypot((ue - 0.022) * 2, (e - 0.25) * 0.2), screw = 1 - smooth(0.006, 0.009, sd);
-      mix3(lo, hi, g, T0); mix3(T0, grey, smooth(0.45, 0.9, at(F.b, x, y)) * 0.4, T0); if (screw > 0) mix3(T0, hex2.steel, screw * 0.8, T0);
-      put(i, T0, (0.94 + F.w[i] * 0.07) * (1 - gap * 0.4), g * 0.0018 - gap * 0.009 - screw * 0.001, 0.72 + g * 0.18 - screw * 0.3);
+      const v = y / S * N, b = v | 0, t = v - b, e = Math.min(t, 1 - t), u = (x / S + end[b]) % 1, half = u < 0.5 ? 0 : 1, id = (ids[b] + half * 0.37) % 1, o = (id * 400) | 0, ue = Math.min(u, 1 - u, Math.abs(u - 0.5)), kn = K.id[i] > 0.76 ? 1 - smooth(0.04, 0.26, K.d1[i]) : 0, w = F.w[i] - 0.5;
+      const q = Math.abs(t - 0.5 + (at(F.b, x, b * 61 + half * 30 + 9) - 0.5) * 0.7) * (5 + id * 5) + at(F.m, x >> 1 << 1, y) * 0.35 + kn * 1.6, ring = smooth(0.35, 1, q - Math.floor(q)), lif = (at(F.w, (x >> 4) + o, y) + at(F.w, (x + 5 >> 3) + o, y + 7)) / 2 - 0.5, big = at(F.a, x + o, y * 3) - 0.5;
+      const gap = 1 - Math.min(smooth(0.018, 0.06, e), smooth(0.0008, 0.0035, ue)), screw = 1 - smooth(0.006, 0.009, Math.hypot((ue - 0.022) * 2, (e - 0.25) * 0.2));
+      mix3(lo, hi, sat(0.5 + big * 0.4 + (id - 0.5) * 0.4 - ring * 0.3 - kn * 0.35), T0); mix3(T0, grey, smooth(0.25, 0.8, at(F.b, x + o, y)) * 0.6, T0); if (screw > 0) mix3(T0, hex2.steel, screw * 0.6, T0);
+      put(i, T0, (1 + lif * 0.15 + w * 0.06 - ring * 0.07 + (id - 0.5) * 0.05) * (1 - gap * 0.36), lif * 0.0014 - ring * 0.0008 - gap * 0.009 - screw * 0.001, 0.9);
     };
   } },
   metal: { m: [1, 1], k: 1, make({ S, F, at, put }) {
@@ -296,7 +295,7 @@ function grassRecipe({ S, F, at, put }) {
 
 // ---------------------------------------------------------------- üretim
 /** Dokuların hedef ortalama renkleri. */
-const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', roofTile: '#ac6a4d', wood: '#7a5539', plank: '#a87e55', dirt: '#8b7359', trail: '#9b846a', sand: '#e0cda0', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
+const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', roofTile: '#ac6a4d', wood: '#766149', plank: '#9d8a72', dirt: '#8b7359', trail: '#9b846a', sand: '#e0cda0', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
 /** Basamak dokusunun v bantları (kireç taşı, Sarımsak taşı, çakıl dolgulu): alın [dip, tepe], basamak üstü [ön, arka]. */
 export const STEP = [{ riser: [0, 0.125], tread: [0.125, 0.375] }, { riser: [0.375, 0.5], tread: [0.5, 0.75] }, { riser: [0, 0.125], tread: [0.75, 1] }];
 /** → { size, metres:[u,v], albedo, normal }. albedo.a normalize yükseklik taşır (arazi karışımı); `aux` tariflerinde özel maske. */
