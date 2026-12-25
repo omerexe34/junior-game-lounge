@@ -1,4 +1,4 @@
-import { h, icon, replay, toggler } from './dom.js';
+import { h, replay, toggler } from './dom.js';
 import { createTitle, createPause, createLoading } from './menus.js';
 import { createSettings } from './settings.js';
 import { createMore } from './diger.js';
@@ -27,7 +27,7 @@ export function createUI(opts) {
   root.append(host);
   if (input && !input.touch) input.touch = {};
 
-  const stack = [];
+  const stack = []; let heard = null; // sesi basarken çıkan düğme
   const sfx = name => bus.emit('ui', { name });
   const act = (name, ...a) => { const f = opts.actions?.[name]; return f ? f(...a) : undefined; };
 
@@ -44,19 +44,13 @@ export function createUI(opts) {
       // ilk dokunuştan önce tarayıcı izin vermez
       if (api.native?.buzz) api.native.buzz(ms); else if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(ms);
     },
-    /** Tıklama sesi çıkaran düğme. */
+    /** Tıklama sesi çıkaran düğme. Parmakla basılanın sesi basınca çıkmıştır (aşağıda "Basma"). */
     btn(sel, label, fn, props = {}) {
-      return h('button.' + sel, { type: 'button', ...props, onclick: e => { sfx(props['data-sfx'] || 'click'); fn(e); } }, ...[].concat(label));
+      return h('button.' + sel, { type: 'button', ...props, onclick: e => { if (heard !== e.currentTarget) sfx(props['data-sfx'] || 'click'); heard = null; fn(e); } }, ...[].concat(label));
     },
     /** Kâğıt ekran: solda geriye bakan ok tabela (ekranın adı), yanında extra, altında gövde. */
     page(name, title, body, extra) {
       return h('section.screen.sayfa.' + name, { role: 'dialog', 'aria-label': title }, h('header.ust', null, ctx.btn('geri', h('span', null, title), () => back(), { 'aria-label': 'Geri', 'data-sfx': 'close' }), extra), body);
-    },
-    /** Ekran çerçevesi: başlık tabelası, geri düğmesi, gövde. */
-    frame(name, title, ic, body, extra) {
-      const backBtn = ctx.btn('round', icon('back'), () => back(), { 'aria-label': 'Geri', title: 'Geri (Esc)' });
-      return h('section.screen.' + name, { role: 'dialog', 'aria-label': title },
-        h('div.board', null, h('header.head', null, backBtn, h('h2', null, title), extra || h('span.headicon', null, icon(ic))), body));
     },
   };
 
@@ -138,6 +132,14 @@ export function createUI(opts) {
       stop(); list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length]?.focus();
     }
   }, true);
+
+  // --- Basma: parmağın değdiği karede düğme mürekkebe döner ve sesi çıkar, iş parmak kalkınca olur. Kayan listede parmak durmadıkça beklenir: kaydıran basmış sayılmaz ---
+  let held = null, heldT = 0; const drop = () => { clearTimeout(heldT); held?.classList.remove('bas'); held = null; };
+  host.addEventListener('pointerdown', e => {
+    drop(); heard = null; const b = e.target.closest?.('button'); if (!b) return; held = b;
+    if (b.closest('.scroll')) heldT = setTimeout(() => b.classList.add('bas'), 60); else { b.classList.add('bas'); heard = b; sfx(b.dataset.sfx || 'click'); }
+  }, true);
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, drop, true);
 
   // --- Dokunmatik tarayıcının kendi hareketlerini kapat ---
   for (const ev of ['gesturestart', 'gesturechange', 'contextmenu']) host.addEventListener(ev, e => { if (e.target?.tagName !== 'TEXTAREA') e.preventDefault(); }); // yazı kutusunda basılı tutunca Yapıştır çıkmalı
