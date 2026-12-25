@@ -3,7 +3,7 @@ import { clamp, fbm2, lerp, noise2, sat, smooth } from '../core/math.js';
 import { BOUNDS } from './layout.js';
 import { STOCK_ENV } from './lite-env.js';
 import { GLSL_HORIZON, SHARED, dataTexture, phonePath } from './materials.js';
-import { AT, GRADE, glslGrade, lampPool, put4 } from './lite-glsl.js';
+import { AT, GRADE, glslGrade, lampPool, put4, rise } from './lite-glsl.js';
 import { createPhoneLight } from './lite-light.js';
 import { GLSL_LAND, GLSL_LAND_UV, createEnvBaker, createPhoneSky, viewCone } from './lite-sky.js';
 import { coolTiles, pickTiles } from './lod-tiles.js';
@@ -178,15 +178,17 @@ function seaGeometry() {
   g.userData.rows = Array.from({ length: 24 }, (_, j) => { const r = [1e9, -1e9]; for (let i = j * 41; i < (j + 2) * 41; i++) { r[0] = Math.min(r[0], A.getZ(i)); r[1] = Math.max(r[1], A.getZ(i)); } return r; }); return g; // rows: her sıranın kuzey ve güney ucu (lite-sky.js faceSea)
 }
 
-/** Kuşbakışı lamba haritası: R parlaklık, G lamba yüksekliği / 200 m. Bütün dünya malzemeleri tek okumayla gece ışığı alır. */
+/** Kuşbakışı lamba haritası: R parlaklık, G lamba yüksekliği / 200 m, B karanlığa eklenecek ekran payı (yüzeyler hazır okur, lite-glsl.js). Yükseklik havuzun dışına da yayılır: köşesi karanlıkta kalan büyük döşeme de onu doğru okur. */
 function lampMap(list) {
-  const W = 512, H = 688, { x0, z0, x1, z1 } = BOUNDS, kx = W / (x1 - x0), kz = H / (z1 - z0), d = new Uint8Array(W * H * 4), R = 12.5;
+  const W = 512, H = 688, { x0, z0, x1, z1 } = BOUNDS, kx = W / (x1 - x0), kz = H / (z1 - z0), d = new Uint8Array(W * H * 4), near = new Float32Array(W * H).fill(1e9), R = 12.5, FAR = 28;
   for (const l of list) {
-    const cx = (l.x - x0) * kx, cz = (l.z - z0) * kz;
-    for (let j = Math.max(0, Math.floor(cz - R * kz)); j <= Math.min(H - 1, cz + R * kz); j++) for (let i = Math.max(0, Math.floor(cx - R * kx)); i <= Math.min(W - 1, cx + R * kx); i++) {
-      const f = 1 - Math.hypot((i + 0.5 - cx) / kx, (j + 0.5 - cz) / kz) / R; if (f <= 0) continue; const o = (j * W + i) * 4, v = f * f * (3 - 2 * f) * 235; if (v > d[o]) d[o + 1] = clamp(l.y / 200, 0, 1) * 255; d[o] = Math.min(255, Math.max(d[o], v) + Math.min(d[o], v) * 0.5);
+    const cx = (l.x - x0) * kx, cz = (l.z - z0) * kz, y = clamp(l.y / 200, 0, 1) * 255;
+    for (let j = Math.max(0, Math.floor(cz - FAR * kz)); j <= Math.min(H - 1, cz + FAR * kz); j++) for (let i = Math.max(0, Math.floor(cx - FAR * kx)); i <= Math.min(W - 1, cx + FAR * kx); i++) {
+      const m = Math.hypot((i + 0.5 - cx) / kx, (j + 0.5 - cz) / kz), f = 1 - m / R, o = (j * W + i) * 4; if (m < near[o / 4]) { near[o / 4] = m; d[o + 1] = y; } if (f <= 0) continue;
+      const v = f * f * (3 - 2 * f) * 235; d[o] = Math.min(255, Math.max(d[o], v) + Math.min(d[o], v) * 0.5);
     }
   }
+  for (let o = 0; o < d.length; o += 4) if (d[o]) d[o + 2] = rise(1.15 * (d[o] / 255) ** 2) * 255;
   return dataTexture(d, W, { height: H, clamp: true });
 }
 function lampHalos(list, U) {

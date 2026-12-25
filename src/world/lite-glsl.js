@@ -72,6 +72,16 @@ float pkSun( highp vec3 n, highp vec3 f ) {
   return s;
 }`;
 
+/** Yüzeylerin güneşi: yakın harita, kenar bandında dünya haritasına yumuşak geçiş. Oyuncunun kendi gölgesini malzeme ayrıca okur (yeri köşede hesaplanır). */
+export const GLSL_SUN2 = /* glsl */`
+uniform highp sampler2DShadow uSunT[ 3 ];
+float pkSun2( highp vec3 n, highp vec3 f ) {
+  highp vec2 c = abs( n.xy - .5 ); highp float e = max( c.x, c.y ); float s = 1.;
+  if ( e < .497 ) s = textureLod( uSunT[ 0 ], n, 0. );
+  if ( e > .45 ) s = mix( s, textureLod( uSunT[ 1 ], f, 0. ), clamp( float( e ) * 21.7 - 9.77, 0., 1. ) );
+  return s;
+}`;
+
 /**
  * Son dokunuş, ekran renginde: renkler biraz doyar, koyular serine, açıklar ılığa çalar; krem duvar, krem taş ve krem zemin böyle ayrışır. Gökyüzüne, denize ve
  * sise uygulanmaz. name: iki yolun parçaları aynı gölgelendiricide buluşabilir, adları ayrı olmalı. GRADE işlemcideki karşılığı da besler (denemeler).
@@ -120,6 +130,48 @@ vec3 pkLamp( highp vec3 p, float up ) {
   vec3 c = lampPool( l.r, h, uPk[ ${AT.sun} ].w ) * ( .4 + .6 * max( up, 0. ) );
   return uPk[ ${AT.beam} ].w > 0. ? c + bikeBeam( p, uPk[ ${AT.beam} ], uPk[ ${AT.beamD} ].xyz ) : c;
 }`;
+
+// ---------------------------------------------------------------- yüzeyler (yapı, arazi): ton eğrisi köşede, pikselde tek karekök
+/** Kanal başına ton eğrisi: pkOut'un, renk dokunuşu içine katılmış (doygunluk hariç) hâli. Girdi rengin kareköküdür. TONE işlemcideki karşılığını da besler (denemeler). */
+export const TONE = [[0.654, 0.6963, 0.7646], [1.6414, 1.6137, 1.5618], [-1.7539, -1.8856, -2.0889], [0.427, 0.519, 0.6637]];
+/**
+ * Yüzey ışığı köşede: m yüzeyin ortalama rengi (karekök), a ortam ışığı, veil sisten geriye kalan pay. lo.rgb gölgedeki, lo.rgb + hi.rgb güneşe tam bakan yüzün ekrandaki
+ * rengi (yüzey rengine oranı). Piksel kabartmayı ve gölgeyi tek sayıda (e: ışığın ortam ışığına oranı) toplar, iki renk arasındaki yerini karekökü verir: üç kanal için
+ * ayrı ayrı karekök ve ton eğrisi hesaplanmaz. lo.w güneşin ortama oranı, hi.w ölçek.
+ */
+export const GLSL_SURFACE = /* glsl */`
+vec3 pkTone( vec3 c ) { c = min( c, 1.2 ); return c * ( ${TONE.map(vec).join(' + c * ( ')} ) ) ) ); }
+void pkSurface( vec3 m, vec3 a, float veil, out vec4 lo, out vec4 hi ) {
+  vec3 s = uPk[ ${AT.light} ].rgb, l = vec3( .3, .55, .15 ); float r = dot( s, l ) / max( dot( a, l ), 1e-3 ); m = max( m, .04 ); a = max( a, 0. );
+  lo = vec4( pkTone( m * sqrt( a ) ) / m * veil, r ); hi = vec4( pkTone( m * sqrt( a + s ) ) / m * veil - lo.rgb, 1. / max( sqrt( 1. + r ) - 1., .02 ) );
+}`;
+/** Pikselde yüzey ışığı. e: 1 + gölgede kabartma + güneş (açı x gölge x lo.w). */
+export const GLSL_LIT = 'vec3 pkLit( vec4 lo, vec4 hi, float e ) { return lo.rgb + hi.rgb * ( ( sqrt( max( e, 0. ) ) - 1. ) * hi.w ); }';
+/** Karekök uzayında, gecenin karanlığına (.03) eklenen ışığın payı. p2: ışığın doğrusal gücü. */
+export const rise = p2 => Math.sqrt(0.03 + p2) - Math.sqrt(0.03);
+/**
+ * Yüzeylerin gece ışığı: lamba haritasının B kanalı ve farın deseni (beamPattern), ikisi de karekök uzayında karanlığa eklenecek payı hazır tutar (rise). Köşe yalnız rengi ve
+ * yüksekliğe göre sönmeyi verir. Far, desenin perspektifle yansıtılmasıdır: vBeam üç köşede doğrusaldır.
+ */
+const NIGHT_IO = q => `${q} mediump vec3 vLampC; ${q} mediump vec2 vRamp; ${q} highp vec2 vLq; ${q} highp vec3 vBeam;`;
+export const GLSL_NIGHT_V = /* glsl */`${NIGHT_IO('out')} uniform highp sampler2D uLamps;
+void pkNight( highp vec3 p, float up, vec3 m, vec3 a, float veil ) { // m, a, veil: pkSurface'teki gibi
+  vLampC = vec3( 0. ); vRamp = vec2( 0. ); vLq = vec2( 0. ); vBeam = vec3( 0., 0., 1. ); if ( uPk[ ${AT.sun} ].w <= .01 ) return;
+  m = max( m, .04 ); vec3 gain = ( pkTone( m * sqrt( a + 1. ) ) - pkTone( m * sqrt( a ) ) ) / m * veil * ${(1 / rise(1)).toFixed(3)}; // açık renkli taş parlamasın: ton eğrisinin omzu burada
+  vLq = ( p.xz - uPk[ ${AT.box} ].xy ) * uPk[ ${AT.box} ].zw; float h = textureLod( uLamps, vLq, 0. ).g * 200. - p.y;
+  vLampC = gain * vec3( 1., .723, .437 ) * sqrt( min( 1., uPk[ ${AT.sun} ].w * 2.5 ) * smoothstep( 9.5, 2., h ) * smoothstep( - 1.6, .2, h ) * ( .4 + .6 * max( up, 0. ) ) );
+  highp vec3 d = uPk[ ${AT.beamD} ].xyz, v = p - uPk[ ${AT.beam} ].xyz, x = normalize( vec3( - d.z, 0., d.x ) ), y = cross( x, d ); highp float f = dot( v, d ), w = .7 + f * .78;
+  vBeam = vec3( vec2( dot( v, x ), dot( v, y ) ) * .5 + .5 * w, w ); vRamp = vec2( .2 + f * .3, 1. - f * .02 ) * ( gain.g * sqrt( uPk[ ${AT.beam} ].w ) ); // önünde açılır, 50 m'de söner
+}`;
+export const GLSL_NIGHT_F = /* glsl */`${NIGHT_IO('in')} uniform mediump sampler2D uLamps, uCookie;
+vec3 pkNight() { vec3 a = vLampC * textureLod( uLamps, vLq, 0. ).b; return a + ( vec3( 1.02, .97, .87 ) - a * .6 ) * ( textureProj( uCookie, vBeam ).r * max( min( vRamp.x, vRamp.y ), 0. ) ); }`; // iki ışığın üst üste geldiği yer patlamasın
+/** Farın deseni, n x n RGBA8 (yalnız R okunur): ortada parlak, enine yayvan bir göbek ve ona yumuşak karışan geniş ışık. Kenarı sıfırdır. Güç birdir; farınki vRamp'tadır. */
+export function beamPattern(n) {
+  const d = new Uint8Array(n * n * 4); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) / n * 2 - 1, y = (j + 0.5) / n * 2 - 1, r = Math.min(1, Math.hypot(x, y)), q = Math.min(1, Math.hypot(x * 1.9, (y - 0.02) * 2.7)), m = 1 - r, c = 1 - q, edge = i && j && i < n - 1 && j < n - 1;
+    d.fill(edge ? Math.min(255, Math.round(rise(m * m * (0.44 + 0.05 * Math.cos(r * 21) * m) + c * c * (3 - 2 * c) * 0.27) * 255)) : 0, (j * n + i) * 4, (j * n + i) * 4 + 3); d[(j * n + i) * 4 + 3] = 255;
+  } return d;
+}
 
 /** Yön → sekizyüzlü yansıma haritasındaki yer (lite-env.js). Yönün boyu önemsizdir. */
 export const GLSL_OCT = 'vec2 octAt( vec3 r ) { r /= abs( r.x ) + abs( r.y ) + abs( r.z ); return ( r.y >= 0. ? r.xz : ( 1. - abs( r.zx ) ) * vec2( r.x >= 0. ? 1. : -1., r.z >= 0. ? 1. : -1. ) ) * .5 + .5; }';
