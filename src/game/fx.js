@@ -1,10 +1,16 @@
 import * as THREE from 'three';
 import { clamp, sat } from '../core/math.js';
-/** Toz, çakıl, ot, su, kıvılcım ve lastik izi. Tek Points + tek iz ağı: iki çizim çağrısı. */
-const DUST = { asphalt: '#b3aea4', cobble: '#c9bda6', stone: '#d3c6ab', concrete: '#c6c2b7', tile: '#c08a6c', wood: '#c4a478', dirt: '#dcbc96', trail: '#d6b38c', grass: '#bdb584', gravel: '#d2c9b8', sand: '#e6d3a6', rock: '#b3a898', metal: '#a9adb0' };
+import { beatEvery, beatFirst, stepRate } from './stair-beat.js';
+/**
+ * Toz, çakıl, ot, su, kıvılcım ve lastik izi. Tek Points + tek iz ağı: iki çizim çağrısı.
+ * Toz kendi zemininden açıktır: aynı renkte olan toz telefonda hiç görünmez.
+ */
+const DUST = { asphalt: '#c3beb3', cobble: '#e9dfc9', stone: '#eee4cf', concrete: '#e2ddd0', tile: '#dca98c', wood: '#d8bb90', dirt: '#e2c39d', trail: '#dcbb94', grass: '#c9c290', gravel: '#e0d8c8', sand: '#eedcb2', rock: '#cbc1b1', metal: '#bcc0c3', basamak: '#ab9268' }; // basamak: merdivenin taşı güneşte bembeyazdır, tozu ondan koyudur
 /** Yüzeyin tozluluğu: taş ve asfalt az, toprak çok tozar. */
 const LOOSE = { dirt: 1, trail: 0.7, gravel: 1, sand: 1.4, grass: 0.3, rock: 0.3, cobble: 0.16, stone: 0.12, wood: 0.05, tile: 0.1, asphalt: 0.05, concrete: 0.08 };
-const PUFF = 0, GRIT = 1, SPARK = 2, DROP = 3, LEAF = 4;
+const PUFF = 0, GRIT = 1, SPARK = 2, DROP = 3, LEAF = 4, REAR = 0.4; // REAR: arka teker basamağa vuruştan bu kadar vuruş sonra basar (audio/stairs.js ve avatar.js ile aynı)
+/** Çayırda tekerin savurduğu yaprak ve saman. */
+const MEADOW = ['#8fb043', '#b4c25a', '#dccb7c', '#7d9a3a', '#cdb862'];
 
 /** Çizim kaydı: x y z, renk ve saydamlık, boy (m), tür, dönüş. Hareket kaydı: hız, ömür, en uzun ömür, çekim, ilk boy, ilk saydamlık, zemin. */
 const W = 10, Q = 9, X = 0, COL = 3, ALPHA = 6, SIZE = 7, KIND = 8, SPIN = 9, LIFE = 3, MAX = 4, GRAV = 5, SIZE0 = 6, ALPHA0 = 7, FLOOR = 8;
@@ -17,7 +23,7 @@ export function createFx({ scene, renderer, ground = null }) {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uH: { value: 600 }, uLight: { value: 1 } },
     vertexShader: `attribute vec4 aCol;attribute vec3 aInf;varying vec4 vC;varying vec3 vK;uniform float uH;
 void main(){vC=aCol;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;float px=aInf.x*uH*projectionMatrix[1][1]/max(.1,-p.z)*.5;
-gl_PointSize=clamp(px,aInf.y>.5?1.6:1.,uH*.22);if(aInf.y<.5){vC.a*=smoothstep(.5,1.9,-p.z);
+gl_PointSize=clamp(px,aInf.y>.5?1.6:1.,uH*.18);if(aInf.y<.5){vC.a*=smoothstep(.5,1.9,-p.z);
 vec4 q=projectionMatrix*vec4(p.xy,p.z+min(aInf.x*1.1,-p.z*.35),1.);gl_Position.z=q.z/q.w*gl_Position.w;} // toz kendi boyu kadar öne alınır: yere cetvelle kesilmiş gibi bitmez
 vK=vec3(aInf.y,cos(aInf.z),sin(aInf.z));}`,
     // Toz öbeği: üç kaydırılmış yuvarlağın birleşimi; kenarı düzensiz, üstü aydınlık
@@ -43,8 +49,9 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
   /** Öleni sondakiyle değiştirir. */
   const drop = i => { const l = --n; if (i === l) return; for (let q = 0; q < W; q++) A[i * W + q] = A[l * W + q]; for (let q = 0; q < Q; q++) V[i * Q + q] = V[l * Q + q]; };
   const R = () => Math.random() - 0.5, dust = mat => DUST[mat] || DUST.stone;
-  const puff = (x, y, z, vx, vy, vz, mat, k = 1) => put(PUFF, x, y, z, vx, vy, vz, dust(mat), Math.min(0.62, (0.36 + Math.random() * 0.2) * k), (0.1 + Math.random() * 0.13) * (1 + (LOOSE[mat] || 0) * 0.8), 0.55 + Math.random() * 0.6, 0.15);
-  const chips = (x, y, z, n, v, mat) => { n = Math.ceil(n * share); const soft = mat === 'grass', dirt = LOOSE[mat] >= 0.7; for (let i = 0; i < n; i++) soft ? put(LEAF, x + R() * 0.2, y + 0.05, z + R() * 0.2, R() * v, 0.8 + Math.random() * v * 0.7, R() * v, Math.random() < 0.5 ? '#7f8a3a' : '#a89c4e', 0.95, 0.035 + Math.random() * 0.03, 0.7, 7, y) : put(GRIT, x + R() * 0.2, y + 0.05, z + R() * 0.2, R() * v, 0.7 + Math.random() * v * 0.6, R() * v, dirt ? (Math.random() < 0.5 ? '#6b4a2e' : '#8a6642') : dust(mat), 0.95, 0.018 + Math.random() * (dirt ? 0.035 : 0.018), 0.6 + Math.random() * 0.3, 12, y); };
+  /** k: koyuluk, size: boy payı, life: ömür payı. */
+  const puff = (x, y, z, vx, vy, vz, mat, k = 1, size = 1, life = 1) => put(PUFF, x, y, z, vx, vy, vz, dust(mat), Math.min(0.66, (0.36 + Math.random() * 0.2) * k), (0.1 + Math.random() * 0.13) * (1 + (LOOSE[mat] || 0) * 0.8) * size, (0.55 + Math.random() * 0.6) * life, 0.15);
+  const chips = (x, y, z, n, v, mat, ux = 0, uz = 0) => { n = Math.ceil(n * share); const soft = mat === 'grass', dirt = LOOSE[mat] >= 0.7; for (let i = 0; i < n; i++) soft ? put(LEAF, x + R() * 0.2, y + 0.05, z + R() * 0.2, R() * v + ux, 0.8 + Math.random() * v * 0.7, R() * v + uz, MEADOW[Math.random() * 5 | 0], 0.95, 0.06 + Math.random() * 0.05, 0.75, 6, y) : put(GRIT, x + R() * 0.2, y + 0.05, z + R() * 0.2, R() * v + ux, 0.7 + Math.random() * v * 0.6, R() * v + uz, dirt ? (Math.random() < 0.5 ? '#6b4a2e' : '#8a6642') : mat === 'basamak' ? '#8f7f66' : dust(mat), 0.95, 0.018 + Math.random() * (dirt ? 0.035 : 0.02), 0.6 + Math.random() * 0.3, 12, y); };
 
   // Lastik izi: dönen halka tamponu; eskiyen iz solar
   const M = 260, tp = new Float32Array(M * 12), ta = new Float32Array(M * 4), ti = []; for (let i = 0; i < M; i++) ti.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
@@ -60,17 +67,27 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
       ta[q] = ta[q + 1] = last.a; ta[q + 2] = ta[q + 3] = a; th = (th + 1) % M; touch(tpos, range[0], o, 12); touch(tink, range[1], q, 4); has = true;
     } last.x = x; last.y = y; last.z = z; last.a = a;
   }
-  let stairT = 0, wasAir = false;
+  let beat = 0, every = 1, bits = 0, wasAir = false; // beat: sıradaki ortak basamak vuruşu
   /** İz ve parça, yolun kaplamasının üstünde durur (Ground.cover). */
   const above = (x, y, z) => (ground ? y + ground.cover(x, z, y) : y);
   const api = {
-    /** İniş ya da düşme tozu: yerden yana süzülen küçük öbekler. k 0..1 sertlik, yaw verilirse iki tekerin altından çıkar. */
+    /**
+     * İniş, düşme, sıçrama tozu. k 0..1 sertlik; P verilirse iki tekerin altından, halka hâlinde yere yakın yayılır: halkanın hızı ve boyu darbeyle büyür, sert inişte ortadan ayrıca kabarır.
+     * Bisikletin hızından pay alır, kamera yanından geçene dek göz önünde kalır.
+     */
     burst(p, mat, k, P = null) {
-      const loose = LOOSE[mat] ?? 0.1, n = Math.round((7 + k * 14 + loose * 16 * k) * share), fx = P ? Math.sin(P.yaw) * 0.55 : 0, fz = P ? Math.cos(P.yaw) * 0.55 : 0, vx = P ? P.vel.x * 0.12 : 0, vz = P ? P.vel.z * 0.12 : 0;
-      for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 0.5 + Math.random() * (0.9 + k * 1.3), e = i & 1 ? 1 : -1; puff(p.x + fx * e + Math.cos(a) * 0.1, p.y + 0.05, p.z + fz * e + Math.sin(a) * 0.1, Math.cos(a) * v + vx, 0.12 + Math.random() * 0.45 * (0.5 + k), Math.sin(a) * v + vz, mat, 0.75 + loose * 0.5); }
-      chips(p.x - fx, above(p.x - fx, p.y, p.z - fz), p.z - fz, Math.round(k * (4 + loose * 14)), 1.6 + k * 2.4, mat);
+      const loose = LOOSE[mat] ?? 0.1, n = Math.max(7, Math.round((8 + k * 13 + loose * 7 * k) * share)), fx = P ? Math.sin(P.yaw) * 0.55 : 0, fz = P ? Math.cos(P.yaw) * 0.55 : 0, vx = P ? P.vel.x * 0.32 : 0, vz = P ? P.vel.z * 0.32 : 0, y = above(p.x, p.y, p.z) + 0.05, o = Math.random() * 6.283;
+      for (let i = 0; i < n; i++) { const a = o + (i + R() * 0.6) / n * 6.283, v = (1.3 + 3.4 * k) * (0.82 + Math.random() * 0.36), e = i & 1 ? 1 : -1, c = Math.cos(a), q = Math.sin(a); puff(p.x + fx * e + c * 0.16, y, p.z + fz * e + q * 0.16, c * v + vx, 0.1 + Math.random() * 0.3 * (0.5 + k), q * v + vz, mat, 1.2 + k * 0.4 - loose * 0.15, 0.85 + 0.5 * k, 0.55 + 0.3 * k); }
+      if (k > 0.45) for (let i = Math.round((k - 0.3) * 8 * share); i > 0; i--) puff(p.x - fx * Math.random() + R() * 0.3, y, p.z - fz * Math.random() + R() * 0.3, R() * 1.2 + vx, 0.6 + Math.random() * 0.9 * k, R() * 1.2 + vz, mat, 0.9 + loose * 0.3, 1.1 + 0.3 * k, 0.8);
+      chips(p.x - fx, y - 0.05, p.z - fz, Math.round(k * (6 + loose * 12)), 1.8 + k * 2.6, mat, vx, vz);
     },
-    splash(p, k = 1) { for (let i = 0; i < 70 * k * share; i++) { const a = Math.random() * 6.28, v = Math.random() * 3 * k; put(DROP, p.x + R() * k, Math.max(0.05, p.y), p.z + R() * k, Math.cos(a) * v, (1.6 + Math.random() * 5) * k, Math.sin(a) * v, '#dff4f5', 0.75, 0.03 + Math.random() * 0.08 * k, 1, 11); } for (let i = 0; i < 14 * k; i++) put(PUFF, p.x + R(), 0.15, p.z + R(), R() * 2, 1 + Math.random() * 1.5, R() * 2, '#eefafa', 0.3, 0.3, 0.9, 2); },
+    /** Suya giriş: dışa açılan taç, ortada yükselen sütun, yüzeyde yayılan köpük halkası. */
+    splash(p, k = 1) {
+      const y = Math.max(0.05, p.y), n = Math.round(64 * k * share), f = Math.round((7 + 6 * k) * (0.5 + share * 0.5));
+      for (let i = 0; i < n; i++) { const a = i / n * 6.283 * 5, crown = i % 3 < 2, v = crown ? (1.5 + Math.random() * 0.9) * k : Math.random() * 0.8 * k, r = crown ? 0.5 * k : 0.2; put(DROP, p.x + Math.cos(a) * r, y, p.z + Math.sin(a) * r, Math.cos(a) * v, (crown ? 2.6 + Math.random() * 1.6 : 3.4 + Math.random() * 3) * Math.sqrt(k), Math.sin(a) * v, i & 1 ? '#f4fcfc' : '#cdeef0', 0.85, 0.035 + Math.random() * 0.075 * k, 0.9 + Math.random() * 0.4, 10, 0); }
+      for (let i = 0; i < f; i++) { const a = (i + R() * 0.5) / f * 6.283, v = 2.1 * k; put(PUFF, p.x + Math.cos(a) * 0.4 * k, y + 0.06, p.z + Math.sin(a) * 0.4 * k, Math.cos(a) * v, 0.25 + Math.random() * 0.5, Math.sin(a) * v, '#f2fbfb', 0.5, 0.2 + 0.12 * k, 0.75, 1); }
+      for (let i = 0; i < 4 * k; i++) put(PUFF, p.x + R() * 0.6, y + 0.2, p.z + R() * 0.6, R(), 2 + Math.random() * 1.8 * k, R(), '#f2fbfb', 0.42, 0.3 * k, 0.7, 4);
+    },
     /** Duvara/taşa sürten metal ve kask: teğet yönde saçılan kıvılcım + sıva tozu. */
     sparks(x, y, z, nx, nz, vx, vy, vz, n = 8, mat = 'stone') { for (let i = 0; i < n; i++) put(SPARK, x + R() * 0.08, y + R() * 0.1, z + R() * 0.08, vx * (0.3 + Math.random() * 0.5) + nx * (0.4 + Math.random()) + R(), vy * 0.3 + Math.random() * 1.6, vz * (0.3 + Math.random() * 0.5) + nz * (0.4 + Math.random()) + R(), Math.random() < 0.6 ? '#ffb04a' : '#ff7a22', 1, 0.036 + Math.random() * 0.03, 0.18 + Math.random() * 0.3, 10); for (let i = 0; i < n * 0.4; i++) puff(x, y, z, nx * 0.6 + vx * 0.1 + R() * 0.4, R() * 0.4, nz * 0.6 + vz * 0.1 + R() * 0.4, mat, 0.9); },
     /** Kaza sürüklenmesi: leğen noktası p, hız v; full: sert kask kıvılcım çıkarır. */
@@ -79,11 +96,20 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
       m.uniforms.uH.value = renderer.domElement.height; m.uniforms.uLight.value = light;
       if (P.mode === 'ride' && P.grounded) {
         const loose = LOOSE[P.mat] || 0.08, av = Math.abs(P.speed), sx = P.pos.x - Math.sin(P.yaw) * 0.58, sz = P.pos.z - Math.cos(P.yaw) * 0.58, sy = above(sx, ground ? ground.height(sx, sz, P.pos.y + 0.5) : P.pos.y, sz) /* süspansiyon çökünce bisikletin konumu zeminin altına iner */, wet = P.pos.y < 0.55 && P.mat === 'sand';
-        acc += dt * ((loose > 0.25 ? loose : 0) * Math.max(0, av - 3) * 7 + P.skid * (30 + loose * 50)) * share; if (acc > 14) acc = 14;
-        while (acc > 1) { acc--; if (wet) put(DROP, sx, sy + 0.05, sz, P.vel.x * 0.2 + R() * 1.6, 1 + Math.random() * 1.4, P.vel.z * 0.2 + R() * 1.6, '#dff4f5', 0.7, 0.03 + Math.random() * 0.04, 0.6, 11); else puff(sx + R() * 0.1, sy + 0.04, sz + R() * 0.1, P.vel.x * 0.3 + R() * 0.8, 0.25 + Math.random() * 0.55, P.vel.z * 0.3 + R() * 0.8, P.mat, 0.7 + P.skid * 0.5 + loose * 0.3); if (!wet && (loose >= 0.3 || P.skid > 0.5) && Math.random() < 0.3) chips(sx, sy, sz, 1, 1.2 + av * 0.18, P.mat); }
-        if (P.onStairs && av > 3.5) { stairT += dt * av * (0.5 + share * 0.5); if (stairT > 0.85) { stairT = 0; puff(sx + R() * 0.12, sy + 0.05, sz + R() * 0.12, P.vel.x * 0.18 + R() * 0.7, 0.25 + Math.random() * 0.3, P.vel.z * 0.18 + R() * 0.7, P.mat, 0.95); if (Math.random() < 0.4) chips(sx, sy, sz, 1, 1.9, P.mat); } }
+        // Tekerin kaldırdığı toz: gevşek zeminde hızla sıklaşır, büyür ve yana açılır
+        const fast = sat((av - 3) / 9), side = (0.7 + fast) * 0.8; acc += dt * ((loose > 0.25 ? loose : 0) * Math.max(0, av - 3) * 6 + P.skid * (30 + loose * 50)) * share; if (acc > 14) acc = 14;
+        while (acc > 1) { acc--; if (wet) put(DROP, sx, sy + 0.05, sz, P.vel.x * 0.2 + R() * 1.6, 1 + Math.random() * 1.4, P.vel.z * 0.2 + R() * 1.6, '#dff4f5', 0.7, 0.03 + Math.random() * 0.04, 0.6, 11); else puff(sx + R() * 0.1, sy + 0.04, sz + R() * 0.1, P.vel.x * 0.3 + R() * side, 0.25 + Math.random() * (0.4 + 0.5 * fast), P.vel.z * 0.3 + R() * side, P.mat, 0.6 + P.skid * 0.5 + loose * 0.25 + fast * 0.2, 0.85 + 0.45 * fast, 0.8 + 0.2 * fast); if (!wet && (loose >= 0.3 || P.skid > 0.5) && Math.random() < 0.3) chips(sx, sy, sz, 1, 1.2 + av * 0.18, P.mat); }
+        // Hızın savurduğu parça: çayırda ot ve yaprak, taşta tek tük kum tanesi
+        if (av > 4 && !P.onStairs && !wet && (bits += dt * (P.mat === 'grass' ? 4 + 1.6 * av : loose < 0.25 ? Math.max(0, av - 6) * 0.6 : 0) * (0.4 + 0.6 * share)) > 1) { bits = Math.min(bits - 1, 2); chips(sx, sy, sz, 1, 1 + av * 0.14, P.mat, P.vel.x * 0.35, P.vel.z * 0.35); }
+        // Basamak: arka teker her ortak vuruşta bir toz öbeği ve iki üç taş kırıntısı sıçratır; ses, takırtı ve toz aynı anda
+        const S = P.stair; if (S?.on && P.onStairs && av > 2.5) {
+          every = beatEvery(S, stepRate(S, av), every); if (!beat) beat = beatFirst(S, every); if (S.step - beat >= REAR * every) {
+            beat += every; const k = sat((av - 2) / 8), ux = P.vel.x * 0.3, uz = P.vel.z * 0.3, c = Math.cos(P.yaw), q = -Math.sin(P.yaw); for (let e = -1; e < 2; e += 2) puff(sx + c * e * 0.06, sy + 0.05, sz + q * e * 0.06, c * e * (0.7 + 0.6 * k) + ux + R() * 0.4, 0.25 + Math.random() * 0.35, q * e * (0.7 + 0.6 * k) + uz + R() * 0.4, 'basamak', 1.3 + 0.3 * k, 1.05 + 0.3 * k, 0.62);
+            chips(sx, sy, sz, 2 + Math.random() * 2 * k, 1.5 + k, 'basamak', ux, uz);
+          }
+        } else beat = 0;
         if (P.skid > 0.22 || (loose >= 0.7 && av > 2)) mark(P, sx, sy + 0.022, sz, Math.min(0.55, P.skid * 0.5 + (loose >= 0.7 ? loose * 0.13 : 0))); else last.on = false; wasAir = false;
-      } else { last.on = false; if (P.mode === 'ride' && !wasAir && P.airborne) { wasAir = true; if (P.airTime < 0.2) for (let i = 0; i < 3; i++) puff(P.from.x + R() * 0.3, P.from.y + 0.04, P.from.z + R() * 0.3, R() * 0.8, 0.2, R() * 0.8, P.mat, 0.7); } }
+      } else { last.on = false; beat = 0; if (P.mode === 'ride' && !wasAir && P.airborne) { wasAir = true; if (P.airTime < 0.2) for (let i = 0; i < 3; i++) puff(P.from.x + R() * 0.3, P.from.y + 0.04, P.from.z + R() * 0.3, R() * 0.8, 0.2, R() * 0.8, P.mat, 0.7); } }
       if (has && (fade += dt) > 0.5) { fade = 0; let any = false; for (let i = 0; i < ta.length; i++) if (ta[i] > 0.004) { ta[i] *= 0.975; any = true; } else ta[i] = 0; touch(tink, range[1], 0, ta.length); has = any; } trail.visible = has;
       const puffDrag = Math.exp(-3 * dt), leafDrag = Math.exp(-1.8 * dt), gritDrag = Math.exp(-0.4 * dt);
       for (let i = 0; i < n; i++) {

@@ -106,8 +106,15 @@ Dokunmatik kontrol DOM'u arayüzündür ve `input.touch = {steer:-1..1, pitch:-1
 - Yere basma: her tekerin ve ayağın altında iki katman gölge vardır (geniş yumuşak + dar koyu). Dar olanın resmi ortada düzdür, yoksa koyu yeri lastiğin altında kalır ve görünmez.
 - Yeni eşya rengi seçerken bak: ürünle aynı parlaklıkta ya da aynı doygunlukta hiçbir şey arkada durmamalı.
 
-## `audio/audio.js`: `createAudio(bus)`
-`{ unlock(), update(dt,{player,view,paused}), setVolume(k,v), play(name) }`. Tamamı WebAudio sentezi; örnekler açılışta ayrı işçide üretilir.
+## `audio/audio.js`: `createAudio(bus, {level, bike, ...})`
+`{ unlock(), update(dt,{player,view,paused}), setVolume(k,v), play(name) }`. Tamamı WebAudio sentezi; örnekler açılışta ayrı işçide üretilir. `bike()` binilen bisikletin katalog kaydıdır: arkası sert kadro takırdar, uzun süspansiyon tok ve derin çalar.
+- Telefon hoparlörü 450 Hz'in altını çalmaz: her sesin asıl gücü 500-1500 Hz'dedir, altı yalnız kulaklık içindir. Yeni sesi `dev/ses-olcum.mjs` ile ölç; "hoparlör" sütunu telefonda duyulanı verir.
+- `ride.js` süren sesler (rüzgâr 3,5 m/s'de başlar ve hızla büyür, lastik, gövde, cırcır), `stairs.js` merdiven, `moves.js` havadaki hareketler, `shots.js` tek vuruşluklar ve olay bağları, `mixer.js` yollar, ses sınırı (zayıf 22, dokunmatik 30, masaüstü 56), iniş kısması (`dip`: 4 dB, 120 ms) ve havada açılan müzik süzgeci (`sky`). Ödül ve kombo notaları müziğin o anki makamındandır.
+- Ortak basamak vuruşu (`game/stair-beat.js`): tekerler saniyede 17-37 basamağa vurur, tek tek çalınsa uğultu olur. Ses, görünen takırtı ve toz her n'inci basamakta birleşir (saniyede en çok 10,5), arka teker 0,4 vuruş sonra gelir. Merdivene tepki veren her şey bunu kullanır, kendi saatini kurmaz.
+
+## `game/fx.js`: `createFx({scene, renderer, ground})`
+`{ burst(p,mat,k,P), splash(p,k), sparks(...), scrape(...), update(dt,P,light), setDetail(0..2) }`: iniş halkası, patika tozu, basamak tozu, taş kırıntısı, ot, su, kıvılcım ve lastik izi. İki çizim çağrısı, en çok 420 tane, kare başına nesne yok. Zayıf telefonda pahalı olan tane sayısı değil kapladığı alandır: en sert inişte bile ekranın yarısını geçmez; tozu büyütmek yerine yerini ve anını doğru seç.
+
 ## `world/life.js`: `createLife({scene,world,ground,quality,mats})`
 `{ update(dt, {player,camera,time}) }`: yayalar, kediler, martılar, araçlar, tekneler. Bisiklet yaklaşınca kaçışırlar.
 
@@ -149,6 +156,8 @@ Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve a
 ## Canlılar ve taşıtlar (`world/life*.js`)
 - `life-rig.js`: bütün canlılar TEK `SkinnedMesh`, bütün araç ve tekneler ikincisidir. Kemik matrisleri doğrudan dokuya yazılır. `Rig.ready(kök, kademeler, tint)` hazır modeli üç kademesiyle ekler; dizin tamponu yalnız görünenlerden yeniden dizilir.
 - `life-pack.js` kasabalı, kedi ve martı paketini (`assets/halk.bin` + `halk.webp`) açar; `life.ready` dokusu çözülünce biter, yükleme bunu bekler. `life-people.js` yürüyüş ve jestler, `life-animals.js` kedi ve martı, `life-walkers.js` davranış, `life-talk.js` söz balonları.
+- Kasaba sürüşe karşılık verir; hepsi eldeki iki çizimin içindedir. `life-walkers.js` `gaze` (uçan bisiklete dönüp kollarını kaldırır), `applaud` (iyi iniş, numara, uzun merdiven), hızla geçenin ardından bakış; `life-animals.js` kedinin yana sıçrayışı. `life-flock.js` tek güvercin sürüsü: hızla gelen bisikletin önünde havalanır, başka meydana konar; gözden ırakken oyuncunun gideceği yere taşınır.
+- `life-pass.js` yandan geçişleri duyurur (duvar ucu, direk, insan, araç: `gec`) ve dar sokağın yakınlığını verir (`view.wall`, `ride.js` sürüş sesini duvardan geri yansıtır).
 - `park-cars.js` taşıt paketini (`assets/arac.bin`) açar; park edenler kit eşyası, trafiktekiler `life-traffic.js`'te canlıdır. Araç kemikleri: 0 kasa, 1-4 teker (ön sol, ön sağ, arka sol, arka sağ), 5 gövde. Plaka ve hat tabelası çizgi yazıdır, doku bağlanmaz. Çarpışma ölçüsü `kit-vehicles.js` `CARS`.
 - `park-bikes.js`: askıdaki, dükkân önündeki, minibüsteki bisikletler; oyunun kendi modellerinden türetilir (`assets/park.bin`).
 
