@@ -261,7 +261,7 @@ export class Pose {
       }
       // Yumuşak sınır: temasa yaklaşırken başlar. Sele payı bacağın boyuyla sınırlı, lastik payı değil.
       const h = lift.length(); this.pel.sub(lift); a.copy(this.pel).sub(P.bb).applyQuaternion(this.qb); d.copy(rig.pos[BONE.chest]).sub(rig.pos[BONE.pelvis]).applyQuaternion(this.qb);
-      const r = clamp(0.063 + 0.1 * a.y, 0.105, 0.135), near = 1 - smooth(0.13, 0.27, Math.abs(a.x)), push = x => (Math.sqrt(x * x + 4e-4) - x) * 0.5; let k = push(a.y - this.onSeat(a.z, Math.atan2(d.z, d.y), r)); const kt = push(a.y - this.onTyre(a.z, r));
+      const r = clamp(0.063 + 0.1 * a.y, 0.105, 0.135), near = 1 - smooth(0.13, 0.27, Math.abs(a.x)), push = x => (Math.sqrt(x * x + 4e-4) - x) * 0.5; let k = push(a.y - this.onSeat(a.z, Math.atan2(d.z, d.y), r)); const kt = Math.max(push(a.y - this.onTyre(a.z, r)), push(a.y - this.F.sy - 0.03));
       b.set(0, 1, 0).applyQuaternion(P.quat); for (let s = 0; s < 2; s++) if (c[K.fa0 + s * SIDE] > 0.5) { d.copy(this.A[s]).sub(J.H[s]).add(lift); const u = d.dot(b); k = Math.min(k, Math.max(0, u + Math.sqrt(Math.max(0, u * u - d.lengthSq() + 0.664)))); }
       k = Math.max(k, kt) * near; this.pel.add(lift.copy(b).multiplyScalar(k));
       if (!fix && Math.abs(k - h) < 1e-3) n = 3;
