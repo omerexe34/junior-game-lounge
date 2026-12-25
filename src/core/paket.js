@@ -1,6 +1,6 @@
 /**
  * Sayı paketi: içinde tipli diziler olan bir veri ağacının sıkışmaya uygun bayt hâli. Kodlama derlerken (tools/pisir.mjs), açma ayrı işçide yapılır (world/pismis.js);
- * ne three'ye ne tarayıcıya bağımlıdır. Bir parça: [yazının boyu u32][yazı: { t: ağaç, dizilerin yerinde { $: sıra }, a: dizi başlıkları }][dizilerin baytları].
+ * ne three'ye ne tarayıcıya bağımlıdır. Bir parça: [yazının boyu u32][yazı: { t: ağaç, dizilerin yerinde { $: sıra }, JSON'a sığmayan sayıların yerinde { $: 'Infinity' }, a: dizi başlıkları }][dizilerin baytları].
  * Dizi başlığı [tür, adet, s, f, yol, w, z]. s: kayıt başına sayı (konumda 3), f: kesirli sayının katı (değer = tam sayı / f; 0: bit bit aynı), w: sayı başına bayt, z: işaret en alt bitte.
  * yol 0 olduğu gibi, 1 bir önceki kaydın aynı sayısından farkı, 2 o ana dek görülen en büyük sıraya uzaklığı (üçgen dizini), 3 yinelenen kayıtların sözlüğü (sıraları u16, ardından yalnız yeni kayıtlar). Kaydın her sayısının her baytı ayrı düzleme yazılır:
  * benzer baytlar yan yana gelir, deflate onları bulur.
@@ -43,17 +43,18 @@ export function unpack([type, n, s, f, way, w, z, codes, fresh], u, at) {
 }
 
 const isArray = v => ArrayBuffer.isView(v) && !(v instanceof DataView);
-/** Ağacı parçaya çevirir. how(yol, dizi) → pack ayarı ya da denenecek ayarların listesi; size(baytlar): karşılaştırma ölçüsü (deflate boyu). */
-export function encode(tree, how = () => ({}), size = u => u.length) {
+/** Ağacı parçaya çevirir. how(yol, dizi) → pack ayarı ya da denenecek ayarların listesi; size(baytlar): karşılaştırma ölçüsü (deflate boyu); note(yol, dizi, seçilen ayar, ölçü): döküm için. */
+export function encode(tree, how = () => ({}), size = u => u.length, note = null) {
   const heads = [], bodies = []; const walk = (v, path) => {
-    if (isArray(v)) { let best = null; for (const o of [how(path, v)].flat()) { let q; try { q = pack(v, o); } catch (e) { if (o.must) throw e; continue; } const k = size(q[1]); if (!best || k < best.k) best = { k, q }; } if (!best) best = { q: pack(v) }; heads.push(best.q[0]); bodies.push(best.q[1]); return { $: heads.length - 1 }; }
-    if (Array.isArray(v)) return v.map((q, i) => walk(q, path + '.' + i)); if (v && typeof v === 'object') { const o = {}; for (const k in v) if (v[k] !== undefined) o[k] = walk(v[k], path ? path + '.' + k : k); return o; } return v === Infinity ? { $: 'sonsuz' } : v;
+    if (isArray(v)) { let best = null; for (const o of [how(path, v)].flat()) { let q; try { q = pack(v, o); } catch (e) { if (o.must) throw e; continue; } const k = size(q[1]); if (!best || k < best.k) best = { k, q, o }; } if (!best) best = { q: pack(v) }; note?.(path, v, best.o, best.k); heads.push(best.q[0]); bodies.push(best.q[1]); return { $: heads.length - 1 }; }
+    if (Array.isArray(v)) return v.map((q, i) => walk(q, path + '.' + i)); if (typeof v === 'number') return Number.isFinite(v) ? v : { $: String(v) }; if (v === null || typeof v === 'string' || typeof v === 'boolean') return v;
+    if (typeof v !== 'object' || (Object.getPrototypeOf(v) || Object.prototype) !== Object.prototype) throw new Error('pakete giremez: ' + path + ' ' + (v?.constructor?.name || typeof v)); const o = {}; for (const k in v) if (v[k] !== undefined) o[k] = walk(v[k], path ? path + '.' + k : k); return o;
   };
   const text = new TextEncoder().encode(JSON.stringify({ t: walk(tree, ''), a: heads })), out = new Uint8Array(4 + text.length + bodies.reduce((n, b) => n + b.length, 0)); new DataView(out.buffer).setUint32(0, text.length, true); out.set(text, 4);
   let o = 4 + text.length; for (const b of bodies) { out.set(b, o); o += b.length; } return out;
 }
 export function decode(u) {
   const n = new DataView(u.buffer, u.byteOffset).getUint32(0, true), { t, a } = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), arrays = []; let at = 4 + n; for (const h of a) { const [v, size] = unpack(h, u, at); arrays.push(v); at += size; }
-  const walk = v => { if (!v || typeof v !== 'object') return v; if ('$' in v) return v.$ === 'sonsuz' ? Infinity : arrays[v.$]; if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) if (typeof v[i] === 'object') v[i] = walk(v[i]); return v; } for (const k in v) if (typeof v[k] === 'object') v[k] = walk(v[k]); return v; };
+  const walk = v => { if (!v || typeof v !== 'object') return v; if ('$' in v) return typeof v.$ === 'string' ? Number(v.$) : arrays[v.$]; if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) if (typeof v[i] === 'object') v[i] = walk(v[i]); return v; } for (const k in v) if (typeof v[k] === 'object') v[k] = walk(v[k]); return v; };
   return { tree: walk(t), arrays };
 }

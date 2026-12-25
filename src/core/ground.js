@@ -10,6 +10,7 @@ const CELL = 6;
 const WHEEL_R = 0.35;
 const key = (i, j) => (i + 4096) * 8192 + (j + 4096);
 const T = 10; // üçgen başına sayı: a (3), a->b (3), a->c (3), 1 / izdüşüm alanı
+export const GRAIN = 16384; // yüzey köşelerinin ızgarası: metrede bu kadar nokta
 /** id'yi dikdörtgenin değdiği bütün hücrelere yazar. */
 function spread(grid, id, minX, minZ, maxX, maxZ) {
   for (let i = Math.floor(minX / CELL); i <= Math.floor(maxX / CELL); i++)
@@ -68,10 +69,11 @@ export class Ground {
   }
   /**
    * Üçgen yüzey (parkur şeridi, berm, eğri rampa). Yalnızca üstten basılır, yan duvarı yoktur.
-   * positions: [x,y,z,...] DÜNYA koordinatı; indices: üçgen indeksleri. Çizilen ağın aynısını ver.
+   * positions: [x,y,z,...] DÜNYA koordinatı; indices: üçgen indeksleri. Çizilen ağın aynısını ver. Köşeler 0,06 mm'lik ızgaraya
+   * oturtulur: hazır dünya paketinde (dump) az yer tutarlar ve paketten kurulan dünya hesaplananla bit bit aynı olur.
    */
   addSurface(positions, indices, mat = 'dirt', tag = null) {
-    this.log?.push([positions, indices, mat, tag]); const P = positions, sheet = this.sheets.push({ kind: 4, mat, tag }) - 1, need = this.nt + indices.length / 3;
+    const P = Float64Array.from(positions, v => Math.round(v * GRAIN) / GRAIN), sheet = this.sheets.push({ kind: 4, mat, tag }) - 1, need = this.nt + indices.length / 3; this.log?.push([P, indices, mat, tag]);
     if (need > this.sheetOf.length) { const n = Math.ceil(Math.max(need, this.nt * 1.6)), a = new Float64Array(n * T), b = new Uint16Array(n); a.set(this.tris.subarray(0, this.nt * T)); b.set(this.sheetOf.subarray(0, this.nt)); this.tris = a; this.sheetOf = b; }
     for (let t = 0; t < indices.length; t += 3) {
       const a = indices[t] * 3, b = indices[t + 1] * 3, c = indices[t + 2] * 3;
