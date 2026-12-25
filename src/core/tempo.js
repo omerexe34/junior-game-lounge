@@ -66,7 +66,7 @@ export function createPacer({ now = () => performance.now(), cap = () => 1.2, fl
       const ok = b && b.B > 0.02 && b.B < 200 && b.F >= 0 && b.F < 100; F = ok ? b.F : SAFE.F; B = ok ? b.B : SAFE.B; if (b?.cpu) for (const p in cpu) if (b.cpu[p] >= 0) cpu[p] = b.cpu[p];
       low = floor(); let q = best(steps(), 1); if (memo?.wait > 0 && memo.E * 1.1 > q.step * P && mode === 'auto') q = best(slower(steps(), memo.E * 1.2), 1); start(q, 'ilk'); mp = q.mp; m = cost(mp); drops = moves = 0; apply(mp, top); return q;
     },
-    /** Araçlar ve resimler için: ölçü ve uyarlama yok, netlik hep x. */ fix(x) { fixed = true; low = 0.01; top = mp = x; apply(mp, top); },
+    /** Araçlar ve resimler için: ölçü ve uyarlama yok, netlik hep x. */ fix(x) { fixed = true; low = 0.01; top = mp = x; m = cost(x); apply(mp, top); },
     /** Ekranın her tazelemesi. t: rAF zamanı. waiting: önceki kare daha çizilmedi. Döner: şimdi yapılacaklar (UPDATE | DRAW) ya da 0. */
     tick(t, waiting = false) {
       const cb = t - lastCb; if (lastCb && cb < STALL) { meter.push(cb); if (Math.abs(meter.period / P - 1) > 0.02) retime(); } lastCb = t; if (waiting) return 0;

@@ -35,15 +35,16 @@ export const heat35 = s => 1 / (1 - 0.35 * Math.min(1, Math.max(0, (s - 180) / 3
 export const dusk = s => Math.min(1, Math.max(0, (s - 654) / 216));
 
 /**
- * hz: ekran. raf: geri çağrı hızı (Android Chrome 120 Hz ekranda 60 çağırır). gov: saat yöneticisinin tuttuğu doluluk (0: yok) - kart boş kalınca yavaşlar,
+ * hz: ekran (sayı ya da saniyeye göre işlev: 60 ile 90 arasında gidip gelen ekran). raf: geri çağrı hızı (Android Chrome 120 Hz ekranda 60 çağırır). cut: sayfanın arka planda kaldığı aralıklar [[sn, süre sn]]. gov: saat yöneticisinin tuttuğu doluluk (0: yok) - kart boş kalınca yavaşlar,
  * ölçülen süre bu yüzden yükten çok bu orana benzer. slack: boş bir sayfanın karesi tazelemeye kaç ms kala hazır olur (telefondan telefona değişir, sayfadan görülemez); resim en çok bu kadar gecikebilir.
  */
 export function createPhone({
-  gpu = 'Mali-G57 MC2', hz = 60, raf = hz, old = false, heat = cool, night = () => 0, gov = 0.8, slack = 5, places = 1, noise = 1, spikes = true, seed = 7, comp = 1.2, screenMp = 2.6,
+  gpu = 'Mali-G57 MC2', hz = 60, raf = hz, old = false, heat = cool, night = () => 0, gov = 0.8, slack = 5, places = 1, noise = 1, spikes = true, seed = 7, comp = 1.2, screenMp = 2.6, cut = [],
 } = {}) {
-  const spec = typeof gpu === 'string' ? PHONES[gpu] : gpu, R = rng(seed), Pp = 1000 / hz, Pr = 1000 / raf, k = old ? spec.eski : 1, cpu = { oyun: spec.cpu * 0.4, cizim: spec.cpu * 0.4, sayfa: spec.cpu * 0.2 }, viz = 1 + 0.25 * spec.cpu, latch = Math.ceil((0.4 + viz + comp + slack) / Pp) * Pp - (0.4 + viz + comp + slack);
+  const spec = typeof gpu === 'string' ? PHONES[gpu] : gpu, R = rng(seed), rate = (v, s) => 1000 / (typeof v === 'function' ? v(s) : v), k = old ? spec.eski : 1, cpu = { oyun: spec.cpu * 0.4, cizim: spec.cpu * 0.4, sayfa: spec.cpu * 0.2 }, viz = 1 + 0.25 * spec.cpu; let Pp = rate(hz, 0), Pr = rate(raf, 0), latch = 0;
+  const lay = () => { latch = Math.ceil((0.4 + viz + comp + slack) / Pp - 1e-9) * Pp - (0.4 + viz + comp + slack); }; lay();
   const bell = () => (R() + R() + R() + R() - 2) * 0.87; // yaklaşık normal, sapma 1
-  let clock = 0, order = 0, free = 0, freq = 0.4, busy = 0, winAt = 0, dirty = null, shown = null, touched = false, lastK = -1, cost = 1, detail = 2, share = 1;
+  let clock = 0, order = 0, free = 0, freq = 0.4, busy = 0, winAt = 0, dirty = null, shown = null, touched = false, lastT = -1e9, cost = 1, detail = 2, share = 1;
   const timers = [], posts = [], subs = [], flight = [], pres = [], log = [], iz = [];
 
   // Yer: 12-40 saniyede bir başka bir semt, aralarında bakış yönünün yaptığı küçük dalga
@@ -65,7 +66,7 @@ export function createPhone({
   }
   const submit = (t, ms, done) => { subs.push({ t, ms, done, n: order++ }); };
   /** Resim birleştirildi: mandala yetiştiği ilk tazelemede görünür, bir tazelemede en çok bir resim. */
-  const present = pic => e => { pic.comp = e; lastK = Math.max(lastK + 1, Math.ceil((e + latch) / Pp - 1e-6)); pres.push({ id: pic.id, t: lastK * Pp, sim: pic.sim, mp: pic.mp, every: pic.every }); };
+  const present = pic => e => { pic.comp = e; lastT = Math.max(lastT + Pp, Math.ceil((e + latch) / Pp - 1e-6) * Pp); pres.push({ id: pic.id, t: lastT, sim: pic.sim, mp: pic.mp, every: pic.every }); };
 
   const env = {
     now: () => clock, hz, spec, get detail() { return detail; }, set detail(v) { detail = v; }, screenMp,
@@ -95,6 +96,8 @@ export function createPhone({
   env.run = (seconds, tick) => {
     const end = clock + seconds * 1000; let next = Math.ceil(clock / Pr + 1e-9) * Pr, asked = -1; // asked: gönderilmiş, henüz işlenmemiş geri çağrının tazelemesi
     while (clock < end) {
+      const now = clock / 1000, gone = cut.find(c => now >= c[0] && now < c[0] + c[1]); if (gone) { serve(Infinity); clock = (gone[0] + gone[1]) * 1000; next = Math.ceil(clock / Pr) * Pr; asked = -1; flight.length = 0; }
+      if (asked < 0) { const p = rate(hz, now), q = rate(raf, now); if (p !== Pp || q !== Pr) { Pp = p; Pr = q; lay(); next = Math.ceil(clock / Pr + 1e-9) * Pr; } }
       if (asked < 0) { serve(next); while (flight.length && flight[0].end <= next) flight.shift(); if (flight.length > 2) { next += Pr; if (next > clock + 1000) clock = next; continue; } asked = next; }
       const p = posts[0]; let ti = -1; for (let i = 0; i < timers.length; i++) if (ti < 0 || timers[i].t < timers[ti].t) ti = i; const tt = ti < 0 ? Infinity : timers[ti].t;
       if (p && p.t <= Math.max(asked, clock) && (p.t <= asked)) { posts.shift(); clock = Math.max(clock, p.t); p.f(); continue; }
@@ -106,7 +109,7 @@ export function createPhone({
     }
     serve(Infinity);
   };
-  env.pres = pres; env.iz = iz; env.Pp = Pp; return env;
+  env.pres = pres; env.iz = iz; return env;
 }
 
 /**
@@ -115,22 +118,22 @@ export function createPhone({
  * jump: çeyrek saniyedeki en büyük netlik (kenar boyu) değişimi. rates: kare hızı değişimleri (sn).
  */
 export function look(phone, { from = 0, to = Infinity } = {}) {
-  const { pres, Pp } = phone, iv = []; let late = 0, over = 0, mp = 0, jump = 0; const rates = [], bySec = new Map();
+  const { pres } = phone, iv = []; let late = 0, over = 0, mp = 0, jump = 0; const rates = [], bySec = new Map();
   for (let i = 1; i < pres.length; i++) {
     const a = pres[i - 1], b = pres[i], s = b.t / 1000; if (s < from || s > to) continue; const E = b.every, d = (b.t - a.t) / E; iv.push(d); if (d > 1.2) late++; if (d > 1.5 + 1e-6) over++; mp += b.mp;
     if (a.every !== b.every) rates.push(+s.toFixed(1)); const key = Math.floor(s), w = bySec.get(key) || bySec.set(key, [0, 0]).get(key); w[0]++; if (Math.abs(d - 1) > 0.2) w[1]++;
     let j = i; while (j > 0 && b.t - pres[j - 1].t < 250) j--; jump = Math.max(jump, Math.abs(1 - Math.sqrt(b.mp / pres[j].mp)));
   }
   let uneven = 0; for (const [, w] of bySec) if (w[1] >= 2) uneven++; const n = Math.max(1, iv.length), last = pres[pres.length - 1];
-  return { n: iv.length, late: late / n, over: over / n, uneven, seconds: bySec.size, mp: mp / n, jump, rates, fps: last ? Math.round(1000 / last.every) : 0, Pp };
+  return { n: iv.length, late: late / n, over: over / n, uneven, seconds: bySec.size, mp: mp / n, jump, rates, fps: last ? Math.round(1000 / last.every) : 0 };
 }
 
 /**
  * Bugünkü tempoyu ve döngüyü (src/core/tempo.js) sanal telefonda sürer. late: devir yolu (stage.js). boot: ölçü (yoksa kartın kendi değerleri, işaret payı eklenmiş).
- * scene(s): o saniyede oynatılan { name: 'ride' | 'room' | 'still', load }. cut: { at, ms } telefonun arka planda kaldığı aralıklar.
+ * scene(s): o saniyede oynatılan { name: 'ride' | 'room' | 'still', load }. settleAt: "Oyna"ya basılan saniye. events: { saniye: (pacer, telefon) => ... }.
  */
 export function drive(o, seconds, { late = true, cap = 1.2, floor = 0.3, mode = 'auto', memo = null, boot = null, scene = null, settleAt = 0, events = {} } = {}) {
-  const phone = createPhone(o), P = 1000 / (o.raf || o.hz || 60), k = o.old ? phone.spec.eski : 1, c = phone.spec.cpu; let mp = 0.5, sim = 0, pic = null, hold = null, load = 1, settled = !settleAt, next = null; const steps = [];
+  const phone = createPhone(o), first = v => (typeof v === 'function' ? v(0) : v), P = 1000 / (first(o.raf) || first(o.hz) || 60), k = o.old ? phone.spec.eski : 1, c = phone.spec.cpu; let mp = 0.5, sim = 0, pic = null, hold = null, load = 1, settled = !settleAt, next = null; const steps = [];
   const probe = { sample(cb) { if (hold) return; const p = hold = pic, t0 = phone.now(); let lo = 0; const go = () => { const ms = phone.now() - t0; if (phone.done(p) || ms > 150) { hold = null; cb(ms, lo); } else { lo = ms; phone.after(2, go); } }; phone.after(2, go); } };
   const pacer = createPacer({ now: phone.now, hz: 1000 / P, late, mode, memo, cap: () => cap, floor: () => floor, apply: v => { mp = v; }, detail: d => { phone.detail = d; }, probe });
   { let t = 0; pacer.calibrate(f => f(t += P)); } pacer.boot(boot || { F: phone.spec.F * k + 1.5, B: phone.spec.B * k, cpu: { oyun: c * 0.4, cizim: c * 0.4, sayfa: c * 0.2 } });

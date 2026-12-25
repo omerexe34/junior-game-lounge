@@ -1,4 +1,4 @@
-import { gpuLevel } from './device.js';
+import { steady60 } from './device.js';
 import { measureRefresh } from './refresh.js';
 import { canHandOver, createStage, needsHandOver } from './stage.js';
 /**
@@ -20,7 +20,7 @@ export const smoothEdges = card => !/adreno[^\d]*[45]\d\d/i.test(card);
  */
 export async function openPhone({ canvas, quality, query, touch, version = '', store = storage(), measure = measureRefresh }) {
   const tools = query.has('q') && !query.has('tempo'), known = readPhone(store), card = quality.gpu || known.gpu || '', force = query.get('resim'), same = known.surum === version && known.level === quality.level;
-  const hz = tools ? 60 : known.hz || await measure({ count: 7, limit: 260 }), want = force ? force === '1' : !tools && !known.flat && (known.try || 0) < 2 && needsHandOver({ touch, level: gpuLevel(card), hz, every: known.every });
+  const hz = tools ? 60 : known.hz || await measure({ count: 7, limit: 260 }), want = force ? force === '1' : !tools && !known.flat && (known.try || 0) < 2 && needsHandOver({ touch, sure: steady60(card), hz, every: known.every });
   const stage = createStage({ canvas, handOver: want && canHandOver(), antialias: touch ? smoothEdges(card) : quality.level !== 'low' });
   const save = more => writePhone(Object.assign(known, more), store); if (stage.late && !tools) save({ try: (known.try || 0) + 1 }); // açılış yarıda kalırsa bir dahaki sefer bilinir
   return {

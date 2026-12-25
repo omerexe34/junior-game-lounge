@@ -27,6 +27,16 @@ export function gpuLevel(name = '') {
   if (/nvidia|geforce|quadro|rtx|gtx|radeon|\bamd\b/i.test(name)) return 'high'; return null;
 }
 
+/**
+ * 60 Hz ekranda, sıcakken ve gece bile her tazelemeye bir kare yetiştireceği kesin olanlar (dev/tempo-yarisi.mjs). Adı güçlüsüyle zayıfını ayırmayan (yalnız "Mali-G57") listede yoktur.
+ * Listede olmayan telefonda resimler iki tazelemede bir çizilebilir: orada devir yolu gerekir (stage.js).
+ */
+export function steady60(name = '') {
+  let m; if ((m = /adreno[^\d]*(\d+)/i.exec(name))) { const n = +m[1]; return n >= 710 || n >= 618 && n < 700; }
+  if ((m = /mali[- ]?g(\d+)(?:[^\d]*m[cp](\d+))?/i.exec(name))) { const n = +m[1]; return n >= 610 || n >= 76 && n < 100 || n === 68 || n === 57 && +m[2] >= 2; }
+  return /immortalis|xclipse|apple/i.test(name);
+}
+
 /** Ekran kartının açık adı; gizleniyorsa boş döner. */
 export function gpuName(gl) {
   try {
