@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clamp, fbm2, lerp, noise2, sat, smooth } from '../core/math.js';
 import { BOUNDS } from './layout.js';
+import { STOCK_ENV } from './lite-env.js';
 import { GLSL_HORIZON, SHARED, dataTexture, phonePath } from './materials.js';
 import { AT, put4 } from './lite-glsl.js';
 import { createPhoneLight } from './lite-light.js';
@@ -224,7 +225,7 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
   const pmrem = phone ? null : new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(), envUniforms = { ...U, uEnv: { value: 1 } };
   envScene.add(new THREE.Mesh(ball, new THREE.ShaderMaterial({ uniforms: envUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false }))); envScene.children[0].frustumCulled = false;
   let halo = null, envRT = null, envHour = -99; const skyNow = [U.uZenith.value, U.uMid.value, S.uHorizon.value, S.uGlow.value, U.uGround.value], envSky = Array.from({ length: 5 }, () => new THREE.Color(9, 9, 9));
-  const baker = phone && createEnvBaker({ renderer, scene, source: envScene, size: quality.level === 'mid' ? 128 : 64 });
+  const baker = phone && (STOCK_ENV ? createEnvBaker({ renderer, scene, source: envScene, size: quality.level === 'mid' ? 128 : 64 }) : { bake() {}, step() {}, dispose() {} });
   const bakeEnv = now => { if (baker) { baker.bake(now || envHour < 0); envHour = hour; return; } const rt = pmrem.fromScene(envScene, 0, 0.1, 10); scene.environment = rt.texture; envRT?.dispose(); envRT = rt; envHour = hour; };
 
   // ---- gün döngüsü

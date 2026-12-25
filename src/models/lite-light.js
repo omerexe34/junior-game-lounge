@@ -62,8 +62,8 @@ export const WORLD = {
       const i = AT.rider + r, o = (V.self + r) * 4; for (let c = 0; c < 4; c++) { q.v[(V.near + r) * 4 + c] = at(AT.near + r, c); q.v[o + c] = at(i, 0) * at(AT.near, c) + at(i, 1) * at(AT.near + 1, c) + at(i, 2) * at(AT.near + 2, c) + (c === 3 ? at(i, 3) : 0); }
     }
     const x = at(AT.sun, 0), y = at(AT.sun, 1), z = at(AT.sun, 2), [r, g, b] = rgb(AT.light); q.put(V.sun, x, y, z, 0); q.put(V.fall, 0, 0, 0, 1); q.put(V.lift, at(AT.lift, 0), 0, 0); q.pixel(F.sun, x, y, z, at(AT.light, 3)); q.pixel(F.light, r, g, b, at(AT.riderOn, 3)); q.pixel(F.rim, 0.62, 0.74, 0.86);
-    // Parıltı tek ışığındır: gündüz güneş, gece ay ile sokak lambasından hangisi güçlüyse. Güçleri eşitken ikisi de söner: yön değişirken parıltı atlamaz
-    const sun = Math.max(r, g, b), lamp = l.w, k = Math.abs(sun - lamp) / Math.max(sun, lamp, 1e-3); if (lamp > sun) { q.pixel(F.gloss, l.x, l.y, l.z, 1); q.pixel(F.shine, LAMP[0] * lamp * k, LAMP[1] * lamp * k, LAMP[2] * lamp * k); } else { q.pixel(F.gloss, x, y, z); q.pixel(F.shine, r * k, g * k, b * k); }
+    // Parıltı tek ışığındır: gündüz güneş, gece ay ile sokak lambasından hangisi göze çarpıyorsa (lamba yakındadır, dört kat sayılır). Eşitken ikisi de söner: yön değişirken parıltı atlamaz
+    const sun = Math.max(r, g, b), lamp = l.w * 4, k = Math.abs(sun - lamp) / Math.max(sun, lamp, 1e-3); if (lamp > sun) { q.pixel(F.gloss, l.x, l.y, l.z, 1); q.pixel(F.shine, LAMP[0] * l.w * k, LAMP[1] * l.w * k, LAMP[2] * l.w * k); } else { q.pixel(F.gloss, x, y, z); q.pixel(F.shine, r * k, g * k, b * k); }
   },
 };
 /** Kemikleri dünyaya taşıyıp 3x4 satırlar hâlinde yazar: köşede model matrisiyle ayrıca çarpılmaz. m: nesnenin dünya matrisi, b: kemik dizisi (sütun öncelikli), o: içindeki yeri. */

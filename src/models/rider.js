@@ -89,9 +89,10 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
     if (lights) paintGear(G, specs).forEach((a, i) => G.setAttribute(i ? 'aSurf' : 'aColor', new BufferAttribute(a, 4, true))); else specs.forEach((q, i) => palette.set(i, q));
     const glass = list.some(e => Object.values(e.spec).some(s => s.glow)); mats.gear.blending = glass ? CustomBlending : NormalBlending; // saydam cam aynı çizimde karışır
     for (const [n, geo, mat] of [['takim', G, mats.gear], ...(lod ? [] : [['kumas', C, mats.cloth]])]) {
-      if (!geo.index.count) continue; const mesh = new SkinnedMesh(geo, mat), main = geo.userData.main, sh = geo.index.count - main; mesh.bindMode = DetachedBindMode; mesh.bind(rig.skeleton, identity); mesh.name = 'surucu-' + n; mesh.boundingSphere = geo.boundingSphere.clone(); mesh.customDepthMaterial = depth[n]; if (lights) mesh.onBeforeRender = ready; mesh.castShadow = n === 'takim' || !game; mesh.receiveShadow = true; if (glass && n === 'takim') mesh.renderOrder = 65; tris += main / 3; // cam: arkası (kumaş, dünya, gök) önce çizilmiş olsun
+      if (!geo.index.count) continue; const mesh = new SkinnedMesh(geo, mat), main = geo.userData.main, sh = geo.index.count - main; mesh.bindMode = DetachedBindMode; mesh.bind(rig.skeleton, identity); mesh.name = 'surucu-' + n; mesh.boundingSphere = geo.boundingSphere.clone(); mesh.customDepthMaterial = depth[n]; mesh.castShadow = n === 'takim' || !game; mesh.receiveShadow = true; if (glass && n === 'takim') mesh.renderOrder = 65; tris += main / 3; // cam: arkası (kumaş, dünya, gök) önce çizilmiş olsun
       if (sh > 0) { mesh.onBeforeShadow = (r, q, cam, sc) => geo.setDrawRange(main, sc.userData.uzak ? 0 : sh); mesh.onAfterShadow = () => geo.setDrawRange(0, main); } group.add(mesh); meshes.push(mesh);
     }
+    if (lights) for (const m of meshes) m.onBeforeRender = ready;
   }
   const apply = l => finish(dressing(l));
   const sphere = (x, y, z) => { for (const m of meshes) m.boundingSphere.center.set(x, y, z); };

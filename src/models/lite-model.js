@@ -24,7 +24,7 @@ const f1 = v => v.toFixed(4), OCT = 'vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - a
 const HEAD = `precision highp float; precision highp int;\n${OCT}`;
 /** Köşenin ortak işi. k: gömülü gölge, r: yüzeyin kıvrım yarıçapı (m). Uzaktan bakınca ince boru bütün göğü birkaç piksele sığdırır (vWide: bir pikselin yansımada taradığı açı): yansıma o kadar bulanık okunur, parıltı o kadar yayılır; yoksa sürerken kırpışır. */
 const PLACE = `
-uniform vec4 uL[${V_ROWS}]; out mediump vec3 vN, vV, vA; out vec3 vS, vR; out mediump vec3 vO; float wide;
+uniform vec4 uL[${V_ROWS}]; uniform mediump vec4 uF[${F_ROWS}]; out mediump vec3 vN, vV, vA; out vec3 vS, vR; out mediump vec3 vO; float wide;
 float crease(float ao) { return ao * ao * .35 + ao * .65; }
 void place(vec3 P, vec3 N, float k, float lod, float r) {
   vec4 p = vec4(P, 1.), a = vec4(N, 1.), b = N.xyzz * N.yzzx; gl_Position = vec4(dot(uL[0], p), dot(uL[1], p), dot(uL[2], p), dot(uL[3], p));
@@ -35,13 +35,17 @@ void place(vec3 P, vec3 N, float k, float lod, float r) {
 }`;
 /**
  * Malzemenin pikselde değişmeyen sayıları köşede bir kez hesaplanır. vM: metalin (taban renginde) yansıması, öteki yüzeylerin dik ve eğik bakışta yansıması, desen gücü.
- * vG: güneşin iki parıltısının sıklığı ve gücü: malzemenin kendi pürüzü ve üstteki verniğinki (vernik yoksa yine kendisininki).
+ * vG: güneşin iki parıltısının sıklığı ve gücü: malzemenin kendi pürüzü ve üstteki verniğinki (vernik yoksa yine kendisininki). Gece parıldayan sokak lambasıdır: yakın ve
+ * iridir, her yüzeyde geniş, sıcak bir leke bırakır; gücü bakış açısıyla büyümesin diye yansıma payına burada bölünür.
  */
 const SURFACE = `
-out mediump vec4 vM; flat out mediump vec4 vG;
+out mediump vec4 vM, vG;
 float surface(float rough, float metal, float coat, float k) {
-  float a = max(rough * rough, .02), q = 1. / (a * a); vec4 g = vec4(min(.36 * q, 450.), min(.28 * q, 60.) * (1. - .25 * rough), 420., 38.); if (coat < .05) g.zw = g.xy; vec2 f = 1. / (1. + g.xz * min(wide * wide, .16)); vG = vec4(g.xz * f, g.yw * sqrt(f)).xzyw;
-  vA *= 1. - metal * .92; vO.x *= 1. - metal * .92; vM = vec4(metal, .04 * max(coat, 1. - metal), (1. - rough) * .85 * (1. - .4 * metal) + .9 * coat, 1.) * k; return 0.;
+  float a = max(rough * rough, .02), q = 1. / (a * a); vec4 g = vec4(min(.36 * q, 450.), min(.28 * q, 60.) * (1. - .25 * rough), 420., 38.); if (coat < .05) g.zw = g.xy;
+  float d = 1. - metal * (.92 - .5 * smoothstep(.2, .3, rough)); vA *= d; vO.x *= d; // fırçalanmış çelik (disk, kaset, krank) her yandan gelen ışığı dağıtır, parlatılmış krom yalnız yansıtır
+  vM = vec4(metal, .04 * max(coat, 1. - metal), (1. - rough) * .85 * (1. - .4 * metal) + .9 * coat, 1.) * k;
+  if (uF[${F.gloss}].w > .5) { float n = .18 * mix(140., 5., sqrt(rough)), A = mix(1.1, .03, rough) * k, e = 1. - max(dot(vN, vV), 0.); e *= e * e; g = vec4(n, 1.6 * A, n, A / (vM.y + e * e * vM.z + .001)); }
+  vec2 f = 1. / (1. + g.xz * min(wide * wide, .16)); vG = vec4(g.xz * f, g.yw * sqrt(f)).xzyw; return 0.;
 }
 float blur(float rough, float metal, float coat) { return mix(rough * 5., .35, coat * (1. - metal)); }`;
 const PIXEL = `
@@ -49,7 +53,7 @@ uniform mediump vec4 uF[${F_ROWS}]; uniform mediump sampler2D uEnv; uniform high
 ${GLSL_OUT}
 float sun() { float s = 1.; if (uF[${F.sun}].w > 0.) { s = textureLod(uSunT[0], vS, 0.); if (uF[${F.light}].w > 0.) s = min(s, textureLod(uSunT[2], vR, 0.)); } return s; }`;
 const LIT = `
-in vec4 vM; flat in vec4 vG;
+in vec4 vM, vG;
 vec2 oct(vec3 r) { r /= abs(r.x) + abs(r.y) + abs(r.z); return (r.y >= 0. ? r.xz : (1. - abs(r.zx)) * vec2(r.x >= 0. ? 1. : -1., r.z >= 0. ? 1. : -1.)) * .5 + .5; }
 vec3 lit(vec3 base, vec3 N, float bump) {
   float nv = max(dot(N, vV), 0.), q = 1. - nv, q3 = q * q * q, s = sun(), nl = max(dot(N, uF[${F.sun}].xyz) + bump, 0.) * s * vO.x;
@@ -64,21 +68,23 @@ void skin() { ivec4 i = ivec4(skinIndex) * 3; bx = uBone[i.x] * skinWeight.x + u
   if (skinWeight.z > 0.) { bx += uBone[i.z] * skinWeight.z + uBone[i.w] * skinWeight.w; by += uBone[i.z + 1] * skinWeight.z + uBone[i.w + 1] * skinWeight.w; bz += uBone[i.z + 2] * skinWeight.z + uBone[i.w + 2] * skinWeight.w; } }
 vec3 bend(vec3 v) { return vec3(dot(bx.xyz, v), dot(by.xyz, v), dot(bz.xyz, v)); }
 vec3 bend(vec4 p) { return vec3(dot(bx, p), dot(by, p), dot(bz, p)); }`;
-/** Kumaşın kırışık eğimi ışıkla teğet düzlemde çarpılır: güneş ve yukarı yön köşede o düzleme çevrilir (vT, vU). Teğet, köşeye rider-build.js'te yazılır. */
+/** Kumaşın kırışık eğimi ışıkla teğet düzlemde çarpılır: güneş ve yukarı yön köşede o düzleme çevrilir (vT). Teğet, köşeye rider-build.js'te yazılır. vH: gece sokak lambasının kumaştaki geniş parıltısı; köşede hesaplanacak kadar yumuşaktır. */
 const CLOTH_V = `${HEAD}${PLACE}${RIDER}
-in vec4 aDur, aDurN; out vec2 vUv; out mediump vec4 vT; out mediump vec2 vC;
+in vec4 aDur, aDurN; out vec2 vUv; out mediump vec4 vT; out mediump vec2 vC; out mediump vec3 vH;
 void main() {
   skin(); vec3 objectNormal = normalize(mix(octN(normal), octN(aDurN.xy), uWind.w)), n0 = octN(normal), p = position.xyz * ${f1(SCALE)}; ${FLAP}
   p += aDur.xyz * (${DUR.toFixed(5)} * uWind.w) + n0 * puff; float ao = aMix.y / 255.; ao += (1. - ao) * .7 * uWind.w;
   vec3 N = normalize(bend(objectNormal)), T = bend(octN(vec2(aMix.w / 127.5 - 1., abs(position.w) * 2. - 1.))), B = cross(N, T) * (position.w < 0. ? -1. : 1.), L = uL[${V.sun}].xyz;
   vT = vec4(dot(T, L), dot(B, L), vec2(T.y, B.y) * .5) * (1. - .45 * uWind.w); vC = vec2(.45 + .275 * uWind.w, .55 - .275 * uWind.w); vUv = uv; place(bend(vec4(p, 1.)), N, crease(ao), 0., 1.);
+  float h = max(dot(N, normalize(uF[${F.gloss}].xyz + vV)), 0.); h *= h * h; h *= h; vH = uF[${F.shine}].rgb * (h * h * uF[${F.gloss}].w * .14 * crease(ao));
 }`;
 const CLOTH_F = `precision mediump float; ${PIXEL}
-uniform sampler2D uMap, uNor; in highp vec2 vUv; in vec4 vT; in vec2 vC;
+uniform sampler2D uMap, uNor; in highp vec2 vUv; in vec4 vT; in vec2 vC; in vec3 vH;
 void main() {
-  vec3 base = texture(uMap, vUv).rgb, m = texture(uNor, vUv).xyz, N = normalize(vN); vec2 t = m.xy * 2. - 1.; float cav = vC.x + vC.y * m.z, nv = dot(N, vV); N -= (1.8 * min(nv, 0.)) * vV; // keskin kıvrımda öteye bakan yüz kararmasın
+  vec3 base = texture(uMap, vUv).rgb + .016, m = texture(uNor, vUv).xyz, N = normalize(vN); // .016: en koyu kumaşın bile yüzünden dönen ışık, yoksa siyah pantolon delik gibi durur
+  vec2 t = m.xy * 2. - 1.; float cav = vC.x + vC.y * m.z, nv = dot(N, vV); N -= (1.8 * min(nv, 0.)) * vV; // keskin kıvrımda öteye bakan yüz kararmasın
   float q = 1. - abs(nv), nl = max(dot(N, uF[${F.sun}].xyz) + dot(t, vT.xy), 0.) * sun() * vO.x;
-  o = vec4(pkOut(base * (vA * (cav + dot(t, vT.zw)) + uF[${F.light}].rgb * (nl * (.6 + .4 * cav))) + uF[${F.rim}].rgb * (q * q * q * vO.z)), 1.);
+  o = vec4(pkOut(base * (vA * (cav + dot(t, vT.zw)) + uF[${F.light}].rgb * (nl * (.6 + .4 * cav))) + uF[${F.rim}].rgb * (q * q * q * vO.z) + vH), 1.);
 }`;
 /** aColor: karekök renk, pürüz. aSurf: metal, vernik, tür (x 1/8), saydamlık. aMix.x: desen sıklığı / 4. Hepsi giyinirken köşeye yazılır: palet okuması yok. */
 const GEAR_V = `${HEAD}${PLACE}${SURFACE}${RIDER}

@@ -7,6 +7,11 @@ import { AT, PK } from './lite-glsl.js';
  * geçer: pikselde tek okuma, kat = pürüz × 5. İşlemcide pişer; ekran kartında ne program ister ne çizim. Verisi bellekte kaldığından bağlam kaybolup
  * gelince three onu kendisi yeniden yükler. Güneşin diski haritada yoktur: parıltısı gölgeyle birlikte pikselde hesaplanır (models/lite-model.js).
  */
+/**
+ * Telefonda three'nin PMREM haritası (scene.environment) da kurulsun mu? Sürücü, bisiklet, dükkân ve dünya onu okumaz; yalnız three'nin hazır malzemesinde kalanlar ister:
+ * game/markers.js (simit, konfeti, bez, yer boyası), game/missions-ghost.js (hayalet), main.js (bayrak). Onlar da hafif yola geçince false: environment.js haritayı hiç kurmaz.
+ */
+export const STOCK_ENV = true;
 const TAPS = 16, GOLD = 2.399963, FINE = 64; // FINE: pürüzün 0 olduğu katın boyu; daha büyük haritanın fazladan katları yalnız keskinliktir
 
 /** Kaba kattaki yansıma lobunun açısı (radyan). l: kat; GGX'in açıklığı pürüzün karesiyle büyür. */
