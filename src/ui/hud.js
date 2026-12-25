@@ -57,7 +57,7 @@ export function createHud(ctx) {
   bus.on('countdown', e => { showCount(e.n >= 0); setCount(e.n ? String(e.n) : 'Bas!'); pat(countN, 1.6); counting = performance.now() + (e.n ? 1100 : 700); });
   bus.on('transfer', () => say('Transfer!', 4));
   bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10) say(e.n + ' basamak', 3); });
-  bus.on('land', e => { if (e.quality === 'perfect' && e.airTime > 0.7) say('Tertemiz iniş', 2); });
+  bus.on('land', e => { if (e.seat) say(e.chain > 1 ? 'Tam oturdu ×' + e.chain : 'Tam oturdu', 3); else if (e.quality === 'perfect' && e.airTime > 0.7) say('Tertemiz iniş', 2); });
   bus.on('mission', e => { if (e.state === 'fail') say('Olmadı', 5); });
   bus.on('result', () => { money = null; }); // karttaki parayı plaka bir daha söylemez
   bus.on('combo', e => { if (e.state === 'add' && e.total) { total = e.total; mult = e.mult; dirty = true; } });

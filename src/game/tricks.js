@@ -34,17 +34,18 @@ export function createTricks({ bus, player: P }) {
     air.push({ id: d.id + (d.turns > 1 ? d.turns : ''), name: T.spin ? (TIMES[d.turns] || '') + T.name : T.name, points: T.spin ? T.base * d.turns * (1 + 0.25 * (d.turns - 1)) : T.base + d.hold * 160 });
   }
   function landed(L) {
-    takeDone(); const k = { perfect: 1.25, clean: 1, sketchy: 0.6 }[L.quality] || 0, out = [], was = air; air = []; C.live = air;
+    takeDone(); const k = { perfect: 1.25, clean: 1, sketchy: 0.6 }[L.quality] || 0, out = [], was = air; let chain = 0; air = []; C.live = air;
     if (L.airTime > 0.25) {
       const fl = Math.round(L.flip / TAU), sp = Math.round(Math.abs(L.spin) / Math.PI);
       if (fl) was.push({ id: fl > 0 ? 'backflip' + fl : 'frontflip' + -fl, name: (TIMES[Math.abs(fl)] || '') + (fl > 0 ? 'Backflip' : 'Frontflip'), points: (fl > 0 ? 500 : 620) * Math.abs(fl) ** 1.6 });
       if (sp) was.push({ id: 'spin' + sp, name: String(sp * 180), points: 130 * sp ** 1.6 });
       if (L.airTime > 0.75) was.push({ id: 'air', name: `Hava ${L.airTime.toFixed(1).replace('.', ',')} sn`, points: L.airTime * 90 });
       if (L.drop > 2.2) was.push({ id: 'drop', name: `Drop ${L.drop.toFixed(1).replace('.', ',')} m`, points: L.drop * 45 });
-      if (L.quality === 'perfect' && was.length) was.push({ id: 'perfect', name: 'Tertemiz iniş', points: 80 });
+      if (L.seat) { chain = C.items.filter(i => i.id.startsWith('seat')).length + 1; was.push({ id: 'seat' + chain, name: 'Tam oturdu', points: 60 + 8 * L.seat }); } // arka arkaya oturanlar ayrı sayılır: kombo uzar
+      else if (L.quality === 'perfect' && was.length) was.push({ id: 'perfect', name: 'Tertemiz iniş', points: 80 });
       for (const t of was) out.push(add(t.id, t.name, t.points * k));
     }
-    const { limit, spin, flip, trick, ...ev } = L; bus.emit('land', { ...ev, tricks: out, score: out.reduce((a, b) => a + b.points, 0) });
+    const { limit, spin, flip, trick, ...ev } = L; bus.emit('land', { ...ev, chain, tricks: out, score: out.reduce((a, b) => a + b.points, 0) });
   }
   return {
     combo: C, clear,

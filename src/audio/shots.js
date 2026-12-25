@@ -84,6 +84,8 @@ export function createShots(M, bus, state) {
     floor: (v = 4) => { const k = sat(v / 6), t = lag(Math.abs(state.player?.speed) || 6), h = hard(); M.dip(0.7); H('land', 0.5 + 0.35 * k, rr(0.96, 1.02), 0, 0, 0.12); H('land', 0.34 + 0.26 * k, 0.84, t, 0, 0.12); H('chain', 0.1 + 0.12 * k * h, rr(0.9, 1.1), t + 0.015); if (h < 0.6) H('psss', 0.12 + 0.14 * k, rr(0.8, 0.95), 0.03); },
     /** Her on basamakta bir basamak yükselen küçük ödül. */
     tens: (n = 1) => { const d = climb(Math.min(n, 9)); cin(d, 0.13); cin(d, 0.07, 0.055, 0.4, 3); },
+    /** Merdivene tam oturan iniş: iki teker aynı anda, tok ve derin; süspansiyon nefes verir, tek bir tını kalır. Arka arkaya oturdukça tını tırmanır. */
+    seat: (k = 0.5, n = 1) => { M.dip(0.72); H('toc', 0.6 + 0.3 * k, 0.7, 0, 0, 0.1); H('tac', 0.34 + 0.2 * k, 0.78, 0.008, 0, 0.06); H('land', 0.34 + 0.26 * k, 0.74, 0.002, 0, 0.16); H('psss', 0.18 + 0.14 * k, 0.84, 0.045); const at = row(0.12), d = climb(Math.min(n + 1, 10)); cin(d, 0.24, at, 0.5); cin(d + 7, 0.09, at + 0.05, 0.55); },
     perfect: () => { const at = row(0.16); cin(9, 0.24, at, 0.5); cin(14, 0.27, at + 0.075, 0.55); cin(16, 0.1, at + 0.15, 0.6); },
     bottomOut: () => H('bottom', 0.7, 1, 0, 0, 0.12),
     bump: (i = 5) => { if (i > 3) M.dip(0.7); H('bump', 0.18 + 0.5 * sat(i / 8), rr(0.9, 1.1), 0, 0, 0.12); H('chain', 0.16 * sat(i / 6), 1, 0.02); },
@@ -118,8 +120,8 @@ export function createShots(M, bus, state) {
   bus.on('leap', () => S.alkis(0.9)); bus.on('dive', () => S.splash()); bus.on('plume', () => H('splash', 0.34, 0.7, 0, 0, 0.15));
   bus.on('transfer', e => later('transfer', 0.85, () => S.transfer(e.chain || 1))); bus.on('simit', () => later('simit', 0.4, S.simit)); bus.on('milestone', () => later('milestone', 0.6, S.milestone)); bus.on('zone', () => once('zone', 12) && S.zone());
   bus.on('bell', () => S.bell()); bus.on('jump', e => S.jump(e.k ?? 0.5)); bus.on('takeoff', e => S.takeoff(e.vel?.length?.() ?? 8)); bus.on('bump', e => once('bump', 0.1) && S.bump(e.impact));
-  bus.on('land', e => { if (e.airTime < 0.12 || e.quality === 'crash') return; S.land(e.impact, e.quality, state.player?.mat); if (e.quality === 'perfect') S.perfect(); });
-  bus.on('stairs', e => { if (e.phase === 'in') S.dropIn(e.v); else if (e.phase === 'floor') S.floor(e.v); else if (e.phase === 'tens') S.tens(e.n / 10); });
+  bus.on('land', e => { if (e.airTime < 0.12 || e.quality === 'crash') return; S.land(e.impact, e.quality, state.player?.mat); if (e.seat) S.seat(sat((e.impact - 1) / 6), e.chain); else if (e.quality === 'perfect') S.perfect(); });
+  bus.on('stairs', e => { if (e.phase === 'in') e.air || S.dropIn(e.v); else if (e.phase === 'floor') S.floor(e.v); else if (e.phase === 'tens') S.tens(e.n / 10); });
   bus.on('crash', e => S.crash(e.impact)); bus.on('splash', () => S.splash()); bus.on('respawn', e => once('respawn', 0.3) && !e?.travel && S.respawn()); bus.on('mount', e => (e.on ? S.mount() : S.dismount())); bus.on('step', e => e.hard && S.stepHard(state.player?.mat));
   return S;
 }

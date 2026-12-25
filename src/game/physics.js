@@ -58,14 +58,14 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     P.done = P.landInfo = null; const q = [x, y, z, yaw]; if (!home || firm(q)) home = q;
     P.mode = 'ride'; P.yaw = yaw; P.lean = P.steer = P.spin = P.flip = 0; P.trick = null; P.barspin = P.whip = P.table = 0; P.charge = P.crouch = P.skid = P.manual = P.airTime = P.impact = 0;
     ground.height(x, z, y + 0.6, hm); P.pos.set(x, Math.max(hm.y, y - 1.5), z); ground.normal(x, z, P.pos.y + 0.5, n); P.pitch = clamp(slopeAlong(n, yaw), -0.7, 0.7);
-    fwd(); P.vel.copy(f).multiplyScalar(speed); pitchRate = spinRate = noseRate = whipRate = barRate = leanV = 0; airborne = false; sinceContact = 0; jumpHeld = false; popT = 0; P.grounded = true; contactF = contactR = true; landLock = 0.2; P.landing = null; jumpBoost = 0; stuckT = 0; P.stuck = P.airborne = false; P.turn = P.wobble = latchP = latchS = loop = glance = heave = 0; P.lift.t = 9; loose = false; P.stair.on = false; P.stair.k = P.stair.n = 0;
+    fwd(); P.vel.copy(f).multiplyScalar(speed); pitchRate = spinRate = noseRate = whipRate = barRate = leanV = 0; airborne = false; sinceContact = 0; jumpHeld = false; popT = 0; P.grounded = true; contactF = contactR = true; landLock = 0.2; P.landing = null; jumpBoost = 0; stuckT = 0; P.stuck = P.airborne = false; P.turn = P.wobble = latchP = latchS = loop = glance = heave = 0; P.lift.t = 9; P.aim.on = false; P.aim.g = 1; loose = false; P.stair.on = false; P.stair.k = P.stair.n = 0;
     P.from.copy(P.pos); topY = P.pos.y; setQuat();
   }
 
   /** over: takılınan alçak engelin geri verdiği hız (m/s); sürücü onu geri almaz, engelin üstünden aşar. Arkası uçurumsa aşmaz. */
   function crash(reason, impact, over = 0) {
     if (P.mode !== 'ride') return;
-    P.mode = 'crash'; P.crashT = 0; P.trick = null; P.charge = 0; P.grounded = false; airborne = false; P.airTime = 0; P.barspin = P.whip = 0;
+    P.mode = 'crash'; P.crashT = 0; P.aim.on = false; P.aim.g = 1; P.trick = null; P.charge = 0; P.grounded = false; airborne = false; P.airTime = 0; P.barspin = P.whip = 0;
     P.crashSpin = { pitch: noseRate * 0.6 - clamp(P.speed * 0.25, 0, 3), roll: (P.lean >= 0 ? 1 : -1) * 2.4, yaw: spinRate * 0.4, over: over > 0 && ground.height(P.pos.x - col.nx * 2.2, P.pos.z - col.nz * 2.2, P.pos.y + 1) > P.pos.y - 1.2 }; if (!P.crashSpin.over) over = 0;
     // Sürücü hızını korur, gidonun üstünden savrulur; bisiklet arkasını kaldırıp yarı hızla yana devrilir: ayrı yerlere düşerler
     const hs = Math.hypot(P.vel.x, P.vel.z), k = smooth(2, 7, hs), side = Math.sign(P.crashSpin.roll) * 1.6 * k; fwd(); P.fling.set(P.vel.x - (over && col.nx * over) - f.z * side * 0.3, Math.max(P.vel.y, -3) + 1.7 * Math.max(k, sat(over / 6)), P.vel.z - (over && col.nz * over) + f.x * side * 0.3);
@@ -98,7 +98,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
   function tally(dt) {
     const S = P.stair, q = contactF && hf.solid?.kind === 2 ? hf.solid : null, on = !airborne && P.onStairs && P.vel.y < -0.4; S.k = damp(S.k, on ? 1 : 0, on ? 16 : 7, dt);
     if (on) {
-      if (!S.on) { S.on = true; S.n = S.step = S.drop = S.t = S.rate = 0; stairY = P.pos.y; stairS = null; bus.emit('stairs', { phase: 'in', v: P.speed }); } offT = 0; S.t += dt;
+      if (!S.on) { S.on = true; S.n = S.step = S.drop = S.t = S.rate = 0; stairY = P.pos.y; stairS = null; bus.emit('stairs', { phase: 'in', v: P.speed, air: !!P.landInfo }); } offT = 0; S.t += dt;
       if (q) { const w = geo().wheelbase / 2 * Math.cos(P.pitch), u = ((P.pos.x + f.x * w - q.x) * q.s + (P.pos.z + f.z * w - q.z) * q.c + q.hd) / q.run, d = stairQ - u; if (q === stairS && d > 0) { S.step += d; S.rate = damp(S.rate, d / dt, 10, dt); } else if (q !== stairS) { const k = q.steps - u, m = k - Math.floor(k); S.step = S.step ? Math.ceil(S.step - m) + m : clamp(k, 0, 2); } stairQ = u; } // sahanlıktan sonraki kolda da tam sayı basamağın burnudur: vuruşlar gerçek oyuklara denk gelir
       else if (stairS && contactF) { const v = -P.vel.y; P.impact = Math.max(P.impact, sat(0.06 + v * 0.075)); slam(v, 0.8, false); bus.emit('stairs', { phase: 'floor', v, n: Math.round(S.step) }); }
       stairS = q; const m = Math.round(S.step); if (m > S.n && Math.floor(m / 10) > Math.floor(S.n / 10)) bus.emit('stairs', { phase: 'tens', n: Math.floor(m / 10) * 10 }); S.n = m; S.drop = stairY - P.pos.y; return;
@@ -145,7 +145,9 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     vn = Math.min(vn, Math.sqrt(2 * G * Math.max(0, topY - P.pos.y)) + 0.9);
     const pe = Math.abs(wrap(P.pitch - slope)), ye = hs > 2.5 ? Math.abs(wrap(Math.atan2(P.vel.x, P.vel.z) - P.yaw)) : 0, fakie = ye > Math.PI - 0.75;
     const yawErr = fakie ? Math.PI - ye : ye, T = P.trick, open = T ? ((T.id === 'barspin' || T.id === 'tailwhip') ? (Math.min(P[T.id === 'barspin' ? 'barspin' : 'whip'] % TAU, TAU - P[T.id === 'barspin' ? 'barspin' : 'whip'] % TAU) / Math.PI) * 1.6 : T.k) : 0;
-    const info = { pos: P.pos.clone(), from: P.from.clone(), fromYaw: P.fromYaw, airTime: P.airTime, dist: Math.hypot(P.pos.x - P.from.x, P.pos.z - P.from.z), drop: topY - P.pos.y, impact: vn, limit, spin: P.spin, flip: P.flip, fakie, trick: P.trick, quality: 'clean' };
+    // İki teker de basamakta, burun ve yön merdivene oturdu: seat, kalkıştan beri aşılan basamak sayısı
+    const q = hf.solid?.kind === 2 && hr.solid?.kind === 2 && P.airTime > 0.25 && pe < 9 * DEG && yawErr < 27 * DEG && raw < limit * 0.72 ? hf.solid : null, seat = q ? Math.max(1, Math.round((P.from.y - P.pos.y) / q.rise)) : 0;
+    const info = { seat, pos: P.pos.clone(), from: P.from.clone(), fromYaw: P.fromYaw, airTime: P.airTime, dist: Math.hypot(P.pos.x - P.from.x, P.pos.z - P.from.z), drop: topY - P.pos.y, impact: vn, limit, spin: P.spin, flip: P.flip, fakie, trick: P.trick, quality: 'clean' };
     airborne = false; const flipped = Math.abs(P.flip) > 1.3, spun = Math.abs(P.spin) > 0.9;
     if (P.airTime > 0.25) {
       // Düşürme nedeni ya oyuncunun kendi hareketidir ya da gerçekten sert bir darbe; kendiliğinden yamulan bisiklet toparlanır
@@ -153,7 +155,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
         : yawErr > R.side * DEG && spun ? 'Yan indin' : vn > limit * 1.12 * R.fall ? 'Çok sert indin' : null;
       if (why) { bus.emit('land', { ...info, quality: 'crash', tricks: [], score: 0 }); return crash(why, vn); }
       if (pe > 32 * DEG || yawErr > 30 * DEG || vn > limit * 0.86 || open > 0.25 || (fakie && !spun)) info.quality = 'sketchy';
-      else if (pe < 13 * DEG && yawErr < 13 * DEG && raw < limit * 0.55 && P.airTime > 0.45) info.quality = 'perfect';
+      else if (seat || pe < 13 * DEG && yawErr < 13 * DEG && raw < limit * 0.55 && P.airTime > 0.45) info.quality = 'perfect';
     }
     if (T) { const a = T.id === 'barspin' ? 'barspin' : T.id === 'tailwhip' ? 'whip' : null; if (a ? P[a] > TAU * 0.6 : T.hold > 0.05) P.done = { id: T.id, turns: a ? Math.round(P[a] / TAU) : 0, hold: T.hold }; }
     P.trick = null; P.barspin = P.whip = P.table = 0;
@@ -249,7 +251,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       else P.pitch = dampAngle(P.pitch, slope, 11, dt);
 
       // Zıplama
-      if (P.rules.pop) { if (popT > 0 && landLock <= 0 && sinceJump > 0.3 && sinceLand > 0.02 && !input.brace) hop(1); } // inerken basılan bir kare bekler: yardım onu öndeki dudağa saklayabilsin
+      if (P.rules.pop) { if (popT > 0 && landLock <= 0 && sinceJump > 0.3 && sinceLand > 0.02 && !input.brace && !input.leap) hop(1); } // inerken basılan bir kare bekler: yardım onu öndeki dudağa saklayabilsin
       else if (input.jump && landLock <= 0) { P.charge = Math.min(1, P.charge + dt / 0.42); jumpHeld = true; } else if (jumpHeld) hop(P.charge);
       if ((input.hop > 0 || input.leap) && !jumpHeld && landLock <= 0 && sinceJump > 0.3) hop(0, input.hop, input.leap, input.clear);
       P.crouch = damp(P.crouch, press || input.brace ? 0.8 : P.charge * 0.95, 14, dt); if (press) P.vel.y -= G * 0.6 * dt;
@@ -263,7 +265,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     } else {
       // Hava
       sinceContact += dt; P.airTime = sinceContact; P.manual = 0; topY = Math.max(topY, P.pos.y);
-      if (popT > 0 && P.rules.pop && sinceContact < POP && sinceJump > 0.3 && !input.brace) hop(1); else if (jumpHeld && sinceContact < 0.12) { if (!input.jump || sinceContact > 0.02) hop(P.charge * (input.jump ? 0.75 : 1)); }
+      if (input.leap && sinceContact < POP && sinceJump > 0.3) hop(0, input.hop, input.leap, input.clear); else if (popT > 0 && P.rules.pop && sinceContact < POP && sinceJump > 0.3 && !input.brace) hop(1); else if (jumpHeld && sinceContact < 0.12) { if (!input.jump || sinceContact > 0.02) hop(P.charge * (input.jump ? 0.75 : 1)); }
       if (heave > 0) { P.vel.y += (heaveA + G) * Math.min(dt, heave); heave -= dt; P.pitch = Math.max(P.pitch, Math.asin(clamp((P.pos.y + 0.01 - hr.y) / hb, -0.6, NOSE))); noseRate = 1; } // arka teker yerde, gövde onun çevresinde şahlanır
       if (!airborne && heave <= 0 && (sinceContact > 0.07 && (P.height > 0.1 || sinceJump < 0.3))) { airborne = true; P.grounded = false; P.spin = P.flip = 0; noseRate += clamp(pitchRate, -1.5, 1.5) * 0.5; predictT = 0; loop = P.pitch; const hopped = sinceJump < 0.35; latchP = (input.pedal && input.pitch < -0.25) || (!hopped && input.brake > 0.3 && input.pitch > 0.25) ? Math.sign(input.pitch) : 0; latchS = !hopped && Math.abs(input.steer) > 0.2 ? Math.sign(input.steer) : 0; bus.emit('takeoff', { pos: P.from.clone(), vel: P.vel.clone(), yaw: P.fromYaw }); }
       P.vel.y -= G * dt * (input.press && P.height < 1.6 && sinceJump > 0.35 && !P.trick ? 2.1 : P.aim.g);

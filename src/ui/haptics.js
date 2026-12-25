@@ -14,7 +14,7 @@ export function createHaptics({ bus, buzz }) {
   function feel(p, rank) { if (rank > strong) { strong = rank; pulse = p; } }
   bus.on('jump', () => feel(11, 2));
   bus.on('caught', () => feel(12, 3));
-  bus.on('land', e => { if (e.quality === 'crash' || e.airTime <= 0.3) return; const k = Math.round(8 + 22 * Math.min(1, (e.impact || 0) / 10)); feel(e.score > 0 ? [k, 55, 12] : k, 5); }); // hareketle inen ikinci bir tık duyar
+  bus.on('land', e => { if (e.quality === 'crash' || e.airTime <= 0.3) return; if (e.seat) return feel([26, 40, 18], 6); const k = Math.round(8 + 22 * Math.min(1, (e.impact || 0) / 10)); feel(e.score > 0 ? [k, 55, 12] : k, 5); }); // hareketle inen ikinci bir tık duyar
   bus.on('combo', e => { if (e.state === 'add' && e.mult > mult) feel(9, 1); mult = e.state === 'add' ? e.mult : 1; });
   bus.on('transfer', () => feel([14, 45, 22], 6));
   bus.on('stairs', e => { if (e.phase === 'floor') feel(Math.round(16 + 3 * e.v), 4); });
