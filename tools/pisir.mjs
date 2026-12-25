@@ -15,21 +15,22 @@ const RULES = [
 export const how = (name, path) => { const [, ...o] = RULES.find(r => r[0].test(name + '.' + path)); return o; };
 const squeeze = u => deflateSync(u, { level: 6 }).length;
 
-/** Tek kademeyi pişirir. Dönen: { file: baytlar, stamp, rows: [ad, dizi sayısı, ham, paketli, sıkışmış], detail }. */
+/** Kayıttan dosya: got { ad: ağaç }. Dönen: { file: baytlar, rows: [ad, dizi sayısı, ham, paketli, sıkışmış], detail: dizi dizi boylar }. */
+export function wrap(got, stamp, level) {
+  const rows = [], detail = [], parts = {}, packed = Object.entries(got).map(([name, tree]) => { let raw = 0, n = 0; return { name, u: encode(tree, path => how(name, path), squeeze, (path, a, o, z) => { detail.push([name + '.' + path, a.byteLength, z, JSON.stringify(o)]); raw += a.byteLength; n++; }), raw, n }; }); let at = 0; const bodies = [];
+  for (const { name, u, raw, n } of packed.sort((a, b) => b.u.length - a.u.length)) { const z = deflateSync(u, { level: 9 }); rows.push([name, n, raw, u.length, z.length]); parts[name] = [at, z.length, u.length]; at += z.length; bodies.push(z); } // en iri parça önce: iki açıcının yükü denk olsun
+  const head = Buffer.from(JSON.stringify({ kaynak: stamp, seviye: level, parts })), start = Buffer.alloc(8); start.write('JFD1', 0, 'latin1'); start.writeUInt32LE(head.length, 4); return { file: Buffer.concat([start, head, ...bodies]), rows, detail };
+}
+/** Tek kademeyi pişirir. Dönen: wrap'inki ve stamp. */
 export async function bake(browser, page, level) {
   const got = {}, server = await host(page, { answer: async (name, request) => {
-    if (name === 'paket.js') return readFileSync(new URL('../src/core/paket.js', import.meta.url)); if (!name.startsWith('kayit/')) return name === '' ? undefined : null; const parts = []; for await (const c of request) parts.push(c); got[name.slice(6)] = Buffer.concat(parts); return 'tamam';
+    if (name === 'paket.js') return readFileSync(new URL('../src/core/paket.js', import.meta.url)); if (!name.startsWith('kayit/')) return name === '' ? undefined : null; const parts = []; for await (const c of request) parts.push(c); got[name.slice(6)] = decode(new Uint8Array(Buffer.concat(parts))).tree; return 'tamam';
   } });
   try {
     const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), tab = await ctx.newPage(), bad = []; tab.on('pageerror', e => bad.push(e.message)); await tab.addInitScript(() => { window.__pisir = {}; });
     await tab.goto(server.url + '?q=' + level); await tab.waitForFunction('window.__game', null, { timeout: 280000 }); if (bad.length) throw new Error(`sayfa hata verdi: ${bad[0]}`);
     const stamp = await tab.evaluate(async () => { const { encode } = await import('/paket.js'); for (const k in __pisir) await fetch('/kayit/' + k, { method: 'POST', body: encode(__pisir[k]) }); return document.querySelector('meta[name=kaynak]')?.content; }); await ctx.close(); if (!stamp) throw new Error('sayfada <meta name="kaynak"> yok: tools/build.mjs ile derlenmemiş');
-    const rows = [], detail = [], parts = {}, bodies = []; let at = 0;
-    for (const [name, raw] of Object.entries(got).sort((a, b) => b[1].length - a[1].length)) { // en iri parça önce: iki açıcının yükü denk olsun
-      const { tree, arrays } = decode(new Uint8Array(raw)), u = encode(tree, path => how(name, path), squeeze, (path, a, o, n) => detail.push([name + '.' + path, a.byteLength, n, JSON.stringify(o)])), z = deflateSync(u, { level: 9 });
-      rows.push([name, arrays.length, raw.length, u.length, z.length]); parts[name] = [at, z.length, u.length]; at += z.length; bodies.push(z);
-    }
-    const head = Buffer.from(JSON.stringify({ kaynak: stamp, seviye: level, parts })), start = Buffer.alloc(8); start.write('JFD1', 0, 'latin1'); start.writeUInt32LE(head.length, 4); return { file: Buffer.concat([start, head, ...bodies]), stamp, rows, detail };
+    return { stamp, ...wrap(got, stamp, level) };
   } finally { server.close(); }
 }
 export const launch = () => createRequire(import.meta.url)('playwright').chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

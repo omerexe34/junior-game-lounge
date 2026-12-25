@@ -5,7 +5,7 @@ import { pixelOf } from './lod-sort.js';
 import { Swarm } from './swarm.js';
 import { gatherKit, jobBuffers, kitJob } from './kit-gather.js';
 import { ask, hired } from './crew.js';
-import { keep } from './pismis.js';
+import { baking, keep } from './pismis.js';
 import { createSigns } from './kit-signs.js';
 import { buildHouse } from './kit-house.js';
 import { PROPS, SEMSIYE, TEZGAH, flama } from './kit-props.js';
@@ -195,7 +195,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
   function flush(hot = null) {
     if (flushed) return Promise.resolve(); flushed = true; const { esya: herd, kit: K, ibre: H } = hot || {};
     if (K) { for (const s of K.signs) signs.add({ ...s, matrix: new THREE.Matrix4().fromArray(s.matrix) }); for (const r of K.rotors) addRotor(shapeOf(r), new THREE.Matrix4().fromArray(r.base)); hands.push(...H.hands.map(h => ({ ...h, base: new THREE.Matrix4().fromArray(h.base) }))); lamps.push(...K.lamps); stat = K.stat; clockMin = H.clock; }
-    else keep('kit', { signs: signs.items.map(s => ({ ...s, matrix: s.matrix.toArray() })), rotors: rotors.map(r => ({ base: r.base.toArray(), index: r.mesh.geometry.index?.array, attributes: Object.entries(r.mesh.geometry.attributes).map(([k, a]) => [k, a.array, a.itemSize, a.normalized]) })), lamps, stat: { ...stat, props: props.length } }), turnHands(); const clock = clockMin, job = () => kitJob({ props, trims: [...trim.values()], low, lodK, px: pixelOf(quality) });
+    else if (baking) keep('kit', { signs: signs.items.map(s => ({ ...s, matrix: s.matrix.toArray() })), rotors: rotors.map(r => ({ base: r.base.toArray(), index: r.mesh.geometry.index?.array, attributes: Object.entries(r.mesh.geometry.attributes).map(([k, a]) => [k, a.array, a.itemSize, a.normalized]) })), lamps, stat: { ...stat, props: props.length } }); if (!K) turnHands(); const clock = clockMin, job = () => kitJob({ props, trims: [...trim.values()], low, lodK, px: pixelOf(quality) });
     const mount = (w, name, map) => { w.open({ name, material: createFxMaterial(U, map, w.uniforms), depth: quality.shadows ? createFxDepth(U, map, w.uniforms) : null }); for (const m of [w.mesh, w.shade, w.shadeFar]) if (m) scene.add(m); };
     const fill = r => {
       for (const [w, d, name, map] of [[solid, r.solid, 'eşyalar', null], [leaves, r.leaves, 'yapraklar', leafMap]]) if (d.n) { if (!w.mesh) mount(w, name, map); w.take(d).fillFarShade(240 * lodK); } // uzak gölge haritasında doku noktası 28 cm: iri eşyanın en sade hâli yeter
@@ -205,7 +205,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     const before = scene.onBeforeRender; scene.onBeforeRender = function (r, sc, cam, target) { before.call(this, r, sc, cam, target); if (cam.isOrthographicCamera) for (const w of [solid, leaves]) if (w.near) w.fillTop(cam, 90 * lodK); };
     signs.flush(scene);
     for (const r of rotors) { r.mesh.matrix.copy(r.base); r.mesh.matrixWorldNeedsUpdate = true; }
-    if (!herd && !hired()) { fill(gatherKit(job())); return Promise.resolve(); }
+    if (!herd && !hired()) { fill(keep('esya', gatherKit(job()))); return Promise.resolve(); }
     mount(solid, 'eşyalar', null); mount(leaves, 'yapraklar', leafMap); if (herd) { fill(herd); return Promise.resolve(); } const j = job(); return ask('boyaci', 'esya', j, () => gatherKit(job()), { move: jobBuffers(j) }).then(fill);
   }
   const last = new THREE.Vector3(1e9, 0, 0);

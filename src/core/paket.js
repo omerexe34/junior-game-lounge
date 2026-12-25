@@ -47,7 +47,7 @@ const isArray = v => ArrayBuffer.isView(v) && !(v instanceof DataView);
 export function encode(tree, how = () => ({}), size = u => u.length, note = null) {
   const heads = [], bodies = []; const walk = (v, path) => {
     if (isArray(v)) { let best = null; for (const o of [how(path, v)].flat()) { let q; try { q = pack(v, o); } catch (e) { if (o.must) throw e; continue; } const k = size(q[1]); if (!best || k < best.k) best = { k, q, o }; } if (!best) best = { q: pack(v) }; note?.(path, v, best.o, best.k); heads.push(best.q[0]); bodies.push(best.q[1]); return { $: heads.length - 1 }; }
-    if (Array.isArray(v)) return v.map((q, i) => walk(q, path + '.' + i)); if (typeof v === 'number') return Number.isFinite(v) ? v : { $: String(v) }; if (v === null || typeof v === 'string' || typeof v === 'boolean') return v;
+    if (Array.isArray(v)) return v.map((q, i) => walk(q, path + '.' + i)); if (typeof v === 'number') return Object.is(v, -0) ? { $: '-0' } : Number.isFinite(v) ? v : { $: String(v) }; if (v === null || typeof v === 'string' || typeof v === 'boolean') return v;
     if (typeof v !== 'object' || (Object.getPrototypeOf(v) || Object.prototype) !== Object.prototype) throw new Error('pakete giremez: ' + path + ' ' + (v?.constructor?.name || typeof v)); const o = {}; for (const k in v) if (v[k] !== undefined) o[k] = walk(v[k], path ? path + '.' + k : k); return o;
   };
   const text = new TextEncoder().encode(JSON.stringify({ t: walk(tree, ''), a: heads })), out = new Uint8Array(4 + text.length + bodies.reduce((n, b) => n + b.length, 0)); new DataView(out.buffer).setUint32(0, text.length, true); out.set(text, 4);

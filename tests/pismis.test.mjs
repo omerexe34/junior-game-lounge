@@ -1,0 +1,71 @@
+// Pişmiş dünya (world/pismis.js, tools/pisir.mjs): kayıt → paket → açma → yükleme döngüsü tarayıcısız. Paketten kurulan dünya, hesaplananla aynı mı? Paket eksik, eski, bozuk ya da yavaşsa oyun dünyayı kendisi kuruyor mu?
+import test from 'node:test'; import assert from 'node:assert/strict'; import vm from 'node:vm'; import { resolveObjectURL } from 'node:buffer'; import { inflateSync } from 'node:zlib'; import { build } from 'esbuild'; import { ROOT, workers } from '../tools/build.mjs'; import { decode, encode, pack, unpack } from '../src/core/paket.js'; import { how, wrap } from '../tools/pisir.mjs';
+const tape = globalThis.__pisir = {}; // dünya kurulurken buraya da yazılır (pismis.js keep); içe aktarmadan önce konmalı
+const THREE = await import('three'), { Ground } = await import('../src/core/ground.js'), { LEVELS } = await import('../src/core/quality.js'), { createWorld } = await import('../src/world/index.js'), { openBaked: shut } = await import('../src/world/pismis.js'); delete globalThis.__pisir;
+/** Sayfadaki hâli: işçi kodu yazı olarak içinde. */
+const { openBaked } = await import('data:text/javascript;base64,' + Buffer.from((await build({ stdin: { contents: "export { openBaked } from './src/world/pismis.js';", resolveDir: ROOT }, bundle: true, write: false, format: 'esm', logLevel: 'error', plugins: [workers(true)] })).outputFiles[0].text).toString('base64'));
+const dice = (s => () => ((s = Math.imul(s ^ s >>> 15, 2246822519) + 1013904223 | 0) >>> 0) / 4294967296)(7);
+
+test('sayı paketi: her tür, her yol, her kayıt boyu bit bit geri gelir; yuvarlanan sayı payını aşmaz', () => {
+  for (const T of [Float32Array, Float64Array, Int8Array, Uint8Array, Int16Array, Uint16Array, Int32Array, Uint32Array]) for (const s of [1, 3, 4]) for (const o of [{}, { way: 1 }, { way: 3 }, { f: 1024 }, { f: 1024, way: 1 }]) {
+    const real = T === Float32Array || T === Float64Array, bits = T.BYTES_PER_ELEMENT * 8; if (o.f && !real) continue; if (real && o.way === 1 && !o.f) continue; // kesirli sayının farkı ancak yuvarlanınca tam sayıdır
+    const a = T.from({ length: 1200 }, () => (real ? (dice() - 0.5) * 700 : T.name[0] === 'I' ? Math.floor((dice() - 0.5) * 2 ** Math.min(bits, 30)) : Math.floor(dice() * 2 ** Math.min(bits, 31)))); if (o.way === 3) a.copyWithin(600, 0, 600);
+    const [h, b] = pack(a, { s, ...o }), [r, n] = unpack(JSON.parse(JSON.stringify(h)), b, 0); assert.equal(n, b.length); assert.equal(r.constructor, T); for (let i = 0; i < a.length; i++) assert.ok(o.f ? Math.abs(r[i] - a[i]) <= 0.501 / o.f + 1e-4 * (T === Float32Array) : Object.is(r[i], a[i]), `${T.name} ${s} ${JSON.stringify(o)} ${a[i]} ${r[i]}`);
+  }
+  const I = new Uint16Array(3000); let top = 0; for (let i = 0; i < I.length; i++) I[i] = !top || dice() < 0.3 ? top++ : Math.floor(top * dice()); const [h, b] = pack(I, { way: 2 }); assert.deepEqual(unpack(h, b, 0)[0], I);
+});
+test('ağaç: sayı, yazı, boş, sonsuz ve diziler yerine oturur; işlev ya da sınıf örneği sessizce kaybolmaz', () => {
+  const t = { a: [1, 'x', null, Infinity, -Infinity, { b: new Float32Array([1.5, 2.25, -3]), c: new Uint8Array([1, 2, 255]) }], d: true, e: { f: [[0, 45], [1, 2]] }, bos: new Float32Array(0) }; assert.deepEqual(decode(encode(t)).tree, t); assert.ok(Number.isNaN(decode(encode({ y: NaN })).tree.y));
+  for (const bad of [{ f() {} }, { m: new Map() }, { v: new THREE.Vector3() }]) assert.throws(() => encode(bad), /pakete giremez/);
+});
+
+const any = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 1 : k === 'then' ? undefined : any), set: () => true, apply: () => any, construct: () => any }); // ekran kartı yok: çizim çağrıları boşa gider
+const card = () => { const own = { capabilities: { getMaxAnisotropy: () => 4, maxTextureSize: 4096 }, shadowMap: {}, compile() {} }; return new Proxy(own, { get: (o, k) => (k in o ? o[k] : any), set: (o, k, v) => { o[k] = v; return true; } }); };
+const level = 'low', raise = async hot => { const scene = new THREE.Scene(), ground = new Ground(), world = await createWorld({ scene, ground, renderer: card(), quality: { level, ...LEVELS[level] }, baked: Promise.resolve(hot) }); await world.ready; return { scene, ground, world }; };
+const open = file => { const n = file.readUInt32LE(4), { parts } = JSON.parse(file.subarray(8, 8 + n)); return Object.fromEntries(Object.entries(parts).map(([k, [at, size, raw]]) => { const u = inflateSync(file.subarray(8 + n + at, 8 + n + at + size)); assert.equal(u.length, raw); return [k, decode(new Uint8Array(u)).tree]; })); };
+const real = await raise(null), { file } = wrap(tape, 'a1b2c3d4e5f60718', level), copy = await raise(open(file));
+
+test('paketten açılan zemin bit bit aynı: yükseklik, malzeme, cisim, çarpışma, kaplama payı', () => {
+  const { ground: g } = real, { ground: h } = copy, a = {}, b = {}, c = {}, d = {}; assert.equal(h.solids.length, g.solids.length); assert.equal(h.nt, g.nt); assert.ok(g.solids.length > 7000 && g.nt > 60000); assert.deepEqual(h.shades, g.shades);
+  for (const i of [0, 777, 4000, g.solids.length - 1]) { const p = { ...g.solids[i] }, q = { ...h.solids[i] }; assert.deepEqual(q, p); }
+  for (let i = 0; i < 60000; i++) {
+    const x = i & 1 ? -150 + dice() * 285 : -300 + dice() * 600, z = i & 1 ? -135 + dice() * 335 : -560 + dice() * 740, top = g.terrainY(x, z) + dice() * 9, y = g.height(x, z, top, a); assert.equal(h.height(x, z, top, b), y); assert.equal(b.mat, a.mat); assert.equal(b.solid?.id, a.solid?.id); assert.equal(b.solid?.tag, a.solid?.tag);
+    if (i % 4) continue; g.collide(x, z, 0.35, y + 0.3, y + 1.7, c); h.collide(x, z, 0.35, y + 0.3, y + 1.7, d); assert.deepEqual([d.hit, d.x, d.z], [c.hit, c.x, c.z]); assert.equal(h.cover(x, z, y), g.cover(x, z, y));
+  }
+});
+test('görev noktaları, yollar, hatlar ve yerler aynı', () => {
+  const lists = w => Object.fromEntries(Object.entries(w).filter(([k]) => !['ready', 'env', 'mats', 'update', 'setDetail'].includes(k))), a = lists(real.world), b = lists(copy.world); assert.ok(a.transfers.length > 5 && a.races.length > 3 && a.walkPaths.length > 3); for (const k in a) assert.deepEqual(b[k], a[k], k); assert.deepEqual(Object.keys(b), Object.keys(a));
+});
+test('çizilecek ağlar aynı; konum yarım milimetre, doku yeri bir milimetre içinde', () => {
+  const kind = o => [o.parent?.name, o.type, o.name, o.geometry?.attributes.position?.count, o.geometry?.index?.count].join('|'), list = s => { const L = []; s.traverse(o => L.push(o)); return L.map(o => [kind(o), o]).sort((p, q) => (p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0)).map(q => q[1]); }, /* işçilerden gelenler sahneye gelişigüzel sırayla girer */ A = list(real.scene), B = list(copy.scene); assert.deepEqual(B.map(kind), A.map(kind)); assert.deepEqual(B.map(o => [o.type, o.name, o.castShadow, o.receiveShadow, o.visible]), A.map(o => [o.type, o.name, o.castShadow, o.receiveShadow, o.visible])); let meshes = 0, points = 0;
+  A.forEach((o, i) => {
+    const q = B[i], g = o.geometry, h = q.geometry; if (!g) return; meshes++; assert.deepEqual(Object.keys(h.attributes), Object.keys(g.attributes)); if (o.userData.tiles) for (const k of ['nodes', 'shade', 'b', 'big']) k === 'b' ? q.userData.tiles.b.forEach((v, n) => assert.ok(Math.abs(v - o.userData.tiles.b[n]) < 1e-9)) : assert.deepEqual(q.userData.tiles[k], o.userData.tiles[k]);
+    if (o.isSwarm) return assert.deepEqual(q.userData.list.n, o.userData.list.n); assert.deepEqual(h.index?.array, g.index?.array); points += g.attributes.position.count;
+    for (const [k, a] of Object.entries(g.attributes)) { const b = h.attributes[k], e = k === 'position' ? 0.5 / 1024 : k === 'uv' ? 0.5 / 512 : 0; assert.equal(b.count, a.count); assert.equal(b.normalized, a.normalized); assert.equal(b.itemSize, a.itemSize); assert.equal(b.array.constructor, a.array.constructor); for (let n = 0; n < a.array.length; n++) if (Math.abs(b.array[n] - a.array[n]) > e + 4e-5) assert.fail(`${o.name}.${k} ${n}: ${a.array[n]} ${b.array[n]}`); }
+  }); assert.ok(meshes > 20 && points > 3e5, `${meshes} ağ, ${points} köşe`);
+});
+test('eşya sürüsü ve bitkiler pakette bit bit saklanır', () => {
+  const hot = open(file); for (const k of ['esya', 'bitki', 'izgara', 'temas', 'veri-dag', 'veri-kasaba', 'ibre']) assert.deepEqual(hot[k], structuredClone(tape[k]), k); assert.ok(how('yer', 'box').every(o => !o.f), 'çarpışma kutuları yuvarlanmaz');
+});
+
+/** Tarayıcının yerine: sayfanın özeti, dosyayı parça parça veren ağ ve parçaları açan işçi. */
+function browser({ stamp = 'a1b2c3d4e5f60718', bytes = file, status = 200, wait = 0, chunk = 1 << 18 } = {}) {
+  const seen = { asked: 0, closed: 0, warned: [] }; globalThis.location = { protocol: 'https:' }; globalThis.document = { baseURI: 'https://oyun.test/a/index.html', querySelector: () => ({ content: stamp }) }; const warn = console.warn; console.warn = (...a) => seen.warned.push(a.join(' '));
+  globalThis.fetch = async (url, { signal }) => { seen.asked++; seen.url = String(url); let at = 0; return new Response(status === 200 ? new ReadableStream({ async pull(c) { if (signal.aborted) return c.error(new Error('bırakıldı')); if (at >= bytes.length) return c.close(); await new Promise(r => setTimeout(r, wait)); c.enqueue(new Uint8Array(bytes.subarray(at, at += chunk))); } }) : null, { status }); };
+  globalThis.Worker = class {
+    constructor(url) { this.up = resolveObjectURL(url).text().then(code => { this.self = { postMessage: r => this.onmessage?.({ data: structuredClone(r) }) }; vm.runInNewContext(code, { self: this.self, Blob, Response, DecompressionStream, TextDecoder, setTimeout }); }); }
+    postMessage(m) { this.up.then(() => this.self.onmessage({ data: m })); } terminate() { seen.closed++; }
+  };
+  seen.end = () => { console.warn = warn; for (const k of ['location', 'document', 'fetch', 'Worker']) delete globalThis[k]; }; return seen;
+}
+test('paket indirilir: sayfanın yanından ister, erken haber verir, bütün parçaları açar, işçileri kapatır', async () => {
+  const seen = browser(); try { const w = openBaked(level); assert.equal(await w.found, true); const hot = await w; assert.equal(seen.url, `https://oyun.test/a/dunya-${level}.bin`); const want = open(file); assert.deepEqual(Object.keys(hot).sort(), Object.keys(want).sort()); for (const k in want) assert.deepEqual(hot[k], want[k], k); assert.equal(seen.closed, 2); assert.deepEqual(seen.warned, []); } finally { seen.end(); }
+});
+test('kullanılamayan pakette hata yok, dünya burada kurulur: dosya yok, başka derleme, başka kademe, yarım, bozuk, yabancı dosya', async () => {
+  const bad = Buffer.from(file); bad[Math.floor(file.length * 0.4)] ^= 255; const cases = { yok: { status: 404 }, eski: { stamp: 'ffffffffffffffff' }, yarim: { bytes: file.subarray(0, file.length - 5000) }, bozuk: { bytes: bad }, yabanci: { bytes: Buffer.from('<!DOCTYPE html><title>404</title> böyle bir dosya yok') }, bos: { bytes: Buffer.alloc(0) } };
+  for (const [name, o] of Object.entries(cases)) { const seen = browser(o); try { const w = openBaked(level), hot = await w; assert.equal(hot, null, name); assert.equal(await w.found, name === 'yarim' || name === 'bozuk', name); } finally { seen.end(); } }
+  const seen = browser(); try { assert.equal(await openBaked('mid'), null, 'düşük kademenin dosyası ortaya verilmez'); assert.equal(seen.asked, 1); assert.equal(await openBaked('high'), null); assert.equal(seen.asked, 1, 'masaüstü yolunda dosya hiç istenmez'); location.protocol = 'file:'; assert.equal(await openBaked(level), null); assert.equal(await shut(level), null, 'pişirirken paket açılmaz'); assert.equal(seen.asked, 1); } finally { seen.end(); }
+});
+test('ağ yavaşsa beklenmez', async () => {
+  const seen = browser({ wait: 120, chunk: 1 << 15 }), t = performance.now(); try { assert.equal(await openBaked(level), null); assert.ok(performance.now() - t < 2500, `${Math.round(performance.now() - t)} ms bekledi`); } finally { seen.end(); }
+});

@@ -93,7 +93,7 @@ export class Batch {
    */
   flush(scene, mats, quality = null, name = 'statik', hot = null) {
     const root = new THREE.Group(), px = pixelOf(quality), groups = new Map(), uber = mats.uber, layers = uber?.userData.layers || {}, phone = uber?.userData.phone, tiled = []; root.name = name; root.ready = null;
-    if (hot) { wovenMeshes(root, hot['yapi-' + name] || [], uber, scene); for (const q of hot['ek-' + name]) this._mesh(root, q, mats); scene.add(root); return root; }
+    if (hot) { for (const q of hot['ek-' + name]) this._mesh(root, q, mats); wovenMeshes(root, hot['yapi-' + name] || [], uber, scene); scene.add(root); return root; }
     for (const b of this.bins.values()) {
       if (!(b.mat in layers) && !mats[b.mat]) throw new Error('Bilinmeyen malzeme: ' + b.mat); if (!b.i.n) continue; if (phone && b.mat in layers) { tiled.push(b); continue; }
       const k = (b.mat in layers ? '*' : b.mat) + '|' + b.cell; let G = groups.get(k); if (!G) groups.set(k, G = []); G.push(b);

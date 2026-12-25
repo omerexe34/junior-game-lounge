@@ -106,7 +106,7 @@ export class Ground {
     let m = 0, k = 0; for (let i = 0; i < kind.length; i++) {
       const o = i * 6, x = box[o], z = box[o + 1], y0 = box[o + 2], y1 = box[o + 3], a = box[o + 4], w = a * 2, d = box[o + 5] * 2, noTop = (flag[i] & 1) > 0, q = { x, z, w, d, y0, y1, yaw: yaw[i], mat: names[mat[i]], noTop, tag: names[tag[i]] };
       if (kind[i] === 0) this.addBox(q); else if (kind[i] === 3) { q.r = a; this.addCylinder(q); }
-      else if (kind[i] === 1) { q.ys = more.subarray(m, m += sizes[k++]); q.noSide = (flag[i] & 2) > 0; const s = this.addProfile(q); if (noTop) s.noTop = true; } else { q.yLow = more[m++]; q.yHigh = more[m++]; q.steps = sizes[k++]; this.addStairs(q); }
+      else if (kind[i] === 1) { q.ys = more.subarray(m, m += sizes[k++]); q.noSide = (flag[i] & 2) > 0; const s = this.addProfile(q); s.y1 = y1; if (noTop) s.noTop = true; } else { q.yLow = more[m++]; q.yHigh = more[m++]; q.steps = sizes[k++]; this.addStairs(q); }
     }
     const lay = (S, put) => { let p = 0, i = 0; for (let n = 0; n < S.nP.length; n++) put(S.P.subarray(p, p += S.nP[n]), S.I.subarray(i, i += S.nI[n]), names[S.mat[n]], names[S.tag[n]]); };
     lay(top, (P, I, a, b) => this.addSurface(P, I, a, b)); if (skin) lay(skin, (P, I) => this.addCover(P, I)); this.shades = shades;
