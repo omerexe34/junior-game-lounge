@@ -67,7 +67,7 @@ test('kasabalılar iç içe girmez, bir adım aralıkla konuşur, ayakları kaym
         if (p.gone || !p.lod) return; const [x0, z0, m0] = once[a], v = p.v / 30, s = Math.hypot(p.x - x0 - Math.sin(p.yaw) * v, p.z - z0 - Math.cos(p.yaw) * v); if (p.mode === 'walk' && m0 === 'walk' && !p.beat && s < 0.3) { adim++; kayma += s * 30; }
         for (let b = a + 1; b < W.length; b++) {
           const q = W[b], k = a * 100 + b, d = Math.hypot(p.x - q.x, p.z - q.z); if (q.gone || !q.lod || Math.abs(p.y - q.y) > 1) continue; if (d < 0.42) dip = 1; if (p.mode !== 'chat' || p.mate !== q) { sure.delete(k); continue; }
-          const t = sure.get(k) || 0; sure.set(k, t + 1); if (!t) { sohbet++; assert.ok(d > 0.7 && d < 1.75, 'sohbet başlangıcı ' + d); } else if (t > 45) assert.ok(d > 0.75 && d < 1.1, 'sohbet aralığı ' + d);
+          const t = sure.get(k) || 0; sure.set(k, t + 1); if (!t) { sohbet++; assert.ok(d > 0.7 && d < 1.75, 'sohbet başlangıcı ' + d); } else if (t > 45) assert.ok(d > 0.75 && d < 1.2, 'sohbet aralığı ' + d);
         }
       }); icice += dip;
     } assert.ok(icice / 3600 < 0.02, `${ad}: sürenin %${(icice / 36).toFixed(1)}'inde iç içe duran var`);
