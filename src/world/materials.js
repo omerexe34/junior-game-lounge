@@ -296,11 +296,11 @@ export async function prepareTextures({ level }) {
 }
 function createLite(quality, renderer, soon) {
   const mid = phone === 'mid', S = side(phone), m = {}, V3 = a => new THREE.Vector3(...a), names = LAYERS(), n = names.length, packs = names.map(k => { const v = LAYER_PACKS[S][k]; return { c0: v.slice(0, 3), c1: v.slice(3, 6), mean: v[6], avg: v.slice(7, 10), metres: v.slice(10) }; });
-  const macro = makeMacro(256), sharp = Math.min(mid ? 4 : 2, renderer?.capabilities?.getMaxAnisotropy?.() ?? 1), water = dataTexture(null, 256, { aniso: sharp }), leaf = dataTexture(null, S), detail = dataTexture(null, S, { layers: n + 1, aniso: mid ? Math.min(2, sharp) : 1 });
-  const fill = r => { for (const [t, d] of [[detail, r.data], [water, r.water.data], [leaf, r.leaf.albedo]]) { t.image.data = d; t.needsUpdate = true; } }, own = () => fill(buildTextures({ S, names }));
+  const macro = makeMacro(256), sharp = Math.min(mid ? 4 : 2, renderer?.capabilities?.getMaxAnisotropy?.() ?? 1), water = dataTexture(null, 256, { aniso: sharp }), leaf = dataTexture(null, S), tuft = dataTexture(null, 512, { height: 128 }), detail = dataTexture(null, S, { layers: n + 1, aniso: mid ? Math.min(2, sharp) : 1 });
+  const fill = r => { for (const [t, d] of [[detail, r.data], [water, r.water.data], [leaf, r.leaf.albedo], [tuft, r.tuft.data]]) { t.image.data = d; t.needsUpdate = true; } }, own = () => fill(buildTextures({ S, names }));
   if (soon) Object.defineProperty(m, 'ready', { value: Promise.resolve(soon).then(r => (r?.S === S ? fill(r) : own())) }); else own();
   SHARED.uMacro.value = dataTexture(macro.data, 256); SHARED.uWater.value = water; for (const k of ['uLamps', 'uContact']) SHARED[k].value ||= dataTexture(new Uint8Array(4), 1, { clamp: true }); SHARED.uCookie.value ||= dataTexture(beamPattern(64), 64, { clamp: true });
-  const P = [], T = [], C = [], layers = {}, ground = [];
+  tuft.wrapS = tuft.wrapT = THREE.ClampToEdgeWrapping; m.tuft = tuft; const P = [], T = [], C = [], layers = {}, ground = [];
   names.forEach((k, i) => {
     const o = LOOK[k], c = packs[i], r = 1 / c.metres[0]; layers[k] = i;
     P.push(new THREE.Vector4(r, o.n, c.mean, 1 / c.metres[1])); T.push(new THREE.Vector4(o.var ?? 0.1, o.streak ?? 0, o.rows ?? 0, k === 'step' || (i < GROUND_LAYERS.length && !o.tri) ? 1 : 0)); C.push(V3(c.c0), V3(c.c1)); if (i < GROUND_LAYERS.length) ground.push({ name: k, scale: r, n: o.n, ...c });

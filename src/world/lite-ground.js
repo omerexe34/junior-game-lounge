@@ -42,9 +42,11 @@ ${GLSL_NIGHT_F}
 /** Bir katmanın ayrıntısı: parlaklık, kabartma, sıcaklık (gri taşla kahverengi toprak ayrışsın). l: (1/en, 1/ortalama parlaklık, kabartma, renk). */
 vec3 det( highp vec2 u, float k, vec4 l ) { vec4 p = texture( uDet, vec3( u, k ) ); return vec3( p.r * l.y, dot( p.ba - .5, vec2( vMist.w, vBeam.w ) ) * l.z, ( p.g - .5 ) * l.w ); }
 void main() {
-  vec4 b = texture( uGround, vP.xy ); float a = b.a * vIn.w + vA.x, k = clamp( ( a - .5 ) * vA.y + .5, 0., 1. ), t = k * clamp( vA.w * 1.43 - .21, 0., 1. );
+  highp vec2 q = vec2( dot( vP.xy, vQ.xy ), dot( vP.yz, vQ.zw ) ); vec4 b = texture( uGround, vP.xy ), m = texture( uMacro, q * .17 ); float a = b.a * vIn.w + vA.x; // m: yarım ile iki metrelik tonlar
+  a += ( m.a * .55 + m.g * .45 - .5 ) * ( 1. - abs( a * 2. - 1. ) ) * clamp( ( vA.y - 2.4 ) * .3, 0., 1. ); // otla yolun sınırı fırçayla çekilmiş gibi durmasın: dil dil sokulur
+  float k = clamp( ( a - .5 ) * vA.y + .5, 0., 1. ), t = k * clamp( vA.w * 1.43 - .21, 0., 1. );
   // Ağırlığı olan katman okunur: çoğu pikselde bir, geçişlerde iki. Doku yeri dallanmadan önce hesaplanır; dalın sınırında katkı zaten sıfıra yakındır
-  highp vec2 q = vec2( dot( vP.xy, vQ.xy ), dot( vP.yz, vQ.zw ) ); highp vec4 A = uLay[ int( vL.x ) ], B = uLay[ int( vL.y ) ], C = uLay[ int( vL.z ) ]; highp vec2 ua = q * A.x, ub = q * B.x, uc = q * C.x; vec3 o = vec3( 1., 0., 0. ), h = o;
+  highp vec4 A = uLay[ int( vL.x ) ], B = uLay[ int( vL.y ) ], C = uLay[ int( vL.z ) ]; highp vec2 ua = q * A.x, ub = q * B.x, uc = q * C.x; vec3 o = vec3( 1., 0., 0. ), h = o;
   if ( k < .98 ) o = det( ua, vL.x, A );
   if ( k > .02 ) {
     h = det( ub, vL.y, B );
@@ -52,7 +54,8 @@ void main() {
     o = mix( o, h, clamp( k + ( h.x - o.x ) * ( k - k * k ) * 2.5, 0., 1. ) ); // yüksek olan üstte kalır: taş çimden çıkar, ot taşın arasından
   }
   o = mix( vec3( 1., 0., 0. ), o, vDiff.w ); vec3 g = ( b.rgb * vIn.w + vIn.rgb + vDiff.rgb * ( k - a ) ) * ( ( vec3( .15, - .04, - .3 ) * o.z + 1. ) * ( o.x - clamp( vA.z, 0., 1. ) * .42 * o.x ) );
-  if ( vIn.w < .5 ) { vec4 m = texture( uMacro, vP.xy * vec2( 7.74, 10.4 ) ); g *= 1. + ( m.r - .5 ) * vec3( .5, .31, .25 ) + ( m.g - .5 ) * .2; } // oynanan alanın dışında köşeler seyrek: öbek öbek ton burada verilir
+  g *= 1. + ( ( m.g - .5 ) * .5 + ( m.r - .5 ) * vec3( .26, .06, - .16 ) ) * ( 1. - .6 * k );
+  if ( vIn.w < .5 ) { m = texture( uMacro, vP.xy * vec2( 7.74, 10.4 ) ); g *= 1. + ( m.r - .5 ) * vec3( .5, .31, .25 ) + ( m.g - .5 ) * .2; } // oynanan alanın dışında köşeler seyrek: öbek öbek ton burada verilir
   float s = pkSun2( vSunN, vSunF ); ${mid ? 'highp vec2 r = abs( vSunR.xy - .5 ); if ( max( r.x, r.y ) < .49 ) s = min( s, textureLod( uSunT[ 2 ], vSunR, 0. ) );' : ''}
   vec3 L = pkLit( vLo, vHi, 1. + o.y * .12 + max( vLo.w + o.y, 0. ) * s );
   if ( uPk[ ${AT.sun} ].w > .01 ) L += pkNight( vP.xy, vLamp, vBeam.xyz );
