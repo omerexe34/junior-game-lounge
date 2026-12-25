@@ -197,7 +197,7 @@ Derlenmiş oyunu başsız tarayıcıda sınayan araçlar (`node tools/play.mjs <
 | betik | ne ölçer |
 |---|---|
 | `tools/perf.mjs` | sabit bakışlarda çizim ve üçgen, sürüşte JS süresi ve çöp |
-| `tools/hitch.mjs --part kasaba\|dag\|ekran` | takılan her kare ve nedeni |
+| `tools/hitch.mjs --part dongu\|kasaba\|dag\|ekran` | takılan her kare ve nedeni |
 | `dev/ui-touch.mjs`, `dev/ui-flow.mjs`, `dev/ui-play.mjs`, `dev/ui-perf.mjs` | parmakla kullanım, ekran akışı, arayüzün yükü |
 | `dev/life-play.mjs` | kasabalılar ve araçlar oyun içinde |
 | `dev/duyarlik.mjs` | telefon çiplerinin 16 bit `mediump` hesabı görüntüyü bozuyor mu (`--mesa`) |
