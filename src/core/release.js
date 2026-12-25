@@ -14,10 +14,10 @@ const spent = o => Object.defineProperty(o, 'needsUpdate', { configurable: true,
 function emptied() { const a = this.array; this.array = new a.constructor(0); drop(a); spent(this); }
 /**
  * Geometrinin öznitelikleri karta yüklenince ana bellekten silinir. Köşelerini sonradan okuyan ya da değiştiren hiçbir şeye verilmez; çizimin
- * istediği sınır küresi bu yüzden burada, veri dururken hesaplanır. Sık değişen (DynamicDrawUsage) öznitelikler olduğu gibi kalır.
+ * istediği sınır küresi bu yüzden burada, veri dururken hesaplanır (culled: görüşten elenen ağ). Sık değişen (DynamicDrawUsage) öznitelikler olduğu gibi kalır.
  */
-export function once(g) {
-  if (!g.boundingSphere) g.computeBoundingSphere();
+export function once(g, culled = true) {
+  if (culled && !g.boundingSphere) g.computeBoundingSphere();
   for (const a of [g.index, ...Object.values(g.attributes)]) if (a && !a.isInterleavedBufferAttribute && a.usage === STATIC) a.onUpload(emptied); return g;
 }
 /** Aynısı doku için: veri dizisi, çözülmüş resim (ImageBitmap) ya da tuval, yüklenince bırakılır; yalnız ölçüsü kalır. İşlemciden okunan ya da yeniden boyanan dokuya verilmez. */
@@ -28,7 +28,7 @@ export function onceTexture(t) {
   }; return t;
 }
 /** Köklerin altındaki bütün durağan ağlar. */
-export const onceAll = roots => { for (const r of roots) r.traverse(o => { if (o.geometry) once(o.geometry); }); };
+export const onceAll = roots => { for (const r of roots) r.traverse(o => { if (o.geometry) once(o.geometry, o.frustumCulled); }); };
 
 /**
  * Büyüyen sayı kutusu: dünya kurulurken köşeler burada birikir. Düz dizi olsa sayı başına 8 bayt tutar, her büyüyüşte eskisini çöpe atardı.
