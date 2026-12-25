@@ -3,7 +3,7 @@ import { clamp, fbm2, lerp, noise2, sat, smooth } from '../core/math.js';
 import { BOUNDS } from './layout.js';
 import { STOCK_ENV } from './lite-env.js';
 import { GLSL_HORIZON, SHARED, dataTexture, phonePath } from './materials.js';
-import { AT, GRADE, glslGrade, lampPool, put4 } from './lite-glsl.js';
+import { AT, GRADE, glslGrade, lampPool, put4, rise } from './lite-glsl.js';
 import { createPhoneLight } from './lite-light.js';
 import { GLSL_LAND, GLSL_LAND_UV, createEnvBaker, createPhoneSky, viewCone } from './lite-sky.js';
 import { coolTiles, pickTiles } from './lod-tiles.js';
@@ -18,15 +18,15 @@ const KEYS = [
   [-18, '#0c1938', '#172b4c', '#294268', '#294268', '#a9c2f0', 1.45, '#7896ce', '#4e5976', 1.2, 0.0, 0.10, '#3a4c6c', '#17243c'],
   [-9, '#152853', '#284674', '#4a5d84', '#7c5c74', '#a9c2f0', 1.05, '#7996c9', '#525b78', 1.08, 0.5, 0.15, '#56637f', '#24304c'],
   [-5, '#22407a', '#46679a', '#8f86a0', '#e07a52', '#ff8a4a', 0.0, '#7c92bf', '#5e5a68', 0.75, 0.85, 0.28, '#d98d7c', '#4d5476'],
-  [-1, '#2f5697', '#6d8bb4', '#d8a898', '#ff8b4a', '#ff7a3a', 0.35, '#94a5c9', '#8a7468', 0.85, 0.95, 0.5, '#ffb08a', '#7b7690'],
-  [4, '#2e5da6', '#7d9fc6', '#f2bd8c', '#ff9c4a', '#ff9348', 2.3, '#93add6', '#b08a66', 0.92, 0.95, 0.74, '#ffd2a2', '#9c93a4'],
-  [13, '#2b6ab6', '#79add6', '#ecd2a8', '#ffc06c', '#ffb263', 3.3, '#98b9e2', '#c49c6c', 0.95, 0.9, 0.92, '#ffecd0', '#b3b0b8'],
-  [29, '#2167bf', '#64abde', '#c4dce2', '#ffdfa6', '#ffdca4', 3.75, '#98bfea', '#cda673', 0.96, 0.7, 1.0, '#fffaf0', '#bcc6d0'],
-  [58, '#1a60c4', '#569fe0', '#aed6ea', '#f0ecd6', '#ffecc6', 3.9, '#9dc8f2', '#d0b083', 0.98, 0.28, 1.05, '#ffffff', '#c4d0da'],
+  [-1, '#2f5697', '#6d8bb4', '#d8a898', '#ff8b4a', '#ff8848', 0.35, '#94a5c9', '#8a7468', 0.85, 0.95, 0.5, '#ffb08a', '#7b7690'],
+  [4, '#2f5ca0', '#7f9dc0', '#efbf94', '#ff9f52', '#ffa766', 2.4, '#9fb2d2', '#a68c70', 0.8, 0.95, 0.74, '#ffd2a2', '#9c93a4'],
+  [13, '#2c66ab', '#7aa8ce', '#e6d2b2', '#ffc57a', '#ffd09a', 3.6, '#a9bfdb', '#b59e82', 0.68, 0.9, 0.92, '#ffecd0', '#b3b0b8'],
+  [29, '#2563b2', '#69a4d3', '#c8dade', '#fbe0b2', '#ffeacb', 4.4, '#adc4e0', '#bca88c', 0.55, 0.7, 1.0, '#fffaf0', '#bcc6d0'],
+  [58, '#1f5cb4', '#5c9ad4', '#b6d3e2', '#ecead8', '#fff4e2', 4.4, '#b0c8e4', '#c2b196', 0.56, 0.28, 1.05, '#ffffff', '#c4d0da'],
 ];
 const COLS = KEYS.map(k => k.map(v => typeof v === 'string' ? new THREE.Color(v) : v));
 /** Işığın tonu, [gündüz, gece] çarpanı: gündüz güneş ılık, gölge koyu ve serin; gece gölge ay mavisi. Yalnız yüzeylere düşen ışığı boyar, gökyüzünün kendi rengi değişmez. Gölgenin kırmızısı 0,74'ün altına inerse taş morarır. */
-const TINT = { sun: [new THREE.Vector3(1.1, 1.05, 0.95), new THREE.Vector3(1, 1, 1)], sky: [new THREE.Vector3(0.74, 0.82, 0.96), new THREE.Vector3(0.85, 0.95, 1.15)] };
+const TINT = { sun: [new THREE.Vector3(1.04, 1.02, 0.97), new THREE.Vector3(1, 1, 1)], sky: [new THREE.Vector3(0.79, 0.83, 0.9), new THREE.Vector3(0.85, 0.95, 1.12)] };
 
 const GLSL_SKY = /* glsl */`
 uniform vec3 uZenith, uMid, uSunDir, uSunCol; uniform float uNight; uniform sampler2D uMacro;
@@ -178,15 +178,17 @@ function seaGeometry() {
   g.userData.rows = Array.from({ length: 24 }, (_, j) => { const r = [1e9, -1e9]; for (let i = j * 41; i < (j + 2) * 41; i++) { r[0] = Math.min(r[0], A.getZ(i)); r[1] = Math.max(r[1], A.getZ(i)); } return r; }); return g; // rows: her sıranın kuzey ve güney ucu (lite-sky.js faceSea)
 }
 
-/** Kuşbakışı lamba haritası: R parlaklık, G lamba yüksekliği / 200 m. Bütün dünya malzemeleri tek okumayla gece ışığı alır. */
+/** Kuşbakışı lamba haritası: R parlaklık, G lamba yüksekliği / 200 m, B karanlığa eklenecek ekran payı (yüzeyler hazır okur, lite-glsl.js). Yükseklik havuzun dışına da yayılır: köşesi karanlıkta kalan büyük döşeme de onu doğru okur. */
 function lampMap(list) {
-  const W = 512, H = 688, { x0, z0, x1, z1 } = BOUNDS, kx = W / (x1 - x0), kz = H / (z1 - z0), d = new Uint8Array(W * H * 4), R = 12.5;
+  const W = 512, H = 688, { x0, z0, x1, z1 } = BOUNDS, kx = W / (x1 - x0), kz = H / (z1 - z0), d = new Uint8Array(W * H * 4), near = new Float32Array(W * H).fill(1e9), R = 12.5, FAR = 28;
   for (const l of list) {
-    const cx = (l.x - x0) * kx, cz = (l.z - z0) * kz;
-    for (let j = Math.max(0, Math.floor(cz - R * kz)); j <= Math.min(H - 1, cz + R * kz); j++) for (let i = Math.max(0, Math.floor(cx - R * kx)); i <= Math.min(W - 1, cx + R * kx); i++) {
-      const f = 1 - Math.hypot((i + 0.5 - cx) / kx, (j + 0.5 - cz) / kz) / R; if (f <= 0) continue; const o = (j * W + i) * 4, v = f * f * (3 - 2 * f) * 235; if (v > d[o]) d[o + 1] = clamp(l.y / 200, 0, 1) * 255; d[o] = Math.min(255, Math.max(d[o], v) + Math.min(d[o], v) * 0.5);
+    const cx = (l.x - x0) * kx, cz = (l.z - z0) * kz, y = clamp(l.y / 200, 0, 1) * 255;
+    for (let j = Math.max(0, Math.floor(cz - FAR * kz)); j <= Math.min(H - 1, cz + FAR * kz); j++) for (let i = Math.max(0, Math.floor(cx - FAR * kx)); i <= Math.min(W - 1, cx + FAR * kx); i++) {
+      const m = Math.hypot((i + 0.5 - cx) / kx, (j + 0.5 - cz) / kz), f = 1 - m / R, o = (j * W + i) * 4; if (m < near[o / 4]) { near[o / 4] = m; d[o + 1] = y; } if (f <= 0) continue;
+      const v = f * f * (3 - 2 * f) * 235; d[o] = Math.min(255, Math.max(d[o], v) + Math.min(d[o], v) * 0.5);
     }
   }
+  for (let o = 0; o < d.length; o += 4) if (d[o]) d[o + 2] = rise(1.15 * (d[o] / 255) ** 2) * 255;
   return dataTexture(d, W, { height: H, clamp: true });
 }
 function lampHalos(list, U) {

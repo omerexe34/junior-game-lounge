@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import * as MAT from './materials.js';
+import { leanProp } from './lite-prop.js';
 import { SWARM_PARS, swarmRead } from './swarm.js';
 export { Sculpt, compose, newBuf, appendBuf } from './kit-sculpt.js';
 /** Yontulmuş biçimlerin (kit-sculpt.js) geometriye çevrilmesi ve kitin malzemeleri. */
@@ -43,6 +44,7 @@ export function createFxMaterial(uniforms, leafMap = null, swarm = null) {
       .replace('#include <color_vertex>', swarm ? 'vFx = swFx; vColor = vec4(mix(swRgb, swRgb * swTint, swFx.y), 1.0);' : 'vFx = aFx; vColor = vec4(color.rgb * color.rgb, 1.0);')
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vJfW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.vertexShader = swarm ? swarmVertex(s.vertexShader, !!leafMap, false) : s.vertexShader.replace('#include <begin_vertex>', SWAY);
+    if (world && MAT.phonePath()) return leanProp(s, leafMap ? { map: true, alpha: '.42', grain: 600, soft: sh.msaa, leaf: true, lift: true } : { gloss: 'vFx.x * .83 + .05', pars: 'uniform float uKitGlow;', glow: 'mix( vColor.rgb, vec3( 1.7, .74, .22 ) * dot( vColor.rgb, vec3( .3, .6, .1 ) ), .88 ) * vFx.z * uKitGlow' });
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFx; varying vec3 vJfW; uniform float uKitGlow;\n' + (world ? MAT.GLSL_HORIZON + MAT.GLSL_BEAM_IN + 'uniform sampler2D uLamps; uniform vec4 uHeightBox; uniform float uNight;\n' : ''))
       .replace('#include <roughnessmap_fragment>', leafMap ? 'float roughnessFactor = 0.8;' : 'float roughnessFactor = mix(0.95, 0.12, vFx.x);')
       .replace('#include <emissivemap_fragment>', `{ float kl = dot(vColor.rgb, vec3(0.3, 0.6, 0.1)); totalEmissiveRadiance += mix(vColor.rgb, vec3(1.7, 0.74, 0.22) * kl, 0.88) * vFx.z * uKitGlow; } // içeriden vuran ampul sarısı` + (world ? `

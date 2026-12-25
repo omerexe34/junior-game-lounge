@@ -61,46 +61,45 @@ export const releaseFields = () => cache.clear();
 // ---------------------------------------------------------------- tarifler
 /**
  * Tarif: { m:[genişlik, yükseklik] metre, k: normal şiddeti, make(c) → (x, y, i) => void }
- * c: { S, F, at(alan,x,y), put(i, renk, parlaklık, yükseklik, pürüz) }
+ * c: { S, F, at(alan,x,y), at.n(x,y) → sıra, put(i, renk, parlaklık, yükseklik, pürüz) }
  */
 const mix3 = (a, b, t, o) => { o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b[1] - a[1]) * t; o[2] = a[2] + (b[2] - a[2]) * t; return o; };
 const T0 = [0, 0, 0];
 const pickC = (P, id) => P[Math.min(P.length - 1, (id * P.length) | 0)];
 const RECIPES = {
-  plaster: { m: [3, 3], k: 1, aux: true, make({ S, F, at, put, aux }) { // kılcal çatlaklar alfa kanalında durur; malzeme onları yalnız dünyanın seyrek köşelerinde gösterir
-    const lo = hex('#e6dac4'), hi = hex('#faf4e8'), C = cellField(S, 4, 4, 21, 0.9), q = S / 512;
+  plaster: { m: [3, 3], k: 1, aux: true, make({ S, F, at, put, aux }) { // elle çekilmiş kireç sıva: mala izi ve ince kum. Kılcal çatlaklar alfa kanalında durur; malzeme onları yalnız dünyanın seyrek köşelerinde gösterir
+    const lo = hex('#e3d8c6'), hi = hex('#faf5ea'), C = cellField(S, 4, 4, 21, 0.9), T = cellField(S, 7, 9, 22, 0.95), q = S / 512;
     return (x, y, i) => {
-      const big = at(F.a, x, y), tr = at(F.m, x + y, y * 3), fine = F.f[i], wx = x + ((at(F.m, x, y) - 0.5) * 46 * q | 0), wy = y + ((at(F.m, x + 77, y + 31) - 0.5) * 46 * q | 0);
-      const e = at(C.d2, wx, wy) - at(C.d1, wx, wy), mask = smooth(0.6, 0.8, at(F.b, x + 90, y + 11)), crack = (1 - smooth(0.004, 0.02, e)) * mask;
-      aux[i] = crack * 255; put(i, mix3(hi, lo, smooth(0.42, 0.95, big) * 0.4 + (fine - 0.5) * 0.12, T0), 1 + (tr - 0.5) * 0.05, tr * 0.0035 + big * 0.005 + fine * 0.0007, 0.86 + tr * 0.1);
+      const wx = x + ((at(F.m, x, y) - 0.5) * 46 * q | 0), wy = y + ((at(F.m, x + 77, y + 31) - 0.5) * 46 * q | 0), n = at.n(wx, wy), e = C.d2[n] - C.d1[n], mask = smooth(0.6, 0.8, at(F.b, x + 90, y + 11)), crack = (1 - smooth(0.004, 0.02, e)) * mask;
+      const a = T.id[n] * TAU, trowel = Math.sin((T.lx[n] * Math.cos(a) + T.ly[n] * Math.sin(a)) * 9 + at(F.m, x, y) * 5) * 0.5 + 0.5, mid = at(F.b, x * 2, y * 2), fine = F.f[i];
+      aux[i] = crack * 255; put(i, mix3(hi, lo, sat(0.12 + (mid - 0.5) * 0.45 + (trowel - 0.5) * 0.18 + (fine - 0.5) * 0.18), T0), 0.985 + (F.w[i] - 0.5) * 0.035, trowel * 0.0014 + T.id[n] * 0.001 + mid * 0.003 + fine * 0.0008, 0.9);
     };
   } },
-  stoneWall: { m: [2.4, 2.4], k: 0.9, make({ S, F, at, put }) {
-    // Sarımsak taşı: farklı yükseklikte sıralar, düzensiz boylu bloklar, açık derz
-    const P = pal('#dcc194', '#d0ae82', '#e4cfa6', '#cfa88a', '#d8b48c', '#c4a47e', '#dabd9e'), mortar = hex('#c5b496'), R = rng(41), M = 2.4, rows = []; let y0 = 0;
-    const hs = [0.31, 0.27, 0.34, 0.26, 0.32, 0.28, 0.33, 0.29];
-    for (const h of hs) { const xs = [R.range(0, 0.3)]; for (;;) { const n = xs[xs.length - 1] + R.range(0.34, 0.66); if (n > xs[0] + M - 0.3) break; xs.push(n); } rows.push({ y0, y1: y0 + h, xs, id: xs.map(() => R()) }); y0 += h; }
-    const q = S / 512, rowOf = new Uint8Array(S * 2); for (let y = 0; y < S * 2; y++) { const v = (y / S * M) % M; let r = rows.findIndex(o => v < o.y1); rowOf[y] = r < 0 ? 7 : r; }
+  stoneWall: { m: [2.4, 2.4], k: 0.85, make({ S, F, at, put }) {
+    // Yontma taş: sıraları eşit, boyları ayrı bloklar, ince ve içeri çekilmiş derz. Taştan taşa renk boz, sarı, pembe arasında kayar; yüzünde keski izi, iğne başı gözenek ve kir vardır, kenarı yer yer kopuktur
+    const cool = hex('#bbb09d'), warm = hex('#cdb28d'), mortar = hex('#bdb19d'), R = rng(41), M = 2.4, rows = [], C = [0, 0, 0], q = S / 512; let y0 = 0;
+    for (const h of [0.31, 0.27, 0.34, 0.26, 0.32, 0.28, 0.33, 0.29]) { const xs = [R.range(0, 0.3)]; for (;;) { const n = xs[xs.length - 1] + R.range(0.32, 0.68); if (n > xs[0] + M - 0.3) break; xs.push(n); } rows.push({ y0, y1: y0 + h, xs, b: xs.map(() => { const a = R() * Math.PI; return { hue: R(), tone: R.range(-1, 1), c: Math.cos(a) * 34, s: Math.sin(a) * 34, cut: R() ** 2, o: R.int(0, 400) }; }) }); y0 += h; }
+    const rowOf = new Uint8Array(S * 2); for (let y = 0; y < S * 2; y++) { const v = (y / S * M) % M, r = rows.findIndex(o => v < o.y1); rowOf[y] = r < 0 ? 7 : r; }
     return (x, y, i) => {
-      const u0 = x * M / S, v0 = y * M / S, v = clamp(v0 + (at(F.m, x, y) - 0.5) * 0.022, 0, M - 1e-3), row = rows[rowOf[(v / M * S) | 0]]; let u = u0 + (at(F.m, x + 60, y + 200) - 0.5) * 0.022; if (u < row.xs[0]) u += M;
-      let k = row.xs.length - 1; while (k > 0 && u < row.xs[k]) k--; const xe = k === row.xs.length - 1 ? row.xs[0] + M : row.xs[k + 1];
-      const dx = Math.min(u - row.xs[k], xe - u), dy = Math.min(v - row.y0, row.y1 - v), r = 0.03, ex = Math.max(r - dx, 0), ey = Math.max(r - dy, 0), e = r - Math.hypot(ex, ey) + Math.min(Math.max(Math.min(dx, dy) - r, 0), 0.03);
-      const id = row.id[k], o = (id * 400) | 0, big = at(F.a, x * 2 + o, y * 2 + o), pit = smooth(0.66, 0.85, at(F.m, x * 2 + o, y * 2)) * 0.7, st = smooth(0.007, 0.016, e);
-      if (st < 0.02) { put(i, mortar, 0.84 + F.f[i] * 0.16, F.f[i] * 0.002, 0.95); return; }
-      const c = mix3(pickC(P, id), pickC(P, (id * 7.3) % 1), smooth(0.35, 0.8, big) * 0.6, T0);
-      put(i, mix3(mortar, c, st, c), (0.9 + (big - 0.5) * 0.22 + (F.f[i] - 0.5) * 0.1 - pit * 0.2) * (0.8 + 0.2 * smooth(0.01, 0.045, e)), 0.012 * smooth(0.005, 0.035, e) + 0.007 * smooth(0.02, 0.06, e) + big * 0.006 * (0.5 + id) - pit * 0.004 + F.f[i] * 0.0012, 0.86 + F.f[i] * 0.1);
+      const n1 = at(F.m, x * 2, y * 2) - 0.5, n2 = at(F.m, x * 2 + 60, y * 2 + 200) - 0.5, v = clamp(y * M / S + n1 * 0.009, 0, M - 1e-3), row = rows[rowOf[(v / M * S) | 0]]; let u = x * M / S + n2 * 0.009; if (u < row.xs[0]) u += M;
+      let k = row.xs.length - 1; while (k > 0 && u < row.xs[k]) k--; const xe = k === row.xs.length - 1 ? row.xs[0] + M : row.xs[k + 1], B = row.b[k], dx = Math.min(u - row.xs[k], xe - u), up = row.y1 - v, dn = v - row.y0, dy = Math.min(up, dn);
+      const chip = smooth(0.6, 0.86, at(F.m, x * 3 + B.o, y * 3)) * 0.016, r = 0.014, e = (dx < r && dy < r ? r - Math.hypot(r - dx, r - dy) : Math.min(dx, dy)) - 0.0035 - chip, st = smooth(0, 0.007, e), w = F.w[i] - 0.5, f = F.f[i] - 0.5;
+      if (st < 0.02) { put(i, mortar, (dn < up ? 0.66 : 0.82) + f * 0.14 + w * 0.06, 0.001 + F.f[i] * 0.002, 0.95); return; } // üst taşın gölgesi derzin üst yarısına düşer
+      const big = at(F.a, x + B.o, y * 2 + B.o) - 0.5, mid = at(F.m, x + B.o, y + B.o) - 0.5, soot = smooth(0.52, 0.86, at(F.b, x + 31, y + 7)), run = at(F.a, x * 7 + B.o, y) - 0.5, p = u * B.c + v * B.s + mid * 1.6, cut = Math.abs(p - Math.floor(p) - 0.5) * 2, pore = F.w[i] > 0.955 - big * 0.06 ? 1 : 0;
+      mix3(cool, warm, sat(B.hue * 0.72 + big * 0.5 + 0.13 - soot * 0.3), C); mix3(mortar, C, st, C); const rim = 1 - smooth(0, 0.028, e);
+      put(i, C, (0.95 + B.tone * 0.085 + big * 0.13 + mid * 0.07 + run * 0.09 + f * 0.09 + w * 0.07 - soot * 0.09 - pore * 0.13 + (cut - 0.5) * 0.05 * B.cut) * (1 - rim * (dn < up ? 0.17 : 0.05)), 0.011 * smooth(0, 0.012, e) + 0.004 * smooth(0.006, 0.05, e) + mid * 0.004 + (cut - 0.5) * 0.0016 * (0.3 + B.cut) - pore * 0.0022 + f * 0.0016 + B.tone * 0.0012, 0.92);
     };
   } },
   cobble: { m: [2, 2], k: 0.62, make({ S, F, at, put }) {
     // Arnavut kaldırımı: 15-25 cm'lik yıpranmış taşlar, şaşırtmalı sıralar. Taştan taşa renk değişir ama parlaklık hemen hemen aynı kalır: zemin göze batmaz, sürücü öne çıkar
-    const P = pal('#bdae92', '#b3a48b', '#c3b498', '#b5a68c', '#aea18d', '#bfb096', '#b4a48a', '#c0b29a'), gap = hex('#9d907a'), R = rng(17), M = 2, N = 11, rows = [], rowOf = new Uint8Array(S * 2), hs = Array.from({ length: N }, () => R.range(0.9, 1.1)), hk = M / hs.reduce((a, b) => a + b, 0); let y0 = 0;
+    const cool = hex('#aaa399'), warm = hex('#b3a48e'), gap = hex('#9d907c'), C = [0, 0, 0], R = rng(17), M = 2, N = 11, rows = [], rowOf = new Uint8Array(S * 2), hs = Array.from({ length: N }, () => R.range(0.9, 1.1)), hk = M / hs.reduce((a, b) => a + b, 0); let y0 = 0;
     for (const h of hs) { const w = []; let t = 0; while (t < M - 0.1) { const q = R.range(0.15, 0.25); w.push(q); t += q; } const k = M / t, off = R() * 0.1, xs = [off]; for (const q of w) xs.push(xs[xs.length - 1] + q * k); const col = new Uint8Array(S * 2); for (let x = 0, c = 0; x < S * 2; x++) { const u = off + (x + 0.5) * M / (S * 2); while (c < w.length - 1 && u > xs[c + 1]) c++; col[x] = c; } rows.push({ y0, y1: y0 += h * hk, xs, off, col, id: w.map(() => R()), dip: w.map(() => R()) }); }
     for (let y = 0; y < S * 2; y++) { const v = (y + 0.5) * M / (S * 2), r = rows.findIndex(o => v < o.y1); rowOf[y] = r < 0 ? N - 1 : r; }
     return (x, y, i) => {
       const n1 = at(F.m, x, y) - 0.5, n2 = at(F.m, x + 50, y + 90) - 0.5, v = (y * M / S + n1 * 0.016 + M) % M, r = rows[rowOf[Math.min(S * 2 - 1, v / M * S * 2 | 0)]]; let u = (x * M / S + n2 * 0.016 - r.off + 2 * M) % M; const k = r.col[Math.min(S * 2 - 1, u / M * S * 2 | 0)]; u += r.off;
       const id = r.id[k], dx = Math.min(u - r.xs[k], r.xs[k + 1] - u), dy = Math.min(v - r.y0, r.y1 - v), q = 0.026 + r.dip[k] * 0.026, e = (dx < q && dy < q ? q - Math.hypot(q - dx, q - dy) : Math.min(dx, dy)) - r.dip[k] * 0.003, st = smooth(0.001, 0.0105, e), dome = smooth(0, 0.055, e);
-      const big = at(F.a, x + (id * 300 | 0), y), pit = smooth(0.7, 0.9, at(F.m, x * 2 + (id * 400 | 0), y * 2)), c = mix3(pickC(P, id), pickC(P, (id * 5.7) % 1), big * 0.6, T0); mix3(gap, c, st, c);
-      put(i, c, (0.98 + (id - 0.5) * 0.07 + (big - 0.5) * 0.06 + (F.f[i] - 0.5) * 0.05 - pit * 0.03) * (0.9 + 0.1 * dome), 0.011 * Math.sqrt(sat(dome)) * (0.75 + r.dip[k] * 0.4) + F.f[i] * 0.001 + n1 * 0.002 - pit * 0.001, lerp(0.97, 0.74, st) + F.f[i] * 0.1);
+      const o = id * 400 | 0, big = at(F.a, x + o, y) - 0.5, cr = at(F.m, x * 3 + o, y * 3) - 0.5, w = F.w[i] - 0.5, pore = F.w[i] > 0.96 ? 1 : 0; mix3(cool, warm, sat((id * 5.7) % 1 + big * 0.4), C); mix3(gap, C, st, C);
+      put(i, C, st < 0.5 ? 0.84 + cr * 0.2 + w * 0.16 : (0.98 + (id - 0.5) * 0.11 + big * 0.06 + cr * 0.13 + w * 0.09 - pore * 0.1) * (0.88 + 0.12 * dome), 0.011 * Math.sqrt(sat(dome)) * (0.75 + r.dip[k] * 0.4) + cr * 0.0016 + n1 * 0.002 - pore * 0.0012, 0.9);
     };
   } },
   step: { m: [2.4, 1], k: 0.8, make({ S, F, at, put }) {
@@ -109,14 +108,14 @@ const RECIPES = {
      * enine: her basamak aşınmış açık bir burunla başlar, arkaya doğru bir üst basamağın gölgesine girer. İnerken burunlar tek tek üstünüze gelir, çıkarken alınlar koyu kalır.
      */
     const M = 2.4, soil = hex('#8d7c66'), SET = [
-      { joints: [0.12, 0.98, 1.74], body: pal('#dcd2be', '#d3c8b2', '#e0d7c5'), nose: hex('#fbf4e6') }, // kireç taşı
-      { joints: [0.3, 0.86, 1.5, 2.08], body: pal('#dbc297', '#d3b88c', '#e0c9a0', '#d6bb91'), nose: hex('#fbecca') }, // Sarımsak taşı
-      { joints: [0.2, 1.3], body: pal('#c9bda6', '#bfb39c', '#d0c5af', '#c4b8a2'), nose: hex('#fbf3e3'), sett: true }]; // çakıl dolgu, mermer burun
+      { joints: [0.12, 0.98, 1.74], body: pal('#dcd2be', '#d3c8b2', '#e0d7c5'), nose: hex('#f3ebdc') }, // kireç taşı
+      { joints: [0.3, 0.86, 1.5, 2.08], body: pal('#d2bf9f', '#c9b494', '#d7c6a8', '#cdb898'), nose: hex('#f1e3c8') }, // Sarımsak taşı
+      { joints: [0.2, 1.3], body: pal('#c9bda6', '#bfb39c', '#d0c5af', '#c4b8a2'), nose: hex('#f2eadb'), sett: true }]; // çakıl dolgu, mermer burun
     const G = cellField(S, 26, 52, 131, 0.6, 0.5), C = [0, 0, 0];
     return (x, y, i) => {
-      const v = y / S, band = v < 0.375 ? 0 : v < 0.75 ? 1 : 2, w = v - band * 0.375, riser = band < 2 && w < 0.125, B = SET[band], u = x * M / S, f = F.f[i] - 0.5, big = at(F.a, x, y), mid = at(F.m, x, y) - 0.5;
+      const v = y / S, band = v < 0.375 ? 0 : v < 0.75 ? 1 : 2, w = v - band * 0.375, riser = band < 2 && w < 0.125, B = SET[band], u = x * M / S, f = F.w[i] - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, big = at(F.a, x, y), mid = at(F.m, x, y) - 0.5;
       let k = 0, dj = 9; for (let q = 0; q < B.joints.length; q++) { if (u > B.joints[q]) k = q + 1; dj = Math.min(dj, Math.abs(u - B.joints[q]), Math.abs(u - B.joints[q] - M), Math.abs(u - B.joints[q] + M)); } k %= B.joints.length;
-      const joint = 1 - smooth(0.002, 0.008, dj + mid * 0.003), chip = smooth(0.62, 0.86, at(F.m, x * 2, band * 97 + 13)), c = mix3(B.body[k % B.body.length], B.body[(k + 1) % B.body.length], big * 0.7, C), grain = 0.98 + f * 0.05 + mid * 0.06;
+      const joint = 1 - smooth(0.002, 0.008, dj + mid * 0.003), chip = smooth(0.62, 0.86, at(F.m, x * 2, band * 97 + 13)), c = mix3(B.body[k % B.body.length], B.body[(k + 1) % B.body.length], big * 0.7, C), grain = 0.98 + f * 0.1 + mid * 0.07 + cr * 0.13 - (F.w[i] > 0.965 ? 0.08 : 0);
       if (riser) { // h: 0 dip .. 1 tepe (0.165 m). Tepede burnun alnı, altında onun gölgesi, dipte birikmiş toz
         const h = w / 0.125, nose = smooth(0.7, 0.76, h); mix3(c, soil, 0.18 + smooth(0.45, 0, h) * 0.4, c); mix3(c, B.nose, nose * 0.9, c);
         put(i, c, grain * lerp((0.66 - 0.2 * smooth(0.4, 0.72, h) - 0.12 * smooth(0.35, 0, h)) * (1 - joint * 0.2), 0.97 - chip * 0.04, nose), nose * 0.012 + mid * 0.002 - joint * 0.002 * (1 - nose), 0.86); return;
@@ -127,63 +126,59 @@ const RECIPES = {
       put(i, c, lum * (1 - joint * 0.16) * lerp(0.9 - 0.36 * ao - 0.14 * dip, 1 - lip * chip * 0.12, nose), mid * 0.002 + big * 0.002 - joint * 0.003 - lip * chip * 0.003, (nose ? 0.66 : 0.82) + mid * 0.12);
     };
   } },
-  asphalt: { m: [3, 3], k: 0.8, make({ S, F, at, put }) {
-    const lo = hex('#4b4c4e'), hi = hex('#66666a'), G = cellField(S, Math.min(110, S >> 2), Math.min(110, S >> 2), 5, 0.95), C = cellField(S, 3, 3, 9, 0.9), q = S / 512;
+  asphalt: { m: [3, 3], k: 0.8, make({ S, F, at, put }) { // eskimiş yol: bitümün üstünde yüzü aşınmış mıcır taneleri, seyrek kılcal çatlak
+    const tar = hex('#4c4c4c'), grit = hex('#7f7c77'), G = cellField(S, Math.min(170, S >> 1), Math.min(170, S >> 1), 5, 0.95), C = cellField(S, 3, 3, 9, 0.9), q = S / 512;
     return (x, y, i) => {
-      const big = at(F.a, x, y), g = 1 - smooth(0.2, 0.55, G.d1[i]), wx = x + ((at(F.m, x, y) - 0.5) * 60 * q | 0), wy = y + ((at(F.m, x + 77, y + 31) - 0.5) * 60 * q | 0), e = at(C.d2, wx, wy) - at(C.d1, wx, wy);
-      const crack = (1 - smooth(0.004, 0.018, e)) * smooth(0.72, 0.86, at(F.b, x, y + 40)), c = mix3(lo, hi, smooth(0.3, 0.8, big) * 0.3 + g * 0.16 + 0.24, T0);
-      if (G.id[i] > 0.93) mix3(c, hex2.pebble, g * 0.16, c);
-      put(i, c, (0.97 + (F.w[i] - 0.5) * 0.05) * (1 - crack * 0.22), g * 0.0035 - crack * 0.004, 0.85 + (1 - g) * 0.12);
+      const g = 1 - smooth(0.25, 0.62, G.d1[i]), id = G.id[i], m1 = at(F.m, x, y) - 0.5, n = at.n(x + (m1 * 60 * q | 0), y + ((at(F.m, x + 77, y + 31) - 0.5) * 60 * q | 0)), crack = (1 - smooth(0.003, 0.014, C.d2[n] - C.d1[n])) * smooth(0.66, 0.8, at(F.b, x, y + 40)), cr = at(F.m, x * 4 + 31, y * 4) - 0.5;
+      put(i, mix3(tar, grit, sat(0.4 + (at(F.a, x, y) - 0.5) * 0.25 + m1 * 0.25 + cr * 0.3 + g * (id - 0.35) * 0.8), T0), (0.98 + (F.w[i] - 0.5) * 0.12) * (1 - crack * 0.3), g * (0.4 + id) * 0.0028 + cr * 0.001 - crack * 0.004, 0.92);
     };
   } },
-  concrete: { m: [3, 3], k: 1, make({ S, F, at, put }) {
-    const lo = hex('#a7a196'), hi = hex('#c6c1b5'), G = cellField(S, 44, 44, 15, 0.9), C = cellField(S, 3, 3, 33, 0.9), q = S / 512;
+  concrete: { m: [3, 3], k: 1, make({ S, F, at, put }) { // dökme beton: kalıp izi, su lekesi, iğne başı boşluk
+    const lo = hex('#a39d92'), hi = hex('#c3beb3'), C = cellField(S, 3, 3, 33, 0.9), q = S / 512;
     return (x, y, i) => {
-      const big = at(F.a, x, y), st = at(F.b, x * 2, y), pore = (1 - smooth(0.08, 0.17, G.d1[i])) * (G.id[i] > 0.76 ? 1 : 0), wx = x + ((at(F.m, x, y) - 0.5) * 50 * q | 0), wy = y + ((at(F.m, x + 77, y + 31) - 0.5) * 50 * q | 0);
-      const crack = (1 - smooth(0.003, 0.013, at(C.d2, wx, wy) - at(C.d1, wx, wy))) * smooth(0.55, 0.75, at(F.b, x + 200, y + 40));
-      put(i, mix3(hi, lo, smooth(0.35, 0.85, big) * 0.65 + (st - 0.5) * 0.3, T0), (1 + (F.f[i] - 0.5) * 0.07) * (1 - pore * 0.3) * (1 - crack * 0.4), big * 0.002 + F.f[i] * 0.0007 - pore * 0.003 - crack * 0.004, 0.8 + st * 0.16);
+      const st = at(F.b, x * 2, y), m1 = at(F.m, x, y) - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, pore = F.w[i] > 0.985 ? 1 : 0, n = at.n(x + (m1 * 50 * q | 0), y + ((at(F.m, x + 77, y + 31) - 0.5) * 50 * q | 0)), crack = (1 - smooth(0.002, 0.01, C.d2[n] - C.d1[n])) * smooth(0.62, 0.8, at(F.b, x + 200, y + 40)), board = at(F.a, x + 13, y * 9) - 0.5;
+      put(i, mix3(hi, lo, sat(0.34 + (st - 0.5) * 0.5 + m1 * 0.4 + cr * 0.3), T0), (1 + (F.w[i] - 0.5) * 0.07 + board * 0.05) * (1 - pore * 0.2) * (1 - crack * 0.3), st * 0.002 + board * 0.0016 + cr * 0.001 - pore * 0.002 - crack * 0.003, 0.9);
     };
   } },
-  marble: { m: [2, 2], k: 1, make({ S, F, at, put }) {
-    const base = hex('#e9e3d6'), warm = hex('#d9ccb6'), vein = hex('#a89d90'), q = S / 512;
+  marble: { m: [2, 2], k: 1, make({ S, F, at, put }) { // söve, denizlik, bordür taşı: donuk açık taş, belirsiz damar, gözeneğe oturmuş toz, taranmış yüz
+    const base = hex('#e6e1d6'), warm = hex('#cfc2ac'), vein = hex('#b7ada0'), q = S / 512;
     return (x, y, i) => {
-      const wx = x + ((at(F.a, x, y) - 0.5) * 130 * q | 0), wy = y + ((at(F.b, x, y) - 0.5) * 130 * q | 0), r1 = 1 - Math.abs(at(F.a, wx, wy + x) * 2 - 1), r2 = 1 - Math.abs(at(F.b, wx * 2, wy * 2) * 2 - 1);
-      const v = smooth(0.93, 1, r1) * 0.75 + smooth(0.95, 1, r2) * 0.3, big = at(F.b, x, y), wear = at(F.m, x, y);
-      mix3(base, warm, smooth(0.35, 0.85, big) * 0.7, T0); put(i, mix3(T0, vein, v * 0.75, T0), 1 + (F.f[i] - 0.5) * 0.05, wear * 0.0018 + big * 0.002 - v * 0.0006, 0.4 + wear * 0.28);
+      const wx = x + ((at(F.a, x, y) - 0.5) * 150 * q | 0), wy = y + ((at(F.b, x, y) - 0.5) * 150 * q | 0), r1 = 1 - Math.abs(at(F.a, wx, wy + x) * 2 - 1), v = smooth(0.8, 1, r1) * smooth(0.45, 0.7, at(F.b, x + 60, y + 20)), mid = at(F.m, x, y) - 0.5, f = F.f[i] - 0.5, w = F.w[i] - 0.5;
+      const dust = smooth(0.5, 0.95, at(F.b, x * 2 + 9, y * 2)), pore = F.w[i] > 0.965 ? 1 : 0, comb = at(F.a, x + 13, y * 9) - 0.5; mix3(base, warm, sat(dust * 0.3 + mid * 0.45 + 0.16), T0); mix3(T0, vein, v * 0.4, T0);
+      put(i, T0, 0.985 + f * 0.05 + w * 0.045 + comb * 0.05 + mid * 0.04 - pore * 0.1, mid * 0.0024 + comb * 0.0014 + f * 0.0008 - pore * 0.0016, 0.7);
     };
   } },
   roofTile: { m: [1.6, 1.6], k: 0.85, make({ S, F, at, put }) {
     // Alaturka kiremit: iç bükey yatak + dış bükey kapak, alt ucu alttakinin üstüne biner. v eğim yukarı.
-    const P = pal('#c9622f', '#bc572f', '#d17b4d', '#b15333', '#cd6c3e', '#bf6a46', '#d38659'), moss = hex('#a3996c'), soot = hex('#6e3a28'), NC = 8, NR = 4, R = rng(5), jit = new Float32Array(NC * 2), ids = new Float32Array(NC * 2 * NR);
+    const P = pal('#b96c49', '#ab5f45', '#c4845f', '#a15a42', '#bb7551', '#b0735a', '#c79472'), moss = hex('#9c9578'), soot = hex('#6b4a3c'), NC = 8, NR = 4, R = rng(5), jit = new Float32Array(NC * 2), ids = new Float32Array(NC * 2 * NR);
     for (let i = 0; i < jit.length; i++) jit[i] = (R() - 0.5) * 0.09; for (let i = 0; i < ids.length; i++) ids[i] = R();
     return (x, y, i) => {
       const u = x / S * NC, c = u | 0, t = u - c, cap = t < 0.58, s = cap ? (t / 0.58) * 2 - 1 : ((t - 0.58) / 0.42) * 2 - 1, col = c * 2 + (cap ? 0 : 1);
       let v = y / S * NR + jit[col] + (cap ? 0.5 : 0) + s * s * (cap ? -0.05 : 0.04) + (at(F.m, x, y) - 0.5) * 0.02; v = (v + NR) % NR; const r = v | 0, fv = v - r, id = ids[r * NC * 2 + col];
       const arc = cap ? Math.sqrt(1 - s * s * 0.96) * 0.05 : s * s * 0.012, big = at(F.a, x + (id * 200 | 0), y), lip = smooth(0, 0.05, fv);
-      const under = cap ? 1 : 0.7 + 0.24 * (1 - s * s), ao = under * (0.68 + 0.32 * smooth(0, 0.14, 1 - fv)) * (cap ? 0.84 + 0.16 * smooth(1, 0.55, Math.abs(s)) : 1);
+      const under = cap ? 1 : 0.74 + 0.22 * (1 - s * s), ao = under * (0.72 + 0.28 * smooth(0, 0.14, 1 - fv)) * (cap ? 0.84 + 0.16 * smooth(1, 0.55, Math.abs(s)) : 1);
       const k = mix3(pickC(P, id), pickC(P, (id * 9.1) % 1), big * 0.5, T0); mix3(k, moss, smooth(0.68, 0.9, at(F.b, x, y)) * 0.4 * (cap ? 1 : 0.5), k); mix3(k, soot, smooth(0.7, 1, at(F.a, x + 99, y + 200)) * 0.3, k);
-      put(i, k, ao * (0.97 + (F.f[i] - 0.5) * 0.12) * (0.92 + lip * 0.08), arc + 0.02 * (1 - fv) * lip + F.f[i] * 0.001, 0.8 + big * 0.15);
+      put(i, k, ao * (0.97 + (at(F.m, x * 4 + 31, y * 4) - 0.5) * 0.16 + (F.w[i] - 0.5) * 0.1) * (0.92 + lip * 0.08), arc + 0.02 * (1 - fv) * lip + F.f[i] * 0.001, 0.8 + big * 0.15);
     };
   } },
   wood: { m: [1.2, 1.2], k: 1, make({ S, F, at, put }) {
-    // Dikey tahtalar, damar v boyunca
-    const lo = hex('#5d3f29'), hi = hex('#93694a'), N = 8, R = rng(12), ids = Array.from({ length: N }, () => R()), K = cellField(S, 5, 3, 71, 0.9);
+    // Dikey tahtalar, damar v boyunca: güneşte bozarmış yüz, koyu kış halkaları, ince lif
+    const lo = hex('#634e3c'), hi = hex('#8f7359'), grey = hex('#8d8272'), N = 8, R = rng(12), ids = Array.from({ length: N }, () => R()), K = cellField(S, 5, 3, 71, 0.9);
     return (x, y, i) => {
-      const u = x / S * N, b = u | 0, t = u - b, id = ids[b], o = (id * 400) | 0, kn = K.id[i] > 0.72 ? 1 - smooth(0.05, 0.3, K.d1[i]) : 0, sx = (kn * 22 * S / 512) | 0;
-      const g1 = at(F.a, x * 7 + o + sx, y + o), g2 = at(F.m, x * 6 + sx, y), e = Math.min(t, 1 - t), gap = 1 - smooth(0.012, 0.05, e);
-      const g = sat(g1 * 0.7 + g2 * 0.4 - 0.05 + (id - 0.5) * 0.35 - kn * 0.5);
-      put(i, mix3(lo, hi, g, T0), (0.94 + F.w[i] * 0.06) * (1 - gap * 0.6), g * 0.0016 - gap * 0.006, 0.72 + g * 0.18);
+      const u = x / S * N, b = u | 0, t = u - b, id = ids[b], o = (id * 400) | 0, e = Math.min(t, 1 - t), kn = K.id[i] > 0.76 ? 1 - smooth(0.04, 0.3, K.d1[i]) : 0, gap = 1 - smooth(0.012, 0.05, e), q = Math.abs(t - 0.5 + (at(F.b, b * 61 + 9, y) - 0.5) * 0.7) * (5 + id * 5) + at(F.m, x, y >> 1 << 1) * 0.35 + kn * 1.6;
+      const ring = smooth(0.35, 1, q - Math.floor(q)), lif = (at(F.w, x, (y >> 4) + o) + at(F.w, x + 7, (y + 5 >> 3) + o)) / 2 - 0.5, big = at(F.a, x * 3 + o, y) - 0.5, w = F.w[i] - 0.5;
+      mix3(lo, hi, sat(0.5 + big * 0.5 + (id - 0.5) * 0.5 - ring * 0.35 - kn * 0.4), T0); put(i, mix3(T0, grey, smooth(0.3, 0.8, at(F.b, x + o, y)) * 0.55, T0), (1 + lif * 0.2 + w * 0.06 - ring * 0.1) * (1 - gap * 0.55), lif * 0.0012 - ring * 0.0007 - gap * 0.006, 0.9);
     };
   } },
   plank: { m: [2, 2], k: 1, make({ S, F, at, put }) {
-    // Rampa kalası: 0.2 m tahtalar u boyunca uzanır, uçlarda vida
-    const lo = hex('#8b6544'), hi = hex('#bd9467'), grey = hex('#a39684'), N = 10, R = rng(31), ids = Array.from({ length: N }, () => R()), end = Array.from({ length: N }, () => R()), K = cellField(S, 4, 7, 72, 0.9);
+    // Rampa kalası: 0.2 m tahtalar u boyunca uzanır, uçlarda vida. Tekerin geçtiği, yağmur görmüş ağaç: bozarmış yüz, kış halkaları, ince lif
+    const lo = hex('#83705b'), hi = hex('#a99174'), grey = hex('#a39a8b'), N = 10, R = rng(31), ids = Array.from({ length: N }, () => R()), end = Array.from({ length: N }, () => R()), K = cellField(S, 4, 7, 72, 0.9);
     return (x, y, i) => {
-      const v = y / S * N, b = v | 0, t = v - b, e = Math.min(t, 1 - t), u = (x / S + end[b]) % 1, half = u < 0.5 ? 0 : 1, id = (ids[b] + half * 0.37) % 1, o = (id * 400) | 0, ue = Math.min(u, 1 - u, Math.abs(u - 0.5));
-      const kn = K.id[i] > 0.7 ? 1 - smooth(0.04, 0.26, K.d1[i]) : 0, sy = (kn * 24 * S / 512) | 0, g1 = at(F.a, x + o, y * 6 + o + sy), g2 = at(F.m, x, y * 6 + sy), g = sat(g1 * 0.75 + g2 * 0.35 - 0.08 + (id - 0.5) * 0.4 - kn * 0.55);
-      const gap = 1 - Math.min(smooth(0.018, 0.055, e), smooth(0.0008, 0.0035, ue)), sd = Math.hypot((ue - 0.022) * 2, (e - 0.25) * 0.2), screw = 1 - smooth(0.006, 0.009, sd);
-      mix3(lo, hi, g, T0); mix3(T0, grey, smooth(0.45, 0.9, at(F.b, x, y)) * 0.4, T0); if (screw > 0) mix3(T0, hex2.steel, screw * 0.8, T0);
-      put(i, T0, (0.94 + F.w[i] * 0.07) * (1 - gap * 0.4), g * 0.0018 - gap * 0.009 - screw * 0.001, 0.72 + g * 0.18 - screw * 0.3);
+      const v = y / S * N, b = v | 0, t = v - b, e = Math.min(t, 1 - t), u = (x / S + end[b]) % 1, half = u < 0.5 ? 0 : 1, id = (ids[b] + half * 0.37) % 1, o = (id * 400) | 0, ue = Math.min(u, 1 - u, Math.abs(u - 0.5)), kn = K.id[i] > 0.76 ? 1 - smooth(0.04, 0.26, K.d1[i]) : 0, w = F.w[i] - 0.5;
+      const q = Math.abs(t - 0.5 + (at(F.b, x, b * 61 + half * 30 + 9) - 0.5) * 0.7) * (5 + id * 5) + at(F.m, x >> 1 << 1, y) * 0.35 + kn * 1.6, ring = smooth(0.35, 1, q - Math.floor(q)), lif = (at(F.w, (x >> 4) + o, y) + at(F.w, (x + 5 >> 3) + o, y + 7)) / 2 - 0.5, big = at(F.a, x + o, y * 3) - 0.5;
+      const gap = 1 - Math.min(smooth(0.018, 0.06, e), smooth(0.0008, 0.0035, ue)), screw = 1 - smooth(0.006, 0.009, Math.hypot((ue - 0.022) * 2, (e - 0.25) * 0.2));
+      mix3(lo, hi, sat(0.5 + big * 0.4 + (id - 0.5) * 0.4 - ring * 0.3 - kn * 0.35), T0); mix3(T0, grey, smooth(0.25, 0.8, at(F.b, x + o, y)) * 0.6, T0); if (screw > 0) mix3(T0, hex2.steel, screw * 0.6, T0);
+      put(i, T0, (1 + lif * 0.15 + w * 0.06 - ring * 0.07 + (id - 0.5) * 0.05) * (1 - gap * 0.36), lif * 0.0014 - ring * 0.0008 - gap * 0.009 - screw * 0.001, 0.9);
     };
   } },
   metal: { m: [1, 1], k: 1, make({ S, F, at, put }) {
@@ -194,20 +189,23 @@ const RECIPES = {
     };
   } },
   dirt: { m: [3, 3], k: 0.9, make({ S, F, at, put }) {
-    const lo = hex('#7d5836'), hi = hex('#b58a5c'), P = pal('#a8947a', '#8a7560', '#bca685'), C = cellField(S, 30, 30, 61, 0.95), D = cellField(S, 70, 70, 62, 0.95);
+    // Orman yeri: gevşek toprak, üstünde dökülmüş çam iğnesi, kırık dal ve ufak taş. İğneler kızıl kahveden samana kayar, öbek öbek birikir
+    const soil = hex('#7a6853'), pale = hex('#a18d72'), rust = hex('#8c6a4e'), straw = hex('#ac946c'), stone = hex('#a29a8c'), q = S / 512, P = pebbles(S, 17, 63, 0.7, 0.24), G = pebbles(S, 58, 67, 0.72, 0.36);
+    const L = litter(S, 9000, 62, (n, R) => { const x = R() * S, y = R() * S, twig = R() > 0.9965; if (!twig && at(F.b, x, y) * 0.7 + R() * 0.6 < 0.62) return null; return { x, y, a: R() * TAU, bend: R.range(-0.012, 0.012) / q, len: (twig ? R.range(24, 52) : R.range(9, 22)) * q, w: twig ? 0.9 * q : 0.2, tone: twig ? -1 : R() }; });
     return (x, y, i) => {
-      const big = at(F.a, x, y), mid = at(F.m, x, y), id = C.id[i], r = 0.13 + (id - 0.9) * 2, st = id > 0.9 ? (1 - smooth(r * 0.65, r, C.d1[i])) * 0.65 : 0, cl = 1 - smooth(0.15, 0.5, D.d1[i]);
-      mix3(lo, hi, sat(big * 0.4 + mid * 0.34 + (cl - 0.4) * 0.12 + 0.12), T0); if (st > 0) mix3(T0, pickC(P, (id * 23) % 1), st, T0);
-      put(i, T0, 0.97 + (F.w[i] - 0.5) * 0.05 - (id > 0.9 && !st ? (1 - smooth(r, r + 0.14, C.d1[i])) * 0.1 : 0), mid * 0.01 + big * 0.004 + cl * 0.004 + st * 0.012 * Math.sqrt(sat(1 - (C.d1[i] / r) ** 2)), 0.96 - st * 0.12);
+      const big = at(F.a, x, y), mid = at(F.m, x, y), cr = at(F.m, x * 4 + 31, y * 4) - 0.5, w = F.w[i] - 0.5, t = L.tone[i], h = L.top[i], st = P.st[i], gr = G.st[i], C = mix3(soil, pale, sat(big * 0.3 + mid * 0.5 + cr * 0.5 + 0.08), T0);
+      if (st > 0) { mix3(C, stone, st * 0.8, C); put(i, C, (0.84 + P.id[i] * 0.2 + cr * 0.12 + w * 0.1) * P.rim[i], 0.004 + P.h[i] * 0.014, 0.9); return; }
+      if (h > 0) { t < 0 ? put(i, hex2.twig, 0.95 + L.run[i] * 0.2 + w * 0.16, 0.01 + mid * 0.008, 0.95) : put(i, mix3(rust, straw, t, C), 0.84 + h * 0.18 + w * 0.12, 0.002 + h * 0.004 + mid * 0.008, 0.95); return; }
+      mix3(C, stone, gr * 0.45, C); put(i, C, (0.93 + cr * 0.2 + w * 0.12 + gr * (G.id[i] - 0.5) * 0.16) * P.rim[i] * G.rim[i], mid * 0.01 + big * 0.004 + cr * 0.005 + G.h[i] * 0.003, 0.96);
     };
   } },
   trail: { m: [3, 3], k: 0.9, make({ S, F, at, put }) {
-    // Tekerlerin sıkıştırdığı parkur: pürüzsüz, v boyunca hafif izler, gömülü minik taşlar
-    const lo = hex('#754a2c'), hi = hex('#a8764c'), P = pal('#a58e72', '#927a62'), C = cellField(S, 34, 34, 64, 0.95);
+    // Tekerlerin sıkıştırdığı parkur: soluk, kuru toprak; ince çakıl ve kum tanesi, yer yer gömülü taş, boyuna belirsiz izler, birkaç savrulmuş iğne
+    const soil = hex('#8b755e'), pale = hex('#b39c7e'), damp = hex('#756251'), stone = hex('#aca292'), rust = hex('#8a6b50'), q = S / 512, P = pebbles(S, 15, 64, 0.76, 0.2), G = pebbles(S, 64, 65, 0.6, 0.34), L = litter(S, 220, 66, (n, R) => ({ x: R() * S, y: R() * S, a: R() * TAU, bend: R.range(-0.012, 0.012) / q, len: R.range(9, 20) * q, w: 0.2, tone: R() }));
     return (x, y, i) => {
-      const big = at(F.a, x, y), tr = at(F.a, x * 5, y), mid = at(F.m, x, y), id = C.id[i], r = 0.12 + (id - 0.93) * 2.2, st = id > 0.93 ? (1 - smooth(r * 0.6, r, C.d1[i])) * 0.6 : 0;
-      mix3(lo, hi, sat(big * 0.3 + tr * 0.25 + mid * 0.34 + 0.05), T0); if (st > 0) mix3(T0, pickC(P, (id * 31) % 1), st, T0);
-      put(i, T0, 0.97 + (F.w[i] - 0.5) * 0.05, big * 0.005 + tr * 0.005 + mid * 0.005 + st * 0.004 + F.f[i] * 0.001, 0.88 - big * 0.08);
+      const big = at(F.a, x, y), tr = at(F.a, x * 5, y) - 0.5, mid = at(F.m, x, y) - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, w = F.w[i] - 0.5, C = mix3(soil, pale, sat(big * 0.24 + tr * 0.35 + mid * 0.4 + cr * 0.35 + 0.38), T0); mix3(C, damp, smooth(0.6, 0.95, at(F.m, x + 70, y + 20)) * 0.35, C);
+      const st = P.st[i], gr = G.st[i]; if (st > 0) mix3(C, stone, st * 0.7, C); else if (gr > 0) mix3(C, stone, gr * 0.5, C); else if (L.top[i] > 0) mix3(C, rust, 0.6, C);
+      put(i, C, (0.95 + cr * 0.15 + w * 0.13 + (st > 0 ? (P.id[i] - 0.5) * 0.12 : gr * (G.id[i] - 0.5) * 0.2)) * P.rim[i] * G.rim[i], big * 0.004 + tr * 0.007 + mid * 0.006 + cr * 0.003 + P.h[i] * 0.008 + G.h[i] * 0.0025, 0.92);
     };
   } },
   sand: { m: [4, 4], k: 0.9, make({ S, F, at, put }) {
@@ -218,14 +216,13 @@ const RECIPES = {
     };
   } },
   rock: { m: [4, 4], k: 0.8, make({ S, F, at, put }) {
-    // Kırık yüzeyler: her hücre rastgele eğimli bir düzlem
-    const lo = hex('#7b7366'), hi = hex('#b8ae9d'), warm = hex('#b39a78'), lich = hex('#c9b26a'), q = S / 512, A = cellField(S, 7, 9, 81, 0.95), B = cellField(S, 19, 23, 82, 0.95), L = cellField(S, 30, 30, 83, 0.9);
+    // Kırık kaya: her hücre rastgele eğimli bir düzlem; kırık yüzler taneli, araları yer yer çatlak. Üstünde kireç rengi ve kuru yosun lekesi
+    const lo = hex('#7d766b'), hi = hex('#b5ada0'), warm = hex('#ac9a80'), lich = hex('#a8a78d'), q = S / 512, A = cellField(S, 6, 9, 81, 0.95), B = cellField(S, 17, 25, 82, 0.95);
     return (x, y, i) => {
-      const wx = x + ((at(F.m, x, y) - 0.5) * 34 * q | 0), wy = y + ((at(F.m, x + 50, y + 90) - 0.5) * 34 * q | 0), n = ((wy & (S - 1)) * S) + (wx & (S - 1));
-      const ia = A.id[n], ib = B.id[n], fa = A.lx[n] * Math.cos(ia * 40) + A.ly[n] * Math.sin(ia * 40), fb = B.lx[n] * Math.cos(ib * 40) + B.ly[n] * Math.sin(ib * 40), ea = A.d2[n] - A.d1[n], eb = B.d2[n] - B.d1[n];
-      const big = at(F.a, x, y), cr = 1 - smooth(0.0, 0.07, ea), c2 = (1 - smooth(0, 0.07, eb)) * 0.5, li = L.id[i] > 0.86 ? (1 - smooth(0.18, 0.42, L.d1[i] + (at(F.m, x, y) - 0.5) * 0.5)) * smooth(0.45, 0.65, at(F.b, x, y)) : 0;
-      mix3(lo, hi, sat(big * 0.55 + ia * 0.35 + (fb + 0.3) * 0.25 + fa * 0.2), T0); mix3(T0, warm, smooth(0.5, 0.9, at(F.b, x + 30, y + 60)) * 0.5, T0); mix3(T0, lich, li * 0.6, T0);
-      put(i, T0, (1 + (F.f[i] - 0.5) * 0.16) * (1 - cr * 0.24) * (1 - c2 * 0.14), fa * 0.16 + fb * 0.045 + ia * 0.07 + big * 0.05 - cr * 0.018 - c2 * 0.012 + F.f[i] * 0.004, 0.88 + F.f[i] * 0.1);
+      const m1 = at(F.m, x, y) - 0.5, m2 = at(F.m, x + 50, y + 90) - 0.5, n = at.n(x + (m1 * 40 * q | 0), y + (m2 * 26 * q | 0)), ia = A.id[n], ib = B.id[n], fa = A.lx[n] * Math.cos(ia * 40) + A.ly[n] * Math.sin(ia * 40), fb = B.lx[n] * Math.cos(ib * 40) + B.ly[n] * Math.sin(ib * 40), ea = A.d2[n] - A.d1[n], eb = B.d2[n] - B.d1[n];
+      const big = at(F.a, x, y), f = F.f[i] - 0.5, w = F.w[i] - 0.5, open = smooth(0.42, 0.72, at(F.b, x + 12, y + 70)), cr = (1 - smooth(0, 0.05, ea)) * (0.25 + 0.75 * open), c2 = (1 - smooth(0, 0.06, eb)) * open * 0.5, bed = at(F.a, x + 7, y * 6) - 0.5, li = smooth(0.6, 0.8, at(F.b, x * 2 + 5, y * 2) + f * 0.3) * smooth(0.4, 0.7, big);
+      mix3(lo, hi, sat(big * 0.5 + ia * 0.3 + fb * 0.22 + fa * 0.2 + bed * 0.35 + 0.02), T0); mix3(T0, warm, smooth(0.45, 0.9, at(F.b, x + 30, y + 60)) * 0.55, T0); mix3(T0, lich, li * 0.5, T0);
+      put(i, T0, (0.98 + f * 0.17 + w * 0.13 + m1 * 0.1) * (1 - cr * 0.2) * (1 - c2 * 0.14), fa * 0.15 + fb * 0.045 + ia * 0.07 + big * 0.05 + bed * 0.03 - cr * 0.02 - c2 * 0.01 + f * 0.007 + w * 0.0015, 0.92);
     };
   } },
   gravel: { m: [2, 2], k: 0.6, make({ S, F, at, put }) {
@@ -238,13 +235,13 @@ const RECIPES = {
       put(i, T0, (0.98 + (F.f[i] - 0.5) * 0.06 + (big - 0.5) * 0.07) * ((iri ? 0.9 : 0.93) + (iri ? 0.12 : 0.07) * smooth(0, 0.6, e)), (iri ? 0.013 : 0.004) * Math.sqrt(sat(e * 1.4)) + big * 0.006, 0.9);
     };
   } },
-  bark: { m: [1, 1], k: 0.7, make({ S, F, at, put }) {
-    // Kızılçam kabuğu: dikey uzun plakalar, aralarında derin çatlak
-    const lo = hex('#35281f'), hi = hex('#8b6e56'), red = hex('#9a6b4e'), A = cellField(S, 9, 3, 51, 0.9, 0.5), q = S / 512;
+  bark: { m: [1, 1], k: 0.75, make({ S, F, at, put }) {
+    // Kızılçam kabuğu: boyuna uzun, pul pul plakalar; yüzü boz, yarıkların içi kızıl kahve
+    const deep = hex('#3b2d25'), rust = hex('#7f5a45'), grey = hex('#8a7a6b'), A = cellField(S, 8, 3, 51, 0.9, 0.5), B = cellField(S, 21, 8, 52, 0.9, 0.5), q = S / 512;
     return (x, y, i) => {
-      const wx = x + ((at(F.a, x * 2, y) - 0.5) * 46 * q | 0) + ((at(F.m, x, y) - 0.5) * 12 * q | 0), wy = y + ((at(F.m, x, y >> 1) - 0.5) * 40 * q | 0), n = ((wy & (S - 1)) * S) + (wx & (S - 1)), e = A.d2[n] - A.d1[n], pl = smooth(0.02, 0.3, e);
-      const g = at(F.a, x * 6, y), sc = at(F.m, x * 2, y), id = A.id[n]; mix3(hi, red, id, T0); mix3(lo, T0, sat(pl * 0.75 + (g - 0.5) * 0.5 + 0.12), T0);
-      put(i, T0, 0.92 + (sc - 0.5) * 0.25 + (id - 0.5) * 0.15, pl * 0.014 + g * 0.006 + sc * 0.002 + id * 0.004, 0.95);
+      const m1 = at(F.m, x, y) - 0.5, n = at.n(x + ((at(F.a, x * 2, y) - 0.5) * 50 * q + m1 * 16 * q | 0), y + (m1 * 44 * q | 0)), e = A.d2[n] - A.d1[n], pl = smooth(0.03, 0.24, e), flake = smooth(0, 0.16, B.d2[n] - B.d1[n]), g = at(F.a, x * 7, y) - 0.5, f = F.f[i] - 0.5, w = F.w[i] - 0.5, id = A.id[n], ib = B.id[n];
+      mix3(rust, grey, sat(pl * 0.75 + (ib - 0.5) * 0.5 + g * 0.5 + 0.05), T0); mix3(deep, T0, sat(pl * 0.8 + 0.12 + g * 0.35), T0);
+      put(i, T0, (0.95 + (id - 0.5) * 0.12 + (ib - 0.5) * 0.12 + f * 0.14 + w * 0.12) * (0.86 + flake * 0.14), pl * 0.015 + flake * 0.003 * pl + g * 0.005 + ib * 0.003 + f * 0.001, 0.95);
     };
   } },
   cinar: { m: [1.7, 2.1], k: 0.7, make({ S, F, at, put }) { // çınar: gri eski kabuk pul pul dökülür; altından önce bej, sonra krem taze kabuk çıkar
@@ -261,41 +258,50 @@ const RECIPES = {
   } },
   grass: { m: [3, 3], k: 0.4, make(c) { return grassRecipe(c); } },
 };
-const hex2 = { pebble: hex('#a5a19a'), steel: hex('#8b8d8f'), shell: hex('#fbf6ea'), white: [1, 1, 1] };
+/** Üst üste dökülmüş ince saplar (ot, iğne, dal): son dökülen üstte kalır. one(sıra, R) → { x, y, a, len, bend, w, tone } ya da null. Dönen: top (0 boş, 1 en üst), tone, run (sap boyunca 0..1). */
+function litter(S, count, seed, one) {
+  const R = rng(seed), M = S - 1, top = new Float32Array(S * S), tone = new Float32Array(S * S), run = new Float32Array(S * S);
+  for (let n = 0; n < count; n++) {
+    const s = one(n, R); if (!s) continue; let { x, y, a } = s; const h = (n + 1) / count;
+    for (let t = 0; t < s.len; t += 0.7) { const c = Math.cos(a), d = Math.sin(a), k = s.w * (1 - t / s.len * 0.7); x += c * 0.7; y += d * 0.7; a += s.bend * 0.7; for (let p = -k; p <= k; p += 0.7) { const i = ((y + c * p | 0) & M) * S + ((x - d * p | 0) & M); top[i] = h; tone[i] = s.tone; run[i] = t / s.len; } }
+  }
+  return { top, tone, run };
+}
+/** Yere gömülü köşeli taşlar. n: döşemedeki sıra, min: taş olan hücrelerin alt sınırı (0..1), r: en iri yarıçap (hücre). Dönen: st kaplama, h kabarıklık, rim taşın dibindeki koyuluk, id. */
+function pebbles(S, n, seed, min, r) {
+  const C = cellField(S, n, n, seed, 0.9), st = new Float32Array(S * S), h = new Float32Array(S * S), rim = new Float32Array(S * S), id = new Float32Array(S * S);
+  for (let i = 0; i < st.length; i++) {
+    const v = C.id[i]; rim[i] = 1; if (v < min) continue; const k = r * (0.4 + 0.6 * ((v - min) / (1 - min)) ** 2); if (C.d1[i] > k * 1.8) continue; let d = C.d1[i] / k * 0.8, z = v * 977;
+    for (let j = 0; j < 6; j++) { z = (z * 7.31 + 1.7) % 6.1; const a = j * 1.047 + z * 0.12; d = Math.max(d, (C.lx[i] * Math.cos(a) + C.ly[i] * Math.sin(a)) / (k * (0.62 + z * 0.06))); }
+    st[i] = 1 - smooth(0.86, 1, d); h[i] = Math.min(1, sat(1 - d) * 2.4); rim[i] = 1 - 0.2 * smooth(1.4, 1, d) * (1 - st[i]); id[i] = (v * 77) % 1;
+  }
+  return { st, h, rim, id };
+}
+const hex2 = { twig: hex('#5f4d3d'), pebble: hex('#a5a19a'), steel: hex('#8b8d8f'), shell: hex('#fbf6ea'), white: [1, 1, 1] };
 
 /**
- * Kısa Ege otu, tepeden: kökten dışa açılan öbekler. Öbekten öbeğe renk kayar (yeşil, sarı), kök az koyu, uç az açıktır; karşıtlık bilerek düşüktür,
- * asıl otu üstündeki ağ (lite-grass.js) verir. Öbekler rastgele yönlü sapları tek tek görünmekten kurtarır: zemin saman gibi değil, çim gibi okunur.
+ * Yaz sonu çayırı, tepeden: altta yatmış kuru sap ve toprak, üstünde ince yeşil ve saman rengi yapraklar. Yapraklar öbek öbek aynı yana yatar; tek tek yıldız ya da
+ * diken görünmezler. Karşıtlık düşüktür: asıl otu üstündeki ağ (lite-grass.js) verir.
  */
 function grassRecipe({ S, F, at, put }) {
-  const P = pal('#a7a052', '#aea65b', '#979848', '#8a9043', '#9f9b4d', '#8f9346', '#b3a95f', '#868c41'), soil = hex('#86803f'), under = hex('#7d8240'), R = rng(77), q = S / 512, M = S - 1, C = 46;
-  const layer = new Float32Array(S * S), idx = new Uint8Array(S * S), shade = new Float32Array(S * S), order = Array.from({ length: C * C * 2 }, (_, n) => n); for (let i = order.length - 1; i > 0; i--) { const j = R.int(0, i), t = order[i]; order[i] = order[j]; order[j] = t; }
-  order.forEach((n, sira) => {
-    const cx = (n % C + R()) * S / C, cy = ((n / C | 0) % C + R()) * S / C; if (R() > 0.55 + at(F.a, cx | 0, cy | 0) * 0.6) return;
-    const top = sira / order.length, tone = at(F.b, cx | 0, cy | 0) * 0.55 + R() * 0.45, blades = R.int(5, 8), a0 = R() * TAU;
-    for (let b = 0; b < blades; b++) {
-      const ci = Math.min(P.length - 1, (sat(tone + R.range(-0.12, 0.12)) * P.length) | 0), len = R.range(13, 27) * q, bend = R.range(-0.045, 0.045) / q; let a = a0 + (b + R.range(-0.3, 0.3)) / blades * TAU, x = cx, y = cy;
-      for (let s = 0; s < len; s += 0.7) {
-        const t = s / len, h = top * 0.75 + t * 0.25, w = (1 - t) * 1.7 * q + 0.35; x += Math.cos(a) * 0.7; y += Math.sin(a) * 0.7; a += bend * 0.7;
-        for (let k = -w; k <= w; k += 0.7) { const i = ((y + Math.cos(a) * k | 0) & M) * S + ((x - Math.sin(a) * k | 0) & M); if (h > layer[i]) { layer[i] = h; idx[i] = ci + 1; shade[i] = 0.9 + t * 0.13; } }
-      }
-    }
-  });
+  const soil = hex('#7d7253'), thatch = hex('#9c8f64'), green = hex('#7a7f49'), lime = hex('#8f915a'), straw = hex('#b0a274'), q = S / 512, C = [0, 0, 0];
+  const L = litter(S, 23000, 77, (n, R) => { const x = R() * S, y = R() * S, dry = at(F.b, x, y) * 0.7 + R() * 0.7 - 0.42, low = n < 8000; return { x, y, a: at(F.a, x, y) * 5 + (R() + R() + R() - 1.5) * 2.4, bend: R.range(-0.018, 0.018) / q, len: (low ? R.range(12, 26) : R.range(6, 17)) * q, w: (low ? 0.2 : 0.36) * q, tone: low ? 0.8 + R() * 0.2 : sat(dry + (R() > 0.84 ? 0.4 : 0)) }; });
   return (x, y, i) => {
-    if (!idx[i]) { put(i, mix3(soil, under, smooth(0.35, 0.7, at(F.a, x, y)), T0), 0.93 + F.f[i] * 0.06, at(F.m, x, y) * 0.006, 0.97); return; }
-    put(i, P[idx[i] - 1], shade[i] * (0.94 + layer[i] * 0.08), 0.008 + layer[i] * 0.02, 0.9);
+    const h = L.top[i], w = F.w[i] - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, t = L.tone[i]; if (!h) { put(i, mix3(soil, thatch, sat(0.3 + cr), C), 0.88 + cr * 0.12 + w * 0.1, 0, 0.97); return; }
+    if (h < 0.35) mix3(soil, thatch, 0.35 + h * 1.6, C); else { mix3(green, lime, sat(t * 2), C); mix3(C, straw, sat(t * 2 - 1), C); }
+    put(i, C, 0.86 + h * 0.08 + L.run[i] * 0.07 + w * 0.08 + cr * 0.05, h * 0.016 + L.run[i] * 0.003, 0.95);
   };
 }
 
 // ---------------------------------------------------------------- üretim
 /** Dokuların hedef ortalama renkleri. */
-const AVERAGE = { plaster: '#f4eee1', stoneWall: '#cbb594', cobble: '#aaa497', asphalt: '#686764', concrete: '#bcb6aa', marble: '#e2dbcd', roofTile: '#b8603a', wood: '#7a5539', plank: '#a87e55', dirt: '#987859', trail: '#8d6a4b', sand: '#e0cda0', rock: '#9f9585', gravel: '#aea28e', bark: '#6d5340', cinar: '#aaa08b', grass: '#898f4b' };
+const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', roofTile: '#ac6a4d', wood: '#766149', plank: '#9d8a72', dirt: '#8b7359', trail: '#9b846a', sand: '#e0cda0', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
 /** Basamak dokusunun v bantları (kireç taşı, Sarımsak taşı, çakıl dolgulu): alın [dip, tepe], basamak üstü [ön, arka]. */
 export const STEP = [{ riser: [0, 0.125], tread: [0.125, 0.375] }, { riser: [0.375, 0.5], tread: [0.5, 0.75] }, { riser: [0, 0.125], tread: [0.75, 1] }];
 /** → { size, metres:[u,v], albedo, normal }. albedo.a normalize yükseklik taşır (arazi karışımı); `aux` tariflerinde özel maske. */
 export function makeTexture(name, S) {
   const r = RECIPES[name], N = S * S, M = S - 1, col = new Uint8Array(N * 4), nrm = new Uint8Array(N * 4), H = new Float32Array(N), F = fields(S), aux = r.aux ? new Uint8Array(N) : null;
-  const at = (f, x, y) => f[(y & M) * S + (x & M)];
+  const at = (f, x, y) => f[(y & M) * S + (x & M)]; at.n = (x, y) => (y & M) * S + (x & M);
   const put = (i, c, l, h, ro) => { const k = i * 4; l *= 255; let v = c[0] * l; col[k] = v > 255 ? 255 : v; v = c[1] * l; col[k + 1] = v > 255 ? 255 : v; v = c[2] * l; col[k + 2] = v > 255 ? 255 : v; H[i] = h; nrm[k + 3] = ro > 1 ? 255 : ro * 255; };
   const px = r.make({ S, F, at, put, aux }); for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i++) px(x, y, i);
   if (AVERAGE[name]) { // ortalama rengi hedefe oturt: köşe rengiyle çarpım öngörülebilir kalsın
@@ -310,28 +316,41 @@ export function makeTexture(name, S) {
   return { size: S, metres: r.m, albedo: col, normal: nrm };
 }
 
-/** Yaprak kartı: alt ortadan çıkan dallar üstünde yapraklar. Renk beyaza yakın gri tonlar; tonu köşe rengi verir. */
+/**
+ * Kasaba bitkilerinin yaprak atlası, 2×2 karo (kit-plants.js TILE): 0 geniş yaprak (çınar, incir, limon, çalı), 1 dar yaprak (zeytin, zakkum), 2 ince sürgün (servi, lavanta), 3 begonvil çiçeği.
+ * Yapraklar gerçek boydadır ve arkadan öne yığılır: dipte koyu kalan aralar tacın derinliğidir, üstte tek tek ışık alan ayalar görünür. Her yaprak altındakine ince bir gölge bırakır.
+ */
 export function makeLeafCard(S) {
-  const N = S * S, col = new Uint8Array(N * 4), nrm = new Uint8Array(N * 4), R = rng(404);
-  for (let i = 0; i < N; i++) { col[i * 4] = 178; col[i * 4 + 1] = 192; col[i * 4 + 2] = 160; col[i * 4 + 3] = 0; nrm[i * 4] = nrm[i * 4 + 1] = 128; nrm[i * 4 + 2] = 255; nrm[i * 4 + 3] = 190; }
-  const dot = (x, y, l, a, nx, ny, g) => { x |= 0; y |= 0; if (x < 1 || y < 1 || x >= S - 1 || y >= S - 1) return; const k = (y * S + x) * 4; col[k] = Math.min(255, l * (g ? 0.93 : 0.8)); col[k + 1] = Math.min(255, l * (g ? 1 : 0.72)); col[k + 2] = Math.min(255, l * (g ? 0.82 : 0.6)); col[k + 3] = Math.max(col[k + 3], a); nrm[k] = 128 + nx * 110; nrm[k + 1] = 128 + ny * 110; nrm[k + 2] = 220; };
-  const leaf = (x, y, a, len, wid, l) => {
-    const c = Math.cos(a), s = Math.sin(a), tilt = R.range(-0.5, 0.5);
-    for (let t = 0; t < len; t += 0.5) { const f = t / len, w = wid * Math.sin(Math.PI * Math.pow(f, 0.8)) ; for (let q = -w; q <= w; q += 0.5) { const m = Math.abs(q) < 0.7 ? 1.12 : q > 0 ? 1 : 0.88; dot(x + c * t - s * q, y + s * t + c * q, l * m * (0.86 + f * 0.2), 255, -s * (q / wid) * 0.7 + c * tilt, c * (q / wid) * 0.7 + s * tilt, true); } }
-  };
-  // Dallar ortadan dışa yayılır; yapraklar dıştan içe değil arkadan öne çizilir, üsttekiler daha aydınlıktır.
-  const u = S / 512, c0 = S * 0.5, list = [];
-  for (let b = 0; b < 15; b++) {
-    let a = b / 15 * TAU + R.range(-0.2, 0.2), x = c0, y = c0; const len = S * R.range(0.3, 0.43), curve = R.range(-1, 1) / len;
-    for (let t = 0; t < len; t++) {
-      x += Math.cos(a); y += Math.sin(a); a += curve; const w = 2.4 * u * (1 - t / len) + 0.5; for (let q = -w; q <= w; q += 0.7) dot(x - Math.sin(a) * q, y + Math.cos(a) * q, 120, 255, 0, 0, false);
-      if (R() < 0.075 / u) list.push([x, y, a + (R() < 0.5 ? 1 : -1) * R.range(0.4, 1.3)]);
+  const N = S * S, Q = S / 2, col = new Uint8Array(N * 4), nrm = new Uint8Array(N * 4), R = rng(404), u = S / 512; let ox = 0, oy = 0;
+  for (let i = 0; i < N; i++) { col[i * 4] = 92; col[i * 4 + 1] = 104; col[i * 4 + 2] = 70; nrm[i * 4] = nrm[i * 4 + 1] = 128; nrm[i * 4 + 2] = 255; nrm[i * 4 + 3] = 190; }
+  /** Yaprağın dipten uca yarı eni (0..1): en geniş yeri fat payında. */
+  const form = fat => Float32Array.from({ length: 33 }, (_, i) => { const f = i / 32; return Math.pow(Math.sin(Math.PI * (f < fat ? f / fat * 0.5 : 0.5 + (f - fat) / (1 - fat) * 0.5)), 0.75) || 0; }), MID = form(0.45), TWIG = form(0.2), SPEAR = form(0.5);
+  /** (x, y) dibinden a yönüne len boyunda, wid yarı enli yaprak. c: rengi, l: aydınlığı. */
+  const leaf = (x, y, a, len, wid, c, l, shape = MID) => {
+    const ca = Math.cos(a), sa = Math.sin(a), rim = 1.7 * u + 0.5, W = wid + rim, side = R.range(0.8, 0.94), lit = R() < 0.5 ? 1 : -1, tilt = R.range(-0.5, 0.5), y0 = Math.max(2, Math.min(y, y + sa * len) - W | 0), y1 = Math.min(Q - 3, Math.max(y, y + sa * len) + W | 0);
+    for (let py = y0; py <= y1; py++) {
+      const dy = py - y, span = (at, k, lo, hi) => (Math.abs(k) < 1e-3 ? (at < lo || at > hi ? null : [-1e4, 1e4]) : k > 0 ? [(lo - at) / k, (hi - at) / k] : [(hi - at) / k, (lo - at) / k]), A = span(dy * sa, ca, -1, len + 1), B = span(dy * ca, -sa, -W, W); if (!A || !B) continue; // satırın yaprağa değen aralığı
+      for (let px = Math.max(2, Math.ceil(x + Math.max(A[0], B[0]))), x1 = Math.min(Q - 3, x + Math.min(A[1], B[1])); px <= x1; px++) {
+        const dx = px - x, f = Math.max(0, Math.min(1, (dx * ca + dy * sa) / len)), q = dy * ca - dx * sa, d = wid * shape[f * 32 | 0] - Math.abs(q), k = ((oy + py) * S + ox + px) * 4;
+        if (d < -0.5) { if (d > -rim && col[k + 3]) for (let j = 0; j < 3; j++) col[k + j] *= 0.8; continue; } // çevresine düşen gölge
+        const m = Math.min(1, d + 0.5), e = l * (q * lit > 0 ? 1 : side) * (0.8 + f * 0.24) * (Math.abs(q) < 0.45 && wid > 2.2 ? 1.1 : 1), o = col[k + 3] ? 1 - m : 0; for (let j = 0; j < 3; j++) col[k + j] = Math.min(255, col[k + j] * o + c[j] * e * 255 * (1 - o)); col[k + 3] = Math.max(col[k + 3], m * 255);
+        nrm[k] = 128 + (-sa * q / wid * 0.7 + ca * tilt) * 110; nrm[k + 1] = 128 + (ca * q / wid * 0.7 + sa * tilt) * 110; nrm[k + 2] = 220;
+      }
     }
-    list.push([x, y, a]);
-  }
-  for (let n = 0; n < 130; n++) { const a = R() * TAU, r = Math.sqrt(R()) * S * 0.36; list.push([c0 + Math.cos(a) * r, c0 + Math.sin(a) * r, a + R.range(-0.9, 0.9)]); }
-  for (let i = list.length - 1; i > 0; i--) { const j = R.int(0, i), t = list[i]; list[i] = list[j]; list[j] = t; }
-  list.forEach(([x, y, a], i) => leaf(x, y, a, R.range(30, 52) * u, R.range(7.5, 12) * u, 150 + 85 * i / list.length + R.range(-14, 14)));
+  };
+  const WOOD = [0.9, 0.78, 0.62], tones = (...L) => L.map(h => { const c = hex(h), m = Math.max(...c); return c.map(v => v / m); }), G = tones('#d3e8b4', '#e2e9b2', '#c4e2b4', '#ece2a6', '#dbeac6'), O = tones('#e2e8cf', '#eceee0', '#d6e0c2', '#f4f4ee', '#ebe8c6'), Z = tones('#d2e8c0', '#e2e8bc', '#c0dfc0'), F = tones('#ffffff', '#fff4f4', '#f3f6ff'), sel = L => L[R() * L.length | 0];
+  /** Kat kat: n sap, ortadan dışa; her sap boyunca put(x, y, yön, aydınlık) çağrılır. Alttaki katlar koyu ve geniş, üsttekiler açıktır. */
+  const heap = (tile, layers, put) => { ox = (tile & 1) * Q; oy = (tile >> 1) * Q; for (const [n, r0, r1, step, lo, hi] of layers) for (let b = 0; b < n; b++) {
+    const a0 = b / n * TAU + R.range(-0.4, 0.4), from = R() * r0 * Q, len = R.range(0.6, 1) * r1 * Q; let a = a0 + R.range(-0.5, 0.5), x = Q / 2 + Math.cos(a0) * from, y = Q / 2 + Math.sin(a0) * from; const bend = R.range(-1.2, 1.2) / len, P = [];
+    for (let t = 0; t < len; t += step * u) { P.push([x, y, a]); x += Math.cos(a) * step * u; y += Math.sin(a) * step * u; a += bend * step * u; } if (lo > 0.4) leaf(P[0][0], P[0][1], a0, len * 0.9, 1.1 * u + 0.3, WOOD, lo * 0.7, TWIG); P.forEach(([px, py, pa], i) => put(px, py, pa, R.range(lo, hi), i)); } };
+  // geniş: 5-7 cm'lik ayalar sapın iki yanında; en üstte tepe yaprakları
+  heap(0, [[19, 0.14, 0.33, 5, 0.3, 0.42], [16, 0.2, 0.27, 7, 0.54, 0.72], [18, 0.26, 0.21, 8, 0.78, 1.1]], (x, y, a, l, i) => { for (const e of [1, -1]) leaf(x, y, a + e * R.range(0.5, 1.25), R.range(15, 24) * u, R.range(4.2, 6.6) * u, sel(G), l); });
+  // dar: ince sapta karşılıklı mızrak yapraklar, arada gümüşi alt yüzler
+  heap(1, [[20, 0.16, 0.33, 4.5, 0.34, 0.48], [18, 0.22, 0.28, 5, 0.58, 0.76], [19, 0.26, 0.23, 6, 0.8, 1.1]], (x, y, a, l) => { for (const e of [1, -1]) leaf(x, y, a + e * R.range(0.35, 0.85), R.range(14, 22) * u, R.range(1.7, 2.7) * u, sel(O), l, SPEAR); });
+  // ince: hep yukarı büyüyen pullu sürgünler (kart da dik durur)
+  ox = 0; oy = Q; for (const [n, lo, hi] of [[150, 0.28, 0.42], [130, 0.5, 0.68], [120, 0.74, 1.08]]) for (let i = 0; i < n; i++) { const r = Math.sqrt(R()), t = R() * TAU, x = Q * (0.5 + Math.cos(t) * r * 0.37), y = Q * (0.44 + Math.sin(t) * r * 0.36), a = Math.PI / 2 + (x / Q - 0.5) * 1.3 + R.range(-0.35, 0.35), l = R.range(lo, hi), c = sel(Z), L = R.range(20, 34) * u; leaf(x, y, a, L, 1.5 * u + 0.2, c, l); for (let k = 1; k < 6; k++) { const q = L * k / 6.5; for (const e of [1, -1]) leaf(x + Math.cos(a) * q, y + Math.sin(a) * q, a + e * R.range(0.4, 0.75), L * (0.36 - k * 0.035), 1.4 * u + 0.15, c, l * R.range(0.85, 1.08)); } }
+  // çiçek: üçer kâğıtsı yaprak, dal boyunca salkım salkım; ortalarında krem nokta. Renk örnekten gelir, dip katlar koyudur
+  heap(3, [[14, 0.16, 0.32, 10, 0.44, 0.56], [14, 0.2, 0.28, 11, 0.64, 0.8], [15, 0.26, 0.22, 12, 0.86, 1.06]], (x, y, a, l) => { for (const e of [1, -1]) { const q = a + e * R.range(0.3, 1.5), d = R.range(3, 9) * u, cx = x + Math.cos(q) * d, cy = y + Math.sin(q) * d, t = R() * TAU, c = sel(F); for (let k = 0; k < 3; k++) leaf(cx, cy, t + k * 2.09 + R.range(-0.25, 0.25), R.range(9, 12.5) * u, R.range(4, 5.4) * u, c, l * R.range(0.88, 1.06), SPEAR); if (l > 0.55) leaf(cx - 1.4 * u, cy, 0, 2.8 * u, 1.3 * u, [1, 0.96, 0.8], 1.15); } });
   return { size: S, albedo: col, normal: nrm };
 }
 
