@@ -22,7 +22,7 @@ export default async function (h) {
   /** Tam ekrana geçmiş pencere boyutlanamaz: ölçü öykünmesi değiştirilir, telefonun dönmesi gibi. */
   const cdp = await page.context().newCDPSession(page), dpr = await h.eval(() => devicePixelRatio), fit = ([width, height]) => cdp.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: dpr, mobile: true, screenWidth: width, screenHeight: height });
   const acts = [
-    [5, async () => { const o = { steer: +(R() * 2 - 1).toFixed(2), pedal: R() < 0.7, brake: R() < 0.2 ? 1 : 0, jump: R() < 0.25, pitch: +(R() * 2 - 1).toFixed(1), trick: R() < 0.2 ? pick(['oto', 'tailwhip', 'barspin', 'manual']) : null }, s = +(0.5 + R() * 4).toFixed(1); log.push(`sür ${s}sn`); await h.sim(s, o); await frames(1); }],
+    [5, async () => { const o = { steer: +(R() * 2 - 1).toFixed(2), pedal: R() < 0.7, brake: R() < 0.2 ? 1 : 0, jump: R() < 0.25, pitch: +(R() * 2 - 1).toFixed(1), trick: R() < 0.2 ? pick(['oto', 'tailwhip', 'barspin', 'superman', 'nofoot']) : null }, s = +(0.5 + R() * 4).toFixed(1); log.push(`sür ${s}sn`); await h.sim(s, o); await frames(1); }],
     [9, async () => { const b = await h.eval(buttons); if (!b.length) return log.push('düğme yok'); const q = pick(b); log.push(`bas "${q.n}"`); await tap(q.x, q.y); if (R() < 0.5) await wait(120); await frames(3); }],
     [2, async () => { log.push('geri'); await page.keyboard.press('Escape'); await frames(2); }],
     [1, async () => { const k = pick(['m', 'Tab', 'c', 'r', 'v', 't', 'g', 'e', 'Enter', 'j']); log.push('tuş ' + k); await page.keyboard.press(k); await frames(2); }],
