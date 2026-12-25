@@ -8,7 +8,7 @@ import { createRefreshMeter, measureRefresh } from './refresh.js';
 export const UPDATE = 1, DRAW = 2;
 const STALL = 250, MAX_DT = 0.05, PART = 0.62; // PART: ilk dakikada sürenin bu kadarı doldurulur, kalanı ısınmaya ve ağır yerlere kalır
 const HOT = 1.54, NIGHT = 1.4, WORST = HOT * NIGHT * 1.35; // ısınan telefon hızının üçte birini yitirir; gece ışıkları kareyi ağırlaştırır. WORST: ikisi birden, en ağır yerde
-const GOV = 0.9; // ekran kartı saatini, sürenin %70-90'ı dolu geçecek kadar kısar: netlik ne olursa olsun bundan kısası istenemez
+const GOV = 0.87; // ekran kartı saatini, sürenin %70-90'ı dolu geçecek kadar kısar: netlik ne olursa olsun bundan kısası istenemez
 const SAFE = { F: 1.5, B: 16 }; // ölçü tutmadıysa varsayılan ekran kartı: 60 karede yarım milyon piksel
 
 /** Ekranın kaç tazelemesinde bir çizileceği, hızlıdan yavaşa; hepsi eşit aralıklıdır (90 Hz'de 60 kare eşit bölünmez). mode: 'auto' | '30' | '60' | 'max'. */

@@ -24,9 +24,9 @@ export function driveOld({ createPacer, gpuLevel }, o, seconds) {
   });
   return { phone, pacer };
 }
-/** Bir telefonun üç koşusu: ortalama ve en kötü. */
-export function race(run, o, seconds, cases = [[2, 0.85], [8, 0], [12, 0.85]]) {
-  const all = cases.map(([slack, gov], i) => { const r = run({ heat: heat35, night: dusk, ...o, slack, gov, seed: 11 + 97 * i }, seconds), a = look(r.phone), b = look(r.phone, { to: 60 }); return { ...a, uneven: a.uneven / a.seconds, first: b.late, mp1: b.mp, rates1: b.rates.length, rates: a.rates.length, r }; });
+/** Bir telefonun üç koşusu: ortalama ve en kötü. cases: [birleştiricinin payı (tazelemenin kesri), saat yöneticisinin tuttuğu doluluk]. Pay tam tazelemeye yakın seçilmez: orada boş sayfa bile titrer. */
+export function race(run, o, seconds, cases = [[0.14, 0.85], [0.5, 0], [0.74, 0.85]]) {
+  const all = cases.map(([part, gov], i) => { const r = run({ heat: heat35, night: dusk, ...o, slack: part * 1000 / o.hz, gov, seed: 11 + 97 * i }, seconds), a = look(r.phone), b = look(r.phone, { to: 60 }); return { ...a, uneven: a.uneven / a.seconds, first: b.late, mp1: b.mp, rates1: b.rates.length, rates: a.rates.length, r }; });
   const avg = k => all.reduce((s, x) => s + x[k], 0) / all.length, max = k => Math.max(...all.map(x => x[k])); return { all, avg, max };
 }
 
