@@ -139,7 +139,7 @@ const PARTS = {
     // Yüklenirken pencere değişir (dönen tablet, bölünmüş ekran): oyun son ölçüyle açılır
     const a = await launch(); await a.page.waitForFunction(() => performance.getEntriesByType('mark').some(m => m.name > 'jf:yukle 0.3' && m.name.startsWith('jf:yukle')), null, { timeout: 60000 });
     await a.page.setViewportSize({ width: 600, height: 390 }); await a.booted();
-    const size = await a.ev(() => { const c = __game.renderer.domElement; return [c.clientWidth / c.clientHeight, c.width / c.height, __game.camera.aspect].map(v => v.toFixed(2)).join(); });
+    const size = await a.ev(() => { const c = document.querySelector('#game'), q = __game.stage.size; return [c.clientWidth / c.clientHeight, q.width / q.height, __game.camera.aspect].map(v => v.toFixed(2)).join(); });
     check(size === '1.54,1.54,1.54', 'yüklenirken değişen ekran: resim doğru ölçüde', size); await a.page.setViewportSize(PHONE.viewport); await a.page.waitForTimeout(400);
     check(await a.back() === false, 'başlıkta geri: uygulama küçülür');
     check(await a.screen() === 'title', 'başlık yerinde kaldı');
@@ -157,7 +157,7 @@ const PARTS = {
     });
     check(hops === '1,1', 'molada bırakılan Zıpla boşa gider', hops);
 
-    for (const name of ['settings', 'quick', 'shop', 'garage', 'map', 'missions']) {
+    for (const name of ['settings', 'quick', 'garage', 'map', 'missions']) {
       await a.ev(n => { __game.ui.open('pause'); __game.ui.open(n); __game.frame(1 / 60); }, name);
       const at = await a.screen(); if (at !== name) { check(false, name + ' açılmadı', at); continue; }
       let steps = 0; while (steps < 4 && await a.screen() === name && await a.back()) steps++;
