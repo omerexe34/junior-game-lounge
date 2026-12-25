@@ -3,7 +3,7 @@ import { createLoadBar, readPast, STAGES } from '../src/ui/load-bar.js';
 /** Aşamaları verilen anlarda (sn) bildirir; çubuğun yazdığı yer ve süreleri döndürür. */
 function open(times, end, memo) {
   let t = 5000; const bar = { style: {} }, text = {}, seen = [], r = createLoadBar({ bar, text, now: () => t, memo });
-  times.forEach((s, i) => { t = 5000 + s * 1000; r(STAGES[i][0], 'aşama ' + i); seen.push([+bar.style.transform.slice(7, -1), +bar.style.transition.split(' ')[1].slice(0, -1)]); }); t = 5000 + end * 1000; r.done(); return { seen, text: text.textContent };
+  times.forEach((s, i) => { t = 5000 + s * 1000; r(STAGES[i][0], 'aşama ' + i); seen.push([parseFloat(bar.style.transform.slice(10)) / 100, +bar.style.transition.split(' ')[1].slice(0, -1)]); }); t = 5000 + end * 1000; r.done(); return { seen, text: text.textContent };
 }
 const memo = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), m }; };
 

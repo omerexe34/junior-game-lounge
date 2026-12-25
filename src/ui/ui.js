@@ -1,5 +1,5 @@
 import { h, replay, toggler } from './dom.js';
-import { createTitle, createPause, createLoading } from './menus.js';
+import { createTitle, createPause } from './menus.js';
 import { createSettings } from './settings.js';
 import { createMore } from './diger.js';
 import { createQuick } from './quick.js';
@@ -13,7 +13,7 @@ import { createTouch } from './touch.js';
 
 /**
  * Arayüzün tek giriş noktası.
- *   createUI({ root, store, bus, input, actions, missions, world, map }) -> { update, open, close, back, screen, native, loading, bind, el }
+ *   createUI({ root, store, bus, input, actions, missions, world, map }) -> { update, open, close, back, screen, native, bind, el }
  * - world / missions / map yükleme bitince de verilebilir: ui.bind({ world, missions, map }).
  * - Oyunda bir ekran açıkken `ui.screen` ekran adıdır, oynarken null.
  * - Bir ekran açıkken Esc / M arayüzündür (yakalama aşamasında durdurulur); oynarken arayüz tuş dinlemez.
@@ -54,7 +54,7 @@ export function createUI(opts) {
     },
   };
 
-  const loading = createLoading(ctx), hud = createHud(ctx), touch = createTouch(ctx); ctx.hints = touch.hints; ctx.toast = o => (top() ? tell : hud.toast)(o);
+  const hud = createHud(ctx), touch = createTouch(ctx); ctx.hints = touch.hints; ctx.toast = o => (top() ? tell : hud.toast)(o);
   /** Ekran açıkken göstergeler gizlidir: bildirim o zaman ekranın üstünde, altta ortada çıkar. */
   const note = h('div.note', { 'aria-live': 'polite' }); let noteT = 0;
   function tell({ text, sub, kind = 'info' }) {
@@ -70,7 +70,7 @@ export function createUI(opts) {
   for (const k in S) { S[k].el.hidden = true; screens.append(S[k].el); }
   /** Finalin iri yazısı: göstergelerin üstünde, kart açılana dek. */
   const big = h('div.haykir', { 'aria-live': 'polite' }); host.insertBefore(big, screens);
-  screens.append(loading.el, note);
+  screens.append(note);
 
   const top = () => stack[stack.length - 1] || null;
   function paint() {
@@ -119,7 +119,7 @@ export function createUI(opts) {
   }
   addEventListener('keydown', e => {
     byKey = true;
-    const t = top(); if (!t || !loading.el.hidden) return;
+    const t = top(); if (!t) return;
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (e.code === 'Escape') { stop(); if (!e.repeat) backKey(); return; }
     if (e.target?.tagName === 'TEXTAREA' && e.code !== 'Tab') return; // yazı kutusunun kendi tuşları
@@ -168,7 +168,6 @@ export function createUI(opts) {
     /** Oda kuruluyor: ne kadarı bitti (0..1). */
     showroomWait(k) { S.garage.wait(k); },
     bind(o) { Object.assign(opts, o); },
-    loading: (p, t) => loading.set(p, t),
     /** Bir anlık büyük söz ("Körfeze atladın!"). */
     shout(t) { hud.hush(); big.textContent = t; replay(big, 'in'); ctx.buzz(60); },
     /** Her kare. `s` sözleşmedeki hud nesnesidir. */

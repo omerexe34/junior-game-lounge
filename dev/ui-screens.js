@@ -47,7 +47,7 @@ export const VIEWS = {
   kartsade: e => card(e, { time: 71.3, before: 66.2, money: 300, parts: [{ label: 'İniş', money: 300 }], aim: { medal: 'bronze', at: 67 } }),
   kartbolge: e => card(e, { kind: 'zone', id: 'kordon', name: 'Kordon', time: null, score: 820, fail: 'Bronz için 1.500 puan gerek', money: 40, parts: [{ label: 'Kombo', money: 40 }] }),
   kartteslim: e => card(e, { kind: 'delivery', id: 'teslimat', name: 'Simit teslimatı', time: null, note: '8 simit, tam kadro', money: 486, parts: [{ label: 'Teslimat', money: 320 }, { label: 'Bahşiş', money: 118 }, { label: 'Temizlik primi', money: 48 }], gift: { kind: 'level', level: 6 } }),
-  loading: e => e.ui.loading(0.55, 'Merdivenler diziliyor'),
+  loading: () => { const l = document.getElementById('loading'); l.hidden = false; l.style.display = ''; const b = l.querySelector('#load-bar'); b.style.transform = 'translate(45%,45%)'; },
 };
 
 /** Katalog büyüyünce de sığmalı: eksikse 14 bisiklete tamamlar. Aralarında önü 29, arkası 27,5 olanlar da var. */

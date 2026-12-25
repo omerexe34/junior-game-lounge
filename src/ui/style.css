@@ -40,30 +40,6 @@ kbd {
   position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; background: #14202b80;
   padding: calc(16px + var(--st)) calc(16px + var(--sr)) calc(16px + var(--sb)) calc(16px + var(--sl));
 }
-/* ---------- Yükleme ---------- */
-.loading, .loading * { box-sizing: border-box; margin: 0; }
-.loading {
-  position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; font: 500 17px/1.25 var(--yazi);
-  color: #fff; background: var(--emaye); transition: opacity .4s;
-}
-.loading::before {
-  content: ''; position: absolute; inset: calc(12px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl));
-  border: 3px solid #fff; border-radius: 8px;
-}
-.loading.gone { opacity: 0; pointer-events: none; }
-.lwrap { width: min(560px, 76vw); }
-.lwrap h1 { font: 700 clamp(28px, 7vw, 52px)/1 var(--boya); color: var(--gunes); }
-.lwrap h1 b { color: #fff; }
-.lwrap p { margin-top: 16px; font-size: 20px; font-weight: 700; }
-.stairs { position: relative; height: clamp(130px, 38vmin, 230px); margin-top: clamp(46px, 13vmin, 96px); }
-.stairshape {
-  position: absolute; inset: 0; background: #ffffff33;
-  clip-path: polygon(0 0, 10% 0, 10% 10%, 20% 10%, 20% 20%, 30% 20%, 30% 30%, 40% 30%, 40% 40%, 50% 40%, 50% 50%, 60% 50%, 60% 60%, 70% 60%,
-    70% 70%, 80% 70%, 80% 80%, 90% 80%, 90% 90%, 100% 90%, 100% 100%, 0 100%);
-}
-.loadbar { position: absolute; inset: 0; background: #fff; transform: scaleX(0); transform-origin: 0 0; transition: transform .35s; }
-.lrider { position: absolute; left: -2%; bottom: calc(100% - 1px); width: clamp(60px, 15vmin, 96px); color: var(--gunes); }
-
 .ui .screen:focus-visible { outline: none; box-shadow: none; }
 
 /* ---------- Oyun içi göstergeler ---------- */
@@ -252,6 +228,8 @@ html { font-size: clamp(15px, min(4.1vh, 1.9vw), 22px); }
 @keyframes gir { from { opacity: 0; transform: translateX(-1rem); } }
 .direk::before { content: ''; position: absolute; left: 2.4rem; top: -50vh; bottom: -60vh; width: 1rem; background: #98a1a9; box-shadow: inset .26rem 0 0 #7d868f, inset -.2rem 0 0 #6d767f; }
 .direk > * { position: relative; }
+.title .direk { animation: none; }
+.title .ok { animation: gir .16s ease-out; }
 .ok { --h: max(48px, 3.4rem); --p: calc(var(--h) * .45); --z: var(--emaye); --c: #fff; isolation: isolate; display: flex; flex-direction: column; justify-content: center; width: 19.5rem; height: var(--h); padding: 0 calc(var(--p) + .75rem) .1rem 1.2rem; text-align: left; white-space: nowrap; color: var(--c); }
 .ok.sari { --h: max(52px, 4rem); --z: var(--gunes); --c: var(--gece); width: 21.5rem; }
 .ok b { font: 700 var(--y3)/1.1 var(--boya); }
@@ -276,6 +254,18 @@ html { font-size: clamp(15px, min(4.1vh, 1.9vw), 22px); }
 .exit { position: absolute; right: calc(1rem + var(--sr)); top: calc(.75rem + var(--st)); }
 .keyhint { position: absolute; right: calc(1rem + var(--sr)); bottom: calc(1rem + var(--sb)); padding: .4rem .8rem .5rem; font-size: var(--y2); font-weight: 700; background: var(--kagit); border-radius: 4px; }
 .keyhint kbd { margin: 0 .15rem; }
+
+/* Yükleme: başlıktaki tabela aynı yerdedir, yanındaki merdivenden binici iner. --en: merdivenin eni, eğimi 25 derece */
+.loading { --en: calc(100vw - 28rem); z-index: 5; font: 700 var(--y2)/1.2 var(--yazi); color: var(--gece); background: #a9d3e6; }
+.loading .ok { visibility: hidden; }
+.loading p { display: flex; align-items: center; max-width: 21.5rem; min-height: max(52px, 4rem); padding-left: 4.2rem; }
+.lyer, .lyol { position: absolute; left: 23rem; top: calc(50% - 5rem); width: var(--en); height: calc(var(--en) * .47); overflow: visible; }
+.lyer .deniz { fill: #5fb3bd; }
+.lyer .yer { fill: #e6dabb; stroke: var(--gece); stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+.lyol { width: calc(var(--en) * .92); height: calc(var(--en) * .4324); }
+.lyol svg { position: absolute; left: calc(var(--en) * .05 - 3.2rem); top: -5.5rem; width: 6.4rem; transform: rotate(25.2deg); transform-origin: 50% 98%; }
+.lyol g { animation: sars .13s infinite alternate; }
+@keyframes sars { from { transform: translateY(-1.6px); } }
 
 /* Mola: solda direk, sağda çevrenin haritası */
 .mola { grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr); place-items: stretch; gap: .75rem 1.75rem; padding: calc(1rem + var(--st)) calc(1rem + var(--sr)) calc(.75rem + var(--sb)) calc(2.5rem + var(--sl)); background: #14202b99; }
@@ -533,6 +523,8 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
 @media (max-aspect-ratio: 1/1) {
   html { font-size: clamp(14.5px, 3.9vw, 22px); }
   .title { padding-left: calc(1.25rem + var(--sl)); }
+  .loading { --en: calc(100vw - 5rem); }
+  .lyer, .lyol { left: 0; top: calc(50% + 5rem); }
   .mola { grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); padding-left: calc(1rem + var(--sl)); }
   .mola .direk::before { bottom: -.9rem; }
   .kesik { grid-area: 3 / 1; }

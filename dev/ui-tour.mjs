@@ -14,9 +14,10 @@ const out = resolve(opt('out', '.preview/arayuz')), sizes = opt('size', '844x390
 const js = (await build({ entryPoints: ['dev/ui-screens.js'], bundle: true, format: 'esm', write: false, target: 'es2021', logLevel: 'warning', loader: LOADERS, plugins: [workers(false)] })).outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const names = [...readFileSync('dev/ui-screens.js', 'utf8').split('const VIEWS')[1].split('\n};')[0].matchAll(/(?:^ {2}|(?<=[)}], ))(\w+): (?:async )?e =>/gm)].map(m => m[1]), views = opt('v', names.join()).split(',');
 const dunya = execFileSync(process.execPath, ['--import', './tools/node-assets.mjs', 'dev/ui-dunya.mjs'], { maxBuffer: 1e7 }).toString();
+const acilis = readFileSync('src/index.html', 'utf8').match(/<div id="loading"[\s\S]*?(?=\s*<noscript>)/)[0].replace('role=', 'hidden style="display:none" role=');
 const face = (f, w, n) => `@font-face{font-family:'${f}';font-weight:${w};src:url(data:font/woff2;base64,${readFileSync(`src/fonts/${n}.woff2`).toString('base64')}) format('woff2')}`;
 const css = [face('Asap Condensed', 500, 'asap-condensed-500'), face('Asap Condensed', 700, 'asap-condensed-700'), face('Rowdies', 700, 'rowdies-700'), readFileSync('src/ui/style.css', 'utf8')].join('\n'), file = resolve(out, `tur-${process.pid}.html`);
-writeFileSync(file, `<!DOCTYPE html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>${css}</style><div id=app><canvas id=game></canvas><div id=ui></div></div><script>window.__dunya=${dunya}</script><script type=module>${js}</script>`);
+writeFileSync(file, `<!DOCTYPE html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>${css}</style><div id=app><canvas id=game></canvas><div id=ui></div>${acilis}</div><script>window.__dunya=${dunya}</script><script type=module>${js}</script>`);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
 try {
   for (const size of sizes) {

@@ -1,32 +1,15 @@
-import { h, text, cls, tl, num } from './dom.js';
+import { h, text, tl, num } from './dom.js';
 import { RIDER } from './icons.js';
 import { createPiece } from './parca.js';
 import { lineLength } from './pafta.js';
 import { wish } from './worldinfo.js';
 
-/** Boyalı oyun adı tabelası. */
-export const nameSign = () => h('div.namesign', { role: 'img', 'aria-label': 'Junior Freeride' },
+/** Boyalı oyun adı tabelası. Yükleme ekranında (index.html) aynı yerde aynısı durur: yükleme bitince tabela yerinden oynamaz, altına yollar takılır. */
+const nameSign = () => h('div.namesign', { role: 'img', 'aria-label': 'Junior Freeride' },
   h('span.n1', { 'aria-hidden': 'true' }, 'Junior'), h('span.n2', { 'aria-hidden': 'true' }, 'Freeride'),
   h('span.rider', { svg: `<svg viewBox="-2 -4 90 78" aria-hidden="true">${RIDER}</svg>` }),
   h('span.steps', { svg: '<svg viewBox="0 0 60 50" preserveAspectRatio="none" aria-hidden="true">'
     + '<path d="M0 0h10v10h10v10h10v10h10v10h20v10H0z" fill="currentColor"/></svg>' }));
-
-/** Yükleme ekranı. index.html'deki #loading ile aynı düzen; oyun içi yeniden yüklemelerde kullanılır. */
-export function createLoading() {
-  const bar = h('i.loadbar'), label = h('p'), rider = h('span', { svg: `<svg class="lrider" viewBox="-2 -4 90 78" aria-hidden="true">${RIDER}</svg>` });
-  const el = h('div.loading', { role: 'status', hidden: true }, h('div.lwrap', null, h('h1', null, h('b', null, 'Junior'), ' Freeride'),
-    h('div.stairs', null, h('div.stairshape', null, bar), rider), label));
-  let timer = 0;
-  return {
-    el,
-    /** p: 0..1; p>=1 ya da null ekranı kapatır. */
-    set(p, t) {
-      clearTimeout(timer);
-      if (p == null || p >= 1) { if (!el.hidden) { cls(el, 'gone', true); timer = setTimeout(() => { el.hidden = true; }, 420); } return; }
-      el.hidden = false; cls(el, 'gone', false); if (t) text(label, t); bar.style.transform = `scaleX(${p})`;
-    },
-  };
-}
 
 /** Direkteki ok tabela. sub: adın altındaki küçük söz, sonradan yazılır; boşsa yer tutmaz. */
 const sign = (ctx, label, fn, { sub, yellow, focus } = {}) => ctx.btn('ok' + (yellow ? '.sari' : ''), [h('i', { 'aria-hidden': 'true' }), h('b', null, label), sub], fn, { 'data-focus': focus });
