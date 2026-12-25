@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Pile, once } from '../core/release.js';
 import { STEPS, LodSet, pixelOf, sortByWidth, triWidths } from './lod.js';
-import { tiledMeshes } from './lite-batch.js';
+import { tiledMeshes, wovenMeshes } from './lite-batch.js';
+import { keep } from './pismis.js';
 import { CLOSE, FARAWAY, NEARBY } from './weave.js';
 import { phonePath } from './materials.js';
 import { linear, tint8 } from './tint.js';
@@ -86,30 +87,38 @@ export class Batch {
     for (let k = 0; k < n * 3; k++) { BN[n0 + k] = Math.round(N[k] * 127); BC[c0 + k] = colors ? t[k % 3] * colors[k] : t[k % 3]; }
     const i0 = add(B.i, indices); if (far) { const f0 = add(B.far, far); B.parts.push([i0, B.i.n, f0, B.far.n]); } else this._widths(B, positions, indices, mat === 'step' ? 8 : 1);
   }
-  /** Toplananları sahneye ekler. quality.level kademe eşiğini belirler. Dönen grubun ready alanı: telefonda ağlar ayrı işçide örülür, çizimden önce beklenir. */
-  flush(scene, mats, quality = null) {
-    const root = new THREE.Group(), px = pixelOf(quality), groups = new Map(), uber = mats.uber, layers = uber?.userData.layers || {}, phone = uber?.userData.phone, tiled = []; root.name = 'statik';
+  /**
+   * Toplananları sahneye ekler. quality.level kademe eşiğini belirler. Dönen grubun ready alanı: telefonda ağlar ayrı işçide örülür, çizimden önce beklenir.
+   * name: sahnedeki ve pişmiş dünyadaki (pismis.js) adı. hot: o paket; verilirse ağlar hazırdır, Batch'e hiçbir şey konmamıştır.
+   */
+  flush(scene, mats, quality = null, name = 'statik', hot = null) {
+    const root = new THREE.Group(), px = pixelOf(quality), groups = new Map(), uber = mats.uber, layers = uber?.userData.layers || {}, phone = uber?.userData.phone, tiled = []; root.name = name; root.ready = null;
+    if (hot) { wovenMeshes(root, hot['yapi-' + name] || [], uber, scene); for (const q of hot['ek-' + name]) this._mesh(root, q, mats); scene.add(root); return root; }
     for (const b of this.bins.values()) {
       if (!(b.mat in layers) && !mats[b.mat]) throw new Error('Bilinmeyen malzeme: ' + b.mat); if (!b.i.n) continue; if (phone && b.mat in layers) { tiled.push(b); continue; }
       const k = (b.mat in layers ? '*' : b.mat) + '|' + b.cell; let G = groups.get(k); if (!G) groups.set(k, G = []); G.push(b);
     }
-    root.ready = tiled.length ? tiledMeshes(root, tiled, { layers, wrap: phone.wrap, level: quality?.level, range: this.range, cell: this.cell, material: uber, scene }) : null; // telefon yolu
+    if (tiled.length) root.ready = tiledMeshes(root, tiled, { layers, wrap: phone.wrap, level: quality?.level, range: this.range, cell: this.cell, material: uber, scene, label: 'yapi-' + name }); const plain = []; // telefon yolu
     for (const G of groups.values()) {
-      const one = G[0].mat in layers, m = one ? uber : mats[G[0].mat]; let nv = 0, ni = 0, nf = 0; for (const b of G) { nv += b.p.n / 3; ni += b.i.n; nf += b.far.n; }
+      const one = G[0].mat in layers; let nv = 0, ni = 0, nf = 0; for (const b of G) { nv += b.p.n / 3; ni += b.i.n; nf += b.far.n; }
       const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), U = new Float32Array(nv * 2), C = one ? new Uint8Array(nv * 4) : new Float32Array(nv * 3), I = new Uint32Array(ni), F = new Uint32Array(nf), W = new Float32Array(ni / 3); let o = 0, oi = 0, of = 0;
       for (const b of G) {
         const n = b.p.n / 3, bn = b.n.a, bc = b.c.a, bi = b.i.a, bf = b.far.a, l = one ? layers[b.mat] : 0; P.set(b.p.all, o * 3); U.set(b.u.all, o * 2); if (!one) C.set(b.c.all, o * 3);
         for (let i = 0; i < n; i++) { const q = (o + i) * 4; for (let j = 0; j < 3; j++) { N[q + j] = bn[i * 3 + j]; if (one) C[q + j] = tint8(bc[i * 3 + j]); } if (one) C[q + 3] = l; }
         for (let i = 0; i < b.i.n; i++) I[oi + i] = bi[i] + o; for (let i = 0; i < b.far.n; i++) F[of + i] = bf[i] + o; if (!b.strip) W.set(b.w.all, oi / 3); o += n; oi += b.i.n; of += b.far.n; for (const k of ['p', 'n', 'u', 'c', 'i', 'w', 'far']) b[k].free();
       }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setAttribute('color', new THREE.BufferAttribute(C, one ? 4 : 3, one));
-      let ranges; const steps = G[0].strip ? [0, STRIP_FAR] : STEPS;
-      if (G[0].strip) { const A = new (nv > 65535 ? Uint32Array : Uint16Array)(ni + nf); A.set(I); A.set(F, ni); g.setIndex(new THREE.BufferAttribute(A, 1)); ranges = [[0, ni], [ni, nf]]; }
-      else { const q = sortByWidth(I, W, nv, px); g.setIndex(new THREE.BufferAttribute(q.index, 1)); ranges = q.counts.map(c => [0, c]); }
-      const mesh = new THREE.Mesh(g, m); mesh.castShadow = !G[0].noShadow && !m.transparent; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.name = m.name; root.add(mesh);
-      once(g); this.lod.add(mesh, ranges, { steps, range: this.range, shadow: G[0].strip ? 0 : 3, farShadow: G[0].strip ? 1 : 6 });
+      const q = { mat: one ? null : G[0].mat, noShadow: G[0].noShadow, strip: G[0].strip, position: P, normal: N, uv: U, color: C };
+      if (q.strip) { const A = q.index = new (nv > 65535 ? Uint32Array : Uint16Array)(ni + nf); A.set(I); A.set(F, ni); q.ranges = [[0, ni], [ni, nf]]; } else { const w = sortByWidth(I, W, nv, px); q.index = w.index; q.ranges = w.counts.map(c => [0, c]); }
+      plain.push(q);
     }
+    for (const q of keep('ek-' + name, plain)) this._mesh(root, q, mats);
     this.bins.clear(); this.quick.clear(); scene.add(root); return root; // ikisi de aynı kutuları tutar: biri kalsa 50 MB çöpe gitmezdi
+  }
+  /** Karolu olmayan ağ (cam, ışıyan yüzey; masaüstünde hepsi). mat null: doku dizisinin ortak malzemesi. */
+  _mesh(root, { mat, noShadow, strip, position, normal, uv, color, index, ranges }, mats) {
+    const g = new THREE.BufferGeometry(), m = mat ? mats[mat] : mats.uber; for (const [k, a, n, unit] of [['position', position, 3], ['normal', normal, 4, true], ['uv', uv, 2], ['color', color, mat ? 3 : 4, !mat]]) g.setAttribute(k, new THREE.BufferAttribute(a, n, !!unit)); g.setIndex(new THREE.BufferAttribute(index, 1));
+    const mesh = new THREE.Mesh(g, m); mesh.castShadow = !noShadow && !m.transparent; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.name = m.name; root.add(mesh);
+    once(g); this.lod.add(mesh, ranges, { steps: strip ? [0, STRIP_FAR] : STEPS, range: this.range, shadow: strip ? 0 : 3, farShadow: strip ? 1 : 6 });
   }
 }
 /** Hat ve yol şeritleri bu uzaklıktan sonra seyrek ızgaraya geçer (m). */

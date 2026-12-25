@@ -4,7 +4,8 @@ import { BOUNDS, baseHeight } from './layout.js';
 import { LodSet } from './lod.js';
 import { GROUND_LAYERS, SHARED, dataTexture, worldMaterial } from './materials.js';
 import { outsidePaint } from './ground-bake.js';
-import { phoneTerrain } from './lite-terrain.js';
+import { phoneTerrain, terrainMesh } from './lite-terrain.js';
+import { keep } from './pismis.js';
 import { tile } from './lod-tiles.js';
 import { rtin } from './rtin.js';
 /**
@@ -20,21 +21,22 @@ const LAYER_OF = {
   cobble: ['cobble', '#ffffff'], asphalt: ['asphalt', '#ffffff'], concrete: ['asphalt', '#ffffff', 2.1], stone: ['cobble', '#fff4dc', 1.12], tile: ['cobble', '#ffe0c8', 1.1], wood: ['dirt', '#ffffff'], metal: ['asphalt', '#ffffff'],
 };
 
-export function buildTerrain({ scene, ground, mats, plans, quality = {} }) {
-  const nx = (BOUNDS.x1 - BOUNDS.x0) / CELL + 1, nz = (BOUNDS.z1 - BOUNDS.z0) / CELL + 1, data = new Float32Array(nx * nz);
+export function buildTerrain({ scene, ground, mats, plans, quality = {}, hot = null }) {
+  const nx = (BOUNDS.x1 - BOUNDS.x0) / CELL + 1, nz = (BOUNDS.z1 - BOUNDS.z0) / CELL + 1, data = hot?.yer.data || new Float32Array(nx * nz);
   const mods = plans.flatMap(p => p.mods || []), surf = plans.flatMap(p => p.surfaces || []);
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = BOUNDS.x0 + i * CELL, z = BOUNDS.z0 + j * CELL; let y = NaN; for (const m of mods) if (m.own && inB(m.bounds, x, z)) y = m.own(x, z); if (Number.isNaN(y)) y = baseHeight(x, z); for (const m of mods) if (inB(m.bounds, x, z)) y = m.fn(x, z, y); data[j * nx + i] = y; } // own: doğal zemini zaten hesaba katmış hazır yükseklik
+  if (!hot) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = BOUNDS.x0 + i * CELL, z = BOUNDS.z0 + j * CELL; let y = NaN; for (const m of mods) if (m.own && inB(m.bounds, x, z)) y = m.own(x, z); if (Number.isNaN(y)) y = baseHeight(x, z); for (const m of mods) if (inB(m.bounds, x, z)) y = m.fn(x, z, y); data[j * nx + i] = y; } // own: doğal zemini zaten hesaba katmış hazır yükseklik
   const matAt = (x, z) => { for (let k = surf.length - 1; k >= 0; k--) if (inB(surf[k].bounds, x, z)) { const m = surf[k].fn(x, z); if (m) return m; } return z > 180.5 || (z > 171.5 && z > 176 + (fbm2(x * 0.09 + 7, z * 0.09, 3) - 0.5) * 9) ? 'sand' : 'grass'; };
   const hm = { x0: BOUNDS.x0, z0: BOUNDS.z0, cell: CELL, nx, nz, data }; ground.setHeightmap(hm, matAt);
 
-  const names = new Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) names[j * nx + i] = matAt(BOUNDS.x0 + i * CELL, BOUNDS.z0 + j * CELL);
+  const nodes = () => { const L = new Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) L[j * nx + i] = matAt(BOUNDS.x0 + i * CELL, BOUNDS.z0 + j * CELL); return L; };
   const root = new THREE.Group(), lod = new LodSet(), G = mats.ground; root.name = 'arazi'; shareHeights(hm, G.phone ? G.macro : null); hm.lod = lod;
   if (G.phone) { // telefon yolu: zemin haritası ve karolu ağlar (lite-terrain.js)
     const all = Object.keys(LAYER_OF), kinds = all.map(k => { const [layer, hex, gain = 1] = LAYER_OF[k], c = new THREE.Color(hex); return { layer: GROUND_LAYERS.indexOf(layer), tint: [c.r * gain, c.g * gain, c.b * gain] }; });
-    const g = phoneTerrain({ hm, ground: G, kinds, map: kindMap(names, matAt, nx, nz, n => Math.max(0, all.indexOf(n))), root, scene, level: quality.level });
-    root.add(outskirts(hm, g.material, lod, g.ink, scene)); scene.add(root); hm.ready = g.ready; hm.contact = g.contact; return hm; // ready: ağlar ayrı işçide örülür, dünya çizilmeden önce beklenir
+    const g = phoneTerrain({ hm, ground: G, kinds, map: () => kindMap(nodes(), matAt, nx, nz, n => Math.max(0, all.indexOf(n))), root, scene, level: quality.level, hot });
+    const far = terrainMesh(hot?.etek || keep('etek', outskirts(hm, null, null, g.ink)), g.material, scene); far.name = 'cevre-tepeler'; far.castShadow = far.receiveShadow = false; root.add(far); // dış tepeler: dilimler tek ağın karolarıdır (lod-tiles.js)
+    scene.add(root); hm.ready = g.ready; hm.contact = g.contact; return hm; // ready: ağlar ayrı işçide örülür, dünya çizilmeden önce beklenir
   }
-  const material = terrainMaterial(mats, splatMaps(names, matAt, nx, nz), quality);
+  const names = nodes(), material = terrainMaterial(mats, splatMaps(names, matAt, nx, nz), quality);
   const at = (a, b) => data[(b < 0 ? 0 : b >= nz ? nz - 1 : b) * nx + (a < 0 ? 0 : a >= nx ? nx - 1 : a)], tints = new Map(Object.entries(LAYER_OF).map(([k, v]) => { const c = new THREE.Color(v[1]).multiplyScalar(v[2] || 1); return [k, c]; }));
 
   /** Dört kademe tek köşe tamponunda: 0 çarpışmayla birebir ağ, ötekiler engebeye uyan seyrek ağlar. Ötekiler çevre 3x3'ün en alçağına oturur ve kenarlarında etek taşır. */
@@ -166,9 +168,9 @@ function terrainMaterial(mats, [wa, wb], quality) {
 
 /**
  * Oynanan alanın dışındaki tepeler: sınır köşelerinden dışa doğru halkalar. İlk halka sınırla birebir, sonrası seyrekleşir ve yükselir.
- * Oyuncu buraya giremez; amaç dünyanın kenarını gizlemek.
+ * Oyuncu buraya giremez; amaç dünyanın kenarını gizlemek. ink verilirse (telefon) ağ kurulmaz, dizileri döner (lite-terrain.js terrainMesh).
  */
-function outskirts(hm, material, lod, ink = null, scene = null) {
+function outskirts(hm, material, lod, ink = null) {
   const { x0, x1, z0, z1 } = BOUNDS, ring = [], D = [-1, 0, 7, 18, 36, 66, 110, 170, 250, 350, 480], P = [], C = [], I = [], Y = (x, z) => hm.data[Math.round((z - z0) / CELL) * hm.nx + Math.round((x - x0) / CELL)];
   const fan = (x, z, a0, a1) => { for (let k = 1; k < 8; k++) { const a = a0 + (a1 - a0) * k / 8; ring.push([x, z, Math.cos(a), Math.sin(a)]); } };
   for (let z = z1; z >= z0; z -= CELL) ring.push([x0, z, -1, 0]); fan(x0, z0, Math.PI, Math.PI * 1.5);
@@ -195,12 +197,11 @@ function outskirts(hm, material, lod, ink = null, scene = null) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
   const A = g.attributes.normal, at = (i, j) => hm.data[Math.max(0, Math.min(hm.nz - 1, j)) * hm.nx + Math.max(0, Math.min(hm.nx - 1, i))]; // sınırdaki normal içerideki ağla aynı olsun: dikiş görünmesin
   ring.forEach(([x, z], k) => { const i = (x - x0) / CELL, j = (z - z0) / CELL, m = at(i, j), nx = ledge(at(i - 1, j), m, at(i + 1, j)), nz = ledge(at(i, j - 1), m, at(i, j + 1)), l = Math.hypot(nx, 2 * CELL, nz); for (const o of [k, k + M]) A.setXYZ(o, nx / l, 2 * CELL / l, nz / l); });
-  if (ink) { const q = outsidePaint(P, A.array, ink); g.deleteAttribute('color'); for (const [k, v] of [['aSoft', q.soft], ['aHard', q.hard]]) g.setAttribute(k, new THREE.BufferAttribute(v, 4, true)); g.setAttribute('aLay', new THREE.BufferAttribute(q.lay, 4)); }
   const root = new THREE.Group(), pos = g.attributes.position.array;
   const boxOf = p => { const b = new THREE.Box3(), v = new THREE.Vector3(); for (const i of p) b.expandByPoint(v.fromArray(pos, i * 3)); return b; };
-  if (ink) { // telefon: dilimler tek ağın karolarıdır (lod-tiles.js)
-    const all = [], add = p => { const o = all.length; for (const i of p) all.push(i); return [o, p.length]; }, nodes = near.map(p => { const b = boxOf(p); return { b: [...b.min.toArray(), ...b.max.toArray()], at: [0, 45], run: [add(p)] }; }); nodes.forEach((q, s) => q.run.push(add(rest[s])));
-    g.setIndex(all); const mesh = new THREE.Mesh(g, material); mesh.matrixAutoUpdate = false; mesh.name = 'cevre-tepeler'; root.add(tile(mesh, nodes, scene)); return root;
+  if (ink) {
+    const all = [], add = p => { const o = all.length; for (const i of p) all.push(i); return [o, p.length]; }, blocks = near.map(p => { const b = boxOf(p); return { b: [...b.min.toArray(), ...b.max.toArray()], at: [0, 45], run: [add(p)] }; }); blocks.forEach((q, s) => q.run.push(add(rest[s])));
+    const n4 = new Int8Array(pos.length / 3 * 4); for (let i = 0; i < n4.length / 4; i++) for (let k = 0; k < 3; k++) n4[i * 4 + k] = Math.round(A.array[i * 3 + k] * 127); return { position: pos, normal: n4, ...outsidePaint(P, A.array, ink), index: new (pos.length / 3 > 65535 ? Uint32Array : Uint16Array)(all), blocks, shade: null };
   }
   for (let s = 0; s < N; s++) {
     const p = near[s].concat(rest[s]), n = near[s].length;

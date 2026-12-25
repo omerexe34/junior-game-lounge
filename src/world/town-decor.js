@@ -35,7 +35,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
 
   pave({ batch, ground }); gardens(); harbour(); square(); teaGarden(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); murals(); edges(); shore();
   dress({ batch, ground, kit }, { put, near, take }, houses);
-  return { update() {}, yards };
+  return { yards };
 
   // ---------------------------------------------------------------------------------------------- bahçeler
   function gardens() {

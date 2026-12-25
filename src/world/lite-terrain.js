@@ -13,13 +13,13 @@ import { buildTerrainSet } from './terrain-set.js';
  * Hesap ayrı bir işçidedir (terrain-set.js, crew.js). Dönen: { ink: dış tepelerin rengi (ground-bake.js), material, ready: ağlar root'a eklenince çözülen söz,
  * contact(solids, floor): bütün yapılar kurulunca çağrılır; temas gölgesi haritaya işlenince çözülen söz, değeri çimin okuyacağı haritadır (lite-grass.js) }.
  */
-export function phoneTerrain({ hm, ground, kinds, map, root, scene, level }) {
-  const { x0, z0, cell, nx, nz, data } = hm, avg = ground.layers.map(l => l.avg), macro = ground.macro, job = { hm: { x0, z0, cell, nx, nz, data }, map, kinds, avg, macro, level };
+export function phoneTerrain({ hm, ground, kinds, map, root, scene, level, hot = null }) {
+  const { x0, z0, cell, nx, nz, data } = hm, avg = ground.layers.map(l => l.avg), macro = ground.macro;
   const { material, map: paint, fill } = groundMaterial({ ground, shared: SHARED, box: [BOUNDS.x0, BOUNDS.z0, 1 / (BOUNDS.x1 - BOUNDS.x0), 1 / (BOUNDS.z1 - BOUNDS.z0)] });
   let green = null; const show = r => { fill(r); green = r.green; for (const m of r.meshes) root.add(terrainMesh(m, material, scene)); };
-  const ready = ask('dokumaci', 'arazi', job).then(r => show(r || buildTerrainSet(job)));
+  const ready = hot ? show(hot.arazi) : ask('dokumaci', 'arazi', { hm: { x0, z0, cell, nx, nz, data }, map: map(), kinds, avg, macro, level }, buildTerrainSet).then(show);
   async function contact(solids, floor) {
-    const o = { hm: { nx, nz, data }, solids: packSolids(solids, floor), W: map.W, H: map.H }, { W, H, dark, bare } = await ask('boyaci', 'temas', o) || bakeContact(o); await ready; const base = paint.image.data, field = { W, H, base, green };
+    const { W, H, dark, bare } = hot ? hot.temas : await ask('boyaci', 'temas', { hm: { nx, nz, data }, solids: packSolids(solids, floor), W: (nx - 1) * 2, H: (nz - 1) * 2 }, bakeContact); await ready; const base = paint.image.data, field = { W, H, base, green };
     stainGround(base, dark); paint.needsUpdate = true; for (let i = 0; i < bare.length; i++) green[i] = bare[i] === 2 ? 1 : bare[i] || green[i] < 2 ? 0 : green[i]; // 1: üstü çimli duvar (lite-grass.js)
     if (level === 'low') return field;
     const t = new THREE.DataTexture(dark, W, H, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; SHARED.uContact.value.dispose(); SHARED.uContact.value = t; return field;
@@ -27,7 +27,7 @@ export function phoneTerrain({ hm, ground, kinds, map, root, scene, level }) {
   return { ink: groundTint(avg, macro), material, ready, contact };
 }
 
-function terrainMesh({ position, normal, soft, hard, lay, index, blocks, shade }, material, scene) {
+export function terrainMesh({ position, normal, soft, hard, lay, index, blocks, shade }, material, scene) {
   const geo = new THREE.BufferGeometry(); for (const [k, a, unit] of [['normal', normal, true], ['aSoft', soft, true], ['aHard', hard, true], ['aLay', lay, false]]) geo.setAttribute(k, new THREE.BufferAttribute(a, 4, unit)); geo.setAttribute('position', new THREE.BufferAttribute(position, 3)); geo.setIndex(new THREE.BufferAttribute(index, 1));
   const m = new THREE.Mesh(geo, material); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = 'arazi'; return tile(m, blocks, scene, shade);
 }

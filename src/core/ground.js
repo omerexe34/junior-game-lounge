@@ -21,7 +21,7 @@ export class Ground {
    * Katı cisimler nesne, yüzey üçgenleri düz dizidir: dünyada yüz bine yakın üçgen var, her biri nesne olunca çöp toplayıcı
    * hepsini tek tek gezer ve telefonda oyun donar. İkisinin hücre listeleri de ayrıdır; duvar aramaları üçgenlere hiç bakmaz.
    */
-  constructor() { this.grid = new Map(); this.solids = []; this.hm = null; this.matFn = () => 'grass'; this._q = 0; this._stamp = []; this.triGrid = new Map(); this.tris = new Float64Array(1024 * T); this.nt = 0; this.sheets = []; this.sheetOf = new Uint16Array(1024); this.shades = []; }
+  constructor() { this.grid = new Map(); this.solids = []; this.hm = null; this.matFn = () => 'grass'; this._q = 0; this._stamp = []; this.triGrid = new Map(); this.tris = new Float64Array(1024 * T); this.nt = 0; this.sheets = []; this.sheetOf = new Uint16Array(1024); this.shades = []; this.log = null; }
 
   /** hm = { x0, z0, cell, nx, nz, data:Float32Array(nx*nz) }, indeks iz*nx+ix. matFn(x,z)->malzeme adı. */
   setHeightmap(hm, matFn) { this.hm = hm; if (matFn) this.matFn = matFn; }
@@ -71,7 +71,7 @@ export class Ground {
    * positions: [x,y,z,...] DÜNYA koordinatı; indices: üçgen indeksleri. Çizilen ağın aynısını ver.
    */
   addSurface(positions, indices, mat = 'dirt', tag = null) {
-    const P = positions, sheet = this.sheets.push({ kind: 4, mat, tag }) - 1, need = this.nt + indices.length / 3;
+    this.log?.push([positions, indices, mat, tag]); const P = positions, sheet = this.sheets.push({ kind: 4, mat, tag }) - 1, need = this.nt + indices.length / 3;
     if (need > this.sheetOf.length) { const n = Math.ceil(Math.max(need, this.nt * 1.6)), a = new Float64Array(n * T), b = new Uint16Array(n); a.set(this.tris.subarray(0, this.nt * T)); b.set(this.sheetOf.subarray(0, this.nt)); this.tris = a; this.sheetOf = b; }
     for (let t = 0; t < indices.length; t += 3) {
       const a = indices[t] * 3, b = indices[t + 1] * 3, c = indices[t + 2] * 3;
@@ -83,9 +83,32 @@ export class Ground {
   }
 
   /** Fizikten birkaç santim yukarıda çizilen kaplama (yol, dönüş cebi, meydan halkası). Biçimi addSurface gibidir; çarpışmaya katılmaz, yalnız görünen şeyleri yerine oturtur. */
-  addCover(positions, indices) { (this.skin ||= new Ground()).addSurface(positions, indices); }
+  addCover(positions, indices) { if (!this.skin) { this.skin = new Ground(); if (this.log) this.skin.log = []; } this.skin.addSurface(positions, indices); }
   /** (x, z)'de, yüksekliği y olan fizik yüzeyinin üstündeki kaplama payı (m); kaplama yoksa 0. */
   cover(x, z, y) { return this.skin ? Math.max(0, this.skin.height(x, z, y + 0.3) - y) : 0; }
+
+  /**
+   * Hazır dünya paketi için (world/pismis.js) her şeyin düz dizilerdeki hâli. Yüzeyler çağrıldıkları gibi yazılır: dünya kurulmadan önce log = [] yapılmalıdır.
+   * load(d) aynı çağrıları yineler, yükseklik haritası ayrıca verilir (setHeightmap).
+   */
+  dump() {
+    const names = [], id = v => { let i = names.indexOf(v); if (i < 0) i = names.push(v) - 1; return i; }, n = this.solids.length, kind = new Uint8Array(n), mat = new Uint8Array(n), tag = new Uint8Array(n), flag = new Uint8Array(n), box = new Float64Array(n * 6), yaw = new Float64Array(n), more = [], sizes = [];
+    this.solids.forEach((s, i) => {
+      kind[i] = s.kind; mat[i] = id(s.mat); tag[i] = id(s.tag); flag[i] = (s.noTop ? 1 : 0) + (s.noSide ? 2 : 0); box.set([s.x, s.z, s.y0, s.y1, s.kind === 3 ? s.r : s.hw, s.kind === 3 ? 0 : s.hd], i * 6); yaw[i] = s.yaw || 0;
+      if (s.kind === 1) { sizes.push(s.ys.length); more.push(...s.ys); } if (s.kind === 2) { sizes.push(s.steps); more.push(s.yLow, s.yHigh); }
+    });
+    const sheets = L => { const P = [], I = [], nP = [], nI = [], m = [], t = []; for (const [p, i, mt, tg] of L) { for (const v of p) P.push(v); for (const v of i) I.push(v); nP.push(p.length); nI.push(i.length); m.push(id(mt)); t.push(id(tg)); } return { P: Float64Array.from(P), I: Uint16Array.from(I), nP: Uint32Array.from(nP), nI: Uint32Array.from(nI), mat: Uint8Array.from(m), tag: Uint8Array.from(t) }; };
+    const top = sheets(this.log), skin = this.skin ? sheets(this.skin.log) : null; return { names, kind, mat, tag, flag, box, yaw, more: Float64Array.from(more), sizes: Uint16Array.from(sizes), top, skin, shades: this.shades };
+  }
+  load({ names, kind, mat, tag, flag, box, yaw, more, sizes, top, skin, shades }) {
+    let m = 0, k = 0; for (let i = 0; i < kind.length; i++) {
+      const o = i * 6, x = box[o], z = box[o + 1], y0 = box[o + 2], y1 = box[o + 3], a = box[o + 4], w = a * 2, d = box[o + 5] * 2, noTop = (flag[i] & 1) > 0, q = { x, z, w, d, y0, y1, yaw: yaw[i], mat: names[mat[i]], noTop, tag: names[tag[i]] };
+      if (kind[i] === 0) this.addBox(q); else if (kind[i] === 3) { q.r = a; this.addCylinder(q); }
+      else if (kind[i] === 1) { q.ys = more.subarray(m, m += sizes[k++]); q.noSide = (flag[i] & 2) > 0; const s = this.addProfile(q); if (noTop) s.noTop = true; } else { q.yLow = more[m++]; q.yHigh = more[m++]; q.steps = sizes[k++]; this.addStairs(q); }
+    }
+    const lay = (S, put) => { let p = 0, i = 0; for (let n = 0; n < S.nP.length; n++) put(S.P.subarray(p, p += S.nP[n]), S.I.subarray(i, i += S.nI[n]), names[S.mat[n]], names[S.tag[n]]); };
+    lay(top, (P, I, a, b) => this.addSurface(P, I, a, b)); if (skin) lay(skin, (P, I) => this.addCover(P, I)); this.shades = shades;
+  }
 
   _top(s, lz) {
     if (s.kind === 0) return s.y1;
