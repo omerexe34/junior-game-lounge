@@ -135,7 +135,7 @@ export function casual(g, { seed = 1, roam = 0.3, wobble = 18, buy = true } = {}
     const P = g.P, run = g.missions.active; if (mood > 0) mood -= DT; else if ((moodT -= DT) <= 0) { moodT = R.range(50, 110); if (!run && R() < roam * 2) mood = R.range(15, 45); }
     if ((look -= DT) <= 0) {
       look = 0.6; const p = g.card ? null : g.missions.prompt(P), next = g.missions.nextBuy; if (buy && g.card && next?.ok) shop(next.id); if (p && P.grounded && P.mode === 'ride') {
-        if (!run && /yarışa gir|saniye başlat|teslimat/.test(p.text) && p !== from) { from = p; if (R() < 0.75) p.run(); }
+        if (!run && /^(Yarış|60 saniye): |^Simitleri al/.test(p.text) && p !== from) { from = p; if (R() < 0.75) p.run(); }
         else if (buy && /Dükkân/.test(p.text) && next?.ok) shop(next.id);
         else if (/Servise bin:/.test(p.text) && !run) p.run();
       }

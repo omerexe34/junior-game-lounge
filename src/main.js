@@ -121,7 +121,7 @@ async function boot() {
   let warned = store.persistent; // tarayıcının deposu kapalıysa (gizli sekme, engellenmiş çerez) oyuncu bilsin
   function begin() {
     if (veiled) return void setTimeout(begin, 50);
-    if (!warned && !manualStep) { warned = true; setTimeout(() => bus.emit('toast', { text: 'Bu tarayıcı kaydını tutmuyor', sub: 'Çıkmadan önce Ayarlar, Kayıt, Kopyala de', kind: 'bad' }), 1500); }
+    if (!warned && !manualStep) { warned = true; setTimeout(() => bus.emit('toast', { text: 'Bu tarayıcı kaydını tutmuyor', sub: 'Çıkmadan kopyala: Ayarlar, Diğer, Kayıt', kind: 'bad' }), 1500); }
     const go = () => { cinema.settle(); shots.glide(GLIDE, P); endDemo(); playing = true; pacer.excuse(1); }; if (undressed && !manualStep) cut(go, 160); else go();
   }
 
@@ -130,13 +130,13 @@ async function boot() {
   const teleport = (x, y, z, yaw, then) => cut(() => { endCrash(); ph.clearSafe(); ph.place(x, y, z, yaw); bus.emit('respawn', { travel: true }); then?.(); });
   /** Kart kapandı, oyuncu burada kalıyor: denizdeki rıhtıma alınır. */
   function ashore() { const q = finale.phase === 'sea' && finale.sea.shore; if (q) teleport(q[0], ground.height(q[0], q[1], 4), q[1], q[2]); else { finale.clear(); shots.drop(); } }
-  function endTry(silent) { if (!trial) return; const b = byId[trial.id]; trial = null; dressSoon(); if (!silent) bus.emit('toast', { text: 'Deneme bitti', sub: b.name + ' dükkânda seni bekliyor', kind: 'info' }); }
+  function endTry(silent) { if (!trial) return; const b = byId[trial.id]; trial = null; dressSoon(); if (!silent) bus.emit('toast', { text: 'Deneme bitti', sub: b.name + ' garajda asılı', kind: 'info' }); }
   const actions = {
     /** Dükkândaki bisikleti almadan dener. */
     tryBike(id) { if (byId[id]?.slot !== 'bike') return false; trial = { id, left: TRY_TIME }; dressSoon(); if (demo) return true; bus.emit('toast', { text: byId[id].name, sub: `${Math.round(TRY_TIME / 60)} dakika senin`, kind: 'good' }); return true; }, endTry() { endTry(); }, get trial() { return trial; },
     play() { audio.unlock(); hush(); begin(); }, resume() { audio.unlock(); hush(); }, /** Başlık ekranına dön (sinema yeniden başlar; Oyna deyince kalınan yerden sürer). */ title() { ui.open('title'); if (manualStep) startDemo(); else cut(startDemo, 160); }, respawn() { if (!demo) cut(() => { const c = P.mode === 'crash'; endCrash(); ph.respawn(c ? 1 : 2); }, P.mode === 'crash' ? 150 : 240); },
-    setMarker() { if (demo) return; if (P.mode === 'crash' || !P.grounded) return bus.emit('toast', { text: 'İşaret için yere bas', kind: 'bad' }); marker = { x: P.pos.x, y: P.pos.y, z: P.pos.z, yaw: P.yaw }; flag.position.copy(P.pos); flag.visible = true; bus.emit('toast', { text: 'İşaret kondu', sub: TOUCH ? 'Aynı yerden istediğin kadar dene' : 'G ile buraya dönersin', kind: 'info' }); },
-    gotoMarker() { if (!marker) return bus.emit('toast', { text: 'Önce işaret koy', sub: TOUCH ? '' : 'T tuşu', kind: 'bad' }); teleport(marker.x, marker.y, marker.z, marker.yaw); },
+    setMarker() { if (demo) return; if (P.mode === 'crash' || !P.grounded) return bus.emit('toast', { text: 'Önce yere in', kind: 'bad' }); marker = { x: P.pos.x, y: P.pos.y, z: P.pos.z, yaw: P.yaw }; flag.position.copy(P.pos); flag.visible = true; bus.emit('toast', { text: 'İşaret kondu', sub: TOUCH ? 'Haritadan buraya dönersin' : 'G ile buraya dönersin', kind: 'info' }); },
+    gotoMarker() { if (!marker) return bus.emit('toast', { text: 'Önce işaret koy', sub: TOUCH ? '' : 'T tuşuyla', kind: 'bad' }); teleport(marker.x, marker.y, marker.z, marker.yaw); },
     /** Haritadan işaret. Denize konmaz: false döner. */
     markAt(x, z, y0) { const y = ground.height(x, z, y0 != null ? y0 + 1 : 400); if (y < 0.3) return false; marker = { x, y, z, yaw: P.yaw }; flag.position.set(x, y, z); flag.visible = true; },
     travel(id) { const s = world.shuttleStops.find(q => q.id === id); if (s) { missions.active && missions.abort(); teleport(s.x, s.y, s.z, s.yaw); bus.emit('toast', { text: s.name, sub: 'Servis bıraktı', kind: 'info' }); } },
@@ -167,14 +167,14 @@ async function boot() {
   bus.on('crash', () => { hitstop = REDUCED ? 0 : 0.05; cam.kick(0.9); avatar.startCrash(ph.matrix); fx.burst(P.pos, P.mat, 0.8, P); store.data.stats.crashes = (store.data.stats.crashes || 0) + 1; });
   bus.on('land', d => { if (d.quality !== 'crash' && d.airTime > 0.2) { const k = sat(d.impact / 11); if (d.seat) fx.burst(P.pos, 'basamak', 0.45 + k * 0.5, P); else if (k > 0.12) fx.burst(P.pos, P.mat, k * 0.8, P); cam.kick(k * 0.6); } });
   bus.on('stairs', d => { if (d.phase === 'floor') { cam.kick(0.22 + d.v * 0.05); fx.burst(P.pos, P.mat, sat(d.v / 12), P); } });
-  bus.on('splash', d => { fx.splash(d.pos); endCrash(); bus.emit('toast', { text: 'Denize uçtun', kind: 'bad' }); }); bus.on('respawn', () => { endCrash(); shots.drop(); if (!veiled) cam.snap(P); }); bus.on('jump', d => { if (d.k > 0.3) fx.burst(P.pos, P.mat, 0.12 * d.k, P); });
+  bus.on('splash', d => { fx.splash(d.pos); endCrash(); bus.emit('toast', { text: 'Denize düştün', kind: 'bad' }); }); bus.on('respawn', () => { endCrash(); shots.drop(); if (!veiled) cam.snap(P); }); bus.on('jump', d => { if (d.k > 0.3) fx.burst(P.pos, P.mat, 0.12 * d.k, P); });
   // Final: rıhtımdan denize. Kamera uçuşu yandan izler; suya girince sıçrama, konfeti ve yazı; ardından sonuç kartı
   bus.on('leap', ({ sea: q }) => { const c = Math.cos(q.yaw), n = Math.sin(q.yaw); shots.side(q.x - c * 9 + n * 5, 2.4, q.z + n * 9 + c * 5, 0.45); });
   bus.on('plume', ({ pos }) => fx.splash(pos, 2.1)); bus.on('dive', ({ pos }) => { fx.splash(pos, 1.7); missions.markers.burst(pos.x, 1.4, pos.z); ui.shout('Körfeze atladın!'); });
   bus.on('bump', d => { cam.kick(sat((d.impact || 0) / 14)); if (d.x !== undefined && d.speed > 3.5) fx.sparks(d.x, d.y + 0.25, d.z, d.nx, d.nz, P.vel.x, 0.4, P.vel.z, Math.round(3 + d.impact * 1.4), 'stone'); });
-  bus.on('edge', () => { if (!demo) bus.emit('toast', { text: 'Buradan ötesi yol değil', sub: TOUCH ? 'Geri dön ya da haritadan servise bin' : 'Geri dön ya da M ile servise bin', kind: 'info' }); });
+  bus.on('edge', () => { if (!demo) bus.emit('toast', { text: 'Burada yol bitiyor', sub: 'Geri dön', kind: 'info' }); });
   bus.on('equip', e => { if (e?.slot === 'bike') trial = null; dressSoon(); });
-  let ownMusic = false; bus.on('setting', ({ key, value }) => { if (key === 'music') { ownMusic = value > 0; hush(); } if (key === 'sens') input.sens = value; else if (key === 'invert') input.invert = value; else if (key === 'hour') world.env.setHour?.(value); else if (key === 'cam') cam.mode = value; else if (key === 'sound' || key === 'music') audio.setVolume?.(key, value); else if (key === 'fps') { pacer.setMode(value); native.fps?.(value); } else if (key === 'quality') { const q = pickQuality(value, { memo: { level: set0.autoLevel, key: set0.autoKey } }); quality.dpr = q.dpr; quality.px = q.px; quality.auto = false; pacer.reset(); bus.emit('toast', { text: 'Görüntü ayarı kaydedildi', sub: 'Tamamı sayfa yenilenince uygulanır', kind: 'info' }); } });
+  let ownMusic = false; bus.on('setting', ({ key, value }) => { if (key === 'music') { ownMusic = value > 0; hush(); } if (key === 'sens') input.sens = value; else if (key === 'invert') input.invert = value; else if (key === 'hour') world.env.setHour?.(value); else if (key === 'cam') cam.mode = value; else if (key === 'sound' || key === 'music') audio.setVolume?.(key, value); else if (key === 'fps') { pacer.setMode(value); native.fps?.(value); } else if (key === 'quality') { const q = pickQuality(value, { memo: { level: set0.autoLevel, key: set0.autoKey } }); quality.dpr = q.dpr; quality.px = q.px; quality.auto = false; pacer.reset(); } });
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.unlock(), { once: true });
 
   /** Kare temposu yükü azaltınca ya da artırınca: 2 tam, 1 az, 0 en az. */
@@ -258,4 +258,4 @@ async function boot() {
   addEventListener('pagehide', () => { learn(); store.save(); }); try { window.claude?.hot?.snapshot?.(() => ({ save: store.data })); } catch (e) { console.warn('[anlık kayıt]', e); }
   window.__game = { lampOn, lampOff, audio, cinema, avatar, assist, guide, finale, lessons, shots, pacer, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, map, quality, kutu, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return shopRoom.show; } };
 }
-boot().catch(e => { console.error(e); const l = $('#load-text') || document.body; l.textContent = /webgl/i.test(e.message) ? 'Tarayıcın WebGL açamadı. Başka bir tarayıcı ya da güncel bir telefon dene.' : 'Oyun açılamadı: ' + e.message; });
+boot().catch(e => { console.error(e); const l = $('#load-text') || document.body; l.textContent = /webgl/i.test(e.message) ? 'Bu tarayıcı oyunu çizemiyor. Başka bir tarayıcıyla dene.' : 'Oyun açılamadı: ' + e.message; });

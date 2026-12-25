@@ -15,7 +15,7 @@ const P = {
   map: ['M3.5 6.5 9 4l6 2.5 5.5-2.5v13.5L15 20l-6-2.5-5.5 2.5zM9 4v13.5M15 6.5V20'],
   list: ['M9 6h11M9 12h11M9 18h11', 'F:M3.5 4.5h3v3h-3zM3.5 10.5h3v3h-3zM3.5 16.5h3v3h-3z'],
   keys: ['M3 6.5h18v11H3zM6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9'],
-  up: ['M12 20V5M5.5 11.5 12 5l6.5 6.5'],
+  up: ['M12 20V5M5.5 11.5 12 5l6.5 6.5'], yon: ['F:M12 2.2 20.8 12H15v9.8H9V12H3.2z'],
   stop: ['M8 3.5h8l4.5 4.5v8L16 20.5H8L3.5 16V8zM8 12h8'],
   jump: ['M3 19.5h18M6 15.5c.5-6.5 4-9.5 11.5-9.5M13.5 2.5 17.5 6l-3.5 3.8'],
   respawn: ['M5.2 8.5A8 8 0 1 1 4 13M4.5 3.5v5.5H10'],
@@ -97,3 +97,6 @@ export const RIDER = `
   <path stroke-width="5.8" d="M45.5 19.5 47 31.5 57.5 31.5"/>
 </g>
 <path fill="currentColor" d="M44.5 10.5C44 3.5 49.5-.5 56-.5c6 0 10 3.5 10.5 8.5l5.5 1-.8 2.6-7.7-.6-.7 1.8 4 2.2-1.3 4.8-6.5 1.2-4.5-4.2c-4.5-.3-9.5-1.5-10-6.3z"/>`;
+
+/** Zıpla: aynı binici bir taşın üstünden aşıyor. */
+export const HOP = `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(9 7) rotate(-13 43 40) scale(.96)">${RIDER}</g><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M5 96h90"/><path fill="currentColor" d="M37 97V84.5h26V97z"/></svg>`;

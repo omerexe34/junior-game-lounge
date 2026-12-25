@@ -1,19 +1,16 @@
-import { h, icon, dist } from './dom.js';
+import { h, num } from './dom.js';
+import { X0, X1, Z0, Z1 } from './pafta.js';
+import { createPiece } from './parca.js';
 
-const HERE = 14, HIGH = 32; // m: oyuncunun durduğu durak listede yok; bundan yüksekteki durak dağ rengi alır
+const HERE = 14; // m: oyuncunun durduğu durak listede yok
 
-/** Servis: durakta "Servise bin" deyince açılır. Haritada durak aratmaz; her durak, yukarıdan aşağıya, bir düğmedir. */
+/** Servis: durakta "Servise bin" deyince açılır. Solda bütün pafta, sağda duraklar dağdan denize; dokununca oraya gidilir. */
 export function createStops(ctx) {
-  const cards = h('div.qcards'), el = ctx.frame('stops', 'Servis: nereye?', 'bus', h('div.fill.scroll', null, cards));
-  function card(s, i, list) {
-    const me = ctx.hud?.player, wide = list.length % 2 && i === list.length - 1 ? '.wide' : '';
-    const face = [h('span.qic', null, icon(s.y > HIGH ? 'summit' : s.id === 'liman' ? 'anchor' : 'bus')),
-      h('span.qtext', null, h('b', null, s.name), h('span', null, `Rakım ${Math.max(1, Math.round(s.y))} m`)), h('small', null, me ? dist(Math.hypot(s.x - me.x, s.z - me.z)) : '')];
-    return ctx.btn('qcard.' + (s.y > HIGH ? 'q-brown' : 'q-blue') + wide, face, () => ctx.ride(() => ctx.act('travel', s.id)), { 'data-focus': !i });
-  }
+  const piece = createPiece(), list = h('div.sduraklar'), el = ctx.page('servis', 'Servis', h('div.sgovde', null, h('div.gresim', null, piece.el), list)); let stops = [];
+  function draw() { const me = ctx.hud?.player; piece.draw({ cx: (X0 + X1) / 2, cz: (Z0 + Z1) / 2, s: piece.el.clientHeight / (Z1 - Z0), me, marks: stops.map(s => ({ x: s.x, z: s.z, kind: 'durak' })) }); }
   function open() {
-    const me = ctx.hud?.player, list = (ctx.world?.shuttleStops || []).filter(s => !me || Math.hypot(s.x - me.x, s.z - me.z) > HERE).sort((a, b) => b.y - a.y);
-    cards.style.setProperty('--n', Math.max(2, Math.ceil(list.length / 2))); cards.replaceChildren(...list.map(card));
+    const me = ctx.hud?.player; stops = [...(ctx.world?.shuttleStops || [])].sort((a, b) => b.y - a.y);
+    list.replaceChildren(...stops.filter(s => !me || Math.hypot(s.x - me.x, s.z - me.z) > HERE).map((s, i) => ctx.btn('durak', [h('b', null, s.name), h('span', null, `${num(Math.max(1, s.y))} m`)], () => ctx.ride(() => ctx.act('travel', s.id)), { 'data-focus': !i }))); draw();
   }
-  return { el, open };
+  return { el, open, resize: draw };
 }

@@ -1,18 +1,19 @@
-import { h, icon, replay, toggler } from './dom.js';
-import { createTitle, createPause, createLoading } from './menus.js';
+import { h, replay, toggler } from './dom.js';
+import { createTitle, createPause } from './menus.js';
 import { createSettings } from './settings.js';
+import { createMore } from './diger.js';
 import { createQuick } from './quick.js';
 import { createStops } from './stops.js';
 import { createCard } from './kart.js';
 import { createHud } from './hud.js';
-import { createShop } from './shop.js';
+import { createGarage } from './garaj.js';
 import { createMapScreen } from './mapscreen.js';
 import { createTasks } from './tasks.js';
 import { createTouch } from './touch.js';
 
 /**
  * Arayüzün tek giriş noktası.
- *   createUI({ root, store, bus, input, actions, missions, world, map }) -> { update, open, close, back, screen, native, loading, bind, el }
+ *   createUI({ root, store, bus, input, actions, missions, world, map }) -> { update, open, close, back, screen, native, bind, el }
  * - world / missions / map yükleme bitince de verilebilir: ui.bind({ world, missions, map }).
  * - Oyunda bir ekran açıkken `ui.screen` ekran adıdır, oynarken null.
  * - Bir ekran açıkken Esc / M arayüzündür (yakalama aşamasında durdurulur); oynarken arayüz tuş dinlemez.
@@ -26,7 +27,7 @@ export function createUI(opts) {
   root.append(host);
   if (input && !input.touch) input.touch = {};
 
-  const stack = [];
+  const stack = []; let heard = null; // sesi basarken çıkan düğme
   const sfx = name => bus.emit('ui', { name });
   const act = (name, ...a) => { const f = opts.actions?.[name]; return f ? f(...a) : undefined; };
 
@@ -43,27 +44,25 @@ export function createUI(opts) {
       // ilk dokunuştan önce tarayıcı izin vermez
       if (api.native?.buzz) api.native.buzz(ms); else if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(ms);
     },
-    /** Tıklama sesi çıkaran düğme. */
+    /** Tıklama sesi çıkaran düğme. Parmakla basılanın sesi basınca çıkmıştır (aşağıda "Basma"). */
     btn(sel, label, fn, props = {}) {
-      return h('button.' + sel, { type: 'button', ...props, onclick: e => { sfx(props['data-sfx'] || 'click'); fn(e); } }, ...[].concat(label));
+      return h('button.' + sel, { type: 'button', ...props, onclick: e => { if (heard !== e.currentTarget) sfx(props['data-sfx'] || 'click'); heard = null; fn(e); } }, ...[].concat(label));
     },
-    /** Ekran çerçevesi: başlık tabelası, geri düğmesi, gövde. */
-    frame(name, title, ic, body, extra) {
-      const backBtn = ctx.btn('round', icon('back'), () => back(), { 'aria-label': 'Geri', title: 'Geri (Esc)' });
-      return h('section.screen.' + name, { role: 'dialog', 'aria-label': title },
-        h('div.board', null, h('header.head', null, backBtn, h('h2', null, title), extra || h('span.headicon', null, icon(ic))), body));
+    /** Kâğıt ekran: solda geriye bakan ok tabela (ekranın adı), yanında extra, altında gövde. */
+    page(name, title, body, extra) {
+      return h('section.screen.sayfa.' + name, { role: 'dialog', 'aria-label': title }, h('header.ust', null, ctx.btn('geri', h('span', null, title), () => back(), { 'aria-label': 'Geri', 'data-sfx': 'close' }), extra), body);
     },
   };
 
-  const loading = createLoading(ctx), hud = createHud(ctx), touch = createTouch(ctx); ctx.hints = touch.hints; ctx.toast = o => (top() ? tell : hud.toast)(o);
+  const hud = createHud(ctx), touch = createTouch(ctx); ctx.hints = touch.hints; ctx.toast = o => (top() ? tell : hud.toast)(o);
   /** Ekran açıkken göstergeler gizlidir: bildirim o zaman ekranın üstünde, altta ortada çıkar. */
   const note = h('div.note', { 'aria-live': 'polite' }); let noteT = 0;
   function tell({ text, sub, kind = 'info' }) {
     clearTimeout(noteT); note.replaceChildren(h('div.toast.' + kind, null, h('b', null, text), sub && h('span', null, sub))); noteT = setTimeout(() => note.replaceChildren(), 3200);
   }
   const S = {
-    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx),
-    shop: createShop(ctx, 'shop'), garage: createShop(ctx, 'garage'), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx),
+    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx), more: createMore(ctx),
+    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx),
   };
   hudEl.append(touch.el, hud.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
   touch.resize(); // çentik payı ancak sayfaya eklenince okunur; uygulamada pay arayüzden önce gelir, ardından 'resize' gelmez
@@ -71,7 +70,7 @@ export function createUI(opts) {
   for (const k in S) { S[k].el.hidden = true; screens.append(S[k].el); }
   /** Finalin iri yazısı: göstergelerin üstünde, kart açılana dek. */
   const big = h('div.haykir', { 'aria-live': 'polite' }); host.insertBefore(big, screens);
-  screens.append(loading.el, note);
+  screens.append(note);
 
   const top = () => stack[stack.length - 1] || null;
   function paint() {
@@ -82,6 +81,7 @@ export function createUI(opts) {
   function hide(name) { S[name].close?.(); }
   /** Ekran aç. Başka bir ekran açıksa üstüne gelir, Esc ile ona dönülür. */
   function open(name, arg) {
+    if (name === 'shop' || name === 'garage') { arg = arg || name; name = 'garage'; } // dükkân da garajdır: aynı pano
     if (!S[name]) return; const cur = top();
     if (cur === name) { S[name].open?.(arg); return; }
     if (cur) hide(cur);
@@ -119,7 +119,7 @@ export function createUI(opts) {
   }
   addEventListener('keydown', e => {
     byKey = true;
-    const t = top(); if (!t || !loading.el.hidden) return;
+    const t = top(); if (!t) return;
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (e.code === 'Escape') { stop(); if (!e.repeat) backKey(); return; }
     if (e.target?.tagName === 'TEXTAREA' && e.code !== 'Tab') return; // yazı kutusunun kendi tuşları
@@ -132,6 +132,14 @@ export function createUI(opts) {
       stop(); list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length]?.focus();
     }
   }, true);
+
+  // --- Basma: parmağın değdiği karede düğme mürekkebe döner ve sesi çıkar, iş parmak kalkınca olur. Kayan listede parmak durmadıkça beklenir: kaydıran basmış sayılmaz ---
+  let held = null, heldT = 0; const drop = () => { clearTimeout(heldT); held?.classList.remove('bas'); held = null; };
+  host.addEventListener('pointerdown', e => {
+    drop(); heard = null; const b = e.target.closest?.('button'); if (!b) return; held = b;
+    if (b.closest('.scroll')) heldT = setTimeout(() => b.classList.add('bas'), 60); else { b.classList.add('bas'); heard = b; sfx(b.dataset.sfx || 'click'); }
+  }, true);
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, drop, true);
 
   // --- Dokunmatik tarayıcının kendi hareketlerini kapat ---
   for (const ev of ['gesturestart', 'gesturechange', 'contextmenu']) host.addEventListener(ev, e => { if (e.target?.tagName !== 'TEXTAREA') e.preventDefault(); }); // yazı kutusunda basılı tutunca Yapıştır çıkmalı
@@ -156,13 +164,12 @@ export function createUI(opts) {
   return Object.assign(api, {
     el: host, open, close, back: backKey,
     /** Showroom sonradan kurulduysa odak ve boşluk bilgisini yeniden yollar. */
-    showroomReady() { const t = top(); if (t === 'shop' || t === 'garage') S[t].sync(); },
+    showroomReady() { if (top() === 'garage') S.garage.sync(); },
     /** Oda kuruluyor: ne kadarı bitti (0..1). */
-    showroomWait(k) { S.shop.wait(k); S.garage.wait(k); },
+    showroomWait(k) { S.garage.wait(k); },
     bind(o) { Object.assign(opts, o); },
-    loading: (p, t) => loading.set(p, t),
     /** Bir anlık büyük söz ("Körfeze atladın!"). */
-    shout(t) { big.textContent = t; replay(big, 'in'); ctx.buzz(60); },
+    shout(t) { hud.hush(); big.textContent = t; replay(big, 'in'); ctx.buzz(60); },
     /** Her kare. `s` sözleşmedeki hud nesnesidir. */
     update(s) {
       ctx.hud = s; ctx.touch = forced ?? s?.touch ?? opts.touch ?? coarse.matches; setTouch(ctx.touch);

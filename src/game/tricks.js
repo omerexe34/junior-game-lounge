@@ -42,7 +42,7 @@ export function createTricks({ bus, player: P }) {
       if (L.airTime > 0.75) was.push({ id: 'air', name: `Hava ${L.airTime.toFixed(1).replace('.', ',')} sn`, points: L.airTime * 90 });
       if (L.drop > 2.2) was.push({ id: 'drop', name: `Drop ${L.drop.toFixed(1).replace('.', ',')} m`, points: L.drop * 45 });
       if (L.seat) { chain = C.items.filter(i => i.id.startsWith('seat')).length + 1; was.push({ id: 'seat' + chain, name: 'Tam oturdu', points: 60 + 8 * L.seat }); } // arka arkaya oturanlar ayrı sayılır: kombo uzar
-      else if (L.quality === 'perfect' && was.length) was.push({ id: 'perfect', name: 'Tertemiz iniş', points: 80 });
+      else if (L.quality === 'perfect' && was.length) was.push({ id: 'perfect', name: 'Kusursuz iniş', points: 80 });
       for (const t of was) out.push(add(t.id, t.name, t.points * k));
     }
     const { limit, spin, flip, trick, ...ev } = L; bus.emit('land', { ...ev, chain, tricks: out, score: out.reduce((a, b) => a + b.points, 0) });

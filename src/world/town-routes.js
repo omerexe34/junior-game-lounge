@@ -105,13 +105,13 @@ export function routes(ground) {
       harbor: spot(8, 171, 0, 'Liman', 4), square: spot(26, 94, 0, 'Saatli Meydan', 17), breakwater: spot(-62, 192, 0, 'Mendirek', 4),
     },
     races: [
-      { id: 'tepedenLimana', name: 'Tepeden Limana', desc: 'Garajdan rıhtıma, Orta Hat. Yedi merdiven, sonunda deniz.', points: gates(ground, A, 1), times: times(A, 7.6), sea: FINALE },
-      { id: 'gecitler', name: 'Geçitler Yarışı', desc: 'Rampaları yaran geçitlerden aşağı. Yolu keserken sağına soluna bak.', points: gates(ground, D, 1), times: times(D, 7.2) },
-      { id: 'batiHatti', name: 'Kedili Yokuş', desc: 'Dar sokak, kıvrık merdiven, uykulu kediler.', points: gates(ground, B, 2), times: times(B, 6.6) },
+      { id: 'tepedenLimana', name: 'Tepeden Limana', desc: 'Yedi merdiven, sonunda deniz', points: gates(ground, A, 1), times: times(A, 7.6), sea: FINALE },
+      { id: 'gecitler', name: 'Geçitler', desc: 'Rampaların arasından, dört yol geçişi', points: gates(ground, D, 1), times: times(D, 7.2) },
+      { id: 'batiHatti', name: 'Kedili Yokuş', desc: 'Dar sokak, kıvrık merdiven', points: gates(ground, B, 2), times: times(B, 6.6) },
     ],
     scoreZones: [
       { id: 'cinaralti', name: 'Çınaraltı Meydanı', x: 14, y: at(14, 23, 30), z: 23, r: 16, target: { bronze: 800, silver: 2000, gold: 4500 } }, { id: 'saatli', name: 'Saatli Meydan', x: 20, y: at(20, 91, 17), z: 91, r: 16, target: { bronze: 1000, silver: 2500, gold: 5500 } },
-      { id: 'kordon', name: 'Kordon', x: 0, y: at(0, 169, 4), z: 169, r: 18, target: { bronze: 700, silver: 1800, gold: 4000 } }, { id: 'bacanak', name: 'Hasan\'ın Damları', x: -108, y: at(-108, -62, 46), z: -66, r: 18, target: { bronze: 1500, silver: 3500, gold: 7500 } },
+      { id: 'kordon', name: 'Kordon', x: 0, y: at(0, 169, 4), z: 169, r: 18, target: { bronze: 700, silver: 1800, gold: 4000 } }, { id: 'bacanak', name: 'Hasan’ın Damları', x: -108, y: at(-108, -62, 46), z: -66, r: 18, target: { bronze: 1500, silver: 3500, gold: 7500 } },
     ],
     deliveries: DELIVERIES.map(([name, x, z], i) => ({ id: 'teslim' + (i + 1), name, x, y: at(x, z), z })),
     simit: SIMIT.map(([x, z, top, up]) => ({ x, y: at(x, z, top) + up, z })),
