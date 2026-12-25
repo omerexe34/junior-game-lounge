@@ -14,6 +14,7 @@ import { TOUCH, createGpuProbe, createPacer, judge, pickQuality } from './core/q
 import { byId, deriveStats, withBike, PRO_LOADOUT } from './data/catalog.js';
 import { createWorld } from './world/index.js';
 import { prepareTextures } from './world/materials.js';
+import { openBaked } from './world/pismis.js';
 import { createLife } from './world/life.js';
 import { mapImage } from './world/map-image.js';
 import { renderMap } from './world/minimap.js';
@@ -51,7 +52,7 @@ async function boot() {
   const keepLevel = (level, key) => { store.setting('autoLevel', level); store.setting('autoKey', key); }; // ölçülen kademe bir dahaki açılışta hazır olsun
   let ride = () => null, paint = () => null, lost = false; // sürüş kurulana dek saklanacak yer, çizilecek resim yoktur
   const comeback = createReturn({ canvas, state: () => ride(), picture: () => paint(), onLost: () => { lost = true; store.save(); } });
-  const quality = pickQuality(query.get('q') || set0.quality, { memo: { level: set0.autoLevel, key: set0.autoKey }, save: keepLevel }), textures = prepareTextures(quality); // dokular ayrı çekirdekte üretilir, dünya kurulurken hazır olur
+  const quality = pickQuality(query.get('q') || set0.quality, { memo: { level: set0.autoLevel, key: set0.autoKey }, save: keepLevel }), textures = prepareTextures(quality), baked = openBaked(quality.level); // dokular ayrı çekirdekte üretilir, dünya kurulurken hazır olur; hazır dünya paketi sayfanın yanındaysa o sırada iner
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.level !== 'low', powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = quality.shadows; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = true;
   renderer.debug.checkShaderErrors = !TOUCH || query.has('q'); // telefonda her programın denetimi ekran kartını beklemek demek
@@ -64,7 +65,7 @@ async function boot() {
   const audio = createAudio(bus, { helmet: byId[store.data.loadout.helmet]?.style !== 'none', touch: TOUCH, level: quality.level, bike: () => byId[wear().bike] }); // sesler dünya kurulurken ayrı bir işçide üretilir
   let ui = null; const bar = createLoadBar({ bar: $('#load-bar'), text: $('#load-text') }), early = (p, t) => { performance.mark('jf:yukle ' + p); bar(p, t); };
   const step = async (p, t) => { early(p, t); await new Promise(r => setTimeout(r)); };
-  const world = await createWorld({ scene, renderer, ground, quality, textures, progress: early });
+  const world = await createWorld({ scene, renderer, ground, quality, textures, baked, progress: early });
   const life = createLife({ scene, world, ground, quality, mats: world.mats, bus });
   const missions = createMissions({ scene, world, ground, store, bus, quality }); if (missions.markers) missions.markers.eye = camera; // bakış dışındaki işaretler çizilmez
   world.env.setHour?.(store.data.settings.hour ?? 17.2);

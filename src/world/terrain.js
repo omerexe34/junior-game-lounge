@@ -6,7 +6,6 @@ import { GROUND_LAYERS, SHARED, dataTexture, worldMaterial } from './materials.j
 import { outsidePaint } from './ground-bake.js';
 import { phoneTerrain, terrainMesh } from './lite-terrain.js';
 import { keep } from './pismis.js';
-import { tile } from './lod-tiles.js';
 import { rtin } from './rtin.js';
 /**
  * plans: town.plan() ve mountain.plan() çıktıları. Yükseklik haritasını kurar, ground'a verir, ağı çizer.

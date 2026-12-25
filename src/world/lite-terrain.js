@@ -16,10 +16,10 @@ import { buildTerrainSet } from './terrain-set.js';
 export function phoneTerrain({ hm, ground, kinds, map, root, scene, level, hot = null }) {
   const { x0, z0, cell, nx, nz, data } = hm, avg = ground.layers.map(l => l.avg), macro = ground.macro;
   const { material, map: paint, fill } = groundMaterial({ ground, shared: SHARED, box: [BOUNDS.x0, BOUNDS.z0, 1 / (BOUNDS.x1 - BOUNDS.x0), 1 / (BOUNDS.z1 - BOUNDS.z0)] });
-  let green = null; const show = r => { fill(r); green = r.green; for (const m of r.meshes) root.add(terrainMesh(m, material, scene)); };
+  let green = null, stain = hot?.temas; const show = r => { fill(r); green = r.green; for (const m of r.meshes) root.add(terrainMesh(m, material, scene)); };
   const ready = hot ? show(hot.arazi) : ask('dokumaci', 'arazi', { hm: { x0, z0, cell, nx, nz, data }, map: map(), kinds, avg, macro, level }, buildTerrainSet).then(show);
   async function contact(solids, floor) {
-    const { W, H, dark, bare } = hot ? hot.temas : await ask('boyaci', 'temas', { hm: { nx, nz, data }, solids: packSolids(solids, floor), W: (nx - 1) * 2, H: (nz - 1) * 2 }, bakeContact); await ready; const base = paint.image.data, field = { W, H, base, green };
+    const { W, H, dark, bare } = stain || await ask('boyaci', 'temas', { hm: { nx, nz, data }, solids: packSolids(solids, floor), W: (nx - 1) * 2, H: (nz - 1) * 2 }, bakeContact); stain = null; await ready; const base = paint.image.data, field = { W, H, base, green };
     stainGround(base, dark); paint.needsUpdate = true; for (let i = 0; i < bare.length; i++) green[i] = bare[i] === 2 ? 1 : bare[i] || green[i] < 2 ? 0 : green[i]; // 1: üstü çimli duvar (lite-grass.js)
     if (level === 'low') return field;
     const t = new THREE.DataTexture(dark, W, H, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; SHARED.uContact.value.dispose(); SHARED.uContact.value = t; return field;

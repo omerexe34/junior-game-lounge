@@ -18,6 +18,5 @@ export function openWorker(code, { start = 4000, max = 25000 } = {}) {
 }
 /** İşçi tarafı. works: { ad: [iş(girdi) → sonuç, sonuç → kopyalanmadan aktarılacak tamponlar] }. */
 export function serve(works) {
-  let turn = Promise.resolve(); // yanıtlar iş sırasıyla döner: söz veren iş bitmeden sonraki başlamaz
-  self.onmessage = ({ data: { name, job } }) => { turn = turn.then(async () => { const [work, buffers] = works[name], r = await work(job); self.postMessage(r, buffers(r)); }).catch(e => setTimeout(() => { throw e; })); }; self.postMessage('hazir');
+  self.onmessage = ({ data: { name, job } }) => { const [work, buffers] = works[name], r = work(job); self.postMessage(r, buffers(r)); }; self.postMessage('hazir');
 }

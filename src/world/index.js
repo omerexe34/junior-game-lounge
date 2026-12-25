@@ -11,20 +11,27 @@ import { LOD } from './lod-tiles.js';
 import * as town from './town.js';
 import * as mountain from './mountain.js';
 import { YOL } from './town-masonry.js';
+import { baking, keep } from './pismis.js';
+import { mountainField, seedField } from './mountain-field.js';
+import { seedSurface, townSurface } from './town-terrain.js';
 
 const LISTS = ['transfers', 'races', 'scoreZones', 'deliveries', 'simit', 'zones', 'walkPaths', 'carPaths', 'boats', 'shuttleStops', 'yards'];
-/** Bütün dünyayı kurar. progress(0..1, yazı) yükleme çubuğu içindir. textures: prepareTextures sözü; dünya dokuları beklemeden kurulur (verilmezse dokular burada üretilir). */
-export async function createWorld({ scene, renderer, ground, quality, textures = null, progress = () => {} }) {
+/**
+ * Bütün dünyayı kurar. progress(0..1, yazı) yükleme çubuğu içindir. textures: prepareTextures sözü; dünya dokuları beklemeden kurulur (verilmezse dokular burada üretilir).
+ * baked: pişmiş dünya sözü (pismis.js openBaked). Gelirse kasaba ve dağ hesaplanmaz: geometri, çarpışma ve oyun verisi paketten alınır, burada yalnız çizim nesneleri kurulur.
+ */
+export async function createWorld({ scene, renderer, ground, quality, textures = null, baked = null, progress = () => {} }) {
   /** Aşama başı. Telefonda o ana dek kurulan malzemeler hemen derlenmeye gönderilir: ekran kartı sürücüsü onları dünya kurulurken arka planda hazırlar. */
   const eye = new PerspectiveCamera(), tick = async (p, t) => { if (phonePath() && p > 0.2) renderer.compile(scene, eye); progress(p, t); await new Promise(r => setTimeout(r)); };
-  await tick(0.05, 'Taşlar yontuluyor'); const plans = [mountain.plan(), town.plan()], mats = createMaterials(quality, renderer, textures);
-  await tick(0.2, 'Arazi şekilleniyor'); const env = createEnvironment({ scene, renderer, quality }); const land = buildTerrain({ scene, ground, mats, plans, quality });
+  await tick(0.05, 'Taşlar yontuluyor'); const mats = createMaterials(quality, renderer, textures), env = createEnvironment({ scene, renderer, quality }), hot = await baked; // paket inerken malzemeler ve gök hazırlanır
+  if (hot) { seedField(hot.izgara.dag); seedSurface(hot.izgara.kasaba); } else if (baking) ground.log = []; const plans = [mountain.plan(), town.plan()];
+  await tick(0.2, 'Arazi şekilleniyor'); const land = buildTerrain({ scene, ground, mats, plans, quality, hot }); if (hot) ground.load(hot.yer);
   const batch = new Batch({ low: 80, mid: 80 }[quality.level]), kit = createKit({ scene, batch, ground, quality: phonePath() ? { ...quality, shadows: true } : quality, mats }), /* telefonda eşya gölgesi güneş haritasına girer */ ctx = { scene, batch, ground, quality, mats, kit, plans };
-  await tick(0.35, 'Merdivenler diziliyor'); const a = town.build(ctx);
-  await tick(0.6, 'Parkur kazılıyor'); const b = mountain.build(ctx);
-  await tick(0.8, 'Boya kuruyor'); const grass = land.contact ? createGrass({ scene, ground, level: quality.level, macro: mats.ground.macro }) : null, contact = land.contact?.(ground.solids, YOL).then(grass.open), still = batch.flush(scene, mats, quality), things = kit.flush(); env.setLamps?.(kit.lamps); const roots = [...scene.children]; // canlılar ve görev nesneleri durağan gölgeye girmez
+  await tick(0.35, 'Merdivenler diziliyor'); const a = town.build(ctx, hot);
+  await tick(0.6, 'Parkur kazılıyor'); const b = mountain.build(ctx, hot); if (baking) { keep('yer', { data: ground.hm.data, ...ground.dump() }); keep('izgara', { dag: mountainField().M, kasaba: townSurface() }); }
+  await tick(0.8, 'Boya kuruyor'); const grass = land.contact ? createGrass({ scene, ground, level: quality.level, macro: mats.ground.macro }) : null, contact = land.contact?.(ground.solids, YOL).then(grass.open), still = batch.flush(scene, mats, quality, 'statik', hot), things = kit.flush(hot); env.setLamps?.(kit.lamps); const roots = [...scene.children]; // canlılar ve görev nesneleri durağan gölgeye girmez
   /** ready: işçilerde örülen ağlar ve dokular yerinde. İlk çizimden önce beklenir. */
-  const world = { ready: Promise.all([land.ready, contact, b.ready, still.ready, things, mats.ready]).then(() => { closeCrew(); env.setWorld({ ground, roots }); onceAll(roots); for (const t of [mats.ground.detail, mats.leafcard.map, ...(b.nature.materials || []).map(m => m.map)]) if (t) onceTexture(t); /* bunları bir daha kimse okumaz; lamba, gürültü ve zemin haritaları işlemciden de okunur, kalır */ }), env, mats, spawn: a.spawn, places: { ...b.places, ...a.places } };
+  const world = { ready: Promise.all([land.ready, contact, b.ready, still.ready, things, mats.ready]).then(() => { closeCrew(); for (const k in hot) delete hot[k]; env.setWorld({ ground, roots }); onceAll(roots); for (const t of [mats.ground.detail, mats.leafcard.map, ...(b.nature.materials || []).map(m => m.map)]) if (t) onceTexture(t); /* bunları bir daha kimse okumaz; lamba, gürültü ve zemin haritaları işlemciden de okunur, kalır */ }), env, mats, spawn: a.spawn, places: { ...b.places, ...a.places } };
   for (const k of LISTS) world[k] = [...(a[k] || []), ...(b[k] || [])];
   const shade = { pos: { x: 0, y: 0, z: 0 } }, kitView = {}; // kit gölge listesini oyuncunun değil, çizilecek güneş haritasının çevresinden toplar
   world.update = (dt, view) => {
