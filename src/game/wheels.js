@@ -1,4 +1,4 @@
-import { clamp, damp, lerp, sat } from '../core/math.js';
+import { clamp, damp, lerp, sat, wrap } from '../core/math.js';
 import { accent, beatEvery, beatFirst, stepRate } from './stair-beat.js';
 
 /**
@@ -14,7 +14,7 @@ const ROUGH = { cobble: 0.0055, stone: 0.0035, tile: 0.003, wood: 0.003, dirt: 0
 /** Boşluğa düşen tekeri aşağı iten ivme (m/s²): yaylı teker çevik, kadroya bağlı arka teker ağırdır; hızlı inişte basamağın dibine yetişemez, burunların üstünden sekerek geçer. */
 const FALL = [170, 150, 110];
 const SINK = 17, SLACK = 0.36; // çöküşün yayı: açısal hız (1/sn) ve sönüm; bir kez geri teper
-const RING = 42, CLANG = 0.3; // basamak vuruşunun kadrodaki çınlaması
+const CLANG = 0.2; // basamak vuruşunun kadrodaki çınlaması (sönüm); sıklığı vuruşlarınkini izler: kadro tam bir sonraki vuruşta dibe iner
 
 /** Taşlı yolun dalgası: uyumsuz üç dalga, düzenli sallanmaz. -0,5..1 */
 const stony = q => 0.25 + (Math.sin(q) + Math.sin(q * 0.62 + 1.7) + 0.7 * Math.sin(q * 1.73 + 0.6)) * 0.28;
@@ -22,14 +22,14 @@ const stony = q => 0.25 + (Math.sin(q) + Math.sin(q * 0.62 + 1.7) + 0.7 * Math.s
 function ring(s, w, z, dt) { const n = Math.max(1, Math.ceil(dt * w * 3)), h = dt / n; for (let i = 0; i < n; i++) { s[1] -= (s[0] * w * w + 2 * z * w * s[1]) * h; s[0] += s[1] * h; } return s[0]; }
 
 export function createWheels({ ground, player: P }) {
-  const out = { compF: 0, compR: 0, heave: 0, shake: 0, fastH: 0, fastS: 0, roll: 0, bar: 0, hit: 0, accel: 0 }, hit = {};
+  const out = { compF: 0, compR: 0, heave: 0, shake: 0, fastH: 0, fastS: 0, roll: 0, bar: 0, hit: 0, accel: 0, pitch: 0 }, hit = {};
   const sinkF = [0.001, 0.001], sinkR = [0.001, 0.001], ringF = [0.001, 0.001], ringR = [0.001, 0.001], rollS = [0.001, 0.001], barS = [0.001, 0.001];
-  let eF = 0.026, eR = 0.026, slow = 0.026, squash = 0.001, slams = 0, vWas = 0.5, acc = 0.001, rough = 0.001, jig = 0.5, frameT = 1 / 60, every = 1, next = 0.5, rearAt = 1e9, rearK = 0.5, was = 0.5, live = false;
+  let eF = 0.026, eR = 0.026, slow = 0.026, squash = 0.001, slams = 0, vWas = 0.5, acc = 0.001, rough = 0.001, jig = 0.5, note = 42.5, calm = 0.001, posS = 0.5, velS = 0.5, frameT = 1 / 60, every = 1, next = 0.5, rearAt = 1e9, rearK = 0.5, was = 0.5, live = false;
 
-  let tilt = 0.5; // under()'ın baktığı yerde, gidilen yönde zeminin eğimi (rad)
+  let tilt = 0.5; // under()'ın baktığı yerde, gidilen yönde zeminin eğimi (rad); 9: kenar, eğim yok
   /** (x, z)'de tekerin değdiği yükseklik. fall: tekeri aşağı iten ivme, v: basamaklar boyunca hız. */
   function under(x, z, y, sy, cy, fall, v) {
-    const h = ground.height(x, z, y, hit), q = hit.solid; if (!q || q.kind !== 2) { tilt = Math.atan(clamp((ground.height(x + sy * 0.2, z + cy * 0.2, h + 0.3) - h) / 0.2, -0.7, 0.7)); return h + (ground.cover ? ground.cover(x, z, h) : 0); }
+    const h = ground.height(x, z, y, hit), q = hit.solid; if (!q || q.kind !== 2) { const s = (ground.height(x + sy * 0.2, z + cy * 0.2, h + 0.3) - h) / 0.2; tilt = Math.abs(s) < 0.65 ? Math.atan(s) : 9; return h + (ground.cover ? ground.cover(x, z, h) : 0); }
     const u = clamp((x - q.x) * q.s + (z - q.z) * q.c + q.hd, 0, 2 * q.hd) / q.run, k = Math.floor(u), p = u - k; if (k >= q.steps - 1) { tilt = 0; return h; } tilt = Math.atan(q.rise / q.run * (sy * q.s + cy * q.c));
     const e = Math.min(p, 1 - p) * q.L, half = q.L / 2, t = half / Math.max(v, 1), deep = R - Math.sqrt(R * R - half * half); return h + (R - Math.sqrt(R * R - e * e)) * (1 - Math.min(1, 0.5 * fall * t * t / deep));
   }
@@ -39,7 +39,7 @@ export function createWheels({ ground, player: P }) {
   /** Tekerin araç çizgisinden kalkıklığı (m, çizgiye dik). (x, y, z): çizgide tekerin altındaki nokta, sy, cy yönü, sp, cp eğimi. was: önceki kalkıklık. */
   function contact(E, x, y, z, sy, cy, sp, cp, fall, v, was, live) {
     // Teker merkezi yüzeyden bir yarıçap uzaktadır: gövde yüzeye göre eğikse (merdivenin dibi, dudağı) dingil o kadar daha kalkık durur
-    const h = under(x, z, y + 0.45, sy, cy, fall, v), c = Math.max(0.5, Math.cos(Math.asin(sp) - tilt)); let e = (R + (h - y) * Math.cos(tilt)) / c - R;
+    const h = under(x, z, y + 0.45, sy, cy, fall, v); let e = tilt > 8 ? (h - y) * cp : (R + (h - y) * Math.cos(tilt)) / Math.max(0.5, Math.cos(Math.asin(sp) - tilt)) - R;
     if (live && E.py - h > 0.05 && e < was - 0.05) { // kenar iki karenin arasında bir yerde: ikiye bölerek bulunur
       let a = 0, b = 1; const top = E.py - 0.05; for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (ground.height(E.px + (x - E.px) * m, E.pz + (z - E.pz) * m, y + 0.45) > top) a = m; else b = m; }
       E.on = true; E.x = E.px + (x - E.px) * a; E.z = E.pz + (z - E.pz) * a; E.y = ground.height(E.x, E.z, y + 0.45);
@@ -54,10 +54,10 @@ export function createWheels({ ground, player: P }) {
     const rate = stepRate(S, Math.abs(P.speed)); every = beatEvery(S, rate, every); const show = every * Math.max(1, Math.ceil(rate / every * 4 * frameT - 0.05)); // kare hızı yetmezse vuruşlar seyrelir, ama hep duyulan bir vuruşa denk gelir
     if (!live || S.step < was) { live = true; next = beatFirst(S, every); rearAt = 1e9; } was = S.step;
     if (S.step >= next) {
-      const k = accent(next) * sat(hs / 5) * S.k; ringF[1] += (0.5 + 0.25 * (1 - soft)) * k; rearAt = next + 0.4 * every; rearK = accent(next + 7.3) * sat(hs / 5) * S.k; out.hit = k;
-      const side = accent(next + 3.1, -1, 1); barS[1] += side * k * (1.5 + 0.12 * hs); rollS[1] -= side * k * (0.2 + 0.018 * hs); while (next <= S.step) next += show;
+      const k = accent(next) * sat(hs / 5) * S.k; note += (clamp(4.6 * rate / every, 22, 48) - note) * 0.5; ringF[1] += (0.036 + 0.008 * (1 - soft)) * note * k; rearAt = next + 0.4 * every; rearK = accent(next + 7.3) * sat(hs / 5) * S.k; out.hit = k;
+      const side = accent(next + 3.1, -1, 1); barS[1] += side * k * (1.8 + 0.14 * hs); rollS[1] -= side * k * (0.42 + 0.03 * hs); while (next <= S.step) next += show;
     }
-    if (S.step >= rearAt) { rearAt = 1e9; ringR[1] += (0.45 + 0.9 * (1 - soft)) * rearK; rollS[1] += accent(next + 5.7, -1, 1) * rearK * 0.16; }
+    if (S.step >= rearAt) { rearAt = 1e9; ringR[1] += (0.034 + 0.03 * (1 - soft)) * note * rearK; rollS[1] += accent(next + 5.7, -1, 1) * rearK * 0.4; }
   }
 
   /** Yere çarpış: çöküş düşüşün enerjisiyle büyür (3 m, 0,8 m'nin dört katıdır); uzun yol aynı düşüşü daha küçük payla karşılar. */
@@ -71,7 +71,9 @@ export function createWheels({ ground, player: P }) {
     const wb = geo.wheelbase, zF = axF && axF.z > 0.3 ? axF.z : wb / 2, zR = axR && axR.z < -0.3 ? axR.z : -wb / 2, trF = Math.max(0.05, geo.travelF) * BUMPER, hard = !(geo.travelR > 0), trR = hard ? 0.07 : geo.travelR, sy = Math.sin(P.yaw + (P.turn || 0)), cy = Math.cos(P.yaw + (P.turn || 0)), sp = Math.sin(P.pitch), cp = Math.cos(P.pitch), on = P.grounded && !P.airborne;
     frameT += (dt - frameT) * Math.min(1, dt * 2); const soft = sat(geo.travelF / 0.2);
     if (dt > 0) { const a = clamp((P.speed - vWas) / dt, -14, 9); acc = damp(acc, on ? a : 0, a < acc ? 16 : 9, dt); } vWas = P.speed; out.accel = acc;
-    beats(dt, hs, soft); slam(trF, trR); ring(sinkF, SINK, SLACK, dt); ring(sinkR, SINK, SLACK, dt); ring(ringF, RING, CLANG, dt); ring(ringR, RING, CLANG, dt); out.roll = ring(rollS, 13, 0.4, dt); out.bar = ring(barS, 30, 0.32, dt); squash = damp(squash, 0, 13, dt);
+    // Fiziğin kendi titremesi (basamak başına iki kare) de gövdeye geçmez: eğimin ve yüksekliğin sakin hâli ayrı izlenir, aradaki fark kollara ve bacaklara kalır
+    calm += wrap(P.pitch - calm) * (1 - Math.exp(-13 * dt)); const jogS = clamp(wrap(P.pitch - calm), -0.03, 0.03); calm = P.pitch - jogS; velS = damp(velS, P.vel.y, 14, dt); posS += velS * dt; posS += (P.pos.y - posS) * (1 - Math.exp(-10 * dt)); const jogH = clamp(P.pos.y - posS, -0.02, 0.02); posS = P.pos.y - jogH;
+    slam(trF, trR); ring(sinkF, SINK, SLACK, dt); ring(sinkR, SINK, SLACK, dt); ring(ringF, note, CLANG, dt); ring(ringR, note, CLANG, dt); out.roll = ring(rollS, 13, 0.4, dt); out.bar = ring(barS, 30, 0.32, dt); squash = damp(squash, 0, 13, dt); beats(dt, hs, soft); // vuruş çınlamadan sonra: kadro ses duyulan karede dipte, sonrakinde yukarıdadır
     rough = damp(rough, on ? (ROUGH[P.mat] || 0) * sat(hs / 6) * (1 - (P.stair?.k || 0)) : 0, 6, dt); jig = (jig + Math.min(7.5, 1 + hs * 0.7, 0.2 / frameT) * 6.2832 * dt) % 62832;
     // Tekerler: yüzey araç çizgisinin ne kadar üstünde. Boşluğa birden inmez, kaldırıma yuvarlanarak çıkar
     const yF = P.pos.y + lift + zF * sp, yR = P.pos.y + lift + zR * sp, down = 3.4 * dt, up = (2 + 2.2 * hs) * dt;
@@ -82,9 +84,9 @@ export function createWheels({ ground, player: P }) {
     let uF = sF + ringF[0] * lerp(1, 0.75, soft), uR = sR + ringR[0] * lerp(1, 0.7, soft); const wF = eF - squash, wR = eR - squash;
     // Teker kadronun en açık yerinden aşağı sarkamaz: havada orada durur, yerdeyken kadro bir santimden çok kopmaz
     let cF = (wF - uF) / trF, cR = 0; if (cF > 1) { uF = wF - trF; cF = 1; } else if (cF < 0) { if (on) uF = Math.max(-0.05, Math.min(uF, wF + 0.012)); cF = 0; eF = Math.max(eF, uF); }
-    let sRear = sR; if (hard) { eR = Math.max(eR, on ? -0.05 : 0); slow = on ? damp(slow, eR, 9, dt) : eR; sRear = slow; uR = eR - squash + (on ? clamp(ringR[0], 0, 0.03) : 0); }
+    let sRear = sR; if (hard) { eR = Math.max(eR, on ? -0.05 : 0); slow = on ? damp(slow, eR, 9, dt) : eR; sRear = slow; uR = eR - squash + (on ? clamp(ringR[0], 0, 0.04) : 0); }
     else { cR = (wR - uR) / trR; if (cR > 1) { uR = wR - trR; cR = 1; } else if (cR < 0) { if (on) uR = Math.max(-0.05, Math.min(uR, wR + 0.012)); cR = 0; eR = Math.max(eR, uR); } }
-    out.compF = cF; out.compR = cR; out.shake = (uF - uR) / wb; out.heave = (uF + uR) / 2; out.fastS = out.shake - (sF - sRear) / wb; out.fastH = out.heave - (sF + sRear) / 2; return out;
+    out.compF = cF; out.compR = cR; out.shake = (uF - uR) / wb; out.heave = (uF + uR) / 2; out.fastS = out.shake - (sF - sRear) / wb + jogS; out.fastH = out.heave - (sF + sRear) / 2 + jogH; out.pitch = calm; return out;
   }
   /** Işınlanınca yaylar durur. */
   const reset = () => { for (const s of [sinkF, sinkR, ringF, ringR, rollS, barS]) s[0] = s[1] = 0.0001; eF = eR = slow = 0.026; slams = P.slam ? P.slam.n : 0; vWas = P.speed; acc = 0.0001; live = false; };

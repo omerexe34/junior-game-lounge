@@ -18,12 +18,16 @@ const LEAN = [0.84, 0.8, 0.63, 0.18]; // tabletop: kalçanın yeri, leğen, gö�
  * Sürüş duruşları: [kalçanın göbekten yüksekliği, kalçanın ilerisi (m), göğsün öne eğimi (rad)]. Bisikletin değil dünyanın yatayına göredir:
  * burun merdivende aşağı dönünce kalça onunla öne gitmez, göbeğin arkasında kalır. Dik inişte kalçayı arka lastik ve kolun boyu durdurur.
  */
-const FLAT = [0.735, -0.27, 1.1], STEEP = [0.775, -0.16, 1.46], CLIMB = [0.74, 0.02, 1], LOW = [0.47, -0.32, 1.3], WHEELIE = [0.62, -0.5, 0.3];
+const FLAT = [0.705, -0.26, 1.08], STEEP = [0.745, -0.145, 1.3], CLIMB = [0.74, 0.02, 1], LOW = [0.47, -0.32, 1.3], WHEELIE = [0.62, -0.5, 0.3];
 /** Taklada (bisiklet çatkısında): geriye, öne. */
 const TUCK = [[0.42, -0.2, 1.02], [0.42, -0.2, 1.22]];
 const OPEN = { nohander: 1, superman: 0.9, nofoot: 1, onehand: 1, tabletop: 0.4 }; // açılırken taşabilen hareketler
 const TORSO = 0.463; // kalça kemiğinden omuza (m)
-const CALM = 0.9; // sarsıntının bacak ve kollarda yutulan payı: gövde ve baş sakin kalır
+const CALM = 0.94; // sarsıntının bacak ve kollarda yutulan payı: gövde ve baş sakin kalır
+/** Yere çarpışta kalçanın çöktüğü yol (m): düşüşün enerjisiyle büyür. 0,4 m'den 9 cm, 0,8 m'den 15 cm, 3 m'den 38 cm. */
+const plunge = v => 0.38 * Math.pow(Math.min(v, 9.5) / 8.5, 1.45);
+/** Düzensiz küçük salınım (-1..1): denge arayan beden hiçbir an bir öncekinin aynısı değildir. */
+const waver = (t, a) => (Math.sin(t * 2.3 + a) + Math.sin(t * 3.7 + a * 2.1 + 1.3) + 0.7 * Math.sin(t * 5.9 + a * 0.7 + 0.4)) * 0.37;
 const BODY = [K.hy, K.hz, K.cp, K.pp, K.np];
 const V = () => new Vector3();
 
@@ -53,7 +57,8 @@ export class Pose {
   constructor(rig) {
     this.rig = rig; this.c = new Float32Array(NAMES.length); this.t = new Float32Array(NAMES.length); this.fresh = true; this.mode = '';
     this.time = 0; this.phase = 0; this.imp = 0; this.impV = 0; this.sit = 0; this.idle = 0; this.air = 0; this.ped = 0; this.blinkT = 2; this.blink = 0; this.walkAir = 0; this.runK = 0; this.look = 0; this.since = 0; this.load = 0; this.pop = 0; this.flip = 0; this.lip = 0; this.hot = 0; this.fold = 0; this.chest = 1; this.act = null; this.actT = 0; this.top = 0;
-    this.G = [0, 0, 0]; this.S = [0, 0, 0]; this.M = { y: 0, z: 0, dy: 0, dz: 0, vy: 0, vz: 0 }; // istenen duruş, izlenen duruş, kütlenin gecikmesi
+    this.G = [0, 0, 0]; this.S = [0, 0, 0]; this.M = { y: 0, z: 0, dy: 0, dz: 0, vy: 0, vz: 0, k: 156, quiet: 0 }; // istenen duruş, izlenen duruş, kütlenin gecikmesi (k: bacakların sertliği, quiet: çarpıştan sonra hızdaki sıçramanın sayılmadığı süre)
+    this.slams = 0; this.gaze = -0.13; this.live = 0;
     this.bb = V().set(0, 0.34, -0.16); this.gr = V().set(0, 1.02, 0.36); this.seat = V().set(0, 0.7, -0.38);
     this.a = V(); this.b = V(); this.d = V(); this.e = new Euler(0, 0, 0, 'YXZ'); this.qp = new Quaternion(); this.qc = new Quaternion(); this.qh = new Quaternion(); this.q1 = new Quaternion(); this.q2 = new Quaternion();
     this.W = [V(), V()]; this.A = [V(), V()]; this.qf = [new Quaternion(), new Quaternion()]; this.qg = [new Quaternion(), new Quaternion()]; this.gw = [V(), V()]; this.pa = [V(), V()]; this.pq = [new Quaternion(), new Quaternion()]; this.p0 = [V(), V()]; this.carry = 0; this.pel = V(); this.pole = V(); this.lift = V(); this.qb = new Quaternion(); this.F = { sy: 0.6, sz: -0.15, ay: 0.05, az: -0.43, R: 0.352 }; this.curl = [0, 0, 0, 0]; this.curlR = [0, 0, 0, 0]; this.tab = 0; decimals(this); decimals(this.M); decimals(this.F);
@@ -86,7 +91,7 @@ export class Pose {
   /** Selenin ve arka lastiğin kadro çatkısındaki yeri (göbeğe göre). Lastik çabuk kalkar, yavaş iner: taşlı yolda kalça titremez. */
   frame(bike, dt) {
     const P = bike.points, F = this.F, a = this.a, q = this.qb.copy(P.quat).invert(); a.copy(P.seat).sub(P.bb).applyQuaternion(q); F.sy = a.y; F.sz = a.z;
-    a.copy(P.axleR).sub(P.bb).applyQuaternion(q); F.ay += (a.y - F.ay) * (this.fresh ? 1 : 1 - Math.exp(-(a.y > F.ay ? 70 : 3) * dt)); F.az = a.z; F.R = bike.spec?.Rr ?? 0.352;
+    a.copy(P.axleR).sub(P.bb).applyQuaternion(q); F.ay += (a.y - F.ay) * (this.fresh || a.y > F.ay + 0.03 ? 1 : 1 - Math.exp(-(a.y > F.ay ? 70 : 3) * dt)); F.az = a.z; F.R = bike.spec?.Rr ?? 0.352;
   }
   /** Leğen bu z'de en çok nereye iner: selenin üstü (kumaş payı 2,5 cm). th gövdenin öne eğimi, r kasığın leğenden sarkması. */
   onSeat(z, th, r) { const F = this.F, d = clamp(0, F.sz - 0.115 - z, F.sz + 0.135 - z), t = Math.min(th + 0.19, 1.5); return F.sy - 0.025 + (d < 0 ? Math.sqrt(Math.max(0, r * r - d * d)) : Math.min(r, (0.155 - d * Math.cos(t)) / Math.sin(t))); }
@@ -104,13 +109,15 @@ export class Pose {
   /**
    * Gövde ağır bir kütledir: bisikletin hızındaki her değişim ona geç geçer, bacak ve kollar yay gibi toplar. İnişte ve rampa dibinde kalça çöker,
    * boşlukta bacaklar açılır, frende gövde öne kayar. Zıplarken tersine: önce gövde fırlar, bisiklet arkasından gelir.
+   * Uçuştan iniş ayrıdır (slamV: yüzeye dik hız): çöküş düşüşün enerjisi kadardır, büyük düşüşte bacaklar daha yumuşak ve uzun toplar.
    */
   mass(p, dt) {
-    const M = this.M, v = p.vel; if (!v) return; const vy = v.y, vz = v.x * Math.sin(p.yaw) + v.z * Math.cos(p.yaw), jy = vy - M.vy, jz = vz - M.vz, hop = jy > 1 && M.vy > -1; M.vy = vy; M.vz = vz;
+    const M = this.M, v = p.vel, hit = p.slams !== undefined && p.slams !== this.slams ? p.slamV : 0; this.slams = p.slams || 0; if (!v) return; const vy = v.y, vz = v.x * Math.sin(p.yaw) + v.z * Math.cos(p.yaw), jy = vy - M.vy, jz = vz - M.vz, hop = (p.lift ?? 9) < 0.16 || jy > 1 && M.vy > -1; M.vy = vy; M.vz = vz;
     if (this.fresh || Math.abs(jy) > 18 || Math.abs(jz) > 7) { M.y = M.z = M.dy = M.dz = 0; return; } // ışınlanma
-    M.dy += hop ? jy * 0.3 : -jy * 0.8; M.dz -= jz * 0.45; const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
-    for (let i = 0; i < n; i++) { M.dy -= (M.y * 156 + M.dy * 14.4) * h; M.y += M.dy * h; M.dz -= (M.z * 121 + M.dz * 16.5) * h; M.z += M.dz * h; }
-    if (M.y > 0.15) { M.y = 0.15; M.dy = Math.min(0, M.dy); } else if (M.y < -0.34) { M.y = -0.34; M.dy = Math.max(0, M.dy); } M.z = clamp(M.z, -0.14, 0.12);
+    M.k += (156 - M.k) * Math.min(1, 2.5 * dt); if (hit > 1.2) { M.k = lerp(156, 88, sat((hit - 3.5) / 5)); M.dy = Math.min(0, M.dy) - plunge(hit) * Math.sqrt(M.k) / 0.509; M.quiet = 0.12; } else if (M.quiet > 0) M.quiet -= dt; else M.dy += hop ? jy * 0.3 : -jy * 0.8;
+    M.dz -= jz * 0.45; const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n, c = 1.152 * Math.sqrt(M.k);
+    for (let i = 0; i < n; i++) { M.dy -= (M.y * M.k + M.dy * c) * h; M.y += M.dy * h; M.dz -= (M.z * 121 + M.dz * 16.5) * h; M.z += M.dz * h; }
+    if (M.y > 0.15) { M.y = 0.15; M.dy = Math.min(0, M.dy); } else if (M.y < -0.42) { M.y = -0.42; M.dy = Math.max(0, M.dy); } M.z = clamp(M.z, -0.14, 0.12);
   }
   /** İstenen duruşu r satırına k payında yaklaştırır. */
   near(r, k) { const G = this.G; for (let i = 0; i < 3; i++) G[i] += (r[i] - G[i]) * k; }
@@ -127,36 +134,40 @@ export class Pose {
     to('idle', p.idle && grounded && !tr ? 1 : 0); to('air', grounded ? 0 : 1, 1 - Math.exp(-11 * dt)); to('ped', p.pedaling && grounded ? 1 : 0); to('look', clamp(p.look || 0, -1.25, 1.25), 1 - Math.exp(-8 * dt)); to('hot', tr ? 0 : 1, tr ? 1 : 1 - Math.exp(-7 * dt)); const edge = p.lip ?? 9; to('lip', smooth(0.5, 0.34, edge) * smooth(0.08, 0.18, edge), 1 - Math.exp(-18 * dt));
     let crouch = grounded ? Math.max(sat(p.crouch || 0), 0.8 * this.lip) : 0; to('sit', grounded && !tr && crouch < 0.25 && !p.sprint && sp < 4.2 && (p.pedaling || sp < 2.2) ? 1 : 0, 1 - Math.exp(-4.5 * dt));
     // zıplama ve kenar: çömelmede biriken yük, kalkışta patlayan uzanma (kollar düz, kalça geride), ardından bisikleti gövdeye toplama
-    this.load = Math.max(crouch, this.load - dt * 1.6); to('pop', this.load * (at > 0 ? smooth(0, 0.03, at) * smooth(0.4, 0.17, at) : smooth(0.12, 0.03, edge)), 1 - Math.exp(-34 * dt)); crouch *= 1 - 0.75 * this.pop;
+    const hop = p.lift ?? 9, wind = hop < 0.085 && at < 0.1 ? Math.sin(Math.PI * hop / 0.085) * (1 - this.load) : 0; // dokununca bisiklet hemen kalkmaya başlar, gövde önce kısacık çöker (girdi beklemez)
+    this.load = Math.max(crouch, this.load - dt * 1.6); to('pop', Math.max(this.load * (at > 0 ? smooth(0, 0.03, at) * smooth(0.4, 0.17, at) : smooth(0.12, 0.03, edge)), smooth(0.03, 0.1, hop) * smooth(0.3, 0.13, hop)), 1 - Math.exp(-30 * dt)); crouch *= 1 - 0.75 * this.pop;
     const spinV = p.flipRate || 0; to('flip', grounded || tr ? 0 : Math.sign(spinV) * smooth(2.2, 5, Math.abs(spinV)), 1 - Math.exp(-7 * dt)); // takla, + geri
     const { pop, flip, air } = this, tuckF = Math.abs(flip), sit = Math.max(this.sit * (1 - air), this.idle), go = this.ped * (1 - sit), spr = p.sprint ? 1 : 0, br = sat(p.brake || 0) * (grounded ? 1 : 0), breathe = Math.sin(this.time * 1.9) * 0.006;
 
     // duruş: eğime, hıza ve ne yaptığına göre satırlardan karışır
     const pitch = wrap(p.pitch || 0), th = clamp(pitch, -0.8, 0.65) * smooth(1.5, 0.85, Math.abs(pitch)) * (1 - tuckF), steep = smooth(0.08, 0.46, -th) * (1 - 0.5 * air), land = p.toLand ?? 9, G = this.G, S = this.S;
     const up = air * smooth(0.06, 0.26, at) * smooth(0.18, 0.42, land), reach = air * smooth(0.42, 0.2, land); // havada bisiklet gövdeye çekilir, yere yaklaşınca bacak ve kollar yeri arar
+    // Merdiven: varmadan ağırlık geriye ve alçağa alınır (gözler basamaklara inmiştir), biterken bacaklar tabandaki basınca yer açar; arada beden dengesini arar, iki an birbirinin aynısı değildir
+    const gz0 = p.gaze ?? -0.13 - 0.7 * Math.max(0, -th); to('gaze', gz0, 1); const pre = grounded ? smooth(0.2, 0.34, -gz0) * smooth(0.3, 0.06, -th) * sat(sp / 5) : 0, post = steep * smooth(0.42, 0.3, -gz0) * (1 - air); to('live', grounded ? sat(steep + 0.35 * pre) * sat(sp / 5) : 0.25 * sat(at * 2), 1 - Math.exp(-6 * dt)); const lv = this.live, T = this.time;
     this.near(FLAT, 1); this.near(STEEP, steep); this.near(CLIMB, smooth(0.1, 0.4, th) * (1 - air) * smooth(7.5, 3.5, sp)); this.near(LOW, crouch * (1 - 0.35 * steep)); this.near(WHEELIE, sat((p.manual || 0) * 1.5));
-    G[0] += go * (0.03 - 0.02 * Math.abs(ph)) - 0.08 * br + 0.18 * pop - 0.12 * up + 0.08 * reach; G[1] += 0.1 * go - 0.1 * br - 0.12 * pop; G[2] += 0.12 * br - go * (0.12 - 0.22 * spr) - 0.5 * pop + 0.1 * up - 0.16 * reach; if (tuckF > 0.01) this.near(TUCK[flip > 0 ? 0 : 1], tuckF);
+    const deep = sat(-this.M.y / 0.36);
+    G[0] += go * (0.03 - 0.02 * Math.abs(ph)) - 0.1 * br - 0.16 * up + 0.1 * reach - 0.05 * pre + 0.035 * post + 0.028 * lv * waver(T, 0.5); G[1] += 0.1 * go - 0.17 * br - 0.03 * pre - 0.02 * post - 0.03 * reach + 0.016 * lv * waver(T, 2.2); G[2] += 0.2 * br - go * (0.12 - 0.22 * spr) + 0.12 * up - 0.16 * reach + 0.07 * pre - 0.08 * post + 0.06 * lv * waver(T, 4.1); G[1] += (-0.33 - G[1]) * 0.7 * deep; if (tuckF > 0.01) this.near(TUCK[flip > 0 ? 0 : 1], tuckF);
     const q = this.fresh ? 1 : 1 - Math.exp(-(15 + 8 * reach) * dt); for (let i = 0; i < 3; i++) S[i] += (G[i] - S[i]) * q; this.mass(p, dt);
     if (id !== this.act) { if (!id && land > 0.3 && !grounded) this.M.dy -= 0.9; this.act = id; this.actT = this.top = 0; } else if (id) { this.actT += dt; if (k > 0.98) this.top += dt; } // bisikleti yakalayan gövde yaylanır
     // dünyadan bisiklet çatkısına; kalça lastikle sele üstünde, bacakların yettiği yerde ve gövde baş aşağı düşmeden kolların uzandığı yerde kalır
-    const w = 1 - tuckF, sink = this.M.y * w, ct = Math.cos(th), st = Math.sin(th), gy = gr.y - bb.y, gz = gr.z - bb.z, Y = S[0] + sink, low = Y - 0.05 - gy * ct - gz * st, X = Math.max(S[1] + this.M.z * w, gz * ct - gy * st - 0.46 - Math.sqrt(Math.max(0, 0.366 - low * low))), want = Y * ct - X * st; let hz = X * ct + Y * st, hy = Math.max(Math.min(want, this.roof(hz)), this.floor(hz, 1, 0.115)); const back = this.tether(hy); if (hz < back) { hz = back; hy = Math.max(Math.min(want, this.roof(hz)), this.floor(hz, 1, 0.115)); }
+    const w = 1 - tuckF, sink = this.M.y * w, ct = Math.cos(th), st = Math.sin(th), gy = gr.y - bb.y, gz = gr.z - bb.z, Y = S[0] + sink - 0.055 * wind + 0.17 * pop, low = Y - 0.05 - gy * ct - gz * st, X = Math.max(S[1] + this.M.z * w - 0.12 * pop, gz * ct - gy * st - 0.46 - Math.sqrt(Math.max(0, 0.366 - low * low))), want = Y * ct - X * st; let hz = X * ct + Y * st, hy = Math.max(Math.min(want, this.roof(hz)), this.floor(hz, 1, 0.115)); const back = this.tether(hy); if (hz < back) { hz = back; hy = Math.max(Math.min(want, this.roof(hz)), this.floor(hz, 1, 0.115)); }
     // göğüs kalçanın ardından çöker, kalça inemiyorsa darbeyi o yutar. Omuz elciğe ne çok yaklaşır ne kolun boyundan uzağa gider
-    const ry = gy - hy, rz = gz - hz, R = Math.max(0.2, Math.hypot(ry, rz)), dirG = Math.atan2(rz, ry), bend = e => dirG - Math.acos(clamp((TORSO * TORSO + R * R - e * e) / (2 * TORSO * R), -1, 1)), far = bend(lerp(0.575, 0.605, steep));
-    const fold = clamp(hy - want, 0, 0.18) * 1.7 - clamp(sink * 1.9, -0.45, 0.2); to('fold', fold, 1 - Math.exp(-(fold > this.fold ? 16 : 10) * dt));
-    const full = (clamp((S[2] + th + this.fold) * 0.894 - 0.063, far, Math.max(far, bend(lerp(0.4, 0.32, Math.max(crouch, sat(this.fold * 2.5)))))) + 0.063) / 0.894, step = this.fresh ? 9 : 7 * dt, cp = this.chest = clamp(full, this.chest - step, this.chest + step);
+    const ry = gy - hy, rz = gz - hz, R = Math.max(0.2, Math.hypot(ry, rz)), dirG = Math.atan2(rz, ry), bend = e => dirG - Math.acos(clamp((TORSO * TORSO + R * R - e * e) / (2 * TORSO * R), -1, 1)), far = bend(lerp(0.575, 0.57, steep));
+    const fold = clamp(hy - want, 0, 0.24) * 1.7 - clamp(sink * 1.9, -0.6, 0.2) + 0.12 * wind; to('fold', fold, 1 - Math.exp(-(fold > this.fold ? 16 : 10) * dt));
+    const full = (clamp((S[2] - 0.45 * pop + th + this.fold) * 0.894 - 0.063, far, Math.max(far, bend(lerp(0.4, 0.32, Math.max(crouch, sat(this.fold * 2.5)))))) + 0.063) / 0.894, step = this.fresh ? 9 : 7 * dt, cp = this.chest = clamp(full, this.chest - step, this.chest + step);
 
-    const sway = go * (1 + spr * 0.7);
-    B('hx', -lean * 0.15 - sway * ph * 0.032 + Math.sin(this.time * 1.1) * 0.004); B('hy', bb.y + hy + breathe); B('hz', bb.z + hz);
-    B('pp', cp * 0.72 - 0.05); B('pr', lean * 0.25 + sway * ph * 0.09); B('py', sway * pz * 0.07 + steer * 0.12);
-    B('cp', cp); B('cr', lean * 0.64 - sway * ph * 0.05); B('cy', steer * 0.22 + lean * 0.2 - sway * pz * 0.06);
+    const sway = go * (1 + spr * 0.7), turn = p.turn ?? steer;
+    B('hx', -lean * 0.15 - sway * ph * 0.032 + Math.sin(this.time * 1.1) * 0.004 + 0.032 * lv * waver(T, 1.1)); B('hy', bb.y + hy + breathe); B('hz', bb.z + hz);
+    B('pp', cp * 0.72 - 0.05); B('pr', lean * 0.25 + sway * ph * 0.09 + 0.05 * lv * waver(T, 1.6)); B('py', sway * pz * 0.07 + steer * 0.12 + 0.06 * lv * waver(T, 3));
+    B('cp', cp); B('cr', lean * 0.64 - sway * ph * 0.05 - 0.09 * lv * waver(T, 1.3)); B('cy', turn * 0.13 + steer * 0.1 + lean * 0.2 - sway * pz * 0.06 + 0.08 * lv * waver(T, 5));
     // oturuş
     if (sit > 0.001) { const s = this.seat, sw = this.ped * 0.6, climb = Math.max(0, th) * 0.8; this.mix('hx', sw * -ph * 0.012, sit); this.mix('hy', s.y + 0.105 + breathe, sit); this.mix('hz', s.z - 0.005, sit); this.mix('cp', 0.62 + climb, sit); this.mix('pp', 0.36 + climb * 0.5, sit); this.mix('cr', lean * 0.3 - sw * ph * 0.03, sit); this.mix('pr', sw * ph * 0.04, sit); }
-    // baş dünyaya göre durur: inişte basamakların ucuna, virajın içine, havada inilecek yere bakar
-    const hd = 0.12 + 0.08 * crouch + 0.2 * sat(at) * air - 0.12 * pop + 0.75 * th - 0.4 * Math.min(0, sink); B('np', hd + (flip > 0 ? (-0.42 - hd) * flip : (1.28 - hd) * -flip)); B('nr', lean * 0.8); B('ny', this.look + steer * 0.35 + lean * 0.45);
+    // baş dünyaya göre durur: gözler gidilecek yerdedir (p.gaze: basamakların ucu, inilecek yer), viraja gövdeden önce döner; inişte ağır kask öne düşer
+    const hd = -this.gaze + th - 0.06 * pop - 0.55 * Math.min(0, sink); B('np', hd + (flip > 0 ? (-0.42 - hd) * flip : (1.28 - hd) * -flip)); B('nr', lean * 0.8); B('ny', this.look + turn * 0.34 + lean * 0.42);
     for (let s = 0; s < 2; s++) {
       const x = s ? -1 : 1, out = -lean * x; // virajın dışı (+): dirsek yanda kalkık; içi (-): kol bisikleti yere doğru iter
-      this.set('ga' + s, 1); this.hand(s, 0.12, -0.3, 0.3); this.back(s, 0.5, 0.8, 0.1); this.elbow(s, 1.15 + 0.1 * out, lerp(0.5, 0.4, crouch) + (out > 0 ? -0.1 : 0.55) * out - 0.9 * sit - 0.6 * tuckF, -0.5); this.set('cu' + s, 1); this.set('sp' + s, 0);
-      this.set('fa' + s, 1); this.foot(s, x * this.p0[s].x, this.p0[s].y, this.p0[s].z, 0.1); this.set('fw' + s, 0.1); this.set('fb' + s, 0); this.knee(s, 0.4 + 0.3 * crouch + 0.45 * Math.max(0, lean * x) - clamp(sink, -0.2, 0) - 0.05 * this.ped - 0.16 * tuckF, 0.1, 1); this.set('tb' + s, 0);
+      this.set('ga' + s, 1); this.hand(s, 0.12, -0.3, 0.3); this.back(s, 0.5, 0.8, 0.1); this.elbow(s, 1.15 + 0.1 * out + 0.25 * steep, lerp(0.5, 0.4, crouch) + (out > 0 ? -0.1 : 0.55) * out - 0.9 * sit - 0.6 * tuckF + 0.22 * lv * waver(T, 2 + s * 2.6), -0.5); this.set('cu' + s, 1); this.set('sp' + s, 0);
+      this.set('fa' + s, 1); this.foot(s, x * this.p0[s].x, this.p0[s].y, this.p0[s].z, 0.1); this.set('fw' + s, 0.1); this.set('fb' + s, 0); this.knee(s, 0.4 + 0.3 * crouch + 0.45 * Math.max(0, lean * x) - clamp(sink, -0.3, 0) * 1.2 - 0.05 * this.ped - 0.16 * tuckF + 0.1 * lv * waver(T, 3.4 + s * 1.9), 0.1, 1); this.set('tb' + s, 0);
     }
     if (this.idle > 0.001) { // sol ayak yerde
       const w = this.idle; this.mix('fa0', 0, w); this.foot(0, 0.27, L.ankle, this.seat.z + 0.24, 0, w); this.mix('fw0', 0.3, w); this.knee(0, 0.35, 0, 1, w); this.mix('hx', 0.035, w); this.mix('pr', -0.05, w); this.mix('cr', 0.03, w); this.mix('cp', 0.5, w); this.mix('hz', this.seat.z + 0.05, w); this.mix('np', 0.08, w); this.mix('ny', this.look + Math.sin(this.time * 0.45) * 0.3, w);
@@ -228,8 +239,8 @@ export class Pose {
   q(out, pitch, yaw, roll) { return out.setFromEuler(this.e.set(pitch, yaw, roll)); }
   apply(p) {
     const c = this.c, rig = this.rig, J = rig.J, ride = p.mode !== 'walk', P = ride ? p.bike.points : null, edge = this.edge = ride ? leverEdges(p.bike) : null, a = this.a, b = this.b, d = this.d; let cp = c[K.cp], pp = c[K.pp];
-    this.pel.set(c[K.hx], c[K.hy], c[K.hz]); let np0 = c[K.np]; if (ride && p.shake !== undefined) { // bisiklet titrer, gövde titremez: duruş sakin çatkıda yazılır, burada titreyen çatkıya taşınır
-      const w = CALM * (1 - this.sit), r = p.shake * w, y = this.pel.y - (p.heave || 0) * w; this.pel.y = y - this.pel.z * r; this.pel.z += y * r; cp += r; pp += r; np0 += r;
+    this.pel.set(c[K.hx], c[K.hy], c[K.hz]); let np0 = c[K.np], tip = 0; if (ride && p.shake !== undefined) { // bisiklet titrer ve sağa sola yatar, gövde titremez: duruş sakin çatkıda yazılır, burada titreyen çatkıya taşınır
+      const w = CALM * (1 - this.sit), r = p.shake * w, y = this.pel.y - (p.heave || 0) * w; this.pel.y = y - this.pel.z * r; this.pel.z += y * r; cp += r; pp += r; np0 += r; tip = (p.roll || 0) * w; this.pel.x += this.pel.y * tip;
     } const tab = ride ? this.tab : 0, long = lerp(0.5, 0.56, this.hot), short = lerp(0.3, 0.27, this.hot); if (tab) this.pel.sub(P.bb).applyAxisAngle(Z, tab * LEAN[0]).add(P.bb);
     // temas hedefleri
     for (let s = 0; s < 2; s++) {
@@ -239,8 +250,8 @@ export class Pose {
     }
     // gövde: kollar ve bacaklar yetişene, kalça seleden ve lastikten çıkana kadar kalçayı/göğsü düzelt
     const lift = this.lift.set(0, 0, 0); for (let n = 0; n < 5; n++) {
-      this.q(this.qp, pp, c[K.py], c[K.pr]); this.q(this.qc, cp, c[K.cy], c[K.cr]);
-      const np = clamp(np0, cp - 1.12, cp + 0.75); this.q(this.qh, np, clamp(c[K.ny], c[K.cy] - 1.25, c[K.cy] + 1.25), c[K.nr]);
+      this.q(this.qp, pp, c[K.py], c[K.pr] - tip); this.q(this.qc, cp, c[K.cy], c[K.cr] - tip);
+      const np = clamp(np0, cp - 1.24, cp + 0.75); this.q(this.qh, np, clamp(c[K.ny], c[K.cy] - 1.25, c[K.cy] + 1.25), c[K.nr] - tip);
       if (tab) { this.qp.premultiply(this.q2.setFromAxisAngle(Z, tab * LEAN[1])); this.qc.premultiply(this.q2.setFromAxisAngle(Z, tab * LEAN[2])); this.qh.premultiply(this.q2.setFromAxisAngle(Z, tab * LEAN[3])); }
       rig.torso(this.pel, this.qp, this.qc, this.qh, this.blink); if (n === 4 || !ride) break; let fix = 0;
       for (let s = 0; s < 2; s++) {
