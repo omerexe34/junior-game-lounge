@@ -42,9 +42,11 @@ test('kolay: kasabanın transferleri çarpmadan, burnu yere uyarak iner; merdive
   }
   assert.deepEqual(bad, []); assert.ok(seats.length >= 9, 'merdivene inen: ' + seats.join(' '));
 });
-test('tam oturan iniş hız kazandırır; arka arkaya oturan zinciri uzatır', () => {
-  const F = flights.find(f => f.id === 'liman 1') || flights[0], g = createGame(W, {}), lands = []; g.bus.on('land', e => lands.push(e)); const { p } = F, s = Math.sin(p.yaw), c = Math.cos(p.yaw); g.ph.place(p.x - s * (p.len / 2 + 5), p.yTop, p.z - c * (p.len / 2 + 5), p.yaw, 7.5);
-  const tops = flights.filter(f => f.id.startsWith(F.id.split(' ')[0])); let hit = -9, v0 = 0, v1 = 0;
-  for (let t = 0; t < 9; t += DT) { const P = g.P, near = tops.some(({ p: q }) => { const d = (P.pos.x - q.x) * Math.sin(q.yaw) + (P.pos.z - q.z) * Math.cos(q.yaw) + q.len / 2; return d > -1 && d < 0 && Math.abs(P.pos.y - q.yTop) < 0.5; }); if (near && P.grounded && t - hit > 0.6) hit = t; const n = lands.length, sp = Math.hypot(P.vel.x, P.vel.z); g.frame({ jump: t - hit < 0.08 }); if (!n && lands.length) { v0 = sp; v1 = Math.hypot(P.vel.x, P.vel.z); } }
-  const seats = lands.filter(e => e.seat); console.log(lands.map(e => `${e.quality} ${e.seat} hava ${e.airTime.toFixed(2)} darbe ${e.impact.toFixed(1)} zincir ${e.chain} y ${e.pos.y.toFixed(1)}`).join(' | ')); assert.ok(seats.length >= 2, `${lands.length} inişten ${seats.length} tanesi oturdu`); assert.deepEqual(seats.slice(0, 2).map(e => e.chain), [1, 2]); assert.ok(v1 > v0 * 0.97, `iniş hızı yedi: ${v0.toFixed(1)} -> ${v1.toFixed(1)}`); assert.ok(seats[0].tricks.some(q => q.name === 'Tam oturdu'));
+test('tam oturan iniş hızı yemez; sahanlıkta yeniden zıplayan zinciri uzatır', () => {
+  const fl = flights.filter(f => f.id.startsWith('imam ')), { p } = fl[0], s = Math.sin(p.yaw), c = Math.cos(p.yaw), g = createGame(W, {}), P = g.P, lands = []; let hit = -9, v0 = 0, v1 = 0; g.bus.on('land', e => e.airTime > 0.2 && lands.push(e)); g.ph.place(p.x - s * (p.len / 2 + 5), p.yTop, p.z - c * (p.len / 2 + 5), p.yaw, 7.5);
+  for (let t = 0; t < 4; t += DT) {
+    const top = fl.some(({ p: q }) => { const d = (P.pos.x - q.x) * s + (P.pos.z - q.z) * c + q.len / 2; return d > -1.1 && d < 0 && Math.abs(P.pos.y - q.yTop) < 0.5; }); if (top && P.grounded && t - hit > 0.6) hit = t;
+    const n = lands.length, v = Math.hypot(P.vel.x, P.vel.z); g.frame({ jump: t - hit < 0.08 }); if (!n && lands.length) { v0 = v; v1 = Math.hypot(P.vel.x, P.vel.z); }
+  }
+  const seats = lands.filter(e => e.seat); assert.deepEqual(seats.map(e => e.chain), [1, 2], lands.map(e => `${e.quality} ${e.seat}`).join(' | ')); assert.ok(seats.every(e => e.quality === 'perfect' && e.tricks.some(q => q.name === 'Tam oturdu'))); assert.ok(v1 > v0 * 0.97, `iniş hızı yedi: ${v0.toFixed(1)} -> ${v1.toFixed(1)}`);
 });
