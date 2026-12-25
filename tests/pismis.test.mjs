@@ -50,13 +50,13 @@ test('eşya sürüsü ve bitkiler pakette bit bit saklanır', () => {
 
 /** Tarayıcının yerine: sayfanın özeti, dosyayı parça parça veren ağ ve parçaları açan işçi. */
 function browser({ stamp = 'a1b2c3d4e5f60718', bytes = file, status = 200, wait = 0, chunk = 1 << 18 } = {}) {
-  const seen = { asked: 0, closed: 0, warned: [] }; globalThis.location = { protocol: 'https:' }; globalThis.document = { baseURI: 'https://oyun.test/a/index.html', querySelector: () => ({ content: stamp }) }; const warn = console.warn; console.warn = (...a) => seen.warned.push(a.join(' '));
+  const seen = { asked: 0, closed: 0, warned: [] }; globalThis.document = { baseURI: 'https://oyun.test/a/index.html', querySelector: () => ({ content: stamp }) }; const warn = console.warn; console.warn = (...a) => seen.warned.push(a.join(' '));
   globalThis.fetch = async (url, { signal }) => { seen.asked++; seen.url = String(url); let at = 0; return new Response(status === 200 ? new ReadableStream({ async pull(c) { if (signal.aborted) return c.error(new Error('bırakıldı')); if (at >= bytes.length) return c.close(); await new Promise(r => setTimeout(r, wait)); c.enqueue(new Uint8Array(bytes.subarray(at, at += chunk))); } }) : null, { status }); };
   globalThis.Worker = class {
     constructor(url) { this.up = resolveObjectURL(url).text().then(code => { this.self = { postMessage: r => this.onmessage?.({ data: structuredClone(r) }) }; vm.runInNewContext(code, { self: this.self, Blob, Response, DecompressionStream, TextDecoder, setTimeout }); }); }
     postMessage(m) { this.up.then(() => this.self.onmessage({ data: m })); } terminate() { seen.closed++; }
   };
-  seen.end = () => { console.warn = warn; for (const k of ['location', 'document', 'fetch', 'Worker']) delete globalThis[k]; }; return seen;
+  seen.end = () => { console.warn = warn; for (const k of ['document', 'fetch', 'Worker']) delete globalThis[k]; }; return seen;
 }
 test('paket indirilir: sayfanın yanından ister, erken haber verir, bütün parçaları açar, işçileri kapatır', async () => {
   const seen = browser(); try { const w = openBaked(level); assert.equal(await w.found, true); const hot = await w; assert.equal(seen.url, `https://oyun.test/a/dunya-${level}.bin`); const want = open(file); assert.deepEqual(Object.keys(hot).sort(), Object.keys(want).sort()); for (const k in want) assert.deepEqual(hot[k], want[k], k); assert.equal(seen.closed, 2); assert.deepEqual(seen.warned, []); } finally { seen.end(); }
@@ -64,7 +64,7 @@ test('paket indirilir: sayfanın yanından ister, erken haber verir, bütün par
 test('kullanılamayan pakette hata yok, dünya burada kurulur: dosya yok, başka derleme, başka kademe, yarım, bozuk, yabancı dosya', async () => {
   const bad = Buffer.from(file); bad[Math.floor(file.length * 0.4)] ^= 255; const cases = { yok: { status: 404 }, eski: { stamp: 'ffffffffffffffff' }, yarim: { bytes: file.subarray(0, file.length - 5000) }, bozuk: { bytes: bad }, yabanci: { bytes: Buffer.from('<!DOCTYPE html><title>404</title> böyle bir dosya yok') }, bos: { bytes: Buffer.alloc(0) } };
   for (const [name, o] of Object.entries(cases)) { const seen = browser(o); try { const w = openBaked(level), hot = await w; assert.equal(hot, null, name); assert.equal(await w.found, name === 'yarim' || name === 'bozuk', name); } finally { seen.end(); } }
-  const seen = browser(); try { assert.equal(await openBaked('mid'), null, 'düşük kademenin dosyası ortaya verilmez'); assert.equal(seen.asked, 1); assert.equal(await openBaked('high'), null); assert.equal(seen.asked, 1, 'masaüstü yolunda dosya hiç istenmez'); location.protocol = 'file:'; assert.equal(await openBaked(level), null); assert.equal(await shut(level), null, 'pişirirken paket açılmaz'); assert.equal(seen.asked, 1); } finally { seen.end(); }
+  const seen = browser(); try { assert.equal(await openBaked('mid'), null, 'düşük kademenin dosyası ortaya verilmez'); assert.equal(seen.asked, 1); assert.equal(await openBaked('high'), null); assert.equal(seen.asked, 1, 'masaüstü yolunda dosya hiç istenmez'); document.baseURI = 'file:///sdcard/index.html'; assert.equal(await openBaked(level), null); assert.equal(await shut(level), null, 'pişirirken paket açılmaz'); assert.equal(seen.asked, 1); } finally { seen.end(); }
 });
 test('ağ yavaşsa beklenmez', async () => {
   const seen = browser({ wait: 120, chunk: 1 << 15 }), t = performance.now(); try { assert.equal(await openBaked(level), null); assert.ok(performance.now() - t < 2500, `${Math.round(performance.now() - t)} ms bekledi`); } finally { seen.end(); }

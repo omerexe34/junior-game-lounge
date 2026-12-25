@@ -1,7 +1,7 @@
 // Pişmiş dünya paketleri (src/world/pismis.js): derlenmiş sayfayı başsız tarayıcıda açar, kurduğu dünyayı kaydeder, sıkıştırıp sayfanın yanına dunya-low.bin ve dunya-mid.bin olarak yazar.
 // Kullanım: node tools/pisir.mjs <sayfa.html> [--out klasör] [--seviye low,mid] [--ayrinti (dizi dizi boylar)]
 // Sıra önemlidir: önce tools/build.mjs, sonra bu. Paket sayfanın kaynak özetini (<meta name="kaynak">) taşır; sayfa yeniden derlenince eski paketi oyun kullanmaz, dünyayı kendisi kurar.
-import { createRequire } from 'node:module'; import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { dirname, join, resolve } from 'node:path'; import { fileURLToPath } from 'node:url'; import { deflateSync } from 'node:zlib';
+import { createRequire } from 'node:module'; import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'; import { dirname, join, resolve } from 'node:path'; import { fileURLToPath } from 'node:url'; import { deflateSync } from 'node:zlib';
 import { decode, encode } from '../src/core/paket.js'; import { GRAIN } from '../src/core/ground.js'; import { host } from './host.mjs';
 
 /**
@@ -32,6 +32,12 @@ export async function bake(browser, page, level) {
     const stamp = await tab.evaluate(async () => { const { encode } = await import('/paket.js'); for (const k in __pisir) await fetch('/kayit/' + k, { method: 'POST', body: encode(__pisir[k]) }); return document.querySelector('meta[name=kaynak]')?.content; }); await ctx.close(); if (!stamp) throw new Error('sayfada <meta name="kaynak"> yok: tools/build.mjs ile derlenmemiş');
     return { stamp, ...wrap(got, stamp, level) };
   } finally { server.close(); }
+}
+/** Sayfanın kendi derlemesine ait paketler: { 'dunya-low.bin': baytlar }. stale: yanında duran ama başka derlemeye ait dosyaların adları. */
+export function packsOf(html, dir) {
+  const stamp = /<meta name="kaynak" content="(\w+)"/.exec(html.subarray(0, 8000).toString('latin1'))?.[1], packs = {}, stale = [];
+  for (const level of ['low', 'mid']) { const name = `dunya-${level}.bin`, file = join(dir, name); if (!existsSync(file)) continue; const b = readFileSync(file), head = JSON.parse(b.toString('latin1', 8, 8 + b.readUInt32LE(4))); if (head.kaynak === stamp && head.seviye === level) packs[name] = b; else stale.push(name); }
+  return { packs, stale };
 }
 export const launch = () => createRequire(import.meta.url)('playwright').chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 

@@ -1,24 +1,28 @@
 // Android kabuğunun içindeki hayatı başsız Chromium'da canlandırır: sayfa https kökeninden, istek yakalanarak verilir;
 // window.JFNative taklittir. Denetlenenler: dışarı istek yok, açılış sırası, çentik payı, her ekranda geri tuşu, duraklatma, ses,
 // kaydın yedeklenip geri gelmesi, eski WebView iletisi, Chrome 88'in işlevleriyle açılış.
-// Kullanım: node tools/android/webview.mjs [bölüm...] [--apk dosya.apk] [--shots]
-//   bölümler: acilis geri ses kayit eski     --apk: derlemek yerine paketin içindeki sayfa     --shots: .preview/android/kabuk-*.png
+// Kullanım: node tools/android/webview.mjs [bölüm...] [--apk dosya.apk] [--paket klasör] [--shots]
+//   bölümler: acilis geri ses kayit eski     --apk: derlemek yerine paketin içindeki sayfa ve hazır dünya     --shots: .preview/android/kabuk-*.png
+//   --paket: hazır dünya paketlerinin (dunya-*.bin) klasörü, yoksa depo kökü; paket yoksa ya da eskiyse oyun dünyayı kendisi kurar
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ROOT, bundle } from '../build.mjs';
-import { unzip } from './zip.mjs';
+import { packsOf } from '../pisir.mjs';
+import { entries, unzip } from './zip.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const args = process.argv.slice(2), apk = args.includes('--apk') ? args[args.indexOf('--apk') + 1] : null, SHOTS = args.includes('--shots');
-const picked = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--apk');
+const picked = args.filter((a, i) => !a.startsWith('--') && !['--apk', '--paket'].includes(args[i - 1]));
 const ORIGIN = 'https://appassets.androidplatform.net/', KEY = 'junior-freeride', DIR = join(ROOT, '.preview/android');
 const PHONE = {
   viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1,
   userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-A256B Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) '
     + 'Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36',
 };
-const html = apk ? unzip(resolve(apk), 'assets/www/index.html').toString() : await bundle();
+const html = apk ? unzip(resolve(apk), 'assets/www/index.html').toString() : await bundle(), WWW = 'assets/www/', PACK = /\/dunya-(low|mid)\.bin$/;
+const packs = apk ? Object.fromEntries([...entries(resolve(apk))].filter(([name]) => name.startsWith(WWW) && PACK.test('/' + name)).map(([name, read]) => [name.slice(WWW.length), read()])) : packsOf(Buffer.from(html), resolve(args.includes('--paket') ? args[args.indexOf('--paket') + 1] : ROOT)).packs;
+console.log('hazır dünya: ' + (Object.keys(packs).join(', ') || 'yok'));
 
 let failed = 0;
 function check(ok, text, got) {
@@ -73,11 +77,12 @@ function mock({ backup, insets, old, noWebgl, chrome88, music = false }) {
 async function launch(options = {}, prepare = null) {
   const ctx = await browser.newContext(PHONE); if (prepare) await ctx.addInitScript(prepare);
   const page = await ctx.newPage(), asked = [], errors = [];
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
+  page.on('console', m => { if (m.type() === 'error' && !PACK.test(m.location().url)) errors.push(m.text().slice(0, 300)); }); // paket yoksa 404: oyun dünyayı kendisi kurar
   page.on('pageerror', e => errors.push(e.message));
-  page.on('request', r => { if (!/^(data|blob):/.test(r.url())) asked.push(r.url()); });
+  page.on('request', r => { if (!/^(data|blob):/.test(r.url()) && !PACK.test(r.url())) asked.push(r.url()); });
   await page.route('**/*', r => (r.request().url() === ORIGIN
-    ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : r.fulfill({ status: 404, body: '' })));
+    ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : packs[r.request().url().slice(ORIGIN.length)]
+      ? r.fulfill({ contentType: 'application/octet-stream', body: packs[r.request().url().slice(ORIGIN.length)] }) : r.fulfill({ status: 404, body: '' })));
   await page.addInitScript(mock, options);
   await page.goto(ORIGIN, { waitUntil: 'commit' });
 
@@ -110,7 +115,9 @@ const PARTS = {
     const a = await launch({ insets: '0,0,0,44' });
     check(await a.back() === false, 'yüklenirken geri: uygulama küçülür');
     await a.booted();
-    check(a.asked.join() === ORIGIN, 'tek istek sayfanın kendisi', a.asked);
+    check(a.asked.join() === ORIGIN, 'sayfanın kendisi ve hazır dünyadan başka istek yok', a.asked);
+    const world = await a.ev(() => performance.getEntriesByType('mark').find(m => m.name.startsWith('jf:pismis'))?.name.slice(10));
+    check(world === (Object.keys(packs).length ? 'hazır' : 'yok'), Object.keys(packs).length ? 'hazır dünya kullanıldı' : 'hazır dünya yok: oyun kendisi kurdu', world);
     const calls = await a.ev(() => shell.calls.map(c => c.join(':')).join());
     check(calls === 'playing:true,ready,fps:auto,playing:false', 'açılış sırası', calls);
     const fonts = await a.ev(() => [...document.fonts].map(f => f.status).join());

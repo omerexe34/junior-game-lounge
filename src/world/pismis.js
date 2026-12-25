@@ -12,13 +12,16 @@ const MAGIC = 0x3144464a, SLOW = 7000; // ms: dosyanın inmesi toplam bundan uzu
 /** Pişirme kaydı: tools/pisir.mjs sayfayı __pisir nesnesiyle açar, dünya kurulurken her parça oraya da yazılır. */
 const tape = globalThis.__pisir || null;
 export const baking = !!tape;
+/** Düz ağacın kopyası. Sınıf örneğine dokunmaz: onu pakete koymaya kalkan pişirme aracı durur (core/paket.js encode). */
+const copy = v => (ArrayBuffer.isView(v) ? v.slice() : Array.isArray(v) ? v.map(copy) : v && Object.getPrototypeOf(v) === Object.prototype ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, copy(q)])) : v);
 /** Parçayı pişirme kaydına kopyalar, değeri geri verir. Adı yoksa kaydedilmez. */
-export function keep(name, value) { if (tape && name) tape[name] = structuredClone(value); return value; }
+export function keep(name, value) { if (tape && name) tape[name] = copy(value); return value; }
 
 /** say(true): başlık okundu, paket bu sayfanın. Dönen: { ad: ağaç }, kullanılamıyorsa null. */
 async function load(level, say) {
-  const stop = new AbortController(), from = performance.now(); let n = 0, size = 0, all = new Uint8Array(1 << 16), crew = null;
-  const watch = setInterval(() => { const t = performance.now() - from, left = n ? t * (size / n - 1) : t; if (t > 900 && left > 2500 && t + left > SLOW) stop.abort(); }, 300); // hızı gidişinden anlar; hiç gelmiyorsa da bekletmez
+  const stop = new AbortController(); let n = 0, size = 0, all = new Uint8Array(1 << 16), crew = null, last = performance.now(), t = 0; // t: ana iş parçacığının boşta geçirdiği süre
+  /** Hızı gidişinden anlar; hiç gelmiyorsa da bekletmez. Ana iş parçacığı uzun bir işteyken inen baytlar okunmadan birikir: o aralık sayılmaz, karar da birikenler okunduktan sonraya kalır. */
+  const watch = setInterval(() => { const now = performance.now(), gap = now - last; last = now; if (gap > 500) return; t += gap; const left = n && size ? t * (size / n - 1) : t; if (t > 900 && left > 2500 && t + left > SLOW) stop.abort(); }, 250);
   try {
     const file = await fetch(new URL(`dunya-${level}.bin`, document.baseURI), { signal: stop.signal }); if (!file.ok || !file.body) return null;
     const reader = file.body.getReader(), load = [0, 0], out = {}, jobs = []; let list = null, base = 0; crew = [openWorker(code), openWorker(code)];
@@ -39,6 +42,6 @@ async function load(level, say) {
 /** Paketi ister. Dönen söz, parçaları açılınca { ad: ağaç }, kullanılamıyorsa null verir; hata vermez. found: paketin geleceği (true) ya da gelmeyeceği (false) erkenden belli olan söz. */
 export function openBaked(level) {
   let say; const found = new Promise(r => { say = r; }), end = r => { say(false); performance.mark?.('jf:pismis ' + (r ? 'hazır' : 'yok')); return r; };
-  const able = !tape && (level === 'low' || level === 'mid') && globalThis.DecompressionStream && /^http/.test(location.protocol);
+  const able = !tape && (level === 'low' || level === 'mid') && globalThis.DecompressionStream && /^http/.test(document.baseURI);
   return Object.assign(able ? load(level, say).catch(e => { console.warn('[pişmiş dünya] kullanılamadı:', e.message); return null; }).then(end) : Promise.resolve(end(null)), { found });
 }
