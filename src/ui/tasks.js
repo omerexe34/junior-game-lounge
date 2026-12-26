@@ -14,7 +14,7 @@ export function createTasks(ctx) {
   const W = () => ctx.world || {}, D = () => ctx.store.data, whole = v => clock(v).replace(/,0$/, ''), sel = {}, dec = v => v.toFixed(1).replace('.', ',').replace(/,0$/, ''); let kind = 'hat';
   const go = (label, fn) => ctx.btn('btn.yellow', label, () => ctx.ride(fn), { 'data-focus': true }), start = id => ctx.act('startMission', id);
   const line = t => t && h('p', null, t), left = (l, f) => l.filter(i => !f(i)).length;
-  /** Üç derece: alınanlar dolu, alınmayanlar boş halka. */
+  /** Üç derece: alınanlar dolu, alınmayanlar kendi renginde boş halka. */
   const steps = (medal, vals, fmt) => h('div.gderece', null, [3, 2, 1].map(m => h('span' + (medal >= m ? '.var' : ''), null, coin(m, medal >= m), fmt(vals[MEDAL[m]]))));
   /** Sıradaki derecenin parası. */
   const prize = (medal, pay) => (medal < 3 ? `${medal ? ['', 'Gümüş', 'Altın'][medal] : 'İlk seferde'} ${tl(pay(medal ? medal + 1 : 1))}` : 'Bütün dereceler tamam');
@@ -40,7 +40,7 @@ export function createTasks(ctx) {
   /** Adın yanındaki sayı. */
   const count = k => {
     const K = KINDS[k]; if (K.items) { const l = K.items(); return part(l.filter(i => i.medal).length, l.length); }
-    if (K.all) { const l = K.all(); return part(l.filter(K.done).length, l.length); } if (k === 'hedef') return part(goals().filter(g => g.done).length, goals().length); return num(D().stats.deliveries || 0);
+    if (K.all) { const l = K.all(); return part(l.filter(K.done).length, l.length); } if (k === 'hedef') return part(goals().filter(g => g.done).length, goals().length); const n = D().stats.deliveries; return n ? num(n) : '';
   };
 
   const names = h('nav.gsol', { role: 'tablist' }), pic = h('div.gresim'), title = h('h3'), facts = h('div.gbilgi'), strip = h('div.gserit'), one = h('div.gbir', null, pic, h('div.gyan', null, title, facts), strip), list = h('div.gliste.scroll'), piece = createPiece();
