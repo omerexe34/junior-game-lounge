@@ -40,7 +40,7 @@ def saynt_blade():
     front = fil([(-24, -5.0), (8, -5.2, 20), (28, -5.4, 30), (47, -8.4, 24), (90, -8.2, 7.6), (90, 7.6, 7.6), (47, 7.4, 24), (28, 4.0, 30), (8, 3.7, 20), (-24, 3.7)])
     body = meet(prism(plan, -9, 9, 'y'), prism(front, 20, 80, 'z'), c=1.3); y0 = -.7
     cam = prism(ribbon([(-14.4, 38.8), (-9, 41.0), (-3.4, 42.2)], [(0, 3.4), (1, 3.4)], tip=1.6), -20, 20, 'y'); pocket = [prism(ribbon([(20, 48.6), (29, 52.7), (38, 56.0)], [(0, 4.6), (.6, 4.2), (1, 2.2)], tip=1), *t, 'y') for t in ((1.6, 9), (-12, -3.0))]
-    holes = [ball((q, y, zz_ + 3.7), 4.4) for q, y, zz_ in ((49.5, y0 + 3.3, 62.0), (49.5, y0 - 3.3, 62.0), (56.6, y0, 62.4), (63.7, y0 + 3.3, 62.0), (63.7, y0 - 3.3, 62.0))]
+    holes = [cyl((q, y0 + y, w), (q, y0 + y, w + 9), 2.15) for q, y, w in ((48.6, 3.5, 61.1), (48.6, -3.5, 61.1), (55.2, 0, 61.4), (61.8, 3.5, 61.2), (61.8, -3.5, 61.2))]
     base = minus(body, *pocket); mill(p, minus(minus(base, cam, c=.4), *holes, cyl((x, -20, z), (x, 20, z), 2.9), c=.4), 'lever', .45, far=body, err=(.08, .32, .85, 2.2), mid=minus(base, *holes))
     p.add(rod((-8.6, -5.7, 40.9), (-8.6, 4.3, 40.9), 1.7, seg=10, c=.2), 'steel', L01); p.add(rod((-8.6, y0, 40.0), (-3, -1.4, 29.6), 1.9, seg=8, c=.2), 'alloy', L01)  # kamın makarası ve itici mil
     n = M.unit((-.42, 0, 1)); a = np.array([18.0, y0, 51.0]); p.add(rod(a - n * 2, a + n * 1.2, 3.2, seg=10, c=.2), 'alloy', L0); dial(p, a + n * .8, n, 5.0, 4.4, 10, far=True); p.add(star(a + n * 5.2, n, 2.0, .06), 'dark', L0); return p
@@ -53,6 +53,7 @@ def fin_pad(p, e):
     prof = many(*comb); prof = prof if e > 0 else shapely.affinity.scale(prof, -1, 1, origin=(0, 0)); top = fil([(-15.0, 16), (15.0, 16), (17.4, 24, 2), (15.2, 34, 2.4), (-15.2, 34, 2.4), (-17.4, 24, 2)])
     v = meet(prism(prof, -20, 20, 'z'), prism(top, -20, 20))
     mill(p, v, 'alloy', .4, err=(.08, .2, .9, 2.2), keep=1); p.add(tab(rect(-15.6, 20.5, 15.6, 33.4), *sorted((e * 3.4, e * 10.2))), 'alloy', L23)
+    for y in (23.9, 27.5, 31.1): decal(p, rect(-15.0, -.9, 15.0, .9), (e * 10.5, y, 0), (0, 0, -e), Y, 'dark', keep=L2)  # telefonda kanat araları koyu çizgidir
     g = Polygon([(-16, 4), (16, 4), (16, 14), (13.5, 21), (-13.5, 21), (-16, 14)]); p.add(tab(g, *sorted((e * 3.6, e * 5.5))), 'steel', L01)
 
 
@@ -72,7 +73,7 @@ def saynt_cal():
     for e in both:
         for a, r in PZ:
             c, w = (e * 15.9, -1.0, a), (e, 0, 0); q0, q1 = r - 4.8, r - 2.2
-            p.add(lathe([(q1, -.3), (q1, .9), (q1 - .4, 1.2), (q0 + .4, 1.2), (q0, .9), (q0, -.3)], c, w, 18 if e > 0 else 10, 40), 'brakeC', L0); p.add(flat_ring(c, w, q0, q1, 12, 1.1), 'brakeC', L1)
+            p.add(lathe([(q1, -.3), (q1, .8), (q1 - .5, 1.2), (q0 + .3, 1.2), (q0, -.3)], c, w, 18 if e > 0 else 10, 40), 'brakeC', L0); p.add(flat_ring(c, w, q0, q1, 12, 1.1), 'brakeC', L1)
             if e > 0: p.add(flat_ring(c, w, q0 - .5, q1 + .3, 10, 1.5), 'brakeC', L23)
     for e in both: fin_pad(p, e)
     p.add(rod((-12.4, 17.4, 0), (12.4, 17.4, 0), 1.6, seg=8, caps=False), 'steel', L01)

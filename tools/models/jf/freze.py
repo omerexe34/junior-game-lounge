@@ -482,4 +482,4 @@ def text(p, font, s, h, at, u, v, mat='brakeL', on=None, track=.06, slant=0.0, f
     """Küçük yazı: 0. düzeyde harfler, 1. düzeyde sadeleşmiş harfler; far verilirse 2. düzeyde o orandaki düz şerit (uzaktan yazının izi).
     arc: yayın yarıçapı. flip: aynalanacak parça için ters yazı (JS aynalayınca doğru okunur)."""
     g = word(font, s, h, track, slant); g = bend(g, arc) if arc else g; g = shapely.affinity.scale(g, -1, 1, origin=(0, 0)) if flip else g; decal(p, g, at, u, v, mat, on, lift, L0, step=step); decal(p, g, at, u, v, mat, on, lift + .06, L1, h * .05, step)
-    if far: x0, y0, x1, y1 = g.bounds; decal(p, rect(x0, y0 * far, x1, y1 * far), at, u, v, mat, on, lift + .35, L2)
+    if far: x0, y0, x1, y1 = g.bounds; decal(p, rect(x0, y0 * far, x1, y1 * far), at, u, v, mat, on, lift + .7, L2)

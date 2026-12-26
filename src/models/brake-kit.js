@@ -6,13 +6,13 @@ import { pack } from './packs.js';
  * use: gövdesi başka kalıptan gelen parçalar ({ body, blade, cal }: kalıbın adı; baskı ve kolun ölçüleri body'den, kaliperinkiler cal'dan).
  * look: malzeme -> [renk, pürüz, metal, vernik]. lever kolun ağzı, brake gövdeler, brakeC renkli küçük parçalar, brakeL baskı. tint: parçanın kendi renginin (color) boyadıkları.
  */
-const siyah = ['#18191b', 0.5, 0.1], kol = ['#1c1d20', 0.32, 0.9], neon = [null, 0.45, 0, 0.3], beyaz = ['#e9e9e6', 0.5, 0];
+const siyah = ['#18191b', 0.5, 0.1], kol = ['#26282c', 0.34, 0.75], neon = [null, 0.45, 0, 0.3], beyaz = ['#e9e9e6', 0.5, 0];
 export const BRAKE = {
   m7: { pack: 'fren_magma', tint: ['brakeC'], look: { lever: kol, brake: siyah, brakeC: neon, brakeL: beyaz } },
   m7r: { pack: 'fren_magma', use: { body: 'm7', blade: 'm7', cal: 'm7' }, tint: ['brake'], look: { lever: kol, brake: [null, 0.4, 0, 0.6], brakeC: ['#1b1c1f', 0.4, 0.5], brakeL: ['#141517', 0.5, 0] } },
-  m5: { pack: 'fren_magma', use: { body: 'm7', blade: 'm5', cal: 'm5' }, tint: [], look: { lever: ['#26282c', 0.34, 0.85], brake: siyah, brakeC: ['#3a3d42', 0.4, 0.8], brakeL: ['#c9cbcd', 0.5, 0] } },
+  m5: { pack: 'fren_magma', use: { body: 'm7', blade: 'm5', cal: 'm5' }, tint: [], look: { lever: ['#34363b', 0.38, 0.7], brake: siyah, brakeC: ['#3a3d42', 0.4, 0.8], brakeL: ['#c9cbcd', 0.5, 0] } },
   gustaf: { pack: 'fren_magma', tint: ['brakeC'], look: { lever: kol, brake: ['#1d1e21', 0.46, 0.35], brakeC: neon, brakeL: beyaz } },
-  saynt: { pack: 'fren_shimada', tint: ['brakeC'], look: { lever: ['#1a1b1e', 0.3, 0.9], brake: ['#1c1d20', 0.42, 0.7], brakeC: [null, 0.3, 1], brakeL: beyaz } },
+  saynt: { pack: 'fren_shimada', tint: ['brakeC'], look: { lever: ['#2b2d31', 0.36, 0.7], brake: ['#1e1f23', 0.42, 0.6], brakeC: [null, 0.36, 0.55, 0.4], brakeL: beyaz } },
 };
 /** Eski kalıplar: kolu kokpit paketinde, kaliperi fren paketinde. */
 const OLD = { mech: ['lever_mech', 'cal_mech', 0.017, 0.03], hyd2: ['lever_h2', 'cal_h2', 0.012, 0.0165], hyd4: ['lever_h4', 'cal_h4', 0.012, 0.0165] };
