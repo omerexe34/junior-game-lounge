@@ -159,8 +159,8 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
    */
   const way = Array.from({ length: 9 }, () => ({ x: 0, z: 0, ok: false })); let wayN = 0;
   function corners() {
-    wayN = wayN % 8 + 1; const q = guide?.lead ? guide.lead(wayN * 3) : null, p = way[wayN]; p.ok = !!q; if (q) { p.x = q.x; p.z = q.z; } way[0].x = P.pos.x; way[0].z = P.pos.z; const b = 2 * clamp(P.stop * 0.9, 1, 7); let h0 = P.yaw, top = 99;
-    for (let i = 1; i < 9 && way[i].ok; i++) { const dx = way[i].x - way[i - 1].x, dz = way[i].z - way[i - 1].z; if (dx * dx + dz * dz < 0.6) continue; const h = Math.atan2(dx, dz), k = Math.abs(wrap(h - h0)) / 3; h0 = h; if (i > 1 && k > 0.05) top = Math.min(top, Math.sqrt(11 / k + b * (i * 3 - 4.5))); } return top;
+    wayN = wayN % 8 + 1; const q = guide?.lead ? guide.lead(wayN * 3) : null, p = way[wayN]; p.ok = !!q; if (q) { p.x = q.x; p.z = q.z; } way[0].x = P.pos.x; way[0].z = P.pos.z; const b = 2 * clamp(P.stop * 0.9, 1, 7), side = Math.min(11, P.hold * 1.2); let h0 = P.yaw, top = 99;
+    for (let i = 1; i < 9 && way[i].ok; i++) { const dx = way[i].x - way[i - 1].x, dz = way[i].z - way[i - 1].z; if (dx * dx + dz * dz < 0.6) continue; const h = Math.atan2(dx, dz), k = Math.abs(wrap(h - h0)) / 3; h0 = h; if (i > 1 && k > 0.05) top = Math.min(top, Math.sqrt(side / k + b * (i * 3 - 4.5))); } return top;
   }
   let shore = false, haste = 0, goal = 0, limit = FREE, sharp = 0; // sharp: çubuk ne kadardır sonuna yakın kırık (sn): düzeltme değil, dönme isteği // haste: suya varmadan durmak için gereken yavaşlama (m/s²)
   /** Bir neden (viraj, tehlike, durak) hızı sınırlıyor: hem pedal hem fren ona uyar. */

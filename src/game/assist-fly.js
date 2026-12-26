@@ -34,9 +34,14 @@ export function createFlight({ ground, player: P, lines }) {
 
   function begin(power, up) {
     F.on = power > 0; if (!F.on) return; much = power; maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9; room = 99; roomT = 0;
-    F.line = match(); const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
+    F.line = match(); if (F.line && short(F.line)) F.line = null; const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
   }
   function end() { F.on = false; }
+  /** Bu hızla bu transferin kutusuna yetişilmez ve arası deniz mi? O zaman karşıya uzanmak suya düşürür: yardım bisikleti bu yakada tutar. */
+  function short(L) {
+    const b = L.t.to; if (P.from.y >= SHORE) return false; toBox(b, P.pos.x, P.pos.z, q); const ax = Math.max(0, Math.abs(q.a) - b.w / 2), bz = Math.max(0, Math.abs(q.b) - b.d / 2), D = Math.hypot(ax, bz), up = P.vel.y + maxLift, T = (up + Math.sqrt(Math.max(0, up * up + 2 * G * (P.pos.y - b.y)))) / G;
+    if (D < v0 * (1 + ALONG * much) * T) return false; for (let d = 0.6; d < D; d += 0.6) if (ground.height(P.pos.x + (b.x - P.pos.x) * d / (D + 1), P.pos.z + (b.z - P.pos.z) * d / (D + 1), P.from.y + 0.4) < 0.1) return true; return false;
+  }
 
   /** Kalkıştan önce: v hızıyla bu transferin kutusuna inmek için dudakta gereken dikey hız. */
   function wanted(L, v) {
