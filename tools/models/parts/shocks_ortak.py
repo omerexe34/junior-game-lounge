@@ -21,13 +21,14 @@ def eye(w=HALF, r=EYE - .6, y=0): return cyl((-w, y, 0), (w, y, 0), r, c=.9)
 def eye_hole(): return cyl((-40, 0, 0), (40, 0, 0), 8.0)
 
 
-def bushing(p, w=HALF, washer='rubber'):
+def bushing(p, w=HALF, washer='rubber', face='shock'):
     """Gözün içindeki yatak ve iki yanındaki kademeli burç: çelik bilezik, flanşlı keçe, kulağa dayanan siyah ara halkası. Cıvata kadronundur."""
-    p.add(lathe([(10.6, w + .1), (EYE + .15, w - .7), (EYE + .15, .7 - w), (10.6, -w - .1)], O, X, 30, 26), 'shock', L0)  # gözün torna yüzü: kenarı köşesiz, pahı ışık alır
+    if face: p.add(lathe([(10.6, w + .1), (EYE + .15, w - .7), (EYE + .15, .7 - w), (10.6, -w - .1)], O, X, 30, 26), face, L0)  # gözün torna yüzü: kenarı köşesiz, pahı ışık alır
+    for e in (1, -1): p.add(lathe([(9.5, w - .1), (9.4, w + .5), (8.8, w + .8)], O, (e, 0, 0), 30, 40), 'label', L0); p.add(lathe([(9.6, w - .1), (8.7, w + .8)], O, (e, 0, 0), 14, 50), 'label', L1)  # keçenin çevresindeki açık renk ince halka
     for e in (1, -1):
-        v = (e, 0, 0); p.add(lathe([(8.1, w - 1.0), (8.1, w), (7.0, w)], O, v, 15, 30), 'steel', L0); p.add(lathe([(9.9, w - .1), (9.9, w + 1.0), (9.5, w + 1.3), (8.0, w + 1.3)], O, v, 18, 30), washer, L0)
+        v = (e, 0, 0); p.add(lathe([(8.1, w - 1.0), (8.1, w), (7.0, w)], O, v, 15, 30), 'steel', L0); p.add(lathe([(8.95, w - .1), (8.95, w + 1.0), (8.6, w + 1.3), (8.0, w + 1.3)], O, v, 18, 30), washer, L0)
         p.add(lathe([(8.2, w + 1.0), (8.2, w + 1.6), (7.7, w + 1.6)], O, v, 17, 30), 'alloy', L0); p.add(lathe([(7.8, w + 1.0), (7.8, w + 2.3), (6.9, w + 3.2), (6.9, HW), (4.6, HW)], O, v, 17, 30), 'ano', L0)  # siyah ara halkası, dibinde ince parlak çizgi
-        p.add(lathe([(9.6, w - .1), (9.6, w + 1.1), (8.0, w + 1.2), (6.9, HW), (4, HW)], O, v, 10, 40), 'ano', L1)
+        p.add(lathe([(8.9, w - .1), (8.9, w + 1.1), (8.0, w + 1.2), (6.9, HW), (4, HW)], O, v, 10, 40), 'ano', L1)
         p.add(lathe([(8.8, w - .1), (7.0, HW), (0, HW)], O, v, 7, 50), 'ano', L2); p.add(lathe([(8.6, w - .1), (6.8, HW), (0, HW)], O, v, 4, 60), 'ano', L3)
 
 

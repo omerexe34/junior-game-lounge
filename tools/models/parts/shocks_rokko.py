@@ -102,7 +102,7 @@ def plate(h, w, a):
 W_ = lambda s, h, t=.05: word('ince', s, h, t)
 def sd_pig(name): return pig_print(name, [(fit(mark('rokko', 7.2), 34), 68, 'label'), (fit(W_('SUPER DUPLEX', 3.9), 34), 94, 'label'), (fit(W_('ULTIMATE', 3.9, .14), 34), 114, 'shockC')])
 def vv_pig(name): return pig_print(name, [(fit(word('rox', 'VIVANT', 8.6, .04), 35), 68, 'label'), (mark('rokko', 3.8), 95, 'label'), *plate(5.4, 34, 115)])
-def sda_can(): return can_print('sda', 22.8, [(fit(mark('rokko', 14), 62), 66, 'label'), (fit(W_('SUPER DUPLEX', 6.4), 62), 97, 'label'), (fit(W_('ULTIMATE', 6.0, .16), 62), 116, 'shockC')])
+def sda_can(): return can_print('sda', 22.8, [(fit(mark('rokko', 14), 57), 66, 'label'), (fit(W_('SUPER DUPLEX', 6.4), 57), 97, 'label'), (fit(W_('ULTIMATE', 6.0, .16), 57), 116, 'shockC')])
 def vva_can(): return can_print('vva', 24.6, [(fit(word('rox', 'VIVANT', 17, .03), 60), 72, 'label'), (mark('rokko', 6.0), 102, 'label'), *plate(8.4, 50, 122)])
 
 

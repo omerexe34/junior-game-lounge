@@ -1,6 +1,8 @@
 """Rox amortisörleri, oyuncunun fotoğrafındaki dört gövde ve küçük kardeşi: Hover (altın kovan, siyah kuşak, mandal), Hover X (yanında hazne), Hover X2 (altın boru öbür uçtaki basamaklı kutuya girer), DHZ2 (yaylı), Hover SL (slopestyle: kısa, haznesiz).
 Ölçüler fotoğraftan, gözden göze 210 mm'ye göre: boyu bisiklet verir, fark yalnız milde görünür. Çerçeve ve ortak parçalar shocks_ortak.py'de."""
 from parts.shocks_ortak import *
+import functools
+from shapely.geometry import LineString
 
 material('dialR', ('#d3203a', .28, .7, 0)); material('printO', ('#f0641e', .45, 0, 0)); material('ghost', ('#3d3f45', .5, .3, 0))
 RZ, RR = 41.6, 15.7  # X2 başının haznesi: ekseni, yarıçapı
@@ -8,6 +10,12 @@ XZ, XR = 40.6, 14.9  # Hover X'inki
 SEAT0, SEAT1, SLEN = 62.0, 30.0, 156.0  # DHZ2: yay tablaları kendi gözlerinden, yayın modellenen boyu
 PIG, CAN = {'dhz2': (69.6, RZ), 'hx2': (69.6, RZ), 'hx': (74.4, XZ)}, {'hov': 67.4, 'hx': 67.4, 'hsl': 62.0}  # baskının ortası: haznede (y, z), kovanda y
 SPR = dict(L=SLEN, R=20.0, r=3.95, turns=6.35, phase=.6)
+
+
+# Kaplamalı borunun ışığı: yanı bütün göğü tek düz renge toplar; fotoğraftaki boyuna iki ışık şeridi ve kararan kenar, gölge baytında çevre boyunca pişer. Bisiklete hep yandan bakıldığı için iki yan (±x) aynıdır.
+def bronze(r0, r1, y0, y1, v, n):
+    r = np.hypot(v[:, 0], v[:, 2]) / MM; y = v[:, 1] / MM; m = (r > r0) & (r < r1) & (y > y0) & (y < y1) & (np.abs(n[:, 1]) < .5); s = n[:, 2] / np.maximum(np.hypot(n[:, 0], n[:, 2]), 1e-6)
+    return np.where(m, .40 + .66 * np.exp(-((s + .40) / .20) ** 2) + .5 * np.exp(-((s - .62) / .13) ** 2) - .12 * np.clip((np.abs(s) - .8) / .2, 0, 1), 1.0).clip(0, 1)
 
 
 # ---------------------------------------------------------------- ortak baş ve düğmeler
@@ -34,6 +42,11 @@ def x2_head(p):
            [(11.5, 41.6), (r - .4, 43.2), (r, 46), (r, 70), (r, 93.8), (r - 2, 96), (0, 96)], 'shock', RZ, (36, 20, 12, 7), lo1=[(11.5, 41.6), (14.8, 42.2), (r, 45.6), *rings(r, (60, 87.6)), (r - .7, 88.4), (r, 89.4), (r, 93.8), (r - 1.4, 95.8), (0, 96)])
 
 
+def chaikin(q, k=2):
+    for _ in range(k): q = [q[0], *[(a[0] * (1 - t) + b[0] * t, a[1] * (1 - t) + b[1] * t) for a, b in zip(q, q[1:]) for t in (.25, .75)], q[-1]]
+    return q
+
+
 def around(p, poly, R, y, ang, mat, z=0.0, far=False, lift=.12, near=False, turn=False):
     """Yazıyı silindirin çevresi boyunca sarar: göz yukarıdayken düz okunur (turn: göz aşağıdayken)."""
     if turn: poly = shapely.affinity.scale(poly, -1, -1, origin=(0, 0))
@@ -57,7 +70,7 @@ def dhz2_body():
 
 def dhz2_shaft():
     """Mil gözü, ince yay tablası, altın kaplama ince mil, dibinde küçük takoz."""
-    p = M.Part('dhz2.shaft'); p.opt = {'scale': .5}; shaft_eye(p, 11.6, 21.0, 11.2)
+    p = M.Part('dhz2.shaft'); p.opt = {'scale': .5, 'shade': functools.partial(bronze, 4.9, 5.8, 30, 135)}; shaft_eye(p, 11.6, 21.0, 11.2)
     disc_ = minus(add(meet(cyl((0, 20.6, 0), (0, SEAT1, 0), 23.4, c=.9), cyl((0, 14, 0), (0, 26.6, 0), 11.0, 33.0), c=.5), cyl((0, SEAT1 - 2, 0), (0, SEAT1 + 3.4, 0), 15.6, c=.8)), cyl((0, 0, 0), (0, 60, 0), 5.4)); sl = prism(rect(-5.6, -40, 5.6, 0), 0, 60, 'y')
     mill(p, minus(disc_, sl, c=.4), 'ano', .5, far=disc_, err=(.4, .9, 1.3, 2.6), nw=1.0)
     rounds(p, [(5.5, 18), (5.5, 45), (5.1, 45.6), (5.1, 134), (0, 134)], [(5.6, 18), (5.6, 45), (5.2, 46), (5.2, 134), (0, 134)], 'shaft', 0, (26, 14, 8, 5)); bumper(p, [(10.6, 33), (10.8, 35), (9.6, 37), (10.0, 39), (8.8, 42.6), (7.4, 44), (5.2, 44.2)], [(10.6, 33), (9.6, 41), (5, 44.2)]); return p
@@ -95,8 +108,9 @@ def hover_base(w=12.4): return add(eye(), prism(hull(disc(0, 0, 10.8), rect(-w, 
 
 def hover_top(name, k=1.0, d=0.0):
     """Haznesiz baş: gözün altından öne çıkan kısa boru, ucunda kapağın yanından sarkan mavi mandal ve kırmızı düğme."""
-    p = M.Part(name + '.body'); p.opt = {'scale': .5}; y = 13.0; f = add(hover_base(), cyl((0, y, 4), (0, y, 24.4), 8.0, c=.8), k=2.4); cast(p, f, [eye_hole()]); sleeve(p, k, d); air_valve(p, 28.6, 24.4 * k)
-    q = outer(inner(many(disc(0, y, 8.6), hull(disc(0, y + 5, 5.6), disc(2.6, y + 20, 3.4), disc(4.4, y + 27, 2.4))), 3), .8); lev = prism(q, 25.2, 28.4, 'z', c=.7); mill(p, lev, 'dialB', .45, err=(.08, .4, .9, 2.4), mid=lev)
+    p = M.Part(name + '.body'); p.opt = {'scale': .5, 'shade': functools.partial(bronze, 21.4 * k, 24.2 * k, 43.5, 88)}; y = 13.0; f = add(hover_base(), cyl((0, y, 4), (0, y, 24.4), 8.0, c=.8), k=2.4); cast(p, f, [eye_hole()]); sleeve(p, k, d); air_valve(p, 28.6, 24.4 * k)
+    front = outer(inner(many(disc(0, y, 8.6), hull(disc(0, y + 5, 5.6), disc(1.6, y + 18, 3.6), disc(2.6, y + 29, 3.9))), 3), .8); path = [(26.9, y - 9), (26.9, y + 7), (29.0, y + 13), (29.4, y + 21), (27.8, y + 28), (28.6, y + 35)]
+    side = many(LineString(chaikin(path)).buffer(1.7, cap_style=2), LineString(chaikin(path)[4:]).buffer(2.3)); lev = meet(prism(front, 22, 34, 'z', c=.5), prism(side, -14, 14), c=.7); mill(p, lev, 'dialB', .45, err=(.08, .4, .9, 2.4), mid=lev)
     p.add(lathe([(7.0, 24.0), (7.0, 25.4)], (0, y, 0), Z, 18), 'dark', L0); knob(p, (0, y, 28.4), Z, 6.6, 5.6, 'dialR', 8, (4.2, 1.8, 'dialR'), 1.0, 1.6); return p
 
 
@@ -106,7 +120,7 @@ def hsl_body(): return hover_top('hsl', .93, 11.0)
 
 def hx_body():
     """Hover X: aynı kovan; gözden inen köprü yatık başa bağlanır, yanında iri siyah düğme ve çevresinde mavi mandal, altında ince hazne."""
-    p = M.Part('hx.body'); p.opt = {'scale': .5}; y, z = 22.0, 39.6
+    p = M.Part('hx.body'); p.opt = {'scale': .5, 'shade': functools.partial(bronze, 21.4, 24.2, 43.5, 88)}; y, z = 22.0, 39.6
     web = prism(inner(many(hull(disc(2, -1.0, 9.0), disc(27, 11.5, 5.0)), hull(disc(6, 24, 8), disc(27, 29.5, 5)), rect(6, 6, 32, 30)), 3), -9.0, 9.0, c=2.4); barrel = meet(cyl((0, y, 14), (0, y, 55.6), 15.2, c=1.8), box((0, y, 35), (11.0, 40, 40)), c=1.6)
     f = add(hover_base(), add(web, barrel, k=1.6), cyl((0, y, XZ), (0, 46.4, XZ), 13.4, c=.6), k=1.6); cast(p, f, [eye_hole()]); sleeve(p)
     air_valve(p, 28.6, 24.4)
@@ -121,8 +135,8 @@ def hx_body():
 
 def gold_eye(name, L, neck=12.4, r=13.7):
     """Hover'ın mili: gözü de altın kaplamadır, 17 mm yukarısında gövdeye basamakla açılır."""
-    p = M.Part(name + '.shaft'); p.opt = {'scale': .5}; f = add(eye(), meet(add(prism(hull(disc(0, 0, 10.8), rect(-neck + .1, 7, neck - .1, 12)), -9.6, 9.6, c=1.0), cyl((0, 9.0, 0), (0, 18, 0), neck, c=.6), k=.8), cyl((0, -20, 0), (0, 40, 0), neck)), k=.6)
-    mill(p, minus(f, eye_hole(), c=.5), 'shaft', .5, far=f, err=(.3, .8, 1.3, 2.6), nw=.6); bushing(p)
+    p = M.Part(name + '.shaft'); p.opt = {'scale': .5, 'shade': functools.partial(bronze, r - 1, r + 1, 17.5, L + 1)}; f = add(eye(), meet(add(prism(hull(disc(0, 0, EYE - .6), rect(-neck + .1, 7, neck - .1, 12)), -HALF, HALF, c=.9), cyl((0, 9.0, 0), (0, 18, 0), neck, c=.6), k=.8), cyl((0, -20, 0), (0, 40, 0), neck)), k=.6)
+    mill(p, minus(f, eye_hole(), c=.5), 'shaft', .5, far=f, err=(.3, .8, 1.3, 2.6), nw=.6); bushing(p, face=None)
     rounds(p, [(neck - .4, 16.8), (neck, 17.6), (r - .5, 18.0), (r, 18.7), *rings(r, (20, 40, 70, 100)), (r, L), (0, L)], [(neck, 16.6), (r, 18.4), (r, 70), (r, L), (0, L)], 'shaft', 0, (36, 20, 12, 7))
     for s in (1, -1): around(p, many(moved(word('ince', 'KASHIWA COAT', 1.9, .1), 0, 1.6), moved(word('ince', 'MADE FOR DOWNHILL', 1.3, .08), 0, -1.4)), r, 26.5, s * 90, 'dark', near=True, turn=True)
     return p
@@ -135,11 +149,11 @@ def hsl_shaft(): return gold_eye('hsl', 108, 11.8, 12.9)
 
 def hover_can(name, words, k=1.0, d=0.0):
     """Kovanın baskısı: etikette beyaz adı ve altında iri turuncu marka; siyah kuşakta tonu tonuna iri harfler."""
-    p = M.Part(name + '.yazik'); p.opt = {'scale': .08}; y = CAN[name]; R, B = 22.2 * k, 24.3 * k; big = beside(mark('rox', 11.8), mark('shard', 11.0), gap=1.4); r = lambda g, w: fit(g, w * k)
+    p = M.Part(name + '.yazik'); p.opt = {'scale': .08}; y = CAN[name]; R, B = 22.2 * k, 24.3 * k; rx = shapely.affinity.scale(fit(mark('rox', 14), 33), 1, 1.38, origin=(0, 0)); x0, y0, x1, y1 = rx.bounds; big = many(moved(rx, 0, 2.2), moved(mark('shard', 5.6), x1 - 4.5, y0 - 1.8)); r = lambda g, w: fit(g, w * k)
     for s in (90, -90):
-        around(p, r(word('rox', words, 6.4, .02), 34), R, y - 7.6, s, 'label', far=True); around(p, r(big, 36), R, y + 5.2, s, 'printO', far=True); around(p, word('ince', 'FACTORY SERIES', 1.8, .12), R, y - 13.0, s, 'printO', near=True)
+        around(p, r(word('rox', words, 4.7, .02), 30), R, y - 8.6, s, 'label', far=True); around(p, r(big, 36), R, y + 4.6, s, 'printO', far=True); around(p, word('ince', 'FACTORY SERIES', 1.7, .12), R, y - 12.9, s, 'printO', near=True)
         lines = many(*[rect(-7, 1.9 * i, -7 + w, 1.9 * i + .7) for i, w in enumerate((13, 9, 14, 11, 14, 8, 12, 14, 6))]); around(p, moved(lines, 0, -8), R, y, s - 62, 'label', near=True)
-        around(p, r(word('rox', 'EVO AIR', 12.0, .02), 62), B, 101.0 - d, s, 'ghost', lift=.1, far=True); around(p, word('ince', 'REBOUND   SLOW FAST', 1.6, .1), 24.4 * k, 35 - d * .4, s, 'label', near=True)
+        around(p, r(shapely.affinity.scale(word('rox', 'EVO', 15, .02), .92, 1.25, origin=(0, 0)), 60), B, 105.5 - d, s - 8, 'ghost', lift=.1, far=True); around(p, moved(many(*[rect(0, 2.1 * i, w, 2.1 * i + .9) for i, w in enumerate((12, 15, 9, 14, 11, 15))]), 0, -6), B, 105.5 - d, s - 82, 'ghost', near=True); around(p, word('ince', 'REBOUND   SLOW FAST', 1.6, .1), 24.4 * k, 35 - d * .4, s, 'label', near=True)
     return p
 
 
@@ -156,7 +170,7 @@ def hx_pig():
 # ---------------------------------------------------------------- Hover X2
 def hx2_body():
     """X2 başı ve öbür uçtaki kutunun içine giren altın boru. Ucu içe daralır: dipte kutunun gözüne sığar."""
-    p = M.Part('hx2.body'); p.opt = {'scale': .5}; x2_head(p); r = 15.2
+    p = M.Part('hx2.body'); p.opt = {'scale': .5, 'shade': functools.partial(bronze, 14.4, 15.6, 38.6, 142)}; x2_head(p); r = 15.2
     rounds(p, [(r - .5, 37.6), (r - .5, 39.2), (r, 39.8), (r, 139), (7, 141.5), (0, 141.5)], [(r - .5, 38.6), (r, 39.6), (r, 84), (r, 139), (7, 141.5), (0, 141.5)], 'shaft', 0, (38, 20, 13, 7))
     for s in (1, -1): around(p, many(moved(word('ince', 'KASHIWA COAT', 1.9, .1), 0, 1.6), moved(word('ince', 'MADE FOR DOWNHILL', 1.3, .08), 0, -1.4)), r, 47, s * 100, 'dark', near=True)
     return p
@@ -170,7 +184,8 @@ def hx2_shaft():
     p.add(lathe([(17.4, 107.4), (17.2, 109.0), (16.2, 109.8), (15.3, 109.0)], O, Y, 36), 'rubber', L0)
     # supap yuvası: omuzdan taşan iki kulaklı küçük blok, ortasında siyah kapak
     a = np.radians(140); d = np.array([np.sin(a), np.cos(a)]); t = np.array([d[1], -d[0]]); at_ = lambda u, v: d * u + t * v
-    b = add(prism(outer(Polygon([at_(18.6, -7.4), at_(27.4, -6.2), at_(27.4, 6.2), at_(18.6, 7.4)]), 1.4), 80, 104.4, 'y', c=1.0), *[cyl((at_(22.4, v)[0], 98, at_(22.4, v)[1]), (at_(22.4, v)[0], 109.6, at_(22.4, v)[1]), 2.4, c=.5) for v in (-4.6, 4.6)], cyl((at_(23.4, 0)[0], 84, at_(23.4, 0)[1]), (at_(23.4, 0)[0], 111.0, at_(23.4, 0)[1]), 3.7, c=.7), k=.8); mill(p, b, 'shock', .45, err=(.2, .6, 1.0, 2.4), mid=b)
+    rib = lambda v, w, R1, y0, y1: prism(outer(Polygon([at_(20, v - w), at_(R1, v - w), at_(R1, v + w), at_(20, v + w)]), .8), y0, y1, 'y', c=1.0); peg_ = lambda u, v, r, y0, y1: cyl((at_(u, v)[0], y0, at_(u, v)[1]), (at_(u, v)[0], y1, at_(u, v)[1]), r, c=.5)
+    b = add(rib(0, 7.0, 25.9, 84, 105.0), rib(-5.2, 1.7, 27.9, 80, 107.4), rib(5.2, 1.7, 27.9, 80, 107.4), peg_(23.6, 0, 3.5, 88, 111.0), k=.7); mill(p, minus(b, peg_(23.6, 0, 1.5, 109.6, 120)), 'shock', .4, err=(.15, .5, 1.0, 2.4), mid=b); mill(p, peg_(24.0, 0, 2.4, 96, 111.8), 'steel', .4, keep=1)
     for s in (1, -1):
         for g, x, k in ((fit(mark('rox', 20), 38), 5, 1), (word('rox', 'EVO', 7.5, .05), -14, 0)): wrap(p, shapely.affinity.scale(moved(g, 0, x), -1, -1, origin=(0, 0)), 25.1, 80, s * 90, 'ghost', 0, bool(k))
     return p
