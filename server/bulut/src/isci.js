@@ -6,7 +6,7 @@ import { Refusal } from '../../src/refusal.js';
 import { backdoor } from './deneme.js';
 import { openDepo } from './depo.js';
 
-const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev', TRY = typeof __DENEME__ === 'boolean' && __DENEME__; // TRY: yalnız sınamaların paketinde; yüklenen sunucuda arka kapı yoktur
+const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev', TRY = typeof __DENEME__ === 'boolean' && __DENEME__; // TRY: yalnız sınamaların paketinde doğrudur; yüklenen sunucuda arka kapı kapalıdır
 const COST = 14; // parola özeti: 16 MB bellek. Kiralık sunucudaki 16 burada 64 MB isterdi, nesnenin bütün belleği 128 MB'tır
 const NONE = { status: 204 };
 

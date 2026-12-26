@@ -1,0 +1,51 @@
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { open } from './yerel.mjs';
+
+/**
+ * Sunucuyu Cloudflare'e yükler ve oyunun bakacağı adresi yazar. Bir kez: npm ci --prefix server/bulut. Sonra her yeni sürümde: node server/bulut/yukle.mjs [--dene]
+ *   CLOUDFLARE_API_TOKEN   "Edit Cloudflare Workers" yetkili anahtar. Yoksa "dummy" gider: bulut oturumunda ağ geçidi yerine gerçeğini koyar. Dosyaya yazılmaz, ekrana basılmaz.
+ *   CLOUDFLARE_ACCOUNT_ID  birden çok hesap varsa hangisi
+ * Sırası: burada sına, hesabı bul, workers.dev adını al (hiç alınmamışsa), yükle, yanıt verene dek bekle, online.json'a yaz. --dene: hiçbir şey yollamaz, yalnız sınar ve paketler.
+ */
+const here = fileURLToPath(new URL('.', import.meta.url)), API = process.env.CLOUDFLARE_API_BASE_URL || 'https://api.cloudflare.com/client/v4', token = process.env.CLOUDFLARE_API_TOKEN || 'dummy', NAME = /"name": "([\w-]+)"/.exec(readFileSync(here + 'wrangler.jsonc', 'utf8'))[1];
+const dry = process.argv.includes('--dene'), { EnvHttpProxyAgent, fetch } = await import(new URL('./node_modules/undici/index.js', import.meta.url).href).then(m => m.default ?? m), dispatcher = new EnvHttpProxyAgent(), sleep = ms => new Promise(ok => setTimeout(ok, ms));
+
+async function api(method, path, body) {
+  const r = await fetch(API + path, { method, dispatcher, signal: AbortSignal.timeout(30000), headers: { authorization: 'Bearer ' + token, ...(body && { 'content-type': 'application/json' }) }, body: body && JSON.stringify(body) }).catch(e => { throw new Error(`Cloudflare'e ulaşılamadı: ${e.cause?.message || e.message}`); });
+  const text = await r.text(); let m; try { m = JSON.parse(text); } catch { throw new Error(`${path}: ${r.status} ${text.slice(0, 200)}`); } return { ok: r.ok && m.success, status: r.status, result: m.result, why: (m.errors || []).map(e => `${e.code} ${e.message}`).join(', ') };
+}
+const need = (r, what) => { if (!r.ok) throw new Error(`${what}: ${r.status} ${r.why}`); return r.result; };
+
+/** Bozuk sunucu yola çıkmasın: aynı motorda açılır, misafir alınır, odaya girilir mi diye bakılır. */
+async function rehearse() {
+  const s = await open(); try {
+    const base = `http://127.0.0.1:${s.port}`, health = await (await fetch(base + '/health')).json(), guest = await (await fetch(base + '/api/guest', { method: 'POST' })).json(); if (!health.ok || !guest.token) throw new Error('yanıt beklenen gibi değil');
+    const room = await new Promise((ok, no) => { const ws = new WebSocket(`ws://127.0.0.1:${s.port}/ride`), late = setTimeout(() => no(new Error('oda açılmadı')), 8000); ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', v: health.protocol, map: 'dene', token: guest.token })); ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'hello') ws.send('{"t":"create"}'); if (m.t === 'bye') no(new Error(m.why)); if (m.t === 'room') { clearTimeout(late); ws.close(); ok(m.code); } }; ws.onerror = () => no(new Error('bağlantı kurulmadı')); }); console.log(`Burada sınandı: sağlam (${health.game}, oda ${room})`);
+  } finally { await s.stop(); }
+}
+async function account() {
+  if (process.env.CLOUDFLARE_ACCOUNT_ID) return process.env.CLOUDFLARE_ACCOUNT_ID; const all = need(await api('GET', '/accounts?per_page=50'), 'Hesap okunamadı'); if (all.length === 1) return all[0].id;
+  throw new Error(all.length ? `Birden çok hesap var, CLOUDFLARE_ACCOUNT_ID ver: ${all.map(a => a.id).join(', ')}` : 'Anahtar hiçbir hesabı görmüyor: "Edit Cloudflare Workers" yetkisiyle al ya da CLOUDFLARE_ACCOUNT_ID ver');
+}
+/** Hesabın workers.dev adı. Hiç alınmamışsa alınır: adlar bütün dünyada tektir, tutulmuşsa sonuna sayı eklenir. */
+async function subdomain(id) {
+  const now = await api('GET', `/accounts/${id}/workers/subdomain`); if (now.ok && now.result?.subdomain) return now.result.subdomain; let last = now;
+  for (const name of ['juniorfreeride', 'junior-freeride', ...Array.from({ length: 4 }, () => 'juniorfreeride' + Math.floor(100 + Math.random() * 900))]) { last = await api('PUT', `/accounts/${id}/workers/subdomain`, { subdomain: name }); if (last.ok) return last.result?.subdomain || name; } return need(last, 'workers.dev adı alınamadı');
+}
+function wrangler(args, id = '') {
+  const r = spawnSync(process.execPath, [here + 'node_modules/wrangler/bin/wrangler.js', ...args], { cwd: here, encoding: 'utf8', timeout: 300e3, env: { ...process.env, CLOUDFLARE_API_TOKEN: token, ...(id && { CLOUDFLARE_ACCOUNT_ID: id }), CI: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' } }); if (r.status !== 0) throw new Error('wrangler: ' + (r.stderr + r.stdout).trim().slice(-1500)); return r.stdout;
+}
+/** Yeni adın ilk açılışı birkaç dakika sürebilir. */
+async function wait(address, version) { const end = Date.now() + 240e3; let last = ''; while (Date.now() < end) { try { const r = await fetch(`https://${address}/health`, { dispatcher, signal: AbortSignal.timeout(10000) }), m = await r.json(); if (m.ok && m.version === version) return ''; last = 'eski sürüm yanıt veriyor'; } catch (e) { last = e.cause?.message || e.message; } await sleep(4000); } return last; }
+
+try {
+  await rehearse(); const digest = createHash('sha256'); wrangler(['deploy', '--dry-run', '--outdir', 'dist']); digest.update(readFileSync(here + 'dist/isci.js')); const version = new Date().toISOString().slice(0, 10).replaceAll('-', '.') + '-' + digest.digest('hex').slice(0, 6); console.log(`Paket hazır: sürüm ${version}`);
+  if (!dry) {
+    const id = await account(), address = `${NAME}.${await subdomain(id)}.workers.dev`; wrangler(['deploy', '--define', `__VERSION__:"${version}"`], id); console.log(`Yüklendi: https://${address}`);
+    const why = await wait(address, version); if (why) { console.log(`Buradan yanıt alınamadı (${why}). Tarayıcıda dene: https://${address}/health`); process.exitCode = 2; } else console.log('Sunucu yanıt veriyor.');
+    writeFileSync(new URL('../../online.json', import.meta.url), JSON.stringify({ server: `wss://${address}` }).replace(/([{:])"/g, '$1 "').replace('}', ' }') + '\n'); console.log('online.json yazıldı. Gönderilince kurulu oyunlar bu sunucuyu bulur.');
+  }
+} catch (e) { console.error(e.message); process.exitCode = 1; }

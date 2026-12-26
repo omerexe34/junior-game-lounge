@@ -1,6 +1,6 @@
 {
   // Bedava ev: bütün sunucu tek Durable Object (docs/ONLINE.md "Bulut"). Yüklemek: node server/bulut/yukle.mjs
-  "name": "junior-freeride",
+  "name": "ride",
   "main": "src/isci.js",
   "compatibility_date": "2026-07-01",
   "compatibility_flags": ["nodejs_compat"],
