@@ -420,11 +420,10 @@ kbd {
 .ok b { font: 700 2rem/1 var(--boya); }
 .ok small { overflow: hidden; margin-top: .1rem; font: 500 var(--y1)/1.2 var(--yazi); text-overflow: ellipsis; }
 .ok small:empty, .levha small:empty { display: none; }
-.ok::before, .ok i, .ok i::after { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--z); clip-path: polygon(0 0, calc(100% - var(--p)) 0, 100% 50%, calc(100% - var(--p)) 100%, 0 100%); }
-.ok i { inset: 3px 4.3px 3px 3px; background: var(--c); clip-path: polygon(0 0, calc(100% - var(--p) + 2.7px) 0, 100% 50%, calc(100% - var(--p) + 2.7px) 100%, 0 100%); }
-.ok i::after { inset: 2px 2.7px 2px 2px; clip-path: polygon(0 0, calc(100% - var(--p) + 4.5px) 0, 100% 50%, calc(100% - var(--p) + 4.5px) 100%, 0 100%); }
+.ok::before, .ok i { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--c); clip-path: polygon(0 0, calc(100% - var(--p)) 0, 100% 50%, calc(100% - var(--p)) 100%, 0 100%); }
+.ok i { inset: 4px 5.8px 4px 4px; background: var(--z); clip-path: polygon(0 0, calc(100% - var(--p) + 3.6px) 0, 100% 50%, calc(100% - var(--p) + 3.6px) 100%, 0 100%); }
 .ok:focus-visible { box-shadow: none; outline: 3px solid var(--gece); outline-offset: 2px; }
-.levha { display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: max(48px, 3.4rem); padding: .2rem 1.1rem .35rem; text-align: left; color: #fff; background: var(--emaye); border-radius: 4px; box-shadow: inset 0 0 0 3px var(--emaye), inset 0 0 0 5px #fff; }
+.levha { display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: max(48px, 3.4rem); padding: .2rem 1.1rem .35rem; text-align: left; color: #fff; background: var(--emaye); border-radius: 4px; box-shadow: 0 0 0 2.5px var(--gece), inset 0 0 0 3px var(--emaye), inset 0 0 0 5px #fff; }
 .levha b { font: 700 var(--y3)/1.05 var(--boya); }
 .levha small { overflow: hidden; max-width: 100%; margin-top: .1rem; font: 500 var(--y1)/1.15 var(--yazi); text-overflow: ellipsis; white-space: nowrap; }
 .simge { display: grid; place-items: center; width: max(48px, 3rem); height: max(48px, 3rem); color: #fff; background: #14202bb8; border-radius: 4px; }
@@ -465,7 +464,7 @@ kbd {
 .mola .levha:nth-child(-n+2) { grid-column: 1 / -1; }
 .mola .levha:nth-child(n+3), .mola .katli { min-width: min-content; padding-left: .75rem; padding-right: .5rem; }
 .mola .levha:nth-child(n+3) b, .mola .katli span { font: 700 1rem/1.05 var(--boya); }
-.mola .katli { min-height: max(48px, 3.4rem); white-space: normal; text-align: left; align-items: flex-start; color: #fff; background: var(--turkuaz); box-shadow: inset 0 0 0 3px var(--turkuaz), inset 0 0 0 5px #fff; }
+.mola .katli { min-height: max(48px, 3.4rem); white-space: normal; text-align: left; align-items: flex-start; color: #fff; background: var(--turkuaz); box-shadow: 0 0 0 2.5px var(--gece), inset 0 0 0 3px var(--turkuaz), inset 0 0 0 5px #fff; }
 .mola .ok { grid-area: 2 / 2; }
 .sadece { grid-area: 2 / 1; align-self: end; }
 .sadece, .ikili { position: relative; display: flex; gap: .6rem; }
@@ -845,7 +844,7 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
 .gad.bas span, .gbolge.bas span { color: inherit; }
 .ok.bas, .geri.bas { --z: var(--gece); --c: var(--gunes); }
 .ok.bas, .levha.bas, .btn.bas { transform: scale(.97); }
-.levha.bas { box-shadow: inset 0 0 0 3px var(--gece), inset 0 0 0 5px var(--gunes); }
+.levha.bas { box-shadow: 0 0 0 2.5px var(--gece), inset 0 0 0 3px var(--gece), inset 0 0 0 5px var(--gunes); }
 .kesik.bas, .gkare.bas, .hkart.bas .foto { box-shadow: 0 0 0 4px var(--gece); }
 .urun.bas { box-shadow: inset 0 0 0 4px var(--gece); }
 .renk.bas { box-shadow: 0 0 0 4px var(--gece); }
