@@ -301,7 +301,7 @@ def kama(P0, P1, w0, w1, egik=0.0):
 
 # ---------------------------------------------------------------- gözlük kayışı
 KAYIS = (.51, .385, .48, .105)  # resim karesinde yarım kayış: iki yan aynı resmi okur, yazı ikisinde de düz
-def kayis(p, f, yol, uc, hw, kat, seri=((1, 27, 5), (7, 15, 3), (5, 9, 2)), pay=(.0016, .0028, .0045), eksen=.02):
+def kayis(p, f, yol, uc, hw, kat, seri=((1, 27, 5), (7, 15, 3), (5, 9, 2)), pay=(.0026, .0042, .0062), eksen=.02):
     """Gergin kayış: kolun ucundan (uc) enseye, kabuğun üstünden. Her sıranın yatay kesiti kabuğun ve kol ucunun dışbükey örtüsüdür: çukura girmez, havada da sallanmaz. yol: [(z, orta çizginin yüksekliği)] arkadan öne. kat: kenar kalınlığı."""
     a = np.radians(np.linspace(0, 128, 240)); d = np.stack([np.sin(a), 0 * a, -np.cos(a)], 1); Z, Y = np.array(yol, float).T; mer = lambda z: PchipInterpolator(Z, Y)(np.clip(z, Z[0], Z[-1])); x, y, w, h = KAYIS
     for i, (keep, n, m) in enumerate(seri):
@@ -315,3 +315,45 @@ def kayis(p, f, yol, uc, hw, kat, seri=((1, 27, 5), (7, 15, 3), (5, 9, 2)), pay=
             for j, k in ((0, -1), (m - 1, 1)): L.append((strip([G[:, j], G[:, j] - c[:, j] * kat], np.tile([0, float(k), 0], (2, n, 1))), np.stack([np.tile(u, 2), np.full(2 * n, float(j > 0))], 1)))
         for q, t in L: p.add(q, 'strap', keep, w='head', uv=np.stack([x + w * t[:, 0], y + h * t[:, 1]], 1)); p.add(M.mirror(q), 'strap', keep, w='head', uv=np.stack([x + w * (1 - t[:, 0]), y + h * t[:, 1]], 1))
     return p
+
+
+# ---------------------------------------------------------------- açık kask: kenar, çene kayışı, kadran
+def dudak(p, E, En, Kf, keep, i, kesit=None, kal=.026, dik=(.016, .040)):
+    """Açık kaskın alt kenarı: kabuğun koyu biyesi, köpüğün alt yüzü, başa değen yastık. E: kenar (arkadan öne). kal: köpüğün eni; dik: yastığın yüksekliği (önde, arkada). Dört yüz birbirine kapalıdır: kabukla baş arasından ışık geçmez."""
+    kesit = kesit or ([(-.0050, -.0002, -1, .3), (-.0044, .0012, -.4, .9), (.0004, .0014, .3, 1), (.0024, -.0002, .9, .4), (.0026, -.0046, 1, -.2)], [(-.0050, -.0002, -.5, .9), (.0010, .0014, .5, .9), (.0026, -.0046, 1, 0)], [(-.0050, .0006, -.2, 1), (.0026, -.0040, .8, .4)])[i]
+    m = side(E, En, E + [0, -.1, 0], False); U = serit(p, E, m, En, kesit, 'rubber', keep); a = np.arctan2(U[:, 0], U[:, 2] - Kf.ZO); y = U[:, 1]; d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); r = np.hypot(U[:, 0], U[:, 2] - Kf.ZO); g = np.minimum(np.maximum(r - Kf.r(a, y + .004) - .0085, .004), kal); C = U - d * g[:, None] + np.array([0, .0035, 0]); h = dik[0] + (dik[1] - dik[0]) * sm((np.abs(np.degrees(a)) - 70) / 80); D = Kf.P(a, y + h, .0006); K_ = C * .45 + D * .55 + d * .0035; q = [U, C, K_, D]; [x.__setitem__(([0, -1], 0), 0) for x in q[1:]]
+    up = np.tile([0, -1., 0], (len(E), 1)); p.both(strip([U, C], [up, up]), 'foam', keep, w='head'); p.both(strip([C, K_, D], [up - d * .8, up * .6 - d * .8, up * .8 - d * .6]), 'pad', keep, w='head')
+class Dokuma:
+    """Başa gergin oturan dokuma kayış. yol: iki ucu sabit nokta sırası; arası yüzeyin üstünde en kısa yola çekilir."""
+    def __init__(s, Kf): from jf import cloth as C; s.S = C.Surface(*Kf.ten)
+    def yol(s, P, n=33, pay=.0022, tur=90):
+        P = np.array(P, float); Q = fine(P, .001); t = np.linspace(0, len(Q) - 1, n); Q = np.stack([np.interp(t, np.arange(len(Q)), Q[:, i]) for i in range(3)], 1); a, b = Q[0].copy(), Q[-1].copy()
+        for _ in range(tur): Q[1:-1] = Q[1:-1] * .3 + (Q[:-2] + Q[2:]) * .35; Q = s.S.push(Q, pay); Q[0], Q[-1] = a, b
+        return Q
+    def serit(s, p, Q, en, n, keep, mat='velcro', kal=.0016, pay=.0020, orta=False):
+        """orta: son nokta x = 0'dadır, öteki yarıyla birleşir."""
+        t = np.linspace(0, len(Q) - 1, n); Q = np.stack([np.interp(t, np.arange(len(Q)), Q[:, i]) for i in range(3)], 1); q, tr, b, _ = s.S.near(Q); N = birim(s.S.carry(s.S.N, tr, b)); T = birim(np.gradient(Q, axis=0)); N = birim(N - (N * T).sum(1)[:, None] * T); W = birim(np.cross(T, N)); 
+        if orta: W[-1, 0] = N[-1, 0] = 0; W, N = birim(W), birim(N)
+        A, B_ = (s.S.push(Q + W * k * en / 2, pay) for k in (-1, 1)); C = s.S.push(Q, pay) + N * .0004
+        if orta: A[-1, 0] = B_[-1, 0] = C[-1, 0] = 0
+        p.both(strip([A + N * kal, C + N * kal, B_ + N * kal], [N - W * .25, N, N + W * .25]), mat, keep, w='head')
+        if keep == 1: [p.both(strip([e + N * kal, e - N * .0006], [W * k, W * k]), mat, keep, w='head') for e, k in ((A, -1), (B_, 1))]
+        return Q, N, W, T
+def kutu(p, c, ex, ez, ol, mat, keep, pah=.0012, yan=True):
+    """Pahlı kutu: ex boyuna, ez dışa bakan yön; ol: (boy, en, yükseklik)."""
+    ez = birim(np.array(ez, float)); ex = birim(np.array(ex, float) - ez * (np.array(ex, float) @ ez)); ey = np.cross(ez, ex); a, b, h = ol[0] / 2, ol[1] / 2, ol[2]; f = lambda i, j, k, z: c + ex * i * (a - k) + ey * j * (b - k) + ez * z; ust = [f(i, j, pah, h) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; orta = [f(i, j, 0, h - pah) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; alt = [f(i, j, 0, 0) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; V, T = [], []
+    for q in [ust] + [[orta[i], orta[(i + 1) % 4], ust[(i + 1) % 4], ust[i]] for i in range(4)] + [[alt[i], alt[(i + 1) % 4], orta[(i + 1) % 4], orta[i]] for i in range(4)]: k = len(V); V += q; T += [(k, k + 1, k + 2), (k, k + 2, k + 3)]
+    V, T = np.array(V), np.array(T); g = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); o = V[T].mean(1) - (c + ez * h * .3); T = np.where(((g * o).sum(1) < 0)[:, None], T[:, ::-1], T); g = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); N = np.zeros_like(V); [np.add.at(N, T[:, i], g) for i in range(3)]; (p.both if yan else p.add)((V, birim(N), T), mat, keep, w='head')
+def cene_kayisi(p, Kf, on=(58, 1.6900), arka=(130, 1.6420), kulak=(75.5, 1.5800), cene=(0, 1.5105, .0960), en=.0150):
+    """Çene kayışı: önden ve arkadan inen iki kol kulağın altındaki sürgüde birleşir, tek kayış çenenin altından geçer; tokası solda. Yerler (açı, yükseklik)."""
+    d = Dokuma(Kf); at = lambda q, o=.0026: Kf.P(np.radians(q[0]), q[1], o); sr = at(kulak, .0030); A, B_, C = d.yol([at(on), at((66, 1.6300)), sr]), d.yol([at(arka), at((108, 1.6000)), sr]), d.yol([sr, at((60, 1.5560)), np.array([.034, 1.5250, .088]), np.array(cene)], 41)
+    for keep, n in ((1, (9, 9, 13)), (7, (5, 5, 7)), (5, (3, 3, 4))): [d.serit(p, q, en, k, keep, orta=o) for q, k, o in zip((A, B_, C), n, (False, False, True))]
+    q, tr, b, _ = d.S.near(sr[None]); N = birim(d.S.carry(d.S.N, tr, b))[0]; e = birim(C[4] - A[-5]); [kutu(p, sr + N * .0012, e, N, (.0150, .0200, .0042), 'buckle', k) for k in (1, 7)]
+    k = int(len(C) * .62); q, tr, b, _ = d.S.near(C[k:k + 1]); N = birim(d.S.carry(d.S.N, tr, b))[0]; e = birim(C[k + 1] - C[k - 1]); [kutu(p, C[k] + N * .0012, e, N, (.0300, .0190, .0068), 'buckle', j, .0018, False) for j in (1, 7)]; kutu(p, C[k] + N * .0075, e, N, (.0110, .0100, .0016), 'vida', 1, .0006, False)
+def kadran(p, Kf, y=1.5840, r=.0135, pay=.0095):
+    """Ensedeki sıkma kadranı ve iki kolu."""
+    c = Kf.P(np.pi, y, pay)[()]; c[0] = 0; n = birim(np.array([0, -.22, -1.])); t = np.linspace(0, 2 * np.pi, 25)[:-1]; ex, ey = np.array([1., 0, 0]), np.cross(n, [1., 0, 0])
+    halka = lambda rr, h, m=24, tir=0.: np.stack([c + n * h + (ex * np.cos(a) + ey * np.sin(a)) * (rr - tir * (i % 2)) for i, a in enumerate(np.linspace(0, 2 * np.pi, m + 1)[:-1])]); dis = lambda P: birim(P - c - n * ((P - c) @ n)[:, None])
+    for keep, m, tir in ((1, 24, .0011), (7, 10, 0)):
+        a, b, i = halka(r, -.004, m, tir), halka(r, .0052, m, tir), halka(r * .80, .0066, m); q = halka(r * .52, .0058, m); up = np.tile(n, (m, 1)); p.add(strip([a, b], [dis(a), dis(b)], True), 'plastic', keep, w='head'); p.add(strip([b, i], [dis(b) * .5 + up, dis(i) * .3 + up], True), 'plastic', keep, w='head'); p.add(strip([i, q], [up - dis(i) * .3, up], True), 'vida', keep, w='head'); T = np.array([(0, j, j + 1) for j in range(1, m - 1)]); g = np.cross(q[1] - q[0], q[2] - q[0]) @ n; p.add((q, up, T if g > 0 else T[:, ::-1]), 'vida', keep, w='head')
+    aa = np.radians(np.linspace(172, 118, 7)); yy = np.linspace(y, y + .034, 7); G = [Kf.P(aa, yy + k * .0055, .0075) for k in (1, -1)]; o = np.stack([np.sin(aa), 0 * aa, np.cos(aa)], 1); [p.both(strip(G, [o, o]) if k == 1 else strip([g_[::2] for g_ in G], [o[::2], o[::2]]), 'plastic', k, w='head') for k in (1, 7)]

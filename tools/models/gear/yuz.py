@@ -241,7 +241,7 @@ class Kafa:
         import trimesh
         from scipy.ndimage import gaussian_filter
         R = Y.rig; hw = sum(Y.W[:, R(k)] for k in ('head', 'neck', 'lids')); F = Y.F[(Y.region[Y.F].max(1) < 250) & (hw[Y.F].min(1) > .02)]; t = B.tri(F); c = Y.V[t].mean(1); u = Y.UV[np.vstack([Y.FT[(Y.region[Y.F].max(1) < 250) & (hw[Y.F].min(1) > .02)][:, i] for i in ([0, 1, 2], [0, 2, 3])])].mean(1); q = yer(u); t = t[np.hypot((np.abs(q[:, 1] - YARI) - 306) / 25, (q[:, 0] - 308) / 72) > 1.05]  # kulak dışarıda
-        I = trimesh.Trimesh(Y.V, t, process=False).ray; self.a = np.linspace(-np.pi, np.pi, 145)[:-1]; self.y = np.linspace(1.470, 1.7600, 74); A, H = np.meshgrid(self.a, self.y); o = np.stack([0 * A, H, 0 * A + self.ZO], -1).reshape(-1, 3); d = np.stack([np.sin(A), 0 * A, np.cos(A)], -1).reshape(-1, 3); G = np.full(len(o), np.nan); loc, i, _ = I.intersects_location(o + d * .25, -d, multiple_hits=False); G[i] = np.linalg.norm(loc - o[i], axis=1); G = G.reshape(A.shape)
+        self.ten = (Y.V, t); I = trimesh.Trimesh(Y.V, t, process=False).ray; self.a = np.linspace(-np.pi, np.pi, 145)[:-1]; self.y = np.linspace(1.470, 1.7600, 74); A, H = np.meshgrid(self.a, self.y); o = np.stack([0 * A, H, 0 * A + self.ZO], -1).reshape(-1, 3); d = np.stack([np.sin(A), 0 * A, np.cos(A)], -1).reshape(-1, 3); G = np.full(len(o), np.nan); loc, i, _ = I.intersects_location(o + d * .25, -d, multiple_hits=False); G[i] = np.linalg.norm(loc - o[i], axis=1); G = G.reshape(A.shape)
         for r in range(len(G)):
             k = ~np.isnan(G[r])
             if k.sum() > 8 and not k.all(): G[r, ~k] = np.interp(self.a[~k], np.r_[self.a[k] - 2 * np.pi, self.a[k], self.a[k] + 2 * np.pi], np.tile(G[r, k], 3))

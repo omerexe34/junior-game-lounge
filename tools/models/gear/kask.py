@@ -79,7 +79,7 @@ YAKIN = dict(duzey=1, adim=.0105, ic=.024, bend=5, ag=.0080, dudak=(0, 90)); ORT
 
 def kalip(o): return K.Kalip(K.Govde(**o['govde']), o['bolge'], o['delik'], o.get('yazi', ()), o.get('port'), o['etek'], ic=o.get('ic'))
 def kask(H, ad):
-    o = MODEL[ad]; s = kalip(o); p = SPart(ad, H.rig); p.opt = {'scale': [(.12, 1), (.12, 1), .3, .3], 'floor': .06, 'alone': True, 'own': True}
+    o = MODEL[ad]; s = kalip(o); p = SPart(ad, H.rig); p.opt = {'scale': [.4, 1.0, .3, .3], 'floor': .06, 'alone': True, 'own': True}
     Kf = yuz.Kafa(yuz.biciml(H)); eye = np.array([0, 1.640, .3]); vz = o['siper']
     for i, (keep, lv) in enumerate(((1, YAKIN), (7, ORTA), (5, UZAK))):
         (V, Vn), (E, En) = s.kur(p, keep, lv); m = K.side(V, Vn, eye, False); K.serit(p, V, m, Vn, FITIL[i], 'rubber', keep); at = np.array(ACI[i]); at = at[at >= -46] if s.ic else at; K.dolgu(p, V, Vn, Kf, keep, at, sira=(2, 1, 1)[i])
