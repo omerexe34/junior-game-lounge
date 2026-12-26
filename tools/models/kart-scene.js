@@ -51,7 +51,7 @@ const SHOT = {
   brakes: i => bikeShot({ bike: HERO, brakes: i.id, rims: 'ri_siyah' }, [1, 0.16, -0.30], { bones: ['wheelF', 'lowers', 'steer'], circle: b => ({ at: b.points.axleF.clone().add(V(0.05, 0.03, -0.045)), r: 0.150 }) }),
   tires: i => bikeShot({ bike: HERO, tires: i.id, rims: 'ri_siyah' }, [0.72, 0.20, 0.70], { bones: ['wheelF'] }),
   rims: i => bikeShot({ bike: HERO, tires: 'ti_dirt', rims: i.id }, [1, 0.06, 0.28], { bones: ['wheelF'] }),
-  helmet: i => gearShot({ helmet: i.id }, [0.62, 0.16, 0.80], has('kask', 'kaskyarim')),
+  helmet: i => gearShot({ helmet: i.id }, [0.62, 0.16, 0.80], has('kask', 'kaskb', 'kaskc', 'kaskyarim')),
   goggles: i => gearShot({ helmet: 'he_bere', goggles: i.id }, [0.42, 0.10, 0.90], (slot, name) => slot === 'gozluk' || name.endsWith('.kayis')),
   armor: i => gearShot({ armor: i.id }, [0.40, 0.10, 0.92], has('koruma')),
   pads: i => gearShot({ pads: i.id, pants: 'pt_sort' }, [0.45, 0.08, 0.90], has('diz'), { apart: 0.03 }),

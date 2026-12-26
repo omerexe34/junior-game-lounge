@@ -14,7 +14,7 @@ export const CAMS = {
   bacak: [[1.3, 0.75, 0.9], [0.05, 0.55, -0.05], 26], bacakArka: [[-1.0, 0.8, -1.3], [0, 0.55, -0.1], 26], ayak: [[0.75, 0.55, 0.45], [0.12, 0.3, -0.1], 24], el: [[0.75, 1.3, 0.85], [0.3, 1.0, 0.35], 18],
 };
 /** head true: yalnız kask, gözlük ve yüz (başka parça yok), bağlama duruşunda. grid true: her kuşanım her kameradan ayrı karede (satır: kuşanım). */
-const HEAD = { kask: 1, kaskyarim: 1, gozluk: 1 };
+const HEAD = { kask: 1, kaskb: 1, kaskc: 1, kaskyarim: 1, gozluk: 1 };
 export default async function ({ THREE, scene, camera, renderer, size, Q }) {
   if (Q.head) Object.assign(Q, { bike: false, floor: false, bind: true, grid: true, step: 4, bg: Q.bg || '#e6e8ea', env: Q.env ?? 0.9 });
   await Promise.all(imageNames.map(n => image(n).ready));

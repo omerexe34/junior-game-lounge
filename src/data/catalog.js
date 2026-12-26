@@ -71,8 +71,11 @@ export const ITEMS = [
   { slot: 'helmet', id: 'he_sapka', name: 'Siperli şapka', price: 180, desc: 'Güneşten korur, düşmekten değil', style: 'none', hat: 'cap', guard: 0, colors: ['#1747a6', '#fbf7ee'] },
   { slot: 'helmet', id: 'he_sapka_siyah', name: 'Siyah şapka', price: 180, desc: 'Güneşten korur, düşmekten değil', style: 'none', hat: 'cap', guard: 0, colors: ['#1f2125', '#d8a62a'] },
   { slot: 'helmet', id: 'he_yarim', name: 'Kabuk', price: 700, desc: 'Yarım kask, çenen açık', style: 'half', model: 'onsoz', guard: 8, colors: ['#ece6d6', '#2a2d31'] },
-  { slot: 'helmet', id: 'he_yarim_kor', name: 'Kabuk Kor', price: 700, desc: 'Yarım kask, çenen açık', style: 'half', model: 'hiz', guard: 8, colors: ['#ff6a1f', '#1c2a47'] },
-  { slot: 'helmet', id: 'he_yarim_siyah', name: 'Kabuk siyah', price: 850, desc: 'Yarım kask, çenen açık', style: 'half', model: 'hiz', guard: 9, colors: ['#1d2024', '#f0d02c'] },
+  // açık kask boyası: colors [ön kabuk, ikinci renk]; tones ve bitis bölge bölge değiştirir (gear/kaskc.js)
+  { slot: 'helmet', id: 'he_yarim_kor', name: 'Rox Swiftframe Orange', price: 700, desc: 'Open face, deep at the back', style: 'half', model: 'hiz', guard: 8, colors: ['#ff5410', '#191b1f'], tones: { shellD: '#f5f3ec' } },
+  { slot: 'helmet', id: 'he_yarim_siyah', name: 'Rox Swiftframe Black', price: 850, desc: 'Open face, deep at the back', style: 'half', model: 'hiz', guard: 9, colors: ['#1b1d21', '#1b1d21'], tones: { shellD: '#30343b', vida: '#dcf01a', yazi: '#dcf01a', amblem: '#dcf01a' }, bitis: { shell: 'saten', shellD: 'saten' } },
+  { slot: 'helmet', id: 'he_hiz_beyaz', name: 'Rox Swiftframe White', price: 850, desc: 'Open face, deep at the back', style: 'half', model: 'hiz', guard: 9, colors: ['#f6f4ee', '#11a7b8'], tones: { shellE: '#f6f4ee', vida: '#11a7b8' }, bitis: { shellB: 'saten' } },
+  { slot: 'helmet', id: 'he_hiz_yaris', name: 'Rox Swiftframe Race Team', price: 1100, desc: 'Open face, deep at the back', style: 'half', model: 'hiz', guard: 9, colors: ['#1238d8', '#f7f6f2'], tones: { shellD: '#ff2f6d', shellE: '#dff21c', vida: '#ff2f6d' }, bitis: { shellB: 'parlak', shellE: 'parlak' }, level: 2 },
   { slot: 'helmet', id: 'he_ff', name: 'Siper', price: 2600, desc: 'Full face, çeneyi de korur', style: 'full', model: 'anayol', guard: 18, colors: ['#1d2024', '#d9532c'] },
   { slot: 'helmet', id: 'he_ff2', name: 'Siper beyaz', price: 2900, desc: 'Full face, çeneyi de korur', style: 'full', model: 'anayol', guard: 18, colors: ['#f2efe7', '#1773b8'] },
   { slot: 'helmet', id: 'he_ff_dalga', name: 'Siper Yakamoz', price: 3300, desc: 'Full face, çeneyi de korur', style: 'full', model: 'd4', guard: 18, motif: 'dalga', colors: ['#0f3d56', '#2fc4c0'] },
