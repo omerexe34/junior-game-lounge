@@ -17,7 +17,7 @@ const args = process.argv.slice(2), path = name => (args.includes(name) ? resolv
 const picked = args.filter((a, i) => !a.startsWith('--') && !['--apk', '--www'].includes(args[i - 1]));
 const ORIGIN = 'https://appassets.androidplatform.net/', KEY = 'junior-freeride', DIR = join(ROOT, '.preview/android');
 const PHONE = {
-  viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1,
+  viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, locale: 'tr-TR', // düğmeler Türkçe sözleriyle aranır
   userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-A256B Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) '
     + 'Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36',
 };
