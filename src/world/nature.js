@@ -5,6 +5,8 @@ import { leanProp } from './lite-prop.js';
 import { SHARED, phonePath, worldMaterial } from './materials.js';
 import { baking, keep as store } from './pismis.js';
 import { mountainField, nearTrail } from './mountain-field.js';
+import { isRoad } from './mountain-mesh.js';
+import { rootTrees } from './mountain-rough.js';
 import { PIT } from './mountain-park-plan.js';
 import { MILL, FARM, terraced } from './mountain-olive-plan.js';
 import { SUMMIT } from './mountain-lines.js';
@@ -112,7 +114,12 @@ function plant({ batch, ground, quality, plans, keep }) {
   function tree(kind, x, z, s, r) {
     const [rad, room, clear] = TR[kind]; if (blocked(x, z) || !space(x, z, room * s) || edge(x, z) < clear) return false; const y = ground.terrainY(x, z), top = ground.height(x, z, y + 30, o); if (top > y + 0.3) return false; // taş duvar üstü, yapı
     const v = r.range(0.84, 1.14), w = r.range(-0.07, 0.07), key = Math.floor(x / 5) * 4096 + Math.floor(z / 5); put(kind, x, z, s, y - 0.05, v * (1 + w), v, v * (1 - w), r() * 6.283, r.range(0, 0.05));
-    ground.addCylinder({ x, z, r: rad * s, y0: y - 1, y1: y + (kind[0] === 'z' ? 1.35 : kind === 'servi' ? 5 : 4.2) * s, mat: 'wood', noTop: true, tag: 'agac' }); (taken.get(key) || taken.set(key, []).get(key)).push([x, z, room * s]); counts.tree++; return true;
+    ground.addCylinder({ x, z, r: rad * s, y0: y - 1, y1: y + (kind[0] === 'z' ? 1.35 : kind === 'servi' ? 5 : 4.2) * s, mat: 'wood', noTop: true, tag: 'agac' }); (taken.get(key) || taken.set(key, []).get(key)).push([x, z, room * s]); counts.tree++; if (DH && kind[0] === 'c' && kind !== 'cinar') pad(x, y, z, s * rad); return true;
+  }
+  /** Blackroot'ta virajların savurduğu yandaki ağaçların gövdesine sarılı koruma minderi. */
+  const DH = trails.find(T => T.id === 'sarikiz'); function pad(x, y, z, rad) {
+    const q = DH.index.nearest(x, z, nr); if (!q || q.d - DH.half(q.s) > 4.4) return; const { s, u } = q, c = DH.path.corners.find(e => s > e.s0 - 2 && s < e.s1 + 11); if (!c || u * c.side > 0) return;
+    DH.path.at(s, o); const w = rad * 2 + 0.2, yaw = Math.atan2(o.tx, o.tz); batch.box({ x, z, w, d: w, y0: y + 0.12, y1: y + 1.72, yaw, mat: 'paint', color: '#c4281e' }); batch.box({ x, z, w: w + 0.03, d: w + 0.03, y0: y + 0.86, y1: y + 1.0, yaw, mat: 'paint', color: '#f2ede0', top: false });
   }
   const inPark = (x, z) => x > PIT.x0 - 6 && x < 296 && z > PIT.z0 - 18 && z < 46;
 
@@ -120,6 +127,8 @@ function plant({ batch, ground, quality, plans, keep }) {
   { const r = rng(9001); for (const [k, x, z, s] of [['cinar', FARM.x + 11, FARM.z + 7, 0.72], ['cinar', 160, -110, 0.8], ['cinar', 24, -172, 0.9], ['cinar', 23, -527, 0.55], ['cinar', 146, -36, 0.75], ['zeytin0', MILL.x + 13, MILL.z + 7, 1.2]]) tree(k, x, z, s, r);
     for (let i = 0; i < 9; i++) { tree('servi', FARM.x - 15 - (i % 2) * 0.6, FARM.z - 11 + i * 3.4, r.range(0.75, 1.05), r); tree('servi', -10 - i * 5.2, -147 + r.range(-0.8, 0.8), r.range(0.7, 1), r); tree('servi', MILL.x - 14, MILL.z - 14 + i * 3.6, r.range(0.6, 0.95), r); }
     for (let i = 0; i < 8; i++) tree('servi', 152 + i * 7, 45.5 + r.range(-1, 1), r.range(0.7, 1.05), r); }
+  // ---- Kök halısını salan çamlar: yerleri mountain-rough.js'te, kökler oradan çıkar
+  { const r = rng(31); for (const e of rootTrees(trails)) tree('cam1', e.x, e.z, e.size, r); }
   // ---- Zeytinlik: her terasın ortasına sıra
   { const r = rng(77); for (let x = -300; x < -165; x += 6.4) { const xx = x + r.range(-0.7, 0.7); let z0 = -73, y0 = ground.terrainY(xx, z0); for (let z = -72; z <= 121; z += 1) { const y = ground.terrainY(xx, z); if (Math.abs(y - y0) > 0.45 || z === 121) { if (z - z0 > 5 && r() < 0.5 + dens * 0.5) tree(r() < 0.5 ? 'zeytin0' : 'zeytin1', xx, (z + z0) / 2 + r.range(-0.4, 0.4), r.range(0.8, 1.15), r); z0 = z + 2; y0 = ground.terrainY(xx, z0); z += 1; } } } }
   // ---- Orman ve maki
@@ -141,6 +150,13 @@ function plant({ batch, ground, quality, plans, keep }) {
     const px = x + r() * st, pz = z + r() * st, d = nearTrail(px, pz), g = noise2(px * 0.09, pz * 0.09), p = r(), s = r(); if (d < 0.75 || p > (d < 12 ? 0.85 : 0.4) * smooth(0.25, 0.6, g) + 0.08 || blocked(px, pz)) continue; const m = field.M[Math.round((pz - BOUNDS.z0) / 2) * 321 + Math.round((px - BOUNDS.x0) / 2)]; if (m === 3 || m === 4 || (m === 2 && p > 0.12)) continue;
     const yy = ground.terrainY(px, pz); if (ground.height(px, pz, yy + 9, o) > yy + 0.35) continue; const v = r.range(0.82, 1.15); put(s < 0.04 ? 'funda' : s < 0.6 ? 'ot' : 'ot2', px, pz, r.range(0.7, 1.35), yy - 0.04, v * 0.7, v * lerp(0.7, 0.82, g), v * 0.62, r() * 6.28); counts.grass++;
   } }
+  // ---- Hatların kıyısı: hız, yakından geçenle duyulur. Şeridin hemen dışında ot, alçak çalı ve funda; eteğin üstünde durur (yüksekliği şeridin kendi ağından okur), çarpışması yoktur
+  { const r = rng(616), SHORE = { cam: [0.62, 0.2], sarikiz: [0.5, 0.26], kaz: [0.5, 0.12] }; for (const T of trails) { if (isRoad(T) || T.id === 'pump' || T.id === 'duvar') continue; const [low, green] = SHORE[T.id] || [0.34, 0.03];
+    for (let s = 3; s < T.length - 3; s += lerp(1.1, 0.55, dens)) for (const sg of [-1, 1]) {
+      const p = r(), q = r(), f = r(), v = r.range(0.82, 1.15), yaw = r() * 6.28, z = r.range(0.7, 1.2); if (p > low + green) continue; const bush = p < green, part = T.partAt(s), j = T.jumpAt(s); if (part.deck || part.kind === 'none' || (j && s > j.sL - 2.5 && s < j.sK + 1)) continue;
+      T.path.at(s, o); const u = sg * (T.half(s) + (bush ? 0.5 : 0.1) + f * f * 1.7), px = o.x + o.tz * u, pz = o.z - o.tx * u; if (trails.some(t => t !== T && t.index.nearest(px, pz, nr) && nr.d < t.half(nr.s) + 0.3)) continue; const yy = ground.height(px, pz, T.y(s) + 2.5, o); if (yy > ground.terrainY(px, pz) + 2.4 || yy > T.surf(s, sg * T.half(s)) + 1.4) continue;
+      if (bush) { put(q < 0.7 ? 'cali2' : 'funda', px, pz, z * 0.62, yy - 0.05, v * 0.86, v * 1.04, v * 0.72, yaw); counts.shrub++; } else { put(q < 0.62 ? 'ot2' : 'ot', px, pz, z * 0.8, yy - 0.05, v * 0.62, v * lerp(0.72, 0.86, q), v * 0.5, yaw); counts.grass++; }
+    } } }
 
   /** Yuvarlatılmış köşeli kaya; ortak 'rock' parçasına girer. */
   function rock(x, z, s, r) {

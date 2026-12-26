@@ -263,13 +263,22 @@ const RECIPES = {
       mix3(C, stone, gr * 0.45, C); put(i, C, (0.93 + cr * 0.2 + w * 0.12 + gr * (G.id[i] - 0.5) * 0.16) * P.rim[i] * G.rim[i], mid * 0.01 + big * 0.004 + cr * 0.005 + G.h[i] * 0.003, 0.96);
     };
   } },
-  trail: { m: [3, 3], k: 0.9, make({ S, F, at, put }) {
-    // Tekerlerin sıkıştırdığı parkur: soluk, kuru toprak; ince çakıl ve kum tanesi, yer yer gömülü taş, boyuna belirsiz izler, birkaç savrulmuş iğne
-    const soil = hex('#8b755e'), pale = hex('#b39c7e'), damp = hex('#756251'), stone = hex('#aca292'), rust = hex('#8a6b50'), q = S / 512, P = pebbles(S, 15, 64, 0.76, 0.2), G = pebbles(S, 64, 65, 0.6, 0.34), L = litter(S, 220, 66, (n, R) => ({ x: R() * S, y: R() * S, a: R() * TAU, bend: R.range(-0.012, 0.012) / q, len: R.range(9, 20) * q, w: 0.2, tone: R() }));
+  trail: { m: [4, 4], k: 1, make({ S, F, at, put }) {
+    // Biçilmiş parkur. u hattın enidir (0: binilen çizgi, ±2 m), v boyu: ortası lastiklerin cilaladığı sıkı kil, üstünde üst üste binmiş diş izleri; kenara doğru savrulan toz, taş kırığı ve iğne
+    const clay = hex('#a98f74'), pale = hex('#c9b294'), damp = hex('#86705a'), stone = hex('#b7ae9f'), rust = hex('#8f6f52'), q = S / 512, P = pebbles(S, 22, 64, 0.62, 0.26), G = pebbles(S, 84, 65, 0.42, 0.36), N = S / 4, side = x => { const u = x / N; return u > 2 ? u - 4 : u; };
+    const L = litter(S, 1500, 66, (n, R) => { const u = R.range(-2, 2); if (R() > smooth(0.75, 1.9, Math.abs(u))) return null; return { x: (u * N + S) % S, y: R() * S, a: R() * TAU, bend: R.range(-0.012, 0.012) / q, len: R.range(9, 20) * q, w: 0.2, tone: R() }; });
+    // Lastik izleri: [yer (m), salınım (m), boydaki tur, evre, derinlik]. Hepsi döşemenin boyunda kapanır
+    const RUT = [[-0.05, 0.09, 1, 0.4, 0.9], [0.13, 0.12, 1, 2.6, 0.9], [-0.24, 0.13, 1, 4.4, 0.8], [0.36, 0.15, 1, 5.5, 0.7], [-0.46, 0.13, 2, 1.5, 0.55], [0.62, 0.12, 1, 0.9, 0.5], [-0.74, 0.14, 1, 3.2, 0.4], [1, 0.14, 1, 2.1, 0.24]], W = 0.044, row = RUT.map(() => new Float32Array(S));
+    RUT.forEach(([c, a, k, f], i) => { for (let y = 0; y < S; y++) { const t = y / S * TAU; row[i][y] = c + a * Math.sin(t * k + f) + a * 0.35 * Math.sin(t * (k + 1) + f * 2.3); } });
     return (x, y, i) => {
-      const big = at(F.a, x, y), tr = at(F.a, x * 5, y) - 0.5, mid = at(F.m, x, y) - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, w = F.w[i] - 0.5, C = mix3(soil, pale, sat(big * 0.24 + tr * 0.35 + mid * 0.4 + cr * 0.35 + 0.38), T0); mix3(C, damp, smooth(0.6, 0.95, at(F.m, x + 70, y + 20)) * 0.35, C);
-      const st = P.st[i], gr = G.st[i]; if (st > 0) mix3(C, stone, st * 0.7, C); else if (gr > 0) mix3(C, stone, gr * 0.5, C); else if (L.top[i] > 0) mix3(C, rust, 0.6, C);
-      put(i, C, (0.95 + cr * 0.15 + w * 0.13 + (st > 0 ? (P.id[i] - 0.5) * 0.12 : gr * (G.id[i] - 0.5) * 0.2)) * P.rim[i] * G.rim[i], big * 0.004 + tr * 0.007 + mid * 0.006 + cr * 0.003 + P.h[i] * 0.008 + G.h[i] * 0.0025, 0.92);
+      const u = side(x), r = Math.abs(u), big = at(F.a, x, y) - 0.5, mid = at(F.m, x, y) - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, w = F.w[i] - 0.5, loose = smooth(0.62, 1.35, r + mid * 0.7), C = mix3(clay, pale, sat(0.62 + big * 0.35 + mid * 0.3 - loose * 0.4), T0);
+      mix3(C, damp, smooth(0.12, 0.42, at(F.b, x + 70, y + 20) - 0.5) * 0.28 * (1 - loose), C); let l = 1, h = big * 0.012 + mid * 0.004 + (cr * 0.007 + w * 0.0012) * (0.25 + loose);
+      for (let k = 0; k < RUT.length; k++) { // iz: basılmış tabanda üç sıra takoz (yanlar iri, orta yarım adım kayık); kenarında belli belirsiz kabaran toprak
+        const d = (u - row[k][y]) / W, e = Math.abs(d); if (e > 1.9) continue; const deep = RUT[k][4] * (0.3 + 1.1 * smooth(0.25, 0.75, at(F.b, k * 57 + 5, y))), inn = 1 - smooth(0.85, 1.1, e), mid3 = e < 0.36, n = (y / S * 40 + (mid3 ? 0.5 : 0)) % 1, knob = smooth(0.08, 0.2, n) * (1 - smooth(0.58, 0.7, n)) * (mid3 ? smooth(0.36, 0.26, e) : smooth(0.4, 0.5, e));
+        l *= 1 - inn * deep * (0.07 + 0.2 * knob); l *= 1 + (1 - inn) * smooth(1.9, 1.2, e) * deep * 0.035; h -= inn * deep * (0.004 + knob * 0.0075); h += (1 - inn) * smooth(1.9, 1.2, e) * deep * 0.002;
+      }
+      const st = P.st[i] * loose, gr = G.st[i] * sat(loose * 1.3 + 0.06); if (st > 0) mix3(C, stone, st * 0.75, C); else if (gr > 0) mix3(C, stone, gr * 0.5, C); else if (L.top[i] > 0) mix3(C, rust, 0.7, C);
+      put(i, C, l * (1 + cr * (0.05 + 0.16 * loose) + w * (0.05 + 0.1 * loose) + st * (P.id[i] - 0.5) * 0.16 + gr * (G.id[i] - 0.5) * 0.2) * lerp(1, P.rim[i] * G.rim[i], loose), h + P.h[i] * st * 0.011 + G.h[i] * gr * 0.003, 0.92);
     };
   } },
   sand: { m: [4, 4], k: 0.9, make({ S, F, at, put }) {
@@ -359,7 +368,7 @@ function grassRecipe({ S, F, at, put }) {
 
 // ---------------------------------------------------------------- üretim
 /** Dokuların hedef ortalama renkleri. */
-const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', slab: '#e2dacb', brick: '#dcd1c2', fan: '#d5cabb', roofTile: '#a9745c', wood: '#766149', plank: '#9d8a72', dirt: '#8b7359', trail: '#9b846a', sand: '#e3caa6', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
+const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', slab: '#e2dacb', brick: '#dcd1c2', fan: '#d5cabb', roofTile: '#a9745c', wood: '#766149', plank: '#9d8a72', dirt: '#8b7359', trail: '#b39d83', sand: '#e3caa6', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
 /** → { size, metres:[u,v], albedo, normal }. albedo.a normalize yükseklik taşır (arazi karışımı); `aux` tariflerinde özel maske. */
 export function makeTexture(name, S) {
   const r = RECIPES[name], N = S * S, M = S - 1, col = new Uint8Array(N * 4), nrm = new Uint8Array(N * 4), H = new Float32Array(N), F = fields(S), aux = r.aux ? new Uint8Array(N) : null;

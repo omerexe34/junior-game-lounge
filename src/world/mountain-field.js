@@ -44,9 +44,9 @@ function build() {
       D[i] = Math.min(D[i], dd);
     }
     // Yakın hat son sözü söyler: kenardan uzaklaştıkça serbest kalan bir yükseklik bandı
-    hits.sort((a, b) => b.dd - a.dd);
-    for (const h of hits) { const n = clamp(y, h.ys - 0.62 * h.dd, h.ys + 0.8 * h.dd + (h.dd > 0.5 ? 0.1 : 0)); if (Math.abs(n - y) > 0.12) F[i] = 1; y = n; }
-    if (hits.length) { let h = hits[hits.length - 1]; if (h.air) h = hits.find(q => q.road && q.dd < 2.5) || h; /* patikanın üstünden uçtuğu servis yolu çakıl kalır */ if (h.dd < 0.2) m = h.road ? 3 : 1; else if (h.dd < Math.max(1.6, Math.min(3.8, (h.ys - y) * 0.95 + 0.3) + 0.9) + noise2(x * 0.3, z * 0.3) * 1.8) m = h.road ? 3 : 2; }
+    hits.sort((a, b) => b.dd - a.dd); // hatların yamacı 28 dereceyi geçmez: daha dik şevde ot tutmaz, çıplak kayaya döner ve patika ile yamaç ayırt edilmez
+    for (const h of hits) { const soft = !h.road && zn.id === 'mountain', n = clamp(y, h.ys - (soft ? 0.5 : 0.62) * h.dd, h.ys + (soft ? 0.54 : 0.8) * h.dd + (h.dd > 0.5 ? 0.1 : 0)); if (Math.abs(n - y) > 0.12) F[i] = 1; y = n; }
+    if (hits.length) { let h = hits[hits.length - 1]; if (h.air) h = hits.find(q => q.road && q.dd < 2.5) || h; /* patikanın üstünden uçtuğu servis yolu çakıl kalır */ if (h.dd < 0.2) m = h.road ? 3 : 1; else if (h.road ? h.dd < Math.max(1.6, Math.min(3.8, (h.ys - y) * 0.95 + 0.3) + 0.9) + noise2(x * 0.3, z * 0.3) * 1.8 : h.dd < noise2(x * 0.3, z * 0.3) * 2.2 - 0.9) m = h.road ? 3 : 2; /* patikanın yanı ottur: toprak yalnız yer yer taşar */ }
     if (!m && zn.id === 'mountain' && fbm2(x * 0.03 + 9, z * 0.03, 3) > 0.62) m = 2;
     H[i] = y; M[i] = m;
   }

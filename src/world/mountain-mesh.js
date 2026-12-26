@@ -1,17 +1,16 @@
 import { clamp, lerp, noise2, smooth } from '../core/math.js';
+import { fringe, grassTone, isCut, lookOf, skin } from './mountain-skin.js';
 /** Hat şeritlerinin ağı. Aynı üçgenler hem batch.surface'a (positions) hem ground.addSurface'a (solid) gider. */
-const MAT = { trail: ['trail', 'trail'], floor: ['dirt', 'dirt'], table: ['trail', 'trail'], root: ['trail', 'trail'], plank: ['plank', 'wood'], roof: ['roofTile', 'tile'], rock: ['rock', 'rock'] };
+const MAT = { trail: ['trail', 'trail'], floor: ['dirt', 'dirt'], table: ['trail', 'trail'], root: ['trail', 'trail'], plank: ['plank', 'wood'], roof: ['roofTile', 'tile'], rock: ['trail', 'trail'] }; // rock: taşların arasındaki toprak; taşlar mountain-rough.js'te
 const ROAD = { road: 1, parkYol: 1, parkGiris: 1, parkDonus: 1, zeytinYol: 1, bagYolu: 1 };
 export const isRoad = T => !!ROAD[T.id];
-const COLS = [-1, -0.7, -0.36, 0, 0.36, 0.7, 1], ROADC = [-1, -0.62, 0, 0.62, 1], ROCKC = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
-/** Kaya bahçesi yüksekliği: köşeli, tekerin çıkabileceği (< 0.24 m) çıkıntılar. */
-const rockBump = (s, u) => { const a = noise2(s * 0.95 + 31, u * 1.25 + 7), b = noise2(s * 2.1 - 9, u * 2.3 + 40); return clamp((a - 0.42) * 0.55, 0, 0.17) + b * 0.06; };
+const COLS = [-1, -0.7, -0.36, 0, 0.36, 0.7, 1], ROADC = [-1, -0.62, 0, 0.62, 1];
 /** Ana yüzey (eteksiz). out: {pos, rows, cols, mat, phys} */
 export function mainMesh(T, p) {
-  const road = isRoad(T), cols = p.kind === 'rock' ? ROCKC : road ? ROADC : COLS, R = T.rows(p), n = cols.length, pos = new Float64Array(R.length * n * 3), o = {}, flat = T.isFlat(p.kind), hws = [];
+  const road = isRoad(T), cols = road ? ROADC : COLS, R = T.rows(p), n = cols.length, pos = new Float64Array(R.length * n * 3), o = {}, flat = T.isFlat(p.kind), hws = [];
   for (let i = 0; i < R.length; i++) {
-    const s = R[i], hw = T.half(s), y = T.y(s); T.path.at(s, o); hws.push(hw); const e = p.kind === 'rock' ? smooth(0, 1.2, Math.min(s - p.s0, p.s1 - s)) : 0;
-    for (let k = 0; k < n; k++) { const u = cols[k] * hw, a = (i * n + k) * 3; pos[a] = o.x + o.tz * u; pos[a + 2] = o.z - o.tx * u; pos[a + 1] = y + T.cross(s, u, hw, flat) + (e ? e * rockBump(s, u) * (Math.abs(cols[k]) > 0.9 ? 1.2 : 1) : 0); }
+    const s = R[i], hw = T.half(s), y = T.y(s); T.path.at(s, o); hws.push(hw);
+    for (let k = 0; k < n; k++) { const u = cols[k] * hw, a = (i * n + k) * 3; pos[a] = o.x + o.tz * u; pos[a + 2] = o.z - o.tx * u; pos[a + 1] = y + T.cross(s, u, hw, flat); }
   }
   const [mat, phys] = road ? ['gravel', 'gravel'] : MAT[p.kind]; return { T, p, pos, rows: R, hws, n, cols, mat, phys };
 }
@@ -42,39 +41,63 @@ const NOSE = [[0.3, 0.12], [0.64, 0.6], [1, 1]], BURY = 0.12; // uç burnunun ek
  * Ağı eteklerle, açık uçlarda yere akan burunla ve ~42 m'lik parçalarla son hâline getirir. terrain(x,z): arazinin son yüksekliği; trails: burnun oturabileceği öbür hatlar.
  * Etek ve burun zemine yaklaştıkça zeminin ışığını alır (g.soft: köşe başına zemin normali ve payı). g.solid: fiziğin köşeleri (bkz. seal).
  */
-export function finishMesh(m, terrain, trails = []) {
-  const { T, p, pos, n, cols, mat, phys } = m, R = m.rows, flat = T.isFlat(p.kind), o = {}, out = [], CH = 40, ends = [-1, 1].map(dir => endOf(T, p, dir)), [e0, e1] = ends.map(e => (e ? NOSE.length : 0)), rows = new Float64Array(R.length + e0 + e1);
+export function finishMesh(m, terrain, trails = [], mats = null) {
+  const { T, p, pos, n, cols, mat, phys } = m, R = m.rows, flat = T.isFlat(p.kind), dirt = !flat && !isRoad(T) && mat === 'trail', side = dirt ? lookOf(T).cut : null, o = {}, out = [], CH = 40, ends = [-1, 1].map(dir => endOf(T, p, dir)), [e0, e1] = ends.map(e => (e ? NOSE.length : 0)), rows = new Float64Array(R.length + e0 + e1);
   const full = flat ? n : n + 4, V = new Float64Array(rows.length * full * 3), C = new Float32Array(rows.length * full * 3), U = new Float32Array(rows.length * full * 2), Z = new Float32Array(rows.length * full * 4);
   const put = (i, k, x, y, z, u, s, c, w = 0) => { const q = i * full + k, a = q * 3; V[a] = x; V[a + 1] = y; V[a + 2] = z; C[a] = c[0]; C[a + 1] = c[1]; C[a + 2] = c[2]; U[q * 2] = u; U[q * 2 + 1] = s; if (w) { const gx = (terrain(x - 1, z) - terrain(x + 1, z)) / 2, gz = (terrain(x, z - 1) - terrain(x, z + 1)) / 2, l = Math.hypot(gx, 1, gz); Z[q * 4] = gx / l; Z[q * 4 + 1] = 1 / l; Z[q * 4 + 2] = gz / l; Z[q * 4 + 3] = w; } };
   for (let i = 0; i < R.length; i++) {
     const s = rows[i + e0] = R[i], hw = m.hws[i]; T.path.at(s, o); const lx = o.tz, lz = -o.tx, off = flat ? 0 : 2;
-    for (let k = 0; k < n; k++) { const a = (i * n + k) * 3; put(i + e0, k + off, pos[a], pos[a + 1], pos[a + 2], cols[k] * hw, s, shade(T, p, s, cols[k], hw)); }
+    for (let k = 0; k < n; k++) { const a = (i * n + k) * 3; const c = dirt ? skin(T, p, s, cols[k] * hw, hw) : shade(T, p, s, cols[k], hw); put(i + e0, k + off, pos[a], pos[a + 1], pos[a + 2], dirt ? c[3] : cols[k] * hw, s, c); }
     if (!flat) for (const sg of [-1, 1]) {
       const e = (i * n + (sg < 0 ? 0 : n - 1)) * 3, ex = pos[e], ez = pos[e + 2], h = hem(ex, pos[e + 1], ez, lx * sg, lz * sg, s, sg, terrain);
-      put(i + e0, sg < 0 ? 1 : full - 2, ex + lx * sg * h[0], h[1], ez + lz * sg * h[0], sg * (hw + h[0]), s, [0.91, 0.87, 0.83], 0.6); put(i + e0, sg < 0 ? 0 : full - 1, ex + lx * sg * h[2], h[3], ez + lz * sg * h[2], sg * (hw + h[2]), s, [0.8, 0.75, 0.7], 1); // şev aşağı indikçe yanındaki gevşek toprağın rengine döner
+      put(i + e0, sg < 0 ? 1 : full - 2, ex + lx * sg * h[0], h[1], ez + lz * sg * h[0], sg * (hw + h[0]), s, side || [0.91, 0.87, 0.83], 0.6); put(i + e0, sg < 0 ? 0 : full - 1, ex + lx * sg * h[2], h[3], ez + lz * sg * h[2], sg * (hw + h[2]), s, side ? side.map(v => v * 0.85) : [0.8, 0.75, 0.7], 1); // şev aşağı indikçe yanındaki gevşek toprağın rengine döner
     }
   }
   for (const dir of [-1, 1]) {
     if (ends[dir < 0 ? 0 : 1] !== 1) continue; const r = dir < 0 ? e0 : e0 + R.length - 1, s = rows[r], near = {}; T.path.at(s, o); const dx = o.tx * dir, dz = o.tz * dir, g = Math.min(0, T.slope(s) * dir), by = trails.filter(q => q !== T && q.index.nearest(o.x, o.z, near)?.d < 9);
     const floor = (x, z) => { let y = terrain(x, z); for (const q of by) y = Math.max(y, deckY(q, q.index.nearest(x, z, near), terrain)); return y; };
-    const road = by.some(q => isRoad(q) && q.index.nearest(o.x, o.z, near).d < q.half(near.s) + 2.4), L = clamp((road ? 0.35 : 0.9) + 1.1 * (T.y(s) - floor(o.x + dx * 1.2, o.z + dz * 1.2)), road ? 0.6 : 1.1, 2.7), W = Math.abs(U[r * full * 2]); // yola inen burun kısa kesilir, yolun ortası açık kalır
+    const road = by.some(q => isRoad(q) && q.index.nearest(o.x, o.z, near).d < q.half(near.s) + 2.4), L = clamp((road ? 0.35 : 0.9) + 1.1 * (T.y(s) - floor(o.x + dx * 1.2, o.z + dz * 1.2)), road ? 0.6 : 1.1, 2.7), W = m.hws[r - e0] + 3; // yola inen burun kısa kesilir, yolun ortası açık kalır
     NOSE.forEach(([t, w], j) => { const i = r + dir * (j + 1), e = smooth(0, 1, t); rows[i] = s + dir * L * t; for (let k = 0; k < full; k++) {
-      const q = r * full + k, a = q * 3, u = U[q * 2], f = L * t * Math.sqrt(1 - 0.75 * Math.min(1, (u / W) ** 2)) * (0.85 + 0.3 * noise2(u * 1.3 + s, 3)), x = V[a] + dx * f, z = V[a + 2] + dz * f, c = v => lerp(v, 1, t * 0.8);
-      put(i, k, x, lerp(V[a + 1] + g * f, floor(x, z) - BURY, k < 2 || k > full - 3 ? 1 : e), z, u, s + dir * f, [c(C[a]), c(C[a + 1]), c(C[a + 2])], Math.max(w, Z[q * 4 + 3]));
+      const q = r * full + k, a = q * 3, w0 = m.hws[r - e0], u = k < 2 ? -w0 - 2 + k : k > full - 3 ? w0 + k - full + 3 : cols[k - 2] * w0, f = L * t * Math.sqrt(1 - 0.75 * Math.min(1, (u / W) ** 2)) * (0.85 + 0.3 * noise2(u * 1.3 + s, 3)), x = V[a] + dx * f, z = V[a + 2] + dz * f, c = v => lerp(v, 1, t * 0.8);
+      put(i, k, x, lerp(V[a + 1] + g * f, floor(x, z) - BURY, k < 2 || k > full - 3 ? 1 : e), z, U[q * 2], s + dir * f, side ? [C[a], C[a + 1], C[a + 2]] : [c(C[a]), c(C[a + 1]), c(C[a + 2])], Math.max(w, Z[q * 4 + 3]));
     } });
   }
   const solid = flat ? V : seal(T, ends, rows, full, V, C, U, Z, terrain);
   for (let a = 0; a < rows.length - 1;) {
-    let b = a; while (b < rows.length - 1 && rows[b] - rows[a] < CH) b++;
-    if (rows[rows.length - 1] - rows[b] < 8) b = rows.length - 1;
+    const lo = e0 ? e0 + 1 : 0, hi = rows.length - 1 - (e1 ? e1 + 1 : 0), green = r => dirt && r >= lo && r + 1 <= hi && !isCut(T, p, rows[r]) && !isCut(T, p, rows[r + 1]), g0 = green(a);
+    let b = a + 1; while (b < rows.length - 1 && (b < lo || b > hi || rows[b] - rows[a] < CH && green(b) === g0)) b++; // uç satırları tek parçada kalır: alansız yüzün köşesi normalsizdir
+    if (!dirt && rows[rows.length - 1] - rows[b] < 8) b = rows.length - 1;
     const h = b - a + 1, P = V.slice(a * full * 3, (b + 1) * full * 3), I = [];
     for (let i = 0; i < h - 1; i++) for (let k = 0; k < full - 1; k++) {
       const q = i * full + k, side = k < (full - 1) / 2; if (a + i < e0 ? side : a + i >= rows.length - 1 - e1 && !side) I.push(q, q + full, q + 1, q + full, q + full + 1, q + 1); else quadIdx(I, q, q + full, q + full + 1, q + 1); // ucun iki yanı bakışık bölünür, yoksa etek çizgisi tırtıklı çıkar
     }
-    let g = { positions: Array.from(P), solid: solid.slice(a * full * 3, (b + 1) * full * 3), indices: I, uvs: Array.from(U.slice(a * full * 2, (b + 1) * full * 2)), colors: Array.from(C.slice(a * full * 3, (b + 1) * full * 3)), soft: Z.slice(a * full * 4, (b + 1) * full * 4), mat, phys };
-    if (p.kind === 'rock') g = facet(g); else g.far = farGrid(P, h, full, flat); out.push(g); a = b;
+    const g = { positions: Array.from(P), solid: solid.slice(a * full * 3, (b + 1) * full * 3), indices: I, uvs: Array.from(U.slice(a * full * 2, (b + 1) * full * 2)), colors: Array.from(C.slice(a * full * 3, (b + 1) * full * 3)), soft: Z.slice(a * full * 4, (b + 1) * full * 4), mat, phys };
+    g.far = farGrid(P, h, full, flat); if (g0) g.skins = verge(T, g, h, full, m, a - e0, mats); out.push(g); a = b;
   }
   return out;
+}
+/**
+ * Ot kenarlı parçanın çizimi: ortada toprak, iki yanında şeridin üstüne sarkan ot. Fizik g'nin kendi ızgarasında kalır; burada aynı yüzey yalnız başka yerden bölünür.
+ * Dönen: batch.surface'a girecek ağlar. r0: parçanın ilk satırının m.rows içindeki sırası.
+ */
+function verge(T, g, h, full, m, r0, mats) {
+  const P = g.positions.slice(), I = [], n = full - 4, lerpTo = (A, w, i, j, t) => { for (let q = 0; q < w; q++) A[i * w + q] = lerp(A[i * w + q], A[j * w + q], t); }, out = [], keep = farRows(P, h, [0, 2, full >> 1, full - 3, full - 1], full), U = g.uvs.slice(), C = g.colors.slice(), end = i => (i === 0 || i === h - 1 ? 0 : 1);
+  for (const sg of [-1, 1]) {
+    const V = [], Q = [], K = [], Z = [], J = [], F = [];
+    for (let i = 0; i < h; i++) {
+      const s = m.rows[r0 + i], hw = m.hws[r0 + i], e = i * full + (sg < 0 ? 2 : full - 3), inn = e - sg, f = end(i) * fringe(s, sg, hw) + 0.03, t = f / (hw * 0.3), at = [0, 1, 2].map(q => lerp(P[e * 3 + q], P[inn * 3 + q], t));
+      for (const [k, v] of [[-1, 0.62], [0, 0.86], [1, 1], [2, 1]]) { const c = e + sg * k, x = k < 0 ? at[0] : P[c * 3], y = k < 0 ? at[1] : P[c * 3 + 1], z = k < 0 ? at[2] : P[c * 3 + 2], w = grassTone(mats, x, z); V.push(x, y, z); Q.push(x, z); K.push(w[0] * v, w[1] * v, w[2] * v); for (let q = 0; q < 4; q++) Z.push(k > 0 ? g.soft[c * 4 + q] : 0); }
+      if (i) for (let k = 0; k < 3; k++) { const a = (i - 1) * 4 + k, b = a + 4; sg > 0 ? quadIdx(J, a, b, b + 1, a + 1) : quadIdx(J, a + 1, b + 1, b, a); }
+      lerpTo(P, 3, e, inn, t); lerpTo(U, 2, e, inn, t); lerpTo(C, 3, e, inn, t);
+    }
+    for (let r = 0; r + 1 < keep.length; r++) { const a = keep[r] * 4, b = keep[r + 1] * 4; for (const [k, l] of [[0, 1], [1, 3]]) sg > 0 ? quadIdx(F, a + k, b + k, b + l, a + l) : quadIdx(F, a + l, b + l, b + k, a + k); }
+    out.push({ positions: V, indices: J, uvs: Q, colors: K, far: F, soft: Z, mat: 'grass' });
+  }
+  // toprağın köşeleri: yalnız kullanılan sütunlar
+  const D = { positions: [], uvs: [], colors: [] }, F = []; for (let i = 0; i < h; i++) for (let k = 2; k < full - 2; k++) { const v = i * full + k; for (let q = 0; q < 3; q++) { D.positions.push(P[v * 3 + q]); D.colors.push(C[v * 3 + q]); } D.uvs.push(U[v * 2], U[v * 2 + 1]); }
+  for (let i = 0; i + 1 < h; i++) for (let k = 0; k + 1 < n; k++) { const q = i * n + k; quadIdx(I, q, q + n, q + n + 1, q + 1); }
+  for (let r = 0; r + 1 < keep.length; r++) for (const [k, l] of [[0, n >> 1], [n >> 1, n - 1]]) { const a = keep[r] * n, b = keep[r + 1] * n; quadIdx(F, a + k, b + k, b + l, a + l); }
+  out.push({ ...D, indices: I, far: F, soft: null, mat: 'trail' }); return out;
 }
 /**
  * Çizilen ağın altı boş kenarlarını zemine indirir; yoksa şerit kâğıt gibi havada durur, altından gök görünür. Havada kesilen uçta ızgara üç satır daha sürer: ucun kendisi (köşe keskin kalsın diye ikinci kez),
@@ -102,19 +125,16 @@ function seal(T, ends, rows, full, V, C, U, Z, terrain) {
   return solid;
 }
 /** Uzak sürüm: aynı köşelerden seyrek ızgara. Kenar, eksen ve etek sütunları kalır; hattın biçimini 0.3 m içinde tutan satırlar seçilir. */
+function farRows(P, h, cols, full) {
+  const keep = [0], off = (i, a, b) => { let m = 0; for (const c of cols) { const q = (i * full + c) * 3, u = (a * full + c) * 3, v = (b * full + c) * 3, t = (i - a) / (b - a); m = Math.max(m, Math.hypot(P[q] - P[u] - (P[v] - P[u]) * t, (P[q + 1] - P[u + 1] - (P[v + 1] - P[u + 1]) * t) * 1.6, P[q + 2] - P[u + 2] - (P[v + 2] - P[u + 2]) * t)); } return m; };
+  for (let a = 0; a < h - 1;) { let b = a + 1; while (b + 1 < h && b - a < 24) { let ok = true; for (let i = a + 1; i <= b && ok; i++) ok = off(i, a, b + 1) < 0.3; if (!ok) break; b++; } keep.push(b); a = b; } return keep;
+}
 function farGrid(P, h, full, flat) {
-  const cols = flat ? [0, full >> 1, full - 1] : [0, 2, full >> 1, full - 3, full - 1], keep = [0], I = [], off = (i, a, b) => { let m = 0; for (const c of cols) { const q = (i * full + c) * 3, u = (a * full + c) * 3, v = (b * full + c) * 3, t = (i - a) / (b - a); m = Math.max(m, Math.hypot(P[q] - P[u] - (P[v] - P[u]) * t, (P[q + 1] - P[u + 1] - (P[v + 1] - P[u + 1]) * t) * 1.6, P[q + 2] - P[u + 2] - (P[v + 2] - P[u + 2]) * t)); } return m; };
-  for (let a = 0; a < h - 1;) { let b = a + 1; while (b + 1 < h && b - a < 24) { let ok = true; for (let i = a + 1; i <= b && ok; i++) ok = off(i, a, b + 1) < 0.3; if (!ok) break; b++; } keep.push(b); a = b; }
+  const cols = flat ? [0, full >> 1, full - 1] : [0, 2, full >> 1, full - 3, full - 1], keep = farRows(P, h, cols, full), I = [];
   for (let r = 0; r < keep.length - 1; r++) for (let k = 0; k < cols.length - 1; k++) { const a = keep[r] * full, b = keep[r + 1] * full; quadIdx(I, a + cols[k], b + cols[k], b + cols[k + 1], a + cols[k + 1]); } return I;
 }
 function shade(T, p, s, q, hw) {
   if (p.kind === 'plank' || p.kind === 'roof') { const v = 0.9 + noise2(Math.floor(s / 0.6) * 1.7, 3) * 0.2; return [v, v * 0.98, v * 0.95]; }
   if (isRoad(T)) { const w = Math.abs(Math.abs(q * hw) - Math.min(1.25, hw * 0.5)), v = 1 - 0.13 * smooth(0.75, 0.2, w) + (noise2(s * 0.3, q * 2) - 0.5) * 0.14; return [v, v * 0.98, v * 0.94]; }
-  if (p.kind === 'rock') { const v = 0.82 + noise2(s * 0.9, q * 3) * 0.36; return [v, v * 0.97, v * 0.92]; }
   const v = 1.04 - 0.2 * smooth(0.62, 0.08, Math.abs(q)) + (noise2(s * 0.45, q * 1.6 + 9) - 0.5) * 0.24; return p.kind === 'floor' ? [v, v, v] : [v, v * 0.985, v * 0.96];
-}
-/** Köşeli görünüm: her üçgene kendi köşeleri. */
-function facet(g) {
-  const P = [], S = [], U = [], C = [], I = [], Z = []; for (const i of g.indices) { I.push(P.length / 3); for (let k = 0; k < 4; k++) Z.push(g.soft[i * 4 + k]); P.push(g.positions[i * 3], g.positions[i * 3 + 1], g.positions[i * 3 + 2]); S.push(g.solid[i * 3], g.solid[i * 3 + 1], g.solid[i * 3 + 2]); U.push(g.uvs[i * 2], g.uvs[i * 2 + 1]); C.push(g.colors[i * 3], g.colors[i * 3 + 1], g.colors[i * 3 + 2]); }
-  return { ...g, positions: P, solid: S, uvs: U, colors: C, soft: Z, indices: I };
 }
