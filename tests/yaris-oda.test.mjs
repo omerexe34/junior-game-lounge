@@ -9,10 +9,10 @@ import { nextMark } from './feel-lab.mjs';
 import { makeWorld } from './feel-world.mjs';
 
 const W = makeWorld();
-function room(caps, id = 'dag_slalom') {
+function room(caps, all = false, id = 'dag_slalom') { // all: arkadaş odası, sorulmaz
   let now = 5e5, race = null; const G = caps.map((cap, s) => {
     const g = createGame(W, { level: 'kolay', auto: true, guide: true, stay: true, lo: PRO_LOADOUT }); while (!g.guide.net.ready) g.guide.net.build(9999); g.store.data.done['in:' + id] = 1; const { pace } = g.missions; g.missions.pace = p => Math.min(cap, pace(p));
-    const me = { seat: s, user: s, id: 'k' + s, name: 'Ali Bea Cem'.split(' ')[s], x: 0, z: 0, heard: 0 }, riders = new Map(), say = m => { if (!race && m.t !== 'race') return; ({ race: () => { const c = readCourse(m.course); race = createRace({ room: { tell, present: () => G.map(q => q.me) }, course: c, by: me, now, record: () => ({}) }); }, 'race-in': () => race.join(me, now), 'race-pass': () => race.pass(me, now), 'race-go': () => race.go(me, now), 'race-out': () => race.quit(me, now) })[m.t](); };
+    const me = { seat: s, user: s, id: 'k' + s, name: 'Ali Bea Cem'.split(' ')[s], x: 0, z: 0, heard: 0 }, riders = new Map(), say = m => { if (!race && m.t !== 'race') return; ({ race: () => { const c = readCourse(m.course); race = createRace({ room: { tell, present: () => G.map(q => q.me) }, course: c, by: me, all: all && m.all, now, record: () => ({}) }); }, 'race-in': () => race.join(me, now), 'race-pass': () => race.pass(me, now), 'race-go': () => race.go(me, now), 'race-out': () => race.quit(me, now) })[m.t](); };
     const net = { room: { seat: s }, race: null, riders, clock: { now: () => now }, send: say, gate(i, fine) { race.gate(me, i, Math.round(now - net.race.at) + fine, fine, now); }, finish(fine) { race.end(me, Math.round(now - net.race.at) + fine, fine, now); } };
     const o = { g, me, net, lights: [], places: new Set(), gaps: [], res: null, table: null }; o.R = createRoomRace({ net, missions: g.missions, ground: g.ground, bus: g.bus, enter(at, then) { o.at = at; g.ph.place(at.x, at.y, at.z, at.yaw); g.bus.emit('respawn', { travel: true }); then(); } });
     g.bus.on('countdown', e => o.lights.push([e.n, now])); g.bus.on('checkpoint', e => { if (e.rival) o.gaps.push(e.rival); }); g.bus.on('mission', e => { if (e.state !== 'start') o.res = e; }); g.bus.on('table', L => { o.table = L; }); return o;
@@ -29,7 +29,7 @@ function room(caps, id = 'dag_slalom') {
 }
 
 test('iki arkadaş yan yana, aynı ışıkla kalkar; sıra, kapı farkı ve sonuç iki telefonda aynıdır', () => {
-  const r = room([7, 5.5]), [a, b] = r.G; assert.ok(a.R.offer('dag_slalom')); b.R.join(); assert.ok(a.at && b.at); assert.ok(Math.hypot(a.at.x - b.at.x, a.at.z - b.at.z) > 1.2, 'yan yana'); assert.ok(r.run(150), 'yarış bitmedi');
+  const r = room([7, 5.5], true), [a, b] = r.G; assert.ok(a.R.offer('dag_slalom')); assert.ok(a.at && b.at); assert.ok(Math.hypot(a.at.x - b.at.x, a.at.z - b.at.z) > 1.2, 'yan yana'); assert.ok(r.run(150), 'yarış bitmedi');
   for (const o of r.G) { assert.deepEqual(o.lights.map(l => l[0]), [3, 2, 1, 0]); assert.ok(Math.abs(o.lights[3][1] - a.net.race.at) < 40, 'yeşil sunucunun anında'); assert.equal(o.res.state, 'win'); assert.equal(o.res.table.length, 2); }
   assert.ok(a.places.has(1) && b.places.has(2)); assert.ok(b.gaps.some(q => q.name === 'Ali' && q.s > 0)); assert.ok(a.gaps.every(q => q.name === 'Bea'));
   assert.equal(a.res.table[1].time, null); assert.deepEqual(a.table.map(q => [q.you, q.name]), [[true, 'Ali'], [false, 'Bea']]); assert.ok(a.table[1].time > a.table[0].time && Math.abs(a.table[1].time - b.res.time) < 0.15, 'arkadaşın süresi listeye sonradan gelir'); assert.deepEqual(b.table.map(q => q.name), ['Ali', 'Bea']); assert.equal(a.table[1].bike, 'kartal');
