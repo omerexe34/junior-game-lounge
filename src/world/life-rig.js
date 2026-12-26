@@ -33,35 +33,14 @@ export class Rig {
   /** Hazır model: üç kademe. Kişi ve hayvan life-pack.js'ten gelir, tint(kademe, yuva) -> doğrusal çarpan [r, g, b]; araç life-traffic.js'ten, rengi köşesinde. */
   ready(base, kad, tint) { this.packs.push({ base, kad, tint, id: this.ranges.length }); this.ranges.push(null); return this.ranges.length - 1; }
 
-  /** cell, far: 2. ve 3. kademenin köşe kümeleme boyu (m). at: bu kademelerin başladığı uzaklıklar (m). shade: gölge haritasına girer mi. */
-  mesh(name, material, { cell = 0.055, far = 0.14, at = [16, 34], shade = true } = {}) {
-    const g = this.geometry(), pos = g.attributes.position.array, col = this.buf.c, si = this.si;
-    const size = Math.max(4, Math.ceil(Math.sqrt(this.bones * 4) / 4) * 4), m = new Float32Array(size * size * 4), tex = new THREE.DataTexture(m, size, size, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
-    const sk = new THREE.Skeleton([]); sk.boneMatrices = m; sk.boneTexture = tex; sk.update = () => {};
-    const mesh = new THREE.SkinnedMesh(g, material); mesh.name = name; mesh.bind(sk, I); mesh.bindMode = 'detached'; mesh.frustumCulled = false; mesh.castShadow = shade; mesh.receiveShadow = true;
-    mesh.matrixAutoUpdate = false; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); mesh.raycast = () => {}; mesh.boneData = m;
-
-    // Dizin tamponu her değişimde yeniden dizilir: [görünenler, her biri kendi kademesinde | yakındakilerin kaba ağı (yalnız gölge)].
-    // Görünmeyen canlının üçgeni hiç gönderilmez; uzak gölge haritası seyrek tazelendiğinden orada hareketli gölge yoktur.
+  /** cell, far: 2. ve 3. kademenin köşe kümeleme boyu (m). Dönen düz ağaç rigMesh'e verilir, pişmiş dünyaya da böyle girer (pismis.js). levels: canlı başına üç kademenin dizinleri. */
+  cook({ cell = 0.055, far = 0.14 } = {}) {
+    const g = this.geometry(), pos = g.attributes.position.array, col = this.buf.c, si = this.si, all = g.index.array;
     const q8 = v => (Math.min(1, Math.sqrt(Math.max(0, v))) * 7.9) | 0, tone = v => si[v * 4] * 512 + q8(col[v * 3]) * 64 + q8(col[v * 3 + 1]) * 8 + q8(col[v * 3 + 2]);
-    const all = g.index.array, L = this.ranges.map(R => { if (R.lods) return [null, ...R.lods.map(([a, b]) => all.subarray(a, b))]; const near = all.subarray(R[0], R[1]); return [null, near, clusterIndex(pos, near, cell, tone), clusterIndex(pos, near, far, tone)]; });
-    const out = new all.constructor(L.reduce((n, l) => n + l[1].length + (shade ? l[2].length : 0), 0)), attr = new THREE.BufferAttribute(out, 1).setUsage(THREE.DynamicDrawUsage), shown = new Uint8Array(L.length).fill(1);
-    let dirty = true, moved = true, wait = 0, main = 0, dark = 0; g.setIndex(attr);
-    mesh.shown = shown; mesh.tris = L.reduce((n, l) => n + l[1].length, 0) / 3;
-    /** Uzaklığın kademesi. was: şimdiki kademe (sınırda gidip gelmesin). */
-    mesh.level = (d, was) => (d < at[0] * (was > 1 ? 0.92 : 1) ? 1 : d < at[1] * (was > 2 ? 0.92 : 1) ? 2 : 3);
-    mesh.show = (id, level) => { if (shown[id] !== level) { shown[id] = level; dirty = true; } };
-    /** Kemik verisi değişti: doku bu karede yeniden gönderilsin. */
-    mesh.touch = () => { moved = true; };
-    mesh.commit = (dt = 1) => {
-      if (moved) { tex.needsUpdate = true; moved = false; } wait -= dt; if (!dirty || wait > 0) return; dirty = false; wait = REBUILD; let n = 0;
-      for (let k = 0; k < L.length; k++) if (shown[k]) { const src = L[k][shown[k]]; out.set(src, n); n += src.length; } main = n;
-      if (shade) for (let k = 0; k < L.length; k++) if (shown[k] === 1) { const src = L[k][2]; out.set(src, n); n += src.length; } dark = n - main;
-      attr.clearUpdateRanges(); attr.addUpdateRange(0, n); attr.needsUpdate = true; g.setDrawRange(0, main); mesh.visible = main > 0;
-    };
-    mesh.onBeforeShadow = (r, o, cam, sc) => g.setDrawRange(main, sc.userData.uzak ? 0 : dark); mesh.onAfterShadow = () => g.setDrawRange(0, main); mesh.commit(); g.boundingSphere = mesh.boundingSphere; once(g);
-    this.buf = this.si = this.sw = this.packs = null; return mesh;
+    const levels = this.ranges.map(R => { if (R.lods) return R.lods.map(([a, b]) => all.subarray(a, b)); const near = all.subarray(R[0], R[1]); return [near, clusterIndex(pos, near, cell, tone), clusterIndex(pos, near, far, tone)]; });
+    this.buf = this.si = this.sw = this.packs = null; return { bones: this.bones, points: Object.fromEntries(Object.entries(g.attributes).map(([k, a]) => [k, a.array])), levels };
   }
+  mesh(name, material, look) { return rigMesh(this.cook(look), name, material, look); }
   /** Yontulan köşelerle hazır kişilerin köşelerini tek ağda toplar; hazırların dizin aralıkları ranges'a yazılır. */
   geometry() {
     const g = toFxGeometry(this.buf), A = g.attributes, n0 = A.position.count, i0 = g.index.count, nv = this.packs.reduce((n, q) => n + q.kad.reduce((m, l) => m + l.nv, 0), n0), ni = this.packs.reduce((n, q) => n + q.kad.reduce((m, l) => m + l.i.length, 0), i0);
@@ -83,6 +62,35 @@ export class Rig {
     }
     const r = new THREE.BufferGeometry(), put = (k, a, size, norm = false) => r.setAttribute(k, new THREE.BufferAttribute(a, size, norm)); put('position', P, 3); put('normal', N, 4, true); put('color', C, 4, true); put('aFx', F, 4, true); put('uv', U, 2, true); put('skinIndex', S, 4); put('skinWeight', W, 4, true); r.setIndex(new THREE.BufferAttribute(I0, 1)); return r;
   }
+}
+
+/** Köşe verisinin biçimi: ad → [köşe başına sayı, birim mi]. */
+const FORM = { position: [3, false], normal: [4, true], color: [4, true], aFx: [4, true], uv: [2, true], skinIndex: [4, false], skinWeight: [4, true] };
+/** Rig.cook'un ağacından ağ. at: 2. ve 3. kademenin başladığı uzaklıklar (m). shade: gölge haritasına girer mi. */
+export function rigMesh({ bones, points, levels }, name, material, { at = [16, 34], shade = true } = {}) {
+  const g = new THREE.BufferGeometry(); for (const k in FORM) g.setAttribute(k, new THREE.BufferAttribute(points[k], ...FORM[k]));
+  const size = Math.max(4, Math.ceil(Math.sqrt(bones * 4) / 4) * 4), m = new Float32Array(size * size * 4), tex = new THREE.DataTexture(m, size, size, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true;
+  const sk = new THREE.Skeleton([]); sk.boneMatrices = m; sk.boneTexture = tex; sk.update = () => {};
+  const mesh = new THREE.SkinnedMesh(g, material); mesh.name = name; mesh.bind(sk, I); mesh.bindMode = 'detached'; mesh.frustumCulled = false; mesh.castShadow = shade; mesh.receiveShadow = true;
+  mesh.matrixAutoUpdate = false; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); mesh.raycast = () => {}; mesh.boneData = m;
+
+  // Dizin tamponu her değişimde yeniden dizilir: [görünenler, her biri kendi kademesinde | yakındakilerin kaba ağı (yalnız gölge)].
+  // Görünmeyen canlının üçgeni hiç gönderilmez; uzak gölge haritası seyrek tazelendiğinden orada hareketli gölge yoktur.
+  const L = levels.map(l => [null, ...l]), out = new (points.position.length / 3 > 65535 ? Uint32Array : Uint16Array)(L.reduce((n, l) => n + l[1].length + (shade ? l[2].length : 0), 0)), attr = new THREE.BufferAttribute(out, 1).setUsage(THREE.DynamicDrawUsage), shown = new Uint8Array(L.length).fill(1);
+  let dirty = true, moved = true, wait = 0, main = 0, dark = 0; g.setIndex(attr);
+  mesh.shown = shown; mesh.tris = L.reduce((n, l) => n + l[1].length, 0) / 3;
+  /** Uzaklığın kademesi. was: şimdiki kademe (sınırda gidip gelmesin). */
+  mesh.level = (d, was) => (d < at[0] * (was > 1 ? 0.92 : 1) ? 1 : d < at[1] * (was > 2 ? 0.92 : 1) ? 2 : 3);
+  mesh.show = (id, level) => { if (shown[id] !== level) { shown[id] = level; dirty = true; } };
+  /** Kemik verisi değişti: doku bu karede yeniden gönderilsin. */
+  mesh.touch = () => { moved = true; };
+  mesh.commit = (dt = 1) => {
+    if (moved) { tex.needsUpdate = true; moved = false; } wait -= dt; if (!dirty || wait > 0) return; dirty = false; wait = REBUILD; let n = 0;
+    for (let k = 0; k < L.length; k++) if (shown[k]) { const src = L[k][shown[k]]; out.set(src, n); n += src.length; } main = n;
+    if (shade) for (let k = 0; k < L.length; k++) if (shown[k] === 1) { const src = L[k][2]; out.set(src, n); n += src.length; } dark = n - main;
+    attr.clearUpdateRanges(); attr.addUpdateRange(0, n); attr.needsUpdate = true; g.setDrawRange(0, main); mesh.visible = main > 0;
+  };
+  mesh.onBeforeShadow = (r, o, cam, sc) => g.setDrawRange(main, sc.userData.uzak ? 0 : dark); mesh.onAfterShadow = () => g.setDrawRange(0, main); mesh.commit(); g.boundingSphere = mesh.boundingSphere; once(g); return mesh;
 }
 
 /** Gece ışığı köşede hesaplanır. Sokak lambası: haritanın eğimi lambanın yönünü, düşüş eğrisi uzaklığını verir (environment.js lampMap ve lampAt ile aynı). Lambanın gücü (lampPool) ve bisiklet farı: lite-glsl.js. */

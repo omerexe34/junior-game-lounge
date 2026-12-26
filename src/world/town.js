@@ -4,6 +4,7 @@ import { planHouses } from './town-houses.js';
 import { createMasonry } from './town-masonry.js';
 import { decorate } from './town-decor.js';
 import { routes } from './town-routes.js';
+import { keep } from './pismis.js';
 /**
  * Kasaba: sekiz teras, dört iniş hattı, damlar ve rıhtım.
  *   town-plan.js    kotlar, yol, merdiven tabloları (saf veri)      town-data.js    transferler ve özel yapılar
@@ -23,8 +24,9 @@ function openings(houses) {
   return out;
 }
 
-export function build(ctx) {
-  const { ground, kit } = ctx, M = createMasonry(ctx), houses = planHouses(), cuts = openings(houses);
+/** hot: pişmiş dünya (pismis.js); verilirse kasaba çoktan kurulmuştur, yalnız oyun verisi döner. */
+export function build(ctx, hot = null) {
+  if (hot) return hot['veri-kasaba']; const { ground, kit } = ctx, M = createMasonry(ctx), houses = planHouses(), cuts = openings(houses);
   M.terraces(cuts); M.ramps(cuts); M.stairs();
   for (const q of houses) { const h = q.side ? { ...q, w: q.d, d: q.w } : q; kit.house(h.flat ? { ...h, parapet: 0, props: false, balcony: false, cumba: false, seed: h.seed ?? Math.abs(Math.round(h.x * 3 + h.z)) } : { seed: 5, ...h }); }
   for (const t of TRANSFERS) {
@@ -32,9 +34,9 @@ export function build(ctx) {
     if (t.wedge) M.wedge({ x: t.at[0], z: t.wedge.z, y: ground.height(t.at[0], t.wedge.z + t.wedge.len, t.y - 0.5), h: t.wedge.h, len: t.wedge.len, w: t.wedge.w || 4 });
   }
   kit.kicker({ ...FINALE, z: FINALE.z - FINALE.d / 2, curve: 0.5 });
-  const live = decorate(ctx, M, houses);
+  const { yards } = decorate(ctx, M, houses);
   M.roads(); // en son: şerit yüksekliği rampalar dahil gerçek zeminden okunur
-  return { ...routes(ground), transfers: exportTransfers(ground), yards: live.yards, update: live.update };
+  return keep('veri-kasaba', { ...routes(ground), transfers: exportTransfers(ground), yards });
 }
 
 /** Kalkış/iniş kutularını dünyadaki gerçek yüzey kotlarıyla dışa verir. */

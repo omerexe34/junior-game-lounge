@@ -30,11 +30,13 @@ export function packLayer(a, n, out, o = 0) {
   return { c0: mean.map((m, k) => (m + ax[k] * t0) * top), c1: mean.map((m, k) => (m + ax[k] * t1) * top), mean: sum / N / top, avg: M.map(v => v / N) };
 }
 
-/** names: katman sırası, S: kenar (nokta). Son katman düz beyazdır (boya). Dönen: { S, data, packs: [{ c0, c1, mean, avg, metres }], water, leaf, tuft }. */
-export function buildTextures({ S, names }) {
-  const px = S * S * 4, n = names.length, data = new Uint8Array(px * (n + 1)), packs = names.map((k, i) => { const t = makeTexture(k, S); return { ...packLayer(t.albedo, t.normal, data, i * px), metres: t.metres }; });
-  for (let i = n * px; i < data.length; i += 4) { data[i] = 255; data[i + 2] = data[i + 3] = 128; }
-  const out = { S, data, packs, water: makeWater(256), leaf: makeLeafCard(S), tuft: makeTufts(128) }; releaseFields(); return out;
+/**
+ * names: katman sırası, S: kenar (nokta). Son katman düz beyazdır (boya). Dönen: { S, data, packs: [{ c0, c1, mean, avg, metres }], water, leaf, tuft }.
+ * from, to: yalnız [from, to) katmanları (iş iki işçiye bölünürken); boya katmanı, su, yaprak ve ot ikinci yarıdadır.
+ */
+export function buildTextures({ S, names, from = 0, to = names.length + 1 }) {
+  const px = S * S * 4, n = names.length, data = new Uint8Array(px * (to - from)), packs = names.slice(from, to).map((k, i) => { const t = makeTexture(k, S); return { ...packLayer(t.albedo, t.normal, data, i * px), metres: t.metres }; }), out = { S, data, packs };
+  if (to > n) { for (let i = (n - from) * px; i < data.length; i += 4) { data[i] = 255; data[i + 2] = data[i + 3] = 128; } out.water = makeWater(256); out.leaf = makeLeafCard(S); out.tuft = makeTufts(128); } releaseFields(); return out;
 }
 /** Kopyalanmadan aktarılacak tamponlar. */
-export const textureBuffers = r => [r.data.buffer, r.water.data.buffer, r.leaf.albedo.buffer, r.leaf.normal.buffer, r.tuft.data.buffer];
+export const textureBuffers = r => [r.data, r.water?.data, r.leaf?.albedo, r.leaf?.normal, r.tuft?.data].filter(Boolean).map(a => a.buffer);

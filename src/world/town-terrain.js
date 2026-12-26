@@ -23,6 +23,8 @@ function surfaceGrid() {
   }
   return grid;
 }
+/** Pişmiş dünya (pismis.js) için: hesaplanmış ızgara ve onu yerine koyan. */
+export const townSurface = surfaceGrid, seedSurface = g => { grid = g; };
 const nearAsphalt = (x, z) => CIRCLES.some(c => Math.hypot(x - c.x, z - c.z) < c.r) || ROADS[0].pts.some(p => Math.abs(p.x - x) < 4 && Math.abs(p.z - z) < 4 && Math.hypot(p.x - x, p.z - z) < 3.6);
 
 export function plan() {

@@ -1,7 +1,9 @@
 // Telefona kurulabilir, imzalı APK üretir. Android Studio ve Gradle gerekmez; internet yalnız ilk seferde (çatı jar'ı için) gerekir.
-// Kullanım: node tools/android/build-apk.mjs [--debug] [--aab] [--out dosya.apk] [--html hazır-index.html]
+// Kullanım: node tools/android/build-apk.mjs [--debug] [--aab] [--out dosya.apk] [--html hazır-index.html] [--paket klasör]
 //   --debug: bilgisayardaki Chrome'dan (chrome://inspect) incelenebilir sürüm.
 //   --aab: yanına Google Play'e yüklenen paketi de koyar (aynı ad, .aab).
+//   Hazır dünya (dunya-low.bin, dunya-mid.bin; npm run pisir): sayfanın yanında, --html yoksa depo kökünde aranır, varsa pakete girer.
+//     --paket verilirse o klasörde ikisi de olmalı ve bu sayfaya ait olmalı, yoksa hata verir (yayın sürümünde bunu kullan).
 // Araçlar: ANDROID_HOME altındaki SDK (build-tools + platform) varsa o; yoksa Ubuntu paketleri:
 //   apt-get install aapt android-framework-res apksigner zipalign dalvik-exchange   (aapt paketi aapt2'yi de getirir)
 // Anahtar: ~/.junior-freeride/debug.keystore, yoksa üretilir. Depoya KONMAZ. Aynı anahtarla imzalanan yeni sürüm eskisinin üstüne
@@ -13,6 +15,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, s
 import { homedir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { ROOT, VERSION, bundle } from '../build.mjs';
+import { packsOf } from '../pisir.mjs';
 import { makeBundle } from './aab.mjs';
 import { unzip } from './zip.mjs';
 
@@ -106,7 +109,13 @@ for (const dir of ['assets/www', 'gen', 'classes', 'dex']) mkdirSync(work(dir), 
 mkdirSync(dirname(OUT), { recursive: true });
 
 const page = opt('html') ? readFileSync(resolve(opt('html'))) : Buffer.from(await bundle());
-writeFileSync(work('assets/www/index.html'), page); step('oyun sayfası ' + kb(page.length));
+const { packs, stale } = packsOf(page, resolve(opt('paket') || (opt('html') ? dirname(resolve(opt('html'))) : ROOT)));
+if (Object.keys(packs).length < 2) {
+  const text = `Hazır dünya paketi ${stale.length ? 'eski (' + stale.join(', ') + ')' : 'eksik'}: oyun dünyayı telefonda kurar, açılış iki kat uzun sürer. Önce: npm run build && npm run pisir`;
+  if (opt('paket')) throw new Error(text); console.warn('! ' + text);
+}
+const www = { 'index.html': page, ...packs };
+for (const [name, body] of Object.entries(www)) { writeFileSync(work('assets/www', name), body); step((name === 'index.html' ? 'oyun sayfası ' : name + ' ') + kb(body.length)); }
 
 // Gradle paket adını kendisi ekler; burada elle eklenir
 const manifest = readFileSync(join(MAIN, 'AndroidManifest.xml'), 'utf8').replace('<manifest ', `<manifest package="${ID}" `);
@@ -115,7 +124,7 @@ run(tools.aapt2, ['compile', '--dir', join(MAIN, 'res'), '-o', work('res.zip')])
 const link = ['-I', tools.res, '--manifest', work('AndroidManifest.xml'),
   '--min-sdk-version', MIN, '--target-sdk-version', TARGET, '--compile-sdk-version-code', TARGET, '--compile-sdk-version-name', '16',
   '--version-code', CODE, '--version-name', VERSION, ...(DEBUG ? ['--debug-mode'] : []), work('res.zip')];
-run(tools.aapt2, ['link', '-o', work('ham.apk'), '--java', work('gen'), '-A', work('assets'), '--emit-ids', work('kimlik.txt'), ...link]);
+run(tools.aapt2, ['link', '-o', work('ham.apk'), '--java', work('gen'), '-A', work('assets'), '-0', '.bin', '--emit-ids', work('kimlik.txt'), ...link]);
 step('kaynaklar ve manifest');
 
 run('javac', ['--release', 8, '-encoding', 'UTF-8', '-nowarn', '-Xlint:none', '-cp', tools.jar, '-d', work('classes'),
@@ -138,7 +147,7 @@ step('hizalandı ve imzalandı');
 run(tools.zipalign, ['-c', '-p', 4, OUT]);
 const signed = run(tools.apksigner, ['verify', '--verbose', '--print-certs', '--min-sdk-version', MIN, OUT]);
 if (!/v2 scheme[^\n]*: true/.test(signed) || !/v3 scheme[^\n]*: true/.test(signed)) throw new Error('İmza doğrulanamadı');
-if (!unzip(OUT, 'assets/www/index.html').equals(page)) throw new Error('Paketteki sayfa derlenenle aynı değil');
+for (const [name, body] of Object.entries(www)) if (!unzip(OUT, 'assets/www/' + name).equals(body)) throw new Error('Paketteki dosya derlenenle aynı değil: ' + name);
 
 const badging = run(tools.aapt2, ['dump', 'badging', OUT]);
 const expected = [`name='${ID}'`, `versionCode='${CODE}'`, `targetSdkVersion:'${TARGET}'`, `application-label:'Junior Freeride'`,
@@ -148,7 +157,7 @@ const permissions = [...badging.matchAll(/uses-permission: name='([^']+)'/g)].ma
 if (permissions !== 'android.permission.VIBRATE') throw new Error('Beklenmeyen izin: ' + permissions);
 
 if (AAB) {
-  makeBundle({ run, work, aapt2: tools.aapt2, link: ['--stable-ids', work('kimlik.txt'), ...link], dex: readFileSync(work('dex/classes.dex')), assets: { 'www/index.html': page }, key, apk: OUT, out: AAB });
+  makeBundle({ run, work, aapt2: tools.aapt2, link: ['--stable-ids', work('kimlik.txt'), ...link], dex: readFileSync(work('dex/classes.dex')), assets: Object.fromEntries(Object.entries(www).map(([name, body]) => ['www/' + name, body])), key, apk: OUT, out: AAB });
   step('mağaza paketi ' + (statSync(AAB).size / 1024 / 1024).toFixed(2) + ' MB: ' + AAB);
 }
 

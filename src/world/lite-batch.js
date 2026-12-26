@@ -13,13 +13,15 @@ function packed({ mat, cell, noShadow, strip, parts, p, n, u, c, i, w, far }) {
 }
 
 /**
- * Doku dizisindeki bütün kutuları karolu ağlara çevirip root'a ekler. o: { layers, wrap, level, range, cell, material, scene }. Dönen söz ağlar
+ * Doku dizisindeki bütün kutuları karolu ağlara çevirip root'a ekler. o: { layers, wrap, level, range, cell, material, scene, label: pişmiş dünyadaki adı }. Dönen söz ağlar
  * eklenince çözülür. O zamana dek root'ta malzemeyi taşıyan boş bir ağ durur: gölgelendirici, ağlar örülürken derlenmeye başlar.
  */
-export function tiledMeshes(root, bins, { material, scene, ...o }) {
+export function tiledMeshes(root, bins, { material, scene, label, ...o }) {
   const hold = new THREE.Mesh(new THREE.BufferGeometry(), material); hold.isBatchedMesh = true; hold.visible = false; root.add(hold);
-  const job = { ...o, bins: bins.map(packed) }; return ask('dokumaci', 'yapi', job).then(r => { root.remove(hold); for (const m of r || weave(job)) root.add(mesh(m, material, scene)); for (const b of job.bins) for (const k in b) if (ArrayBuffer.isView(b[k])) drop(b[k]); }); // işçi yanıt verene dek saklanır: susarsa iş burada yapılır
+  const job = { ...o, bins: bins.map(packed) }; return ask('dokumaci', 'yapi', job, weave, { label }).then(r => { root.remove(hold); wovenMeshes(root, r, material, scene); for (const b of job.bins) for (const k in b) if (ArrayBuffer.isView(b[k])) drop(b[k]); }); // işçi yanıt verene dek saklanır: susarsa iş burada yapılır
 }
+/** Örülmüş ağları (weave.js) root'a ekler. */
+export const wovenMeshes = (root, list, material, scene) => { for (const m of list) root.add(mesh(m, material, scene)); };
 
 function mesh({ position, normal, uv, color, index, nodes, shade }, material, scene) {
   const g = new THREE.BufferGeometry(); for (const [k, a, size, unit] of [['position', position, 3], ['normal', normal, 4, true], ['uv', uv, 2], ['color', color, 4, true]]) g.setAttribute(k, new THREE.BufferAttribute(a, size, !!unit)); g.setIndex(new THREE.BufferAttribute(index, 1));

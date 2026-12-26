@@ -19,10 +19,13 @@ const zones = [
 const inside = (b, x, z) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
 let cached = null;
 export function mountainField() { return cached ||= build(); }
+const allTrails = () => [...Object.values(LINES), ...Object.values(PARK), ...Object.values(OLIVES)];
+/** Pişmiş dünyadan (pismis.js) gelen malzeme ızgarası: yükseklikler zemin haritasındadır, burada yalnız sürerken sorulanlar durur. */
+export function seedField(M) { cached = { H: null, M, D: null, F: null, trails: allTrails(), zones, meshes: [], cliffs: [] }; }
 
 function build() {
   const H = new Float32Array(NX * NZ).fill(NaN), M = new Uint8Array(NX * NZ), D = new Float32Array(NX * NZ).fill(40), F = new Uint8Array(NX * NZ);
-  const trails = [...Object.values(LINES), ...Object.values(PARK), ...Object.values(OLIVES)], near = {}, hits = [];
+  const trails = allTrails(), near = {}, hits = [];
   const skip = new Map(trails.map(T => { const r = T.parts.filter(p => p.kind === 'none').map(p => [p.s0, p.s1]); return [T, r.length ? s => r.some(q => s > q[0] && s < q[1]) : null]; }));
   const box = trails.map(T => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const x of T.index.xs) { a = Math.min(a, x); b = Math.max(b, x); } for (const z of T.index.zs) { c = Math.min(c, z); d = Math.max(d, z); } return { x0: a - 15, x1: b + 15, z0: c - 15, z1: d + 15 }; });
   for (const zn of zones) for (let z = zn.z0; z <= zn.z1; z += CELL) for (let x = zn.x0; x <= zn.x1; x += CELL) {

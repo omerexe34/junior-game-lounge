@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { makeLeafCard, makeMacro, makeTexture, makeWater, releaseFields } from './textures.js';
+import { drop } from '../core/release.js';
 import { ask, openCrew } from './crew.js';
 import { patchLite } from './lite-chunks.js';
 import { AT, GLSL_BEAM, beamPattern } from './lite-glsl.js';
@@ -289,10 +290,12 @@ export function createMaterials(quality = {}, renderer = null, ready = null) {
 export const LAYERS = () => [...GROUND_LAYERS, ...MATERIAL_KEYS.filter(k => LOOK[k] && !GROUND_LAYERS.includes(k) && k !== 'fabric')], side = level => (level === 'mid' ? 512 : 256);
 /**
  * Telefon dokularını ayrı bir işçide üretmeye başlar; açılışın en başında çağrılır. Dönen söz createMaterials'ın üçüncü değeri olur: malzemeler
- * dokuları beklemeden kurulur (katman renkleri layer-packs.js'te hazırdır), dokular gelince yerine oturur (mats.ready). İşçi açılamazsa null gelir, dokular o an üretilir.
+ * dokuları beklemeden kurulur (katman renkleri layer-packs.js'te hazırdır), dokular gelince yerine oturur (mats.ready). baked: pişmiş dünya sözü (pismis.js); dokular onun içinde değildir (üretmek, resim açmaktan uzun sürmüyor).
  */
-export async function prepareTextures({ level }) {
-  if (!PHONE_PATH || (level !== 'low' && level !== 'mid')) return null; openCrew(); return ask('boyaci', 'doku', { S: side(level), names: LAYERS() });
+export async function prepareTextures({ level }, baked = null) {
+  if (!PHONE_PATH || (level !== 'low' && level !== 'mid')) return null; openCrew(); const S = side(level), names = LAYERS(), n = names.length + 1, half = (who, from, to) => ask(who, 'doku', { S, names, from, to }, buildTextures, { label: null });
+  const first = half('boyaci', 0, GROUND_LAYERS.length), free = await Promise.race([baked?.found, new Promise(r => setTimeout(r, 400))]), [a, b] = await Promise.all([first, half(free ? 'dokumaci' : 'boyaci', GROUND_LAYERS.length, n)]); // pişmiş dünya varsa dokumacı boştadır: iki yarı yan yana üretilir
+  const data = new Uint8Array(S * S * 4 * n); data.set(a.data); data.set(b.data, a.data.length); drop(a.data); drop(b.data); return { ...b, data };
 }
 function createLite(quality, renderer, soon) {
   const mid = phone === 'mid', S = side(phone), m = {}, V3 = a => new THREE.Vector3(...a), names = LAYERS(), n = names.length, packs = names.map(k => { const v = LAYER_PACKS[S][k]; return { c0: v.slice(0, 3), c1: v.slice(3, 6), mean: v[6], avg: v.slice(7, 10), metres: v.slice(10) }; });

@@ -5,6 +5,7 @@ import { pixelOf } from './lod-sort.js';
 import { Swarm } from './swarm.js';
 import { gatherKit, jobBuffers, kitJob } from './kit-gather.js';
 import { ask, hired } from './crew.js';
+import { baking, keep } from './pismis.js';
 import { createSigns } from './kit-signs.js';
 import { buildHouse } from './kit-house.js';
 import { PROPS, SEMSIYE, TEZGAH, flama } from './kit-props.js';
@@ -56,11 +57,13 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
       detail(type, m, color) { return addProp(type, m.premultiply(W), color); },
       sign(o) { o.matrix.premultiply(W); signs.add(o); },
       awning(m, w, depth, color, drop) { const w2 = m.premultiply(W), S = new Sculpt(), q = w2.elements; L.awning(S, local(w2, Math.atan2(q[8], q[10]), q[13]), { w, depth, color, drop }); emit(S, w2); },
-      rotor(m, build) { const S = new Sculpt(); build(S); const mesh = new THREE.Mesh(toFxGeometry(S.bufs.fx), fx); mesh.matrixAutoUpdate = false; mesh.castShadow = true; rotors.push({ mesh, base: m.premultiply(W), a: rotors.length }); scene.add(mesh); },
+      rotor(m, build) { const S = new Sculpt(); build(S); addRotor(toFxGeometry(S.bufs.fx), m.premultiply(W)); },
       hand(type, m) { m.premultiply(W); hands.push({ type, base: m.clone(), id: addProp(type, m) }); },
       emit, local,
     }; return K;
   }
+  function addRotor(geometry, base) { const mesh = new THREE.Mesh(geometry, fx); mesh.matrixAutoUpdate = false; mesh.castShadow = true; rotors.push({ mesh, base, a: rotors.length }); scene.add(mesh); }
+  const shapeOf = ({ index, attributes }) => { const g = new THREE.BufferGeometry(); for (const [k, a, n, unit] of attributes) g.setAttribute(k, new THREE.BufferAttribute(a, n, unit)); if (index) g.setIndex(new THREE.BufferAttribute(index, 1)); return g; };
   const VINE = { low: 1.3, mid: 1.15 }[quality.level] || 1; // begonvil kümesinin boyu: telefonda az ve iri küme, aynı duvarı üçte iki üçgenle örter
   const frame = (o, s = 1) => compose(new THREE.Matrix4(), o.x, o.y || 0, o.z, o.yaw || 0, 0, 0, s);
   const loc = o => local(frame(o), o.yaw || 0, o.y || 0);
@@ -187,20 +190,23 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
   /**
    * Yerleştirme bitti: eşyalar iki sürüye dökülür (kit-gather.js). İşçiler açıksa hesap orada yapılır; ağlar ve malzemeler hemen kurulur ki
    * gölgelendiriciler derlenmeye başlasın, veriler gelince dolar. Dönen söz o zaman çözülür. İşçi yoksa her şey çağrı bitmeden yerindedir.
+   * hot: pişmiş dünya (pismis.js). Sürüler hazırdır, kit boştur; tabela, pervane, akrep ve lambalar oradaki listeden kurulur.
    */
-  function flush() {
-    if (flushed) return Promise.resolve(); flushed = true; turnHands(); const clock = clockMin, job = () => kitJob({ props, trims: [...trim.values()], low, lodK, px: pixelOf(quality) });
+  function flush(hot = null) {
+    if (flushed) return Promise.resolve(); flushed = true; const { esya: herd, kit: K, ibre: H } = hot || {};
+    if (K) { for (const s of K.signs) signs.add({ ...s, matrix: new THREE.Matrix4().fromArray(s.matrix) }); for (const r of K.rotors) addRotor(shapeOf(r), new THREE.Matrix4().fromArray(r.base)); hands.push(...H.hands.map(h => ({ ...h, base: new THREE.Matrix4().fromArray(h.base) }))); lamps.push(...K.lamps); stat = K.stat; clockMin = H.clock; }
+    else if (baking) keep('kit', { signs: signs.items.map(s => ({ ...s, matrix: s.matrix.toArray() })), rotors: rotors.map(r => ({ base: r.base.toArray(), index: r.mesh.geometry.index?.array, attributes: Object.entries(r.mesh.geometry.attributes).map(([k, a]) => [k, a.array, a.itemSize, a.normalized]) })), lamps, stat: { ...stat, props: props.length } }); if (!K) turnHands(); const clock = clockMin, job = () => kitJob({ props, trims: [...trim.values()], low, lodK, px: pixelOf(quality) });
     const mount = (w, name, map) => { w.open({ name, material: createFxMaterial(U, map, w.uniforms), depth: quality.shadows ? createFxDepth(U, map, w.uniforms) : null }); for (const m of [w.mesh, w.shade, w.shadeFar]) if (m) scene.add(m); };
     const fill = r => {
       for (const [w, d, name, map] of [[solid, r.solid, 'eşyalar', null], [leaves, r.leaves, 'yapraklar', leafMap]]) if (d.n) { if (!w.mesh) mount(w, name, map); w.take(d).fillFarShade(240 * lodK); } // uzak gölge haritasında doku noktası 28 cm: iri eşyanın en sade hâli yeter
-      for (const h of hands) h.at = r.ids[h.id]; stat.props = props.length; props.length = 0; trim.clear(); if (clockMin !== clock) turnHands(); // liste artık sürüdedir
+      if (!K) { for (const h of hands) h.at = r.ids[h.id]; keep('ibre', { clock, hands: hands.map(h => ({ type: h.type, at: h.at, base: h.base.toArray() })) }); stat.props = props.length; } props.length = 0; trim.clear(); if (clockMin !== clock) turnHands(); // liste artık sürüdedir
     };
     // Kuşbakışı harita karosu: o çizim için liste düzlemsel kameraya göre kurulur, sonraki kare kendi listesine döner
     const before = scene.onBeforeRender; scene.onBeforeRender = function (r, sc, cam, target) { before.call(this, r, sc, cam, target); if (cam.isOrthographicCamera) for (const w of [solid, leaves]) if (w.near) w.fillTop(cam, 90 * lodK); };
     signs.flush(scene);
     for (const r of rotors) { r.mesh.matrix.copy(r.base); r.mesh.matrixWorldNeedsUpdate = true; }
-    if (!hired()) { fill(gatherKit(job())); return Promise.resolve(); }
-    mount(solid, 'eşyalar', null); mount(leaves, 'yapraklar', leafMap); const j = job(); return ask('boyaci', 'esya', j, jobBuffers(j)).then(r => fill(r || gatherKit(job())));
+    if (!herd && !hired()) { fill(keep('esya', gatherKit(job()))); return Promise.resolve(); }
+    mount(solid, 'eşyalar', null); mount(leaves, 'yapraklar', leafMap); if (herd) { fill(herd); return Promise.resolve(); } const j = job(); return ask('boyaci', 'esya', j, () => gatherKit(job()), { move: jobBuffers(j) }).then(fill);
   }
   const last = new THREE.Vector3(1e9, 0, 0);
   function update(dt, view) {
