@@ -26,7 +26,7 @@ function partShot(i, dir, keep, { bring = null, roll = 0 } = {}) {
   }
   I.set(out); g.index.needsUpdate = true; g.userData.main = out.length; g.setDrawRange(0, out.length); return { group: b.group, dir, roll: typeof roll === 'function' ? roll(b.spec, pack(bike).meta) : roll, dispose: () => b.dispose() };
 }
-function bikeShot(l, dir) { const b = createBike({ ...DEFAULT_LOADOUT, ...l }, { quality: { level: 'high' } }); b.update({ crank: 0.55, steer: 0, wheelF: 0.2, wheelR: 0.2 }); return { group: b.group, dir, dispose: () => b.dispose() }; }
+function bikeShot(l, dir) { const b = createBike({ ...DEFAULT_LOADOUT, ...l }, { quality: { level: 'high' }, planted: true }); b.update({ crank: 0.55, steer: 0, wheelF: 0.2, wheelR: 0.2 }); return { group: b.group, dir, dispose: () => b.dispose() }; }
 /** Arka yüz (gözlük kayışının içi gibi) resimsiz kalır: yazı tersten okunmasın. */
 function plainBack(m) { const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f(s, r); s.fragmentShader = s.fragmentShader.replace('vec4 a = textureGrad(uArt, vArt, dx, dy);', 'vec4 a = textureGrad(uArt, vArt, dx, dy); if (!gl_FrontFacing) a.a = 0.;'); }; }
 
