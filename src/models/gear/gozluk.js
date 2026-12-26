@@ -16,11 +16,12 @@ const EN = 263, BOY = 46.4; // yarım kayışın gerçek boyu (mm)
 export function kayisBoya(c, i, w, h) {
   const [z, yazi, v] = kayisRengi(i), X = -EN / 2 - 3, G = EN + 6, Y = BOY / 2, ince = lum(z) > 0.5 ? 'rgba(0,0,0,.13)' : 'rgba(255,255,255,.13)', serit = (y0, y1, f) => { c.fillStyle = f; c.fillRect(X, y0, G, y1 - y0); }; // 3 mm taşar: ensede iki yarının birleştiği yerde çizgi kalmaz
   c.save(); c.scale(w / EN, h / BOY); serit(-Y - 3, Y + 3, z); const m = kalip(i);
-  if (m === 'armeda') { serit(Y - 11, Y + 3, v); serit(Y - 12.6, Y - 11, yazi); } else if (m === 'yaris') for (const s of [-1, 1]) { const x = s * EN / 4; poly(c, [[x - 15, -Y - 3], [x + 25, -Y - 3], [x + 15, Y + 3], [x - 25, Y + 3]], v); for (const d of [-1, 1]) line(c, [[x + d * 23 + 5, -Y - 3], [x + d * 23 - 5, Y + 3]], 2, yazi); } else { serit(-Y + 3.4, -Y + 5.6, v); serit(Y - 5.6, Y - 3.4, v); }
+  if (m === 'armeda') { serit(Y - 11, Y + 3, v); serit(Y - 12.4, Y - 11, yazi); } else if (m === 'ufuk') { serit(-Y + 3.4, -Y + 5.4, v); serit(Y - 5.4, Y - 3.4, v); }
   for (const y of m === 'armeda' ? [-0.40, -0.30, -0.20] : [-0.13, 0, 0.13]) serit(y * BOY - 0.9, y * BOY + 0.9, ince); // silikon çizgiler
-  for (const x of [-EN / 2, 0, EN / 2]) marka(c, i, x, m === 'armeda' ? -0.5 : 0, knott(i) ? 23 : 31, yazi);
-  if (m === 'armeda') for (const x of [-EN / 4, EN / 4]) word(c, 'ARMEDA', x, Y - 5.8, 5.4, { fill: inkOn(v), set: 'text' });
-  if (m === 'yaris') for (const x of [-EN / 4, EN / 4]) word(c, 'RACE', x + 1, -5, 9, { fill: inkOn(v), skew: 0.2 }), word(c, 'CREW', x - 1, 7, 9, { fill: inkOn(v), skew: 0.2 });
+  // büyük yazı iki kez, uçlardan eşit uzakta: ne ensede ne kolun dibinde yarım harf kalır; arayı desen doldurur
+  if (m === 'yaris') for (const x of [-EN / 2, 0, EN / 2]) { const L = (d, g, k) => poly(c, [[x + d - g + 6, -Y - 3], [x + d + g + 6, -Y - 3], [x + d + g - 6, Y + 3], [x + d - g - 6, Y + 3]], k); L(0, 9, v); for (const d of [-1, 1]) L(d * 13.5, 2, v), L(d * 18, 0.9, yazi); }
+  for (const x of [-EN / 4, EN / 4]) marka(c, i, x, m === 'armeda' ? -1 : 0, knott(i) ? 24 : m === 'armeda' ? 36 : 33, yazi);
+  if (m === 'armeda') word(c, 'ARMEDA', 0, Y - 5.6, 5.6, { fill: inkOn(v), set: 'text' });
   c.restore();
 }
 /** Camın üstündeki yazının karesi (takımın resim karesi içinde: x, y, en, boy) ve camda kapladığı yer (mm): rider-material.js LENS ile aynı. */
@@ -31,8 +32,8 @@ export default {
   mats: i => {
     const f = i.frame || '#1b1d21', a = i.arm || f, v = i.accent || '#e2342b', [l] = i.lens; const g = lum(f) > 0.5;
     return { frame: { color: f, rough: 0.55, coat: 0.12 }, label: { color: f, rough: 0.55, coat: 0.12, kind: 1 }, frameB: { color: a, rough: 0.5, coat: 0.15 }, plate: { color: i.plate || v, rough: 0.42, coat: 0.3, kind: 1 }, plastic: { color: g ? '#2b2d32' : '#0c0d0f', rough: 0.3, coat: 0.5 }, dark: { color: '#08090a', rough: 0.95 },
-      padB: { color: '#17181b', rough: 1 }, pad: { color: i.foam || '#747a83', rough: 1 }, foam: { color: '#26282d', rough: 1 }, vida: { color: v, rough: 0.34, metal: 0.35, coat: 0.4 }, metal: { color: i.clear ? '#33363b' : mix(l, '#d8dbe0', 0.6), rough: 0.3, metal: 0.75 }, strap: { color: kayisRengi(i)[0], rough: 0.88 },
-      lens: { color: l, coat: 1, kind: 7, ...(i.clear ? { rough: 0.05, glow: 0.93 } : { rough: 0.05, metal: 0.9 }) } };
+      padB: { color: '#17181b', rough: 1 }, pad: { color: i.clear ? '#4b4f57' : '#747a83', rough: 1 }, foam: { color: '#26282d', rough: 1 }, vida: { color: v, rough: 0.34, metal: 0.35, coat: 0.4 }, metal: { color: i.clear ? '#33363b' : mix(l, '#d8dbe0', 0.6), rough: 0.3, metal: 0.75 }, strap: { color: kayisRengi(i)[0], rough: 0.88 },
+      lens: { color: i.clear ? '#1d2529' : l, coat: i.clear ? 0.35 : 1, kind: 7, ...(i.clear ? { rough: 0.10, glow: 0.94 } : { rough: 0.10, metal: 0.9 }) } };
   },
   paint(c, i, W, H, M) {
     const kare = ([x, y, w, h], f) => { c.save(); c.beginPath(); c.rect(x * W, (1 - y - h) * H, w * W, h * H); c.clip(); c.translate((x + w / 2) * W, (1 - y - h / 2) * H); f(w * W, h * H); c.restore(); }, f = i.frame || '#1b1d21', a = i.accent || '#e2342b';

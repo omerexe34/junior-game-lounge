@@ -34,7 +34,7 @@ class Kesit:
     """Bir düzeyin istasyonları: at(d, w) kenardan d içeride, cam yüzünden w derinde (mm)."""
     def __init__(s, o, n, Kf):
         s.o = o; s.P, s.m = kenar(o, n); s.n = n; th = np.degrees(np.arctan2(s.P[:, 1] - 1.642, s.P[:, 0])); th[0], th[-1] = 90, -90; s.th = th; T = K.tabla(TEMAS, th)
-        s.D = s.orta(Kf.P(np.radians(T[:, 0]), T[:, 1], .0008)); s.dis = birim(np.c_[-s.m, 0 * th]); b = s.D + np.c_[s.m, 0 * th] * .0075; s.ic = s.orta(Kf.P(np.arctan2(b[:, 0], b[:, 2] - Kf.ZO), b[:, 1], -.003)); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s.at(0, 0), axis=0), axis=1))]; s.s = L / L[-1]; s.boy = L[-1]
+        s.D = s.orta(Kf.P(np.radians(T[:, 0]), T[:, 1], .0008)); s.dis = birim(np.c_[-s.m, 0 * th]); b = s.D + np.c_[s.m, 0 * th] * (.0040 * np.interp(th, [-74, -56], [0, 1]))[:, None]; s.ic = s.orta(Kf.P(np.arctan2(b[:, 0], b[:, 2] - Kf.ZO), b[:, 1], .0014)); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s.at(0, 0), axis=0), axis=1))]; s.s = L / L[-1]; s.boy = L[-1]
     def orta(s, G): G[[0, -1], 0] = 0; return G
     def at(s, d, w): return s.orta(yuzey(s.o, *(s.P + s.m * (np.broadcast_to(d, (s.n,)) * mm)[:, None]).T, np.asarray(w) * mm))
     def bant(s, rows, yon, egim=(0, 0)):
@@ -55,8 +55,9 @@ def cerceve(H, ad):
         if keep == 5: koy([a0, arka], 'frame'); koy([arka, s.D], 'foam'); burun(p, o, ad, keep); kol(p, ad, keep); continue
         koy([a0, arka], 'label', uv=s.yan_uv(2)); koy([arka, f1], 'frame', 'on'); f2 = s.orta(f1 + dz); koy([f1, f2], 'frame') if L1 else None
         g = lambda t, d=0.: s.orta(f2 * (1 - t) + s.D * t + s.dis * (np.sin(np.pi * t) * .0012 + d))
-        if L1: koy([g(0, -.0008), g(.36, .0003)], 'padB', egim=(.5, .6)); koy([g(.36, -.0002), g(.70, .0009)], 'pad', egim=(.6, .6)); koy([g(.70, .0003), g(1)], 'foam', egim=(.6, .5)); koy([s.D, s.ic], 'foam', 'on')
-        else: koy([g(0, -.0008), g(.55)], 'padB'); koy([g(.55), g(1)], 'foam', egim=(.4, .4))
+        # katlar aynı çizgide buluşur (saydam camın ardından bakınca arası açık kalmasın); kat kat görünüm yuvarlatılan yönlerden gelir
+        if L1: koy([f2, g(.36)], 'padB', egim=(.5, .6)); koy([g(.36), g(.70)], 'pad', egim=(.6, .6)); koy([g(.70), g(1)], 'foam', egim=(.6, .5)); koy([s.D, s.ic], 'foam', 'on')
+        else: koy([f1, g(.55)], 'padB'); koy([g(.55), g(1)], 'foam', egim=(.4, .4))
         burun(p, o, ad, keep); kol(p, ad, keep)
     EK[ad](p, o); return p
 # ---------------------------------------------------------------- ön halkalar
@@ -83,7 +84,7 @@ CAM_EN = {'yaris': lambda th: np.interp(th, [-90, -70, -50, -10, 25, 60, 90], [5
 
 # ---------------------------------------------------------------- burun siperi
 BURUN = {  # üst kenar ve alt kenar (x, y), ortadan yana; sırt: ortadaki kırığın öne çıkışı
-    'armeda': dict(ust=[(0, 1.6225), (.0085, 1.6212), (.0170, 1.6150), (.0262, 1.6035), (.0350, 1.5958)], alt=[(0, 1.5985), (.0075, 1.5968), (.0150, 1.5945), (.0235, 1.5935), (.0320, 1.5942)], z=.1775, mat='frameB'),
+    'armeda': dict(ust=[(0, 1.6225), (.0085, 1.6212), (.0170, 1.6150), (.0262, 1.6035), (.0350, 1.5958)], alt=[(0, 1.5985), (.0075, 1.5968), (.0150, 1.5945), (.0235, 1.5935), (.0320, 1.5942)], z=.1775, mat='plastic'),
     'yaris': dict(ust=[(0, 1.6240), (.0110, 1.6212), (.0205, 1.6115), (.0300, 1.6010), (.0400, 1.5940)], alt=[(0, 1.5905), (.0070, 1.5890), (.0150, 1.5880), (.0250, 1.5885), (.0360, 1.5908)], z=.1800, mat='frameB'),
     'ufuk': dict(ust=[(0, 1.6225), (.0110, 1.6200), (.0215, 1.6095), (.0310, 1.5985), (.0420, 1.5915)], alt=[(0, 1.6090), (.0090, 1.6060), (.0185, 1.5985), (.0290, 1.5915), (.0400, 1.5885)], z=.1750, mat='frame')}
 def burun(p, o, ad, keep):

@@ -11,7 +11,7 @@ import { COAT_LIGHT, HERO, LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
 const PARS = `attribute vec4 aMix;
 vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }`;
 /** Camın okunuşu: p = resimdeki yer, k = 1 - bakışın dikliği. Yazının camdaki penceresi ve resimdeki karesi gear/gozluk.js YAZI ile aynıdır (takım atlası ölçüsünde). */
-export const LENS = `vec4 lensArt(sampler2D art, highp vec2 p, float k) { vec4 a = texture(art, p + vec2(0., .05 * k)), b = texture(art, clamp((p - vec2(.68, .9401)) * vec2(1.389, 7.69) + vec2(.56, .785), vec2(.505, .755), vec2(.615, .815))); return a * (1. - b.a) + b; }`;
+export const LENS = `vec4 lensArt(sampler2D art, highp vec2 p, float k) { vec4 a = texture(art, p + vec2(0., .05 * k)), b = texture(art, clamp((p - vec2(.68, .9368)) * vec2(1.389, 7.69) + vec2(.56, .785), vec2(.505, .755), vec2(.615, .815))); return a * (1. - b.a) + b; }`;
 const REST = `vec3 transformed = position * ${SCALE.toFixed(1)};`;
 const AO = `${LAMP_LIGHT}
 float mAo = vAo * vAo * .35 + vAo * .65; reflectedLight.indirectDiffuse *= mAo; reflectedLight.directDiffuse *= .72 + .28 * mAo; reflectedLight.directSpecular *= .5 + .5 * mAo;
