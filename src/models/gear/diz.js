@@ -18,11 +18,11 @@ export default {
     inBox(0, meta.kapak, () => { // kapak: üst alında koyu alan, iki yanda ince çizgi, altta küçük yazı
       c.fillStyle = low; c.beginPath(); c.moveTo(-0.06, 0.60); c.lineTo(0.06, 0.60); c.lineTo(0.040, 0.553); c.lineTo(-0.040, 0.553); c.fill();
       for (const s of [-1, 1]) line(c, [[s * 0.060, 0.553], [s * 0.0405, 0.5485], [s * 0.0250, 0.5485]], 0.0022, b);
-      c.save(); c.scale(1, -1); word(c, 'SİPER', 0, -0.4560, 0.0090, { fill: ink, skew: 0.12 }); c.restore();
+      c.save(); c.scale(1, -1); word(c, 'VULPA', 0, -0.4560, 0.0090, { fill: ink, skew: 0.12 }); c.restore();
     });
     inBox(1, meta.kaval, () => { // kaval: ortada boydan şerit, dikey yazı
       for (const s of [-1, 1]) line(c, [[s * 0.0105, 0.415], [s * 0.0090, 0.235]], 0.0019, b);
-      c.save(); c.translate(0, 0.330); c.rotate(-Math.PI / 2); c.scale(1, -1); word(c, 'SİPER', 0, 0, 0.0125, { fill: ink, skew: 0.12 }); c.restore();
+      c.save(); c.translate(0, 0.330); c.rotate(-Math.PI / 2); c.scale(1, -1); word(c, 'VULPA', 0, 0, 0.0125, { fill: ink, skew: 0.12 }); c.restore();
     });
   },
 };

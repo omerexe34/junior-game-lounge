@@ -429,7 +429,7 @@ export default {
   'You left the area': 'Meydandan çıktın',
   'Go back in, no points out here': 'Geri dön, dışarıda puan yok',
   'Only {n} parcel handed over|Only {n} parcels handed over': 'Yalnız {n} koli verdin',
-  'Thank you!': 'Eline sağlık',
+  'Thank you!': 'Eline sağlık!',
   'Not one parcel lost': 'Tek koli düşmedi',
   '{n} parcel delivered|{n} parcels delivered': '{n} koli ulaştı',
   'You lost the parcels': 'Koliler yola saçıldı',

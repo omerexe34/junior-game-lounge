@@ -1,7 +1,7 @@
 /** Tam kask boyası. Çizim uzayı (a ileri, b yukarı): yandan bakan eş uzaklıklı daire, birim ≈ 20 cm (üreten: tools/models/gear/kask.py). Paneller META'dan gelir, renkler onların kenarını izler. */
 import { dark, glow, inkOn, light, lum, mix, word } from './boya.js';
 
-const model = i => (i.carbon ? 'karbon' : i.id?.startsWith('he_ff') ? 'siper' : 'zirve'), NAME = { siper: 'SİPER', zirve: 'ZİRVE', karbon: 'ZİRVE' };
+const model = i => (i.carbon ? 'karbon' : i.id?.startsWith('he_ff') ? 'siper' : 'zirve'), NAME = { siper: 'VULPA', zirve: 'SMYTHE', karbon: 'VULPA' };
 const visorTone = i => (i.motif === 'yaris' ? i.colors[1] : i.carbon ? i.colors[0] : i.motif === 'simsek' ? i.colors[1] : i.motif === 'dalga' ? dark(i.colors[0], 0.25) : i.colors[i.id === 'he_dh' ? 0 : 1]);
 
 export function trace(c, P) { c.beginPath(); const n = P.length, m = i => [(P[i % n][0] + P[(i + 1) % n][0]) / 2, (P[i % n][1] + P[(i + 1) % n][1]) / 2]; let near = q => q; const s = m(n - 1); c.moveTo(s[0], s[1]); for (let i = 0; i < n; i++) { const e = near(m(i)); c.quadraticCurveTo(P[i][0], P[i][1], e[0], e[1]); } c.closePath(); }

@@ -32,7 +32,7 @@ function persona(o) {
     r, kind, stone, wall: stone ? 'stoneWall' : 'plaster', color: o.color || (stone ? r.pick(['#ffffff', '#fff4e2', '#f4e8d6']) : WALLS[(i * 7 + r.int(0, 2)) % WALLS.length]),
     trim: 0, shut: SHUTTERS[(i * 3 + r.int(0, 1)) % SHUTTERS.length], door: DOORS[(i * 5 + r.int(0, 1)) % DOORS.length], frame: r.chance(0.7) ? WHITE : '#6b4a30',
     roofTint: r.pick(ROOFTINT), quoins: stone ? r.chance(0.8) : kind === 'rum' || r.chance(0.2), course: kind === 'rum' || r.chance(0.35), surround: kind === 'rum' || stone ? 'stone' : r.pick(['band', 'band', 'stone', 'none']),
-    tall: kind === 'rum' || r.chance(0.3), arch: (kind === 'rum' && r.chance(0.5)) || r.chance(0.12), pediment: kind === 'rum' ? r.pick(['ucgen', 'ucgen', 'kemer']) : r.pick(['sacak', 'korniş', 'yok', 'kemer']),
+    tall: kind === 'rum' || r.chance(0.3), arch: (kind === 'rum' && r.chance(0.5)) || r.chance(0.12), pediment: kind === 'rum' ? r.pick(['ucgen', 'ucgen', 'kemer']) : r.pick(['sacak', 'kornis', 'yok', 'kemer']),
   };
   if (o.tone?.wall) s.color = o.tone.wall; _c.set(s.color); s.trim = !stone && Math.min(_c.r, _c.b) < 0.68 ? r.pick(['#f6eedb', '#efe4ca', '#fbf3e0']) : r.pick(TRIMS); // renkli sıvada açık söve
   if (s.door === s.shut && r.chance(0.5)) s.door = DOORS[(DOORS.indexOf(s.door) + 3) % DOORS.length];
@@ -142,7 +142,7 @@ function doorUnit(S, K, s, o, o2) {
     S.use('fx').brush('#6b4429').box(a, b, yb - 0.07, yb, pr - 0.05, pr, 'k'); S.quad([a, yb - 0.07, 0], [a, yb - 0.07, pr], [a, yb, pr], [a, yt, 0]).quad([b, yb - 0.07, pr], [b, yb - 0.07, 0], [b, yt, 0], [b, yb, pr]).quad([a, yb - 0.07, 0], [b, yb - 0.07, 0], [b, yb - 0.07, pr], [a, yb - 0.07, pr], null, 0.6);
     for (const x of [a + 0.1, b - 0.1]) { S.beam(x, yb - 0.6, 0.03, x, yb - 0.1, pr - 0.15, 0.07); S.box(x - 0.04, x + 0.04, yb - 0.72, yb - 0.07, 0, 0.07, 'kt'); }
     K.profile(c, pr / 2, b - a, pr, yb - 0.07, [yt, yb], 'tile', o2.yaw, o2.half);
-  } else if (p === 'korniş') { S.box(x0 - 0.3, x1 + 0.3, T, T + 0.1, 0, 0.2, 'k'); for (const x of [x0 - 0.2, x1 + 0.08]) S.box(x, x + 0.12, T - 0.22, T, 0, 0.14, 'k'); }
+  } else if (p === 'kornis') { S.box(x0 - 0.3, x1 + 0.3, T, T + 0.1, 0, 0.2, 'k'); for (const x of [x0 - 0.2, x1 + 0.08]) S.box(x, x + 0.12, T - 0.22, T, 0, 0.14, 'k'); }
   const no = String(1 + Math.floor(s.r() * 98)); K.sign(p === 'ucgen' ? { matrix: S.frame(x1 + 0.25, y0 + 1.75, 0.092), w: 0.19, h: 0.19, style: 'number', text: no, depth: 0.012 } : { matrix: S.frame(Math.min(x1 + 0.42, o2.W / 2 - 0.16), y0 + 1.75, s.quoins && x1 + 0.54 > o2.W / 2 - 0.5 ? 0.037 : 0.02), w: 0.24, h: 0.24, style: 'number', text: no, depth: 0.02 }); // alınlıklı kapıda yan sütuna, köşeye denk gelirse köşe taşının üstüne çakılır
   if (r.chance(0.7)) K.detail('duvarLambasi', S.frame(x0 - 0.42, y0 + 2.2, 0), '#ffffff');
 }

@@ -11,7 +11,7 @@ FONTS = {'exo': ('exo-2', '900-italic'), 'russo': ('russo-one', '400-normal'), '
          'sync': ('syncopate', '700-normal'), 'bang': ('bangers', '400-normal'), 'sedg': ('sedgwick-ave-display', '400-normal'), 'chakra': ('chakra-petch', '700-italic'), 'gold': ('goldman', '700-normal')}
 LOGOS = {'firtina': ('exo', 'MONDAY', 6), 'ida': ('sync', 'KUBIK', 24), 'kartal': ('russo', 'NEWTON', 4), 'sahin': ('racing', 'RECESS', 8), 'poyraz': ('gold', 'IBEX', 14), 'kackar': ('unb', 'DRIFTER', 0), 'marti': ('saira', 'SCOPE', 12), 'yoruk': ('bungee', 'ZENO', 6), 'keci': ('marker', 'BILLY GOAT', 0), 'cakal': ('sedg', 'JACKAL', 0), 'taklaci': ('bang', 'DIRT CRUSH', 8), 'junior': ('russo', 'JUNIOR', 14)}
 HEAVY = 'russo'  # giysi baskıları ve numaralar (kalın)
-TEXT = 'ABCÇDEFGĞHIİJKLMNOÖPQRSŞTUÜVWXYZ0123456789.,/-+·x\''  # ikincil yazılar bu harflerle dizilir (chakra)
+TEXT = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,/-+·x\''  # ikincil yazılar bu harflerle dizilir (chakra)
 CAP = 200  # büyük harf yüksekliği bu kadar birim
 
 
@@ -27,10 +27,8 @@ class Face:
         return None
 
     def ops(self, c):
-        """-> (komutlar, ilerleme). İ yoksa I + nokta ile kurulur."""
+        """-> (komutlar, ilerleme)"""
         g = self.glyph(c)
-        if g is None and c == 'İ':
-            o, w = self.ops('I'); d, dw = self.ops('.'); lift = CAP * 1.13; return o + [(k, [(x + (w - dw) / 2 + CAP * .10, y + lift) for x, y in p]) for k, p in d], w
         if g is None: raise SystemExit('harf yok: ' + c)
         p = DecomposingRecordingPen(g[0]); g[0][g[1]].draw(p); return [(k, [(x * self.k, y * self.k) for x, y in a]) for k, a in p.value], g[0][g[1]].width * self.k
 

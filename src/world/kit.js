@@ -199,7 +199,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     else if (baking) keep('kit', { signs: signs.items.map(s => ({ ...s, matrix: s.matrix.toArray() })), rotors: rotors.map(r => ({ base: r.base.toArray(), index: r.mesh.geometry.index?.array, attributes: Object.entries(r.mesh.geometry.attributes).map(([k, a]) => [k, a.array, a.itemSize, a.normalized]) })), lamps, stat: { ...stat, props: props.length } }); if (!K) turnHands(); const clock = clockMin, job = () => kitJob({ props, trims: [...trim.values()], low, lodK, px: pixelOf(quality) });
     const mount = (w, name, map) => { w.open({ name, material: createFxMaterial(U, map, w.uniforms), depth: quality.shadows ? createFxDepth(U, map, w.uniforms) : null }); for (const m of [w.mesh, w.shade, w.shadeFar]) if (m) scene.add(m); };
     const fill = r => {
-      for (const [w, d, name, map] of [[solid, r.solid, 'eşyalar', null], [leaves, r.leaves, 'yapraklar', leafMap]]) if (d.n) { if (!w.mesh) mount(w, name, map); w.take(d).fillFarShade(240 * lodK); } // uzak gölge haritasında doku noktası 28 cm: iri eşyanın en sade hâli yeter
+      for (const [w, d, name, map] of [[solid, r.solid, 'esyalar', null], [leaves, r.leaves, 'yapraklar', leafMap]]) if (d.n) { if (!w.mesh) mount(w, name, map); w.take(d).fillFarShade(240 * lodK); } // uzak gölge haritasında doku noktası 28 cm: iri eşyanın en sade hâli yeter
       if (!K) { for (const h of hands) h.at = r.ids[h.id]; keep('ibre', { clock, hands: hands.map(h => ({ type: h.type, at: h.at, base: h.base.toArray() })) }); stat.props = props.length; } props.length = 0; trim.clear(); if (clockMin !== clock) turnHands(); // liste artık sürüdedir
     };
     // Kuşbakışı harita karosu: o çizim için liste düzlemsel kameraya göre kurulur, sonraki kare kendi listesine döner
@@ -207,7 +207,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     signs.flush(scene);
     for (const r of rotors) { r.mesh.matrix.copy(r.base); r.mesh.matrixWorldNeedsUpdate = true; }
     if (!herd && !hired()) { fill(keep('esya', gatherKit(job()))); return Promise.resolve(); }
-    mount(solid, 'eşyalar', null); mount(leaves, 'yapraklar', leafMap); if (herd) { fill(herd); return Promise.resolve(); } const j = job(); return ask('boyaci', 'esya', j, () => gatherKit(job()), { move: jobBuffers(j) }).then(fill);
+    mount(solid, 'esyalar', null); mount(leaves, 'yapraklar', leafMap); if (herd) { fill(herd); return Promise.resolve(); } const j = job(); return ask('boyaci', 'esya', j, () => gatherKit(job()), { move: jobBuffers(j) }).then(fill);
   }
   const last = new THREE.Vector3(1e9, 0, 0);
   function update(dt, view) {
