@@ -2,6 +2,25 @@
 
 Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi (ya da yapay zekâ) içindir. 26 Aralık 2026'daki durumu anlatır. Mimari `docs/MIMARI.md`, modeller `docs/MODELLER.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir; burada yalnız **ne istendi, ne bitti, ne yarım, sırada ne var** yazar.
 
+## 0. İkinci oturumun durumu (26 Aralık, 03:10 UTC)
+Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal: `claude/happy-cori-yyjnyj`.
+
+**Oyuncunun son iki sözü:** (1) bütün modeller 2025 ürünü gibi baştan, tek tek, canlı, downhill'e uygun; (2) gerçekteki parçaların hepsi oyunda olsun, adları ufak değişsin (Fox 34/36/38/40 Kashima, Lyrik, ZEB Ultimate … ; Magura MT7 Pro, MT5; Shimano SLX, Deore, Saint; Ice Tech ve Magura diskler). Kurallar `docs/devir/model-2025.md`, adlar `docs/devir/adlar.md`.
+
+| Alan | Durum | Görev metni |
+|---|---|---|
+| Şehir: evler (ev), merdiven boyası (merdiven), duvar resimleri (resim), süs ve yarış havası (sus), hatlar (akis) | Hepsi ana dalda, cila sürüyor. İki sıra ev, 108 merdivenin kendi deseni, 18 duvar resmi, başlangıç ve bitiş takı, köprülü yeni hatlar | `gorev-sehir.md`, `gorev-akis.md` |
+| Bisikletler | Yeni kadro: DR Monday, Kubik 220, Kubik Scope, DR Ibex. Eski kadro: Santa Luz Drifter, Ravine Newton, Ravine Zeno, Trax Recess, Aspire Jackal, Ferrum Billy Goat, DR Dirt Crush | `gorev-bisiklet.md`, `model-2025.md` |
+| Kasklar | Yeni: Rox Rampart, LT Design D5, Rox Swiftframe. Kalan: Smythe Trunkline, Rox Openframe, Chime Transit, Smythe Vanguard, Chime Local, gözlükler | `gorev-kask.md`, `model-2025.md` |
+| Çatal ve amortisör duvarı (catal), fren ve disk duvarı (fren) | Yeni başladı. Çatal boyu düzeltildi (`frontTravel`, commit "a2c"): kadrolar yeni boya göre yeniden pişirilmeli | `gorev-catal.md`, `gorev-fren.md` |
+| Garaj ve öteki parçalar (parca) | Parça tablosu, kayıt sürümü 3, takma; adlar `adlar.md`'ye göre yenilenecek | `gorev-parca.md` |
+| Sürücünün üstü (koruma) | Başlamadı | `gorev-koruma.md` |
+| Teleferik, Thousand Steps, taş ocağı (dag); kırmızılar (kirmizi); diller (dil) | Başlamadı | `gorev-dag.md`, `gorev-kirmizi.md`, `gorev-dil.md` |
+| Online'ın oyun yanı, iOS | İlk dosyalar yalnız o bilgisayarda (`yap/online`, `yap/ios`), ana dala girmedi | `gorev-online.md`, `gorev-ios.md` |
+
+Model araçları için: `pip install --target <klasör> embreex mapbox_earcut meshoptimizer`, sonra `PYTHONPATH=<klasör>`; kadro pişirme `python3 -W ignore tools/models/build.py bikes.<ad> --bake`.
+Kalan kırmızılar: `town` (POTTERY vitrini, 59,139 cebi), `missions-economy`, `feel-assist` (ilk rota), `binis`, `life`, `dil` (yeni adların Türkçesi).
+
 ## 1. Oyuncunun istediği (öncelik sırasıyla)
 Oyunun sahibi Türkçe konuşur, teknik değildir, Android telefonda oynar. Soru sorulmasını istemez: karar ver, yap, kısa ve sade Türkçe anlat.
 
