@@ -14,8 +14,9 @@ export function createPerson(ctx) {
   function draw() {
     const n = ctx.net; if (el.hidden || !n) return; if (!id) { fig.set({ name: n.account.me.name || t('You'), seat: n.room?.seat || 0, wear: ctx.act('wear'), sub: '' }); if (!side.contains(box)) { box.value = n.account.me.name; side.replaceChildren(h('label', null, t('Your name')), h('div.ikili', null, box, ctx.btn('btn.yellow', t('Save'), save)), said, h('p', null, t('Other riders see this name.'))); } return; }
     const r = find(); if (!r) return ctx.back(); const here = r.track.n > 0 && !r.away && !r.lost; fig.set({ name: r.name, seat: r.s, wear: r.wear, gone: !here, sub: '' });
-    side.replaceChildren(here ? ctx.btn('btn.yellow', t('Ride to them'), () => ctx.ride(() => ctx.together.visit(r)), { 'data-focus': true }) : h('p', null, r.away || r.lost ? t('Away') : t('Not riding yet')), ctx.btn('btn', r.hidden ? t('Show this rider') : t('Hide this rider'), () => { n.hide(r.id, !r.hidden); draw(); }),
-      told ? h('p', null, t('Reported')) : h('div.sikayet', null, h('p', null, t('Something wrong?')), h('div.ikili', null, ctx.btn('btn', t('Bad name'), report('name')), ctx.btn('btn', t('Cheats'), report('cheat')))));
+    side.replaceChildren(ctx.btn('btn', r.hidden ? t('Show this rider') : t('Hide this rider'), () => { n.hide(r.id, !r.hidden); draw(); }),
+      told ? h('p', null, t('Reported')) : h('div.sikayet', null, h('p', null, t('Something wrong?')), h('div.ikili', null, ctx.btn('btn', t('Bad name'), report('name')), ctx.btn('btn', t('Cheats'), report('cheat')))),
+      h('span.bosluk'), here ? ctx.btn('btn.yellow', t('Ride to them'), () => ctx.ride(() => ctx.together.visit(r)), { 'data-focus': true }) : h('p', null, r.away || r.lost ? t('Away') : t('Not riding yet')));
   }
   ctx.bus.on('net', e => { if (e.what === 'riders' || e.what === 'room') draw(); });
   return { el, open(o) { if (o !== undefined) { id = o; told = false; side.replaceChildren(); } draw(); }, close() { box.blur(); } };
