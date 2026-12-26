@@ -33,7 +33,7 @@ export function createCloud({ store, bus, account }) {
   }
   function ask(head) { if (asked) return; asked = { rev: head.rev, money: head.money, time: head.time }; bus.emit('net', { what: 'conflict', phone: { money: data.money, time: Math.round(data.stats.time) }, cloud: asked }); }
   /** head: sunucudaki kaydın { rev, money, time } bilgisi ya da null. */
-  async function meet(head) { const n = data.net, s = n.sent; if (!head) return put(0); if (s?.rev === head.rev && Array.isArray(s.then) && s.then[0] === head.money && s.then[3] === head.time) { Object.assign(n, s); delete n.sent; } if (head.rev === n.rev) return n.mark === hash(JSON.stringify(own())) || put(head.rev); if (fresh() || !grown(n.then)) return take(head.rev); ask(head); return true; }
+  async function meet(head) { const n = data.net, s = n.sent; if (!head) return put(0); if (s?.rev === head.rev && Array.isArray(s.then) && s.then[0] === head.money && s.then[3] === head.time) { Object.assign(n, s); delete n.sent; } if (head.rev < n.rev) return put(head.rev); /* sunucu eski bir yedeğe dönmüş: telefondaki daha yeni */ if (head.rev === n.rev) return n.mark === hash(JSON.stringify(own())) || put(head.rev); if (fresh() || !grown(n.then)) return take(head.rev); ask(head); return true; }
 
   async function sync() {
     if (busy || asked || fetched || !member()) return; busy = true; const id = account.me.id; let ok = false; try {

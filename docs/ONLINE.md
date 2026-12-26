@@ -118,7 +118,7 @@ Ardından davetten öğrenilen adres gelir (bilinen başka sunucusu olmayan tele
 | `net.server` | |
 |---|---|
 | `state` | `idle` daha bakılmadı · `busy` bakılıyor · `on` sunucu yanıt verdi · `none` bilinen sunucu yok ("daha açılmadı") · `down` adres var, yanıt yok |
-| `why` | `none`, `down` ve geri çevrilen `set` için neden: `typo` adres değil · `offline` telefonun interneti yok · `net` yanıt veren yok · `other` orada başka bir site var · `version` (yanında `v`) sürüm tutmuyor · `''` |
+| `why` | `none`, `down` ve geri çevrilen `set` için neden: `typo` adres değil · `offline` telefonun interneti yok · `net` bilinen sunucu yanıt vermiyor · `silent` yazılan adreste yanıt veren yok · `other` orada başka bir site var · `version` (yanında `v`) sürüm tutmuyor · `''` |
 | `address`, `name` | kullanılan `wss://…` adresi; ekranda gösterilecek kısa hâli (`ride.example.com`). Yoksa `''` |
 | `from` | `typed`, `public`, `built`, `invite` ya da `''` |
 | `typed` | oyuncunun kayıtlı adresinin kısa hâli ya da `''` (kutunun içi ve "Clear" düğmesi için) |
@@ -138,7 +138,7 @@ Bilinen adres sürüş ortasında susarsa oyun dosyaya kendisi bakar; sahibi ba�
 ### Ekranlar
 Başlıkta ve molada **Online** hep vardır: `ctx.open('online')`, `src/ui/online.js`. `src/ui/sunucu.js` `createServer(ctx)` sunucu yokken görünen sayfanın gövdesidir (ne olduğu, yeniden dene, adres kutusu): `{ el, open(), draw() }`. Oda, hesap ve liste ekranlarını online ekibi `online.js`'te bunun üstüne kurar.
 
-Denemek için kayda yazılır: `store.data.net = { typed: 'ws://127.0.0.1:8080' }`, kaydet, yeniden yükle. Şifresiz adres yalnız kendi bilgisayarında geçer.
+Denemek için kayda yazılır: `store.data.net = { server: 'ws://127.0.0.1:8080' }`, kaydet, yeniden yükle. Şifresiz adres yalnız kendi bilgisayarında geçer.
 
 | Dosya | İşi |
 |---|---|
@@ -182,7 +182,7 @@ Oyunun söyleyeceği İngilizce kaynak metin önerisiyle. Bilinmeyen neden: "Som
 | `banned` | uzaklaştırıldı, `until` | You cannot play online until {date} |
 | `version` | PROTOCOL başka | `v` büyükse Update the game, küçükse The server is being updated |
 | `busy` | sunucu dolu | The server is full. Try again soon. |
-| `typo`, `offline`, `net`, `other`, `closed` | sunucu aranırken (yukarıda `net.server`); sunucudan gelmez | This does not look like an address / You are not connected to the internet / Nobody answers at this address (odada: No connection to the server) / There is no Junior Freeride server at this address / The server is not open yet |
+| `typo`, `offline`, `net`, `silent`, `other`, `closed` | sunucu aranırken (yukarıda `net.server`); sunucudan gelmez | This does not look like an address / You are not connected to the internet / No connection to the server / Nobody answers at this address / No Junior Freeride server at this address / The server is not open yet |
 | `no_room`, `full`, `map` | oda yok; dolu; haritanın sürümü başka | No room with this code / The room is full / Your friend has another version of the game |
 | `race_on`, `no_race`, `late`, `not_yours`, `alone` | yarış sürüyor; yok; kaçtı; öneren başkası; kimse gelmedi | A race is already on / … / No one joined |
 | `restart`, `idle`, `elsewhere`, `account`, `logout`, `deleted`, `flood`, `bad`, `server` | bağlantının kapanma nedenleri ve iç hatalar | `idle`: You were away for a while. `elsewhere`: Your account is open on another phone. Kalanı sessiz |

@@ -10,6 +10,7 @@ const FINAL = new Set(['elsewhere', 'version', 'banned', 'auth', 'bad', 'idle', 
 
 /**
  * Sunucuyla tek WebSocket hattı: kurar, tanıtır, saati ölçer, kopunca aralığı açarak yeniden dener.
+ *   url() -> o anki adres (sunucu değişebilir)
  *   hello(back) -> tanıtma iletisinin alanları { map, token, wear }; back: bu hat daha önce kurulmuştu, odadaki yerine dönülür
  *   on: { message(m), states(bayt), state(durum, neden) }
  * Durumlar: 'off' kapalı · 'join' ilk kez bağlanıyor · 'on' açık ve tanıtılmış · 'wait' koptu, yeniden denenecek.
@@ -19,7 +20,7 @@ export function createLine({ url, hello, on, clock = createClock(), socket = u =
   const now = () => performance.now(), set = (s, reason = '') => { if (s === state && !reason) return; state = s; why = reason; on.state?.(s, reason); };
 
   function open() {
-    clearTimeout(timer); timer = 0; clock.reset(); pings = owed = 0; heard = born = now(); let mine; try { mine = ws = socket(url); } catch { ws = null; return again(); } mine.binaryType = 'arraybuffer';
+    clearTimeout(timer); timer = 0; clock.reset(); pings = owed = 0; heard = born = now(); let mine; try { mine = ws = socket(url()); } catch { ws = null; return again(); } mine.binaryType = 'arraybuffer';
     mine.onopen = () => { if (ws !== mine) return; heard = now(); mine.send(JSON.stringify({ t: 'hello', v: PROTOCOL, back: met, ...hello(met) })); probe(); };
     mine.onmessage = e => { if (ws !== mine) return; heard = now(); try { read(e.data); } catch (x) { console.warn('hat', x); if (ws === mine) lost('server'); } }; // sunucunun yerine başka bir şey yanıt veriyor olabilir: oyun düşmez, hat yeniden kurulur
     mine.onclose = () => { if (ws === mine) lost(why); }; mine.onerror = () => {}; // nedeni söylenmez; ardından close gelir

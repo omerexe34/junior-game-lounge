@@ -1,5 +1,6 @@
 import { createLimiter, addressOf } from './limits.js';
-import { deleted, deletePage, home, privacy } from './pages.js';
+import { PROTOCOL } from '../../src/net/codec.js';
+import { deleted, deletePage, home, invite, privacy } from './pages.js';
 import { Refusal, refuse } from './refusal.js';
 import { readCourse } from './scores.js';
 
@@ -23,7 +24,7 @@ export function createApi({ accounts: A, saves, scores, rooms, mail = '', versio
 
   /** user: oturum ister. c: { user, token, body, address } */
   const ROUTES = {
-    'GET /health': { run: () => ({ ok: true, version, up: Math.round(process.uptime()), ...rooms.stats(), lag: lag() }) }, // lag: son dakikanın en kötü yüzde birinde sunucunun geç kaldığı süre (ms)
+    'GET /health': { run: () => ({ ok: true, game: 'junior-freeride', protocol: PROTOCOL, version, up: Math.round(process.uptime()), ...rooms.stats(), lag: lag() }) }, // lag: son dakikanın en kötü yüzde birinde sunucunun geç kaldığı süre (ms)
     'POST /api/guest': { run: c => { pass(guests, c.address); return A.guest(); } },
     'POST /api/login': { run: async c => { const r = await A.login(c.body.name, c.body.password, c.address, c.user); if (c.user && c.user.pub !== r.id) rooms.gone(c.user.id, 'account'); return r; } }, // telefon yeni kimliğiyle yeniden bağlanır
     'POST /api/recover': { run: c => A.recover(c.body.name, c.body.code, c.body.password, c.address) },
@@ -49,6 +50,10 @@ export function createApi({ accounts: A, saves, scores, rooms, mail = '', versio
     },
   };
 
+  /** Davet: /k/KOD. Kodun gerçekten bir oda olup olmadığı söylenmez: yoksa kodlar buradan denenirdi. */
+  function invitation(req) {
+    const m = /^\/k\/([a-z]{5})\/?(?:\?(yok)?|$)/i.exec(req.url || ''), host = String(req.headers.host || '').toLowerCase(); return m && /^[a-z0-9.-]+(:\d{1,5})?$/.test(host) ? invite(m[1].toUpperCase(), host, String(req.headers['user-agent'] || ''), !!m[2]) : null;
+  }
   function send(req, res, status, head, text) {
     if (res.headersSent || res.destroyed) return; if (!req.complete) head.connection = 'close'; // gövdesi yarım bırakılan bağlantı yeniden kullanılmaz
     const b = Buffer.from(text); res.writeHead(status, { 'cache-control': 'no-store', 'content-length': b.length, ...head }); res.end(req.method === 'HEAD' ? undefined : b); if (!req.complete) res.once('finish', () => req.destroy());
@@ -56,6 +61,7 @@ export function createApi({ accounts: A, saves, scores, rooms, mail = '', versio
   async function answer(req, res) {
     const address = addressOf(req), path = (req.url || '').split('?')[0], name = (req.method === 'HEAD' ? 'GET' : req.method) + ' ' + path;
     if (Object.hasOwn(PAGES, name)) { pass(strangers, address); return send(req, res, 200, { ...HTML }, await PAGES[name](req, address)); }
+    if (name.startsWith('GET /k/')) { pass(strangers, address); const text = invitation(req); return text ? send(req, res, 200, { ...HTML, vary: 'user-agent' }, text) : refuse('none', 404); }
     if (req.method === 'OPTIONS') return send(req, res, 204, { ...CORS }, ''); if (!Object.hasOwn(ROUTES, name)) refuse('none', 404);
     const route = ROUTES[name], token = /^Bearer ([\w-]{43})$/.exec(req.headers.authorization || '')?.[1], user = token ? A.who(token) : null; if (user) pass(users, user.id); else pass(strangers, address); if (route.user && !user) refuse('auth', 401);
     let body = {}; if (req.method !== 'GET') { const text = await readBody(req, route.size || BODY); if (text) try { body = JSON.parse(text); } catch { refuse('bad'); } if (!body || typeof body !== 'object') refuse('bad'); }
