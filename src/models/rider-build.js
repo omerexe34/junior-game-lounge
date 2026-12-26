@@ -24,9 +24,9 @@ export class SoftBuilder {
   /** Buraya kadarkiler yalnız sürücünün kendi gözünden görünür (rider-own.js). */
   own() { this.eyes = this.ni; return this; }
   mat(name) { return this.id[name] ??= this.mats.push(name) - 1; }
-  /** slot: malzeme adlarının önüne gelen takım yuvası ('kask:shell'). alt: başka kuşanımdaki biçim. box: parçanın uv karesinin atlastaki yeri [x, y, g, y] (0..1, sol alt). plain: uv'si metre olan (atlassız) malzeme adları. dur: ayakta duruştaki biçimin adı. flap: rüzgâr payının çarpanı. bone: parça bütünüyle bu kemiğe bağlanır. keep(x, y, z, malzeme adı): bağlama uzayında görünen köşeler; hiçbir köşesi görünmeyen üçgen atılır. */
-  part(pack, name, level, { slot = '', alt = null, dur = null, box = null, plain = null, keep = null, flap = 1, bone = -1 } = {}) {
-    let g = pack.has(name) ? pack.get(name, level) : miss(name); if (!g) return this; if (keep) g = { ...g, idx: sift(g, keep, pack.mats) }; if (bone >= 0) g = trim(g); const used = new Uint8Array(256); this.list.push({ g, a: alt && pack.alt(name, level, alt), d: dur && pack.alt(name, level, dur), slot, names: pack.mats, box, plain, used, flap, bone }); this.nv += g.nv; this.ni += g.idx.length; return this;
+  /** slot: malzeme adlarının önüne gelen takım yuvası ('kask:shell'). alt: başka kuşanımdaki biçim. box: parçanın uv karesinin atlastaki yeri [x, y, g, y] (0..1, sol alt). plain: uv'si metre olan (atlassız) malzeme adları. dur: ayakta duruştaki biçimin adı. flap: rüzgâr payının çarpanı. bone: parça bütünüyle bu kemiğe bağlanır. as: bütün parça bu malzemededir. keep(x, y, z, malzeme adı): bağlama uzayında görünen köşeler; hiçbir köşesi görünmeyen üçgen atılır. */
+  part(pack, name, level, { slot = '', alt = null, dur = null, box = null, plain = null, keep = null, flap = 1, bone = -1, as = '' } = {}) {
+    let g = pack.has(name) ? pack.get(name, level) : miss(name); if (!g) return this; if (keep) g = { ...g, idx: sift(g, keep, pack.mats) }; if (bone >= 0) g = trim(g); const used = new Uint8Array(256); this.list.push({ g, a: alt && pack.alt(name, level, alt), d: dur && pack.alt(name, level, dur), slot, names: pack.mats, box, plain, used, flap, bone, as }); this.nv += g.nv; this.ni += g.idx.length; return this;
   }
   /** Bir parçanın [k0, k1) köşelerini base'ten başlayarak dizilere yazar. */
   write(out, { g, a, d, box, flap, bone }, map, at, k0, k1, base) {
@@ -42,7 +42,7 @@ export class SoftBuilder {
   *pour() { // normal iki bileşenlidir (sekizyüzlü); adı 'normal' olmalı: three bu öznitelik yoksa yüzeyi köşeli çizer
     const { nv, ni } = this, P = new Int16Array(nv * 4), N = new Int16Array(nv * 2), M = new Uint8Array(nv * 4), T = new Uint16Array(nv * 2), B = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), morph = this.list.some(l => l.d), D = morph && new Int16Array(nv * 4), E = morph && new Int8Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), out = { P, N, M, T, B, W, D, E }; let v = 0, i = 0, since = 0;
     for (const q of this.list) {
-      const { g, slot, names, box, plain, used } = q, { raw } = g, map = new Uint8Array(256), at = new Uint8Array(256); for (let k = 0; k < g.nv; k++) used[raw[k * 24 + 6]] = 1; names.forEach((n, k) => { if (used[k]) { map[k] = this.mat(ORTULU[slot + n] || slot + n); at[k] = box && !plain?.has(n) ? 1 : 0; } });
+      const { g, slot, names, box, plain, used, as } = q, { raw } = g, map = new Uint8Array(256), at = new Uint8Array(256); for (let k = 0; k < g.nv; k++) used[raw[k * 24 + 6]] = 1; names.forEach((n, k) => { if (used[k]) { map[k] = this.mat(as ? slot + as : ORTULU[slot + n] || slot + n); at[k] = box && !as && !plain?.has(n) ? 1 : 0; } });
       for (let k = 0; k < g.nv; k += CHUNK) { const e = Math.min(g.nv, k + CHUNK); this.write(out, q, map, at, k, e, v); if ((since += e - k) >= CHUNK) { since = 0; yield; } }
       for (let k = 0; k < g.idx.length; k++) I[i++] = v + g.idx[k]; v += g.nv;
     }

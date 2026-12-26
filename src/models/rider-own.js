@@ -19,7 +19,7 @@ const SHOULDER = new Vector3(-0.25, -0.33, -0.24), LONG = L.upper * 1.75, REACH 
 
 /** Kameraya bağlanan parçalar: [yuva kaydı, parça adı, birleştirici seçenekleri]. */
 export function eyeParts(list) {
-  const out = []; for (const e of list) { const [p] = e.m.parts(e.item, e.g); if (!p) continue; if (/^kask/.test(e.slot)) out.push([e, p[0], { keep: peak, bone: VISOR }]); else if (e.slot === 'gozluk') out.push([e, p[0], { keep: rim, bone: RIM }]); } return out;
+  const out = []; for (const e of list) { const [p] = e.m.parts(e.item, e.g); if (!p) continue; if (/^kask/.test(e.slot)) out.push([e, p[0], { keep: peak, bone: VISOR }]); else if (e.slot === 'gozluk') out.push([e, p[0], { keep: rim, bone: RIM, as: 'dark' }]); } return out;
 }
 
 /** Görünür üçgenleri öne toplar: önce kendi gördükleri, sonra geri kalanı; ikisinin de kendi sırası bozulmaz (cam en sonda kalmalı). */
