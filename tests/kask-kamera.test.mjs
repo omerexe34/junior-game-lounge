@@ -9,8 +9,9 @@ const tr = W.world.transfers.find(t => t.id === 'c2'), SCENE = {
   merdiven: [[4.4, 59.8, -44, 0, 7], () => ({}), 3], viraj: [[10, 46.15, 4, 1.57, 8], (P, t) => ({ steer: t < 0.9 ? 1 : -1 }), 1.7], tekteker: [[10, 46.15, 4, 1.57, 7], () => ({ manual: true, pedal: true }), 1.2],
   uçuş: [[tr.from.x - Math.sin(tr.from.yaw) * 4, tr.from.y, tr.from.z - Math.cos(tr.from.yaw) * 4, tr.from.yaw, tr.minSpeed * 1.12], P => ({ pedal: P.grounded && P.speed < tr.minSpeed * 1.12 && !P.landInfo }), 2.6],
 };
+const DUZ = [[10, 46.15, 4, 1.57, 6], () => ({ pedal: true }), 1.2];
 function play(name, { lo = {}, trick = null, head = 50, make = createCamera, mode = () => 3 } = {}, each) {
-  const [place, input, sec] = SCENE[name], g = createGame(W, { level: 'kolay', auto: false, lo: DEFAULT_LOADOUT }), P = g.P, camera = new PerspectiveCamera(60, 844 / 390, 0.12, 300), cam = make({ camera, ground: W.ground, input: { lookX: 0, lookY: 0 } }); cam.head = head;
+  const [place, input, sec] = SCENE[name] || DUZ, g = createGame(W, { level: 'kolay', auto: false, lo: { ...DEFAULT_LOADOUT, ...lo } }), P = g.P, camera = new PerspectiveCamera(60, 844 / 390, 0.12, 300), cam = make({ camera, ground: W.ground, input: { lookX: 0, lookY: 0 } }); cam.head = head;
   const A = createAvatar({ scene: new Scene(), ground: W.ground, quality: { level: 'mid' }, player: P, loadout: { ...DEFAULT_LOADOUT, ...lo }, cam, fx: { scrape() {} }, isDemo: () => false }), dt = 1 / 60; g.ph.place(...place); cam.mode = mode(0); cam.snap(P);
   for (let t = 0, i = 0; t < sec; t += dt, i++) { const x = input(P, t); if (trick && P.airborne) x.trick = trick; g.frame(x, dt); if (P.mode !== 'ride') break; A.pose(dt); A.vf.updateMatrixWorld(true); cam.mode = mode(t); cam.update(dt, P, A.headWorld()); A.rider.see(cam.inside ? camera : null); camera.updateMatrixWorld(); each({ P, A, cam, camera, t, i }); }
 }
@@ -32,6 +33,12 @@ test('bütün kask, gözlük ve eldivenlerde: hiçbir parça yakın düzlemde ke
     eachVertex(A, camera, (x, y, z, b) => { if (z < 0.02) { return; } const u = x / z / tx, v = y / z / ty; if (Math.abs(u) > 1 || Math.abs(v) > 1) return; if (z < near) near = z; if (b === VISOR || (b === RIM && Math.abs(u) < 0.8)) if (v < low) { low = v; where = b === VISOR ? 'siperlik' : 'çerçeve'; } });
     assert.ok(near > camera.near, `${JSON.stringify(lo)} ${name}: ${near.toFixed(3)} m`); assert.ok(low > 0.76, `${JSON.stringify(lo)} ${name}: ${where} ekranın ${((1 - low) * 50).toFixed(0)}% inine sarkıyor`);
   });
+});
+test('eller ekrandadır: kısa ve uzun bisiklette, düz yolda ve merdivende; ufuk da görünür', () => {
+  for (const bike of ['marti', 'cakal', 'kartal']) for (const name of ['düz', 'merdiven']) {
+    let n = 0, out = 0; play(name, { lo: { bike } }, ({ A, camera, t }) => { if (t < 0.2) return; n++; if (['gripL', 'gripR'].some(k => p.copy(A.bike.points[k]).applyMatrix4(A.vf.matrixWorld).project(camera).y < -0.95)) out++; camera.getWorldDirection(p).setY(0).setLength(200).add(camera.position).project(camera); assert.ok(p.y < 0.8, `${bike} ${name}: ufuk ${p.y.toFixed(2)}`); });
+    assert.ok(out < n * 0.2, `${bike} ${name}: eller karelerin ${Math.round(out / n * 100)}% kadarında ekranın altında`);
+  }
 });
 test('kolun kesik ucu ekrana girmez; eller elcikte kalır', () => {
   for (const [name, trick] of [['merdiven'], ['viraj'], ['tekteker'], ['uçuş'], ...TRICKS.map(t => ['uçuş', t])]) play(name, { trick }, ({ A, P, camera, i }) => {
