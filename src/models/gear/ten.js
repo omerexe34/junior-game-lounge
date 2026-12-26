@@ -1,11 +1,11 @@
 /** Görünen ten: baş, boyun, eller, kısa kolda kol, şortta bacak. Doku assets/models/ten.webp (kind 3: ten rengiyle çarpılır, 6: olduğu gibi). */
 const MEAN = [0.80, 0.63, 0.50]; // dokunun ortalama rengi (sRGB): çarpan bununla dengelenir
 const tone = hex => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v, i) => Math.round(Math.min(1, v / 255 / MEAN[i]) * 255)); return `rgb(${c})`; };
-// Tam kaskta başın yalnız açıklıktan görünen yüzü çizilir (kabuğun ve astarın dışına çıkmasın); aynalı camın arkasındaki gözler de atılır. Bağlama uzayı, m.
-const face = (x, y, z) => z > 0.065 && y < 1.722, blind = (x, y, z) => face(x, y, z) && !(Math.abs(x) < 0.058 && y > 1.622 && y < 1.672);
+// Başın yalnız görünen yüzü çizilir (bağlama uzayı, m). Tam kaskta açıklığın içi, aynalı camda gözler de atılır; açık kaskta, berede ve kepte astarın başa değdiği yerin üstü (alında y 1.715, ensede 1.655).
+const face = (x, y, z) => z > 0.052 && y < 1.708, alti = (x, y, z) => y < 1.715 - 0.286 * (0.15 - z), blind = (x, y, z) => face(x, y, z) && !(Math.abs(x) < 0.058 && y > 1.622 && y < 1.672);
 export default {
   pack: 'govde', box: null,
   /** dark: gölge kopyası (kaskın içindeki baş gölge düşürmez). */
-  parts: (_, g, dark) => { const full = g.helmet.style === 'full', out = [['boyun']]; if (!full || !dark) out.push(['bas', null, !full ? null : g.goggles.style === 'none' || g.goggles.id === 'go_seffaf' ? face : blind]); if (g.gloves.style === 'none') out.push(['el']); if (g.jersey.sleeve === 'short') out.push(['kol']); if (g.pants.style === 'short') out.push(['bacak', { hard: 'diz', soft: 'dizy' }[g.pads.style] || null]); return out; },
-  mats: (look) => ({ skin: { color: tone(look.skin), rough: 0.52, kind: 3 }, eye: { rough: 0.12, coat: 1, kind: 6 }, dark: { color: '#1a0d0b', rough: 0.9 } }),
+  parts: (_, g, dark) => { const full = g.helmet.style === 'full', out = [['boyun']]; if (!full || !dark) out.push(['bas', null, !full ? alti : g.goggles.style === 'none' || g.goggles.id === 'go_seffaf' ? face : blind]); if (g.gloves.style === 'none') out.push(['el']); if (g.jersey.sleeve === 'short') out.push(['kol']); if (g.pants.style === 'short') out.push(['bacak', { hard: 'diz', soft: 'dizy' }[g.pads.style] || null]); return out; },
+  mats: (look) => ({ skin: { color: tone(look.skin), rough: 0.52, kind: 3 }, eye: { rough: 0.12, coat: 1, kind: 6 }, hair: { rough: 0.5, kind: 6 }, dark: { color: '#1a0d0b', rough: 0.9 } }),
 };
