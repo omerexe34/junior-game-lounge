@@ -19,8 +19,8 @@ import * as E from '../src/game/missions-econ.js';
 import { SHOPPING, milestones } from '../src/game/missions-data.js';
 
 // Dünyadaki transferlerin zorlukları, kolaydan zora. Dünyayla aynı olduğunu en alttaki test denetler.
-const TR = [[1, 3], [2, 10], [3, 13], [4, 18], [5, 6]].flatMap(([d, n]) => Array(n).fill(d));
-const GOLD = [43, 17, 36, 56, 96, 44, 46], NZ = 7; // hatların altın süreleri (sn, önerilen sırayla), puan bölgesi sayısı
+const TR = [[1, 4], [2, 17], [3, 32], [4, 26], [5, 6]].flatMap(([d, n]) => Array(n).fill(d));
+const GOLD = [38, 17, 36, 56, 96, 44, 46], NZ = 7; // hatların altın süreleri (sn, önerilen sırayla), puan bölgesi sayısı
 const bikes = ITEMS.filter(i => i.slot === 'bike' && i.price).sort((a, b) => a.price - b.price);
 const FIRST = bikes[0].id, FREERIDE = bikes.find(b => b.stats.susp >= 75).id, LAST = bikes.at(-1).id;
 const PLAN = SHOPPING.map(q => q.id), REST = ITEMS.filter(i => i.price && !PLAN.includes(i.id)).sort((a, b) => a.price - b.price).map(i => i.id); // önce öğütlenen sıra, sonra dükkânda ne varsa ucuzdan pahalıya
