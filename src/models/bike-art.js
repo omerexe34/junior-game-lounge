@@ -48,9 +48,8 @@ const ART = {
     s.along('PARK 180', tt, 0.118, 0.0160); s.ribbon(tt, 0.19, 0.31, -0.0022, 0.0022, { taper: 0.1 }); s.along('JUNIOR', ss, 0.13, 0.0140);
   },
   /** DR Ibex: alt boruyu boydan boya dolduran marka, üst boruda küçük model adı. */
-  poyraz(s, dt, tt, ss, b, cs) {
-    s.along('ibex', dt, 0.300, 0.0600); s.along('dr', dt, 0.520, 0.0400);
-    s.along('ibex', tt, 0.150, 0.0125); s.along('170/160', tt, 0.232, 0.0060); s.along('dr', ss, 0.220, 0.0150);
+  poyraz(s, dt, tt, ss) {
+    s.along('ibex', dt, 0.290, 0.0610, { slant: 0.10 }); s.along('ibex', tt, 0.150, 0.0125); s.along('dr', tt, 0.432, 0.0190); s.along('dr', ss, 0.215, 0.0120);
   },
   /** Kaçkar: alt boruda karlı sıradağ, arkasında ikinci sıra çizgiyle. */
   kackar(s, dt, tt, ss, b) {

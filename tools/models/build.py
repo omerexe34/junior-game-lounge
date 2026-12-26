@@ -18,7 +18,7 @@ def _key(mod, fn, name):
     for k, f in inspect.getmembers(mod, inspect.isfunction):
         if f.__module__ == mod.__name__ and k.startswith('_') is False and f is not fn and f in getattr(mod, 'PARTS', {}).values(): body = body.replace(inspect.getsource(f), '')
     spec = open(OUT + '/spec.json').read() if os.path.exists(OUT + '/spec.json') else ''
-    for q in ('kadro', 'karbon', 'kalip', 'hidro', 'hidroform'):
+    for q in ('kadro', 'karbon', 'kalip', 'hidro', 'hidroform', 'kabartma'):
         if q in src and os.path.exists(f'{HERE}/jf/{q}.py'): body += open(f'{HERE}/jf/{q}.py', encoding='utf8').read()  # yalnız onu kullananlar eskisin
     for d in getattr(mod, 'LIBS', ()): body += open(f'{HERE}/{d}', encoding='utf8').read()  # modülün kendi yardımcı dosyaları
     for f in ('catal', 'amor'): body += open(f'{HERE}/jf/{f}.py', encoding='utf8').read() if f'jf.{f} import' in src else ''
