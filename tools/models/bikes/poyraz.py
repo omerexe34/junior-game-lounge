@@ -23,11 +23,11 @@ FOOT = K.fil([K.hull((*P6[1:], .0145), (*b(top(.142, .036), .142)[1:], .005), (*
 
 
 def side():
-    """Ana gövdenin yan silueti: kafa borusu, üst boru, sele borusu ve alt boru tek dış çizgi; ortada pencere."""
+    """Ana gövdenin yan silueti: kafa borusu, üst boru, sele borusu ve alt boru tek dış çizgi; ortada pencere. Üst boru amortisörün üstünde incelir: hava kutusu dipte de boruya değmez."""
     out = poly((*H(L - .003, .0), 0), (*T0, .003), (top(-.080), -.080, .02), (.345, st(.345, -.006), .004), (.300, st(.300, -.006), .02), (.262, st(.262, -.020), .03), (.170, st(.170, -.0215), .10),
                (.075, -.020, .03), (.028, -.0265, .02), (-.022, -.022, .022), (*D3, .045), (*D2, .30), (*D1, .045), (*H(.006, -.024), .012), (*H(.001, -.018), 0), (*H(.001, .0), 0))
     head = poly((*H(.0005, HR0), 0), (*H(L - .0005, HR1), 0), (*H(L - .0005, -HR1), 0), (*H(.0005, -HR0), 0)); mast = poly((.3745, st(.3745, -.0181), 0), (.3745, st(.3745, .0181), 0), (.20, st(.20, .0181), 0), (.20, st(.20, -.0181), 0))
-    win = poly((top(-.064, .040), -.064, .012), (*K.meet(((top(-.064, .040), -.064), (top(.30, .058), .30)), UP), .013), (up(.086), .086, .05), (.092, .037, .014), (.140, st(.140, .0225), .030), (.262, st(.262, .0195), .05), (.300, st(.300, .010), .02))
+    win = poly((top(-.064, .031), -.064, .012), (top(.128, .0355), .128, .03), (top(.186, .0525), .186, .03), (*K.meet(((top(-.064, .040), -.064), (top(.30, .058), .30)), UP), .013), (up(.086), .086, .05), (.092, .037, .014), (.140, st(.140, .0225), .030), (.262, st(.262, .0195), .05), (.300, st(.300, .010), .02))
     web = FOOT.difference(K.hull((*(P6 - SA * .030)[1:], .0235), (*P6[1:], .0165), (*(P6 + SA * .004)[1:], .0165)))  # göz çevresi boş: iki yanını kulaklar örter
     return K.fil([out.difference(win), web, head, mast], .010)
 

@@ -63,7 +63,7 @@ def main():
         t = time.time(); groups = {}
         for n in P: groups.setdefault(n.split('.')[0] if '.' in n else '', []).append(n)
         own = hasattr(mod, 'OCCLUDERS'); occ = mod.OCCLUDERS(P) if own else {n: o for k, ns in groups.items() for o in [bake.Occluder([P[n] for n in ns])] for n in ns}
-        far = mod.FAR(P) if hasattr(mod, 'FAR') else None if own else {n: o for k, ns in groups.items() for o in [bake.far_occluders([P[n] for n in ns])] for n in ns}
+        far = mod.FAR(P) if callable(getattr(mod, 'FAR', None)) else None if own else {n: o for k, ns in groups.items() for o in [bake.far_occluders([P[n] for n in ns])] for n in ns}
         os.makedirs(ROOT + '/assets/models', exist_ok=True); meta = mod.META() if callable(getattr(mod, 'META', None)) else getattr(mod, 'META', {}); bake.write(f'{ROOT}/assets/models/{short}.bin', P, occ, meta, far, **getattr(mod, 'BAKE', {})); print(f'pişirme {time.time() - t:.1f} sn')
 
 

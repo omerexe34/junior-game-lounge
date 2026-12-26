@@ -33,7 +33,7 @@ const inch = r => num(r < 0.318 ? 24 : r < 0.342 ? 26 : r < 0.3585 ? 27.5 : 29);
 /** Bisikletin ölçüleri tek satırda: süspansiyon yolu, teker, kafa açısı. Arka teker küçükse ikisi de yazılır. */
 export function specs({ geo: G }) {
   const front = inch(G.wheelR), rear = inch(G.wheelRr || G.wheelR), wheel = front === rear ? front : `${front}/${rear}`, angle = num(G.hta), travel = mm(G.travelF);
-  return G.shock && G.travelR ? t('{travel} mm travel, {wheel} inch wheels, {angle}°', { travel: `${travel}/${mm(G.travelR)}`, wheel, angle }) : t('{travel} mm fork, hardtail, {wheel} inch wheels, {angle}°', { travel, wheel, angle });
+  return G.shock && G.travelR ? t('{travel} mm travel, {wheel} inch, {angle}°', { travel: `${travel}/${mm(G.travelR)}`, wheel, angle }) : t('{travel} mm fork, hardtail, {wheel} inch, {angle}°', { travel, wheel, angle });
 }
 const CLASS = { dh: t('downhill'), enduro: t('enduro'), trail: t('trail'), dirt: t('dirt jump') };
 
@@ -82,7 +82,7 @@ export function createGarage(ctx) {
   function up() { const w = wallOf(slot); if (w === slot || !WALLS[w]) return false; const from = slot; go(w); if (!ctx.touch) [...items.children].find(c => c._id === from)?.focus(); return true; }
   function select(id) { sel = id; if (/^paint/.test(slot)) tried[slot] = id; ctx.act('preview', preview()); render(); chosen()?.scrollIntoView({ block: 'nearest', behavior: smooth() }); }
 
-  const tag = (i, lock) => (lock ? h('span.fiyat', null, t('Level {n}', { n: i.level })) : store().owned(i.id) ? null : h('span.fiyat', null, coins(store().cost(i.id)))), locked = i => !store().owned(i.id) && (i.level || 1) > store().data.level;
+  const tag = (i, lock) => (lock ? h('span.fiyat', null, t('Level {n}', { n: i.level })) : store().owned(i.id) ? null : h('span.fiyat', null, coins(store().cost(i.id)))), locked = i => !store().owned(i.id) && !store().open(i);
   function hang(g) {
     const i = face(g), lock = g.every(locked), fit = suits(i), picked = g.some(q => q.id === sel);
     const c = ctx.btn('urun' + (lock || !fit ? '.kilit' : ''), [thumb(pictureOf(i, bike())), on(i.id) ? h('span.takili', null, WORN[slot] || t('Fitted|part')) : tag(i, lock)], () => select(i.id), { role: 'option', 'aria-selected': picked, 'aria-label': fullName(i), ondblclick: () => { if (store().owned(i.id) && fit) take(i); } });
@@ -99,7 +99,7 @@ export function createGarage(ctx) {
   const side = s => { const i = byId[s === slot ? sel : tried[s] || L()[s]], [a, , coat] = shade(i, bike(), shade(byId[(slot === 'paint' ? sel : tried.paint) || L().paint], bike())[0]); return ctx.btn('yuz', [h('i' + (coat && '.' + coat), { style: `background-color:${a}` }), h('span', null, s === 'paint' ? t('Frame') : nameOf(s))], () => go(s), { 'aria-pressed': s === slot }); };
 
   function render() {
-    text(money, coins(store().data.money)); const wall = WALLS[slot], paint = /^paint/.test(slot), group = !wall && isPart(slot) && models().find(g => g.some(i => i.id === sel)); cls(items, 'duvar', wall); cls(items, 'boyalar', paint);
+    text(money, coins(store().purse)); const wall = WALLS[slot], paint = /^paint/.test(slot), group = !wall && isPart(slot) && models().find(g => g.some(i => i.id === sel)); cls(items, 'duvar', wall); cls(items, 'boyalar', paint);
     items.replaceChildren(...(wall ? wall.filter(s => !isPart(s.id) || choices(bike(), s.id).length > 1).map(peg) : paint ? [h('div.iki', null, side('paint'), side('paint2')), ...range(slot, bike()).map(card)] : models().map(hang)));
     if (wall) items.removeAttribute('role'); else items.setAttribute('role', 'listbox'); swatches.replaceChildren(...(group && group.length > 1 ? group.map(card) : [])); describe();
   }
@@ -140,7 +140,7 @@ export function createGarage(ctx) {
     if (!board.offsetWidth) return; const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), side = board.offsetLeft > 0, right = side ? innerWidth - board.offsetLeft : 0, bottom = side ? 9.25 * rem : innerHeight - label.offsetTop;
     wait.style.right = right + 'px'; wait.style.bottom = bottom + 'px'; ctx.act('inset', { left: 0, top: 1.5 * rem, right, bottom });
   }
-  ctx.bus.on('money', () => { if (!el.hidden) text(money, coins(store().data.money)); });
+  ctx.bus.on('money', () => { if (!el.hidden) text(money, coins(store().purse)); });
   return {
     el, resize, sync() { resize(); ctx.act('focus', slot); ctx.act('preview', preview()); }, esc: up,
     /** from 'shop': sokaktaki dükkândan girildi, cebe göre sıradaki koruma parçası gösterilir. */

@@ -42,7 +42,7 @@ export default {
   mats(i, g) {
     if (!kaskb(i)) return {}; const { ink: _, inkler: __, ...t } = boya(i), kat = c => (Array.isArray(c) ? { color: c[0], rough: 0.62, coat: 0.08 } : { color: c, rough: 0.28, coat: 1 }), M = Object.fromEntries(Object.entries(t).map(([k, c]) => [k, kat(c)]));
     M.vida = { color: t.vida, rough: 0.3, metal: 0.8 }; if (t.petek) M.petek = { color: t.petek, rough: 0.6, kind: 5, freq: 190 }; for (const [k, [zemin]] of Object.entries(YAZI[i.model])) M[k] = { ...M[zemin], kind: 1 };
-    return { ...M, rubber: { color: '#0e0f11', rough: 0.75 }, foam: { color: '#17181b', rough: 0.95 }, pad: { color: '#26282d', rough: 0.95 }, dark: { color: '#0b0c0d', rough: 0.95 }, mesh: { color: '#454a52', rough: 0.55, metal: 0.4, kind: 5, freq: 330 }, strap: { color: g.goggles?.frame || '#22252a', rough: 0.85, kind: 1 } };
+    return { ...M, rubber: { color: '#0e0f11', rough: 0.75 }, foam: { color: '#17181b', rough: 0.95 }, pad: { color: '#26282d', rough: 0.95 }, dark: { color: '#0b0c0d', rough: 0.95 }, mesh: { color: '#454a52', rough: 0.55, metal: 0.4, kind: 5, freq: 330 }, strap: { color: g.goggles?.strap?.[0] || '#22252a', rough: 0.85, kind: 1 } };
   },
   /** Yazılar. meta.yazi[kalıp][alan]: [x, y, en, boy (atlas), gerçek en, gerçek boy (m)]. */
   paint(c, i, W, H, meta, g) {

@@ -20,8 +20,9 @@ const PATHS = new Map(), P2 = d => { let p = PATHS.get(d); if (!p) PATHS.set(d, 
 function glyphs(k) { const l = WORD[k] || MARK[k]; if (l) return { w: l[0], list: [[l[1], 0]] }; let x = 0; const list = []; for (const c of String(k).toUpperCase()) { if (c === ' ') { x += CAP * 0.42; continue; } const g = GLYPH[c]; if (g) { list.push([g[1], x]); x += g[0] + CAP * 0.06; } } return { w: x, list }; }
 
 /** Tek bacağın çizim yüzeyi. ch: '#0f0' yazı rengi, '#f00' ikinci renk. */
+/** r: bacak yarıçapı; s = r * 1.57 tam dış yandır. */
 class Leg {
-  constructor(g, left) { this.g = g; this.left = left; }
+  constructor(g, left, r) { this.g = g; this.left = left; this.r = r; }
   ink(k, ch, ...m) { const g = this.g; g.save(); g.transform(...m); g.fillStyle = ch; for (const [d, dx] of glyphs(k).list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); }
   /** Bacak boyunca aşağı okunan yazı: t üst ucu, s ortası, h harf boyu; len verilirse o boya sığar (sx en-boy oranı değişir). -> alt ucu */
   down(k, t, s, h, { len = 0, sx = 1, ch = '#0f0' } = {}) { const q = h / CAP, w = glyphs(k).w * q, a = (len ? len / w : sx) * q, e = this.left ? -1 : 1; this.ink(k, ch, a, 0, 0, q * e, T1 - t, s + e * h / 2 - S0); return t - w * a / q; }
@@ -31,13 +32,20 @@ class Leg {
   bar(t0, t1, s0, s1, { ch = '#0f0', k = 0 } = {}) { const g = this.g; g.fillStyle = ch; g.beginPath(); g.moveTo(T1 - t1, s0 - S0); g.lineTo(T1 - t1, s1 - S0); g.lineTo(T1 - t0 + k, s1 - S0); g.lineTo(T1 - t0, s0 - S0); g.closePath(); g.fill(); }
 }
 
-/** Marka -> düzen. up: kemerin yanındaki işaretlerin kayması (küçük tekerde bacak kısalır), w: { model, line: serinin adı, travel } */
+/** Marka -> düzen. up: kemerin yanındaki işaretlerin kayması (küçük tekerde bacak kısalır), w: { model, line: serinin adı, travel }, o: FORKS satırı */
 const ART = {
-  rox(L, w, up) { L.up('shard', 0.262 + up, 0.022, 0.044, { mirror: true }); const e = L.down('roxv', 0.214, 0.034, 0.0375, { sx: 1.08 }); L.down(w.model + 'v', 0.257 + up, 0.032, 0.0200); L.down(w.line, e - 0.008, 0.034, 0.0085); },
+  rox(L, w, up, o) {
+    if (o.dual) { L.up('shard', 0.262 + up, 0.022, 0.044, { mirror: true }); const e = L.down('roxv', 0.214, 0.034, 0.0375, { sx: 1.08 }); L.down(w.model + 'v', 0.257 + up, 0.032, 0.0200); L.down(w.line, e - 0.007, 0.034, 0.0078); return; }
+    // Tek taçlıda bacak incedir: yazı bacağın genişliğine göre küçülür; boru kalınlığı ile seri markanın altında yan yana durur
+    const k = o.r / 0.019, m = 0.036 * k, t = (o.kind === 'dirt' ? 0.232 : 0.250) + up; L.up('shard', t, m * 0.72, 0.036 * k, { mirror: true });
+    const e = L.down('roxv', t - 0.012, m, 0.0350 * k, { sx: 1.02 }), n = L.down(w.model + 'v', e - 0.007, m, 0.0210 * k); L.down(w.line, n - 0.004, m, 0.0075 * k);
+  },
+  /** Kalın model adı, ucunda iki satırlık künye: üstte marka, altında seri. Uzun ad, künye dingilin üstünde kalacak kadar daralır. */
+  rokko(L, w, up) { const c = L.r * 1.14, k = L.left ? -1 : 1, t = 0.254 + up, sx = w.model.length > 3 ? 0.86 : 1.16, e = L.down(w.model, t, c, 0.0320, { len: Math.min(glyphs(w.model).w * 0.00016 * sx, t - 0.110) }) - 0.007; L.down('rokkos', e, c - k * 0.0060, 0.0128, { len: 0.056 }); L.down(w.line, e, c + k * 0.0088, 0.0072, w.line.length > 4 ? { len: 0.056 } : {}); },
 };
 const MAKER = b => b.replace(/^forks_/, '');
 
 /** Bir yarıyı çizer; g: atlasın çizim yüzeyi, box: şeridin yeri (piksel). */
 export function paintLeg(g, left, [x0, y0, w, h], o, text) {
-  const fn = ART[MAKER(o.fork.pack)] || ART.rox, [model, line, travel] = text.split(' '); g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip(); g.translate(x0 + 4, y0 + 1.5); g.scale((w - 8) / (T1 - T0), (h - 3) / (S1 - S0)); fn(new Leg(g, left), { model, line, travel }, o.legs); g.restore();
+  const fn = ART[MAKER(o.fork.pack)] || ART.rox, [model, line, travel] = text.split(' '); g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip(); g.translate(x0 + 4, y0 + 1.5); g.scale((w - 8) / (T1 - T0), (h - 3) / (S1 - S0)); fn(new Leg(g, left, o.fork.r + 0.0055), { model, line, travel }, o.legs, o.fork); g.restore();
 }
