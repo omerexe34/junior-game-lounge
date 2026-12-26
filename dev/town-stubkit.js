@@ -8,7 +8,7 @@ export function createStubKit({ batch, ground }) {
   kit.railing = ({ from: a, to: b, h = 0.9 }) => { const L = Math.hypot(b[0] - a[0], b[2] - a[2]); ground.addBox({ x: (a[0] + b[0]) / 2, z: (a[2] + b[2]) / 2, w: 0.06, d: L, y0: a[1], y1: a[1] + h, yaw: Math.atan2(b[0] - a[0], b[2] - a[2]), noTop: true }); batch.box({ x: (a[0] + b[0]) / 2, z: (a[2] + b[2]) / 2, w: 0.06, d: L, y0: a[1] + h - 0.08, y1: a[1] + h, yaw: Math.atan2(b[0] - a[0], b[2] - a[2]), mat: 'metal' }); };
   kit.wall = ({ from: a, to: b, h, t = 0.3 }) => { const L = Math.hypot(b[0] - a[0], b[2] - a[2]), q = { x: (a[0] + b[0]) / 2, z: (a[2] + b[2]) / 2, w: t, d: L, y0: a[1], y1: a[1] + h, yaw: Math.atan2(b[0] - a[0], b[2] - a[2]) }; ground.addBox(q); batch.box({ ...q, mat: 'stoneWall' }); };
   kit.kicker = ({ x, y, z, w, d, h, yaw = 0, curve = 0.5 }) => { const ys = []; for (let i = 0; i <= 8; i++) ys.push(y + h * Math.pow(i / 8, 1 + curve)); ground.addProfile({ x, z, w, d, y0: y - 0.3, ys, yaw, mat: 'wood' }); batch.box({ x, z, w, d, y0: y, y1: y + h * 0.6, yaw, mat: 'plank' }); };
-  kit.ramp = kit.kicker;
+  kit.ramp = kit.kicker; kit.perch = ({ x, y, z, w, d, yaw = 0, fall = 0.478 }) => { ground.addBox({ x, z, w, d, y0: y - d * fall - 0.4, y1: y, yaw, mat: 'wood' }); batch.box({ x, z, w, d, y0: y - 0.2, y1: y, yaw, mat: 'plank' }); };
   kit.house = o => {
     const { x, y, z, w, d, floors = 2, yaw = 0, foundation = 1.5, roof = 'gable' } = o, eave = y + floors * 3;
     ground.addBox({ x, z, w, d, y0: y - foundation, y1: eave, yaw, mat: 'stone' });

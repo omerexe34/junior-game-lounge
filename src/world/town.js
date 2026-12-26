@@ -18,7 +18,7 @@ export { plan } from './town-terrain.js';
 function openings(houses) {
   const out = [], put = (x0, x1, z0, z1, y) => out.push({ x0, x1, z0, z1, y });
   for (const s of STAIRS) { const w = s.w / 2 + (s.slot ? 0 : 0.34); s.yaw ? put(s.x, s.x, s.z - w, s.z + w, s.y) : put(s.x - w, s.x + w, s.z, s.z, s.y); if (s.yaw) put(s.bottom.x, s.bottom.x, s.z - w, s.z + w, s.yb); }
-  for (const t of TRANSFERS) if (!t.yaw) put(t.at[0] - 1.9, t.at[0] + 1.9, t.at[1] - 0.5, t.at[1] + 0.5, t.y);
+  for (const t of TRANSFERS) { const w = ((t.kicker?.w || 2.4) / 2 + 0.7) / Math.cos(t.yaw || 0); put(t.at[0] - w, t.at[0] + w, t.at[1] - 0.5, t.at[1] + 0.5, t.y); }
   for (const h of houses) if (h.flat || h.roof === 'flat') if (h.floors === 2 && !h.yaw) { const z = h.z - h.d / 2; put(h.x - h.w / 2 + 1, h.x + h.w / 2 - 1, z - 1, z, LEVEL[h.k + 1]); }
   return out;
 }
@@ -28,7 +28,10 @@ export function build(ctx, hot = null) {
   if (hot) return hot['veri-kasaba']; const { ground, kit } = ctx, M = createMasonry(ctx), houses = planHouses(), cuts = openings(houses);
   M.terraces(cuts); M.stairs(); M.piers();
   for (const q of houses) { const h = q.side ? { ...q, w: q.d, d: q.w } : q; kit.house(h.flat ? { ...h, parapet: 0, props: false, balcony: false, cumba: false, seed: h.seed ?? Math.abs(Math.round(h.x * 3 + h.z)) } : { seed: 5, ...h }); }
-  for (const t of TRANSFERS) if (t.kicker) kit.kicker({ x: t.at[0], y: t.y, z: t.at[1] - t.kicker.d / 2, w: 2.4, d: t.kicker.d, h: t.kicker.h, yaw: 0, curve: 0.5 });
+  for (const { at: [x, z], y, yaw = 0, kicker: q } of TRANSFERS) if (q) {
+    const s = Math.sin(yaw), c = Math.cos(yaw), w = q.w || 2.4, l = (q.deck || 0) + q.d; kit.kicker({ x: x - s * q.d / 2, y, z: z - c * q.d / 2, w, d: q.d, h: q.h, yaw, curve: 0.5 });
+    if (q.deck) kit.perch({ x: x - s * l / 2, y, z: z - c * l / 2, w, d: l, yaw });
+  }
   kit.kicker({ ...FINALE, z: FINALE.z - FINALE.d / 2, curve: 0.5 });
   const { yards } = decorate(ctx, M, houses);
   M.roads(); // en son: şerit yüksekliği gerçek zeminden okunur
@@ -39,7 +42,7 @@ export function build(ctx, hot = null) {
 function exportTransfers(ground) {
   return TRANSFERS.map(t => {
     const yaw = t.yaw || 0, s = Math.sin(yaw), c = Math.cos(yaw), lip = t.y + (t.kicker?.h || 0);
-    const x = t.at[0] - s * 0.5, z = t.at[1] - c * 0.5, y = ground.height(x, z, lip + 0.4), to = t.to, Y = [-0.5, -0.25, 0, 0.25, 0.5].map(q => ground.height(to.x + s * to.d * q, to.z + c * to.d * q, t.y + 1));
-    return { id: t.id, name: t.name, desc: t.desc, difficulty: t.dif, minSpeed: t.v, hop: !!t.hop, early: t.early || 0, from: { x, y, z, yaw, w: t.kicker ? 2.6 : 3.4, d: 2.4 }, to: { x: to.x, y: Y[2], z: to.z, yaw, w: to.w, d: to.d, lo: Math.min(...Y), hi: Math.max(...Y) } }; // lo, hi: basamaklara inilen kutuda zeminin en alçak ve en yüksek yeri
+    const x = t.at[0] - s * 0.5, z = t.at[1] - c * 0.5, y = ground.height(x, z, lip + 0.4), to = t.to, A = to.yaw ?? yaw, S = Math.sin(A), C = Math.cos(A), Y = [-0.5, -0.25, 0, 0.25, 0.5].map(q => ground.height(to.x + S * to.d * q, to.z + C * to.d * q, t.y + 1));
+    return { id: t.id, name: t.name, desc: t.desc, difficulty: t.dif, minSpeed: t.v, hop: !!t.hop, early: t.early || 0, from: { x, y, z, yaw, w: t.kicker ? (t.kicker.w || 2.4) + 0.2 : 3.4, d: 2.4 }, to: { x: to.x, y: Y[2], z: to.z, yaw: A, w: to.w, d: to.d, lo: Math.min(...Y), hi: Math.max(...Y) } }; // lo, hi: basamaklara inilen kutuda zeminin en alçak ve en yüksek yeri
   });
 }
