@@ -1,6 +1,6 @@
 import { clamp, lerp, smooth, noise2, fbm2 } from '../core/math.js';
 import { BOUNDS, REGIONS, baseHeight } from './layout.js';
-import { LINES, SUMMIT } from './mountain-lines.js';
+import { FOOT, LINES, SUMMIT } from './mountain-lines.js';
 import { PARK, parkLevel } from './mountain-park-plan.js';
 import { OLIVES, oliveLevel, terraced } from './mountain-olive-plan.js';
 import { mainMesh, isRoad } from './mountain-mesh.js';
@@ -9,7 +9,7 @@ import { mainMesh, isRoad } from './mountain-mesh.js';
  * Sıra: doğal arazi -> meydan/teras/ocak düzenlemesi -> hatların kazı ve dolgusu -> şeritlerin altına indirme.
  */
 const CELL = 2, NX = (BOUNDS.x1 - BOUNDS.x0) / CELL + 1, NZ = (BOUNDS.z1 - BOUNDS.z0) / CELL + 1;
-export const PLAZA = { x: 0, z: -166, y: 56.2, r: 13 };
+export const PLAZA = { x: 0, z: -166, y: FOOT, r: 13 };
 const MATS = ['', 'trail', 'dirt', 'gravel', 'rock', 'grass'];
 const zones = [
   { id: 'mountain', x0: -300, x1: 300, z0: -560, z1: -136 },

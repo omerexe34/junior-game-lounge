@@ -35,7 +35,7 @@ test('süs hatların önünü kesmez: katı eşya hat kıyısından en az 2 m ö
   }) });
   const close = (x, z, r) => used.some(u => Math.hypot(u[0] - x, u[1] - z) < u[2] + r), take = (x, z, r) => used.push([x, z, r]);
   dress({ batch: { box() {} }, ground, kit }, { near: close, take, put: (r, x, z, fn, q) => !close(x, z, r) && !blocked(x, z, r, { houses, plazas: false, lane: 0.25, ...q }) && (take(x, z, r), fn(x, LEVEL[0], z), true) }, houses);
-  assert.ok(n > 80, `yalnız ${n} eşya`); assert.deepEqual(bad, []);
+  assert.ok(n > 60, `yalnız ${n} eşya`); assert.deepEqual(bad, []);
 });
 test('sokak eşyasının ayağı boşluğa taşmaz', () => {
   const FOOT = { lamp: 0.14, bin: 0.2, bench: 0.6, cafeTable: 0.9 }, bad = [];

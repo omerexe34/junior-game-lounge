@@ -119,7 +119,7 @@ export function planGardens() {
     let d = s.wide ? R.range(4.4, 7) : 13, w = s.w - (s.wide ? 0.8 : 0.5); // iki merdiven arasındaki dar aralık boydan boya tarhtır: içine düşülmez, basamakların arasından ağaç yükselir
     const x = Math.round(s.x * 4) / 4, clear = q => { for (let a = -w / 2; a <= w / 2 + 1e-6; a += w / Math.ceil(w)) for (let b = 0; b <= q; b += q / Math.ceil(q)) if (blocked(x + a, s.z0 + 0.3 + b, 0.35)) return false; return true; };
     if (s.end) d = s.end - s.z0 - 0.3; else while (d > 2.4 && !clear(d)) d -= 0.6; if (d <= 2.4 || w < 2.2) continue;
-    const yard = s.wide && w >= 7 && d >= 5 && s.k > 0 && s.k < TOP && R.chance(0.4); out.push({ x, z: s.z0 + 0.3 + d / 2, w, d, kind: yard ? 'avlu' : R.pick(KIND), gate: yard ? 1 : 0, seed: out.length * 7 + 3 });
+    const yard = s.wide && w >= 7 && d >= 5 && s.k > 0 && s.k < TOP && R.chance(0.4); out.push({ x, z: s.z0 + 0.3 + d / 2, w, d, kind: yard ? 'avlu' : R.pick(KIND), gate: yard ? 1 : 0, tight: !!s.end, seed: out.length * 7 + 3 });
   }
   return gardens = out;
 }

@@ -1,4 +1,4 @@
-import { LINES } from './mountain-lines.js';
+import { LINES, SUMMIT } from './mountain-lines.js';
 import { PARK, pitY } from './mountain-park-plan.js';
 import { OLIVES, MILL, FARM } from './mountain-olive-plan.js';
 import { KONTEYNER, parkSpot } from './mountain-park.js';
@@ -40,7 +40,7 @@ export function mountainData(ground) {
     { id: 'dag_ocak', name: 'Büyük Sıra', ...T(P.buyuk, 78), r: 48, target: { bronze: 1200, silver: 3000, gold: 6500 } }, { id: 'dag_pump', name: 'Pump Çukuru', x: 178, y: pitY(-34), z: -34, r: 26, target: { bronze: 700, silver: 1800, gold: 4000 } }, { id: 'dag_kaz', name: 'Kaz Uçuran Ortası', ...T(kaz, 285), r: 55, target: { bronze: 1500, silver: 3500, gold: 7500 } },
   ];
   const deliveries = [{ id: 'dag_t_zirve', name: 'Zirve Çay Ocağı', ...on(-7, -516.4) }, { id: 'dag_t_bag', name: 'Nafia’nın Bağı', ...on(FARM.x, FARM.z - 4) }, { id: 'dag_t_degirmen', name: 'Değirmen Tepesi', ...on(MILL.x + 5, MILL.z) }, { id: 'dag_t_ocak', name: 'Ocak Büfe', ...on(169, -58.9) }];
-  const simit = [fly(cam, 2), fly(cam, 8), T(cam, 470, 0, 0.9), fly(kaz, 'dam'), fly(kaz, 'yolGap', 2), fly(kaz, 'hip'), fly(sarikiz, 'kokStep'), T(sarikiz, 150, 0, 0.9), fly(P.buyuk, 'devGap2'), fly(P.mega, 0, 3), { x: K.x, y: K.top + 1, z: -71.8 - 2.3 }, { x: 175, y: pitY(-28) + 1.1, z: -29 }, { x: -14, y: 166.18 + 0.9, z: -490 }, on(MILL.x + 3, MILL.z - 7, 0.9), fly(OLIVES.patika, 'terasGap'), on(FARM.x + 1, FARM.z - 1, 0.9)];
+  const simit = [fly(cam, 2), fly(cam, 8), T(cam, 470, 0, 0.9), fly(kaz, 'dam'), fly(kaz, 'yolGap', 2), fly(kaz, 'hip'), fly(sarikiz, 'kokStep'), T(sarikiz, 150, 0, 0.9), fly(P.buyuk, 'devGap2'), fly(P.mega, 0, 3), { x: K.x, y: K.top + 1, z: -71.8 - 2.3 }, { x: 175, y: pitY(-28) + 1.1, z: -29 }, { x: -14, y: SUMMIT.y + 1.08, z: -490 }, on(MILL.x + 3, MILL.z - 7, 0.9), fly(OLIVES.patika, 'terasGap'), on(FARM.x + 1, FARM.z - 1, 0.9)];
   const zones = [{ name: 'Sarıkız Zirvesi', x: 0, z: -506, r: 34 }, { name: 'Çam Ormanı', x: -130, z: -390, r: 105 }, { name: 'Kaz Uçuran', x: 75, z: -350, r: 90 }, { name: 'Parkur Meydanı', x: 0, z: -166, r: 28 }, { name: 'Taş Ocağı Bike Park', x: 224, z: -48, r: 78 }, { name: 'Zeytinlik', x: -225, z: 20, r: 78 }, { name: 'Değirmen Tepesi', x: MILL.x, z: MILL.z, r: 26 }];
   // Servis yolu: sağdan gidiş; zirvede ve kapının dışında araç önce sağa açılır, geniş bir halkayla geri döner
   const LANE = 1.45, TURN = 4.5, WIDE = 1, OPEN = 10.5, loop = [], n = Math.round((road.length - 21) / 4.5), lane = i => 6.5 + (road.length - 21) * i / n, ease = t => t * t * (3 - 2 * t);
