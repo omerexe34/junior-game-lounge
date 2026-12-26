@@ -20,8 +20,8 @@ export function bloomHead(S, r, x, y, z, nx, ny, nz, h, sway = 0.012) { S.use('l
 function card(S, x, y, z, nx, ny, nz, h, ang, [rx, ry, rz], k, tile, C) {
   const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; let ax = nz, ay = 0, az = -nx; const la = Math.hypot(ax, az); if (la < 0.1) { ax = 1; az = 0; } else { ax /= la; az /= la; } const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax, c = Math.cos(ang) * h, s = Math.sin(ang) * h, o = [], tu = (tile & 1) / 2, tv = (tile >> 1) / 2;
   for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-    const p = u * c - v * s, q = u * s + v * c; let X = x + ax * p + bx * q, Y = y + ay * p + by * q, Z = z + az * p + bz * q; const far = C ? Math.hypot(X + C[0], Y + C[1], Z + C[2]) / C[3] / 1.14 : Math.hypot(X / rx, Y / ry, Z / rz) / 1.45; if (far > 1) { const k = 1 / far - 1, o = C || [0, 0, 0]; X += (X + o[0]) * k; Y += (Y + o[1]) * k; Z += (Z + o[2]) * k; } let ex = X / rx, ey = Y / ry, ez = Z / rz, shade = 0.72 + 0.34 * Math.max(-1, Math.min(1, ey));
-    if (C) { const gx = (X + C[0]) / C[3], gy = (Y + C[1]) / C[3], gz = (Z + C[2]) / C[3], out = Math.min(1, Math.hypot(gx, gy, gz)); ex = ex * 0.45 + gx; ey = ey * 0.45 + gy; ez = ez * 0.45 + gz; shade *= (0.5 + 0.5 * out) * (0.86 + 0.2 * Math.max(-1, Math.min(1, gy))); }
+    const p = u * c - v * s, q = u * s + v * c; let X = x + ax * p + bx * q, Y = y + ay * p + by * q, Z = z + az * p + bz * q; const far = C ? Math.hypot(X + C[0], Y + C[1], Z + C[2]) / C[3] / 1.14 : Math.hypot(X / rx, Y / ry, Z / rz) / 1.45; if (far > 1) { const k = 1 / far - 1, o = C || [0, 0, 0]; X += (X + o[0]) * k; Y += (Y + o[1]) * k; Z += (Z + o[2]) * k; } let ex = X / rx, ey = Y / ry, ez = Z / rz, shade = 0.8 + 0.3 * Math.max(-1, Math.min(1, ey));
+    if (C) { const gx = (X + C[0]) / C[3], gy = (Y + C[1]) / C[3], gz = (Z + C[2]) / C[3], out = Math.min(1, Math.hypot(gx, gy, gz)); ex = ex * 0.45 + gx; ey = ey * 0.45 + gy; ez = ez * 0.45 + gz; shade *= (0.62 + 0.4 * out) * (0.88 + 0.18 * Math.max(-1, Math.min(1, gy))); }
     o.push(S.v(X, Y, Z, ex, ey + 0.35, ez, tu + (u + 1) / 4, tv + (v + 1) / 4, k * shade));
   }
   S.tri(o[0], o[1], o[2]); S.tri(o[0], o[2], o[3]);
@@ -32,7 +32,7 @@ function olive(S, far, v) {
   const r = rng(31 + v * 7); S.brush('#7b6a55', { gloss: 0.05 }); const seg = far ? 5 : 7;
   S.tube([[0, -0.3, 0], [0.05, 0.25, 0.02], [-0.06, 0.8, 0.05], [0.06, 1.35, 0]], [0.34, 0.24, 0.19, 0.17], seg); if (!far) S.tube([[0.18, -0.2, 0.1], [0.12, 0.4, 0.12], [0.02, 0.9, 0.12]], [0.18, 0.13, 0.08], 5).tube([[-0.2, -0.2, -0.05], [-0.14, 0.4, -0.08], [-0.02, 1, -0.05]], [0.17, 0.11, 0.07], 5);
   const C = [[0.85, 2.3, 0.2, 0.85], [-0.8, 2.35, 0.35, 0.9], [0.05, 2.45, -0.8, 0.85], [0.1, 2.95, 0.1, 1.0], [0.25, 2.15, 0.85, 0.7]];
-  C.forEach(([x, y, z, q], i) => { x += r.range(-0.15, 0.15); z += r.range(-0.15, 0.15); S.brush('#7b6a55'); if (!far || i < 3) S.tube(curve(r, [0, 1.25, 0], [x * 0.8, y - 0.2, z * 0.8], 0.12, 3), [0.12, 0.09, 0.06, 0.04], 4, false); clump(S, r, x, y, z, q, q * 0.72, q, { col: i % 2 ? '#acb692' : '#98a57c', n: far ? 0 : 95, seed: i + v * 3, tile: TILE.narrow, crown: [0.05, 2.2, 0.1, 1.75] }); });
+  C.forEach(([x, y, z, q], i) => { x += r.range(-0.15, 0.15); z += r.range(-0.15, 0.15); S.brush('#7b6a55'); if (!far || i < 3) S.tube(curve(r, [0, 1.25, 0], [x * 0.8, y - 0.2, z * 0.8], 0.12, 3), [0.12, 0.09, 0.06, 0.04], 4, false); clump(S, r, x, y, z, q, q * 0.72, q, { col: i % 2 ? '#b7c49f' : '#a3b48a', n: far ? 0 : 95, seed: i + v * 3, tile: TILE.narrow, crown: [0.05, 2.2, 0.1, 1.75] }); });
 }
 function pine(S, far, v) { // kızılçam: eğik gövde, basık katmanlı taç
   const r = rng(51 + v * 11), lx = v ? 0.5 : -0.3, H = v ? 6.6 : 7.6; S.brush('#80604c', { gloss: 0.05 }).tube([[0, -0.4, 0], [lx * 0.2, H * 0.25, 0.05], [lx * 0.7, H * 0.55, -0.05], [lx, H * 0.9, 0]], [0.3, 0.22, 0.17, 0.07], far ? 5 : 7);
@@ -79,6 +79,13 @@ export function planeTrunk(S, v, s) {
     if (E.length > 1) for (const e of E) limb([F[0] - T[0] * 0.12, F[1] - T[1] * 0.12, F[2] - T[2] * 0.12], [T[0] * 0.9, T[1] * 0.9, T[2] * 0.9], [e[0] * 0.86, e[1] - 0.3, e[2] * 0.86], [e[0] * 0.3, 0.9, e[2] * 0.3], 0.12, 0.045, old ? 3 : 2, old ? 5 : 3, 0.95);
   }
 }
+/** Palmiyenin yakın gövdesi. Kabuk dokusu yan yatar: çatlakları düşen yaprakların bıraktığı halkalar olur. Dipte soğan gibi şişer, tepede kuru yaprak sapları kalın bir yaka yapar. */
+export function palmTrunk(S, v, s) {
+  const H = 4.6 + v, m = 17, n = 9, B = S.brush('#f3f1ec', { gloss: 0.05 }).buf, f = B.p.length / 3, P = [], R = []; for (let i = 0; i <= m; i++) { const t = i / m; P.push([Math.sin(t) * 0.25, t * H - 0.2, 0]); R.push((0.25 - t * 0.05 + 0.1 * Math.max(0, 1 - t * 6) + 0.06 * smooth01((t - 0.78) / 0.14)) * (i % 2 ? 0.95 : 1.05)); }
+  S.tube(P, R, n, false); for (let i = 0; i <= m; i++) for (let j = 0; j <= n; j++) {
+    const c = f + i * (n + 1) + j, t = i / m, top = smooth01((t - 0.76) / 0.1), k = (i % 2 ? 0.84 : 1.2) * (0.7 + 0.3 * Math.min(1, t * 7)); B.u[c * 2] = B.u[c * 2 + 1] * s * 1.2; B.u[c * 2 + 1] = j / n * 2; [1, 1 - top * 0.08, 1 - top * 0.26].forEach((w, l) => { B.c[c * 3 + l] *= w * k; });
+  }
+}
 const smooth01 = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 function fig(S, far, v) {
   const r = rng(111 + v); S.brush('#9b9283', { gloss: 0.05 }); for (const [a, l] of [[0.2, 1], [2.4, 0.9], [4.4, 1.05]]) S.tube(curve(r, [0, -0.2, 0], [Math.cos(a) * l * 0.8, 1.7, Math.sin(a) * l * 0.8], 0.15, 3), [0.17, 0.12, 0.09, 0.05], 5);
@@ -92,10 +99,10 @@ function lemon(S, far, v) {
 function palm(S, far, v) {
   const r = rng(151 + v), H = 4.6 + v, F = []; for (let i = 0; i < 20; i++) F.push({ up: r.range(-0.25, 1.15), L: r.range(1.9, 2.4), a: i / 20 * 6.283 + r() * 0.25 }); // uzak sürümlerin yaprakları yakındakilerin seyreltilmişidir: geçişte taç yerinde durur
   if (far === 2) { // yaprak başına iki yüzlü, belinden kırık uçurtma
-    const X = Math.sin(1) * 0.25; S.brush('#8d7455', { gloss: 0.05 }).tube([[0, -0.2, 0], [X, H - 0.1, 0]], [0.27, 0.21], 3, false);
+    const X = Math.sin(1) * 0.25; S.brush('#7d6a56', { gloss: 0.05 }).tube([[0, -0.2, 0], [X, H - 0.1, 0]], [0.27, 0.21], 3, false);
     for (let i = 0; i < 20; i += 2) { const { up, L, a } = F[i], f = (t, x) => [x, up * Math.sin(t * 1.7) - t * t * 1.45 - Math.abs(x) * 0.3, L * t * (1.13 - 0.12 * t)], o = f(0, 0), q = f(0.55, 0.58), p = f(0.55, -0.58), e = f(1, 0); S.at(X, H - 0.15, 0, a).brush(i % 4 ? '#7d9150' : '#6d8346', { gloss: 0.3, sway: 0.018 }).tri3(o, p, q, null, 1).tri3(p, e, q, null, 1).tri3(o, q, p, null, 0.72).tri3(p, q, e, null, 0.72); } S.at(); return;
   }
-  const n = far ? 3 : 7, P = [], R = []; for (let i = 0; i <= n * 2; i++) { const t = i / n / 2; P.push([Math.sin(t) * 0.25, t * H - 0.2, 0]); R.push((0.27 - t * 0.07) * (i % 2 ? 0.95 : 1.05)); } S.brush('#8d7455', { gloss: 0.05 }).tube(P, R, far ? 5 : 8);
+  if (far) { const P = [], R = []; for (let i = 0; i <= 6; i++) { const t = i / 6; P.push([Math.sin(t) * 0.25, t * H - 0.2, 0]); R.push(0.235 - t * 0.04); } S.brush('#7d6a56', { gloss: 0.05 }).tube(P, R, 5); } // yakındaki gövde dokuludur: palmTrunk
   const X = Math.sin(1) * 0.25, Y = H - 0.25, m = 20; S.at(X, Y, 0).brush('#7c6a45').blob(0.26, 0.34, 0.26, { detail: far ? 0 : 1, wob: 0.1 });
   for (let i = 0; i < m; i += far ? 2 : 1) { // yelpaze: orta damar + iki yana sarkan yaprakçıklar
     const { up, L, a } = F[i], f = t => [L * t * (1 - 0.12 * t), up * Math.sin(t * 1.7) - t * t * 1.45], q = far ? 5 : 11; S.at(X, Y + 0.1, 0, a);
@@ -105,13 +112,13 @@ function palm(S, far, v) {
   S.brush('#b0803e'); for (let i = 0; i < 4; i++) S.at(X + Math.cos(i * 1.6) * 0.28, Y - 0.2, Math.sin(i * 1.6) * 0.28).blob(0.11, 0.22, 0.11, { detail: 0 }); S.at();
 }
 const shrub = (col, bloom, p, h, tile, bloomTile) => (S, far, v) => { const r = rng(171 + v * 3); [[0, 0.55, 0, 0.6], [0.4, 0.42, 0.2, 0.45], [-0.38, 0.45, -0.15, 0.48]].forEach(([x, y, z, q], i) => clump(S, r, x, y * h, z, q, q * h, q, { col, n: far ? 0 : 75, seed: i + v, bloom, bloomP: p, size: 0.85, tile, bloomTile, crown: [0, 0.35 * h, 0, 0.95 * Math.max(1, h * 0.8)] })); };
-/** Begonvil kümesi: yaklaşık 1.2 m çaplı; duvara ya da pergolaya asılır. Çiçek rengi örnek rengidir. */
-export function bougain(S, far) { const r = rng(7); [[0, 0, 0, 0.5], [0.38, -0.12, 0.08, 0.36], [-0.36, 0.1, 0.05, 0.38], [0.05, -0.42, 0.12, 0.3]].forEach(([x, y, z, q], i) => { if (far && i === 3) return; clump(S, r, x, y, z, q, q * 0.8, q * 0.7, { col: '#7a9856', n: far ? 0 : 60, size: 0.92, seed: i, bloom: '#ffffff', bloomP: 0.62, bloomTint: 1, sway: 0.02 }); }); }
+/** Begonvil kümesi: yaklaşık 1.2 m çaplı; duvara ya da pergolaya asılır. Çiçek rengi örnek rengidir. Uzak hâli de dört topludur: alttaki atılırsa küme eğik bir çubuk olur, çit on beş metre öteden kollara ayrılır. */
+export function bougain(S, far) { const r = rng(7); [[0, 0, 0, 0.5], [0.38, -0.12, 0.08, 0.36], [-0.36, 0.1, 0.05, 0.38], [0.05, -0.42, 0.12, 0.3]].forEach(([x, y, z, q], i) => { clump(S, r, x, y, z, q, q * 0.8, q * 0.7, { col: '#7a9856', n: far ? 0 : 60, size: 0.92, seed: i, bloom: '#ffffff', bloomP: 0.62, bloomTint: 1, sway: 0.02 }); }); }
 
 /** kind -> { build(S, far, varyasyon), r gövde yarıçapı, h gövde boyu } */
 export const TREES = {
   olive: { build: olive, r: 0.24, h: 1.5 }, pine: { build: pine, r: 0.26, h: 4 }, cypress: { build: cypress, r: 0.45, h: 6 }, plane: { build: plane, r: 0.46, h: 3 }, fig: { build: fig, r: 0.22, h: 1.4 },
-  lemon: { build: lemon, r: 0.12, h: 1.4 }, palm: { build: palm, r: 0.25, h: 4.4 }, bush: { build: shrub('#84a05e', null, 0, 1), r: 0, h: 0 }, oleander: { build: shrub('#7a955c', '#ff7f94', 0.3, 1.7, TILE.narrow), r: 0, h: 0 }, lavender: { build: shrub('#94a688', '#a294d4', 0.6, 0.75, TILE.fine, TILE.fine), r: 0, h: 0 },
+  lemon: { build: lemon, r: 0.12, h: 1.4 }, palm: { build: palm, r: 0.25, h: 4.4 }, bush: { build: shrub('#8fab68', null, 0, 1), r: 0, h: 0 }, oleander: { build: shrub('#7a955c', '#ff7f94', 0.3, 1.7, TILE.narrow), r: 0, h: 0 }, lavender: { build: shrub('#94a688', '#a294d4', 0.6, 0.75, TILE.fine, TILE.fine), r: 0, h: 0 },
 };
 /** Türkçe adlar da kabul edilir. */
 export const TREE_ALIAS = { zeytin: 'olive', cam: 'pine', çam: 'pine', kizilcam: 'pine', servi: 'cypress', selvi: 'cypress', cinar: 'plane', çınar: 'plane', incir: 'fig', limon: 'lemon', palmiye: 'palm', cali: 'bush', çalı: 'bush', zakkum: 'oleander', lavanta: 'lavender', begonvil: 'bougainvillea' };

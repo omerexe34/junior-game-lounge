@@ -1,7 +1,7 @@
 import { ledge } from '../core/math.js';
 import { BOUNDS } from './layout.js';
 import { bakeGround, knitLayers, layBytes, softenEdges, vertexPaint } from './ground-bake.js';
-import { rtin } from './rtin.js';
+import { CUTS, rtin } from './rtin.js';
 /**
  * Telefon arazisinin bütün ağları ve zemin haritası tek işte. Saf hesaptır, three'ye bağımlı değildir: ayrı bir işçide (crew.js) çalışır,
  * ana iş parçacığı o sırada kasabayı kurar. İşçi açılamazsa aynı işlev ana iş parçacığında çağrılır (lite-terrain.js).
@@ -18,22 +18,29 @@ const FROM = { low: { loose: 1.8, at: [0, 16, 45, 94, 160, 260] }, mid: { loose:
 /**
  * hm: { x0, z0, cell, nx, nz, data } yükseklikler, map: { W, H, idx } 1 m'lik tür haritası (terrain.js kindMap), kinds: tür başına { layer, tint },
  * avg: katman başına ortalama renk, macro: { size, data } gürültü. Dönen: { W, H, base: zemin haritası (RGBA8), green: otun payı, meshes }.
+ * seed: sonuçta ağların yeniden örülebileceği tohum da olsun (regrow): { data, nx, nz, level, paint, cuts }.
  */
-export function buildTerrainSet({ hm, map, kinds, avg, macro, level }) {
-  const bake = bakeGround({ hm, ...map, kinds, avg, macro }), paint = vertexPaint(hm, bake), { at: from, loose } = FROM[level] || FROM.mid, meshes = [];
-  for (let j = 0; j < hm.nz - 1; j += MESH) for (let i = 0; i < hm.nx - 1; i += MESH) { const m = buildMesh(hm, paint, i, j, from, loose); if (m) meshes.push(m); }
-  softenEdges(bake); return { W: bake.W, H: bake.H, base: bake.base, green: bake.green, meshes };
+export function buildTerrainSet({ hm, map, kinds, avg, macro, level, seed = false }) {
+  const bake = bakeGround({ hm, ...map, kinds, avg, macro }), paint = vertexPaint(hm, bake), { nx, nz } = hm, used = seed && new Uint8Array(nx * nz), log = CUTS.log = seed ? [] : null, meshes = grow(hm, paint, level, used); CUTS.log = null;
+  softenEdges(bake); const r = { W: bake.W, H: bake.H, base: bake.base, green: bake.green, meshes }; if (!seed) return r;
+  for (const a of Object.values(paint)) for (let i = 1, s = a.length / used.length; i < used.length; i++) if (!used[i]) for (let k = 0; k < s; k++) a[i * s + k] = a[(i - 1) * s + k]; // hiçbir ağın uğramadığı köşe solundakini yineler: iyi sıkışır
+  const cuts = new Uint8Array(Math.ceil(log.length / 8)); log.forEach((v, i) => { cuts[i >> 3] |= v << (i & 7); }); return { ...r, seed: { data: hm.data, nx, nz, level, paint, cuts } };
+}
+/** Pişmiş arazi (pismis.js): ağların kendisi değil tohumu saklanır; köşeler ve üçgenler buildTerrainSet'inkiyle birebir, yalnız hata ölçülmeden yeniden örülür. Dönen: meshes. */
+export function regrow({ data, nx, nz, level, paint, cuts }) { CUTS.read = cuts; CUTS.n = 0; const meshes = grow({ data, nx, nz }, paint, level); CUTS.read = null; return meshes; }
+function grow(hm, paint, level, used = null) {
+  const { at: from, loose } = FROM[level] || FROM.mid, meshes = []; for (let j = 0; j < hm.nz - 1; j += MESH) for (let i = 0; i < hm.nx - 1; i += MESH) { const m = buildMesh(hm, paint, i, j, from, loose, used); if (m) meshes.push(m); } return meshes;
 }
 /** Kopyalanmadan aktarılacak tamponlar. */
-export const terrainBuffers = r => [r.base, r.green, ...r.meshes.flatMap(m => [m.position, m.normal, m.soft, m.hard, m.lay, m.index])].map(a => a.buffer);
+export const meshBuffers = L => L.flatMap(m => [m.position, m.normal, m.soft, m.hard, m.lay, m.index]).map(a => a.buffer), terrainBuffers = r => [r.base.buffer, r.green.buffer, ...meshBuffers(r.meshes)];
 
 /** 256 m'lik bir ağ: { position, normal, soft, hard, lay, index, blocks (karo ağacı), shade }; hepsi derin denizse null. */
-function buildMesh(hm, paint, ci, cj, from, loose) {
+function buildMesh(hm, paint, ci, cj, from, loose, used) {
   const { nx, nz, data } = hm, { soft, hard, share, lay, own, wide } = paint, P = [], N = [], V = [], I = [], fine = [];
   const clampI = i => (i < 0 ? 0 : i >= nx ? nx - 1 : i), clampJ = j => (j < 0 ? 0 : j >= nz ? nz - 1 : j), slot = (i, j) => clampJ(j) * nx + clampI(i), at = (i, j) => data[slot(i, j)]; // haritanın dışına taşan karo kenardaki yüksekliği sürdürür (orası hep derin deniz)
   const put = (i, j, y, r, f) => {
     P.push(BOUNDS.x0 + i * CELL, y, BOUNDS.z0 + j * CELL); const m = at(i, j), dx = ledge(at(i - r, j), m, at(i + r, j)), dz = ledge(at(i, j - r), m, at(i, j + r)), l = 127 / Math.hypot(dx, 2 * r * CELL, dz);
-    N.push(Math.round(dx * l), Math.round(2 * r * CELL * l), Math.round(dz * l), 0); V.push(slot(i, j)); fine.push(f); return V.length - 1;
+    N.push(Math.round(dx * l), Math.round(2 * r * CELL * l), Math.round(dz * l), 0); V.push(slot(i, j)); if (used) used[slot(i, j)] = 1; fine.push(f); return V.length - 1;
   };
   const S = MESH + 1, grid = new Int32Array(S * S).fill(-1), top = (i, j) => { const k = (j - cj) * S + i - ci; return grid[k] < 0 ? (grid[k] = put(i, j, at(i, j), 1, 1)) : grid[k]; }; // ilk iki kademe aynı köşeleri paylaşır
 

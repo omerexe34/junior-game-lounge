@@ -65,10 +65,10 @@ export class PathIndex {
     this.path.at(s, o); out.s = s; out.u = (x - o.x) * o.tz - (z - o.z) * o.tx; out.d = Math.hypot(x - o.x, z - o.z); return out;
   }
 }
-/** İki yolun plan kesişimleri: [{sa, sb}] */
+/** İki yolun plan kesişimleri: [{sa, sb}]. B'nin noktaları arası en çok step'tir: uzaktaki nokta kadar adım atlanır. */
 export function crossings(A, B, step = 1) {
   const out = [], a = {}, b = {}, c = {}, nb = Math.ceil(B.length / step), bx = []; for (let i = 0; i <= nb; i++) { B.at(i * step, b); bx.push([b.x, b.z]); }
   for (let s = 0; s < A.length - step; s += step) { A.at(s, a); A.at(s + step, c); const ex = c.x - a.x, ez = c.z - a.z;
-    for (let i = 0; i < nb; i++) { const p = bx[i], q = bx[i + 1]; if (Math.abs(p[0] - a.x) > 3 || Math.abs(p[1] - a.z) > 3) continue; const fx = q[0] - p[0], fz = q[1] - p[1], det = ex * fz - ez * fx; if (Math.abs(det) < 1e-9) continue; const t = ((p[0] - a.x) * fz - (p[1] - a.z) * fx) / det, u = ((p[0] - a.x) * ez - (p[1] - a.z) * ex) / det; if (t >= 0 && t < 1 && u >= 0 && u < 1) out.push({ sa: s + t * step, sb: (i + u) * step }); } }
+    for (let i = 0; i < nb; i++) { const p = bx[i], q = bx[i + 1], far = Math.max(Math.abs(p[0] - a.x), Math.abs(p[1] - a.z)) - 3; if (far > 0) { i += Math.floor(far / step * 0.9); continue; } const fx = q[0] - p[0], fz = q[1] - p[1], det = ex * fz - ez * fx; if (Math.abs(det) < 1e-9) continue; const t = ((p[0] - a.x) * fz - (p[1] - a.z) * fx) / det, u = ((p[0] - a.x) * ez - (p[1] - a.z) * ex) / det; if (t >= 0 && t < 1 && u >= 0 && u < 1) out.push({ sa: s + t * step, sb: (i + u) * step }); } }
   return out;
 }

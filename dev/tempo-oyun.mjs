@@ -5,7 +5,7 @@
  *   node tools/play.mjs dev/tempo-oyun.mjs --size 844x390 --touch --dpr 1 --q 'auto&tempo=1' --url derlenmiş.html      (--url eski bir derleme de olabilir: aynı telefonda yan yana)
  *   env: TELEFON='Mali-G57 MC2,Adreno 610 (600)' HZ=60,90 SURE=60 (sürüş, sn) BASLIK=5 (başlıkta bekleme, sn) ACILIS=2 ISI=serin|sicak|isinir GECE=0..1 IZ=1 (netlik değişimleri, uzun görevler)
  */
-import { build } from 'esbuild'; import { dirname } from 'node:path'; import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild'; import { dirname, resolve } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PHONES, look } from './telefon.mjs';
 
 /** Bu oyunun bir karesi bu makinede kaç ms sürer (dev/telefon.mjs PHONES.cpu bunun katıdır). Başka bir makinede: MAKINE=1.6 */
@@ -14,7 +14,7 @@ const HERE = +(process.env.MAKINE || 1.3);
 /** Sayfada, oyundan önce koşar. */
 function inPage({ createPhone, heat35 }, o) {
   const real = performance.now.bind(performance), rAF = requestAnimationFrame.bind(window), sT = setTimeout.bind(window), cT = clearTimeout.bind(window), cA = cancelAnimationFrame.bind(window), Channel = MessageChannel;
-  let live = false, inside = false, t0 = 0, t1 = 0, base = 0, id = 1e9, titled = false, over = false, flip = false, pic = null, mp = 0.5, main = null, fb = null, dirty = false, direct = false, ring = []; const gone = new Set(), V = window.__v = { tasks: [], sizes: 0, notes: [], marks: {} };
+  let live = false, inside = false, t0 = 0, t1 = 0, base = 0, id = 1e9, titled = false, over = false, flip = false, pic = null, mp = 0.5, main = null, fb = null, dirty = null, direct = false, ring = [], hot = false, isi = 0; const gone = new Set(), V = window.__v = { tasks: [], sizes: 0, notes: [], marks: {} };
   const settle = () => { if (!inside) return; inside = false; const ms = Math.max(0, t1 - t0); phone.spend(ms * o.slow); V.tasks.push([phone.now(), ms]); };
   const phone = V.phone = createPhone({ gpu: o.gpu, hz: o.hz, slack: 500 / o.hz, gov: o.gov, seed: o.seed, night: () => o.night, heat: o.heat === 'isinir' ? heat35 : () => (o.heat === 'sicak' ? 1.54 : 1), extra: () => (inside ? (real() - t0) * o.slow : 0),
     // Görevin sözleri (await) görevden sayılır: ardından beş kuşak söz daha beklenir, son biten an alınır
@@ -30,17 +30,20 @@ function inPage({ createPhone, heat35 }, o) {
   const start = () => { base = real(); live = true; line.port2.postMessage(0); };
   const mark = performance.mark.bind(performance); performance.mark = (n, x) => { if (n === 'jf:yukle 1' && !live) start(); return mark(n, x); };
   // Ekran kartı
-  const every = () => { const P = window.__game?.pacer; return P?.every ?? (P ? 1000 / P.state.target : 1000 / 60); }, flush = () => { if (!dirty) return; dirty = false; if (!live) return; pic = phone.send(mp, { direct, every: every() }); phone.touch(); }, GL = WebGL2RenderingContext.prototype;
+  const every = () => { const P = window.__game?.pacer; return P?.every ?? (P ? 1000 / P.state.target : 1000 / 60); }, flush = () => { if (!dirty) return; const [size, own] = dirty; dirty = null; if (!live) return; pic = phone.send(size, { direct, every: every(), own }); phone.touch(); }, GL = WebGL2RenderingContext.prototype;
   const watch = proto => { const get = proto.getContext; proto.getContext = function (type, a) { const c = get.call(this, type, a); if (c && type === 'webgl2' && !main && (this.id === 'game' || this.tagName === undefined && a?.antialias !== undefined && a.depth)) { main = c; direct = this.id === 'game'; } return c; }; }; watch(HTMLCanvasElement.prototype); watch(OffscreenCanvas.prototype);
-  const draw = gl => { if (gl === main && !fb) dirty = true; };
+  const draw = gl => { if (gl === main && !fb) dirty ||= [mp, hot ? isi * phone.spec.B * 0.0035 : 0]; }, clear = GL.clear; GL.clear = function (b) { if (this === main && !fb) flush(); return clear.call(this, b); }; // her kare silerek başlar: aynı görevde art arda çizilenler (açılış ölçüsü) ayrı resimdir
   for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const f = GL[n]; GL[n] = function (...a) { if (this !== main) return f.apply(this, a); draw(this); }; }
   const ext = GL.getExtension; GL.getExtension = function (n) { const x = ext.call(this, n), gl = this; if (x && n === 'WEBGL_multi_draw' && !x.__s) { x.__s = 1; for (const k of ['multiDrawElementsWEBGL', 'multiDrawArraysWEBGL', 'multiDrawElementsInstancedWEBGL', 'multiDrawArraysInstancedWEBGL']) x[k] = () => draw(gl); } return x; };
   const bind = GL.bindFramebuffer; GL.bindFramebuffer = function (t, f) { if (this === main && t !== 0x8CA8) fb = f; return bind.call(this, t, f); };
-  const vp = GL.viewport; GL.viewport = function (x, y, w, h) { if (this === main && !fb && w * h > 4096) { mp = w * h / 1e6; return vp.call(this, 0, 0, 64, 64); } return vp.call(this, x, y, w, h); };
+  const vp = GL.viewport; GL.viewport = function (x, y, w, h) { if (this === main && !fb && w * h > 4096) { mp = w * h / 1e6; hot = w === 256 && h === 256; return vp.call(this, 0, 0, 64, 64); } return vp.call(this, x, y, w, h); };
   const rp = GL.readPixels; GL.readPixels = function (...a) { if (this !== main || fb) return rp.apply(this, a); flush(); if (live) phone.drain(); };
   const fences = new WeakMap(), fs = GL.fenceSync, gs = GL.getSyncParameter; GL.fenceSync = function (...a) { const s = fs.apply(this, a); if (this === main && live) { flush(); fences.set(s, pic); } return s; }; GL.getSyncParameter = function (s, n) { const p = fences.get(s); return p ? (phone.done(p) ? 0x9119 : 0x9118) : gs.call(this, s, n); };
+  // Açılıştaki ısıtma işi (src/core/bench.js createHeater): süresi tur sayısıyla orantılıdır
+  const heat = new WeakSet(), ul = GL.getUniformLocation, u1 = GL.uniform1f; GL.getUniformLocation = function (p, n) { const l = ul.call(this, p, n); if (l && n === 'isi') heat.add(l); return l; }; GL.uniform1f = function (l, v) { if (l && heat.has(l)) isi = v; return u1.call(this, l, v); };
   const par = GL.getParameter; GL.getParameter = function (p) { return p === 0x9246 ? o.name : par.call(this, p); };
-  const back = new WeakMap(), tr = OffscreenCanvas.prototype.transferToImageBitmap; OffscreenCanvas.prototype.transferToImageBitmap = function () { const b = tr.call(this); if (main && this === main.canvas) { flush(); back.set(b, pic); } return b; };
+  // Devir: bu makinede birleştirme yazılımla yapıldığından tarayıcı resmi geri okur ve bekler; telefonda beklemez. Yerine küçük bir resim ve telefonun payı (bu makineye göre 0,1 ms) konur
+  const back = new WeakMap(), tr = OffscreenCanvas.prototype.transferToImageBitmap; let tiny = null; OffscreenCanvas.prototype.transferToImageBitmap = function () { if (!main || this !== main.canvas) return tr.call(this); if (!tiny) { tiny = new OffscreenCanvas(1, 1); tiny.getContext('2d'); } const b = tr.call(tiny), t = real(); flush(); back.set(b, pic); while (real() - t < 0.1); return b; };
   const from = ImageBitmapRenderingContext.prototype.transferFromImageBitmap; ImageBitmapRenderingContext.prototype.transferFromImageBitmap = function (b) { if (back.get(b) && live) { phone.show(back.get(b)); phone.touch(); } return from.call(this, b); };
   const gi = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function (...a) { const d = gi.apply(this, a); if (this.canvas.width === 8 && this.canvas.height === 8) d.data.fill(200); return d; }; // çizimler yutulduğu için resim boştur
   // Oyunun tuvali gerçekte 64 pikseldir: yazılım ekran kartı makineyi yormasın. Oyun kendi istediği boyu görür
@@ -58,19 +61,26 @@ function inPage({ createPhone, heat35 }, o) {
 }
 
 export default async h => {
-  const E = process.env, { page } = h, num = (n, d) => +(E[n] ?? d), list = (n, d) => (E[n] || d).split(',').map(s => s.trim()), pc = v => `%${(100 * v).toFixed(1)}`;
+  const E = process.env, A = process.argv, arg = n => A[A.indexOf('--' + n) + 1], num = (n, d) => +(E[n] ?? d), list = (n, d) => (E[n] || d).split(',').map(s => s.trim()), pc = v => `%${(100 * v).toFixed(1)}`, n1 = (v, k = 1) => (v ?? 0).toFixed(k);
   const { outputFiles: [{ text }] } = await build({ stdin: { contents: `import * as T from './telefon.mjs'; (${inPage})(T, window.__telefon);`, resolveDir: dirname(fileURLToPath(import.meta.url)) }, bundle: true, write: false, format: 'iife', logLevel: 'error' });
-  let first = true; for (const gpu of list('TELEFON', 'Mali-G57 MC2')) for (const hz of list('HZ', '60').map(Number)) {
-    const spec = PHONES[gpu], o = { gpu, hz, name: `ANGLE (Virtual, ${gpu})`, slow: spec.cpu / HERE, gov: num('YONETICI', 0.85), seed: num('TOHUM', 5), heat: E.ISI || 'serin', night: num('GECE', 0), dpr: 2.75, title: num('BASLIK', 5), ride: num('SURE', 60) };
-    if (!first) await page.evaluate(() => localStorage.clear()); await page.addInitScript(`window.__telefon = ${JSON.stringify(o)};`); if (first) await page.addInitScript(text); first = false; h.log(`== ${gpu}, ${hz} Hz, işlemci x${o.slow.toFixed(1)}, ${o.heat}${o.night ? ', gece' : ''}`);
+  h.log('telefon, ekran, açılış: yol, ilk karar | başlık geç | ilk 2 sn geç | sürüş: resim/sn, geç, çok geç, dalgalı saniye, en uzun ara, netlik (son), çeyrek saniyede netlik değişimi, hız değişimi | işlemci (oyun + çizim + sayfa) | bu makinede 8 ms\'den uzun görev');
+  for (const gpu of list('TELEFON', 'Mali-G57 MC2')) for (const hz of list('HZ', '60').map(Number)) {
+    const spec = PHONES[gpu], page = await h.page.context().newPage(), o = { gpu, hz, name: `ANGLE (Virtual, ${gpu})`, slow: spec.cpu / HERE, gov: num('YONETICI', 0.85), seed: num('TOHUM', 5), heat: E.ISI || 'serin', night: num('GECE', 0), dpr: 2.75, title: num('BASLIK', 5), ride: num('SURE', 60) };
+    page.on('pageerror', e => h.log('[HATA]', e.message)); if (E.KONUS) page.on('console', m => h.log('   >', m.text().slice(0, 200))); await page.addInitScript(`window.__telefon = ${JSON.stringify(o)};`); await page.addInitScript(text);
     for (let run = 1; run <= num('ACILIS', 2); run++) {
-      await h.load(); for (let i = 0; i < 1200 && !(await page.evaluate('window.__bitti')); i++) await new Promise(r => setTimeout(r, 300)); // sayfanın kendi zamanlayıcıları sanaldır: dışarıdan yoklanır
-      const r = await page.evaluate(() => ({ pres: __v.phone.pres, tasks: __v.tasks, marks: __v.marks, notes: __v.notes, log: __v.log, sizes: __v.sizes })), M = r.marks, N = Object.fromEntries(r.notes), n1 = (v, k = 1) => (v ?? 0).toFixed(k);
-      const part = (from, to) => { const a = look(r, { from, to }), t = r.pres.map(p => p.t).filter(t => t > from * 1000 && t < to * 1000), gap = Math.max(...t.slice(1).map((v, i) => v - t[i])); return `${(a.n / (to - from)).toFixed(1)} resim/sn, geç ${pc(a.late)}, çok geç ${pc(a.over)}, dalgalı sn ${a.uneven}/${Math.round(to - from)}, en uzun ${gap.toFixed(0)} ms, ${a.mp.toFixed(2)} mp, netlik sıçraması ${pc(a.jump)}, hız değişimi ${a.rates.length}`; };
-      const s = N.başlık, e = N.son, long = r.tasks.filter(t => t[0] / 1000 > M.oyna && t[1] > 8), all = r.tasks.filter(t => t[0] / 1000 > M.sürüş).map(t => t[1]).sort((a, b) => a - b);
-      h.log(`${run}. açılış: ${s.late ? 'devir' : 'doğrudan'}, ${n1(s.target, 0)}/sn ${n1(s.mp, 2)} mp` + (s.F ? `, F ${n1(s.F)} B ${n1(s.B)}, işlemci ${n1(s.cpu)}` : '')); h.log('   başlık  ' + part(M.başlık + 0.05, M.oyna)); h.log('   oyna    ' + part(M.oyna, M.sürüş)); h.log('   sürüş   ' + part(M.sürüş, M.son) + `, tuval yeniden ayrıldı ${r.sizes}`);
-      h.log(`   sonunda ${n1(e.target, 0)}/sn ${n1(e.mp, 2)} mp, kart ${n1(e.gpu)} ms` + (e.cpu ? `, işlemci ${n1(e.cpu)} ms (${Object.values(e.parts).map(v => n1(v)).join(' + ')})` : '') + `, ayrıntı ${e.detail}; 8 ms'den uzun görev (bu makinede) ${long.length}: ${long.slice(0, 8).map(t => `${(t[0] / 1000 - M.oyna).toFixed(1)} sn ${t[1].toFixed(0)}`).join(', ')}`);
-      if (E.IZ) h.log('   ' + r.log.join(' | ').slice(0, 2500));
+      await page.goto(pathToFileURL(resolve(arg('url'))).href + '?q=' + arg('q')); if (run === 1) { await page.evaluate(() => localStorage.clear()); await page.reload(); }
+      for (let i = 0; i < 1200 && !(await page.evaluate('window.__bitti')); i++) await new Promise(r => setTimeout(r, 300)); // sayfanın kendi zamanlayıcıları sanaldır: dışarıdan yoklanır
+      const r = await page.evaluate(() => ({ pres: __v.phone.pres, tasks: __v.tasks, marks: __v.marks, notes: __v.notes, log: __v.log, sizes: __v.sizes, iz: __v.phone.iz })), M = r.marks, N = Object.fromEntries(r.notes), s = N.başlık, e = N.son, part = (from, to) => look(r, { from, to }), a = part(M.sürüş, M.son), t = r.pres.map(p => p.t).filter(v => v > M.sürüş * 1000);
+      const long = r.tasks.filter(q => q[0] / 1000 > M.oyna && q[1] > 8), gap = Math.max(...t.slice(1).map((v, i) => v - t[i]));
+      h.log(`${gpu.padEnd(17)}${String(hz).padStart(4)} ${run}: ${s.late ? 'devir   ' : 'doğrudan'} ${n1(s.target, 0)}/sn ${n1(s.mp, 2)}${s.F ? ` (F ${n1(s.F)} B ${n1(s.B)} işlemci ${n1(s.cpu)})` : ''} | ${pc(part(M.başlık + 0.05, M.oyna).late)} | ${pc(part(M.oyna, M.sürüş).late)} | ${(a.n / (M.son - M.sürüş)).toFixed(1)}/sn ${pc(a.late)} ${pc(a.over)} ${a.uneven}/${Math.round(M.son - M.sürüş)} sn ${gap.toFixed(0)} ms ${a.mp.toFixed(2)} (${n1(e.mp, 2)}) ${pc(a.jump)} ${a.rates.length} | ${n1(e.cpu)}${e.parts ? ` (${Object.values(e.parts).map(v => n1(v)).join(' + ')})` : ''} | ${long.length}${r.sizes ? ` | TUVAL ${r.sizes} KEZ AYRILDI` : ''}`);
+      if (E.IZ) h.log('   ' + r.log.join(' | ').slice(0, 2500), '\n   uzun: ' + long.slice(0, 12).map(q => `${(q[0] / 1000 - M.oyna).toFixed(1)} sn ${q[1].toFixed(0)}`).join(', '));
+      if (E.GEC) { // geç resimler: çizim, ekran kartı, gösterme, birleştirme anları (resmin gösterildiği tazelemeye göre ms) ve o sıradaki görevler
+        const Z = new Map(r.iz.map(q => [q.id, q])), rows = []; for (let i = 1; i < r.pres.length; i++) { const a = r.pres[i - 1], b = r.pres[i], q = Z.get(b.id), w = Z.get(a.id); if (b.t / 1000 < (E.BAS ? M.başlık : M.oyna) || b.t / 1000 > M.son || b.t - a.t < 1.2 * b.every || !q || !w) continue; const T = q.show, v = x => (x - T).toFixed(0);
+          rows.push(`${(b.t / 1000 - (E.BAS ? M.başlık : M.oyna)).toFixed(2)} ara ${(b.t - a.t).toFixed(0)} | bu: çizildi ${v(q.at)} kart ${q.ms?.toFixed(0)}/${q.f?.toFixed(2)} bitti ${v(q.end)} birleşti ${v(q.comp)} göründü ${v(b.t)} | önceki: çizildi ${v(w.at)} bitti ${v(w.end)} gösterildi ${v(w.show)} birleşti ${v(w.comp)} göründü ${v(a.t)} | görevler ${r.tasks.filter(k => k[0] > T - 45 && k[0] < T + 20).map(k => `${v(k[0])}:${(k[1] * o.slow).toFixed(0)}`).join(' ')}`); }
+        h.log('   ' + rows.slice(0, +E.GEC).join('\n   ')); }
+      if (E.SAAT) h.log('   saat: ' + r.iz.filter(q => q.at < M.başlık * 1000 + 800).map(q => `${(q.at / 1000 - M.başlık).toFixed(2)}:${q.f?.toFixed(2)}*${q.mp.toFixed(1)}=${q.ms?.toFixed(0)}`).filter((x, i) => i % +E.SAAT === 0).join(' '));
+      if (E.BAS) { const f = r.pres.filter(p => p.t > M.başlık * 1000 - 100 && p.t < M.başlık * 1000 + 2500); h.log('   başlıkta geç: ' + f.map((p, i) => [((p.t / 1000) - M.başlık).toFixed(2), i ? p.t - f[i - 1].t : 0]).filter(q => q[1] > 1.2 * f[0].every).map(q => q[0] + ':' + q[1].toFixed(0)).join(' ')); }
     }
+    await page.close();
   }
 };

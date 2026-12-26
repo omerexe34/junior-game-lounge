@@ -56,6 +56,11 @@ abstract class GamePage extends DefaultTask {
     @PathSensitive(PathSensitivity.NONE)
     abstract RegularFileProperty getPage()
 
+    /** Hazır dünya (dunya-low.bin, dunya-mid.bin; "npm run pisir"): bu sayfaya aitse uygulamaya girer, oyun iki kat çabuk açılır. */
+    @InputFiles
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract ConfigurableFileCollection getPacks()
+
     /** Oyunun kaynakları (src ve assets): sayfa bunlardan üretilmemişse uygulamaya eski oyun girerdi. */
     @InputFiles
     @PathSensitive(PathSensitivity.RELATIVE)
@@ -74,11 +79,18 @@ abstract class GamePage extends DefaultTask {
     @TaskAction
     void copyPage() {
         String head = page.get().asFile.withReader('UTF-8') { r -> (1..30).collect { r.readLine() ?: '' }.join('\n') }
-        if (!head.contains('name="kaynak" content="' + stamp() + '"')) {
+        String own = stamp()
+        if (!head.contains('name="kaynak" content="' + own + '"')) {
             throw new GradleException('index.html eski: şimdiki src ve assets klasörlerinden üretilmemiş. Depo kökünde "npm run build" çalıştır, sonra yeniden dene.')
+        }
+        // Paketin başlığı da aynı özeti taşır; eski paketi oyun kullanmaz, uygulamayı boşuna büyütürdü
+        def ready = packs.files.findAll { it.isFile() && new String(it.withInputStream { s -> s.readNBytes(400) }, 'ISO-8859-1').contains('"kaynak":"' + own + '"') }
+        if (ready.size() < 2) {
+            logger.warn('Hazır dünya paketi yok ya da eski: oyun dünyayı telefonda kurar, açılış iki kat uzun sürer. Depo kökünde "npm run pisir" çalıştır.')
         }
         files.sync {
             from(page)
+            from(ready)
             into(output.dir('www'))
         }
     }
@@ -100,6 +112,7 @@ androidComponents {
     onVariants(selector().all()) { variant ->
         def task = tasks.register("${variant.name}GamePage", GamePage) {
             page = layout.projectDirectory.file('../../index.html') // yoksa ya da eskiyse önce depo kökünde: npm run build
+            packs.from('../../dunya-low.bin', '../../dunya-mid.bin') // yoksa ya da eskiyse: npm run pisir
             root = layout.projectDirectory.dir('../..')
             sources.from(fileTree('../../src'), fileTree('../../assets'))
         }

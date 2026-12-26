@@ -62,6 +62,13 @@ export default async function (h) {
   ok(await scr() === 'pause' && idle(await T()), 'çubuk basılıyken Mola'); await page.evaluate(() => __game.ui.back()); await run(60); ok(idle(await T()), 'moladan dönünce eski parmak iş görmez'); await move(1, X, Y); ok(idle(await T()), 'eski parmak kıpırdasa da'); await up(1);
   await down(1, X, Y); await move(1, X - 62, Y); ok((await T()).steer === -1, 'yeni dokunuş hemen çalışır'); await up(1); await spawn(); await stand();
   const mb = await page.locator('.mini').boundingBox(); await down(4, mb.x + 50, mb.y + 50); await up(4); await run(60); ok(await scr() === 'map', 'haritaya dokununca büyük harita'); await page.evaluate(() => __game.ui.close()); await run(60);
+  ok(await seen('.prompt') && !(await seen('.short')), 'yarış tabelasının önünde kestirmelerin yerini tabelanın düğmesi alır');
+  // Tabelalardan uzak, düz bir yer: başlangıcın çevresinde aranır
+  for (let k = 0, uygun = false; k < 24 && !uygun; k++) {
+    await page.evaluate(k => { const g = __game, s = g.world.spawn, a = k * 0.785, r = 10 + 4 * Math.floor(k / 8); g.ph.place(s.x + Math.sin(a) * r, s.y + 0.3, s.z + Math.cos(a) * r, s.yaw); g.cam.snap(g.P); }, k);
+    await run(500); uygun = await page.evaluate(() => !__game.hud.prompt && Math.abs(__game.P.pos.y - __game.world.spawn.y) < 0.6);
+  }
+  await stand();
   const gb = await page.locator('.short', { hasText: 'Garaj' }).boundingBox(); await down(4, gb.x + 30, gb.y + 24); await up(4); await run(60); ok(await scr() === 'garage', 'dururken Garaj düğmesi', String(await scr())); await page.evaluate(() => __game.ui.close()); await run(60);
   await spawn(); await run(60); await down(1, X, Y); await move(1, X + 40, Y); await down(2, ...J); await run(60); await cancel(); await run(400); ok(idle(await T()), 'pointercancel her şeyi bırakır');
   await down(1, X, Y); await move(1, X + 40, Y + 60); await page.evaluate(() => dispatchEvent(new Event('blur'))); ok(idle(await T()), 'uygulama değişince bırakır'); await up(1);

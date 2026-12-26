@@ -63,10 +63,12 @@ export function gatherKit(job) {
       const t = swarm.type([{ from: 0, buf: null }, { from: from * lodK, buf }], (tier ? PROPS.begonvil.d : VINES[1][0] * OVER) * lodK, { leaf: key === 'leaf', name: 'begonvilUzak', cast: !tier });
       for (const g of G) {
         const n = g.length, s = g.reduce((v, p) => v + p.s.x, 0) / n; c.set(0, 0, 0); for (const p of g) c.addScaledVector(p.at, 1 / n);
-        if (!tier || n < 4) { const k = s * Math.sqrt(n) * 0.94; swarm.add(t, M.compose(c, g[0].q, z.set(k, k, k * 0.5)), g[0].color); continue; }
-        // öbeğin yatayda uzandığı yön ve üç eksende yarı boyu: duvarı da pergolayı da aynı ölçüyle kaplar
-        let xx = 0, xz = 0, zz = 0, yy = 0; for (const p of g) { const x = p.at.x - c.x, y = p.at.y - c.y, w = p.at.z - c.z; xx += x * x; xz += x * w; zz += w * w; yy += y * y; } const a = Math.atan2(2 * xz, xx - zz) / 2, r = Math.hypot((xx - zz) / 2, xz), half = v => Math.sqrt(Math.max(0, 3 * v / n));
-        swarm.add(t, M.compose(c, turn.setFromAxisAngle(UP, -a), z.set((half((xx + zz) / 2 + r) + 0.62 * s) / 0.85, (half(yy) + 0.62 * s) / 0.62, (half((xx + zz) / 2 - r) + 0.6 * s) / 0.55)), g[0].color);
+        if (n < 2) { const k = s * 0.94; swarm.add(t, M.compose(c, g[0].q, z.set(k, k, k * 0.5)), g[0].color); continue; }
+        // öbeğin yatayda uzandığı yön ve o eksenlerde kapladığı kutu: duvarı da çiti de pergolayı da aynı ölçüyle kaplar. Tek kümenin eğik duruşu kullanılırsa çit uzakta W biçiminde kollara ayrılır, yaklaşınca birden dolar
+        let xx = 0, xz = 0, zz = 0; for (const p of g) { const x = p.at.x - c.x, w = p.at.z - c.z; xx += x * x; xz += x * w; zz += w * w; } const a = Math.atan2(2 * xz, xx - zz) / 2, ca = Math.cos(a), sa = Math.sin(a), lo = [9, 9, 9], hi = [-9, -9, -9];
+        for (const p of g) { const x = p.at.x - c.x, w = p.at.z - c.z; [x * ca + w * sa, p.at.y - c.y, w * ca - x * sa].forEach((v, k) => { lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); }); }
+        const [u, v, w] = [0, 1, 2].map(k => (lo[k] + hi[k]) / 2), [hu, hv, hw] = [0, 1, 2].map(k => (hi[k] - lo[k]) / 2 + 0.6 * s); c.x += u * ca - w * sa; c.y += v; c.z += u * sa + w * ca;
+        swarm.add(t, M.compose(c, turn.setFromAxisAngle(UP, -a), z.set(hu / 0.85, hv / 0.62, hw / 0.55)), g[0].color);
       }
     });
   }

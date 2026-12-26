@@ -3,6 +3,7 @@ import { BOUNDS, baseHeight } from './layout.js';
 import { clamp, fbm2, lerp, noise2, rng, smooth } from '../core/math.js';
 import { leanProp } from './lite-prop.js';
 import { SHARED, phonePath, worldMaterial } from './materials.js';
+import { baking, keep as store } from './pismis.js';
 import { mountainField, nearTrail } from './mountain-field.js';
 import { PIT } from './mountain-park-plan.js';
 import { MILL, FARM, terraced } from './mountain-olive-plan.js';
@@ -96,9 +97,9 @@ export function lodMaterial(map, R, band, role, lite, sway) {
   }; return m;
 }
 
-/** keep: [{x,z,r}] yapıların çevresi (ağaçsız). */
-export function createNature({ scene, batch, ground, quality = {}, plans = [], keep = [] }) {
-  const dens = clamp(quality.foliage ?? 1, 0, 1), level = quality.level || 'high', R = { low: 40, mid: 56, high: 74 }[level] ?? 60, Rg = { low: 26, mid: 36, high: 48 }[level] ?? 36, field = mountainField(), trails = field.trails;
+/** Bütün bitkileri ve kayaları diker: gövdeler ground'a, kayalar batch'e girer. keep: [{x,z,r}] yapıların çevresi (ağaçsız). Dönen: { counts: sayılar, stands: tür → Stand }. */
+function plant({ batch, ground, quality, plans, keep }) {
+  const dens = clamp(quality.foliage ?? 1, 0, 1), field = mountainField(), trails = field.trails;
   const avoid = plans.flatMap(p => p.avoid || []), blocked = (x, z) => { for (const f of avoid) if (f(x, z)) return true; for (const k of keep) if ((x - k.x) ** 2 + (z - k.z) ** 2 < k.r * k.r) return true; return false; };
   const stands = {}, counts = { tree: 0, shrub: 0, grass: 0, rock: 0 }, o = {}, nr = {};
   const put = (kind, x, z, s, y, cr, cg, cb, yaw, lean = 0) => (stands[kind] ||= new Stand()).add(x, y, z, s, yaw, lean, cr, cg, cb);
@@ -155,7 +156,13 @@ export function createNature({ scene, batch, ground, quality = {}, plans = [], k
     ground.addCylinder({ x, z, r: s * 0.9, y0: y - 1, y1: y + s * (hy * 0.78 + 0.12), mat: 'rock', noTop: true, tag: 'kaya' }); counts.rock++; const key = Math.floor(x / 5) * 4096 + Math.floor(z / 5); (taken.get(key) || taken.set(key, []).get(key)).push([x, z, s + 0.4]);
   }
 
-  if (typeof document === 'undefined') return { counts, stands, update() {}, setDetail() {} };
+  return { counts, stands };
+}
+
+/** hot: pişmiş dünya (pismis.js); verilirse bitkiler oradan gelir, hiçbir şey dikilmez. keep: plant. */
+export function createNature({ scene, batch, ground, quality = {}, plans = [], keep = [], hot = null }) {
+  const { counts, stands } = hot?.bitki || plant({ batch, ground, quality, plans, keep }); if (baking) store('bitki', { counts, stands: Object.fromEntries(Object.entries(stands).map(([k, { n, a }]) => [k, { n, a: a.subarray(0, n * STRIDE) }])) }); if (typeof document === 'undefined') return { counts, stands, update() {}, setDetail() {} };
+  const level = quality.level || 'high', R = { low: 40, mid: 56, high: 74 }[level] ?? 60, Rg = { low: 26, mid: 36, high: 48 }[level] ?? 36;
   // ---- Çizim
   const plants = makePlants(), leaf = paintLeafAtlas(), farMap = paintFarAtlas(leaf.canvas, plants), lite = level === 'low';
   const near = lodMaterial(leaf.tex, R, 9, 'yakin', lite, 0.05), bush = lodMaterial(leaf.tex, R, 9, 'cali', lite, 0.05), low = lodMaterial(leaf.tex, Rg, 10, 'yer', lite, 0.07), far = lodMaterial(farMap, R, 9, 'uzak', lite, 0);

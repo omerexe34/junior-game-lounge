@@ -5,10 +5,11 @@ import { pixelOf } from './lod-sort.js';
 import { Swarm } from './swarm.js';
 import { gatherKit, jobBuffers, kitJob } from './kit-gather.js';
 import { ask, hired } from './crew.js';
+import { baking, keep } from './pismis.js';
 import { createSigns } from './kit-signs.js';
 import { buildHouse } from './kit-house.js';
 import { PROPS, SEMSIYE, TEZGAH, flama } from './kit-props.js';
-import { TREES, TREE_ALIAS, planeTrunk } from './kit-plants.js';
+import { TREES, TREE_ALIAS, palmTrunk, planeTrunk } from './kit-plants.js';
 import { phonePath } from './materials.js';
 import { CARS, DOLMUS, HANG, hangAt, sampleTop } from './kit-vehicles.js';
 import { PARK, PARK_COLORS, saddlePose } from './park-bikes.js';
@@ -56,11 +57,13 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
       detail(type, m, color) { return addProp(type, m.premultiply(W), color); },
       sign(o) { o.matrix.premultiply(W); signs.add(o); },
       awning(m, w, depth, color, drop) { const w2 = m.premultiply(W), S = new Sculpt(), q = w2.elements; L.awning(S, local(w2, Math.atan2(q[8], q[10]), q[13]), { w, depth, color, drop }); emit(S, w2); },
-      rotor(m, build) { const S = new Sculpt(); build(S); const mesh = new THREE.Mesh(toFxGeometry(S.bufs.fx), fx); mesh.matrixAutoUpdate = false; mesh.castShadow = true; rotors.push({ mesh, base: m.premultiply(W), a: rotors.length }); scene.add(mesh); },
+      rotor(m, build) { const S = new Sculpt(); build(S); addRotor(toFxGeometry(S.bufs.fx), m.premultiply(W)); },
       hand(type, m) { m.premultiply(W); hands.push({ type, base: m.clone(), id: addProp(type, m) }); },
       emit, local,
     }; return K;
   }
+  function addRotor(geometry, base) { const mesh = new THREE.Mesh(geometry, fx); mesh.matrixAutoUpdate = false; mesh.castShadow = true; rotors.push({ mesh, base, a: rotors.length }); scene.add(mesh); }
+  const shapeOf = ({ index, attributes }) => { const g = new THREE.BufferGeometry(); for (const [k, a, n, unit] of attributes) g.setAttribute(k, new THREE.BufferAttribute(a, n, unit)); if (index) g.setIndex(new THREE.BufferAttribute(index, 1)); return g; };
   const VINE = { low: 1.3, mid: 1.15 }[quality.level] || 1; // begonvil kümesinin boyu: telefonda az ve iri küme, aynı duvarı üçte iki üçgenle örter
   const frame = (o, s = 1) => compose(new THREE.Matrix4(), o.x, o.y || 0, o.z, o.yaw || 0, 0, 0, s);
   const loc = o => local(frame(o), o.yaw || 0, o.y || 0);
@@ -124,7 +127,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     tree(a, b) {
       const o = typeof a === 'string' ? { kind: a, ...b } : a, k = TREE_ALIAS[o.kind] || o.kind || 'olive'; if (k === 'bougainvillea') return kit.bougainvillea(o); const t = TREES[k]; if (!t) throw new Error('Bilinmeyen ağaç: ' + k);
       const r = rng(seedOf(o) * 17 + 3), s = (o.s || o.scale || 1) * r.range(0.9, 1.12), v = r.int(0, 1), W = compose(new THREE.Matrix4(), o.x, o.y || 0, o.z, o.yaw ?? r() * 6.283, 0, 0, s, s * r.range(0.94, 1.08), s); addProp(`tree_${k}${v}`, W);
-      if (k === 'plane') { const S = new Sculpt(); planeTrunk(S.use(phonePath() ? 'cinar@cokyakin' : 'cinar'), v, s); emit(S, W); } if (t.r) ground.addCylinder({ x: o.x, z: o.z, r: t.r * s, y0: (o.y || 0) - 0.5, y1: (o.y || 0) + t.h * s, mat: 'wood', noTop: true }); return o;
+      const trunk = { plane: [planeTrunk, 'cinar'], palm: [palmTrunk, 'bark'] }[k]; if (trunk) { const S = new Sculpt(); trunk[0](S.use(trunk[1] + (phonePath() ? '@cokyakin' : '')), v, s); emit(S, W); } if (t.r) ground.addCylinder({ x: o.x, z: o.z, r: t.r * s, y0: (o.y || 0) - 0.5, y1: (o.y || 0) + t.h * s, mat: 'wood', noTop: true }); return o;
     },
     /** Duvara tırmanan begonvil; ön yüzü +z, w x h alanı doldurur. */
     bougainvillea(o) { const { w = 2.4, h = 2.8, color = pick(o, ['#d2307f', '#c72a78', '#d2307f', '#e0662c', '#efe6ee']) } = o, r = rng(seedOf(o) * 11 + 1), W = frame(o); const n = Math.ceil(h / 0.62 / VINE); for (let j = 0; j < n; j++) { const t = (j + 0.5) / n, ww = w * (0.22 + 0.78 * Math.min(1, t * 1.5)), m = Math.max(1, Math.round(ww / 0.8 / VINE)); for (let i = 0; i < m; i++) { if (m > 1 && t < 0.9 && r.chance(0.12)) continue; const s = r.range(0.75, 1.1) * VINE; addProp('begonvil', compose(new THREE.Matrix4(), (i - (m - 1) / 2) * 0.8 * VINE + r.range(-0.14, 0.14), 0.25 + t * (h - 0.3) + r.range(-0.12, 0.12), 0.12, r.range(-0.5, 0.5), 0, r() * 6, s, s, s * 0.6 / VINE).premultiply(W), color); } } const S = new Sculpt(); S.brush('#6b5340'); for (const e of [-0.12, 0.1]) S.tube([[e, -0.2, 0.12], [e * 2 + 0.05, h * 0.3, 0.07], [e * 5, h * 0.7, 0.07]], [0.05, 0.035, 0.015], 5, false); emit(S, W); return o; },
@@ -187,20 +190,23 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
   /**
    * Yerleştirme bitti: eşyalar iki sürüye dökülür (kit-gather.js). İşçiler açıksa hesap orada yapılır; ağlar ve malzemeler hemen kurulur ki
    * gölgelendiriciler derlenmeye başlasın, veriler gelince dolar. Dönen söz o zaman çözülür. İşçi yoksa her şey çağrı bitmeden yerindedir.
+   * hot: pişmiş dünya (pismis.js). Sürüler hazırdır, kit boştur; tabela, pervane, akrep ve lambalar oradaki listeden kurulur.
    */
-  function flush() {
-    if (flushed) return Promise.resolve(); flushed = true; turnHands(); const clock = clockMin, job = () => kitJob({ props, trims: [...trim.values()], low, lodK, px: pixelOf(quality) });
+  function flush(hot = null) {
+    if (flushed) return Promise.resolve(); flushed = true; const { esya: herd, kit: K, ibre: H } = hot || {};
+    if (K) { for (const s of K.signs) signs.add({ ...s, matrix: new THREE.Matrix4().fromArray(s.matrix) }); for (const r of K.rotors) addRotor(shapeOf(r), new THREE.Matrix4().fromArray(r.base)); hands.push(...H.hands.map(h => ({ ...h, base: new THREE.Matrix4().fromArray(h.base) }))); lamps.push(...K.lamps); stat = K.stat; clockMin = H.clock; }
+    else if (baking) keep('kit', { signs: signs.items.map(s => ({ ...s, matrix: s.matrix.toArray() })), rotors: rotors.map(r => ({ base: r.base.toArray(), index: r.mesh.geometry.index?.array, attributes: Object.entries(r.mesh.geometry.attributes).map(([k, a]) => [k, a.array, a.itemSize, a.normalized]) })), lamps, stat: { ...stat, props: props.length } }); if (!K) turnHands(); const clock = clockMin, job = () => kitJob({ props, trims: [...trim.values()], low, lodK, px: pixelOf(quality) });
     const mount = (w, name, map) => { w.open({ name, material: createFxMaterial(U, map, w.uniforms), depth: quality.shadows ? createFxDepth(U, map, w.uniforms) : null }); for (const m of [w.mesh, w.shade, w.shadeFar]) if (m) scene.add(m); };
     const fill = r => {
       for (const [w, d, name, map] of [[solid, r.solid, 'eşyalar', null], [leaves, r.leaves, 'yapraklar', leafMap]]) if (d.n) { if (!w.mesh) mount(w, name, map); w.take(d).fillFarShade(240 * lodK); } // uzak gölge haritasında doku noktası 28 cm: iri eşyanın en sade hâli yeter
-      for (const h of hands) h.at = r.ids[h.id]; stat.props = props.length; props.length = 0; trim.clear(); if (clockMin !== clock) turnHands(); // liste artık sürüdedir
+      if (!K) { for (const h of hands) h.at = r.ids[h.id]; keep('ibre', { clock, hands: hands.map(h => ({ type: h.type, at: h.at, base: h.base.toArray() })) }); stat.props = props.length; } props.length = 0; trim.clear(); if (clockMin !== clock) turnHands(); // liste artık sürüdedir
     };
     // Kuşbakışı harita karosu: o çizim için liste düzlemsel kameraya göre kurulur, sonraki kare kendi listesine döner
     const before = scene.onBeforeRender; scene.onBeforeRender = function (r, sc, cam, target) { before.call(this, r, sc, cam, target); if (cam.isOrthographicCamera) for (const w of [solid, leaves]) if (w.near) w.fillTop(cam, 90 * lodK); };
     signs.flush(scene);
     for (const r of rotors) { r.mesh.matrix.copy(r.base); r.mesh.matrixWorldNeedsUpdate = true; }
-    if (!hired()) { fill(gatherKit(job())); return Promise.resolve(); }
-    mount(solid, 'eşyalar', null); mount(leaves, 'yapraklar', leafMap); const j = job(); return ask('boyaci', 'esya', j, jobBuffers(j)).then(r => fill(r || gatherKit(job())));
+    if (!herd && !hired()) { fill(keep('esya', gatherKit(job()))); return Promise.resolve(); }
+    mount(solid, 'eşyalar', null); mount(leaves, 'yapraklar', leafMap); if (herd) { fill(herd); return Promise.resolve(); } const j = job(); return ask('boyaci', 'esya', j, () => gatherKit(job()), { move: jobBuffers(j) }).then(fill);
   }
   const last = new THREE.Vector3(1e9, 0, 0);
   function update(dt, view) {

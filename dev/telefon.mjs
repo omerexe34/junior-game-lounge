@@ -36,7 +36,7 @@ export const dusk = s => Math.min(1, Math.max(0, (s - 654) / 216));
 
 /**
  * hz: ekran (sayı ya da saniyeye göre işlev: 60 ile 90 arasında gidip gelen ekran). raf: geri çağrı hızı (Android Chrome 120 Hz ekranda 60 çağırır). cut: sayfanın arka planda kaldığı aralıklar [[sn, süre sn]]. gov: saat yöneticisinin tuttuğu doluluk (0: yok) - kart boş kalınca yavaşlar,
- * ölçülen süre bu yüzden yükten çok bu orana benzer. slack: boş bir sayfanın karesi tazelemeye kaç ms kala hazır olur (telefondan telefona değişir, sayfadan görülemez); resim en çok bu kadar gecikebilir.
+ * ölçülen süre bu yüzden yükten çok bu orana benzer; hiç boş kalmazsa saatini her pencerede üçte bir yükseltir (gerçek yöneticilerin çoğu bundan hızlıdır). slack: boş bir sayfanın karesi tazelemeye kaç ms kala hazır olur (telefondan telefona değişir, sayfadan görülemez); resim en çok bu kadar gecikebilir.
  * exec, extra: gerçek oyun bu saatle koşarken (dev/tempo-oyun.mjs) bir görevi çalıştıran ve görevin içinde o ana dek geçen süreyi söyleyen; modelde görevin süresini work() verir.
  */
 export function createPhone({
@@ -61,7 +61,7 @@ export function createPhone({
     for (;;) {
       let i = -1; for (let j = 0; j < subs.length; j++) if (subs[j].t <= until && (i < 0 || subs[j].t < subs[i].t || subs[j].t === subs[i].t && subs[j].n < subs[i].n)) i = j;
       if (i < 0) break; const q = subs[i]; subs.splice(i, 1); const start = Math.max(q.t, free); if (q.pic) q.pic.f = freq;
-      if (gov) while (winAt + WINDOW < start) { const use = Math.min(1, busy / WINDOW), want = Math.min(1, Math.max(0.35, freq * use / gov)); freq += (want - freq) * (want > freq ? 0.8 : 0.3); busy = Math.max(0, busy - WINDOW); winAt += WINDOW; } else freq = 1;
+      if (gov) while (winAt + WINDOW < start) { const use = Math.min(1, busy / WINDOW), want = Math.min(1, Math.max(0.35, use > 0.97 ? freq * 1.4 : freq * use / gov)); freq += (want - freq) * (want > freq ? 0.8 : 0.3); busy = Math.max(0, busy - WINDOW); winAt += WINDOW; } else freq = 1;
       const ms = q.pic ? q.ms / freq : q.ms; free = start + ms; busy += ms; q.done(free);
     }
   }
@@ -82,10 +82,10 @@ export function createPhone({
     },
     /** Bir resim çizer (komutlar gönderilir, beklenmez). direct: ekrandaki tuvale; ilk devirde kendiliğinden ekrana gider. */
     draw(mp, o = {}) { env.work('cizim', o.scene ?? 1); return env.send(mp, o); },
-    /** Aynısı, işlemcinin payı olmadan: komutlar ekran kartına yollandı. */
-    send(mp, { direct = true, scene = 1, sim = 0, every = 1 } = {}) {
+    /** Aynısı, işlemcinin payı olmadan: komutlar ekran kartına yollandı. own: sahne değil, kendi süresi olan bir iş (açılıştaki ısıtma, tam saatte ms). */
+    send(mp, { direct = true, scene = 1, sim = 0, every = 1, own = 0 } = {}) {
       const at = now(), s = at / 1000, n = 1 + (spec.gece - 1) * night(s) * (old ? 1.15 : 1);
-      const ms = (spec.F * k + spec.B * k * mp) * share * scene * n * heat(s) * where(s) * Math.max(0.7, 1 + bell() * 0.05 * noise), pic = { id: order, mp, sim, every, end: Infinity };
+      const ms = own || (spec.F * k + spec.B * k * mp) * share * scene * n * heat(s) * where(s) * Math.max(0.7, 1 + bell() * 0.05 * noise), pic = { id: order, mp, sim, every, end: Infinity };
       iz.push(pic); pic.at = at; submit(at + 1 + R(), ms, e => { pic.end = e; pic.ms = ms; }); subs[subs.length - 1].pic = pic; flight.push(pic); if (direct) dirty = pic; log.push(ms); cost = ms; return pic;
     },
     /** Hazır resim ekrandaki tuvale verilir (devir yolu). */
