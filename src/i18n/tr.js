@@ -954,7 +954,7 @@ export default {
   'Short, stiff, for tricks': 'Kısa, sert, hareketlik',
   'Pops off every lip': 'Her dudaktan fırlatır',
   'Same bones, plain black tubes': 'Aynı gövde, sade siyah boru',
-  'Slim and quick, for long rides': 'İnce ve çevik, uzun yola',
+  'Slim, quick, for long rides': 'İnce ve çevik, uzun yola',
   'Honest fork, fair price': 'Dürüst maşa, uygun fiyat',
   'Goldcoat legs, big pop': 'Altın kaplama, güçlü fırlatış',
   'Factory shock': 'Fabrika amortisörü',
