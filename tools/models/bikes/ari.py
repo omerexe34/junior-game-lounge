@@ -8,6 +8,7 @@ from jf import bake, hidroform as K, sdf as S, mesh as M, frame as F
 from jf.hidro import X, HALF, Hidro, bukum, gobek_kapak, hat, hortum, cikis, kabartma, kati, kaynak, kilavuz, kulak_yuzu, kur, yumusat, kafa
 from jf.hidroform import V
 from jf.kabartma import CODE
+from parts import drive as D
 from bikes.kaya import _yaz, _sik, sele
 
 ID = 'ari'; o = F.load(ID); b, h = o.b, o.h; L = o.head; ax = o.axR; CX = o.chainX
@@ -30,12 +31,12 @@ def cift(pts, *a, **k):
 
 
 SS = [(.2715, -.0480, .0205), (.2590, -.0740, .0265), (.2440, -.1000, .0355), (.2220, -.1360, .0455), (.1790, -.2050, .0520), (.1430, -.2590, .0560), (.1070, -.3130, .0605), (.0700, -.3680, .0670), (.0380, -.4110, .0715)]
-CS = [(.005, -.020, .0330), (.0045, -.055, .0410), (.0045, -.105, .0460), (.0045, -.180, .0520), (.0045, -.270, .0600), (.0045, -.345, .0675), (.0060, -.396, .0710)]
+CS = [(.005, -.020, .0330), (.0045, -.055, .0410), (.0045, -.105, .0460), (.0045, -.180, .0520), (.0045, -.270, .0600), (.0045, -.345, .0675), (.0060, -.408, .0712)]
 SSL, SSR = cift(SS, [(0, .0190), (.15, .0200), (.75, .0180), (1, .0150)], [(0, .0140), (.15, .0152), (.62, .0152), (.85, .0125), (1, .0090)], eu=2.5, kir=1.70, n=100)
 CSL, CSR = cift(CS, [(0, .0170), (.20, .0130), (.42, .0145), (1, .0145)], [(0, .0165), (.25, .0160), (.6, .0140), (1, .0120)], eu=2.8, n=80)
 XI, XD = .0742, .0815  # kulağın iç ve dış yüzü
 _dr = lambda y, z, r: (ax[1] + y, ax[2] + z, r)
-KULAK = yumusat(shapely.unary_union([K.hull(_dr(0, 0, .0165), _dr(.0165, .0130, .0100)), K.hull(_dr(.0165, .0130, .0100), _dr(.0300, .0330, .0055)), K.hull(_dr(0, .002, .0158), _dr(-.0170, .0340, .0112)), K.hull(_dr(.022, .022, .005), _dr(-.0130, .0300, .005)).intersection(K.hull(_dr(.002, .018, .012)))]), .009, .0010)
+KULAK = yumusat(K.hull(_dr(0, 0, .0150), _dr(.0230, .0200, .0060), _dr(-.0170, .0400, .0085)), .003, .0010)  # üst maşayla alt maşayı mil başında kapatan düz kama
 KAL = 1.36  # arka kaliper üst maşanın üstünde
 
 
@@ -60,9 +61,9 @@ def arka(f):
 
 
 def dikis(f):
-    """Açıkta duran iri TIG dikişleri: telefonda da borunun dibinde ince bir ışık halkası."""
+    """Açıkta duran yatık TIG dikişleri: telefonda da borunun dibinde ince bir ışık halkası."""
     for A, B, kw in ((ALT, KAFA, {}), (UST, KAFA, {}), (UST, ALT, {}), (UST, SELE, {}), (ALT, GOBEK, {}), (SELE, GOBEK, {}), (SELE, ALT, {}), (KUTU, SELE, {}), (KUTU, UST, {}), (SSL, SELE, {'k': 1}), (SSL, UST, {'k': 1}), (CSL, GOBEK, {'k': 1})):
-        w = kaynak(A, B, r=.0042, pitch=.0034, lift=.0006, dalga=.20)
+        w = kaynak(A, B, r=.0040, pitch=.0040, lift=.0002, dalga=.11)
         if w: f.add(w, 'weld', 1); kw.get('k') and f.add(M.mirror(w), 'weld', 1)
 
 
@@ -74,7 +75,7 @@ def uclar(f):
     f.add(M.lathe([(.0110, -.0010), (.0110, .0042), (.0098, .0056), (.0046, .0056), (.0040, .0010), (0, .0010)], X(ax, XD), (1, 0, 0), 30), 'ano')
 
 
-SARGI = Hidro([b(y, z, -x) for y, z, x in ((.0045, -.074, .0432), (.0045, -.105, .0460), (.0045, -.180, .0520), (.0045, -.270, .0600), (.0045, -.345, .0675), (.0055, -.384, .0703))], [(0, .0170), (.5, .0186), (1, .0186)], [(0, .0184), (.5, .0178), (1, .0150)], eu=2.6, n=90, flat=False)
+SARGI = Hidro([b(y, z, -x) for y, z, x in ((.0045, -.074, .0432), (.0045, -.105, .0460), (.0045, -.180, .0520), (.0045, -.270, .0600), (.0045, -.345, .0675), (.0058, -.394, .0707))], [(0, .0170), (.5, .0186), (1, .0186)], [(0, .0184), (.5, .0178), (1, .0150)], eu=2.6, n=90, flat=False)
 
 
 def sargi(f):
@@ -139,9 +140,17 @@ def frame():
     K.clamp(f, st(SU - .0125), st(SU + .0010), STR, .0044, 'link', side=-1); return f
 
 
-PARTS = {'frame': frame, 'sele': lambda: sele(True)}; BAKE = {'scale': 0.8}
+def ayna():
+    """32 diş: ince dış çember, göbekten kıvrılıp çıkan altı ince kol, kolların arası bomboş."""
+    R = D.toothR(32); w = D.spokes(6, .0290, R - .0088, .0033, 24, .0030); return D.lockring(D.sprocket('ring_ari', 32, w, (), coarse=[q.simplify(.0018) for q in w], hub=.0256))
+
+
+# İri gövdeli iniş aktarıcısı: dış baklası parlak gümüş, kavrama kovanı kalın, kolu çelik. Makaraların yeri mech_dh ile aynıdır.
+D.MECH['mech_ari'] = {**D.MECH['mech_dh'], 'w': (.0150, .0132), 'drum': .0172, 'B': (-.0345, -.0245), 'P': (-.0640, -.0095), 'bakla': 'alloy', 'kol': 'steel'}
+PARTS = {'frame': frame, 'sele': lambda: sele(True), 'ring_ari': ayna, 'mech_ari.body': lambda: D.mech_body('mech_ari'), 'mech_ari.cage': lambda: D.mech_cage('mech_ari')}; BAKE = {'scale': 0.8}
 _agiz = lambda C: [F.vec(C[0]), F.vec(M.unit(C[0] - C[1]) + V(0, 0, .25))]
-META = {'ports': {'rear': _agiz(FREN), 'gear': _agiz(VITES)}, 'exit': {'rear': cikis(FREN), 'gear': cikis(VITES)}, 'caliper': KAL, 'caliperBone': 'frame', 'hanger': F.vec(X(dr(-.027, .010), -.0901)), 'post': {'r': .0154, 'top': F.vec(st(SU)), 'dir': F.vec(DIR)}}
+_dur, _yon = D.stop_at(D.MECH['mech_ari'])
+META = {'mech_ari': {'hose': [F.vec(_dur + _yon * .0118), F.vec(_yon)]}, 'ports': {'rear': _agiz(FREN), 'gear': _agiz(VITES)}, 'exit': {'rear': cikis(FREN), 'gear': cikis(VITES)}, 'caliper': KAL, 'caliperBone': 'frame', 'hanger': F.vec(X(dr(-.027, .010), -.0901)), 'post': {'r': .0154, 'top': F.vec(st(SU)), 'dir': F.vec(DIR)}}
 OCCLUDERS = lambda P: {n: bake.Occluder([P[n]]) for n in P}
 FAR = lambda P: {n: bake.far_occluders([P[n]]) for n in P}
 LOOK = {'paint': ('#85888b', .3, .9, .3), 'weld': ('#7c7f82', .36, .9, .1), 'link': ('#8d2f94', .32, .85, 0)}

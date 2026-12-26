@@ -10,7 +10,7 @@ export const KIT = {
   sahin: { ...DH, stem: 'stem_trail', tilt: 0.17 }, poyraz: TRAIL, kackar: TRAIL, devran: { ...TRAIL, spacer: 0.028, mech: 'mech_tel', crank: 'crank_tel', silver: { ano: 'cassette' } }, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
   taklaci: { ...DIRT, ring: 'ring_30', cass: 'cog_14', pedal: 'pedal_alloy' }, keci: { ...DIRT, ring: 'ring_28', cass: 'cog_13' }, cakal: { ...DIRT, tilt: 0.19, short: 0.84, ring: 'ring_25', cass: 'cog_11' },
   marti: { ...TRAIL, tilt: 0.05, pedal: 'pedal_comp' },
-  ari: { ...TRAIL, tilt: 0.33, guide: null, cass: 'cass_dh7', mech: 'mech_dh' },
+  ari: { ...TRAIL, tilt: 0.33, guide: null, cass: 'cass_dh7', mech: 'mech_ari', ring: 'ring_ari', eye: { anoC: 'dark' }, roll: -1 }, // aynası ve aktarıcısı kendi paketindedir; eye: krank milinin ağzı siyah, roll: lastik yazısı fotoğraftaki yerinde
   kaya: { ...TRAIL, tilt: 0.19, guide: null, cass: 'cog_14', mech: 'mech_dh', pedal: 'pedal_comp', hubC: true }, // vitesi yoktur, aktarıcı yalnız zinciri gerer; arka göbek renkli
 };
 /** Kuşanılan elcik, sele ve pedalın modeli bisikletin kendi takımınınkinin yerine geçer. */

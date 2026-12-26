@@ -118,7 +118,7 @@ function line(g, run, x, cy, w, h) {
 /** Yanak: marka sibobun hizasında (şeridin ortası) iri, modeli ve ölçüsü çeyrek tur ötede küçük. 'Maxima Spear · 29' */
 function wallArt(g, text, whole) {
   const [name, size = ''] = text.split(' · '), T = name.split(' '), first = markOf(T[0]), known = first !== T[0], [y, h] = ROW.wall, put = (t, u, k, st) => strip(g, t, W * u - W * 0.12, y, W * 0.24, h, { size: k, stretch: st });
-  if (whole === 'marka') { put(T[0], 0.25, 0.40, 1.75); put(T[0], 0.75, 0.40, 1.75); strip(g, T.slice(1).join(' '), W * 0.45, y, W * 0.10, h, { size: 0.26, stretch: 1.1, ch: '#f00' }); strip(g, size + ' x 2.4', W * 0.95, y, W * 0.05, h, { size: 0.16, stretch: 0.8, ch: '#f00' }); return; } // yalnız marka, iri ve beyaz
+  if (whole === 'marka') { put(T[0], 0.25, 0.42, 1.05); put(T[0], 0.75, 0.42, 1.05); strip(g, T.slice(1).join(' '), W * 0.45, y, W * 0.10, h, { size: 0.26, stretch: 1.1, ch: '#f00' }); strip(g, size + ' x 2.4', W * 0.95, y, W * 0.05, h, { size: 0.16, stretch: 0.8, ch: '#f00' }); return; } // yalnız marka, iri ve beyaz
   if (whole) { put(first, 0.25, 0.42, 0.86); strip(g, T.slice(1).join(' '), W * 0.60, y, W * 0.12, h, { size: 0.34, stretch: 0.80, ch: '#f00' }); strip(g, size ? size + ' x 2.5' : 'TUBELESS READY', W * 0.74, y, W * 0.12, h, { size: 0.17, stretch: 0.7, ch: '#f00' }); return; }
   put(known ? first : name, 0.5, 0.40, 1.12); if (known) put(T.slice(1).join(' '), 0.155, 0.24, 1.25); put(size ? size + ' x 2.5' : 'TUBELESS', 0.845, 0.22, 1.2);
 }
