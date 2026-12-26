@@ -199,7 +199,7 @@ function lampHalos(list, U) {
 }
 
 /** Yumuşak omuzlu ton eğrisi: parlakları nazikçe büker; ardından karşıtlık ve renk dokunuşu gelir (lite-glsl.js GRADE). Telefonda dünya aynı eğriyi tek polinomla hesaplar (pkOut); bu parça orada yalnız oyuncuyu ve işaretleri boyar. */
-function installToneMapping(renderer) {
+export function installToneMapping(renderer) {
   const C = THREE.ShaderChunk, stub = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
   if (C.tonemapping_pars_fragment.includes(stub)) C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace(stub, `
     vec3 jfShoulder( vec3 c ) { return mix( c, .56 + .44 * ( 1. - exp( - ( c - .56 ) / .44 ) ), step( .56, c ) ); }${glslGrade('jfGrade')}

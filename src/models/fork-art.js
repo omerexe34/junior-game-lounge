@@ -33,7 +33,7 @@ class Leg {
 
 /** Marka -> düzen. up: kemerin yanındaki işaretlerin kayması (küçük tekerde bacak kısalır), w: { model, line: serinin adı, travel } */
 const ART = {
-  rox(L, w, up) { L.up('shard', 0.262 + up, 0.022, 0.044, { mirror: true }); const e = L.down('roxv', 0.214, 0.034, 0.0375, { sx: 1.08 }); L.down(w.model + 'v', 0.250 + up, 0.030, 0.0150); L.down(w.line, e - 0.008, 0.034, 0.0085); },
+  rox(L, w, up) { L.up('shard', 0.262 + up, 0.022, 0.044, { mirror: true }); const e = L.down('roxv', 0.214, 0.034, 0.0375, { sx: 1.08 }); L.down(w.model + 'v', 0.256 + up, 0.032, 0.0235); L.down(w.line, e - 0.008, 0.034, 0.0085); },
 };
 const MAKER = b => b.replace(/^forks_/, '');
 

@@ -4,6 +4,7 @@ import { finish } from '../src/core/slice.js';
 import { DEFAULT_LOADOUT, byId } from '../src/data/catalog.js';
 import { createBike } from '../src/models/bike.js';
 import { F, Lights, noShade, V } from '../src/models/lite-light.js';
+import { installToneMapping } from '../src/world/environment.js';
 import { EnvMap } from '../src/world/lite-env.js';
 
 /** Bakışlar: [göz, hedef, dikey görüş açısı]. foto: oyuncunun gönderdiği resmin kamerası (tekerlerin elipslerinden çözüldü). */
@@ -28,7 +29,7 @@ function studio(env, sun) {
   return light;
 }
 export default async function ({ THREE, scene, camera, renderer, size, Q }) {
-  const white = new THREE.Color(Q.bg || '#ffffff'); scene.background = white; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = Q.exp || 1.0;
+  const white = new THREE.Color(Q.bg || '#ffffff'); scene.background = white; installToneMapping(renderer); renderer.toneMappingExposure = Q.exp || 1.0; // oyunun ton eğrisi: başka eğri turuncuyu pembeye çeker
   const st = new THREE.Scene(); for (const [w, h, d, x, y, z, k] of PANELS) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k) })); m.position.set(x, y, z); st.add(m); }
   st.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 p; void main() { p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec3 p; void main() { float y = normalize(p).y, k = y > 0. ? .62 + .33 * y : .62 - .20 * min(1., -y * 1.6); gl_FragColor = vec4(vec3(k), 1.); }' })));
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = Q.room ? pm.fromScene(new RoomEnvironment(), 0.03).texture : pm.fromScene(st, 0.02).texture; scene.environmentIntensity = Q.env ?? 0.62;
