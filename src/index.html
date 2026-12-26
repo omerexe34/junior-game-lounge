@@ -76,7 +76,7 @@
     box.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;color:#fff;background:#1747a6;text-align:center;' +
       'font:500 18px/1.35 "Asap Condensed",sans-serif';
     wrap.style.cssText = 'position:absolute;left:8%;right:8%;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%)';
-    h.style.cssText = 'font:700 30px/1.1 Rowdies,sans-serif;color:#ffc629;margin:0 0 12px'; p.style.cssText = 'margin:0 auto 20px;max-width:560px';
+    h.style.cssText = 'font:700 30px/1.1 Rowdies,sans-serif;color:#ffc629;margin:0 0 12px'; p.style.cssText = 'position:static;margin:0 auto 20px;max-width:560px'; // .loading p (style.css) sol alta yapışıktır
     h.appendChild(D.createTextNode(say.title)); p.appendChild(D.createTextNode(say.text)); p.id = 'load-text';
     function button(label, run) {
       var b = D.createElement('button'); b.type = 'button'; b.appendChild(D.createTextNode(label)); b.onclick = run;

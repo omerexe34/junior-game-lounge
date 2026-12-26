@@ -23,7 +23,7 @@ export function createTitle(ctx) {
   const el = h('section.screen.title', { 'aria-label': t('Title screen') }, h('div.marka', { role: 'img', 'aria-label': 'Stepdown', svg: LOGO }), h('div.kose', null, coin.el, user, corner(ctx, 'dunya', t('Language'), () => ctx.open('lang')), corner(ctx, 'ayar', t('Settings'), () => ctx.open('settings')), exit), hint,
     h('div.yollar', null, plate(ctx, t('Garage'), () => ctx.open('garage')), plate(ctx, t('Online'), () => ctx.open('online'), room), plate(ctx, t('Challenges'), () => ctx.open('missions'))), main(ctx, t('Ride'), () => ctx.ride(), where));
   function open() {
-    exit.hidden = !ctx.native?.present; user.hidden = !ctx.net?.account; // tarayıcı sekmesini oyun kapatamaz
+    exit.hidden = !ctx.native?.closes; user.hidden = !ctx.net?.account; // tarayıcı sekmesini oyun kapatamaz
     text(where, ctx.act('where') || ''); coin.draw(); text(room, crowd(ctx)); hint.hidden = ctx.touch && innerHeight <= innerWidth; // dokunmatikte öğretilecek şey sürerken gösterilir (game/lessons.js)
     hint.replaceChildren(...(ctx.touch ? [t('Turn your phone sideways')] : [h('kbd', null, 'A'), h('kbd', null, 'D'), ` ${t('steer')} `, h('kbd', null, t('Space')), ` ${t('hop')} `, h('kbd', null, 'Esc'), ' ' + t('pause')]));
   }

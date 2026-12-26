@@ -109,7 +109,7 @@ export function createNative({ onBack = () => false, onPause = () => {}, onResum
   let fps = null;
   const native = {
     /** Uygulamanın içinde miyiz? · Bu açılışta kayıt yedekten mi geldi? */
-    present: !!N, restored, files: createFiles(),
+    present: !!N, /** Oyun kendini kapatabilir mi? iPhone'da uygulama kendini kapatmaz, Çık düğmesi görünmez. */ closes: typeof N?.exit === 'function', restored, files: createFiles(),
     version: call('version') || (typeof __SURUM__ === 'string' ? __SURUM__ : ''),
     /**
      * Titreşim: ms ya da [titre, dur, titre, ...]; 0 süren deseni keser. Desen tek çağrıdır: her yeni çağrı bir öncekini keser, vuruş vuruş yollanamaz.
