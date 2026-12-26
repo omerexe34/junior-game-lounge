@@ -6,9 +6,10 @@ const LATE = 1500, NEAR = 100; // iki saatin farkına tanınan pay; bitiren sür
 
 /**
  * Odadaki yarış: önerilir (open), katılanlar toplanır, sunucunun saatiyle başlar (count, at), herkes kendi telefonunda sürer (run), sonuç asılır (done).
+ * all: arkadaş odasında soru sorulmaz, odadaki herkes hemen yarıştadır ve sayım başlar.
  * Kopan, çıkan ya da duran kimse ötekileri bekletmez. room: { tell(ileti), present() bağlı ve oyunda olan sürücüler }, record(user, course, ms) dereceyi listeye yazar.
  */
-export function createRace({ room, course, by, now, record, times = TIMES }) {
+export function createRace({ room, course, by, all = false, now, record, times = TIMES }) {
   const riders = [], asked = new Set(); let phase = 'open', until = now + times.wait, at = 0, first = 0; // riders: { s, id, name, user, g kapı, ms, fine, end, out, best, rank }
   const find = r => riders.find(q => q.user === r.user), racing = q => !q.end && !q.out, tell = why => room.tell({ t: 'race', race: phase === 'over' ? null : state(), ...(why && { why }) });
   /** Bitirenler süresine, kalanlar geldiği yere göre. */
@@ -21,7 +22,7 @@ export function createRace({ room, course, by, now, record, times = TIMES }) {
   const ready = t => { if (phase === 'open' && riders.length > 1 && room.present().every(r => asked.has(r.user))) begin(t); };
   function settle(t) { if (phase !== 'count' && phase !== 'run') return; if (riders.some(racing)) return; phase = 'done'; until = t + times.show; tell(); }
   const running = r => { const q = find(r); return phase === 'run' && q && racing(q) ? q : null; };
-  add(by); tell();
+  add(by); if (all) { for (const r of room.present()) if (!find(r)) add(r); begin(now); } else tell();
   return {
     get phase() { return phase; }, state,
     join(r, t) { if (phase !== 'open') refuse('late'); if (!find(r)) { add(r); tell(); ready(t); } },
