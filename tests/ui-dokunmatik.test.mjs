@@ -117,7 +117,12 @@ test('yön halkası yalnız havada ve parmak basılıyken görünür', () => {
   const { F, play } = setup(); F.down(1, 560, 250, 0); assert.ok(!F.view.ways); F.setMode('ride', true, 100); assert.ok(F.view.ways); assert.deepEqual([F.view.wx, F.view.wy], [560, 250]); F.up(1); play(100, 300); assert.ok(!F.view.ways);
   F.down(2, 560, 250, 500); assert.ok(F.view.ways); F.setMode('ride', false, 700); assert.ok(!F.view.ways);
 });
-test('inerken basılan parmak unutulmaz: yardım yeniden zıplatır, hareketi yapar', () => { const { T, F } = setup(); F.setMode('ride', true, 0); F.down(1, 560, 250, 500); F.setMode('ride', false, 540); assert.equal(T.trick, 'oto'); F.tick(620, 1 / 60); assert.equal(T.trick, null); });
+test('inmeden az önce basılan Zıpla unutulmaz: parmak basılıysa da kalktıysa da inince bir kez zıplatır; erken basan zıplatmaz', () => {
+  for (const kur of [false, true]) for (const [ago, up, hops] of [[130, 0, 1], [40, 0, 1], [130, 1, 1], [60, 1, 1], [260, 0, 0], [260, 1, 0]]) {
+    const { T, F, log, play } = setup({ kur }), way = `kur ${kur} ${ago} ms ${up ? 'kalktı' : 'basılı'}`; F.setMode('ride', true, 0); play(0, 500 - ago); F.down(1, 560, 250, 500 - ago); play(500 - ago, ago - 20); if (up) F.up(1); F.setMode('ride', false, 500); play(500, 200); assert.equal(log.hops, hops, way); if (!up && hops) assert.ok(T.hold, way);
+  }
+});
+test('zıplatan parmak basılı kaldıkça T.hold sürer: boyu basış süresi belirler', () => { const { T, F, play } = setup(); F.down(1, 700, 300, 0); assert.ok(T.hold); play(0, 100); F.setMode('ride', true, 90); assert.ok(T.hold); F.up(1); assert.ok(!T.hold); F.down(2, 700, 300, 300); assert.ok(!T.hold, 'havadaki yeni basış harekettir'); });
 test('tek teker diski: basılı tutunca sürer, zıpla diskine kayınca zıplar, havada geri kayınca arka tekere iner', () => {
   for (const o of [{}, { hand: 'sol' }, { w: 640, h: 320 }, { w: 1000, h: 450, safe: { l: 44, r: 44, t: 0, b: 21 } }, { controls: 'klasik', kur: true }]) {
     const { T, F, L, log, play, pad } = setup(o), a = pad('teker'), b = pad('jump'), way = JSON.stringify(o); assert.ok(a.r * 2 >= 56, `${way} ${a.r * 2} px`);

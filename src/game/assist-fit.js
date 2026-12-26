@@ -5,11 +5,11 @@ import { ALL_STAIRS as STAIRS } from '../world/macka-plan.js';
  * Merdivene oturan uçuş. İyi bir sürücü merdivenin başında zıplarken nereye ineceğini bilir: ne basamakları aşıp dipteki taşa çakılır
  * ne de kenara takılır. Zıplanan anda önündeki kollara bakılır, iki tekeri de basamağa sığan inişler puanlanır (uzun uçuş iyi, sert
  * temas, büyük hız farkı, çapraz iniş kötü), en iyisi için gereken kalkış hızı bulunur. Uçuşta assist-fly.js bisikleti o basamağa taşır.
- * Hızı yetiyorsa bir sonraki kola uçar: merdivenden merdivene transfer. Basamağa yetişilmiyorsa zıplayış düz inişi kaldıracağı kadar alçalır.
+ * Hızı yetiyorsa bir sonraki kola uçar: merdivenden merdivene transfer. Basamağa yetişilmiyorsa oyuncunun zıplayışına dokunulmaz: dudakta da düz yoldaki kadar yükselir.
  */
 const G = 12, HB = 0.6, HEAD = 1.1, TAIL = 1, WIDE = 0.55; // HEAD, TAIL: tekerlerin ortası kolun başına ve sonuna en çok bu kadar yaklaşır (m); WIDE: yan pay (geniş merdivende yarım metre fazlası)
 const LONG = 1.3, SOFT = 4.4, FACE = 0.68, BEND = Math.tan(9 * Math.PI / 180); // LONG: bundan uzun uçuş artık daha iyi değil (sn), SOFT: bundan yumuşak temas bedelsiz (m/s), FACE: kola en çok bu kadar çapraz (kosinüs), BEND: havada merdivene doğru bükülen yol
-export const PUSH = 1.75; const CAP = 0.72, LATE = 0.2; // CAP: düz inişte kaza sınırının en çok bu kadarı; PUSH: kısa kola hızlı giren sürücü bisikleti havada bastırır, düşüş en çok bu kat hızlanır; LATE: hız düzeltmesi uçuşun başında ancak bu kadar sonra yerleşir (sn)
+export const PUSH = 1.75; const LATE = 0.2; // PUSH: kısa kola hızlı giren sürücü bisikleti havada bastırır, düşüş en çok bu kat hızlanır; LATE: hız düzeltmesi uçuşun başında ancak bu kadar sonra yerleşir (sn)
 
 /** Kasabanın bütün kolları: x, y, z üst kenarın ortası, (dx, dz) iniş yönü, tan eğim, half yarım en. */
 const FLIGHTS = STAIRS.flatMap(st => st._parts.filter(p => p.kind === 'flight').map((p, i) => {
@@ -18,7 +18,7 @@ const FLIGHTS = STAIRS.flatMap(st => st._parts.filter(p => p.kind === 'flight').
 }));
 
 export function createFit({ ground, player: P }) {
-  const pool = [], g = {}, c = {}, S = { edge, plan, arc, soften, near: null }, hit = { x: 0, z: 0, t: 0 }; let n = 0;
+  const pool = [], g = {}, c = {}, S = { edge, plan, arc, brief, inside, near: null }, hit = { x: 0, z: 0, t: 0 }; let n = 0;
   const slot = () => pool[n] || (pool[n] = { F: null, b: 0, x: 0, y: 0, z: 0, T: 0, vy: 0, v: 0, vn: 0, g: 1, score: 0, yaw: 0, step: 0, auto: false, mine: 1 });
 
   /** Ön tekerin, gidilen yöndeki en yakın kolun üst kenarına varmasına kalan süre (sn); yoksa 99. */
@@ -53,7 +53,7 @@ export function createFit({ ground, player: P }) {
     for (let k = 0; k < 5; k++) { let q = null; for (let i = 0; i < n; i++) if (pool[i].score > -9 && (!q || pool[i].score > q.score)) q = pool[i]; if (!q) return null; if (clear(q)) return S.near = q; q.score = -99; }
     return null;
   }
-  const inside = (b, x, z) => { const k = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0), dx = x - b.x, dz = z - b.z; return Math.abs(dx * k - dz * s) < b.w / 2 - 0.3 && Math.abs(dx * s + dz * k) < b.d / 2 - 0.3; };
+  function inside(b, x, z) { const k = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0), dx = x - b.x, dz = z - b.z; return Math.abs(dx * k - dz * s) < b.w / 2 - 0.3 && Math.abs(dx * s + dz * k) < b.d / 2 - 0.3; }
   /** Yol boyunca duvar, dal ya da sahanlık yok mu? */
   function clear(q) {
     const D = Math.hypot(q.x - P.pos.x, q.z - P.pos.z), ux = (q.x - P.pos.x) / D, uz = (q.z - P.pos.z) / D, h = 0.06; let y = P.pos.y;
@@ -64,11 +64,6 @@ export function createFit({ ground, player: P }) {
     } return Math.abs(ground.height(q.x, q.z, q.y + 0.8, g) - q.y) < 0.4;
   }
 
-  /** Basamağa yetişilmiyor: tam boy zıplayış düz taşa çok sert iner mi? Sığan kalkış hızını (m/s) döner; tam boy uygunsa 0. */
-  function soften(vx, vz, full) {
-    const cap = P.hard / 1.12 / P.rules.fall * CAP; let best = 0, low = 1e9;
-    for (let i = 0; i < 4; i++) { const vy = full * [1, 0.72, 0.48, 0.3][i], vn = thump(vx, vz, vy); if (vn < cap) return i ? vy : 0; if (vn < low - 0.15) { low = vn; best = i ? vy : 0; } } return best;
-  }
   /** Merdivene inmeyen işaretli atlayış: kutuya düşen uçuşların en uzunu, sertliği kadar cezalı. Kalkış hızını (m/s) döner; hiçbiri varmıyorsa 0. */
   function arc(vx, vz, lo, hi, along, b) {
     const v = Math.max(2, Math.hypot(vx, vz)), k = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0); let best = 0, top = -9;
@@ -77,6 +72,8 @@ export function createFit({ ground, player: P }) {
       const n = Math.min(hit.t, LONG) - 1.4 * (Math.max(0, vn - SOFT) / 2.4) ** 2 - 1.1 * dv; if (n > top) { top = n; best = vy; }
     } return best;
   }
+  /** most saniyeden önce yere dönen en yüksek zıplayışın kalkış hızı (m/s); öylesi yoksa 0. */
+  function brief(vx, vz, up, full, most) { for (let v = full; v > 1.3; v -= 0.5) { thump(vx, vz, up + v); if (hit.t && hit.t < most) return up + v; } return 0; }
   /** Bu kalkışın yere dik iniş hızı (m/s); yeri ve süresi hit'e yazılır (denizse süre 0). */
   function thump(vx, vz, vy) {
     hit.t = 0; const h = 0.05; let x = P.pos.x, y = P.pos.y, z = P.pos.z; for (let i = 0; i < 50; i++) {

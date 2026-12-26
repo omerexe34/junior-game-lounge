@@ -19,7 +19,7 @@ const dead = v => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
  */
 export function createInput(canvas, onAction) {
   const keys = new Set();
-  const S = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto: false };
+  const S = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, hold: false, press: false, manual: false, trick: null, run: false, auto: false };
   const input = { state: S, enabled: true, touch: { ...IDLE, auto: false }, lookX: 0, lookY: 0, sens: 1, invert: false, lastDevice: 'key' };
   input.press = a => onAction(a);
   input.addLook = (dx, dy) => { input.lookX += dx * input.sens; input.lookY += dy * input.sens * (input.invert ? -1 : 1); };
@@ -108,11 +108,11 @@ export function createInput(canvas, onAction) {
       padEdges(gp, airborne); if (!on && !input.trying) menuStick(ax, ay, dt);
     }
     if (!on) {
-      S.steer = S.pitch = S.moveY = S.brake = 0; S.pedal = S.jump = S.press = S.manual = S.run = S.auto = false; S.trick = null;
+      S.steer = S.pitch = S.moveY = S.brake = 0; S.pedal = S.jump = S.hold = S.press = S.manual = S.run = S.auto = false; S.trick = null;
       input.lookX = input.lookY = 0; return S;
     }
     S.steer = clamp(steer, -1, 1); S.pitch = clamp(pitch, -1, 1); S.moveY = clamp(moveY, -1, 1);
-    S.pedal = !!pedal; S.brake = clamp(brake, 0, 1); S.jump = !!jump; S.press = !!press; S.manual = !!manual; S.trick = trick;
+    S.pedal = !!pedal; S.brake = clamp(brake, 0, 1); S.jump = !!jump; S.hold = !!(jump || T.hold); S.press = !!press; S.manual = !!manual; S.trick = trick;
     S.run = !!(press || T.pedal); S.auto = !!T.auto && input.lastDevice !== 'pad'; // oyun kolunun kendi pedalı var
     return S;
   };

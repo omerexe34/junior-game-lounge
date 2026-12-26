@@ -200,11 +200,11 @@ test('kolay: denize ve duvara doğru zıplayan rıhtımda iner, durur ya da dön
     const g = createGame(W, {}), y = ground.height(x, at - 4, 4); if (y < 2) continue; n++; g.ph.place(x, y, at - 4, yaw, 8); run(g, 0.3, {}); run(g, 5, t => ({ jump: t < 0.1 || t > 1.4 && t < 1.5 })); wet += g.count.splash || 0; if (g.count.crash) crash.push(`${x} ${yaw}`);
   } assert.ok(n > 20 && !wet, `${n} denemede ${wet} kez denize uçtu`); assert.deepEqual(crash, []);
 });
-test('kolay: dudağa az kala basılan Zıpla dudakta zıplatır, transfer kaçmaz', () => {
+test('kolay: dudağa erken basılan Zıpla da transferi kaçırmaz; dudağa yakınsa orada, uzaksa hemen zıplatır', () => {
   const bad = []; let n = 0; for (const id of ['c9', 'roof10', 'c8', 'c5', 'c3']) for (const early of [0.12, 0.3, 0.5]) {
     const g = createGame(W, {}), P = g.P, it = g.missions.list.find(m => m.kind === 'transfer' && m.src?.id === id).id, t = T(id), s = Math.sin(t.from.yaw), c = Math.cos(t.from.yaw), a = g.missions.runUp(it); let hop = null, at = 0; g.bus.on('jump', e => { if (!e.auto && !hop) hop = (P.pos.x - t.from.x) * s + (P.pos.z - t.from.z) * c; });
     g.bus.emit('goto', a); g.missions.start(it); run(g, 12, t1 => { if (g.count.transfer) return false; const d = (t.from.x - P.pos.x) * s + (t.from.z - P.pos.z) * c; if (!at && P.speed > 3 && d > 0 && d < P.speed * early + 0.6) at = t1 || DT; return { jump: at > 0 && t1 < at + 0.08 }; }); n++;
-    if (!g.count.transfer) bad.push(`${id} ${early}: olmadı`); else if (hop != null && hop < -2.2) bad.push(`${id} ${early}: dudaktan ${(-hop).toFixed(1)} m önce zıpladı`);
+    if (!g.count.transfer) bad.push(`${id} ${early}: olmadı`); else if (early < 0.2 && hop != null && hop < -2.2) bad.push(`${id} ${early}: dudaktan ${(-hop).toFixed(1)} m önce zıpladı`);
   } assert.ok(bad.length <= 1, `${n} denemede ${bad.join(', ')}`);
 });
 test('oklar köşeyi alçak duvarın üstünden kesmez: çarşıdan rampaya giren acemi avluda dönüp durmaz', () => {
