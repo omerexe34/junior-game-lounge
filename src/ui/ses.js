@@ -4,7 +4,7 @@ import { h, icon, quickTap, text } from './dom.js';
 
 /**
  * Konuşmanın düğmesi, sorusu ve oda sayfasındaki satırı. Üç görünüş: açık (beyaz mikrofon), sesim gidiyor (sarı), kapalı (üstü çizili).
- * Soru yalnız ilk arkadaş odasında çıkar, yarışın levhası ve saati dururken bekler (oda sayfasının düğmesi o zaman da sorar); "Yes" telefonun izin sorusunu getirir, sonrası kendiliğindendir. İzin yoksa düğme bir cümleyle nedenini söyler, arkadaşlar yine duyulur.
+ * Soru yalnız ilk arkadaş odasında, ilk arkadaş gelince çıkar (tek başınayken davet düğmesini örtmesin), yarışın levhası ve saati dururken bekler (oda sayfasının düğmesi o zaman da sorar); "Yes" telefonun izin sorusunu getirir, sonrası kendiliğindendir. İzin yoksa düğme bir cümleyle nedenini söyler, arkadaşlar yine duyulur.
  *   { btn: sürüşteki düğme, ask: soru levhası, row: oda sayfasında mikrofon ve herkesin sesi }
  */
 const WHY = { denied: t('Allow the microphone in the phone settings'), none: t('No microphone found'), busy: t('Another app is using the microphone') };
@@ -20,9 +20,9 @@ export function createVoiceUI(ctx) {
     row.hidden = !(n?.room?.voice && V().able);
   }
   function draw() {
-    const v = V(); if (!v) return; const s = v.state, q = s === 'ask' && !['open', 'count', 'run'].includes(ctx.net.race?.phase); for (const f of mics) f(s, q); if (ask.hidden === q) { ask.hidden = !q; if (q) ctx.sfx('open'); }
+    const v = V(); if (!v) return; const s = v.state, q = s === 'ask' && ctx.net.riders.size > 0 && !['open', 'count', 'run'].includes(ctx.net.race?.phase); for (const f of mics) f(s, q); if (ask.hidden === q) { ask.hidden = !q; if (q) ctx.sfx('open'); }
     const w = s === 'blocked' ? v.why : ''; if (w !== told) { told = w; if (w) ctx.toast({ text: w !== 'denied' && v.code ? `${WHY[w]} (${v.code})` : WHY[w], kind: 'bad' }); }
   }
-  ctx.bus.on('net', e => { if (['voice', 'room', 'phase', 'race'].includes(e.what)) draw(); if (['room', 'riders', 'talk'].includes(e.what)) people(); });
+  ctx.bus.on('net', e => { if (['voice', 'room', 'phase', 'race', 'riders', 'out'].includes(e.what)) draw(); if (['room', 'riders', 'talk'].includes(e.what)) people(); });
   return { btn, ask, row };
 }
