@@ -89,12 +89,14 @@ async function script(entry, options) {
   const r = await build({ entryPoints: [join(ROOT, entry)], absWorkingDir: ROOT, bundle: true, write: false, target: 'es2021', legalComments: 'none', logLevel: 'warning', loader: LOADERS, define: { __SURUM__: JSON.stringify(VERSION), __ONLINE__: JSON.stringify(ONLINE), __POINTER__: JSON.stringify(POINTER) }, ...options });
   return r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--').replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 }
+/** Yükleme ekranının adı ve resmi: ilk boyada hazır olsun diye sayfanın içindedir (resmi dev/acilis-foto.mjs çeker). */
+export const opening = html => html.replace('<!--LOGO-->', () => /'(<svg.*<\/svg>)'/.exec(read('src/ui/logo.js'))[1]).replace('ACILIS', () => 'data:image/webp;base64,' + read('assets/acilis.webp').toString('base64'));
 /** Dönen: js; page: betiği konmamış sayfa, dil tablolarıyla; boxes: [ad, baytlar] (yalnız betiğin okudukları). */
 async function compile({ minify, apart = false }) {
   const boxes = new Map(), js = await script('src/main.js', { format: 'esm', minify, plugins: [workers(minify), crates(boxes, apart)] });
   let css = readFileSync(join(ROOT, 'src/ui/style.css'), 'utf8');
   if (minify) css = (await transform(css, { loader: 'css', minify: true, charset: 'utf8', target: 'chrome85' })).code.trim();
-  const raw = readFileSync(join(ROOT, 'src/index.html'), 'utf8'), used = [...boxes].filter(([id]) => js.includes(id)).sort(), words = used.filter(([, b]) => typeof b === 'string'), page = raw.replace('/*DIL*/{}', () => pageWords(raw)).replace('<!--JS-->', () => words.map(([id, text]) => `<script type="text/plain" id="${id}">${text}</script>\n`).join('') + '<!--JS-->');
+  const raw = readFileSync(join(ROOT, 'src/index.html'), 'utf8'), used = [...boxes].filter(([id]) => js.includes(id)).sort(), words = used.filter(([, b]) => typeof b === 'string'), page = opening(raw).replace('/*DIL*/{}', () => pageWords(raw)).replace('<!--JS-->', () => words.map(([id, text]) => `<script type="text/plain" id="${id}">${text}</script>\n`).join('') + '<!--JS-->');
   if (minify) warnGlyphs(js, css + page);
   return { js, boxes: used.filter(q => !words.includes(q)), page: page.replace('<!--ICON-->', () => `<meta name="kaynak" content="${sourceStamp()}">\n${iconTag()}`).replace('<!--CSS-->', () => `<style>\n${fontCss()}\n${css}\n</style>`) };
 }

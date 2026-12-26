@@ -4,23 +4,22 @@ import { RULES } from './physics.js';
 
 const SHOW = { ...RULES.kolay, low: 0, lift: 1, snap: 1 }; // çekimlerin uçuşları bu zıplamaya göre ayarlı
 /**
- * Başlık ekranının sineması: sürüşün başlayacağı yerde bekleyen sürücü, arada merdiven transferlerini yineleyen yan planlar.
+ * Başlık ekranının sineması: şehrin en güzel basamaklarında duran sürücü, arada merdivenden merdivene transferleri yineleyen yan planlar.
  * Oyuncu nesnesinin kendisini gerçek fizikle, kendi bisikleti ve giysisiyle sürer; main bu sırada ödül ve görev olaylarını susturur.
- * Oyna deyince sürücü beklediği yerden yola çıkar, kamera arkasına süzülür (shots.glide): perde de yer değişimi de yoktur.
+ * Oyna deyince kısa bir perdeyle sürüşün başlayacağı yere kesilir (main.js begin).
  */
-const VIEW = { dag_slalom: 1.75, gecitler: 1.9 }, SIDES = [0.87, -0.87, 1.6, -1.6, 2.2, -2.2, 2.8, -2.8]; // kameranın sürücünün yönünden açısı (rad): ardında güzel manzara olan hatlar, ötekilerde ilk açık olan
+/** Duruşlar: yer, sürücünün yönü, kameranın sürücüye göre yeri (dünya açısı, uzaklık, yükseklik). Kamera basamakların altından bakar: merdiven yukarı akar, arkasında şehir ve gök kalır. */
+const HERO = [{ x: 1, z: 14, yaw: -0.5, cam: 0.5, r: 4.5, up: -0.7 }, { x: 0, z: 86.5, yaw: 0.3, cam: 0.9, r: 4.6, up: -0.85 }, { x: 0, z: -62, yaw: 0.25, cam: 0.9, r: 4.8, up: -0.95 }];
 /** Gösterilecek transferler: kimlik, havadaki girdi, kameranın durduğu yan (+1 uçuş yönünün solu). */
-const JUMPS = [['liman', { trick: 'superman' }, 1], ['cifte', { pitch: 1 }, -1], ['ikiz', { trick: 'tabletop' }, 1], ['saatli', { trick: 'nohander' }, 1], ['begonvil', { steer: 1 }, 1]];
+const JUMPS = [['c5', { trick: 'superman' }, 1], ['high6', { pitch: 1 }, -1], ['c3', { trick: 'tabletop' }, 1], ['zip7', { trick: 'nohander' }, -1], ['c7', { steer: 1 }, 1]];
 const REST = 0.5; // sn
 const IDLE = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false };
 
 export function createCinema({ camera, ground, world, ph, reduced = false }) {
   const P = ph.player, eye = new Vector3(), look = new Vector3(), aim = new Vector3(), inp = { ...IDLE }, jumps = JUMPS.map(j => ({ t: (world.transfers || []).find(q => q.id === j[0]), air: j[1], side: j[2] })).filter(j => j.t);
-  const home = { x: 0, y: 0, z: 0, yaw: 0, cam: 0 }; let own = null, shot = null, n = -1, t = 0, end = 0, fov = 46, landed = 0, slow = 1, offX = 0, offY = 0;
+  let home = HERO[0], own = null, shot = null, n = -1, t = 0, end = 0, fov = 46, landed = 0, slow = 1, offX = 0, offY = 0;
   const free = (a, b) => { const d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), u = (b.x - a.x) / d, v = (b.y - a.y) / d, w = (b.z - a.z) / d; return ground.shade(a.x, a.y, a.z, u, v, w, d) >= d && ground.ray(a.x, a.y, a.z, u, v, w, d - 0.6, 0.35) >= d - 0.7; };
 
-  /** Bekleme yerindeki sürücüyü bu açıdan görüyor mu? */
-  const seen = (q, a) => { const e = { x: q.x + Math.sin(q.yaw + a) * 5, y: q.y + 1.6, z: q.z + Math.cos(q.yaw + a) * 5 }; e.y = Math.max(e.y, ground.height(e.x, e.z, q.y + 3) + 0.6); return !ground.inside(e.x, e.y, e.z) && free(e, { x: q.x, y: q.y + 1, z: q.z }); };
   /** Kalkışı, uçuşu ve inişi birlikte gören bir köşe arar; bulamazsa null. */
   function tripod({ t: T, side }) {
     const f = T.from, s = Math.sin(f.yaw), c = Math.cos(f.yaw), len = Math.hypot(T.to.x - f.x, T.to.z - f.z), a = { x: f.x, y: f.y + 1.2, z: f.z }, m = { x: (f.x + T.to.x) / 2, y: Math.max(f.y, T.to.y) + 1, z: (f.z + T.to.z) / 2 }, b = { x: T.to.x, y: T.to.y + 1, z: T.to.z };
@@ -35,15 +34,13 @@ export function createCinema({ camera, ground, world, ph, reduced = false }) {
         ph.place(f.x - s * L, y, f.z - c * L, f.yaw, j.t.minSpeed * 1.1); shot = j; eye.set(j.eye.x, j.eye.y, j.eye.z); end = 7; look.copy(P.pos); look.y += 1;
       }
     }
-    if (!shot) { ph.place(home.x, home.y, home.z, home.yaw); end = reduced || !jumps.length ? 1e9 : n ? 9 : 13; look.set(P.pos.x, P.pos.y + 1.02, P.pos.z); }
+    if (!shot) { home = HERO[(n >> 1) % HERO.length]; ph.place(home.x, ground.height(home.x, home.z, 1e3), home.z, home.yaw); end = reduced ? 1e9 : n ? 9 : 13; look.set(P.pos.x, P.pos.y + 1.02, P.pos.z); }
     api.cutT = 0;
   }
   const api = {
     cutT: 1, get slow() { return slow; }, /** Bekleyen sürücünün fiziği yayları oturunca durur: yokuş başında ne kayar ne geri geri gider. */ get still() { return !shot && t > REST; }, get shot() { return shot ? shot.t.id : 'poz'; },
-    /** at: sürücünün bekleyeceği yer { x, y, z, yaw, id: hattın kimliği }. Ayar ne olursa olsun bağışlayıcı kurallarla sürer: başlıkta kimse duvara çarpmasın. */
-    start(at) { if (at) { home.x = at.x; home.y = at.y; home.z = at.z; home.yaw = at.yaw; home.cam = at.yaw + (VIEW[at.id] ?? SIDES.find(a => seen(at, a)) ?? SIDES[0]); } if (P.rules !== SHOW) own = P.rules; P.rules = SHOW; n = -1; next(); },
-    /** Oyna: film transferdeyse sürücünün beklediği yere kesilir. */
-    settle() { if (shot) { n = -1; next(); api.update(0); } },
+    /** Ayar ne olursa olsun bağışlayıcı kurallarla sürer: başlıkta kimse duvara çarpmasın. */
+    start() { if (P.rules !== SHOW) own = P.rules; P.rules = SHOW; n = -1; next(); },
     stop() { if (own) P.rules = own; camera.clearViewOffset(); shot = null; },
     /** Bu karenin sanal girdisi. */
     input() {
@@ -62,10 +59,11 @@ export function createCinema({ camera, ground, world, ph, reduced = false }) {
         slow = damp(slow, P.airborne && past > 0 ? 0.55 : 1, 6, dt); aim.set(P.pos.x, P.pos.y + 0.95, P.pos.z); look.lerp(aim, 1 - Math.exp(-9 * dt)); const d = eye.distanceTo(P.pos); fov = damp(fov, clamp(2 * Math.atan(3.2 / d) * 57.3, 26, 60) * (tall ? 1.35 : 1), 4, dt);
         camera.position.copy(eye); camera.position.y += Math.sin(t * 0.8) * 0.05; if (landed > 1.5 || t > end) next();
       } else {
-        const a = home.cam + Math.sin(t * 0.16) * 0.12, k = smooth(0, 5, t), r = lerp(5.4, 4.5, k) * (tall ? 1.45 : 1), x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r; camera.position.set(x, Math.max(P.pos.y + 1.55, ground.height(x, z, P.pos.y + 3) + 0.6) + Math.sin(t * 0.21) * 0.2, z); fov = 44; if (t > end) next();
+        const a = home.cam + Math.sin(t * 0.16) * 0.1, r = home.r * lerp(1.16, 1, smooth(0, 5, t)) * (tall ? 1.45 : 1), x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;
+        camera.position.set(x, Math.max(P.pos.y + home.up, ground.height(x, z, P.pos.y + 3) + 0.45) + Math.sin(t * 0.21) * 0.08, z); look.set(P.pos.x, P.pos.y + 0.8, P.pos.z); fov = 46; if (t > end) next();
       }
-      // Arayüz solda (dikeyde üstte): sürücü sağ üçte birde, dikeyde alt yarıda dursun
-      const w = innerWidth, h = innerHeight; offX = tall ? 0 : -0.19 * w * sat((w / h - 0.8) / 0.6); offY = tall ? -0.2 * h : 0.07 * h; camera.fov = fov; camera.setViewOffset(w, h, offX, offY, w, h); camera.lookAt(look); camera.updateProjectionMatrix();
+      // Oyunun adı sol üstte, düğmeler altta: sürücü ortanın az sağında ve üstünde, dikeyde ortada dursun
+      const w = innerWidth, h = innerHeight; offX = tall ? 0 : -0.11 * w * sat((w / h - 0.8) / 0.6); offY = (tall ? 0.02 : 0.06) * h; camera.fov = fov; camera.setViewOffset(w, h, offX, offY, w, h); camera.lookAt(look); camera.updateProjectionMatrix();
     },
   };
   return api;
