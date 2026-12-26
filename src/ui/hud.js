@@ -61,7 +61,7 @@ export function createHud(ctx) {
   bus.on('toast', toast);
   bus.on('countdown', e => { showCount(e.n >= 0); setCount(e.n ? '' : t('Go!')); lamps.forEach((l, i) => { l.className = !e.n ? 'yesil' : i <= 3 - e.n ? 'kirmizi' : ''; }); pat(e.n ? isik : countN, e.n ? 1.12 : 1.6); counting = performance.now() + (e.n ? 1100 : 700); });
   /** Kapıda önündekine (yoksa arkandakine) fark: iki saniye bile durmaz. */
-  const gap = r => { if (!r) return; setGap((r.s < 0 ? '−' : '+') + num(Math.abs(r.s), 1) + '  ' + r.name); gapBox.classList.toggle('iyi', r.s < 0); showGap(true); gapTo = performance.now() + GAP; pat(gapBox, 1.12); }; bus.on('checkpoint', e => gap(e.rival)); bus.on('gap', gap); // 'gap': önde giden, arkasındaki kapıya varınca öğrenir
+  bus.on('checkpoint', e => { const r = e.rival; if (!r) return; setGap((r.s < 0 ? '−' : '+') + num(Math.abs(r.s), 1) + '  ' + r.name); gapBox.classList.toggle('iyi', r.s < 0); showGap(true); gapTo = performance.now() + GAP; pat(gapBox, 1.12); });
   bus.on('transfer', e => { if (!e.link) say(t('Transfer!'), 4); });
   bus.on('chain', e => { if (e.phase !== 'link') { if (e.fell && runTo) runTo = 1; return; } say(e.best ? t('New best') : t('Stair to stair'), 5, LINK); if (e.n < 2) return; runTo = performance.now() + LINK; setRun(e.n); showRun(true); place.classList.remove('in'); popTo = popTo && 1; pat(halka, 1.35 + 0.05 * Math.min(7, e.n)); });
   bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10) say(tn('{n} step|{n} steps', e.n), 3); });

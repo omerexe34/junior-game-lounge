@@ -6,6 +6,7 @@ import { EASE, LINE_PAY, MEDALS, SIMIT_PAY, ZONE_PAY, comboFatigue, raceMedal, s
 import { raceRun, zoneRun, deliveryRun, transferRun, behindGate } from './missions-modes.js';
 import { createGhostView } from './missions-ghost.js';
 import { runUp } from './missions-aim.js';
+import { createRivals } from './rivals.js';
 import { stairRun } from './assist-lines.js';
 import { createMarkers } from './markers.js';
 import { createStairChain } from './zincir.js';
@@ -88,13 +89,15 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   }
 
   /* ---- Görev yaşam döngüsü ---- */
-  const ctx = { store, bus, markers, ghost, ground, lines, gentle: false, say, finish, fail, close };
-  function close() { run = null; markers.gates(null); ghost.hide(); blipDirty = true; goalT = 0; }
+  const rivals = createRivals({ ground, store, bus, count: quality?.level === 'low' ? 3 : 5 }), alone = { on: false, racing: false, place: 0, of: 0, begin: off, update: off, gap: () => null, end: () => null }; // alone: ilk iniş sessizdir, oyuncu tek başına iner
+  const ctx = { store, bus, markers, ghost, rivals, ground, lines, gentle: false, say, finish, fail, close };
+  function close() { run = null; if (ctx.rivals.friends) ctx.rivals.end(); if (rivals.on && rivals.phase !== 'after') rivals.end(); markers.gates(null); ghost.hide(); blipDirty = true; goalT = 0; }
   /** flying: hat tepesinden, yuvarlanırken başlar (fly); sürmekte olan görev o zaman sessizce kapanır, yukarı çıkmak zaten bilerek yapılır. */
-  function start(id, flying = false, link = null) {
-    const it = items.get(id); if (!it) return null; if (run) { if (run.free || flying || link) close(); else abort(); }
+  /** field: yanındakiler rakipler değilse kim (race-room.js). */
+  function start(id, flying = false, field = null) {
+    const it = items.get(id); if (!it) return null; if (run) { if (run.free || flying || field) close(); else abort(); }
     if (it.kind === 'delivery' && !it.points.length) return null;
-    ctx.gentle = lines.total() < GENTLE; run = RUNS[it.kind](ctx, it, flying, link); blipDirty = true; if (!run.free) bus.emit('mission', { state: 'start', id, name: it.name, kind: it.kind }); return run;
+    ctx.gentle = lines.total() < GENTLE; ctx.rivals = field || (lines.total() ? rivals : alone); run = RUNS[it.kind](ctx, it, flying); blipDirty = true; if (!run.free) bus.emit('mission', { state: 'start', id, name: it.name, kind: it.kind }); return run;
   }
   function finish({ money = 0, xp = 0, parts, medal = null, ...rest }) {
     const it = run.item; D.done[it.key] = it.count + 1; if (it.kind === 'race') lines.rode(it.id); close(); for (const [label, m] of parts) pay(m, 0, label); pay(0, xp, ''); const P = player?.pos; if (P) markers.burst(P.x, P.y + 1.8, P.z);
@@ -169,6 +172,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     if (e.state !== 'add') counted = 0;
     run?.on?.('combo', e);
   });
+  bus.on('jump', e => run?.on?.('jump', e));
   bus.on('crash', e => { chain.end(player?.rules?.keep || 0); run?.on?.('crash', e); });
   bus.on('respawn', e => { chain.drop(); if (e?.travel) traveled = true; else revived = true; run?.on?.('respawn', e); });
   bus.on('buy', () => check()); bus.on('equip', () => { slowT = 0; }); bus.on('setting', e => { if (e?.key === 'assist') { ease(); blipDirty = true; } });
@@ -266,7 +270,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   const ICON = { race: 'race', zone: 'score', delivery: 'cafe', transfer: 'transfer', shop: 'shop' };
   const O = { ic: '', dist: 0, place: 0, of: 0, title: '', time: null, progress: null, x: null, y: null, z: null, kind: '' }, UP = { id: '', name: '', drop: 0 };
   function hud() {
-    O.place = 0; if (run) { O.kind = run.item.kind; run.hud(O); } else if (goal) { O.time = O.progress = null; O.kind = 'goal'; O.title = goal.title; O.x = goal.x; O.y = goal.y; O.z = goal.z; } else return null;
+    if (run) { O.kind = run.item.kind; O.place = 0; run.hud(O); } else if (goal) { O.time = O.progress = null; O.place = 0; O.kind = 'goal'; O.title = goal.title; O.x = goal.x; O.y = goal.y; O.z = goal.z; } else return null;
     O.ic = ICON[run ? run.item.kind : goal.kind]; O.dist = O.x == null || !player ? 0 : Math.round(Math.hypot(O.x - player.pos.x, O.z - player.pos.z)); return O;
   }
   /** Aşağıda iş kalmadıysa yukarı çıkma önerisi: sıradaki hat. Yalnız yavaşken; inen oyuncuyu bölmez. Saniyede iki kez seçilir. */
@@ -285,7 +289,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     player = p; time += dt; const P = p.pos, moved = last.set ? Math.hypot(P.x - last.x, P.y - last.y, P.z - last.z) : 0, jump = moved > 3 && (traveled || moved > 60 && !revived) ? moved : 0; traveled = revived = false; // düşüp uzun bir atlayışın gerisine dönmek ışınlanma değildir
     if (jump || !last.set && !came.set) { came.x = P.x; came.z = P.z; came.set = true; fresh = ARRIVED; } else if (fresh > 0) fresh -= dt;
     if (jump) last.set = false; store.stat('time', dt); if (p.mode === 'ride' && !p.airborne) store.stat('topSpeed', Math.abs(p.speed) * 3.6, 'max');
-    chain.update(dt, p); collect(p); const fell = stairDrop(dt, p, moved); if (fell > 0) store.stat('stairs', fell); if (!run || run.free) ride.update(time, p, jump > 0 || moved > 12); run?.update(dt, p, jump); drift(p);
+    chain.update(dt, p); collect(p); const fell = stairDrop(dt, p, moved); if (fell > 0) store.stat('stairs', fell); if (!run || run.free) ride.update(time, p, jump > 0 || moved > 12); run?.update(dt, p, jump); rivals.update(dt, p, run); if (run && ctx.rivals.friends) ctx.rivals.update(dt, p, run); drift(p);
     if ((slowT -= dt) <= 0) { slowT = 1; check(); } if ((blipT -= dt) <= 0) blipDirty = true;
     if (Math.abs(p.speed) > 1.5) { restT = 0; purse.moved(); } else if (p.mode === 'crash' || p.airborne) restT = 0; else if ((restT += dt) > STILL) settle();
     if (due || goal && goal.y > P.y + AHEAD.up + 1) { goal = null; goalT = 0; } else if (!run) bore(dt, p); // finalde yeni iş gösterilmez; altına inilen iş geri çağırmaz
@@ -303,7 +307,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   const act = { id: '', kind: '', name: '', phase: '', run: null };
   syncWorld(); retake();
   return {
-    list, update, beat: chain.beat, get chain() { return chain.n; }, start, abort, hud, blips, prompt, pace, leash: () => run?.leash || null, astray: () => run?.astray || null, route: () => run?.route || null, markers,
+    list, rivals, update, /** Oyuncunun en az bir inişi var: rakipler artık çıkabilir. */ get seasoned() { return lines.total() > 0; }, beat: chain.beat, get chain() { return chain.n; }, start, abort, hud, blips, prompt, pace, leash: () => run?.leash || null, astray: () => run?.astray || null, route: () => run?.route || null, markers,
     /** Hattı tepesinden başlatır. Sürücü önce rollPoint(id) noktasına yuvarlanırken konur. */
     fly: id => (lines.get(id) ? start(id, true) : null), rollPoint: id => lines.roll(id), /** Odadaki yarış: sürücü başlangıç yerine konduktan sonra. link: missions-modes.js raceRun. */ together: (id, link) => (lines.get(id) ? start(id, false, link) : null), nextLine: () => lines.next(), lines: lines.all, rides: lines.rides,
     /** Sayfa yenilenirse (ui/donus.js) süren görev ve kese; load yeni sayfada, sürücü yerine konduktan sonra çağrılır. */

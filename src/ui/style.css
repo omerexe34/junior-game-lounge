@@ -315,6 +315,10 @@ kbd {
 .davetlevha > .ikili { grid-column: 3; }
 .davetlevha p { font-size: var(--y2); font-weight: 700; line-height: 1.2; }
 .davetlevha h3 { font: 700 var(--y3)/1.1 var(--boya); }
+.davetlevha.alt { top: auto; bottom: calc(.8rem + var(--sb)); width: min(26rem, calc(100vw - 1.5rem)); margin-left: calc(min(26rem, 100vw - 1.5rem) / -2); }
+.katli { flex-direction: column; gap: 0; line-height: 1.05; }
+.katli small { font: 500 var(--y1)/1.1 var(--yazi); }
+.katli small:empty { display: none; }
 .gelenler { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .25rem; }
 .gelenler b { padding: .05rem .5rem .12rem; font-size: var(--y1); color: #fff; border-radius: 3px; }
 .sure { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--kiremit); transform-origin: 0 0; }
@@ -715,6 +719,10 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
   .dereceler .ust { flex-wrap: wrap; }
   .davetlevha { top: calc(5rem + var(--st)); grid-template-columns: 6rem minmax(0, 1fr); }
   .davetlevha > .ikili { grid-column: 2; }
+  .davetlevha.alt { bottom: 12.5rem; }
+  .sira.cok { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hesap { align-content: start; }
+  .kurtar { padding: .5rem .7rem .6rem; font-size: 1.45rem; }
   .sozler { top: 6.5rem; }
   .ikikayit { grid-template-columns: 1fr; }
   .sunucu .ikili, .oda .ikili { flex-wrap: wrap; min-width: 0; }
