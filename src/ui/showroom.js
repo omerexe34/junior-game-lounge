@@ -12,21 +12,41 @@ import { bakeRoom, COOL, createShade, KEY, MIRROR, PANELS, RIMS, roomLight, SKY,
 import { buildSet, shine, surface, tint } from './showroom-set.js';
 import { reduced } from './dom.js';
 
-const FOV = 30, BIKE_SLOTS = new Set(['bike', 'paint', 'brakes', 'tires', 'rims']);
+const FOV = 30, RIDER_VIEWS = new Set(['surucu', 'helmet', 'goggles', 'armor', 'pads', 'jersey', 'pants', 'gloves', 'shoes']);
 /**
  * Odak: at = bakılan nokta, w/h = kadraja girecek alan (m), yaw = platform açısı, pitch = kamera eğimi (rad).
- * at 'axleF' ise bisikletin o noktası, 'el' ise sürücünün öndeki eli izlenir; sayı ise platformun ortasında o yükseklik.
+ * at işlevse bisikletin üstünde bir nokta (q: bike.points, o: bike.spec), 'el' ise sürücünün öndeki eli izlenir; sayı ise platformun ortasında o yükseklik.
+ * parca ve surucu bütün parçaların asılı durduğu duvarın bakışıdır; adı burada yazmayan yeni bir parça da oradan görünür.
  */
+const FRAME = { at: 0.55, w: 2.08, h: 1.34, yaw: 1.3, pitch: 0.12 };
 const VIEW = {
-  bike: { at: 0.55, w: 2.1, h: 1.36, yaw: 1.02, pitch: 0.12 }, paint: { at: 0.55, w: 2.08, h: 1.34, yaw: 1.3, pitch: 0.12 }, brakes: { at: 'axleF', w: 0.4, h: 0.36, yaw: -1.95, pitch: 0.14 }, tires: { at: 'axleF', w: 0.95, h: 0.95, yaw: 0.75, pitch: 0.12 }, rims: { at: 'axleF', w: 0.95, h: 0.95, yaw: 1.3, pitch: 0.08 },
+  bike: { at: 0.55, w: 2.1, h: 1.36, yaw: 1.02, pitch: 0.12 }, parca: { ...FRAME, pitch: 0.08 }, paint: FRAME, paint2: FRAME,
+  fork: { at: (p, q) => p.lerpVectors(q.axleF, q.head, 0.5), w: 0.72, h: 0.94, yaw: -0.62, pitch: 0.06 }, shock: { at: (p, q, o) => (o.fs ? p.set(0, (o.P5[0] + o.P6[0]) / 2, (o.P5[1] + o.P6[1]) / 2) : p.copy(q.bb)), w: 0.56, h: 0.42, yaw: -1.3, pitch: 0.12 },
+  brakes: { at: (p, q) => p.copy(q.axleF), w: 0.4, h: 0.36, yaw: -1.95, pitch: 0.14 }, tires: { at: (p, q) => p.copy(q.axleF), w: 0.95, h: 0.95, yaw: 0.75, pitch: 0.12 }, rims: { at: (p, q) => p.copy(q.axleF), w: 0.95, h: 0.95, yaw: 1.3, pitch: 0.08 },
+  bar: { at: (p, q) => p.lerpVectors(q.gripL, q.gripR, 0.5), w: 0.98, h: 0.5, yaw: 0.45, pitch: 0.3 }, grips: { at: (p, q) => p.copy(q.gripL), w: 0.42, h: 0.3, yaw: -0.8, pitch: 0.32 }, saddle: { at: (p, q) => p.copy(q.seat), w: 0.52, h: 0.38, yaw: -1.05, pitch: 0.3 }, pedals: { at: (p, q) => p.copy(q.pedalL), w: 0.44, h: 0.34, yaw: -0.95, pitch: 0.55 },
+  surucu: { at: 0.9, w: 1.05, h: 1.86, yaw: 0.4, pitch: 0.04 },
   helmet: { at: 1.63, w: 0.56, h: 0.54, yaw: 0.6, pitch: 0.05 }, goggles: { at: 1.65, w: 0.44, h: 0.4, yaw: 0.35, pitch: 0.02 }, armor: { at: 1.27, w: 0.8, h: 0.8, yaw: 0.4, pitch: 0.06 }, pads: { at: 0.48, w: 0.9, h: 1, yaw: 0.45, pitch: 0.1 },
   jersey: { at: 1.2, w: 0.92, h: 0.95, yaw: 0.35, pitch: 0.06 }, pants: { at: 0.62, w: 1, h: 1.3, yaw: 0.45, pitch: 0.08 }, gloves: { at: 'el', w: 0.5, h: 0.44, yaw: 1.2, pitch: 0.14 }, shoes: { at: 0.12, w: 0.6, h: 0.42, yaw: 0.6, pitch: 0.24 },
 };
 const MID = 0.24; // yakındaki yarı büyük görünür: çapraz duran bisiklet kadrajda bu kadar kaydırılıp ortalanır
-const DECK = 0.14, ASIDE = { x: -1.72, z: -0.62, yaw: 0.75 }; // sürücünün bisiklet bölümünde beklediği yer
+const DECK = 0.14, ASIDE = { x: -2.05, z: -0.3, yaw: 0.75 }; // sürücünün bisiklet bölümünde beklediği yer: kadrajın dışı, yarısı kesik durmasın
 const HOLD = 0.45; // giysi bölümlerinde platform bu açıda durur, yalnız sürücü döner: sırtına bakarken bisiklet araya girmez
 
 const SHARE = 7; // donanım değişirken kareden alınan süre (ms)
+const SAG = 0.04, REACH = 44, SMALL = { shock: 12, grips: 10, pedals: 10, brakes: 10, saddle: 8, bar: 4, goggles: 8 }; // sıkışmanın duruş payı; dokunulan yerin parçaya en çok uzaklığı (px), küçük parçaya tanınan pay
+
+/** Parçalar bisikletin neresinde: [yuva, nokta]. Dokunuş bunların en yakınına gider; ağda ışın aramak pahalıdır, parmak da kabadır. */
+function places({ points: q, spec: o }) {
+  const P = (y, z) => new THREE.Vector3(0, y, z), ring = (slot, c, r, n) => Array.from({ length: n }, (_, i) => [slot, P(c.y + Math.sin(i / n * 2 * Math.PI) * r, c.z + Math.cos(i / n * 2 * Math.PI) * r)]), along = (slot, a, b, ...k) => k.map(k => [slot, a.clone().lerp(b, k)]);
+  return [...ring('tires', q.axleF, o.R - 0.03, 14), ...ring('tires', q.axleR, o.Rr - 0.03, 14), ...ring('rims', q.axleF, o.R * 0.68, 8), ...ring('rims', q.axleR, o.Rr * 0.68, 8), ['brakes', q.axleF.clone()], ['brakes', q.axleR.clone()],
+    ...along('fork', q.axleF, q.head, 0.3, 0.48, 0.66, 0.84), ...(o.fs ? along('shock', P(...o.P5), P(...o.P6), 0.1, 0.5, 0.9) : []), ...along('bar', q.gripL, q.gripR, 0.3, 0.5, 0.7), ['grips', q.gripL.clone()], ['grips', q.gripR.clone()],
+    ['saddle', q.seat.clone()], ['saddle', q.seat.clone().add(P(-0.01, 0.09))], ['saddle', q.seat.clone().add(P(0, -0.1))], ['pedals', q.pedalL.clone()], ['pedals', q.pedalR.clone()], ...along('paint', q.bb, q.head, 0.3, 0.5, 0.7), ...along('paint', q.seat, q.head, 0.4, 0.7), ...along('paint', q.bb, q.axleR, 0.4, 0.65)];
+}
+/** Aynısı, sürücünün üstünde. */
+function wearPlaces({ pos: p }) {
+  const at = (slot, i, x = 0, y = 0, z = 0) => [slot, new THREE.Vector3(x, y, z).add(p[i])], both = (slot, n) => [at(slot, B[n]), at(slot, B[n] + SIDE_N)];
+  return [at('helmet', B.head, 0, 0.16), at('helmet', B.head, 0, 0.02, -0.06), at('goggles', B.head, 0, 0.07, 0.1), at('armor', B.chest, 0, 0.02, 0.1), at('jersey', B.spine), ...both('jersey', 'arm'), ...both('gloves', 'hand'), at('pants', B.pelvis), ...both('pants', 'thigh'), ...both('pads', 'knee'), ...both('shoes', 'foot'), ...both('shoes', 'toe')];
+}
 
 /**
  * Dükkân ve garajın arka planı: usta dükkânı, döner platform, bisiklet ve sürücü. Kendi sahnesini kendi çizer.
@@ -54,15 +74,15 @@ export function createShowroom({ renderer, quality = {} }) {
 
   let loadout = { ...DEFAULT_LOADOUT }, slot = 'bike', V = VIEW.bike, W = 1, H = 1, work = null, ready = false;
   const inset = { left: 0, right: 0, top: 0, bottom: 0 };
-  let hold = HOLD; const cur = { yaw: 0.4, pitch: 0.12, y: 0.6, x: 0, z: 0, w: 2.6, h: 1.6, zoom: 1, ox: 0, oy: 0 }; let yawGoal = V.yaw, spin = 0, pitchOff = 0, zoomGoal = 1, idle = 0, aside = 1, asideGoal = 1, t = 0, pop = 0, wheel = 0;
-  const bs = { dt: 0, steer: 0.16, barspin: 0, whip: 0, table: 0, crank: 0.35, wheelF: 0, wheelR: 0, compF: 0.04, compR: 0.04, brakeF: 0, brakeR: 0 };
+  let hold = HOLD; const cur = { yaw: 0.4, pitch: 0.12, y: 0.6, x: 0, z: 0, w: 2.6, h: 1.6, zoom: 1, ox: 0, oy: 0 }; let yawGoal = V.yaw, since = 0, spin = 0, pitchOff = 0, zoomGoal = 1, idle = 0, aside = 1, asideGoal = 1, t = 0, pop = 0, wheel = 0;
+  const bs = { dt: 0, steer: 0.16, barspin: 0, whip: 0, table: 0, crank: 0.35, wheelF: 0, wheelR: 0, compF: SAG, compR: SAG, brakeF: 0, brakeR: 0 }; let spots = []; const home = {}; // duruştaki yerler: parça çalışırken kamera sallanmasın
   const rs = { dt: 0, mode: 'walk', walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 }, speed: 0, look: 0, grounded: true, trick: null, crouch: 0, fore: 0, lean: 0, steer: 0, impact: 0, idle: true };
   const tgt = new THREE.Vector3(), pt = new THREE.Vector3(), still = reduced();
   const dark = low ? 0 : quality.level === 'mid' ? 2 : 1; // gölgeyi sade kopya düşürür: ayrıntılı ağ iki kez çizilmez
-  const bike = createBike(loadout, { quality, shade: dark, lazy: true, light }), rider = createRider(loadout, { quality, shade: dark, lazy: true, light }); bikeSlot.add(bike.group); scene.add(rider.group); rider.group.add(...sole);
+  const bike = createBike(loadout, { quality, shade: dark, lazy: true, light, planted: true }), rider = createRider(loadout, { quality, shade: dark, lazy: true, light }); bikeSlot.add(bike.group); scene.add(rider.group); rider.group.add(...sole);
 
   function* dressing(l) {
-    yield* bike.dressing(l); bs.dt = 0; bike.update(bs); const a = bike.points.axleR, f = bike.points.axleF; stand.position.set(0, 0, a.z); stand.scale.set(1, a.y, 1); tread[0].position.z = a.z; tread[1].position.z = f.z; bikeShade.position.z = (a.z + f.z) / 2; if (ready && !still) pop = 1;
+    yield* bike.dressing(l); bs.dt = 0; bs.compF = bs.compR = SAG; bike.update(bs); spots = places(bike); for (const k in VIEW) if (typeof VIEW[k].at === 'function') home[k] = VIEW[k].at(home[k] || new THREE.Vector3(), bike.points, bike.spec); const a = bike.points.axleR, f = bike.points.axleF; stand.position.set(0, 0, a.z); stand.scale.set(1, a.y, 1); tread[0].position.z = a.z; tread[1].position.z = f.z; bikeShade.position.z = (a.z + f.z) / 2; if (ready && !still) pop = 1;
     yield* rider.dressing(l);
   }
   /** Odayı kurar: dekor, yansıma, (boş) gölge haritası — o olmadan hazırlık çizimleri geçersiz sayılır —, bisiklet, sürücü, gölgelendiriciler, dokular. now() doğruysa ekran kartı beklenmez, hazırlık çizimleri atlanır (araçlar). */
@@ -77,28 +97,30 @@ export function createShowroom({ renderer, quality = {} }) {
   }
   /** Bölüm değişince platform o parçayı gösteren açıya döner, kamera yaklaşır. */
   function focus(s) {
-    if (!VIEW[s]) return; slot = s; V = VIEW[s]; asideGoal = BIKE_SLOTS.has(s) ? 1 : 0; if (!aside) cur.yaw = hold + wrap(cur.yaw - hold); yawGoal = cur.yaw + wrap(V.yaw - cur.yaw); spin = 0; pitchOff = 0; zoomGoal = 1; idle = 0;
+    slot = s; V = VIEW[s] || VIEW.parca; asideGoal = RIDER_VIEWS.has(s) ? 0 : 1; since = t; if (!aside) cur.yaw = hold + wrap(cur.yaw - hold); yawGoal = cur.yaw + wrap(V.yaw - cur.yaw); spin = 0; pitchOff = 0; zoomGoal = 1; idle = 0;
   }
   /** Yarım kalan kurulum bırakılır: hızlı hızlı dokununca yalnız sonuncusu kurulur. */
   function setLoadout(l) { const n = { ...DEFAULT_LOADOUT, ...l }; for (const k in n) if (!byId[n[k]]) n[k] = DEFAULT_LOADOUT[k]; if (!Object.keys(n).some(k => n[k] !== loadout[k])) return; loadout = n; work = dressing(n); }
   work = dressing(loadout);
+  /** Elle bastırma: çatal ve amortisör bölümünde gövde iki buçuk saniyede bir çöker, yavaşça kalkar. */
+  const push = () => { const p = still ? 9 : (t - since) % 2.5 - 0.7; return p < 0 ? 0 : p < 0.22 ? Math.sin(p / 0.22 * Math.PI / 2) : Math.max(0, 1 - (p - 0.22) / 0.55) ** 2; };
 
   /** share: süren donanım değişimine bu karede verilecek süre (ms). */
   function update(dt, share = SHARE) {
     if (work && advance(work, share)) work = null; dt = Math.min(dt, 0.05); t += dt; idle += dt;
     // platform: sürüklemenin ataleti, uzun süre dokunulmazsa yavaş dönüş
     yawGoal += spin * dt; spin = damp(spin, 0, 3.2, dt); if (idle > 6 && !still) yawGoal += dt * 0.16 * Math.min(1, (idle - 6) / 2); cur.yaw = damp(cur.yaw, yawGoal, 7, dt); if (aside === 1) hold = HOLD + Math.PI * 2 * Math.round((cur.yaw - HOLD) / Math.PI / 2);
-    aside += clamp(asideGoal - aside, -dt / 0.95, dt / 0.95); const k = aside * aside * (3 - 2 * aside), moving = Math.abs(asideGoal - aside) > 0.01; table.rotation.y = lerp(hold, cur.yaw, k); turn.set(Math.cos(table.rotation.y), -Math.sin(table.rotation.y));
+    aside += clamp(asideGoal - aside, -dt / 1.1, dt / 1.1); const k = aside * aside * (3 - 2 * aside), moving = Math.abs(asideGoal - aside) > 0.01; table.rotation.y = lerp(hold, cur.yaw, k); turn.set(Math.cos(table.rotation.y), -Math.sin(table.rotation.y));
     // bisiklet: sürücü platformdayken arkasında yan durur
     bikeSlot.position.z = lerp(-0.62, 0, k); bikeSlot.rotation.y = lerp(1.62, 0, k); pop = Math.max(0, pop - dt * 3.5); bikeSlot.scale.setScalar(1 + Math.sin(pop * Math.PI) * 0.012);
-    if (slot === 'tires' || slot === 'rims' || slot === 'brakes') wheel += dt * 1.1; bs.dt = dt; bs.wheelF = wheel; bs.wheelR = wheel * 0.3; bs.steer = 0.16 + Math.sin(t * 0.5) * 0.02; bs.brakeF = slot === 'brakes' ? Math.max(0, Math.sin(t * 1.4)) : 0; bike.update(bs);
+    if (slot === 'tires' || slot === 'rims' || slot === 'brakes') wheel += dt * 1.1; bs.dt = dt; bs.wheelF = wheel; bs.wheelR = wheel * 0.3; bs.steer = 0.16 + Math.sin(t * 0.5) * 0.02; bs.brakeF = slot === 'brakes' ? Math.max(0, Math.sin(t * 1.4)) : 0; bs.compF = SAG + (slot === 'fork' ? 0.5 * push() : 0); bs.compR = SAG + (slot === 'shock' ? 0.62 * push() : 0); bike.update(bs);
     // sürücü: bisikletin önünden dolaşıp platforma yürür, orada kendi çevresinde döner
     const c = Math.cos(table.rotation.y), s = Math.sin(table.rotation.y), px = 0.3 * s, pz = 0.3 * c, step = k > 0.02 && k < 0.98 && moving; pt.set(lerp(px, ASIDE.x, k), 0, lerp(pz, ASIDE.z, k) + Math.sin(k * Math.PI) * 0.6); pt.y = DECK * (1 - clamp((Math.hypot(pt.x, pt.z) - 1.18) / 0.16, 0, 1));
     const path = Math.atan2(asideGoal ? ASIDE.x - px : px - ASIDE.x, asideGoal ? ASIDE.z - pz : pz - ASIDE.z), rest = asideGoal ? ASIDE.yaw : cur.yaw, want = step ? path : rest, g = rider.group;
     g.position.copy(pt); g.rotation.y = g.rotation.y + wrap(want - g.rotation.y) * (1 - Math.exp(-(step ? 8 : 6) * dt)); if (aside === 0 && Math.abs(wrap(rest - g.rotation.y)) < 0.3) g.rotation.y += wrap(rest - g.rotation.y) * Math.min(1, dt * 14);
     rs.dt = dt; rs.walk.speed = rs.speed = damp(rs.speed, step ? 1.7 : 0, 8, dt); rs.look = clamp(wrap(-g.rotation.y) * 0.5, -0.6, 0.6); rider.update(rs); manShade.position.set(pt.x, pt.y + 0.005, pt.z); for (const [i, m] of sole.entries()) { const a = rider.rig.pos[B.foot + i * SIDE_N], b = rider.rig.pos[B.toe + i * SIDE_N], h = Math.max(0, a.y - 0.095); m.position.x = (a.x + b.x) / 2; m.position.z = (a.z + b.z) / 2 + 0.02; m.rotation.z = Math.atan2(b.x - a.x, b.z - a.z); const o = 0.85 * Math.max(0, 1 - h * 9); if (lite) m.material.uniforms.uInk.value.w = o; else m.material.opacity = o; }
     // kamera: sürücü yürürken onu geniş kadrajla izler, yerine varınca yaklaşır
-    if (V.at === 'axleF') { tgt.copy(bike.points.axleF); bikeSlot.updateMatrix(); tgt.applyMatrix4(bikeSlot.matrix).applyAxisAngle(THREE.Object3D.DEFAULT_UP, table.rotation.y); } else if (V.at === 'el') tgt.copy(rider.rig.pos[B.hand + SIDE_N]).applyAxisAngle(THREE.Object3D.DEFAULT_UP, g.rotation.y).add(g.position); else tgt.set(asideGoal ? MID * s * c : pt.x, V.at + DECK, asideGoal ? 0 : pt.z);
+    if (home[slot]) { bikeSlot.updateMatrix(); tgt.copy(home[slot]).applyMatrix4(bikeSlot.matrix).applyAxisAngle(THREE.Object3D.DEFAULT_UP, table.rotation.y); } else if (V.at === 'el') tgt.copy(rider.rig.pos[B.hand + SIDE_N]).applyAxisAngle(THREE.Object3D.DEFAULT_UP, g.rotation.y).add(g.position); else tgt.set(asideGoal ? MID * s * c : pt.x, V.at + DECK, asideGoal ? 0 : pt.z);
     const q = 5.5, wide = asideGoal ? 1 : 1 + 0.8 * k; cur.x = damp(cur.x, tgt.x, q, dt); cur.y = damp(cur.y, tgt.y, q, dt); cur.z = damp(cur.z, tgt.z, q, dt); cur.w = damp(cur.w, V.w * wide, q, dt); cur.h = damp(cur.h, V.h * wide, q, dt); cur.zoom = damp(cur.zoom, zoomGoal, 9, dt); cur.pitch = damp(cur.pitch, clamp(V.pitch + pitchOff, -0.02, 1), 8, dt);
     const fw = Math.max(80, W - inset.left - inset.right), fh = Math.max(80, H - inset.top - inset.bottom), T = Math.tan(FOV * Math.PI / 360), d = clamp(Math.max(cur.h * H / fh, cur.w * H / fw) / (2 * T) * cur.zoom, 0.62, 8.5);
     const ox = damp(cur.ox, (inset.right - inset.left) / 2, 8, dt), oy = damp(cur.oy, (inset.bottom - inset.top) / 2, 8, dt); if (Math.abs(ox - cur.ox) + Math.abs(oy - cur.oy) > 0.01) { cur.ox = ox; cur.oy = oy; camera.setViewOffset(W, H, ox, oy, W, H); }
@@ -109,6 +131,11 @@ export function createShowroom({ renderer, quality = {} }) {
     drag(dx, dy) { yawGoal += dx * 0.0085; spin = clamp(dx * 0.32, -5, 5); pitchOff = clamp(pitchOff + dy * 0.004, -0.3, 0.85); idle = 0; },
     /** d > 0 yaklaşır. */
     zoom(d) { zoomGoal = clamp(zoomGoal * Math.exp(-d * 0.14), 0.45, 1.5); idle = 0; },
+    /** Ekranın bu noktasında (px) hangi parça var: yuvanın adı, boş yerde null. */
+    pick(x, y) {
+      const man = !asideGoal, M = (man ? rider.group : bikeSlot).matrixWorld; let near = REACH, hit = null;
+      for (const [s, p] of man ? wearPlaces(rider.rig) : spots) { pt.copy(p).applyMatrix4(M).project(camera); const d = Math.hypot((pt.x + 1) / 2 * W - x, (1 - pt.y) / 2 * H - y) - (SMALL[s] || 0); if (d < near) { near = d; hit = s; } } return hit;
+    },
     render() { dusk?.draw(bike.group, rider.group); renderer.render(scene, camera); },
     /** Ekran kartı bağlamı kaybolup geldi: masaüstünün yansıma dokusu yalnız ekran kartındaydı, yeniden pişer (telefonunkinin verisi bellektedir, three kendisi yükler). */
     resize(w, h) { W = w; H = h; camera.aspect = w / h; cur.ox = (inset.right - inset.left) / 2; cur.oy = (inset.bottom - inset.top) / 2; camera.setViewOffset(w, h, cur.ox, cur.oy, w, h); camera.updateProjectionMatrix(); },
