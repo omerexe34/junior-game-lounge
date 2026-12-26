@@ -8,7 +8,7 @@ const PI = Math.PI, S = id => STAIRS.find(s => s.id === id), PLAZA = PATCHES[0].
 const land = (id, n = 0, up = 1) => { const p = S(id)._parts.filter(q => q.kind !== 'flight')[n]; return [p.x, p.z, p.y + 0.6, up]; }, foot = (id, up = 0.9) => { const b = S(id).bottom; return [b.x + Math.sin(b.yaw) * 1.6, b.z + Math.cos(b.yaw) * 1.6, b.y + 0.8, up]; }, head = (id, up = 1.3) => { const s = S(id); return [s.x, s.z + 1, s.y + 0.5, up]; };
 const COGS = [
   land('r10'), land('r8'), [-72, -17.1, L[7] + 4, 1.2], land('r4'), land('r2'), land('z10a'), land('z7b'), land('z3b'), head('e10b'), head('e5b'), land('o8', 0, 1.3), land('o6', 0, 1.3),
-  foot('y7'), foot('y4'), land('y1'), land('g6'), land('g3', 1), land('c1', 0, 1.4), [64, -98, L[TOP] + 2, 0.9], [-80, -98, L[TOP] + 2, 0.9], [-62, 186, 4, 0.9], [9, 194, 3, 0.9], [46, 186, 3, 0.9], [-100, 168, 4, 0.9],
+  foot('y7'), foot('y4'), land('y1'), land('g6'), land('g3'), land('c1', 0, 1.4), [64, -98, L[TOP] + 2, 0.9], [-80, -98, L[TOP] + 2, 0.9], [-62, 186, 4, 0.9], [9, 194, 3, 0.9], [46, 186, 3, 0.9], [-100, 168, 4, 0.9],
 ];
 const ZONES = [
   ['Skygate', 0, -104, 34], ['Skygate', 58, -102, 30], ['Skygate', -58, -102, 32], ['Upper Town', 0, -66, 34], ['Upper Town', 56, -66, 30], ['Upper Town', -60, -66, 34], ['Upper Town', 0, -44, 26], ['Upper Town', 70, -46, 24], ['Upper Town', -76, -44, 26],

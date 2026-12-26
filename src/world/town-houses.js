@@ -6,16 +6,21 @@ import { TRANSFERS, SPECIAL, DELIVERIES } from './town-data.js';
  * Ev yerleşimi. Önce yasak alanlar (yol, merdiven, iniş hattı, transfer koridoru, özel yapı) toplanır,
  * sonra her kademenin duvar dibi evlerle doldurulur: evin sırtı istinat duvarına yaslanır, damı üst sokağın hizasındadır. Hiçbir ev yasak alana giremez.
  */
-/** Kapsül koridorlar: [ax, az, bx, bz, yarıçap] */
+/** Kapsül koridorlar: [ax, az, bx, bz, yarıçap, tür, ad] */
 const lanes = [], rects = [];
-for (const l of LINES) for (let i = 1; i < l.pts.length; i++) lanes.push([...l.pts[i - 1], ...l.pts[i], l.w]);
+for (const l of LINES) for (let i = 1; i < l.pts.length; i++) lanes.push([...l.pts[i - 1], ...l.pts[i], l.w, 'hat', l.id]);
 for (const q of TRANSFERS) {
   const t = q.lane || q, s = Math.sin(t.yaw || 0), c = Math.cos(t.yaw || 0), back = t.yaw ? 1 : 13, far = Math.hypot(t.to.x - t.at[0], t.to.z - t.at[1]) + (t.yaw ? 5 : t.to.d / 2 + 5);
-  lanes.push([t.at[0] - s * back, t.at[1] - c * back, t.at[0] + s * far, t.at[1] + c * far, 2.3]);
+  lanes.push([t.at[0] - s * back, t.at[1] - c * back, t.at[0] + s * far, t.at[1] + c * far, 2.3, 'transfer', q.id]);
 }
 // Merdiven ağzı ve başı: düz inen de, sokaktan hızlanıp gelen de boş zemin bulur
-for (const s of STAIRS) { layoutStair(s); const b = s.bottom, n = Math.sin(b.yaw), c = Math.cos(b.yaw), k = levelAt(s.x, s.z - 0.5); lanes.push([b.x, b.z, b.x + n * 6, b.z + c * 6, s.w / 2 - 0.2]); if (!s.yaw && Math.abs(s.y - LEVEL[k]) < 0.01) lanes.push([s.x, s.z, s.x, s.z - 6, s.w / 2 - 0.2]); }
-for (const [, x, z] of DELIVERIES) lanes.push([x, z, x, z + 0.01, 1.2]);
+for (const s of STAIRS) { layoutStair(s); const b = s.bottom, n = Math.sin(b.yaw), c = Math.cos(b.yaw), k = levelAt(s.x, s.z - 0.5); lanes.push([b.x, b.z, b.x + n * 6, b.z + c * 6, s.w / 2 - 0.2, 'agiz', s.id]); if (!s.yaw && Math.abs(s.y - LEVEL[k]) < 0.01) lanes.push([s.x, s.z, s.x, s.z - 6, s.w / 2 - 0.2, 'bas', s.id]); }
+for (const [ad, x, z] of DELIVERIES) lanes.push([x, z, x, z + 0.01, 1.2, 'kapi', ad]);
+/**
+ * Hiçbir evin, eşyanın ve afişin giremediği koridorlar, dünya ölçüsüyle: { ax, az, bx, bz, r, tur, ad } (iki ucu yuvarlak şerit, r yarı eni). tur: 'hat' iniş hattı,
+ * 'transfer' kalkıştan 13 m önce başlar, inişten 5 m sonra biter, 'agiz' ve 'bas' merdivenin altı ve üstü, 'kapi' teslim kapısı. TRANSFERS'e eklenen her atlayış burada kendiliğinden yer açar.
+ */
+export const corridors = () => lanes.map(([ax, az, bx, bz, r, tur, ad]) => ({ ax, az, bx, bz, r, tur, ad }));
 const rect = (x0, z0, x1, z1, tag) => rects.push({ x0, z0, x1, z1, tag });
 for (const s of STAIRS) for (const p of layoutStair(s)) {
   if (p.kind === 'fan') { rect(p.x - p.r - 0.7, p.z - p.r - 0.7, p.x + p.r + 0.7, p.z + p.r + 0.7, s.id); continue; }
@@ -79,6 +84,32 @@ function paintHouses(list) {
   }
 }
 
+/** Evin duvar yüzleri: adı, dışa bakan yönü (evin kendi ekseninde) ve eni. */
+const FACES = { front: [0, 1], back: [0, -1], left: [1, 0], right: [-1, 0] };
+/**
+ * Resme ayrılan duvarlar (h.mural). Sürücünün hatlar boyunca gerçekten gördüğü yan duvarlar puanlanır: yakın, karşıdan ve önü açık görülen, büyük duvar kazanır.
+ * Aynı yerde iki resim olmasın diye aralarında GAP metre bırakılır. kit-house.js o yüze pencere, klima, sayaç koymaz.
+ */
+const MURALS = 18, GAP = 13;
+function pickWalls(list) {
+  const eyes = [], all = []; for (const l of LINES) for (let i = 1; i < l.pts.length; i++) { const [a, b] = [l.pts[i - 1], l.pts[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 5)); for (let j = 0; j < n; j++) { const x = a[0] + (b[0] - a[0]) * j / n, z = a[1] + (b[1] - a[1]) * j / n; eyes.push([x, LEVEL[levelAt(x, z)] + 1.7, z, (b[0] - a[0]) / L, (b[1] - a[1]) / L]); } }
+  const open = (x, y, z, X, Y, Z) => { const n = Math.ceil(Math.hypot(X - x, Z - z) / 1.2); for (let i = 1; i < n; i++) { const t = i / n, a = x + (X - x) * t, b = y + (Y - y) * t, c = z + (Z - z) * t; if (b < LEVEL[levelAt(a, c)] - 0.5) return false; for (const h of list) if (Math.abs(a - h.x) < h.w / 2 - 0.02 && Math.abs(c - h.z) < h.d / 2 - 0.02 && b < h.y + h.floors * 3) return false; } return true; };
+  for (const h of list) if (!h.special && !h.side) for (const face of ['left', 'right']) {
+    const [nx, nz] = FACES[face], y0 = Math.max(h.y + 0.6, (h.hide?.[face] ?? -99) + 0.4), y1 = h.y + h.floors * 3 - 0.5, w = h.d - 0.8, x = h.x + nx * h.w / 2, z = h.z, y = (y0 + y1) / 2; if (y1 - y0 < 3.2) continue; let s = 0;
+    for (const e of eyes) { const dx = x - e[0], dz = z - e[2], d = Math.hypot(dx, dz); if (d < 5 || d > 46) continue; const see = (dx * e[3] + dz * e[4]) / d, turn = -(dx * nx + dz * nz) / d; if (see < 0.72 || turn < 0.25 || !open(e[0], e[1], e[2], x + nx * 0.4, y, z)) continue; s += turn * see * see / (12 + d); }
+    if (s > 0) all.push({ h, face, y0, y1, x, z, s: s * Math.min(40, w * (y1 - y0)) });
+  }
+  all.sort((a, b) => b.s - a.s); const got = []; for (const q of all) if (got.length < MURALS && !q.h.mural && !got.some(o => Math.hypot(o.x - q.x, o.z - q.z) < GAP)) { got.push(q); q.h.mural = { face: q.face, y0: q.y0, y1: q.y1, s: q.s }; }
+}
+/**
+ * Resme ayrılmış boş duvarlar, dünya ölçüsüyle ve en çok görülenden başlayarak: { id, x, y, z, nx, nz, yaw, w, h, y0, y1, k, face, house }.
+ * (x, y, z) boyalı alanın ortasıdır ve duvarın yüzündedir (resim 1-2 cm öne konur), (nx, nz) duvarın baktığı yön, yaw aynısı açı olarak: +z'ye bakan bir levha bu kadar çevrilir.
+ * w ve h boyanacak alanın eni boyudur: köşe taşları, subasman ve saçak bunun dışında kalır. k kademe, house evin kaydı (rengi house.tone.wall).
+ */
+export const murals = () => planHouses().filter(h => h.mural).sort((a, b) => b.mural.s - a.mural.s).map((h, i) => {
+  const { face, y0, y1 } = h.mural, [a, b] = FACES[face], c = Math.cos(h.yaw || 0), n = Math.sin(h.yaw || 0), nx = a * c + b * n, nz = b * c - a * n, r = (a ? h.w : h.d) / 2; return { id: 'duvar' + (i + 1), x: h.x + nx * r, y: (y0 + y1) / 2, z: h.z + nz * r, nx, nz, yaw: Math.atan2(nx, nz), w: (a ? h.d : h.w) - 0.8, h: y1 - y0, y0, y1, k: h.k, face, house: h };
+});
+
 /** Evle eğri giden merdivenin arasında kalan yarığı kapatan taş ayaklar: { x, z, w, d, y0, y1 }. planHouses doldurur, town-masonry.js örer. */
 export const PIERS = [];
 let cache = null, slots = [];
@@ -123,7 +154,7 @@ export function planHouses() {
   const slopeY = (x, z, d) => nodeY(2 * Math.round(x / 2), 2 * Math.round((z + d / 2) / 2), baseHeight(x, z));
   fill(TOP, SIDE[TOP][0] + 2, SIDE[TOP][1] - 2, () => SLOPE_Z - 9, { y: slopeY, floors: [1, 2, 2], deep: [7, 8], skip: 0.2 });
   for (let k = TOP - 1; k >= 0; k--) fill(k, SIDE[k][0] + 1.5, SIDE[k][1] - 1.5, x => edgeZ(k + 1, x) + 0.02, { floors: k < 3 ? [2, 2, 2, 3] : [2, 2, 2, 2, 2, 3], deep: k === 5 ? [8, 9, 10] : [8, 9.5, 11, 13], shops: [0.6, 0.75, 0.6, 0.35, 0.35, 0.5, 0.2, 0.15, 0.1, 0.1][k] });
-  paintHouses(list); return cache = list;
+  paintHouses(list); pickWalls(list); return cache = list;
 }
 
 /**

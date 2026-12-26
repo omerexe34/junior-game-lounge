@@ -48,7 +48,7 @@ Dönen veri:
 ### `world/kit.js`: `createKit({scene,batch,ground,quality,mats})`
 Bütün parçalar hem çizer hem çarpışma ekler. `y` taban yüksekliği. Dönüşlerde yaw, ön cephe yerel +z.
 - `house({x,y,z,w,d,floors,yaw,seed,roof:'gable'|'hip'|'flat',wall:'plaster'|'stoneWall',color,foundation=1.5,shop:null|{sign,awning},balcony,ridge:'x'|'z',plain:[] })` → `{eaveY,ridgeY,topY}`. `plain`: 'front','back','left','right' cephelerinden penceresiz istenenler. Beşik çatı `ground.addProfile` ile üstünde sürülebilir, düz çatı teras olur (parapet 0.0 ya da 0.25 m; `parapet` seçeneği).
-- Şehir eşyaları: `lamp bench planter pot bin cafeTable umbrella stall crate barrel bollard railing wall arch fountain well tree(kind) car scooter boat net sign streetSign clockTower mosque windmill kiosk pergola laundry cable awning flag shuttleVan ramp(woodKicker) container billboard`. Hepsi `kit.ad({x,y,z,yaw,...})`. `railing({from:[x,y,z],to:[x,y,z],h=0.9})`, `wall({from,to,h,t,mat,cap})`, `kicker({x,y,z,w,d,h,yaw,curve})` (ahşap rampa, +z yönünde yükselir), `streetSign({x,y,z,yaw,text})` (mavi emaye tabela, gerçek Türkçe yazı).
+- Şehir eşyaları: `lamp bench planter pot bin cafeTable umbrella stall crate barrel bollard railing wall arch fountain well tree(kind) car scooter boat net sign streetSign clockTower windmill kiosk pergola laundry cable awning flag shuttleVan ramp(woodKicker) container billboard`. Hepsi `kit.ad({x,y,z,yaw,...})`. `railing({from:[x,y,z],to:[x,y,z],h=0.9})`, `wall({from,to,h,t,mat,cap})`, `kicker({x,y,z,w,d,h,yaw,curve})` (ahşap rampa, +z yönünde yükselir), `streetSign({x,y,z,yaw,text})` (mavi emaye tabela, gerçek Türkçe yazı).
 - `kit.flush()` instance'ları sahneye ekler, `kit.update(dt,view)` bayrak/çamaşır sallar.
 
 ### Kasabanın yüzü ve süsü
