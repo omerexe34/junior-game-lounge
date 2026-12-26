@@ -127,7 +127,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   function result(quiet = false) {
     if (!due) return null; const r = due, it = items.get(r.id), top = MEDALS[it.medal + 1], goal = it.src.times || it.src.target; due = null; countOpen(); r.bag = purse.close();
     r.points = r.score ?? r.bag.combo; r.money = r.bag.money; r.parts = r.bag.parts.sort((a, b) => b.money - a.money); r.best = D.best[r.id] ?? null; r.aim = goal && top ? { medal: top, at: goal[top] } : null; r.gift = present(r); const l = lines.next(); r.up = l && { id: l.id, name: l.name, drop: l.drop };
-    r.next = piggy(); if (!quiet) bus.emit('result', r); return r;
+    r.next = piggy(); r.wheelie = Math.floor(longest); longest = 0; if (!quiet) bus.emit('result', r); return r;
   }
   /** Sırası gelmiş, verilmemiş ilk hediye: uygulama kart açılmadan kapandıysa sonraki kartta gelir. */
   function present(r) {
@@ -163,6 +163,8 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
 
   /* ---- Olaylar ---- */
   bus.on('land', onLand);
+  /** En uzun tek teker. Kart yalnız bu koşuda kırılan rekoru söyler; ilk on metre rekor sayılmaz. */
+  let longest = 0; bus.on('wheelie', e => { if (e.phase !== 'end' || e.how === 'crash' || !(e.m > 1)) return; const was = D.stats.wheelie || 0; if (e.m > was && e.m >= 10) longest = e.m; store.stat('wheelie', Math.floor(e.m), 'max'); });
   bus.on('combo', e => {
     openCombo = e.state === 'add' ? Math.round(e.total * e.mult) : 0;
     if (e.state === 'bank' && e.total > 0) {
