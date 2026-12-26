@@ -41,7 +41,7 @@ const ART = {
     const e = L.down('roxv', t - 0.012, m, 0.0350 * k, { sx: 1.02 }), n = L.down(w.model + 'v', e - 0.007, m, 0.0210 * k); L.down(w.line, n - 0.004, m, 0.0075 * k);
   },
   /** Kalın model adı, ucunda iki satırlık künye: üstte marka, altında seri. Uzun ad, künye dingilin üstünde kalacak kadar daralır. */
-  rokko(L, w, up) { const c = L.r * 1.14, k = L.left ? -1 : 1, t = 0.254 + up, sx = w.model.length > 3 ? 0.86 : 1.16, e = L.down(w.model, t, c, 0.0320, { len: Math.min(glyphs(w.model).w * 0.00016 * sx, t - 0.110) }) - 0.007; L.down('rokkos', e, c - k * 0.0060, 0.0128, { len: 0.056 }); L.down(w.line, e, c + k * 0.0088, 0.0072, w.line.length > 4 ? { len: 0.056 } : {}); },
+  rokko(L, w, up) { const c = L.r * 1.14, k = L.left ? -1 : 1, t = 0.254 + up; if (w.line === 'silver') return void L.down('rokkos', 0.222 + up, c, 0.0250, { len: 0.140 }); /* sade seri: bacakta yalnız marka */ const sx = w.model.length > 3 ? 0.86 : 1.16, e = L.down(w.model, t, c, 0.0320, { len: Math.min(glyphs(w.model).w * 0.00016 * sx, t - 0.110) }) - 0.007; L.down('rokkos', e, c - k * 0.0060, 0.0128, { len: 0.056 }); L.down(w.line, e, c + k * 0.0088, 0.0072, w.line.length > 4 ? { len: 0.056 } : {}); },
 };
 const MAKER = b => b.replace(/^forks_/, '');
 
