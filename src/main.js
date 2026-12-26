@@ -218,7 +218,7 @@ async function boot() {
     playing = true; missions.load(task); rider.group.visible = true; pose(0.016); cam.snap(P); ui.open('pause');
   }
 
-  const hud = { player: { x: 0, y: 0, z: 0, yaw: 0 }, combo: null, touch: TOUCH, wheelie: { W: P.wheelie, x: 0.5, y: 0.5, side: 1 } }, tekerAt = new THREE.Vector3(); let after = 0; // after: kartın arkasında dünyanın yaşayacağı süre
+  const hud = { player: { x: 0, y: 0, z: 0, yaw: 0 }, combo: null, touch: TOUCH, wheelie: { W: P.wheelie, x: 0.5, y: 0.5 } }, tekerAt = new THREE.Vector3(); let after = 0; // after: kartın arkasında dünyanın yaşayacağı süre
   // Mola, harita, görevler, ayarlar: arkadaki dünya durur, son resim ekranda kalır. Yalnız ekran açılınca, ayar ya da pencere değişince WAKE sn çizilir; saniyede bir de tazelenir. Telefon menüde soğur.
   let behind = null, stale = 0; const flow = createFlow(); kutu = createBlackBox({ store, bus, player: P, renderer, pacer, quality, version: native.version, screen: () => (ui.screen ? ui.screen : demo ? 'baslik' : ''), gpu: gpuName(renderer.getContext()), camera, canvas, steady: () => playing && !veiled && !shots.busy && !finale.phase && P.mode === 'ride' });
   bus.on('setting', wake); document.addEventListener('visibilitychange', wake);
@@ -253,7 +253,7 @@ async function boot() {
     cloth.rotation.y = Math.sin(view.time * 3) * 0.25;
     ringT -= real; if (ringT <= 0) { ringT = 0.4; keepPrograms(renderer); let z = '', br = 1e9; for (const q of world.zones) { const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z); if (d < q.r && q.r < br) { br = q.r; z = q.name; } } if (z !== nearZone) { nearZone = z; zoneT = 0; } else if (z && z !== zone && playing && (zoneT += 0.4) > 1.5) { zone = z; bus.emit('zone', { name: z }); } } // köşeden geçen girmiş sayılmaz
     hud.mode = P.mode; hud.speed = Math.abs(P.speed) * 3.6; hud.grounded = P.grounded; hud.airborne = !!P.airborne; hud.airTime = P.airborne ? P.airTime : 0; hud.combo = tricks.combo; hud.live = tricks.liveText(); hud.steps = P.stair.on ? P.stair.n : 0; hud.beat = P.onStairs && !P.airborne ? P.stair.rate : 0; hud.money = store.purse; hud.level = store.data.level; hud.xpK = store.xpK?.() ?? 0; hud.zone = zone; hud.prompt = playing && P.mode !== 'crash' && !finale.phase ? missions.prompt(P) : null;
-    if (P.wheelie.on) { const q = tekerAt.set(0, 0.95, -0.35).applyMatrix4(vf.matrixWorld).project(camera), w = hud.wheelie; w.x = (q.x + 1) / 2 * innerWidth; w.y = (1 - q.y) / 2 * innerHeight; w.side = Math.sin(P.yaw - cam.yaw) > 0 ? 1 : -1; } // denge işareti bisikletin yanında durur
+    if (P.wheelie.on) { const q = tekerAt.set(0, 0.95, -0.35).applyMatrix4(vf.matrixWorld).project(camera), w = hud.wheelie; w.x = (q.x + 1) / 2 * innerWidth; w.y = (1 - q.y) / 2 * innerHeight; } // denge işareti bisikletin yanında durur
     hud.objective = missions.hud(); hud.way = guide.way(); hud.blips = missions.blips(); hud.charge = P.charge; hud.others = others?.marks; hud.camYaw = cam.yaw; hud.manual = P.manual; hud.canDismount = P.mode === 'walk' || (P.grounded && Math.abs(P.speed) < 3.5); hud.marker = marker; hud.fps = pacer.fps; hud.trial = trial; hud.hint = assist.hint; hud.stuck = P.stuck; hud.lesson = playing && !scr ? lessons.now : null; hud.lift = playing ? missions.lift : null; hud.earned = missions.earned;
     hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); kutu.lap(5); audio.update(real, { player: P, view, paused }); kutu.lap(6);
     if (asleep && (stale += real) < 1) return; stale = 0; paint = drawWorld;
