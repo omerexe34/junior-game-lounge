@@ -7,13 +7,12 @@ Kaliper çerçevesi: balata merkezi disk düzleminde (0, 0, 0); +x dışarı (so
 """
 import numpy as np
 from jf.freze import *
-from jf import frame as FR
+from jf import bake, frame as FR
 
 AXLE, SEAT, EAR, PX = -94.0, -12.5, 37.0, FR.POST_X * 1e3
 SLOT = 2.9  # disk yarığının yarı eni (perçinli diskler değmeden geçer)
 HOSE_D = M.unit((0, .82, .57))  # hortumun kaliperden çıkış yönü: önde bacağın arkasından yukarı, arkada zincir maşası boyunca ileri
 BORE = 11.15
-HOSE = {}  # kaliper -> hortumun başladığı nokta (mm)
 # Frenlerin kendi malzemeleri: brakeB ikinci gövde rengi (kelepçe, kapak), bolt vidalar, brakeL baskı
 material('brakeB', ('#1b1c1f', .4, .6, 0)); material('bolt', ('#b9bdc1', .28, 1, 0)); material('brakeL', ('#e9e9e6', .5, 0, 0))
 
@@ -81,13 +80,16 @@ def foot_bolts(p, top=-2.6, mat='bolt', d=6, washer='bolt', h=5.0):
         p.add(lathe([(5.4, -.2), (5.4, 3.2), (4.4, 3.2)], c, Y, 8, 40), washer, L1); screw(p, c + [0, 3.2, 0], Y, d, h=h, mat=mat, far=.2, tall=True, seg=13)
 
 
-def banjo(p, at, x=0.0, mat='ano', bolt_mat='bolt', d=HOSE_D, L=16.5, r=5.9):
-    """Döner hortum başlığı: x eksenli göz, içinden geçen cıvata, boyun ve pres kovan. at: gözün oturduğu yüzün ortası (dış yüz +x). -> hortumun başladığı nokta"""
+def banjo_end(at, d=HOSE_D, L=16.5): """Hortumun başladığı nokta (mm)."""; return np.asarray(at, float) + [2.8, 0, 0] + M.unit(d) * L
+
+
+def banjo(p, at, mat='ano', bolt_mat='bolt', d=HOSE_D, L=16.5, r=5.9):
+    """Döner hortum başlığı: x eksenli göz, içinden geçen cıvata, boyun ve pres kovan. at: gözün oturduğu yüzün ortası (dış yüz +x)."""
     q = np.asarray(at, float); m = q + [2.8, 0, 0]; d = M.unit(d)
     p.add(lathe([(r - .8, 0), (r, .7), (r, 4.9), (r - .8, 5.6), (3, 5.6)], q, X, 16, 40), mat, L0); p.add(lathe([(r, 0), (r, 5.3), (0, 5.3)], q, X, 9, 50), mat, L1)
     screw(p, q + [5.6, 0, 0], X, 4, r=4.3, h=2.6, mat=bolt_mat, far=.2, seg=14)
     p.add(lathe([(2.6, 4.2), (2.6, 7.6), (3.4, 8.0), (3.4, 9.4), (3.0, 9.8), (3.0, L - 1), (3.4, L - .6), (3.4, L), (2.6, L + .3)], m, d, 11, 40), mat, L0)
-    p.add(lathe([(3.1, 3), (3.1, L), (0, L)], m, d, 7, 50), mat, L1); return m + d * L
+    p.add(lathe([(3.1, 3), (3.1, L), (0, L)], m, d, 7, 50), mat, L1)
 
 
 def tab(poly, x0, x1):
@@ -108,3 +110,25 @@ def ring(p, c, out, r0=8.35, r1=11.7, h=1.1, mat='brakeC', seg=26, near=True, fa
     w = (out, 0, 0); full = [(r1, -1.0), (r1, h * .55), (r1 - .6, h), (r0 + .6, h), (r0, h * .5), (r0, -1.4)]
     p.add(lathe(full if near else [(r1, -1), (r1 - .2, h), (r0 + .2, h), (r0, -1.2)], c, w, seg if near else seg * 2 // 3, 40), mat, L0)
     p.add(lathe([(r1, -1), (r1 - .2, h), (r0 + .2, h), (r0, -.8)], c, w, 14 if near else 10, 50), mat, L1); p.add(flat_ring(c, w, r0 - .5, r1 + .2, 10, h + .2), mat, L23 if near and far else L2)
+
+
+# ---------------------------------------------------------------- paket
+def meta(pivot, hose, cal, pull=.30, d=HOSE_D, back=(13.0, 16.5)):
+    """JS'in okuduğu ölçüler (mm verilir, m yazılır). pivot, axis, pull: kolun mafsalı ve çekiş açısı; hose: hortumun koldan, cal: kaliperden çıktığı nokta ve yön;
+    back: bağlantının çizilmediği uzak düzeylerde (kolda 3, kaliperde 2 ve 3) hortum ucunun geri çekildiği pay."""
+    return {'pivot': FR.vec(v3(pivot)), 'axis': [0, 1, 0], 'pull': pull, 'hose': [FR.vec(v3(hose)), [-1, 0, 0]], 'cal': [FR.vec(v3(cal)), FR.vec(M.unit(d))], 'back': [round(b * MM, 4) for b in back]}
+
+
+def disc_ring(): return M.Part('disk').add(M.plate(Point(0, AXLE * MM).buffer(.1015, quad_segs=24).difference(Point(0, AXLE * MM).buffer(.0865, quad_segs=24)), -.0009, .0009, bevel=0.0), 'rotor')
+
+
+def OCCLUDERS(P):
+    """Köşe gölgesi: kol kendi parçalarından ve gidondan, kaliper kendinden ve diskten gölge alır (ikisinin çerçevesi ayrıdır, üst üste durmazlar)."""
+    bar = M.Part('gidon').add(rod((-70, 0, 0), (30, 0, 0), 11.1, seg=24, c=.01), 'bar').add(rod((30, 0, 0), (150, 0, 0), 15.5, seg=24, c=.01), 'grip'); rim, out = disc_ring(), {}
+    for n in P:
+        k, cal = n.split('.')[0], n.endswith('.cal'); own = [P[m] for m in P if m.split('.')[0] == k and m.endswith('.cal') == cal and '.yazi' not in m]; out[n] = bake.Occluder(own + [rim if cal else bar])
+    return out
+
+
+BAKE = {'reach': .07}  # küçük parça: gölge 7 cm'den uzağa bakmaz
+GROUND = None

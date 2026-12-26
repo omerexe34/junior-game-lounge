@@ -1,9 +1,8 @@
 """Magma frenleri: M7 Pro. Kol ve kaliper çerçeveleri fren_ortak.py'de."""
 from parts.fren_ortak import *
-import parts.fren_ortak as FO
 
 LIBS = ('jf/freze.py', 'parts/fren_ortak.py')
-P7 = (4.0, 41.0)  # M7 kolunun mafsalı (x, z)
+P7, H7 = (4.0, 41.0), (9.0, 16.4, 23.6)  # M7: kolun mafsalı (x, z), kaliperde hortum başlığının oturduğu yer
 
 
 def m7_shell():
@@ -69,8 +68,8 @@ def m7_cal():
     for s in both: p.add(rod((-8.4, 16.9, s * 11.3), (8.4, 16.9, s * 11.3), 1.3, seg=6, caps=False), 'bolt', L01)
     screw(p, (11.4, 16.0, -23.4), X, 3, h=1.5, far=None, seg=12); v = M.unit((-5.7, 10, 0)); u = np.array([0, 0, -1.])
     text(p, 'genis', 'MAGMA', 4.4, (12.0, 15.4, 0), u, v, on=solid, far=.7, arc=110)
-    FO.HOSE['m7'] = banjo(p, (9.0, 16.4, 23.6)); foot_bolts(p); return p
+    banjo(p, H7); foot_bolts(p); return p
 
 
 PARTS = {'m7.body': m7_body, 'm7.blade': m7_blade, 'm7.cal': m7_cal, **prints('m7', m7_print)}
-GROUND = None
+META = {'m7': meta((P7[0], 0, P7[1]), (-85.8, .4, 28.3), banjo_end(H7))}
