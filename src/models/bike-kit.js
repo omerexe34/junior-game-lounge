@@ -11,6 +11,7 @@ export const KIT = {
   yaman: { ...DH, tilt: 0.28, crank: 'crank_dolu' },
   taklaci: { ...DIRT, ring: 'ring_30', cass: 'cog_14', pedal: 'pedal_alloy' }, keci: { ...DIRT, ring: 'ring_28', cass: 'cog_13' }, cakal: { ...DIRT, tilt: 0.19, short: 0.84, ring: 'ring_25', cass: 'cog_11' },
   marti: { ...TRAIL, tilt: 0.05, pedal: 'pedal_comp' },
+  ari: { ...TRAIL, tilt: 0.33, guide: null, cass: 'cass_dh7', mech: 'mech_ari', ring: 'ring_ari', eye: { anoC: 'dark' }, roll: -1 }, // aynası ve aktarıcısı kendi paketindedir; eye: krank milinin ağzı siyah, roll: lastik yazısı fotoğraftaki yerinde
   kaya: { ...TRAIL, tilt: 0.19, guide: null, cass: 'cog_14', mech: 'mech_dh', pedal: 'pedal_comp', hubC: true }, // vitesi yoktur, aktarıcı yalnız zinciri gerer; arka göbek renkli
 };
 /** Kuşanılan elcik, sele ve pedalın modeli bisikletin kendi takımınınkinin yerine geçer. */
@@ -24,7 +25,7 @@ const STOCK = {
 };
 /** Bisikletin kendi parçasının modeli: aynı modeli taşıyan bisikletlerin parçası dükkânda aynı adla ve aynı resimle durur. */
 function stockLook(item, slot) { const o = makeSpec(item), k = kitOf(item); return { fork: o.forkId, shock: o.shockId, bar: k.stem, grips: k.grip, saddle: k.saddle, pedals: k.pedal, rotor: 'factory' }[slot]; }
-const OWN = { kaya: { fork: 'Rokko 35 Silver' } }; // aynı gövdenin başka serisi
+const OWN = { kaya: { fork: 'Rokko 35 Silver' }, ari: { fork: 'Rokko ZEK Plus' } }; // aynı gövdenin başka serisi
 export const stockName = (item, slot) => OWN[item.id]?.[slot] || STOCK[stockLook(item, slot)];
 /** Parçanın dükkân resmi (ui/thumbs.js). Fabrika parçasınınki bisikletin taşıdığı parçadır: freni ve lastiği dükkânda da vardır, ötekiler modeliyle anılır ('ma_orj.rox40'). */
 export function pictureOf(item, bike) { if (item.id !== FACTORY[item.slot]) return item.id; const { id, slot } = stock(bike, item.slot), look = stockLook(bike, slot); return look ? `${id}.${look}` : id; }

@@ -43,7 +43,7 @@ function caliperAt(axle, x, a, r) { const u = V(0, Math.sin(a), Math.cos(a)); re
 /** Teker ağları bisikletten bisiklete ortaktır (aynı lastik, çap ve göbek): dükkânda gezinirken yeniden kurulmaz. */
 const WHEELS = new Map(), KEEP = 6;
 function* wheel(R, o) {
-  const k = [R, o.tire.tread, o.tire.knob, o.level, o.bold, o.seed, o.ids.wall, ...Object.values(o.hub)].join(); let s = WHEELS.get(k); if (s) { WHEELS.delete(k); WHEELS.set(k, s); return s; }
+  const k = [R, o.tire.tread, o.tire.knob, o.level, o.bold, o.seed, o.ids.wall, o.ids.spoke, ...Object.values(o.hub)].join(); let s = WHEELS.get(k); if (s) { WHEELS.delete(k); WHEELS.set(k, s); return s; }
   s = (yield* wheelSteps(R, o)).trim(); yield; WHEELS.set(k, s); if (WHEELS.size > KEEP) WHEELS.delete(WHEELS.keys().next().value); return s;
 }
 
@@ -82,8 +82,8 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     yield;
     b.of('drive');
     // Aktarma
-    const bb = [-o.chainX, o.bb[0], o.bb[1]], ax = [-o.chainX, o.axleR[0], o.axleR[1]]; put(mechPack(kit.crank), kit.crank, { m: at(0, o.bb[0], o.bb[1]), bone: BONE.crank }); put(P.drive, kit.ring, { m: at(...bb), bone: BONE.crank }); if (kit.guide) put(P.drive, kit.guide, { m: at(...bb), bone: BONE.frame }); put(P.drive, kit.cass, { m: at(...ax), bone: BONE.wheelR , swap: kit.silver });
-    if (kit.mech) { const M = mechPack(kit.mech); put(M, kit.mech + '.body', { m: at(...ax), bone: !o.fs ? BONE.frame : o.axleOn === 'arm' ? BONE.arm : BONE.stay }); put(M, kit.mech + '.cage', { m: at(...ax), bone: BONE.cage }); }
+    const bb = [-o.chainX, o.bb[0], o.bb[1]], ax = [-o.chainX, o.axleR[0], o.axleR[1]]; put(mechPack(kit.crank), kit.crank, { m: at(0, o.bb[0], o.bb[1]), bone: BONE.crank, swap: kit.eye }); put(F.has(kit.ring) ? F : P.drive, kit.ring, { m: at(...bb), bone: BONE.crank }); if (kit.guide) put(P.drive, kit.guide, { m: at(...bb), bone: BONE.frame }); put(P.drive, kit.cass, { m: at(...ax), bone: BONE.wheelR , swap: kit.silver });
+    if (kit.mech) { const M = F.has(kit.mech + '.body') ? F : mechPack(kit.mech); put(M, kit.mech + '.body', { m: at(...ax), bone: !o.fs ? BONE.frame : o.axleOn === 'arm' ? BONE.arm : BONE.stay }); put(M, kit.mech + '.cage', { m: at(...ax), bone: BONE.cage }); }
     const face = mechPack(kit.crank).meta[kit.crank]?.face ?? P.drive.meta.face ?? 0.0855; b.of('pedals'); for (const e of [1, -1]) { const m = at(e * face, o.bb[0], o.bb[1] + e * o.crank); if (e < 0) m.multiply(MIRROR); put(P.drive, kit.pedal, { m, bone: e > 0 ? BONE.pedalL : BONE.pedalR, swap: kit.pedal === 'pedal_comp' ? NYLON : null }); }
     yield;
     // Kokpit
@@ -125,7 +125,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
   }
   yield* lines(level); const from = b.ni;
   // --- Tekerler (gölge kopyası istenmeyen düzey 2 düşük ayarın vitrinidir: teller kalın)
-  const tyre = function* (name, Rw, axle, bone, seed) { b.of('wheels'); b.soup(yield* wheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, tag: STYLE[item.id]?.tag && b.own('tag'), label: !!STYLE[item.id]?.rimTag, tagLen: STYLE[item.id]?.tagLen, level, bold: level === 2 && !shadow, ids: tire.rear && bone === BONE.wheelR ? { ...ids, wall: b.own('wallR') } : ids, seed: seed * Math.PI / 4 }), { m: at(0, ...axle), bone }); yield; };
+  const tyre = function* (name, Rw, axle, bone, seed) { b.of('wheels'); b.soup(yield* wheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, tag: STYLE[item.id]?.tag && b.own('tag'), label: !!STYLE[item.id]?.rimTag, tagLen: STYLE[item.id]?.tagLen, level, bold: level === 2 && !shadow, ids: bone === BONE.wheelR ? { ...ids, ...(tire.rear && { wall: b.own('wallR') }), ...(STYLE[item.id]?.spokeR && { spoke: b.own('spokeR') }) } : ids, seed: (seed + (kit.roll || 0)) * Math.PI / 4 }), { m: at(0, ...axle), bone }); yield; };
   yield* tyre('hubF_' + (o.fork.hub > 0.052 ? 110 : 100), o.R, o.axleF, BONE.wheelF, 6); yield* tyre(kit.hubR, o.Rr, o.axleR, BONE.wheelR, 6); // 6: sibop ve marka yazısı dükkânda altta durur
   const main = b.ni; let end = main; if (far) yield* lines(shadow);
   if (shadow) { b.shadow(); yield* parts(shadow); end = b.ni; soup(s => { s.mat = 0; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, 4); tube(s, null, () => 0.013, { F: frames(BC.pts, 8), sides: 4 }); }, { m: FM, bone: BONE.steer }); for (const [Rw, a, bone] of [[o.R, o.axleF, BONE.wheelF], [o.Rr, o.axleR, BONE.wheelR]]) soup(s => { s.mat = 0; s.lathe([[-0.02, Rw - 0.05, -0.7, -0.7], [-0.028, Rw - 0.03, -1, 0], [0, Rw, 0, 1], [0.028, Rw - 0.03, 1, 0], [0.02, Rw - 0.05, 0.7, -0.7], [-0.02, Rw - 0.05, 0, -1]], 20); }, { m: at(0, ...a), bone }); }
@@ -156,21 +156,22 @@ function shockLay(o, m, c) {
 const mechPack = mech => pack(mech?.endsWith('_tel') ? 'telsiz' : 'drive');
 /** Hortumlar: ön fren (kol → sol bacağın arkası → kaliper), arka fren ve vites (kol → kadro girişi; kadro çıkışı → kaliper/aktarıcı). mech: aktarıcının paketteki adı. */
 function hoses(b, o, { F, R, FM, BC, lm, cable, level, L, ids, seal, fm, mech }) {
-  const rings = L(30, 20, 12, 8), sides = L(8, 6, 4, 3), P3 = a => V(...a), inv = FM.clone().invert(), add = (pts, r, weight, bone, bend) => { const s = new Soup(); s.mat = ids.hose; cableSoup(s, pts, r, weight, { rings, sides, bend }); b.soup(s, { bone }); };
+  const rings = L(30, 20, 12, 8), sides = L(8, 6, 4, 3), P3 = a => V(...a), inv = FM.clone().invert(), add = (pts, r, weight, bone, bend) => { const s = new Soup(); s.mat = r < 0.0023 && STYLE[o.id]?.hose ? ids.rubber : ids.hose; // örgülü fren hortumunun yanında vites kablosu siyah kalır
+    cableSoup(s, pts, r, weight, { rings, sides, bend }); b.soup(s, { bone }); };
   const hose = lm.hose || [[-0.035, 0, 0.03], [-1, 0, 0]], back = lm.back || [0.012, 0.0165], hd = P3(hose[1]).transformDirection(R.C), hp = P3(hose[0]).applyMatrix4(R.C).addScaledVector(hd, level < 3 ? 0 : -back[0]), W = v => v.clone().applyMatrix4(FM), top = o.a2c + o.head, mir = v => v.clone().setX(-v.x), rad = cable ? 0.0024 : 0.0025;
   // ön fren: çatal yerelinde kurulur, bacakla birlikte kayan uca doğru ağırlık artar
   // Uzak düzeylerde kaliperin (en uzakta kolun da) hortum bağlantısı çizilmez: uç oradan gövdeye çekilir
   const end = m => { const [p, d] = lm.cal || [[0.012, 0.012, 0.03], [0, 0.4, 1]], n = P3(d).transformDirection(m); return [P3(p).applyMatrix4(m).addScaledVector(n, level < 2 ? 0 : -back[1]), n]; };
   const [cal, cd] = end(R.cf), leg = fm.guide ? P3([fm.guide[0], o.leg(fm.guide[1]), fm.guide[2]]) : V(o.legX + 0.012, seal * 0.72, o.legZ - 0.024);
   // koldan içeri kıvrılır, bacağın dış arkasına yaslanır (taç kelepçelerinin 3 mm dışından), alt bacağın kelepçesine iner
-  const by = (y, k, f = 0) => V(o.legX + k, y, o.legZ + f);
+  const bow = o.loop === true ? 0 : o.loop, by = (y, k, f = 0) => V(o.legX + k, y, o.legZ + f);
   if (F.meta.wide && o.dual) add([hp, hp.clone().addScaledVector(hd, 0.045), ...F.meta.wide, leg].map(p => (p.isVector3 ? p : P3(p))).map(W).concat([cal.clone().addScaledVector(cd, 0.035), cal]), rad, t => smooth(0.36, 0.72, t), FLEX.slide, 0.05); // hortum tacın önünden geniş yay çizer (fotoğraftaki gibi), kemerin önünden bacağa döner
-  else if (o.loop) add([hp, hp.clone().addScaledVector(hd, 0.030), V(0.128, BC.y - 0.036, BC.z + 0.052), by(o.a2c, 0.028, 0.071), by(o.a2c - 0.12, 0.024, 0.066), by(o.a2c - 0.188, 0.022, 0.050), leg].map(W).concat([cal.clone().addScaledVector(cd, 0.035), cal]), rad, t => smooth(0.36, 0.80, t), FLEX.slide, 0.07); // öne açılıp furş köprüsüne inen uzun kavis
+  else if (o.loop) add([hp, hp.clone().addScaledVector(hd, 0.030), V(0.128, BC.y - 0.036, BC.z + 0.052 + bow * 0.5), by(o.a2c, 0.028, 0.071 + bow), by(o.a2c - 0.12, 0.024, 0.066 + bow), by(o.a2c - 0.188, 0.022, 0.050 + bow * 0.5), leg].map(W).concat([cal.clone().addScaledVector(cd, 0.035), cal]), rad, t => smooth(0.36, 0.80, t), FLEX.slide, 0.07); // öne açılıp furş köprüsüne inen uzun kavis
   else add([hp, hp.clone().addScaledVector(hd, 0.045), V(0.112, BC.y - 0.052, BC.z + 0.026), ...(o.dual ? [by(top - 0.012, 0.031, -0.002), by(o.a2c + 0.02, 0.0305, -0.006)] : [by(o.a2c + 0.03, 0.026, 0.004)]), by(o.a2c - 0.045, 0.029, -0.008), by(seal + 0.045, o.fork.usd ? 0.033 : 0.026, o.fork.usd ? -0.004 : -0.012), leg].map(W).concat([cal.clone().addScaledVector(cd, 0.035), cal]), rad, t => smooth(0.36, 0.80, t), FLEX.slide, 5);
   // kadroya giren kablolar
   const ports = F.meta.ports || {}, into = (from, dir, port, s, bow, r) => { if (!port) return; const q = P3(port[0]), n = P3(port[1]).normalize(); add([W(from), W(from.clone().addScaledVector(dir, 0.05)), W(V(s * 0.055 * bow, top - 0.02, o.geo.stem + 0.050 * bow)), W(V(s * 0.047, o.a2c + o.head * 0.45, 0.050 * bow)), q.clone().addScaledVector(n, 0.022).add(V(0, 0.012, 0.010)), q.clone().addScaledVector(n, -0.004)], r, t => 1 - smooth(0.24, 0.95, t), FLEX.wrap); };
   into(mir(hp), mir(hd), ports.rear, Math.sign(ports.rear?.[0][0] || 1), 1.12, rad); const sh = V(-0.030, -0.006, 0.022).applyMatrix4(R.X), sd = V(-1, -0.1, 0.15).transformDirection(R.X); if (!o.bare) into(mir(sh), mir(sd), ports.gear, Math.sign(ports.gear?.[0][0] || -1), 0.92, 0.0022); if (o.dropper) into(sh, sd, ports.drop || ports.gear, Math.sign((ports.drop || ports.gear)?.[0][0] || 1), 0.8, 0.0022);
   // kadrodan çıkanlar: [kemik, nokta, yön]. Çıkış salınım kolunda, uç üst destekteyse kablo ikisi arasında esner.
   const exit = F.meta.exit || {}, out = (e, [p, d], r, bone) => { if (!e) return; const q = P3(e[1]), n = P3(e[2]).normalize(), k = q.distanceTo(p) * 0.42, two = e[0] === 'arm' && bone === BONE.stay; add([q.clone().addScaledVector(n, -0.004), q.clone().addScaledVector(n, k), p.clone().addScaledVector(d, k), p], r, t => two ? smooth(0.12, 0.88, t) : 0, two ? FLEX.rear : bone, 0.03); };
-  out(exit.rear, end(R.cr), rad, BONE[F.meta.caliperBone] ?? BONE.frame); const to = mechPack(mech).meta[mech]?.hose; if (to && exit.gear) out(exit.gear, [P3(to[0]).add(V(-o.chainX, ...o.axleR)), P3(to[1]).normalize()], 0.0022, !o.fs ? BONE.frame : o.axleOn === 'arm' ? BONE.arm : BONE.stay);
+  out(exit.rear, end(R.cr), rad, BONE[F.meta.caliperBone] ?? BONE.frame); const to = (F.meta[mech] || mechPack(mech).meta[mech])?.hose; if (to && exit.gear) out(exit.gear, [P3(to[0]).add(V(-o.chainX, ...o.axleR)), P3(to[1]).normalize()], 0.0022, !o.fs ? BONE.frame : o.axleOn === 'arm' ? BONE.arm : BONE.stay);
 }

@@ -28,6 +28,8 @@ const TREADS = {
   krypta: { pitch: 0.0320, depth: 0.0058, shift: 0.5, rows: [[0.130, 0.25, 0.100, 0.170, -0.06, 0.95, 0], [0.300, 0.75, 0.080, 0.150, 0.10, 0.95, 0], [0.555, 0.28, 0.070, 0.150, 0.10, 0.92, 1], [0.845, 0.25, 0.122, 0.150, 0, 1.0, 2], [0.810, 0.75, 0.105, 0.170, 0, 1.0, 2]] },
   // Kuru ve taşlı yol: aralıklı iri dişler, ortada kaçık ikili, omuzda tek ve çift; dişlerin tepesi yoldan ağarmış, karkas siyahtır
   hawker: { pitch: 0.0400, depth: 0.0072, shift: 0.5, worn: true, rows: [[0.150, 0.25, 0.104, 0.122, 0.18, 0.95, 0], [0.245, 0.75, 0.096, 0.126, -0.18, 0.95, 0], [0.530, 0.50, 0.094, 0.126, 0.16, 0.92, 1], [0.850, 0.26, 0.118, 0.134, 0, 1.0, 2], [0.830, 0.76, 0.112, 0.112, 0, 1.0, 2]] },
+  // Yumuşak ve bozuk zemin: çok seyrek, çok yüksek bloklar; omuzda iri diş ile kısa diş arasında karkas görünür
+  hellcat: { pitch: 0.0580, depth: 0.0100, shift: 0.5, worn: true, rows: [[0.150, 0.25, 0.120, 0.128, 0.10, 0.95, 0], [0.200, 0.75, 0.104, 0.120, -0.10, 0.95, 0], [0.500, 0.50, 0.098, 0.112, 0.16, 0.92, 1], [0.865, 0.25, 0.140, 0.140, 0.04, 1.0, 2], [0.800, 0.75, 0.130, 0.122, -0.04, 0.97, 2]] },
   // Her yol: küçük kare dişler, alçak
   street: { pitch: 0.0280, depth: 0.0033, shift: 0.5, rows: [[0, 0.25, 0.080, 0.150, 0, 0.95, 0], [0.200, 0.75, 0.074, 0.150, 0, 0.95, 0], [0.395, 0.25, 0.070, 0.145, 0, 0.93, 1], [0.590, 0.75, 0.070, 0.145, 0, 0.93, 1], [0.870, 0.25, 0.092, 0.165, 0, 1, 2], [0.845, 0.75, 0.085, 0.145, 0, 1, 2]] },
   // Beton, toprak rampa: sık ince ok dişleri, neredeyse kaygan
@@ -47,7 +49,7 @@ export function treadMap(knob) {
 }
 /** Uzak düzeylerde sırtın u'su tur başına dilim sayısıdır; gölgelendirici bununla çarpar. */
 export const SLICES = 128;
-const slices = (R, kind, level) => Math.round(TAU * R / (kind.pitch * (level > 1 ? 1.4 : 1))); // telefonda dişler iri: uzaktan da seçilsin
+const slices = (R, kind, level) => Math.round(TAU * R / (level > 1 ? Math.max(kind.pitch, Math.min(0.063, kind.pitch * 1.4)) : kind.pitch)); // telefonda dişler iri: uzaktan da seçilsin
 export const TIRE_H = 0.0585; // jant oturma yüzünden sırta
 const HALF = kind => 0.0268 + 0.0040 * Math.min(1, kind.depth / 0.0056);
 
