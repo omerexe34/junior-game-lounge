@@ -83,7 +83,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     yield;
     // Kokpit
     b.of('bar'); put(P.cock, kit.stem, { m: inFork(at(0, stemY, 0)), bone: BONE.steer }); if (F.has('far')) put(F, 'far', { m: inFork(at(0, stemY, 0)), bone: BONE.steer }); if (F.has('gidonYazi') && !set.bar?.color) put(F, 'gidonYazi', { m: FM, bone: BONE.steer });
-    b.of('saddle'); put(P.cock, kit.saddle, { m: seatM, bone: BONE.frame }); if (F.has('seleCizgi') && kit.saddle === kitOf(item).saddle && !set.saddle?.color) put(F, 'seleCizgi', { m: seatM, bone: BONE.frame });
+    b.of('saddle'); const mine = F.has('sele') && !set.saddle?.color; put(mine ? F : P.cock, mine ? 'sele' : kit.saddle, { m: seatM, bone: BONE.frame });
     const G = gripFrame(BC, 0.134), C = leverFrame(o, BC, 0.134 + 0.030), X = leverFrame(o, BC, 0.134 + 0.058), both = (p, l, r, m, bones, swap) => { put(p, l, { m: inFork(m), bone: bones[0], swap }); put(p, r, { m: inFork(MIRROR.clone().multiply(m)), bone: bones[1], swap }); }, fix = [BONE.steer, BONE.steer];
     b.of('grips'); both(P.cock, kit.grip, kit.grip, G, fix); b.of('brakes'); both(stop.L, stop.body, stop.body, C, fix, stop.swap); if (stop.print) both(stop.L, ...stop.print, C, fix); both(stop.L, stop.blade, stop.blade, C, [BONE.leverL, BONE.leverR], stop.swap); b.of('drive'); if (!o.single && kit.shifter !== false) put(P.cock, 'shifter', { m: inFork(MIRROR.clone().multiply(X)), bone: BONE.steer }); if (o.dropper) put(P.cock, 'dropper', { m: inFork(X), bone: BONE.steer });
     yield;
