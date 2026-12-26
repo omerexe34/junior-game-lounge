@@ -32,6 +32,10 @@ def m7_print(p, flip):
     f = m7_shell(); text(p, 'genis', 'MAGMA', 4.7, (-25, 9, 29.6), (1, 0, 0), (0, 0, -1), on=f, far=.7, flip=flip)
 
 
+def m7r_print(p, flip):
+    f = m7_shell(); text(p, 'yatik', 'RACELINE', 6.0, (-26, 9, 29.6), (1, 0, 0), (0, 0, -1), on=f, far=.7, flip=flip, step=6)
+
+
 def m7_blade():
     """Tek parmaklık kısa kol: dövme gövde, üstte ve altta boşaltılmış cep, ucu ileri kıvrık; önünde elle dönen renkli erişim tekeri."""
     p = M.Part('m7.blade'); p.opt = {'scale': .5}; x, z = P7
@@ -144,7 +148,8 @@ def gustaf_cal():
     solid = add(add(core, *boss, k=1.0), foot(r=6.4, w=4.8), gusset(y1=6.5, x=(3.0, 11.6)), seat, port, k=1.5); far = minus(solid, slot(), cyl(HG, (30, HG[1], HG[2]), 7.0))
     win = prism(outer(rect(-8.6, -18.4, 8.6, 18.4), 2.6), 8.4, 50, 'y'); near = minus(far, win)
     fins = [prism(rect(-60, y - 1.15, 60, y + 1.15), e * 12.6, e * 30, c=0) for y in (15.4, 19.4, 23.4) for e in both]  # omuzdaki yatay kanallar (yazının altında kesilir)
-    fins = [meet(f, prism(many(rect(-60, -40, -19.5, 40), rect(19.5, -40, 60, 40)), -40, 40)) for f in fins]; low = [prism(outer(Polygon([(-5.6, -18), (5.6, -18), (0, -8.6)]), .8), e * 12, e * 24) for e in both]
+    side_cut = prism(many(rect(-60, -40, -19.5, 40), rect(19.5, -40, 60, 40)), -40, 40); fins = [meet(f, side_cut) if i % 2 == 0 else f for i, f in enumerate(fins)]  # iç yanda yazı yoktur, kanallar boydan boya
+    low = [prism(outer(Polygon([(-5.6, -18), (5.6, -18), (0, -8.6)]), .8), e * 12, e * 24) for e in both]
     well = [cyl((e * 16.0, py, s * pz), (e * 24, py, s * pz), 11.4) for e in both for s in both]; ribs = [box((e * 9.8, -1.8, s * 33.6), (3.0, 7.0, 5.0), 1.2) for e in both for s in both]
     mill(p, minus(near, *well, *fins, *low, *ribs, c=.45), 'brake', .5, far=far, err=(.17, .5, 1.0, 2.6), nw=.36, mid=minus(near, *well))
     for e in both:
@@ -157,5 +162,5 @@ def gustaf_cal():
     banjo(p, HG); foot_bolts(p); return p
 
 
-PARTS = {'m7.body': m7_body, 'm7.blade': m7_blade, 'm7.cal': m7_cal, **prints('m7', m7_print), 'm5.blade': m5_blade, 'm5.cal': m5_cal, 'gustaf.body': gustaf_body, 'gustaf.blade': gustaf_blade, 'gustaf.cal': gustaf_cal, **prints('gustaf', gustaf_print)}
+PARTS = {'m7.body': m7_body, 'm7.blade': m7_blade, 'm7.cal': m7_cal, **prints('m7', m7_print), **prints('m7r', m7r_print), 'm5.blade': m5_blade, 'm5.cal': m5_cal, 'gustaf.body': gustaf_body, 'gustaf.blade': gustaf_blade, 'gustaf.cal': gustaf_cal, **prints('gustaf', gustaf_print)}
 META = {'m7': meta((P7[0], 0, P7[1]), (-85.8, .4, 28.3), banjo_end(H7)), 'm5': meta((P7[0], 0, P7[1]), (-85.8, .4, 28.3), banjo_end(H7)), 'gustaf': meta((P7[0], 0, P7[1]), (-85.8, .2, 28.3), banjo_end(HG))}

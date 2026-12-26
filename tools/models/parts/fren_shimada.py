@@ -19,8 +19,8 @@ def saynt_body():
     neck = prism(fil([(6, -11.5, 3), (14, -9.6, 5), (24, -9.4), (24, 8.0), (14, 8.6, 5), (6, 12.0, 3)]), -6.2, 6.2, c=.9)
     body = add(add(tank, tube, ear, k=1.5), neck, front, k=1.4); gap = prism(fil([(-20, 33.8, 2), (24, 33.8), (24, 60), (-20, 60)]), -5.9, 4.6, 'y'); far = minus(body, bore(), gap)
     mouth = cyl((7, -1.6, 28.4), (30, -1.6, 28.4), 6.0); near = minus(far, mouth, cyl((x, -20, z), (x, 20, z), 3.0), c=.5)
-    mill(p, near, 'brake', .5, far=add(far, lid_top()), err=(.13, .45, .85, 2.8), nw=.42, hide=tube_in(BORE), mid=minus(far, mouth))
-    mill(p, lid_top(), 'brake', .5, err=(.09, .3, 1, 3), keep=1, nw=.34)
+    mill(p, near, 'brake', .5, far=add(far, lid_top()), err=(.18, .45, .85, 2.8), nw=.42, hide=tube_in(BORE), mid=minus(far, mouth))
+    mill(p, lid_top(), 'brake', .5, err=(.12, .3, 1, 3), keep=1, nw=.34)
     for a, b in ((-5.6, 31.0), (-53.6, 28.0)): turned(p, [(2.7, -1.2), (2.7, .4), (2.3, .7), (1.5, .7), (1.3, .2)], (a, 14.9, b), Y, 'alloy', 12, [(2.6, -1), (2.6, .7), (0, .7)], far=[(2.9, -.5), (2.9, 1.0), (0, 1.0)]); p.add(star((a, 14.9, b), Y, 1.4, .4), 'dark', L0)
     turned(p, [(5.8, -3), (5.8, -.6), (4.4, .2), (5.1, 1.1), (3.6, 2.0), (1.8, 2.8)], (8.8, -1.6, 28.4), X, 'rubber', 14, [(5.8, -3), (5.1, 1.1), (1.8, 2.8)])
     pivot(p, PS, 7.5, -9.2, r=4.0, ring='brakeC'); pin(p, (-9, 7.4, 36.6), Y, 2.6, -.4, .7, 'alloy', hexr=1.3, seg=12, far=True)  # kamın sabit mafsalı
@@ -41,7 +41,7 @@ def saynt_blade():
     body = meet(prism(plan, -9, 9, 'y'), prism(front, 20, 80, 'z'), c=1.3); y0 = -.7
     cam = prism(ribbon([(-14.4, 38.8), (-9, 41.0), (-3.4, 42.2)], [(0, 3.4), (1, 3.4)], tip=1.6), -20, 20, 'y'); pocket = [prism(ribbon([(20, 48.6), (29, 52.7), (38, 56.0)], [(0, 4.6), (.6, 4.2), (1, 2.2)], tip=1), *t, 'y') for t in ((1.6, 9), (-12, -3.0))]
     holes = [cyl((q, y0 + y, w), (q, y0 + y, w + 9), 2.15) for q, y, w in ((48.6, 3.5, 61.1), (48.6, -3.5, 61.1), (55.2, 0, 61.4), (61.8, 3.5, 61.2), (61.8, -3.5, 61.2))]
-    base = minus(body, *pocket); mill(p, minus(minus(base, cam, c=.4), *holes, cyl((x, -20, z), (x, 20, z), 2.9), c=.4), 'lever', .45, far=body, err=(.08, .32, .85, 2.2), mid=minus(base, *holes))
+    base = minus(body, *pocket); mill(p, minus(minus(base, cam, c=.4), *holes, cyl((x, -20, z), (x, 20, z), 2.9), c=.4), 'lever', .45, far=body, err=(.11, .32, .85, 2.2), mid=minus(base, *holes))
     p.add(rod((-8.6, -5.7, 40.9), (-8.6, 4.3, 40.9), 1.7, seg=10, c=.2), 'steel', L01); p.add(rod((-8.6, y0, 40.0), (-3, -1.4, 29.6), 1.9, seg=8, c=.2), 'alloy', L01)  # kamın makarası ve itici mil
     n = M.unit((-.42, 0, 1)); a = np.array([18.0, y0, 51.0]); p.add(rod(a - n * 2, a + n * 1.2, 3.2, seg=10, c=.2), 'alloy', L0); dial(p, a + n * .8, n, 5.0, 4.4, 10, far=True); p.add(star(a + n * 5.2, n, 2.0, .06), 'dark', L0); return p
 
@@ -49,17 +49,19 @@ def saynt_blade():
 # ---------------------------------------------------------------- kaliper
 def fin_pad(p, e):
     """Kanatlı balata: çelik sırt pencereden çıkar, tepesindeki alüminyum radyatörün kanatları teğet boyunca uzanır (kesit z boyunca çekilir)."""
-    comb = [rect(3.4, 17.0, 5.6, 33.4)] + [rect(5.0, y, 5.0 + w, y + 1.15) for y, w in ((21.6, 6.0), (25.2, 7.4), (28.8, 7.0), (32.3, 5.6))]
-    prof = many(*comb); prof = prof if e > 0 else shapely.affinity.scale(prof, -1, 1, origin=(0, 0)); top = fil([(-15.0, 16), (15.0, 16), (17.4, 24, 2), (15.2, 34, 2.4), (-15.2, 34, 2.4), (-17.4, 24, 2)])
+    comb = [rect(3.4, 17.0, 5.6, 34.6)] + [rect(5.0, y, 5.0 + w, y + 1.3) for y, w in ((21.0, 6.4), (25.1, 8.2), (29.2, 8.0), (33.3, 6.8))]
+    # kanat uçları yuvarlak: düz kenar tek ton gri kalır, yuvarlak kenar göğü ve ışığı çizgi olarak taşır
+    prof = outer(many(*comb), .6); prof = prof if e > 0 else shapely.affinity.scale(prof, -1, 1, origin=(0, 0)); top = fil([(-15.0, 16), (15.0, 16), (17.8, 24, 2), (15.4, 34.7, 2.4), (-15.4, 34.7, 2.4), (-17.8, 24, 2)])
     v = meet(prism(prof, -20, 20, 'z'), prism(top, -20, 20))
-    mill(p, v, 'alloy', .4, err=(.08, .2, .9, 2.2), keep=1); p.add(tab(rect(-15.6, 20.5, 15.6, 33.4), *sorted((e * 3.4, e * 10.2))), 'alloy', L23)
-    for y in (23.9, 27.5, 31.1): decal(p, rect(-15.0, -.9, 15.0, .9), (e * 10.5, y, 0), (0, 0, -e), Y, 'dark', keep=L2)  # telefonda kanat araları koyu çizgidir
+    mill(p, v, 'alloy', .34, err=(.08, .2, .9, 2.2), keep=1); p.add(tab(rect(-15.8, 20.5, 15.8, 34.6), *sorted((e * 3.4, e * 11.4))), 'alloy', L23)
+    for y in (23.7, 27.8, 31.9): decal(p, rect(-15.2, -1.1, 15.2, 1.1), (e * 11.7, y, 0), (0, 0, -e), Y, 'dark', keep=L2)  # telefonda kanat araları koyu çizgidir
     g = Polygon([(-16, 4), (16, 4), (16, 14), (13.5, 21), (-13.5, 21), (-16, 14)]); p.add(tab(g, *sorted((e * 3.6, e * 5.5))), 'steel', L01)
 
 
 def saynt_cal():
     """Saynt kaliperi: iki yarısı üç cıvatayla birleşen geniş gövde, büyük ve küçük pistonların kabartıları, altın bilezikler; tepesinden iki kanatlı balata taşar."""
-    p = M.Part('saynt.cal'); p.opt = {'scale': .5}; both = (1, -1); PZ = ((12.6, 12.4), (-13.0, 11.4))  # pistonların yeri ve kabartı yarıçapı
+    p = M.Part('saynt.cal'); p.opt = {'scale': .5, 'ao_floor': .34}  # taban: kanat araları is gibi kararmasın
+    both = (1, -1); PZ = ((12.6, 12.4), (-13.0, 11.4))  # pistonların yeri ve kabartı yarıçapı
     side = fil([(-24.5, -14.4, 6), (24.5, -14.4, 6), (30.6, -4, 8), (31.2, 9.5, 6), (26.6, 19.6, 6), (16, 21.8, 10), (-16, 21.8, 10), (-26.6, 19.6, 6), (-31.2, 9.5, 6), (-30.6, -4, 8)])
     sect = twin(Polygon([(-1, -15), (11.8, -15), (14.4, -11), (14.4, 8.0), (11.0, 19.0), (9.2, 22), (-1, 22)]))
     core = meet(prism(side, -18, 18), prism(sect, -40, 40, 'z'), q=2.2); boss = [cyl((e * 6, -1.0, a), (e * 17.0, -1.0, a), r, q=1.8) for e in both for a, r in PZ]
