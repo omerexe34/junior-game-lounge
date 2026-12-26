@@ -5,11 +5,11 @@ import { createPads } from './pads.js';
 import { createHints } from './hints.js';
 import { createHaptics } from './haptics.js';
 
-const LAYOUT_KEYS = new Set(['controls', 'steerBy', 'hand', 'padScale', 'padAlpha', 'assist']);
+const LAYOUT_KEYS = new Set(['controls', 'steerBy', 'hand', 'padScale', 'padAlpha', 'assist', 'pedal']);
 const AIR_AFTER = 0.1; // sn: basılı parmak bundan sonra harekete geçer; daha kısası kaldırım ve basamak sekmesidir (fizik de o ana kadar zıplatır)
 
 /** Ayarlardaki kumanda tercihleri, padLayout'un beklediği biçimde. */
-export const padOptions = s => ({ controls: s.controls, steerBy: s.steerBy, hand: s.hand, scale: s.padScale ?? 1 });
+export const padOptions = s => ({ controls: s.controls, steerBy: s.steerBy, hand: s.hand, pedal: s.pedal, scale: s.padScale ?? 1 });
 
 /**
  * Dokunmatik kumanda. Bütün ekranı kaplayan tek katman parmakları izler; hangisinin ne yaptığına ui/fingers.js karar verir ve
@@ -23,7 +23,7 @@ export function createTouch(ctx) {
     T, look: (dx, dy) => ctx.input?.addLook?.(dx, dy),
     press(id) { haptics.feel(8, 1); if (id === 'mount') ctx.input?.press?.('dismount'); },
   });
-  let L = null, w = 0, hgt = 0, safe = '', last = 0, full = false, braked = false;
+  let L = null, w = 0, hgt = 0, safe = '', last = 0, full = false, braked = false, awake = false;
 
   function readSafe() {
     const c = getComputedStyle(safeBox), n = v => parseFloat(v) || 0;
@@ -62,9 +62,9 @@ export function createTouch(ctx) {
     el, release, hints,
     resize() { if (w !== innerWidth || hgt !== innerHeight || safe !== JSON.stringify(readSafe())) layout(); },
     /** Fare ve klavyeyle oynanıyor. */
-    idle() { if (T.auto) { T.auto = false; release(); } haptics.clear(); },
+    idle() { if (awake) { awake = T.auto = false; release(); } haptics.clear(); },
     update(s) {
-      const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; T.auto = ctx.store.data.settings.controls !== 'klasik'; fingers.still = !!s.still;
+      const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; awake = true; const set = ctx.store.data.settings; T.auto = set.pedal === 'oto' && set.controls !== 'klasik'; fingers.still = !!s.still;
       const air = s.mode === 'ride' && !!s.airborne && s.airTime > AIR_AFTER, was = fingers.mode, changed = fingers.setMode(s.mode || 'ride', air, now, now - (s.airTime || 0) * 1000);
       if (changed) { pads.show(air ? 'air' : fingers.mode); if (was !== fingers.mode) gap(); }
       if (fingers.tick(now, dt) || changed) pads.paint(fingers);

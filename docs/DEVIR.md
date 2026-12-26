@@ -2,29 +2,37 @@
 
 Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi (ya da yapay zekâ) içindir. 26 Aralık 2026'daki durumu anlatır. Mimari `docs/MIMARI.md`, modeller `docs/MODELLER.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir; burada yalnız **ne istendi, ne bitti, ne yarım, sırada ne var** yazar.
 
-## 0. İkinci oturumun durumu (26 Aralık, 04:00 UTC)
+## 0. İkinci oturumun durumu (26 Aralık, 10:25 UTC)
 
-Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal: `claude/happy-cori-yyjnyj`. **Ara sürüm 2.9.5'in APK'sı oyuncuya verildi** (kabuk denemeleri temiz; imza anahtarı gelmediği için geçici anahtarla).
+Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal: `claude/happy-cori-yyjnyj`. Oyuncunun elindeki son sürüm **2.9.7** (sınırsız para açık; imza anahtarı gelmediği için geçici anahtarla, 2.9.5'ten beri aynı anahtar). 2.9.8 hazırlanıyor (çubukla pedal, Rox 38/36/34, yeni şoklar).
 
-**Yarım işler:** ekiplerin ana dala alınmamış işleri ve notları `docs/devir/yarim/` klasöründedir (önce `OKU.md`). Birleşen her alanın dosyaları oradan silinir.
+**Oyuncunun en yeni sözleri (26 Aralık), öncelik bunlarda:**
+1. "Oyun iyi ama harita, yarışlar, bisiklet yolu, teker yapma, kontroller çok ama çok iyi olsun; online için her şeyi hazırla, VDS alınca direkt girelim."
+2. "Telefon yap, arkadaşımız hareket yaparken kameradan çekebilelim; yarış yap, arkadaşlarla toplu girebilelim."
+3. "Otomatik pedallama olmasın, soldaki joystik ileri itince pedal yapsın." **Yapıldı** (`MIMARI.md`, Kumanda): çubuk ileri pedal, orta süzülme, geri fren; ilk ders çubuğu ileri iten parmak; eski hâl ayarda (`pedal: 'oto'`).
+4. "VDS almak yerine daha kolay, bedava yol var mı?" Var: sunucumuz Cloudflare'in bedava katına taşınacak (`gorev-bulut.md`, ekip bulut). Kiralık sunucu ikinci yoldur.
+5. Daha önce: bütün modeller 2025 ürünü gibi; gerçekteki parçaların hepsi, adları ufak değişik; sınırsız para; modeller telefonda ayrıntılı.
 
-**Oyuncunun son iki sözü:** (1) bütün modeller 2025 ürünü gibi baştan, tek tek, canlı, downhill'e uygun; (2) gerçekteki parçaların hepsi oyunda olsun, adları ufak değişsin (Fox 34/36/38/40 Kashima, Lyrik, ZEB Ultimate … ; Magura MT7 Pro, MT5; Shimano SLX, Deore, Saint; Ice Tech ve Magura diskler). Kurallar `docs/devir/model-2025.md`, adlar `docs/devir/adlar.md`.
-
-| Alan | Durum | Görev metni |
+| Ekip (dal `yap/<ad>`) | İş | Görev metni |
 |---|---|---|
-| Şehir: evler (ev), merdiven boyası (merdiven), duvar resimleri (resim), süs ve yarış havası (sus), hatlar (akis) | Hepsi ana dalda, cila sürüyor. Yarım: evlerin uzak hâli ve ufuk, sokak ve sahanlık döşemesi, Garden Steps'te art arda atlayış | `gorev-sehir.md`, `gorev-akis.md` |
-| Bisikletler | Yeni kadro: DR Monday, Kubik 220, Kubik Scope, DR Ibex, DR Dirt Crush. Eski kadro: Santa Luz Drifter, Ravine Newton, Ravine Zeno, Trax Recess, Aspire Jackal, Ferrum Billy Goat. DR Ibex yüksek kalitede üçgen sınırını aşıyor (232 bin) | `gorev-bisiklet.md`, `model-2025.md` |
-| Kasklar | Yeni: Rox Rampart, LT Design D5, Rox Swiftframe, Rox Openframe, Smythe Trunkline, Chime Transit, Smythe Vanguard, Chime Local, bere ve kep. Kalan: gözlükler | `gorev-kask.md`, `model-2025.md` |
-| Çatallar (catal) | Atölye ve ilk gövde (Rox 40) ana dalda, oyuna bağlanmadı; raftaki çatallar eski iki gövdenin boyalarıdır | `gorev-catal.md` |
-| Frenler ve diskler (fren) | Magma M7 Pro oyunda (`src/models/brake-kit.js`). Kalan: öteki frenler ve disk rafı (`rotor` yeri) | `gorev-fren.md` |
-| Garaj ve öteki parçalar (parca) | Yeni garaj duvarı, kancalar, fiyat etiketleri, kart resimleri ana dalda | `gorev-parca.md` |
-| Sürücünün üstü (koruma) | Başlamadı; dizgideki gözlük, zırh, dizlik, eldiven ve ayakkabı adları hâlâ Türkçe kaynak | `gorev-koruma.md` |
-| Teleferik, Thousand Steps, taş ocağı (dag); kırmızılar (kirmizi); diller (dil) | Başlamadı; Türkçe tablo eksiksiz | `gorev-dag.md`, `gorev-kirmizi.md`, `gorev-dil.md` |
-| Online'ın oyun yanı, iOS | Yarım, yamaları `yarim/` içinde, ana dala girmedi | `gorev-online.md`, `gorev-ios.md` |
+| kumanda | tek teker (telefonda hiç yoktu), kumandanın tümü, Wheelie Mile | `gorev-kumanda.md` |
+| yaris | canlı rakipler, başlangıç, kupa, kürsü; arkadaşlarla da çalışan ortak yarış | `gorev-yaris.md` |
+| yol | dağ pistleri, Thousand Steps ve teleferik, harita ekranı | `gorev-yol.md`, `gorev-dag.md` |
+| vds | oyunun sunucuyu bulması, davet bağlantısı, tek komutla kurulum, rehber | `gorev-vds.md` |
+| bulut (başlamadı) | bedava sunucu: aynı kurallar Cloudflare'de, birkaç dokunuşla açılır | `gorev-bulut.md` |
+| telefon | oyundaki telefon: fotoğraf, video, galeri, arkadaşı izleme | `gorev-telefon.md` |
+| online | ağ katmanı bitti; öteki sürücüler, sonra ekranlar ve toplu yarış | `gorev-online.md` |
+| akis, merdiven, insan | hatlar ve kamera; zemin ve basamak; insanlar ve açılış ekranı | `gorev-akis.md`, `gorev-sehir.md` |
+| karakter, koruma, detay | yüz ve beden; kıyafet ve zırh; telefonda ayrıntı ve netlik | `gorev-koruma.md`, `model-2025.md` |
+| catal, catal2, amor, fren, disk | maşa, şok, fren, disk rafı | `gorev-catal.md`, `gorev-fren.md`, `gorev-parca.md` |
+| bis-ht, bis-en | son iki eski kadro: Aspire Jackal 24, Trax Recess | `gorev-bisiklet.md` |
+
+Bitenler ana daldadır: Rox 40/38/36/34 ve 36 DJ, altı Rokko çatalı, Rox, Rokko ve Nordin şokları, Magma ve Saynt frenleri, disk yuvası, dokuz yeni kadro, kasklar, gözlükler, merdivenden merdivene zinciri, ağ katmanı.
+Sırada, ekibi henüz yok: jant ve lastikler, gidon, elcik, sele, pedal, aktarma; şehrin üstündeki süsler (`sus`), uzaktaki evler (`ev`); iOS; öteki diller; son denetim ve 3.0.0.
+
+**Yarım işler:** `docs/devir/yarim/` (önce `OKU.md`). Birleşen her alanın dosyaları oradan silinir.
 
 Model araçları için: `pip install --target <klasör> embreex mapbox_earcut meshoptimizer`, sonra `PYTHONPATH=<klasör>`; kadro pişirme `python3 -W ignore tools/models/build.py bikes.<ad> --bake`.
-
-**Kalan kırmızılar (26 Aralık 03:38):** `bike` (DR Ibex: üçgen, P5, teker payı), `binis` (Kubik Scope'ta takılan karede el ve ayak, çömelme), `feel-assist` (yardımsız sınırı, ilk fırın teslimatı 67/78 sn, 0,27 sn'lik parmak), `feel-ride` (191, -73'te merdivenin yanından toprağa giren sürüş), `rider` (ragdollda uyluk 0,56 esniyor), çatal dibinde Kubik Scope + Rokko Lance 1 mm, `bike-assets` yağmuru (bisiklet köşe uniformu 235), betik boyu sınırı (2,43 MB). `tools/harita.mjs` bozuk: `__game.map` artık yok, `src/world/harita.webp` eski şehri gösteriyor. Yüksek kalitede açılıştaki ısınma çizimleri 256 WebGL uyarısı veriyor (gölge dokusu bağlanmadan çizim); sürüşte sıfır.
 
 ## 1. Oyuncunun istediği (öncelik sırasıyla)
 Oyunun sahibi Türkçe konuşur, teknik değildir, Android telefonda oynar. Soru sorulmasını istemez: karar ver, yap, kısa ve sade Türkçe anlat.

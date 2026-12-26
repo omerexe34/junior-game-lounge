@@ -12,7 +12,7 @@ export const MARGIN = 14;   // düğme çevresindeki görünmez pay
 export const TOP = 56;      // üstteki bu şerit göstergelerin ve duraklat düğmesinindir: oraya değen parmak zıplatmaz
 
 const STICK = [112, 104, 46], KNOB = 20; // el rahat dururken başparmağın değdiği yer
-const ARROWS = { outer: [64, 72, 46], inner: [168, 72, 46] };
+const ARROWS = { outer: [64, 72, 46], inner: [168, 72, 46] }, PEDAL = [116, 158, 36]; // pedal: okların üstünde, aynı başparmak iter
 const DISC = [92, 88, 42, 'xy'];
 const PADS = {
   basit: { ride: { jump: DISC }, air: { jump: DISC }, walk: { jump: DISC, mount: [198, 56, 37, 'y'] }, crash: { jump: DISC } },
@@ -28,13 +28,13 @@ const far = (list, i) => Math.max(...list.map(p => p[i] + p[2]));
 
 /** Ayardaki boy, ekrana sığan en büyük boyla sınırlanır: düğmeler üst üste ya da üst şeride binmez. */
 export function padScale({ w, h, safe = NONE, controls = 'basit', steerBy = 'cubuk', scale = 1 }) {
-  const all = Object.values(PADS[controls] || PADS.basit).flatMap(s => Object.values(s)), steer = steerBy === 'tus' ? [STICK, ...Object.values(ARROWS)] : [STICK];
-  const across = far(all, 0) + far(steer, 0), up = Math.max(far(all, 1), STICK[1] + STICK[2]);
+  const all = Object.values(PADS[controls] || PADS.basit).flatMap(s => Object.values(s)), steer = steerBy === 'tus' ? [STICK, ...Object.values(ARROWS), PEDAL] : [STICK];
+  const across = far(all, 0) + far(steer, 0), up = Math.max(far(all, 1), far(steer, 1));
   return clamp(scale, 0.6, Math.max(0.6, Math.min((w - safe.l - safe.r - 12) / across, (h - safe.b - (h < 480 ? TOP + safe.t : h * 0.4)) / up)));
 }
 
 export function padLayout(o) {
-  const { w, h, safe = NONE, controls = 'basit', steerBy = 'cubuk', hand = 'sag' } = o, k = padScale(o), right = hand !== 'sol', halves = controls !== 'klasik';
+  const { w, h, safe = NONE, controls = 'basit', steerBy = 'cubuk', hand = 'sag', pedal = 'elle' } = o, k = padScale(o), right = hand !== 'sol', halves = controls !== 'klasik';
   const put = ([x, y, r], onRight) => ({ x: Math.round(onRight ? w - safe.r - x * k : safe.l + x * k), y: Math.round(h - safe.b - y * k), r: Math.round(r * k) });
   const sets = {}; let inner = 0;
   for (const [mode, set] of Object.entries(PADS[controls] || PADS.basit)) {
@@ -45,7 +45,7 @@ export function padLayout(o) {
   let arrows = null, mid = 0;
   if (steerBy === 'tus') { // aynalanınca da soldaki düğme sola çevirir
     const a = { ...put(ARROWS.outer, !right), edge: 'xy' }, b = { ...put(ARROWS.inner, !right), edge: 'y' }, [l, r] = right ? [a, b] : [b, a];
-    arrows = [{ id: 'left', ...l }, { id: 'right', ...r }]; mid = (l.x + r.x) / 2;
+    arrows = [{ id: 'left', ...l }, { id: 'right', ...r }]; mid = (l.x + r.x) / 2; if (halves && pedal !== 'oto') arrows.push({ id: 'pedal', ...put(PEDAL, !right), edge: '' });
   }
   const wide = halves ? w / 2 : Math.min(w * 0.46, w - inner - (right ? safe.r : safe.l)), y0 = halves || h < 480 ? safe.t + TOP : h * 0.42;
   const steer = arrows || [stick], end = l => Math.max(...l.map(p => p.x + p.r)), start = l => Math.min(...l.map(p => p.x - p.r));

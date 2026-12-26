@@ -9,7 +9,7 @@ const GAP = 1500; // ms: kapıdaki fark
 const SLOW = 95; // ms: yazılar saniyede en çok on kez değişir; göz daha hızlısını okuyamaz, telefon da boşuna boyamaz
 const DIGITS = Array.from({ length: 200 }, (_, i) => String(i)), ANGLES = Array.from({ length: 120 }, (_, i) => `rotate(${i * 3}deg)`), digits = v => DIGITS[v] || String(v);
 const minutes = s => clock(s, 0), SHORT = 22; // harf: sürerken okunabilen en uzun bildirim
-const KEYS = { steer: ['A', 'D'], hop: [t('Space')], trick: [t('Space')] }; // klavyede dersin resmi tuştur; hareket, zıplama tuşunu havada basılı tutmaktır
+const KEYS = { pedal: ['W'], steer: ['A', 'D'], hop: [t('Space')], trick: [t('Space')] }; // klavyede dersin resmi tuştur; hareket, zıplama tuşunu havada basılı tutmaktır
 
 /**
  * Oyun sırasındaki göstergeler. Sürerken yalnız duraklat düğmesi, hedefin yönü ve uzaklığı, kısa süren puan ve çok seyrek tek bir söz vardır;
