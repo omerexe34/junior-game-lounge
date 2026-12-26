@@ -152,12 +152,12 @@ export function build(ctx, hot = null) {
     // Altın ağaçlar ve yaprağını dökmüş uzunlar: yolun iki yanında 6-7 m arayla, dalları yolun üstünde buluşur
     { let k = 0; for (let z = M0.z0 - 14; z < FOOT_Z - 2; z += 5.4, k++) for (const s of [0, 1]) { const q = z + (s ? 2.6 : 0) + R.range(-0.8, 0.8), p = PARTS.find(p => q < p.z1); if (!p || (p === M0 && q > M0.z0 + 6)) continue; const kol = /^m\d$/.test(p.id), d = kol ? R.range(3.4, 4.6) : R.range(2.7, 3.6); if ((k + s) % 5 === 3) tree('manolya', by(s, q, d + 1), q, R.range(1, 1.15)); else if ((k + s) % 2 || (s && kol)) thin(s, q, d, R.range(0.98, 1.2)); else gold(s, q, d, R.range(1.12, 1.3), [0, 1, 5, 0, 2, 1, 3][(k * 2 + s) % 7]); } }
     // İkinci sıra, vadinin sırtında: ötesini saklar. Altın, koyu yeşil ve kozalaklı karışık; doğuda üçüncü sıra taş ocağını örter
-    for (let z = STREET.z1 + 5; z < 182; z += 6.8) for (const s of [0, 1]) {
+    for (let z = STREET.z1 + 5; z < 182; z += 7.6) for (const s of [0, 1]) {
       const q = z + R.range(-1.6, 1.6), d = (Math.abs(q) < 14 ? 4 : 9) + R.range(0, 3), k = R(); k < 0.6 ? gold(s, q, d, R.range(1.15, 1.45)) : k < 0.8 ? tree('manolya', by(s, q, d), q, R.range(1.15, 1.4)) : tree('pine', by(s, q, d), q, R.range(1.2, 1.5));
       const x = s ? R.range(156, 159) : R.range(119, 122); if (Math.abs(x - by(s, q, d)) > 3) R.chance(0.5) ? tree('guz', x, q + 3, R.range(1.05, 1.3), { color: C[R.int(0, 6)] }) : tree('pine', x, q + 3, R.range(1.3, 1.6)); if (R.chance(0.6)) tree('taflan', by(s, q + 2, R.range(5.5, 7.5)), q + 2, R.range(1.8, 2.6));
     }
     // Çitin ardında koyu yaprak dökmeyen sıra: gövdelerin arasından deniz ve boş yamaç değil bahçe görünür
-    for (const s of [0, 1]) for (let z = part('m1').z0 - 5, k = 0; z < G.z0 + 26; z += 3.5, k++) { const q = z + R.range(-0.5, 0.5), d = R.range(6, 7.2); k % 3 === 2 ? tree('taflan', by(s, q, d), q, R.range(2.4, 2.9)) : tree('manolya', by(s, q, d), q, R.range(0.62, 0.78)); }
+    for (const s of [0, 1]) for (let z = part('m1').z0 - 5, k = 0; z < G.z0 + 26; z += 4.2, k++) { const q = z + R.range(-0.5, 0.5), d = R.range(6, 7.2); k % 3 === 2 ? tree('taflan', by(s, q, d), q, R.range(2.4, 2.9)) : tree('manolya', by(s, q, d), q, R.range(0.62, 0.78)); }
     // Yolun sonu: yüksek bir perde, hepsi kumun üstünde (z 192'den ötesi denizdir). Tepesi yukarıdaki meydandan bakanın ufkuna değer, deniz yalnız aralarından ışır
     for (const [dx, z, s] of [[-3, 190.6, 1.5], [3.8, 190.8, 1.6], [-10, 190, 1.4], [12.6, 190.6, 1.5]]) tree('kubbe', AXIS + dx, z, s);
     for (let i = 0; i < 14; i++) tree(i % 4 === 1 ? 'taflan' : 'manolya', AXIS - 12 + i * 2.4, 184.6 + (i % 2) * 2, i % 4 === 1 ? 2.6 : 0.56 + (i * 7 % 5) * 0.05); // dipteki alçak yeşil: gövdelerin arasından deniz değil park görünür, üstünden altın taçlar ışır
