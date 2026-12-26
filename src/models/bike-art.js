@@ -59,15 +59,15 @@ const ART = {
   },
   /**
    * Gigant Rein: önü gümüş menekşe metal, arkası karbon siyahı; gümüş, üst borunun sırtında geriye incelerek biter, altında siyah kama öne sokulur. Alt maşanın önü yine gümüştür.
-   * Metalin ışığı fotoğraftaki yerindedir: alt borunun arka yarısı parlar, ortanın önünden koyu bir oluk geçer, ön kenar yeniden açılır. Marka oluğun içinde koyu durur.
+   * Metalin ışığı fotoğraftaki yerindedir: alt borunun arka yarısı parlar, ortanın önünden koyu bir oluk geçer, ön kenar yeniden açılır. Marka oluğun içinde bir ton açık durur, ancak yakından okunur.
    */
   devran(s, dt, tt, ss, b) {
     const boy = new Axis(s.o, [[0.0060, 0.0350], [0.0330, 0.0980], [0.0640, 0.1620], ...AX.devran.dt.slice(0, -1), [0.4950, 0.3810], [0.5300, 0.4060], [0.5480, 0.4380]]), alt = new Axis(s.o, [[0.4900, 0.4130], [0.5170, 0.4250], [0.5370, 0.4530], [0.5480, 0.4930]]), ic = new Axis(s.o, [[0.4600, 0.3280], [0.5050, 0.3490], [0.5270, 0.3480], [0.5460, 0.3340]]), kama = new Axis(s.o, [[0.5450, 0.2980], [0.5560, 0.3300], [0.5670, 0.3600], [0.5780, 0.3880]]), sacak = new Axis(s.o, [[0.5880, 0.3740], [0.5985, 0.4130], [0.6150, 0.4570]]), cs = new Axis(s.o, AX.devran.cs);
     s.poly([b(0.72, -0.60), b(0.72, 0.140), b(0.5230, 0.2480), b(0.5330, 0.2720), b(0.5410, 0.3000), b(0.5440, 0.3250), b(0.5400, 0.3380), b(0.5150, 0.3150), b(0.4700, 0.2900), b(0.3000, 0.0800), b(0.0900, 0.0620), b(0.0500, 0.0520), b(0.0200, 0.0420), b(-0.0450, 0.0300), b(-0.0450, -0.0450), b(0.0480, -0.0560), b(0.0120, -0.0960), b(0.0030, -0.1120), b(-0.0060, -0.1650), b(-0.0120, -0.1580), b(-0.0200, -0.2020), b(-0.0600, -0.2300), b(-0.10, -0.60)]);
     s.along('gigant', dt, 0.200, 0.0150, { off: -0.011 }); s.along('rein', tt, 0.105, 0.0100, { ch: '#003' });
     const L = boy.len;
-    s.shade(boy, -0.02, L, -0.005, 0.0165, 0.95, 0.13); s.shade(boy, -0.04, L - 0.03, -0.026, 0.0170, 0.25, 0.12); s.shade(boy, 0.02, L - 0.10, -0.034, 0.0060, 0.70, 0.06); s.shade(boy, 0.10, L - 0.12, 0.032, 0.0110, 0.78, 0.06); s.shade(alt, 0, alt.len, 0.002, 0.0120, 0.85, 0.03); s.shade(ic, 0, ic.len, 0, 0.0060, 0.65, 0.03);
-    s.shade(tt, -0.02, 0.330, -0.010, 0.0130, 0.65, 0.05); s.shade(kama, 0, kama.len, 0, 0.0060, 0.70, 0.05); s.shade(sacak, 0, sacak.len, 0, 0.0055, 0.92, 0.045); s.shade(ss, -0.06, 0.36, -0.012, 0.0140, 0.55); s.shade(cs, 0.05, 0.36, -0.004, 0.0340, 0.80, 0.02);
+    s.shade(boy, -0.02, L, -0.005, 0.0160, 0.84, 0.13); s.shade(boy, -0.04, L - 0.03, -0.026, 0.0170, 0.25, 0.12); s.shade(boy, 0.02, L - 0.10, -0.034, 0.0060, 0.70, 0.06); s.shade(boy, 0.10, L - 0.12, 0.032, 0.0110, 0.78, 0.06); s.shade(alt, 0, alt.len, 0.002, 0.0120, 0.85, 0.03); s.shade(ic, 0, ic.len, 0, 0.0060, 0.65, 0.03);
+    s.shade(tt, -0.02, 0.330, -0.010, 0.0130, 0.65, 0.05); s.shade(kama, 0, kama.len, 0, 0.0060, 0.70, 0.05); s.shade(sacak, 0, sacak.len, 0, 0.0055, 0.92, 0.045); s.shade(ss, -0.06, 0.36, -0.012, 0.0140, 0.55); s.shade(cs, 0.05, 0.36, -0.004, 0.0340, 0.50, 0.02);
   },
   /** DR Dirt Crush: alt boruyu baştan sona kaplayan ad, üst boruda marka. */
   taklaci(s, dt, tt) {
