@@ -17,7 +17,7 @@ export function mountainData(ground) {
     jump(kaz, 'dam', 'dam', 'Barn Roof', 'Off the barn roof', 4),
     jump(kaz, 'kutukGap', 'kutuk', 'Log Gap', 'Two log walls, nothing in between', 4),
     jump(kaz, 'yolGap', 'yol', 'Road Gap', 'Over the shuttle road', 5),
-    jump(kaz, 'kopruDrop', 'altgecit', 'Bridge End', 'Cross the road by bridge, jump off the end', 3),
+    jump(kaz, 'kopruDrop', 'altgecit', 'Bridge End', 'Over the bridge, off its end', 3),
     jump(kaz, 'hip', 'hip', 'Goose Hip', 'Turn in the air, land on the side slope', 4),
     jump(sarikiz, 'kayaDrop', 'kaya', 'Black Rock', 'Off the rock onto the dirt below', 3),
     jump(sarikiz, 'kokStep', 'kok', 'Root Step-up', 'Over the roots, up to the ridge', 4),
@@ -28,8 +28,8 @@ export function mountainData(ground) {
     jump(P.buyuk, 'parkHip', 'parkhip', 'End of the Line', 'The last big ramp, wide landing', 4),
     jump(P.dropKucuk, 0, 'drop1', 'One Metre', 'Your first drop, one metre onto dirt', 1), jump(P.dropOrta, 0, 'drop2', 'Quarry Drop', 'Two metres down to yellow dirt', 3), jump(P.dropBuyuk, 0, 'drop3', 'Three and a Half', 'Three and a half metres down', 5),
     jump(P.mega, 0, 'mega', 'Mega Ramp', 'The longest jump in the bike park', 5),
-    { id: 'dag_konteyner', name: 'Container to Container', desc: 'From the top one to the low one, nothing in between', difficulty: 4, minSpeed: 8.4, from: { x: K.x, y: K.top, z: K.from.z - 1.1, yaw: 0, w: 2.6, d: 4 }, to: { x: K.x, y: yB, z: -69, yaw: 0, w: 2.6, d: 6.6 } },
-    { id: 'dag_atlagel', name: 'Hop Over', desc: 'Off the end of the container onto dirt', difficulty: 2, minSpeed: 5, from: { x: K.x, y: yB, z: K.to.z - 1.1, yaw: 0, w: 2.6, d: 4 }, to: { x: K.x, y: ground.height(K.x, -59.2, yB), z: -59.2, yaw: 0, w: 3.6, d: 9 } },
+    { id: 'dag_konteyner', name: 'Container to Container', desc: 'From the top to the lowest', difficulty: 4, minSpeed: 8.4, from: { x: K.x, y: K.top, z: K.from.z - 1.1, yaw: 0, w: 2.6, d: 4 }, to: { x: K.x, y: yB, z: -69, yaw: 0, w: 2.6, d: 6.6 } },
+    { id: 'dag_atlagel', name: 'Hop Over', desc: 'Off the container end onto dirt', difficulty: 2, minSpeed: 5, from: { x: K.x, y: yB, z: K.to.z - 1.1, yaw: 0, w: 2.6, d: 4 }, to: { x: K.x, y: ground.height(K.x, -59.2, yB), z: -59.2, yaw: 0, w: 3.6, d: 9 } },
     jump(OLIVES.patika, 'harimDrop', 'harim', 'Garden Wall', 'Off the stone wall to the terrace below', 2), jump(OLIVES.patika, 'terasGap', 'teras', 'Terrace to Terrace', 'From the upper terrace to the lower one', 3),
   ];
   const races = [
