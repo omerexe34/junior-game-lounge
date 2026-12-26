@@ -1,7 +1,7 @@
 // Maçka'nın atlayışları gerçek fizikle: node --import ./tools/node-assets.mjs dev/harita/macka.mjs [uc|in]
 // uc: çıplak kenardan 6..12 m/s ile kendi zıplayışıyla uçar (usta kuralları, yardımsız), nereye (merdivenin başından m) ve ne sertlikte iner.
-// insan [tohum]: insan eli (tepki, titreme, geç ya da erken bırakma) ile kaç kişiden kaçı üçlüyü aşar; kisa: üçüncü kola inen, kaza: düşen.
-// bisiklet: dükkândaki her bisiklet kusursuz sürüşle dudağa kaç m/s ile gelir, üçlüyü kaç m payla aşar.
+// insan [tohum] [uzun,yarim,uzun]: insan eli (tepki, titreme, geç ya da erken bırakma) ile kaç kişiden kaçı bütün kolları aşar; sözcükler üç merdivende Zıpla'nın basılı kaldığı süre (BAS). biri: herhangi bir transfer, kaza: düşen.
+// bisiklet: dükkândaki her bisiklet kusursuz sürüşle dudağa kaç m/s ile gelir, uzun, yarım, kısa basışla bütün kolları kaç m payla aşar.
 // in: üç düzeyde sürücü sokaktan meydana iner; transferler, dudaktaki hızlar, zincir, süre. Z=1: zıpla düğmesine dudakta kendisi basar.
 import { makeWorld, rider, DEFAULT_LOADOUT, PRO_LOADOUT } from '../../tests/feel-world.mjs';
 import { ITEMS } from '../../src/data/catalog.js';
@@ -28,22 +28,24 @@ if (what === 'in') for (const [name, level, lo] of [['acemi', 'kolay', DEFAULT_L
   } console.log(name, 'x' + dx, rows.join(' | '));
 }
 
-/** İnsan eli. Beceri düzeyle artar: s, tuşu kenarda bırakmanın sapması (sn); yan: yönün titremesi (derece); ara: pedalı bıraktığı zamanın payı. Zıpla düğmesine dudaktan yaklaşık yarım saniye önce basar. */
+/** İnsan eli. Beceri düzeyle artar: s, tuşu kenarda bırakmanın (kolayda basmanın) sapması (sn); yan: yönün titremesi (derece); ara: pedalı bıraktığı zamanın payı. */
 export const EL = { kolay: { s: 0.13, yan: 9, ara: 0.22 }, normal: { s: 0.085, yan: 6, ara: 0.1 }, pro: { s: 0.05, yan: 3.5, ara: 0.03 }, tam: { s: 0, yan: 0, ara: 0 } };
-export function insan(level, lo, seed, el = EL[level]) {
-  const R = rng(seed * 7919 + 13), gaus = () => (R() + R() + R() + R() - 2) * 1.73, g = createGame(W, { level, lo }), P = g.P, out = KEN.map(() => ({ v: 0, z: null, crash: false })); g.ph.place(AXIS, STREET.y, STREET.z1 - 4, 0, 4);
-  const yol = []; let wob = 0, to = 0, nT = 0, rest = 0, k = 0, off = gaus() * el.s - 0.04, press = 0.5 + gaus() * el.s; for (let t = 0; t < 70 && P.pos.z < FOOT_Z - 4; t += DT) {
-    if ((nT -= DT) <= 0) { nT = R.range(0.4, 1); to = R.range(-1, 1) * el.yan / 57.3; rest = R() < el.ara; } wob += (to - wob) * DT * 6; while (k < KEN.length && P.pos.z > KEN[k] + 2) { k++; off = gaus() * el.s - 0.04; press = 0.5 + gaus() * el.s; }
-    yol.push([P.pos.z, P.pos.y]); KEN.forEach((q, i) => { if (!out[i].v && P.pos.z > q - 0.5) out[i].v = P.speed; }); const due = (KEN[k] - P.pos.z) / Math.max(1, P.speed), jump = k < KEN.length && (g.level === 'kolay' ? due < off + 0.09 && due > off - 0.06 : due < press - off && due > -off); // kolayda tek dokunuş
-   
+/** Zıpla ne kadar basılı kalır (sn): kurmalı düzende kenardan bu kadar önce basılıp kenarda bırakılır, kolayda kenarda basılıp bu kadar tutulur. */
+export const BAS = { uzun: 0.62, yarim: 0.24, kisa: 0.08 };
+/** bas: üç merdivende sırayla nasıl basıldığı (BAS). */
+export function insan(level, lo, seed, el = EL[level], bas = ['uzun', 'yarim', 'uzun']) {
+  const R = rng(seed * 7919 + 13), gaus = () => (R() + R() + R() + R() - 2) * 1.73, g = createGame(W, { level, lo }), P = g.P, out = KEN.map(() => ({ v: 0, z: null, crash: false })), pop = P.rules.pop; g.ph.place(AXIS, STREET.y, STREET.z1 - 4, 0, 4);
+  const yol = []; let wob = 0, to = 0, nT = 0, rest = 0, k = 0, off, hold; const el2 = () => { off = gaus() * el.s + (pop ? 0.11 : -0.04); hold = Math.max(0.04, BAS[bas[k]] + gaus() * el.s * (bas[k] === 'uzun' ? 1 : 0.6)); }; el2(); for (let t = 0; t < 70 && P.pos.z < FOOT_Z - 4; t += DT) {
+    if ((nT -= DT) <= 0) { nT = R.range(0.4, 1); to = R.range(-1, 1) * el.yan / 57.3; rest = R() < el.ara; } wob += (to - wob) * DT * 6; while (k < KEN.length && P.pos.z > KEN[k] + 7) { k++; if (k < KEN.length) el2(); }
+    yol.push([P.pos.z, P.pos.y, P.speed]); KEN.forEach((q, i) => { if (!out[i].v && P.pos.z > q - 0.5) out[i].v = P.speed; }); const due = (KEN[k] - P.pos.z) / Math.max(1, P.speed), jump = k < KEN.length && (pop ? due < off && due > off - hold : due < hold - off && due > -off);
     g.frame({ pedal: !rest, moveY: 1, jump, steer: Math.max(-1, Math.min(1, (AXIS - P.pos.x) * 0.35 - Math.sin(P.yaw - wob) * 2.5)) });
   }
   for (const [i, q] of KEN.entries()) { const e = g.log.find(e => e.k === 'land' && e.airTime > 0.5 && Math.abs(e.from?.z - q) < 4), c = g.log.some(e => e.k === 'crash' && (e.pos?.z ?? 0) > q - 1 && e.pos.z < q + 34); Object.assign(out[i], { z: e ? e.pos.z - q : null, crash: c }); } return Object.assign(out, { got: g.log.filter(e => e.k === 'transfer').map(e => e.id), t: g.t, log: g.log, yol });
 }
 const BOY = MACKA_STAIRS.map(s => s.bottom.z - s.z);
 if (what === 'insan') for (const [name, level, lo] of [['kolay', 'kolay', DEFAULT_LOADOUT], ['normal', 'normal', DEFAULT_LOADOUT], ['pro', 'pro', DEFAULT_LOADOUT], ['pro+', 'pro', PRO_LOADOUT]]) {
-  const n = +process.argv[3] || 40, A = Array.from({ length: n }, (_, k) => insan(level, lo, k + 1)), pay = f => Math.round(100 * A.filter(f).length / n), orta = f => { const L = A.map(f).filter(v => v != null).sort((a, b) => a - b); return L.length ? L[L.length >> 1].toFixed(1) : '-'; };
-  console.log(name.padEnd(7), [0, 1, 2].map(i => `m${i + 1}: v ${orta(a => a[i].v)} iniş ${orta(a => a[i].z)}/${BOY[i].toFixed(1)} üçlü %${pay(a => a.got.includes(['macka1', 'macka2', 'macka3'][i]))} ikili+ %${pay(a => a.got.some(id => id.startsWith(['macka1', 'macka2', 'macka3'][i])))} kaza %${pay(a => a[i].crash)}`).join(' | '), `süre ${orta(a => a.t)}`);
+  const n = +process.argv[3] || 40, bas = (process.argv[4] || 'uzun,yarim,uzun').split(','), A = Array.from({ length: n }, (_, k) => insan(level, lo, k + 1, EL[level], bas)), pay = f => Math.round(100 * A.filter(f).length / n), orta = f => { const L = A.map(f).filter(v => v != null).sort((a, b) => a - b); return L.length ? L[L.length >> 1].toFixed(1) : '-'; };
+  console.log(name.padEnd(7), [0, 1, 2].map(i => `m${i + 1}: v ${orta(a => a[i].v)} iniş ${orta(a => a[i].z)}/${BOY[i].toFixed(1)} hepsi %${pay(a => a.got.includes(['macka1', 'macka2', 'macka3'][i]))} biri %${pay(a => a.got.some(id => id.startsWith(['macka1', 'macka2', 'macka3'][i])))} kaza %${pay(a => a[i].crash)}`).join(' | '), `süre ${orta(a => a.t)}`);
 }
-if (what === 'bisiklet') for (const b of ITEMS.filter(p => p.slot === 'bike')) for (const level of ['normal', 'pro']) { const r = insan(level, { ...DEFAULT_LOADOUT, bike: b.id }, 1, EL.tam); console.log(b.id.padEnd(12), level.padEnd(7), [0, 2].map(i => `v ${r[i].v.toFixed(1)} pay ${r[i].z == null ? '-' : (r[i].z - BOY[i] + 1.1).toFixed(1)}`).join(' | '), r.got.join(' ')); }
+if (what === 'bisiklet') for (const b of ITEMS.filter(p => p.slot === 'bike')) for (const level of ['kolay', 'normal', 'pro']) for (const bas of ['uzun', 'yarim', 'kisa']) { const r = insan(level, { ...DEFAULT_LOADOUT, bike: b.id }, 1, EL.tam, [bas, bas, bas]); console.log(b.id.padEnd(9), level.padEnd(7), bas.padEnd(6), [0, 1, 2].map(i => `v ${r[i].v.toFixed(1)} pay ${r[i].z == null ? '-' : (r[i].z - BOY[i] + 1.1).toFixed(1)}`).join(' | '), r.got.join(' ')); }
 if (what === 'dusen') for (let k = 1; k <= 40; k++) { const r = insan('pro', DEFAULT_LOADOUT, k); r.forEach((o, i) => { if (o.crash) console.log(k, 'm' + (i + 1), 'v', o.v.toFixed(1), 'iniş', o.z?.toFixed(1), o.neden || ''); }); }

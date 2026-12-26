@@ -6,9 +6,9 @@ import { keep } from './pismis.js';
 import { arrow, bust, obelisk, openCase, statue, swing } from './kit-macka.js';
 import { OTURAK, PARK, POSES } from './crowd-looks.js';
 import { MACKA_TRANSFERS } from './macka-data.js';
-import { ALT, AXIS, CEP, FOOT_Z, GIRIS, KAPI, KENAR, MACKA_HOUSES, MACKA_ROADS, PARTS, RAMPA, STREET, UST, edges, mackaPlan, offRoad, part, surfY } from './macka-plan.js';
+import { AXIS, CEP, FOOT_Z, GIRIS, KAPI, KENAR, MACKA_HOUSES, MACKA_ROADS, MACKA_STAIRS, PARTS, RAMPA, STREET, UST, edges, ic, mackaPlan, offRoad, part, surfY } from './macka-plan.js';
 /**
- * Maçka parkı, yukarıdan aşağı tek eksen: apartmanlı sokak, kapı ve rampa, yuvarlak meydan, 3-1-3 kızıl tuğla merdiven, aralarında banklı teraslar, dipte ağaçlı gezinti yolu.
+ * Maçka parkı, yukarıdan aşağı tek eksen: apartmanlı sokak, kapı ve rampa, yuvarlak meydan, 3-2-3 kızıl tuğla merdiven, aralarında banklı teraslar, dipte ağaçlı gezinti yolu.
  * Mevsim sonbahar: altın sarısı seyrek ağaçlar, yerde yaprak, dipte koyu çit. Ölçüler macka-plan.js'ten gelir. Her parça hem çizilir (batch) hem çarpışır (ground).
  */
 export const plan = mackaPlan;
@@ -17,7 +17,7 @@ export const skyAt = p => smooth(80, 25, Math.hypot(p.x - AXIS, Math.max(0, Math
 /** Vadinin içindeyken iki yandaki şehir ve taş ocağı ağaçların ardında kalır: daha erken sadeleşir (lod-tiles.js LOD). */
 export const icinde = (p, L) => { L.dis = 1 + 1.6 * smooth(12, 7, Math.abs(p.x - AXIS)) * smooth(STREET.z1, STREET.z1 + 26, p.z) * smooth(FOOT_Z + 8, FOOT_Z - 6, p.z); L.x0 = 117; L.x1 = 161; L.z0 = STREET.z0 - 14; };
 const TUGLA = 'tugla', PI = Math.PI, HEP = 'hep';
-/** Çalgıcıların cebi: yolun batı kıyısında [z0, z1]. */
+/** Çalgıcıların yeri: yolun batı kıyısında [z0, z1]. */
 const SAHNE = [150.2, 154];
 /** Tuğla dokusunun üstüne binen tonlar (doğrusal çarpan). Basamakta her sıra düz şeritlerdir: açık yüz ve dik tuğladan açık burun, altında ince kara gölge, koyu kızıl alın; enine leke yoktur, yoksa uzaktan çizgiler birbirine karışır. */
 const YUZ = [1.12, 1.58, 1.46], BURUN = [1.3, 1.46, 1.36], ALIN = [1.02, 1.08, 1.0], DIP = [0.05, 0.04, 0.04], YOSUN = [0.76, 1.2, 0.68], KUL = [0.72, 1.16, 1.3], BASLIK = [1.36, 1.36, 1.1];
@@ -49,32 +49,39 @@ export function build(ctx, hot = null) {
         for (const [h0, h1, e0, e1] of [[lo - 0.002, y - 0.092, 0.86, 1], [y - 0.092, y - 0.062, 1, 0.16]]) quad([a, h0, zb], [b, h0, zb], [b, h1, zb], [a, h1, zb], [a + j * 0.37, (h0 - lo) * 1.1, b + j * 0.37, (h0 - lo) * 1.1, b + j * 0.37, (h1 - lo) * 1.1, a + j * 0.37, (h1 - lo) * 1.1], [...c(mul(ALIN, e0), ma), ...c(mul(ALIN, e0), mb), ...c(mul(ALIN, e1), mb), ...c(mul(ALIN, e1), ma)]);
       }
     }
-    batch.band = null; ground.addStairs({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: W + 0.1, d: z1 - z0, y0: yBot - 1.2, yLow: yBot, yHigh: yTop, steps, yaw: PI, mat: 'stone', tag: YOL });
+    batch.band = null; ground.addStairs({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: W + 0.1, d: z1 - z0, y0: yBot - 1.2, yLow: yBot, yHigh: yTop, steps, yaw: PI, mat: 'brick', tag: YOL });
   }
-  /** Merdivenin yan duvarı: basamaklarla inen kızıl tuğla, üstünde iri, yuvarlak tuğla başlık. */
+  /** Yan duvarın başlığı: yan yana iki kalın tuğla boru, aralarında koyu oluk. P: duvarın orta çizgisi, noktalar [x, tepe, z]; boru her kolun ucunda küt biter. */
+  const BORU = (() => { const L = []; for (const c of [-0.135, 0.135]) for (const a of [175, 128, 90, 52, 5]) L.push([c + Math.cos(a * PI / 180) * 0.145, Math.sin(a * PI / 180) * 0.15]); return L; })(), BORUTON = [0.42, 0.86, 1.1, 0.9, 0.3, 0.3, 0.9, 1.1, 0.86, 0.42];
+  function boru(P, uc = [true, true]) {
+    const n = P.length, D = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[2] - a[2]); return [(b[2] - a[2]) / l, -(b[0] - a[0]) / l]; }), at = (i, k) => [P[i][0] + D[i][0] * BORU[k][0], P[i][1] + BORU[k][1], P[i][2] + D[i][1] * BORU[k][0]]; let u = 0;
+    for (let i = 1; i < n; i++) { const v = u + Math.hypot(P[i][0] - P[i - 1][0], P[i][2] - P[i - 1][2]); for (let k = 1; k < BORU.length; k++) { const T = mul(BASLIK, BORUTON[k - 1] * (0.92 + 0.12 * noise2(P[i][2] * 0.7, k))), Q = mul(BASLIK, BORUTON[k] * (0.92 + 0.12 * noise2(P[i][2] * 0.7, k + 1))), a = k * 0.09; quad(at(i, k - 1), at(i, k), at(i - 1, k), at(i - 1, k - 1), [a, v, a + 0.09, v, a + 0.09, u, a, u], [...T, ...Q, ...Q, ...T]); } u = v; }
+    for (const [i, on] of [[n - 1, uc[1]], [0, uc[0]]]) if (on) for (const o of [0, 5]) { const q = [0, 1, 2, 3, 4].map(k => at(i, o + k)), T = mul(BASLIK, 0.62), t = [...T, ...T, ...T, ...T]; if (!i) q.reverse(); quad(q[0], q[4], q[3], q[1], [0, 0, 0.3, 0, 0.25, 0.1, 0.05, 0.1], t); quad(q[1], q[3], q[2], q[2], [0.05, 0.1, 0.25, 0.1, 0.15, 0.15, 0.15, 0.15], t); }
+  }
+  /** Merdivenin yan duvarı: her kolda ve sahanlıkta ayrı parça, basamaklarla iner; üstünde iki boru başlık. */
   function cheek(x, z0, z1, ya, yb, low) {
-    M.slopedWall({ x, z: (z0 + z1) / 2, yaw: 0, w: KENAR, d: z1 - z0, y0: low, ya: ya + 0.3, yb: yb + 0.3, mat: TUGLA, color: '#e2cdc2', cap: false });
-    const P = [[-0.3, 0.2], [-0.3, 0.33], [-0.17, 0.43], [0.17, 0.43], [0.3, 0.33], [0.3, 0.2]], L = z1 - z0, K = [0.5, 0.82, 1.06, 1.06, 0.82, 0.5]; let u = 0; for (let i = 1; i < P.length; i++) { const [a, h] = P[i - 1], [b, g] = P[i], v = u + Math.hypot(b - a, g - h), T = mul(BASLIK, K[i - 1]), Q = mul(BASLIK, K[i]); quad([x + a, yb + h, z1], [x + b, yb + g, z1], [x + b, ya + g, z0], [x + a, ya + h, z0], [u, L, v, L, v, 0, u, 0], [...T, ...Q, ...Q, ...T]); u = v; }
-    for (const [z, y, s] of [[z1, yb, 1], [z0, ya, -1]]) { const q = P.map(([a, h]) => [x + a * s, y + h, z + 0.002 * s]), T = mul(BASLIK, 0.7), t = [...T, ...T, ...T, ...T]; quad(q[0], q[5], q[4], q[1], [0, 0, 0.6, 0, 0.6, 0.13, 0, 0.13], t); quad(q[1], q[4], q[3], q[2], [0, 0, 0.6, 0, 0.5, 0.1, 0.1, 0.1], t); }
+    M.slopedWall({ x, z: (z0 + z1) / 2, yaw: 0, w: KENAR, d: z1 - z0, y0: low, ya: ya + 0.3, yb: yb + 0.3, mat: TUGLA, color: '#e2cdc2', cap: false }); boru([[x, ya + 0.3, z0], [x, yb + 0.3, z1]]);
   }
   /** Alçak taş bordür, z boyunca eğimli; meydanda çokgenin bir kenarı. */
   const curb = ([xa, za, ya], [xb, zb, yb], o = {}) => M.slopedWall({ x: (xa + xb) / 2, z: (za + zb) / 2, yaw: Math.atan2(xb - xa, zb - za), w: 0.26, d: Math.hypot(xb - xa, zb - za), y0: Math.min(ya, yb) - 0.5, ya: ya + 0.15, yb: yb + 0.15, mat: 'concrete', color: '#c2b6a6', cap: false, ...o });
-  const slab = (x0, x1, z0, z1, ya, yb) => { const o = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, y0: Math.min(ya, yb) - 1.2, yaw: 0, mat: 'stone', tag: YOL }; if (Math.abs(ya - yb) < 1e-4) ground.addBox({ ...o, y1: ya }); else ground.addProfile({ ...o, ys: [ya, yb] }); };
+  const slab = (x0, x1, z0, z1, ya, yb, mat = 'brick') => { const o = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, y0: Math.min(ya, yb) - 1.2, yaw: 0, mat, tag: YOL }; if (Math.abs(ya - yb) < 1e-4) ground.addBox({ ...o, y1: ya }); else ground.addProfile({ ...o, ys: [ya, yb] }); };
 
+  /** Tuğla ile arazi şeridinin arası: bakımlı çimen. Merdivende duvarın ardında, dudakta ve dipte daralan yolun yanında basamaklarla birlikte iner; üstüne çıkan bisiklet çimende yuvarlanır. */
+  function kiyi(z0, z1, n) {
+    for (const s of [0, 1]) { let P = [], U = [], C = [], I = []; const at = z => { const q = Math.min(Math.max(z, z0 + 0.01), z1 - 0.01), a = ic(q)[s] + (s ? 1 : -1) * (/^m\d$/.test(PARTS.find(p => q < p.z1).id) ? KENAR : 0.13), b = edges(q)[s] + (s ? 0.25 : -0.25); return [a, b]; };
+      for (let j = 0; j <= n; j++) { const z = lerp(z0, z1, j / n), [a, b] = at(z), y = surfY(z); for (let c = 0; c < 3; c++) { const x = lerp(a, b, c / 2), k = noise2(x * 0.4 + 9, z * 0.4); P.push(x, y + 0.02 + (c ? 0.05 : 0), z); U.push(x, z); C.push(...mul(mix([0.82, 1.2, 0.58], [1.25, 1.05, 0.5], 0.35 * smooth(0.55, 0.85, k)), 0.86 + 0.4 * noise2(x * 0.13, z * 0.13))); }
+        if (j) { const z9 = lerp(z0, z1, (j - 1) / n), w = Math.max(Math.abs(b - a), Math.abs(at(z9)[1] - at(z9)[0])); if (w < 0.42) continue; for (let c = 0; c < 2; c++) { const p = (j - 1) * 3 + c, q = p + 3; s ? I.push(p, q, p + 1, p + 1, q, q + 1) : I.push(p, p + 1, q, p + 1, q + 1, q); } const o = edges((z + z9) / 2)[s], i = Math.max(...[a, at(z9)[0]].map(v => (s ? v : -v))) * (s ? 1 : -1); if (Math.abs(o - i) > 0.2) slab(Math.min(o, i), Math.max(o, i), z9, z, surfY(z9) + 0.03, y + 0.03, 'grass'); } }
+      if (I.length) { batch.surface(P, I, U, 'grass', '#fff', C); ground.addCover(P, I); } }
+  }
   for (const p of PARTS) {
-    const [a, b] = p.e, x0 = a + KENAR, x1 = b - KENAR, E = () => [x0, x1];
-    if (p.id === 'kapi') { gate(p); continue; } if (p.id === 'meydan') { plaza(p); continue; }
-    if (p.steps) flight({ ...p, x0, x1 }); else { slab(x0, x1, p.z0, p.z1, p.yTop, p.yBot); pave(E, p.z0, p.z1, p.yTop, p.yBot, { bant: p.len > 20 ? [0.3, 0.66].flatMap(u => [p.z0 + u * p.len, p.z0 + u * p.len + 0.9]) : null }); }
-    if (/^m\d$/.test(p.id)) { for (const x of [a + KENAR / 2, b - KENAR / 2]) cheek(x, p.z0, p.z1, p.yTop, p.yBot, p.yBot - 0.9); continue; }
-    const h = z => lerp(p.yTop, p.yBot, (z - p.z0) / p.len), run = (x, z0, z1) => z1 - z0 > 0.1 && curb([x, z0, h(z0)], [x, z1, h(z1)]);
-    for (const s of [0, 1]) { const x = s ? b - KENAR / 2 : a + KENAR / 2; let z = p.z0; for (const [z0, z1] of [...CEP.filter(c => c[0] === s).map(c => [c[1] - 1.2, c[1] + 1.2]), ...(s ? [] : [...GIRIS, SAHNE])].filter(c => c[0] > p.z0 && c[1] < p.z1).sort((m, n) => m[0] - n[0])) { run(x, z, z0); z = z1; if (GIRIS.some(g => g[0] === z0)) continue; cep(x + (s ? -0.2 : 0.2), x + (s ? 1.45 : -1.45), z0, z1, h(z0) + 0.08, h(z1) + 0.08); } run(x, z, p.z1); }
+    if (p.id === 'kapi') { gate(p); continue; } if (p.id === 'meydan') { plaza(p); continue; } const kol = /^m\d$/.test(p.id);
+    if (p.steps) flight({ ...p, x0: p.x - p.w / 2, x1: p.x + p.w / 2 }); else { slab(p.x - p.w / 2, p.x + p.w / 2, p.z0, p.z1, p.yTop, p.yBot); pave(z => ic(Math.min(Math.max(z, p.z0 + 0.01), p.z1 - 0.01)), p.z0, p.z1, p.yTop, p.yBot, { step: /son|teras/.test(p.id) ? 1.4 : 2 }); } kiyi(p.z0, p.z1, kol ? 1 : Math.ceil(p.len / 1.4));
+    if (kol) { for (const x of [p.x - p.w / 2 - KENAR / 2, p.x + p.w / 2 + KENAR / 2]) cheek(x, p.z0, p.z1, p.yTop, p.yBot, p.yBot - 0.9); continue; }
+    // Bordür tuğlanın kenarını izler; yan yolun ağzında kesilir. Merdivenin dibinde yerine duvarın dışa kıvrılan ucu durur (kuyruk)
+    const h = z => lerp(p.yTop, p.yBot, (z - p.z0) / p.len), dip = /son$/.test(p.id) ? 2.4 : 0; for (const s of [0, 1]) { const X = z => ic(Math.min(z, p.z1 - 0.01))[s], run = (a, b) => { if (b - a > 0.05) curb([X(a), a, h(a)], [X(b), b, h(b)]); }; let z = p.z0 + dip; while (z < p.z1 - 0.01) { const g = s ? null : GIRIS.find(g => z >= g[0] - 0.01 && z < g[1]); if (g) { z = g[1]; continue; } const n = s ? null : GIRIS.find(g => g[0] > z), bent = Math.abs(X(z) - X(z + 1.4)) > 0.02 || p.z1 - z < 6.5, e = Math.min(z + (bent ? 1.4 : 4.2), p.z1, n ? n[0] : 1e9); run(z, e); z = e; } }
   }
-  /** Bankın tuğla cebi: çimden biraz yüksek, yolla aynı eğimde; yola bakan ucu dik tuğla dizilidir. xi yola, xo çimene bakan kenar. */
-  function cep(xi, xo, z0, z1, ya, yb) {
-    const a = Math.min(xi, xo), b = Math.max(xi, xo), T = mul(YUZ, 0.8), t = [...mul(T, 0.6), ...mul(T, 0.6), ...T, ...T], p = [[xi, z1, yb], [xi, z0, ya]]; slab(a, b, z0, z1, ya, yb); pave(() => [a, b], z0, z1, ya, yb);
-    if (xi < xo) p.reverse(); quad(...[[p[0], -0.12], [p[1], -0.12], [p[1], 0.004], [p[0], 0.004]].map(([[x, z, y], d]) => [x, y + d, z]), [0, 0, 0.12, 0, 0.12, z1 - z0, 0, z1 - z0], t);
-    for (const [z, y, q] of [[z1, yb, 1], [z0, ya, -1]]) { const l = q > 0 ? a : b, m = q > 0 ? b : a; quad([l, y - 0.12, z], [m, y - 0.12, z], [m, y + 0.004, z], [l, y + 0.004, z], [0, 0, 1.6, 0, 1.6, 0.12, 0, 0.12], t); }
-  }
+  // Duvarın ucu: merdivenin dibinde dışa kıvrılır, alçalıp bordüre karışır
+  for (const m of MACKA_STAIRS) for (const s of [0, 1]) { const z0 = m.bottom.z, P = [0, 0.7, 1.4, 2, 2.5].map((d, i) => { const z = z0 + d; return [ic(z + 0.001)[s] + (s ? 1 : -1) * KENAR / 2, surfY(z) + [0.3, 0.26, 0.18, 0.09, 0][i], z]; }); boru(P); for (let i = 1; i < P.length - 1; i++) { const [a, b] = [P[i - 1], P[i]]; M.slopedWall({ x: (a[0] + b[0]) / 2, z: (a[2] + b[2]) / 2, yaw: Math.atan2(b[0] - a[0], b[2] - a[2]), w: 0.36, d: Math.hypot(b[0] - a[0], b[2] - a[2]), y0: b[1] - 0.9, ya: a[1] + 0.02, yb: b[1] + 0.02, mat: TUGLA, color: '#e2cdc2', cap: false }); } }
   /** Üst sokaktan inen kapı: 5,7 m'lik eski rampa, yanında kenarı kırık alçak basamaklar, iki yanda kızıl duvar ve siyah parmaklık. */
   function gate(p) {
     const [xa, xb] = RAMPA, x1 = KAPI[1] - KENAR; slab(xa, xb, p.z0, p.z1, p.yTop, p.yBot); pave(() => [xa, xb], p.z0, p.z1, p.yTop, p.yBot, { step: 1.6 });
@@ -88,14 +95,12 @@ export function build(ctx, hot = null) {
   }
   /** Yuvarlak meydan: çember kenar, enine gri sıra; taş 2 m'lik şeritlerle çarpışır, kenarda arazinin kendisi taşır. */
   function plaza(p) {
-    const E = z => { const [a, b] = edges(Math.min(z, p.z1 - 0.01)); return [a + 0.2, b - 0.2]; }, h = z => lerp(p.yTop, p.yBot, (z - p.z0) / p.len); pave(E, p.z0, p.z1, p.yTop, p.yBot, { step: 1.25, bant: [p.z0 + p.len * 0.7, p.z0 + p.len * 0.7 + 1.3] });
-    for (let z = p.z0; z < p.z1; z += 1) { const a = E(z), b = E(z + 1); slab(Math.max(a[0], b[0]), Math.min(a[1], b[1]), z, z + 1, h(z), h(z + 1)); }
+    const E = z => ic(Math.min(z, p.z1 - 0.01)), D = z => { const [a, b] = edges(Math.min(z, p.z1 - 0.01)); return [a + 0.2, b - 0.2]; }, h = z => lerp(p.yTop, p.yBot, (z - p.z0) / p.len); pave(E, p.z0, p.z1, p.yTop, p.yBot, { step: 1.25, bant: [p.z0 + p.len * 0.62, p.z0 + p.len * 0.62 + 1.3] });
+    for (let z = p.z0; z < p.z1; z += 1) { const a = D(z), b = D(z + 1); slab(Math.max(a[0], b[0]), Math.min(a[1], b[1]), z, z + 1, h(z), h(z + 1)); } kiyi(p.z1 - 7, p.z1, 5);
     for (let z = p.z0; z < p.z1; z += 1.25) { const q = Math.min(z + 1.25, p.z1), a = E(z), b = E(q); for (const s of [0, 1]) curb([a[s], z, h(z)], [b[s], q, h(q)]); } for (const [x, e] of [[KAPI[0], 0], [KAPI[1], 1]]) curb([x, p.z0, h(p.z0)], [E(p.z0)[e], p.z0 + 0.01, h(p.z0)]);
   }
-  // Son iki kolun genişlediği ve yolun yeniden daraldığı köşe: çalılı tarh, üst kolun yan duvarını bitirir
-  for (const [z, d] of [[PARTS.find(q => q.e === ALT).z0, -0.55], [part('gezinti').z0, 0.55]]) { const y = surfY(z), o = { x: (UST[1] + ALT[1]) / 2, z: z + d, w: ALT[1] - UST[1], d: 1.1, y0: y - 1, y1: y + 0.46 }; ground.addBox({ ...o, yaw: 0, mat: 'stone' }); batch.box({ ...o, mat: TUGLA, color: '#e2cdc2', top: 'grass' }); for (let i = 0; i < 2; i++) kit.tree({ kind: 'taflan', x: UST[1] + 0.55 + i * 0.9, y: y + 0.4, z: z + d, s: 0.75, seed: i + (z | 0) }); }
   // Dipte, çıkarken sağda bordür boyunca oluk: koyu, nemli, içinde yosun ve yaprak
-  batch.band = HEP; for (let z = part('m3son').z0 + 0.4; z < FOOT_Z - 1; z += 3) { const x = edges(z + 0.1)[1] - KENAR - 0.72, y = q => surfY(q) + 0.009, e = Math.min(z + 3, FOOT_Z - 0.4), s = (a, b, c, d) => batch.quad([x + a, y(e), e], [x + b, y(e), e], [x + b, y(z), z], [x + a, y(z), z], 'concrete', '#fff', null, false, [...c, ...d, ...d, ...c]); s(0, 0.12, [0.45, 0.4, 0.33], [0.13, 0.11, 0.08]); s(0.12, 0.38, [0.13, 0.11, 0.08], [0.17, 0.15, 0.09]); s(0.38, 0.5, [0.17, 0.15, 0.09], [0.42, 0.42, 0.28]); } batch.band = null;
+  batch.band = HEP; for (let z = part('gezinti').z0; z < FOOT_Z - 1; z += 3) { const x = ic(z + 0.1)[1] - 0.66, y = q => surfY(q) + 0.009, e = Math.min(z + 3, FOOT_Z - 0.4), s = (a, b, c, d) => batch.quad([x + a, y(e), e], [x + b, y(e), e], [x + b, y(z), z], [x + a, y(z), z], 'concrete', '#fff', null, false, [...c, ...d, ...d, ...c]); s(0, 0.12, [0.45, 0.4, 0.33], [0.13, 0.11, 0.08]); s(0.12, 0.38, [0.13, 0.11, 0.08], [0.17, 0.15, 0.09]); s(0.38, 0.5, [0.17, 0.15, 0.09], [0.42, 0.42, 0.28]); } batch.band = null;
   const seyirci = []; streets(); green(); things();
   const at = (x, z, top = 40) => ground.height(x, z, top), transfers = exportTransfers(ground, MACKA_TRANSFERS), spot = (x, z, yaw) => ({ x, y: at(x, z, STREET.y + 1), z, yaw });
   const gateAt = (z, w = 6) => ({ x: AXIS, y: at(AXIS, z, surfY(z) + 1.6), z, yaw: 0, w });
@@ -103,9 +108,9 @@ export function build(ctx, hot = null) {
   const T1 = part('teras'), T2 = part('teras', 1), G = part('gezinti'), M0 = part('meydan'), zAt = (p, u) => p.z0 + u * p.len;
   return keep('veri-macka', {
     transfers, places: { macka: { ...spot(AXIS + 0.4, -44, 0), name: 'Maçka' } }, shuttleStops: [{ id: 'macka', name: 'Maçka', ...spot(AXIS + 6, -44, -PI / 2) }],
-    races: [{ id: 'macka', name: 'Maçka', desc: 'Three, one, three, all in one line', points: [gateAt(STREET.z1 + 1), gateAt(zAt(M0, 0.4), 8), gateAt(zAt(T1, 0.55)), gateAt(zAt(T2, 0.6)), gateAt(zAt(G, 0.1)), gateAt(zAt(G, 0.8), 7)], times: { gold: 20.5, silver: 24, bronze: 31 } }],
+    races: [{ id: 'macka', name: 'Maçka', desc: 'Three, two, three, all in one line', points: [gateAt(STREET.z1 + 1), gateAt(zAt(M0, 0.4), 8), gateAt(zAt(T1, 0.55)), gateAt(zAt(T2, 0.6)), gateAt(zAt(G, 0.1)), gateAt(zAt(G, 0.8), 7)], times: { gold: 20.5, silver: 24, bronze: 31 } }],
     scoreZones: [], deliveries: [], zones: [{ name: 'Maçka', x: AXIS, z: 0, r: 40 }, { name: 'Maçka', x: AXIS, z: 75, r: 40 }, { name: 'Maçka', x: AXIS, z: 146, r: 40 }], carPaths: [],
-    walkPaths: [walk([[AXIS + 3.7, zAt(T1, 0.1)], [AXIS + 3.7, zAt(T1, 0.7)]]), walk([[AXIS - 3.8, zAt(T2, 0.15)], [AXIS - 3.8, zAt(T2, 0.8)]]), walk([[AXIS + 4.1, zAt(G, 0.05)], [AXIS + 4.1, zAt(G, 0.95)], [AXIS - 3.9, zAt(G, 0.95)], [AXIS - 3.9, zAt(G, 0.45)]]), walk([[AXIS - 9, zAt(M0, 0.35)], [AXIS - 8, zAt(M0, 0.7)]])],
+    walkPaths: [walk([[AXIS + 3.35, zAt(T1, 0.1)], [AXIS + 3.35, zAt(T1, 0.7)]]), walk([[AXIS - 3.35, zAt(T2, 0.15)], [AXIS - 3.35, zAt(T2, 0.75)]]), walk([[AXIS + 3.4, zAt(G, 0.05)], [AXIS + 3.4, zAt(G, 0.95)], [AXIS - 3.4, zAt(G, 0.95)], [AXIS - 3.4, zAt(G, 0.5)]]), walk([[AXIS - 9, zAt(M0, 0.35)], [AXIS - 8, zAt(M0, 0.7)]])],
     seyirci, simit: [[AXIS - 9, zAt(M0, 0.6)], [AXIS + 7.4, zAt(T1, 0.55)], [AXIS - 7.4, zAt(T2, 0.55)], [AXIS + 7.4, zAt(G, 0.6)]].map(([x, z]) => ({ x, y: at(x, z) + 0.9, z })),
   });
 
@@ -132,15 +137,17 @@ export function build(ctx, hot = null) {
 
 
   // ------------------------------------------------------------------------------------------ yeşil
+  /** Bitkinin bastığı kot: tuğlanın yanındaki şeritte çimen basamaklarla iner, altındaki arazi gömülüdür. */
+  function yer(x, z) { const [a, b] = edges(z); return z > STREET.z1 && z < FOOT_Z && x > a && x < b ? surfY(z) + 0.03 : ground.terrainY(x, z); }
   function green() {
     const C = ['#f3dc84', '#efc868', '#dfe08e', '#bccb7c', '#d9a578', '#f0e6a0', '#a9bd74'];
-    const tree = (kind, x, z, s = 1, o = {}) => { if (kind !== 'cit' && offRoad(x, z) < 3.2) return; kit.tree({ kind, x, y: ground.terrainY(x, z) - 0.05, z, s, seed: Math.round(x * 7 + z * 3), ...o }); }, by = (s, z, d) => edges(z)[s] + (s ? d : -d);
+    const tree = (kind, x, z, s = 1, o = {}) => { if (kind !== 'cit' && offRoad(x, z) < 3.2) return; kit.tree({ kind, x, y: yer(x, z) - 0.05, z, s, seed: Math.round(x * 7 + z * 3), ...o }); }, dis = z => ic(z).map((v, i) => v + (i ? KENAR : -KENAR)), by = (s, z, d) => dis(z)[s] + (s ? d : -d);
     const gold = (s, z, d, k, c = R.int(0, 6)) => tree('guz', by(s, z, d), z, k, { color: C[c] }), thin = (s, z, d, k = 1) => tree('dokuk', by(s, z, d), z, k, { color: C[R.pick([1, 4, 0, 3])] });
     const M0 = part('meydan'), K0 = part('kapi'), G = part('gezinti'), acik = z => GIRIS.some(g => z > g[0] - 1.6 && z < g[1] + 1.2);
     // Budanmış çit: yolun hemen arkasında, bankların yanında onların arkasında, iki yanda; yan yolların ağzında yok
     for (const s of [0, 1]) for (let z = K0.z0 + 0.8; z < FOOT_Z - 1; z += 2.05) {
       const p = PARTS.find(q => z < q.z1); if (!s && acik(z)) continue; if (p === M0 && z > M0.z0 + 4 && z < M0.z1 - 9) continue; // meydanın yanları açık çimendir
-      const off = p === K0 ? 0.7 : /teras|gezinti|m[12]son/.test(p.id) ? 1.9 : 0.85, q = edges(z)[s], n = edges(z + 1)[s]; tree('cit', q + (s ? off : -off), z, p.id === 'm3' ? 1.3 : 1.2, { yaw: PI / 2 + Math.atan2(q - n, 1) + R.range(-0.05, 0.05) });
+      const off = p === K0 ? 0.7 : p.id === 'm3' || p.id === 'm3son' ? 3.6 : p.id === 'm1' && !s ? 2.8 : 1.15, q = dis(z)[s], n = dis(z + 1)[s]; tree('cit', q + (s ? off : -off), z, 1.2, { yaw: PI / 2 + Math.atan2(q - n, 1) + R.range(-0.05, 0.05) });
     }
     for (let x = 131; x < STREET.x1 - 1; x += 1.8) if (x < KAPI[0] - 1.4 || x > KAPI[1] + 1.4) kit.tree({ kind: 'cit', x, y: STREET.y - 0.45, z: STREET.z1 + 1, s: 1.05, yaw: R.range(-0.05, 0.05), seed: x | 0 });
     // Kolların yanında bordürden sarkan iri parlak çalılar; doğuda sık
@@ -173,20 +180,20 @@ export function build(ctx, hot = null) {
   }
   /** Banklar, çöp kutuları, heykel, büstler, bayraklar, salıncak, çalgıcılar. Oturanlar seyirci listesine yazılır: yaklaşınca canlanır (life-fans.js). */
   function things() {
-    const top = (x, z) => ground.height(x, z, surfY(z) + 1), put = (x, z, yaw = 0) => ({ x, y: top(x, z), z, yaw }), W = PI / 2, B = [UST[0] - 0.35, UST[1] + 0.35], zAt = (p, u) => p.z0 + u * p.len;
+    const top = (x, z) => ground.height(x, z, surfY(z) + 1), put = (x, z, yaw = 0) => ({ x, y: top(x, z), z, yaw }), W = PI / 2, B = (s, z) => ic(z)[s] + (s ? -0.5 : 0.5), zAt = (p, u) => p.z0 + u * p.len;
     const fan = (o, tip) => seyirci.push({ ...o, s: 1, tip, i: kit.fan({ ...o, s: 1, tip }) }), seated = (l, a) => POSES.findIndex(p => p[0] === l && p[1] === a);
     /** Banklar CEP sırasıyla; kim: [bankın ortasından kendi soluna kayma, duruş]. Çoğu boştur. */
     const kim = { 0: [[-0.42, PARK.sohbet], [0.42, PARK.sohbetS]], 2: [[0.2, PARK.telefonla]], 3: [[0.3, PARK.oku]], 4: [[-0.3, PARK.saril], [0.3, PARK.yaslan]], 6: [[0.1, PARK.arkalan]], 7: [[0.3, seated(12, 'otur3')]], 9: [[-0.3, seated(8, 'otur2')]], 12: [[0.3, PARK.oku]], 14: [[0.2, PARK.arkalan]], 16: [[-0.4, PARK.telefonla]] };
-    CEP.forEach(([s, z], i) => { const o = put(B[s], z, s ? -W : W); kit.bench({ ...o, kind: 'park' }); if (i % 3 === 1) kit.bin(put(B[s], z + 1.7)); for (const [d, tip] of kim[i] || []) fan({ x: o.x, y: o.y + 0.45 - OTURAK, z: z + (s ? d : -d), yaw: o.yaw }, tip); });
-    const lawn = (x, z, yaw = 0) => ({ x, y: ground.terrainY(x, z), z, yaw }), M0 = part('meydan'), T1 = part('teras'), T2 = part('teras', 1), G = part('gezinti');
+    CEP.forEach(([s, z], i) => { const o = put(B(s, z), z, s ? -W : W); kit.bench({ ...o, kind: 'park' }); if (i % 3 === 1) kit.bin(put(B(s, z + 1.7), z + 1.7)); for (const [d, tip] of kim[i] || []) fan({ x: o.x, y: o.y + 0.45 - OTURAK, z: z + (s ? d : -d), yaw: o.yaw }, tip); });
+    const lawn = (x, z, yaw = 0) => ({ x, y: yer(x, z), z, yaw }), M0 = part('meydan'), T1 = part('teras'), T2 = part('teras', 1), G = part('gezinti');
     { const z = zAt(M0, 0.16); kit.sculpt({ x: edges(z)[0] + 1.6, y: surfY(z), z, yaw: 0.5 }, obelisk); }
     // Kapının yanından başlayan dizi: ak kaide üstünde tunç başlar, aralarında bayrak direkleri
     for (let i = 0; i < 4; i++) { const z = zAt(M0, 0.09) + 0.6 + i * i * 0.75, x = edges(z)[1] - 0.9, o = { x, y: surfY(z) - 0.02, z }; kit.sculpt({ ...o, yaw: -0.25 - i * 0.12 }, bust(i)); if (i < 3) { const f = lawn(x + 2.2, z - 0.4); kit.mast({ ...f, h: 5.4, color: '#e9e7e0' }); kit.flag({ ...f, y: f.y + 4.7, h: 0.8, pole: false, s: 0.62, yaw: 0.5, color: ['#c8302a', '#f0bd3a', '#e9e2d0'][i] }); } }
     for (const [u, k] of [[0.35, 0], [0.5, 1], [0.62, 0]]) { const z = zAt(M0, u); kit.tree({ kind: 'lavender', ...lawn(edges(z)[1] + 1.2, z), s: 0.8, seed: k + 3 }); }
     kit.sculpt(lawn(AXIS + 7.4, zAt(G, 0.42), -W * 0.85), statue); kit.sculpt(lawn(AXIS + 11, zAt(T1, 0.62), 0.5), swing); kit.sculpt(lawn(AXIS + 6.1, zAt(T1, 0.03), -0.2), arrow); kit.sculpt(lawn(AXIS + 6.1, zAt(T2, 0.02), -0.2), arrow);
     // Çalgıcılar: yolun batı kıyısında, sırtları çite dönük
-    const mz = (SAHNE[0] + SAHNE[1]) / 2, mx = UST[0] - 0.2; for (const [d, k, tip] of [[-1.25, 0, PARK.trompet], [0, 0.25, PARK.saks], [1.25, 0, PARK.gitar]]) fan(put(mx + k, mz + d, W - d * 0.18), tip);
-    kit.sculpt(put(mx + 1.5, mz + 0.1, W), openCase); kit.barrel({ ...put(mx - 0.35, mz - 2.4), s: 0.85 }); fan(put(UST[1] - 0.9, zAt(G, 0.36), 0.3), PARK.puset);
+    const mz = (SAHNE[0] + SAHNE[1]) / 2, mx = ic(SAHNE[0])[0] + 0.55; for (const [d, k, tip] of [[-1.25, 0, PARK.trompet], [0, 0.25, PARK.saks], [1.25, 0, PARK.gitar]]) fan(put(mx + k, mz + d, W - d * 0.18), tip);
+    kit.sculpt(put(mx + 1.5, mz + 0.1, W), openCase); kit.barrel({ ...put(mx - 0.35, mz - 2.4), s: 0.85 }); fan(put(AXIS + 3.75, zAt(G, 0.36), 0.3), PARK.puset);
     // Fenerler: her terasın iki ucunda bir, yolun iki yanında dönüşümlü
     [[M0, 0.4], [M0, 0.75], [T1, 0.02], [T1, 0.9], [T2, 0.03], [T2, 0.5], [T2, 0.97], [G, 0.03], [G, 0.4], [G, 0.8]].forEach(([p, u], i) => { const z = zAt(p, u), s = i % 2, x = edges(z)[s] + (s ? 1 : -1) * 1.1; kit.lamp({ ...lawn(x, z), yaw: s ? -W : W }); });
   }
@@ -201,8 +208,8 @@ export function build(ctx, hot = null) {
   function leaves() {
     const T = ['#f5cf62', '#e3b24a', '#cfc566', '#b0743c', '#8a5c3c', '#ead27e'].map(c => linear(c)), ot = linear('#7a9a44');
     for (let i = 0; i < 9500; i++) {
-      const z = R.range(STREET.z1 + 1, FOOT_Z - 0.5), [a, b] = edges(z), side = R.chance(0.5), u = R.chance(0.66) ? 0.08 + 1.7 * R() ** 2 : R.range(0.6, (b - a) / 2), x = side ? a + KENAR + u : b - KENAR - u, p = PARTS.find(q => z >= q.z0 && z < q.z1); if (!p || (p.id === 'kapi' && x > RAMPA[1] - 0.3)) continue; const y = p.steps ? p.yTop - Math.floor((z - p.z0) / p.run) * p.rise : surfY(z);
-      if (i % 34 === 4) { const h = R.range(0.06, 0.15), t = mul(ot, R.range(0.8, 1.25)), e = side ? a + KENAR + 0.05 : b - KENAR - 0.05; for (let k = 0; k < 3; k++) { const s = R.range(0, PI), c = Math.cos(s) * 0.07, d = Math.sin(s) * 0.07, ox = (R() - 0.3) * 0.18 * (side ? 1 : -1), oz = R() * 0.2 - (p.steps ? 0.1 : 0); for (const q of [1, -1]) batch.quad([e + ox - c * q, y, z + oz - d * q], [e + ox + c * q, y, z + oz + d * q], [e + ox + c * q * 1.5 + 0.02, y + h, z + oz + d * q * 1.4], [e + ox - c * q * 0.6, y + h * 0.8, z + oz - d * q * 0.6], 'paint', '#fff', [0, 0, 1, 0, 1, 1, 0, 1], false, [...mul(t, 0.55), ...mul(t, 0.55), ...t, ...t]); } continue; }
+      const z = R.range(STREET.z1 + 1, FOOT_Z - 0.5), [a, b] = ic(z), side = R.chance(0.5), u = R.chance(0.66) ? 0.08 + 1.7 * R() ** 2 : R.range(0.6, (b - a) / 2), x = side ? a + u : b - u, p = PARTS.find(q => z >= q.z0 && z < q.z1); if (!p || (p.id === 'kapi' && x > RAMPA[1] - 0.3)) continue; const y = p.steps ? p.yTop - Math.floor((z - p.z0) / p.run) * p.rise : surfY(z);
+      if (i % 34 === 4) { const h = R.range(0.06, 0.15), t = mul(ot, R.range(0.8, 1.25)), e = side ? a + 0.05 : b - 0.05; for (let k = 0; k < 3; k++) { const s = R.range(0, PI), c = Math.cos(s) * 0.07, d = Math.sin(s) * 0.07, ox = (R() - 0.3) * 0.18 * (side ? 1 : -1), oz = R() * 0.2 - (p.steps ? 0.1 : 0); for (const q of [1, -1]) batch.quad([e + ox - c * q, y, z + oz - d * q], [e + ox + c * q, y, z + oz + d * q], [e + ox + c * q * 1.5 + 0.02, y + h, z + oz + d * q * 1.4], [e + ox - c * q * 0.6, y + h * 0.8, z + oz - d * q * 0.6], 'paint', '#fff', [0, 0, 1, 0, 1, 1, 0, 1], false, [...mul(t, 0.55), ...mul(t, 0.55), ...t, ...t]); } continue; }
       const s = R.range(0.034, 0.066), w = R() * 6.3, c = Math.cos(w) * s, d = Math.sin(w) * s, h = y + 0.014, t = mul(R.pick(T), R.range(0.75, 1.1)); batch.quad([x - c, h, z + d], [x + d * 0.7, h + 0.02, z + c * 0.7], [x + c, h, z - d], [x - d * 0.6, h + 0.012, z - c * 0.6], 'paint', '#fff', [0, 0, 1, 0, 1, 1, 0, 1], false, [...t, ...t, ...t, ...t]);
     }
   }

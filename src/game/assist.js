@@ -136,11 +136,13 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   }
   /** Dudağa az kala basılan Zıpla dudağa saklanır: hemen zıplasa rampayı aşar, dudağın ardındaki boşluğa kısa düşerdi. Parmak kalksa da geçerlidir. */
   let crisp = false, pressed = false, saved = false, waited = 0, twice = false, buffer = 0, owed = 0; // buffer: inmeden az önce basıldı (physics.js POP), owed: istenen kalkışı fizik henüz yapmadı (yerine yeni konan bisiklet bir an zıplamaz)
-  const CRISP = 0.012, feat = () => lines.transfers.some(({ t, lipX, lipZ }) => t.feat && Math.abs(P.pos.z - lipZ) < 1.8 && Math.abs(P.pos.x - lipX) < t.from.w / 2); // sn: üçlünün dudağında tam kenarda basan kendi gücüyle, tam boy uçar
+  const CRISP = [0.02, 0.006], feat = () => lines.transfers.find(({ t, lipX, lipZ }) => t.feat && Math.abs(P.pos.z - lipZ) < 1.8 && Math.abs(P.pos.x - lipX) < t.from.w / 2); // sn / (m/s): marifet isteyen dudakta tam kenarda basan kendi gücüyle, tuttuğu kadar uçar; ikilide pencere geniş, üçlüde dardır
+  /** İkilide ön teker kenarı geçmişken, arka teker hâlâ tuğladayken basan da kendi gücüyle uçar. */
+  const late = () => { const T = feat(), d = T && (P.pos.x - T.lipX) * T.dirX + (P.pos.z - T.lipZ) * T.dirZ; return !!T && T.t.size < 3 && d > -HB - 0.2 && d < 0.3; };
   function early(input, dt) {
     if (!rules.pop) { pressed = !!input.jump; return; } if (owed > 0) { owed -= dt; if (P.lift.t > 0.2) launch(1); else owed = 0; } const lip = Math.min(sure < 90 ? sure - (L.fly >= 1 ? dt * 1.5 : EDGE) : 99, L.fly >= 1 ? fit.edge(P.speed) - dt * 1.2 : 99), far = lines.cur?.kind === 'transfer' && lines.w * grip > 0.25, near = lip > 0 && !(saved && waited > HOLD) && lip < (far ? HOLD : SAVE), press = buffer > 0 || input.jump && !pressed;
-    pressed = !!input.jump; buffer = 0; if (press) flight.crisp = crisp = near && lip < CRISP * P.speed; if (twice && P.lift.t > 0.32) { twice = false; saved = true; waited = 0; }
-    if (press && near) { if (far && lip > SAVE && launch(1)) return; saved = true; waited = 0; } waited += dt; if (!saved) { if (press) launch(1); return; }
+    pressed = !!input.jump; buffer = 0; if (press) flight.crisp = crisp = near && lip < CRISP[feat()?.t.size < 3 ? 0 : 1] * P.speed; if (twice && P.lift.t > 0.32) { twice = false; saved = true; waited = 0; }
+    if (press && near) { if (far && lip > SAVE && launch(1)) return; saved = true; waited = 0; } waited += dt; if (!saved) { if (press && (flight.crisp = crisp = !near && late())) return; if (press) launch(1); return; }
     saved = near; out.jump = !near; out.brace = near; if (!near && !(crisp && feat())) launch(1);
   }
   /** Zıplayış başlıyor: merdivene inilecekse kalkış hızını seçilen basamak belirler. Transferin rampasında erken basan ya buradan kutuya uçar ya da rampaya inecek kadar alçak zıplar, dudakta bir daha (twice). lo: arka tekeri kenardan aşıran en alçak zıplayış. */

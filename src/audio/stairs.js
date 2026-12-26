@@ -1,6 +1,5 @@
 import { lerp, sat } from '../core/math.js';
 import { accent, countBeats, stepRate } from '../game/stair-beat.js';
-import { FOOT_Z, STREET } from '../world/macka-plan.js';
 /**
  * Merdiven inişinin sesi. Her vuruşta ön tekerin "tac"ı, ardından arka tekerin ağır "toc"u duyulur, aradaki basamaklar kısık birer "tıp"tır. Vuruşun gücü ortak sayaçtan gelir (stair-beat.js, accent):
  * gözün gördüğü sert vuruş sert, yumuşağı yumuşak duyulur ve hiçbir ikisi birbirine benzemez; güçlü vuruş taşa çakar ve kadroyu takırdatır, zayıfı yalnız lastiğin tok basışıdır.
@@ -9,9 +8,6 @@ import { FOOT_Z, STREET } from '../world/macka-plan.js';
  * Basamak duyulur: taş, Maçka'nın tuğlası, ahşap ve saç ızgara ayrı kayıtlardır (KIT); aradaki kısık tıpırtı da o malzemedendir.
  */
 export const KIT = { stone: ['tac', 'tok', 'toc', 1, 'ta'], brick: ['tugon', 'tugon', 'tugar', 1.05, 'ta'], wood: ['ahson', 'ahson', 'ahsar', 1.05, 'ahson'], metal: ['izgon', 'izgon', 'izgar', 1, 'izgon'] }; // [ön teker sert, ön teker yumuşak, arka teker, düzey, aradakiler]
-/** Fizik tuğlayı bilmez, ona taştır; kulak yerinden tanır: Maçka parkının sürülen şeridi. */
-const BRICK = { x0: 174, x1: 204, z0: STREET.z1, z1: FOOT_Z };
-export const floorOf = P => (P.pos && (P.mat === 'stone' || P.mat === 'concrete') && P.pos.x > BRICK.x0 && P.pos.x < BRICK.x1 && P.pos.z > BRICK.z0 && P.pos.z < BRICK.z1 ? 'brick' : P.mat);
 export const kitOf = mat => KIT[mat] || KIT.stone;
 const LOOK = 0.085, REAR = 0.4, RUN = 0.3, rr = (a, b) => a + Math.random() * (b - a);
 
