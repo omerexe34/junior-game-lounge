@@ -13,15 +13,15 @@ AXLE, SEAT, EAR, PX = -94.0, -12.5, 37.0, FR.POST_X * 1e3
 SLOT = 2.9  # disk yarığının yarı eni (perçinli diskler değmeden geçer)
 HOSE_D = M.unit((0, .82, .57))  # hortumun kaliperden çıkış yönü: önde bacağın arkasından yukarı, arkada zincir maşası boyunca ileri
 BORE = 11.15
-# Frenlerin kendi malzemeleri: brakeB ikinci gövde rengi (kelepçe, kapak), bolt vidalar, brakeL baskı
-material('brakeB', ('#1b1c1f', .4, .6, 0)); material('bolt', ('#b9bdc1', .28, 1, 0)); material('brakeL', ('#e9e9e6', .5, 0, 0))
+# Kelepçe `ano`, vidalar `alloy` (ortak malzemeler). Frenlerin kendi malzemesi yalnız baskıdır: brakeL. İkinci gövde rengi isteyen model kendisi brakeB ekler.
+material('brakeL', ('#e9e9e6', .5, 0, 0))
 
 
 # ---------------------------------------------------------------- kol: kelepçe
 def bore(): return cyl((-40, 0, 0), (40, 0, 0), BORE)
 
 
-def clamp2(p, w=5.6, ro=14.5, lug=15.8, r=4.7, mat='brakeB', d=4, bolt_mat='bolt', h=2.6, sink=5.2, c=.9):
+def clamp2(p, w=5.6, ro=14.5, lug=15.8, r=4.7, mat='ano', d=4, bolt_mat='alloy', h=2.6, sink=5.2, c=.9):
     """İki vidalı kelepçenin arka yarısı (gidonun sürücü yanı): yandan üç dairenin teğetleriyle çizilen yastık biçimi, başlar arkadaki yuvalarda.
     -> gövdeyle birleşecek ön yarı (katı)"""
     side = hull(disc(0, 0, ro), disc(0, lug, r), disc(0, -lug, r)); full = prism(side, -w, w, c=c); split = lambda z0, z1: prism(rect(z0, -60, z1, 60), -30, 30)
@@ -31,7 +31,7 @@ def clamp2(p, w=5.6, ro=14.5, lug=15.8, r=4.7, mat='brakeB', d=4, bolt_mat='bolt
     return meet(full, split(.35, 60), c=.3)
 
 
-def clamp1(p, w=5.6, ro=14.4, mat='brakeB', top=35, lug=(8.6, 16.4), d=5, bolt_mat='bolt', h=3.2):
+def clamp1(p, w=5.6, ro=14.4, mat='ano', top=35, lug=(8.6, 16.4), d=5, bolt_mat='alloy', h=3.2):
     """Menteşeli tek vidalı kelepçenin arka yarısı: üstte pim, altta vida kulağı. -> gövdeyle birleşecek ön yarı (katı)"""
     a = np.radians(top); hy, hz = 14.0 * np.cos(a), 14.0 * np.sin(a)
     split = Polygon([(hz + .4, hy), (hz + 40, hy + 30), (60, -60), (lug[0] - .5, -60), (lug[0] - .5, -11), (0, 0)])
@@ -45,7 +45,7 @@ def clamp1(p, w=5.6, ro=14.4, mat='brakeB', top=35, lug=(8.6, 16.4), d=5, bolt_m
     return meet(add(full, box((0, hy + .6, hz), (1.8, 3.2, 3.2), 1.2)), front)
 
 
-def pivot(p, at, y1, y0=None, r=4.4, mat='bolt', seg=18, ring=None):
+def pivot(p, at, y1, y0=None, r=4.4, mat='alloy', seg=18, ring=None):
     """Kolun mafsal mili: üstte yıldız yuvalı baş (ring: altındaki bileziğin rengi), altta düz uç."""
     x, z = at
     if ring: turned(p, [(r + 1.1, -.4), (r + 1.1, .5), (r + .7, .9), (r * .5, .9)], (x, y1, z), Y, ring, seg)
@@ -73,7 +73,7 @@ def gusset(z0=24.0, z1=31.0, y1=4.5, x=(3.4, 10.4), c=.8):
     g = fil([(z0, SEAT + 2), (z1, SEAT + 2), (z1, -2.8, 2), (z1 - 3.4, y1 - 3.0, 3), (z0, y1)]); return prism(many(g, shapely.affinity.scale(g, -1, 1, origin=(0, 0))), *x, c=c)
 
 
-def foot_bolts(p, top=-2.6, mat='bolt', d=6, washer='bolt', h=5.0):
+def foot_bolts(p, top=-2.6, mat='alloy', d=6, washer='alloy', h=5.0):
     """Konik pul çifti ve M6 cıvata (torx): kaliper pulların üstünde diske paralel ayarlanır."""
     for e in (1, -1):
         c = np.array([PX, top, e * EAR]); p.add(lathe([(5.6, -.2), (5.6, 1.0), (4.7, 1.9), (5.5, 2.4), (5.5, 3.3), (4.2, 3.3)], c, Y, 13, 40), washer, L0)
@@ -83,7 +83,7 @@ def foot_bolts(p, top=-2.6, mat='bolt', d=6, washer='bolt', h=5.0):
 def banjo_end(at, d=HOSE_D, L=16.5): """Hortumun başladığı nokta (mm)."""; return np.asarray(at, float) + [2.8, 0, 0] + M.unit(d) * L
 
 
-def banjo(p, at, mat='ano', bolt_mat='bolt', d=HOSE_D, L=16.5, r=5.9):
+def banjo(p, at, mat='ano', bolt_mat='alloy', d=HOSE_D, L=16.5, r=5.9):
     """Döner hortum başlığı: x eksenli göz, içinden geçen cıvata, boyun ve pres kovan. at: gözün oturduğu yüzün ortası (dış yüz +x)."""
     q = np.asarray(at, float); m = q + [2.8, 0, 0]; d = M.unit(d)
     p.add(lathe([(r - .8, 0), (r, .7), (r, 4.9), (r - .8, 5.6), (3, 5.6)], q, X, 16, 40), mat, L0); p.add(lathe([(r, 0), (r, 5.3), (0, 5.3)], q, X, 9, 50), mat, L1)
