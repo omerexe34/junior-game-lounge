@@ -6,7 +6,7 @@ Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi 
 Oyunun sahibi Türkçe konuşur, teknik değildir, Android telefonda oynar. Soru sorulmasını istemez: karar ver, yap, kısa ve sade Türkçe anlat.
 
 1. **Oynama hissi, harita ve modeller** her şeyden önce gelir. Harita bir merdiven şehri olacak; en sevilen şey merdivenden merdivene transfer atlamak. Bisiklet merdivene tam oturarak inmeli, bu bir zevk olmalı.
-2. **Bisikletler ve kasklar gerçek büyük markalarınkine iyice benzesin, hatta aynı dursun; yalnız ad değişsin** (oyuncunun 26 Aralık'ta iki resimle yazdığı istek: Fox yerine ROX, YT yerine DR). Logolar kendi çizimimizdir. Ayrıntı ve adlar: `docs/devir/adlar.md`. **Kasklar** ve yüz: çok iyi olmalı (eskileri beğenilmedi). Bisiklet, kask, gözlük, koruma modelleri bir sürücünün ilk bakışta tanıyacağı ürün sınıflarına benzer; adlar uydurmadır, gerçek marka ve logo yoktur.
+2. **Bütün modeller 2025 yılının downhill ürünleri gibi olacak** (oyuncunun 26 Aralık'taki sözü: "bisikletler ve kasklar iyi değil, eski model gibi duruyor, berbatlar; kask çok kalın; modellerin hepsini düzelt, tek tek, en iyi şekilde, canlı hoş olsunlar ve downhill'e uygun"). Gerçek büyük markalarınkine iyice benzeyecekler, hatta aynı duracaklar; yalnız ad değişir (Fox yerine ROX, YT yerine DR). Logolar kendi çizimimizdir. Ölçü ve kurallar: `docs/devir/model-2025.md`; adlar: `docs/devir/adlar.md`. Oyuncu biten modelleri isimleriyle resimli görmek istiyor ("bu Fox, bu YT"): gerçek marka adları yalnız ona gönderilen resimde ve sohbette geçer, depoda geçmez.
 3. **Kasma ve donma olmayacak**, görüntü yine de çok iyi olacak.
 4. **Global oyun:** Türkiye'ye özel hiçbir şey yok. Dil desteği var.
 5. **Online oyun ve hesap açma.** Sunucuyu (VDS) oyuncu alacak.
@@ -16,7 +16,8 @@ Oyunun sahibi Türkçe konuşur, teknik değildir, Android telefonda oynar. Soru
 
 ## 2. Kod nerede
 - Tek dal: `claude/upbeat-newton-t1ig26`. **`main` eski siteyi tutar, dokunulmaz.** Son yayımlanan sürüm 2.3.0 (`c066214`). 26 Aralık'ta oyuncuya bu dalın **2.9.0 deneme APK'sı** da verildi (yeni şehir ve yeni kasklar, yarım hâliyle); sonraki sürümün numarası bundan büyük olmalı.
-- Yeni oturum kendine başka bir dal açabilir. Hangi dalda olursan ol, `claude/upbeat-newton-t1ig26` dalının ucundan başla.
+- İkinci oturum (26 Aralık 02:00 UTC sonrası) `claude/happy-cori-yyjnyj` dalında sürüyor ve o dal daha yenidir: önce onun ucuna bak. Yeni oturum kendine başka bir dal açabilir, en yeni uçtan başlar.
+- İkinci oturumun ekipleri kendi dallarında (`yap/<alan>`, yalnız o bilgisayarda) çalışır, biten her parça ana dala alınıp gönderilir. Görev metinleri: `docs/devir/gorev-*.md`.
 - İlk iş: `npm ci` (paketler depoda yoktur), sonra `npm test`.
 - Dalın ucu bütün alanların birleşmiş hâlidir: yeni şehir, sürüş hissi, tempo, yeni yüz ve kasklar, pişmiş dünya, dil düzeni, sunucu. Alan dallarının (`yap/*`) uçları bu dalın geçmişinde ebeveyn olarak durur.
 - Ortak iş kuralları ve alanların görev metinleri: `docs/devir/` (İngilizce; ekiplere verilen hâliyle; `ortak.md` kurallar, `gorev-*.md` alanlar, şehrin görünüşü `gorev-sehir.md`). İçlerindeki `$S`, geçici çalışma klasörüdür. Adlar: `docs/devir/adlar.md`.
