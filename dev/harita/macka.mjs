@@ -32,13 +32,13 @@ if (what === 'in') for (const [name, level, lo] of [['acemi', 'kolay', DEFAULT_L
 export const EL = { kolay: { s: 0.13, yan: 9, ara: 0.22 }, normal: { s: 0.085, yan: 6, ara: 0.1 }, pro: { s: 0.05, yan: 3.5, ara: 0.03 }, tam: { s: 0, yan: 0, ara: 0 } };
 export function insan(level, lo, seed, el = EL[level]) {
   const R = rng(seed * 7919 + 13), gaus = () => (R() + R() + R() + R() - 2) * 1.73, g = createGame(W, { level, lo }), P = g.P, out = KEN.map(() => ({ v: 0, z: null, crash: false })); g.ph.place(AXIS, STREET.y, STREET.z1 - 4, 0, 4);
-  let wob = 0, to = 0, nT = 0, rest = 0, k = 0, off = gaus() * el.s - 0.04, press = 0.5 + gaus() * el.s; for (let t = 0; t < 70 && P.pos.z < FOOT_Z - 4; t += DT) {
+  const yol = []; let wob = 0, to = 0, nT = 0, rest = 0, k = 0, off = gaus() * el.s - 0.04, press = 0.5 + gaus() * el.s; for (let t = 0; t < 70 && P.pos.z < FOOT_Z - 4; t += DT) {
     if ((nT -= DT) <= 0) { nT = R.range(0.4, 1); to = R.range(-1, 1) * el.yan / 57.3; rest = R() < el.ara; } wob += (to - wob) * DT * 6; while (k < KEN.length && P.pos.z > KEN[k] + 2) { k++; off = gaus() * el.s - 0.04; press = 0.5 + gaus() * el.s; }
-    KEN.forEach((q, i) => { if (!out[i].v && P.pos.z > q - 0.5) out[i].v = P.speed; }); const due = (KEN[k] - P.pos.z) / Math.max(1, P.speed), jump = k < KEN.length && (g.level === 'kolay' ? due < off + 0.09 && due > off - 0.06 : due < press - off && due > -off); // kolayda tek dokunuş
+    yol.push([P.pos.z, P.pos.y]); KEN.forEach((q, i) => { if (!out[i].v && P.pos.z > q - 0.5) out[i].v = P.speed; }); const due = (KEN[k] - P.pos.z) / Math.max(1, P.speed), jump = k < KEN.length && (g.level === 'kolay' ? due < off + 0.09 && due > off - 0.06 : due < press - off && due > -off); // kolayda tek dokunuş
    
     g.frame({ pedal: !rest, moveY: 1, jump, steer: Math.max(-1, Math.min(1, (AXIS - P.pos.x) * 0.35 - Math.sin(P.yaw - wob) * 2.5)) });
   }
-  for (const [i, q] of KEN.entries()) { const e = g.log.find(e => e.k === 'land' && e.airTime > 0.5 && Math.abs(e.from?.z - q) < 4), c = g.log.some(e => e.k === 'crash' && (e.pos?.z ?? 0) > q - 1 && e.pos.z < q + 34); Object.assign(out[i], { z: e ? e.pos.z - q : null, crash: c }); } return Object.assign(out, { got: g.log.filter(e => e.k === 'transfer').map(e => e.id), t: g.t, log: g.log });
+  for (const [i, q] of KEN.entries()) { const e = g.log.find(e => e.k === 'land' && e.airTime > 0.5 && Math.abs(e.from?.z - q) < 4), c = g.log.some(e => e.k === 'crash' && (e.pos?.z ?? 0) > q - 1 && e.pos.z < q + 34); Object.assign(out[i], { z: e ? e.pos.z - q : null, crash: c }); } return Object.assign(out, { got: g.log.filter(e => e.k === 'transfer').map(e => e.id), t: g.t, log: g.log, yol });
 }
 const BOY = MACKA_STAIRS.map(s => s.bottom.z - s.z);
 if (what === 'insan') for (const [name, level, lo] of [['kolay', 'kolay', DEFAULT_LOADOUT], ['normal', 'normal', DEFAULT_LOADOUT], ['pro', 'pro', DEFAULT_LOADOUT], ['pro+', 'pro', PRO_LOADOUT]]) {
