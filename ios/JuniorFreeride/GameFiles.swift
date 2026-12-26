@@ -2,7 +2,6 @@ import WebKit
 
 /// Sayfanın istediği her dosya buradan geçer: `jf://localhost/...` adresleri uygulamanın içindeki `www` klasöründen okunur. Ağa hiç çıkmaz, bizde olmayan her adres 404 alır.
 @MainActor final class GameFiles: NSObject, WKURLSchemeHandler {
-    private static let chunk = 1 << 20
     private let folder: URL
     /// Süren istekler. WebKit vazgeçtiği isteğin nesnesine bir daha dokunan uygulamayı düşürür: okunan parça ancak isteği hâlâ buradaysa verilir.
     private var open: Set<ObjectIdentifier> = []
@@ -42,8 +41,9 @@ import WebKit
 
     private func read(_ task: any WKURLSchemeTask, _ file: FileHandle, _ rest: Range<Int>) {
         if rest.isEmpty { open.remove(ObjectIdentifier(task)); return task.didFinish() }
+        let part = min(rest.count, 1 << 20)
         DispatchQueue.global(qos: .userInitiated).async {
-            let data = try? { try file.seek(toOffset: UInt64(rest.lowerBound)); return try file.read(upToCount: min(rest.count, Self.chunk)) }()
+            let data = try? { try file.seek(toOffset: UInt64(rest.lowerBound)); return try file.read(upToCount: part) }()
             DispatchQueue.main.async {
                 guard self.open.contains(ObjectIdentifier(task)) else { return }
                 guard let data, !data.isEmpty else { self.open.remove(ObjectIdentifier(task)); return task.didFailWithError(URLError(.cannotLoadFromNetwork)) }
