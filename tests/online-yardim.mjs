@@ -7,12 +7,12 @@ import { PONG, PROTOCOL, SIZE, STATE, eachState, readState, writeState } from '.
 export const PASS = 'mavi bisiklet 48', COURSE = { id: 'deneme', gold: 6, pts: [[0, 0], [0, -20], [0, -40], [0, -60]] };
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 /** Olana kadar bekler: makine doluyken de geçsin, boşken hızlı bitsin. */
-export async function until(f, what = 'beklenen olmadı', ms = 6000) { const end = performance.now() + ms; for (;;) { const v = f(); if (v) return v; if (performance.now() > end) assert.fail(what); await sleep(5); } }
+export async function until(f, what = 'beklenen olmadı', ms = 6000) { const end = performance.now() + ms; for (;;) { const v = f(); if (v) return v; if (performance.now() > end) assert.fail(typeof what === 'function' ? what() : what); await sleep(5); } }
 
 /** Kendi sunucusuyla koşan sınama. Düşse de sunucu kapanır: yoksa dosya sonsuza dek beklerdi. Yolda beklenmeyen hata çıktıysa sınama düşer. */
 export const online = (name, run, options) => test(name, async () => { const s = await start(options); try { await run(s); } finally { await s.stop(); } assert.deepEqual(s.errors, []); });
 
-async function start(options = {}) {
+export async function start(options = {}) {
   const errors = [], app = createApp({ logN: 10, log: { error: (...a) => errors.push(a.join(' ')) }, ...options }), port = await app.listen(options.port), open = new Set();
   /** -> { status, ...yanıt } */
   async function api(method, path, body, token, headers = {}) { const r = await fetch(`http://127.0.0.1:${port}${path}`, { method, headers: { ...(token && { authorization: 'Bearer ' + token }), ...(body !== undefined && { 'content-type': 'application/json' }), ...headers }, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }), text = await r.text(); return { status: r.status, headers: r.headers, ...(r.headers.get('content-type')?.includes('json') ? JSON.parse(text) : { text }) }; }
