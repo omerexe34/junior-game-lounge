@@ -993,4 +993,8 @@ export default {
   'Downhill full face, long visor': 'Downhill tam kaskı, uzun siperlik',
   'Race paint, long visor': 'Yarış boyası, uzun siperlik',
   'Carbon shell, the strongest': 'Karbon kabuk, en sağlamı',
+  'Light, for the first rides': 'Hafif, ilk sürüşler için',
+  'Open face, deep at the back': 'Açık yüz, ensesi derin',
+  'Light full face, honeycomb core': 'Hafif tam yüz, petek iç',
+  'Race full face, long visor': 'Yarış tam yüzü, uzun siperlik',
 };
