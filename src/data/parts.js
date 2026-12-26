@@ -128,7 +128,7 @@ export const PARTS = [
   tyre('ti_kaldirim', 'Maxima Drop In', 'Tan', 900, { desc: 'Grips concrete, slides on mud', grip: 58, roll: 80, tread: 'slick', knob: 0.2, wall: '#e0cfa9' }),
   tyre('ti_kaldirim_s', 'Maxima Drop In', 'Black', 900, { desc: 'Grips concrete, slides on mud', grip: 58, roll: 80, tread: 'slick', knob: 0.2, wall: '#1a1a1a', ink: INK }),
   tyre('ti_dirt', 'Intercont Krypta', 'Black', 1200, { desc: 'Grips dirt and stone', grip: 68, roll: 62, tread: 'krypta', knob: 0.65, wall: '#1a1a1a', ink: '#e8b11e' }),
-  tyre('ti_hawk', 'CTS Rock Hawker', 'Black and tan', 1200, { desc: 'Square knobs, tan at the back', grip: 72, roll: 62, tread: 'hawker', knob: 0.8, worn: '#7c8086', wall: '#1a1a1a', rear: '#c98d60', rearInk: '#8a5a36', ink: '#f4f2ec' }),
+  tyre('ti_hawk', 'CTS Rock Hawker', 'Black and tan', 1200, { desc: 'Square knobs, tan at the back', grip: 72, roll: 62, tread: 'hawker', knob: 0.8, worn: '#6e7177', wall: '#1a1a1a', rear: '#c98d60', rearInk: '#8a5a36', ink: '#f4f2ec' }),
   tyre('ti_dh', 'Maxima Lackey', 'Black', 2500, { desc: 'Big knobs, loose dirt', grip: 88, roll: 54, tread: 'lackey', knob: 1, wall: '#1a1a1a', ink: INK }, 3),
   tyre('ti_spear', 'Maxima Spear', 'Black', 3200, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'spear', knob: 1, wall: '#1a1a1a', ink: INK }, 5),
   tyre('ti_tan', 'Maxima Spear', 'Tan', 3400, { desc: 'Soft rubber, holds corners', grip: 95, roll: 56, tread: 'spear', knob: 1, wall: '#b8926a' }, 5),

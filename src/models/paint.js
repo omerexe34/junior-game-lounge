@@ -31,7 +31,7 @@ export const STYLE = {
   yoruk: { finish: 'ipek', tube: 'altin', lowers: '#ecdcb4', ink: '#0a5237', pop: '#1b1c1f' },
   keci: { finish: 'krom', tube: 'siyah', lowers: '#f2560a', ink: '#121214', pop: '#f2560a', grip: '#f2560a' },
   cakal: { tube: 'siyah', lowers: '#17181b', ink: '#ffce0a', pop: '#1b1c1f' },
-  kaya: { finish: 'ipek', tubeOwn: 'siyah', gloss: true, lowers: '#1d2024', rotor: '#7d6c5a', chain: '#c9c0b2', ink: '#eef1f4', pop: '#1b1c1f', link: '#e2261c', trim: '#1467c8', spring: '#e02641', grip: '#c6e81c', nylon: '#dc2230', bar: '#b4b9be', stem: '#12b4d2', hub: '#6420b4', ring: '#c4c9cd' },
+  kaya: { finish: 'ipek', tubeOwn: 'siyah', gloss: true, lowers: '#1d2024', rotor: '#7d6c5a', chain: '#c9c0b2', ink: '#eef1f4', pop: '#1b1c1f', link: '#e2261c', trim: '#1467c8', spring: '#e02641', grip: '#c6e81c', nylon: '#dc2230', bar: '#b4b9be', stem: '#12b4d2', hub: '#6420b4', ring: '#3c3e43' },
 };
 
 /** Kadrodan seçilmeyen rengi, kendi kalarak, seçilene dek açar ya da koyultur: yazı ve çizgi hiçbir çiftte kaybolmaz. */
