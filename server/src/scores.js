@@ -4,6 +4,7 @@ import { refuse } from './refusal.js';
 const TOP = 50, SHARE = 0.45, PACE = 22, BURST = 30; // altın süresinin bu payından çabuk, ortalama PACE m/s'den ya da iki kapı arasında BURST m/s'den hızlı inilmez
 const LATE = 1500, WAIT = 15 * 60e3; // ms: iki saatin farkına tanınan pay; bitmiş bir inişin sonucu bu kadar gecikebilir (telefon o sıra çekmiyor olabilir)
 const STEP_RATE = 25, STEP_START = 400000; // saniyede en çok basamak; hesap açılmadan önce inilenlerden en çok bu kadarı sayılır
+const WHEEL_PACE = 16, WHEEL_TOP = 20000, SLACK = 5; // m/s: arka tekerin üstünde ortalama bundan hızlı gidilmez; m: bundan uzunu yazılmaz; sn: iki saatin farkı
 
 /**
  * Hattın tanımı (src/net/codec.js courseOf). Sunucu haritayı bilmez, yollanan tanıma da güvenmez: dereceler tanımın özetine yazılır. Hattı kısa göstermek isteyen ayrı bir listeye yazmış olur, gerçek listeye dokunamaz.
@@ -46,10 +47,21 @@ export function createScores({ db, clock = Date.now, now = () => Math.floor(Date
     if (!Number.isFinite(total) || total < 0) refuse('bad'); const t = now(), room = u.stepped ? (t - u.stepped) * STEP_RATE : Math.min(STEP_START, Number.isFinite(time) && time > 0 ? time * STEP_RATE : 0), v = Math.floor(Math.min(total, u.steps + room));
     if (v > u.steps || !u.stepped) db.run('UPDATE user SET steps = ?, stepped = ? WHERE id = ?', Math.max(v, u.steps), t, u.id); return stairs(u.id);
   }
-  function stairs(user, ids = null) {
-    if (ids) return { top: ids.length ? db.all(`SELECT pub, name, steps AS v FROM user WHERE steps > 0 AND id IN (${ids.map(Number).join()}) ORDER BY steps DESC`).map(line) : [] };
-    const v = db.get('SELECT steps FROM user WHERE id = ?', user)?.steps || 0;
-    return { top: db.all('SELECT pub, name, steps AS v FROM user WHERE steps > 0 ORDER BY steps DESC LIMIT ?', TOP).map(line), of: db.get('SELECT COUNT(*) AS n FROM user WHERE steps > 0').n, me: v ? { v, rank: 1 + db.get('SELECT COUNT(*) AS n FROM user WHERE steps > ?', v).n } : null };
+  /**
+   * En uzun tek teker. Yeni rekor bir öncekinden sonra sürülmüştür, araya sığmayan geri çevrilir (kırpılmaz: kırpılan metre kimsenin sürmediği bir rekordur).
+   * time: oyuncunun sürüş süresi (sn), ilk seferde sınır odur. Kısa ya da eşit olan sessizce geçer: öbür telefonun eski rekoru olabilir.
+   */
+  function wheelie(u, m, time) {
+    if (!Number.isInteger(m) || m < 1) refuse('bad'); const t = now(); if (m <= u.wheelie) return { ...wheelies(u.id).me, record: false };
+    if (m > WHEEL_TOP || m > ((u.wheeled ? t - u.wheeled : Number.isFinite(time) ? time : 0) + SLACK) * WHEEL_PACE) refuse('odd', 422);
+    db.run('UPDATE user SET wheelie = ?, wheeled = ? WHERE id = ?', m, t, u.id); return { ...wheelies(u.id).me, record: true };
   }
-  return { record, start, finish, board, steps, stairs, sweep: drop };
+  /** Kişinin satırında duran toplamların listesi. what: sütun, yalnız aşağıdaki iki yerden gelir. */
+  function most(what, user, ids = null) {
+    if (ids) return { top: ids.length ? db.all(`SELECT pub, name, ${what} AS v FROM user WHERE ${what} > 0 AND id IN (${ids.map(Number).join()}) ORDER BY ${what} DESC`).map(line) : [] };
+    const v = db.get(`SELECT ${what} AS v FROM user WHERE id = ?`, user)?.v || 0;
+    return { top: db.all(`SELECT pub, name, ${what} AS v FROM user WHERE ${what} > 0 ORDER BY ${what} DESC LIMIT ?`, TOP).map(line), of: db.get(`SELECT COUNT(*) AS n FROM user WHERE ${what} > 0`).n, me: v ? { v, rank: 1 + db.get(`SELECT COUNT(*) AS n FROM user WHERE ${what} > ?`, v).n } : null };
+  }
+  const stairs = (user, ids) => most('steps', user, ids), wheelies = (user, ids) => most('wheelie', user, ids);
+  return { record, start, finish, board, steps, stairs, wheelie, wheelies, sweep: drop };
 }

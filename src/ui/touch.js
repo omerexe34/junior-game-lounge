@@ -7,6 +7,7 @@ import { createHaptics } from './haptics.js';
 import { createTilt } from './tilt.js';
 
 const LAYOUT_KEYS = new Set(['controls', 'steerBy', 'hand', 'padScale', 'padAlpha', 'assist', 'pedal', 'own', 'steerPower']);
+const TIP = [0.62, 0.3], SOON = 0.25, HEAVY = 3.4; // tek tekerin öğüdü bölgenin (yarı genişliğinin) bu payında yanar, buna inince söner; sn: elin geç kalışı kadar ileri bakar; m/s: pedalsız tekerin ağırlaştığı hız
 const AIR_AFTER = 0.1; // sn: basılı parmak bundan sonra harekete geçer; daha kısası kaldırım ve basamak sekmesidir (fizik de o ana kadar zıplatır)
 
 /** Ayarlardaki kumanda tercihleri, padLayout'un beklediği biçimde. */
@@ -29,8 +30,13 @@ export function createTouch(ctx) {
     T, look: (dx, dy) => ctx.input?.addLook?.(dx, dy),
     press(id) { haptics.feel(8, 1); if (id === 'mount') ctx.input?.press?.('dismount'); },
   });
-  let L = null, w = 0, hgt = 0, safe = '', last = 0, full = false, braked = false, awake = false;
+  let L = null, w = 0, hgt = 0, safe = '', last = 0, full = false, braked = false, awake = false, tip = 0;
 
+  /** Arka tekerin üstünde çubuğun öğüdü: ön teker iniyorsa ileri (-1), sürücü geriye kaçıyorsa geri (1). Usta düzeyi kendisi bilir. */
+  function poise(s) {
+    const W = s.wheelie?.W; if (!W?.on || s.airborne || s.lesson || ctx.store.data.settings.assist === 'pro') return 0;
+    const q = (W.e + Math.min(W.v, 0.4) * SOON) / W.half; if (!W.held && Math.abs(W.v) > 0.05 && W.e < 0 || q < -TIP[tip < 0 ? 1 : 0] && W.v < 0.4 || !fingers.view.go && (s.speed || 0) / 3.6 < HEAVY) return -1; return q > TIP[tip > 0 ? 1 : 0] ? 1 : 0;
+  }
   let asked = false;
   function layout() {
     const s = ctx.store.data.settings, o = padOptions(s); if (o.steerBy === 'egim' && !tilt.seen) { o.steerBy = 'cubuk'; if (!asked) { asked = true; tilt.probe(layout); } } // algılayıcı susarsa bisiklet yönsüz kalmaz
@@ -76,6 +82,7 @@ export function createTouch(ctx) {
       if (L.tilt) fingers.tilt = tilt.value(dt, L.strength);
       if (fingers.tick(now, dt) || changed) pads.paint(fingers);
       const slow = fingers.view.slow; if (slow !== braked) { braked = slow; if (slow) haptics.feel(14, 3); }
+      const to = poise(s); if (to !== tip) pads.poise(tip = to);
       const c = s.charge || 0; pads.charge(c); if (full !== c >= 0.98) { full = c >= 0.98; if (full) haptics.feel(12, 2); }
       haptics.update(s.beat || 0, (s.speed || 0) / 3.6, now);
     },

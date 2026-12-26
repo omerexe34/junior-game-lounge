@@ -45,6 +45,8 @@ export function createApi({ accounts: A, saves, scores, rooms, mail = '', copies
     'POST /api/board': { user: true, run: c => scores.board(c.user.id, course(c.body), mates(c, c.body)) },
     'POST /api/steps': { user: true, run: c => scores.steps(c.user, c.body.total, c.body.time) },
     'POST /api/board/steps': { user: true, run: c => scores.stairs(c.user.id, mates(c, c.body)) },
+    'POST /api/wheelie': { user: true, run: c => scores.wheelie(c.user, c.body.m, c.body.time) },
+    'POST /api/board/wheelie': { user: true, run: c => scores.wheelies(c.user.id, mates(c, c.body)) },
   };
   const PAGES = {
     'GET /': req => home({ ...rooms.stats(), used: day && Math.round(day.used() * 100) }, { host: hostOf(req), agent: req.head('user-agent'), tongue: req.head('accept-language'), missing: /\?yok$/.test(req.url) }), 'GET /privacy': () => privacy(mail, copies), 'GET /delete': () => deletePage(),

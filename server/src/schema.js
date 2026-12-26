@@ -18,4 +18,9 @@ export const STEPS = [`
 `
   CREATE TABLE ride (key TEXT PRIMARY KEY, user INTEGER NOT NULL REFERENCES user ON DELETE CASCADE, course TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID;
   CREATE INDEX ride_user ON ride (user);
+`, // 3: en uzun tek teker (m) ve son yazılışının anı
+`
+  ALTER TABLE user ADD COLUMN wheelie INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE user ADD COLUMN wheeled INTEGER NOT NULL DEFAULT 0;
+  CREATE INDEX user_wheelie ON user (wheelie) WHERE wheelie > 0;
 `];

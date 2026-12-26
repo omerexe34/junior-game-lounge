@@ -40,7 +40,7 @@ const FEATHERS = ['grade1', 'grade2', 'grade3', 'grade4', 'grade5', 'star', 'kol
  * `white`: köşe rengiyle boyanan düz yer (direkler). aspect: yatay bezin en/boy oranı.
  */
 export function clothAtlas(banners) {
-  const S = 1024, ch = 80, rows = Math.ceil(banners.length / 2), fw = 102, fh = 300, fy = rows * ch + 24, ry = fy + fh + 4, H = Math.ceil((ry + RACE_H) / 64) * 64, cells = {}, cell = (x, y, w, h, p = 1.5) => [(x + p) / S, 1 - (y + h - p) / H, (x + w - p) / S, 1 - (y + p) / H];
+  const S = 1024, ch = 80, rows = Math.ceil(banners.length / 2), fw = 102, fh = 300, fy = rows * ch + 24, my = fy + fh + 4, ry = my + 150, H = Math.ceil((ry + RACE_H) / 64) * 64, cells = {}, cell = (x, y, w, h, p = 1.5) => [(x + p) / S, 1 - (y + h - p) / H, (x + w - p) / S, 1 - (y + p) / H];
   const dom = hasDom(), [c, g] = dom ? canvas(S, H) : [null, null], r = rng(41);
   if (g) { g.fillStyle = '#fff'; g.fillRect(0, 0, S, H); }
   banners.forEach((b, i) => {
@@ -68,19 +68,37 @@ export function clothAtlas(banners) {
     else { g.strokeStyle = CLOTH.lime; g.lineWidth = 15; g.beginPath(); for (let a = 0; a < 4; a++) { g.lineTo(m - 36 + a * 17, y + 84 + a * 24); g.lineTo(m - 19 + a * 17, y + 84 + a * 24); } g.stroke(); } // inen basamaklar
     weave(g, x, y, fw, fh, r); g.restore();
   });
-  Object.assign(cells, raceCells(g, ry, cell, { weave, checks, r }));
+  mileCells(g, my, cells, cell, r); Object.assign(cells, raceCells(g, ry, cell, { weave, checks, r }));
   cells.white = [0.4, 1 - (fy - 8) / H, 0.6, 1 - (fy - 16) / H]; // iki sıra arasındaki boyanmamış şerit
   return { tex: dom ? texture(c) : null, cells, aspect: 512 / ch };
 }
 
+/** Tek teker yapan sürücü, 72 birim en: yer boyasında ve tabelada aynı çizim (ui/icons.js TEKER'in kardeşi). */
+function wheelie(g, x, y, k, color, floor = true) {
+  g.save(); g.translate(x, y); g.scale(k, k); g.strokeStyle = g.fillStyle = color; g.lineCap = g.lineJoin = 'round'; if (floor) { g.lineWidth = 5; g.beginPath(); g.moveTo(-8, 73.5); g.lineTo(66, 73.5); g.stroke(); }
+  g.translate(17, 58); g.rotate(-0.77); g.translate(-17, -58); const go = (w, d) => { g.lineWidth = w; g.stroke(new Path2D(d)); }; for (const c of [17, 69]) { g.lineWidth = 4.6; g.beginPath(); g.arc(c, 58, 12.5, 0, 7); g.stroke(); }
+  go(4.8, 'M17 58 33 44 57 40.5 41 59zM33 44l8 15M69 58 59 33.5M52.5 32.5 62 31'); go(7.5, 'M41 59 48.5 45 29 34'); go(9.5, 'M29 33.5 45 18'); go(5.8, 'M45.5 19.5 47 31.5 57.5 31.5'); g.beginPath(); g.arc(55, 8, 8.4, 0, 7); g.fill(); g.restore();
+}
+/** Tek teker yolunun tabelaları: mavi boyalı tahta, sayıların tek tek kesiti (sayı köşelerden dizilir: rekor değişince doku çizilmez) ve başlangıç levhası. */
+function mileCells(g, y, cells, cell, r) {
+  const F = '0123456789m', plank = (x, w, h) => {
+    g.fillStyle = CLOTH.blue; g.fillRect(x, y, w, h); for (let i = 0; i < 60; i++) { g.globalAlpha = r.range(0.03, 0.1); g.fillStyle = r.chance(0.5) ? '#fff' : '#0c1c33'; g.fillRect(x + r() * w * 0.7, y + r() * h, r.range(w * 0.1, w * 0.4), r.range(1, 2.5)); }
+    g.globalAlpha = 0.45; g.fillStyle = '#0c1c33'; for (let k = 1; k < 3; k++) g.fillRect(x, y + h * k / 3, w, 2); g.globalAlpha = 1; g.strokeStyle = CLOTH.lime; g.lineWidth = 5; g.strokeRect(x + 7, y + 7, w - 14, h - 14);
+  };
+  cells.tahta = cell(0, y, 220, 120, 0); cells.milteker = cell(228, y, 188, 141, 0); [...F].forEach((ch, i) => { cells['n' + ch] = cell(424 + i * 54, y + 4, 50, 84, 1); }); if (!g) return;
+  plank(0, 220, 120); plank(228, 188, 141); wheelie(g, 228 + 62, y + 24, 1.3, CLOTH.lime);
+  [...F].forEach((ch, i) => { const x = 424 + i * 54; g.fillStyle = CLOTH.blue; g.fillRect(x - 2, y, 54, 92); paintText(g, ch, x + 25, y + 48, ch === 'm' ? 46 : 78, 47, CLOTH.lime, r); });
+}
+
 /**
- * Yer boyası atlası (1024x512, saydam): kalın fırçayla çekilmiş krem badana. Çevresindeki yumuşak koyuluk ıslak taşın izi gibidir ve
+ * Yer boyası atlası (1024x872, saydam): kalın fırçayla çekilmiş krem badana. Çevresindeki yumuşak koyuluk ıslak taşın izi gibidir ve
  * krem boyayı soluk kaldırımda da okutur. tick1..5: zorluk çentiği, tek renkli parça odur. Üst kenar sürüş yönünün ilerisidir.
  */
 export function paintAtlas() {
-  const W = 1024, H = 512, cell = (x, y, w, h) => [x / W, 1 - (y + h) / H, (x + w) / W, 1 - y / H];
+  const W = 1024, H = 872, cell = (x, y, w, h) => [x / W, 1 - (y + h) / H, (x + w) / W, 1 - y / H];
   const cells = { arrow: cell(0, 0, 256, 512), land: cell(256, 0, 256, 256), star: cell(512, 0, 256, 256), koli: cell(768, 0, 256, 256), start: cell(256, 256, 512, 128), chevron: cell(768, 256, 256, 160) };
   for (let i = 1; i < 6; i++) cells['tick' + i] = cell(256 + (i - 1) * 100, 388, 96, 120);
+  const MARKS = 16; for (let i = 0; i < MARKS; i++) cells['m' + (i + 1) * 10] = cell((i % 8) * 128, 514 + (i >> 3) * 112, 128, 108); cells.teker = cell(0, 742, 200, 130); cells.cizgi = cell(210, 760, 512, 40);
   if (!hasDom()) return { tex: null, cells };
   const [c, g] = canvas(W, H), r = rng(7); g.lineCap = 'butt'; g.lineJoin = 'round';
   /** Bir boya parçası: gölgesi, düz kat, fırçanın sürüş yönünde bıraktığı izler. shape yolu kurar, width verilirse yol çizgidir. */
@@ -98,6 +116,7 @@ export function paintAtlas() {
   coat(() => g.roundRect(802, 44, 188, 168, 12), 24); coat(() => { g.moveTo(806, 98); g.lineTo(986, 98); }, 16); coat(() => { g.moveTo(896, 48); g.lineTo(896, 138); }, 40); // koli: kapağı bantlı kutu
   g.fillStyle = 'rgba(38,27,20,.62)'; g.fillRect(262, 262, 500, 116); for (let a = 0; a < 8; a++) coat(poly([[264 + a * 62, 264 + (a % 2) * 57], [326 + a * 62, 264 + (a % 2) * 57], [326 + a * 62, 320 + (a % 2) * 57], [264 + a * 62, 320 + (a % 2) * 57]])); // başlangıç: damalı şerit
   for (let i = 1; i < 6; i++) { const x = 256 + (i - 1) * 100; coat(() => g.roundRect(x + 14, 402, 68, 92, 14)); coat(() => g.roundRect(x + 23, 411, 50, 74, 9), 0, GRADE[i]); }
+  g.save(); g.shadowColor = 'rgba(52,32,18,.7)'; g.shadowBlur = 11; for (let i = 0; i < MARKS; i++) paintText(g, String((i + 1) * 10), (i % 8) * 128 + 64, 514 + (i >> 3) * 112 + 56, 92, 112, CREAM, r); wheelie(g, 62, 758, 1.32, CREAM); g.fillStyle = CREAM; g.fillRect(218, 768, 496, 24); g.restore(); // tek teker yolu: metreler, resim, çizgi
   // Aşınma: fırça izleri boyunca seyrek çizik, taşın çıkıntısında kalkmış küçük pullar
   g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 1500; i++) { g.globalAlpha = r.range(0.08, 0.3); g.fillRect(r() * W, r() * H, r.range(0.8, 2), r.range(8, 46)); }
   for (let i = 0; i < 9000; i++) { g.globalAlpha = r.range(0.2, 0.7); const s = r.range(0.6, 2.2); g.fillRect(r() * W, r() * H, s * r.range(1, 2), s); }

@@ -5,6 +5,7 @@ import { t } from '../i18n/index.js';
 import { cloth, clothMaterial, feather, markerMaterial, NearIndex, pole, Soup } from './cloth.js';
 import { raceCloth } from './race-cloth.js';
 import { clothAtlas, paintAtlas, CLOTH, INK } from './markers-art.js';
+import { createMileMarks } from './mile-marks.js';
 import { cogGeometry } from './cog.js';
 
 /**
@@ -20,7 +21,7 @@ const FRESH = 0.92, DONE = 0.45; // boyanın örtücülüğü: yapılmamış ve 
 const _c = new THREE.Color(), _o = { y: 0, mat: '', solid: null };
 
 /** simit: altın dişlilerin yerleri, simitci: kolilerin alındığı yer (verideki ve kayıttaki eski adlar). */
-export function createMarkers({ scene, ground, races = [], transfers = [], zones = [], deliveries = [], simit = [], simitci = null, bezler = [], quality = null }) {
+export function createMarkers({ scene, ground, races = [], transfers = [], zones = [], miles = [], deliveries = [], simit = [], simitci = null, bezler = [], quality = null }) {
   const RANGE = REACH[quality?.level] || REACH.high, U = { t: { value: 0 }, p: { value: new THREE.Vector3(0, -999, 0) } }, root = new THREE.Group(); root.name = 'isaretler'; scene.add(root);
   const art = clothAtlas([{ key: 'next', style: 'next' }, { key: 'gate', style: 'gate' }, { key: 'finish', style: 'finish', text: t('Finish') }, ...races.map(r => ({ key: 'r:' + r.id, style: 'race', text: t(r.name) }))]);
   const paint = paintAtlas(), white = art.cells.white, mat = clothMaterial(art.tex, U), race = bezler.length ? raceCloth(bezler, art, mat, RANGE) : null; if (race) root.add(race.mesh);
@@ -102,6 +103,8 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
   const grade = t => Math.min(5, Math.max(1, t.difficulty || 1)), painted = transfers.map(t => { const from = K.p.length / 3; if (t.bare) return [from, from]; takeoff(t.from, grade(t)); tone = onEarth(t.to) ? LIME : BRIGHT; decal(t.to, ...mark(t.to), paint.cells.land); return [from, K.p.length / 3]; });
   tone = BRIGHT; for (const { points: [p], sea: q } of races) { decal(p, Math.min(p.w || 4, 9), 1.1, paint.cells.start, 0.22); if (q) takeoff({ x: q.x - Math.sin(q.yaw) * 0.5, y: q.y + q.h, z: q.z - Math.cos(q.yaw) * 0.5, yaw: q.yaw, w: q.w, d: 2.4 }); } // sea: yarışın sonundaki deniz rampası (dudağı), zorluğu yoktur
   for (const z of zones) decal(z, 2.6, 2.6, paint.cells.star);
+  const inWay = p => { const h = height(p.x, p.z, p.y); return Math.abs(h - p.y) < 0.5 && !ground.inside(p.x, h + 0.5, p.z) && !ground.inside(p.x, h + 1.5, p.z) ? h : null; };
+  const lanes = miles.length ? createMileMarks({ miles, paint: decal, cells: paint.cells, art: art.cells, clear: inWay, add, mat, range: RANGE }) : null;
   for (const d of deliveries) decal(d, 1.7, 1.7, paint.cells.koli);
   if (simitci && !deliveries.some(d => Math.hypot(d.x - simitci.x, d.z - simitci.z) < 4)) decal(simitci, 2, 2, paint.cells.koli);
 
@@ -124,12 +127,13 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
     const t = transfers.find(t => same(t.from, g)); if (t?.bare) return; /* boş duran merdiven: Maçka */ if (t) { sideFlag(S, t.from, 'grade' + grade(t), [0, -1.5, -3, -4.5]); sideFlag(S, t.to, 'grade' + grade(t), [0, 2, -2, 4]); return; }
     const z = zones.find(z => same(z, g)); if (z && !running) return pair(S, z, 2.6, 'star');
     if (z) { for (let k = 0; k < 7; k++) for (const f of [1, 0.85, 0.7]) { const a = k / 7 * TAU + 0.4, x = z.x + Math.sin(a) * z.r * f, w = z.z + Math.cos(a) * z.r * f; if (clear(x, w, z.y, 0.8) && !onLine(x, _o.y, w)) { flag(S, x, _o.y, w, a, 'star'); break; } } return; }
+    const m = miles.find(m => same(m.lane.at(0), g)); if (m) return pair(S, m.lane.at(0), m.w + 1.4, 'start');
     const r = races.find(r => same(r.points[0], g)); if (r) return pair(S, r.points[0], r.points[0].w || 4, 'start');
     if (simitci && same(simitci, g)) return pair(S, simitci, 2.4, 'koli');
     const s = g.yaw != null && flights.find(s => Math.abs(s.yHigh - g.y) < 0.5 && Math.hypot(s.x + s.s * s.hd - g.x, s.z + s.c * s.hd - g.z) < 1.6); if (s) pair(S, g, s.hw * 2, 'stairs');
   }
 
-  const add = (geo, m, name, shadow) => { const o = new THREE.Mesh(geo, m); o.name = name; o.castShadow = shadow; o.receiveShadow = true; o.matrixAutoUpdate = false; root.add(o); return o; };
+  function add(geo, m, name, shadow) { const o = new THREE.Mesh(geo, m); o.name = name; o.castShadow = shadow; o.receiveShadow = true; o.matrixAutoUpdate = false; root.add(o); return o; }
   const blank = () => { const S = new Soup(); for (let i = 0; i < 3; i++) S.vert(0, -99, 0, 0, 1, 0, 0, 0, _c); S.i.push(0, 1, 2); return S.geometry(); }; // boşken de çizilebilir durur: gölgelendiricisi yüklemede derlensin
   const none = blank(), live = add(none, mat, 'bezler', true); live.visible = false; live.onBeforeShadow = () => {}; // telefonda yakın gölge haritası sonradan kurulan ağı bundan tanır (sun-casters.js)
   const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(K.p, 3)); kg.setAttribute('uv', new THREE.Float32BufferAttribute(K.u, 2)); kg.setAttribute('color', new THREE.Float32BufferAttribute(K.c, 4)); kg.setIndex(K.i); kg.computeVertexNormals();
@@ -183,6 +187,8 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
     },
     /** Yapılmış transferin boyası soluklaşır. */
     transferDone(i, done) { const r = painted[i], c = kg.attributes.color; if (!r) return; for (let k = r[0]; k < r[1]; k++) c.setW(k, done ? DONE : FRESH); c.needsUpdate = true; },
+    /** Tek teker yolundaki en iyi derecenin bayrağı. */
+    mile(id, m, now = false) { lanes?.build(id, m, now ? U.t.value : 0); },
     simitGone(i, v = true) { gone[i] = +v; },
     burst(x, y, z, kind = 'party') {
       life = 0; bits.visible = true; bit = kind === 'party' ? 1.3 : 0.45; const pal = PALETTES[kind], v = kind === 'party' ? 4.5 : 2.6;
@@ -195,7 +201,7 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
       if (!held && (aim ? !goal.set || running !== goal.running || !same(goal, aim) : goal.set)) { goal.set = !!aim; goal.running = running; const S = new Soup(); S.born = time; if (aim) { goal.x = aim.x; goal.z = aim.z; plant(S, aim, running); } show(S); }
       if (reach) { const b = live.geometry.boundingSphere.center; live.visible = (b.x - P.x) ** 2 + (b.z - P.z) ** 2 < reach; }
       if (eye) { sight.update(eye); const e = eye.matrixWorld.elements; turned = e[8] * look.x + e[9] * look.y + e[10] * look.z < 0.99; if (turned) { look.x = e[8]; look.y = e[9]; look.z = e[10]; } } // 8 derece
-      paintNear.update(P.x, P.z, eye && sight, turned); race?.update(P.x, P.z, eye && sight, turned);
+      paintNear.update(P.x, P.z, eye && sight, turned); lanes?.update(P); race?.update(P.x, P.z, eye && sight, turned);
       for (let i = 0; i < pos.length; i++) {
         if (gone[i]) continue; const s = pos[i], dx = s.x - P.x, dz = s.z - P.z, d2 = dx * dx + dz * dz; if (d2 > 130 * 130 || (eye && !sight.sees(s.x, s.y, s.z, 1))) continue;
         const k = 1.35 * smooth(130, 100, Math.sqrt(d2)), y = s.y + Math.sin(time * 2.2 + i) * 0.07; if (d2 < 15 * 15) roll(sm, n++, s.x, y, s.z, time * 0.9 + i, time * 0.7, k); else roll(smFar, nf++, s.x, y, s.z, time * 0.9 + i, time * 0.7, k);

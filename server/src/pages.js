@@ -35,7 +35,7 @@ export const privacy = (mail, copies) => page('Privacy, Stepdown', `<h1>Privacy<
 <p><a href="#tr">Türkçe</a></p>
 <p>You can play Stepdown without the internet and without an account. Then nothing leaves your phone. This page is about riding online.</p>
 <h2>What the server keeps</h2>
-<ul><li>Your rider name.</li><li>If you set a password: a scrambled form of it and of your recovery code. Nobody can read them, we cannot either.</li><li>Your saved game (coins, bikes, records), so that you can continue on another phone.</li><li>Your best race times and how many steps you have ridden. They appear with your name on the leaderboards.</li><li>The day you last played online.</li><li>Reports: who reported which rider name and why.</li></ul>
+<ul><li>Your rider name.</li><li>If you set a password: a scrambled form of it and of your recovery code. Nobody can read them, we cannot either.</li><li>Your saved game (coins, bikes, records), so that you can continue on another phone.</li><li>Your best race times and how many steps you have ridden and your longest wheelie. They appear with your name on the leaderboards.</li><li>The day you last played online.</li><li>Reports: who reported which rider name and why.</li></ul>
 <h2>What it does not keep</h2>
 <ul><li>No e-mail address, phone number, real name, age or location. We never ask for them.</li><li>No ads, no advertising ID, no tracking, no analytics. Nothing is sold or passed on to anyone.</li><li>Your network address (IP) is needed to keep the connection and to stop abuse. It stays in the server's memory while it is needed and is not written to any file.</li></ul>
 <h2>What other riders see</h2>

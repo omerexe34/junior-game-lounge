@@ -16,6 +16,7 @@ const FRESH = 600;                    // ms: bundan önce basılmış parmağın
 const PULSE = 2;                      // kare: basışın T.jump'ta kaldığı süre; hangi sırayla okunursa okunsun bir kez görülür
 const LATE = 420, AGAIN = 450;        // ms: kurmalı zıplamada havada / yerde basılı kalan parmağın yeni görevini üstlenmesi
 const ARROW_START = 0.3, ARROW_RAMP = 0.22; // ok: dokununca ince ayar, basılı tutunca tam kırma (sn)
+const REST = [140, 240], CORE = 0.8;  // ms: Zıpla'dan kayan parmak tek teker diskinin ortasında (yarıçapın CORE payı) yerde, havada bu kadar durunca oraya geçer: sola fiske (Tailwhip) yanından geçip gider
 const LEAN = 8;                       // px: küçük disklerin görünmez payı; ötesi zıplamadır
 const STILL = 7;                      // px: çubuğu elinde tutandan bu kadar çok yol alan parmak onu devralır; avuç içi ve yanlış değen parmak kıpırdamaz
 const SOON = 150;                    // ms: inmeden bu kadar önce basılan Zıpla inince geçerlidir (physics.js POP)
@@ -48,13 +49,13 @@ export function createFingers({ T, look = () => {}, press = () => {} }) {
   function onDisc(f, pad, list = set) {
     let best = null, bd = 0; for (let i = 0; i < list.length; i++) { const p = list[i], d = Math.hypot(f.x - p.x, f.y - p.y) - p.r - (p.id === 'jump' ? 0 : pad); if (d < bd) { bd = d; best = p; } } return best;
   }
-  const onTeker = f => { const p = onDisc(f, 0); return p?.id === 'teker' ? p : null; };
+  const onTeker = f => { const p = onDisc(f, 0); if (p && Math.hypot(f.x - p.x, f.y - p.y) > p.r * CORE) return null; return p?.id === 'teker' ? p : null; };
   /** İki disk arasında kayan parmak: tek tekerden ya da frenden zıplayıp çıkar, zıpladığı parmakla arka tekerin üstüne iner. */
   function across(f) {
     if (f.role !== 'act') {
       const p = set.find(q => q.id === 'jump'); if (!p || Math.hypot(f.x - p.x, f.y - p.y) > p.r + 2) return; f.role = 'act'; f.pad = f.dir = null; f.sx = f.x; f.sy = f.y; f.t = now; f.job = air ? 'trick' : 'jump'; if (!air && !charge) pop = PULSE;
     } else {
-      const p = mode === 'ride' && L.halves && onTeker(f); if (!p) return; if (air && f.job === 'trick' && f.dir) { tapUntil = Math.max(tapUntil, f.dirT + FLICK); tapTrick = SWIPES[f.dir]; } f.role = 'teker'; f.pad = p; f.job = f.dir = null; // başlamış hareket sürer
+      const p = mode === 'ride' && L.halves && onTeker(f); if (!p) { f.over = 0; return; } f.over ||= now; if (now - f.over < REST[+air]) return; f.over = 0; if (air && f.job === 'trick' && f.dir) { tapUntil = Math.max(tapUntil, f.dirT + FLICK); tapTrick = SWIPES[f.dir]; } f.role = 'teker'; f.pad = p; f.job = f.dir = null; // başlamış hareket sürer
     }
   }
   /** Ok yarısında parmağın altındaki düğme: okların üstündeki pedal diski, değilse yakın olan ok. */
@@ -84,7 +85,7 @@ export function createFingers({ T, look = () => {}, press = () => {} }) {
   }
   function down(id, x, y, t) {
     if (!L) return; up(id); now = t;
-    const f = { id, role: '', pad: null, dir: null, dirT: 0, job: null, live: true, slow: false, spare: false, far: 0, x, y, sx: x, sy: y, go: false, goT: -1e9, bar: PULL, zero: y, mid: y, t, x0: x, y0: y }; claim(f); fingers.push(f); sync();
+    const f = { id, role: '', pad: null, dir: null, dirT: 0, over: 0, job: null, live: true, slow: false, spare: false, far: 0, x, y, sx: x, sy: y, go: false, goT: -1e9, bar: PULL, zero: y, mid: y, t, x0: x, y0: y }; claim(f); fingers.push(f); sync();
   }
   function move(id, x, y) {
     const f = find(id); if (!f) return false;
@@ -155,6 +156,7 @@ export function createFingers({ T, look = () => {}, press = () => {} }) {
     for (let i = 0; i < fingers.length; i++) {
       const f = fingers[i]; if (steers(f)) { if (settle(f, dt)) changed = true; continue; }
       if (f.role === 'pad' && !f.live && !air && mode === 'ride' && L.halves && t - f.t > STAY) { const p = onDisc(f, LEAN); if (p?.id === 'brake') { f.pad = p; f.live = changed = true; } } // indikten sonra da kalkmayan parmağın altında artık fren var
+      if (f.over && f.role === 'act') { across(f); if (f.role !== 'act') { changed = true; continue; } }
       if (!charge || f.role !== 'act') continue;
       if (air ? f.job === 'jump' && t - f.t > LATE : mode === 'ride' && !f.job && t - f.t > AGAIN) { f.job = air ? 'trick' : 'jump'; f.sx = f.x; f.sy = f.y; f.dir = null; changed = true; }
     }

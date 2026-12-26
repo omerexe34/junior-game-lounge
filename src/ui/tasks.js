@@ -31,12 +31,16 @@ export function createTasks(ctx) {
     name: t('Trick jams'), items: () => (W().scoreZones || []).map(z => { const id = missionId(ctx, 'zone', z.id), m = (ctx.missions?.list || []).find(q => q.id === id); return { id, name: t(z.name), pic: 'm_' + z.id, medal: m?.medal || 0, z }; }),
     facts({ id, z, medal }) { const b = best(ctx, id); return [line(t('Most points in 60 seconds')), steps(medal, z.target, num), line(b == null ? '' : t('Your best: {best}', { best: num(b) })), line(prize(medal, m => ZONE_PAY.money[m])), go(t('Go there'), () => start(id))]; },
   };
+  const metres = v => t('{m} m', { m: num(v) }), miles = {
+    name: t('Wheelie miles'), items: () => (ctx.missions?.list || []).filter(q => q.kind === 'mile').map(q => ({ id: q.id, name: t(q.name), pic: q.id, medal: q.medal, q })),
+    facts({ id, q, medal }) { const b = best(ctx, id); return [line(t('Front wheel up at the line, then as far as you can')), steps(medal, q.src.target, metres), line(b == null ? '' : t('Your best: {best}', { best: metres(b) })), line(prize(medal, m => ZONE_PAY.money[m])), go(t('Go there'), () => start(id))]; },
+  };
   const transfers = {
     name: t('Transfers'), regions: true, all: () => W().transfers || [], done: q => isDone(ctx, q.id), at: q => q.from,
     facts(q) { const ok = isDone(ctx, q.id); return [line(t(q.desc)), line(t('{gap} m gap, {m} m down', { gap: dec(Math.hypot(q.to.x - q.from.x, q.to.z - q.from.z)), m: dec(q.from.y - q.to.y) })), q.minSpeed && line(t('Hit it at {n} km/h or faster', { n: Math.round(q.minSpeed * 3.6) })), line(ok ? t('Landed') : t('First time: {money}', { money: coins(transferBase(q)) })), go(t('Go there'), () => ctx.act('gotoTransfer', missionId(ctx, 'transfer', q.id)))]; },
   };
   const golden = { name: t('Gold cogs'), all: () => W().simit || [], done: (_, i) => D().found.includes(i), at: s => s };
-  const KINDS = { hat: lines, meydan: zones, transfer: transfers, teslimat: { name: t('Deliveries') }, altin: golden, hedef: { name: t('Goals') } };
+  const KINDS = { hat: lines, meydan: zones, mil: miles, transfer: transfers, teslimat: { name: t('Deliveries') }, altin: golden, hedef: { name: t('Goals') } };
   const goals = () => ctx.missions?.milestones?.() || [], part = (n, all) => `${n}/${all}`;
   /** Adın yanındaki sayı. */
   const count = k => {

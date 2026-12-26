@@ -151,8 +151,11 @@ export function build(ctx, hot = null) {
     for (const [u, d] of [[0.2, 2.6], [0.45, 2.2], [0.7, 2.8], [0.95, 2.4]]) for (const s of [0, 1]) tree('mazi', by(s, K0.z0 + u * K0.len, d + s * 0.4), K0.z0 + u * K0.len, 1 + 0.2 * R());
     for (const [s, u, d] of [[1, 0.3, 2.2], [1, 0.72, 2.6], [0, 0.32, 2.4], [0, 0.66, 2.2]]) tree('mazi', by(s, M0.z0 + u * M0.len, d), M0.z0 + u * M0.len, 1.1);
     tree('ulu', by(1, M0.z1 + 5, 3), M0.z1 + 5, 1); tree('kubbe', by(0, M0.z1 - 3, 5), M0.z1 - 3, 1.05); tree('kubbe', by(1, M0.z1 - 8, 3.6), M0.z1 - 8, 1.05);
-    // Altın ağaçlar ve yaprağını dökmüş uzunlar: yolun iki yanında 6-7 m arayla, dalları yolun üstünde buluşur
-    { let k = 0; for (let z = M0.z0 - 14; z < FOOT_Z - 2; z += 6.2, k++) for (const s of [0, 1]) { const q = z + (s ? 3 : 0) + R.range(-0.8, 0.8), p = PARTS.find(p => q < p.z1); if (!p || (p === M0 && q > M0.z0 + 6)) continue; const kol = /^m\d$/.test(p.id), d = kol ? R.range(3.4, 4.6) : R.range(2.7, 3.6); if ((k + s) % 5 === 3) tree('manolya', by(s, q, d + 1), q, R.range(1, 1.15)); else if ((k + s) % 2 || (s && kol)) thin(s, q, d, R.range(0.98, 1.2)); else gold(s, q, d, R.range(1.12, 1.3), [0, 1, 5, 0, 2, 1, 3][(k * 2 + s) % 7]); } }
+    // Kemer: teraslarda karşılıklı duran yüksek altın ağaçlar. Taçları yolun üstünde buluşur; yukarıdan bakanın ufku onların arkasında kalır: eksenin sonunda deniz ve ada değil yaprak vardır. Bankların cebine ve yan yolun ağzına gelmez
+    const KEMER = [[1, 50.2, 1.45, 0], [0, 52.3, 1.5, 1], [0, 58.2, 1.4, 5], [1, 59.2, 1.5, 3], [1, 90.2, 1.45, 1], [0, 93, 1.5, 0], [1, 99.2, 1.5, 2], [0, 101.8, 1.45, 5], [1, 155, 1.35, 1], [0, 157, 1.4, 0]];
+    for (const [s, z, k, c] of KEMER) tree('guz', by(s, z, 1.4), z, k, { color: C[c] });
+    // Altın ağaçlar ve yaprağını dökmüş uzunlar: yolun iki yanında 6-7 m arayla, kemerin ağacı olan yerde yok
+    { let k = 0; for (let z = M0.z0 - 14; z < FOOT_Z - 2; z += 6.2, k++) for (const s of [0, 1]) { const q = z + (s ? 3 : 0) + R.range(-0.8, 0.8), p = PARTS.find(p => q < p.z1); if (!p || (p === M0 && q > M0.z0 + 6)) continue; if (KEMER.some(e => e[0] === s && Math.abs(e[1] - q) < 3.4)) { R(); R(); continue; } const kol = /^m\d$/.test(p.id), d = kol ? R.range(3.4, 4.6) : R.range(2.7, 3.6); if ((k + s) % 5 === 3) tree('manolya', by(s, q, d + 1), q, R.range(1, 1.15)); else if ((k + s) % 2 || (s && kol)) thin(s, q, d, R.range(0.98, 1.2)); else gold(s, q, d, R.range(1.12, 1.3), [0, 1, 5, 0, 2, 1, 3][(k * 2 + s) % 7]); } }
     // İkinci sıra, vadinin sırtında: ötesini saklar. Altın, koyu yeşil ve kozalaklı karışık; doğuda üçüncü sıra taş ocağını örter
     for (let z = STREET.z1 + 5; z < 182; z += 9) for (const s of [0, 1]) {
       const q = z + R.range(-1.6, 1.6), d = (Math.abs(q) < 14 ? 4 : 9) + R.range(0, 3), k = R(); k < 0.6 ? gold(s, q, d, R.range(1.15, 1.45)) : k < 0.8 ? tree('manolya', by(s, q, d), q, R.range(1.15, 1.4)) : tree('pine', by(s, q, d), q, R.range(1.2, 1.5));
@@ -160,10 +163,10 @@ export function build(ctx, hot = null) {
     }
     // Çitin ardında koyu yeşil ile alçak altın taçların sırası: gövdelerin arasından deniz ve boş yamaç değil bahçe görünür
     for (const s of [0, 1]) for (let z = part('m1').z0 - 5, k = 0; z < G.z0 + 26; z += 5, k++) { const q = z + R.range(-0.5, 0.5), d = R.range(6, 7.2); k % 3 === 2 ? tree('taflan', by(s, q, d), q, R.range(2.4, 2.9)) : k % 3 === 1 ? tree('guz', by(s, q, d - 2.2), q, R.range(0.56, 0.7), { color: C[(k * 5 + s) % 7] }) : tree('manolya', by(s, q, d), q, R.range(0.72, 0.88)); }
-    // Yolun sonu: yüksek bir perde, hepsi kumun üstünde (z 192'den ötesi denizdir). Tepesi yukarıdaki meydandan bakanın ufkuna değer, deniz yalnız aralarından ışır
+    // Yolun sonu: yüksek bir perde, hepsi kumun üstünde (z 192'den ötesi denizdir). Ortadaki altınlar 23 m'dir: iki terasta duranın ufku tepelerinin altında kalır, deniz yalnız yaprakların arasından ışır
     for (const [dx, z, s] of [[-3, 190.6, 1.5], [3.8, 190.8, 1.6], [-10, 190, 1.4], [12.6, 190.6, 1.5]]) tree('kubbe', AXIS + dx, z, s);
     for (let i = 0; i < 14; i++) tree(i % 4 === 1 ? 'taflan' : 'manolya', AXIS - 12 + i * 2.4, 184.6 + (i % 2) * 2, i % 4 === 1 ? 2.6 : 0.56 + (i * 7 % 5) * 0.05); // dipteki alçak yeşil: gövdelerin arasından deniz değil park görünür, üstünden altın taçlar ışır
-    for (const [dx, z, s, c] of [[-6, 187.8, 1.1, 0], [5.6, 188.4, 1.15, 5], [0.4, 190.4, 1.75, 1], [8.4, 190.6, 1.75, 3], [-9.4, 185, 1.1, 1], [15, 185.4, 1.1, 0]]) tree('guz', AXIS + dx, z, s, { color: C[c] });
+    for (const [dx, z, s, c] of [[-6.2, 190.2, 2.05, 0], [5.4, 190.8, 2, 5], [-0.6, 190.6, 2.15, 1], [11, 190.4, 2.1, 3], [-12, 189.8, 2, 1], [16.4, 189, 1.8, 0], [-17, 188.6, 1.8, 5]]) tree('guz', AXIS + dx, z, s, { color: C[c] });
     for (let i = 0; i < 8; i++) tree('guz', AXIS - 11 + i * 3.9, 188.6 + (i % 2) * 1.6, 0.62 + (i * 5 % 4) * 0.05, { color: C[[0, 1, 5, 2, 0, 4, 5][i % 7]] }); // alçak altın taçlar: göz hizasında deniz yerine sarı yaprak
     lawns(); leaves();
   }

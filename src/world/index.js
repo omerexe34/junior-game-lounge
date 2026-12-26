@@ -18,7 +18,7 @@ import { baking, keep } from './pismis.js';
 import { mountainField, seedField } from './mountain-field.js';
 import { seedSurface, townSurface } from './town-terrain.js';
 
-const LISTS = ['transfers', 'races', 'scoreZones', 'deliveries', 'simit', 'zones', 'walkPaths', 'carPaths', 'boats', 'shuttleStops', 'yards', 'bezler', 'seyirci'];
+const LISTS = ['transfers', 'races', 'scoreZones', 'miles', 'deliveries', 'simit', 'zones', 'walkPaths', 'carPaths', 'boats', 'shuttleStops', 'yards', 'bezler', 'seyirci'];
 /**
  * Bütün dünyayı kurar. progress(0..1, yazı) yükleme çubuğu içindir. textures: prepareTextures sözü; dünya dokuları beklemeden kurulur (verilmezse dokular burada üretilir).
  * baked: pişmiş dünya sözü (pismis.js openBaked). Gelirse kasaba ve dağ hesaplanmaz: geometri, çarpışma ve oyun verisi paketten alınır, burada yalnız çizim nesneleri kurulur.

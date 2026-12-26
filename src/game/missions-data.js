@@ -45,6 +45,7 @@ export const milestones = n => [
   M('zincir8', mark('Stair to stair, 8 in a row'), 8, st('stairRun'), 500, 140),
   ...(n.races >= 3 ? [M('altin3', mark('Gold in 3 races'), 3, (d, c) => c.raceGold, 800, 180)] : []),
   ...(n.races ? [M('yarishepsi', mark('A medal in every race'), n.races, (d, c) => c.raceMedals, 1000, 250)] : []),
+  ...(n.miles ? [M('milhepsi', mark('A medal on every wheelie mile'), n.miles, (d, c) => c.mileMedals, 600, 120)] : []),
   ...(n.zones ? [M('bolgehepsi', mark('A medal in every trick jam'), n.zones, (d, c) => c.zoneMedals, 1000, 200)] : []),
   M('teslim5', mark('5 deliveries'), 5, st('deliveries'), 300, 70),
   M('teslim25', mark('25 deliveries'), 25, st('deliveries'), 1000, 200),
