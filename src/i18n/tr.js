@@ -988,4 +988,9 @@ export default {
   'Strong and easy to feel': 'Güçlü, hissi kolay',
   'Bites hard, stops short': 'Sert ısırır, kısa durur',
   '220 mm discs, race brakes': '220 mm disk, yarış freni',
+
+  // Dükkân: Rox Rampart kaskı
+  'Downhill full face, long visor': 'Downhill tam kaskı, uzun siperlik',
+  'Race paint, long visor': 'Yarış boyası, uzun siperlik',
+  'Carbon shell, the strongest': 'Karbon kabuk, en sağlamı',
 };
