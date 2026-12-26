@@ -21,7 +21,7 @@ import { Ragdoll } from './rider-ragdoll.js';
 import { B, BIND, BONE_COUNT, Rig } from './rider-rig.js';
 import { growRider } from './rider-scale.js';
 
-const GEAR = ['helmet', 'goggles', 'armor', 'pads', 'jersey', 'pants', 'gloves', 'shoes'], LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 3] }, hasDOM = typeof document !== 'undefined'; // [vitrin, oyun]
+const GEAR = ['helmet', 'goggles', 'armor', 'pads', 'jersey', 'pants', 'gloves', 'shoes'], LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 2], lean: [1, 3] }, hasDOM = typeof document !== 'undefined'; // [vitrin, oyun]
 /** Loadout kimliklerini katalog kayıtlarına çevirir; doğrudan kayıt nesnesi de verilebilir. */
 const resolve = l => Object.fromEntries(GEAR.map(s => { const v = l?.[s]; return [s, (v && typeof v === 'object' ? v : byId[v]) || byId[DEFAULT_LOADOUT[s]]]; }));
 /** Zırhın altında ezilen ya da yeleğin üstünde kabaran forma biçimi. */
@@ -67,8 +67,8 @@ const ITEM = { kask: 'helmet', kaskb: 'helmet', kaskc: 'helmet', gozluk: 'goggle
  * light: telefonda (low, mid) ışığın geldiği yer (lite-light.js): sokak ya da dükkân odası.
  */
 export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, quality = null, game = false, only = null, shade = game ? 3 : 0, lazy = false, light = WORLD } = {}) {
-  const ql = quality?.level ?? quality ?? 'high', level = lod ? 3 : (LEVEL[ql] || LEVEL.high)[game ? 1 : 0]; look = { id: 'ten', skin: '#cc8f68', hair: '#2b1c13', eyes: '#5a3a20', ...look };
-  const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, lights = !lod && isLite(ql) ? new Lights(light, 1) : null, palette = lights ? null : new Palette(64), near = level < 2 || !game, cloth = lod ? null : new Cloth(near ? 1024 : 512), art = lod ? null : new Art(level < 1 ? 2048 : near || ql === 'mid' ? 1024 : 512); // vitrin düşük ayarda da yakından bakar; orta ayarda sürüşte de kask yazısı bulanmasın
+  const ql = quality?.level ?? quality ?? 'high', level = lod ? 3 : (LEVEL[quality?.lean ? 'lean' : ql] || LEVEL.high)[game ? 1 : 0]; look = { id: 'ten', skin: '#cc8f68', hair: '#2b1c13', eyes: '#5a3a20', ...look };
+  const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, lights = !lod && isLite(ql) ? new Lights(light, 1) : null, palette = lights ? null : new Palette(64), near = level < 2 || !game, cloth = lod ? null : new Cloth(near ? 1024 : 512), art = lod ? null : new Art(level < 1 ? 2048 : near || level < 3 ? 1024 : 512); // vitrin düşük ayarda da yakından bakar; telefonda sürüşte de kask yazısı bulanmasın
   group.name = 'surucu'; if (lights && game && ql === 'low') shade = 0; // düşük ayarda oyuncunun gölge haritası yoktur (world/sun.js)
   const bone = lights && riderBones(), dark = lights && liteRiderDepth(bone, wind), depth = lights ? { takim: dark, kumas: dark } : { takim: riderDepth(wind, palette), kumas: lod ? null : riderDepth(wind) };
   const mats = lights ? { gear: liteGear(lights, { art: art.map, skin: skinTexture(), bone, wind }), cloth: liteCloth(lights, { map: cloth.map, normal: cloth.normal, bone, wind }) } : { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low' }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind) }; let meshes = [], key = '', doll = null, tris = 0, full = false;

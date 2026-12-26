@@ -28,10 +28,10 @@ test('her katalog parçası kurulur, sayı geçerli, ağırlıklar 1', () => {
   const r = createRider(DEFAULT_LOADOUT, { quality: { level: 'mid' }, game: true }); for (const { id: slot } of SLOTS.slice(5)) for (const it of ITEMS.filter(i => i.slot === slot)) { r.apply({ ...PRO_LOADOUT, [slot]: it.id }); assert.ok(r.drawCalls <= 2, it.id); sound(r, it.id); } r.dispose();
 });
 test('üçgen bütçesi, kalite düştükçe hafifler', () => {
-  const B = { high: [90000, 56000], mid: [90000, 24000], low: [56000, 12000] }; // [vitrin, oyun]
+  const B = { high: [90000, 56000], mid: [90000, 24000], low: [56000, 24000], lean: [56000, 12000] }; // [vitrin, oyun]
   for (const l of [DEFAULT_LOADOUT, PRO_LOADOUT, ZIRH, ACIK]) {
-    const t = {}; for (const level in B) for (const game of [false, true]) { const r = createRider(l, { quality: { level }, game }); t[level + game] = r.tris; assert.ok(r.tris <= B[level][+game], `${level} ${game} ${r.tris}`); sound(r, level); r.dispose(); }
-    assert.ok(t.lowtrue < t.midtrue * 0.6 && t.midtrue < t.hightrue * 0.6, JSON.stringify(t)); const far = createRider(l, { lod: 1 }); assert.ok(far.tris <= 12000 && far.drawCalls === 1, `lod1 ${far.tris}`); far.dispose();
+    const t = {}; for (const level in B) for (const game of [false, true]) { const r = createRider(l, { quality: level === 'lean' ? { level: 'low', lean: true } : { level }, game }); t[level + game] = r.tris; assert.ok(r.tris <= B[level][+game], `${level} ${game} ${r.tris}`); sound(r, level); r.dispose(); }
+    assert.ok(t.leantrue < t.midtrue * 0.6 && t.lowtrue === t.midtrue && t.midtrue < t.hightrue * 0.6, JSON.stringify(t)); const far = createRider(l, { lod: 1 }); assert.ok(far.tris <= 12000 && far.drawCalls === 1, `lod1 ${far.tris}`); far.dispose();
   }
 });
 test('paketlerdeki giysi biçimleri düzgün: yönler ağın kendisine uyar, ters dönen köşe yok', () => {

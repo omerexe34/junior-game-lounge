@@ -25,7 +25,7 @@ export { PEDAL } from './bike-build.js';
 const BUMPER = 0.98; // dip tamponu: tam sıkışmada taç ile lastik arasında pay kalır
 const HARDTAIL_SAG = 0.07; // game/physics.js: arka yolu olmayan bisiklette kullanılan en küçük süspansiyon yolu
 const SIDES = [1, -1], REAR = [BONE.arm, BONE.stay, BONE.rock, BONE.shockA, BONE.shockB, BONE.spring], BONES = Object.keys(BONE).length;
-const LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 3] }; // [vitrin, oyun]: garajda telefon da en ayrıntılı modeli gösterir, oda boştur
+const LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 2], lean: [1, 3] }; // [vitrin, oyun]: garajda telefon da en ayrıntılı modeli gösterir, oda boştur. lean: quality.lean
 const OWN = ['rotor', 'fork', 'shock', 'bar', 'grips', 'saddle', 'pedals'];
 
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
@@ -39,7 +39,7 @@ const geoCache = new Map(); // NPC bisikletleri aynı ağı paylaşır
 /**
  * @param loadout data/catalog.js kuşanımı. lod 0 oyuncu/vitrin, 1 NPC (en sade düzey, ortak ağ). quality.level ayrıntı düzeyini seçer.
  * Araç çerçevesi şasiye bağlıdır (fizik gövdeyi sıkışma kadar alçaltır): sıkışınca tekerler çerçevede yükselir.
- * game: true ise oyun kamerasına göre bir düzey sade kurulur; orta ayarda telefonda takip mesafesinden daha da sade parçalar çizilir (ready). shade: gölgeyi düşüren sade kopyanın düzeyi (oyunda 3, vitrinde 1-2; 0: kopya yok, ağın kendisi düşürür).
+ * game: true ise oyun kamerasına göre bir düzey sade kurulur; telefonda takip mesafesinden daha da sade parçalar çizilir (ready). shade: gölgeyi düşüren sade kopyanın düzeyi (oyunda 3, vitrinde 1-2; 0: kopya yok, ağın kendisi düşürür).
  * lazy: kurulurken giydirilmez; dressing(l) adım adım bitirilince görünür (dükkân).
  * planted: true verilirse tersine tekerler y=0'da kalır, şasi çöker (vitrin gibi fiziksiz sahneler için).
  * light: telefonda (low, mid) ışığın geldiği yer (lite-light.js): sokak ya da dükkân odası. Orada malzeme ömür boyu birdir; donanım değişince yalnız dokuları ve paleti değişir.
@@ -48,8 +48,8 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   const group = new THREE.Group(); group.name = 'bisiklet'; const V = () => new THREE.Vector3();
   const points = { gripL: V(), gripR: V(), pedalL: V(), pedalR: V(), seat: V(), bb: V(), head: V(), axleF: V(), axleR: V(), lamp: V(), tail: V(), barDir: new THREE.Vector3(-1, 0, 0), pedalAngle: 0, quat: new THREE.Quaternion() };
   const bones = Array.from({ length: BONES }, () => new THREE.Matrix4()), B = bones, link = makeLinkState(), chassis = new THREE.Matrix4(), tmpA = [0, 0], tmpB = [0, 0], jA = [0, 0], jB = [0, 0];
-  const level = lod ? 3 : (LEVEL[quality?.level] || LEVEL.high)[game ? 1 : 0], flex = lod ? null : { uChain: { value: new Float32Array(CHAIN) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() } };
-  const lights = !lod && isLite(quality?.level) ? new Lights(light, 0.55) : null, own = lights && liteBike(lights, flex), dark = own && liteBikeDepth(own), palette = own ? null : new Palette(64); if (own && game && quality.level === 'low') shade = 0; // düşük ayarda oyuncunun gölge haritası yoktur (world/sun.js)
+  const level = lod ? 3 : (LEVEL[quality?.lean ? 'lean' : quality?.level] || LEVEL.high)[game ? 1 : 0], flex = lod ? null : { uChain: { value: new Float32Array(CHAIN) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() } };
+  const lights = !lod && isLite(quality?.level) ? new Lights(light, 0.55) : null, own = lights && liteBike(lights, flex), dark = own && liteBikeDepth(own), palette = own ? null : new Palette(64); if (own && game && level > 2) shade = 0; // en sade ağın uzak kopyası olmaz; orada gölge haritası da yoktur (world/sun.js)
   let o = null, A = null, key = '', mesh = null, livery = null, artKey = '', rolled = 0, away = false; const last = {};
 
   function clear() { if (mesh) { group.remove(mesh); if (!mesh.userData.shared) mesh.geometry.dispose(); if (!own) { mesh.material.dispose(); mesh.customDepthMaterial.dispose(); } mesh = null; } }

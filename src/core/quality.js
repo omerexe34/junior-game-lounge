@@ -1,7 +1,7 @@
 import { MID_SCORE, gpuLevel, probeGpu } from './device.js';
 /**
  * Görüntü kademesi: dünya ve model modülleri `quality` nesnesini okur. Kareyi ne zaman ve hangi netlikte çizeceğimize kademe değil, ölçü karar verir (tempo.js).
- * quality = { level:'low'|'mid'|'high', shadows, shadowSize, dpr (üst sınır), px (çizilecek en çok piksel), foliage 0..1, far }
+ * quality = { level:'low'|'mid'|'high', lean (çok zayıf telefon), shadows, shadowSize, dpr (üst sınır), px (çizilecek en çok piksel), foliage 0..1, far }
  */
 export const LEVELS = {
   low: { shadows: false, shadowSize: 1024, dpr: 3, px: 1.2e6, foliage: 0.35, far: 420 }, // 1600x720 sınıfı
@@ -18,6 +18,8 @@ export function chooseLevel({ touch = false, name = '', score = null, memory = 8
 }
 /** Aynı aygıtta ölçü yinelenmesin diye saklanan anahtar. Sondaki + / -: oyun sırasında yükseltildi / düşürüldü. */
 const KEY_VERSION = 'v2|', bareKey = k => String(k || '').replace(/[+-]$/, ''), body = () => ({ memory: G.navigator?.deviceMemory || 8, cores: G.navigator?.hardwareConcurrency || 8 });
+/** Belleği 2 GB ya da çekirdeği dörtten az telefon: oyunda en sade modeller, küçük dokular (models/bike.js, rider.js LEVEL). */
+const lean = () => TOUCH && (body().memory <= 2 || body().cores < 4);
 /** Ölçmeden bilinen kademe: ayar, önceki açılışın sonucu (kart aynıysa) ya da kartın adı. Bilinmiyorsa null. Sayfanın başındaki erken.js de aynı kararı bununla verir. */
 export function knownLevel(setting, memo, name, touch = TOUCH) {
   if (LEVELS[setting]) return setting; if (LEVELS[memo?.level] && bareKey(memo.key) === KEY_VERSION + name) return memo.level; return gpuLevel(name) && chooseLevel({ touch, name, ...body() });
@@ -27,9 +29,9 @@ export function knownLevel(setting, memo, name, touch = TOUCH) {
  * setting: 'auto' | 'low' | 'mid' | 'high'. memo: { level, key } önceki açılışın sonucu; save(level, key) yenisini saklar.
  */
 export function pickQuality(setting, { memo = null, save = null, touch = TOUCH, probe = probeGpu } = {}) {
-  if (LEVELS[setting]) return { level: setting, auto: false, ...LEVELS[setting] };
+  if (LEVELS[setting]) return { level: setting, auto: false, lean: setting === 'low' && lean(), ...LEVELS[setting] };
   const seen = probe({ needScore: n => !knownLevel(setting, memo, n, touch) }), key = KEY_VERSION + seen.name, level = knownLevel(setting, memo, seen.name, touch) || chooseLevel({ touch, score: seen.score, ...body() });
-  if (memo?.level !== level || bareKey(memo?.key) !== key) save?.(level, key); return { level, auto: true, gpu: seen.name, score: seen.score, ...LEVELS[level] };
+  if (memo?.level !== level || bareKey(memo?.key) !== key) save?.(level, key); return { level, auto: true, gpu: seen.name, score: seen.score, lean: level === 'low' && lean(), ...LEVELS[level] };
 }
 /** Çizilebilecek en çok milyon piksel: ekranın kendi pikselleri ile kademenin sınırından küçüğü. px: ekran kartı çok güçlüyse daha yüksek sınır. */
 export const mostPixels = (q, px = q.px, w = G.innerWidth || 1280, h = G.innerHeight || 720, device = G.devicePixelRatio || 1) => Math.min(px, w * h * Math.min(device, q.dpr) ** 2) / 1e6;
