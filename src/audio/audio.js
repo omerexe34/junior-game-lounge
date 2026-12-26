@@ -26,20 +26,20 @@ export function createEngine(ctx, bus, state, o) {
     for (let i = 0; i < C.n; i++) { const q = C.list[i]; if (!shots[q.name]) continue; const dx = q.x - (c?.x ?? q.x), dy = q.y - (c?.y ?? q.y), dz = q.z - (c?.z ?? q.z), d = Math.hypot(dx, dy, dz) || 1, g = q.g * clamp(7 / (7 + Math.max(0, d - 4)), 0, 1); if (d < 70) shots[q.name](g, e ? clamp((dx * e[0] + dy * e[1] + dz * e[2]) / d, -1, 1) * 0.7 : 0); } C.n = 0;
   }
   // Garajda elle döndürülen teker: mola sesi kısar, bu yüzden ara yüzün yolundan çalar
-  let show = null, showT = 0; const spin = dt => { showT += dt; const v = demoSpeed(showT); show.set(v, v > 0.25 ? 0.62 * (state.vol.hub || 1) * hubGain(v) : 0); if (v < 0.12) { show.dispose(); show = null; } };
+  let show = null, showT = 0; const spin = (dt, on) => { showT += dt; const v = demoSpeed(showT); show.set(v, on && v > 0.25 ? 0.62 * Math.max(0.4, state.vol.hub ?? 1) * hubGain(v) : 0); }; // ayar kısık olsa da denenen göbek duyulur; garajdan çıkınca susar
   // Odadaki arkadaş: boşta kayarak yakından geçenin göbeği, aynı anda bir kişi
   let near = null, last = null; const friends = (list, P, on) => {
-    let b = null, bd = 12; if (on && P?.pos && list) for (const s of list) if (s.free && s.hub) { const d = Math.hypot(s.x - P.pos.x, s.y - P.pos.y, s.z - P.pos.z); if (d < bd) { bd = d; b = s; } }
-    if (b) { near ||= createHub(ctx, M.bus.ride, { whole: false }); near.use(b.hub); last = b; } if (near) near.set(last.v, b ? (state.vol.hub ?? 1) * 0.3 * b.k * hubGain(b.v) * sat(1.15 - bd / 12) : 0, 0.08);
+    let b = null, bd = 12, far = 0; if (on && P?.pos && list) for (const s of list) if (s.free && s.hub) { const d = Math.hypot(s.x - P.pos.x, s.y - P.pos.y, s.z - P.pos.z), q = s === last ? d * 0.7 : d; if (d < 12 && q < bd) { bd = q; far = d; b = s; } } // yan yana iki arkadaş arasında gidip gelmez
+    if (b) { near ||= createHub(ctx, M.bus.ride, { whole: false }); near.use(b.hub); last = b; } if (near) near.set(last.v, b ? (state.vol.hub ?? 1) * 0.3 * b.k * hubGain(b.v) * sat(1.15 - far / 12) : 0, 0.08);
   };
   return {
     M, shots, music, amb,
     /** Göbeği iki saniye döndürüp dinletir. */
-    spinHub(item) { show?.dispose(); show = createHub(ctx, M.bus.ui); show.use(item); showT = 0; },
+    spinHub(item) { show ||= createHub(ctx, M.bus.ui); show.use(item); showT = 0; },
     volume(k) { (k === 'music' ? M.musicVol : M.sound).setTargetAtTime(k === 'music' ? musicVol() : vol(sound.sound), ctx.currentTime, 0.04); },
     update(dt, { player: P, view, paused }) {
       state.player = P; cues(view); late += dt; if (late < 0.024) return; dt = late; late = 0; // sürekli sesler 30-40 Hz'de yeter: ses ipine daha az buyruk gider
-      if (show) spin(dt); friends(view?.others, P, !paused); const on = !paused, d = on ? 1 : 0; if (d !== duck) M.duck(duck = d, on ? 0.12 : 0.06);
+      if (show) spin(dt, paused); friends(view?.others, P, !paused); const on = !paused, d = on ? 1 : 0; if (d !== duck) M.duck(duck = d, on ? 0.12 : 0.06);
       if (P) { ride.update(dt, P, on, view?.wall); if (P.pos) amb.update(dt, P.pos.x, P.pos.y, P.pos.z, view?.hour ?? 17, on); }
       const riding = P && on && P.mode === 'ride', v = riding ? Math.abs(P.speed) || 0 : 0, air = !!(riding && P.airborne); heat = damp(heat, sat((v - 5) / 9) * 0.62 + (air ? 0.3 : 0) + combo, 0.8, dt);
       const clear = Math.max(sat(v / 12), heat); if (air !== up || Math.abs(clear - open) > 0.06) M.sky(open = clear, up = air); music.update(dt, on ? heat : heat * 0.3, sound.music > 0.004 && !state.other);

@@ -35,11 +35,11 @@ function clack(o) {
 /** Elle döndürülen tekerin hızı: garajda dinlemek için, t sn sonra m/s. */
 export const demoSpeed = t => 11 * Math.exp(-1.45 * t);
 
-const made = new Map(); // göbek -> { ctx, bufs }: aynı göbekli iki sürücü döngüyü paylaşır
-function buffers(ctx, item, whole) {
-  let q = made.get(item.id); if (!q || q.ctx !== ctx) { made.delete(item.id); if (made.size > 5) made.delete(made.keys().next().value); made.set(item.id, q = { ctx, loops: [], clack: null }); }
-  q.wrap ||= d => { const b = ctx.createBuffer(1, d.length, SR); b.copyToChannel(d, 0); return b; }; q.at ||= b => (q.loops[b] ||= q.wrap(hubLoop(item.voice, b)));
-  if (whole) { for (let b = 0; b < BANDS.length; b++) q.at(b); q.clack ||= q.wrap(clack(item.voice)); } return q;
+const made = new Map(); // ses -> döngüler: göbeğin renkleri ve aynı göbekli iki sürücü onları paylaşır
+function buffers(ctx, voice, whole) {
+  let q = made.get(voice); if (q?.ctx !== ctx) q = null; made.delete(voice); if (made.size > 5) made.delete(made.keys().next().value);
+  if (!q) { const wrap = d => { const b = ctx.createBuffer(1, d.length, SR); b.copyToChannel(d, 0); return b; }, loops = []; let hit = null; q = { ctx, at: b => (loops[b] ||= wrap(hubLoop(voice, b))), get clack() { return hit ||= wrap(clack(voice)); } }; } made.set(voice, q);
+  if (whole) { for (let b = 0; b < BANDS.length; b++) q.at(b); q.clack; } return q;
 }
 
 /** to: bağlanacağı düğüm. Yalnız duyulurken kaynak çalıştırır; iş parçacığı ve ses işçisi istemez, eski WebView'de de aynıdır. */
@@ -47,12 +47,12 @@ export function createHub(ctx, to, { whole = true } = {}) {
   const gain = (g, n) => { const q = ctx.createGain(); q.gain.value = g; if (n) q.connect(n); return q; }, filt = (type, n) => { const q = ctx.createBiquadFilter(); q.type = type; q.connect(n); return q; };
   const top = filt('lowpass', to), low = filt('highpass', top), body = [0, 1, 2].map(() => { const g = gain(0, low), f = filt('bandpass', g); return { g, f }; }), input = gain(1), dry = gain(0.5, low), level = gain(0, input); input.connect(dry); for (const { f } of body) input.connect(f); low.frequency.value = 900;
   let item = null, voice = NONE, band = -1, src = null, g0 = 0, idle = 0, bufs = null;
-  const drop = (s, t) => { if (!s) return; s.g.gain.setTargetAtTime(0, t, 0.012); s.n.stop(t + 0.09); };
+  const drop = (s, t) => { if (!s) return; s.g.gain.setTargetAtTime(0, t, 0.012); s.n.onended = () => s.g.disconnect(); s.n.stop(t + 0.09); };
   const api = {
     get level() { return g0; }, get voice() { return voice; }, get rate() { return src ? src.rate * rateOf(voice, BANDS[band]) : 0; },
     /** Göbeği değiştirir (katalog kaydı). */
     use(it) {
-      if (it === item) return; const t = ctx.currentTime; drop(src, t); src = null; band = -1; item = it; voice = it?.voice || NONE; if (!voice.pts) return; bufs = buffers(ctx, it, whole);
+      if (it === item) return; const t = ctx.currentTime; drop(src, t); src = null; band = -1; item = it; voice = it?.voice || NONE; if (!voice.pts) return; bufs = buffers(ctx, voice, whole);
       top.frequency.value = voice.top || 9000; body.forEach(({ g, f }, i) => { const [hz, q, k] = voice.shell[i] || [1000, 1, 0]; f.frequency.value = hz; f.Q.value = q; g.gain.value = k; });
     },
     /** Göbek v (m/s) hızında boşta dönüyor; g 0 ise susar. */
@@ -68,8 +68,7 @@ export function createHub(ctx, to, { whole = true } = {}) {
       g *= voice.loud || 0; if (Math.abs(g - g0) > g0 * 0.015 || (!g && g0)) level.gain.setTargetAtTime(g0 = g, t, tau);
     },
     /** Kavrama sesi: g düzey. Döngünün düzeyinden bağımsızdır, aynı kovandan çınlar. */
-    clack(g) { if (!voice.pts || !(g > 0.002) || !bufs?.clack) return; const n = ctx.createBufferSource(), e = gain(g * voice.loud, input); n.buffer = bufs.clack; n.playbackRate.value = 0.94 + Math.random() * 0.12; n.connect(e); n.start(); n.onended = () => e.disconnect(); },
-    dispose() { drop(src, ctx.currentTime); src = null; top.disconnect(); },
+    clack(g) { if (!voice.pts || !(g > 0.002) ) return; const n = ctx.createBufferSource(), e = gain(g * voice.loud, input); n.buffer = bufs.clack; n.playbackRate.value = 0.94 + Math.random() * 0.12; n.connect(e); n.start(); n.onended = () => e.disconnect(); },
   };
   return api;
 }

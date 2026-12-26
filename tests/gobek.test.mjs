@@ -27,6 +27,15 @@ test('Oniks susar; pedal çevrilirken göbek susar, kavrarken bir kez vurur; hav
   const s = run('hu_oniks'); s.go({}); s.go({ pedaling: true }); s.go({ airborne: true, grounded: false }); assert.equal(s.ctx.live.size + s.ctx.shots, 0);
   const a = run('hu_faith4_siyah'); a.go({}); assert.equal(a.ctx.live.size, 1); a.go({ pedaling: true }); assert.equal(a.ctx.live.size, 0); assert.equal(a.ctx.shots, 1); a.go({ airborne: true, grounded: false }); assert.equal(a.ctx.live.size, 1);
 });
+test('pedal basılı kalsa da bacakların durduğu yerde göbek öter; kısa duraklamanın kavraması hafiftir', () => {
+  const { ctx, M } = lab(), hits = [], gain = ctx.createGain; const R = createRide(M, () => byId.firtina, { hub: () => byId.hu_faith4_siyah }), P = { mode: 'ride', pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 8 }, speed: 8, grounded: true, airborne: false, mat: 'stone', brake: 0, pedaling: true, crank: 0, pitch: 0, manual: 0, stair: { k: 0 } };
+  ctx.createGain = () => { const g = gain(); hits.push(g); return g; }; const go = (o, sec) => { Object.assign(P, o); hits.length = 0; for (let i = 0; i < sec * 60; i++) { ctx.currentTime += 1 / 60; if (P.pedaling) P.crank += 8 / 60; R.update(1 / 60, P, true); } };
+  go({}, 1); assert.equal(ctx.live.size, 0); for (const o of [{ stair: { k: 1 }, onStairs: true }, { pitch: -0.3 }, { manual: 0.5 }]) { go(o, 0.5); assert.equal(ctx.live.size, 1, JSON.stringify(o)); go({ stair: { k: 0 }, onStairs: false, pitch: 0, manual: 0 }, 1); assert.equal(ctx.live.size, 0); }
+  const hit = sec => { go({ pedaling: false }, sec); const n = ctx.shots; go({ pedaling: true }, 1); return ctx.shots > n ? hits[0].gain.value : 0; }; const [tap, short, long] = [0.1, 0.3, 1.2].map(hit); assert.equal(tap, 0); assert.ok(short > 0 && short < 0.35 * long, `${short} ${long}`);
+});
+test('garajda renk değiştirmek döngüleri yeniden kurmaz', () => {
+  const { ctx, M } = lab(); let n = 0; const make = ctx.createBuffer; ctx.createBuffer = (...a) => (n++, make(...a)); const H = createHub(ctx, M.bus.ui); H.use(byId.hu_hydro_siyah); assert.equal(n, BANDS.length + 1); H.use(byId.hu_hydro_mor); H.set(8, 0.5); assert.equal(n, BANDS.length + 1); assert.equal(ctx.live.size, 1);
+});
 test('her bisikletin fabrika göbeği vardır, seçilebilir; eski kayıt ve eski sürüm göbeksiz de açılır', () => {
   for (const b of ITEMS.filter(i => i.slot === 'bike')) { const w = worn({ ...DEFAULT_LOADOUT, bike: b.id }, 'hub'); assert.ok(w.voice, b.id); assert.ok(choices(b, 'hub').length > 20); }
   const old = { v: 3, money: 900, owned: ['marti', 'firtina'], loadout: { ...DEFAULT_LOADOUT, bike: 'firtina' }, builds: {}, settings: { sound: 0.4 } }; delete old.loadout.hub; const m = {}, mem = { getItem: k => m[k] ?? null, setItem(k, v) { m[k] = v; }, removeItem(k) { delete m[k]; } }; const s0 = createStore(createBus(), { storage: mem }); s0.save(); const key = Object.keys(m)[0]; m[key] = JSON.stringify({ ...JSON.parse(m[key]), ...old });
