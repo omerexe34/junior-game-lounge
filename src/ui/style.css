@@ -105,11 +105,12 @@ kbd {
 .count b { display: block; font: 700 4rem/1 var(--boya); color: var(--gunes); --k: 4px; }
 
 /* Alt orta: iki kestirme; bir kapının önünde yerlerini kapının sarı düğmesi alır */
-.botmid { left: 0; right: 0; bottom: 0; display: flex; justify-content: center; height: max(48px, 3rem); }
+.botmid { left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: .6rem; height: max(48px, 3rem); }
 .kestirme { display: flex; gap: .6rem; }
-.prompt:not([hidden]) + .kestirme { display: none; }
+.prompt:not([hidden]) + .kestirme > :not(.cep), .prompt:not([hidden]) + .kestirme .cep b { display: none; } /* öneri varken telefon yalnız simgedir */
 .short, .prompt { display: flex; flex-direction: column; justify-content: center; height: max(48px, 3rem); padding: 0 1rem .1rem; text-align: center; white-space: nowrap; border-radius: 4px; pointer-events: auto; }
 .short { color: #fff; background: var(--emaye); box-shadow: inset 0 0 0 2px var(--emaye), inset 0 0 0 3.5px #fff; }
+.short.cep { flex-direction: row; align-items: center; gap: .5rem; }
 .short b { font: 700 var(--y2)/1.1 var(--boya); }
 .short small { font: 500 var(--y1)/1.1 var(--yazi); }
 .short small:empty { display: none; }

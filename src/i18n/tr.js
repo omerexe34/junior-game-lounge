@@ -1084,7 +1084,7 @@ export default {
 
   // Oyundaki telefon
   'Phone': 'Telefon', 'Take out your phone': 'Telefonunu çıkar', 'Put the phone away': 'Telefonu cebine koy', 'Turn the camera round': 'Kamerayı çevir', 'Video': 'Video', 'Photo': 'Fotoğraf', 'Shoot': 'Çek', 'Zoom {n}': 'Yakınlık {n}',
-  'Follow {name}': 'İzle: {name}', 'Following {name}': 'İzleniyor: {name}', 'Following': 'İzleniyor', 'Ride for me': 'Benim için sür', 'No jump near here': 'Yakında atlanacak yer yok',
+  'Follow {name}': 'İzle: {name}', 'Following {name}': 'İzleniyor: {name}', 'Following': 'İzleniyor', 'Ride for me': 'Benim için sür', '{name} is getting ready': '{name} hazırlanıyor', 'No jump near here': 'Yakında atlanacak yer yok',
   'Tap a rider and the phone follows': 'Sürücüye dokun, telefon onu izler', 'Click a rider and the phone follows': 'Sürücüye tıkla, telefon onu izler', 'This phone cannot film. Photos work.': 'Bu telefon video çekemiyor. Fotoğraf çekebilirsin.', 'Your album is full. Delete something first.': 'Albümün dolu. Önce bir şey sil.',
   'My shots': 'Çektiklerim', 'No shots yet': 'Henüz çekim yok', 'Stand still and take out your phone. Film your friends, or ask someone to ride for you.': 'Dur ve telefonunu çıkar. Arkadaşlarını çek ya da birinden senin için sürmesini iste.',
   '{n} shot|{n} shots': '{n} çekim', '{a} of {b} MB': '{b} MB yerin {a} MB kadarı dolu', '{name}, {time}': '{name}, {time}', 'Share': 'Paylaş', 'Save to my phone': 'Telefonuma kaydet', 'Saved to your phone': 'Telefonuna kaydedildi', 'Delete': 'Sil', 'Really delete?': 'Gerçekten sil?', 'That did not work. Try again.': 'Olmadı. Yeniden dene.',

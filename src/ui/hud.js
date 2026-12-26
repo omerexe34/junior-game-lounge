@@ -38,7 +38,7 @@ export function createHud(ctx) {
   const line = h('b'), setLine = writer(line), more = h('span'), setMore = writer(more), showMore = shower(more), lineBox = h('div.line.sees', { 'aria-live': 'polite', hidden: true }, line, more), showLine = shower(lineBox);
   const liftTo = h('small'), setLiftTo = writer(liftTo), lift = tap('short', [h('b', null, t('To the top')), liftTo], () => (ctx.has('lift') ? ctx.act('lift') : ctx.open('quick')), t('To the top')), showLift = shower(lift);
   const garage = tap('short', h('b', null, t('Garage')), () => (ctx.has('garage') ? ctx.act('garage') : ctx.open('garage')), t('Garage')), showGarage = shower(garage);
-  const phone = tap('short', h('b', null, t('Phone')), () => ctx.tel?.open(), t('Take out your phone')), showPhone = shower(phone);
+  const phone = tap('short.cep', [icon('telefon'), h('b', null, t('Phone'))], () => ctx.tel?.open(), t('Take out your phone')), showPhone = shower(phone);
   // Kapının önünde yavaşlayınca yapılacak iş düğmenin kendisidir
   const pKey = h('kbd'), setKey = writer(pKey), pText = h('span'), setPrompt = writer(pText); let promptAct = 'interact';
   const prompt = quickTap(h('button.prompt', { type: 'button', tabindex: -1, hidden: true, onclick: () => press(promptAct) }, pKey, pText)), showPrompt = shower(prompt);

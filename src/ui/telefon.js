@@ -38,7 +38,7 @@ export function createPhoneView(ctx) {
   glass.addEventListener('wheel', e => tel()?.eye.pinch(Math.exp(-e.deltaY * 0.0012)), { passive: true });
   addEventListener('keydown', e => { const T = tel(); if (!T?.lens || ctx.host.dataset.screen || e.repeat) return; const k = { Digit1: () => T.eye.pick(0.5), Digit2: () => T.eye.pick(1), Digit3: () => T.eye.pick(3), Enter: () => T.shutter(), KeyV: () => { T.kind = T.kind === 'video' ? 'photo' : 'video'; }, KeyQ: () => act(), KeyX: () => T.turn() }[e.code]; if (k) { e.preventDefault(); k(); } });
 
-  let hintTo = 0, url = '', lastId = 0; const tell = (s, ms = 2600) => { setHint(s); showHint(true); hintTo = performance.now() + ms; };
+  let wait = false, hintTo = 0, url = '', lastId = 0; const tell = (s, ms = 2600) => { setHint(s); showHint(true); hintTo = performance.now() + ms; };
   const SAY = { full: () => t('Your album is full. Delete something first.'), norec: () => t('This phone cannot film. Photos work.'), nojump: () => t('No jump near here'), kept: () => null };
   ctx.bus.on('phone', e => { if (e.what === 'follow' && hintTo) hintTo = 1; // öğüdü tutmuş
     if (e.what === 'photo') { replay(blink, 'go'); ctx.sfx('shutter'); ctx.buzz(18); } else if (e.what === 'rec' || e.what === 'cut') { ctx.sfx('rec'); ctx.buzz(24); } else if (e.what === 'lens') { const D = ctx.store.data.done; if (!D.tel_ipucu) { D.tel_ipucu = 1; ctx.store.touch(); tell(ctx.touch ? t('Tap a rider and the phone follows') : t('Click a rider and the phone follows'), 4200); } }
@@ -57,7 +57,7 @@ export function createPhoneView(ctx) {
       if (self && hintTo) hintTo = 1; const o = T.following ? T.target : T.nearby ? T.near : null, seen = !!o && !self && (!T.following || T.seen) && T.mark(o, m).on; showAim(seen); setSure(T.following);
       if (seen) { const r = Math.max(17, m.s * 0.68), rx = r * 0.8, x = m.x - T.rect.x, y = m.y - T.rect.y; move[0](x - rx, y - r); move[1](x + rx, y - r); move[2](x + rx, y + r); move[3](x - rx, y + r); setTag(o.kind === 'rider' ? o.name : ''); moveTag(x, y - r); }
       does = T.following ? 'follow' : T.nearby ? 'nearby' : 'ride'; showMain(!self && !(on && does === 'ride')); setHot(does === 'follow'); setSaid(does === 'ride' ? t('Ride for me') : does === 'follow' ? (o.name ? t('Following {name}', { name: o.name }) : t('Following')) : t('Follow {name}', { name: o.name })); const lost = does === 'nearby' && !seen; showWay(lost); if (lost) setWay(m.side);
-      if (hintTo && performance.now() > hintTo) { hintTo = 0; showHint(false); }
+      if (T.waiting !== wait) { wait = T.waiting; if (wait) tell(t('{name} is getting ready', { name: T.target.name }), 6e4); else hintTo = 1; } if (hintTo && performance.now() > hintTo) { hintTo = 0; showHint(false); }
     },
     resize() { down.clear(); },
   };
