@@ -338,6 +338,8 @@ kbd {
 .dgovde { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.5rem; min-height: 0; }
 .dgovde .gsol { grid-auto-rows: max(48px, 3rem); align-content: start; min-height: 0; }
 .dsag { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+.derecel:empty { display: none; }
+.derecel:empty + .dalt { align-self: start; }
 .derecel { margin: 0; padding: 0; list-style: none; }
 .derecel li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; align-items: baseline; padding: .32rem .6rem .4rem; border-top: 1px solid var(--cizik); }
 .derecel li:first-child { border: 0; }

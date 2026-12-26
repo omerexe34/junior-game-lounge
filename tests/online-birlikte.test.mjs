@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { CALLS } from '../src/net/codec.js';
+import { CALLS, courseOf } from '../src/net/codec.js';
 import { Ground } from '../src/core/ground.js';
 import { apart } from '../src/game/apart.js';
 import { createTogether } from '../src/game/birlikte.js';
@@ -32,7 +32,7 @@ online('birlikte yarış: öner, katıl, yan yana dizil, aynı anda kalk, sıra,
     await until(() => a.missions.due, 'a bitmedi', WAIT); const r = a.missions.result(); assert.ok(r.table.friends); a.P.vel.z = 0; await until(() => a.net.race.phase === 'done' && b.net.race.phase === 'done', 'yarış kapanmadı', WAIT);
     const t = b.missions.result().table; assert.deepEqual(t.map(q => q.you), [false, true]); assert.ok(t[0].time < t[1].time && Math.abs(t[0].time - r.time) < 0.3, 'kartın süresi sunucununkidir'); assert.equal(b.together.points(b.net.account.me.id), null, 'tek yarışta puan yazılmaz'); b.P.vel.z = 0;
     // Yeniden: biri yolda bırakır, öteki beklemez
-    a.log.length = b.log.length = 0; assert.ok(b.together.crew.offer('hat')); await until(() => a.net.race?.phase === 'open'); a.net.send({ t: 'race-in' }); await until(() => a.missions.active?.phase === 'run' && b.missions.active?.phase === 'run', 'ikinci kalkış', WAIT); a.missions.abort(); b.P.vel.x = 0; b.P.vel.z = 14; await until(() => b.net.race.phase === 'done', 'bırakan bekletti', WAIT);
+    a.log.length = b.log.length = 0; assert.ok(b.net.send({ t: 'race', course: courseOf(WORLD().races[0]) })); await until(() => a.net.race?.phase === 'open'); a.net.send({ t: 'race-in' }); await until(() => a.missions.active?.phase === 'run' && b.missions.active?.phase === 'run', 'ikinci kalkış', WAIT); a.missions.abort(); b.P.vel.x = 0; b.P.vel.z = 14; await until(() => b.net.race.phase === 'done', 'bırakan bekletti', WAIT);
     assert.deepEqual([a.together.points(b.net.account.me.id), a.together.points(a.net.account.me.id)], [18, 10], 'puanlar iki telefonda aynı'); assert.equal(b.together.points(b.net.account.me.id), 18); b.missions.result();
     b.P.vel.z = 0; assert.ok(a.together.visit([...a.net.riders.values()][0])); assert.ok(Math.hypot(a.P.pos.x - b.P.pos.x, a.P.pos.z - b.P.pos.z) < 9, 'arkadaşının yanında');
     // Ben yokum: sayım sürerken sessizce çıkılır

@@ -1,5 +1,4 @@
 import { clamp } from '../core/math.js';
-import { courseOf } from '../net/codec.js';
 import { apart } from './apart.js';
 import { createRoomRace } from './race-room.js';
 
@@ -27,7 +26,7 @@ export function createTogether({ net, missions, ground, player: P, bus, teleport
     crew, spot, line, mine: () => net.mine(), /** Bu odada bitmiş yarışların puanı (en az iki yarış olunca yazılır). */ points: id => (runs > 1 ? cup.get(id) ?? 0 : null),
     get last() { return last; }, get race() { return net.race; }, get item() { return net.race && line(net.race.id); }, /** Yarış ya da daveti sürüyor: yenisi başlatılamaz. */ get busy() { return live(); }, /** Bu yarıştan hâlâ yolda olanlar. */ get still() { return net.race?.phase === 'run' ? net.race.riders.filter(q => !q.end && !q.out && q.s !== net.room?.seat).length : 0; },
     /** Yarış düğmesinin hattı: odada son yarışılan, yoksa oyuncunun sıradaki hattı. */ get next() { return line(choice) || missions.nextLine() || missions.lines[0]; },
-    propose(id) { const l = line(id); return !!l && net.send({ t: 'race', course: courseOf(l.item.src), all: !net.room?.open }); },
+    propose(id) { return !!line(id) && net.phase === 'in' && crew.offer(id); },
     /** Bu yarışta yokum: başlamadan da sürerken de sessizce çıkar. */
     quit() { net.send({ t: 'race-out' }); if (last && missions.active?.id === last) missions.abort(); },
     /** Arkadaşının az önce geçtiği yere. */
