@@ -43,3 +43,7 @@ Full face: **Rox Rampart** (carbon: Rox Rampart Carbon), **LT Design D5**, **Smy
 Half shells: **Smythe Vanguard**, **Rox Swiftframe**, starter: **Chime Local**.
 Goggles: brand mark **99%**: **99% Armeda**, **99% Racecrew**; **Knott Outlook**.
 Protection: chest **Rox Raceplate**, **Lett 3.5**; knees **Rox Launchpad**, **COP Joint**; gloves **Rox Warden**, **ODE Palm**; shoes **Nine Ten Freeride**, **Ride Theory**.
+
+## The phone in the game
+- **Papaya 16 Pro**: the rider's phone, papaya orange, a halved papaya on the back. Its camera screen is our own design.
+- **Kai**: the friend who rides when you press "Ride for me" and nobody else is there.

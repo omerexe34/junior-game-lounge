@@ -9,16 +9,16 @@ import { h, icon, mover, quickTap, replay, shower, styler, toggler, writer } fro
 const LENS = [[3, '3'], [1, '1'], [0.5, '.5']], RING = 2 * Math.PI * 30, TAP = 10, QUICK = 280; // px, ms: bundan az kayan ve bundan kısa süren dokunuş dokunmadır
 
 export function createPhoneView(ctx) {
-  const tel = () => ctx.tel, tap = (sel, label, fn, name) => quickTap(ctx.btn(sel, label, fn, { 'aria-label': name, tabindex: -1 }));
+  const tel = () => ctx.tel, tap = (sel, label, fn, name, sfx) => quickTap(ctx.btn(sel, label, fn, { 'aria-label': name, tabindex: -1, 'data-sfx': sfx }));
   // --- Çerçeve ve hedef ---
   const corner = c => h('i.vkose.' + c), rec = h('div.vkayit', { hidden: true }, h('i'), h('b')), recT = rec.lastChild, setT = writer(recT, s => `0:${String(s).padStart(2, '0')}`), showRec = shower(rec);
-  const marks = [0, 1, 2, 3].map(i => h('i.vnis.n' + i)), move = marks.map(mover), tag = h('b.vad'), setTag = writer(tag), moveTag = mover(tag), aim = h('div.vhedef', { hidden: true }, marks, tag), showAim = shower(aim), setSure = toggler(aim, 'izler');
+  const marks = ['n0', 'n1', 'n2', 'n3'].map(c => h('i.vnis.' + c)), move = marks.map(mover), tag = h('b.vad'), setTag = writer(tag), moveTag = mover(tag), aim = h('div.vhedef', { hidden: true }, marks, tag), showAim = shower(aim), setSure = toggler(aim, 'izler');
   // --- Sol şerit: kapat, ön kamera ---
   const away = tap('vdug', icon('kapat'), () => tel().close(), t('Put the phone away')), flip = tap('vdug', icon('cevir'), () => tel().turn(), t('Turn the camera round')), showFlip = shower(flip);
   // --- Sağ şerit: fotoğraf ya da video, deklanşör, son çekim ---
   const modes = ['video', 'photo'].map(k => tap('vkip', k === 'photo' ? t('Photo') : t('Video'), () => { tel().kind = k; })), setOn = modes.map(b => toggler(b, 'on')), modeBox = h('div.vkipler', null, modes), showModes = shower(modeBox), showVideo = shower(modes[0]);
   const ring = h('span.vhalka', { svg: `<svg viewBox="0 0 68 68" aria-hidden="true"><circle cx="34" cy="34" r="30"/><circle class="dolu" cx="34" cy="34" r="30" stroke-dasharray="${RING}" stroke-dashoffset="${RING}" transform="rotate(-90 34 34)"/></svg>` }), setRing = styler(ring.querySelector('.dolu'), 'strokeDashoffset', v => (RING * (1 - v / 100)).toFixed(1));
-  const shoot = tap('vcek', [ring, h('i')], () => tel().shutter(), t('Shoot')), setKind = toggler(shoot, 'video'), setRun = toggler(shoot, 'suruyor'), pic = h('img', { alt: '', draggable: 'false' }), album = tap('vson', pic, () => ctx.open('galeri'), t('My shots')), showAlbum = shower(album);
+  const shoot = tap('vcek', [ring, h('i')], () => tel().shutter(), t('Shoot'), 'none'), setKind = toggler(shoot, 'video'), setRun = toggler(shoot, 'suruyor'), pic = h('img', { alt: '', draggable: 'false' }), album = tap('vson', pic, () => ctx.open('galeri'), t('My shots')), showAlbum = shower(album);
   const lens = LENS.map(([z, label]) => tap('vmercek', h('b', null, label + (z === 1 ? 'x' : '')), () => tel().eye.pick(z), t('Zoom {n}', { n: num(z, 1) }))), lensOn = lens.map(b => toggler(b, 'on')), lensText = writer((lens[1].firstChild.textContent = '', lens[1].firstChild), v => (v / 10).toFixed(v % 10 ? 1 : 0) + 'x'), lensBox = h('div.vmercekler', null, lens), showLens = shower(lensBox);
   // --- Alttaki tek düğme: izle ya da "benim için sür" ---
   const said = h('span'), setSaid = writer(said), way = icon('yon'), setWay = styler(way, 'transform', d => `rotate(${d * 90}deg)`), showWay = shower(way), main = tap('vizle', [way, said], () => act(), null), setHot = toggler(main, 'on'), showMain = shower(main); let does = '';

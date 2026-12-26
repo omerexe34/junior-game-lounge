@@ -118,7 +118,7 @@ for (const [name, body] of Object.entries(www)) { mkdirSync(dirname(work('assets
 step(`oyun: ${Object.keys(www).length} dosya, ${kb(Object.values(www).reduce((n, b) => n + b.length, 0))}`);
 
 // Gradle paket adını kendisi ekler; burada elle eklenir
-const manifest = readFileSync(join(MAIN, 'AndroidManifest.xml'), 'utf8').replace('<manifest ', `<manifest package="${ID}" `);
+const manifest = readFileSync(join(MAIN, 'AndroidManifest.xml'), 'utf8').replace('<manifest ', `<manifest package="${ID}" `).replaceAll('${applicationId}', ID);
 writeFileSync(work('AndroidManifest.xml'), manifest);
 run(tools.aapt2, ['compile', '--dir', join(MAIN, 'res'), '-o', work('res.zip')]);
 const link = ['-I', tools.res, '--manifest', work('AndroidManifest.xml'),

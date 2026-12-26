@@ -66,7 +66,7 @@ export function createUI(opts) {
   const S = {
     title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), more: createMore(ctx),
     garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), galeri: createGallery(ctx),
-  }, lens = createPhoneView(ctx), filming = toggler(host, 'cekim');
+  }, lens = createPhoneView(ctx), filming = toggler(host, 'telefonda');
   hudEl.append(touch.el, hud.el, lens.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
   touch.resize(); // çentik payı ancak sayfaya eklenince okunur; uygulamada pay arayüzden önce gelir, ardından 'resize' gelmez
   const setOpen = toggler(host, 'open'), setTouch = toggler(host, 'touch');

@@ -12,6 +12,7 @@ export function createGallery(ctx) {
   const frame = h('div.cbaski'), about = h('p.cbilgi'), share = ctx.btn('btn.yellow', t('Share'), () => send('share'), { 'data-focus': true }), keep = ctx.btn('btn', t('Save to my phone'), () => send('keep')), drop = ctx.btn('btn.sil', t('Delete'), () => erase()), one = h('div.ctek', { hidden: true }, frame, h('div.cyan', null, about, share, keep, drop));
   const el = ctx.page('galeri', t('My shots'), h('div.cgovde', null, none, grid, one), room);
 
+  el.addEventListener('click', e => { if (open1 && e.target.closest('.geri')) { e.stopPropagation(); ctx.sfx('close'); shut(); } }, true); // ok tabela tek çekimden önce panoya döner
   const label = s => [s.who ? (s.kind === 'video' ? t('{name}, {time}', { name: s.who, time: time(s.ms / 1000, 0) }) : s.who) : s.kind === 'video' ? time(s.ms / 1000, 0) : '', t(s.place || '')].filter(Boolean).join(', ');
   function card(s, i) { return ctx.btn('cekim', [h('img', { src: url1(s.thumb), alt: '', draggable: 'false' }), s.kind === 'video' ? h('span.csure', null, h('i'), time(s.ms / 1000, 0)) : null], () => view(s), { style: `transform:rotate(${TILT[i % TILT.length]}deg)`, 'aria-label': label(s) || t('Photo') }); }
   function paint() {

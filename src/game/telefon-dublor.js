@@ -34,7 +34,8 @@ export function createStunt({ ground, world }) {
   return {
     P, rider, spot, get on() { return on; }, get jump() { return T; },
     /** Oyuncuya en yakın, çekilebilir transfer: { jump, move: gidilecek yer | null }. */
-    pick(p) { let best = null, bd = 1e9; for (const q of world.transfers || []) { const d = far(q, p); if (d < bd && spot(q)?.good) { bd = d; best = q; } } if (!best) return null; const e = { x: p.x, y: p.y + 1.5, z: p.z }, here = bd < CLOSE && (seen(e, best.from, 1) || seen(e, best.to, 0.9)) && Math.hypot(best.to.x - p.x, best.to.z - p.z) > 1.8; return { jump: best, move: here ? null : spot(best) }; },
+    pick(p) { let best = null, bd = 1e9; for (const q of world.transfers || []) { const d = far(q, p); if (d < bd && spot(q)?.good) { bd = d; best = q; } } if (!best) return null; const e = { x: p.x, y: p.y + 1.5, z: p.z }, F = best.from, O = best.to, dx = O.x - F.x, dz = O.z - F.z, off = Math.abs((p.x - F.x) * dz - (p.z - F.z) * dx) / (Math.hypot(dx, dz) || 1), here = bd < CLOSE && off > 2 && seen(e, F, 1) && seen(e, O, 0.9); // yolun üstünde duran ya da inişi göremeyen, iyi yere alınır
+      return { jump: best, move: here ? null : spot(best) }; },
     start(q) { T = q; turn = 0; on = true; ready(); view.hidden = false; rider.track.shown = 0.001; }, stop() { on = false; T = null; rider.track.shown = 0; },
     update(dt) {
       if (!on || !(dt > 0)) return; t += dt; const f = T.from, s = Math.sin(f.yaw), c = Math.cos(f.yaw), d = (P.pos.x - f.x) * s + (P.pos.z - f.z) * c, left = P.landing ? P.landing.t : 1; Object.assign(inp, IDLE);

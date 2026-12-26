@@ -11,7 +11,7 @@ import { createStunt } from './telefon-dublor.js';
  * İzlenebilenler: birlikte sürenler ve rakipler (game/others.js list), dublör, kasabalı, kedi, martı. Hepsi aynı kayda okunur: { kind, ref, name, x, y, z (gövdenin ortası), vx, vy, vz, tall }.
  * Kare başına nesne üretilmez. Hiçbir çekim telefondan çıkmaz; paylaşan oyuncudur.
  */
-const RAISE = 0.85, LOWER = 0.35, HIGH = 1.5, LOW = 0.62, REACH = 0.4, ARM = 0.66; // sn; m: göz ve çömelme yüksekliği, telefonun gövdeden uzaklığı, öz çekimde kolun boyu
+const RAISE = 0.85, LOWER = 0.35, HIGH = 1.5, LOW = 0.62, REACH = 0.4, ARM = 0.8; // sn; m: göz ve çömelme yüksekliği, telefonun gövdeden uzaklığı, öz çekimde kolun boyu
 const SEE = 170, PHOTO = { low: [1600, 900], mid: [1920, 1080], high: [2560, 1440] };
 const thing = () => ({ kind: '', ref: null, name: '', x: 0.5, y: 0.5, z: 0.5, vx: 0.5, vy: 0.5, vz: 0.5, tall: 1.8, d: 0.5 });
 const READ = {
@@ -22,7 +22,7 @@ const READ = {
 function move(o, x, y, z, dt) { if (dt > 0) { const k = 1 - Math.exp(-8 * dt); o.vx += (clamp((x - o.x) / dt, -9, 9) - o.vx) * k; o.vy += (clamp((y - o.y) / dt, -9, 9) - o.vy) * k; o.vz += (clamp((z - o.z) / dt, -9, 9) - o.vz) * k; } else o.vx = o.vy = o.vz = 0; o.x = x; o.y = y; o.z = z; }
 
 export function createTelefon({ scene, camera, ground, world, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album, sound, draw, others, moveTo, place }) {
-  const eye = createEye(), f = { k: 0.001, low: 0.001, self: 0.001, pitch: 0.001, tap: 0.001 }, mesh = createPhone(avatar.bike.lite); avatar.rider.group.add(mesh); avatar.tel = { f, mesh };
+  const eye = createEye(), f = { k: 0.001, low: 0.001, self: 0.001, pitch: 0.001, in: 0 }, mesh = createPhone(avatar.bike.lite); avatar.rider.group.add(mesh); avatar.tel = { f, mesh };
   const stunt = createStunt({ ground, world }), target = thing(), near = thing(), probe = thing(), at = new THREE.Vector3(), was = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), rect = {}, col = {};
   let phase = 'off', t = 0, following = false, near0 = false, scan = 0, high = HIGH, reach = REACH, kind = 'photo', rode = false, wanted = false, fov0 = 60, shots = 0, busy = false, held = false, last = null;
   const rec = createRecorder({ level: quality.level, sound, done: clip => { busy = false; if (clip) keep({ kind: 'video', type: clip.type, w: clip.w, h: clip.h, ms: clip.ms }, clip.blob, clip.poster); } });
@@ -64,11 +64,11 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
   /* ---- Çekim ---- */
   /** Fotoğraf: ekrandakinden çok pikselle, üstünde hiçbir yazı olmadan yeniden çizilir. */
   function photo() {
-    if (busy) return; busy = true; f.tap = 1; bus.emit('phone', { what: 'photo' }); const [w, h] = PHOTO[quality.level] || PHOTO.mid, a = camera.aspect, g = camera.fov; frameOf(innerWidth, innerHeight, rect); camera.aspect = 16 / 9; camera.fov = 2 * Math.atan(Math.tan(g / 114.592) * rect.h / innerHeight) * 57.2958; camera.updateProjectionMatrix();
+    if (busy) return; busy = true; bus.emit('phone', { what: 'photo' }); const [w, h] = PHOTO[quality.level] || PHOTO.mid, a = camera.aspect, g = camera.fov; frameOf(innerWidth, innerHeight, rect); camera.aspect = 16 / 9; camera.fov = 2 * Math.atan(Math.tan(g / 114.592) * rect.h / innerHeight) * 57.2958; camera.updateProjectionMatrix();
     const cv = stage.photo(w, h, draw); camera.aspect = a; camera.fov = g; camera.updateProjectionMatrix(); const small = document.createElement('canvas'); small.width = 480; small.height = 270; small.getContext('2d').drawImage(cv, 0, 0, 480, 270);
     cv.toBlob(async b => { cv.width = cv.height = 0; if (b) await keep({ kind: 'photo', type: b.type, w, h, ms: 0 }, b, small); busy = false; }, 'image/jpeg', 0.92);
   }
-  function shutter() { if (phase !== 'lens') return; if (kind === 'photo') return photo(); f.tap = 1; if (rec.on) return stop(); if (busy) return; if (album.room.full && !album.list.some(s => s.kept)) return bus.emit('phone', { what: 'full', kind }); if (rec.start()) { busy = true; bus.emit('phone', { what: 'rec' }); } else bus.emit('phone', { what: 'norec' }); }
+  function shutter() { if (phase !== 'lens') return; if (kind === 'photo') return photo(); if (rec.on) return stop(); if (busy) return; if (album.room.full && !album.list.some(s => s.kept)) return bus.emit('phone', { what: 'full', kind }); if (rec.start()) { busy = true; bus.emit('phone', { what: 'rec' }); } else bus.emit('phone', { what: 'norec' }); }
   function stop() { if (!rec.on) return; rec.stop(); bus.emit('phone', { what: 'cut' }); }
 
   /* ---- Her kare ---- */
@@ -80,10 +80,10 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
   }
   function update(dt, real) {
     if (phase === 'off') return; if (stunt.on) stunt.update(dt); if (P.mode === 'ride' || P.mode === 'crash') { wanted = false; rec.stop(); rode = false; if (stunt.on) endStunt(); bus.emit('phone', { what: 'down' }); return off(); }
-    if (following && !READ[target.kind](dt, target)) { if (target.kind !== 'rider' || !others()?.list.some(q => q.r === target.ref)) { following = false; eye.lose(); } } if ((scan -= dt) <= 0) { scan = 0.25; nearest(); } else if (near0) near0 = READ.rider(dt, near);
+    if (following && !READ[target.kind](dt, target)) { if (target.ref !== stunt.rider && (target.kind !== 'rider' || !others()?.list.some(q => q.r === target.ref))) { following = false; eye.lose(); } } if ((scan -= dt) <= 0) { scan = 0.25; nearest(); } else if (near0) near0 = READ.rider(dt, near);
     const S = input.state; if (phase === 'lens') { if (input.lookX || input.lookY) eye.drag(input.lookX / 700, input.lookY / 700); if (input.zoom && input.zoom !== 1) { eye.pinch(1 / input.zoom); input.zoom = 1; } if (S.jump && !held) shutter(); held = S.jump; } S.jump = false; input.lookX = input.lookY = 0;
     const walk = stand(dt); eye.aspect = 16 / 9; eye.update(real, following ? target : null, at.x, at.y, at.z, walk); if (walk < 0.2) P.yaw = dampAngle(P.yaw, eye.yaw + (eye.self ? Math.PI : 0), 9, dt); const low = clamp((HIGH - high) / (HIGH - LOW), 0, 1);
-    ease(f, real, { on: wanted, low, self: eye.self, pitch: eye.self ? -eye.lookPitch : eye.lookPitch, tap: rec.on && rec.time < 0.2 }); t += real; const k = phase === 'raise' ? smooth(0.42, 1, t / RAISE) : phase === 'lower' ? 1 - smooth(0, 1, t / LOWER) : 1;
+    ease(f, real, { on: wanted, low, self: eye.self, pitch: eye.self ? -eye.lookPitch : eye.lookPitch }); f.in = phase === 'lens' ? 1 : 0; t += real; const k = phase === 'raise' ? smooth(0.42, 1, t / RAISE) : phase === 'lower' ? 1 - smooth(0, 1, t / LOWER) : 1;
     if (phase === 'raise' && t >= RAISE) { phase = 'lens'; bus.emit('phone', { what: 'lens' }); } if (phase === 'lower' && t >= LOWER) return off();
     e.set(eye.lookPitch, eye.lookYaw + Math.PI, eye.roll); q1.setFromEuler(e); const see = eye.fov * 57.2958, tall = frameOf(innerWidth, innerHeight, rect).h / innerHeight, fov = tall < 1 ? 2 * Math.atan(Math.tan(see / 114.592) / tall) * 57.2958 : see; // dar ekranda çerçeve yandan yana: objektif değişmez, üstü altı fazladan görünür
     if (k < 1) { was.copy(camera.position); q0.copy(camera.quaternion); fov0 = camera.fov; v.lerpVectors(was, at, k); v.y += Math.sin(k * Math.PI) * 0.12; camera.position.copy(v); camera.quaternion.slerpQuaternions(q0, q1, k); camera.fov = lerp(fov0, fov, k); } else { camera.position.copy(at); camera.quaternion.copy(q1); camera.fov = fov; }

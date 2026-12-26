@@ -595,11 +595,12 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
 .renk.bas { box-shadow: 0 0 0 4px var(--gece); }
 
 /* ---------- Oyundaki telefon: camın içi (ui/telefon.js). Tek burada resmin üstünde çizgi ve koyu cam vardır, bir kameranın işaretleri gibi ---------- */
-.cekim .hud, .cekim .touch { visibility: hidden; }
-.cekim .hud * , .cekim .touch * { pointer-events: none; }
+.telefonda .hud, .telefonda .touch-ui { visibility: hidden; }
+.telefonda .hud *, .telefonda .touch-ui * { pointer-events: none; }
 .vizor { position: absolute; inset: 0; color: #fff; font-weight: 700; opacity: 0; transform: scale(1.06); transition: opacity .16s, transform .2s; overflow: hidden; --serit: max(76px, calc((100vw - 177.78vh) / 2)); }
 .vizor.acik { opacity: 1; transform: none; }
 .vizor:not(.acik) * { pointer-events: none; }
+.open .vizor { visibility: hidden; }
 .vdokun { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
 .vkare { position: absolute; left: 50%; top: 50%; width: min(100vw, 177.78vh); height: min(100vh, 56.25vw); transform: translate(-50%, -50%); pointer-events: none; }
 .vkose { position: absolute; width: 26px; height: 26px; margin: 12px; border: 0 solid #ffffffd9; }

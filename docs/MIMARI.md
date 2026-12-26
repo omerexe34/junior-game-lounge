@@ -204,6 +204,15 @@ Hava kararınca bisikletin lambaları kendiliğinden yanar (`models/headlamp.js`
 - `update()` her karede çalışır ama DOM'a yalnız değer değişince dokunur (`dom.js` `writer/toggler/shower/styler/mover`), yazılar saniyede en çok on kez değişir. Canlandırma yalnız `transform` ve `opacity` ile.
 - Okuduğu alanlar (hepsi eksik olabilir): `lesson` 'steer' | 'hop' | 'trick' (yazısız ders: `ui/hints.js` parmağı çizer, oyuncu yapınca `lesson {id,done}` gönderir), `lift {name,drop}`, `stuck`, `way`, `trial`, `beat` (basamak sayacı), `charge`. Yazdığı tek alan `still`: oyuncu duruyor.
 
+## Oyundaki telefon (`game/telefon*.js`, `models/phone.js`, `ui/telefon*.js`)
+Duran sürücü telefonunu çıkarır (gösterge düğmesi, duraklatma ekranı, P, pad 11), arkadaşını çeker. `tel` (`createTelefon`) durumun tek sahibidir: `phase` off, raise, lens, lower. Telefon açıkken sürücü yaya kipindedir, bisikletine kapanınca döner; bisiklete binen ya da düşen elinden bırakır.
+- **Göz** (`telefon-goz.js`): yalnız sayı, kare başına nesne üretmez. İzlenenin açı hızını biraz geç öğrenir, gittiği yana pay bırakır, çerçeveden kaçırmaz. 0.5x, 1x, 3x ve arası; el sallanması durdukça azalır. 0.5x'te sürücü çömelir.
+- **İzlenenler**: `others.list` (arkadaş, rakip, dublör), kasabalı, kedi, martı. `others.js` kaynağına (`source`) giren her sürücü kendiliğinden izlenebilir.
+- **Dublör** (`telefon-dublor.js`): "Ride for me" Kai'yi en yakın transferden oyunun fiziğiyle yeniden yeniden atlatır; oyuncu iyi bir yerde değilse çekim yerine alınır. Odada biri varken önerilmez.
+- **Çekim**: fotoğraf `stage.photo` ile ekrandan büyük çizilir (1600x900, 1920x1080, 2560x1440). Video `stage.tap` ile her çizilen kareden 16:9 tuvale kopyalanır (`telefon-kayit.js`: 720p, yetişemeyen telefonda 540p, 30 kare, en çok 30 sn), sesi `audio.tap()`. Mikrofon ve gerçek kamera yoktur.
+- **Albüm** (`telefon-album.js`, IndexedDB `junior-freeride-album`): en çok 240 MB ve 80 çekim. Dolunca yalnız paylaşılmış ya da kaydedilmiş eskiler silinir. Dışarı çıkış `native.files` (`share`, `keep`).
+- `view.zoom` ve `world.setZoom` ayrıntı uzaklığını objektife göre yaklaştırır. `view.filming` iken ad levhası ve yön okları çizilmez.
+
 ## Kolay sürüş (`game/assist*.js`, `game/guide*.js`)
 `assist.filter(girdi, dt)` oyuncunun girdisini fizik okumadan düzeltir: iniş açısı, denge, hıza göre dönüş, transfer yönü, tek düğmeli hareket seçimi. Düzey: `kolay` (varsayılan), `normal`, `pro`. `guide` hedefe giden yolu yere boyalı oklarla çizer. Ölçü: `dev/feel-olcum.mjs` (robot sürücüler: acemi, özensiz, usta; `ilk` Oyna'dan sonraki iki dakikayı ve her hattın baştan sona inilişini, `para` bir saatlik geliri, `avlu` duvarlı avludan çıkışı ölçer; `--tepki 0.5` acemilerin elini yavaşlatır, ortam değişkeni `KARE=30` zayıf telefonun kare hızıyla ölçer). Telefonda el geç kalır: yola doğru kıran çubuk o yöne varınca bir an daha tutulsa da bisiklet yolu geçmez (`late`), tam kırılan çubuk dönüşün tamamını ister (`turn`), kararlı parmak yardımı yener (`give`). Öneri okları yalnız onları izleyene yardım eder (`guide.js` içinde `HEED`): serbest gezen çekilmez.
 

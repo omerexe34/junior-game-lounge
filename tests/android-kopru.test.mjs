@@ -52,7 +52,7 @@ test('Android manifesti yalnız titreşim izni ister', () => {
 });
 test('köprünün iki yakası aynı adları kullanır', () => {
   const java = read('android/app/src/main/java/com/juniorfreeride/game/Bridge.java'), js = read('src/core/native.js') + read('src/index.html');
-  const offered = [...java.matchAll(/@JavascriptInterface public \w+ (\w+)\(/g)].map(x => x[1]), used = [...new Set([...js.matchAll(/\bcall\('(\w+)'/g), ...js.matchAll(/\bnative\.(load|saved|save)\(/g), ...js.matchAll(/\bN\.(\w+)\(/g)].map(x => x[1]))];
+  const offered = [...java.matchAll(/@JavascriptInterface public \w+ (\w+)\(/g)].map(x => x[1]), used = [...new Set([...js.matchAll(/\bcall\('(\w+)'/g), ...js.matchAll(/\bnative\.(load|saved|save|file\w+|canKeep)\(/g), ...js.matchAll(/\bN\.(\w+)\(/g)].map(x => x[1]))];
   assert.deepEqual(used.filter(k => !offered.includes(k)), []); assert.deepEqual(offered.filter(k => !used.includes(k)), []);
   const called = [...read('android/app/src/main/java/com/juniorfreeride/game/MainActivity.java').matchAll(/js\("(\w+)\(/g)].map(x => x[1]);
   for (const k of new Set([...called, 'back'])) assert.match(js, new RegExp(`\\n  ${k}(\\(|:)|, ${k}\\(`), 'JFHost.' + k);

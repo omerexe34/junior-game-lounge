@@ -28,7 +28,7 @@ export function createPhone(lite) {
 }
 
 /**
- * Duruş: cepten çıkarır, iki eliyle kaldırır, çeker. f = { k: 0..1 çekilişin neresinde, low: 0..1 çömelme, self: 0..1 kol boyu öz çekim, pitch: bakışın eğimi (rad), tap: 0..1 başparmak deklanşörde }.
+ * Duruş: cepten çıkarır, iki eliyle kaldırır, çeker. f = { k: 0..1 çekilişin neresinde, low: 0..1 çömelme, self: 0..1 kol boyu öz çekim, pitch: bakışın eğimi (rad), in: 1 camın içinden bakılıyor (öz çekimde kol çerçevenin dışından uzanır, telefonun kendisi görünmez) }.
  * Pose.walk'ın sonunda çağrılır: bacaklar yürümeyi sürdürür, kollar ve gövde buradandır. Dönen: duruşun izlenme hızı.
  */
 export function filming(P, f, still, rate) {
@@ -36,7 +36,7 @@ export function filming(P, f, still, rate) {
   P.mix('np', lerp(0.42, 0.1 - s * 0.5, up), Math.max(dig, up)); P.mix('ny', lerp(-0.3, 0, up), Math.max(dig, up)); P.mix('cy', -0.14 * f.self, up); P.mix('cp', 0.06 + 0.1 * dig - 0.1 * s, Math.max(dig, up) * (1 - low));
   if (dig > 0.001) { P.hand(1, 0.05, -0.47, 0.06, dig); P.back(1, 1, 0.1, 0.1, dig); P.elbow(1, 0.5, 0, -1, dig); P.mix('cu1', 0.75, dig); }
   if (up > 0.001) { // sağ el: camın sağ ucu; öz çekimde kol uzanır
-    P.hand(1, lerp(-0.085, 0.05, f.self), lerp(-0.09 + 0.16 * s, 0.16 + 0.3 * s, f.self), lerp(0.36, 0.5, f.self), up); P.back(1, lerp(1, 0.55, f.self), lerp(-0.15, -0.35, f.self), lerp(0.45, 0.9, f.self), up); P.elbow(1, 0.75, -1, -0.15, up); P.mix('cu1', 0.5, up); P.mix('sp1', 0.25, up);
+    P.hand(1, lerp(-0.085, 0.05 + 0.22 * f.in, f.self), lerp(-0.09 + 0.16 * s, 0.16 + 0.3 * s - 0.34 * f.in, f.self), lerp(0.36, 0.5 - 0.14 * f.in, f.self), up); P.back(1, lerp(1, 0.55, f.self), lerp(-0.15, -0.35, f.self), lerp(0.45, 0.9, f.self), up); P.elbow(1, 0.75, -1, -0.15, up); P.mix('cu1', 0.5, up); P.mix('sp1', 0.25, up);
   }
   if (both > 0.001) { P.hand(0, -0.085, -0.09 + 0.16 * s, 0.36, both); P.back(0, 1, -0.15, 0.45, both); P.elbow(0, 0.75, -1, -0.15, both); P.mix('cu0', 0.5, both); P.mix('sp0', 0.25, both); }
   const wave = f.self * up; if (wave > 0.001) { P.hand(0, 0.2, 0.02, 0.2, wave); P.back(0, 0.25, 0.1, -1, wave); P.elbow(0, 0.9, -0.9, -0.3, wave); P.mix('cu0', 0.02, wave); P.mix('sp0', 0.9, wave); } // boştaki el selam verir
@@ -47,11 +47,11 @@ export function filming(P, f, still, rate) {
 const a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), PALM = new THREE.Vector3(0.012, 0.085, -0.03), ONE = new THREE.Vector3(1, 1, 1);
 /** Telefonu elin (yatayda iki elin) içine koyar. rig: sürücünün iskeleti, hand: el kemiğinin sırası [sol, sağ]. */
 export function hold(mesh, rig, hand, f) {
-  mesh.visible = f.k > 0.3; if (!mesh.visible) return; const both = smooth(0.55, 0.95, f.k) * (1 - f.self), up = smooth(0.3, 0.72, f.k);
+  mesh.visible = f.k > 0.3 && !(f.in && f.self > 0.5); if (!mesh.visible) return; const both = smooth(0.55, 0.95, f.k) * (1 - f.self), up = smooth(0.3, 0.72, f.k);
   a.copy(PALM).setX(-PALM.x).applyQuaternion(rig.quat[hand[1]]).add(rig.pos[hand[1]]); b.copy(PALM).applyQuaternion(rig.quat[hand[0]]).add(rig.pos[hand[0]]).add(a).multiplyScalar(0.5); a.y += 0.05 * up * (1 - both) ; a.lerp(b, both); a.y += 0.018 * both; a.z += 0.012 * both;
   mesh.quaternion.setFromEuler(e.set(lerp(0.9, -f.pitch, up), Math.PI * f.self, lerp(-Math.PI / 2, 0, Math.max(both, f.self * up)))); mesh.matrix.compose(a, mesh.quaternion, ONE); mesh.matrixWorldNeedsUpdate = true;
 }
 /** Durum: her karede hedefine yürür. */
-export function ease(f, dt, { on, low = 0, self = false, pitch = 0, tap = false }) {
-  f.k = sat(f.k + (on ? dt / 0.75 : -dt / 0.45)); f.low = damp(f.low, low, 7, dt); f.self = damp(f.self, self ? 1 : 0, 8, dt); f.pitch = damp(f.pitch, pitch, 14, dt); f.tap = damp(f.tap, tap ? 1 : 0, 18, dt); return f;
+export function ease(f, dt, { on, low = 0, self = false, pitch = 0 }) {
+  f.k = sat(f.k + (on ? dt / 0.75 : -dt / 0.45)); f.low = damp(f.low, low, 7, dt); f.self = damp(f.self, self ? 1 : 0, 8, dt); f.pitch = damp(f.pitch, pitch, 14, dt); return f;
 }
