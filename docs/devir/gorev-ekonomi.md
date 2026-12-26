@@ -1,0 +1,33 @@
+# Ekonomi ve uygulama içi satın alma (öneri, oyuncunun onayını bekler)
+
+26 Aralık, oyuncunun sözü: "Uygulama içi satın alma olacak; bisikletlerin güçleri ve fiyatları, ekonomi iyi ayarlansın, bisikletler çok kolay alınmasın; indirimli kampanyalar olsun; coin fiyatını belirle, bana iyi mi diye sor; ne kadar sürünce ne alınıyor yaz; kişi kaçmasın, oynasın ama para yatırmaya da teşvik etsin."
+
+**Tek para: Coin.** Sürerek de kazanılır, parayla da alınır. Kazanç formülleri (`missions-econ.js`) değişmez, bisiklet fiyatları artar. Hesap: `tests/missions-economy.test.mjs` benzetimi, tempo 1 (orta) ve 0,6 (yavaş); gerçek insanla ölçülmedi.
+
+| Bisiklet | Güç (altı değerin ortalaması) | Eski | Yeni | Yalnız onun için sürmek (sa) |
+|---|---|---|---|---|
+| Kubik Scope | 42 | 0 | 0 | baştan var |
+| Ravine Zeno | 53 | 6.500 | 6.500 | 0,1-0,2 |
+| Rockraider Street | 59 | 7.500 | 15.000 | 0,2-0,4 |
+| DR Ibex | 62 | 14.000 | 22.000 | 0,5-0,8 |
+| Ferrum Billy Goat | 63 | 8.500 | 25.000 | 0,6-1 |
+| Dartmoon Wasp | 64 | 24.000 | 32.000 | 0,8-1,4 |
+| Aspire Jackal 24 | 67 | 11.000 | 42.000 | 1,1-2 |
+| Trax Recess | 71 | 19.000 | 60.000 | 1,8-3,1 |
+| Ravine Newton | 71 | 24.000 | 65.000 | 2-3,4 |
+| DR Monday | 70, 74 olacak | 36.000 | 90.000 | 3-5,3 |
+| DR Dirt Crush | 77 | 31.000 | 110.000 | 3,6-6,4 |
+| Santa Luz Drifter | 77 | 45.000 | 150.000 | 5-8,9 |
+| Gigant Rein | 80 | 52.000 | 200.000 | 6,7-11,9 |
+| Santa Luz V12 | 81 | 52.000 | 240.000 | 8,1-14,6 |
+| Commensal FRX | 83 | 48.000 | 280.000 | 9,7-17,8 |
+| Kubik 220 | 88 | 60.000 | 400.000 | 14,9-27,5 |
+
+Hepsi 1.737.500 Coin: 72-137 saat. Bisikletlerin seviye kilidi kalkar, kilit fiyattır.
+
+**Coin paketleri (öneri):** 25.000 = 0,99 $ / 39,99 TL; 90.000 = 2,99 $ / 119,99 TL; 170.000 = 4,99 $ / 199,99 TL; 400.000 = 9,99 $ / 399,99 TL; 900.000 = 19,99 $ / 749,99 TL.
+
+**Kampanyalar:** başlangıç paketi (bir kez; Trax Recess, tam yüz kask, 40.000 Coin; 1,99 $ / 79,99 TL; ilk saatten sonra görünür), ilk alımda iki kat Coin, hafta sonu bir bisiklet %30 indirimli, ayda bir hafta sonu büyük indirim (%40'a kadar). İndirim Coin fiyatındadır: sürerek kazanan da yararlanır.
+**Kaçmasın diye:** günlük hediye (7 gün, 1.000'den 5.000'e; gün kaçınca sıfırlanmaz, bekler), günde üç küçük görev (toplam 6.000), biriktirilen bisikletin göstergesi hep açık.
+**Dürüstlük kuralları:** indirimden önce fiyat şişirilmez, sahte sayaç yok, sürüşün ortasında satış penceresi yok, şans kutusu yok; oyunda para harcanmadan alınamayan bisiklet yok; toplu yarışta "herkes aynı bisiklet" seçeneği; çocuklar için mağazanın kendi onayı.
+**Gerekenler:** Play Console hesabı ve Play Billing, App Store'da StoreKit; satın alma sunucuda doğrulanır, Coin hesapta saklanır; mağaza sürümünde `BOL_PARA` false.
