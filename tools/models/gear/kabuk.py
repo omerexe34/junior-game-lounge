@@ -300,7 +300,7 @@ def kama(P0, P1, w0, w1, egik=0.0):
 
 
 # ---------------------------------------------------------------- gözlük kayışı
-KAYIS = (.51, .385, .48, .105)  # resim karesinde yarım kayış: iki yan aynı resmi okur, yazı ikisinde de düz
+KAYIS = (.51, .355, .48, .105)  # resim karesinde yarım kayış: iki yan aynı resmi okur, yazı ikisinde de düz
 def kayis(p, f, yol, uc, hw, kat, seri=((1, 27, 5), (7, 15, 3), (5, 9, 2)), pay=(.0026, .0042, .0062), eksen=.02):
     """Gergin kayış: kolun ucundan (uc) enseye, kabuğun üstünden. Her sıranın yatay kesiti kabuğun ve kol ucunun dışbükey örtüsüdür: çukura girmez, havada da sallanmaz. yol: [(z, orta çizginin yüksekliği)] arkadan öne. kat: kenar kalınlığı."""
     a = np.radians(np.linspace(0, 128, 240)); d = np.stack([np.sin(a), 0 * a, -np.cos(a)], 1); Z, Y = np.array(yol, float).T; mer = lambda z: PchipInterpolator(Z, Y)(np.clip(z, Z[0], Z[-1])); x, y, w, h = KAYIS
