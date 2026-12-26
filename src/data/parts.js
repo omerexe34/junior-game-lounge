@@ -174,7 +174,7 @@ export const PARTS = [
   tyre('ti_dh', 'Maxima Lackey', 'Black', 2500, { desc: 'Big knobs, loose dirt', grip: 88, roll: 54, tread: 'lackey', knob: 1, wall: '#1a1a1a', ink: INK }, 3),
   tyre('ti_spear', 'Maxima Spear', 'Black', 3200, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'spear', knob: 1, wall: '#1a1a1a', ink: INK }, 5),
   tyre('ti_spear_sari', 'Maxima Spear', 'Yellow', 3300, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'mizrak', knob: 1, wall: '#1a1a1a', ink: '#f3dc1e', ink2: '#cfcfca', whole: true, rubber: ['#0e0e0f', '#303030'] }, 5),
-  tyre('ti_tacky', 'Swift Tacky Shan', 'Black', 3900, { desc: 'Big side knobs for berms', grip: 97, roll: 52, tread: 'mizrak', knob: 1, wall: '#1a1a1a', ink: '#a4a5a4', ink2: '#a4a5a4', whole: 'model', rubber: ['#131314', '#2a2a2a'] }, 6),
+  tyre('ti_tacky', 'Swift Tacky Shan', 'Black', 3900, { desc: 'Big side knobs for berms', grip: 97, roll: 52, tread: 'shan', knob: 1, wall: '#1a1a1a', ink: '#989a9a', ink2: '#7d3570', whole: 'model', rubber: ['#131314', '#38393b'] }, 6),
   tyre('ti_tan', 'Maxima Spear', 'Tan', 3400, { desc: 'Soft rubber, holds corners', grip: 95, roll: 56, tread: 'spear', knob: 1, wall: '#b8926a' }, 5),
   tyre('ti_molly', 'Swift Magic Molly', 'Black', 4400, { desc: 'Softest rubber, best grip', grip: 100, roll: 46, tread: 'molly', knob: 1, wall: '#1a1a1a', ink: '#b9a5e6' }, 7),
 

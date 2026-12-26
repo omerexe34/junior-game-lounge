@@ -8,6 +8,8 @@ import shapely.affinity
 from jf import bake, hidroform as K, kalip as Q, marka, mesh as M, frame as F, sdf as S
 from jf.frame import X
 from jf.kabartma import Relief as R
+import marks as yazilar
+from parts import cockpit as C, disk as D
 from jf.hidroform import V, _val, collars, cups, fil, post_ears, races, solid
 
 ID = 'yaman'; o = F.load(ID); b, h = o.b, o.h; P1, P2, P3, P4, P5, P6 = o.P1, o.P2, o.P3, o.P4, o.P5, o.P6
@@ -47,7 +49,7 @@ def shell():
     core = S.union(core, S.inter(S.cyl(oh.h(.0012), oh.h(oh.head - .0012), HR0, HR1), S.cyl(oh.h(.0016), oh.h(oh.head - .0016), .06)), k=.011); core = S.union(core, S.cyl(b(*ST[1]), sp(.4440), .0186), k=.008)
     core = S.union(core, S.cyl(X(o.bb, -HALF), X(o.bb, HALF), .0245, round_=.0018), S.cyl(X(P1, -.0262), X(P1, .0262), .0215, round_=.0014), S.cyl(X(P4, -.0278), X(P4, .0278), .0185, round_=.0014), k=.007)
     core = S.union(core, S.cyl(X(P6, -.0222), X(P6, .0222), .0122, round_=.0014), k=.008); dent = S.slab(DENT, .0166, .06, .0010); core = S.cut(core, dent, dent.mirror(), k=.0030)
-    u = M.unit(P5 - P6); return S.cut(core, S.slab(EYE, -.0152, .0152, .0010), S.cyl(P6 + u * .0165, P6 + u * .0850, .0278, round_=.0060), k=.0014)  # iri gövdeli amortisörlere alt borunun sırtında sığ yatak
+    u = M.unit(P5 - P6); return S.cut(core, S.slab(EYE, -.0163, .0163, .0010), S.cyl(P6 + u * .0165, P6 + u * .0850, .0300, round_=.0060), k=.0014)  # iri gövdeli amortisörlere alt borunun sırtında sığ yatak
 
 
 BODY = shell()
@@ -173,17 +175,57 @@ def fender():
 
 
 def kol():
-    """Sağ krank kolunun baskısı: göbekten pedala okunan iri gümüş yazı. Kolun dış yüzünü (parts/drive.py crank_dh xo) izler."""
-    p = M.Part('kol'); xo = lambda z: np.interp(z, [0, .04, .08, .12, .165], [.0800, .0807, .0826, .0850, .0873]); g = shapely.affinity.scale(marka.mark('descender', .0165), 1.22, 1, origin=(0, 0))
-    x0, y0, x1, y1 = g.bounds; g = shapely.affinity.translate(g, .086 - (x0 + x1) / 2, -(y0 + y1) / 2); v, n, t = M.plate(g, .0, .0009, bevel=.0002, R=np.array([[-1, 0, 0], [0, 0, -1], [0, -1, 0]], float), o=np.zeros(3))
+    """Sağ krank kolunun baskısı: kolu baştan başa dolduran, kenarında kesilen iri yazı, pedalın dibinde yatık küçük satırlar. Kolun dış yüzünü (parts/drive.py crank_dolu xo) izler."""
+    p = M.Part('kol'); xo = lambda z: np.interp(z, [0, .04, .08, .12, .165], [.0800, .0807, .0826, .0850, .0873]); sc = shapely.affinity
+    flat = shapely.Polygon([(.021, -.0098), (.045, -.0132), (.080, -.0138), (.115, -.0126), (.136, -.0090), (.146, -.0050), (.146, .0050), (.136, .0090), (.115, .0126), (.080, .0138), (.045, .0132), (.021, .0098)])
+    big = marka.mark('descender', .0235); x0, y0, x1, y1 = big.bounds; big = sc.translate(sc.scale(big, .112 / (x1 - x0), 1, origin=(0, 0)), .025 + .056 - (x0 + x1) / 2 * .112 / (x1 - x0), -(y0 + y1) / 2 - .0022)
+    son = shapely.unary_union([sc.translate(sc.rotate(marka.mark('descender', .0052), 38, origin=(0, 0)), .118 + .0072 * i, .0052 * (1 - i)) for i in range(3)]); kes = shapely.Polygon([(.104, .02), (.126, -.02), (.2, -.02), (.2, .02)])
+    g = shapely.unary_union([big.difference(kes.buffer(.0012)), son.intersection(kes)]).intersection(flat).buffer(0); v, n, t = M.plate(g, .0, .0007, bevel=.0, R=np.array([[-1, 0, 0], [0, 0, -1], [0, -1, 0]], float), o=np.zeros(3))
     v = v.copy(); v[:, 0] -= xo(-v[:, 2]); c = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); t = t if (c * n[t[:, 0]]).sum() > 0 else t[:, ::-1]; p.add((v + o.bb, n, t), 'alloy', 1); return p
 
 
+def sele():
+    """Fotoğraftaki freeride selesi: dolgun yanaklı, sırtı ortada çukur, burnu tombul ve kalkık; yanağında beyaz ad. Milimetre, sele borusunun kelepçesine göre (parts/cockpit.py çerçevesi)."""
+    p = M.Part('sele')
+    plan = [(0, -122), (20, -124), (42, -122), (58, -112), (66, -94), (67, -74), (61, -50), (50, -26), (40, 2), (33, 34), (29, 66), (26.5, 96), (23, 122), (15, 140), (0, 146)]
+    spine = [(-124, 2), (-108, 5.5), (-82, 4.5), (-48, 1), (-12, 0), (24, 2), (58, 7.5), (90, 11.5), (112, 11), (130, 6), (146, -4)]
+    s = C.Cushion(plan, spine, [(-124, 10), (-90, 11), (-50, 12), (0, 12), (60, 11), (110, 10), (146, 8)], [(-124, -14), (-106, -24), (-62, -32), (0, -32), (55, -29), (100, -24), (130, -20), (146, -19)],
+                  [(-124, -3), (-90, -8), (-50, -10), (0, -9), (60, -7), (146, -1)], None, None, 2.6, .10, 9)
+    f = C.saddle_base(p, s, socket=((31, -25, -70), (34, -16, -90), (0, -18, 110)))
+    k = 9.0 / 200; ad = shapely.affinity.scale(yazilar.kare('SGD', 170, 34, .18, 42), k, k, origin=(0, 0)); x0, y0, x1, y1 = ad.bounds; ad = shapely.affinity.rotate(shapely.affinity.translate(ad, -(x0 + x1) / 2, -(y0 + y1) / 2), 3, origin=(0, 0))
+    for e in (1, -1):
+        g = shapely.unary_union([ad]); g = g if e < 0 else shapely.affinity.scale(g, -1, 1, origin=(0, 0)); g = shapely.affinity.translate(g, 88, -1.5); amb = shapely.Point(-66, -9).buffer(6.4, 8).difference(shapely.box(-68.6, -12.6, -66.8, -7.2)).difference(shapely.box(-65.2, -10.8, -63.4, -5.4))
+        for q, m in ((g, 'alloy'), (amb, 'alloy')): p.add(_yanak(f, q, e), m, 1)
+    C.rails(p, [(8, -18, 112), (13, -23, 94), (20, -31, 62), (22, -34, 32), (22, -34, 0), (22, -34, -32), (25, -32, -52), (31, -26, -72), (33.5, -19, -87)], mat='ano'); C.seat_head(p, -34, 6.7); return p
+
+
+def _yanak(f, g, e):
+    """Yazıyı selenin yanağına yatırır: çizimdeki her nokta yandan (x) içeri yürütülüp yastığın yüzüne oturur."""
+    v, n, t = M.plate(shapely.affinity.scale(g, .001, .001, origin=(0, 0)), .0, .0002, bevel=.0); k = np.unique(t[(n[t][:, :, 0] > .9).all(1)]); at = -np.ones(len(v), int); at[k] = np.arange(len(k)); t = at[t[(n[t][:, :, 0] > .9).all(1)]]
+    q = np.stack([np.full(len(k), e * .080), v[k, 2], v[k, 1]], 1)
+    for _ in range(60): q[:, 0] -= e * np.clip(np.asarray(f(q)).ravel(), 0, .01) * .8
+    d = 2e-4; N = np.stack([np.asarray(f(q + d * a)).ravel() - np.asarray(f(q - d * a)).ravel() for a in np.eye(3)], 1); N = M.unit(N); q = q + N * .0004
+    c = np.cross(q[t[:, 1]] - q[t[:, 0]], q[t[:, 2]] - q[t[:, 0]]); t = t if (c * N[t[:, 0]]).sum() > 0 else t[:, ::-1]; return q, N, t
+
+
+def disk():
+    """Fotoğraftaki 203 mm disk: tek parça parlak çelik, geniş halkasında çapraz dizili yuvarlak delikler, geriye yatık sekiz kol."""
+    p = M.Part('disk'); Ro, w = 101.5, 17.0
+    for l in range(4):
+        e = (84, 56, 32, 14)[l]; core = D.circle(Ro - w, e); T = 2 * np.pi; A = np.radians
+        arms = [D.stroke(D.arc_path(26, a, Ro - w + 3, a - A(38), (9, 5, 3, 2)[l]), 9.0, 6.4, 1 if l > 1 else 3) for a in np.arange(8) * T / 8]; web = D.U([D.circle(33, (48, 24, 14, 6)[l])], arms, [D.circle(Ro, e).difference(core)])
+        if l < 2: web = D.fillet(web, 3.0, (4, 1)[l]).difference(D.circle(D.BORE, (32, 10)[l])).simplify((0, .16)[l])
+        spot = [(3.6, -5.6), (7.2, -2.6), (10.8, .4), (14.0, 3.4), (4.2, 3.2), (8.4, 6.6), (13.2, -6.4)]; dot = lambda r, n: [D.disc(D.P2(Ro, -a, q), r, n) for a, q in spot]
+        D.ring(p, web, core, D.around(dot(1.75, (8, 5)[min(l, 1)]), 20) if l < 2 else [], Ro, w, l, D.around(dot(2.0, (5, 4, 4, 3)[l]) if l < 3 else [D.disc(D.P2(Ro, -8, 0), 5, 4)], 20 if l < 3 else 10), 14); D.bolts(p, D.HT, l)
+    return p
+
+
 BAKE = {'scale': 1.25}
-PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock, 'bumper': bumper, 'fender': fender, 'kol': kol}
+PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock, 'bumper': bumper, 'fender': fender, 'kol': kol, 'sele': sele, 'disk': disk}
 def _open(a): """Lastik ve koyu parçalar geniş beyaz yüzde leke bırakmasın diye gölgeye katılmaz."""; return (*a[:2], a[2][~np.isin(a[3][a[2][:, 0]], [M.MATS.index(q) for q in ('rubber', 'dark')])], *a[3:])
-OCCLUDERS = lambda P: dict.fromkeys(P, bake.Occluder([_open(p.arrays()) for p in P.values()]))
-def FAR(P): return dict.fromkeys(P, {L_: bake.Occluder([_open(bake.level(p, L_)) for p in P.values()]) for L_ in (2, 3)})
+OWN = lambda P: {n: D.Shade(P[n]) if n == 'disk' else bake.Occluder([P[n]]) for n in ('sele', 'disk') if n in P}  # kendi çerçevesinde duran parçalar kadrodan gölge almaz
+OCCLUDERS = lambda P: {**dict.fromkeys(P, bake.Occluder([_open(p.arrays()) for n, p in P.items() if n not in ('sele', 'disk')])), **OWN(P)}
+def FAR(P): return {**dict.fromkeys(P, {L_: bake.Occluder([_open(bake.level(p, L_)) for n, p in P.items() if n not in ('sele', 'disk')]) for L_ in (2, 3)}), **{n: {L_: q for L_ in (2, 3)} for n, q in OWN(P).items()}}
 def _p(B, y, z, e): return F.vec(B.surf(*(B2 + V(y, z)), e)[0])
 META = {'ports': {k: [F.vec(surf(*q)[0]), [q[2] * .70, .30, .62]] for k, q in PORT.items()}, 'exit': {'rear': ['arm', F.vec(HOSE), [.0, .55, -.60]], 'gear': ['arm', _p(CS, -.004, -.405, -1), [-.45, -.45, -.60]]},
         'caliper': CAL, 'caliperBone': 'arm', 'post': {'r': .0157, 'top': F.vec(sp(.4480)), 'dir': F.vec(V(0, *UP))}, 'shock': {'body': 'P6', 'pig': -1}}

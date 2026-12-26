@@ -160,11 +160,16 @@ def kare(text, W=118, gap=204, slant=0.0, w=30):
          'S': lambda: L((h, 60), (h, h + k), (h + k, h), (R - k, h), (R, h + k), (R, 100 - k), (R - k, 100), (h + k, 100), (h, 100 + k), (h, 200 - h - k), (h + k, 200 - h), (R - k, 200 - h), (R, 200 - h - k), (R, 140)),
          'A': lambda: shapely.unary_union([L((h, 0), (h, 200 - h - k), (h + k, 200 - h), (R - k, 200 - h), (R, 200 - h - k), (R, 0)), L((h, 76), (R, 76))]), 'L': lambda: L((h, 200), (h, h), (W, h)),
          'F': lambda: shapely.unary_union([L((h, 0), (h, 200 - h), (W, 200 - h)), L((h, 98), (W - 14, 98))]), 'R': lambda: shapely.unary_union([L((h, 0), (h, 200 - h), (R - k, 200 - h), (R, 200 - h - k), (R, 96 + k), (R - k, 90), (h, 90)), L((W / 2 - 4, 90), (R, 40), (R, 0))]),
+         'G': lambda: L((R, 138), (R, 200 - h - k), (R - k, 200 - h), (h + k, 200 - h), (h, 200 - h - k), (h, h + k), (h + k, h), (R - k, h), (R, h + k), (R, 96), (W / 2, 96)),
+         'T': lambda: shapely.unary_union([L((0, 200 - h), (W, 200 - h)), L((W / 2, 0), (W / 2, 200 - h))]), 'I': lambda: L((h, 0), (h, 200)), 'H': lambda: shapely.unary_union([L((h, 0), (h, 200)), L((R, 0), (R, 200)), L((h, 100), (R, 100))]),
+         'W': lambda: shapely.unary_union([L((h, 200), (h, h + k), (h + k, h), (R - k, h), (R, h + k), (R, 200)), L((W / 2, h), (W / 2, 200))]), 'Y': lambda: shapely.unary_union([L((h, 200), (h, 88 + k), (h + k, 88), (R - k, 88), (R, 88 + k), (R, 200)), L((W / 2, 0), (W / 2, 88))]),
+         'K': lambda: shapely.unary_union([L((h, 0), (h, 200)), L((h, 100), (W * .55, 100)), _c((W * .45, 100), (R, 168), (R, 204), w=w), _c((W * .45, 100), (R, 32), (R, -4), w=w)]).intersection(shapely.box(0, 0, W, 200)),
          'X': lambda: shapely.unary_union([_c((h, -4), (h, 34), (R, 166), (R, 204), w=w), _c((h, 204), (h, 166), (R, 34), (R, -4), w=w)]).intersection(shapely.box(-9, 0, W + 9, 200))}
-    return affinity.affine_transform(shapely.unary_union([affinity.translate(G[c](), i * (W + gap)) for i, c in enumerate(text)]), [1, slant, 0, 1, 0, 0])
+    return affinity.affine_transform(shapely.unary_union([affinity.translate(G[c](), x) for c, x in zip(text, np.cumsum([0] + [w + gap if c == 'I' else W + gap if c != ' ' else W * .45 for c in text])) if c != ' ']), [1, slant, 0, 1, 0, 0])
 
 
-MARKS = {'dr': dr, 'shard': shard, 'knot': knot, 'cube': cube, 'notch': notch, 'tracks': tracks, 'sun': sun, 'iron': iron, 'climb': climb, 'santaluzv': lambda: race('SANTA LUZ'), 'v12': lambda: race('V12'), 'commensal': lambda: kare('COMMENSAL'), 'frx': lambda: kare('FRX', 130, 16, .22, 44), 'descender': lambda: kare('DESCENDER', 112, 14, .2, 38)}
+MARKS = {'dr': dr, 'shard': shard, 'knot': knot, 'cube': cube, 'notch': notch, 'tracks': tracks, 'sun': sun, 'iron': iron, 'climb': climb, 'santaluzv': lambda: race('SANTA LUZ'), 'v12': lambda: race('V12'), 'commensal': lambda: kare('COMMENSAL'), 'frx': lambda: kare('FRX', 130, 16, .22, 44), 'descender': lambda: kare('DESCENDER', 112, 14, .2, 38),
+         'swiftg': lambda: kare('SWIFT', 292, 34, 0, 50), 'tackyshan': lambda: kare('TACKY SHAN', 204, 26, 0, 46)}
 
 
 def path(g):

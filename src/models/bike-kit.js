@@ -8,7 +8,7 @@ const DIRT = { stem: 'stem_dj', grip: 'grip_dj', saddle: 'saddle_dj', tilt: 0.24
 export const KIT = {
   firtina: DH, ida: { ...DH, guide: null }, kartal: { ...DH, tilt: 0.17 }, kasirga: { ...DH, tilt: 0.25, short: 0.92, crank: 'crank_dolu', ring: 'ring_dolu', guide: 'guide_dolu' },
   sahin: { ...DH, stem: 'stem_trail', tilt: 0.17 }, poyraz: TRAIL, kackar: TRAIL, devran: { ...TRAIL, spacer: 0.028, mech: 'mech_tel', crank: 'crank_tel', silver: { ano: 'cassette' } }, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
-  yaman: { ...DH, tilt: 0.34, short: 0.95 },
+  yaman: { ...DH, tilt: 0.28, saddle: 'sele', crank: 'crank_dolu' },
   taklaci: { ...DIRT, ring: 'ring_30', cass: 'cog_14', pedal: 'pedal_alloy' }, keci: { ...DIRT, ring: 'ring_28', cass: 'cog_13' }, cakal: { ...DIRT, tilt: 0.19, short: 0.84, ring: 'ring_25', cass: 'cog_11' },
   marti: { ...TRAIL, tilt: 0.05, pedal: 'pedal_comp' },
 };
@@ -19,7 +19,7 @@ const STOCK = {
   factory: 'Stram CentroLine Sport',
   rox40: 'Rox 40 Sport', rox38: 'Rox 38 Sport', rox36: 'Rox 36 Sport', rox34: 'Rox 34 Rhythm', rox36dj: 'Rox 36 DJ Sport', baxxer: 'Rokko Baxxer Sport', baxxer_dar: 'Rokko Baxxer Sport', zek: 'Rokko ZEK Sport', lyrix: 'Rokko Lyrix Sport', spike: 'Rokko Spike Sport', spikedj: 'Rokko Spike DJ Sport', altin35: 'Rokko 35 Gold', bombard58: 'Marzano Bombard 58', z1: 'Marzano Bombard Z1', bombarddj: 'Marzano Bombard DJ', eldorado: 'Manitoba Eldorado', mezzo: 'Manitoba Mezzo', carnival: 'Manitoba Carnival', sunrise34: 'Sunrise 34', durolite: 'Sunrise Durolite 38', dh38: 'Nordin DH38', dhz2: 'Rox DHZ2', vvc: 'Rokko Vivant Coil', hx2: 'Rox Hover X2', hx: 'Rox Hover X', sda: 'Rokko Super Duplex', sdc: 'Rokko Super Duplex Coil', vvc: 'Rokko Vivant Coil', hsl: 'Rox Hover SL Sport',
   stem_dm: 'Rendal Sport', stem_trail: 'Rendal Sport', stem_dj: 'Dayton Sport', stem_basic: 'Kubik City', grip_lock: 'ODE Lock-On Sport', grip_dj: 'ODE Gum Sport', grip_basic: 'Kubik City',
-  saddle_dh: 'SGD Sport', saddle_trail: 'Chroma Sport', saddle_dj: 'Chroma Short Sport', saddle_basic: 'Kubik City', pedal_alloy: 'Crank Cousins Sport', pedal_comp: 'TwoUp Sport', pedal_basic: 'Kubik City',
+  saddle_dh: 'SGD Sport', sele: 'SGD Sport', saddle_trail: 'Chroma Sport', saddle_dj: 'Chroma Short Sport', saddle_basic: 'Kubik City', pedal_alloy: 'Crank Cousins Sport', pedal_comp: 'TwoUp Sport', pedal_basic: 'Kubik City',
 };
 /** Bisikletin kendi parçasının modeli: aynı modeli taşıyan bisikletlerin parçası dükkânda aynı adla ve aynı resimle durur. */
 function stockLook(item, slot) { const o = makeSpec(item), k = kitOf(item); return { fork: o.forkId, shock: o.shockId, bar: k.stem, grips: k.grip, saddle: k.saddle, pedals: k.pedal, rotor: 'factory' }[slot]; }

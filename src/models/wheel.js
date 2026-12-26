@@ -18,6 +18,8 @@ const TREADS = {
   spear: { pitch: 0.0335, depth: 0.0066, shift: 0.5, rows: [[0.150, 0.25, 0.110, 0.165, 0.10, 0.95, 0], [0.190, 0.75, 0.092, 0.150, -0.08, 0.95, 0], [0.500, 0.73, 0.082, 0.150, 0.16, 0.92, 1], [0.850, 0.25, 0.135, 0.178, 0.02, 1.0, 2], [0.815, 0.75, 0.118, 0.152, -0.02, 1.0, 2]] },
   // Yarış, iniş lastiği: spear'ın derin ve seyrek hâli; omuzda iri diş ile alçak diş sırayla gelir, yandan testere gibi görünür
   mizrak: { pitch: 0.0450, depth: 0.0096, shift: 0.5, rows: [[0.150, 0.25, 0.116, 0.150, 0.10, 0.95, 0], [0.190, 0.75, 0.096, 0.135, -0.08, 0.95, 0], [0.480, 0.50, 0.090, 0.120, 0.16, 0.92, 1], [0.860, 0.25, 0.140, 0.158, 0.05, 1.0, 2], [0.790, 0.75, 0.125, 0.128, -0.05, 0.96, 2]] },
+  // Fotoğraftaki freeride lastiği: mizrak'ın dişleri, omuzda daha uzun ve yüksek bloklar
+  shan: { pitch: 0.0450, depth: 0.0112, shift: 0.5, rows: [[0.150, 0.25, 0.116, 0.150, 0.10, 0.88, 0], [0.190, 0.75, 0.096, 0.135, -0.08, 0.88, 0], [0.480, 0.50, 0.090, 0.120, 0.16, 0.90, 1], [0.865, 0.25, 0.165, 0.158, 0.03, 1.0, 2], [0.815, 0.75, 0.150, 0.140, -0.03, 1.0, 2]] },
   // Yarış, yumuşak zemin: seyrek ve uzun dişler
   molly: { pitch: 0.0385, depth: 0.0070, shift: 0.5, rows: [[0.165, 0.25, 0.118, 0.128, 0.14, 0.95, 0], [0.205, 0.75, 0.090, 0.150, -0.14, 0.95, 0], [0.520, 0.27, 0.086, 0.125, 0.10, 0.92, 1], [0.850, 0.26, 0.130, 0.160, 0, 1.0, 2], [0.830, 0.76, 0.130, 0.140, 0, 1.0, 2]] },
   // Patika: ortada geniş kürek dişler, sık ve düzgün omuz
@@ -61,11 +63,11 @@ const VALVE = TAU * 1.5 / 32;
 /** R: dış yarıçap. hub: { fl, fr: flanş x'leri, rl, rr: tel deliği yarıçapları }. seed: TAU/8'in katı olmalı (göbekteki delikler tellere denk gelsin). art: { wall, rim } atlastaki yazı kutuları [u0,v0,u1,v1]. ids: malzeme adı -> numara. bold: düşük ayarın vitrini, teller kalın. */
 export const buildWheel = (R, opt) => finish(wheelSteps(R, opt));
 /** Aynısı, üreteç olarak: diş dizilimi uzun sürer, arada durabilir. tire: { knob, tread? }. */
-export function* wheelSteps(R, { tire, hub, art = {}, level, ids, seed = 0, bold = false, tag = false, tagLen = 0.017 }) {
+export function* wheelSteps(R, { tire, hub, art = {}, level, ids, seed = 0, bold = false, tag = false, tagLen = 0.017, label = false }) {
   const s = new Soup(), kind = TREADS[treadOf(tire.tread || tire.knob)], half = HALF(kind), rim = R - TIRE_H, set = (m, ao = 1) => { s.mat = ids[m]; s.ao = ao; }, L = (...v) => v[level], blocks = level < 2 || (level === 2 && kind.depth > 0.004);
   tyre(s, set, { R, kind, half, blocks, seed, wall: level < 3 ? art.wall : null, N: L(112, 72, 48, 36), nB: L(7, 5, 3, 3), nW: L(8, 6, 3, 2), level, whole: tire.whole }); yield;
   if (blocks) yield* knobs(s, set, { R, kind, half, seed, level });
-  rimSpokes(s, set, { rim, hub, seed, art: level < 3 ? art.rim : null, level, L, bold, tag, tagLen }); return s;
+  rimSpokes(s, set, { rim, hub, seed, art: level < 3 ? art.rim : null, level, L, bold, tag, tagLen, label: label && level < 3 && art.rim }); return s;
 }
 
 function tyre(s, set, { R, kind, half, blocks, seed, wall, N, nB, nW, level, whole }) {
@@ -112,12 +114,15 @@ function* knobs(s, set, { R, kind, half, seed, level }) {
   for (let i = 0; i < count; i++) { slice(i); if (i % 14 === 13) yield; }
 }
 
-function rimSpokes(s, set, { rim, hub, seed, art, level, L, bold, tag, tagLen }) {
+function rimSpokes(s, set, { rim, hub, seed, art, level, L, bold, tag, tagLen, label }) {
   const w = 0.0172, D = rim - 0.0205, seg = L(96, 60, 40, 24), prof = e => (level < 2
     ? [[e * (w - 0.0030), rim + 0.0052, -e * 0.6, 0.8, 0.5], [e * (w - 0.0004), rim + 0.0056, e * 0.5, 0.86, 0.8], [e * w, rim + 0.0044, e * 0.97, 0.2, 0.9], [e * w, rim - 0.0042, e * 0.98, -0.18, 1], [e * (w - 0.0030), rim - 0.0110, e * 0.90, -0.43, 1], [e * 0.0085, D + 0.0014, e * 0.62, -0.78, 1], [e * 0.0052, D, e * 0.22, -0.975, 1], [0, D - 0.0002, 0, -1, 1]]
     : [[e * (w - 0.0060), rim + 0.0054, e * 0.2, 0.98, 0.6], [e * w, rim + 0.002, e, 0, 0.95], [e * (w - 0.0016), rim - 0.0085, e * 0.93, -0.36, 1], [0, D, e * 0.1, -0.99, 1]]);
-  set('rim'); for (const e of [1, -1]) { const p = prof(e); if (art) for (const h of [0, 1]) half2(s, p, seg / 2, seed - 0.8 * e + h * Math.PI, (k, a) => [art[0] + (art[2] - art[0]) * (e > 0 ? a : 1 - a), art[1] + (art[3] - art[1]) * Math.max(0, Math.min(1, (p[k][1] - (rim - 0.0118)) / 0.0105))]); else s.lathe(p, seg, { a0: seed }); }
-  if (tag && level < 3) { set('tag'); const da = tagLen / rim; for (const e of [1, -1]) half2(s, prof(e).slice(...(level < 2 ? [2, 6] : [1, 4])).map(([x, r, nx, nr]) => [x + e * (level < 2 ? 0.0005 : 0.0016), r - (level < 2 ? 0.0002 : 0.0011), nx, nr, 1]), L(8, 6, 4), seed + VALVE - da, () => [0, 0], 2 * da); } // sibobun dibindeki renkli künye
+  set('rim'); for (const e of [1, -1]) { const p = prof(e); if (art && !label) for (const h of [0, 1]) half2(s, p, seg / 2, seed - 0.8 * e + h * Math.PI, (k, a) => [art[0] + (art[2] - art[0]) * (e > 0 ? a : 1 - a), art[1] + (art[3] - art[1]) * Math.max(0, Math.min(1, (p[k][1] - (rim - 0.0118)) / 0.0105))]); else s.lathe(p, seg, { a0: seed }); }
+  if (label) for (const e of [1, -1]) for (const [at, half, u0, u1] of [[0, tagLen / rim, 0.5, 1], [Math.PI, 0.155, 0, 0.5]]) { // baskılı iki yama: sibopta künye, tam karşısında jantın adı; ikisinin de başı göbeğe bakar
+    const p = prof(e).slice(...(level < 2 ? [2, 6] : [1, 4])).map(([x, r, nx, nr]) => [x + e * (level < 2 ? 0.0004 : 0.0013), r - (level < 2 ? 0.0002 : 0.0009), nx, nr, 1]), y0 = p.at(-1)[1], y1 = p[0][1];
+    half2(s, p, L(12, 8, 6), seed + VALVE + at - half, (k, a) => { const u = e > 0 ? a : 1 - a, v = (p[k][1] - y0) / (y1 - y0), U = art[0] + (art[2] - art[0]) * (u0 + (u1 - u0) * (1 - u)); return [U, art[1] + (art[3] - art[1]) * (1 - v)]; }, 2 * half);
+  } else if (tag && level < 3) { set('tag'); const da = tagLen / rim; for (const e of [1, -1]) half2(s, prof(e).slice(...(level < 2 ? [2, 6] : [1, 4])).map(([x, r, nx, nr]) => [x + e * (level < 2 ? 0.0005 : 0.0016), r - (level < 2 ? 0.0002 : 0.0011), nx, nr, 1]), L(8, 6, 4), seed + VALVE - da, () => [0, 0], 2 * da); } // sibobun dibindeki renkli künye
   const rod = (r0, r1, a, r, q, n, caps) => { const p = k => [0, Math.sin(a) * k, Math.cos(a) * k]; s.rod(p(r0), p(r1), r, q, n, { caps }); };
   if (level < 2) { const a = seed + VALVE; set('steel'); rod(D - 0.034, D + 0.001, a, 0.0028, 0.0028, 8, false); set('anoC'); rod(D - 0.040, D - 0.026, a, 0.0036, 0.0040, 8, true); rod(D - 0.002, D + 0.0005, a, 0.0052, 0.0052, 8, true); } // sibop
   // 32 tel, üç çaprazlı: başlar flanş deliğinde, nipel jant yatağında.
