@@ -56,21 +56,21 @@ export class Builder {
   /** Bundan sonra eklenen parçalar ekrana değil yalnız gölge haritasına çizilir (kaba sürüm). */
   shadow() { this.dark = this.ni; return this; }
   /**
-   * Paketten parça. m: Matrix4 (dönme + öteleme + ölçek ya da ayna), swap: {malzeme: yeni malzeme}, uv(x, y, z, nx, malzeme) -> [u, v] | null
+   * Paketten parça. m: Matrix4 (dönme + öteleme + ölçek ya da ayna), swap: {malzeme: yeni malzeme}, uv(x, y, z, nx, malzeme) -> [u, v] | null, warp(y): parçanın kendi çerçevesinde boyunu esnetir
    */
-  part(pack, name, level, { m = null, bone = 0, swap = null, uv = null } = {}) {
-    const g = pack.get(name, level); if (!g) return this; const map = new Uint8Array(256); pack.mats.forEach((k, i) => { map[i] = this.id[(swap && swap[k]) || k] ?? 0; }); this.list.push({ g, m, bone, map, uv }); this.nv += g.nv; this.ni += g.idx.length; return this;
+  part(pack, name, level, { m = null, bone = 0, swap = null, uv = null, warp = null } = {}) {
+    const g = pack.get(name, level); if (!g) return this; const map = new Uint8Array(256); pack.mats.forEach((k, i) => { map[i] = this.id[(swap && swap[k]) || k] ?? 0; }); this.list.push({ g, m, bone, map, uv, warp }); this.nv += g.nv; this.ni += g.idx.length; return this;
   }
   soup(s, { m = null, bone = 0 } = {}) { if (s.ni) { this.list.push({ s, m, bone }); this.nv += s.nv; this.ni += s.ni; } return this; }
   get tris() { return this.ni / 3; }
   /** Bir girdinin [k0, k1) köşelerini base'ten başlayarak dizilere yazar. */
-  write(out, { g, s, m, bone, map, uv }, k0, k1, base) {
+  write(out, { g, s, m, bone, map, uv, warp }, k0, k1, base) {
     const { P, N, M, T } = out, [a0, a1, a2, , a4, a5, a6, , a8, a9, a10, , a12, a13, a14] = m ? m.elements : ONE, inv = m ? 1 / Math.hypot(a0, a1, a2) : 1, w8 = s ? s.w : null; let r2 = out.r2;
     const u16 = g?.u16, i16 = g?.i16, raw = g?.raw, S = g ? g.s : 1, ox = g ? g.o[0] : 0, oy = g ? g.o[1] : 0, oz = g ? g.o[2] : 0, sp = s?.p, sn = s?.n, sm = s?.m, sa = s?.a, su = s?.uv;
     for (let k = k0, v = base + k0; k < k1; k++, v++) {
       let X, Y, Z, a, b, c, mat, ao, u = 0, w = 0; const v2 = v * 2, v4 = v * 4;
       if (g) {
-        const h = k * 6, r = k * 12; X = ox + u16[h] * S; Y = oy + u16[h + 1] * S; Z = oz + u16[h + 2] * S; mat = map[raw[r + 6]]; ao = raw[r + 7]; a = i16[h + 4] / 32767; b = i16[h + 5] / 32767; c = 1 - Math.abs(a) - Math.abs(b); if (c < 0) { a += a >= 0 ? c : -c; b += b >= 0 ? c : -c; }
+        const h = k * 6, r = k * 12; X = ox + u16[h] * S; Y = oy + u16[h + 1] * S; Z = oz + u16[h + 2] * S; if (warp) Y = warp(Y); mat = map[raw[r + 6]]; ao = raw[r + 7]; a = i16[h + 4] / 32767; b = i16[h + 5] / 32767; c = 1 - Math.abs(a) - Math.abs(b); if (c < 0) { a += a >= 0 ? c : -c; b += b >= 0 ? c : -c; }
       } else { const h = k * 3; X = sp[h]; Y = sp[h + 1]; Z = sp[h + 2]; a = sn[h]; b = sn[h + 1]; c = sn[h + 2]; mat = sm[k]; ao = sa[k] * 255 + 0.5; u = su[k * 2]; w = su[k * 2 + 1]; }
       const x = a0 * X + a4 * Y + a8 * Z + a12, y = a1 * X + a5 * Y + a9 * Z + a13, z = a2 * X + a6 * Y + a10 * Z + a14, nx = (a0 * a + a4 * b + a8 * c) * inv;
       if (uv) { const t = uv(x, y, z, nx, this.mats[mat]); if (t) { u = t[0]; w = t[1]; } }
