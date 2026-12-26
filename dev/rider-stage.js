@@ -2,7 +2,7 @@ import { createRider } from '../src/models/rider.js';
 import { PRO_LOADOUT, DEFAULT_LOADOUT } from '../src/data/catalog.js';
 export { PRO_LOADOUT, DEFAULT_LOADOUT, createRider };
 export const FULL = { ...PRO_LOADOUT, helmet: 'he_karbon', armor: 'ar_zirh', jersey: 'je_junior', pants: 'pt_beyaz', gloves: 'gl_beyaz', goggles: 'go_turuncu', shoes: 'sh_dh' };
-/** Ege akşamüstü ışığı ve zemin. */
+/** Akşamüstü ışığı ve zemin. */
 export function stage({ THREE, scene, renderer }, bg = '#b9c7cc') {
   scene.background = new THREE.Color(bg); renderer.toneMappingExposure = 1.05;
   scene.add(new THREE.HemisphereLight('#cfe0ee', '#a08a6a', 1.5)); const s = new THREE.DirectionalLight('#ffe9c8', 3.2); s.position.set(2.5, 4.5, 3); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.012; const c = s.shadow.camera; c.left = c.bottom = -4; c.right = c.top = 4; scene.add(s);

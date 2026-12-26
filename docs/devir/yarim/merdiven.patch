@@ -1,0 +1,459 @@
+diff --git a/src/world/ground-bake.js b/src/world/ground-bake.js
+index 1b43fdf..4f69041 100644
+--- a/src/world/ground-bake.js
++++ b/src/world/ground-bake.js
+@@ -1,12 +1,12 @@
+ /**
+  * Telefon arazisinin boyası: saf hesap, three'ye bağımlı değildir (işçide çalışır, bkz. terrain-set.js). Masaüstünde piksel başına yapılan karışım
+- * (sekiz katman, üç gürültü ölçeği) burada yüklenirken bir kez hesaplanır:
++ * (katmanlar, üç gürültü ölçeği) burada yüklenirken bir kez hesaplanır:
+  *  - zemin haritası: metre başına bir nokta, ortalama renk (karekök uzayında) + sert zemin payı (yol, patika, kaya)
+  *  - köşe verisi: çevredeki yumuşak (ot, kum) ve sert katman ile renkleri; keskin yol kenarı bunlardan çizilir
+  */
+ const G = 0, D = 1, S = 3, R = 4, CO = 6, AS = 7; // GROUND_LAYERS (materials.js) içindeki sıralar: ot, toprak, kum, kaya, parke, asfalt
+ /** Katmanların ortalama yüksekliği: karışımda çukur dolgu altta kalsın diye (masaüstündeki c.a'nın ortalaması). */
+-const LIFT = [0.42, 0.45, 0.45, 0.4, 0.5, 0.45, 0.6, 0.45], WHITE = [1, 1, 1];
++const LIFT = [0.42, 0.45, 0.45, 0.4, 0.5, 0.45, 0.6, 0.45, 0.6, 0.6, 0.6], K = LIFT.length, DOS = 8, WHITE = [1, 1, 1]; // K: katman sayısı, DOS: şehrin döşemelerinin ilki (yaya taşı, tuğla, yelpaze)
+ const sat = v => (v < 0 ? 0 : v > 1 ? 1 : v), step = (a, b, v) => { const t = sat((v - a) / (b - a)); return t * t * (3 - 2 * t); }, byte = v => (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0);
+ 
+ /**
+@@ -20,14 +20,14 @@ export function groundTint(avg, macro) {
+   return (w, tint, X, Z, h, ny, nz, shade) => {
+     const bu = X * 0.0043 * MS, bv = Z * 0.0043 * MS, mu = X * 0.021 * MS, mv = Z * 0.021 * MS, fu = X * 0.11 * MS, fv = Z * 0.11 * MS, midR = tap(mu, mv, 0), fineG = tap(fu, fv, 1), m = midR * 0.55 + tap(bu, bv, 1) * 0.25 + fineG * 0.2, steep = 1 - ny;
+     const rk = step(0.13, 0.27, steep + (m - 0.5) * 0.22); w[R] += (w[G] + w[D] * 0.75) * rk; w[G] *= 1 - rk; w[D] *= 1 - 0.75 * rk; const beach = step(2.6, 1.3, h + (m - 0.5) * 1.6); w[S] += w[G] * beach; w[G] *= 1 - beach; const bed = step(-0.5, -1.1, h); for (const k of [CO, AS, D]) { w[S] += w[k] * bed; w[k] *= 1 - bed; } // deniz dibi kumdur: rıhtımın taşı suyun altında sürmez
+-    const bare = step(0.6, 0.74, tap(mu, mv, 2) * 0.6 + tap(fu, fv, 0) * 0.4) * 0.85; w[D] += w[G] * bare; w[G] *= 1 - bare; const cliff = step(0.34, 0.5, steep); for (let k = 0; k < 8; k++) w[k] *= 1 - cliff; w[R] += cliff;
++    const bare = step(0.6, 0.74, tap(mu, mv, 2) * 0.6 + tap(fu, fv, 0) * 0.4) * 0.85; w[D] += w[G] * bare; w[G] *= 1 - bare; const cliff = step(0.34, 0.5, steep); for (let k = 0; k < K; k++) w[k] *= 1 - cliff; w[R] += cliff;
+     let fs = 0, fh = 0, top = 0, id = D, s0 = 0, s1 = 0, s2 = 0, h0 = 0, h1 = 0, h2 = 0;
+-    for (let k = 0; k < 8; k++) {
++    for (let k = 0; k < K; k++) {
+       const f = w[k] * w[k] * (0.12 + LIFT[k]), c = C[k]; if (f <= 0) continue;
+       if (k === G || k === S) { fs += f; s0 += c[0] * f; s1 += c[1] * f; s2 += c[2] * f; } else { fh += f; h0 += c[0] * f; h1 += c[1] * f; h2 += c[2] * f; if (f > top) { top = f; id = k; } }
+     }
+     if (fs > 1e-5) { s0 /= fs; s1 /= fs; s2 /= fs; } else [s0, s1, s2] = C[G]; if (fh > 1e-5) { h0 /= fh; h1 /= fh; h2 /= fh; } else [h0, h1, h2] = C[D];
+-    const dry = step(0.2, 0.7, tap(bu, bv, 0) * 0.55 + tap(mu, mv, 1) * 0.45 + nz * 0.28), gk = fs > 1e-5 ? w[G] / (w[G] + w[S]) : 1, rock = id === R ? 1 : 0, v = (1 + ((midR - 0.5) * 0.34 + (fineG - 0.5) * 0.22) * (1 - 0.25 * (w[CO] + w[AS]))) * shade, o = out.soft, q = out.hard;
++    const dry = step(0.2, 0.7, tap(bu, bv, 0) * 0.55 + tap(mu, mv, 1) * 0.45 + nz * 0.28), gk = fs > 1e-5 ? w[G] / (w[G] + w[S]) : 1, rock = id === R ? 1 : 0, v = (1 + ((midR - 0.5) * 0.34 + (fineG - 0.5) * 0.22) * (1 - 0.25 * (w[CO] + w[AS] + w[DOS] + w[DOS + 1] + w[DOS + 2]))) * shade, o = out.soft, q = out.hard;
+     o[0] = s0 * (1 + (-0.22 + 0.48 * dry) * gk) * v * tint[0]; o[1] = s1 * (1 + (-0.07 + 0.27 * dry) * gk) * v * tint[1]; o[2] = s2 * (1 + (-0.05 + 0.55 * dry) * gk) * v * tint[2];
+     q[0] = h0 * (1 + 0.02 * rock) * v * tint[0]; q[1] = h1 * (1 - 0.13 * rock) * v * tint[1]; q[2] = h2 * (1 - 0.38 * rock) * v * tint[2];
+     out.share = fh / Math.max(fs + fh, 1e-6); out.top = id; out.sand = w[S] > w[G]; out.green = (1 - out.share) * gk; return out;
+@@ -36,14 +36,14 @@ export function groundTint(avg, macro) {
+ 
+ /**
+  * hm: yükseklik haritası (2 m). idx: 1 m'lik W x H tür numaraları. kinds: [{ layer, tint: [r, g, b] }].
+- * Dönen: { base (RGBA8), soft, hard (RGB8), kind (baskın sert katman, +8: kum), green (otun payı) }; hepsi W x H.
++ * Dönen: { base (RGBA8), soft, hard (RGB8), kind (baskın sert katman, +16: kum), green (otun payı) }; hepsi W x H.
+  */
+ export function bakeGround({ hm, idx, W, H, kinds, avg, macro }) {
+   const { nx, nz, data, cell } = hm, n = nx * nz, base = new Uint8Array(W * H * 4), soft = new Uint8Array(W * H * 3), hard = new Uint8Array(W * H * 3), kind = new Uint8Array(W * H), green = new Uint8Array(W * H), NY = new Float32Array(n), NZ = new Float32Array(n), low = blurHeights(hm);
+   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+     const a = data[j * nx + Math.max(0, i - 1)] - data[j * nx + Math.min(nx - 1, i + 1)], b = data[Math.max(0, j - 1) * nx + i] - data[Math.min(nz - 1, j + 1) * nx + i], l = 1 / Math.hypot(a, 2 * cell, b); NY[j * nx + i] = 2 * cell * l; NZ[j * nx + i] = b * l;
+   }
+-  const w = new Float32Array(8), KL = kinds.map(k => k.layer), KT = kinds.map(k => k.tint), GW = [14, 28, 14, 28, 87, 28, 14, 28, 14], tint = [1, 1, 1], ink = groundTint(avg, macro), kx = (nx - 1) / W, kz = (nz - 1) / H; // çekirdek toplamı 255
++  const w = new Float32Array(K), KL = kinds.map(k => k.layer), KT = kinds.map(k => k.tint), GW = [14, 28, 14, 28, 87, 28, 14, 28, 14], tint = [1, 1, 1], ink = groundTint(avg, macro), kx = (nx - 1) / W, kz = (nz - 1) / H; // çekirdek toplamı 255
+   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+     const o = y * W + x, me = idx[o], xa = x ? -1 : 0, xb = x < W - 1 ? 1 : 0, ya = y ? -W : 0, yb = y < H - 1 ? W : 0; w.fill(0);
+     if (idx[o + ya + xa] === me && idx[o + ya] === me && idx[o + ya + xb] === me && idx[o + xa] === me && idx[o + xb] === me && idx[o + yb + xa] === me && idx[o + yb] === me && idx[o + yb + xb] === me) { const t = KT[me]; w[KL[me]] = 1; tint[0] = t[0]; tint[1] = t[1]; tint[2] = t[2]; }
+@@ -55,7 +55,7 @@ export function bakeGround({ hm, idx, W, H, kinds, avg, macro }) {
+     const h = data[a] * wa + data[b] * wb + data[c] * wc + data[d] * wd, hl = low[a] * wa + low[b] * wb + low[c] * wc + low[d] * wd, shade = 1 + Math.max(-0.16, Math.min(0.07, (h - hl) * 0.05)); // çukurlar biraz loş, sırtlar biraz açık
+     const sx = (data[b] - data[a] + data[d] - data[c]) / 2, sz = (data[c] - data[a] + data[d] - data[b]) / 2, own = cell / Math.hypot(sx, cell, sz), ny = Math.max(own, NY[a] * wa + NY[b] * wb + NY[c] * wc + NY[d] * wd); // set kenarındaki düz kare, yumuşatılmış normal yüzünden kaya sanılmasın
+     const q = ink(w, tint, hm.x0 + u * cell, hm.z0 + v * cell, h, ny, NZ[a] * wa + NZ[b] * wb + NZ[c] * wc + NZ[d] * wd, shade), k = q.share;
+-    for (let i = 0; i < 3; i++) { base[o * 4 + i] = byte(Math.sqrt(q.soft[i] + (q.hard[i] - q.soft[i]) * k)); soft[o * 3 + i] = byte(Math.sqrt(q.soft[i])); hard[o * 3 + i] = byte(Math.sqrt(q.hard[i])); } base[o * 4 + 3] = byte(k); kind[o] = q.top + (q.sand ? 8 : 0); green[o] = byte(q.green);
++    for (let i = 0; i < 3; i++) { base[o * 4 + i] = byte(Math.sqrt(q.soft[i] + (q.hard[i] - q.soft[i]) * k)); soft[o * 3 + i] = byte(Math.sqrt(q.soft[i])); hard[o * 3 + i] = byte(Math.sqrt(q.hard[i])); } base[o * 4 + 3] = byte(k); kind[o] = q.top + (q.sand ? 16 : 0); green[o] = byte(q.green);
+   }
+   return { W, H, base, soft, hard, kind, green, ink };
+ }
+@@ -83,20 +83,20 @@ function blurHeights({ nx, nz, data }) {
+ }
+ 
+ /**
+- * Izgara köşesi başına boya: { soft, hard (RGB8 renkler), share (sert zemin payı), lay (yumuşak katman), own (sert katman + 8 · kaplama yönü), wide }.
++ * Izgara köşesi başına boya: { soft, hard (RGB8 renkler), share (sert zemin payı), lay (yumuşak katman), own (sert katman + 16 · kaplama yönü), wide }.
+  * wide: çevresinde yumuşak katmanı değişmeyen köşe (ayrıntısı tam); ot-kum sınırında ayrıntı söner, geçiş çizgisi görünmez.
+  */
+ export function vertexPaint(hm, bake) {
+-  const { nx, nz, data, cell } = hm, { W, H, soft, hard, base, kind } = bake, n = nx * nz, axis = new Uint8Array(n), F = 18; // F: karo başına toplam sayısı
++  const { nx, nz, data, cell } = hm, { W, H, soft, hard, base, kind } = bake, n = nx * nz, axis = new Uint8Array(n), SAY = 9 + K, F = SAY + 1; // F: karo başına toplam sayısı
+   const out = { soft: new Uint8Array(n * 3), hard: new Uint8Array(n * 3), share: new Uint8Array(n), lay: new Uint8Array(n), own: new Uint8Array(n).fill(255), wide: new Uint8Array(n) }, { lay, own, wide } = out;
+   // Köşenin çevresi 6x6 noktadır: köşeyi ortalayan 2x2'lik karo ve sekiz komşusu. Karo toplamları bir kez alınır (son üç satır yeter), köşe dokuzunu toplar.
+-  // karo: 0-2 yumuşak renk x pay, 3-5 sert renk x pay, 6 yumuşak pay, 7 sert pay, 8-15 katman oyu, 16 kum - ot, 17 nokta sayısı
++  // karo: 0-2 yumuşak renk x pay, 3-5 sert renk x pay, 6 yumuşak pay, 7 sert pay, 8 kum - ot, 9'dan başlayarak katman oyları, SAY nokta sayısı
+   const rows = [0, 1, 2].map(() => new Float64Array((nx + 2) * F)), sum = new Float64Array(F), queue = new Int32Array(n); let tail = 0;
+   const tiles = (r, j) => { // j. köşe satırının karoları; r'de her karo bir sağa kaydırılmış durur (kenar karoları boş)
+     r.fill(0); const cy = j * 2; if (j < 0 || j >= nz) return;
+     for (let y = Math.max(0, cy - 1); y <= cy && y < H; y++) for (let x = 0; x < W; x++) {
+       const o = y * W + x, at = (((x + 1) >> 1) + 1) * F, q = base[o * 4 + 3] / 255, p = 1 - q, k = kind[o], a = o * 3;
+-      r[at] += soft[a] * p; r[at + 1] += soft[a + 1] * p; r[at + 2] += soft[a + 2] * p; r[at + 3] += hard[a] * q; r[at + 4] += hard[a + 1] * q; r[at + 5] += hard[a + 2] * q; r[at + 6] += p; r[at + 7] += q; r[at + 8 + (k & 7)] += q; r[at + 16] += k > 7 ? p : -p; r[at + 17]++;
++      r[at] += soft[a] * p; r[at + 1] += soft[a + 1] * p; r[at + 2] += soft[a + 2] * p; r[at + 3] += hard[a] * q; r[at + 4] += hard[a + 1] * q; r[at + 5] += hard[a + 2] * q; r[at + 6] += p; r[at + 7] += q; r[at + 9 + (k & 15)] += q; r[at + 8] += k > 15 ? p : -p; r[at + SAY]++;
+     }
+   };
+   tiles(rows[1], -1); tiles(rows[2], 0);
+@@ -105,15 +105,15 @@ export function vertexPaint(hm, bake) {
+     for (let i = 0; i < nx; i++) {
+       const k = j * nx + i, a = i * F, b = a + F, c = b + F, k3 = k * 3; for (let f = 0; f < F; f++) sum[f] = 0.15 * (r0[a + f] + r0[b + f] + r0[c + f] + r1[a + f] + r1[b + f] + r1[c + f] + r2[a + f] + r2[b + f] + r2[c + f]) + 3.85 * r1[b + f];
+       const p = sum[6], q = sum[7], mid = (Math.min(H - 1, j * 2) * W + Math.min(W - 1, i * 2)) * 3; for (let f = 0; f < 3; f++) { out.soft[k3 + f] = p > 0.05 ? sum[f] / p : soft[mid + f]; out.hard[k3 + f] = q > 0.02 ? sum[3 + f] / q : hard[mid + f]; }
+-      out.share[k] = byte(r1[b + 7] / Math.max(r1[b + 17], 1)); lay[k] = sum[16] > 0 ? S : G;
+-      if (r0[a + 7] + r0[b + 7] + r0[c + 7] + r1[a + 7] + r1[b + 7] + r1[c + 7] + r2[a + 7] + r2[b + 7] + r2[c + 7] > 0.6) { let l = 1; for (let f = 2; f < 8; f++) if (sum[8 + f] > sum[8 + l]) l = f; own[k] = l; queue[tail++] = k; }
++      out.share[k] = byte(r1[b + 7] / Math.max(r1[b + SAY], 1)); lay[k] = sum[8] > 0 ? S : G;
++      if (r0[a + 7] + r0[b + 7] + r0[c + 7] + r1[a + 7] + r1[b + 7] + r1[c + 7] + r2[a + 7] + r2[b + 7] + r2[c + 7] > 0.6) { let l = 1; for (let f = 2; f < K; f++) if (sum[9 + f] > sum[9 + l]) l = f; own[k] = l; queue[tail++] = k; }
+       const dx = data[j * nx + Math.max(0, i - 1)] - data[j * nx + Math.min(nx - 1, i + 1)], dz = data[Math.max(0, j - 1) * nx + i] - data[Math.min(nz - 1, j + 1) * nx + i], l = 0.5 * Math.sqrt(dx * dx + 4 * cell * cell + dz * dz), ax = Math.abs(dx), az = Math.abs(dz); axis[k] = Math.max(ax, az) > l ? (ax > az ? 1 : 2) : 0;
+     }
+   }
+   for (let q = 0; q < tail; q++) { // sert zeminden uzak köşeler en yakın sert katmanı bilir
+     const k = queue[q], i = k % nx, v = own[k]; if (i + 1 < nx && own[k + 1] === 255) { own[k + 1] = v; queue[tail++] = k + 1; } if (i && own[k - 1] === 255) { own[k - 1] = v; queue[tail++] = k - 1; } if (k + nx < n && own[k + nx] === 255) { own[k + nx] = v; queue[tail++] = k + nx; } if (k >= nx && own[k - nx] === 255) { own[k - nx] = v; queue[tail++] = k - nx; }
+   }
+-  for (let k = 0; k < n; k++) { if (own[k] === 255) own[k] = D; if (own[k] === R) own[k] += 8 * axis[k]; }
++  for (let k = 0; k < n; k++) { if (own[k] === 255) own[k] = D; if (own[k] === R) own[k] += 16 * axis[k]; }
+   wide.fill(1); for (let k = 0; k < n; k++) { // komşularının hepsi aynı yumuşak katmandaysa geniş
+     const i = k % nx, l = lay[k]; for (let q = -nx; q <= nx; q += nx) for (let p = -1; p <= 1; p++) { const o = k + q + p; if (o >= 0 && o < n && i + p >= 0 && i + p < nx && lay[o] !== l) { wide[k] = 0; p = q = nx + 1; } }
+   }
+@@ -129,9 +129,9 @@ export function vertexPaint(hm, bake) {
+ export function knitLayers(P, N, V, I, count, { own, share, lay }) {
+   const A = V.map(v => lay[v]), B = V.map(v => own[v]), C = B.slice(), T = new Array(V.length).fill(0), made = new Map();
+   for (let i = 0; i < count; i += 3) {
+-    let a = I[i], b = I[i + 1], c = I[i + 2]; const x = own[V[a]], y = own[V[b]], z = own[V[c]], hard = share[V[a]] | share[V[b]] | share[V[c]], odd = hard && (x !== y || y !== z), f = lean(P, a, b, c); if (!odd && (!f || (f < 0 && z < 8))) continue;
++    let a = I[i], b = I[i + 1], c = I[i + 2]; const x = own[V[a]], y = own[V[b]], z = own[V[c]], hard = share[V[a]] | share[V[b]] | share[V[c]], odd = hard && (x !== y || y !== z), f = lean(P, a, b, c); if (!odd && (!f || (f < 0 && z < 16))) continue;
+     if (odd) { if (y === z) [a, b, c] = [b, c, a]; else if (x === z) [a, b, c] = [c, a, b]; }
+-    const side = o => (f < 0 ? o & 7 : f && o < 8 ? o + 8 * f : o), s = side(lay[V[c]]), p = side(own[V[a]]), r = side(own[V[c]]), key = (((c * 32 + s) * 32 + p) * 32 + r) * 2 + (odd ? 1 : 0); let q = made.get(key);
++    const side = o => (f < 0 ? o & 15 : f && o < 16 ? o + 16 * f : o), s = side(lay[V[c]]), p = side(own[V[a]]), r = side(own[V[c]]), key = (((c * 64 + s) * 64 + p) * 64 + r) * 2 + (odd ? 1 : 0); let q = made.get(key);
+     if (q === undefined) { made.set(key, q = V.length); P.push(P[c * 3], P[c * 3 + 1], P[c * 3 + 2]); N.push(N[c * 4], N[c * 4 + 1], N[c * 4 + 2], 0); V.push(V[c]); A.push(s); B.push(p); C.push(r); T.push(odd ? 1 : 0); }
+     I[i] = a; I[i + 1] = b; I[i + 2] = q;
+   }
+@@ -147,7 +147,7 @@ export const layBytes = (soft, base, odd, t, wa, wb) => [soft, base, odd, t + 2
+ 
+ /** Oynanan alanın dışındaki tepelerin köşe boyası: renk haritadan değil köşeden gelir (aHard.a = 1). P, N: xyz dizileri. */
+ export function outsidePaint(P, N, ink) {
+-  const n = P.length / 3, soft = new Uint8Array(n * 4), hard = new Uint8Array(n * 4), lay = new Uint8Array(n * 4), w = new Float32Array(8);
++  const n = P.length / 3, soft = new Uint8Array(n * 4), hard = new Uint8Array(n * 4), lay = new Uint8Array(n * 4), w = new Float32Array(K);
+   for (let i = 0; i < n; i++) {
+     w.fill(0); w[G] = 1; const q = ink(w, WHITE, P[i * 3], P[i * 3 + 2], P[i * 3 + 1], N[i * 3 + 1], N[i * 3 + 2], 1); for (let k = 0; k < 3; k++) { soft[i * 4 + k] = byte(Math.sqrt(q.soft[k])); hard[i * 4 + k] = byte(Math.sqrt(q.hard[k])); }
+     soft[i * 4 + 3] = byte(q.share); hard[i * 4 + 3] = 255; lay.set(layBytes(G, R, R, 0, 1, 1), i * 4);
+diff --git a/src/world/layer-packs.js b/src/world/layer-packs.js
+index ef2dc9e..e7fc0ed 100644
+--- a/src/world/layer-packs.js
++++ b/src/world/layer-packs.js
+@@ -7,15 +7,15 @@ export const LAYER_PACKS = {
+     sand: [1.0277, 0.9152, 0.76275, 1.0585, 0.90993, 0.70684, 0.83757, 0.87368, 0.76434, 0.61544, 4, 4],
+     rock: [0.78595, 0.75324, 0.69783, 0.81487, 0.74963, 0.63835, 0.72185, 0.57554, 0.54271, 0.48687, 4, 4],
+     gravel: [0.82031, 0.76631, 0.68244, 0.83346, 0.76544, 0.65127, 0.78278, 0.64874, 0.59942, 0.51852, 2, 2],
+-    cobble: [0.78816, 0.77083, 0.74333, 0.82733, 0.76535, 0.66588, 0.75463, 0.61201, 0.57927, 0.52684, 2, 2],
++    cobble: [0.7964, 0.77622, 0.73957, 0.84118, 0.76844, 0.65911, 0.74904, 0.61154, 0.57881, 0.52701, 2.8, 2.8],
+     asphalt: [0.49312, 0.49495, 0.49482, 0.50525, 0.49407, 0.46642, 0.74148, 0.37059, 0.36664, 0.35532, 3, 3],
++    slab: [0.98662, 0.95797, 0.90141, 1.0349, 0.95014, 0.81184, 0.87302, 0.87002, 0.83492, 0.77085, 2.4, 2.4],
++    brick: [1.0024, 0.95727, 0.89771, 1.0335, 0.9523, 0.8394, 0.83406, 0.8443, 0.7971, 0.73327, 1.92, 1.92],
++    fan: [0.98531, 0.94267, 0.88581, 1.014, 0.93772, 0.83412, 0.8159, 0.81445, 0.76731, 0.70376, 2.4, 2.4],
+     plaster: [0.96697, 0.94713, 0.89683, 0.98075, 0.94366, 0.87787, 0.96281, 0.93599, 0.91066, 0.85664, 3, 3],
+     stoneWall: [0.94709, 0.90321, 0.81741, 1.0255, 0.88641, 0.69374, 0.75316, 0.74169, 0.67417, 0.57086, 2.4, 2.4],
+     step: [1.0045, 1.0006, 0.98454, 1.0721, 0.98978, 0.85816, 0.73188, 0.75776, 0.7287, 0.67834, 2.4, 1],
+     glaze: [0.57138, 1.0383, 1.8388, 1.2513, 0.95762, 0.41705, 0.62335, 0.5689, 0.62197, 0.70135, 1.3, 1.3],
+-    slab: [0.98662, 0.95797, 0.90141, 1.0349, 0.95014, 0.81184, 0.87302, 0.87002, 0.83492, 0.77085, 2.4, 2.4],
+-    brick: [1.0024, 0.95727, 0.89771, 1.0335, 0.9523, 0.8394, 0.83406, 0.8443, 0.7971, 0.73327, 1.92, 1.92],
+-    fan: [0.98531, 0.94267, 0.88581, 1.014, 0.93772, 0.83412, 0.8159, 0.81445, 0.76731, 0.70376, 2.4, 2.4],
+     concrete: [0.79495, 0.77678, 0.72177, 0.81048, 0.77074, 0.71183, 0.88194, 0.70623, 0.68307, 0.63327, 3, 3],
+     marble: [0.9278, 0.9068, 0.8596, 0.95541, 0.90195, 0.81027, 0.90545, 0.84883, 0.81952, 0.76269, 2, 2],
+     roofTile: [0.83025, 0.65065, 0.52347, 0.99742, 0.58077, 0.44234, 0.68132, 0.6288, 0.41691, 0.32601, 1.6, 1.6],
+@@ -32,15 +32,15 @@ export const LAYER_PACKS = {
+     sand: [1.0247, 0.92018, 0.76784, 1.0579, 0.91474, 0.70635, 0.83792, 0.87368, 0.76857, 0.61548, 4, 4],
+     rock: [0.78087, 0.74858, 0.69384, 0.80893, 0.74539, 0.63439, 0.72572, 0.57469, 0.54235, 0.48659, 4, 4],
+     gravel: [0.82216, 0.76804, 0.6841, 0.83721, 0.76704, 0.6484, 0.78101, 0.64873, 0.59941, 0.5186, 2, 2],
+-    cobble: [0.77996, 0.7626, 0.73556, 0.81869, 0.7572, 0.65891, 0.76261, 0.61204, 0.57917, 0.52685, 2, 2],
++    cobble: [0.7954, 0.77789, 0.74505, 0.84259, 0.76971, 0.66019, 0.74789, 0.61163, 0.57887, 0.52707, 2.8, 2.8],
+     asphalt: [0.49342, 0.49475, 0.49506, 0.50495, 0.49423, 0.4664, 0.74158, 0.37061, 0.36668, 0.35544, 3, 3],
++    slab: [0.98656, 0.96107, 0.90876, 1.0376, 0.95286, 0.81357, 0.87095, 0.87036, 0.83525, 0.77076, 2.4, 2.4],
++    brick: [0.99957, 0.95474, 0.89512, 1.0313, 0.9494, 0.83734, 0.8365, 0.84458, 0.79722, 0.73339, 1.92, 1.92],
++    fan: [0.99018, 0.94767, 0.89027, 1.0195, 0.94243, 0.83858, 0.8117, 0.81443, 0.76731, 0.70376, 2.4, 2.4],
+     plaster: [0.9671, 0.94716, 0.89631, 0.98069, 0.94382, 0.87719, 0.96283, 0.93606, 0.91075, 0.85609, 3, 3],
+     stoneWall: [0.95342, 0.9093, 0.82299, 1.0325, 0.89227, 0.69862, 0.74817, 0.74177, 0.67419, 0.571, 2.4, 2.4],
+     step: [1.0045, 1.0006, 0.98455, 1.0721, 0.98977, 0.85816, 0.73195, 0.75784, 0.72877, 0.6784, 2.4, 1],
+     glaze: [0.57205, 1.0378, 1.8396, 1.2525, 0.9568, 0.4181, 0.62559, 0.57154, 0.62379, 0.70445, 1.3, 1.3],
+-    slab: [0.98656, 0.96107, 0.90876, 1.0376, 0.95286, 0.81357, 0.87095, 0.87036, 0.83525, 0.77076, 2.4, 2.4],
+-    brick: [0.99957, 0.95474, 0.89512, 1.0313, 0.9494, 0.83734, 0.8365, 0.84458, 0.79722, 0.73339, 1.92, 1.92],
+-    fan: [0.99018, 0.94767, 0.89027, 1.0195, 0.94243, 0.83858, 0.8117, 0.81443, 0.76731, 0.70376, 2.4, 2.4],
+     concrete: [0.7976, 0.77927, 0.72414, 0.81307, 0.77331, 0.71394, 0.87905, 0.70623, 0.68305, 0.63319, 3, 3],
+     marble: [0.92473, 0.89928, 0.85694, 0.95235, 0.89435, 0.80802, 0.90976, 0.85008, 0.81656, 0.76403, 2, 2],
+     roofTile: [0.83679, 0.65595, 0.52716, 1.0092, 0.58372, 0.44433, 0.67591, 0.62882, 0.41688, 0.32594, 1.6, 1.6],
+diff --git a/src/world/lite-ground.js b/src/world/lite-ground.js
+index fff92f1..f183155 100644
+--- a/src/world/lite-ground.js
++++ b/src/world/lite-ground.js
+@@ -18,7 +18,7 @@ ${GLSL_SURFACE}
+ ${GLSL_NIGHT_V}
+ void main() {
+   gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) ); vec3 N = normalize( normal.xyz ), L = uPk[ ${AT.sun} ].xyz, d = position - cameraPosition, S = aSoft.rgb, H = aHard.rgb; float dist = length( d ), share = aSoft.a, outer = aHard.a;
+-  int f = int( aLay.w + .5 ), side = int( aLay.y + .5 ) >> 3; vL = mod( aLay.xyz, 8. ); // üçgenin bütün katmanları tek yönden kaplanır: üstten, dik yüzde yandan
++  int f = int( aLay.w + .5 ), side = int( aLay.y + .5 ) >> 4; vL = mod( aLay.xyz, 16. ); // üçgenin bütün katmanları tek yönden kaplanır: üstten, dik yüzde yandan
+   vP = vec3( ( position.xz - uGroundBox.xy ) * uGroundBox.zw, position.y ); vec2 size = 1. / uGroundBox.zw; vQ = side == 0 ? vec4( size.x, 0., size.y, 0. ) : side == 1 ? vec4( 0., size.y, 0., 1. ) : vec4( size.x, 0., 0., 1. );
+   // vIn: oynanan alanın dışında renk haritadan değil köşeden. vDiff: sert ile yumuşağın renk farkı, haritada bulanık duran kenarı yakında keskinleştirir; w ayrıntının payı
+   vec3 mean = mix( S, H, share ); vIn = vec4( mean * outer, 1. - outer ); vDiff = vec4( ( H - S ) * max( 1. - smoothstep( 40., 90., dist ), outer ), mix( float( ( f >> 1 ) & 1 ), float( ( f >> 2 ) & 1 ), share ) );
+@@ -34,7 +34,7 @@ void main() {
+ const FRAG = mid => /* glsl */`
+ precision mediump float; precision highp int; precision mediump sampler2DArray;
+ ${GLSL_PACK}
+-uniform sampler2DArray uDet; uniform sampler2D uGround, uMacro; uniform highp vec4 uLay[ 8 ]; uniform vec2 uFar[ 8 ];
++uniform sampler2DArray uDet; uniform sampler2D uGround, uMacro; uniform highp vec4 uLay[ KAT ]; uniform vec2 uFar[ KAT ];
+ in highp vec3 vP, vSunN, vSunF; in highp vec4 vBeam; flat in highp vec4 vQ; flat in vec3 vL; in vec4 vLo, vHi, vMist, vIn, vDiff, vA, vLamp; ${mid ? 'in highp vec3 vSunR; ' : ''}out vec4 outColor;
+ ${GLSL_SUN2}
+ ${GLSL_LIT}
+@@ -46,7 +46,7 @@ vec3 det( highp vec2 u, float k, highp vec4 l ) { vec4 p = texture( uDet, vec3(
+ void main() {
+   highp vec2 q = vec2( dot( vP.xy, vQ.xy ), dot( vP.yz, vQ.zw ) ); vec4 b = texture( uGround, vP.xy ), m = texture( uMacro, q * .17 ); float a = b.a * vIn.w + vA.x; // m: yarım ile iki metrelik tonlar
+   if ( uFar[ int( vL.y ) ].y > 0. ) a += ( m.a * .55 + m.g * .45 - .5 ) * ( 1. - abs( a * 2. - 1. ) ) * clamp( ( vA.y - 2.4 ) * .3, 0., 1. ); // otla toprak yolun sınırı fırçayla çekilmiş gibi durmasın: dil dil sokulur; taş döşemenin kenarı düz kalır
+-  float k = clamp( ( a - .5 ) * vA.y + .5, 0., 1. ), t = k * clamp( vA.w * 1.43 - .21, 0., 1. );
++  float k = clamp( ( a - .5 ) * vA.y + .5, 0., 1. ), t = k * clamp( ( vA.w - .5 ) * ( min( vL.y, vL.z ) > 5.5 ? 6. : 1.43 ) + .5, 0., 1. ); // iki döşemenin sınırı 30 santimde geçer, patikayla kayanınki iki metrede
+   // Ağırlığı olan katman okunur: çoğu pikselde bir, geçişlerde iki. Doku yeri dallanmadan önce hesaplanır; dalın sınırında katkı zaten sıfıra yakındır
+   highp vec4 A = uLay[ int( vL.x ) ], B = uLay[ int( vL.y ) ], C = uLay[ int( vL.z ) ]; highp vec2 ua = q * A.x, ub = q * B.x, uc = q * C.x; vec3 o = vec3( 1., 0., 0. ), h = o;
+   vec2 F = uFar[ int( vL.x ) ]; float w = F.y > 0. ? clamp( ( 7.55 - vA.y ) * .72, 0., 1. ) : 0.; highp vec2 uf = mat2( .8, .6, - .6, .8 ) * ua * F.y;
+@@ -74,7 +74,7 @@ export function groundMaterial({ ground, shared, box }) {
+   const t = new THREE.DataTexture(null, 1, 1); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; if (ground.phone === 'mid') t.anisotropy = 2;
+   const mid = ground.phone === 'mid'; shared.uGround.value = t; shared.uGroundBox.value.set(...box);
+   const material = new THREE.RawShaderMaterial({
+-    glslVersion: THREE.GLSL3, name: 'arazi', vertexShader: VERT, fragmentShader: FRAG(mid), defines: mid ? { MID: '' } : {},
++    glslVersion: THREE.GLSL3, name: 'arazi', vertexShader: VERT, fragmentShader: FRAG(mid), defines: { KAT: ground.layers.length, ...(mid && { MID: '' }) },
+     uniforms: {
+       uPk: { value: PK }, uSunT: { value: SUN_TEX }, uDet: { value: ground.detail }, uGround: shared.uGround, uGroundBox: shared.uGroundBox, uMacro: shared.uMacro, uLamps: shared.uLamps, uCookie: shared.uCookie,
+       uFar: { value: ground.layers.map(l => new THREE.Vector2(...(FAR[l.name] || [0.5, 0]))) },
+diff --git a/src/world/materials.js b/src/world/materials.js
+index 2de2763..57f7381 100644
+--- a/src/world/materials.js
++++ b/src/world/materials.js
+@@ -247,8 +247,8 @@ export function dataTexture(data, S, { srgb = false, repeat = null, aniso = 1, l
+   t.magFilter = THREE.LinearFilter; t.minFilter = clamp ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; t.generateMipmaps = !clamp; t.anisotropy = aniso;
+   if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.repeat.set(1 / repeat[0], 1 / repeat[1]); if (data) t.needsUpdate = true; return t; // veri sonradan gelecekse (createLite) o zaman yüklenir
+ }
+-/** Arazi karışımının katman sırası (terrain.js). */
+-export const GROUND_LAYERS = ['grass', 'dirt', 'trail', 'sand', 'rock', 'gravel', 'cobble', 'asphalt'];
++/** Arazi karışımının katman sırası (terrain.js). Son üçü şehrin döşemeleridir (town-paving.js); masaüstü yolu yalnız ilk sekizi bilir, ötekileri parkeyle çizer. */
++export const GROUND_LAYERS = ['grass', 'dirt', 'trail', 'sand', 'rock', 'gravel', 'cobble', 'asphalt', 'slab', 'brick', 'fan'];
+ const LOOK = { // var: ton değişimi, rough: pürüz çarpanı, n: normal şiddeti, rows: metredeki enine çizgi (lite-uber.js), yer: üstünde sürülür, temas gölgesini okur
+   plaster: { var: 0.07, streak: 1, n: 1, crack: true }, step: { var: 0.08, n: 1, rows: 6, yer: true }, glaze: { var: 0.04, n: 0.8 }, slab: { var: 0.13, n: 1, yer: true }, brick: { var: 0.15, n: 1.1, yer: true }, fan: { var: 0.13, n: 1.1, yer: true }, stoneWall: { var: 0.13, streak: 0.8, n: 1.1 }, cobble: { var: 0.14, n: 1.1 }, asphalt: { var: 0.14, n: 1 }, concrete: { var: 0.1, streak: 0.8, n: 1 }, marble: { var: 0.06, n: 1 },
+   roofTile: { var: 0.16, n: 1.15 }, wood: { var: 0.1, n: 1 }, plank: { var: 0.1, n: 1 }, metal: { var: 0.03, n: 0.8, metalness: 0.75 }, fabric: { var: 0.03, n: 0.7, side: THREE.DoubleSide },
+@@ -258,7 +258,7 @@ const LOOK = { // var: ton değişimi, rough: pürüz çarpanı, n: normal şidd
+ export function createMaterials(quality = {}, renderer = null, ready = null) {
+   patchChunks(quality.level); SHARED.msaa = !!renderer?.getContextAttributes?.()?.antialias; if (phone) return createLite(quality, renderer, ready); const lite = quality.level === 'low', S = lite ? 256 : 512, aniso = lite ? 2 : Math.min(quality.level === 'high' ? 8 : 4, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4), m = {};
+   const macro = makeMacro(256), water = makeWater(256); SHARED.uMacro.value = dataTexture(macro.data, 256); SHARED.uWater.value = dataTexture(water.data, 256, { aniso }); SHARED.uLamps.value ||= dataTexture(new Uint8Array(4), 1, { clamp: true });
+-  // Arazi ve birleşik malzeme aynı doku dizisini okur; ilk sekiz katman arazininkidir. Tek tek malzemeler ancak istenirse kurulur (vitrin denemeleri, metal, kumaş).
++  // Arazi ve birleşik malzeme aynı doku dizisini okur; ilk katmanlar (GROUND_LAYERS) arazininkidir. Tek tek malzemeler ancak istenirse kurulur (vitrin denemeleri, metal, kumaş).
+   const LAY = [...GROUND_LAYERS, ...MATERIAL_KEYS.filter(k => LOOK[k] && !GROUND_LAYERS.includes(k) && k !== 'fabric')], n = LAY.length, layerA = new Uint8Array(S * S * 4 * n), layerN = new Uint8Array(S * S * 4 * n), scale = new Float32Array(GROUND_LAYERS.length), P = [], Q = [], layers = {}, px = S * S * 4;
+   const single = (k, a, nr, metres) => { const o = LOOK[k]; return worldMaterial(new THREE.MeshStandardMaterial({
+     name: k, map: dataTexture(a, S, { srgb: true, repeat: metres, aniso }), normalMap: dataTexture(nr, S, { repeat: metres, aniso }), normalScale: new THREE.Vector2(o.n, o.n), vertexColors: true, metalness: o.metalness || 0, side: o.side ?? THREE.FrontSide,
+diff --git a/src/world/terrain.js b/src/world/terrain.js
+index a85dc93..9bf2b34 100644
+--- a/src/world/terrain.js
++++ b/src/world/terrain.js
+@@ -20,6 +20,9 @@ const LAYER_OF = {
+   cobble: ['cobble', '#ffffff'], asphalt: ['asphalt', '#ffffff'], concrete: ['asphalt', '#ffffff', 2.1], stone: ['cobble', '#fff4dc', 1.12], tile: ['cobble', '#ffe0c8', 1.1], wood: ['dirt', '#ffffff'], metal: ['asphalt', '#ffffff'],
+ };
+ 
++/** Türün dokuyu çarpan doğrusal tonu: hazır üçlü ya da [renk, çarpan]. */
++const tintOf = ([, c, gain = 1]) => { if (typeof c !== 'string') return c; const q = new THREE.Color(c); return [q.r * gain, q.g * gain, q.b * gain]; };
++
+ export function buildTerrain({ scene, ground, mats, plans, quality = {}, hot = null }) {
+   const nx = (BOUNDS.x1 - BOUNDS.x0) / CELL + 1, nz = (BOUNDS.z1 - BOUNDS.z0) / CELL + 1, data = hot?.arazi.data || new Float32Array(nx * nz);
+   const mods = plans.flatMap(p => p.mods || []), surf = plans.flatMap(p => p.surfaces || []);
+@@ -27,16 +30,18 @@ export function buildTerrain({ scene, ground, mats, plans, quality = {}, hot = n
+   const matAt = (x, z) => { for (let k = surf.length - 1; k >= 0; k--) if (inB(surf[k].bounds, x, z)) { const m = surf[k].fn(x, z); if (m) return m; } return z > 180.5 || (z > 171.5 && z > 176 + (fbm2(x * 0.09 + 7, z * 0.09, 3) - 0.5) * 9) ? 'sand' : 'grass'; };
+   const hm = { x0: BOUNDS.x0, z0: BOUNDS.z0, cell: CELL, nx, nz, data }; ground.setHeightmap(hm, matAt);
+ 
+-  const nodes = () => { const L = new Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) L[j * nx + i] = matAt(BOUNDS.x0 + i * CELL, BOUNDS.z0 + j * CELL); return L; };
++  /** Çizimin gördüğü ad: planın look'u verilmişse zeminin rengi ve taşı oradan gelir (şehrin döşemesi: town-paving.js), çarpışma ve ses yine matAt'ı bilir. */
++  const looks = hot ? [] : plans.flatMap(p => (p.look ? [p.look()] : [])), kind = { ...LAYER_OF }, lookAt = (x, z) => { for (const l of looks) if (inB(l.bounds, x, z)) { const m = l.fn(x, z); if (m) return m; } return matAt(x, z); }; for (const l of looks) Object.assign(kind, l.kinds);
++  const nodes = () => { const L = new Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) L[j * nx + i] = lookAt(BOUNDS.x0 + i * CELL, BOUNDS.z0 + j * CELL); return L; };
+   const root = new THREE.Group(), lod = new LodSet(), G = mats.ground; root.name = 'arazi'; shareHeights(hm, G.phone ? G.macro : null); hm.lod = lod;
+   if (G.phone) { // telefon yolu: zemin haritası ve karolu ağlar (lite-terrain.js)
+-    const all = Object.keys(LAYER_OF), kinds = all.map(k => { const [layer, hex, gain = 1] = LAYER_OF[k], c = new THREE.Color(hex); return { layer: GROUND_LAYERS.indexOf(layer), tint: [c.r * gain, c.g * gain, c.b * gain] }; });
+-    const g = phoneTerrain({ hm, ground: G, kinds, map: () => kindMap(nodes(), matAt, nx, nz, n => Math.max(0, all.indexOf(n))), root, scene, level: quality.level, hot });
++    const all = Object.keys(kind), ids = new Map(all.map((k, i) => [k, i])), kinds = all.map(k => ({ layer: GROUND_LAYERS.indexOf(kind[k][0]), tint: tintOf(kind[k]) }));
++    const g = phoneTerrain({ hm, ground: G, kinds, map: () => kindMap(nodes(), lookAt, nx, nz, n => ids.get(n) ?? 0), root, scene, level: quality.level, hot });
+     const far = terrainMesh(hot?.etek || keep('etek', outskirts(hm, null, null, g.ink)), g.material, scene); far.name = 'cevre-tepeler'; far.castShadow = far.receiveShadow = false; root.add(far); // dış tepeler: dilimler tek ağın karolarıdır (lod-tiles.js)
+     scene.add(root); hm.ready = g.ready; hm.contact = g.contact; return hm; // ready: ağlar ayrı işçide örülür, dünya çizilmeden önce beklenir
+   }
+-  const names = nodes(), material = terrainMaterial(mats, splatMaps(names, matAt, nx, nz), quality);
+-  const at = (a, b) => data[(b < 0 ? 0 : b >= nz ? nz - 1 : b) * nx + (a < 0 ? 0 : a >= nx ? nx - 1 : a)], tints = new Map(Object.entries(LAYER_OF).map(([k, v]) => { const c = new THREE.Color(v[1]).multiplyScalar(v[2] || 1); return [k, c]; }));
++  const names = nodes(), material = terrainMaterial(mats, splatMaps(names, lookAt, nx, nz, kind), quality);
++  const at = (a, b) => data[(b < 0 ? 0 : b >= nz ? nz - 1 : b) * nx + (a < 0 ? 0 : a >= nx ? nx - 1 : a)], tints = new Map(Object.entries(kind).map(([k, v]) => [k, new THREE.Color(...tintOf(v))]));
+ 
+   /** Dört kademe tek köşe tamponunda: 0 çarpışmayla birebir ağ, ötekiler engebeye uyan seyrek ağlar. Ötekiler çevre 3x3'ün en alçağına oturur ve kenarlarında etek taşır. */
+   const chunkGeometry = (ci, cj, w, h) => {
+@@ -105,8 +110,8 @@ function kindMap(names, matAt, nx, nz, id) {
+ }
+ 
+ /** Masaüstü: iki RGBA ağırlık haritası (8 katman). */
+-function splatMaps(names, matAt, nx, nz) {
+-  const { W, H, idx } = kindMap(names, matAt, nx, nz, n => Math.max(0, GROUND_LAYERS.indexOf((LAYER_OF[n] || LAYER_OF.grass)[0]))), a = new Uint8Array(W * H * 4), b = new Uint8Array(W * H * 4);
++function splatMaps(names, matAt, nx, nz, kind) {
++  const { W, H, idx } = kindMap(names, matAt, nx, nz, n => { const l = GROUND_LAYERS.indexOf((kind[n] || kind.grass)[0]); return l < 0 ? 0 : l > 7 ? 6 : l; }), a = new Uint8Array(W * H * 4), b = new Uint8Array(W * H * 4);
+   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { // hafif bulanıklık: basamak basamak kenar olmasın
+     const o = (y * W + x) * 4; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const xx = Math.min(W - 1, Math.max(0, x + p)), yy = Math.min(H - 1, Math.max(0, y + q)), k = idx[yy * W + xx], w = p && q ? 14 : p || q ? 28 : 87; k < 4 ? a[o + k] += w : b[o + k - 4] += w; }
+   }
+diff --git a/src/world/textures.js b/src/world/textures.js
+index ce6373a..a482a94 100644
+--- a/src/world/textures.js
++++ b/src/world/textures.js
+@@ -92,16 +92,13 @@ const RECIPES = {
+       put(i, C, (0.95 + B.tone * 0.085 + big * 0.13 + mid * 0.07 + run * 0.09 + f * 0.09 + w * 0.07 - soot * 0.09 - pore * 0.13 + (cut - 0.5) * 0.05 * B.cut) * (1 - rim * (dn < up ? 0.17 : 0.05)), 0.011 * smooth(0, 0.012, e) + 0.004 * smooth(0.006, 0.05, e) + mid * 0.004 + (cut - 0.5) * 0.0016 * (0.3 + B.cut) - pore * 0.0022 + f * 0.0016 + B.tone * 0.0012, 0.92);
+     };
+   } },
+-  cobble: { m: [2, 2], k: 0.62, make({ S, F, at, put }) {
+-    // Arnavut kaldırımı: 15-25 cm'lik yıpranmış taşlar, şaşırtmalı sıralar. Taştan taşa renk değişir ama parlaklık hemen hemen aynı kalır: zemin göze batmaz, sürücü öne çıkar
+-    const cool = hex('#aaa399'), warm = hex('#b3a48e'), gap = hex('#9d907c'), C = [0, 0, 0], R = rng(17), M = 2, N = 11, rows = [], rowOf = new Uint8Array(S * 2), hs = Array.from({ length: N }, () => R.range(0.9, 1.1)), hk = M / hs.reduce((a, b) => a + b, 0); let y0 = 0;
+-    for (const h of hs) { const w = []; let t = 0; while (t < M - 0.1) { const q = R.range(0.15, 0.25); w.push(q); t += q; } const k = M / t, off = R() * 0.1, xs = [off]; for (const q of w) xs.push(xs[xs.length - 1] + q * k); const col = new Uint8Array(S * 2); for (let x = 0, c = 0; x < S * 2; x++) { const u = off + (x + 0.5) * M / (S * 2); while (c < w.length - 1 && u > xs[c + 1]) c++; col[x] = c; } rows.push({ y0, y1: y0 += h * hk, xs, off, col, id: w.map(() => R()), dip: w.map(() => R()) }); }
+-    for (let y = 0; y < S * 2; y++) { const v = (y + 0.5) * M / (S * 2), r = rows.findIndex(o => v < o.y1); rowOf[y] = r < 0 ? N - 1 : r; }
++  cobble: { m: [2.8, 2.8], k: 0.62, make({ S, F, at, put }) {
++    // Yassı taş: köşeli, hiçbiri ötekine benzemeyen 25-55 cm'lik taşlar, araları açık harçla dolu (ada kasabalarının sokağı). Taştan taşa renk değişir ama parlaklık hemen hemen aynı kalır: zemin göze batmaz, sürücü öne çıkar
++    const cool = hex('#a19b93'), warm = hex('#aa9c87'), lime = hex('#cbc3b4'), C = [0, 0, 0], G = cellField(S, 7, 7, 23, 0.86), q = S / 512;
+     return (x, y, i) => {
+-      const n1 = at(F.m, x, y) - 0.5, n2 = at(F.m, x + 50, y + 90) - 0.5, v = (y * M / S + n1 * 0.016 + M) % M, r = rows[rowOf[Math.min(S * 2 - 1, v / M * S * 2 | 0)]]; let u = (x * M / S + n2 * 0.016 - r.off + 2 * M) % M; const k = r.col[Math.min(S * 2 - 1, u / M * S * 2 | 0)]; u += r.off;
+-      const id = r.id[k], dx = Math.min(u - r.xs[k], r.xs[k + 1] - u), dy = Math.min(v - r.y0, r.y1 - v), q = 0.026 + r.dip[k] * 0.026, e = (dx < q && dy < q ? q - Math.hypot(q - dx, q - dy) : Math.min(dx, dy)) - r.dip[k] * 0.003, st = smooth(0.001, 0.0105, e), dome = smooth(0, 0.055, e);
+-      const o = id * 400 | 0, big = at(F.a, x + o, y) - 0.5, cr = at(F.m, x * 3 + o, y * 3) - 0.5, w = F.w[i] - 0.5, pore = F.w[i] > 0.96 ? 1 : 0; mix3(cool, warm, sat((id * 5.7) % 1 + big * 0.4), C); mix3(gap, C, st, C);
+-      put(i, C, st < 0.5 ? 0.84 + cr * 0.2 + w * 0.16 : (0.98 + (id - 0.5) * 0.11 + big * 0.06 + cr * 0.13 + w * 0.09 - pore * 0.1) * (0.88 + 0.12 * dome), 0.011 * Math.sqrt(sat(dome)) * (0.75 + r.dip[k] * 0.4) + cr * 0.0016 + n1 * 0.002 - pore * 0.0012, 0.9);
++      const n = at.n(x + ((at(F.m, x, y) - 0.5) * 13 * q | 0), y + ((at(F.m, x + 50, y + 90) - 0.5) * 13 * q | 0)), id = G.id[n], e = G.d2[n] - G.d1[n] - 0.055 - smooth(0.62, 0.86, at(F.m, x * 3 + (id * 400 | 0), y * 3)) * 0.032, st = smooth(0, 0.06, e), rim = 1 - smooth(0.02, 0.2, e);
++      const o = id * 400 | 0, big = at(F.a, x + o, y + o) - 0.5, cr = at(F.m, x * 3 + o, y * 3) - 0.5, w = F.w[i] - 0.5, f = F.f[i] - 0.5, pore = F.w[i] > 0.965 ? 1 : 0; mix3(cool, warm, sat((id * 5.7) % 1 + big * 0.5), C); mix3(lime, C, st, C);
++      put(i, C, st < 0.5 ? 0.97 + cr * 0.12 + f * 0.05 + w * 0.05 : (0.99 + (id - 0.5) * 0.12 + big * 0.09 + cr * 0.1 + w * 0.07 + f * 0.05 - pore * 0.08) * (1 - rim * 0.05), 0.007 * st + cr * 0.0014 + big * 0.0015 + (id - 0.5) * 0.002 - pore * 0.001, 0.86);
+     };
+   } },
+   step: { m: [2.4, 1], k: 0.8, make({ S, F, at, put }) {
+diff --git a/src/world/town-masonry.js b/src/world/town-masonry.js
+index d8444e6..8cf1ff8 100644
+--- a/src/world/town-masonry.js
++++ b/src/world/town-masonry.js
+@@ -1,6 +1,7 @@
+ import { rng } from '../core/math.js';
+ import { ROADS, CIRCLES, QUAY, SLOPE_Z, roadY, covers, cliffs } from './town-plan.js';
+ import { PIERS } from './town-houses.js';
++import { deckOf } from './town-paving.js';
+ import { createStairs } from './town-stairs.js';
+ /**
+  * Şehrin taş işçiliği: istinat duvarları, yollar, merdivenler.
+@@ -53,12 +54,13 @@ export function createMasonry({ batch, ground, kit }) {
+     for (const c of covers()) {
+       const w = c.x1 - c.x0, d = c.z1 - c.z0, x = (c.x0 + c.x1) / 2, z = (c.z0 + c.z1) / 2, renk = c.z1 > QUAY ? '#fff3dc' : '#ffffff'; // yanındaki zeminin rengi: mendirekte taş, ötesinde parke
+       ground.addBox({ x, z, w, d, y0: c.y0, y1: c.y1, mat: 'cobble', tag: YOL });
+-      batch.box({ x, z, w, d, y0: c.y0, y1: c.y1 + 0.002, mat: false, top: 'cobble', topColor: renk });
++      const top = c.y1 + 0.002, dose = c.z1 > QUAY ? [{ ...c, kat: 'cobble', tones: null, uv: null }] : deckOf(c); // üstü sokağın taşı
++      for (const q of dose) batch.quad([q.x0, top, q.z1], [q.x1, top, q.z1], [q.x1, top, q.z0], [q.x0, top, q.z0], q.kat, renk, q.uv, false, q.tones);
+       const wall = (ax, az, bx, bz) => batch.quad([ax, c.y0, az], [bx, c.y0, bz], [bx, c.y1, bz], [ax, c.y1, az], 'stoneWall', STONE[0]), zn = Math.min(c.z1, SLOPE_Z);
+       if (c.z0 < SLOPE_Z) { wall(c.x1, c.z0, c.x0, c.z0); wall(c.x0, c.z0, c.x0, zn); wall(c.x1, zn, c.x1, c.z0); } // yamaçta kenar tanımlı değildir (cliffs), duvarı örtü çizer
+       // etek: döşeme zeminden 2 mm yüksektedir, kenarından altı görünmesin; üst yüzün taşlarını sürdürür
+-      const e = 0.015, X0 = c.x0 + e, X1 = c.x1 - e, Z0 = c.z0 + e, Z1 = c.z1 - e, y0 = c.y1 - 0.6, y1 = c.y1 + 0.001, v = q => 2 * c.z1 - q; batch.lit = [0, 1, 0];
+-      for (const [ax, az, bx, bz] of [[X0, Z1, X1, Z1], [X1, Z1, X1, Z0], [X1, Z0, X0, Z0], [X0, Z0, X0, Z1]]) batch.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], 'cobble', renk, [ax, v(az), bx, v(bz), bx, v(bz), ax, v(az)]);
++      const e = 0.015, X0 = c.x0 + e, X1 = c.x1 - e, Z0 = c.z0 + e, Z1 = c.z1 - e, y0 = c.y1 - 0.6, y1 = c.y1 + 0.001, v = q => 2 * c.z1 - q, ilk = dose[0].tones?.slice(0, 3), ton = ilk && [...ilk, ...ilk, ...ilk, ...ilk]; batch.lit = [0, 1, 0];
++      for (const [ax, az, bx, bz] of [[X0, Z1, X1, Z1], [X1, Z1, X1, Z0], [X1, Z0, X0, Z0], [X0, Z0, X0, Z1]]) batch.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], dose[0].kat, renk, [ax, v(az), bx, v(bz), bx, v(bz), ax, v(az)], false, ton);
+       batch.lit = null;
+     }
+     let n = 0; const edges = cliffs(), spans = edges.flatMap(e => parapetSpans(e, openings)), renk = edges.map(() => STONE[n++ % 4]);
+diff --git a/src/world/town-paving.js b/src/world/town-paving.js
+new file mode 100644
+index 0000000..6075734
+--- /dev/null
++++ b/src/world/town-paving.js
+@@ -0,0 +1,77 @@
++import { clamp, fbm2, smooth } from '../core/math.js';
++import { LEVEL, LINES, QUAY, SLOPE_Z, STAIRS, TOP, edgeZ, levelAt } from './town-plan.js';
++import { BOUNDS } from './layout.js';
++import { planGardens, planHouses } from './town-houses.js';
++import { RENK, SEMT, blend, on } from './town-dress.js';
++/**
++ * Şehrin zemini. Fizik bütün sokağa 'cobble' der; burada her semt kendi taşını ve rengini alır.
++ *   zemin()  arazinin boyası: metre başına bir tür (katman + renk). Bedeli yoktur: köşe, üçgen, çizim eklemez (terrain.js look, ground-bake.js)
++ *   pave()   keskin kenarlı işler: yolluğun şeridi, merdiven eşiği, su oluğu, meydan ve rıhtım resimleri (sokak taşının 6 mm üstünde, yalnız yakında çizilir)
++ * Sokak sessizdir, merdiven konuşur: döşemenin karşıtlığı düşük, rengi merdivenin renginden bir ton soluktur. Bir merdivenin dibinden sonrakinin başına uzanan yolluk ayrı taştandır, gözü götürür.
++ */
++export const X0 = -150, Z0 = -135, NX = 285, NZ = 335;
++
++/** Semtin taşı. ton: [duvar dibi, ortası, yürünen yer], hali: yolluğun taşı ve tonları (kenarı, ortası). */
++const TAS = {
++  tepe: { kat: 'slab', ton: ['#8f9fb3', '#b9b6ab', '#cfcabd'], hali: ['cobble', '#8ea3bf', '#b4bfca'] },
++  mavi: { kat: 'cobble', ton: ['#5f92c8', '#8fa9c2', '#b9c0c0'], hali: ['slab', '#87a9cc', '#bccad6'] },
++  fener: { kat: 'brick', ton: ['#8a4a33', '#b27350', '#c69170'], hali: ['slab', '#cf9d6c', '#dcb88c'] },
++  bulvar: { kat: 'slab', ton: ['#a1957e', '#bcae96', '#cfc3ad'], hali: ['brick', '#b5a58c', '#cdbd9f'] },
++  eski: { kat: 'fan', ton: ['#7d7350', '#a89069', '#bfa680'], hali: ['slab', '#b79a70', '#cfb58d'] },
++  saat: { kat: 'slab', ton: ['#a87b70', '#c69c8e', '#d6b8ab'], hali: ['brick', '#b98f86', '#d2b1a5'] },
++  pazar: { kat: 'cobble', ton: ['#9b7750', '#bb9a73', '#cdb391'], hali: ['fan', '#c39d6e', '#d6b88c'] },
++  liman: { kat: 'slab', ton: ['#718192', '#97a4ab', '#b3bbbc'], hali: ['brick', '#8798a5', '#aeb8ba'] },
++};
++const LEVELS = 9; // duvar dibinden yürünen yere ton sayısı
++/** Yerin tonu: 0 duvar dibi, 1 ortası, 2 yürünen yer. */
++const tone = ([a, b, c], t) => (t < 1 ? blend(a, b, t) : blend(b, c, t - 1));
++
++const near = (a, b) => Math.abs(a - b) < 0.02;
++/** Yolluklar: her merdivenin dibinden, karşısına düşen sonraki merdivenin başına uzanan şerit: { k, x0, x1, z0, z1, ust, alt } (ust: inilen, alt: varılan merdiven; rıhtımda yoktur). */
++export const RUNS = (() => {
++  const out = []; for (let k = TOP; k >= 0; k--) {
++    const feet = STAIRS.filter(s => near(s.yb, LEVEL[k]) && !s.bottom.yaw), heads = STAIRS.filter(s => near(s.y, LEVEL[k]) && !s.yaw);
++    for (const f of feet) {
++      const a = f.bottom.x - f.w / 2, b = f.bottom.x + f.w / 2; if (!k) { out.push({ k, x0: a, x1: b, z0: f.bottom.z, z1: 165, ust: f, alt: null }); continue; }
++      for (const h of heads) { const x0 = Math.max(a, h.x - h.w / 2), x1 = Math.min(b, h.x + h.w / 2); if (x1 - x0 > 2.4 && h.z > f.bottom.z + 1) out.push({ k, x0, x1, z0: f.bottom.z, z1: h.z, ust: f, alt: h }); }
++    }
++  } return out;
++})();
++
++let made = null;
++/**
++ * Zeminin türleri: { kinds: [{ kat, renk }], grid }. grid[j * NX + i]: 0 kendi malzemesiyle çizilir, yoksa kinds'in sırası + 1; hücre (X0 + i .. + 1, Z0 + j .. + 1).
++ * paved(x, z): orası sokak taşı mı (town-terrain.js).
++ */
++export function zemin(paved) {
++  if (made) return made; const n = NX * NZ, wall = new Float32Array(n).fill(9), walk = new Float32Array(n).fill(9), grid = new Uint8Array(n), kinds = [], ids = new Map();
++  /** Dikdörtgene uzaklığı yayar. */
++  const stamp = (F, x0, z0, x1, z1, reach) => { const i0 = Math.max(0, Math.floor(x0 - reach - X0)), i1 = Math.min(NX - 1, Math.ceil(x1 + reach - X0)), j0 = Math.max(0, Math.floor(z0 - reach - Z0)), j1 = Math.min(NZ - 1, Math.ceil(z1 + reach - Z0)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = X0 + i + 0.5, z = Z0 + j + 0.5, d = Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(z0 - z, z - z1, 0)), o = j * NX + i; if (d < F[o]) F[o] = d; } };
++  for (const h of planHouses()) stamp(wall, h.x - h.w / 2, h.z - h.d / 2, h.x + h.w / 2, h.z + h.d / 2, 5); for (const g of planGardens()) stamp(wall, g.x - g.w / 2, g.z - g.d / 2, g.x + g.w / 2, g.z + g.d / 2, 5);
++  for (const { pts, w } of LINES) for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [c, d] = pts[i], m = Math.ceil(Math.hypot(c - a, d - b)); for (let q = 0; q <= m; q++) { const x = a + (c - a) * q / m, z = b + (d - b) * q / m; stamp(walk, x - w / 2, z, x + w / 2, z, 6); } }
++  for (const s of STAIRS) { const b = s.bottom; stamp(walk, b.x - s.w / 2, b.z, b.x + s.w / 2, b.z + 2, 6); if (!s.yaw) stamp(walk, s.x - s.w / 2, s.z - 2, s.x + s.w / 2, s.z, 6); }
++  const kind = (kat, renk) => { const key = kat + renk; let id = ids.get(key); if (!id) { kinds.push({ kat, renk }); ids.set(key, id = kinds.length); } return id; };
++  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
++    const x = X0 + i + 0.5, z = Z0 + j + 0.5, o = j * NX + i; if (!paved(x, z)) continue; const k = levelAt(x, z), T = TAS[SEMT[k]], v = fbm2(x * 0.16 + 9, z * 0.16 + 31, 3) - 0.5;
++    const run = RUNS.find(r => r.k === k && x > r.x0 && x < r.x1 && z > r.z0 - 0.5 && z < r.z1);
++    if (run) { const q = 1 - Math.abs(x - (run.x0 + run.x1) / 2) / ((run.x1 - run.x0) / 2), t = clamp(0.25 + q * 0.75 + v * 0.7, 0, 1); grid[o] = kind(T.hali[0], blend(T.hali[1], T.hali[2], Math.round(t * 4) / 4)); continue; }
++    const t = clamp(1 - smooth(2.4, 0.2, wall[o]) + smooth(4.5, 0, walk[o]) * 0.8 + v * 1.3, 0, 2); grid[o] = kind(T.kat, tone(T.ton, Math.round(t / 2 * (LEVELS - 1)) / (LEVELS - 1) * 2));
++  }
++  return made = { kinds, grid };
++}
++/** Hücrenin türü { kat, renk }; sokak taşı değilse null. */
++const cell = (x, z) => { const i = Math.floor(x - X0), j = Math.floor(z - Z0), g = made && i >= 0 && j >= 0 && i < NX && j < NZ ? made.grid[j * NX + i] : 0; return g ? made.kinds[g - 1] : null; };
++/** Köşenin kat'taki rengi: çevresindeki dört hücrenin ortalaması (arazide de renk hücreler arasında yumuşak geçer). */
++function corner(x, z, kat, spare) { const c = [0, 0, 0]; let n = 0; for (const a of [-0.5, 0.5]) for (const b of [-0.5, 0.5]) { const q = cell(x + a, z + b); if (q?.kat !== kat) continue; const v = on(kat, q.renk); for (let k = 0; k < 3; k++) c[k] += v[k]; n++; } return n ? c.map(v => v / n) : spare; }
++/**
++ * İstinat duvarının üstündeki örtü (town-plan.js covers): arazinin taşını ve rengini sürdürür, yolluğun kenarında bölünür. Dönen: [{ x0, x1, z0, z1, kat, tones (köşe başına renk), uv }].
++ * Dokunun başı arazininkiyle birdir: taşlar iki yüzeyde kesintisiz sürer.
++ */
++export function deckOf({ x0, x1, z0, z1 }) {
++  const k = levelAt((x0 + x1) / 2, (z0 + z1) / 2), out = [], cut = (a, b, extra) => { const p = [a, ...extra.filter(v => v > a + 0.05 && v < b - 0.05), b].sort((p, q) => p - q), l = [a]; for (let i = 1; i < p.length; i++) { const n = Math.max(1, Math.round((p[i] - p[i - 1]) / 4)); for (let q = 1; q <= n; q++) l.push(p[i - 1] + (p[i] - p[i - 1]) * q / n); } return l; };
++  const runs = RUNS.filter(r => r.k === k && r.x1 > x0 && r.x0 < x1 && r.z1 > z0 && r.z0 < z1), X = cut(x0, x1, runs.flatMap(r => [r.x0, r.x1])), Z = cut(z0, z1, runs.flatMap(r => [r.z0, r.z1])), T = TAS[SEMT[k]];
++  for (let j = 1; j < Z.length; j++) for (let i = 1; i < X.length; i++) {
++    const [a, b, c, d] = [X[i - 1], X[i], Z[j - 1], Z[j]], run = runs.some(r => (a + b) / 2 > r.x0 && (a + b) / 2 < r.x1 && (c + d) / 2 > r.z0 && (c + d) / 2 < r.z1), kat = run ? T.hali[0] : T.kat, spare = on(kat, run ? T.hali[2] : T.ton[1]);
++    out.push({ x0: a, x1: b, z0: c, z1: d, kat, tones: [[a, d], [b, d], [b, c], [a, c]].flatMap(([x, z]) => corner(x, z, kat, spare)), uv: [[a, d], [b, d], [b, c], [a, c]].flatMap(([x, z]) => [x - BOUNDS.x0, z - BOUNDS.z0]) });
++  } return out;
++}
+diff --git a/src/world/town-terrain.js b/src/world/town-terrain.js
+index 7fe9f2d..415b2fd 100644
+--- a/src/world/town-terrain.js
++++ b/src/world/town-terrain.js
+@@ -1,6 +1,8 @@
+ import { clamp, fbm2, lerp, smooth } from '../core/math.js';
+-import { ROADS, CIRCLES, STAIRS, LINES, X0, X1, QUAY, inTown, layoutStair, nodeY, roadDist } from './town-plan.js';
++import { ROADS, CIRCLES, STAIRS, LINES, SLOPE_Z, X0, X1, QUAY, inTown, layoutStair, nodeY, roadDist } from './town-plan.js';
+ import { planHouses, planGardens, PLAZAS } from './town-houses.js';
++import { NX as DX, NZ as DZ, zemin } from './town-paving.js';
++import { on } from './town-dress.js';
+ /** Bölge planı: arazi düğümleri (nodeY) ve taş döşeme / toprak / ot haritası. */
+ const Z0 = -135, NX = 286, NZ = 336, NAMES = [null, 'cobble', 'asphalt', 'sand', 'stone', 'dirt'];
+ let grid = null;
+@@ -17,7 +19,7 @@ function surfaceGrid() {
+   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+     const x = i - 150, z = Z0 + j, town = inTown(x, z, -1); let m = 0;
+     if (z > QUAY || (x < -64 && z > lerp(160, 176, smooth(-104, -150, x)) + (fbm2(x * 0.09 + 7, z * 0.09, 3) - 0.5) * 9 * smooth(-66, -76, x))) m = x > -64 ? 4 : 3;
+-    else if (town) { const n = fbm2(x * 0.11 + 40, z * 0.11, 2), d = far[j * NX + i] + (n - 0.5) * 2.4 ; m = z > 150 || d < 2.6 ? 1 : d < 3.6 || n > 0.7 ? 5 : 0; }
++    else if (town) { const n = fbm2(x * 0.11 + 40, z * 0.11, 2), d = far[j * NX + i] + (n - 0.5) * 2.4 ; m = z > 150 || d < 2.6 || inTown(x, z < 0 ? Math.max(z, SLOPE_Z + 6) : Math.min(z, QUAY - 6), 5) ? 1 : d < 3.6 || n > 0.7 ? 5 : 0; } // şehrin içi hep döşelidir; toprak ve ot yalnız iki yandaki yamaca karışırken görünür
+     const rd = z < 175 && x > -152 ? roadDist(x, z) : 9; if (rd < 1.2 && town) m = 1; if (rd < 0) m = 1;
+     if (rd < 0 && (nearAsphalt(x, z))) m = 2; grid[j * NX + i] = m;
+   }
+@@ -30,5 +32,10 @@ const nearAsphalt = (x, z) => CIRCLES.some(c => Math.hypot(x - c.x, z - c.z) < c
+ export function plan() {
+   const bounds = { x0: -150, x1: 135, z0: -135, z1: 200 }, G = surfaceGrid();
+   const at = (x, z) => NAMES[G[clamp(Math.round(z - Z0), 0, NZ - 1) * NX + clamp(Math.round(x + 150), 0, NX - 1)]];
+-  return { mods: [{ bounds, fn: nodeY }], surfaces: [{ bounds, fn: at }], avoid: [(x, z) => inTown(x, z, -3) || (z > 150 && z < 200 && x > X0 - 3 && x < X1 + 3) || (z < -96 && z > -135 && Math.abs(x) < 40) || (z > -135 && z < 175 && x > -156 && x < 142 && roadDist(x, z) < 3)] };
++  /** Sokağın taşı ve rengi semtindir; fizik ve ses hepsine 'cobble' der. Arazi pişmiş dünyadan geliyorsa hiç sorulmaz. */
++  const look = () => {
++    const { kinds, grid } = zemin((x, z) => at(x, z) === 'cobble' && inTown(x, z, -1) && roadDist(x, z) > 0.2), names = kinds.map((_, i) => 'zemin' + i);
++    return { bounds: { x0: -150, x1: -150 + DX - 1e-6, z0: Z0, z1: Z0 + DZ - 1e-6 }, kinds: Object.fromEntries(kinds.map((q, i) => [names[i], [q.kat, on(q.kat, q.renk)]])), fn: (x, z) => names[grid[Math.floor(z - Z0) * DX + Math.floor(x + 150)] - 1] };
++  };
++  return { mods: [{ bounds, fn: nodeY }], surfaces: [{ bounds, fn: at }], look, avoid: [(x, z) => inTown(x, z, -3) || (z > 150 && z < 200 && x > X0 - 3 && x < X1 + 3) || (z < -96 && z > -135 && Math.abs(x) < 40) || (z > -135 && z < 175 && x > -156 && x < 142 && roadDist(x, z) < 3)] };
+ }

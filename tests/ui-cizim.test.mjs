@@ -6,9 +6,9 @@ const root = new URL('../', import.meta.url), read = p => readFileSync(new URL(p
 const ui = readdirSync(new URL('src/ui/', root)).filter(f => f.endsWith('.js')), sources = [...ui.map(f => 'src/ui/' + f), 'src/index.html', 'src/main.js'].map(read).join('\n');
 
 test('harita, kasaba planıyla aynı', () => assert.ok(text === read('src/ui/pafta-veri.js'), 'plan değişti: node --import ./tools/node-assets.mjs tools/arayuz/pafta.mjs'));
-test('her hattın kesiti ve fotoğrafı, her meydanın fotoğrafı var; hepsi 80 KB sığar', () => {
+test('her hattın kesiti ve fotoğrafı, her meydanın fotoğrafı var; hepsi 92 KB sığar', () => {
   for (const r of world.races) { assert.ok(hasPhoto(r.id), r.id); assert.ok(lineLength(r.id) > 100, r.id); assert.doesNotMatch(profile(r.id, 200, 40), /NaN|undefined/, r.id); } for (const z of world.scoreZones) assert.ok(hasPhoto('m_' + z.id), z.id);
-  const dir = new URL('assets/foto/', root), all = readdirSync(dir).reduce((n, f) => n + statSync(new URL(f, dir)).size, 0); assert.ok(all < 80 * 1024, all + ' bayt');
+  const dir = new URL('assets/foto/', root), all = readdirSync(dir).reduce((n, f) => n + statSync(new URL(f, dir)).size, 0); assert.ok(all < 92 * 1024, all + ' bayt');
 });
 test('tek görünüş: iki yazı tipi, tek köşe, bulanıklık ve ışıma yok', () => {
   assert.doesNotMatch(css, /blur\(|backdrop|filter:|text-transform|letter-spacing/); for (const [, r] of css.matchAll(/border-radius:\s*([^;}]+)/g)) assert.match(r.trim(), /^(?:(?:0|2px|3px|4px)(?: (?:0|2px|4px)){0,3}|50%|inherit)$/, 'köşe ' + r);

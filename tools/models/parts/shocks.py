@@ -6,6 +6,7 @@ import numpy as np
 import shapely
 from shapely import affinity
 from jf import sdf as S, mesh as M, frame as F
+from jf.marka import text
 from parts.forks import FAR, HIGH, LAST, MID, NEAR, PLAY, Low, Model, Shade, dial, disc_y, peg, prism, screw, shown, stable, swap, turn
 
 EYE, HALF, HW = 0.0114, 0.0078, 0.0145  # göz yarıçapı, göz yarı genişliği, donanımla birlikte yarı genişlik
@@ -108,41 +109,14 @@ def wrap(poly, R, y, ang, z=0.0, step=0.0016):
     return M._outward(np.vstack(V), np.vstack(N), np.vstack(T))
 
 
-# Çizgi yazımız: harf başına kırık çizgiler, büyük harf boyu 1
-GLYPH = {
-    'Z': [[(0, 1), (0.62, 1), (0, 0), (0.62, 0)]],
-    'İ': [[(0, 0), (0, 1)], [(-0.10, 1.22), (0.10, 1.22)]],
-    'R': [[(0, 0), (0, 1), (0.56, 1), (0.56, 0.5), (0, 0.5)], [(0.22, 0.5), (0.58, 0)]],
-    'V': [[(0, 1), (0.32, 0), (0.64, 1)]],
-    'E': [[(0.56, 1), (0, 1), (0, 0), (0.56, 0)], [(0, 0.5), (0.48, 0.5)]],
-    'Y': [[(0, 1), (0.32, 0.48), (0.64, 1)], [(0.32, 0.48), (0.32, 0)]],
-    'A': [[(0, 0), (0.33, 1), (0.66, 0)], [(0.12, 0.32), (0.54, 0.32)]],
-    'M': [[(0, 0), (0, 1), (0.38, 0.35), (0.76, 1), (0.76, 0)]],
-    'Ç': [[(0.58, 1), (0, 1), (0, 0), (0.58, 0)], [(0.29, 0), (0.29, -0.24)]],
-}
-
-
-def text(s, h, w=0.20, slant=0.18, gap=0.30):
-    """h: büyük harf boyu. -> ortalanmış çokgen (u boyunca okunur)"""
-    out, x = [], 0
-    for c in s:
-        g = shapely.unary_union([shapely.LineString(q).buffer(w / 2, cap_style='flat', join_style='mitre') for q in GLYPH[c]])
-        g = affinity.translate(g, x - g.bounds[0])
-        out.append(g)
-        x = g.bounds[2] + gap
-    g = affinity.skew(shapely.unary_union(out), xs=np.degrees(np.arctan(slant)))
-    a, _, b, _ = g.bounds
-    return affinity.scale(affinity.translate(g, -(a + b) / 2, -0.5), h, h, origin=(0, 0))
-
-
-def decal(p, s, h, R, y0, y1, z=0.0):
-    """Silindirin iki yanına, y0..y1 arasına sığan yazı; ikisi de yatık amortisörde düz okunur.
-    Düzeyler kurulduktan sonra eklenir: sadeleştirme ince harfleri kemirmesin."""
-    g = text(s, h)
+def decal(name, words, h, R, y0, y1, z=0.0):
+    """Marka baskısı, gövdeden ayrı parça (aynı amortisörü birkaç marka satar): silindirin iki yanında, y0..y1 arasına sığar, yatık amortisörde düz okunur."""
+    p = Model(name, LOD)
+    g = text(words, h)
     k = min(1, (y1 - y0) / (g.bounds[2] - g.bounds[0]))
     for ang, e in ((90, k), (-90, -k)):
-        p.add(wrap(affinity.scale(g, e, e, origin=(0, 0)), R + 0.0002, (y0 + y1) / 2, ang, z), 'label', NEAR)
-    return p
+        p.add(wrap(affinity.scale(g.simplify(0.00004), e, e, origin=(0, 0)), R + 0.0002, (y0 + y1) / 2, ang, z), 'label', NEAR)
+    return p.done()
 
 
 def shoulder(r0, y0, r1, y1, y2):
@@ -228,7 +202,7 @@ def coil_body():
     ]
     spin(p, seat, [(0.0140, 0.0500), (0.0268, 0.0506), (0.0270, C_SEAT0), (0.0140, C_SEAT0)], 'ano', seg=32, crease=30)
     screw(p, (0, 0.0478, -0.0214), (0, 0, -1), 0.0021, 0.0014, far=None)
-    return decal(p.done(), 'ZİRVE', 0.0088, Rc, 0.0290, 0.0650, Zc)
+    return p.done()
 
 
 def coil_shaft():
@@ -393,7 +367,7 @@ def air_body():
     valve(p, 0.0290, 0, 0.0252)
     dial(p, (0, 0, Za), -0.0036, -0.0082, 0.0092, 'shockC', 18, 0.0006, seg=10)
     screw(p, (0, -0.0082, Za), (0, -1, 0), 0.0028, 0.0002, 'flat', far=None)
-    return decal(p.done(), 'YAMAÇ', 0.0090, 0.0258, 0.0395, 0.0780)
+    return p.done()
 
 
 def air_shaft():
@@ -418,7 +392,7 @@ def airs_body():
     can(p, 0.0229, 0.0236, (0.0306, 0.0713, 0.1092, 0.1164), 40)
     lever(p, (0, 0.0190, 0.0203), (0, 0, 1), (0.0130, 0.0110), 0.0076, 0.0044, np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0]], float))
     valve(p, 0.0262, 0, 0.0242)
-    return decal(p.done(), 'YAMAÇ', 0.0080, 0.0229, 0.0350, 0.0675)
+    return p.done()
 
 
 def airs_shaft():
@@ -432,6 +406,16 @@ def airs_shaft():
 
 
 # ---------------------------------------------------------------- tablolar
+# gövde türü -> baskının yarıçapı, y aralığı, ekseni ve harf boyu; marka (adın ilk sözcüğü, küçük harf) -> yazı
+PRINT = {'coil': (Rc, 0.0268, 0.0672, Zc, 0.0100), 'air': (0.0258, 0.0385, 0.0790, 0.0, 0.0125), 'airs': (0.0229, 0.0340, 0.0685, 0.0, 0.0110)}
+BRAND = {'rox': ('shard', 'rox'), 'rokko': ('rokko',), 'cinder': ('typhoon',), 'nordin': ('nordin',)}
+
+
+def printed(id, brand):
+    R, y0, y1, z, h = PRINT[id]
+    return lambda: decal(f'{id}.{brand}', BRAND[brand], h, R, y0, y1, z)
+
+
 PARTS = {
     'coil.body': coil_body,
     'coil.shaft': coil_shaft,
@@ -441,6 +425,7 @@ PARTS = {
     'airs.body': airs_body,
     'airs.shaft': airs_shaft,
 }
+PARTS |= {f'{i}.{b}': printed(i, b) for i in PRINT for b in BRAND if i == 'coil' or b in ('rox', 'rokko')}
 META = {'coil': {'seat0': C_SEAT0, 'seat1': C_SEAT1, 'len': C_LEN}}  # yay tablaları kendi gözlerinden, yayın modellenen boyu
 REST = {'coil': 0.2448, 'air': 0.2152, 'airs': 0.1823}  # önizleme ve gölge için gözden göze boy
 
@@ -458,6 +443,7 @@ def place(id, L):
 def STAGE(P, id, L=None, frame=None):
     """Amortisörü L boyunda toplar. frame: sonucun hangi parçanın çerçevesinde isteneceği (yoksa gövde)."""
     Q = place(id, L or REST[id])
+    Q |= {n: Q[id + '.body'] for n in P if n.startswith(id + '.') and n not in Q and n == frame}  # baskı gövdeyle aynı çerçevede
     R0, t0 = Q[frame or id + '.body']
     I = np.linalg.inv(R0)
     out = []

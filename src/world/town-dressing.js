@@ -109,7 +109,7 @@ export function dress({ batch, ground, kit }, { put, near, take }, houses) {
   /** Bahçe duvarının dışında, terasın düz kotunda mı? */
   const street = (x, z, r) => { const g = floorAt(x, z); return !GARDENS.some(q => Math.abs(x - q.x) < q.w / 2 + r && Math.abs(z - q.z) < q.d / 2 + r) && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => Math.abs(y(x + a, z + b, g + 2) - g) < 0.06); };
   /** Sokağa eşya: hatlardan GERI kadar uzakta, bahçe ve kapı önünde değil. spare: düşük ayarda yalnız yeri ayrılır, konmaz; öteki eşyalar her ayarda aynı yerde kalır (kasabalıların yolları: town-walks.js). */
-  let spare = false; const nothing = () => {}, place = (r, x, z, fn) => !near(x, z, r) && street(x, z, r) && put(r, x, z, spare && kit.lite ? nothing : fn, { lane: GERI });
+  let spare = false; const nothing = () => {}, place = (r, x, z, fn) => !near(x, z, r) && street(x, z, r) && put(r, x, z, spare && kit.lite ? nothing : fn, { lane: GERI, top: floorAt(x, z) + 1 }); // sokağın kotu: iki metredeki tentenin üstü değil
 
   FINALE.run.forEach(([c, d], i, R) => { if (!i) return; const [a, b] = R[i - 1], n = Math.ceil(Math.hypot(c - a, d - b)); for (let k = 0; k <= n; k++) take(a + (c - a) * k / n, b + (d - b) * k / n, 2.2); }); // denize uçulan son düzlük boş kalır
   crowns(); jars(); avenue(); across(); climbers(); verge(); quay();
@@ -187,9 +187,9 @@ export function dress({ batch, ground, kit }, { put, near, take }, houses) {
   /** Hattan görünen ev köşelerine tırmanan begonvil: kapıya ve vitrine uzak, komşusundan en az 18 m ötede. */
   function climbers() {
     const spots = []; for (const h of houses) {
-      if (h.flat || h.id) continue; const n = [Math.round(Math.sin(h.yaw || 0)), Math.round(Math.cos(h.yaw || 0))];
+      if (h.flat || h.id) continue; const n = [Math.round(Math.sin(h.yaw || 0)), Math.round(Math.cos(h.yaw || 0))], t = h.yaw ? -1 : 1, boya = h.mural && { front: [0, t], left: [t, 0], right: [-t, 0] }[h.mural.face]; // boya: resimli yüz, sarmaşık onu örtmez
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        if (h.shop && a === n[0] && b === n[1]) continue; const face = a ? h.w / 2 : h.d / 2, half = (a ? h.d : h.w) / 2 - 0.75;
+        if ((h.shop && a === n[0] && b === n[1]) || (boya && a === boya[0] && b === boya[1])) continue; const face = a ? h.w / 2 : h.d / 2, half = (a ? h.d : h.w) / 2 - 0.75;
         for (const e of [1, -1]) {
           const x = h.x + a * (face + 0.02) + b * e * half, z = h.z + b * (face + 0.02) - a * e * half; let best = 0; // hattaki sürücü bu duvarı ne kadar uzun ve karşıdan görüyor?
           for (const T of TRAILS) for (let i = 0; i < T.length; i += 2) { const t = T[i], vx = t.x - x, vz = t.z - z, q = vx * vx + vz * vz; if (q < 16 || q > 256) continue; const D = Math.sqrt(q), seen = (vx * a + vz * b) / D, ahead = -(vx * t.tx + vz * t.tz) / D; if (seen > 0.3 && ahead > 0.6) best += seen * ahead * (1 - D / 18); }

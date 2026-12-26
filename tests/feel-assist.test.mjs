@@ -126,7 +126,7 @@ test('düzey oyun içinde değişince kurallar hemen değişir', () => {
   const g = createGame(W, { level: 'pro' }), w = g.P.rules.wall; g.store.setting('assist', 'kolay'); assert.ok(g.P.rules.wall > w); assert.equal(g.assist.level, 'kolay'); g.store.setting('assist', 'pro'); assert.equal(g.P.rules.wall, w);
 });
 test('daha iyi bisiklet kolayda da daha hızlı gezer', () => {
-  const cruise = bike => { const g = createGame(W, { lo: { ...W.loadout, ...createGame(W, {}).store.data.loadout, bike } }); g.ph.place(90, 2.6, 166, -1.57); run(g, 8, {}); return g.P.speed; };
+  const cruise = bike => { const g = createGame(W, { lo: { ...W.loadout, ...createGame(W, {}).store.data.loadout, bike } }); let top = 0; g.ph.place(90, 2.6, 166, -1.57); run(g, 8, () => { top = Math.max(top, g.P.speed); return {}; }); return top; }; // rıhtımda önüne masa çıkarsa sonda yavaşlar
   assert.ok(cruise('firtina') > cruise('marti') + 1.2);
 });
 test('kolay: kumsalda bırakılan bisiklet denize girmez; rıhtımdan uçan, yüzü karaya dönük ve yavaş döner', () => {

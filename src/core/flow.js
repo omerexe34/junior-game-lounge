@@ -1,3 +1,4 @@
+import { num, t, tn } from '../i18n/index.js';
 /**
  * Sürüşün akıcılık kaydı: oyuncunun kendi telefonunda ölçülen kare hızı ve duraksamalar (Ayarlar > Görüntü). Yalnız ekranda görünür, hiçbir yere gönderilmez.
  * İki kova: dolan ve bir önceki. Rapor son bir iki dakikayı anlatır, eski bir takılma sonsuza dek "en uzun" diye durmaz.
@@ -12,27 +13,27 @@ export function createFlow(bucket = 60) {
   };
 }
 
-const dec = (v, k = 1) => (Number.isFinite(v) ? v : 0).toFixed(k).replace('.', ','), WHY = { cizim: 'çizim', telefon: 'telefon', fizik: 'fizik', gorev: 'görev', poz: 'sürücü', canli: 'canlılar', dunya: 'dünya', arayuz: 'arayüz', ses: 'ses' };
+const dec = (v, k = 1) => (Number.isFinite(v) ? v : 0).toFixed(k), WHY = { cizim: 'draw', telefon: 'phone', fizik: 'physics', gorev: 'missions', poz: 'rider', canli: 'life', dunya: 'world', arayuz: 'menus', ses: 'sound' };
 /**
- * Akıcılığın sözle anlatımı. cumle: oyuncuya kısa ve dürüst; yazi: birkaç satırlık özet, kopyalanır ya da ekranın fotoğrafı çekilir (kişisel bilgi yok).
+ * Akıcılığın sözle anlatımı. cumle: oyuncuya kısa ve dürüst, kendi dilinde; yazi: birkaç satırlık özet, kopyalanır ya da ekranın fotoğrafı çekilir (yapımcı içindir, her dilde İngilizcedir; kişisel bilgi yok).
  * f: actions.flow() (main.js): temponun durumu + { ride: report(), level, gpu, samples, version, phone: { model, os, screen }, blame: { bölüm: kez }, first: { resim, dokunus }, losses, heap, mode }.
  */
 export function tellFlow(f) {
   const r = f.ride, by = Object.entries(f.blame || {}).sort((a, b) => b[1] - a[1]), forced = f.mode === '30', fps = r && Math.round(Math.min(r.fps, f.target || r.fps));
-  let cumle = 'Henüz ölçülmedi: biraz sür, sonra yine bak.';
+  let cumle = t('Not measured yet: ride a little, then look again.');
   if (r) {
-    const smooth = r.late < 0.01 && !r.stalls, fine = r.late < 0.04 && r.stalls <= 2, few = r.stalls ? `${r.stalls} takılma (en uzunu ${dec(r.worst, 2)} sn)` : 'arada bir geç gelen kare';
-    cumle = smooth ? `Akıcı: saniyede ${fps} kare, takılma yok.` : `${fine ? 'Çoğunlukla akıcı' : 'Takılıyor'}: saniyede ${fps} kare, ${few}.`;
-    if (f.target < 50 && !forced) cumle += ` Bu telefon 60 kareye yetişmiyor, oyun ${Math.round(f.target)} kareyi düzenli tutuyor.`;
-    if (!fine && by.length) cumle += by[0][0] === 'telefon' ? ' Neden çoğunlukla oyunun dışında: telefon ısınmış ya da arkada başka iş çalışıyor olabilir.' : by[0][0] === 'cizim' ? ' En çok çizim uzuyor: kaliteyi bir basamak düşür.' : '';
+    const smooth = r.late < 0.01 && !r.stalls, fine = r.late < 0.04 && r.stalls <= 2, few = r.stalls ? tn('{n} stutter (longest {s} s)|{n} stutters (longest {s} s)', r.stalls, { s: num(r.worst, 2) }) : t('a late frame now and then');
+    cumle = smooth ? t('Smooth: {fps} frames a second, no stutter.', { fps }) : fine ? t('Mostly smooth: {fps} frames a second, {few}.', { fps, few }) : t('It stutters: {fps} frames a second, {few}.', { fps, few });
+    if (f.target < 50 && !forced) cumle += ' ' + t('This phone cannot keep up 60 frames, so the game holds a steady {n}.', { n: Math.round(f.target) });
+    if (!fine && by.length) cumle += by[0][0] === 'telefon' ? ' ' + t('The cause is mostly outside the game: the phone may be hot or busy with something else.') : by[0][0] === 'cizim' ? ' ' + t('Drawing takes the longest: choose one step less quality.') : '';
   }
   const p = f.parts || {}, line = (...a) => a.filter(Boolean).join(' '), yazi = [
     line('JF', f.version, '·', String(f.gpu || '').replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 60)), line(f.phone?.model, f.phone?.os, f.phone?.screen),
-    line(`${f.hz} Hz, hedef ${Math.round(f.target)}/sn${f.mode && f.mode !== 'auto' ? ` (seçili: ${f.mode})` : ''}, ${f.spare ? 'yedekli' : f.late ? 'devir' : 'doğrudan'}, ${f.level}, ${dec(f.mp, 2)} mp (%${Math.round(100 * f.sharp)}), ${f.samples || 0}x, ayrıntı ${f.detail}`),
-    r ? `sürüş ${Math.round(r.seconds)} sn: ${dec(r.fps)}/sn, geç %${dec(100 * r.late)}, takılma ${r.stalls}, en uzun ${dec(r.worst, 2)} sn` : 'sürüş ölçülmedi',
-    `kart ${dec(f.F)}+${dec(f.B)}*mp x${dec(f.k, 2)} = ${dec(f.gpu_ms ?? 0)} ms, işlemci ${dec(f.cpu)} (${dec(p.oyun)}+${dec(p.cizim)}+${dec(p.sayfa)})`,
-    by.length ? `neden: ${by.slice(0, 4).map(([k, n]) => `${WHY[k] || k} ${n}`).join(', ')}` : '',
-    line(f.first?.dokunus ? `açılış ${dec(f.first.dokunus / 1000)} sn` : '', f.heap ? `bellek ${f.heap} MB` : '', f.losses ? `bağlam ${f.losses} kez koptu` : '', f.why ? `son: ${f.why}` : ''),
+    line(`${f.hz} Hz, goal ${Math.round(f.target)}/s${f.mode && f.mode !== 'auto' ? ` (chosen: ${f.mode})` : ''}, ${f.spare ? 'spare' : f.late ? 'relay' : 'direct'}, ${f.level}, ${dec(f.mp, 2)} mp (${Math.round(100 * f.sharp)}%), ${f.samples || 0}x, detail ${f.detail}`),
+    r ? `ride ${Math.round(r.seconds)} s: ${dec(r.fps)}/s, late ${dec(100 * r.late)}%, stalls ${r.stalls}, longest ${dec(r.worst, 2)} s` : 'ride not measured',
+    `gpu ${dec(f.F)}+${dec(f.B)}*mp x${dec(f.k, 2)} = ${dec(f.gpu_ms ?? 0)} ms, cpu ${dec(f.cpu)} (${dec(p.oyun)}+${dec(p.cizim)}+${dec(p.sayfa)})`,
+    by.length ? `cause: ${by.slice(0, 4).map(([k, n]) => `${WHY[k] || k} ${n}`).join(', ')}` : '',
+    line(f.first?.dokunus ? `start ${dec(f.first.dokunus / 1000)} s` : '', f.heap ? `memory ${f.heap} MB` : '', f.losses ? `context lost ${f.losses}x` : '', f.why ? `last: ${f.why}` : ''),
   ].filter(Boolean).join('\n');
   return { cumle, yazi };
 }

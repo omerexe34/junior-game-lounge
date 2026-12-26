@@ -17,6 +17,7 @@ LEVELS = [(0.00026, 0.0021), (0.00045, 0.0026), (0.0012, 0.0034), (0.0032, 0.004
 # keep işareti -> (ilk, son) düzey: 0 hepsi, 1: 0-1, 2: yalnız 0, 3: 0-2, 4: 2-3 (delikli yakın ağın sade karşılığı), 5: yalnız 3, 6: yalnız 1, 7: yalnız 2, 8: 1-3. Aynı ağ iki işaretle eklenmez: üst üste binen köşeler sadeleşmeyi kilitler
 KEEP = {0: (0, 3), 1: (0, 1), 2: (0, 0), 3: (0, 2), 4: (2, 3), 5: (3, 3), 6: (1, 1), 7: (2, 2), 8: (1, 3)}
 def kept(k, L): return np.array([a <= L <= b for a, b in KEEP.values()])[k]
+FIXED = set()  # bu kodlardaki ağ zaten o düzey için kurulmuştur, sadeleştirilmez (kabartma.py)
 
 
 def weld_verts(v, n, m, k, t):
@@ -39,6 +40,11 @@ def simplify(v, n, t, err, nw, also=None):
     if also is not None: n = np.hstack([n, also]); w = np.r_[w, np.full(also.shape[1], 1 / max(ext, 1e-6), np.float32)].astype(np.float32)  # köşelerin ikinci yeri (m): sadeleşen ağ o biçimde de bozulmaz
     nf = np.ascontiguousarray(n, np.float32); P = lambda a, T: a.ctypes.data_as(T)
     c = _simp(P(out, _u), P(idx, _u), len(idx), P(vf, _f), len(vf), 12, P(nf, _f), nf.shape[1] * 4, P(w, _f), nf.shape[1], None, 0, err, mo.SIMPLIFY_ERROR_ABSOLUTE | mo.SIMPLIFY_PRUNE, None); return out[:c].reshape(-1, 3).astype(np.int64)
+
+
+def reduce(v, n, t, k, L, scale=1.0):
+    """L düzeyinin üçgenleri: o düzeyde kalan ağlar sadeleşir, düzeye göre kurulmuş olanlar (FIXED) olduğu gibi geçer."""
+    t = t[kept(k, L)[t[:, 0]]]; own = np.isin(k[t[:, 0]], list(FIXED)); return np.vstack([t[own], simplify(v, n, t[~own], LEVELS[L][0] * scale, LEVELS[L][1] * scale)])
 
 
 class Occluder:
@@ -71,7 +77,7 @@ def encode_part(part, occ=None, levels=(0, 1, 2, 3), rays=72, reach=0.16, ao_flo
     """-> (başlık, [ikili parçalar], özet). scale: küçük parçalarda hata eşiğini daraltır. far: {düzey: Occluder} (far_occluders). shade(v, n): gölgeye çarpan."""
     v, n, t, m, k = part.arrays(); v, n, m, k, t = weld_verts(v, n, m, k, t); t = orient(v, n, t); lo = v.min(0); s = float((v.max(0) - lo).max()) / 65535 or 1e-9; occ = occ or Occluder([part]); head, blobs, info = {'o': lo.round(7).tolist(), 's': s, 'l': []}, [], []; prev = None
     for L in levels:
-        keep = kept(k, L); tt = t[keep[t[:, 0]]]; e, nw = LEVELS[L]; r = simplify(v, n, tt, e * scale, nw * scale)
+        r = reduce(v, n, t, k, L, scale)
         if len(r) == 0: head['l'].append(None); info.append(0); continue
         used, inv = np.unique(r, return_inverse=True); r = inv.reshape(-1, 3); ao = ((far or {}).get(L) or occ).ao(v[used], n[used], rays, reach); ao = np.clip(ao_floor + (1 - ao_floor) * ao, 0, 1) * (1 if shade is None else shade(v[used], n[used]))
         raw = np.zeros((len(used), 12), np.uint8); q = np.round((v[used] - lo) / s).clip(0, 65535).astype('<u2'); raw[:, :6] = q.view(np.uint8).reshape(-1, 6); raw[:, 6] = m[used]; raw[:, 7] = np.round(ao * 255); raw[:, 8:12] = oct_encode(n[used]).astype('<i2').view(np.uint8).reshape(-1, 4)
@@ -91,4 +97,4 @@ def write(path, parts, occ=None, meta=None, far=None, **kw):
 
 def level(part, L, scale=1.0):
     """Önizleme için bir ayrıntı düzeyini Part olarak döner."""
-    v, n, t, m, k = part.arrays(); v, n, m, k, t = weld_verts(v, n, m, k, t); keep = kept(k, L); r = simplify(v, n, t[keep[t[:, 0]]], LEVELS[L][0] * scale, LEVELS[L][1] * scale); u, inv = np.unique(r, return_inverse=True); return v[u], n[u], inv.reshape(-1, 3), m[u]
+    v, n, t, m, k = part.arrays(); v, n, m, k, t = weld_verts(v, n, m, k, t); r = reduce(v, n, t, k, L, scale); u, inv = np.unique(r, return_inverse=True); return v[u], n[u], inv.reshape(-1, 3), m[u]

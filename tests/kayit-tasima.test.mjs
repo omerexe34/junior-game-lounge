@@ -6,19 +6,19 @@ import { createStore } from '../src/game/store.js';
 import { packSave, readSave } from '../src/game/savecode.js';
 
 const rich = () => {
-  const s = createStore(createBus(), { storage: null }); s.money(200000); s.xp(9000); for (const id of ['yoruk', 'poyraz', 'he_dh']) { assert.ok(s.buy(id).ok, id); s.equip(id); }
+  const s = createStore(createBus(), { storage: null }); s.money(200000); s.xp(9000); for (const id of ['yoruk', 'el_kor', 'poyraz', 'he_dh', 'ma_okapi', 'p_nar']) { assert.ok(s.buy(id).ok, id); s.equip(id); }
   Object.assign(s.data, { found: [1, 5, 7], best: { 'race:kasaba': 58.433333 }, done: { 'transfer:imam': 1 }, ghosts: { kasaba: { o: [1], d: 'x'.repeat(9000) } } }); s.setting('quality', 'low'); return s;
 };
-const same = ['money', 'xp', 'level', 'owned', 'loadout', 'done', 'best', 'found', 'stats'];
+const same = ['money', 'xp', 'level', 'owned', 'loadout', 'builds', 'done', 'best', 'found', 'stats'];
 
 test('kayıt kodu: ilerleme eksiksiz gider gelir, ayar ve hayalet girmez', () => {
   const a = rich(), code = packSave(a.data); assert.match(code, /^JF1\.[A-Za-z0-9+/=]+\.[0-9a-z]+$/); assert.ok(code.length < 6000, String(code.length));
-  const b = readSave(code); for (const k of same) assert.deepEqual(b[k], a.data[k], k);
+  const b = readSave(code); for (const k of same) assert.deepEqual(b[k], a.data[k], k); assert.deepEqual(b.builds, { yoruk: { grips: 'el_kor' }, poyraz: { fork: 'ma_okapi', paint: 'p_nar' } });
   assert.deepEqual(b.ghosts, {}); assert.equal(b.settings.quality, 'auto');
 });
 
 test('kayıt kodu: eski sürümde kopyalanmış kod da açılır ve yeni sürüme taşınır', () => {
-  const a = rich(); Object.assign(a.data, { v: 1, done: { tutorial: 5, dam: 1 }, best: { tepedenLimana: 40, gecitler: 61 } }); const b = readSave(packSave(a.data)); assert.equal(b.v, 2); assert.equal(b.money, a.data.money); assert.deepEqual(b.owned, a.data.owned); assert.deepEqual(b.done, { dam: 1, 'md:tepedenLimana': 3 }); assert.deepEqual(b.best, { gecitler: 61 });
+  const a = rich(); Object.assign(a.data, { v: 1, done: { tutorial: 5, dam: 1 }, best: { tepedenLimana: 40, gecitler: 61 } }); const b = readSave(packSave(a.data)); assert.equal(b.v, 3); assert.equal(b.money, a.data.money); assert.deepEqual(b.owned, a.data.owned); assert.deepEqual(b.done, { dam: 1, 'md:tepedenLimana': 3, 'md:gecitler': 2 }); assert.deepEqual(b.best, {});
 });
 test('kayıt kodu: mesajdan geçerken araya giren boşluk, satır sonu ve çevresindeki yazı bozmaz', () => {
   const a = rich(), code = packSave(a.data), cut = code.match(/.{1,60}/g).join('\n ');

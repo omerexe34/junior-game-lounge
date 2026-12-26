@@ -14,9 +14,9 @@ const OCT = 'vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); flo
 const BONE_OF = 'mat3x4 boneOf(int i) { int b = i * 3; return mat3x4(uBone[b], uBone[b + 1], uBone[b + 2]); }';
 /** Kabloları, çatalı ve zinciri köşede büken parça; telefonun malzemesi de (lite-model.js) bunu kullanır. */
 export const GLSL_FLEX = `${BONE_OF}
-uniform highp vec4 uChain[8], uChainI; uniform vec4 uAxisP, uAxisD; // zincir yolu; direksiyon ekseni (nokta, yön), w: kablo burulması
+uniform highp vec4 uChain[10], uChainI; uniform vec4 uAxisP, uAxisD; // zincir yolu; direksiyon ekseni (nokta, yön), w: kablo burulması
 vec2 onChain(float s) { // yol üstünde (y, z)
-  for (int k = 0; k < 4; k++) { vec4 c = uChain[k * 2], d = uChain[k * 2 + 1]; if (s <= d.z) { float a = d.x - c.w * s / c.z; return c.xy + c.w * c.z * vec2(cos(a), -sin(a)); } s -= d.z; if (s <= d.w) return c.xy + c.w * c.z * vec2(cos(d.y), -sin(d.y)) + s * vec2(sin(d.y), cos(d.y)); s -= d.w; }
+  for (int k = 0; k < 5; k++) { vec4 c = uChain[k * 2], d = uChain[k * 2 + 1]; if (s <= d.z) { float a = d.x - c.w * s / c.z; return c.xy + c.w * c.z * vec2(cos(a), -sin(a)); } s -= d.z; if (s <= d.w) return c.xy + c.w * c.z * vec2(cos(d.y), -sin(d.y)) + s * vec2(sin(d.y), cos(d.y)); s -= d.w; }
   return uChain[0].xy + vec2(uChain[0].w * uChain[0].z, 0.);
 }
 vec3 spin(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1. - c); }

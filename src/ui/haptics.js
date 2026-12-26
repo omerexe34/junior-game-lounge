@@ -27,10 +27,10 @@ export function createHaptics({ bus, buzz }) {
   bus.on('skid', () => feel([12, 24, 9, 31, 14, 22, 8], 3)); // tutup bırakan lastik: kısa, düzensiz
   bus.on('crash', () => feel([64, 70, 26, 95, 14], 9)); // yere çarpış, takla, son sürtünme
 
-  /** Ortak sayacın sıradaki vuruşları: ilk süre vuruşa kalan boşluktur (0 ms'lik darbe duyulmaz), sonra güçlüler uzun, zayıflar kısa ya da hiç. */
+  /** Ortak sayacın sıradaki vuruşları: ilk süre vuruşa kalan boşluktur (0 ms'lik darbe duyulmaz), sonra güçlüler uzun, zayıflar kısa ya da hiç. Sakin süspansiyon (calm) hepsini kısaltır. */
   function beats(v, now) {
-    const ms = 1000 / stepRate(S, v), T = ms * S.every, k = sat((v - 2) / 9), p = [0]; let gap = Math.max(1, ms * (S.next - S.step) - LEAD), i = S.next, end = gap;
-    while (end < NEAR) { const a = accent(i), on = a < FAINT ? 0 : Math.round(lerp(HIT[0], HIT[1], sat((a - FAINT) / 0.63) * (0.45 + 0.55 * k))); if (on) { p.push(Math.round(gap), on); gap = T - on; } else gap += T; end += T; i += S.every; }
+    const ms = 1000 / stepRate(S, v), T = ms * S.every, k = sat((v - 2) / 9), soft = 1 - 0.7 * (S.calm || 0), p = [0]; let gap = Math.max(1, ms * (S.next - S.step) - LEAD), i = S.next, end = gap;
+    while (end < NEAR) { const a = accent(i), on = a < FAINT ? 0 : Math.round(lerp(HIT[0], HIT[1], sat((a - FAINT) / 0.63) * (0.45 + 0.55 * k) * soft)); if (on) { p.push(Math.round(gap), on); gap = T - on; } else gap += T; end += T; i += S.every; }
     until = now + end; if (p.length > 1) buzz(p);
   }
   return {

@@ -197,12 +197,12 @@ export class Ground {
     out.x = x; out.z = z; return out;
   }
 
-  /** Nokta katı bir cismin ya da arazinin içinde mi? */
+  /** Nokta katı bir cismin ya da arazinin içinde mi? Bez (noSide) katı değildir: kamera ona shade ile yumuşakça yaklaşır. */
   inside(x, y, z) {
     if (y < this.terrainY(x, z)) return true;
     const cell = this.grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))); if (!cell) return false;
     for (let n = 0; n < cell.length; n++) {
-      const s = this.solids[cell[n]]; if (y >= s.y1 || y <= s.y0) continue;
+      const s = this.solids[cell[n]]; if (s.noSide || y >= s.y1 || y <= s.y0) continue;
       const dx = x - s.x, dz = z - s.z;
       if (s.kind === 3) { if (s.r > 0.4 && dx * dx + dz * dz < s.r * s.r) return true; continue; }
       if (Math.min(s.hw, s.hd) < 0.08) continue;

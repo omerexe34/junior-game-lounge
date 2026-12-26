@@ -2,11 +2,35 @@
 
 Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi (ya da yapay zekâ) içindir. 26 Aralık 2026'daki durumu anlatır. Mimari `docs/MIMARI.md`, modeller `docs/MODELLER.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir; burada yalnız **ne istendi, ne bitti, ne yarım, sırada ne var** yazar.
 
+## 0. İkinci oturumun durumu (26 Aralık, 04:00 UTC)
+
+Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal: `claude/happy-cori-yyjnyj`. **Ara sürüm 2.9.5'in APK'sı oyuncuya verildi** (kabuk denemeleri temiz; imza anahtarı gelmediği için geçici anahtarla).
+
+**Yarım işler:** ekiplerin ana dala alınmamış işleri ve notları `docs/devir/yarim/` klasöründedir (önce `OKU.md`). Birleşen her alanın dosyaları oradan silinir.
+
+**Oyuncunun son iki sözü:** (1) bütün modeller 2025 ürünü gibi baştan, tek tek, canlı, downhill'e uygun; (2) gerçekteki parçaların hepsi oyunda olsun, adları ufak değişsin (Fox 34/36/38/40 Kashima, Lyrik, ZEB Ultimate … ; Magura MT7 Pro, MT5; Shimano SLX, Deore, Saint; Ice Tech ve Magura diskler). Kurallar `docs/devir/model-2025.md`, adlar `docs/devir/adlar.md`.
+
+| Alan | Durum | Görev metni |
+|---|---|---|
+| Şehir: evler (ev), merdiven boyası (merdiven), duvar resimleri (resim), süs ve yarış havası (sus), hatlar (akis) | Hepsi ana dalda, cila sürüyor. Yarım: evlerin uzak hâli ve ufuk, sokak ve sahanlık döşemesi, Garden Steps'te art arda atlayış | `gorev-sehir.md`, `gorev-akis.md` |
+| Bisikletler | Yeni kadro: DR Monday, Kubik 220, Kubik Scope, DR Ibex, DR Dirt Crush. Eski kadro: Santa Luz Drifter, Ravine Newton, Ravine Zeno, Trax Recess, Aspire Jackal, Ferrum Billy Goat. DR Ibex yüksek kalitede üçgen sınırını aşıyor (232 bin) | `gorev-bisiklet.md`, `model-2025.md` |
+| Kasklar | Yeni: Rox Rampart, LT Design D5, Rox Swiftframe, Rox Openframe, Smythe Trunkline, Chime Transit. Kalan: Smythe Vanguard, Chime Local, gözlükler | `gorev-kask.md`, `model-2025.md` |
+| Çatallar (catal) | Atölye ve ilk gövde (Rox 40) ana dalda, oyuna bağlanmadı; raftaki çatallar eski iki gövdenin boyalarıdır | `gorev-catal.md` |
+| Frenler ve diskler (fren) | Magma M7 Pro oyunda (`src/models/brake-kit.js`). Kalan: öteki frenler ve disk rafı (`rotor` yeri) | `gorev-fren.md` |
+| Garaj ve öteki parçalar (parca) | Yeni garaj duvarı, kancalar, fiyat etiketleri, kart resimleri ana dalda | `gorev-parca.md` |
+| Sürücünün üstü (koruma) | Başlamadı; dizgideki gözlük, zırh, dizlik, eldiven ve ayakkabı adları hâlâ Türkçe kaynak | `gorev-koruma.md` |
+| Teleferik, Thousand Steps, taş ocağı (dag); kırmızılar (kirmizi); diller (dil) | Başlamadı; Türkçe tablo eksiksiz | `gorev-dag.md`, `gorev-kirmizi.md`, `gorev-dil.md` |
+| Online'ın oyun yanı, iOS | Yarım, yamaları `yarim/` içinde, ana dala girmedi | `gorev-online.md`, `gorev-ios.md` |
+
+Model araçları için: `pip install --target <klasör> embreex mapbox_earcut meshoptimizer`, sonra `PYTHONPATH=<klasör>`; kadro pişirme `python3 -W ignore tools/models/build.py bikes.<ad> --bake`.
+
+**Kalan kırmızılar (26 Aralık 03:38):** `bike` (DR Ibex: üçgen, P5, teker payı), `binis` (Kubik Scope'ta takılan karede el ve ayak, çömelme), `feel-assist` (yardımsız sınırı, ilk fırın teslimatı 67/78 sn, 0,27 sn'lik parmak), `feel-ride` (191, -73'te merdivenin yanından toprağa giren sürüş), `rider` (ragdollda uyluk 0,56 esniyor), çatal dibinde Kubik Scope + Rokko Lance 1 mm, `bike-assets` yağmuru (bisiklet köşe uniformu 235), betik boyu sınırı (2,43 MB). `tools/harita.mjs` bozuk: `__game.map` artık yok, `src/world/harita.webp` eski şehri gösteriyor. Yüksek kalitede açılıştaki ısınma çizimleri 256 WebGL uyarısı veriyor (gölge dokusu bağlanmadan çizim); sürüşte sıfır.
+
 ## 1. Oyuncunun istediği (öncelik sırasıyla)
 Oyunun sahibi Türkçe konuşur, teknik değildir, Android telefonda oynar. Soru sorulmasını istemez: karar ver, yap, kısa ve sade Türkçe anlat.
 
 1. **Oynama hissi, harita ve modeller** her şeyden önce gelir. Harita bir merdiven şehri olacak; en sevilen şey merdivenden merdivene transfer atlamak. Bisiklet merdivene tam oturarak inmeli, bu bir zevk olmalı.
-2. **Bisikletler ve kasklar gerçek büyük markalarınkine iyice benzesin, hatta aynı dursun; yalnız ad değişsin** (oyuncunun 26 Aralık'ta iki resimle yazdığı istek: Fox yerine ROX, YT yerine DR). Logolar kendi çizimimizdir. Ayrıntı ve adlar: `docs/devir/adlar.md`. **Kasklar** ve yüz: çok iyi olmalı (eskileri beğenilmedi). Bisiklet, kask, gözlük, koruma modelleri bir sürücünün ilk bakışta tanıyacağı ürün sınıflarına benzer; adlar uydurmadır, gerçek marka ve logo yoktur.
+2. **Bütün modeller 2025 yılının downhill ürünleri gibi olacak** (oyuncunun 26 Aralık'taki sözü: "bisikletler ve kasklar iyi değil, eski model gibi duruyor, berbatlar; kask çok kalın; modellerin hepsini düzelt, tek tek, en iyi şekilde, canlı hoş olsunlar ve downhill'e uygun"). Gerçek büyük markalarınkine iyice benzeyecekler, hatta aynı duracaklar; yalnız ad değişir (Fox yerine ROX, YT yerine DR). Logolar kendi çizimimizdir. Ölçü ve kurallar: `docs/devir/model-2025.md`; adlar: `docs/devir/adlar.md`. Oyuncu biten modelleri isimleriyle resimli görmek istiyor ("bu Fox, bu YT"): gerçek marka adları yalnız ona gönderilen resimde ve sohbette geçer, depoda geçmez.
 3. **Kasma ve donma olmayacak**, görüntü yine de çok iyi olacak.
 4. **Global oyun:** Türkiye'ye özel hiçbir şey yok. Dil desteği var.
 5. **Online oyun ve hesap açma.** Sunucuyu (VDS) oyuncu alacak.
@@ -16,7 +40,8 @@ Oyunun sahibi Türkçe konuşur, teknik değildir, Android telefonda oynar. Soru
 
 ## 2. Kod nerede
 - Tek dal: `claude/upbeat-newton-t1ig26`. **`main` eski siteyi tutar, dokunulmaz.** Son yayımlanan sürüm 2.3.0 (`c066214`). 26 Aralık'ta oyuncuya bu dalın **2.9.0 deneme APK'sı** da verildi (yeni şehir ve yeni kasklar, yarım hâliyle); sonraki sürümün numarası bundan büyük olmalı.
-- Yeni oturum kendine başka bir dal açabilir. Hangi dalda olursan ol, `claude/upbeat-newton-t1ig26` dalının ucundan başla.
+- İkinci oturum (26 Aralık 02:00 UTC sonrası) `claude/happy-cori-yyjnyj` dalında sürüyor ve o dal daha yenidir: önce onun ucuna bak. Yeni oturum kendine başka bir dal açabilir, en yeni uçtan başlar.
+- İkinci oturumun ekipleri kendi dallarında (`yap/<alan>`, yalnız o bilgisayarda) çalışır, biten her parça ana dala alınıp gönderilir. Görev metinleri: `docs/devir/gorev-*.md`.
 - İlk iş: `npm ci` (paketler depoda yoktur), sonra `npm test`.
 - Dalın ucu bütün alanların birleşmiş hâlidir: yeni şehir, sürüş hissi, tempo, yeni yüz ve kasklar, pişmiş dünya, dil düzeni, sunucu. Alan dallarının (`yap/*`) uçları bu dalın geçmişinde ebeveyn olarak durur.
 - Ortak iş kuralları ve alanların görev metinleri: `docs/devir/` (İngilizce; ekiplere verilen hâliyle; `ortak.md` kurallar, `gorev-*.md` alanlar, şehrin görünüşü `gorev-sehir.md`). İçlerindeki `$S`, geçici çalışma klasörüdür. Adlar: `docs/devir/adlar.md`.
@@ -52,7 +77,6 @@ Yerleşim `src/world/town-plan.js` (merdivenler, sokaklar, kotlar), transferler 
 5. **Yük:** mid kalitede üç bakış 260 bin üçgen sınırının biraz üstündeydi (269–283 bin), gizli yüzler atıldıktan sonra yeniden ölçülmedi; program sayısı 44, hedef 30.
 6. **Yeniden üretilecek dosyalar** (yerleşim her değiştiğinde):
    `node --import ./tools/node-assets.mjs tools/yaya-yollari.mjs`, `… tools/layer-packs.mjs`, `… dev/teslim-yol.mjs`, `… tools/arayuz/pafta.mjs`, `tools/harita.mjs`; görev fotoğrafları `dev/ui-foto.mjs`.
-7. `kit-mosque.js` ve `kit.js` içindeki bağlantısı silinecek (global oyun).
 
 ## 5. Değiştirilebilir parçaların tasarımı
 - Yuvalar: `bisiklet` öbeği (bisiklet, boya, ikinci boya) ve `parca` öbeği (maşa, amortisör, fren, lastik, jant, gidon, elcik, sele, pedal). Her yuvada bedava fabrika parçası `<önek>orj`.

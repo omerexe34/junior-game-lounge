@@ -3,7 +3,7 @@ import { Pile, once } from '../core/release.js';
 import { STEPS, LodSet, pixelOf, sortByWidth, triWidths } from './lod.js';
 import { tiledMeshes, wovenMeshes } from './lite-batch.js';
 import { keep } from './pismis.js';
-import { CLOSE, FARAWAY, NEARBY } from './weave.js';
+import { CLOSE, FARAWAY, FULL, MIDDLE, NEARBY } from './weave.js';
 import { phonePath } from './materials.js';
 import { linear, tint8 } from './tint.js';
 /**
@@ -14,7 +14,7 @@ import { linear, tint8 } from './tint.js';
  * Bütün UV'ler METRE cinsindendir: 1 uv = 1 m. Doku ölçeği malzemenin içindedir.
  * Malzeme anahtarları: world/materials.js. Renk: köşe rengi, dokuyu çarpar ('#fff' = değişmez).
  */
-const CHUNK = 64, BAND = { cokyakin: CLOSE, yakin: NEARBY, uzak: FARAWAY, hep: 1e5 };
+const CHUNK = 64, BAND = { cokyakin: CLOSE, yakin: NEARBY, tam: FULL, orta: MIDDLE, uzak: FARAWAY, hep: 1e5 };
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _m3 = new THREE.Matrix3();
 /** Özniteliğin düz dizisi; paketlenmiş ya da iç içe olan açılır. */
 function plain(a, n) {
@@ -36,14 +36,15 @@ export class Batch {
     this.bins = new Map(); this.quick = new Map(); this.cell = cell; // quick: malzeme → sayı anahtarlı kutular (dörtgen başına yazı birleştirmemek için)
      this.range = range; this.lod = new LodSet(); this.stretch = phonePath() ? 1.7 : 3; // uzun ince çizginin genişliği en çok bu kat sayılır (triWidths)
     this.lit = null; // [x, y, z] verilirse sonraki dörtgenler o yöne bakıyormuş gibi aydınlanır
-    this.band = null; // 'yakin' | 'uzak': sonraki yüzler yalnız o yanda çizilir (merdiven basamağı, pencere boşluklu duvar ve uzakta yerlerini tutan sade yüzler), 'hep': incelse de düşmez, 'cokyakin': yalnız yakın karolarda. Yalnız telefon yolu (lite-batch.js)
+    this.band = null; // 'yakin' | 'uzak': sonraki yüzler yalnız o yanda çizilir (merdiven basamağı, pencere boşluklu duvar ve uzakta yerlerini tutan sade yüzler), 'hep': incelse de düşmez, 'cokyakin': yalnız yakın karolarda, 'tam' + 'orta': yakınlık bandının ayrıntılı ve sade yarısı (weave.js)
+    this.bands = !!phonePath(); // bantları yalnız telefon yolu (lite-batch.js) bilir: ötekinde yüzler tek hâliyle çizilir
   }
   _bin(mat, x, z, noShadow, strip = false) {
     const X = Math.floor(x / this.cell), Z = Math.floor(z / this.cell), q = ((X + 4096) * 8192 + Z + 4096) * 4 + (noShadow ? 2 : 0) + (strip ? 1 : 0); let L = this.quick.get(mat); if (!L) this.quick.set(mat, L = new Map()); let b = L.get(q); if (b) return b;
     const cell = X + '|' + Z + (noShadow ? '|n' : '') + (strip ? '|s' : ''); L.set(q, b = { mat, cell, noShadow, strip, p: new Pile(Float32Array), n: new Pile(Int8Array), u: new Pile(Float32Array), c: new Pile(Float32Array), i: new Pile(Uint32Array), w: new Pile(Float32Array), far: new Pile(Uint32Array), parts: [] }); this.bins.set(mat + '|' + cell, b); return b;
   }
-  /** Dörtgen: a,b,c,d dışarıdan bakınca saat yönünün TERSİ [x,y,z]. uv verilmezse metre cinsinden üretilir. */
-  quad(a, b, c, d, mat, color = '#fff', uv = null, noShadow = false) {
+  /** Dörtgen: a,b,c,d dışarıdan bakınca saat yönünün TERSİ [x,y,z]. uv verilmezse metre cinsinden üretilir. tones: köşe başına doğrusal [r, g, b] (12 sayı), color'ın yerine geçer. */
+  quad(a, b, c, d, mat, color = '#fff', uv = null, noShadow = false, tones = null) {
     const B = this._bin(mat, (a[0] + c[0]) / 2, (a[2] + c[2]) / 2, noShadow), o = B.p.n / 3;
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     _n.set(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx).normalize();
@@ -53,7 +54,7 @@ export class Batch {
     if (this.lit) _n.fromArray(this.lit);
     const t = linear(color), p0 = B.p.add(12), n0 = B.n.add(12), c0 = B.c.add(12), i0 = B.i.add(6), P = B.p.a, N = B.n.a, C = B.c.a, I = B.i.a, x = Math.round(_n.x * 127), y = Math.round(_n.y * 127), z = Math.round(_n.z * 127);
     for (let k = 0; k < 3; k++) { P[p0 + k] = a[k]; P[p0 + 3 + k] = b[k]; P[p0 + 6 + k] = c[k]; P[p0 + 9 + k] = d[k]; } B.u.put(uv);
-    for (let k = 0; k < 12; k += 3) { N[n0 + k] = x; N[n0 + k + 1] = y; N[n0 + k + 2] = z; C[c0 + k] = t[0]; C[c0 + k + 1] = t[1]; C[c0 + k + 2] = t[2]; }
+    for (let k = 0; k < 12; k += 3) { N[n0 + k] = x; N[n0 + k + 1] = y; N[n0 + k + 2] = z; if (tones) { C[c0 + k] = tones[k]; C[c0 + k + 1] = tones[k + 1]; C[c0 + k + 2] = tones[k + 2]; } else { C[c0 + k] = t[0]; C[c0 + k + 1] = t[1]; C[c0 + k + 2] = t[2]; } }
     I[i0] = I[i0 + 3] = o; I[i0 + 1] = o + 1; I[i0 + 2] = I[i0 + 4] = o + 2; I[i0 + 5] = o + 3; const wm = (W + W2) / 2, w = Math.min(wm, H) * Math.min(this.stretch, Math.max(1, Math.max(wm, H) / 0.6)) * (mat === 'step' ? 8 : 1), w0 = B.w.add(2); B.w.a[w0] = B.w.a[w0 + 1] = this.band ? BAND[this.band] : w;
   }
   /** Eksenleri yaw ile dönmüş kutu. y0 taban, y1 tepe. top/side/bottom için ayrı malzeme verilebilir; false = çizme. */
