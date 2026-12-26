@@ -6,143 +6,41 @@ import shapely
 from jf.catal import *
 from jf.catal import F, M, S
 from jf import serit
+from jf.dokum import *
 
-LIBS = ('jf/serit.py',)  # değişince parça yeniden pişer (build.py)
+LIBS = ('jf/serit.py', 'jf/dokum.py')  # değişince parça yeniden pişer (build.py)
 # Sadeleştirme eşiği (vitrin, yüksek, orta, düşük): gövde başına en çok 90 KB
-LOD.update({k: (1.8, 1.8, 1.7, 1.5) for k in ("zek", "lyrix", "spike", "spikedj", "altin35")}, baxxer=(2.8, 3.1, 1.9, 1.6))
-
-
-class Cast(Model):
-    """Bacaklar sadeleşir, şerit örgüsü düzeyine göre kurulmuş gelir ve olduğu gibi kalır."""
-
-    near = (28, 28, 14, 0)
-
-    def __init__(s, name):
-        super().__init__(name)
-        s.ready = []
-
-    def strip(s, q, bevel=True, count=serit.COUNT):
-        """bevel: oyunda pahı kalan köşeler (True: hepsi); en uzakta hiçbiri kalmaz."""
-        for L, keep in enumerate(LEVEL):
-            s.ready += [(m, a, keep) for m, a in q.mesh(count[L], (True, bevel, bevel, False)[L])]
-
-    def lathe(s, profile, at, axis, mat, seg=(36, 20, 13, 7), both=True):
-        for n, keep in zip(seg, LEVEL):
-            m = M.lathe(profile, at, axis, n, crease=30)
-            s.ready += [(q, mat, keep) for q in ((m, M.mirror(m)) if both else (m,))]
-
-    def done(s):
-        out = super().done()
-        for m, a, keep in s.ready:
-            out.add(m, a, keep)
-        return out
-
-
-LEVEL = (NEAR, 6, MID, LAST)
+LOD.update({k: (1.8, 1.8, 1.7, 1.5) for k in ("zek", "lyrix", "spike", "spikedj", "altin35")}, baxxer=(2.8, 3.1, 1.9, 1.6), zek=(1.1, 1.5, 1.7, 1.5))
 
 
 # ---------------------------------------------------------------- ailenin ortak parçaları
-def leg(d, foot, w, lip, neck=0.020, dz=0.0006):
-    """Bacak ve ağız bileziği. w: [(y, çap)] ayaktan ağza; lip: bileziğin yarıçapı, neck: boyu."""
-    S0, X, Z = d.S0, d.X, d.Z
-    q = [(foot, w[0][1])] + w[1:] + [(S0, w[-1][1])]
-    body = column(X, (foot, S0), q, [(y, v + dz) for y, v in q], Z, 2.0, 0.0032)
-    ring = turn([(0, S0 - neck), (lip - 0.0020, S0 - neck), (lip, S0 - neck + 0.0048), (lip, S0 - 0.0014), (lip - 0.0012, S0), (0, S0)], (X, 0, Z))
-    return S.union(body, ring, k=0.004)
-
-
-def plate(back=0.0042):
-    """Köprü kesiti. Serbest sütunlar: 6 dış pahın eni, 7 dış pahın boyu, 8 iç pahın eni, 9 iç pahın boyu, 10 dış çıta, 11 iç çıta, 12 oyuğun derinliği, 13 arkadaki oyuğun derinliği."""
-
-    def shape(w, a):
-        zf, zb, co, cd, ci, cj, ro, ri, d, bd = a[4:14]
-        k = 0.45 * d
-        return [
-            (0, zb),
-            (0, zf - cj),
-            (ci, zf),
-            (ri, zf),
-            (ri + k, zf - d),
-            (w - ro - k, zf - d),
-            (w - ro, zf),
-            (w - co, zf),
-            (w, zf - cd),
-            (w, zb),
-            (w - back, zb),
-            (w - back, zb + bd),
-            (back, zb + bd),
-            (back, zb),
-        ]
-
-    return shape
-
-
-WINDOW = ['leg'] * 4 + ['crown'] + ['leg'] * 9  # oyuğun dibi taç gibi siyahtır, köprü içi boş görünür
-FACE = [2, 3, 6, 7, 8]  # oyunda pahı kalan ön köşeler
-
-
-def fork_crown(p, d, R, y0, y1, base, keys, bore=0.0143):
-    """Tek taç: iki torna boru yuvası, ortada yatak tablası, aralarında keskin hatlı dövme kol. keys: serit.arm satırları (x, ön z, arka z, üst y, alt y, ön üst pahın eni, boyu, üstteki oluğun derinliği)."""
-
-    def shape(a):
-        _, zf, zb, yt, yb, cw, cd, q = a
-        m, e = 0.0045, 0.0030
-        return [
-            (zb + e, yb),
-            (zb, yb + e),
-            (zb, yt - e),
-            (zb + e, yt),
-            (zb + e + m, yt),
-            (zb + e + m + q * 0.7, yt - q),
-            (zf - cw - m - q * 0.7, yt - q),
-            (zf - cw - m, yt),
-            (zf - cw, yt),
-            (zf, yt - cd),
-            (zf, yb + 0.0050),
-            (zf - 0.0050, yb),
-        ]
-
-    p.strip(serit.arm(keys, shape), [8, 9, 10], (20, 11, 7, 4))
-    X, Z = d.X, d.Z
-    p.lathe([(d.r + 0.0002, y0 + 0.0016), (d.r + 0.0012, y0), (R - 0.0014, y0), (R, y0 + 0.0014), (R, y1 - 0.0030), (R - 0.0030, y1), (0, y1)], (X, 0, Z), (0, 1, 0), 'crown')
-    p.lathe(
-        [(bore - 0.0006, -0.0276), (bore, -0.0286), (base - 0.0024, -0.0286), (base, -0.0262), (base, -0.0102), (base - 0.0024, -0.0078), (0, -0.0078)],
-        (0, 0, 0),
-        (0, 1, 0),
-        'crown',
-        (52, 36, 22, 12),
-        False,
-    )
-    p.lathe([(0, -0.0279), (bore, -0.0279)], (0, 0, 0), (0, 1, 0), 'dark', (18, 10, 7, 5), False)
-
-
 def caps(p, d, y, rc=0.0128, damper=True, up=0.0):
-    """Üst kapaklar. Sağda sıkışma: tırtıklı geniş mavi halka, üstünde küçük siyah düğme. Solda hava: alçak, dolgun siyah kapak, ortasında anahtar yuvası."""
+    """Üst kapaklar. Sağda sıkışma: tırtıklı geniş mavi halka, üstünde küçük siyah düğme. Solda hava: alçak, dolgun siyah kapak, içi derin oyuk, dibinde anahtar yuvası."""
     y += up
     o, r, w = np.array([-d.X, y, d.Z]), d.r, (0, 1, 0)
     ring = [(r + 0.0004, -0.0004), (r + 0.0004, 0.0012), (r - 0.0006, 0.0020), (rc + 0.0008, 0.0020)]
     for c in (o, o * [-1, 1, 1]):
         swap(p, M.lathe(ring, c, w, 40, crease=30), peg(c, c + [0, 0.0020, 0], r + 0.0002, 14), 'cap')
     if damper:
-        dial(p, o, 0.0018, 0.0108, rc, 'knob', 30, 0.0008, seg=14)
-        p.add(M.lathe([(rc - 0.0006, 0.0108), (rc - 0.0018, 0.0116), (rc * 0.62, 0.0116)], o, w, 34, crease=30), 'knob', NEAR)
-        dial(p, o, 0.0112, 0.0166, rc * 0.60, 'cap', 12, 0.0009, PLAY, 9)
-        screw(p, o + [0, 0.0165, 0], w, 0.0030, 0.0003, 'flat', far=None, hexr=0.0013)
+        dial(p, o, 0.0018, 0.0074, rc, 'knob', 30, 0.0008, seg=14)
+        p.add(M.lathe([(rc - 0.0006, 0.0074), (rc - 0.0018, 0.0082), (rc * 0.62, 0.0082)], o, w, 34, crease=30), 'knob', NEAR)
+        dial(p, o, 0.0078, 0.0118, rc * 0.60, 'cap', 12, 0.0009, PLAY, 9)
+        screw(p, o + [0, 0.0117, 0], w, 0.0030, 0.0003, 'flat', far=None, hexr=0.0013)
     else:
         swap(p, M.lathe([(rc, 0.0018), (rc, 0.0060), (rc - 0.0016, 0.0074), (0, 0.0078)], o, w, 34, crease=30), peg(o, o + [0, 0.0074, 0], rc, 12), 'knob')
     o = o * [-1, 1, 1]
-    hi = [(rc + 0.0010, 0.0018), (rc + 0.0010, 0.0064), (rc - 0.0002, 0.0080), (rc - 0.0030, 0.0086), (0.0052, 0.0086), (0.0044, 0.0074)]
-    swap(p, M.lathe(hi, o, w, 40, crease=30), Low([(rc + 0.0010, 0.0), (rc + 0.0008, 0.0064), (rc - 0.0030, 0.0086), (0, 0.0086)], o, w, 13), 'cap')
-    screw(p, o + [0, 0.0075, 0], w, 0.0044, 0.0003, 'flat', 'knob', far=None, hexr=0.0021)
+    hi = [(rc + 0.0010, 0.0018), (rc + 0.0010, 0.0054), (rc - 0.0002, 0.0066), (rc - 0.0024, 0.0068), (rc - 0.0034, 0.0060), (rc - 0.0040, 0.0024), (0.0044, 0.0022)]
+    swap(p, M.lathe(hi, o, w, 40, crease=30), Low([(rc + 0.0010, 0.0), (rc + 0.0008, 0.0054), (rc - 0.0024, 0.0068), (0, 0.0060)], o, w, 13), 'cap')
+    screw(p, o + [0, 0.0023, 0], w, 0.0044, 0.0003, 'flat', 'knob', far=None, hexr=0.0021)
 
 
-def feet(p, d, y, r=0.0092, h=0.0150):
+def feet(p, d, y, r=0.0092, h=0.0150, mat='knobB'):
     """Bacak altı: sağda çan ağızlı kırmızı geri tepme düğmesi, solda gömme somun."""
     o, w = np.array([-d.X, y, d.Z]), (0, -1, 0)
     q = lambda k, o=o: o - [0, k, 0]
     p.add(M.lathe([(r - 0.0010, -0.004), (r - 0.0010, 0.0030)], o, w, 24, crease=30), 'cap', NEAR)
-    dial(p, o, -0.0026, -h + 0.0014, r, 'knobB', 20, 0.0007, seg=11)
-    p.add(M.lathe([(r - 0.0005, h - 0.0014), (r - 0.0018, h), (0.0040, h), (0.0034, h - 0.0012), (0, h - 0.0012)], o, w, 24, crease=30), 'knobB', NEAR)
+    dial(p, o, -0.0026, -h + 0.0014, r, mat, 20, 0.0007, seg=11)
+    p.add(M.lathe([(r - 0.0005, h - 0.0014), (r - 0.0018, h), (0.0040, h), (0.0034, h - 0.0012), (0, h - 0.0012)], o, w, 24, crease=30), mat, NEAR)
     o = o * [-1, 1, 1]
     swap(p, M.hexa(q(0.0036, o), (0, 1, 0), 0.0090, 0.0066), peg(q(-0.003, o), q(0.0036, o), 0.0088, 6), 'cap', PLAY)
     screw(p, q(0.0036, o), w, 0.0050, 0.0020, far=None)
@@ -150,68 +48,66 @@ def feet(p, d, y, r=0.0092, h=0.0150):
 
 # ---------------------------------------------------------------- ZEK: 38 mm enduro
 ZEK = Dim('zek')
-HOSE_ZEK = (0.215, 214, 0.0244)
+HOSE_ZEK = (0.215, 214, 0.0236)
+
+
+def zek_arch():
+    """Ağzın önünden düz çıkıp içeri yatan iki kalın kol, aralarında alçak ve düz bağ. Bağın üstüne koyu plaka oturur, arkası oyuktur."""
+    return serit.bridge(ARCH, plate(), soft=0.0022, plug=(0.0375, 'plate', 0.0011))
 
 
 def zek_lowers():
     p = Cast('zek.lowers')
     d = ZEK
     S0, X, Z = d.S0, d.X, d.Z
-    column_ = leg(d, -0.0235, [(-0.0235, 0.0350), (0.004, 0.0400), (0.05, 0.0432), (0.13, 0.0452), (0.22, 0.0472), (0.30, 0.0490)], 0.0262)
-    foot = boot((0, d.rake, 0.0182), (-0.006, Z + 0.002, 0.0172), (0.056, Z + 0.003, 0.0160), 0.0556, 0.0930, 0.0060, 0.014)
-    mount, holes = brake_mount(d, leg=(0.006, 0.008, 0.0105), up=(0.056, 0.012, 0.0125))
-    legs = S.union(column_, foot, k=0.012).mirror()
-    body = S.union(legs, mount, k=0.006)
-    lowers(p, d, 0.0262, body, S.union(legs, mount, k=0.008), *bore(d, 0.00758, -0.0222, 0.0108), *holes, leg=0.0245)
-    p.strip(
-        serit.bridge(
-            [
-                (0, 0.414, 0, 0.388, 0.0775, 0.0476, 0.0062, 0.0052, 0.003, 0.004, 0.01, 0.0062, 0, 0.02),
-                (0.015, 0.414, 0.01, 0.388, 0.0774, 0.0476, 0.0062, 0.0052, 0.003, 0.004, 0.01, 0.0062, 0, 0.02),
-                (.0310, .4140, 0.019, 0.3878, 0.077, 0.0476, 0.0062, 0.0052, 0.003, 0.004, 0.01, 0.0062, 0.0042, 0.02),
-                (0.0530, 0.4125, 0.0325, 0.38, 0.0755, 0.0476, 0.0068, 0.0058, 0.0032, 0.0042, 0.0106, 0.0066, 0.005, 0.018),
-                (0.0800, 0.3880, 0.041, 0.361, 0.0715, 0.0476, 0.008, 0.007, 0.0036, 0.0046, 0.0118, 0.007, 0.005, 0.013),
-                (0.0905, 0.3590, 0.0442, 0.338, 0.0662, 0.047, 0.0086, 0.0084, 0.004, 0.0056, 0.0124, 0.0074, 0.005, 0.004),
-                (0.0915, 0.324, 0.0458, 0.31, 0.0592, 0.03, 0.0086, 0.011, 0.0042, 0.0076, 0.0124, 0.0076, 0.0046, 0),
-                (0.0916, 0.288, 0.0474, 0.28, 0.051, 0.02, 0.0086, 0.014, 0.0044, 0.01, 0.0126, 0.008, 0.0012, 0),
-                (0.0905, 0.245, 0.0495, 0.244, 0.0405, 0.015, 0.0086, 0.015, 0.0044, 0.011, 0.0126, 0.008, 0, 0),
-                (0.088, 0.2, 0.053, 0.2, 0.03, 0.01, 0.0086, 0.015, 0.0044, 0.011, 0.0126, 0.008, 0, 0),
-            ],
-            plate(),
-            soft=0.0055,
-        ),
-        FACE,
-    )
+    w = [(-0.0212, 0.0386), (0.02, 0.0402), (0.08, 0.0412), (0.16, 0.0424), (0.24, 0.0438), (0.31, 0.0454)]
+    column_ = leg(d, -0.0212, w, 0.0254, 0.018, e=2.04)
+    foot = boot((0, d.rake, 0.0158), (-0.004, Z + 0.006, 0.0140), (0.044, Z + 0.004, 0.0140), 0.0556, 0.0716, 0.0028, 0.006)
+    mount, holes = brake_mount(d, leg=(0.004, 0.004, 0.0088), up=(-0.004, 0.004, 0.0105), split=True)
+    legs = S.union(column_, foot, k=0.0045).mirror()
+    body = S.union(legs, mount, k=0.005)
+    lowers(p, d, 0.0254, body, S.union(legs, mount, k=0.007), *bore(d, 0.00758, -0.0198, 0.0112), *holes, leg=0.0225)
+    p.strip(zek_arch(), FACE)
+    sleeve(p, d, w)
     wiper(p, d)
-    axle_ends(p, d, 0.0460, 0.0936, r=0.0075, ri=0.0050, flange=0.0112, xr=0.0958, mat='cap')
-    feet(p, d, -0.0222)
-    bleeder(p, d, S0 - 0.0100, 180, r=0.0046, out=0.0258)
+    axle_ends(p, d, 0.0460, 0.0722, r=0.0075, ri=0.0050, flange=0.0104, xr=0.0738, mat='cap')
+    feet(p, d, -0.0198, 0.0100, 0.0160, 'cap')
+    # Sol kolun dış yüzündeki siyah hortum tutucusu
+    p.add(M.lathe([(0.0046, -0.004), (0.0046, 0.0070), (0.0038, 0.0080), (0.0024, 0.0080), (0.0022, 0.0040), (0, 0.0040)], (0.0830, 0.3520, 0.0470), (0.94, 0.30, 0.10), 18, crease=30), 'cap', HIGH)
+    bleeder(p, d, S0 - 0.0100, 180, r=0.0046, out=0.0252)
     hose_guide(p, d, *HOSE_ZEK)
     return p.done()
 
 
+def zek_yazi():
+    """Köprü kolunun düz yüzündeki seri adı ve plakadaki marka; yalnız Ultimate'te takılır."""
+    p = Cast('zek.yazi')
+    q = zek_arch()
+    lettering(p, q, 'ultimate', 0.0058, 0.0735)
+    lettering(p, q, 'rokko', 0.0056, 0.0195, mat='dark', lift=-0.0008, both=False)
+    return p.done()
+
+
 def zek_crown():
-    """Akıcı dövme taç: ortada geniş yatak tablası, kollar bacağa doğru derinleşir, altı kemer gibi oyuk."""
+    """Kısa dövme taç: yüksek yatak tablasından aşağı ve öne inen ince belli kollar, bacakların tepesi tablanın 17 mm altındadır."""
     p = Cast('zek.crown')
     d = ZEK
+    top = -0.0236
     fork_crown(
         p,
         d,
-        0.0264,
+        0.0224,
         d.low,
-        -0.0095,
-        0.0296,
-        [
-            (0, 0.0322, -0.029, -0.0092, -0.0262, 0.004, 0.004, 0),
-            (0.012, 0.0322, -0.0286, -0.0092, -0.0264, 0.0042, 0.0042, 0),
-            (0.026, 0.0332, -0.023, -0.0098, -0.0282, 0.0056, 0.0058, 0.0008),
-            (0.04, 0.037, -0.011, -0.0116, -0.0322, 0.007, 0.0076, 0.0034),
-            (0.052, 0.0415, -0.0055, -0.013, -0.0366, 0.0078, 0.0086, 0.0034),
-            (0.062, 0.0436, -0.004, -0.0136, -0.0392, 0.008, 0.009, 0.001),
-            (0.0705, 0.044, -0.004, -0.0138, -0.04, 0.008, 0.009, 0),
-        ],
+        top,
+        0.0290,
+        low_crown(d, top=-0.0250),
     )
-    caps(p, d, -0.0095, 0.013)
+    for x in (0.0100, -0.0100):  # yatak tablasının önündeki iki hafifletme deliği
+        c = np.array([x, -0.0208, 0.0261])
+        p.add(M.lathe([(0.0044, -0.0010), (0.0044, 0.0003), (0.0036, 0.0003), (0.0034, -0.0006), (0, -0.0006)], c, (0, 0, 1), 18, crease=30), 'dark', HIGH)
+    caps(p, d, top, 0.0122)
+    # Sol borunun üst ucunda duran kırmızı yol halkası
+    p.add(M.lathe([(d.r + 0.0002, -0.0009), (d.r + 0.0012, -0.0009), (d.r + 0.0016, 0), (d.r + 0.0012, 0.0009), (d.r + 0.0002, 0.0009)], (d.X, d.low - 0.0125, d.Z), (0, 1, 0), 40, crease=70), 'knobB', HIGH)
     return p.done()
 
 
@@ -344,280 +240,184 @@ def baxxer_top():
 
 # ---------------------------------------------------------------- Lyrix: 35 mm, uzun yollu patika
 LYR = Dim('lyrix')
-HOSE_LYR = (0.215, 214, 0.0230)
+HOSE_LYR = (0.215, 214, 0.0214)
+
+
+def lyrix_arch(d):
+    q = arch(d, 0.0030, 0.0040, 0.0030)
+    q[:, 12] = (0.0046, 0.0046, 0.0044, 0.0012, 0.0036, 0.0036, 0.0026, 0, 0, 0, 0)  # omuzda dolu, bağda ve kolda oluklu
+    q[:, 4] -= 0.0020
+    return q
 
 
 def lyrix_lowers():
-    """Yuvarlak kemer: ön yüzü çatı gibi iki yana inen tek sırt, omuzda iki uzun oluk."""
+    """ZEK'in incesi: aynı yatık kollar, bağı bacakla aynı boyada ve ortası derin oluklu."""
     p = Cast('lyrix.lowers')
     d = LYR
     S0, X, Z = d.S0, d.X, d.Z
-    column_ = leg(d, -0.0230, [(-0.0230, 0.0320), (0.004, 0.0365), (0.05, 0.0398), (0.13, 0.0420), (0.22, 0.0438), (0.30, 0.0456)], 0.0246)
-    foot = boot((0, d.rake, 0.0172), (-0.006, Z + 0.002, 0.0160), (0.050, Z + 0.003, 0.0150), 0.0556, 0.0905, 0.0060, 0.014)
-    mount, holes = brake_mount(d, leg=(0.006, 0.008, 0.0100), up=(0.052, 0.012, 0.0120))
-    legs = S.union(column_, foot, k=0.012).mirror()
-    body = S.union(legs, mount, k=0.006)
-    lowers(p, d, 0.0246, body, S.union(legs, mount, k=0.008), *bore(d, 0.00758, -0.0216, 0.0104), *holes, leg=0.0230)
-    p.strip(
-        serit.bridge(
-            [
-                (0, 0.415, 0, 0.388, 0.0735, 0.0455, 0.015, 0.0085, 0.004, 0.004, 0.016, 0.005, 0, 0.018),
-                (0.012, 0.4138, 0.009, 0.388, 0.0733, 0.0455, 0.0148, 0.0086, 0.004, 0.004, 0.0158, 0.005, 0, 0.018),
-                (0.03, 0.409, 0.021, 0.3862, 0.0726, 0.0455, 0.0145, 0.0088, 0.0044, 0.0042, 0.0155, 0.0054, 0, 0.017),
-                (0.05, 0.3995, 0.0325, 0.3785, 0.0712, 0.0455, 0.015, 0.0094, 0.005, 0.0044, 0.016, 0.006, 0, 0.014),
-                (0.07, 0.38, 0.04, 0.363, 0.0682, 0.0455, 0.017, 0.0104, 0.006, 0.0048, 0.018, 0.007, 0, 0.01),
-                (0.082, 0.354, 0.0438, 0.34, 0.0638, 0.045, 0.019, 0.0118, 0.007, 0.0056, 0.02, 0.008, 0, 0.003),
-                (0.0865, 0.322, 0.0458, 0.31, 0.0572, 0.028, 0.02, 0.0136, 0.0076, 0.007, 0.021, 0.0086, 0, 0),
-                (0.087, 0.285, 0.0478, 0.278, 0.0488, 0.02, 0.02, 0.0156, 0.008, 0.009, 0.021, 0.009, 0, 0),
-                (0.086, 0.245, 0.0505, 0.244, 0.0392, 0.015, 0.0196, 0.0165, 0.008, 0.01, 0.0206, 0.009, 0, 0),
-                (0.0835, 0.205, 0.054, 0.205, 0.03, 0.01, 0.019, 0.0165, 0.008, 0.01, 0.02, 0.009, 0, 0),
-            ],
-            plate(),
-        ),
-        FACE,
-    )
+    w = [(-0.0212, 0.0358), (0.02, 0.0374), (0.08, 0.0384), (0.16, 0.0396), (0.24, 0.0410), (0.31, 0.0424)]
+    column_ = leg(d, -0.0212, w, 0.0238, 0.017, e=2.04)
+    foot = boot((0, d.rake, 0.0150), (-0.004, Z + 0.006, 0.0130), (0.042, Z + 0.004, 0.0130), 0.0556, 0.0706, 0.0028, 0.006)
+    mount, holes = brake_mount(d, leg=(0.004, 0.004, 0.0084), up=(-0.004, 0.004, 0.0100), split=True)
+    legs = S.union(column_, foot, k=0.0045).mirror()
+    body = S.union(legs, mount, k=0.005)
+    lowers(p, d, 0.0238, body, S.union(legs, mount, k=0.007), *bore(d, 0.00758, -0.0198, 0.0106), *holes, leg=0.0210)
+    p.strip(serit.bridge(lyrix_arch(d), plate(), soft=0.0024), FACE)
+    sleeve(p, d, w)
     wiper(p, d)
-    axle_ends(p, d, 0.0460, 0.0912, r=0.0075, ri=0.0050, flange=0.0108, xr=0.0932, mat='cap')
-    feet(p, d, -0.0216, 0.0088, 0.0142)
-    bleeder(p, d, S0 - 0.0096, 180, r=0.0043, out=0.0242)
+    axle_ends(p, d, 0.0460, 0.0712, r=0.0075, ri=0.0050, flange=0.0104, xr=0.0712 + 0.0016, mat='cap')
+    feet(p, d, -0.0198, 0.0094, 0.0150)
+    bleeder(p, d, S0 - 0.0092, 180, r=0.0042, out=0.0238 - 0.0002)
     hose_guide(p, d, *HOSE_LYR)
     return p.done()
 
 
 def lyrix_crown():
-    """İnce belli dövme taç: kolların üstünde birer oluk, bacak yuvaları dolgun."""
+    """ZEK'in tacı, ince boruya göre; üstündeki oluk daha derin."""
     p = Cast('lyrix.crown')
     d = LYR
-    fork_crown(
-        p,
-        d,
-        0.0246,
-        d.low,
-        -0.01,
-        0.0286,
-        [
-            (0, 0.03, -0.028, -0.009, -0.0256, 0.01, 0.005, 0),
-            (0.012, 0.0302, -0.0276, -0.0091, -0.0257, 0.0104, 0.0054, 0),
-            (0.026, 0.0318, -0.021, -0.0104, -0.0272, 0.013, 0.008, 0),
-            (0.04, 0.0356, -0.008, -0.0132, -0.0306, 0.017, 0.0104, 0),
-            (0.052, 0.039, -0.003, -0.015, -0.0344, 0.019, 0.0118, 0),
-            (0.06, 0.0402, -0.002, -0.0156, -0.0362, 0.019, 0.012, 0),
-            (0.069, 0.0406, -0.002, -0.0158, -0.037, 0.019, 0.012, 0),
-        ],
-    )
-    caps(p, d, -0.01, 0.012)
+    top = -0.0160
+    fork_crown(p, d, 0.0210, d.low, top, 0.0288, low_crown(d, 0.0238, 0.0214, 0.0070, -0.0178, 0.0042))
+    caps(p, d, top, 0.0116)
     return p.done()
 
 
 # ---------------------------------------------------------------- Spike: 35 mm hafif patika
 SPI = Dim('spike')
-HOSE_SPI = (0.215, 214, 0.0218)
+HOSE_SPI = (0.215, 214, 0.0206)
+
+
+def spike_arch(d):
+    q = arch(d, 0.0040, 0.0068, 0.0040)
+    q[:, 4] -= 0.0040
+    q[:, 10:12] = 0.0046, 0.0050
+    q[3, 10:12] = q[7:, 10:12] = 0.05  # pencere yalnız kolda açılır
+    q[:, 12] = (0.0014, 0.0014, 0.0012, 0.0020, 0.0100, 0.0110, 0.0090, 0, 0, 0, 0)
+    return q
 
 
 def spike_lowers():
-    """İnce bacak, omuzlarında derin üçgen cepleri olan dar köprü, solda mandallı dingil."""
+    """En incesi: bağı alçak, kolların içi pencere gibi oyuk."""
     p = Cast('spike.lowers')
     d = SPI
     S0, X, Z = d.S0, d.X, d.Z
-    column_ = leg(d, -0.0225, [(-0.0225, 0.0300), (0.004, 0.0340), (0.05, 0.0368), (0.13, 0.0388), (0.22, 0.0408), (0.30, 0.0432)], 0.0240, 0.016)
-    foot = boot((0, d.rake, 0.0162), (-0.006, Z + 0.002, 0.0150), (0.044, Z + 0.003, 0.0142), 0.0556, 0.0880, 0.0060, 0.014)
-    mount, holes = brake_mount(d, leg=(0.006, 0.008, 0.0095), up=(0.046, 0.013, 0.0112))
-    legs = S.union(column_, foot, k=0.012).mirror()
-    body = S.union(legs, mount, k=0.006)
-    lowers(p, d, 0.0240, body, S.union(legs, mount, k=0.008), *bore(d, 0.00758, -0.0210, 0.0100), *holes, leg=0.0215)
-    p.strip(
-        serit.bridge(
-            [
-                (0, 0.407, 0, 0.388, 0.069, 0.044, 0.0022, 0.003, 0.0016, 0.0024, 0.0052, 0.0044, 0, 0.016),
-                (0.009, 0.407, 0.007, 0.388, 0.069, 0.044, 0.0022, 0.003, 0.0016, 0.0024, 0.0052, 0.0044, 0, 0.016),
-                (0.02, 0.407, 0.015, 0.3878, 0.0686, 0.044, 0.0022, 0.003, 0.0016, 0.0024, 0.0052, 0.0044, 0.006, 0.013),
-                (0.04, 0.403, 0.0285, 0.3815, 0.0674, 0.044, 0.0024, 0.0034, 0.0018, 0.0026, 0.0054, 0.0046, 0.01, 0.009),
-                (0.062, 0.388, 0.0365, 0.369, 0.0648, 0.044, 0.0028, 0.0042, 0.002, 0.003, 0.0058, 0.005, 0.011, 0.006),
-                (0.077, 0.362, 0.0418, 0.348, 0.0605, 0.0435, 0.0032, 0.0056, 0.0022, 0.0036, 0.0064, 0.0052, 0.0105, 0.002),
-                (0.0832, 0.33, 0.0452, 0.32, 0.0545, 0.028, 0.0036, 0.0076, 0.0024, 0.005, 0.007, 0.0056, 0.008, 0),
-                (0.0842, 0.295, 0.0478, 0.29, 0.0468, 0.02, 0.004, 0.01, 0.0026, 0.007, 0.0074, 0.0058, 0.0025, 0),
-                (0.0835, 0.26, 0.05, 0.26, 0.0385, 0.015, 0.0042, 0.012, 0.0028, 0.008, 0.0076, 0.006, 0, 0),
-                (0.0815, 0.225, 0.053, 0.225, 0.03, 0.01, 0.0042, 0.012, 0.0028, 0.008, 0.0076, 0.006, 0, 0),
-            ],
-            plate(),
-        ),
-        FACE,
-    )
+    w = [(-0.0212, 0.0338), (0.02, 0.0354), (0.08, 0.0364), (0.16, 0.0376), (0.24, 0.0392), (0.31, 0.0408)]
+    column_ = leg(d, -0.0212, w, 0.0232, 0.015, e=2.04)
+    foot = boot((0, d.rake, 0.0144), (-0.004, Z + 0.006, 0.0124), (0.040, Z + 0.004, 0.0124), 0.0556, 0.0696, 0.0026, 0.006)
+    mount, holes = brake_mount(d, leg=(0.004, 0.004, 0.0082), up=(-0.004, 0.004, 0.0096), split=True)
+    legs = S.union(column_, foot, k=0.0045).mirror()
+    body = S.union(legs, mount, k=0.005)
+    lowers(p, d, 0.0232, body, S.union(legs, mount, k=0.007), *bore(d, 0.00758, -0.0198, 0.0100), *holes, leg=0.0202)
+    p.strip(serit.bridge(spike_arch(d), plate(), soft=0.0028, mat=WINDOW, plug=(0.0375, 'leg', 0.0)), FACE)
+    sleeve(p, d, w)
     wiper(p, d)
-    axle_ends(p, d, 0.0460, 0.0886, r=0.0075, ri=0.0050, flange=0.0104, xr=0.0904, mat='cap')
-    feet(p, d, -0.0210, 0.0084, 0.0134)
-    bleeder(p, d, S0 - 0.0086, 180, r=0.0040, out=0.0236)
+    axle_ends(p, d, 0.0460, 0.0702, r=0.0075, ri=0.0050, flange=0.0104, xr=0.0702 + 0.0016, mat='cap')
+    feet(p, d, -0.0198, 0.0088, 0.0140)
+    bleeder(p, d, S0 - 0.0092, 180, r=0.0042, out=0.0232 - 0.0002)
     hose_guide(p, d, *HOSE_SPI)
     return p.done()
 
 
 def spike_crown():
-    """Hafif taç: kolların üstünde uçtan uca açılmış cepler, keskin küçük pahlar."""
+    """Hafif taç: kolların üstü uçtan uca oyuk, pahları ince."""
     p = Cast('spike.crown')
     d = SPI
-    fork_crown(
-        p,
-        d,
-        0.0238,
-        d.low,
-        -0.01,
-        0.028,
-        [
-            (0, 0.029, -0.0272, -0.0092, -0.0248, 0.0022, 0.0026, 0),
-            (0.012, 0.029, -0.0268, -0.0092, -0.0248, 0.0022, 0.0026, 0),
-            (0.024, 0.0296, -0.02, -0.0098, -0.0256, 0.0024, 0.003, 0.001),
-            (0.036, 0.0326, -0.007, -0.0112, -0.028, 0.0026, 0.0036, 0.0076),
-            (0.048, 0.0364, -0.001, -0.0122, -0.0312, 0.0028, 0.004, 0.0084),
-            (0.058, 0.0382, 0.0004, -0.0126, -0.033, 0.0028, 0.004, 0.005),
-            (0.068, 0.0386, 0.0004, -0.0126, -0.0336, 0.0028, 0.004, 0),
-        ],
-    )
-    caps(p, d, -0.01, 0.0114)
+    top = -0.0160
+    fork_crown(p, d, 0.0206, d.low, top, 0.0280, low_crown(d, 0.0228, 0.0200, 0.0092, -0.0176, 0.0030))
+    caps(p, d, top, 0.0116)
     return p.done()
 
 
 # ---------------------------------------------------------------- Spike DJ: 35 mm, kısa yol, 26 teker
 SDJ = Dim('spikedj')
-HOSE_SDJ = (0.205, 214, 0.0226)
+HOSE_SDJ = (0.205, 214, 0.0214)
 
 
 def spikedj_lowers():
-    """Kısa, tok bacaklar; tepesi kalın ve düz köprünün ortasında tek pano."""
+    """Kısa ve dolu: penceresiz köprü, kalın ayak."""
     p = Cast('spikedj.lowers')
     d = SDJ
     S0, X, Z = d.S0, d.X, d.Z
-    column_ = leg(d, -0.0230, [(-0.0230, 0.0320), (0.004, 0.0364), (0.05, 0.0394), (0.13, 0.0412), (0.22, 0.0428), (0.27, 0.0444)], 0.0242, 0.018)
-    foot = boot((0, d.rake, 0.0176), (-0.006, Z + 0.002, 0.0160), (0.042, Z + 0.003, 0.0150), 0.0506, 0.0855, 0.0060, 0.014)
-    mount, holes = brake_mount(d, leg=(0.006, 0.008, 0.0100), up=(0.048, 0.013, 0.0118))
-    legs = S.union(column_, foot, k=0.012).mirror()
-    body = S.union(legs, mount, k=0.006)
-    lowers(p, d, 0.0242, body, S.union(legs, mount, k=0.008), *bore(d, 0.00758, -0.0216, 0.0104), *holes, leg=0.0226)
-    p.strip(
-        serit.bridge(
-            [
-                (0, 0.379, 0, 0.352, 0.0715, 0.0445, 0.007, 0.006, 0.004, 0.0045, 0.0095, 0.007, 0.003, 0.018),
-                (0.015, 0.379, 0.01, 0.352, 0.0713, 0.0445, 0.007, 0.006, 0.004, 0.0045, 0.0095, 0.007, 0.003, 0.018),
-                (0.026, 0.3788, 0.018, 0.3518, 0.071, 0.0445, 0.007, 0.006, 0.004, 0.0045, 0.0095, 0.007, 0, 0.018),
-                (0.046, 0.373, 0.0305, 0.344, 0.0698, 0.0445, 0.0076, 0.0068, 0.0044, 0.0048, 0.01, 0.0074, 0, 0.016),
-                (0.069, 0.35, 0.0384, 0.327, 0.0665, 0.0445, 0.0086, 0.008, 0.005, 0.0052, 0.011, 0.008, 0, 0.01),
-                (0.08, 0.323, 0.0418, 0.306, 0.0615, 0.044, 0.0092, 0.0096, 0.0054, 0.006, 0.0116, 0.0084, 0, 0.003),
-                (0.0818, 0.29, 0.0436, 0.278, 0.0545, 0.026, 0.0094, 0.012, 0.0056, 0.0076, 0.0118, 0.0086, 0, 0),
-                (0.082, 0.255, 0.0455, 0.248, 0.046, 0.018, 0.0094, 0.0145, 0.0058, 0.0095, 0.0118, 0.0088, 0, 0),
-                (0.0812, 0.22, 0.048, 0.218, 0.0375, 0.014, 0.0092, 0.015, 0.0058, 0.01, 0.0116, 0.0088, 0, 0),
-                (0.079, 0.185, 0.0515, 0.185, 0.029, 0.01, 0.009, 0.015, 0.0058, 0.01, 0.0114, 0.0088, 0, 0),
-            ],
-            plate(),
-        ),
-        FACE,
-    )
+    w = [(-0.0212, 0.0360), (0.02, 0.0380), (0.08, 0.0394), (0.16, 0.0406), (0.29, 0.0416)]
+    column_ = leg(d, -0.0212, w, 0.0236, 0.015, e=2.04)
+    foot = boot((0, d.rake, 0.0158), (-0.004, Z + 0.006, 0.0136), (0.040, Z + 0.004, 0.0136), 0.0506, 0.0680, 0.0034, 0.008)
+    mount, holes = brake_mount(d, leg=(0.012, 0.002, 0.0095), up=(0.066, 0.004, 0.0108))
+    legs = S.union(column_, foot, k=0.0050).mirror()
+    body = S.union(legs, mount, k=0.005)
+    lowers(p, d, 0.0236, body, S.union(legs, mount, k=0.007), *bore(d, 0.00758, -0.0198, 0.0104), *holes, leg=0.0210)
+    q = arch(d, 0.0010, 0.0030, 0.0016)
+    q[:, 12] = (0.0030, 0.0030, 0.0028, 0.0012, 0.0028, 0.0028, 0.0020, 0, 0, 0, 0)
+    p.strip(serit.bridge(q, plate(), soft=0.0024), FACE)
+    sleeve(p, d, w)
     wiper(p, d)
-    axle_ends(p, d, 0.0430, 0.0862, r=0.0075, ri=0.0050, flange=0.0110, xr=0.0884, mat='cap')
-    feet(p, d, -0.0216, 0.0084, 0.0126)
+    axle_ends(p, d, 0.0410, 0.0686, r=0.0075, ri=0.0050, flange=0.0104, xr=0.0702, mat='cap')
+    feet(p, d, -0.0198, 0.0092, 0.0140)
+    bleeder(p, d, S0 - 0.0092, 180, r=0.0042, out=0.0234)
     hose_guide(p, d, *HOSE_SDJ)
     return p.done()
 
 
 def spikedj_crown():
-    """Alçak ve düz taç: üstü tek düzlem, kenarları iri pahlı."""
+    """Dolu dövme taç: üstünde sığ oluk."""
     p = Cast('spikedj.crown')
     d = SDJ
-    fork_crown(
-        p,
-        d,
-        0.0244,
-        d.low,
-        -0.0086,
-        0.0284,
-        [
-            (0, 0.0308, -0.028, -0.0088, -0.0268, 0.006, 0.006, 0),
-            (0.012, 0.0308, -0.0276, -0.0088, -0.0268, 0.006, 0.006, 0),
-            (0.024, 0.0322, -0.022, -0.009, -0.0272, 0.0066, 0.0066, 0),
-            (0.038, 0.0362, -0.009, -0.0094, -0.0292, 0.0074, 0.0074, 0),
-            (0.05, 0.0392, -0.004, -0.0098, -0.032, 0.008, 0.008, 0),
-            (0.065, 0.04, -0.003, -0.01, -0.0334, 0.008, 0.008, 0),
-        ],
-    )
-    caps(p, d, -0.0086, 0.0114, damper=False)
+    top = -0.0160
+    fork_crown(p, d, 0.0212, d.low, top, 0.0286, low_crown(d, 0.0242, 0.0226, 0.0030, -0.0178, 0.0046))
+    caps(p, d, top, 0.0116, damper=False)
     return p.done()
 
 
 # ---------------------------------------------------------------- 35 Gold: sade, sağlam, altın borulu
 ALT = Dim('altin35')
-HOSE_ALT = (0.215, 214, 0.0230)
+HOSE_ALT = (0.215, 214, 0.0212)
 
 
 def altin35_lowers():
-    """Dümdüz bacaklar, panosuz yuvarlak kemer, solda mandallı dingil."""
+    """Dümdüz bacaklar, panosuz dolgun kemer, solda mandallı dingil."""
     p = Cast('altin35.lowers')
     d = ALT
     S0, X, Z = d.S0, d.X, d.Z
-    column_ = leg(d, -0.0230, [(-0.0230, 0.0330), (0.004, 0.0375), (0.05, 0.0410), (0.13, 0.0424), (0.22, 0.0432), (0.30, 0.0438)], 0.0240, 0.014)
-    foot = boot((0, d.rake, 0.0168), (-0.006, Z + 0.002, 0.0162), (0.046, Z + 0.003, 0.0150), 0.0556, 0.0885, 0.0070, 0.012)
-    mount, holes = brake_mount(d, leg=(0.006, 0.008, 0.0100), up=(0.048, 0.012, 0.0116))
-    legs = S.union(column_, foot, k=0.012).mirror()
-    body = S.union(legs, mount, k=0.006)
-    lowers(p, d, 0.0240, body, S.union(legs, mount, k=0.008), *bore(d, 0.00758, -0.0216, 0.0104), *holes, leg=0.0224)
-    p.strip(
-        serit.bridge(
-            [
-                (0, 0.411, 0, 0.388, 0.0705, 0.045, 0.007, 0.006, 0.006, 0.006, 0.0085, 0.0075, 0, 0.015),
-                (0.012, 0.4104, 0.009, 0.388, 0.0704, 0.045, 0.007, 0.006, 0.006, 0.006, 0.0085, 0.0075, 0, 0.015),
-                (0.03, 0.406, 0.0215, 0.386, 0.0698, 0.045, 0.007, 0.006, 0.006, 0.006, 0.0085, 0.0075, 0, 0.015),
-                (0.05, 0.3945, 0.034, 0.3775, 0.0686, 0.045, 0.0074, 0.0062, 0.0062, 0.0062, 0.0089, 0.0077, 0, 0.012),
-                (0.068, 0.374, 0.042, 0.36, 0.066, 0.045, 0.008, 0.007, 0.0068, 0.0066, 0.0095, 0.0083, 0, 0.009),
-                (0.079, 0.346, 0.0455, 0.334, 0.0615, 0.044, 0.0088, 0.0082, 0.0074, 0.0072, 0.0103, 0.0089, 0, 0.003),
-                (0.0835, 0.312, 0.0475, 0.304, 0.0545, 0.026, 0.0092, 0.01, 0.0078, 0.0084, 0.0107, 0.0093, 0, 0),
-                (0.0842, 0.275, 0.0495, 0.272, 0.0455, 0.018, 0.0092, 0.013, 0.008, 0.01, 0.0107, 0.0095, 0, 0),
-                (0.083, 0.235, 0.0525, 0.235, 0.0355, 0.012, 0.0092, 0.014, 0.008, 0.011, 0.0107, 0.0095, 0, 0),
-            ],
-            plate(),
-            bevel=0.0022,
-        ),
-        FACE,
-    )
+    w = [(-0.0212, 0.0352), (0.02, 0.0368), (0.08, 0.0380), (0.16, 0.0392), (0.24, 0.0404), (0.31, 0.0416)]
+    column_ = leg(d, -0.0212, w, 0.0236, 0.014)
+    foot = boot((0, d.rake, 0.0152), (-0.004, Z + 0.006, 0.0134), (0.042, Z + 0.004, 0.0134), 0.0556, 0.0706, 0.0040, 0.008)
+    mount, holes = brake_mount(d, leg=(0.012, 0.002, 0.0095), up=(0.066, 0.004, 0.0108))
+    legs = S.union(column_, foot, k=0.0060).mirror()
+    body = S.union(legs, mount, k=0.005)
+    lowers(p, d, 0.0236, body, S.union(legs, mount, k=0.007), *bore(d, 0.00758, -0.0198, 0.0104), *holes, leg=0.0208)
+    q = hoop(d, 0.0030, 0.0010, (0,) * 11)
+    q[:, 6:10] = np.maximum(q[:, 6:10], (0.0060, 0.0056, 0.0050, 0.0050))
+    p.strip(serit.bridge(q, plate(), soft=0.0060, bevel=0.0016), FACE)
+    sleeve(p, d, w)
     wiper(p, d)
-    axle_ends(p, d, 0.0460, 0.0892, r=0.0075, ri=0.0050, left=False, mat='cap')
-    p.add(M.lathe([(0.0075, 0.046), (0.0075, 0.0888), (0.0110, 0.0888), (0.0110, 0.0946), (0.0098, 0.0958), (0, 0.0960)], (0, 0, d.rake), (1, 0, 0), 24, crease=30), 'cap')
-    lever_plate(p, d, 0.0902, 0.0044, [(0, 0, 0.0090), (0.022, -0.0060, 0.0070), (0.058, -0.0170, 0.0052)], 'cap')
-    feet(p, d, -0.0216, 0.0084, 0.0126)
+    axle_ends(p, d, 0.0460, 0.0712, r=0.0075, ri=0.0050, left=False, mat='cap')
+    p.add(M.lathe([(0.0075, 0.046), (0.0075, 0.0708), (0.0110, 0.0708), (0.0110, 0.0766), (0.0098, 0.0778), (0, 0.0780)], (0, 0, d.rake), (1, 0, 0), 24, crease=30), 'cap')
+    lever_plate(p, d, 0.0722, 0.0044, [(0, 0, 0.0090), (0.022, 0.0090, 0.0068), (0.054, 0.0150, 0.0050)], 'cap')
+    feet(p, d, -0.0198, 0.0088, 0.0136)
     hose_guide(p, d, *HOSE_ALT)
     return p.done()
 
 
 def altin35_crown():
-    """Kalın, köşeli ucuz dövme taç."""
+    """Sade dövme taç: oluksuz, köşesi dolgun."""
     p = Cast('altin35.crown')
     d = ALT
-    fork_crown(
-        p,
-        d,
-        0.0244,
-        d.low,
-        -0.011,
-        0.0286,
-        [
-            (0, 0.0304, -0.0282, -0.009, -0.0284, 0.005, 0.005, 0),
-            (0.012, 0.0304, -0.0278, -0.009, -0.0284, 0.005, 0.005, 0),
-            (0.026, 0.0324, -0.021, -0.01, -0.03, 0.0056, 0.0056, 0),
-            (0.04, 0.0364, -0.01, -0.0122, -0.033, 0.006, 0.006, 0),
-            (0.052, 0.039, -0.0056, -0.0136, -0.0356, 0.006, 0.006, 0),
-            (0.0685, 0.0398, -0.005, -0.014, -0.0366, 0.006, 0.006, 0),
-        ],
-    )
-    caps(p, d, -0.011, 0.0114, damper=False)
+    top = -0.0160
+    fork_crown(p, d, 0.0214, d.low, top, 0.0286, low_crown(d, 0.0244, 0.0228, 0.0020, -0.0178, 0.0050))
+    caps(p, d, top, 0.0114, damper=False)
     return p.done()
 
 
 PARTS = {f'{b}.{q}': globals()[f'{b}_{q}'] for b, k in {'baxxer': 3, 'zek': 2, 'lyrix': 2, 'spike': 2, 'spikedj': 2, 'altin35': 2}.items() for q in ('lowers', 'crown', 'top')[:k]}
+PARTS['zek.yazi'] = zek_yazi
 META, OCCLUDERS, SCENE = wire(
     PARTS,
     {
         'baxxer': dict(d=BAX, bike='firtina', hose=HOSE_BAX, top=0.0330, leg=0.0372, print=0.0255),
-        'zek': dict(d=ZEK, bike='poyraz', hose=HOSE_ZEK, leg=-0.0100, print=0.0245),
-        'lyrix': dict(d=LYR, bike='poyraz', hose=HOSE_LYR, leg=-0.0105, print=0.0230),
-        'spike': dict(d=SPI, bike='yoruk', hose=HOSE_SPI, leg=-0.0105, print=0.0215),
-        'spikedj': dict(d=SDJ, bike='taklaci', hose=HOSE_SDJ, leg=-0.0090, print=0.0226),
-        'altin35': dict(d=ALT, bike='marti', hose=HOSE_ALT, leg=-0.0114, print=0.0224),
+        'zek': dict(d=ZEK, bike='poyraz', hose=HOSE_ZEK, leg=-0.0175, print=0.0225),
+        'lyrix': dict(d=LYR, bike='poyraz', hose=HOSE_LYR, leg=-0.0165, print=0.0210),
+        'spike': dict(d=SPI, bike='yoruk', hose=HOSE_SPI, leg=-0.0165, print=0.0202),
+        'spikedj': dict(d=SDJ, bike='taklaci', hose=HOSE_SDJ, leg=-0.0165, print=0.0210),
+        'altin35': dict(d=ALT, bike='marti', hose=HOSE_ALT, leg=-0.0165, print=0.0208),
     },
 )
 GROUND = None

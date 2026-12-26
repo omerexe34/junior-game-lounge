@@ -13,7 +13,7 @@ City districts: Skygate (top), Upper Town, Lantern Hill, Old Town, Clock Square,
 Collectible that hangs in the air: **gold cogs** (a spinning golden chainring, was: simit). Courier jobs carry **parcels** (was: simit basket). Uplift: **cable car** / shuttle van "Shuttle". Money: coins, plain number with a coin icon, no currency sign.
 
 ## Bikes (ids stay)
-firtina = DR Monday (big DH race bike; the bike in the player's photo), ida = Kubik 220 (DH), kartal = Ravine Newton (freeride/DH), sahin = Trax Recess (enduro/park), poyraz = DR Ibex (enduro), kackar = Santa Luz Drifter (enduro), taklaci = DR Dirt Crush (slopestyle), marti = Kubik Scope (hardtail), yoruk = Ravine Zeno (trail hardtail), keci = Ferrum Billy Goat (dirt jump), cakal = Aspire Jackal 24 (street/trials).
+kaya = Rockraider Street (matt black hardtail from the player's photo; fork Rokko 35 Silver, brakes Stram Guild R, tyres CTS Rock Hawker), firtina = DR Monday (big DH race bike; the bike in the player's photo), ida = Kubik 220 (DH), kartal = Ravine Newton (freeride/DH), sahin = Trax Recess (enduro/park), poyraz = DR Ibex (enduro), kackar = Santa Luz Drifter (enduro), taklaci = DR Dirt Crush (slopestyle), marti = Kubik Scope (hardtail), yoruk = Ravine Zeno (trail hardtail), keci = Ferrum Billy Goat (dirt jump), cakal = Aspire Jackal 24 (street/trials).
 
 ## Parts
 **The player's wish (26 December, third message):** many real forks (34, 36, 38, gold coated, "Ultimate" and so on), shocks, brakes, brake discs and everything else a rider knows from real life, "but change their names a little". So a part name is the real one with one or two letters or one syllable changed; numbers and plain words (Factory, Ultimate, Pro, Elite, Coil, Air, Tech) may stay. **A rider must recognise the part from the name alone.** Never the unchanged maker or product word, never a real logo.
@@ -27,7 +27,7 @@ Makers: **Rox** (its gold coat: **Kashiwa**), **Rokko**, **Nordin**, **Marzano**
 | fork, trail | Rox 36 Factory, Rox 34 Factory, Rox 34 Rhythm, Rokko Lyrix Ultimate, Rokko Spike Ultimate, Rokko 35 Gold, Sunrise 34 |
 | fork, dirt | Rox 36 DJ Factory, Rokko Spike DJ, Marzano Bombard DJ, Manitoba Carnival Expert |
 | shock, coil | Rox DHZ2 Factory, Rokko Super Duplex Ultimate Coil, Rokko Vivant Ultimate Coil, Nordin TTZ22, Cinder Creek Kitsune Coil, XTE Storica, DVX Jaden X, Marzano Bombard CR |
-| shock, air | Rox Hover X Factory, Rox Hover X2 Factory, Rokko Super Duplex Ultimate Air, Rokko Vivant Ultimate Air, Nordin TTZ Air, Cinder Creek Kitsune Air, DVX Topas; small for slopestyle: Rox Hover SL |
+| shock, air | Rox Hover Factory, Rox Hover X Factory, Rox Hover X2 Factory, Rokko Super Duplex Ultimate Air, Rokko Vivant Ultimate Air, Nordin TTZ Air, Cinder Creek Kitsune Air, DVX Topas; small for slopestyle: Rox Hover SL |
 | brakes | Shimada Deora, SLK, XD, XDR, Saynt; Magma M5, M7 Pro, M7 Raceline, Gustaf Pro; Stram DB9, Cipher RSC, Maverick Ultimate; Faith Tech 4 V4 (six colours); TRQ DH-R Evo; Haze Dominator A4; cable discs |
 | rotor (discs) | Shimada IceTek RT8, IceTek Freezer RT9 (cooling fins); Magma Storma HC, MDX-P, MDX-C; Stram CentroLine, HZ2; Galfor Wave; Faith Floating (six colours); TRQ R1 |
 | tyres | Maxima Assagai, Minyon DHF, Minyon DHR II, Shorti, High Rolla; Swift Magic Merry, Swift Big Bertie; Intercont Kryptotar, Argotar; Michelon DH34; street: Maxima DTX, Swift Table Top |
@@ -46,3 +46,9 @@ Goggles: brand mark **99%**: **99% Armeda**, **99% Racecrew**; **Knott Outlook**
 Protection: chest **Rox Raceplate**, **Lett 3.5**; knees **Rox Launchpad**, **COP Joint**; gloves **Rox Warden**, **ODE Palm**; shoes **Nine Ten Freeride**, **Ride Theory**.
 
 New bikes from the player's photos (`gorev-birebir.md`): kasirga = Santa Luz V12, yaman = Commensal FRX, devran = Gigant Rein, ari = Dartmoon Wasp, kaya = Rockraider Street. New parts: am_rox_hover = Rox Hover Factory, ma_zek_kirmizi = Rokko ZEK Ultimate (gloss red).
+
+Kask kameraları (yuva Camera, `gorev-kaskkam.md`): Goride Hero 13, Goride Hero 12 White, DGI Osmo Act 5, Instant 360 Ace, Instant 360 Mini. Logolar bizimdir.
+
+## The phone in the game
+- **Papaya 16 Pro**: the rider's phone, papaya orange, a halved papaya on the back. Its camera screen is our own design.
+- **Kai**: the friend who rides when you press "Ride for me" and nobody else is there.

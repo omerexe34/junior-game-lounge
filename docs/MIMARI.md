@@ -80,6 +80,9 @@ Bütün parçalar hem çizer hem çarpışma ekler. `y` taban yüksekliği. Dön
 ### Birlikte sürenler: `game/others.js`, `game/other-pose.js`, `game/other-tags.js`, `models/far-model.js`
 Yalnız sunucu adresi varsa yüklenir; kademeler, bütçe ve haritalar `docs/ONLINE.md` "Öteki sürücülerin çizimi". `lod: 1` bisiklet ve sürücü onların duruşunu hesaplar ve uzak ağın kaynağıdır.
 
+### Odadaki arkadaşlar: `game/birlikte.js`, `game/apart.js`, `game/portre.js`
+Yan yana durma, birinin yanına gitme, odadaki yarış, oda sayfasındaki resimler. Akışı ve ekranları `docs/ONLINE.md` anlatır.
+
 ### Görünen hareket: `game/avatar.js`, `game/wheels.js`, `game/impact.js`, `game/stair-beat.js`, `game/camera.js`
 - Fizik gövdesi ile görünen bisiklet ayrıdır. Fizik pürüzsüz bir eğimde yürür; `wheels.js` her karede iki tekeri altındaki GERÇEK basamağa oturtur (burna değer, iki burnun arasına düşer, 1 cm'den çok gömülmez), kadro yayla onların üstünde durur. Çatal, amortisör, krank ve gidon yalnız burada ve `avatar.js`'te oynar.
 - Tek ağırlık ölçeği `heft(v)` (`impact.js`): yüzeye dik çarpma hızından 0..1,2; düşüşün enerjisiyle büyür (0,8 m 0,33; 3 m 1). Süspansiyon, beden, kamera, ses, toz ve titreşim aynı sayıyı kullanır; inişe tepki veren yeni bir şey de bunu okusun, kendi eğrisini uydurmasın.
@@ -224,6 +227,15 @@ Hava kararınca bisikletin lambaları kendiliğinden yanar (`models/headlamp.js`
 - `update()` her karede çalışır ama DOM'a yalnız değer değişince dokunur (`dom.js` `writer/toggler/shower/styler/mover`), yazılar saniyede en çok on kez değişir. Canlandırma yalnız `transform` ve `opacity` ile.
 - Okuduğu alanlar (hepsi eksik olabilir): `lesson` 'steer' | 'hop' | 'trick' (yazısız ders: `ui/hints.js` parmağı çizer, oyuncu yapınca `lesson {id,done}` gönderir), `lift {name,drop}`, `stuck`, `way`, `trial`, `beat` (basamak sayacı), `charge`. Yazdığı tek alan `still`: oyuncu duruyor.
 
+## Oyundaki telefon (`game/telefon*.js`, `models/phone.js`, `ui/telefon*.js`)
+Duran sürücü telefonunu çıkarır (gösterge düğmesi, duraklatma ekranı, P, pad 11), arkadaşını çeker. `tel` (`createTelefon`) durumun tek sahibidir: `phase` off, raise, lens, lower. Telefon açıkken sürücü yaya kipindedir, bisikletine kapanınca döner; bisiklete binen ya da düşen elinden bırakır.
+- **Göz** (`telefon-goz.js`): yalnız sayı, kare başına nesne üretmez. İzlenenin açı hızını biraz geç öğrenir, gittiği yana pay bırakır, çerçeveden kaçırmaz; dibinden geçerken objektifi kendisi açar. 0.5x, 1x, 3x ve arası; el sallanması durdukça azalır. 0.5x'te sürücü çömelir.
+- **İzlenenler**: `others.list` (arkadaş, rakip, dublör), kasabalı, kedi, martı. `others.js` kaynağına (`source`) giren her sürücü kendiliğinden izlenebilir.
+- **Dublör** (`telefon-dublor.js`): "Ride for me" Kai'yi en yakın transferden oyunun fiziğiyle yeniden yeniden atlatır; oyuncu iyi bir yerde değilse çekim yerine alınır. Yakında (170 m) bir sürücü varken önerilmez; uzaktaki oda arkadaşları o atlarken de görünür. Modeli kurulana dek (telefonda birkaç saniye) yola çıkmaz, `view.hurry` kurulumu çabuklaştırır.
+- **Çekim**: fotoğraf `stage.photo` ile ekrandan büyük çizilir (1600x900, 1920x1080, 2560x1440). Video `stage.tap` ile her çizilen kareden 16:9 tuvale kopyalanır (`telefon-kayit.js`: 720p, yetişemeyen telefonda 540p, 30 kare, en çok 30 sn), sesi `audio.tap()`; albümdeki küçük resim izlenenin en iyi göründüğü andır. Mikrofon ve gerçek kamera yoktur.
+- **Albüm** (`telefon-album.js`, IndexedDB `junior-freeride-album`): en çok 240 MB ve 80 çekim. Dolunca yalnız paylaşılmış ya da kaydedilmiş eskiler silinir. Dışarı çıkış `native.files` (`share`, `keep`).
+- `view.zoom` ve `world.setZoom` ayrıntı uzaklığını objektife göre yaklaştırır, geniş objektifte kısaltır. `view.star` izlenen sürücüdür: `others.js` ona uzakta da tam model verir. `view.filming` iken ad levhası ve yön okları çizilmez.
+
 ## Tek teker (`game/wheelie.js`, `ui/denge.js`)
 Bisikletin yüzeye göre açısı kendi hızıyla yaşar: denge noktası 47°, önünde ağırlık indirir, arkasında devirir. `physics.js` yerde her adımda `wheelie.step`, havada `wheelie.air`, inişte `wheelie.land` çağırır; durum `P.wheelie` (W), eski `P.manual` onun 0..1 varlığıdır.
 - **Kumanda:** ön tekeri yalnız disk (`touch.manual`, Q, oyun kolu) kaldırır. Sonra basılı disk ya da ileri itili çubuk tutar (`W.latch`: disk bir kez bırakıldı, çubuk da tutar). Diski ne kadar basılı tutmuş olursa olsun, çubuğu ileri iten bırakınca tekerin üstünde kalır; geriye kaçmışsa önce denge noktasına iner (`ease`). İleri tutup yalnız diske dokunmak bu yüzden bir dengedir. İkisi de bırakılınca denge noktasından 0,6 sn'de iner, fren 0,2 sn'de. Diskten Zıpla'ya kayan ya da öbür parmakla zıplayan havalanır, havada disk basılıysa arka tekere iner. Pedalsız tutulan düz yolda ağırlaşır, 2,6 m/s altında iner. `out.gas` oyuncunun pedal niyetidir: yardım ayağı durdursa da geçer.
@@ -281,6 +293,17 @@ Oyun hat hat oynanır: tepede yuvarlanarak başla, in, sonuç kartı, "Yukarı �
 - Kaydın sürümü `store.js` `SAVE_VERSION`; kaydın biçimi ya da bedava parçalar değişince artar, eski kayıt `MIGRATE` adımlarından geçer (2: beş adımlı öğretici kalktı, yolu değişen "Tepeden Limana"nın derecesi ve hayaleti gitti, madalyası durur; başlangıç kıyafeti yenilendi). Para, eşya, madalya ve para harcanarak seçilmiş hiçbir şey hiçbir adımda eksilmez. `savecode.js` ile gelen eski kod da aynı yoldan geçer.
 - **Kaldığı yerden dönüş** (`ui/donus.js`): Android arkadaki sayfanın ekran kartı bağlamını geri alabilir ya da sayfayı kapatabilir. Köşelerin kopyası tutulmadığı için (`core/release.js`) dünya yerinde kurtarılamaz: durum yazılır, sayfa yenilenir, açılış başlığa uğramadan "Mola"da ve aynı yerde açılır. Yazılan: yer, yön, hız, denenen bisiklet ve süren görev (`main.js` `ride`, `missions.keep()`/`load()`; havadayken kalkış yeri, denizdeyken kıyı). Yeni bir görev türü eklenince koşusu `keep()` ile durumunu verir, `load(s)` ile geri alır; `tests/donus.test.mjs` ve `tests/missions-play.test.mjs` denetler. İki dakikada üç kez koparsa kendiliğinden yenilemez, düğme gösterir.
 - `game/savecode.js` kaydı tek satırlık koda çevirir (`JF1.<base64>.<sağlama>`, hayalet ve ayarlar dışında). `store.adopt` okunanı süzer: bilinmeyen parça ya da bozuk sayı kayda giremez. Android'de `core/native.js` aynı kaydı kabuğa da yedekler.
+
+## Yarıştaki rakipler (`game/rivals.js`, `rivals-cast.js`, `rivals-data.js`)
+Her yarışta beş rakip (düşük ayarda üç) oyuncuyla iner: Juno, Dex, Moss, Zola, Kit. Çizimleri `others.js`'indir (`source`), sesleri `audio/company.js`'indir (en yakın iki kişinin lastiği ve cırcırı, sağdan soldan). Ayar: Settings, More, Races.
+
+- **Kayıt** `assets/yaris.bin` (150 KB): `dev/rakip.mjs` usta robota her hattı on kadar hızda, zıplayarak ya da düzgün indirir; saniyede on örnek ve iki yandaki boşluk yazılır. Duvara dayanan iniş seçilmez: araç köşeyi bulur, sonraki inişler orada önceden yavaşlar. Yarıştan önce tarayıcının kendi çözücüsü ayrı iş parçacığında açar, bir yarışın inişleri ilk istendiğinde çözülür. Hatlar değişince `tests/rakip.test.mjs` söyler: `node --import ./tools/node-assets.mjs dev/rakip.mjs [yarış]`.
+- **Sıra madalyadır.** İlk üç rakibin sınırı altın, gümüş, bronz süresidir; dördüncünün daha geniş, beşincinin yoktur. Oyuncunun varacağı süre kestirilir: sınırın altındaysa rakip hemen arkasında, üstündeyse önünde bitirir. Hemen öndeki, farkın yarısı kadar önde gider: gözden kaybolmaz ama oyuncu hızlandıkça sınırına iner, altın yine altındır. Madalyayı yalnız oyuncunun saati verir.
+- **Yakınlık:** kayıt en çok birkaç yüzde hızlı ya da yavaş oynar, havada oynamaz (arkada görülmeyen hariç), hattın son üçte birinde yakınlık payı yoktur. En güçlü rakip önden çıkar ve hattın yarısını geçene dek az ileride kalır; altından hızlı inen onu ikinci yarıda yakalar. Oyuncu durur ya da düşerse rakipler belirgin yavaşlar: sıra bitişte de gözle görülendir, yalnız kıl payı farkta liste madalyaya uyar. Arkada görülmeyen rakip daha çabuk yetişebilir ya da başka kayda geçer.
+- **Kimse kimsenin içinden geçmez:** rakip geniş yerde yana açılır, dar yerde arkada bekler, kaçamıyorsa arkaya düşer. Oyuncuya hiç dokunmaz.
+- Listeden yarış ışıkla (üç kırmızı, yeşil; rakipler tepki süresi kadar geç, bacakla hızlanarak çıkar; yeşilde zıplayan iyi çıkar), "Yukarı çık" ve Oyna yuvarlanarak başlar. İlk inişte rakip yoktur, çizimleri de yüklenmez.
+- Odadaki arkadaşlarla yarış aynı göstergeyi kullanır: `game/race-room.js`, docs/ONLINE.md.
+- Bedeli: orta ayarda en çok 6 çizim ve 15 bin üçgen, düşükte 4 ve 6 bin; karar karede 0,1 ms.
 
 ## Bütçe
 | kademe | çizim | üçgen | gölge |

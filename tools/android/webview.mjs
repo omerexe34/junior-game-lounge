@@ -54,7 +54,7 @@ const browser = await chromium.launch({
  * (sessionStorage: sayfa yenilenince kalır).
  */
 function mock({ backup, insets, old, noWebgl, chrome88, music = false, link = '' }) {
-  const calls = [], log = (name, ...a) => { calls.push([name, ...a]); };
+  let id = 0; const calls = [], log = (name, ...a) => { calls.push([name, ...a]); };
   const read = () => JSON.parse(sessionStorage.getItem('kabuk') || 'null') || backup || ['', '0'];
   const JFNative = {
     buzz: ms => log('buzz', ms), pattern: (parts, power) => log('pattern', parts, power), exit: () => log('exit'), version: () => '9.8.7', insets: () => insets || '0,0,0,0',
@@ -62,6 +62,8 @@ function mock({ backup, insets, old, noWebgl, chrome88, music = false, link = ''
     otherMusic: () => window.shell.music, updateWebView: () => log('updateWebView'),
     load: () => read()[0], saved: () => read()[1],
     copy: text => { sessionStorage.setItem('pano', text); return true; }, paste: () => sessionStorage.getItem('pano') || '',
+    fileOpen: (name, type) => { window.shell.file = { name, type, parts: [] }; return ++id; }, filePart: (n, b64) => { if (n !== id) return false; window.shell.file.parts.push(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); return true; },
+    fileShare: n => { log('share', n); return n === id; }, canKeep: () => true, fileKeep: n => { log('keep', n); return n === id; },
     save: (json, stamp) => { log('save'); sessionStorage.setItem('kabuk', JSON.stringify([json, stamp])); },
   };
   Object.assign(JFNative, { reach: list => log('reach', list), mic: on => log('mic', on), share: text => { log('share', text); return true; }, link: () => { const was = link; link = ''; return was; } });
@@ -266,6 +268,17 @@ const PARTS = {
     await b.close();
   },
 
+  /** Oyundaki telefon: çekilen fotoğraf köprüden parça parça ve eksiksiz geçer; geri hareketi telefonu cebe koyar. */
+  async telefon() {
+    const a = await launch(); await a.booted(); await a.play(); const run = n => a.ev(k => { for (let i = 0; i < k; i++) __game.frame(1 / 60); }, n); await a.ev(() => { const g = __game, p = g.P.pos; g.missions.abort?.(); g.ph.place(p.x, p.y, p.z, g.P.yaw); }); await run(60); // kapının önünde durur
+    check(await a.ev(() => __game.tel.open()), 'dururken telefon çıkar'); await run(80); check(await a.ev(() => __game.tel.lens), 'camın içinden bakılıyor');
+    await a.ev(() => __game.tel.shutter()); await a.page.waitForFunction(() => __game.tel.album.list.length === 1, null, { timeout: 60000 }); await a.ev(() => __game.ui.open('galeri')); await a.page.locator('button.cekim').tap();
+    for (const [text, call] of [['Paylaş', 'share'], ['Telefonuma kaydet', 'keep']]) {
+      await a.page.locator('.cyan button', { hasText: text }).tap(); await a.page.waitForFunction(c => shell.count(c) === 1, call); const same = await a.ev(async () => { const A = __game.tel.album, b = new Uint8Array(await (await A.file(A.list[0].id)).arrayBuffer()), f = shell.file, g = new Uint8Array(await new Blob(f.parts).arrayBuffer()); return [f.type, f.name.endsWith('.jpg'), b.length > 9e4 && b.length === g.length && b.every((x, i) => x === g[i])].join(); });
+      check(same === 'image/jpeg,true,true', call + ': dosya eksiksiz geçti', same);
+    }
+    await a.shot('galeri'); check(await a.back() && await a.screen() === 'galeri', 'geri: tek çekimden galeriye'); check(await a.back() && !await a.screen() && await a.ev(() => __game.tel.up), 'geri: galeriden telefona'); check(await a.back(), 'geri: telefon cebe'); await run(40); check(!await a.ev(() => __game.tel.up), 'telefon cepte'); await a.close();
+  },
   async online() {
     const s = await secure(), online = { pointer: '{ "server": "" }' }; try {
       const a = await launch({ online }), tap = (p, name) => p.page.locator('.ui button:visible', { hasText: name }).first().tap(), shows = (p, words) => p.page.locator('.cevrimici', { hasText: words }).waitFor({ timeout: 20000 }).then(() => true, () => false), room = p => p.page.waitForFunction(() => window.__game?.net?.room?.code, null, { timeout: 240000 }).then(j => j.jsonValue());

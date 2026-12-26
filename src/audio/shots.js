@@ -52,6 +52,8 @@ export function createShots(M, bus, state) {
     comboLost: () => { saz(7, 0.2, 0, 0.1, 0.12); saz(5, 0.2, 0.1, 0.1, 0.12); saz(1, 0.24, 0.21, 0.25, 0.3); U('tahta', 0.12, 0.5, 0.21); },
     checkpoint: () => { U('zil', 0.2, 1, 0, 0.2); U('zil', 0.17, 1.335, 0.075, 0.25); U('tek', 0.12); },
     door: () => S.checkpoint(),
+    /** İyi kalkış: lastik ısırır, ardından kısa bir yükseliş. */
+    launch: () => { U('tahta', 0.3, 1.3); saz(4, 0.24, 0.02, 0.12, 0.2); saz(7, 0.26, 0.09, 0.16, 0.3); },
     countdown: () => { U('tek', 0.38, 0.9, 0, 0.2); U('tahta', 0.2, 0.75); saz(0, 0.22, 0, 0.1, 0.2); },
     go: () => { U('dum', 0.6, 1.05, 0, 0.25); U('hatO', 0.12); for (const n of [0, 7, 12, 19]) saz(n, 0.24, 0.008 * n / 7, 0.3); },
     medalGold: () => { const T = [[0, 0], [4, 0.13], [7, 0.26], [12, 0.39], [7, 0.55], [12, 0.68], [16, 0.81], [19, 0.94]]; for (const [n, t] of T) { saz(n, 0.27, t, 0.35); saz(n + 12, 0.09, t + 0.01, 0.35); } U('dum', 0.45); U('tek', 0.2, 1, 0.26); U('dum', 0.4, 1, 0.39); U('tek', 0.2, 1, 0.55); U('tek', 0.2, 1, 0.68); U('dum', 0.55, 1, 0.94, 0.2); U('hatO', 0.13, 1, 0.94); for (let i = 0; i < 5; i++) U('para', 0.09, 1.2 + i * 0.07, 1.02 + i * 0.07, 0.2); },
@@ -124,12 +126,14 @@ export function createShots(M, bus, state) {
   };
 
   // ---- olay bağları
-  const UI = { click: S.click, open: S.open, close: S.close, error: S.error, buy: S.buy };
+  /** Telefon: perdeli kısa bir çift tık; kayıt başlar ve biterken tek yumuşak nota. */
+  const phone = { shutter() { M.hit('ui', 'ta', 0.5, 1.7); M.hit('ui', 'clack', 0.3, 1.5, 0.045); }, rec() { M.hit('ui', 'ta', 0.35, 1.3); } };
+  const UI = { ...phone, click: S.click, open: S.open, close: S.close, error: S.error, buy: S.buy };
   bus.on('ui', e => { if (e.name === 'buy' ? once('buy', 0.35) : once('ui' + e.name, 0.04)) UI[e.name]?.(); }); bus.on('buy', () => once('buy', 0.35) && S.buy()); bus.on('equip', () => once('equip', 0.12) && !(M.ctx.currentTime - (last.buy ?? -9) < 0.4) && S.equip());
   bus.on('money', e => { if (e.amount > 0) S.money(e.amount); }); bus.on('level', () => later('level', 1.15, S.level));
   bus.on('wheelie', e => { if (e.phase === 'mark') S.combo(e.k + 2); });
   bus.on('combo', e => { if (e.state === 'add') S.combo(e.items?.length || 1); else if (e.state === 'bank') S.comboBank(e.total); else if (e.state === 'lost') S.comboLost(); });
-  bus.on('checkpoint', () => S.checkpoint()); bus.on('countdown', e => (e.n > 0 ? S.countdown() : e.n === 0 && S.go()));
+  bus.on('checkpoint', () => S.checkpoint()); bus.on('launch', () => S.launch()); bus.on('countdown', e => (e.n > 0 ? S.countdown() : e.n === 0 && S.go()));
   bus.on('mission', e => { if (e.state === 'fail') S.fail(); else if (e.state === 'start') S.open(); });
   bus.on('result', e => { if (!e.fail) later('mission', e.medal === 'gold' ? 1.3 : 0.75, S[{ gold: 'medalGold', silver: 'medalSilver' }[e.medal]] || S.medalBronze); }); // madalya bitişte değil, sonuç kartında damgayla birlikte çalar
   bus.on('leap', () => S.alkis(0.9)); bus.on('dive', () => S.splash()); bus.on('plume', () => H('splash', 0.34, 0.7, 0, 0, 0.15));
