@@ -98,7 +98,7 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
     if (phase === 'raise' && t >= RAISE) { phase = 'lens'; bus.emit('phone', { what: 'lens' }); } if (phase === 'lower' && t >= LOWER) return off();
     e.set(eye.lookPitch, eye.lookYaw + Math.PI, eye.roll); q1.setFromEuler(e); const see = eye.fov * 57.2958, tall = frameOf(innerWidth, innerHeight, rect).h / innerHeight, fov = tall < 1 ? 2 * Math.atan(Math.tan(see / 114.592) / tall) * 57.2958 : see; // dar ekranda çerçeve yandan yana: objektif değişmez, üstü altı fazladan görünür
     if (k < 1) { was.copy(camera.position); q0.copy(camera.quaternion); fov0 = camera.fov; v.lerpVectors(was, at, k); v.y += Math.sin(k * Math.PI) * 0.12; camera.position.copy(v); camera.quaternion.slerpQuaternions(q0, q1, k); camera.fov = lerp(fov0, fov, k); } else { camera.position.copy(at); camera.quaternion.copy(q1); camera.fov = fov; }
-    camera.updateProjectionMatrix(); view.zoom = k < 1 ? 1 : Math.max(1, eye.zoom); world.setZoom?.(view.zoom); avatar.rider.group.visible = eye.self || k < 0.8 && Math.hypot(camera.position.x - P.pos.x, camera.position.y - P.pos.y - 1.5, camera.position.z - P.pos.z) > 0.75; // camın içinden bakarken kendi kolları görünmez
+    camera.updateProjectionMatrix(); view.zoom = k < 1 || eye.self ? 1 : Math.max(0.55, eye.zoom); world.setZoom?.(view.zoom); /* geniş objektif çok şey görür ama hepsi küçüktür: ayrıntı daha yakında başlar */ avatar.rider.group.visible = eye.self || k < 0.8 && Math.hypot(camera.position.x - P.pos.x, camera.position.y - P.pos.y - 1.5, camera.position.z - P.pos.z) > 0.75; // camın içinden bakarken kendi kolları görünmez
   }
 
   const tel = {
