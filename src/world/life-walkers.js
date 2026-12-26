@@ -1,5 +1,5 @@
 import { rng, clamp, damp, dampAngle, sat, wrap, TAU } from '../core/math.js';
-import { posePerson, BONES } from './life-people.js';
+import { posePerson, BONES, stride } from './life-people.js';
 import { hide } from './life-rig.js';
 /**
  * Yayaların aklı. Rotada yürür, durur, sohbet eder; bisikletin yolunu kestirir ve hep kenara kaçar.
@@ -160,7 +160,7 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
     w.wave = ease(w.wave, act === 'wave' && w.cheer < 0 ? 1 : 0, k); w.point = ease(w.point, act === 'point' ? 1 : 0, k); w.fear = ease(w.fear, act === 'fear' ? 1 : 0, k); w.joy = ease(w.joy, act === 'joy' ? 1 : 0, k);
     w.talk = ease(w.talk, w.mode === 'chat' && Math.sin(w.t * 0.9 + (w.lead ? 0 : Math.PI)) > -0.15 ? 1 : 0, slow);
     const head = aware && d > 0.4 && (now.sp > 1 || w.act > 0) ? clamp(wrap(Math.atan2(dx, dz) - w.yaw), -1.15, 1.15) : w.mode === 'stand' ? Math.sin(w.t * 0.5 + w.id) * 0.6 : 0; w.look = ease(w.look, head, slow);
-    w.nod = ease(w.nod, aware && P.pos.y > w.y + 2 ? -0.35 : w.d.held[1] === 'telefon' && w.mode === 'stand' && !act ? 0.3 : 0, slow); if (w.walk > 0.05) w.phase += w.v * dt / (w.d.scale * 0.23);
+    w.nod = ease(w.nod, aware && P.pos.y > w.y + 2 ? -0.35 : w.d.held[1] === 'telefon' && w.mode === 'stand' && !act ? 0.3 : 0, slow); if (w.walk > 0.05) w.phase += w.v * dt / stride(w.d, w);
     const y = w.y; w.y += w.hopY + (w.d.voice === 'cocuk' ? Math.abs(Math.sin(w.t * 7)) * 0.14 * w.joy : 0); posePerson(mesh.boneData, w.d, w); w.y = y; mesh.touch();
   }
   function think(w) {

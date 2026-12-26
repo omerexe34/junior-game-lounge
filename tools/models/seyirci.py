@@ -6,6 +6,7 @@ import json, os, struct, subprocess, sys
 import ctypes
 import numpy as np
 from PIL import Image
+from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import meshoptimizer as mo
 from halk_oku import carpan, durus, oku_paket
@@ -23,14 +24,23 @@ def boya(m, V, img, C, key, n=60):
     return S / np.maximum(W, 1e-12)[:, None]
 def sade(V, N, C, S, T, hedef):
     """Hedef üçgene iner; renk sınırı ve siluet korunur."""
-    vf = np.ascontiguousarray(V, np.float32); ext = float((vf.max(0) - vf.min(0)).max()); A = np.ascontiguousarray(np.hstack([N * .012 / ext, np.sqrt(C) * .035 / ext]), np.float32); w = np.ones(6, np.float32); idx = T.astype(np.uint32).reshape(-1); out = np.zeros_like(idx); P = lambda a, t: a.ctypes.data_as(t)
+    vf = np.ascontiguousarray(V, np.float32); ext = float((vf.max(0) - vf.min(0)).max()); A = np.ascontiguousarray(np.hstack([N * .012 / ext, np.sqrt(C) * .05 / ext]), np.float32); w = np.ones(6, np.float32); idx = T.astype(np.uint32).reshape(-1); out = np.zeros_like(idx); P = lambda a, t: a.ctypes.data_as(t)
     c = _simp(P(out, _u), P(idx, _u), len(idx), P(vf, _f), len(vf), 12, P(A, _f), 24, P(w, _f), 6, None, hedef * 3, 1e9, 0, None); t = out[:c].reshape(-1, 3).astype(int); u, i = np.unique(t, return_inverse=True); return V[u], N[u], C[u], S[u], i.reshape(-1, 3)
+def ayir(V, N, S, T, kay, renk):
+    """Sade ağın rengi: her üçgen, altındaki asıl yüzeyin rengini alır; köşede yalnız birbirine yakın renkler harmanlanır, gömlekle pantolonun sınırı keskin kalır."""
+    b = np.array([[1, 1, 1], [4, 1, 1], [1, 4, 1], [1, 1, 4], [2, 2, .4], [2, .4, 2], [.4, 2, 2]]); b /= b.sum(1, keepdims=True); p = np.einsum('kj,tjc->tkc', b, V[T]).reshape(-1, 3); n = np.einsum('kj,tjc->tkc', b, N[T]).reshape(-1, 3); _, i = kay.query(np.hstack([p, n * .03])); c = np.median(renk[i].reshape(len(T), len(b), 3), axis=1); a = np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1); G = [[] for _ in V]; out = T.copy()
+    for t in np.argsort(-a):
+        for k in range(3):
+            L = G[T[t, k]]; g = next((g for g in L if np.abs(np.sqrt(g[0] / g[1]) - np.sqrt(c[t])).max() < .20), None)
+            if g is None: g = [np.zeros(3), 0., 0]; L.append(g)
+            g[0] = g[0] + c[t] * a[t]; g[1] += a[t]; out[t, k] = -1 - next(i for i, h in enumerate(L) if h is g)
+    at = np.cumsum([0] + [len(L) for L in G]); u = np.repeat(np.arange(len(V)), np.diff(at)); C = np.array([g[0] / max(g[1], 1e-12) for L in G for g in L]); return V[u], N[u], C, S[u], at[T] - out - 1
 def bicim(q, K, img, kad, hedef):
     P = []; k = 0
     for i, p in enumerate(q['kisi']):
         m = K[p['ad']]['kad'][kad]; V, N = durus(m, p['m']); _, ilk, key = np.unique(np.round(m['V'] * 2e4).astype(int), axis=0, return_index=True, return_inverse=True); key = key.reshape(-1); C = boya(m, V, img, carpan(m, p['renk'], K[p['ad']]['renk'], kad), key); n = np.zeros((len(ilk), 3)); np.add.at(n, key, N)
         kol = ((m['B'] == 4) | (m['B'] == 6)) * np.stack([1 - m['w'], m['w']], 1); s = np.zeros(len(ilk)); uz = np.maximum(0, -(m['V'][:, 1] - K[p['ad']]['piv'][4][1])); s = np.maximum.reduceat((kol.sum(1) * np.clip(uz * .11, 0, .05) + .010 * np.clip(m['V'][:, 1] - .9, 0, .6))[np.argsort(key, kind='stable')], np.concatenate([[0], np.cumsum(np.bincount(key))[:-1]]))  # rüzgâr dalgası: eller belirgin, gövde hafif
-        T = key[m['T']]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; pay = hedef if len(q['kisi']) < 2 else round(hedef * (.62, .38)[i]); P.append((*sade(V[ilk], unit(n), C, s, T, pay), k)); k += len(P[-1][0])
+        T = key[m['T']]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; pay = hedef if len(q['kisi']) < 2 else round(hedef * (.62, .38)[i]); n = unit(n); v2, n2, _, s2, t2 = sade(V[ilk], n, C, s, T, pay); g = np.random.default_rng(2); o = g.integers(0, len(T), 30000); w = g.dirichlet([1, 1, 1], len(o))[..., None]; P.append((*ayir(v2, n2, s2, t2, cKDTree(np.hstack([(V[ilk][T[o]] * w).sum(1), (n[T[o]] * w).sum(1) * .03])), (C[T[o]] * w).sum(1)), k)); k += len(P[-1][0])
     V, N, C, S = [np.concatenate([p[i] for p in P]) for i in range(4)]; return V, N, C, S, np.concatenate([p[4] + p[5] for p in P])
 def main():
     import zopfli.zlib as Z

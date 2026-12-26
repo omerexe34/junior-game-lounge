@@ -93,3 +93,9 @@ export function poseFan(out, base, D, P, seat = null) {
   }
   solve(out, base, D.bones, ANG);
 }
+/** Yürüyen kişinin bacağı (life-people.js): bileği (x, y, z)'ye götürür. tip: burnun aşağı dönüşü, yaw: ayağın yönü, turn: kalçanınki. k: eski açının payı (sıçrama). Kalça çerçevesinde, modelin ölçüsüyle. */
+export function plant(ang, D, i, x, y, z, tip, yaw, turn, k = 0) {
+  const G = D.legs[i], c = Math.cos(turn), e = Math.sin(turn), st = Math.sin(tip), ct = Math.cos(tip); T[0] = x * c - z * e; T[1] = y; T[2] = x * e + z * c; limb(G, Math.sin(yaw) * 0.6, 0, 1, 1); angles(THIGH[i], U); back(W, U, V); angles(SHIN[i], W);
+  const w = yaw - turn, a = Math.cos(w), b = Math.sin(w); U[0] = a; U[1] = b * st; U[2] = b * ct; U[3] = 0; U[4] = ct; U[5] = -st; U[6] = -b; U[7] = a * st; U[8] = a * ct; back(W, V, U); angles(FOOT[i], W);
+  for (let n = 0; n < 9; n++) { const j = (n < 3 ? THIGH : n < 6 ? SHIN : FOOT)[i] * 3 + n % 3; ang[j] = ang[j] * k + ANG[j] * (1 - k); }
+}

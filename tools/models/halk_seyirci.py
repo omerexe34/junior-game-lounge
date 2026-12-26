@@ -85,8 +85,8 @@ def s_nine():
     return b, [*ten(b, 'old_caucasian_female', dele(d1, d2), kas='eyebrow001', kasrenk='#8a8078', goz='lightblue'), *G, *Y, *s, *E.gozluk(b, cerceve='#c8302a', seffaf=True, yuvarlak=1), *flama(b), *disler(b)], {'butce': {**SB, **UZUN, 'sac': 220, 'gozluk': 80}, 'renk': {UST: '#e86aa6', ALT: '#f0e8da', SAC: '#e8e4da', EK: '#1747a6'}}
 def s_ergen():
     b = I.Beden(boy=1.66, sex=1, age=.33, muscle=.48, weight=.40, height=.5, race=(('caucasian', .5), ('asian', .5)), bas=1.06, extra=sevinc(.2, .2))
-    U, A, d1 = takim(b, 'outfit_male_casualsuit02', dict(boya=reglan(b, '#23262b')), {}); Y, d2 = ayakkabi(b, '05'); s, _ = sac(b, 'short03', kes=sapkali(b, .004)); ustune(U[0], A[0])
-    return b, [*ten(b, 'young_asian_male', dele(d1, d2), kas='eyebrow012', kasrenk='#1d1512'), *U, *A, *Y, *s, *E.kep(b, ters=True), *E.kulaklik(b), *disler(b)], {'butce': {**SB, **UZUN, 'sac': 170}, 'renk': {UST: '#7fb4d8', ALT: '#3a3f46', SAC: '#231814', EK: '#d8352f'}}
+    U, A, d1 = takim(b, 'outfit_male_casualsuit02', dict(boya=reglan(b, '#23262b')), {}); Y, d2 = ayakkabi(b, '05'); s, _ = sac(b, 'short04', kes=sapkali(b)); ustune(U[0], A[0])
+    return b, [*ten(b, 'young_asian_male', dele(d1, d2), kas='eyebrow012', kasrenk='#1d1512'), *U, *A, *Y, *s, *E.kep(b), *E.kulaklik(b), *disler(b)], {'butce': {**SB, **UZUN, 'sac': 170}, 'renk': {UST: '#7fb4d8', ALT: '#3a3f46', SAC: '#231814', EK: '#d8352f'}}
 def s_ergenK():
     b = I.Beden(boy=1.58, sex=0, age=.30, muscle=.5, weight=.42, height=.5, race=(('african', .5), ('caucasian', .5)), bas=1.06, extra=sevinc(.45))
     U, A, d1 = takim(b, 'outfit_female_casualsuit01', dict(boya=simsek(b, '#e2557f', .085)), {}); H = E.sort(b, A[0], diz=.12, genis=1.); Y, d2 = ayakkabi(b, '05', corap='#fbf7ee'); s, _ = sac(b, 'ponytail01'); ustune(U[0], H[0])

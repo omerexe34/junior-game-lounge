@@ -2,7 +2,7 @@ import { Color } from 'three';
 import { rng } from '../core/math.js';
 import { people } from './life-pack.js';
 import { ROOT, root, skeleton, solve } from './life-rig.js';
-import { figure } from './crowd-pose.js';
+import { figure, plant } from './crowd-pose.js';
 /**
  * Kasabalılar: on altı ayrı kişi, hazır modellerden (life-pack.js). Modeller +z'ye bakar, +x soldadır; dinlenme pozunda kollar yanda, tabanlar yerde düzdür.
  * Kalabalık ayarda aynı kişi ikinci kez gelirse başka renk giyinir.
@@ -43,15 +43,17 @@ export function buildFan(R, { body, renk = {}, kid }) {
 }
 /** Bir kişiyi iskelete ekler. */
 export function buildPerson(R, type, seed) {
-  const T = TYPES[type], M = people()[type], r = rng(seed * 977 + 13), n = (R.crowd ||= {})[type] = (R.crowd[type] ?? -1) + 1, wear = n ? T.renk?.[(n - 1) % T.renk.length] || {} : {}, b = R.alloc(BONES), P = M.piv, y = k => P[k * 3 + 1];
+  const T = TYPES[type], M = people()[type], r = rng(seed * 977 + 13), n = (R.crowd ||= {})[type] = (R.crowd[type] ?? -1) + 1, wear = n ? T.renk?.[(n - 1) % T.renk.length] || {} : {}, b = R.alloc(BONES), P = M.piv;
   const id = R.ready(b, M.kad, dye(M, wear)), size = n ? r.range(0.96, 1.03) : 1, held = T.held || [null, null];
   return {
     type, id, base: b, bones: skeleton(UP.map((u, k) => (k ? [u, P[k * 3], P[k * 3 + 1], P[k * 3 + 2]] : [0, 0, 0, 0]))), size, scale: M.boy * size / 1.75, hunch: T.hunch || 0, armUp: T.armUp || 0, held, speed: T.speed, voice: T.voice, skirt: T.skirt || 0,
-    thigh: y(THIGH[0]) - y(SHIN[0]), shin: y(SHIN[0]) - y(FOOT[0]), ankle: y(FOOT[0]), free: held[1] && !held[0] ? 0 : 1, full: !!(T.armUp || held[0] || held[1]), // free: el sallayan (boş) kol; full: eli dolu olan alkışlamaz
+    fig: figure(P, M.boy), free: held[1] && !held[0] ? 0 : 1, full: !!(T.armUp || held[0] || held[1]), // free: el sallayan (boş) kol; full: eli dolu olan alkışlamaz
   };
 }
 
-const ANG = new Float32Array(BONES * 3);
+/** Adım: evrenin bir radyanında gidilen yol (m). Yavaş yürüyen kısa, koşan uzun atar; life-walkers.js evreyi bununla ilerletir ki basan ayak kaymasın. */
+export const stride = (D, P) => D.scale * 0.2 * (0.62 + 0.38 * P.walk + 0.7 * P.run) * (1 - 0.18 * D.skirt);
+const ANG = new Float32Array(BONES * 3), PI = Math.PI, fx = [0, 0], fy = [0, 0], fz = [0, 0], fa = [0, 0];
 /** Kemik k'nın açıları. Küçük ve hep aynı biçimde çağrılır: motor yerine açar, çöp üretmez. */
 const turn = (k, x, y, z) => { const j = k * 3; ANG[j] = x; ANG[j + 1] = y; ANG[j + 2] = z; };
 /** Ön kol: a kadar bükülür, b kadar kendi ekseninde döner (avuç yukarı bakar). */
@@ -61,16 +63,20 @@ function roll(k, a, b) { const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin
  *           talk 0..1, look (baş yaw), nod (baş eğimi), t (sn), fear 0..1, joy 0..1 (kollar havada, sevinç) }
  */
 export function posePerson(out, D, P) {
-  const w = P.walk, t = P.t, open = 0.055 * (1 - w) * (1 - D.skirt * 0.6), clap = D.full ? 0 : P.clap, wave = D.full ? Math.max(P.wave, P.clap) : P.wave, s = Math.sin(P.phase), c = Math.cos(P.phase), A = (0.42 + 0.22 * P.run) * w * (1 - 0.28 * D.skirt), calm = 1 - w, br = Math.sin(t * 1.7 + D.base) * 0.012, hop = P.hop;
-  const sway = calm * Math.sin(t * 0.55 + D.base) * 0.025, lean = 0.03 * w + 0.12 * P.run * w + D.hunch * 0.35, k0 = D.scale; let low = 0;
-  // Bacaklar: q>0 öne savrulur (rx eksi); diz arkadan öne geçerken bükülür, topuk önde basar, arkada kalkar
+  const w = P.walk, t = P.t, clap = D.full ? 0 : P.clap, wave = D.full ? Math.max(P.wave, P.clap) : P.wave, s = Math.sin(P.phase), c = Math.cos(P.phase), calm = 1 - w, br = Math.sin(t * 1.7 + D.base) * 0.012, hop = P.hop;
+  const sway = calm * Math.sin(t * 0.55 + D.base) * 0.025, lean = 0.03 * w + 0.12 * P.run * w + D.hunch * 0.35;
+  // Bacaklar: basan taban yerde kalır, gövde üstünden geçer (ters kinematik); arkada topuk kalkar, ayak savrulup topukla basar. Kalça, uzanan bacağın yettiği yere iner: adımın iniş çıkışı buradan doğar.
+  const F = D.fig, K = F.k, go = Math.min(1, w * 3), duty = 0.6 - 0.24 * P.run, C = stride(D, P) * 6.2832 / D.size, shift = calm * Math.sin(t * 0.43 + D.base) * 0.03 * K, crouch = P.fear * 0.06 * K, turnY = s * 0.07 * w; let hip = 0.02 * K * P.run * go;
   for (let i = 0; i < 2; i++) {
-    const sd = i ? -1 : 1, q = i ? s : -s, lift = Math.max(0, i ? c : -c) * w, crouch = P.fear * 0.12, a = -q * A - lift * 0.18 - hop * (i ? 0.85 : 0.25) - crouch, b = 0.1 * w + lift * (0.75 + 0.6 * P.run) * (1 - 0.3 * D.skirt) + hop * (i ? 1.15 : 0.7) + crouch * 2;
-    const f = (q > 0 ? -0.26 * q : -0.55 * q) * w + lift * 0.25 + hop * 0.5, sf = Math.sin(f), reach = D.thigh * Math.cos(a) + D.shin * Math.cos(a + b) + D.ankle * Math.cos(f) + (sf > 0 ? BALL * sf : -HEEL * sf) * k0; if (reach > low) low = reach;
-    turn(THIGH[i], a, sd * 0.10 * calm, sd * (hop * 0.16 + open)); turn(SHIN[i], b, 0, 0); turn(FOOT[i], f - a - b, 0, 0);
+    const G = F.legs[i], u = ((P.phase / 6.2832 + 0.5 * i) % 1 + 1) % 1, st = u < duty, p = st ? u / duty : (u - duty) / (1 - duty), e = p * p * (3 - 2 * p); let z = duty * C * (st ? 0.5 - p : e - 0.5), tip = st ? (p < 0.18 ? -0.32 * (1 - p / 0.18) : p > 0.62 ? 0.8 * ((p - 0.62) / 0.38) ** 1.5 : 0) : 0.8 + (-1.12) * e, up = st ? 0 : (0.035 + 0.10 * P.run) * Math.sin(p * PI) * K;
+    z *= go; tip *= go * (1 - 0.35 * D.skirt); up *= go; const sn = Math.sin(tip); fz[i] = z + (tip > 0 ? BALL * (1 - Math.cos(tip)) * K : 0) + G.ankle[2] + calm * (i ? -0.02 : 0.03) * K; fy[i] = G.ankle[1] + up + (tip > 0 ? BALL * sn : -HEEL * sn) * K; fa[i] = tip; fx[i] = Math.abs(G.a[0]) * (0.9 - 0.25 * w) + 0.028 * calm * K;
+    const dz = fz[i] - G.a[2], reach = Math.sqrt(Math.max(0.1, (G.l1 + G.l2) ** 2 * 0.992 - dz * dz)) + fy[i] - G.a[1]; if (reach < hip) hip = reach;
   }
-  // Gövde, basan ayağın tabanı tam yere değecek kadar iner
-  ROOT[0] = P.x; ROOT[1] = P.y + ((low - D.thigh - D.shin - D.ankle) * (1 - hop) - hop * 0.02) * D.size; ROOT[2] = P.z; ROOT[3] = P.yaw + s * 0.07 * w; ROOT[4] = 0; ROOT[5] = sway + c * 0.02 * w; ROOT[6] = ROOT[7] = ROOT[8] = D.size; root(out, D.base * 16);
+  hip -= crouch;
+  for (let i = 0; i < 2; i++) {
+    const sd = i ? -1 : 1; turn(THIGH[i], -hop * (i ? 0.85 : 0.25), 0, sd * hop * 0.16); turn(SHIN[i], hop * (i ? 1.15 : 0.7), 0, 0); turn(FOOT[i], hop * 0.1, 0, 0); plant(ANG, F, i, sd * fx[i] - shift, fy[i] - hip, fz[i], fa[i], sd * (0.10 + 0.08 * calm), turnY, hop);
+  }
+  ROOT[0] = P.x + shift * Math.cos(P.yaw) * D.size; ROOT[1] = P.y + (hip * (1 - hop) - hop * 0.02) * D.size; ROOT[2] = P.z - shift * Math.sin(P.yaw) * D.size; ROOT[3] = P.yaw + turnY; ROOT[4] = ROOT[5] = 0; ROOT[6] = ROOT[7] = ROOT[8] = D.size; root(out, D.base * 16);
   turn(CHEST, lean + D.hunch * 0.6 + br + clap * 0.05 * Math.sin(t * 9) - hop * 0.12 + P.fear * 0.1, -s * 0.16 * w + P.talk * Math.sin(t * 1.9) * 0.08, -sway * 1.4);
   if (D.armUp) turn(HEAD, -lean - br, P.look * 0.35, 0); else turn(HEAD, P.nod - lean * 0.7 - D.hunch * 0.45 + P.talk * Math.sin(t * 5.1) * 0.05, P.look, sway * 0.8);
   for (let i = 0; i < 2; i++) {
