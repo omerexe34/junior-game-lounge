@@ -1,0 +1,41 @@
+/** Tarayıcıda açılan üç küçük sayfa. Site değildir: sunucunun çalıştığını gösterir, mağazaların istediği gizlilik ve hesap silme adreslerini verir. */
+const CSS = `body{margin:0;background:#f4ecd8;color:#2a2620;font:17px/1.55 system-ui,sans-serif}main{max-width:40rem;margin:0 auto;padding:1.5rem 1rem 3rem}h1{display:inline-block;margin:0 0 1rem;padding:.55rem 1rem;background:#1747a6;color:#fff;font-size:1.3rem;line-height:1.25;border:2px solid #fff;outline:3px solid #1747a6;border-radius:4px}h2{margin:1.6rem 0 .3rem;font-size:1.05rem}p,ul{margin:.4rem 0}ul{padding-left:1.2rem}hr{margin:2.2rem 0;border:0;border-top:2px dashed #b9a67e}label{display:block;margin:.8rem 0;font-weight:600}input{display:block;box-sizing:border-box;width:100%;max-width:20rem;margin-top:.25rem;padding:.6rem;font:inherit;background:#fffdf6;border:2px solid #2a2620;border-radius:3px}button{padding:.65rem 1.1rem;font:inherit;font-weight:700;color:#fff;background:#b8402a;border:0;border-radius:3px}a{color:#1747a6}`;
+const page = (title, body, lang = 'en') => `<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>${CSS}</style><main>${body}</main></html>`;
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+export const home = s => page('Junior Freeride', `<h1>Junior Freeride</h1><p><b>The server is running.</b> Riders online: ${s.riders}. Rooms: ${s.rooms}.</p><p lang="tr"><b>Sunucu çalışıyor.</b> Şu an süren: ${s.riders}. Oda: ${s.rooms}.</p><p><a href="/privacy">Privacy</a> · <a href="/delete">Delete account</a></p>`);
+
+export const privacy = mail => page('Privacy, Junior Freeride', `<h1>Privacy</h1>
+<p><a href="#tr">Türkçe</a></p>
+<p>You can play Junior Freeride without the internet and without an account. Then nothing leaves your phone. This page is about riding online.</p>
+<h2>What the server keeps</h2>
+<ul><li>Your rider name.</li><li>If you set a password: a scrambled form of it and of your recovery code. Nobody can read them, we cannot either.</li><li>Your saved game (coins, bikes, records), so that you can continue on another phone.</li><li>Your best race times and how many steps you have ridden. They appear with your name on the leaderboards.</li><li>The day you last played online.</li><li>Reports: who reported which rider name and why.</li></ul>
+<h2>What it does not keep</h2>
+<ul><li>No e-mail address, phone number, real name, age or location. We never ask for them.</li><li>No ads, no advertising ID, no tracking, no analytics. Nothing is sold or passed on to anyone.</li><li>Your network address (IP) is needed to keep the connection and to stop abuse. It stays in the server's memory while it is needed and is not written to any file.</li></ul>
+<h2>What other riders see</h2>
+<p>Riders in your room see your name, your bike and clothes, where you ride in the game and the ready-made calls you send, such as "Nice!". There is no chat. You can hide or report a rider from the rider list.</p>
+<h2>How long</h2>
+<p>A guest who has not come back for six months and an account that has not been used for two years are deleted. Safety copies of the database are kept for 14 days.</p>
+<h2>Deleting everything</h2>
+<p>In the game: Online, Account, Delete account. Or on this server: <a href="/delete">delete account</a>. Your name, saved game, times and reports are erased at once, and from the safety copies within 14 days.</p>
+${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}
+<hr><div lang="tr" id="tr"><h1>Gizlilik</h1>
+<p>Junior Freeride internetsiz ve hesapsız oynanabilir. O zaman telefonundan hiçbir şey çıkmaz. Bu sayfa çevrimiçi sürüşü anlatır.</p>
+<h2>Sunucuda duranlar</h2>
+<ul><li>Sürücü adın.</li><li>Parola koyduysan parolanın ve kurtarma kodunun karıştırılmış hâli. Onları kimse okuyamaz, biz de okuyamayız.</li><li>Oyun kaydın (para, bisikletler, dereceler): başka telefonda kaldığın yerden sürebilesin diye.</li><li>En iyi yarış sürelerin ve indiğin basamak sayısı. Listelerde adınla görünür.</li><li>Çevrimiçi en son oynadığın gün.</li><li>Şikâyetler: kim, hangi adı, neden şikâyet etti.</li></ul>
+<h2>Durmayanlar</h2>
+<ul><li>E-posta, telefon, gerçek ad, yaş ve konum yok. Bunları hiç sormayız.</li><li>Reklam, reklam kimliği, izleme ve ölçüm yok. Hiçbir bilgi satılmaz, kimseye verilmez.</li><li>Ağ adresin (IP) bağlantı ve kötüye kullanımı durdurmak için gerekir. Gerektiği sürece sunucunun belleğinde durur, hiçbir dosyaya yazılmaz.</li></ul>
+<h2>Öbür sürücüler ne görür</h2>
+<p>Odandaki sürücüler adını, bisikletini ve giysini, oyunda nerede sürdüğünü ve yolladığın hazır sözleri ("Güzel!" gibi) görür. Yazışma yoktur. Bir sürücüyü listeden gizleyebilir ya da şikâyet edebilirsin.</p>
+<h2>Ne kadar süre</h2>
+<p>Altı ay uğramayan misafir ve iki yıl kullanılmayan hesap silinir. Veritabanının yedekleri 14 gün saklanır.</p>
+<h2>Her şeyi silmek</h2>
+<p>Oyunda: Çevrimiçi, Hesap, Hesabı sil. Ya da bu sunucuda: <a href="/delete">hesabı sil</a>. Adın, kaydın, sürelerin ve şikâyetlerin hemen, yedeklerden de 14 gün içinde silinir.</p>
+${mail ? `<h2>Sorular</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}</div>`);
+
+const FORM = `<form method="post" action="/delete"><label>Rider name <span lang="tr">/ Sürücü adı</span><input name="name" maxlength="40" autocomplete="username" autocapitalize="off" required></label><label>Password <span lang="tr">/ Parola</span><input name="password" type="password" maxlength="200" autocomplete="current-password" required></label><button>Delete account <span lang="tr">/ Hesabı sil</span></button></form>`;
+export const deletePage = () => page('Delete account, Junior Freeride', `<h1>Delete account</h1><p>Your name, saved game, best times and reports are erased at once. This cannot be undone.</p><p lang="tr">Adın, oyun kaydın, en iyi sürelerin ve şikâyetlerin hemen silinir. Geri alınamaz.</p>${FORM}<p>A guest without a password is deleted in the game: Online, Account, Delete account. <span lang="tr">Parolasız misafir oyundan silinir: Çevrimiçi, Hesap, Hesabı sil.</span></p>`);
+const WHY = { wrong: ['The name or the password is wrong.', 'Ad ya da parola yanlış.'], slow: ['Too many tries. Wait a few minutes.', 'Çok fazla deneme oldu. Birkaç dakika bekle.'], busy: ['The server is busy. Try again.', 'Sunucu meşgul. Yeniden dene.'] };
+export function deleted(why) {
+  if (!why) return page('Account deleted, Junior Freeride', '<h1>Account deleted</h1><p>Everything that belonged to it is erased.</p><p lang="tr">Hesap ve ona ait her şey silindi.</p>'); const [en, tr] = WHY[why] || WHY.wrong; return page('Delete account, Junior Freeride', `<h1>Delete account</h1><p><b>${en}</b></p><p lang="tr"><b>${tr}</b></p>${FORM}`);
+}
