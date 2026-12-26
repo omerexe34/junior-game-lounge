@@ -4,7 +4,7 @@ import { h, icon, quickTap, reduced, replay, writer, toggler, shower, styler } f
 import { createMinimap } from './minimap.js';
 
 const STILL = 1.5, WAIT = 1.2; // m/s, sn: bundan yavaş ve bu kadar uzun durana bilgi açılır, yola çıkınca hepsi çekilir
-const POP = 900, NOTE = 3400, KEEP = 60000; // ms: puan son değiştikten, söz yazıldıktan sonra ne kadar durur; durunca okunan bildirim; sürerken gelen bildirim ne kadar süre durmayı bekler
+const LINK = 1100, POP = 900, NOTE = 3400, KEEP = 60000; // ms: zincirin sözü; puan son değiştikten, söz yazıldıktan sonra ne kadar durur; durunca okunan bildirim; sürerken gelen bildirim ne kadar süre durmayı bekler
 const SLOW = 95; // ms: yazılar saniyede en çok on kez değişir; göz daha hızlısını okuyamaz, telefon da boşuna boyamaz
 const DIGITS = Array.from({ length: 200 }, (_, i) => String(i)), ANGLES = Array.from({ length: 120 }, (_, i) => `rotate(${i * 3}deg)`), digits = v => DIGITS[v] || String(v);
 const minutes = s => clock(s, 0), SHORT = 22; // harf: sürerken okunabilen en uzun bildirim
@@ -27,6 +27,7 @@ export function createHud(ctx) {
   // --- Kısa süren: puan, tek söz, ilk kez girilen mahallenin adı, geri sayım ---
   const pts = h('b'), setPts = writer(pts, num), mul = h('span.cmul'), setMul = writer(mul, v => '×' + num(Math.round(v * 10) / 10)), showMul = shower(mul);
   const combo = h('div.combo', { hidden: true }, pts, mul), showCombo = shower(combo), word = h('div.word', { hidden: true, 'aria-live': 'polite' }), setWord = writer(word), showWord = shower(word);
+  const run = h('b'), setRun = writer(run, v => '×' + num(v)), halka = h('div.halka', { hidden: true }, run), showRun = shower(halka); // merdivenden merdivene zincirin boyu: puanın yerinde, o inişte puan yazılmaz
   const place = h('div.place', { 'aria-live': 'polite' }), countN = h('b'), setCount = writer(countN), count = h('div.count', { hidden: true, 'aria-live': 'assertive' }, countN), showCount = shower(count);
 
   // --- Durunca açılanlar (.sees): harita, para ve seviye ya da deneme sürüşü, hedefin adı, iki kestirme ---
@@ -41,14 +42,14 @@ export function createHud(ctx) {
   const pKey = h('kbd'), setKey = writer(pKey), pText = h('span'), setPrompt = writer(pText); let promptAct = 'interact';
   const prompt = quickTap(h('button.prompt', { type: 'button', tabindex: -1, hidden: true, onclick: () => press(promptAct) }, pKey, pText)), showPrompt = shower(prompt);
   const keys = h('div.tus', { hidden: true }); let keysFor = null;
-  const el = h('div.hud', null, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, lineBox, kmh, combo, word, place), h('div.corner', null, h('div.sees', null, plate, trial), pause), count, keys,
+  const el = h('div.hud', null, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, lineBox, kmh, combo, halka, word, place), h('div.corner', null, h('div.sees', null, plate, trial), pause), count, keys,
     h('div.botmid', null, prompt, h('div.kestirme.sees', null, lift, garage))), setStill = toggler(el, 'still');
 
   // --- Olaylar ---
-  let counting = 0, popTo = 0, dirty = false, total = 0, mult = 1, wordTo = 0, wordAt = -1e9, wordRank = 0, wake = '', kept = null, noteTo = 0;
+  let counting = 0, popTo = 0, runTo = 0, dirty = false, total = 0, mult = 1, wordTo = 0, wordRank = 0, wake = '', kept = null, noteTo = 0;
   const pat = (node, k) => { if (!reduced()) node.animate?.([{ transform: `scale(${k})` }, { transform: 'none' }], { duration: 150, easing: 'ease-out' }); };
-  /** Tek kısa söz. Aynı anda birkaçı gelirse en önemlisi kalır. */
-  function say(s, rank = 1, ms = POP) { const now = performance.now(); if (now - wordAt < 400 && rank < wordRank) return; wordAt = now; wordRank = rank; wordTo = now + ms; setWord(s); showWord(true); }
+  /** Tek kısa söz. Duran sözü ondan önemsizi silmez. */
+  function say(s, rank = 1, ms = POP) { const now = performance.now(); if (now < wordTo && rank < wordRank) return; wordRank = rank; wordTo = now + ms; setWord(s); showWord(true); }
   /** Sürerken bildirim çıkmaz: kısacık uyarı tek satırda geçer, uzunu durmayı bekler, ödül hiç yazılmaz. */
   function toast(e) {
     if (!e?.text) return; const now = performance.now(), moving = !was; if (!moving) { kept = e; noteTo = now + NOTE; return; }
@@ -56,7 +57,8 @@ export function createHud(ctx) {
   }
   bus.on('toast', toast);
   bus.on('countdown', e => { showCount(e.n >= 0); setCount(e.n ? String(e.n) : t('Go!')); pat(countN, 1.6); counting = performance.now() + (e.n ? 1100 : 700); });
-  bus.on('transfer', () => say(t('Transfer!'), 4));
+  bus.on('transfer', e => { if (!e.link) say(t('Transfer!'), 4); });
+  bus.on('chain', e => { if (e.phase !== 'link') { if (e.fell && runTo) runTo = 1; return; } say(e.best ? t('New best') : t('Stair to stair'), 5, LINK); if (e.n < 2) return; runTo = performance.now() + LINK; setRun(e.n); showRun(true); place.classList.remove('in'); popTo = popTo && 1; pat(halka, 1.35 + 0.05 * Math.min(7, e.n)); });
   bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10) say(tn('{n} step|{n} steps', e.n), 3); });
   bus.on('land', e => { if (e.seat) say(e.chain > 1 ? t('Stomped it ×{n}', { n: e.chain }) : t('Stomped it'), 3); else if (e.quality === 'perfect' && e.airTime > 0.7) say(t('Perfect landing'), 2); });
   bus.on('mission', e => { if (e.state === 'fail') say(t('Not this time'), 5); });
@@ -92,7 +94,7 @@ export function createHud(ctx) {
   }
   /** Mahallenin adı kayıt boyunca bir kez, ilk girişte yazılır. Durunca açılan yazıların üstüne binmez. */
   function paintPlace(s) {
-    if (was || !s.zone || s.zone === zone || s.lesson || s.objective?.time != null || popTo || wordTo) return; zone = s.zone; const D = ctx.store.data.done, k = 'yer_' + zone; if (D[k]) return; D[k] = 1; ctx.store.touch(); setPlace(t(zone)); replay(place, 'in');
+    if (was || !s.zone || s.zone === zone || s.lesson || s.objective?.time != null || popTo || runTo || wordTo) return; zone = s.zone; const D = ctx.store.data.done, k = 'yer_' + zone; if (D[k]) return; D[k] = 1; ctx.store.touch(); setPlace(t(zone)); replay(place, 'in');
   }
   function paintKeys(s) { const id = ctx.touch ? null : s.lesson || null; if (id === keysFor) return; keysFor = id; keys.hidden = !id; keys.replaceChildren(...(KEYS[id] || []).map(k => h('kbd', null, k))); keys.dataset.id = id || ''; }
 
@@ -100,14 +102,15 @@ export function createHud(ctx) {
   return {
     el, toast, resize() { mini.resize(); },
     /** Finalin iri sözü çıktı: puan ve söz onun altında kalmaz. */
-    hush() { popTo = popTo && 1; wordTo = wordTo && 1; dirty = false; },
+    hush() { runTo = runTo && 1; popTo = popTo && 1; wordTo = wordTo && 1; dirty = false; },
     update(s) {
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000), slow = now - slowT >= SLOW; last = now; if (mode !== s.mode) { mode = s.mode; el.dataset.mode = mode || ''; crashT = 0; }
       const ride = mode === 'ride', crawl = mode === 'walk' || ride && s.grounded && Math.abs(s.speed || 0) < STILL * 3.6; rest = crawl ? rest + dt : 0; if (counting && now > counting) { counting = 0; showCount(false); }
       const still = !counting && (mode === 'walk' || rest > WAIT); s.still = still && ride; ctx.hints?.update(s);
       if (still !== was) { was = still; setStill(still); slowT = -1e9; if (still) settle(s, now); else noteTo = 0; }
+      if (runTo) { dirty = false; if (now > runTo) { runTo = 0; showRun(false); } }
       if (dirty) { dirty = false; popTo = now + POP; place.classList.remove('in'); setPts(total); showMul(mult > 1); setMul(mult); showCombo(true); pat(combo, 1.14); } else if (popTo && now > popTo) { popTo = 0; showCombo(false); }
-      if (wordTo && now > wordTo) { wordTo = 0; showWord(false); } if (wake && mode === 'crash' && (crashT += dt) > 1) { say(wake, 1, 4000); wake = ''; } else if (mode !== 'crash') { if (wordTo > now + POP) wordTo = now; wake = ''; }
+      if (wordTo && now > wordTo) { wordTo = 0; showWord(false); } if (wake && mode === 'crash' && (crashT += dt) > 1) { say(wake, 1, 4000); wake = ''; } else if (mode !== 'crash') { if (wordTo > now + LINK) wordTo = now; wake = ''; }
       if (slow || still) paintChip(s); if (still) mini.draw(s, now); if (!slow && now - slowT < SLOW) return; slowT = now;
       paintPrompt(s, crawl && !counting); if (still) { paintPlate(s); paintLine(s, now); showLift(ride && (!!s.lift || !ctx.has('lift'))); setLiftTo(t(s.lift?.name || '')); showGarage(ride); } paintPlace(s); paintKeys(s);
       const fast = ctx.store.data.settings.kmh === true && !still; showKmh(fast); if (fast) setKmh(Math.round(Math.abs(s.speed || 0)));
