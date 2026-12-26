@@ -14,6 +14,7 @@ import { createDay } from './gun.js';
 const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev', TRY = typeof __DENEME__ === 'boolean' && __DENEME__; // TRY: yalnız sınamaların paketinde doğrudur; yüklenen sunucuda arka kapı kapalıdır
 const COST = 14; // parola özeti: 16 MB bellek. Kiralık sunucudaki 16 burada 64 MB isterdi, nesnenin bütün belleği 128 MB'tır
 const HOME = { flood: [14, 300], crowd: 24, same: 8, joins: [[1 / 300, 20], [1 / 600, 10]] }; // herkese açık bedava ev dardır (core.js): telefon saniyede en çok 6,2 ileti yollar, 14'ten çoğu robottur. Bir okulun, bir yurdun internetinden 24 kişi birden sürebilir
+const CITY = 64, CITY_PACK = 3; // açık şehrin yeri: oyun bunu sunucudan okur (kiralık sunucuda JF_CITY, 300). Burada dolu bir şehir günün hakkını iki saatte bitirir; şehirde yabancılar bir vuruş daha geriden görünür, gelen ileti üçte bire iner
 const PACK = 2; // telefonun bir iletiye koyduğu durum: gelen iletiler günlük haktan düşer (ölçüm ve tablo docs/ONLINE.md "Bulut")
 
 /** Cloudflare'in soketi, play.js'in beklediği düz hâle. Yollanamadan bekleyeni bilinmez, yoklaması yoktur. */
@@ -31,7 +32,7 @@ export class Sunucu extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); const born = Date.now(), test = TRY ? JSON.parse(env.DENEME || '{}') : null; this.errors = []; this.timers = [];
     const db = openDepo(ctx.storage); this.day = createDay(db, test?.times); // sınamada times ile gün hızlı biter
-    this.core = createCore({ ...HOME, db, day: this.day, swept: { get at() { return (db.note('swept') || 0) * 1000; }, set at(t) { db.note('swept', Math.round(t / 1000)); } }, now: () => Date.now() - born, up: () => Math.round((Date.now() - born) / 1000), version: VERSION, mail: env.MAIL || '', play: env.PLAY_KEY ? { key: env.PLAY_KEY } : null, max: 400, logN: COST, pack: PACK, copies: 30, ...test, ...(TRY && { log: { error: (...a) => { this.errors.push(a.join(' ')); } } }) });
+    this.core = createCore({ ...HOME, db, day: this.day, swept: { get at() { return (db.note('swept') || 0) * 1000; }, set at(t) { db.note('swept', Math.round(t / 1000)); } }, now: () => Date.now() - born, up: () => Math.round((Date.now() - born) / 1000), version: VERSION, mail: env.MAIL || '', play: env.PLAY_KEY ? { key: env.PLAY_KEY } : null, max: 400, logN: COST, pack: PACK, city: CITY, cityPack: CITY_PACK, copies: 30, ...test, ...(TRY && { log: { error: (...a) => { this.errors.push(a.join(' ')); } } }) });
   }
   /** Yoklama saatleri yalnız bağlı biri varken döner: boş sunucu uyur. */
   pulse() {

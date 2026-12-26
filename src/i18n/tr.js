@@ -1189,7 +1189,7 @@ export default {
   'Time and weather': 'Saat ve hava',
   'Weather': 'Hava',
   'Change': 'Değiştir',
-  'Runs|clock': 'Akar',
+  'Clock runs': 'Saat akar',
   'Changing|weather': 'Değişken',
   'Dry|weather': 'Kuru',
   'Everybody in the room rides under this sky.': 'Odadaki herkes bu göğün altında sürer.',
