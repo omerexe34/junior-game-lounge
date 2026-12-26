@@ -9,7 +9,8 @@ import { LEAN, SIDES } from './weave.js';
  *   aralık: [başlangıç, adet] (iki parçaysa [başlangıç, adet, başlangıç, adet]) ya da duvarları yönüne göre dizilmiş { d, a, s }: d..a aşağı bakan, a..s[0] yukarı bakan, s[i]..s[i+1] i. yöne bakan yüzler
  *   kids: split'ten yakınken düğümün yerine çocukları çizilir. range: bu uzaklıktan sonra düğüm hiç çizilmez.
  */
-export const LOD = { k: 1, full: false }; // k: uzaklık çarpanı (world.setDetail), full: her şey en ayrıntılı (kuşbakışı harita)
+export const LOD = { k: 1, full: false, dis: 1, x0: 0, x1: 0, z0: 0 }; // dis: göz ağaçlı bir vadideyken [x0, x1] dışında ve z0'ın gerisinde kalanlar bu kat uzak sayılır, çoğu ağaçların ardındadır (macka.js)
+// k: uzaklık çarpanı (world.setDetail), full: her şey en ayrıntılı (kuşbakışı harita)
 const TURN = Math.PI * 2, SIDE = TURN / SIDES;
 
 const planes = new Float32Array(20), eye = { x: 0, y: 0, z: 0 }, _m = new THREE.Matrix4();
@@ -21,7 +22,7 @@ export function setView(camera) {
 const seen = b => {
   for (let i = 0; i < 20; i += 4) { const x = planes[i], y = planes[i + 1], z = planes[i + 2]; if (x * (x > 0 ? b[3] : b[0]) + y * (y > 0 ? b[4] : b[1]) + z * (z > 0 ? b[5] : b[2]) + planes[i + 3] < 0) return false; } return true;
 };
-const far = b => Math.hypot(Math.max(b[0] - eye.x, 0, eye.x - b[3]), Math.max(b[1] - eye.y, 0, eye.y - b[4]), Math.max(b[2] - eye.z, 0, eye.z - b[5]));
+const far = b => (LOD.dis > 1 && (b[3] < LOD.x0 || b[0] > LOD.x1 || b[5] < LOD.z0) ? LOD.dis : 1) * Math.hypot(Math.max(b[0] - eye.x, 0, eye.x - b[3]), Math.max(b[1] - eye.y, 0, eye.y - b[4]), Math.max(b[2] - eye.z, 0, eye.z - b[5]));
 
 function push(T, s, n) { if (n <= 0) return; if (T.n && T.s[T.n - 1] + T.c[T.n - 1] === s) { T.c[T.n - 1] += n; return; } T.s[T.n] = s; T.c[T.n++] = n; }
 

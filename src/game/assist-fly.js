@@ -18,13 +18,14 @@ const toBox = (b, x, z, o) => { const c = Math.cos(b.yaw || 0), s = Math.sin(b.y
 const fromBox = (b, a, d, o) => { const c = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0); o.x = b.x + a * c + d * s; o.z = b.z - a * s + d * c; return o; };
 
 export function createFlight({ ground, player: P, lines, fit }) {
-  const F = { on: false, line: null, plan: null, due: null, begin, update, end, wanted }, q = {}, r = {}, c = {}, g = {};
+  const F = { on: false, crisp: false, line: null, plan: null, due: null, begin, update, end, wanted }, q = {}, r = {}, c = {}, g = {};
   let vx = 0, vz = 0, v0 = 0, da = 0, dl = 0, lift = 0, much = 1, maxLift = 0, k = 0, ga = 0, gl = 0, cost = 0, base = 0, trail = null, room = 99, roomT = 0;
 
   /** Kalkış noktası bir transferin dudağında mı ve ona doğru mu gidiyor? */
   function match() {
     let best = null, bd = 9; const sp = Math.hypot(P.vel.x, P.vel.z); if (sp < 2) return null;
     for (const L of lines.transfers) {
+      if (L.t.feat) continue; // üçlü sürücünün kendi işidir
       const dx = P.from.x - L.lipX, dz = P.from.z - L.lipZ; if (dx * dx + dz * dz > 49) continue;
       const a = dx * L.dirX + dz * L.dirZ, b = Math.abs(dx * L.dirZ - dz * L.dirX), dir = (P.vel.x * L.dirX + P.vel.z * L.dirZ) / sp;
       if (a < -4.6 || a > 1.6 || b > L.t.from.w / 2 + 1.3 || Math.abs(P.from.y - L.lipY) > 1.6 || dir < (L.side && a < -2 ? 0.9 : 0.72)) continue; const d = b + (1 - dir) * 6; if (d < bd) { bd = d; best = L; }
@@ -35,7 +36,14 @@ export function createFlight({ ground, player: P, lines, fit }) {
 
   function begin(power, up) {
     F.on = power > 0; const due = P.lift.t < 0.4 || F.due?.auto ? F.due : null; F.due = null; if (!F.on) return; much = power; maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9; room = 99; roomT = 0;
-    P.aim.on = false; P.aim.g = 1; F.line = match(); if (F.line && !reach(F.line.t.to, up)) F.line = null; F.plan = due || fit.plan(P.vel.x, P.vel.z, P.vel.y - 1.2 * power, P.vel.y + up * 0.8, ALONG * power, SIDE * power, F.line?.t.to); if (F.plan) { F.plan.mine = due ? 1 : 0; P.aim.g = F.plan.g; } const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
+    P.aim.on = false; P.aim.g = 1; if (!due && P.lift.t < 0.4 && feat()) { F.on = false; F.line = F.plan = null; return; } F.line = match(); if (F.line && !reach(F.line.t.to, up)) F.line = null; F.plan = due || fit.plan(P.vel.x, P.vel.z, P.vel.y - 1.2 * power, P.vel.y + up * 0.8, ALONG * power, SIDE * power, F.line?.t.to); if (F.plan) { F.plan.mine = due ? 1 : 0; P.aim.g = F.plan.g; } const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
+  }
+  /** Marifet isteyen üçlü: sürücü dudakta kendi gücüyle, kutuya yetecek hızda kalkmışsa uçuşu bozulmaz; yardım kısa bir basamağa indirmeye kalkmaz. */
+  function feat() {
+    for (const { t, lipX, lipZ, lipY } of lines.transfers) {
+      if (!t.feat || Math.abs(P.pos.x - lipX) > t.from.w / 2 || Math.abs(P.pos.z - lipZ) > 1.8) continue; const h = lipY - t.to.hi, d = t.to.z - t.to.d / 2 - P.pos.z;
+      return P.vel.z * (P.vel.y + Math.sqrt(P.vel.y ** 2 + 2 * G * Math.max(0, h + P.pos.y - lipY))) / G > d + (much < 1 ? 0.3 : F.crisp ? 1 : 99); // kolayda tam kenarda basmak da gerekir; ikisinde de kıl payı yetmez, yoksa üçlü elden değil yardımdan olurdu
+    } return false;
   }
   /** Bu hızla, en çok kaldırmayla bile kutunun yakın kenarına varılmıyorsa transfer değildir: uçuş yakına, denizden önce iner. */
   function reach(b, up) {

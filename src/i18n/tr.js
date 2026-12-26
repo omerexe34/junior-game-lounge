@@ -374,6 +374,7 @@ export default {
   'End the test ride': 'Deneme sürüşünü bitir',
   'Go!': 'Bas!',
   'Transfer!': 'Transfer!',
+  'Single!': 'Tekli!', 'Double!': 'İkili!', 'Triple!': 'Üçlü!', 'Your first triple!': 'İlk üçlün!', 'First triple': 'İlk üçlü',
   '{n} step|{n} steps': '{n} basamak',
   'Stomped it ×{n}': 'Tam oturdu ×{n}',
   'Not this time': 'Olmadı',
