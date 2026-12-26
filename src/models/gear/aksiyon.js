@@ -11,8 +11,8 @@ import { Kur, SAG, SOL, UST, ard, donZ, egX, yer } from './kur.js';
 const PAY = 0.0026, TILT = 0.2, YARI = 0.019; // yapışkanın kabuktan payı, kameranın yukarı bakışı (rad), yapışkanın yarı eni
 
 /** Kabuğun yüzü: z(x, y) = en dıştaki nokta, delikte -1. Çenede olduğu gibi, tepede [x, geri, yukarı] okunur: yalnız o yerin üçgenleri alınır. */
-function yuz({ idx, u16, o, s }, tepe) {
-  const T = []; for (let i = 0; i < idx.length; i += 3) { const t = [0, 1, 2].map(j => { const h = idx[i + j] * 12, p = [o[0] + u16[h] * s, o[1] + u16[h + 1] * s, o[2] + u16[h + 2] * s]; return tepe ? [p[0], -p[2], p[1]] : p; }); if ((tepe ? t.some(p => p[2] > 1.7) && t.every(p => Math.abs(p[1]) < 0.16) : t.some(p => p[2] > 0.17) && t.some(p => p[1] < 1.6)) && Math.min(...t.map(p => Math.abs(p[0]))) < 0.03) T.push(t); }
+function yuz({ idx, u16, o, s }, tepe, en = 0.03) {
+  const T = []; for (let i = 0; i < idx.length; i += 3) { const t = [0, 1, 2].map(j => { const h = idx[i + j] * 12, p = [o[0] + u16[h] * s, o[1] + u16[h + 1] * s, o[2] + u16[h + 2] * s]; return tepe ? [p[0], -p[2], p[1]] : p; }); if ((tepe ? t.some(p => p[2] > 1.7) && t.every(p => Math.abs(p[1]) < 0.16) : t.some(p => p[2] > 0.17) && t.some(p => p[1] < 1.6)) && Math.min(...t.map(p => Math.abs(p[0]))) < en) T.push(t); }
   return (x, y) => { let z = -1; for (const [a, b, c] of T) { const d = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]); if (Math.abs(d) < 1e-12) continue; const u = ((x - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (y - a[1])) / d, w = ((b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1])) / d; if (u > -1e-6 && w > -1e-6 && u + w < 1 + 1e-6) z = Math.max(z, a[2] + u * (b[2] - a[2]) + w * (c[2] - a[2])); } return z > (tepe ? 1.7 : 0.18) ? z : -1; };
 }
 /** Yapışkanın yeri: { y0, y1, xs, ys, Z }. Çenenin ortasında durur; altında havalandırma ağzı varsa iki yandaki dolu kabuğa kadar uzar. Yüzü, oluklara girmeden üstlerinden geçer (dışbükey örtü). tepe: kaskın tepesi; y orada geriye doğrudur. */
@@ -21,6 +21,7 @@ export function tutamak(g, nx = 5, ny = 7, tepe = false) {
   if (tepe) { y0 = -0.064; y1 = -0.016; } else { while (y0 > 1.506 && !dolu(y0)) y0 -= 0.003; while (y1 < 1.585 && !dolu(y1)) y1 += 0.003; if (y1 > 1.567) y1 = Math.min(1.588, y1 + 0.006); }
   const xs = Array.from({ length: nx }, (_, i) => (i / (nx - 1) * 2 - 1) * YARI), N = 15, Y = Array.from({ length: N }, (_, j) => y0 + (y1 - y0) * j / (N - 1)), ys = Array.from({ length: ny }, (_, j) => y0 + (y1 - y0) * j / (ny - 1));
   const Z = xs.map(x => { const P = Y.map(y => [y, f(x + 0.0003, y)]).filter(p => p[1] > 0), H = []; for (const p of P) { while (H.length > 1) { const [a, b] = H.slice(-2); if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= 0) H.pop(); else break; } H.push(p); } return ys.map(y => { if (!H.length) return tepe ? 1.78 : 0.225; let k = 1; while (k < H.length - 1 && H[k][0] < y) k++; const a = H[k - 1] || H[0], b = H[Math.min(k, H.length - 1)]; return a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (y - a[0]) / (b[0] - a[0] || 1))); }); });
+  if (tepe) { const m = ys.map((_, j) => Math.max(...Z.map(q => q[j]))), t = Math.max(...m); Z.forEach((q, i) => q.forEach((v, j) => { q[j] = Math.max(v, Math.max(m[j], t - 0.006) - xs[i] ** 2 * 6); })); } // delik deşik tepede de kubbe gibi kalır
   return { xs, ys, Z, y0, y1 };
 }
 
@@ -34,11 +35,11 @@ function taban(k, T, L) {
   for (let s = 1; s < kat.length; s++) { const [a, b] = [kat[s - 1], kat[s]], dz = b[0] - a[0], di = b[1] - a[1], q = [a, b].map(([d, c]) => tur.map(([u, w]) => { const l = Math.hypot(Math.abs(u) > 0.98 ? u : 0, Math.abs(w) > 0.98 ? w : 0) || 1; return k.p(at(u, w, d, c), [(Math.abs(u) > 0.98 ? u : 0) / l * Math.max(dz, 1e-5), (Math.abs(w) > 0.98 ? w : 0) / l * Math.max(dz, 1e-5), di + (di < 0 ? di * -2 : 0)], a[2], null, d < -0.005 ? 110 : 235); })); for (let i = 0; i < n; i++) k.d(q[0][i], q[0][(i + 1) % n], q[1][(i + 1) % n], q[1][i]); }
 }
 
-const MY = -23.5, MZ = 27; // menteşenin tokaya göre yeri (mm)
+const MY = -23.5, MZ0 = 27; // menteşenin tokaya göre yeri (mm)
 /** Kaydırmalı toka, J kolu, menteşe ve tırtıklı başlı vida. Tokanın sırtı z = 0. */
-function kol(k, L) {
+function kol(k, L, MZ) {
   const p = M.plastik; k.kutu(p, 0, 0, 1.4, 30, 38, 5.6, { r: 4, b: 1.1, k: L ? (L > 1 ? 1 : 2) : 5, e: L ? 1 : 3, arka: false });
-  const J = [[-6, 6, 5.2], [-14, 7, 5.6], [-19, 10, 6.2], [-22, 15.5, 6.8], [MY, 21.5, 7.6]]; k.serit(p, L > 1 ? [J[0], J[2], J[4]] : J, -7.7, 7.7);
+  const J = [[-6, 6, 5.2], [-14, 7, 5.6], [-19, 10, 6.2], [-22, 15.5, 6.8], [MY, MZ - 5.5, 7.6]]; k.serit(p, L > 1 ? [J[0], J[2], J[4]] : J, -7.7, 7.7);
   if (L < 2) {
     for (const s of [-1, 1]) k.kutu(p, s * 13, 0.5, 5.2, 3, 35, 3.4, { r: 1.2, b: 0.6, k: 1, e: L ? 1 : 2, arka: false }); // ray
     k.kutu(p, 0, 1.5, 5, 21.6, 30, 4, { r: 2, b: 0.7, k: L ? 1 : 4, arka: false }); // sürgü
@@ -46,8 +47,8 @@ function kol(k, L) {
   }
   if (!L) { for (const s of [-1, 1]) { k.kutu(p, s * 8.2, -16.6, 5.4, 3.4, 7, 3.4, { r: 1, b: 0.5, arka: false }); for (let i = 0; i < 4; i++) k.kutu(p, s * 8.2, -18.6 + i * 1.3, 7.1, 3, 0.5, 0.5, { r: 0.1, b: 0, k: 0 }); } k.kutu(M.siyah, 0, 11, 7, 11, 4.6, 0.3, { r: 1.4, b: 0.1, k: 3, arka: false }); for (const y of [4, 1.4, -1.2]) k.kutu(p, 0, y, 7.1, 13, 1, 0.8, { r: 0.4, b: 0.2, k: 1, arka: false }); }
   // vida: sağda parmakla sıkılan tırtıklı baş, solda altıgen somun yuvası
-  k.mil(p, MY, MZ, [[5, 7.5], [5, 8.3], [6.7, 9], [6.7, 14.8], [5.9, 15.6]], L ? (L > 1 ? 1 : 3) : 8); if (L > 1) return; k.mil(p, MY, MZ, [[5.4, -11.6], [5.8, -11.2], [5.8, -7.5]], 1);
-  k.ic(ard(yer(15.6, MY, MZ), SAG), () => k.pul(M.vida, 0, 0, -0.1, 2.5, 0.3, { b: 0.1, k: L ? 1 : 4 })); k.ic(ard(yer(-11.6, MY, MZ), SOL), () => k.pul(M.vida, 0, 0, -0.1, 3.1, 0.25, { b: 0.1, k: 1 }));
+  k.mil(p, MY, MZ, [[5, 7.5], [5, 8.3], [6.7, 9], [6.7, 14.8], [5.9, 15.6]], L ? (L > 1 ? 1 : 3) : 8); if (L > 1) return; k.mil(p, MY, MZ, [[5.4, -11.6], [5.8, -11.2], [5.8, -7.5]], L ? 2 : 6);
+  k.ic(ard(yer(15.6, MY, MZ), SAG), () => k.pul(M.vida, 0, 0, -0.1, 2.5, 0.3, { b: 0.1, k: L ? 1 : 4 })); k.ic(ard(yer(-11.6, MY, MZ), SOL), () => k.pul(M.vida, 0, 0, -0.1, 3.1, 0.25, { b: 0.1, k: 2 }));
   if (!L) k.ic(ard(yer(11.9, MY, MZ), SAG), () => { for (let i = 0; i < 18; i++) k.ic(donZ(i / 18 * 2 * Math.PI), () => k.kutu(p, 6.7, 0, 0, 0.9, 1.3, 5.2, { r: 0.4, b: 0.2, k: 1 })); });
 }
 /** Kameranın altı: menteşeye inen iki parmak; kendi parmağı olmayanda mandallı tabla. Menteşe (0, 0), gövdenin altı y = 9.5. */
@@ -62,9 +63,10 @@ function ayak(k, K, L) {
 /** ad: 'kalıp|kask paketi|kask kalıbı'. */
 function kur(ad, level) {
   const [model, paket, kask] = ad.split('|'), P = pack(paket), K = KALIP[model], tepe = K.yer === 'tepe', yakin = level < 2, g = P.get(kask, Math.max(level, P.meta.ilk || 0)), T = tutamak(g, level ? (yakin ? 7 : 3) : 11, level ? (yakin ? 9 : 4) : 15, tepe), k = new Kur(), H = K.b[1] / 2;
-  const yo = (T.y0 + T.y1) / 2 * 1000 - (tepe ? 0 : 4), zo = Math.max(...T.Z[(T.xs.length - 1) / 2 | 0]) * 1000 + PAY * 1000, YUZ = tepe ? UST : yer(0, 0, 0), bas = ard(YUZ, yer(0, yo, zo));
+  const yo = (T.y0 + T.y1) / 2 * 1000 - (tepe ? 0 : 4), zo = Math.max(...T.Z[(T.xs.length - 1) / 2 | 0]) * 1000 + PAY * 1000, YUZ = tepe ? UST : yer(0, 0, 0), bas = ard(YUZ, yer(0, yo, zo)); let MZ = MZ0;
+  if (!tepe) { const f = yuz(g, false, 0.05), [w, , d] = K.b, c = Math.cos(TILT), s = Math.sin(TILT); let az = 9; for (let i = -4; i <= 4; i++) for (let j = 0; j <= 8; j++) { const v = 9.5 + j / 8 * H * 2, y = yo + MY + v * c - (d / 2 - 1.5) * s, z = zo + MZ0 - v * s - (d / 2 - 1.5) * c, q = f(i / 4 * w / 2000 + 0.0002, y / 1000) * 1000; if (q > 0) az = Math.min(az, z - q); } MZ += Math.max(0, 5 - az); } // çenenin üstü öne çıkan kaskta kol uzar: gövde kabuğa değmez
   k.ic(YUZ, () => taban(k, T, level)); const govde = tepe ? ard(yer(0, zo + MZ, -(yo + MY)), yer(0, 0, 0)) : ard(yer(0, yo + MY, zo + MZ), egX(-TILT));
-  if (level < 3) { k.ic(bas, () => kol(k, level)); k.ic(govde, () => ayak(k, K, level)); }
+  if (level < 3) { k.ic(bas, () => kol(k, level, MZ)); k.ic(govde, () => ayak(k, K, level)); }
   k.ic(ard(govde, yer(0, 9.5 + H, tepe ? 0 : 1.5)), () => cihaz(k, model, level)); return k.bitir();
 }
 const HAZIR = new Map();
