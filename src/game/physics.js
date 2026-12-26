@@ -48,7 +48,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
   let about = 0.0001, skate = 0.0001, scrub = 0, loosen = false; // about: geri geri inişten sonra görüntünün dönüşü; skate: arka lastiğin saldığı pay; scrub: savruk inişin hızı yediği süre
   let pitchRate = 0, leanV = 0.0001, spinRate = 0, noseRate = 0, airborne = false, sinceContact = 0, sinceJump = 9, jumpHeld = false, contactF = true, contactR = true, predictT = 0, topY = 0, jumpBoost = 0, whipRate = 0, barRate = 0, landLock = 0, popT = 0, jumpWas = false, stuckT = 0, stuckX = 0, stuckZ = 0, sinceLand = 1, clock = 0, loose = false, stairY = 0, stairQ = 0, stairS = null, offT = 9, latchP = 0, latchS = 0, loop = 0, glance = 0, glanceYaw = 0, glanceBy = null, heave = 0, heaveA = 0, clearT = 0.06; // clearT: zıplayınca tekerler bu kadar süre yeri görmez; heave: arka tekerin yeri itişine kalan süre, heaveA: o sıradaki yukarı ivme
   const n = new Vector3(0, 1, 0), f = new Vector3(), t = new Vector3(), s = new Vector3(), com = new Vector3(), v3 = new Vector3(), e = new Euler(0, 0, 0, 'YXZ');
-  const hf = {}, hr = {}, hm = {}, col = {}, safe = []; let safeT = 0, home = null, edge = false;
+  const hf = {}, hr = {}, hm = {}, hw = {}, col = {}, safe = []; let safeT = 0, home = null, edge = false;
   const landInfo = { t: 0, x: 0, y: 0, z: 0, slope: 0, nx: 0, ny: 1, nz: 0 };
 
   const slam = (v, front, air) => { const S = P.slam; S.n++; S.v = v; S.f = front; S.air = air; };
@@ -328,6 +328,16 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     if (into > 3) P.wobble = Math.max(P.wobble, Math.min(0.42, into * 0.05));
   }
 
+  /**
+   * Toprak tepeciğin dik yüzü (atlayışın omzu, setin yanı): ağın yan duvarı yoktur, bisiklet içine girip gözden kaybolurdu. Tekerin çıkabileceğinden yüksek, başın altında kalan toprak yüzdür;
+   * yönü çevresindeki açık yanlardan bulunur. Duvar gibi col'a yazar.
+   */
+  function mound(x, z, y) {
+    const lo = y + (airborne ? 0.55 : 0.62); if (ground.height(x, z, y + 1.5, hw) < lo || hw.solid?.kind !== 4) return false; let nx = 0, nz = 0;
+    for (let i = 0; i < 8; i++) { const dx = Math.sin(i * 0.7854), dz = Math.cos(i * 0.7854); if (ground.height(x + dx * 0.45, z + dz * 0.45, y + 1.5) < lo) { nx += dx; nz += dz; } }
+    let l = Math.hypot(nx, nz); if (l < 0.5) { nx = -P.vel.x; nz = -P.vel.z; l = Math.hypot(nx, nz) || 1; } // çepeçevre toprak: gelinen yana
+    col.hit = true; col.nx = nx / l; col.nz = nz / l; col.x = x + col.nx * 0.12; col.z = z + col.nz * 0.12; col.solid = null; return true;
+  }
   /** Dik yüzeyler: ön/arka teker ve gövde dairesi. */
   function walls() {
     const hb = geo().wheelbase / 2, cp = Math.cos(P.pitch), sp = Math.sin(P.pitch); fwd();
@@ -335,7 +345,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       const ox = f.x * hb * cp * k, oz = f.z * hb * cp * k, wy = P.pos.y + hb * sp * k, base = k ? wy : P.pos.y;
       const body = k === 0, yLo = base + (body ? STEP + 0.05 + Math.min(0.32, Math.abs(sp) * hb * 1.2) : P.airborne ? STEP + 0.04 : STEP + (k > 0 ? P.compF : P.compR) * 0.15), r = k ? 0.27 : 0.33;
       for (const src of obstacles ? [ground, obstacles] : [ground]) {
-        src.collide(P.pos.x + ox, P.pos.z + oz, r, yLo, base + (body ? 1.5 : 0.75), col); if (!col.hit) continue;
+        src.collide(P.pos.x + ox, P.pos.z + oz, r, yLo, base + (body ? 1.5 : 0.75), col); if (!col.hit && !(src === ground && k === (P.speed < 0 ? -1 : 1) && mound(P.pos.x + ox, P.pos.z + oz, base))) continue;
         const dx = col.x - (P.pos.x + ox), dz = col.z - (P.pos.z + oz); P.pos.x += dx; P.pos.z += dz;
         const into = -(P.vel.x * col.nx + P.vel.z * col.nz); if (into <= 0) continue;
         const hs = Math.hypot(P.vel.x, P.vel.z), R = P.rules, lim = R.wall + stats().guard * 0.024 + (into < hs * 0.75 ? 1.6 : 0); // yandan sıyırma daha affedicidir
