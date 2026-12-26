@@ -295,7 +295,6 @@ export default {
   '{name} unlocked': '{name} açıldı',
   'Delivered': 'Teslim edildi',
   'Other': 'Diğer',
-  'Total': 'Toplam',
   'Gift': 'Hediye',
   'Goal reached': 'Hedef tamam',
 
