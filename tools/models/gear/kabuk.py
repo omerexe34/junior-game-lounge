@@ -244,9 +244,9 @@ def dolgu(p, rim, n, Kf, keep, at, tablo=DOLGU, sira=2):
     a = np.degrees(np.arctan2(rim[:, 1] - 1.640, rim[:, 0]))[::-1]; at = np.asarray(at, float); E = np.stack([np.interp(at, a, (rim - n * .0030)[::-1, k]) for k in range(3)], 1); T = tabla(tablo, at); aa = np.radians(T[:, 0]); D = Kf.P(aa, T[:, 1]); o = np.stack([np.sin(aa), 0 * aa, np.cos(aa)], 1); C = D + np.stack([np.sin(aa), 0 * aa, 0 * aa], 1) * T[:, 2:3] + np.stack([0 * aa, T[:, 4], T[:, 3]], 1); W = E * .72 + C * .28; W[:, 2] = np.minimum(E[:, 2] - T[:, 5], W[:, 2]); G = np.stack([E, W, C, D + o * .0005, D - o * .006], 1); G[[0, -1], :, 0] = 0
     if sira > 1: G = np.array([S.curve(g, 4 * sira + 1) for g in G])
     p.both(loft(G, np.array([0, 1.640, .3])), 'pad', keep, w='head')
-def yastik(p, U, n, Kf, keep, seg=6, r=.0085, ic=.012, yuk=.004, dik=.020):
+def yastik(p, U, n, Kf, keep, seg=6, r=.0085, ic=.012, yuk=.004, dik=.020, acik=False):
     """Boyun yastığı: alt kenarın içini dolanan rulo ve ondan başa çıkan astar. U: alt fitilin iç sırası (arkadan öne), n: yüzey yönü."""
-    h = n * [1, 0, 1]; h[[0, -1], 0] = 0; h = birim(h); C = U - h * ic + [0, yuk, 0]; C[[0, -1], 0] = 0; F = np.vstack([C, (C * [-1, 1, 1])[-2:0:-1]]); p.add(M.sweep(F, r, seg, closed=True, up=(0, 1, 0)), 'pad', keep, w='head'); q = C - h * r * .6 + [0, r * .5, 0]; a = np.arctan2(q[:, 0], q[:, 2] - Kf.ZO); y = q[:, 1] + dik; T = Kf.P(a, y, .0005); T[[0, -1], 0] = 0
+    h = n * [1, 0, 1]; h[[0] if acik else [0, -1], 0] = 0; h = birim(h); C = U - h * ic + [0, yuk, 0]; C[[0] if acik else [0, -1], 0] = 0; F = np.vstack([C[::-1], (C * [-1, 1, 1])[1:]]) if acik else np.vstack([C, (C * [-1, 1, 1])[-2:0:-1]]); p.add(M.sweep(F, r, seg, closed=not acik, up=(0, 1, 0)), 'pad', keep, w='head'); q = C - h * r * .6 + [0, r * .5, 0]; a = np.arctan2(q[:, 0], q[:, 2] - Kf.ZO); y = q[:, 1] + dik; T = Kf.P(a, y, .0005); T[[0] if acik else [0, -1], 0] = 0
     g = strip([U + [0, .001, 0], C], [[0, -1., 0]] * 2 * 1 if False else np.tile([0, -1., 0], (2, len(U), 1))); p.both(g, 'liner', keep, w='head'); g = strip([q, q * .45 + T * .55 + [0, .002, 0], T], np.tile([0, -1., 0], (3, len(U), 1))); p.both(g, 'liner', keep, w='head'); return C
 
 
