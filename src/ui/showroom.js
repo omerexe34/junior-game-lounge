@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { createLook } from '../core/look.js';
 import { clamp, damp, lerp, smooth, wrap } from '../core/math.js';
 import { demoSpeed } from '../audio/hub.js';
 import { keepPrograms, prewarm } from '../core/prewarm.js';
@@ -13,7 +14,8 @@ import { bakeRoom, COOL, createShade, KEY, MIRROR, PANELS, RIMS, roomLight, SKY,
 import { buildSet, shine, surface, tint } from './showroom-set.js';
 import { reduced } from './dom.js';
 
-const FOV = 30, RIDER_VIEWS = new Set(['surucu', 'helmet', 'goggles', 'camera', 'armor', 'pads', 'jersey', 'pants', 'gloves', 'shoes']);
+const FOV = 30, TURN = 0.0085, TIP = 0.0052, PITCH = [-0.02, 1.2], ZOOM = [0.45, 1.5]; // rad/px: parmağın yolundan platformun dönüşü ve kameranın eğimi; eğimin ve yakınlığın sınırları
+const RIDER_VIEWS = new Set(['surucu', 'helmet', 'goggles', 'camera', 'armor', 'pads', 'jersey', 'pants', 'gloves', 'shoes']);
 /**
  * Odak: at = bakılan nokta, w/h = kadraja girecek alan (m), yaw = platform açısı, pitch = kamera eğimi (rad).
  * at işlevse bisikletin üstünde bir nokta (q: bike.points, o: bike.spec), 'el' ise sürücünün öndeki eli izlenir; sayı ise platformun ortasında o yükseklik.
@@ -76,7 +78,7 @@ export function createShowroom({ renderer, quality = {} }) {
   let loadout = { ...DEFAULT_LOADOUT }, slot = 'bike', V = VIEW.bike, W = 1, H = 1, work = null, ready = false;
   const inset = { left: 0, right: 0, top: 0, bottom: 0 };
   let hubT = -1, hubTurn = 0, axleY = 1; const noseAt = new THREE.Vector3();
-  let hold = HOLD; const cur = { yaw: 0.4, pitch: 0.12, y: 0.6, x: 0, z: 0, w: 2.6, h: 1.6, zoom: 1, ox: 0, oy: 0 }; let yawGoal = V.yaw, since = 0, spin = 0, pitchOff = 0, zoomGoal = 1, idle = 0, aside = 1, asideGoal = 1, t = 0, pop = 0, wheel = 0;
+  let hold = HOLD; const cur = { yaw: 0.4, pitch: 0.12, y: 0.6, x: 0, z: 0, w: 2.6, h: 1.6, zoom: 1, ox: 0, oy: 0 }; const look = createLook(); let yawGoal = V.yaw, since = 0, pitchOff = 0, zoomGoal = 1, idle = 0, aside = 1, asideGoal = 1, t = 0, pop = 0, wheel = 0;
   const bs = { dt: 0, steer: 0.16, barspin: 0, whip: 0, table: 0, crank: 0.35, wheelF: 0, wheelR: 0, compF: SAG, compR: SAG, brakeF: 0, brakeR: 0 }; let spots = []; const home = {}; // duruştaki yerler: parça çalışırken kamera sallanmasın
   const rs = { dt: 0, mode: 'walk', walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 }, speed: 0, look: 0, grounded: true, trick: null, crouch: 0, fore: 0, lean: 0, steer: 0, impact: 0, idle: true };
   const tgt = new THREE.Vector3(), pt = new THREE.Vector3(), still = reduced();
@@ -99,7 +101,7 @@ export function createShowroom({ renderer, quality = {} }) {
   }
   /** Bölüm değişince platform o parçayı gösteren açıya döner, kamera yaklaşır. */
   function focus(s) {
-    slot = s; V = VIEW[s] || VIEW.parca; asideGoal = RIDER_VIEWS.has(s) ? 0 : 1; since = t; if (!aside) cur.yaw = hold + wrap(cur.yaw - hold); yawGoal = cur.yaw + wrap(V.yaw - cur.yaw); spin = 0; pitchOff = 0; zoomGoal = 1; idle = 0;
+    slot = s; V = VIEW[s] || VIEW.parca; asideGoal = RIDER_VIEWS.has(s) ? 0 : 1; since = t; if (!aside) cur.yaw = hold + wrap(cur.yaw - hold); yawGoal = cur.yaw + wrap(V.yaw - cur.yaw); pitchOff = 0; zoomGoal = 1; idle = 0;
   }
   /** Yarım kalan kurulum bırakılır: hızlı hızlı dokununca yalnız sonuncusu kurulur. */
   function setLoadout(l) { const n = { ...DEFAULT_LOADOUT, ...l }; for (const k in n) if (!byId[n[k]]) n[k] = DEFAULT_LOADOUT[k]; if (!Object.keys(n).some(k => n[k] !== loadout[k])) return; loadout = n; work = dressing(n); }
@@ -110,8 +112,9 @@ export function createShowroom({ renderer, quality = {} }) {
   /** share: süren donanım değişimine bu karede verilecek süre (ms). */
   function update(dt, share = SHARE) {
     if (work && advance(work, share)) work = null; dt = Math.min(dt, 0.05); t += dt; idle += dt;
-    // platform: sürüklemenin ataleti, uzun süre dokunulmazsa yavaş dönüş (göbekte dönmez: yandan disk ve dişliler onu örter)
-    yawGoal += spin * dt; spin = damp(spin, 0, 3.2, dt); if (idle > 6 && !still && slot !== 'hub') yawGoal += dt * 0.16 * Math.min(1, (idle - 6) / 2); cur.yaw = damp(cur.yaw, yawGoal, 7, dt); if (aside === 1) hold = HOLD + Math.PI * 2 * Math.round((cur.yaw - HOLD) / Math.PI / 2);
+    // platform: parmağın altında aynı karede döner (core/look.js), bırakınca biraz süzülür; uzun süre dokunulmazsa yavaş dönüş (göbekte dönmez: yandan disk ve dişliler onu örter)
+    const E = look.step(dt), by = E.x * TURN; if (E.busy || E.zoom !== 1) idle = 0; yawGoal += by; cur.yaw += by; if (E.y) { const p = clamp(cur.pitch + E.y * TIP, ...PITCH); pitchOff = p - V.pitch; cur.pitch = p; } if (E.zoom !== 1) cur.zoom = zoomGoal = clamp(cur.zoom * E.zoom, ...ZOOM);
+    if (E.back) { yawGoal = cur.yaw + wrap(V.yaw - cur.yaw); pitchOff = 0; zoomGoal = 1; } if (idle > 6 && !still && slot !== 'hub') yawGoal += dt * 0.16 * Math.min(1, (idle - 6) / 2); cur.yaw = damp(cur.yaw, yawGoal, 7, dt); if (aside === 1) hold = HOLD + Math.PI * 2 * Math.round((cur.yaw - HOLD) / Math.PI / 2);
     aside += clamp(asideGoal - aside, -dt / 1.1, dt / 1.1); const k = aside * aside * (3 - 2 * aside), moving = Math.abs(asideGoal - aside) > 0.01; table.rotation.y = lerp(hold, cur.yaw, k); turn.set(Math.cos(table.rotation.y), -Math.sin(table.rotation.y));
     // bisiklet: sürücü platformdayken arkasında yan durur
     bikeSlot.position.z = lerp(-0.62, 0, k); bikeSlot.rotation.y = lerp(1.62, 0, k); pop = Math.max(0, pop - dt * 3.5); bikeSlot.scale.setScalar(1 + Math.sin(pop * Math.PI) * 0.012);
@@ -120,21 +123,21 @@ export function createShowroom({ renderer, quality = {} }) {
     } bs.steer = 0.16 + Math.sin(t * 0.5) * 0.02; bs.brakeF = slot === 'brakes' ? Math.max(0, Math.sin(t * 1.4)) : 0; bs.compF = SAG + (slot === 'fork' ? 0.5 * push() : 0); bs.compR = SAG + (slot === 'shock' ? 0.62 * push() : 0); bike.update(bs);
     // sürücü: bisikletin önünden dolaşıp platforma yürür, orada kendi çevresinde döner
     const c = Math.cos(table.rotation.y), s = Math.sin(table.rotation.y), px = 0.3 * s, pz = 0.3 * c, step = k > 0.02 && k < 0.98 && moving; pt.set(lerp(px, ASIDE.x, k), 0, lerp(pz, ASIDE.z, k) + Math.sin(k * Math.PI) * 0.6); pt.y = DECK * (1 - clamp((Math.hypot(pt.x, pt.z) - 1.18) / 0.16, 0, 1));
-    const path = Math.atan2(asideGoal ? ASIDE.x - px : px - ASIDE.x, asideGoal ? ASIDE.z - pz : pz - ASIDE.z), rest = asideGoal ? ASIDE.yaw : cur.yaw, want = step ? path : rest, g = rider.group;
+    const path = Math.atan2(asideGoal ? ASIDE.x - px : px - ASIDE.x, asideGoal ? ASIDE.z - pz : pz - ASIDE.z), rest = asideGoal ? ASIDE.yaw : cur.yaw, want = step ? path : rest, g = rider.group; if (!asideGoal && !step) g.rotation.y += by;
     g.position.copy(pt); g.rotation.y = g.rotation.y + wrap(want - g.rotation.y) * (1 - Math.exp(-(step ? 8 : 6) * dt)); if (aside === 0 && Math.abs(wrap(rest - g.rotation.y)) < 0.3) g.rotation.y += wrap(rest - g.rotation.y) * Math.min(1, dt * 14);
     rs.dt = dt; rs.walk.speed = rs.speed = damp(rs.speed, step ? 1.7 : 0, 8, dt); rs.look = clamp(wrap(-g.rotation.y) * 0.5, -0.6, 0.6); rider.update(rs); manShade.position.set(pt.x, pt.y + 0.005, pt.z); for (const [i, m] of sole.entries()) { const a = rider.rig.pos[B.foot + i * SIDE_N], b = rider.rig.pos[B.toe + i * SIDE_N], h = Math.max(0, a.y - 0.095); m.position.x = (a.x + b.x) / 2; m.position.z = (a.z + b.z) / 2 + 0.02; m.rotation.z = Math.atan2(b.x - a.x, b.z - a.z); const o = 0.85 * Math.max(0, 1 - h * 9); if (lite) m.material.uniforms.uInk.value.w = o; else m.material.opacity = o; }
     // kamera: sürücü yürürken onu geniş kadrajla izler, yerine varınca yaklaşır
     if (home[slot]) { bikeSlot.updateMatrix(); tgt.copy(home[slot]).applyMatrix4(bikeSlot.matrix).applyAxisAngle(THREE.Object3D.DEFAULT_UP, table.rotation.y); } else if (V.at === 'el') tgt.copy(rider.rig.pos[B.hand + SIDE_N]).applyAxisAngle(THREE.Object3D.DEFAULT_UP, g.rotation.y).add(g.position); else tgt.set(asideGoal ? MID * s * c : pt.x, V.at + DECK, asideGoal ? 0 : pt.z);
-    const q = 5.5, wide = asideGoal ? 1 : 1 + 0.8 * k; cur.x = damp(cur.x, tgt.x, q, dt); cur.y = damp(cur.y, tgt.y, q, dt); cur.z = damp(cur.z, tgt.z, q, dt); cur.w = damp(cur.w, V.w * wide, q, dt); cur.h = damp(cur.h, V.h * wide, q, dt); cur.zoom = damp(cur.zoom, zoomGoal, 9, dt); cur.pitch = damp(cur.pitch, clamp(V.pitch + pitchOff, -0.02, 1), 8, dt);
+    const q = E.busy ? 14 : 5.5, wide = asideGoal ? 1 : 1 + 0.8 * k; cur.x = damp(cur.x, tgt.x, q, dt); cur.y = damp(cur.y, tgt.y, q, dt); cur.z = damp(cur.z, tgt.z, q, dt); cur.w = damp(cur.w, V.w * wide, q, dt); cur.h = damp(cur.h, V.h * wide, q, dt); cur.zoom = damp(cur.zoom, zoomGoal, 9, dt); cur.pitch = damp(cur.pitch, clamp(V.pitch + pitchOff, ...PITCH), 8, dt);
     const fw = Math.max(80, W - inset.left - inset.right), fh = Math.max(80, H - inset.top - inset.bottom), T = Math.tan(FOV * Math.PI / 360), d = clamp(Math.max(cur.h * H / fh, cur.w * H / fw) / (2 * T) * cur.zoom, 0.62, 8.5);
     const ox = damp(cur.ox, (inset.right - inset.left) / 2, 8, dt), oy = damp(cur.oy, (inset.bottom - inset.top) / 2, 8, dt); if (Math.abs(ox - cur.ox) + Math.abs(oy - cur.oy) > 0.01) { cur.ox = ox; cur.oy = oy; camera.setViewOffset(W, H, ox, oy, W, H); }
     camera.position.set(cur.x, Math.max(0.1, cur.y + Math.sin(cur.pitch) * d), cur.z + Math.cos(cur.pitch) * d); camera.lookAt(cur.x, cur.y, cur.z);
   }
   return {
     setLoadout, focus, update, /** Arka tekeri kaldırıp döndürür (sesi audio.spinHub). */ spinHub() { hubT = 0; }, boot, scene, camera, get busy() { return !!work; },
-    drag(dx, dy) { yawGoal += dx * 0.0085; spin = clamp(dx * 0.32, -5, 5); pitchOff = clamp(pitchOff + dy * 0.004, -0.3, 0.85); idle = 0; },
+    /** Parmaklar: down, move, up (core/look.js). Çift dokunuş açılış duruşuna döner. */ look,
     /** d > 0 yaklaşır. */
-    zoom(d) { zoomGoal = clamp(zoomGoal * Math.exp(-d * 0.14), 0.45, 1.5); idle = 0; },
+    zoom(d) { zoomGoal = clamp(zoomGoal * Math.exp(-d * 0.14), ...ZOOM); idle = 0; },
     /** Ekranın bu noktasında (px) hangi parça var: yuvanın adı, boş yerde null. */
     pick(x, y) {
       const man = !asideGoal, M = (man ? rider.group : bikeSlot).matrixWorld; let near = REACH, hit = null;

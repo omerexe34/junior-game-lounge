@@ -175,7 +175,7 @@ async function boot() {
       return Object.assign(f, tellFlow(f)); // cumle: oyuncuya; yazi: kopyalanacak özet
     }, report: () => kutu.text(),
     /** Sayfayı yeniler (dil ya da görüntü kalitesi değişti); oyuncu aynı yere, verilen ekrana döner. */ renew(screen) { store.save(); comeback.renew(screen, store.data.settings.lang); },
-    drag(dx, dy) { shopRoom.show?.drag(dx, dy); }, zoom(d) { shopRoom.show?.zoom(d); }, inset(o) { shopRoom.show?.setInset(o); }, toggleBike() { ph.dismount(); }, clearMarker() { marker = null; flag.visible = false; }, get marker() { return marker; },
+    look(what, no, x, y) { return shopRoom.show?.look[what](no, x, y); }, zoom(d) { shopRoom.show?.zoom(d); }, inset(o) { shopRoom.show?.setInset(o); }, toggleBike() { ph.dismount(); }, clearMarker() { marker = null; flag.visible = false; }, get marker() { return marker; },
   };
   ui = createUI({ root, store, bus, input, actions, missions, world, touch: TOUCH, tel, kask }); stage.tap = (src, x, y, w, h) => { tel.frame(src, x, y, w, h); kask.frame(src, x, y, w, h); };
   bus.on('ui-open', d => ui.open(d.screen)); bus.on('goto', d => (d.stop ? actions.travel(d.stop) : teleport(d.x, d.y, d.z, d.yaw)));

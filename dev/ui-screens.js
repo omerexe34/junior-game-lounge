@@ -83,7 +83,7 @@ async function start() {
   const P = { pos: { x: 10, y: 38, z: -40 }, mode: 'ride', speed: 5, vel: { y: 0 } }; missions.update(0.016, P); missions.update(2, P); Object.assign(D, { money: 12480, xp: 6900, level: 5 }); // kilometre taşları önceden ödensin
 
   const input = { touch: {}, press() {}, addLook() {} }, e = { bus, store, missions, P, marker: null, set: (k, v) => store.setting(k, v) }, actions = { get marker() { return e.marker; }, get trial() { return null; }, tryBike() {} };
-  for (const k of ['play', 'resume', 'respawn', 'setMarker', 'gotoMarker', 'markAt', 'clearMarker', 'travel', 'startMission', 'abortMission', 'preview', 'focus', 'drag', 'zoom', 'inset', 'title', 'endTry', 'lift', 'liftList', 'garage']) actions[k] = () => {}; actions.where = () => t(missions.nextLine().name);
+  for (const k of ['play', 'resume', 'respawn', 'setMarker', 'gotoMarker', 'markAt', 'clearMarker', 'travel', 'startMission', 'abortMission', 'preview', 'focus', 'look', 'zoom', 'inset', 'title', 'endTry', 'lift', 'liftList', 'garage']) actions[k] = () => {}; actions.where = () => t(missions.nextLine().name);
   let room = null; if (/^(shop|gear|garage|duvar|bike|pahali|renk|giysi)$/.test(name)) {
     const R = createRoom({ renderer, quality: { level: 'low' }, scene }); R.resize(...size); R.work(D.loadout); room = R.show; Object.assign(actions, { preview: l => room.setLoadout(byId[l?.bike]?.id.startsWith('ek') ? D.loadout : l || D.loadout), focus: s => room.focus(s), inset: o => room.setInset(o) });
   }
