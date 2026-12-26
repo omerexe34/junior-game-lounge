@@ -13,7 +13,7 @@ const BALL = 0.15, HEEL = 0.055;
 
 /** held: [sol el, sağ el]. renk: ikinci gelişte giyilenler; yuvalar 1 üst, 2 alt, 3 ek (yelek, şapka), 4 saç. */
 export const TYPES = {
-  simitci: { voice: 'simitci', speed: 0.95, armUp: 1 },
+  simitci: { voice: 'esnaf', speed: 0.95, armUp: 1 },
   teyze: { voice: 'teyze', speed: 0.95, held: ['file', null], skirt: 0.4, renk: [{ 1: '#c9d6cf', 2: '#7fa6c4', 3: '#f3e3ea' }] },
   amca: { voice: 'amca', speed: 1.05, held: [null, 'tesbih'], renk: [{ 1: '#b9cbd6', 2: '#3f4a57', 3: '#4b5a50', 4: '#6d6862' }] },
   cocuk: { voice: 'cocuk', speed: 1.65, held: ['top', null], renk: [{ 1: '#d6ecf4', 2: '#7a6a4c', 3: '#c8302a', 4: '#2e211a' }] },
