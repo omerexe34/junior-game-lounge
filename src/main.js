@@ -109,14 +109,16 @@ async function boot() {
   }
   /** Odadaysa arkadaşlarının yanındaki kendi yeri. */
   let together = null; const beside = q => together?.spot(q) || q;
+  /** Başlıkta görev işaretleri (takılar, altın dişliler) çizilmez: film temiz kalır, 9 bin üçgen eksilir. İlk çizimleri açılış ısınmasında yapıldığı için geri gelirken takılma olmaz. */
+  const signs = on => { const g = scene.getObjectByName('isaretler'); if (g) g.visible = on; };
   function startDemo() {
     if (demo) return; missions.active && missions.abort(); missions.result(true); endCrash(); if (P.mode === 'walk') ph.dismount(); const q = finale.phase === 'sea' && finale.sea.shore; resumeAt = q ? { x: q[0], y: ground.height(q[0], q[1], 4), z: q[1], yaw: q[2] } : { x: P.pos.x, y: P.pos.y, z: P.pos.z, yaw: P.yaw };
-    finale.clear(); shots.drop(); playing = false; demo = true; flag.visible = false; cinema.start();
+    finale.clear(); shots.drop(); playing = false; demo = true; flag.visible = false; signs(false); cinema.start();
   }
   /** Hattın tepesinde, yuvarlanırken bırakır: ilk takı geçince süre işler. */
   function fly(id) { const q = beside(missions.rollPoint(id)); endCrash(); ph.clearSafe(); ph.place(q.x, q.y, q.z, q.yaw, q.v); bus.emit('respawn', { travel: true }); missions.fly(id); }
   function endDemo() {
-    if (!demo) return; cinema.stop(); demo = false; tricks.clear(); ph.clearSafe(); lessons.begin(); const q = beside(resumeAt || sp), l = !resumeAt && missions.nextLine(); if (l) fly(l.id); else { ph.place(q.x, q.y, q.z, q.yaw); bus.emit('respawn', { travel: true }); } flag.visible = !!marker; rider.group.visible = true;
+    if (!demo) return; cinema.stop(); demo = false; tricks.clear(); ph.clearSafe(); lessons.begin(); const q = beside(resumeAt || sp), l = !resumeAt && missions.nextLine(); if (l) fly(l.id); else { ph.place(q.x, q.y, q.z, q.yaw); bus.emit('respawn', { travel: true }); } flag.visible = !!marker; signs(true); rider.group.visible = true;
   }
 
   // İşaret (oturum noktası)
@@ -133,7 +135,7 @@ async function boot() {
   function begin() {
     if (veiled) return void setTimeout(begin, 50);
     if (!warned && !manualStep) { warned = true; setTimeout(() => bus.emit('toast', { text: t('This browser does not keep your save'), sub: t('Copy it before you leave: Settings, More, Save data'), kind: 'bad' }), 1500); }
-    const go = () => { pacer.settle(); endDemo(); playing = true; pacer.excuse(1); }; if (manualStep) go(); else cut(go, 160);
+    const go = () => { pacer.settle(); endDemo(); playing = true; pacer.excuse(1); if (document.hidden) pauseNow(); }; if (manualStep) go(); else cut(go, 160);
   }
 
   let net = null, others = null; const shopRoom = createRoom({ renderer, quality, scene, progress: k => ui.showroomWait(k) }), tidyUp = () => { freePacks(); freeImages(); freeThumbs(); };
@@ -149,7 +151,7 @@ async function boot() {
     portrait, wear: () => wearOf(store.data),
     /** Dükkândaki bisikleti almadan dener. */
     tryBike(id) { if (byId[id]?.slot !== 'bike') return false; trial = { id, left: TRY_TIME }; dressSoon(); if (demo) return true; bus.emit('toast', { text: t(byId[id].name), sub: tn('Yours for {n} minute|Yours for {n} minutes', Math.round(TRY_TIME / 60)), kind: 'good' }); return true; }, endTry() { endTry(); }, get trial() { return trial; },
-    play() { audio.unlock(); hush(); begin(); }, resume() { audio.unlock(); hush(); }, /** Başlık ekranına dön (sinema yeniden başlar; Oyna deyince kalınan yerden sürer). */ title() { ui.open('title'); if (manualStep) startDemo(); else cut(startDemo, 160); }, respawn() { if (!demo) cut(() => { const c = P.mode === 'crash'; endCrash(); ph.respawn(c ? 1 : 2); }, P.mode === 'crash' ? 150 : 240); },
+    play() { audio.unlock(); hush(); begin(); }, resume() { audio.unlock(); hush(); }, /** Başlık ekranına dön (sinema yeniden başlar; Oyna deyince kalınan yerden sürer). */ title() { ui.open('title'); const go = () => { if (manualStep) startDemo(); else if (ui.screen && !cut(startDemo, 160)) setTimeout(go, 50); /* beklerken Sür'e basıldıysa film kurulmaz */ }; go(); }, respawn() { if (!demo) cut(() => { const c = P.mode === 'crash'; endCrash(); ph.respawn(c ? 1 : 2); }, P.mode === 'crash' ? 150 : 240); },
     setMarker() { if (demo) return; if (P.mode === 'crash' || !P.grounded) return bus.emit('toast', { text: t('Land first'), kind: 'bad' }); marker = { x: P.pos.x, y: P.pos.y, z: P.pos.z, yaw: P.yaw }; flag.position.copy(P.pos); flag.visible = true; bus.emit('toast', { text: t('Flag planted'), sub: TOUCH ? t('Come back here from the map') : t('Press G to come back here'), kind: 'info' }); },
     gotoMarker() { if (!marker) return bus.emit('toast', { text: t('Plant a flag first'), sub: TOUCH ? '' : t('Press T'), kind: 'bad' }); teleport(marker.x, marker.y, marker.z, marker.yaw); },
     /** Haritadan işaret. Denize konmaz: false döner. */
@@ -303,7 +305,7 @@ async function boot() {
   // Başlığın düzeni ölçüden ÖNCE kurulur, ilk kare ölçünün hemen ardından çizilir: arada boş bekleyen ekran kartı saatini düşürür, başlığın ilk yarım saniyesi titrerdi. Yükleme perdesi hâlâ önündedir
   const back = comeback.back?.at; if (!back) ui.ready ? ui.ready() : ui.open('title'); void $('#ui').offsetWidth; await pacer.calibrate();
   if (phone.tools) pacer.fix(most()); else { pacer.boot(await measure()); size(); if (!stage.works(drawWorld) && phone.flat()) return location.reload(); }
-  if (back) comeBack(comeback.back); if (comeback.back?.screen) ui.open(comeback.back.screen); { const l = $('#loading'); if (l) { l.classList.add('gitti'); setTimeout(() => l.remove(), manualStep ? 0 : 260); } } bar.done(); phone.opened(); performance.mark('jf:baslik'); titled = true; arrive();
+  if (back) comeBack(comeback.back); if (comeback.back?.screen) ui.open(comeback.back.screen); { const l = $('#loading'); if (l) { l.classList.add('gitti'); setTimeout(() => l.remove(), manualStep ? 0 : 260); } } bar.done(); phone.opened(); performance.mark('jf:baslik'); titled = true; if (demo) signs(false); arrive();
   if (renderer.getContext().isContextLost()) canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); // dünya kurulurken kopan bağlamın olayı dinleyiciden önce geçti: aynı toparlanma işlesin
   requestAnimationFrame(loop); kutu.open(); if (missions.seasoned) drawOthers();
   addEventListener('pagehide', () => { learn(); store.save(); }); try { window.claude?.hot?.snapshot?.(() => ({ save: store.data })); } catch (e) { console.warn('[anlık kayıt]', e); }

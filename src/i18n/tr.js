@@ -44,6 +44,7 @@ export default {
   'Pro|riding help': 'Pro',
   'The bike balances and lands for you': 'Dengeyi, inişi bisiklet toparlar',
   'Small mistakes are forgiven': 'Küçük hataları affeder',
+  'No gloves': 'Eldivensiz',
   'No help, mistakes throw you off': 'Yardım yok, hata düşürür',
   'Graphics': 'Görüntü',
   'Auto': 'Otomatik',

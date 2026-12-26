@@ -176,11 +176,11 @@ export const ITEMS = [
   { slot: 'pants', id: 'pt_mavi', name: 'Blue DH trousers', price: 1700, style: 'dh', colors: ['#1a4590', '#fbf7ee'] },
   { slot: 'pants', id: 'pt_gri', name: 'Grey DH trousers', price: 1700, style: 'dh', colors: ['#7b7f80', '#17181a'] },
 
-  { slot: 'gloves', id: 'gl_yok', name: 'Eldivensiz', price: 0, style: 'none' },
-  { slot: 'gloves', id: 'gl_siyah', name: 'Siyah eldiven', price: 250, style: 'glove', colors: ['#1c1e21', '#6a6f76'] },
-  { slot: 'gloves', id: 'gl_kor', name: 'Kor eldiven', price: 400, style: 'glove', colors: ['#d9532c', '#1c1e21'] },
-  { slot: 'gloves', id: 'gl_beyaz', name: 'Beyaz eldiven', price: 400, style: 'glove', colors: ['#f0ede4', '#1773b8'] },
-  { slot: 'gloves', id: 'gl_mavi', name: 'Turkuaz eldiven', price: 400, style: 'glove', colors: ['#12a0a8', '#17181a'] },
+  { slot: 'gloves', id: 'gl_yok', name: 'No gloves', price: 0, style: 'none' },
+  { slot: 'gloves', id: 'gl_siyah', name: 'Rox Warden Black', price: 250, style: 'glove', colors: ['#1c1e21', '#6a6f76'] },
+  { slot: 'gloves', id: 'gl_kor', name: 'Rox Warden Ember', price: 400, style: 'glove', colors: ['#d9532c', '#1c1e21'] },
+  { slot: 'gloves', id: 'gl_beyaz', name: 'ODE Palm White', price: 400, style: 'glove', colors: ['#f0ede4', '#1773b8'] },
+  { slot: 'gloves', id: 'gl_mavi', name: 'ODE Palm Teal', price: 400, style: 'glove', colors: ['#12a0a8', '#17181a'] },
 
   { slot: 'shoes', id: 'sh_spor', name: 'Spor ayakkabı', price: 0, desc: 'Pedalda kayar', grip: 40, colors: ['#e2481f', '#fbf3e2'] },
   { slot: 'shoes', id: 'sh_bez', name: 'Bez ayakkabı', price: 350, grip: 52, desc: 'Pedalda biraz kayar', colors: ['#c8502b', '#f4efe2'] },

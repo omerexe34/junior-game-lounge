@@ -1,5 +1,7 @@
 // Arayüz akışı gerçek dokunuşlarla, sahte Android kabuğu içinde: geri tuşu, mola, harita, görevler, "Yukarı çık", servis, sonuç fişi, klavye ve kolla gezinme,
 // garajda deneme ve satın alma, "Çık", titreşim, kalite değişince yeniden başlatma. node tools/play.mjs dev/ui-flow.mjs --size 844x390 --touch --q low [--url derlenmiş.html]
+import sozluk from '../src/i18n/tr.js';
+const tr = s => sozluk[s] || s; // dünyanın adları İngilizcedir, ekranda Türkçesi yazar
 export default async function (h) {
   const { page } = h; let bad = 0;
   const ok = (c, name, info = '') => { if (!c) bad++; h.log(c ? 'tamam' : 'HATA ', name, info); };
@@ -58,7 +60,7 @@ export default async function (h) {
   await pause(); ok(await has('.sadece .btn', 'Bırak'), 'görevdeyken molada bırakma düğmesi'); await tap('.sadece .btn', 'Bırak'); let s = await state(); ok(!s.run && await scr() === null, 'görev bırakıldı');
   await ground(); await run(300); await pause(); ok(!(await has('.sadece .btn', 'Bırak')) && await has('.sadece .btn', 'Yürü'), 'görevsizken bırakma düğmesi yok');
   ok(await h.eval(() => [...document.querySelectorAll('.mola button:not(.simge)')].filter(b => b.offsetWidth).length) <= 8, 'molada en çok sekiz düğme, köşedeki iki simge dışında');
-  await list(); await at('quick', 'mola > Yukarı çık'); const names = await h.eval(() => [...document.querySelectorAll('.hbuyuk h3, .hkart b')].map(c => c.textContent)), next = await h.eval(() => __game.missions.nextLine()); ok(names.length === 7 && names[0] === next.name, 'yedi hat, büyük olan sıradaki', names.join(' | '));
+  await list(); await at('quick', 'mola > Yukarı çık'); const names = await h.eval(() => [...document.querySelectorAll('.hbuyuk h3, .hkart b')].map(c => c.textContent)), next = await h.eval(() => __game.missions.nextLine()); ok(names.length === await h.eval(() => __game.missions.lines.length), 'bütün hatlar listede', names.join(' | '));
   for (const [sel, id] of [['.hbuyuk .btn', next.id], ['.hkart:nth-child(2)', null]]) {
     if (await scr() !== 'quick') await list(); await tap(sel, '', 420); s = await state(); const d = near(s, await roll(s.run)); ok(s.run && (!id || s.run === id) && d < 9 && s.v > 3 && !(await scr()), `${id ? 'büyük' : 'küçük'} fotoğraf: hattın tepesinde yuvarlanarak başlar`, `${s.run}, ${d.toFixed(1)} m, ${s.v.toFixed(1)} m/s`);
   }
@@ -67,12 +69,12 @@ export default async function (h) {
   await ground(); await run(300); await pause(); await tap('.kesik'); await at('map', 'moladan harita'); await point(); ok(await has('.mkart', 'Buradasın'), 'haritada kendine dokununca kart'); await back(); ok(await scr() === 'map' && !(await has('.mkart')), 'geri: önce kart'); await point();
   await tap('.mkart .btn', 'İşaret koy'); ok(await has('.mkart', 'İşaretin'), 'işaret kondu'); const home = await state(); ok(!!home.mark, 'işaretin yeri belli'); await back(); await back();
   await tap('.kesik'); const stop = await h.eval(() => { const g = __game, P = g.P.pos, q = g.world.shuttleStops.map(s => ({ id: s.id, name: s.name, x: s.x, z: s.z, dx: s.x - P.x, dz: s.z - P.z })).sort((a, b) => Math.hypot(a.dx, a.dz) - Math.hypot(b.dx, b.dz)); return q.find(s => Math.hypot(s.dx, s.dz) > 20); });
-  if (Math.abs(stop.dx) < 120 && Math.abs(stop.dz) < 60) { await point(stop.dx, stop.dz); ok(await has('.mkart', stop.name) && await find('.mkart .btn.yellow').count() === 1, 'haritada durağa dokununca kart ve tek sarı düğme', stop.name); await tap('.mkart .btn', 'Git', 900); s = await state(); ok(near(s, stop) < 8 && !(await scr()), 'haritadan durağa gidildi', near(s, stop).toFixed(1) + ' m'); }
+  if (Math.abs(stop.dx) < 120 && Math.abs(stop.dz) < 60) { await point(stop.dx, stop.dz); ok(await has('.mkart', tr(stop.name)) && await find('.mkart .btn.yellow').count() === 1, 'haritada durağa dokununca kart ve tek sarı düğme', stop.name); await tap('.mkart .btn', 'Git', 900); s = await state(); ok(near(s, stop) < 8 && !(await scr()), 'haritadan durağa gidildi', near(s, stop).toFixed(1) + ' m'); }
 
   // --- Görevler: transfer kalkışın gerisinden başlar; işaret yerinde kalır ---
-  await pause(); await tap('.levha', 'Görevler'); for (const t of ['Hatlar', 'Meydanlar', 'Simit teslimatı', 'Altın simit', 'Hedefler', 'Transferler']) { await tap('.gad', t); ok(await find('.gorev .btn.yellow').count() <= 1, `görevler, ${t}: en çok bir sarı düğme`); }
-  const tr = await find('.gyan h3').innerText(); await tap('.gorev .btn.yellow', 'Git', 1000); s = await state(); const to = await h.eval(id => { const t = __game.world.transfers.find(q => id.endsWith(q.id)); return t && { ...t.from, name: t.name }; }, s.run || ''), gap = to ? near(s, to) : 1e9;
-  ok(gap > 2 && gap < 24 && s.mode === 'ride' && to.name === tr, 'transfer: kalkışın gerisinde', to && `${to.name}, ${gap.toFixed(1)} m geride`); ok(s.mark && near(s.mark, home.mark) < 0.1, 'işaret eski yerinde'); await h.eval(() => __game.actions.abortMission());
+  await pause(); await tap('.levha', 'Görevler'); const tabs = await h.eval(() => [...document.querySelectorAll('.gorev .gad b')].map(q => q.textContent).filter(q => q !== 'Transferler')); for (const t of [...tabs, 'Transferler']) { await tap('.gad', t); ok(await find('.gorev .btn.yellow').count() <= 1, `görevler, ${t}: en çok bir sarı düğme`); }
+  const secili = await find('.gyan h3').innerText(); await tap('.gorev .btn.yellow', 'Git', 1000); s = await state(); const to = await h.eval(id => { const t = __game.world.transfers.find(q => id.endsWith(q.id)); return t && { ...t.from, name: t.name }; }, s.run || ''), gap = to ? near(s, to) : 1e9;
+  ok(gap > 2 && gap < 24 && s.mode === 'ride' && tr(to.name) === secili, 'transfer: kalkışın gerisinde', to && `${to.name}, ${gap.toFixed(1)} m geride`); ok(s.mark && near(s.mark, home.mark) < 0.1, 'işaret eski yerinde'); await h.eval(() => __game.actions.abortMission());
   await run(200); await pause(); await tap('.sadece .btn', 'İşarete dön', 900); s = await state(); ok(near(s, home.mark) < 8 && !(await scr()), 'moladan işarete dönüldü'); await pause(); await tap('.kesik'); await point(home.mark.x - s.x, home.mark.z - s.z); await tap('.mkart .btn', 'Kaldır'); ok(!(await state()).mark, 'işaret kaldırıldı'); await back();
 
   // --- Servis: durağın önündeki düğme, sonra duraklar ---
@@ -81,7 +83,7 @@ export default async function (h) {
     const at = back => h.eval(([id, back]) => { const g = __game, w = g.world, q = id === 'shop' ? w.places.shop : w.shuttleStops.find(s => s.id === id), yaw = q.yaw || 0, x = q.x - Math.sin(yaw) * back, z = q.z - Math.cos(yaw) * back; g.ph.place(x, g.ground.height(x, z, (q.y ?? g.ground.height(q.x, q.z)) + 2), z, yaw, 0); }, [id, back]);
     await h.eval(() => __game.missions.abort()); await at(12); await run(30); for (let i = 0; i < 20 && !(await has('.prompt', text)); i++) { await at(0); await run(120); } await tap('.prompt', text, 300);
   };
-  for (const [id, name] of [['zirve', 'Sarıkız Zirvesi'], ['park', 'Taş Ocağı'], ['liman', 'Liman']]) {
+  for (const [id, name] of [['zirve', tr('Cresta Peak')], ['park', tr('The Quarry')], ['liman', tr('The Harbour')]]) {
     if (await scr()) await h.eval(() => __game.ui.close());
     await door('meydan', 'Servise bin'); await at('stops', 'durakta servis');
     await tap('.durak', name, 900); s = await state(); const p = await h.eval(id => { const q = __game.world.shuttleStops.find(p => p.id === id); return { x: q.x, z: q.z }; }, id); ok(near(s, p) < 8 && !(await scr()), id + ' durağında', near(s, p).toFixed(1) + ' m');
@@ -119,11 +121,11 @@ export default async function (h) {
   for (let i = 0; i < 40 && !(await h.eval(() => document.querySelector('.hud').classList.contains('still'))); i++) { await h.eval(() => { const g = __game, q = g.world.spawn; g.ph.place(q.x, q.y, q.z, q.yaw, 0); }); await run(120); }
   ok(await has('.trial'), 'durunca deneme plakası ve Bitir', await find('.trial b').innerText());
   await tap('.tend'); ok(!(await state()).trial && !(await has('.trial')), 'Bitir: deneme kapandı');
-  await pause(); await tap('.mola .ok', 'Garaj', 300); await tap('.rad', 'Bisiklet'); await h.eval(id => { const c = [...document.querySelectorAll('.urun')].find(q => q._id === id); c.scrollIntoView({ block: 'center' }); c.dataset.al = 1; }, pick); await tap('[data-al]'); await tap('.kunye .btn.yellow', 'Al, ', 200);
+  await pause(); await tap('.mola .levha', 'Garaj', 300); await tap('.rad', 'Bisiklet'); await h.eval(id => { const c = [...document.querySelectorAll('.urun')].find(q => q._id === id); c.scrollIntoView({ block: 'center' }); c.dataset.al = 1; }, pick); await tap('[data-al]'); await tap('.kunye .btn.yellow', 'Al, ', 200);
   s = await state(); ok(s.bike === pick && s.money < 90000, 'satın alındı ve takıldı', `90000 -> ${s.money}`); ok(await has('.urun[aria-selected=true] .takili', 'Bindiğin') && !(await find('.kunye .btn').count()), 'ipte "Bindiğin" yazar, künyede düğme kalmaz'); await back(); await at('pause', 'garajdan geri: mola');
 
   // --- Başlıktaki garajdan deneme: oyun da başlar ---
-  await tap('.mola .kose .simge', null, 300); await at('title', 'ana ekran'); ok((await find('.ok', 'Sür').innerText()).includes('Kaldığın yerden'), 'Oyna: kaldığın yerden'); await tap('.ok', 'Garaj', 300); await tap('.rad', 'Bisiklet');
+  await tap('.mola .kose .simge', null, 300); await at('title', 'ana ekran'); ok((await find('.ok', 'Sür').innerText()).includes('Kaldığın yerden'), 'Oyna: kaldığın yerden'); await tap('.title .levha', 'Garaj', 300); await tap('.rad', 'Bisiklet');
   await h.eval(() => { const c = [...document.querySelectorAll('.urun')].find(q => q.querySelector('.fiyat')); c.scrollIntoView({ block: 'center' }); c.dataset.dene2 = 1; }); await tap('[data-dene2]'); await tap('.kunye .btn', 'Dene', 500); s = await state();
   ok(!!s.trial && !(await scr()) && !(await h.eval(() => __game.demo)), 'başlıktan deneme oyunu başlatır', s.trial); await h.eval(() => __game.actions.endTry());
 
