@@ -26,8 +26,8 @@ const TO = Array.from({ length: BONE_COUNT }, (_, i) => { if (i < CORE) return N
 const oct = (a, b, o) => { let z = 1 - Math.abs(a) - Math.abs(b); const t = Math.max(-z, 0); a += a >= 0 ? -t : t; b += b >= 0 ? -t : t; const l = Math.hypot(a, b, z) || 1; o[0] = a / l; o[1] = b / l; o[2] = z / l; return o; };
 
 /** Küçük tuval -> okunabilir nokta dizisi { w, h, d }. big: çizildiği kat (küçültülürken ortalaması alınır). Tuval yoksa (testler) null. */
-function pixels(w, h, big, paint) {
-  if (typeof document === 'undefined') return null; const c = document.createElement('canvas'), q = document.createElement('canvas'), o = { willReadFrequently: true }; c.width = w * big; c.height = h * big; q.width = w; q.height = h; const g = c.getContext('2d', o), k = q.getContext('2d', o); paint(g, w * big, h * big);
+function* pixels(w, h, big, paint) {
+  if (typeof document === 'undefined') return null; const c = document.createElement('canvas'), q = document.createElement('canvas'), o = { willReadFrequently: true }; c.width = w * big; c.height = h * big; q.width = w; q.height = h; const g = c.getContext('2d', o), k = q.getContext('2d', o); yield* paint(g, w * big, h * big);
   k.imageSmoothingQuality = 'high'; for (let s = big; s > 2; s /= 2) { g.globalCompositeOperation = 'copy'; g.drawImage(c, 0, 0, w * s, h * s, 0, 0, w * s / 2, h * s / 2); big = s / 2; } k.drawImage(c, 0, 0, w * big, h * big, 0, 0, w, h); return { w, h, d: k.getImageData(0, 0, w, h).data };
 }
 const read = ({ w, h, d }, u, v) => (Math.min(h - 1, Math.max(0, Math.floor((1 - v) * h))) * w + Math.min(w - 1, Math.max(0, Math.floor(u * w)))) * 4;
@@ -35,7 +35,7 @@ const masks = new Map(), _c = new Color(), lin = Array.from({ length: 256 }, (_,
 /** Kadronun boya deseni (livery.js), bisiklet başına bir kez: R ikinci renk, G yazı, B yumuşak geçiş. */
 function* livery(id, o) {
   if (masks.has(id)) return masks.get(id); const t = yield* liverySteps(o, DESIGN[id] || DESIGN.firtina, { tire: '', rimText: '', forkText: 'X 1', forkLen: 0.55 }, 0.125); let m = null;
-  if (t) { const c = t.image; m = pixels(c.width, c.height, 1, g => g.drawImage(c, 0, 0)); t.dispose(); } masks.set(id, m); return m;
+  if (t) { const c = t.image; m = yield* pixels(c.width, c.height, 1, function* (g) { g.drawImage(c, 0, 0); }); t.dispose(); } masks.set(id, m); return m;
 }
 
 /** Bisikletin ve sürücünün lod 1 ağından ortak bir üçgen çorbası çıkarır, sadeleştirir, boyar. Üreteç (core/slice.js); dönüş BufferGeometry. */
@@ -54,8 +54,8 @@ function* build(loadout, bike, rider) {
 
   // Boya: her üçgene bir renk. Malzemesi kendisinin, deseni küçük tuvalden
   const paint = bike.group.children[0].material.uniforms2.uPal.value.image, art = yield* livery(worn(loadout, 'bike').id, bike.spec); yield; const { g, J, Pn, list, names, spec } = rider.info;
-  const cloth = [pixels(CLOTH, CLOTH, 4, (c, w, h) => { const m = pack('forma').meta[J]; if (m) paintJersey(c, g.jersey, w, h, m); }), SLOTS.pantolon && pixels(CLOTH, CLOTH, 4, (c, w, h) => SLOTS.pantolon.paint(c, g.pants, w, h, pack('pantolon').meta[Pn], g))]; yield;
-  const kit = pixels(ART, ART, 4, (c, w, h) => { for (const { slot, item, g } of list) { const m = SLOTS[slot]; if (!m.paint || !m.box || !m.parts(item, g).length) continue; const [x, y, l, k] = m.box; c.save(); c.translate(x * w, (1 - y - k) * h); c.beginPath(); c.rect(0, 0, l * w, k * h); c.clip(); m.paint(c, item, l * w, k * h, pack(m.pack).meta, g); c.restore(); } }); yield;
+  const cloth = [yield* pixels(CLOTH, CLOTH, 4, function* (c, w, h) { const m = pack('forma').meta[J]; if (m) paintJersey(c, g.jersey, w, h, m); yield; }), yield* pixels(CLOTH, CLOTH, 4, function* (c, w, h) { SLOTS.pantolon.paint(c, g.pants, w, h, pack('pantolon').meta[Pn], g); yield; })]; yield;
+  const kit = yield* pixels(ART, ART, 2, function* (c, w, h) { for (const { slot, item, g } of list) { const m = SLOTS[slot]; if (!m.paint || !m.box || !m.parts(item, g).length) continue; const [x, y, l, k] = m.box; c.save(); c.translate(x * w, (1 - y - k) * h); c.beginPath(); c.rect(0, 0, l * w, k * h); c.clip(); m.paint(c, item, l * w, k * h, pack(m.pack).meta, g); c.restore(); c.getImageData(0, 0, 1, 1); yield; } }); // tuval çizimi biriktirir, okununca yapar: her takım kendi adımında bitsin yield;
   const row = (r, i) => (r * paint.width + i) * 4, look = names.map(n => { const s = spec(n); _c.set(s.kind === 6 ? (n.endsWith('hair') ? '#2b1c13' : '#4a3a30') : s.color || '#888'); return { n, kind: s.kind || 0, c: [_c.r, _c.g, _c.b], rough: s.rough ?? 0.5, metal: s.metal || 0, coat: s.coat || 0 }; }), rgb = [0, 0, 0], surf = [0.5, 0, 0];
   function shade(t) {
     const q = tint[t] >> 8, i = tint[t] & 255, u = U[t * 3], v = U[t * 3 + 1];

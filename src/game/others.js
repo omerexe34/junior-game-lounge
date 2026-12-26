@@ -3,6 +3,7 @@ import { clamp, damp, sat, smooth } from '../core/math.js';
 import { WAIT as WAIT_GPU, advance } from '../core/slice.js';
 import { createBike } from '../models/bike.js';
 import { createFarRider } from '../models/far-model.js';
+import { pack, packNames } from '../models/packs.js';
 import { createRider } from '../models/rider.js';
 import { DEFAULT_LOADOUT } from '../data/catalog.js';
 import { loadoutOf } from '../net/wear.js';
@@ -56,10 +57,12 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   function nextFull() { for (const q of list) if (q.slot && !q.slot.ready) { const s = q.slot, { look } = q; return { q, s, it: fit(s, q.wear), done() { s.look = look; s.ready = s.who === q; } }; } return null; }
   /** Tam model giydirilir, sonra dokuları her karede biri ekran kartına gider. */
   function* fit(s, l) { s.ready = false; s.look = ''; yield* s.bike.dressing(l); yield; yield* s.rider.dressing(l); yield; for (const g of [s.bike.group, s.rider.group]) for (const m of g.children) { m.castShadow = desk; for (const u of Object.values(m.material.uniforms || m.material.uniforms2 || {})) if (u.value?.isTexture && u.value.image) { renderer.initTexture(u.value); yield WAIT_GPU; } } }
-  const stop = o => { o.it.return(); return null; };
+  /** Paketlerin uzak düzeyi önceden açılır: sürerken odaya giren, hiç görülmemiş bir bisikletle de gelse kare düşmez. */
+  function* warm() { for (const n of packNames) { const p = pack(n); yield; p.channels(p.lv.length - 1); yield; } }
+  const heat = warm(); let warmed = false; const stop = o => { o.it.return(); return null; };
   function build(ms, calm) {
     const end = performance.now() + ms; if (job && job.q.r === null) job = stop(job); if (suit && suit.s.who !== suit.q) suit = stop(suit);
-    do { if (job ||= nextFar()) { if (!advance(job.it, end - performance.now())) return; job.done(); job = null; } else if (calm && (suit ||= nextFull())) { if (!advance(suit.it, end - performance.now())) return; suit.done(); suit = null; } else return; } while (performance.now() < end);
+    do { if (job ||= nextFar()) { if (!advance(job.it, end - performance.now())) return; job.done(); job = null; } else if (calm && (suit ||= nextFull())) { if (!advance(suit.it, end - performance.now())) return; suit.done(); suit = null; } else { if (calm && !warmed) warmed = advance(heat, end - performance.now()); return; } } while (performance.now() < end);
   }
   /** Tam modeller en yakında duranlara; yer değiştirirken titremesin diye tutan bir süre bırakmaz. */
   function deal(dt, calm) {
@@ -98,5 +101,5 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
     }
     tags.end(dt, camera, W, H);
   }
-  return { update, marks, list, slots, tags, get ready() { return ready; }, /** Kurulacak bir şey kaldı mı (araçlar). */ get busy() { return !!job || !!suit || list.some(q => q.look !== q.r.look || q.slot && !q.slot.ready); } };
+  return { update, marks, list, slots, tags, get ready() { return ready; }, /** Kurulacak bir şey kaldı mı (araçlar). */ get busy() { return dirty || !warmed || !!job || !!suit || list.some(q => q.look !== q.r.look || q.slot && !q.slot.ready); } };
 }
