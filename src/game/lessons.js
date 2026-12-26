@@ -43,7 +43,7 @@ export function createLessons({ player: P, ground, store, bus }) {
       const ride = P.mode === 'ride'; clock += dt; t += dt; firm = ride && !P.airborne ? firm + dt : 0; calm = P.rub > 0 ? Math.min(calm, 0) : calm + dt; if (P.onStairs && P.vel.y < 0) stairs -= P.vel.y * dt * k;
       own = !inp.auto; if (own && inp.pedal && ride && (push += dt) > 0.4) learn('pedal'); if (Math.abs(inp.steer) > 0.15) learn('steer'); if (P.trick && auto !== 'trick') learn('trick');
       if (now === 'teker') {
-        if (!ride || P.airborne || P.rub > 0 || P.onStairs) stop(AFTER.lesson); else if (auto) { inp.manual = true; if (t > TEKER.show) learn('teker'); } else if (t > TEKER.wait) { auto = 'teker'; t = 0; }
+        if (!ride || P.airborne || P.rub > 0 || P.onStairs) { if (auto && t > 1) learn('teker'); else stop(AFTER.lesson); } /* görülen gösteri yarıda kesilse de görülmüştür */ else if (auto) { inp.manual = t < TEKER.show && P.wheelie.e < 0; if (t > TEKER.show && !P.wheelie.on || t > TEKER.show + 1.5) learn('teker'); } else if (t > TEKER.wait) { auto = 'teker'; t = 0; }
       } else if (now) {
         if (P.airborne && !flown && now === 'hop' && P.airTime < 0.11) auto = 'late'; // tekerler zıplamadan kesildi (rampanın kenarı): zıplama hâlâ geçerliyken yapılır, ders ikinci kez açılmaz
         else if (P.airborne && !flown) { flown = true; t = 0; auto = auto && now === 'trick' ? 'trick' : ''; if (now === 'hop') stop(CALM); }
@@ -54,6 +54,6 @@ export function createLessons({ player: P, ground, store, bus }) {
       const slow = now && now !== 'teker' && !auto; k += ((slow ? SLOW : 1) - k) * Math.min(1, dt * (slow ? 22 : 12));
     },
     /** Yardımın çıktısının üstüne: kendiliğinden zıplama. */
-    steer(out) { if (auto === 'hop') out.hop = HOP; else if (auto === 'late') { out.hop = HOP; out.leap = 2; } },
+    steer(out) { if (auto === 'hop') out.hop = HOP; else if (auto === 'late') { out.hop = HOP; out.leap = 2; } else if (auto === 'teker') out.gas = false; /* gösteri kendi iner: ileri itili çubuk ön tekeri tutmaz */ },
   };
 }

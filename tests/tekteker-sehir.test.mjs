@@ -23,6 +23,6 @@ test('hattan aşağı disk hep basılı: yardımla iner, düşmeler basmayandan 
 test('yazısız ders: üç hattan sonra düz yolda açılır; basan kendi yapar, basmayana gösterilir; bir daha açılmaz; öncesinde ve merdivende hiç', () => {
   for (const passive of [true, false]) {
     const g = createGame(W, {}), D = g.store.data.done; delete D['ders:teker']; const seen = (sec, hand = {}) => { let n = 0, up = 0, was = null, held = 0; for (let i = 0; i < sec * 60; i++) { const l = g.lessons.now; if (l === 'teker') held = 90; g.frame(held-- > 0 && !passive ? { manual: true } : hand); if (l === 'teker' && was !== l) { n++; assert.ok(!g.P.onStairs && !g.P.airborne && Math.abs(g.P.wheelie.slope || g.P.pitch) < 0.1); } was = l; if (g.P.wheelie.on) up = Math.max(up, g.P.wheelie.a); } return [n, up]; };
-    put(g, FLAT[0]); assert.equal(seen(4)[0], 0, 'erken'); D['ders:tur'] = 3; put(g, FLAT[0]); const [n, up] = seen(8); assert.equal(n, 1, `açılmadı ${passive}`); assert.ok(up > 0.3, `gösterilmedi ${up}`); assert.ok(D['ders:teker']); put(g, FLAT[0]); assert.equal(seen(5)[0], 0, 'yeniden');
+    put(g, FLAT[0]); assert.equal(seen(4)[0], 0, 'erken'); D['ders:tur'] = 3; put(g, FLAT[0]); const [n, up] = seen(10); assert.equal(n, 1, `açılmadı ${passive}`); assert.ok(up > 0.3, `gösterilmedi ${up}`); assert.ok(D['ders:teker']); put(g, FLAT[0]); assert.equal(seen(5)[0], 0, 'yeniden');
   }
 });
