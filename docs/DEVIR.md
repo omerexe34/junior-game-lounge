@@ -11,7 +11,8 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal
 2. "Telefon yap, arkadaşımız hareket yaparken kameradan çekebilelim; yarış yap, arkadaşlarla toplu girebilelim."
 3. "Otomatik pedallama olmasın, soldaki joystik ileri itince pedal yapsın." **Yapıldı** (`MIMARI.md`, Kumanda): çubuk ileri pedal, orta süzülme, geri fren; ilk ders çubuğu ileri iten parmak; eski hâl ayarda (`pedal: 'oto'`).
 4. "VDS almak yerine daha kolay, bedava yol var mı? … Yapalım onu." **Sunucu 26 Aralık 11:54 UTC'den beri Cloudflare'in bedava katında yayında** (`server/bulut/`, tek Durable Object, Doğu Avrupa); iki gerçek oyun aynı odada birlikte sürdü. Yeni sürümünü yüklemek: `npm ci --prefix server/bulut && node server/bulut/yolla.mjs`. Anahtar oyuncunun kendi hesabınındır ve `junior-game-lounge` adlı çalışma ortamında durur; ağ geçidi isteğe kendisi koyar, dosyaya ya da sohbete yazılmaz. Hesapta oyuncunun iki eski sitesi vardır: onlara ve hesabın workers.dev adına dokunma. Adres bu depoya yazılmaz (oyuncunun takma adını taşır): `yolla.mjs --durum` söyler, APK'ya `ONLINE=wss://adres` ile derlenir; `online.json` boş kalır.
-5. Daha önce: bütün modeller 2025 ürünü gibi; gerçekteki parçaların hepsi, adları ufak değişik; sınırsız para; modeller telefonda ayrıntılı.
+5. **En yeni istek (26 Aralık, 12:02 UTC), fotoğraflarıyla:** beş bisiklet birebir (yalnız marka değişik), havalı şokların ve enduro çatallarının oranı düzelsin, kırmızı çatal eklensin, eldeki bisikletler en gerçekçi hâle gelsin. Ayrıntı: `gorev-birebir.md`; ekipler bis-dh, bis-ht, bis-en, amor, catal2.
+6. Daha önce: bütün modeller 2025 ürünü gibi; gerçekteki parçaların hepsi, adları ufak değişik; sınırsız para; modeller telefonda ayrıntılı.
 
 | Ekip (dal `yap/<ad>`) | İş | Görev metni |
 |---|---|---|
