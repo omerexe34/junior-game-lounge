@@ -109,6 +109,24 @@ def doldur(im, P):
     d, i = distance_transform_edt(~binary_erosion(np.array(m) > 0, iterations=2), return_indices=True); a = np.array(im); return Image.fromarray(np.where((d < 16)[..., None], a[tuple(i)], a[-1, 0]))
 
 
+def eklem(im, P, R):
+    """Kol, el ve bacağın tek düze tonunu yerinden boyar: dirsek, diz, bilek ve parmak boğumları kızarır, kolun iç yüzü solar, dizin arkası ve dirsek içi hafif koyulur."""
+    a = np.asarray(im).astype(np.float32) / 255; sm = B.smooth; el = B.unit
+    for p in P.values():
+        v, n, t, mat = p.arrays()[:4]; u = p.soft()[0]; f = t[mat[t[:, 0]] == 0]; q = np.stack([u[:, 0], 1 - u[:, 1]], 1) * SIZE; ti, ba = yuz.raster(q[f], SIZE, SIZE); on = ti >= 0; b = ba[on][..., None]; x = (v[f[ti[on]]] * b).sum(1); m = el((n[f[ti[on]]] * b).sum(1)); C = np.ones((len(x), 3))
+        def carp(k, w): C[:] *= 1 + (np.array(k) - 1) * np.clip(w, 0, 1)[:, None]
+        for s in (0, 1):
+            y = x[:, 0] * (1 - 2 * s) > 0; d = lambda o, r: np.exp(-(np.linalg.norm(x - o, axis=1) / r) ** 2) * y; arka = sm(-.1, .7, -m[:, 2]); on_ = sm(-.1, .7, m[:, 2])
+            e, h, k, ay = R.pos('fore', s), R.pos('hand', s), R.pos('shin', s), R.pos('foot', s); g = np.linalg.norm(x - (e + h) / 2, axis=1) < .24
+            carp((1.03, .82, .76), d(e - [0, 0, .035], .042) * arka); carp((1.035, 1.05, 1.07), (sm(.0, .8, m[:, 2]) * y * g * (np.linalg.norm(x - h, axis=1) > .05)) * .9); carp((.96, .90, .88), d(e + [0, 0, .035], .020) * .7)
+            carp((1.03, .84, .78), d(k + [0, 0, .05], .050) * on_); carp((.95, .89, .87), d(k - [0, 0, .05], .040) * arka * .7); carp((1.02, .93, .90), d(ay + [0, .04, 0], .06) * .6)
+            for i in range(4):
+                for j, r in (('a', .0125), ('b', .0085), ('c', .0065)): o = R.pos(f'f{i}{j}', s); carp((1.02, .80, .74), d(o, r * 1.25) * sm(-.1, .6, m[:, 1]) * .85); carp((.86, .76, .72), np.exp(-(((x - o) @ el(R.pos(f'f{i}b', s) - R.pos(f'f{i}a', s))) / .0011) ** 2) * d(o, r) * sm(.1, .6, m[:, 1]) * (j != 'a') * .8)  # boğumun kızarıklığı ve deri kıvrımı
+        a[on] *= C
+    from PIL import Image
+    return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8))
+
+
 def MAPS(P):
     """Ten dokusu: baş ve göz yuz.py'nin boyası; el, kol, bacak, boyun kaynak deriden dizilir ve yüzün tonuna çekilir."""
     src = os.environ.get('TEN')
@@ -122,5 +140,5 @@ def MAPS(P):
         if k == 'boyun':  # boyun da yüz gibi yerinden boyanır: iki adanın dikişinde ton tutar
             yr = lambda uv: (place(uv.reshape(-1, 2), k) * [SIZE, -SIZE] + [-x, SIZE - y]).reshape(uv.shape); D2 = yuz.Doku(Y, boyun_maskesi(Y), 2, yr, (w, h)); out.paste(to(dolu(D2, yuz.boya(D2, f, np.ones(D2.on.sum()), (E, RG)))).resize((w, h), Image.LANCZOS), (x, y)); continue
         q = f[round((1 - v1) * n):round((1 - b) * n), round(a * n):round(u1 * n)]; q = q * lerp3(ton / np.median(q.reshape(-1, 3), 0), .8); out.paste(to(q).resize((w, h), Image.LANCZOS), (x, y))
-    out = doldur(out, {k: v for k, v in P.items() if k not in ('bas', 'boyun')}); out.paste(to(dolu(D, im)).resize((D.w // 2, D.h // 2), Image.LANCZOS), BAS); x, y, s = GOZ; out.paste(yuz.goz_doku(s), (x, y)); x, y, w, h = SAC; out.paste(yuz.sac_doku(w, h), (x, y)); out.save('assets/models/ten.webp', quality=86, method=6); print('ten.webp', os.path.getsize('assets/models/ten.webp') // 1024, 'KB')
+    out = eklem(out, {k: v for k, v in P.items() if k not in ('bas', 'boyun')}, H.rig); out = doldur(out, {k: v for k, v in P.items() if k not in ('bas', 'boyun')}); out.paste(to(dolu(D, im)).resize((D.w // 2, D.h // 2), Image.LANCZOS), BAS); x, y, s = GOZ; out.paste(yuz.goz_doku(s), (x, y)); x, y, w, h = SAC; out.paste(yuz.sac_doku(w, h), (x, y)); out.save('assets/models/ten.webp', quality=86, method=6); print('ten.webp', os.path.getsize('assets/models/ten.webp') // 1024, 'KB')
 def lerp3(k, t): return 1 + (k - 1) * t

@@ -63,7 +63,7 @@ export class Pose {
     this.rig = rig; this.c = new Float32Array(NAMES.length); this.t = new Float32Array(NAMES.length); this.fresh = true; this.mode = '';
     this.time = 0; this.phase = 0; this.imp = 0; this.impV = 0; this.sit = 0; this.idle = 0; this.air = 0; this.ped = 0; this.blinkT = 2; this.blink = 0; this.walkAir = 0; this.runK = 0; this.look = 0; this.since = 0; this.load = 0; this.pop = 0; this.flip = 0; this.lip = 0; this.hot = 0; this.fold = 0; this.chest = 1; this.act = null; this.actT = 0; this.top = 0;
     this.G = [0, 0, 0]; this.S = [0, 0, 0]; this.M = { y: 0, z: 0, dy: 0, dz: 0, vy: 0, vz: 0, k: 156, quiet: 0 }; // istenen duruş, izlenen duruş, kütlenin gecikmesi (k: bacakların sertliği, quiet: çarpıştan sonra hızdaki sıçramanın sayılmadığı süre)
-    this.slams = 0; this.gaze = -0.13; this.live = 0; this.lag = 0;
+    this.slams = 0; this.up = 0; this.gaze = -0.13; this.live = 0; this.lag = 0;
     this.bb = V().set(0, 0.34, -0.16); this.gr = V().set(0, 1.02, 0.36); this.seat = V().set(0, 0.7, -0.38);
     this.a = V(); this.b = V(); this.d = V(); this.e = new Euler(0, 0, 0, 'YXZ'); this.qp = new Quaternion(); this.qc = new Quaternion(); this.qh = new Quaternion(); this.q1 = new Quaternion(); this.q2 = new Quaternion();
     this.W = [V(), V()]; this.A = [V(), V()]; this.qf = [new Quaternion(), new Quaternion()]; this.qg = [new Quaternion(), new Quaternion()]; this.gw = [V(), V()]; this.pa = [V(), V()]; this.pq = [new Quaternion(), new Quaternion()]; this.p0 = [V(), V()]; this.carry = 0; this.pel = V(); this.pole = V(); this.lift = V(); this.qb = new Quaternion(); this.F = { sy: 0.6, sz: -0.15, ay: 0.05, az: -0.43, R: 0.352 }; this.curl = [0, 0, 0, 0]; this.curlR = [0, 0, 0, 0]; this.tab = 0; decimals(this); decimals(this.M); decimals(this.F);
@@ -93,7 +93,7 @@ export class Pose {
     this.apply(p);
   }
   /** Yumuşatmayı atla (ışınlanma, vitrin). */
-  snap() { this.fresh = true; }
+  snap(up = false) { this.fresh = true; this.up = up ? 1 : 0; }
 
   /** Selenin ve arka lastiğin kadro çatkısındaki yeri (göbeğe göre). Lastik çabuk kalkar, yavaş iner: taşlı yolda kalça titremez. stairs: merdivende daha da yavaş; sürücü her basamakta kalkacak lastiğe baştan yer bırakır. */
   frame(bike, dt, stairs = 0) {
@@ -179,6 +179,10 @@ export class Pose {
     if (this.idle > 0.001) { // sol ayak yerde
       const w = this.idle; this.mix('fa0', 0, w); this.foot(0, 0.27, L.ankle, this.seat.z + 0.24, 0, w); this.mix('fw0', 0.3, w); this.knee(0, 0.35, 0, 1, w); this.mix('hx', 0.035, w); this.mix('pr', -0.05, w); this.mix('cr', 0.03, w); this.mix('cp', 0.5, w); this.mix('hz', this.seat.z + 0.05, w); this.mix('np', 0.08, w); this.mix('ny', this.look + Math.sin(this.time * 0.45) * 0.3, w);
     }
+    if (this.up > 0) { // düştükten sonra: bisiklete tırmanan sürücü. Alçakta, bir ayağı yerde başlar, yarım saniyede doğrulur; sürüş beklemez, yalnız görünen duruştur
+      this.up = Math.max(0, this.up - dt / 0.62); const w = smooth(0, 0.85, this.up), h = smooth(0.35, 1, this.up), y = lerp(L.ankle, bb.y + 0.05, sat(sp / 4)); this.mix('hx', 0.13, w); this.mix('hy', this.seat.y + 0.1 - 0.03 * h, w); this.mix('hz', this.seat.z + 0.02, w); this.mix('pr', -0.2, w); this.mix('py', 0.16, w); this.mix('cp', 1.12, w); this.mix('pp', 0.62, w); this.mix('cr', 0.12, w); this.mix('np', lerp(0.1, 0.75, h), w);
+      this.mix('fa0', 0, w); this.foot(0, 0.33, y, this.seat.z + 0.12, 0.35 * sat(sp / 4), w); this.mix('fw0', 0.35, w); this.knee(0, 0.55, 0.1, 1, w);
+    }
     if (p.wheelie?.off > 0.01) this.stepOff(p.wheelie.off, p.wheelie.a, p.bike.points);
     if (id && k > 0) this.trick(id, k, p, land);
     return id === 'tailwhip' ? 40 : id === 'cancan' ? 32 : id === 'barspin' || id === 'xup' ? 24 : id === 'superman' ? 12 : id ? 17 : air > 0.5 ? (at < 0.4 ? 20 : 13) : crouch > 0.3 || sink < -0.03 ? 20 : 17;
@@ -231,17 +235,17 @@ export class Pose {
     const wa = this.walkAir; this.walkAir = damp(wa, ground ? 0 : 1, ground ? 16 : 12, dt); if (ground && this.wasAir) this.impV = clamp(-(this.lastVy || 0) * 0.9, 1.5, 9); this.wasAir = !ground; this.lastVy = ground ? 0 : w.vy || 0;
     this.impV += (-this.imp * 110 - this.impV * 15) * dt; this.imp = clamp(this.imp + this.impV * dt, -0.05, 1); this.look = damp(this.look, clamp(p.look || 0, -1.2, 1.2), 8, dt);
     const T = this.time, ph = this.phase * Math.PI * 2, c = Math.cos(ph), idle = 1 - m, tn = clamp((w.turn || 0) * 0.06, -0.22, 0.22) * m, air = this.walkAir, vy = w.vy || 0, st = lerp(0.6, 0.34, r), amp = stride * st * 0.5 * m, bob = lerp(Math.cos(2 * ph - 3.77), -Math.cos(2 * ph - 2.14), r), front = lerp(0.8, 0.68, r);
-    B('hx', idle * 0.022 * Math.sin(T * 0.5) + m * 0.012 * Math.sin(ph)); B('hy', 0.944 + breatheY(T) - m * lerp(0.028, 0.045, r) + m * bob * lerp(0.013, 0.03, r) - 0.26 * Math.max(0, this.imp)); B('hz', 0.0 - 0.05 * this.imp);
-    B('pp', 0.02 + m * lerp(0.06, 0.17, r) + 0.25 * this.imp); B('pr', idle * -0.03 * Math.sin(T * 0.5) - tn + m * 0.035 * Math.sin(ph)); B('py', -m * c * lerp(0.10, 0.17, r)); B('cp', 0.05 + m * lerp(0.07, 0.27, r) + 0.012 * Math.sin(T * 1.8) + 0.45 * this.imp); B('cr', idle * 0.02 * Math.sin(T * 0.5) - tn * 1.2); B('cy', m * c * lerp(0.09, 0.2, r)); B('np', 0.03 + 0.05 * m); B('nr', -tn * 0.4); B('ny', this.look + idle * (0.38 * Math.sin(T * 0.37) * smooth(0.2, 0.7, Math.abs(Math.sin(T * 0.21)))) + tn);
+    const rest = idle * (1 - this.walkAir), sh = 0.75 + 0.25 * Math.sin(T * 0.5); /* dururken ağırlık sol bacakta: kalça oraya kayar, öteki diz gevşer, omuzlar ters döner, iki kol birbirine benzemez */ B('hx', rest * 0.036 * sh + m * 0.012 * Math.sin(ph)); B('hy', 0.944 - 0.010 * rest + breatheY(T) - m * lerp(0.028, 0.045, r) + m * bob * lerp(0.013, 0.03, r) - 0.26 * Math.max(0, this.imp)); B('hz', 0.0 - 0.05 * this.imp);
+    B('pp', 0.02 + m * lerp(0.06, 0.17, r) + 0.25 * this.imp); B('pr', rest * -0.062 * sh - tn + m * 0.035 * Math.sin(ph)); B('py', rest * -0.10 - m * c * lerp(0.10, 0.17, r)); B('cp', 0.05 + m * lerp(0.07, 0.27, r) + 0.012 * Math.sin(T * 1.8) + 0.45 * this.imp); B('cr', rest * 0.075 * sh - tn * 1.2); B('cy', rest * 0.13 + m * c * lerp(0.09, 0.2, r)); B('np', 0.03 + 0.05 * m); B('nr', rest * -0.035 * sh - tn * 0.4); B('ny', this.look + idle * (0.38 * Math.sin(T * 0.37) * smooth(0.2, 0.7, Math.abs(Math.sin(T * 0.21)))) + tn);
     for (let s = 0; s < 2; s++) {
       const u = (this.phase + s * 0.5) % 1; let z, y = 0, pitch; // u=0 topuk teması
       if (u < st) { const q = u / st; z = lerp(amp * front, amp * (front - 2), q); pitch = lerp(-0.32, 0, smooth(0, 0.18, q)) + lerp(0.55, 0.8, r) * smooth(0.62, 1, q); }
       else { const q = (u - st) / (1 - st), e = q * q * (3 - 2 * q); z = lerp(amp * (front - 2), amp * front, e); y = lerp(0.055, 0.2, r) * Math.sin(Math.PI * Math.pow(q, 0.72)) + lerp(0.02, 0.07, r) * Math.sin(Math.PI * q); pitch = lerp(lerp(0.55, 0.8, r) + r * 0.55 * Math.sin(Math.PI * Math.min(1, q * 1.7)), -0.32, smooth(0.05, 0.85, q)); }
-      const stand = s ? -0.02 : 0.03;
-      this.put(Q.fa, s, 0); this.foot(s, lerp(0.115, 0.078, m), y * m, lerp(stand, z, m), pitch * m); this.put(Q.fw, s, lerp(0.17, 0.05, m)); this.knee(s, 0.12, 0.05, 1); this.put(Q.tb, s, m * Math.max(0, pitch) * (u < st ? 0.9 : 0.25));
+      const stand = s ? 0.085 : -0.015, el = s ? rest : 0;
+      this.put(Q.fa, s, 0); this.foot(s, lerp(s ? 0.135 : 0.105, 0.078, m), y * m, lerp(stand, z, m), pitch * m); this.put(Q.fw, s, lerp(s ? 0.34 : 0.14, 0.05, m)); this.knee(s, 0.12 + 0.2 * el, 0.05, 1); this.put(Q.tb, s, m * Math.max(0, pitch) * (u < st ? 0.9 : 0.25));
       const sw = -Math.cos(u * Math.PI * 2 + 0.25); // kol karşı bacakla
       this.put(Q.ga, s, 0); const az = 0.06 + 0.23 * sw, ay = -Math.sqrt(0.283 - az * az * 0.9);
-      this.hand(s, lerp(0.075, lerp(0.05, -0.03, r), m), lerp(-0.525, lerp(ay + 0.03 * Math.max(0, sw), -0.27 + 0.1 * sw, r), m), lerp(0.05 + 0.01 * Math.sin(T * 0.9 + s), lerp(az, 0.15 + 0.22 * sw, r), m)); this.back(s, 1, 0.12 + 0.75 * m * Math.max(0, sw), -0.05 - 0.2 * r); this.elbow(s, 0.3, -0.1 - 0.4 * r, -1); this.put(Q.cu, s, lerp(0.4, lerp(0.62, 0.8, r), m)); this.put(Q.sp, s, 0.05);
+      this.hand(s, lerp(s ? 0.095 : 0.062, lerp(0.05, -0.03, r), m), lerp(s ? -0.505 : -0.528, lerp(ay + 0.03 * Math.max(0, sw), -0.27 + 0.1 * sw, r), m), lerp((s ? 0.105 : 0.035) + 0.01 * Math.sin(T * 0.9 + s), lerp(az, 0.15 + 0.22 * sw, r), m)); this.back(s, 1, 0.12 + 0.18 * el + 0.75 * m * Math.max(0, sw), -0.05 - 0.2 * r); this.elbow(s, 0.3, -0.1 - 0.4 * r, -1); this.put(Q.cu, s, lerp(s ? 0.62 : 0.52, lerp(0.62, 0.8, r), m)); this.put(Q.sp, s, 0.05);
     }
     if (air > 0.01) { // sıçrama ve düşüş
       const up = smooth(-1.5, 2.5, vy), f = smooth(-3, -9, vy); this.mix('cp', lerp(0.14, 0.05, up) + 0.15 * f, air); this.mix('hy', 0.95, air);

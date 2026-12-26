@@ -40,7 +40,7 @@ export default {
   parts: (i, g) => (i.style === 'none' ? [] : [[kalip(i), g?.helmet.style === 'none' ? 'dar' : null], [kalip(i) + '.cam']]),
   mats: i => {
     const f = i.frame || '#1b1d21', a = i.arm || f, v = i.accent || '#e2342b', [l] = i.lens || ['#888888']; const g = lum(f) > 0.5;
-    return { frame: { color: f, rough: 0.55, coat: 0.12 }, label: { color: f, rough: 0.55, coat: 0.12, kind: 1 }, frameB: { color: a, rough: 0.5, coat: 0.15 }, plate: { color: i.plate || v, rough: 0.42, coat: 0.3, kind: 1 }, plastic: { color: g ? '#2b2d32' : '#0c0d0f', rough: 0.3, coat: 0.5 }, dark: { color: '#08090a', rough: 0.95 },
+    return { frame: { color: f, rough: 0.55, coat: 0.12 }, label: { color: f, rough: 0.55, coat: 0.12, kind: 1 }, frameB: { color: a, rough: 0.5, coat: 0.15 }, plate: { color: i.plate || v, rough: 0.42, coat: 0.3, kind: 1 }, plastic: { color: g ? '#34373d' : '#1c1e22', rough: 0.3, coat: 0.5 }, dark: { color: '#08090a', rough: 0.95 },
       padB: { color: '#17181b', rough: 1 }, pad: { color: i.clear ? '#4b4f57' : '#747a83', rough: 1 }, foam: { color: '#26282d', rough: 1 }, vida: { color: v, rough: 0.34, metal: 0.35, coat: 0.4 }, metal: { color: i.clear ? '#33363b' : mix(l, '#d8dbe0', 0.6), rough: 0.3, metal: 0.75 }, strap: { color: kayisRengi(i)[0], rough: 0.88 },
       lens: { color: i.clear ? '#1d2529' : l, coat: i.clear ? 0.35 : 1, kind: 7, ...(i.clear ? { rough: 0.10, glow: 0.94 } : { rough: 0.10, metal: 0.9 }) } };
   },
