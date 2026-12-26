@@ -27,10 +27,11 @@ Makers: **Rox** (its gold coat: **Kashiwa**), **Rokko**, **Nordin**, **Marzano**
 | fork, trail | Rox 36 Factory, Rox 34 Factory, Rox 34 Rhythm, Rokko Lyrix Ultimate, Rokko Spike Ultimate, Rokko 35 Gold, Sunrise 34 |
 | fork, dirt | Rox 36 DJ Factory, Rokko Spike DJ, Marzano Bombard DJ, Manitoba Carnival Expert |
 | shock, coil | Rox DHZ2 Factory, Rokko Super Duplex Ultimate Coil, Rokko Vivant Ultimate Coil, Nordin TTZ22, Cinder Creek Kitsune Coil, XTE Storica, DVX Jaden X, Marzano Bombard CR |
-| shock, air | Rox Hover X Factory, Rox Hover X2 Factory, Rokko Super Duplex Ultimate Air, Rokko Vivant Ultimate Air, Nordin TTZ Air, Cinder Creek Kitsune Air, DVX Topas; small for slopestyle: Rox Hover SL |
+| shock, air | Rox Hover Factory, Rox Hover X Factory, Rox Hover X2 Factory, Rokko Super Duplex Ultimate Air, Rokko Vivant Ultimate Air, Nordin TTZ Air, Cinder Creek Kitsune Air, DVX Topas; small for slopestyle: Rox Hover SL |
 | brakes | Shimada Deora, SLK, XD, XDR, Saynt; Magma M5, M7 Pro, M7 Raceline, Gustaf Pro; Stram DB9, Cipher RSC, Maverick Ultimate; Faith Tech 4 V4 (six colours); TRQ DH-R Evo; Haze Dominator A4; cable discs |
 | rotor (discs) | Shimada IceTek RT8, IceTek Freezer RT9 (cooling fins); Magma Storma HC, MDX-P, MDX-C; Stram CentroLine, HZ2; Galfor Wave; Faith Floating (six colours); TRQ R1 |
 | tyres | Maxima Assagai, Minyon DHF, Minyon DHR II, Shorti, High Rolla; Swift Magic Merry, Swift Big Bertie; Intercont Kryptotar, Argotar; Michelon DH34; street: Maxima DTX, Swift Table Top |
+| rear hub | Factory 18, Factory 24, Faith Pro 4, Faith Pro 5, Kris Kong Buzz, Industry 10 Hydro, DT Suisse Ratchet 18, 36, 54, Hadlow 72, Profila Elite, Oniks Silent |
 | rims, wheels | DT Suisse EX 512, Crank Cousins Synth Carbon, Race Phase Atlant, Faith F22, Reverse 31 Carbon |
 | bar | Rendal Fattbar, Rendal Fattbar Carbon, Race Phase Atlant, Bergtek RideWide, TwoUp Carbon, Rox Carbon |
 | grips | ODE Elite Flow, ODE Rogue, DMX Deathgrab, Rendal Lock-On, Ergan GDH |
@@ -45,3 +46,5 @@ Goggles: brand mark **99%**: **99% Armeda**, **99% Racecrew**; **Knott Outlook**
 Protection: chest **Rox Raceplate**, **Lett 3.5**; knees **Rox Launchpad**, **COP Joint**; gloves **Rox Warden**, **ODE Palm**; shoes **Nine Ten Freeride**, **Ride Theory**.
 
 New bikes from the player's photos (`gorev-birebir.md`): kasirga = Santa Luz V12, yaman = Commensal FRX, devran = Gigant Rein, ari = Dartmoon Wasp, kaya = Rockraider Street. New parts: am_rox_hover = Rox Hover Factory, ma_zek_kirmizi = Rokko ZEK Ultimate (gloss red).
+
+Kask kameraları (yuva Camera, `gorev-kaskkam.md`): Goride Hero 13, Goride Hero 12 White, DGI Osmo Act 5, Instant 360 Ace, Instant 360 Mini. Logolar bizimdir.

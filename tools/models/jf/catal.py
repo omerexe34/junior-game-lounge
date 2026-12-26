@@ -14,8 +14,8 @@ from . import bake, pak, sdf as S, mesh as M, frame as F, view
 # Çatal paketlerinin duyarlığı: 0.08 mm konum, 9 bit normal (dosyanın başlığına yazılır; çatal 90 KB'a sığsın)
 pak.STEP[:], pak.NB[:] = [8e-5, 1.4e-4, 2.6e-4, 5e-4], [9, 9, 8, 8]
 
-# Yalnız çatal ve amortisör paketlerinde bulunan malzemeler: alt bacağın baskı taşımayan yüzleri, üst kapak, iki düğme rengi, amortisör mili ve onun iki düğmesi
-EK = {'leg': ('#1c1d20', 0.4, 0.05, 1), 'cap': ('#1a1b1e', 0.34, 0.75, 0), 'knob': ('#c08a34', 0.3, 0.9, 0), 'knobB': ('#c9352b', 0.3, 0.9, 0), 'shaft': ('#b98a3a', 0.16, 1, 0), 'dial': ('#2f6fd0', 0.3, 0.9, 0), 'dialB': ('#c9352b', 0.3, 0.9, 0)}
+# Yalnız çatal ve amortisör paketlerinde bulunan malzemeler: alt bacağın baskı taşımayan yüzleri, köprüye oturan plaka, üst kapak, iki düğme rengi, amortisör mili ve onun iki düğmesi
+EK = {'leg': ('#1c1d20', 0.4, 0.05, 1), 'plate': ('#4a4d51', 0.42, 0.25, 0), 'cap': ('#1a1b1e', 0.34, 0.75, 0), 'knob': ('#c08a34', 0.3, 0.9, 0), 'knobB': ('#c9352b', 0.3, 0.9, 0), 'shaft': ('#b98a3a', 0.16, 1, 0), 'dial': ('#2f6fd0', 0.3, 0.9, 0), 'dialB': ('#c9352b', 0.3, 0.9, 0)}
 for _m in EK:
     if _m not in M.MATS:
         M.MID[_m] = len(M.MATS)
@@ -27,16 +27,25 @@ view.LOOK.update(EK)
 # R: gövdenin çizildiği teker, low: taçtaki boru yuvasının alt ucu (taç çerçevesi), cal: ön kaliperin dingilden açısı (+z'den +y'ye)
 DIM = {
     'rox40': dict(r=0.020, X=0.0750, Z=0.020, rake=0.052, hub=0.055, gap=0.022, R=0.374, low=-0.0060, cal=2.60),
-    'rox38': dict(r=0.019, X=0.0712, Z=0.020, rake=0.046, hub=0.055, gap=0.030, R=0.374, low=-0.0300),
-    'rox36': dict(r=0.018, X=0.0692, Z=0.019, rake=0.046, hub=0.055, gap=0.030, R=0.374, low=-0.0290),
-    'rox34': dict(r=0.017, X=0.0668, Z=0.018, rake=0.046, hub=0.055, gap=0.030, R=0.374, low=-0.0270),
-    'rox36dj': dict(r=0.018, X=0.0692, Z=0.018, rake=0.044, hub=0.055, gap=0.034, R=0.338, low=-0.0300),
+    'rox38': dict(r=0.019, X=0.0705, Z=0.012, rake=0.046, hub=0.055, gap=0.030, R=0.374, low=-0.0580, cal=2.65),
+    'rox36': dict(r=0.018, X=0.0690, Z=0.012, rake=0.046, hub=0.055, gap=0.030, R=0.374, low=-0.0550, cal=2.65),
+    'rox34': dict(r=0.017, X=0.0668, Z=0.012, rake=0.046, hub=0.055, gap=0.030, R=0.374, low=-0.0520, cal=2.65),
+    'rox36dj': dict(r=0.018, X=0.0690, Z=0.0120, rake=0.044, hub=0.055, gap=0.034, R=0.338, low=-0.0540, cal=2.58),
     'baxxer': dict(r=0.019, X=0.0755, Z=0.022, rake=0.050, hub=0.055, gap=0.022, R=0.374, low=-0.0060, cal=2.56),
-    'zek': dict(r=0.019, X=0.0705, Z=0.020, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0450, cal=2.42),
-    'lyrix': dict(r=0.0175, X=0.0690, Z=0.019, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0435, cal=2.42),
-    'spike': dict(r=0.0175, X=0.0680, Z=0.018, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0410, cal=2.42),
-    'spikedj': dict(r=0.0175, X=0.0650, Z=0.018, rake=0.044, hub=0.050, gap=0.034, R=0.338, low=-0.0390, cal=2.40),
-    'altin35': dict(r=0.0175, X=0.0685, Z=0.018, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0420, cal=2.40),
+    'baxxer_dar': dict(r=0.019, X=0.0755, Z=0.022, rake=0.050, hub=0.055, gap=0.022, R=0.374, low=-0.0060, cal=2.56),
+    'zek': dict(r=0.019, X=0.0700, Z=0.010, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0620, cal=2.65, yon=(-125, 118)),
+    'lyrix': dict(r=0.0175, X=0.0685, Z=0.010, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0580, cal=2.65),
+    'spike': dict(r=0.0175, X=0.0675, Z=0.010, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0540, cal=2.65),
+    'spikedj': dict(r=0.0175, X=0.0650, Z=0.0100, rake=0.044, hub=0.050, gap=0.034, R=0.338, low=-0.0540, cal=2.60),
+    'altin35': dict(r=0.0175, X=0.0685, Z=0.0100, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0560, cal=2.60),
+    'bombard58': dict(r=0.020, X=0.0760, Z=0.022, rake=0.050, hub=0.055, gap=0.022, R=0.374, low=-0.0060, cal=2.56),
+    'z1': dict(r=0.018, X=0.0695, Z=0.0120, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0560, cal=2.60),
+    'bombarddj': dict(r=0.018, X=0.0655, Z=0.018, rake=0.044, hub=0.050, gap=0.034, R=0.338, low=-0.0390, cal=2.40),
+    'eldorado': dict(r=0.0185, X=0.0750, Z=0.022, rake=0.050, hub=0.055, gap=0.022, R=0.374, low=-0.0060, cal=2.74),
+    'mezzo': dict(r=0.0185, X=0.0695, Z=0.020, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0450, cal=2.42),
+    'carnival': dict(r=0.017, X=0.0640, Z=0.018, rake=0.044, hub=0.050, gap=0.034, R=0.338, low=-0.0390, cal=2.40),
+    'sunrise34': dict(r=0.017, X=0.0670, Z=0.018, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0400, cal=2.42),
+    'durolite': dict(r=0.019, X=0.0705, Z=0.0100, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0620, cal=2.60),
 }
 POST = 0.0815  # kulak oturma yüzünün dingile uzaklığı (203 mm disk)
 WIPER, PAY = 0.0066, 0.0015  # keçe boyu, tam sıkışmada taçla arada kalan boşluk
@@ -48,7 +57,7 @@ class Dim:
     """Bir çatalın ölçüleri; türetilenler: S0 ağız yüksekliği, U köprü altı."""
 
     def __init__(s, id, **k):
-        s.__dict__.update(dict(wiper=WIPER, cal=2.39), **DIM[id])
+        s.__dict__.update(dict(wiper=WIPER, cal=2.39, yon=(-34, 172)), **DIM[id])
         s.__dict__.update(k)
         s.id = id
         s.S0 = round(s.R + s.gap + s.low - s.wiper - PAY, 4)
@@ -184,7 +193,7 @@ class Model(M.Part):
         d, R = s.print
         a, b = np.abs(v[:, 0]) - d.X, v[:, 2] - d.Z
         q = np.degrees(np.arctan2(a, b))
-        f = ((q > -34) & (q < 172) & (np.hypot(a, b) < 1.7 * R))[t].all(1) & (m[t[:, 0]] == M.MID['lowers'])
+        f = ((q > d.yon[0]) & (q < d.yon[1]) & (np.hypot(a, b) < 1.7 * R))[t].all(1) & (m[t[:, 0]] == M.MID['lowers'])
         out = []
         for g, k in ((f, m), (~f, np.where(m == M.MID['lowers'], M.MID['leg'], m))):
             if g.any():
@@ -528,17 +537,21 @@ def bumper(p, d, y0, y1, t=0.0046):
 
 
 # ---------------------------------------------------------------- alt bacakta ortak ayrıntılar
-def brake_mount(d, r=0.0081, leg=(0.010, 0.016, 0.0100), up=(0.050, 0.024, 0.012), win=0.0116, soft=0.004, k=0.005):
-    """Sol bacağın arkasındaki 203 mm'lik kulaklar: iki silindirik ayak ve bacağa inen gergi levhası. -> (katı, delik takımları)"""
-    a, b = d.post(1, 0.017), d.post(-1, 0.017)
-    c = np.array([[0, *leg[:2]], [0, *up[:2]]])
+def brake_mount(d, r=0.0081, leg=(0.010, 0.016, 0.0100), up=(0.050, 0.024, 0.012), win=0.0116, soft=0.004, k=0.005, split=False):
+    """Sol bacağın arkasındaki 203 mm'lik kulaklar: iki silindirik ayak ve bacağa inen gergi levhası. split: levha yok, her ayak kendi boyunda bacaktan yatay çıkar (leg ve up'ın ilk sayısı ayağa göre kayma). -> (katı, delik takımları)"""
+    deep = 0.0105 if split else 0.024
+    a, b = d.post(1, deep - 0.007), d.post(-1, deep - 0.007)
+    c = np.array([[0, *leg[:2]], [0, *up[:2]]]) + (np.array([[0, a[1], 0], [0, b[1], 0]]) if split else 0)
     x = d.cx
     arms = [[(a, 0.0086), (c[0], leg[2])], [(b, 0.0086), (c[1], up[2])], [(c[0], leg[2]), (c[1], up[2])], [(a, 0.0060), (b, 0.0060)]]
-    q = shapely.Polygon(F.soften(shapely.unary_union([F.hull2(q) for q in arms]), soft).exterior)
+    if split:
+        arms, win = [[(a, 0.0074), (c[0], leg[2])], [(b, 0.0074), (c[1], up[2])]], 0
+    q = shapely.unary_union([F.hull2(q) for q in arms])
+    q = q if split else shapely.Polygon(F.soften(q, soft).exterior)
     if win:
         q = q.difference(q.buffer(-win).intersection(shapely.box(-1, -1, 1, d.Z - 0.010)).buffer(-0.001).buffer(0.004))  # hafifletme penceresi
     web = prism(q, x - r + 0.0012, d.X - 0.006, 'x', 0.0024)
-    feet = [S.cyl(d.post(e, 0.024), d.post(e), r, round_=0.0009) for e in (1, -1)]
+    feet = [S.cyl(d.post(e, deep), d.post(e), r, round_=0.0009) for e in (1, -1)]
     flat = S.box((x - 0.0070 + 0.05, 0.05, 0), (0.05, 0.2, 0.2))  # diske bakan yan düz: dönen perçinlere 1.3 mm kalır
     return S.inter(S.union(web, *feet, k=k), flat, k=0.0008), [S.cyl(d.post(e, 0.014), d.post(e, -0.01), 0.0026) for e in (1, -1)]
 
@@ -848,9 +861,9 @@ def wire(parts, bodies):
             id, part = n.split('.')
             d = bodies[id]['d']
             q = M.Part()
-            ys = {'lowers': (d.S0 - 0.02, d.S0 + 0.10), 'crown': (-0.12, -0.012), 'top': (-0.08, 0.030)}[part]
+            ys = {'lowers': (d.S0 - 0.02, d.S0 + 0.10), 'crown': (-0.12, -0.012), 'top': (-0.08, 0.030)}[part.replace('yazi', 'lowers')]
             q.both(M.rod((d.X, ys[0], d.Z), (d.X, ys[1], d.Z), d.r - 0.0002, seg=24), 'stanchion')
-            if part != 'lowers':
+            if part in ('crown', 'top'):
                 y = (0.0002, 0.09) if part == 'crown' else (-0.09, 0.0076)
                 q.add(M.rod((0, y[0], 0), (0, y[1], 0), 0.0265, seg=24), 'paint')
             out[n] = Shade(p, [p, q], p.opt['scale'])
@@ -865,7 +878,7 @@ def wire(parts, bodies):
             b = bodies[id]
             d, j = b['d'], J[b['bike']]
             x = (i - (len(ids) - 1) / 2) * -0.34
-            y = {'lowers': 0, 'crown': j['a2c'], 'top': j['a2c'] + j['head']}
+            y = {'lowers': 0, 'yazi': 0, 'crown': j['a2c'], 'top': j['a2c'] + j['head']}
             q = M.Part()
             for n, p in P.items():
                 if n.startswith(id + '.'):

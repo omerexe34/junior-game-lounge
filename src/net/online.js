@@ -1,5 +1,5 @@
 import { createBeat, hourAt } from './clock.js';
-import { CALLS, PACK, SEATS, SIZE, STATE, eachState, writeState } from './codec.js';
+import { CALLS, PACK, SEATS, SIZE, STATE, VOICES, eachState, writeState } from './codec.js';
 import { createAccount } from './account.js';
 import { nameOf } from './config.js';
 import { createLine } from './line.js';
@@ -7,6 +7,7 @@ import { inviteLink, readInvite } from './invite.js';
 import { blankPose, poseOf, same } from './pose.js';
 import { Track } from './remotes.js';
 import { createFinder } from './server.js';
+import { createVoice } from './voice.js';
 import { t } from '../i18n/index.js';
 
 const REST = 2000, GIVE_UP = 12000, TRIES = 3, SETTLE = 700, FORGET = 300e3; // ms: duran oyuncunun durumu bu arayla gider; bu sürede ya da bu kadar denemede girilemeyen odadan vazgeçilir; hat dönünce odanın iletisi bu kadar beklenir; bu kadar dönemeyen odadan çıkmış sayılır
@@ -21,18 +22,19 @@ const HOUR = 5, DRIFT = 0.03; // sn: günün saatine bakma arası; saat bundan �
  *   { what: 'in' | 'out', rider }            biri geldi, gitti
  *   { what: 'call', rider, k }               hazır söz
  *   { what: 'race' | 'gate', … }             odadaki yarış (docs/ONLINE.md)
+ *   { what: 'voice' }  { what: 'talk', rider } konuşma: düğmenin hâli; arkadaş konuştu, sustu (voice.js, net.voice)
  *   { what: 'no', to, why, more }            sunucu isteği geri çevirdi. Odadan düşen oyuncuya to: 'join' (hangi nedenlerde: TOLD)
  *   { what: 'server' }                       net.server değişti (server.js)
  *   { what: 'invite' }                       net.invite: başka sunucudan davet geldi, oyuncuya sorulur
  * phase: 'off' odada değil · 'busy' bağlanıyor, giriyor · 'in' odada · 'back' odadaydı, hattı koptu, dönüyor.
  * Oyuncu birlikte sürmek istemediyse buradan ağa tek istek çıkmaz.
  */
-export function createOnline({ store, bus, built = '', pointer, reach, map, wear, player = null, ground = null, env = null, socket, fetch }) {
+export function createOnline({ store, bus, built = '', pointer, reach, map, wear, player = null, ground = null, env = null, socket, fetch, mic }) {
   const finder = createFinder({ store, bus, built, pointer, reach, fetch, move: change, engaged: () => !!room || line.state !== 'off' }), account = createAccount({ store, bus, server: () => finder.address, fetch, silent: () => { finder.lost(); } }), tell = (what, more) => bus.emit('net', { what, ...more });
   let phase = 'off', why = '', want = null, giving = 0, room = null, race = null, worn = '', wearing = 0, renewed = false, passing = false, settle = 0, hidden = false, hourT = 0, since = 0, bye = {}, moving = null, ended = null, who = '', invite = null; // passing: girilen oda istenen değil, istenen birazdan gelir; since: hattın koptuğu an; moving: kimlik değişirken dönülecek oda; ended: yanıtı görülmemiş bitiş; who: hattın kimliği
   const riders = new Map(), pose = blankPose(), sent = blankPose(), packet = new Uint8Array(1 + PACK * SIZE); packet[0] = STATE; let packed = 0; const beat = createBeat(); let slot = -1, restAt = -1e9, frame = 16.5, resting = false;
 
-  const line = createLine({ url: () => finder.address + '/ride', socket, on: { message: heard, states, state: moved }, hello: () => { const w = wear(); worn = JSON.stringify(w); who = account.me.id; return { map: map(), token: account.me.token, wear: w }; } }), { clock } = line;
+  const line = createLine({ url: () => finder.address + '/ride', socket, on: { message: heard, states, state: moved }, hello: () => { const w = wear(); worn = JSON.stringify(w); who = account.me.id; return { map: map(), token: account.me.token, wear: w, voice: voice.hears }; } }), { clock } = line, voice = createVoice({ store, bus, line, riders, account, player, mic });
   function set(p, reason = '') { if (p === phase && reason === why) return; phase = p; why = reason; tell('phase', { why }); }
 
   /* ---- Odaya girmek ---- */
@@ -46,7 +48,7 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
   const home = () => ({ t: 'join', code: room.code, again: true, open: room.open }); // sunucu yenilendiyse ilk gelen odayı aynı kodla kurar
   function fail(reason, more = {}) { clearTimeout(giving); const was = want; if (room && !was?.again && !moving) { want = null; set(line.state === 'on' ? 'in' : 'back'); if (passing) { passing = false; tell('room', { again: false }); } } else out(reason); tell('no', { to: was?.t || '', why: reason, more }); return false; }
   function out(reason = '') {
-    clearTimeout(giving); clearTimeout(settle); clearTimeout(wearing); want = moving = ended = null; passing = false; const had = room, raced = race; room = race = null; since = 0; riders.clear(); line.stop(); set('off', reason); if (had) tell('room'); if (raced) tell('race', { race: null, was: raced, why: '' });
+    clearTimeout(giving); clearTimeout(settle); clearTimeout(wearing); want = moving = ended = null; passing = false; const had = room, raced = race; room = race = null; since = 0; riders.clear(); voice.enter(null); line.stop(); set('off', reason); if (had) tell('room'); if (raced) tell('race', { race: null, was: raced, why: '' });
   }
 
   /** Başka sunucuya geçildi. Kendiliğinden geçişte (sahibi taşınmış) aynı odaya orada dönülür: ilk gelen odayı aynı kodla kurar. */
@@ -79,10 +81,11 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
       if (!(m.tick?.every > 0) || !Array.isArray(m.riders)) throw new Error('bozuk oda');
       passing = !!want && (want.code ? want.code.toUpperCase() !== m.code : !!m.back); if (!passing) { clearTimeout(giving); want = null; } clearTimeout(settle); since = 0; // bağlanınca gelen eski oda ya da art arda iki istekten ilkinin yanıtı: sunucu oyuncuyu oraya koydu, sonraki istek geri çevrilirse orada kalınır
       const again = room?.code === m.code, old = new Map(again ? [...riders].map(([, r]) => [r.id, r]) : []); riders.clear();
-      room = { code: m.code, open: !!m.open, seat: m.seat, hour: m.hour, at: m.at, tick: m.tick }; for (const r of m.riders) if (r.s !== m.seat) riders.set(r.s, card(r, old.get(r.id))); slot = -1; restAt = -1e9; hourT = 0; dress(); if (!passing) { set('in'); tell('room', { again }); } take(m.race || null, '');
+      room = { code: m.code, open: !!m.open, seat: m.seat, hour: m.hour, at: m.at, tick: m.tick, voice: !!m.voice }; for (const r of m.riders) if (r.s !== m.seat) riders.set(r.s, card(r, old.get(r.id))); slot = -1; restAt = -1e9; hourT = 0; dress(); if (!passing) { set('in'); tell('room', { again }); } voice.enter(room); take(m.race || null, '');
     },
     in({ r: f }) { if (!room || f.s === room.seat) return; const was = riders.get(f.s), same = was?.id === f.id, r = card(f, same ? was : null); riders.set(f.s, r); tell('riders'); if (!same) tell('in', { rider: r }); },
     out(m) { const r = riders.get(m.s); if (!r) return; riders.delete(m.s); tell('riders'); tell('out', { rider: r }); },
+    voice(m) { if (room) { room.voice = !!m.on; voice.enter(room); } },
     call(m) { const r = riders.get(m.s); if (r && !r.hidden && CALLS[m.k]) { r.call = m.k; r.callT = 4; tell('call', { rider: r, k: m.k }); } },
     name(m) { account.card({ ...account.me, name: m.name }); },
     race(m) { take(m.race || null, m.why || ''); },
@@ -93,16 +96,16 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
     },
   };
   /** Bir sürücünün kartı. was: aynı sürücünün eskisi; hareketi sürsün diye izi ona kalır. */
-  function card(f, was) { const r = was || { track: new Track(), call: -1, callT: 0 }; r.s = f.s; r.id = f.id; r.name = f.name; r.wear = f.wear || {}; r.look = JSON.stringify(r.wear); r.away = !!f.away; r.lost = !!f.lost; r.hidden = account.hides(f.id); r.track.present(!r.away); return r; }
-  function states(b) { if (!room || !clock.ready) return; const now = clock.now(); eachState(b, (seat, o) => riders.get(seat)?.track.push(b, o, now)); }
+  function card(f, was) { const r = was || { track: new Track(), call: -1, callT: 0 }; r.s = f.s; r.id = f.id; r.name = f.name; r.wear = f.wear || {}; r.look = JSON.stringify(r.wear); r.away = !!f.away; r.lost = !!f.lost; r.hidden = account.hides(f.id); r.muted = account.mutes(f.id); r.talks ||= false; r.track.present(!r.away); return r; }
+  function states(b) { if (b[0] === VOICES) return voice.take(b); if (!room || !clock.ready) return; const now = clock.now(); eachState(b, (seat, o) => riders.get(seat)?.track.push(b, o, now)); }
   /** Giysi değişti mi: değiştiyse odaya haber verir. */
   function dress() { clearTimeout(wearing); if (line.state !== 'on') return; const w = wear(), k = JSON.stringify(w); if (k === worn) return; worn = k; line.send({ t: 'wear', wear: w }); }
   bus.on('equip', () => { if (room) { clearTimeout(wearing); wearing = setTimeout(dress, 800); } }); // dükkânda art arda denenen parçalar tek iletide gider
 
   /* ---- Yarış ---- */
-  const mine = () => race?.riders.find(q => q.s === room?.seat) || null, since0 = fine => Math.max(0, Math.round(clock.now() - race.at)) + fine;
+  const mine = () => race?.riders.find(q => q.s === room?.seat) || null, since0 = fine => (race?.at ? Math.max(0, Math.round(clock.now() - race.at)) + fine : 0);
   function take(r, reason) {
-    const was = race; race = r; if (was || r) tell('race', { race: r, was, why: reason }); if (!ended) return; const q = mine();
+    const was = race; race = r; if (r?.phase === 'count' && was?.at !== r.at) line.sync(); if (was || r) tell('race', { race: r, was, why: reason }); if (!ended) return; const q = mine();
     if (!r || r.at !== ended.at || !q || q.end || q.out) ended = null; else if (r.phase === 'run') line.send({ t: 'end', ms: ended.ms, fine: ended.fine }); // bitiş yolda kalmıştı
   }
 
@@ -130,13 +133,13 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
     /** Davet bağlantısıyla gelindi. Sunucu aynıysa ya da bilinen sunucu yoksa doğrudan odaya; başkaysa invite { code, name } olur, oyuncu accept ya da refuse der. Dönen: bağlantı bizim mi. */
     invited(link) { const i = readInvite(link); if (!i) return false; if (!finder.address || i.server === finder.address) come(i); else if (i.code) { invite = { ...i, name: nameOf(i.server) }; tell('invite'); } return true; },
     get invite() { return invite && { code: invite.code, name: invite.name }; }, accept: () => (invite ? come(invite) : Promise.resolve(false)), refuse() { invite = null; tell('invite'); },
-    account, clock, riders, seats: SEATS, get phase() { return phase; }, get why() { return why; }, get room() { return room; }, get race() { return race; }, get state() { return line.state; }, /** Bağlı ama veri akmıyor: göstergede söylenir. */ get weak() { return !!room && (phase === 'back' || line.weak); },
+    voice, account, clock, riders, seats: SEATS, get phase() { return phase; }, get why() { return why; }, get room() { return room; }, get race() { return race; }, get state() { return line.state; }, /** Bağlı ama veri akmıyor: göstergede söylenir. */ get weak() { return !!room && (phase === 'back' || line.weak); },
     enter, leave() { line.send({ t: 'leave' }); out(); }, call: k => line.send({ t: 'call', k }),
     /** Odadaki yarış: m race { course: codec.js courseOf } | race-in | race-pass | race-go | race-out. */
     send: m => line.send(m), mine,
-    /** Yarışta geçilen kapı ve bitiş; süreyi sunucunun saatinden kendisi okur. fine: kaçan kapıların cezası (ms). Dönen: süre ya da 0. */
-    gate(i, fine = 0) { if (race?.phase !== 'run') return 0; const ms = since0(fine); line.send({ t: 'gate', i, ms, fine }); return ms; },
-    finish(fine = 0) { if (race?.phase !== 'run' || ended) return 0; const ms = since0(fine); ended = { at: race.at, ms, fine }; line.send({ t: 'end', ms, fine }); return ms; },
+    /** Yarışta geçilen kapı ve bitiş. fine: kaçan kapıların cezası (ms); ms: çizginin geçildiği an (kareler arasında), verilmezse şu an sunucunun saatinden okunur. Dönen: süre ya da 0. */
+    gate(i, fine = 0, ms = since0(fine)) { if (race?.phase !== 'run') return 0; line.send({ t: 'gate', i, ms, fine }); return ms; },
+    finish(fine = 0, ms = since0(fine)) { if (race?.phase !== 'run' || ended) return 0; ended = { at: race.at, ms, fine }; line.send({ t: 'end', ms, fine }); return ms; },
     /** Sunucu ayakta mı, kaç kişi sürüyor. Kimlik istemez. */
     look: () => finder.find(true),
     hide(id, on) { account.hide(id, on); for (const r of riders.values()) if (r.id === id) r.hidden = on; tell('riders'); },
@@ -144,7 +147,7 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
     others() { const P = player?.pos; return [...riders.values()].map(r => ({ r, d: r.track.n && P ? Math.hypot(r.track.at(0).x - P.x, r.track.at(0).z - P.z) : Infinity })).sort((a, b) => a.d - b.d); },
     /** Her karede. dt gerçek saniye; paused: oyuncu menüde; absent: oyuncu değil başlık filmi sürüyor, durumu yollanmaz. */
     update(dt, paused, absent = false) {
-      if (!room) return; frame += (dt * 1000 - frame) * 0.05; const now = beat(clock.now(), dt * 1000); if (line.state === 'on' && clock.ready && player && !hidden && !absent) send(paused, now - dt * 1000);
+      if (!room) return; frame += (dt * 1000 - frame) * 0.05; const now = beat(clock.now(), dt * 1000); voice.update(dt); if (line.state === 'on' && clock.ready && player && !hidden && !absent) send(paused, now - dt * 1000);
       for (const r of riders.values()) { r.track.sample(now, dt); if (r.callT > 0 && (r.callT -= dt) <= 0) r.call = -1; }
       if (env && clock.ready && (hourT -= dt) <= 0) { hourT = HOUR; const h = hourAt(room.hour, now - room.at), d = Math.abs(h - env.hour); if (Math.min(d, 24 - d) > DRIFT) env.setHour(h); }
     },

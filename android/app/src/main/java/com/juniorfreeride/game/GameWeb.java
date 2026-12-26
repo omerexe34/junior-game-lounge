@@ -11,6 +11,7 @@ import android.os.Build;
 import android.util.Log;
 import android.view.View;
 import android.webkit.ConsoleMessage;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -44,6 +45,10 @@ final class GameWeb extends WebView {
     interface Host {
         /** Sayfanın çizim süreci öldü; bu WebView artık kullanılamaz. */
         void onRendererGone(GameWeb dead);
+        /** Sayfa mikrofon istiyor; istek yalnız oyunun kendi sayfasından ve yalnız ses içindir. */
+        void onMicWanted(PermissionRequest request);
+        /** Sayfa beklemekten vazgeçti. */
+        void onMicCancelled(PermissionRequest request);
     }
 
     private final Activity activity;
@@ -89,7 +94,7 @@ final class GameWeb extends WebView {
         boolean debug = (activity.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         setWebContentsDebuggingEnabled(debug); // bilgisayarda chrome://inspect
         setWebViewClient(new Client());
-        setWebChromeClient(new Console(debug));
+        setWebChromeClient(new Chrome(debug, host));
         addJavascriptInterface(bridge, "JFNative");
     }
 
@@ -157,11 +162,21 @@ final class GameWeb extends WebView {
         }
     }
 
-    /** Konsol: yayımlanan sürümde yalnız hatalar Android günlüğüne düşer. */
-    private static final class Console extends WebChromeClient {
+    /** Konsol: yayımlanan sürümde yalnız hatalar Android günlüğüne düşer. Sayfanın izin istekleri: yalnız mikrofon, yalnız bizim köken; kamera, konum ve gerisi geri çevrilir. */
+    private static final class Chrome extends WebChromeClient {
         private final boolean debug;
+        private final Host host;
 
-        Console(boolean debug) { this.debug = debug; }
+        Chrome(boolean debug, Host host) { this.debug = debug; this.host = host; }
+
+        @Override public void onPermissionRequest(PermissionRequest request) {
+            String[] wants = request.getResources();
+            boolean mic = wants.length == 1 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(wants[0]);
+            if (mic && ORIGIN.equals(request.getOrigin().toString().replaceAll("/*$", "/"))) host.onMicWanted(request);
+            else request.deny();
+        }
+
+        @Override public void onPermissionRequestCanceled(PermissionRequest request) { host.onMicCancelled(request); }
 
         @Override public boolean onConsoleMessage(ConsoleMessage m) {
             if (debug || m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) Log.i(TAG, m.message() + " (" + m.lineNumber() + ")");

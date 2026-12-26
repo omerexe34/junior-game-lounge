@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { onceTexture } from '../core/release.js';
 import { finish } from '../core/slice.js';
-import { legUv, paintLeg } from './fork-art.js';
+import { inkUv, legUv, paintLeg } from './fork-art.js';
 import { CAP, GLYPH, HEAVY, LOGO } from './logos.js';
 import { MARK } from './marks.js';
 
@@ -22,7 +22,7 @@ export function sideMap(o, leg = 0.0255) {
   return {
     s, z0, z1, y0, fs,
     frame: (x, y, z) => [(4 + (z1 - z) * s) / W, 1 - (ROW.frame[0] + ROW.frame[1] - 2 - (y - y0) * s) / H],
-    leg: legUv(o, leg, [0, fy, HW, fh], W, H), blank: [1.5 / W, 1 - (fy + fh / 2) / H], // atlasın hep boş kalan kenarı
+    leg: legUv(o, leg, [0, fy, HW, fh], W, H), legInk: inkUv([0, fy, HW, fh], W, H), blank: [1.5 / W, 1 - (fy + fh / 2) / H], // atlasın hep boş kalan kenarı
     /** Alt bacak: boyuna konum yatay, z dikey; iç yüzler yazısız satıra düşer. */
     fork: (x, y, z, nx) => { const dy = y - o.S0[0], dz = z - o.S0[1], a = dy * o.up[0] + dz * o.up[1], f = dy * o.fwd[0] + dz * o.fwd[1] - o.legZ, inner = Math.abs(x) < o.legX - 0.001; void nx; return [(4 + Math.max(0, Math.min(o.a2c - 0.02, o.a2c - 0.03 - a)) * fs) / W, 1 - (fy + (inner ? 1.5 : Math.max(2, Math.min(fh - 2, fh / 2 + f * fs * 0.9)))) / H]; },
   };
@@ -65,6 +65,8 @@ class Side {
   within(pts, fn) { const g = this.g; g.save(); g.beginPath(); pts.forEach((p, i) => { const [x, y] = this.px(p[0], p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.clip(); fn(); g.restore(); }
   /** Boru boyunca s0..s1, eksenden n0..n1 uzaklıkta şerit. slant: üst kenarın öne kayması (n başına), taper: s1 ucunda kalan genişlik oranı. */
   ribbon(A, s0, s1, n0, n1, { slant = 0, taper = 1, ch } = {}) { const P = [], N = Math.max(1, Math.ceil(Math.abs(s1 - s0) / 0.03)), m = (n0 + n1) / 2; for (let i = 0; i <= N; i++) { const t = i / N, n = m + (n0 - m) * (1 + (taper - 1) * t); P.push(A.at(s0 + (s1 - s0) * t + slant * n, n)); } for (let i = N; i >= 0; i--) { const t = i / N, n = m + (n1 - m) * (1 + (taper - 1) * t); P.push(A.at(s0 + (s1 - s0) * t + slant * n, n)); } this.poly(P, ch); }
+  /** Boyanın gölgesi: eksenden n uzakta, yarı genişliği w olan, kenarı ve iki ucu yumuşak koyu bant; k: ortadaki koyuluk (0..1). Her rengi kendi tonunda koyultur. Desenin en sonunda çizilir. */
+  shade(A, s0, s1, n, w, k, end = 0.05) { const g = this.g, N = 9, ch = `rgba(0,0,0,${1 - (1 - k) ** (1 / N)})`; g.save(); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < N; i++) { const q = 1 - i / N, e = end * i / N; this.ribbon(A, s0 + e, s1 - e, n - w * q, n + w * q, { ch }); } g.restore(); }
   /** Eksenin (s, n) noktasına oturan küçük şekil; noktalar [ileri, yukarı] metre. */
   shape(A, s, n, pts, ch) { this.poly(pts.map(([u, v]) => A.at(s + u, n + v)), ch); }
   /** Şeklin içini boyadan temizler. */
@@ -97,7 +99,7 @@ export function* liverySteps(o, art, kit, scale = 1) {
   for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, 0, HW, ROW.frame[1]); g.clip(); art(new Side(g, o, M, left), o); g.restore(); yield; }
   // Çatal: yazı iki yanda da bacak boyunca yukarıdan aşağıya okunur; atlasta aşağı = ileri olduğundan sağ yarı düşeyde aynalı
   const [fy, fh] = ROW.fork; if (o.fork.print) for (const left of [true, false]) paintLeg(g, left, [left ? 0 : HW, fy, HW, fh], o, kit.forkText); else for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, fy, HW, fh); g.clip(); if (!left) { g.translate(0, 2 * fy + fh); g.scale(1, -1); } forkArt(g, left ? 0 : HW, fy, HW, fh, kit, M, o); g.restore(); }
-  wallArt(g, kit.tire); rimArt(g, kit.rimText);
+  wallArt(g, kit.tire, kit.whole); rimArt(g, kit.rimText);
   g.globalCompositeOperation = 'source-over'; yield; soften(g); yield;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; return onceTexture(t); // boya değişince yeni tuval açılır
 }
@@ -114,8 +116,9 @@ function line(g, run, x, cy, w, h) {
   for (const [r, k, e] of R) { const q = k * s / CAP; g.save(); g.translate(x, cy + k * s / 2); g.scale(q, q); g.fillStyle = '#0f0'; for (const [d, dx] of r.list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); x += r.w * q + e * s; }
 }
 /** Yanak: marka sibobun hizasında (şeridin ortası) iri, modeli ve ölçüsü çeyrek tur ötede küçük. 'Maxima Spear · 29' */
-function wallArt(g, text) {
+function wallArt(g, text, whole) {
   const [name, size = ''] = text.split(' · '), T = name.split(' '), first = markOf(T[0]), known = first !== T[0], [y, h] = ROW.wall, put = (t, u, k, st) => strip(g, t, W * u - W * 0.12, y, W * 0.24, h, { size: k, stretch: st });
+  if (whole) { put(first, 0.25, 0.42, 0.86); strip(g, T.slice(1).join(' '), W * 0.60, y, W * 0.12, h, { size: 0.34, stretch: 0.80, ch: '#f00' }); strip(g, size ? size + ' x 2.5' : 'TUBELESS READY', W * 0.74, y, W * 0.12, h, { size: 0.17, stretch: 0.7, ch: '#f00' }); return; }
   put(known ? first : name, 0.5, 0.40, 1.12); if (known) put(T.slice(1).join(' '), 0.155, 0.24, 1.25); put(size ? size + ' x 2.5' : 'TUBELESS', 0.845, 0.22, 1.2);
 }
 /** Jant yanağı: yarım turda bir, küçük. */

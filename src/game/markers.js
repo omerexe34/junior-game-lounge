@@ -15,6 +15,7 @@ import { cogGeometry } from './cog.js';
  */
 /** Boyanın silinip kaybolduğu uzaklık (m). */
 const REACH = { low: 55, mid: 75, high: 90 };
+const BRIGHT = [1, 1, 1], LIME = [0.62, 0.56, 0.47]; // taşın üstünde yağlı boya; toprakta tekerlerin ezdiği kireç: çizgiyi örtmez, kâğıt gibi parlamaz
 const FRESH = 0.92, DONE = 0.45; // boyanın örtücülüğü: yapılmamış ve yapılmış transfer
 const _c = new THREE.Color(), _o = { y: 0, mat: '', solid: null };
 
@@ -26,6 +27,7 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
   /** Kasabanın kalıcı başlangıç ve bitiş takının durduğu yere geçici tak dikilmez. */
   const taken = p => bezler.some(b => (b.c === 'tak' || b.c === 'finish') && Math.hypot((b.a[0] + b.b[0]) / 2 - p.x, (b.a[2] + b.b[2]) / 2 - p.z) < 4);
 
+  let tone = BRIGHT; const onEarth = p => { height(p.x, p.z, p.y, 0.6); return _o.mat === 'trail' || _o.mat === 'dirt'; };
   const height = (x, z, y, up = 1.2) => ground.height(x, z, y + up, _o);
   /** Ayak basabilir mi: benzer kotta ve katı cismin dışında. */
   const clear = (x, z, y, tol) => Math.abs(height(x, z, y) - y) <= tol && !ground.inside(x, _o.y + 0.4, z) && !ground.inside(x, _o.y + 1.6, z);
@@ -57,7 +59,7 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
       if (s && s.kind === 2) { kol.add(s); return null; }
       const at = (a, b) => { const h = height(X(a, b), Z(a, b), my, 0.2); return h < my - 0.25 ? my : h; }; return { i0: i, i1: i + 1, j0: j, j1: j + 1, h: [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)] };
     };
-    const near = (a, b) => Math.abs(a - b) < FLAT, push = (px, h, pz, a, b) => { K.p.push(px, h + 0.018, pz); K.u.push(cell[0] + (cell[2] - cell[0]) * a, cell[1] + (cell[3] - cell[1]) * b); K.c.push(1, 1, 1, FRESH); };
+    const near = (a, b) => Math.abs(a - b) < FLAT, push = (px, h, pz, a, b) => { K.p.push(px, h + 0.018, pz); K.u.push(cell[0] + (cell[2] - cell[0]) * a, cell[1] + (cell[3] - cell[1]) * b); K.c.push(...tone, FRESH); };
     /** Merdiven kolu: boya her basamağın üstüne ayrı kesilir. Kareler basamağın kenarını aşar, altta kalanı saklanır, üstte kalanı havada sarkardı. */
     const tread = s => {
       const at = (a, b) => { const px = X(a * nx, b * nz) - s.x, pz = Z(a * nx, b * nz) - s.z; return [px * s.c - pz * s.s, px * s.s + pz * s.c, a, b]; }, box = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)];
@@ -91,14 +93,14 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
    * yerde ok, iniş işaretinin üstüne binmeyecek kadar kısalır.
    */
   function takeoff(a, level) {
-    const s = Math.sin(a.yaw || 0), c = Math.cos(a.yaw || 0), wide = Math.min(2.1, (a.w || 3) * 0.75), C = paint.cells, ok = q => Math.abs(height(a.x + s * q, a.z + c * q, a.y, 0.6) - a.y) < 0.9; let k = (a.d || 3) / 2, room = 99;
+    const s = Math.sin(a.yaw || 0), c = Math.cos(a.yaw || 0), earth = onEarth(a), wide = Math.min(earth ? 1.15 : 2.1, (a.w || 3) * 0.75), C = paint.cells, ok = q => Math.abs(height(a.x + s * q, a.z + c * q, a.y, 0.6) - a.y) < 0.9; let k = (a.d || 3) / 2, room = 99;
     while (k > -4 && !(ok(k) && ok(k - 0.4))) k -= 0.2; const tip = k - 0.25, put = (q, side, w, d, cell) => decal({ x: a.x + s * q + c * side, y: height(a.x + s * q, a.z + c * q, a.y, 0.6), z: a.z + c * q - s * side, yaw: a.yaw }, w, d, cell);
-    for (const { to: b } of transfers) { const dx = b.x - a.x, dz = b.z - a.z, q = tip - dx * s - dz * c - mark(b)[1] / 2 - 0.3; if (q > 0 && Math.abs(dx * c - dz * s) < wide && Math.abs(b.y - a.y) < 1.5) room = Math.min(room, q); }
+    tone = earth ? LIME : BRIGHT; for (const { to: b } of transfers) { const dx = b.x - a.x, dz = b.z - a.z, q = tip - dx * s - dz * c - mark(b)[1] / 2 - 0.3; if (q > 0 && Math.abs(dx * c - dz * s) < wide && Math.abs(b.y - a.y) < 1.5) room = Math.min(room, q); }
     const long = Math.min(wide * 2.2, Math.max(wide * 1.35, room)); put(tip - long / 2, 0, wide, long, C.arrow); if (level) put(tip - long * 0.66, -wide * 0.4, wide * 0.24, wide * 0.42, C['tick' + level]);
-    for (const q of [tip - long - wide * 0.4, tip - long - wide * 1.2]) if (tip - q + wide * 0.3 < room && ok(q) && ok(q - wide * 0.3) && _o.solid?.kind !== 2) put(q, 0, wide, wide * 0.62, C.chevron); // merdivenden kırılan kalkışta basamaklara çizilmez
+    for (const q of earth ? [] : [tip - long - wide * 0.4, tip - long - wide * 1.2]) if (tip - q + wide * 0.3 < room && ok(q) && ok(q - wide * 0.3) && _o.solid?.kind !== 2) put(q, 0, wide, wide * 0.62, C.chevron); // merdivenden kırılan kalkışta basamaklara çizilmez
   }
-  const grade = t => Math.min(5, Math.max(1, t.difficulty || 1)), painted = transfers.map(t => { const from = K.p.length / 3; if (t.bare) return [from, from]; takeoff(t.from, grade(t)); decal(t.to, ...mark(t.to), paint.cells.land); return [from, K.p.length / 3]; });
-  for (const { points: [p], sea: q } of races) { decal(p, Math.min(p.w || 4, 9), 1.1, paint.cells.start, 0.22); if (q) takeoff({ x: q.x - Math.sin(q.yaw) * 0.5, y: q.y + q.h, z: q.z - Math.cos(q.yaw) * 0.5, yaw: q.yaw, w: q.w, d: 2.4 }); } // sea: yarışın sonundaki deniz rampası (dudağı), zorluğu yoktur
+  const grade = t => Math.min(5, Math.max(1, t.difficulty || 1)), painted = transfers.map(t => { const from = K.p.length / 3; if (t.bare) return [from, from]; takeoff(t.from, grade(t)); tone = onEarth(t.to) ? LIME : BRIGHT; decal(t.to, ...mark(t.to), paint.cells.land); return [from, K.p.length / 3]; });
+  tone = BRIGHT; for (const { points: [p], sea: q } of races) { decal(p, Math.min(p.w || 4, 9), 1.1, paint.cells.start, 0.22); if (q) takeoff({ x: q.x - Math.sin(q.yaw) * 0.5, y: q.y + q.h, z: q.z - Math.cos(q.yaw) * 0.5, yaw: q.yaw, w: q.w, d: 2.4 }); } // sea: yarışın sonundaki deniz rampası (dudağı), zorluğu yoktur
   for (const z of zones) decal(z, 2.6, 2.6, paint.cells.star);
   for (const d of deliveries) decal(d, 1.7, 1.7, paint.cells.koli);
   if (simitci && !deliveries.some(d => Math.hypot(d.x - simitci.x, d.z - simitci.z) < 4)) decal(simitci, 2, 2, paint.cells.koli);

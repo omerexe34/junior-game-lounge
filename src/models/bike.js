@@ -9,7 +9,7 @@ import { finish } from '../core/slice.js';
 import { BONE, makeSpec, makeLinkState, solveLink } from './bike-spec.js';
 import { assembleSteps } from './bike-build.js';
 import { kitOf, stockName } from './bike-kit.js';
-import { shockPrint } from './shock-kit.js';
+import { shockInk } from './shock-kit.js';
 import { CHAIN } from './flex.js';
 import { discPart, discSize } from './disc-kit.js';
 import { forkPrint } from './fork-kit.js';
@@ -26,7 +26,7 @@ const BUMPER = 0.98; // dip tamponu: tam sıkışmada taç ile lastik arasında 
 const HARDTAIL_SAG = 0.07; // game/physics.js: arka yolu olmayan bisiklette kullanılan en küçük süspansiyon yolu
 const SIDES = [1, -1], REAR = [BONE.arm, BONE.stay, BONE.rock, BONE.shockA, BONE.shockB, BONE.spring], BONES = Object.keys(BONE).length;
 const LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 3] }; // [vitrin, oyun]: garajda telefon da en ayrıntılı modeli gösterir, oda boştur
-const OWN = ['rotor', 'fork', 'shock', 'bar', 'grips', 'saddle', 'pedals'];
+const OWN = ['hub', 'rotor', 'fork', 'shock', 'bar', 'grips', 'saddle', 'pedals'];
 
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
 /** Bisiklet düzleminde: p0 noktasını p1'e taşıyan, x çevresinde a kadar dönme. [y, z] çiftleri. */
@@ -41,7 +41,7 @@ const geoCache = new Map(); // NPC bisikletleri aynı ağı paylaşır
  * Araç çerçevesi şasiye bağlıdır (fizik gövdeyi sıkışma kadar alçaltır): sıkışınca tekerler çerçevede yükselir.
  * game: true ise oyun kamerasına göre bir düzey sade kurulur; orta ayarda telefonda takip mesafesinden daha da sade parçalar çizilir (ready). shade: gölgeyi düşüren sade kopyanın düzeyi (oyunda 3, vitrinde 1-2; 0: kopya yok, ağın kendisi düşürür).
  * lazy: kurulurken giydirilmez; dressing(l) adım adım bitirilince görünür (dükkân).
- * planted: true verilirse tersine tekerler y=0'da kalır, şasi çöker (vitrin gibi fiziksiz sahneler için).
+ * planted: true verilirse tersine tekerler y=0'da kalır, şasi çöker (vitrin gibi fiziksiz sahneler için); sele borusu da ürün fotoğrafındaki gibi açıktır (spec: up).
  * light: telefonda (low, mid) ışığın geldiği yer (lite-light.js): sokak ya da dükkân odası. Orada malzeme ömür boyu birdir; donanım değişince yalnız dokuları ve paleti değişir.
  */
 export function createBike(loadout, { lod = 0, quality = null, planted = false, game = false, shade = game ? 3 : 0, lazy = false, light = WORLD } = {}) {
@@ -65,8 +65,8 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   function* dressing(l) {
     const get = s => worn(l, s), item = get('bike'), paint = get('paint'), set = { brake: get('brakes'), tire: get('tires'), rim: get('rims'), second: get('paint2') }; for (const s of OWN) set[s] = get(s);
     const k = [item, paint, ...Object.values(set)].map(i => i.id).join('|'); if (k === key) return;
-    const { brake, tire, rim, fork } = set, q = makeSpec(item, set), kit = kitOf(item, set), tread = tire.tread || tire.knob, shape = [item.id, q.forkId, q.shockId, shockPrint(item, q.shockId, set.shock), q.rise, !!set.bar.brace, kit.grip, kit.saddle, kit.pedal, brake.model, discPart(set.rotor, discSize(item, brake, set.rotor)), tread].join('|');
-    const words = { tire: tire.name + (q.Rr === q.R ? ` · ${q.R < 0.32 ? 24 : q.R < 0.345 ? 26 : q.R < 0.36 ? '27.5' : 29}` : ''), rimText: rim.text || 'FAITH F22', forkText: forkPrint(q.fork, fork, q.geo.travelF, item.id) || `${fork.body ? fork.name : stockName(item, 'fork').replace(' Sport', '')} ${Math.round(q.geo.travelF * 1000)}` }, art = lod ? '' : [item.id, q.forkId, ...Object.values(words)].join('|');
+    set.show = planted; const { brake, tire, rim, fork } = set, q = makeSpec(item, set), kit = kitOf(item, set), tread = (tire.tread || tire.knob) + (tire.whole ? '+' : ''), shape = [item.id, q.forkId, q.shockId, shockInk(item, set.shock), q.rise, !!set.bar.brace, kit.grip, kit.saddle, kit.pedal, brake.model + (brake.calC ? '+' : ''), discPart(set.rotor, discSize(item, brake, set.rotor)), tread].join('|');
+    const words = { tire: tire.name + (q.Rr === q.R ? ` · ${q.R < 0.32 ? 24 : q.R < 0.345 ? 26 : q.R < 0.36 ? '27.5' : 29}` : ''), rimText: rim.text || 'FAITH F22', forkText: forkPrint(q.fork, fork, q.geo.travelF, item.id) || `${fork.body ? fork.name : stockName(item, 'fork').replace(' Sport', '')} ${Math.round(q.geo.travelF * 1000)}`, ...(tire.whole && { whole: '1' }) }, art = lod ? '' : [item.id, q.forkId, ...Object.values(words)].join('|');
     const same = mesh?.userData.shape === shape; let a = same ? A : lod ? geoCache.get(shape) : null, fresh = null, done = false; if (!a) { a = yield* assembleSteps(item, set, level, { shadow: lod ? 0 : shade, flex: !!flex, far: !!own && game && level < 3 }); if (lod) geoCache.set(shape, a); }
     try { if (art !== artKey) { yield; fresh = yield* liverySteps(a.o, DESIGN[item.id] || DESIGN.firtina, { ...words, forkLen: a.forkLen }, level < 1 || quality?.level === 'high' ? 2 : level < 3 ? 1.5 : 1); yield; } done = true; }
     finally { if (!done) { fresh?.dispose(); if (!lod && !same) a.geometry.dispose(); } } // yarıda bırakıldı: başka parça seçildi

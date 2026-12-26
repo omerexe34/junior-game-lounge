@@ -6,6 +6,7 @@ import brakes from '../../assets/kart/brakes.webp';
 import rotor from '../../assets/kart/rotor.webp';
 import tires from '../../assets/kart/tires.webp';
 import rims from '../../assets/kart/rims.webp';
+import hub from '../../assets/kart/hub.webp';
 import bar from '../../assets/kart/bar.webp';
 import grips from '../../assets/kart/grips.webp';
 import saddle from '../../assets/kart/saddle.webp';
@@ -15,12 +16,13 @@ import kiyafet from '../../assets/kart/kiyafet.webp';
 export const COLS = 8;
 export const DIZGI = {
   bisiklet: { bytes: bisiklet, w: 208, h: 156, ids: 'marti yoruk keci cakal poyraz sahin kartal taklaci firtina kackar ida'.split(' ') },
-  fork: { bytes: fork, w: 176, h: 132, ids: 'ma_rox40 ma_rox40_kor ma_rox40_ak ma_rox40_sade ma_welter ma_baxxer ma_welter_ay ma_nordin ma_rox38 ma_rox38_kor ma_rox38_orman ma_rox38_sade ma_zek ma_okapi ma_zek_beyaz ma_zek_sel ma_bombard ma_rox36 ma_rox36_kor ma_rox36_mavi ma_rox36_sade ma_sonnet ma_lyrix ma_lyrix_yesil ma_lyrix_sel ma_35gold ma_35gold_kir ma_rox34 ma_rox34_ak ma_rox34_ritim ma_sunrise ma_lance ma_spike_gumus ma_spike_sel ma_carnival ma_rox_dj ma_rox_dj_kara ma_rox_dj_ak ma_lance_dj ma_spikedj ma_orj.altin35 ma_orj.rox36 ma_orj.rox36dj ma_orj.spikedj ma_orj.rox38 ma_orj.zek ma_orj.baxxer ma_orj.rox40'.split(' ') },
-  shock: { bytes: shock, w: 176, h: 132, ids: 'am_super_yay am_super_yay_siyah am_vivant_yay am_vivant_yay_kirmizi am_rox_yay am_rox_dhz2_siyah am_typhoon am_nordin am_super_hava am_vivant_hava am_nordin_hava am_rox_hx am_rox_hava am_rox_mini am_orj.sda am_orj.dhz2 am_orj.airs am_orj.hx2'.split(' ') },
+  fork: { bytes: fork, w: 176, h: 132, ids: 'ma_rox40 ma_rox40_kor ma_rox40_ak ma_rox40_sade ma_welter ma_baxxer ma_welter_ay ma_58 ma_58_kara ma_eldorado ma_eldorado_kir ma_nordin ma_rox38 ma_rox38_kor ma_rox38_orman ma_rox38_sade ma_zek_kirmizi ma_zek ma_okapi ma_zek_beyaz ma_zek_sel ma_mezzo ma_mezzo_ak ma_durolite ma_durolite_mavi ma_bombard ma_z1_kara ma_rox36 ma_rox36_kor ma_rox36_mavi ma_rox36_sade ma_sonnet ma_lyrix ma_lyrix_yesil ma_lyrix_sel ma_35gold ma_35gold_kir ma_rox34 ma_rox34_ak ma_rox34_ritim ma_sunrise ma_sunrise_kara ma_lance ma_spike_gumus ma_spike_sel ma_carnival ma_carnival_kara ma_rox_dj ma_rox_dj_kara ma_rox_dj_ak ma_bombard_dj ma_bombard_dj_kara ma_lance_dj ma_spikedj ma_orj.altin35 ma_orj.rox36 ma_orj.rox36dj ma_orj.spikedj ma_orj.rox38 ma_orj.zek ma_orj.baxxer ma_orj.rox40 ma_orj.baxxer_dar'.split(' ') },
+  shock: { bytes: shock, w: 176, h: 132, ids: 'am_super_yay am_super_yay_siyah am_vivant_yay am_vivant_yay_kirmizi am_rox_yay am_rox_dhz2_siyah am_bombard_cr am_jaden am_kitsune am_typhoon am_storica am_nordin am_topas am_kitsune_hava am_super_hava am_vivant_hava am_nordin_hava am_rox_hover am_rox_hx am_rox_hava am_rox_mini am_orj.sda am_orj.sdc am_orj.vvc am_orj.hsl am_orj.dhz2 am_orj.hx2'.split(' ') },
   brakes: { bytes: brakes, w: 176, h: 132, ids: 'br_tel br_h2 br_m5 br_h4 br_cipher br_magma br_m7r br_gustaf br_pro br_pro_mor'.split(' ') },
   rotor: { bytes: rotor, w: 176, h: 132, ids: 'di_freezer di_storma di_wave di_wave_kirmizi di_wave_mavi di_wave_yesil di_faith di_faith_gumus di_faith_mavi di_faith_kirmizi di_faith_kor di_faith_mor di_orj.factory'.split(' ') },
   tires: { bytes: tires, w: 176, h: 132, ids: 'ti_std ti_kaldirim ti_kaldirim_s ti_dirt ti_dh ti_spear ti_tan ti_molly'.split(' ') },
   rims: { bytes: rims, w: 176, h: 132, ids: 'ri_siyah ri_gumus ri_turuncu ri_kirmizi ri_beyaz ri_mavi ri_altin ri_synth ri_orj'.split(' ') },
+  hub: { bytes: hub, w: 176, h: 132, ids: 'hu_18 hu_24 hu_faith4_siyah hu_faith4_gumus hu_faith4_kirmizi hu_faith4_mavi hu_faith4_mor hu_faith4_turuncu hu_faith5_siyah hu_faith5_gumus hu_faith5_kirmizi hu_faith5_mavi hu_faith5_mor hu_faith5_turuncu hu_dt18 hu_dt36 hu_dt54 hu_hadlow hu_profila_siyah hu_profila_altin hu_kris_siyah hu_kris_kirmizi hu_kris_turkuaz hu_kris_altin hu_hydro_siyah hu_hydro_turuncu hu_hydro_mor hu_hydro_yesil hu_oniks'.split(' ') },
   bar: { bytes: bar, w: 176, h: 132, ids: 'gi_ham gi_mor gi_kalin_siyah gi_kalin_altin gi_kalin_kor gi_yuksek gi_koprulu gi_karbon gi_orj.stem_trail gi_orj.stem_dj gi_orj.stem_dm'.split(' ') },
   grips: { bytes: grips, w: 176, h: 132, ids: 'el_siyah el_gri el_kor el_kirmizi el_mavi el_turkuaz el_pembe el_sakiz el_beyaz el_orj.grip_lock el_orj.grip_dj'.split(' ') },
   saddle: { bytes: saddle, w: 176, h: 132, ids: 'se_siyah se_kirmizi se_mavi se_beyaz se_kor se_deri se_orj.saddle_trail se_orj.saddle_dj se_orj.saddle_dh'.split(' ') },
