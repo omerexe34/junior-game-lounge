@@ -243,7 +243,7 @@ class Shade:
 
     def ao(self, p, n, *a):
         out = self.all.ao(p, n, *a); out = np.where(np.abs(n[:, 0]) > .8, np.maximum(out, .9), out)
-        return np.where((np.abs(n[:, 0]) > .999) & (np.abs(p[:, 0]) < (HT + .02) * MM), .52, out) if self.solid else out  # tek parça diskin kolları taşlanmaz: lazer kesimin koyu yüzü kalır, balata yolu ondan ayrılır
+        return np.where((np.abs(n[:, 0]) > .999) & (np.abs(p[:, 0]) < (HT + .02) * MM), .66, out) if self.solid else out  # tek parça diskin kolları taşlanmaz: lazer kesimin koyu yüzü kalır, balata yolu ondan ayrılır
 
 
 def OCCLUDERS(P): return {n: Shade(o) for n, o in P.items()}
