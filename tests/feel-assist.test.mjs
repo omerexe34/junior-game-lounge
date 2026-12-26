@@ -78,13 +78,13 @@ test('sahanlıktan kırılan transferler: "git" deyince elle dokunmadan olur, ac
     run(h, 9, () => { const q = l.nearest(h.P.pos.x, h.P.pos.z, {}); if (q.s > l.len - 5) return false; far = Math.max(far, q.d); return {}; }); assert.ok(far < l.half(0), `${id}: düz inen oyuncu ${far.toFixed(1)} m yana çekildi`); assert.ok(!h.count.transfer && !h.count.crash);
   }
 });
-test('kendi pedallar; fren baskındır, durunca bekler, kıran hemen kalkar, dokunmayan sonra; basılı fren geri götürür', () => {
-  const g = createGame(W, {}), P = g.P; g.ph.place(72, 2.6, 166, -1.57); run(g, 4, {}); const v = P.speed; assert.ok(v > 6 && v < P.vmax, 'gezinti hızı ' + v.toFixed(1));
+test('ayardan kendi pedallar; fren baskındır, durunca bekler, kıran hemen kalkar, dokunmayan sonra; basılı fren geri götürür', () => {
+  const g = createGame(W, { auto: true }), P = g.P; g.ph.place(72, 2.6, 166, -1.57); run(g, 4, {}); const v = P.speed; assert.ok(v > 6 && v < P.vmax, 'gezinti hızı ' + v.toFixed(1));
   run(g, 1.2, { brake: 1 }); assert.ok(P.speed < 1.2, 'fren'); run(g, 0.5, t => (P.speed > 0.2 ? { brake: 1 } : false)); run(g, 4, {}); assert.ok(Math.abs(P.speed) < 0.4, 'beklemedi ' + P.speed.toFixed(1));
   run(g, 1.2, { steer: 0.5 }); assert.ok(P.speed > 1.5, 'kıran kalkmadı ' + P.speed.toFixed(1)); run(g, 3, { brake: 1 }); run(g, 0.5, { brake: 0.4 }); run(g, 1, {}); run(g, 7, {}); assert.ok(P.speed > 2, 'kendiliğinden kalkmadı'); g.ph.place(72, 2.6, 166, -1.57); run(g, 2, { brake: 1 }); assert.ok(P.speed < -0.8, 'geri gitmedi ' + P.speed.toFixed(1)); run(g, 0.5, {}); assert.ok(P.speed > -0.5, 'geri geri kaydı');
 });
-test('dükkânın önünde frenleyen oyuncu bir girdi verene kadar bekler', () => {
-  const g = createGame(W, {}), s = world.places.shop; g.ph.place(s.x, s.y + 0.1, s.z, 0); run(g, 0.3, {}); run(g, 1, (t, p) => ({ brake: p.speed > 0.1 ? 1 : 0.4 })); run(g, 5, {});
+test('kendi pedallarken dükkânın önünde frenleyen oyuncu bir girdi verene kadar bekler', () => {
+  const g = createGame(W, { auto: true }), s = world.places.shop; g.ph.place(s.x, s.y + 0.1, s.z, 0); run(g, 0.3, {}); run(g, 1, (t, p) => ({ brake: p.speed > 0.1 ? 1 : 0.4 })); run(g, 5, {});
   assert.ok(Math.abs(g.P.speed) < 0.2); assert.match(g.assist.hint?.text || '', /steer/i); run(g, 1.5, { steer: 0.8 }); assert.ok(g.P.speed > 1.5); run(g, 0.5, {}); assert.equal(g.assist.hint, null);
 });
 test('duvar ve ağaç kolayda düşürmez, hız yer; yardımsızken düşürür', () => {
@@ -170,10 +170,10 @@ test('uzun rastgele sürüş: NaN yok, bir yere sıkışıp kalmaz', () => { // 
     if (Math.hypot(P.pos.x - ax, P.pos.z - az) > 5) { ax = P.pos.x; az = P.pos.z; pen = 0; } else worst = Math.max(worst, pen += DT); return i;
   }); assert.ok(worst < 30, `aynı yerde ${worst.toFixed(0)} sn`);
 });
-test('kolay: yol servise çıkıyorsa bisiklet durakta durur, düğme ineceği durağı söyler ve basınca oraya çıkarır', () => {
+test('kendi pedallarken: yol servise çıkıyorsa bisiklet durakta durur, düğme ineceği durağı söyler ve basınca oraya çıkarır', () => {
   const top = world.shuttleStops.find(s => s.id === 'zirve'), at = world.shuttleStops.find(s => s.id === 'liman'); let ok = 0; const N = 4;
   for (let seed = 1; seed <= N; seed++) {
-    const g = createGame(W, { level: 'kolay', guide: true }), prompt = g.missions.prompt, drive = casual(g, { seed, buy: false, roam: 0 }); while (!g.guide.net.ready) g.guide.net.build(9999);
+    const g = createGame(W, { auto: true, guide: true }), prompt = g.missions.prompt, drive = casual(g, { seed, buy: false, roam: 0 }); while (!g.guide.net.ready) g.guide.net.build(9999);
     g.missions.prompt = () => null; g.ph.place(at.x - 24, W.ground.height(at.x - 24, 171.5, 5), 171.5, Math.PI / 2); g.marker = { x: top.x + 10, y: top.y, z: top.z }; let seen = 0, still = 0; // sürücü düğmeye basmaz: ne kadar göründüğü ölçülür
     while (g.t < 80 && !(seen && still > 1.5)) { g.frame(drive()); const q = prompt(g.P); if (q?.text === 'Shuttle to ' + top.name) { seen += 1 / 60; if (Math.abs(g.P.speed) < 0.3) still += 1 / 60; } }
     if (seen > 1.5 && still > 1.5) { ok++; prompt(g.P).run(); assert.ok(Math.hypot(g.P.pos.x - top.x, g.P.pos.z - top.z) < 3); }

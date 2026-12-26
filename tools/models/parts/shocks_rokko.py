@@ -4,7 +4,7 @@ from parts.shocks_ortak import *
 SZ, VZ = 41.5, 45.0  # hazne eksenleri: Super Duplex, Vivant
 PIG = {'sdc': (44.5, SZ), 'sda': (44.5, SZ), 'vvc': (49.0, VZ), 'vva': (49.0, VZ)}; CAN = {'sda': 78.0, 'vva': 72.0}
 SEAT = {'sdc': (56.0, 33.0, 160.0), 'vvc': (57.0, 33.0, 158.0)}
-SPR = {'sdc': dict(L=160.0, R=22.3, r=4.9, turns=7.2, phase=.9), 'vvc': dict(L=158.0, R=22.4, r=5.4, turns=6.8, phase=3.4)}
+SPR = {'sdc': dict(L=160.0, R=22.3, r=4.9, turns=7.2, phase=.9), 'vvc': dict(L=158.0, R=21.7, r=5.4, turns=6.8, phase=3.4)}
 
 
 def head(z, r, y0, y1, body, web, w, pocket):

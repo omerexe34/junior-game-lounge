@@ -17,8 +17,8 @@ test('sunucu adresi: boş adres kapalıdır, şifresiz adres yalnız kendi bilgi
   assert.equal(readServer(''), ''); assert.equal(readServer('wss://Oyun.Ornek.net/'), 'wss://oyun.ornek.net'); assert.equal(readServer('ws://1.2.3.4'), ''); assert.equal(readServer('ws://127.0.0.1:81'), 'ws://127.0.0.1:81'); assert.equal(readServer('https://a.b'), ''); assert.equal(readServer('wss://a.b/yol'), ''); assert.equal(readServer('wss://a@b.c'), '');
 });
 
-test('sunucu adresi yokken hiçbir şey yüklenmez, dinlenmez, kayda yazılmaz', async () => {
-  const bus = createBus(); let heard = 0; const spy = { ...bus, on: (...a) => { heard++; return bus.on(...a); } }, store = createStore(bus, { storage: null }); assert.equal(await openNet({ store, bus: spy, world: {}, player: null, ground: null, fetch: () => assert.fail('ağa çıktı'), socket: () => assert.fail('ağa çıktı') }), null); assert.equal(heard, 0); assert.equal(store.data.net, undefined);
+test('sunucusu bilinmeyen oyun: istek çıkmaz, kayda bir şey yazılmaz', async () => {
+  const bus = createBus(), store = createStore(bus, { storage: null }), net = await openNet({ store, bus, world: { env: null }, player: null, ground: null, fetch: () => assert.fail('ağa çıktı'), socket: () => assert.fail('ağa çıktı') }); assert.equal(net.address, ''); assert.equal(net.server.state, 'idle'); for (let i = 0; i < 2000; i++) net.update(0.5, i % 2 > 0); assert.equal(store.data.net, undefined);
 });
 test('adres varken de oyuncu istemeden tek istek çıkmaz', async () => {
   const bus = createBus(), store = createStore(bus, { storage: null }), net = await openNet({ store, bus, world: { env: null }, player: null, ground: null, address: 'wss://yok.ornek', fetch: () => assert.fail('ağa çıktı'), socket: () => assert.fail('ağa çıktı') }); for (let i = 0; i < 2000; i++) net.update(0.5, i % 2 > 0); bus.emit('equip', {}); bus.emit('result', {}); assert.equal(store.data.net, undefined);

@@ -1,6 +1,6 @@
 /**
- * Yazısız dört ders, her biri bir kez: çubuk ('steer'), dudakta zıplama ('hop'), basılı tutup havada hareket ('trick'), birkaç inişten sonra düz ve sakin yerde tek teker ('teker').
- * Tek teker dersinde zaman ağırlaşmaz: disk basılmazsa ön teker kısa süre kendiliğinden kalkıp iner. Kumanda tarafı yalnız resmi çizer (hud.lesson).
+ * Yazısız beş ders, her biri bir kez: ileri itip pedal çevirme ('pedal'; bisiklet kendi pedallıyorsa sorulmaz), yön ('steer'), dudakta zıplama ('hop'), basılı tutup havada hareket ('trick'), birkaç inişten sonra düz ve sakin yerde tek teker ('teker'). Kumanda tarafı yalnız resmi çizer (hud.lesson).
+ * Tek teker dersinde zaman ağırlaşmaz: disk basılmazsa ön teker kısa süre kendiliğinden kalkıp iner.
  * Zıplama ve harekette zaman ağırlaşır; beklenen dokunuş gelmezse iş kendiliğinden yapılır, oyuncu sonucunu görmüş olur. Bir işi kendi yapan dersini görmez.
  * Ders yalnız sakin anda açılır (duvara sürtmeden, kazadan uzak, önü açık bir dudakta ya da yeni havalanmışken), koşul bozulunca hemen kapanır, sonraya kalır.
  * Girdi hiç engellenmez.
@@ -11,7 +11,7 @@ const DROP = 0.5, DEEP = 6, FLY = 7, AIR = 0.75; // dudağın en az ve en çok y
 const TEKER = { runs: 3, stairs: 90, firm: 1.2, wait: 3.2, show: 1.7, tilt: 0.06, road: 26 }; // kaç biten hattan ya da inilen kaç m merdivenden sonra, düz ve duvarsız geçen süre, dokunuşun beklendiği ve gösterinin sürdüğü süre (sn), yolun en çok eğimi (rad), öndeki boş yol (m)
 
 export function createLessons({ player: P, ground, store, bus }) {
-  const D = store.data, hit = {}, knows = id => !!D.done['ders:' + id]; let now = null, clock = 0, t = 0, k = 1, gap = 0, stairs = 0, firm = 0, calm = 0, flown = false, auto = '', look = 0;
+  const D = store.data, hit = {}, knows = id => !!D.done['ders:' + id]; let now = null, clock = 0, t = 0, k = 1, gap = 0, stairs = 0, firm = 0, calm = 0, flown = false, auto = '', own = false, push = 0, look = 0; // own: pedal oyuncunun; push: ne kadar pedalladı (sn)
   const stop = wait => { now = null; auto = ''; calm = -wait; }, learn = id => { if (!knows(id)) { D.done['ders:' + id] = 1; store.touch(); } if (now === id) stop(AFTER.lesson); }, start = id => { now = id; t = 0; flown = P.airborne; auto = ''; };
   bus.on('jump', e => { if (!e?.auto || now === 'hop') learn('hop'); }); bus.on('lesson', e => { if (e?.done) learn(e.id); }); bus.on('result', () => { if (!knows('teker')) D.done['ders:tur'] = (D.done['ders:tur'] || 0) + 1; }); bus.on('wheelie', e => { if (e.phase === 'start' && !auto) learn('teker'); }); // ders açıkken yardım zıplattıysa oyuncu sonucu görmüştür: ders ikinci kez açılmaz
   for (const e of ['crash', 'respawn']) bus.on(e, () => stop(AFTER.crash));
@@ -36,12 +36,12 @@ export function createLessons({ player: P, ground, store, bus }) {
   }
   return {
     /** Gösterilecek ders ya da null. */
-    get now() { return now || (clock > FIRST && !knows('steer') && P.mode === 'ride' ? 'steer' : null); }, get slow() { return k; },
+    get now() { return now || (clock > FIRST && P.mode === 'ride' ? own && !knows('pedal') ? 'pedal' : !knows('steer') ? 'steer' : null : null); }, get slow() { return k; },
     begin() { clock = stairs = 0; now = null; auto = ''; k = 1; },
     /** dt gerçek zaman, inp oyuncunun girdisi. free: ders açılabilir mi (rampa ve bitiş kendi ağır çekimini yapar). */
     update(dt, inp, free = true) {
       const ride = P.mode === 'ride'; clock += dt; t += dt; firm = ride && !P.airborne ? firm + dt : 0; calm = P.rub > 0 ? Math.min(calm, 0) : calm + dt; if (P.onStairs && P.vel.y < 0) stairs -= P.vel.y * dt * k;
-      if (Math.abs(inp.steer) > 0.15) learn('steer'); if (P.trick && auto !== 'trick') learn('trick');
+      own = !inp.auto; if (own && inp.pedal && ride && (push += dt) > 0.4) learn('pedal'); if (Math.abs(inp.steer) > 0.15) learn('steer'); if (P.trick && auto !== 'trick') learn('trick');
       if (now === 'teker') {
         if (!ride || P.airborne || P.rub > 0 || P.onStairs) stop(AFTER.lesson); else if (auto) { inp.manual = true; if (t > TEKER.show) learn('teker'); } else if (t > TEKER.wait) { auto = 'teker'; t = 0; }
       } else if (now) {
