@@ -1,0 +1,60 @@
+import { Euler, Matrix4, Object3D, Vector3 } from 'three';
+import { clamp, damp, dampAngle, sat, smooth, wrap } from '../core/math.js';
+import { byId } from '../data/catalog.js';
+import { createWheels } from './wheels.js';
+
+const SAG = 0.006, G = 12, GEAR = 1 / 2.4, CADENCE = 11; // avatar.js: lastiğin yayılan payı; physics.js: yerçekimi; krankın tekere oranı ve en çok dönüşü (rad/sn)
+const _e = new Euler(0, 0, 0, 'YXZ'), _m = new Matrix4(), _v = new Vector3(), ONE = new Vector3(1, 1, 1);
+
+/**
+ * Başka telefondaki bir sürücünün duruşu: ağdan akan durumu (net/remotes.js view) oyuncununkiyle aynı modellere (bike.update, rider.update, ragdoll) çevirir. avatar.js'in kardeşidir;
+ * o, fizikten okur, bu yirmi altı bayttan: hattan gelmeyenleri (krank, teker, yük, inişe kalan süre) kendisi yürütür.
+ * vf: bisikletin, body: bedenin dünya matrisi. pair: { bike, rider } yakındayken tam model, uzaktayken yalnız duruşu hesaplayan sade çift; değişince yaylar sıfırlanır.
+ */
+export function createOtherPose({ ground, deck }) {
+  const o3 = new Object3D(), vf = o3.matrix, body = new Matrix4(), bp = { dt: 0 }, walk = { speed: 0, run: false, turn: 0, grounded: true, vy: 0 }, trick = { id: '', k: 0.5 }, rp = { dt: 0, mode: 'ride', walk, vel: new Vector3(), trick: null };
+  const Q = { pos: new Vector3(), vel: new Vector3(), yaw: 0.5, turn: 0, pitch: 0.5, speed: 0.5, lean: 0.5, grounded: true, airborne: false, mat: 'stone', stair: { on: false, k: 0.001 }, slam: { n: 0, v: 0.5, f: 0.5, air: true } }, wheels = createWheels({ ground, player: Q }), spin = new Vector3(), bikeAt = { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, on: false };
+  let pair = null, crank = 0.001, wheelF = 0.001, wheelR = 0.001, coast = 0.001, air = 0.001, rise = 0.001, pitchP = 0.001, vyP = 0.001, impact = 0.001, lift = 9.5, toLand = 9.5, landT = 0.001, gaze = -0.12, sway = 0.001, yawP = 0.001, doll = false, fresh = true, up = false, crashV = false; o3.matrixAutoUpdate = false; o3.rotation.order = 'YXZ';
+
+  function undoll() { if (doll) pair.rider.stopRagdoll(); doll = false; }
+  const A = {
+    vf, body, rp, /** Yürüyenin bisikletinin yeri bilinmiyorsa çizilmez. */ get bikeless() { return rp.mode === 'walk' && !bikeAt.on; }, get doll() { return doll; }, get rag() { return A.at; }, at: new Vector3(),
+    /** Işınlandı, yeni belirdi: hiçbir yay eskiyi hatırlamaz. */
+    reset() { fresh = true; bikeAt.on = false; },
+    use(p) { if (p === pair) return; undoll(); pair = p; fresh = true; },
+    release() { undoll(); pair = null; },
+    /** Yeri: her karede. near: teker basamağa kadar oturur. */
+    place(v, dt, near, bike) {
+      const w = v.mode === 'walk', hs = Math.abs(v.speed), k = 1 - Math.exp(-dt * (8 + 4 * hs)), h = near ? ground.height(v.x, v.z, v.y + 0.4) : v.y, up = v.air ? 0 : ground.cover(v.x, v.z, h); rise = fresh ? up : rise + (up - rise) * k;
+      if (w) { body.compose(_v.set(v.x, v.y + rise, v.z), o3.quaternion.setFromEuler(_e.set(0, v.yaw, 0)), ONE); if (bikeAt.on) { o3.position.set(bikeAt.x, bikeAt.y, bikeAt.z); o3.quaternion.setFromEuler(_e.set(0, bikeAt.yaw, 0.13)); o3.updateMatrix(); } return; }
+      bikeAt.on = true; bikeAt.x = v.x + Math.cos(v.yaw) * 0.5; bikeAt.z = v.z - Math.sin(v.yaw) * 0.5; bikeAt.y = v.y + rise - SAG; bikeAt.yaw = v.yaw; o3.position.set(v.x, v.y + rise - SAG, v.z); o3.quaternion.setFromEuler(_e.set(-v.pitch, v.yaw, -v.lean));
+      if (near && v.mode === 'ride') { // tekerler gerçek basamakta, kadro yayda (wheels.js)
+        Q.pos.set(v.x, v.y, v.z); Q.vel.set(v.vx, v.vy, v.vz); Q.yaw = v.yaw; Q.pitch = v.pitch; Q.speed = v.speed; Q.airborne = v.air; Q.grounded = !v.air; Q.stair.k = rp.stairs || 0; if (fresh) wheels.reset(); const W = wheels.update(dt, byId[bike].geo, hs, v.crouch, pair.bike.points.axleF, pair.bike.points.axleR, rise);
+        o3.translateY(W.heave); o3.rotateX(-W.shake); o3.rotateZ(W.roll + sway); rp.heave = W.fastH; rp.shake = W.fastS; rp.roll = W.roll + sway; rp.accel = W.accel; bp.compF = W.compF; bp.compR = W.compR; bp.bar = W.bar; rp.level = W.pitch;
+      } else { rp.heave = rp.shake = rp.roll = rp.accel = bp.bar = 0; bp.compF = v.compF; bp.compR = v.compR; rp.level = v.pitch; }
+      o3.updateMatrix(); if (!doll) body.copy(vf);
+    },
+    /** Duruş: yakındakinde her karede, uzaktakinde seyrek. dt: son duruştan beri geçen süre. dolls: başka ragdoll'a yer var mı. */
+    pose(v, dt, near, dolls) {
+      const { bike, rider } = pair, ride = v.mode === 'ride', crash = v.mode === 'crash', w = v.mode === 'walk', hs = Math.abs(v.speed), S = bike.spec, turning = v.pedal && !v.air && hs > 0.2; bp.dt = rp.dt = dt;
+      // Hattan gelmeyenler: tekerin ve krankın dönüşü, havada geçen süre, inişin yükü
+      wheelF = wrap(wheelF + v.speed / S.R * dt); wheelR = wrap(wheelR + (v.skid && hs > 1 ? 0.15 : 1) * v.speed / S.Rr * dt); coast = turning ? 0 : coast + dt;
+      if (turning) crank = wrap(crank + Math.min(CADENCE, v.speed / S.Rr * GEAR) * dt); else if (coast > 0.1) crank = dampAngle(crank, !v.air && Math.abs(v.lean) > 0.35 ? -Math.sign(v.lean) * Math.PI / 2 : Math.round(crank / Math.PI) * Math.PI, 9, dt);
+      if (v.air) { if (!up) lift = 0; air += dt; } else if (up && ride) { const k = Math.max(0, -vyP); Q.slam.n++; Q.slam.v = k; impact = sat(k / 14); } if (!v.air) air = 0; up = v.air; lift += dt; impact = damp(impact, 0, 5, dt); vyP = v.air ? v.vy : 0;
+      if (!v.air) toLand = 9; else if (near) { if ((landT -= dt) <= 0) { landT = 0.1; const h = v.y - ground.height(v.x + v.vx * 0.3, v.z + v.vz * 0.3, v.y + 0.4); toLand = h > 0 ? (v.vy + Math.sqrt(v.vy * v.vy + 2 * G * h)) / G : 0; } else toLand = Math.max(0, toLand - dt); }
+      sway = near && turning ? damp(sway, sat((8.5 - hs) / 6) * 0.055 * clamp((bike.points.pedalL.z - bike.points.pedalR.z) / 0.34, -1, 1), 12, dt) : damp(sway, 0, 7, dt);
+      const T = v.trick; bp.steer = v.steer + (bp.bar || 0) + (T === 'xup' ? v.k * 2.5 : 0) + (w ? 0.45 : 0) + (crash ? clamp(v.lean / 1.2, -1, 1) * 0.45 : 0); bp.barspin = T === 'barspin' ? v.spin : 0; bp.whip = T === 'tailwhip' ? v.spin : 0; bp.table = T === 'tabletop' ? v.spin : 0;
+      bp.crank = crank; bp.wheelF = wheelF; bp.wheelR = wheelR; bp.brakeF = bp.brakeR = v.brake ? 0.8 : 0; if (w) bp.compF = bp.compR = 0.12; bike.update(bp);
+      if (crash) return A.fall(v, dt, dolls); crashV = false; if (doll) { undoll(); fresh = true; }
+      rp.mode = v.mode; rp.bike = bike; rp.vel.set(v.vx, v.vy, v.vz); rp.yaw = v.yaw; rp.pitch = rp.level ?? v.pitch; rp.lean = v.lean; rp.steer = v.steer; rp.turn = clamp(v.steer / clamp(0.62 - hs * 0.045, 0.1, 0.62), -1, 1); rp.speed = hs; rp.grounded = !v.air; rp.airTime = air; rp.toLand = toLand; rp.lip = 9; rp.crouch = v.crouch; rp.manual = v.manual;
+      if (T) { trick.id = T; trick.k = v.k; } rp.trick = T ? trick : null; rp.impact = impact; rp.flipRate = v.air && dt > 0 && Math.abs(v.pitch) > 0.7 ? wrap(v.pitch - pitchP) / dt : 0; pitchP = v.pitch; rp.slams = Q.slam.n; rp.slamV = Q.slam.v; rp.lift = lift; rp.stairs = damp(rp.stairs || 0, v.stairs && ride ? 1 : 0, 8, dt);
+      gaze = rp.gaze = damp(gaze, v.air ? -0.4 : -0.12 - 0.3 * rp.stairs, 7, dt); rp.pedaling = turning; rp.sprint = turning && hs < 7; rp.brake = v.brake ? 0.8 : 0; rp.look = 0; rp.idle = ride && hs < 0.3 && !v.air;
+      if (w) { walk.speed = Math.hypot(v.vx, v.vz); walk.run = walk.speed > 3; walk.turn = dt > 0 ? clamp(wrap(v.yaw - yawP) / dt, -4, 4) : 0; walk.grounded = !v.air; walk.vy = v.vy; } yawP = v.yaw; if (fresh) { rider.snap(); rp.slams = Q.slam.n; } rider.update(rp); fresh = false;
+    },
+    /** Düşüş: bedeni bu telefon kendisi savurur; her telefonda biraz başka yuvarlanır, bisikletin durduğu yer aynıdır. Yer kalmadıysa (dolls) beden bisikletle yatar. */
+    fall(v, dt, dolls) {
+      const { bike, rider } = pair; if (!doll && !crashV && dolls && !fresh) { const s = Math.hypot(v.vx, v.vz); crashV = doll = true; rider.startRagdoll({ matrix: _m.copy(vf), vel: _v.set(v.vx, Math.max(v.vy, 0) + 1.2, v.vz).clone(), spin: spin.set(2.6 + 3.6 * smooth(1.5, 5, s), 0, v.lean >= 0 ? -1.1 : 1.1).applyQuaternion(o3.quaternion), vault: 0, bike }); body.identity(); }
+      crashV = true; if (!doll) { if (fresh) { rider.snap(); rp.mode = 'ride'; rp.bike = bike; rp.speed = 0; rider.update(rp); fresh = false; } return; } const r = rider.updateRagdoll(Math.min(dt, 0.05), deck, vf); if (r) A.at.set(r.x, r.y, r.z);
+    },
+  }; return A;
+}

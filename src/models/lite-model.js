@@ -1,6 +1,6 @@
 /**
  * Telefonda (low, mid) sürücünün, bisikletin ve dükkân odasının gölgelendiricileri. three'nin fiziksel malzemesi (GGX, PMREM, vernik) burada yoktur; masaüstünde kalır.
- * Dört program vardır: kumaş, takım, bisiklet, oda. Dünyada, açılış ekranında, kazada, fotoğrafta ve dükkânda aynı programlar çalışır, yalnız uniformlar değişir
+ * Beş program vardır: kumaş, takım, bisiklet, oda ve birlikte sürerken uzaktaki sürücü (far-model.js; yalnız odaya girilince kurulur). Dünyada, açılış ekranında, kazada, fotoğrafta ve dükkânda aynı programlar çalışır, yalnız uniformlar değişir
  * (lite-light.js ışık takımı): dükkân ilk açıldığında hiçbir şey derlenmez. Bu yüzden çeşit (#define) yoktur, her doku hep bağlıdır.
  *
  * Köşede: kemik, ortam ışığı, gölge yeri, bakış yönü, yansımanın bulanıklığı. Pikselde: taban rengi, bir ya da iki gölge okuması, tek yansıma okuması, güneşin
@@ -125,6 +125,19 @@ void main() {
   o = vec4(pkOut(lit(base, normalize(vN), bump)), 1.);
 }`;
 
+// ---------------------------------------------------------------- birlikte sürerken uzaktaki sürücü: bisikletiyle tek ağ, doku yok
+/** Uzaktaki sürücünün kemikleri: önce bisikletinkiler, sonra bedenin parmaksız kemikleri. Kemikler kendi çerçevesindedir, çerçevelerin yeri uRoot'ta (bisiklet, beden): duruş seyrek hesaplansa da yer her karede akar. */
+export const FAR_BONES = 49;
+const FAR_V = `${HEAD}${PLACE}${SURFACE}
+in vec3 position; in vec2 normal; in vec4 aColor, aSurf, aSkin; uniform vec4 uBone[${FAR_BONES * 3}], uRoot[6]; out mediump vec3 vC;
+void main() {
+  int i = int(aSkin.x) * 3, j = int(aSkin.y) * 3; float w = aSkin.z / 255.; vec4 p = vec4(position, 1.), x = mix(uBone[j], uBone[i], w), y = mix(uBone[j + 1], uBone[i + 1], w), z = mix(uBone[j + 2], uBone[i + 2], w); vec3 n = octN(normal); n = vec3(dot(x.xyz, n), dot(y.xyz, n), dot(z.xyz, n)); p.xyz = vec3(dot(x, p), dot(y, p), dot(z, p));
+  int r = i < 51 ? 0 : 3; vec3 N = normalize(vec3(dot(uRoot[r].xyz, n), dot(uRoot[r + 1].xyz, n), dot(uRoot[r + 2].xyz, n))); float k = crease(aSkin.w / 255.); vC = aColor.rgb * aColor.rgb; place(vec3(dot(uRoot[r], p), dot(uRoot[r + 1], p), dot(uRoot[r + 2], p)), N, k, blur(aColor.a, aSurf.x, aSurf.y), .06); surface(aColor.a, aSurf.x, aSurf.y, k);
+}`;
+const FAR_F = `precision mediump float; ${PIXEL}${LIT}
+uniform mediump float uShow; in vec3 vC;
+void main() { o = vec4(pkOut(lit(vC, normalize(gl_FrontFacing ? vN : -vN), 0.)), uShow); }`;
+
 // ---------------------------------------------------------------- gölge haritasına çizim (mid)
 const DEPTH_F = 'precision mediump float; void main() {}';
 /** Kumaş ve takım aynı programla çizilir: takımda aDur yoktur (0 okunur). Ayakta kumaş içeri çekilir ki kendi üstüne leke düşürmesin; saydam camın köşeleri (aMix.w 1) tek noktaya toplanır. */
@@ -143,7 +156,7 @@ ${GLSL_OUT}
 void main() { vec4 t = texture(uMap, vUv); vec3 c = t.rgb * vC.rgb; if (uDark > 0.) c *= 1. - vC.a * (1. - textureLod(uShade, vS, 0.)); o = vec4(pkOut(c), t.a * uInk.a); }`;
 
 /** Program adı → [köşe, piksel]. Dışa açık: ölçüm aracı ve denemeler metni buradan okur. */
-export const SOURCES = { kumas: [CLOTH_V, CLOTH_F], takim: [GEAR_V, GEAR_F], bisiklet: [BIKE_V, BIKE_F], oda: [ROOM_V, ROOM_F], 'surucu-golge': [RIDER_D, DEPTH_F], 'bisiklet-golge': [BIKE_D, DEPTH_F] };
+export const SOURCES = { kumas: [CLOTH_V, CLOTH_F], takim: [GEAR_V, GEAR_F], bisiklet: [BIKE_V, BIKE_F], oda: [ROOM_V, ROOM_F], uzak: [FAR_V, FAR_F], 'surucu-golge': [RIDER_D, DEPTH_F], 'bisiklet-golge': [BIKE_D, DEPTH_F] };
 const raw = (name, uniforms, o) => new RawShaderMaterial({ name, glslVersion: GLSL3, vertexShader: SOURCES[name][0], fragmentShader: SOURCES[name][1], uniforms, ...o }), is = value => ({ value });
 
 // ---------------------------------------------------------------- küçük desen dokuları (kat kat süzülür: uzaktan bakınca desen kendiliğinden düz renge karışır)
@@ -189,6 +202,8 @@ export function liteBike(lights, flex) {
   m.userData.paint = (i, { color = '#888', rough = 0.5, metal = 0, coat = 0, kind = 0, second = color, text = second }) => { if (i >= MATS) return console.warn('bisiklet paleti dolu:', i); const d = m.uniforms.uPal.value; [[color, rough], [second, Math.round(metal * 255) + Math.min(coat, 1) * 0.996], [text, kind]].forEach(([q, w], r) => { c.set(q); const k = (i * 3 + r) * 4; d[k] = c.r; d[k + 1] = c.g; d[k + 2] = c.b; d[k + 3] = w; }); };
   return m;
 }
+/** Saydamlaşabilir (uShow): kameranın önüne giren ya da hattı kopan sürücü solar. */
+export const liteFar = lights => raw('uzak', { ...lights.uniforms, uBone: is(new Float32Array(FAR_BONES * 12)), uRoot: is(new Float32Array(24)), uShow: is(1) }, { side: DoubleSide, transparent: true });
 export const liteBikeDepth = mat => raw('bisiklet-golge', { uBone: mat.uniforms.uBone }, { colorWrite: false });
 let white = null; const blank = () => { if (!white) { white = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.colorSpace = SRGBColorSpace; white.needsUpdate = true; } return white; };
 /** shade: { rows, tex } ana lambanın gölge haritası; verilmezse okunmaz. turn: dokunun ortası çevresinde dönüşü (cos, sin). */
