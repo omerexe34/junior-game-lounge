@@ -21,7 +21,7 @@ export function createTags(scene, seats) {
     vertexShader: 'precision highp float; in vec2 position; in vec4 aBox, aUv; in float aInk; out vec2 vUv; out float vInk; void main() { vUv = aUv.xy + (position * .5 + .5) * aUv.zw; vInk = aInk; gl_Position = vec4(aBox.xy + position * aBox.zw, 0., 1.); }',
     fragmentShader: 'precision mediump float; uniform sampler2D uMap; in vec2 vUv; in float vInk; out vec4 o; void main() { o = texture(uMap, vUv) * vInk; }' });
   const mesh = new THREE.Mesh(geo, mat); mesh.name = 'ad-levhalari'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 70; mesh.visible = false; mesh.raycast = () => {}; geo.instanceCount = 0; geo.boundingSphere = new THREE.Sphere(); scene.add(mesh);
-  const names = new Array(seats).fill(''), wide = new Float32Array(seats), lift = new Float32Array(seats), pop = new Float32Array(seats), v = new THREE.Vector3(), put = [], list = Array.from({ length: seats }, () => ({ x: 0.5, y: 0.5, w: 0.5, h: 0.5 })); let n = 0, m = 0;
+  const names = new Array(seats).fill(''), wide = new Float32Array(seats), lift = new Float32Array(seats), pop = new Float32Array(seats), v = new THREE.Vector3(), put = [], list = Array.from({ length: seats }, () => ({ x: 0.5, w: 0.5, lo: 0.5, hi: 0.5 })); let n = 0, m = 0;
 
   // Değişmeyenler: sözlerin levhaları (kâğıt, mürekkep), renkli işaretler
   for (let k = 0; k < 6; k++) { const x = k * ICON, y = ROW1; g.beginPath(); g.moveTo(x + 8, y + 4); g.lineTo(x + ICON - 8, y + 4); g.lineTo(x + ICON - 8, y + ICON - 18); g.lineTo(x + ICON / 2 + 9, y + ICON - 18); g.lineTo(x + ICON / 2, y + ICON - 5); g.lineTo(x + ICON / 2 - 9, y + ICON - 18); g.lineTo(x + 8, y + ICON - 18); g.closePath(); g.fillStyle = '#fbf7ee'; g.fill(); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#14202b'; g.stroke(); drawCall(g, k, x + ICON / 2, y + (ICON - 14) / 2, 58); }
@@ -42,10 +42,10 @@ export function createTags(scene, seats) {
     end(dt, camera, width, height) {
       put.sort(byDist); m = 0;
       for (const o of put) {
-        v.set(o.x, o.y, o.z).project(camera); const i = o.i; if (v.z > 1 || Math.abs(v.x) > 1.08 || Math.abs(v.y) > 1.1) { lift[i] = 0.001; continue; } const big = o.d < NAMED || o.near, px = clamp(19 - o.d * 0.1, 13, 18), h = (big ? px : 17) / height, w = big ? h * height * wide[i] / CH / width : 17 / width; let y = v.y + h;
-        for (let j = 0; j < m; j++) { const q = list[j]; if (Math.abs(q.x - v.x) < q.w + w && y - h < q.y + q.h && y + h > q.y - q.h) y = q.y + q.h + h * 1.08; } const up = y - v.y - h; lift[i] = damp(lift[i], up, 10, dt); y = v.y + h + lift[i]; const q = list[m++]; q.x = v.x; q.y = y; q.w = w; q.h = h;
+        v.set(o.x, o.y, o.z).project(camera); const i = o.i; if (v.z > 1 || Math.abs(v.x) > 1.08 || Math.abs(v.y) > 1.1) { lift[i] = 0.001; continue; } const big = o.d < NAMED || o.near, px = clamp(19 - o.d * 0.1, 13, 18), h = (big ? px : 17) / height, w = big ? h * height * wide[i] / CH / width : 17 / width; let y = v.y + h; const tall = h + (o.call >= 0 ? 62 / height : 0); // sözün çizimi de levhanın boyundandır
+        for (let j = 0; j < m; j++) { const q = list[j]; if (Math.abs(q.x - v.x) < q.w + w && y - h < q.hi && y + tall > q.lo) y = q.hi + h * 1.08; } const up = y - v.y - h; lift[i] = damp(lift[i], up, 10, dt); y = v.y + h + lift[i]; const q = list[m++]; q.x = v.x; q.w = w; q.lo = y - h; q.hi = y + tall;
         const a = o.a * sat(1.25 - o.d / 420); if (big) { const [cx, cy] = cell(i); quad(v.x, y, w, h, cx, cy, wide[i], CH, a); } else quad(v.x, y, w, h, 6 * ICON + (o.s % 8) * PIN, ROW1 + Math.floor(o.s % 16 / 8) * PIN, PIN, PIN, a);
-        pop[i] = o.call >= 0 ? Math.min(1, pop[i] + dt * 6) : 0; if (o.call >= 0) { const k = pop[i], e = k < 0.7 ? k / 0.7 * 1.15 : 1.15 - (k - 0.7) / 2, s = 30 * e; quad(v.x, y + h + s / height, s / width, s / height, o.call * ICON, ROW1, ICON, ICON, 1); }
+        pop[i] = o.call >= 0 ? Math.min(1, pop[i] + dt * 6) : 0; if (o.call >= 0) { const k = pop[i], e = k < 0.7 ? k / 0.7 * 1.15 : 1.15 - (k - 0.7) / 2, s = 30 * e; quad(v.x, y + h + s / height, s / width, s / height, o.call * ICON, ROW1, ICON, ICON, sat(o.a * 1.5)); }
       }
       if ((geo.instanceCount = n)) for (const a of [box, uv, ink]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } mesh.visible = n > 0;
     },
