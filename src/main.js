@@ -142,7 +142,7 @@ async function boot() {
   /** Kart kapandı, oyuncu burada kalıyor: denizdeki rıhtıma alınır. */
   function ashore() { const q = finale.phase === 'sea' && finale.sea.shore; if (q) teleport(q[0], ground.height(q[0], q[1], 4), q[1], q[2]); else { finale.clear(); shots.drop(); } }
   function endTry(silent) { if (!trial) return; const b = byId[trial.id]; trial = null; dressSoon(); if (!silent) bus.emit('toast', { text: t('Test ride over'), sub: t('The {bike} is back in the shop', { bike: t(b.name) }), kind: 'info' }); }
-  let portraits = null; const portrait = async wear => { portraits ||= import('./game/portre.js').then(m => m.createPortraits({ stage, renderer, quality })); return (await portraits)(wear); }; // oda sayfasındaki sürücü resimleri
+  let portraits = null; const portrait = async wear => { portraits ||= import('./game/portre.js').then(m => m.createPortraits({ stage, renderer, quality, calm: () => !!ui.screen })); return (await portraits)(wear); }; // oda sayfasındaki sürücü resimleri
   const actions = {
     portrait, wear: () => wearOf(store.data),
     /** Dükkândaki bisikleti almadan dener. */

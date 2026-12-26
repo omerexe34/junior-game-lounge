@@ -7,7 +7,7 @@ import { createOtherPose } from './other-pose.js';
 
 /**
  * Oda sayfasının fotoğrafları: sürücü kendi bisikleti ve giysisiyle, bekler hâlde, kâğıt rengi zeminin önünde (sayfanın kendisi kâğıttır, resmin kenarı görünmez).
- * Uzak model yeter: kart en çok 200 px boyundadır. Oyun menüdeyken çekilir, modeli karelere yayılarak giydirilir, resmi saklanır.
+ * Uzak model yeter: kart en çok 200 px boyundadır. Yalnız menüdeyken çekilir, modeli karelere yayılarak giydirilir, resmi saklanır. Sürüş başlarsa yarım kalan iş bırakılır, menüye dönünce baştan alınır.
  */
 const WIDE = 250, SIDE = 320, KEEP = 24, PAPER = '#fbf7ee', FOV = 17.5, EYE = [3.35, 1.55, 5.1], AIM = [0.02, 0.86, 0.04]; // px; saklanan resim; kamera
 /** Stüdyo: geceye, gölgeye ve oyuncunun yerine bakmaz. */
@@ -15,14 +15,15 @@ const STUDIO = { map: WORLD.map, shadows: WORLD.shadows, fill(q) { q.add([0.95, 
 const FLAT = { height: () => 0, cover: () => 0, normal: (x, z, y, n) => n?.set?.(0, 1, 0), collide: (x, z, r, a, b, o) => { o.hit = false; return o; }, inside: () => false };
 const VIEW = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, lean: 0, steer: 0.14, crouch: 0, manual: 0, k: 0, spin: 0, compF: 0.2, compR: 0.2, speed: 0, mode: 'ride', trick: null, air: false, pedal: false, brake: true, stairs: false, skid: false, still: true };
 
-/** stage: core/stage.js, çizip kopyasını verir. */
-export function createPortraits({ stage, renderer, quality }) {
+/** stage: core/stage.js, çizip kopyasını verir; calm(): oyuncu menüde. */
+export function createPortraits({ stage, renderer, quality, calm }) {
   let far = null, pose = null, chain = Promise.resolve(); const scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.5, 20), pics = new Map(), sun = new DirectionalLight('#fff4e0', 3); scene.background = new Color(PAPER); sun.position.set(3, 5, 4); scene.add(new AmbientLight('#dfe8f2', 1.6), sun);
-  const tick = () => new Promise(r => setTimeout(r)), snap = () => { cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 2 * Math.atan(Math.tan(FOV * Math.PI / 360) / cam.aspect) * 180 / Math.PI : FOV; cam.position.set(...EYE); cam.lookAt(...AIM); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); renderer.render(scene, cam); };
+  const tick = (ms = 0) => new Promise(r => setTimeout(r, ms)), idle = async () => { while (!calm()) await tick(300); }, snap = () => { cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 2 * Math.atan(Math.tan(FOV * Math.PI / 360) / cam.aspect) * 180 / Math.PI : FOV; cam.position.set(...EYE); cam.lookAt(...AIM); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); renderer.render(scene, cam); };
   async function take(wear) {
     const l = loadoutOf(wear); if (!far) { far = createFarRider({ quality, light: STUDIO }); pose = createOtherPose({ ground: FLAT, deck: FLAT }); scene.add(far.mesh); }
-    const it = far.dressing(l); while (!advance(it, 7)) await tick(); pose.reset(); pose.use(far); for (let i = 0; i < 40; i++) { pose.place(VIEW, 0.05, false, l.bike); pose.pose(VIEW, 0.05, false, false); }
-    far.pose(); far.place(pose.vf, pose.body); far.tiny(false); far.show(1); far.mesh.visible = true; try { await renderer.compileAsync(scene, cam); } catch { /* çizerken derlenir */ }
+    for (let it = null; !it;) { await idle(); it = far.dressing(l); while (!advance(it, 7)) { await tick(); if (!calm()) { it.return(); it = null; break; } } } // yarım işi bırakan tezgâhı da yoldaki sürücülere bırakır
+    pose.reset(); pose.use(far); for (let i = 0; i < 40; i++) { pose.place(VIEW, 0.05, false, l.bike); pose.pose(VIEW, 0.05, false, false); }
+    far.pose(); far.place(pose.vf, pose.body); far.tiny(false); far.show(1); far.mesh.visible = true; try { await renderer.compileAsync(scene, cam); } catch { /* çizerken derlenir */ } await idle();
     const w = innerWidth, h = innerHeight, wide = Math.round(w >= h ? SIDE * w / h : SIDE), full = stage.snapshot(snap, wide), c = document.createElement('canvas'); c.width = WIDE; c.height = SIDE; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(full, (full.width - WIDE) / 2, (full.height - SIDE) / 2, WIDE, SIDE, 0, 0, WIDE, SIDE); clear(g); return c;
   }
   /** Zemini siler: köşedekiyle aynı renkteki noktalar saydam olur, sürücü kâğıdın üstünde durur. */

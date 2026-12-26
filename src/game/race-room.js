@@ -35,10 +35,10 @@ export function createRoomRace({ net, missions, ground, bus, enter }) {
     if (e.what === 'gate') { const a = passed.get(e.s); if (a) a[e.i] = e.ms / 1000; return; } if (e.what !== 'race') return; const r = e.race; if (r && r.phase === 'count') start(r); else if (!r && S.on) missions.abort();
     if (done && r?.id === done.id && r.at === done.at) bus.emit('table', table());
   });
-  /** Sonuç listesi; oyuncunun süresi sunucunun yazdığı, yoksa kendi saatininki. */
+  /** Sonuç listesi; oyuncunun süresi sunucunun yazdığı, yoksa kendi saatininki. Hep aynı dizidir: kart, bitişten bir an sonra açılır, o arada gelen arkadaş da listede olsun. */
   function table() {
-    const r = race()?.at === done.at ? done.last = race() : done.last, me = done.seat, bike = q => (q.s === me ? '' : loadoutOf(net.riders.get(q.s)?.wear || {}).bike), L = (r?.riders || []).map(q => ({ id: q.id, name: q.name, bike: bike(q), you: q.s === me, out: !!q.out && q.s !== me, time: q.s === me ? done.time : q.end ? q.ms / 1000 : null }));
-    if (!L.some(o => o.you)) L.push({ id: '', name: '', bike: '', you: true, out: false, time: done.time }); L.sort((a, b) => (a.time ?? 1e9) - (b.time ?? 1e9) || a.out - b.out); L.friends = true; return L;
+    const r = race()?.at === done.at ? done.last = race() : done.last, me = done.seat, bike = q => (q.s === me ? '' : loadoutOf(net.riders.get(q.s)?.wear || {}).bike), L = done.list; L.length = 0; for (const q of r?.riders || []) L.push({ id: q.id, name: q.name, bike: bike(q), you: q.s === me, out: !!q.out && q.s !== me, time: q.s === me ? done.time : q.end ? q.ms / 1000 : null });
+    if (!L.some(o => o.you)) L.push({ id: '', name: '', bike: '', you: true, out: false, time: done.time }); return L.sort((a, b) => (a.time ?? 1e9) - (b.time ?? 1e9) || a.out - b.out);
   }
 
   const left = () => (race()?.at ? (race().at - net.clock.now()) / 1000 : 0);
@@ -54,7 +54,7 @@ export function createRoomRace({ net, missions, ground, bus, enter }) {
     },
     end(time = null) {
       if (!S.on) return null; S.on = S.racing = false; const r = race(); if (time === null) { if (r?.phase === 'count' || r?.phase === 'run') net.send({ t: 'race-out' }); return null; }
-      done = { id: item.id, at: r?.at, time, seat: net.room?.seat, last: r }; net.finish(fine(time)); return table();
+      done = { id: item.id, at: r?.at, time, seat: net.room?.seat, last: r, list: Object.assign([], { friends: true }) }; net.finish(fine(time)); return table();
     },
     /** Odaya yarış öner; yarış sürüyorsa sunucu neden olmadığını söyler. Arkadaş odasında sorulmaz, herkes hemen çizgidedir (all); açık odada sunucu önce sorar. */
     offer(id) { const it = lineOf(id); if (it) net.send({ t: 'race', course: courseOf(it.src), all: true }); return !!it; }, join: () => net.send({ t: 'race-in' }), pass: () => net.send({ t: 'race-pass' }), go: () => net.send({ t: 'race-go' }),

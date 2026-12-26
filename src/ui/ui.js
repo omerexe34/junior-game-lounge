@@ -182,7 +182,7 @@ export function createUI(opts) {
     /** Her kare. `s` sözleşmedeki hud nesnesidir. */
     update(s) {
       ctx.hud = s; ctx.touch = forced ?? s?.touch ?? opts.touch ?? coarse.matches; setTouch(ctx.touch);
-      const now = top(); if (now) { S[now].update?.(s); if (S.saves.due && CALM.has(now)) open('saves'); return; } if (!s) return;
+      const now = top(); if (now) { S[now].update?.(s); if (CALM.has(now)) { if (S.account.due) open('account'); else if (S.saves.due) open('saves'); } return; } if (!s) return;
       hud.update(s); if (ctx.touch) touch.update(s); else touch.idle(); slowDown(s);
     },
   });

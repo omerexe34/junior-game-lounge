@@ -1191,6 +1191,8 @@ export default {
   'Change password': 'Parolayı değiştir',
   'Log out': 'Çıkış yap',
   'Delete account': 'Hesabı sil',
+  'Delete my online data': 'Çevrimiçi verilerimi sil',
+  'Deleted': 'Silindi',
   'Old password': 'Eski parola',
   'Your other phones have to log in again.': 'Öteki telefonların yeniden giriş yapması gerekir.',
   'Password changed': 'Parola değişti',

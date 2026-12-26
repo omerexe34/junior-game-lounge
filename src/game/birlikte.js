@@ -9,11 +9,11 @@ import { createRoomRace } from './race-room.js';
  */
 const POINTS = [10, 8, 6, 5, 4, 3]; // arka arkaya yarışların puanı
 export function createTogether({ net, missions, ground, player: P, bus, teleport, enter }) {
-  const cup = new Map(), crew = createRoomRace({ net, missions, ground, bus, enter }); let runs = 0, counted = 0, last = '', choice = ''; // cup: kimlik -> bu odadaki puanı; counted: puanı yazılmış yarışın anı; last: oyuncunun son görevi odadaki yarışsa hattı; choice: düğmenin başlatacağı hat
+  const cup = new Map(), crew = createRoomRace({ net, missions, ground, bus, enter }); let runs = 0, counted = 0, last = '', choice = '', code = ''; // cup: kimlik -> bu odadaki puanı; counted: puanı yazılmış yarışın anı; last: oyuncunun son görevi odadaki yarışsa hattı; choice: düğmenin başlatacağı hat
   const line = id => missions.lines.find(l => l.id === id) || null, spot = q => (net.room ? apart(ground, q, net.room.seat) : q), live = () => !!net.race && net.race.phase !== 'done';
 
   bus.on('net', e => {
-    if (e.what === 'room' && !net.room) { cup.clear(); runs = 0; choice = last = ''; }
+    if (e.what === 'room' && net.room?.code !== code) { code = net.room?.code; cup.clear(); runs = 0; choice = last = ''; } // başka odaya doğrudan da geçilir
     if (e.what !== 'race' || !e.race) return; const r = e.race; if (line(r.id)) choice = r.id;
     if (r.phase === 'done' && counted !== r.at) { counted = r.at; runs++; r.riders.forEach((q, i) => cup.set(q.id, (cup.get(q.id) || 0) + (q.end ? POINTS[i] || 2 : 0))); }
   });

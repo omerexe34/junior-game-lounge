@@ -32,7 +32,7 @@ test('iki arkadaş yan yana, aynı ışıkla kalkar; sıra, kapı farkı ve sonu
   const r = room([7, 5.5], true), [a, b] = r.G; assert.ok(a.R.offer('dag_slalom')); assert.ok(a.at && b.at); assert.ok(Math.hypot(a.at.x - b.at.x, a.at.z - b.at.z) > 1.2, 'yan yana'); assert.ok(r.run(150), 'yarış bitmedi');
   for (const o of r.G) { assert.deepEqual(o.lights.map(l => l[0]), [3, 2, 1, 0]); assert.ok(Math.abs(o.lights[3][1] - a.net.race.at) < 40, 'yeşil sunucunun anında'); assert.equal(o.res.state, 'win'); assert.equal(o.res.table.length, 2); }
   assert.ok(a.places.has(1) && b.places.has(2)); assert.ok(b.gaps.some(q => q.name === 'Ali' && q.s > 0)); assert.ok(a.gaps.every(q => q.name === 'Bea'));
-  assert.equal(a.res.table[1].time, null); assert.deepEqual(a.table.map(q => [q.you, q.name]), [[true, 'Ali'], [false, 'Bea']]); assert.ok(a.table[1].time > a.table[0].time && Math.abs(a.table[1].time - b.res.time) < 0.15, 'arkadaşın süresi listeye sonradan gelir'); assert.deepEqual(b.table.map(q => q.name), ['Ali', 'Bea']); assert.equal(a.table[1].bike, 'kartal');
+  assert.equal(a.res.table, a.table, 'kart açılmadan gelen arkadaş da karttaki listededir'); assert.deepEqual(a.table.map(q => [q.you, q.name]), [[true, 'Ali'], [false, 'Bea']]); assert.ok(a.table[1].time > a.table[0].time && Math.abs(a.table[1].time - b.res.time) < 0.15, 'arkadaşın süresi listeye sonradan gelir'); assert.deepEqual(b.table.map(q => q.name), ['Ali', 'Bea']); assert.equal(a.table[1].bike, 'kartal');
 });
 
 test('bırakan ötekini bekletmez, listede en sonda durur; aynı hat yeniden önerilebilir', () => {
