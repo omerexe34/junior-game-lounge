@@ -59,7 +59,7 @@ class Art {
   show() { if (this.seen !== this.key) { this.seen = this.key; this.map.needsUpdate = true; } }
   dispose() { this.map?.dispose(); }
 }
-const ITEM = { kask: 'helmet', kaskc: 'helmet', kaskyarim: 'helmet', gozluk: 'goggles', koruma: 'armor', diz: 'pads', eldiven: 'gloves', ayak: 'shoes' };
+const ITEM = { kask: 'helmet', kaskb: 'helmet', kaskc: 'helmet', kaskyarim: 'helmet', gozluk: 'goggles', koruma: 'armor', diz: 'pads', eldiven: 'gloves', ayak: 'shoes' };
 
 /**
  * opts: lod 0 | 1 (tek ağ, dokusuz), look {skin, hair, eyes}, quality {level}, game: oyun kamerasına göre bir düzey sade. shade: gölgeyi düşüren sade kopyanın düzeyi (oyunda 3; 0: kopya yok). Kumaş yalnız oyunda kopyadandır; vitrinde ayakta durur, kendi biçimiyle gölge düşürür.

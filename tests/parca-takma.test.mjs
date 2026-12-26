@@ -1,7 +1,7 @@
 // Her bisiklete uyan her parça: teker yerde, furş yerinde, bütün yol boyunca hiçbir parça ötekinin içinden geçmez, arada boşluk kalmaz.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_LOADOUT, FACTORY, ITEMS, byId, choices, fits, partClass, worn } from '../src/data/catalog.js';
+import { DEFAULT_LOADOUT, FACTORY, ITEMS, byId, choices, fits, frontTravel, partClass, worn } from '../src/data/catalog.js';
 import { PARTS } from '../src/data/parts.js';
 import { BONE, makeSpec } from '../src/models/bike-spec.js';
 import { createBike } from '../src/models/bike.js';
@@ -50,9 +50,9 @@ test('her çatal: furş yerinde, iki teker yerde, yol bisikletin; lastik, kemer,
     assert.ok(Math.abs(o.axleF[0] - o.R) < 1e-9 && Math.abs(o.axleF[1] - own.axleF[1]) < 0.004, name + ' dingil'); b.update(REST); const F = b.points.axleF.clone(); let low = 9; for (let i = 0, t = cut(b, bike, [BONE.wheelF], TYRE).P; i < t.length; i += 3) low = Math.min(low, t[i + 1]); assert.ok(Math.abs(low) < 0.002, `${name} lastik yerden ${mm(low)} mm`);
     const lowers = [BONE.lowers], tyre = () => wheel(cut(b, bike, [BONE.wheelF], TYRE), b.points.axleF), arch = tyre()(cut(b, bike, lowers)); assert.ok(arch > 0.004, `${name} kemer lastiğe ${mm(arch)} mm`);
     let crown = 1, down = 1, bite = 0; for (const c of [0, 0.35, 0.7, 1]) { b.update({ ...REST, compF: c }); const T = tyre(); crown = Math.min(crown, T(cut(b, bike, [BONE.steer], ['crown', 'ano', 'stanchion']))); down = Math.min(down, T(cut(b, bike, [BONE.frame]))); bite = Math.max(bite, depth(cut(b, bike, lowers, ['lowers', 'rubber']), solid(cut(b, bike, [BONE.steer], ['crown'])))); }
-    assert.ok(Math.abs(b.points.axleF.y - F.y - o.geo.travelF * 0.98) < 1e-6, name + ' yolu değişmiş'); assert.ok(crown > 0.001, `${name} dipte lastik taca ${mm(crown)} mm`); assert.ok(down > 0.006, `${name} dipte lastik kadroya ${mm(down)} mm`); assert.ok(bite < 0.0005, `${name} alt bacak tacın içinde ${mm(bite)} mm`);
+    assert.ok(Math.abs(b.points.axleF.y - F.y - frontTravel(o.geo) * 0.98) < 1e-6, name + ' yolu değişmiş'); assert.ok(crown > 0.001, `${name} dipte lastik taca ${mm(crown)} mm`); assert.ok(down > 0.006, `${name} dipte lastik kadroya ${mm(down)} mm`); assert.ok(bite < 0.0005, `${name} alt bacak tacın içinde ${mm(bite)} mm`);
     // İç boru: üstü taçta, altı alt bacakta; dipte bacağın dibinden taşmaz
-    const [y0, y1] = (P => { let a = 9, z = -9; for (let i = 0; i < P.length; i += 3) { const y = (P[i + 1] - o.S0[0]) * o.up[0] + (P[i + 2] - o.S0[1]) * o.up[1]; a = Math.min(a, y); z = Math.max(z, y); } return [a, z]; })(cut(b, bike, [BONE.steer], ['stanchion']).P), seal = o.leg(pack('forks').meta[o.forkId].sealTop), slide = o.geo.travelF * 0.98 / o.up[0];
+    const [y0, y1] = (P => { let a = 9, z = -9; for (let i = 0; i < P.length; i += 3) { const y = (P[i + 1] - o.S0[0]) * o.up[0] + (P[i + 2] - o.S0[1]) * o.up[1]; a = Math.min(a, y); z = Math.max(z, y); } return [a, z]; })(cut(b, bike, [BONE.steer], ['stanchion']).P), seal = o.leg(pack('forks').meta[o.forkId].sealTop), slide = o.geo.travelF * 0.98;
     assert.ok(y0 < seal - 0.02 && y0 - slide > -0.02, `${name} iç borunun dibi ${mm(y0)}`); assert.ok(y1 > o.a2c + (o.dual ? o.head : -0.02), name + ' iç borunun tepesi taca varmıyor'); assert.ok(o.a2c - seal - slide > 0.03, name + ' keçe dipte taca değiyor'); show(name.padEnd(30), 'bacak', mm(o.legs), 'kemer', mm(arch), 'taç', mm(crown), 'kadro', mm(down)); b.dispose();
   } assert.ok(n >= bikes.length * 2, n + ' çift');
 });
@@ -84,8 +84,8 @@ test('parça listesi: her bisiklette her yuvada seçenek, olmayan parça takılm
 
 test('renk değişince ağ yeniden kurulmaz: aynı biçimli iki parça yalnız paleti değiştirir', () => {
   const b = build(byId.firtina, {}, 'low'), g = () => b.group.children[0].geometry, first = g(), wear = set => { b.apply({ ...DEFAULT_LOADOUT, ...FACTORY, bike: 'firtina', tires: 'ti_molly', ...set }); return g(); };
-  for (const set of [{ paint: 'p_nar' }, { paint2: 'c2_altin' }, { fork: 'ma_rox40_kor' }, { shock: 'am_nordin' }, { bar: 'gi_mor' }, { grips: 'el_kirmizi' }, { rims: 'ri_altin' }, { pedals: 'pe_damga_mor' }, { saddle: 'se_mavi' }]) assert.equal(wear(set), first, JSON.stringify(set));
-  assert.notEqual(wear({ fork: 'ma_welter' }), first); b.dispose();
+  for (const set of [{ paint: 'p_nar' }, { paint2: 'c2_altin' }, { fork: 'ma_rox40_kor' }, { shock: 'am_rox_yay' }, { bar: 'gi_mor' }, { grips: 'el_kirmizi' }, { rims: 'ri_altin' }, { pedals: 'pe_damga_mor' }, { saddle: 'se_mavi' }]) assert.equal(wear(set), first, JSON.stringify(set));
+  assert.notEqual(wear({ fork: 'ma_welter' }), first); assert.notEqual(wear({ shock: 'am_nordin' }), first, 'markanın yazısı ağdadır'); b.dispose();
 });
 
 test('hiçbir renk çiftinde yazı ve çizgi kaybolmaz', () => {

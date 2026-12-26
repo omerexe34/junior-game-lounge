@@ -180,3 +180,11 @@ export function appendBuf(dst, src, matrix) {
   }
   for (let i = 0; i < f.length; i++) F.push(f[i]); for (let i = 0; i < I.length; i++) J.push(I[i] + o);
 }
+
+// ---- İnce parçalar: kutu yerine levha, az üçgenle her yandan görünür
+/** İki yüzlü levha. */
+export const lev = (S, a, b, c, d) => S.quad(a, b, c, d).quad(b, a, d, c);
+/** Dik çubuk: çapraz duran levha önden de yandan da w kalınlığında görünür. s çaprazın yönü, (x1, z1) üst ucu. */
+export const ayak = (S, x, z, y0, y1, w, s = 1, x1 = x, z1 = z) => { const k = w / 2, q = k * s; return lev(S, [x - k, y0, z - q], [x + k, y0, z + q], [x1 + k, y1, z1 + q], [x1 - k, y1, z1 - q]); };
+/** Yere doğru incelen kısa ayak: iki üçgen. */
+export const kama = (S, x, z, y0, y1, w, s = 1) => { const k = w / 2, q = k * s, a = [x - k, y1, z - q], b = [x + k, y1, z + q], c = [x, y0, z]; return S.tri3(c, b, a).tri3(c, a, b); };

@@ -1,0 +1,408 @@
+diff --git a/src/models/bike-build.js b/src/models/bike-build.js
+index 327fe10..6d54e41 100644
+--- a/src/models/bike-build.js
++++ b/src/models/bike-build.js
+@@ -45,8 +45,8 @@ export const assemble = (...a) => finish(assembleSteps(...a));
+  * yakın = ilk iki öbek, uzak = 2-4. öbekler: tekerler ortaktır, geçişte yazı ve teller kıpırdamaz.
+  */
+ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far = false } = {}) {
+-  const { brake, tire, bar } = set, o = makeSpec(item, set), kit = kitOf(item, set), F = pack(item.id), P = { fork: pack('forks'), shock: pack('shocks'), cock: pack('cockpit'), drive: pack('drive'), brake: pack('brakes') }, b = new Builder(F.mats), ids = b.id, S = sideMap(o), stop = BRAKE[brake.style] || BRAKE.mech;
+-  const fm = P.fork.meta[o.forkId] || {}, side = { uv: S.frame }, FM = forkMatrix(o), inFork = m => FM.clone().multiply(m), top = o.a2c + o.head, T = V(), rotorR = Math.max(brake.rotor, NATIVE_ROTOR), rf = o.fork.hub - 0.0165, rr = o.hub - 0.0165;
++  const { brake, tire, bar } = set, o = makeSpec(item, set), kit = kitOf(item, set), F = pack(item.id), P = { fork: pack(o.fork.pack), shock: pack('shocks'), cock: pack('cockpit'), drive: pack('drive'), brake: pack('brakes') }, b = new Builder([...new Set([...F.mats, ...P.fork.mats, ...P.shock.mats])]), ids = b.id, stop = BRAKE[brake.style] || BRAKE.mech;
++  const fm = P.fork.meta[o.forkId] || {}, S = sideMap(o, fm.leg), side = { uv: S.frame }, print = o.fork.pack === 'forks' ? S.fork : S.leg, FM = forkMatrix(o), inFork = m => FM.clone().multiply(m), top = o.a2c + o.head, T = V(), rotorR = Math.max(brake.rotor, NATIVE_ROTOR), rf = o.fork.hub - 0.0165, rr = o.hub - 0.0165;
+   const soup = (fn, opt) => { const s = new Soup(); fn(s); b.soup(s, opt); };
+ 
+   // --- Sele: borunun ekseni kadrodan gelir, sele o eksene oturur (sürücünün oturduğu nokta da budur)
+@@ -59,7 +59,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far
+     const put = (p, name, opt) => p.has(name) ? b.part(p, name, lv, opt) : miss(name);
+     for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) put(F, n, { bone: BONE[n], ...side }); yield;
+     // Çatal
+-    put(P.fork, o.forkId + '.lowers', { m: FM, bone: BONE.lowers, warp: o.legs ? o.leg : null, uv: (x, y, z, nx, mat) => mat === 'lowers' ? S.fork(x, y, z, nx) : null }); put(P.fork, o.forkId + '.crown', { m: inFork(at(0, o.a2c, 0)), bone: BONE.steer }); if (o.dual) put(P.fork, o.forkId + '.top', { m: inFork(at(0, top, 0)), bone: BONE.steer }); yield;
++    put(P.fork, o.forkId + '.lowers', { m: FM, bone: BONE.lowers, warp: o.legs ? o.leg : null, uv: (x, y, z, nx, mat) => mat === 'lowers' ? print(x, y, z, nx) : null }); put(P.fork, o.forkId + '.crown', { m: inFork(at(0, o.a2c, 0)), bone: BONE.steer }); if (o.dual) put(P.fork, o.forkId + '.top', { m: inFork(at(0, top, 0)), bone: BONE.steer }); yield;
+     // Amortisör
+     if (o.fs) { const { e0, e1, name } = shockLay(o, fm0.shock), dir = V(0, e1[0] - e0[0], e1[1] - e0[1]).normalize(), pig = fm0.shock.pig || 1, z = V().crossVectors(V(1, 0, 0), dir), s = (z.z * pig >= 0 ? 1 : -1), A = basis(V(s, 0, 0), dir, z.clone().multiplyScalar(s), V(0, ...e0)), dn = dir.clone().negate(), z2 = V().crossVectors(V(1, 0, 0), dn), B = basis(V(1, 0, 0), dn, z2, V(0, ...e1));
+       put(P.shock, name + '.body', { m: A, bone: BONE.shockA }); put(P.shock, name + '.shaft', { m: B, bone: BONE.shockB });
+@@ -86,7 +86,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far
+   const R = yield* parts(level); yield;
+ 
+   // --- Düz borular (iç borular, gidon borusu, gidon, sele borusu), kablolar ve zincir
+-  const seal = o.leg(fm.sealTop ?? o.a2c - 0.2), y0 = seal - o.geo.travelF * 0.25 - 0.02, y1 = o.dual ? top + (fm.legTop ?? 0.028) : o.a2c - 0.012, lm = P.cock.meta[stop.lever] || {}, chain = flex ? new ChainPath(o) : null;
++  const seal = o.leg(fm.sealTop ?? o.a2c - 0.2), y0 = seal - o.geo.travelF * 0.25 - 0.02, y1 = o.dual ? top + (fm.legTop ?? 0.028) : o.a2c + (fm.legTop ?? -0.012), lm = P.cock.meta[stop.lever] || {}, chain = flex ? new ChainPath(o) : null;
+   function* lines(lv) {
+     const L = (a, b, c, d) => [a, b, c, d][lv], n = L(40, 26, 14, 8);
+     soup(s => { s.mat = ids.stanchion; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, n); s.mat = ids.ano; s.rod([0, o.a2c + 0.004, 0], [0, stemY + 0.002, 0], 0.0152, 0.0152, L(28, 18, 10, 6)); if (!o.dual && stemY - top > 0.009) { s.mat = ids.ano; s.lathe([[0, 0]], 1); } }, { m: FM, bone: BONE.steer });
+diff --git a/src/models/bike-kit.js b/src/models/bike-kit.js
+index 4946907..d9e0164 100644
+--- a/src/models/bike-kit.js
++++ b/src/models/bike-kit.js
+@@ -14,13 +14,16 @@ export const KIT = {
+ export const kitOf = (item, { grips, saddle, pedals } = {}) => { const k = KIT[item.id] || KIT.marti; return { ...k, grip: grips?.shape || k.grip, saddle: saddle?.shape || k.saddle, pedal: pedals?.shape || k.pedal }; };
+ /** Fabrikadan gelen parçaların adı, modelden: dükkândakinin sade sürümü. Garajdaki etikette, kısası çatalın bacağında yazar. */
+ const STOCK = {
+-  dh40: 'Rox 40 Sport', dh38: 'Rokko Welter Sport', en38: 'Rox 38 Sport', tr36: 'Rokko Sonnet Sport', dj34: 'Rokko Lance Sport', xc32: 'Sunrise 32', coil: 'Rox Coil Sport', air: 'Rokko Air Sport', airs: 'Rox Mini Sport',
++  rox40: 'Rox 40 Sport', dh38: 'Rokko Welter Sport', en38: 'Rox 38 Sport', tr36: 'Rokko Sonnet Sport', dj34: 'Rokko Lance Sport', xc32: 'Sunrise 32', coil: 'Rox Coil Sport', air: 'Rokko Air Sport', airs: 'Rox Mini Sport',
+   stem_dm: 'Rendal Sport', stem_trail: 'Rendal Sport', stem_dj: 'Dayton Sport', stem_basic: 'Kubik City', grip_lock: 'ODE Lock-On Sport', grip_dj: 'ODE Gum Sport', grip_basic: 'Kubik City',
+   saddle_dh: 'SGD Sport', saddle_trail: 'Chroma Sport', saddle_dj: 'Chroma Short Sport', saddle_basic: 'Kubik City', pedal_alloy: 'Crank Cousins Sport', pedal_comp: 'TwoUp Sport', pedal_basic: 'Kubik City',
+ };
+ /** Bisikletin kendi parçasının modeli: aynı modeli taşıyan bisikletlerin parçası dükkânda aynı adla ve aynı resimle durur. */
+ export function stockLook(item, slot) { const o = makeSpec(item), k = kitOf(item); return { fork: o.forkId, shock: o.shockId, bar: k.stem, grips: k.grip, saddle: k.saddle, pedals: k.pedal }[slot]; }
+ export const stockName = (item, slot) => STOCK[stockLook(item, slot)];
++/** Çatal gövdesi -> bacağında yazan [model, serinin adı]; satır (data/parts.js) line ile seriyi değiştirir. Sözler: part-marks.js. */
++const PRINT = { rox40: ['40', 'factory'] };
++export const forkPrint = (q, fork) => { const [model, line] = PRINT[q.forkId] || PRINT.rox40; return [model, fork.line || line, Math.round(q.geo.travelF * 1000)].join(' '); };
+ /** Fren türü -> kol, kaliper, disk deseni. */
+ export const BRAKE = { mech: { lever: 'lever_mech', cal: 'cal_mech', rotor: 160 }, hyd2: { lever: 'lever_h2', cal: 'cal_h2', rotor: 180 }, hyd4: { lever: 'lever_h4', cal: 'cal_h4', rotor: 203 } };
+ export const NATIVE_ROTOR = 0.203; // kadro ve çatal kulakları bu çapa göre; daha küçük disk bu çapa büyütülür, büyüğünde araya takoz girer
+diff --git a/src/models/bike-spec.js b/src/models/bike-spec.js
+index 5d2606d..590ceb2 100644
+--- a/src/models/bike-spec.js
++++ b/src/models/bike-spec.js
+@@ -13,17 +13,24 @@ const D2R = Math.PI / 180;
+ export const PITCH = 0.0127; // zincir baklası
+ export const toothR = t => PITCH / (2 * Math.sin(Math.PI / t));
+ 
+-/** Çatal gövdeleri. r: iç boru yarıçapı, legX/legZ: ayakların yanal ve direksiyon ekseninden ileri konumu, rake: dingil ofseti, hub: göbek yarı genişliği. */
++/**
++ * Çatal gövdeleri. pack: modelin paketi (assets/models), r: iç boru yarıçapı, legX/legZ: ayakların yanal ve direksiyon ekseninden ileri konumu, rake: dingil ofseti, hub: göbek yarı genişliği,
++ * gap: dipte lastikle taç arası, arch ve seal: alt bacağın modellendiği tekerin yarıçapı (kemerin altından geçen; keçenin yüksekliğini belirleyen). Çatal başka çapta tekerli bisiklete takılınca düz bacak boyu buna göre değişir.
++ * Ölçüler tools/models/jf/catal.py DIM ile aynıdır (tests/parca-takma.test.mjs karşılaştırır).
++ */
++const body = (pack, r, legX, legZ, rake, more) => ({ pack: 'forks_' + pack, r, legX, legZ, rake, hub: 0.055, gap: 0.030, arch: 0.370, seal: 0.370, ...more }), DUAL = { gap: 0.022, dual: true };
+ export const FORKS = {
+-  dh40: { r: 0.020, legX: 0.0785, legZ: 0.030, rake: 0.052, hub: 0.055, gap: 0.022, dual: true },
+-  dh38: { r: 0.019, legX: 0.0775, legZ: 0.028, rake: 0.050, hub: 0.055, gap: 0.024, dual: true },
+-  en38: { r: 0.019, legX: 0.0705, legZ: 0.020, rake: 0.046, hub: 0.055, gap: 0.030 },
+-  tr36: { r: 0.018, legX: 0.0690, legZ: 0.019, rake: 0.046, hub: 0.055, gap: 0.030 },
+-  dj34: { r: 0.017, legX: 0.0655, legZ: 0.018, rake: 0.044, hub: 0.050, gap: 0.034 },
+-  xc32: { r: 0.016, legX: 0.0635, legZ: 0.015, rake: 0.044, hub: 0.050, gap: 0.034 },
++  rox40: body('rox', 0.020, 0.0750, 0.020, 0.052, DUAL),
++  dh38: { pack: 'forks', r: 0.019, legX: 0.0775, legZ: 0.028, rake: 0.050, hub: 0.055, gap: 0.024, arch: 0.352, seal: 0.352, dual: true },
++  en38: { pack: 'forks', r: 0.019, legX: 0.0705, legZ: 0.020, rake: 0.046, hub: 0.055, gap: 0.030, arch: 0.370, seal: 0.352 },
++  tr36: { pack: 'forks', r: 0.018, legX: 0.0690, legZ: 0.019, rake: 0.046, hub: 0.055, gap: 0.030, arch: 0.370, seal: 0.370 },
++  dj34: { pack: 'forks', r: 0.017, legX: 0.0655, legZ: 0.018, rake: 0.044, hub: 0.050, gap: 0.034, arch: 0.338, seal: 0.310 },
++  xc32: { pack: 'forks', r: 0.016, legX: 0.0635, legZ: 0.015, rake: 0.044, hub: 0.050, gap: 0.034, arch: 0.352, seal: 0.352 },
+ };
+-/** Alt bacakların modellendiği tekerler (tools/models/parts/forks.py DIM): [kemerin altından geçen, keçenin yüksekliğini belirleyen] yarıçap. Çatal başka çapta tekerli bisiklete takılınca düz bacak boyu buna göre değişir. */
+-const LEGS = { dh40: [0.370, 0.370], dh38: [0.352, 0.352], en38: [0.370, 0.352], tr36: [0.370, 0.370], dj34: [0.338, 0.310], xc32: [0.352, 0.352] };
++/** Kadronun çizildiği çatal sınıfı (S.fork): [dingil ofseti, dipte lastikle taç arası]. Takılan gövde değişse de furş buradaki yerinde kalır. */
++const FIT = { dh40: [0.052, 0.022], dh38: [0.050, 0.024], en38: [0.046, 0.030], tr36: [0.046, 0.030], dj34: [0.044, 0.034], xc32: [0.044, 0.034] };
++/** Fabrikadan gelen çatalın gövdesi; yazmayan bisiklette sınıfın adını taşıyan gövde. */
++const STOCK = { firtina: 'rox40', ida: 'rox40' };
+ const STRETCH = [0.14, 0.26]; // bacağın uzayıp kısaldığı düz bölüm: kaliper kulağının üstü, kemerin altı
+ /** Amortisörler: tür, yay var mı. */
+ const S = {
+@@ -58,14 +65,14 @@ export const BONE = { frame: 0, steer: 1, lowers: 2, wheelF: 3, wheelR: 4, arm:
+  * dingil, dirsek ofseti farkı kadar ileri geri kayar, taç ile teker arasındaki boy ona göre bulunur. Yol hep bisikletindir.
+  */
+ export function makeSpec(item, { fork, shock, bar } = {}) {
+-  const g = item.geo, s = S[item.id] || S[g.shock ? 'kartal' : 'marti'], F0 = FORKS[s.fork], forkId = fork?.body || s.fork, F = FORKS[forkId], R = g.wheelR, Rr = g.wheelRr || R, a = g.hta * D2R;
++  const g = item.geo, s = S[item.id] || S[g.shock ? 'kartal' : 'marti'], [rake0, gap0] = FIT[s.fork], forkId = fork?.body || STOCK[item.id] || s.fork, F = FORKS[forkId], R = g.wheelR, Rr = g.wheelRr || R, a = g.hta * D2R;
+   const bb = [s.bb, -g.wheelbase / 2 + Math.sqrt(s.cs ** 2 - (Rr - s.bb) ** 2)], axleR = [Rr, -g.wheelbase / 2];
+-  const up = [Math.sin(a), -Math.cos(a)], fwd = [Math.cos(a), Math.sin(a)], more = F.rake - F0.rake, grow = more * fwd[0] / up[0], a2c = R + g.travelF + F0.gap + grow, axleF = [R, g.wheelbase / 2 + more * fwd[1] - grow * up[1]], S0 = [axleF[0] - fwd[0] * F.rake, axleF[1] - fwd[1] * F.rake]; // S0: direksiyon ekseninin dingil hizası
++  const up = [Math.sin(a), -Math.cos(a)], fwd = [Math.cos(a), Math.sin(a)], more = F.rake - rake0, grow = more * fwd[0] / up[0], a2c = R + g.travelF + gap0 + grow, axleF = [R, g.wheelbase / 2 + more * fwd[1] - grow * up[1]], S0 = [axleF[0] - fwd[0] * F.rake, axleF[1] - fwd[1] * F.rake]; // S0: direksiyon ekseninin dingil hizası
+   const along = (d, f = 0) => [S0[0] + up[0] * d + fwd[0] * f, S0[1] + up[1] * d + fwd[1] * f];
+   const o = { ...s, id: item.id, name: item.name, geo: g, forkId, fork: F, shockId: g.shock ? shock?.kind || (s.shock === 'air' && g.travelR < 0.12 ? 'airs' : s.shock) : null, rise: g.rise + (bar?.rise || 0), R, Rr, hta: a, bb, axleR, axleF, up, fwd, rake: F.rake, S0, a2c, along, legX: F.legX, legZ: F.legZ, stanchion: F.r, dual: !!F.dual, fs: !!g.shock, single: s.cogs.length === 1,
+     head0: along(a2c), head1: along(a2c + s.head), st: s.st.map(p => add(bb, p)), seat: add(bb, s.seat), ringR: toothR(s.ring), cogR: toothR(s.cogs[s.gear]), axleOn: s.axleOn || 'stay', shockOn: s.shockOn || 'rock' };
+   // Alt bacak: dipte tacın altına değmeyecek kadar kısalır, tekere değmeyecek kadar uzar; ikisi çatışırsa taç kazanır
+-  const [arch, seal] = LEGS[forkId], most = a2c - g.travelF - seal - F.gap; o.legs = Math.min(most, Math.max(0, R - arch - 0.002)); o.leg = y => y + o.legs * clamp((y - STRETCH[0]) / (STRETCH[1] - STRETCH[0]), 0, 1);
++  const most = a2c - g.travelF - F.seal - F.gap; o.legs = Math.min(most, Math.max(0, R - F.arch - 0.002)); o.leg = y => y + o.legs * clamp((y - STRETCH[0]) / (STRETCH[1] - STRETCH[0]), 0, 1);
+   if (o.fs) { for (const k of ['P1', 'P3', 'P4', 'P5', 'P6']) o[k] = add(bb, s[k]); o.P2 = s.P2d ? add(axleR, s.P2d) : add(bb, s.P2); o.link = linkConst(o); }
+   // Dişlilerin yanal dizilimi: seçili dişli zincir hattına gelecek şekilde
+   o.cogGap = s.cogs.length > 9 ? 0.0037 : 0.0044; o.cogX = i => o.chainX + (i - s.gear) * o.cogGap;
+diff --git a/src/models/bike.js b/src/models/bike.js
+index 01407d5..a69b670 100644
+--- a/src/models/bike.js
++++ b/src/models/bike.js
+@@ -8,7 +8,7 @@ import { sat } from '../core/math.js';
+ import { finish } from '../core/slice.js';
+ import { BONE, makeSpec, makeLinkState, solveLink } from './bike-spec.js';
+ import { assembleSteps } from './bike-build.js';
+-import { kitOf, stockName } from './bike-kit.js';
++import { forkPrint, kitOf, stockName } from './bike-kit.js';
+ import { Lights, WORLD, carry } from './lite-light.js';
+ import { bikePatterns, isLite, liteBike, liteBikeDepth } from './lite-model.js';
+ import { Palette, modelDepth, modelMaterial, putBone } from './model-material.js';
+@@ -62,7 +62,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false,
+     const get = s => worn(l, s), item = get('bike'), paint = get('paint'), set = { brake: get('brakes'), tire: get('tires'), rim: get('rims'), second: get('paint2') }; for (const s of OWN) set[s] = get(s);
+     const k = [item, paint, ...Object.values(set)].map(i => i.id).join('|'); if (k === key) return;
+     const { brake, tire, rim, fork } = set, q = makeSpec(item, set), kit = kitOf(item, set), tread = tire.tread || tire.knob, shape = [item.id, q.forkId, q.shockId, q.rise, !!set.bar.brace, kit.grip, kit.saddle, kit.pedal, brake.style, brake.rotor, tread].join('|');
+-    const words = { tire: tire.name + (q.Rr === q.R ? ` · ${q.R < 0.32 ? 24 : q.R < 0.345 ? 26 : q.R < 0.36 ? '27.5' : 29}` : ''), rimText: rim.text || 'FAITH F22', forkText: `${fork.body ? fork.name : stockName(item, 'fork').replace(' Sport', '')} ${Math.round(q.geo.travelF * 1000)}` }, art = lod ? '' : [item.id, q.forkId, ...Object.values(words)].join('|');
++    const words = { tire: tire.name + (q.Rr === q.R ? ` · ${q.R < 0.32 ? 24 : q.R < 0.345 ? 26 : q.R < 0.36 ? '27.5' : 29}` : ''), rimText: rim.text || 'FAITH F22', forkText: q.fork.pack !== 'forks' ? forkPrint(q, fork) : `${fork.body ? fork.name : stockName(item, 'fork').replace(' Sport', '')} ${Math.round(q.geo.travelF * 1000)}` }, art = lod ? '' : [item.id, q.forkId, ...Object.values(words)].join('|');
+     const same = mesh?.userData.shape === shape; let a = same ? A : lod ? geoCache.get(shape) : null, fresh = null, done = false; if (!a) { a = yield* assembleSteps(item, set, level, { shadow: lod ? 0 : shade, flex: !!flex, far: !!own && game && level < 3 }); if (lod) geoCache.set(shape, a); }
+     try { if (art !== artKey) { yield; fresh = yield* liverySteps(a.o, DESIGN[item.id] || DESIGN.firtina, { ...words, forkLen: a.forkLen }, level < 1 || quality?.level === 'high' ? 2 : level < 3 ? 1.5 : 1); yield; } done = true; }
+     finally { if (!done) { fresh?.dispose(); if (!lod && !same) a.geometry.dispose(); } } // yarıda bırakıldı: başka parça seçildi
+@@ -110,5 +110,5 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false,
+     points.seat.copy(rest.seat).applyMatrix4(frame); points.bb.copy(rest.bb).applyMatrix4(frame); points.head.copy(rest.head).applyMatrix4(chassis); points.axleF.set(0, tmpA[0], tmpA[1]).applyMatrix4(front); points.axleR.set(0, rear[0], rear[1]).applyMatrix4(frame); points.lamp.copy(rest.lamp).applyMatrix4(front); points.tail.copy(rest.tail).applyMatrix4(frame); points.quat.setFromRotationMatrix(frame);
+   }
+   if (!lazy) apply(loadout);
+-  return { group, points, bones, update, apply, dressing, lite: !!own, get spec() { return o; }, get tris() { return A.geometry.userData.main / 3; }, dispose() { clear(); livery?.dispose(); palette?.texture.dispose(); own?.dispose(); dark?.dispose(); group.removeFromParent(); } };
++  return { group, points, bones, update, apply, dressing, lite: !!own, get spec() { return o; }, get mats() { return A.mats; }, get tris() { return A.geometry.userData.main / 3; }, dispose() { clear(); livery?.dispose(); palette?.texture.dispose(); own?.dispose(); dark?.dispose(); group.removeFromParent(); } };
+ }
+diff --git a/src/models/fork-art.js b/src/models/fork-art.js
+new file mode 100644
+index 0000000..5871199
+--- /dev/null
++++ b/src/models/fork-art.js
+@@ -0,0 +1,43 @@
++/**
++ * Çatal bacağının baskısı: her markanın kendi düzeni, kendi yazı tipi. Bacağın önden dışa ve arkaya dönen yüzü açılmış şerit olarak atlasa yatar (livery.js ROW.fork): x bacak boyunca aşağı, y yay boyunca arkaya.
++ * Ölçüler metredir: t dingil hizasından yukarı, s bacağın ön çizgisinden dışa doğru yay (çeyrek tur yaklaşık 0.040). Yazı iki yanda da yukarıdan aşağıya okunur.
++ * Baskı yalnız paketin 'lowers' malzemesine düşer; bacağın iç yüzü, köprü ve ayak 'leg'dir, orada baskı yoktur (tools/models/jf/catal.py).
++ */
++import { GLYPH } from './logos.js';
++import { MARK } from './marks.js';
++import { WORD } from './part-marks.js';
++
++const T0 = -0.012, T1 = 0.372, S0 = -0.006, S1 = 0.064, CAP = 200, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
++
++/** Köşe -> [u, v]. o: ölçü seti, R: baskının yattığı bacak yarıçapı, x0, y0, w, h: şeridin atlastaki yeri (piksel), W, H: atlas. */
++export const legUv = (o, R, [x0, y0, w, h], W, H) => (x, y, z) => {
++  const dy = y - o.S0[0], dz = z - o.S0[1], t = dy * o.up[0] + dz * o.up[1], f = dy * o.fwd[0] + dz * o.fwd[1] - o.legZ, s = Math.atan2(Math.abs(x) - o.legX, f) * R;
++  return [(x0 + 4 + clamp((T1 - t) / (T1 - T0), 0, 1) * (w - 8)) / W, 1 - (y0 + 1.5 + clamp((s - S0) / (S1 - S0), 0, 1) * (h - 3)) / H];
++};
++
++const PATHS = new Map(), P2 = d => { let p = PATHS.get(d); if (!p) PATHS.set(d, p = new Path2D(d)); return p; };
++/** Yazı ya da amblem: hazır çizim (part-marks.js, marks.js), yoksa harf harf. -> { w, list: [[yol, x]] } */
++function glyphs(k) { const l = WORD[k] || MARK[k]; if (l) return { w: l[0], list: [[l[1], 0]] }; let x = 0; const list = []; for (const c of String(k).toUpperCase()) { if (c === ' ') { x += CAP * 0.42; continue; } const g = GLYPH[c]; if (g) { list.push([g[1], x]); x += g[0] + CAP * 0.06; } } return { w: x, list }; }
++
++/** Tek bacağın çizim yüzeyi. ch: '#0f0' yazı rengi, '#f00' ikinci renk. */
++class Leg {
++  constructor(g, left) { this.g = g; this.left = left; }
++  ink(k, ch, ...m) { const g = this.g; g.save(); g.transform(...m); g.fillStyle = ch; for (const [d, dx] of glyphs(k).list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); }
++  /** Bacak boyunca aşağı okunan yazı: t üst ucu, s ortası, h harf boyu; len verilirse o boya sığar (sx en-boy oranı değişir). -> alt ucu */
++  down(k, t, s, h, { len = 0, sx = 1, ch = '#0f0' } = {}) { const q = h / CAP, w = glyphs(k).w * q, a = (len ? len / w : sx) * q, e = this.left ? -1 : 1; this.ink(k, ch, a, 0, 0, q * e, T1 - t, s + e * h / 2 - S0); return t - w * a / q; }
++  /** Bacakta dik duran amblem ya da rakam: t alt kenarı, s ortası. mirror: iki bacakta da öne bakar. */
++  up(k, t, s, h, { mirror = false, ch = '#0f0' } = {}) { const q = h / CAP, w = glyphs(k).w * q, e = mirror || !this.left ? -1 : 1; this.ink(k, ch, 0, q * e, q, 0, T1 - t, s - e * w / 2 - S0); }
++  /** Dörtgen; k: alt kenarın öne kayması. */
++  bar(t0, t1, s0, s1, { ch = '#0f0', k = 0 } = {}) { const g = this.g; g.fillStyle = ch; g.beginPath(); g.moveTo(T1 - t1, s0 - S0); g.lineTo(T1 - t1, s1 - S0); g.lineTo(T1 - t0 + k, s1 - S0); g.lineTo(T1 - t0, s0 - S0); g.closePath(); g.fill(); }
++}
++
++/** Marka -> düzen. up: kemerin yanındaki işaretlerin kayması (küçük tekerde bacak kısalır), w: { model, line: serinin adı, travel } */
++const ART = {
++  rox(L, w, up) { L.up('shard', 0.252 + up, 0.018, 0.046, { mirror: true }); const e = L.down('roxv', 0.196, 0.040, 0.0375); L.down(w.model + 'v', 0.250 + up, 0.049, 0.0125); L.down(w.line, e - 0.008, 0.040, 0.0085); },
++};
++const MAKER = b => b.replace(/^forks_/, '');
++
++/** Bir yarıyı çizer; g: atlasın çizim yüzeyi, box: şeridin yeri (piksel). */
++export function paintLeg(g, left, [x0, y0, w, h], o, text) {
++  const fn = ART[MAKER(o.fork.pack)] || ART.rox, [model, line, travel] = text.split(' '); g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip(); g.translate(x0 + 4, y0 + 1.5); g.scale((w - 8) / (T1 - T0), (h - 3) / (S1 - S0)); fn(new Leg(g, left), { model, line, travel }, o.legs); g.restore();
++}
+diff --git a/src/models/lite-model.js b/src/models/lite-model.js
+index f8da4f3..c524e09 100644
+--- a/src/models/lite-model.js
++++ b/src/models/lite-model.js
+@@ -103,7 +103,7 @@ void main() {
+ }`;
+ 
+ // ---------------------------------------------------------------- bisiklet
+-const BONES = 17, MATS = 40;
++const BONES = 17, MATS = 48;
+ const BIKE_V = `${HEAD}${PLACE}${SURFACE}
+ in vec4 position, aMix; in vec2 normal, aUv; uniform vec4 uBone[${BONES * 3}], uPal[${MATS * 3}]; uniform mediump vec3 uSpin; ${GLSL_FLEX}
+ out vec3 vUv; flat out mediump vec4 vC, vC2; flat out mediump vec3 vC3; out mediump vec4 vT; out mediump vec2 vD;
+diff --git a/src/models/livery.js b/src/models/livery.js
+index f9db8d2..00ad7cc 100644
+--- a/src/models/livery.js
++++ b/src/models/livery.js
+@@ -6,6 +6,7 @@
+ import * as THREE from 'three';
+ import { onceTexture } from '../core/release.js';
+ import { finish } from '../core/slice.js';
++import { legUv, paintLeg } from './fork-art.js';
+ import { CAP, GLYPH, HEAVY, LOGO } from './logos.js';
+ import { MARK } from './marks.js';
+ 
+@@ -15,12 +16,13 @@ const ROW = { frame: [0, 380], fork: [382, 60], wall: [444, 40], rim: [486, 24]
+ const box = ([y, h]) => [2 / W, 1 - (y + h - 1) / H, 1 - 2 / W, 1 - (y + 1) / H];
+ export const ART = { wall: box(ROW.wall), rim: box(ROW.rim) };
+ 
+-/** Kadro ve çatal için köşe uv'si. o: ölçü seti. */
+-export function sideMap(o) {
++/** Kadro ve çatal için köşe uv'si. o: ölçü seti, leg: baskının yattığı bacak yarıçapı. */
++export function sideMap(o, leg = 0.0255) {
+   const z1 = Math.max(o.head0[1], o.head1[1]) + 0.075, z0 = o.axleR[1] - 0.075, y0 = o.bb[0] - 0.085, s = Math.min((HW - 8) / (z1 - z0), (ROW.frame[1] - 4) / (o.head1[0] + 0.06 - y0)), fs = (HW - 8) / (o.a2c - 0.02), [fy, fh] = ROW.fork;
+   return {
+     s, z0, z1, y0, fs,
+     frame: (x, y, z) => [(4 + (z1 - z) * s) / W, 1 - (ROW.frame[0] + ROW.frame[1] - 2 - (y - y0) * s) / H],
++    leg: legUv(o, leg, [0, fy, HW, fh], W, H),
+     /** Alt bacak: boyuna konum yatay, z dikey; iç yüzler yazısız satıra düşer. */
+     fork: (x, y, z, nx) => { const dy = y - o.S0[0], dz = z - o.S0[1], a = dy * o.up[0] + dz * o.up[1], f = dy * o.fwd[0] + dz * o.fwd[1] - o.legZ, inner = Math.abs(x) < o.legX - 0.001; void nx; return [(4 + Math.max(0, Math.min(o.a2c - 0.02, o.a2c - 0.03 - a)) * fs) / W, 1 - (fy + (inner ? 1.5 : Math.max(2, Math.min(fh - 2, fh / 2 + f * fs * 0.9)))) / H]; },
+   };
+@@ -94,7 +96,7 @@ export function* liverySteps(o, art, kit, scale = 1) {
+   const c = document.createElement('canvas'); c.width = W * scale; c.height = H * scale; const g = c.getContext('2d'), M = sideMap(o); g.scale(scale, scale); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+   for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, 0, HW, ROW.frame[1]); g.clip(); art(new Side(g, o, M, left), o); g.restore(); yield; }
+   // Çatal: yazı iki yanda da bacak boyunca yukarıdan aşağıya okunur; atlasta aşağı = ileri olduğundan sağ yarı düşeyde aynalı
+-  const [fy, fh] = ROW.fork; for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, fy, HW, fh); g.clip(); if (!left) { g.translate(0, 2 * fy + fh); g.scale(1, -1); } forkArt(g, left ? 0 : HW, fy, HW, fh, kit, M, o); g.restore(); }
++  const [fy, fh] = ROW.fork, NEW = o.fork.pack !== 'forks'; if (NEW) for (const left of [true, false]) paintLeg(g, left, [left ? 0 : HW, fy, HW, fh], o, kit.forkText); else for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, fy, HW, fh); g.clip(); if (!left) { g.translate(0, 2 * fy + fh); g.scale(1, -1); } forkArt(g, left ? 0 : HW, fy, HW, fh, kit, M, o); g.restore(); }
+   wallArt(g, kit.tire); rimArt(g, kit.rimText);
+   g.globalCompositeOperation = 'source-over'; yield; soften(g); yield;
+   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; return onceTexture(t); // boya değişince yeni tuval açılır
+diff --git a/src/models/packs.js b/src/models/packs.js
+index 86365f2..c6fd919 100644
+--- a/src/models/packs.js
++++ b/src/models/packs.js
+@@ -10,6 +10,7 @@ import drive from '../../assets/models/drive.bin';
+ import eldiven from '../../assets/models/eldiven.bin';
+ import firtina from '../../assets/models/firtina.bin';
+ import forks from '../../assets/models/forks.bin';
++import forks_rox from '../../assets/models/forks_rox.bin';
+ import forma from '../../assets/models/forma.bin';
+ import govde from '../../assets/models/govde.bin';
+ import gozluk from '../../assets/models/gozluk.bin';
+@@ -27,7 +28,7 @@ import sahin from '../../assets/models/sahin.bin';
+ import shocks from '../../assets/models/shocks.bin';
+ import taklaci from '../../assets/models/taklaci.bin';
+ import yoruk from '../../assets/models/yoruk.bin';
+-const BYTES = { ayak, brakes, cakal, cockpit, diz, drive, eldiven, firtina, forks, forma, govde, gozluk, ida, kackar, kartal, kask, kaskyarim, keci, koruma, marti, pantolon, poyraz, sahin, shocks, taklaci, yoruk }, OPEN = {};
++const BYTES = { ayak, brakes, cakal, cockpit, diz, drive, eldiven, firtina, forks, forks_rox, forma, govde, gozluk, ida, kackar, kartal, kask, kaskyarim, keci, koruma, marti, pantolon, poyraz, sahin, shocks, taklaci, yoruk }, OPEN = {};
+ /** Paket yoksa boş paket döner: eksik parça uyarıyla atlanır, oyun çalışmayı sürdürür. */
+ export const pack = name => OPEN[name] || (OPEN[name] = BYTES[name] ? new Pack(fromBase64(BYTES[name])) : { mats: [], meta: {}, parts: {}, has: () => false, get: () => null, alt: () => null });
+ export const packNames = Object.keys(BYTES);
+diff --git a/src/models/paint.js b/src/models/paint.js
+index 4038203..9e6686c 100644
+--- a/src/models/paint.js
++++ b/src/models/paint.js
+@@ -10,11 +10,13 @@ export function contrast(a, b) { const l = Math.abs(lum(a) - lum(b)); _a.set(a);
+ const mix = (a, b, t) => '#' + _a.set(a).lerp(_b.set(b), t).getHexString();
+ 
+ /** İç boru kaplamaları. */
+-const TUBE = { siyah: ['#17181b', 0.16, 0.85], altin: ['#c08a34', 0.17, 1], krom: ['#d5d9dc', 0.10, 1] };
++const TUBE = { siyah: ['#17181b', 0.16, 0.85], altin: ['#b9822f', 0.27, 1], krom: ['#d5d9dc', 0.10, 1] };
+ /**
+  * Bisiklet başına donanım rengi; verilmeyen boyadan türetilir. finish: fabrika boyasının yüzeyi ('satin' ipek mat, 'matte', 'flake' simli, 'metal' çıplak metal; yoksa parlak vernik),
+- * tube: iç boru, lowers: alt bacak, ink: üstündeki yazı, spring: yay, trim: amortisörün eloksal halkaları, pop: mafsal kapakları ve kelepçe, hub, nipple, pedal, lever: verilmezse siyah.
++ * tube: iç boru, lowers: alt bacak, ink: üstündeki yazı, knob ve knobB: çatalın üst ve alt düğmeleri, spring: yay, trim: amortisörün eloksal halkaları, pop: mafsal kapakları ve kelepçe, hub, nipple, pedal, lever: verilmezse siyah.
+  */
++/** Çatal gövdesinin kendi donanımı (yazmayan siyah): cap üst kapaklar, knob ve knobB düğmeler; satır (data/parts.js) değiştirebilir. */
++const HARDWARE = { rox: { knob: '#c08f35', knobB: '#b3271f' } };
+ export const STYLE = {
+   firtina: { finish: 'satin', tube: 'altin', lowers: '#e8561c', ink: '#141416', spring: '#e2501c', trim: '#a82a24', pop: '#1b1c1f' },
+   ida: { tube: 'altin', lowers: null, spring: '#1747a6', pop: '#c9a24a', chain: '#c9a24a' },
+@@ -37,9 +39,11 @@ export function materials(o, item, paint, { rim, brake, tire, second, fork, shoc
+   const st = STYLE[item.id] || {}, base = paint.color || item.colors.frame, light = lum(base) > 0.6, own = !second?.color && !second?.tonal, accent = legible(base, own ? item.colors.accent : second.color || mix(base, light ? '#000000' : '#ffffff', light ? 0.5 : 0.3), 0.3);
+   const text = item.colors.text && !paint.color && own ? item.colors.text : legible(base, accent, 0.42), dark = lum(accent) < 0.25, pop = (own && st.pop) || (dark ? '#c8ccd0' : accent), tube = TUBE[fork?.tube || st.tube] || TUBE.siyah, simple = !!st.simple, lowers = fork?.lowers || st.lowers || accent, wheel = rim.color || '#1b1c1e';
+   const look = paint.color ? paint : { [st.finish]: true }, finish = look.metal ? { rough: 0.30, metal: 0.92, coat: 0.35 } : look.matte ? { rough: 0.58, metal: 0, coat: 0.06 } : look.satin ? { rough: 0.50, metal: 0, coat: 0.3 } : look.flake ? { rough: 0.36, metal: 0.5, coat: 1 } : { rough: 0.42, metal: 0.05, coat: 1 }, lines = second?.metal ? { rough: 0.32, metal: 0.8, coat: 0.6 } : finish, P = (color, x) => ({ color, ...x }), ano = c => P(c, { rough: 0.30, metal: 0.92 }), wall = tire.wall && tire.wall !== '#1a1a1a';
++  const hw = { ...HARDWARE[o.fork.pack.slice(6)], ...fork }, leg = P(lowers, { rough: 0.40, metal: 0.05, coat: simple ? 0.4 : 1 });
+   return {
++    leg, cap: ano(hw.cap || '#1b1c1f'), knob: ano(hw.knob || '#1b1c1f'), knobB: ano(hw.knobB || '#1b1c1f'), shaft: P(tube[0], { rough: 0.16, metal: 1 }), dial: ano('#1f5fce'), dialB: ano('#c9352b'),
+     paint: { ...P(base, finish), kind: 1, second: accent, text }, paintB: P(accent, lines), weld: { ...P(mix(base, '#000000', 0.12), { ...finish, rough: finish.rough + 0.08 }), kind: 1, second: mix(accent, '#000000', 0.12), text },
+-    lowers: { ...P(lowers, { rough: 0.40, metal: 0.05, coat: simple ? 0.4 : 1 }), kind: 1, second: mix(lowers, '#ffffff', 0.25), text: fork?.ink || (!fork?.lowers && st.ink) || (contrast(lowers, accent) > 0.35 ? accent : lum(lowers) > 0.55 ? '#17181a' : '#e9e6dc') },
++    lowers: { ...leg, kind: 1, second: mix(lowers, '#ffffff', 0.25), text: fork?.ink || (!fork?.lowers && st.ink) || (contrast(lowers, accent) > 0.35 ? accent : lum(lowers) > 0.55 ? '#17181a' : '#e9e6dc') },
+     crown: P('#191a1d', { rough: 0.36, metal: 0.65 }), stanchion: P(tube[0], { rough: tube[1], metal: tube[2] }), ano: P('#1a1b1e', { rough: 0.38, metal: 0.65 }), anoC: ano(pop), alloy: P('#b9bdc1', { rough: 0.34, metal: 1 }), steel: P('#9a9ea3', { rough: 0.28, metal: 1 }), rotor: P('#b9bdc0', { rough: 0.27, metal: 1 }),
+     rubber: P('#161719', { rough: 0.84 }), tread: P('#2b2b2a', { rough: 0.86 }), wall: { ...P(wall ? tire.wall : '#272726', { rough: 0.74 }), kind: 3, second: '#000000', text: wall ? mix(tire.wall, '#2a221a', 0.72) : tire.ink || '#d6d6d2' },
+     rim: { ...P(wheel, lum(wheel) > 0.3 && rim.id !== 'ri_beyaz' ? { rough: 0.32, metal: 0.8 } : rim.carbon ? { rough: 0.30, metal: 0.1, coat: 0.8 } : { rough: 0.42, metal: 0.25, coat: rim.id === 'ri_beyaz' ? 0.6 : 0.15 }), kind: 3, second: '#000000', text: lum(wheel) > 0.45 ? '#1a1b1d' : rim.carbon ? '#e9e6dc' : st.rim || '#a9abab' }, spoke: far ? P(simple ? '#7b7f84' : '#3a3c40', { rough: 0.55, metal: 0.4 }) : P(simple ? '#b5babf' : '#26282b', { rough: 0.32, metal: 0.9 }), nipple: ano(st.nipple || '#1b1c1f'),
+diff --git a/src/models/part-marks.js b/src/models/part-marks.js
+new file mode 100644
+index 0000000..77895a2
+--- /dev/null
++++ b/src/models/part-marks.js
+@@ -0,0 +1,2 @@
++/** Üretilmiş dosya: python3 tools/models/part-marks.py. Çatal ve amortisör yazıları: [genişlik, yol], taban çizgisi y=0, boy 200 birim (marks.js ile aynı düzen). */
++export const WORD = {"roxv":[649,"M35 -200l-35 200h62l12-67h29l14 67h68l-21-79l14-9l10-10l7-11l6-13l3-15l1-13v-7l-4-12l-2-6l-4-5l-7-7l-8-6l-11-4l-8-2l-14-1zM117 -111h-36l8-44h40l5 2l4 4l2 4l1 6l-1 7l-3 7l-3 6l-5 4l-6 3zM289 3h22l15-1l21-5l12-5l12-6l15-12l8-10l11-17l8-21l5-23l3-22v-19l-4-17l-6-14l-9-12l-7-6l-9-6l-10-4l-11-3l-12-2l-13-1h-15l-16 1l-21 5l-18 8l-5 3l-10 8l-13 14l-11 17l-5 13l-5 15l-3 16l-2 16l-1 14v12l2 11l4 10l4 9l6 8l6 7l8 6l10 5l10 4l12 2zM313 -44h-12l-9-3l-7-5l-5-8l-2-8v-10l6-38l3-12l4-7l6-9l6-5l8-4l8-2l9-1l9 1l8 3l6 4l4 6l3 8v6v8l-6 36l-2 7l-3 9l-5 7l-4 5l-4 4l-7 4l-8 3zM453 -200l44 94l-86 106h71l46-61h1l21 61h70l-48-106l77-94h-70l-37 51h-1l-18-51z"],"40v":[358,"M253 3h17l15-2l13-5l12-6l9-8l9-10l7-11l7-18l8-25l5-24l2-26v-10v-10l-2-9l-2-8l-4-7l-4-7l-5-6l-7-4l-11-6l-14-3l-12-1h-11l-11 1l-10 1l-9 3l-8 4l-8 4l-6 5l-6 6l-6 6l-9 16l-7 18l-5 15l-4 16l-4 34l-1 10l1 15l2 9l2 8l4 8l4 6l5 6l7 5l7 4l9 3l10 2zM265 -36l-8-1l-4-1l-3-2l-3-4l-2-9v-9l2-15l7-40l7-26l3-9l4-5l3-3l6-3l7-1h8l7 4l3 4l1 6l1 8l-2 19l-8 44l-6 22l-6 12l-3 4l-4 3l-5 1zM89 -41l-7 41h54l7-41h25l7-42h-25l18-100h-23l-9 16l-9 17l-11 15l-13 18l-6 34h-50l12-11l15-18l26-33l12-17l12-20l6-11l4-10h-58l-12 28l-18 34l-18 30l-20 28l-8 42z"],"38v":[346,"M67 3h18l17-3l15-5l10-4l12-9l7-6l8-12l3-9l2-9l1-11v-7l-2-9l-3-5l-5-8l-7-5l-8-5v-1l9-4l9-6l6-6l4-7l4-8l3-8l1-9v-10l-2-6l-2-6l-4-6l-4-5l-5-4l-6-4l-11-5l-13-3l-20-1h-12l-10 1l-15 4l-12 6l-7 4l-7 6l-7 9l-5 6l-3 7l-2 7l-2 11h48l2-8l5-7l6-4l9-3h8l7 3l4 4l3 6l1 6l-2 9l-3 7l-4 5l-5 2l-5 2h-19l-7 36h21l4 1l4 1l3 3l3 6v9l-2 9l-4 7l-5 6l-7 4l-6 1l-7 1l-8-1l-7-2l-6-5l-2-6l1-10h-50l-2 14l1 11l2 7l3 5l6 8l6 5l6 4l12 5l14 3zM243 3h17l17-2l15-5l10-4l8-5l11-9l9-12l4-9l2-10l1-10l-1-7l-2-9l-2-6l-5-7l-6-5l-7-4l7-5l7-5l5-6l6-9l3-7l3-10l1-11l-1-7l-3-11l-3-6l-4-5l-5-5l-6-5l-7-3l-8-3l-16-4h-18l-16 1l-7 2l-11 4l-13 6l-11 9l-9 10l-6 12l-4 14v11l1 7l2 7l4 7l4 6l6 6l-8 3l-10 7l-8 8l-5 7l-5 11l-2 9l-1 10l1 12l2 6l6 9l7 8l7 4l7 3l12 4l15 3zM254 -35l-6-1l-5-1l-5-3l-2-2l-2-5l-1-3v-6l1-6l3-6l4-6l3-3l4-3l5-2l5-2h5l6 1l7 4l4 5l1 7l-1 10l-4 8l-8 8l-7 4zM268 -120h-5l-5-1l-5-3l-3-3l-2-3l-1-5l1-6l2-6l2-4l5-6l4-3l4-3l5-1l5-1l7 1l5 2l6 3l2 5l1 7l-2 8l-4 7l-8 7l-6 3z"],"36v":[350,"M67 3h18l17-3l15-5l10-4l12-9l7-6l8-12l3-9l2-9l1-11v-7l-2-9l-3-5l-5-8l-7-5l-8-5v-1l9-4l9-6l6-6l4-7l4-8l3-8l1-9v-10l-2-6l-2-6l-4-6l-4-5l-5-4l-6-4l-11-5l-13-3l-20-1h-12l-10 1l-15 4l-12 6l-7 4l-7 6l-7 9l-5 6l-3 7l-2 7l-2 11h48l2-8l5-7l6-4l9-3h8l7 3l4 4l3 6l1 6l-2 9l-3 7l-4 5l-5 2l-5 2h-19l-7 36h21l4 1l4 1l3 3l3 6v9l-2 9l-4 7l-5 6l-7 4l-6 1l-7 1l-8-1l-7-2l-6-5l-2-6l1-10h-50l-2 14l1 11l2 7l3 5l6 8l6 5l6 4l12 5l14 3zM247 3h16l14-2l13-3l15-7l10-7l9-9l9-13l5-11l2-8l2-12l1-13l-1-7l-2-7l-5-9l-4-5l-7-7l-9-5l-10-3l-11-2h-11l-10 1l-10 3l-10 5l-7 6l6-25l5-13l4-6l3-3l5-3l4-2h7h7l5 2l4 3l3 5l1 4v6l-1 8h50l1-12v-11l-3-12l-3-6l-4-6l-8-7l-6-4l-11-5l-17-4h-21l-18 2l-11 3l-10 5l-13 9l-12 13l-10 17l-8 21l-4 17l-4 18l-3 24v21l2 10l2 9l4 8l4 7l5 6l7 5l7 4l8 3l9 3zM259 -36h-7l-5-1l-5-3l-3-3l-2-5v-6v-8l2-7l4-9l6-6l4-4l5-3l6-1h7l5 1l7 4l2 3l2 4l1 9l-2 11l-4 8l-10 11l-6 4z"],"34v":[349,"M67 3h18l17-3l15-5l10-4l12-9l7-6l8-12l3-9l2-9l1-11v-7l-2-9l-3-5l-5-8l-7-5l-8-5v-1l9-4l9-6l6-6l4-7l4-8l3-8l1-9v-10l-2-6l-2-6l-4-6l-4-5l-5-4l-6-4l-11-5l-13-3l-20-1h-12l-10 1l-15 4l-12 6l-7 4l-7 6l-7 9l-5 6l-3 7l-2 7l-2 11h48l2-8l5-7l6-4l9-3h8l7 3l4 4l3 6l1 6l-2 9l-3 7l-4 5l-5 2l-5 2h-19l-7 36h21l4 1l4 1l3 3l3 6v9l-2 9l-4 7l-5 6l-7 4l-6 1l-7 1l-8-1l-7-2l-6-5l-2-6l1-10h-50l-2 14l1 11l2 7l3 5l6 8l6 5l6 4l12 5l14 3zM262 -41l-7 41h54l7-41h25l8-42h-25l17-100h-23l-8 16l-10 17l-11 15l-13 18l-6 34h-49l11-11l16-18l26-33l11-17l12-20l6-11l4-10h-58l-12 28l-17 34l-19 30l-20 28l-8 42z"],"factory":[1681,"M206 -200h-170l-36 200h55l13-75h103l7-41h-102l7-42h116zM424 0l-49-200h-64l-120 200h58l19-34h91l8 34zM342 -117l9 42h-60l23-40l20-39h2zM528 1l22 2h19l22-2l13-3l18-7l16-9l13-12l8-9l8-15l4-12l3-12h-52l-2 9l-4 8l-6 6l-7 6l-8 5l-9 3l-11 2h-11h-11l-9-2l-8-4l-6-4l-5-6l-3-8l-2-8l-1-9l1-13l4-19l4-12l5-10l6-8l8-8l10-5l11-4l12-2h16l11 2l8 5l7 6l5 7l2 9l-1 11h54l1-9v-12l-2-10l-3-9l-7-12l-6-7l-8-6l-8-5l-10-5l-11-3l-12-3l-13-1h-14h-14l-14 2l-19 5l-11 4l-11 6l-14 10l-8 9l-8 9l-6 10l-6 12l-9 23l-4 14l-2 13v10v10l3 17l3 8l3 7l5 7l5 5l6 6l6 4l8 4l17 7zM723 -200l-8 45h73l-27 155h55l28-155h73l8-45zM1013 2l23 1l23-1l21-4l12-4l12-5l16-11l14-12l11-16l9-17l10-28l3-15l1-18l-3-18l-4-11l-3-5l-9-13l-13-11l-10-6l-12-4l-13-4l-14-2l-15-1h-16l-15 1l-14 2l-19 6l-12 5l-11 7l-14 11l-8 10l-7 10l-9 17l-8 20l-3 10l-2 9l-2 11v12l2 13l3 11l5 10l6 9l7 8l9 7l10 6l12 4l13 4zM1049 -39h-18l-13-3l-11-5l-7-5l-4-4l-5-10l-2-12l1-12l3-22l4-12l8-12l10-11l9-6l14-6l13-2h14l14 1l9 4l8 4l8 8l4 7l2 8l1 11l-1 12l-3 17l-4 12l-5 8l-5 7l-6 7l-7 5l-10 5l-12 4zM1363 -200h-136l-36 200h55l13-69h60l20 69h60l-26-77l10-6l10-6l10-10l6-9l6-13l3-11l1-16l-1-11l-3-10l-3-6l-4-5l-7-7l-9-6l-7-3l-13-3zM1336 -110h-70l8-49h70l6 2l5 2l5 6l1 5v8l-2 8l-4 7l-5 5l-7 4zM1513 -200h-60l65 121l-14 79h55l14-79l108-121h-63l-64 75h-2z"],"elite":[979,"M218 -200h-182l-36 200h185l7-42h-129l7-39h111l7-41h-111l6-36h128zM319 -200h-55l-35 200h166l8-45h-111zM522 -200h-55l-36 200h56zM558 -200l-8 45h74l-28 155h55l28-155h73l8-45zM972 -158l7-42h-183l-35 200h185l7-42h-130l7-39h112l7-41h-111l6-36z"],"rhythm":[1509,"M35 -200l-35 200h55l12-69h60l21 69h60l-26-77l10-6l9-6l10-10l7-9l6-13l2-11l2-16l-1-11l-3-10l-5-9l-4-5l-8-6l-10-6l-7-2l-14-3zM142 -110h-67l8-49h70l6 2l5 2l4 6l2 7v9l-3 7l-4 7l-6 4l-7 4zM322 -124l14-76h-55l-36 200h56l14-79h96l-14 79h55l36-200h-56l-13 76zM581 -200h-61l66 121l-14 79h55l14-79l107-121h-63l-64 75h-2zM757 -155h73l-27 155h55l27-155h74l7-45h-202zM1044 -124l14-76h-55l-36 200h56l14-79h96l-14 79h55l35-200h-55l-13 76zM1354 -112l-13-88h-80l-35 200h51l20-108l4-39h2l4 29l16 118h49l59-118l14-29h2l-10 47l-18 100h54l36-200h-83l-44 88l-21 45h-2z"],"kashiwa":[1622,"M91 -200h-55l-36 200h55l8-47l48-36l42 83h64l-63-118l96-82h-71l-104 89zM464 0l-49-200h-64l-119 200h58l18-34h92l7 34zM382 -117l9 42h-60l23-40l20-39h2zM578 3h20l19-1l19-4l13-4l15-8l9-7l9-9l6-10l3-8l2-8l1-9v-12l-2-9l-3-5l-3-5l-6-6l-10-7l-17-7l-22-6l-35-8l-13-4l-8-5l-2-2l-1-4v-5l2-3l5-4l5-3l15-4h20l13 2l6 2l6 4l2 3l2 4l1 4l-1 5h53l1-9v-8l-1-9l-2-5l-3-5l-6-7l-7-5l-6-4l-9-4l-11-3l-12-2l-13-2h-28l-24 3l-13 3l-8 2l-15 8l-7 4l-9 8l-4 6l-4 6l-3 7l-2 8l-1 8v11l2 9l2 5l4 6l6 6l11 8l16 7l23 6l29 6l15 5l9 4l3 3l1 3l1 5l-2 5l-3 4l-6 4l-9 3l-9 2l-11 1h-12l-18-2l-7-3l-5-3l-3-4l-2-5v-6l2-6h-54l-2 14l1 13l2 7l3 5l4 5l4 5l11 8l7 3l11 3l17 4zM802 -124l13-76h-55l-35 200h55l14-79h97l-14 79h55l35-200h-55l-13 76zM1039 0l35-200h-55l-35 200zM1169 -94l-9-106h-55l20 200h63l50-119l9-24h2l1 28l9 115h63l91-200h-55l-47 108l-10 27h-2l-1-29l-7-106h-64l-44 106l-12 29h-1zM1622 0l-49-200h-64l-120 200h58l19-34h91l7 34zM1540 -117l9 42h-60l23-40l20-39h1z"],"dhz2":[1030,"M35 -200l-35 200h128l17-1l16-3l10-2l15-5l18-9l15-11l7-7l9-10l9-16l6-14l4-14l2-15v-21l-2-9l-2-8l-3-8l-4-7l-5-7l-6-6l-7-6l-8-5l-8-4l-9-4l-20-5l-24-3zM124 -50h-43l17-100h44l9 1l6 1l7 4l8 6l6 7l3 7l1 12l-3 18l-4 12l-6 10l-9 9l-10 7l-13 4zM374 -200h-72l-35 200h72l13-74h107l-13 74h72l35-200h-72l-13 71h-106zM681 -150l-136 129l-4 21h239l9-50h-116l136-129l3-21h-227l-9 50zM803 -18l-3 18h207l9-51h-111l46-20l23-12l21-14l16-14l8-8l4-7l4-7l2-8l1-10l-1-9l-2-7l-3-7l-5-6l-6-6l-8-4l-8-4l-10-4l-11-2l-25-3h-27l-18 2l-11 2l-20 5l-13 6l-7 5l-13 11l-5 6l-4 6l-6 15l-4 16h64l2-8l2-5l3-5l4-5l5-3l6-3l7-2l7-1h17l7 1l6 3l3 3l3 4l1 5v4l-3 6l-3 4l-6 5l-8 5l-19 12l-56 28l-15 10l-15 10l-13 11l-10 12l-6 10z"],"hover":[1358,"M107 -200h-72l-35 200h72l13-74h107l-14 74h72l35-200h-71l-13 71h-107zM401 3h25l24-1l22-5l16-4l19-9l17-10l14-13l9-12l6-9l4-9l6-15l2-11l2-11v-18l-2-13l-1-5l-5-12l-3-5l-7-9l-5-5l-9-8l-12-6l-13-6l-14-5l-16-3l-17-2h-19h-12l-18 1l-12 2l-16 4l-16 6l-14 6l-13 8l-8 6l-10 11l-7 7l-8 13l-6 14l-5 15l-1 11l-1 17v13l3 12l5 11l6 10l8 9l10 8l11 7l13 5l15 5l16 3zM429 -46l-14-1l-14-2l-12-5l-7-6l-3-4l-6-9l-2-11l1-13l2-10l2-7l5-10l8-10l11-9l10-5l15-4l13-2l15 1l13 3l9 4l7 5l5 7l4 7l2 8v7l-2 18l-3 8l-3 7l-5 7l-5 6l-9 7l-10 6l-8 3l-9 2zM672 -200h-78l63 200h73l132-200h-78l-52 84l-26 47h-2l-10-45zM1087 -150l9-50h-214l-35 200h216l9-50h-144l5-27h122l8-47h-122l5-26zM1301 -200h-173l-35 200h72l11-63h65l19 63h78l-26-72l11-6l9-6l8-8l9-12l4-11l4-14l1-16l-1-11l-2-10l-3-7l-7-8l-5-5l-9-7l-7-3l-13-3zM1264 -112h-79l6-38h76h5l5 2l4 4l2 4l1 7l-2 6l-2 5l-5 5l-5 3z"],"x2":[519,"M112 -105l-112 105h89l58-56h3l39 56h88l-77-104l104-96h-89l-48 47h-3l-32-47h-88zM288 0h207l9-51h-110l48-22l23-12l21-14l16-14l7-9l4-6l4-10l1-8v-10l-1-8l-3-7l-4-6l-5-6l-7-5l-8-4l-9-4l-11-3l-11-2l-26-2h-27l-17 2l-11 3l-19 6l-8 4l-11 7l-9 9l-5 6l-4 6l-7 15l-3 16h64l2-8l2-5l3-5l4-5l5-3l6-3l6-2l8-1h17l6 1l7 3l3 3l3 4l1 5l-1 4l-1 4l-4 6l-6 5l-8 5l-20 12l-55 28l-20 12l-14 10l-12 12l-7 9l-6 10l-3 7z"],"x":[304,"M0 0h89l58-56h3l39 56h88l-77-104l104-96h-89l-48 47h-3l-32-47h-88l68 95z"],"sl":[463,"M112 3h24l27-4l10-2l15-5l17-9l10-8l6-7l5-7l4-8l3-8l2-10l1-10l-1-7l-2-9l-2-5l-4-5l-8-8l-11-6l-15-6l-17-4l-18-3l-40-5l-13-3l-7-2l-3-3l-2-4l1-3l3-4l4-2l11-4l15-2h19l10 2l6 2l4 2l3 3l2 3l1 4v6h69l1-10v-7l-1-7l-2-6l-3-5l-4-5l-8-7l-6-3l-10-5l-12-4l-14-3l-14-2l-32-1h-17l-17 2l-16 2l-10 3l-14 5l-9 4l-11 7l-7 6l-6 6l-5 7l-3 8l-3 9l-1 14l1 9l2 8l4 7l5 6l6 6l7 4l10 5l21 7l23 4l41 5l12 3l5 2l4 3l1 2v3l-1 4l-2 2l-5 3l-6 2l-21 2h-25l-15-2l-5-2l-4-3l-3-4l-1-4v-6l1-4h-70l-2 8v12l2 11l3 7l6 8l9 7l10 6l13 4l13 3l16 3l22 2zM287 -200l-35 200h201l10-55h-130l26-145z"],"dj":[484,"M362 3l14-1l19-3l12-3l15-7l9-7l8-7l7-9l9-16l6-20l23-130h-72l-22 127l-2 7l-3 6l-4 5l-7 5l-8 3l-11 1l-10-1l-7-3l-4-4l-2-6v-7l2-11h-68l-3 20l1 10l1 7l4 12l3 5l4 5l11 8l13 7l16 4l18 3zM35 -200l-35 200h128l17-1l11-2l10-2l15-5l19-8l12-7l7-6l13-14l10-15l8-18l5-19l1-21v-10l-2-9l-2-8l-3-8l-4-7l-5-7l-6-6l-7-6l-8-5l-8-4l-9-4l-20-5l-12-2l-24-1zM81 -50l17-100h44l9 1l9 2l7 4l5 5l6 7l3 7l1 8v8l-3 14l-3 10l-3 6l-6 8l-5 5l-8 6l-9 5l-8 2l-8 2z"],"baxxer":[1346,"M167 -200h-125l-42 200h124l19-1l15-3l13-4l10-6l8-7l7-11l5-14l3-16v-8l-1-7l-3-8l-7-7l-8-5l-13-4v-2l12-3l11-4l10-7l8-8l6-10l3-10l2-11v-10l-2-9l-3-5l-5-6l-7-5l-9-4l-11-3l-7-1zM106 -49h-19l6-32h24l9 2l2 3v5l-1 10l-3 7l-2 2l-4 1zM121 -121h-19l6-30l24 1h6l3 2l2 3v4l-2 9l-2 6l-2 2l-4 2zM436 -2l-24-198h-105l-110 200h77l14-28h71l3 28h157l39-43h3l20 43h86l-50-99l91-101h-85l-39 43h-3l-18-43h-85l49 96zM346 -140h3l6 63h-42zM713 -200l50 96l-94 104h86l39-43h3l20 43h85l-49-99l91-101h-85l-39 43h-3l-18-43zM1125 -148l11-52h-173l-42 200h172l11-52h-96l6-24h78l11-50h-79l5-22zM1288 -200h-123l-42 200h77l14-67h18l8 67h78l-14-74l9-4l9-6l6-7l5-9l5-13l6-26l2-17l-1-13l-1-6l-4-7l-5-6l-5-4l-9-3l-8-2l-14-2zM1242 -114h-18l8-35h24l6 1l2 1l2 3v4l-2 14l-3 6l-3 3l-3 2z"],"zek":[677,"M11 -51l-11 51h184l11-52h-85l106-99l11-49h-180l-12 52h80zM430 -200h-172l-43 200h173l11-52h-96l5-24h79l10-50h-78l5-22h95zM537 -200h-77l-43 200h77l16-77h3l39 77h83l-52-102l94-98h-85l-68 74h-3z"],"lyrix":[984,"M120 -200h-78l-42 200h158l11-55h-80zM201 -200l44 137l-14 63h78l14-63l102-137h-79l-49 71h-1l-18-71zM558 -200h-117l-43 200h77l15-67h18l8 67h78l-15-74l10-4l8-6l7-7l5-9l4-13l7-26l1-17v-13l-3-8l-4-7l-6-6l-5-3l-10-4l-9-1l-9-1zM516 -114h-16l7-35h25l5 1l3 1l2 3v4l-3 14l-3 6l-3 3l-4 2zM693 0l42-200h-77l-42 200zM839 -200h-86l50 96l-93 104h85l39-43h3l20 43h85l-49-99l91-101h-85l-39 43h-3z"],"spike":[966,"M83 2h17l19-1l12-1l11-3l10-3l9-6l8-6l6-9l4-7l5-13l4-15l3-13l1-12l-1-8l-2-9l-3-6l-3-4l-5-5l-6-3l-7-3l-11-2l-43-6l-9-2l-3-2v-5l2-4l3-2l5-2h7h40l38 3l10-49l-27-3l-39-3h-28l-26 2l-19 5l-13 5l-11 8l-9 11l-4 7l-4 11l-3 12l-2 14l-1 13v10l2 9l3 8l4 4l4 3l10 3l47 7l17 4l3 1l2 2v6l-2 3l-3 3l-4 1h-8h-36l-47-3l-10 50l42 4zM358 -200h-116l-42 200h77l13-61h48l11-1l14-2l11-3l10-5l8-6l6-6l5-8l5-11l4-13l4-17l2-13v-13v-10l-3-8l-3-7l-4-4l-5-3l-5-3l-11-3l-8-2zM313 -111h-12l8-39l20 1h4l3 1l2 4l1 5l-2 13l-3 9l-3 3l-4 1zM527 -200h-77l-42 200h77zM621 -126l16-74h-78l-42 200h77l16-77h3l39 77h83l-53-102l95-98h-86l-68 74zM955 -148l11-52h-173l-42 200h172l11-52h-96l6-24h78l11-50h-79l5-22z"],"35":[409,"M288 2h17l20-1l12-2l14-3l12-4l10-6l8-7l6-8l5-9l4-13l4-14l2-15v-8l-1-10l-3-8l-5-7l-7-6l-5-3l-11-4l-8-1l-10-1l-15-1l-19 1l-13 1l4-20h89l11-53h-152l-27 125l47-3h22h14l5 1l3 3l1 4v7l-2 6l-3 4l-5 2l-6 1l-14 1l-18-1l-51-3l-11 48l40 5zM75 2h18l20-1l16-3l13-3l11-5l9-5l7-6l5-7l5-13l4-14l1-12l-1-11l-3-8l-6-6l-11-6l-10-3v-2l18-5l13-6l6-4l4-6l6-10l2-9l1-9v-11l-1-6l-3-8l-4-5l-5-5l-6-4l-12-5l-15-3l-19-3h-15h-19l-19 1l-23 3l-21 3l-10 49l40-3l31-2l17 1l3 2l1 2v4l-2 10l-2 3l-3 2l-9 1h-38l-11 50h38l10 2l2 2l1 7l-2 8l-4 4l-3 2l-4 1l-19 1l-29-2l-38-3l-10 49l38 5z"],"rokkos":[1095,"M451 -200v200h51v-93h18l65 93h61l-79-114l65-86h-59l-71 94v-94zM670 -200v200h51v-93h18l64 93h62l-79-114l65-86h-59l-71 94v-94zM294 5h13h13l18-3l16-6l10-5l9-6l8-7l7-7l12-16l8-17l5-18l2-13v-11l-2-18l-5-19l-4-9l-5-8l-5-8l-7-8l-7-7l-8-6l-9-5l-10-5l-10-4l-11-3l-12-1l-13-1l-13 1l-12 1l-17 5l-10 4l-9 5l-9 6l-7 7l-7 7l-6 8l-5 8l-4 9l-4 9l-3 14l-2 9v15v9l2 13l4 14l4 8l5 9l5 8l6 8l8 7l8 7l8 6l10 5l11 4l11 3zM313 -42h-13l-9-2l-10-4l-10-5l-6-6l-6-8l-5-10l-3-11l-1-12l1-13l3-11l5-10l6-8l9-7l9-5l11-3l13-1l12 1l11 3l10 5l8 7l6 8l5 10l3 11l1 13l-1 12l-4 13l-5 10l-9 10l-9 6l-10 4zM968 4l13 1h13l19-2l17-5l10-4l9-6l8-6l8-7l13-16l9-17l6-18l2-17v-15l-1-10l-4-18l-4-9l-4-9l-5-8l-6-8l-7-7l-8-7l-8-6l-9-5l-10-4l-11-4l-12-2l-12-1h-13l-13 1l-17 4l-10 4l-10 5l-9 5l-8 6l-7 7l-7 8l-5 8l-5 8l-4 9l-4 14l-2 14l-1 9v11l2 13l3 13l4 9l4 9l5 8l6 8l6 8l8 7l8 6l10 6l10 4l11 4zM997 -43l-13 1l-9-1l-11-4l-10-5l-6-5l-7-8l-5-10l-4-11l-1-11v-13l3-11l4-11l6-9l8-7l9-5l11-4l12-1h13l11 3l10 4l8 7l7 8l6 9l3 11l2 12l-1 13l-3 14l-5 9l-8 11l-9 7l-10 4zM51 -61h29l41 61h58l-49-70l7-3l7-5l10-10l5-7l4-9l3-14l1-21l-1-10l-3-9l-6-13l-6-7l-6-6l-8-5l-9-5l-10-3l-16-4l-19-1h-83v202h51zM94 -101h-8h-35v-58l41 1l10 3l4 3l4 4l4 6l1 6l1 9l-2 8l-3 6l-5 6l-6 4z"],"ultimate":[1490,"M69 4l13 1h21l13-2l11-4l11-4l13-9l8-8l9-13l6-16l3-12l1-12v-125h-51v119l-1 11l-1 5l-3 7l-4 6l-4 3l-6 3l-5 2l-5 1l-9 1h-6l-8-2l-4-2l-7-3l-5-5l-2-4l-3-7l-2-5l-1-11v-119h-51v125l1 12l5 17l4 11l6 9l7 8l8 7l10 6l10 4zM276 -200h-51v200h127v-44h-76zM535 -200h-161v44h55v156h51v-156h55zM622 0v-200h-51v200zM790 -95h-5l-41-105h-71v200h47v-149l43 109h46l44-110v150h50v-200h-72zM1000 -200l-64 200h51l14-46h80l14 46h53l-66-200zM1014 -88l21-71h10l23 71zM1326 -200h-161v44h55v156h51v-156h55zM1362 -200v200h128v-42h-79v-39h73v-41h-73v-36h77v-42z"],"select":[1089,"M205 -200v200h128v-42h-79v-39h73v-41h-73v-36h77v-42zM428 -200h-51v200h127v-44h-76zM541 -200v200h128v-42h-79v-39h73v-41h-73v-36h78v-42zM928 -200v44h55v156h51v-156h55v-44zM66 4l19 1l19-1l16-3l14-6l12-7l10-9l7-11l4-13l1-9v-10l-2-13l-3-8l-4-7l-6-6l-6-6l-11-7l-9-4l-9-3l-15-3l-27-3l-8-2l-4-2l-3-2l-4-6l-1-6v-4l1-6l3-4l4-4l4-2l11-2h6l6 1l5 2l4 3l3 3l3 4l2 5v6h50l-1-10l-3-13l-5-12l-5-7l-6-6l-11-8l-13-5l-10-3l-17-2h-17l-15 3l-9 3l-9 3l-10 7l-9 9l-7 11l-3 12l-2 14l1 7l2 13l4 11l7 9l5 5l4 4l11 6l13 5l13 3l29 3l12 3l7 4l2 3l2 3l1 6v5l-2 4l-4 5l-6 4l-5 2l-14 2h-8l-8-1l-7-2l-5-3l-4-3l-4-5l-2-6l-1-5h-49l1 14l4 13l7 11l6 7l12 9l8 5l11 4zM787 4l20 1l20-1l19-5l16-8l14-10l12-12l9-14l4-10l3-10l2-11h-51l-2 7l-3 7l-5 5l-6 5l-7 5l-8 2l-8 2l-9 1l-15-2l-12-4l-10-8l-8-10l-5-13l-2-12v-16l2-12l3-11l7-11l8-8l9-5l10-3l11-1l12 1l11 3l9 5l7 7l5 8l3 10h51l-3-18l-4-10l-5-10l-10-14l-12-11l-10-6l-16-7l-12-3l-19-3h-13l-12 1l-17 4l-10 4l-9 5l-8 5l-8 6l-7 7l-6 8l-5 8l-4 8l-4 9l-3 14l-2 14l-1 9v11l2 13l3 13l3 9l8 17l12 16l7 7l8 6l9 6l10 4l11 4z"],"gold":[844,"M495 -200v200h126v-44h-75v-156zM659 -202v203h83l18-2l12-3l15-5l10-5l12-9l8-7l6-7l6-8l4-8l7-17l4-18v-25l-4-19l-3-9l-4-9l-4-8l-6-8l-6-7l-8-6l-12-8l-15-7l-16-5l-12-2l-12-1zM740 -47h-30v-107l36 1l12 2l7 2l9 5l7 7l6 9l3 9l2 15v15l-3 11l-6 11l-9 9l-9 6l-13 4zM212 -106h-111v35h48v11l-5 6l-8 6l-10 4l-11 2l-12 1l-12-2l-11-4l-9-5l-4-4l-5-6l-6-12l-4-14v-15v-9l2-9l5-13l7-10l10-8l9-4l8-2h12l9 1l6 1l8 3l10 7l7 9l3 6l1 5h51l-3-17l-6-15l-9-14l-8-8l-8-7l-15-9l-17-6l-18-3l-14-1l-12 1l-17 2l-11 4l-9 4l-9 5l-8 6l-7 7l-7 7l-5 8l-5 8l-4 9l-4 14l-4 18v24l2 13l3 9l7 18l7 12l6 8l7 8l8 6l8 6l10 5l16 6l13 2l13 1h21l21-4l18-7l16-10l5-4l8-9l7-10v-32h16zM333 5h13h13l18-3l17-6l9-5l9-6l8-7l7-7l12-16l8-17l5-18l2-13v-11l-2-18l-5-19l-4-9l-5-8l-5-8l-7-8l-7-7l-8-6l-9-5l-9-5l-11-4l-11-3l-12-1l-13-1l-13 1l-12 1l-16 5l-10 4l-10 5l-8 6l-8 7l-7 7l-6 8l-5 8l-4 9l-4 9l-3 14l-1 9l-1 15l1 9l2 13l4 14l4 8l4 9l6 8l6 8l7 7l8 7l9 6l9 5l11 4l12 3zM353 -42h-13l-9-2l-11-4l-9-5l-6-6l-7-8l-4-10l-3-11l-1-12l1-13l3-11l4-10l7-8l8-7l10-5l11-3l12-1l12 1l11 3l10 5l8 7l7 8l5 10l3 11l1 13l-1 12l-4 13l-5 10l-9 10l-9 6l-11 4z"],"duplex":[2418,"M276 2h23h19l22-2l13-2l11-3l9-4l8-5l6-7l4-5l4-9l5-10l3-12l7-30l24-113h-77l-26 124l-4 14l-3 6l-4 3l-5 2h-8h-9l-4-2l-2-3v-7l4-21l24-116h-77l-25 121l-3 27v12l1 7l2 10l4 6l4 5l5 4l7 3l9 3l16 3zM79 2h35l17-2l11-3l10-3l9-6l8-6l6-9l4-7l5-13l4-15l3-13l1-12l-1-8l-2-9l-3-6l-3-4l-5-5l-6-3l-7-3l-11-2l-43-6l-9-2l-3-2v-5l2-4l3-2l5-2h7h40l38 3l10-49l-27-3l-39-3h-28l-26 2l-19 5l-13 5l-11 8l-9 11l-4 7l-4 11l-3 12l-2 14l-1 13v10l2 9l3 8l4 4l4 3l10 3l47 7l17 4l3 1l2 2v6l-2 3l-3 3l-4 1h-8h-36l-47-3l-10 50l38 4zM589 -200h-121l-42 200h77l13-61h48l11-1l13-2l12-3l9-5l8-6l6-6l5-8l4-8l5-13l3-15l3-14l1-13v-11l-2-9l-3-7l-3-4l-5-4l-5-3l-9-4l-8-1zM541 -111h-15l9-39l19 1h5l3 1l2 4v5l-2 13l-3 9l-3 3l-3 1zM742 -148h95l11-52h-172l-43 200h173l11-52h-96l5-24h79l10-50h-78zM1006 -200h-128l-43 200h77l15-67h18l8 67h78l-15-74l10-4l8-6l7-7l4-9l5-13l6-25l2-15v-13l-1-6l-3-8l-5-6l-4-4l-8-4l-7-3l-13-2zM937 -114l7-35h23l6 1l3 1l3 2v5l-3 13l-2 7l-3 3l-3 1l-4 1zM1167 -200l-42 200h108l24-1l15-2l17-3l10-4l10-7l9-10l5-8l5-15l5-18l5-28l6-32l2-16v-13l-2-12l-5-10l-4-5l-5-4l-8-4l-8-3l-16-3l-21-1zM1213 -52l21-96h17l9 2l3 2l3 3l1 4v7l-5 25l-6 28l-2 9l-4 8l-6 5l-7 2zM1416 1l22 1h21l23-1l14-2l12-3l10-3l8-5l9-9l3-5l5-9l4-10l3-12l7-30l25-113h-78l-26 124l-3 14l-4 6l-3 3l-5 2h-9h-9l-4-2l-1-3l-1-7l4-21l25-116h-78l-24 118l-4 27v19l2 7l3 9l4 5l5 5l6 4l8 3l9 2zM1742 -200h-127l-42 200h77l13-61h48l11-1l14-2l8-2l10-4l8-6l7-6l5-7l5-8l4-13l3-13l3-14l2-15v-10l-1-10l-3-8l-2-4l-4-4l-5-3l-9-4l-7-2zM1674 -111l8-39l20 1l6 1l3 3l1 5l-3 14l-2 8l-3 3l-3 2l-5 1zM1869 -55l31-145h-77l-43 200h158l12-55zM2065 -148h95l11-52h-172l-43 200h173l11-52h-96l5-24h79l11-50h-79zM2291 -157l-19-43h-85l50 96l-94 104h85l39-43h4l19 43h86l-50-99l92-101h-86l-38 43z"],"vivant":[1217,"M78 -200h-78l21 200h98l107-200h-79l-59 118h-3zM275 0l42-200h-77l-42 200zM416 -82l-8-118h-77l20 200h99l106-200h-79l-58 118zM725 -200h-105l-110 200h77l14-28h71l3 28h74zM662 -140l6 63h-42l33-63zM917 -123l-30-77h-82l-43 200h72l20-95h2l34 95h75l42-200h-72l-16 77zM1024 -200l-12 55h58l-31 145h77l31-145h58l12-55z"],"rx38":[782,"M480 4h23l15-1l13-2l11-4l10-5l13-9l10-10l6-12l5-12l1-13l-1-13l-4-11l-6-10l-9-9l-11-8l-6-3l-11-3l37-38v-41h-149v51h71l-29 30v41h30l10 2l3 1l4 3l2 3l1 5v4l-2 3l-2 2l-3 3l-8 2l-11 1l-16-1l-14-3l-14-5l-10-5l-22 50l12 6l14 4l16 4zM674 3l19 2l19-2l17-3l15-5l13-8l11-9l8-11l5-13l1-9v-9l-1-9l-3-8l-5-8l-5-7l-7-6l-6-4l6-5l6-6l5-11l2-8l1-9l-1-9l-2-8l-5-11l-5-7l-6-6l-8-5l-8-4l-9-4l-10-3l-17-2l-11-1l-12 1l-17 2l-14 5l-13 6l-7 5l-7 6l-7 11l-5 11l-1 9v9l3 12l5 11l6 6l6 5l-9 7l-6 6l-6 8l-3 8l-2 8l-1 10l1 9l2 9l3 8l5 7l7 7l7 6l13 8l10 4l11 3zM699 -42l-9 1l-8-2l-7-5l-3-5l-1-9l1-8l3-6l7-4l8-2h7l4 1l7 4l3 3l2 4l1 4v7l-2 8l-2 3l-3 3zM699 -126l-6 1l-7-1l-5-3l-3-6l-1-7l1-7l3-6l5-3l7-1l6 1l5 3l3 6l2 7l-2 7l-3 6zM67 -50h19l34 50h72l-42-62l13-8l7-7l9-12l4-9l3-10l1-17l-1-16l-5-15l-3-6l-9-12l-12-10l-15-8l-17-5l-20-3h-12h-93v200h67zM104 -103l-9 2h-28v-47h25l9 1l8 3l5 4l4 6l1 4v8l-1 5l-2 6l-3 4l-4 2zM309 -150l-34-50h-76l70 99l-73 101h77l34-53l34 53h78l-74-103l69-97h-72z"],"ttz22":[919,"M0 -148h59v148h67v-148h59v-52h-185zM189 -148h58v148h68v-148h58v-52h-184zM389 -200v52h88l-91 107v41h183v-52h-95l91-107v-41zM658 -111l-75 70v41h160v-52h-67l32-30l9-9l11-14l7-13l2-9l1-10v-10l-1-9l-4-12l-5-7l-5-7l-7-6l-8-5l-8-4l-10-3l-10-3l-11-1l-11-1l-16 1l-14 3l-7 1l-6 3l-11 5l-10 7l-9 8l-11 14l-3 5l51 25l2-4l5-6l6-4l6-3l6-1h7l6 1l5 2l2 2l3 4l1 4v6l-2 5l-2 5zM834 -111l-75 70v41h160v-52h-68l33-30l9-9l11-14l6-13l3-9l1-10v-10l-1-9l-5-12l-4-7l-6-7l-6-6l-8-5l-9-4l-9-3l-10-3l-11-1l-12-1l-15 1l-14 3l-7 1l-6 3l-12 5l-10 7l-9 8l-10 14l-3 5l51 25l2-4l5-6l5-4l6-3l7-1h6l7 1l4 2l3 2l2 4l1 4v6l-1 5l-2 5z"],"ttz":[1189,"M0 -148h59v148h67v-148h59v-52h-185zM189 -200v52h58v148h68v-148h58v-52zM565 -200h-176v52h88l-91 107v41h183v-52h-95l91-107zM641 0h69l13-35h76l14 35h70l-88-200h-66zM742 -83l19-51l20 51zM963 0v-200h-68v200zM1065 0v-50h18l34 50h72l-42-62l13-8l8-7l8-12l5-9l3-15l1-12l-2-16l-2-8l-6-13l-9-12l-5-6l-6-4l-8-5l-16-6l-9-2l-20-3h-105v200zM1104 -104l-5 2l-6 1h-28v-47h24l10 1l7 3l6 4l2 4l2 4l1 5l-1 8l-2 6l-2 4l-4 3z"],"58":[342,"M158 -155l8-45h-128l-17 87v6l1 6l5 6l7 4l46 7l8 3l4 2l1 3v9l-2 6l-6 6l-7 4l-10 3l-11 1l-13 1l-36-2l-8 46l48 5l17 1l14-1l9-2l17-4l15-7l12-9l6-5l9-12l5-15l2-8l1-8v-15l-2-11l-3-8l-3-5l-7-7l-9-7l-7-3l-8-3l-10-2l-29-4l5-23zM261 -204l-18 1l-15 3l-9 3l-10 5l-5 5l-5 5l-5 10l-4 11l-1 13v13l2 11l5 9l5 5l6 4l8 2l-1 1l-10 1l-9 4l-8 5l-6 7l-4 7l-4 12l-3 12l-1 12l1 8l1 7l5 10l7 8l11 6l9 3l11 3l20 2h30l24-3l13-3l11-6l8-7l4-6l3-6l4-12l2-15v-16l-2-12l-5-9l-6-6l-8-4l-10-2v-1l9-2l10-5l8-7l5-8l4-9l3-13l1-13l-2-11l-3-10l-5-5l-5-5l-7-4l-9-3l-10-3l-12-1zM254 -85l14 1l4 2l3 3l1 5v7l-2 10l-2 7l-4 6l-3 2l-4 1l-15 1l-7-1l-4-1l-4-3l-1-6v-12l3-11l3-5l4-3l5-2zM266 -163l13 1l3 1l2 3l1 4v8l-1 8l-3 7l-4 5l-6 2l-14 1l-9-2l-2-1l-2-3v-6l1-12l3-8l2-3l4-3l5-2z"],"z1":[308,"M0 0h156l6-44h-83l96-112l6-44h-150l-6 44h78l-97 112zM280 0l28-200h-61l-58 21l5 37l47-10l-5 21l-19 131z"],"cr":[356,"M108 -203h-22l-15 2l-18 5l-11 6l-9 7l-8 10l-7 12l-6 14l-6 24l-5 30l-1 26l2 21l3 12l5 10l3 4l7 8l4 3l5 2l11 5l12 3l14 2h26l19-1l12-1l12-3l16-4l-2-46l-32 2h-37l-6-1l-5-2l-2-4l-1-4l-1-7l1-12l6-40l4-15l2-5l4-5l6-4l9-1h66l7-45l-14-4l-15-3l-17-1zM169 0h61l10-73h25l5 1l2 2l2 6l5 64h65l-8-63l-2-10l-3-6l-6-7l-7-4l-8-2v-2l15-3l6-3l7-4l8-8l2-4l4-8l2-7l2-9v-11v-10l-3-13l-5-7l-5-6l-10-7l-9-3l-15-4l-12-1l-19-1h-39l-21 1l-21 2zM247 -117l5-41h28l9 1l3 4l2 6l-2 11l-3 10l-3 4l-4 3l-6 1z"],"manitobas":[1594,"M1164 -34l2-13v-7v-99l-2-13l-4-11l-2-4l-6-8l-8-6l-4-3l-11-3l-6-1l-14-1h-72l-14 1l-12 3l-10 4l-7 6l-4 3l-5 9l-3 11l-1 6l-1 14v92l1 14l2 12l5 9l6 8l7 6l5 3l5 1l12 3l14 1h72l14-1l6-1l11-3l4-3l8-6l6-8l4-9zM1112 -156l2 6v4v92v4l-2 6l-4 4l-3 2l-8 1h-48l-8-1l-3-2l-2-1l-4-6l-1-7v-92l1-7l2-3l4-4l7-3h52l8 1l5 3zM51 -111l40 71h40l40-71v111h52v-200h-54l-58 106l-57-106h-54v200h51zM374 -200h-57l-76 200h56l13-36h71l13 36h56zM323 -73l22-67l23 67zM519 0v-120l69 120h54v-200h-51v120l-69-120h-54v200zM698 -40h-26v40h103v-40h-26v-120h26v-40h-103v40h26zM790 -160h60v160h52v-160h60v-40h-172zM1326 -199l-13-1h-115v200h123l13-1l11-2l10-4l7-6l6-8l2-4l4-10l1-13v-15l-2-12l-5-11l-7-9l-9-6l-11-5l8-4l7-6l5-7l3-7l2-7l1-7v-11l-2-11l-3-10l-3-4l-5-7l-4-3l-8-5l-5-2zM1322 -73l2 6v14l-2 6l-5 5l-3 1l-7 1h-57v-40h61l6 2zM1313 -153l2 6v14l-2 6l-4 5l-7 2h-4h-48v-40h52l7 2zM1518 -200h-57l-76 200h56l13-36h71l13 36h56zM1467 -73l22-67l23 67z"],"mezzo":[983,"M982 -40l1-14v-92l-1-14l-2-12l-4-9l-6-8l-4-3l-4-3l-10-4l-6-2l-13-2h-86l-13 2l-11 3l-8 6l-7 6l-5 9l-2 5l-3 12v7v106l1 13l4 11l5 9l7 6l4 3l10 4l5 2l13 2h79h7l13-2l6-2l10-4l8-6l3-3l5-9l2-5zM931 -153l1 7v92l-1 4l-2 6l-4 4l-3 2l-7 1h-49l-8-1l-2-2l-5-4l-2-6v-4v-92v-4l2-6l5-4l6-3h53h4l6 3l2 1zM91 -40h40l40-71v111h52v-200h-54l-58 106l-57-106h-54v200h51v-111zM261 -200v200h159v-40h-107v-41h84v-40h-84v-39h107v-40zM598 0v-40h-100l100-120v-40h-163v40h100l-100 120v40zM776 0v-40h-100l100-120v-40h-163v40h100l-100 120v40z"],"eldorado":[1594,"M753 -34l2-13v-7v-99l-1-7l-3-12l-4-9l-6-8l-3-3l-9-6l-11-3l-6-1l-14-1h-72l-14 1l-12 3l-9 4l-8 6l-3 3l-6 9l-3 11l-1 6l-1 14v92l1 14l3 12l4 9l6 8l8 6l4 3l11 3l6 1l14 1h72l14-1l6-1l11-3l9-6l3-3l6-8l4-9zM701 -156l2 6v4v92v4l-2 6l-2 3l-5 3l-8 1h-48l-8-1l-3-2l-4-4l-2-6v-4v-92v-4l2-6l4-4l7-3h52h4l7 3zM1592 -34l2-13v-7v-99l-2-13l-4-11l-2-4l-6-8l-8-6l-4-3l-11-3l-6-1l-14-1h-72l-14 1l-12 3l-10 4l-7 6l-4 3l-5 9l-3 11l-1 6l-1 14v92l1 14l2 12l5 9l6 8l7 6l5 3l11 3l6 1l14 1h72l14-1l6-1l11-3l4-3l8-6l6-8l4-9zM1540 -156l2 6v4v92v4l-2 6l-4 4l-3 2l-8 1h-48l-8-1l-3-2l-2-1l-4-6l-1-7v-92l1-7l2-3l4-4l7-3h52l8 1l5 3zM159 -200h-159v200h159v-40h-108v-41h85v-40h-85v-39h108zM185 0h156v-40h-104v-160h-52zM492 -199l-15-1h-112v200h112l15-1l13-3l11-5l10-8l7-9l3-5l4-13l2-14v-76v-8l-2-14l-2-7l-5-11l-7-9l-10-8l-11-5zM487 -150l2 4l1 6l1 6v68l-1 6l-1 6l-2 4l-3 4l-3 2l-5 2l-5 2h-54v-120h54l5 2l5 2l3 2zM921 -199l-14-1h-120v200h52v-60h40l33 60h55l-35-63l11-4l9-7l5-6l5-12l2-14l1-11l-1-33l-1-13l-4-11l-2-5l-6-7l-8-6l-4-3l-11-3zM911 -153l1 3l1 7v30l-2 6l-5 5l-6 2h-4h-57v-60h61l6 2zM1110 -200h-57l-76 200h56l13-36h71l13 36h56zM1059 -73l22-67l23 67zM1337 -198l-14-2h-8h-111v200h111l16-1l13-3l11-5l9-8l8-9l5-11l2-7l2-14v-76v-8l-2-14l-2-7l-5-11l-8-9l-4-4l-10-6zM1326 -150l2 4l1 6l1 6v68l-1 6l-1 6l-2 4l-3 4l-3 2l-5 2l-5 2h-55v-120h55l5 2l5 2l3 2z"],"carnivals":[1509,"M160 -3v-38l-47 3l-46 1l-7-1l-5-3l-3-5l-1-5l1-96l2-6l2-3l2-2l7-2h95v-40h-110l-13 2l-11 3l-9 5l-7 7l-5 9l-3 11l-1 6l-1 14v98l2 12l3 11l5 8l7 7l8 5l10 3l6 1l13 1l35-1zM300 -200h-57l-76 200h56l12-36h72l13 36h55zM248 -73l23-67l23 67zM528 -199l-14-1h-120v200h51v-60h40l33 60h56l-36-63l12-4l8-7l5-6l5-12l2-14l1-11v-33l-2-13l-3-11l-3-5l-6-7l-8-6l-4-3l-11-3zM517 -153l1 3l1 7v30l-2 6l-4 5l-7 2h-4h-57v-60h61l7 2zM655 0v-120l68 120h55v-200h-52v120l-68-120h-55v200zM833 -40h-26v40h103v-40h-25v-120h25v-40h-103v40h26zM1053 0l76-200h-56l-49 140l-48-140h-56l76 200zM1260 -200h-57l-76 200h56l12-36h72l13 36h55zM1208 -73l23-67l23 67zM1354 0h155v-40h-104v-160h-51z"],"pro":[597,"M596 -47l1-99l-1-14l-3-12l-4-9l-6-8l-4-3l-8-6l-6-1l-12-3l-6-1h-86l-13 2l-11 3l-9 6l-7 6l-3 5l-4 9l-1 6l-2 13v106l2 13l3 11l5 9l7 6l9 6l5 1l12 3l7 1h78l14-1l7-1l11-3l4-3l8-6l3-3l3-5l4-9l2-6zM545 -150v96v4l-2 6l-2 3l-5 3l-8 1h-49l-7-1l-3-2l-4-4l-2-6l-1-4v-92l1-4l2-6l4-4l6-3h57l6 3l3 1l2 3zM127 -200h-127v200h51v-57h69l14-1l6-1l11-3l9-6l4-3l6-8l4-9l1-6l2-13v-43l-2-13l-1-6l-2-5l-5-9l-7-7l-4-2l-10-5l-12-2zM125 -150l1 7l-1 33l-2 6l-4 4l-3 2l-7 1h-58v-63h62l6 2l4 5zM334 -200h-127v200h51v-60h40l33 60h56l-36-63l12-4l9-7l4-6l5-12l2-9l1-10v-32l-1-14l-2-12l-2-5l-5-9l-7-7l-4-2l-10-5l-12-2zM331 -150l2 7l-1 30l-2 6l-4 5l-3 1l-8 1h-57v-60h61l7 2l4 5z"],"expert":[1137,"M0 -200v200h159v-40h-108v-41h85v-40h-85v-39h108v-40zM360 0l-66-100l64-100h-57l-38 63l-39-63h-57l64 100l-66 100h58l40-63l40 63zM512 -199l-14-1h-120v200h51v-57h69l14-1l12-3l10-4l8-6l3-3l3-5l4-9l1-6l2-13v-43l-2-13l-1-6l-4-10l-3-4l-7-7l-9-5l-11-3zM501 -153l2 3l1 7v29l-1 7l-4 6l-5 3l-7 1h-58v-63h62l6 2zM585 -200v200h158v-40h-107v-41h85v-40h-85v-39h107v-40zM904 -199l-14-1h-120v200h52v-60h40l33 60h55l-35-63l11-4l9-7l5-6l4-12l3-14v-11v-33l-1-13l-4-11l-5-9l-3-3l-4-4l-9-5l-5-2zM894 -153l1 3l1 7v30l-2 6l-5 5l-6 2h-4h-57v-60h61l6 2zM966 -160h60v160h51v-160h60v-40h-171z"],"dvx":[652,"M6 0h90l21-1l13-2l17-5l14-8l9-7l11-11l6-10l5-10l7-18l5-21l4-17l3-21l-1-13l-1-8l-3-7l-4-7l-5-6l-8-8l-14-9l-15-6l-17-4l-18-1h-76l-3 1l-3 1l-2 3l-1 3l-40 184v3l1 2l2 2zM100 -56h-18l19-88h17h7l5 3l5 4l2 5l1 5l-4 23l-6 27l-4 9l-7 7l-8 4zM262 0h70l6-2l6-4l2-3l92-183l1-3l-2-4l-3-1h-58l-5 1l-5 4l-3 4l-50 107l-4-107l-2-4l-3-4l-6-1h-52l-3 1l-2 2l-2 2v3l15 183l1 3l2 4zM407 0h69l7-1l6-5l31-35l18 35l3 3l2 2l5 1h56h4l2-2l2-4v-3l-42-86l80-96l2-4l-2-4l-4-1h-62l-6 1l-7 6l-32 38l-19-39l-2-3l-2-2l-6-1h-56h-3l-3 2l-2 4v3l44 88l-86 94l-1 3v2l2 3z"],"onyks":[1493,"M1166 2l19 1l19-2l12-3l17-5l11-5l14-9l11-11l7-8l7-13l3-14l1-8v-8l-2-9l-3-6l-3-5l-6-6l-11-7l-15-5v-1l38-23l6-6l2-5l8-36l-1-4l-2-3l-3-1h-147l-4 1l-4 4l-1 3l-9 40l1 4l2 2l4 2h75l-45 21l-3 3l-3 3l-1 4l-6 27l1 3l4 3h39h6l4 2l4 3l1 6l-2 6l-6 6l-3 2l-5 2h-7h-8l-7-2l-8-7l-4-1h-58l-4 2l-3 4l-1 9l3 13l5 9l8 10l8 6l15 7l13 4zM72 2l14 1l22-1l19-4l16-6l8-4l12-10l11-12l9-14l6-17l9-37l5-27l1-9l-1-8l-2-8l-2-8l-4-6l-4-6l-6-6l-6-5l-14-8l-7-3l-13-4l-9-2l-13-1h-16l-11 1l-19 4l-17 7l-14 9l-11 11l-10 13l-4 8l-4 8l-5 17l-10 48l-2 16l1 9l1 8l3 7l6 10l7 8l10 7l10 6l8 3l13 3zM99 -54l-7 1l-6-1l-5-2l-3-2l-2-4l-1-4v-4l1-9l10-45l4-10l4-6l7-5l7-2h8l4 1l5 3l2 3l1 4l1 6l-2 15l-7 30l-5 17l-2 4l-5 6l-5 3zM886 2l14 1h19l20-2l17-4l16-7l13-8l10-10l8-11l6-14l2-8l2-9v-8l-1-8l-2-7l-3-6l-5-6l-9-8l-12-6l-16-5l-40-7l-6-3l-2-1l-1-3l2-4l3-3l5-2h6l9 1l3 2l6 5l5 2h59l4-2l3-3v-9l-2-7l-3-8l-6-7l-7-7l-9-7l-6-4l-11-5l-8-3l-17-3l-9-1h-15l-17 2l-16 5l-14 6l-7 3l-6 5l-10 9l-7 12l-3 6l-5 14l-1 9v8l1 8l2 8l4 6l5 6l9 8l7 4l8 4l15 4l25 4l10 2l6 3l2 2l1 2l-1 4l-3 3l-8 2l-9 1h-7l-7-1l-5-3l-7-6l-5-1h-56h-3l-3 3l-2 2v5v11l4 11l7 10l10 9l14 7l17 6zM1363 1l21 2l22-1l20-4l11-4l14-7l11-9l9-10l7-12l3-7l3-12v-7v-9l-2-7l-4-8l-6-7l-4-5l7-5l6-6l7-10l3-8l2-10v-11l-3-11l-7-10l-9-9l-12-8l-14-5l-12-3l-13-1h-14l-13 1l-17 4l-15 6l-8 4l-7 6l-10 9l-4 7l-4 7l-3 7l-2 7l-1 6v8v6l3 7l3 7l4 5l-8 5l-8 7l-7 8l-6 9l-4 9l-1 8l-1 8l2 8l2 8l4 7l6 7l7 7l8 5l10 5l11 4zM1393 -45l-10-1l-4-1l-4-3l-2-2l-1-5l1-8l4-6l7-5l9-3h5l5 1l6 4l3 3l1 5l-1 6l-3 5l-4 5l-6 3zM1410 -124h-10l-6-3l-2-2l-1-4l-1-5l1-3l4-7l7-5l8-2l9 2l4 2l4 4v5l-1 5l-2 5l-4 4l-5 3zM208 0h54l3-1l3-2l3-4l15-72l33 72l3 5l3 1l3 1h47l3-1l3-2l3-5l39-184v-3l-2-3l-2-2h-2h-52l-3 1l-3 2l-3 4l-17 79l-31-79l-3-5l-3-1l-3-1h-47l-3 1l-3 2l-3 5l-39 184v5l2 2zM469 0h59l3-1l3-2l2-4l12-57l92-128l1-3l-1-4l-4-1h-57h-4l-3 2l-6 5l-41 58l-17-58l-3-5l-3-2h-4h-51l-3 1l-3 2l-1 2l-1 3l38 128l-12 57l1 4zM622 0h56l3-1l3-1l3-5l14-62l24 62l2 4l2 2l6 1h61l3-1l3-2l2-3v-3l-38-89l74-93l2-3l-1-3l-1-2l-3-1h-65l-7 2l-5 4l-45 58l12-56v-3l-1-3l-3-1l-2-1h-55l-3 1l-4 2l-2 5l-40 184l1 5l2 2z"],"jaden":[1336,"M77 3h15l14-1l12-2l17-5l9-5l13-9l7-7l7-9l8-15l6-17l27-125l-1-4l-2-3l-4-1h-151l-4 1l-4 4l-10 45v4l2 3l4 1h85l-16 72l-4 9l-6 5l-3 2l-5 1h-5l-5-1l-4-5l-5-12l-2-2h-3h-61l-4 1l-3 4l-1 13l2 11l4 10l4 6l5 5l13 10l14 7l16 5zM189 0h58l5-1l3-1l3-4l12-20h62l3 20l2 4l5 2h54l3-1l3-2l1-3v-2l-25-183l-1-3l-2-4l-3-1l-5-1h-65l-6 2l-4 4l-3 3l-103 183v5zM296 -82l28-53l5 53zM423 0h92l21-1l19-4l11-3l14-8l9-7l11-11l6-10l5-10l7-18l5-21l4-17l3-21l-1-13l-2-8l-2-7l-4-7l-5-6l-8-8l-14-9l-15-6l-17-4l-18-1h-76l-3 1l-3 1l-2 3l-2 3l-39 184v5l2 2zM522 -56h-21l19-88h17h6l4 2l5 3l4 5l1 4l-1 12l-5 24l-5 19l-4 8l-3 4l-5 3l-6 3zM635 0h150l3-1l4-2l2-4l9-41v-4l-3-3l-3-1h-88l4-18h79l4-1l3-2l2-4l9-38v-3l-2-3l-2-1h-3h-79l4-18h86l3-1l4-3l2-3l9-41v-3l-2-3l-2-1l-3-1h-146l-3 1l-4 2l-2 5l-40 184v3l1 2l2 2zM825 0h53l3-1l4-2l2-4l16-72l33 72l3 5l2 1l4 1h46l3-1l4-2l2-5l40-184v-3l-2-3l-2-1l-2-1h-52l-3 1l-4 2l-2 4l-17 79l-32-79l-3-5l-2-1l-4-1h-46l-3 1l-4 2l-2 5l-40 184l1 5l2 2zM1091 0h70l5-1l3-1l4-3l32-36l18 35l3 3l2 2l5 1h56h3l3-2l2-4v-3l-43-86l81-96l1-4l-1-4l-4-1h-62l-6 1l-7 6l-32 38l-19-39l-2-3l-2-2l-6-1h-56h-3l-3 2l-2 4v3l44 88l-85 94l-2 2v2l1 3z"],"topas":[1005,"M259 3h20l21-3l9-2l16-6l8-4l12-10l11-12l9-14l6-17l10-37l4-27l1-9l-1-8l-1-8l-3-8l-4-6l-4-6l-6-6l-6-5l-13-8l-8-3l-13-4l-9-2l-13-1h-16l-11 1l-19 4l-16 7l-14 9l-12 11l-10 13l-4 8l-3 8l-6 17l-11 51l-1 9v9l1 8l3 7l3 7l6 9l8 8l10 7l11 5l8 3l13 3zM279 -53h-7l-6-1l-5-3l-3-5l-1-6v-5l5-24l7-30l5-9l4-6l6-3l6-2h8l4 1l5 3l3 5l1 4v7l-5 24l-7 30l-3 7l-2 4l-5 5l-6 3zM877 2l15 1l21-1l19-3l16-5l14-7l12-9l10-11l6-13l3-7l3-12l1-9l-1-8l-1-7l-3-7l-6-9l-9-8l-12-6l-16-5l-40-7l-6-3l-3-3l1-4l3-3l4-2l6-1h6l4 1l4 2l6 5l5 2h59l2-1l3-2l2-4v-9l-3-8l-4-7l-6-8l-8-7l-9-6l-10-5l-16-6l-18-3h-19l-17 2l-9 2l-15 5l-6 4l-13 8l-10 9l-8 12l-3 6l-2 7l-3 11v9v9l3 11l4 6l4 6l10 8l7 4l8 4l14 4l34 6l8 3l3 3v4l-2 2l-2 2l-8 2l-9 1h-8l-6-1l-5-3l-8-6l-4-1h-57l-3 1l-3 3l-1 2l-1 8l2 11l5 11l8 9l11 9l15 6l12 4zM31 0h59l3-1l3-2l2-5l28-131h49h3l2-2l3-5l10-46v-4l-2-3l-4-1h-168l-3 1l-4 2l-2 4l-10 47v2l1 3l2 2h3h48l-28 131v3l1 2l2 2zM390 0h61l4-1l3-2l2-4l12-55l35-1l19-2l8-1l8-3l14-6l11-8l10-10l7-13l6-15l3-13l1-13l-2-10l-3-10l-4-6l-4-5l-8-7l-13-7l-11-4l-16-3l-18-1h-81l-3 1l-3 2l-3 5l-39 184v5l2 2zM504 -115h-22l6-32h23l4 2l2 3l1 3l1 5l-3 9l-3 4l-2 2zM575 0h57l5-1l4-1l3-4l12-20h61l3 20l3 4l4 2h54l4-1l3-2l1-3v-2l-25-183l-1-3l-3-4l-2-1l-5-1h-65l-6 2l-4 4l-3 3l-103 183v5zM682 -82l28-53l4 53z"],"xte":[765,"M114 -105l-114 105h35l97-89l99 89h36l-118-105l102-95h-36l-84 78l-87-78h-36zM295 -179h100v179h25v-179h100v-21h-225zM762 -200h-197v200h200v-21h-175v-71h165v-21h-165v-66h172z"],"aera":[1079,"M150 -200h-33l-117 200h29l25-46h158l26 46h29zM133 -183l67 116h-133zM504 -200h-196v200h200v-21h-175v-71h164v-21h-164v-66h171zM691 -200h-141v200h25v-81h126l42 81h25l-43-83l14-3l8-2l6-3l8-5l4-5l3-5l4-11l2-17l-1-24l-3-16l-4-7l-6-6l-7-4l-6-3l-8-2l-13-2l-16-1zM691 -102h-116v-76h134l19 2l7 2l5 3l3 2l3 5l1 5l1 7l1 17l-1 9l-1 8l-3 4l-3 4l-3 2l-9 3l-16 2zM962 -200h-33l-117 200h30l25-46h158l25 46h29zM946 -183l66 116h-133z"],"storica":[1739,"M282 -179h100v179h25v-179h100v-21h-225zM988 -200h-148v200h25v-81h126l42 81h25l-43-83l14-3l8-2l6-3l8-5l4-5l3-5l4-11l2-17l-1-24l-3-16l-4-7l-4-4l-6-5l-6-3l-7-2l-12-2l-15-2zM986 -103l-121 1v-76h129l22 2l7 1l6 3l4 3l2 3l2 5l1 7l1 24l-2 10l-2 5l-2 2l-4 4l-7 3l-15 2zM1144 0v-200h-25v200zM1739 0l-116-200h-34l-116 200h29l25-46h158l25 46zM1539 -67l67-116l67 116zM220 -66v17l-2 14l-1 4l-4 4l-4 3l-5 2l-10 3l-20 1l-80 1l-38-2l-9-1l-7-2l-7-6l-4-7l-3-12l-1-19h-25l1 16l1 9l4 16l3 6l4 5l5 4l5 4l10 4l12 3l14 2l16 1h94l23-2l14-2l12-3l6-3l5-3l7-6l4-8l2-5l2-10l1-11v-24l-1-9l-3-8l-2-4l-5-6l-6-4l-6-3l-14-3l-19-3l-18-1l-108-1l-19-2l-10-4l-4-3l-3-5l-1-7l-1-9v-11l2-9l3-7l4-4l5-2l7-2l20-2l84-1l38 1l8 1l6 2l6 3l2 4l3 5l2 5l1 10l1 12h25l-1-16l-2-13l-2-7l-2-6l-6-7l-4-4l-8-4l-11-4l-12-1l-31-2h-69h-26l-17 2l-17 3l-14 5l-7 5l-4 4l-3 4l-3 8l-2 14l-1 15l1 14l3 11l3 7l5 6l7 4l8 4l8 2l22 3h18l95 2l30 2l11 3l5 4l3 6zM620 4h80l31-2l15-3l12-4l10-7l8-8l4-7l3-9l2-9l2-11l2-19l1-15l-1-37l-3-25l-4-15l-6-12l-3-5l-7-7l-8-4l-10-4l-11-2l-13-2l-25-1h-75l-24 2l-11 2l-7 2l-9 4l-6 3l-8 9l-5 8l-5 14l-3 13l-2 20v24v28l3 25l3 14l4 9l4 7l5 6l9 7l11 5l9 2l16 3zM702 -18l-66 1l-27-2l-11-2l-8-2l-5-4l-5-4l-3-4l-3-7l-3-15l-2-25v-37l1-21l3-16l3-8l2-4l7-6l3-2l7-3l8-2l9-1l24-1l74 1l17 1l11 2l7 3l4 2l6 6l3 6l4 11l2 14v18l1 27l-1 24l-2 14l-3 12l-3 7l-2 4l-5 4l-6 4l-7 2l-9 2zM1194 -115v25l1 22l2 18l4 14l5 12l7 10l9 7l11 5l9 2l10 2l31 2h73l32-2l17-4l7-2l6-4l5-4l5-5l3-6l3-6l4-17l1-22h-25v13l-2 11l-2 8l-4 6l-4 5l-7 3l-8 2l-9 2l-30 1l-66-1h-20l-12-2l-12-4l-5-4l-3-3l-5-9l-4-14l-1-14l-1-24v-27l1-21l3-14l2-8l3-6l7-6l5-3l10-3l23-2h85l20 1l9 1l8 2l7 4l4 4l3 5l2 5l2 9l1 20h25v-17l-2-9l-3-13l-3-6l-3-6l-7-8l-6-3l-10-5l-17-4l-20-2h-18h-65l-21 1l-14 1l-11 2l-10 3l-9 5l-7 5l-6 8l-5 9l-3 10l-3 13l-1 15z"],"durolite":[1545,"M300 1l21 3h22l10-1l10-2l10-3l8-3l8-4l8-5l6-6l6-7l6-7l4-8l4-8l3-9l3-20v-121h-66v108l-1 15l-4 12l-5 8l-5 3l-6 3l-10 1l-9-1l-6-3l-5-3l-6-8l-3-12l-1-15v-108h-68l1 121l3 20l3 9l3 8l5 8l5 7l6 7l7 6l7 5l8 4l9 3zM760 3l12 1h12l17-1l11-3l11-3l10-4l9-5l9-6l8-7l7-7l6-8l6-9l4-9l4-10l2-10l2-11l1-11l-1-11l-2-11l-4-15l-4-10l-5-8l-6-9l-7-7l-7-7l-9-7l-8-5l-10-5l-10-4l-11-3l-11-1l-12-1h-12l-12 1l-11 1l-11 3l-10 4l-10 5l-9 5l-8 7l-8 7l-10 11l-5 9l-5 9l-3 10l-3 10l-2 11v11v11l2 11l3 10l3 10l5 9l5 9l10 11l8 7l8 7l9 5l10 5l10 4l11 3zM785 -50h-10l-9-1l-8-3l-7-5l-7-6l-5-7l-4-9l-2-11v-11l1-11l3-9l5-8l5-7l7-6l8-3l9-3h9l9 1l8 3l8 5l6 6l5 7l4 9l2 11l1 11l-2 11l-3 9l-4 8l-6 7l-7 6l-8 3zM107 -200h-107v200h107l16-2l14-3l20-7l7-3l11-8l10-8l4-5l8-11l3-5l6-13l3-13l2-14v-16v-7l-3-14l-5-13l-6-11l-8-11l-9-9l-11-8l-12-7l-13-5l-14-4zM103 -53h-36v-94h32h7l9 3l8 3l7 6l6 6l4 9l3 9v15l-2 13l-4 9l-5 7l-9 8l-8 3zM527 0v-50h19l34 50h72l-42-62l13-8l7-7l9-12l4-9l3-10l1-17l-1-16l-2-8l-6-13l-9-12l-6-6l-6-4l-7-5l-16-6l-9-2l-20-3h-105v200zM567 -104l-6 2l-6 1h-28v-47h25l9 1l8 3l5 4l3 4l1 4l1 5v8l-2 6l-3 4l-3 3zM983 -52v-148h-68v200h158v-52zM1159 0v-200h-68v200zM1176 -200v52h59v148h67v-148h59v-52zM1445 -149h96v-51h-163v200h167v-51h-100v-26h84v-49h-84z"],"cinder":[1352,"M34 1l12 1h20l11-2l9-4l7-5l5-7l4-9l3-10l1-16v-24h-37v36l-2 5l-5 4l-7 2l-8-1l-6-3l-3-6l-1-35v-62l1-26l2-6l5-4l5-1h5l7 2l4 4l2 6l-1 35h38v-34l-2-12l-3-9l-5-8l-6-6l-8-4l-10-3l-11-1h-14l-11 1l-10 4l-8 5l-7 6l-4 8l-2 5l-3 9l-1 11v78l1 34l1 11l4 10l2 4l5 7l7 5l4 2zM167 0v-200h-37v200zM262 -136l-14-64h-55v200h37l-4-77l-6-90h7l10 101l15 66h57v-200h-36l3 86l7 81h-7zM386 -200h-51v200h58l17-3l9-4l7-5l6-7l4-9l2-11l1-6l1-36v-68l-3-18l-3-10l-2-4l-6-7l-7-5l-4-2l-10-3zM391 -34l-19 1v-134h16l6 1l3 2l3 3l2 6l1 55l-1 55l-1 4l-2 3l-4 3zM502 -167h49v-33h-86v200h86v-33h-49v-52h47v-33h-47zM628 -200h-55v200h37v-68h9l19 68h40l-24-74l7-5l6-6l3-7l3-9l2-11v-26l-1-20l-2-11l-3-9l-2-4l-6-7l-3-2l-8-5l-5-1zM625 -101l-15 1v-67h13l6 1l5 4l3 6l1 22l-1 23l-2 4l-2 3l-4 2zM798 0l11 2h20l11-1l10-3l8-4l7-6l4-8l4-10l2-18v-27h-38v36l-1 5l-5 4l-7 2l-8-1l-6-3l-3-6l-1-35v-62l1-26l2-6l5-4l5-1h5l6 2l5 4l1 6v35h38v-34l-2-12l-4-9l-4-8l-6-6l-8-4l-10-3l-12-1h-13l-12 1l-10 4l-8 5l-6 6l-5 8l-3 9l-2 16v31v74l1 13l3 10l1 5l5 8l6 6l8 4zM947 -200h-49v200h38v-68h8l20 68h39l-23-74l7-5l5-6l4-7l3-9l1-11l1-26l-1-20l-2-11l-3-9l-2-4l-6-7l-7-5l-4-2l-10-2zM952 -101l-16 1v-67h13l6 1l5 4l3 6l1 22l-1 23l-2 4l-2 3l-4 2zM1110 -167v-33h-86v200h86v-33h-49v-52h47v-33h-47v-49zM1169 -167h49v-33h-86v200h86v-33h-49v-52h47v-33h-47zM1272 -107l7-45l1-48h-40v200h38v-46l14-30l22 76h38l-35-118l33-82h-41l-18 48l-12 45z"],"kitsune":[785,"M480 2h13l11-2l5-2l8-4l3-3l5-7l4-9l2-10l1-13l1-76l-1-76h-37v66v95l-2 5l-3 3l-5 3h-5l-7-1l-4-2l-3-4l-1-4l-1-95l1-66h-38v143v16l2 11l3 10l2 4l6 7l7 5l4 2l10 3zM40 -152v-48h-40v200h38v-46l14-30l22 76h38l-35-118l33-82h-40l-18 48l-12 45h-7zM168 0v-200h-38v200zM185 -200v33h32v167h38v-167h32v-33zM335 1l12 1h20l11-2l8-4l7-5l6-7l3-9l3-10l2-20l-1-17l-3-14l-3-7l-2-4l-7-8l-10-6l-9-3l-23-5l-3-2l-5-5l-3-7v-18v-9l2-5l3-4l3-2l4-1h7l4 1l4 2l3 3l1 4l1 15l-1 22h36l1-20l-1-14l-2-12l-3-9l-5-8l-6-6l-8-4l-9-3l-12-1h-15l-15 2l-9 4l-7 5l-6 7l-4 9l-2 10l-1 15v22l3 14l3 7l2 4l7 7l9 5l8 4l28 7l5 4l2 7l1 19v9l-2 6l-2 4l-4 2l-4 1h-7l-4-1l-4-2l-2-3l-1-4l-2-15l1-22h-35l-1 15v19l2 11l3 10l5 8l6 6l8 4zM626 -136l-15-64h-54v200h36l-3-77l-7-90h7l10 101l15 66h57v-200h-36l3 86l7 81h-6zM785 -167v-33h-87v200h87v-33h-49v-52h46v-33h-46v-49z"]};
+diff --git a/tools/models/jf/catal.py b/tools/models/jf/catal.py
+index b67b5ef..9472ce3 100644
+--- a/tools/models/jf/catal.py
++++ b/tools/models/jf/catal.py
+@@ -11,8 +11,8 @@ from scipy.sparse.linalg import spsolve
+ from scipy.spatial import cKDTree
+ from . import bake, sdf as S, mesh as M, frame as F, view
+ 
+-# Yalnız çatal ve amortisör paketlerinde bulunan malzemeler: üst kapak, iki düğme rengi, amortisör mili ve onun iki düğmesi
+-EK = {'cap': ('#1a1b1e', 0.34, 0.75, 0), 'knob': ('#c08a34', 0.3, 0.9, 0), 'knobB': ('#c9352b', 0.3, 0.9, 0), 'shaft': ('#b98a3a', 0.16, 1, 0), 'dial': ('#2f6fd0', 0.3, 0.9, 0), 'dialB': ('#c9352b', 0.3, 0.9, 0)}
++# Yalnız çatal ve amortisör paketlerinde bulunan malzemeler: alt bacağın baskı taşımayan yüzleri, üst kapak, iki düğme rengi, amortisör mili ve onun iki düğmesi
++EK = {'leg': ('#1c1d20', 0.4, 0.05, 1), 'cap': ('#1a1b1e', 0.34, 0.75, 0), 'knob': ('#c08a34', 0.3, 0.9, 0), 'knobB': ('#c9352b', 0.3, 0.9, 0), 'shaft': ('#b98a3a', 0.16, 1, 0), 'dial': ('#2f6fd0', 0.3, 0.9, 0), 'dialB': ('#c9352b', 0.3, 0.9, 0)}
+ for _m in EK:
+     if _m not in M.MATS:
+         M.MID[_m] = len(M.MATS)
+@@ -130,7 +130,7 @@ class Model(M.Part):
+ 
+     def __init__(s, name, lod=(1.15, 1.05, 1.15, 0.95)):
+         super().__init__(name)
+-        s.lod, s.bodies = LOD.get(name.split('.')[0], lod), []
++        s.lod, s.bodies, s.print = LOD.get(name.split('.')[0], lod), [], None
+ 
+     def cast(s, mesh, mat, keep=0, crease=(36, 40, 40, 45)):
+         """SDF'ten çıkan gövdeyi ekler. crease: düzey başına kırım açısı."""
+@@ -157,7 +157,24 @@ class Model(M.Part):
+                 if i:
+                     *x, q = harden(*x, s.bodies[i - 1][2][L], 0 if L else 24)
+                     u = u[q]
+-                out.add(x, m[u], keep)
++                for q, a in s.stamp(x, m[u]):
++                    out.add(q, a, keep)
++        return out
++
++    def stamp(s, x, m):
++        """'lowers' ağını ikiye ayırır: baskının düştüğü dış yüz 'lowers' kalır, gerisi 'leg' olur (aynı boya, baskısız; atlasta dikiş kalmaz)."""
++        v, n, t = x
++        if s.print is None or not (m == M.MID['lowers']).any():
++            return [(x, m)]
++        d, R = s.print
++        a, b = np.abs(v[:, 0]) - d.X, v[:, 2] - d.Z
++        q = np.degrees(np.arctan2(a, b))
++        f = ((q > -34) & (q < 172) & (np.hypot(a, b) < 1.7 * R))[t].all(1) & (m[t[:, 0]] == M.MID['lowers'])
++        out = []
++        for g, k in ((f, m), (~f, np.where(m == M.MID['lowers'], M.MID['leg'], m))):
++            if g.any():
++                u, j = np.unique(t[g], return_inverse=True)
++                out.append(((v[u], n[u], j.reshape(-1, 3)), k[u]))
+         return out
+ 
+ 
+@@ -638,9 +655,10 @@ def bore(d, r, y, R):
+     return [S.cyl((-0.2, 0, d.rake), (0.2, 0, d.rake), r), *[S.cyl((e * d.X, -0.04, d.Z), (e * d.X, y, d.Z), R) for e in (1, -1)]]
+ 
+ 
+-def lowers(p, d, rim, body, far, *cuts, k=0.0006):
+-    """Son kesimler ve ağ. far: en uzak düzeydeki cepsiz, deliksiz biçim (boş köprü sadeleşirken yırtılıyor).
++def lowers(p, d, rim, body, far, *cuts, k=0.0006, leg=0.0255):
++    """Son kesimler ve ağ. leg: baskının yattığı bacak yarıçapı. far: en uzak düzeydeki cepsiz, deliksiz biçim (boş köprü sadeleşirken yırtılıyor).
+     rim: ağız bileziğinin yarıçapı; keçenin altındaki ince pah vitrinde tornalı halkayla düzgün döner."""
++    p.print = d, leg
+     p.cast(M.solid(S.cut(body, *cuts, k=k), H['lowers']), 'lowers', 3, (36, 42, 56, 56))
+     p.cast(M.solid(far, 0.0042), 'lowers', LAST, (62,) * 4)
+     lip = [(rim + 0.0001, -0.0028), (rim + 0.0001, -0.0011), (rim - 0.0011, 0.0001)]
+@@ -801,7 +819,7 @@ def wire(parts, bodies):
+         out = {}
+         for id, b in bodies.items():
+             d = b['d']
+-            q = out[id] = {'sealTop': d.S0, 'caliper': d.cal, 'post': POST, 'low': d.low, 'legTop': b['leg'], 'dim': [d.r, d.X, d.Z, d.rake, d.hub, d.gap, d.R]}
++            q = out[id] = {'sealTop': d.S0, 'caliper': d.cal, 'post': POST, 'low': d.low, 'legTop': b['leg'], 'leg': b.get('print', 0.0255), 'dim': [d.r, d.X, d.Z, d.rake, d.hub, d.gap, d.R]}
+             if 'hose' in b:
+                 q['guide'] = F.vec(hose_at(d, *b['hose']))
+             if 'top' in b:
+diff --git a/tools/models/marks.py b/tools/models/marks.py
+index 5e8b042..d3fe3dc 100644
+--- a/tools/models/marks.py
++++ b/tools/models/marks.py
+@@ -145,4 +145,4 @@ def main():
+     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/models/marks.js'); open(out, 'w', encoding='utf8').write(js); print(len(M), 'yazı', len(js.encode()) // 1024, 'KB')
+ 
+ 
+-main()
++if __name__ == '__main__': main()
+diff --git a/tools/models/part-marks.py b/tools/models/part-marks.py
+new file mode 100644
+index 0000000..f41bbf6
+--- /dev/null
++++ b/tools/models/part-marks.py
+@@ -0,0 +1,19 @@
++"""Çatal ve amortisör baskılarının yazıları: src/models/part-marks.js. Harfleri tools/models/marks.py keser, kullanım aynıdır:
++python3 tools/models/part-marks.py <fontsource klasörü>"""
++import json, os
++import marks as K
++from marks import fix, var
++
++K.FONT.update({'rv': var('archivo', 900, 92, True), 'rk': var('saira', 900, 125, True), 'sm': fix('sora', 800), 'mb': fix('russo-one', 400), 'dv': fix('rubik', 900, 'italic'), 'xt': fix('michroma', 400), 'cc': fix('big-shoulders-display', 900), 'line': var('archivo', 800, 110, True)})
++WORDS = {
++    'roxv': ('rv', 'ROX', -2), '40v': ('rv', '40', 0), '38v': ('rv', '38', 0), '36v': ('rv', '36', 0), '34v': ('rv', '34', 0),
++    'factory': ('line', 'FACTORY', 6), 'elite': ('line', 'ELITE', 6), 'rhythm': ('line', 'RHYTHM', 6), 'kashiwa': ('line', 'KASHIWA', 6), 'dhz2': ('rox', 'DHZ2', -4), 'hover': ('rox', 'HOVER', -4), 'x2': ('rox', 'X2', -4), 'x': ('rox', 'X', -4), 'sl': ('rox', 'SL', -4), 'dj': ('rox', 'DJ', -4),
++    'baxxer': ('rk', 'BAXXER', 0), 'zek': ('rk', 'ZEK', 0), 'lyrix': ('rk', 'LYRIX', 0), 'spike': ('rk', 'SPIKE', 0), '35': ('rk', '35', 0), 'rokkos': ('sm', 'ROKKO', 6), 'ultimate': ('sm', 'ULTIMATE', 10), 'select': ('sm', 'SELECT', 10), 'gold': ('sm', 'GOLD', 10), 'duplex': ('rk', 'SUPER DUPLEX', 0), 'vivant': ('rk', 'VIVANT', 0),
++    'rx38': ('mont', 'RX38', 2), 'ttz22': ('mont', 'TTZ22', 2), 'ttz': ('mont', 'TTZ AIR', 2), '58': ('exo', '58', 0), 'z1': ('exo', 'Z1', 0), 'cr': ('exo', 'CR', 0),
++    'manitobas': ('mb', 'MANITOBA', 4), 'mezzo': ('mb', 'MEZZO', 4), 'eldorado': ('mb', 'ELDORADO', 4), 'carnivals': ('mb', 'CARNIVAL', 4), 'pro': ('mb', 'PRO', 4), 'expert': ('mb', 'EXPERT', 4),
++    'dvx': ('dv', 'DVX', 0), 'onyks': ('dv', 'ONYKS 38', 0), 'jaden': ('dv', 'JADEN X', 0), 'topas': ('dv', 'TOPAS', 0), 'xte': ('xt', 'XTE', 8), 'aera': ('xt', 'AERA', 8), 'storica': ('xt', 'STORICA', 8), 'durolite': ('mont', 'DUROLITE', 0), 'cinder': ('cc', 'CINDER CREEK', 6), 'kitsune': ('cc', 'KITSUNE', 6),
++}
++M = {k: K.path(K.word(*w)) for k, w in WORDS.items()}
++js = f"/** Üretilmiş dosya: python3 tools/models/part-marks.py. Çatal ve amortisör yazıları: [genişlik, yol], taban çizgisi y=0, boy {K.CAP} birim (marks.js ile aynı düzen). */\nexport const WORD = {json.dumps(M, ensure_ascii=False, separators=(',', ':'))};\n"
++open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../src/models/part-marks.js'), 'w', encoding='utf8').write(js)
++print(len(M), 'yazı', len(js.encode()) // 1024, 'KB')

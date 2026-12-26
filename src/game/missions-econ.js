@@ -56,17 +56,18 @@ function rideLength(a, b) { const i = STOPS.indexOf(a.id), j = STOPS.indexOf(b.i
 /** Okları izleyen acemi bir sürücünün süresi (sn): düzde 5,5 m/s, tırmanılan her metre bir saniye. */
 export const rideTime = (a, b) => rideLength(a, b) / 5.5 + Math.max(0, b.y - a.y);
 /** Teslimat süresi acemi süresinin bu katıdır. */
-const SLACK = { kolay: 1.5, normal: 1.35, pro: 1.05 };
+const SLACK = { kolay: 1.5, normal: 1.35, pro: 1.05 }, FAR = 100, TOUR = 165; // sn: tek kapının ve bütün yolun en uzunu; teslimat kısa bir iniştir, gezi değil
 /**
  * Tohumlu teslimat rotası: çıkıştan aşağıdaki kapılar, yukarıdan aşağıya. Aynı tohum aynı rotayı verir; tohum tamamlanan teslimat sayısıdır,
  * yani iptal edip yeniden almak rotayı değiştirmez. -> {stops:[nokta], legs:[m, kuş uçuşu], limit sn, simit}
  */
 export function planDelivery(from, points, seed, level = 'normal') {
   const r = rng(7919 * (seed + 1)); for (let i = 0; i < 3; i++) r();
-  const near = points.filter(p => { const d = flat(p, from); return d > 30 && d < 320; }), low = near.filter(p => p.y < from.y - 2), pool = low.length >= 3 ? low : near.length >= 3 ? near : points.filter(p => flat(p, from) > 5);
+  const near = points.filter(p => { const d = flat(p, from); return d > 30 && d < 320 && rideTime(from, p) < FAR; }), low = near.filter(p => p.y < from.y - 2), pool = low.length >= 3 ? low : near.length >= 3 ? near : points.filter(p => flat(p, from) > 5);
   const max = Math.min(3, pool.length, seed < 1 ? 1 : seed < 3 ? 2 : 3), n = max ? r.int(1, max) : 0, bag = [...pool], deep = pool.filter(p => p.y < from.y - 25), pick = []; // kapılardan biri hep aşağı mahallede: teslimat bir iniş olsun
   while (pick.length < n) { const q = !pick.length && deep.length ? deep : bag, p = q[Math.floor(r() * q.length)]; pick.push(p); bag.splice(bag.indexOf(p), 1); }
-  const stops = [], legs = []; let at = points.find(p => flat(p, from) < 5) || from, limit = 14;
+  const stops = [], legs = [], start = points.find(p => flat(p, from) < 5) || from; let at = start, limit = 14;
+  const tour = () => [...pick].sort((a, b) => b.y - a.y).reduce(([t, a], p) => [t + rideTime(a, p), p], [0, start])[0]; while (pick.length > 1 && tour() > TOUR) pick.splice(1, 1); // uzayan yolda ara kapı düşer, aşağıdaki kalır
   while (pick.length) { // hep yokuş aşağı: önce en yukarıdaki kapı, aynı kattakilerden yakın olan
     const top = Math.max(...pick.map(p => p.y)) - 2; let b = -1, bt = 1e9; pick.forEach((p, i) => { const s = rideTime(at, p); if (p.y >= top && s < bt) { bt = s; b = i; } });
     const p = pick.splice(b, 1)[0]; stops.push(p); legs.push(flat(p, at)); limit += 8 + bt * (SLACK[level] || SLACK.normal); at = p;

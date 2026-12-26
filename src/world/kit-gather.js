@@ -4,6 +4,7 @@ import { STEPS, sortByWidth, triWidths } from './lod-sort.js';
 import { FIELDS, SwarmBuild } from './swarm-build.js';
 import { coarsenLeaves, coarsenSolid, coarsenTree, solidOnly } from './kit-lod.js';
 import { PROPS } from './kit-props.js';
+import { PATCH, bandOf } from './weave.js';
 import * as bikes from './park-bikes.js';
 import * as cars from './park-cars.js';
 /**
@@ -11,19 +12,23 @@ import * as cars from './park-cars.js';
  * dokusuna kodlanır. Telefonda ayrı bir işçide yapılır (crew.js): açılışta ana iş parçacığını meşgul eden en uzun tek parça buydu.
  */
 const UP = new Vector3(0, 1, 0), pack = L => { const known = new Map(), names = []; return { names, at: Uint16Array.from(L, v => { let i = known.get(v); if (i === undefined) { known.set(v, i = names.length); names.push(v); } return i; }) }; };
-/** İş: props [{ type, matrix, color }], trims yontma tamponları. Düz dizilere dökülür ki işçiye kopyalanmadan geçsin. low, lodK, px: kalite ayarının karşılıkları. */
-export function kitJob({ props, trims, low, lodK, px }) {
+/** İş: props [{ type, matrix, color }], trims yontma tamponları, nearTrims uzakta yerini boyanmış hâli tutanlar. Düz dizilere dökülür ki işçiye kopyalanmadan geçsin. low, lodK, px: kalite ayarının karşılıkları. */
+export function kitJob({ props, trims, nearTrims = [], low, lodK, px }) {
   const m = new Float64Array(props.length * 16); props.forEach((p, i) => m.set(p.matrix.elements, i * 16));
   return { low, lodK, px, m, type: pack(props.map(p => p.type)), color: pack(props.map(p => p.color)), bikes: bikes.archive(), cars: cars.archive(),
-    trims: trims.map(({ p, n, c, f, i, whole }) => ({ p: new Float64Array(p), n: new Float64Array(n), c: new Float64Array(c), f: new Float64Array(f), i: new Uint32Array(i), whole })) };
+    trims: [...trims, ...nearTrims].map(({ p, n, c, f, i, whole }, k) => ({ p: new Float64Array(p), n: new Float64Array(n), c: new Float64Array(c), f: new Float64Array(f), i: new Uint32Array(i), whole, near: k >= trims.length })) };
 }
 /** İşin kopyalanmadan geçecek tamponları (arşivler hariç: onlar burada da gerekir). */
 export const jobBuffers = j => [j.m, j.type.at, j.color.at, ...j.trims.flatMap(t => [t.p, t.n, t.c, t.f, t.i])].map(v => v.buffer);
 /** Düşük ayarda kademe başına pervaz eşiği: korkuluk telleri ve flamalar orta uzaklığa kadar kalır, ötesinde bir iki pikselden ince her şey düşer. */
-const TRIM = 24, TRIM_LOW = [0.45, 0.45, 0.54, 1, 1, 0.95, 0.74, 0.95];
-/** Pervaz, tel ve korkulukları üçgen üçgen TRIM metrelik hücrelere ayırıp sürüye katar; ince parçalar uzakta düşer. */
+const TRIMS = 24, TRIM_LOW = [0.45, 0.45, 0.54, 1, 1, 0.95, 0.74, 0.95];
+/**
+ * Pervaz, tel ve korkulukları üçgen üçgen hücrelere ayırıp sürüye katar; ince parçalar uzakta düşer. near olanlar (evlerin doğraması) yapıların karolarıyla (weave.js PATCH)
+ * aynı hücrelerdedir ve duvar uzak hâline geçtikten az sonra bütünüyle kaybolur: pencereler artık duvara boyanmıştır.
+ */
 function gatherTrims(solid, { trims, low, px }) {
   for (const B of trims) {
+    const TRIM = B.near ? PATCH : TRIMS, end = B.near ? bandOf(low) + PATCH : 1e9;
     const w = triWidths(B.p, B.i), cells = new Map(); for (const [a, b] of B.whole || []) w.fill(1e3, a, b); // genişlik, parçanın bütününden hesaplanır; hücrelere sonra bölünür
     for (let t = 0; t < w.length; t++) { const a = B.i[t * 3] * 3, b = B.i[t * 3 + 1] * 3, c = B.i[t * 3 + 2] * 3, k = (Math.floor((B.p[a] + B.p[b] + B.p[c]) / 3 / TRIM) + 256) * 512 + Math.floor((B.p[a + 2] + B.p[b + 2] + B.p[c + 2]) / 3 / TRIM) + 256; let L = cells.get(k); if (!L) cells.set(k, L = []); L.push(t); }
     const D = (a, b) => (B.p[a * 3] - B.p[b * 3]) ** 2 + (B.p[a * 3 + 1] - B.p[b * 3 + 1]) ** 2 + (B.p[a * 3 + 2] - B.p[b * 3 + 2]) ** 2, long = new Float64Array(w.length); for (let t = 0; t < w.length; t++) { const a = B.i[t * 3], b = B.i[t * 3 + 1], c = B.i[t * 3 + 2]; long[t] = Math.max(D(a, b), D(b, c), D(c, a)); }
@@ -32,7 +37,7 @@ function gatherTrims(solid, { trims, low, px }) {
       const idx = new Uint32Array(L.length * 3), wide = new Float32Array(L.length); let lo = 1e9, hi = -1e9;
       for (let i = 0; i < L.length; i++) { wide[i] = w[L[i]]; for (let j = 0; j < 3; j++) { const v = idx[i * 3 + j] = B.i[L[i] * 3 + j], y = B.p[v * 3 + 1]; if (y < lo) lo = y; if (y > hi) hi = y; } }
       const q = low ? sortByWidth(idx, wide, 1e6, px, TRIM_LOW) : sortByWidth(idx, wide, 1e6, px * 1.4);
-      solid.fixed(B, q.index, q.counts, STEPS, [(Math.floor(k / 512) - 256 + 0.5) * TRIM, (lo + hi) / 2, (k % 512 - 256 + 0.5) * TRIM], TRIM / 2);
+      solid.fixed(B, q.index, q.counts, STEPS, [(Math.floor(k / 512) - 256 + 0.5) * TRIM, (lo + hi) / 2, (k % 512 - 256 + 0.5) * TRIM], TRIM / 2, { end });
     }
   }
 }

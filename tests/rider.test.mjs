@@ -82,7 +82,7 @@ test('düz zeminde kaza 2,5 saniyede durur, beden yere uzanır', () => {
   }
 });
 test('genç oran: baş ve ayak büyür, taban basılan yerde kalır, büyüme kareden kareye birikmez', () => {
-  const r = createRider(DEFAULT_LOADOUT, { lod: 1 }), b = createBike(DEFAULT_LOADOUT, { lod: 1 }), M = new Matrix4(), v = new Vector3(), w = new Vector3(), at = i => M.fromArray(r.rig.skeleton.boneMatrices, i * 16), size = i => at(i).getMaxScaleOnAxis(); b.update({ dt: 0 });
+  const r = createRider({ ...DEFAULT_LOADOUT, helmet: 'he_mahalle' }, { lod: 1 }), b = createBike(DEFAULT_LOADOUT, { lod: 1 }), M = new Matrix4(), v = new Vector3(), w = new Vector3(), at = i => M.fromArray(r.rig.skeleton.boneMatrices, i * 16), size = i => at(i).getMaxScaleOnAxis(); b.update({ dt: 0 });
   const olc = (head, label) => { for (const [i, k] of [[B.head, head], [B.lids, head], [B.neck, BIG.neck], [B.foot, BIG.foot], [B.toe + SIDE_N, BIG.foot], [B.chest, 1], [B.shin, 1]]) assert.ok(Math.abs(size(i) - k) < 1e-3, `${label} kemik ${i}: ${size(i)}`); };
   for (let i = 0; i < 90; i++) r.update(ride(b, { crouch: i / 90 })); olc(BIG.head, 'sürüş');
   for (const i of [B.foot, B.foot + SIDE_N]) { v.set(0, -0.1, 0).add(r.rig.bindPos[i]).applyMatrix4(at(i)); w.set(0, -0.1, 0).applyQuaternion(r.rig.quat[i]).add(r.rig.pos[i]); assert.ok(v.distanceTo(w) < 1e-3, 'taban kaydı ' + v.distanceTo(w)); }

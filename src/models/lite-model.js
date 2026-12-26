@@ -103,7 +103,7 @@ void main() {
 }`;
 
 // ---------------------------------------------------------------- bisiklet
-const BONES = 17, MATS = 40;
+const BONES = 17, MATS = 48; // 40 ortak malzeme, kalanı paketlerin kendisinin (builder.js own)
 const BIKE_V = `${HEAD}${PLACE}${SURFACE}
 in vec4 position, aMix; in vec2 normal, aUv; uniform vec4 uBone[${BONES * 3}], uPal[${MATS * 3}]; uniform mediump vec3 uSpin; ${GLSL_FLEX}
 out vec3 vUv; flat out mediump vec4 vC, vC2; flat out mediump vec3 vC3; out mediump vec4 vT; out mediump vec2 vD;
