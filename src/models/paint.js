@@ -12,7 +12,7 @@ export function contrast(a, b) { const l = Math.abs(lum(a) - lum(b)); _a.set(a);
 const mix = (a, b, t) => '#' + _a.set(a).lerp(_b.set(b), t).getHexString();
 
 /** İç boru kaplamaları. */
-export const TUBE = { siyah: ['#17181b', 0.16, 0.85], altin: ['#a87126', 0.29, 1], krom: ['#d5d9dc', 0.10, 1] };
+export const TUBE = { siyah: ['#17181b', 0.16, 0.85], altin: ['#a56c28', 0.26, 1], krom: ['#d5d9dc', 0.10, 1] };
 /**
  * Bisiklet başına donanım rengi; verilmeyen boyadan türetilir. finish: fabrika boyasının yüzeyi ('satin' ipek mat, 'matte', 'flake' simli, 'metal' çıplak metal; yoksa parlak vernik),
  * tube: iç boru, lowers: alt bacak ('paint' kadronun kendi rengi), ink: üstündeki yazı, spring: yay, trim: amortisörün eloksal halkaları, pop: mafsal kapakları ve kelepçe, hub, nipple, pedal, lever: verilmezse siyah.

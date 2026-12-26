@@ -4,7 +4,7 @@ import { finish } from '../src/core/slice.js';
 import { DEFAULT_LOADOUT, byId } from '../src/data/catalog.js';
 import { createBike } from '../src/models/bike.js';
 import { F, Lights, noShade, V } from '../src/models/lite-light.js';
-import { installToneMapping } from '../src/world/environment.js';
+import { installToneMapping } from '../src/world/ton.js';
 import { EnvMap } from '../src/world/lite-env.js';
 
 /** Bakışlar: [göz, hedef, dikey görüş açısı]. foto: oyuncunun gönderdiği resmin kamerası (tekerlerin elipslerinden çözüldü). */

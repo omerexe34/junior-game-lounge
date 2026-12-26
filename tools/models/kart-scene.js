@@ -9,6 +9,7 @@ import { image, imageNames } from '../../src/models/images.js';
 import { createRider } from '../../src/models/rider.js';
 import { B, SIDE_N } from '../../src/models/rider-rig.js';
 import { byId, DEFAULT_LOADOUT, FACTORY, ITEMS, fits } from '../../src/data/catalog.js';
+import { installToneMapping } from '../../src/world/ton.js';
 
 const V = (...a) => new THREE.Vector3(...a), M4 = () => new THREE.Matrix4();
 const KIN = ['firtina', 'poyraz', 'yoruk', 'keci', 'taklaci']; // dükkândaki parça, uyduğu ilk bisikletten çekilir
@@ -80,7 +81,7 @@ function stockItem(id) { const { slot } = byId[id.split('.')[0]]; return { id, s
 /** list: [[kimlik, { w, h }]...] */
 export async function shoot(list, ss = 3) {
   await Promise.all(imageNames.map(n => image(n).ready));
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); installToneMapping(renderer); renderer.toneMappingExposure = 0.84; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer), cam = new THREE.PerspectiveCamera(13, 1, 0.1, 60), out = {}; scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = 0.62;
   const key = new THREE.DirectionalLight('#fff4e2', 2.7), rim = new THREE.DirectionalLight('#dcebff', 1.7); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.008; for (const e of ['left', 'right', 'top', 'bottom']) key.shadow.camera[e] = (e === 'left' || e === 'bottom' ? -1 : 1) * 1.25; scene.add(key, key.target, rim, rim.target);
   const gl = renderer.getContext(), cv = document.createElement('canvas'), g = cv.getContext('2d');
