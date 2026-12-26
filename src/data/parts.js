@@ -67,15 +67,15 @@ export const PARTS = [
   shock('am_rox_hava', 'Rox Hover Air', 'Gold', 4000, { desc: 'Air, jumps highest', fits: LONG, kind: 'air', can: '#1b1c1f', trim: '#d3a02c', add: { susp: 3, jump: 14 } }, 5),
   shock('am_rox_mini', 'Rox Mini Air', 'Gold', 2500, { desc: 'Small, stiff, big pop', fits: DIRT, kind: 'airs', can: '#1b1c1f', trim: '#d3a02c', add: { jump: 10, air: 3 } }, 4),
 
-  // Fren. stop: gücü; style 'mech' telli, 'hyd2' 2 piston, 'hyd4' 4 piston; rotor: disk çapı (m); color: kaliper ve kol eloksalı
+  // Fren. stop: gücü; model: biçimi ve yüzeyleri (models/brake-kit.js); rotor: disk çapı (m); color: kaliper ve kol eloksalı
   brake('br_orj', 'Factory brakes', null, 0, { desc: 'Came with the bike' }),
-  brake('br_tel', 'Cable discs', null, 0, { desc: 'Stops late', stop: 40, style: 'mech', rotor: 0.16, color: '#4a4d50' }),
-  brake('br_h2', 'Shimada Duo', 'Black', 1500, { desc: 'Stops with one finger', stop: 65, style: 'hyd2', rotor: 0.18, color: '#22252a' }),
-  brake('br_h4', 'Shimada Halo', 'Gold', 3600, { desc: 'Stays cool on descents', stop: 85, style: 'hyd4', rotor: 0.203, color: '#c7922e' }, 4),
-  brake('br_cipher', 'Stram Cipher', 'Silver', 4200, { desc: 'Strong and easy to feel', stop: 89, style: 'hyd4', rotor: 0.203, color: '#c5cacf' }, 5),
-  brake('br_magma', 'Magma M7', 'Neon', 5600, { desc: 'Bites hard, stops short', stop: 94, style: 'hyd4', rotor: 0.203, color: '#cfe32a' }, 6),
-  brake('br_pro', 'Faith Tech 4', 'Red', 7600, { desc: '220 mm discs, race brakes', stop: 100, style: 'hyd4', rotor: 0.22, color: '#c9352b' }, 7),
-  brake('br_pro_mor', 'Faith Tech 4', 'Purple', 7800, { desc: '220 mm discs, race brakes', stop: 100, style: 'hyd4', rotor: 0.22, color: '#6f42b5' }, 8),
+  brake('br_tel', 'Cable discs', null, 0, { desc: 'Stops late', stop: 40, model: 'mech', rotor: 0.16, color: '#4a4d50' }),
+  brake('br_h2', 'Shimada Duo', 'Black', 1500, { desc: 'Stops with one finger', stop: 65, model: 'hyd2', rotor: 0.18, color: '#22252a' }),
+  brake('br_h4', 'Shimada Halo', 'Gold', 3600, { desc: 'Stays cool on descents', stop: 85, model: 'hyd4', rotor: 0.203, color: '#c7922e' }, 4),
+  brake('br_cipher', 'Stram Cipher', 'Silver', 4200, { desc: 'Strong and easy to feel', stop: 89, model: 'hyd4', rotor: 0.203, color: '#c5cacf' }, 5),
+  brake('br_magma', 'Magma M7 Pro', 'Neon', 5600, { desc: 'Bites hard, stops short', stop: 94, model: 'm7', rotor: 0.203, color: '#d4ec1c' }, 6),
+  brake('br_pro', 'Faith Tech 4', 'Red', 7600, { desc: '220 mm discs, race brakes', stop: 100, model: 'hyd4', rotor: 0.22, color: '#c9352b' }, 7),
+  brake('br_pro_mor', 'Faith Tech 4', 'Purple', 7800, { desc: '220 mm discs, race brakes', stop: 100, model: 'hyd4', rotor: 0.22, color: '#6f42b5' }, 8),
 
   // Lastik. grip tutunma, roll yuvarlanma, tread ve knob dişin türü ve boyu (models/wheel.js), wall yanağın rengi, ink yanaktaki yazı
   tyre('ti_orj', 'Factory tyres', null, 0, { desc: 'Came with the bike' }),
