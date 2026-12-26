@@ -148,6 +148,8 @@ export function createNative({ onBack = () => false, onPause = () => {}, onResum
       if (!N) globalThis.navigator?.vibrate?.(p); else if (p > 0) call('buzz', p | 0); else if (!N.pattern) { if (p.length) call('buzz', p[0]); } else call('pattern', p ? p.join() : '', p.length > 3 ? 130 : 255);
     },
     exit() { H.pause(); call('exit'); }, // önce oyun kaydeder, sonra yedek gider
+    /** Oyun kendini kapatabilir mi? iPhone'da uygulama kendini kapatmaz, Çık düğmesi görünmez. */
+    closes: typeof N?.exit === 'function',
     /** Kare hızı ayarı: ekranın yenileme hızı buna göre istenir ('auto', '30' ve '60' için 60 Hz, 'max' için en yükseği). */
     fps(mode) { if (mode && mode !== fps) call('fps', fps = String(mode)); },
     /** Arkada başka bir uygulama müzik çalıyor mu? Çalıyorsa oyunun müziği susmalı. */

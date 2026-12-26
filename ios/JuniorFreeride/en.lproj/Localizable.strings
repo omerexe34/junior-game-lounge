@@ -1,0 +1,4 @@
+/* Kabuğun kendi sözleri; oyununkiler src/i18n içindedir. Dil eklenince burada da klasör açılır (tests/ios-kabuk.test.mjs söyler). */
+"crashed_title" = "The game keeps closing";
+"crashed_text" = "Your progress is safe. Close the apps running in the background and try again. If it still closes, turn the phone off and on.";
+"retry" = "Try again";
