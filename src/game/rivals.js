@@ -13,6 +13,7 @@ import { field } from './rivals-cast.js';
 const CHASE = [0.8, 1.3, 2, 3.4, 5.2], AFTER = [1, 1.08, 1.17]; // CHASE: geçilen rakibin oyuncudan kaç sn sonra bitireceği (45 sn'lik hatta); AFTER: bronzdan sonrakilerin sınırı
 const GUESS = { kolay: 1.22, normal: 1.25, pro: 1.32 }; // hattı ilk kez inen oyuncunun beklenen süresi, altının katı
 const NEAR = 1.3, PULL = 0.05, FAIR = 0.62; // sn: yakın sayılan ara; yakın kalmak için oynanan hız payı; hattın bu kesrinden sonra hız payı yok
+const PREY = 0.5, LEAD = 1.1; // hattın yarısına dek geçilecek ilk rakip oyuncunun bu kadar sn önündedir
 const AIR = 0.03, WIDE = 0.95, LONG = 2.4, SIDE = 2.1; // havada hız oynaması; iki sürücünün yan yana (m) ve art arda (m) en az arası; yana kayma hızı (m/s)
 const PATIENCE = 2.2, FALL = 2.7, REST = 14; // sn: duran oyuncunun arkasında bekleme; yerde kalma; iki düşüş arası
 const STAGGER = [0.45, 0, -0.9, 0.95, 1.4], LANE = [0.95, -1.05, 0.5, 1, -0.95]; // yuvarlanan başlangıçta oyuncuya göre sn (+ önde) ve yan yer: sonuncular önde başlar, ilk saniyelerde geçilir
@@ -100,7 +101,7 @@ export function createRivals({ ground, store, bus, count = 5 }) {
     if (unseen && !q.view.air && q.t > 2 && (need > 1.22 || need < 0.82)) { const r = pick(q, due, q.u); if (r !== q.ride) { q.t = timeAt(r, q.u); q.ride = r; need = (r.time - q.t) / due; q.view.fresh = true; } }
     else if (!q.view.air && !q.view.trick && q.t > 1 && !late0(u) && (q.hold = (q.hold || 0) - 1) <= 0 && (need > 1.16 || need < 0.86)) { q.hold = 20; const r = pick(q, due, q.u); if (r !== q.ride && cross(q, r)) need = (r.time - q.t) / due; }
     // Yakın kavga: aranın büyümesine küçük bir payla karşı koyar; hattın son bölümünde bu da yoktur
-    const gap = timeAt(q.ride, u) - q.t; let r = need; if (!late) r += gap > NEAR ? PULL : gap < -NEAR ? -PULL : 0;
+    const gap = timeAt(q.ride, u) - q.t; let r = need; if (!late) r += T < q.limit && u < (n - 1) * PREY && !field5.some(o => o.i < q.i && T < o.limit) ? clamp((gap + LEAD) * 0.08, -PULL, 0.08) : gap > NEAR ? PULL : gap < -NEAR ? -PULL : 0; // geçilecek ilk rakip önce az ileride gider: yakalanacak biri hep vardır
     if (q.c.falls && !q.fell && !late && !behind && need < 0.8 && q.d < 40 && q.d > 5 && clock - lastFall > REST && sum > 6 && !q.view.air && !q.view.trick && Math.hypot(q.view.vx, q.view.vz) > 3.5) { q.fell = true; q.down = FALL; lastFall = clock; q.view.mode = 'crash'; bus.emit('rival', { type: 'fall', id: q.c.id, pos: q.view }); }
     return clamp(r, behind ? 0.72 : 0.66, unseen ? 1.6 : need > 1.14 && behind ? 1.24 : 1.13);
   }
