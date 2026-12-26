@@ -8,6 +8,9 @@ import { linesOf } from '../src/game/assist-lines.js';
 import { casual, createGame, novice, roamer, follower, DEFAULT_LOADOUT, DT, rng, clamp, wrap } from './feel-bots.mjs';
 
 export const DESCENTS = ['cam', 'sarikiz', 'kaz', 'patika', 'buyuk', 'orta', 'kucuk', 'hatA', 'hatB', 'hatC', 'hatD'];
+/** Atlayış zincirleri: dört ana hat ve kasabanın üç yan zinciri; iyi bir sürücü hepsini frensiz iner. */
+const row = (id, a, b) => Array.from({ length: a - b + 1 }, (_, i) => id + (a - i));
+export const CHAINS = { 'A Cascade': row('c', 10, 1), 'B Zipper': row('zip', 10, 1), 'C Overpass': row('over', 10, 2), 'D Elbows': ['elbow10', 'e9', 'elbow8', 'e7', 'elbow5', 'e4', 'elbow3', 'e2'], 'High Road': [...row('high', 10, 3), 'c2', 'c1'], 'Garden Steps': ['garden7', 'garden5', 'garden4', 'garden3', 'garden2'] };
 const tally = (o, k) => { o[k] = (o[k] || 0) + 1; };
 
 export function createLab(W) {
@@ -169,7 +172,21 @@ export function createLab(W) {
     g.bus.on('mission', e => { if (e.state !== 'start') end = e; }); g.missions.start(it.id); const { plan } = g.missions.active.run, drive = onArrows(g, k + 5); for (; t < 700 && !end; t += DT) g.frame(drive());
     return { ok: end?.state === 'win', time: t, limit: plan.limit, stops: plan.stops.map(s => s.name) };
   }
-  return { roam, descend, approach, attempt, can, sloppy, zone, race, errand, deliver, pick, session, rolling, finish, leave, trails };
+  /**
+   * İyi bir sürücü: verilen transferleri sırayla, her birinin yardım çizgisinden geçerek iner; frene basmaz, hızı azalınca pedal çevirir. Dönen: { links: [{ n, stair, t, y }], landed: transfer olayları (link: kaçıncı halka), runs: biten zincirlerin boyları, done, t, crash }.
+   */
+  function master(ids, level = 'kolay', { lo, most = 90, v } = {}) {
+    const lines = linesOf(world, ground), T = ids.map(id => ({ l: lines.find(l => l.kind === 'transfer' && l.id === id), t: world.transfers.find(t => t.id === id) })), g = createGame(W, { level, lo }), P = g.P, o = {}, q = {};
+    const r = { links: [], runs: [], landed: [], done: 0, t: 0, crash: '', g }; T[0].l.at(0, o); g.ph.place(o.x, ground.height(o.x, o.z, T[0].l.y(0) + 1), o.z, Math.atan2(o.tx, o.tz), v ?? T[0].t.minSpeed);
+    g.bus.on('chain', e => (e.phase === 'link' ? r.links.push({ n: e.n, stair: e.stair, t: r.t, y: e.pos.y }) : r.runs.push(e.n))); g.bus.on('crash', e => { r.crash ||= e.reason; }); g.bus.on('transfer', e => r.landed.push(e)); let i = 0, lip = 0;
+    for (; r.t < most && !r.crash && !(i === T.length && r.t > lip + 2.5); r.t += DT) {
+      const { l, t } = T[Math.min(i, T.length - 1)]; l.nearest(P.pos.x, P.pos.z, q); const d = (P.pos.x - l.lipX) * Math.sin(t.from.yaw) + (P.pos.z - l.lipZ) * Math.cos(t.from.yaw); l.at(Math.min(q.s + 2.2 + P.speed * 0.32, l.len), o);
+      const e = wrap(Math.atan2(o.x - P.pos.x, o.z - P.pos.z) - P.yaw), inp = { steer: P.airborne ? 0 : clamp(e * 3, -1, 1), pedal: P.speed < t.minSpeed * 1.05 && !P.airborne }; if (level !== 'kolay' && d > -0.6 - P.speed * DT && d < -0.2) inp.jump = true;
+      if (i < T.length && d > 0 && Math.abs(P.pos.y - l.lipY) < 3 && ++i === T.length) lip = r.t; g.frame(inp);
+    }
+    r.done = i; if (g.missions.chain) r.runs.push(g.missions.chain); return r;
+  }
+  return { master, roam, descend, approach, attempt, can, sloppy, zone, race, errand, deliver, pick, session, rolling, finish, leave, trails };
 }
 
 /** Oyuncunun 5-22 m önündeki, yolun en gerisindeki ok (yoksa -1). */

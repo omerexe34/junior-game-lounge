@@ -56,7 +56,7 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
   const walkers = createWalkers({ ground, paths: walk, D: people, mesh: A, sound, discs, say, sight }), kitty = createCats({ ground, spots, D: cats, mesh: A, sound, discs, sight, disc0: nP });
   const quay = world.places?.harbor || { x: 8, y: 2, z: 171 }, perches = [[-9, 5], [-7.4, 6.2], [7, 5.4], [15, 6]].map(([a, b]) => ({ x: quay.x + a, y: quay.y + 1, z: quay.z + b })).filter(p => { const h = ground.height(p.x, p.z, p.y); return h > 0.8 && h < quay.y + 1.2; });
   const flock = createFlock({ ground, spots: yards, D: doves, mesh: A, sound, sight }), sky = createGulls({ ground, D: gulls, mesh: A, sound, perches }), traffic = createTraffic({ ground, paths, D: vans, mesh: B, sound, discs, say: honk, sight, disc0: nP + nC }), sea = createBoats({ D: boats, mesh: B, sight }), pass = createPass({ ground: solid, sound, walkers: walkers.list, cars: traffic.cars });
-  const air = { spin: 0, flip: 0, t: 0, top: 0, trick: false, told: false, was: false, mode: 'ride', steps: 0 }, foot = { x: 0, y: 0, z: 0, yaw: 0 }, eye = new THREE.Vector3(1e6, 0, 0); let quiet = 0, bell = false; bus?.on('bell', () => { bell = true; });
+  const air = { spin: 0, flip: 0, t: 0, top: 0, trick: false, told: false, was: false, mode: 'ride', steps: 0 }, foot = { x: 0, y: 0, z: 0, yaw: 0 }, eye = new THREE.Vector3(1e6, 0, 0); let quiet = 0, bell = false, link = 0; bus?.on('chain', e => { if (e.phase === 'link') link = e.n; }); bus?.on('bell', () => { bell = true; });
 
   /** Büyük hareketi oyuncu durumundan sezer: havadayken en büyük değerleri tutar, iniş anında tartar. */
   function watch(dt, P) {
@@ -66,8 +66,8 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
       air.spin = Math.max(air.spin, Math.abs(P.spin || 0)); air.flip = Math.max(air.flip, Math.abs(P.flip || 0)); air.t = Math.max(air.t, P.airTime || 0); air.top = Math.max(air.top, P.pos.y);
       if (!air.told && quiet < 0.4 && (air.trick || air.flip > 0.6 || air.spin > 1.2 || air.t > 0.55)) air.told = P.mode !== 'ride' || walkers.gaze(P);
     } else if (air.was) {
-      air.was = false; flock.startle(P); const p = (air.flip > 5 ? 0.6 : 0) + (air.spin > 2.6 ? 0.4 : 0) + (air.trick ? 0.3 : 0) + Math.max(0, air.t - 0.6) * 0.5 + Math.max(0, air.top - P.pos.y - 2) * 0.12;
-      if (P.mode === 'ride' && quiet < 0 && p > 0.22) { quiet = 2.5; walkers.applaud(P, Math.min(1, p)); }
+      air.was = false; flock.startle(P); const p = (air.flip > 5 ? 0.6 : 0) + (air.spin > 2.6 ? 0.4 : 0) + (air.trick ? 0.3 : 0) + Math.max(0, air.t - 0.6) * 0.5 + Math.max(0, air.top - P.pos.y - 2) * 0.12 + Math.min(0.7, link * 0.12), go = link > 2 ? 1.2 : 0; link = 0; // uzayan zinciri gören her inişte coşar
+      if (P.mode === 'ride' && quiet < go && p > 0.22) { quiet = 2.5; walkers.applaud(P, Math.min(1, p)); }
     }
     const n = P.stair?.on ? P.stair.n : 0; if (!n && air.steps > 14 && P.mode === 'ride' && quiet < 0) { quiet = 2.5; walkers.applaud(P, Math.min(0.6, air.steps / 60)); } air.steps = n; // uzun merdiveni inen de alkış alır
     if (P.mode === 'crash' && air.mode !== 'crash') walkers.pity(P); air.mode = P.mode;

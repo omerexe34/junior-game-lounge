@@ -47,12 +47,13 @@ import { createReturn } from './ui/donus.js';
 
 const $ = s => document.querySelector(s), REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const BOL_PARA = true; // oyunun sahibinin isteği: para sınırsız gelir. Herkese açık yayında false olur; açık gelmiş telefonda açık kalır, oyuncu Ayarlar > Diğer > Kayıt'ta değiştirir (store.js `bol`)
 const TRY_TIME = 180, WAKE = 0.6; // WAKE sn: menü arkasında duran dünya, bir değişiklikten sonra bu kadar çizilir
 const ROOM = 13; // ms: dükkân açılırken ekranın bir yenilenişinde odanın kuruluşuna verilen süre
 const GLIDE = 0.9, SHOW = 3; // sn: başlıktan sürüşe süzülüş; sonuç kartının arkasında dünyanın yaşadığı süre (sular durulsun, konfeti insin)
 
 async function boot() {
-  const canvas = $('#game') || $('canvas'), root = $('#ui'), bus = createBus(), store = createStore(bus), query = new URLSearchParams(location.search), set0 = store.data.settings;
+  const canvas = $('#game') || $('canvas'), root = $('#ui'), bus = createBus(), store = createStore(bus, { bol: BOL_PARA }), query = new URLSearchParams(location.search), set0 = store.data.settings;
   const keepLevel = (level, key) => { store.setting('autoLevel', level); store.setting('autoKey', key); }; // ölçülen kademe bir dahaki açılışta hazır olsun
   let ride = () => null, snap = () => null, lost = false; // sürüş kurulana dek saklanacak yer, çizilecek resim yoktur
   if (set0.lang && set0.lang !== lang()) return location.reload(); // kayıt bu açılışta yedekten geldi (core/native.js): sayfanın başındaki dil seçimi onu göremedi
@@ -175,6 +176,7 @@ async function boot() {
   }
   bus.on('crash', () => { hitstop = REDUCED ? 0 : 0.05; cam.kick(0.9); avatar.startCrash(ph.matrix); fx.burst(P.pos, P.mat, 0.8, P); store.data.stats.crashes = (store.data.stats.crashes || 0) + 1; });
   bus.on('land', d => { if (d.quality !== 'crash' && d.airTime > 0.2) { const k = sat(d.impact / 11); if (d.seat) fx.burst(P.pos, 'basamak', 0.45 + k * 0.5, P); else if (k > 0.12) fx.burst(P.pos, P.mat, k * 0.8, P); cam.kick(k * 0.6); } });
+  bus.on('chain', d => { if (d.phase === 'link' && d.n > 1) cam.open(Math.min(1, 0.4 + d.n * 0.1)); });
   bus.on('stairs', d => { if (d.phase === 'floor') { cam.kick(0.22 + d.v * 0.05); fx.burst(P.pos, P.mat, sat(d.v / 12), P); } });
   bus.on('splash', d => { fx.splash(d.pos); endCrash(); bus.emit('toast', { text: t('You fell in the sea'), kind: 'bad' }); }); bus.on('respawn', () => { endCrash(); shots.drop(); if (!veiled) cam.snap(P); }); bus.on('jump', d => { if (d.k > 0.3) fx.burst(P.pos, P.mat, 0.12 * d.k, P); });
   // Final: rıhtımdan denize. Kamera uçuşu yandan izler; suya girince sıçrama, konfeti ve yazı; ardından sonuç kartı
@@ -228,7 +230,7 @@ async function boot() {
   function update(real) {
     paint = null; const scr = ui.screen, room = roomScreens[scr]; if (scr !== behind && playing) { if (scr === 'kart') after = SHOW; else if (scr && !behind) missions.settle(); }
     const paused = !!scr && !(scr === 'kart' && (after -= real) > 0); let dt = real; redress(room); input.enabled = playing && !scr; if (scr && !demo) ph.letGo(); if (hitstop > 0) { hitstop -= real; dt *= 0.15; }
-    const inp = input.update(real, P.airborne && playing); if (demo) input.lookX = input.lookY = 0; if (!demo && !paused && !room) { finale.update(real); lessons.update(real, inp, !scr && !finale.phase); dt *= Math.min(finale.slow, lessons.slow); } net?.update(real, paused, demo); view.time += dt; view.hour = world.env.hour;
+    const inp = input.update(real, P.airborne && playing); if (demo) input.lookX = input.lookY = 0; if (!demo && !paused && !room) { finale.update(real); lessons.update(real, inp, !scr && !finale.phase); dt *= Math.min(finale.slow, lessons.slow, REDUCED ? 1 : missions.beat(real)); } net?.update(real, paused, demo); view.time += dt; view.hour = world.env.hour;
     if (room) {
       if (manualStep) shopWork(); const showroom = shopRoom.ready && shopRoom.show; ui.update(hud); audio.update(real, { player: P, view, paused: true }); if (showroom) { showroom.update(real, manualStep ? 1e9 : undefined); paint = drawRoom; } return;
     } shopRoom.rest(real);
@@ -247,7 +249,7 @@ async function boot() {
     camera.updateMatrixWorld(); if (demo || !paused) life.update(dt, view); kutu.lap(3); if (!asleep) world.update(dt, view); kutu.lap(4); // canlılar kameranın yeni yerine göre seçilir
     cloth.rotation.y = Math.sin(view.time * 3) * 0.25;
     ringT -= real; if (ringT <= 0) { ringT = 0.4; keepPrograms(renderer); let z = '', br = 1e9; for (const q of world.zones) { const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z); if (d < q.r && q.r < br) { br = q.r; z = q.name; } } if (z !== nearZone) { nearZone = z; zoneT = 0; } else if (z && z !== zone && playing && (zoneT += 0.4) > 1.5) { zone = z; bus.emit('zone', { name: z }); } } // köşeden geçen girmiş sayılmaz
-    hud.mode = P.mode; hud.speed = Math.abs(P.speed) * 3.6; hud.grounded = P.grounded; hud.airborne = !!P.airborne; hud.airTime = P.airborne ? P.airTime : 0; hud.combo = tricks.combo; hud.live = tricks.liveText(); hud.steps = P.stair.on ? P.stair.n : 0; hud.beat = P.onStairs && !P.airborne ? P.stair.rate : 0; hud.money = store.data.money; hud.level = store.data.level; hud.xpK = store.xpK?.() ?? 0; hud.zone = zone; hud.prompt = playing && P.mode !== 'crash' && !finale.phase ? missions.prompt(P) : null;
+    hud.mode = P.mode; hud.speed = Math.abs(P.speed) * 3.6; hud.grounded = P.grounded; hud.airborne = !!P.airborne; hud.airTime = P.airborne ? P.airTime : 0; hud.combo = tricks.combo; hud.live = tricks.liveText(); hud.steps = P.stair.on ? P.stair.n : 0; hud.beat = P.onStairs && !P.airborne ? P.stair.rate : 0; hud.money = store.purse; hud.level = store.data.level; hud.xpK = store.xpK?.() ?? 0; hud.zone = zone; hud.prompt = playing && P.mode !== 'crash' && !finale.phase ? missions.prompt(P) : null;
     hud.objective = missions.hud(); hud.way = guide.way(); hud.blips = missions.blips(); hud.charge = P.charge; hud.camYaw = cam.yaw; hud.manual = P.manual; hud.canDismount = P.mode === 'walk' || (P.grounded && Math.abs(P.speed) < 3.5); hud.marker = marker; hud.fps = pacer.fps; hud.trial = trial; hud.hint = assist.hint; hud.stuck = P.stuck; hud.lesson = playing && !scr ? lessons.now : null; hud.lift = playing ? missions.lift : null; hud.earned = missions.earned;
     hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); kutu.lap(5); audio.update(real, { player: P, view, paused }); kutu.lap(6);
     if (asleep && (stale += real) < 1) return; stale = 0; paint = drawWorld;

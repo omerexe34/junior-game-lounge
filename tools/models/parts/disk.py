@@ -44,11 +44,11 @@ def face(poly, x, sd, lean, cuts=()):
     return M.join(*out)
 
 
-def ring(p, poly, core, holes, Ro, w, L, marks):
-    """Sürtünme halkası: fırçalı iki yüz ve kenar duvarları. w: halkanın eni; core: iç kenarı, içindeki kollar düz kalır. holes: gerçek delikler, marks: uzak desenin dörtgenleri."""
+def ring(p, poly, core, holes, Ro, w, L, marks, deep=4.4):
+    """Sürtünme halkası: fırçalı iki yüz ve kenar duvarları. w: halkanın eni; core: iç kenarı, içindeki kollar düz kalır. holes: gerçek delikler, marks: uzak desenin dörtgenleri. deep: 1. düzeyde bundan küçük deliğin duvarı çizilmez."""
     k = ONLY[L]; bv = .28 if L == 0 else 0; cut = U(holes) if L < 2 else None; solid = poly.simplify((.03, .05, .3, .6)[L]); full = solid.difference(cut) if cut else solid
     lean = lambda P, r, i: np.where(i == 0, 0, TILT)
-    small = lambda C: np.ptp(C, axis=0).max() < 9 * MM; wall = (lambda C: np.ptp(C, axis=0).max() > 4.4 * MM) if L == 1 else None if L == 0 else lambda C: np.ptp(C, axis=0).max() > (.016 if L == 2 else 1)
+    small = lambda C: np.ptp(C, axis=0).max() < 9 * MM; wall = (lambda C: np.ptp(C, axis=0).max() > deep * MM) if L == 1 else None if L == 0 else lambda C: np.ptp(C, axis=0).max() > (.016 if L == 2 else 1)
     v, n, t = sheet(affinity.scale(full, MM, MM, origin=(0, 0)), -HT * MM, HT * MM, bv * MM, 0, walls=wall, sharp=small)
     p.add((v, n, t[~(np.abs(n[t][:, :, 0]) > .999).all(1)]), 'rotor', k)
     top = solid.buffer(-bv, join_style=2).difference(cut) if bv else full; 
@@ -98,7 +98,7 @@ def lock(p, x, L):
 def bolts(p, x, L, mat='steel'):
     if L > 1: return
     for a in (np.arange(6) + .5) / 6 * TAU:
-        q = np.array([x, *pol(BC, a)]) * MM; p.add(torx(q, (1, 0, 0), .0050, .0025, 12) if L == 0 else stud(q, (1, 0, 0), .0050, .0023, 6), mat, ONLY[L])
+        q = np.array([x, *pol(BC, a)]) * MM; p.add(torx(q, (1, 0, 0), .0050, .0025, 10) if L == 0 else stud(q, (1, 0, 0), .0050, .0023, 6), mat, ONLY[L])
 
 
 # ---------------------------------------------------------------- çizim yardımcıları
@@ -122,14 +122,14 @@ def tabs(Ro, w, ph, rb, L, wd=13.2):
 # ---------------------------------------------------------------- desenler: f(p, Ro, L) düzeyin bütün ağını p'ye koyar
 def factory(p, Ro, L):
     """Fabrika diski: tek parça çelik. Halkada birbirine ters uzanan yarık çiftleri, aralarında orta çizgide yuvarlak delikler; altı çift, geriye yatık ince kol."""
-    w = 15.5; core = circle(Ro - w, SEG[L]); n = 18; k = 93.5 / (Ro - 8)
+    w = 15.5; e = (84, 56, 32, 14)[L]; core = circle(Ro - w, e); n = 18; k = 93.5 / (Ro - 8)
     arms = [stroke(arc_path(25.5, a - D(8 if s else 0), Ro - w + 3, a + D(-46 if s else -22) * .9, (9, 5, 3, 2)[L]), 7.4, 5.2, 1 if L > 1 else 3) for a in np.arange(6) * TAU / 6 for s in (0, 1)]
-    band = circle(Ro, SEG[L]).difference(core); web = U([circle(33.4, (48, 24, 14, 10)[L])], arms, [band])
-    if L < 2: web = fillet(web, 2.6, (4, 1)[L]).difference(circle(BORE, (32, 16)[L]))
+    band = circle(Ro, e).difference(core); web = U([circle(33.4, (48, 24, 14, 6)[L])], arms, [band])
+    if L < 2: web = fillet(web, 2.6, (4, 1)[L]).difference(circle(BORE, (32, 10)[L])).simplify((0, .16)[L])
     cut = lambda r0, a0, r1, a1, wd: stroke([P2(Ro, r0, a0 * k), P2(Ro, r1, a1 * k)], wd, None, m)
-    m = 1 if L else 2; a, b, dot = cut(-13.1, -5.4, -6.9, -1.2, 3.1), cut(-8.8, 1.0, -2.8, 5.0, 3.1), [disc(P2(Ro, r, q * k), 1.55, (6, 5)[min(L, 1)]) for r, q in ((-3.6, -4.2), (-12.0, 4.2))]
-    etch(p, 'CENTROLINE', 'dar', 3.9, arc_path(30.3, D(70), 30.3, D(-70), 40), HT, 'alloy', L)
-    ring(p, web, core, around([a, b, *dot], n), Ro, w, L, around(cut(-12.6, -5, -3.2, 5, 5.0), 12) if L == 3 else around([cut(-13, -5, -6.4, -1, 3.9), cut(-9.2, 1, -2.8, 5, 3.9)], n))
+    m = 1; a, b, dot = cut(-13.8, -5.9, -6.2, -.7, 3.2), cut(-9.5, .5, -2.1, 5.5, 3.2), [disc(P2(Ro, r, q * k), 1.55, (6, 4)[min(L, 1)]) for r, q in ((-3.6, -4.2), (-12.0, 4.2))]
+    if L == 0: etch(p, 'CENTROLINE', 'dar', 3.9, arc_path(30.3, D(70), 30.3, D(-70), 40), HT, 'alloy', L)
+    ring(p, web, core, around([a, b, *dot], n), Ro, w, L, around(cut(-12.6, -5, -3.2, 5, 5.0), 10) if L == 3 else around([cut(-13, -5, -6.4, -1, 3.9), cut(-9.2, 1, -2.8, 5, 3.9)], n), 14)  # her bisiklette takılı gelir: 1. düzeyde bütçesi öteki disklerden dardır
     bolts(p, HT, L)
 
 

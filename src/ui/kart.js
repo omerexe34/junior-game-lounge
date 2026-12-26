@@ -28,11 +28,16 @@ export function createCard(ctx) {
   }
   /** Yeni seviye, onunla dükkânda açılan malla söylenir. */
   function opened(n) { const it = ITEMS.find(i => i.level === n); return [it && thumb(it.id), h('span', null, t('Level {n}', { n })), it && h('b', null, t('{name} unlocked', { name: t(it.name) }))].filter(Boolean); }
+  /** Fişe sığmayan küçük kazançlar tek satırdır; merdivenden merdivene zincirin satırı onların arasında kaybolmaz. */
+  function shorten(P) {
+    if (P.length <= ROWS) return P; const run = P.find(p => p.run), top = P.filter(p => p !== run).slice(0, ROWS - 1 - !!run), L = run ? [...top, run].sort((a, b) => b.money - a.money) : top;
+    return [...L, { label: t('Other'), money: P.reduce((n, p) => n + (L.includes(p) ? 0 : p.money), 0) }];
+  }
   function paint() {
     const race = r.kind === 'race', v = race ? r.time : r.score ?? null, m = r.fail ? null : r.medal, word = r.fail && v == null ? r.fail : null, g = r.gift; text(name, t(r.name));
     text(value, word || (v == null ? t('Delivered') : race ? time(v) : num(v))); value.classList.toggle('uzun', !!word || v == null); text(note, record(race, v)); text(aim, r.aim ? t('{medal}: {value}', { medal: t(MEDAL_NAME[r.aim.medal]), value: race ? time(r.aim.at) : num(r.aim.at) }) : '');
     seal.hidden = !m; seal.className = 'damga para var ' + m; text(seal, m ? upper(t(MEDAL_NAME[m])) : '');
-    const L = r.parts.length > ROWS ? [...r.parts.slice(0, ROWS - 1), { label: t('Other'), money: r.parts.slice(ROWS - 1).reduce((n, p) => n + p.money, 0) }] : r.parts, one = L.length === 1;
+    const L = shorten(r.parts), one = L.length === 1;
     rows.replaceChildren(...(one ? [] : L).map(p => h('div', null, h('span', null, p.label), h('b', null, coins(p.money))))); text(sum, one ? L[0].label : t('Total')); rows.hidden = total.parentNode.hidden = !r.money;
     gift.hidden = !g; if (g) gift.replaceChildren(...(g.kind === 'item' ? [thumb(g.id), h('span', null, t('Gift')), h('b', null, t(g.name))] : g.kind === 'level' ? opened(g.level) : [h('span', null, t('Goal reached')), h('b', null, t(g.name))]));
     card.hidden = !r.up; if (r.up) { setPhoto(pic, r.up.id); text(upName, t(r.up.name)); text(drop, t('{m} m down', { m: r.up.drop })); }

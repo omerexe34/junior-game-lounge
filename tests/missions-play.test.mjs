@@ -4,7 +4,7 @@ import { Ground } from '../src/core/ground.js';
 import { byId } from '../src/data/catalog.js';
 import { createStore } from '../src/game/store.js';
 import { GIFTS, SHOPPING, nextBike } from '../src/game/missions-data.js';
-import { LINE_PAY, chainPay, comboPay, transferBase, transferPay } from '../src/game/missions-econ.js';
+import { LINE_PAY, comboPay, transferBase, transferPay } from '../src/game/missions-econ.js';
 import { createLineBook } from '../src/game/missions-lines.js';
 import { createMissions, inBox } from '../src/game/missions.js';
 import { createRecorder, decodeGhost } from '../src/game/missions-ghost.js';
@@ -49,12 +49,6 @@ test('transfer: ilk ödül tam, tekrar azalır, yanlış iniş saymaz', () => {
 });
 test('transfer: düşerek, yürürken ya da havada kalmadan sayılmaz', () => {
   const g = setup(); g.step(0.1); g.land(A, A2, { quality: 'crash' }); g.land(A, A2, { airTime: 0.1 }); g.p.mode = 'walk'; g.step(0.1); g.land(A, A2); assert.equal(g.n('transfer'), 0);
-});
-test('zincir: yalnız farklı transferler, süre ve düşme sıfırlar', () => {
-  const g = setup(); g.step(0.1); g.land(A, A2); g.step(5); g.land(A, A2); assert.equal(g.last('transfer').chain, 1); assert.equal(g.last('transfer').bonus, 0);
-  g.step(5); g.land(B1, B2); assert.equal(g.last('transfer').chain, 2); assert.equal(g.last('transfer').bonus, chainPay(3, 2)); assert.ok(chainPay(3, 2) > 0);
-  g.land(A, A2); assert.equal(g.last('transfer').bonus, 0); // zincirdeki eski halkaya dönmek uzatmaz
-  g.step(26); g.land(A, A2); assert.equal(g.last('transfer').chain, 1); g.bus.emit('crash', { impact: 5 }); g.land(B1, B2); assert.equal(g.last('transfer').chain, 1); assert.equal(g.store.data.stats.chain, 2);
 });
 test('seçilmiş transfer hedefi yapılınca kendiliğinden kapanır', () => { const g = setup(); g.step(0.1); g.mi.start('dam'); assert.equal(g.mi.hud().title, 'Damdan dama'); g.land(A, A2); assert.equal(g.mi.active, null); });
 

@@ -29,7 +29,7 @@ export function createGame({ ground, world }, { level = 'kolay', auto = level ==
   store.data.settings.assist = level; store.data.settings.controls = auto ? 'basit' : 'klasik'; store.data.loadout = { ...lo };
   const ph = createPhysics({ ground, bus, stats: () => st, geo: () => byId[store.data.loadout.bike].geo, obstacles }), P = ph.player;
   bus.on('equip', () => { st = deriveStats(store.data.loadout); });
-  for (const k of ['takeoff', 'land', 'crash', 'bump', 'respawn', 'splash', 'jump', 'transfer', 'combo', 'mission', 'money', 'trick', 'toast', 'dive', 'result']) {
+  for (const k of ['takeoff', 'land', 'crash', 'bump', 'respawn', 'splash', 'jump', 'transfer', 'combo', 'mission', 'money', 'trick', 'toast', 'dive', 'result', 'chain']) {
     bus.on(k, d => { count[k] = (count[k] || 0) + 1; if (k !== 'bump' && k !== 'money' && k !== 'toast') log.push({ k, t: G.t, ...d }); });
   }
   let odd = ''; bus.on('toast', d => { if (!d.text || typeof d.text !== 'string' || typeof (d.sub ?? '') !== 'string' || /undefined|null|NaN|true|false/.test(d.text + (d.sub ?? ''))) odd = `bozuk bildirim: ${d.text} | ${d.sub}`; }); // ekrana giden her bildirim düz yazıdır
@@ -47,7 +47,7 @@ export function createGame({ ground, world }, { level = 'kolay', auto = level ==
     frame(inp, real = DT) {
       Object.assign(S, { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto }, inp); G.t += real;
       if (G.card) { if ((G.cardT -= real) > 0) return; if (stay) { G.card = null; if (finale.phase === 'sea') ph.respawn(2); finale.clear(); } else G.lift(G.card.up.id); }
-      finale.update(real); if (finale.ready) { G.card = missions.result(); G.cardT = CARD; return; } lessons.update(real, S, !finale.phase); const dt = real * Math.min(finale.slow, lessons.slow);
+      finale.update(real); if (finale.ready) { G.card = missions.result(); G.cardT = CARD; return; } lessons.update(real, S, !finale.phase); const dt = real * Math.min(finale.slow, lessons.slow, missions.beat(real));
       assist.update(dt); if (finale.step(dt)) { G.out = assist.filter(S, dt); finale.steer(G.out, S); lessons.steer(G.out); ph.step(dt, G.out, P.yaw); } tricks.update(dt); missions.update(dt, P);
       if (P.mode === 'crash') { if (wake) { if ((wake -= dt) <= 0) { wake = 0; ph.respawn(1); } } else if (assist.recover(S, Math.max(0, P.crashT - 1.5))) wake = 0.15; } else wake = 0;
       way?.update(dt, G.marker); missions.hud(); missions.blips(); missions.prompt(P);
