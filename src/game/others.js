@@ -16,12 +16,12 @@ import { SEAT_COLOR, createTags } from './other-tags.js';
  *   işaret  modelin görünmediği uzaklıkta yalnız renkli işaret (other-tags.js)
  * Yeni gelenin modeli karelere yayılarak kurulur, hazır olana dek yerinde adı durur. Duruş hesabı kare başına en çok SLOTS + POSES kişiyedir; ötekilerin yeri yine her karede akar.
  */
-const SLOTS = 2, NEAR = 15, HOLD = 19, POSES = 2, DOLLS = 2, SEEN = { low: 60, mid: 95, high: 150 }; // HOLD: tam modelini bırakacağı uzaklık; DOLLS: aynı anda savrulan beden
+const SLOTS = 2, NEAR = 15, HOLD = 19, POSES = 4, DOLLS = 2, SEEN = { low: 60, mid: 95, high: 150 }; // HOLD: tam modelini bırakacağı uzaklık; DOLLS: aynı anda savrulan beden
 const BUSY = 1.5, CALM = 5, STILL = 10, WAIT = 1.2; // ms: sürerken, dururken, menüdeyken kuruluma ayrılan süre; sn: tam model, bu kadar yakında kalana hazırlanır
 
 export function createOthers({ scene, renderer, camera, ground, quality, net, player: P, view }) {
   const deck = { height: (x, z, y, o) => { const h = ground.height(x, z, y, o); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, o) => ground.collide(x, z, r, lo, hi, o) };
-  const list = [], free = [], slots = [], seats = net.seats - 1, eye = new THREE.Vector3(), chest = new THREE.Vector3(), way = new THREE.Vector3(), reach = SEEN[quality.level] || SEEN.mid, tags = createTags(scene, seats); let job = null, pick = 0, ready = false, opening = false, dolls = 0;
+  const list = [], free = [], slots = [], seats = net.seats - 1, eye = new THREE.Vector3(), chest = new THREE.Vector3(), way = new THREE.Vector3(), top = new THREE.Vector3(), reach = SEEN[quality.level] || SEEN.mid, tags = createTags(scene, seats); let job = null, pick = 0, ready = false, opening = false, dolls = 0;
   /** Haritaların okuduğu işaretler; nesneler saklanır, dizi yerinde yenilenir. */
   const marks = []; const shades = view.others = [];
 
@@ -71,6 +71,9 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, pl
     return Math.min(t < l - 1.1 ? 0.22 + 0.78 * smooth(0.6, 1.15, off) : 1, 0.3 + 0.7 * smooth(0.5, 1, on), smooth(0.7, 1.7, close));
   }
 
+  /** Başın tepesi, sürücünün yerinden yukarıda (m): çömelince, devrilince levha onunla iner. */
+  function head(q, v) { if (q.pose.doll) return 1; const { rider } = q.slot?.ready ? q.slot : q.far; return clamp(top.copy(rider.headPos).applyMatrix4(q.pose.body).y - v.y, 0.4, 2) + 0.3; }
+
   function update(dt, paused) {
     if (!net.room || !net.riders.size && !list.length) { if (list.length) { for (const q of list) leave(q); list.length = 0; } shades.length = marks.length = 0; tags.mesh.visible = false; if (net.room) open(); return; }
     open(); sync(); if (!ready) return; build(paused ? STILL : Math.abs(P.speed) < 1 || P.mode === 'crash' ? CALM : BUSY); if (paused) return;
@@ -88,7 +91,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, pl
         const s = q.shade, body = pose.doll ? pose.at : null; s.x = body ? body.x : v.x; s.y = body ? body.y : v.y; s.z = body ? body.z : v.z; s.yaw = v.yaw; s.k = a * sat((reach - q.d) / 10); s.ride = v.mode === 'ride'; shades.push(s);
       }
       const m = q.mark; m.x = v.x; m.z = v.z; m.yaw = v.yaw; m.y = v.y; marks.push(m);
-      tag.x = v.x; tag.z = v.z; tag.y = v.y + (v.mode === 'crash' ? 1.1 : 2.05); tag.d = q.d; tag.a = show * (0.35 + 0.65 * smooth(1.2, 3, q.d)); tag.call = r.call; tag.near = false; tags.add(tag);
+      tag.x = v.x; tag.z = v.z; tag.y = damp(tag.y, v.y + (model ? head(q, v) : 1.9), v.fresh ? 1e3 : 12, dt); tag.d = q.d; tag.a = show * (0.35 + 0.65 * smooth(1.2, 3, q.d)); tag.call = r.call; tag.near = false; tags.add(tag);
     }
     tags.end(dt, camera, innerWidth, innerHeight);
   }

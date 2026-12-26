@@ -52,7 +52,7 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
   const A = rigMesh(soft, 'canlilar', mat, { at: V.at, shade }), B = rigMesh(hard, 'araclar', mat, { at: V.at.map(d => d * 2.2), shade }); scene.add(A, B);
   const cues = { n: 0, list: Array.from({ length: 12 }, () => ({ name: '', x: 0, y: 0, z: 0, g: 1 })) };
   const sound = (name, x, y, z, g = 1) => { if (cues.n >= cues.list.length) return; const q = cues.list[cues.n++]; q.name = name; q.x = x; q.y = y; q.z = z; q.g = g; };
-  const nP = people.length, nC = cats.length, me = nP + nC + vans.length * 5, discs = createDiscs(scene, ground, me + 4 + OTHERS, V.discs, shade), sight = createFrustum(TURN_ROOM), talk = createTalk({ scene, n: V.talk }); let mated = 0;
+  const nP = people.length, nC = cats.length, me = nP + nC + vans.length * 5 + OTHERS, discs = createDiscs(scene, ground, me + 4, V.discs, shade), sight = createFrustum(TURN_ROOM), talk = createTalk({ scene, n: V.talk }); let mated = 0;
   const say = (kind, w, urgent) => talk.say(kind, w.d.voice, w, 1.95 * w.d.scale * (w.d.armUp ? 1.08 : 1), urgent), honk = c => talk.say('kornaci', '', c, c.d.kind === 'dolmus' ? 2.9 : 1.75, true);
   const walkers = createWalkers({ ground, paths: walk, D: people, mesh: A, sound, discs, say, sight }), kitty = createCats({ ground, spots, D: cats, mesh: A, sound, discs, sight, disc0: nP });
   const quay = world.places?.harbor || { x: 8, y: 2, z: 171 }, perches = [[-9, 5], [-7.4, 6.2], [7, 5.4], [15, 6]].map(([a, b]) => ({ x: quay.x + a, y: quay.y + 1, z: quay.z + b })).filter(p => { const h = ground.height(p.x, p.z, p.y); return h > 0.8 && h < quay.y + 1.2; });
@@ -93,7 +93,7 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
   /** Birlikte sürenlerin gölgesi (game/others.js view.others): bisikletin altında tek leke, gölge haritası yoksa güneşin tersine uzanır. */
   function mates(list) {
     if (!list && !mated) return; mated = list ? list.length : 0; for (let i = 0; i < OTHERS; i++) {
-      const q = list?.[i], j = me + 4 + i; if (!q || q.k <= 0.05) { discs.drop(j); continue; } foot.x = q.x; foot.z = q.z; foot.y = ground.lay(q.x, q.z, q.y + 0.4); foot.yaw = q.yaw; const up = Math.max(0, q.y - foot.y), far = Math.hypot(q.x - eye.x, q.z - eye.z);
+      const q = list?.[i], j = me - OTHERS + i; if (!q || q.k <= 0.05) { discs.drop(j); continue; } foot.x = q.x; foot.z = q.z; foot.y = ground.lay(q.x, q.z, q.y + 0.4); foot.yaw = q.yaw; const up = Math.max(0, q.y - foot.y), far = Math.hypot(q.x - eye.x, q.z - eye.z);
       if (quality.shadows) discs.put(j, foot, 0.46, q.ride ? 1.05 : 0.5, q.k * (1 - up / 4), far, 0.85); else discs.cast(j, foot, 1.7, girth(q.yaw), q.k * Math.max(0.35, 1 - up * 0.12), far, up);
     }
   }

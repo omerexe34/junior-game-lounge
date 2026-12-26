@@ -20,7 +20,7 @@ export function createTags(scene, seats) {
   const mat = new THREE.RawShaderMaterial({ name: 'ad-levhasi', glslVersion: THREE.GLSL3, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uMap: { value: tex } },
     vertexShader: 'precision highp float; in vec2 position; in vec4 aBox, aUv; in float aInk; out vec2 vUv; out float vInk; void main() { vUv = aUv.xy + (position * .5 + .5) * aUv.zw; vInk = aInk; gl_Position = vec4(aBox.xy + position * aBox.zw, 0., 1.); }',
     fragmentShader: 'precision mediump float; uniform sampler2D uMap; in vec2 vUv; in float vInk; out vec4 o; void main() { o = texture(uMap, vUv) * vInk; }' });
-  const mesh = new THREE.Mesh(geo, mat); mesh.name = 'ad-levhalari'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 70; mesh.visible = false; mesh.raycast = () => {}; geo.instanceCount = 0; scene.add(mesh);
+  const mesh = new THREE.Mesh(geo, mat); mesh.name = 'ad-levhalari'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 70; mesh.visible = false; mesh.raycast = () => {}; geo.instanceCount = 0; geo.boundingSphere = new THREE.Sphere(); scene.add(mesh);
   const names = new Array(seats).fill(''), wide = new Float32Array(seats), lift = new Float32Array(seats), pop = new Float32Array(seats), v = new THREE.Vector3(), put = [], list = Array.from({ length: seats }, () => ({ x: 0.5, y: 0.5, w: 0.5, h: 0.5 })); let n = 0, m = 0;
 
   // Değişmeyenler: sözlerin levhaları (kâğıt, mürekkep), renkli işaretler
