@@ -30,8 +30,8 @@ const S = {
   // Eklemler orta göbeğe (BB) göre [y, z]; P2d arka dingile göredir. seat: inişte kalçaya yer açan alçak sele, borunun kadroya girdiği yere dek iner.
   firtina: { cs: 0.445, bb: 0.345, head: 0.110, fork: 'dh40', shock: 'coil', st: [[0.05, 0.045], [0.30, -0.03], [0.42, -0.066]], seat: [0.525, -0.085], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.045, 0.022], P2d: [-0.012, 0.05], P3: [0.2626, -0.1665], P4: [0.2783, -0.0068], P5: [0.3377, 0.0468], P6: [0.0929, 0.0506] },
-  ida: { cs: 0.450, bb: 0.350, head: 0.105, fork: 'dh40', shock: 'coil', carbon: true, st: [[0.05, 0.022], [0.25, -0.019], [0.43, -0.056]], seat: [0.54, -0.085], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
-    P1: [0.0635, 0.0344], P2: [0.0193, -0.054], P3: [0.2998, -0.178], P4: [0.2806, -0.0353], P5: [0.3328, 0.0178], P6: [0.093, 0.0676] },
+  ida: { cs: 0.438, bb: 0.350, head: 0.105, fork: 'dh40', shock: 'coil', carbon: true, axleOn: 'arm', idler: 15, st: [[0.05, -0.030], [0.235, -0.024], [0.374, -0.044]], seat: [0.552, -0.120], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
+    P1: [0.1780, -0.0340], P2: [0.0561, -0.0451], P3: [0.0621, 0.0713], P4: [0.1077, 0.0560], P5: [0.1274, -0.0027], P6: [0.2667, 0.2007] },
   kartal: { cs: 0.436, bb: 0.345, head: 0.110, fork: 'dh38', shock: 'coil', st: [[0.05, 0.045], [0.28, -0.025], [0.40, -0.055]], seat: [0.49, -0.08], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.05, 0.02], P2d: [-0.012, 0.048], P3: [0.2412, -0.1601], P4: [0.2112, 0.0588], P5: [0.3105, 0.0086], P6: [0.3201, 0.2484] },
   sahin: { cs: 0.436, bb: 0.345, head: 0.120, fork: 'en38', shock: 'coil', st: [[0.05, 0.03], [0.30, -0.045], [0.43, -0.075]], seat: [0.5, -0.10], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [50, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6,
@@ -69,6 +69,8 @@ export function makeSpec(item, { fork, shock, bar } = {}) {
   if (o.fs) { for (const k of ['P1', 'P3', 'P4', 'P5', 'P6']) o[k] = add(bb, s[k]); o.P2 = s.P2d ? add(axleR, s.P2d) : add(bb, s.P2); o.link = linkConst(o); }
   // Dişlilerin yanal dizilimi: seçili dişli zincir hattına gelecek şekilde
   o.cogGap = s.cogs.length > 9 ? 0.0037 : 0.0044; o.cogX = i => o.chainX + (i - s.gear) * o.cogGap;
+  // Avara dişli: yüksek milli kadroda zincir aynakoldan ana mile çıkar, oradan rubleye iner. idler: diş sayısı (mil P1'de) ya da [diş, y, z]
+  if (s.idler) { const [t, y, z] = [s.idler].flat(); o.idler = { p: z === undefined ? o.P1 : add(bb, [y, z]), r: toothR(t) }; }
   // Arka aktarıcı makaraları (arka dingile göre)
   if (!o.single) { const big = toothR(s.cogs[0]), long = s.cogs.length > 9; o.jockR = toothR(long ? 13 : 12); o.jock0 = [axleR[0] - Math.max(big * 0.72, o.cogR) - 0.034, axleR[1] + 0.014]; o.jock1 = [o.jock0[0] - (long ? 0.09 : 0.062), o.jock0[1] + 0.028]; }
   return o;
