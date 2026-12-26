@@ -50,14 +50,14 @@ export class SwarmBuild {
   }
   /**
    * Yerinde duran, tek örnekli biçim (pervaz, tel, korkuluk): köşeler dünya konumundadır. idx kalından inceye dizilidir ve kademeler
-   * dizinin kısalan başlarıdır (counts, bkz. lod.js sortByWidth): kademe için ayrı veri tutulmaz. at: hücre merkezi, half: yarı boyu.
+   * dizinin kısalan başlarıdır (counts, bkz. lod.js sortByWidth): kademe için ayrı veri tutulmaz. at: hücre merkezi, half: yarı boyu. end: bundan uzakta hiç çizilmez.
    */
-  fixed(B, idx, counts, steps, at, half, { cast = true } = {}) {
+  fixed(B, idx, counts, steps, at, half, { cast = true, end = 1e9 } = {}) {
     let r = 0, far = 0; const p = B.p, [ax, ay, az] = at; for (let i = 0; i < idx.length; i++) { const a = idx[i] * 3, x = p[a] - ax, y = p[a + 1] - ay, z = p[a + 2] - az, d = x * x + y * y + z * z; if (d > r) r = d; const m = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)); if (m > far) far = m; } r = Math.sqrt(r);
     // uzun üçgen (tek parça küpeşte) hücresinden taşar: konumlar sığacak kadar küçültülüp örnek ölçeğiyle geri büyütülür
     const k = Math.ceil(Math.max(1, far / 16.3) * SCALE) / SCALE, all = this.encode(B, false, idx, at[0], at[1], at[2], k), levels = [], bos = counts.indexOf(0); // bos: hiç üçgeni kalmayan ilk kademe
     counts.forEach((c, i) => { const n = Math.ceil(c / 3 / PIECE); if (n && (!i || n < levels[levels.length - 1].count)) levels.push({ from: i ? steps[i] + half : 0, first: all.first, count: n }); });
-    this.types.push({ levels, end: bos < 0 ? 1e9 : steps[bos] + half, cast, near: true, front: -1, c: [0, 0, 0], r: r / k });
+    this.types.push({ levels, end: Math.min(end, bos < 0 ? 1e9 : steps[bos] + half), cast, near: true, front: -1, c: [0, 0, 0], r: r / k });
     this.items.push({ type: this.types.length - 1, m: [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0, at[0], at[1], at[2], 1], c: [1, 1, 1] });
   }
   /** Örnek ekler; dönen numara move() ile sonradan oynatmak içindir. color: tint payı olan köşelerin boyası. */
@@ -85,6 +85,6 @@ export class SwarmBuild {
     this.x[k] = e[0] * cx + e[4] * cy + e[8] * cz + e[12]; this.y[k] = e[1] * cx + e[5] * cy + e[9] * cz + e[13]; this.z[k] = e[2] * cx + e[6] * cy + e[10] * cz + e[14]; this.r[k] = t.r * Math.max(_s.x, _s.y, _s.z); if (t.front >= 0) { const l = Math.hypot(e[8], e[10]) || 1; this.face[k * 2] = e[8] / l; this.face[k * 2 + 1] = e[10] / l; }
     R[o] = bits(_p.x); R[o + 1] = bits(_p.y); R[o + 2] = bits(_p.z); R[o + 4] = snorm(_q.x) | (snorm(_q.y) << 16); R[o + 5] = snorm(_q.z) | (snorm(_q.w) << 16);
     const q = v => Math.max(1, Math.min(1023, Math.round(v * SCALE))); R[o + 6] = q(_s.x) | (q(_s.y) << 10) | (q(_s.z) << 20);
-    if (c) R[o + 7] = byte(Math.sqrt(c[0])) | (byte(Math.sqrt(c[1])) << 8) | (byte(Math.sqrt(c[2])) << 16) | (Math.min(255, Math.round(t.end / 2)) << 24); // 255: sonu yok
+    if (c) R[o + 7] = byte(Math.sqrt(c[0])) | (byte(Math.sqrt(c[1])) << 8) | (byte(Math.sqrt(c[2])) << 16) | ((t.near ? 255 : Math.min(255, Math.round(t.end / 2))) << 24); // 255: sonu yok; yerinde duran pervaz hücresinin ortasına doğru küçülerek kaybolamaz
   }
 }
