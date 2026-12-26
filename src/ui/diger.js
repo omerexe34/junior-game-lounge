@@ -1,32 +1,33 @@
 import { byId } from '../data/catalog.js';
+import { coins, num, pct, t, tn } from '../i18n/index.js';
 import { packSave, readSave } from '../game/savecode.js';
+import { CAM_MODES } from '../game/camera.js';
 import { TRICKS } from '../game/tricks.js';
-import { h, icon, text, tl } from './dom.js';
+import { h, icon, text } from './dom.js';
 import { SWIPES } from './fingers.js';
 import { RIDER } from './icons.js';
 import { createPads } from './pads.js';
 import { padLayout } from './padlayout.js';
-import { createChoices, ON, pct, winds } from './secim.js';
+import { createChoices, ON, winds } from './secim.js';
 import { padOptions } from './touch.js';
 
 const KEYS = [
-  ['Yerde', [['W ↑', 'Pedal'], ['S ↓', 'Fren'], ['A D ← →', 'Yön'], ['Boşluk', s => (winds(s) ? 'Basılı tut, bırakınca zıpla' : 'Zıpla, havada tutunca hareket')], ['Shift', 'Çömel, pompala'],
-    ['Q', 'Ön tekeri kaldır'], ['F', 'Bisikletten in, bin'], ['E', 'Gir, al']]],
-  ['Havada', [['W S', 'Öne, arkaya takla'], ['A D', 'Spin'], ['J', 'Tailwhip'], ['K', 'Barspin'], ['L', 'Superman'], ['U', 'Ellersiz'], ['I', 'Can-can'],
-    ['O', 'Tabletop'], ['P', 'X-up'], ['N', 'Ayaksız']]],
-  ['Gezerken', [['R', 'Kalk, yola dön'], ['T', 'İşaret koy'], ['G', 'İşarete dön'], ['C', 'Kamera'], ['M', 'Harita'], ['Tab', 'Görevler'], ['B', 'Zil'], ['Esc', 'Mola']]],
+  [t('On the ground'), [['W ↑', t('Pedal')], ['S ↓', t('Brake')], ['A D ← →', t('Steer')], ['Space', s => (winds(s) ? t('Hold, let go to hop') : t('Hop, then hold in the air for a trick'))], ['Shift', t('Crouch, pump')],
+    ['Q', t('Lift the front wheel')], ['F', t('Get off, get on')], ['E', t('Go in, pick up')]]],
+  [t('In the air'), [['W S', t('Front flip, backflip')], ['A D', t('Spin')], ...[['J', 'tailwhip'], ['K', 'barspin'], ['L', 'superman'], ['U', 'nohander'], ['I', 'cancan'], ['O', 'tabletop'], ['P', 'xup'], ['N', 'nofoot']].map(([k, id]) => [k, t(TRICKS[id].name)])]],
+  [t('Getting around'), [['R', t('Get up, back on track')], ['T', t('Plant a flag')], ['G', t('Back to my flag')], ['C', t('Camera')], ['M', t('Map')], ['Tab', t('Challenges')], ['B', t('Bell')], ['Esc', t('Pause')]]],
 ];
-const PAGES = [['ctl', 'Kontroller'], ['cam', 'Kamera'], ['flow', 'Akıcılık'], ['save', 'Kayıt']];
-const CONTROLS = [['basit', 'Basit'], ['klasik', 'Klasik']], KIND = { basit: 'Bisiklet kendi pedallar', klasik: 'Pedal da sende' };
-const CAMS = [[0, 'Takip'], [1, 'Yakın'], [2, 'Geniş'], [3, 'Kask']], FPS = [['auto', 'Otomatik'], ['30', '30'], ['60', '60'], ['max', 'En yüksek']];
+const PAGES = [['ctl', t('Controls')], ['cam', t('Camera')], ['flow', t('Smoothness')], ['save', t('Save data')]];
+const CONTROLS = [['basit', t('Simple')], ['klasik', t('Classic')]], KIND = { basit: t('The bike pedals by itself'), klasik: t('You do the pedalling') };
+const CAMS = CAM_MODES.map((name, i) => [i, t(name)]), FPS = [['auto', t('Auto')], ['30', '30'], ['60', '60'], ['max', t('Highest')]];
 
 /** Önizlemede gösterilen işler: [ad, yazı, kip, basılı düğmeler, parmak]. L: padLayout sonucu. half: anlatılan yarı ('yon' çubuğunki, 'is' öbürü). */
 function demos(s, L) {
   const tus = s.steerBy === 'tus', at = { stick: !tus, bx: L.stick.x, by: L.stick.y, kx: 0, ky: 0 }, j = L.sets.air.find(p => p.id === 'jump');
-  const turn = ['Dön', tus ? 'Oka bas, o yana döner' : (s.hand === 'sol' ? 'Sağ' : 'Sol') + ' yarıya dokun, yana kaydır', 'ride', tus ? ['right'] : [], { ...at, kx: L.reach * 0.6, half: tus ? '' : 'yon' }];
-  if (s.controls === 'klasik') return [turn, ['Yerde', 'Pedal, fren, zıpla ayrı düğme', 'ride', ['pedal'], {}], ['Havada', 'Hareketin düğmesine bas, inmeden bırak', 'air', ['superman'], {}]];
-  return [turn, ['Fren', tus ? 'İki oka birden bas' : 'Aynı parmağı aşağı çek', 'ride', tus ? ['left', 'right'] : [], { ...at, ky: L.reach * 0.75, slow: true, half: tus ? '' : 'yon' }],
-    ['Zıpla', winds(s) ? 'Öbür yarıya basılı tut, bırakınca zıplar' : 'Öbür yarıya dokun', 'ride', ['jump'], { half: 'is' }], ['Hareket', 'Havada basılı tut ya da kaydır', 'air', ['jump'], { half: 'is', ways: true, wx: j.x, wy: j.y, swipe: 'up' }]];
+  const turn = [t('Turn'), tus ? t('Press an arrow to turn that way') : s.hand === 'sol' ? t('Touch the right half, slide sideways') : t('Touch the left half, slide sideways'), 'ride', tus ? ['right'] : [], { ...at, kx: L.reach * 0.6, half: tus ? '' : 'yon' }];
+  if (s.controls === 'klasik') return [turn, [t('On the ground'), t('Pedal, brake and hop have their own buttons'), 'ride', ['pedal'], {}], [t('In the air'), t('Press a trick, let go before you land'), 'air', ['superman'], {}]];
+  return [turn, [t('Brake'), tus ? t('Press both arrows') : t('Pull the same finger down'), 'ride', tus ? ['left', 'right'] : [], { ...at, ky: L.reach * 0.75, slow: true, half: tus ? '' : 'yon' }],
+    [t('Hop'), winds(s) ? t('Hold the other half, let go to hop') : t('Tap the other half'), 'ride', ['jump'], { half: 'is' }], [t('Trick'), t('Hold or swipe in the air'), 'air', ['jump'], { half: 'is', ways: true, wx: j.x, wy: j.y, swipe: 'up' }]];
 }
 
 /** Diğer ayarlar: solda dört ad, sağda satırlar. Kontrollerin üstünde gerçek düzenin küçüğü durur, her işi sırayla gösterir. */
@@ -44,68 +45,68 @@ export function createMore(ctx) {
     if (!L) return; const D = demos(all(), L), [name, say, mode, on, finger] = D[turn = i % D.length]; pads.show(mode); text(when, name); text(legend, say); half.hidden = !finger.half; half.style.left = (finger.half === 'yon') === L.right ? '0' : '50%';
     pads.paint({ view: { stick: false, slow: false, ways: false, swipe: null, ...finger }, set: L.sets[mode], arrows: L.arrows, held: id => on.includes(id) });
   }
-  const moves = row('Havada kaydırınca', h('div.yonler', null, Object.entries(SWIPES).map(([d, id]) => h('div', null, h('span', null, { up: 'Yukarı', left: 'Sola', right: 'Sağa', down: 'Aşağı' }[d]), icon(id), h('b', null, TRICKS[id].name)))));
+  const moves = row(t('Swipe in the air'), h('div.yonler', null, Object.entries(SWIPES).map(([d, id]) => h('div', null, h('span', null, { up: t('Up|swipe'), left: t('Left|swipe'), right: t('Right|swipe'), down: t('Down|swipe') }[d]), icon(id), h('b', null, t(TRICKS[id].name))))));
   moves.classList.add('genis'); const kind = h('span'), mode = C.on(() => { text(kind, KIND[all().controls]); moves.hidden = all().controls === 'klasik'; });
   const touchPane = h('div.kontrol', null, preview, h('div.scroll', null,
-    C.choice('controls', 'Düzen', CONTROLS, { note: kind, after: () => { mode(); drawPads(); } }), C.choice('steerBy', 'Yön', [['cubuk', 'Çubuk'], ['tus', 'Oklar']], { after: drawPads }),
-    C.slider('padScale', 'Düğme boyu', [0.75, 1.5, 0.05], pct), C.slider('padAlpha', 'Görünürlük', [0.25, 1, 0.05], pct), moves,
-    row('Dersler', ctx.btn('btn', 'Baştan göster', () => { ctx.hints?.reset(); ctx.toast({ text: 'Dersler sürerken baştan gelecek' }); }))));
+    C.choice('controls', t('Layout'), CONTROLS, { note: kind, after: () => { mode(); drawPads(); } }), C.choice('steerBy', t('Steering'), [['cubuk', t('Stick')], ['tus', t('Arrows')]], { after: drawPads }),
+    C.slider('padScale', t('Button size'), [0.75, 1.5, 0.05], pct), C.slider('padAlpha', t('Visibility'), [0.25, 1, 0.05], pct), moves,
+    row(t('Lessons'), ctx.btn('btn', t('Show again'), () => { ctx.hints?.reset(); ctx.toast({ text: t('Lessons start again while you ride') }); }))));
   ctx.bus.on('setting', ({ key }) => { if (!el.hidden && page === 'ctl' && (key === 'padScale' || key === 'padAlpha')) drawPads(); });
   function keyText(v) { const dd = h('dd', null, typeof v === 'string' ? v : ''); if (typeof v !== 'string') C.on(() => text(dd, v(all()))); return dd; }
-  const keyPane = h('div.tuslar.scroll', null, KEYS.map(([t, list]) => h('div', null, h('h3', null, t), h('dl', null, list.map(([k, v]) => h('div', null, h('dt', null, k.split(' ').map(x => h('kbd', null, x))), keyText(v)))))));
+  const keyPane = h('div.tuslar.scroll', null, KEYS.map(([name, list]) => h('div', null, h('h3', null, name), h('dl', null, list.map(([k, v]) => h('div', null, h('dt', null, k.split(' ').map(x => h('kbd', null, x === 'Space' ? t('Space') : x))), keyText(v)))))));
 
   // --- Akıcılık: "kasıyor" diyen oyuncu nedenini burada görür ---
-  const speed = h('b'), detail = h('span'), dec = v => v.toFixed(2).replace('.', ','), flow = row('Son sürüş', speed, detail);
+  const speed = h('b'), detail = h('span'), flow = row(t('Last ride'), speed, detail);
   C.on(() => {
-    const f = ctx.act('flow'), r = f?.ride; flow.hidden = !f; if (!f) return; text(speed, r ? `Saniyede ${Math.round(r.fps)} kare` : 'Biraz sür, sonra bak');
-    text(detail, r ? `En uzun takılma ${dec(r.worst)} sn, netlik %${Math.round(f.sharp * 100)}, ayrıntı ${['az', 'orta', 'tam'][f.detail]}${f.gpu ? ', ' + f.gpu.replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 60) : ''}` : '');
+    const f = ctx.act('flow'), r = f?.ride; flow.hidden = !f; if (!f) return; text(speed, r ? t('{n} frames a second', { n: Math.round(r.fps) }) : t('Ride a little, then look here'));
+    text(detail, r ? t('Longest hitch {s} s. Sharpness {p}. Detail: {d}.', { s: num(r.worst, 2), p: pct(f.sharp), d: [t('low|detail'), t('medium|detail'), t('full|detail')][f.detail] }) + (f.gpu ? ' ' + f.gpu.replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 60) : '') : '');
   });
-  const boxNote = h('span'), copy = ctx.btn('btn', 'Kopyala', () => { const ok = ctx.native?.copy?.(ctx.act('report') || ''); ctx.toast(ok ? { text: 'Takılma kaydı kopyalandı', sub: 'Mesaja yapıştır' } : { text: 'Kopyalanamadı', kind: 'bad' }); });
+  const boxNote = h('span'), copy = ctx.btn('btn', t('Copy'), () => { const ok = ctx.native?.copy?.(ctx.act('report') || ''); ctx.toast(ok ? { text: t('Stutter log copied'), sub: t('Paste it into a message') } : { text: t('Could not copy'), kind: 'bad' }); });
   const box = C.on(() => {
     const f = ctx.act('flow'), app = ctx.native?.present, off = all().olcum === false; copy.hidden = !app || off;
-    text(boxNote, off ? 'Hiçbir şey yazılmıyor' : app ? 'Kare süresi, telefon modeli, sürüş izi. Telefonunda kalır, istersen kopyalayıp yollarsın' : f?.sent || f?.box ? 'Kare süresi, telefon modeli, sürüş izi. Yalnız senin açabildiğin depoya yazılır' : 'Bu sayfada tutulamıyor');
+    text(boxNote, off ? t('Nothing is recorded') : app ? t('Frame times, phone model, where you rode. It stays on your phone; copy and send it if you like') : f?.sent || f?.box ? t('Frame times, phone model, where you rode. Kept where only you can open it') : t('Cannot be kept on this page'));
   });
-  const share = C.choice('olcum', 'Takılma kaydı', ON, { note: boxNote, after: box }); share.append(copy);
+  const share = C.choice('olcum', t('Stutter log'), ON, { note: boxNote, after: box }); share.append(copy);
 
   // --- Kayıt: başka telefona bir yazı olarak taşınır ---
-  const moving = h('div.sat'), wiping = h('div.sat'), area = h('textarea.kod', { rows: 3, spellcheck: false, autocomplete: 'off', autocapitalize: 'off', 'aria-label': 'Kayıt kodu' }); let step = '', sure = false;
+  const moving = h('div.sat'), wiping = h('div.sat'), area = h('textarea.kod', { rows: 3, spellcheck: false, autocomplete: 'off', autocapitalize: 'off', 'aria-label': t('Save code') }); let step = '', sure = false;
   const put = (el, name, note, ...ctl) => { el.classList.toggle('genis', ctl.length > 1); el.replaceChildren(h('div.sad', null, h('b', null, name), h('span', null, note)), ...ctl.slice(0, -1), h('div.ikili', null, ctl[ctl.length - 1])); };
   function move(to = '', got = null) {
-    step = to; const no = (t = 'Vazgeç') => ctx.btn('btn', t, () => move());
-    if (to === 'kopya') { area.value = packSave(ctx.store.data); area.readOnly = true; put(moving, 'Kaydın bu kod', 'Basılı tut, tümünü seç, kopyala. Sonra kendine mesajla yolla', area, [no('Tamam')]); area.focus(); area.select(); }
+    step = to; const no = (label = t('Cancel')) => ctx.btn('btn', label, () => move());
+    if (to === 'kopya') { area.value = packSave(ctx.store.data); area.readOnly = true; put(moving, t('This code is your save'), t('Hold it, select all, copy. Then send it to yourself'), area, [no(t('Done'))]); area.focus(); area.select(); }
     else if (to === 'yapistir') {
-      area.value = ''; area.readOnly = false; put(moving, 'Kodu buraya yapıştır', 'Kutuya basılı tut, Yapıştır de', area, [ctx.btn('btn.yellow', 'Devam', () => { const s = readSave(area.value); if (s) move('emin', s); else ctx.toast({ text: 'Kod eksik ya da bozuk', sub: 'Baştan kopyalayıp yeniden yapıştır', kind: 'bad' }); }), no()]);
+      area.value = ''; area.readOnly = false; put(moving, t('Paste the code here'), t('Hold the box, then choose Paste'), area, [ctx.btn('btn.yellow', t('Continue'), () => { const s = readSave(area.value); if (s) move('emin', s); else ctx.toast({ text: t('The code is broken or cut short'), sub: t('Copy it again, then paste'), kind: 'bad' }); }), no()]);
       if (!ctx.touch) area.focus(); // telefonda klavye açılıp kutuyu örtmesin
-    } else if (to === 'emin') put(moving, 'Bu kayıt yüklensin mi?', `${tl(got.money)}, seviye ${got.level}, ${got.owned.filter(id => byId[id].slot === 'bike').length} bisiklet. Buradaki kaydın silinir`, [ctx.btn('btn.red', 'Yükle', () => { ctx.store.adopt(got); move(); ctx.toast({ text: 'Kayıt yüklendi' }); }), no()]);
-    else put(moving, 'Başka telefona taşı', 'Kopyala, kendine mesajla yolla, öbür telefonda buraya yapıştır', [ctx.btn('btn', 'Kopyala', copySave), ctx.btn('btn', 'Yapıştır', pasteSave)]);
+    } else if (to === 'emin') put(moving, t('Load this save?'), tn('{money}, level {level}, {n} bike. It replaces the save on this phone|{money}, level {level}, {n} bikes. It replaces the save on this phone', got.owned.filter(id => byId[id].slot === 'bike').length, { money: coins(got.money), level: got.level }), [ctx.btn('btn.red', t('Load'), () => { ctx.store.adopt(got); move(); ctx.toast({ text: t('Save loaded') }); }), no()]);
+    else put(moving, t('Move to another phone'), t('Copy it, send it to yourself, paste it here on the other phone'), [ctx.btn('btn', t('Copy'), copySave), ctx.btn('btn', t('Paste'), pasteSave)]);
   }
   /** Uygulamada kod panodan doğrudan okunur. Panoda kod yoksa ve tarayıcıda kutu açılır: oyuncu kendi yapıştırır. */
   function pasteSave() { const s = readSave(ctx.native?.paste?.() || ''); if (s) move('emin', s); else move('yapistir'); }
   async function copySave() {
     const code = packSave(ctx.store.data); let ok = true; if (!ctx.native?.copy?.(code)) try { await navigator.clipboard.writeText(code); } catch { move('kopya'); try { ok = document.execCommand('copy'); } catch { ok = false; } } // pano kapalıysa kod ekranda durur, elle kopyalanır
-    if (ok) ctx.toast({ text: 'Kayıt kopyalandı', sub: 'Şimdi kendine mesajla yolla' });
+    if (ok) ctx.toast({ text: t('Save copied'), sub: t('Now send it to yourself') });
   }
   function wipe(on = false) {
-    sure = on; if (on) { put(wiping, 'Emin misin?', 'Para, bisikletler ve rekorlar silinir', [ctx.btn('btn.red', 'Sil', () => { ctx.store.reset(); wipe(); ctx.toast({ text: 'Kayıt silindi' }); }), ctx.btn('btn', 'Vazgeç', () => wipe())]); wiping.querySelector('.btn:last-child').focus(); }
-    else put(wiping, 'Kaydı sil', 'Oyuna baştan başlarsın, ayarların kalır', [ctx.btn('btn', 'Sil', () => wipe(true))]);
+    sure = on; if (on) { put(wiping, t('Are you sure?'), t('Your coins, bikes and records will be gone'), [ctx.btn('btn.red', t('Delete'), () => { ctx.store.reset(); wipe(); ctx.toast({ text: t('Save deleted') }); }), ctx.btn('btn', t('Cancel'), () => wipe())]); wiping.querySelector('.btn:last-child').focus(); }
+    else put(wiping, t('Delete my save'), t('You start over, your settings stay'), [ctx.btn('btn', t('Delete'), () => wipe(true))]);
   }
   const version = h('b');
 
   const panes = {
-    ctl: h('div'), cam: h('div.scroll', null, C.choice('cam', 'Kamera', CAMS), C.slider('sens', 'Bakış hızı', [0.2, 3, 0.1], v => v.toFixed(1).replace('.', ',') + '×'), C.choice('invert', 'Dikey bakış', [[false, 'Düz'], [true, 'Ters']]), C.choice('kmh', 'Hız göstergesi', [[true, 'Açık'], [false, 'Kapalı']], { at: s => !!s.kmh })),
-    flow: h('div.scroll', null, C.choice('fps', 'Kare hızı', FPS, { note: h('span', null, '30 kare telefonu az ısıtır') }), flow, share),
-    save: h('div.scroll', null, !ctx.store.persistent && row('Bu tarayıcı kaydını tutmuyor', null, h('span', null, 'Sekme kapanınca silinir, çıkmadan kopyala')), moving, wiping, row('Sürüm', version)),
+    ctl: h('div'), cam: h('div.scroll', null, C.choice('cam', t('Camera'), CAMS), C.slider('sens', t('Look speed'), [0.2, 3, 0.1], v => num(v, 1) + '×'), C.choice('invert', t('Looking up and down'), [[false, t('Normal|look')], [true, t('Inverted|look')]]), C.choice('kmh', t('Speedometer'), ON, { at: s => !!s.kmh })),
+    flow: h('div.scroll', null, C.choice('fps', t('Frame rate'), FPS, { note: h('span', null, t('30 keeps the phone cooler')) }), flow, share),
+    save: h('div.scroll', null, !ctx.store.persistent && row(t('This browser does not keep your save'), null, h('span', null, t('It is gone when the tab closes, copy it before you leave'))), moving, wiping, row(t('Version'), version)),
   };
-  let page = 'ctl'; const names = PAGES.map(([id, t]) => ctx.btn('gad', h('b', null, t), () => show(id), { role: 'tab' }));
+  let page = 'ctl'; const names = PAGES.map(([id, name]) => ctx.btn('gad', h('b', null, name), () => show(id), { role: 'tab' }));
   function show(id) {
     page = id; PAGES.forEach(([k], i) => { panes[k].hidden = k !== id; names[i].setAttribute('aria-selected', k === id); });
     clearInterval(timer); if (id !== 'ctl' || !ctx.touch) return; turn = 0; drawPads(); timer = setInterval(() => view(turn + 1), 2200);
   }
-  const el = ctx.page('diger', 'Diğer', h('div.ggovde', null, h('div.gsol', { role: 'tablist' }, names), h('div.gliste', null, Object.values(panes))));
+  const el = ctx.page('diger', t('More'), h('div.ggovde', null, h('div.gsol', { role: 'tablist' }, names), h('div.gliste', null, Object.values(panes))));
   return {
     el, resize() { if (page === 'ctl' && ctx.touch) drawPads(); },
     /** id: açılacak bölüm (PAGES). */
-    open(id) { panes.ctl.replaceChildren(ctx.touch ? touchPane : keyPane); C.sync(); wipe(); move(); text(version, String(ctx.native?.version || 'geliştirme')); show(panes[id] ? id : page); },
+    open(id) { panes.ctl.replaceChildren(ctx.touch ? touchPane : keyPane); C.sync(); wipe(); move(); text(version, String(ctx.native?.version || t('in development'))); show(panes[id] ? id : page); },
     close() { clearInterval(timer); },
     esc() { if (!sure && !step) return false; wipe(); move(); return true; },
   };

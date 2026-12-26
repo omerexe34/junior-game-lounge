@@ -1,4 +1,5 @@
-import { h, text, tl, num } from './dom.js';
+import { coins, num, t } from '../i18n/index.js';
+import { h, text } from './dom.js';
 import { RIDER } from './icons.js';
 import { createPiece } from './parca.js';
 import { lineLength } from './pafta.js';
@@ -15,13 +16,13 @@ const nameSign = () => h('div.namesign', { role: 'img', 'aria-label': 'Junior Fr
 const sign = (ctx, label, fn, { sub, yellow, focus } = {}) => ctx.btn('ok' + (yellow ? '.sari' : ''), [h('i', { 'aria-hidden': 'true' }), h('b', null, label), sub], fn, { 'data-focus': focus });
 
 export function createTitle(ctx) {
-  const hint = h('p.keyhint'), exit = ctx.btn('btn.exit', 'Çık', () => ctx.native?.exit?.()), where = h('small');
-  const el = h('section.screen.title', { 'aria-label': 'Başlık ekranı' }, h('div.direk', null, nameSign(), sign(ctx, 'Oyna', () => ctx.ride(), { sub: where, yellow: true, focus: true }),
-    sign(ctx, 'Garaj', () => ctx.open('garage')), sign(ctx, 'Ayarlar', () => ctx.open('settings'))), exit, hint);
+  const hint = h('p.keyhint'), exit = ctx.btn('btn.exit', t('Quit'), () => ctx.native?.exit?.()), where = h('small');
+  const el = h('section.screen.title', { 'aria-label': t('Title screen') }, h('div.direk', null, nameSign(), sign(ctx, t('Play'), () => ctx.ride(), { sub: where, yellow: true, focus: true }),
+    sign(ctx, t('Garage'), () => ctx.open('garage')), sign(ctx, t('Settings'), () => ctx.open('settings'))), exit, hint);
   function open() {
     exit.hidden = !ctx.native?.present; // tarayıcı sekmesini oyun kapatamaz
     text(where, ctx.act('where') || ''); hint.hidden = ctx.touch && innerHeight <= innerWidth; // dokunmatikte öğretilecek şey sürerken gösterilir (game/lessons.js)
-    hint.replaceChildren(...(ctx.touch ? ['Telefonu yan çevir'] : [h('kbd', null, 'A'), h('kbd', null, 'D'), ' yön ', h('kbd', null, 'Boşluk'), ' zıpla ', h('kbd', null, 'Esc'), ' mola']));
+    hint.replaceChildren(...(ctx.touch ? [t('Turn your phone sideways')] : [h('kbd', null, 'A'), h('kbd', null, 'D'), ` ${t('steer')} `, h('kbd', null, t('Space')), ` ${t('hop')} `, h('kbd', null, 'Esc'), ' ' + t('pause')]));
   }
   return { el, open, resize: open };
 }
@@ -30,20 +31,20 @@ const NEAR = 1.45; // px/m: moladaki harita parçasının ölçeği
 
 /** Mola: başlıktaki direğin oyun içi hâli. Yanında oyuncunun çevresinden kesilmiş harita, altında o an anlamı olan bir iki küçük iş. */
 export function createPause(ctx) {
-  const task = h('small'), line = h('small'), purse = h('small'), level = h('small'), few = h('div.sadece'), piece = createPiece(), map = ctx.btn('kesik', [piece.el, h('span.plaka', null, 'Harita')], () => ctx.open('map'));
-  const el = h('section.screen.mola', { role: 'dialog', 'aria-label': 'Mola' }, h('div.direk', null, sign(ctx, 'Devam', () => ctx.leave(), { sub: task, yellow: true, focus: true }), sign(ctx, 'Yukarı çık', () => ctx.act('liftList'), { sub: line }), sign(ctx, 'Garaj', () => ctx.act('garage'), { sub: purse })),
-    few, map, h('div.ikili', null, ctx.btn('btn', ['Görevler', level], () => ctx.open('missions')), ctx.btn('btn', 'Ayarlar', () => ctx.open('settings'))));
+  const task = h('small'), line = h('small'), purse = h('small'), level = h('small'), few = h('div.sadece'), piece = createPiece(), map = ctx.btn('kesik', [piece.el, h('span.plaka', null, t('Map'))], () => ctx.open('map'));
+  const el = h('section.screen.mola', { role: 'dialog', 'aria-label': t('Paused') }, h('div.direk', null, sign(ctx, t('Ride on'), () => ctx.leave(), { sub: task, yellow: true, focus: true }), sign(ctx, t('To the top'), () => ctx.act('liftList'), { sub: line }), sign(ctx, t('Garage'), () => ctx.act('garage'), { sub: purse })),
+    few, map, h('div.ikili', null, ctx.btn('btn', [t('Challenges'), level], () => ctx.open('missions')), ctx.btn('btn', t('Settings'), () => ctx.open('settings'))));
   /** Cepteki para ve sıradaki bisiklet. */
-  const pocket = (money, p) => [tl(money), wish(p)].filter(Boolean).join(', ');
+  const pocket = (money, p) => [coins(money), wish(p)].filter(Boolean).join(', ');
   function draw() {
     const s = ctx.hud, me = s?.player; if (el.hidden || !me) return; const M = ctx.missions, on = M?.active, id = on && lineLength(on.id) ? on.id : M?.nextLine?.()?.id, w = ctx.world || {}, m = ctx.marker;
     piece.draw({ cx: me.x, cz: me.z, s: NEAR, me, on: id, lines: id ? [id] : [], marks: [...(w.shuttleStops || []).map(q => ({ x: q.x, z: q.z, kind: 'durak' })), ...(m ? [{ x: m.x, z: m.z, kind: 'bayrak' }] : [])] }); piece.el.classList.add('cizildi');
   }
   function open() {
     const d = ctx.store.data, M = ctx.missions, s = ctx.hud || {}, on = !!(M?.active && s.objective), l = M?.nextLine?.(), ride = fn => () => ctx.leave(() => { fn(); ctx.act('resume'); }), small = (label, fn) => ctx.btn('btn.bos', label, fn);
-    text(task, on ? s.objective.title : ''); text(line, l ? `${l.name}, ${l.drop} m iniş` : ''); text(purse, pocket(d.money, M?.piggy)); text(level, 'Seviye ' + num(d.level));
-    few.replaceChildren(...(on ? [small('Bırak', ride(() => ctx.act('abortMission'))), small('Yola dön', ride(() => ctx.act('respawn')))]
-      : [s.mode === 'walk' ? small('Bin', ride(() => setTimeout(() => ctx.input?.press?.('dismount')))) : s.stuck ? small('Yola dön', ride(() => ctx.act('respawn'))) : ctx.trial ? small('Denemeyi bitir', ride(() => ctx.act('endTry'))) : ctx.marker ? small('İşarete dön', ride(() => ctx.act('gotoMarker'))) : small('Yürü', ride(() => ctx.getOff())), small('Ana ekran', () => ctx.act('title'))]));
+    text(task, on ? s.objective.title : ''); text(line, l ? t('{name}, {m} m down', { name: t(l.name), m: l.drop }) : ''); text(purse, pocket(d.money, M?.piggy)); text(level, t('Level {n}', { n: num(d.level) }));
+    few.replaceChildren(...(on ? [small(t('Give up'), ride(() => ctx.act('abortMission'))), small(t('Back on track'), ride(() => ctx.act('respawn')))]
+      : [s.mode === 'walk' ? small(t('Get on'), ride(() => setTimeout(() => ctx.input?.press?.('dismount')))) : s.stuck ? small(t('Back on track'), ride(() => ctx.act('respawn'))) : ctx.trial ? small(t('End test ride'), ride(() => ctx.act('endTry'))) : ctx.marker ? small(t('Back to my flag'), ride(() => ctx.act('gotoMarker'))) : small(t('Walk'), ride(() => ctx.getOff())), small(t('Main menu'), () => ctx.act('title'))]));
     piece.el.classList.remove('cizildi'); requestAnimationFrame(() => requestAnimationFrame(draw)); // önce tabelalar görünür, harita bir kare sonra çizilir
   }
   return { el, open, resize: draw };

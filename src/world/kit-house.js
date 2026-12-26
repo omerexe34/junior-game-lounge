@@ -32,7 +32,7 @@ function persona(o) {
     r, kind, stone, wall: stone ? 'stoneWall' : 'plaster', color: o.color || (stone ? r.pick(['#ffffff', '#fff4e2', '#f4e8d6']) : WALLS[(i * 7 + r.int(0, 2)) % WALLS.length]),
     trim: 0, shut: SHUTTERS[(i * 3 + r.int(0, 1)) % SHUTTERS.length], door: DOORS[(i * 5 + r.int(0, 1)) % DOORS.length], frame: r.chance(0.7) ? WHITE : '#6b4a30',
     roofTint: r.pick(ROOFTINT), quoins: stone ? r.chance(0.8) : kind === 'rum' || r.chance(0.2), course: kind === 'rum' || r.chance(0.35), surround: kind === 'rum' || stone ? 'stone' : r.pick(['band', 'band', 'stone', 'none']),
-    tall: kind === 'rum' || r.chance(0.3), arch: (kind === 'rum' && r.chance(0.5)) || r.chance(0.12), pediment: kind === 'rum' ? r.pick(['ucgen', 'ucgen', 'kemer']) : r.pick(['sacak', 'korniş', 'yok', 'kemer']),
+    tall: kind === 'rum' || r.chance(0.3), arch: (kind === 'rum' && r.chance(0.5)) || r.chance(0.12), pediment: kind === 'rum' ? r.pick(['ucgen', 'ucgen', 'kemer']) : r.pick(['sacak', 'kornis', 'yok', 'kemer']),
   };
   if (o.tone?.wall) s.color = o.tone.wall; _c.set(s.color); s.trim = !stone && Math.min(_c.r, _c.b) < 0.68 ? r.pick(['#f6eedb', '#efe4ca', '#fbf3e0']) : r.pick(TRIMS); // renkli sıvada açık söve
   if (s.door === s.shut && r.chance(0.5)) s.door = DOORS[(DOORS.indexOf(s.door) + 3) % DOORS.length];
@@ -142,7 +142,7 @@ function doorUnit(S, K, s, o, o2) {
     S.use('fx').brush('#6b4429').box(a, b, yb - 0.07, yb, pr - 0.05, pr, 'k'); S.quad([a, yb - 0.07, 0], [a, yb - 0.07, pr], [a, yb, pr], [a, yt, 0]).quad([b, yb - 0.07, pr], [b, yb - 0.07, 0], [b, yt, 0], [b, yb, pr]).quad([a, yb - 0.07, 0], [b, yb - 0.07, 0], [b, yb - 0.07, pr], [a, yb - 0.07, pr], null, 0.6);
     for (const x of [a + 0.1, b - 0.1]) { S.beam(x, yb - 0.6, 0.03, x, yb - 0.1, pr - 0.15, 0.07); S.box(x - 0.04, x + 0.04, yb - 0.72, yb - 0.07, 0, 0.07, 'kt'); }
     K.profile(c, pr / 2, b - a, pr, yb - 0.07, [yt, yb], 'tile', o2.yaw, o2.half);
-  } else if (p === 'korniş') { S.box(x0 - 0.3, x1 + 0.3, T, T + 0.1, 0, 0.2, 'k'); for (const x of [x0 - 0.2, x1 + 0.08]) S.box(x, x + 0.12, T - 0.22, T, 0, 0.14, 'k'); }
+  } else if (p === 'kornis') { S.box(x0 - 0.3, x1 + 0.3, T, T + 0.1, 0, 0.2, 'k'); for (const x of [x0 - 0.2, x1 + 0.08]) S.box(x, x + 0.12, T - 0.22, T, 0, 0.14, 'k'); }
   const no = String(1 + Math.floor(s.r() * 98)); K.sign(p === 'ucgen' ? { matrix: S.frame(x1 + 0.25, y0 + 1.75, 0.092), w: 0.19, h: 0.19, style: 'number', text: no, depth: 0.012 } : { matrix: S.frame(Math.min(x1 + 0.42, o2.W / 2 - 0.16), y0 + 1.75, s.quoins && x1 + 0.54 > o2.W / 2 - 0.5 ? 0.037 : 0.02), w: 0.24, h: 0.24, style: 'number', text: no, depth: 0.02 }); // alınlıklı kapıda yan sütuna, köşeye denk gelirse köşe taşının üstüne çakılır
   if (r.chance(0.7)) K.detail('duvarLambasi', S.frame(x0 - 0.42, y0 + 2.2, 0), '#ffffff');
 }
@@ -184,7 +184,7 @@ function shopFront(S, K, s, W, y, o, o2, over) {
   // Vitrin içi: derin kutu, raflar ve renkli mallar
   const d = 0.75, { x0, x1, y0, y1 } = vit; S.at().use('fx').brush('#cbb999').grad(); S.quad([x0, y0, 0], [x0, y0, -d], [x0, y1, -d], [x0, y1, 0], null, 0.6, 0.22, 0.12, 0.3); S.quad([x1, y0, -d], [x1, y0, 0], [x1, y1, 0], [x1, y1, -d], null, 0.22, 0.6, 0.3, 0.12);
   S.quad([x0, y0, 0], [x1, y0, 0], [x1, y0, -d], [x0, y0, -d], null, 0.85, 0.85, 0.3, 0.3); const back = [0, 0.62, 1.2, y1 - y0]; S.brush('#8a7450', { glow: 1 }); for (let i = 0; i < 3; i++) S.grad(0.5 - i * 0.09, 0.2 - i * 0.04).rect(x0, x1, y0 + back[i], y0 + back[i + 1], -d); // içerisi loştur: her rafın altı bir öncekinden koyu S.brush('#fff1cf', { glow: 1 }).box(x0 + 0.1, x1 - 0.1, y1 - 0.06, y1, -0.4, -0.3, 'kt');
-  const name = (shop.sign + ' ' + (shop.sub || '')).toLocaleLowerCase('tr'), kind = shop.kind || (/bisiklet|garaj/.test(name) ? 'bisiklet' : /fırın|simit|ekmek|pasta|börek|lokma/.test(name) ? 'firin' : /manav|sebze|market|bakkal|pazar/.test(name) ? 'manav' : 'genel' + r.int(0, 2));
+  const name = (shop.sign + ' ' + (shop.sub || '')).toLowerCase(), kind = shop.kind || (/bike|garage/.test(name) ? 'bisiklet' : /bak(er|ing)|bread|cake|pastr/.test(name) ? 'firin' : /fruit|vegetable|grocer|market/.test(name) ? 'manav' : 'genel' + r.int(0, 2));
   for (const yy of [0.62, 1.2]) { S.brush('#8a6a4c').quad([x0, y0 + yy + 0.03, -0.42], [x1, y0 + yy + 0.03, -0.42], [x1, y0 + yy + 0.03, -d], [x0, y0 + yy + 0.03, -d], null, 0.6, 0.6, 0.25, 0.25).rect(x0, x1, y0 + yy, y0 + yy + 0.03, -0.42); }
   const m2 = Math.max(1, Math.round((x1 - x0 - 0.1) / 1)), mw = (x1 - x0 - 0.1) / m2; for (let i = 0; i < m2; i++) K.detail('mal_' + kind + (i % 2 ? '_b' : ''), S.frame(x0 + 0.05 + (i + 0.5) * mw, y0, 0, 0, 0, 0, mw, 1, 1), '#ffffff'); // iki ayrı diziliş: yan yana raflar aynı görünmez
   S.brush(frame, { gloss: 0.45 }).grad(0.85, 1); const n = Math.max(1, Math.round((x1 - x0) / 1.1)); for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; S.box(x - 0.035, x + 0.035, y0, y1, -0.05, 0.03, 'ktb'); } S.box(x0 - 0.04, x1 + 0.04, y1 - 0.42, y1 - 0.36, -0.05, 0.03, 'klr'); S.box(x0 - 0.08, x1 + 0.08, y0 - 0.42, y0 - 0.06, 0, 0.025, 'kb'); S.use('plaster').brush(s.trim).box(x0 - 0.1, x1 + 0.1, y0 - 0.06, y0, 0, 0.1, 'k');

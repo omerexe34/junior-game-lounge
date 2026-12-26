@@ -27,31 +27,31 @@ const ART = {
   /** Fırtına: hız çizgileri, kafada turuncuya dönen gövde. */
   firtina(s, dt, tt, ss, b) {
     s.within([b(0.36, 0.33), b(0.45, 0.24), b(0.70, 0.40), b(0.70, 0.56), b(0.50, 0.56)], () => s.fade(b(0.485, 0.345), b(0.595, 0.475)));
-    s.along('firtina', dt, 0.295, 0.034); for (const [a, w] of [[0.155, 0.018], [0.118, 0.026], [0.066, 0.040]]) s.ribbon(dt, a, a + w, -0.034, 0.034, { slant: 0.75 });
+    s.along('firtina', dt, 0.298, 0.0315); for (const [a, w] of [[0.155, 0.018], [0.118, 0.026], [0.066, 0.040]]) s.ribbon(dt, a, a + w, -0.034, 0.034, { slant: 0.75 });
     s.along('DH 200', tt, 0.110, 0.0160); s.ribbon(tt, 0.175, 0.31, -0.0025, 0.0025, { taper: 0.1 }); for (const a of [0.085, 0.113, 0.132]) s.ribbon(ss, a, a + (a < 0.1 ? 0.020 : a < 0.12 ? 0.012 : 0.006), -0.024, 0.024, { slant: 0.6 });
   },
   /** İda: beyaz karbon, dipte ve kulaklarda mavi solma, geniş aralıklı yazı. */
   ida(s, dt, tt, ss, b) {
     s.within([b(-0.05, -0.03), b(0.115, 0.03), b(0.205, 0.11), b(0.10, 0.24), b(-0.05, 0.16)], () => s.fade(b(0.150, 0.150), b(0.045, 0.045)));
     s.within([b(-0.05, -0.29), b(0.16, -0.29), b(0.16, -0.52), b(-0.05, -0.52)], () => s.fade(b(0.05, -0.300), b(0.02, -0.415)));
-    s.along('ida', dt, 0.232, 0.031, { off: 0.0085 }); s.ribbon(dt, 0.345, 0.352, -0.050, 0.050, { slant: 0.5 }); s.ribbon(dt, 0.359, 0.362, -0.050, 0.050, { slant: 0.5 });
-    s.ribbon(tt, 0.03, 0.40, 0.0040, 0.0062); s.ribbon(tt, 0.03, 0.40, 0.0082, 0.0092); s.along('KARBON 208', tt, 0.17, 0.0150, { off: -0.0070 }); s.along('JUNIOR', ss, 0.105, 0.0140);
+    s.along('ida', dt, 0.234, 0.0275, { off: 0.0085 }); s.ribbon(dt, 0.345, 0.352, -0.050, 0.050, { slant: 0.5 }); s.ribbon(dt, 0.359, 0.362, -0.050, 0.050, { slant: 0.5 });
+    s.ribbon(tt, 0.03, 0.40, 0.0040, 0.0062); s.ribbon(tt, 0.03, 0.40, 0.0082, 0.0092); s.along('CARBON 208', tt, 0.17, 0.0150, { off: -0.0070 }); s.along('JUNIOR', ss, 0.105, 0.0140);
   },
   /** Kartal: üst boruda kanat tüyleri. */
   kartal(s, dt, tt, ss, b) {
-    s.along('kartal', dt, 0.280, 0.037); for (const [a, w] of [[0.110, 0.010], [0.082, 0.018], [0.030, 0.040]]) s.ribbon(dt, a, a + w, -0.036, 0.036, { slant: -0.7 });
+    s.along('kartal', dt, 0.280, 0.035); for (const [a, w] of [[0.110, 0.010], [0.082, 0.018], [0.030, 0.040]]) s.ribbon(dt, a, a + w, -0.036, 0.036, { slant: -0.7 });
     for (let i = 0; i < 4; i++) s.ribbon(tt, 0.445 - i * 0.018, 0.205 + i * 0.030, 0.0165 - i * 0.0110, 0.0085 - i * 0.0110, { slant: 1.1, taper: 0.12 });
     s.along('FR 200', tt, 0.105, 0.0160); for (const a of [0.10, 0.128]) s.ribbon(ss, a, a + (a < 0.12 ? 0.018 : 0.007), -0.024, 0.024, { slant: 0.6 }); void b;
   },
   /** Şahin: altından karaya dönen boğaz, akan yazı. */
   sahin(s, dt, tt, ss, b) {
     s.within([b(0.36, 0.42), b(0.47, 0.28), b(0.68, 0.40), b(0.68, 0.58), b(0.44, 0.58)], () => s.fade(b(0.470, 0.375), b(0.575, 0.480)));
-    s.along('sahin', dt, 0.250, 0.030, { slant: 0.08, off: 0.0050 }); s.ribbon(dt, 0.060, 0.165, -0.0015, 0.0035, { taper: 0.15 }); s.ribbon(dt, 0.030, 0.150, -0.0125, -0.0065, { taper: 0.15 }); s.ribbon(dt, 0.085, 0.160, 0.0085, 0.0120, { taper: 0.15 });
+    s.along('sahin', dt, 0.258, 0.030, { slant: 0.08, off: 0.0050 }); s.ribbon(dt, 0.060, 0.165, -0.0015, 0.0035, { taper: 0.15 }); s.ribbon(dt, 0.030, 0.150, -0.0125, -0.0065, { taper: 0.15 }); s.ribbon(dt, 0.085, 0.160, 0.0085, 0.0120, { taper: 0.15 });
     s.along('PARK 180', tt, 0.118, 0.0160); s.ribbon(tt, 0.19, 0.31, -0.0022, 0.0022, { taper: 0.1 }); s.along('JUNIOR', ss, 0.13, 0.0140);
   },
   /** Poyraz: rüzgâr çizgileri. */
   poyraz(s, dt, tt, ss) {
-    s.along('poyraz', dt, 0.355, 0.0265); for (const [a, e, n, w] of [[0.215, 0.040, 0.0125, 0.0040], [0.222, 0.075, 0.0045, 0.0055], [0.228, 0.020, -0.0045, 0.0045], [0.234, 0.095, -0.0125, 0.0035]]) s.ribbon(dt, a, e, n - w / 2, n + w / 2, { taper: 0.1 });
+    s.along('poyraz', dt, 0.320, 0.0310); for (const [a, e, n, w] of [[0.215, 0.040, 0.0125, 0.0040], [0.222, 0.075, 0.0045, 0.0055], [0.228, 0.020, -0.0045, 0.0045], [0.234, 0.095, -0.0125, 0.0035]]) s.ribbon(dt, a, e, n - w / 2, n + w / 2, { taper: 0.1 });
     s.along('ENDURO 170', tt, 0.115, 0.0160); s.ribbon(tt, 0.205, 0.44, 0.0040, 0.0066, { taper: 0.1 }); s.ribbon(tt, 0.215, 0.38, -0.0016, 0.0006, { taper: 0.1 }); s.ribbon(ss, 0.05, 0.22, -0.0016, 0.0020, { taper: 0.1 });
   },
   /** Kaçkar: alt boruda karlı sıradağ, arkasında ikinci sıra çizgiyle. */
@@ -59,21 +59,21 @@ const ART = {
     const R = [[-0.045, -0.024], [-0.022, 0.001], [-0.013, -0.006], [0.012, 0.0165], [0.024, 0.004], [0.034, 0.009], [0.052, -0.007], [0.066, 0.001], [0.092, -0.017], [0.104, -0.012], [0.128, -0.030]]; void b;
     s.poly([...R.map(([u, n]) => dt.at(u, n)), dt.at(0.128, -0.052), dt.at(-0.045, -0.052)]); s.line([[-0.046, -0.008], [-0.026, 0.0105], [-0.014, 0.003], [0.012, 0.0255], [0.026, 0.0125], [0.037, 0.0170], [0.055, 0.001], [0.069, 0.008], [0.096, -0.0095], [0.108, -0.004], [0.134, -0.022]].map(([u, n]) => dt.at(u, n)), 0.0022);
     s.hole(dt, 0.012, 0, [[-0.0085, 0.0060], [0, 0.0140], [0.0080, 0.0055], [0.0040, 0.0070], [0.0005, 0.0040], [-0.0040, 0.0072]]);
-    s.along('kackar', dt, 0.275, 0.0305, { off: 0.001 }); s.along('KARBON 170', tt, 0.128, 0.0160); s.ribbon(tt, 0.215, 0.44, -0.0018, 0.0018, { taper: 0.1 }); s.along('JUNIOR', ss, 0.095, 0.0140);
+    s.along('kackar', dt, 0.275, 0.0305, { off: 0.001 }); s.along('CARBON 170', tt, 0.128, 0.0160); s.ribbon(tt, 0.215, 0.44, -0.0018, 0.0018, { taper: 0.1 }); s.along('JUNIOR', ss, 0.095, 0.0140);
   },
   /** Taklacı: büyüyüp küçülen benekler. */
   taklaci(s, dt, tt, ss) {
-    s.along('taklaci', dt, 0.310, 0.0350); for (let i = 0; i < 13; i++) for (let j = -2; j <= 2; j++) { const u = 0.025 + i * 0.0125 + (j & 1 ? 0.00625 : 0), r = 0.0054 * (1 - (u - 0.02) / 0.185); if (r > 0.0007) s.dot(dt, u, j * 0.0098, r); }
+    s.along('taklaci', dt, 0.310, 0.0315); for (let i = 0; i < 13; i++) for (let j = -2; j <= 2; j++) { const u = 0.025 + i * 0.0125 + (j & 1 ? 0.00625 : 0), r = 0.0054 * (1 - (u - 0.02) / 0.185); if (r > 0.0007) s.dot(dt, u, j * 0.0098, r); }
     s.along('SLOPE', tt, 0.100, 0.0160); for (let i = 0; i < 12; i++) s.dot(tt, 0.165 + i * 0.0125, 0, 0.0042 * (1 - i / 13)); for (let i = 0; i < 7; i++) s.dot(ss, 0.09 + i * 0.012, 0, 0.0036 * (1 - i / 9));
   },
   /** Martı: eski usul üç çizgi, üst boruda uçan martılar. */
   marti(s, dt, tt) {
     s.along('marti', dt, 0.330, 0.0285); for (const [a, w] of [[0.205, 0.006], [0.186, 0.012], [0.160, 0.018]]) s.ribbon(dt, a, a + w, -0.030, 0.030, { slant: 0.5 }); for (const [a, w] of [[0.446, 0.018], [0.470, 0.010], [0.486, 0.005]]) s.ribbon(dt, a, a + w, -0.030, 0.030, { slant: 0.5 });
-    s.shape(tt, 0.150, -0.004, gull(0.021)); s.shape(tt, 0.195, 0.001, gull(0.0155)); s.shape(tt, 0.228, -0.004, gull(0.0115)); s.along('PATİKA 120', tt, 0.330, 0.0155);
+    s.shape(tt, 0.150, -0.004, gull(0.021)); s.shape(tt, 0.195, 0.001, gull(0.0155)); s.shape(tt, 0.228, -0.004, gull(0.0115)); s.along('TRAIL 120', tt, 0.330, 0.0155);
   },
   /** Yörük: kilim bordürü. */
   yoruk(s, dt, tt, ss) {
-    s.along('yoruk', dt, 0.330, 0.0300);
+    s.along('yoruk', dt, 0.330, 0.0335);
     for (const [a, w] of [[0.052, 0.0035], [0.2015, 0.0035]]) s.ribbon(dt, a, a + w, -0.032, 0.032);
     for (let i = 0; i < 4; i++) { const u = 0.0745 + i * 0.0355; s.shape(dt, u, 0, rhomb(0.0165, 0.0165)); s.hole(dt, u, 0, rhomb(0.0108, 0.0108)); s.shape(dt, u, 0, rhomb(0.0055, 0.0055)); }
     for (let i = 0; i < 5; i++) for (const e of [1, -1]) s.shape(dt, 0.0568 + i * 0.0355, e * 0.027, rhomb(0.0125, 0.0125));
@@ -81,13 +81,13 @@ const ART = {
   },
   /** Keçi: boyaya batırılmış gibi kırmızı boğaz. */
   keci(s, dt, tt, ss, b) {
-    s.poly([b(0.62, 0.30), b(0.62, 0.56), b(0.34, 0.56), b(0.34, 0.375), b(0.405, 0.352), b(0.425, 0.312), b(0.445, 0.300), b(0.465, 0.262)]); s.along('keci', dt, 0.245, 0.0235, { stretch: 1.35 }); for (const [a, w] of [[0.105, 0.012], [0.128, 0.006]]) s.ribbon(dt, a, a + w, -0.024, 0.024, { slant: 0.4 });
+    s.poly([b(0.62, 0.30), b(0.62, 0.56), b(0.34, 0.56), b(0.34, 0.375), b(0.405, 0.352), b(0.425, 0.312), b(0.445, 0.300), b(0.465, 0.262)]); s.along('keci', dt, 0.245, 0.0200, { stretch: 1.1 }); for (const [a, w] of [[0.105, 0.012], [0.128, 0.006]]) s.ribbon(dt, a, a + w, -0.024, 0.024, { slant: 0.4 });
     s.along('DJ 26', tt, 0.130, 0.0155); for (const a of [0.09, 0.108]) s.ribbon(ss, a, a + (a < 0.1 ? 0.012 : 0.005), -0.016, 0.016, { slant: 0.4 });
   },
   /** Çakal: pençe izi. */
   cakal(s, dt, tt, ss) {
     const claw = (A, u, k, w) => s.shape(A, u, 0, [[-0.026 * k, 0.040 * k], [-0.010 * k, 0.012 * k], [0.013 * k, -0.018 * k], [0.027 * k, -0.042 * k], [0.013 * k + w, -0.012 * k], [-0.009 * k + w, 0.016 * k]]);
-    s.along('cakal', dt, 0.190, 0.0275, { stretch: 1.15 }); [0.8, 1, 0.95, 0.75].forEach((k, i) => claw(dt, 0.300 + i * 0.0165, k * 0.85, 0.0068)); [0.7, 0.8, 0.7].forEach((k, i) => claw(dt, 0.074 + i * 0.013, k * 0.75, 0.0055));
+    s.along('cakal', dt, 0.190, 0.0255, { stretch: 1.15 }); [0.8, 1, 0.95, 0.75].forEach((k, i) => claw(dt, 0.300 + i * 0.0165, k * 0.85, 0.0068)); [0.7, 0.8, 0.7].forEach((k, i) => claw(dt, 0.074 + i * 0.013, k * 0.75, 0.0055));
     s.along('24', tt, 0.115, 0.0165); s.ribbon(ss, 0.06, 0.16, -0.0016, 0.0016, { taper: 0.1 });
   },
 };

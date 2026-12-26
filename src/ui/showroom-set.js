@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rng, noise2 } from '../core/math.js';
+import { t, upper } from '../i18n/index.js';
 
-/** Usta dükkânının durağan dekoru. Malzeme başına tek ağ: bütün oda birkaç çizim çağrısıdır. */
+/** Dükkânın durağan dekoru. Malzeme başına tek ağ: bütün oda birkaç çizim çağrısıdır. */
 const canvasTex = (w, h, draw, rx = 1, ry = 1) => {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; return t;
@@ -28,7 +29,7 @@ const woodTex = () => canvasTex(256, 256, (g, w, h) => { const r = rng(8); for (
 const signTex = () => canvasTex(768, 160, (g, w, h) => {
   g.fillStyle = '#1747a6'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.roundRect(12, 12, w - 24, h - 24, 12); g.stroke();
   for (const x of [28, w - 28]) { g.fillStyle = '#c9ced4'; g.beginPath(); g.arc(x, h / 2, 6, 0, 7); g.fill(); }
-  g.fillStyle = '#fff'; g.font = '700 74px Rowdies, "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('USTA BİSİKLET', w / 2, h / 2 + 5, w - 110);
+  g.fillStyle = '#fff'; g.font = '700 74px Rowdies, "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(upper(t('Garage 48')), w / 2, h / 2 + 5, w - 110);
 });
 
 /**

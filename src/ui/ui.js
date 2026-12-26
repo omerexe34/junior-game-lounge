@@ -1,6 +1,7 @@
+import { t } from '../i18n/index.js';
 import { h, replay, toggler } from './dom.js';
 import { createTitle, createPause } from './menus.js';
-import { createSettings } from './settings.js';
+import { createLanguages, createSettings } from './settings.js';
 import { createMore } from './diger.js';
 import { createQuick } from './quick.js';
 import { createStops } from './stops.js';
@@ -50,7 +51,7 @@ export function createUI(opts) {
     },
     /** Kâğıt ekran: solda geriye bakan ok tabela (ekranın adı), yanında extra, altında gövde. */
     page(name, title, body, extra) {
-      return h('section.screen.sayfa.' + name, { role: 'dialog', 'aria-label': title }, h('header.ust', null, ctx.btn('geri', h('span', null, title), () => back(), { 'aria-label': 'Geri', 'data-sfx': 'close' }), extra), body);
+      return h('section.screen.sayfa.' + name, { role: 'dialog', 'aria-label': title }, h('header.ust', null, ctx.btn('geri', h('span', null, title), () => back(), { 'aria-label': t('Back'), 'data-sfx': 'close' }), extra), body);
     },
   };
 
@@ -61,7 +62,7 @@ export function createUI(opts) {
     clearTimeout(noteT); note.replaceChildren(h('div.toast.' + kind, null, h('b', null, text), sub && h('span', null, sub))); noteT = setTimeout(() => note.replaceChildren(), 3200);
   }
   const S = {
-    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx), more: createMore(ctx),
+    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), more: createMore(ctx),
     garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx),
   };
   hudEl.append(touch.el, hud.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
@@ -74,9 +75,9 @@ export function createUI(opts) {
 
   const top = () => stack[stack.length - 1] || null;
   function paint() {
-    const t = top(); host.dataset.screen = t || ''; setOpen(!!t); if (t) big.textContent = ''; hudEl.inert = !!t;
-    for (const k in S) S[k].el.hidden = k !== t;
-    if (t) touch.release(); else note.replaceChildren();
+    const now = top(); host.dataset.screen = now || ''; setOpen(!!now); if (now) big.textContent = ''; hudEl.inert = !!now;
+    for (const k in S) S[k].el.hidden = k !== now;
+    if (now) touch.release(); else note.replaceChildren();
   }
   function hide(name) { S[name].close?.(); }
   /** Ekran aç. Başka bir ekran açıksa üstüne gelir, Esc ile ona dönülür. */
@@ -119,16 +120,16 @@ export function createUI(opts) {
   }
   addEventListener('keydown', e => {
     byKey = true;
-    const t = top(); if (!t) return;
+    const now = top(); if (!now) return;
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (e.code === 'Escape') { stop(); if (!e.repeat) backKey(); return; }
     if (e.target?.tagName === 'TEXTAREA' && e.code !== 'Tab') return; // yazı kutusunun kendi tuşları
-    if (e.code === 'KeyM' && t === 'map') { stop(); if (!e.repeat) back(); return; }
-    if ((e.code === 'Enter' || e.code === 'Space') && document.activeElement === S[t].el) { stop(); if (!e.repeat) primary(t)?.click(); return; }
+    if (e.code === 'KeyM' && now === 'map') { stop(); if (!e.repeat) back(); return; }
+    if ((e.code === 'Enter' || e.code === 'Space') && document.activeElement === S[now].el) { stop(); if (!e.repeat) primary(now)?.click(); return; }
     const slider = e.target?.type === 'range', d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
-    if (d && !(slider && d[0])) { stop(); if (!S[t].arrow?.(d[0], d[1], e)) moveFocus(d[0], d[1]); return; }
+    if (d && !(slider && d[0])) { stop(); if (!S[now].arrow?.(d[0], d[1], e)) moveFocus(d[0], d[1]); return; }
     if (e.code === 'Tab') { // odak ekranın içinde kalsın
-      const list = [...S[t].el.querySelectorAll(FOCUS)].filter(visible), i = list.indexOf(document.activeElement);
+      const list = [...S[now].el.querySelectorAll(FOCUS)].filter(visible), i = list.indexOf(document.activeElement);
       stop(); list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length]?.focus();
     }
   }, true);
@@ -168,12 +169,12 @@ export function createUI(opts) {
     /** Oda kuruluyor: ne kadarı bitti (0..1). */
     showroomWait(k) { S.garage.wait(k); },
     bind(o) { Object.assign(opts, o); },
-    /** Bir anlık büyük söz ("Körfeze atladın!"). */
-    shout(t) { hud.hush(); big.textContent = t; replay(big, 'in'); ctx.buzz(60); },
+    /** Bir anlık büyük söz (final). */
+    shout(text) { hud.hush(); big.textContent = text; replay(big, 'in'); ctx.buzz(60); },
     /** Her kare. `s` sözleşmedeki hud nesnesidir. */
     update(s) {
       ctx.hud = s; ctx.touch = forced ?? s?.touch ?? opts.touch ?? coarse.matches; setTouch(ctx.touch);
-      const t = top(); if (t) { S[t].update?.(s); return; } if (!s) return;
+      const now = top(); if (now) { S[now].update?.(s); return; } if (!s) return;
       hud.update(s); if (ctx.touch) touch.update(s); else touch.idle(); slowDown(s);
     },
   });

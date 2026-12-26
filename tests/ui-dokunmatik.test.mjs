@@ -146,9 +146,9 @@ test('titreşim: sert iniş yumuşaktan uzun, küçük sekme ve düşüşten ön
 
 test('garaj: ölçüler tek satır, farklar en çok dört söz, tanıtım en çok beş kelime', () => {
   const bikes = ITEMS.filter(i => i.slot === 'bike'), geo = { wheelR: 0.37, wheelRr: 0.352, hta: 63.5, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true };
-  assert.equal(specs({ geo }), '203/200 mm, 29/27,5 teker, 63,5°'); assert.equal(specs({ geo: { ...geo, wheelR: 0.338, wheelRr: undefined, travelR: 0, shock: false } }), '203 mm, arka sert, 26 teker, 63,5°');
+  assert.equal(specs({ geo }), '203/200 mm travel, 29/27.5 inch wheels, 63.5°'); assert.equal(specs({ geo: { ...geo, wheelR: 0.338, wheelRr: undefined, travelR: 0, shock: false } }), '203 mm fork, hardtail, 26 inch wheels, 63.5°');
   for (const b of bikes) { assert.doesNotMatch(specs(b), /undefined|NaN|null/, b.id); assert.deepEqual(compare('bike', withBike(DEFAULT_LOADOUT, b.id), withBike(DEFAULT_LOADOUT, b.id)), [], 'kendisiyle farkı yok'); }
   for (const a of bikes) for (const b of bikes) { const d = compare('bike', withBike(DEFAULT_LOADOUT, a.id), withBike(DEFAULT_LOADOUT, b.id)); assert.ok(d.length <= 4 && d.every(([n, k]) => n && k && Math.abs(k) <= 3), `${a.id} ${b.id}`); }
-  assert.deepEqual(compare('helmet', DEFAULT_LOADOUT, { ...DEFAULT_LOADOUT, helmet: 'he_karbon' }), [['Koruma', 3]]); assert.equal(compare('bike', withBike(DEFAULT_LOADOUT, 'ida'), DEFAULT_LOADOUT).every(d => d[1] < 0), true); assert.deepEqual(compare('jersey', DEFAULT_LOADOUT, { ...DEFAULT_LOADOUT, jersey: 'je_kor' }), []);
+  assert.deepEqual(compare('helmet', DEFAULT_LOADOUT, { ...DEFAULT_LOADOUT, helmet: 'he_karbon' }), [['Protection', 3]]); assert.equal(compare('bike', withBike(DEFAULT_LOADOUT, 'ida'), DEFAULT_LOADOUT).every(d => d[1] < 0), true); assert.deepEqual(compare('jersey', DEFAULT_LOADOUT, { ...DEFAULT_LOADOUT, jersey: 'je_kor' }), []);
   for (const i of ITEMS) { assert.ok((i.desc || '').split(/\s+/).length <= 5, `${i.id}: ${i.desc}`); assert.doesNotMatch(i.name + (i.desc || ''), /[;.–—]\s|[;.–—]$/, i.id); }
 });

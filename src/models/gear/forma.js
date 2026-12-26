@@ -40,7 +40,7 @@ export function foldJersey(n, W, H, P) {
 
 /** g: bölgeye taşınmış 2B bağlam; W, H: bölgenin pikselleri; P: META'daki panolar. */
 export function paintJersey(g, item, W, H, P) {
-  const [a, b] = item.colors, ink = inkOn(a), paper = '#fbf7ee', long = item.sleeve === 'long', print = d => (Array.isArray(item.print) ? item.print : [item.print || d, 'BİSİKLET']), no = item.no || '34', pat = item.pattern, dash = p => [p.m * 0.004, p.m * 0.0026];
+  const [a, b] = item.colors, ink = inkOn(a), paper = '#fbf7ee', long = item.sleeve === 'long', print = d => (Array.isArray(item.print) ? item.print : [item.print || d, 'BIKES']), no = item.no || '34', pat = item.pattern, dash = p => [p.m * 0.004, p.m * 0.0026];
   const on = panel(P.on, W, H), sirt = panel(P.sirt, W, H), kol = [panel(P.kolL, W, H, true), panel(P.kolR, W, H, true)];
   g.fillStyle = a; g.fillRect(0, 0, W, H); grain(g, 0, 0, W, H, { a: 0.26 }); g.save();
   // her çizim kendi panosunun karesinde kırpılır
@@ -55,7 +55,7 @@ export function paintJersey(g, item, W, H, P) {
   if (pat === 'plain') {
     collar = loud ? b : a; sleeve(p => strip(p, p.end - 0.022, p.end + 0.03, trim));
     torso((p, front) => local(p, () => { // göğüste küçük, sırtta büyük baskı
-      const k = front ? 1 : 1.45, y = front ? 0.165 : 0.225; g.strokeStyle = b; g.lineWidth = 0.004 * k; g.beginPath(); g.ellipse(0, y, 0.105 * k, 0.072 * k, 0, 0, 7); g.stroke(); word(g, print('EGE')[0], 0, y - 0.010 * k, 0.052 * k, { fill: b, max: 0.18 * k }); word(g, print('EGE')[1], 0, y + 0.039 * k, 0.018 * k, { fill: b, set: 'text', max: 0.13 * k });
+      const k = front ? 1 : 1.45, y = front ? 0.165 : 0.225; g.strokeStyle = b; g.lineWidth = 0.004 * k; g.beginPath(); g.ellipse(0, y, 0.105 * k, 0.072 * k, 0, 0, 7); g.stroke(); word(g, print('COAST')[0], 0, y - 0.010 * k, 0.052 * k, { fill: b, max: 0.18 * k }); word(g, print('COAST')[1], 0, y + 0.039 * k, 0.018 * k, { fill: b, set: 'text', max: 0.13 * k });
     }));
   } else if (pat === 'raglan') { // kolun rengi koltuk altından yakaya tırmanır, sınırında açık biye: arkadan bakınca omuzlar koyu, sırt parlak
     sleeve(p => { strip(p, -0.3, p.end + 0.05, b); strip(p, p.end - 0.052, p.end - 0.036, paper); });
@@ -69,7 +69,7 @@ export function paintJersey(g, item, W, H, P) {
       strip(p, hem(p, -0.03), hem(p, 0.03), b); strip(p, hem(p, 0.036), hem(p, 0.043), paper); if (front) local(p, () => word(g, print('JUNIOR')[0], 0.004, 0.116, 0.046, { skew: 0.16, fill: b, max: 0.185 }));
     });
   } else if (pat === 'stripe') { // çizgiler altta eteğe koşut, göğüste yatay
-    torso((p, front) => { const y = s => hem(p, 0).map(h => h + (1.4 - h) * s); for (let i = 0; i < 10; i++) strip(p, y(0.023 + i * 0.096), y(0.064 + i * 0.096), b); if (front) local(p, () => word(g, print('KÖRFEZ')[0], 0.085, 0.045, 0.014, { fill: b, set: 'text', max: 0.08 })); });
+    torso((p, front) => { const y = s => hem(p, 0).map(h => h + (1.4 - h) * s); for (let i = 0; i < 10; i++) strip(p, y(0.023 + i * 0.096), y(0.064 + i * 0.096), b); if (front) local(p, () => word(g, print('LAGOON')[0], 0.085, 0.045, 0.014, { fill: b, set: 'text', max: 0.08 })); });
     sleeve(p => { for (let s = 0.03; s < p.end; s += 0.05) strip(p, s, s + 0.021, b); });
   } else if (pat === 'fade') {
     const fade = (p, q0, q1, stops) => { const q = g.createLinearGradient(...at(p.orta, q0), ...at(p.orta, q1)); for (const [t, c] of stops) q.addColorStop(t, c); g.fillStyle = q; g.fillRect(0, 0, W, H); };
@@ -77,7 +77,7 @@ export function paintJersey(g, item, W, H, P) {
     sleeve(p => { fade(p, p.end * 0.18, p.end * 0.95, [[0, a], [1, b]]); local(p, L => { const r = rng(8); for (let i = 0; i < 46; i++) { const x = 0.06 + r() * L, y = -0.22 + r() * 0.44, w = 0.02 + r() * 0.06; g.globalAlpha = 0.16 + r() * 0.26; poly(g, [[x, y], [x + w, y - 0.014], [x + w, y - 0.009], [x, y + 0.006]], r() < 0.5 ? b : '#f4fbf7'); } g.globalAlpha = 1; }); });
     torso((p, front) => { if (front) local(p, () => word(g, print('JUNIOR')[0], 0, 0.125, 0.056, { skew: 0.16, fill: paper, stroke: b, lw: 0.009, max: 0.26 })); });
   } else if (pat === 'block') { // gövdeyi eğik saran tek sınır: solda alçak, sağda yüksek
-    const y = d => [0.985 + d, 1.045 + d, 1.105 + d]; torso((p, front) => { strip(p, 0.7, y(0), b); strip(p, y(0.014), y(0.030), '#f3eee2'); if (front) local(p, () => word(g, print('KOR')[0], 0, 0.12, 0.062, { skew: 0.16, fill: '#f3eee2', max: 0.26 })); });
+    const y = d => [0.985 + d, 1.045 + d, 1.105 + d]; torso((p, front) => { strip(p, 0.7, y(0), b); strip(p, y(0.014), y(0.030), '#f3eee2'); if (front) local(p, () => word(g, print('EMBER')[0], 0, 0.12, 0.062, { skew: 0.16, fill: '#f3eee2', max: 0.26 })); });
     sleeve(p => { const L = p.end; strip(p, L * 0.36, L + 0.05, b); strip(p, L * 0.33, L * 0.36, '#f3eee2'); strip(p, L * 0.84, L * 0.88, a); });
   } else if (pat === 'logo') { // yan pano etekten koltuk altına çıkar, kolun altından bileğe iner; yanında ince biye
     const w = 0.052; // qs: kenar ölçüleri (son nokta kol evinde), d: panonun qs başındaki genişliği

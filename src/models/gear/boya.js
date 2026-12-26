@@ -15,7 +15,7 @@ const PATHS = new Map(), pathOf = d => PATHS.get(d) || (PATHS.set(d, new Path2D(
 /** Yazının dizgisi: -> { w, list: [[yol, x]] } (CAP birimi). set: 'heavy' (kalın) | 'text' (ince eğik) | 'logo' (hazır marka yazısı). */
 export function setText(s, set = 'heavy', track = set === 'heavy' ? 6 : 0) {
   if (set === 'logo' && LOGO[s]) return { w: LOGO[s][0], list: [[LOGO[s][1], 0]] }; const G = set === 'heavy' ? HEAVY : GLYPH, list = []; let x = 0;
-  for (const c of s.toLocaleUpperCase('tr')) { if (c === ' ') { x += CAP * 0.42; continue; } const g = G[c] || GLYPH[c]; if (!g) continue; list.push([g[1], x]); x += g[0] + track; } return { w: x - track, list };
+  for (const c of s.toUpperCase()) { if (c === ' ') { x += CAP * 0.42; continue; } const g = G[c] || GLYPH[c]; if (!g) continue; list.push([g[1], x]); x += g[0] + track; } return { w: x - track, list };
 }
 /** (x, y) merkezli yazı; h: büyük harf boyu. max: en çok genişlik (aşarsa yatay daralır, sonra küçülür). skew: eğiklik. */
 export function word(g, s, x, y, h, { fill, stroke = null, lw = 0, max = 0, skew = 0, set = 'heavy', sx = 1, track } = {}) {

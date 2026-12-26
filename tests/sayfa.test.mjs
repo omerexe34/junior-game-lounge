@@ -6,7 +6,7 @@ import { bundle, bundleApp, sourceStamp } from '../tools/build.mjs';
 
 const page = await bundle(), start = page.lastIndexOf('<script type="module">'), js = page.slice(start), boxes = [...page.matchAll(/<script type="text\/plain" id="([\w-]+)">([^<]*)<\/script>/g)];
 test('model paketleri ve resimler betiğin dışında, okunan her kutu sayfada bir kez var', () => {
-  const read = [...js.matchAll(/\b[\w$]+\("(assets-[\w-]+|src-[\w-]+-(?:webp|bin|png|jpg))"\)/g)].map(m => m[1]), have = boxes.map(b => b[1]); assert.ok(have.length > 30, `${have.length} kutu`);
+  const read = [...js.matchAll(/\b[\w$]+\("(assets-[\w-]+|src-[\w-]+-(?:webp|bin|png|jpg|js))"\)/g)].map(m => m[1]), have = boxes.map(b => b[1]); assert.ok(have.length > 30, `${have.length} kutu`);
   assert.deepEqual([...new Set(read)].sort(), [...have].sort()); assert.equal(new Set(have).size, have.length); assert.ok(boxes.every(b => b.index < start), 'kutular betikten önce gelir: betik koşarken hazırdırlar');
   assert.ok(Buffer.from(boxes.find(b => b[1] === 'assets-park-bin')[2], 'base64').equals(readFileSync(new URL('../assets/park.bin', import.meta.url))), 'içerik dosyayla aynı');
 });
@@ -16,9 +16,9 @@ test('betik küçük ve düz ASCII (tarayıcı iki katı bellek ayırmasın), sa
 });
 test('uygulama klasörü: sayfa küçük, betiğin okuduğu her dosya yerinde, fazlası yok, içerik kaynaktakiyle aynı', async () => {
   const app = await bundleApp(), html = app['index.html'].toString(), code = app['oyun.js'].toString('latin1'), names = Object.keys(app).filter(n => n.startsWith('veri/'));
-  assert.ok(html.length < 200e3, `sayfa ${html.length}`); assert.ok(html.includes(`<meta name="kaynak" content="${sourceStamp()}">`)); assert.equal(html.match(/<script type="module" src="oyun\.js">/g)?.length, 1); assert.equal(/type="text\/plain"/.test(html), false, 'sayfada veri kutusu kalmadı');
+  const words = boxes.filter(b => b[1].startsWith('src-i18n-')), small = words.reduce((h, b) => h.replace(b[0], ''), html); assert.ok(small.length < 200e3, `sayfa ${small.length}`); assert.ok(html.includes(`<meta name="kaynak" content="${sourceStamp()}">`)); assert.equal(html.match(/<script type="module" src="oyun\.js">/g)?.length, 1); assert.equal(/type="text\/plain"/.test(small), false, 'sayfada dil tablolarından başka kutu kalmadı');
   const early = html.lastIndexOf('<script>'), start = html.indexOf('<script type="module"'); assert.ok(html.slice(early, start).includes('__dunya') && start - early < 40e3 && code.includes('__dunya'), 'hazır dünyayı betikten önceki küçük betik ister'); assert.ok(html.indexOf('name="kaynak"') < early && html.indexOf('__kart') < early, 'ön denetimden sonra');
-  assert.ok(!/[^\x00-\x7f]/.test(code), 'betikte ASCII dışı harf'); assert.deepEqual([...new Set(code.match(/veri\/[\w.-]+/g))].sort(), names.sort()); assert.equal(names.length, boxes.length, 'iki yerleşimde aynı veri');
+  assert.ok(!/[^\x00-\x7f]/.test(code), 'betikte ASCII dışı harf'); assert.deepEqual([...new Set(code.match(/veri\/[\w.-]+/g))].sort(), names.sort()); assert.equal(names.length, boxes.length - words.length, 'iki yerleşimde aynı veri');
   assert.deepEqual(JSON.parse(/__veri=\{\};(\[[^\]]*\])/.exec(html)[1]), names.filter(n => n.endsWith('.bin')), 'paketleri sayfanın başı ister');
   assert.ok(app['veri/models-kask.bin'].equals(readFileSync(new URL('../assets/models/kask.bin', import.meta.url)))); assert.ok(app['veri/halk.webp'].equals(readFileSync(new URL('../assets/halk.webp', import.meta.url))));
 });

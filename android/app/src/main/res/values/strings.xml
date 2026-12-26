@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Kaynak dil İngilizce; çeviriler values-<dil>/strings.xml. Dil eklenince xml/locales_config.xml de büyür (tests/dil.test.mjs denetler). -->
 <resources>
-    <string name="app_name">Junior Freeride</string>
+    <string name="app_name" translatable="false">Junior Freeride</string>
 
     <!-- Oyun açılamazsa görünen ekran -->
-    <string name="no_webview_title">Güncelleme gerekiyor</string>
-    <string name="no_webview_text">Oyunu \u201CAndroid System WebView\u201D çizer. Şu an kapalı ya da güncelleniyor. Play Store\u2019dan güncelle, sonra yeniden dene.</string>
-    <string name="crashed_title">Oyun üst üste kapandı</string>
-    <string name="crashed_text">Kaydın duruyor. Arkada açık kalan uygulamaları kapat, yeniden dene. Yine kapanırsa Play Store\u2019dan \u201CAndroid System WebView\u201D uygulamasını güncelle.</string>
-    <string name="retry">Yeniden dene</string>
-    <string name="update">Play Store\u2019da güncelle</string>
+    <string name="no_webview_title">Update needed</string>
+    <string name="no_webview_text">\u201CAndroid System WebView\u201D draws the game. It is switched off or being updated right now. Update it in the Play Store, then try again.</string>
+    <string name="crashed_title">The game keeps closing</string>
+    <string name="crashed_text">Your progress is safe. Close the apps running in the background and try again. If it still closes, update \u201CAndroid System WebView\u201D in the Play Store.</string>
+    <string name="retry">Try again</string>
+    <string name="update">Update in Play Store</string>
 </resources>
