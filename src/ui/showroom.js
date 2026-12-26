@@ -24,7 +24,7 @@ const VIEW = {
   bike: { at: 0.55, w: 2.1, h: 1.36, yaw: 1.02, pitch: 0.12 }, parca: { ...FRAME, pitch: 0.08 }, paint: FRAME, paint2: FRAME,
   fork: { at: (p, q) => p.lerpVectors(q.axleF, q.head, 0.5), w: 0.72, h: 0.94, yaw: -0.62, pitch: 0.06 }, shock: { at: (p, q, o) => (o.fs ? p.set(0, (o.P5[0] + o.P6[0]) / 2, (o.P5[1] + o.P6[1]) / 2) : p.copy(q.bb)), w: 0.56, h: 0.42, yaw: -1.3, pitch: 0.12 },
   brakes: { at: (p, q) => p.copy(q.axleF), w: 0.4, h: 0.36, yaw: -1.95, pitch: 0.14 }, rotor: { at: (p, q) => p.copy(q.axleF), w: 0.36, h: 0.3, yaw: -1.38, pitch: 0.08 }, tires: { at: (p, q) => p.copy(q.axleF), w: 0.95, h: 0.95, yaw: 0.75, pitch: 0.12 }, rims: { at: (p, q) => p.copy(q.axleF), w: 0.95, h: 0.95, yaw: 1.3, pitch: 0.08 },
-  hub: { at: (p, q) => p.copy(q.axleR).setY(q.axleR.y + 0.05), w: 0.44, h: 0.4, yaw: -0.95, pitch: 0.3 }, bar: { at: (p, q) => p.lerpVectors(q.gripL, q.gripR, 0.5), w: 0.98, h: 0.5, yaw: 0.45, pitch: 0.3 }, grips: { at: (p, q) => p.copy(q.gripL), w: 0.42, h: 0.3, yaw: -0.8, pitch: 0.32 }, saddle: { at: (p, q) => p.copy(q.seat), w: 0.52, h: 0.38, yaw: -1.05, pitch: 0.3 }, pedals: { at: (p, q) => p.copy(q.pedalL), w: 0.44, h: 0.34, yaw: -0.95, pitch: 0.55 },
+  hub: { at: (p, q) => p.copy(q.axleR).setY(q.axleR.y + 0.05), w: 0.38, h: 0.34, yaw: -2.45, pitch: 0.42 }, bar: { at: (p, q) => p.lerpVectors(q.gripL, q.gripR, 0.5), w: 0.98, h: 0.5, yaw: 0.45, pitch: 0.3 }, grips: { at: (p, q) => p.copy(q.gripL), w: 0.42, h: 0.3, yaw: -0.8, pitch: 0.32 }, saddle: { at: (p, q) => p.copy(q.seat), w: 0.52, h: 0.38, yaw: -1.05, pitch: 0.3 }, pedals: { at: (p, q) => p.copy(q.pedalL), w: 0.44, h: 0.34, yaw: -0.95, pitch: 0.55 },
   surucu: { at: 0.9, w: 1.05, h: 1.86, yaw: 0.4, pitch: 0.04 },
   helmet: { at: 1.63, w: 0.56, h: 0.54, yaw: 0.6, pitch: 0.05 }, goggles: { at: 1.65, w: 0.44, h: 0.4, yaw: 0.35, pitch: 0.02 }, armor: { at: 1.27, w: 0.8, h: 0.8, yaw: 0.4, pitch: 0.06 }, pads: { at: 0.48, w: 0.9, h: 1, yaw: 0.45, pitch: 0.1 },
   jersey: { at: 1.2, w: 0.92, h: 0.95, yaw: 0.35, pitch: 0.06 }, pants: { at: 0.62, w: 1, h: 1.3, yaw: 0.45, pitch: 0.08 }, gloves: { at: 'el', w: 0.5, h: 0.44, yaw: 1.2, pitch: 0.14 }, shoes: { at: 0.12, w: 0.6, h: 0.42, yaw: 0.6, pitch: 0.24 },
@@ -110,8 +110,8 @@ export function createShowroom({ renderer, quality = {} }) {
   /** share: süren donanım değişimine bu karede verilecek süre (ms). */
   function update(dt, share = SHARE) {
     if (work && advance(work, share)) work = null; dt = Math.min(dt, 0.05); t += dt; idle += dt;
-    // platform: sürüklemenin ataleti, uzun süre dokunulmazsa yavaş dönüş
-    yawGoal += spin * dt; spin = damp(spin, 0, 3.2, dt); if (idle > 6 && !still) yawGoal += dt * 0.16 * Math.min(1, (idle - 6) / 2); cur.yaw = damp(cur.yaw, yawGoal, 7, dt); if (aside === 1) hold = HOLD + Math.PI * 2 * Math.round((cur.yaw - HOLD) / Math.PI / 2);
+    // platform: sürüklemenin ataleti, uzun süre dokunulmazsa yavaş dönüş (göbekte dönmez: yandan disk ve dişliler onu örter)
+    yawGoal += spin * dt; spin = damp(spin, 0, 3.2, dt); if (idle > 6 && !still && slot !== 'hub') yawGoal += dt * 0.16 * Math.min(1, (idle - 6) / 2); cur.yaw = damp(cur.yaw, yawGoal, 7, dt); if (aside === 1) hold = HOLD + Math.PI * 2 * Math.round((cur.yaw - HOLD) / Math.PI / 2);
     aside += clamp(asideGoal - aside, -dt / 1.1, dt / 1.1); const k = aside * aside * (3 - 2 * aside), moving = Math.abs(asideGoal - aside) > 0.01; table.rotation.y = lerp(hold, cur.yaw, k); turn.set(Math.cos(table.rotation.y), -Math.sin(table.rotation.y));
     // bisiklet: sürücü platformdayken arkasında yan durur
     bikeSlot.position.z = lerp(-0.62, 0, k); bikeSlot.rotation.y = lerp(1.62, 0, k); pop = Math.max(0, pop - dt * 3.5); bikeSlot.scale.setScalar(1 + Math.sin(pop * Math.PI) * 0.012);
