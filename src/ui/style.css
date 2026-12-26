@@ -721,7 +721,7 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
 .garaj { --pano: clamp(19rem, 42vw, 24rem); grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--pano); place-items: stretch; padding: 0; background: none; font-size: var(--y2); }
 .garaj .ust { grid-area: 1 / 1; justify-content: space-between; padding: calc(.5rem + var(--st)) 1rem 0 calc(1rem + var(--sl)); pointer-events: none; }
 .garaj .ust > * { pointer-events: auto; }
-.cuzdan { padding: .3rem .6rem .35rem; font: 700 var(--y2)/1 var(--boya); white-space: nowrap; background: var(--kagit); border-radius: 4px; }
+.cuzdan { min-height: 48px; padding: .3rem .6rem .35rem; font: 700 var(--y2)/1 var(--boya); white-space: nowrap; background: var(--kagit); border-radius: 4px; }
 .sahne { position: absolute; inset: 0; touch-action: none; }
 .sahne.kapali { background: var(--gece); }
 .kurulum { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: .6rem; color: #fff; }
@@ -966,3 +966,47 @@ button.cekim { display: block; padding: 5px 5px 14px; background: #fff; box-shad
 .cyan { width: 12rem; display: flex; flex-direction: column; gap: .6rem; }
 .cbilgi { margin: 0 0 auto; }
 .btn.sil { color: var(--kiremit); }
+
+/* Coin sayfası: solda sürerek kazanılan, sağda dükkân */
+.ikiyan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 1.2rem; min-height: 0; }
+.coins .cuzdan { margin-left: auto; background: none; font-size: var(--y3); }
+.bugun, .kasa { display: flex; flex-direction: column; gap: .55rem; min-height: 0; padding: 3px; }
+.bugun h3 { font: 700 var(--y3)/1.1 var(--boya); }
+.gunler { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; text-align: center; font-size: var(--y1); font-weight: 700; }
+.gunler span { padding: .5rem 0; background: var(--kagit2); border-radius: 3px; }
+.gunler .var { color: #fff; background: var(--turkuaz); }
+.gunler .simdi { box-shadow: inset 0 0 0 2px var(--gece); }
+.bugun > div > .btn { width: 100%; }
+.yarin { font-weight: 700; color: var(--soluk); }
+.isler { display: flex; flex-direction: column; gap: .5rem; }
+.is { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .3rem .8rem; }
+.is > i { grid-column: 1 / -1; height: .4rem; background: var(--kagit2); border-radius: 2px; overflow: hidden; }
+.is > i i { display: block; height: 100%; background: var(--turkuaz); transform-origin: left; }
+.is.var { color: var(--soluk); }
+.firsat { display: grid; grid-template: auto auto auto / 5.4rem minmax(0, 1fr) auto; align-items: center; gap: 0 .9rem; width: 100%; padding: .2rem .5rem .3rem .7rem; text-align: left; color: #fff; background: var(--emaye); border-radius: 4px; }
+.firsat .thumb { grid-row: 1 / 4; }
+.firsat b { font: 700 var(--y3)/1.15 var(--boya); }
+.firsat .oran { grid-area: 1 / 3 / 4 / 4; padding: .4rem .6rem .5rem; font: 700 var(--y4)/1 var(--boya); color: var(--gece); background: var(--gunes); border-radius: 4px; }
+.firsat s, .fiyat s { opacity: .65; }
+.fiyat s { margin-right: .35rem; }
+.firsat small, .paket small { font-size: var(--y1); }
+.paketler { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.paket { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 .4rem; min-height: max(48px, 3.3rem); padding: .3rem .4rem .35rem .7rem; text-align: left; background: #fff; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--gece); }
+.paket b { font: 700 var(--y2)/1.15 var(--boya); }
+.paket.ilk b { font-size: var(--y3); }
+.paket strong { grid-area: 1 / 2 / 4 / 3; padding: .5rem .5rem .6rem; font: 700 var(--y2)/1 var(--yazi); background: var(--gunes); border-radius: 4px; }
+.paket.ilk { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr) auto; }
+.paket.ilk .ikili { grid-row: 1 / 4; }
+.paket .thumb { width: 4rem; }
+.paketler small { line-height: 1.1; }
+.paket.ilk strong { grid-column: 3; }
+.simge.coin { position: relative; font-size: var(--y4); }
+.simge.coin em { position: absolute; right: -.3rem; top: -.3rem; min-width: 1.4rem; padding: .15rem .3rem .2rem; font: 700 var(--y1)/1 var(--yazi); color: var(--gece); background: var(--gunes); border-radius: 4px; }
+.paket b:nth-last-child(2) { grid-row: 1 / 4; }
+/* Dar ekranda (küçük telefon, dik tutuş) tek sütun, bütünü kayar */
+@media (max-width: 640px) {
+  .ikiyan { display: block; overflow: auto; }
+  .bugun, .kasa { overflow: visible; }
+  .kasa { margin-top: 1rem; }
+}
+@media (max-width: 480px) { .paketler { grid-template-columns: minmax(0, 1fr); } }

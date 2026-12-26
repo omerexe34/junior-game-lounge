@@ -2,7 +2,7 @@
 
 Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi (ya da yapay zekâ) içindir. 26 Aralık 2026'daki durumu anlatır. Mimari `docs/MIMARI.md`, modeller `docs/MODELLER.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir; burada yalnız **ne istendi, ne bitti, ne yarım, sırada ne var** yazar.
 
-## 0. Durum (26 Aralık 2026, 18:25 UTC)
+## 0. Durum (26 Aralık 2026, 18:30 UTC)
 
 Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **Dal: `claude/happy-cori-yyjnyj`.** Oyunun adı artık **Stepdown** (paket adı `com.juniorfreeride.game`, `juniorfreeride://`, kayıt anahtarları ve depo adı bilerek eski kaldı: değişirse yeni sürüm eskisinin üstüne kurulmaz, kayıt silinir). Oyuncuya verilen son sürüm **2.11.0**: iki kat uzun Maçka (220 m, merdivenler boş, üçlü zor), kaska takılan kamera, yeni merdiven ve lastik sesleri, yeni düzenli ekranlar, oyuncunun kendi logosu. Mikrofon düzeltmesi (2.10.2) gerçek telefonda henüz doğrulanmadı.
 
@@ -14,15 +14,19 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **D
 5. APK: `package.json` ve `package-lock.json` numarasını artır, zipteki `betik/ara2.sh` ile `betik/yayin.sh` ne yapıyorsa onu yap (`docs/ANDROID.md`).
 
 **Sıradaki işler, sırasıyla** (yarım dalların hepsi `docs/devir/yarim/dallar.bundle` içinde; ekip betikleri, notlar, taslaklar ve raporlar zipte)
-1. **Görünüm:** "Logoyu daha iyi yap; sayfalar, UI çok iyi olmalı; yapay zekâ işi gibi durmamalı." Ekranların yeri ve işi iyi ve sınanmış, görünüşü değişecek: krem kâğıt, yuvarlak tahta yazı ve emaye tabela gider; logonun dili gelir (basamak, eğim, sert kenar, koyu, beyaz, tek sarı; gerçek oyun resimleri, büyük sayılar). Aşağıdaki "emaye tabela, kâğıt harita dili" sözü bununla geçersizdir. Görev metni zipte `gorunum/IS.md`; üç yön ile bir seçici planlandı (`gorunum/tasarim.js`), taslaklar yarım. Logo: çizgileri düzeltilmiş üç hâli zipte `gorunum/logo/`.
-2. **Oyuncu mekanikleri** (`gorev-mekanik.md`, `yap/mekanik`): zıplama basış süresine bağlandı, beden ve kamera düzeldi; iniş, düşme ve son denetim kaldı. Ana dalla `assist.js` ve `camera.js` çatışır. Birleşince Maçka'nın üçlüsü yeniden ölçülür: `dev/harita/macka.mjs insan` (kolay %10'dan az, normal %25-45, usta %60-80; sayılar `AYAR`, `src/world/macka-plan.js`), sonra `dev/rakip.mjs`.
+1. **Görünüm:** "Logoyu daha iyi yap; sayfalar, UI çok iyi olmalı; yapay zekâ işi gibi durmamalı." Ekranların yeri ve işi iyi ve sınanmış, görünüşü değişecek: krem kâğıt, yuvarlak tahta yazı ve emaye tabela gider; logonun dili gelir (basamak, eğim, sert kenar, koyu, beyaz, tek sarı; gerçek oyun resimleri, büyük sayılar). Aşağıdaki "emaye tabela, kâğıt harita dili" sözü bununla geçersizdir. Görev metni zipte `gorunum/IS.md`; üç yön ile bir seçici planlandı (`gorunum/tasarim.js`), birinci yönün altı ekranı çizildi (`gorunum/a/`), öteki ikisi ve seçim yarım. Logo: çizgileri düzeltilmiş üç hâli zipte `gorunum/logo/`.
+2. **Oyuncu mekanikleri** (`gorev-mekanik.md`, `yap/mekanik`): zıplama basış süresine bağlandı, beden ve kamera düzeldi; iniş, düşme ve son denetim kaldı. Ana dal bu dala birleştirildi (`7ccfde5`), birleşmiş hâli henüz sınanmadı. Ana dala alınınca Maçka'nın üçlüsü yeniden ölçülür: `dev/harita/macka.mjs insan` (kolay %10'dan az, normal %25-45, usta %60-80; sayılar `AYAR`, `src/world/macka-plan.js`), sonra `dev/rakip.mjs`.
 3. **Seslendirme** (`gorev-seslendirme.md`, son bölümü geçerli; `yap/seslendirme`): ses **Tugay**, spiker değil kenardan çeken arkadaş, "dur dur" demez. Türkçe ve İngilizce sözler kaydedildi, çalan bölüm ve ayar yarım. ElevenLabs hakkı 3 Ocak'ta biter.
 4. **Işık, renk, yağmur, çamur** (`gorev-hava.md`, `yap/hava`): altın kaplama ve gölge yapıldı, yağmur ve çamur başlamadı.
 5. **Teker kaldırma yolları** (`yap/kumanda`): çoğu yazıldı, denetim bekler. **Maçka** (`yap/macka`): son denetim yarım; uzakta ağaçların arasında deniz görünüyor.
 6. **Dört fotoğraf bisikleti** (`gorev-birebir2.md`; fotoğraflar ve ekip betikleri zipte): DR Ibex yeniden, Radion Loop, Skott Rambler, Zerone G4. Başlamadı.
 7. Trax Recess (`yap/bis-en`); insanlar (`yap/insan`); harita ekranı (`yap/yol`); çekime puan (`yap/telefon`); yarış gösterisi (`yap/yaris`).
-8. Diller (`gorev-dil.md` sonu, yaklaşık 20 dil). Sunucunun yeni sürümü (sayfalarında yeni ad) süren yokken yüklenir.
+8. Diller (`gorev-dil.md` sonu, yaklaşık 20 dil). Sunucu 18:22 UTC'de 2.11.0 ile yenilendi; yeni sürüm yalnız süren yokken yüklenir.
 9. Bekleyen eski ekipler: akis, catal, fren, disk, koruma, karakter, merdiven, detay. Sonra jant, lastik, gidon, aktarma, şehrin süsleri ve uzak evler, iOS (`yap/ios`), betik 2,7 MB sınırının üstünde (`sayfa` sınaması 2 kırmızı), son denetim ve 3.0.0.
+**Mağazalar (26 Aralık, 19 UTC sonrası):** oyuncu "Google Play ve App Store'a sen ekler misin, hesaplarım aktif" dedi; iş bu oturumda. Başka oturum `claude/magaza` dalında `magaza/` klasörü açarsa onun yazı ve resimleri kullanılır, dal yoksa burada hazırlanır. Oyuncunun payı: sözleşme, banka, son "Yayınla" düğmesi; Google hesabı yeni ve kişiselse 12 kişi 14 gün denemeli (oyuncuya söylendi). Mağaza sürümünde sınırsız para (`BOL_PARA`) kapanır, AAB gerekir. Önce Google Play, iPhone sürümü (`yap/ios`) sonra.
+**Ekonomi:** bitti ve ana daldadır (`gorev-ekonomi.md`, sonunda "Durum"): fiyatlar, hafta sonu indirimi, günlük hediye ve görevler, Coin sayfası. Gerçek satış (Play Billing, StoreKit, fişin sunucuda doğrulanması) kaldı.
+**Zip gelmediyse:** oyuncunun `stepdown-devir.zip` dosyası bu hesaptaki oturuma ulaşmadı; imza anahtarı, görünüm taslağı ve fotoğraflar onun içindedir. O gelene kadar APK `--yanina` ile yapılır (`tools/android/build-apk.mjs`): "Stepdown Deneme" adıyla asıl oyunun yanına kurulur, kaydına dokunmaz.
+
 Oyuncu tarayıcı sürümü **istemiyor**, yalnız APK. Biten her parça beklemeden APK ile verilir, modeller ve ekranlar resimle gösterilir.
 
 **Oyuncunun en yeni sözleri (26 Aralık), öncelik bunlarda:**

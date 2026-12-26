@@ -46,8 +46,9 @@ test('kolun kesik ucu ekrana girmez; eller elcikte kalır', () => {
     if (!P.trick) for (let s = 0; s < 2; s++) { const d = J.W[s].distanceTo(s ? A.bike.points.gripR : A.bike.points.gripL); assert.ok(d < 0.13, `${name} el ${s} ${d.toFixed(3)} m`); }
   });
 });
-/** Görüntünün saniyede kaç derece titrediği: bakışın hızından, onun yavaş akışı (dönüş, gaze) çıkarılır. */
-function shake(name, opt) { const w = new Vector3(), was = new Vector3(), flow = new Vector3(), d = new Vector3(); let sum = 0, n = 0, top = 0; play(name, opt, ({ camera, t }) => { camera.getWorldDirection(w); if (t > 0.3 && !(name === 'viraj' && t > 1.2)) { // sonra kaldırıma çarpar
+const UP = new Vector3(0, 1, 0);
+/** Görüntünün saniyede kaç derece titrediği: bakışın hızından, onun yavaş akışı (gaze) ve virajda bisikletin kendi dönüşü çıkarılır. */
+function shake(name, opt) { const w = new Vector3(), was = new Vector3(), flow = new Vector3(), d = new Vector3(); let sum = 0, n = 0, top = 0; play(name, opt, ({ camera, t, P }) => { camera.getWorldDirection(w); if (name === 'viraj') w.applyAxisAngle(UP, -P.yaw); if (t > 0.3 && !(name === 'viraj' && t > 1.2)) { // sonra kaldırıma çarpar
       d.subVectors(w, was).multiplyScalar(60 * 57.3); flow.lerp(d, 0.12); const e = d.clone().sub(flow).length(); sum += e; n++; top = Math.max(top, d.length()); } was.copy(w); }); return [sum / n, top]; }
 test('görüntünün sallanması: merdivende ince titreşim, inişte kısa çöküş; "baş hareketi" sıfırken daha sakin', () => {
   for (const name of ['merdiven', 'uçuş', 'viraj']) { const [a, at] = shake(name), [z] = shake(name, { head: 0 }), [c] = shake(name, { head: 100 }); if (process.env.OLC) console.log(name, 'orta', a.toFixed(1), 'en hızlı', at.toFixed(0), '| 0:', z.toFixed(1), '| 100:', c.toFixed(1), '°/sn', eski ? '| eski ' + shake(name, { make: eski }).map(v => v.toFixed(1)).join(' en hızlı ') : ''); assert.ok(a < 35 && z <= a + 0.1 && a <= c + 0.3, `${name} ${z} ${a} ${c}`); assert.ok(at < 175, `${name} en hızlı ${at}`); }
