@@ -21,7 +21,7 @@ const HOUR = 5, DRIFT = 0.03; // sn: günün saatine bakma arası; saat bundan �
  */
 export function createOnline({ store, bus, address, map, wear, player = null, ground = null, env = null, socket, fetch }) {
   const account = createAccount({ store, bus, server: address, fetch }), tell = (what, more) => bus.emit('net', { what, ...more });
-  let phase = 'off', why = '', want = null, giving = 0, room = null, race = null, worn = '', wearing = 0, renewed = false, settle = 0, hidden = false, hourT = 0, since = 0, bye = {}, moving = null, ended = null, who = ''; // since: hattın koptuğu an; moving: kimlik değişirken dönülecek oda; ended: yanıtı görülmemiş bitiş; who: hattın kimliği
+  let phase = 'off', why = '', want = null, giving = 0, room = null, race = null, worn = '', wearing = 0, renewed = false, passing = false, settle = 0, hidden = false, hourT = 0, since = 0, bye = {}, moving = null, ended = null, who = ''; // passing: girilen oda istenen değil, istenen birazdan gelir; since: hattın koptuğu an; moving: kimlik değişirken dönülecek oda; ended: yanıtı görülmemiş bitiş; who: hattın kimliği
   const riders = new Map(), pose = blankPose(), sent = blankPose(), packet = new Uint8Array(SIZE + 1); packet[0] = STATE; const beat = createBeat(); let slot = -1, restAt = -1e9, frame = 16.5, resting = false;
 
   const line = createLine({ url: address + '/ride', socket, on: { message: heard, states, state: moved }, hello: () => { const w = wear(); worn = JSON.stringify(w); who = account.me.id; return { map: map(), token: account.me.token, wear: w }; } }), { clock } = line;
@@ -36,9 +36,9 @@ export function createOnline({ store, bus, address, map, wear, player = null, gr
   }
   const wait = () => { clearTimeout(giving); giving = setTimeout(() => fail('net'), GIVE_UP); }, ask = how => ({ ...(env && { hour: env.hour }), ...how });
   const home = () => ({ t: 'join', code: room.code, again: true, open: room.open }); // sunucu yenilendiyse ilk gelen odayı aynı kodla kurar
-  function fail(reason, more = {}) { clearTimeout(giving); const was = want; if (room && !was?.again && !moving) { want = null; set(line.state === 'on' ? 'in' : 'back'); } else out(reason); tell('no', { to: was?.t || '', why: reason, more }); return false; }
+  function fail(reason, more = {}) { clearTimeout(giving); const was = want; if (room && !was?.again && !moving) { want = null; set(line.state === 'on' ? 'in' : 'back'); if (passing) { passing = false; tell('room', { again: false }); } } else out(reason); tell('no', { to: was?.t || '', why: reason, more }); return false; }
   function out(reason = '') {
-    clearTimeout(giving); clearTimeout(settle); clearTimeout(wearing); want = moving = ended = null; const had = room, raced = race; room = race = null; since = 0; riders.clear(); line.stop(); set('off', reason); if (had) tell('room'); if (raced) tell('race', { race: null, was: raced, why: '' });
+    clearTimeout(giving); clearTimeout(settle); clearTimeout(wearing); want = moving = ended = null; passing = false; const had = room, raced = race; room = race = null; since = 0; riders.clear(); line.stop(); set('off', reason); if (had) tell('room'); if (raced) tell('race', { race: null, was: raced, why: '' });
   }
 
   function moved(state, reason) {
@@ -61,9 +61,10 @@ export function createOnline({ store, bus, address, map, wear, player = null, gr
       if (hidden) line.send({ t: 'away', on: true });
     },
     room(m) {
-      if (!(m.tick?.every > 0) || !Array.isArray(m.riders)) throw new Error('bozuk oda'); if (want && (want.code ? want.code.toUpperCase() !== m.code : m.back)) return; // bağlanınca gelen eski oda; istenen birazdan gelir
-      clearTimeout(giving); clearTimeout(settle); want = null; since = 0; const again = room?.code === m.code, old = new Map(again ? [...riders].map(([, r]) => [r.id, r]) : []); riders.clear();
-      room = { code: m.code, open: !!m.open, seat: m.seat, hour: m.hour, at: m.at, tick: m.tick }; for (const r of m.riders) if (r.s !== m.seat) riders.set(r.s, card(r, old.get(r.id))); slot = -1; restAt = -1e9; hourT = 0; dress(); set('in'); tell('room', { again }); take(m.race || null, '');
+      if (!(m.tick?.every > 0) || !Array.isArray(m.riders)) throw new Error('bozuk oda');
+      passing = !!want && (want.code ? want.code.toUpperCase() !== m.code : !!m.back); if (!passing) { clearTimeout(giving); want = null; } clearTimeout(settle); since = 0; // bağlanınca gelen eski oda ya da art arda iki istekten ilkinin yanıtı: sunucu oyuncuyu oraya koydu, sonraki istek geri çevrilirse orada kalınır
+      const again = room?.code === m.code, old = new Map(again ? [...riders].map(([, r]) => [r.id, r]) : []); riders.clear();
+      room = { code: m.code, open: !!m.open, seat: m.seat, hour: m.hour, at: m.at, tick: m.tick }; for (const r of m.riders) if (r.s !== m.seat) riders.set(r.s, card(r, old.get(r.id))); slot = -1; restAt = -1e9; hourT = 0; dress(); if (!passing) { set('in'); tell('room', { again }); } take(m.race || null, '');
     },
     in({ r: f }) { if (!room || f.s === room.seat) return; const was = riders.get(f.s), same = was?.id === f.id, r = card(f, same ? was : null); riders.set(f.s, r); tell('riders'); if (!same) tell('in', { rider: r }); },
     out(m) { const r = riders.get(m.s); if (!r) return; riders.delete(m.s); tell('riders'); tell('out', { rider: r }); },

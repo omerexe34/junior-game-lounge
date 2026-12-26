@@ -126,6 +126,7 @@ Ekranların kullandığı:
 
 Bilinmesi gerekenler:
 - Hareket 110-420 ms (olağan hatta 150 dolayında) geriden akar. Durum gelmeyince çeyrek saniye hızıyla ve dönüşüyle sürer, sonra yavaşlar, 1,7 saniyede kaybolur. Duran sürücü iki saniyede bir yazar.
+- Kareler `createBeat` saatiyle okunur (`clock.js`): ölçülen saat kareden kareye 0-10 ms oynar, sürücüyü 5-10 cm titretirdi. Kımıldayan bir şeyi `clock.now()` ile çizme.
 - Hat 7 saniye susarsa kopmuş sayılır; daha kısa susmada bağlantı korunur, o sürede durum yollanmaz. Kopunca 0,4 saniyeden 15 saniyeye açılan aralıkla denenir; beş dakika dönemeyen odadan çıkar.
 - Başlık filminde (`demo`) durum yollanmaz: odaya giren ama sürüşe geçmeyen oyuncu listede vardır, haritada yoktur.
 - Bulut: iki telefonda birden ilerlenmişse sorulur; yalnız bir dakikadan az kazançsız sürüş ilerleme sayılmaz. Alınan kayıt menüde yerleşir, sürerken değil.
