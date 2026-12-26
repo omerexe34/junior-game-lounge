@@ -8,7 +8,7 @@ import { stairPay } from './missions-econ.js';
  * missions.js kurar ve yürütür: iniş onLand'den gelir, transferin ödülünden önce sayılır.
  */
 export const LIFE = 7, REACH = 2.2; // sn: iki halkanın arasında yerde geçen; merdivenden ayrılalı beri geçen süre
-/** Tek çizgi olan merdivenler: aralarındaki teras uzun koşudur, REACH aranmaz. Üç, bir, üç böylece üç halkadır; zincir yine LIFE'a bağlıdır. */
+/** Tek çizgi olan merdivenler: aralarındaki teras uzun koşudur, REACH aranmaz. Üç, iki, üç böylece üç halkadır; zincir yine LIFE'a bağlıdır. */
 const DIZI = new Set(MACKA_STAIRS.map(s => s.id));
 const AIR = 0.35, FAR = 2.5, IDLE = 0.6; // sn, m: bundan kısa uçuş atlayış değil, basamaktan taşmadır; sn: bu kadar duran zinciri bitirir
 const BEAT = { from: 3, hold: 0.12, k: 0.35 }; // üçüncü halkadan sonra inişte dünya bu kadar (gerçek sn) ağırlaşır: ayrı bir an gibi durmaz, iniş daha tok gelir

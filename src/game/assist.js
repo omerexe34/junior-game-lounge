@@ -32,7 +32,7 @@ const CRUISE = [0.95, 8.4, 11], FREE = 14.5, BRAKE = [1, 0.1], TRAIL = 1.1, COAS
 export function createAssist({ player: P, ground, world, missions, store, bus, guide = null }) {
   const out = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, gas: false, trick: null, run: false, auto: false, hold: false, hop: 0, leap: 0, clear: 0, loft: false, push: 0, pivot: 0, brace: false, rescue: false };
   const lines = createLines({ ground, world, player: P }), look = createLook({ ground, player: P }), fit = createFit({ ground, player: P }), flight = createFlight({ ground, player: P, lines, fit }), oto = createTrickPicker({ player: P, bus });
-  const back = createComeback({ ground, player: P, lines, flight, bus, stops: world?.shuttleStops, streets: world?.walkPaths?.flat() }), hints = createHints({ player: P, bus, lines });
+  const back = createComeback({ ground, player: P, lines, flight, bus, stops: world?.shuttleStops, streets: world?.walkPaths?.flat() }), hints = createHints({ player: P, bus, lines, store });
   let dive = null; bus?.on('leap', e => { dive = e.sea; flight.end(); }); // denizde biten hat (game/finale.js): son rampadan suya uçulsun diye atlanır, o uçuşa karışılmaz
   const leaping = () => { const q = missions?.active?.run?.item?.src?.sea || dive; return !!q && Math.hypot(P.pos.x - q.x, P.pos.z - q.z) < 8; };
   const arcs = ARCS.map(() => ({ t: AHEAD, kind: CLEAR, sev: 0, hop: 0, solid: null, top: 0, side: 0 })), opt = { maxHop: 0, deep: 11 }, o = {}, c = {}, g = {}, open = new Float32Array(8);
@@ -136,13 +136,11 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   }
   /** Dudağa az kala basılan Zıpla dudağa saklanır: hemen zıplasa rampayı aşar, dudağın ardındaki boşluğa kısa düşerdi. Parmak kalksa da geçerlidir. */
   let crisp = false, pressed = false, saved = false, waited = 0, twice = false, buffer = 0, owed = 0; // buffer: inmeden az önce basıldı (physics.js POP), owed: istenen kalkışı fizik henüz yapmadı (yerine yeni konan bisiklet bir an zıplamaz)
-  const CRISP = [0.02, 0.006], feat = () => lines.transfers.find(({ t, lipX, lipZ }) => t.feat && Math.abs(P.pos.z - lipZ) < 1.8 && Math.abs(P.pos.x - lipX) < t.from.w / 2); // sn / (m/s): marifet isteyen dudakta tam kenarda basan kendi gücüyle, tuttuğu kadar uçar; ikilide pencere geniş, üçlüde dardır
-  /** İkilide ön teker kenarı geçmişken, arka teker hâlâ tuğladayken basan da kendi gücüyle uçar. */
-  const late = () => { const T = feat(), d = T && (P.pos.x - T.lipX) * T.dirX + (P.pos.z - T.lipZ) * T.dirZ; return !!T && T.t.size < 3 && d > -HB - 0.2 && d < 0.3; };
+  const CRISP = [0.032, 0.006], feat = (near = 1.8) => lines.transfers.find(({ t, lipX, lipZ }) => t.feat && Math.abs(P.pos.z - lipZ) < near && Math.abs(P.pos.x - lipX) < t.from.w / 2); // sn / (m/s): marifet isteyen dudakta tam kenarda basan kendi gücüyle, tuttuğu kadar uçar; ikilide pencere geniş, üçlüde dardır
   function early(input, dt) {
     if (!rules.pop) { pressed = !!input.jump; return; } if (owed > 0) { owed -= dt; if (P.lift.t > 0.2) launch(1); else owed = 0; } const lip = Math.min(sure < 90 ? sure - (L.fly >= 1 ? dt * 1.5 : EDGE) : 99, L.fly >= 1 ? fit.edge(P.speed) - dt * 1.2 : 99), far = lines.cur?.kind === 'transfer' && lines.w * grip > 0.25, near = lip > 0 && !(saved && waited > HOLD) && lip < (far ? HOLD : SAVE), press = buffer > 0 || input.jump && !pressed;
-    pressed = !!input.jump; buffer = 0; if (press) flight.crisp = crisp = near && lip < CRISP[feat()?.t.size < 3 ? 0 : 1] * P.speed; if (twice && P.lift.t > 0.32) { twice = false; saved = true; waited = 0; }
-    if (press && near) { if (far && lip > SAVE && launch(1)) return; saved = true; waited = 0; } waited += dt; if (!saved) { if (press && (flight.crisp = crisp = !near && late())) return; if (press) launch(1); return; }
+    pressed = !!input.jump; buffer = 0; const iki = press && feat(4)?.t.size < 3; if (press) flight.crisp = crisp = near && lip < CRISP[iki ? 0 : 1] * P.speed; if (twice && P.lift.t > 0.32) { twice = false; saved = true; waited = 0; }
+    if (press && near) { if (far && lip > SAVE && !(iki && crisp) && launch(1)) return; saved = true; waited = 0; } waited += dt; if (!saved) { if (press) launch(1); return; }
     saved = near; out.jump = !near; out.brace = near; if (!near && !(crisp && feat())) launch(1);
   }
   /** Zıplayış başlıyor: merdivene inilecekse kalkış hızını seçilen basamak belirler. Transferin rampasında erken basan ya buradan kutuya uçar ya da rampaya inecek kadar alçak zıplar, dudakta bir daha (twice). lo: arka tekeri kenardan aşıran en alçak zıplayış. */
