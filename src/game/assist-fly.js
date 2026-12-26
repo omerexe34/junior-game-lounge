@@ -85,9 +85,9 @@ export function createFlight({ ground, player: P, lines, fit }) {
 
   /** Merdivene oturan uçuş: kalan yol planlanan sürede alınır. Hızın yetmediği yerde süreyi yol belirler; sürücü bisikleti bastırarak ya da hafifletip bekleyerek aynı anda basamağa değdirir. */
   function ride(p, dt) {
-    const x = p.x - P.pos.x, z = p.z - P.pos.z, D = Math.hypot(x, z), left = p.T - P.lift.t * p.mine - P.airTime * (1 - p.mine); P.aim.on = P.airTime > 0.1; P.aim.nx = p.F.nx; P.aim.ny = p.F.cos; P.aim.nz = p.F.nz; P.aim.yaw = faceStairs(Math.atan2(P.vel.x, P.vel.z), p.yaw); if (D < 0.35 || x * vx + z * vz < 0) return;
+    const x = p.x - P.pos.x, z = p.z - P.pos.z, D = Math.hypot(x, z), left = p.T - P.lift.t * p.mine - P.airTime * (1 - p.mine); P.aim.on = P.airTime > 0.05; P.aim.left = Math.max(left, 0); P.aim.nx = p.F.nx; P.aim.ny = p.F.cos; P.aim.nz = p.F.nz; P.aim.yaw = faceStairs(Math.atan2(P.vel.x, P.vel.z), p.yaw); if (D < 0.35 || x * vx + z * vz < 0) return;
     const u = clamp(D / Math.max(left, 0.05), v0 * (1 - ALONG * much), v0 * (1 + ALONG * much)), T = D / u, g = 2 * (P.vel.y * T + P.pos.y - p.y) / (T * T); steer(x / D * u - P.vel.x, z / D * u - P.vel.z, dt);
-    if (T > 0.07) P.aim.g = damp(P.aim.g, clamp(g / G, LIGHT, PUSH + 0.1), 25, dt);
+    P.aim.left = T; if (T > 0.07) P.aim.g = damp(P.aim.g, clamp(g / G, LIGHT, PUSH + 0.1), 25, dt);
   }
 
   /** Bu düzeltmeyle nereye ineriz ve orası ne kadar kötü? 0 iyi. */
@@ -99,7 +99,7 @@ export function createFlight({ ground, player: P, lines, fit }) {
       if (y > f + 0.02) continue;
       // İndik: kenar, eğim, önü kapalı mı, sertlik
       let bad = 0; const lo = f - 0.6, hi = f + 0.5; for (let s = 0; s < 4; s++) { const e = ground.height(x + (s < 2 ? dx * (s ? 0.9 : -0.7) : dz * (s === 2 ? 0.6 : -0.6)), z + (s < 2 ? dz * (s ? 0.9 : -0.7) : -dx * (s === 2 ? 0.6 : -0.6)), f + 0.9); if (e < lo || e > hi) bad += 0.45; }
-      ground.normal(x, z, f + 0.5, g, 0.4); if (g.y < 0.68) bad += 0.7; const vn = -(ux * g.x + vy * g.y + uz * g.z); bad += 0.8 * smooth(P.hard * 0.55, P.hard * 0.95, vn);
+      ground.deck(x, z, f + 0.5, g, 0.4); if (g.y < 0.68) bad += 0.7; const vn = -(ux * g.x + vy * g.y + uz * g.z); bad += 0.8 * smooth(P.hard * 0.55, P.hard * 0.95, vn);
       for (let s = 1; s <= 3; s++) { ground.collide(x + dx * s, z + dz * s, 0.42, f + 0.6, f + 1.6, c); if (c.hit) { bad += 0.9 - s * 0.2; break; } }
       if (trail && trail.nearest(x, z, q)) { const w = trail.T ? trail.half(q.s) : 0.4; bad += 0.8 * smooth(w - 0.5, w + 1.4, Math.abs(q.u)); } return bad;
     }

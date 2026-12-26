@@ -1,6 +1,7 @@
 import { sat, clamp } from '../core/math.js';
 import { CIN } from './bank.js';
 import { hardness, stepSound } from './ride.js';
+import { heft } from '../game/impact.js';
 /**
  * Olay sesleri. Her biri tek başına çağrılabilir (play(ad)); olay bağları en altta.
  * Ödül sesleri müziğin o anki makamından çalar (state.note: music.js); müzik yoksa Re dorian.
@@ -31,7 +32,7 @@ export function createShots(M, bus, state) {
   /** Aynı karede gelen notalar üst üste binmez, sıraya dizilir: üç hareketlik iniş üç basamak çıkar. İlk nota inişin vuruşuna yer bırakır. */
   let rowT = 0; const row = gap => { const t = M.ctx.currentTime, at = Math.max(0.085, rowT - t); rowT = t + at + gap; return at; };
   const hard = () => hardness(state.bike?.()), lag = v => (state.bike?.()?.geo.wheelbase || 1.15) / Math.max(1.5, v); // arka teker aynı yere bu kadar sonra varır (sn)
-  let coinT = 0;
+  let coinT = 0; const last = {}, once = (k, gap) => { const t = M.ctx.currentTime; if (t - (last[k] ?? -9) < gap) return false; last[k] = t; return true; };
   const S = {
     // ---- ara yüz
     click: () => U('tik', 0.2, rr(0.96, 1.04)),
@@ -65,27 +66,30 @@ export function createShots(M, bus, state) {
     // ---- sürüş
     bell: () => H('bell', 0.4, 1, 0, 0, 0.25),
     /** Kalkış: lastiklerin yerden kopuşu, ardından açılan rüzgâr. */
-    jump: (k = 1) => { H('hop', 0.36 + 0.34 * k, rr(0.97, 1.05) + 0.07 * k, 0, 0, 0.06); H('chain', 0.08 * k * hard(), 1.1, 0.03); },
-    takeoff: (v = 8) => { const k = sat(v / 14); H('devir', 0.12 + 0.3 * k, rr(1.15, 1.3), 0.02, 0, 0.12); H('hop', 0.1 + 0.16 * k, rr(0.8, 0.88)); H('chain', 0.04 + 0.05 * k, rr(1, 1.2), 0.05); },
+    jump: (k = 1) => { H('hop', 0.36 + 0.34 * k, rr(0.96, 1.06), 0, 0, 0.06); H('chain', 0.1 * k * hard(), 1.1, 0.03); H('bez', 0.05 + 0.08 * k, rr(1.1, 1.25), 0.02); },
+    takeoff: (v = 8) => { const k = sat((v - 4) / 12); H('devir', 0.04 + 0.26 * k * k, rr(1.1, 1.25), 0.02, 0, 0.12); H('hop', 0.1 + 0.18 * k, rr(0.8, 0.88)); H('chain', 0.04 + 0.05 * k, rr(1, 1.2), 0.05); },
     /**
-     * İniş. impact: yüzeye dik hız (m/s; 1-14). Keskin çıtlama + 600-900 Hz gövde, darbe büyüdükçe pesleşir; öbür teker hemen ardından basar. Büyük inişte süspansiyon tıslar, dibe vurur;
-     * tertemiz inişte çınlama (perfect), savruk inişte lastik sürter. Geri kalan her şey o an çekilir (M.dip).
+     * İniş. impact: yüzeye dik hız (m/s; 1-14). Gücü düşüşün enerjisidir (heft): 0,8 m kısa bir "tup", 3 m bütün bedeni sarsan uzun ve pes bir gümlemedir; aradaki fark kulakta da üç dört kattır.
+     * Lastikler ezilir (gum), kadro ve zemin vurur (land), öbür teker hemen ardından basar; büyüdükçe süspansiyon tıslar, dibe vurur, sürücü soluğunu bırakır, bisiklet bir kez sekip oturur.
+     * Tertemiz inişte çınlama (perfect), savruk inişte lastik sürter. Geri kalan her şey o an çekilir, büyük inişte daha derin ve uzun (M.dip).
      */
     land: (impact = 5, quality = 'clean', mat = 'stone') => {
-      const k = sat((impact - 0.6) / 10.4), h = hard(); if (k < 0.1) return H('soft', 0.22 + 1.6 * k, rr(1, 1.12)); M.dip(0.8 - 0.35 * k);
-      H(k < 0.24 ? 'soft' : 'land', 0.34 + 0.66 * k, rr(0.98, 1.05) * (1.14 - 0.26 * k), 0, 0, 0.12); H('soft', 0.3 + 0.35 * k, rr(0.84, 0.92), 0.038 + 0.02 * k); if (h < 0.6) H('pof', 0.25 + 0.4 * k, 0.9, 0.01); else H('takir', 0.1 + 0.16 * k, rr(0.85, 1), 0.016);
-      H('chain', (0.05 + 0.15 * k) * (0.5 + 0.5 * h), rr(0.9, 1.1), 0.02); if (k > 0.35) H('psss', 0.04 + 0.26 * k * (1 - 0.6 * h), rr(0.8, 0.95), 0.03); if (k > 0.75) H('bottom', 0.3 + 1.2 * (k - 0.75), rr(0.96, 1.06), 0.03, 0, 0.12);
-      if (/wood/.test(mat)) H('stepWood', 0.5 * k + 0.15, 0.62); if (/dirt|trail|gravel|sand|grass/.test(mat)) H('stepLoose', 0.3 + 0.45 * k, 0.7, 0.006);
+      const k = heft(impact), h = hard(), t = 0.026 + 0.03 * k; if (k < 0.07) return H('soft', 0.16 + 1.6 * k, rr(1, 1.12)); M.dip(1 - 0.62 * Math.sqrt(k), 0.09 + 0.16 * k);
+      H('soft', 0.1 + 0.26 * k, rr(0.98, 1.06) * (1.08 - 0.2 * k), 0, 0, 0.1); if (k > 0.13) H('land', 0.72 * k, rr(0.98, 1.04) * (1.14 - 0.24 * k), 0, 0, 0.16); H('gum', 0.7 * k, rr(0.96, 1.04) * (1.16 - 0.3 * k), 0.004, 0, 0.12); H('soft', 0.07 + 0.36 * k, rr(0.84, 0.92), t);
+      if (h < 0.6) H('pof', 0.06 + 0.4 * k, 0.9, 0.01); else H('takir', 0.04 + 0.32 * k, rr(0.85, 1), 0.016); H('chain', (0.02 + 0.26 * k) * (0.5 + 0.5 * h), rr(0.9, 1.1), 0.02);
+      if (k > 0.3) { H('psss', 0.04 + 0.26 * k * (1 - 0.6 * h), rr(0.8, 0.95), 0.03); H('soft', 0.24 * k, rr(1.02, 1.12), 0.2 + 0.05 * k); H('chain', 0.14 * k * h, rr(1, 1.2), 0.21 + 0.05 * k); } if (k > 0.7) H('bottom', 0.2 + 1.1 * (k - 0.7), rr(0.96, 1.06), 0.03, 0, 0.12); if (k > 0.5 && once('hih', 2.5)) H('hih', 0.05 + 0.16 * k, rr(0.94, 1.08), 0.045);
+      if (/wood/.test(mat)) H('stepWood', 0.55 * k + 0.12, 0.62); if (/dirt|trail|gravel|sand|grass/.test(mat)) H('stepLoose', 0.16 + 0.6 * k, 0.7, 0.006);
       if (quality === 'sketchy') { H('surt', 0.5, rr(0.92, 1.05), 0.05, 0, 0.08); H('chain', 0.18, 0.85, 0.12); H('soft', 0.35, 1.15, 0.19); }
     },
     /** Merdivene giriş: önce ön teker düşer, dingil boyu kadar sonra arka. */
-    dropIn: (v = 6) => { const k = sat(v / 11), t = lag(v); H('land', 0.36 + 0.24 * k, 1.12, 0, 0, 0.1); H('toc', 0.5 + 0.2 * k, 0.82, t, 0, 0.08); H('soft', 0.4 + 0.2 * k, 0.86, t); if (hard() < 0.6) H('psss', 0.12, rr(0.75, 0.9), 0.05); },
-    /** Basamakların düze çarptığı yer: iki tekerin tok vuruşu, sönen zincir. v: düşey hız. */
-    floor: (v = 4) => { const k = sat(v / 6), t = lag(Math.abs(state.player?.speed) || 6), h = hard(); M.dip(0.7); H('land', 0.5 + 0.35 * k, rr(0.96, 1.02), 0, 0, 0.12); H('land', 0.34 + 0.26 * k, 0.84, t, 0, 0.12); H('chain', 0.1 + 0.12 * k * h, rr(0.9, 1.1), t + 0.015); if (h < 0.6) H('psss', 0.12 + 0.14 * k, rr(0.8, 0.95), 0.03); },
-    /** Her on basamakta bir basamak yükselen küçük ödül. */
-    tens: (n = 1) => { const d = climb(Math.min(n, 9)); cin(d, 0.13); cin(d, 0.07, 0.055, 0.4, 3); },
+    dropIn: (v = 6) => { const k = sat(v / 11), t = lag(v); H('tac', 0.4 + 0.3 * k, 0.94, 0, 0, 0.1); H('gum', 0.16 + 0.2 * k, 1.2); H('toc', 0.44 + 0.3 * k, 0.9, t, 0, 0.08); H('gum', 0.14 + 0.18 * k, 1.06, t); if (hard() < 0.6) H('psss', 0.12, rr(0.75, 0.9), 0.05); },
+    /** Basamakların düze çarptığı yer: inişin birikmiş hızı iki tekerde birden boşalır, zincir söner. v: düşey hız. */
+    floor: (v = 4) => { const k = Math.min(1, 0.22 + heft(v * 1.25)), t = lag(Math.abs(state.player?.speed) || 6), h = hard(); M.dip(1 - 0.5 * Math.sqrt(k), 0.1 + 0.1 * k); H('land', 0.2 + 0.7 * k, rr(0.96, 1.02), 0, 0, 0.12); H('gum', 0.2 + 0.7 * k, rr(0.98, 1.06), 0.003, 0, 0.1); H('toc', 0.2 + 0.6 * k, 0.86, t, 0, 0.1); H('gum', 0.12 + 0.5 * k, 0.9, t, 0, 0.1); H('chain', 0.06 + 0.24 * k * h, rr(0.9, 1.1), t + 0.015); if (h < 0.6) H('psss', 0.12 + 0.16 * k, rr(0.8, 0.95), 0.03); },
+    /** Her on basamakta bir basamak yükselen küçük ödül: takırtının üstüne çıkmaz, arkasında çınlar. */
+    tens: (n = 1) => { const d = climb(Math.min(n, 9)); cin(d, 0.07); cin(d, 0.035, 0.055, 0.4, 3); },
     /** Merdivene tam oturan iniş: iki teker aynı anda, tok ve derin; süspansiyon nefes verir, tek bir tını kalır. Arka arkaya oturdukça tını tırmanır. */
-    seat: (k = 0.5, n = 1) => { M.dip(0.72); H('toc', 0.6 + 0.3 * k, 0.7, 0, 0, 0.1); H('tac', 0.34 + 0.2 * k, 0.78, 0.008, 0, 0.06); H('land', 0.34 + 0.26 * k, 0.74, 0.002, 0, 0.16); H('psss', 0.18 + 0.14 * k, 0.84, 0.045); const at = row(0.12), d = climb(Math.min(n + 1, 10)); cin(d, 0.24, at, 0.5); cin(d + 7, 0.09, at + 0.05, 0.55); },
+    seat: (k = 0.5, n = 1) => { M.dip(0.72); H('toc', 0.6 + 0.3 * k, 0.7, 0, 0, 0.1); H('tac', 0.34 + 0.2 * k, 0.78, 0.008, 0, 0.06); H('gum', 0.3 + 0.4 * k, 0.86, 0.002, 0, 0.1); H('land', 0.34 + 0.26 * k, 0.74, 0.002, 0, 0.16); H('psss', 0.18 + 0.14 * k, 0.84, 0.045); const at = row(0.12), d = climb(Math.min(n + 1, 10)); cin(d, 0.24, at, 0.5); cin(d + 7, 0.09, at + 0.05, 0.55); },
+
     perfect: () => { const at = row(0.16); cin(9, 0.24, at, 0.5); cin(14, 0.27, at + 0.075, 0.55); cin(16, 0.1, at + 0.15, 0.6); },
     bottomOut: () => H('bottom', 0.7, 1, 0, 0, 0.12),
     bump: (i = 5) => { if (i > 3) M.dip(0.7); H('bump', 0.18 + 0.5 * sat(i / 8), rr(0.9, 1.1), 0, 0, 0.12); H('chain', 0.16 * sat(i / 6), 1, 0.02); },
@@ -110,7 +114,7 @@ export function createShots(M, bus, state) {
   };
 
   // ---- olay bağları
-  const last = {}, once = (k, gap) => { const t = M.ctx.currentTime; if (t - (last[k] ?? -9) < gap) return false; last[k] = t; return true; }, UI = { click: S.click, open: S.open, close: S.close, error: S.error, buy: S.buy };
+  const UI = { click: S.click, open: S.open, close: S.close, error: S.error, buy: S.buy };
   bus.on('ui', e => { if (e.name === 'buy' ? once('buy', 0.35) : once('ui' + e.name, 0.04)) UI[e.name]?.(); }); bus.on('buy', () => once('buy', 0.35) && S.buy()); bus.on('equip', () => once('equip', 0.12) && !(M.ctx.currentTime - (last.buy ?? -9) < 0.4) && S.equip());
   bus.on('money', e => { if (e.amount > 0) S.money(e.amount); }); bus.on('level', () => later('level', 1.15, S.level));
   bus.on('combo', e => { if (e.state === 'add') S.combo(e.items?.length || 1); else if (e.state === 'bank') S.comboBank(e.total); else if (e.state === 'lost') S.comboLost(); });

@@ -80,7 +80,7 @@ export function createFit({ ground, player: P }) {
   /** Bu kalkışın yere dik iniş hızı (m/s); yeri ve süresi hit'e yazılır (denizse süre 0). */
   function thump(vx, vz, vy) {
     hit.t = 0; const h = 0.05; let x = P.pos.x, y = P.pos.y, z = P.pos.z; for (let i = 0; i < 50; i++) {
-      const y0 = y; x += vx * h; z += vz * h; vy -= G * h; y += vy * h; const f = ground.height(x, z, y0 + 0.3, g); if (y > f) continue; if (f < 0.1) return 0; hit.x = x; hit.z = z; hit.t = (i + 1) * h; ground.normal(x, z, f + 0.5, g, 0.4); return -(vx * g.x + vy * g.y + vz * g.z);
+      const y0 = y; x += vx * h; z += vz * h; vy -= G * h; y += vy * h; const f = ground.height(x, z, y0 + 0.3, g); if (y > f) continue; if (f < 0.1) return 0; hit.x = x; hit.z = z; hit.t = (i + 1) * h; ground.deck(x, z, f + 0.5, g, 0.4); return -(vx * g.x + vy * g.y + vz * g.z);
     } return 0;
   }
   return S;

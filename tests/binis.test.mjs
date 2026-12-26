@@ -42,7 +42,7 @@ test('bütün bisikletlerde, 60, 30 ve takılan karede: el elcikte, ayak pedalda
         assert.ok(hand < 0.125 && foot < 0.145, `${at} yan ${s}: el tutamaçtan ${hand.toFixed(3)}, ayak pedaldan ${foot.toFixed(3)} m`); assert.ok(arm < L.upper + L.fore + 0.012 && leg < L.thigh + L.shin + 0.012, `${at} yan ${s}: kol ${arm.toFixed(3)}, bacak ${leg.toFixed(3)} m uzadı`); assert.ok(Math.abs(J.K[s].x - B.bb.x) > 0.1, `${at} diz ${s} ${J.K[s].x.toFixed(3)}`);
       }
       A.vf.updateMatrixWorld(true); for (let i = 0; i < 6; i++) { v.copy(rig.pos[i]).applyMatrix4(A.vf.matrixWorld).sub(P.pos); if (last[i]) { const d = v.distanceTo(last[i]) / Math.max(1, dt * 60); assert.ok(d < 0.17, `${at} kemik ${i} bir karede ${d.toFixed(2)} m`); last[i].copy(v); } else last[i] = v.clone(); } // gövde ve baş, dünyada: altındaki bisiklet şahlanırken kol ve bacaklar onunla gider
-      v.copy(pose.pel).sub(B.bb).applyQuaternion(q.copy(B.quat).invert()); assert.ok(v.y > Math.max(pose.F.sy, pose.onTyre(v.z, 0) - 0.048) + 0.02, `${at} kalça ${v.y.toFixed(3)}`);
+      v.copy(pose.pel).sub(B.bb).applyQuaternion(q.copy(B.quat).invert()); assert.ok(v.y > Math.max(v.z > pose.F.sz - 0.26 ? pose.F.sy : -1, pose.onTyre(v.z, 0) - 0.048) + 0.02, `${at} kalça ${v.y.toFixed(3)}`); // selenin ardına geçen kalça seleden alçak olabilir
     });
   }
 });
@@ -65,7 +65,7 @@ test('uzun düz yolda kenar yokken çömelmez, sıçramaz', () => {
 test('merdivende bisiklet sürücünün altında takırdar, baş sakindir; vuruş gözün ve ekranın seçebileceği sıklıktadır', () => {
   for (const [rate, most] of [[60, BEAT + 0.1], [30, 8.2]]) for (const bike of ['marti', 'firtina']) {
     const bar = [], head = [], T = []; play('merdiven', bike, rate, ({ A, P, t }) => { if (P.stair.k < 0.98) return; const r = p => { A.vf.updateMatrixWorld(true); return v.copy(p).applyMatrix4(A.vf.matrixWorld).y; }; bar.push(r(o.copy(A.bike.points.gripL).add(A.bike.points.gripR).multiplyScalar(0.5))); head.push(r(A.rider.headPos)); T.push(t); });
-    const w = Math.round(rate * 0.06), high = L => L.slice(w, -w).map((h, i) => { let m = 0; for (let k = -w; k <= w; k++) m += L[i + w + k]; return h - m / (2 * w + 1); }), rms = L => Math.sqrt(L.reduce((s, a) => s + a * a, 0) / L.length), a = high(bar).slice(0, -w), b = high(head).slice(0, -w); let beats = 0; for (let i = 1; i < a.length; i++) if (a[i - 1] < 0 && a[i] >= 0) beats++; // son çeyrek saniye dipteki çöküştür, takırtı değil
+    const w = Math.round(rate * 0.06), high = L => L.slice(w, -w).map((h, i) => { let m = 0; for (let k = -w; k <= w; k++) m += L[i + w + k]; return h - m / (2 * w + 1); }), rms = L => Math.sqrt(L.reduce((s, a) => s + a * a, 0) / L.length), end = -Math.round(rate * 0.2), a = high(bar).slice(0, end), b = high(head).slice(0, end); let beats = 0; for (let i = 1; i < a.length; i++) if (a[i - 1] < 0 && a[i] >= 0) beats++; // son 0,2 saniye dipteki çöküştür, takırtı değil
     const hz = beats / (T[a.length - 1 + w] - T[w]); assert.ok(rms(a) > 0.006 && rms(b) < rms(a) * 0.5, `${bike} ${rate}: gidon ${(rms(a) * 1000).toFixed(1)} mm baş ${(rms(b) * 1000).toFixed(1)} mm`); assert.ok(hz > 3 && hz < most, `${bike} ${rate}: ${hz.toFixed(1)} vuruş/sn`);
   }
 });
