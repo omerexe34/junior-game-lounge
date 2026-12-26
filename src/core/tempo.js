@@ -31,11 +31,11 @@ export const early = (step, P, c, was = false) => step > 1 && c.oyun + c.cizim >
 export function room(step, P, late, lead, all, spare = false) { return step === 1 ? Math.min(1.1 * P, (spare ? 2.7 : 1.9) * P - lead) : Math.min(0.96 * step * P, (late ? step * P + 1.5 + 0.12 * all : (step - 0.35) * P) - lead); }
 
 /** Kare hızı ve netlik: en hızlıdan başlar, serinken de sıcak gecede de sığan ilk hız seçilir. cpu: { oyun, cizim, sayfa }, k: ekran kartının kat sayısı. */
-const SPARE = 0.45; // işlemci tazelemenin bu kadarından çoğunu dolduruyorsa yedek resim tutulur
+const SPARE = 0.45, keeps = (late, step, P, all) => late && step === 1 && all > SPARE * P; // işlemci tazelemenin bu kadarından çoğunu dolduruyorsa yedek resim tutulur
 export function plan({ F, B, cpu, P, steps, late = false, cap = 1.2, floor = 0.3, k = 1 }) {
   const all = cpu.oyun + cpu.cizim + cpu.sayfa;
   for (let i = 0; ; i++) {
-    const step = steps[i], E = step * P, spare = late && step === 1 && all > SPARE * P, fill = (part, h) => {
+    const step = steps[i], E = step * P, spare = keeps(late, step, P, all), fill = (part, h) => {
       const c = { oyun: cpu.oyun * h, cizim: cpu.cizim * h, sayfa: cpu.sayfa * h }, lead = c.cizim + 0.5 + (early(step, P, c) ? 0 : c.oyun); return (part * room(step, P, late, lead, all * h, spare) / (k * h) - F) / B;
     };
     const mp = fill(PART, 1), slow = E > 30; // bundan yavaşı (20 kare) ancak bu hız ŞİMDİ bile sığmıyorsa
@@ -52,7 +52,7 @@ export function createPacer({ now = () => performance.now(), cap = () => 1.2, fl
   let P = meter.period, step = 1, ahead = false, spare = false, F = SAFE.F, B = SAFE.B, low = 0.3, det = 2; // ekran, hız, güç
   let mp = 0.5, top = 1.2, m = 0, safe = 9, on = 'ride', fixed = false; // m: ekran kartının bir karesi (ms), yumuşatılmış. safe: en son bundan netinde ağır geldi
   let last = 0, lastCb = 0, drift = 0, hush = 2200, updated = false, lead = 4, count = 0, seen = 0, downAt = 0, upAt = 0;
-  let frames = 0, missed = 0, win = 0, stuck = 0, ride = 0, floorE = 0, failE = 0, why = '', drops = 0, moves = 0;
+  let frames = 0, missed = 0, slip = 0, win = 0, stuck = 0, ride = 0, floorE = 0, failE = 0, why = '', drops = 0, moves = 0;
   const all = () => cpu.oyun + cpu.cizim + cpu.sayfa, cost = x => F + B * x, limit = () => Math.max(GOV * step * P, room(step, P, late, lead, all(), spare)), steps = () => stepsFor(1000 / P, mode);
   const best = (list, k) => plan({ F, B, cpu, P, steps: list, late, cap: cap(), floor: low, k }), slower = (list, E) => { const l = list.filter(s => s * P > E * 0.9); return l.length ? l : list.slice(-1); };
   const set = (x, reason) => { x = Math.min(top, Math.max(low, x)); if (Math.abs(x / mp - 1) < 0.004) return; m *= cost(x) / cost(mp); mp = x; moves++; why = reason; apply(mp, top); };
@@ -106,7 +106,7 @@ export function createPacer({ now = () => performance.now(), cap = () => 1.2, fl
   /** Oyuna tam tazeleme katı verilir (küçük oynamalar hareketi titretmesin); aradaki fark azar azar ödenir, saat doğru kalır. */
   function pay(whole) { const lim = 0.04 * P + Math.max(0, Math.abs(drift) - 2 * P), p = Math.max(-lim, Math.min(lim, drift * 0.2)); drift -= p; return Math.min(MAX_DT, (whole + p) / 1000); }
   /** Ekranın hızı bulundu ya da değişti (pil koruma, 60 ile 90 arasında gidip gelen ekran): o ekranda bir kez seçilen hıza dönülür, ilk kez görülende yeniden seçilir. */
-  function retime() { P = meter.period; const hz = Math.round(1000 / P), L = steps(); let s = hzStep.get(hz); if (!L.includes(s)) s = best(floorE ? slower(L, floorE) : L, Math.max(0.8, m / cost(mp)) || 1).step; hzStep.set(hz, s); step = s; ahead = early(step, P, cpu); frames = missed = win = 0; hush = Math.max(hush, 300); }
+  function retime() { P = meter.period; const hz = Math.round(1000 / P), L = steps(); let s = hzStep.get(hz); if (!L.includes(s)) s = best(floorE ? slower(L, floorE) : L, Math.max(0.8, m / cost(mp)) || 1).step; hzStep.set(hz, s); step = s; spare = keeps(late, step, P, all()); ahead = early(step, P, cpu); frames = missed = win = 0; hush = Math.max(hush, 300); }
   /**
    * Netlik: ağır gelince hemen iner, yer açılınca ağır ağır çıkar; en son ağır gelen netliğe yaklaşınca daha da sabırlıdır.
    * Saat yöneticisi: ekran kartı işi azalınca saatini de kısar, ölçülen süre netlik düşse de aynı kalır. En ağır koşulda bile sığacak bir netlikte ölçü uzunsa sebep odur, netlik boşuna indirilmez.
@@ -124,6 +124,7 @@ export function createPacer({ now = () => performance.now(), cap = () => 1.2, fl
    */
   function review() {
     const E = step * P, miss = missed / frames, busy = all() / E, over = mp <= low * 1.02 && overrun() && miss > 0.03, tight = busy > 0.93 || over || miss > 0.25, s = win / 1000; ahead = early(step, P, cpu, ahead); S.fps = frames / s; frames = missed = win = 0; if (fixed) return;
+    slip += (miss - slip) * 0.12; if (!spare && slip > 0.012 && busy > 0.3 && keeps(late, step, P, P)) { spare = true; why = 'uzun kareler'; } // açılışta hızlı görünen işlemci sürerken tazeleme kaçırıyorsa yedek resim o zaman tutulur; sürüş boyunca bırakılmaz
     tally.time += s; if (E > 24 && mp < 0.45 || E > 40) tally.weak += s; else if (E < 21 && mp > 0.97 * cap() && m < 0.55 * limit() && busy < 0.4) tally.strong += s;
     stuck = tight ? stuck + s * 1000 : Math.max(0, stuck - 2000 * s); if (busy > 0.8 && det && stuck > 1500) { det--; detail(det); stuck = 500; return; }
     if (stuck < (ride < 60000 ? 15000 : 8000)) return; const L = steps(), next = L[L.indexOf(step) + 1]; if (!next) return;

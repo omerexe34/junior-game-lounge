@@ -39,6 +39,10 @@ test('yavaş işlemci, 60 kare: yedekteki resim uzun kareyi örter; yedek yalnı
   const go = late => { const r = drive(phone('Adreno 610 (600)', 60, { heat: heat35, night: dusk }), 1200, { late, mode: '60' }); return { ...look(r.phone), spare: r.pacer.state.spare, queued: r.pacer.queued }; }, a = go(true), b = go(false);
   assert.ok(a.spare && a.queued && !b.spare && !b.queued); assert.ok(a.over < 0.004 && b.over > 3 * a.over, `yedekli ${pc(a.over)}, yedeksiz ${pc(b.over)}`); const fast = drive(phone('Adreno 730'), 20); assert.ok(!fast.pacer.state.spare && !fast.pacer.queued, 'hızlı telefonda boşuna gecikme yok');
 });
+test('açılışta hızlı görünen işlemciyle de sürüş düzgün; ekran 90 iken 60 olunca yedek resim tutulur', () => {
+  const fast = drive(phone('Adreno 610 (600)', 60, { heat: heat35 }), 300, { boot: { F: 1.5, B: 9.4, cpu: { oyun: 2, cizim: 2, sayfa: 1 } } }), a = smooth('hızlı göründü', fast, { late: 0.006, over: 0.006 }); assert.equal(a.fps, 60);
+  const hop = drive(phone('Adreno 610 (600)', s => (s < 20 ? 90 : 60)), 60).pacer; assert.deepEqual([hop.step, hop.state.spare, hop.queued], [1, true, true]);
+});
 test('zorla seçilen hızlar', () => { assert.equal(smooth('30', drive(phone('Adreno 730', 60), 60, { mode: '30' })).fps, 30); assert.equal(smooth('max', drive(phone('Adreno 730', 120), 60, { mode: 'max' })).fps, 120); assert.equal(smooth('60', drive(phone('Mali-G57 MC2', 120), 60, { mode: '60' })).fps, 60); });
 test('ikinci açılış: birinci açılışta yetişilemeyen hız denenmez, sürüş baştan düzgün', () => {
   const o = phone('Mali-G52 MC1', 60, { heat: () => 1.54 }), boot = { F: 0.5, B: 5, cpu: { oyun: 3, cizim: 3, sayfa: 1 } }, first = drive(o, 120, { boot }), { memo } = first.pacer; assert.equal(first.pacer.step, 2, 'sınama boşa çıktı: sıcak telefonda hız düşmedi'); assert.equal(look(first.phone).rates.length, 1); near(memo.E, 1000 / 60, 0.1); assert.equal(memo.wait, 3);
