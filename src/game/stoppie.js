@@ -47,15 +47,15 @@ export function createStoppie({ bus }) {
    */
   function step(dt, c) {
     const L = LEVELS[c.level] || LEVELS.pro, av = Math.abs(c.speed), slow = smooth(SLOW[0], SLOW[1], av); clock += dt; W.t += dt; W.half = L.zone; W.back = L.back; W.nose = damp(W.nose, c.nose, 30, dt); if (!told && W.t > BRIEF && c.nose > 0) { told = W.live = true; bus.emit('stoppie', { phase: 'start', land: W.land, n: W.n }); }
-    still = av < STILL ? still + dt : 0; const s = clamp(c.steer, -1, 1), side = Math.abs(s) > 0.18 && !done, spinning = side || Math.abs(W.w) > 0.8; if (still > STAND && !spinning) drop = true;
+    still = av < STILL ? still + dt : 0; const s = clamp(c.steer, -1, 1), side = Math.abs(s) > 0.18 && !done, spinning = side || Math.abs(W.w) > 0.8; if (still > (spinning ? 1.6 : STAND)) drop = true; // duvara dayanıp dönemeyen de iner
     const e = W.a - BALANCE, x = W.nose, lean = Math.sign(e) * Math.max(0, Math.abs(e) - L.zone * 0.35), wob = L.wob * (0.4 + 0.6 * sat(W.t / 3)) * sway(clock); let rate;
     const soon = c.nose <= 0 && W.t < BRIEF; // hemen bırakan el fren pompalıyordur: arka yalnız hafiflemiş olur
     if (c.gas || c.down || soon) rate = -FAST; else if (drop || c.nose <= 0) rate = -SOFT[0] - SOFT[1] * W.a;
     else { const aim = x < MID ? BALANCE * Math.sqrt(x / MID) : BALANCE + L.top * (x - MID) / (1 - MID); rate = clamp((aim - W.a) * 6.5, -2.6, lerp(LIFT[0], LIFT[1], c.agile) * (W.land ? 1 : 0.3 + 0.7 * smooth(0.04, 0.3, W.t))) + (W.a > 0.35 ? wob * 0.35 + clamp(lean * L.fall, -0.5, 0.9) : 0); }
     W.v = damp(W.v, rate, c.gas || c.down || soon ? 22 : QUICK, dt); W.a += W.v * dt; if (L.top < 0.1) W.a = Math.min(W.a, BALANCE + L.zone * 0.8);
     // Savruluş: hafif arka çubuğu izler; hızlıyken bırakınca toplanır, durmaya yakınken yarıyı geçen dönüş kendisi tamamlanır
-    const up = smooth(0.1, 0.38, W.a), far = lerp(REACH[0], REACH[1] + 0.05, slow), most = lerp(SWING[0], SWING[1], slow) * (0.35 + 0.65 * up) * up, half = Math.abs(W.turn) > 1.75;
-    const to = side ? s * (slow > 0.9 ? REACH[1] : far) : half ? Math.sign(W.turn) * REACH[1] : slow > 0.5 ? W.turn : 0, want = done ? (Math.sign(W.turn) * Math.PI - W.turn) * 9 : clamp((to - W.turn) * (half ? 9 : 7), -most, most) * (side ? 0.4 + 0.6 * Math.abs(s) : 1);
+    const up = smooth(0.1, 0.38, W.a), most = lerp(SWING[0], SWING[1], slow) * (0.35 + 0.65 * up) * up, half = Math.abs(W.turn) > 1.75;
+    const to = side ? lerp(s * REACH[0], Math.sign(s) * REACH[1], slow) : half ? Math.sign(W.turn) * REACH[1] : slow > 0.5 ? W.turn : 0, want = done ? (Math.sign(W.turn) * Math.PI - W.turn) * 9 : clamp((to - W.turn) * (half ? 9 : 7), -most, most) * (side ? 0.4 + 0.6 * smooth(0.1, 0.8, Math.abs(s)) : 1);
     W.w = damp(W.w, want, done ? 30 : side || half ? 10 : 8, dt); W.turn += W.w * dt; if (!done && Math.abs(W.turn) > REACH[1] - 0.09) { done = drop = true; bus.emit('stoppie', { phase: 'turn', n: W.n }); }
     W.bar = damp(W.bar, -clamp(W.turn, -1.05, 1.05) * lerp(0.15, 0.95, sat(av / 1.6)), 14, dt); W.e = W.a - BALANCE; W.zone = 1 - smooth(L.zone * 0.85, L.zone * 1.25, Math.abs(W.e)); W.edge = L.top < 0.1 ? 0 : smooth(L.zone, L.back, W.e); W.k = damp(W.k, smooth(0.04, 0.34, W.a), 16, dt);
     if (W.a > 0.12) { W.m += av * dt; if (W.zone > 0.5) W.good += av * dt; if (W.m >= MARKS[mark]) bus.emit('stoppie', { phase: 'mark', m: MARKS[mark++], k: mark, n: W.n }); }

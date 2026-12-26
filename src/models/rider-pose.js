@@ -21,7 +21,7 @@ const LEAN = [0.84, 0.8, 0.63, 0.18]; // tabletop: kalçanın yeri, leğen, gö�
  * Sürüş duruşları: [kalçanın göbekten yüksekliği, kalçanın ilerisi (m), göğsün öne eğimi (rad)]. Bisikletin değil dünyanın yatayına göredir:
  * burun merdivende aşağı dönünce kalça onunla öne gitmez, göbeğin arkasında kalır. Dik inişte kalçayı arka lastik ve kolun boyu durdurur.
  */
-const FLAT = [0.715, -0.27, 0.98], STEEP = [0.745, -0.145, 1.3], CLIMB = [0.74, 0.02, 1], LOW = [0.47, -0.32, 1.3], WHEELIE = [0.46, -0.62, 0.04], STOPPIE = [0.8, -0.4, 0.86]; // tek teker: kalça selenin üstünde ve arka dingilin gerisine doğru, göğüs dik, kollar uzun
+const FLAT = [0.715, -0.27, 0.98], STEEP = [0.745, -0.145, 1.3], CLIMB = [0.74, 0.02, 1], LOW = [0.47, -0.32, 1.3], WHEELIE = [0.46, -0.62, 0.04], STOPPIE = [0.78, -0.5, 0.82]; // ön tekerin üstünde: kalça geride ve yüksekte, kollar düz; tek teker: kalça selenin üstünde ve arka dingilin gerisine doğru, göğüs dik, kollar uzun
 /** Taklada (bisiklet çatkısında): geriye, öne. */
 const TUCK = [[0.42, -0.2, 1.02], [0.42, -0.2, 1.22]];
 const OPEN = { nohander: 1, superman: 0.9, nofoot: 1, onehand: 1, tabletop: 0.4 }; // açılırken taşabilen hareketler

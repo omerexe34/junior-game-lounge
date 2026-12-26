@@ -15,7 +15,7 @@ export function createLessons({ player: P, ground, store, bus }) {
   const D = store.data, hit = {}, knows = id => !!D.done['ders:' + id]; let now = null, clock = 0, t = 0, k = 1, gap = 0, stairs = 0, firm = 0, calm = 0, flown = false, auto = '', own = false, push = 0, look = 0, rode = 0; // own: pedal oyuncunun; push: ne kadar pedalladı (sn)
   const stop = wait => { now = null; auto = ''; calm = -wait; }, learn = id => { if (!knows(id)) { D.done['ders:' + id] = 1; store.touch(); } if (now === id) stop(AFTER.lesson); }, start = id => { now = id; t = 0; flown = P.airborne; auto = ''; };
   bus.on('jump', e => { if (!e?.auto || now === 'hop') learn('hop'); }); bus.on('lesson', e => { if (e?.done) learn(e.id); }); bus.on('result', () => { if (!knows('teker')) D.done['ders:tur'] = (D.done['ders:tur'] || 0) + 1; }); bus.on('wheelie', e => { if (e.phase === 'start' && !auto) learn('teker'); }); bus.on('stoppie', e => { if (e.phase === 'start') learn('stoppie'); }); // ders açıkken yardım zıplattıysa oyuncu sonucu görmüştür: ders ikinci kez açılmaz
-  for (const e of ['crash', 'respawn']) bus.on(e, () => stop(AFTER.crash));
+  for (const e of ['crash', 'respawn']) bus.on(e, () => { if (now === 'stoppie' && t > NOSE.show / 2) learn('stoppie'); stop(AFTER.crash); }); // okunacak kadar kaldıysa görülmüştür
 
   /** Öndeki dudağa uzaklık (m): düz gelip ya da bir rampaya çıkıp merdiven ya da duvar boyunca düşen ilk yer. Dibi deniz ya da fazla derin olan, önü kapalı olan, rampanın kenarına denk gelen sayılmaz; yoksa 0. */
   function lip(v) {

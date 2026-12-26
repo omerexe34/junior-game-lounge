@@ -91,7 +91,7 @@ export function createWheels({ ground, player: P }) {
     const hang = raised(), hangF = nosed(), free = hang > 0.006, freeR = hangF > 0.004, nose = freeR ? P.stoppie.k : 0; // free: ön teker havada, çatal boyunca açık durur; freeR: arka havada, amortisör açık, bütün yük çatalda
     eF = clamp(tF - hangF + rough * stony(jig), eF - down, Math.min(0.4, eF + up)); eR = clamp(tR - hang + rough * stony(jig - 0.334), eR - down, Math.min(0.4, eR + up));
     // Kadronun iki ucu: ağır pay (yük aktarımı, çöküş, bastırma) ve çınlama
-    const dive = clamp(-acc / G, -0.5, 1) * (on ? 1 : 0), press = load * 0.2, sF = sinkF[0] - trF * (dive > 0 ? 0.36 * dive : 0.12 * dive) - press * trF - 0.3 * nose * trF, sR = sinkR[0] + trR * (dive > 0 ? 0.25 * dive : 0.3 * dive) - press * trR;
+    const dive = clamp(-acc / G, -0.5, 1) * (on ? 1 : 0), press = load * 0.2, sF = sinkF[0] - trF * (dive > 0 ? 0.36 * dive : 0.12 * dive) - press * trF - 0.62 * nose * trF, sR = sinkR[0] + trR * (dive > 0 ? 0.25 * dive : 0.3 * dive) - press * trR;
     let uF = sF + ringF[0] * lerp(1, 0.75, soft), uR = sR + ringR[0] * lerp(1, 0.7, soft); const wF = eF - squash, wR = eR - squash;
     // Teker kadronun en açık yerinden aşağı sarkamaz: havada orada durur, yerdeyken kadro bir santimden çok kopmaz
     let cF = (wF - uF) / trF, cR = 0; if (cF > 1) { uF = wF - trF; cF = 1; } else if (cF < 0) { if (on && !free) uF = Math.max(-0.05, Math.min(uF, wF + 0.012)); cF = 0; eF = Math.max(eF, uF); }

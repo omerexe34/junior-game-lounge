@@ -131,7 +131,7 @@ kbd {
 .place.in { animation: yer 2.8s; }
 @keyframes yer { 12%, 80% { opacity: 1; } }
 /* Yazının koyu kenarı sekiz yönlü gölgedir (--k kalınlık). Harf konturu (paint-order) HTML yazısında ancak Chrome 123'te çalışır; eski WebView'de harfi örter. */
-.delta, .kmh, .combo, .halka, .word, .place, .count b, .haykir, .denge > b {
+.delta, .kmh, .combo, .halka, .word, .place, .count b, .haykir, .denge > b, .ghost b {
   --c: calc(var(--k) * .707); --e: calc(var(--k) * -1); --f: calc(var(--k) * -.707);
   text-shadow: var(--k) 0 var(--gece), var(--e) 0 var(--gece), 0 var(--k) var(--gece), 0 var(--e) var(--gece),
     var(--c) var(--c) var(--gece), var(--f) var(--c) var(--gece), var(--c) var(--f) var(--gece), var(--f) var(--f) var(--gece);
@@ -274,7 +274,7 @@ kbd {
 .ghost[data-id=hop] span { animation: bas .8s infinite ease-in-out; }
 .ghost[data-id=stoppie] span { animation: cift 2.2s infinite ease-in-out; }
 @keyframes cift { 0%, 8%, 100% { transform: none; } 16% { transform: translateY(38px); } 25% { transform: translateY(4px); } 34%, 84% { transform: translateY(42px); } }
-.ghost b { position: absolute; left: 0; bottom: calc(var(--r) + .6rem); width: max-content; transform: translateX(-50%); font-size: var(--y2); }
+.ghost b { position: absolute; left: 0; bottom: calc(var(--r) + 2.1rem); width: max-content; transform: translateX(-50%); font-size: var(--y2); color: #fff; --k: 1.6px; }
 @keyframes bas { 0%, 100% { transform: translateY(18px); } 40%, 60% { transform: none; } }
 
 /* ---------- Dokunmatikte göstergeler ---------- */

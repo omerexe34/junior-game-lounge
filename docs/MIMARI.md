@@ -272,6 +272,18 @@ Bisikletin yüzeye göre açısı kendi hızıyla yaşar: denge noktası 47°, �
 - **Kaza ile başlamaz:** disk yalnız üstüne basanındır; Zıpla'dan kayan parmak diskin ortasında yerde 0,14, havada 0,24 sn durmalıdır (`fingers.js` `REST`, `CORE`): sola uzun fiske Tailwhip'tir.
 - **Sınama:** `tests/tekteker*.test.mjs` (tepkisi gecikmeli baş parmaklar), gerçek dokunuş `dev/ui-touch.mjs`.
 
+## Ön tekerin üstünde: stoppie (`game/stoppie.js`, `core/double.js`)
+Düğmesi yoktur. Hızı 11 km/sa üstündeyken çubuk iki kez geri çekilip tutulur (S S, oyun kolunun çubuğu, okların üstündeki parmak; klasikte fren düğmesi).
+- **Çifte çekiş** (`createDouble`): ilk çekiş her zamanki frendir, hiçbir şey beklemez. Onu frenden üç şey ayırır: ilk çekiş 0,3 sn'den kısadır, ondan önce yarım saniye çekiş yoktur, ikincisi tutulur. İkincisini 0,3 sn içinde bırakan el fren pompalıyordur: arka en çok hafifler, olay ve puan yoktur (`BRIEF`). Panik freni hiç başlatmaz. `touch.back` parmağın çekilişi (0..1), `input.state.nose` tutulan derinliktir; havada yeni çekiş başlamaz ama tutulan sürer.
+- **Fizik:** başlayınca `physics.js` `ride` yerine `onFront` adımı işler; yerdeki sürüşün hesabına bir bit karışmaz. Bisiklet ön tekerin değdiği yerin çevresindedir: `a` arkanın kalkıklığı (denge noktası 44°), `way` gidilen yol, `turn` burnun ondan sapması. Hızı ön fren yer: arka alçakken 5, dengedeyken 1,7 m/s² (`GRIND`), 7 m/s ile giren orta çekişle 8 m kadar yuvarlanır. Durunca yarım saniye dengede kalır ve iner. Önünde kenar, merdiven ya da dik iniş varsa hemen iner. Tek tekerde, merdivende başlamaz.
+- **Derinlik yüksekliktir:** çubuğun %62'si dengeyi tutar, daha gerisi kaldırır, ortası indirir, bırakmak yumuşak koyar, ileri itmek hemen indirip pedala geçirir. Kolayda gidonun üstüne varılmaz; normal titreşimle uyarır, sonra arkayı kendisi indirir; proda uçulur ('Over the bars').
+- **Dönüş:** yana itilen çubuk arkayı savurur; hızlıyken yarım radyan (bırakınca toplanır), 1,5 m/s altında yarım tur. Yarıyı geçen dönüş kendisi tamamlanır, arka iner, ileri iten geri sürer. Ön tekeri yolda gidon tutar (`W.bar`).
+- **Zincir:** zıplayan çıkar, çubuğu hâlâ geride tutan ön tekerin üstüne iner (`dip`, `nosed`). Sürerken kombo beklemez.
+- **Olay:** `stoppie` { phase: 'start' | 'edge' | 'mark' | 'turn' | 'end', how, m, good, turn (derece), land }. Puan `tricks.js`, rekor `stats.stoppie` (m) ve `stats.stoppie180`, üç hedef, gösterge tek tekerinkidir (`hud.wheelie.W`; `W.mid` hangisi olduğunu söyler).
+- **Ağda ve kayıtta** yeni alan yoktur: yerdeki bisikletin yoldan dik burnunu `other-pose.js` tanır.
+- **Ders** ('stoppie') tek teker dersinden sonra bir dakika sürülünce, düz yolda bir kez açılır; gösterisi yoktur.
+- **Sınama:** `tests/stoppie*.test.mjs` (yavaş, olağan, aceleci baş parmak; panik; 1,2 ile 4 Hz pompa).
+
 ### Tek teker yolları (`game/mile.js`, `mile-marks.js`)
 - **Dünya verisi:** `world.miles` [{ id, name, w, pts }]: `mil_liman` (rıhtım, düz) `town-routes.js`'te, `mil_tepe` (şehrin üstündeki inen servis yolu) `mountain-data.js`'te. Görev türü `mile`, resmi `assets/foto/<id>.webp`.
 - **Koşu:** ön tekeri havada başlangıç çizgisini geçen başlatır, ön tekeri yere değen bitirir. Metre yerdeki çizgilerindir; yolun sonunu geçende tekerin kendi sayacı sürer. Madalya metreleri yardım düzeyine göre `MILE_AIM`. Kart yalnız yeni madalyada açılır, yoksa sıradaki madalya söylenir ve "Start again" düğmesi çizginin gerisine döndürür.

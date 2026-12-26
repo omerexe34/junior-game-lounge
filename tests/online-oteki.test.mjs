@@ -36,6 +36,11 @@ test('tek teker: ön kalkıkken arka teker yerde kalır, yakında da uzakta da',
   const rear = (near, o) => { pose.reset(); for (let i = 0; i < 60; i++) { z += 6 * dt; pose.place(view({ z, ...o }), dt, near, 'marti'); } const { axleR, axleF } = far.bike.points; return [at(axleR), at(axleF)]; };
   for (const near of [false, true]) for (const pitch of [0.42, 0.85]) { const [r0] = rear(near, {}), y = -far.bike.points.axleR.z * Math.sin(pitch), [r, f] = rear(near, { pitch, manual: 1, y }); assert.ok(Math.abs(r - r0) < 0.06, `arka teker ${r - r0}`); assert.ok(f - r > 0.35, `ön teker ${f - r}`); }
 });
+test('ön tekerin üstünde: hattan yalnız burnun açısı gelir, ön teker yerde kalır, arka havada; düz sürüşte ve yokuşta karışmaz', () => {
+  finish(far.dressing(loadoutOf({}))); const pose = createOtherPose({ ground: flat, deck: flat }), dt = 1 / 60; pose.use(far); const at = p => p.y * pose.vf.elements[5] + p.z * pose.vf.elements[9] + pose.vf.elements[13]; let z = 0;
+  const both = (near, o) => { pose.reset(); for (let i = 0; i < 60; i++) { z += 6 * dt; const v = view({ z, ...o }); pose.place(v, dt, near, 'marti'); pose.pose(v, dt, near, true); } const { axleR, axleF } = far.bike.points; return [at(axleR), at(axleF)]; };
+  for (const near of [false, true]) for (const pitch of [-0.4, -0.76]) { const [, f0] = both(near, {}); assert.ok(!pose.rp.nose); const y = far.bike.points.axleF.z * Math.sin(-pitch), [r, f] = both(near, { pitch, y }); assert.ok(Math.abs(f - f0) < 0.075, `ön teker ${f - f0}`); assert.ok(r - f > 0.3, `arka teker ${r - f}`); assert.ok(pose.rp.nose > 0.9); }
+});
 
 test('ad levhaları birbirinin üstüne binmez, kalabalıkta yalnız öndekilerin adı yazılır', async () => {
   const g = new Proxy({}, { get: (o, k) => (k === 'measureText' ? s => ({ width: s.length * 16 }) : o[k] ?? (() => {})), set: (o, k, v) => { o[k] = v; return true; } }), had = globalThis.document; globalThis.document = { createElement: () => ({ getContext: () => g }) }; const { createTags } = await import('../src/game/other-tags.js'), { Scene } = await import('three');
