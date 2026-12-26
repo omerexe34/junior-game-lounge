@@ -25,9 +25,8 @@ def caps(p, d, y, up=0.0, r1=0.0146, solo=False):
     hi = M.lathe([(r - 0.0030, 0.0028), (r - 0.0030, 0.0056), (r - 0.0040, 0.0066), (0.0098, 0.0066)], o, (0, 1, 0), 40)
     swap(p, hi, peg(o, o + [0, 0.0066, 0], r - 0.0032, 12), 'cap')
     if solo:
-        a = np.radians(np.arange(6) * 60)
-        swap(p, disc_y(np.stack([np.cos(a), np.sin(a)], 1) * 0.0104, 0.0060, 0.0100, o, 0.0007), peg(o + [0, 0.006, 0], o + [0, 0.0100, 0], 0.0102, 6), 'cap')
-        dial(p, o, 0.0098, 0.0118, 0.0068, 'cap', 14, 0.0005, PLAY, 8)
+        dial(p, o, 0.0062, 0.0112, 0.0116, 'cap', 32, 0.0005, seg=12)
+        p.add(M.lathe([(0.0098, 0.0110), (0.0092, 0.0119), (0.0078, 0.0119), (0.0070, 0.0113), (0, 0.0113)], o, (0, 1, 0), 28), 'cap', HIGH)
         return
     dial(p, o, 0.0060, 0.0112, 0.0098, 'knob', 16, 0.0006, seg=10)
 
@@ -185,9 +184,9 @@ HOSE40 = (0.215, 212, 0.0254)
 
 
 # ---------------------------------------------------------------- tek taçlılar: ortak iskelet, ölçüsü ve köprüsü gövdenin
-def solo(id, hose, leg, ear, bridge, canal=None, pinch=(-1,), axle=0.01008, tip=0.0984, collar=0.0016, mount={}, after=None):
+def solo(id, hose, leg, ear, bridge, canal=None, pinch=(-1,), axle=0.01008, tip=0.0984, collar=0.0016, mount={}):
     """Tek taçlı alt bacak. leg: [(y, dış ölçü)]; ear: dingil kulağının yarıçapı; bridge: -> (kemer, kesimler); canal: hava kanalı (açı, alt, üst, yarıçap); pinch: sıkma cıvatalı bacaklar."""
-    p = Model(id + '.lowers')
+    p = Model(id + '.lowers', (1.7, 1.3, 1.4, 1.0))
     d = Dim(id)
     S0, X, Z = d.S0, d.X, d.Z
     D = leg[-1][1]
@@ -219,23 +218,12 @@ def solo(id, hose, leg, ear, bridge, canal=None, pinch=(-1,), axle=0.01008, tip=
     hose_guide(p, d, *hose)
     for x, z in bolts:
         screw(p, (x, 0.0072, z), (0, 1, 0), 0.0045, 0.0046)
-    if after:
-        after(p, d, x1)
     return p.done()
-
-
-def qr(p, d, x):
-    """Dingilin sıkma kolu: diskin karşı yanında, bacağın arkasına yatık; ortası boşaltılmış ince dövme."""
-    at = lambda *q: [((0, y, d.rake + z), r) for y, z, r in q]
-    k = F.soften(F.chain2(at((0, 0, 0.0108), (0.020, -0.0085, 0.0066), (0.056, -0.0245, 0.0046))), 0.002)
-    slot = F.chain2(at((0.0185, -0.0080, 0.0030), (0.044, -0.0191, 0.0022)))
-    s = lambda y: 0.0046 * np.clip(y / 0.056, 0, 1) ** 2
-    p.cast(M.solid(prism(k.difference(slot), lambda y, z: -x - 0.0080 - s(y), lambda y, z: -x - 0.0028 - s(y), 'x', 0, (0.0012, 0.0004)), 0.0008), 'cap', 3)
 
 
 def solo_crown(id, R, y1, front, back, top, under, pockets, slots, base=0.0275, c=(0.0010, 0.0022), up=0.0030, r1=0.0136):
     """Tek taç: üstten görünüş (front, back) x yandan yüzler (top, under); pockets: üst yüzde [(çokgen, taban)], slots: ön yüzde [(çokgen, derinlik z'si)]. Borular taçtan `up` kadar taşar, kapakları üstünde."""
-    p = Model(id + '.crown')
+    p = Model(id + '.crown', (2.0, 1.5, 1.5, 1.1))
     d = Dim(id)
     X, Z, y0 = d.X, d.Z, d.low
     side = [(X, Z + R * 0.94), (X + R * 0.5, Z), (X, Z - R * 0.94)]
@@ -269,10 +257,17 @@ def arch38(d):
     bk = F.lerp_z([(0.17, 0.0180), (0.25, 0.0240), (0.30, 0.0330), (0.345, 0.0450), (0.370, 0.0505), (0.415, 0.0540)])
     fy = F.lerp_z([(0.17, 0.0230), (0.215, 0.0350), (0.26, 0.0500), (0.31, 0.0635), (0.35, 0.0715), (0.38, 0.0765), (0.415, 0.0785)])
     fr = facet(outer, lambda x, y: fy(y) - (x / 0.08) ** 2 * 0.0040, 0.0105, 0.70)
+    c = np.polyfit([0.245, 0.28, 0.31, 0.35, 0.38, 0.415], fy(np.array([0.245, 0.28, 0.31, 0.35, 0.38, 0.415])), 2)
     hoop = prism(P, lambda x, y: bk(y), fr, 'z', 0, (0.0016, 0.0032), 0.0012)
     ribs = [(0, 0.38, 0, 0.43), (0.021, 0.382, 0.036, 0.424), (0.038, 0.372, 0.072, 0.404), (0.040, 0.350, 0.095, 0.354)]
-    pock = F.soften(shapely.Polygon([(0.0615, 0.3750), (0.0500, 0.3680), (0.0505, 0.3350), (0.0585, 0.2620), (0.0690, 0.2820), (0.0705, 0.3450)]), 0.004)
-    return hoop, [hollow(P, bk, fr, 0.334, ribs, 0.0042, 0.0100), prism(both(pock), lambda x, y: fr(x, y) - 0.0062, 0.12, 'z', 0, (0.0014, 0), 0.0010)]
+    # I kesit: iki dudağın arası boş; omuzdaki çapraz kiriş oluğu ikiye böler, tepede ortası dolu kalır
+    band = both(shapely.Polygon(np.vstack([outer, inner]))).buffer(-0.0058)
+    split = shapely.LineString([(0.0350, 0.3400), (0.0850, 0.3960)]).buffer(0.0034)
+    top = band.intersection(shapely.box(0.0130, 0.3420, 0.1, 0.43)).difference(split)
+    low = band.intersection(shapely.Polygon([(0.0400, 0.3800), (0.0480, 0.3200), (0.0640, 0.2520), (0.0730, 0.2660), (0.1000, 0.3300), (0.1000, 0.3900)])).difference(split)
+    pick = lambda q: max(getattr(q, 'geoms', [q]), key=lambda g: g.area)
+    grooves = [prism(both(F.soften(pick(q), r)), lambda x, y: np.polyval(c, y) - (x / 0.08) ** 2 * 0.0040 - h, 0.12, 'z', 0, (0.0012, 0), 0.0008) for q, r, h in ((top, 0.0026, 0.0060), (low, 0.0036, 0.0074))]  # taban tek yumuşak yüzey: önün kırımı izlenirse ışık buruşur
+    return hoop, [hollow(P, bk, fr, 0.334, ribs, 0.0042, 0.0112), *grooves]
 
 
 HOSE38, HOSE36, HOSE34, HOSEDJ = (0.215, 212, 0.0238), (0.212, 212, 0.0224), (0.210, 212, 0.0200), (0.190, 212, 0.0220)
@@ -312,7 +307,7 @@ def arch36(d):
 
 
 def rox36_lowers():
-    return solo('rox36', HOSE36, [(-0.022, 0.0366), (0.0, 0.0396), (0.05, 0.0414), (0.14, 0.0432), (0.24, 0.0442), (0.37, 0.0446)], 0.0168, arch36, (168, 0.080, 0.318, 0.0112), pinch=(), mount=dict(win=0.0105), after=qr)
+    return solo('rox36', HOSE36, [(-0.022, 0.0366), (0.0, 0.0396), (0.05, 0.0414), (0.14, 0.0432), (0.24, 0.0442), (0.37, 0.0446)], 0.0168, arch36, (168, 0.080, 0.318, 0.0112), pinch=(), mount=dict(win=0.0105))
 
 
 def rox36_crown():
@@ -371,8 +366,9 @@ def archdj(d):
     fr = facet(outer, lambda x, y: fy(y) - (x / 0.08) ** 2 * 0.0060, 0.0070, 0.55)
     hoop = prism(P, lambda x, y: bk(y), fr, 'z', 0, (0.0016, 0.0046), 0.0012)
     ribs = [(0, 0.34, 0, 0.40), (0.022, 0.345, 0.034, 0.385), (0.038, 0.336, 0.072, 0.366)]
-    pan = F.soften(both(shapely.Polygon([(0, 0.3605), (0.0230, 0.3595), (0.0330, 0.3560), (0.0420, 0.3625), (0.0300, 0.3685), (0, 0.3718)])), 0.0020)
-    return hoop, [hollow(P, bk, fr, 0.316, ribs, 0.0044, 0.0100), prism(pan, lambda x, y: fr(x, y) - 0.0024, 0.12, 'z', 0, (0.0010, 0), 0.0008)]
+    # Pano omza dek iner: kenarı iki yanda da aynı kalınlıkta, düz tabanlı sığ oluk
+    pan = both(shapely.Polygon(np.vstack([outer, inner]))).buffer(-0.0062).intersection(shapely.box(-0.1, 0.2900, 0.1, 0.40))
+    return hoop, [hollow(P, bk, fr, 0.316, ribs, 0.0044, 0.0108), prism(F.soften(pan, 0.0026), lambda x, y: fr(x, y) - 0.0036, 0.12, 'z', 0, (0.0012, 0), 0.0008)]
 
 
 def rox36dj_lowers():
