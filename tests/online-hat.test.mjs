@@ -61,7 +61,7 @@ test('sunucu gerçekten kapanıp açılınca: oyuncular aynı kimlikle, aynı ko
 });
 
 test('sunucu hiç yokken: kısa sürede vazgeçer, bir kez söyler, kayda kimlik yazmaz, sonra susar', lots, async () => {
-  const g = await game(9); try { g.net.enter({ t: 'quick' }); await until(() => g.net.phase === 'off' && g.net.why === 'net', 'vazgeçmedi'); assert.deepEqual(g.no(), ['net']); assert.ok(!g.store.data.net?.token); assert.deepEqual(await g.net.look(), { ok: false }); assert.equal(g.net.state, 'off'); } finally { close(g); }
+  const g = await game(9); try { g.net.enter({ t: 'quick' }); await until(() => g.net.phase === 'off' && g.net.why === 'net', 'vazgeçmedi'); assert.deepEqual(g.no(), ['net']); assert.ok(!g.store.data.net?.token); assert.equal((await g.net.look()).ok, false); assert.equal(g.net.state, 'off'); } finally { close(g); }
 });
 
 online('kapıda: dolu oda ve başka harita nedeniyle söylenir', async s => {

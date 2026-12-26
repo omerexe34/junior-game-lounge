@@ -199,7 +199,7 @@ async function boot() {
   function resize() { sized = false; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); shopRoom.resize(innerWidth, innerHeight); wake(); }
   let resizeT = 0; const refit = () => { ceil = 0; pacer.refit(); resize(); }, later = () => { refit(); clearTimeout(resizeT); resizeT = setTimeout(refit, 260); }; // telefonda dönüşün ölçüsü gecikmeli gelir
   addEventListener('resize', later); addEventListener('orientationchange', later); visualViewport?.addEventListener('resize', later);
-  const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onResume: () => hush(), onSound: () => hush() }); ui.native = native; hush(); // başlık müziği başlamadan sorulur
+  const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onResume: () => hush(), onSound: () => hush(), onLink: () => arrive() }); ui.native = native; hush(); // başlık müziği başlamadan sorulur
   /** Android geri tuşu: açık ekranı kapatır, oyundaysa molaya alır; başlıkta false döner (kabuk uygulamayı küçültür). */
   function goBack() { if (ui.screen === 'title' || !ui.screen && !playing) return false; if (ui.screen) ui.back ? ui.back() : ui.close(); else ui.open('pause'); return true; }
   const pauseNow = () => { if (playing && !ui.screen) ui.open('pause'); };
@@ -224,7 +224,9 @@ async function boot() {
   bus.on('setting', wake); document.addEventListener('visibilitychange', wake);
   const roomScreens = { shop: 1, garage: 1 }; 
 
-  let net = null; openNet({ store, bus, world, player: P, ground }).then(n => { net = n; }); // birlikte sürüş; sunucu adresi yoksa hiç yüklenmez
+  let net = null, titled = false; openNet({ store, bus, world, player: P, ground, reach: native.reach }).then(n => { net = n; ui.bind({ net }); arrive(); }); // birlikte sürüş; oyuncu istemeden ağa çıkmaz
+  /** Davet bağlantısıyla gelindi: başlık açılınca ya da sürerken Online ekranı açılır, odaya girilince sürüş başlar. */
+  function arrive() { const link = net && titled && native.link(); if (link && net.invited(link)) ui.open('online', 'davet'); }
   let paint = null; // bu karede çizilecek yer (drawWorld | drawRoom); menü arkasında uyuyan dünya için boş
   /** Oyunu bir kare ilerletir. real: gerçek zaman (girdi, arayüz, ses). dt: dünyanın zamanı; çarpışma anında, derste ve finalde ağırlaşır (fizik, sürücü, izler, kamera, canlılar birlikte). */
   function update(real) {
@@ -283,7 +285,7 @@ async function boot() {
   // Başlığın düzeni ölçüden ÖNCE kurulur, ilk kare ölçünün hemen ardından çizilir: arada boş bekleyen ekran kartı saatini düşürür, başlığın ilk yarım saniyesi titrerdi. Yükleme perdesi hâlâ önündedir
   const back = comeback.back?.at; if (!back) ui.ready ? ui.ready() : ui.open('title'); void $('#ui').offsetWidth; await pacer.calibrate();
   if (phone.tools) pacer.fix(most()); else { pacer.boot(await measure()); size(); if (!stage.works(drawWorld) && phone.flat()) return location.reload(); }
-  if (back) comeBack(comeback.back); if (comeback.back?.screen) ui.open(comeback.back.screen); $('#loading')?.remove(); bar.done(); phone.opened(); performance.mark('jf:baslik');
+  if (back) comeBack(comeback.back); if (comeback.back?.screen) ui.open(comeback.back.screen); $('#loading')?.remove(); bar.done(); phone.opened(); performance.mark('jf:baslik'); titled = true; arrive();
   if (renderer.getContext().isContextLost()) canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); // dünya kurulurken kopan bağlamın olayı dinleyiciden önce geçti: aynı toparlanma işlesin
   requestAnimationFrame(loop); kutu.open();
   addEventListener('pagehide', () => { learn(); store.save(); }); try { window.claude?.hot?.snapshot?.(() => ({ save: store.data })); } catch (e) { console.warn('[anlık kayıt]', e); }

@@ -100,17 +100,50 @@ JSON. Oturum `Authorization: Bearer belirteç`. Hata `{ error: neden, … }` ve 
 | `POST /api/steps` | `{ total, time }` → basamak listesi. Oyunun saydığı toplam basamak ve toplam sürüş süresi (sn). |
 | `POST /api/board/steps` | `{ of }` → aynı biçim; `v` basamak |
 | `POST /api/report` | `{ id, why: 'name' \| 'cheat' }` |
-| `GET /health` | → `{ ok, version, up, riders, rooms }` |
+| `GET /health` | → `{ ok, game: 'junior-freeride', protocol, version, up, riders, rooms }`. Oyun sunucuyu bununla tanır. |
+| `GET /k/KOD` | Davet sayfası: Android'de oyunu o odada açar, oyun yoksa kodu gösterir. |
 | `GET /privacy`, `GET /delete`, `GET /` | Mağazaların istediği gizlilik ve hesap silme sayfaları, küçük durum sayfası |
 
 ## Oyunun ağ yanı (`src/net`)
-Oyunun geri kalanı yalnız `openNet(...)`'i çağırır (`index.js`, `main.js`'te `net`, araçlarda `__game.net`). Sunucu adresi yoksa `null` döner: katman yüklenmez, dinleyici kurulmaz, ekranlar birlikte sürüşü göstermez (`if (net)`). Adres varken de oyuncu birlikte sürmek isteyene ya da hesabı olana dek tek istek çıkmaz.
+Oyunun geri kalanı yalnız `openNet(...)`'i çağırır (`index.js`, `main.js`'te `net`, araçlarda `__game.net`). Sunucu adresi bilinmese de `net` vardır (açılıştan sonra bir an `null`); oyuncu birlikte sürmek istemeden, hesabı ya da daveti yokken tek istek çıkmaz.
 
-Adres: `src/net/config.js` `SERVER` ya da derlerken `ONLINE=wss://sunucu.adresi npm run app` (`tools/build.mjs` de okur). Denemek için kayda yazılır: `store.data.net = { server: 'ws://127.0.0.1:8080' }`, kaydet, yeniden yükle. Şifresiz adres yalnız kendi bilgisayarında geçer.
+### Oyun sunucusunu nasıl bulur (`src/net/server.js`, ekranlara `net.server`)
+Üç kaynak, bu sırayla; her biri kullanılmadan önce `/health` ile yoklanır, yanıt vermeyen atlanır:
+1. **Yazılan:** oyuncunun "Server address" kutusuna yazdığı.
+2. **Herkese açık dosya:** bu deponun kökündeki `online.json` (`{ "server": "" }`). Sahibi sunucuyu alınca yalnız bunu değiştirir, kurulu bütün oyunlar bulur. Yeri tek yerdedir: `config.js` `POINTER`, derlerken `POINTER=https://…`. Son görülen adres kayıtta durur; internet yoksa, dosya bozuksa ya da araya giren bir giriş sayfası çıkarsa o kalır. Dosyada adres boşsa sunucu kapanmış demektir, bilinen adres de unutulur.
+3. **Derlenen:** `config.js` `SERVER` ya da `ONLINE=wss://sunucu.adresi npm run app`.
+
+Ardından davetten öğrenilen adres gelir (bilinen başka sunucusu olmayan telefon için).
+
+| `net.server` | |
+|---|---|
+| `state` | `idle` daha bakılmadı · `busy` bakılıyor · `on` sunucu yanıt verdi · `none` bilinen sunucu yok ("daha açılmadı") · `down` adres var, yanıt yok |
+| `why` | `none`, `down` ve geri çevrilen `set` için neden: `typo` adres değil · `offline` telefonun interneti yok · `net` bilinen sunucu yanıt vermiyor · `silent` yazılan adreste yanıt veren yok · `other` orada başka bir site var · `version` (yanında `v`) sürüm tutmuyor · `''` |
+| `address`, `name` | kullanılan `wss://…` adresi; ekranda gösterilecek kısa hâli (`ride.example.com`). Yoksa `''` |
+| `from` | `typed`, `public`, `built`, `invite` ya da `''` |
+| `typed` | oyuncunun kayıtlı adresinin kısa hâli ya da `''` (kutunun içi ve "Clear" düğmesi için) |
+| `riders` | son yoklamada süren kişi sayısı |
+| `find(again)` | Online ekranı açılınca çağrılır. Aynı anda bir kez koşar, taze sonucu (1 dk) yeniden sormaz; `again: true` ("Try again") sorar. → `{ ok, why, … }` |
+| `set(yazı)` | yazılan adresi yoklar. Tutarsa saklar ve ona geçer (odadaysa çıkar); tutmazsa hiçbir şey değişmez. → `{ ok, why, … }`; söz `sentence(why, yanıt)`. Boşluk, büyük harf, virgül, `http(s)://`, `ws(s)://`, kapı, davet bağlantısı bağışlanır |
+| `clear()` | yazılanı siler, öbür kaynaklara döner. → `find` gibi |
+
+Her değişimde bus `'net' { what: 'server' }`. `net.enter(...)` sunucuyu kendisi de arar: ekran `find`'ı beklemek zorunda değildir; bulamazsa `no` olayının nedeni `closed` (hiç sunucu yok) ya da yukarıdakilerdir. Atmaz, oyunun açılışını bekletmez.
+
+Bilinen adres sürüş ortasında susarsa oyun dosyaya kendisi bakar; sahibi başka sunucuya geçmişse aynı oda koduyla oraya taşınır. Her sunucunun kimliği ayrı saklanır: başka sunucuya giden belirteç yoktur, eskisine dönen aynı adla döner. Yalnız herkese açık dosyanın gösterdiği iki sunucu arasında (sahibi aynıdır) belirteç de denenir: yedekten kurulan yeni sunucuda kimse yeniden giriş yapmaz.
+
+### Davet
+- `net.invitation()` → `{ code, link, text }` (odada değilse `null`): `text` paylaşılacak hazır söz, `link` `https://SUNUCU/k/KOD`. Düğme: `ctx.native.share(text)` → `'shared'` telefonun paylaş sayfası açıldı, `'copied'` panoya kondu (tarayıcı), `''` olmadı.
+- Bağlantıya basan telefonda oyun açılır (`juniorfreeride://k/KOD?s=SUNUCU`), `main.js` onu `net.invited(link)`'e verir. Sunucu bilinenle aynıysa ya da telefon hiç sunucu bilmiyorsa oyun odaya doğrudan girer. Başka bir sunucuysa sorulur: `net.invite` `{ code, name }` olur ve bus `'net' { what: 'invite' }` gelir; ekran `name`'i göstererek sorar, `net.accept()` ya da `net.refuse()` çağırır. Her davette arayüz `online` ekranını açar (`main.js`).
+
+### Ekranlar
+Başlıkta ve molada **Online** hep vardır: `ctx.open('online')`, `src/ui/online.js`. `src/ui/sunucu.js` `createServer(ctx)` sunucu yokken görünen sayfanın gövdesidir (ne olduğu, yeniden dene, adres kutusu): `{ el, open(), draw() }`. Oda, hesap ve liste ekranlarını online ekibi `online.js`'te bunun üstüne kurar.
+
+Denemek için kayda yazılır: `store.data.net = { server: 'ws://127.0.0.1:8080' }`, kaydet, yeniden yükle. Şifresiz adres yalnız kendi bilgisayarında geçer.
 
 | Dosya | İşi |
 |---|---|
-| `index.js`, `config.js` | kapı; adres, haritanın sürümü (`mapOf`) |
+| `index.js`, `config.js` | kapı; adresin yazılışı, `POINTER`, haritanın sürümü (`mapOf`) |
+| `server.js`, `invite.js` | sunucuyu bulma; davet bağlantısı |
 | `online.js` | oda, sürücüler, hazır söz, yarış iletileri, kendi durumunu yollama |
 | `line.js`, `clock.js` | tek WebSocket hattı: kurar, yoklar, aralığı açarak yeniden dener; sunucunun saati |
 | `account.js`, `api.js`, `cloud.js` | kimlik ve hesap; HTTP; bulut kaydı |
@@ -149,6 +182,7 @@ Oyunun söyleyeceği İngilizce kaynak metin önerisiyle. Bilinmeyen neden: "Som
 | `banned` | uzaklaştırıldı, `until` | You cannot play online until {date} |
 | `version` | PROTOCOL başka | `v` büyükse Update the game, küçükse The server is being updated |
 | `busy` | sunucu dolu | The server is full. Try again soon. |
+| `typo`, `offline`, `net`, `silent`, `other`, `closed` | sunucu aranırken (yukarıda `net.server`); sunucudan gelmez | This does not look like an address / You are not connected to the internet / No connection to the server / Nobody answers at this address / No Junior Freeride server at this address / The server is not open yet |
 | `no_room`, `full`, `map` | oda yok; dolu; haritanın sürümü başka | No room with this code / The room is full / Your friend has another version of the game |
 | `race_on`, `no_race`, `late`, `not_yours`, `alone` | yarış sürüyor; yok; kaçtı; öneren başkası; kimse gelmedi | A race is already on / … / No one joined |
 | `restart`, `idle`, `elsewhere`, `account`, `logout`, `deleted`, `flood`, `bad`, `server` | bağlantının kapanma nedenleri ve iç hatalar | `idle`: You were away for a while. `elsewhere`: Your account is open on another phone. Kalanı sessiz |
