@@ -17,9 +17,11 @@ export function createCard(ctx) {
   const slip = h('div.fis', null, name, h('div.kderece', null, value, seal), note, aim, board, rows, h('div.ktoplam', null, sum, total), gift, next);
   let r = null, t0 = 0, told = true, hit = true, open = false, shown = -1;
   const go = fn => () => { if (performance.now() - t0 > GUARD) fn(); }, ready = () => !!ctx.missions?.nextBuy?.ok;
-  const again = ctx.btn('btn', t('Again'), go(() => ctx.leave(() => ctx.act(r.kind === 'race' ? 'lift' : 'startMission', r.id)))), garage = ctx.btn('btn', t('Garage'), go(() => ctx.open(ready() ? 'shop' : 'garage'))), free = ctx.btn('btn', t('Free ride'), go(() => ctx.leave()));
-  const pic = photo(''), upName = h('h3'), drop = h('p'), card = h('div.mkart.resimli', null, pic, h('div', null, upName, drop), ctx.btn('btn.yellow', t('To the top'), go(() => ctx.leave(() => ctx.act('lift', r.up?.id))), { 'data-focus': true }));
-  const el = h('section.screen.kart', { role: 'dialog', 'aria-label': t('Result') }, slip, h('div.kson', null, h('div.kkucuk', null, again, garage, free), card));
+  const again = ctx.btn('btn', t('Again'), go(() => (r.room && ctx.net?.room ? offer(r.id) : ctx.leave(() => ctx.act('startMission', r.id))))), garage = ctx.btn('btn', t('Garage'), go(() => ctx.open(ready() ? 'shop' : 'garage'))), free = ctx.btn('btn', t('Free ride'), go(() => ctx.leave()));
+  /** Odadaki yarışın kartından herkese yeni yarış önerilir: aynı hat ya da sıradaki. */
+  const offer = id => { if (ctx.together?.propose(id)) ctx.leave(); }, friends = () => !!r?.room && !!ctx.net?.room, upBtn = ctx.btn('btn.yellow', t('To the top'), go(() => (friends() ? offer(r.up?.id) : ctx.leave(() => ctx.act('lift', r.up?.id)))), { 'data-focus': true }), rest = h('p.kbekle', { hidden: true });
+  const pic = photo(''), upName = h('h3'), drop = h('p'), card = h('div.mkart.resimli', null, pic, h('div', null, upName, drop), upBtn);
+  const el = h('section.screen.kart', { role: 'dialog', 'aria-label': t('Result') }, slip, h('div.kson', null, h('div.kkucuk', null, again, garage, free), rest, card));
 
   /** Derecenin altındaki söz: ilk mi, rekor mu, değilse eldeki rekor. */
   function record(race, v) {
@@ -33,18 +35,22 @@ export function createCard(ctx) {
     if (P.length <= ROWS) return P; const run = P.find(p => p.run), top = P.filter(p => p !== run).slice(0, ROWS - 1 - !!run), L = run ? [...top, run].sort((a, b) => b.money - a.money) : top;
     return [...L, { label: t('Other'), money: P.reduce((n, p) => n + (L.includes(p) ? 0 : p.money), 0) }];
   }
-  /** Altı yarışçı, sırasıyla; oyuncunun satırı işaretlidir. */
-  function ranks(L) { board.replaceChildren(...L.map((o, i) => h(o.you ? 'div.sen' : 'div', null, h('b', null, String(i + 1)), h('span', null, o.you ? t('You') : o.name), h('small', null, t(byId[o.you ? ctx.store.data.loadout.bike : o.bike]?.name || '')), h('span', null, time(o.time))))); }
+  /** Yarışçılar, sırasıyla; oyuncunun satırı işaretlidir. Odadaki yarışta süren ve bırakan da yazılır, ikinci yarıştan sonra bisikletin yerinde puanı. */
+  function ranks(L) { board.replaceChildren(...L.map((o, i) => h(o.you ? 'div.sen' : 'div', null, h('b', null, String(i + 1)), h('span', null, o.you ? t('You') : o.name), h('small', null, o.points != null ? tn('{n} point|{n} points', o.points) : t(byId[o.you ? ctx.store.data.loadout.bike : o.bike]?.name || '')), h('span', null, o.time == null ? o.note : time(o.time))))); }
   function paint() {
     const race = r.kind === 'race', v = race ? r.time : r.score ?? null, m = r.fail ? null : r.medal, word = r.fail && v == null ? r.fail : null, g = r.gift; text(name, t(r.name));
     text(value, word || (v == null ? t('Delivered') : race ? time(v) : num(v))); value.classList.toggle('uzun', !!word || v == null); text(note, record(race, v)); text(aim, r.aim ? t('{medal}: {value}', { medal: t(MEDAL_NAME[r.aim.medal]), value: race ? time(r.aim.at) : num(r.aim.at) }) : '');
     seal.hidden = !m; seal.className = 'damga para var ' + m; text(seal, m ? upper(t(MEDAL_NAME[m])) : '');
-    const T = !r.fail && r.table || null, me = T ? T.findIndex(o => o.you) : -1; board.hidden = !T; if (T) { ranks(T); text(aim, me > 0 ? t('{s} s behind {name}', { s: num(Math.max(0.1, T[me].time - T[me - 1].time), 1), name: T[me - 1].name }) : t('First across the line')); }
+    const T = standing(), me = T ? T.findIndex(o => o.you) : -1; if (T && !r.fail) text(aim, me > 0 ? t('{s} s behind {name}', { s: num(Math.max(0.1, T[me].time - T[me - 1].time), 1), name: T[me - 1].name }) : t('First across the line'));
     const L = T ? [{ label: t('Total'), money: r.money }] : shorten(r.parts), one = L.length === 1;
     rows.replaceChildren(...(one ? [] : L).map(p => h('div', null, h('span', null, p.label), h('b', null, coins(p.money))))); text(sum, one ? L[0].label : t('Total')); rows.hidden = total.parentNode.hidden = !r.money;
     gift.hidden = !g; if (g) gift.replaceChildren(...(g.kind === 'item' ? [thumb(g.id), h('span', null, t('Gift')), h('b', null, t(g.name))] : g.kind === 'level' ? opened(g.level) : [h('span', null, t('Goal reached')), h('b', null, t(g.name))]));
-    card.hidden = !r.up; if (r.up) { setPhoto(pic, r.up.id); text(upName, t(r.up.name)); text(drop, t('{m} m down', { m: r.up.drop })); }
+    crowd(); if (r.up) { setPhoto(pic, r.up.id); text(upName, t(r.up.name)); text(drop, t('{m} m down', { m: r.up.drop })); }
   }
+  function standing() { const T = friends() ? r.last = ctx.together.table() : r.last || !r.fail && r.table || null; board.hidden = !T; if (T) ranks(T); return T; }
+  /** Odadaki yarış bitene dek yenisi önerilemez: düğmelerin yerinde kimin beklendiği yazar. */
+  function crowd() { const wait = friends() && ctx.together.busy, n = wait ? ctx.together.still : 0; rest.hidden = !n; if (n) text(rest, tn('{n} rider is still on the way down|{n} riders are still on the way down', n)); again.hidden = wait; card.hidden = !r.up || wait; text(upBtn, friends() ? t('Race this next') : t('To the top')); }
+  ctx.bus.on('net', e => { if (r?.room && !el.hidden && ['race', 'room', 'riders'].includes(e.what)) { if (friends()) standing(); crowd(); } });
   /** Garajdan dönüşte de çağrılır: para ve bisiklet değişmiş olabilir. */
   const money = () => text(next, wish(ctx.missions?.piggy));
   const put = v => { if (v !== shown) { shown = v; text(total, '+' + coins(v)); } }, stage = n => { for (const [c, on] of [['vur', n > 0], ['say', n > 1], ['ver', n > 2]]) slip.classList.toggle(c, on); };

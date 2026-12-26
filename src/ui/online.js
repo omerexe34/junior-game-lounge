@@ -1,30 +1,44 @@
 import { t, tn } from '../i18n/index.js';
 import { sentence } from '../net/words.js';
 import { h, text } from './dom.js';
+import { figure } from './kisiler.js';
 import { createServer } from './sunucu.js';
 
 /**
- * Online ekranı: başlıkta ve molada hep vardır. Sunucu yokken sunucu.js'in gövdesi, varken birlikte sürmenin en kısa yolu: odaya gir, oda kur, kodla gel, arkadaş çağır.
- * Başka sunucudan gelen davet burada sorulur. Davetle ya da düğmeyle girilen odada sürüş kendiliğinden başlar.
+ * Online ekranı: başlıkta ve molada hep vardır. Dört hâli: sunucu yokken sunucu.js'in gövdesi · odaya giriş (kendin, birlikte sür, oda kur, kodla gel) · oda (herkes bisikletiyle dizili, birlikte yarış, davet) · başka sunucudan gelen davet.
+ * Sunucunun adresi yalnız altta küçük bir düğmedir. Odaya girilince sürüş kendiliğinden başlar; oda kuran önce davet eder, sayfada kalır.
  */
 export function createOnline(ctx) {
-  const server = createServer(ctx), body = h('div.online.scroll'), where = ctx.btn('btn.bos', '', () => { address = true; draw(); }), el = ctx.page('cevrimici', t('Online'), body, where); let address = false, going = false; // address: sunucu varken adres kutusu açıldı; going: odaya girince sürülecek
-  const code = h('input.kutu.odakod', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: false, enterkeyhint: 'go', maxlength: 5, 'aria-label': t('Room code'), placeholder: t('Room code'), onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); join(); } } }), said = h('p.uyari', { 'aria-live': 'polite' });
-  const enter = how => { going = how.t !== 'create'; text(said, ''); ctx.net.enter(how); }, join = () => { if (code.value.trim()) { code.blur(); enter({ t: 'join', code: code.value.trim().toUpperCase() }); } else code.focus(); };
-  const lobby = h('div.oda', null, h('div.ikili', null, ctx.btn('btn.yellow', t('Ride together'), () => enter({ t: 'quick' })), ctx.btn('btn', t('New room'), () => enter({ t: 'create' }))), h('div.ikili', null, code, ctx.btn('btn', t('Join'), join)), said);
-  async function invite() { const i = ctx.net.invitation(); if (!i) return; const r = await ctx.native?.share?.(i.text); if (r === 'copied') ctx.toast({ text: t('Invitation copied'), sub: t('Now send it to your friend') }); else if (!r) ctx.toast({ text: t('Could not copy'), kind: 'bad' }); }
-  const sign = h('b.kodu'), count = h('p'), room = h('div.oda', null, h('div.kodlu', null, h('span', null, t('Room code')), sign, count), h('div.ikili', null, ctx.btn('btn.yellow', t('Ride'), () => ctx.ride()), ctx.btn('btn', t('Invite a friend'), invite), ctx.btn('btn', t('Leave the room'), () => { ctx.net.leave(); })));
-  const from = h('p'), ask = h('div.oda', null, h('h3', null, t('Your friend rides on another server')), from, h('div.ikili', null, ctx.btn('btn.yellow', t('Go there'), () => { going = true; ctx.net.accept(); }), ctx.btn('btn', t('Not now'), () => ctx.net.refuse())));
-  const wait = h('div.oda', null, h('h3', null, t('Going to the room')), h('div.ikili', null, ctx.btn('btn', t('Cancel'), () => { going = false; ctx.net.leave(); })));
+  const net = () => ctx.net, code = h('input.kutu.odakod', { type: 'text', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: false, enterkeyhint: 'go', maxlength: 5, 'aria-label': t('Room code'), placeholder: t('Room code'), onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); join(); } } }), said = h('p.uyari', { 'aria-live': 'polite' });
+  let address = false, going = false; const server = createServer(ctx), plate = h('div.odaplaka', { hidden: true }), body = h('div.online'), call = ctx.btn('btn', t('Invite a friend'), () => invite()), el = ctx.page('cevrimici', t('Online'), body, [plate, call]); // address: sunucu varken adres kutusu açıldı; going: odaya girince sürülecek
+  const enter = how => { going = how.t !== 'create'; text(said, ''); net()?.enter(how); }, join = () => { if (code.value.trim()) { code.blur(); enter({ t: 'join', code: code.value.trim().toUpperCase() }); } else code.focus(); };
+  async function invite() { const i = net()?.invitation(); if (!i) return; const r = await ctx.native?.share?.(i.text); if (r === 'copied') ctx.toast({ text: t('Invitation copied'), sub: t('Now send it to your friend') }); else if (!r) ctx.toast({ text: t('Could not copy'), kind: 'bad' }); }
 
+  const small = (label, fn) => ctx.btn('btn', label, fn), lists = () => small(t('Best times'), () => ctx.open('board')), account = () => small(t('Account'), () => ctx.open('account')), where = ctx.btn('btn.adres', '', () => { address = true; draw(); });
+  // Giriş: solda oyuncunun kendisi, sağda üç yol
+  const self = figure(ctx, () => ctx.open('person', '')), many = h('small'), lobby = h('div.salon', null, h('div.kadro', null, self.el), h('div.giris', null, ctx.btn('btn.yellow.iri', [t('Ride together'), many], () => enter({ t: 'quick' }), { 'data-focus': true }), h('div.ikili', null, code, small(t('Join'), join)), small(t('New room for friends'), () => enter({ t: 'create' })), said), h('div.oalt', null, lists(), account(), where));
+  // Oda
+  const row = h('div.sira.scroll'), alone = h('p.yalniz', null, t('Nobody else is here yet. Send the code to a friend.')), state = h('p.odadurum', { 'aria-live': 'polite' }), race = ctx.btn('btn.yellow', t('Race together'), () => ctx.open('racepick'), { 'data-focus': true }), ride = small(t('Ride'), () => ctx.ride());
+  const room = h('div.salon.dolu', null, h('div.kadro', null, row, alone), h('div.oalt', null, race, ride, state, h('i'), lists(), account(), small(t('Leave the room'), () => net()?.leave()))), figures = new Map();
+  const from = h('p'), ask = h('div.oda', null, h('h3', null, t('Your friend rides on another server')), from, h('div.ikili', null, ctx.btn('btn.yellow', t('Go there'), () => { going = true; net().accept(); }), small(t('Not now'), () => net().refuse())));
+  const wait = h('div.oda', null, h('h3', null, t('Going to the room')), h('div.ikili', null, small(t('Cancel'), () => { going = false; net()?.leave(); })));
+
+  /** Uzaklık yalnız sayfa açılırken ve biri gelip gidince yazılır: menüde kimse durmadan değişen sayı okumaz. */
+  function people(n) {
+    const me = { id: 'ben', name: n.account.me.name, seat: n.room.seat, wear: ctx.act('wear'), sub: t('You') }, L = [me, ...n.others().map(({ r, d }) => ({ id: r.id, name: r.name, seat: r.s, wear: r.wear, gone: r.away || r.lost, sub: r.away || r.lost ? t('Away') : r.hidden ? t('Hidden') : Number.isFinite(d) ? t('{m} m away', { m: Math.round(d) }) : t('Not riding yet') }))];
+    for (const [id, f] of figures) if (!L.some(q => q.id === id)) { f.el.remove(); figures.delete(id); } L.forEach((q, i) => { let f = figures.get(q.id); if (!f) figures.set(q.id, f = figure(ctx, () => ctx.open('person', q === me || q.id === 'ben' ? '' : q.id))); f.set(q); if (row.children[i] !== f.el) row.insertBefore(f.el, row.children[i] || null); });
+    alone.hidden = L.length > 1; row.classList.toggle('tek', L.length === 1);
+  }
   function draw() {
-    const n = ctx.net, S = n?.server; if (el.hidden) return; let show = server.el;
-    if (n?.invite) { show = ask; text(from, t('Room {code} on {name}', n.invite)); } else if (n?.room && !address) { show = room; text(sign, n.room.code); text(count, tn('{n} rider here|{n} riders here', n.riders.size + 1)); } else if (n?.phase === 'busy') show = wait; else if (S?.state === 'on' && !address) show = lobby;
-    if (body.firstChild !== show) body.replaceChildren(show); where.hidden = show === server.el || !S?.name; text(where, S?.name || ''); server.draw();
+    const n = net(), S = n?.server, T = ctx.together; if (el.hidden) return; let show = server.el;
+    if (n?.invite) { show = ask; text(from, t('Room {code} on {name}', n.invite)); } else if (n?.room && !address) {
+      show = room; plate.replaceChildren(h('small', null, t('Room')), h('b', null, n.room.code)); people(n); const busy = T?.busy; race.hidden = !!busy; race.classList.toggle('yellow', n.riders.size > 0); ride.classList.toggle('yellow', !n.riders.size || !!busy); state.hidden = !busy; if (busy) text(state, T.race.phase === 'open' ? t('Race starting: {name}', { name: t(T.item?.name || '') }) : t('Race on: {name}', { name: t(T.item?.name || '') }));
+    } else if (n?.phase === 'busy') show = wait; else if (S?.state === 'on' && !address) { show = lobby; const m = n.account.me; self.set({ name: m.name || t('You'), seat: 0, wear: ctx.act('wear'), sub: m.token ? t('Change name') : '' }); text(many, tn('{n} rider online|{n} riders online', S.riders)); many.hidden = !S.riders; }
+    plate.hidden = call.hidden = show !== room; if (body.firstChild !== show) body.replaceChildren(show); where.hidden = !S?.name; text(where, t('Server')); server.draw();
   }
   ctx.bus.on('net', e => {
     if (e.what === 'no' && ['quick', 'create', 'join'].includes(e.to)) { going = false; const s = sentence(e.why, e.more); text(said, s); if (!el.hidden && body.firstChild !== lobby || el.hidden) ctx.toast({ text: s, kind: 'bad' }); }
-    if (e.what === 'server' && ctx.net?.server.state === 'on' && ctx.net.server.from === 'typed') address = false; draw(); if (e.what === 'room' && ctx.net.room && going) { going = false; if (!el.hidden) ctx.ride(); }
+    if (e.what === 'server' && net()?.server.state === 'on' && net().server.from === 'typed') address = false; if (e.what !== 'gate' && e.what !== 'call') draw(); if (e.what === 'room' && net()?.room && going) { going = false; if (!el.hidden) ctx.ride(); }
   });
   return { el, draw, open(o) { address = false; if (o === 'davet') going = true; draw(); server.open(); draw(); }, close: server.close, esc() { if (!address) return false; address = false; draw(); return true; } };
 }

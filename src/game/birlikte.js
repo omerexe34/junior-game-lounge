@@ -55,7 +55,7 @@ export function createTogether({ net, missions, ground, player: P, bus, teleport
     propose(id) { const l = line(id); return !!l && net.send({ t: 'race', course: courseOf(l.item.src) }); },
     /** Odadaki yarışın sırası, kart ve oda sayfası için. */
     table() {
-      return racers().map(q => { const you = q.s === net.room?.seat, w = you ? null : net.riders.get(q.s)?.wear, p = this.points(q.id); return { you, name: q.name, bike: w?.bike || '', time: q.end ? q.ms / 1000 : null, points: p, seat: q.s, note: q.out ? t('Dropped out') : q.end ? '' : t('Riding') }; });
+      return racers().map(q => { const you = q.s === net.room?.seat, w = you ? null : net.riders.get(q.s)?.wear, p = this.points(q.id); return { you, name: q.name, bike: w?.bike || '', time: q.end ? q.ms / 1000 : null, points: p, seat: q.s, note: q.out ? t('Dropped out') : q.end ? '' : t('On the way') }; });
     },
     /** Arkadaşının az önce geçtiği yere. */
     visit(r) { const q = r?.track.behind(5); if (!q) return false; const v = clamp(r.track.view.speed || 0, 0, 7); if (missions.active) missions.abort(); return teleport({ ...spot(q), v }); },

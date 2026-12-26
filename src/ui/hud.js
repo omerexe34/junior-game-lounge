@@ -2,6 +2,7 @@ import { wrap } from '../core/math.js';
 import { coins, dist, num, t, time as clock, tn } from '../i18n/index.js';
 import { h, icon, quickTap, reduced, replay, writer, toggler, shower, styler } from './dom.js';
 import { createMinimap } from './minimap.js';
+import { createCalls } from './sozler.js';
 
 const STILL = 1.5, WAIT = 1.2; // m/s, sn: bundan yavaş ve bu kadar uzun durana bilgi açılır, yola çıkınca hepsi çekilir
 const LINK = 1100, POP = 900, NOTE = 3400, KEEP = 60000; // ms: zincirin sözü; puan son değiştikten, söz yazıldıktan sonra ne kadar durur; durunca okunan bildirim; sürerken gelen bildirim ne kadar süre durmayı bekler
@@ -43,8 +44,8 @@ export function createHud(ctx) {
   // Kapının önünde yavaşlayınca yapılacak iş düğmenin kendisidir
   const pKey = h('kbd'), setKey = writer(pKey), pText = h('span'), setPrompt = writer(pText); let promptAct = 'interact';
   const prompt = quickTap(h('button.prompt', { type: 'button', tabindex: -1, hidden: true, onclick: () => press(promptAct) }, pKey, pText)), showPrompt = shower(prompt);
-  const keys = h('div.tus', { hidden: true }); let keysFor = null;
-  const el = h('div.hud', null, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, lineBox, gapBox, kmh, combo, halka, word, place), h('div.corner', null, h('div.sees', null, plate, trial), pause), count, keys,
+  const calls = createCalls(ctx), keys = h('div.tus', { hidden: true }); let keysFor = null;
+  const el = h('div.hud', null, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, lineBox, gapBox, kmh, combo, halka, word, place), h('div.corner', null, h('div.sees', null, plate, trial), calls.btn, pause, calls.row), count, keys,
     h('div.botmid', null, prompt, h('div.kestirme.sees', null, lift, garage))), setStill = toggler(el, 'still');
 
   // --- Olaylar ---

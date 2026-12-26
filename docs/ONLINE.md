@@ -1,5 +1,15 @@
 # Birlikte sürüş: sunucu ile oyunun anlaşması
 
+## Oyuncu nasıl kullanır
+1. Başlıkta (ya da molada) **Çevrimiçi**'ye bas. Kurulacak bir şey yok, sunucuyu oyun kendisi bulur.
+2. **Birlikte sür**: açık bir odaya girersin. **Arkadaşlara yeni oda**: yalnız kodu bilen gelir; **Arkadaş çağır** kodu ve bağlantıyı WhatsApp ya da başka bir uygulamayla yollar. Arkadaşın bağlantıya basar ya da beş harfi yazıp **Katıl** der.
+3. Odadaki resmine basınca adını değiştirirsin. Arkadaşının resmine basınca **Yanına git** dersin.
+4. **Birlikte yarış**: hattı fotoğrafından seç, herkese sorulur, katılanlar yan yana dizilir, ışıklarla kalkılır. Sonuçta **Yine** ya da **Sırada bu olsun** herkese yeniden sorar.
+5. Sürerken duraklat düğmesinin yanındaki el resmi hazır sözleri açar.
+6. **Hesap** istersen: ad ve parola yeter, ilerlemen başka telefona gelir. Bir kez gösterilen kurtarma kodunu yaz.
+7. Kendi sunucun varsa: Çevrimiçi sayfasında altta **Sunucu**'ya bas, adresini yaz, **Bağlan** de.
+
+## Anlaşma
 Oyun internetsiz ve hesapsız eskisi gibi çalışır. Sunucu yalnız birlikte sürmek, hesabı başka telefona taşımak ve listeler içindir. Kurulumu ve bakımı `server/BENIOKU.md` anlatır; bu belge sunucuyu ve oyunun ağ yanını (`src/net`) yazan içindir.
 
 - Fizik her telefonda kendi hesabıdır. Sunucu durumları iletir, denetler, oda, hesap ve dereceleri tutar. Sürücüler birbirine çarpmaz.
@@ -140,7 +150,29 @@ Bilinen adres sürüş ortasında susarsa oyun dosyaya kendisi bakar; sahibi ba�
 - Bağlantıya basan telefonda oyun açılır (`juniorfreeride://k/KOD?s=SUNUCU`), `main.js` onu `net.invited(link)`'e verir. Sunucu bilinenle aynıysa ya da telefon hiç sunucu bilmiyorsa oyun odaya doğrudan girer. Başka bir sunucuysa sorulur: `net.invite` `{ code, name }` olur ve bus `'net' { what: 'invite' }` gelir; ekran `name`'i göstererek sorar, `net.accept()` ya da `net.refuse()` çağırır. Davetle gelince arayüz `online` ekranını `'davet'` ile açar (`main.js` `arrive`); odaya girilince sürüş başlar (`ctx.ride()`).
 
 ### Ekranlar
-Başlıkta ve molada **Online** hep vardır: `ctx.open('online')`, `src/ui/online.js`. `src/ui/sunucu.js` `createServer(ctx)` sunucu yokken görünen sayfanın gövdesidir (ne olduğu, yeniden dene, adres kutusu): `{ el, open(), draw(), close() }`. Oda, hesap ve liste ekranlarını online ekibi `online.js`'te bunun üstüne kurar.
+Başlıkta ve molada **Online** hep vardır (`ctx.open('online')`). Ekranlar ağa kendileri dokunmaz: `net`, `net.account`, `net.scores`, `net.cloud` ve `together` (`game/birlikte.js`) üstünden konuşur, bus `'net'` olayında yeniden çizilir.
+
+| Ekran | Dosya | |
+|---|---|---|
+| `online` | `ui/online.js` | sunucu yokken `sunucu.js`'in gövdesi; girişte birlikte sür, oda kodu, yeni oda; odada herkes bisikletiyle dizili, birlikte yarış, davet. Sunucunun adresi altta küçük düğmedir |
+| `person` | `ui/kisi.js` | sürücü: yanına git, gizle, şikâyet et. `open('person', '')` kendisi: adını değiştirir, hesap gerekmez |
+| `racepick` | `ui/yarissec.js` | yarışılacak hattı fotoğrafından seç: `together.propose(hat)` |
+| soru levhası | `ui/davet.js` | biri yarış önerince her ekranın üstünde: katıl, şimdi değil; öneren beklemeden başlatabilir |
+| sonuç | `ui/kart.js` | tek başına yarışın kartı; `result.room` ise sıra odanınki, düğmeler herkese yeni yarış önerir |
+| `board` | `ui/liste.js` | hat başına dünya ve oda listesi, inilen basamak |
+| `account` | `ui/hesap.js` | hesap aç, gir, kurtar, parola, çık, sil, gizlilik sayfası |
+| `saves` | `ui/kayitsec.js` | iki telefonda da ilerlenmişse hangisi kalsın. Başlıkta, molada, Online ve hesap sayfasında sorulur; geri dönene o açılışta bir daha sorulmaz |
+| hazır sözler | `ui/sozler.js` | sürerken duraklatın yanındaki düğme, odada başkası varken |
+
+Sürücülerin resmi `game/portre.js`'ten gelir (`ctx.act('portrait', wear)`): uzak model, kendi ışığıyla, bir kez çekilip saklanır.
+
+### Odadaki yarış (`game/birlikte.js`)
+- Akış sunucunundur. `count` gelince sürücü başlangıca konur (ekran açıksa kapanır), `missions.together(hat, link)` yarışı kurar; `raceRun` sayımı ve süreyi `link`'ten okur, yani sunucunun saatinden: molaya basan zamanı durduramaz.
+- Yan yana yerler `game/apart.js`: yarışta listedeki sıra, öteki zamanlarda odadaki yer. Aynı harita herkeste aynı yerleri verir, telefonlar konuşmaz. Odadayken bütün ışınlanmalar (`main.js` `beside`) buradan geçer.
+- Sıra saniyede beş kez: geçilen son kapı + yolda sonrakine alınan pay. Göstergede `objective.place`, `objective.of`; kapıdaki fark `checkpoint.rival { s, name }` (önündekine) ya da `gap` (öndeysen, arkandaki aynı kapıya varınca).
+- `together.table()` sıra listesidir: `{ you, name, bike, time | null, note, points }`. Puan 10 8 6 5 4 3 …, odadan çıkana dek toplanır, ikinci yarıştan sonra yazılır; her telefon kendisi sayar, sonradan gelen yalnız gördüklerini bilir.
+- Bırakan, düşen hattı dönmeyen ve süresi dolan kimseyi bekletmez. Yarış sürerken gelen odada kalır, birinin yanına gidip onunla inebilir, sayılmaz.
+- Kimliği olan oyuncunun tek başına inişleri de dünya listesine yazılır (`net/scores.js`). Hiç birlikte sürmemiş oyuncudan istek çıkmaz.
 
 Denemek için kayda yazılır: `store.data.net = { server: 'ws://127.0.0.1:8080' }`, kaydet, yeniden yükle. Şifresiz adres yalnız kendi bilgisayarında geçer.
 
@@ -150,7 +182,7 @@ Denemek için kayda yazılır: `store.data.net = { server: 'ws://127.0.0.1:8080'
 | `server.js`, `invite.js` | sunucuyu bulma; davet bağlantısı |
 | `online.js` | oda, sürücüler, hazır söz, yarış iletileri, kendi durumunu yollama |
 | `line.js`, `clock.js` | tek WebSocket hattı: kurar, yoklar, aralığı açarak yeniden dener; sunucunun saati |
-| `account.js`, `api.js`, `cloud.js` | kimlik ve hesap; HTTP; bulut kaydı |
+| `account.js`, `api.js`, `cloud.js`, `scores.js` | kimlik ve hesap; HTTP; bulut kaydı; listeler |
 | `remotes.js`, `pose.js`, `codec.js` | gelen sürücünün akıtılması; giden durum; ikili biçim |
 | `wear.js`, `words.js` | giysi ve bisiklet tanımı; nedenlerin cümlesi |
 

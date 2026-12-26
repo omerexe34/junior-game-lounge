@@ -8,6 +8,12 @@ import { createStops } from './stops.js';
 import { createCard } from './kart.js';
 import { createHud } from './hud.js';
 import { createOnline } from './online.js';
+import { createPerson } from './kisi.js';
+import { createRacePick } from './yarissec.js';
+import { createRaceSign } from './davet.js';
+import { createBoards } from './liste.js';
+import { createAccountPage } from './hesap.js';
+import { createSavePick } from './kayitsec.js';
 import { createGarage } from './garaj.js';
 import { createMapScreen } from './mapscreen.js';
 import { createTasks } from './tasks.js';
@@ -23,6 +29,7 @@ import { createTouch } from './touch.js';
  * - ui.native: Android köprüsü (core/native.js); main.js kurduktan sonra verir. Titreşim ve "Çık" bunu kullanır.
  * - İsteğe bağlı eylemler: actions.drag(dx,dy), actions.zoom(d), actions.inset({left,right,top,bottom}) showroom'a aktarılır.
  */
+const CALM = new Set(['title', 'pause', 'online', 'account']); // iki kayıttan hangisi kalsın sorusu yalnız bu ekranların üstünde sorulur
 export function createUI(opts) {
   const { root, bus, input } = opts;
   const hudEl = h('div.layer'), screens = h('div.layer.screens'), host = h('div.ui', null, hudEl, screens), api = { native: null };
@@ -64,7 +71,7 @@ export function createUI(opts) {
   }
   const S = {
     title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), more: createMore(ctx),
-    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx),
+    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx), person: createPerson(ctx), racepick: createRacePick(ctx), board: createBoards(ctx), account: createAccountPage(ctx), saves: createSavePick(ctx),
   };
   hudEl.append(touch.el, hud.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
   touch.resize(); // çentik payı ancak sayfaya eklenince okunur; uygulamada pay arayüzden önce gelir, ardından 'resize' gelmez
@@ -72,7 +79,7 @@ export function createUI(opts) {
   for (const k in S) { S[k].el.hidden = true; screens.append(S[k].el); }
   /** Finalin iri yazısı: göstergelerin üstünde, kart açılana dek. */
   const big = h('div.haykir', { 'aria-live': 'polite' }); host.insertBefore(big, screens);
-  screens.append(note);
+  const ask = createRaceSign(ctx); screens.append(ask.el, note); // yarış sorusu ekranların da üstündedir
 
   const top = () => stack[stack.length - 1] || null;
   function paint() {
@@ -175,7 +182,7 @@ export function createUI(opts) {
     /** Her kare. `s` sözleşmedeki hud nesnesidir. */
     update(s) {
       ctx.hud = s; ctx.touch = forced ?? s?.touch ?? opts.touch ?? coarse.matches; setTouch(ctx.touch);
-      const now = top(); if (now) { S[now].update?.(s); return; } if (!s) return;
+      const now = top(); if (now) { S[now].update?.(s); if (S.saves.due && CALM.has(now)) open('saves'); return; } if (!s) return;
       hud.update(s); if (ctx.touch) touch.update(s); else touch.idle(); slowDown(s);
     },
   });

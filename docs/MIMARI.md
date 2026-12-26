@@ -80,6 +80,9 @@ Bütün parçalar hem çizer hem çarpışma ekler. `y` taban yüksekliği. Dön
 ### Birlikte sürenler: `game/others.js`, `game/other-pose.js`, `game/other-tags.js`, `models/far-model.js`
 Yalnız sunucu adresi varsa yüklenir; kademeler, bütçe ve haritalar `docs/ONLINE.md` "Öteki sürücülerin çizimi". `lod: 1` bisiklet ve sürücü onların duruşunu hesaplar ve uzak ağın kaynağıdır.
 
+### Odadaki arkadaşlar: `game/birlikte.js`, `game/apart.js`, `game/portre.js`
+Yan yana durma, birinin yanına gitme, odadaki yarış, oda sayfasındaki resimler. Akışı ve ekranları `docs/ONLINE.md` anlatır.
+
 ### Görünen hareket: `game/avatar.js`, `game/wheels.js`, `game/impact.js`, `game/stair-beat.js`, `game/camera.js`
 - Fizik gövdesi ile görünen bisiklet ayrıdır. Fizik pürüzsüz bir eğimde yürür; `wheels.js` her karede iki tekeri altındaki GERÇEK basamağa oturtur (burna değer, iki burnun arasına düşer, 1 cm'den çok gömülmez), kadro yayla onların üstünde durur. Çatal, amortisör, krank ve gidon yalnız burada ve `avatar.js`'te oynar.
 - Tek ağırlık ölçeği `heft(v)` (`impact.js`): yüzeye dik çarpma hızından 0..1,2; düşüşün enerjisiyle büyür (0,8 m 0,33; 3 m 1). Süspansiyon, beden, kamera, ses, toz ve titreşim aynı sayıyı kullanır; inişe tepki veren yeni bir şey de bunu okusun, kendi eğrisini uydurmasın.
