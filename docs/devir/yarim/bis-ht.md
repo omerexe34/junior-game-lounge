@@ -47,5 +47,6 @@
 ## Aspire Jackal 24 (cakal) bitti
 - `bikes/cakal.py`: üst borunun sırtı (`UST`) ve alt borunun karnı (`ALT`) `Yol` eğrisidir: noktanın eğriye uzaklığı `d`, boyuna yeri `s`; kırımlar ve kenarlar eğriye koşut gider. Üst maşa sırtın çizgisini dingile kadar sürdürür.
 - Arka üçgen Ravine Zeno'daki gibi iki tek parça kol; dropout'ta arkaya açılan yatay yarık (`YARIK`), siyah freze zincir gergisi, kaliper üst maşanın sırtında (`fren`).
-- Sele: `KIT.cakal.short` seleyi boyuna kısaltır (`bike-build.js` `seatM`), yoksa alçak selenin arkası 24 inç lastiğe değer. Takılan başka sele için de geçerlidir.
+- Sele: `KIT.cakal.short` seleyi boyuna kısaltır ve biraz daraltır (`bike-build.js` `seatM`), yoksa alçak selenin arkası 24 inç lastiğe değer. Takılan başka sele için de geçerlidir.
+- Pencere kafaya kadar açıktır: alt boru kafanın altında bükülür (`ALT`), boğazı içeri çekik `_perde` kapatır. Borular öne doğru kalınlaştırılırsa pencere kapanır ve ön yarı tek sarı takoz gibi görünür.
 - Alt boru yazısı `p` harfinin kuyruğu kırpılmayacak boydadır; büyütülürse ad okunmaz.

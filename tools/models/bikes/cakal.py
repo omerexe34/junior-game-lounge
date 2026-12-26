@@ -16,7 +16,7 @@ ID = 'cakal'; o = F.load(ID); b, h = o.b, o.h; L = o.head; ax = o.axR; B2 = o.bb
 dr = lambda y, z, x=0.0: ax + V(x, y, z)  # dingile göre nokta
 H = lambda d, f=0.0: h(d, f)[1:]; bb2 = lambda y, z: b(y, z)[1:]
 HR0, HR1 = .0262, .0250; DIR = M.unit(V(0, .188, -.0480)); st = lambda s, z=0.0, x=0.0: o.bb + DIR * s + V(x, 0, z)  # sele borusu ekseninde s metre
-STR, SU, SK = .0176, .1930, .1710  # sele borusunun yarıçapı, ağzı, üst boru sırtının ekseni kestiği yer
+STR, SU, SK = .0176, .2040, .1710  # sele borusunun yarıçapı, ağzı, üst boru sırtının ekseni kestiği yer
 
 
 class Yol:
@@ -68,8 +68,9 @@ _ciz = lambda f, a, c, k, n=60: shapely.LineString([f(s, k(s)) for s in np.linsp
 _f = lambda t, a, c: field(*[(*tt(s, .015), t) for s in (0, .2, .4)], *[(*dt(s, .03), t) for s in (.1, .3, .5)], (*se(0), c), (*se(.12), a), (*H(.06), t)); _fd, _fc = _f(.0020, .0050, .0080), _f(.0009, .0022, .0040)
 PORT = {'rear': (dt(.5180, .0235), 1)}  # hortumun gövdeye girdiği yer: kafanın hemen arkası
 _halka = [shapely.Point(*q).buffer(c, quad_segs=3).exterior for q, _ in PORT.values() for c in (.0135, .0170)]
+_on = lambda f, a, c, L: [_ciz(f, .34, L, lambda s: c(s) - .004)] + [shapely.LineString([f(s, a(s) + .001), f(s, c(s))]) for s in (.36, .41, .45)]  # pencerenin ucundaki gölge yanağa yayılmasın
 BODY_D = fast.flat(YAN, .001, .03)
-BODY = (R(YAN, _perde, .0016).add(_tt, _ciz(tt, 0, TL, lambda s: PT), _ciz(tt, 0, TL, lambda s: TD(s) - PB)).add(_dt, _ciz(dt, 0, DL, lambda s: PD), _ciz(dt, 0, DL, lambda s: DD(s) - PD)).add(_st).cut(_tum, *_halka, to=1)
+BODY = (R(YAN, _perde, .0016).add(_tt, _ciz(tt, 0, TL, lambda s: PT), _ciz(tt, 0, TL, lambda s: TD(s) - PB), *_on(tt, lambda s: PT, lambda s: TD(s) - PB, TL)).add(_dt, _ciz(dt, 0, DL, lambda s: PD), _ciz(dt, 0, DL, lambda s: DD(s) - PD), *_on(dt, lambda s: PD, lambda s: DD(s) - PD, DL - .04)).add(_st).cut(_tum, *_halka, to=1)
         .cut(lambda y, z: _tum(y, z) - _fc(y, z) * (1 + BODY_D(y, z) / _fd(y, z))).tube(H(0), H(L), HR0, .006, HR1).tube(se(.08), se(SU), STR, .005).boss(B2, .0240, HALF, to=3))
 GOVDE = BODY.sdf()
 
@@ -157,7 +158,7 @@ def donanim(f):
     gobek_kapak(f, o, HALF, .0218)
     for q, e in CIKIS.values(): K.grommet(f, *_yuz(q, e), V(0, *-UA), L=.0095, r=.0038)
     kat = lambda g, z0, z1, mat, on_: f.add(kati(kabartma(o, g, HR1 - .0002, z0, z1, ARMA, .0002), .00042), mat, on_)  # kafa arması: siyah kalkan, içinde boya renginde çakal başı
-    kat(KALKAN, -.0010, .0018, 'ano', 1); kat(affinity.scale(CAKAL, .00100, .00100, origin=(0, 0)).buffer(.0002), .0012, .0026, 'paint', 2)
+    kat(KALKAN, -.0010, .0018, 'ano', 0); kat(affinity.scale(CAKAL, .00100, .00100, origin=(0, 0)).buffer(.0002), .0012, .0026, 'paint', 1)
 
 
 SECTIONS = {'arka': arka, 'fren': fren, 'uclar': uclar, 'donanim': donanim}; BORULAR = [GOVDE]
