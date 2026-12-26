@@ -23,7 +23,7 @@ export default async function (h) {
 
   await h.start(); await page.waitForTimeout(600); // oyun tam ekrana geçti: pencere boyu değişebilsin diye çık, bir daha geçmesin
   await page.evaluate(async () => { document.documentElement.requestFullscreen = async () => {}; if (document.fullscreenElement) await document.exitFullscreen(); }); await page.waitForTimeout(400); await page.evaluate(() => __game.ui.close());
-  await page.evaluate(() => { window.__say = { jump: 0, trick: [] }; __game.missions.abort(); for (const k of ['steer', 'hop', 'trick']) __game.store.data.done['ders:' + k] = 1; /* Oyna hattı ve dersleri başlatır, ağır çekim ölçüleri bozar */ __game.bus.on('jump', () => window.__say.jump++); __game.bus.on('trick', t => window.__say.trick.push(t.id)); });
+  await page.evaluate(() => { window.__say = { jump: 0, trick: [] }; __game.missions.abort(); for (const k of ['pedal', 'steer', 'hop', 'trick']) __game.store.data.done['ders:' + k] = 1; /* Oyna hattı ve dersleri başlatır, ağır çekim ölçüleri bozar */ __game.bus.on('jump', () => window.__say.jump++); __game.bus.on('trick', t => window.__say.trick.push(t.id)); });
   await run(300); const W = h.w, H = h.h, X = W * 0.17, Y = H * 0.72; let t;
 
   const RX = W * 0.62, RY = H * 0.5; // öbür yarının boş bir yeri
@@ -32,7 +32,8 @@ export default async function (h) {
   const stand = async () => { await down(1, X, Y); await move(1, X, Y + 60); for (let i = 0; i < 60 && Math.abs((await T()).v) > 0.2; i++) await run(50); await up(1); await run(1700); };
 
   // --- Yön ve fren: tek başparmak ---
-  await spawn(); await run(1500); t = await T(); ok(t.auto && t.v > 2.5, 'kendi pedallar', `hız ${t.v} m/s, dokunuş yok`); ok(!(await page.locator('.touch-ui .pad.jump').innerText()).trim(), 'diskte yazı yok');
+  await spawn(); await run(1200); t = await T(); ok(!t.auto && Math.abs(t.v) < 0.5, 'dokunmadan gitmez', `hız ${t.v} m/s`); await down(1, X, Y); await run(300); t = await T(); ok(!t.pedal && Math.abs(t.v) < 0.5, 'dokunmak yetmez'); await move(1, X, Y - 30); await run(1500); t = await T(); ok(t.pedal && t.v > 2.5, 'çubuk ileri: pedal', `1,5 sn'de ${t.v} m/s`);
+  await move(1, X, Y); await run(400); t = await T(); ok(!t.pedal && !t.brake && t.v > 1.5, 'ortaya dönünce süzülür', `hız ${t.v}`); await move(1, X, Y + 44); await run(900); t = await T(); ok(t.brake && t.v < 0.6, 'geri çekince durur', `hız ${t.v}`); await up(1); await set({ pedal: 'oto' }); await spawn(); await run(1500); t = await T(); ok(t.auto && t.v > 2.5, 'ayardan: kendi pedallar', `hız ${t.v} m/s, dokunuş yok`); ok(!(await page.locator('.touch-ui .pad.jump').innerText()).trim(), 'diskte yazı yok');
   await spawn(); await run(250); await down(1, X, Y); await run(60); ok(idle(await T()), 'çubuğa dokunmak tek başına yön vermez'); await move(1, X + 3, Y); ok(!(await T()).steer, 'ölü bölge (3 px)'); await move(1, X + 28, Y); const half = (await T()).steer; await move(1, X + 62, Y); const full = (await T()).steer;
   ok(half > 0.3 && half < 0.5 && full === 1, 'yumuşak eğri, 62 px tam kırma', `28 px: ${half}, 62 px: ${full}`);
   await move(1, X + 140, Y); await move(1, X + 140 - 62, Y); ok(near((await T()).steer, 0), 'taban parmağı izler', '140 px gidip 62 px dönünce orta'); await move(1, X + 140 - 124, Y); ok((await T()).steer === -1, 'hemen ters yöne kırar'); await up(1); await run(60); ok(idle(await T()), 'kalkınca düz');

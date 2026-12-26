@@ -30,7 +30,7 @@ export const STYLE = {
   marti: { tube: 'siyah', lowers: 'paint', pop: '#26282c', rim: '#e9ecef' },
   yoruk: { finish: 'ipek', tube: 'altin', lowers: '#ecdcb4', ink: '#0a5237', pop: '#1b1c1f' },
   keci: { finish: 'krom', tube: 'siyah', lowers: '#f2560a', ink: '#121214', pop: '#f2560a', grip: '#f2560a' },
-  cakal: { tube: 'siyah', lowers: '#17181b', pop: '#c8ccd0' },
+  cakal: { tube: 'siyah', lowers: '#17181b', ink: '#ffce0a', pop: '#1b1c1f' },
 };
 
 /** Kadrodan seçilmeyen rengi, kendi kalarak, seçilene dek açar ya da koyultur: yazı ve çizgi hiçbir çiftte kaybolmaz. */

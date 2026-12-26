@@ -34,7 +34,7 @@ test('gökyüzü haritası ışık paketinden pişer; ufak kıpırtıda dokunulm
   const m = skyMap(), v = () => m.texture.version; stepSky(); const a = v(), o = [0, 0, 0]; m.look(0.3, 0.95, -0.1, 0, o); assert.ok(o[2] > o[0] * 1.3, 'tepe mavi ' + o); m.look(0, -1, 0, 1, o); assert.ok(o[0] >= o[2] && o[0] > 0.05, 'yer ılık ' + o); PK[AT.sun * 4] += 0.01; stepSky(); assert.equal(v(), a); set(AT.sun, -0.9, 0.1, 0.2, 1); stepSky(); assert.equal(v(), a + 1); PK.set(old);
 });
 test('program metinleri: türev, discard ve çeşit yok; köşe uniformları telefon sınırının altında', () => {
-  assert.deepEqual(Object.keys(SOURCES), ['kumas', 'takim', 'bisiklet', 'oda', 'surucu-golge', 'bisiklet-golge']); for (const [name, [v, f]] of Object.entries(SOURCES)) {
+  assert.deepEqual(Object.keys(SOURCES), ['kumas', 'takim', 'bisiklet', 'oda', 'uzak', 'surucu-golge', 'bisiklet-golge']); for (const [name, [v, f]] of Object.entries(SOURCES)) {
     assert.doesNotMatch(f, /discard|dFd[xy]|fwidth/, name); assert.doesNotMatch(v + f, /#(define|if)|undefined|NaN|\[object/, name); let n = 0; for (const [, type, list] of v.matchAll(/uniform (?:highp |mediump )?(\w+) ([^;]+);/g)) for (const u of list.split(',')) n += (+(u.match(/\[(\d+)\]/)?.[1] || 1)) * (type === 'mat4' ? 4 : 1); assert.ok(n <= 224, `${name} ${n} vec4`);
   }
 });
