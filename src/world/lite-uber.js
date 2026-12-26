@@ -72,7 +72,7 @@ void main() {
   #endif
   vec3 L = pkLit( vLo, vHi, 1. + dot( n, vRel.xy ) + max( vLo.w + dot( n, vRel.zw ), 0. ) * s );
   if ( uPk[ ${AT.sun} ].w > .01 ) L += pkNight( vec2( vSunN.w, vSunF.w ), vLamp, vBeam );
-  outColor = vec4( g * L + vMist, 1. );
+  outColor = vec4( pkVivid( g ) * L + vMist, 1. );
 }`;
 
 /**

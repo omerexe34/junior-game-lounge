@@ -87,7 +87,7 @@ float pkSun2( highp vec3 n, highp vec3 f ) {
  * Son dokunuş, ekran renginde: renkler biraz doyar, koyular serine, açıklar ılığa çalar; krem duvar, krem taş ve krem zemin böyle ayrışır. Gökyüzüne, denize ve
  * sise uygulanmaz. name: iki yolun parçaları aynı gölgelendiricide buluşabilir, adları ayrı olmalı. GRADE işlemcideki karşılığı da besler (denemeler).
  */
-export const GRADE = { sat: 1.02, low: [0.97, 1, 1.035], high: [1.015, 1, 0.975], s: 0.5, mid: 0.45 };
+export const GRADE = { sat: 1.13, low: [0.97, 1, 1.035], high: [1.015, 1, 0.975], s: 0.5, mid: 0.45 };
 const vec = a => `vec3( ${a.map(v => v.toFixed(4)).join(', ')} )`;
 export const glslGrade = name => /* glsl */`
 vec3 ${name}( vec3 c ) { float l = dot( c, vec3( .3, .59, .11 ) ); return max( l + ( c - l ) * ${GRADE.sat.toFixed(4)}, 0. ) * mix( ${vec(GRADE.low)}, ${vec(GRADE.high)}, l ); }`;
@@ -147,7 +147,8 @@ void pkSurface( vec3 m, vec3 a, float veil, out vec4 lo, out vec4 hi ) {
   lo = vec4( pkTone( m * sqrt( a ) ) / m * veil, r ); hi = vec4( pkTone( m * sqrt( a + s ) ) / m * veil - lo.rgb, 1. / max( sqrt( 1. + r ) - 1., .02 ) );
 }`;
 /** Pikselde yüzey ışığı. e: 1 + gölgede kabartma + güneş (açı x gölge x lo.w). */
-export const GLSL_LIT = 'vec3 pkLit( vec4 lo, vec4 hi, float e ) { return lo.rgb + hi.rgb * ( ( sqrt( max( e, 0. ) ) - 1. ) * hi.w ); }';
+export const GLSL_LIT = `vec3 pkVivid( vec3 c ) { return max( c * ${GRADE.sat.toFixed(3)} - dot( c, vec3( ${[0.3, 0.59, 0.11].map(v => (v * (GRADE.sat - 1)).toFixed(4)).join(', ')} ) ), 0. ); } // rengin doygunluğu yüzeylerde ışıktan önce verilir (GRADE)
+vec3 pkLit( vec4 lo, vec4 hi, float e ) { return lo.rgb + hi.rgb * ( ( sqrt( max( e, 0. ) ) - 1. ) * hi.w ); }`;
 /** Karekök uzayında, gecenin karanlığına (.03) eklenen ışığın payı. p2: ışığın doğrusal gücü. */
 export const rise = p2 => Math.sqrt(0.03 + p2) - Math.sqrt(0.03);
 /**

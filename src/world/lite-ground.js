@@ -62,7 +62,7 @@ void main() {
   float s = pkSun2( vSunN, vSunF ); ${mid ? 'highp vec2 r = abs( vSunR.xy - .5 ); if ( max( r.x, r.y ) < .49 ) s = min( s, textureLod( uSunT[ 2 ], vSunR, 0. ) );' : ''}
   vec3 L = pkLit( vLo, vHi, 1. + o.y * .12 + max( vLo.w + o.y, 0. ) * s );
   if ( uPk[ ${AT.sun} ].w > .01 ) L += pkNight( vP.xy, vLamp, vBeam.xyz );
-  outColor = vec4( g * L + vMist.rgb, 1. );
+  outColor = vec4( pkVivid( g ) * L + vMist.rgb, 1. );
 }`;
 /** Ayrıntı dokusunun renk ekseni gri taştan kahverengi toprağa uzanır; katmanınki bu ortak yöne ne kadar uyuyorsa o kadar pay alır. */
 /** Yumuşak katmanın benek payı ve uzakta büyütmesi (0: kendi boyunda kalır). Kum neredeyse tek renktir: aynı benek kumsalda kamuflaj gibi dururdu. */

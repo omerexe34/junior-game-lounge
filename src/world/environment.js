@@ -19,14 +19,14 @@ const KEYS = [
   [-9, '#152853', '#284674', '#4a5d84', '#7c5c74', '#a9c2f0', 1.05, '#7996c9', '#525b78', 1.08, 0.5, 0.15, '#56637f', '#24304c'],
   [-5, '#22407a', '#46679a', '#8f86a0', '#e07a52', '#ff8a4a', 0.0, '#7c92bf', '#5e5a68', 0.75, 0.85, 0.28, '#d98d7c', '#4d5476'],
   [-1, '#2f5697', '#6d8bb4', '#d8a898', '#ff8b4a', '#ff8848', 0.35, '#94a5c9', '#8a7468', 0.85, 0.95, 0.5, '#ffb08a', '#7b7690'],
-  [4, '#2f5ca0', '#7f9dc0', '#efbf94', '#ff9f52', '#ffa766', 2.4, '#9fb2d2', '#a68c70', 0.8, 0.95, 0.74, '#ffd2a2', '#9c93a4'],
-  [13, '#2c66ab', '#7aa8ce', '#e6d2b2', '#ffc57a', '#ffd09a', 3.6, '#a9bfdb', '#b59e82', 0.68, 0.9, 0.92, '#ffecd0', '#b3b0b8'],
+  [4, '#2f5ca0', '#7f9dc0', '#efbf94', '#ff9f52', '#ff9f58', 3.1, '#9fb2d2', '#a68c70', 0.8, 0.95, 0.74, '#ffd2a2', '#9c93a4'],
+  [13, '#2c66ab', '#7aa8ce', '#e6d2b2', '#ffc57a', '#ffc98c', 4.1, '#a9bfdb', '#b59e82', 0.68, 0.9, 0.92, '#ffecd0', '#b3b0b8'],
   [29, '#2563b2', '#69a4d3', '#c8dade', '#fbe0b2', '#ffddbc', 4.85, '#adc4e0', '#bca88c', 0.55, 0.7, 1.0, '#fffaf0', '#bcc6d0'],
   [58, '#1f5cb4', '#5c9ad4', '#b6d3e2', '#ecead8', '#fff1e2', 4.45, '#b0c8e4', '#c2b196', 0.56, 0.28, 1.05, '#ffffff', '#c4d0da'],
 ];
 const COLS = KEYS.map(k => k.map(v => typeof v === 'string' ? new THREE.Color(v) : v));
-/** Işığın tonu, [gündüz, gece] çarpanı: gündüz güneş ılık, gölge koyu ve serin; gece gölge ay mavisi. Yalnız yüzeylere düşen ışığı boyar, gökyüzünün kendi rengi değişmez. Gölgenin kırmızısı 0,74'ün altına inerse taş morarır. */
-const TINT = { sun: [new THREE.Vector3(1.05, 1.005, 0.96), new THREE.Vector3(1, 1, 1)], sky: [new THREE.Vector3(0.79, 0.83, 0.9), new THREE.Vector3(0.85, 0.95, 1.12)] };
+/** Işığın tonu, [gündüz, gece] çarpanı: gündüz güneş ılık, gölge koyu ve serin; gece gölge ay mavisi. Yalnız yüzeylere düşen ışığı boyar, gökyüzünün kendi rengi değişmez. Gölgenin kırmızısı mavisinin onda sekizinin altına inerse taş morarır. */
+const TINT = { sun: [new THREE.Vector3(1.12, 1.02, 0.9), new THREE.Vector3(1, 1, 1)], sky: [new THREE.Vector3(0.66, 0.725, 0.83), new THREE.Vector3(0.85, 0.95, 1.12)] };
 
 const GLSL_SKY = /* glsl */`
 uniform vec3 uZenith, uMid, uSunDir, uSunCol; uniform float uNight; uniform sampler2D uMacro;
@@ -243,7 +243,7 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
     applied = hour; sunDirection(hour, dir); const el = Math.asin(clamp(dir.y, -1, 1)) / RAD; let i = 1; while (i < COLS.length - 1 && el > COLS[i][0]) i++;
     const A = COLS[i - 1], B = COLS[i], k = sat((el - A[0]) / (B[0] - A[0])), col = (n, out) => out.copy(A[n]).lerp(B[n], k), num = n => lerp(A[n], B[n], k);
     col(1, U.uZenith.value); col(2, U.uMid.value); col(3, S.uHorizon.value); col(4, S.uGlow.value); col(5, sun.color); sun.intensity = num(6); col(7, hemi.color); col(8, hemi.groundColor); hemi.intensity = num(9) * (lite ? 1 : 0.62); S.uGlowK.value = num(10); U.uSea.value = num(11); col(12, U.uCloudLit.value); col(13, U.uCloudDark.value);
-    night = smooth(5, -4.5, el); S.uNight.value = night; if (S.emissive) S.emissive.emissiveIntensity = lerp(0.12, 2.6, night); if (halo) halo.visible = night > 0.02; S.uLite.value = 1.25; scene.environmentIntensity = 0.95; scene.fog.color.copy(S.uHorizon.value); U.uFog.value = scene.fog.density = 0.0004;
+    night = smooth(5, -4.5, el); S.uNight.value = night; if (S.emissive) S.emissive.emissiveIntensity = lerp(0.12, 2.6, night); if (halo) halo.visible = night > 0.02; S.uLite.value = 1.25; scene.environmentIntensity = 0.95; scene.fog.color.copy(S.uHorizon.value); U.uFog.value = scene.fog.density = 0.00032;
     const moonlit = el < -5; light.copy(moonlit ? U.uMoonDir.value : dir); if (light.y < 0.04) { light.y = 0.04; light.normalize(); }
     U.uSunDir.value.copy(moonlit ? U.uMoonDir.value : dir); S.uSunDir.value.copy(U.uSunDir.value); S.uSunFlat.value.set(dir.x, dir.z).normalize(); U.uSunCol.value.copy(sun.color).multiplyScalar(Math.min(1, sun.intensity / 3));
     envUniforms.uEnv.value = lerp(1.15, 1.5, night); U.uGround.value.copy(hemi.groundColor).multiplyScalar(lerp(0.12, 0.55, sat(sun.intensity / 3.4)));

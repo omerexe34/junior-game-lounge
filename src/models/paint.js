@@ -7,6 +7,7 @@ import { brakeLook } from './brake-kit.js';
 import { shockLook } from './shock-kit.js';
 import { forkLook } from './fork-kit.js';
 import { discLook } from './disc-kit.js';
+import { ELOX } from './model-material.js';
 const _a = new Color(), _b = new Color();
 export const lum = c => { _a.set(c); return 0.3 * Math.sqrt(_a.r) + 0.59 * Math.sqrt(_a.g) + 0.11 * Math.sqrt(_a.b); };
 /** Algısal renk farkı (kaba): yazı okunur mu, vurgu seçilir mi. */
@@ -14,7 +15,7 @@ export function contrast(a, b) { const l = Math.abs(lum(a) - lum(b)); _a.set(a);
 const mix = (a, b, t) => '#' + _a.set(a).lerp(_b.set(b), t).getHexString();
 
 /** İç boru kaplamaları. */
-export const TUBE = { siyah: ['#232428', 0.17, 0.90], altin: ['#ac7d3c', 0.29, 0.9], sari: ['#c0914a', 0.30, 1], krom: ['#d5d9dc', 0.10, 1] };
+export const TUBE = { siyah: ['#1b1c20', 0.17, 0.90], altin: ['#b9782a', 0.17, 0.9], sari: ['#cfa448', 0.20, 0.9], krom: ['#d5d9dc', 0.10, 1] };
 /**
  * Bisiklet başına donanım rengi; verilmeyen boyadan türetilir. finish: fabrika boyasının yüzeyi ('satin' ipek mat, 'ipek' ipek mat altında ince metal, 'cilali' ipek mat boya üstünde ince vernik, 'matte', 'flake' simli, 'candy' sim üstünde saydam renk, 'metal' çıplak metal, 'krom' ayna gibi kaplama; yoksa parlak vernik),
  * lacquer: siyah alt bacağın kendi yüzeyi (beyaz stüdyoda griye çalmayan ayna siyah), hoop: parlak jant, spoke: tel rengi, sok: ownShock,
@@ -42,7 +43,18 @@ export function legible(base, c, min) { for (let t = 0; t < 1; t += 0.05) for (c
 /** Bisikletin kendi amortisörünün renkleri (STYLE sok: malzeme -> renk): takım siyahsa düğmesi, mili ve künyesi de siyahtır. Dükkândan takılana dokunmaz. */
 const ownShock = (look, own) => { for (const k in own || {}) look[k] = { ...(look[k] || { rough: 0.45 }), color: own[k] }; return look; };
 /** -> { malzeme adı: { color, rough, metal, coat, kind, second, text } }. İlk satırdakiler dışında verilmeyen parça (data/parts.js) bisikletin kendisininkidir. far: düşük ayarda az ve kalın çizilen teller, gerçek teller gibi araya karışsın diye donuk orta griye boyanır. */
-export function materials(o, item, paint, { rim, brake, rotor, tire, second, fork, shock, bar, grips, saddle, pedals, hub, far = false }) {
+export const materials = (...a) => polish(surfaces(...a));
+/** Yağlanan borular ve renkli eloksal parçalar tek yüzeydir (model-material.js GLSL_ELOX): kaplamanın sayıları gövde dosyalarında ne olursa olsun burada buluşur. Altın mil çatalın altınıyla aynıdır. */
+function polish(M) {
+  for (const k in M) {
+    const m = M[k], [h, s] = hueSat(m.color), dyed = s > 0.45 && m.metal >= 0.6 && m.rough <= 0.38, tube = (k === 'stanchion' || k === 'shaft') && m.metal >= 0.6;
+    if (m.kind || m.coat > 0.3 || !(dyed || tube) || (m.metal === 1 && m.rough < 0.14)) continue; if (k === 'shaft' && s > 0.35 && h > 20 && h < 50) m.color = TUBE.altin[0]; m.metal = ELOX.metal; if (tube) m.rough = Math.min(m.rough, 0.18);
+  }
+  return M;
+}
+/** Renk tonu (derece) ve doygunluğu (0..1). */
+function hueSat(c) { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), x = Math.max(r, g, b), n = Math.min(r, g, b), d = x - n; return [d ? ((x === r ? (g - b) / d + 6 : x === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60) % 360 : 0, x ? d / x : 0]; }
+function surfaces(o, item, paint, { rim, brake, rotor, tire, second, fork, shock, bar, grips, saddle, pedals, hub, far = false }) {
   const st = STYLE[item.id] || {}, base = paint.color || item.colors.frame, light = lum(base) > 0.6, own = !second?.color && !second?.tonal, accent = legible(base, own ? item.colors.accent : second.color || mix(base, light ? '#000000' : '#ffffff', light ? 0.5 : 0.3), 0.3);
   const text = item.colors.text && !paint.color && own ? item.colors.text : legible(base, accent, 0.42), dark = lum(accent) < 0.25, pop = (own && st.pop) || (dark ? '#c8ccd0' : accent), tube = TUBE[fork?.tube || o.fork.tube || st.tube] || TUBE.siyah, simple = !!st.simple, lowers = fork?.lowers || (st.lowers === 'paint' ? base : st.lowers) || accent, wheel = rim.color || '#1b1c1e';
   const look = paint.color ? paint : { [st.finish]: true }, finish = look.krom ? { rough: 0.05, metal: 1, coat: 0 } : look.metal ? { rough: 0.30, metal: 0.92, coat: 0.35 } : look.matte ? { rough: 0.58, metal: 0, coat: 0.06 } : look.satin ? { rough: 0.50, metal: 0, coat: 0.3 } : look.cilali ? { rough: 0.36, metal: 0, coat: 0.55 } : look.ipek ? { rough: 0.40, metal: 0.6, coat: 0.35 }: look.candy ? { rough: 0.27, metal: 0.66, coat: 1 } : look.flake ? { rough: 0.36, metal: 0.5, coat: 1 } : { rough: 0.42, metal: 0.05, coat: 1 }, lines = second?.metal ? { rough: 0.32, metal: 0.8, coat: 0.6 } : finish, P = (color, x) => ({ color, ...x }), ano = c => P(c, { rough: 0.30, metal: 0.92 }), wall = tire.wall && tire.wall !== '#1a1a1a';
