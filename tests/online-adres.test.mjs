@@ -15,7 +15,7 @@ async function file(body = '{"server":""}') {
 }
 /** Oyunun yalnız ağ yanı. */
 async function game({ pointer, built = '', data = {}, socket = u => new WebSocket(u), ...more }) {
-  const bus = createBus(), store = createStore(bus, { storage: null }), said = [], reached = []; Object.assign(store.data, data); bus.on('net', e => said.push(e)); const net = await openNet({ store, bus, world: { env: null, races: [] }, player: null, ground: null, socket, pointer, address: built, reach: l => reached.push(l), ...more });
+  const bus = createBus(), store = createStore(bus, { storage: null }), said = [], reached = []; Object.assign(store.data, data); bus.on('net', e => said.push(e)); const net = await openNet({ store, bus, world: { env: null, races: [] }, player: null, ground: null, socket, pointer, address: built, reach: l => reached.push(l), ...more, fetch: (u, o) => { if (!reached.at(-1)?.includes(new URL(u).origin)) assert.fail('kabuk izin vermezdi: ' + u); return fetch(u, o); } });
   const g = { bus, store, net, said, reached, box: () => store.data.net || {}, no: () => said.filter(e => e.what === 'no').map(e => e.why), stop: () => net.leave() }; return g;
 }
 const ws = s => `ws://127.0.0.1:${s.port}`, inside = g => until(() => g.net.phase === 'in', () => `odaya girilemedi: ${g.net.phase} ${g.net.why} ${g.no()}`, 9000);
@@ -84,6 +84,11 @@ run('davet: oyunu yeni kuran arkadaş doğru sunucuda doğru odaya düşer', 2, 
   const page = await (await fetch(link, { headers: { 'user-agent': 'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36' } })).text(), intent = /href="(intent:[^"]+)"/.exec(page)[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)); assert.match(intent, /scheme=juniorfreeride;package=com\.juniorfreeride\.game;/); assert.match(page, /http-equiv="refresh"/);
   p.body = null; const h = await open(); assert.equal(h.net.invited('başka bir şey'), false); assert.equal(h.net.invited(intent.replace(/^intent:/, 'juniorfreeride:').replace(/#.*/, '')), true); await inside(h); assert.equal(h.net.room.code, code); assert.equal(h.net.server.from, 'invite'); assert.equal(h.box().friend, ws(a)); await until(() => g.net.riders.size === 1); assert.equal((await h.net.server.find(true)).ok, true); assert.equal(h.net.phase, 'in');
   const k = await open({ data: { net: { server: ws(b) } } }); k.net.invited(link); await until(() => k.net.invite); assert.deepEqual(k.net.invite, { code, name: ws(a).slice(5) }); assert.equal(k.net.address, ws(b)); assert.equal(await k.net.accept(), true); await inside(k); assert.equal(k.net.room.code, code); assert.equal(k.net.invite, null); assert.equal(k.box().server, ws(b), 'yazılan adres silindi');
+});
+run('davet sunucusu yoklanırken Online ekranı da arar: davet kazanır, herkese açık olana geri dönülmez; sunucusu ölü davet sakince söylenir', 2, async ({ s: [a, b], p, open }) => {
+  p.point(ws(b)); const g = await open(); await g.net.enter({ t: 'create' }); await inside(g); const link = `http://127.0.0.1:${a.port}/k/`, k = await open(); await k.net.server.set(ws(a)); await k.net.enter({ t: 'create' }); await inside(k);
+  const h = await open(); h.net.invited(link + k.net.room.code); h.net.server.find(); h.net.server.find(true); await inside(h); assert.equal(h.net.address, ws(a)); assert.equal(h.net.room.code, k.net.room.code); await h.net.server.find(true); assert.equal(h.net.phase, 'in'); assert.equal(h.net.address, ws(a));
+  const d = await open(); d.net.invited('http://127.0.0.1:9/k/ABCDE'); d.net.server.find(); await until(() => d.no().length); assert.deepEqual(d.no(), ['net']); await until(() => d.net.server.state === 'on'); assert.equal(d.net.address, ws(b));
 });
 run('davet sayfası: her yerde kodu gösterir, uygulama içi pencerede ve oyun yokken kendiliğinden açmayı denemez, uydurma adrese yanıt vermez', 1, async ({ s: [a] }) => {
   const at = async (path, agent = '', host) => { const r = await a.api('GET', path, undefined, '', { 'user-agent': agent, ...(host && { host }) }); return r; }, chrome = 'Mozilla/5.0 (Linux; Android 14; K) Chrome/131.0.0.0 Mobile';
