@@ -116,7 +116,7 @@ async function boot() {
   let together = null; const beside = q => together?.spot(q) || q;
   /** Başlıkta görev işaretleri (takılar, altın dişliler) çizilmez: film temiz kalır, 9 bin üçgen eksilir. İlk çizimleri açılış ısınmasında yapıldığı için geri gelirken takılma olmaz. */
   const signs = on => { const g = scene.getObjectByName('isaretler'); if (g) g.visible = on; };
-  function startDemo() {
+  function startDemo() { seat.off();
     if (demo) return; missions.active && missions.abort(); missions.result(true); endCrash(); seat.off(); if (P.mode === 'walk') ph.dismount(); const q = finale.phase === 'sea' && finale.sea.shore; resumeAt = q ? { x: q[0], y: ground.height(q[0], q[1], 4), z: q[1], yaw: q[2] } : { x: P.pos.x, y: P.pos.y, z: P.pos.z, yaw: P.yaw };
     finale.clear(); shots.drop(); playing = false; demo = true; flag.visible = false; signs(false); cinema.start();
   }

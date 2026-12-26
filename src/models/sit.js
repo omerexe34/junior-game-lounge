@@ -31,7 +31,7 @@ export function sitting(P, q, rate) {
   const k = q.k, T = q.t, moving = q.going, down = smooth(0.1, 0.9, k), far = smooth(0, 0.72, k), arms = smooth(0.12, 0.55, k), post = q.base, lean = post === act.lean ? 1 : 0, rest = post === act.back ? 1 : 0;
   const breath = Math.sin(T * 1.5), hang = smooth(0.52, 0.6, q.h), slide = 0.05 * rest;
   // Gövde: önce kalça geri gider ve öne eğilir, ağırlık oturağa binince doğrulur
-  let cp = lerp(0.07 + 0.012 * breath, rest ? (q.back ? -0.17 : -0.1) : 0.72, lean || rest), pp = lerp(-0.05, rest ? -0.26 : 0.22, lean || rest); const bow = Math.sin(Math.PI * Math.pow(k, 0.85)) * 0.62;
+  let cp = lerp(0.13 + 0.012 * breath, rest ? (q.back ? -0.17 : -0.1) : 0.72, lean || rest), pp = lerp(-0.1, rest ? -0.26 : 0.22, lean || rest); const bow = Math.sin(Math.PI * Math.pow(k, 0.85)) * 0.62;
   const hy = q.h + FLESH + 0.003 * breath - 0.012 * rest, hz = -HIP + slide; P.mix('hy', hy, down); P.mix('hz', hz, far); P.mix('hx', 0.012 * Math.sin(T * 0.23), down);
   P.mix('cp', cp, down); P.add('cp', bow); P.mix('pp', pp, down); P.add('pp', bow * 0.45); P.mix('pr', 0.02 * Math.sin(T * 0.23), down); P.mix('cr', 0.02 * Math.sin(T * 0.31 + 1), down); P.mix('py', 0, down);
   const wander = post === act.look ? 0.75 * Math.sin(T * 0.55) * smooth(0.25, 0.8, Math.abs(Math.sin(T * 0.31))) : 0.16 * Math.sin(T * 0.27) * (1 - lean * 0.5), yaw = q.look + wander;
@@ -41,11 +41,11 @@ export function sitting(P, q, rate) {
     const u = smooth(s ? 0.18 : 0, s ? 0.48 : 0.3, k), up = 0.05 * Math.sin(Math.PI * u), out = rest ? (s ? 0.2 : 0.09) : lean ? -0.02 : s ? 0.015 : -0.015, z = -HIP + 0.42 + out + slide;
     P.foot(s, lerp(0.15, 0.19, lean) + 0.012 * Math.sin(T * 0.17 + s * 2), 0, z, rest && s ? 0.0 : 0, u); P.t[P.Q.fy[s]] += up; P.knee(s, lerp(0.16, 0.24, lean), 0.55, 1, u); P.blend(P.Q.fw, s, 0.16, u); P.blend(P.Q.tb, s, 0, u);
     if (hang) P.blend(P.Q.ft, s, 0.18 * hang, u);
-    const c = lerp(P.t[P.I.cp], cp, 0.5), x = lerp(0.165, 0.2, lean); // gövde eğilip doğrulurken eller dizde kalır
+    const c = lerp(P.t[P.I.cp], cp, 0.5), x = lerp(0.15, 0.2, lean); // gövde eğilip doğrulurken eller dizde kalır
     if (lean) { const side = s ? 1 : -1; reach(P, s, 0.035 + 0.01 * s, hy + 0.115 + 0.018 * side, hz + 0.57, arms, hy, hz, c); P.back(s, 0.5, 0.75, 0.25, arms); P.elbow(s, 0.45, -0.9, -0.25, arms); P.blend(P.Q.cu, s, 0.5, arms); }
     else if (rest && !q.back) { reach(P, s, 0.3, q.h + 0.05, hz - 0.13, arms, hy, hz, c); P.back(s, 0.35, 0.6, 0.6, arms); P.elbow(s, 0.7, 0.1, -0.9, arms); P.blend(P.Q.cu, s, 0.1, arms); }
     else if (rest) { reach(P, s, 0.06, hy + 0.1 + 0.02 * s, hz + 0.2, arms, hy, hz, c); P.back(s, 0.35, 0.85, 0.35, arms); P.elbow(s, 0.75, -0.55, -0.6, arms); P.blend(P.Q.cu, s, 0.4, arms); }
-    else { reach(P, s, x, hy + 0.085, hz + 0.3 + 0.015 * s, arms, hy, hz, c); P.back(s, 0.12, 1, 0.25, arms); P.elbow(s, 0.65, -0.35, -0.7, arms); P.blend(P.Q.cu, s, 0.3, arms); }
+    else { reach(P, s, x, hy + 0.082, hz + 0.355 + 0.02 * s, arms, hy, hz, c); P.back(s, 0.12, 1, 0.25, arms); P.elbow(s, 0.65, -0.35, -0.7, arms); P.blend(P.Q.cu, s, 0.3, arms); }
     P.blend(P.Q.sp, s, 0.15, arms);
   }
   // El işi
