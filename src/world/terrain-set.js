@@ -26,13 +26,13 @@ export function buildTerrainSet({ hm, map, kinds, avg, macro, level, seed = fals
   for (const a of Object.values(paint)) for (let i = 1, s = a.length / used.length; i < used.length; i++) if (!used[i]) for (let k = 0; k < s; k++) a[i * s + k] = a[(i - 1) * s + k]; // hiçbir ağın uğramadığı köşe solundakini yineler: iyi sıkışır
   const cuts = new Uint8Array(Math.ceil(log.length / 8)); log.forEach((v, i) => { cuts[i >> 3] |= v << (i & 7); }); return { ...r, seed: { data: hm.data, nx, nz, level, paint, cuts } };
 }
-/** Pişmiş arazi (pismis.js): ağların kendisi değil tohumu saklanır; köşeler ve üçgenler buildTerrainSet'inkiyle birebir, yalnız hata ölçülmeden yeniden örülür. data ana iş parçacığına da gider. */
-export function regrow({ W, H, base, green, data, nx, nz, level, paint, cuts }) { CUTS.read = cuts; CUTS.n = 0; const meshes = grow({ data, nx, nz }, paint, level); CUTS.read = null; return { W, H, base, green, data, meshes }; }
+/** Pişmiş arazi (pismis.js): ağların kendisi değil tohumu saklanır; köşeler ve üçgenler buildTerrainSet'inkiyle birebir, yalnız hata ölçülmeden yeniden örülür. Dönen: meshes. */
+export function regrow({ data, nx, nz, level, paint, cuts }) { CUTS.read = cuts; CUTS.n = 0; const meshes = grow({ data, nx, nz }, paint, level); CUTS.read = null; return meshes; }
 function grow(hm, paint, level, used = null) {
   const { at: from, loose } = FROM[level] || FROM.mid, meshes = []; for (let j = 0; j < hm.nz - 1; j += MESH) for (let i = 0; i < hm.nx - 1; i += MESH) { const m = buildMesh(hm, paint, i, j, from, loose, used); if (m) meshes.push(m); } return meshes;
 }
 /** Kopyalanmadan aktarılacak tamponlar. */
-export const terrainBuffers = r => [r.base, r.green, ...(r.data ? [r.data] : []), ...r.meshes.flatMap(m => [m.position, m.normal, m.soft, m.hard, m.lay, m.index])].map(a => a.buffer);
+export const meshBuffers = L => L.flatMap(m => [m.position, m.normal, m.soft, m.hard, m.lay, m.index]).map(a => a.buffer), terrainBuffers = r => [r.base.buffer, r.green.buffer, ...meshBuffers(r.meshes)];
 
 /** 256 m'lik bir ağ: { position, normal, soft, hard, lay, index, blocks (karo ağacı), shade }; hepsi derin denizse null. */
 function buildMesh(hm, paint, ci, cj, from, loose, used) {
