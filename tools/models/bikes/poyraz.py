@@ -145,9 +145,9 @@ RKX = field((*r2(P4), .0267), (.236, -.080, .0288), (*r2(P5), .0327), (.262, -.1
 def edged(r, P, w, C, holes, bosses):
     """Gümüş dövme parça: freze cepli, mafsal başları göbekli, pahı çepeçevre ışık tutar."""
     f = lambda: R(P, w, .0008).chamfer(.0044, .0024, to=2); g = f()
-    for q in holes: g.pocket(q, .0030, 1.4)
+    for q in holes: g.pocket(q, .0030, 1.4, to=2)
     for c, rad, h_ in bosses: g.boss(c, rad, h_)
-    g.at(C, f()); g.put(r, 'alloy', True, (0,), 1.8); g.put(r, 'alloy', True, (1, 2), 2.2); R(P, w, .0010).at(C).put(r, 'alloy', True, (3,), 1.6)
+    g.at(C, f()); g.put(r, 'steel', True, (0,), 1.8); g.put(r, 'steel', True, (1, 2), 2.2); R(P, w, .0010).at(C).put(r, 'steel', True, (3,), 1.6)
 
 
 def rock():
