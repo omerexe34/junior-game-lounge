@@ -13,10 +13,10 @@ const mix = (a, b, t) => '#' + _a.set(a).lerp(_b.set(b), t).getHexString();
 const TUBE = { siyah: ['#17181b', 0.16, 0.85], altin: ['#c08a34', 0.17, 1], krom: ['#d5d9dc', 0.10, 1] };
 /**
  * Bisiklet başına donanım rengi; verilmeyen boyadan türetilir. finish: fabrika boyasının yüzeyi ('satin' ipek mat, 'matte', 'flake' simli, 'metal' çıplak metal; yoksa parlak vernik),
- * tube: iç boru, lowers: alt bacak, ink: üstündeki yazı, spring: yay, trim: amortisörün eloksal halkaları, pop: mafsal kapakları ve kelepçe, hub, nipple, pedal, lever: verilmezse siyah.
+ * tube: iç boru, lowers: alt bacak, ink: üstündeki yazı, spring: yay, trim: amortisörün eloksal halkaları, pop: mafsal kapakları ve kelepçe, nipple, pedal, lever: verilmezse siyah.
  */
 export const STYLE = {
-  firtina: { finish: 'satin', tube: 'altin', lowers: '#e8561c', ink: '#141416', spring: '#e2501c', trim: '#a82a24', pop: '#1b1c1f' },
+  firtina: { finish: 'satin', tube: 'altin', lowers: '#e8480c', ink: '#121214', spring: '#e2440c', trim: '#a82a24', pop: '#1b1c1f' },
   ida: { tube: 'altin', lowers: null, spring: '#1747a6', pop: '#c9a24a', chain: '#c9a24a' },
   kartal: { tube: 'altin', lowers: '#17181b', spring: '#e9e6dc', pop: '#c8ccd0' },
   sahin: { tube: 'altin', lowers: '#17181b', spring: '#2a2c31', pop: null },
