@@ -13,8 +13,8 @@ const LOOK = {
   patika: { band: [1.36, 1.02, 0.74], side: [0.6, 0.43, 0.32], wall: [0.86, 0.6, 0.43], land: [1.45, 1.14, 0.86], cut: [0.62, 0.43, 0.31], top: [0.5, 0.36, 0.27] },
 };
 export const lookOf = T => LOOK[T.id] || LOOK.ocak;
-/** Çarpışmaya girmeyen ot kenarı yalnız çimenli yamaçlarda; ocak çukurunun içindeki hatların iki yanı topraktır. */
-const PITTED = { duvar: 1, dropKucuk: 1, dropOrta: 1, dropBuyuk: 1, mega: 1, kontYol: 1, pump: 1 };
+/** Çarpışmaya girmeyen ot kenarı yalnız çimenli yamaçlarda; ocak çukurunun içindeki hatların ve ikiz slalomun iki yanı topraktır. */
+const PITTED = { kucuk: 1, kucuk2: 1, duvar: 1, dropKucuk: 1, dropOrta: 1, dropBuyuk: 1, mega: 1, kontYol: 1, pump: 1 };
 
 /** Binilen çizginin eksenden sapması (m, + sol): virajda duvara tırmanır. */
 export function lineU(T, s) { let c = 0; for (let i = -3; i <= 3; i++) { const q = clamp(s + i * 1.7, 0, T.length), k = T.curv(q) * T._flat(q); c -= clamp(k * 11.5, -1, 1) * (4 - Math.abs(i)); } return c / 16 * T.half(s) * 0.3; } // yayılmış ortalama: izler viraja kırılarak değil kıvrılarak girer
@@ -40,5 +40,5 @@ let ink = null, from = null;
 /** Yamacın otunun rengi (zemin haritasıyla aynı hesap, ground-bake.js): kenardaki ot arazininkiyle birleşir. Masaüstünde ve testte sabit ton. */
 export function grassTone(mats, x, z) {
   const g = mats?.ground; if (!g?.macro) return [0.94, 0.98, 0.9]; if (from !== g) { from = g; ink = groundTint(g.layers.map(l => l.avg), g.macro); }
-  const o = ink([1, 0, 0, 0, 0, 0, 0, 0], [1, 1, 1], x, z, 60, 0.95, 0, 1), A = g.layers[0].avg; return [0, 1, 2].map(k => clamp(o.soft[k] / (A[k] * A[k]), 0.2, 1.5));
+  const o = ink([1, 0, 0, 0, 0, 0, 0, 0], [1, 1, 1], x, z, 60, 0.95, 0, 1), A = g.layers[0].avg, bare = Math.min(0.6, o.share); return [0, 1, 2].map(k => clamp(lerp(o.soft[k], o.hard[k], bare) / (A[k] * A[k]), 0.2, 1.5)); // çıplak leke şevde de sürer
 }

@@ -2,7 +2,7 @@ import { finishMesh, isRoad } from './mountain-mesh.js';
 import { buildDeck, buildFace } from './mountain-wood.js';
 import { LINES } from './mountain-lines.js';
 import { PARK } from './mountain-park-plan.js';
-import { arrows, gates, rims, rootTrees, roots, shores, stones, tape } from './mountain-rough.js';
+import { arrows, gates, quarryDress, rims, rootTrees, roots, shores, stones, tape } from './mountain-rough.js';
 /** Bütün hatların şeritleri, ahşap bölümleri, dudak yüzleri ve kökleri. */
 export function buildTrails(ctx, W, field) {
   const { batch, ground } = ctx, terr = (x, z) => ground.terrainY(x, z);
@@ -23,6 +23,7 @@ export function buildTrails(ctx, W, field) {
   const { cam, sarikiz, kaz } = LINES, all = field.trails;
   rims(W, cam, { skip: i => i % 2 === 1 }); rims(W, kaz, { plank: true, skip: i => i % 2 === 0 });
   tape(W, ground, sarikiz, all); arrows(W, ground, cam, '#1f6fb5'); arrows(W, ground, kaz, '#c8302a'); arrows(W, ground, sarikiz, '#1d1f21');
-  gates(W, ground, PARK.kucuk, '#d8261c'); gates(W, ground, PARK.kucuk2, '#1f6fb5');
+  gates(W, ground, PARK.kucuk, '#d8261c'); gates(W, ground, PARK.kucuk2, '#1f6fb5'); quarryDress(ctx, W, PARK.kucuk, PARK.kucuk2, all);
+  tape(W, ground, PARK.kucuk, all, { from: 7, to: PARK.kucuk.length - 6, sides: [-1], colors: ['#f4f1e8', '#d8261c'] }); tape(W, ground, PARK.kucuk2, all, { from: 7, to: PARK.kucuk2.length - 6, sides: [1], colors: ['#f4f1e8', '#1f6fb5'] });
   shores(detail, cam, all, { tint: [0.95, 0.88, 0.78] }); shores(detail, sarikiz, all, { chance: 0.75, tint: [0.8, 0.8, 0.8] }); shores(detail, kaz, all, { tint: [1.05, 0.98, 0.84] });
 }

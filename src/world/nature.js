@@ -130,6 +130,10 @@ function plant({ batch, ground, quality, plans, keep }) {
     for (let i = 0; i < 8; i++) tree('servi', 152 + i * 7, 45.5 + r.range(-1, 1), r.range(0.7, 1.05), r); }
   // ---- Kök halısını salan çamlar: yerleri mountain-rough.js'te, kökler oradan çıkar
   { const r = rng(31); for (const e of rootTrees(trails)) tree('cam1', e.x, e.z, e.size, r); }
+  // ---- Uzun çam koridorları: hat gövdelerin arasından geçer, sonra açıklığa çıkıp denizi gösterir. Ağaç sınırının üstünde de sürer
+  { const r = rng(43); for (const [id, open] of [['cam', 0.44], ['sarikiz', 0.4], ['kaz', 0.52]]) { const T = trails.find(q => q.id === id); for (let s = 34; s < T.length - 30; s += 3.1) for (const sg of [-1, 1]) {
+    const g = noise2(s * 0.021 + 3, sg * 1.3 + T.length), a = r(), b = r(), q = r(); if (g < open || a > lerp(0.5, 0.85, dens)) continue; T.path.at(s, o); const u = sg * (T.half(s) + 1.75 + b * b * 6); tree(q < 0.55 ? 'cam1' : 'cam0', o.x + o.tz * u, o.z - o.tx * u, lerp(1.05, 1.5, r()), r);
+  } } }
   // ---- Zeytinlik: her terasın ortasına sıra
   { const r = rng(77); for (let x = -300; x < -165; x += 6.4) { const xx = x + r.range(-0.7, 0.7); let z0 = -73, y0 = ground.terrainY(xx, z0); for (let z = -72; z <= 121; z += 1) { const y = ground.terrainY(xx, z); if (Math.abs(y - y0) > 0.45 || z === 121) { if (z - z0 > 5 && r() < 0.5 + dens * 0.5) tree(r() < 0.5 ? 'zeytin0' : 'zeytin1', xx, (z + z0) / 2 + r.range(-0.4, 0.4), r.range(0.8, 1.15), r); z0 = z + 2; y0 = ground.terrainY(xx, z0); z += 1; } } } }
   // ---- Orman ve maki
@@ -161,7 +165,7 @@ function plant({ batch, ground, quality, plans, keep }) {
   // ---- Toprağın ot sınırı: tutamlar kenarın üstüne sarkar, çizilen ağın köşeli kenarı okunmaz. Otun kesik kile dayandığı yerde şev boyunca bir sıra daha
   { const r = rng(727), st = lerp(0.85, 0.46, dens); for (const T of trails) { if (isRoad(T)) continue; const cutAt = s => { const p = T.partAt(s); return p.deck || p.kind === 'none' || isCut(T, p, s); };
     const blade = (s, sg, u, z) => { T.path.at(s, o); const px = o.x + o.tz * u * sg, pz = o.z - o.tx * u * sg; if (trails.some(t => t !== T && t.index.nearest(px, pz, nr) && nr.d < t.half(nr.s) + 0.2)) return; const yy = ground.height(px, pz, T.surf(s, sg * T.half(s)) + 0.5), v = r.range(0.85, 1.15), q = r(); put(q < 0.8 ? 'ot2' : 'ot', px, pz, z, yy - 0.06, v * lerp(0.6, 0.84, q), v * 0.76, v * 0.48, r() * 6.28); counts.grass++; };
-    for (let s = 2; s < T.length - 2; s += st) { const cut = cutAt(s); for (const sg of [-1, 1]) if (!cut && r() < 0.86) { const w = T.half(s); blade(s + r.range(-0.15, 0.15), sg, w - fringe(T, s, sg, w) + r.range(-0.02, 0.2), r.range(0.42, 0.78)); if (r() < 0.42) blade(s, sg, w + 0.3 + r() * 2.9, r.range(0.7, 1.2)); } if (cut !== cutAt(s + st)) for (const sg of [-1, 1]) for (let q = 0; q < 5; q++) blade(s + st * 0.5 + r.range(-0.2, 0.2), sg, T.half(s) + q * 0.42 + r.range(-0.1, 0.2), r.range(0.6, 0.95)); }
+    for (let s = 2; s < T.length - 2; s += st) { const cut = cutAt(s); for (const sg of [-1, 1]) if (!cut && r() < 0.86) { const w = T.half(s); blade(s + r.range(-0.15, 0.15), sg, w - fringe(T, s, sg, w) + r.range(-0.02, 0.2), r.range(0.42, 0.78)); for (let q = r() < 0.75 ? 2 : 1; q; q--) blade(s + r.range(-0.2, 0.2), sg, w + 0.25 + r() * 2.7, r.range(0.55, 1.15)); } if (cut !== cutAt(s + st)) for (const sg of [-1, 1]) for (let q = 1; q < 4; q++) blade(s + (cut ? st + 0.3 : -0.3), sg, T.half(s) + q * 0.5 + r.range(-0.1, 0.2), r.range(0.4, 0.7)); }
   } }
 
   /** Yuvarlatılmış köşeli kaya; ortak 'rock' parçasına girer. */

@@ -83,8 +83,8 @@ export function rims(W, T, kind) {
 }
 
 /** Parkur bandı: kazıklar arasında kırmızı beyaz şerit, hattın iki yanında. Başka bir hat ya da yol yakından geçiyorsa kesilir. */
-export function tape(W, ground, T, others, { from = 12, to = T.length - 14, gap = 4.4, colors = ['#f4f1e8', '#d8261c'] } = {}) {
-  const o = {}, near = {}, b = W.b; for (const sg of [-1, 1]) {
+export function tape(W, ground, T, others, { from = 12, to = T.length - 14, gap = 4.4, sides = [-1, 1], colors = ['#f4f1e8', '#d8261c'] } = {}) {
+  const o = {}, near = {}, b = W.b; for (const sg of sides) {
     let last = null; for (let s = from; s <= to; s += gap) {
       const hw = T.half(s), [x, z] = at(T, o, s, sg * (hw + 0.95)), clash = others.some(q => q !== T && q.index.nearest(x, z, near) && near.d < q.half(near.s) + 1) || T.partAt(s).deck; if (clash) { last = null; continue; }
       const y = Math.max(ground.height(x, z, T.y(s) + 2.6), T.surf(s, sg * hw) - 1.2), P = [x, y, z]; W.beam([x, y - 0.3, z], [x, y + 0.86, z], 0.045, 0.045, 'paint', '#e9e4d6');
@@ -108,9 +108,9 @@ export function arrows(W, ground, T, color) {
 /** Slalom kapıları: her dönüşün iç kenarında iki kazık, aralarında hattın renginde gergi bez. */
 export function gates(W, ground, T, color) {
   const o = {}; for (const c of T.path.corners) {
-    const P = [-1.05, 0.05].map(d => { const s = (c.s0 + c.s1) / 2 + d, [x, z] = at(T, o, s, c.side * (T.half(s) + 0.3)); return [x, Math.max(ground.height(x, z, T.y(s) + 2.5), T.surf(s, c.side * T.half(s)) - 0.5), z]; }), up = (q, h) => [q[0], q[1] + h, q[2]];
-    for (const q of P) W.log(up(q, -0.3), up(q, 1.5), 0.035, 'paint', color, 5); const Q = [up(P[0], 0.5), up(P[1], 0.7), up(P[1], 1.42), up(P[0], 1.42)]; W.b.quad(...Q, 'paint', color); W.b.quad(Q[1], Q[0], Q[3], Q[2], 'paint', color);
-    const S = [0.86, 1.06].map(h => [up(P[0], h), up(P[1], h)]), e = [(P[1][2] - P[0][2]), -(P[1][0] - P[0][0])].map(v => v * 0.012); for (const k of [1, -1]) { const m = q => [q[0] + e[0] * k, q[1], q[2] + e[1] * k], A = [m(S[0][0]), m(S[0][1]), m(S[1][1]), m(S[1][0])]; W.b.quad(...A, 'paint', '#fbf6e8'); W.b.quad(A[1], A[0], A[3], A[2], 'paint', '#fbf6e8'); }
+    const P = [-0.85, 0.75].map(d => { const s = (c.s0 + c.s1) / 2 + d, [x, z] = at(T, o, s, c.side * (T.half(s) + 0.3)); return [x, Math.max(ground.height(x, z, T.y(s) + 2.5), T.surf(s, c.side * T.half(s)) - 0.5), z]; }), up = (q, h) => [q[0], q[1] + h, q[2]];
+    for (const q of P) W.log(up(q, -0.3), up(q, 1.95), 0.04, 'paint', color, 5); const Q = [up(P[0], 0.62), up(P[1], 0.86), up(P[1], 1.86), up(P[0], 1.86)]; W.b.quad(...Q, 'paint', color); W.b.quad(Q[1], Q[0], Q[3], Q[2], 'paint', color);
+    const S = [1.16, 1.42].map(h => [up(P[0], h), up(P[1], h)]), e = [(P[1][2] - P[0][2]), -(P[1][0] - P[0][0])].map(v => v * 0.012); for (const k of [1, -1]) { const m = q => [q[0] + e[0] * k, q[1], q[2] + e[1] * k], A = [m(S[0][0]), m(S[0][1]), m(S[1][1]), m(S[1][0])]; W.b.quad(...A, 'paint', '#fbf6e8'); W.b.quad(A[1], A[0], A[3], A[2], 'paint', '#fbf6e8'); }
   }
 }
 
@@ -120,5 +120,24 @@ export function shores(ctx, T, trails, { step = 7, chance = 0.4, tint } = {}) {
     const p = T.partAt(s), garden = p.kind === 'rock', q = R(), size = garden ? R.range(0.4, 0.85) : R.range(0.22, 0.6), far = R.range(0.35, garden ? 0.7 : 1.6); if (q > (garden ? 0.8 : chance * 0.45)) continue;
     if (T.jumpAt(s) || p.deck || (T.jumpAt(s + 8) && !garden) || Math.abs(T.curv(s - 10)) > 0.03 && !garden) continue; const [x, z] = at(T, o, s, sg * (T.half(s) + 0.55 + size + far)); if (trails.some(t => t !== T && t.index.nearest(x, z, near) && near.d < t.half(near.s) + 1.2 + size)) continue;
     boulder(ctx, x, ctx.ground.height(x, z, T.y(s) + 3), z, size, R, tint);
+  }
+}
+
+/**
+ * İkiz slalomun ocağı ve yarış süsü: iki dış yanda biçilmiş solgun taş bloklar ile kırıkları, dönüşlerin dışında balya, hattın üstünden geçen flama sıraları.
+ * W, E: batıdaki ve doğudaki hat. Taşların çarpışması vardır, hepsi şeridin en az 2 m dışındadır.
+ */
+export function quarryDress({ batch, ground, kit }, W, a, b, trails) {
+  const R = rng(808), o = {}, near = {}, PALE = ['#f3e2bd', '#e8d3a6', '#f7ead0', '#dfc899'], free = (x, z, r) => trails.every(t => !t.index.nearest(x, z, near) || near.d > t.half(near.s) + r), yAt = (x, z) => ground.terrainY(x, z);
+  for (const [T, sg] of [[a, -1], [b, 1]]) {
+    for (let s = 9; s < T.length - 4; s += R.range(4.6, 8.5)) {
+      T.path.at(s, o); const out = T.half(s) + R.range(3.2, 4.6), u = sg * out, [x, z] = [o.x + o.tz * u, o.z - o.tx * u], yaw = Math.atan2(o.tx, o.tz) + R.range(-0.22, 0.22), n = R() < 0.4 ? 2 : 1; if (!free(x, z, 2.6)) continue;
+      let y = yAt(x, z) - 0.3; for (let i = 0; i < n; i++) { const h = R.range(0.7, 0.95), q = { x: x + sg * i * 0.18, z: z + R.range(-0.2, 0.2), w: R.range(1, 1.25), d: R.range(1.5, 2.3) - i * 0.4, y0: y, y1: y + h + (i ? 0 : 0.2), yaw: yaw + i * R.range(-0.3, 0.3) }; batch.box({ ...q, mat: 'rock', color: PALE[R.int(0, 3)] }); ground.addBox({ ...q, mat: 'stone' }); y = q.y1; }
+      for (let i = 0; i < 2; i++) { const c = s + R.range(1.4, 3), d = sg * (out + R.range(-0.9, 1.2)); T.path.at(c, o); const X = o.x + o.tz * d, Z = o.z - o.tx * d; if (free(X, Z, 1.9)) boulder({ batch: W.b, ground }, X, yAt(X, Z) - 0.08, Z, R.range(0.22, 0.55), R, [1.32, 1.2, 0.96]); }
+    }
+    for (const c of T.path.corners) if (-c.side === sg) for (let i = 0; i < 5; i++) { const s = (c.s0 + c.s1) / 2 - 2.6 + i * 1.3; T.path.at(s, o); const u = sg * (T.half(s) + 1.75), x = o.x + o.tz * u, z = o.z - o.tx * u; if (free(x, z, 1.4)) kit.hay({ x, y: ground.height(x, z, T.y(s) + 2) - 0.03, z, yaw: Math.atan2(o.tx, o.tz) + Math.PI / 2 }); }
+  }
+  for (const s of [14, 58, 100, 141]) { // iki hattın üstünden geçen flamalar
+    const end = (T, sg) => { T.path.at(s, o); const u = sg * (T.half(s) + 1.5), x = o.x + o.tz * u, z = o.z - o.tx * u, y = yAt(x, z); W.post(x, z, y - 0.4, y + 5.2, 0.1); return [x, y + 5.1, z]; }; kit.bunting({ from: end(a, -1), to: end(b, 1), sag: 0.7 });
   }
 }
