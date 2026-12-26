@@ -94,6 +94,7 @@ Bugün Türkiye'de APK'yı istediğine verebilirsin. Google 2027'den başlayarak
 | `npm run android` | Gradle ve SDK olmadan imzalı APK: `.preview/apk/junior-freeride.apk`. `www/` klasörünü önce kendisi yeniler. Paketi kendisi denetler. |
 | `npm run android -- --aab` | APK'nın yanına Google Play'e yüklenen paketi de koyar: `.preview/apk/junior-freeride.aab`. İkisi aynı anahtarla imzalanır. |
 | `npm run android -- --debug` | Aynısı, ama bilgisayardaki Chrome'dan `chrome://inspect` ile incelenebilir. |
+| `npm run guncelle` | Uzaktan güncelleme yayını hazırlar: `docs/GUNCELLEME.md`. APK'da açmak için `GUNCELLE=https://…` ile derlenir. |
 | `npm run android:test` | WebView koşullarını başsız Chromium'da canlandırır: istekler, geri tuşu, duraklatma, ses, kayıt yedeği, eski WebView, birlikte sürüş (gerçek sunucuya, https üstünden). Paketin içindekini denemek için `-- --apk .preview/apk/junior-freeride.apk`. |
 | `node tools/android/icons.mjs` | `tools/android/icon.svg` → bütün simge boyları, mağaza simgesi, sekme simgesi. |
 | `node tools/play.mjs tools/android/store-shots.mjs …` | Mağaza görselleri. Modeller ya da arayüz değişince yeniden çek; seçenekler dosyanın başında. |
@@ -135,6 +136,7 @@ Tek `Activity`, içinde tek bir WebView. Üçüncü taraf kitaplık yok; Java 8 
 | `GameWindow` | Tam ekran, çentik payı, yenileme hızı, ekranı açık tutma, kenar hareketleri, sistemin oyun kipi |
 | `GameSound` | Ses odağı: başka müzik çalıyorsa oyununki susar; telefon çalınca ses kapanır, görüşme bitince açılır |
 | `Notice` | Sayfa hiç açılamazsa görünen ekran |
+| `Updates`, `UpdateStore`, `UpdateFetcher`, `UpdateList` | Uzaktan güncelleme (`docs/GUNCELLEME.md`): hangi sürüm açılır, ne indirilir, bozulursa dönüş |
 
 - **Adres.** Sayfa `https://appassets.androidplatform.net/` kökeninden açılır: Google'ın uygulama içi içerik için ayırdığı, gerçek bir siteye gitmeyen ad. `file://` olsaydı depolama ve bazı web işlevleri kısıtlanırdı. **Bu adresi değiştirme:** oyunun WebView'deki kaydı ona bağlıdır.
 - **Ağ.** İnternet izni yalnız birlikte sürüş içindir. Her istek `shouldInterceptRequest`'ten geçer: kendi dosyalarımız paketten verilir, `JFNative.reach` ile söylenen `https` kökenleri (herkese açık adres dosyasının sunucusu ve kullanılan sunucu) ağa çıkar, kalan her adres 404 alır. WebSocket oradan geçmez; onu sayfanın kuralı (`GameWeb.POLICY`) şifreli bağlantıyla sınırlar. Şifresiz trafik manifestte de kapalıdır. IP adresine verilmiş sertifikayı WebView alan adınınki gibi kabul eder; sertifika geçersizse bağlantı kurulmaz.
