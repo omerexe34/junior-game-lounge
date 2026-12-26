@@ -98,10 +98,18 @@ export function createRivals({ ground, store, bus, count = 5 }) {
   function plan(q, u, sum, pos) {
     const rem = q.ride.time - q.t, want = target(q), due = Math.max(0.25, want - sum), behind = q.u < u, unseen = q.d > 75 || behind && q.d > 26, late = u / (n - 1) > FAIR; let need = rem / due;
     if (unseen && !q.view.air && q.t > 2 && (need > 1.22 || need < 0.82)) { const r = pick(q, due, q.u); if (r !== q.ride) { q.t = timeAt(r, q.u); q.ride = r; need = (r.time - q.t) / due; q.view.fresh = true; } }
+    else if (!q.view.air && !q.view.trick && q.t > 1 && !late0(u) && (q.hold = (q.hold || 0) - 1) <= 0 && (need > 1.16 || need < 0.86)) { q.hold = 20; const r = pick(q, due, q.u); if (r !== q.ride && cross(q, r)) need = (r.time - q.t) / due; }
     // Yakın kavga: aranın büyümesine küçük bir payla karşı koyar; hattın son bölümünde bu da yoktur
     const gap = timeAt(q.ride, u) - q.t; let r = need; if (!late) r += gap > NEAR ? PULL : gap < -NEAR ? -PULL : 0;
     if (q.c.falls && !q.fell && !late && !behind && need < 0.8 && q.d < 40 && q.d > 5 && clock - lastFall > REST && sum > 6 && !q.view.air && !q.view.trick && Math.hypot(q.view.vx, q.view.vz) > 3.5) { q.fell = true; q.down = FALL; lastFall = clock; q.view.mode = 'crash'; bus.emit('rival', { type: 'fall', id: q.c.id, pos: q.view }); }
     return clamp(r, behind ? 0.72 : 0.66, unseen ? 1.6 : need > 1.14 && behind ? 1.24 : 1.13);
+  }
+  const late0 = u => u / (n - 1) > 0.9, alt = {};
+  /** Göz önünde başka bir inişe geçer: yalnız iki tekeri yerdeyken, iki iniş orada yan yana ve aynı yöne giderken. Yan fark olduğu gibi kalır, sonra yavaşça kapanır; hız da sürer. */
+  function cross(q, r) {
+    const v = q.view, t = timeAt(r, q.u); r.at(t, alt, 1); if (alt.air || Math.abs(wrap(alt.yaw - v.yaw)) > 0.4 || Math.abs(alt.y - v.y) > 0.35) return false;
+    const c = Math.cos(alt.yaw), s = Math.sin(alt.yaw), dx = v.x - alt.x, dz = v.z - alt.z, e = dx * c - dz * s, f = dx * s + dz * c; if (Math.abs(f) > 1.2 || e > room(r.right, r, t) + 0.2 || -e > room(r.left, r, t) + 0.2) return false;
+    const sp = Math.hypot(v.vx, v.vz), to = Math.hypot(alt.vx, alt.vz); q.t = t + f / Math.max(2, to); q.ride = r; q.side = e; q.rate = clamp(sp / Math.max(1, to), 0.5, 1.6); return true;
   }
   const near = (q, pos) => { const v = q.view; q.d = Math.hypot(v.x - pos.x, v.y - pos.y, v.z - pos.z); q.r.track.shown = Math.min(1, q.r.track.shown + 0.08); };
 
