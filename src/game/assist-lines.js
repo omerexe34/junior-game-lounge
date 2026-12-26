@@ -107,10 +107,10 @@ export function stairRun(world, ground, id) {
  */
 export function createLines({ ground, world, player: P }) {
   const lines = linesOf(world, ground);
-  const q = {}, o = {}, S = { lines, cur: null, s: 0, u: 0, w: 0, way: 1, transfers: lines.filter(l => l.kind === 'transfer'), trails: lines.filter(l => l.T), want: '', stick: 0, road: null, lead: null, fork: false, find, look }; let i = 0, best = null, bestW = 0;
-  /** Merdivenden kırılan kalkışa ancak isteyen çekilir: transferi görev edinen, oku o yana giden, çubuğu ya da burnu o yana kıran. Öbür herkes merdivenden iner. */
+  const q = {}, o = {}, S = { lines, cur: null, s: 0, u: 0, w: 0, way: 1, transfers: lines.filter(l => l.kind === 'transfer'), trails: lines.filter(l => l.T), want: '', stick: 0, road: null, lead: null, fork: false, find, look }; let i = 0, best = null, bestW = 0, px = 1e9, pz = 0;
   /** Okların yolu bu transferin iniş yerinden geçmiyor: sokağın üstünden uçan, döneceği sokağı da geçer. */
   const astray = (L, s) => { if (!L.t || !S.lead || S.want === L.id) return false; const p = S.lead(L.lipS - s + Math.hypot(L.t.to.x - L.lipX, L.t.to.z - L.lipZ)); return !!p && Math.hypot(p.x - L.t.to.x, p.z - L.t.to.z) > 8; };
+  /** Merdivenden kırılan kalkışa ancak isteyen çekilir: transferi görev edinen, oku o yana giden, çubuğu ya da burnu o yana kıran. Öbür herkes merdivenden iner. */
   const prio = (L, s) => { const f = L.off; return astray(L, s) ? 0.3 : !f || S.cur === L && s > L.lipS - 1.5 ? L.prio : S.want === L.id || S.stick * f.side > 0.3 || wrap(P.yaw - f.axis) * f.side > 0.21 || S.road != null && wrap(S.road - f.axis) * f.side > 0.21 ? 1.35 : 0.5; };
 
   /** Hattın o an ne kadar çektiği: yöne ve yana uzaklığa bağlı. Bulduklarını q'ya yazar. */
@@ -124,8 +124,9 @@ export function createLines({ ground, world, player: P }) {
     return side * (1 - smooth(0.62, 0.95, far)) * (1 - smooth(1.1, 1.4, Math.abs(e)));
   }
   function find() {
+    const moved = Math.abs(P.pos.x - px) + Math.abs(P.pos.z - pz) > 3; px = P.pos.x; pz = P.pos.z; if (moved) { S.cur = best = null; S.w = bestW = i = 0; } // yeni yere kondu: bütün hatlara hemen bakılır
     if (S.cur) { const w = pull(S.cur); if (w > 0.02) { S.w = w; S.s = q.s; S.u = q.u; S.way = q.way; } else { S.cur = null; S.w = 0; } } const now = S.cur ? S.w * prio(S.cur, S.s) : 0;
-    for (let k = 0; k < 40 && lines.length; k++) { // tur 5 karede biter: hattı bilmeden geçen her kare, rampanın üstünde harcanan bir zıplayıştır
+    for (let k = moved ? -lines.length : 0; k < 40 && lines.length; k++) { // tur 5 karede biter: hattı bilmeden geçen her kare, rampanın üstünde harcanan bir zıplayıştır
       if (i >= lines.length) { i = 0; if (best && best !== S.cur && bestW > (S.cur ? now + (best.t ? 0.06 : 0.2) : 0.15)) { const w = pull(best); if (w > 0.1) { S.cur = best; S.w = w; S.s = q.s; S.u = q.u; S.way = q.way; } } best = null; bestW = 0; return S; }
       const L = lines[i++]; let w = pull(L); if (w) w *= prio(L, q.s); if (w > bestW) { bestW = w; best = L; }
     } return S;

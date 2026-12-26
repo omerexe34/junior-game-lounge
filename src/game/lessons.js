@@ -14,11 +14,11 @@ export function createLessons({ player: P, ground, store, bus }) {
   bus.on('jump', e => { if (!e?.auto || now === 'hop') learn('hop'); }); bus.on('lesson', e => { if (e?.done) learn(e.id); }); // ders açıkken yardım zıplattıysa oyuncu sonucu görmüştür: ders ikinci kez açılmaz
   for (const e of ['crash', 'respawn']) bus.on(e, () => stop(AFTER.crash));
 
-  /** Öndeki dudağa uzaklık (m): düz gelip ya da bir rampaya çıkıp merdiven ya da duvar boyunca düşen ilk yer. Dibi deniz ya da fazla derin olan, önü kapalı olan sayılmaz; yoksa 0. */
+  /** Öndeki dudağa uzaklık (m): düz gelip ya da bir rampaya çıkıp merdiven ya da duvar boyunca düşen ilk yer. Dibi deniz ya da fazla derin olan, önü kapalı olan, rampanın kenarına denk gelen sayılmaz; yoksa 0. */
   function lip(v) {
-    const s = P.vel.x / v, c = P.vel.z / v, at = (d, y) => ground.height(P.pos.x + s * d, P.pos.z + c * d, y + 0.4), most = v * SLOW * WAIT.lip + 0.8; let d = 0.4, y = P.pos.y;
+    const s = P.vel.x / v, c = P.vel.z / v, at = (d, y, q = 0) => ground.height(P.pos.x + s * d + c * q, P.pos.z + c * d - s * q, y + 0.4), most = v * SLOW * WAIT.lip + 0.8; let d = 0.4, y = P.pos.y;
     for (let q = y; Math.abs(q - y) < 0.12; q = at(d += 0.2, y)) { y = q; if (d >= most) return 0; }
-    if (d < v * 0.25) return 0; const low = y - at(d + 1.2, y); if (low < DROP || low > DEEP || at(d + FLY * 0.6, y) < 0.4) return 0;
+    if (d < v * 0.25 || Math.abs(at(d - 0.3, y, 0.6) - y) > 0.2 || Math.abs(at(d - 0.3, y, -0.6) - y) > 0.2) return 0; const low = y - at(d + 1.2, y); if (low < DROP || low > DEEP || at(d + FLY * 0.6, y) < 0.4) return 0;
     for (let q = 1; q <= FLY; q += 1) { ground.collide(P.pos.x + s * (d + q), P.pos.z + c * (d + q), 0.4, y + 0.5, y + 2, hit); if (hit.hit) return 0; } return d;
   }
   /** Açılacak ders: önce zıplama, sonra hareket. Hareket dersi dudakta da (basılı tut: zıpla ve yap) uzun bir uçuşun başında da açılır. */
