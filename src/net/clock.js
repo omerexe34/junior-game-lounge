@@ -1,0 +1,26 @@
+import { PING, PONG, get32, put32 } from './codec.js';
+
+const KEEP = 18, JUMP = 80; // en iyisi seçilen son ölçüm sayısı; saat bundan çok kaymışsa (ms) yumuşatılmadan düzeltilir
+
+/**
+ * Sunucunun saati. Her yanıt bir ölçümdür: yolun iki yanı eşit sayılır; en çabuk dönen yanıt en az yanılandır, o kullanılır.
+ * Arada bir gelen küçük düzeltmeler dörtte bir payla işlenir ki öbür sürücüler ekranda sıçramasın.
+ */
+export function createClock(local = () => performance.now()) {
+  let offset = 0, rtt = 0, ready = false, seen = [];
+  return {
+    /** Yollanacak ölçüm iletisi. İlk saniyede üç dört kez, sonra birkaç saniyede bir. */
+    ping() { const b = new Uint8Array(5); b[0] = PING; put32(b, 1, local()); return b; },
+    /** Sunucunun yanıtı işlendiyse true. */
+    pong(b) {
+      if (b[0] !== PONG || b.length !== 13) return false; const now = local(), took = (now - get32(b, 1)) % 4294967296, trip = took < 0 ? took + 4294967296 : took; if (trip > 20000) return false;
+      seen.push({ trip, offset: new DataView(b.buffer, b.byteOffset).getFloat64(5, true) + trip / 2 - now }); if (seen.length > KEEP) seen.shift();
+      const best = seen.reduce((a, m) => (m.trip < a.trip ? m : a)), d = best.offset - offset; offset += !ready || Math.abs(d) > JUMP ? d : d / 4; rtt = best.trip; ready = true; return true;
+    },
+    /** Yeniden bağlanınca: yol değişmiş olabilir, eski ölçümler atılır. */
+    reset() { seen = []; ready = false; },
+    now: () => local() + offset, get rtt() { return rtt; }, get ready() { return ready; },
+  };
+}
+/** PING'in yanıtı (sunucu yazar). */
+export function pong(ping, now) { const b = new Uint8Array(13); b.set(ping.subarray(0, 5)); b[0] = PONG; new DataView(b.buffer).setFloat64(5, now, true); return b; }
