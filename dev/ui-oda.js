@@ -7,6 +7,8 @@ import gecitler from '../assets/foto/gecitler.webp';
 import dag_kaz from '../assets/foto/dag_kaz.webp';
 import macka from '../assets/foto/macka.webp';
 import { createPortraits } from '../src/game/portre.js';
+import { noShade } from '../src/models/lite-light.js';
+import { SUN_TEX } from '../src/world/lite-glsl.js';
 import { wearOf } from '../src/net/wear.js';
 
 const WEAR = [{ bike: 'keci' }, { bike: 'boz', helmet: 'he_yarim' }, { bike: 'kartal' }, { bike: 'ari' }];
@@ -23,7 +25,7 @@ export function fakeNet(kind) {
 }
 
 /** Oda sayfasındaki sürücüler oyunun kendi resimleridir. */
-export const portraits = renderer => createPortraits({ renderer, quality: { level: 'low' }, calm: () => true, stage: { snapshot(snap, wide) {
+export const portraits = renderer => ([0, 1, 2].forEach(i => { SUN_TEX[i] ||= noShade(); }), createPortraits)({ renderer, quality: { level: 'low' }, calm: () => true, stage: { snapshot(snap, wide) {
   snap(); const k = wide / innerWidth, c = document.createElement('canvas'); c.width = wide; c.height = Math.round(innerHeight * k); c.getContext('2d').drawImage(renderer.domElement, 0, 0, c.width, c.height); return c;
 } } });
 export { wearOf };

@@ -90,7 +90,7 @@ export function createMapScreen(ctx) {
   function select(p) {
     sel = p; card.hidden = !p; if (p) card.replaceChildren(...content(p).filter(Boolean)); cls(card, 'resimli', !!card.querySelector('.foto')); draw(); if (!p) return;
     const x = (p.x - cx) * s + W / 2, y = (p.z - cz) * s + H / 2, r = card.getBoundingClientRect(), o = el.getBoundingClientRect(), top = r.top - o.top; // kartın altında ya da kenarda kalan ortaya gelir
-    if ((x < r.right - o.left + 30 && y > top - 30) || x < 40 || x > W - 40 || y < 60 || y > H - 30) glide(p.x, p.z + H * 0.1 / s);
+    if ((x > r.left - o.left - 30 && y > top - 30) || x < 40 || x > W - 40 || y < 60 || y > H - 30) glide(p.x + (r.width < W * 0.6 ? r.width * 0.5 / s : 0), p.z + H * 0.1 / s);
   }
   function content(p) {
     const body = (name, ...l) => h('div', null, h('h3', null, name), l.filter(Boolean).map(s => (typeof s === 'string' ? h('p', null, s) : s))), d = p.data, start = id => () => ctx.act('startMission', id);

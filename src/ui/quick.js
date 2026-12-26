@@ -13,7 +13,7 @@ export function createQuick(ctx) {
     const M = ctx.missions, first = M?.nextLine?.()?.id, L = [...(M?.lines || [])].sort((a, b) => (b.id === first) - (a.id === first)), n = L[0]; if (!n) return;
     const pic = photo(n.id); pic.addEventListener('click', up(n));
     next.replaceChildren(h('div.gresim', null, pic), h('p', null, h('h3', null, t(n.name)), t('{m} m down', { m: n.drop })), h('div', null, h('div', { svg: profile(n.id, 220, 34) }), promise(n)), ctx.btn('btn.yellow', t('To the top'), up(n), { 'data-focus': true }));
-    rest.replaceChildren(...L.slice(1).map(l => ctx.btn('hkart', [photo(l.id), l.item.medal ? coin(l.item.medal, true) : null, h('b', null, t(l.name)), h('span', null, t('{m} m down', { m: l.drop }))], up(l))));
+    rest.classList.toggle('cok', L.length > 7); rest.replaceChildren(...L.slice(1).map(l => ctx.btn('hkart', [photo(l.id), l.item.medal ? coin(l.item.medal, true) : null, h('b', null, t(l.name)), h('span', null, t('{m} m down', { m: l.drop }))], up(l))));
   }
   return { el, open };
 }
