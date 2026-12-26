@@ -139,7 +139,7 @@ const PARTS = {
     // Yüklenirken pencere değişir (dönen tablet, bölünmüş ekran): oyun son ölçüyle açılır
     const a = await launch(); await a.page.waitForFunction(() => performance.getEntriesByType('mark').some(m => m.name > 'jf:yukle 0.3' && m.name.startsWith('jf:yukle')), null, { timeout: 60000 });
     await a.page.setViewportSize({ width: 600, height: 390 }); await a.booted();
-    const size = await a.ev(() => { const c = __game.renderer.domElement; return [c.clientWidth / c.clientHeight, c.width / c.height, __game.camera.aspect].map(v => v.toFixed(2)).join(); });
+    const size = await a.ev(() => { const c = document.querySelector('#game'), s = __game.stage.size; return [c.clientWidth / c.clientHeight, s.width / s.height, __game.camera.aspect].map(v => v.toFixed(2)).join(); });
     check(size === '1.54,1.54,1.54', 'yüklenirken değişen ekran: resim doğru ölçüde', size); await a.page.setViewportSize(PHONE.viewport); await a.page.waitForTimeout(400);
     check(await a.back() === false, 'başlıkta geri: uygulama küçülür');
     check(await a.screen() === 'title', 'başlık yerinde kaldı');
