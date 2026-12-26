@@ -60,12 +60,13 @@ export function createPacer({ now = () => performance.now(), cap = () => 1.2, fl
     dt: 0, /** Çizilen iki kare arasındaki gerçek süre (sn). */ raw: 0, fps: 60, tally, get step() { return step; }, get mp() { return mp; }, get top() { return top; }, get every() { return step * P; }, get target() { return 1000 / (step * P); }, get detail() { return det; },
     /** Resim bir sonraki karenin başında mı gösterilecek? Öyleyse çizim, sayfa o resmi alıp yola çıkardıktan sonraki göreve kalır. */ get queued() { return late && (step > 1 || spare); }, /** Çizimden hemen sonra bir sonraki kare ilerletilsin mi? */ get ahead() { return ahead && !updated; },
     get state() { return { hz: Math.round(1000 / P), target: Math.round(1000 / (step * P)), step, late, ahead, spare, mp, top, sharp: Math.sqrt(Math.min(1, mp / cap())), F, B, k: m / cost(mp), gpu: m, cpu: all(), parts: { ...cpu }, load: m / limit(), detail: det, why, drops, moves }; },
-    /** Bir dahaki açılışa kalanlar. E: yetişilemeyen kare süresi (0: yok), wait: o hız kaç açılış daha denenmeyecek, tries: kaç kez yetişilemedi. */
-    get memo() { const w = memo?.wait || 0, n = memo?.tries || 0; return failE ? { E: failE, wait: Math.min(24, 3 * (n + 1)), tries: Math.min(8, n + 1) } : { E: w > 1 ? memo.E : 0, wait: Math.max(0, w - 1), tries: n }; },
+    /** Bir dahaki açılışa kalanlar. E: yetişilemeyen kare süresi (0: yok), wait: o hız kaç açılış daha denenmeyecek, tries: kaç kez yetişilemedi. cpu: sürerken işlemcinin bir karesi, B: ölçülen ekran kartı (bkz. boot). */
+    get memo() { const w = memo?.wait || 0, n = memo?.tries || 0, know = { cpu: ride > 20000 ? { ...cpu } : memo?.cpu, B: B === SAFE.B ? memo?.B : B }; return { ...know, ...(failE ? { E: failE, wait: Math.min(24, 3 * (n + 1)), tries: Math.min(8, n + 1) } : { E: w > 1 ? memo.E : 0, wait: Math.max(0, w - 1), tries: n }) }; },
 
-    /** İlk karar. b: { F, B, cpu } (bench.js). Ölçü saçmaysa güvenli varsayılan. */
+    /** İlk karar. b: { F, B, cpu } (bench.js). Ölçü saçmaysa güvenli varsayılan. Açılışın ölçüsü telefonu ancak yavaş sanabilir (araya giren iş, derlenmemiş kod): önceki oturumda sürerken görülenden çok kötüsüne inanılmaz. */
     boot(b) {
       const ok = b && b.B > 0.02 && b.B < 200 && b.F >= 0 && b.F < 100; F = ok ? b.F : SAFE.F; B = ok ? b.B : SAFE.B; if (b?.cpu) for (const p in cpu) if (b.cpu[p] >= 0) cpu[p] = b.cpu[p];
+      if (memo?.B > 0) B = Math.min(B, 1.6 * memo.B); if (memo?.cpu) for (const p in cpu) if (memo.cpu[p] > 0) cpu[p] = Math.min(cpu[p], 1.15 * memo.cpu[p]);
       low = floor(); let q = best(steps(), 1); if (memo?.wait > 0 && memo.E * 1.1 > q.step * P && mode === 'auto') q = best(slower(steps(), memo.E * 1.2), 1); start(q, 'ilk'); mp = q.mp; m = cost(mp); drops = moves = 0; apply(mp, top); return q;
     },
     /** Araçlar ve resimler için: ölçü ve uyarlama yok, netlik hep x. */ fix(x) { fixed = true; low = 0.01; top = mp = x; m = cost(x); apply(mp, top); },

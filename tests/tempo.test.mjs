@@ -65,7 +65,10 @@ test('araçların sayfası: netlik hep istenen, hiçbir ölçü onu değiştirme
 });
 test('ilk karar: saçma ölçüde güvenli varsayılan, geçen oturumda yetişilemeyen hız bir süre denenmez', () => {
   const cpu = { oyun: 2, cizim: 2, sayfa: 1 }, bad = createPacer({ hz: 60 }), q = bad.boot({ F: 3, B: -2, cpu }); assert.equal(q.step, 1); near(q.mp, 0.6, 0.1, 'yarım milyon piksel dolayı'); assert.equal(createPacer({ hz: 60 }).boot({ F: 0.5, B: 6, cpu }).step, 1);
-  const again = createPacer({ hz: 60, memo: { E: 16.7, wait: 3, tries: 1 } }); assert.equal(again.boot({ F: 0.5, B: 6, cpu }).step, 2); assert.deepEqual(again.memo, { E: 16.7, wait: 2, tries: 1 }); assert.equal(createPacer({ hz: 60, memo: { E: 0, wait: 0, tries: 1 } }).boot({ F: 0.5, B: 6, cpu }).step, 1, 'süre dolunca yeniden denenir');
+  const again = createPacer({ hz: 60, memo: { E: 16.7, wait: 3, tries: 1 } }); assert.equal(again.boot({ F: 0.5, B: 6, cpu }).step, 2); assert.deepEqual(again.memo, { cpu: undefined, B: 6, E: 16.7, wait: 2, tries: 1 }); assert.equal(createPacer({ hz: 60, memo: { E: 0, wait: 0, tries: 1 } }).boot({ F: 0.5, B: 6, cpu }).step, 1, 'süre dolunca yeniden denenir');
+  const know = { E: 0, wait: 0, tries: 0, cpu: { oyun: 3, cizim: 4, sayfa: 1.5 }, B: 9 }, third = createPacer({ hz: 60, late: true, memo: know }), slow = { F: 2, B: 40, cpu: { oyun: 7, cizim: 8, sayfa: 2 } }; assert.equal(createPacer({ hz: 60, late: true }).boot(slow).step, 2);
+  assert.equal(third.boot(slow).step, 1, 'açılışta araya giren iş telefonu yavaş göstermez'); near(third.state.B, 14.4, 0.01); near(third.state.cpu, 1.15 * 8.5, 0.01); assert.deepEqual(third.memo.cpu, know.cpu, 'kısa oturum bilineni silmez');
+  assert.ok(needsHandOver({ touch: true, sure: true, hz: 60, every: 16.7, cpu: 9 }) && !needsHandOver({ touch: true, sure: true, hz: 60, every: 16.7, cpu: 6 }), 'işlemcisi yavaş telefonda yedek resim için devir yolu');
 });
 test('dükkân ve menü: dükkânın kendi netliği vardır, menüden bir şey öğrenilmez, sürüşe aynı netlikle dönülür', () => {
   const p = createPacer({ hz: 60, cap: () => 1.2 }); p.boot({ F: 1, B: 14, cpu: { oyun: 3, cizim: 3, sayfa: 1 } }); const mp = p.mp, top = p.top; p.scene('still'); assert.equal(p.mp, mp); p.scene('room'); assert.ok(p.mp > mp, 'dükkân daha net'); assert.equal(p.top, 1.2); p.scene('ride'); assert.equal(p.mp, mp); assert.equal(p.top, top);

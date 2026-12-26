@@ -13,10 +13,10 @@ export function canHandOver(nav = G.navigator) {
   return /Chrom(e|ium)\//.test(nav?.userAgent || '') && typeof G.OffscreenCanvas === 'function' && !!G.OffscreenCanvas.prototype.transferToImageBitmap && !!G.ImageBitmapRenderingContext;
 }
 /**
- * Devir yolu yalnız bir resmin iki tazeleme ya da daha uzun kalabileceği telefonda işe yarar: ekran 60'tan hızlıysa, ekran kartının yetişeceği kesin değilse, geçen oturum öyle bittiyse.
- * sure: device.js steady60(ad). hz: ölçülen tazeleme (bilinmiyorsa 0). every: geçen oturumda bir karenin süresi (ms).
+ * Devir yolu yalnız bir resmin iki tazeleme ya da daha uzun kalabileceği telefonda işe yarar: ekran 60'tan hızlıysa, ekran kartının yetişeceği kesin değilse, geçen oturum öyle bittiyse; bir de işlemcisi yavaş olanda (tempo.js, spare).
+ * sure: device.js steady60(ad). hz: ölçülen tazeleme (bilinmiyorsa 0). every: geçen oturumda bir karenin süresi, cpu: işlemcinin payı (ms).
  */
-export const needsHandOver = ({ touch, sure = false, hz = 0, every = 0 }) => !!touch && (hz > 75 || every > 18 || !sure);
+export const needsHandOver = ({ touch, sure = false, hz = 0, every = 0, cpu = 0 }) => !!touch && (hz > 75 || every > 18 || cpu > 7.5 || !sure);
 
 /** antialias: tuvalin 4x kenar yumuşatması. handOver: devir yolu istenir; kurulamazsa sessizce doğrudan yola düşer. */
 export function createStage({ canvas, handOver = false, antialias = true, doc = G.document }) {
