@@ -60,7 +60,7 @@ export const PARTS = [
   // Amortisör. kind: 'coil' yaylı, 'air' havalı, 'airs' küçük havalı; model: kendi gövdesi (models/shock-kit.js), yoksa türün eski kalıbı; can: gövde, spring: yay, trim: eloksal halkalar
   shock('am_orj', 'Factory shock', null, 0, { desc: 'Came with the bike' }),
   shock('am_super_yay', 'Rokko Super Coil', 'Red', 2800, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', spring: '#c4201d', can: '#1b1c1f', trim: '#c9352b', add: { susp: 4, calm: 0.3 } }, 3),
-  shock('am_rox_yay', 'Rox DHZ2 Factory', 'Orange', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'dhz2', spring: '#ec520c', can: '#1a1b1d', trim: '#cf9a36', add: { susp: 6, calm: 0.35 } }, 4),
+  shock('am_rox_yay', 'Rox DHZ2 Factory', 'Orange', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'dhz2', spring: '#e8470a', can: '#1a1b1d', trim: '#cf9a36', add: { susp: 6, calm: 0.35 } }, 4),
   shock('am_rox_dhz2_siyah', 'Rox DHZ2 Factory', 'Black', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'dhz2', spring: '#1d1e21', can: '#1a1b1d', trim: '#cf9a36', add: { susp: 6, calm: 0.35 } }, 4),
   shock('am_typhoon', 'Cinder Creek Typhoon', 'Purple', 4200, { desc: 'Coil, eats rough stairs', fits: LONG, kind: 'coil', spring: '#6f49b8', can: '#24262b', trim: '#7a4bc0', add: { susp: 5, calm: 0.5 } }, 5),
   shock('am_nordin', 'Nordin TT', 'Yellow', 6200, { desc: 'Coil, the racers choice', fits: LONG, kind: 'coil', spring: '#f2c516', can: '#1b1c1f', trim: '#d3a02c', add: { susp: 9, jump: 4, calm: 0.5 } }, 8),

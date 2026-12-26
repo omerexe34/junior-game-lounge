@@ -33,7 +33,7 @@ def bushing(p, w=HALF, washer='rubber'):
 # ---------------------------------------------------------------- torna
 def rounds(p, hi, lo, mat, z=0.0, seg=(36, 20, 12, 7), crease=26, keep=4, x=0.0, lo1=None):
     """Eksene ya da hazneye torna parçası: vitrin kesiti hi, telefonun kesiti lo; ikinci düzey hi'yi az köşeyle (ya da lo1 kesitini) alır. keep: kaç düzeyde durur."""
-    for i, (q, k) in enumerate(((hi, L0), (lo1 or hi, L1), (lo, L2), (lo, L3))[:keep]): p.add(lathe(q, (x, 0, z), Y, seg[i], crease if i < 2 else 45), mat, k)
+    for i, (q, k) in enumerate(((hi, L0), (lo1 or hi, L1), (lo, L2), (lo, L3))[:keep]): p.add(lathe(q, (x, 0, z), Y, seg[i], crease if i < 2 else 80), mat, k)
 
 
 def groove(r, y0, y1, z=0.0): """Tornada açılan kanal: r dibin yarıçapı."""; return minus(cyl((0, y0, z), (0, y1, z), r + 12), cyl((0, y0 - 9, z), (0, y1 + 9, z), r))
@@ -75,7 +75,7 @@ def knob(p, a, axis, r, h, mat, n=12, top=None, dip=.55, hexr=1.5):
 # ---------------------------------------------------------------- yay
 def coil(p, L, R, r, turns, phase=0.0, sect=1.0):
     """Yay: uç sarımlar kapalı ve taşlanmış (tablaya düz oturur). sect: telin eksen boyunca basıklığı. Her düzeyin kendi örneklemesi vardır."""
-    for keep, per, seg, cut in ((L0, 24, 10, 0), (L1, 14, 6, 0), (L2, 9, 4, 0), (L3, 6, 3, .4)):
+    for keep, per, seg, cut in ((L0, 24, 10, 0), (L1, 15, 7, 0), (L2, 11, 4, 0), (L3, 6, 3, .4)):
         c, _ = coil_line(L, R, r, turns, phase, per, cut); v, n, t = M.sweep(c * MM, r * MM, seg); n = n.copy(); lo, hi = v[:, 1] < 0, v[:, 1] > L * MM
         n[lo], n[hi] = (0, -1, 0), (0, 1, 0); v[:, 1] = np.clip(v[:, 1], 0, L * MM); p.add((v, n, t), 'spring', keep)
 
@@ -130,7 +130,7 @@ def beside(*parts, gap=2.0):
 # ---------------------------------------------------------------- toplama
 def stage(P, id, kind, frame=None, L=None, spring=None):
     """Amortisörü L boyunda toplar: mil karşıdan bakar, yay iki tabla arasına ölçeklenir. frame: sonucun hangi parçanın çerçevesinde isteneceği."""
-    L = (L or REST[kind]) * MM; I = np.eye(3); Q = {'body': (I, O), 'shaft': (np.diag([1., -1, -1]), np.array([0, L, 0]))}
+    L = (L or REST[kind]) * MM; I = np.eye(3); Q = {'body': (I, O), 'yazih': (I, O), 'yazik': (I, O), 'shaft': (np.diag([1., -1, -1]), np.array([0, L, 0]))}
     if spring: s0, s1, n = (v * MM for v in spring); k = (L - s0 - s1) / n; Q['spring'] = Q['yazi'] = (np.diag([1., k, 1.]), np.array([0, s0, 0]))
     R0, t0 = Q[frame or 'body']; J = np.linalg.inv(R0); out = []
     for k, (R, t) in Q.items():
@@ -138,15 +138,16 @@ def stage(P, id, kind, frame=None, L=None, spring=None):
     return out
 
 
-def shop(KIND, SPRING):
-    """Modülün sahnesi, gölgesi ve META'sı. KIND: {kimlik: 'coil' | 'air'}, SPRING: {kimlik: (seat0, seat1, len)}, mm."""
+def shop(KIND, SPRING, PIG={}, CAN={}):
+    """Modülün sahnesi, gölgesi ve META'sı. KIND: {kimlik: 'coil' | 'air'}, SPRING: {kimlik: (seat0, seat1, len)}, PIG ve CAN: baskıların ortası, haznede (y, z), hava kutusunda y; mm.
+    META[kimlik]: seat0, seat1, len (yaylıda), yazih, yazik ([y, z]: JS baskıyı bu noktada ters çevirir, hazne altta duran kadroda yazı baş aşağı kalmasın)."""
     def SCENE(P):
         ids = [k for k in KIND if k + '.body' in P]; out = []
         for i, k in enumerate(ids):
             for q in stage(P, k, KIND[k], None, None, SPRING.get(k)): s = M.Part(); s.merge(q, None, (((len(ids) - 1) / 2 - i) * .11, 0, 0)); out.append(s)
         return out
     def OCCLUDERS(P): return {n: bake.Occluder(stage(P, n.split('.')[0], KIND[n.split('.')[0]], n.split('.')[1], None, SPRING.get(n.split('.')[0]))) for n in P}
-    return SCENE, OCCLUDERS, {k: dict(zip(('seat0', 'seat1', 'len'), (round(v * MM, 5) for v in s))) for k, s in SPRING.items()}
+    return SCENE, OCCLUDERS, {k: {**dict(zip(('seat0', 'seat1', 'len'), (round(v * MM, 5) for v in SPRING.get(k, ())))), **({'yazih': [round(v * MM, 5) for v in PIG[k]]} if k in PIG else {}), **({'yazik': [round(CAN[k] * MM, 5), 0]} if k in CAN else {})} for k in KIND}
 
 
 BAKE = {'reach': .05, 'ao_floor': .3}
