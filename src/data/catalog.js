@@ -39,42 +39,46 @@ const KIT = {
   marti: ['br_tel', 'ti_std'], yoruk: ['br_h2', 'ti_dirt'], keci: ['br_h2', 'ti_kaldirim_s'], cakal: ['br_h2', 'ti_kaldirim_s'], poyraz: ['br_guild', 'ti_krypta_beyaz'], sahin: ['br_h4', 'ti_dh'],
   kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim_s'], firtina: ['br_h4', 'ti_spear'], kackar: ['br_h4', 'ti_spear'], ida: ['br_pro', 'ti_spear'], kasirga: ['br_cipher', 'ti_spear_sari'], devran: ['br_cipher', 'ti_spear'], yaman: ['br_trq', 'ti_tacky'], boran: ['br_cipher', 'ti_molly_turuncu'], kaya: ['br_guild', 'ti_hawk'], ari: ['br_pro_gumus', 'ti_kendo', 'di_faith_gumus'],
 };
-const B = (id, name, price, desc, stats, geo, colors) => ({ slot: 'bike', id, name, price, desc, stats, geo, colors, kit: KIT[id] }); // seviye kilidi yok: kilit fiyattır (docs/devir/gorev-ekonomi.md)
+/**
+ * price: Coin. usd: örnek alınan gerçek bisikletin dolar fiyatı; yalnız sıra içindir, ekranda yazmaz. 1 Coin 1 dolardır (elliye yuvarlanır); ilk yedi bisiklet oyuna kolay başlansın diye
+ * gerçeğinden ucuzdur. Pahalı bisiklet kendinden ucuz her bisikletten en az iki değerde 4 puan iyidir (tests/market.test.mjs). Seviye kilidi yok: kilit fiyattır (docs/devir/gorev-ekonomi.md).
+ */
+const B = (id, name, price, usd, desc, stats, geo, colors) => ({ slot: 'bike', id, name, price, usd, desc, stats, geo, colors, kit: KIT[id] });
 export const ITEMS = [
-  B('marti', 'Kubik Scope', 0, 'Short stairs and kerbs',
+  B('marti', 'Kubik Scope', 0, 1200, 'Short stairs and kerbs',
     { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.356, wheelbase: 1.17, hta: 65, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.78, rise: 0.02, stem: 0.045 }, { frame: '#1490f0', accent: '#ffffff', fork: '#17181a' }),
-  B('yoruk', 'Ravine Zeno', 6500, 'Long stairs, forest trails',
-    { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.025, stem: 0.04 }, { frame: '#009a60', accent: '#f3e3bb', fork: '#ecdcb4' }),
-  B('kaya', 'Rockraider Street', 15000, 'Kerbs, stairs, whole city',
+  B('yoruk', 'Ravine Zeno', 180, 1999, 'Long stairs, forest trails',
+    { speed: 58, accel: 60, jump: 52, air: 50, susp: 44, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.025, stem: 0.04 }, { frame: '#009a60', accent: '#f3e3bb', fork: '#ecdcb4' }),
+  B('kaya', 'Rockraider Street', 65, 1250, 'Kerbs, stairs, whole city',
     { speed: 48, accel: 64, jump: 60, air: 64, susp: 38, agility: 78 }, { wheelR: 0.3365, wheelbase: 1.09, hta: 65, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.034, stem: 0.04 }, { frame: '#26282b', accent: '#b8b8b3', text: '#b8b8b3', fork: '#0a0b0c' }),
-  B('ari', 'Dartmoon Wasp', 32000, 'Big fork, tough simple frame',
+  B('ari', 'Dartmoon Wasp', 350, 2300, 'Big fork, tough simple frame',
     { speed: 55, accel: 62, jump: 68, air: 70, susp: 55, agility: 72 }, { wheelR: 0.358, wheelbase: 1.2027, hta: 63, travelF: 0.18, travelR: 0, fork: 'single', shock: false, bars: 0.8, rise: 0.030, stem: 0.04 }, { frame: '#a4a7aa', accent: '#8d2f94', text: '#141518', fork: '#5e6267' }),
-  B('keci', 'Ferrum Billy Goat', 25000, 'Jumps, barspins, tailwhips',
+  B('keci', 'Ferrum Billy Goat', 550, 2325, 'Jumps, barspins, tailwhips',
     { speed: 46, accel: 62, jump: 70, air: 82, susp: 32, agility: 85 }, { wheelR: 0.338, wheelbase: 1.06, hta: 69, travelF: 0.1, travelR: 0, fork: 'single', shock: false, bars: 0.76, rise: 0.07, stem: 0.04 }, { frame: '#e8ecef', accent: '#f2560a', text: '#121214', fork: '#f2560a' }),
-  B('cakal', 'Aspire Jackal 24', 42000, 'Walls, rails, stair gaps',
+  B('cakal', 'Aspire Jackal 24', 850, 2500, 'Walls, rails, stair gaps',
     { speed: 42, accel: 74, jump: 80, air: 86, susp: 24, agility: 96 }, { wheelR: 0.31, wheelbase: 0.99, hta: 70.5, travelF: 0.08, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.09, stem: 0.04 }, { frame: '#ffce0a', accent: '#141517', fork: '#17181a' }),
-  B('sahin', 'Trax Recess', 60000, 'Park laps, big jumps',
-    { speed: 64, accel: 64, jump: 74, air: 76, susp: 72, agility: 76 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.5, travelF: 0.18, travelR: 0.18, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#d0ee00', accent: '#141517', fork: '#141517', text: '#111214' }),
-  B('kartal', 'Ravine Newton', 65000, 'Big drops, roof to roof',
+  B('sahin', 'Trax Recess', 5500, 5500, 'Park laps, big jumps',
+    { speed: 80, accel: 66, jump: 84, air: 82, susp: 86, agility: 76 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.5, travelF: 0.18, travelR: 0.18, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#d0ee00', accent: '#141517', fork: '#141517', text: '#111214' }),
+  B('kartal', 'Ravine Newton', 2200, 3249, 'Big drops, roof to roof',
     { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.258, hta: 63.3, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#cf0812', accent: '#141517', fork: '#d8b04a', text: '#ffffff' }),
-  B('poyraz', 'DR Ibex', 100000, 'Pedal up, fly down',
-    { speed: 80, accel: 80, jump: 70, air: 70, susp: 78, agility: 78 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.254, hta: 64, travelF: 0.17, travelR: 0.167, disc: 0.203, fork: 'single', shock: true, bars: 0.8, rise: 0.035, stem: 0.04 }, { frame: '#26282b', accent: '#141517', text: '#dcdcd8', fork: '#121316' }),
-  B('taklaci', 'DR Dirt Crush', 110000, 'Flips and tailwhips',
+  B('poyraz', 'DR Ibex', 4500, 4499, 'Pedal up, fly down',
+    { speed: 80, accel: 84, jump: 70, air: 70, susp: 78, agility: 83 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.254, hta: 64, travelF: 0.17, travelR: 0.167, disc: 0.203, fork: 'single', shock: true, bars: 0.8, rise: 0.035, stem: 0.04 }, { frame: '#26282b', accent: '#141517', text: '#dcdcd8', fork: '#121316' }),
+  B('taklaci', 'DR Dirt Crush', 1300, 2600, 'Flips and tailwhips',
     { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.336, wheelbase: 1.08, hta: 69, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.78, rise: 0.055, stem: 0.045 }, { frame: '#00b0b4', accent: '#ffffff', fork: '#17181a' }),
-  B('firtina', 'DR Monday', 90000, 'Steep, rocky, race ready',
-    { speed: 88, accel: 68, jump: 70, air: 64, susp: 94, agility: 60 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#e4e2d8', accent: '#36373b', text: '#c6c2b5', fork: '#e8480c' }),
-  B('kackar', 'Santa Luz Drifter', 150000, 'Light, goes anywhere',
-    { speed: 82, accel: 86, jump: 70, air: 70, susp: 74, agility: 82 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#f24630', accent: '#3d0d2e', text: '#3d0d2e', fork: '#4d0a3a' }),
-  B('kasirga', 'Santa Luz V12', 240000, 'Calm at full speed',
-    { speed: 93, accel: 74, jump: 76, air: 72, susp: 98, agility: 72 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.293, hta: 63.4, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#3f4703', accent: '#e9ff17', text: '#e9ff17', fork: '#17181a' }),
-  B('boran', 'Radion Loop', 170000, 'Big wheels, rough ground',
+  B('firtina', 'DR Monday', 6400, 6394, 'Steep, rocky, race ready',
+    { speed: 96, accel: 76, jump: 80, air: 74, susp: 98, agility: 72 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#e4e2d8', accent: '#36373b', text: '#c6c2b5', fork: '#e8480c' }),
+  B('kackar', 'Santa Luz Drifter', 9500, 9499, 'Light, goes anywhere',
+    { speed: 92, accel: 94, jump: 84, air: 84, susp: 88, agility: 92 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#f24630', accent: '#3d0d2e', text: '#3d0d2e', fork: '#4d0a3a' }),
+  B('kasirga', 'Santa Luz V12', 8900, 8899, 'Fastest on race day',
+    { speed: 99, accel: 80, jump: 86, air: 80, susp: 99, agility: 78 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.293, hta: 63.4, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#3f4703', accent: '#e9ff17', text: '#e9ff17', fork: '#17181a' }),
+  B('boran', 'Radion Loop', 3950, 3958, 'Big wheels, rough ground',
     { speed: 83, accel: 80, jump: 75, air: 73, susp: 79, agility: 78 }, { wheelR: 0.374, wheelbase: 1.278, hta: 63.5, travelF: 0.17, travelR: 0.17, disc: 0.203, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#77787a', accent: '#141517', text: '#221e21', fork: '#141518' }),
-  B('devran', 'Gigant Rein', 200000, 'Climbs well, descends better',
+  B('devran', 'Gigant Rein', 6800, 6800, 'Climbs well, descends better',
     { speed: 85, accel: 84, jump: 74, air: 72, susp: 80, agility: 84 }, { wheelR: 0.374, wheelRr: 0.349, wheelbase: 1.247, hta: 63.9, travelF: 0.17, travelR: 0.16, disc: 0.22, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#c6c6cf', accent: '#262421', text: '#e6e6ee', fork: '#141517' }),
-  B('yaman', 'Commensal FRX', 280000, 'Built for huge drops',
+  B('yaman', 'Commensal FRX', 5900, 5900, 'Built for huge drops',
     { speed: 84, accel: 72, jump: 92, air: 86, susp: 95, agility: 70 }, { wheelR: 0.374, wheelRr: 0.374, wheelbase: 1.3207, hta: 63.4, travelF: 0.203, travelR: 0.18, fork: 'dual', shock: true, bars: 0.8, rise: 0.042, stem: 0.05 }, { frame: '#e8edf1', accent: '#17181b', text: '#17181b', fork: '#f04a10' }),
-  B('ida', 'Kubik 220', 400000, 'Fastest on race day',
-    { speed: 97, accel: 84, jump: 84, air: 82, susp: 96, agility: 82 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.29, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#1557f2', accent: '#17181c', fork: '#c9a03c', text: '#ffffff' }),
+  B('ida', 'Kubik 220', 6350, 6356, 'Race bike for steep tracks',
+    { speed: 90, accel: 76, jump: 80, air: 76, susp: 94, agility: 76 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.29, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#1557f2', accent: '#17181c', fork: '#c9a03c', text: '#ffffff' }),
 
   ...PARTS,
 
@@ -199,12 +203,17 @@ export const ITEMS = [
   { slot: 'shoes', id: 'sh_dh', name: 'Bilekli siyah', price: 2100, grip: 90, desc: 'Pedala yapışır, bileği korur', colors: ['#17181a', '#d9532c'], level: 4 },
   { slot: 'shoes', id: 'sh_dh_beyaz', name: 'Bilekli beyaz', price: 2300, grip: 90, desc: 'Pedala yapışır, bileği korur', colors: ['#ece8dd', '#1747a6'], level: 4 },
 ];
+/** Okunaklı fiyat: 100'ün altında beşer, 1.000'in altında onar, yukarısında ellişer; hiçbir şey 5 Coin'den ucuz olmaz. */
+export const tidy = p => { const step = p < 100 ? 5 : p < 1000 ? 10 : 50; return Math.max(5, Math.round(p / step) * step); };
 /**
- * Parça ve giysi fiyatları bisikletlerle orantılı: yukarıda ve parts.js'te yazan sayı kademedir, dükkândaki fiyat buradan çıkar. Ucuz parça iki kat, en iyisi altı kat artar;
- * en iyi maşa en iyi bisikletin onda biri kadar tutar. SCALE: [taban, bin başına artış]. Seviye kilidi yalnız ustalık renklerinde kalır, gerisinde kilit fiyattır (docs/devir/gorev-ekonomi.md).
+ * Parça ve giysi fiyatları: yukarıda ve parts.js'te yazan sayı kademedir, dükkândaki Coin buradan çıkar: taban + artış * kademe / 1000. En iyileri gerçek dolar fiyatına yakındır,
+ * ucuzları bisikletler gibi bilerek gerçeğin altındadır. Seviye kilidi yalnız ustalık renklerinde kalır, gerisinde kilit fiyattır (docs/devir/gorev-ekonomi.md).
  */
-const SCALE = { fork: [1.6, 0.5], shock: [1.6, 0.5], brakes: [1.5, 0.12], rotor: [1.6, 0.5], tires: [1.5, 0.3], rims: [1.6, 0.5], hub: [1.6, 0.5], bar: [1.6, 0.5], grips: [1.6, 0.5], saddle: [1.6, 0.5], pedals: [1.6, 0.5], helmet: [1.6, 0.2], armor: [1.6, 0.3], pads: [1.6, 0.3] }, LOOKS = [1.9, 0.3], RANK = new Set(['paint', 'jersey']);
-for (const i of ITEMS) if (i.slot !== 'bike') { const [a, b] = SCALE[i.slot] || LOOKS, p = i.price * (a + b * i.price / 1000), step = p < 2000 ? 50 : p < 20000 ? 100 : 500; i.price = Math.round(p / step) * step; if (!RANK.has(i.slot)) delete i.level; }
+const SCALE = {
+  fork: [-15, 150], shock: [-95, 165], brakes: [-65, 83], rotor: [-8, 62], tires: [17, 37], rims: [-75, 200], hub: [2, 114], bar: [-9, 64], grips: [25, 0], saddle: [-5, 78], pedals: [3, 85], paint: [0, 50], paint2: [0, 40],
+  helmet: [10, 42], goggles: [-28, 70], camera: [-10, 165], armor: [0, 37], pads: [0, 40], jersey: [5, 28], pants: [0, 65], gloves: [0, 60], shoes: [12, 65],
+}, RANK = new Set(['paint', 'jersey']);
+for (const i of ITEMS) if (i.slot !== 'bike') { const [a, b] = SCALE[i.slot]; if (i.price) i.price = tidy(a + b * i.price / 1000); if (!RANK.has(i.slot)) delete i.level; }
 export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 /** Ön tekerin düşey yolu (m). travelF çatalın kendi ekseni boyuncadır; eksen yatık olduğu için teker ondan az yükselir. */
 export const frontTravel = g => g.travelF * Math.sin((g.hta || 64) * Math.PI / 180);

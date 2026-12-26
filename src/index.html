@@ -48,7 +48,7 @@
   // DIL: bu dosyadaki sözlerin çevirileri; derlerken dolar (tools/build.mjs). Deposu kapalı tarayıcıda seçim window.name ile gelir (ui/donus.js)
   var DIL = /*DIL*/{}, L = '', K = 'junior-freeride', A = navigator.languages || [navigator.language || ''];
   try { L = JSON.parse(W.localStorage.getItem(K)).settings.lang || ''; } catch (e) { /* kayıt yok */ }
-  if (!L) try { L = JSON.parse(W.name.split(K + '.don')[1]).lang || ''; } catch (e) { /* yeni açılış */ }
+  if (!L) try { L = JSON.parse(W.name.split(K + '.don4')[1]).lang || ''; } catch (e) { /* yeni açılış */ }
   for (var j = 0; j < A.length && !L; j++) for (var k in DIL) { var c = A[j].toLowerCase(); if (c === k.toLowerCase() || c.split('-')[0] === k) { L = k; break; } }
   D.documentElement.lang = L = L || 'en';
   function T(s) { return DIL[L] && DIL[L][s] || s; }

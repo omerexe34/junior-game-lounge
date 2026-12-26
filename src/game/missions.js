@@ -2,7 +2,7 @@ import { GIFTS, SHOPPING, milestones, nextBike } from './missions-data.js';
 import { createRidePurse } from './missions-ride.js';
 import { createPurse } from './missions-purse.js';
 import { createLineBook } from './missions-lines.js';
-import { EASE, LINE_PAY, MEDALS, SIMIT_PAY, ZONE_PAY, comboFatigue, raceMedal, simitPay, transferBase, transferPay, transferXp, zoneMedal } from './missions-econ.js';
+import { EASE, LINE_PAY, MEDALS, SIMIT_PAY, ZONE_PAY, comboFatigue, raceMedal, simitPay, transferAgain, transferBase, transferXp, zoneMedal } from './missions-econ.js';
 import { raceRun, zoneRun, deliveryRun, transferRun, behindGate } from './missions-modes.js';
 import { createGhostView } from './missions-ghost.js';
 import { runUp } from './missions-aim.js';
@@ -164,9 +164,9 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     const dx = e.pos.x - e.from.x, dz = e.pos.z - e.from.z, l = Math.hypot(dx, dz); return l > 0.6 * flat(t.from, t.to) && dx * Math.sin(t.from.yaw) + dz * Math.cos(t.from.yaw) > 0.88 * l;
   }
   function award(t, link) {
-    const n = D.done[t.id] || 0, diff = t.difficulty || 1, first = n === 0, reward = transferPay(transferBase(t), n);
+    const n = D.done[t.id] || 0, diff = t.difficulty || 1, first = n === 0, reward = first ? transferBase(t) : 0; // tekrarın ödülü bir Coin etmez: sürüşün kavanozunda birikir
     D.done[t.id] = n + 1; store.stat('transfers', 1); markers.transferDone(W.transfers.indexOf(t), true);
-    pay(reward, transferXp(diff, n), mark('Transfer'), 1);
+    if (!first) ride.small(transferAgain(diff, n)); pay(reward, transferXp(diff, n), mark('Transfer'), 1);
     bus.emit('transfer', { id: t.id, name: t.name, reward, first, difficulty: diff, link, size: t.size || 0, points: (first ? 200 + 100 * diff : 60 * diff) * (t.feat ? 2 : 1) }); if (first && t.feat && !W.transfers.some(q => q !== t && q.feat && D.done[q.id])) bus.emit('milestone', { id: 'uclu', name: mark('First triple') });
     run?.on?.('transfer', t); goalT = 0; blipDirty = true; check();
   }
