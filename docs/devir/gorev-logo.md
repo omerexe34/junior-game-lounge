@@ -12,3 +12,5 @@ The player chose the name on 26 December, 17:44 UTC: "Let it be Stepdown Freerid
 - Vector paths only, at most 9 KB for the logo, no fonts needed at run time, no ids that clash.
 
 **Where it goes:** `tools/arayuz/logo.py` writes `src/ui/logo.js` (title, loading page); `tools/android/icon.svg` and `icons.mjs` write all app icons, splash and shop icon; name on jerseys through `print('STEPDOWN')`.
+
+**17:55 UTC, the player about the logo with the rider (concept b, in the game since then): "No, the logo is not good, give me a prompt, I will have it made by another tool."** He got a prompt (only the word STEPDOWN, no FREERIDE, realistic rider or none, no cartoon). When his picture comes: put it into the title and loading page and make the app icons from it. Until then concept b stays.
