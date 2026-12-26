@@ -46,3 +46,5 @@ Goggles: brand mark **99%**: **99% Armeda**, **99% Racecrew**; **Knott Outlook**
 Protection: chest **Rox Raceplate**, **Lett 3.5**; knees **Rox Launchpad**, **COP Joint**; gloves **Rox Warden**, **ODE Palm**; shoes **Nine Ten Freeride**, **Ride Theory**.
 
 New bikes from the player's photos (`gorev-birebir.md`): kasirga = Santa Luz V12, yaman = Commensal FRX, devran = Gigant Rein, ari = Dartmoon Wasp, kaya = Rockraider Street. New parts: am_rox_hover = Rox Hover Factory, ma_zek_kirmizi = Rokko ZEK Ultimate (gloss red).
+
+Kask kameraları (yuva Camera, `gorev-kaskkam.md`): Goride Hero 13, Goride Hero 12 White, DGI Osmo Act 5, Instant 360 Ace, Instant 360 Mini. Logolar bizimdir.
