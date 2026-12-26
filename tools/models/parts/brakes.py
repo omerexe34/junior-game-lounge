@@ -1,8 +1,8 @@
-"""Frenler ve göbekler: üç kaliper, dört disk deseni, beş göbek, 220 takozu, ön dingil milleri.
+"""Frenler ve göbekler: üç kaliper, beş göbek, 220 takozu, ön dingil milleri.
 
 Parçalar
 - cal_h4 dört pistonlu iniş freni, cal_h2 hafif iki pistonlu, cal_mech telli.
-- rotor_160 rotor_180 rotor_203 rotor_220; rotor_160_203 ve rotor_180_203 aynı desenin 203 mm yapımı (kulaklar 203 mm'ye göre sabit).
+- Diskler ayrı pakettedir: disk.py (levha ve kutupsal çokgen araçlarını buradan alır).
 - hubF_110 hubF_100 (ön), hubR_157 hubR_148 hubR_135 (arka): sayı göbek genişliği, mm.
 - adapter_220: 220 mm diskte kulakla kaliper arasındaki takoz. axleF_110 axleF_100: ön göbeğin içinden geçen mil.
 
@@ -140,137 +140,6 @@ def torx(p, axis, r, h, seg=12, sock=.46):
 def stud(p, axis, r, h, seg=6, k=.8):
     """Uzak düzey cıvata başı: kapalı, tepesi hafif dar silindir."""
     return M.lathe([(r, -.0002), (r, h * .55), (r * k, h), (0, h)], p, axis, seg, crease=50)
-
-
-# ---------------------------------------------------------------- disk desenleri (yz çokgenleri). L: ayrıntı düzeyi
-TOL = (1.1e-4, 4e-4)  # yakın düzeylerde çokgen sadeleştirme payı
-SEG = ((88, 3, 8, 3), (36, 1, 4, 1), (32, 1, 4, 1), (20, 1, 4, 1))  # kenar sayısı: dış çevre, köşe yayı, yuvarlak delik, yarık ucu
-
-
-def web(Ro, L, arms, hub=.0285, r=.0035, ring=None):
-    """Göbek + kollar + (varsa) sürtünme halkası. arms: [(yol, kökte en, uçta en)]. Uzak düzeyde kollar düz, kenarlar seyrek."""
-    e, q, *_ = SEG[L]; far = L > 1
-
-    def thin(P):
-        if L < 2: return np.vstack([P[:-1:1 + L], P[-1:]])  # son nokta hep kalır: kol halkaya değer
-        return P[[0, -1]] if L == 3 else P[np.linspace(0, len(P) - 1, 4).astype(int)] if len(P) > 7 else P[[0, len(P) // 2, -1]]
-    g = U([circle(hub, e // 3 if far else e // 2)], [stroke(thin(P), a, b, 1 if far else 4 - L) for P, a, b in arms], [ring] if ring else [])
-    return g.simplify(2.5e-4) if far else fillet(g, r, q).simplify(TOL[L])  # mikron boyu kenarlar sadeleştiriciyi yanıltır
-
-
-def band_of(Ro, L, edge=None):
-    """Sürtünme halkası. edge: düz daire yerine dalgalı dış kenar."""
-    e = SEG[L][0]; return (edge or circle(Ro, e)).difference(circle(Ro - RIM, 12 if L == 3 else e))
-
-
-def by_level(L, near, mid):
-    """Delikler: yakın düzeylerde gerçek desen, telefonda birkaç iri yarık, en uzakta hiç."""
-    return near if L < 2 else mid if L == 2 else []
-
-
-def pat_160(Ro, L):
-    """Tek parça pres disk: üçerli eğik yuvarlak delik sıraları, altı kıvrık kol."""
-    nh = min(SEG[L][2], 6); n = 6 * int(round(Ro * 38)); k = .072 / (Ro - .0076); sw = D(-40) * (Ro - .0415) / .0385
-    arms = [(arc_path(.024, a, Ro - .0130, a + sw, 9), .0108, .0082) for a in np.arange(6) * TAU / 6]
-    # delikler arasında en az 1.4 mm köprü: pahlar birbirine girmesin
-    trio = [disc(pol(Ro + r, D(a * k)), d, nh) for r, a, d in ((-.0113, -4.5, .0025), (-.0073, 0, .0025), (-.0036, 4.0, .0021))]
-    far = stroke(arc_path(Ro - .0120, D(-4 * k), Ro - .0034, D(4 * k), 2), .0046, .0042, 1)
-    return dict(steel=web(Ro, L, arms, ring=band_of(Ro, L)), holes=by_level(L, around(trio, n), around(far, 12)), bolts='steel')
-
-
-def pat_180(Ro, L):
-    """Tek parça dalga kenarlı disk: uzun damla yarık ile iki yuvarlak delik sırayla; her biri ikiye ayrılan altı kol."""
-    _, _, nh, m = SEG[L]; n = 12; k = .082 / (Ro - .008); s = (Ro - .0415) / .0485; w = lambda r: wave(r, .0017, n, 0, (8, 4, 3, 2)[L])
-    ring = w(Ro).difference(w(Ro - .0146) if L < 3 else circle(Ro - RIM, 12)); fork = (-6, -36) if L < 3 else (-20,)
-    arms = [(arc_path(.022, a, Ro - .0125, a + D(b * s), 9), .0100, .0068) for a in D(-9) + np.arange(6) * TAU / 6 for b in fork]
-    drop = stroke(arc_path(Ro - .0116, D(-5.0 * k), Ro - .0040, D(4.4 * k), 3 if L == 0 else 2), .0050, .0034, m)
-    pair = [disc(pol(Ro + r, D(15 + a * k)), .0025, nh) for r, a in ((-.0120, -3.4), (-.0064, 1.6))]
-    return dict(steel=web(Ro, L, arms, r=.0030, ring=ring), holes=by_level(L, around([drop, *pair], n), around(drop, n)), bolts='ano')
-
-
-def floating(Ro, ang, rb, L, edge=None):
-    """Yüzer çelik halka: iç kulakları, göbek kolları ile aynı makarayı yarım ay yuvalarla paylaşır. -> (halka, makara yuvaları, merkezler)"""
-    b = [pol(rb, t) for t in ang]; ring = band_of(Ro, L, edge)
-    if L > 1: return ring, None, b
-    hole = U([disc(c, .0046, 10) for c in b]) if L == 0 else shapely.Polygon()  # düzey 1'de makaranın arka başı yok: yuva açılırsa içi görünür
-    tab = [stroke([c * (rb - .001) / rb, c * (Ro - RIM + .003) / rb], .0135, .0168, 2) for c in b]
-    g = fillet(U(ring, tab), .0030, SEG[L][1]).difference(circle(rb + .0003, 180)).difference(hole)
-    return shapely.Polygon(g.exterior.simplify(TOL[L]), [q.simplify(TOL[L] * 2) for q in g.interiors]), hole, b  # iç kenar gölgede: daha seyrek
-
-
-def spider(Ro, L, arms, b, hole, rb, win=None):
-    """Yüzer diskin alüminyum göbeği: kollar, uçlarında makara gözleri; yakın düzeylerde hafifletme pencereleri."""
-    g = web(Ro, L, arms, .0296, .0045 if L == 0 else .0030)
-    if L > 1: return g
-    g = fillet(U(g, [disc(c, .0066, 10 if L == 0 else 6) for c in b]), .003, 2 if L == 0 else 1)
-    g = g.intersection(circle(rb - .0003, 180)).difference(hole); return (g.difference(U(win)) if win else g).simplify(TOL[L] * 2.6)
-
-
-def pat_203(Ro, L):
-    """Tek parça çelik yarış diski: on iki ince, geriye yatık kol; halkada eğik yarık ile yuvarlak delik sırayla."""
-    _, _, nh, m = SEG[L]; n = 24; sw = D(-33)
-    arms = [(arc_path(.0262, a, Ro - .0130, a + sw, 9), .0072, .0052) for a in np.arange(12) * TAU / 12]
-    slot = stroke(arc_path(Ro - .0122, D(-4.6), Ro - .0040, D(1.8), 2), .0036, .0030, m); dots = [disc(pol(Ro + r, D(q)), d, nh) for r, q, d in ((-.0112, 3.6, .0018), (-.0046, 6.6, .0018))]
-    far = stroke(arc_path(Ro - .0120, D(-5), Ro - .0036, D(3), 2), .0050, .0044, 1)
-    return dict(steel=web(Ro, L, arms, .0300, .0026, band_of(Ro, L)), holes=by_level(L, around([slot, *dots], n), around(far, 12)), bolts='steel')
-
-
-def pat_220(Ro, L):
-    """Yarış diski: vurgu renkli beş V kollu göbek, merkez kilit, on makara; dalga kenar, uzun ve kısa yarık ile küçük delik."""
-    m = SEG[L][3]; n = 16; rb = .0895; pairs = [(i * TAU / 5, s) for i in range(5) for s in (-1, 1)]; ph = [a + s * D(13) for a, s in pairs]
-    ring, hole, b = floating(Ro, ph, rb, L, wave(Ro, .0020, 10, D(18), (10, 5, 3)[L]) if L < 3 else None)
-    cut = lambda r0, a0, r1, a1, *w: stroke(arc_path(Ro + r0, D(a0), Ro + r1, D(a1), 2), *w)
-    arms = [(arc_path(.022, a + s * D(10.5), .0960 if L > 1 else .0880, a + s * D(13), 4), .0098, .0086) for a, s in pairs]
-    long, short = cut(-.0126, -4.4, -.0046, 2.6, .0040, .0032, m), cut(-.0126, 1.6, -.0080, 5.6, .0040, .0034, m)
-    dot = disc(pol(Ro - .0052, D(8.0)), .0018, 6)
-    holes = by_level(L, around([long, short, dot][:3 - L], n), around(long, 12))
-    return dict(steel=ring, spider=spider(Ro, L, arms, b, hole, rb), mat='anoC', pins=b, holes=holes, bolts=None)
-
-
-ROT = {'160': (pat_160, .080), '180': (pat_180, .090), '203': (pat_203, .1015), '220': (pat_220, .110),
-       '160_203': (pat_160, .1015), '180_203': (pat_180, .1015)}
-SPX = (-HT, HT + .0005)  # alüminyum göbek: iç yüzü göbek flanşına oturur, dışa doğru biraz kalın
-
-
-def rotor(name):
-    """Dört düzey ayrı ayrı kurulur. Ölçek çok dar: sadeleştirici dokunursa kol arasını üçgenle kapatabiliyor."""
-    fn, Ro = ROT[name]; p = M.Part('rotor_' + name); p.opt = {'scale': .08}
-    for L in range(4): _rotor_level(p, fn(Ro, L), Ro, L)
-    return p
-
-
-def _rotor_level(p, r, Ro, L):
-    k, near, sp = ONLY[L], L < 2, r.get('spider'); bore = circle(.0175, 24 if L == 0 else 12)
-    steel = r['steel'].difference(bore) if near and sp is None else r['steel']; steel = steel.difference(U(r['holes'])) if r['holes'] else steel
-    inner = (lambda C: np.hypot(*C[0]) < Ro - .014 and len(C) > 40) if sp is not None else None  # iki parçalıda iç kenar gölgede: pahsız
-    wide = None if near else lambda C: np.ptp(C, axis=0).max() > (.016 if L == 2 else 2 * Ro - .01)  # 2'de delikler, 3'te bütün iç kenarlar duvarsız
-    p.add(sheet(steel, -HT, HT, .00030 if L == 0 else 0, walls=wide, sharp=inner), 'rotor', k); top = HT if sp is None else SPX[1]
-    if sp is not None:
-        x0 = SPX[0] if near else SPX[0] - 1e-4  # uzakta halkayla aynı düzleme düşüp titremesin
-        p.add(sheet(sp.difference(bore) if near else sp, x0, top, .00035 if L == 0 else 0, walls=wide), r['mat'], k)
-    if not near: return
-    for c in r.get('pins', []): _pin(p, np.array([0, *c]), top, L)
-    if r['bolts']:
-        for a in BA:
-            q = (top, *pol(BC, a)); p.add(torx(q, (1, 0, 0), .0048, .0024, 9) if L == 0 else stud(q, (1, 0, 0), .0048, .0022, 5), r['bolts'], k)
-    else: p.add(lockring(L, top), 'ano', k)
-
-
-def _pin(p, q, top, L):
-    """Makara perçin: dışta oyuk başlık, içte düz pul."""
-    rim = [(.0054, 0), (.0051, .0008), (.0029, .0008), (0, .0002)] if L == 0 else [(.0054, 0), (.0048, .0008), (0, .0008)]
-    p.add(M.lathe(rim, q + [top - .0001, 0, 0], (1, 0, 0), 9 if L == 0 else 5, crease=40), 'steel', ONLY[L])
-    if L == 0: p.add(M.lathe([(.0054, 0), (.0050, .0007), (0, .0007)], q - [HT - .0001, 0, 0], (-1, 0, 0), 7), 'steel', ONLY[L])
-
-
-def lockring(L, x):
-    """Merkez kilit bileziği: dış çevresinde anahtar çentikleri, yüzünde basamak."""
-    r = .0246
-    if L: return M.lathe([(r, x), (r - .0004, x + .0036), (.0184, x + .0040), (.0176, x)], (0, 0, 0), (1, 0, 0), 14)
-    a = np.arange(36); rim = shapely.Polygon(pol(np.where(a % 3 == 0, r - .0016, r), a / 36 * TAU)).difference(circle(r - .0042, 16))
-    v, n, t = sheet(rim, x - .0002, x + .0026, .0003, crease=30, walls=lambda C: len(C) > 30); t = t[~(n[t][:, :, 0] < -.9).all(1)]  # yaslanan arka yüz çizilmez
-    top = [(r - .0042, x + .0026), (r - .0046, x + .0040), (.0184, x + .0040), (.0176, x + .0034), (.0176, x + .0010)]
-    return M.join((v, n, t), M.lathe(top, (0, 0, 0), (1, 0, 0), 16))
 
 
 # ---------------------------------------------------------------- göbekler
@@ -626,7 +495,7 @@ def axle(name):
 
 # ---------------------------------------------------------------- paket
 CAL = {'cal_h4': cal_h4, 'cal_h2': cal_h2, 'cal_mech': cal_mech}
-PARTS = {f'rotor_{k}': (lambda k=k: rotor(k)) for k in ROT} | {k: (lambda k=k: hub(k)) for k in HUB} | CAL
+PARTS = {k: (lambda k=k: hub(k)) for k in HUB} | CAL
 PARTS |= {'adapter_220': adapter_220} | {k: (lambda k=k: axle(k)) for k in AXLE_F}
 
 
@@ -634,13 +503,12 @@ def _meta():
     """JS'in okuduğu ölçüler.
     hub.<ad>: fl/fr sol ve sağ flanş orta düzlemi x, rl/rr tel deliği yarıçapı, off telin flanştan uzaklığı,
       end uç kapaklarının alnı, rotor disk düzlemi x.
-    <kaliper>.hose: [hortumun başladığı nokta, çıkış yönü]. rotor.<ad>: r dış yarıçap, ri sürtünme halkasının içi.
+    <kaliper>.hose: [hortumun başladığı nokta, çıkış yönü].
     post: kulak eksenleri (x, ±z), oturma yüzü y, r oturma yüzünün dingile uzaklığı (203 mm). lift: 220'de kaliperin dışarı kayması.
     axle.<ad>: r yarıçap, x yarı boy."""
     m = {k: {'hose': [F.vec(hose_start(k)), F.vec(M.unit(HOSE_D))]} for k in CAL}
     of = lambda H: {**{q: H[q] for q in ('fl', 'fr', 'rl', 'rr')}, 'off': SPOKE_OFF, 'end': [H['h'], -H['h']], 'rotor': round(F.rotor_x(H['h']), 5)}
     m['hub'] = {k: of(H) for k, H in HUB.items()}
-    m['rotor'] = {f'rotor_{k}': {'r': r, 'ri': round(r - RIM, 5)} for k, (_, r) in ROT.items()}
     m['post'] = {'x': F.POST_X, 'y': SEAT, 'z': EAR, 'r': round(-AXLE + SEAT, 5)}; m['lift'] = LIFT
     m['axle'] = {k: {'r': r, 'x': x} for k, (r, x) in AXLE_F.items()}; return m
 
@@ -648,8 +516,7 @@ def _meta():
 META = _meta()
 
 # ---------------------------------------------------------------- sunum ve köşe gölgesi
-SETS = [('hubF_110', 'rotor_203', 'cal_h4', 0), ('hubR_157', 'rotor_220', 'cal_h4', LIFT), ('hubR_148', 'rotor_180_203', 'cal_h2', 0),
-        ('hubF_100', 'rotor_160_203', 'cal_mech', 0), ('hubR_135', 'rotor_160', None, 0), (None, 'rotor_180', None, 0)]
+SETS = [('hubF_110', 'cal_h4', 0), ('hubR_157', 'cal_h4', LIFT), ('hubR_148', 'cal_h2', 0), ('hubF_100', 'cal_mech', 0), ('hubR_135', None, 0)]
 
 
 def placed(o, t, a=0.0):
@@ -664,26 +531,13 @@ def _shown(o):
 
 
 def SCENE(P):
-    """Yan yana altı teker göbeği: göbek, disk ve kaliper birlikte, araçtaki yerlerinde."""
+    """Yan yana beş teker göbeği: göbek ve kaliper birlikte, araçtaki yerlerinde."""
     P = {n: _shown(o) for n, o in P.items()}; out = []
-    for i, (h, r, c, lift) in enumerate(SETS):
-        o = np.array([0, .125 - .25 * (i // 3), .25 * (1 - i % 3)]); x = F.rotor_x(HUB[h]['h']) if h else 0; a = D(-20)
+    for i, (h, c, lift) in enumerate(SETS):
+        o = np.array([0, .125 - .25 * (i // 3), .25 * (1 - i % 3)]); x = F.rotor_x(HUB[h]['h']); a = D(-20)
         if h in P: out.append(placed(P[h], o))
-        if r in P: out.append(placed(P[r], o + [x, 0, 0]))
         out += [placed(P[n], o + [x, *pol(-AXLE + lift, a)], a) for n in (c, 'adapter_220' if lift else None) if n in P]
     return out or list(P.values())
-
-
-class SheetShade:
-    """Disk gölgesi: geniş düz yüz yalnız levhadan, kalanlar her şeyden gölge alır. Yüzde köşe seyrek olduğundan perçinin ya da
-    cıvatanın dibindeki karanlık köşe uzun üçgenler boyunca lekeye dönüşüyordu."""
-    def __init__(self, o):
-        v, n, t, m, k = o.arrays(); flat = (np.abs(v[t][:, :, 0] - .5 * SPX[1] + .5 * HT) < .5 * (SPX[1] + HT) + 2e-4).all(1)
-        self.all, self.sheet = bake.Occluder([o]), bake.Occluder([(v, n, t[flat], m, k)])
-
-    def ao(self, p, n, *a):
-        out = self.all.ao(p, n, *a); face = (np.abs(n[:, 0]) > .99) & (np.abs(p[:, 0]) < SPX[1] + 1e-4); out[face] = self.sheet.ao(p[face], n[face], *a)
-        return out
 
 
 def OCCLUDERS(P):
@@ -691,7 +545,6 @@ def OCCLUDERS(P):
     def ring(r, r0, x, mat='rotor', t=HT): return M.Part(mat).add(sheet(circle(r, 48).difference(circle(r0, 48)), x - t, x + t), mat)
     out = {}
     for n, o in P.items():
-        if n.startswith('rotor'): out[n] = SheetShade(o); continue
         q = [o]
         if n in CAL: q.append(placed(ring(.1015, .1015 - RIM, 0), [0, AXLE, 0]))
         if n == 'adapter_220': q.append(placed(ring(.110, .110 - RIM, 0), [0, AXLE - LIFT, 0]))

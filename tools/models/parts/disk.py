@@ -13,7 +13,6 @@ import numpy as np
 import shapely
 from shapely import affinity
 from jf import bake, mesh as M
-from jf.marka import text
 from parts.brakes import ONLY, TAU, D, U, _no_sliver, arc_path, around, circle, disc, fillet, placed, pol, sheet, stroke, stud, torx, wave
 
 LIBS = ('parts/brakes.py',)
@@ -65,9 +64,9 @@ def plate(p, poly, x0, x1, mat, L, bv=.35):
 
 
 def rivet(p, c, x, L, r=5.4, mat='steel', cap=None):
-    """Yüzer diskin makarası: tornalanmış başlık, ortası çukur; arkada düz pul."""
+    """Yüzer diskin makarası: tornalanmış başlık, ortası çukur; arkada düz pul. Kaliperin yarığı 2.9 mm: başlık disk düzleminden 2.4 mm'yi geçmez."""
     if L > 1: return
-    prof = [(r, 0), (r - .25, .75), (r - .9, 1.0), (r * .56, 1.0), (r * .46, .45), (0, .35)] if L == 0 else [(r, 0), (r - .5, 1.0), (r * .5, .9), (0, .3)]
+    prof = [(r, 0), (r - .25, .6), (r - .9, .85), (r * .56, .85), (r * .46, .35), (0, .25)] if L == 0 else [(r, 0), (r - .5, .85), (r * .5, .75), (0, .2)]
     q = np.array([x - .05, *c]) * MM; p.add(M.lathe(np.array(prof) * MM, q, (1, 0, 0), 12 if L == 0 else 7, crease=35), mat, ONLY[L])
     if L == 0:
         p.add(M.lathe(np.array([(r, 0), (r - .4, .7), (0, .7)]) * MM, np.array([-HT + .1, *c]) * MM, (-1, 0, 0), 8), 'steel', ONLY[L])
@@ -115,7 +114,7 @@ def factory(p, Ro, L):
     band = circle(Ro, SEG[L]).difference(core); web = U([circle(30.5, (48, 24, 14, 10)[L])], arms, [band])
     if L < 2: web = fillet(web, 2.6, (4, 1)[L]).difference(circle(BORE, (32, 16)[L]))
     cut = lambda r0, a0, r1, a1, wd: stroke([P2(Ro, r0, a0 * k), P2(Ro, r1, a1 * k)], wd, None, m)
-    m = 1 if L else 3; a, b, dot = cut(-13.1, -5.4, -6.9, -1.2, 3.1), cut(-8.8, 1.0, -2.8, 5.0, 3.1), [disc(P2(Ro, r, q * k), 1.55, (7, 5)[min(L, 1)]) for r, q in ((-3.6, -4.2), (-12.0, 4.2))]
+    m = 1 if L else 2; a, b, dot = cut(-13.1, -5.4, -6.9, -1.2, 3.1), cut(-8.8, 1.0, -2.8, 5.0, 3.1), [disc(P2(Ro, r, q * k), 1.55, (6, 5)[min(L, 1)]) for r, q in ((-3.6, -4.2), (-12.0, 4.2))]
     ring(p, web, core, around([a, b, *dot], n), Ro, w, L, around(cut(-12.6, -5, -3.2, 5, 5.0), 12) if L == 3 else around([cut(-13, -5, -6.4, -1, 3.9), cut(-9.2, 1, -2.8, 5, 3.9)], n))
     bolts(p, HT, L)
 
@@ -148,9 +147,9 @@ def freezer(p, Ro, L):
     legs = [stroke(arc_path(24.5, a + D(s * 15 + 20), rb, a + D(s * 1.7), (7, 4, 3, 2)[L]), 7.4, 5.6, 1 if L > 1 else 3) for a in ph for s in (1, -1)]
     hub = U([circle(30.5, (48, 24, 14, 10)[L])], legs, [disc(pol(rb, a), 6.6, (16, 8, 5, 4)[L]) for a in ph])
     if L < 2: hub = fillet(hub, 2.4, ARC[L]).difference(circle(BORE, (32, 16)[L]))
-    plate(p, slim(hub, L), -HT - (0 if L < 2 else .15), HT + .9, 'discC', L, .55)
-    for a in ph: rivet(p, pol(rb, a), HT + .9, L, 4.7)
-    lock(p, HT + .9, L)
+    plate(p, slim(hub, L), -HT - (0 if L < 2 else .15), HT + .6, 'discC', L, .55)
+    for a in ph: rivet(p, pol(rb, a), HT + .6, L, 4.7)
+    lock(p, HT + .6, L)
 
 
 def storma(p, Ro, L):
@@ -185,9 +184,9 @@ def wavy(p, Ro, L):
     if L < 2:
         hub = fillet(hub, 5.0, (5, 2)[L]).difference(circle(BORE, (32, 16)[L]))
         hub = hub.difference(U([stroke(arc_path(39, a + D(40 * (rb - 39) / (rb - 24)), rb - 12, a + D(40 * 12 / (rb - 24)), (8, 4)[L]), 6.0, 4.0, 3 if L == 0 else 1) for a in up]))  # kolun içi boş
-    plate(p, slim(hub, L), -HT - (0 if L < 2 else .15), HT + 1.0, 'discC', L, .6)
-    for a in up: rivet(p, pol(rb, a), HT + 1.0, L, 5.2)
-    lock(p, HT + 1.0, L)
+    plate(p, slim(hub, L), -HT - (0 if L < 2 else .15), HT + .6, 'discC', L, .6)
+    for a in up: rivet(p, pol(rb, a), HT + .6, L, 5.2)
+    lock(p, HT + .6, L)
 
 
 def floating(p, Ro, L):
@@ -200,9 +199,9 @@ def floating(p, Ro, L):
     arms = [stroke(arc_path(25, a + D(33), rb, a, (9, 5, 3, 2)[L]), 8.4, 6.8, 1 if L > 1 else 3) for a in ph]
     hub = U([circle(30.5, (54, 27, 18, 9)[L])], arms, [disc(pol(rb, a), 6.6, (18, 8, 5, 4)[L]) for a in ph])
     if L < 2: hub = fillet(hub, 2.8, ARC[L]).difference(circle(BORE, (32, 16)[L]))
-    plate(p, slim(hub, L), -HT - (0 if L < 2 else .15), HT + 1.1, 'discC', L, .7)
-    for a in ph: rivet(p, pol(rb, a), HT + 1.1, L, 5.6)
-    lock(p, HT + 1.1, L)
+    plate(p, slim(hub, L), -HT - (0 if L < 2 else .15), HT + .6, 'discC', L, .7)
+    for a in ph: rivet(p, pol(rb, a), HT + .6, L, 5.6)
+    lock(p, HT + .6, L)
 
 
 MODEL = {'factory': factory, 'freezer': freezer, 'storma': storma, 'wave': wavy, 'floating': floating}
