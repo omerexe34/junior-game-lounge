@@ -42,6 +42,8 @@ final class Bridge {
         String takeLink();
         void onShare(String text);
         void onMic(boolean on);
+        /** Mağazanın satışı; deneme uygulamasında null. */
+        Shop shop();
     }
 
     private final Host host;
@@ -204,6 +206,22 @@ final class Bridge {
     @JavascriptInterface public boolean canKeep() { return Shots.Writer.gallery(); }
 
     @JavascriptInterface public boolean fileKeep(int id) { return Shots.Writer.gallery() && shots.keep(id); }
+
+    // --- Coin satışı (Shop.java; oyun tarafı src/core/native.js createShop). Satış yalnız mağaza paketinde vardır. ---
+
+    @JavascriptInterface public boolean shop() { return host.shop() != null; }
+
+    @JavascriptInterface public void shopOpen(String ids) { Shop shop = host.shop(); if (shop != null) shop.open(ids); }
+
+    @JavascriptInterface public String shopRead() { Shop shop = host.shop(); return shop == null ? "{}" : shop.read(); }
+
+    @JavascriptInterface public void shopBuy(String id, String who) { Shop shop = host.shop(); if (shop != null) shop.buy(id, who); }
+
+    /** Karşılığı verildi ve kaydedildi. Önce kaydın yedeği diske iner, sonra mağazaya söylenir: söyledikten sonra satın alma bir daha gelmez. */
+    @JavascriptInterface public void shopDone(String token, boolean keep) {
+        Shop shop = host.shop();
+        if (shop != null && prefs.edit().commit()) shop.done(token, keep);
+    }
 
     // --- Kayıt yedeği. Damga (an) hangi kopyanın daha yeni olduğunu söyler; sayı olarak değil metin olarak taşınır. ---
 

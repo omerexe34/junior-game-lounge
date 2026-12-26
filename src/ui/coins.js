@@ -5,15 +5,16 @@ import { h, text } from './dom.js';
 import { thumb } from './thumbs.js';
 
 /** Paketin fiyatı: mağaza bağlıysa onun söylediği (ülkenin parası), değilse bizim listemiz. */
-const price = (ctx, p) => ctx.native?.prices?.()?.[p.id] || new Intl.NumberFormat(lang(), { style: 'currency', currency: lang() === 'tr' ? 'TRY' : 'USD' }).format(lang() === 'tr' ? p.tl : p.usd);
+const price = (ctx, p) => ctx.till?.prices[p.id] || new Intl.NumberFormat(lang(), { style: 'currency', currency: lang() === 'tr' ? 'TRY' : 'USD' }).format(lang() === 'tr' ? p.tl : p.usd);
 
 /** Coin sayfası: solda bugünün hediyesi ve görevleri (sürerek kazanmak), sağda indirim ve paketler. Satış hiçbir zaman kendiliğinden açılmaz, oyuncu gelir. */
 export function createCoins(ctx) {
   const S = () => ctx.store, purse = h('b.cuzdan'), days = h('div.gunler'), take = h('div'), list = h('div.isler'), deal = h('div'), packs = h('div.paketler'), day = h('div.bugun.scroll', null, h('h3', null, t('Today')), days, take, list), shop = h('div.kasa.scroll', null, deal, packs), el = ctx.page('coins', t('Coins'), h('div.ikiyan.scroll', null, day, shop), purse);
-  const got = n => { if (!n) return; ctx.sfx('buy'); ctx.buzz(25); draw(); };
+  let busy = false; const got = n => { if (!n) return; ctx.sfx('buy'); ctx.buzz(25); draw(); };
   function buy(p) {
-    if (!ctx.native?.buy) { ctx.toast({ text: t('Not on sale yet'), sub: t('Coin packs open with the store version') }); return; }
-    ctx.native.buy(p.id).then(r => { if (r?.receipt && S().grant(p.id, r.receipt)) { got(1); ctx.toast({ text: t('Thank you'), kind: 'good' }); } }, () => ctx.toast({ text: t('The purchase did not go through'), kind: 'bad' }));
+    if (!ctx.till?.open) { ctx.toast({ text: t('Not on sale yet'), sub: t('Coin packs open with the store version') }); return; }
+    if (busy) return; busy = true; const bad = () => ctx.toast({ text: t('The purchase did not go through'), kind: 'bad' });
+    ctx.till.buy(p.id).then(r => { if (r.coins) { got(1); ctx.toast({ text: t('Thank you'), sub: t('{money} added', { money: coins(r.coins) }), kind: 'good' }); } else if (r.wait) ctx.toast({ text: t('Waiting for the payment'), sub: t('Your coins come when it is paid') }); else if (r.no) bad(); }, bad).finally(() => { busy = false; });
   }
   function draw() {
     const s = S(), g = s.daily(), sale = s.sale(); text(purse, s.rich ? '∞' + COIN : coins(s.purse));
@@ -24,6 +25,7 @@ export function createCoins(ctx) {
     const first = !s.data.market.bought; packs.replaceChildren(...(s.starter() ? [ctx.btn('paket.ilk', [h('span.ikili', null, STARTER.items.map(id => thumb(id))), h('b', null, t('Starter pack')), h('span', null, t('{bike}, full face helmet and {money}', { bike: byId[STARTER.items[0]].name, money: coins(STARTER.coins) })), h('strong', null, price(ctx, STARTER)), h('small', null, t('Once only'))], () => buy(STARTER))] : []),
       ...PACKS.map(p => ctx.btn('paket', [h('b', null, coins(p.coins * (first ? 2 : 1))), first && h('small', null, t('First time double')), h('strong', null, price(ctx, p))], () => buy(p))));
   }
+  ctx.bus.on('shop', e => { if (e.coins) ctx.toast({ text: t('{money} added', { money: coins(e.coins) }), sub: t('From your purchase'), kind: 'good' }); if (!el.hidden) draw(); });
   return { el, open: draw };
 }
 

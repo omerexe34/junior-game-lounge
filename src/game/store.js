@@ -33,7 +33,7 @@ const num = (v, d = 0, a = 0, b = 1e12) => (typeof v === 'number' && Number.isFi
 const nums = o => { const r = {}; if (isObj(o)) for (const k of Object.keys(o)) if (Number.isFinite(o[k])) r[k] = o[k]; return r; };
 const fresh = () => ({ v: SAVE_VERSION, money: START_MONEY, xp: 0, level: 1, owned: [...FREE], loadout: { ...DEFAULT_LOADOUT }, builds: {}, done: {}, best: {}, found: [], ghosts: {}, stats: { ...STATS }, settings: { ...SETTINGS }, market: marketOf() });
 /** Coin dükkânının oyuncudaki hâli. step: alınacak hediyenin sırası, got: hediyenin en son alındığı gün, day: görevlerin günü, base: o günün başındaki sayılar, paid: alınan görevler, bought: satın alma sayısı, starter: başlangıç paketi alındı, seen: işlenmiş satın alma fişleri. */
-function marketOf(m) { const o = isObj(m) ? m : {}, L = (a, f) => (Array.isArray(a) ? a.filter(f) : []); return { step: num(o.step) % GIFTS.length | 0, got: num(o.got), day: num(o.day), base: nums(o.base), paid: L(o.paid, i => i === 0 || i === 1 || i === 2), bought: num(o.bought), starter: o.starter === true, seen: L(o.seen, s => typeof s === 'string').slice(-200) }; }
+function marketOf(m) { const o = isObj(m) ? m : {}, L = (a, f) => (Array.isArray(a) ? a.filter(f) : []); return { step: num(o.step) % GIFTS.length | 0, got: num(o.got), day: num(o.day), base: nums(o.base), paid: L(o.paid, i => i === 0 || i === 1 || i === 2), bought: num(o.bought), starter: o.starter === true, seen: L(o.seen, s => typeof s === 'string').slice(-1000) }; }
 
 const known = id => (typeof id === 'string' && Object.hasOwn(byId, id) ? byId[id] : null);
 /** Bisikletin kurulumunda kalabilecek parçalar: sahip olunan, ona uyan, fabrikadan gelmeyen. */

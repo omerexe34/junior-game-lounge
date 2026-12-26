@@ -27,6 +27,7 @@ import { createCamera, CAM_MODES } from './game/camera.js';
 import { createFx } from './game/fx.js';
 import { createCinema } from './game/cinema.js';
 import { createShots } from './game/shots.js';
+import { createTill } from './game/till.js';
 import { createStore } from './game/store.js';
 import { openNet } from './net/index.js';
 import { wearOf } from './net/wear.js';
@@ -215,7 +216,7 @@ async function boot() {
   function resize() { sized = false; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); shopRoom.resize(innerWidth, innerHeight); wake(); }
   let resizeT = 0; const refit = () => { ceil = 0; pacer.refit(); resize(); }, later = () => { refit(); clearTimeout(resizeT); resizeT = setTimeout(refit, 260); }; // telefonda dönüşün ölçüsü gecikmeli gelir
   addEventListener('resize', later); addEventListener('orientationchange', later); visualViewport?.addEventListener('resize', later);
-  const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onResume: () => hush(), onSound: () => hush(), onLink: () => arrive(), onHush: () => { tel.stop(); kask.stop(); } }); ui.native = native; hush(); // başlık müziği başlamadan sorulur
+  let till = null; const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onResume: () => { hush(); till?.resume(); }, onSound: () => hush(), onLink: () => arrive(), onHush: () => { tel.stop(); kask.stop(); } }); ui.native = native; hush(); // başlık müziği başlamadan sorulur
   /** Android geri tuşu: açık ekranı kapatır, oyundaysa molaya alır; başlıkta false döner (kabuk uygulamayı küçültür). */
   function goBack() { if (ui.screen === 'title' || !ui.screen && !playing) return false; if (ui.screen) ui.back ? ui.back() : ui.close(); else if (tel.up) tel.close(); else ui.open('pause'); return true; }
   const pauseNow = () => { tel.stop(); kask.stop(); if (playing && !ui.screen) ui.open('pause'); };
@@ -244,6 +245,7 @@ async function boot() {
   /** Arkadaşların yarışı başlıyor: hangi ekranda olursa olsun oyuncu çizgiye gelir. */
   function summon(at, then) { ui.close(); audio.unlock(); hush(); const go = () => (veiled ? setTimeout(go, 60) : cut(() => { if (demo) endDemo(); endCrash(); ph.clearSafe(); ph.place(at.x, at.y, at.z, at.yaw); bus.emit('respawn', { travel: true }); then(); })); go(); }
   const opened = openNet({ store, bus, world, player: P, ground, reach: native.reach, mic: native.mic }).then(n => { net = n; together = createTogether({ net, missions, ground, player: P, bus, enter: summon, teleport: (q, then) => teleport(q.x, q.y, q.z, q.yaw, then, q.v) }); ui.bind({ net, together }); arrive(); }); // birlikte sürüş; oyuncu istemeden ağa çıkmaz
+  ui.till = till = createTill({ native, store, bus, net: () => net }); opened.catch(() => {}).then(() => till.start()); // yarım kalmış satın almalar açılışta tamamlanır
   /** Öteki sürücüler: odadaki insanlar ya da yarıştaki rakipler. İkisi bir arada olmaz: arkadaşlarla sürerken rakip onlardır. İlk odada ya da ilk inişten sonra yüklenir: yeni oyuncu bedelini ödemez. */
   const drawOthers = async () => { await (crew ||= load()); whom(); return others; }, load = async () => { await opened; others = (await import('./game/others.js')).createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }); R.warm(); };
   bus.on('net', () => { if (net?.room || others) drawOthers(); }); bus.on('mission', e => { if (e.state !== 'start') drawOthers(); }); bus.on('setting', () => { if (store.data.settings.rivals === false && R.on) R.end(); if (others) whom(); });
