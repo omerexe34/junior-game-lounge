@@ -2,12 +2,12 @@
  * Ağ sadeleştirici: kenar çökertme, köşe başına kare hata (Garland ve Heckbert). Çöken köşe öbürünün yerine taşınır, yeni köşe uydurulmaz: kemik ağırlığı, doku yeri ve malzeme olduğu gibi kalır.
  * Uzaktaki sürücünün ağını (far-model.js) oyunun kendi modelinden çıkarır; parçalar değişince elle yapılacak bir iş kalmaz.
  *
- * P: köşe konumları (düz dizi), I: üçgenler (Uint32Array, yerinde değişir), group: birleşmeyecek köşe öbekleri (kemik), tint: üçgenin rengi (sınırı korunur), heavy: köşenin önemi, target: kalacak üçgen.
- * Üreteç (core/slice.js). Dönüş: kalan üçgenlerin sıraları.
+ * P: köşe konumları (düz dizi), I: üçgenler (Uint32Array, yerinde değişir), group: birleşmeyecek köşe öbekleri (kemik), tint: üçgenin rengi (sınırı korunur), heavy: köşenin önemi, targets: her düzeyde kalacak üçgen (azalan).
+ * Üreteç (core/slice.js). Dönüş: düzey başına { left: kalan üçgenlerin sıraları, I: o andaki köşeleri }; köşeler düzeylerde ortaktır.
  */
 const EDGE = 0.35, TINT = 0.12, FLIP = 0.15, SPAN = 2e-4; // açık kenarın ve renk sınırının ağırlığı; dönen yüzün sınırı (kosinüs); eşit hatada kısa kenar önce çöker
 
-export function* simplify({ P, I, group, tint, heavy, target }) {
+export function* simplify({ P, I, group, tint, heavy, targets }) {
   const nv = P.length / 3, nt = I.length / 3, Q = new Float64Array(nv * 10), at = Array.from({ length: nv }, () => []), stamp = new Uint16Array(nv), dead = new Uint8Array(nt); let left = 0;
   const plane = (v, a, b, c, d, w) => { const k = v * 10; Q[k] += w * a * a; Q[k + 1] += w * a * b; Q[k + 2] += w * a * c; Q[k + 3] += w * a * d; Q[k + 4] += w * b * b; Q[k + 5] += w * b * c; Q[k + 6] += w * b * d; Q[k + 7] += w * c * c; Q[k + 8] += w * c * d; Q[k + 9] += w * d * d; };
   const N = [0, 0, 0]; /** Üçgenin birim normali N'ye; dönen: iki katı alan. */
@@ -35,10 +35,11 @@ export function* simplify({ P, I, group, tint, heavy, target }) {
   } for (const e of sides.keys()) { const b = e % nv; offer((e - b) / nv, b); if (++n % 1200 === 0) yield; } sides.clear();
 
   const bad = (g, k) => { for (const t of at[g]) { if (dead[t]) continue; const o = t * 3, a = I[o], b = I[o + 1], c = I[o + 2]; if (a === k || b === k || c === k || !normal(a, b, c)) continue; const [x, y, z] = N; if (!normal(a === g ? k : a, b === g ? k : b, c === g ? k : c) || x * N[0] + y * N[1] + z * N[2] < FLIP) return true; } return false; };
-  for (let c = 0; left > target && size;) {
+  const levels = [], keep = () => { const out = []; for (let t = 0; t < nt; t++) if (!dead[t]) out.push(t); levels.push({ left: out, I: I.slice() }); }; let c = 0;
+  for (const target of targets) { while (left > target && size) {
     const g = G[0], k = K[0], s = S[0]; drop(); if (s !== stamp[g] * 65536 + stamp[k] || !at[g] || !at[k]) continue; if (++c % 100 === 0) yield; if (bad(g, k)) continue;
     for (const t of at[g]) { if (dead[t]) continue; const o = t * 3; if (I[o] === k || I[o + 1] === k || I[o + 2] === k) { dead[t] = 1; left--; } else { for (let j = 0; j < 3; j++) if (I[o + j] === g) I[o + j] = k; at[k].push(t); } }
     for (let j = 0; j < 10; j++) Q[k * 10 + j] += Q[g * 10 + j]; at[g] = null; stamp[g]++; stamp[k]++; at[k] = at[k].filter(t => !dead[t]); const near = new Set(); for (const t of at[k]) for (let j = 0; j < 3; j++) near.add(I[t * 3 + j]); near.delete(k); for (const v of near) offer(k, v);
-  }
-  const out = []; for (let t = 0; t < nt; t++) if (!dead[t]) out.push(t); return out;
+  } keep(); yield; }
+  return levels;
 }

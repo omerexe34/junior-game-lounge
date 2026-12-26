@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Junior Freeride Android kabuğu.
-  İnternet izni bilerek yok: sayfa ve bütün varlıklar uygulamanın içinden verilir (GameWeb.java). WebView, izin yokken ağa çıkmaz
-  ama shouldInterceptRequest yine çağrılır; oyunun istediği her şey oradan karşılanır.
+  Sayfa ve bütün varlıklar uygulamanın içinden verilir (GameWeb.java); oyun internetsiz de aynıdır. İnternet izni yalnız birlikte sürüş
+  içindir: GameWeb oyunun söylediği sunucudan başkasına yol vermez, şifresiz bağlantı kapalıdır.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- WebGL 2 için OpenGL ES 3.0 -->
@@ -49,6 +50,13 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Oda daveti: juniorfreeride://k/KOD?s=SUNUCU (server/src/pages.js invite) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="juniorfreeride" android:host="k" />
             </intent-filter>
         </activity>
     </application>

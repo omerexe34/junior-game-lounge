@@ -306,7 +306,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   const act = { id: '', kind: '', name: '', phase: '', run: null };
   syncWorld(); retake();
   return {
-    list, rivals, update, beat: chain.beat, get chain() { return chain.n; }, start, abort, hud, blips, prompt, pace, leash: () => run?.leash || null, astray: () => run?.astray || null, route: () => run?.route || null, markers,
+    list, rivals, update, /** Oyuncunun en az bir inişi var: rakipler artık çıkabilir. */ get seasoned() { return lines.total() > 0; }, beat: chain.beat, get chain() { return chain.n; }, start, abort, hud, blips, prompt, pace, leash: () => run?.leash || null, astray: () => run?.astray || null, route: () => run?.route || null, markers,
     /** Hattı tepesinden başlatır. Sürücü önce rollPoint(id) noktasına yuvarlanırken konur. */
     fly: id => (lines.get(id) ? start(id, true) : null), rollPoint: id => lines.roll(id), nextLine: () => lines.next(), lines: lines.all, rides: lines.rides,
     /** Sayfa yenilenirse (ui/donus.js) süren görev ve kese; load yeni sayfada, sürücü yerine konduktan sonra çağrılır. */

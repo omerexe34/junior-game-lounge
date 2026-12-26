@@ -19,8 +19,10 @@ export function createOtherPose({ ground, deck }) {
   function undoll() { if (doll) pair.rider.stopRagdoll(); doll = false; }
   const A = {
     vf, body, rp, /** Yürüyenin bisikletinin yeri bilinmiyorsa çizilmez. */ get bikeless() { return rp.mode === 'walk' && !bikeAt.on; }, get doll() { return doll; }, get rag() { return A.at; }, at: new Vector3(),
-    /** Işınlandı, yeni belirdi: hiçbir yay eskiyi hatırlamaz. keep: bıraktığı bisikletin yeri kalsın. */
-    reset(keep = false) { fresh = true; if (!keep) bikeAt.on = false; },
+    /** Işınlandı, yeni belirdi: hiçbir yay eskiyi hatırlamaz. keep: bıraktığı bisikletin yeri ve savrulan bedeni kalsın. */
+    reset(keep = false) { fresh = true; if (!keep) { undoll(); bikeAt.on = false; } },
+    /** Görüşten çıktı: yayları bekleyecek kimse yok, savrulan bedenin yeri başkasına kalır; bıraktığı bisiklet durur. */
+    away() { undoll(); fresh = true; },
     use(p) { if (p === pair) return; undoll(); pair = p; fresh = true; },
     release() { undoll(); pair = null; },
     /** Yeri: her karede. near: teker basamağa kadar oturur. */
@@ -29,7 +31,7 @@ export function createOtherPose({ ground, deck }) {
       if (w) { body.compose(_v.set(v.x, v.y + rise, v.z), o3.quaternion.setFromEuler(_e.set(0, v.yaw, 0)), ONE); if (bikeAt.on) { o3.position.set(bikeAt.x, bikeAt.y, bikeAt.z); o3.quaternion.setFromEuler(_e.set(0, bikeAt.yaw, 0.13)); o3.updateMatrix(); } return; }
       bikeAt.on = true; bikeAt.x = v.x + Math.cos(v.yaw) * 0.5; bikeAt.z = v.z - Math.sin(v.yaw) * 0.5; bikeAt.y = v.y + rise - SAG; bikeAt.yaw = v.yaw; o3.position.set(v.x, v.y + rise - SAG, v.z); o3.quaternion.setFromEuler(_e.set(-v.pitch, v.yaw, -v.lean));
       if (near && v.mode === 'ride') { // tekerler gerçek basamakta, kadro yayda (wheels.js)
-        Q.pos.set(v.x, v.y, v.z); Q.vel.set(v.vx, v.vy, v.vz); Q.yaw = v.yaw; Q.pitch = v.pitch; Q.speed = v.speed; Q.airborne = v.air; Q.grounded = !v.air; Q.stair.k = rp.stairs || 0; if (fresh) wheels.reset(); const W = wheels.update(dt, byId[bike].geo, hs, v.crouch, pair.bike.points.axleF, pair.bike.points.axleR, rise);
+        Q.pos.set(v.x, v.y, v.z); Q.vel.set(v.vx, v.vy, v.vz); Q.yaw = v.yaw; Q.pitch = v.pitch; Q.manual = v.manual; Q.speed = v.speed; Q.airborne = v.air; Q.grounded = !v.air; Q.stair.k = rp.stairs || 0; if (fresh) wheels.reset(); const W = wheels.update(dt, byId[bike].geo, hs, v.crouch, pair.bike.points.axleF, pair.bike.points.axleR, rise);
         o3.translateY(W.heave); o3.rotateX(-W.shake); o3.rotateZ(W.roll + sway); rp.heave = W.fastH; rp.shake = W.fastS; rp.roll = W.roll + sway; rp.accel = W.accel; bp.compF = W.compF; bp.compR = W.compR; bp.bar = W.bar; rp.level = W.pitch;
       } else { rp.heave = rp.shake = rp.roll = rp.accel = bp.bar = 0; bp.compF = v.compF; bp.compR = v.compR; rp.level = v.pitch; }
       o3.updateMatrix(); if (!doll) body.copy(vf);

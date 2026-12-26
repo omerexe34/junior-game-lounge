@@ -3,14 +3,14 @@ import { TAU, clamp } from '../core/math.js';
 /**
  * Birlikte sürüşün ortak dili: oyun (src/net), sunucu (server/) ve sınamalar bu dosyayı okur. Bütün iletiler docs/ONLINE.md'de.
  * Saniyede on iki kez giden durum ikilidir, seyrek iletiler JSON yazısıdır. İkilinin ilk baytı türüdür; sayılar küçük uçludur (little endian).
- *   STATE   oyun -> sunucu   tür, durum
- *   STATES  sunucu -> oyun   tür, saat (4), sayı, sonra her sürücü için: yeri (seat), durumu
+ *   STATE   oyun -> sunucu   tür, bir ya da birkaç durum (eskiden yeniye, en çok PACK)
+ *   STATES  sunucu -> oyun   tür, saat (4), sayı, sonra her durum için: sürücünün yeri (seat), durumu; bir sürücünün birkaç durumu art arda gelebilir
  *   PING    oyun -> sunucu   tür, oyunun saati (4)
  *   PONG    sunucu -> oyun   tür, oyunun saati (4), sunucunun saati (8, float64 ms)
  * Biçim değişirse PROTOCOL artar: sunucu bilmediği sürümü "update" ile geri çevirir, o oyun yalnız başına sürmeye devam eder.
  */
 export const PROTOCOL = 1, STATE = 1, STATES = 2, PING = 3, PONG = 4;
-export const SEATS = 16, /** Saniyede en çok durum. */ RATE = 12, /** Bir durumun boyu (bayt). */ SIZE = 26, HEAD = 6;
+export const SEATS = 16, /** Saniyede en çok durum. */ RATE = 12, /** Bir durumun boyu (bayt). */ SIZE = 26, HEAD = 6, /** Bir iletide en çok durum. */ PACK = 3;
 /** Hazır sözler; iletide sırası gider, her oyuncu kendi dilinde okur: t(CALLS[i]). */
 export const CALLS = ['Nice!', 'Follow me', 'Race?', 'Wait', 'Again!', 'Sorry'];
 
@@ -47,7 +47,7 @@ export function readState(b, o, now, out = {}) {
 /** 16 bitlik saat -> now'a en yakın tam an (ms). */
 export const openTime = (t, now) => { const n = Math.round(now); return n - ((n - t) << 16 >> 16); };
 
-/** STATES iletisini gezer: each(seat, konum) her sürücü için bir kez; durumu readState(b, konum, saat) okur. Dönen: sunucunun o anki saatinin alt 32 biti; ileti bozuksa -1. */
+/** STATES iletisini gezer: each(seat, konum) her durum için bir kez; durumu readState(b, konum, saat) okur. Dönen: sunucunun o anki saatinin alt 32 biti; ileti bozuksa -1. */
 export function eachState(b, each) {
   const n = b[5]; if (b[0] !== STATES || b.length !== HEAD + n * (SIZE + 1)) return -1; for (let i = 0, o = HEAD; i < n; i++, o += SIZE + 1) each(b[o], o + 1); return get32(b, 1);
 }
