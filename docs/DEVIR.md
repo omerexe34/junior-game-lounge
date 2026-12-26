@@ -2,7 +2,7 @@
 
 Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi (ya da yapay zekâ) içindir. 26 Aralık 2026'daki durumu anlatır. Mimari `docs/MIMARI.md`, modeller `docs/MODELLER.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir; burada yalnız **ne istendi, ne bitti, ne yarım, sırada ne var** yazar.
 
-## 0. İkinci oturumun durumu (26 Aralık, 10:35 UTC)
+## 0. İkinci oturumun durumu (26 Aralık, 12:00 UTC)
 
 Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal: `claude/happy-cori-yyjnyj`. Oyuncunun elindeki son sürüm **2.9.8** (çubukla pedal, Rox 38/36/34, yeni şoklar, renkli pedallar; sınırsız para açık; imza anahtarı gelmediği için geçici anahtarla, 2.9.5'ten beri aynı anahtar). Sonraki numara 2.9.9: Aspire Jackal 24 ana dalda bekliyor.
 
@@ -10,8 +10,9 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal
 1. "Oyun iyi ama harita, yarışlar, bisiklet yolu, teker yapma, kontroller çok ama çok iyi olsun; online için her şeyi hazırla, VDS alınca direkt girelim."
 2. "Telefon yap, arkadaşımız hareket yaparken kameradan çekebilelim; yarış yap, arkadaşlarla toplu girebilelim."
 3. "Otomatik pedallama olmasın, soldaki joystik ileri itince pedal yapsın." **Yapıldı** (`MIMARI.md`, Kumanda): çubuk ileri pedal, orta süzülme, geri fren; ilk ders çubuğu ileri iten parmak; eski hâl ayarda (`pedal: 'oto'`).
-4. "VDS almak yerine daha kolay, bedava yol var mı?" Var: sunucumuz Cloudflare'in bedava katına taşınacak (`gorev-bulut.md`, ekip bulut). Kiralık sunucu ikinci yoldur.
-5. Daha önce: bütün modeller 2025 ürünü gibi; gerçekteki parçaların hepsi, adları ufak değişik; sınırsız para; modeller telefonda ayrıntılı.
+4. "VDS almak yerine daha kolay, bedava yol var mı? … Yapalım onu." **Sunucu 26 Aralık 11:54 UTC'den beri Cloudflare'in bedava katında yayında** (`server/bulut/`, tek Durable Object, Doğu Avrupa); iki gerçek oyun aynı odada birlikte sürdü. Yeni sürümünü yüklemek: `npm ci --prefix server/bulut && node server/bulut/yolla.mjs`. Anahtar oyuncunun kendi hesabınındır ve `junior-game-lounge` adlı çalışma ortamında durur; ağ geçidi isteğe kendisi koyar, dosyaya ya da sohbete yazılmaz. Hesapta oyuncunun iki eski sitesi vardır: onlara ve hesabın workers.dev adına dokunma. Adres bu depoya yazılmaz (oyuncunun takma adını taşır): `yolla.mjs --durum` söyler, APK'ya `ONLINE=wss://adres` ile derlenir; `online.json` boş kalır.
+5. **En yeni istek (26 Aralık, 12:02 UTC), fotoğraflarıyla:** beş bisiklet birebir (yalnız marka değişik), havalı şokların ve enduro çatallarının oranı düzelsin, kırmızı çatal eklensin, eldeki bisikletler en gerçekçi hâle gelsin. Ayrıntı: `gorev-birebir.md`; ekipler bis-dh, bis-ht, bis-en, amor, catal2.
+6. Daha önce: bütün modeller 2025 ürünü gibi; gerçekteki parçaların hepsi, adları ufak değişik; sınırsız para; modeller telefonda ayrıntılı.
 
 | Ekip (dal `yap/<ad>`) | İş | Görev metni |
 |---|---|---|
@@ -19,7 +20,7 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal
 | yaris | canlı rakipler, başlangıç, kupa, kürsü; arkadaşlarla da çalışan ortak yarış | `gorev-yaris.md` |
 | yol | dağ pistleri, Thousand Steps ve teleferik, harita ekranı | `gorev-yol.md`, `gorev-dag.md` |
 | vds | oyunun sunucuyu bulması, davet bağlantısı, tek komutla kurulum, rehber | `gorev-vds.md` |
-| bulut (başlamadı) | bedava sunucu: aynı kurallar Cloudflare'de, birkaç dokunuşla açılır | `gorev-bulut.md` |
+| bulut | bedava sunucu yayında; denetim, yedek, rehber, güvenlik sürüyor | `gorev-bulut.md` |
 | telefon | oyundaki telefon: fotoğraf, video, galeri, arkadaşı izleme | `gorev-telefon.md` |
 | online | ağ katmanı bitti; öteki sürücüler, sonra ekranlar ve toplu yarış | `gorev-online.md` |
 | akis, merdiven, insan | hatlar ve kamera; zemin ve basamak; insanlar ve açılış ekranı | `gorev-akis.md`, `gorev-sehir.md` |
@@ -30,7 +31,7 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal
 Bitenler ana daldadır: Rox 40/38/36/34 ve 36 DJ, altı Rokko çatalı, Rox, Rokko ve Nordin şokları, Magma ve Saynt frenleri, disk yuvası, on yeni kadro, kasklar, gözlükler, merdivenden merdivene zinciri, ağ katmanı.
 Sırada, ekibi henüz yok: jant ve lastikler, gidon, elcik, sele, pedal, aktarma; şehrin üstündeki süsler (`sus`), uzaktaki evler (`ev`); iOS; öteki diller; son denetim ve 3.0.0.
 
-**Durdurulanlar** (kullanım sınırı için, 11:50 UTC'den sonra aynı yerden sürer): merdiven, karakter, koruma, disk, amor, catal2.
+**Haftalık kullanım hakkı az kaldı** (26 Aralık 12:00'de %69, 27 Aralık 22:00 UTC'de yenilenir): önce online, yaris, kumanda, yol, telefon sürüyor. **Bekleyenler** (yarım, ağaçlarında duruyor): merdiven, karakter, koruma, disk, amor, catal, catal2, fren, bis-en, akis, detay, insan.
 **Bilinen kırmızı sınamalar:** feel-assist 1, 8, 32 ve feel-ride 5 (ekip akis bakıyor).
 
 **Yarım işler:** `docs/devir/yarim/` (önce `OKU.md`; `ekipler.tar.xz` ana dala alınmamış bütün ekip işlerinin yedeğidir). Birleşen her alanın dosyaları oradan silinir.

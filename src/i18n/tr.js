@@ -1051,6 +1051,8 @@ export default {
   'No connection to the server': 'Sunucuya ulaşılamıyor',
   'Something went wrong. Try again.': 'Bir şeyler ters gitti. Yeniden dene.',
   'The server is full. Try again soon.': 'Sunucu dolu. Birazdan yeniden dene.',
+  'Closed until tomorrow': 'Yarına kadar kapalı',
+  'Online is full for today. It opens again at {time}.': 'Çevrimiçi bugünlük doldu. Saat {time} olunca yeniden açılır.',
   'Too many tries. Wait a little.': 'Çok sık denedin. Biraz bekle.',
   'Use 3 to 16 letters or numbers': '3 ile 16 arası harf ya da rakam kullan',
   'Choose another name': 'Başka bir ad seç',

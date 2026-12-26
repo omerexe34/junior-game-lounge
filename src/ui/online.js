@@ -19,7 +19,7 @@ export function createOnline(ctx) {
 
   function draw() {
     const n = ctx.net, S = n?.server; if (el.hidden) return; let show = server.el;
-    if (n?.invite) { show = ask; text(from, t('Room {code} on {name}', n.invite)); } else if (n?.room && !address) { show = room; text(sign, n.room.code); text(count, n.phase === 'back' ? sentence('net') : tn('{n} rider here|{n} riders here', n.riders.size + 1)); } else if (n?.phase === 'busy') show = wait; else if (S?.state === 'on' && !address) show = lobby;
+    if (n?.invite) { show = ask; text(from, n.invite.code ? t('Room {code} on {name}', n.invite) : n.invite.name); } else if (n?.room && !address) { show = room; text(sign, n.room.code); text(count, n.phase === 'back' ? sentence('net') : tn('{n} rider here|{n} riders here', n.riders.size + 1)); } else if (n?.phase === 'busy') show = wait; else if (S?.state === 'on' && !address) show = lobby;
     if (body.firstChild !== show) body.replaceChildren(show); where.hidden = show === server.el || !S?.name; text(where, S?.name || ''); server.draw();
   }
   ctx.bus.on('net', e => {

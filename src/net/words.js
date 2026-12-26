@@ -9,10 +9,11 @@ const SAY = {
   pass_short: mark('Use at least 8 characters'), pass_weak: mark('Too easy to guess'), wrong: mark('Wrong name or password'), auth: mark('Log in again'), banned: mark('You cannot play online until {date}'),
   no_room: mark('No room with this code'), full: mark('The room is full'), map: mark('Your friend has another version of the game'),
   race_on: mark('A race is already on'), no_race: mark('The race is over'), late: mark('The race has already started'), alone: mark('No one joined'), not_yours: mark('Only the rider who started it can do that'),
-  idle: mark('You were away for a while'), elsewhere: mark('Your account is open on another phone'), restart: mark('The server is being updated'),
+  idle: mark('You were away for a while'), elsewhere: mark('Your account is open on another phone'), restart: mark('The server is being updated'), day: mark('Online is full for today. It opens again at {time}.'),
 };
+const when = (more, how) => (more.until ? new Intl.DateTimeFormat(lang(), how).format(new Date(more.until * 1000)) : '');
 /** neden + yanındaki bilgiler { until (sn), v } -> cümle. */
 export function sentence(why, more = {}) {
   if (why === 'version') return more.v > PROTOCOL ? t('Update the game') : t('The server is being updated');
-  return t(SAY[why] || SAY.server, { date: more.until ? new Intl.DateTimeFormat(lang(), { day: 'numeric', month: 'long' }).format(new Date(more.until * 1000)) : '' });
+  return t(SAY[why] || SAY.server, { date: when(more, { day: 'numeric', month: 'long' }), time: when(more, { hour: 'numeric', minute: '2-digit' }) });
 }

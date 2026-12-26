@@ -77,6 +77,9 @@ Bütün parçalar hem çizer hem çarpışma ekler. `y` taban yüksekliği. Dön
 - Yürüme: `mode:'walk'`, `walk:{speed, run, turn, grounded, vy}`; orijin iki ayak arası.
 - `startRagdoll({matrix:Matrix4 (AÇ dünya), vel, spin, vault, bike})` sonrası `group` sahne köküne taşınmış ve matrisi birim kabul edilir; `updateRagdoll` → `{settled, x,y,z (leğen)}`. Hızla savrulan beden 0,85 sn toplanır (dizler göğse, eller yüze) ve yuvarlanır, sonra gevşeyip kayar. `vault`: alçak engele takılanın ayaklarının engelden sıyrıldığı süre (sn).
 
+### Birlikte sürenler: `game/others.js`, `game/other-pose.js`, `game/other-tags.js`, `models/far-model.js`
+Yalnız sunucu adresi varsa yüklenir; kademeler, bütçe ve haritalar `docs/ONLINE.md` "Öteki sürücülerin çizimi". `lod: 1` bisiklet ve sürücü onların duruşunu hesaplar ve uzak ağın kaynağıdır.
+
 ### Görünen hareket: `game/avatar.js`, `game/wheels.js`, `game/impact.js`, `game/stair-beat.js`, `game/camera.js`
 - Fizik gövdesi ile görünen bisiklet ayrıdır. Fizik pürüzsüz bir eğimde yürür; `wheels.js` her karede iki tekeri altındaki GERÇEK basamağa oturtur (burna değer, iki burnun arasına düşer, 1 cm'den çok gömülmez), kadro yayla onların üstünde durur. Çatal, amortisör, krank ve gidon yalnız burada ve `avatar.js`'te oynar.
 - Tek ağırlık ölçeği `heft(v)` (`impact.js`): yüzeye dik çarpma hızından 0..1,2; düşüşün enerjisiyle büyür (0,8 m 0,33; 3 m 1). Süspansiyon, beden, kamera, ses, toz ve titreşim aynı sayıyı kullanır; inişe tepki veren yeni bir şey de bunu okusun, kendi eğrisini uydurmasın.

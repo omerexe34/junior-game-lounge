@@ -1,0 +1,60 @@
+/* global __VERSION__, __DENEME__ */
+import { DurableObject } from 'cloudflare:workers';
+import { createCore } from '../../src/core.js';
+import { network } from '../../src/limits.js';
+import { Refusal } from '../../src/refusal.js';
+import { backdoor } from './deneme.js';
+import { openDepo, spent } from './depo.js';
+
+const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev', TRY = typeof __DENEME__ === 'boolean' && __DENEME__; // TRY: yalnız sınamaların paketinde doğrudur; yüklenen sunucuda arka kapı kapalıdır
+const COST = 14; // parola özeti: 16 MB bellek. Kiralık sunucudaki 16 burada 64 MB isterdi, nesnenin bütün belleği 128 MB'tır
+const PACK = 2; // telefonun bir iletiye koyduğu durum: gelen iletiler günlük haktan düşer (ölçüm ve tablo docs/ONLINE.md "Bulut")
+
+/** Cloudflare'in soketi, play.js'in beklediği düz hâle. Yollanamadan bekleyeni bilinmez, yoklaması yoktur. */
+function lineOver(ws, play) {
+  let open = true, line = null; const shut = () => { if (!open) return; open = false; line.close(); }, close = (code, why) => { try { ws.close(code, why); } catch { /* kapanmış */ } };
+  line = play.serve({ get open() { return open; }, piled: 0, ping: null, send(d) { if (open) try { ws.send(d); } catch { shut(); } }, close(code, why) { close(code, why); shut(); }, kill() { close(1011, ''); shut(); } });
+  ws.addEventListener('message', e => { if (open) line.message(typeof e.data === 'string' ? e.data : new Uint8Array(e.data)); }); ws.addEventListener('close', shut); ws.addEventListener('error', shut);
+}
+
+/**
+ * Bütün sunucu: tek nesne, tek veritabanı. Kuralları core.js'tedir. Bağlı kimse yokken Cloudflare nesneyi bellekten atar; hesaplar, kayıtlar, dereceler ve süren inişler depoda durur,
+ * odalar durmaz: dönen telefonlar odayı kodundan yeniden kurar (join again).
+ */
+export class Sunucu extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env); const born = Date.now(), test = TRY ? JSON.parse(env.DENEME || '{}') : null; this.errors = []; this.timers = [];
+    this.core = createCore({ db: openDepo(ctx.storage), now: () => Date.now() - born, up: () => Math.round((Date.now() - born) / 1000), version: VERSION, mail: env.MAIL || '', max: 400, logN: COST, pack: PACK, copies: 30, ...test, ...(TRY && { log: { error: (...a) => { this.errors.push(a.join(' ')); } } }) });
+  }
+  /** Yoklama saatleri yalnız bağlı biri varken döner: boş sunucu uyur. */
+  pulse() {
+    if (this.timers.length) return; const { core } = this, { play } = core; let k = 0;
+    this.timers = [setInterval(() => { core.check(); if (++k % 120 === 0) core.minute(); if (!play.size) { this.timers.forEach(clearInterval); this.timers = []; } }, 500)];
+  }
+  async fetch(req) {
+    const { core } = this, { pathname, search } = new URL(req.url), address = network(req.headers.get('cf-connecting-ip') || (TRY && req.headers.get('x-forwarded-for')) || ''); if (TRY && pathname === '/deneme') return backdoor(this, await req.json());
+    if (pathname === '/ride') {
+      if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response(null, { status: 426 }); if (!core.play.admit(address)) return new Response(null, { status: 429 });
+      const [client, server] = Object.values(new WebSocketPair()); server.binaryType = 'arraybuffer'; server.accept(); lineOver(server, core.play); this.pulse(); return new Response(null, { status: 101, webSocket: client });
+    }
+    const { status, head, text } = await core.api.handle({ method: req.method, url: pathname + search, address, head: k => req.headers.get(k) || '', body: limit => bodyOf(req, limit) }); return status === 204 ? new Response(null, { status, headers: head }) : new Response(req.method === 'HEAD' ? null : text, { status, headers: head });
+  }
+}
+async function bodyOf(req, limit) {
+  if (+req.headers.get('content-length') > limit) throw new Refusal('big', 413); if (!req.body) return ''; const parts = []; let n = 0;
+  for await (const d of req.body) { n += d.length; if (n > limit) throw new Refusal('big', 413); parts.push(d); } return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
+}
+
+/** Nesneye ulaşılamadı. Günün bedava hakkı bittiyse "day", yoksa birkaç saniye sonra yeniden denenir: nesne taşınıyor ya da yenileniyordur. */
+function refusal(req, e) {
+  const day = spent(e), why = day ? 'day' : 'restart', more = day?.more; if (!day) console.error('nesne', e?.stack || e);
+  if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response(JSON.stringify({ ok: false, error: day ? 'day' : 'busy', ...more }), { status: 503, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT', 'cache-control': 'no-store' } });
+  const [client, server] = Object.values(new WebSocketPair()); server.accept(); server.send(JSON.stringify({ t: 'bye', why, ...more })); server.close(4000, why); return new Response(null, { status: 101, webSocket: client }); // geri çevrilen WebSocket'in nedenini tarayıcı söylemez; açılıp kapatılırsa oyun okur
+}
+
+export default {
+  /** Kapı: her istek tek nesneye gider. eeur: Doğu Avrupa, Türkiye'ye en yakın yer. */
+  async fetch(req, env) {
+    try { if (TRY && env.DENEME.includes('"full":true') && !req.url.endsWith('/deneme')) throw new Error('Exceeded allowed duration in Durable Objects free tier.'); return await env.SUNUCU.get(env.SUNUCU.idFromName('sunucu'), { locationHint: 'eeur' }).fetch(req); } catch (e) { return refusal(req, e); }
+  },
+};

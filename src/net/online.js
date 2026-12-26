@@ -1,5 +1,5 @@
 import { createBeat, hourAt } from './clock.js';
-import { CALLS, SEATS, SIZE, STATE, eachState, writeState } from './codec.js';
+import { CALLS, PACK, SEATS, SIZE, STATE, eachState, writeState } from './codec.js';
 import { createAccount } from './account.js';
 import { nameOf } from './config.js';
 import { createLine } from './line.js';
@@ -10,6 +10,8 @@ import { createFinder } from './server.js';
 import { t } from '../i18n/index.js';
 
 const REST = 2000, GIVE_UP = 12000, TRIES = 3, SETTLE = 700, FORGET = 300e3; // ms: duran oyuncunun durumu bu arayla gider; bu sürede ya da bu kadar denemede girilemeyen odadan vazgeçilir; hat dönünce odanın iletisi bu kadar beklenir; bu kadar dönemeyen odadan çıkmış sayılır
+const LONELY = 30e3, WIDE = 150, SPARSE = 4; // ms: odada bakan yokken durum bu arayla gider (sunucu, hiç kımıldamayanı çıkarır); m: herkes bundan uzaktaysa dört vuruşta bir yazılır, sunucu zaten fazlasını geçirmez
+const TOLD = new Set(['day', 'idle', 'elsewhere', 'banned', 'auth', 'net']); // odadan bunlarla düşen oyuncu nedenini duymalıdır; çıkış, hesap silme gibi kendi yaptıkları sessizdir
 const HOUR = 5, DRIFT = 0.03; // sn: günün saatine bakma arası; saat bundan çok şaşmışsa düzeltilir (oyun kendi akıtıyor, menüde durduğu kadar geri kalıyor)
 
 /**
@@ -19,7 +21,7 @@ const HOUR = 5, DRIFT = 0.03; // sn: günün saatine bakma arası; saat bundan �
  *   { what: 'in' | 'out', rider }            biri geldi, gitti
  *   { what: 'call', rider, k }               hazır söz
  *   { what: 'race' | 'gate', … }             odadaki yarış (docs/ONLINE.md)
- *   { what: 'no', to, why, more }            sunucu isteği geri çevirdi
+ *   { what: 'no', to, why, more }            sunucu isteği geri çevirdi. Odadan düşen oyuncuya to: 'join' (hangi nedenlerde: TOLD)
  *   { what: 'server' }                       net.server değişti (server.js)
  *   { what: 'invite' }                       net.invite: başka sunucudan davet geldi, oyuncuya sorulur
  * phase: 'off' odada değil · 'busy' bağlanıyor, giriyor · 'in' odada · 'back' odadaydı, hattı koptu, dönüyor.
@@ -28,7 +30,7 @@ const HOUR = 5, DRIFT = 0.03; // sn: günün saatine bakma arası; saat bundan �
 export function createOnline({ store, bus, built = '', pointer, reach, map, wear, player = null, ground = null, env = null, socket, fetch }) {
   const finder = createFinder({ store, bus, built, pointer, reach, fetch, move: change, engaged: () => !!room || line.state !== 'off' }), account = createAccount({ store, bus, server: () => finder.address, fetch, silent: () => { finder.lost(); } }), tell = (what, more) => bus.emit('net', { what, ...more });
   let phase = 'off', why = '', want = null, giving = 0, room = null, race = null, worn = '', wearing = 0, renewed = false, passing = false, settle = 0, hidden = false, hourT = 0, since = 0, bye = {}, moving = null, ended = null, who = '', invite = null; // passing: girilen oda istenen değil, istenen birazdan gelir; since: hattın koptuğu an; moving: kimlik değişirken dönülecek oda; ended: yanıtı görülmemiş bitiş; who: hattın kimliği
-  const riders = new Map(), pose = blankPose(), sent = blankPose(), packet = new Uint8Array(SIZE + 1); packet[0] = STATE; const beat = createBeat(); let slot = -1, restAt = -1e9, frame = 16.5, resting = false;
+  const riders = new Map(), pose = blankPose(), sent = blankPose(), packet = new Uint8Array(1 + PACK * SIZE); packet[0] = STATE; let packed = 0; const beat = createBeat(); let slot = -1, restAt = -1e9, frame = 16.5, resting = false;
 
   const line = createLine({ url: () => finder.address + '/ride', socket, on: { message: heard, states, state: moved }, hello: () => { const w = wear(); worn = JSON.stringify(w); who = account.me.id; return { map: map(), token: account.me.token, wear: w }; } }), { clock } = line;
   function set(p, reason = '') { if (p === phase && reason === why) return; phase = p; why = reason; tell('phase', { why }); }
@@ -52,15 +54,15 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
     const busy = !!room || line.state !== 'off', back = busy && own ? want || (room ? home() : null) : null; if (busy) line.stop(); account.move(own); bus.emit('net', { what: 'sign' }); if (back) enter(back); else if (busy) out(); // boştayken geçildiyse enter zaten beklemededir ya da kimse bir şey istememiştir
   }
   /** Davetteki odaya. */
-  async function come({ code, server }) { invite = null; if (room?.code === code && server === finder.address) return true; if (server !== finder.address) { const r = await finder.visit(server); if (!r.ok) { if (!r.why) return false; /* bağlantıya iki kez basıldı, sonraki sürüyor */ tell('no', { to: 'join', why: r.why === 'other' || r.why === 'silent' ? 'net' : r.why, more: r }); return false; } } return enter({ t: 'join', code }); }
+  async function come({ code, server }) { invite = null; if (room?.code === code && server === finder.address) return true; if (server !== finder.address) { const r = await finder.visit(server); if (!r.ok) { if (!r.why) return false; /* bağlantıya iki kez basıldı, sonraki sürüyor */ tell('no', { to: 'join', why: r.why === 'other' || r.why === 'silent' ? 'net' : r.why, more: r }); return false; } } return code ? enter({ t: 'join', code }) : true; }
 
   function moved(state, reason) {
     if (state === 'off' && reason) {
       const back = want || (room ? home() : null); if (back && reason === 'auth' && account.me.guest && !renewed) { renewed = true; account.forget(); return void enter(back); } // hükümsüz misafir: yenisi sessizce alınır
       if (back && reason === 'account') { if (account.me.id !== who) return void enter(back); want = null; moving = back; wait(); return set('busy'); } // hesaba giriliyor: yeni belirteç birazdan gelir
-      if (reason === 'auth') account.expire(); const was = want?.t || ''; out(reason); tell('no', { to: was, why: reason, more: bye });
+      if (reason === 'auth') account.expire(); const was = want?.t || (room && TOLD.has(reason) ? 'join' : ''); out(reason); tell('no', { to: was, why: reason, more: bye });
     } else if (state === 'wait' || state === 'join') {
-      clearTimeout(settle); if (want?.again && room) { clearTimeout(giving); want = null; } if (want) { if (reason === 'busy' || line.tries >= TRIES) fail(reason || 'net', bye); } else if (room) { since ||= performance.now(); if (performance.now() - since > FORGET && line.tries > 8) { out('net'); tell('no', { to: '', why: 'net', more: {} }); } else { set('back', reason); if (line.tries > 2 && line.tries % 3 === 0) finder.lost(); } }
+      clearTimeout(settle); if (want?.again && room) { clearTimeout(giving); want = null; } if (want) { if (reason === 'busy' || line.tries >= TRIES) fail(reason || 'net', bye); } else if (room) { since ||= performance.now(); if (performance.now() - since > FORGET && line.tries > 8) { out('net'); tell('no', { to: 'join', why: 'net', more: {} }); } else { set('back', reason); if (line.tries > 2 && line.tries % 3 === 0) finder.lost(); } }
     }
   }
   bus.on('net', e => { if (e.what !== 'sign' || line.state === 'off' && !moving || account.me.id === who) return; const back = moving || want || (room ? home() : null); moving = null; line.stop(); if (back) enter(back); }); // başka kimliğe geçildi: aynı odaya onunla dönülür
@@ -105,10 +107,17 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
   }
 
   /* ---- Kendi durumu ---- */
-  /** Odanın vuruşundan hemen önce yollanır: sunucuda en az bekleyen durum karşıda en taze görünür. Yarım yol, bir kare ve küçük bir pay önce. */
+  /** Yazdığım durumu kim görecek? 0: odada bakan yok · 1: herkes uzakta, sunucu onlara dört durumdan birini geçirir (server/src/rooms.js FAR) · 2: yakında biri var. */
+  function watched() { let w = 0; for (const r of riders.values()) if (!r.away && !r.lost) { const at = r.track.n ? r.track.at(0) : null; if (!at || Math.hypot(at.x - pose.x, at.z - pose.z) < WIDE) return 2; w = 1; } return w; }
+  /**
+   * Odanın vuruşundan hemen önce yollanır: sunucuda en az bekleyen durum karşıda en taze görünür. Yarım yol, bir kare ve küçük bir pay önce.
+   * Her vuruşta bir durum yazılır, tick.pack tanesi bir iletide gider (bedava sunucu gelen iletiyi sayar). Kalkış, duruş ve uzaktaki sürücü beklemeden gider.
+   */
   function send(paused, t) { // t: oyuncunun şu anki yerinin anı; dünya bu karede daha ilerlemedi, bir önceki karenindir
-    const { every, at } = room.tick, now = clock.now(), k = Math.floor((now + clock.rtt / 2 + Math.min(40, frame) + 4 - at) / every); if (k === slot) return; slot = k; poseOf(player, pose, paused, ground); pose.t = t;
-    if (pose.still = same(pose, sent)) { if (resting && now - restAt < REST) return; } writeState(pose, packet, 1); if (!line.bytes(packet)) return; resting = pose.still; restAt = now; Object.assign(sent, pose);
+    const { every, at, pack = 1 } = room.tick, now = clock.now(), k = Math.floor((now + clock.rtt / 2 + Math.min(40, frame) + 4 - at) / every); if (k === slot) return; if (k > slot + 4) packed = 0; slot = k;
+    const eyes = watched(); if (eyes === 1 && k % SPARSE || !eyes && now - restAt < LONELY) { packed = 0; return; } poseOf(player, pose, paused, ground); pose.t = t;
+    if (pose.still = same(pose, sent)) { if (resting && (!eyes || now - restAt < REST)) return; } writeState(pose, packet, 1 + packed++ * SIZE); Object.assign(sent, pose);
+    if (eyes > 1 && !pose.still && !resting && packed < Math.min(pack, PACK)) return; const gone = line.bytes(packet.subarray(0, 1 + packed * SIZE)); packed = 0; if (gone) { resting = pose.still; restAt = now; }
   }
 
   const doc = globalThis.document; doc?.addEventListener?.('visibilitychange', () => { hidden = doc.visibilityState === 'hidden'; if (line.state === 'off') return; if (hidden) line.send({ t: 'away', on: true }); else { line.send({ t: 'away', on: false }); restAt = -1e9; line.poke(); } });
@@ -119,7 +128,7 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
     /** Odaya çağıran hazır söz: { code, link, text } ya da odada değilse null. */
     invitation() { if (!room) return null; const link = inviteLink(finder.address, room.code); return { code: room.code, link, text: t('Ride with me in Junior Freeride. Room {code}', { code: room.code }) + '\n' + link }; },
     /** Davet bağlantısıyla gelindi. Sunucu aynıysa ya da bilinen sunucu yoksa doğrudan odaya; başkaysa invite { code, name } olur, oyuncu accept ya da refuse der. Dönen: bağlantı bizim mi. */
-    invited(link) { const i = readInvite(link); if (!i) return false; if (!finder.address || i.server === finder.address) come(i); else { invite = { ...i, name: nameOf(i.server) }; tell('invite'); } return true; },
+    invited(link) { const i = readInvite(link); if (!i) return false; if (!finder.address || i.server === finder.address) come(i); else if (i.code) { invite = { ...i, name: nameOf(i.server) }; tell('invite'); } return true; },
     get invite() { return invite && { code: invite.code, name: invite.name }; }, accept: () => (invite ? come(invite) : Promise.resolve(false)), refuse() { invite = null; tell('invite'); },
     account, clock, riders, seats: SEATS, get phase() { return phase; }, get why() { return why; }, get room() { return room; }, get race() { return race; }, get state() { return line.state; }, /** Bağlı ama veri akmıyor: göstergede söylenir. */ get weak() { return !!room && (phase === 'back' || line.weak); },
     enter, leave() { line.send({ t: 'leave' }); out(); }, call: k => line.send({ t: 'call', k }),

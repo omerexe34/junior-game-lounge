@@ -56,7 +56,7 @@ run('yazılan adres: önce o, tutmayan hiçbir şeyi değiştirmez, silinince ö
   assert.equal((await S.set('ride')).why, 'typo'); assert.equal((await S.set('127.0.0.1:9')).why, 'silent'); assert.equal(g.net.phase, 'in', 'tutmayan adres odadan çıkardı'); assert.equal(S.address, ws(a));
   const other = createServer((q, r) => r.end('hello')); await new Promise(ok => other.listen(0, '127.0.0.1', ok)); assert.equal((await S.set('127.0.0.1:' + other.address().port)).why, 'other'); other.close(); other.closeAllConnections();
   const door = createServer((q, r) => r.writeHead(502, { 'access-control-allow-origin': '*' }).end()); await new Promise(ok => door.listen(0, '127.0.0.1', ok)); assert.equal((await S.set('127.0.0.1:' + door.address().port)).why, 'restart'); door.close(); door.closeAllConnections();
-  const r = await S.set(' 127.0.0.1:' + b.port + ' '); assert.equal(r.ok, true); assert.equal(S.from, 'typed'); assert.equal(g.net.phase, 'off', 'eski sunucunun odasında kaldı'); assert.equal(g.net.account.me.id, '', 'eski kimlik yeni sunucuya geçti'); await g.net.enter({ t: 'quick' }); await inside(g); assert.equal(b.app.rooms.people.size, 1); const other2 = g.net.account.me.id; assert.notEqual(other2, id);
+  const r = await S.set(' 127.0.0.1:' + b.port + ' '); assert.equal(r.ok, true); assert.equal(S.from, 'typed'); assert.equal(g.net.phase, 'off', 'eski sunucunun odasında kaldı'); assert.equal(g.net.account.me.id, '', 'eski kimlik yeni sunucuya geçti'); await g.net.enter({ t: 'quick' }); await inside(g); assert.equal((await b.people()).length, 1); const other2 = g.net.account.me.id; assert.notEqual(other2, id);
   g.net.leave(); await S.clear(); assert.equal(S.address, ws(a)); assert.equal(g.net.account.me.id, id, 'eski sunucudaki kimlik geri gelmedi'); await S.set(ws(b)); assert.equal(g.net.account.me.id, other2);
 });
 run('yazılan sunucu susarsa herkese açık olan kullanılır, yazılan unutulmaz', 1, async ({ s: [a], p, open }) => {
@@ -97,6 +97,7 @@ run('sürüm tutmuyorsa söylenir', 0, async ({ p, open }) => {
 });
 run('derlenen adres: dosya boşken kullanılır, dosyadaki öne geçer', 2, async ({ s: [a, b], p, open }) => {
   const g = await open({ built: ws(a) }); assert.equal(g.net.address, ws(a)); assert.equal((await g.net.server.find()).ok, true); assert.equal(g.net.server.from, 'built'); p.point(ws(b)); await g.net.server.find(true); assert.equal(g.net.address, ws(b)); assert.equal(g.net.server.from, 'public');
+  p.point(''); const h = await open({ built: ws(a) }); assert.equal((await h.net.server.set(ws(a))).ok, true); await until(() => h.net.server.from === 'built'); assert.equal(h.net.server.typed, ''); p.point(ws(b)); await h.net.server.find(true); assert.equal(h.net.address, ws(b), 'derlenen adresi elle yazan geride kaldı');
 });
 
 test('davet bağlantısı okunur, saçma olan atılır', () => {
@@ -109,6 +110,7 @@ run('davet: oyunu yeni kuran arkadaş doğru sunucuda doğru odaya düşer', 2, 
   const page = await (await fetch(link, { headers: { 'user-agent': 'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36' } })).text(), intent = /href="(intent:[^"]+)"/.exec(page)[1].replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)); assert.match(intent, /scheme=juniorfreeride;package=com\.juniorfreeride\.game;/); assert.match(page, /http-equiv="refresh"/);
   p.body = null; const h = await open(); assert.equal(h.net.invited('başka bir şey'), false); assert.equal(h.net.invited(intent.replace(/^intent:/, 'juniorfreeride:').replace(/#.*/, '')), true); await inside(h); assert.equal(h.net.room.code, code); assert.equal(h.net.server.from, 'invite'); assert.equal(h.box().friend, ws(a)); await until(() => g.net.riders.size === 1); assert.equal((await h.net.server.find(true)).ok, true); assert.equal(h.net.phase, 'in');
   const k = await open({ data: { net: { server: ws(b) } } }); k.net.invited(link); await until(() => k.net.invite); assert.deepEqual(k.net.invite, { code, name: ws(a).slice(5) }); assert.equal(k.net.address, ws(b)); assert.equal(await k.net.accept(), true); await inside(k); assert.equal(k.net.room.code, code); assert.equal(k.net.invite, null); assert.equal(k.box().server, ws(b), 'yazılan adres silindi');
+  p.body = null; const n = await open(); assert.equal(n.net.invited('juniorfreeride://k/?s=' + encodeURIComponent(ws(a).slice(5))), true); await until(() => n.net.server.state === 'on', 'ön sayfanın düğmesi sunucuyu getirmedi'); assert.deepEqual([n.net.address, n.net.phase, n.net.invite, n.no()], [ws(a), 'off', null, []]);
 });
 run('davet sunucusu yoklanırken Online ekranı da arar: davet kazanır, herkese açık olana geri dönülmez; sunucusu ölü davet sakince söylenir', 2, async ({ s: [a, b], p, open }) => {
   p.point(ws(b)); const g = await open(); await g.net.enter({ t: 'create' }); await inside(g); const link = `http://127.0.0.1:${a.port}/k/`, k = await open(); await k.net.server.set(ws(a)); await k.net.enter({ t: 'create' }); await inside(k);

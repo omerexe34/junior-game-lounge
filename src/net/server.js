@@ -28,6 +28,7 @@ export function createFinder({ store, bus, move, engaged, built = '', pointer = 
   async function probe(a, curious) {
     const base = httpOf(a), r = await read(base + '/health', HEALTH); let m = null; try { m = JSON.parse(r.text); } catch { /* başka bir site ya da yanıt yok */ }
     if (r?.ok && m?.ok === true && (m.game === 'junior-freeride' || m.game === undefined && 'rooms' in m)) return m.protocol === undefined || m.protocol === PROTOCOL ? { ok: true, riders: m.riders | 0 } : { ok: false, why: 'version', v: m.protocol };
+    if (m?.error === 'day' && m.until) return { ok: false, why: 'day', until: m.until }; // bedava sunucunun günlük hakkı bitmiş
     if (curious && r?.status >= 500) return { ok: false, why: 'restart' }; // önündeki kapı ayakta, sunucu yenileniyor
     if (!r && !connected()) return { ok: false, why: 'offline' }; return { ok: false, why: r || curious && await read(base + '/', 3000, { mode: 'no-cors' }) ? 'other' : curious ? 'silent' : 'net' }; // başka site oyuna izin vermediği için yanıtı okunamaz: orada olduğu izinsiz soruyla anlaşılır
   }
@@ -36,8 +37,8 @@ export function createFinder({ store, bus, move, engaged, built = '', pointer = 
     if (!pointer) return Promise.resolve(null); if (filed && now() - asked < rest) return filed; asked = now(); gate();
     const p = filed = read(pointer, FILE).then(r => { if (!r || !r.ok && r.status !== 404) { if (filed === p) filed = null; return null; } const server = r.ok ? readPointer(r.text) : null; return server === null ? { bad: true } : { server }; }); return p;
   }
-  /** Oyuncunun yazdığı adres dosyadakiyle aynıysa yazılan artık gereksizdir: silinir, sahibi taşınınca bu telefon da ötekilerle gider. */
-  async function merge() { const a = address, p = await publicFile(REST); if (from !== 'typed' || address !== a || p?.server !== a) return; keep('public', a); keep('server', ''); from = 'public'; tell(); }
+  /** Oyuncunun yazdığı adres dosyadakiyle ya da (dosya boşken) derlenenle aynıysa yazılan artık gereksizdir: silinir, sahibi taşınınca bu telefon da ötekilerle gider. */
+  async function merge() { const a = address, p = await publicFile(REST); if (from !== 'typed' || address !== a || !p) return; if (p.server === a) { keep('public', a); from = 'public'; } else if (!p.server && !seen() && built === a) from = 'built'; else return; keep('server', ''); tell(); }
 
   function use(a, source, r) {
     if (a !== address) { const own = OWN.has(from) && OWN.has(source); address = a; from = source; at = now(); riders = r.riders; state = 'on'; gate(); move(a, own); } else from = source; at = now(); riders = r.riders; return show('on');

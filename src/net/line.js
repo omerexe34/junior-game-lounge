@@ -6,7 +6,7 @@ const WAIT = [400, 1000, 2000, 4000, 8000, 15000], SPREAD = 0.3;
 const CONNECT = 8000, SILENT = 7000, PROBE = 2500, PING = 5000, BEAT = 500; // ms: kurulmayan ya da tanıtılamayan bağlantı bırakılır; bu kadar susan hat kopmuş sayılır; bu kadar susunca saat sorusuyla yoklanır
 const WEAK = 1200, SOUND = 5000; // ms: saat sorusu bu kadar yanıtsız kalan hat tıkalıdır; bu kadar ayakta kalan bağlantı sağlamdır, deneme sayısı sıfırlanır
 /** Bu nedenlerle kapanan hat kendiliğinden yeniden kurulmaz: sonuç aynı olurdu ya da iki telefon birbirini atardı. */
-const FINAL = new Set(['elsewhere', 'version', 'banned', 'auth', 'bad', 'idle', 'account', 'logout', 'deleted', 'flood']);
+const FINAL = new Set(['elsewhere', 'version', 'banned', 'auth', 'bad', 'idle', 'account', 'logout', 'deleted', 'flood', 'day']);
 
 /**
  * Sunucuyla tek WebSocket hattı: kurar, tanıtır, saati ölçer, kopunca aralığı açarak yeniden dener.
