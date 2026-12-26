@@ -48,5 +48,5 @@ test('tam oturan iniş hızı yemez; sahanlıkta yeniden zıplayan zinciri uzat�
     const top = fl.some(({ p: q }) => { const d = (P.pos.x - q.x) * s + (P.pos.z - q.z) * c + q.len / 2; return d > -1.1 && d < 0 && Math.abs(P.pos.y - q.yTop) < 0.5; }); if (top && P.grounded && t - hit > 0.6) hit = t;
     const n = lands.length, v = Math.hypot(P.vel.x, P.vel.z); g.frame({ jump: t - hit < 0.08 }); if (!n && lands.length) { v0 = v; v1 = Math.hypot(P.vel.x, P.vel.z); }
   }
-  const seats = lands.filter(e => e.seat); assert.deepEqual(seats.map(e => e.chain), [1, 2], lands.map(e => `${e.quality} ${e.seat}`).join(' | ')); assert.ok(seats.every(e => e.quality === 'perfect' && e.tricks.some(q => q.name === 'Tam oturdu'))); assert.ok(v1 > v0 * 0.97, `iniş hızı yedi: ${v0.toFixed(1)} -> ${v1.toFixed(1)}`);
+  const seats = lands.filter(e => e.seat); assert.deepEqual(seats.map(e => e.chain), [1, 2], lands.map(e => `${e.quality} ${e.seat}`).join(' | ')); assert.ok(seats.every(e => e.quality === 'perfect' && e.tricks.some(q => q.id.startsWith('seat')))); assert.ok(v1 > v0 * 0.97, `iniş hızı yedi: ${v0.toFixed(1)} -> ${v1.toFixed(1)}`);
 });

@@ -13,7 +13,7 @@ import { DT, createGame, novice } from './feel-bots.mjs';
 import { nextMark } from './feel-lab.mjs';
 import { makeWorld } from './feel-world.mjs';
 
-const W = makeWorld(), DEG = 180 / Math.PI, CESME = [14, 28.6, 22, 0], R = 0.35;
+const W = makeWorld(), DEG = 180 / Math.PI, CESME = [0, 59.8, -44, 0], R = 0.35;
 /** Uçsuz bucaksız düzlük; step: x = 0'dan sonra zemin bu kadar alçalır (m). */
 function plain(mat = 'asphalt', step = 0) {
   const ground = new Ground(), cell = 4, { x0, x1, z0, z1 } = BOUNDS, nx = Math.floor((x1 - x0) / cell) + 1, nz = Math.floor((z1 - z0) / cell) + 1; ground.setHeightmap({ x0, z0, cell, nx, nz, data: new Float32Array(nx * nz).fill(60) }, () => mat);
@@ -60,7 +60,7 @@ test('merdivende iki teker de basamakların burnuna değer: taşa gömülmez, ha
   }
 });
 test('ışınlanan bisikletin yayları durur, eski kenarı unutulur', () => {
-  const g = show(W, [...CESME, 8], () => ({}), 1.6, ({ A }) => { show.A = A; }), A = show.A; g.ph.place(10, 35.1, -9, 1.57, 0); for (let i = 0; i < 3; i++) { g.frame({}); A.pose(DT); } const w = A.wheels; assert.ok(Math.abs(w.shake) < 0.03 && Math.abs(w.heave) < 0.05 && Math.abs(w.roll) < 0.02 && w.compF < 0.5, JSON.stringify(w));
+  const g = show(W, [...CESME, 8], () => ({}), 1.6, ({ A }) => { show.A = A; }), A = show.A; g.ph.place(10, 46.15, 4, 1.57, 0); for (let i = 0; i < 3; i++) { g.frame({}); A.pose(DT); } const w = A.wheels; assert.ok(Math.abs(w.shake) < 0.03 && Math.abs(w.heave) < 0.05 && Math.abs(w.roll) < 0.02 && w.compF < 0.5, JSON.stringify(w));
 });
 test('merdivende beden yaşar: baş varmadan basamaklara iner, biterken kalkar; iki an birbirinin aynısı değildir', () => {
   const look = new Vector3(), q = new Quaternion(), G = [], T = [], E = [], H = []; let before = null, flat = null;
@@ -103,7 +103,7 @@ test('devrilen bisiklet kayarken döner, bir kez seker, durur', () => {
   let yaw = 0, was = 0, max = 0, lie = 0, still = 0; show(plain(), [0, 60, 0, 0, 9], () => ({ auto: false }), 2.6, ({ g, P, t }) => { if (P.mode !== 'crash') { if (lie) return false; if (t > 0.2) g.ph.crash('deneme', 9); was = P.yaw; return; } yaw += Math.abs(wrap(P.yaw - was)); still = Math.abs(wrap(P.yaw - was)); was = P.yaw; max = Math.max(max, Math.abs(P.lean)); lie = Math.abs(P.lean); }, { auto: false }); assert.ok(yaw * DEG > 20 && still < 1e-3, `${(yaw * DEG).toFixed(0)}° döndü`); assert.ok(lie > 1 && max < 1.75, `yatış ${lie.toFixed(2)}, en çok ${max.toFixed(2)}`);
 });
 test('kamera kesilmez: merdivende, atlayışta ve kasabada bir karede en çok bir buçuk derece döner', () => {
-  const q = new Quaternion(), d = new Quaternion(); let n = 0; const T = W.world.transfers.find(t => t.id === 'liman'), S = [[[...CESME, 9], () => ({}), 4], [[T.from.x - Math.sin(T.from.yaw) * 4, T.from.y, T.from.z - Math.cos(T.from.yaw) * 4, T.from.yaw, T.minSpeed * 1.12], () => ({}), 3], [[10, 35.1, -9, 1.57, 8], (P, t) => ({ steer: Math.sin(t * 1.4), jump: t % 1.7 < 0.3 }), 7]];
+  const q = new Quaternion(), d = new Quaternion(); let n = 0; const T = W.world.transfers.find(t => t.id === 'c2'), S = [[[...CESME, 9], () => ({}), 4], [[T.from.x - Math.sin(T.from.yaw) * 4, T.from.y, T.from.z - Math.cos(T.from.yaw) * 4, T.from.yaw, T.minSpeed * 1.12], () => ({}), 3], [[10, 46.15, 4, 1.57, 8], (P, t) => ({ steer: Math.sin(t * 1.4), jump: t % 1.7 < 0.3 }), 7]];
   for (const [place, input, sec] of S) { let ok = false; show(W, place, input, sec, ({ P, camera, t }) => { if (P.mode !== 'ride') return false; d.copy(q); q.copy(camera.quaternion); if (ok && t > 0.1) { n++; const a = 2 * Math.acos(Math.min(1, Math.abs(d.dot(q)))) * DEG; assert.ok(a < 1.5, `${place[0]} ${t.toFixed(2)} sn: ${a.toFixed(2)}°`); } ok = true; }); } assert.ok(n > 500);
 });
 test('toprak tepeciğin dik yüzü duvardır: yanından giren bisiklet toprağın içinde kaybolmaz', () => {

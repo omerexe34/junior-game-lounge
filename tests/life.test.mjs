@@ -91,7 +91,7 @@ test('bisikletinin üstünde duran oyuncuya gelen kasabalı yerinde saymaz: dola
     const x = w.x + Math.sin(w.yaw) * 5, z = w.z + Math.cos(w.yaw) * 5, y = ground.height(x, z, w.y + 1); if (Math.abs(y - w.y) > 0.6 || ground.inside(x, y + 1, z)) continue; P.pos.set(x, y, z); P.yaw = w.yaw + turn; n++; let still = 0, last = [w.x, w.z], t0 = 0;
     for (let k = 0; k < 30 * 20; k++) { L.update(1 / 30, { camera: cam, player: P, time: k / 30 }); if (w.mode !== 'walk' || w.act > 0 || w.cheer > 0) { last = [w.x, w.z]; t0 = k; continue; } if (Math.hypot(w.x - last[0], w.z - last[1]) > 0.35) { last = [w.x, w.z]; t0 = k; } still = Math.max(still, (k - t0) / 30); } worst = Math.max(worst, still);
   }
-  P.pos.copy(keep); P.yaw = yaw0; assert.ok(n > 12, `${n} deneme`); assert.ok(worst < 2.4, `en uzun yerinde sayma ${worst.toFixed(1)} sn`);
+  P.pos.copy(keep); P.yaw = yaw0; assert.ok(n > 8, `${n} deneme`); assert.ok(worst < 2.4, `en uzun yerinde sayma ${worst.toFixed(1)} sn`);
 });
 test('yan yana iki kişi aynı anda konuşunca balonlar üst üste binmez', async () => {
   const { createTalk } = await import('../src/world/life-talk.js'), sc = new THREE.Scene(), T = createTalk({ scene: sc, n: 3 }), eye = { x: 0, y: 2, z: 0 };

@@ -1,0 +1,24 @@
+# Task "dil": languages and global texts (worktree $S/w-dil, branch yap/dil, scratch $S/yap/dil)
+
+## Goal
+A player anywhere in the world opens the game and it speaks their language; nobody notices that it was once a Turkish game. English is the source, Turkish one of the translations.
+
+## Part 1 (first implementer): the system and all texts in English
+1. `src/i18n/index.js` and `tr.js` exist as a skeleton with the agreed API (t, tn, num, time, lang, setLang, guess, LANGS; context after '|' for t, singular|plural for tn). Extend it, keep the API: two other teams already code against it.
+2. Every player-visible text in src/ (src/ui/**, src/main.js, src/game/** (missions, lessons, hints, tricks, guide, finale, toasts, black box), src/data/catalog.js, src/core/karakutu.js, src/index.html, loading texts, error pages, aria labels, texts drawn on canvas) becomes natural, short ENGLISH wrapped in t()/tn(); its old Turkish text moves into src/i18n/tr.js (improve it where it was clumsy). Data tables keep plain English strings; whoever shows them calls t(). Do not build sentences from pieces: whole sentences with {placeholders}, because word order differs.
+   Not yours: names inside src/world/town*.js, town-data, town-routes (the coordinator writes them in English), catalogue rows of the slots helmet, goggles, armor, pads, gloves, shoes (team kask writes them in English), brakes/tires/rims/fork/... (coordinator, team parca). Everything else in the catalogue (bikes, paint, jersey, shorts, socks...) is yours: names from $S/rapor/adlar.md.
+   Mountain, park and terraces: src/world/mountain-data.js, park and olive data: names from adlar.md, everything Turkish out. People and their talk: src/world/life-talk.js and friends: short natural English lines that fit any country. Signs and textures with Turkish words (src/world/kit-signs.js, kit-vehicles, park-*, jersey lettering, posters): English or wordless. Mosque, Turkish flags, simit, tea glasses: list the places you find in src/world outside town*.js and remove or replace them (gold cogs, neutral bunting, café); kit-mosque.js itself is removed by the coordinator with the new city.
+   Money: plain number with the coin icon, no currency sign.
+3. Language choice: first start = phone language (guess()), the choice sits in the settings (one row "Language", list with the languages in their own names), saved in the save file's settings. Changing it rebuilds what is on the screen (reload the page if that is the simplest robust way: save first, come back to the same screen).
+   Android: res/values (English) and res/values-<lang>/strings.xml, app name stays "Junior Freeride"; `android:localeConfig`; the store texts in android/store in English first, then the other languages.
+4. A test tests/dil.test.mjs: collects all t()/tn() keys from the source with a small scanner plus all data strings, and fails when a language lacks one, when placeholders differ, when a table has a key nobody uses, and when a Turkish letter or a known Turkish word remains in player-visible source strings.
+
+## Part 2 (second implementer): the languages, and that they fit
+1. Tables: Turkish, German, French, Spanish, Portuguese (Brazil), Italian, Russian, Polish, Indonesian, and if the phone's own fonts carry them well: Japanese, Korean, Simplified Chinese. Translate like a native gamer and mountain biker would say it (informal address, terms riders really use: drop, gap, manual stay where riders of that language say so). Short: buttons at most as long as the English word plus 30 %, otherwise find a shorter word. One term for one thing in every language: write a small glossary first ($S/yap/dil/sozluk.md).
+2. Fonts: tools/fonts.py subsets Asap Condensed and Rowdies to the letters in use. Extend to every Latin letter needed (Polish, Romanian-type accents too), check whether the families have Cyrillic; if not choose a condensed family with the same character that has it (from @expo-google-fonts or @fontsource packages on npm, open licence) for Cyrillic only, so that a Russian screen looks designed, not like a fallback. Japanese, Korean, Chinese: the phone's system font through a good font stack.
+3. Fit: drive every screen (dev/ui-tour.mjs and its views) at 844x390, 390x844, 740x360, 1280x800 in every language and find overflow, clipping, ugly wrapping, overlapping: fix the layout generally (not with a special case per language), shorten the text where that is better. Make it a permanent tool/test (longest string per place).
+4. Everything drawn on canvas or textures with text (signs, results card, maps) follows the language or is wordless.
+5. Numbers, times, distances: num()/time(); metres stay metres, km/h stays km/h (mph is a setting for English (US) if it is cheap: guess from the locale).
+
+## Proof
+Sheets of the main screens in English, Turkish, German, Russian, Japanese; the tour's result per language; whole suite green.

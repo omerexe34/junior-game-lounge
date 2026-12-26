@@ -36,7 +36,7 @@ test('şeridin her köşesinin normali vardır: uzak ağ, yakın ağda yüzü ol
   }
 });
 test('servis yolu eğimi %14 altında, hatlar kapılarda biter', () => {
-  const T = LINES.road; let g = 0; for (let s = 2; s < T.length - 2; s += 0.5) g = Math.max(g, Math.abs(T.slope(s, 1))); assert.ok(g <= 0.14, `eğim ${g}`); const a = T.point(0, 0, 0); assert.ok(Math.hypot(a.x, a.z + 135) < 0.1 && Math.abs(a.y - 53) < 0.1);
+  const T = LINES.road; let g = 0; for (let s = 2; s < T.length - 2; s += 0.5) g = Math.max(g, Math.abs(T.slope(s, 1))); assert.ok(g <= 0.14, `eğim ${g}`); const a = T.point(0, 0, 0); assert.ok(Math.hypot(a.x, a.z + 135) < 0.1 && Math.abs(a.y - 77) < 0.1);
   for (const [id, x, z, y] of [['parkYol', 135, -45, 38], ['zeytinYol', -150, 30, 25]]) { const p = field.trails.find(t => t.id === id).point(0, 0, 0); assert.ok(Math.hypot(p.x - x, p.z - z) < 0.1 && Math.abs(p.y - y) < 0.1, id); }
 });
 test('dağ hatlarında viraj yarıçapı en az 9 m', () => { for (const id of ['cam', 'sarikiz', 'kaz']) for (const c of LINES[id].path.corners) assert.ok(c.r >= 9, `${id} r=${c.r}`); });
