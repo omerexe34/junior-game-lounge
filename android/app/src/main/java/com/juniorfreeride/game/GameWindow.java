@@ -9,9 +9,11 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.view.Display;
 import android.view.DisplayCutout;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -38,6 +40,8 @@ final class GameWindow {
     };
     private View root;
     private boolean playing;
+    /** Ekrandan istenen hız (Hz); 0: istenmedi. */
+    private float rate;
     /** Sayfanın iş parçacığından da okunur. */
     private volatile String insets = "0,0,0,0";
 
@@ -109,13 +113,16 @@ final class GameWindow {
     /** Dünya kuruluyor: ekran açık kalır, sistem (destekliyorsa) yükleme boyunca hız verir. */
     void loading() {
         awake(true);
+        steady(false);
         tellSystem(true);
     }
 
-    /** İlk ekran geldi. Pencere zemini artık hiç görünmez: her karede boşuna boyanmasın. */
+    /** İlk ekran geldi. Pencere zemini artık hiç görünmez: her karede boşuna boyanmasın. Oyun kare hızını az sonra ölçüp seçer. */
     void ready() {
         window.setBackgroundDrawable(null);
         root.setBackground(null);
+        steady(true);
+        hintRate();
         tellSystem(false);
     }
 
@@ -124,6 +131,15 @@ final class GameWindow {
         awake(on);
         guardEdges();
         tellSystem(false);
+    }
+
+    /**
+     * Destekleyen telefon uzun süre koruyabileceği hızda kalır: başta hızlı koşup ısınınca birden yavaşlamaz.
+     * Ölçüden önce açılır ki oyun o hızı ölçsün; yüklerken kapalıdır.
+     */
+    private void steady(boolean on) {
+        PowerManager power = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
+        if (power != null && power.isSustainedPerformanceModeSupported()) window.setSustainedPerformanceMode(on);
     }
 
     private void awake(boolean on) {
@@ -141,7 +157,8 @@ final class GameWindow {
 
     /**
      * Ekranın yenileme hızı. Oyun 60 (ya da 30) kareye göre çalışır; 90 Hz ekranda 60 kare eşit aralıklara bölünemez ve titrer,
-     * bu yüzden 60 Hz istenir. 'max' seçilirse ekranın en yükseği.
+     * bu yüzden 60 Hz istenir. 'max' seçilirse ekranın en yükseği. Sayfa açılmadan istenir: oyun ekranın hızını açılışta ölçer.
+     * Uyarlanır ekran yalnız en yüksek hızını bildirebilir; Android 14'ten beri listede olmayan 60 da istenebilir, sistem uygun böleni seçer.
      */
     @SuppressWarnings("deprecation")
     void refreshRate(String mode) {
@@ -154,15 +171,34 @@ final class GameWindow {
             if (m.getPhysicalWidth() != now.getPhysicalWidth() || m.getPhysicalHeight() != now.getPhysicalHeight() || hz < 58) continue;
             if (best == null || (max ? hz > best.getRefreshRate() : hz < best.getRefreshRate())) best = m;
         }
+        if (best == null) return;
+        boolean between = !max && best.getRefreshRate() > 66 && Build.VERSION.SDK_INT >= 34;
+        int wanted = between ? 0 : best.getModeId();
+        rate = between ? 60 : best.getRefreshRate();
+        hintRate();
         WindowManager.LayoutParams p = window.getAttributes();
-        if (best == null || best.getModeId() == p.preferredDisplayModeId) return;
-        p.preferredDisplayModeId = best.getModeId();
-        p.preferredRefreshRate = best.getRefreshRate();
+        if (wanted == p.preferredDisplayModeId && rate == p.preferredRefreshRate) return;
+        p.preferredDisplayModeId = wanted;
+        p.preferredRefreshRate = rate;
         window.setAttributes(p);
+    }
+
+    /** Android 15 ve sonrası: hız sayfanın kendisinden de istenir, parmak değince ekran hızlanıp yavaşlamaz. */
+    private void hintRate() {
+        View page = root instanceof ViewGroup ? ((ViewGroup) root).getChildAt(0) : null;
+        if (Build.VERSION.SDK_INT >= 35 && rate > 0) Rate35.ask(window, page, rate);
     }
 
     private void tellSystem(boolean loading) {
         if (Build.VERSION.SDK_INT >= 33) Game33.tell(activity, loading, playing);
+    }
+
+    /** Ayrı sınıfta: eski Android bu işlevleri tanımaz, sınıf ancak çağrılınca yüklenir. */
+    private static final class Rate35 {
+        static void ask(Window window, View page, float hz) {
+            window.setFrameRateBoostOnTouchEnabled(false);
+            if (page != null) page.setRequestedFrameRate(hz);
+        }
     }
 
     /** Ayrı sınıfta: eski Android bu türleri tanımaz, sınıf ancak çağrılınca yüklenir. */

@@ -142,7 +142,8 @@ Tek `Activity`, içinde tek bir WebView. Üçüncü taraf kitaplık yok; Java 8 
 - **Geri tuşu.** Önce sayfaya sorulur (`JFHost.back()`). `false` dönerse ya da 1,5 saniye yanıt gelmezse uygulama küçülür. Android 13 ve üstünde `OnBackInvokedCallback`.
 - **Duraklama.** `onPause` oyunu molaya alır ve kaydı yedekler, `onStop` zamanlayıcıları da durdurur. Bildirim perdesi ya da telefonun oyun paneli açılınca da mola verilir.
 - **Çentik ve kenarlar.** Paylar CSS pikseli olarak `JFHost.insets` ile verilir; `style.css` içindeki `--st --sr --sb --sl` değerlerinin yerine geçer.
-- **Yenileme hızı.** Oyun 60 (ya da 30) kareye göre çalışır, ekrandan 60 Hz istenir: 90 Hz ekranda 60 kare eşit aralığa bölünmez ve titrer. Kare hızı ayarı "en yüksek" olursa ekranın en yükseği istenir.
+- **Yenileme hızı.** Oyun 60 (ya da 30) kareye göre çalışır, ekrandan 60 Hz istenir: 90 Hz ekranda 60 kare eşit aralığa bölünmez ve titrer. Kare hızı ayarı "en yüksek" olursa ekranın en yükseği istenir. İstek sayfa açılmadan verilir (oyun ekranı açılışta ölçer); Android 15'ten beri dokununca hızlanma da kapatılır.
+- **Sürekli başarım.** Destekleyen telefonda (`setSustainedPerformanceMode`) ilk ekranla birlikte açılır: telefon uzun süre koruyabileceği hızda kalır, oyun kare hızını o hıza göre seçer. `game_mode_config.xml` sistemin resmi küçültmesini kapatır: netliği oyun ayarlar.
 - **Eski WebView.** `src/index.html` içindeki ön denetim Chrome 88'den eski WebView'i ya da WebGL 2 eksikliğini yakalar ve boş ekran yerine ne yapılacağını söyler. 88 ile 98 arasında olmayan birkaç işlevin yedeği de oradadır; oyuna daha yeni bir tarayıcı özelliği girerse `tests/android-kopru.test.mjs` uyarır.
 
 ### Telefonda hata aramak

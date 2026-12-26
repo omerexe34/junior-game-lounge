@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Telefonun "oyun kipi": kendi kademelerimiz var, ama sistem isterse çözünürlüğü ve kare hızını düşürebilir (pil tasarrufu) -->
+<!-- Telefonun "oyun kipi". Netliği oyun kendisi ayarlar (src/core/tempo.js): sistem resmi bir de kendisi küçültürse iki kez bulanır, ölçü de yanılır.
+     Kare hızını pil tasarrufu için düşürebilir: oyun bunu geri çağrılardan görür, eşit aralıkla sürer -->
 <game-mode-config xmlns:android="http://schemas.android.com/apk/res/android"
-    android:allowGameDownscaling="true"
+    android:allowGameDownscaling="false"
     android:allowGameFpsOverride="true"
     android:supportsBatteryGameMode="false"
     android:supportsPerformanceGameMode="false" />

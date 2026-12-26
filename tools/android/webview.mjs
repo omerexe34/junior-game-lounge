@@ -160,10 +160,10 @@ const PARTS = {
     check(await a.back() && await a.screen() === 'pause', 'sürerken geri: mola', await a.screen());
     check(await a.back() && await a.screen() === null, 'molada geri: sürüşe döner', await a.screen());
 
-    // Zıpla basılıyken mola: parmak molada kalkar, dönüşte bisiklet kendiliğinden zıplamaz
+    // Zıpla basılıyken mola: parmak molada kalkar, dönüşte bisiklet kendiliğinden zıplamaz (basılı tutarak dolan zıplama klasik kumandadadır)
     const hops = await a.ev(() => {
-      const g = __game, T = g.input.touch, run = n => { for (let i = 0; i < n; i++) g.frame(1 / 60); }; let n = 0; g.bus.on('jump', () => n++); g.missions.abort(); run(60);
-      T.jump = true; run(20); const now = n; g.ui.open('pause'); run(3); T.jump = false; g.ui.close(); run(60); return [now, n].join(); // kolay kumandada Zıpla basılınca zıplatır; önemli olan dönüşte bir daha zıplatmaması
+      const g = __game, T = g.input.touch, run = n => { for (let i = 0; i < n; i++) g.frame(1 / 60); }; let n = 0; const was = g.store.data.settings.controls; g.store.setting('controls', 'klasik'); g.bus.on('jump', () => n++); g.missions.abort(); run(60);
+      T.jump = true; run(20); const full = g.P.charge; g.ui.open('pause'); run(3); T.jump = false; g.ui.close(); run(30); g.store.setting('controls', was); return [full > 0.3, n].join();
     });
     check(hops === '1,1', 'molada bırakılan Zıpla boşa gider', hops);
 

@@ -1,6 +1,7 @@
 /** Ekran kartının ölçülmesi: bir kez yükleme çubuğunun ardında (bench), sonra sürerken bekletmeden (createGpuProbe). Birimler: ms ve milyon piksel (mp). */
 import { Camera, Mesh, PlaneGeometry, Scene, ShaderMaterial } from 'three';
 
+const YOUNG = 0.8; // açılıştaki kod daha tam derlenmemiştir: bir dakika sonra aynı kare beşte bir kısa sürer (sanal telefonda, gerçek oyunla ölçüldü)
 const SEEN = 1.2; // sürerken ölçülen süreye işaretin görülme gecikmesi de girer (createGpuProbe): ilk ölçü de öyle söylensin
 
 /** Ekran kartını meşgul eden, işlemciye hemen hiç yük getirmeyen iş: 256 x 256 piksel, n turluk döngü. Döner: heat(n) ve temizleyen dispose(). */
@@ -15,14 +16,14 @@ export function createHeater(renderer) {
  * Başlığın ilk saniyeleri bunu titreyerek ödemesin, ölçü de soğuk telefonu yavaş sanmasın: kareler perdenin ardında arka arkaya koşar, işlemcinin süresi düşmez olunca ya da limit dolunca biter.
  * O sırada kart ısıtma işiyle hep doludur: her öbekte işlemciden biraz sonra bitirir.
  *   step(): oyunu bir kare ilerletir. draw(mp): bir kare çizer. heat(n): bkz. createHeater. drain(): ekran kartı bitene dek bekler. rest(): tarayıcıya nefes.
- * Döner: { n: kare sayısı, took: ms, unit: ısıtmanın bir turu kaç ms, cpu: { oyun, cizim } } - işlemcinin ısınmış karelerdeki ortalama süresi (ms).
+ * Döner: { n: kare sayısı, took: ms, unit: ısıtmanın bir turu kaç ms, cpu: { oyun, cizim } } - işlemcinin sürerken bir karede harcayacağı ortalama süre (ms).
  */
 export async function warmUp({ step, draw, heat, drain, rest, high = 1, now = () => performance.now(), limit = 800 }) {
   const from = now(), BLOCK = 8, cpu = { oyun: 0, cizim: 0 }; let n = 0, best = Infinity, flat = 0, w = 256, unit = 0;
   do {
     const t = now(); let a = 0, b = 0; heat(w); for (let i = 0; i < BLOCK; i++) { const t = now(); step(); const u = now(); draw(high * 0.1); a += u - t; b += now() - u; }
     const ms = now() - t; drain(); const gpu = now() - t; n += BLOCK; unit = gpu / w; w = Math.min(1e5, Math.max(64, w * (gpu < 1.1 * ms ? 3 : 1.4 * ms / gpu))); // öbek işlemciyle birlikte bittiyse kart erken bitirmiştir: ne kadar erken, bilinmez
-    flat = ms > best * 0.93 ? flat + 1 : 0; if (ms < best * 1.15) { cpu.oyun = a / BLOCK; cpu.cizim = b / BLOCK; } best = Math.min(best, ms); await rest();
+    flat = ms > best * 0.93 ? flat + 1 : 0; if (ms < best * 1.15) { cpu.oyun = YOUNG * a / BLOCK; cpu.cizim = YOUNG * b / BLOCK; } best = Math.min(best, ms); await rest();
   } while (now() - from < limit && (flat < 3 || n < 48));
   return { n, took: now() - from, unit, cpu };
 }

@@ -76,7 +76,7 @@ export function createPhone({
     post(f) { posts.push({ t: now(), f }); }, after(ms, f) { timers.push({ t: now() + Math.max(1, ms), f }); }, /** İşlemci ms kadar çalıştı; sayfa değişti. */ spend(ms) { clock += ms; }, touch() { touched = true; },
     /** Ana iş parçacığında iş: 'oyun' | 'cizim' | 'sayfa'. scene: yükün katı (dükkân, menü). */
     work(part, scene = 1) {
-      let ms = cpu[part] * scene * heat(clock / 1000) * (1 - env.relief * (2 - detail)) * Math.max(0.6, 1 + bell() * 0.12 * noise);
+      let ms = cpu[part] * scene * heat(clock / 1000) * (1 - env.relief * (2 - detail)) * Math.max(0.6, 1 + bell() * 0.12 * noise); if (noise && R() < 0.03) ms *= 1.3 + R() * 0.9; // gerçek oyunda karelerin %5'i ortancanın 1,25, %1'i 1,8 katını aşar
       if (part === 'oyun' && spikes) { if (clock > spikeAt) { ms += 6 + R() * 8; spikeAt = clock + 6000 + R() * 8000; } if (clock > bigAt) { ms += 25 + R() * 25; bigAt = clock + 25000 + R() * 25000; } }
       clock += ms; if (part === 'oyun') touched = true; return ms;
     },
