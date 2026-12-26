@@ -16,7 +16,7 @@ function mats(i, g) {
   const f = i.finish || ['ipek', 'mat'], K = i.carbon || [];
   return { ...Object.fromEntries(Object.entries(tonlar(i)).map(([k, color]) => [k, K.includes(k) ? { color, rough: 0.34, coat: 1, kind: 2, freq: 520 } : { color, ...CILA[f[ARKA.includes(k) ? 0 : 1]], kind: 1 }])),
     vida: { color: '#2b2d31', rough: 0.34, metal: 0.8 }, dark: { color: '#08080a', rough: 0.95 }, mesh: { color: '#25272b', rough: 0.6, metal: 0.35, kind: 5, freq: 420 }, label: { color: '#101113', rough: 0.45, coat: 0.3, kind: 1 },
-    liner: { color: '#1c1d21', rough: 0.95 }, pad: { color: '#2a2c31', rough: 0.95 }, rubber: { color: '#0f1012', rough: 0.72 }, plastic: { color: '#131417', rough: 0.6, coat: 0.1 }, strap: { color: g.goggles?.frame || '#22252a', rough: 0.85, kind: 1 } };
+    liner: { color: '#1c1d21', rough: 0.95 }, pad: { color: '#2a2c31', rough: 0.95 }, rubber: { color: '#0f1012', rough: 0.72 }, plastic: { color: '#131417', rough: 0.6, coat: 0.1 }, strap: { color: g.goggles?.strap?.[0] || '#22252a', rough: 0.85, kind: 1 } };
 }
 /** K: paket kaydı (kareler), W x H tuval. */
 function boya(c, i, W, H, K, g) {

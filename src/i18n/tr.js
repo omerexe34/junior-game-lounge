@@ -987,6 +987,12 @@ export default {
   'The race team colour': 'Yarış takımının rengi',
   'Huge caliper, never fades': 'Kocaman kaliper, hiç yorulmaz',
   '220 mm discs, race brakes': '220 mm disk, yarış freni',
+  'Discs': 'Diskler',
+  'Factory discs': 'Fabrika diski',
+  'Cooling fins, never fades': 'Soğutma kanatlı, hiç ısınmaz',
+  'Sharp edges, strong bite': 'Keskin kenarlı, sert ısırır',
+  'Wavy edge sheds mud': 'Dalgalı kenarı çamuru atar',
+  'Floating ring, coloured spider': 'Yüzer halka, renkli göbek',
 
   // Dükkân: Rox Rampart kaskı
   'Downhill full face, long visor': 'Downhill tam kaskı, uzun siperlik',
@@ -1051,4 +1057,10 @@ export default {
   'Your account is open on another phone': 'Hesabın başka telefonda açık',
   'The server is being updated': 'Sunucu yenileniyor',
   'Update the game': 'Oyunu güncelle',
+  'No goggles': 'Gözlüksüz',
+  'Clear lens, nose guard': 'Saydam cam, burun siperi',
+  'Mirror lens, nose guard': 'Aynalı cam, burun siperi',
+  'Big lens, quick change': 'Büyük cam, çabuk değişir',
+  'Frameless clear lens': 'Çerçevesiz, saydam cam',
+  'Frameless mirror lens': 'Çerçevesiz, aynalı cam',
 };
