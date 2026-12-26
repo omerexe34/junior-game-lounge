@@ -41,7 +41,7 @@ export function createVoice({ store, bus, line, riders, account, player, mic: sh
   function release() { if (!stream) return; stream.getTracks().forEach(t => t.stop()); stream = null; src?.disconnect(); if (tap) tap.port.onmessage = null; src = tap = null; if (enc?.state === 'configured') enc.close(); enc = null; meta.clear(); group = []; shell(false); speak(false); }
   /** Olması gerekene bakar: mikrofonu açar ya da bırakır. Odaya giriş, biri gelip gitti, arka plan, ayar: hepsi buraya gelir. */
   function sync() {
-    if (!here() || hidden()) { if (ctx && !here()) shut(); else release(); } else if (riders.size) engine();
+    if (!here() || hidden()) { if (ctx && !here()) shut(); else { release(); ctx?.suspend().catch(() => {}); } } else if (riders.size) { engine(); if (ctx?.state === 'suspended') ctx.resume().catch(() => {}); }
     if (wanted()) { if (!stream && !opening) open().then(() => { if (wanted() !== !!stream && !why) sync(); }); } else if (stream) release(); tell('voice');
   }
   function hear(part) {
