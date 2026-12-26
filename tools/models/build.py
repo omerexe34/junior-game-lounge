@@ -19,6 +19,7 @@ def _key(mod, fn, name):
         if f.__module__ == mod.__name__ and k.startswith('_') is False and f is not fn and f in getattr(mod, 'PARTS', {}).values(): body = body.replace(inspect.getsource(f), '')
     spec = open(OUT + '/spec.json').read() if os.path.exists(OUT + '/spec.json') else ''
     if 'kadro' in src: body += open(f'{HERE}/jf/kadro.py', encoding='utf8').read()  # yalnız onu kullananlar eskisin
+    for f in ('catal', 'amor'): body += open(f'{HERE}/jf/{f}.py', encoding='utf8').read() if f'jf.{f} import' in src else ''
     if hasattr(mod, 'ID'): import json; spec = json.dumps(json.loads(spec).get(mod.ID))
     elif not getattr(mod, 'SPEC', False): spec = ''
     return hashlib.sha1((body + inspect.getsource(fn) + name + _lib() + spec).encode()).hexdigest()[:16]
