@@ -25,7 +25,7 @@ export { PEDAL } from './bike-build.js';
 const BUMPER = 0.98; // dip tamponu: tam sıkışmada taç ile lastik arasında pay kalır
 const HARDTAIL_SAG = 0.07; // game/physics.js: arka yolu olmayan bisiklette kullanılan en küçük süspansiyon yolu
 const SIDES = [1, -1], REAR = [BONE.arm, BONE.stay, BONE.rock, BONE.shockA, BONE.shockB, BONE.spring], BONES = Object.keys(BONE).length;
-const LEVEL = { high: [0, 1], mid: [1, 2], low: [2, 3] }; // [vitrin, oyun]
+const LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 3] }; // [vitrin, oyun]: garajda telefon da en ayrıntılı modeli gösterir, oda boştur
 const OWN = ['rotor', 'fork', 'shock', 'bar', 'grips', 'saddle', 'pedals'];
 
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
@@ -53,10 +53,10 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   let o = null, A = null, key = '', mesh = null, livery = null, artKey = '', rolled = 0, away = false; const last = {};
 
   function clear() { if (mesh) { group.remove(mesh); if (!mesh.userData.shared) mesh.geometry.dispose(); if (!own) { mesh.material.dispose(); mesh.customDepthMaterial.dispose(); } mesh = null; } }
-  /** Telefonda her çizimden hemen önce: kemikler dünyaya taşınır, ışık takımı dolar, görüntüdeki boya göre ayrıntı seçilir. away: ekranın yarı yüksekliği bisikletin orada kaç metre (60° açıda uzaklığın 0,58 katı); iki eşik arasında eski seçim kalır. */
+  /** Telefonda her çizimden hemen önce: kemikler dünyaya taşınır, ışık takımı dolar, görüntüdeki boya göre ayrıntı seçilir. away: ekranın yarı yüksekliği bisikletin orada kaç metre (60° açıda uzaklığın 0,58 katı); iki eşik arasında eski seçim kalır; takip kamerası (4 - 6 m) ayrıntılı kopyayı görür. */
   const ready = (r, s, camera, g, m) => {
     const M = mesh.matrixWorld.elements, U = own.uniforms.uBone.value; for (let i = 0; i < BONES; i++) carry(U, i, M, B[i].elements); if (m !== own) return; lights.aim(r, camera, M);
-    const { far, main } = g.userData, c = camera.matrixWorld.elements; if (far) { away = Math.hypot(c[12] - M[12], c[13] - M[13] - 0.5, c[14] - M[14]) / camera.projectionMatrix.elements[5] > (away ? 1.5 : 1.75); g.setDrawRange(away ? far[0] : 0, away ? far[1] : main); }
+    const { far, main } = g.userData, c = camera.matrixWorld.elements; if (far) { away = Math.hypot(c[12] - M[12], c[13] - M[13] - 0.5, c[14] - M[14]) / camera.projectionMatrix.elements[5] > (away ? 3.3 : 3.7); g.setDrawRange(away ? far[0] : 0, away ? far[1] : main); }
   };
   /**
    * Donanımı değiştirir. Üreteç (core/slice.js): yeni ağ hazır olana dek eskisi yerinde durur, değişim tek adımda olur.
@@ -66,7 +66,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     const get = s => worn(l, s), item = get('bike'), paint = get('paint'), set = { brake: get('brakes'), tire: get('tires'), rim: get('rims'), second: get('paint2') }; for (const s of OWN) set[s] = get(s);
     const k = [item, paint, ...Object.values(set)].map(i => i.id).join('|'); if (k === key) return;
     const { brake, tire, rim, fork } = set, q = makeSpec(item, set), kit = kitOf(item, set), tread = tire.tread || tire.knob, shape = [item.id, q.forkId, q.shockId, shockPrint(item, q.shockId, set.shock), q.rise, !!set.bar.brace, kit.grip, kit.saddle, kit.pedal, brake.model, discPart(set.rotor, discSize(item, brake, set.rotor)), tread].join('|');
-    const words = { tire: tire.name + (q.Rr === q.R ? ` · ${q.R < 0.32 ? 24 : q.R < 0.345 ? 26 : q.R < 0.36 ? '27.5' : 29}` : ''), rimText: rim.text || 'FAITH F22', forkText: forkPrint(q.fork, fork, q.geo.travelF) || `${fork.body ? fork.name : stockName(item, 'fork').replace(' Sport', '')} ${Math.round(q.geo.travelF * 1000)}` }, art = lod ? '' : [item.id, q.forkId, ...Object.values(words)].join('|');
+    const words = { tire: tire.name + (q.Rr === q.R ? ` · ${q.R < 0.32 ? 24 : q.R < 0.345 ? 26 : q.R < 0.36 ? '27.5' : 29}` : ''), rimText: rim.text || 'FAITH F22', forkText: forkPrint(q.fork, fork, q.geo.travelF, item.id) || `${fork.body ? fork.name : stockName(item, 'fork').replace(' Sport', '')} ${Math.round(q.geo.travelF * 1000)}` }, art = lod ? '' : [item.id, q.forkId, ...Object.values(words)].join('|');
     const same = mesh?.userData.shape === shape; let a = same ? A : lod ? geoCache.get(shape) : null, fresh = null, done = false; if (!a) { a = yield* assembleSteps(item, set, level, { shadow: lod ? 0 : shade, flex: !!flex, far: !!own && game && level < 3 }); if (lod) geoCache.set(shape, a); }
     try { if (art !== artKey) { yield; fresh = yield* liverySteps(a.o, DESIGN[item.id] || DESIGN.firtina, { ...words, forkLen: a.forkLen }, level < 1 || quality?.level === 'high' ? 2 : level < 3 ? 1.5 : 1); yield; } done = true; }
     finally { if (!done) { fresh?.dispose(); if (!lod && !same) a.geometry.dispose(); } } // yarıda bırakıldı: başka parça seçildi
