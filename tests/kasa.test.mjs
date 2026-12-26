@@ -1,7 +1,8 @@
 /** Kasa: mağazada ödenen Coin ne kaybolur ne iki kez verilir. Kabuk sahtedir (Shop.java'nın sözleşmesi), sunucu gerçek değildir (gerçeği tests/online-satis.test.mjs). */
 import test from 'node:test'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
 import { createBus } from '../src/core/events.js'; import { STARTER } from '../src/data/market.js'; import { START_MONEY, createStore } from '../src/game/store.js'; import { PRODUCTS, createTill, receiptOf } from '../src/game/till.js';
-const mem = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; }, tick = () => new Promise(r => setTimeout(r, 2)), until = async f => { for (let i = 0; i < 1000 && !f(); i++) await tick(); }, /* makbuzun özeti başka iş parçacığındadır: dolu makinede iki adım yetmez */ P60 = START_MONEY + 80000; // ilk paket iki kattır
+const mem = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; }, tick = async () => { for (let i = 0; i < 4; i++) { await new Promise(r => setTimeout(r, 1)); await crypto.subtle.digest('SHA-256', new Uint8Array(1)); } }, P60 = START_MONEY + 80000; // ilk paket iki kattır
+// tick özet de bekler: kasa makbuzun özetini ayrı iş parçacığında alır, yoğun bilgisayarda birkaç milisaniye yetmez.
 let nth = 0; const E = f => async () => { try { await f(); } finally { delete globalThis.JFNative; delete globalThis.JFHost; delete globalThis.document; } };
 
 /** Google Play'in yerine: ödenen alım tüketilene dek durur, uygulama ölse de. */
@@ -58,7 +59,7 @@ test('yeni telefon: hesaptaki alımlar gelir; bulut kaydında zaten varsa iki ke
 }));
 test('başlangıç paketi: hesapta kalır (ikinci kez satılmaz), yeni telefonda sunucusuz da geri gelir', E(async () => {
   const g = play(), a = await launch(g, mem()); assert.equal((await a.till.buy('starter')).coins, STARTER.coins); assert.deepEqual(g.finished.map(f => f[1]), [true]); assert.ok(STARTER.items.every(a.store.owned)); assert.equal(a.store.starter(), false); assert.deepEqual(await a.till.buy('starter'), {}); assert.equal(a.store.data.money, START_MONEY + STARTER.coins);
-  const b = await launch(g, mem()); b.till.start(); await until(() => b.store.owned('sahin')); assert.ok(b.store.owned('sahin')); assert.equal(b.store.data.money, START_MONEY + STARTER.coins); assert.equal(g.finished.length, 1, 'söylenmiş alım yeniden söylenmez');
+  const b = await launch(g, mem()); b.till.start(); await tick(); await tick(); assert.ok(b.store.owned('sahin')); assert.equal(b.store.data.money, START_MONEY + STARTER.coins); assert.equal(g.finished.length, 1, 'söylenmiş alım yeniden söylenmez');
 }));
 test('satışı olmayan kabukta ve tarayıcıda kasa kapalıdır', E(async () => {
   const g = play(); g.shell = (s => () => ({ ...s(), shop: () => false }))(g.shell); const a = await launch(g, mem()); assert.equal(a.till.open, false); assert.equal(a.native.buy, undefined); a.till.start(); a.till.resume(); await a.till.pull(); assert.deepEqual(a.till.prices, {});
