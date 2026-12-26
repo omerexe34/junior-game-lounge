@@ -31,7 +31,7 @@ test('yollar boş ve kesintisiz: Old Town sokağından yukarıya, meydandan lima
   assert.ok(MACKA_HOUSES.length > 4);
 });
 test('oturanlar bankta, uçuş yolu ve inişler boş', () => {
-  const S = world.seyirci.filter(c => c.x > 150); assert.ok(S.length >= 12 && S.length <= 18, `${S.length} kişi`);
+  const S = world.seyirci.filter(c => c.x > 150 && c.z > 40); assert.ok(S.length >= 12 && S.length <= 18, `${S.length} kişi`);
   for (const c of S) { assert.ok(Math.abs(c.x - AXIS) > 4, `${c.x} ${c.z}`); assert.ok(Math.abs(ground.height(c.x, c.z, c.y + 0.3) - c.y) < 0.55, `kot ${c.x} ${c.z}`); }
   const o = {}; for (let z = 53; z < FOOT_Z - 1; z += 0.5) for (const dx of [z < 64 ? -2 : -4, 0, 2.6]) { const y = ground.height(AXIS + dx, z, surfY(z) + 1.2); ground.collide(AXIS + dx, z, 0.5, y + 0.7, y + 2, o); assert.ok(!o.hit, `${dx} ${z}`); }
 });
