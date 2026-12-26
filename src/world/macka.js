@@ -3,7 +3,8 @@ import { createMasonry, YOL } from './town-masonry.js';
 import { exportTransfers } from './town.js';
 import { linear } from './tint.js';
 import { keep } from './pismis.js';
-import { ALT, AXIS, FOOT_Z, KENAR, MACKA_HOUSES, MACKA_ROADS, MACKA_TRANSFERS, PARTS, STREET, UST, bankY, edges, mackaPlan, surfY } from './macka-plan.js';
+import { MACKA_TRANSFERS } from './macka-data.js';
+import { ALT, AXIS, FOOT_Z, KENAR, MACKA_HOUSES, MACKA_ROADS, PARTS, STREET, UST, bankY, edges, mackaPlan, surfY } from './macka-plan.js';
 /**
  * Maçka merdiveni: kızıl tuğla basamaklar, iki yanında eğimli bordür, solda çimen, sağda çit ve taflanlar, çıplak çınarlar, tepede soluk apartmanlar.
  * Ölçüler macka-plan.js'ten gelir. Her parça hem çizilir (batch) hem çarpışır (ground).
@@ -56,7 +57,7 @@ export function build(ctx, hot = null) {
   const gate = (z, w = 6) => ({ x: AXIS, y: at(AXIS, z, surfY(z) + 1.6), z, yaw: 0, w });
   return keep('veri-macka', {
     transfers, places: { macka: { ...spot(AXIS, 61, 0), name: 'Maçka' } }, shuttleStops: [{ id: 'macka', name: 'Maçka', ...spot(AXIS + 6, 61, -PI / 2) }],
-    races: [{ id: 'macka', name: 'Maçka', desc: 'Three, one, three, all in one line', points: [gate(68.6), gate(82), gate(109), gate(127), gate(152), gate(168, 7)], times: { gold: 11, silver: 13, bronze: 17 } }],
+    races: [{ id: 'macka', name: 'Maçka', desc: 'Three, one, three, all in one line', points: [gate(66.6), gate(82), gate(109), gate(127), gate(152), gate(171, 7)], times: { gold: 11, silver: 13, bronze: 17 } }],
     scoreZones: [], deliveries: [], zones: [{ name: 'Maçka', x: AXIS, z: 84, r: 34 }, { name: 'Maçka', x: AXIS, z: 140, r: 38 }], walkPaths: [], carPaths: [],
     simit: [[AXIS, 92.4, 2.1], [AXIS, 136.6, 2.1], [AXIS - 3.1, 97, 1], [176, 150, 0.9]].map(([x, z, up]) => ({ x, y: at(x, z) + up, z })),
   });

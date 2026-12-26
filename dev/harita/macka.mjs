@@ -2,7 +2,8 @@
 // uc: her rampadan 7..12 m/s ile yardımsız uçar, nereye (merdivenin başından m) ve ne sertlikte iner. in: üç düzeyde sürücü sokaktan meydana iner; transferler, zincir, süre.
 import { makeWorld, rider, DEFAULT_LOADOUT, PRO_LOADOUT } from '../../tests/feel-world.mjs';
 import { createGame, follower, novice, DT } from '../../tests/feel-bots.mjs';
-import { AXIS, FOOT_Z, MACKA_TRANSFERS } from '../../src/world/macka-plan.js';
+import { AXIS, FOOT_Z } from '../../src/world/macka-plan.js';
+import { MACKA_TRANSFERS } from '../../src/world/macka-data.js';
 const what = process.argv[2] || 'uc', W = makeWorld();
 if (what === 'uc') for (const t of MACKA_TRANSFERS) for (const [name, lo] of [['başlangıç', DEFAULT_LOADOUT], ['usta', PRO_LOADOUT]]) {
   const out = []; for (const v of [6, 7, 8, 9, 10, 11, 12]) {

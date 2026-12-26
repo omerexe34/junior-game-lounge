@@ -33,14 +33,6 @@ export const TAILS = parts.filter(p => p.id.endsWith('son')).map(p => ({ ...p, i
 export const MACKA_HOUSES = []; { let x = 150; for (const [w, floors] of [[13, 5], [12.4, 6], [14.6, 5], [12.8, 6], [13.6, 5], [12.6, 5]]) { MACKA_HOUSES.push({ x: x + w / 2, z: 49.6, w, d: 10.4, floors }); x += w + 0.4; } }
 /** Bütün merdivenler: kasabanınkiler ve Maçka. Yardım, zincir ve harita bunu okur; ev ve sokak düzeni yalnız kasabanınkini. */
 export const ALL_STAIRS = [...STAIRS, ...MACKA_STAIRS];
-const head = id => MACKA_STAIRS.find(s => s.id === id), K3 = { h: 0.62, d: 2.4, w: 2.8 }, K2 = { h: 0.36, d: 1.9, w: 2.2 };
-const jump = (id, stair, name, desc, dif, v, dx, kicker, from, to) => { const s = head(stair), m = s.z + (from + to) / 2; return { id, name, desc, dif, at: [AXIS + dx, s.z], y: s.y, v, kicker, to: { x: AXIS + dx, z: m, w: 4, d: to - from } }; };
-/** town-data.js TRANSFERS ile aynı biçim. Ortadaki rampa üçünü birden aşar, sağdaki alçak rampa ikisini; soldan yuvarlanarak inilir. */
-export const MACKA_TRANSFERS = [
-  jump('macka1', 'm1', 'Maçka Triple', 'Three flights in one jump', 4, 9.6, 0, K3, 9.6, 17.6), jump('macka1b', 'm1', 'Maçka Double', 'Two flights, land on the third', 2, 7.4, -3.1, K2, 7.4, 13.4),
-  jump('macka2', 'm2', 'Maçka Single', 'One flight, get ready for three', 2, 7.4, 0, { h: 0.42, d: 2, w: 2.8 }, 2.4, 9.4),
-  jump('macka3', 'm3', 'Maçka Last Triple', 'Three more, down to the square', 4, 9.6, 0, K3, 9.6, 17.6), jump('macka3b', 'm3', 'Maçka Last Double', 'Two flights, then the square', 2, 7.4, -3.1, K2, 7.4, 13.4),
-];
 
 // ---------------------------------------------------------------------------------------------- arazi
 const LINE = [[STREET.z0, STREET_Y], ...parts.map(p => [p.z0, p.yTop]), [z, y]];
@@ -53,7 +45,7 @@ const bez = (a, b, c, n) => Array.from({ length: n + 1 }, (_, i) => { const t = 
 const way = (P, y0, y1) => { let l = 0; const at = P.map((p, i) => (l += i ? Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0)); return P.map(([x, q], i) => ({ x, z: q, y: lerp(y0, y1, at[i] / l) })); };
 const row = (x0, x1, q, n) => Array.from({ length: n + 1 }, (_, i) => [lerp(x0, x1, i / n), q]);
 /** Old Town sokağının ucundan yukarıdaki sokağa inen yol, sokağın kendisi ve meydandan limana giden sahil yolu. */
-const LANE = way([[106, 79.6], ...bez([111.4, 79.6], [119, 79], [127, 69], 5), ...bez([127, 69], [133, 61], [148, STREET.axis], 5).slice(1)], 24.7, STREET_Y), TOP = way(row(148, 232, STREET.axis, 21), STREET_Y, STREET_Y), SHORE = way([...row(110, 150, 167, 10), ...bez([150, 167], [166, 167], [183, 164], 5).slice(1)], 2.6, surfY(164));
+const LANE = [{ x: 106, z: 79.6, y: 24.7 }, ...way([...bez([111.4, 79.6], [119, 79], [127, 69], 5), ...bez([127, 69], [133, 61], [148, STREET.axis], 5).slice(1)], 24.7, STREET_Y)], TOP = way(row(148, 232, STREET.axis, 21), STREET_Y, STREET_Y), SHORE = way([...row(110, 150, 167, 10), ...bez([150, 167], [166, 167], [183, 164], 5).slice(1)], 2.6, surfY(164));
 export const MACKA_ROADS = [{ pts: LANE, w: 5, mat: 'cobble' }, { pts: TOP, w: 6.4, mat: 'asphalt' }, { pts: SHORE, w: 5, mat: 'cobble' }];
 function nearRoad(x, q) { let d = 1e9, h = 0; for (const { pts } of [MACKA_ROADS[0], MACKA_ROADS[2]]) for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (q - a.z) * dz) / (dx * dx + dz * dz), 0, 1), e = Math.hypot(x - a.x - dx * t, q - a.z - dz * t); if (e < d) { d = e; h = lerp(a.y, b.y, t); } } return { d, h }; }
 /** Park vadisi: tuğlanın iki yanında çimen yükselir, sırtı aşınca kendi tepesine karışır. İçeriden bakan yalnız parkı görür. */
