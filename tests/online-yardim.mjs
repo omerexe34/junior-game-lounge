@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict'; import { WebSocket } from 'ws';
+import { createApp } from '../server/src/app.js';
+import { createClock } from '../src/net/clock.js';
+import { PONG, PROTOCOL, SIZE, STATE, eachState, readState, writeState } from '../src/net/codec.js';
+
+/** Sınamaların ortak yardımcısı: gerçek sunucuyu rastgele bir kapıda açar, telefon yerine geçen küçük bir istemci verir. */
+export const PASS = 'mavi bisiklet 48', COURSE = { id: 'deneme', gold: 6, pts: [[0, 0], [0, -20], [0, -40], [0, -60]] };
+export const sleep = ms => new Promise(r => setTimeout(r, ms));
+/** Olana kadar bekler: makine doluyken de geçsin, boşken hızlı bitsin. */
+export async function until(f, what = 'beklenen olmadı', ms = 6000) { const end = performance.now() + ms; for (;;) { const v = f(); if (v) return v; if (performance.now() > end) assert.fail(what); await sleep(5); } }
+
+export async function start(options = {}) {
+  const errors = [], app = createApp({ logN: 10, log: { error: (...a) => errors.push(a.join(' ')) }, ...options }), port = await app.listen(options.port), open = new Set();
+  /** -> { status, ...yanıt } */
+  async function api(method, path, body, token, headers = {}) { const r = await fetch(`http://127.0.0.1:${port}${path}`, { method, headers: { ...(token && { authorization: 'Bearer ' + token }), ...(body !== undefined && { 'content-type': 'application/json' }), ...headers }, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }), text = await r.text(); return { status: r.status, headers: r.headers, ...(r.headers.get('content-type')?.includes('json') ? JSON.parse(text) : { text }) }; }
+
+  /** Bir telefon. got: gelen yazılı iletiler, seats: yer -> son durum. */
+  async function phone({ user = null, map = 'm1', wear = { bike: 'dere' }, back = false, hello = true } = {}) {
+    user ||= app.accounts.guest(); const ws = new WebSocket(`ws://127.0.0.1:${port}/ride`), clock = createClock(), got = [], seats = new Map(); let from = 0; open.add(ws);
+    const p = {
+      user, ws, got, seats, clock, packets: 0, bytes: 0, closed: null, send: m => ws.send(typeof m === 'string' ? m : JSON.stringify(m)), raw: b => ws.send(b),
+      /** Sıradaki t iletisini bekler; öncekileri geçer. where: aranan. */
+      async next(t, where = () => true) { let i = from; await until(() => { while (i < got.length) if (got[i].t === t && where(got[i])) return true; else i++; return false; }, `${t} iletisi gelmedi: ${JSON.stringify(got.slice(-4)).slice(0, 300)}`); from = i + 1; return got[i]; },
+      room: null, async quick(m = {}) { p.send({ t: 'quick', ...m }); return p.room = await p.next('room'); }, async create(m = {}) { p.send({ t: 'create', ...m }); return p.room = await p.next('room'); }, async join(code, m = {}) { p.send({ t: 'join', code, ...m }); return p.room = await p.next('room'); },
+      /** Durum yollar. */
+      pose(s = {}) { const b = new Uint8Array(SIZE + 1); b[0] = STATE; writeState({ t: clock.now(), x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, lean: 0, steer: 0, crouch: 0, manual: 0, mode: 'ride', ...s }, b, 1); ws.send(b); },
+      async sync() { for (let i = 0; i < 4; i++) { ws.send(clock.ping()); await sleep(10); } await until(() => clock.ready); }, drop() { ws.terminate(); },
+    };
+    ws.on('message', (d, binary) => {
+      p.bytes += d.length; if (!binary) return got.push(JSON.parse(d.toString())); if (d[0] === PONG) return clock.pong(new Uint8Array(d)); p.packets++; const at = eachState(d, (seat, o) => seats.set(seat, { ...readState(d, o, clock.now()), got: performance.now() })); if (at < 0) errors.push('bozuk STATES'); p.at = at;
+    }); ws.on('close', (code, why) => { p.closed = [code, why.toString()]; open.delete(ws); }); ws.on('error', () => {}); await until(() => ws.readyState === 1 || p.closed, 'bağlanamadı');
+    if (hello) { p.send({ t: 'hello', v: PROTOCOL, map, token: user.token, wear, back }); p.me = await p.next('hello'); } return p;
+  }
+  return { app, port, api, phone, errors, /** Sunucuyu kapatır; yolda beklenmeyen hata çıktıysa sınama düşer. */ async stop() { for (const ws of open) ws.terminate(); await app.close(); assert.deepEqual(errors, []); } };
+}

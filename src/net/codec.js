@@ -18,7 +18,8 @@ export const CALLS = ['Nice!', 'Follow me', 'Race?', 'Wait', 'Again!', 'Sorry'];
 const MODES = ['ride', 'walk', 'crash'], TRICKS = [null, 'barspin', 'tailwhip', 'nohander', 'superman', 'cancan', 'nofoot', 'tabletop', 'xup', 'onehand'], FLAGS = ['air', 'pedal', 'brake', 'stairs', 'skid', 'still'];
 const VEL = 0.25, STEER = 1.6; // m/s adım; gidonun iki yana en büyük açısı (rad)
 
-const put16 = (b, o, v) => { b[o] = v; b[o + 1] = v >> 8; }, put24 = (b, o, v) => { b[o] = v; b[o + 1] = v >> 8; b[o + 2] = v >> 16; };
+export const put16 = (b, o, v) => { b[o] = v; b[o + 1] = v >> 8; };
+const put24 = (b, o, v) => { b[o] = v; b[o + 1] = v >> 8; b[o + 2] = v >> 16; };
 export const put32 = (b, o, v) => { v |= 0; b[o] = v; b[o + 1] = v >> 8; b[o + 2] = v >> 16; b[o + 3] = v >> 24; };
 const get16 = (b, o) => b[o] | b[o + 1] << 8, get24 = (b, o) => (b[o] << 8 | b[o + 1] << 16 | b[o + 2] << 24) >> 8, get8 = (b, o) => b[o] << 24 >> 24;
 export const get32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;

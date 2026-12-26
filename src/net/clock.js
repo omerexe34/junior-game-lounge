@@ -24,3 +24,12 @@ export function createClock(local = () => performance.now()) {
 }
 /** PING'in yanıtı (sunucu yazar). */
 export function pong(ping, now) { const b = new Uint8Array(13); b.set(ping.subarray(0, 5)); b[0] = PONG; new DataView(b.buffer).setFloat64(5, now, true); return b; }
+
+// Oyunun günü (world/environment.js): bir saat 300 saniyede geçer, karanlıkta (20:05-06:19) dört kat hızlı. Bütün gün 82 dakikadır.
+const HOUR = 300e3, DAWN = 6.31, DUSK = 20.09, FAST = 4, WHOLE = (DUSK - DAWN) * HOUR + (24 - DUSK + DAWN) * HOUR / FAST;
+/** Odanın saati: hour'da başlayan gün ms sonra kaçı gösterir. Herkes sunucunun saatiyle hesaplar, odadaki bütün telefonlarda güneş aynı yerdedir. */
+export function hourAt(hour, ms) {
+  let h = (hour % 24 + 24) % 24, left = Math.max(0, ms) % WHOLE; for (let i = 0; i < 5; i++) {
+    const dark = h < DAWN || h >= DUSK, pace = dark ? HOUR / FAST : HOUR, end = dark ? (h < DAWN ? DAWN : DAWN + 24) : DUSK; if (left < (end - h) * pace) return (h + left / pace) % 24; left -= (end - h) * pace; h = end % 24;
+  } return h;
+}
