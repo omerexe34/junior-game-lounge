@@ -19,3 +19,4 @@ android/**/*.iml
 # Pişmiş dünya paketleri: tools/pisir.mjs her derlemeden sonra yeniden üretir
 dunya-*.bin
 junior.db*
+server/paket/
