@@ -31,16 +31,16 @@ export const early = (step, P, c, was = false) => step > 1 && c.oyun + c.cizim >
  */
 export function room(step, P, late, lead, all, spare = false) { return step === 1 ? Math.min(1.1 * P, (spare ? 2.7 : 1.9) * P - lead) : Math.min(0.96 * step * P, (late ? step * P + 1.5 + 0.12 * all : (step - 0.35) * P) - lead); }
 
-/** Kare hızı ve netlik: en hızlıdan başlar, serinken de sıcak gecede de sığan ilk hız seçilir. cpu: { oyun, cizim, sayfa }, k: ekran kartının kat sayısı. want: aranan netlik [60 karede, yavaşında], heat: sıcak gecede de sığması gereken en az. */
+/** Kare hızı ve netlik: en hızlıdan başlar, serinken de sıcak gecede de sığan ilk hız seçilir. cpu: { oyun, cizim, sayfa }, k: ekran kartının kat sayısı. want: aranan netlik [60 karede, yavaşında], heat: sıcak gecede de sığması gereken en az, full: işlemcinin tazelemede doldurabileceği pay. */
 const SPARE = 0.45, keeps = (late, step, P, all) => late && step === 1 && all > SPARE * P; // işlemci tazelemenin bu kadarından çoğunu dolduruyorsa yedek resim tutulur
-export function plan({ F, B, cpu, P, steps, late = false, cap = 1.2, floor = 0.3, k = 1, want = [0.55, 0.4], heat = floor }) {
+export function plan({ F, B, cpu, P, steps, late = false, cap = 1.2, floor = 0.3, k = 1, want = [0.55, 0.4], heat = floor, full = 0.58 }) {
   const all = cpu.oyun + cpu.cizim + cpu.sayfa;
   for (let i = 0; ; i++) {
     const step = steps[i], E = step * P, spare = keeps(late, step, P, all), fill = (part, h) => {
       const c = { oyun: cpu.oyun * h, cizim: cpu.cizim * h, sayfa: cpu.sayfa * h }, lead = c.cizim + 0.5 + (early(step, P, c) ? 0 : c.oyun); return (part * room(step, P, late, lead, all * h, spare) / (k * h) - F) / B;
     };
     const mp = fill(PART, 1), slow = E > 30; // bundan yavaşı (20 kare) ancak bu hız ŞİMDİ bile sığmıyorsa
-    if (i === steps.length - 1 || (slow ? all < 0.9 * E && fill(0.9, 1) >= floor : all < (spare && P > 14 ? 0.66 : 0.58) * E && mp >= Math.min(cap, want[E < 21 ? 0 : 1]) && fill(0.92, HOT) / NIGHT >= heat)) return { step, spare, mp: Math.min(cap, Math.max(floor, mp)) };
+    if (i === steps.length - 1 || (slow ? all < 0.9 * E && fill(0.9, 1) >= floor : all < (spare && P > 14 ? Math.max(0.66, full) : full) * E && mp >= Math.min(cap, want[E < 21 ? 0 : 1]) && fill(0.92, HOT) / NIGHT >= heat)) return { step, spare, mp: Math.min(cap, Math.max(floor, mp)) };
   }
 }
 
@@ -56,7 +56,7 @@ export function createPacer({ now = () => performance.now(), cap = () => 1.2, ha
   let guest = null; // film çekilirken: çekimden önceki karar (step, det, floorE, failE, cpu)
   let frames = 0, missed = 0, slip = 0, win = 0, stuck = 0, ride = 0, floorE = 0, failE = 0, why = '', drops = 0, moves = 0;
   const all = () => cpu.oyun + cpu.cizim + cpu.sayfa, cost = x => F + B * x, limit = () => Math.max(GOV * step * P, room(step, P, late, lead, all(), spare)), steps = () => stepsFor(1000 / P, mode);
-  const best = (list, k) => plan({ F, B, cpu, P, steps: list, late, cap: cap(), floor: low, k, want: want(), heat: Math.min(low, 0.3) }), slower = (list, E) => { const l = list.filter(s => s * P > E * 0.9); return l.length ? l : list.slice(-1); };
+  const best = (list, k) => plan({ F, B, cpu, P, steps: list, late, cap: cap(), floor: low, k, want: want(), heat: Math.min(low, 0.3), full: mode === 'max' ? 0.8 : 0.58 }), slower = (list, E) => { const l = list.filter(s => s * P > E * 0.9); return l.length ? l : list.slice(-1); };
   const set = (x, reason) => { x = Math.min(top, Math.max(low, x)); if (Math.abs(x / mp - 1) < 0.004) return; m *= cost(x) / cost(mp); mp = x; moves++; why = reason; apply(mp, top); };
   const S = {
     dt: 0, /** Çizilen iki kare arasındaki gerçek süre (sn). */ raw: 0, fps: 60, tally, get step() { return step; }, get mp() { return mp; }, get top() { return top; }, get every() { return step * P; }, get target() { return 1000 / (step * P); }, get detail() { return det; },
