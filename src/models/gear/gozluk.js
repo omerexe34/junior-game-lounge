@@ -17,19 +17,20 @@ function toka(c, Y, k) {
   for (const s of [-1, 1]) { g(s * 11.5, s * 14, 0.4); g(s * 5.5, s * 3.2, 0.45); c.fillStyle = k; c.fillRect(s < 0 ? -11.5 : 5.5, -Y - 3, 6, 2 * Y + 6); c.fillStyle = light(k, 0.35); c.fillRect(s < 0 ? -10.9 : 6.1, -Y - 3, 1.2, 2 * Y + 6); }
   for (const s of [-1, 1]) { c.fillStyle = k; c.fillRect(-11.5, s < 0 ? -Y - 3 : Y - 2.6, 23, 5.6); c.fillStyle = light(k, 0.35); c.fillRect(-10.9, s < 0 ? -Y + 0.8 : Y - 2.6, 21.8, 0.9); }
 }
-const EN = 263, BOY = 46.4; // yarım kayışın gerçek boyu (mm)
+const TOKA = 88, EN = 263, BOY = 46.4; // yarım kayışın gerçek boyu (mm)
 /** Yarım kayış (kolun ucundan enseye): iki yan aynı resmi okur, ensede desenin iki ucu birleşir. Orta (0, 0), en w, boy h piksel; çizim milimetre ölçüsündedir. */
 export function kayisBoya(c, i, w, h) {
   const [z, yazi, v] = kayisRengi(i), X = -EN / 2 - 3, G = EN + 6, Y = BOY / 2, ince = lum(z) > 0.5 ? 'rgba(0,0,0,.13)' : 'rgba(255,255,255,.13)', serit = (y0, y1, f) => { c.fillStyle = f; c.fillRect(X, y0, G, y1 - y0); }; // 3 mm taşar: ensede iki yarının birleştiği yerde çizgi kalmaz
   c.save(); c.scale(w / EN, h / BOY); serit(-Y - 3, Y + 3, z); const m = kalip(i);
   if (m === 'armeda') serit(Y - 6.6, Y + 3, v); else if (m === 'ufuk') { serit(-Y + 3.4, -Y + 5.4, v); serit(Y - 5.4, Y - 3.4, v); }
   for (const y of m === 'armeda' ? [-0.22, -0.08, 0.06] : [-0.13, 0, 0.13]) serit(y * BOY - 0.9, y * BOY + 0.9, ince); // silikon çizgiler
-  // büyük yazı iki kez, uçlardan eşit uzakta: ne ensede ne kolun dibinde yarım harf kalır; arayı desen doldurur
-  if (m === 'yaris') for (const x of [-EN / 2, 0, EN / 2]) { const L = (d, g, k) => poly(c, [[x + d - g + 6, -Y - 3], [x + d + g + 6, -Y - 3], [x + d + g - 6, Y + 3], [x + d - g - 6, Y + 3]], k); L(0, 9, v); for (const d of [-1, 1]) L(d * 13.5, 2, v), L(d * 18, 0.9, yazi); }
-  for (const x of [-EN / 4, EN / 4]) { marka(c, i, x, m === 'armeda' ? -3.4 : 0, knott(i) ? 25 : m === 'armeda' ? 34 : 34, yazi, 98); if (m === 'armeda') word(c, 'ARMEDA', x, Y - 3.2, 4.6, { fill: inkOn(v), set: 'text' }); }
+  // yazı her yanda bir kez, kulağın arkasında; ensede yalnız desen ve iki toka: 6 m arkadan büyük yazı kayışı oyuncak gibi gösterir. İki yan aynı resmi ters yönde okur, yazı bu yüzden tam ortadadır
+  if (m === 'yaris') for (const x of [-EN / 2, EN / 2]) { const L = (d, g, k) => poly(c, [[x + d - g + 6, -Y - 3], [x + d + g + 6, -Y - 3], [x + d + g - 6, Y + 3], [x + d - g - 6, Y + 3]], k); L(0, 7, v); for (const d of [-1, 1]) L(d * 11.5, 1.8, v), L(d * 15.5, 0.8, yazi); }
+  if (m === 'yaris') for (const d of [-1, 1]) poly(c, [[d * 36 - 1.1 + 5, -Y - 3], [d * 36 + 1.1 + 5, -Y - 3], [d * 36 + 1.1 - 5, Y + 3], [d * 36 - 1.1 - 5, Y + 3]], v);
+  marka(c, i, 0, m === 'armeda' ? -3.4 : 0, knott(i) ? 17 : 21, yazi, 74); if (m === 'armeda') word(c, 'ARMEDA', 0, Y - 3.2, 4.6, { fill: inkOn(v), set: 'text' });
   // dokumanın dikişli iki kenarı
   c.setLineDash([2.4, 1.5]); c.lineWidth = 0.6; c.strokeStyle = lum(z) > 0.5 ? 'rgba(0,0,0,.30)' : 'rgba(255,255,255,.34)'; for (const y of [-Y + 1.5, Y - 1.5]) { c.beginPath(); c.moveTo(X, y); c.lineTo(X + G, y); c.stroke(); } c.setLineDash([]);
-  toka(c, Y, lum(z) < 0.12 ? '#3b3e46' : '#17181c');
+  for (const e of [-1, 1]) { c.save(); c.translate(e * TOKA, 0); toka(c, Y, lum(z) < 0.12 ? '#3b3e46' : '#17181c'); c.restore(); }
   c.restore();
 }
 /** Camın üstündeki yazının karesi (takımın resim karesi içinde: x, y, en, boy) ve camda kapladığı yer (mm): rider-material.js LENS ile aynı. */
@@ -46,7 +47,7 @@ export default {
   paint(c, i, W, H, M) {
     const kare = ([x, y, w, h], f) => { c.save(); c.beginPath(); c.rect(x * W, (1 - y - h) * H, w * W, h * H); c.clip(); c.translate((x + w / 2) * W, (1 - y - h / 2) * H); f(w * W, h * H); c.restore(); }, f = i.frame || '#1b1d21', a = i.accent || '#e2342b';
     // cam: boyu 1 olan yerin üstünde kalan pay, bakış yatıklaştıkça kayılan renktir
-    { const [x, y, w, h] = M.cam, [l, l2] = i.lens, at = t => (1 - y - h * t) * H; if (!i.clear) { const q = c.createLinearGradient(0, at(0), 0, at(1.83)); [[-0.05, light(l2, 0.12)], [0.16, l2], [0.46, mix(l, l2, 0.35)], [0.70, l], [0.95, dark(l, 0.30)], [1.18, l], [1.45, l2], [1.83, light(l2, 0.25)]].forEach(([t, k]) => q.addColorStop(Math.max(0, t / 1.83), k)); c.fillStyle = q; c.fillRect(0, 0, (x + w + 0.02) * W, at(-0.05)); glow(c, W * w * 0.34, at(0.62), W * 0.10, H * 0.20, light(l, 0.5), 0.35, 0.5); } }
+    { const [x, y, w, h] = M.cam, [l, l2] = i.lens, at = t => (1 - y - h * t) * H; if (!i.clear) { const q = c.createLinearGradient(0, at(0), 0, at(1.83)); [[-0.05, light(l2, 0.12)], [0.16, l2], [0.46, mix(l, l2, 0.35)], [0.70, l], [0.95, dark(l, 0.30)], [1.18, l], [1.45, l2], [1.83, light(l2, 0.25)]].forEach(([t, k]) => q.addColorStop(Math.max(0, t / 1.83), k)); c.fillStyle = q; c.fillRect(0, 0, (x + w + 0.02) * W, at(-0.05)); glow(c, W * w * 0.34, at(0.62), W * 0.10, H * 0.20, light(l, 0.5), 0.35, 0.5); } else { const X0 = (x + w * 0.10) * W, Y0 = at(0), Y1 = at(1.05); for (const [o, g, k] of [[0, 0.13, 0.15], [0.17, 0.035, 0.11], [0.60, 0.05, 0.07]]) poly(c, [[X0 + o * w * W, Y0], [X0 + (o + g) * w * W, Y0], [X0 + (o + g + 0.16) * w * W, Y1], [X0 + (o + 0.16) * w * W, Y1]], `rgba(226,240,248,${k})`); const q = c.createLinearGradient(0, at(1.02), 0, at(0.72)); q.addColorStop(0, 'rgba(210,228,238,.20)'); q.addColorStop(1, 'rgba(210,228,238,0)'); c.fillStyle = q; c.fillRect(0, at(1.05), (x + w + 0.02) * W, at(0.72) - at(1.05)); } } // saydam cam: göğün eğik yansıması ve ışıklı üst kenar, yoksa cam yok gibi durur
     { const [x, y, w, h, en, boy] = YAZI; c.clearRect(x * W, (1 - y - h) * H, w * W, h * H); kare([x, y, w, h], (pw, ph) => { c.scale(pw / en, ph / boy); marka(c, i, 0, 0, knott(i) ? 4.2 : 5.4, i.clear ? 'rgba(255,255,255,.42)' : lum(i.lens[0]) > 0.5 ? 'rgba(20,20,24,.6)' : 'rgba(255,255,255,.62)'); }); }
     // çerçevenin yanı: üstte ve altta süngerli hava yarıkları, köşede model adı
     M.yan.forEach((k, s) => kare(k, (pw, ph) => { c.scale((s ? -1 : 1) * pw / 250, ph / 14); const yarik = (x0, x1) => poly(c, [[x0 - 125, 3.6], [x0 - 122, 0], [x1 - 125, 0], [x1 - 128, 3.6]].map(([x, y]) => [x, -y + 1.4]), '#0b0c0e'); for (const [p, q] of [[8, 24], [28, 46], [50, 66], [152, 168], [172, 184]]) yarik(p, q); if (i.clear) return; c.translate(80 - 125, 0); c.scale(s ? -1 : 1, 1); word(c, AD[kalip(i)], 0, 0, 5, { fill: inkOn(f), set: 'text', max: 24 }); })); // saydam camdan yazının tersi görünürdü

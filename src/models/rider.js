@@ -8,6 +8,7 @@ import { once, onceTexture } from '../core/release.js';
 import { finish } from '../core/slice.js';
 import { byId, DEFAULT_LOADOUT } from '../data/catalog.js';
 import { foldJersey, paintJersey } from './gear/forma.js';
+import { foldPants } from './gear/pantolon.js';
 import { SLOTS } from './gear/index.js';
 import { image } from './images.js';
 import { Lights, WORLD, carry } from './lite-light.js';
@@ -39,6 +40,7 @@ let skinTex = null;
 function skinTexture() { if (skinTex || !hasDOM) return skinTex; const t = skinTex = new Texture(), r = image('ten'); t.colorSpace = SRGBColorSpace; t.flipY = false; t.anisotropy = 4; r.ready.then(b => { if (b) { t.image = b; t.needsUpdate = true; } }); return onceTexture(t); }
 
 /** Kumaş atlası: solda forma, sağda pantolon; renk ve kırışık haritası aynı düzende. */
+const bare = g => !g.armor || g.armor.style === 'none' || g.armor.style === 'vest'; // göğüste plaka yok: formanın yazısı görünür
 class Cloth {
   constructor(size) {
     this.key = this.seen = ''; if (!hasDOM) return; const make = space => { const c = document.createElement('canvas'); c.width = size * 2; c.height = size; const t = new CanvasTexture(c); t.colorSpace = space; t.anisotropy = 4; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; return [c, t]; };
@@ -46,9 +48,9 @@ class Cloth {
   }
   /** Tuvali boyar (üreteç); ekrandaki doku show() ile değişir. */
   *paint(g, names, metas) {
-    const k = JSON.stringify([g.jersey.id, g.jersey.colors, g.pants.id, g.pants.colors, names]); if (k === this.key || !this.c) return; this.key = ''; const S = this.size, c = this.c.getContext('2d'), n = this.n.getContext('2d');
-    c.save(); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (metas[0]) paintJersey(c, g.jersey, S, S, metas[0]); c.restore(); yield; c.save(); c.translate(S, 0); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (SLOTS.pantolon) SLOTS.pantolon.paint(c, g.pants, S, S, metas[1], g); else { c.fillStyle = g.pants.colors[0]; c.fillRect(0, 0, S, S); } c.restore(); yield; this.key = k; // yarıda bırakılırsa boş kalır: sonraki istek baştan boyar
-    n.fillStyle = 'rgb(128,128,255)'; n.fillRect(0, 0, S * 2, S); names.forEach((name, i) => { const r = image(name + '_n'), put = b => { if (!b || this.key !== k) return; n.drawImage(b, i * S, 0, S, S); if (!i && metas[0]) foldJersey(n, S, S, metas[0]); if (this.seen === k) this.normal.needsUpdate = true; }; if (r.bitmap) put(r.bitmap); else r.ready.then(put); });
+    const k = JSON.stringify([g.jersey.id, g.jersey.colors, g.pants.id, g.pants.colors, names, bare(g)]); if (k === this.key || !this.c) return; this.key = ''; const S = this.size, c = this.c.getContext('2d'), n = this.n.getContext('2d');
+    c.save(); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (metas[0]) paintJersey(c, g.jersey, S, S, metas[0], !bare(g)); c.restore(); yield; c.save(); c.translate(S, 0); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (SLOTS.pantolon) SLOTS.pantolon.paint(c, g.pants, S, S, metas[1], g); else { c.fillStyle = g.pants.colors[0]; c.fillRect(0, 0, S, S); } c.restore(); yield; this.key = k; // yarıda bırakılırsa boş kalır: sonraki istek baştan boyar
+    n.fillStyle = 'rgb(128,128,255)'; n.fillRect(0, 0, S * 2, S); names.forEach((name, i) => { const r = image(name + '_n'), put = b => { if (!b || this.key !== k) return; n.drawImage(b, i * S, 0, S, S); if (!i && metas[0]) foldJersey(n, S, S, metas[0]); if (i && metas[1]) foldPants(n, S, S, metas[1], g.pants.style); if (this.seen === k) this.normal.needsUpdate = true; }; if (r.bitmap) put(r.bitmap); else r.ready.then(put); });
   }
   show() { if (this.seen !== this.key) { this.seen = this.key; this.map.needsUpdate = this.normal.needsUpdate = true; } }
   dispose() { this.map?.dispose(); this.normal?.dispose(); }

@@ -1,5 +1,5 @@
 /** Pantolon boyası. META[parça][pano]: kutu (uv karesi), k (metre -> uv), orta/dis/ic [[gövde yüksekliği, u, v]...] (bacak ortası, yan dikiş, iç dikiş), paca (ağız kenarı ve ondan ROW metre yukarısı, iç dikişten yan dikişe), cep, fly çizgileri. */
-import { dark, glow, grain, inkOn, light, line, lum, mix, offset, poly, word } from './boya.js';
+import { dark, glow, grain, groove, inkOn, light, line, lum, mix, offset, poly, word } from './boya.js';
 
 const at = (L, y) => { let i = 1; while (i < L.length - 1 && L[i][2] < y) i++; const a = L[i - 1], b = L[i], t = (y - a[2]) / (b[2] - a[2] || 1); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
 /** Panoyu piksele çevirir; draw(p): p.at(y) bacak ortası, p.frame(y, fn) o yükseklikte metre ölçekli yerel çizim (x sağ, y aşağı). */
@@ -18,7 +18,18 @@ const rise = (p, up) => { let i = 1; while (i < 3 && ROW[i] < up) i++; const t =
 /** Çizginin iki ucunu d piksel uzatır: dolgu dikişin ötesine taşar. */
 const wide = (L, d) => { const f = (a, b) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; return [a[0] + (a[0] - b[0]) / l * d, a[1] + (a[1] - b[1]) / l * d]; }, n = L.length; return [f(L[0], L[1]), ...L, f(L[n - 1], L[n - 2])]; };
 const hem = (c, p, up, w, col, o) => line(c, wide(rise(p, up), p.m * 0.004), w * p.m, col, o);
-const DASH = m => [Math.max(2.4, m * 0.0034), Math.max(1.6, m * 0.0022)];
+const DASH = m => (m > 500 ? [m * 0.0034, m * 0.0022] : null); // küçük atlasta kesik dikiş merdiven gibi kırılır: düz ince çizgi
+
+/** Kıvrımlar: [yüksekliği, içteki x, dıştaki x (m, bacak ortasından), dışa doğru iniş, yarı en, derinlik]. Önde kasıktan kalçaya ve dizin üstünde, arkada kalçanın altında ve diz arkasında. */
+const FOLDS = {
+  on: [[0.875, -0.075, 0.085, -0.05, 0.022, 0.9], [0.845, -0.070, 0.060, -0.075, 0.020, 0.7], [0.735, -0.02, 0.10, 0.07, 0.028, 0.6], [0.655, -0.09, 0.03, 0.06, 0.026, 0.7], [0.60, -0.02, 0.095, -0.05, 0.024, 0.7], [0.555, -0.085, 0.02, -0.03, 0.018, 0.6], [0.36, -0.06, 0.05, 0.05, 0.020, 0.5], [0.25, -0.05, 0.05, -0.04, 0.018, 0.5]],
+  arka: [[0.800, -0.085, 0.07, 0.03, 0.022, 0.9], [0.765, -0.06, 0.095, 0.055, 0.022, 0.7], [0.66, -0.095, 0.02, -0.07, 0.028, 0.6], [0.565, -0.08, 0.075, 0.03, 0.018, 0.8], [0.530, -0.075, 0.080, 0.00, 0.015, 1], [0.497, -0.080, 0.070, -0.02, 0.015, 0.9], [0.462, -0.06, 0.08, -0.035, 0.018, 0.7], [0.33, -0.06, 0.04, 0.05, 0.022, 0.5], [0.22, -0.04, 0.05, -0.03, 0.016, 0.5]],
+};
+export function foldPants(n, W, H, M, style) {
+  n.save(); n.translate(W, 0); const k = style === 'short' ? 0.85 : style === 'dh' ? 0.8 : 1;
+  for (const key of ['onL', 'onR', 'arL', 'arR']) panel(n, M[key], W, H, p => { const e = key[2] === 'L' ? 1 : 0.85; for (const [y, x0, x1, d, w, g] of FOLDS[key[0] === 'o' ? 'on' : 'arka']) if (y > p.o[0][2]) p.frame(y, () => groove(n, [[p.side * x0, -d / 2], [p.side * (x0 + x1) / 2, w * 0.7], [p.side * x1 * e, d / 2]], w, g * k)); }); // iki bacak birebir ayna olmasın diye sağda boyu değişir
+  n.restore();
+}
 
 const STYLE = {
   jean(c, item, W, H, M) {
@@ -59,7 +70,7 @@ const STYLE = {
         poly(c, [X(0.93, -0.1), X(0.93, 0.30), X(0.80, 0.50), X(0.66, 0.30), X(0.60, -0.1)], b); poly(c, [X(0.81, 0.56), X(0.80, 0.515), X(0.655, 0.315), X(0.60, -0.1), X(0.575, -0.1), X(0.64, 0.35)], ink === '#17181a' ? '#17181a' : '#f1ebdc'); // kalçadan dizüstüne kama
         poly(c, [X(0.43, -0.1), X(0.40, 0.42), X(0.20, 0.52), X(0.12, 0.40), X(0.12, -0.1)], b); poly(c, [X(0.43, 1.1), X(0.36, 0.86), X(0.13, 0.80), X(0.13, 1.1)], low);
         p.frame(0.505, () => { c.beginPath(); c.roundRect(-0.062, -0.088, 0.124, 0.176, 0.016); c.fillStyle = rib; c.fill(); c.strokeStyle = st; c.lineWidth = 0.0014; c.setLineDash([0.0034, 0.0022]); c.stroke(); c.setLineDash([]); c.fillStyle = light(rib, 0.16); for (let y = -0.078; y < 0.080; y += 0.0107) c.fillRect(-0.054, y, 0.108, 0.0042); });
-        const nm = key === 'onL' ? 'STEPDOWN' : 'FREERIDE'; p.frame(0.275, () => { c.rotate(s * Math.PI / 2); word(c, nm, 0, 0.002, 0.028, { fill: ink, stroke: null, max: 0.19, skew: 0.16 }); }); p.frame(0.725, () => { c.rotate(-s * 0.42); word(c, key === 'onL' ? '34' : 'DH', s * 0.034, 0.004, 0.034, { fill: inkOn(b), skew: 0.14 }); });
+        const nm = key === 'onL' ? 'STEPDOWN' : 'FREERIDE'; p.frame(0.275, () => { c.rotate(s * Math.PI / 2); word(c, nm, 0, 0.002, 0.028, { fill: ink, stroke: null, max: 0.19, skew: 0.16 }); }); p.frame(0.795, () => word(c, key === 'onL' ? '34' : 'DH', s * 0.066, 0, 0.026, { fill: inkOn(b), skew: 0.14, max: 0.05 }));
         line(c, p.cep, m * 0.005, '#0d0e10', { a: 0.85 }); if (p.fly) line(c, p.fly, sw, st, { dash, a: 0.7 });
       } else {
         poly(c, [X(0.96, 1.1), X(0.95, 0.30), X(0.80, 0.26), X(0.70, 0.62), X(0.66, 1.1)], low); line(c, [X(0.95, 0.30), X(0.80, 0.26), X(0.70, 0.62), X(0.66, 1.0)], sw, st, { dash }); // oturak: dayanıklı kumaş
