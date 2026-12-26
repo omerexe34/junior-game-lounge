@@ -1,7 +1,8 @@
 // Sürüş yardımı: acemi botla kısa denetimler (uzun ölçüm: node dev/feel-olcum.mjs hepsi) ve yardımın oyuncuya verdiği sözler.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { makeWorld } from './feel-world.mjs';
-import { casual, clamp, createGame, DT, rng, wrap } from './feel-bots.mjs';
+import { casual, clamp, createGame, DT, follower, novice, rng, wrap } from './feel-bots.mjs';
+import { LINES } from '../src/world/town-plan.js';
 import { createLab, DESCENTS, nextMark } from './feel-lab.mjs';
 
 const W = makeWorld(), { ground, world } = W, lab = createLab(W), T = id => world.transfers.find(t => t.id === id);
@@ -214,4 +215,9 @@ test('kolay: rıhtımın, mendireğin ve iskelenin ucunda ağır giden, bir yana
     const g = createGame(W, {}), h = ground.height(x, z, 3), P = g.P; if ([-0.6, 0.6, 0.8].some(d => Math.abs(ground.height(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, h + 0.5) - h) > 0.3)) continue; n++; // tekeri baştan boşlukta olan yer sayılmaz
     g.ph.place(x, h, z, yaw, v); run(g, 5, t => (g.count.splash ? false : { steer: t < 3.5 ? steer : 0 })); if (g.count.splash) wet.push(`${ad} yön ${yaw} hız ${v} çubuk ${steer}`);
   } assert.ok(n > 100, `${n} deneme`); assert.deepEqual(wet, []);
+});
+test('ağır telefon (12 kare): bir dokunuş bir zıplama, inişte kendiliğinden yinelenmez', () => {
+  const pts = LINES[0].pts, g = createGame(W, {}), drive = novice(g, follower(pts, 6), { seed: 500, jumps: false, tricks: false }), KARE = 1 / 12; let taps = 0, hops = 0, n = 0, next = 1.5; g.bus.on('jump', e => { if (!e.auto) hops++; });
+  g.ph.place(pts[0][0], ground.height(pts[0][0], pts[0][1], 53), pts[0][1], Math.atan2(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]), 2);
+  for (let t = 0; t < 45; t += KARE) { if (t > next) { next = t + 2.5; n = 2; taps++; } const i = drive(); i.trick = null; i.jump = n-- > 0; g.frame(i, KARE); } assert.ok(hops > taps * 0.6 && hops <= taps, `${taps} dokunuş, ${hops} zıplama`);
 });
