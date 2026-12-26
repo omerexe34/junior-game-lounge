@@ -60,8 +60,8 @@ ${GLSL_CILA}
 vec3 lit(vec3 base, vec3 N, float bump) {
   float nv = max(dot(N, vV), 0.), q = 1. - nv, q3 = q * q * q, s = sun(), nl = max(dot(N, uF[${F.sun}].xyz) + bump, 0.) * s * vO.x;
   vec3 R = 2. * nv * N - vV, d = R - uF[${F.gloss}].xyz, env = textureLod(uEnv, octAt(R), vO.y).rgb, S = uF[${F.shine}].rgb * max(s, uF[${F.gloss}].w); vec2 g = exp2(-dot(d, d) * vG.xz) * vG.yw;
-  base *= mix(1., krom(R.y, vM.w - 1.), clamp(vM.w, 0., 1.)); vec3 C = vec3(0.); if (vM.w < -.5) { vec2 k = cila(dot(N, normalize(cross(vec3(0., 1., 0.), vV)))); C = (env * .9 + S * .10) * cilaRengi(base) * k.x; base *= 1. - .45 * k.y; }
-  return C + base * (vA + uF[${F.light}].rgb * nl + (env + S * g.x) * vM.x) + (env + S * g.y) * (vM.y + q3 * q * q * vM.z) + uF[${F.rim}].rgb * (vO.z * q3);
+  base *= 1. - .16 * uF[${F.rim}].w; base *= mix(1., krom(R.y, vM.w - 1.), clamp(vM.w, 0., 1.)); vec3 C = vec3(0.); if (vM.w < -.5) { vec2 k = cila(dot(N, normalize(cross(vec3(0., 1., 0.), vV)))); C = (env * .9 + S * .10) * cilaRengi(base) * k.x; base *= 1. - .45 * k.y; }
+  return C + base * (vA + uF[${F.light}].rgb * nl + (env + S * g.x) * vM.x) + (env + S * g.y) * (vM.y + q3 * q * q * vM.z + uF[${F.rim}].w * (.03 + .22 * q3)) + uF[${F.rim}].rgb * (vO.z * q3);
 }`;
 
 // ---------------------------------------------------------------- sürücü: iki malzeme aynı kemikleri okur
@@ -79,7 +79,7 @@ void main() {
   p += aDur.xyz * (${DUR.toFixed(5)} * uWind.w) + n0 * puff; float ao = aMix.y / 255.; ao += (1. - ao) * .7 * uWind.w;
   vec3 N = normalize(bend(objectNormal)), T = bend(octN(vec2(aMix.w / 127.5 - 1., abs(position.w) * 2. - 1.))), B = cross(N, T) * (position.w < 0. ? -1. : 1.), L = uL[${V.sun}].xyz;
   vT = vec4(dot(T, L), dot(B, L), vec2(T.y, B.y) * .5) * (1. - .45 * uWind.w); vC = vec2(.45 + .275 * uWind.w, .55 - .275 * uWind.w); vUv = uv; place(bend(vec4(p, 1.)), N, crease(ao), 0., 1.);
-  float h = max(dot(N, normalize(uF[${F.gloss}].xyz + vV)), 0.); h *= h * h; h *= h; vH = uF[${F.shine}].rgb * (h * h * uF[${F.gloss}].w * .14 * crease(ao));
+  float h = max(dot(N, normalize(uF[${F.gloss}].xyz + vV)), 0.); h *= h * h; h *= h; vH = (uF[${F.shine}].rgb * (h * h * (uF[${F.gloss}].w * .14 + .1 * uF[${F.rim}].w)) + uL[${V.amb}].w * .1 * uF[${F.rim}].w * pow(1. - abs(dot(N, vV)), 3.)) * crease(ao); // ıslak kumaş: kenarında göğün donuk ışığı
 }`;
 const CLOTH_F = `precision mediump float; ${PIXEL}
 uniform sampler2D uMap, uNor; in highp vec2 vUv; in vec4 vT; in vec2 vC; in vec3 vH;
@@ -87,7 +87,7 @@ void main() {
   vec3 base = texture(uMap, vUv).rgb + .016, m = texture(uNor, vUv).xyz, N = normalize(vN); // .016: en koyu kumaşın bile yüzünden dönen ışık, yoksa siyah pantolon delik gibi durur
   vec2 t = (m.xy * 2. - 1.) * 1.8; float cav = vC.x + vC.y * m.z, nv = dot(N, vV); cav *= cav; // telefonda biniciye 6 m'den bakılır: kıvrım gerçeğinden derin çizilir, yoksa forma boyalı plastik gibi durur
   N -= (1.8 * min(nv, 0.)) * vV; // keskin kıvrımda öteye bakan yüz kararmasın
-  float q = 1. - abs(nv), nl = max(dot(N, uF[${F.sun}].xyz) + dot(t, vT.xy), 0.) * sun() * vO.x;
+  base *= 1. - .3 * uF[${F.rim}].w; float q = 1. - abs(nv), nl = max(dot(N, uF[${F.sun}].xyz) + dot(t, vT.xy), 0.) * sun() * vO.x;
   o = vec4(pkOut(base * (vA * (cav + dot(t, vT.zw)) + uF[${F.light}].rgb * (nl * (.6 + .4 * cav))) + uF[${F.rim}].rgb * (q * q * q * vO.z) + vH), 1.);
 }`;
 /** aColor: karekök renk, pürüz. aSurf: metal, vernik, tür (x 1/8), saydamlık. aMix.x: desen sıklığı / 4. Hepsi giyinirken köşeye yazılır: palet okuması yok. */

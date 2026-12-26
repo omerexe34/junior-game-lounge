@@ -169,18 +169,18 @@ export const PARTS = [
 
   // Lastik. grip tutunma, roll yuvarlanma, tread ve knob dişin türü ve boyu (models/wheel.js), wall yanağın rengi, ink yanaktaki yazı
   tyre('ti_orj', 'Factory tyres', null, 0, { desc: 'Came with the bike' }),
-  tyre('ti_std', 'Swift Sidewalk', null, 0, { desc: 'Fast on streets', grip: 50, roll: 70, tread: 'street', knob: 0.35, wall: '#1a1a1a', ink: INK }),
+  tyre('ti_std', 'Swift Sidewalk', null, 0, { desc: 'Fast on streets', grip: 50, wet: 0.15, roll: 70, tread: 'street', knob: 0.35, wall: '#1a1a1a', ink: INK }),
   tyre('ti_kaldirim', 'Maxima Drop In', 'Tan', 900, { desc: 'Grips concrete, slides on mud', grip: 58, roll: 80, tread: 'slick', knob: 0.2, wall: '#e0cfa9' }),
   tyre('ti_kaldirim_s', 'Maxima Drop In', 'Black', 900, { desc: 'Grips concrete, slides on mud', grip: 58, roll: 80, tread: 'slick', knob: 0.2, wall: '#1a1a1a', ink: INK }),
-  tyre('ti_dirt', 'Intercont Krypta', 'Black', 1200, { desc: 'Grips dirt and stone', grip: 68, roll: 62, tread: 'krypta', knob: 0.65, wall: '#1a1a1a', ink: '#e8b11e' }),
-  tyre('ti_hawk', 'CTS Rock Hawker', 'Black and tan', 1200, { desc: 'Square knobs, tan rear wall', grip: 72, roll: 62, tread: 'hawker', knob: 0.8, worn: '#6e7177', wall: '#1a1a1a', rear: '#c98d60', rearInk: '#8a5a36', ink: '#f4f2ec' }),
-  tyre('ti_dh', 'Maxima Lackey', 'Black', 2500, { desc: 'Big knobs, loose dirt', grip: 88, roll: 54, tread: 'lackey', knob: 1, wall: '#1a1a1a', ink: INK }, 3),
-  tyre('ti_kendo', 'Kendo Hellcat', 'Black', 2600, { desc: 'Tall knobs for loose ground', grip: 88, roll: 56, tread: 'hellcat', knob: 1, worn: '#4c4b48', wall: '#1a1a1a', ink: '#f4f2ec', ink2: '#3a3a39', whole: 'marka' }, 3),
-  tyre('ti_spear', 'Maxima Spear', 'Black', 3200, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'spear', knob: 1, wall: '#1a1a1a', ink: INK }, 5),
-  tyre('ti_spear_sari', 'Maxima Spear', 'Yellow', 3300, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'mizrak', knob: 1, wall: '#1a1a1a', ink: '#f3dc1e', ink2: '#cfcfca', whole: true, rubber: ['#0e0e0f', '#303030'] }, 5),
-  tyre('ti_tacky', 'Swift Tacky Shan', 'Black', 3900, { desc: 'Big side knobs for berms', grip: 97, roll: 52, tread: 'shan', knob: 1, wall: '#1a1a1a', ink: '#989a9a', ink2: '#7d3570', whole: 'model', rubber: ['#131314', '#404144'] }, 6),
-  tyre('ti_tan', 'Maxima Spear', 'Tan', 3400, { desc: 'Soft rubber, holds corners', grip: 95, roll: 56, tread: 'spear', knob: 1, wall: '#b8926a' }, 5),
-  tyre('ti_molly', 'Swift Magic Molly', 'Black', 4400, { desc: 'Softest rubber, best grip', grip: 100, roll: 46, tread: 'molly', knob: 1, wall: '#1a1a1a', ink: '#b9a5e6' }, 7),
+  tyre('ti_dirt', 'Intercont Krypta', 'Black', 1200, { desc: 'Grips dirt and stone', grip: 68, wet: 0.45, roll: 62, tread: 'krypta', knob: 0.65, wall: '#1a1a1a', ink: '#e8b11e' }),
+  tyre('ti_hawk', 'CTS Rock Hawker', 'Black and tan', 1200, { desc: 'Square knobs, tan rear wall', grip: 72, wet: 0.5, roll: 62, tread: 'hawker', knob: 0.8, worn: '#6e7177', wall: '#1a1a1a', rear: '#c98d60', rearInk: '#8a5a36', ink: '#f4f2ec' }),
+  tyre('ti_dh', 'Maxima Lackey', 'Black', 2500, { desc: 'Big knobs, loose dirt', grip: 88, wet: 0.7, roll: 54, tread: 'lackey', knob: 1, wall: '#1a1a1a', ink: INK }, 3),
+  tyre('ti_kendo', 'Kendo Hellcat', 'Black', 2600, { desc: 'Tall knobs for loose ground', grip: 88, wet: 0.85, roll: 56, tread: 'hellcat', knob: 1, worn: '#4c4b48', wall: '#1a1a1a', ink: '#f4f2ec', ink2: '#3a3a39', whole: 'marka' }, 3),
+  tyre('ti_spear', 'Maxima Spear', 'Black', 3200, { desc: 'Soft rubber, grips when wet', grip: 94, wet: 1, roll: 54, tread: 'spear', knob: 1, wall: '#1a1a1a', ink: INK }, 5),
+  tyre('ti_spear_sari', 'Maxima Spear', 'Yellow', 3300, { desc: 'Soft rubber, grips when wet', grip: 94, wet: 1, roll: 54, tread: 'mizrak', knob: 1, wall: '#1a1a1a', ink: '#f3dc1e', ink2: '#cfcfca', whole: true, rubber: ['#0e0e0f', '#303030'] }, 5),
+  tyre('ti_tacky', 'Swift Tacky Shan', 'Black', 3900, { desc: 'Big side knobs for berms', grip: 97, wet: 0.8, roll: 52, tread: 'shan', knob: 1, wall: '#1a1a1a', ink: '#989a9a', ink2: '#7d3570', whole: 'model', rubber: ['#131314', '#404144'] }, 6),
+  tyre('ti_tan', 'Maxima Spear', 'Tan', 3400, { desc: 'Soft rubber, grips when wet', grip: 95, wet: 1, roll: 56, tread: 'spear', knob: 1, wall: '#b8926a' }, 5),
+  tyre('ti_molly', 'Swift Magic Molly', 'Black', 4400, { desc: 'Softest rubber, best grip', grip: 100, wet: 1, roll: 46, tread: 'molly', knob: 1, wall: '#1a1a1a', ink: '#b9a5e6' }, 7),
 
   // Jant. text: yanağındaki yazı; carbon: karbon örgü
   rim('ri_orj', 'Factory rims', null, 0, { desc: 'Came with the bike', color: null }),

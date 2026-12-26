@@ -21,10 +21,12 @@ import { createWorld } from './world/index.js';
 import { prepareTextures } from './world/materials.js';
 import { openBaked } from './world/pismis.js';
 import { createLife } from './world/life.js';
+import { createRain } from './world/rain.js';
 import { createPhysics } from './game/physics.js';
 import { createTricks } from './game/tricks.js';
 import { createCamera, CAM_MODES } from './game/camera.js';
 import { createFx } from './game/fx.js';
+import { createWeather } from './game/weather.js';
 import { createCinema } from './game/cinema.js';
 import { createShots } from './game/shots.js';
 import { createStore } from './game/store.js';
@@ -74,10 +76,11 @@ async function boot() {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.12, 2600), ground = new Ground();
   const input = createInput(canvas, a => onAction(a)); input.enabled = false;
   const audio = createAudio(bus, { helmet: byId[store.data.loadout.helmet]?.style !== 'none', touch: TOUCH, level: quality.level, bike: () => byId[wear().bike], hub: () => worn(wear(), 'hub') }); // sesler dünya kurulurken ayrı bir işçide üretilir
-  let ui = null; const bar = createLoadBar({ bar: $('#load-bar'), text: $('#load-text') }), early = (p, s) => { performance.mark('jf:yukle ' + p); bar(p, s); };
+  let ui = null, net = null; const bar = createLoadBar({ bar: $('#load-bar'), text: $('#load-text') }), early = (p, s) => { performance.mark('jf:yukle ' + p); bar(p, s); };
   const step = async (p, s) => { early(p, s); await new Promise(r => setTimeout(r)); };
   await stocked; const world = await createWorld({ scene, renderer, ground, quality, textures, baked, progress: early });
   const life = createLife({ scene, world, ground, quality, mats: world.mats, bus });
+  const rain = createRain({ scene, level: quality.level, ground }), weather = createWeather({ mode: () => store.data.settings.weather, shared: () => !!net?.room && net.clock.ready, clock: () => (net?.room && net.clock.ready ? net.clock.now() : store.data.stats.time * 1000) });
   const missions = createMissions({ scene, world, ground, store, bus, quality }); if (missions.markers) missions.markers.eye = camera; // bakış dışındaki işaretler çizilmez
   world.env.setHour?.(store.data.settings.hour ?? 17.2);
   world.env.update(0.016, { camera, player: { pos: new THREE.Vector3(0, 0, 0) }, time: 0 }); renderer.compile(scene, camera); // gölgelendiriciler, aşağıdaki işler sürerken arka planda derlenir
@@ -86,7 +89,7 @@ async function boot() {
   // Deneme sürüşü (trial): dükkândaki bisiklet TRY_TIME saniye bedava sürülür.
   let shown = store.data.loadout, demo = true, trial = null; const wear = () => (trial ? withBike(store.data.loadout, trial.id) : store.data.loadout);
   const pbus = { on: bus.on, emit(k, d) { if (!demo) bus.emit(k, d); } };
-  let stats = deriveStats(wear()); const film = deriveStats(PRO_LOADOUT), ph = createPhysics({ ground, bus: pbus, stats: () => (demo ? film : stats), geo: () => byId[wear().bike].geo, obstacles: life }), P = ph.player;
+  let stats = deriveStats(wear()); const film = deriveStats(PRO_LOADOUT), ph = createPhysics({ ground, bus: pbus, stats: () => (demo ? film : stats), geo: () => byId[wear().bike].geo, obstacles: life, wet: () => weather.wet }), P = ph.player;
   const tricks = createTricks({ bus, player: P }), cam = createCamera({ camera, ground, input, reduced: REDUCED }), fx = createFx({ scene, renderer, ground });
   for (const k of ['sound', 'music', 'hub']) audio.setVolume?.(k, store.data.settings[k]);
   const S = store.data.settings; input.sens = S.sens ?? 1; input.invert = !!S.invert; cam.mode = S.cam || 0; cam.head = S.bas ?? 50;
@@ -139,8 +142,8 @@ async function boot() {
     const go = () => { pacer.settle(); endDemo(); playing = true; pacer.excuse(1); if (document.hidden) pauseNow(); }; if (manualStep) go(); else cut(go, 160);
   }
 
-  let net = null, others = null; const shopRoom = createRoom({ renderer, quality, scene, progress: k => ui.showroomWait(k) }), tidyUp = () => { freePacks(); freeImages(); freeThumbs(); };
-  let playing = false, hitstop = 0, zone = '', nearZone = '', zoneT = 0, ringT = 0; const view = { camera, player: P, time: 0, hour: 17, fallen: crashView.pos };
+  let others = null; const shopRoom = createRoom({ renderer, quality, scene, progress: k => ui.showroomWait(k) }), tidyUp = () => { freePacks(); freeImages(); freeThumbs(); };
+  let playing = false, hitstop = 0, zone = '', nearZone = '', zoneT = 0, ringT = 0; const ahead = { x: 0, z: 1 }, view = { camera, player: P, time: 0, hour: 17, fallen: crashView.pos, wet: 0, rain: 0, open: 1 };
   const teleport = (x, y, z, yaw, then, v = 0) => cut(() => { endCrash(); ph.clearSafe(); ph.place(x, y, z, yaw, v); bus.emit('respawn', { travel: true }); then?.(); });
   /** Kart kapandı, oyuncu burada kalıyor: denizdeki rıhtıma alınır. */
   function ashore() { const q = finale.phase === 'sea' && finale.sea.shore; if (q) teleport(q[0], ground.height(q[0], q[1], 4), q[1], q[2]); else { finale.clear(); shots.drop(); } }
@@ -203,7 +206,7 @@ async function boot() {
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.unlock(), { once: true });
 
   /** Kare temposu yükü azaltınca ya da artırınca: 2 tam, 1 az, 0 en az. */
-  function setDetail(k) { world.setDetail?.(k); life.setDetail?.(k); fx.setDetail?.(k); }
+  function setDetail(k) { world.setDetail?.(k); life.setDetail?.(k); fx.setDetail?.(k); rain.setDetail(k); }
   /** Arkada başka bir uygulama müzik çalıyorsa oyunun müziği susar; oyuncu Müzik ayarına dokunduysa oyununkini istiyordur. */
   const hush = () => audio.otherMusic(!ownMusic && native.otherMusic);
   /** Bu aygıtta oyun gerçekte nasıl aktı? Kademe yanlış seçildiyse bir dahaki açılış doğrusuyla başlar. */
@@ -269,7 +272,10 @@ async function boot() {
       if (!scr && !veiled) { if (finale.ready) ui.open('kart', missions.result()); else if (finale.over) ashore(); }
     }
     kask.update(real, !!scr || !!demo); pacer.film(kask.rec.on || tel.rec.on); if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= real) <= 0;
-    camera.updateMatrixWorld(); others?.update(real, paused, demo); if (demo || !paused) life.update(dt, view); kutu.lap(3); if (!asleep) world.update(dt, view); kutu.lap(4); // canlılar kameranın yeni yerine göre seçilir
+    camera.updateMatrixWorld(); if (!asleep) { // başlık filmi hep açık havadadır
+      weather.update(dt, demo); world.env.setWeather(weather); rain.update(paused ? 0 : dt, weather.rain, camera, !!view.inside, world.env); view.wet = weather.wet; view.rain = weather.rain; view.open = rain.open;
+      if (weather.rain > 0.01 && !paused && rain.open > 0.5) { const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; ahead.x = -e[8] / l; ahead.z = -e[10] / l; fx.rain(dt, weather.rain, camera.position, ahead, P); }
+    } others?.update(real, paused, demo); if (demo || !paused) life.update(dt, view); kutu.lap(3); if (!asleep) world.update(dt, view); kutu.lap(4); // canlılar kameranın yeni yerine göre seçilir
     cloth.rotation.y = Math.sin(view.time * 3) * 0.25;
     ringT -= real; if (ringT <= 0) { ringT = 0.4; keepPrograms(renderer); let z = '', br = 1e9; for (const q of world.zones) { const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z); if (d < q.r && q.r < br) { br = q.r; z = q.name; } } if (z !== nearZone) { nearZone = z; zoneT = 0; } else if (z && z !== zone && playing && (zoneT += 0.4) > 1.5) { zone = z; bus.emit('zone', { name: z }); } } // köşeden geçen girmiş sayılmaz
     hud.mode = P.mode; hud.speed = Math.abs(P.speed) * 3.6; hud.grounded = P.grounded; hud.airborne = !!P.airborne; hud.airTime = P.airborne ? P.airTime : 0; hud.combo = tricks.combo; hud.live = tricks.liveText(); hud.steps = P.stair.on ? P.stair.n : 0; hud.beat = P.onStairs && !P.airborne ? P.stair.rate : 0; hud.money = store.purse; hud.level = store.data.level; hud.xpK = store.xpK?.() ?? 0; hud.zone = zone; hud.prompt = playing && P.mode !== 'crash' && !finale.phase ? missions.prompt(P) : null;
@@ -311,6 +317,6 @@ async function boot() {
   if (renderer.getContext().isContextLost()) canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); // dünya kurulurken kopan bağlamın olayı dinleyiciden önce geçti: aynı toparlanma işlesin
   requestAnimationFrame(loop); kutu.open(); if (missions.seasoned) drawOthers();
   addEventListener('pagehide', () => { learn(); store.save(); }); try { window.claude?.hot?.snapshot?.(() => ({ save: store.data })); } catch (e) { console.warn('[anlık kayıt]', e); }
-  window.__game = { tel, kask, get net() { return net; }, get others() { return others; }, get together() { return together; }, drawOthers, lampOn, lampOff, audio, cinema, avatar, assist, guide, finale, lessons, shots, pacer, stage, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, quality, kutu, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return shopRoom.show; } };
+  window.__game = { tel, kask, weather, rain, get net() { return net; }, get others() { return others; }, get together() { return together; }, drawOthers, lampOn, lampOff, audio, cinema, avatar, assist, guide, finale, lessons, shots, pacer, stage, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, quality, kutu, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return shopRoom.show; } };
 }
 boot().catch(e => { console.error(e); const l = $('#load-text') || document.body; l.textContent = /webgl/i.test(e.message) ? t('This browser cannot draw the game. Try another one.') : t('The game could not start: {why}', { why: e.message }); });

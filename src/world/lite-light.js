@@ -32,7 +32,7 @@ export function createPhoneLight() {
       skyAmbient(sky, amb); const I = hemi.intensity / Math.PI, S = hemi.color, E = hemi.groundColor, h = v.copy(hemi.position).normalize(), hy = h.y, hf = h.x * sky.flat.x + h.z * sky.flat.y, K = ['r', 'g', 'b'];
       for (let k = 0; k < 3; k++) { const q = K[k], m = (S[q] + E[q]) / 2 * I, d = (S[q] - E[q]) / 2 * I; amb[k] = amb[k] * envK + m; amb[3 + k] = amb[3 + k] * envK + d * hy; amb[6 + k] = amb[6 + k] * envK + d * hf; }
       dir.copy(light); flat.copy(sky.flat); put4(AT.sun, light.x, light.y, light.z, sky.night); const e = sun.intensity / Math.PI; put4(AT.light, sun.color.r * e, sun.color.g * e, sun.color.b * e);
-      put4(AT.amb, amb[0], amb[1], amb[2], 0.018 * (amb[0] + amb[1] + amb[2]) / 3); put4(AT.amb + 1, amb[3], amb[4], amb[5], 0); put4(AT.amb + 2, amb[6], amb[7], amb[8], 0);
+      put4(AT.amb, amb[0], amb[1], amb[2], 0.018 * (amb[0] + amb[1] + amb[2]) / 3); put4(AT.amb + 1, amb[3], amb[4], amb[5]); put4(AT.amb + 2, amb[6], amb[7], amb[8]);
       srgb(sky.horizon); put4(AT.horizon, c.r, c.g, c.b, sky.glowK); srgb(sky.glow); put4(AT.glow, c.r, c.g, c.b); srgb(sky.zenith); put4(AT.zenith, c.r, c.g, c.b, 0);
     },
     /** Dünya sahnesi çizilmeden hemen önce (scene.onBeforeRender). rows: çizilen resmin boyu (piksel). */

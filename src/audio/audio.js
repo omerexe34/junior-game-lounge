@@ -41,7 +41,7 @@ export function createEngine(ctx, bus, state, o) {
     update(dt, { player: P, view, paused }) {
       state.player = P; cues(view); late += dt; if (late < 0.024) return; dt = late; late = 0; // sürekli sesler 30-40 Hz'de yeter: ses ipine daha az buyruk gider
       if (show) spin(dt, paused); friends(view?.others, P, !paused); const on = !paused, d = on ? 1 : 0; if (d !== duck) M.duck(duck = d, on ? 0.12 : 0.06);
-      company.update(dt, view?.near, view?.camera, on); if (P) { ride.update(dt, P, on, view?.wall, view?.inside ? 1.35 : 1, view?.wet || 0); if (P.pos) amb.update(dt, P.pos.x, P.pos.y, P.pos.z, view?.hour ?? 17, on); }
+      company.update(dt, view?.near, view?.camera, on); if (P) { ride.update(dt, P, on, view?.wall, view?.inside ? 1.35 : 1, view?.wet || 0); if (P.pos) amb.update(dt, P.pos.x, P.pos.y, P.pos.z, view?.hour ?? 17, on, view?.rain || 0, view?.open ?? 1); }
       const riding = P && on && P.mode === 'ride', v = riding ? Math.abs(P.speed) || 0 : 0, air = !!(riding && P.airborne); heat = damp(heat, sat((v - 5) / 9) * 0.62 + (air ? 0.3 : 0) + combo, 0.8, dt);
       const lead = riding ? Math.max((P.stair?.k || 0) * sat(v / 2), 0.6 * sat((v - 3) / 7)) : 0; if (Math.abs(lead - near1) > 0.08 || (!lead && near1)) M.front(near1 = lead);
       const clear = Math.max(sat(v / 12), heat); if (air !== up || Math.abs(clear - open) > 0.06) M.sky(open = clear, up = air); music.update(dt, on ? heat : heat * 0.3, sound.music > 0.004 && !state.other);

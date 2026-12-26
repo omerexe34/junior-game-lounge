@@ -45,7 +45,7 @@ export function createCard(ctx) {
   ctx.bus.on('table', L => { if (r?.table?.friends) { r.table = L; ranks(L); crowd(); } }); // arkadaşlar birer birer iner
   function paint() {
     const race = r.kind === 'race', v = race ? r.time : r.score ?? null, m = r.fail ? null : r.medal, word = r.fail && v == null ? r.fail : null, g = r.gift; text(name, t(r.name));
-    text(value, word || (v == null ? t('Delivered') : race ? time(v) : num(v))); value.classList.toggle('uzun', !!word || v == null); text(note, record(race, v)); text(aim, r.aim ? t('{medal}: {value}', { medal: t(MEDAL_NAME[r.aim.medal]), value: race ? time(r.aim.at) : num(r.aim.at) }) : '');
+    text(value, word || (v == null ? t('Delivered') : race ? time(v) : num(v))); value.classList.toggle('uzun', !!word || v == null); const said = record(race, v); text(note, r.wet && said ? t('{text}, on a wet road', { text: said }) : said); text(aim, r.aim ? t('{medal}: {value}', { medal: t(MEDAL_NAME[r.aim.medal]), value: race ? time(r.aim.at) : num(r.aim.at) }) : '');
     teker.hidden = !r.wheelie; text(teker, r.wheelie ? t('Longest wheelie yet: {m} m', { m: num(r.wheelie) }) : '');
     seal.hidden = !m; seal.className = 'damga para var ' + m; text(seal, m ? upper(t(MEDAL_NAME[m])) : '');
     const T = !r.fail && r.table || null; board.hidden = !T; if (T) ranks(T);

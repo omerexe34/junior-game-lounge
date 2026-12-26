@@ -101,7 +101,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   }
   function finish({ money = 0, xp = 0, parts, medal = null, ...rest }) {
     const it = run.item; D.done[it.key] = it.count + 1; if (it.kind === 'race') lines.rode(it.id); close(); for (const [label, m] of parts) pay(m, 0, label); pay(0, xp, ''); const P = player?.pos; if (P) markers.burst(P.x, P.y + 1.8, P.z);
-    due = { kind: it.kind, id: it.id, name: it.name, medal, fail: '', ...rest }; bus.emit('mission', { state: 'win', id: it.id, name: it.name, kind: it.kind, medal, time: null, reward: money, ...rest }); store.touch(); check();
+    due = { kind: it.kind, id: it.id, name: it.name, medal, fail: '', wet: (player?.wet || 0) > 0.4, ...rest }; bus.emit('mission', { state: 'win', id: it.id, name: it.name, kind: it.kind, medal, time: null, reward: money, ...rest }); store.touch(); check();
   }
   /** card: koşu kendi süresiyle bitti, sonuç kartı yine açılır; yarıda bırakılan ya da bozulan koşu yalnız bildirilir. */
   function fail(reason, card = false, rest = {}) {
@@ -120,7 +120,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   /** Kumbaranın bisikleti: { bike, name, price, left: kalan para, k: 0..1, level: açılacağı seviye ya da 0 }; hepsi alındıysa null. */
   function piggy() { const b = !store.rich && nextBike(D); return b && { bike: b.id, name: b.name, price: store.cost(b.id), left: Math.max(0, store.cost(b.id) - D.money), k: Math.min(1, D.money / store.cost(b.id)), level: b.level > D.level ? b.level : 0 }; }
   /**
-   * Biten koşunun sonucu, sonuç kartı için: { kind, id, name, medal, fail, time | score, before, points, money, parts: [{ label, money }] (çoktan aza), best, aim, gift, next, up }.
+   * Biten koşunun sonucu, sonuç kartı için: { kind, id, name, medal, fail, time | score, before, points, money, parts: [{ label, money }] (çoktan aza), best, aim, gift, next, up, wet: ıslak yolda bitti }.
    * aim: alınmamış bir üst madalya { medal, at: süresi ya da puanı }. gift: hediye parça, yeni seviye ya da kilometre taşı (yalnız biri). next: kumbara. up: sıradaki hat.
    * Para sayılırken tell(sonuç) çağrılır. quiet: kart açılmayacak (başlığa dönülüyor), sesi de çıkmaz.
    */

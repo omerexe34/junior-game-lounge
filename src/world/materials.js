@@ -23,6 +23,7 @@ export const SHARED = {
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunFlat: { value: new THREE.Vector2(0, 1) }, uHorizon: { value: new THREE.Color('#dfe6df') }, uGlow: { value: new THREE.Color('#ffe2ad') }, uGlowK: { value: 0 },
   uLite: { value: 1 }, uHeight: { value: null }, uLamps: { value: null }, uHeightBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   uBeam: { value: new THREE.Vector4(0, 0, 0, 0) }, uBeamD: { value: new THREE.Vector3(0, 0, 1) }, // bisiklet farı (lite-glsl.js GLSL_BEAM)
+  uWet: { value: new THREE.Vector2(0, 0) }, // yerin ıslaklığı ve yağış (environment.js setWeather)
   uGround: { value: null }, uGroundBox: { value: new THREE.Vector4(0, 0, 1, 1) }, // yalnız telefonda: 1 m'lik zemin haritası (lite-ground.js)
   uContact: { value: null }, // yalnız orta ayarda: temas gölgesi (contact-bake.js)
   uCookie: { value: null }, // telefonda bisiklet farının deseni (lite-glsl.js beamPattern)
@@ -114,7 +115,7 @@ const VERT_POS = `
 const FRAG_PARS = `#ifdef JF_UBER
   precision highp sampler2DArray; flat varying float vJfL; varying vec2 vJfUv; uniform sampler2DArray uLA, uLN; uniform vec4 uLayP[ JF_UBER ], uLayQ[ JF_UBER ]; vec4 jfP0;
 #endif
-vec4 jfU; varying vec3 vJfW; uniform sampler2D uMacro, uLamps, uHeight; uniform float uNight, uLite; uniform vec4 uJf, uHeightBox; float jfRough = 1.;
+vec4 jfU; varying vec3 vJfW; uniform sampler2D uMacro, uLamps, uHeight; uniform float uNight, uLite; uniform vec2 uWet; uniform vec4 uJf, uHeightBox; float jfRough = 1., jfPool = 0.;
 ${GLSL_BEAM_IN}${GLSL_HORIZON}
 #ifdef JF_UBER
   vec4 jfLay( sampler2DArray t, vec2 q, vec2 a, vec2 b ) { return textureGrad( t, vec3( q, vJfL ), a, b ); }
@@ -187,7 +188,13 @@ export function worldMaterial(mat, o = {}) {
           }
         #endif
         // jf-ton-son
-      }`);
+      }
+      #if !defined( JF_LEAF ) && !defined( JF_GLASS ) && !defined( JF_GLOW )
+        if ( uWet.x > 0. ) { // yağmur: her yüz koyulaşır, düz yerler parlar, çukurda su birikir
+          float f = smoothstep( .35, .95, abs( normalize( cross( dFdx( vJfW ), dFdy( vJfW ) ) ).y ) ); jfPool = f * uWet.x * smoothstep( .54, .66, texture2D( uMacro, vJfW.xz * .031 ).g * .7 + texture2D( uMacro, vJfW.xz * .17 ).r * .3 );
+          diffuseColor.rgb *= 1. - uWet.x * ( .16 + .22 * f ); jfRough = mix( jfRough, mix( .42, .05, jfPool ), uWet.x * f * .9 );
+        }
+      #endif`);
     f = f.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * jfRough;');
     if (o.uber) f = f.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n if ( jfP0.z < 0. ) metalnessFactor = - jfP0.z;');
     f = f.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
@@ -208,6 +215,7 @@ export function worldMaterial(mat, o = {}) {
       #elif defined( USE_NORMALMAP_TANGENTSPACE )
         { vec3 n = jfNT.xyz * 2. - 1.; n.xy *= normalScale; normal = normalize( tbn * n ); }
       #endif
+      normal = normalize( mix( normal, viewMatrix[ 1 ].xyz, jfPool * .92 ) );
       #ifdef JF_GLASS
         normal = normalize( normal + ( viewMatrix * vec4( ( texture2D( uMacro, ( vJfW.xz + vJfW.y * .7 ) * .06 ).rga - .5 ) * .07, 0. ) ).xyz );
       #endif`);
