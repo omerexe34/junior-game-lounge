@@ -38,6 +38,10 @@ class Leg {
 /** Marka -> düzen. up: kemerin yanındaki işaretlerin kayması (küçük tekerde bacak kısalır), w: { model, line: serinin adı, travel }, o: FORKS satırı */
 const ART = {
   rox(L, w, up, o) {
+    if (w.line === 'cut') { // Freeride baskısı: kemer hizasında siyah kama, boyaya gömük koyu gri sayı ile kıvrımlar, altında bacağı dolduran marka
+      L.bar(0.262, 0.300, 0.0120, 0.0330, { k: 0.020 }); L.up('40v', 0.177, 0.0385, 0.0250, { ch: '#f00' }); L.bar(0.066, 0.140, 0.0560, 0.0585, { ch: '#f00', k: 0.010 }); L.bar(0.084, 0.122, 0.0600, 0.0618, { ch: '#f00', k: 0.008 });
+      L.down('roxv', 0.174, 0.0320, 0.0410, { len: 0.110 }); return;
+    }
     if (o.dual) { L.up('shard', 0.262 + up, 0.022, 0.044, { mirror: true }); const e = L.down('roxv', 0.214, 0.034, 0.0375, { sx: 1.08 }); L.down(w.model + 'v', 0.257 + up, 0.032, 0.0200); L.down(w.line, e - 0.007, 0.034, 0.0078); return; }
     // Tek taçlıda bacak incedir: yazı bacağın genişliğine göre küçülür; boru kalınlığı ile seri markanın altında yan yana durur
     const k = o.r / 0.019, m = 0.036 * k, t = (o.kind === 'dirt' ? 0.232 : 0.250) + up; L.up('shard', t, m * 0.72, 0.036 * k, { mirror: true });

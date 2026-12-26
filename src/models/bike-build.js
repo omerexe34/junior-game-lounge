@@ -8,7 +8,7 @@ import { STYLE } from './paint.js';
 import { NATIVE_DISC, discPart, discSize } from './disc-kit.js';
 import { shockParts } from './shock-kit.js';
 import { brakeParts } from './brake-kit.js';
-import { forkSwap } from './fork-kit.js';
+import { FORKS, forkBody, forkSwap } from './fork-kit.js';
 import { FLEX } from './model-material.js';
 import { sideMap } from './livery.js';
 import { pack } from './packs.js';
@@ -17,6 +17,8 @@ import { finish } from '../core/slice.js';
 import { wheelSteps } from './wheel.js';
 
 export const PEDAL = { x: 0.1405, top: 0.0125 };
+/** Kadro paketinden gelen fabrika parçaları (kendi selesi, gidon yazısı): dükkândan renklisi alınınca ağ yeniden kurulur. */
+export const ownParts = (item, set) => { const F = pack(item.id); return (F.has('sele') && !set.saddle?.color ? 's' : '') + (F.has('gidonYazi') && !set.bar?.color ? 'g' : ''); };
 /** Naylon pedalın gövdesi pedalın rengini alır (pakette siyah plastik yazılıdır). */
 const NYLON = { plastic: 'pedal' }, SHELL = { ano: 'gobek' };
 const V = (...p) => new THREE.Vector3(...p), M4 = () => new THREE.Matrix4(), at = (x, y, z) => M4().makeTranslation(x, y, z), MIRROR = M4().makeScale(-1, 1, 1), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -64,8 +66,10 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
 
   function* parts(lv) {
     const put = (p, name, opt) => p.has(name) ? b.part(p, name, lv, opt) : miss(name);
-    b.of('frame'); for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) put(F, n, { bone: BONE[n], ...side }); yield;
+    b.of('frame'); for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) put(F, n, { bone: BONE[n], ...side }); if (F.has('kol')) put(F, 'kol', { bone: BONE.crank }); yield;
     b.of('fork');
+    // Çatal; kadronun kendi tamponu ile çamurluğu yalnız fabrika çatalına oturur
+    if (F.has('fender') && o.fork === FORKS[forkBody(o.id)]) { put(F, 'bumper', { bone: BONE.steer }); put(F, 'fender', { bone: BONE.lowers }); }
     // Çatal
     const swap = forkSwap(o.fork), legs = (x, y, z, nx, mat) => mat === 'lowers' ? print(x, y, z, nx) : mat === 'leg' ? S.blank : null; const kendi = F.has('masa') && !set.fork?.body; if (kendi) put(F, 'halka', { m: inFork(at(0, o.a2c, 0)), bone: BONE.steer }); put(kendi ? F : P.fork, kendi ? 'masa' : o.forkId + '.lowers', { m: FM, bone: BONE.lowers, swap, warp: o.legs ? o.leg : null, uv: legs }); put(kendi && F.has('tac') ? F : P.fork, kendi && F.has('tac') ? 'tac' : o.forkId + '.crown', { m: inFork(at(0, o.a2c, 0)), bone: BONE.steer, swap, uv: legs }); if (o.dual) put(P.fork, o.forkId + '.top', { m: inFork(at(0, top, 0)), bone: BONE.steer, swap, uv: legs }); if (P.fork.has(o.forkId + '.yazi') && (set.fork?.line || o.fork.print[1]) === 'ultimate') { const u = S.legInk; put(P.fork, o.forkId + '.yazi', { m: FM, bone: BONE.lowers, swap, warp: o.legs ? o.leg : null, uv: () => u }); } yield;
     b.of('shock');
@@ -90,7 +94,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     yield;
     b.of('rotor');
     // Frenler ve göbekler
-    const thin = m => (size < 0.19 ? m.scale(V(1, 0.93, 0.93)) : m), disc = (x, axle, bone) => put(P.disc, discPart(set.rotor, size), { m: thin(at(x, axle[0], axle[1])), bone }), rc = rotorR / 2 - 0.0075;
+    const thin = m => (size < 0.19 ? m.scale(V(1, 0.93, 0.93)) : m), own = F.has('disk') && !set.rotor?.price && size === NATIVE_DISC, disc = (x, axle, bone) => put(own ? F : P.disc, own ? 'disk' : discPart(set.rotor, size), { m: thin(at(x, axle[0], axle[1])), bone }), rc = rotorR / 2 - 0.0075;
     disc(rf, o.axleF, BONE.wheelF); disc(rr, o.axleR, BONE.wheelR);
     b.of('brakes'); const cf = inFork(caliperAt([0, o.rake], rf, fm.caliper ?? 2.39, rc)), cr = caliperAt(o.axleR, rr, fm0.caliper, rc); put(stop.K, stop.cal, { m: cf, bone: BONE.lowers, swap: stop.calSwap || stop.swap }); put(stop.K, stop.cal, { m: cr, bone: BONE[fm0.caliperBone] ?? BONE.frame, swap: stop.calSwap || stop.swap });
     if (rotorR > NATIVE_DISC + 0.001) { put(P.brake, 'adapter_220', { m: cf, bone: BONE.lowers }); put(P.brake, 'adapter_220', { m: cr, bone: BONE[fm0.caliperBone] ?? BONE.frame }); }
@@ -121,7 +125,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
   }
   yield* lines(level); const from = b.ni;
   // --- Tekerler (gölge kopyası istenmeyen düzey 2 düşük ayarın vitrinidir: teller kalın)
-  const tyre = function* (name, Rw, axle, bone, seed) { b.of('wheels'); b.soup(yield* wheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, tag: STYLE[item.id]?.tag && b.own('tag'), level, bold: level === 2 && !shadow, ids: tire.rear && bone === BONE.wheelR ? { ...ids, wall: b.own('wallR') } : ids, seed: seed * Math.PI / 4 }), { m: at(0, ...axle), bone }); yield; };
+  const tyre = function* (name, Rw, axle, bone, seed) { b.of('wheels'); b.soup(yield* wheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, tag: STYLE[item.id]?.tag && b.own('tag'), label: !!STYLE[item.id]?.rimTag, tagLen: STYLE[item.id]?.tagLen, level, bold: level === 2 && !shadow, ids: tire.rear && bone === BONE.wheelR ? { ...ids, wall: b.own('wallR') } : ids, seed: seed * Math.PI / 4 }), { m: at(0, ...axle), bone }); yield; };
   yield* tyre('hubF_' + (o.fork.hub > 0.052 ? 110 : 100), o.R, o.axleF, BONE.wheelF, 6); yield* tyre(kit.hubR, o.Rr, o.axleR, BONE.wheelR, 6); // 6: sibop ve marka yazısı dükkânda altta durur
   const main = b.ni; let end = main; if (far) yield* lines(shadow);
   if (shadow) { b.shadow(); yield* parts(shadow); end = b.ni; soup(s => { s.mat = 0; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, 4); tube(s, null, () => 0.013, { F: frames(BC.pts, 8), sides: 4 }); }, { m: FM, bone: BONE.steer }); for (const [Rw, a, bone] of [[o.R, o.axleF, BONE.wheelF], [o.Rr, o.axleR, BONE.wheelR]]) soup(s => { s.mat = 0; s.lathe([[-0.02, Rw - 0.05, -0.7, -0.7], [-0.028, Rw - 0.03, -1, 0], [0, Rw, 0, 1], [0.028, Rw - 0.03, 1, 0], [0.02, Rw - 0.05, 0.7, -0.7], [-0.02, Rw - 0.05, 0, -1]], 20); }, { m: at(0, ...a), bone }); }

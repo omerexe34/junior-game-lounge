@@ -759,6 +759,9 @@ export default {
   'Light, goes anywhere': 'Hafif, her yere gider',
   'Calm at full speed': 'Tam hızda sakin',
   'Climbs well, descends better': 'İyi tırmanır, daha iyi iner',
+  'Built for huge drops': 'Dev düşüşler için yapıldı',
+  'Big pads, calm under heat': 'İri balatalı, ısınsa da sakin',
+  'Big side knobs for berms': 'Yan dişleri iri, bermler için',
   'Fastest on race day': 'Yarış gününün en hızlısı',
 
   // Dükkân: boyalar

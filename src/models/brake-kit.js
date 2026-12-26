@@ -22,9 +22,9 @@ export const shared = look => Object.fromEntries(Object.entries(look || {}).filt
 const OLD = { mech: ['lever_mech', 'cal_mech', 0.017, 0.03], hyd2: ['lever_h2', 'cal_h2', 0.012, 0.0165], hyd4: ['lever_h4', 'cal_h4', 0.012, 0.0165] };
 
 /** -> { L, K: kolun ve kaliperin paketi, body, blade, print: [sol, sağ] | null, cal: parça adları, meta, cable: telli mi, swap: ortak malzemeler, calSwap: kaliperinkiler (calC: gövdesi boyalı kaliper) }. */
-export function brakeParts({ model, calC }) {
+export function brakeParts({ model, calC, levC }) {
   const B = BRAKE[model]; if (B) { const P = pack(B.pack), K = B.kal ? pack(B.kal[0]) : P, c = B.kal?.[1], { body: n = model, blade = n, cal = n } = B.use || {}, w = P.has(model + '.yaziL') ? model : n; return { L: P, K, body: n + '.body', blade: blade + '.blade', print: P.has(w + '.yaziL') ? [w + '.yaziL', w + '.yaziR'] : null, cal: c || cal + '.cal', meta: { ...P.meta[n], cal: c ? K.meta[c].hose : P.meta[cal]?.cal }, cable: !!B.cable, swap: shared(B.look) }; }
-  const [lever, cal, l, k] = OLD[model] || OLD.mech, tint = calC && { brake: 'calC' }, L = pack('cockpit'), K = pack('brakes'); return { L, K, body: lever + '.body', blade: lever + '.blade', print: null, cal, meta: { ...L.meta[lever], cal: K.meta[cal]?.hose, back: [l, k] }, cable: lever === 'lever_mech', calSwap: tint };
+  const [lever, cal, l, k] = OLD[model] || OLD.mech, tint = calC && { brake: 'calC' }, L = pack('cockpit'), K = pack('brakes'); return { L, K, body: lever + '.body', blade: lever + '.blade', print: null, cal, meta: { ...L.meta[lever], cal: K.meta[cal]?.hose, back: [l, k] }, cable: lever === 'lever_mech', calSwap: tint, ...(levC && { swap: tint }) };
 }
 /** Frenin malzemeleri: { ad: { color, rough, metal, coat } }. */
 export function brakeLook(item) {
