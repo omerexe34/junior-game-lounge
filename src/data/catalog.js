@@ -47,7 +47,7 @@ export const ITEMS = [
   B('kaya', 'Rockraider Street', 7500, 'Kerbs, stairs, whole city',
     { speed: 48, accel: 64, jump: 60, air: 64, susp: 38, agility: 78 }, { wheelR: 0.3365, wheelbase: 1.09, hta: 65, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.034, stem: 0.04 }, { frame: '#26282b', accent: '#b8b8b3', text: '#b8b8b3', fork: '#0a0b0c' }),
   B('ari', 'Dartmoon Wasp', 24000, 'Big fork, tough simple frame',
-    { speed: 55, accel: 62, jump: 68, air: 70, susp: 55, agility: 72 }, { wheelR: 0.358, wheelbase: 1.2027, hta: 63, travelF: 0.18, travelR: 0, fork: 'single', shock: false, bars: 0.8, rise: 0.030, stem: 0.04 }, { frame: '#b9bcc0', accent: '#8d2f94', text: '#141518', fork: '#5e6267' }),
+    { speed: 55, accel: 62, jump: 68, air: 70, susp: 55, agility: 72 }, { wheelR: 0.358, wheelbase: 1.2027, hta: 63, travelF: 0.18, travelR: 0, fork: 'single', shock: false, bars: 0.8, rise: 0.030, stem: 0.04 }, { frame: '#a4a7aa', accent: '#8d2f94', text: '#141518', fork: '#5e6267' }),
   B('keci', 'Ferrum Billy Goat', 8500, 'Jumps, barspins, tailwhips',
     { speed: 46, accel: 62, jump: 70, air: 82, susp: 32, agility: 85 }, { wheelR: 0.338, wheelbase: 1.06, hta: 69, travelF: 0.1, travelR: 0, fork: 'single', shock: false, bars: 0.76, rise: 0.07, stem: 0.04 }, { frame: '#e8ecef', accent: '#f2560a', text: '#121214', fork: '#f2560a' }, 2),
   B('cakal', 'Aspire Jackal 24', 11000, 'Walls, rails, stair gaps',

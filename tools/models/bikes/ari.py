@@ -36,7 +36,7 @@ SSL, SSR = cift(SS, [(0, .0190), (.15, .0200), (.75, .0180), (1, .0150)], [(0, .
 CSL, CSR = cift(CS, [(0, .0170), (.20, .0130), (.42, .0145), (1, .0145)], [(0, .0165), (.25, .0160), (.6, .0140), (1, .0120)], eu=2.8, n=80)
 XI, XD = .0742, .0815  # kulağın iç ve dış yüzü
 _dr = lambda y, z, r: (ax[1] + y, ax[2] + z, r)
-KULAK = yumusat(K.hull(_dr(0, 0, .0150), _dr(.0230, .0200, .0060), _dr(-.0170, .0400, .0085)), .003, .0010)  # üst maşayla alt maşayı mil başında kapatan düz kama
+KULAK = yumusat(K.hull(_dr(0, 0, .0150), _dr(.0200, .0160, .0060), _dr(-.0165, .0310, .0085)), .003, .0010)  # üst maşayla alt maşayı mil başında kapatan düz kama
 KAL = 1.36  # arka kaliper üst maşanın üstünde
 
 
@@ -130,7 +130,7 @@ ORTA = .330  # yazının ortası: kafadan boru boyunca
 def kafa_yazi(f):
     """Kafa borusunun iki yanına ikişer satır sarılan ad."""
     for e in (-1, 1):
-        for i, w in enumerate(('DART', 'MOON')): g = affinity.translate(affinity.rotate(_yaz(w, .0130, .0560, 'dar'), 90, origin=(0, 0)), e * .0215 + (i - .5) * .0165, 0); f.add(kati(kabartma(o, g, .0257, -.0015, .0010, .0520, .0001), .00055), 'dark', 1)
+        for i, w in enumerate(('DART', 'MOON')): g = affinity.translate(affinity.rotate(_yaz(w, .0150, .0610, 'dar'), 90, origin=(0, 0)), e * .0225 + (i - .5) * .0188, 0); f.add(kati(kabartma(o, g, .0257, -.0015, .0010, .0520, .0001), .00055), 'dark', 1)
 
 
 def frame():
@@ -146,7 +146,7 @@ def ayna():
 
 
 # İri gövdeli iniş aktarıcısı: dış baklası parlak gümüş, kavrama kovanı kalın, kolu çelik. Makaraların yeri mech_dh ile aynıdır.
-D.MECH['mech_ari'] = {**D.MECH['mech_dh'], 'w': (.0150, .0132), 'drum': .0172, 'B': (-.0345, -.0245), 'P': (-.0640, -.0095), 'bakla': 'alloy', 'kol': 'steel'}
+D.MECH['mech_ari'] = {**D.MECH['mech_dh'], 'w': (.0150, .0132), 'drum': .0172, 'B': (-.0345, -.0245), 'P': (-.0640, -.0095), 'bakla': 'alloy', 'kol': 'steel', 'kafes': 1.55}
 PARTS = {'frame': frame, 'sele': lambda: sele(True), 'ring_ari': ayna, 'mech_ari.body': lambda: D.mech_body('mech_ari'), 'mech_ari.cage': lambda: D.mech_cage('mech_ari')}; BAKE = {'scale': 0.8}
 _agiz = lambda C: [F.vec(C[0]), F.vec(M.unit(C[0] - C[1]) + V(0, 0, .25))]
 _dur, _yon = D.stop_at(D.MECH['mech_ari'])

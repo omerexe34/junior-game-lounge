@@ -726,6 +726,7 @@ def mech_cage(name):
     """Kafes: üst makara ekseninde döner. Dış levha kavramaya bağlı, iç levha dar; ikisi de delikli."""
     m = MECH[name]; p = Kit(name + '.cage', 1.4); J, K = np.array(m['J0']), np.array(m['J1']); d = K - J; L = float(np.hypot(*d)); u = d / L; w = np.array([-u[1], u[0]]); w = w if w[1] < 0 else -w; at = lambda s, t: X3(0, J + u * s + w * t); basic = name == 'mech_basic'; r0 = m['drum'] - .0012
     for e, k0, mid, k1, off in ((-1, r0, .0078, .0092, .0052), (1, .0112, .0064, .0088, .0046)):
+        mid, k1 = mid * m.get('kafes', 1), k1 * m.get('kafes', 1)
         chain_ = [(at(0, 0), k0), (at(L * .34, off * .8), mid + .0012), (at(L * .68, off), mid), (at(L, 0), k1)]; g = F.soften(F.chain2(chain_), .006); W = [round_(F.chain2([(at(L * s0, off * k), mid * f), (at(L * s1, off * k), mid * f)]), .0012) for s0, s1, k, f in ((.30, .44, .8, .50), (.56, .74, 1., .46))] if L < .08 else [round_(F.chain2([(at(L * s0, off * k), mid * f), (at(L * s1, off * k), mid * f)]), .0012) for s0, s1, k, f in ((.24, .35, .7, .56), (.46, .58, .95, .52), (.69, .80, .95, .46))]
         x = sorted((e * .0064, e * .0080)); mat = ('steel' if basic else 'alloy') if e > 0 else ('steel' if basic else 'ano')
         b = (.0004, 0) if e < 0 else (0, .0004); p.fix(sheet(dotted(g.simplify(.00006), .008).difference(shapely.unary_union([q.simplify(.00006) for q in W])), *x, *b), mat, 0); p.fix(sheet(dotted(g.simplify(.0003), .010).difference(shapely.unary_union([q.simplify(.0003) for q in W])), *x), mat, 1)
