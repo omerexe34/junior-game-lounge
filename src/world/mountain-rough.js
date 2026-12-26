@@ -55,18 +55,18 @@ export function roots({ batch, ground }, T, p, trees) {
       if (i === fork) grow(x, z, a + (R() < 0.5 ? -1 : 1) * R.range(0.45, 0.8), rr * 0.75, len * (1 - t) * R.range(0.7, 1), depth - 1);
       a += (noise2(i * 0.5 + sd, 2.2) - 0.5) * 0.62; x += Math.sin(a) * st; z += Math.cos(a) * st;
     }
-    const v0 = R.range(0.78, 1.05), M = 5, CUT = [[-1.12, -0.34], [-0.74, 0.5], [0, 0.98], [0.74, 0.5], [1.12, -0.34]], LIT = [0.34, 0.8, 1.22, 0.86, 0.34], b0 = V.length / 3, c0 = P.length / 3;
+    const v0 = R.range(0.8, 1.1), M = 5, CUT = [[-1.12, -0.34], [-0.74, 0.5], [0, 0.98], [0.74, 0.5], [1.12, -0.34]], LIT = [0.34, 0.8, 1.22, 0.86, 0.34], b0 = V.length / 3, c0 = P.length / 3;
     L.forEach(([x, y, z, a, r, up, on], i) => {
-      const lx = Math.cos(a), lz = -Math.sin(a); CUT.forEach(([e, h], k) => { V.push(x + lx * e * r, y + r * h * up - (up < 0.3 ? 0.03 : 0) - (k % 4 ? 0 : 0.02), z + lz * e * r); const l = LIT[k] * v0 * (on ? 1.16 : 0.92); C.push(l * 1.06, l, l * 0.92); U.push(0.13 * k + x * 0.02, i * 0.34); });
+      const lx = Math.cos(a), lz = -Math.sin(a); CUT.forEach(([e, h], k) => { V.push(x + lx * e * r, y + r * h * up - (up < 0.3 ? 0.03 : 0) - (k % 4 ? 0 : 0.02), z + lz * e * r); const l = LIT[k] * v0 * (on ? 1.16 : 0.92); C.push(l * 0.98, l * 0.86, l * 0.76); U.push(i * 0.34, 0.1 + e * 0.045); });
       const h = on ? Math.max(0, Math.min(0.105, r * 0.98 * up)) : 0; for (const [e, q] of [[-1.5, -0.04], [0, h || -0.04], [1.5, -0.04]]) P.push(x + lx * e * r, y + q, z + lz * e * r);
       if (i) { for (let k = 0; k + 1 < M; k++) { const f = b0 + (i - 1) * M + k, g = f + M; I.push(f, g + 1, g, f, f + 1, g + 1); } if (on && L[i - 1][6]) for (let k = 0; k < 2; k++) { const f = c0 + (i - 1) * 3 + k, g = f + 3; J.push(f, g + 1, g, f, f + 1, g + 1); } }
     });
   };
   for (const e of trees) {
     if (e.T !== T || e.s < p.s0 || e.s > p.s1) continue; const o = T.path.at(e.s), back = Math.atan2(-o.tz * e.sg, o.tx * e.sg); // ağaçtan patikaya
-    for (const [da, l, r] of [[-0.95, 4.6, 0.1], [-0.5, 6.4, 0.125], [-0.12, 6.6, 0.14], [0.3, 6.2, 0.12], [0.72, 5.4, 0.105], [2.6, 1.6, 0.13], [-2.4, 1.5, 0.12]]) { const a = back + da + R.range(-0.12, 0.12); grow(e.x + Math.sin(a) * 0.16, e.z + Math.cos(a) * 0.16, a, r * R.range(0.85, 1.15), l * R.range(0.85, 1.1), l > 3 ? 1 : 0); }
+    for (const [da, l, r] of [[-0.95, 4.8, 0.13], [-0.45, 6.4, 0.16], [0, 6.8, 0.18], [0.45, 6.2, 0.15], [0.95, 5, 0.13], [2.6, 1.6, 0.16], [-2.4, 1.5, 0.15]]) { const a = back + da + R.range(-0.12, 0.12); grow(e.x + Math.sin(a) * 0.16, e.z + Math.cos(a) * 0.16, a, r * R.range(0.85, 1.15), l * R.range(0.85, 1.1), l > 3 ? 1 : 0); }
   }
-  if (!I.length) return; batch.surface(V, I, U, 'bark', '#fff', C); if (J.length) ground.addSurface(P, J, 'wood');
+  if (!I.length) return; batch.surface(V, I, U, 'plank', '#fff', C); if (J.length) ground.addSurface(P, J, 'wood');
 }
 
 /** Viraj duvarının tepesi: kütük ya da kalas sırası ve kazıkları. every: kaçıncı virajlar. */
@@ -102,6 +102,15 @@ export function arrows(W, ground, T, color) {
     W.beam([x, y - 0.3, z], [x, y + 1.02, z], 0.07, 0.07, 'wood'); quad(Q(-0.46, 0, 0.05), Q(0.46, 0, 0.05), Q(0.46, 0.46, 0.05), Q(-0.46, 0.46, 0.05), color); W.b.quad(Q(0.46, 0, 0.045), Q(-0.46, 0, 0.045), Q(-0.46, 0.46, 0.045), Q(0.46, 0.46, 0.045), 'plank', '#d9c3a0');
     const way = -c.side; // sola dönüşte ok sürücünün soluna: tahtanın sağına
     for (const g of [-0.2, 0.12]) for (const v of [0, 1]) { const w = -way, a = [g * w - 0.04, 0.23], tip = [g * w + 0.16 * w, 0.23], y1 = v ? 0.4 : 0.06, A = Q(g * w - 0.05 * w, y1, 0.056), B = Q(g * w + 0.07 * w, y1, 0.056), C = Q(tip[0] + 0.04 * w, 0.23, 0.056), D = Q(tip[0] - 0.08 * w, 0.23, 0.056); void a; (w > 0) !== !!v ? quad(A, B, C, D, '#fff8e6') : quad(D, C, B, A, '#fff8e6'); }
+  }
+}
+
+/** Slalom kapıları: her dönüşün iç kenarında iki kazık, aralarında hattın renginde gergi bez. */
+export function gates(W, ground, T, color) {
+  const o = {}; for (const c of T.path.corners) {
+    const P = [-1.05, 0.05].map(d => { const s = (c.s0 + c.s1) / 2 + d, [x, z] = at(T, o, s, c.side * (T.half(s) + 0.3)); return [x, Math.max(ground.height(x, z, T.y(s) + 2.5), T.surf(s, c.side * T.half(s)) - 0.5), z]; }), up = (q, h) => [q[0], q[1] + h, q[2]];
+    for (const q of P) W.log(up(q, -0.3), up(q, 1.5), 0.035, 'paint', color, 5); const Q = [up(P[0], 0.5), up(P[1], 0.7), up(P[1], 1.42), up(P[0], 1.42)]; W.b.quad(...Q, 'paint', color); W.b.quad(Q[1], Q[0], Q[3], Q[2], 'paint', color);
+    const S = [0.86, 1.06].map(h => [up(P[0], h), up(P[1], h)]), e = [(P[1][2] - P[0][2]), -(P[1][0] - P[0][0])].map(v => v * 0.012); for (const k of [1, -1]) { const m = q => [q[0] + e[0] * k, q[1], q[2] + e[1] * k], A = [m(S[0][0]), m(S[0][1]), m(S[1][1]), m(S[1][0])]; W.b.quad(...A, 'paint', '#fbf6e8'); W.b.quad(A[1], A[0], A[3], A[2], 'paint', '#fbf6e8'); }
   }
 }
 

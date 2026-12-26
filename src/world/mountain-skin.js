@@ -6,7 +6,7 @@ import { groundTint } from './ground-bake.js';
  *   band: tekerlerin parlattığı orta, side: gevşek omuz, wall: virajın kil duvarı, land: kürekle düzeltilmiş kalkış ve iniş, cut: masanın kesik yanı, top: üstünden uçulan toprak
  */
 const LOOK = {
-  cam: { band: [1.32, 0.86, 0.62], side: [0.5, 0.27, 0.2], wall: [0.86, 0.45, 0.3], land: [1.46, 1.0, 0.74], cut: [0.56, 0.29, 0.21], top: [0.42, 0.24, 0.18] }, // çam altında kızıl toprak
+  cam: { band: [1.26, 0.9, 0.7], side: [0.48, 0.28, 0.215], wall: [0.8, 0.45, 0.32], land: [1.44, 1.06, 0.83], cut: [0.56, 0.29, 0.21], top: [0.42, 0.24, 0.18] }, // çam altında kızıl toprak
   sarikiz: { band: [0.74, 0.66, 0.62], side: [0.2, 0.165, 0.16], wall: [0.36, 0.29, 0.27], land: [0.92, 0.82, 0.76], cut: [0.22, 0.18, 0.17], top: [0.17, 0.145, 0.14] }, // kara, nemli orman toprağı
   kaz: { band: [1.5, 1.16, 0.76], side: [0.66, 0.44, 0.28], wall: [1.02, 0.7, 0.42], land: [1.5, 1.24, 0.9], cut: [0.7, 0.45, 0.27], top: [0.5, 0.34, 0.22] }, // sarı kil
   ocak: { band: [1.5, 1.44, 1.32], side: [0.82, 0.74, 0.64], wall: [1.2, 1.1, 0.96], land: [1.5, 1.5, 1.44], cut: [0.8, 0.7, 0.58], top: [0.66, 0.58, 0.49] }, // solgun ocak toprağı
