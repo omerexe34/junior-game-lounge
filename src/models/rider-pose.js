@@ -12,6 +12,8 @@ import { B as BONE, L, frameYZ } from './rider-rig.js';
 const NAMES = ['hx', 'hy', 'hz', 'pp', 'pr', 'py', 'cp', 'cr', 'cy', 'np', 'nr', 'ny',
   ...[0, 1].flatMap(s => ['ga', 'gx', 'gy', 'gz', 'ox', 'oy', 'oz', 'ex', 'ey', 'ez', 'cu', 'sp', 'fa', 'fx', 'fy', 'fz', 'ft', 'fw', 'fb', 'kx', 'ky', 'kz', 'tb'].map(n => n + s))];
 const K = Object.fromEntries(NAMES.map((n, i) => [n, i])), SIDE = K.ga1 - K.ga0;
+/** Yan başına parametrelerin yeri [sol, sağ]: her karede metin birleştirip aramak pahalıdır, çöp de üretir. */
+const Q = Object.fromEntries(NAMES.filter(n => n.endsWith('0')).map(n => [n.slice(0, -1), [K[n], K[n.slice(0, -1) + '1']]]));
 const GRIP = new Vector3(0, 0.088, -0.0315), SOLE = new Vector3(0.004, -L.ankle - 0.01, 0.078), BALL = new Vector3(0.004, -L.ankle, 0.118), Z = new Vector3(0, 0, 1);
 const LEAN = [0.84, 0.8, 0.63, 0.18]; // tabletop: kalçanın yeri, leğen, göğüs ve baş yatan bisikleti bu oranlarda izler
 /**
@@ -26,8 +28,10 @@ const TORSO = 0.463; // kalça kemiğinden omuza (m)
 const CALM = 0.94; // sarsıntının bacak ve kollarda yutulan payı: gövde ve baş sakin kalır
 /** Yere çarpışta kalçanın çöktüğü yol (m): düşüşün enerjisiyle büyür. 0,4 m'den 9 cm, 0,8 m'den 15 cm, 3 m'den 38 cm. */
 const plunge = v => 0.38 * Math.pow(Math.min(v, 9.5) / 8.5, 1.45);
-/** Düzensiz küçük salınım (-1..1): denge arayan beden hiçbir an bir öncekinin aynısı değildir. */
-const waver = (t, a) => (Math.sin(t * 2.3 + a) + Math.sin(t * 3.7 + a * 2.1 + 1.3) + 0.7 * Math.sin(t * 5.9 + a * 0.7 + 0.4)) * 0.37;
+/** Düzensiz küçük salınım (-1..1): denge arayan beden hiçbir an bir öncekinin aynısı değildir. Üç uyumsuz dalganın değeri karede bir kez alınır (stir), her eklem onu kendi evresiyle karıştırır. */
+const PHASE = [0.5, 2.2, 4.1, 1.1, 1.6, 3, 1.3, 5, 2, 4.6, 3.4, 5.3].map(a => [a, a * 2.1 + 1.3, a * 0.7 + 0.4].flatMap((p, i) => [Math.cos(p), Math.sin(p)].map(v => v * (i > 1 ? 0.26 : 0.37)))), WAVE = new Float64Array(6);
+const stir = t => { WAVE[0] = Math.sin(t * 2.3); WAVE[1] = Math.cos(t * 2.3); WAVE[2] = Math.sin(t * 3.7); WAVE[3] = Math.cos(t * 3.7); WAVE[4] = Math.sin(t * 5.9); WAVE[5] = Math.cos(t * 5.9); };
+const waver = i => { const q = PHASE[i]; return WAVE[0] * q[0] + WAVE[1] * q[1] + WAVE[2] * q[2] + WAVE[3] * q[3] + WAVE[4] * q[4] + WAVE[5] * q[5]; };
 const BODY = [K.hy, K.hz, K.cp, K.pp, K.np];
 const V = () => new Vector3();
 
@@ -66,14 +70,16 @@ export class Pose {
   set(n, v) { this.t[K[n]] = v; }
   add(n, v) { this.t[K[n]] += v; }
   mix(n, v, k) { const i = K[n]; this.t[i] += (v - this.t[i]) * k; }
+  put(q, s, v) { this.t[q[s]] = v; }
+  blend(q, s, v, k) { const i = q[s]; this.t[i] += (v - this.t[i]) * k; }
   /** İki yan için aynı değer (sol değerler; x bileşenleri çözümde aynalanır). */
-  both(n, v) { const i = K[n + '0']; this.t[i] = v; this.t[i + SIDE] = v; }
-  mixB(n, v, k) { this.mix(n + '0', v, k); this.mix(n + '1', v, k); }
-  hand(s, x, y, z, k = 1) { this.mix('gx' + s, x, k); this.mix('gy' + s, y, k); this.mix('gz' + s, z, k); }
-  back(s, x, y, z, k = 1) { this.mix('ox' + s, x, k); this.mix('oy' + s, y, k); this.mix('oz' + s, z, k); }
-  elbow(s, x, y, z, k = 1) { this.mix('ex' + s, x, k); this.mix('ey' + s, y, k); this.mix('ez' + s, z, k); }
-  foot(s, x, y, z, ft, k = 1) { this.mix('fx' + s, x, k); this.mix('fy' + s, y, k); this.mix('fz' + s, z, k); this.mix('ft' + s, ft, k); }
-  knee(s, x, y, z, k = 1) { this.mix('kx' + s, x, k); this.mix('ky' + s, y, k); this.mix('kz' + s, z, k); }
+  both(n, v) { const q = Q[n]; this.t[q[0]] = v; this.t[q[1]] = v; }
+  mixB(n, v, k) { const q = Q[n]; this.blend(q, 0, v, k); this.blend(q, 1, v, k); }
+  hand(s, x, y, z, k = 1) { this.blend(Q.gx, s, x, k); this.blend(Q.gy, s, y, k); this.blend(Q.gz, s, z, k); }
+  back(s, x, y, z, k = 1) { this.blend(Q.ox, s, x, k); this.blend(Q.oy, s, y, k); this.blend(Q.oz, s, z, k); }
+  elbow(s, x, y, z, k = 1) { this.blend(Q.ex, s, x, k); this.blend(Q.ey, s, y, k); this.blend(Q.ez, s, z, k); }
+  foot(s, x, y, z, ft, k = 1) { this.blend(Q.fx, s, x, k); this.blend(Q.fy, s, y, k); this.blend(Q.fz, s, z, k); this.blend(Q.ft, s, ft, k); }
+  knee(s, x, y, z, k = 1) { this.blend(Q.kx, s, x, k); this.blend(Q.ky, s, y, k); this.blend(Q.kz, s, z, k); }
 
   update(p) {
     const dt = clamp(p.dt || 0, 0, 0.05); this.time += dt; const first = this.fresh || !this.mode; this.since += dt; if (p.mode !== this.mode) { this.mode = p.mode; this.imp = this.impV = 0; this.since = 0; }
@@ -130,44 +136,44 @@ export class Pose {
     if (!tr || this.fresh) { const f = this.fresh ? 1 : 1 - Math.exp(-10 * dt); this.bb.lerp(P.bb, f); this.a.copy(P.gripL).add(P.gripR).multiplyScalar(0.5); this.gr.lerp(this.a, f); this.seat.lerp(P.seat, f); for (let s = 0; s < 2; s++) { if (this.fresh) this.pedal(s, P); this.p0[s].copy(this.pa[s]); } } // hareket sürerken hepsi donar
     this.frame(p.bike, dt, p.stairs || 0); const bb = this.bb, gr = this.gr, ph = clamp((P.pedalL.y - P.pedalR.y) / 0.34, -1, 1), pz = clamp((P.pedalL.z - P.pedalR.z) / 0.34, -1, 1);
     this.carry = 0; this.tab = id === 'tailwhip' ? 0 : Math.atan2(-(P.head.x - P.bb.x), Math.max(0.05, Math.hypot(P.head.y - P.bb.y, 0.001)));
-    const g = 1 - Math.exp(-9 * dt), to = (n, v, r = g) => { this[n] += (v - this[n]) * (this.fresh ? 1 : r); }, B = (n, v) => this.set(n, v);
-    to('idle', p.idle && grounded && !tr ? 1 : 0); to('air', grounded ? 0 : 1, 1 - Math.exp(-11 * dt)); to('ped', p.pedaling && grounded ? 1 : 0); to('look', clamp(p.look || 0, -1.25, 1.25), 1 - Math.exp(-8 * dt)); to('hot', tr ? 0 : 1, tr ? 1 : 1 - Math.exp(-7 * dt)); const edge = p.lip ?? 9; to('lip', smooth(0.5, 0.34, edge) * smooth(0.08, 0.18, edge), 1 - Math.exp(-18 * dt));
-    let crouch = grounded ? Math.max(sat(p.crouch || 0), 0.8 * this.lip) : 0; to('sit', grounded && !tr && crouch < 0.25 && !p.sprint && sp < 4.2 && (p.pedaling || sp < 2.2) ? 1 : 0, 1 - Math.exp(-4.5 * dt));
+    const g = 1 - Math.exp(-9 * dt), to = (v, w, r = g) => v + (w - v) * (this.fresh ? 1 : r), aim = this.t, B = (i, v) => { aim[i] = v; };
+    this.idle = to(this.idle, p.idle && grounded && !tr ? 1 : 0); this.air = to(this.air, grounded ? 0 : 1, 1 - Math.exp(-11 * dt)); this.ped = to(this.ped, p.pedaling && grounded ? 1 : 0); this.look = to(this.look, clamp(p.look || 0, -1.25, 1.25), 1 - Math.exp(-8 * dt)); this.hot = to(this.hot, tr ? 0 : 1, tr ? 1 : 1 - Math.exp(-7 * dt)); const edge = p.lip ?? 9; this.lip = to(this.lip, smooth(0.5, 0.34, edge) * smooth(0.08, 0.18, edge), 1 - Math.exp(-18 * dt));
+    let crouch = grounded ? Math.max(sat(p.crouch || 0), 0.8 * this.lip) : 0; this.sit = to(this.sit, grounded && !tr && crouch < 0.25 && !p.sprint && sp < 4.2 && (p.pedaling || sp < 2.2) ? 1 : 0, 1 - Math.exp(-4.5 * dt));
     // zıplama ve kenar: çömelmede biriken yük, kalkışta patlayan uzanma (kollar düz, kalça geride), ardından bisikleti gövdeye toplama
     const hop = p.lift ?? 9, wind = hop < 0.085 && at < 0.1 ? Math.sin(Math.PI * hop / 0.085) * (1 - this.load) : 0; // dokununca bisiklet hemen kalkmaya başlar, gövde önce kısacık çöker (girdi beklemez)
-    this.load = Math.max(crouch, this.load - dt * 1.6); to('pop', Math.max(this.load * (at > 0 ? smooth(0, 0.03, at) * smooth(0.4, 0.17, at) : smooth(0.12, 0.03, edge)), smooth(0.03, 0.1, hop) * smooth(0.3, 0.13, hop)), 1 - Math.exp(-30 * dt)); crouch *= 1 - 0.75 * this.pop;
-    const spinV = p.flipRate || 0; to('flip', grounded || tr ? 0 : Math.sign(spinV) * smooth(2.2, 5, Math.abs(spinV)), 1 - Math.exp(-7 * dt)); // takla, + geri
+    this.load = Math.max(crouch, this.load - dt * 1.6); this.pop = to(this.pop, Math.max(this.load * (at > 0 ? smooth(0, 0.03, at) * smooth(0.4, 0.17, at) : smooth(0.12, 0.03, edge)), smooth(0.03, 0.1, hop) * smooth(0.3, 0.13, hop)), 1 - Math.exp(-30 * dt)); crouch *= 1 - 0.75 * this.pop;
+    const spinV = p.flipRate || 0; this.flip = to(this.flip, grounded || tr ? 0 : Math.sign(spinV) * smooth(2.2, 5, Math.abs(spinV)), 1 - Math.exp(-7 * dt)); // takla, + geri
     const { pop, flip, air } = this, tuckF = Math.abs(flip), sit = Math.max(this.sit * (1 - air), this.idle), go = this.ped * (1 - sit), spr = p.sprint ? 1 : 0, br = sat(p.brake || 0) * (grounded ? 1 : 0), breathe = Math.sin(this.time * 1.9) * 0.006;
 
     // duruş: eğime, hıza ve ne yaptığına göre satırlardan karışır
     const pitch = wrap(p.pitch || 0), th = clamp(pitch, -0.8, 0.65) * smooth(1.5, 0.85, Math.abs(pitch)) * (1 - tuckF), steep = smooth(0.08, 0.46, -th) * (1 - 0.5 * air), land = p.toLand ?? 9, G = this.G, S = this.S;
     const up = air * smooth(0.06, 0.26, at) * smooth(0.18, 0.42, land), reach = air * smooth(0.42, 0.2, land); // havada bisiklet gövdeye çekilir, yere yaklaşınca bacak ve kollar yeri arar
     // Merdiven: varmadan ağırlık geriye ve alçağa alınır (gözler basamaklara inmiştir), biterken bacaklar tabandaki basınca yer açar; arada beden dengesini arar, iki an birbirinin aynısı değildir
-    const gz0 = p.gaze ?? -0.13 - 0.7 * Math.max(0, -th); to('gaze', gz0, 1); const pre = grounded ? smooth(0.2, 0.34, -gz0) * smooth(0.3, 0.06, -th) * sat(sp / 5) : 0, post = steep * smooth(0.42, 0.3, -gz0) * (1 - air); to('live', grounded ? sat(steep + 0.35 * pre) * sat(sp / 5) : 0.25 * sat(at * 2), 1 - Math.exp(-6 * dt)); const lv = this.live, T = this.time;
+    const gz0 = p.gaze ?? -0.13 - 0.7 * Math.max(0, -th); this.gaze = to(this.gaze, gz0, 1); const pre = grounded ? smooth(0.2, 0.34, -gz0) * smooth(0.3, 0.06, -th) * sat(sp / 5) : 0, post = steep * smooth(0.42, 0.3, -gz0) * (1 - air); this.live = to(this.live, grounded ? sat(steep + 0.35 * pre) * sat(sp / 5) : 0.25 * sat(at * 2), 1 - Math.exp(-6 * dt)); const lv = this.live; stir(this.time);
     this.near(FLAT, 1); this.near(STEEP, steep); this.near(CLIMB, smooth(0.1, 0.4, th) * (1 - air) * smooth(7.5, 3.5, sp)); this.near(LOW, crouch * (1 - 0.35 * steep)); this.near(WHEELIE, sat((p.manual || 0) * 1.5));
     const deep = sat(-this.M.y / 0.36);
-    G[0] += go * (0.03 - 0.02 * Math.abs(ph)) - 0.1 * br - 0.16 * up + 0.1 * reach - 0.05 * pre + 0.035 * post + 0.028 * lv * waver(T, 0.5); G[1] += 0.1 * go - 0.17 * br - 0.03 * pre - 0.02 * post - 0.03 * reach + 0.016 * lv * waver(T, 2.2); G[2] += 0.2 * br - go * (0.12 - 0.22 * spr) + 0.12 * up - 0.16 * reach + 0.07 * pre - 0.08 * post + 0.06 * lv * waver(T, 4.1); G[1] += (-0.33 - G[1]) * 0.7 * deep; if (tuckF > 0.01) this.near(TUCK[flip > 0 ? 0 : 1], tuckF);
+    G[0] += go * (0.03 - 0.02 * Math.abs(ph)) - 0.1 * br - 0.16 * up + 0.1 * reach - 0.05 * pre + 0.035 * post + 0.028 * lv * waver(0); G[1] += 0.1 * go - 0.17 * br - 0.03 * pre - 0.02 * post - 0.03 * reach + 0.016 * lv * waver(1); G[2] += 0.2 * br - go * (0.12 - 0.22 * spr) + 0.12 * up - 0.16 * reach + 0.07 * pre - 0.08 * post + 0.06 * lv * waver(2); G[1] += (-0.33 - G[1]) * 0.7 * deep; if (tuckF > 0.01) this.near(TUCK[flip > 0 ? 0 : 1], tuckF);
     const q = this.fresh ? 1 : 1 - Math.exp(-(15 + 8 * reach) * dt); for (let i = 0; i < 3; i++) S[i] += (G[i] - S[i]) * q; this.mass(p, dt);
     if (id !== this.act) { if (!id && land > 0.3 && !grounded) this.M.dy -= 0.9; this.act = id; this.actT = this.top = 0; } else if (id) { this.actT += dt; if (k > 0.98) this.top += dt; } // bisikleti yakalayan gövde yaylanır
     // dünyadan bisiklet çatkısına; kalça lastikle sele üstünde, bacakların yettiği yerde ve gövde baş aşağı düşmeden kolların uzandığı yerde kalır
     const w = 1 - tuckF, sink = this.M.y * w, ct = Math.cos(th), st = Math.sin(th), gy = gr.y - bb.y, gz = gr.z - bb.z, Y = S[0] + sink - 0.055 * wind + 0.17 * pop, low = Y - 0.05 - gy * ct - gz * st, X = Math.max(S[1] + this.M.z * w - 0.12 * pop, gz * ct - gy * st - 0.46 - Math.sqrt(Math.max(0, 0.366 - low * low))), want = Y * ct - X * st; let hz = X * ct + Y * st, hy = Math.max(Math.min(want, this.roof(hz)), this.floor(hz, 1, 0.115) + 0.018 * (p.stairs || 0)); const back = this.tether(hy); if (hz < back) { hz = back; hy = Math.max(Math.min(want, this.roof(hz)), this.floor(hz, 1, 0.115)); }
     // göğüs kalçanın ardından çöker, kalça inemiyorsa darbeyi o yutar. Omuz elciğe ne çok yaklaşır ne kolun boyundan uzağa gider
     const ry = gy - hy, rz = gz - hz, R = Math.max(0.2, Math.hypot(ry, rz)), dirG = Math.atan2(rz, ry), bend = e => dirG - Math.acos(clamp((TORSO * TORSO + R * R - e * e) / (2 * TORSO * R), -1, 1)), far = bend(lerp(0.575, 0.57, steep));
-    const fold = clamp(hy - want, 0, 0.24) * 1.7 - clamp(sink * 1.9, -0.6, 0.2) + 0.12 * wind; to('fold', fold, 1 - Math.exp(-(fold > this.fold ? 16 : 10) * dt));
+    const fold = clamp(hy - want, 0, 0.24) * 1.7 - clamp(sink * 1.9, -0.6, 0.2) + 0.12 * wind; this.fold = to(this.fold, fold, 1 - Math.exp(-(fold > this.fold ? 16 : 10) * dt));
     const full = (clamp((S[2] - 0.45 * pop + th + this.fold) * 0.894 - 0.063, far, Math.max(far, bend(lerp(0.4, 0.32, Math.max(crouch, sat(this.fold * 2.5)))))) + 0.063) / 0.894, step = this.fresh ? 9 : 7 * dt, cp = this.chest = clamp(full, this.chest - step, this.chest + step);
 
     const sway = go * (1 + spr * 0.7), turn = p.turn ?? steer;
-    B('hx', -lean * 0.15 - sway * ph * 0.032 + Math.sin(this.time * 1.1) * 0.004 + 0.032 * lv * waver(T, 1.1)); B('hy', bb.y + hy + breathe); B('hz', bb.z + hz);
-    B('pp', cp * 0.72 - 0.05); B('pr', lean * 0.25 + sway * ph * 0.09 + 0.05 * lv * waver(T, 1.6)); B('py', sway * pz * 0.07 + steer * 0.12 + 0.06 * lv * waver(T, 3));
-    B('cp', cp); B('cr', lean * 0.64 - sway * ph * 0.05 - 0.09 * lv * waver(T, 1.3)); B('cy', turn * 0.13 + steer * 0.1 + lean * 0.2 - sway * pz * 0.06 + 0.08 * lv * waver(T, 5));
+    B(K.hx, -lean * 0.15 - sway * ph * 0.032 + Math.sin(this.time * 1.1) * 0.004 + 0.032 * lv * waver(3)); B(K.hy, bb.y + hy + breathe); B(K.hz, bb.z + hz);
+    B(K.pp, cp * 0.72 - 0.05); B(K.pr, lean * 0.25 + sway * ph * 0.09 + 0.05 * lv * waver(4)); B(K.py, sway * pz * 0.07 + steer * 0.12 + 0.06 * lv * waver(5));
+    B(K.cp, cp); B(K.cr, lean * 0.64 - sway * ph * 0.05 - 0.09 * lv * waver(6)); B(K.cy, turn * 0.13 + steer * 0.1 + lean * 0.2 - sway * pz * 0.06 + 0.08 * lv * waver(7));
     // oturuş
     if (sit > 0.001) { const s = this.seat, sw = this.ped * 0.6, climb = Math.max(0, th) * 0.8; this.mix('hx', sw * -ph * 0.012, sit); this.mix('hy', s.y + 0.105 + breathe, sit); this.mix('hz', s.z - 0.005, sit); this.mix('cp', 0.62 + climb, sit); this.mix('pp', 0.36 + climb * 0.5, sit); this.mix('cr', lean * 0.3 - sw * ph * 0.03, sit); this.mix('pr', sw * ph * 0.04, sit); }
     // baş dünyaya göre durur: gözler gidilecek yerdedir (p.gaze: basamakların ucu, inilecek yer), viraja gövdeden önce döner; inişte ağır kask öne düşer
-    const hd = -this.gaze + th - 0.06 * pop - 0.55 * Math.min(0, sink); B('np', hd + (flip > 0 ? (-0.42 - hd) * flip : (1.28 - hd) * -flip)); B('nr', lean * 0.8); B('ny', this.look + turn * 0.34 + lean * 0.42);
+    const hd = -this.gaze + th - 0.06 * pop - 0.55 * Math.min(0, sink); B(K.np, hd + (flip > 0 ? (-0.42 - hd) * flip : (1.28 - hd) * -flip)); B(K.nr, lean * 0.8); B(K.ny, this.look + turn * 0.34 + lean * 0.42);
     for (let s = 0; s < 2; s++) {
       const x = s ? -1 : 1, out = -lean * x; // virajın dışı (+): dirsek yanda kalkık; içi (-): kol bisikleti yere doğru iter
-      this.set('ga' + s, 1); this.hand(s, 0.12, -0.3, 0.3); this.back(s, 0.5, 0.8, 0.1); this.elbow(s, 1.15 + 0.1 * out + 0.25 * steep, lerp(0.5, 0.4, crouch) + (out > 0 ? -0.1 : 0.55) * out - 0.9 * sit - 0.6 * tuckF + 0.22 * lv * waver(T, 2 + s * 2.6), -0.5); this.set('cu' + s, 1); this.set('sp' + s, 0);
-      this.set('fa' + s, 1); this.foot(s, x * this.p0[s].x, this.p0[s].y, this.p0[s].z, 0.1); this.set('fw' + s, 0.1); this.set('fb' + s, 0); this.knee(s, 0.4 + 0.3 * crouch + 0.45 * Math.max(0, lean * x) - clamp(sink, -0.3, 0) * 1.2 - 0.05 * this.ped - 0.16 * tuckF + 0.1 * lv * waver(T, 3.4 + s * 1.9), 0.1, 1); this.set('tb' + s, 0);
+      this.put(Q.ga, s, 1); this.hand(s, 0.12, -0.3, 0.3); this.back(s, 0.5, 0.8, 0.1); this.elbow(s, 1.15 + 0.1 * out + 0.25 * steep, lerp(0.5, 0.4, crouch) + (out > 0 ? -0.1 : 0.55) * out - 0.9 * sit - 0.6 * tuckF + 0.22 * lv * waver(8 + s), -0.5); this.put(Q.cu, s, 1); this.put(Q.sp, s, 0);
+      this.put(Q.fa, s, 1); this.foot(s, x * this.p0[s].x, this.p0[s].y, this.p0[s].z, 0.1); this.put(Q.fw, s, 0.1); this.put(Q.fb, s, 0); this.knee(s, 0.4 + 0.3 * crouch + 0.45 * Math.max(0, lean * x) - clamp(sink, -0.3, 0) * 1.2 - 0.05 * this.ped - 0.16 * tuckF + 0.1 * lv * waver(10 + s), 0.1, 1); this.put(Q.tb, s, 0);
     }
     if (this.idle > 0.001) { // sol ayak yerde
       const w = this.idle; this.mix('fa0', 0, w); this.foot(0, 0.27, L.ankle, this.seat.z + 0.24, 0, w); this.mix('fw0', 0.3, w); this.knee(0, 0.35, 0, 1, w); this.mix('hx', 0.035, w); this.mix('pr', -0.05, w); this.mix('cr', 0.03, w); this.mix('cp', 0.5, w); this.mix('hz', this.seat.z + 0.05, w); this.mix('np', 0.08, w); this.mix('ny', this.look + Math.sin(this.time * 0.45) * 0.3, w);
@@ -223,14 +229,14 @@ export class Pose {
       if (u < st) { const q = u / st; z = lerp(amp * front, amp * (front - 2), q); pitch = lerp(-0.32, 0, smooth(0, 0.18, q)) + lerp(0.55, 0.8, r) * smooth(0.62, 1, q); }
       else { const q = (u - st) / (1 - st), e = q * q * (3 - 2 * q); z = lerp(amp * (front - 2), amp * front, e); y = lerp(0.055, 0.2, r) * Math.sin(Math.PI * Math.pow(q, 0.72)) + lerp(0.02, 0.07, r) * Math.sin(Math.PI * q); pitch = lerp(lerp(0.55, 0.8, r) + r * 0.55 * Math.sin(Math.PI * Math.min(1, q * 1.7)), -0.32, smooth(0.05, 0.85, q)); }
       const stand = s ? -0.02 : 0.03;
-      this.set('fa' + s, 0); this.foot(s, lerp(0.115, 0.078, m), y * m, lerp(stand, z, m), pitch * m); this.set('fw' + s, lerp(0.17, 0.05, m)); this.knee(s, 0.12, 0.05, 1); this.set('tb' + s, m * Math.max(0, pitch) * (u < st ? 0.9 : 0.25));
+      this.put(Q.fa, s, 0); this.foot(s, lerp(0.115, 0.078, m), y * m, lerp(stand, z, m), pitch * m); this.put(Q.fw, s, lerp(0.17, 0.05, m)); this.knee(s, 0.12, 0.05, 1); this.put(Q.tb, s, m * Math.max(0, pitch) * (u < st ? 0.9 : 0.25));
       const sw = -Math.cos(u * Math.PI * 2 + 0.25); // kol karşı bacakla
-      this.set('ga' + s, 0); const az = 0.06 + 0.23 * sw, ay = -Math.sqrt(0.283 - az * az * 0.9);
-      this.hand(s, lerp(0.075, lerp(0.05, -0.03, r), m), lerp(-0.525, lerp(ay + 0.03 * Math.max(0, sw), -0.27 + 0.1 * sw, r), m), lerp(0.05 + 0.01 * Math.sin(T * 0.9 + s), lerp(az, 0.15 + 0.22 * sw, r), m)); this.back(s, 1, 0.12 + 0.75 * m * Math.max(0, sw), -0.05 - 0.2 * r); this.elbow(s, 0.3, -0.1 - 0.4 * r, -1); this.set('cu' + s, lerp(0.4, lerp(0.62, 0.8, r), m)); this.set('sp' + s, 0.05);
+      this.put(Q.ga, s, 0); const az = 0.06 + 0.23 * sw, ay = -Math.sqrt(0.283 - az * az * 0.9);
+      this.hand(s, lerp(0.075, lerp(0.05, -0.03, r), m), lerp(-0.525, lerp(ay + 0.03 * Math.max(0, sw), -0.27 + 0.1 * sw, r), m), lerp(0.05 + 0.01 * Math.sin(T * 0.9 + s), lerp(az, 0.15 + 0.22 * sw, r), m)); this.back(s, 1, 0.12 + 0.75 * m * Math.max(0, sw), -0.05 - 0.2 * r); this.elbow(s, 0.3, -0.1 - 0.4 * r, -1); this.put(Q.cu, s, lerp(0.4, lerp(0.62, 0.8, r), m)); this.put(Q.sp, s, 0.05);
     }
     if (air > 0.01) { // sıçrama ve düşüş
       const up = smooth(-1.5, 2.5, vy), f = smooth(-3, -9, vy); this.mix('cp', lerp(0.14, 0.05, up) + 0.15 * f, air); this.mix('hy', 0.95, air);
-      for (let s = 0; s < 2; s++) { const l = s ? 0.6 : 1; this.foot(s, 0.11 + 0.1 * f, lerp(0.12, 0.2 + 0.14 * l, up), lerp(0.1 - 0.16 * s, 0.24 - 0.4 * s, up), lerp(0.35, 0.5 + 0.35 * s, up), air); this.hand(s, lerp(0.42, 0.2, up), lerp(0.02 + 0.22 * f, -0.05, up), lerp(0.12, 0.33, up), air); this.elbow(s, 0.8, -0.6, -0.7, air); this.back(s, 0.4, 0.9, 0, air); this.mix('cu' + s, 0.1, air); this.mix('sp' + s, 1, air); }
+      for (let s = 0; s < 2; s++) { const l = s ? 0.6 : 1; this.foot(s, 0.11 + 0.1 * f, lerp(0.12, 0.2 + 0.14 * l, up), lerp(0.1 - 0.16 * s, 0.24 - 0.4 * s, up), lerp(0.35, 0.5 + 0.35 * s, up), air); this.hand(s, lerp(0.42, 0.2, up), lerp(0.02 + 0.22 * f, -0.05, up), lerp(0.12, 0.33, up), air); this.elbow(s, 0.8, -0.6, -0.7, air); this.back(s, 0.4, 0.9, 0, air); this.blend(Q.cu, s, 0.1, air); this.blend(Q.sp, s, 1, air); }
     }
     return this.since > 0.3 ? lerp(12, 45, m * (1 - air)) : 12; // adım eğrileri zaten sürekli: gecikmesiz izle
   }
