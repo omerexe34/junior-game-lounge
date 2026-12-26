@@ -71,6 +71,8 @@ def plate(back=0.0042):
 
     def shape(w, a):
         zf, zb, co, cd, ci, cj, ro, ri, d, bd = a[4:14]
+        m = np.minimum(1, (w - 0.0003) / (ro + ri + 0.9 * d))  # yüzden geniş çıtalar pencereyi kapatır
+        ro, ri = ro * m, ri * m
         k = 0.45 * d
         return [
             (0, zb),
@@ -94,6 +96,21 @@ def plate(back=0.0042):
 
 WINDOW = ['leg'] * 4 + ['crown'] + ['leg'] * 9  # oyuğun dibi taç gibi siyahtır, köprü içi boş görünür
 FACE = [2, 3, 6, 7, 8]  # oyunda pahı kalan ön köşeler
+
+
+def low_crown(d, z=0.0252, waist=0.0232, q=0.0050, top=-0.0190, e=0.0050):
+    """Alçak yuvalı tek tacın kolu: yatak tablasından aşağı ve öne iner, bacağa inerken derinleşir. waist: belin önü, q: üstteki oluğun derinliği, e: ön üst pah. -> fork_crown satırları"""
+    X, y = d.X, d.low + 0.0076
+    x = lambda k: X * k
+    return [
+        (0, z + 0.0010, -0.0262, -0.0094, -0.0290, 0.8 * e, e, q * 0.7),
+        (x(0.20), z + 0.0006, -0.0254, -0.0094, -0.0292, 0.8 * e, e, q * 0.7),
+        (x(0.37), waist, -0.0190, -0.0098, -0.0312, 0.8 * e, e, q * 0.84),
+        (x(0.51), waist, -0.0100, -0.0112, -0.0364, 0.9 * e, 1.1 * e, q),
+        (x(0.66), z - 0.0008, d.Z - 0.0160, -0.0148, (y - 0.0360) / 2, 0.96 * e, 1.2 * e, q * 0.7),
+        (x(0.80), z - 0.0002, d.Z - 0.0156, top + 0.0006, y + 0.0020, e, 1.3 * e, q * 0.16),
+        (x(0.94), z - 0.0002, d.Z - 0.0150, top - 0.0002, y, e, 1.3 * e, 0),
+    ]
 
 
 def fork_crown(p, d, R, y0, y1, base, keys, bore=0.0143):

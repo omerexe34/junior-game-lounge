@@ -47,7 +47,7 @@ const ART = {
   rokko(L, w, up, o) {
     if (o.wrap) { // Oyuncunun fotoğrafındaki düzen: dev model adı bacağın iç yüzünde, dışarıda yalnız altta iki satırlık beyaz kutu
       const s = -0.0325 * L.r / 0.0245, t = 0.120, b = 0.0175; L.ink(w.model, '#0f0', 0.140 / glyphs(w.model).w, 0, 0, -0.0290 / CAP, T1 - 0.288 - up, s - 0.0145 - L.s0);
-      L.bar(t - 0.048, t, b - 0.0180, b + 0.0180); for (const [k, y] of [['ROK', t - 0.0225], ['KO', t - 0.0455]]) { const e = L.left ? 1 : -1, q = 0.0200 / CAP, n = glyphs(k), a = 0.0310 / n.w; L.ink(k, '#000', 0, a * e, q, 0, T1 - y, b - e * 0.0155 - L.s0); }
+      L.bar(t - 0.044, t, b - 0.0180, b + 0.0180); for (const [k, y] of [['ROK', t - 0.0210], ['KO', t - 0.0415]]) { const e = L.left ? 1 : -1, q = 0.0180 / CAP, n = glyphs(k), a = 0.0310 / n.w; L.ink(k, '#000', 0, a * e, q, 0, T1 - y, b - e * 0.0155 - L.s0); }
       L.bar(INK, T1, -1, 1); return; // köprü kolundaki seri adının mürekkebi (zek.yazi)
     }
     const c = L.r * 1.14, k = L.left ? -1 : 1, t = 0.254 + up, sx = w.model.length > 3 ? 0.86 : 1.16, e = L.down(w.model, t, c, 0.0320, { len: Math.min(glyphs(w.model).w * 0.00016 * sx, t - 0.110) }) - 0.007; L.down('rokkos', e, c - k * 0.0060, 0.0128, { len: 0.056 }); L.down(w.line, e, c + k * 0.0088, 0.0072, w.line.length > 4 ? { len: 0.056 } : {});
