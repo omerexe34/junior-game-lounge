@@ -212,7 +212,7 @@ function installToneMapping(renderer) {
   renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1;
 }
 
-/** Saat → güneş yönü. Ege (39°K) yaz sonu; öğle 13.2. Batı biraz güneye kaydırıldı: gün batımı denize düşsün. */
+/** Saat → güneş yönü. 39° kuzey yaz sonu; öğle 13.2. Batı biraz güneye kaydırıldı: gün batımı denize düşsün. */
 function sunDirection(hour, out) {
   const H = (hour - 13.2) * 15 * RAD, lat = 39 * RAD, dec = 11 * RAD, y = Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H);
   const west = Math.cos(dec) * Math.sin(H), south = Math.sin(lat) * Math.cos(dec) * Math.cos(H) - Math.cos(lat) * Math.sin(dec), t = -0.62 * sat((hour - 13.2) / 4), c = Math.cos(t), s = Math.sin(t);

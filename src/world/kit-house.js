@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { rng, clamp } from '../core/math.js';
 import { Sculpt, compose } from './kit-mesh.js';
 /**
- * Ege evi üreteci. Yerel eksen: ön cephe +z, +x evin solu. Cepheler ayrı çerçevelerde çizilir:
+ * Şehrin ev üreteci. Yerel eksen: ön cephe +z, +x evin solu. Cepheler ayrı çerçevelerde çizilir:
  * her cephede x sağa, y yukarı, z = 0 duvar yüzü, +z dışarı. Böylece dört cephe aynı kodla kurulur.
  */
 export const FLOOR_H = 3, ROOF = { slope: 0.4, eave: 0.35, verge: 0.12, t: 0.14 };
