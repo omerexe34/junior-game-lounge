@@ -7,6 +7,7 @@ import { createQuick } from './quick.js';
 import { createStops } from './stops.js';
 import { createCard } from './kart.js';
 import { createHud } from './hud.js';
+import { createOnline } from './online.js';
 import { createGarage } from './garaj.js';
 import { createMapScreen } from './mapscreen.js';
 import { createTasks } from './tasks.js';
@@ -17,7 +18,7 @@ import { createTouch } from './touch.js';
 /**
  * Arayüzün tek giriş noktası.
  *   createUI({ root, store, bus, input, actions, missions, world }) -> { update, open, close, back, screen, native, bind, el }
- * - world / missions yükleme bitince de verilebilir: ui.bind({ world, missions }).
+ * - world / missions / net yükleme bitince de verilebilir: ui.bind({ world, missions, net }).
  * - Oyunda bir ekran açıkken `ui.screen` ekran adıdır, oynarken null.
  * - Bir ekran açıkken Esc / M arayüzündür (yakalama aşamasında durdurulur); oynarken arayüz tuş dinlemez.
  * - ui.back() (Android geri tuşu, Esc): önce ekranın içinde açılanı kapatır, sonra bir üst ekrana, en sonda oyuna döner.
@@ -35,7 +36,7 @@ export function createUI(opts) {
   const act = (name, ...a) => { const f = opts.actions?.[name]; return f ? f(...a) : undefined; };
 
   const ctx = {
-    get store() { return opts.store; }, get world() { return opts.world; }, get missions() { return opts.missions; },
+    get store() { return opts.store; }, get world() { return opts.world; }, get missions() { return opts.missions; }, /** Birlikte sürüş (net/index.js); açılışta bir an yoktur. */ get net() { return opts.net || null; },
     get native() { return api.native; }, /** Oyundaki telefon (game/telefon.js) ve dosyaların paylaşıldığı yer (core/native.js files). */ get tel() { return opts.tel; }, get files() { return api.native?.files; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
     bus, input, act, sfx, has: n => !!opts.actions?.[n], hud: null, waypoint: null, touch: opts.touch ?? matchMedia('(pointer: coarse)').matches,
     host, open, back, leave,
@@ -65,7 +66,7 @@ export function createUI(opts) {
   }
   const S = {
     title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), more: createMore(ctx),
-    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), galeri: createGallery(ctx),
+    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx), galeri: createGallery(ctx),
   }, lens = createPhoneView(ctx), filming = toggler(host, 'telefonda');
   hudEl.append(touch.el, hud.el, lens.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
   touch.resize(); // çentik payı ancak sayfaya eklenince okunur; uygulamada pay arayüzden önce gelir, ardından 'resize' gelmez
@@ -108,7 +109,7 @@ export function createUI(opts) {
   function close() { const cur = top(); if (!cur) return; hide(cur); stack.length = 0; paint(); document.activeElement?.blur?.(); sfx('close'); }
 
   // --- Klavye: yalnız ekran açıkken ---
-  const FOCUS = 'button:not(:disabled),input,textarea,[tabindex="0"]';
+  const writes = el => !!el?.matches?.('textarea,input:not([type=range])'), FOCUS = 'button:not(:disabled),input,textarea,[tabindex="0"]';
   const visible = el => el.offsetParent !== null || el.getClientRects().length > 0;
   function moveFocus(dx, dy) {
     const list = [...S[top()].el.querySelectorAll(FOCUS)].filter(visible), a = document.activeElement;
@@ -125,7 +126,7 @@ export function createUI(opts) {
     const now = top(); if (!now) return;
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (e.code === 'Escape') { stop(); if (!e.repeat) backKey(); return; }
-    if (e.target?.tagName === 'TEXTAREA' && e.code !== 'Tab') return; // yazı kutusunun kendi tuşları
+    if (writes(e.target) && e.code !== 'Tab') return; // yazı kutusunun kendi tuşları
     if (e.code === 'KeyM' && now === 'map') { stop(); if (!e.repeat) back(); return; }
     if ((e.code === 'Enter' || e.code === 'Space') && document.activeElement === S[now].el) { stop(); if (!e.repeat) primary(now)?.click(); return; }
     const slider = e.target?.type === 'range', d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
@@ -145,7 +146,7 @@ export function createUI(opts) {
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, drop, true);
 
   // --- Dokunmatik tarayıcının kendi hareketlerini kapat ---
-  for (const ev of ['gesturestart', 'gesturechange', 'contextmenu']) host.addEventListener(ev, e => { if (e.target?.tagName !== 'TEXTAREA') e.preventDefault(); }); // yazı kutusunda basılı tutunca Yapıştır çıkmalı
+  for (const ev of ['gesturestart', 'gesturechange', 'contextmenu']) host.addEventListener(ev, e => { if (!writes(e.target)) e.preventDefault(); }); // yazı kutusunda basılı tutunca Yapıştır çıkmalı
   host.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('.scroll,input[type=range]')) e.preventDefault(); }, { passive: false });
   host.addEventListener('dblclick', e => e.preventDefault());
 

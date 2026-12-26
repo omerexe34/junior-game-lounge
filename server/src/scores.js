@@ -15,9 +15,9 @@ export function readCourse(raw) {
   return { id, n: P.length, gold: G / 10, finish: P.at(-1).map(v => v / 10), min: Math.round(Math.max(G * 100 * SHARE, way / PACE * 1000)), reach, key: id + '.' + createHash('sha256').update(JSON.stringify([id, G, P])).digest('base64url').slice(0, 16) };
 }
 
-/** Dereceler ve basamak listesi. clock: süre ölçen saat (ms), now: takvim (sn). */
-export function createScores({ db, clock = () => performance.now(), now = () => Math.floor(Date.now() / 1000) }) {
-  const rides = new Map(); // süren inişler: anahtar -> { user, course, at }
+/** Dereceler ve basamak listesi. clock: inişin süresini ölçen saat (ms); takvimdir ki yeniden başlayan sunucu da ölçebilsin. now: takvim (sn). */
+export function createScores({ db, clock = Date.now, now = () => Math.floor(Date.now() / 1000) }) {
+  const drop = () => db.run('DELETE FROM ride WHERE at < ?', clock() - 3600e3 - WAIT);
 
   /** Yalnız iyileşen derece yazılır. -> { ms: en iyisi, record, rank } */
   function record(user, course, ms) {
@@ -27,11 +27,11 @@ export function createScores({ db, clock = () => performance.now(), now = () => 
   const rankOf = (key, ms) => 1 + db.get('SELECT COUNT(*) AS n FROM best WHERE race = ? AND ms < ?', key, ms).n;
 
   /** Tek başına inişin başı. Her başlangıcın tek sonucu olur; yenisi öncekini kapatır. */
-  function start(user, course) { for (const [k, r] of rides) if (r.user === user || clock() - r.at > 3600e3 + WAIT) rides.delete(k); const key = randomBytes(12).toString('base64url'); rides.set(key, { user, course, at: clock() }); return key; }
+  function start(user, course) { const key = randomBytes(12).toString('base64url'); db.run('DELETE FROM ride WHERE user = ?', user); db.run('INSERT INTO ride (key, user, course, at) VALUES (?, ?, ?, ?)', key, user, JSON.stringify({ key: course.key, min: course.min }), Math.round(clock())); return key; }
   /** Süre, başlangıçtan beri geçenden uzun olamaz; fine: kaçan kapıların cezası (ms), saatte geçmez. */
   function finish(user, key, ms, fine = 0) {
-    const r = rides.get(key); if (!r || r.user !== user) refuse('none', 404); if (!Number.isInteger(ms) || !Number.isInteger(fine) || fine < 0 || fine > ms) refuse('bad'); rides.delete(key); const gone = clock() - r.at;
-    if (ms < r.course.min || ms - fine > gone + LATE || gone > ms - fine + WAIT) refuse('odd', 422); return record(user, r.course, ms);
+    const r = typeof key === 'string' && db.get('SELECT course, at FROM ride WHERE key = ? AND user = ?', key, user); if (!r) refuse('none', 404); if (!Number.isInteger(ms) || !Number.isInteger(fine) || fine < 0 || fine > ms) refuse('bad'); db.run('DELETE FROM ride WHERE key = ?', key); const gone = clock() - r.at, course = JSON.parse(r.course);
+    if (ms < course.min || ms - fine > gone + LATE || gone > ms - fine + WAIT) refuse('odd', 422); return record(user, course, ms);
   }
 
   const line = r => ({ id: r.pub, name: r.name, v: r.v });
@@ -51,5 +51,5 @@ export function createScores({ db, clock = () => performance.now(), now = () => 
     const v = db.get('SELECT steps FROM user WHERE id = ?', user)?.steps || 0;
     return { top: db.all('SELECT pub, name, steps AS v FROM user WHERE steps > 0 ORDER BY steps DESC LIMIT ?', TOP).map(line), of: db.get('SELECT COUNT(*) AS n FROM user WHERE steps > 0').n, me: v ? { v, rank: 1 + db.get('SELECT COUNT(*) AS n FROM user WHERE steps > ?', v).n } : null };
   }
-  return { record, start, finish, board, steps, stairs, sweep() { for (const [k, r] of rides) if (clock() - r.at > 3600e3 + WAIT) rides.delete(k); } };
+  return { record, start, finish, board, steps, stairs, sweep: drop };
 }

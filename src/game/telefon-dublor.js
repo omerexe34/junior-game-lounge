@@ -17,7 +17,7 @@ export const CLOSE = 42; // m: filmci transfere bu kadar yakınsa yerinde kalır
 
 export function createStunt({ ground, world }) {
   const dry = { on() {}, emit() {} }, ph = createPhysics({ ground, bus: dry, stats: () => STATS, geo: () => byId[KIT.bike].geo }), P = ph.player, inp = { ...IDLE }, spots = new Map(); let T = null, turn = 0, t = 0, down = 0, run = 0, act = null, on = false;
-  const wear = wearOf({ loadout: { ...FACTORY, ...KIT } }), view = Object.assign(blankPose(), { speed: 0.5, fresh: true, hidden: false, jump: false }), rider = { s: 5, id: 'dublor', name: 'Kai', wear, look: 'dublor', call: -1, hidden: false, track: { n: 1, shown: 0.001, view } };
+  const wear = wearOf({ loadout: { ...FACTORY, ...KIT } }), view = Object.assign(blankPose(), { speed: 0.5, fresh: true, hidden: false, jump: false }), rider = { s: 21, id: 'dublor', name: 'Kai', wear, look: 'dublor', call: -1, hidden: false, track: { n: 1, shown: 0.001, view } };
   /** Kalkışın gerisinde düz ve açık koşu yeri ne kadar (m). */
   function room(f) { const s = Math.sin(f.yaw), c = Math.cos(f.yaw), col = {}; let y = f.y, L = 0; for (; L < 11; L += 0.25) { const x = f.x - s * (L + 0.25), z = f.z - c * (L + 0.25), h = ground.height(x, z, y + 0.35); if (Math.abs(h - y) > 0.4) break; ground.collide(x, z, 0.5, h + 0.35, h + 1.5, col); if (col.hit) break; y = h; } return [L, y]; }
   function ready() { const f = T.from, [L, y] = T.run ||= room(f); ph.place(f.x - Math.sin(f.yaw) * L, y, f.z - Math.cos(f.yaw) * L, f.yaw, T.minSpeed * 1.08); P.rules = FEEL; t = down = 0; view.fresh = true; rider.track.shown = 0.001; act = TRICKS[turn % TRICKS.length]; if (act && act.need > (T.airs ?? 0.8)) act = TRICKS[2]; if (turn && !act) act = TRICKS[(turn >> 1) % 3]; turn++; }

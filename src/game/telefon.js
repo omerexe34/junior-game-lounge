@@ -21,7 +21,7 @@ const READ = {
 /** Hızını söylemeyenin hızı yerinden çıkarılır. */
 function move(o, x, y, z, dt) { if (dt > 0) { const k = 1 - Math.exp(-8 * dt); o.vx += (clamp((x - o.x) / dt, -9, 9) - o.vx) * k; o.vy += (clamp((y - o.y) / dt, -9, 9) - o.vy) * k; o.vz += (clamp((z - o.z) / dt, -9, 9) - o.vz) * k; } else o.vx = o.vy = o.vz = 0; o.x = x; o.y = y; o.z = z; }
 
-export function createTelefon({ scene, camera, ground, world, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album, sound, draw, others, moveTo, place }) {
+export function createTelefon({ scene, camera, ground, world, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album, sound, draw, others, friends, moveTo, place }) {
   const eye = createEye(), f = { k: 0.001, low: 0.001, self: 0.001, pitch: 0.001, in: 0 }, mesh = createPhone(avatar.bike.lite); avatar.rider.group.add(mesh); avatar.tel = { f, mesh };
   const stunt = createStunt({ ground, world }), target = thing(), near = thing(), probe = thing(), at = new THREE.Vector3(), was = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), v = new THREE.Vector3(), rect = {}, col = {};
   let phase = 'off', t = 0, following = false, near0 = false, scan = 0, high = HIGH, reach = REACH, kind = 'photo', rode = false, wanted = false, fov0 = 60, shots = 0, busy = false, held = false, last = null;
@@ -53,9 +53,11 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
   const can = () => P.mode === 'walk' ? P.grounded : P.mode === 'ride' && P.grounded && Math.abs(P.speed) < 1;
 
   /* ---- "Ride for me" ---- */
+  /** Dublör odadakilerin yanına katılır: arkadaşlar o atlarken kaybolmaz. */
+  const both = { room: true, get riders() { const m = new Map(friends?.()); return m.set(stunt.rider.s, stunt.rider); } };
   async function ride() {
     const q = stunt.pick(P.pos); if (!q) return bus.emit('phone', { what: 'nojump' }); const crew = await others(true); if (phase === 'off') return; const go = () => {
-      stunt.start(q.jump); crew.source({ room: true, seats: 16, riders: new Map([[stunt.rider.s, stunt.rider]]) }); bus.emit('net', { what: 'dublor' }); follow('rider', stunt.rider); eye.yaw = Math.atan2(q.jump.from.x - P.pos.x, q.jump.from.z - P.pos.z); eye.pitch = 0.05;
+      stunt.start(q.jump); crew.source(both); bus.emit('net', { what: 'dublor' }); follow('rider', stunt.rider); eye.yaw = Math.atan2(q.jump.from.x - P.pos.x, q.jump.from.z - P.pos.z); eye.pitch = 0.05;
     };
     if (q.move) moveTo(q.move, () => { rode = false; go(); }); else go();
   }
