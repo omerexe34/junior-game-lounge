@@ -125,7 +125,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     },
 
     // ---- Yarış (kit-race.js); düzeni town-race.js'te
-    /** Duran seyirci, çarpışmasız. tip: AYAKTA ya da OTURAN'dan biri. Dönen sayı showFan içindir: yakındakinin yerini canlı kişi alır (life-fans.js). */
+    /** Duran seyirci, çarpışmasız. tip: crowd-looks.js POSES sırası. Dönen sayı showFan içindir: yakındakinin yerini canlı kişi alır (life-fans.js). */
     fan(o) { crowd.push(prop('seyirci' + o.tip, o, o.color)); return crowd.length - 1; },
     showFan(i, on) { if (flushed && crowd[i] >= 0) solid.show(crowd[i], on); },
     photographer(o) { prop('fotografci', o); loc(o).solid(0, 0, 0.5, 0.6, 0, 1.1, 'wood', 0, 0, true); return o; },

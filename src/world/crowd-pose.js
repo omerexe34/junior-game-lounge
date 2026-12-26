@@ -18,7 +18,7 @@ export function figure(piv, boy, size = 1) {
 }
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a); return [a[0] / l, a[1] / l, a[2] / l]; };
 
-// ---- tavırlar. f(s, t, q): s durum dizisi, t saniye (kişinin kendi evresiyle), q coşku 0..1
+// ---- tavırlar. f(s, t, q): s durum dizisi, t saniye (kişinin kendi evresiyle), q coşku 0..1 (yalnız genliğe girer: hız t'dedir, yoksa coşku değişirken evre sıçrar)
 function arm(s, i, x, y, z, px, py, pz, ax, ay, az) { const o = 10 + i * 9, m = i ? -1 : 1; s[o] = x * m; s[o + 1] = y; s[o + 2] = z; s[o + 3] = px * m; s[o + 4] = py; s[o + 5] = pz; s[o + 6] = ax * m; s[o + 7] = ay; s[o + 8] = az; }
 function foot(s, i, x, z, lift = 0, tip = 0, yaw = 0.16) { const o = 28 + i * 5, m = i ? -1 : 1; s[o] = x * m; s[o + 1] = z; s[o + 2] = lift; s[o + 3] = tip; s[o + 4] = yaw * m; }
 /** Ayakta duruşun ortağı: ağırlık bir ayağa biner, sırası ağır ağır değişir. */
@@ -30,12 +30,12 @@ export const ACTS = {
   rahat(s, t) { stand(s, t); arm(s, 0, 0.235, -0.585, 0.06, 0.5, 0, -1, -1, 0, 0.1); arm(s, 1, 0.23, -0.58, 0.075, 0.5, 0, -1, -1, 0, 0.1); },
   bel(s, t) { stand(s, t); arm(s, 0, 0.20, -0.36, 0.055, 1, 0.1, -0.35, -0.5, -0.8, 0.3); arm(s, 1, 0.20, -0.36, 0.055, 1, 0.1, -0.35, -0.5, -0.8, 0.3); },
   siper(s, t) { stand(s, t); arm(s, 0, 0.20, -0.36, 0.055, 1, 0.1, -0.35, -0.5, -0.8, 0.3); arm(s, 1, 0.085, 0.215, 0.20, 0.9, -0.5, 0.2, 0.05, -0.8, -0.3); s[7] = -0.02; },
-  alkis(s, t, q) { stand(s, t, 0.6); const c = 0.5 + 0.5 * Math.sin(t * (13 + 6 * q)), d = 0.022 + c * c * (0.07 + 0.05 * q), y = -0.17 + 0.17 * q + 0.012 * c; arm(s, 0, d, y, 0.31, 0.6, -1, -0.1, -1, 0.15, 0.1); arm(s, 1, d, y + 0.012, 0.32, 0.6, -1, -0.1, -1, 0.15, 0.1); s[4] += 0.05 * q; s[7] -= 0.05 * q; if (q > 0.5) s[1] += 0.012 * Math.sin(t * 6); },
+  alkis(s, t, q) { stand(s, t, 0.6); const c = 0.5 + 0.5 * Math.sin(t * 15), d = 0.022 + c * c * (0.07 + 0.05 * q), y = -0.17 + 0.17 * q + 0.012 * c; arm(s, 0, d, y, 0.31, 0.6, -1, -0.1, -1, 0.15, 0.1); arm(s, 1, d, y + 0.012, 0.32, 0.6, -1, -0.1, -1, 0.15, 0.1); s[4] += 0.05 * q; s[7] -= 0.05 * q; if (q > 0.5) s[1] += 0.012 * Math.sin(t * 6); },
   kollar(s, t, q) { stand(s, t, 0.5); const p = hop(s, t, 0.03 + 0.10 * q, 7.2), w = Math.sin(t * 7.2 + 0.6) * 0.05; arm(s, 0, 0.27 + w, 0.47 + 0.05 * p, 0.10, 0.9, -0.2, -0.45, -0.4, 0.1, 1); arm(s, 1, 0.24 - w * 0.6, 0.50 + 0.04 * p, 0.07, 0.9, -0.2, -0.45, -0.4, 0.1, 1); s[4] = -0.07; s[7] = -0.08; },
   zipla(s, t, q) { ACTS.kollar(s, t, 0.5 + 0.5 * q); const w = Math.sin(t * 9) * 0.06; arm(s, 0, 0.22, 0.30 + w, 0.22, 0.9, -0.6, -0.1, -0.7, 0, 0.7); arm(s, 1, 0.20, 0.32 - w, 0.22, 0.9, -0.6, -0.1, -0.7, 0, 0.7); },
   film(s, t) { stand(s, t, 0.5); const w = Math.sin(t * 0.8) * 0.006; arm(s, 1, 0.045, 0.085 + w, 0.37, 0.8, -1, 0, 0.15, 0.1, -1); arm(s, 0, 0.05, 0.03 + w, 0.36, 0.8, -1, 0, -0.75, 0.2, -0.6); s[7] = 0.03; },
   can(s, t, q) { stand(s, t); const w = Math.sin(t * 15) * (0.03 + 0.05 * q); arm(s, 0, 0.20, -0.36, 0.055, 1, 0.1, -0.35, -0.5, -0.8, 0.3); arm(s, 1, 0.23 + w, 0.10 + 0.18 * q + Math.abs(w) * 0.4, 0.33, 0.9, -0.8, -0.2, -1, 0.05, 0.1); s[6] -= 0.05; },
-  flama(s, t, q) { stand(s, t); const w = Math.sin(t * (4 + 3 * q)); arm(s, 0, 0.23, -0.57, 0.07, 0.5, 0, -1, -1, 0, 0.1); arm(s, 1, 0.24 + 0.12 * w, 0.24 + 0.10 * q - 0.03 * w * w, 0.32, 0.9, -0.7, -0.3, -1, 0.05, 0.15 + 0.3 * w); s[5] += 0.06 * w; s[6] -= 0.04; },
+  flama(s, t, q) { stand(s, t); const w = Math.sin(t * 5); arm(s, 0, 0.23, -0.57, 0.07, 0.5, 0, -1, -1, 0, 0.1); arm(s, 1, 0.24 + 0.12 * w, 0.24 + 0.10 * q - 0.03 * w * w, 0.32, 0.9, -0.7, -0.3, -1, 0.05, 0.15 + 0.3 * w); s[5] += 0.06 * w; s[6] -= 0.04; },
   yasla(s, t) { stand(s, t, 0.4); s[2] = -0.20; s[1] = -0.035; s[4] = 0.50; s[7] = -0.42; foot(s, 0, 0.12, -0.03); foot(s, 1, 0.10, -0.25, 0, 0.35); arm(s, 0, 0.10, -0.42, 0.29, 1, 0.05, -0.5, -0.3, -1, 0); arm(s, 1, 0.13, -0.41, 0.27, 1, 0.05, -0.5, -0.3, -1, 0); },
   tasi(s, t, q) { stand(s, t, 0.4); s[1] += 0.008 * q * Math.sin(t * 6); s[4] = 0.10; s[7] = 0.06; arm(s, 0, 0.115, -0.13, 0.17, 1, -0.7, 0.1, -0.6, 0, -0.8); arm(s, 1, 0.115, -0.13, 0.17, 1, -0.7, 0.1, -0.6, 0, -0.8); },
   /** Omuzdaki çocuk: bacaklar babanın göğsüne iner, kollar havadadır. */

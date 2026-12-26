@@ -65,6 +65,9 @@ def hasir(b, genis=.085, serit=None, egim=.05):
 
 # ---- örtüler: gövde + giysi hacminden sarkan kumaş
 def _hacim(b, giysi, kutu, h=.005): return Alan([govde(b)] + [(g.V, g.T) for g in giysi], kutu, h)
+class _govdesi:
+    """Giysinin kolsuz bölümü (disla için)."""
+    def __init__(s, g): s.V, s.N, s.W, s.T = g.V, g.N, g.W, g.T[g.W[g.T][:, :, 3:7].sum(2).max(1) < .45]
 def cevre(b, kaynak, y0, y1, bol=.10, kat=.012, pay=.010, n=96, m=60, fk=11, on=0., bas=.008, yasla=False):
     """Bel y0'dan y1'e inen etek: kalça çevresini sarar, aşağı doğru açılır, kıvrımlıdır -> (V, N, T, açı, t). yasla: açılmaz, altındaki giysinin üstüne yatar."""
     P3 = np.vstack([g.V[g.W[:, 3:7].sum(1) < .15] for g in kaynak]); zc = np.median(P3[np.abs(P3[:, 1] - y0) < .05][:, 2]); th = np.linspace(-np.pi, np.pi, n, endpoint=False); ys = np.linspace(y0, y1, m); E = np.zeros((m, n)); ang = np.arctan2(P3[:, 0], P3[:, 2] - zc); r = np.hypot(P3[:, 0], P3[:, 2] - zc)

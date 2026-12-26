@@ -197,7 +197,7 @@ export function createWalkers({ ground, paths, D, mesh, sound, discs, say, sight
     applaud(P, power) {
       let n = 0; for (const w of W) { if (w.mode === 'hop' || !reach(w, P, 30, 9)) continue; w.cheer = 2 + power * 1.6 + r(); w.face = P.pos; if (power > 0.45 && /cocuk|genc|turist/.test(w.d.voice)) { w.act = w.cheer * 0.7; w.actK = 'joy'; } if (!n++) sound(power > 0.45 ? 'sevinc' : 'alkis', w.x, w.y + 1, w.z, 0.7 + 0.3 * power); if (n < 4 && r.chance(0.35 + 0.4 * power)) say('alkis', w, n === 1); } return n;
     },
-    pity(P) { let n = 0; for (const w of W) { if (!reach(w, P, 20, 6)) continue; w.act = 2.4; w.actK = 'fear'; w.face = P.pos; if (n++ < 2) say('kaza', w, n === 1); } },
+    pity(P) { let n = 0; for (const w of W) { if (!reach(w, P, 20, 6)) continue; w.act = 2.4; w.actK = 'fear'; w.face = P.pos; if (n++ < 2) say('kaza', w, n === 1); } return n; },
     /** Zil: öndekiler baştan kenara çekilir. */
     bell(P) {
       const sn = Math.sin(P.yaw), c = Math.cos(P.yaw);

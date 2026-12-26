@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { rng } from '../core/math.js';
 import { createFrustum } from '../core/frustum.js';
 import { ROOT, Rig, lifeMaterial, rigMesh, root } from './life-rig.js';
-import { CAST, buildPerson } from './life-people.js';
+import { CAST, buildFan, buildPerson } from './life-people.js';
+import { LOOKS } from './crowd-looks.js';
+import { createFans } from './life-fans.js';
 import { peopleTexture } from './life-pack.js';
 import { createWalkers } from './life-walkers.js';
 import { createPass } from './life-pass.js';
@@ -13,14 +15,14 @@ import { createTalk } from './life-talk.js';
 import { SHARED } from './materials.js';
 import { keep } from './pismis.js';
 /**
- * Kasabanın canlıları: yayalar, kediler, martılar, güvercinler, araçlar, tekneler, laf balonları. Sürüşe karşılık verirler: büyük uçuşta dönüp kollarını kaldırır, inişte alkışlar ve bağırırlar;
+ * Kasabanın canlıları: yayalar, yarış seyircileri, kediler, martılar, güvercinler, araçlar, tekneler, laf balonları. Sürüşe karşılık verirler: büyük uçuşta dönüp kollarını kaldırır, inişte alkışlar ve bağırırlar;
  * kediler yana sıçrar, güvercinler hep birden havalanır.
  *   createLife({scene,world,ground,quality,mats,bus?}) -> { update(dt, view), setDetail(0..2), collide(x,z,r,yLo,yHi,out), stats, ... }
  * Hepsi 2 ağ + temas gölgesi + en çok 3 balon: gölge geçişi dahil 14 çizimin altında.
  * Sesler view.cues'a yazılır ({n, list:[{name,x,y,z,g}]}); audio.js oradan okur ve boşaltır. view.wall: yanlardaki duvarın yakınlığı (life-pass.js).
  */
 const COUNT = {
-  low: { people: 10, cats: 4, gulls: 5, doves: 5, cars: 3, boats: 3 }, mid: { people: 16, cats: 6, gulls: 8, doves: 7, cars: 4, boats: 4 }, high: { people: 26, cats: 9, gulls: 12, doves: 10, cars: 5, boats: 6 },
+  low: { people: 10, fans: 8, cats: 4, gulls: 5, doves: 5, cars: 3, boats: 3 }, mid: { people: 16, fans: 16, cats: 6, gulls: 8, doves: 7, cars: 4, boats: 4 }, high: { people: 26, fans: 16, cats: 9, gulls: 12, doves: 10, cars: 5, boats: 6 },
 };
 /** Kademe uzaklıkları (m) ve kaba ağların küme boyu (m): insan 1.7 m, 16 m öteden bir telefonda ~80 piksel. */
 const LOOK = {
@@ -41,36 +43,38 @@ export function createFloor(ground) {
 /** Bütün canlıların ölçüleri ve iki ağın verisi (Rig.cook). n: kaçar tane, V: LOOK. Pişmiş dünyada (pismis.js) hazır gelir. */
 function breed(n, V) {
   const soft = new Rig(), hard = new Rig(), many = (k, f) => Array.from({ length: k }, (_, i) => f(i));
-  return { people: many(n.people, i => buildPerson(soft, CAST[i], i + 3)), cats: many(n.cats, i => buildCat(soft, i)), gulls: many(n.gulls, () => buildGull(soft)), doves: many(n.doves, i => buildDove(soft, i)), vans: n.cars ? buildVehicles(hard, n.cars) : [], boats: buildBoats(hard, n.boats), soft: soft.cook(V), hard: hard.cook({ cell: 0.12, far: 0.3 }) };
+  return { people: many(n.people, i => buildPerson(soft, CAST[i], i + 3)), fans: many(n.fans, i => buildFan(soft, LOOKS[i])), cats: many(n.cats, i => buildCat(soft, i)), gulls: many(n.gulls, () => buildGull(soft)), doves: many(n.doves, i => buildDove(soft, i)), vans: n.cars ? buildVehicles(hard, n.cars) : [], boats: buildBoats(hard, n.boats), soft: soft.cook(V), hard: hard.cook({ cell: 0.12, far: 0.3 }) };
 }
 
 export function createLife({ scene, world, ground: solid, quality = {}, bus = null }) {
   const ground = createFloor(solid);
   const C = COUNT[quality.level] || COUNT.mid, V = LOOK[quality.level] || LOOK.mid, shade = quality.shadows !== false && quality.level !== 'low', r = rng(8), walk = world.walkPaths || [], paths = world.carPaths || [], skin = peopleTexture(quality.level), mat = lifeMaterial(skin);
-  const spots = catSpots(ground, walk, C.cats, r), yards = openSpots(ground, walk, 40, rng(19)), { people, cats, gulls, doves, vans, boats, soft, hard } = world.takeLife?.() || keep('canli', breed({ people: walk.length && C.people, cats: spots.length, gulls: C.gulls, doves: yards.length && C.doves, cars: paths.length && C.cars, boats: C.boats }, V));
+  const spots = catSpots(ground, walk, C.cats, r), yards = openSpots(ground, walk, 40, rng(19)), { people, fans: crew = [], cats, gulls, doves, vans, boats, soft, hard } = world.takeLife?.() || keep('canli', breed({ people: walk.length && C.people, fans: world.seyirci?.length ? C.fans : 0, cats: spots.length, gulls: C.gulls, doves: yards.length && C.doves, cars: paths.length && C.cars, boats: C.boats }, V));
   const A = rigMesh(soft, 'canlilar', mat, { at: V.at, shade }), B = rigMesh(hard, 'araclar', mat, { at: V.at.map(d => d * 2.2), shade }); scene.add(A, B);
   const cues = { n: 0, list: Array.from({ length: 12 }, () => ({ name: '', x: 0, y: 0, z: 0, g: 1 })) };
   const sound = (name, x, y, z, g = 1) => { if (cues.n >= cues.list.length) return; const q = cues.list[cues.n++]; q.name = name; q.x = x; q.y = y; q.z = z; q.g = g; };
-  const nP = people.length, nC = cats.length, me = nP + nC + vans.length * 5, discs = createDiscs(scene, ground, me + 4, V.discs, shade), sight = createFrustum(TURN_ROOM), talk = createTalk({ scene, n: V.talk });
+  const nP = people.length, nC = cats.length, me = nP + nC + vans.length * 5, discs = createDiscs(scene, ground, me + 4 + crew.length, V.discs, shade), sight = createFrustum(TURN_ROOM), talk = createTalk({ scene, n: V.talk });
   const say = (kind, w, urgent) => talk.say(kind, w.d.voice, w, 1.95 * w.d.scale * (w.d.armUp ? 1.08 : 1), urgent), honk = c => talk.say('kornaci', '', c, c.d.kind === 'dolmus' ? 2.9 : 1.75, true);
   const walkers = createWalkers({ ground, paths: walk, D: people, mesh: A, sound, discs, say, sight }), kitty = createCats({ ground, spots, D: cats, mesh: A, sound, discs, sight, disc0: nP });
+  const fans = createFans({ D: crew, crowd: world.seyirci, show: world.showFan || (() => {}), mesh: A, discs, disc0: me + 4, sight, say, sound, level: quality.level });
   const quay = world.places?.harbor || { x: 8, y: 2, z: 171 }, perches = [[-9, 5], [-7.4, 6.2], [7, 5.4], [15, 6]].map(([a, b]) => ({ x: quay.x + a, y: quay.y + 1, z: quay.z + b })).filter(p => { const h = ground.height(p.x, p.z, p.y); return h > 0.8 && h < quay.y + 1.2; });
   const flock = createFlock({ ground, spots: yards, D: doves, mesh: A, sound, sight }), sky = createGulls({ ground, D: gulls, mesh: A, sound, perches }), traffic = createTraffic({ ground, paths, D: vans, mesh: B, sound, discs, say: honk, sight, disc0: nP + nC }), sea = createBoats({ D: boats, mesh: B, sight }), pass = createPass({ ground: solid, sound, walkers: walkers.list, cars: traffic.cars });
   const air = { spin: 0, flip: 0, t: 0, top: 0, trick: false, told: false, was: false, mode: 'ride', steps: 0 }, foot = { x: 0, y: 0, z: 0, yaw: 0 }, eye = new THREE.Vector3(1e6, 0, 0); let quiet = 0, bell = false, link = 0; bus?.on('chain', e => { if (e.phase === 'link') link = e.n; }); bus?.on('bell', () => { bell = true; });
 
+  const praise = (P, k) => fans.applaud(P, k, !walkers.applaud(P, k));
   /** Büyük hareketi oyuncu durumundan sezer: havadayken en büyük değerleri tutar, iniş anında tartar. */
   function watch(dt, P) {
     quiet -= dt;
     if (P.airborne) {
       if (!air.was) { air.spin = air.flip = air.t = 0; air.top = P.pos.y; air.trick = air.told = false; } air.was = true; if (P.trick && P.trick.k > 0.6) air.trick = true;
       air.spin = Math.max(air.spin, Math.abs(P.spin || 0)); air.flip = Math.max(air.flip, Math.abs(P.flip || 0)); air.t = Math.max(air.t, P.airTime || 0); air.top = Math.max(air.top, P.pos.y);
-      if (!air.told && quiet < 0.4 && (air.trick || air.flip > 0.6 || air.spin > 1.2 || air.t > 0.55)) air.told = P.mode !== 'ride' || walkers.gaze(P);
+      if (!air.told && quiet < 0.4 && (air.trick || air.flip > 0.6 || air.spin > 1.2 || air.t > 0.55)) { const a = fans.gaze(P), b = P.mode === 'ride' && walkers.gaze(P); air.told = P.mode !== 'ride' || a || b; }
     } else if (air.was) {
       air.was = false; flock.startle(P); const p = (air.flip > 5 ? 0.6 : 0) + (air.spin > 2.6 ? 0.4 : 0) + (air.trick ? 0.3 : 0) + Math.max(0, air.t - 0.6) * 0.5 + Math.max(0, air.top - P.pos.y - 2) * 0.12 + Math.min(0.7, link * 0.12), go = link > 2 ? 1.2 : 0; link = 0; // uzayan zinciri gören her inişte coşar
-      if (P.mode === 'ride' && quiet < go && p > 0.22) { quiet = 2.5; walkers.applaud(P, Math.min(1, p)); }
+      if (P.mode === 'ride' && quiet < go && p > 0.22) { quiet = 2.5; praise(P, Math.min(1, p)); }
     }
-    const n = P.stair?.on ? P.stair.n : 0; if (!n && air.steps > 14 && P.mode === 'ride' && quiet < 0) { quiet = 2.5; walkers.applaud(P, Math.min(0.6, air.steps / 60)); } air.steps = n; // uzun merdiveni inen de alkış alır
-    if (P.mode === 'crash' && air.mode !== 'crash') walkers.pity(P); air.mode = P.mode;
+    const n = P.stair?.on ? P.stair.n : 0; if (!n && air.steps > 14 && P.mode === 'ride' && quiet < 0) { quiet = 2.5; praise(P, Math.min(0.6, air.steps / 60)); } air.steps = n; // uzun merdiveni inen de alkış alır
+    if (P.mode === 'crash' && air.mode !== 'crash') fans.pity(P, !walkers.pity(P)); air.mode = P.mode;
   }
   /**
    * Sürücünün altındaki lekeler. Gerçek gölgeler açıkken de dururlar: yapının gölgesine giren bisikletin kendi gölgesi yoktur, leke onu yere oturtur. Yumuşak olanı gölgedir: boyu tall kadar olanın güneşin tersine uzanan gölgesi; havadayken iniş yerini gösterir. Dar olanı ayakları (yatan bisikleti) yere
@@ -91,14 +95,14 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
   }
   return {
     /** Doku çözülünce biten söz: yükleme ekranı bunu bekler. */ ready: skin.ready,
-    walkers, cats: kitty, gulls: sky, flock, traffic, boats: sea, talk, cues, meshes: [A, B],
+    walkers, fans, cats: kitty, gulls: sky, flock, traffic, boats: sea, talk, cues, meshes: [A, B],
     stats: { people: nP, cats: nC, gulls: gulls.length, doves: doves.length, cars: vans.length, boats: boats.length, tris: A.tris + B.tris },
     /** Yük: 2 tam kadro, 1 dörtte üçü, 0 yarısı. Kimse göz önünde kaybolmaz ya da belirmez: gözden uzaktayken çekilir ve döner. */
-    setDetail(k) { const f = [0.5, 0.75, 1][k] ?? 1; walkers.limit = Math.ceil(nP * f); kitty.limit = Math.ceil(nC * f); sky.limit = Math.ceil(gulls.length * f); flock.limit = Math.ceil(doves.length * f); },
+    setDetail(k) { const f = [0.5, 0.75, 1][k] ?? 1; walkers.limit = Math.ceil(nP * f); fans.limit = Math.ceil(crew.length * f); kitty.limit = Math.ceil(nC * f); sky.limit = Math.ceil(gulls.length * f); flock.limit = Math.ceil(doves.length * f); },
     update(dt, view) {
       const P = view.player, cam = view.camera, cut = eye.distanceToSquared(cam.position) > 36; // kamera sıçradı (yeniden doğma, ışınlanma, sinema kesmesi): sırasını bekleyenler de bu karede yerini alır
       view.cues = cues; dt = cut ? 0.1 : Math.min(dt, 0.1); eye.copy(cam.position); if (cut) for (const q of [...walkers.list, ...kitty.cats]) { q.gone = false; q.beat = 0; } sight.update(cam); blob(P, view.fallen); if (bell) { bell = false; walkers.bell(P); } watch(dt, P);
-      walkers.update(dt, P, cam, traffic); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); flock.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.update(dt, cam.position); view.wall = pass.update(dt, P);
+      walkers.update(dt, P, cam, traffic); fans.update(dt, P, cam.position, cut); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); flock.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.update(dt, cam.position); view.wall = pass.update(dt, P);
       A.commit(cut ? 1 : dt); B.commit(cut ? 1 : dt); discs.end();
     },
     /** Yalnız araçlar katıdır; imza ve dönüş Ground.collide ile aynıdır. */

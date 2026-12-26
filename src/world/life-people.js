@@ -2,6 +2,7 @@ import { Color } from 'three';
 import { rng } from '../core/math.js';
 import { people } from './life-pack.js';
 import { ROOT, root, skeleton, solve } from './life-rig.js';
+import { figure } from './crowd-pose.js';
 /**
  * Kasabalılar: on altı ayrı kişi, hazır modellerden (life-pack.js). Modeller +z'ye bakar, +x soldadır; dinlenme pozunda kollar yanda, tabanlar yerde düzdür.
  * Kalabalık ayarda aynı kişi ikinci kez gelirse başka renk giyinir.
@@ -13,9 +14,9 @@ const BALL = 0.15, HEEL = 0.055;
 
 /** held: [sol el, sağ el]. renk: ikinci gelişte giyilenler; yuvalar 1 üst, 2 alt, 3 ek (yelek, şapka), 4 saç. */
 export const TYPES = {
-  simitci: { voice: 'esnaf', speed: 0.95, armUp: 1 },
+  firinci: { voice: 'esnaf', speed: 0.95, armUp: 1 },
   teyze: { voice: 'teyze', speed: 0.95, held: ['file', null], skirt: 0.4, renk: [{ 1: '#c9d6cf', 2: '#7fa6c4', 3: '#f3e3ea' }] },
-  amca: { voice: 'amca', speed: 1.05, held: [null, 'tesbih'], renk: [{ 1: '#b9cbd6', 2: '#3f4a57', 3: '#4b5a50', 4: '#6d6862' }] },
+  amca: { voice: 'amca', speed: 1.05, renk: [{ 1: '#b9cbd6', 2: '#3f4a57', 3: '#4b5a50', 4: '#6d6862' }] },
   cocuk: { voice: 'cocuk', speed: 1.65, held: ['top', null], renk: [{ 1: '#d6ecf4', 2: '#7a6a4c', 3: '#c8302a', 4: '#2e211a' }] },
   turist: { voice: 'turist', speed: 0.9, renk: [{ 1: '#cfe8ec', 2: '#8f9aa0', 3: '#c8302a', 4: '#8a5a34' }] },
   gencK: { voice: 'genc', speed: 1.3, held: [null, 'telefon'], renk: [{ 1: '#e9e4da', 2: '#2c3036', 4: '#2a1b14' }] },
@@ -30,15 +31,20 @@ export const TYPES = {
   bey: { voice: 'amca', speed: 1.1 },
   memur: { voice: 'teyze', speed: 1.2, held: [null, 'canta'], skirt: 1 },
 };
-export const CAST = ['simitci', 'teyze', 'amca', 'cocuk', 'turist', 'gencK', 'dede', 'garson', 'hanim', 'kiz', 'delikanli', 'balikci', 'turistK', 'bey', 'memur', 'gencK2', 'amca', 'teyze', 'cocuk', 'gencK', 'delikanli', 'hanim', 'turist', 'dede', 'turistK', 'kiz'];
+export const CAST = ['firinci', 'teyze', 'amca', 'cocuk', 'turist', 'gencK', 'dede', 'garson', 'hanim', 'kiz', 'delikanli', 'balikci', 'turistK', 'bey', 'memur', 'gencK2', 'amca', 'teyze', 'cocuk', 'gencK', 'delikanli', 'hanim', 'turist', 'dede', 'turistK', 'kiz'];
 
 const _c = new Color(), rgb = hex => (_c.set(hex), [_c.r, _c.g, _c.b]);
+/** Yakın kademenin dokusunda giysi beyazdır, rengi köşeden gelir; uzak kademelerin dokusu kişinin kendi rengindedir, köşede yalnız farkı durur. */
+const dye = (M, wear) => (q, s) => { if (!s) return [1, 1, 1]; const own = rgb(M.renk[s] || '#ffffff'), c = wear[s] ? rgb(wear[s]) : own; return q ? c.map((v, e) => v / Math.max(own[e], 1e-3)) : c; };
+/** Yarış seyircisi (life-fans.js): look, crowd-looks.js LOOKS satırı. kid: omzundaki çocuk. */
+export function buildFan(R, { body, renk = {}, kid }) {
+  const M = people()[body], b = R.alloc(BONES), child = !kid && /cocuk|kiz|bebe/.test(body);
+  return { type: body, id: R.ready(b, M.kad, dye(M, renk)), base: b, fig: figure(M.piv, M.boy), scale: M.boy / 1.75, armUp: 0, voice: child ? 'cocuk' : /nine|anne/.test(body) ? 'teyze' : /dayi|baba/.test(body) ? 'amca' : 'genc', kid: kid ? buildFan(R, { body: kid }) : null };
+}
 /** Bir kişiyi iskelete ekler. */
 export function buildPerson(R, type, seed) {
   const T = TYPES[type], M = people()[type], r = rng(seed * 977 + 13), n = (R.crowd ||= {})[type] = (R.crowd[type] ?? -1) + 1, wear = n ? T.renk?.[(n - 1) % T.renk.length] || {} : {}, b = R.alloc(BONES), P = M.piv, y = k => P[k * 3 + 1];
-  // Yakın kademenin dokusunda giysi beyazdır, rengi köşeden gelir; uzak kademelerin dokusu kişinin kendi rengindedir, köşede yalnız farkı durur
-  const tint = (q, s) => { if (!s) return [1, 1, 1]; const own = rgb(M.renk[s] || '#ffffff'), c = wear[s] ? rgb(wear[s]) : own; return q ? c.map((v, e) => v / Math.max(own[e], 1e-3)) : c; };
-  const id = R.ready(b, M.kad, tint), size = n ? r.range(0.96, 1.03) : 1, held = T.held || [null, null];
+  const id = R.ready(b, M.kad, dye(M, wear)), size = n ? r.range(0.96, 1.03) : 1, held = T.held || [null, null];
   return {
     type, id, base: b, bones: skeleton(UP.map((u, k) => (k ? [u, P[k * 3], P[k * 3 + 1], P[k * 3 + 2]] : [0, 0, 0, 0]))), size, scale: M.boy * size / 1.75, hunch: T.hunch || 0, armUp: T.armUp || 0, held, speed: T.speed, voice: T.voice, skirt: T.skirt || 0,
     thigh: y(THIGH[0]) - y(SHIN[0]), shin: y(SHIN[0]) - y(FOOT[0]), ankle: y(FOOT[0]), free: held[1] && !held[0] ? 0 : 1, full: !!(T.armUp || held[0] || held[1]), // free: el sallayan (boş) kol; full: eli dolu olan alkışlamaz
@@ -55,25 +61,24 @@ function roll(k, a, b) { const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin
  *           talk 0..1, look (baş yaw), nod (baş eğimi), t (sn), fear 0..1, joy 0..1 (kollar havada, sevinç) }
  */
 export function posePerson(out, D, P) {
-  const w = P.walk, t = P.t, clap = D.full ? 0 : P.clap, wave = D.full ? Math.max(P.wave, P.clap) : P.wave, s = Math.sin(P.phase), c = Math.cos(P.phase), A = (0.42 + 0.22 * P.run) * w * (1 - 0.28 * D.skirt), calm = 1 - w, br = Math.sin(t * 1.7 + D.base) * 0.012, hop = P.hop;
+  const w = P.walk, t = P.t, open = 0.055 * (1 - w) * (1 - D.skirt * 0.6), clap = D.full ? 0 : P.clap, wave = D.full ? Math.max(P.wave, P.clap) : P.wave, s = Math.sin(P.phase), c = Math.cos(P.phase), A = (0.42 + 0.22 * P.run) * w * (1 - 0.28 * D.skirt), calm = 1 - w, br = Math.sin(t * 1.7 + D.base) * 0.012, hop = P.hop;
   const sway = calm * Math.sin(t * 0.55 + D.base) * 0.025, lean = 0.03 * w + 0.12 * P.run * w + D.hunch * 0.35, k0 = D.scale; let low = 0;
   // Bacaklar: q>0 öne savrulur (rx eksi); diz arkadan öne geçerken bükülür, topuk önde basar, arkada kalkar
   for (let i = 0; i < 2; i++) {
     const sd = i ? -1 : 1, q = i ? s : -s, lift = Math.max(0, i ? c : -c) * w, crouch = P.fear * 0.12, a = -q * A - lift * 0.18 - hop * (i ? 0.85 : 0.25) - crouch, b = 0.1 * w + lift * (0.75 + 0.6 * P.run) * (1 - 0.3 * D.skirt) + hop * (i ? 1.15 : 0.7) + crouch * 2;
     const f = (q > 0 ? -0.26 * q : -0.55 * q) * w + lift * 0.25 + hop * 0.5, sf = Math.sin(f), reach = D.thigh * Math.cos(a) + D.shin * Math.cos(a + b) + D.ankle * Math.cos(f) + (sf > 0 ? BALL * sf : -HEEL * sf) * k0; if (reach > low) low = reach;
-    turn(THIGH[i], a, 0, sd * hop * 0.16); turn(SHIN[i], b, 0, 0); turn(FOOT[i], f - a - b, 0, 0);
+    turn(THIGH[i], a, sd * 0.10 * calm, sd * (hop * 0.16 + open)); turn(SHIN[i], b, 0, 0); turn(FOOT[i], f - a - b, 0, 0);
   }
   // Gövde, basan ayağın tabanı tam yere değecek kadar iner
   ROOT[0] = P.x; ROOT[1] = P.y + ((low - D.thigh - D.shin - D.ankle) * (1 - hop) - hop * 0.02) * D.size; ROOT[2] = P.z; ROOT[3] = P.yaw + s * 0.07 * w; ROOT[4] = 0; ROOT[5] = sway + c * 0.02 * w; ROOT[6] = ROOT[7] = ROOT[8] = D.size; root(out, D.base * 16);
   turn(CHEST, lean + D.hunch * 0.6 + br + clap * 0.05 * Math.sin(t * 9) - hop * 0.12 + P.fear * 0.1, -s * 0.16 * w + P.talk * Math.sin(t * 1.9) * 0.08, -sway * 1.4);
   if (D.armUp) turn(HEAD, -lean - br, P.look * 0.35, 0); else turn(HEAD, P.nod - lean * 0.7 - D.hunch * 0.45 + P.talk * Math.sin(t * 5.1) * 0.05, P.look, sway * 0.8);
   for (let i = 0; i < 2; i++) {
-    const sd = i ? -1 : 1, carry = D.held[i], phone = carry === 'telefon', still = carry && !phone ? 0.35 : 1, tray = D.armUp && !i; // tray: simit tablasını tutan kol
+    const sd = i ? -1 : 1, carry = D.held[i], phone = carry === 'telefon', still = carry && !phone ? 0.35 : 1, tray = D.armUp && !i; // tray: ekmek tablasını tutan kol
     // Kol: yürüyüş sallanışı, üstüne tavırlar karışır
     let ax = (i ? 1 : -1) * -s * (0.42 + 0.3 * P.run) * w * still + 0.04 - D.hunch * 0.1, az = 0, ay = 0, fx = -0.1 - 0.12 * w - P.run * w * 1.1 * still, fy = 0, fz = 0, up = 0;
     if (phone && P.run < 0.3) { ax = ax * 0.2 - 0.5 * calm - 0.1; fx = -0.4 - 1.05 * calm; ay = -sd * 0.25 * calm; up = calm; }
     if (carry === 'baston') { ax = -0.12 - s * 0.22 * w; fx = -0.12; }
-    if (carry === 'tesbih') { fx = -0.95 * calm - 0.2; ay = -sd * 0.3 * calm; }
     if (tray) { ax = -1.8; ay = -0.31; az = 0.23; fx = -0.87; fy = 1.04; fz = -0.92; } // parmaklar tablanın ön kenarını kavrar
     if (P.talk > 0.01 && !tray) { const k = P.talk * (0.55 + 0.45 * Math.sin(t * 2.3 + i * 2.2 + D.base)) * (carry && !phone ? 0.3 : 1); ax += (-0.42 - ax) * k; fx += (-1.25 + Math.sin(t * 6 + i) * 0.22 - fx) * k; ay += sd * 0.35 * k; }
     if (clap > 0.01) { const k = clap, q2 = 0.5 + 0.5 * Math.sin(t * 19); ax += (-0.5 - ax) * k; ay += (-sd * (0.11 + q2 * 0.22) - ay) * k; az += (-sd * 0.2 - az) * k; fx += (-1.3 - fx) * k; }
