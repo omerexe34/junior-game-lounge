@@ -123,17 +123,28 @@ export function shores(ctx, T, trails, { step = 7, chance = 0.4, tint } = {}) {
   }
 }
 
+/** Ocaktan biçilmiş solgun taş blok: köşeleri hafif kaçık, uzun yüzlerinde matkap yivleri. v: parlaklık (doku koyudur, 1'in üstü açar). */
+function sawn(batch, { x, z, w, d, y0, y1, yaw }, v) {
+  const V = [], C = [], I = [], U = [], c = Math.cos(yaw), s = Math.sin(yaw), a = w / 2, b = d / 2, P = (u, y, t) => [x + u * c + t * s, y, z - u * s + t * c];
+  const quad = (Q, l, uv) => { const n = V.length / 3; Q.forEach((q, i) => { V.push(...q); const e = l * (i < 2 ? 0.8 : 1); C.push(v * e, v * e * 0.94, v * e * 0.8); U.push(...uv[i]); }); I.push(n, n + 1, n + 2, n, n + 2, n + 3); };
+  for (const [p, q, l] of [[[-a, b], [a, b], 0.92], [[a, b], [a, -b], 1], [[a, -b], [-a, -b], 0.86], [[-a, -b], [-a, b], 0.95]]) {
+    const L = Math.hypot(q[0] - p[0], q[1] - p[1]), at = t => [lerp(p[0], q[0], t), lerp(p[1], q[1], t)], f = (t, y, o = 0) => { const [u, e] = at(t), k = 1 + o; return P(u * (u * u === a * a ? k : 1), y, e * (e * e === b * b ? k : 1)); }; quad([f(0, y0), f(1, y0), f(1, y1), f(0, y1)], l, [[0, y0], [L, y0], [L, y1], [0, y1]]);
+    if (L > 1.4) for (let t = 0.12; t < 0.95; t += 0.19) quad([f(t, y0, 0.012), f(t + 0.022, y0, 0.012), f(t + 0.022, y1 - 0.02, 0.012), f(t, y1 - 0.02, 0.012)], 0.55, [[0, 0], [0.05, 0], [0.05, 1], [0, 1]]);
+  }
+  quad([P(-a, y1, b), P(a, y1, b), P(a, y1, -b), P(-a, y1, -b)], 1.12, [[0, 0], [w, 0], [w, d], [0, d]]); batch.surface(V, I, U, 'rock', '#fff', C);
+}
+
 /**
  * İkiz slalomun ocağı ve yarış süsü: iki dış yanda biçilmiş solgun taş bloklar ile kırıkları, dönüşlerin dışında balya, hattın üstünden geçen flama sıraları.
  * W, E: batıdaki ve doğudaki hat. Taşların çarpışması vardır, hepsi şeridin en az 2 m dışındadır.
  */
 export function quarryDress({ batch, ground, kit }, W, a, b, trails) {
-  const R = rng(808), o = {}, near = {}, PALE = ['#f3e2bd', '#e8d3a6', '#f7ead0', '#dfc899'], free = (x, z, r) => trails.every(t => !t.index.nearest(x, z, near) || near.d > t.half(near.s) + r), yAt = (x, z) => ground.terrainY(x, z);
+  const R = rng(808), o = {}, near = {}, free = (x, z, r) => trails.every(t => !t.index.nearest(x, z, near) || near.d > t.half(near.s) + r), yAt = (x, z) => ground.terrainY(x, z);
   for (const [T, sg] of [[a, -1], [b, 1]]) {
     for (let s = 9; s < T.length - 4; s += R.range(4.6, 8.5)) {
       T.path.at(s, o); const out = T.half(s) + R.range(3.2, 4.6), u = sg * out, [x, z] = [o.x + o.tz * u, o.z - o.tx * u], yaw = Math.atan2(o.tx, o.tz) + R.range(-0.22, 0.22), n = R() < 0.4 ? 2 : 1; if (!free(x, z, 2.6)) continue;
-      let y = yAt(x, z) - 0.3; for (let i = 0; i < n; i++) { const h = R.range(0.7, 0.95), q = { x: x + sg * i * 0.18, z: z + R.range(-0.2, 0.2), w: R.range(1, 1.25), d: R.range(1.5, 2.3) - i * 0.4, y0: y, y1: y + h + (i ? 0 : 0.2), yaw: yaw + i * R.range(-0.3, 0.3) }; batch.box({ ...q, mat: 'rock', color: PALE[R.int(0, 3)] }); ground.addBox({ ...q, mat: 'stone' }); y = q.y1; }
-      for (let i = 0; i < 2; i++) { const c = s + R.range(1.4, 3), d = sg * (out + R.range(-0.9, 1.2)); T.path.at(c, o); const X = o.x + o.tz * d, Z = o.z - o.tx * d; if (free(X, Z, 1.9)) boulder({ batch: W.b, ground }, X, yAt(X, Z) - 0.08, Z, R.range(0.22, 0.55), R, [1.32, 1.2, 0.96]); }
+      let y = yAt(x, z) - 0.3; for (let i = 0; i < n; i++) { const h = R.range(0.7, 0.95), q = { x: x + sg * i * 0.18, z: z + R.range(-0.2, 0.2), w: R.range(1, 1.25), d: R.range(1.5, 2.3) - i * 0.4, y0: y, y1: y + h + (i ? 0 : 0.2), yaw: yaw + i * R.range(-0.3, 0.3) }; sawn(batch, q, R.range(1.32, 1.5)); ground.addBox({ ...q, mat: 'stone' }); y = q.y1; }
+      for (let i = 0; i < 2; i++) { const c = s + R.range(1.4, 3), d = sg * (out + R.range(-0.9, 1.2)); T.path.at(c, o); const X = o.x + o.tz * d, Z = o.z - o.tx * d; if (free(X, Z, 1.9)) boulder({ batch: W.b, ground }, X, yAt(X, Z) - 0.08, Z, R.range(0.22, 0.55), R, [1.5, 1.4, 1.16]); }
     }
     for (const c of T.path.corners) if (-c.side === sg) for (let i = 0; i < 5; i++) { const s = (c.s0 + c.s1) / 2 - 2.6 + i * 1.3; T.path.at(s, o); const u = sg * (T.half(s) + 1.75), x = o.x + o.tz * u, z = o.z - o.tx * u; if (free(x, z, 1.4)) kit.hay({ x, y: ground.height(x, z, T.y(s) + 2) - 0.03, z, yaw: Math.atan2(o.tx, o.tz) + Math.PI / 2 }); }
   }

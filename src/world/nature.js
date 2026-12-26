@@ -132,7 +132,7 @@ function plant({ batch, ground, quality, plans, keep }) {
   { const r = rng(31); for (const e of rootTrees(trails)) tree('cam1', e.x, e.z, e.size, r); }
   // ---- Uzun çam koridorları: hat gövdelerin arasından geçer, sonra açıklığa çıkıp denizi gösterir. Ağaç sınırının üstünde de sürer
   { const r = rng(43); for (const [id, open] of [['cam', 0.44], ['sarikiz', 0.4], ['kaz', 0.52]]) { const T = trails.find(q => q.id === id); for (let s = 34; s < T.length - 30; s += 3.1) for (const sg of [-1, 1]) {
-    const g = noise2(s * 0.021 + 3, sg * 1.3 + T.length), a = r(), b = r(), q = r(); if (g < open || a > lerp(0.5, 0.85, dens)) continue; T.path.at(s, o); const u = sg * (T.half(s) + 1.75 + b * b * 6); tree(q < 0.55 ? 'cam1' : 'cam0', o.x + o.tz * u, o.z - o.tx * u, lerp(1.05, 1.5, r()), r);
+    const g = noise2(s * 0.021 + 3, sg * 1.3 + T.length), a = r(), b = r(), q = r(); if (g < open || a > lerp(0.36, 0.6, dens)) continue; T.path.at(s, o); const u = sg * (T.half(s) + 1.75 + b * 6.5); tree(q < 0.55 ? 'cam1' : 'cam0', o.x + o.tz * u, o.z - o.tx * u, lerp(1.05, 1.5, r()), r);
   } } }
   // ---- Zeytinlik: her terasın ortasına sıra
   { const r = rng(77); for (let x = -300; x < -165; x += 6.4) { const xx = x + r.range(-0.7, 0.7); let z0 = -73, y0 = ground.terrainY(xx, z0); for (let z = -72; z <= 121; z += 1) { const y = ground.terrainY(xx, z); if (Math.abs(y - y0) > 0.45 || z === 121) { if (z - z0 > 5 && r() < 0.5 + dens * 0.5) tree(r() < 0.5 ? 'zeytin0' : 'zeytin1', xx, (z + z0) / 2 + r.range(-0.4, 0.4), r.range(0.8, 1.15), r); z0 = z + 2; y0 = ground.terrainY(xx, z0); z += 1; } } } }

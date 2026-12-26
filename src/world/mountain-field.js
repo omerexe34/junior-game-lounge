@@ -49,7 +49,7 @@ function build() {
     for (const h of hits) { const soft = !h.road && zn.id === 'mountain', n = clamp(y, h.ys - (soft ? 0.5 : 0.62) * h.dd, h.ys + (soft ? 0.54 : 0.8) * h.dd + (h.dd > 0.5 ? 0.1 : 0)); if (Math.abs(n - y) > 0.12) F[i] = 1; y = n; }
     if (hits.length) { let h = hits[hits.length - 1]; if (h.air) h = hits.find(q => q.road && q.dd < 2.5) || h; /* patikanın üstünden uçtuğu servis yolu çakıl kalır */ if (h.dd < 0.2) m = h.road ? 3 : 1; else if (h.road ? h.dd < Math.max(1.6, Math.min(3.8, (h.ys - y) * 0.95 + 0.3) + 0.9) + noise2(x * 0.3, z * 0.3) * 1.8 : h.dd < noise2(x * 0.3, z * 0.3) * 2.2 - 0.9) m = h.road ? 3 : 2; /* patikanın yanı ottur: toprak yalnız yer yer taşar */ }
     if (!m && zn.id === 'mountain' && D[i] > 9 && fbm2(x * 0.03 + 9, z * 0.03, 3) > 0.66) m = 2;
-    if (!m && zn.id === 'park' && Math.min(...SLALOM.map(T => { const q = T.index.nearest(x, z, near); return q ? q.d - T.half(q.s) : 40; })) < 1.4 + noise2(x * 0.17, z * 0.17) * 2.6) m = 2; // ikiz slalom tek bir toprak alandır: iki hattın arası ot tutmaz
+    if (!m && zn.id === 'park' && Math.min(...SLALOM.map(T => { const q = T.index.nearest(x, z, near); return q ? q.d - T.half(q.s) : 40; })) < 1.4 + noise2(x * 0.17, z * 0.17) * 2.6) m = noise2(x * 0.13 + 7, z * 0.13) > 0.36 ? 3 : 2; // ikiz slalom tek bir toprak alandır: iki hattın arası ot tutmaz
     H[i] = y; M[i] = m;
   }
   const f = { H, M, D, F, trails, zones, meshes: [], cliffs: [] };
