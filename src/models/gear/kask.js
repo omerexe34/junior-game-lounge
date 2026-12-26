@@ -4,6 +4,7 @@
  */
 import { dark, inkOn, light, lum, mix, word } from './boya.js';
 import { kayisBoya } from './gozluk.js';
+import { kaskb } from './kaskb.js';
 
 /** Kalıp -> [kaskın üstündeki marka, model]. Uydurma adlar, çevrilmez. */
 export const MARKA = { rampa: ['VULPA', 'RAMPART'], d4: ['LT DESIGN', 'D5'], anayol: ['SMYTHE', 'TRUNKLINE'], onsoz: ['SMYTHE', 'VANGUARD'], hiz: ['VULPA', 'SWIFTFRAME'], mahalle: ['CHIME', 'LOCAL'] };
@@ -45,7 +46,7 @@ export function kabukBoya(c, i, W, H, K, g) {
 
 export default {
   pack: 'kask', box: [0, 0.5, 0.5, 0.5],
-  parts: (i, g) => (i.style === 'full' ? [[kalip(i)], ...(g.goggles.style !== 'none' ? [[kalip(i) + '.kayis']] : [])] : []),
-  mats: (i, g) => (i.style === 'full' ? kabukMats(i, g) : {}),
+  parts: (i, g) => (i.style === 'full' && !kaskb(i) ? [[kalip(i)], ...(g.goggles.style !== 'none' ? [[kalip(i) + '.kayis']] : [])] : []),
+  mats: (i, g) => (i.style === 'full' && !kaskb(i) ? kabukMats(i, g) : {}),
   paint: kabukBoya,
 };
