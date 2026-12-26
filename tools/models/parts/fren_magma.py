@@ -29,11 +29,11 @@ def m7_body():
 
 
 def m7_print(p, flip):
-    f = m7_shell(); text(p, 'genis', 'MAGMA', 4.7, (-25, 9, 29.6), (1, 0, 0), (0, 0, -1), on=f, far=.7, flip=flip)
+    f = m7_shell(); text(p, 'genis', 'MAGMA', 4.7, (-25, 9, 29.6), (1, 0, 0), (0, 0, -1), on=f, far=True, flip=flip)
 
 
 def m7r_print(p, flip):
-    f = m7_shell(); text(p, 'yatik', 'RACELINE', 6.0, (-26, 9, 29.6), (1, 0, 0), (0, 0, -1), on=f, far=.7, flip=flip, step=6)
+    f = m7_shell(); text(p, 'yatik', 'RACELINE', 5.0, (-26.5, 9, 28.6), (1, 0, 0), (0, 0, -1), on=f, far=True, flip=flip, step=6)
 
 
 def m7_blade():
@@ -89,7 +89,7 @@ def small_cal(p, m5=False):
         pads(p, [(-18.6, -4.0), (4.0, 18.6)], y1=20.2)
         for s in both: p.add(rod((-8.4, 16.9, s * 11.3), (8.4, 16.9, s * 11.3), 1.3, seg=6, caps=False), 'alloy', L01)
     screw(p, (11.4, 16.0, -23.4), X, 3, h=1.5, far=None, seg=12); v = M.unit((-5.7, 10, 0)); u = np.array([0, 0, -1.])
-    text(p, 'genis', 'MAGMA', 4.4, (12.0, 15.4, 0), u, v, on=solid, far=.7, arc=110, lift=.24)
+    text(p, 'genis', 'MAGMA', 4.4, (12.0, 15.4, 0), u, v, on=solid, far=True, arc=110, lift=.24)
     banjo(p, H7); foot_bolts(p); return p
 
 
@@ -122,7 +122,7 @@ def gustaf_body():
     pivot(p, P7, 9.4, -10.4, r=4.2, ring='brakeC'); hose_end(p, (-71.3, .2, 28.3), (-1, 0, 0), 5.2); return p
 
 
-def gustaf_print(p, flip): text(p, 'genis', 'GUSTAF', 4.9, (-28, 12, 30.0), (1, 0, 0), (0, 0, -1), far=.7, flip=flip, lift=.12)
+def gustaf_print(p, flip): text(p, 'genis', 'GUSTAF', 4.9, (-28, 12, 30.0), (1, 0, 0), (0, 0, -1), far=True, flip=flip, lift=.12)
 
 
 def gustaf_blade():
@@ -158,7 +158,7 @@ def gustaf_cal():
             p.add(lathe([(11.2, -.5), (11.2, 1.4), (10.5, 2.1), (8.6, 2.1), (8.0, 1.5), (0, 1.5)], c, w, n, 30), 'ano', L0); p.add(lathe([(11.2, -.5), (11.0, 2.1), (0, 2.1)], c, w, 10, 50), 'ano', L1)
             if e > 0: p.add(lathe([(8.0, 1.4), (7.8, 2.3), (6.3, 2.3), (6.1, 1.4)], c, w, 18, 40), 'brakeC', L0); p.add(flat_ring(c, w, 5.9, 8.2, 10, 2.3), 'brakeC', L1); p.add(flat_ring(c, w, 5.6, 8.6, 9, 2.0), 'brakeC', L23); p.add(star(c, w, 3.0, 1.6), 'dark', L0)
     pads(p, [(-17.6, -1.2), (1.2, 17.6)], y1=29.4, top=.82, x=(3.7, 6.0), hole=1.6); p.add(rod((-9.4, 25.4, 0), (9.4, 25.4, 0), 1.7, seg=8, caps=False), 'alloy', L01)
-    screw(p, (12.2, 22.6, -25.0), X, 3, h=1.5, far=None, seg=12); v = M.unit((-5.6, 13, 0)); text(p, 'genis', 'GUSTAF', 5.0, (13.2, 21.2, -1.0), (0, 0, -1), v, on=solid, far=.7, lift=.24)
+    screw(p, (12.2, 22.6, -25.0), X, 3, h=1.5, far=None, seg=12); v = M.unit((-5.6, 13, 0)); text(p, 'genis', 'GUSTAF', 5.0, (13.2, 21.2, -1.0), (0, 0, -1), v, on=solid, far=True, lift=.24)
     banjo(p, HG); foot_bolts(p); return p
 
 

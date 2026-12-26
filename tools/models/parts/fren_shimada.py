@@ -29,7 +29,7 @@ def saynt_body():
 
 
 def saynt_print(p, flip):
-    f = lid_top(); text(p, 'yatik', 'SAYNT', 6.4, (-29.4, 16, 27.0), (1, 0, 0), (0, 0, -1), on=f, far=.7, flip=flip, step=5, lift=.14)
+    f = lid_top(); text(p, 'yatik', 'SAYNT', 6.4, (-29.4, 16, 27.0), (1, 0, 0), (0, 0, -1), on=f, far=True, flip=flip, step=5, lift=.14)
 
 
 def saynt_blade():
@@ -60,7 +60,7 @@ def fin_pad(p, e):
 
 def saynt_cal():
     """Saynt kaliperi: iki yarısı üç cıvatayla birleşen geniş gövde, büyük ve küçük pistonların kabartıları, altın bilezikler; tepesinden iki kanatlı balata taşar."""
-    p = M.Part('saynt.cal'); p.opt = {'scale': .5, 'ao_floor': .34}  # taban: kanat araları is gibi kararmasın
+    p = M.Part('saynt.cal'); p.opt = {'scale': .5, 'ao_floor': {'alloy': .8}}  # ince alüminyum kanatların arası is gibi kararmasın
     both = (1, -1); PZ = ((12.6, 12.4), (-13.0, 11.4))  # pistonların yeri ve kabartı yarıçapı
     side = fil([(-24.5, -14.4, 6), (24.5, -14.4, 6), (30.6, -4, 8), (31.2, 9.5, 6), (26.6, 19.6, 6), (16, 21.8, 10), (-16, 21.8, 10), (-26.6, 19.6, 6), (-31.2, 9.5, 6), (-30.6, -4, 8)])
     sect = twin(Polygon([(-1, -15), (11.8, -15), (14.4, -11), (14.4, 8.0), (11.0, 19.0), (9.2, 22), (-1, 22)]))
@@ -79,7 +79,7 @@ def saynt_cal():
             if e > 0: p.add(flat_ring(c, w, q0 - .5, q1 + .3, 10, 1.5), 'brakeC', L23)
     for e in both: fin_pad(p, e)
     p.add(rod((-12.4, 17.4, 0), (12.4, 17.4, 0), 1.6, seg=8, caps=False), 'steel', L01)
-    v = M.unit((-3.4, 11, 0)); text(p, 'yatik', 'SAYNT', 5.4, (12.6, 14.2, 3.0), (0, 0, -1), v, 'brakeC', on=solid, far=.7, lift=.24)
+    v = M.unit((-3.4, 11, 0)); text(p, 'yatik', 'SAYNT', 5.4, (12.6, 14.2, 3.0), (0, 0, -1), v, 'brakeC', on=solid, far=True, lift=.24)
     turned(p, [(2.6, -2), (2.6, 2.6), (3.2, 3.2), (3.2, 6.4), (2.0, 7.0), (0, 7.0)], (9.8, 17.4, -24.6), (.55, .84, -.2), 'rubber', 10, [(3, -2), (3, 6.6), (0, 7)])  # hava alma ucunun başlığı
     banjo(p, HS); foot_bolts(p); return p
 

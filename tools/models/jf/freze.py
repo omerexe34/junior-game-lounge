@@ -478,10 +478,8 @@ def bend(poly, R):
     return shapely.transform(poly.segmentize(1.2), lambda c: np.column_stack([(R + c[:, 1]) * np.sin(c[:, 0] / R), (R + c[:, 1]) * np.cos(c[:, 0] / R) - R]))
 
 
-def text(p, font, s, h, at, u, v, mat='brakeL', on=None, track=.06, slant=0.0, far=None, lift=.1, step=None, arc=0.0, flip=False):
-    """Küçük yazı: 0. düzeyde harfler, 1. düzeyde sadeleşmiş harfler; far verilirse 2. düzeyde her harfin yerinde o boyda bir kutucuk (düz şerit uzaktan yazı değil, yarık gibi durur).
+def text(p, font, s, h, at, u, v, mat='brakeL', on=None, track=.06, slant=0.0, far=False, lift=.1, step=None, arc=0.0, flip=False):
+    """Küçük yazı: 0. düzeyde harfler, 1. düzeyde sadeleşmiş harfler; far: 2. düzeyde de kalır, en sade harflerle (düz şerit yazı değil, yarık gibi okunur).
     arc: yayın yarıçapı. flip: aynalanacak parça için ters yazı (JS aynalayınca doğru okunur)."""
     g = word(font, s, h, track, slant); g = bend(g, arc) if arc else g; g = shapely.affinity.scale(g, -1, 1, origin=(0, 0)) if flip else g; decal(p, g, at, u, v, mat, on, lift, L0, step=step); decal(p, g, at, u, v, mat, on, lift + .06, L1, h * .05, step)
-    if far:
-        B = [unary_union([q]).bounds for q in shapely.get_parts(g)]; B = [b for b in B if b[3] - b[1] > h * .6]  # harfin içindeki ada parçaları sayılmaz
-        decal(p, shapely.MultiPolygon([rect(a + (c - a) * .13, (b + d) / 2 - (d - b) * far / 2, c - (c - a) * .13, (b + d) / 2 + (d - b) * far / 2) for a, b, c, d in B]), at, u, v, mat, on, lift + .7, L2)
+    if far: decal(p, g, at, u, v, mat, on, lift + .7, L2, h * .1, step and step * 2)
