@@ -741,6 +741,7 @@ export default {
   'Steep, rocky, race ready': 'Dik iniş, kayalık, yarış',
   'Light, goes anywhere': 'Hafif, her yere gider',
   'Calm at full speed': 'Tam hızda sakin',
+  'Climbs well, descends better': 'İyi tırmanır, daha iyi iner',
   'Fastest on race day': 'Yarış gününün en hızlısı',
 
   // Dükkân: boyalar
