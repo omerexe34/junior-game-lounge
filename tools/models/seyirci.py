@@ -15,7 +15,7 @@ from jf.bake import _f, _simp, _u
 from jf.mesh import unit
 ROOT = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + '/../..'); YOL = ROOT + '/assets/seyirci.bin'
 KADEME = [384, 168, 72]; FOTO = [960, 384, 96]
-BAS = [2.5, 2.1, 1.7]; AYAK = 1.5  # sadeleşirken başın ve ayakların büyütülmesi: üçgen oraya toplanır
+BAS = [2.5, 2.1, 1.4]; AYAK = 1.5; UZUV = [.0, .010, .024]  # UZUV: ölçülürken kol ve bacağın şişirilmesi (m), uzak kademede ince bacak silinmesin; sadeleşirken başın ve ayakların büyütülmesi: üçgen oraya toplanır
 
 def sade(X, V, N, C, S, T, hedef):
     """Hedef üçgene iner; renk sınırı ve siluet korunur. X: ölçünün yapıldığı (başı büyütülmüş) yer."""
@@ -39,7 +39,7 @@ def bicim(q, K, kad, hedef):
         C = np.clip(C, 0, 1); kol = ((m['B'] == 4) | (m['B'] == 6)) * np.stack([1 - m['w'], m['w']], 1); uz = np.maximum(0, piv[4][1] - m['V'][:, 1]); s = kol.sum(1) * np.clip(uz * .11, 0, .05) + .010 * np.clip(m['V'][:, 1] - .9, 0, .6)  # rüzgâr dalgası: eller belirgin, gövde hafif
         b = np.clip((m['V'][:, 1] - piv[2][1] + .02) / .06, 0, 1) * ((m['B'] == 2) * np.stack([1 - m['w'], m['w']], 1)).sum(1); M = np.asarray(p['m'], float).reshape(-1, 4, 4).transpose(0, 2, 1); bas = M[2][:3, :3] @ piv[2] + M[2][:3, 3]; X = V + (V - bas) * ((BAS[kad] - 1) * b)[:, None]
         for f in (11, 12): z = m['B'][:, 0] == f; c = M[f][:3, :3] @ piv[f] + M[f][:3, 3]; X[z] += (V[z] - c) * (AYAK - 1)
-        T = m['T']; pay = hedef if len(q['kisi']) < 2 else round(hedef * (.62, .38)[i]); v2, n2, _, s2, t2 = sade(X, V, N, C, s, T, pay); g = np.random.default_rng(2); o = g.integers(0, len(T), 60000); w = g.dirichlet([1, 1, 1], len(o)); P.append((*ayir(v2, n2, s2, t2, cKDTree(np.hstack([(V[T[o]] * w[..., None]).sum(1), (N[T[o]] * w[..., None]).sum(1) * .03])), (C[T[o]] * w[..., None]).sum(1), (yuva[T[o]] * w).sum(1) > .5), k)); k += len(P[-1][0])
+        X += N * (UZUV[kad] * (((m['B'] >= 3) & (m['B'] <= 10)) * np.stack([1 - m['w'], m['w']], 1)).sum(1))[:, None]; T = m['T']; pay = hedef if len(q['kisi']) < 2 else round(hedef * (.62, .38)[i]); v2, n2, _, s2, t2 = sade(X, V, N, C, s, T, pay); g = np.random.default_rng(2); o = g.integers(0, len(T), 60000); w = g.dirichlet([1, 1, 1], len(o)); P.append((*ayir(v2, n2, s2, t2, cKDTree(np.hstack([(V[T[o]] * w[..., None]).sum(1), (N[T[o]] * w[..., None]).sum(1) * .03])), (C[T[o]] * w[..., None]).sum(1), (yuva[T[o]] * w).sum(1) > .5), k)); k += len(P[-1][0])
     V, N, C, S, Y = [np.concatenate([p[i] for p in P]) for i in range(5)]; return V, N, C, S, Y, np.concatenate([p[5] + p[6] for p in P])
 def main():
     import zopfli.zlib as Z
