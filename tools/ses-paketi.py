@@ -57,7 +57,7 @@ def kat(ad, n, govde, tik, tikg, hedef, dur, tau, even, hot=1.4, tdur=0.02):
         x = kes(G[i], dur, tau)
         if T: t = kes(T[(i * 3 + 1) % n], tdur * 3, tdur / 3, .002); x[:len(t)] += tikg * t[:len(x)]
         yield f'{ad}{i}', bitir(kes(cek(x, hedef), dur, tau * 2), even, hot)
-def dongu(ad, dur, hedef=None, bas=0.6, gec=0.35, duz=0.0, hedef_rms=0.17, en=10):
+def dongu(ad, dur, hedef=None, bas=0.6, gec=0.35, duz=0.0, hedef_rms=0.17, en=13):
     """Kayıttan dikişsiz döngü. duz: yavaş yükseliş alçalışın ne kadarı düzlenir."""
     x = oku(ad); a = int(bas * SR); n = int(dur * SR); g = int(gec * SR)
     if duz: x = x / (zarf(x, 180) + 0.1 * np.sqrt((x * x).mean())) ** duz
@@ -69,17 +69,17 @@ TON, TAR, TAY = [-15, -6, -4.5, -6, -11, -17, -25], [-11, -4, -4.5, -8.5, -15, -
 TIK = ['tugla4', 'tik1', 'tugla2']; TAS = ['tas4', 'tas2', 'tas5', 'tas1']; AGIR = ['tas6', 'tas1', 'tas3', 'tas4']
 P.update(kat('tac', 8, TAS, TIK, .55, TON, .15, .034, .132)); P.update(kat('toc', 8, AGIR, TIK, .22, TAR, .17, .042, .125)); P.update(kat('ta', 8, ['tik1', 'tas4', 'tas5'], TIK, .3, TAY, .07, .013, .13)); P.update(kat('tok', 6, ['tas6', 'tas4'], None, 0, [-14, -5, -4, -8, -16, -24, -32], .13, .03, .115))
 P.update(kat('tugon', 6, ['tugla3', 'tugla2', 'tas5'], ['tugla4'], .8, [-18, -9, -7, -4, -7, -13, -21], .12, .02, .13, 2.4)); P.update(kat('tugar', 6, ['tugla3', 'tas6'], ['tugla2'], .5, [-13, -5, -4.5, -6.5, -12, -20, -28], .14, .03, .125, 2.4))
-P.update(kat('ahson', 6, ['ahsap3', 'ahsap1', 'ahsap2'], ['tik1'], .25, [-17, -5, -3.5, -8, -16, -24, -32], .19, .05, .125, 2.4)); P.update(kat('ahsar', 6, ['ahsap2', 'ahsap3', 'ahsap1'], None, 0, [-11, -3, -5, -12, -21, -30, -38], .22, .06, .115, 2.4))
-P.update(kat('izgon', 6, ['izgara1', 'izgara3', 'izgara2'], ['izgara3'], .3, [-19, -9, -7, -5, -6.5, -11, -17], .24, .055, .11, 2.4)); P.update(kat('izgar', 6, ['izgara2', 'izgara3'], ['izgara1'], .2, [-14, -6, -5, -6.5, -9, -14, -20], .24, .05, .11, 2.4))
+P.update(kat('ahson', 6, ['ahsap3', 'ahsap1', 'ahsap2'], ['tik1'], .25, [-17, -5, -3.5, -8, -16, -24, -32], .17, .038, .125, 2.4)); P.update(kat('ahsar', 6, ['ahsap2', 'ahsap3', 'ahsap1'], None, 0, [-11, -3, -5, -12, -21, -30, -38], .2, .045, .115, 2.4))
+P.update(kat('izgon', 6, ['izgara3', 'izgara2'], ['izgara1'], .35, [-19, -9, -7, -5, -6.5, -11, -17], .2, .036, .11, 2.4)); P.update(kat('izgar', 6, ['izgara2', 'izgara3'], ['izgara1'], .2, [-14, -6, -5, -6.5, -9, -14, -20], .2, .036, .11, 2.4))
 P.update(kat('land', 4, ['inis4', 'inis2', 'inis1', 'inis3'], ['tugla4', 'tik1'], .4, [-10, -7, -3.5, -5, -10, -17, -25], .42, .085, None, 2.8)); P.update(kat('gum', 4, ['inis2', 'inis4', 'tas3'], None, 0, [-8, -4.5, -4, -8.5, -16, -24, -32], .4, .08, None, 3)); P.update(kat('soft', 4, ['tas6', 'inis3', 'tas4'], TIK, .15, [-10, -4, -5, -8, -14, -22, -30], .16, .036, None))
 P.update(kat('chain', 6, ['zincir1', 'zincir2'], None, 0, [-30, -20, -9, -5.5, -5, -9, -15], .2, .045, None, 1.2)); P.update(kat('takir', 6, ['kadro1', 'zincir1'], None, 0, [-32, -20, -9, -5, -5, -10, -16], .1, .024, .112, 1.2))
 def oh(i): # çatal: yağın hışırtısı, yumuşak girer
     x = oku(['catal3', 'catal1', 'catal2'][i]); e = zarf(x, 40); a = int(np.argmax(e[:len(e) - SR // 3])) - int(.05 * SR); d = x[max(0, a):][:int(.26 * SR)]; d = cek(d, [-34, -20, -11, -5, -5, -9, -16], 12); n = len(d); t = np.arange(n) / n; return bitir(d * np.minimum(1, t / .14) * (1 - t) ** 1.5, None, 1.2)
 P.update({f'psss{i}': oh(i) for i in range(3)})
-P['smooth'] = dongu('asfalt1', 2.4, [-22, -10, -5, -5, -9, -15, -20], duz=.5)
-P['cobble.a'] = dongu('parke1', 2.4, [-14, -5, -5, -7, -12, -18, -24]); P['cobble.b'] = dongu('parke2', 2.4, [-14, -5, -4.5, -7, -12, -18, -24], duz=.4); P['brick'] = dongu('tuglayol1', 2.4, [-20, -9, -6, -4.5, -8, -13, -19], duz=.5)
-P['grass'] = dongu('cim1', 2.4, [-26, -15, -9, -6, -5, -8, -10], duz=.85); P['dirt'] = dongu('toprak1', 2.4, [-14, -5, -5, -7, -11, -16, -20], duz=.4); P['trail'] = dongu('toprak2', 2.4, [-18, -8, -5, -5.5, -9, -14, -19], duz=.85); P['gravel'] = dongu('cakil1', 2.4, [-22, -12, -8, -5.5, -5, -8, -12], duz=.3)
-P['wood.b'] = dongu('ahsapyol1', 2.4, [-14, -4, -4, -8, -14, -20, -26], duz=.6); P['islak'] = dongu('islak1', 2, [-30, -20, -12, -7, -5, -6, -8], duz=.5)
+P['smooth'] = dongu('asfalt1', 2.4, [-20, -7, -3, -7, -13, -19, -24], duz=.7)
+P['cobble.a'] = dongu('parke1', 2.4, [-11, -4, -3.5, -9, -16, -22, -28]); P['cobble.b'] = dongu('parke2', 2.4, [-11, -4, -3.5, -9, -16, -22, -28], duz=.3); P['brick'] = dongu('tuglayol1', 2.4, [-24, -12, -8, -4.5, -5, -9, -15], duz=.4)
+P['grass'] = dongu('cim1', 2.4, [-32, -21, -14, -8, -5, -5, -6], duz=.7); P['dirt'] = dongu('toprak1', 2.4, [-12, -4, -4, -8, -15, -21, -27], duz=.4); P['trail'] = dongu('toprak2', 2.4, [-18, -8, -6, -4.5, -8, -13, -18], duz=.85); P['gravel'] = dongu('cakil1', 2.4, [-24, -15, -11, -7, -4, -6, -9], duz=.3)
+P['wood.b'] = dongu('ahsapyol1', 2.4, [-14, -3, -3, -10, -20, -27, -34], duz=.6); P['islak'] = dongu('islak1', 2, [-30, -20, -12, -7, -5, -6, -8], duz=.5)
 def taneli(kit, dur, v, gap, yatak, yatakg, oyna=.25):
     """Derzden derze: v hızında 'gap' metrede bir, iki teker; kendi başına sarar."""
     n = round(dur * v / gap); N = int(dur * SR); d = np.zeros(N); r = np.random.default_rng(3)
@@ -89,7 +89,7 @@ def taneli(kit, dur, v, gap, yatak, yatakg, oyna=.25):
     d = d / np.sqrt((d * d).mean()) + yatakg * b / np.sqrt((b * b).mean()); d *= .17 / np.sqrt((d * d).mean()); return np.tanh(d / .9) * .9
 def surekli(ad, dur, hedef): # uçları susan kayıt: en gür, en uzun parçası
     x = oku(ad); e = zarf(x, 200); n = int((dur + .35) * SR); s = np.cumsum(np.log(e + .02 * e.max())); a = int(np.argmax(s[n:] - s[:-n])); return dongu(ad, dur, hedef, a / SR, .3, .85)
-TOK = [f'tok{i}' for i in range(6)] + [f'ta{i}' for i in range(8)]; P['stone.a'] = taneli(TOK, 2, 4, .4, 'smooth', .5); P['stone.b'] = taneli(TOK, 1.6, 11, .4, 'smooth', .7); P['wood.a'] = taneli([f'ahson{i}' for i in range(6)], 2, 4, .16, 'wood.b', .6, .12)
+TOK = [f'tok{i}' for i in range(6)] + [f'ta{i}' for i in range(8)]; P['stone.a'] = taneli(TOK, 2, 4, .4, 'smooth', .3); P['stone.b'] = taneli(TOK, 1.6, 11, .4, 'smooth', .4); P['wood.a'] = taneli([f'ahson{i}' for i in range(6)], 2, 4, .16, 'wood.b', .45, .12)
 P['ciyak'] = surekli('ciyak1', 1.5, [-40, -20, -7, -3, -6, -14, -22]); P['kazi'] = surekli('kazi2', 2, [-20, -9, -6, -5, -7, -11, -17])
 
 STEP = [7]

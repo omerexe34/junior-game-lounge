@@ -8,8 +8,8 @@ import { createMoves } from './moves.js';
  */
 // zemin -> [döngü, tane hız varyantı var mı, düzey, açıklık (Hz), diş uğultusu]
 const SURF = {
-  asphalt: ['smooth', 0, 0.5, 2300, 0.8], concrete: ['smooth', 0, 0.54, 2200, 0.6], cobble: ['cobble', 1, 0.86, 2400, 0], stone: ['stone', 1, 0.74, 4200, 0.35], tile: ['tile', 1, 0.56, 6000, 0], wood: ['wood', 1, 0.86, 1700, 0], metal: ['metal', 1, 0.56, 5200, 0.2],
-  brick: ['brick', 0, 0.6, 3400, 0.2], dirt: ['dirt', 0, 0.54, 1700, 0], trail: ['trail', 0, 0.48, 2600, 0], grass: ['grass', 0, 0.46, 4200, 0], gravel: ['gravel', 0, 0.44, 5200, 0], sand: ['sand', 0, 0.68, 700, 0], rock: ['stone', 1, 0.95, 2600, 0],
+  asphalt: ['smooth', 0, 0.58, 2300, 0.8], concrete: ['smooth', 0, 0.54, 2200, 0.6], cobble: ['cobble', 1, 0.96, 2400, 0], stone: ['stone', 1, 0.74, 4200, 0.35], tile: ['tile', 1, 0.56, 6000, 0], wood: ['wood', 1, 0.86, 1700, 0], metal: ['metal', 1, 0.56, 5200, 0.2],
+  brick: ['brick', 0, 0.7, 3400, 0.2], dirt: ['dirt', 0, 0.68, 1700, 0], trail: ['trail', 0, 0.6, 2600, 0], grass: ['grass', 0, 0.58, 4200, 0], gravel: ['gravel', 0, 0.62, 5200, 0], sand: ['sand', 0, 0.68, 700, 0], rock: ['stone', 1, 0.95, 2600, 0],
 };
 export const stepSound = mat => (mat === 'wood' ? 'stepWood' : /gravel|sand|dirt|trail/.test(mat) ? 'stepLoose' : mat === 'grass' ? 'stepSoft' : 'stepHard');
 const HARD = /asphalt|brick|concrete|cobble|stone|tile|metal|rock/;
