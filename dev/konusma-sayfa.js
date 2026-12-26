@@ -9,4 +9,5 @@ const net = await openNet({ store, bus, world: { env: null, races: [{ points: [{
 bus.on('net', e => { if (e.what === 'talk') rec.talks.push([Date.now(), e.rider.s, e.rider.talks]); }); let last = performance.now(); setInterval(() => { const t = performance.now(); net.update((t - last) / 1000, false); last = t; }, 16);
 /** Çalınan sesi 60 ms'lik parçalarla ve duvar saatiyle kaydeder. */
 const record = async () => { const { ctx, out } = net.voice.debug, tap = new AudioWorkletNode(ctx, 'jf-mic', { numberOfOutputs: 0 }), t0 = Date.now(); out.connect(tap); tap.port.onmessage = e => rec.out.push(e.data); rec.at = t0; };
+{ const { take } = net.voice; rec.ms = 0; net.voice.take = b => { const t = performance.now(); take(b); rec.ms += performance.now() - t; }; } // ana ipteki iş
 window.K = { net, bus, store, rec, record, P };

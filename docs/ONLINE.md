@@ -33,7 +33,7 @@ Aynı hesap ikinci telefonda bağlanınca birincisi `bye elsewhere` alır ve **k
 ### Oyundan sunucuya
 | `t` | Alanlar | |
 |---|---|---|
-| `hello` | `v` PROTOCOL, `map`, `token`, `wear`, `back` | `map`: haritanın sürümü, en çok 16 işaret. Yalnız aynı `map` olanlar bir odaya girer. |
+| `hello` | `v` PROTOCOL, `map`, `token`, `wear`, `back`, `voice` | `map`: haritanın sürümü, en çok 16 işaret. Yalnız aynı `map` olanlar bir odaya girer. `voice: true`: ses iletilerini bilir ve dinler; demeyene (eski oyun) ses gitmez. |
 | `quick` | `not`, `hour` | En kalabalık açık odaya girer, yoksa açar. `not`: bu kodlu oda olmasın ("başka oda"). `hour`: oda açılırsa günün saati. |
 | `create` | `hour` | Özel oda. |
 | `join` | `code`, `again`, `open`, `hour` | |
@@ -42,6 +42,7 @@ Aynı hesap ikinci telefonda bağlanınca birincisi `bye elsewhere` alır ve **k
 | `call` | `k` | Hazır söz: `CALLS[k]`. |
 | `away` | `on` | Oyun arka planda. O sırada durum yollanmaz ve gelmez. |
 | `race` | `course`, `all` | Yarış önerir: `courseOf(race)`. `all: true` arkadaş odasında sormadan başlatır: odadaki herkes yarıştadır, `open` atlanır, hemen `count` gelir. Açık odada `all` sayılmaz, yabancı kimse yarışa çekilmez. |
+| `hear` | `on` | Arkadaşların sesi duyulsun mu; sesi sıfıra indirene yollanmaz. |
 | `race-in`, `race-pass`, `race-go`, `race-out` | | Katıl, şimdi değil, beklemeden başlat (öneren), bırak. |
 | `gate` | `i`, `ms`, `fine` | Yarışta geçilen kapı (0 başlangıç). |
 | `end` | `ms`, `fine` | Bitiş. `ms`: başlangıç anından (`at`) beri sunucu saatiyle geçen + `fine`. `fine`: kaçan kapıların cezası. |
@@ -50,10 +51,11 @@ Aynı hesap ikinci telefonda bağlanınca birincisi `bye elsewhere` alır ve **k
 | `t` | Alanlar | |
 |---|---|---|
 | `hello` | `me { id, name, guest }`, `now`, `online` | |
-| `room` | `code`, `open`, `seat`, `hour`, `at`, `now`, `tick { every, at, pack }`, `riders`, `race`, `back` | Girilen oda. `seat` kendi yeri (0-15). `pack`: telefonun bir iletiye koyacağı durum sayısı (kiralık sunucuda 1, bulutta 2). |
+| `room` | `code`, `open`, `seat`, `hour`, `at`, `now`, `tick { every, at, pack }`, `riders`, `race`, `back`, `voice` | Girilen oda. `voice`: burada konuşulabilir (kodla girilen oda ve sunucunun hakkı yeterli). `seat` kendi yeri (0-15). `pack`: telefonun bir iletiye koyacağı durum sayısı (kiralık sunucuda 1, bulutta 2). |
 | `in` | `r { s, id, name, wear, away, lost }` | Gelen ya da değişen sürücü: `s` yerindeki kart bütünüyle bununla değişir (geldi, koptu, döndü, giysisini ya da adını değiştirdi). |
 | `out` | `s`, `why` | Yeri boşaldı: `left` ya da `lost`. |
 | `call` | `s`, `k` | |
+| `voice` | `on` | Odanın konuşması kapandı ya da açıldı (günün hakkı). |
 | `name` | `name` | Adını sunucu değiştirdi (kayıt ya da şikâyet). |
 | `race` | `race` (ya da `null`), `why` | Yarışın son hâli, aşağıda. |
 | `gate` | `s`, `i`, `ms` | Yarışta biri kapıdan geçti. |
@@ -70,6 +72,13 @@ Bir iletide `pack` durum gider; kalkış ve duruş beklemez. Herkes 150 metreden
 Gecikmeyi azaltan ayrıntı: odanın vuruşu `(saat - tick.at) % tick.every == 0` anındadır. Durumunu vuruştan `rtt / 2 + 15` ms önce yollayan telefon odada ortalama 40 ms daha taze görünür.
 
 Telefonun hattı yavaşsa sunucu durumu biriktirmez, atlar. Oyun da `socket.bufferedAmount` büyükse durum yollamasın.
+
+### Konuşma (ikili)
+`VOICE` ve `VOICES`, biçimleri `codec.js`'te: 60 ms'lik Opus çerçeveleri (tek kanal, 20 kbit/s), üçü bir iletide, yaklaşık 400 bayt, konuşurken saniyede 5,6 ileti. **Susarken tek ileti gitmez.**
+- Yalnız kodla ya da davetle girilen odada (`room.open` değil) ve yalnız o odaya. Açık odada yabancılar konuşamaz; bunu sunucu denetler. Sunucu olduğu gibi iletir: saklamaz, günlüğe yazmaz.
+- Aynı anda en çok dört konuşan geçer (0,6 sn susanın sırası boşalır). Sürücü başına saniyede 8 ileti ve 4500 bayt; aşan sessizce atlanır. 1000 bayttan büyük ya da bozuk ses, bozuk durum gibi sayılır.
+- Hattında 4 KB birikene, arka plandakine ve yedi saniye susana ses gitmez: yavaş hatta yer durumlarındır.
+- Bulutta günün hakkının %55'i harcanınca konuşma kapanır (`gun.js` `TALK`), sürmek sürer; gün dönünce açılır.
 
 ### Saat ve gün
 `createClock()`: bağlanınca 100 ms arayla dört `ping()`, sonra beş saniyede bir. `clock.now()` sunucunun saatidir (ms); durumların `t`'si, yarışın `at`'i ve odanın günü onunla okunur. Odanın günü `hourAt(room.hour, clock.now() - room.at)`; oyun bunu `env.setHour(saat, true)` ile saniyede bir uygular, odadan çıkınca `env.setHour(null)`.
@@ -164,6 +173,30 @@ Ekranların kullandığı:
 - `net.account` (`register` kimliği olmayana önce misafir açar: yeni sunucuda eski hesap yoksa oyuncu yenisini açabilir): `me { id, name, guest, token, out }` (`out`: hesabın oturumu düşmüş, girmesi istenir), `register`, `login`, `recover`, `password`, `rename`, `logout`, `remove`, `report`. Hiçbiri atmaz: `{ ok, error, … }`; söz `sentence(error, yanıt)`.
 - `net.cloud`: `'net' { what: 'conflict', phone, cloud }` gelince bir kez sorulur, `cloud.choose('phone' | 'cloud')`; `{ what: 'cloud', taken: true }`: kayıt buluttakiyle değişti. `{ what: 'cloud', old: true }`: buluttaki kayıt daha yeni bir oyunun, bu sürüm ona dokunmaz (Update the game).
 
+### Konuşmanın oyun yanı
+| Dosya | İşi |
+|---|---|
+| `src/net/voice.js` | `net.voice`: mikrofon, Opus (WebCodecs), gönderme, çalma, yaşam döngüsü |
+| `src/net/speech.js` | konuşma var mı: gürültünün 10 dB üstü ve insan sesi gibi titreşen ses kapıyı açar, son 120 ms de gider, 360 ms susunca üçlünün sonunda kapanır |
+| `src/net/speaker.js`, `ses-ip.js` | ses ipinde arkadaş başına tampon: 120 ms payla başlar, 50-450 ms arasında uyar; titreşim atıp ekleyerek hızlanır, yavaşlar; boşluğu sönerek kapatır; herkesi aynı yüksekliğe getirir |
+| `src/ui/ses.js` | `ctx.voice` `{ btn, ask, row }`: sürüşteki düğme, ilk oda sorusu, oda sayfasındaki satır (mikrofon ve sürücü başına susturma) |
+
+- `net.voice.state`: `none`, `ask` (daha sorulmadı), `off`, `wait`, `on`, `blocked` (`why`: `denied`, `none`, `busy`). `set(açık)`, `toggle()`, `mute(id, on)`; `speaking` kendi sesi gidiyor, `r.talks` arkadaş konuşuyor, `r.muted` susturuldu. Olaylar: `{ what: 'voice' }`, `{ what: 'talk', rider }`.
+- Mikrofon yalnız oyuncu evet dediyse, odada başka biri varken ve oyun öndeyken açıktır; öbür türlü bırakılır. Ayarlar: `talk` ('' sorulmadı, 'on', 'off'), `voices` 0..1. Susturulanlar `store.data.net.quiet`'tedir.
+- Arkadaş konuşurken oyunun sesi 6 dB iner (`audio.under`). O sırada kendi sesinin eşiği 9 dB yükselir: hoparlörden dönen ses geri gitmesin.
+- WebCodecs'i olmayan motorda (`voice.able` yanlış) hiçbir şey görünmez. iOS'ta AudioEncoder Safari 26 iledir; notu `docs/devir/yarim/ses-ios.md`.
+- Android: WebView mikrofonu açınca telefonu görüşme kipine alır (`AudioManagerAndroid`), müzik incelir, Bluetooth kulaklık telsiz sesine düşer. `native.mic(true)` kabuğa kipi geri aldırır (`GameSound.mic`). Yalnız gerçek telefonda görülür: yankının kesilip kesilmediği, Bluetooth'ta oyunun sesi, ses tuşları, yeşil noktanın sönmesi.
+
+Ölçüm (`dev/konusma-olcum.mjs`, gerçek tarayıcı sayfaları, sahte mikrofonda konuşma kaydı; aygıtların kendi gecikmesi, telefonda 50-100 ms, dışında):
+
+| Hat | Ağızdan kulağa | Boşluk |
+|---|---|---|
+| iyi hat, iki kişi | 300 ms (bulutun motoru 310) | 20 saniyede en çok 1 |
+| iyi hat, dört kişi birden konuşur | 360-410 ms | 0; alan ana ipte saniyede 2,6 ms |
+| 200 ms gidiş dönüş, yüzde 5 kayıp (her kayıp 300 ms bekletir) | 600 ms | 30 saniyede 3 |
+| ortasında 3 sn kopma | 340 ms, kendiliğinden döner | 2 |
+| kimse konuşmuyor | | 0 ses iletisi |
+
 Bilinmesi gerekenler:
 - Hareket 110-420 ms (olağan hatta 150 dolayında) geriden akar. Durum gelmeyince çeyrek saniye hızıyla ve dönüşüyle sürer, sonra yavaşlar, 1,7 saniyede kaybolur. Duran sürücü iki saniyede bir yazar.
 - Kareler `createBeat` saatiyle okunur (`clock.js`): ölçülen saat kareden kareye 0-10 ms oynar, sürücüyü 5-10 cm titretirdi. Kımıldayan bir şeyi `clock.now()` ile çizme.
@@ -242,7 +275,7 @@ Bir telefon saniyede yakında 6,2, uzakta 3,2, dururken 0,7, odada yalnızken 0,
 | 8 kişi, 4 saat | 507 bin (714) | %25 (36) | yetmez | 1 843 |
 | 16 kişi, 8 saat | 2 milyon | %100 | yetmez | 3 686 |
 
-Bedava ev günde yaklaşık 125 sürücü saatine yeter: her gün dört saat oynayan 30 kişi. İşlemci sınır değildir (160 sürücü bir çekirdeğin onda birinden azını kullanır). Bunu aşınca ya da 1'e 1 sayıldığı görülürse kiralık sunucuya geçilir; önce `isci.js` `PACK` 3 yapılabilir (ileti üçte bire iner, gecikme bir 76 ms daha artar).
+Bedava ev günde yaklaşık 125 sürücü saatine yeter: her gün dört saat oynayan 30 kişi. Konuşma ayrıca sayılır: hiç susmadan konuşan bir saatte 20 bin ileti (hakkın %1'i) ve 9 MB yollar; dört arkadaşın bir saatlik olağan sohbeti (toplam bir kişilik söz) hakkın %1'i, telefon başına en çok 9 MB indirmedir. Gidenler sayılmaz. İşlemci sınır değildir (160 sürücü bir çekirdeğin onda birinden azını kullanır). Bunu aşınca ya da 1'e 1 sayıldığı görülürse kiralık sunucuya geçilir; önce `isci.js` `PACK` 3 yapılabilir (ileti üçte bire iner, gecikme bir 76 ms daha artar).
 
 ## Sınırlar ve denetim
 Durum: haritanın çok dışı atılır, saati 2,5 saniyeden çok şaşan durum o ana çekilir. İleti: saniyede 4 yazılı (birikimi 24), beş saniyede 600'den çok ileti bağlantıyı kapatır (bulutta daha dar), oda kodu üç saniyede bir denenir (birikimi 40, adres başına). İki saniyede bir yoklanır; yanıtı 2,5 saniye geciken telefona durum yollanmaz, 12 saniye susan kopmuş sayılır. 15 dakika kımıldamayan çıkarılır.

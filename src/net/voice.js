@@ -15,8 +15,8 @@ const G = globalThis, able = () => !!(G.AudioEncoder && G.AudioDecoder && G.Audi
  */
 export function createVoice({ store, bus, line, riders, account, player, mic: shell = () => {} }) {
   const S = store.data.settings, speech = createSpeech(), can = able(), meta = new Map(), ears = new Map(); // meta: kodlanan parçanın başı sonu; ears: yer -> çözücü
-  let room = null, ctx = null, out = null, setting = null, stream = null, src = null, tap = null, enc = null, opening = false, why = '', speaking = false, seq = 0, heardAt = -1e9, panT = 0, group = [], flags = 0, first = 0, sent = 0;
-  const now = () => performance.now(), tell = (what, more) => bus.emit('net', { what, ...more }), hidden = () => G.document?.visibilityState === 'hidden', here = () => can && !!room?.voice, wanted = () => here() && S.talk === 'on' && !why && !hidden() && riders.size > 0, seat = s => riders.get(s);
+  let room = null, fails = 0, ctx = null, out = null, setting = null, stream = null, src = null, tap = null, enc = null, opening = false, why = '', speaking = false, seq = 0, heardAt = -1e9, panT = 0, group = [], flags = 0, first = 0, sent = 0;
+  const now = () => performance.now(), tell = (what, more) => bus.emit('net', { what, ...more }), hidden = () => G.document?.visibilityState === 'hidden', here = () => can && fails < 3 && !!room?.voice, wanted = () => here() && S.talk === 'on' && !why && !hidden() && riders.size > 0, seat = s => riders.get(s);
   const loud = () => { for (const r of riders.values()) if (r.talks) return true; return false; };
   function speak(on) { if (on !== speaking) { speaking = on; tell('voice'); } }
 
@@ -26,7 +26,7 @@ export function createVoice({ store, bus, line, riders, account, player, mic: sh
     return setting ||= (async () => {
       const c = ctx = new G.AudioContext({ sampleRate: RATE, latencyHint: 'interactive' }), url = G.origin === 'null' ? 'data:text/javascript,' + encodeURIComponent(IP) : URL.createObjectURL(new Blob([IP], { type: 'text/javascript' })); /* dosyadan açılan sayfada blob adresi geçmez */ try { await c.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); } if (c !== ctx) return false;
       out = new G.AudioWorkletNode(c, 'jf-voices', { numberOfInputs: 0, outputChannelCount: [2] }); out.connect(c.destination); out.port.onmessage = ({ data: m }) => { if (m.stats) return void voice.stats?.(m.stats); const r = seat(m.s); heardAt = now(); if (r && !!r.talks !== m.on) { r.talks = m.on; aim(m.s, r); tell('talk', { rider: r }); } }; out.port.postMessage({ vol: S.voices }); c.resume().catch(() => {}); return true;
-    })().catch(e => { console.warn('[konuşma]', e?.message); setting = null; return false; });
+    })().catch(e => { console.warn('[konuşma]', e?.message); setting = null; fails++; return false; });
   }
   function shut() { release(); for (const s of [...ears.keys()]) deaf(s); const c = ctx; ctx = out = setting = null; c?.close().catch(() => {}); for (const r of riders.values()) r.talks = false; }
 

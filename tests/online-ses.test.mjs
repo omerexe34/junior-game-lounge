@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { END, FRAMES, START, VOICE, VOICES, eachFrame, packVoice } from '../src/net/codec.js';
+import { createRooms } from '../server/src/rooms.js';
+import { game, inside, other, pair } from './online-oyuncu.mjs';
 import { online, sleep, until } from './online-yardim.mjs';
 import { test } from 'node:test';
 
@@ -25,4 +27,15 @@ online('aynı anda dört kişi konuşur, susanın sırası boşalır; hızını 
   for (let i = 0; i < 4; i++) L[i].raw(say(0, START)); await until(() => L[5].heard.length === 4); L[4].raw(say(0, START)); await sleep(80); assert.equal(L[5].heard.length, 4, 'beşinci duyulmaz'); L[0].raw(say(3, END)); await until(() => L[5].heard.length === 5); L[4].raw(say(3)); await until(() => L[5].heard.length === 6, 'boşalan sıra');
   L[5].heard.length = 0; for (let i = 0; i < 200; i++) L[1].raw(say(i * 3, 0, 320)); await sleep(200); assert.ok(L[5].heard.length >= 3 && L[5].heard.length < 14, 'taşkından geçen: ' + L[5].heard.length); assert.equal(L[1].closed, null);
   for (let i = 0; i < 30; i++) L[2].raw(Uint8Array.of(VOICE, 3, 0, 0, 200, 0, 1)); await until(() => L[2].closed); assert.equal(L[2].closed[1], 'bad'); L[3].raw(new Uint8Array(1400).fill(VOICE)); await sleep(50); assert.equal(L[3].closed, null);
+});
+
+online('sesi olmayan motorda oyun eskisi gibi: arkadaş odası bilinir, hiçbir şey sorulmaz, ses iletisi gelse de düşmez; susturulan saklanır', async s => {
+  const a = await game(s.port), b = await game(s.port); try {
+    const code = await pair(a, b); assert.equal(a.net.room.voice, true); assert.deepEqual([a.net.voice.able, a.net.voice.state, a.net.voice.hears], [false, 'none', false]); const c = await rider(s, { map: undefined }); a.net.voice.take(Uint8Array.of(VOICES, 1, 1, 0, 0, 1, 0, 9)); c.drop();
+    const r = other(a); a.net.voice.mute(r.id, true); assert.equal(other(a).muted, true); b.net.leave(); await until(() => !a.net.riders.size); b.net.enter({ t: 'join', code }); await inside(b); await until(() => a.net.riders.size); assert.equal(other(a).muted, true, 'dönünce de susturulmuş'); a.net.voice.mute(r.id, false); assert.equal(other(a).muted, false); a.net.enter({ t: 'quick' }); await until(() => a.net.room?.open); assert.equal(a.net.room.voice, false);
+  } finally { a.stop(); b.stop(); }
+});
+test('günün hakkı azalınca konuşma kapanır, sürmek sürer; dönünce açılır', async () => {
+  let talk = true; const rooms = createRooms({ scores: { record() {} }, talk: () => talk }), got = [], heard = [], join = (id, text) => rooms.hello({ id, pub: 'p' + id, name: 'Ad' + id, pass: null }, { map: 'm', wear: {}, back: false, voice: true }, { text, bytes: b => heard.push(b), open: true, free: true, bye() {} }), a = join(1, () => {}), b = join(2, t => got.push(JSON.parse(t)));
+  try { rooms.on.create(a, {}); rooms.on.join(b, { code: a.room.code }); rooms.voice(a, say()); assert.equal(heard.length, 1); talk = false; await until(() => got.some(m => m.t === 'voice' && !m.on)); rooms.voice(a, say()); assert.equal(heard.length, 1); talk = true; await until(() => got.some(m => m.t === 'voice' && m.on)); rooms.voice(a, say()); assert.equal(heard.length, 2); } finally { rooms.close('restart'); }
 });
