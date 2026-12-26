@@ -51,8 +51,8 @@ const ART = {
     s.along('ibex', dt, 0.290, 0.0610, { slant: 0.10 }); s.along('ibex', tt, 0.150, 0.0125); s.along('dr', tt, 0.432, 0.0190); s.along('dr', ss, 0.215, 0.0120);
   },
   /** Santa Luz Drifter: mercan vernikte alt boruyu boydan boya dolduran koyu erik marka, üst boruda küçük model adı. */
-  kackar(s, dt, tt, ss, b, cs) {
-    s.along('santaluz', dt, 0.304, 0.0590, { off: 0.0010 }); s.along('drifter', tt, 0.150, 0.0165); s.along('santaluz', ss, 0.150, 0.0125); s.along('drifter', cs, 0.150, 0.0090); void b;
+  kackar(s, dt, tt, ss) {
+    s.along('santaluz', dt, 0.304, 0.0590, { off: 0.0010 }); s.along('drifter', tt, 0.150, 0.0165); s.along('santaluz', ss, 0.150, 0.0125);
   },
   /** DR Dirt Crush: alt boruyu baştan sona kaplayan ad, üst boruda marka. */
   taklaci(s, dt, tt) {
