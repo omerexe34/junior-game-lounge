@@ -41,7 +41,7 @@ export function createPhoneView(ctx) {
   let wait = false, hintTo = 0, url = '', lastId = 0; const tell = (s, ms = 2600) => { setHint(s); showHint(true); hintTo = performance.now() + ms; };
   const SAY = { full: () => t('Your album is full. Delete something first.'), norec: () => t('This phone cannot film. Photos work.'), nojump: () => t('No jump near here'), kept: () => null };
   ctx.bus.on('phone', e => { if (e.what === 'follow' && hintTo) hintTo = 1; // öğüdü tutmuş
-    if (e.what === 'photo') { replay(blink, 'go'); ctx.sfx('shutter'); ctx.buzz(18); } else if (e.what === 'rec' || e.what === 'cut') { ctx.sfx('rec'); ctx.buzz(24); } else if (e.what === 'lens') { const D = ctx.store.data.done; if (!D.tel_ipucu) { D.tel_ipucu = 1; ctx.store.touch(); tell(ctx.touch ? t('Tap a rider and the phone follows') : t('Click a rider and the phone follows'), 4200); } }
+    if (e.what === 'photo') { replay(blink, 'go'); ctx.sfx('shutter'); ctx.buzz(18); } else if (e.what === 'rec' || e.what === 'cut') { ctx.sfx('rec'); ctx.buzz(24); } else if (e.what === 'lens') { const D = ctx.store.data.done; if (!D.tel_ipucu && tel().nearby) { D.tel_ipucu = 1; ctx.store.touch(); tell(ctx.touch ? t('Tap a rider and the phone follows') : t('Click a rider and the phone follows'), 4200); } }
     const s = SAY[e.what]?.(); if (s) tell(s, 3200);
   });
 

@@ -66,9 +66,9 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
     const end = performance.now() + ms; if (job && job.q.r === null) job = stop(job); if (suit && suit.s.who !== suit.q) suit = stop(suit);
     do { if (job ||= nextFar()) { if (!advance(job.it, end - performance.now())) return; job.done(); job = null; } else if (calm && (suit ||= nextFull())) { if (!advance(suit.it, end - performance.now())) return; suit.done(); suit = null; } else { if (calm && !warmed) warmed = advance(heat, end - performance.now()); return; } } while (performance.now() < end);
   }
-  /** Tam modeller en yakında duranlara; yer değiştirirken titremesin diye tutan bir süre bırakmaz. */
+  /** Tam modeller en yakında duranlara; yer değiştirirken titremesin diye tutan bir süre bırakmaz. Telefonun izlediği (view.star) uzakta da, beklemeden de tam modeldir: resmin konusu odur. */
   function deal(dt, calm) {
-    for (const q of list) q.near = q.look && q.d < NEAR ? q.near + dt : q.d > HOLD ? 0 : Math.min(q.near, WAIT); let a = null, b = null; for (const q of list) if (q.near > (q.slot ? 0 : WAIT)) { const d = q.d * (q.slot ? 0.7 : 1); q.rank = d; if (!a || d < a.rank) { b = a; a = q; } else if (!b || d < b.rank) b = q; }
+    const star = view.star; for (const q of list) q.near = q.look && star && q.r === star ? WAIT + 1 : q.look && q.d < NEAR ? q.near + dt : q.d > HOLD ? 0 : Math.min(q.near, WAIT); let a = null, b = null; for (const q of list) if (q.near > (q.slot ? 0 : WAIT)) { const d = q.r === star ? 0 : q.d * (q.slot ? 0.7 : 1); q.rank = d; if (!a || d < a.rank) { b = a; a = q; } else if (!b || d < b.rank) b = q; }
     for (const q of list) if (q.slot && q !== a && q !== b && !q.pose.doll) { q.slot.vf.visible = q.slot.body.visible = false; q.slot.who = null; q.slot = null; }
     for (const q of [a, b]) if (q) { if (!q.slot && !q.pose.doll) { const s = slots.find(s => !s.who && s.look === q.look) || calm && slots.find(s => !s.who); if (s) { s.who = q; q.slot = s; s.ready = s.look === q.look; } } else if (q.slot && q.slot.look !== q.look && q.slot.ready) q.slot.ready = false; }
   }
