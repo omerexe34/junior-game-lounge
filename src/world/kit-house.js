@@ -292,7 +292,8 @@ export function buildHouse(o, K) {
       for (const p of flat) flatWindow(S, s, p, more);
       if (f && bal && !blind && (f === 1 || bal === 2)) { const bw = bal === 3 ? sp * 2 - 0.3 : Math.min(sp - 0.1, 2.4); balcony(S, K, s, clamp(bal === 3 ? (u(bc) + u(bc + 1)) / 2 : u(bc), -W / 2 + bw / 2, W / 2 - bw / 2), bw, y0, o2, f === 1 && front && !!shop); walls.bal = [...(walls.bal || []), [clamp(bal === 3 ? (u(bc) + u(bc + 1)) / 2 : u(bc), -W / 2 + bw / 2, W / 2 - bw / 2), bw, y0]]; }
       if (cum) cumba(S, K, s, cc, cw, y0, y0 + T, o2, !!shop);
-      if (s.course && f > 0 && (show || s.stone) && !cum) { S.at().use('plaster').brush(s.trim).grad(); for (const [p, e] of V) S.box(p - (p === -W / 2 ? 0.05 : 0), e + (e === W / 2 ? 0.05 : 0), y0 - 0.08, y0 + 0.06, 0, 0.055, 'klr'); }
+      if (s.course && f > 0 && (show || s.stone) && !cum && !(y0 > art[0] && y0 < art[1])) { // kat silmesi resmi bölmez
+        S.at().use('plaster').brush(s.trim).grad(); for (const [p, e] of V) S.box(p - (p === -W / 2 ? 0.05 : 0), e + (e === W / 2 ? 0.05 : 0), y0 - 0.08, y0 + 0.06, 0, 0.055, 'klr'); }
       if (!s.stone && !blind && f < 2 && more.chance(o.worn ?? 0.3)) { const k = sp / 2 - hw - 0.14, X = -W / 2 + more.int(n > 1 ? 1 : 0, n > 1 ? n - 1 : 1) * sp, ry = more.range(0.3, 0.75); if (k > 0.22 && clear(X - k, X + k, y0) && !(front && !f && dc >= 0 && Math.abs(X - u(dc)) < dw / 2 + k + 0.4)) bare(S, s, clamp(X, -W / 2 + k * 1.3, W / 2 - k * 1.3), y0 + (f ? more.range(0.8, T - 0.9) : ry * 0.8), Math.min(k, 0.6), ry, more); }
     }
     const V = seen(wt); if (roof === 'flat' && !(low > eave - 0.1)) rim[name] = cov && cov[2] > eave - 0.1 ? V : [[-W / 2, W / 2]]; if (wt <= low + 0.05) return;
