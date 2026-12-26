@@ -2,12 +2,12 @@
 import { Ground } from '../src/core/ground.js'; import { createBus } from '../src/core/events.js'; import { Batch } from '../src/world/batch.js';
 import { BOUNDS, baseHeight } from '../src/world/layout.js'; import * as town from '../src/world/town.js'; import * as mountain from '../src/world/mountain.js'; import { mountainField } from '../src/world/mountain-field.js'; import { createKit } from '../src/world/kit.js'; import { createPhysics } from '../src/game/physics.js'; import { wrap, clamp } from '../src/core/math.js';
 const CELL = 2, inB = (b, x, z) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
-export function makeWorld() {
+export function makeWorld(mats = {}) {
   const ground = new Ground(), plan = mountain.plan(), plans = [plan, town.plan()], nx = (BOUNDS.x1 - BOUNDS.x0) / CELL + 1, nz = (BOUNDS.z1 - BOUNDS.z0) / CELL + 1, data = new Float32Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = BOUNDS.x0 + i * CELL, z = BOUNDS.z0 + j * CELL; let y = baseHeight(x, z); for (const p of plans) for (const m of p.mods) if (inB(m.bounds, x, z)) y = m.fn(x, z, y); data[j * nx + i] = y; }
   ground.setHeightmap({ x0: BOUNDS.x0, z0: BOUNDS.z0, cell: CELL, nx, nz, data }, (x, z) => { for (const s of plan.surfaces) if (inB(s.bounds, x, z)) { const m = s.fn(x, z); if (m) return m; } return 'grass'; });
-  const batch = new Batch(), scene = { add() {} }, quality = { level: 'high', foliage: 1, shadows: false }, kit = createKit({ scene, batch, ground, quality, mats: {} });
-  const world = mountain.build({ scene, batch, ground, quality, mats: {}, kit, plans }); return { ground, plan, batch, world, field: mountainField() };
+  const batch = new Batch(), scene = { add() {} }, quality = { level: 'high', foliage: 1, shadows: false }, kit = createKit({ scene, batch, ground, quality, mats });
+  const world = mountain.build({ scene, batch, ground, quality, mats, kit, plans }); return { ground, plan, batch, world, field: mountainField() };
 }
 export const STATS = { speed: 62, accel: 60, jump: 58, air: 55, susp: 55, agility: 64, brake: 65, grip: 55, guard: 30 }, GEO = { wheelR: 0.35, wheelbase: 1.2, travelF: 0.16, travelR: 0.15 };
 /** Hattı gerçek fizikle süren basit sürücü: ileriye bakar, viraj ve atlayış hızına göre frenler. */

@@ -10,7 +10,7 @@ const roadPath = new Path([[0, -135], [0, -153, 12], [55, -166, 40], [205, -198,
 export const road = new Trail(roadPath, { id: 'road', w: 6.5, gMin: -0.128, gMax: 0.02, y0: GATES.mountainRoad.y, y1: SUMMIT.y, blur: 26, round: 14, berm: 0.1, noWide: true, crown: 0.035, step: 1.6 });
 
 const cam = new Trail(new Path([[-15, -508], [-40, -497, 20], [-110, -496, 40], [-200, -470, 13], [-186, -446, 13], [-110, -420, 40], [-38, -386, 12], [-40, -360, 12], [-120, -368, 50], [-214, -392, 13], [-212, -364, 13], [-130, -300, 60], [-44, -244, 12], [-52, -216, 12], [-146, -214, 12], [-142, -188, 12], [-60, -168, 40], [-3, -160]]), {
-  id: 'cam', w: 3.2, gMin: 0.045, gMax: 0.165, y0: SUMMIT.y, y1: FOOT, berm: 0.85, blur: 18, round: 7, stepA: 2.6,
+  id: 'cam', w: 3.2, gMin: 0.045, gMax: 0.165, y0: SUMMIT.y, y1: FOOT, berm: 1.05, blur: 18, round: 7, stepA: 2.6,
   jumps: [
     { leg: 1, t: 42, type: 'table', v: 8.6, deg: 11 },
     { leg: 2, t: 26, type: 'table', v: 9.2, deg: 12 },
@@ -30,7 +30,7 @@ const cam = new Trail(new Path([[-15, -508], [-40, -497, 20], [-110, -496, 40], 
   decks: [{ leg: 8, t: 6, len: 20, clear: 1.5, rail: true, w: 2.8, raise: 0.5 }],
 });
 const sarikiz = new Trail(new Path([[-3, -497.5], [-3, -468, 14], [19, -436, 10], [-19, -398, 9.5], [18, -360, 10], [-19, -322, 10], [18, -284, 10], [-16, -246, 10], [7, -210, 16], [0, -160]]), {
-  id: 'sarikiz', w: 2.8, gMin: 0.08, gMax: 0.4, y0: SUMMIT.y, y1: FOOT, berm: 0.9, blur: 10, round: 4,
+  id: 'sarikiz', w: 2.8, gMin: 0.08, gMax: 0.4, y0: SUMMIT.y, y1: FOOT, berm: 1, blur: 10, round: 4,
   jumps: [
     { key: 'kayaDrop', leg: 2, t: 14, type: 'drop', v: 11, deg: -3, H: 1.5, La: 5, run: 8, face: 'rock' },
     { key: 'kokStep', leg: 4, t: 12, type: 'gap', v: 11.6, deg: 6, La: 5, run: 1, floorY: 1.1 },
@@ -45,7 +45,7 @@ const kazPath = new Path([[4.5, -497.5], [10, -484, 14], [36, -473, 16], [102, -
 export const kazCross = crossings(kazPath, roadPath).map(c => ({ s: c.sa, y: road.base(c.sb), sb: c.sb }));
 const [X1, X2] = kazCross;
 const kaz = new Trail(kazPath, {
-  id: 'kaz', w: 4, gMin: 0.05, gMax: 0.3, y0: SUMMIT.y, y1: FOOT, berm: 0.9, blur: 12, round: 5,
+  id: 'kaz', w: 4, gMin: 0.05, gMax: 0.3, y0: SUMMIT.y, y1: FOOT, berm: 1.05, blur: 12, round: 5,
   pins: [{ leg: 5, t: 41, y: 97.4 + RISE_BY }, { s: X1.s - 11.2, y: X1.y + 5 }, { s: X1.s + 19, y: X1.y - 4.5 }, { s: X2.s - 8.5, y: X2.y + 3.4 }, { s: X2.s + 18, y: X2.y - 3.4 }],
   jumps: [
     { leg: 1, t: 15, type: 'table', v: 9, deg: 16, step: 2, R: 14 },
@@ -57,6 +57,6 @@ const kaz = new Trail(kazPath, {
     { key: 'kopruDrop', s: X2.s + 6, type: 'drop', v: 10.8, deg: 0, La: 4, run: 10, H: 2.4, hk: 1.5 },
     { key: 'hip', leg: 8, t: -0.4, type: 'table', v: 11.5, deg: 15, step: 3, R: 22, lz: 12, hip: true, wl: 8 },
   ],
-  decks: [{ jump: 0, w: 3, clear: 0.2 }, { jump: 1, before: -3, w: 2.6, clear: 1.4, rail: true }, { jump: 3, from: -13.5, to: -6.6, w: 2.8, clear: 1, rail: true }, { jump: 3, from: -6.6, w: 4.6, clear: 2.6, kind: 'roof' }, { jump: 5, w: 3.4, before: -2, clear: 0.4 }, { jump: 6, before: -1, w: 3.2, clear: 0.3, rail: true }],
+  decks: [{ jump: 0, w: 3, clear: 0.2 }, { jump: 1, before: -3, w: 2.6, clear: 1.4, rail: true }, { jump: 3, from: -13.5, to: -6.6, w: 2.8, clear: 1, rail: true }, { jump: 3, from: -6.6, w: 4.6, clear: 2.6, kind: 'roof' }, { jump: 4, from: -4.4, w: 3.4, clear: 0.3 }, { jump: 5, w: 3.4, before: -2, clear: 0.4 }, { jump: 6, before: -1, w: 3.2, clear: 0.3, rail: true }],
 });
 export const LINES = { road, cam, sarikiz, kaz };

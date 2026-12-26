@@ -6,6 +6,8 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 
 /** Ses odağı: müzik dinleyenin müziği kesilmez, telefon çalınca oyun susar, sonra geri açılır. */
@@ -58,6 +60,27 @@ final class GameSound implements AudioManager.OnAudioFocusChangeListener {
         focused = false;
         stoppedAt = SystemClock.elapsedRealtime();
     }
+
+    /**
+     * Arkadaşlarla konuşma başladı ya da bitti. WebView mikrofonu açınca telefonu görüşme kipine alır: oyunun sesi incelir, Bluetooth kulaklık telsiz sesine düşer, ses tuşları görüşmeyi ayarlar.
+     * Kip oyunun kipine geri çekilir; yankıyı WebView'in kendi süzgeci keser. WebView kipi mikrofon açıldıktan biraz sonra değiştirebildiği için iki kez bakılır.
+     */
+    void mic(boolean on) {
+        main.removeCallbacks(normal);
+        if (!on) return;
+        normal.run();
+        main.postDelayed(normal, 700);
+    }
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable normal = new Runnable() {
+        @Override public void run() {
+            try {
+                if (Build.VERSION.SDK_INT >= 31) audio.clearCommunicationDevice();
+                if (audio.getMode() == AudioManager.MODE_IN_COMMUNICATION) audio.setMode(AudioManager.MODE_NORMAL);
+            } catch (RuntimeException e) { /* bazı telefonlar kipi değiştirtmez: konuşma yine çalışır */ }
+        }
+    };
 
     /** Başka bir uygulama müzik çalıyor mu? Sayfanın iş parçacığından okunur. */
     boolean otherMusic() { return otherMusic; }

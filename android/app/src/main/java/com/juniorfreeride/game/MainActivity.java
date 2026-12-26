@@ -1,5 +1,6 @@
 package com.juniorfreeride.game;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -14,6 +15,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.ViewGroup;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
@@ -44,6 +46,10 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
     private long firstCrash;
     /** Oyunun daha okumadığı davet bağlantısı (juniorfreeride://k/KOD?s=SUNUCU). Köprü başka iş parçacığından alır. */
     private String link = "";
+
+    private static final int MIC = 1;
+    /** Android'in izin sorusunu bekleyen sayfa isteği. */
+    private PermissionRequest micWanted;
 
     private boolean backPending;
     private final Runnable backTimeout = new Runnable() {
@@ -137,6 +143,33 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         if (web != null) web.evaluateJavascript("window.JFHost&&JFHost." + call + ";", null);
     }
 
+    // --- Mikrofon (arkadaş odasında konuşma) ---
+
+    @Override public void onMicWanted(PermissionRequest request) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE }); return; }
+        boolean asked = micWanted != null;
+        if (asked) micWanted.deny();
+        micWanted = request;
+        if (!asked) requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, MIC);
+    }
+
+    @Override public void onMicCancelled(PermissionRequest request) { if (request == micWanted) micWanted = null; }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != MIC || micWanted == null) return;
+        PermissionRequest request = micWanted;
+        micWanted = null;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+        else request.deny();
+    }
+
+    @Override public void onMic(final boolean on) {
+        main.post(new Runnable() {
+            @Override public void run() { sound.mic(on); }
+        });
+    }
+
     // --- Yaşam döngüsü ---
 
     @Override protected void onResume() {
@@ -174,6 +207,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
     }
 
     private void closeWeb() {
+        micWanted = null;
         if (web == null) return;
         root.removeView(web);
         web.destroy();

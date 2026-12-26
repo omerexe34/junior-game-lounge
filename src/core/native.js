@@ -4,7 +4,7 @@
  * Kabuk -> oyun, window.JFHost:   back() oyun işledi mi · pause() · resume() · insets(üst, sağ, alt, sol) CSS pikseli · sound(açık mı) · link() yeni davet bağlantısı var
  * Oyun -> kabuk, window.JFNative: buzz(ms) pattern(süreler, şiddet) exit() version() insets() playing(açık) fps(kip) ready() otherMusic() updateWebView()
  *                                 save(json, damga) load() saved() copy(yazı) paste()
- *                                 reach(kökenler) ağda yalnız bunlara izin · share(yazı) paylaş sayfası · link() uygulamayı açan davet, bir kez
+ *                                 mic(açık) mikrofon açıldı, kapandı: ses oyunun sesi kalsın · reach(kökenler) ağda yalnız bunlara izin · share(yazı) paylaş sayfası · link() uygulamayı açan davet, bir kez
  *
  * Kayıt yedeği: WebView'in deposu temizlenebilir, uygulama aniden kapatılırsa son yazılanı da kaybedebilir. Kayıt bu yüzden kabuğun kendi
  * deposuna da yazılır; açılışta hangisi yeniyse o kullanılır. Geri yükleme bu dosya içe aktarılırken, yani oyun kaydını okumadan önce olur.
@@ -100,6 +100,8 @@ export function createNative({ onBack = () => false, onPause = () => {}, onResum
     get otherMusic() { return !!call('otherMusic'); },
     /** Birlikte sürüşün ulaşacağı kökenler ['https://sunucu', …]; kabuk ağda yalnız bunlara yol verir. */
     reach: origins => { call('reach', origins.join(' ')); },
+    /** Mikrofon açıldı ya da bırakıldı: Android telefon görüşmesi kipine geçip müziği inceltmesin. */
+    mic: on => { call('mic', !!on); },
     /** Uygulamayı açan davet bağlantısı ya da ''; okununca biter. */
     link: () => String(call('link') || ''),
     /** Yazıyı paylaşır. 'shared': telefonun paylaş sayfası açıldı (ya da oyuncu vazgeçti) · 'copied': panoya kondu · '': olmadı. Dokunuşun içinden çağrılmalı. */

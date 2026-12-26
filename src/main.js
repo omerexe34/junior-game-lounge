@@ -15,7 +15,7 @@ import { openPhone } from './core/phone.js';
 import { createLoop, createPacer } from './core/tempo.js';
 import { advance } from './core/slice.js';
 import { TOUCH, judge, leastPixels, mostPixels, pickQuality } from './core/quality.js';
-import { byId, deriveStats, withBike, PRO_LOADOUT } from './data/catalog.js';
+import { byId, deriveStats, withBike, worn, PRO_LOADOUT } from './data/catalog.js';
 import { lang, t, tn } from './i18n/index.js';
 import { createWorld } from './world/index.js';
 import { prepareTextures } from './world/materials.js';
@@ -68,7 +68,7 @@ async function boot() {
   stage.fit(innerWidth, innerHeight, 0.5);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.12, 2600), ground = new Ground();
   const input = createInput(canvas, a => onAction(a)); input.enabled = false;
-  const audio = createAudio(bus, { helmet: byId[store.data.loadout.helmet]?.style !== 'none', touch: TOUCH, level: quality.level, bike: () => byId[wear().bike] }); // sesler dünya kurulurken ayrı bir işçide üretilir
+  const audio = createAudio(bus, { helmet: byId[store.data.loadout.helmet]?.style !== 'none', touch: TOUCH, level: quality.level, bike: () => byId[wear().bike], hub: () => worn(wear(), 'hub') }); // sesler dünya kurulurken ayrı bir işçide üretilir
   let ui = null; const bar = createLoadBar({ bar: $('#load-bar'), text: $('#load-text') }), early = (p, s) => { performance.mark('jf:yukle ' + p); bar(p, s); };
   const step = async (p, s) => { early(p, s); await new Promise(r => setTimeout(r)); };
   await stocked; const world = await createWorld({ scene, renderer, ground, quality, textures, baked, progress: early });
@@ -83,7 +83,7 @@ async function boot() {
   const pbus = { on: bus.on, emit(k, d) { if (!demo) bus.emit(k, d); } };
   let stats = deriveStats(wear()); const film = deriveStats(PRO_LOADOUT), ph = createPhysics({ ground, bus: pbus, stats: () => (demo ? film : stats), geo: () => byId[wear().bike].geo, obstacles: life }), P = ph.player;
   const tricks = createTricks({ bus, player: P }), cam = createCamera({ camera, ground, input, reduced: REDUCED }), fx = createFx({ scene, renderer, ground });
-  for (const k of ['sound', 'music']) audio.setVolume?.(k, store.data.settings[k]);
+  for (const k of ['sound', 'music', 'hub']) audio.setVolume?.(k, store.data.settings[k]);
   const S = store.data.settings; input.sens = S.sens ?? 1; input.invert = !!S.invert; cam.mode = S.cam || 0;
   const avatar = createAvatar({ scene, ground, quality, player: P, loadout: wear(), cam, fx, isDemo: () => demo }), { vf, bike, rider, pose, endCrash, crashView } = avatar;
   const guide = createGuide({ scene, player: P, ground, world, missions, store, bus, quality }), assist = createAssist({ player: P, ground, world, missions, store, bus, guide });
@@ -152,6 +152,7 @@ async function boot() {
     startMission(id) { if (missions.rollPoint(id)) return actions.lift(id); const at = missions.startPoint(id); if (!at) return missions.start(id); if (missions.active) missions.abort(); teleport(at.x, at.y, at.z, at.yaw, () => missions.start(id)); /* önce ışınlan, sonra başlat: yoksa kendi ışınlanmamız hile sayılır */ }, abortMission() { missions.abort(); },
     /** Transferin gerisine götürür ve onu hedef yapar. Önce ışınlan, sonra başlat: ışınlanma göreve hile sayılmasın. */
     gotoTransfer(id) { const at = missions.runUp(id); if (missions.active) missions.abort(); if (at) teleport(at.x, at.y, at.z, at.yaw, () => missions.start(id)); else missions.start(id); },
+    /** Garajda göbeği dinletir: arka teker kalkar, elle döndürülür. */ spinHub(id) { shopRoom.show?.spinHub(); audio.spinHub(byId[id].voice ? byId[id] : worn({ ...shown, hub: id }, 'hub')); },
     preview(l) { shown = l || store.data.loadout; shopRoom.show?.setLoadout(shown); }, focus(s) { shopRoom.show?.focus(s); }, /** Vitrinde dokunulan parçanın yuvası. */ pick(x, y) { return shopRoom.show?.pick(x, y); },
     /** Ayarlar > Görüntü: bu telefonda son sürüş nasıl aktı. */
     flow() {
@@ -185,7 +186,7 @@ async function boot() {
   bus.on('bump', d => { cam.kick(sat((d.impact || 0) / 14)); if (d.x !== undefined && d.speed > 3.5) fx.sparks(d.x, d.y + 0.25, d.z, d.nx, d.nz, P.vel.x, 0.4, P.vel.z, Math.round(3 + d.impact * 1.4), 'stone'); });
   bus.on('edge', () => { if (!demo) bus.emit('toast', { text: t('The road ends here'), sub: t('Turn back'), kind: 'info' }); });
   bus.on('equip', e => { if (e?.slot === 'bike') trial = null; dressSoon(); });
-  let ownMusic = false; bus.on('setting', ({ key, value }) => { if (key === 'music') { ownMusic = value > 0; hush(); } if (key === 'sens') input.sens = value; else if (key === 'invert') input.invert = value; else if (key === 'hour') world.env.setHour?.(value); else if (key === 'cam') cam.mode = value; else if (key === 'sound' || key === 'music') audio.setVolume?.(key, value); else if (key === 'fps') { pacer.setMode(value); native.fps?.(value); } else if (key === 'quality') { const q = pickQuality(value, { memo: { level: set0.autoLevel, key: set0.autoKey } }); quality.dpr = q.dpr; px = quality.px = q.px; quality.auto = false; pacer.reset(); } });
+  let ownMusic = false; bus.on('setting', ({ key, value }) => { if (key === 'music') { ownMusic = value > 0; hush(); } if (key === 'sens') input.sens = value; else if (key === 'invert') input.invert = value; else if (key === 'hour') world.env.setHour?.(value); else if (key === 'cam') cam.mode = value; else if (key === 'sound' || key === 'music' || key === 'hub') audio.setVolume?.(key, value); else if (key === 'fps') { pacer.setMode(value); native.fps?.(value); } else if (key === 'quality') { const q = pickQuality(value, { memo: { level: set0.autoLevel, key: set0.autoKey } }); quality.dpr = q.dpr; px = quality.px = q.px; quality.auto = false; pacer.reset(); } });
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.unlock(), { once: true });
 
   /** Kare temposu yükü azaltınca ya da artırınca: 2 tam, 1 az, 0 en az. */
@@ -224,7 +225,8 @@ async function boot() {
   bus.on('setting', wake); document.addEventListener('visibilitychange', wake);
   const roomScreens = { shop: 1, garage: 1 }; 
 
-  let net = null, others = null, crowd = false, titled = false; openNet({ store, bus, world, player: P, ground, reach: native.reach }).then(n => { net = n; ui.bind({ net }); arrive(); }); // birlikte sürüş; oyuncu istemeden ağa çıkmaz
+  let net = null, others = null, crowd = false, titled = false; openNet({ store, bus, world, player: P, ground, reach: native.reach, mic: native.mic }).then(n => { net = n; ui.bind({ net }); arrive(); }); // birlikte sürüş; oyuncu istemeden ağa çıkmaz
+  bus.on('net', e => { if (e.what === 'talk' || e.what === 'room') audio.under(!!net?.voice.loud); }); // arkadaş konuşurken oyun kısılır
   bus.on('net', async () => { if (crowd || !net?.room) return; crowd = true; others = (await import('./game/others.js')).createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }); }); // öteki sürücüler ilk odada yüklenir: tek başına oynayan bedelini ödemez
   /** Davet bağlantısıyla gelindi: başlık açılınca ya da sürerken Online ekranı açılır, odaya girilince sürüş başlar. */
   function arrive() { const link = net && titled && native.link(); if (link && net.invited(link)) ui.open('online', 'davet'); }
