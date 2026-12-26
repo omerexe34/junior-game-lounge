@@ -2,9 +2,9 @@
 
 Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi (ya da yapay zekâ) içindir. 26 Aralık 2026'daki durumu anlatır. Mimari `docs/MIMARI.md`, modeller `docs/MODELLER.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir; burada yalnız **ne istendi, ne bitti, ne yarım, sırada ne var** yazar.
 
-## 0. Durum (26 Aralık 2026, 15:30 UTC)
+## 0. Durum (26 Aralık 2026, 18:25 UTC)
 
-Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **Dal: `claude/happy-cori-yyjnyj`.** Oyuncunun elindeki son sürüm **2.10.2** (16:33 UTC; mikrofon düzeltmesi, gerçek telefonda doğrulanmadı; Maçka, Commensal FRX, Dartmoon Wasp, V12, Gigant Rein, Rockraider Street, dört Rox şoku, kırmızı ZEK, 12 göbek sesi, sesli konuşma, canlı rakipler, 3-2-1 ile "Yarışı başlat", oyundaki telefon, tek teker, yeni düğmeler). Sınırsız para açık (`src/main.js` `BOL_PARA`; herkese açık sürümden önce kapanır).
+Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **Dal: `claude/happy-cori-yyjnyj`.** Oyunun adı artık **Stepdown** (paket adı `com.juniorfreeride.game`, `juniorfreeride://`, kayıt anahtarları ve depo adı bilerek eski kaldı: değişirse yeni sürüm eskisinin üstüne kurulmaz, kayıt silinir). Oyuncuya verilen son sürüm **2.11.0**: iki kat uzun Maçka (220 m, merdivenler boş, üçlü zor), kaska takılan kamera, yeni merdiven ve lastik sesleri, yeni düzenli ekranlar, oyuncunun kendi logosu. Mikrofon düzeltmesi (2.10.2) gerçek telefonda henüz doğrulanmadı.
 
 **Başka hesaptan sürdürmek için**
 1. Oyuncu yeni oturuma `junior-freeride-devir.zip` dosyasını yükler: içinde **imza anahtarı**, bisiklet ve Maçka fotoğrafları, ekip betikleri, ekiplerin notları vardır. Bunların hiçbiri depoya konmaz.
@@ -13,13 +13,17 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **D
 4. Sunucu ve ses için ağ sırları hesaba bağlıdır, yeni ortamda oyuncudan güvenli kutuyla yeniden istenir: `api.cloudflare.com` (Bearer; izin: Workers Scripts düzenle, Account Settings oku) ve `api.elevenlabs.io` (başlık `xi-api-key`). Sunucu bu anahtarlar olmadan da çalışır; yalnız yenisini yüklemek ister. Sunucunun adresini oyuncu bilir (zipteki `ADRES.txt`), depoya yazılmaz; APK'ya `ONLINE=wss://…` ile girer.
 5. APK: `package.json` ve `package-lock.json` numarasını artır, zipteki `betik/ara2.sh` ile `betik/yayin.sh` ne yapıyorsa onu yap (`docs/ANDROID.md`).
 
-**Sıradaki işler, sırasıyla**
-0. **En yeni söz (26 Aralık, 16:03 UTC), her şeyden önce:** "Oyuncu mekanikleri iyi değil; Maçka çok kısa; merdiven arası mesafe çok az, 2 katı olmalı; üçlü zor atılmalı." Görevler: `gorev-mekanik.md` ve `gorev-macka.md` sonu (üçüncü yarı). 16:37: "Merdiven, lastik sesleri daha iyi olsun; UX, UI, giriş ekranı profesyonel olsun." Görevler: `gorev-sesler.md`, `gorev-arayuz.md`. 17:11: dört bisiklet fotoğrafı daha, "önce Maçkalı yeni sürüm, bunlar sonraki sürümde": `gorev-birebir2.md`. 17:44: **oyunun yeni adı Stepdown** (oyuncu önce "Stepdown Freeride" seçti, 17:47'de "isim çok uzun" dedi: her yerde yalnız Stepdown yazar, Freeride logoda küçük ikinci satırdır, mağaza başlığı "Stepdown: Freeride" olabilir; "Junior olmasın", "çok iyi bir logo olsun"). Yalnız görünen ad değişir: paket adı `com.juniorfreeride.game`, `juniorfreeride://` bağlantısı, kayıt anahtarları, sunucu adı ve depo adı AYNI kalır, yoksa güncelleme eskisinin üstüne kurulmaz ve kayıtlar gider. Logo görevi: `gorev-logo.md`.
-1. (Yapıldı: 2.10.1 verildi, beş fotoğraf bisikleti ve Maçka içinde.)
-2. Trax Recess (`yap/bis-en`, denetim bekler; şok yuvası dar, `tests/parca-takma` içindeki sahin payı onunla kalkar).
-3. Işık, renk, yağmur, çamur (`yap/hava`); kask kamerası (`yap/kaskkam`); insanlar (`yap/insan`); harita ekranı (`yap/yol`); çekime puan (`yap/telefon`); yarış gösterisi (`yap/yaris`); tek teker yolları (`yap/kumanda`).
-4. Seslendirme (`gorev-seslendirme.md`), sonra diller (`gorev-dil.md` sonu).
-5. Bekleyen eski ekipler: akis, catal, fren, disk, koruma, karakter, merdiven, detay. Sonra jant, lastik, gidon, aktarma, şehrin süsleri ve uzak evler, iOS (`yap/ios`), son denetim ve 3.0.0.
+**Sıradaki işler, sırasıyla** (yarım dalların hepsi `docs/devir/yarim/dallar.bundle` içinde; ekip betikleri, notlar, taslaklar ve raporlar zipte)
+1. **Görünüm:** "Logoyu daha iyi yap; sayfalar, UI çok iyi olmalı; yapay zekâ işi gibi durmamalı." Ekranların yeri ve işi iyi ve sınanmış, görünüşü değişecek: krem kâğıt, yuvarlak tahta yazı ve emaye tabela gider; logonun dili gelir (basamak, eğim, sert kenar, koyu, beyaz, tek sarı; gerçek oyun resimleri, büyük sayılar). Aşağıdaki "emaye tabela, kâğıt harita dili" sözü bununla geçersizdir. Görev metni zipte `gorunum/IS.md`; üç yön ile bir seçici planlandı (`gorunum/tasarim.js`), taslaklar yarım. Logo: çizgileri düzeltilmiş üç hâli zipte `gorunum/logo/`.
+2. **Oyuncu mekanikleri** (`gorev-mekanik.md`, `yap/mekanik`): zıplama basış süresine bağlandı, beden ve kamera düzeldi; iniş, düşme ve son denetim kaldı. Ana dalla `assist.js` ve `camera.js` çatışır. Birleşince Maçka'nın üçlüsü yeniden ölçülür: `dev/harita/macka.mjs insan` (kolay %10'dan az, normal %25-45, usta %60-80; sayılar `AYAR`, `src/world/macka-plan.js`), sonra `dev/rakip.mjs`.
+3. **Seslendirme** (`gorev-seslendirme.md`, son bölümü geçerli; `yap/seslendirme`): ses **Tugay**, spiker değil kenardan çeken arkadaş, "dur dur" demez. Türkçe ve İngilizce sözler kaydedildi, çalan bölüm ve ayar yarım. ElevenLabs hakkı 3 Ocak'ta biter.
+4. **Işık, renk, yağmur, çamur** (`gorev-hava.md`, `yap/hava`): altın kaplama ve gölge yapıldı, yağmur ve çamur başlamadı.
+5. **Teker kaldırma yolları** (`yap/kumanda`): çoğu yazıldı, denetim bekler. **Maçka** (`yap/macka`): son denetim yarım; uzakta ağaçların arasında deniz görünüyor.
+6. **Dört fotoğraf bisikleti** (`gorev-birebir2.md`; fotoğraflar ve ekip betikleri zipte): DR Ibex yeniden, Radion Loop, Skott Rambler, Zerone G4. Başlamadı.
+7. Trax Recess (`yap/bis-en`); insanlar (`yap/insan`); harita ekranı (`yap/yol`); çekime puan (`yap/telefon`); yarış gösterisi (`yap/yaris`).
+8. Diller (`gorev-dil.md` sonu, yaklaşık 20 dil). Sunucunun yeni sürümü (sayfalarında yeni ad) süren yokken yüklenir.
+9. Bekleyen eski ekipler: akis, catal, fren, disk, koruma, karakter, merdiven, detay. Sonra jant, lastik, gidon, aktarma, şehrin süsleri ve uzak evler, iOS (`yap/ios`), betik 2,7 MB sınırının üstünde (`sayfa` sınaması 2 kırmızı), son denetim ve 3.0.0.
+Oyuncu tarayıcı sürümü **istemiyor**, yalnız APK. Biten her parça beklemeden APK ile verilir, modeller ve ekranlar resimle gösterilir.
 
 **Oyuncunun en yeni sözleri (26 Aralık), öncelik bunlarda:**
 1. "Oyun iyi ama harita, yarışlar, bisiklet yolu, teker yapma, kontroller çok ama çok iyi olsun; online için her şeyi hazırla, VDS alınca direkt girelim."
@@ -64,7 +68,7 @@ Oyunun sahibi Türkçe konuşur, teknik değildir, Android telefonda oynar. Soru
 5. **Online oyun ve hesap açma.** Sunucuyu (VDS) oyuncu alacak.
 6. **Uygulama olarak APK ve iOS.** İnternet sitesi yok. GitHub Pages ve eski yayın sayfası güncellenmez.
 7. **Değiştirilebilir bisiklet parçaları:** maşa, amortisör, fren, lastik, jant, gidon, elcik, sele, pedal, kadro boyası (iki renk).
-8. Arayüz yapay zekâ elinden çıkmış gibi durmayacak: emaye tabela, boyalı ahşap, kâğıt harita dili.
+8. Arayüz yapay zekâ elinden çıkmış gibi durmayacak (yeni dil: bölüm 0, iş 1).
 
 ## 2. Kod nerede
 - En yeni dal: `claude/happy-cori-yyjnyj` (eskisi `claude/upbeat-newton-t1ig26`). **`main` eski siteyi tutar, dokunulmaz.** Son yayımlanan sürüm 2.3.0 (`c066214`). 26 Aralık'ta oyuncuya bu dalın **2.9.0 deneme APK'sı** da verildi (yeni şehir ve yeni kasklar, yarım hâliyle); sonraki sürümün numarası bundan büyük olmalı.
