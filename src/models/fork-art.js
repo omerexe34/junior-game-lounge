@@ -34,7 +34,7 @@ class Leg {
 
 /** Marka -> düzen. up: kemerin yanındaki işaretlerin kayması (küçük tekerde bacak kısalır), w: { model, line: serinin adı, travel } */
 const ART = {
-  rox(L, w, up) { L.up('shard', 0.262 + up, 0.022, 0.044, { mirror: true }); const e = L.down('roxv', 0.214, 0.034, 0.0375, { sx: 1.08 }); L.down(w.model + 'v', 0.250 + up, 0.030, 0.0150); L.down(w.line, e - 0.008, 0.034, 0.0085); },
+  rox(L, w, up) { L.up('shard', 0.262 + up, 0.022, 0.044, { mirror: true }); const e = L.down('roxv', 0.214, 0.034, 0.0375, { sx: 1.08 }); L.down(w.model + 'v', 0.257 + up, 0.032, 0.0200); L.down(w.line, e - 0.008, 0.034, 0.0085); },
   /** Kalın model adı, ucunda iki satırlık künye: üstte marka, altında seri. Uzun ad, künye dingilin üstünde kalacak kadar daralır. */
   rokko(L, w, up) { const c = L.r * 1.22, k = L.left ? -1 : 1, t = 0.254 + up, sx = w.model.length > 3 ? 0.86 : 1.16, e = L.down(w.model, t, c, 0.0320, { len: Math.min(glyphs(w.model).w * 0.00016 * sx, t - 0.110) }) - 0.007; L.down('rokkos', e, c - k * 0.0060, 0.0128, { len: 0.056 }); L.down(w.line, e, c + k * 0.0088, 0.0072, w.line.length > 4 ? { len: 0.056 } : {}); },
 };

@@ -12,13 +12,13 @@ export function contrast(a, b) { const l = Math.abs(lum(a) - lum(b)); _a.set(a);
 const mix = (a, b, t) => '#' + _a.set(a).lerp(_b.set(b), t).getHexString();
 
 /** İç boru kaplamaları. */
-export const TUBE = { siyah: ['#232428', 0.17, 0.90], altin: ['#a87126', 0.29, 1], krom: ['#d5d9dc', 0.10, 1] };
+export const TUBE = { siyah: ['#232428', 0.17, 0.90], altin: ['#a56c28', 0.26, 1], krom: ['#d5d9dc', 0.10, 1] };
 /**
- * Bisiklet başına donanım rengi; verilmeyen boyadan türetilir. finish: fabrika boyasının yüzeyi ('satin' ipek mat, 'matte', 'flake' simli, 'metal' çıplak metal; yoksa parlak vernik),
+ * Bisiklet başına donanım rengi; verilmeyen boyadan türetilir. finish: fabrika boyasının yüzeyi ('satin' ipek mat, 'ipek' ipek mat altında ince metal, 'matte', 'flake' simli, 'metal' çıplak metal; yoksa parlak vernik),
  * tube: iç boru, lowers: alt bacak ('paint' kadronun kendi rengi), ink: üstündeki yazı, spring: yay, trim: amortisörün eloksal halkaları, pop: mafsal kapakları ve kelepçe, hub, nipple, pedal, lever: verilmezse siyah.
  */
 export const STYLE = {
-  firtina: { finish: 'satin', tube: 'altin', lowers: '#ee4f04', ink: '#0d0d0f', spring: '#ea4b04', trim: '#a82a24', pop: '#1b1c1f' },
+  firtina: { finish: 'satin', tube: 'altin', lowers: '#f26206', ink: '#0d0d0f', spring: '#ee5c05', trim: '#a82a24', pop: '#1b1c1f' },
   ida: { tube: 'altin', lowers: '#17181b', ink: '#ffffff', spring: '#d8f03a', pop: '#d8f03a', trim: '#1b1c1f' },
   kartal: { tube: 'altin', lowers: '#17181b', spring: '#e9e6dc', pop: '#c8ccd0' },
   sahin: { tube: 'altin', lowers: '#17181b', spring: '#2a2c31', pop: null },
@@ -26,7 +26,7 @@ export const STYLE = {
   kackar: { tube: 'altin', lowers: '#17181b', pop: '#c8ccd0' },
   taklaci: { tube: 'siyah', lowers: '#f2f4f4', pop: '#c8ccd0', crank: '#ccd1d5' },
   marti: { tube: 'siyah', lowers: 'paint', pop: '#26282c', rim: '#e9ecef' },
-  yoruk: { tube: 'siyah', lowers: '#17181b', pop: null },
+  yoruk: { finish: 'ipek', tube: 'altin', lowers: '#ecdcb4', ink: '#0a5237', pop: '#1b1c1f' },
   keci: { tube: 'siyah', lowers: '#17181b', pop: '#c8ccd0' },
   cakal: { tube: 'siyah', lowers: '#17181b', pop: '#c8ccd0' },
 };
@@ -38,7 +38,7 @@ export function legible(base, c, min) { for (let t = 0; t < 1; t += 0.05) for (c
 export function materials(o, item, paint, { rim, brake, tire, second, fork, shock, bar, grips, saddle, pedals, far = false }) {
   const st = STYLE[item.id] || {}, base = paint.color || item.colors.frame, light = lum(base) > 0.6, own = !second?.color && !second?.tonal, accent = legible(base, own ? item.colors.accent : second.color || mix(base, light ? '#000000' : '#ffffff', light ? 0.5 : 0.3), 0.3);
   const text = item.colors.text && !paint.color && own ? item.colors.text : legible(base, accent, 0.42), dark = lum(accent) < 0.25, pop = (own && st.pop) || (dark ? '#c8ccd0' : accent), tube = TUBE[fork?.tube || st.tube] || TUBE.siyah, simple = !!st.simple, lowers = fork?.lowers || (st.lowers === 'paint' ? base : st.lowers) || accent, wheel = rim.color || '#1b1c1e';
-  const look = paint.color ? paint : { [st.finish]: true }, finish = look.metal ? { rough: 0.30, metal: 0.92, coat: 0.35 } : look.matte ? { rough: 0.58, metal: 0, coat: 0.06 } : look.satin ? { rough: 0.50, metal: 0, coat: 0.3 } : look.flake ? { rough: 0.36, metal: 0.5, coat: 1 } : { rough: 0.42, metal: 0.05, coat: 1 }, lines = second?.metal ? { rough: 0.32, metal: 0.8, coat: 0.6 } : finish, P = (color, x) => ({ color, ...x }), ano = c => P(c, { rough: 0.30, metal: 0.92 }), wall = tire.wall && tire.wall !== '#1a1a1a';
+  const look = paint.color ? paint : { [st.finish]: true }, finish = look.metal ? { rough: 0.30, metal: 0.92, coat: 0.35 } : look.matte ? { rough: 0.58, metal: 0, coat: 0.06 } : look.satin ? { rough: 0.50, metal: 0, coat: 0.3 } : look.ipek ? { rough: 0.40, metal: 0.6, coat: 0.35 }: look.flake ? { rough: 0.36, metal: 0.5, coat: 1 } : { rough: 0.42, metal: 0.05, coat: 1 }, lines = second?.metal ? { rough: 0.32, metal: 0.8, coat: 0.6 } : finish, P = (color, x) => ({ color, ...x }), ano = c => P(c, { rough: 0.30, metal: 0.92 }), wall = tire.wall && tire.wall !== '#1a1a1a';
   return {
     paint: { ...P(base, finish), kind: 1, second: accent, text }, paintB: P(accent, lines), weld: { ...P(mix(base, '#000000', 0.12), { ...finish, rough: finish.rough + 0.08 }), kind: 1, second: mix(accent, '#000000', 0.12), text },
     lowers: { ...P(lowers, { rough: 0.40, metal: 0.05, coat: simple ? 0.4 : 1 }), kind: 1, second: mix(lowers, '#ffffff', 0.25), text: fork?.ink || (!fork?.lowers && st.ink) || (contrast(lowers, accent) > 0.35 ? accent : lum(lowers) > 0.55 ? '#17181a' : '#e9e6dc') },
