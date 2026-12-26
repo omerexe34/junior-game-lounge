@@ -26,7 +26,7 @@ test('yumuşak lastik virajı daha dar döner', () => {
   const wide = t => { const r = start(on('firtina', { tires: t }), 9); let a = 0; r.run(1.5, p => { a = Math.max(a, Math.abs(p.yaw)); return { steer: 1, pedal: true }; }); return a; }, [slick, molly] = ['ti_kaldirim', 'ti_molly'].map(wide); show('dönüş (rad)', slick, molly); assert.ok(molly > slick * 1.04, `${molly} ${slick}`);
 });
 test('karbon jant ve geniş pedal çabuk hızlandırır', () => {
-  const go = b => { const r = start(on('poyraz', b), 1); r.run(2.5, { pedal: true }); return r.p.speed; }, a = go({}), b = go({ rims: 'ri_synth', pedals: 'pe_damga_siyah' }); show('2,5 sn sonra (m/s)', a, b); assert.ok(b > a + 0.25, `${a.toFixed(2)} ${b.toFixed(2)}`);
+  const go = b => { const r = start(on('poyraz', b), 1); r.run(1, { pedal: true }); return r.p.speed; }, a = go({}), b = go({ rims: 'ri_synth', pedals: 'pe_damga_siyah' }); show('1 sn sonra (m/s)', a, b); /* kalkışta ölçülür: güçlü bisiklet 2,5 saniyede tepe hızına yaklaşır, fark kapanır */ assert.ok(b > a + 0.4, `${a.toFixed(2)} ${b.toFixed(2)}`);
 });
 test('merdivende yaylı amortisör ve iyi çatal sarsıntıyı yutar, hızı daha az yedirir', () => {
   const { ground } = makeWorld(), run = lo => { const r = rider(ground, lo), W = createWheels({ ground, player: r.p }), geo = byId[lo.bike].geo; let n = 0, bar = 0, hit = 0; r.ph.place(0, 59.8, -44, 0, 6); r.run(3.2, p => { const w = W.update(1 / 60, geo, Math.abs(p.speed), 0); if (p.stair.on && p.pitch < -0.25) { n++; bar += w.bar ** 2; hit += w.hit; } return {}; }); assert.ok(n > 60, 'merdivende'); return { bar: Math.sqrt(bar / n), hit: hit / n, v: r.p.speed }; };
