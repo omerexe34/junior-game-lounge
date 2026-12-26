@@ -37,7 +37,7 @@ export function createStairChain({ store, bus, pay }) {
     },
     /** İniş; halka sayılırsa sırası (1, 2, ...), yoksa 0. */
     land(e) {
-      if (!(e.airTime > AIR) || !e.from || Math.hypot(e.pos.x - e.from.x, e.pos.z - e.from.z) < FAR) return 0;
+      if (!(e.airTime > AIR) || !e.from || Math.hypot(e.pos.x - e.from.x, e.pos.z - e.from.z) < FAR || e.from.y - e.pos.y < 0.4) return 0;
       const stair = stairAt(e.pos, 0.8, 0.8); if (!stair || stair === last || (since > REACH && !DIZI.has(stair))) return 0; last = stair; t = 0; n++;
       if (n === 1) record = store.data.stats.stairRun || 0; const best = record > 0 && n > 3 && n > record; if (best) record = Infinity; store.stat('stairRun', n, 'max'); if (n >= BEAT.from) hold = BEAT.hold; bus.emit('chain', { phase: 'link', n, stair, pos: e.pos, best }); return n;
     },

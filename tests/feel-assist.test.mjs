@@ -44,7 +44,8 @@ test('kolay: acemi listeden seçtiği transfere okları izleyip gider ve atlar',
   assert.ok(late.length <= 1, late.join(', '));
 });
 test('kolay: acemi ilk teslimatlarını süresinde bitirir', () => {
-  for (const [done, k] of [[0, 0], [0, 1], [1, 0], [3, 1]]) { const r = lab.deliver('kolay', done, k); assert.ok(r.ok && r.time < r.limit * 0.85, `${done}. rota: ${r.time.toFixed(0)}/${r.limit} sn, ${r.stops.join(' > ')}`); }
+  const R = [0, 1, 3].flatMap(done => [0, 1, 2, 3].map(k => lab.deliver('kolay', done, k))), share = R.map(r => (r.ok ? r.time / r.limit : 1)), say = share.map(v => v.toFixed(2)).join(' '); // tek yolculuk şansa kalır: on ikisinin payına ve ortalamasına bakılır
+  assert.ok(R.filter(r => r.ok).length >= 11 && share.reduce((a, b) => a + b) / 12 < 0.72, `süre / sınır ${say}`);
 });
 test('kolay: acemi yarışları bitirir, yoldan kopunca dağı yeniden tırmanmaz', () => {
   const bad = []; let medals = 0; world.races.forEach((r, i) => { for (const k of [i % 3, 3 + i % 2]) { const e = lab.race('kolay', r, k); if (e?.state !== 'win') bad.push(`${r.id} #${k}: ${e?.reason || 'bitmedi'}`); else if (e.medal) medals++; } });

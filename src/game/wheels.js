@@ -96,7 +96,7 @@ export function createWheels({ ground, player: P }) {
     let cF = (wF - uF) / trF, cR = 0; if (cF > 1) { uF = wF - trF; cF = 1; } else if (cF < 0) { if (on && !free) uF = Math.max(-0.05, Math.min(uF, wF + 0.012)); cF = 0; eF = Math.max(eF, uF); }
     let sRear = sR; if (hard) { eR = Math.max(eR, on ? -0.05 : 0); slow = on ? damp(slow, eR, 9, dt) : eR; sRear = slow; uR = eR - squash + (on ? clamp(ringR[0], 0, 0.04) : 0); }
     else { cR = (wR - uR) / trR; if (cR > 1) { uR = wR - trR; cR = 1; } else if (cR < 0) { if (on) uR = Math.max(-0.05, Math.min(uR, wR + 0.012)); cR = 0; eR = Math.max(eR, uR); } }
-    out.compF = cF; out.compR = cR; out.shake = (uF - uR) / wb; out.heave = (uF + uR) / 2 + hang; out.fastS = out.shake - (sF - sRear) / wb + jogS; out.fastH = out.heave - (sF + sRear) / 2 + jogH; out.pitch = calm; return out;
+    out.compF = cF; out.compR = cR; out.shake = (uF - uR) / wb; out.heave = (uF + uR) / 2 + hang; out.fastS = out.shake - (sF - sRear) / wb + jogS; out.fastH = out.heave - hang - (sF + sRear) / 2 + jogH; out.pitch = calm; return out;
   }
   /** Işınlanınca yaylar durur, eski kenarlar ve eski eğim unutulur. */
   const reset = () => { for (const s of [sinkF, sinkR, ringF, ringR, rollS, barS]) s[0] = s[1] = 0.0001; for (const E of edges) { E.on = false; E.py = -1e3; } eF = eR = slow = 0.026; slams = P.slam ? P.slam.n : 0; vWas = P.speed; acc = 0.0001; calm = P.pitch; posS = P.pos.y; velS = P.vel.y; live = false; };
