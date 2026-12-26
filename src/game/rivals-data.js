@@ -41,9 +41,18 @@ export class Ride {
   }
 }
 
-let book = null;
-/** Bütün inişler: { mark, of: id -> [Ride], hızlıdan yavaşa }. İlk istenişte açılır. */
-export function rides() {
-  if (book) return book; const u = fromBase64(data), size = new DataView(u.buffer, u.byteOffset).getUint32(0, true); if (!size) return book = { mark: '', of: {} }; const raw = inflate(u.subarray(4), size), n = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true), { mark, rides: H } = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))), of = {}; let at = 4 + n;
-  for (const h of H) { const [A, used] = unpack(h.head, raw, at); at += used; (of[h.id] ||= []).push(new Ride(h, A)); } for (const L of Object.values(of)) L.sort((a, b) => a.time - b.time); return book = { mark, of };
+let book = null, bytes = null; const load = () => (bytes ||= fromBase64(data));
+/** Ham kayıttan kitap. Bir yarışın inişleri ilk istendiğinde çözülür: hepsi birden zayıf telefonda takılma olurdu. */
+function open(raw) {
+  const n = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true), { mark, rides: H } = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))), of = {}, heads = {}; let at = 4 + n;
+  for (const h of H) { (heads[h.id] ||= []).push([h, at]); at += h.head[1] * h.head[5]; } // sayı adedi × sayı başına bayt
+  for (const [id, L] of Object.entries(heads)) { let done = null; Object.defineProperty(of, id, { enumerable: true, get: () => (done ||= L.map(([h, o]) => new Ride(h, unpack(h.head, raw, o)[0])).sort((a, b) => a.time - b.time)) }); }
+  return book = { mark, of };
+}
+const size = () => new DataView(load().buffer, load().byteOffset).getUint32(0, true);
+/** Bütün inişler: { mark, of: id -> [Ride], hızlıdan yavaşa }. */
+export const rides = () => book || (size() ? open(inflate(load().subarray(4), size())) : book = { mark: '', of: {} });
+/** Yarıştan önce, boş zamanda: tarayıcının kendi çözücüsü ayrı iş parçacığında açar, sürüş takılmaz. Yoksa (eski WebView) ilk yarışta rides() açar. */
+export async function warm() {
+  if (book || !size()) return; try { const u = new Uint8Array(await new Response(new Blob([load().subarray(4)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()); book || open(u); } catch { /* ilk yarışta */ }
 }
