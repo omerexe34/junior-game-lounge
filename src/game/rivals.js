@@ -16,7 +16,7 @@ const NEAR = 1.3, PULL = 0.05, FAIR = 0.62; // sn: yakın sayılan ara; yakın k
 const SHARE = 0.5, PREY = 0.5, LEAD = 1.1, RUSH = 0.2; // hattın yarısına dek geçilecek ilk rakip oyuncunun bu kadar sn önündedir; arkada kaldıysa (görülmezken) bu payla yetişir
 const AIR = 0.03, WIDE = 0.95, LONG = 2.4, SIDE = 2.1; // havada hız oynaması; iki sürücünün yan yana (m) ve art arda (m) en az arası; yana kayma hızı (m/s)
 const PATIENCE = 2.2, FALL = 2.7, REST = 14; // sn: duran oyuncunun arkasında bekleme; yerde kalma; iki düşüş arası
-const STAGGER = [0.45, 0, -0.9, 0.95, 1.4], LANE = [0.95, -1.05, 0.5, 1, -0.95]; // yuvarlanan başlangıçta oyuncuya göre sn (+ önde) ve yan yer: sonuncular önde başlar, ilk saniyelerde geçilir
+const STAGGER = [0.45, 0, -0.9, 0.95, 1.4], LANE = [1.6, -1.6, 1.3, -1.2, 1]; // yuvarlanan başlangıçta oyuncuya göre sn (+ önde) ve yan yer (yol genişse; tam önde giden, oyuncunun sırtının arkasında görünmez): sonuncular önde başlar, ilk saniyelerde geçilir
 const GRID = [[1.15, 0.2], [-1.15, 0.2], [2.25, 0], [-2.25, 0], [1.6, -1.9], [-1.6, -1.9], [2.7, -1.9], [-2.7, -1.9], [3.3, 0], [-3.3, 0], [0.8, -3.6], [-0.8, -3.6]]; // durarak başlarken oyuncuya göre yan ve ileri (m); boş olan ilk yerler alınır: önce iki yan, sonra arkada iki yan (tam arkadaki kameranın önünü kapatır)
 
 export function createRivals({ ground, store, bus, count = 5 }) {
