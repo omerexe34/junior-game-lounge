@@ -957,6 +957,7 @@ export default {
   'Coil, eats rough stairs': 'Yaylı, sert merdiveni yutar',
   'Coil, the racers choice': 'Yaylı, yarışçının seçimi',
   'Air, jumps higher': 'Havalı, daha yükseğe',
+  'Air, light and lively': 'Havalı, hafif ve canlı',
   'Air, jumps highest': 'Havalı, en yükseğe',
   'Small, stiff, big pop': 'Küçük, sert, güçlü fırlatış',
   'Factory bar': 'Fabrika gidonu',

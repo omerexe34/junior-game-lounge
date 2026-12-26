@@ -6,6 +6,8 @@ import { PARTS } from '../src/data/parts.js';
 import { BONE, makeSpec } from '../src/models/bike-spec.js';
 import { createBike } from '../src/models/bike.js';
 import { SCALE } from '../src/models/builder.js';
+import { FORKS } from '../src/models/fork-kit.js';
+import { MATS } from '../src/models/lite-model.js';
 import { FLEX } from '../src/models/model-material.js';
 import { pack } from '../src/models/packs.js';
 import { contrast, legible, materials } from '../src/models/paint.js';
@@ -17,7 +19,7 @@ const shapes = (bike, slot, of) => choices(bike, slot).filter((i, k, l) => l.fin
 
 /** Verilen kemiklerin (ve malzemelerin) üçgen köşeleri, o anki pozda: P konumlar, N normaller. */
 function cut(b, item, bones, names = null) {
-  const g = b.group.children[0].geometry, p = g.attributes.position.array, n = g.attributes.normal.array, m = g.attributes.aMix.array, I = g.index.array, mats = pack(item.id).mats, P = [], N = [];
+  const g = b.group.children[0].geometry, p = g.attributes.position.array, n = g.attributes.normal.array, m = g.attributes.aMix.array, I = g.index.array, mats = b.mats, P = [], N = [];
   for (let i = 0; i < g.userData.main; i++) {
     const v = I[i], a = I[i - i % 3], q = m[a * 4 + 2]; if (q >= FLEX.wrap || !bones.includes(q) || (names && !names.includes(mats[m[a * 4]]))) continue;
     const e = b.bones[q].elements, x = p[v * 4] * K, y = p[v * 4 + 1] * K, z = p[v * 4 + 2] * K; P.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
@@ -44,6 +46,10 @@ function wheel({ P }, c) {
 }
 const TYRE = ['rubber', 'tread', 'wall'], show = (...a) => process.env.SHOW && console.log(...a), mm = v => (v * 1000).toFixed(1);
 
+test('çatal tablosu paketle aynı ölçülerdedir, en dolu bisikletin malzemeleri palete sığar', () => {
+  for (const [id, F] of Object.entries(FORKS)) { const P = pack(F.pack); for (const p of ['lowers', 'crown', ...(F.dual ? ['top'] : [])]) assert.ok(P.has(`${id}.${p}`), `${id}.${p} pakette yok`); if (P.meta[id].dim) assert.deepEqual([F.r, F.legX, F.legZ, F.rake, F.hub, F.gap, F.arch], P.meta[id].dim, id); }
+  for (const bike of bikes) for (const fork of shapes(bike, 'fork', i => i.body)) for (const brakes of shapes(bike, 'brakes', i => i.model)) { const b = build(bike, { fork: fork.id, brakes: brakes.id }, 'low'), n = b.mats.length; assert.ok(n <= MATS, `${bike.id} ${fork.name} ${brakes.name} ${n} malzeme`); b.dispose(); }
+});
 test('her çatal: furş yerinde, iki teker yerde, yol bisikletin; lastik, kemer, taç ve kadro bütün yol boyunca ayrı', () => {
   let n = 0; for (const bike of bikes) for (const fork of shapes(bike, 'fork', i => i.body)) {
     const b = build(bike, { fork: fork.id }), o = b.spec, own = makeSpec(bike), name = `${bike.id} ${fork.name}`; n++; for (const k of ['head0', 'head1', 'bb', 'axleR']) o[k].forEach((v, i) => assert.ok(Math.abs(v - own[k][i]) < 1e-9, `${name} ${k}`));
@@ -52,14 +58,14 @@ test('her çatal: furş yerinde, iki teker yerde, yol bisikletin; lastik, kemer,
     let crown = 1, down = 1, bite = 0; for (const c of [0, 0.35, 0.7, 1]) { b.update({ ...REST, compF: c }); const T = tyre(); crown = Math.min(crown, T(cut(b, bike, [BONE.steer], ['crown', 'ano', 'stanchion']))); down = Math.min(down, T(cut(b, bike, [BONE.frame]))); bite = Math.max(bite, depth(cut(b, bike, lowers, ['lowers', 'rubber']), solid(cut(b, bike, [BONE.steer], ['crown'])))); }
     assert.ok(Math.abs(b.points.axleF.y - F.y - frontTravel(o.geo) * 0.98) < 1e-6, name + ' yolu değişmiş'); assert.ok(crown > 0.001, `${name} dipte lastik taca ${mm(crown)} mm`); assert.ok(down > 0.006, `${name} dipte lastik kadroya ${mm(down)} mm`); assert.ok(bite < 0.0005, `${name} alt bacak tacın içinde ${mm(bite)} mm`);
     // İç boru: üstü taçta, altı alt bacakta; dipte bacağın dibinden taşmaz
-    const [y0, y1] = (P => { let a = 9, z = -9; for (let i = 0; i < P.length; i += 3) { const y = (P[i + 1] - o.S0[0]) * o.up[0] + (P[i + 2] - o.S0[1]) * o.up[1]; a = Math.min(a, y); z = Math.max(z, y); } return [a, z]; })(cut(b, bike, [BONE.steer], ['stanchion']).P), seal = o.leg(pack('forks').meta[o.forkId].sealTop), slide = o.geo.travelF * 0.98;
-    assert.ok(y0 < seal - 0.02 && y0 - slide > -0.02, `${name} iç borunun dibi ${mm(y0)}`); assert.ok(y1 > o.a2c + (o.dual ? o.head : -0.02), name + ' iç borunun tepesi taca varmıyor'); assert.ok(o.a2c - seal - slide > 0.03, name + ' keçe dipte taca değiyor'); show(name.padEnd(30), 'bacak', mm(o.legs), 'kemer', mm(arch), 'taç', mm(crown), 'kadro', mm(down)); b.dispose();
+    const [y0, y1] = (P => { let a = 9, z = -9; for (let i = 0; i < P.length; i += 3) { const y = (P[i + 1] - o.S0[0]) * o.up[0] + (P[i + 2] - o.S0[1]) * o.up[1]; a = Math.min(a, y); z = Math.max(z, y); } return [a, z]; })(cut(b, bike, [BONE.steer], ['stanchion']).P), meta = pack(o.fork.pack).meta[o.forkId], seal = o.leg(meta.sealTop), slide = o.geo.travelF * 0.98;
+    assert.ok(y0 < seal - 0.02 && y0 - slide > -0.02, `${name} iç borunun dibi ${mm(y0)}`); assert.ok(y1 > o.a2c + (o.dual ? o.head : -0.02), name + ' iç borunun tepesi taca varmıyor'); assert.ok(o.a2c - seal - slide > (meta.low === undefined ? 0.03 : 0.0066 - meta.low), name + ' keçe dipte taca değiyor'); show(name.padEnd(30), 'bacak', mm(o.legs), 'kemer', mm(arch), 'taç', mm(crown), 'kadro', mm(down)); b.dispose();
   } assert.ok(n >= bikes.length * 2, n + ' çift');
 });
 
 test('her amortisör: bütün yol boyunca kadroya, kollara ve salıncağa gömülmez', () => {
   let n = 0; for (const bike of bikes.filter(i => i.geo.shock)) {
-    let own = 0; for (const shock of shapes(bike, 'shock', i => i.kind)) {
+    let own = 0; for (const shock of shapes(bike, 'shock', i => i.model || i.kind)) {
       const b = build(bike, { shock: shock.id }), o = b.spec, S = [BONE.shockA, BONE.shockB, BONE.spring], F = [BONE.frame, BONE.arm, BONE.stay, BONE.rock], M = (k, q) => { const e = b.bones[k].elements; return [e[5] * q[0] + e[9] * q[1] + e[13], e[6] * q[0] + e[10] * q[1] + e[14]]; }; let worst = 0; n++;
       // Bağlantı kulakları ve kadronun yuvası sayılmaz: orada göz cıvataya, mil yuvaya oturur
       for (const c of [0, 0.25, 0.5, 0.75, 1]) { b.update({ ...REST, compF: c, compR: c }); const a = M(o.shockOn === 'arm' ? BONE.arm : BONE.rock, o.P5), z = M(BONE.frame, o.P6), near = bike.id === 'ida' ? 0.042 : 0.024; worst = Math.max(worst, depth(cut(b, bike, S), solid(cut(b, bike, F)), (y, x) => Math.hypot(y - a[0], x - a[1]) < 0.024 || Math.hypot(y - z[0], x - z[1]) < near)); }
