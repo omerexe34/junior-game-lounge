@@ -29,6 +29,7 @@ export const STYLE = {
   kartal: { finish: 'candy', tube: 'altin', lowers: 'paint', ink: '#ffffff', spring: '#f4f4f0', trim: '#c20f1c', pop: '#1b1c1f' },
   sahin: { finish: 'satin', tube: 'siyah', lowers: '#141517', ink: '#d0ee00', spring: '#1c1d20', trim: '#1b1c1f', pop: '#1b1c1f' },
   poyraz: { finish: 'matte', lowers: '#121316', ink: '#9aa0a6', trim: '#d01522', pop: '#1b1c1f', cassette: '#c9cdd1' },
+  boran: { finish: 'ipek', tube: 'siyah', lowers: '#141518', ink: '#8c9196', trim: '#2a2c30', pop: '#1b1c1f', cassette: '#3b3d41', chain: '#8a8e92' },
   kackar: { finish: 'flake', tube: 'altin', lowers: '#4d0a3a', ink: '#ff7a66', pop: '#c8ccd0' },
   devran: { finish: 'candy', tube: 'altin', lowers: '#131417', lacquer: { rough: 0.15, metal: 0.9, coat: 0.25 }, spoke: '#54575b', chain: '#bdb3a3', ink: '#2f3236', trim: '#c08a3c', pop: '#1b1c1f', crank: '#66717d', ring: '#626d79', cassette: '#dcd6c8' },
   taklaci: { tube: 'siyah', lowers: '#f2f4f4', pop: '#c8ccd0', crank: '#ccd1d5' },

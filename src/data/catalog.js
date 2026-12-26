@@ -37,7 +37,7 @@ export const SLOTS = [
 // Fabrika donanımı [fren, lastik, istenirse disk]: br_orj ve ti_orj bu bisiklette hangi parçadır (worn). Sınıfına yakışanlar; yükseltmeye yer kalır.
 const KIT = {
   marti: ['br_tel', 'ti_std'], yoruk: ['br_h2', 'ti_dirt'], keci: ['br_h2', 'ti_kaldirim_s'], cakal: ['br_h2', 'ti_kaldirim_s'], poyraz: ['br_guild', 'ti_spear'], sahin: ['br_h4', 'ti_dh'],
-  kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim_s'], firtina: ['br_h4', 'ti_spear'], kackar: ['br_h4', 'ti_spear'], ida: ['br_pro', 'ti_spear'], kasirga: ['br_cipher', 'ti_spear_sari'], devran: ['br_cipher', 'ti_spear'], yaman: ['br_trq', 'ti_tacky'], kaya: ['br_guild', 'ti_hawk'], ari: ['br_pro_gumus', 'ti_kendo', 'di_faith_gumus'],
+  kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim_s'], firtina: ['br_h4', 'ti_spear'], kackar: ['br_h4', 'ti_spear'], ida: ['br_pro', 'ti_spear'], kasirga: ['br_cipher', 'ti_spear_sari'], devran: ['br_cipher', 'ti_spear'], yaman: ['br_trq', 'ti_tacky'], boran: ['br_cipher', 'ti_molly_turuncu'], kaya: ['br_guild', 'ti_hawk'], ari: ['br_pro_gumus', 'ti_kendo', 'di_faith_gumus'],
 };
 const B = (id, name, price, desc, stats, geo, colors) => ({ slot: 'bike', id, name, price, desc, stats, geo, colors, kit: KIT[id] }); // seviye kilidi yok: kilit fiyattır (docs/devir/gorev-ekonomi.md)
 export const ITEMS = [
@@ -67,6 +67,8 @@ export const ITEMS = [
     { speed: 82, accel: 86, jump: 70, air: 70, susp: 74, agility: 82 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#f24630', accent: '#3d0d2e', text: '#3d0d2e', fork: '#4d0a3a' }),
   B('kasirga', 'Santa Luz V12', 240000, 'Calm at full speed',
     { speed: 93, accel: 74, jump: 76, air: 72, susp: 98, agility: 72 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.293, hta: 63.4, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#3f4703', accent: '#e9ff17', text: '#e9ff17', fork: '#17181a' }),
+  B('boran', 'Radion Loop', 170000, 'Big wheels, rough ground',
+    { speed: 83, accel: 80, jump: 75, air: 73, susp: 79, agility: 78 }, { wheelR: 0.374, wheelbase: 1.256, hta: 63.8, travelF: 0.17, travelR: 0.17, disc: 0.203, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#565a60', accent: '#141517', text: '#0e0f10', fork: '#141518' }),
   B('devran', 'Gigant Rein', 200000, 'Climbs well, descends better',
     { speed: 85, accel: 84, jump: 74, air: 72, susp: 80, agility: 84 }, { wheelR: 0.374, wheelRr: 0.349, wheelbase: 1.247, hta: 63.9, travelF: 0.17, travelR: 0.16, disc: 0.22, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#c6c6cf', accent: '#262421', text: '#e6e6ee', fork: '#141517' }),
   B('yaman', 'Commensal FRX', 280000, 'Built for huge drops',

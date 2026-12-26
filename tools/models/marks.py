@@ -84,6 +84,11 @@ def shard():
     out = shapely.Polygon([(0, 58), (62, 128), (150, 200), (176, 104), (128, 0), (44, 6)]); c = (104, 92); cuts = [shapely.LineString([c, p]).buffer(5.5, cap_style='flat') for p in ((-10, 53), (156, 214), (133, -14))]; return out.difference(shapely.unary_union(cuts + [shapely.Point(c).buffer(5.5)]))
 
 
+def radion(text='RΛDION', lean=.27):
+    """RADION: geniş ve ağır harfler öne yatık; A'nın kolu yoktur, sivri bir dağ gibi durur."""
+    return affinity.affine_transform(word('trax', text, 10), [1, lean, 0, 1, 0, 0])
+
+
 def knot():
     """KNOTT: kare düğüm; iki kapalı ilmek birbirinin bir üstünden, bir altından geçer."""
     w, gap = 19, 8; ring = lambda u, v: shapely.LinearRing([(-u + 26, -v), (u - 26, -v), (u, -v + 26), (u, v - 26), (u - 26, v), (-u + 26, v), (-u, v - 26), (-u, -v + 26)]); A, B = ring(112, 46), ring(46, 112)
@@ -169,7 +174,8 @@ def kare(text, W=118, gap=204, slant=0.0, w=30):
 
 
 MARKS = {'dr': dr, 'shard': shard, 'knot': knot, 'cube': cube, 'notch': notch, 'tracks': tracks, 'sun': sun, 'iron': iron, 'climb': climb, 'santaluzv': lambda: race('SANTA LUZ'), 'v12': lambda: race('V12'), 'commensal': lambda: kare('COMMENSAL', w=37), 'frx': lambda: kare('FRX', 130, 16, .22, 44), 'descender': lambda: kare('DESCENDER', 112, 14, .2, 38),
-         'swiftg': lambda: kare('SWIFT', 292, 34, 0, 50), 'tackyshan': lambda: kare('TACKY SHAN', 204, 26, 0, 46)}
+         'swiftg': lambda: kare('SWIFT', 292, 34, 0, 50), 'tackyshan': lambda: kare('TACKY SHAN', 204, 26, 0, 46),
+         'radion': radion, 'loop': lambda: radion('LOOP'), 'magicmolly': lambda: kare('MAGIC MOLLY', 204, 26, 0, 46)}
 
 
 def path(g):

@@ -27,7 +27,7 @@ const DAY = 864e5;
 /** Telefonun kendi takviminde kaçıncı gün. */
 export const dayOf = ms => Math.floor((ms - new Date(ms).getTimezoneOffset() * 60000) / DAY);
 /** İndirimin gezdiği bisikletler: sıra hep aynıdır, her hafta sonu birine gelir. En ucuz üçü indirimsiz de çabuk alınır. */
-export const ROTA = ['kartal', 'ari', 'kackar', 'sahin', 'kasirga', 'keci', 'taklaci', 'ida', 'cakal', 'firtina', 'poyraz', 'yaman', 'devran'];
+export const ROTA = ['kartal', 'ari', 'kackar', 'sahin', 'kasirga', 'keci', 'taklaci', 'ida', 'cakal', 'boran', 'firtina', 'poyraz', 'yaman', 'devran'];
 const DEAL = 0.3, BIG = { star: 0.4, all: 0.25 };
 /** O anki indirim ya da null: { star: bisiklet, big: ayın ilk hafta sonu mu (bütün bisikletler), off(id) → 0..1, end: bittiği an (ms) }. Cumartesi ve pazar sürer. */
 export function saleAt(ms) {
