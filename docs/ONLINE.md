@@ -1,6 +1,6 @@
 # Birlikte sürüş: sunucu ile oyunun anlaşması
 
-Oyun internetsiz ve hesapsız eskisi gibi çalışır. Sunucu yalnız birlikte sürmek, hesabı başka telefona taşımak ve listeler içindir. Kurulumu ve bakımı `server/README.md` anlatır; bu belge sunucuyu ve oyunun ağ yanını (`src/net`) yazan içindir.
+Oyun internetsiz ve hesapsız eskisi gibi çalışır. Sunucu yalnız birlikte sürmek, hesabı başka telefona taşımak ve listeler içindir. Kurulumu ve bakımı `server/BENIOKU.md` anlatır; bu belge sunucuyu ve oyunun ağ yanını (`src/net`) yazan içindir.
 
 - Fizik her telefonda kendi hesabıdır. Sunucu durumları iletir, denetler, oda, hesap ve dereceleri tutar. Sürücüler birbirine çarpmaz.
 - Sunucu haritayı bilmez. Hattın tanımı oyundan gelir (`courseOf`), dereceler tanımın özetine yazılır: harita değişince sunucu yenilenmez, yolu değişen hattın listesi baştan başlar.
@@ -155,7 +155,7 @@ Denemek için kayda yazılır: `store.data.net = { server: 'ws://127.0.0.1:8080'
 | `wear.js`, `words.js` | giysi ve bisiklet tanımı; nedenlerin cümlesi |
 
 Ekranların kullandığı:
-- `net.enter({ t: 'quick' | 'create' })`, `enter({ t: 'join', code })`, `leave()`, `net.phase` (`off`, `busy`, `in`, `back`), `net.room`, `net.weak` (bağlı ama veri akmıyor), `net.look()` (sunucu ayakta mı, kaç kişi). Olaylar `bus` `'net'`: listesi `online.js`'in başında.
+- `net.enter({ t: 'quick' | 'create' })`, `enter({ t: 'join', code })`, `leave()`, `net.phase` (`off`, `busy`, `in`, `back`), `net.room`, `net.weak` (bağlı ama veri akmıyor), `net.look()` (sunucu ayakta mı, kaç kişi). Olaylar `bus` `'net'`: listesi `online.js`'in başında. Odadan düşen oyuncu (günün hakkı, başka telefon, uzun ara, dönmeyen hat) `no` olayını `to: 'join'` ile alır; kendi çıkışında `to` boştur, ekran susar.
 - `net.riders` (yer → sürücü): `{ s, id, name, wear, look, away, lost, hidden, call, track }`. Çizen her karede `r.track.view`'i okur: codec alanları + `speed`, `fresh` (ışınlandı, yaylar sıfırlansın), `hidden`; `r.track.shown` 0..1 saydamlık. Giysi `loadoutOf(r.wear)`; `r.look` değişince yeniden giydirilir. `r.track.behind(5)`: yanına gitmek için gerçekten geçilmiş bir yer. Koordinat gövdenin değil `P.pos`'un yeridir; yürüyenin bisikletinin yeri gelmez; `xup` gidonu `k * 2,5` döner (avatar.js gibi).
 - `net.call(k)`, `net.hide(id, on)`, `net.others()`; yarış: `net.send({ t: 'race', course: courseOf(race) })`, `net.gate(i, fine)`, `net.finish(fine)`, `net.race`, `net.mine()`. Bitiş yolda kalırsa hat dönünce kendisi yeniden yollar.
 - `net.account` (`register` kimliği olmayana önce misafir açar: yeni sunucuda eski hesap yoksa oyuncu yenisini açabilir): `me { id, name, guest, token, out }` (`out`: hesabın oturumu düşmüş, girmesi istenir), `register`, `login`, `recover`, `password`, `rename`, `logout`, `remove`, `report`. Hiçbiri atmaz: `{ ok, error, … }`; söz `sentence(error, yanıt)`.
@@ -221,7 +221,8 @@ Bütün sunucu Cloudflare'de tek bir Durable Object'tir: tek oda listesi, tek SQ
 - **Bellek ve depo.** Bağlı kimse yokken nesne uyur, ilk istekte saniyenin altında açılır. Hesap, kayıt, derece ve süren iniş depodadır; odalar bellektedir. Cloudflare nesneyi taşırsa ya da yeni sürüm yüklenirse bağlantılar kopar, telefonlar odayı aynı kodla kendileri kurar; o sıradaki yarış biter.
 - **Yavaş hat.** Cloudflare'in soketinde yoklama ve bekleyen bayt sayısı yoktur. Telefon tıkanan hattı kendisi anlar ve durum yollamayı keser; altı saniye durum yollamayana durum gitmez.
 - **Parola özeti** burada 16 MB ve 40 ms'dir (`COST`): kiralık sunucudaki 64 MB nesnenin 128 MB'lık belleğine sığmaz.
-- **Günün hakkı bitince** kapı `day` der, oyun saatini söyler ve yalnız sürmeye devam eder. Haklar 00:00 UTC'de tazelenir (Türkiye'de 03:00).
+- **Yedek.** Cloudflare deponun son 30 gününü kendisi tutar (Point in Time Recovery); geri yükleyen komut daha yazılmadı. `--geri` yalnız kodu geri alır: `schema.js`'e adım ekleyen bir sürümün gerisine dönülmez, eski sunucu yeni depoyu açmaz.
+- **Günün hakkı bitince** (istek, süre ya da deponun satırları) kapı `day` der, oyun saatini söyler ve yalnız sürmeye devam eder. Haklar 00:00 UTC'de tazelenir (Türkiye'de 03:00).
 
 Bedava planın günlük hakları (26 Aralık'ta araştırıldı): 100 bin istek, 13 bin GB-sn. Gelen WebSocket iletileri 20'si bir istek sayılır, gidenler sayılmaz. GB-sn sürücü sayısına değil açık kalınan saate bağlıdır: saati 461, gün boyu açık kalırsa 11 bin.
 

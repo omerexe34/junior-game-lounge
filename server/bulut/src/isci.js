@@ -4,7 +4,7 @@ import { createCore } from '../../src/core.js';
 import { network } from '../../src/limits.js';
 import { Refusal } from '../../src/refusal.js';
 import { backdoor } from './deneme.js';
-import { openDepo } from './depo.js';
+import { openDepo, spent } from './depo.js';
 
 const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev', TRY = typeof __DENEME__ === 'boolean' && __DENEME__; // TRY: yalnız sınamaların paketinde doğrudur; yüklenen sunucuda arka kapı kapalıdır
 const COST = 14; // parola özeti: 16 MB bellek. Kiralık sunucudaki 16 burada 64 MB isterdi, nesnenin bütün belleği 128 MB'tır
@@ -24,7 +24,7 @@ function lineOver(ws, play) {
 export class Sunucu extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); const born = Date.now(), test = TRY ? JSON.parse(env.DENEME || '{}') : null; this.errors = []; this.timers = [];
-    this.core = createCore({ db: openDepo(ctx.storage), now: () => Date.now() - born, up: () => Math.round((Date.now() - born) / 1000), version: VERSION, mail: env.MAIL || '', max: 400, logN: COST, pack: PACK, ...test, ...(TRY && { log: { error: (...a) => { this.errors.push(a.join(' ')); } } }) });
+    this.core = createCore({ db: openDepo(ctx.storage), now: () => Date.now() - born, up: () => Math.round((Date.now() - born) / 1000), version: VERSION, mail: env.MAIL || '', max: 400, logN: COST, pack: PACK, copies: 30, ...test, ...(TRY && { log: { error: (...a) => { this.errors.push(a.join(' ')); } } }) });
   }
   /** Yoklama saatleri yalnız bağlı biri varken döner: boş sunucu uyur. */
   pulse() {
@@ -45,9 +45,9 @@ async function bodyOf(req, limit) {
   for await (const d of req.body) { n += d.length; if (n > limit) throw new Refusal('big', 413); parts.push(d); } return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
 }
 
-/** Nesneye ulaşılamadı. Günün bedava hakkı bittiyse "day" (haklar 00:00 UTC'de tazelenir), yoksa birkaç saniye sonra yeniden denenir: nesne taşınıyor ya da yenileniyordur. */
+/** Nesneye ulaşılamadı. Günün bedava hakkı bittiyse "day", yoksa birkaç saniye sonra yeniden denenir: nesne taşınıyor ya da yenileniyordur. */
 function refusal(req, e) {
-  const day = /exceeded.*free|free tier|daily.*limit/i.test(e?.message || ''), why = day ? 'day' : 'restart', more = day ? { until: (Math.floor(Date.now() / 864e5) + 1) * 86400 } : {}; if (!day) console.error('nesne', e?.stack || e);
+  const day = spent(e), why = day ? 'day' : 'restart', more = day?.more; if (!day) console.error('nesne', e?.stack || e);
   if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response(JSON.stringify({ ok: false, error: day ? 'day' : 'busy', ...more }), { status: 503, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT', 'cache-control': 'no-store' } });
   const [client, server] = Object.values(new WebSocketPair()); server.accept(); server.send(JSON.stringify({ t: 'bye', why, ...more })); server.close(4000, why); return new Response(null, { status: 101, webSocket: client }); // geri çevrilen WebSocket'in nedenini tarayıcı söylemez; açılıp kapatılırsa oyun okur
 }
