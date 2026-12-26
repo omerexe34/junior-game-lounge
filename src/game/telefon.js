@@ -61,7 +61,7 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
     };
     if (q.move) moveTo(q.move, () => { rode = false; go(); }); else go();
   }
-  function endStunt() { stunt.stop(); waiting = false; if (target.ref === stunt.rider) following = false; others()?.source(); bus.emit('net', { what: 'dublor' }); }
+  function endStunt() { stunt.stop(); view.hurry = waiting = false; if (target.ref === stunt.rider) following = false; others()?.source(); bus.emit('net', { what: 'dublor' }); }
 
   /* ---- Çekim ---- */
   /** Fotoğraf: ekrandakinden çok pikselle, üstünde hiçbir yazı olmadan yeniden çizilir. */
@@ -84,7 +84,7 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
     ground.collide(at.x, at.z, 0.2, at.y - 0.12, at.y + 0.12, col); if (col.hit) { if (!eye.self) reach = Math.max(0, reach - Math.hypot(col.x - at.x, col.z - at.z)); at.x = col.x; at.z = col.z; } at.x += Math.cos(eye.lookYaw) * eye.dx; at.z -= Math.sin(eye.lookYaw) * eye.dx; at.y += eye.dy; return walk;
   }
   function update(dt, real) {
-    if (phase === 'off') return; if (stunt.on) { if (waiting) waiting = !others()?.list.some(q => q.r === stunt.rider && q.look === q.r.look); else stunt.update(dt); } if (P.mode === 'ride' || P.mode === 'crash') { wanted = false; rec.stop(); rode = false; if (stunt.on) endStunt(); bus.emit('phone', { what: 'down' }); return off(); }
+    if (phase === 'off') return; if (stunt.on) { if (waiting) view.hurry = waiting = !others()?.list.some(q => q.r === stunt.rider && q.look === q.r.look); else stunt.update(dt); } if (P.mode === 'ride' || P.mode === 'crash') { wanted = false; rec.stop(); rode = false; if (stunt.on) endStunt(); bus.emit('phone', { what: 'down' }); return off(); }
     if (following && !(seen = READ[target.kind](dt, target))) { if (target.ref !== stunt.rider && (target.kind !== 'rider' || !others()?.list.some(q => q.r === target.ref))) { following = false; eye.lose(); } } if ((scan -= dt) <= 0) { scan = 0.25; nearest(); } else if (near0) near0 = READ.rider(dt, near);
     const S = input.state; if (phase === 'lens') { if (input.lookX || input.lookY) eye.drag(input.lookX / 700, input.lookY / 700); if (input.zoom && input.zoom !== 1) { eye.pinch(1 / input.zoom); input.zoom = 1; } if (S.jump && !held) shutter(); held = S.jump; } S.jump = false; input.lookX = input.lookY = 0;
     const walk = stand(dt); eye.aspect = 16 / 9; eye.update(real, following && seen ? target : null, at.x, at.y, at.z, walk); if (walk < 0.2) P.yaw = dampAngle(P.yaw, eye.yaw + (eye.self ? Math.PI : 0), 9, dt); const low = clamp((HIGH - high) / (HIGH - LOW), 0, 1);
