@@ -22,10 +22,10 @@ const STATS = { dist: 0, stairs: 0, time: 0, air: 0, drop: 0, topSpeed: 0, combo
 /**
  * assist: sürüş yardımı. controls: dokunmatik düzen. pedal: 'elle' (çubuğu ileri it) | 'oto' (bisiklet kendi pedallar). steerBy: 'cubuk' | 'tus' (sol/sağ düğmesi) | 'egim' (telefonu eğ). steerPower: yönün sertliği. own: kendi düzeni (ui/padlayout.js readOwn). hand: zıpla düğmesinin eli.
  * padScale / padAlpha: düğme boyu ve saydamlığı. buzz: titreşim. fps: kare hızı sınırı. autoLevel / autoKey: ölçülen görüntü kademesi ve ölçüldüğü ekran kartı.
- * weather: 'auto' (arada sağanak) | 'sunny' | 'rain'.
+ * weather: 'auto' (arada sağanak) | 'sunny' | 'rain'. mud: bisiklet ve giysi çamurlanır.
  * lang: oyuncunun seçtiği dil; boşsa telefonunki. bol: sınırsız para ('acik' | 'kapali'); boşsa oyuncu seçmemiştir, createStore'un bol seçeneği karar verir.
  */
-const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, hub: 1, voices: 1, talk: '', sens: 1, invert: false, cam: 0, bas: 50, kayit: 'gor', kayitsayi: false, anlar: 'kapali', hour: 17, assist: 'kolay', controls: 'basit', pedal: 'elle', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, own: '', steerPower: 1, buzz: true, fps: 'auto', olcum: true, rivals: true, autoLevel: '', autoKey: '', lang: '', bol: '', weather: 'auto' };
+const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, hub: 1, voices: 1, talk: '', sens: 1, invert: false, cam: 0, bas: 50, kayit: 'gor', kayitsayi: false, anlar: 'kapali', hour: 17, assist: 'kolay', controls: 'basit', pedal: 'elle', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, own: '', steerPower: 1, buzz: true, fps: 'auto', olcum: true, rivals: true, autoLevel: '', autoKey: '', lang: '', bol: '', weather: 'auto', mud: true };
 const LIMITS = { sound: [0, 1], music: [0, 1], hub: [0, 1.5], voices: [0, 1], sens: [0.1, 5], hour: [0, 24], cam: [0, 3], bas: [0, 100], padScale: [0.75, 1.5], padAlpha: [0.25, 1], steerPower: [0.6, 1.5] };
 const CHOICES = { kayit: ['gor', 'kask'], anlar: ['kapali', 'acik'], quality: ['auto', 'low', 'mid', 'high'], assist: ['kolay', 'normal', 'pro'], controls: ['basit', 'klasik'], pedal: ['elle', 'oto'], steerBy: ['cubuk', 'tus', 'egim'], hand: ['sag', 'sol'], fps: ['auto', '30', '60', 'max'], autoLevel: ['', 'low', 'mid', 'high'], lang: ['', ...LANGS.map(l => l.code)], bol: ['', 'acik', 'kapali'], talk: ['', 'on', 'off'], weather: ['auto', 'sunny', 'rain'] };
 

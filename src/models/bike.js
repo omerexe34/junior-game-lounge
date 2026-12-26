@@ -15,6 +15,7 @@ import { discPart, discSize } from './disc-kit.js';
 import { forkPrint } from './fork-kit.js';
 import { Lights, WORLD, carry } from './lite-light.js';
 import { bikePatterns, isLite, liteBike, liteBikeDepth } from './lite-model.js';
+import { CLEAN } from './mud-map.js';
 import { Palette, modelDepth, modelMaterial, putBone } from './model-material.js';
 import { liverySteps } from './livery.js';
 import { DESIGN } from './bike-art.js';
@@ -49,7 +50,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   const points = { gripL: V(), gripR: V(), pedalL: V(), pedalR: V(), seat: V(), bb: V(), head: V(), axleF: V(), axleR: V(), lamp: V(), tail: V(), barDir: new THREE.Vector3(-1, 0, 0), pedalAngle: 0, quat: new THREE.Quaternion() };
   const bones = Array.from({ length: BONES }, () => new THREE.Matrix4()), B = bones, link = makeLinkState(), chassis = new THREE.Matrix4(), tmpA = [0, 0], tmpB = [0, 0], jA = [0, 0], jB = [0, 0];
   const level = lod ? 3 : (LEVEL[quality?.lean ? 'lean' : quality?.level] || LEVEL.high)[game ? 1 : 0], flex = lod ? null : { uChain: { value: new Float32Array(CHAIN) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() } };
-  const lights = !lod && isLite(quality?.level) ? new Lights(light, 0.55) : null, own = lights && liteBike(lights, flex), dark = own && liteBikeDepth(own), palette = own ? null : new Palette(64); if (own && game && level > 2) shade = 0; // en sade ağın uzak kopyası olmaz; orada gölge haritası da yoktur (world/sun.js)
+  const soil = { value: CLEAN }, lights = !lod && isLite(quality?.level) ? new Lights(light, 0.55) : null, own = lights && liteBike(lights, flex), dark = own && liteBikeDepth(own), palette = own ? null : new Palette(64); if (own && game && level > 2) shade = 0; // en sade ağın uzak kopyası olmaz; orada gölge haritası da yoktur (world/sun.js)
   let o = null, A = null, key = '', mesh = null, livery = null, artKey = '', rolled = 0, away = false; const last = {};
 
   function clear() { if (mesh) { group.remove(mesh); if (!mesh.userData.shared) mesh.geometry.dispose(); if (!own) { mesh.material.dispose(); mesh.customDepthMaterial.dispose(); } mesh = null; } }
@@ -75,7 +76,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   }
   /** Kurulan ağ eskisinin yerine geçer. */
   function install(a, shape, tread) {
-    clear(); A = a; o = a.o; const mat = own || modelMaterial({ bones: BONES, palette, livery, tread: level > 1 && !lod ? treadMap(tread) : null, coat: level < 3 && quality?.level !== 'low', flex }); mesh = new THREE.Mesh(A.geometry, mat); mesh.customDepthMaterial = dark || modelDepth(mat, BONES); if (own) { own.uniforms.uPat.value = bikePatterns(tread); mesh.onBeforeRender = ready; } mesh.userData = { shape, shared: !!lod }; mesh.name = 'bisiklet'; mesh.castShadow = true; mesh.receiveShadow = !lod;
+    clear(); A = a; o = a.o; const mat = own || modelMaterial({ bones: BONES, palette, livery, tread: level > 1 && !lod ? treadMap(tread) : null, coat: level < 3 && quality?.level !== 'low', flex, soil }); mesh = new THREE.Mesh(A.geometry, mat); mesh.customDepthMaterial = dark || modelDepth(mat, BONES); if (own) { own.uniforms.uPat.value = bikePatterns(tread); mesh.onBeforeRender = ready; } mesh.userData = { shape, shared: !!lod }; mesh.name = 'bisiklet'; mesh.castShadow = true; mesh.receiveShadow = !lod;
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1.35); mesh.matrixAutoUpdate = false; const g = A.geometry, { main: n, dark: from } = g.userData, m = g.index.count - from; if (m > 0) { mesh.onBeforeShadow = (r, q, cam, sc) => g.setDrawRange(from, sc.userData.uzak ? 0 : m); mesh.onAfterShadow = () => g.setDrawRange(0, n); } group.add(mesh);
     if (flex) { flex.uAxisP.value.set(0, o.S0[0], o.S0[1], 0); flex.uAxisD.value.set(0, o.up[0], o.up[1], 0); flex.uChain.value = A.chain.data; }
   }
@@ -114,5 +115,5 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     points.seat.copy(rest.seat).applyMatrix4(frame); points.bb.copy(rest.bb).applyMatrix4(frame); points.head.copy(rest.head).applyMatrix4(chassis); points.axleF.set(0, tmpA[0], tmpA[1]).applyMatrix4(front); points.axleR.set(0, rear[0], rear[1]).applyMatrix4(frame); points.lamp.copy(rest.lamp).applyMatrix4(front); points.tail.copy(rest.tail).applyMatrix4(frame); points.quat.setFromRotationMatrix(frame);
   }
   if (!lazy) apply(loadout);
-  return { group, points, bones, update, apply, dressing, lite: !!own, get spec() { return o; }, get mats() { return A.mats; }, get tris() { return A.geometry.userData.main / 3; }, dispose() { clear(); livery?.dispose(); palette?.texture.dispose(); own?.dispose(); dark?.dispose(); group.removeFromParent(); } };
+  return { group, points, bones, update, apply, dressing, lite: !!own, /** Üstündeki çamur: MUD ya da CLEAN (mud-map.js). */ set soil(v) { soil.value = v; if (lights) lights.soil = v; }, get spec() { return o; }, get mats() { return A.mats; }, get tris() { return A.geometry.userData.main / 3; }, dispose() { clear(); livery?.dispose(); palette?.texture.dispose(); own?.dispose(); dark?.dispose(); group.removeFromParent(); } };
 }

@@ -10,6 +10,7 @@ import { DepthTexture, LessEqualCompare, Matrix4, Vector4 } from 'three';
 import { AT, PK, SUN_TEX } from '../world/lite-glsl.js';
 import { skyMap, stepSky } from '../world/lite-env.js';
 import { HERO, LAMP_AT } from './lamp-light.js';
+import { CLEAN } from './mud-map.js';
 
 /** Dizilerdeki vec4 sıraları. L 0-3: görüş x izdüşüm. */
 export const V = {
@@ -20,10 +21,10 @@ export const V = {
   near: 12, self: 15, // gölge haritalarının üçer satırı: dünyanınki, oyuncunun kendisi
   sun: 18, //  xyz ana ışığa doğru, w yansıma haritasının kat kayması
   fall: 19, // ana ışığın yere göre gücü: dot(satır, konum)
-  lift: 20, // x gölge okumasında yüzeyden öteleme (m)
+  lift: 20, // x gölge okumasında yüzeyden öteleme (m), yzw çamur: lastik, bisiklet, sürücü (mud-map.js)
 };
 export const V_ROWS = 21;
-/** F: ana ışığın yönü (w > 0: gölge haritası var), rengi (w > 0: kendi gölgesi var), parıltının yönü (w: gölgede de kalan pay), rengi, kenar ışığının rengi (w: yağmurda ıslaklık). */
+/** F: ana ışığın yönü (w > 0: gölge haritası var), rengi (w > 0: kendi gölgesi var), parıltının yönü (w: gölgede de kalan pay), rengi (w > 0: çamur var), kenar ışığının rengi (w: yağmurda ıslaklık). */
 export const F = { sun: 0, light: 1, gloss: 2, shine: 3, rim: 4 }, F_ROWS = 5;
 
 const _m = new Matrix4(), _v = new Vector4(); let bare = null;
@@ -31,7 +32,7 @@ const _m = new Matrix4(), _v = new Vector4(); let bare = null;
 export const noShade = () => { if (!bare) { bare = new DepthTexture(1, 1); bare.compareFunction = LessEqualCompare; bare.needsUpdate = true; } return bare; };
 export class Lights {
   /** source: { map() → EnvMap, shadows: gölge haritaları (dizi benzeri), fill(lights, x, y, z) }. up: nesnenin ortası yerden ne kadar yüksekte (m). */
-  constructor(source, up = 0) { this.source = source; this.up = up; this.v = new Float32Array(V_ROWS * 4); this.f = new Float32Array(F_ROWS * 4); this.uniforms = { uL: { value: this.v }, uF: { value: this.f }, uEnv: { value: source.map().texture }, uSunT: { value: source.shadows } }; }
+  constructor(source, up = 0) { this.source = source; this.up = up; this.soil = CLEAN; this.v = new Float32Array(V_ROWS * 4); this.f = new Float32Array(F_ROWS * 4); this.uniforms = { uL: { value: this.v }, uF: { value: this.f }, uEnv: { value: source.map().texture }, uSunT: { value: source.shadows } }; }
   put(row, x, y, z, w = 0) { const k = row * 4, a = this.v; a[k] = x; a[k + 1] = y; a[k + 2] = z; a[k + 3] = w; }
   pixel(row, x, y, z, w = 0) { const k = row * 4, a = this.f; a[k] = x; a[k + 1] = y; a[k + 2] = z; a[k + 3] = w; }
   /** Ortam ışığını sıfırlar. */
@@ -48,6 +49,7 @@ export class Lights {
   aim(renderer, camera, at) {
     const e = _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, c = camera.matrixWorld.elements; renderer.getCurrentViewport(_v); for (let r = 0; r < 4; r++) this.put(r, e[r], e[4 + r], e[8 + r], e[12 + r]);
     this.put(V.eye, c[12], c[13], c[14], 2 / (_v.w * camera.projectionMatrix.elements[5])); this.dim(); this.source.fill(this, at[12], at[13] + this.up, at[14]);
+    const s = this.soil, k = V.lift * 4; this.v[k + 1] = s.x; this.v[k + 2] = s.y; this.v[k + 3] = s.z; this.f[F.shine * 4 + 3] = s.x + s.y + s.z;
   }
 }
 

@@ -1,10 +1,11 @@
 // Işığın ve rengin ölçü yerleri: aynı sekiz bakış, değişiklikten önce ve sonra yan yana konur.
-//   D=klasör [YER=1,8] [HAVA=rain] node tools/play.mjs dev/harita/renk-foto.mjs --size 844x390 --touch --q mid|low --url sayfa.html
+//   D=klasör [YER=1,8] [HAVA=rain] [CAMUR=.9] node tools/play.mjs dev/harita/renk-foto.mjs --size 844x390 --touch --q mid|low --url sayfa.html
 // Yakın bakışlarda kamera bisiklete göre durur: [sola, yukarı, ileri] metre ve hedefin yüksekliği.
 import { mountainField } from '../../src/world/mountain-field.js';
 export default async h => {
   const { page } = h, D = process.env.D, ONLY = (process.env.YER || '').split(',').filter(Boolean); await h.start();
   await page.evaluate(async () => { const g = __game; g.manual?.(true); g.missions?.skipTutorial?.(); g.missions.active && g.missions.abort(); const { store } = g; for (const id of ['poyraz', 'am_rox_yay']) if (store.owned && !store.owned(id)) store.data.owned.push(id); store.equip('poyraz'); g.avatar.dress(store.data.loadout); await new Promise(r => setTimeout(r, 2500)); const s = document.createElement('style'); s.id = 'gizle'; s.textContent = '#ui, .perde { visibility: hidden !important }'; document.head.append(s); for (let i = 0; i < 90; i++) g.frame(1 / 30); });
+  if (process.env.CAMUR) await page.evaluate(k => { __game.MUD.set(k, k * .85, k * .8); }, +process.env.CAMUR);
   if (process.env.HAVA) await page.evaluate(v => { __game.store.setting('weather', v); __game.weather.set = false; }, process.env.HAVA);
   const cam = mountainField().trails.find(t => t.id === 'cam').point(178);
   const yer = [

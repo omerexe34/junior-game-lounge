@@ -59,6 +59,8 @@ export default {
   'Time of day': 'Günün saati',
   'Rain': 'Yağmur',
   '{text}, on a wet road': '{text}, ıslak yolda',
+  'Mud': 'Çamur',
+  'Wash|the muddy bike': 'Yıka',
   'Now and then|rain': 'Arada sırada',
   'Never|rain': 'Hiç',
   'Always|rain': 'Hep',

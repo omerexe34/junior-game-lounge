@@ -4,6 +4,7 @@ import { byId } from '../data/catalog.js';
 import { createBike } from '../models/bike.js';
 import { BONE } from '../models/bike-spec.js';
 import { createHeadlamp } from '../models/headlamp.js';
+import { MUD } from '../models/mud-map.js';
 import { hold } from '../models/phone.js';
 import { createRider } from '../models/rider.js';
 import { B, SIDE_N } from '../models/rider-rig.js';
@@ -19,7 +20,7 @@ const LAG = 1 / 60; // sn: göz başın hızla bu kadar gerisindedir. Kare süre
  * vf: araç çerçevesi (docs/MIMARI.md). crashView: kazada kameranın izleyeceği sahte oyuncu durumu.
  */
 export function createAvatar({ scene, ground, quality, player: P, loadout, cam, fx, isDemo }) {
-  const vf = new THREE.Group(), bike = createBike(loadout, { quality, game: true }), rider = createRider(loadout, { quality, game: true, own: true }), lamps = createHeadlamp(bike);
+  const vf = new THREE.Group(), bike = createBike(loadout, { quality, game: true }), rider = createRider(loadout, { quality, game: true, own: true }), lamps = createHeadlamp(bike); bike.soil = rider.soil = MUD;
   vf.add(bike.group, rider.group); scene.add(vf);
   const rp = { dt: 0, mode: 'ride', bike, walk: P.walk }, bp = { dt: 0 }, low = new THREE.Vector3(), head = new THREE.Vector3(), grip = new THREE.Vector3(), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
   const rag = new THREE.Vector3(), ragP = new THREE.Vector3(), ragV = new THREE.Vector3(), was = new THREE.Vector3();
