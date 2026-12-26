@@ -64,7 +64,7 @@ def rock():
     x = F.lerp_z([(P3[2] - .02, .0345), (P3[2] + .012, .0342), (P3[2] + .036, .0262), (P5[2], .0250), (P4[2] - .02, .0252), (P4[2] + .03, .0252)]); return E.rock(ROCK, lambda y, z: x(z), pockets=[K.hull((P5 * .74 + P4 * .26, .0048), (P5 * .36 + P4 * .64, .0062))])
 
 
-def fender(): return E.guard()
+def fender(): return E.guard(lift=.0072, tail=.012, curl=.004)
 PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock, 'fender': fender}
 # ports: hortumların girdiği ağız ve dış yön; exit: arkada çıktığı kemik, ağız, yön; caliper: arka kaliperin açısı; shock: gövde önde (P6), hazne altta
 META = {'ports': {'rear': [F.vec(PORT), F.vec(DIR)], 'gear': [F.vec(PORT * [-1, 1, 1]), F.vec(DIR * [-1, 1, 1])], 'drop': [F.vec(h(.082, -.038, -.0236)), F.vec(DIR * [-1, 1, 1])]}, 'exit': {k: ['arm', F.vec(OUT[k][0]), F.vec(OUT[k][1])] for k in ('rear', 'gear')},

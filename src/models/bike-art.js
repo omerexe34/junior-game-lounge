@@ -54,7 +54,7 @@ const ART = {
   },
   /** DR Ibex: mat siyahta tek açık şey: alt borunun dibine oturan, boruyu dolduran dev iki harf; model adı üst boruda küçük ve bir ton açık, maşada incecik künye. */
   poyraz(s, dt, tt, ss) {
-    s.along('dr', dt, 0.165, 0.0560, { off: -0.0020, slant: 0.06 }); s.along('ibex', tt, 0.375, 0.0150, { off: -0.0200 }); s.along('170', ss, 0.150, 0.0085);
+    s.along('dr', dt, 0.166, 0.0600, { off: -0.0020, slant: 0.06 }); s.along('ibex', tt, 0.175, 0.0165, { off: 0.0010 }); s.along('170', ss, 0.150, 0.0085);
   },
   /** Radion Loop: koyu gümüş karbonda alt boruyu boydan boya dolduran öne yatık siyah marka; üst boruda küçük model adı, maşada künye. */
   boran(s, dt, tt, ss) {

@@ -107,10 +107,10 @@ class Enduro:
         r.add(M.rod(X(o.P5, -.0235), X(o.P5, .0235), .0049, seg=14), 'steel', 1); washer(r, o.P3, at(o.P3) + t - .0004, .0404, .0112); return r
 
     # ------------------------------------------------------------ ön çamurluk
-    def guard(self, lift=.0092, tail=.026, wide=(.024, .036, .038, .034, .036, .046, .044, .030)):
+    def guard(self, lift=.0092, tail=.026, curl=.010, wide=(.024, .036, .038, .034, .036, .046, .044, .030)):
         """Köprünün altına bağlanan kısa plastik çamurluk: lastiğin sırtını izler, arkada bacakların ardında genişler. Açıları S[id].fend'dedir; yalnız fabrika çatalına takılır."""
         o = self.o; p = M.Part('fender'); n, m = 34, 15; A = np.radians(np.linspace(o.fend[0], o.fend[1], n)); s = np.linspace(0, 1, n); U = np.linspace(-1, 1, m); T = .0015
-        rad = o.d['R'] + lift + .010 * np.clip((.22 - s) / .22, 0, 1) ** 1.6 + tail * np.clip((s - .55) / .45, 0, 1) ** 1.6; w = np.interp(s, [0, .06, .18, .34, .52, .80, .94, 1], wide); t = []
+        rad = o.d['R'] + lift + curl * np.clip((.22 - s) / .22, 0, 1) ** 1.6 + tail * np.clip((s - .55) / .45, 0, 1) ** 1.6; w = np.interp(s, [0, .06, .18, .34, .52, .80, .94, 1], wide); t = []
         def sheet(q): return np.stack([o.axF + (rad[i] + q - .0180 * np.abs(U) ** 2.2)[:, None] * np.array([0, np.sin(a), np.cos(a)]) + (U * w[i])[:, None] * np.array([1, 0, 0]) for i, a in enumerate(A)])
         top, low = sheet(T), sheet(0); g = np.arange(n * m).reshape(n, m); q = np.stack([g[:-1, :-1], g[1:, :-1], g[1:, 1:], g[:-1, 1:]], -1).reshape(-1, 4); t = np.vstack([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
         nr = unit(np.cross(np.gradient(top, axis=0), np.gradient(top, axis=1)).reshape(-1, 3)); nr *= np.sign((nr * (top.reshape(-1, 3) - o.axF)).sum(1))[:, None]
