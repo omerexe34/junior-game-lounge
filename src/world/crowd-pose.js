@@ -1,4 +1,4 @@
-import { ROOT, root, skeleton, solve } from './life-rig.js';
+import { ROOT, root, skeleton, solve } from './life-bones.js';
 /**
  * Seyircinin duruşu. Tavır, ellerin ve ayakların gideceği yeri söyler; kolu ve bacağı iki kemikli çözüm (ters kinematik) büker.
  * Böylece alkışta avuçlar değişik boydaki herkeste kavuşur, telefon yüzün önünde durur, tabanlar yerde kalır. Tavırdan tavıra uçlar kayarak geçilir.
