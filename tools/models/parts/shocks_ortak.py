@@ -74,9 +74,9 @@ def knob(p, a, axis, r, h, mat, n=12, top=None, dip=.55, hexr=1.5):
 
 # ---------------------------------------------------------------- yay
 def coil(p, L, R, r, turns, phase=0.0, sect=1.0):
-    """Yay: uç sarımlar kapalı ve taşlanmış (tel tablaya incelerek düz oturur). sect: telin eksen boyunca basıklığı. Her düzeyin kendi örneklemesi vardır."""
-    for keep, per, seg, cut in ((L0, 24, 10, 0), (L1, 15, 7, 0), (L2, 11, 4, 0), (L3, 6, 3, .4)):
-        c, _ = coil_line(L, R, r, turns, phase, per, cut); v, n, t = M.sweep(c * MM, r * MM, seg); n = n.copy(); lo, hi = v[:, 1] < 0, v[:, 1] > L * MM
+    """Yay: uç sarımlar kapalı ve taşlanmış (tel tablaya incelerek düz oturur). sect: telin eksen boyunca basıklığı. Her düzeyin kendi örneklemesi vardır; üç köşeli tel ince görünmesin diye kalındır."""
+    for keep, per, seg, cut in ((L0, 24, 10, 0), (L1, 15, 7, 0), (L2, 11, 4, 0), (L3, 8, 3, .4)):
+        c, _ = coil_line(L, R, r, turns, phase, per, cut); v, n, t = M.sweep(c * MM, r * MM * (1.2 if seg == 3 else 1), seg); n = n.copy(); lo, hi = v[:, 1] < 0, v[:, 1] > L * MM
         n[lo], n[hi] = (0, -1, 0), (0, 1, 0); v[:, 1] = np.clip(v[:, 1], 0, L * MM); p.add((v, n, t), 'spring', keep)
 
 
