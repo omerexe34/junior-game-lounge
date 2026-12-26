@@ -63,6 +63,9 @@ export class Swarm extends SwarmBuild {
     for (const c of this.cells) if (k >= c.a && k < c.b) { c.r = Math.max(c.r, Math.hypot(this.x[k] - c.x, this.y[k] - c.y, this.z[k] - c.z) + this.r[k]); break; }
   }
 
+  /** Örneği gizler ya da geri getirir (yerini canlı bir kişinin aldığı seyirci). Yarıçapı eksi olan hiçbir bakışa girmez. */
+  show(id, on) { if (!this.near) return; const k = this.at[id]; this.r[k] = on ? this.types[this.kind[k]].r : -1e6; this.key.x = 1e9; }
+
   /** Uzaklık çarpanı (1 tam): düşünce eşya erken sadeleşir ve kaybolur. */
   setReach(k) { this.reach = k; this.uniforms.uReach.value = 1 / k; }
 

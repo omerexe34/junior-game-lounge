@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rng } from '../core/math.js';
 import { upper } from '../i18n/index.js';
+import { RACE_H, raceCells } from './race-art.js';
 
 /** İşaretlerin bez ve yer boyası dokuları. Hücreler [u0,v0,u1,v1] (v aşağıdan yukarı). INK: konfeti. */
 export const INK = { lime: '#fbf7ee', tile: '#c8502b', sun: '#ffc629', blue: '#1747a6', sea: '#12a0a8' };
@@ -35,11 +36,11 @@ function checks(g, x, y, nx, ny, q, color) { g.fillStyle = color; for (let a = 0
 /** Dikey yelken bayraklar: zorluk (transfer), puan bölgesi, kolilerin alındığı yer, teslimat kapısı, yarış başlangıcı, merdiven. */
 const FEATHERS = ['grade1', 'grade2', 'grade3', 'grade4', 'grade5', 'star', 'koli', 'target', 'start', 'stairs'];
 /**
- * Bez atlası (1024 en): banners = [{key, text, style}] -> cells[key]; style: 'race' | 'finish' | 'next' | 'gate'. Altında dikey bayraklar (FEATHERS).
+ * Bez atlası (1024 en): banners = [{key, text, style}] -> cells[key]; style: 'race' | 'finish' | 'next' | 'gate'. Altında dikey bayraklar (FEATHERS), en altta yarışın kalıcı bezleri (race-art.js).
  * `white`: köşe rengiyle boyanan düz yer (direkler). aspect: yatay bezin en/boy oranı.
  */
 export function clothAtlas(banners) {
-  const S = 1024, ch = 80, rows = Math.ceil(banners.length / 2), fw = 102, fh = 300, fy = rows * ch + 24, H = Math.ceil((fy + fh) / 64) * 64, cells = {}, cell = (x, y, w, h, p = 1.5) => [(x + p) / S, 1 - (y + h - p) / H, (x + w - p) / S, 1 - (y + p) / H];
+  const S = 1024, ch = 80, rows = Math.ceil(banners.length / 2), fw = 102, fh = 300, fy = rows * ch + 24, ry = fy + fh + 4, H = Math.ceil((ry + RACE_H) / 64) * 64, cells = {}, cell = (x, y, w, h, p = 1.5) => [(x + p) / S, 1 - (y + h - p) / H, (x + w - p) / S, 1 - (y + p) / H];
   const dom = hasDom(), [c, g] = dom ? canvas(S, H) : [null, null], r = rng(41);
   if (g) { g.fillStyle = '#fff'; g.fillRect(0, 0, S, H); }
   banners.forEach((b, i) => {
@@ -67,6 +68,7 @@ export function clothAtlas(banners) {
     else { g.strokeStyle = CLOTH.lime; g.lineWidth = 15; g.beginPath(); for (let a = 0; a < 4; a++) { g.lineTo(m - 36 + a * 17, y + 84 + a * 24); g.lineTo(m - 19 + a * 17, y + 84 + a * 24); } g.stroke(); } // inen basamaklar
     weave(g, x, y, fw, fh, r); g.restore();
   });
+  Object.assign(cells, raceCells(g, ry, cell, { weave, checks, r }));
   cells.white = [0.4, 1 - (fy - 8) / H, 0.6, 1 - (fy - 16) / H]; // iki sıra arasındaki boyanmamış şerit
   return { tex: dom ? texture(c) : null, cells, aspect: 512 / ch };
 }
