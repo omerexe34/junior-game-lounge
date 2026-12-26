@@ -74,7 +74,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: .2em .45em; font: 800 .9
 .levha small { overflow: hidden; max-width: 100%; margin-top: .3rem; font: 600 var(--y1)/1.15 var(--yazi); color: var(--hafif); text-overflow: ellipsis; white-space: nowrap; }
 /* .btn: sıradan iş, dolgulu kutu. .yellow: sayfanın asıl işi. .red: silen iş. .bos: resmin üstünde duran koyu düğme */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: max(48px, 3rem); padding: .3rem 1.25rem; font: 700 var(--y2)/1.1 var(--yazi); white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-width: 44px; min-height: max(48px, 3rem); padding: .3rem 1.25rem; font: 700 var(--y2)/1.1 var(--yazi); white-space: nowrap;
   color: var(--metin); background: var(--hucre);
 }
 .btn.yellow { --adim: .4rem; min-height: max(52px, 3.5rem); padding: calc(var(--adim) + .2rem) 1.25rem .25rem; font: 700 var(--d3)/.9 var(--iri); color: var(--ink); background: var(--sari); }
@@ -121,7 +121,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: .2em .45em; font: 800 .9
 .gad[aria-selected=true] span { color: inherit; }
 /* Parçalı seçim: gri kutular bitişik, seçilen ters renk. Alt satıra <small> konabilir */
 .segs { display: flex; background: var(--hucre); }
-.seg { flex: 1 1 auto; min-height: max(44px, 2.75rem); padding: 0 .5rem; font: 700 var(--y2)/1.1 var(--yazi); }
+.seg { flex: 1 1 auto; min-width: 44px; min-height: max(44px, 2.75rem); padding: 0 .5rem; font: 700 var(--y2)/1.1 var(--yazi); }
 .seg + .seg { border-left: 1px solid var(--zemin); }
 .seg small { display: block; font: 600 var(--y1)/1.1 var(--yazi); color: var(--hafif); }
 .seg[aria-pressed=true] { font-weight: 800; color: var(--zemin); background: var(--metin); }
@@ -224,6 +224,7 @@ input[type=range]::-moz-range-thumb { width: 1.5rem; height: 2.25rem; border: 0;
 @media (max-width: 660px) and (min-aspect-ratio: 1/1) {
   .ui { --d1: 1.25rem; --d2: 1.5rem; --d3: 1.6875rem; --d4: 2.125rem; --d5: 2.875rem; --d6: 4.5rem; }
   .btn { padding: 0 .8rem; }
+  .seg { padding: 0 .3rem; }
   .btn.yellow { padding-left: .8rem; padding-right: .8rem; }
   .kose > .btn { padding: 0 .7rem; }
 }
