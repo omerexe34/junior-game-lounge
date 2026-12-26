@@ -127,6 +127,65 @@ def beside(*parts, gap=2.0):
     return shapely.affinity.translate(unary_union(out), -(x - gap) / 2)
 
 
+# ---------------------------------------------------------------- iki yanın ortak parçaları
+def lever(p, a, r, h, reach, dirs):
+    """Tırmanma mandalı: haznenin ucunda dönen halka ve yana uzanan parmak. dirs: parmağın (x, z) yönü."""
+    x, y, z = a; d = M.unit(np.array([dirs[0], dirs[1]], float)); tip = np.array([x, z]) + d * reach; q = outer(inner(many(disc(x, z, r), hull(disc(*(np.array([x, z]) + d * r * .5), r * .52), disc(*tip, 2.6))), 3), .8)
+    f = prism(q, y - h, y, 'y', c=.6); mill(p, f, 'dialB', .45, err=(.08, .4, .9, 2.4), mid=f)
+
+
+def valve(p, y, r, mat='ano'):
+    """Hava supabı: omuzdan geriye eğik çıkan kovan ve tırtıllı kapağı."""
+    a, u = np.array([0, y, -r]), M.unit((0, -.42, -1)); p.add(lathe([(5.6, -3), (5.6, 1.4), (5.0, 2.0), (4.2, 2.0)], a, u, 20), 'shock', L0); dial(p, a + u * 2.0, u, 4.5, 6.2, 12, mat, .35); p.add(lathe([(5.2, -3), (4.6, 8), (0, 8)], a, u, 6, 50), mat, L23)
+
+
+def rebound(p, neck, y=14.6, mat='shockC', n=24, h=3.6):
+    """Gözün üstünde mile geçen geri tepme tekeri."""
+    f = prism(notched(n, neck + 1.0, .7, .5, 2), y, y + h, 'y', c=.5); mill(p, f, mat, .45, keep=2, err=(.12, .5, .85, 2.4)); [p.add(lathe([(neck - 1, y - .2), (neck + .8, y), (neck + .8, y + h), (neck - 1, y + h + .1)], O, Y, n_, 40), mat, k) for n_, k in ((20, L1), (11, L2), (6, L3))]
+
+
+def shaft_eye(p, neck, top=14.4, half=12.6):
+    """Mil yanının gözü: göz, yanları düzleşen boyun."""
+    f = add(eye(), meet(add(prism(hull(disc(0, 0, 10.8), rect(-half + .1, 11, half - .1, 14)), -9.4, 9.4, c=1.2), cyl((0, 8, 0), (0, top, 0), neck, c=1.0), k=1.0), box((0, 8, 0), (half, 30, 40)), c=.8), k=1.2)
+    mill(p, minus(f, eye_hole(), c=.5), 'shock', .5, far=f, err=(.36, .75, 1.3, 2.6), nw=.6); bushing(p)
+
+
+def air_shaft(name, r, plate, L, neck, knob_=None, ring=66, wheels=1):
+    """Havalı amortisörün mil yanı: göz, (varsa) geri tepme tekerleri, dip kapağı, kaplamalı gövde ve yol halkası. r: gövdenin, plate: kapağın yarıçapı."""
+    p = M.Part(name + '.shaft'); p.opt = {'scale': .5}; shaft_eye(p, neck); y = 14.6
+    if knob_:
+        for i in range(wheels): rebound(p, neck - .9 * i, y + 3.0 * i, h=3.6 if wheels == 1 else 2.7)
+        y += 3.8 if wheels == 1 else 6.1
+    rounds(p, [(neck - 1.5, y - .6), (neck, y), (plate - 1.6, y + 1.6), (plate, y + 2.6), (plate, y + 5.6), (plate - .8, y + 6.4), (r + .4, y + 6.6)], [(neck - 1, y - .4), (plate, y + 2), (plate, y + 6), (r - .4, y + 6.6)], 'ano', 0, (36, 20, 12, 7))
+    t = y + 6; rounds(p, [*rings(r, (t, t + 5, ring - 4, ring + 4, 86, 95)), (r, L), (0, L)], [(r + .1, t), (r + .1, 70), (r + .1, L), (0, L)], 'shaft', 0, (38, 20, 13, 7))
+    rounds(p, [(r, ring - 1.2), (r + 1.2, ring - .6), (r + 1.2, ring + .6), (r, ring + 1.2)], None, 'rubber', 0, (32, 16, 0, 0), crease=50, keep=2); return p
+
+
+def gauge(p, r, y0, step=7.5, font='ince'):
+    """Koyu gövdedeki beyaz çökme cetveli: iki yanda çizgiler ve yüzdeler."""
+    g = many(*[many(rect(i * step - .3, -3.2, i * step + .3, 3.2), moved(word(font, f'{(i + 1) * 10}', 2.5, .04), i * step + 3.4, 1.6)) for i in range(4)], moved(word(font, 'SAG %', 2.5, .06), 11, -5.4))
+    for s in (1, -1): wrap(p, moved(g, -13, 0), r, y0 + 13, s * 78, 'label', 0)
+
+
+def collar(p, r, y0, seat, mat='ano', n=16, dip=1.9, share=.36, R=26.0, lip=27.2, tab='ano'):
+    """Ön yükleme bileziği: sıkma yarıklı tırtıllı somun ve yayın oturduğu ince tabla. r: gövde borusunun yarıçapı."""
+    y1 = seat - 2.8; col = minus(prism(notched(n, R, dip, share, 3), y0, y1, 'y', c=.5), cyl((0, y0 - 9, 0), (0, y1 + 9, 0), r - .3), prism(rect(-.7, 10, .7, 40), y0 - 9, y1 + 9, 'y')); mill(p, col, mat, .5, keep=2, err=(.12, .5, .85, 2.4))
+    for m, k in ((26, L1), (12, L2), (7, L3)): p.add(lathe([(r - 1, y0), (R - .8, y0 + .2), (R - .8, y1 - .1)], O, Y, m, 40), mat, k); p.add(lathe([(R - .8, y1 - .1), (lip - .1, y1 + .5), (lip - .1, seat), (r - .5, seat)], O, Y, m, 40), tab, k)
+    p.add(lathe([(r, y1 - .2), (lip - .8, y1 - .2), (lip, y1 + .5), (lip, seat - .6), (lip - .5, seat), (r + 1.2, seat), (r + 1.0, seat + 2.6), (r, seat + 3)], O, Y, 32, 30), tab, L0); screw(p, (4.6, (y0 + y1) / 2, R - 2.8), X, 2.5, mat='steel', far=None, near=False)
+
+
+def cup(p, seat, y0, neck, spokes, arc=26, mat='ano', slot=7.2):
+    """Milin ucundaki yay tablası: yandan takılan C yuva ve pencereler. y0: altı, neck: orada koninin yarıçapı; spokes: pencere sayısı, arc: pencerenin yarı açısı."""
+    body = add(meet(cyl((0, y0, 0), (0, seat, 0), 27.0, c=1.0), cyl((0, y0 - 3.6, 0), (0, y0 + 5.4, 0), neck - 1, neck + 23), c=.5), cyl((0, seat - 3.5, 0), (0, seat + 3.7, 0), 16.8, c=.8)); hole = cyl((0, 0, 0), (0, 60, 0), 7.3); sl = prism(rect(-slot, -40, slot, 0), 0, 60, 'y')
+    pts = lambda a: [(q * np.sin(t), q * np.cos(t)) for q, e in ((19.2, 1), (24.2, -1)) for t in np.radians(a + e * np.linspace(-arc, arc, 7))]; W = [prism(outer(Polygon(pts(a)), 1.4), 0, seat + 1, 'y') for a in np.arange(spokes) * 360 / spokes if abs((a - 180 + 180) % 360 - 180) > 24]
+    mill(p, minus(body, hole, sl, *W, c=.4), mat, .5, far=body, err=(.36, .75, 1.3, 2.6), nw=.6, mid=minus(body, hole, sl))
+
+
+def bumper(p, prof, lo, band=None):
+    rounds(p, prof, lo, 'rubber', 0, (30, 14, 9, 0), crease=50, keep=3)
+    if band: a, b, r = band; p.add(lathe([(r - .3, a), (r, a + .3), (r, b - .4), (r - .5, b), (7.0, b)], O, Y, 24), 'label', L0)
+
+
 # ---------------------------------------------------------------- toplama
 def stage(P, id, kind, frame=None, L=None, spring=None):
     """Amortisörü L boyunda toplar: mil karşıdan bakar, yay iki tabla arasına ölçeklenir. frame: sonucun hangi parçanın çerçevesinde isteneceği."""

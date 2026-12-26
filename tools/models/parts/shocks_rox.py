@@ -72,32 +72,11 @@ def dhz2_print():
 
 
 # ---------------------------------------------------------------- Hover
-def lever(p, a, r, h, reach, dirs):
-    """Tırmanma mandalı: haznenin ucunda dönen mavi halka ve yana uzanan parmak. dirs: parmağın (x, z) yönü."""
-    x, y, z = a; d = M.unit(np.array([dirs[0], dirs[1]], float)); tip = np.array([x, z]) + d * reach; q = outer(inner(many(disc(x, z, r), hull(disc(*(np.array([x, z]) + d * r * .5), r * .52), disc(*tip, 2.6))), 3), .8)
-    f = prism(q, y - h, y, 'y', c=.6); mill(p, f, 'dialB', .45, err=(.08, .4, .9, 2.4), mid=f)
-
-
 def hover_head(z, r, y0, y1, w0, w1, shoulder, w=10.4):
     """Hover'ın başı: gözden hava kutusuna açılan omuz, pencereli köprü, hazne yuvası. shoulder: omzun kesiti."""
     body = lathed(shoulder); neck = prism(hull(disc(0, 0, 10.6), rect(-13.5, 14, 13.5, 18)), -9.4, 9.4, c=1.8); sock = cyl((0, y0, z), (0, y1, z), r, c=1.6)
     web = prism(inner(many(hull(disc(4, w0 + 5.5, 5.0), disc(z - 6, w0, 4.4)), hull(disc(8, w1 + 5, 5.4), disc(z - 6, w1, 5.4)), rect(26, w0, z, w1)), 2.4), -w, w, c=1.9)
     return add(add(eye(), neck, k=1.2), add(body, sock), web, k=1.6)
-
-
-def valve(p, y, r):
-    """Hava supabı: omuzdan geriye eğik çıkan kovan ve tırtıllı kapağı."""
-    a, u = np.array([0, y, -r]), M.unit((0, -.42, -1)); p.add(lathe([(5.6, -3), (5.6, 1.4), (5.0, 2.0), (4.2, 2.0)], a, u, 20), 'shock', L0); dial(p, a + u * 2.0, u, 4.5, 6.2, 12, 'ano', .35); p.add(lathe([(5.2, -3), (4.6, 8), (0, 8)], a, u, 6, 50), 'ano', L23)
-
-
-def air_shaft(name, r, plate, L, neck, knob_=None, ring=66):
-    """Havalı amortisörün mil yanı: göz, (varsa) geri tepme tekeri, dip kapağı, altın kaplama gövde ve yol halkası. r: gövdenin, plate: kapağın yarıçapı."""
-    p = M.Part(name + '.shaft'); p.opt = {'scale': .5}; flat = meet(add(prism(hull(disc(0, 0, 10.8), rect(-12.5, 11, 12.5, 14)), -9.4, 9.4, c=1.2), cyl((0, 8, 0), (0, 14.4, 0), neck, c=1.0), k=1.0), box((0, 8, 0), (12.6, 30, 40)), c=.8); f = add(eye(), flat, k=1.2)
-    mill(p, minus(f, eye_hole(), c=.5), 'shock', .5, far=f, err=(.36, .75, 1.3, 2.6), nw=.6); bushing(p)
-    if knob_: teeth = notched(24, neck + 1.0, .7, .5, 2); f = prism(teeth, 14.6, 18.2, 'y', c=.5); mill(p, f, 'shockC', .45, keep=2, err=(.12, .5, .85, 2.4)); [p.add(lathe([(neck - 1, 14.4), (neck + .8, 14.6), (neck + .8, 18.2), (neck - 1, 18.3)], O, Y, n, 40), 'shockC', k) for n, k in ((20, L1), (11, L2), (6, L3))]
-    y = 18.4 if knob_ else 14.6; rounds(p, [(neck - 1.5, y - .6), (neck, y), (plate - 1.6, y + 1.6), (plate, y + 2.6), (plate, y + 5.6), (plate - .8, y + 6.4), (r + .4, y + 6.6)], [(neck - 1, y - .4), (plate, y + 2), (plate, y + 6), (r - .4, y + 6.6)], 'ano', 0, (36, 20, 12, 7))
-    t = y + 6; rounds(p, [*rings(r, (t, t + 5, ring - 4, ring + 4, 86, 95)), (r, L), (0, L)], [(r + .1, t), (r + .1, 70), (r + .1, L), (0, L)], 'shaft', 0, (38, 20, 13, 7))
-    rounds(p, [(r, ring - 1.2), (r + 1.2, ring - .6), (r + 1.2, ring + .6), (r, ring + 1.2)], None, 'rubber', 0, (32, 16, 0, 0), crease=50, keep=2); return p
 
 
 def can_print(name, R, y, w, word_, h, spread):
