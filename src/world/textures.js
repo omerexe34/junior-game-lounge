@@ -150,7 +150,7 @@ const RECIPES = {
   } },
   roofTile: { m: [1.6, 1.6], k: 0.85, make({ S, F, at, put }) {
     // Alaturka kiremit: iç bükey yatak + dış bükey kapak, alt ucu alttakinin üstüne biner. v eğim yukarı.
-    const P = pal('#b96c49', '#ab5f45', '#c4845f', '#a15a42', '#bb7551', '#b0735a', '#c79472'), moss = hex('#9c9578'), soot = hex('#6b4a3c'), NC = 8, NR = 4, R = rng(5), jit = new Float32Array(NC * 2), ids = new Float32Array(NC * 2 * NR);
+    const P = pal('#b4745a', '#a86b54', '#bf8d70', '#a0695a', '#b97f62', '#aa7f6d', '#c29a7e'), moss = hex('#94917a'), soot = hex('#6b4a3c'), NC = 8, NR = 4, R = rng(5), jit = new Float32Array(NC * 2), ids = new Float32Array(NC * 2 * NR);
     for (let i = 0; i < jit.length; i++) jit[i] = (R() - 0.5) * 0.09; for (let i = 0; i < ids.length; i++) ids[i] = R();
     return (x, y, i) => {
       const u = x / S * NC, c = u | 0, t = u - c, cap = t < 0.58, s = cap ? (t / 0.58) * 2 - 1 : ((t - 0.58) / 0.42) * 2 - 1, col = c * 2 + (cap ? 0 : 1);
@@ -191,7 +191,7 @@ const RECIPES = {
   dirt: { m: [3, 3], k: 0.9, make({ S, F, at, put }) {
     // Orman yeri: gevşek toprak, üstünde dökülmüş çam iğnesi, kırık dal ve ufak taş. İğneler kızıl kahveden samana kayar, öbek öbek birikir
     const soil = hex('#7a6853'), pale = hex('#a18d72'), rust = hex('#8c6a4e'), straw = hex('#ac946c'), stone = hex('#a29a8c'), q = S / 512, P = pebbles(S, 17, 63, 0.7, 0.24), G = pebbles(S, 58, 67, 0.72, 0.36);
-    const L = litter(S, 9000, 62, (n, R) => { const x = R() * S, y = R() * S, twig = R() > 0.9965; if (!twig && at(F.b, x, y) * 0.7 + R() * 0.6 < 0.62) return null; return { x, y, a: R() * TAU, bend: R.range(-0.012, 0.012) / q, len: (twig ? R.range(24, 52) : R.range(9, 22)) * q, w: twig ? 0.9 * q : 0.2, tone: twig ? -1 : R() }; });
+    const L = litter(S, 5600, 62, (n, R) => { const x = R() * S, y = R() * S, twig = R() > 0.9965; if (!twig && at(F.b, x, y) * 0.7 + R() * 0.6 < 0.62) return null; return { x, y, a: R() * TAU, bend: R.range(-0.012, 0.012) / q, len: (twig ? R.range(24, 52) : R.range(9, 22)) * q, w: twig ? 0.9 * q : 0.2, tone: twig ? -1 : R() }; });
     return (x, y, i) => {
       const big = at(F.a, x, y), mid = at(F.m, x, y), cr = at(F.m, x * 4 + 31, y * 4) - 0.5, w = F.w[i] - 0.5, t = L.tone[i], h = L.top[i], st = P.st[i], gr = G.st[i], C = mix3(soil, pale, sat(big * 0.3 + mid * 0.5 + cr * 0.5 + 0.08), T0);
       if (st > 0) { mix3(C, stone, st * 0.8, C); put(i, C, (0.84 + P.id[i] * 0.2 + cr * 0.12 + w * 0.1) * P.rim[i], 0.004 + P.h[i] * 0.014, 0.9); return; }
@@ -295,7 +295,7 @@ function grassRecipe({ S, F, at, put }) {
 
 // ---------------------------------------------------------------- üretim
 /** Dokuların hedef ortalama renkleri. */
-const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', roofTile: '#ac6a4d', wood: '#766149', plank: '#9d8a72', dirt: '#8b7359', trail: '#9b846a', sand: '#e0cda0', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
+const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', roofTile: '#a9745c', wood: '#766149', plank: '#9d8a72', dirt: '#8b7359', trail: '#9b846a', sand: '#e3caa6', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
 /** Basamak dokusunun v bantları (kireç taşı, Sarımsak taşı, çakıl dolgulu): alın [dip, tepe], basamak üstü [ön, arka]. */
 export const STEP = [{ riser: [0, 0.125], tread: [0.125, 0.375] }, { riser: [0.375, 0.5], tread: [0.5, 0.75] }, { riser: [0, 0.125], tread: [0.75, 1] }];
 /** → { size, metres:[u,v], albedo, normal }. albedo.a normalize yükseklik taşır (arazi karışımı); `aux` tariflerinde özel maske. */
@@ -316,13 +316,17 @@ export function makeTexture(name, S) {
   return { size: S, metres: r.m, albedo: col, normal: nrm };
 }
 
+/** Boş noktalara karonun ortalama rengi yazılır: süzülünce yaprağın çevresinde siyah bir çizgi kalmasın. tw, th: karonun kenarı. */
+function floodTiles(d, w, h, tw, th) {
+  for (let v = 0; v < h; v += th) for (let u = 0; u < w; u += tw) { const M = [0, 0, 0]; let n = 0; const each = f => { for (let y = v; y < v + th; y++) for (let k = (y * w + u) * 4, e = k + tw * 4; k < e; k += 4) f(k); }; each(k => { if (d[k + 3] > 127) { n++; for (let j = 0; j < 3; j++) M[j] += d[k + j]; } }); each(k => { if (!d[k + 3]) for (let j = 0; j < 3; j++) d[k + j] = M[j] / Math.max(n, 1); }); }
+}
 /**
  * Kasaba bitkilerinin yaprak atlası, 2×2 karo (kit-plants.js TILE): 0 geniş yaprak (çınar, incir, limon, çalı), 1 dar yaprak (zeytin, zakkum), 2 ince sürgün (servi, lavanta), 3 begonvil çiçeği.
  * Yapraklar gerçek boydadır ve arkadan öne yığılır: dipte koyu kalan aralar tacın derinliğidir, üstte tek tek ışık alan ayalar görünür. Her yaprak altındakine ince bir gölge bırakır.
  */
 export function makeLeafCard(S) {
   const N = S * S, Q = S / 2, col = new Uint8Array(N * 4), nrm = new Uint8Array(N * 4), R = rng(404), u = S / 512; let ox = 0, oy = 0;
-  for (let i = 0; i < N; i++) { col[i * 4] = 92; col[i * 4 + 1] = 104; col[i * 4 + 2] = 70; nrm[i * 4] = nrm[i * 4 + 1] = 128; nrm[i * 4 + 2] = 255; nrm[i * 4 + 3] = 190; }
+  for (let i = 0; i < N; i++) { nrm[i * 4] = nrm[i * 4 + 1] = 128; nrm[i * 4 + 2] = 255; nrm[i * 4 + 3] = 190; }
   /** Yaprağın dipten uca yarı eni (0..1): en geniş yeri fat payında. */
   const form = fat => Float32Array.from({ length: 33 }, (_, i) => { const f = i / 32; return Math.pow(Math.sin(Math.PI * (f < fat ? f / fat * 0.5 : 0.5 + (f - fat) / (1 - fat) * 0.5)), 0.75) || 0; }), MID = form(0.45), TWIG = form(0.2), SPEAR = form(0.5);
   /** (x, y) dibinden a yönüne len boyunda, wid yarı enli yaprak. c: rengi, l: aydınlığı. */
@@ -351,9 +355,28 @@ export function makeLeafCard(S) {
   ox = 0; oy = Q; for (const [n, lo, hi] of [[150, 0.28, 0.42], [130, 0.5, 0.68], [120, 0.74, 1.08]]) for (let i = 0; i < n; i++) { const r = Math.sqrt(R()), t = R() * TAU, x = Q * (0.5 + Math.cos(t) * r * 0.37), y = Q * (0.44 + Math.sin(t) * r * 0.36), a = Math.PI / 2 + (x / Q - 0.5) * 1.3 + R.range(-0.35, 0.35), l = R.range(lo, hi), c = sel(Z), L = R.range(20, 34) * u; leaf(x, y, a, L, 1.5 * u + 0.2, c, l); for (let k = 1; k < 6; k++) { const q = L * k / 6.5; for (const e of [1, -1]) leaf(x + Math.cos(a) * q, y + Math.sin(a) * q, a + e * R.range(0.4, 0.75), L * (0.36 - k * 0.035), 1.4 * u + 0.15, c, l * R.range(0.85, 1.08)); } }
   // çiçek: üçer kâğıtsı yaprak, dal boyunca salkım salkım; ortalarında krem nokta. Renk örnekten gelir, dip katlar koyudur
   heap(3, [[14, 0.16, 0.32, 10, 0.44, 0.56], [14, 0.2, 0.28, 11, 0.64, 0.8], [15, 0.26, 0.22, 12, 0.86, 1.06]], (x, y, a, l) => { for (const e of [1, -1]) { const q = a + e * R.range(0.3, 1.5), d = R.range(3, 9) * u, cx = x + Math.cos(q) * d, cy = y + Math.sin(q) * d, t = R() * TAU, c = sel(F); for (let k = 0; k < 3; k++) leaf(cx, cy, t + k * 2.09 + R.range(-0.25, 0.25), R.range(9, 12.5) * u, R.range(4, 5.4) * u, c, l * R.range(0.88, 1.06), SPEAR); if (l > 0.55) leaf(cx - 1.4 * u, cy, 0, 2.8 * u, 1.3 * u, [1, 0.96, 0.8], 1.15); } });
-  return { size: S, albedo: col, normal: nrm };
+  floodTiles(col, S, S, Q, Q); return { size: S, albedo: col, normal: nrm };
 }
 
+/**
+ * Yakın çayırın dört ot öbeği yan yana (lite-grass.js): 0 yeşil ot, 1 kuru yulaf, 2 papatya, 3 gelincik. Kökler alt kenardadır; bir öbek yarım metre kadardır, bir sap bir iki noktadır.
+ * İlk ikisi zeminin rengiyle çarpılır (renksiz boyanır), çiçekliler kendi renginde durur.
+ */
+export function makeTufts(H = 128) {
+  const Wd = H * 4, d = new Uint8Array(Wd * H * 4), R = rng(77), u = H / 128; let ox = 0;
+  const dab = (x, y, a, c, l) => { if (x < 1 || x >= H - 1 || y < 0 || y >= H - 1 || a <= 0) return; const k = (y * Wd + ox + x) * 4, o = d[k + 3] ? 1 - a : 0; for (let j = 0; j < 3; j++) d[k + j] = Math.min(255, d[k + j] * o + c[j] * l * 255 * (1 - o)); d[k + 3] = Math.max(d[k + 3], a * 255); };
+  /** Kökten (x) yukarı h boyunda sap; ucu lean kadar yana düşer. Dibi karanlıkta kalır. Ucunun yerini döner. */
+  const blade = (x, h, lean, w, c, l) => { for (let y = R() * 7 * u | 0; y <= h; y++) { const f = y / h, m = x + lean * f * f, r = w * Math.pow(1 - f, 0.6) * 0.5 + 0.22; for (let p = Math.floor(m - r - 1); p <= m + r + 1; p++) dab(p, y | 0, Math.min(1, r + 0.5 - Math.abs(p - m)), c, l * (0.62 + 0.38 * Math.min(1, f * 2))); } return [x + lean, h]; };
+  const spot = (x, y, rx, ry, c, l) => { for (let q = Math.floor(y - ry); q <= y + ry; q++) for (let p = Math.floor(x - rx); p <= x + rx; p++) { const e = Math.hypot((p - x) / rx, (q - y) / ry); dab(p, q, sat((1 - e) * 2.5), c, l * (1.05 - e * 0.25)); } };
+  const GREEN = [[0.9, 1, 0.78], [0.97, 1, 0.8], [0.84, 0.98, 0.82], [1, 0.97, 0.76]], STRAW = [[1, 0.97, 0.88], [1, 0.95, 0.8], [0.97, 0.96, 0.92]], OWN = [[0.42, 0.5, 0.25], [0.5, 0.55, 0.29], [0.38, 0.47, 0.25], [0.6, 0.57, 0.35]], one = L => L[R() * L.length | 0];
+  /** n sap: önce arkadaki koyular, sonra öndeki açıklar. */
+  const grass = (n, C, h0, h1, spread) => { for (let i = 0; i < n; i++) { const t = i / n, a = R.range(-1, 1), h = H * R.range(h0, h1) * (1 - Math.abs(a) * 0.35); blade(H / 2 + a * H * 0.2, h, a * H * spread + R.range(-7, 7) * u, R.range(1.3, 2.4) * u, one(C), 0.52 + 0.45 * t + R.range(-0.08, 0.08)); } };
+  grass(84, GREEN, 0.34, 0.92, 0.22);
+  ox = H; grass(52, STRAW, 0.25, 0.62, 0.24); for (let i = 0; i < 15; i++) { const a = R.range(-1, 1), l = R.range(0.75, 1.05), c = one(STRAW), [x, y] = blade(H / 2 + a * H * 0.14, H * R.range(0.62, 0.9), a * H * 0.22 + R.range(-4, 4) * u, 1.2 * u, c, l * 0.92), s = Math.sign(a) || 1; for (let k = 0; k < 6; k++) spot(x + s * k * 1.5 * u, y - k * k * 0.32 * u + R.range(-1, 1), 1.25 * u, 2.7 * u, c, l * 1.08); } // yulafın sarkan başağı
+  for (const red of [0, 1]) { ox = H * (2 + red); grass(58, OWN, 0.26, 0.62, 0.22); for (let i = 0; i < (red ? 7 : 11); i++) { const a = R.range(-1, 1), [x, y] = blade(H / 2 + a * H * 0.16, H * R.range(0.45, 0.88), a * H * 0.17 + R.range(-5, 5) * u, 1.1 * u, OWN[0], 1), q = R.range(0.85, 1.12);
+    if (red) { spot(x, y, 5.2 * q * u, 3.9 * q * u, [0.78, 0.14, 0.08], 0.92); spot(x, y + 1.6 * u, 4.4 * q * u, 2.4 * q * u, [0.88, 0.2, 0.1], 1.02); spot(x, y, 1.4 * u, 1.1 * u, [0.12, 0.07, 0.07], 1); } else { spot(x, y, 3.7 * q * u, 2.5 * q * u, [0.93, 0.92, 0.86], 1); spot(x, y + 0.3, 1.5 * u, 1.1 * u, [0.9, 0.68, 0.16], 1); } } }
+  floodTiles(d, Wd, H, H, H); return { w: Wd, h: H, data: d };
+}
 /** Dünya ölçeğinde ton değişimi ve bulutlar için 4 kanallı yumuşak gürültü. */
 export function makeMacro(S = 256) {
   const f = [noiseField(S, 4, 6, 201), noiseField(S, 9, 5, 202), noiseField(S, 3, 6, 203), noiseField(S, 32, 3, 204)], d = new Uint8Array(S * S * 4);

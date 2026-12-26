@@ -192,24 +192,3 @@ export function createPhoneSky({ renderer, root, U, level, landGeometry, seaGeom
     dispose() { cloudRT.dispose(); litRT.dispose(); ramp.dispose(); for (const m of mats) m.dispose(); for (const g of geos) g.dispose(); },
   };
 }
-
-/**
- * Yansıma dokusu (PMREM), kare kare. three bunu tek seferde ve piksel başına 256 örnekle kurar; telefonda oyunun ortasında takılma demektir.
- * Burada her pürüzlülük kademesi ayrı karede arka dokuya çizilir, bitince sahneye takılır. bake(true): hemen, tek seferde (yükleme).
- */
-export function createEnvBaker({ renderer, scene, source, size }) {
-  const P = new THREE.PMREMGenerator(renderer), X = renderer.extensions, able = X.has('EXT_color_buffer_float') || X.has('EXT_color_buffer_half_float'), split = ['_setSize', '_allocateTargets', '_sceneToCubeUV', '_applyGGXFilter', '_cleanup'].every(k => typeof P[k] === 'function');
-  let front = null, back = null, at = 0; const zero = new THREE.Vector3(), show = rt => { scene.environment = rt.texture; front?.dispose(); front = rt; };
-  const paint = renderer.render; // denemeler oyunu çizmeden ilerletirken renderer.render'ı susturur; yansıma yine de çizilmeli
-  const guard = f => { const old = renderer.getRenderTarget(), auto = renderer.autoClear, now = renderer.render; renderer.autoClear = false; renderer.render = paint; f(); renderer.render = now; renderer.autoClear = auto; renderer.setRenderTarget(old); };
-  return {
-    get busy() { return !!back; },
-    bake(now) {
-      if (!able) return; back?.dispose(); back = null; if (now || !split) return show(P.fromScene(source, 0, 0.1, 10, { size }));
-      guard(() => { P._setSize(size); back = P._allocateTargets(); back.depthBuffer = true; P._sceneToCubeUV(source, 0.1, 10, back, zero); }); at = 1;
-    },
-    /** Her karede bir kademe. */
-    step() { if (!back) return; guard(() => { P._applyGGXFilter(back, at - 1, at); at++; if (at >= P._lodMeshes.length) { P._cleanup(back); show(back); back = null; } }); },
-    dispose() { front?.dispose(); back?.dispose(); P.dispose(); },
-  };
-}

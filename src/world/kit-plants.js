@@ -16,11 +16,11 @@ export function clump(S, r, cx, cy, cz, rx, ry, rz, { col, n = 60, size = 0.78, 
 }
 /** Tek çiçek başı: saksı ve çiçek kutusunda yaprağın üstünde duran salkım. Rengi örnekten gelir. */
 export function bloomHead(S, r, x, y, z, nx, ny, nz, h, sway = 0.012) { S.use('leaf').brush('#ffffff', { tint: 1, sway }); card(S, x, y, z, nx, ny, nz, h, r() * 6.283, [1, 1, 1], r.range(1.2, 1.6), TILE.bloom, null); S.use('fx'); }
-/** Dokulu kart; normaller kümenin (C varsa tacın) ortasından dışa bakar, koyuluk alta ve içe doğru artar. */
+/** Dokulu kart; normaller kümenin (C varsa tacın) ortasından dışa bakar, koyuluk alta ve içe doğru artar. Tacın dışına taşan köşe içeri çekilir: tek yaprak göğe diken gibi uzamaz. */
 function card(S, x, y, z, nx, ny, nz, h, ang, [rx, ry, rz], k, tile, C) {
   const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; let ax = nz, ay = 0, az = -nx; const la = Math.hypot(ax, az); if (la < 0.1) { ax = 1; az = 0; } else { ax /= la; az /= la; } const bx = ny * az - nz * ay, by = nz * ax - nx * az, bz = nx * ay - ny * ax, c = Math.cos(ang) * h, s = Math.sin(ang) * h, o = [], tu = (tile & 1) / 2, tv = (tile >> 1) / 2;
   for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-    const p = u * c - v * s, q = u * s + v * c, X = x + ax * p + bx * q, Y = y + ay * p + by * q, Z = z + az * p + bz * q; let ex = X / rx, ey = Y / ry, ez = Z / rz, shade = 0.72 + 0.34 * Math.max(-1, Math.min(1, ey));
+    const p = u * c - v * s, q = u * s + v * c; let X = x + ax * p + bx * q, Y = y + ay * p + by * q, Z = z + az * p + bz * q; const far = C ? Math.hypot(X + C[0], Y + C[1], Z + C[2]) / C[3] / 1.14 : Math.hypot(X / rx, Y / ry, Z / rz) / 1.45; if (far > 1) { const k = 1 / far - 1, o = C || [0, 0, 0]; X += (X + o[0]) * k; Y += (Y + o[1]) * k; Z += (Z + o[2]) * k; } let ex = X / rx, ey = Y / ry, ez = Z / rz, shade = 0.72 + 0.34 * Math.max(-1, Math.min(1, ey));
     if (C) { const gx = (X + C[0]) / C[3], gy = (Y + C[1]) / C[3], gz = (Z + C[2]) / C[3], out = Math.min(1, Math.hypot(gx, gy, gz)); ex = ex * 0.45 + gx; ey = ey * 0.45 + gy; ez = ez * 0.45 + gz; shade *= (0.5 + 0.5 * out) * (0.86 + 0.2 * Math.max(-1, Math.min(1, gy))); }
     o.push(S.v(X, Y, Z, ex, ey + 0.35, ez, tu + (u + 1) / 4, tv + (v + 1) / 4, k * shade));
   }

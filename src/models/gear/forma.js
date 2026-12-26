@@ -21,6 +21,23 @@ function row(p, a, b = a, c = a) { const A = at(p.k[0], a), B = at(p.orta, b), C
 /** Kenardan içeri d metre: orta çizgiye doğru. */
 const inset = (p, i, q, d) => toward(at(p.k[i], q), at(p.orta, q), d * p.m);
 
+/**
+ * Kıvrımlar: kırışık haritasına eklenen yumuşak oluklar (xy eğim, z gölge). Yontulan ağdaki kırışıklar 6 m arkadan görünmeyecek kadar ince: sırt boyalı plastik gibi dururdu.
+ * Sürüşte kumaş omuzdan gerilir, koltuk altından bele çekilir, belde yığılır. n: haritanın 2B bağlamı; [başı, ortası, sonu, yarı en, derinlik], metre, yaka ortasından; x iki yana aynalanır.
+ */
+const FOLDS = [[[0.16, 0.18], [0.12, 0.27], [0.05, 0.33], 0.03, 0.8], [[0.18, 0.25], [0.15, 0.35], [0.07, 0.44], 0.032, 1], [[0.20, 0.29], [0.19, 0.41], [0.15, 0.52], 0.03, 0.9], [[0.07, 0.10], [0.10, 0.16], [0.10, 0.25], 0.03, 0.55], [[0.18, 0.46], [0.09, 0.49], [-0.03, 0.47], 0.02, 0.8], [[0.12, 0.40], [0.05, 0.43], [-0.05, 0.415], 0.017, 0.6]];
+export function foldJersey(n, W, H, P) {
+  const r = rng(12); for (const [p, x0] of [[panel(P.on, W, H), 0], [panel(P.sirt, W, H), 0.5]]) {
+    n.save(); n.beginPath(); n.rect(x0 * W, 0, W / 2, SPLIT * H); n.clip(); n.translate(...p.o); n.rotate(p.a); n.scale(p.m, p.m);
+    for (const [A, B, C, w, k] of FOLDS) for (const e of [1, -1]) {
+      const j = () => r.range(-0.026, 0.026), g = k * r.range(0.35, 1.1), q = [A, B, C].map(([x, y]) => [x * e + j(), y + j()]), L = Array.from({ length: 15 }, (_, i) => { const t = i / 14, u = 1 - t; return [0, 1].map(c => q[0][c] * u * u + 2 * q[1][c] * u * t + q[2][c] * t * t); }), dx = q[2][0] - q[0][0], dy = q[2][1] - q[0][1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l;
+      const band = (o0, o1, c, a) => { n.globalAlpha = a; n.fillStyle = c; n.beginPath(); const at = (i, o) => { const f = Math.sin(Math.PI * i / 14) ** 0.7 * w * o; return [L[i][0] + nx * f, L[i][1] + ny * f]; }; for (let i = 0; i < 15; i++) n.lineTo(...at(i, o0)); for (let i = 14; i >= 0; i--) n.lineTo(...at(i, o1)); n.fill(); };
+      for (const s of [1, -1]) { const c = `rgb(${128 - s * nx * 84},${128 + s * ny * 84},255)`; for (const o of [1.4, 1.1, 0.8, 0.5]) band(0, s * o, c, 0.2 * g); } // oluğa inen iki yamaç: eğim eksene döner
+      n.globalCompositeOperation = 'multiply'; for (const o of [0.9, 0.6, 0.3]) band(-o, o, 'rgb(255,255,208)', 0.4 * g); n.globalCompositeOperation = 'source-over'; n.globalAlpha = 1;
+    } n.restore();
+  }
+}
+
 /** g: bölgeye taşınmış 2B bağlam; W, H: bölgenin pikselleri; P: META'daki panolar. */
 export function paintJersey(g, item, W, H, P) {
   const [a, b] = item.colors, ink = inkOn(a), paper = '#fbf7ee', long = item.sleeve === 'long', print = d => (Array.isArray(item.print) ? item.print : [item.print || d, 'BİSİKLET']), no = item.no || '34', pat = item.pattern, dash = p => [p.m * 0.004, p.m * 0.0026];

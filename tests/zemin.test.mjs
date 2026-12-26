@@ -62,7 +62,7 @@ test('yaprak ve ağaç geçişi: çok örnekli ekranda gerçekten saydamlaşır,
 
 test('çim: bütçesinde kalır, yalnız ot biten yerde ve zeminin üstündedir, yol kenarında kısalır, ayrıntı düşünce önce o gider', () => {
   for (const [level, most] of [['low', 5200], ['mid', 15700]]) {
-    assert.ok(GRASS[level].most * GRASS[level].blades <= most, `${level}: en çok ${GRASS[level].most * GRASS[level].blades} üçgen`);
+    assert.ok(GRASS[level].most * GRASS[level].tufts * 2 <= most, `${level}: en çok ${GRASS[level].most * GRASS[level].tufts * 2} üçgen`);
     const g = new Ground(), hm = { x0: BOUNDS.x0, z0: BOUNDS.z0, cell: 2, ...field((x, z) => 10 + x * 0.2 + Math.sin(z * 0.1) * 2) }; g.setHeightmap(hm); const base = new Uint8Array(W * H * 4).fill(120), green = new Uint8Array(W * H); for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) green[z * W + x] = Math.max(0, Math.min(255, (x + BOUNDS.x0) * 90)); // batı yarısı yol, sınırı 3 m'de açılır
     const macro = { size: 256, data: new Uint8Array(256 * 256 * 4).fill(150) }, scene = new THREE.Scene(), make = () => { const c = createGrass({ scene, ground: g, level, macro }); c.open({ W, H, base, green }); return c; }, cam = new THREE.PerspectiveCamera(62, 2.16), view = { camera: cam, player: { pos: new THREE.Vector3() } };
     const look = (c, x, z, yaw, n = 60) => { cam.position.set(x, g.terrainY(x, z) + 2, z); cam.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw); cam.updateMatrixWorld(); for (let i = 0; i < n; i++) c.update(view); }, list = c => { const a = c.mesh.geometry.attributes.aAt.array, s = c.mesh.geometry.attributes.aInk.data.array; return Array.from({ length: c.count }, (_, i) => [a[i * 4], a[i * 4 + 1], a[i * 4 + 2], s[i * 8 + 3]]); };

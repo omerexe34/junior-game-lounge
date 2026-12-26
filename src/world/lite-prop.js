@@ -45,7 +45,7 @@ export function leanProp(s, o) {
   ${cut ? `{ float px = - mvPosition.z * uPk[ ${AT.lift} ].z * ${typeof o.grain === 'string' ? o.grain : (o.grain || 100).toFixed(1)}, gain = 1. + .28 * max( 0., log2( max( px, .01 ) ) ), slope = ${o.soft ? 'clamp( 2.5 / max( px, .01 ), 2.5, 7. )' : '8.'}; // px: bir piksele düşen doku noktası. Uzakta yaprak incelip kaybolmasın, yakında kenarı bulanmasın
     vCut = vec3( gain * slope, .5 - ${o.alpha} * slope${o.fade && !o.soft ? ' - ( .62 - vFade * 1.3 > 0. ? ( .62 - vFade * 1.3 ) * slope : 0. )' : ''}, ${o.fade && o.soft ? 'vFade' : '1.'} ); }` : ''}
   ${o.gloss ? `float g = ${o.gloss}; vRe = vec4( 0. ); vGl = vec3( 0. ); if ( g > .3 ) { vec3 V = normalize( cameraPosition - vJfW ), R = reflect( - V, N ); float f = 1. - max( dot( N, V ), 0. ); f *= f; f *= f;
-    vRe = vec4( R, ( ${o.metal ? `mix( .045, dot( base, vec3( .33 ) ), ${o.metal} )` : '.045'} + f * .75 * smoothstep( .3, .85, g ) ) * g * mist.a ); vGl = vec3( ( 1. - g ) * 5., 12. + 320. * g * g, g * g * 5. ); }` : ''} }`);
+    vRe = vec4( R, ( ${o.metal ? `mix( .045, dot( base, vec3( .33 ) ), ${o.metal} )` : '.045 + .07 * smoothstep( .74, .86, g )'} + f * .75 * smoothstep( .3, .85, g ) ) * g * mist.a ); vGl = vec3( ( 1. - g ) * 5., 12. + 320. * g * g, g * g * 5. ); }` : ''} }`);
   s.fragmentShader = `precision mediump float;\n${o.gloss ? GLSL_PACK : ''}\n${pass} ${o.map ? 'uniform sampler2D map; varying highp vec2 vMapUv;' : ''} ${o.far ? '' : `varying highp vec3 vPkN, vPkF;\n${SUN}`}\n${o.gloss ? `uniform sampler2D uEnv;\n${GLSL_OCT}` : ''}
 void main() {
   float al = 1.; ${o.map ? 'vec4 t = texture2D( map, vMapUv );' : ''}

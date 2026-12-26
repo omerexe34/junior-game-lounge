@@ -7,7 +7,7 @@ import { sat, smooth } from '../core/math.js';
 import { once, onceTexture } from '../core/release.js';
 import { finish } from '../core/slice.js';
 import { byId, DEFAULT_LOADOUT } from '../data/catalog.js';
-import { paintJersey } from './gear/forma.js';
+import { foldJersey, paintJersey } from './gear/forma.js';
 import { SLOTS } from './gear/index.js';
 import { image } from './images.js';
 import { Lights, WORLD, carry } from './lite-light.js';
@@ -44,7 +44,7 @@ class Cloth {
   *paint(g, names, metas) {
     const k = JSON.stringify([g.jersey.id, g.jersey.colors, g.pants.id, g.pants.colors, names]); if (k === this.key || !this.c) return; this.key = ''; const S = this.size, c = this.c.getContext('2d'), n = this.n.getContext('2d');
     c.save(); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (metas[0]) paintJersey(c, g.jersey, S, S, metas[0]); c.restore(); yield; c.save(); c.translate(S, 0); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (SLOTS.pantolon) SLOTS.pantolon.paint(c, g.pants, S, S, metas[1], g); else { c.fillStyle = g.pants.colors[0]; c.fillRect(0, 0, S, S); } c.restore(); yield; this.key = k; // yarıda bırakılırsa boş kalır: sonraki istek baştan boyar
-    n.fillStyle = 'rgb(128,128,255)'; n.fillRect(0, 0, S * 2, S); names.forEach((name, i) => { const r = image(name + '_n'), put = b => { if (!b || this.key !== k) return; n.drawImage(b, i * S, 0, S, S); if (this.seen === k) this.normal.needsUpdate = true; }; if (r.bitmap) put(r.bitmap); else r.ready.then(put); });
+    n.fillStyle = 'rgb(128,128,255)'; n.fillRect(0, 0, S * 2, S); names.forEach((name, i) => { const r = image(name + '_n'), put = b => { if (!b || this.key !== k) return; n.drawImage(b, i * S, 0, S, S); if (!i && metas[0]) foldJersey(n, S, S, metas[0]); if (this.seen === k) this.normal.needsUpdate = true; }; if (r.bitmap) put(r.bitmap); else r.ready.then(put); });
   }
   show() { if (this.seen !== this.key) { this.seen = this.key; this.map.needsUpdate = this.normal.needsUpdate = true; } }
   dispose() { this.map?.dispose(); this.normal?.dispose(); }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { AT, GLSL_OUT, GLSL_PACK, GLSL_VERTEX_LIGHT, PK, SUN_TEX, glslSun } from './lite-glsl.js';
 /**
  * Telefon yolu (low, mid): three'nin hazır ışıklı malzemelerine güneş haritasını ve ucuz aydınlatmayı bağlar. Malzemelerin kendisi değişmez:
- *  - Her ışıklı malzeme (sürücü, bisiklet, işaretler): 0. yönlü ışık güneş haritasıyla çarpılır. Dünya sahnesi dışında (vitrin) kapalıdır.
+ *  - Hazır kalan ışıklı malzeme (hayalet, oturum bayrağı): 0. yönlü ışık güneş haritasıyla çarpılır, gökyüzü ışığı pakettekidir.
  *  - JF_WORLD tanımlı malzemeler (kit, bitki, canlılar, tabela): GGX ve yansıma dokusu yok; güneş + gökyüzü, parlak yüzeyde hesaplanmış gök yansıması,
  *    sis köşede, ton eğrisi tek polinom. #include satırları yerinde kalır; kendi kodunu bunlara takan malzemeler çalışmayı sürdürür.
  */
@@ -61,9 +61,9 @@ export function patchLite(mid) {
   // ---- piksel
   skip('lights_pars_begin', 'lights_physical_pars_fragment', 'lights_physical_fragment', 'lights_fragment_maps', 'lights_fragment_end', 'envmap_physical_pars_fragment', 'cube_uv_reflection_fragment', 'envmap_common_pars_fragment');
   C.shadowmap_pars_fragment += `\nvarying highp vec3 vPkN, vPkF;\n${glslSun(mid)}\n#if ${WORLD}\n${GLSL_OUT}\n#endif`;
-  const color = 'getDirectionalLightInfo( directionalLight, directLight );';
-  if (!C.lights_fragment_begin.includes(color)) console.warn('Güneş haritası bu three sürümüne uymuyor: modeller gölgesiz ışık alacak.');
-  const full = C.lights_fragment_begin.replace(color, `${color}\n#if UNROLLED_LOOP_INDEX == 0\n directLight.color *= pkSun( vPkN, vPkF );\n#endif`);
+  const color = 'getDirectionalLightInfo( directionalLight, directLight );', hemi = 'getHemisphereLightIrradiance( hemisphereLights[ i ], geometryNormal )', amb = `max( uPk[ ${AT.amb} ].rgb + uPk[ ${AT.amb + 1} ].rgb * dot( geometryNormal, uPk[ ${AT.upV} ].xyz ) + uPk[ ${AT.amb + 2} ].rgb * dot( geometryNormal, uPk[ ${AT.flatV} ].xyz ), 0. ) * PI`;
+  if (!C.lights_fragment_begin.includes(color) || !C.lights_fragment_begin.includes(hemi)) console.warn('Güneş haritası bu three sürümüne uymuyor: modeller gölgesiz ışık alacak.');
+  const full = C.lights_fragment_begin.replace(color, `${color}\n#if UNROLLED_LOOP_INDEX == 0\n directLight.color *= pkSun( vPkN, vPkF );\n#endif`).replace(hemi, amb); // gölgenin ışığı da dünyanınki: yansıma dokusu olmadan hazır malzeme kararırdı
   C.lights_fragment_begin = `#if ${WORLD}\n${LIGHT}\n#else\n${full}\n#endif`;
   C.tonemapping_fragment = `#if ${WORLD} && defined( TONE_MAPPING )\n gl_FragColor.rgb = pkOut( gl_FragColor.rgb );\n#else\n${C.tonemapping_fragment}\n#endif`;
   C.colorspace_fragment = `#if ! ( ${WORLD} && defined( TONE_MAPPING ) )\n${C.colorspace_fragment}\n#endif`;
