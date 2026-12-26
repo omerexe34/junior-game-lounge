@@ -120,13 +120,13 @@ export function bougain(S, far) { const r = rng(7); [[0, 0, 0, 0.5], [0.38, -0.1
  * Yaprağın rengi örnekten gelir: aynı biçim altın, yeşilimsi sarı ya da kızıl kahve olur. dolu: tacın doluluğu; azı, yaprağının çoğunu dökmüş ağaçtır.
  */
 const guz = (H, spread, dolu) => (S, far, v) => {
-  const r = rng(311 + v * 13 + Math.round(H * 3)), y0 = H * (v ? 0.24 : 0.3), lx = v ? 0.22 : -0.16, m = far === 2 ? 3 : 4, tip = []; S.brush('#5d5044', { gloss: 0.05 }).tube([[0, -0.35, 0], [lx * 0.3, 0.3, 0.04], [lx, y0 * 1.05, 0]], [0.3, 0.19, 0.15], far ? 4 : 6, false);
+  const r = rng(311 + v * 13 + Math.round(H * 3)), y0 = H * (v ? 0.2 : 0.26), lx = v ? 0.25 : -0.18, m = far === 2 ? 3 : v ? 5 : 4, C = []; S.brush('#5d5044', { gloss: 0.05 }).tube([[0, -0.35, 0], [lx * 0.3, 0.35, 0.04], [lx, y0 * 1.05, 0]], [0.34, 0.21, 0.17], far ? 4 : 7, false);
   for (let i = 0; i < m; i++) {
-    const a = i / m * 6.283 + r() * 0.7, out = spread * r.range(0.65, 1), up = H * r.range(0.5, 0.68), c = Math.cos(a), s = Math.sin(a), q = t => [lx + c * out * t ** 1.5, y0 + up * t, s * out * t ** 1.5]; S.brush('#54483d').tube(far ? [q(0), q(0.9)] : [q(0), q(0.35), q(0.7), q(1)], far ? [0.11, 0.03] : [0.12, 0.09, 0.055, 0.015], far ? 3 : 4, false); tip.push([q(0.62), q(1), a]);
-    if (!far) for (let k = 0; k < 5; k++) { const p = q(0.3 + k * 0.14), b = a + (k % 2 ? 1 : -1) * r.range(0.6, 1.5), l = r.range(0.7, 1.4), e = [p[0] + Math.cos(b) * l * 0.7, p[1] + l * 1.15, p[2] + Math.sin(b) * l * 0.7]; S.tube([p, e], [0.034, 0.008], 3, false); }
+    const mid = i === m - 1, a = i / (m - 1) * 6.283 + r() * 0.6, out = mid ? 0.5 : spread * r.range(0.7, 1.05), up = (H - y0 - 0.9) * (mid ? 1 : r.range(0.62, 0.9)), c = Math.cos(a), s = Math.sin(a), q = t => [lx + c * out * t ** 1.35, y0 + up * t, s * out * t ** 1.35]; S.brush('#54483d').tube(far ? [q(0), q(0.9)] : [q(0), q(0.35), q(0.7), q(1)], far ? [0.12, 0.03] : [0.13, 0.095, 0.055, 0.012], far ? 3 : 4, false);
+    if (!far) for (let k = 0; k < 5; k++) { const p = q(0.28 + k * 0.14), b = a + (k % 2 ? 1 : -1) * r.range(0.6, 1.5), l = r.range(0.9, 1.7), e = [p[0] + Math.cos(b) * l * 0.7, p[1] + l * 1.1, p[2] + Math.sin(b) * l * 0.7]; S.tube([p, e], [0.034, 0.008], 3, false); if (dolu > 0.5 && k % 2 === 0) C.push([e[0], e[1], e[2], r.range(0.75, 1)]); }
+    for (const [t, w] of far === 2 ? [[0.7, 1.9]] : far ? [[0.5, 1.35], [0.92, 1.3]] : [[0.52, 0.95], [0.76, 1.05], [0.98, 0.9]]) { const p = q(t); C.push([p[0] * 1.08, p[1], p[2] * 1.08, w * r.range(0.9, 1.15)]); }
   }
-  const C = tip.flatMap(([a, b], i) => (far === 2 ? [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 1.5]] : [[a[0] * 1.25, a[1], a[2] * 1.25, 1.25], [b[0] * 0.95, b[1] - 0.3, b[2] * 0.95, 1.05 + (i % 2) * 0.25]])); if (far !== 2) C.push([lx, y0 + H * 0.62, 0, 1.3]);
-  C.forEach(([x, y, z, q], i) => { if (dolu < 0.5 && (i * 7 + v) % 3 === 0) return; q *= 0.8 + dolu * 0.35; clump(S, r, x, y, z, q, q * 0.9, q, { col: '#ffffff', n: far ? 0 : Math.round(20 + dolu * 60), size: 0.5 + dolu * 0.22, core: 0, seed: i, sway: 0.03, bloom: '#ffffff', bloomP: 1.1, bloomTint: 1, bloomTile: v ? TILE.broad : TILE.narrow, crown: [0, y0 + H * 0.45, 0, spread + 1.6] }); });
+  C.forEach(([x, y, z, q], i) => { if (dolu < 0.5 && (i * 7 + v) % 3 !== 1) return; clump(S, r, x, y, z, q, q * 0.95, q, { col: '#ffffff', n: far ? 0 : Math.round(8 + dolu * 14), size: 0.62, core: 0, seed: i, sway: 0.03, bloom: '#ffffff', bloomP: 1.1, bloomTint: 1, bloomTile: TILE.broad, crown: [0, y0 + (H - y0) * 0.55, 0, H * 0.46] }); });
 };
 /** Meydanın ulu ağacı: kalın kütükten altı yedi gövde dimdik çıkar, yapraklar yukarıda. Tektir, ilk basamağın solunda durur. */
 function ulu(S, far, v) {
@@ -141,8 +141,8 @@ function kubbe(S, far, v) {
 }
 /** Yuvarlak budanmış mazı: kısa gövde üstünde alev gibi uçlu, canlı yeşil damla. */
 function mazi(S, far, v) {
-  const r = rng(451 + v), H = v ? 4.3 : 3.7; S.brush('#5f5042', { gloss: 0.05 }).tube([[0, -0.3, 0], [0, 1.2, 0]], [0.14, 0.1], 5, false);
-  for (const [t, q] of [[0.1, 0.95], [0.34, 1.12], [0.58, 0.88], [0.8, 0.52]]) clump(S, r, r.range(-0.08, 0.08), 0.75 + H * t, r.range(-0.08, 0.08), q, H * 0.2, q, { col: t > 0.5 ? '#7da048' : '#6c913f', n: far ? 0 : 100, size: 0.62, core: 0.78, seed: v + Math.round(t * 9), sway: 0.02, tile: TILE.fine, crown: [0, 0.75 + H * 0.4, 0, H * 0.55] });
+  const r = rng(451 + v), H = v ? 5.6 : 4.9; S.brush('#5f5042', { gloss: 0.05 }).tube([[0, -0.3, 0], [0, 1.2, 0]], [0.14, 0.1], 5, false);
+  for (const [t, q] of [[0.1, 1.2], [0.33, 1.42], [0.57, 1.12], [0.79, 0.66]]) clump(S, r, r.range(-0.08, 0.08), 0.75 + H * t, r.range(-0.08, 0.08), q, H * 0.2, q, { col: t > 0.5 ? '#7da048' : '#6c913f', n: far ? 0 : 100, size: 0.62, core: 0.78, seed: v + Math.round(t * 9), sway: 0.02, tile: TILE.fine, crown: [0, 0.75 + H * 0.4, 0, H * 0.55] });
 }
 /** Manolya: dipten tepeye sık, koyu, parlak yapraklı büyük yeşil. */
 function manolya(S, far, v) {
@@ -154,7 +154,7 @@ const hedge = (S, far, v) => { const r = rng(231 + v); for (let i = 0; i < 3; i+
 /** kind -> { build(S, far, varyasyon), r gövde yarıçapı, h gövde boyu } */
 export const TREES = {
   olive: { build: olive, r: 0.24, h: 1.5 }, pine: { build: pine, r: 0.26, h: 4 }, cypress: { build: cypress, r: 0.45, h: 6 }, plane: { build: plane, r: 0.46, h: 3 }, fig: { build: fig, r: 0.22, h: 1.4 },
-  guz: { build: guz(8.6, 2.5, 1), r: 0.2, h: 3 }, dokuk: { build: guz(10.4, 2.7, 0.25), r: 0.2, h: 3 }, ulu: { build: ulu, r: 0.85, h: 5 }, kubbe: { build: kubbe, r: 0.3, h: 3 }, mazi: { build: mazi, r: 0.2, h: 1.6 }, manolya: { build: manolya, r: 0.3, h: 2 }, cit: { build: hedge, r: 0, h: 0 }, taflan: { build: shrub('#5b7f4b', null, 0, 1.25), r: 0, h: 0 }, katir: { build: shrub('#8a9a4a', '#f0c02c', 0.75, 1.5, TILE.fine, TILE.fine), r: 0, h: 0 },
+  guz: { build: guz(11, 3.1, 1), r: 0.2, h: 3 }, dokuk: { build: guz(12.5, 2.6, 0.25), r: 0.2, h: 3 }, ulu: { build: ulu, r: 0.85, h: 5 }, kubbe: { build: kubbe, r: 0.3, h: 3 }, mazi: { build: mazi, r: 0.2, h: 1.6 }, manolya: { build: manolya, r: 0.3, h: 2 }, cit: { build: hedge, r: 0, h: 0 }, taflan: { build: shrub('#5b7f4b', null, 0, 1.25), r: 0, h: 0 }, katir: { build: shrub('#8a9a4a', '#f0c02c', 0.75, 1.5, TILE.fine, TILE.fine), r: 0, h: 0 },
   lemon: { build: lemon, r: 0.12, h: 1.4 }, palm: { build: palm, r: 0.25, h: 4.4 }, bush: { build: shrub('#8fab68', null, 0, 1), r: 0, h: 0 }, oleander: { build: shrub('#7a955c', '#ff7f94', 0.3, 1.7, TILE.narrow), r: 0, h: 0 }, lavender: { build: shrub('#94a688', '#a294d4', 0.6, 0.75, TILE.fine, TILE.fine), r: 0, h: 0 },
 };
 /** Türkçe adlar da kabul edilir. */

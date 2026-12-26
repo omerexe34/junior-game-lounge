@@ -31,7 +31,7 @@ export const MACKA_STAIRS = ['m1', 'm2', 'm3'].map(id => { const p = parts.filte
 export const TAILS = parts.filter(p => p.id.endsWith('son')).map(p => ({ ...p, id: p.id.slice(0, 2) }));
 
 /** Yukarıdaki sokağın apartmanları, batıdan doğuya bitişik. Kapının tam karşısındaki köşesi yuvarlak krem apartmandır. */
-export const MACKA_HOUSES = []; { let x = 150; for (const [w, floors, wall, trim, shop] of [[14.6, 5, '#e6e6e1', '#b9bbb8', 'FLOWERS'], [16.4, 5, '#d79a6d', '#e9dcc8', 'BAKERY'], [14.4, 5, '#f0e8d8', '#cfc4b0', 'CAFE'], [12.4, 6, '#e4ded2', '#b7b0a2', 'BOOKS'], [13, 5, '#dfe3e3', '#aeb5b6', null], [10.4, 6, '#efdcc0', '#c5b394', null]]) { MACKA_HOUSES.push({ x: x + w / 2, z: 35.6, w, d: 10.4, floors, wall, trim, shop }); x += w + 0.4; } }
+export const MACKA_HOUSES = []; { let x = 150; for (const [w, floors, wall, trim, shop] of [[14.6, 5, '#e6e6e1', '#b9bbb8', 'FLOWERS'], [16.4, 5, '#d8b093', '#eee3d2', 'BAKERY'], [14.4, 5, '#f0e8d8', '#cfc4b0', 'CAFE'], [12.4, 6, '#e4ded2', '#b7b0a2', 'BOOKS'], [13, 5, '#dfe3e3', '#aeb5b6', null], [10.4, 6, '#efdcc0', '#c5b394', null]]) { MACKA_HOUSES.push({ x: x + w / 2, z: 35.6, w, d: 10.4, floors, wall, trim, shop }); x += w + 0.4; } }
 /** Bütün merdivenler: kasabanınkiler ve Maçka. Yardım, zincir ve harita bunu okur; ev ve sokak düzeni yalnız kasabanınkini. */
 export const ALL_STAIRS = [...STAIRS, ...MACKA_STAIRS];
 

@@ -1,4 +1,4 @@
-/** Maçka'nın bir kerelik eşyası (kit.sculpt ile konur): büst, dikilitaş, heykel, salıncak, ok tabelası, sokak çalgıcılarının kutusu ve çalgıları. Taban y=0, ön +z. Kimsenin yüzü değildir. */
+/** Maçka'nın bir kerelik eşyası (kit.sculpt ile konur): büst, dikilitaş, heykel, salıncak, ok tabelası, sokak çalgıcılarının kutusu. Taban y=0, ön +z. Kimsenin yüzü değildir. */
 const TUNC = '#6b5238', KOYU = '#3b3833', BEYAZ = '#ece8df', PI = Math.PI;
 /** Beyaz kaide üstünde tunç büst. v: saç, omuz ve sakal değişir. */
 export const bust = v => (S, K) => {
@@ -28,14 +28,4 @@ export function arrow(S, K) {
 /** Çalgıcıların önünde açık duran kutu: kırmızı astar, birkaç bozuk para. */
 export function openCase(S) {
   S.at().use('fx').brush('#2b2523', { gloss: 0.2 }).box(-0.45, 0.45, 0, 0.12, -0.18, 0.18, 'bt'); S.brush('#9d2b2a').box(-0.42, 0.42, 0.05, 0.075, -0.15, 0.15, 'b'); S.at(0, 0.12, -0.18, 0, -0.35).brush('#2b2523').box(-0.45, 0.45, 0, 0.36, -0.03, 0).brush('#8a2625').rect(-0.41, 0.41, 0.03, 0.33, 0.004); S.at().brush('#d8b24a', { gloss: 0.8 }); for (let i = 0; i < 9; i++) S.at(-0.32 + (i * 0.23) % 0.64, 0.078, -0.1 + (i * 0.13) % 0.2).cyl(0.018, 0.018, 0, 0.006, 6); S.at();
-}
-const PIRINC = '#d9a93c', G = { gloss: 0.9 };
-/** Çalgılar çalanın ayak yerine göre durur (life-seats.js elleri buraya götürür): ağız 1.55 m, eller 1.2-1.5 m. */
-export function trumpet(S) { S.at().use('fx').brush(PIRINC, G).tube([[0, 1.55, 0.17], [0, 1.53, 0.5]], 0.012, 6).tube([[0.03, 1.5, 0.27], [0.03, 1.49, 0.48], [0, 1.53, 0.5]], 0.012, 5); S.at(0, 1.53, 0.5, 0, PI / 2 + 0.05).lathe([[0.013, 0], [0.025, 0.09], [0.075, 0.15]], 10).lathe([[0.075, 0.15], [0.02, 0.08]], 10); S.at(); for (const z of [0.31, 0.35, 0.39]) S.at(0.015, 1.46, z).cyl(0.012, 0.012, 0, 0.1, 5); S.at(); }
-export function sax(S) { S.at().use('fx').brush(PIRINC, G).tube([[0, 1.5, 0.15], [0, 1.52, 0.24], [0.02, 1.42, 0.28], [0.05, 0.98, 0.24], [0.06, 0.9, 0.3], [0.06, 0.95, 0.37]], [0.01, 0.014, 0.02, 0.034, 0.042, 0.05], 8, false); S.at(0.06, 0.95, 0.37, 0, 0.25).lathe([[0.05, 0], [0.06, 0.12], [0.095, 0.2]], 10).lathe([[0.095, 0.2], [0.05, 0.05]], 10); S.at(); }
-export function drum(S) { S.at(0, 1.05, 0.3, 0, -1.1).use('fx').brush('#a4432f', { gloss: 0.4 }).lathe([[0.19, -0.09], [0.19, 0.09]], 14).brush('#ece4d2').lathe([[0.195, 0.07], [0.195, 0.1], [0, 0.1]], 14); S.at(); }
-/** Bebek arabası. */
-export function pram(S) {
-  S.at().use('fx').brush('#33383c', { gloss: 0.3 }); for (const x of [-0.22, 0.22]) { S.beam(x, 0.12, 0.34, x, 0.62, -0.1, 0.03).beam(x, 0.12, -0.3, x, 0.98, -0.52, 0.03); for (const z of [0.34, -0.3]) { S.at(x, 0.12, z, 0, 0, PI / 2).cyl(0.12, 0.12, -0.02, 0.02, 10, { cap0: true }); S.at(); } }
-  S.beam(-0.22, 0.98, -0.52, 0.22, 0.98, -0.52, 0.035); S.brush('#7c3340', { gloss: 0.1 }).box(-0.2, 0.2, 0.42, 0.62, -0.28, 0.38); S.at(0, 0.62, -0.06).blob(0.22, 0.34, 0.26, { detail: 1 }); S.at().brush('#e6ddcc').box(-0.17, 0.17, 0.6, 0.66, 0.02, 0.36); S.at();
 }

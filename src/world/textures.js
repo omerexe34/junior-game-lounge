@@ -180,12 +180,12 @@ const RECIPES = {
     };
   } },
   tugla: { m: [1.6, 1.6], k: 0.7, make({ S, F, at, put }) {
-    // Kızıl kil parke: 20 x 10 cm, şaşırtmalı sıra. u tuğlanın boyu. Derzler toprak ve yosun; yüzü yılların ayağından açılmış, kenarı koyu
-    const lo = hex('#8a5f55'), hi = hex('#aa8078'), gap = hex('#6b5a4c'), moss = hex('#616b45'), NX = 8, NY = 16, R = rng(61), id = new Float32Array(NX * NY), tn = new Float32Array(NX * NY); for (let k = 0; k < NX * NY; k++) { id[k] = R(); tn[k] = R.range(-1, 1); }
+    // Kızıl kil parke: 20 x 10 cm, şaşırtmalı sıra. u tuğlanın boyu. Derzler ince, koyu toprak, yer yer yosun; yüzü yılların ayağından açılmış, kenarı koyu
+    const lo = hex('#8c665b'), hi = hex('#a98277'), gap = hex('#54463c'), moss = hex('#5a5a40'), NX = 8, NY = 16, R = rng(61), id = new Float32Array(NX * NY), tn = new Float32Array(NX * NY); for (let k = 0; k < NX * NY; k++) { id[k] = R(); tn[k] = R.range(-1, 1); }
     return (x, y, i) => {
       const n1 = at(F.m, x, y) - 0.5, n2 = at(F.m, x + 60, y + 90) - 0.5, v = ((y + 0.5) / S * NY + n2 * 0.09 + NY) % NY, r = v | 0, u = ((x + 0.5) / S * NX + (r & 1) * 0.5 + n1 * 0.05 + NX) % NX, c = u | 0, k = r * NX + c;
-      const dx = Math.min(u - c, 1 - u + c) * 2, dy = Math.min(v - r, 1 - v + r), chip = smooth(0.62, 0.86, at(F.m, x * 3 + (id[k] * 300 | 0), y * 3)) * 0.07, e = Math.min(dx, dy) - chip, st = smooth(0.02, 0.1, e), big = at(F.a, x, y) - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, f = F.w[i] - 0.5, g = smooth(0.42, 0.62, at(F.a, x + 90, y + 40));
-      mix3(lo, hi, sat(id[k] * 0.8 + big * 0.7 + 0.1), T0); mix3(gap, moss, g, T1); mix3(T1, T0, st, T0); put(i, T0, st < 0.5 ? 0.92 + cr * 0.14 : 0.94 + tn[k] * 0.035 + smooth(0.08, 0.3, e) * 0.05 + big * 0.06 + cr * 0.1 + f * 0.06, 0.007 * st + cr * 0.0016 + tn[k] * 0.0008, 0.87);
+      const dx = Math.min(u - c, 1 - u + c) * 2, dy = Math.min(v - r, 1 - v + r), chip = smooth(0.62, 0.86, at(F.m, x * 3 + (id[k] * 300 | 0), y * 3)) * 0.07, e = Math.min(dx, dy) - chip, st = smooth(0.012, 0.062, e), big = at(F.a, x, y) - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, f = F.w[i] - 0.5, g = smooth(0.5, 0.75, at(F.a, x + 90, y + 40)) * 0.7;
+      mix3(lo, hi, sat(id[k] * 0.75 + big * 0.7 + 0.12), T0); mix3(gap, moss, g, T1); mix3(T1, T0, st, T0); put(i, T0, st < 0.5 ? 0.92 + cr * 0.14 : 0.94 + tn[k] * 0.035 + smooth(0.08, 0.3, e) * 0.05 + big * 0.06 + cr * 0.1 + f * 0.06, 0.007 * st + cr * 0.0016 + tn[k] * 0.0008, 0.87);
     };
   } },
   fan: { m: [2.4, 2.4], k: 0.6, make({ S, F, at, put }) {

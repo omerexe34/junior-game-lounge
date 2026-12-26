@@ -5,6 +5,7 @@ import { CARS, tekne, sandal } from './kit-vehicles.js';
 import { parkCar } from './park-cars.js';
 import { PARK, parkBike } from './park-bikes.js';
 import { YARIS } from './kit-race.js';
+import { PARKTA } from './kit-people.js';
 /**
  * Çok tekrarlanan eşyaların geometrileri. Hepsi 'fx' malzemesiyle, taban y=0, ön +z.
  * { build(S, far), far: uzak sürüm var mı, far2: çok uzak sürüm de var mı (build(S, 2)), keep: türetilmiş sade sürüm kullanılmaz (bayrağın ay yıldızı silinmesin), trim: far2'den sonra da türetilir, once: ilk sadeleşme düşük ayarda öne çekilmez (iri, yakından görülen eşya), d: görünürlük mesafesi, lod: yakın->uzak geçişi, shadow, front: duvara takılı, arkadan çizilmez (swarm.js) }
@@ -187,7 +188,7 @@ const grid = (w, h, n = 4) => { const P = []; for (let i = 0; i <= n; i++) P.pus
 const elle = (near, far) => (S, f) => (f ? far : near)(S), ELLE = { far: true, keep: true, lod: 44 };
 const P = (build, d = 90, o = {}) => ({ build, d, ...o }), TASIT = (id, d, lod) => P((S, far) => parkCar(S, id, far === 2 ? 2 : far ? 1 : 0), d, { far: true, far2: true, trim: true, once: true, lod });
 export const PROPS = {
-  ...YARIS,
+  ...YARIS, ...PARKTA,
   lamba: P(lamba, 200, { far: true, far2: true, once: true, lod: 22 }), duvarLambasi: P(duvarLambasi, 60, { shadow: false, front: 0.6 }), ampul: P(ampul, 130, { far: true, keep: true, shadow: false, lod: 18 }), bank: P(elle(bank, bankFar), 75, ELLE), parkBank: P(elle(parkBank, parkBankFar), 90, ELLE), saksi: P(saksi, 80, { far: true, far2: true, lod: 22 }), teneke: P(teneke, 70, { far: true, lod: 22 }), tekneSaksi: P(tekneSaksi, 100, { far: true, lod: 28 }), cicekKutusu: P(elle(cicekKutusu, cicekKutusuFar), 55, { ...ELLE, shadow: false, front: 0.6 }),
   cop: P(cop, 90, ELLE), copKonteyner: P(copKonteyner, 130), duba: P(duba, 80, ELLE), tasDuba: P(tasDuba, 90), masa: P(elle(masa, masaFar), 70, ELLE), bistro: P(bistro, 70), sandalye: P(elle(sandalye, sandalyeFar), 70, ELLE), semsiye: P(elle(semsiye, semsiyeFar), 180, ELLE), kasa: P(elle(kasa, kasaFar), 70, ELLE), kasaMeyve: P((S, far) => (far ? kasaFar : kasa)(S, true), 70, ELLE), fici: P(fici, 90, ELLE), ag: P(ag, 110), tezgah0: P(tezgah(0), 150, ELLE), tezgah1: P(tezgah(1), 150, ELLE),
   pancur: P(pancur, 38, { far: true, keep: true, lod: 13, shadow: false, front: 0 }), parmaklik: P(parmaklik, 60, { ...ELLE, shadow: false, front: 0.2 }), ferforje: P(ferforje, 90, { far: true, far2: true, lod: 26 }), sacakKiremit: P(sacakKiremit, 48, { far: true, keep: true, lod: 16, shadow: false }), klima: P(klima, 90, { ...ELLE, shadow: false, front: 0.6 }),

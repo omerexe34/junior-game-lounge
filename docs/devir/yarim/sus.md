@@ -18,8 +18,7 @@ NOT DONE, in this order:
    (props exist, nothing places them; glow .85 must keep its own colour: kit-mesh.js line 47 phone, 50 desktop,
    `float kc = 1. - step(abs(vFx.z - .85), .02)`, amber mix `.88*kc`), bunting fan Clock Square, ceiling of `asiliSemsiye` over the
    Market street (z 128.5-135.5, x -14..14), streamers Skygate, flag lines harbour. >= 4.6 m above ground, above TRANSFERS flights, ground.addShade.
-2. Skinned spectators near the player (new src/world/life-fans.js): list world.seyirci {x,y,z,yaw,c,s,i}; hide the static one with
-   `kit.showFan(i, false)`; pool low 6 / mid 12 / high 16, without the 2900 triangle LOD; clap, gaze, applaud, pity. life.js, life-walkers.js.
+2. DONE by team insan: src/world/life-fans.js, crowd-looks.js, crowd-pose.js, park-people.js (docs/MIMARI.md, Canlılar).
 3. Plants: ivy on walls and arches, pots on steps/sills/wall tops, trees between flights, palms; olive tree in the camera at the Boulevard.
 4. Street furniture per district, cats on warm walls; thin out lamps/benches/palms that stand at even distances.
 5. MIMARI.md (kit list, "Kasabanin yuzu ve susu", "Canlilar", markers.js line), tr.js, dev/town-stubkit.js, tests/town.test.mjs
