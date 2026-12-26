@@ -3,6 +3,7 @@
  * onundur, boyası ve deseni küçük tuvallerden okunup üçgenlere yazılır (doku yok). Duruş aynı pose kodundandır: bike.update ile rider.update kemikleri yazar, burada çizilen ağa taşınır.
  */
 import { BufferAttribute, BufferGeometry, Color, Matrix4, Mesh, MeshStandardMaterial, Sphere, Vector3 } from 'three';
+import { finish } from '../core/slice.js';
 import { DEFAULT_LOADOUT, worn } from '../data/catalog.js';
 import { createBike } from './bike.js';
 import { DESIGN } from './bike-art.js';
@@ -88,25 +89,31 @@ function deskFar(bone, root, show) {
 
 const _e = new Matrix4().elements, row3 = (o, i, m, k) => { for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) o[i * 12 + r * 4 + c] = m[k + c * 4 + r]; };
 /**
- * { mesh, bike, rider, dressing(loadout), pose(), place(vf, body), show(k), dispose() }. bike ve rider sahnede değildir: yalnız duruşu hesaplarlar.
- * dressing üreteçtir; bitene dek ağ görünmez (dressed). vf bisikletin, body sürücünün dünya matrisi (Matrix4).
+ * { mesh, bike, rider, dressing(loadout), stand(), pose(), place(vf, body), show(k), dispose() }. bike ve rider sahnede değildir: yalnız duruşu hesaplarlar.
+ * dressing üreteçtir: ağ tezgâhta (bench) kurulur, bitince kemiklerle birlikte tek adımda değişir; o ana dek eski ağ kendi kemikleriyle durur. vf bisikletin, body sürücünün dünya matrisi (Matrix4).
+ * plain: başlangıç donanımıyla kurulmuş başka bir uzak sürücü (dressed). Verilirse stand() onun ağını ödünç alır: yeni gelen, kendi giysisi hazırlanana dek de sürücü olarak görünür.
  */
-export function createFarRider({ quality }) {
+let bench = null;
+export function createFarRider({ quality, plain = null }) {
   const bike = createBike(DEFAULT_LOADOUT, { lod: 1, lazy: true }), rider = createRider(DEFAULT_LOADOUT, { lod: 1, lazy: true }), lights = isLite(quality.level) ? new Lights(WORLD, 0.9) : null, bone = lights ? null : { value: new Float32Array(FAR_BONES * 12) }, root = lights ? null : { value: new Float32Array(24) }, shown = lights ? null : { value: 1 }, mat = lights ? liteFar(lights) : deskFar(bone, root, shown), U = lights ? mat.uniforms.uBone.value : bone.value, T = lights ? mat.uniforms.uRoot.value : root.value, show = lights ? mat.uniforms.uShow : shown;
-  const mesh = new Mesh(new BufferGeometry(), mat); mesh.name = 'uzak-surucu'; mesh.visible = false; mesh.matrixAutoUpdate = false; mesh.castShadow = false; mesh.receiveShadow = !lights; mesh.renderOrder = 3; const ball = new Sphere(new Vector3(), 1.6); let dressed = false, at = _e;
-  if (lights) mesh.onBeforeRender = (r, s, camera) => lights.aim(r, camera, at);
+  const mesh = new Mesh(new BufferGeometry(), mat); mesh.name = 'uzak-surucu'; mesh.visible = false; mesh.matrixAutoUpdate = false; mesh.castShadow = false; mesh.receiveShadow = !lights; mesh.renderOrder = 3; const ball = mesh.boundingSphere = new Sphere(new Vector3(), 1.6); let part = 0, dressed = false, at = _e;
+  function swap(l, geo) { finish(bike.dressing(l)); finish(rider.dressing(l)); if (mesh.geometry !== plain?.mesh.geometry) mesh.geometry.dispose(); mesh.geometry = geo; dressed = true; }
+  const range = () => { const g = mesh.geometry, [a, b] = g.userData.levels; if (part) g.setDrawRange(a, b); else g.setDrawRange(0, a); };
+  mesh.onBeforeRender = (r, s, camera) => { range(); lights?.aim(r, camera, at); }; // ödünç ağ ortaktır: herkes çizilmeden önce kendi düzeyini seçer
   return {
     mesh, bike, rider, get dressed() { return dressed; }, get tris() { return dressed ? mesh.geometry.userData.levels[0] / 3 : 0; },
     *dressing(l) {
-      yield* bike.dressing(l); yield; yield* rider.dressing(l); yield; const geo = yield* build(l, bike, rider, [quality.level === 'low' ? LOW : TARGET, TINY]); geo.boundingSphere = ball; mesh.geometry.dispose(); mesh.geometry = geo; dressed = true;
+if (plain && Object.keys(DEFAULT_LOADOUT).every(k => l[k] === DEFAULT_LOADOUT[k])) return swap(l, plain.mesh.geometry); bench ||= { bike: createBike(DEFAULT_LOADOUT, { lod: 1, lazy: true }), rider: createRider(DEFAULT_LOADOUT, { lod: 1, lazy: true }) }; yield;
+      yield* bench.bike.dressing(l); yield; yield* bench.rider.dressing(l); yield; const geo = yield* build(l, bench.bike, bench.rider, [quality.level === 'low' ? LOW : TARGET, TINY]); yield; swap(l, geo);
     },
+    stand() { if (plain) swap(DEFAULT_LOADOUT, plain.mesh.geometry); },
     /** Hesaplanan duruşu ağa yazar. from: duruşu başka bir çift hesapladıysa (tam model) o. */
     pose(from = this) { const G = from.bike.bones, R = from.rider.rig.skeleton.boneMatrices; for (let i = 0; i < NB; i++) row3(U, i, G[i].elements, 0); for (let i = 0; i < FROM.length; i++) row3(U, TO[FROM[i]], R, FROM[i] * 16); },
     /** Her karede: bisikletin ve bedenin dünyadaki yeri. bikeless: bisikletinin yeri bilinmiyor, çizilmez. doll: savrulan bedenin yeri (o zaman kemikleri dünyadadır, body birimdir). */
     place(vf, body, bikeless = false, doll = null) { if (bikeless) T.fill(0, 0, 12); else row3(T, 0, vf.elements, 0); row3(T, 1, body.elements, 0); at = doll ? vf.elements : body.elements; if (doll) { ball.center.set((at[12] + doll.x) / 2, (at[13] + doll.y) / 2, (at[14] + doll.z) / 2); ball.radius = 1.8 + Math.hypot(at[12] - doll.x, at[13] - doll.y, at[14] - doll.z) / 2; } else { ball.center.set(at[12], at[13] + 0.9, at[14]); ball.radius = 1.6; } },
     /** Ekranda küçücük kalınca daha da sade düzey (aynı köşeler, başka sıra). */
-    tiny(yes) { const g = mesh.geometry, [a, b] = g.userData.levels; if (yes) g.setDrawRange(a, b); else g.setDrawRange(0, a); },
+    tiny(yes) { part = yes ? 1 : 0; },
     show(k) { show.value = k; mat.depthWrite = k > 0.05; },
-    dispose() { mesh.removeFromParent(); mesh.geometry.dispose(); mat.dispose(); bike.dispose(); rider.dispose(); },
+    dispose() { mesh.removeFromParent(); if (mesh.geometry !== plain?.mesh.geometry) mesh.geometry.dispose(); mat.dispose(); bike.dispose(); rider.dispose(); },
   };
 }
