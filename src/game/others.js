@@ -23,7 +23,7 @@ const BUSY = 1.5, CALM = 5, STILL = 10, WAIT = 1.2; // ms: sürerken, dururken, 
 export function createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }) {
   const desk = quality.level === 'high', deck = { height: (x, z, y, o) => { const h = ground.height(x, z, y, o); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, o) => ground.collide(x, z, r, lo, hi, o) };
   const list = [], free = [], slots = [], seats = net.seats - 1, eye = new THREE.Vector3(), chest = new THREE.Vector3(), way = new THREE.Vector3(), top = new THREE.Vector3(), reach = SEEN[quality.level] || SEEN.mid, tags = createTags(scene, seats); let job = null, suit = null, ready = false, opening = false, dolls = 0, dirty = true, slept = false, W = innerWidth, H = innerHeight;
-  bus.on('net', () => { dirty = true; }); addEventListener('resize', () => { W = innerWidth; H = innerHeight; });
+  bus.on('net', () => { dirty = true; }); bus.on('rivals', () => { dirty = true; }); addEventListener('resize', () => { W = innerWidth; H = innerHeight; });
   /** Haritaların okuduğu işaretler; nesneler saklanır, dizi yerinde yenilenir. */
   const marks = []; const shades = view.others = [];
 
@@ -38,7 +38,8 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
 
   /** Odaya ilk girişte: gölgelendiriciler sürüş başlamadan derlenir. */
   async function open() {
-    if (opening) return; opening = true; for (let i = 0; i < (quality.level === 'low' ? 1 : 2); i++) slots.push(slot()); const one = person(0); free.push(one); const it = one.far.dressing(DEFAULT_LOADOUT); await new Promise(done => { const go = () => (advance(it, 6) ? done() : setTimeout(go)); go(); });
+    if (!net.solo && !slots.length) for (let i = 0; i < (quality.level === 'low' ? 1 : 2); i++) slots.push(slot()); // yarıştaki rakipler hep uzak modelledir: hareket ederler, bütçeleri dardır
+    if (opening) return; opening = true; const one = person(0); free.push(one); const it = one.far.dressing(DEFAULT_LOADOUT); await new Promise(done => { const go = () => (advance(it, 6) ? done() : setTimeout(go)); go(); });
     const keep = [one.far.mesh, tags.mesh].map(m => [m, m.visible]); for (const [m] of keep) m.visible = true; try { for (const [m] of keep) await renderer.compileAsync(m, camera, scene); } catch (e) { console.warn('öteki sürücüler derlenemedi', e); } for (const [m, v] of keep) m.visible = v; ready = true;
   }
 
@@ -80,9 +81,9 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   /** Başın tepesi, sürücünün yerinden yukarıda (m): çömelince, devrilince levha onunla iner. */
   function head(q, v) { if (q.pose.doll) return 1; const { rider } = q.slot?.ready ? q.slot : q.far; return clamp(top.copy(rider.headPos).applyMatrix4(q.pose.body).y - v.y, 0.4, 2) + 0.3; }
 
-  function update(dt, paused) {
+  function update(dt, paused, film = false) { // film: başlık ekranı canlıdır, kurulum onu titretmesin
     if (!net.room || !net.riders.size && !list.length) { if (list.length) { for (const q of list) leave(q); list.length = 0; } dirty = true; shades.length = marks.length = 0; tags.mesh.visible = false; if (net.room) open(); return; }
-    open(); if (!ready) return; if (dirty) sync(); const calm = paused || Math.abs(P.speed) < 1 || P.mode === 'crash'; build(paused ? STILL : calm ? CALM : BUSY, calm); if (paused) return void (slept = true); if (slept) { slept = false; for (const q of list) q.pose.reset(true); } // menüdeyken ilerlediler: yaylar eski yerden savrulmasın
+    open(); if (!ready) return; if (dirty) sync(); const calm = paused || Math.abs(P.speed) < 1 || P.mode === 'crash'; build(film ? BUSY : paused ? STILL : calm ? CALM : BUSY, calm); if (paused) return void (slept = true); if (slept) { slept = false; for (const q of list) q.pose.reset(true); } // menüdeyken ilerlediler: yaylar eski yerden savrulmasın
     camera.getWorldPosition(eye); tags.begin(); shades.length = marks.length = 0; dolls = 0; for (const q of list) { const v = q.r.track.view; q.d = q.r.track.n && !v.hidden ? Math.hypot(v.x - eye.x, v.y - eye.y, v.z - eye.z) : 1e9; if (q.pose.doll) dolls++; } deal(dt, calm);
     // Uzaktakilerin duruşu sırayla: ekranda büyük görünen daha sık
     for (const q of list) q.due += dt * clamp(420 / q.d, 5, 40);
@@ -101,5 +102,5 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
     }
     tags.end(dt, camera, W, H);
   }
-  return { update, marks, list, slots, tags, get ready() { return ready; }, /** Kurulacak bir şey kaldı mı (araçlar). */ get busy() { return dirty || !warmed || !!job || !!suit || list.some(q => q.look !== q.r.look || q.slot && !q.slot.ready); } };
+  return { update, marks, stir() { dirty = true; }, list, slots, tags, get ready() { return ready; }, /** Kurulacak bir şey kaldı mı (araçlar). */ get busy() { return dirty || !warmed || !!job || !!suit || list.some(q => q.look !== q.r.look || q.slot && !q.slot.ready); } };
 }

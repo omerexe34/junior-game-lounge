@@ -224,7 +224,10 @@ async function boot() {
   bus.on('setting', wake); document.addEventListener('visibilitychange', wake);
   const roomScreens = { shop: 1, garage: 1 }; 
 
-  let net = null, others = null; openNet({ store, bus, world, player: P, ground }).then(async n => { net = n; if (n) others = (await import('./game/others.js')).createOthers({ scene, renderer, camera, ground, quality, net: n, bus, player: P, view }); }); // birlikte sürüş; sunucu adresi yoksa hiç yüklenmez
+  // Öteki sürücüler: odadaki insanlar ya da yarıştaki rakipler. İkisi bir arada olmaz: arkadaşlarla sürerken rakip onlardır
+  let net = null, others = null, crew = null; const friends = () => !!net?.room && net.riders.size > 0, R = missions.rivals, crowd = { seats: 16, get room() { return net?.room || R.ready(); }, get solo() { return !net?.room; }, get riders() { return friends() || !R.ready() && net ? net.riders : R.riders; } }; R.busy = friends;
+  openNet({ store, bus, world, player: P, ground }).then(n => { net = n; }); // birlikte sürüş; sunucu adresi yoksa hiç yüklenmez
+  const drawOthers = async () => { if (!crew) { crew = true; others = (await import('./game/others.js')).createOthers({ scene, renderer, camera, ground, quality, net: crowd, bus, player: P, view }); R.warm(); others.stir(); } };
   let paint = null; // bu karede çizilecek yer (drawWorld | drawRoom); menü arkasında uyuyan dünya için boş
   /** Oyunu bir kare ilerletir. real: gerçek zaman (girdi, arayüz, ses). dt: dünyanın zamanı; çarpışma anında, derste ve finalde ağırlaşır (fizik, sürücü, izler, kamera, canlılar birlikte). */
   function update(real) {
@@ -246,12 +249,12 @@ async function boot() {
       if (!scr && !veiled) { if (finale.ready) ui.open('kart', missions.result()); else if (finale.over) ashore(); }
     }
     if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= real) <= 0;
-    camera.updateMatrixWorld(); others?.update(real, paused); if (demo || !paused) life.update(dt, view); kutu.lap(3); if (!asleep) world.update(dt, view); kutu.lap(4); // canlılar kameranın yeni yerine göre seçilir
+    camera.updateMatrixWorld(); others?.update(real, paused, demo); if (demo || !paused) life.update(dt, view); kutu.lap(3); if (!asleep) world.update(dt, view); kutu.lap(4); // canlılar kameranın yeni yerine göre seçilir
     cloth.rotation.y = Math.sin(view.time * 3) * 0.25;
     ringT -= real; if (ringT <= 0) { ringT = 0.4; keepPrograms(renderer); let z = '', br = 1e9; for (const q of world.zones) { const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z); if (d < q.r && q.r < br) { br = q.r; z = q.name; } } if (z !== nearZone) { nearZone = z; zoneT = 0; } else if (z && z !== zone && playing && (zoneT += 0.4) > 1.5) { zone = z; bus.emit('zone', { name: z }); } } // köşeden geçen girmiş sayılmaz
     hud.mode = P.mode; hud.speed = Math.abs(P.speed) * 3.6; hud.grounded = P.grounded; hud.airborne = !!P.airborne; hud.airTime = P.airborne ? P.airTime : 0; hud.combo = tricks.combo; hud.live = tricks.liveText(); hud.steps = P.stair.on ? P.stair.n : 0; hud.beat = P.onStairs && !P.airborne ? P.stair.rate : 0; hud.money = store.purse; hud.level = store.data.level; hud.xpK = store.xpK?.() ?? 0; hud.zone = zone; hud.prompt = playing && P.mode !== 'crash' && !finale.phase ? missions.prompt(P) : null;
     hud.objective = missions.hud(); hud.way = guide.way(); hud.blips = missions.blips(); hud.others = others?.marks; hud.charge = P.charge; hud.camYaw = cam.yaw; hud.manual = P.manual; hud.canDismount = P.mode === 'walk' || (P.grounded && Math.abs(P.speed) < 3.5); hud.marker = marker; hud.fps = pacer.fps; hud.trial = trial; hud.hint = assist.hint; hud.stuck = P.stuck; hud.lesson = playing && !scr ? lessons.now : null; hud.lift = playing ? missions.lift : null; hud.earned = missions.earned;
-    hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); kutu.lap(5); audio.update(real, { player: P, view, paused }); kutu.lap(6);
+    hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); kutu.lap(5); view.near = others?.list; audio.update(real, { player: P, view, paused }); kutu.lap(6);
     if (asleep && (stale += real) < 1) return; stale = 0; paint = drawWorld;
   }
   const drawWorld = () => { lampOn(world.env, P.pos, camera); avatar.lamps.update(world.env); renderer.render(scene, camera); lampOff(); };
@@ -285,7 +288,7 @@ async function boot() {
   if (phone.tools) pacer.fix(most()); else { pacer.boot(await measure()); size(); if (!stage.works(drawWorld) && phone.flat()) return location.reload(); }
   if (back) comeBack(comeback.back); if (comeback.back?.screen) ui.open(comeback.back.screen); $('#loading')?.remove(); bar.done(); phone.opened(); performance.mark('jf:baslik');
   if (renderer.getContext().isContextLost()) canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); // dünya kurulurken kopan bağlamın olayı dinleyiciden önce geçti: aynı toparlanma işlesin
-  requestAnimationFrame(loop); kutu.open();
+  requestAnimationFrame(loop); kutu.open(); drawOthers();
   addEventListener('pagehide', () => { learn(); store.save(); }); try { window.claude?.hot?.snapshot?.(() => ({ save: store.data })); } catch (e) { console.warn('[anlık kayıt]', e); }
   window.__game = { get net() { return net; }, get others() { return others; }, lampOn, lampOff, audio, cinema, avatar, assist, guide, finale, lessons, shots, pacer, stage, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, quality, kutu, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return shopRoom.show; } };
 }

@@ -23,7 +23,7 @@ const STATS = { dist: 0, stairs: 0, time: 0, air: 0, drop: 0, topSpeed: 0, combo
  * padScale / padAlpha: düğme boyu ve saydamlığı. buzz: titreşim. fps: kare hızı sınırı. autoLevel / autoKey: ölçülen görüntü kademesi ve ölçüldüğü ekran kartı.
  * lang: oyuncunun seçtiği dil; boşsa telefonunki. bol: sınırsız para ('acik' | 'kapali'); boşsa oyuncu seçmemiştir, createStore'un bol seçeneği karar verir.
  */
-const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, sens: 1, invert: false, cam: 0, hour: 17, assist: 'kolay', controls: 'basit', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, buzz: true, fps: 'auto', olcum: true, autoLevel: '', autoKey: '', lang: '', bol: '' };
+const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, sens: 1, invert: false, cam: 0, hour: 17, assist: 'kolay', controls: 'basit', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, buzz: true, fps: 'auto', olcum: true, rivals: true, autoLevel: '', autoKey: '', lang: '', bol: '' };
 const LIMITS = { sound: [0, 1], music: [0, 1], sens: [0.1, 5], hour: [0, 24], cam: [0, 3], padScale: [0.75, 1.5], padAlpha: [0.25, 1] };
 const CHOICES = { quality: ['auto', 'low', 'mid', 'high'], assist: ['kolay', 'normal', 'pro'], controls: ['basit', 'klasik'], steerBy: ['cubuk', 'tus'], hand: ['sag', 'sol'], fps: ['auto', '30', '60', 'max'], autoLevel: ['', 'low', 'mid', 'high'], lang: ['', ...LANGS.map(l => l.code)], bol: ['', 'acik', 'kapali'] };
 

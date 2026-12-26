@@ -9,7 +9,7 @@ import { mark, num, t, tn } from '../i18n/index.js';
  *   { item, phase, at, update(dt, player, jump), hud(o), on?(olay, veri), pace?(player), leash?, astray?, keep?(), load?(saklanan) }
  * keep/load: sayfa yenilenirse (ui/donus.js) koşu kaldığı yerden sürer; saklanan JSON'a sığar.
  * jump: bu karede ışınlandıysa metre cinsinden mesafe, yoksa 0. pace: kendi pedallayan bisikletin uyacağı hız sınırı (m/s).
- * ctx: { store, bus, markers, ghost, ground, lines, gentle, finish(sonuç), fail(neden, kart), say(metin, alt, tür) }. Koşu bitince yalnız finish/fail çağrılır;
+ * ctx: { store, bus, markers, ghost, rivals, ground, lines, gentle, finish(sonuç), fail(neden, kart), say(metin, alt, tür) }. Koşu bitince yalnız finish/fail çağrılır;
  * sonuç: { money, xp, parts: [[adın anahtarı, para]], medal, time | score, before: bundan önceki en iyi derece ya da null }. gentle: ilk inişler, kapı cezası ve uyarısı yok.
  */
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -32,14 +32,16 @@ export function behindGate(g, ground) {
 
 /* ---------------- Yarış ---------------- */
 const COUNT = 3, SKIP = { kolay: 2, normal: 3, pro: 5 }; // atlanan kapı başına ceza (sn): kısayol hiçbir düzeyde altın getirmez
+const HIT = 0.3, PUSH = 2.4; // sn, m/s: ışık yeşile dönerken (en çok bu kadar önce ya da sonra) Zıpla'ya basan iyi çıkar
 const ROLLING = 5; // yuvarlanarak başlayan takı bu kadar saniyede geçmezse süre yine işler
 /** flying: sürücü takın gerisine yuvarlanırken bırakıldı (yukarı çıkış): geri sayım yok, takı geçince süre işler. */
 export function raceRun(ctx, item, flying = false) {
-  const { store, bus, markers, ghost } = ctx, race = item.src, P = race.points, n = P.length, rec = createRecorder(), best = store.data.best[item.id], old = store.data.ghosts[item.id];
+  const { store, bus, markers, ghost, rivals } = ctx, race = item.src, P = race.points, n = P.length, rec = createRecorder(), best = store.data.best[item.id], old = store.data.ghosts[item.id];
   const slack = store.data.settings.assist === 'kolay' ? 1.5 : 1, limit = Math.max(race.times.bronze * 2, race.times.bronze + 60) * slack, last = { x: 0, y: 0, z: 0 };
   // i: beklenen kapı, aim: gösterilen kapı. Yardım açıkken geride kalan kapıya döndürülmez, sıradaki gösterilir
   const gentle = ctx.gentle, warn = gentle ? () => {} : ctx.say, back = store.data.settings.assist === 'pro' && !gentle, penalty = gentle ? 0 : SKIP[store.data.settings.assist] || SKIP.pro, path = { points: P, i: 0 };
-  let phase = flying ? 'fly' : 'goto', onBike = true, count = 0, sum = 0, clock = 0, i = 1, aim = 1, splits = [0], warned = false, skipped = 0, whole = true; markers.gates(P, 0); // sum: yarışın süresi, cezalarla; whole: hayalet kaydı baştan beri tutuluyor
+  const shade = () => (old && (store.data.settings.ghost ?? !rivals.on) ? decodeGhost(old) : null); let hop = 9, begun = 9; // hop: son zıplayıştan, begun: kalkıştan beri geçen süre
+  let phase = flying ? 'fly' : 'goto', onBike = true, count = 0, sum = 0, clock = 0, i = 1, aim = 1, splits = [0], warned = false, skipped = 0, whole = true; markers.gates(P, 0); if (flying) rivals.begin(item, 'fly', null); // sum: yarışın süresi, cezalarla; whole: hayalet kaydı baştan beri tutuluyor
   // Sayım başlayınca yer biraz genişler: tam sınırda duran bisikletin milim oynaması sayımı baştan almaz
   const inPlace = (p, slack = phase === 'count' ? 1.2 : 0) => p.mode === 'ride' && flat(p.pos, P[0]) < 9 + slack && Math.abs(p.pos.y - P[0].y) < 4 + slack && along(P[0], p.pos.x, p.pos.z) < 1 + slack;
   /** Bu karede g kapısının düzlemi geçildi mi? 0 hayır, >0 geçiş oranı, -1 yandan kaçtı. */
@@ -71,27 +73,29 @@ export function raceRun(ctx, item, flying = false) {
     pulls = 0;
     const lost = k - i + aside; if (lost) { const fine = penalty * lost; sum += fine; time += fine; skipped += lost; for (let j = i; j < k; j++) splits[j] = time; if (aside) warn(t('You missed the finish'), t('+{n} s', { n: penalty }), 'bad'); else if (back || k > aim) warn(t('Gate missed'), t('+{n} s', { n: fine }), 'bad'); }
     splits[k] = time; i = aim = k + 1; warned = false;
-    bus.emit('checkpoint', { i: k, n: n - 1, time, delta: old?.s?.[k] != null ? time - old.s[k] : null }); if (i >= n) return end(time); markers.gates(P, i);
+    const near = rivals.gap(k, time); bus.emit('checkpoint', { i: k, n: n - 1, time, delta: old?.s?.[k] != null ? time - old.s[k] : null, rival: near }); if (i >= n) return end(time); markers.gates(P, i);
   }
   function end(time) {
     const medal = raceMedal(race.times, time), prev = paid(store, item), runs = ctx.lines.rides(item.id), pay = linePay(medal, prev, runs, race.times.gold), record = best == null || time < best;
     if (record) { store.data.best[item.id] = +time.toFixed(2); if (whole) store.data.ghosts[item.id] = rec.finish(time, splits); }
     if (medal) { store.stat('raceWins', 1); store.data.done['md:' + item.id] = Math.max(prev, medal); }
-    ctx.finish({ medal: MEDALS[medal] || null, time, before: best ?? null, fine: skipped * penalty, money: pay.money, xp: pay.xp, parts: [[runs ? mark('Run') : mark('First run'), pay.base], [mark('Medal bonus'), pay.bonus]] });
+    const table = rivals.end(time); ctx.finish({ medal: MEDALS[medal] || null, time, table, before: best ?? null, fine: skipped * penalty, money: pay.money, xp: pay.xp, parts: [[runs ? mark('Run') : mark('First run'), pay.base], [mark('Medal bonus'), pay.bonus]] });
   }
   /** Süre işlemeye başlar: takın arkasından kalkışta geri sayımla, yukarıdan yuvarlanarak gelende takı geçerken. */
-  function go(p) { phase = 'run'; sum = clock = 0; i = aim = 1; splits = [0]; skipped = 0; warned = false; whole = true; rec.start(p.pos, p.yaw); ghost.load(old ? decodeGhost(old) : null); markers.gates(P, 1); }
+  function go(p) { phase = 'run'; sum = clock = 0; i = aim = 1; splits = [0]; skipped = 0; warned = false; whole = true; rec.start(p.pos, p.yaw); ghost.load(shade()); markers.gates(P, 1); }
+  /** Işıkla birlikte zıplayan ileri atılır; bir kez. */
+  function launch(p) { if (begun > HIT || hop > HIT || p.mode !== 'ride') return; begun = 9; p.vel.x += Math.sin(p.yaw) * PUSH; p.vel.z += Math.cos(p.yaw) * PUSH; ctx.say(t('Good start'), '', 'good'); bus.emit('launch', {}); }
   return {
-    item, at: item.at, get phase() { return phase; }, get gate() { return i; }, get time() { return sum; },
+    item, at: item.at, on(type, e) { if (type === 'jump' && !e?.auto) hop = 0; }, get phase() { return phase; }, get gate() { return i; }, get time() { return sum; },
     update(dt, p, jump) {
-      const q = p.pos; onBike = p.mode !== 'walk';
+      const q = p.pos; onBike = p.mode !== 'walk'; hop += dt; begun += dt; if (phase === 'run') launch(p);
       if (phase === 'fly') { clock += dt; if (along(P[0], q.x, q.z) > -0.2 || clock > ROLLING) { go(p); bus.emit('checkpoint', { i: 0, n: n - 1, time: 0, delta: null }); } last.x = q.x; last.y = q.y; last.z = q.z; return; } // az önceki ışınlanma da burada yutulur
-      if (phase !== 'goto' && jump && inPlace(p)) { phase = 'goto'; ghost.hide(); markers.gates(P, 0); }
+      if (phase !== 'goto' && jump && inPlace(p)) { phase = 'goto'; ghost.hide(); rivals.end(); markers.gates(P, 0); }
       if (phase === 'run' && jump) return ctx.fail(t('You left the race')); // yakındaki işarete dönmek de kestirme sayılır
-      if (phase === 'goto') { if (inPlace(p)) { phase = 'count'; count = COUNT; sum = 0; bus.emit('countdown', { n: COUNT }); } }
+      if (phase === 'goto') { if (inPlace(p)) { phase = 'count'; count = COUNT; sum = 0; rivals.begin(item, 'grid', p); bus.emit('countdown', { n: COUNT }); } }
       else if (phase === 'count') {
-        if (!inPlace(p)) { phase = 'goto'; ctx.say(t('Too early'), t('Get back behind the gate'), 'bad'); }
-        else { const c = Math.ceil(count); count -= dt; if (count <= 0) { go(p); bus.emit('countdown', { n: 0 }); } else if (Math.ceil(count) < c) bus.emit('countdown', { n: Math.ceil(count) }); }
+        if (!inPlace(p)) { phase = 'goto'; rivals.end(); ctx.say(t('Too early'), t('Get back behind the gate'), 'bad'); }
+        else { const c = Math.ceil(count); count -= dt; if (count <= 0) { go(p); begun = 0; bus.emit('countdown', { n: 0 }); } else if (Math.ceil(count) < c) bus.emit('countdown', { n: Math.ceil(count) }); }
       } else {
         sum += dt; clock += dt; if (whole) rec.step(dt, q, p.yaw); ghost.update(clock, dt, p); if (sum > limit) return ctx.fail(t('Time is up'), true);
         if (!onBike) { last.x = q.x; last.y = q.y; last.z = q.z; return; } // kapılar yalnız bisikletle geçilir
@@ -101,7 +105,7 @@ export function raceRun(ctx, item, flying = false) {
       last.x = q.x; last.y = q.y; last.z = q.z;
     },
     keep: () => (phase === 'run' ? [i, aim, +sum.toFixed(2), +clock.toFixed(2), skipped, splits.map(v => +v.toFixed(2))] : phase),
-    load(s) { if (Array.isArray(s)) { phase = 'run'; [i, aim, sum, clock, skipped, splits] = s; whole = false; last.x = last.z = NaN; /* ilk karede geçilen kapı aranmasın */ ghost.load(old ? decodeGhost(old) : null); markers.gates(P, aim); } else if (s === 'fly') phase = 'fly'; },
+    load(s) { if (Array.isArray(s)) { phase = 'run'; [i, aim, sum, clock, skipped, splits] = s; whole = false; last.x = last.z = NaN; /* ilk karede geçilen kapı aranmasın */ rivals.begin(item, clock, null); ghost.load(shade()); markers.gates(P, aim); } else if (s === 'fly') phase = 'fly'; },
     /** Takın arkasında durur, geri sayım bitince kendiliğinden kalkar. */
     pace(p) {
       if (phase === 'run' || phase === 'fly') return 99; if (phase === 'count') return 0;
@@ -112,7 +116,7 @@ export function raceRun(ctx, item, flying = false) {
     /** Yer oklarının izleyeceği kapılar ve sıradaki. */
     get route() { path.i = phase === 'run' ? Math.min(aim, n - 1) : phase === 'fly' ? 1 : 0; return path; },
     hud(o) {
-      const g = P[phase === 'run' ? Math.min(aim, n - 1) : phase === 'fly' ? 1 : 0]; o.title = phase === 'count' ? t('Get ready: {n}', { n: Math.max(1, Math.ceil(count)) }) : t(race.name); o.x = g.x; o.y = g.y; o.z = g.z; o.time = phase === 'goto' ? null : phase === 'run' ? sum : 0; o.progress = phase === 'run' ? (i - 1) / (n - 1) : null;
+      o.place = rivals.racing ? rivals.place : 0; o.of = rivals.of; const g = P[phase === 'run' ? Math.min(aim, n - 1) : phase === 'fly' ? 1 : 0]; o.title = phase === 'count' ? t('Get ready: {n}', { n: Math.max(1, Math.ceil(count)) }) : t(race.name); o.x = g.x; o.y = g.y; o.z = g.z; o.time = phase === 'goto' ? null : phase === 'run' ? sum : 0; o.progress = phase === 'run' ? (i - 1) / (n - 1) : null;
     },
   };
 }

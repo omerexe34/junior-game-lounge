@@ -15,7 +15,7 @@ export const SEATS = 16, /** Saniyede en çok durum. */ RATE = 12, /** Bir durum
 export const CALLS = ['Nice!', 'Follow me', 'Race?', 'Wait', 'Again!', 'Sorry'];
 
 // Sıraları iletinin parçasıdır: yenisi sona eklenir, eskisinin yeri değişmez
-const MODES = ['ride', 'walk', 'crash'], TRICKS = [null, 'barspin', 'tailwhip', 'nohander', 'superman', 'cancan', 'nofoot', 'tabletop', 'xup', 'onehand'], FLAGS = ['air', 'pedal', 'brake', 'stairs', 'skid', 'still'];
+export const MODES = ['ride', 'walk', 'crash'], TRICKS = [null, 'barspin', 'tailwhip', 'nohander', 'superman', 'cancan', 'nofoot', 'tabletop', 'xup', 'onehand'], FLAGS = ['air', 'pedal', 'brake', 'stairs', 'skid', 'still'];
 const VEL = 0.25, STEER = 1.6; // m/s adım; gidonun iki yana en büyük açısı (rad)
 
 export const put16 = (b, o, v) => { b[o] = v; b[o + 1] = v >> 8; };
