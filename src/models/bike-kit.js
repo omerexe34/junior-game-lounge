@@ -8,7 +8,7 @@ export const KIT = {
   firtina: DH, ida: { ...DH, guide: null }, kartal: { ...DH, tilt: 0.12 },
   sahin: { ...TRAIL, saddle: 'saddle_dh', tilt: 0.10 }, poyraz: TRAIL, kackar: TRAIL, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
   taklaci: { ...DIRT, ring: 'ring_30', cass: 'cog_14', pedal: 'pedal_alloy' }, keci: { ...DIRT, ring: 'ring_28', cass: 'cog_13' }, cakal: { ...DIRT, ring: 'ring_25', cass: 'cog_11' },
-  marti: { stem: 'stem_basic', grip: 'grip_basic', saddle: 'saddle_basic', tilt: 0, crank: 'crank_basic', ring: 'ring_32', cass: 'cass_9', mech: 'mech_basic', pedal: 'pedal_basic', hubR: 'hubR_135' },
+  marti: { ...TRAIL, tilt: 0.05, pedal: 'pedal_comp' },
 };
 /** Kuşanılan elcik, sele ve pedalın modeli bisikletin kendi takımınınkinin yerine geçer. */
 export const kitOf = (item, { grips, saddle, pedals } = {}) => { const k = KIT[item.id] || KIT.marti; return { ...k, grip: grips?.shape || k.grip, saddle: saddle?.shape || k.saddle, pedal: pedals?.shape || k.pedal }; };
