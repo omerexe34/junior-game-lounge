@@ -33,6 +33,11 @@ export function pickQuality(setting, { memo = null, save = null, touch = TOUCH, 
 }
 /** Çizilebilecek en çok milyon piksel: ekranın kendi pikselleri ile kademenin sınırından küçüğü. px: ekran kartı çok güçlüyse daha yüksek sınır. */
 export const mostPixels = (q, px = q.px, w = G.innerWidth || 1280, h = G.innerHeight || 720, device = G.devicePixelRatio || 1) => Math.min(px, w * h * Math.min(device, q.dpr) ** 2) / 1e6;
+/** Sürerken en çok piksel, ekran kartı ölçülünce (bench.js { F, B }): gündüz bir karesi ROOMY ms'yi aşmayacak kadar. Güçlü telefon ekranın kendi piksellerine çıkar, sıcağa ve geceye yine yer kalır. memo: daha önce bir hıza yetişememiş telefonun (tries) ölçüsüne güvenilmez. */
+const ROOMY = 8.5, SCREEN = 2.6e6;
+export const ridePixels = (px, b, memo = null) => (b && !memo?.tries && b.B > 0 && b.F >= 0 ? Math.max(px, Math.min(SCREEN, (ROOMY - b.F) / b.B * 1e6)) : px);
+/** Dükkânda en çok piksel: küçük, durgun sahne. Ne kadarına gerçekten çıkılacağına tempo karar verir (tempo.js, hall). Tuval 4x yumuşatmayla milyon piksel başına 36 MB tutabilir: belleği az telefonda sınır düşüktür. */
+export const roomPixels = (px, memory = body().memory) => Math.max(px, memory <= 2 ? 1.5e6 : memory <= 3 ? 2.2e6 : 3e6);
 /** En az: kısa kenar 360 piksel, toplam 0,3 milyon. Altında yazı ve uzak patika okunmaz. */
 export const leastPixels = (most, w = G.innerWidth || 1280, h = G.innerHeight || 720) => Math.min(most, Math.max(0.3, 0.1296 * Math.max(w, h) / Math.max(1, Math.min(w, h))));
 

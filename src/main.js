@@ -14,7 +14,7 @@ import { bench, createGpuProbe, createHeater, warmUp } from './core/bench.js';
 import { openPhone } from './core/phone.js';
 import { createLoop, createPacer } from './core/tempo.js';
 import { advance } from './core/slice.js';
-import { TOUCH, judge, leastPixels, mostPixels, pickQuality } from './core/quality.js';
+import { TOUCH, judge, leastPixels, mostPixels, pickQuality, ridePixels, roomPixels } from './core/quality.js';
 import { byId, deriveStats, withBike, PRO_LOADOUT } from './data/catalog.js';
 import { lang, t, tn } from './i18n/index.js';
 import { createWorld } from './world/index.js';
@@ -62,8 +62,8 @@ async function boot() {
   renderer.shadowMap.enabled = quality.shadows; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.info.autoReset = true;
   renderer.debug.checkShaderErrors = !TOUCH || query.has('q'); // telefonda her programın denetimi ekran kartını beklemek demek
   let awake = 0; const wake = () => { awake = WAKE; }; // duran dünyayı uyandırır (bkz. frame)
-  let kutu = null, px = quality.px, ceil = 0, sized = false; const probe = createGpuProbe(renderer.getContext()), most = () => ceil || (ceil = mostPixels(quality, px)); // px: çizilebilecek en çok piksel; çok güçlü telefonda ölçüden sonra artar. ceil: pencerenin boyuyla birlikte bir kez hesaplanır (innerWidth okumak sayfayı o anda yerleştirir)
-  const pacer = createPacer({ hz: phone.hz, late: stage.late, memo: phone.memo, mode: query.get('fps') || set0.fps, cap: most, floor: () => leastPixels(most()), apply: () => { sized = false; }, detail: k => setDetail(k), probe: probe && { sample: cb => probe.sample((hi, lo) => { kutu?.gpu((hi + lo) / 2); cb(hi, lo); }) } });
+  let kutu = null, px = quality.px, ceil = 0, hall = 0, sized = false; const probe = createGpuProbe(renderer.getContext()), most = () => ceil || (ceil = mostPixels(quality, px)); // px: çizilebilecek en çok piksel; çok güçlü telefonda ölçüden sonra artar. ceil: pencerenin boyuyla birlikte bir kez hesaplanır (innerWidth okumak sayfayı o anda yerleştirir)
+  const pacer = createPacer({ hz: phone.hz, late: stage.late, memo: phone.memo, mode: query.get('fps') || set0.fps, cap: most, hall: () => hall || (hall = mostPixels(quality, roomPixels(px))), floor: () => leastPixels(most()), apply: () => { sized = false; }, detail: k => setDetail(k), probe: probe && { sample: cb => probe.sample((hi, lo) => { kutu?.gpu((hi + lo) / 2); cb(hi, lo); }) } });
   stage.fit(innerWidth, innerHeight, 0.5);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.12, 2600), ground = new Ground();
   const input = createInput(canvas, a => onAction(a)); input.enabled = false;
@@ -183,7 +183,7 @@ async function boot() {
   bus.on('bump', d => { cam.kick(sat((d.impact || 0) / 14)); if (d.x !== undefined && d.speed > 3.5) fx.sparks(d.x, d.y + 0.25, d.z, d.nx, d.nz, P.vel.x, 0.4, P.vel.z, Math.round(3 + d.impact * 1.4), 'stone'); });
   bus.on('edge', () => { if (!demo) bus.emit('toast', { text: t('The road ends here'), sub: t('Turn back'), kind: 'info' }); });
   bus.on('equip', e => { if (e?.slot === 'bike') trial = null; dressSoon(); });
-  let ownMusic = false; bus.on('setting', ({ key, value }) => { if (key === 'music') { ownMusic = value > 0; hush(); } if (key === 'sens') input.sens = value; else if (key === 'invert') input.invert = value; else if (key === 'hour') world.env.setHour?.(value); else if (key === 'cam') cam.mode = value; else if (key === 'sound' || key === 'music') audio.setVolume?.(key, value); else if (key === 'fps') { pacer.setMode(value); native.fps?.(value); } else if (key === 'quality') { const q = pickQuality(value, { memo: { level: set0.autoLevel, key: set0.autoKey } }); quality.dpr = q.dpr; px = quality.px = q.px; quality.auto = false; pacer.reset(); } });
+  let ownMusic = false; bus.on('setting', ({ key, value }) => { if (key === 'music') { ownMusic = value > 0; hush(); } if (key === 'sens') input.sens = value; else if (key === 'invert') input.invert = value; else if (key === 'hour') world.env.setHour?.(value); else if (key === 'cam') cam.mode = value; else if (key === 'sound' || key === 'music') audio.setVolume?.(key, value); else if (key === 'fps') { pacer.setMode(value); native.fps?.(value); } else if (key === 'quality') { const q = pickQuality(value, { memo: { level: set0.autoLevel, key: set0.autoKey } }); quality.dpr = q.dpr; px = quality.px = q.px; quality.auto = false; ceil = hall = 0; pacer.reset(); } });
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.unlock(), { once: true });
 
   /** Kare temposu yükü azaltınca ya da artırınca: 2 tam, 1 az, 0 en az. */
@@ -195,7 +195,7 @@ async function boot() {
   // Boyu değişen tuvalin içi silinir. Yeni boy bu yüzden bir sonraki çizimin hemen önünde verilir; çizimden sonra verilirse ekran bir kare kararır
   const size = () => { if (!sized) { sized = true; stage.fit(innerWidth, innerHeight, pacer.top); stage.scale(pacer.mp); } };
   function resize() { sized = false; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); shopRoom.resize(innerWidth, innerHeight); wake(); }
-  let resizeT = 0; const refit = () => { ceil = 0; pacer.refit(); resize(); }, later = () => { refit(); clearTimeout(resizeT); resizeT = setTimeout(refit, 260); }; // telefonda dönüşün ölçüsü gecikmeli gelir
+  let resizeT = 0; const refit = () => { ceil = hall = 0; pacer.refit(); resize(); }, later = () => { refit(); clearTimeout(resizeT); resizeT = setTimeout(refit, 260); }; // telefonda dönüşün ölçüsü gecikmeli gelir
   addEventListener('resize', later); addEventListener('orientationchange', later); visualViewport?.addEventListener('resize', later);
   const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onResume: () => hush(), onSound: () => hush() }); ui.native = native; hush(); // başlık müziği başlamadan sorulur
   /** Android geri tuşu: açık ekranı kapatır, oyundaysa molaya alır; başlıkta false döner (kabuk uygulamayı küçültür). */
@@ -272,7 +272,7 @@ async function boot() {
   async function measure() {
     const high = Math.min(1, most()), gl = renderer.getContext(), heat = createHeater(renderer), draw = mp => { stage.scale(mp); drawWorld(); }, empty = () => drain(gl); stage.fit(innerWidth, innerHeight, high); cinema.update(60);
     const warm = await warmUp({ high, draw, heat, drain: empty, step: () => update(1 / 60), rest: () => new Promise(r => setTimeout(r)) }); cinema.start(start());
-    const b = bench({ high, draw, heat, drain: empty, warm }); heat.dispose(); if (TOUCH && b.B > 0 && b.F + 1.8 * b.B < 5.8) px = Math.max(px, 1.8e6), ceil = 0; return b;
+    const b = bench({ high, draw, heat, drain: empty, warm }); heat.dispose(); if (TOUCH) px = ridePixels(px, b, phone.memo), ceil = hall = 0; return b;
   }
   // Son hazırlık: her şey bir kez çizilir, ekran kartı işini bitirir, ekranın yenilenme hızı ölçülür; başlık ekranı takılmadan başlar
   audio.prepare(); await world.ready; renderer.compile(scene, camera); cinema.start(start()); ph.step(0.016, cinema.input()); cinema.update(0.016); pose(0.016); fx.burst(P.pos, 'dirt', 0.5, P); fx.update(0.016, P, 1); await step(0.97, t('Casting shadows'));
