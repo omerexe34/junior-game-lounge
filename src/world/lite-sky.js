@@ -16,6 +16,8 @@ vec3 skyBase( vec3 d ) { float e = exp( - 3.1 * max( d.y, 0. ) ), q = e * e; ret
 const FAR_Z = 'gl_Position.z = min( gl_Position.z, gl_Position.w * ( 1. - 2e-5 * ( 1. - min( gl_Position.w / 2e4, 1. ) ) ) );'; // uzak düzlemin ötesi: environment.js GLSL_FAR_DEPTH ile aynı
 
 // ---------------------------------------------------------------- bulut dokusu
+/** Doku olağan günden fazlasını taşır (eşiğin 0,26 altı da yazılıdır): uBulut 0 her zamanki açık gök, 1 iri beyaz bulutlu gök. Yeniden pişmez, okurken kaydırılır. */
+const GLSL_BULUT = 'uniform float uBulut; float bulut( float r ) { return clamp( ( r * .56 - .26 * ( 1. - uBulut ) ) / .3, 0., 1. ); }';
 const CLOUD_V = 'in vec3 position; in vec2 uv; out highp vec2 v; void main() { v = uv; gl_Position = vec4( position.xy, 0., 1. ); }';
 const CLOUD_F = /* glsl */`precision highp float; in highp vec2 v; uniform sampler2D uMacro; out vec4 o;
 float dens( vec2 p ) { return texture( uMacro, p * .115 ).r * .62 + texture( uMacro, p * .27 ).g * .27 + texture( uMacro, p * .8 ).a * .11; }
@@ -23,7 +25,7 @@ void main() {
   float a = v.x * 6.2831853, y = max( v.y * v.y, 1e-4 ), r = sqrt( max( 1. - y * y, 0. ) ); vec2 p = vec2( cos( a ), sin( a ) ) * r / ( y + .2 );
   float n = dens( p ), th = mix( .635, .445, smoothstep( .3, .7, texture( uMacro, p * .1 + .37 ).b ) );
   float ci = smoothstep( .5, .86, texture( uMacro, vec2( p.x * .09 + p.y * .05, p.y * .42 - p.x * .16 ) + .4 ).g ) * smoothstep( .35, .65, texture( uMacro, p * .07 + .8 ).b ) * smoothstep( .05, .4, y );
-  o = vec4( clamp( ( n - th ) / .3, 0., 1. ), ( n - dens( p + vec2( .24, 0. ) ) ) * 1.6 + .5, ( n - dens( p + vec2( 0., .24 ) ) ) * 1.6 + .5, ci );
+  o = vec4( clamp( ( n - th + .26 ) / .56, 0., 1. ), ( n - dens( p + vec2( .24, 0. ) ) ) * 1.6 + .5, ( n - dens( p + vec2( 0., .24 ) ) ) * 1.6 + .5, ci );
 }`;
 
 // ---------------------------------------------------------------- kubbe
@@ -33,12 +35,13 @@ void main() {
  */
 const LIT_F = /* glsl */`precision highp float; in highp vec2 v; out vec4 o; uniform float uTurn;
 uniform sampler2D uClouds; uniform vec3 uCloudLit, uCloudDark, uSunCol, uSunDir, uMoonDir; uniform vec2 uSunC; uniform float uNight;
+${GLSL_BULUT}
 ${GLSL_BASE}
 ${GLSL_SCREEN}
 void main() {
   float z = ( v.x - uTurn ) * 6.2831853, y = v.y * v.y, r = sqrt( max( 1. - y * y, 0. ) ); vec3 d = vec3( cos( z ) * r, y, sin( z ) * r ), base = skyBase( d ), c = base; float mu = max( dot( d, uSunDir ), 0. ), up = smoothstep( - .12, .06, uSunDir.y ); vec4 t = texture( uClouds, v );
   if ( uNight > .02 ) { float h = exp2( ( max( dot( d, uMoonDir ), 0. ) - 1. ) * 130. ), h2 = h * h, h4 = h2 * h2; c += uNight * ( vec3( .16, .2, .28 ) * h + vec3( .1, .13, .18 ) * h4 * h4 * h2 ); }
-  float ci = t.a * .22, a = smoothstep( 0., .567, t.r ), thick = smoothstep( .1667, 1., t.r ), lit = clamp( .62 + dot( t.gb - .5, uSunC ) * 2., 0., 1. ); c = mix( c, uCloudLit, ci ); vec3 cc = mix( uCloudLit, uCloudDark, ( 1. - lit ) * .7 + thick * .35 );
+  float ci = t.a * .22, tr = bulut( t.r ), a = smoothstep( 0., .567, tr ), thick = smoothstep( .1667, 1., tr ), lit = clamp( .62 + dot( t.gb - .5, uSunC ) * 2., 0., 1. ); c = mix( c, uCloudLit, ci ); vec3 cc = mix( uCloudLit, uCloudDark, ( 1. - lit ) * .7 + thick * .35 );
   cc = mix( cc, uGlow, .3 * glowAt( d ) ) + uSunCol * ( .22 * exp2( ( mu - 1. ) * 20. ) * ( 1. - thick ) * up ); a *= .92 * smoothstep( .02, .2, y ); c = mix( c, cc, a ) + uSunCol * ( up * .09 * exp2( ( mu - 1. ) * 58. ) );
   float A = 1. - ( 1. - ci ) * ( 1. - a ); o = vec4( toScreen( c ) - toScreen( base ) * ( 1. - A ), A );
 }`;
@@ -50,9 +53,10 @@ const DOME_F = /* glsl */`precision mediump float; in highp vec2 vC; in mediump 
 void main() { vec4 t = texture( uLit, vC ); highp float n = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); o = vec4( vB * ( 1. - t.a ) + ( t.rgb + ( n - .5 ) / 255. ), 1. ); }`; // n: renk basamağı oluşmasın
 /** Güneş ve ay diski, yalnız kendi küçük karelerinde. position: xy köşe işareti, z 0 güneş, 1 ay. */
 const DISC_V = /* glsl */`precision highp float; in vec3 position; uniform mat4 projectionMatrix, viewMatrix; uniform vec3 uSunDir, uMoonDir, uSunCol; uniform float uNight, uTurn; uniform sampler2D uClouds; out highp vec2 vQ; flat out highp vec4 vK; flat out vec2 vS;
+${GLSL_BULUT}
 void main() {
   bool moon = position.z > .5; vec3 d = moon ? uMoonDir : uSunDir, x = normalize( vec3( d.z, 0., - d.x ) ), y = cross( d, x ); vQ = position.xy * ( moon ? .036 : .13 );
-  float cl = smoothstep( 0., .567, textureLod( uClouds, vec2( atan( d.z, d.x ) / 6.2831853 + uTurn, sqrt( max( d.y, 0. ) ) ), 0. ).r ), up = smoothstep( - .12, .06, uSunDir.y ); vK = moon ? vec4( 0., 0., 0., uNight * ( 1. - cl * .8 ) ) : vec4( uSunCol, 0. ); vS = vec2( up, 1. - cl * .87 );
+  float cl = smoothstep( 0., .567, bulut( textureLod( uClouds, vec2( atan( d.z, d.x ) / 6.2831853 + uTurn, sqrt( max( d.y, 0. ) ) ), 0. ).r ) ), up = smoothstep( - .12, .06, uSunDir.y ); vK = moon ? vec4( 0., 0., 0., uNight * ( 1. - cl * .8 ) ) : vec4( uSunCol, 0. ); vS = vec2( up, 1. - cl * .87 );
   gl_Position = ( moon ? uNight > .02 : uNight < .98 && d.y > - .14 ) ? projectionMatrix * vec4( mat3( viewMatrix ) * ( d + x * vQ.x + y * vQ.y ), 1. ) : vec4( 2., 2., 2., 1. ); gl_Position.z = gl_Position.w * .9999998;
 }`;
 const DISC_F = /* glsl */`precision highp float; in highp vec2 vQ; flat in highp vec4 vK; flat in vec2 vS; out vec4 o; uniform sampler2D uMacro;
@@ -92,8 +96,9 @@ function faceSea(renderer, scene, camera) {
 
 // ---------------------------------------------------------------- yıldızlar
 const STAR_V = /* glsl */`precision highp float; in vec3 position; in vec2 uv; uniform mat4 projectionMatrix, viewMatrix; uniform sampler2D uClouds; uniform float uTurn, uNight, uCloudT, uPx; out float vA;
+${GLSL_BULUT}
 void main() {
-  float az = atan( position.z, position.x ) / 6.2831853; vA = uNight * uv.x * smoothstep( .02, .3, position.y ) * ( .75 + .25 * sin( uCloudT * 2.5 + uv.y ) ) * ( 1. - smoothstep( .05, .4, textureLod( uClouds, vec2( az + uTurn, sqrt( max( position.y, 0. ) ) ), 0. ).r ) );
+  float az = atan( position.z, position.x ) / 6.2831853; vA = uNight * uv.x * smoothstep( .02, .3, position.y ) * ( .75 + .25 * sin( uCloudT * 2.5 + uv.y ) ) * ( 1. - smoothstep( .05, .4, bulut( textureLod( uClouds, vec2( az + uTurn, sqrt( max( position.y, 0. ) ) ), 0. ).r ) ) );
   gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ); gl_Position.z = gl_Position.w * .9999998; gl_PointSize = uPx * ( 1.6 + 1.6 * uv.x );
 }`;
 const STAR_F = 'precision mediump float; in float vA; out vec4 o; void main() { float r = length( gl_PointCoord - .5 ) * 2.; o = vec4( vec3( .85, .92, 1. ) * ( vA * max( 0., 1. - r * r ) ), 1. ); }';
@@ -179,14 +184,14 @@ export function createPhoneSky({ renderer, root, U, level, landGeometry, seaGeom
   const paint = renderer.render; // denemeler oyunu çizmeden ilerletirken renderer.render'ı susturur; gök yine de pişmeli
   const draw = (rt, sc) => { const old = renderer.getRenderTarget(), now = renderer.render, auto = renderer.autoClear; renderer.autoClear = false; renderer.render = paint; renderer.setRenderTarget(rt); renderer.render(sc, flatCam); renderer.setRenderTarget(old); renderer.render = now; renderer.autoClear = auto; };
   const light = (x, w) => { litRT.scissor.set(x, 0, w, 256); draw(litRT, litScene); };
-  const seen = new Float32Array(5).fill(9), now = new Float32Array(5); let next = 0, wait = 0;
+  const seen = new Float32Array(6).fill(9), now = new Float32Array(6); let next = 0, wait = 0;
   const bake = () => { draw(cloudRT, bakeScene); seen.fill(9); }; bake();
   return {
     sky, sea, land, bake,
     /** Her karede: bulutların dönüşü ve gök örtüsünün sıradaki dilimi (sekiz karede bir, bütünü iki saniyede). Saat atlarsa örtü o karede baştan pişer. */
     update() {
       const k = U.uCloudT.value * 3.2e-4, a = k * Math.PI * 2, f = U.uSunFlat.value, c = Math.cos(a), s = Math.sin(a), q = U.uSunDir.value, L = U.uCloudLit.value; V.uTurn.value = k % 1; V.uSunC.value.set(f.x * c - f.y * s, f.x * s + f.y * c); stars.visible = U.uNight.value > 0.02;
-      now[0] = q.x; now[1] = q.y; now[2] = q.z; now[3] = U.uNight.value; now[4] = L.r + L.g + L.b; let jump = 0; for (let i = 0; i < 5; i++) jump = Math.max(jump, Math.abs(now[i] - seen[i]));
+      now[0] = q.x; now[1] = q.y; now[2] = q.z; now[3] = U.uNight.value; now[4] = L.r + L.g + L.b; now[5] = U.uBulut.value * 0.1; /* ışınlanınca hemen, sürerken dilim dilim */ let jump = 0; for (let i = 0; i < 6; i++) jump = Math.max(jump, Math.abs(now[i] - seen[i]));
       if (jump > 0.06) { seen.set(now); light(0, litRT.width); } else if (++wait > 7) { wait = 0; if (!next) seen.set(now); light(next * STRIP, STRIP); next = (next + 1) % 16; }
     },
     dispose() { cloudRT.dispose(); litRT.dispose(); ramp.dispose(); for (const m of mats) m.dispose(); for (const g of geos) g.dispose(); },
