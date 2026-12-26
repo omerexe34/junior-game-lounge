@@ -222,6 +222,13 @@ Aynı dosya oyuncunun gündüz ışığını da verir (`HERO`): kamera arkada, g
 
 Hava kararınca bisikletin lambaları kendiliğinden yanar (`models/headlamp.js`): gidonda beyaz far, sele borusunda kırmızı arka lamba. Farın ışığı `env.setBeam(yer, yön, güç)` ile bütün malzemelere gider (`lite-glsl.js` `GLSL_BEAM`: geniş yaygın koni ve parlak orta; telefonda `uPk`, hazır malzemelerde `SHARED.uBeam`). Yalnız gece dalında hesaplanır, gündüz piksel maliyeti yoktur.
 
+## Hava ve çamur
+- `game/weather.js` takvimi saatten hesaplar: 17 dakikalık her dilimde 2-4 dakikalık bir sağanak, sonra 2 dakikada kuruma; dilimin ilk 6 dakikası hep kuru. Saat odada sunucununkidir (`net.clock`, ayrı ileti yok, herkes aynı havadadır), tek başına oyuncunun toplam sürüş süresi (`stats.time`): yeni oyuncu kuru başlar. Ayar `weather`: 'auto' | 'sunny' | 'rain', odada geçmez. Başlık filmi ve robotlar kurudur; robotu ıslakta sürmek için `createGame(W, { wet: 1 })`.
+- `env.setWeather({ cloud, wet, rain })` göğü yüzde birlik adımlarla griye çeker, ıslaklığı `SHARED.uWet` ile `uPk` `AT.wet`/`AT.rain` satırlarının `.w`'sine yazar. Gölgelendirici hiç değişmez: `GLSL_WET_V` ıslaklık payını ve yansımayı köşede bulur, `GLSL_WET_F` pikselde göğün rengini katar (birikinti makro dokudan). Kuru günde bedeli bir karşılaştırmadır.
+- `world/rain.js`: çizgiler ve kask kamerasında vizöre konan damlalar tek çizim; yerleri köşede saatten bulunur. `open`: kameranın üstü açık mı (saçak altında yağmur kesilir, sesi boğulur, `damla` sesi gelir). Yerdeki halka, tekerin savurduğu su ve çamur `fx.js`'in tek nokta çizimindedir.
+- Tutunma: `wetGrip(zemin, ıslaklık, düzey, lastik)`. Taş dörtte bir, toprak ve tahta üçte bir yitirir; kolayda payın %45'i, normalde %75'i işler. Fren payın tamamını, viraj yarısını yitirir (`physics.js` `turnK`): bisiklet yine döner, arkası açılır. Yardım `P.stop` ve `P.turnMax`'i okuduğu için kendiliğinden erken frenler. Lastiğin `wet` değeri (`data/parts.js`) kaybın en çok yarısını geri alır.
+- Çamur: `game/mud.js` üç sayı biriktirir (`MUD`: lastik, bisiklet, sürücü), `models/mud-map.js` maskeyi bekleme duruşundaki yerden, lekeyi küçük bir dokudan bulur; yeni çizim ve program yoktur. `bike.soil` / `rider.soil` MUD ya da CLEAN'dir: arkadaşlar ve dükkânda denenen parça temizdir (çamur ağa yazılmaz). Yağmur, deniz ve garajdaki Yıka temizler; kaydedilmez. Ayar `mud`.
+
 ## Kumanda ve göstergeler (`ui/touch.js`, `ui/hud.js`)
 İlke: tek kelime okumayan biri on saniyede oynar. Dünya resimdir, arayüz görünmeye yakın durur.
 

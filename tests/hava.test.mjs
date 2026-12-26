@@ -1,7 +1,7 @@
-/** Hava: takvim, ıslak yolun tutunması ve oyunun ıslakta da sürülebilir kalması (src/game/weather.js). */
+/** Hava: takvim, ıslak yolun tutunması, oyunun ıslakta da sürülebilir kalması (src/game/weather.js), çamur (src/game/mud.js). */
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { createWeather, shower, weatherAt, wetGrip } from '../src/game/weather.js'; import { createPhysics } from '../src/game/physics.js'; import { createStore } from '../src/game/store.js'; import { createBus } from '../src/core/events.js';
-import { byId, deriveStats, DEFAULT_LOADOUT } from '../src/data/catalog.js'; import { Ground } from '../src/core/ground.js'; import { makeWorld } from './feel-world.mjs'; import { createLab } from './feel-lab.mjs';
+import { byId, deriveStats, DEFAULT_LOADOUT } from '../src/data/catalog.js'; import { Ground } from '../src/core/ground.js'; import { makeWorld } from './feel-world.mjs'; import { createLab } from './feel-lab.mjs'; import { gather, wash } from '../src/game/mud.js'; import { CLEAN, MUD, mudMap } from '../src/models/mud-map.js'; import { Lights, WORLD } from '../src/models/lite-light.js';
 
 const MIN = 60e3, IN = o => ({ steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, ...o });
 test('takvim: her dilimde bir sağanak, iki ile dört dakika; ilk altı dakika kuru; yer yağmurdan sonra iki dakikada kurur', () => {
@@ -33,4 +33,14 @@ test('ıslakta iniş: acemi her düzeyde ana hatları bitirir, düşüş kurudak
 test('eski kayıtta hava ayarı yoktur: kendiliğinden gelir, bozuk değer düzelir', () => {
   const box = v => { const m = new Map(v ? [['x', v]] : []); return { getItem: () => v ?? null, setItem: (k, x) => { v = x; }, removeItem: () => {} }; }, s = createStore(createBus(), { storage: null }); assert.equal(s.data.settings.weather, 'auto'); s.setting('weather', 'rain'); assert.equal(s.data.settings.weather, 'rain');
   const old = JSON.parse(JSON.stringify(s.data)); delete old.settings.weather; assert.equal(createStore(createBus(), { storage: box(JSON.stringify(old)) }).data.settings.weather, 'auto'); old.settings.weather = 'kar'; assert.equal(createStore(createBus(), { storage: box(JSON.stringify(old)) }).data.settings.weather, 'auto');
+});
+test('çamur: ıslak toprakta birikir, kuru toprakta yalnız toz kalır, taşta lastik, yağmurda bisiklet temizlenir', () => {
+  const ride = (sec, mat, wet, rain = 0, v = 8) => { for (let t = 0; t < sec; t += 1 / 30) gather(1 / 30, v, mat, true, wet, rain); return MUD.clone(); };
+  wash(); assert.equal(ride(60, 'stone', 1).length(), 0, 'taşta çamur olmaz'); const dust = ride(120, 'dirt', 0); assert.ok(dust.x < 0.4 && dust.y < 0.3, 'kuru toprak yalnız tozlar'); wash();
+  const a = ride(8, 'dirt', 1, 1); assert.ok(a.x > 0.8 && a.y > 0.2 && a.y < a.x, `8 sn: ${a.toArray().map(v => v.toFixed(2))}`); const b = ride(60, 'dirt', 1, 1); assert.ok(b.y > 0.6 && b.z > 0.5 && b.x <= 1, `1 dk: ${b.toArray().map(v => v.toFixed(2))}`);
+  const c = ride(20, 'asphalt', 1); assert.ok(c.x < 0.1 && c.y === b.y, 'lastik taşta silinir, kadro kuru havada kirli kalır'); const d = ride(150, 'asphalt', 1, 1); assert.ok(d.y < b.y * 0.2, 'yağmur yıkamadı'); wash();
+});
+test('çamur maskesi: leke dokusunun değerleri eşit yayılır; arkadaşın ve raftaki bisikletin üstü temizdir', () => {
+  const { data } = mudMap().image, n = data.length / 4; for (const a of [0.2, 0.5, 0.8]) { let k = 0; for (let i = 0; i < n; i++) k += data[i * 4] / 255 > 1 - a; assert.ok(Math.abs(k / n - a) < 0.02, `${a}: ${(k / n).toFixed(2)}`); }
+  const light = new Lights(WORLD); assert.equal(light.soil, CLEAN); assert.equal(CLEAN.length(), 0);
 });
