@@ -15,7 +15,7 @@ rz = lambda a: np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], 
 # ---- renk işlevleri: boya(p, n, uv, rgb) -> rgb
 def duz(h): c = hexc(h); return lambda p, n, uv, rgb: np.tile(c, (len(p), 1))
 def kirmizi(h): c = hexc(h); return lambda p, n, uv, rgb: np.where((rgb.max(1, keepdims=True) - rgb.min(1, keepdims=True)) > .10, c * (.35 + 1.1 * rgb.max(1, keepdims=True)), rgb)  # renkli dokuyu tek renge çevirir, beyaz parçalar kalır
-def cicekli(V, T, zemin, renk, orta='#ffd25a', boy=.016, ara=.036, seed=1, yaprak=5, dal='#6f8a5a'):
+def cicekli(V, T, zemin, renk, orta='#ffd25a', boy=.016, ara=.036, seed=1, yaprak=4, dal='#6f8a5a'):
     """Kumaşa serpilmiş küçük çiçekler."""
     g = R(seed); p = ornek(V, T, .01, seed); g.shuffle(p); keep = []; tree = None
     for q in p:  # aralıklı seçim
@@ -23,11 +23,11 @@ def cicekli(V, T, zemin, renk, orta='#ffd25a', boy=.016, ara=.036, seed=1, yapra
         if len(keep) > 900: break
     C = np.array(keep); tree = cKDTree(C); col = np.array([hexc(c) for c in renk])[g.integers(0, len(renk), len(C))]; ph = g.random(len(C)) * 7; sc = g.uniform(.75, 1.2, len(C)); z, o, dl = hexc(zemin), hexc(orta), hexc(dal)
     def f(p, n, uv, rgb):
-        d, i = tree.query(p); e = p - C[i]; t = unit(np.cross(n, [.13, .97, .2])); b = np.cross(n, t); x, y = (e * t).sum(1), (e * b).sum(1); R0 = boy * sc[i]; r = np.hypot(x, y); a = np.arctan2(y, x) + ph[i]; pet = R0 * (.72 + .28 * np.cos(yaprak * a)); c = np.tile(z, (len(p), 1)); w = .0028
+        d, i = tree.query(p); e = p - C[i]; t = unit(np.cross(n, [.13, .97, .2])); b = np.cross(n, t); x, y = (e * t).sum(1), (e * b).sum(1); R0 = boy * sc[i]; r = np.hypot(x, y); a = np.arctan2(y, x) + ph[i]; pet = R0 * (.72 + .28 * np.cos(yaprak * a)); c = np.tile(z, (len(p), 1)); w = .0036
         for m, k in ((np.minimum(smooth(-w, w, R0 * 1.5 - r) * smooth(-w, w, r - R0 * .8), smooth(-w, w, R0 * .20 - np.abs(np.sin(a)) * r)), np.tile(dl, (len(p), 1))), (smooth(-w, w, pet - r), col[i]), (smooth(-w, w, R0 * .26 - r), np.tile(o, (len(p), 1)))): c = c * (1 - m[:, None]) + k * m[:, None]
         return c
     return f
-def cizgi(renk, zemin, adim=.028, oran=.42, eksen=1): a, b = hexc(renk), hexc(zemin); return lambda p, n, uv, rgb: (lambda m: a * m + b * (1 - m))(smooth(-.0026, .0026, adim * oran / 2 - np.abs((p[:, eksen] / adim) % 1 - .5) * adim)[:, None]) * np.clip(rgb.mean(1, keepdims=True) * 1.05, .6, 1.05)
+def cizgi(renk, zemin, adim=.028, oran=.42, eksen=1): a, b = hexc(renk), hexc(zemin); return lambda p, n, uv, rgb: (lambda m: a * m + b * (1 - m))(smooth(-.0034, .0034, adim * oran / 2 - np.abs((p[:, eksen] / adim) % 1 - .5) * adim)[:, None]) * np.clip(rgb.mean(1, keepdims=True) * 1.05, .6, 1.05)
 def lif(c, f=90, s=.25, yon=(1, .12, 1)):
     c = hexc(c) if isinstance(c, str) else np.array(c, float); return lambda p, n, uv, rgb: np.clip(c * (1 + s * gurultu(p * yon, f, 3) + s * .5 * gurultu(p * yon, f * 2.7, 9))[:, None], 0, 1)
 def hasirdoku(p, n, uv, rgb): a = np.arctan2(p[:, 0], p[:, 2]); r = np.hypot(p[:, 0], p[:, 2]) + p[:, 1]; k = .80 + .20 * np.sin(r * 620) * np.cos(a * 60 + np.floor(r * 98) * 3.1); return np.clip(np.array([.93, .80, .56]) * k[:, None], 0, 1)

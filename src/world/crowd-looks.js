@@ -17,6 +17,13 @@ export const LOOKS = [
   { body: 'amca', act: 'trompet', renk: { 1: '#2b2e35', 2: '#23262b', 3: '#1b1c20' } }, { body: 'bey', act: 'saks' }, { body: 'delikanli', act: 'gitar', renk: { 1: '#30343c', 2: '#23262b' } }, { body: 'gencK', act: 'puset', renk: { 1: '#f0e8da', 2: '#6a4a5a', 4: '#5a3a26' } },
 ];
 const YARISTA = 16;
+/** Üst giysi boyaları: çoğu sakin, birkaçı canlı. Aynı görünümden iki kişi aynı renkle durmasın diye yerleştirilen her kişi dört takımdan birini giyer; ilki kendi rengidir (OZ: modelin rengi, tests/kisiler.test.mjs bakar). */
+export const BOYA = ['#4a6f96', '#c9785a', '#e6dfcf', '#5f7f62', '#d6a848', '#3b434f', '#a9b7a0', '#b5525a', '#7da3b8', '#cfa9a4', '#8a6f8e', '#efece4', '#2f6f70', '#a89a84'], OZ = { s_genc: '#ffb21c', s_kizil: '#1f8a83', s_baba: '#d8352f', s_nine: '#e86aa6', s_ergen: '#7fb4d8', s_dayi: '#ff8f6b', s_anne: '#fbf7ee', s_ergenK: '#fbf7ee', gencK: '#f0c23a', turist: '#fbf3dc', s_foto: '#5a6470' };
+export const OWN_DYE = OZ;
+/** Yerleştirilen kişinin üst giysisi. o: { x, z, tip, c: verilmiş renk }. Donmuşu (kit.fan) ve canlısı (life-fans.js) aynı rengi buradan alır. */
+export function dyeOf({ x, z, tip, c }) {
+  if (c) return c; const l = POSES[tip][0], L = LOOKS[l], own = L.renk?.[1] || OZ[L.body] || '#ffffff', k = Math.abs(Math.round(x * 7.3 + z * 3.1)) % 4; return l >= YARISTA || !k ? own : BOYA[(l * 5 + k * 3 + (l >> 2)) % BOYA.length];
+}
 /** Durağan biçimler (kitte 'seyirci' + sıra): [görünüm, tavır]. Ayakta her görünümün biri coşkulu, bazılarının biri sakin iki pozu vardır; tribünde oturanlar ayrıdır. */
 export const POSES = [
   ...LOOKS.slice(0, YARISTA).map((l, i) => [i, l.act]), [0, 'kollar'], [1, 'alkis'], [4, 'alkis'], [7, 'siper'], [8, 'alkis'], [9, 'bel'], [12, 'alkis'], [14, 'bel'],

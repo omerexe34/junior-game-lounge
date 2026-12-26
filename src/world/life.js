@@ -116,7 +116,7 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
     update(dt, view) {
       const P = view.player, cam = view.camera, cut = eye.distanceToSquared(cam.position) > 36; // kamera sıçradı (yeniden doğma, ışınlanma, sinema kesmesi): sırasını bekleyenler de bu karede yerini alır
       view.cues = cues; dt = cut ? 0.1 : Math.min(dt, 0.1); eye.copy(cam.position); if (cut) for (const q of [...walkers.list, ...kitty.cats]) { q.gone = false; q.beat = 0; } sight.update(cam); blob(P, view.fallen); mates(view.others); if (bell) { bell = false; walkers.bell(P); } watch(dt, P); if (band) play(dt);
-      walkers.update(dt, P, cam, traffic); fans.update(dt, P, cam.position, cut); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); flock.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.fast = P.speed > 6; talk.update(dt, cam.position, cam.fov); view.wall = pass.update(dt, P);
+      walkers.update(dt, P, cam, traffic); { const e = cam.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1; fans.fx = -e[8] / n; fans.fz = -e[10] / n; } fans.update(dt, P, cam.position, cut); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); flock.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.fast = P.speed > 6; talk.update(dt, cam.position, cam.fov); view.wall = pass.update(dt, P);
       A.commit(cut ? 1 : dt); B.commit(cut ? 1 : dt); discs.end();
     },
     /** Yalnız araçlar katıdır; imza ve dönüş Ground.collide ile aynıdır. */
@@ -128,7 +128,7 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
 function catSpots(ground, paths, n, r) {
   const out = [], col = {}; for (let k = 0; k < 900 && out.length < n; k++) {
     if (!paths.length) break; const p = r.pick(paths), i = r.int(0, p.length - 2), t = r(), a = p[i], b = p[i + 1], ang = r() * 6.283, d = r.range(1.3, 3.4), x = a.x + (b.x - a.x) * t + Math.sin(ang) * d, z = a.z + (b.z - a.z) * t + Math.cos(ang) * d, y0 = a.y + (b.y - a.y) * t, y = ground.height(x, z, y0 + 1.1);
-    if (y < y0 - 0.3 || y < 1) continue; ground.collide(x, z, 0.24, y + 0.2, y + 0.6, col); if (col.hit) continue; ground.collide(x, z, 0.75, y + 0.2, y + 0.6, col); if (!col.hit && y < y0 + 0.3) continue; if (Math.abs(ground.height(x + 0.25, z, y + 0.3) - y) + Math.abs(ground.height(x, z + 0.25, y + 0.3) - y) > 0.1) continue; if (out.some(q => Math.hypot(q.x - x, q.z - z) < 16)) continue; out.push({ x, y, z });
+    if (y < y0 - 0.3 || y < 1) continue; ground.collide(x, z, 0.42, y + 0.15, y + 0.6, col); if (col.hit) continue; ground.collide(x, z, 0.85, y + 0.2, y + 0.6, col); if (!col.hit && y < y0 + 0.3) continue; const yaw = col.hit ? Math.atan2(col.nx, col.nz) : undefined; // sırtı duvara if (Math.abs(ground.height(x + 0.25, z, y + 0.3) - y) + Math.abs(ground.height(x, z + 0.25, y + 0.3) - y) > 0.1) continue; if (out.some(q => Math.hypot(q.x - x, q.z - z) < 16)) continue; out.push({ x, y, z, yaw });
   } return out;
 }
 

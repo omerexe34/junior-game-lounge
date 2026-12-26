@@ -142,4 +142,41 @@ def marti():
     return Iskelet(MARTI_PIV, [0, 1, 1, 2, 2, 0] + [0] * 7), P, {'butce': {'kedi': 320, 'orgu': 56, 'kanat': 260, 'kapali': 110}, 'uzak': (.40, .5), 'h': .34, 'yog': 1.2, 'kabuk': False}
 
 
-HAYVAN = {**{'kedi_' + k: (lambda k=k: kedi(k)) for k in TUY}, 'marti': marti}
+# ---------------------------------------------------------------- güvercin
+GUV_PIV = [A(0, 0, 0), A(.030, .018, .022), A(.125, .024, .030), A(-.030, .018, .022), A(-.125, .024, .030), A(0, 0, 0), A(0, .022, .058)]
+def guvercin():
+    """Şehir güvercini (boy 33 cm): dolgun göğüs, küçük baş, kısa gaga. Kemikler martınınki gibidir, 6 başla boyundur (yem gagalar, yürürken başını sallar). Boyası orta grinin çevresinde açık tutulur: kuşun rengi çarpanla gelir (life-animals.js DOVE)."""
+    gri_, koyu, kara, yes, mor = hexc('#a9b2c0'), hexc('#7d8798'), hexc('#2b2d33'), hexc('#4f8a76'), hexc('#8a6592'); K = lambda k: np.eye(13)[k]; f = lambda c, m, r: c * (1 - np.clip(m, 0, 1)[:, None]) + r * np.clip(m, 0, 1)[:, None]
+    g = S.union(S.ellipsoid((0, .000, .004), (.045, .044, .078)), S.ellipsoid((0, .004, .038), (.041, .043, .044)), S.ellipsoid((0, .000, -.062), (.028, .022, .055)), k=.022); g = S.union(g, zincir([(0, .022, .058), (0, .058, .078), (0, .086, .086)], [.031, .022, .017]), S.ellipsoid((0, .092, .093), (.0165, .0170, .0215)), k=.014); g = S.union(g, zincir([(0, .0905, .110), (0, .0885, .122), (0, .0845, .130)], [.0060, .0042, .0022], (.8, 1, 1)), k=.003)
+    kuy = S.S(lambda p: np.maximum(np.maximum(np.abs(p[:, 0]) - (.019 + np.clip(-.09 - p[:, 2], 0, .1) * .16), np.abs(p[:, 1] - .003 - (p[:, 2] + .09) * .10) - .0040), np.maximum(-.188 - p[:, 2], p[:, 2] + .07)), A(-.05, -.03, -.20), A(.05, .03, -.06)); g = S.union(g, kuy, k=.008); V, N, T = kati(g, .0028, 2); w = smooth(.018, .056, V[:, 1] + (V[:, 2] - .058) * .55)[:, None] * (V[:, 2] > .02)[:, None]; W = K(0) * (1 - w) + K(6) * w
+    def tuy(p, n, uv, rgb):
+        x, y, z = p.T; c = np.tile(gri_, (len(p), 1)); c = f(c, smooth(.058, .078, y), koyu); b = smooth(.020, .040, y + (z - .055) * .5) * smooth(.080, .066, y) * (z > .02); c = f(c, b * .85, yes); c = f(c, b * smooth(-.2, .5, np.sin(y * 190 + x * 60)) * .8, mor); c = f(c, (z < -.155) * (z > -.180) * 1., kara); c = f(c, smooth(-.012, -.034, y) * .3, hexc('#d6dbe2')); gaga = z > .1125; c = f(c, gaga * 1., hexc('#3a3436')); c = f(c, (z > .1085) & (z < .1165) & (y > .0915), hexc('#f0ece6')); e = np.hypot(z - .0985, y - .0965); c = f(c, (e < .0046) & (np.abs(x) > .008), hexc('#e2762a')); c = f(c, (e < .0025) & (np.abs(x) > .008), hexc('#0c0b0b')); return np.clip(c * (1 + .07 * gurultu(p * [1, 1, .4], 260))[:, None], 0, 1)
+    P = [Yuksek(V, T, W, 'kedi', A(1, 1, 1), N=N, boya=tuy, parlak=.2)]
+    for s in (1, -1): P.append(tek(kati(S.union(zincir([(s * .015, -.034, -.004), (s * .017, -.066, .002), (s * .017, -.090, -.002)], [.0090, .0042, .0036]), S.box((s * .017, -.0925, .012), (.0100, .0020, .017), r=.0018), k=.004), .0016, 1), K(5), 'orgu', '#c4574e', parlak=.2))
+    X = np.array([.024, .065, .125, .185, .245, .300, .335]); on = np.array([.046, .060, .068, .058, .030, -.012, -.050]); ar = np.array([-.052, -.056, -.052, -.060, -.076, -.088, -.082]); yk = np.interp(X, [.024, .125, .335], [.018, .026, .020])
+    def kanat(s):
+        n, m = len(X), 5; V, T = [], []; q = lambda y, i, j: y * n * m + i * m + j
+        for yz in (1, -1):
+            for i in range(n):
+                for j in range(m): t = j / (m - 1); kal = .0045 * np.sin(np.pi * min(1, t * 1.6 + .12)) * (1 - i / n * .6) if t < .56 else .0008; V.append([s * X[i], yk[i] + .006 * np.sin(np.pi * t) + (kal if yz > 0 else -kal * .4), on[i] + (ar[i] - on[i]) * t])
+        yuz = lambda a, b, c: T.append([a, b, c] if s > 0 else [a, c, b])
+        for i in range(n - 1):
+            for j in range(m - 1): a, b, c, d = q(0, i, j), q(0, i + 1, j), q(0, i + 1, j + 1), q(0, i, j + 1); yuz(a, b, c); yuz(a, c, d); a, b, c, d = [k + n * m for k in (a, b, c, d)]; yuz(a, c, b); yuz(a, d, c)
+        for a, b in [((i, 0), (i + 1, 0)) for i in range(n - 1)] + [((i + 1, m - 1), (i, m - 1)) for i in range(n - 1)] + [((n - 1, j), (n - 1, j + 1)) for j in range(m - 1)] + [((0, j + 1), (0, j)) for j in range(m - 1)]: a, b = q(0, *a), q(0, *b); yuz(a, b + n * m, b); yuz(a, a + n * m, b + n * m)
+        V, T = np.array(V), np.array(T); w = smooth(.112, .138, np.abs(V[:, 0]))[:, None]
+        def tuy2(p, nn, uv, rgb):
+            x, z = np.abs(p[:, 0]), p[:, 2]; o, a = np.interp(x, X, on), np.interp(x, X, ar); t = np.clip((z - o) / (a - o), 0, 1); c = np.tile(gri_, (len(p), 1)); c = f(c, (nn[:, 1] < 0) * .8, hexc('#e9ecef')); ust = nn[:, 1] > 0
+            for u in (.58, .80): c = f(c, ust * (np.abs(t - u) < .055) * (x < .16), kara)
+            c = f(c, smooth(.72, .92, t) * smooth(.12, .16, x) * .7 + smooth(.27, .32, x) * .7, koyu * .6); return np.clip(c * (1 - .10 * (np.abs(((x * 90) % 1) - .5) > .42) * (t > .5))[:, None], 0, 1)
+        return Yuksek(V, T, K(1 if s > 0 else 3) * (1 - w) + K(2 if s > 0 else 4) * w, 'kanat', A(1, 1, 1), boya=tuy2, parlak=.12, ao=.4, yalniz='ust')
+    P += [kanat(1), kanat(-1)]
+    for s in (1, -1):  # kapalı kanat: iki koyu şeritli, uçları kuyruğun üstünde çaprazlanır
+        def kr(p, nn, uv, rgb):
+            c = np.tile(gri_, (len(p), 1)); u = p[:, 2] + .55 * p[:, 1]
+            for a, k in ((-.040, .0055), (-.068, .0065)): c = f(c, (np.abs(u - a) < k) * (p[:, 1] < .034), kara)
+            return np.clip(f(c, smooth(-.100, -.125, p[:, 2]), koyu * .55) * (1 + .06 * gurultu(p * [1, 1, .3], 220))[:, None], 0, 1)
+        P.append(tek(kati(zincir([(s * .034, .016, .048), (s * .041, .008, .002), (s * .030, .010, -.065), (s * .012, .014, -.130), (s * .004, .012, -.158)], [.017, .029, .021, .009, .003], (.42, 1, 1)), .0026, 2), K(5), 'kapali', '#ffffff', boya=kr, parlak=.15, yalniz='ust'))
+    return Iskelet(GUV_PIV, [0, 1, 1, 2, 2, 0, 0] + [0] * 6), P, {'butce': {'kedi': 150, 'orgu': 28, 'kanat': 44, 'kapali': 44}, 'uzak': (.46, .5), 'h': .2, 'yog': 1.6, 'kabuk': False}
+
+
+HAYVAN = {**{'kedi_' + k: (lambda k=k: kedi(k)) for k in TUY}, 'marti': marti, 'guvercin': guvercin}

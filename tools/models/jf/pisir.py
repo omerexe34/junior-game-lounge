@@ -148,16 +148,15 @@ def uzak(K_, hedef, boyun, bas=1.7, nw=.02):
     s = oy.argmax(1); L = []
     for a in range(5):
         m = s == a
-        if m.any(): u, inv = np.unique(t[m], return_inverse=True); L.append({'grup': 'tum', 'kumas': False, 'V': V[u], 'N': K_['N'][u], 'T': inv.reshape(-1, 3), 'W': K_['W'][u], 'slot': a, 'parlak': float(np.median(par[m])), 'kol': K_['kol'][u]})
+        if not m.any(): continue
+        u, inv = np.unique(t[m], return_inverse=True); c = np.zeros((len(u), 3))
+        for k in range(3):  # köşe, çevresindeki aynı yuvadan kabuk köşelerinin ortalamasını taşır (doğrusal): gömlekle pantolonun sınırı keskin kalır
+            z, j = np.where((K_['kol'] == k) & (K_['slot'] == a))[0], np.where(K_['kol'][u] == k)[0]; z = z if len(z) > 30 else np.where(K_['kol'] == k)[0]
+            if not len(j): continue
+            X = K_['C'][z] ** 2.2; i = cKDTree(V[u[j]]).query(V[z])[1]; n = np.bincount(i, minlength=len(j)); c[j] = np.stack([np.bincount(i, X[:, e], len(j)) for e in range(3)], 1) / np.maximum(n, 1)[:, None]; b = np.where(n < 3)[0]
+            if len(b): c[j[b]] = X[cKDTree(V[z]).query(V[u[j[b]]], k=6)[1]].mean(1)
+        L.append({'grup': 'tum', 'kumas': False, 'V': V[u], 'N': K_['N'][u], 'T': inv.reshape(-1, 3), 'W': K_['W'][u], 'slot': a, 'parlak': float(np.median(par[m])), 'renk': c ** (1 / 2.2)})
     return L
-def pisir_uzak(K_, aglar, w, h, img, dolu):
-    """Uzak kademenin dokusu: kabuğun köşe renginden, aynı uzuvdaki ve aynı yöne bakan en yakın dört köşe."""
-    for m in aglar:
-        px, fi, b = _raster(m['uv'], m['uvT'], w, h); t = m['src'][m['uvT'][fi]]; P, N = (m['V'][t] * b[..., None]).sum(1), unit((m['N'][t] * b[..., None]).sum(1)); q = m['kol'][t[:, 0]]; c = np.zeros((len(P), 3))
-        for a in np.unique(q): z, k = np.where(K_['kol'] == a)[0], q == a; d, i = cKDTree(K_['V'][z]).query(P[k], k=8); i = z[i]; r = 1 / (d + .002) ** 2 * np.clip((K_['N'][i] * N[k][:, None]).sum(2) + .2, .001, 1); c[k] = (K_['C'][i] * r[..., None]).sum(1) / r.sum(1, keepdims=True)
-        img.reshape(-1, 3)[px] = c; dolu.reshape(-1)[px] = True
-
-
 def tekil(T):
     """Sadeleşince yakanın iki katı üst üste biner: aynı üç köşedeki ikizlerden biri kalır (oyunda kumaş çift yüz çizilir). İkizler açılımda yer bulamaz, kapkara görünürdü."""
     return T[np.sort(np.unique(np.sort(T, 1), axis=0, return_index=True)[1])]
@@ -187,19 +186,22 @@ def sade(parts, butce, nw=None, halka=3, eks=None, piv=None, dolgu=()):
 
 
 def ac(kisiler, olcek, en=2048, texel=190., pay=2):
-    """Bütün kişilerin sade ağlarını tek atlasa açar. olcek: grup -> doku yoğunluğu katı. Sığmazsa yoğunluk azar azar düşer. -> (genişlik, yükseklik, doluluk, yoğunluk); her ağa 'uv', 'src' eklenir."""
+    """Bütün kişilerin sade ağlarını tek atlasa açar (parçalar: acilim.py, yerleşim: xatlas). olcek: grup -> doku yoğunluğu katı. Sığmazsa yoğunluk azar azar düşer. -> (genişlik, yükseklik, doluluk, yoğunluk); her ağa 'uv', 'src', 'uvT' eklenir. Rengi köşesinde olan (uzak kademe) atlasta yer tutmaz."""
     import xatlas
-    A = xatlas.Atlas(); L = [m for k in kisiler for m in k]
-    for m in L: A.add_mesh(((m['egri'](m['V']) if m.get('egri') else m['V']) * olcek.get(m['grup'], 1.) * m.get('kat', 1.)).astype(np.float32), m['T'].astype(np.uint32), m['N'].astype(np.float32))
-    c = xatlas.ChartOptions(); c.max_cost = 14.; c.max_iterations = 4; c.normal_deviation_weight = .9; c.straightness_weight = 4.; c.roundness_weight = .02; p = xatlas.PackOptions(); p.resolution = en; p.texels_per_unit = texel; p.padding = pay; p.bilinear = True; p.blockAlign = False; p.bruteForce = False; A.generate(c, p)
+    from .acilim import ac as parcala
+    A = xatlas.Atlas(); L = []
+    for m in [m for k in kisiler for m in k]:
+        if 'renk' in m: m.update(src=np.arange(len(m['V'])), uvT=m['T'], uv=np.zeros((len(m['V']), 2))); continue
+        V = (m['egri'](m['V']) if m.get('egri') else m['V']) * olcek.get(m['grup'], 1.) * m.get('kat', 1.); s, uv, t, f, _ = parcala(V, m['T'], m['N'], m['grup']); A.add_mesh(V[s].astype(np.float32), t.astype(np.uint32), m['N'][s].astype(np.float32), uv.astype(np.float32)); L.append((m, s, f))
+    c = xatlas.ChartOptions(); c.use_input_mesh_uvs = True; p = xatlas.PackOptions(); p.resolution = en; p.texels_per_unit = texel; p.padding = pay; p.bilinear = True; p.blockAlign = False; p.bruteForce = True; A.generate(c, p)
     while A.atlas_count != 1: texel *= .97; p.texels_per_unit = texel; A.generate(c, p)
-    w, h = A.width, A.height
-    for i, m in enumerate(L):
-        s, t, uv = A.get_mesh(i); m['src'] = s.astype(np.int64); m['uvT'] = t.astype(np.int64); m['uv'] = uv.astype(float); f = np.where((uv[t] == 0).all((1, 2)))[0]
-        if len(f):  # açılımda yersiz kalan kıymıklar: bitişik olanlar hep birlikte en yakın köşenin rengini alır
-            u, k = np.unique(t[f], return_inverse=True); k = k.reshape(-1, 3); no = connected_components(coo_matrix((np.ones(2 * len(f)), (k[:, [0, 0]].ravel(), k[:, [1, 2]].ravel())), shape=(len(u),) * 2), directed=False)[1]; q = np.setdiff1d(t, u); C = m['V'][s[u]]; o = np.stack([np.bincount(no, x) for x in C.T], 1) / np.bincount(no)[:, None]
-            m['uv'][u] = m['uv'][q[cKDTree(m['V'][s[q]]).query(o)[1]]][no]
-    return w, h, float(np.ravel(A.utilization)[0]), texel
+    w, h = A.width, A.height; dolu = 0.
+    for i, (m, s0, f) in enumerate(L):
+        s, t, uv = A.get_mesh(i); s, t, uv = s0[s.astype(np.int64)], t.astype(np.int64), uv.astype(float); a, b = uv[t[:, 1]] - uv[t[:, 0]], uv[t[:, 2]] - uv[t[:, 0]]; bos = (uv[t] == 0).all((1, 2)); dolu += np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum() / 2; T = np.zeros_like(m['T']); T[f[~bos]] = t[~bos]
+        k = np.ones(len(T), bool); k[f[~bos]] = False; k = np.where(k)[0]  # kırıntı üçgenler: her biri en yakın yerleşmiş köşenin rengini alır
+        if len(k): q = np.unique(t[~bos]); n = q[cKDTree(m['V'][s[q]]).query(m['V'][m['T'][k]].mean(1))[1]]; T[k] = len(s) + np.arange(3 * len(k)).reshape(-1, 3); s = np.concatenate([s, m['T'][k].reshape(-1)]); uv = np.vstack([uv, np.repeat(uv[n], 3, 0)])
+        u, j = np.unique(T, return_inverse=True); m['src'], m['uv'], m['uvT'] = s[u], uv[u], j.reshape(-1, 3)
+    return w, h, dolu / (w * h), texel
 
 
 def onde(V, T, q, uzak=.012):
@@ -240,6 +242,7 @@ def _raster(uv, T, w, h, y0=0, ss=1):
     return np.concatenate(px), np.concatenate(fi), np.vstack(ba)
 
 
+TEN_US = np.array([.78, 1.08, 1.18])  # tende gölge ılıktır (kırmızı ışık derinin içinden geçer): gölgenin kanal başına üssü
 UZUV = np.array([0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 3, 4])  # kemik -> gövde, sol kol, sağ kol, sol bacak, sağ bacak
 ETKI = np.array([[1, .3, .3, .8, .8], [.35, 1, .2, .15, .15], [.35, .2, 1, .15, .15], [.8, .1, .1, 1, .45], [.8, .1, .1, .45, 1]])  # [gölgelenen, gölgeleyen]
 
@@ -276,7 +279,7 @@ def pisir(parts, aglar, w, h, img, dolu, derin=None, rays=48, reach=.13, ss=1, a
             flip = (hn * N).sum(1) < 0; hn[flip] = N[flip]; acc = np.zeros(n); so = hp + unit(hn + N) * 2.5e-3; mu = uz(m['W'][s[t[:, 0]]]); SN = np.cross(SV[ST[:, 1]] - SV[ST[:, 0]], SV[ST[:, 2]] - SV[ST[:, 0]]); S0 = SV[ST[:, 0]]
             for _ in range(rays):
                 d = unit(N + unit(g.normal(size=N.shape)) * .985); f = occ.intersects_first(so, d); z = f >= 0; q = f[z]; den = (d[z] * SN[q]).sum(1); r = ((S0[q] - so[z]) * SN[q]).sum(1) / np.where(np.abs(den) < 1e-18, 1e-18, den); acc[z] += np.clip(1 - r / reach, 0, 1) * ETKI[mu[z], su[q]]
-            ao = 1 - acc / rays; ao = 1 - (1 - (ao_alt + (1 - ao_alt) * ao ** 1.15)) * ha; up = np.array([.12, .86, .5]); kv = 1 + kivrim * (hn @ up - N @ up); out = np.clip(col, 0, 1) ** 2.2 * (ao * np.clip(kv, .55, 1.5))[:, None]
+            ao = 1 - acc / rays; ao = 1 - (1 - (ao_alt + (1 - ao_alt) * ao ** 1.15)) * ha; up = np.array([.12, .86, .5]); kv = 1 + kivrim * (1.7 if grup in KUMAS else 1) * (hn @ up - N @ up); us = TEN_US if grup in ('bas', 'el', 'kol') else 1.; out = np.clip(col, 0, 1) ** 2.2 * np.maximum(ao, 1e-4)[:, None] ** us * np.clip(kv, .5, 1.5)[:, None]
             img.reshape(-1, 3)[px] = np.clip(out, 0, 1) ** (1 / 2.2); dolu.reshape(-1)[px] = True
 
 

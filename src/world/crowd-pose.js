@@ -111,7 +111,7 @@ function twist(sg, ax, ay, az) {
   const hx = -sg * V[0], hy = -sg * V[3], hz = -sg * V[6], [x, y, z] = u2; let c = ax * x + ay * y + az * z; ax -= c * x; ay -= c * y; az -= c * z; let s = (y * hz - z * hy) * ax + (z * hx - x * hz) * ay + (x * hy - y * hx) * az; c = hx * ax + hy * ay + hz * az; let a = Math.atan2(s, c); a = Math.max(-1.9, Math.min(1.9, a)); s = Math.sin(a); c = Math.cos(a);
   for (let k = 0; k < 3; k++) { const p = V[k], q = V[3 + k], r = V[6 + k], w = (x * p + y * q + z * r) * (1 - c); V[k] = p * c + (y * r - z * q) * s + x * w; V[3 + k] = q * c + (z * p - x * r) * s + y * w; V[6 + k] = r * c + (x * q - y * p) * s + z * w; }
 }
-const smooth = x => x * x * (3 - 2 * x);
+const smooth = x => x * x * (3 - 2 * x), LIFT = [0, 0];
 /**
  * P: { x, y, z, yaw, t, q (coşku), a, b (tavır adları), mix (0: a, 1: b), look, nod (başın bakışı) }. D: figure(). Kemikler out'a base'ten başlayarak yazılır.
  * seat: omuzda taşıyanın { data, base, D }'si; verilirse kişi onun boynuna oturur.
@@ -124,13 +124,16 @@ export function poseFan(out, base, D, P, seat = null) {
   } else { ROOT[0] = P.x + (s[0] * cs + s[2] * sn) * K * z; ROOT[1] = P.y + s[1] * K * z; ROOT[2] = P.z + (s[2] * cs - s[0] * sn) * K * z; ROOT[3] = P.yaw + s[3]; }
   root(out, base * 16); ANG[3] = s[4]; ANG[4] = s[5]; ANG[5] = s[6]; const look = P.look || 0; ANG[4] += look * 0.25; ANG[6] = s[7] + (P.nod || 0) - s[4] * 0.35; ANG[7] = s[8] + look * 0.75 - s[5]; ANG[8] = s[9] - s[6] * 0.5;
   for (let i = 0; i < 2; i++) {
-    const o = 10 + i * 9, L = D.arms[i], r = D.reach; T[0] = s[o] * r; T[1] = D.mid[1] + s[o + 1] * r; T[2] = D.mid[2] + s[o + 2] * r; limb(L, s[o + 3], s[o + 4], s[o + 5], -1); twist(i ? -1 : 1, s[o + 6], s[o + 7], s[o + 8]); angles(ARM[i], U); back(W, U, V); angles(FORE[i], W);
+    const o = 10 + i * 9, L = D.arms[i], r = D.reach; T[0] = s[o] * r; T[1] = D.mid[1] + s[o + 1] * r; T[2] = D.mid[2] + s[o + 2] * r; limb(L, s[o + 3], s[o + 4], s[o + 5], -1); LIFT[i] = 0.045 * smooth(Math.max(0, Math.min(1, (u1[1] + 0.25) / 1.1))); twist(i ? -1 : 1, s[o + 6], s[o + 7], s[o + 8]); angles(ARM[i], U); back(W, U, V); angles(FORE[i], W);
     const G = D.legs[i], f = 28 + i * 5; if (seat) { ANG[THIGH[i] * 3] = -1.32; ANG[THIGH[i] * 3 + 1] = i ? -0.32 : 0.32; ANG[THIGH[i] * 3 + 2] = 0; ANG[SHIN[i] * 3] = 1.42 + Math.sin(P.t * 5 + i * 2) * 0.06; ANG[SHIN[i] * 3 + 1] = ANG[SHIN[i] * 3 + 2] = 0; ANG[FOOT[i] * 3] = 0.25; ANG[FOOT[i] * 3 + 1] = ANG[FOOT[i] * 3 + 2] = 0; continue; }
     const c = Math.cos(s[3]), e = Math.sin(s[3]), tip = s[f + 3], fx = s[f] * K - s[0] * K, fz = s[f + 1] * K - s[2] * K - Math.sin(tip) * 0.02 * K, st = Math.sin(tip), ct = Math.cos(tip); // bilek: burun aşağı dönünce parmak kökü yerde kalır
     const up = Math.max(0, 0.13 * K * st + G.ankle[1] * (ct - 1)); T[0] = fx * c - fz * e; T[1] = G.ankle[1] + (s[f + 2] - s[1]) * K + up; T[2] = fx * e + fz * c + 0.13 * K * (1 - ct) + G.ankle[2]; const w = s[f + 4]; limb(G, Math.sin(w) * 0.6, 0, 1, 1); angles(THIGH[i], U); back(W, U, V); angles(SHIN[i], W);
     const y = w - s[3], a = Math.cos(y), b = Math.sin(y); U[0] = a; U[1] = b * st; U[2] = b * ct; U[3] = 0; U[4] = ct; U[5] = -st; U[6] = -b; U[7] = a * st; U[8] = a * ct; back(W, V, U); angles(FOOT[i], W);
   }
   solve(out, base, D.bones, ANG);
+  for (let i = 0; i < 2; i++) { // kol omuzdan yukarı kalkınca köprücük de kalkar, omuz başı boyna yanaşır: yoksa deltoit çöker, kol gövdeye sonradan takılmış gibi durur
+    const h = LIFT[i] * K; if (h <= 0) continue; const c = (base + 1) * 16, x = (i ? 0.45 : -0.45) * h, y = h; for (let k = 0; k < 3; k++) { const v = out[c + k] * x + out[c + 4 + k] * y; out[(base + ARM[i]) * 16 + 12 + k] += v; out[(base + FORE[i]) * 16 + 12 + k] += v; }
+  }
 }
 /** Yürüyen kişinin bacağı (life-people.js): bileği (x, y, z)'ye götürür. tip: burnun aşağı dönüşü, yaw: ayağın yönü, turn: kalçanınki. k: eski açının payı (sıçrama). Kalça çerçevesinde, modelin ölçüsüyle. */
 export function plant(ang, D, i, x, y, z, tip, yaw, turn, k = 0) {

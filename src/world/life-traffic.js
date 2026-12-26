@@ -3,6 +3,8 @@ import { CARS, DOLMUS, HANG, hangAt, tekne, sandal, sampleTop } from './kit-vehi
 import { Sculpt, toFxGeometry } from './kit-mesh.js';
 import { parkBike } from './park-bikes.js';
 import { axles, parkCar } from './park-cars.js';
+import { parkPerson } from './park-people.js';
+import { POSES } from './crowd-looks.js';
 import { hide, setRoot, skeleton, solve } from './life-rig.js';
 /** Ağır ağır dolaşan araçlar (oyuncunun ve yayaların önünde durur) ve körfezde salınan tekneler. Uzaktakiler seyrek düşünür. */
 const FLEET = [['sahin', '#c8302a', 'SC 26 JF'], ['kamyonet', '#1f5f8b', 'SC 71 KA'], ['hatch', '#e0a526', 'SC 48 TA'], ['dolmus', '#f4f1e8', 'SC 2026'], ['sahin', '#8fb4c4', 'SC 09 FT']];
@@ -41,15 +43,15 @@ export function buildVehicles(R, count) {
     return { id, base, W: S.W, L: S.L, ys: sampleTop(S.top, S.L, 24), kind: k, r, at, axle: at[0][2] - at[2][2], bones: skeleton([[0, 0, 0, 0], ...at.map(p => [0, ...p]), [0, 0, r, 0]]) };
   });
 }
+/** Kayıkçı: arkası pruvaya dönük oturur, iki kürek. Kemikler: 1 gövde (belden), 2-3 sol ve sağ kürek (ıskarmozdan). */
+const LOCK = [0.69, 0.5, -0.28], ROWER = POSES.findIndex(p => p[1] === 'otur3'), MATE = [4, 8].map(l => POSES.findIndex(p => p[0] === l && (p[1] === 'alkis' || p[1] === 'bel'))), SHIRT = ['#e6dfcf', '#c9785a', '#4a6f96'];
+const kurek = s => S => S.at().brush('#c99a62').tube([[s * 0.07, 0.6, -0.62], [s * LOCK[0], LOCK[1], LOCK[2]], [s * 1.75, 0.02, 0.06]], 0.02, 5).beam(s * 1.7, 0.03, 0.05, s * 2.15, -0.16, 0.18, 0.14, 0.02);
 export function buildBoats(R, count) {
   const HULL = ['#1773b8', '#c8502b', '#f0d02c', '#2f6350', '#c72a78'];
   return Array.from({ length: count }, (_, i) => {
-    R.begin(); const b = R.alloc(1), from = R.buf.p.length / 3, small = i % 3 === 1; R.part(b, 0, small ? sandal : tekne);
-    if (small) R.part(b, 0, S => { // kürek başında balıkçı
-      S.at(0, 0.62, -0.2).brush('#e9e2d0').blob(0.17, 0.3, 0.13, { detail: 1, kb: 0.8, kt: 1 }); S.at(0, 1.03, -0.16).brush('#c98f66').blob(0.095, 0.12, 0.1, { detail: 1, kb: 0.85, kt: 1 }); S.at(0, 1.1, -0.16).brush('#e4c98b').lathe([[0.22, -0.01], [0.11, 0.01], [0.09, 0.09], [0, 0.1]], 12); S.at().brush('#33475b').tube([[0.09, 0.4, -0.1], [0.11, 0.42, 0.25], [0.1, 0.1, 0.4]], 0.065, 6).tube([[-0.09, 0.4, -0.1], [-0.11, 0.42, 0.25], [-0.1, 0.1, 0.4]], 0.065, 6);
-      for (const s of [1, -1]) S.at().brush('#c98f66').tube([[s * 0.17, 0.82, -0.18], [s * 0.26, 0.6, 0.0], [s * 0.3, 0.62, 0.22]], 0.04, 5).brush('#c99a62').tube([[s * 0.24, 0.66, 0.2], [s * 0.75, 0.52, 0.12], [s * 1.75, -0.02, 0.02]], 0.02, 5).beam(s * 1.7, 0.0, 0.02, s * 2.1, -0.18, 0.0, 0.14, 0.02);
-    });
-    paint(R.buf, from, HULL[i % HULL.length]); return { id: R.end(), base: b, small };
+    R.begin(); const small = i % 3 === 1, b = R.alloc(small ? 4 : 1), from = R.buf.p.length / 3; R.part(b, 0, small ? sandal : tekne); paint(R.buf, from, HULL[i % HULL.length]);
+    const kisi = R.buf.p.length / 3; if (small) R.part(b, (x, y) => [0, 1, clamp((y - 0.36) / 0.26, 0, 1)], S => parkPerson(S.at(0, -0.1, -0.2, Math.PI), ROWER)).part(b, 2, kurek(1)).part(b, 3, kurek(-1)); else R.part(b, 0, S => parkPerson(S.at(0.5, 0.38, -1.75, i ? 2.2 : 0.6), MATE[(i >> 1) % 2]));
+    paint(R.buf, kisi, SHIRT[i % SHIRT.length]); return { id: R.end(), base: b, small, bones: small && skeleton([[0, 0, 0, 0], [0, 0, 0.36, -0.2], [0, ...LOCK], [0, -LOCK[0], LOCK[1], LOCK[2]]]) };
   });
 }
 
@@ -118,6 +120,7 @@ export function createTraffic({ ground, paths, D, mesh, sound, discs, say, sight
   return T;
 }
 
+const OAR = new Float32Array(12);
 export function createBoats({ D, mesh, sight }) {
   const r = rng(55), B = D.map((d, i) => ({
     d, id: i, a: r() * TAU, w: (d.small ? 0.004 : 0.011) * (i % 2 ? 1 : -1), cx: -150 + i / Math.max(1, D.length - 1) * 300 + r.range(-20, 20), cz: 232 + (i % 3) * 20, rx: d.small ? 5 : r.range(26, 50), rz: d.small ? 3 : r.range(8, 14), t: r() * 40, x: 0, z: 0, yaw: 0, lod: 1, wait: i * 0.012,
@@ -130,6 +133,7 @@ export function createBoats({ D, mesh, sight }) {
         b.wait += frameDt; if (b.wait < 0.045) continue; const dt = b.wait; b.wait = 0; b.t += dt; b.a += b.w * dt; const s = Math.sign(b.w); b.x = b.cx + Math.sin(b.a) * b.rx; b.z = b.cz + Math.cos(b.a) * b.rz; b.yaw = Math.atan2(Math.cos(b.a) * b.rx * s, -Math.sin(b.a) * b.rz * s);
         const lod = sight.sees(b.x, 1, b.z, 6) ? mesh.level(Math.sqrt((cam.x - b.x) ** 2 + (cam.z - b.z) ** 2) * 0.8, b.lod) : 0; if (lod !== b.lod) { mesh.show(b.d.id, lod); b.lod = lod; } if (!lod) continue; mesh.touch();
         setRoot(mesh.boneData, b.d.base * 16, b.x, 0.04 + Math.sin(b.t * 0.9) * 0.07 + Math.sin(b.t * 1.43) * 0.04, b.z, b.yaw, Math.sin(b.t * 0.8 + 1) * 0.028, Math.sin(b.t * 1.05) * 0.055 + Math.sin(b.t * 0.47) * 0.03, 1);
+        if (b.d.small) { const p = b.t * TAU / 2.6, q = Math.sin(p) * 0.36, up = Math.max(0, -Math.cos(p)) * 0.16; OAR[3] = Math.sin(p) * 0.2; OAR[7] = q; OAR[8] = up; OAR[10] = -q; OAR[11] = -up; solve(mesh.boneData, b.d.base, b.d.bones, OAR); } // çekerken gövde pruvaya yatar, kürekler suda; dönerken sudan çıkar
       }
     },
   };

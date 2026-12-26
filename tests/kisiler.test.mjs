@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ACTS, N, figure } from '../src/world/crowd-pose.js';
-import { LOOKS, OLCU, PARK, POSES, SEATED, STANDING, held } from '../src/world/crowd-looks.js';
+import { LOOKS, OLCU, OWN_DYE, PARK, PHOTO, POSES, SEATED, STANDING, dyeOf, held } from '../src/world/crowd-looks.js';
 import { parkPerson } from '../src/world/park-people.js';
 import { Sculpt } from '../src/world/kit-sculpt.js';
 
@@ -16,4 +16,8 @@ test('kişiler: parktakiler yarışın kalabalığına karışmaz', () => { cons
 test('kişiler: eşyanın ölçüsü bedenin ölçüsüdür, eşya eldedir', () => {
   for (const [ad, q] of Object.entries(OLCU)) { const D = figure(Float32Array.from(M[ad].piv.flat()), M[ad].boy); [D.mid[1], D.mid[2], D.reach, D.k].forEach((v, i) => assert.ok(Math.abs(v - q[i]) < 0.004, `${ad} ${i}: ${v.toFixed(3)}`)); }
   for (const a of ['oku', 'trompet', 'saks', 'gitar', 'puset']) { const h = held({ x: 5, y: 2, z: -3, yaw: 1, tip: PARK[a] }); assert.ok(h && Math.hypot(h.x - 5, h.z + 3) < 0.4 && h.y > 2.7 && h.y < 3.7, a); }
+});
+test('kişiler: donmuşa verilen kendi rengi modelin rengidir, yarışta ikiz dört ayrı renk giyer', () => {
+  for (const { body, renk } of [...LOOKS, PHOTO]) if (!renk?.[1]) assert.equal(OWN_DYE[body] || '#ffffff', M[body].renk[1] || '#ffffff', body); // tutmazsa canlısı yerini alırken gömleği renk değiştirir
+  for (const tip of STANDING) assert.ok(new Set(Array.from({ length: 40 }, (_, i) => dyeOf({ x: i * 1.7, z: i * 2.3, tip }))).size >= 3, `${tip}`);
 });

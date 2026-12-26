@@ -1,6 +1,6 @@
 /**
  * Kasabalıların hazır modelleri (assets/halk.bin + assets/halk.webp; yazan: tools/models/halk.py).
- * Kişi başına üç kademe: yakın ~2900, orta ~780, uzak ~240 üçgen. Hepsi tek dokuyu paylaşır.
+ * Kişi başına üç kademe: yakın ~2900, orta ~780, uzak ~240 üçgen. Yakın kademe ortak dokuyu okur; orta ve uzak kademenin rengi köşesindedir (rgb: u ve v sütunları renk taşır), atlasın tamamı yakına kalır.
  */
 import { SRGBColorSpace, Texture } from 'three';
 import { onceTexture } from '../core/release.js';
@@ -16,13 +16,13 @@ export function people() {
   const wide = n => { const r = new Int16Array(n); for (let k = 0, v = 0; k < n; k++) { const z = raw[o + k] | raw[o + n + k] << 8; v += (z >>> 1) ^ -(z & 1); r[k] = v; } o += 2 * n; return r; }; // zikzak fark, önce alt baytlar
   const byte = n => { const r = new Uint8Array(n); for (let k = 0, v = 0; k < n; k++) r[k] = v = v + raw[o + k] & 255; o += n; return r; };
   for (const { ad, boy, piv, renk, at, kad } of J.kisi) {
-    o = at; K[ad] = { boy, renk, piv: Float32Array.from(piv.flat()), kad: kad.map(([nv, ni]) => {
+    o = at; K[ad] = { boy, renk, piv: Float32Array.from(piv.flat()), kad: kad.map(([nv, ni, rgb]) => {
       const X = [wide(nv), wide(nv), wide(nv)], ox = byte(nv), oy = byte(nv), u = wide(nv), v = wide(nv), bone = byte(nv), w = byte(nv), s = byte(nv), gloss = byte(nv), i = wide(ni), p = new Float32Array(nv * 3), N = new Int8Array(nv * 3);
       for (let k = 0; k < nv; k++) {
         for (let c = 0; c < 3; c++) p[k * 3 + c] = X[c][k] * 3e-4; let x = (ox[k] - 127) / 127, y = (oy[k] - 127) / 127; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const q = x; x = (1 - Math.abs(y)) * (q < 0 ? -1 : 1); y = (1 - Math.abs(q)) * (y < 0 ? -1 : 1); }
         const h = 127 / Math.hypot(x, y, z); N[k * 3] = x * h; N[k * 3 + 1] = y * h; N[k * 3 + 2] = z * h;
       }
-      return { nv, p, n: N, u, v, bone, w, s, gloss, i };
+      return { nv, p, n: N, u, v, rgb, bone, w, s, gloss, i };
     }) };
   }
   return K;
