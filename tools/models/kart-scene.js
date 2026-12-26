@@ -2,19 +2,29 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createBike } from '../../src/models/bike.js';
+import { stockLook } from '../../src/models/bike-kit.js';
 import { BONE } from '../../src/models/bike-spec.js';
+import { SCALE } from '../../src/models/builder.js';
+import { pack } from '../../src/models/packs.js';
 import { image, imageNames } from '../../src/models/images.js';
 import { FLEX } from '../../src/models/model-material.js';
 import { createRider } from '../../src/models/rider.js';
 import { B, SIDE_N } from '../../src/models/rider-rig.js';
-import { byId, DEFAULT_LOADOUT, PRO_LOADOUT } from '../../src/data/catalog.js';
+import { byId, DEFAULT_LOADOUT, FACTORY, ITEMS, PRO_LOADOUT, fits } from '../../src/data/catalog.js';
 
 const V = (...a) => new THREE.Vector3(...a), M4 = () => new THREE.Matrix4();
 /** Yalnız sayılan kemiklerin parçaları kalır; ötekiler bir noktaya büzülür. */
 const keepBones = (bike, names) => { const U = bike.group.children[0].material.userData.bone, on = new Set(names.map(n => BONE[n])); for (let i = 0; i < U.length / 12; i++) if (!on.has(i)) U.fill(0, i * 12, i * 12 + 12); };
 /** Zincir ve hortumları siler (yalnız kadro görünsün). */
 const bare = bike => { const g = bike.group.children[0].geometry, I = g.index.array, M = g.attributes.aMix.array, out = []; for (let i = 0; i < g.userData.main; i += 3) if (M[I[i] * 4 + 2] < FLEX.wrap) out.push(I[i], I[i + 1], I[i + 2]); I.set(out); g.index.needsUpdate = true; g.userData.main = out.length; g.setDrawRange(0, out.length); };
-const FRAME = ['frame', 'arm', 'stay', 'rock', 'shockA', 'shockB', 'spring'], HERO = 'kartal';
+const HERO = 'kartal', KIN = ['firtina', 'poyraz', 'yoruk', 'keci', 'taklaci']; // parça, uyduğu ilk bisikletten çekilir
+/** Bisikletten tek parça: ağda yalnız test(malzeme, kemik, x, y, z) diyen üçgenler kalır (yer araç çerçevesinde, m). move: kemiği olduğu yerden kaydırır (m). */
+function partShot(i, dir, test, { move = {}, ...o } = {}) {
+  const id = i.bike || KIN.find(b => fits(i, byId[b])), b = createBike({ ...DEFAULT_LOADOUT, bike: id, [i.slot]: byId[i.id] ? i.id : FACTORY[i.slot] }, { quality: { level: 'high' } }); b.update({ crank: 0, steer: 0, wheelF: 0.2, wheelR: 0.2 });
+  const m = b.group.children[0], g = m.geometry, I = g.index.array, M = g.attributes.aMix.array, P = g.attributes.position.array, U = m.material.userData.bone, mats = pack(id).mats, bones = Object.keys(BONE), k = SCALE / 32767, out = [];
+  for (let t = 0; t < g.userData.main; t += 3) { const v = I[t] * 4; if (test(mats[M[v]], bones[M[v + 2]] || 'esnek', P[v] * k, P[v + 1] * k, P[v + 2] * k, b)) out.push(I[t], I[t + 1], I[t + 2]); }
+  I.set(out); g.index.needsUpdate = true; g.userData.main = out.length; g.setDrawRange(0, out.length); for (const n in move) for (let e = 0; e < 3; e++) U[BONE[n] * 12 + e * 4 + 3] += move[n][e]; return { group: b.group, dir, ...o, roll: typeof o.roll === 'function' ? o.roll(b.spec) : o.roll, dispose: () => b.dispose() };
+}
 
 function bikeShot(l, dir, { bones = null, circle = null, flex = true } = {}) {
   const b = createBike({ ...PRO_LOADOUT, ...l }, { quality: { level: 'high' } }); b.update({ crank: 0.55, steer: 0, wheelF: 0.2, wheelR: 0.2 }); if (bones) { bare(b); keepBones(b, bones); }
@@ -47,11 +57,16 @@ function shoes() { // önde sol tekin dış yanı, arkada sağ tek hafif dönük
 const has = (...s) => (slot, name) => s.includes(slot) && !/^corap/.test(name);
 const SHOT = {
   bike: i => bikeShot({ ...DEFAULT_LOADOUT, bike: i.id, paint: 'p_orj', brakes: i.kit[0], tires: i.kit[1], rims: 'ri_siyah' }, [-1, 0.10, 0.30]),
-  paint: i => bikeShot({ bike: HERO, paint: i.id }, [-1, 0.10, 0.22], { bones: FRAME }),
-  brakes: i => bikeShot({ bike: HERO, brakes: i.id, rims: 'ri_siyah' }, [1, 0.16, -0.30], { bones: ['wheelF', 'lowers', 'steer'], circle: b => ({ at: b.points.axleF.clone().add(V(0.05, 0.03, -0.045)), r: 0.150 }) }),
-  tires: i => bikeShot({ bike: HERO, tires: i.id, rims: 'ri_siyah' }, [0.72, 0.20, 0.70], { bones: ['wheelF'] }),
-  rims: i => bikeShot({ bike: HERO, tires: 'ti_dirt', rims: i.id }, [1, 0.06, 0.28], { bones: ['wheelF'] }),
-  helmet: i => gearShot({ helmet: i.id }, [0.62, 0.16, 0.80], has('kask', 'kaskyarim')),
+  fork: i => partShot(i, [-0.72, 0.1, 0.7], (m, b, x, y) => (b === 'lowers' && !/^(brake|brakeC|rotor)$/.test(m)) || (b === 'steer' && /^(stanchion|crown)$/.test(m)), { roll: -0.62 }),
+  shock: i => partShot(i, [1, 0.1, 0.2], (m, b) => /^(shockA|shockB|spring)$/.test(b), { roll: ({ P5, P6, link }) => { const up = i.bike === 'kartal' ? 1 : 1; return Math.atan2(P6[0] - P5[0], P6[1] - P5[1]) - 0.6; } }),
+  brakes: i => partShot(i, [0.95, 0.12, 0.25], (m, b, x) => (b === 'wheelF' && m === 'rotor') || (b === 'lowers' && /^(brake|brakeC)$/.test(m)) || b === 'leverL' || (b === 'steer' && x > 0 && /^(brake|brakeC)$/.test(m))),
+  tires: i => partShot(i, [0.62, 0.16, 0.78], (m, b) => b === 'wheelF' && /^(tread|wall)$/.test(m)),
+  rims: i => partShot(i, [1, 0.06, 0.4], (m, b) => b === 'wheelF' && /^(rim|spoke|nipple|alloy|ano|anoC|plastic|steel)$/.test(m)),
+  bar: i => partShot(i, [0.45, 0.4, 0.8], (m, b) => b === 'steer' && /^(bar|pad|stem|ano)$/.test(m), { roll: -0.2 }),
+  grips: i => partShot(i, [0.5, 0.35, 0.8], (m, b, x) => b === 'steer' && x > 0.2 && /^(grip|ano|anoC)$/.test(m), { roll: 0.5 }),
+  saddle: i => partShot(i, [0.9, 0.42, 0.35], (m, b, x, y, z, q) => b === 'frame' && y > q.points.seat.y - 0.09 && Math.abs(z - q.points.seat.z) < 0.2 && m !== 'post'),
+  pedals: i => partShot(i, [0.75, 0.75, 0.5], (m, b) => b === 'pedalL'),
+  helmet: i => gearShot({ helmet: i.id }, [0.62, 0.16, 0.80], has('kask', 'kaskb', 'kaskc', 'kaskyarim')),
   goggles: i => gearShot({ helmet: 'he_bere', goggles: i.id }, [0.42, 0.10, 0.90], (slot, name) => slot === 'gozluk' || name.endsWith('.kayis')),
   armor: i => gearShot({ armor: i.id }, [0.40, 0.10, 0.92], has('koruma')),
   pads: i => gearShot({ pads: i.id, pants: 'pt_sort' }, [0.45, 0.08, 0.90], has('diz'), { apart: 0.03 }),
@@ -60,6 +75,9 @@ const SHOT = {
   gloves: i => gearShot({ gloves: i.id }, [0, 0.06, 1], has('eldiven'), { bind: true, place: gloves(i) }),
   shoes: i => gearShot({ shoes: i.id, pants: 'pt_sort' }, [0.12, 0.34, 1], (slot, name) => slot === 'ayak' && !name.startsWith('corap'), { bind: true, place: shoes() }),
 };
+
+/** Fabrika parçasının resmi 'ma_orj.dh40' gibi bir kimlikle anılır: yuvanın fabrika parçası, ardından modeli (bike-kit.js stockLook). O modeli taşıyan ilk bisikletten çekilir. */
+function look(id) { const [part, model] = id.split('.'), slot = byId[part].slot; return { id, slot, bike: ITEMS.find(b => b.slot === 'bike' && stockLook(b, slot) === model).id }; }
 
 /** list: [[kimlik, { w, h }]...] */
 export async function shoot(list, ss = 3) {
@@ -70,8 +88,8 @@ export async function shoot(list, ss = 3) {
   const gl = renderer.getContext(), cv = document.createElement('canvas'), g = cv.getContext('2d');
   for (const [id, { w, h }] of list) {
     const P = [Math.round(240 * w / h), 240], px = new Uint8Array(P[0] * P[1] * 4); cv.width = w; cv.height = h;
-    const item = byId[id], s = SHOT[item.slot](item); scene.add(s.group); await new Promise(r => setTimeout(r, 40)); const dir = V(...s.dir).normalize(), right = V().crossVectors(V(0, 1, 0), dir).normalize(), c = s.circle ? s.circle.at.clone() : V(0, /helmet|goggles/.test(item.slot) ? 1.6 : 0.9, 0); s.group.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-    const D = s.circle ? 3 : 9; cam.fov = s.circle ? 2 * Math.atan(s.circle.r * 1.04 / D) * 180 / Math.PI : 18; cam.aspect = w / h; cam.position.copy(c).addScaledVector(dir, D); cam.lookAt(c); cam.clearViewOffset(); cam.updateProjectionMatrix();
+    const item = byId[id] || look(id), s = SHOT[item.slot](item); scene.add(s.group); await new Promise(r => setTimeout(r, 40)); const dir = V(...s.dir).normalize(), right = V().crossVectors(V(0, 1, 0), dir).normalize(), c = s.circle ? s.circle.at.clone() : V(0, /helmet|goggles/.test(item.slot) ? 1.6 : 0.9, 0); s.group.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    const D = s.circle ? 3 : 9; cam.fov = s.circle ? 2 * Math.atan(s.circle.r * 1.04 / D) * 180 / Math.PI : 18; cam.aspect = w / h; cam.position.copy(c).addScaledVector(dir, D); cam.up.set(0, 1, 0).applyAxisAngle(dir, s.roll || 0); cam.lookAt(c); cam.clearViewOffset(); cam.updateProjectionMatrix();
     key.position.copy(c).addScaledVector(dir, 3).addScaledVector(right, -2.2).add(V(0, 3.4, 0)); key.target.position.copy(c); rim.position.copy(c).addScaledVector(dir, -2.4).addScaledVector(right, 2.6).add(V(0, 1.8, 0)); rim.target.position.copy(c);
     if (!s.circle) for (let k = 0; k < 2; k++) { // iki turda kadraj: önce geniş, sonra bulunan kutuya
       renderer.setPixelRatio(1); renderer.setSize(P[0], P[1], false); renderer.setClearColor(0, 0); renderer.render(scene, cam); gl.readPixels(0, 0, P[0], P[1], gl.RGBA, gl.UNSIGNED_BYTE, px); let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; for (let y = 0; y < P[1]; y++) for (let x = 0; x < P[0]; x++) if (px[(y * P[0] + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } if (x1 < 0) { console.warn('boş kart', id); break; }
