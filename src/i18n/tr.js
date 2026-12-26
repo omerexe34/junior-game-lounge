@@ -201,7 +201,8 @@ export default {
   'Drop {m} m': 'Drop {m} m',
   'Stomped it': 'Tam oturdu',
   'Perfect landing': 'Kusursuz iniş',
-  'Manual {s} s': 'Manual {s} sn',
+  'Wheelie {m} m': 'Tek teker {m} m', 'Back wheel landing': 'Arka tekere iniş', 'Longest wheelie': 'En uzun tek teker', 'Longest wheelie yet: {m} m': 'En uzun tek tekerin: {m} m',
+  'Wheelie for 10 m': '10 m tek teker', 'Wheelie for 25 m': '25 m tek teker', 'Wheelie for 50 m': '50 m tek teker', 'Wheelie for 100 m': '100 m tek teker', 'Wheelie for 250 m': '250 m tek teker',
 
   // Sayfa yenilenirken
   'Your phone is out of memory': 'Telefonun belleği doldu',
