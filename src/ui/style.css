@@ -1,4 +1,4 @@
-/* Stepdown Freeride arayüzü. Üç malzeme: emaye tabela (yerler ve yollar), kâğıt (okunan her şey), fiyat etiketi (garaj). Sarı, ekranda basılacak tek şeydir.
+/* Stepdown arayüzü. Üç malzeme: emaye tabela (yerler ve yollar), kâğıt (okunan her şey), fiyat etiketi (garaj). Sarı, ekranda basılacak tek şeydir.
  * Bütün ölçüler rem: kök yazı ekran boyuna göre büyür, her boyda aynı düzen kalır. Köşe 4 px, çizgi 2 px, beş yazı boyu.
  * Telefon için kural: bulanık gölge, filtre ve arkadan bulanıklaştırma yok; yalnız transform ve opacity canlandırılır. */
 :root {

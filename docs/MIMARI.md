@@ -1,4 +1,4 @@
-# Stepdown Freeride: mimari ve modül sözleşmeleri
+# Stepdown: mimari ve modül sözleşmeleri
 
 Ege'de yamaca kurulu bir kasabada açık dünya freeride bisiklet oyunu. Tarayıcıda ve Android uygulamasında çalışır (`docs/ANDROID.md`). three r186, düz JavaScript ES modülleri, iki yerleşim: uygulamanın içine giren `www/` klasörü (`npm run app`) ve deneme için tek dosyalık `index.html` (`npm run build`, ~15,9 MB).
 Oyun hiçbir şey indirmez. Dünya, dokular ve sesler açılışta kodla üretilir; bisiklet, sürücü, ekipman, kasabalı, hayvan ve taşıt modelleri `assets/` içindeki sıkı paketlerden okunur. Paketlerin hepsi depodaki betiklerle üretilir (`docs/MODELLER.md`), dışarıdan alınan tek kaynak CC0 MakeHuman bedenidir. Yazı tipleri pakete gömülüdür (`src/fonts`).

@@ -1,4 +1,6 @@
-# Task "logo": Stepdown Freeride
+# Task "logo": Stepdown
+
+**17:47 UTC, the player: "The name got too long."** The name is STEPDOWN alone. FREERIDE is only a small second line in the big logo, and the logo must also stand without it.
 
 The player chose the name on 26 December, 17:44 UTC: "Let it be Stepdown Freeride. And set up a logo, a very good logo." No "Junior" any more. A step-down is the jump that lands lower than it starts; the game is a bike flying down city stairs.
 
