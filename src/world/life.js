@@ -128,7 +128,7 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
 function catSpots(ground, paths, n, r) {
   const out = [], col = {}; for (let k = 0; k < 900 && out.length < n; k++) {
     if (!paths.length) break; const p = r.pick(paths), i = r.int(0, p.length - 2), t = r(), a = p[i], b = p[i + 1], ang = r() * 6.283, d = r.range(1.3, 3.4), x = a.x + (b.x - a.x) * t + Math.sin(ang) * d, z = a.z + (b.z - a.z) * t + Math.cos(ang) * d, y0 = a.y + (b.y - a.y) * t, y = ground.height(x, z, y0 + 1.1);
-    if (y < y0 - 0.3 || y < 1) continue; ground.collide(x, z, 0.42, y + 0.15, y + 0.6, col); if (col.hit) continue; ground.collide(x, z, 0.85, y + 0.2, y + 0.6, col); if (!col.hit && y < y0 + 0.3) continue; const yaw = col.hit ? Math.atan2(col.nx, col.nz) : undefined; // sırtı duvara if (Math.abs(ground.height(x + 0.25, z, y + 0.3) - y) + Math.abs(ground.height(x, z + 0.25, y + 0.3) - y) > 0.1) continue; if (out.some(q => Math.hypot(q.x - x, q.z - z) < 16)) continue; out.push({ x, y, z, yaw });
+    if (y < y0 - 0.3 || y < 1) continue; ground.collide(x, z, 0.42, y + 0.15, y + 0.6, col); if (col.hit) continue; ground.collide(x, z, 0.85, y + 0.2, y + 0.6, col); if (!col.hit && y < y0 + 0.3) continue; const yaw = col.hit ? Math.atan2(col.nx, col.nz) : undefined; /* sırtı duvara */ if (Math.abs(ground.height(x + 0.25, z, y + 0.3) - y) + Math.abs(ground.height(x, z + 0.25, y + 0.3) - y) > 0.1) continue; if (out.some(q => Math.hypot(q.x - x, q.z - z) < 16)) continue; out.push({ x, y, z, yaw });
   } return out;
 }
 

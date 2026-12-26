@@ -134,7 +134,7 @@ def ten(b, deri, dele, kas='eyebrow009', kasrenk='#3a2a20', kasguc=.8, goz='brow
     k = b.joint('eye.L')[0] / .0325; ac = np.clip(((b.joint('oris05') - b.joint('oris01'))[1] / k - .030) / .012, 0, 1); ag = lip - [0, .003 * ac, .014 * ac * k]; a = np.linspace(0, 2 * np.pi, 9)[:-1]  # ac: ağzın açıklığı; açık ağızda perde dişlerin arkasına çekilir
     out.append(Yuksek(np.vstack([ag + [0, 0, -.007 * k], ag + np.stack([np.cos(a) * .029, np.sin(a) * (.008 + .012 * ac), -.007 - np.cos(a) ** 2 * .015], 1) * k]), [[0, i + 1, (i + 1) % 8 + 1] for i in range(8)], kem(head=1), 'agiz', hexc('#4a1a18'), ao=0))
     f = I.Vekil('eyebrows_' + kas); X, u, t, w, k = b.giy(f); n = normals(X, t, k); im = resim(f'eyebrows_{kas}.png', 512, 'RGBA'); im = im.copy(); im[..., :3] = hexc(kasrenk); im[..., 3] = smooth(.22, .62, im[..., 3]) * min(1, kasguc * 1.1); out.append(Yuksek(X + n * .0012, t, kem(head=1), 'bas', im, uv=u, key=k, alfa=True, yalniz='pis', ao=0))
-    f = I.Vekil('eyelashes_eyelashes0' + kirpik); X, u, t, w, k = b.giy(f); im = resim(f'eyelashes_eyelashes0{kirpik}.png', 512, 'RGBA').copy(); im[..., :3] = np.array([.07, .05, .045]); im[..., 3] = smooth(.10, .45, im[..., 3]) * .9
+    f = I.Vekil('eyelashes_eyelashes0' + kirpik); X, u, t, w, k = b.giy(f); im = resim(f'eyelashes_eyelashes0{kirpik}.png', 512, 'RGBA').copy(); im[..., :3] = np.array([.07, .05, .045]); im[..., 3] = smooth(.22, .60, im[..., 3]) * (.42 if b.sex > .5 else .72)
     for g_ in ('bas', 'goz'): out.append(Yuksek(X, t, kem(head=1), g_, im, uv=u, key=k, alfa=True, yalniz='pis', ao=0))  # kirpik: kapağın kenarında koyu çizgi, gözü uzaktan okutur
     return out
 def disler(b):
@@ -152,11 +152,11 @@ def one(m, M):
     m['N'] = unit(m['N'] + [0, 0, 2.5] * sum(np.maximum(1 - ((m['V'] - c) ** 2).sum(1, keepdims=True) / r ** 2, 0) for c, r, _ in M))
 def govde(b): k = I.K(); V = b.world(b.V, b.W); return V, np.concatenate([k.F[:, [0, 1, 2]], k.F[:, [0, 2, 3]]])
 def tutam(b, X):
-    """Saça boyanan tutamlar: baştan aşağı inen 1-2 cm'lik açık koyu şeritler, tepede ışık halkası, koyu dip ve uç."""
-    k = kafa(b); c = np.array([0, k['y'], k['z'] - .01]); lo = X[:, 1].min(); g = np.random.default_rng(3); T1, T2 = [gaussian_filter(g.normal(size=720), q, mode='wrap') for q in (3.2, 1.1)]; T1, T2 = T1 / T1.std(), T2 / T2.std()
+    """Saça boyanan tutamlar: baştan aşağı inen 1-3 cm'lik açık koyu şeritler (daha incesi doku noktasına sığmaz, boncuk boncuk dizilir), tepede ışık halkası, koyu dip ve uç."""
+    k = kafa(b); c = np.array([0, k['y'], k['z'] - .01]); lo = X[:, 1].min(); g = np.random.default_rng(3); T1, T2 = [gaussian_filter(g.normal(size=720), q, mode='wrap') for q in (15., 7.)]; T1, T2 = T1 / T1.std(), T2 / T2.std()
     def f(p, n, uv, rgb):
         q = p - c; a = np.arctan2(q[:, 0], q[:, 2]) + .10 * np.sin(q[:, 1] * 55) * smooth(.02, -.10, q[:, 1]); i = a / (2 * np.pi) * 720; j = np.floor(i).astype(int); t = i - j; al = lambda T: T[j % 720] * (1 - t) + T[(j + 1) % 720] * t; r = np.hypot(q[:, 0], q[:, 2]); s = smooth(.015, .05, r)
-        el = np.arctan2(q[:, 1], np.maximum(r, 1e-6)); isi = np.exp(-((el - .80) / .20) ** 2) * (1 + .35 * al(T2)); v = 1 + s * (.17 * al(T1) + .11 * al(T2)) + .30 * isi - .26 * smooth(lo + .035, lo, p[:, 1]) - .12 * smooth(.30, -.1, el); return np.clip(rgb * np.clip(v, .45, 1.6)[:, None], 0, 1)
+        el = np.arctan2(q[:, 1], np.maximum(r, 1e-6)); isi = np.exp(-((el - .80) / .20) ** 2) * (1 + .35 * al(T2)); v = 1 + s * (.19 * al(T1) + .10 * al(T2)) + .30 * isi - .26 * smooth(lo + .035, lo, p[:, 1]) - .12 * smooth(.30, -.1, el); return np.clip(rgb * np.clip(v, .45, 1.6)[:, None], 0, 1)
     return f
 def sac(b, f, kapat=.013, r=.003, h=.004, renk=None, slot=SAC, kes=None, dip=.015, dar=1.):
     """Şerit saçı dolu kabuğa çevirir (sade ağ kabuktan, renk şeritlerden gelir). Kabuk saç dibinde tene iner. kes(p) >= 0 kalan bölge."""
@@ -363,7 +363,7 @@ def paketle(ads, R, im):
             for c in range(2): yaz(U[:, c] if renkli else np.round(np.clip(U[:, 0] if c == 0 else 1 - U[:, 1], 0, 1) * 8191), 16)  # v aşağı doğru (resim sırası)
             yaz(B[:, 0], 8); yaz(B[:, 1], 8); yaz(S, 8); yaz(G, 8); yaz(T.reshape(-1), 16); kad.append([n, len(T) * 3] + [1] * renkli)
         head.append({'ad': k, 'boy': round(info['boy'], 3), 'renk': {str(a): c for a, c in info.get('renk', {}).items()}, 'at': o, 'kad': kad, 'piv': np.round(piv, 4).tolist()})
-    raw = b''.join(raw); z = Z.compress(raw, numiterations=8)[2:-4]; h = json.dumps({'boyut': len(raw), 'kisi': head}, separators=(',', ':')).encode(); open(yol + '.bin', 'wb').write(struct.pack('<I', len(h)) + h + z); im.save(yol + '.webp', quality=int(sys.argv[sys.argv.index('--q') + 1]) if '--q' in sys.argv else 76, method=6)
+    raw = b''.join(raw); z = Z.compress(raw, numiterations=8)[2:-4]; h = json.dumps({'boyut': len(raw), 'kisi': head}, separators=(',', ':')).encode(); open(yol + '.bin', 'wb').write(struct.pack('<I', len(h)) + h + z); im.save(yol + '.webp', quality=int(sys.argv[sys.argv.index('--q') + 1]) if '--q' in sys.argv else 80, method=6)
     print(f'{yol}.bin {(4 + len(h) + len(z)) / 1024:.0f} KB (ham {len(raw) / 1024:.0f} KB), .webp {os.path.getsize(yol + ".webp") / 1024:.0f} KB')
 
 

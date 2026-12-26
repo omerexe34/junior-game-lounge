@@ -78,7 +78,7 @@ class Vekil:
 class Beden:
     """Bir kişinin gövdesi. boy: metre (ayakkabısız). kol: kolun düşeyden açıklığı (rad), adim: ayak bileğinin orta çizgiden uzaklığı (m), omuz: köprücüğün düşüklüğü (rad), parmak: parmakların büküklüğü (0 düz, 1 rahat el, 1.5 yumruk; tek sayı ya da sol, sağ); parmaklar bitişiktir, başparmak işaret parmağının yanındadır."""
     def __init__(s, boy=1.75, extra=None, kol=.11, adim=.082, parmak=1., bas=1.05, omuz=.16, **kw):
-        k = K(); V = k.V.copy()
+        k = K(); V = k.V.copy(); s.sex = kw.get('sex', .5)
         for n, w in {**macro(**kw), **(extra or {})}.items():
             if n not in k.T['targets']: raise KeyError(n)
             i, d = k.target(n); V[i] += d * w

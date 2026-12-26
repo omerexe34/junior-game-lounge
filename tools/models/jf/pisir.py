@@ -185,23 +185,23 @@ def sade(parts, butce, nw=None, halka=3, eks=None, piv=None, dolgu=()):
     return L
 
 
-def ac(kisiler, olcek, en=2048, texel=190., pay=2):
-    """Bütün kişilerin sade ağlarını tek atlasa açar (parçalar: acilim.py, yerleşim: xatlas). olcek: grup -> doku yoğunluğu katı. Sığmazsa yoğunluk azar azar düşer. -> (genişlik, yükseklik, doluluk, yoğunluk); her ağa 'uv', 'src', 'uvT' eklenir. Rengi köşesinde olan (uzak kademe) atlasta yer tutmaz."""
-    import xatlas
-    from .acilim import ac as parcala
-    A = xatlas.Atlas(); L = []
+def ac(kisiler, olcek, en=2048, texel=190.):
+    """Bütün kişilerin sade ağlarını tek atlasa açar (parçalar: acilim.py, yerleşim: dizgi.py). olcek: grup -> doku yoğunluğu katı. Sığmazsa yoğunluk düşer. -> (genişlik, yükseklik, doluluk, yoğunluk); her ağa 'uv', 'src', 'uvT' eklenir. Rengi köşesinde olan (uzak kademe) atlasta yer tutmaz."""
+    from .acilim import ac as parcala; from .dizgi import diz
+    L, P, E = [], [], []
     for m in [m for k in kisiler for m in k]:
         if 'renk' in m: m.update(src=np.arange(len(m['V'])), uvT=m['T'], uv=np.zeros((len(m['V']), 2))); continue
-        V = (m['egri'](m['V']) if m.get('egri') else m['V']) * olcek.get(m['grup'], 1.) * m.get('kat', 1.); s, uv, t, f, _ = parcala(V, m['T'], m['N'], m['grup']); A.add_mesh(V[s].astype(np.float32), t.astype(np.uint32), m['N'][s].astype(np.float32), uv.astype(np.float32)); L.append((m, s, f))
-    c = xatlas.ChartOptions(); c.use_input_mesh_uvs = True; p = xatlas.PackOptions(); p.resolution = en; p.texels_per_unit = texel; p.padding = pay; p.bilinear = True; p.blockAlign = False; p.bruteForce = True; A.generate(c, p)
-    while A.atlas_count != 1: texel *= .97; p.texels_per_unit = texel; A.generate(c, p)
-    w, h = A.width, A.height; dolu = 0.
-    for i, (m, s0, f) in enumerate(L):
-        s, t, uv = A.get_mesh(i); s, t, uv = s0[s.astype(np.int64)], t.astype(np.int64), uv.astype(float); a, b = uv[t[:, 1]] - uv[t[:, 0]], uv[t[:, 2]] - uv[t[:, 0]]; bos = (uv[t] == 0).all((1, 2)); dolu += np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum() / 2; T = np.zeros_like(m['T']); T[f[~bos]] = t[~bos]
-        k = np.ones(len(T), bool); k[f[~bos]] = False; k = np.where(k)[0]  # kırıntı üçgenler: her biri en yakın yerleşmiş köşenin rengini alır
-        if len(k): q = np.unique(t[~bos]); n = q[cKDTree(m['V'][s[q]]).query(m['V'][m['T'][k]].mean(1))[1]]; T[k] = len(s) + np.arange(3 * len(k)).reshape(-1, 3); s = np.concatenate([s, m['T'][k].reshape(-1)]); uv = np.vstack([uv, np.repeat(uv[n], 3, 0)])
+        V = (m['egri'](m['V']) if m.get('egri') else m['V']) * olcek.get(m['grup'], 1.) * m.get('kat', 1.); s, uv, t, f, _ = parcala(V, m['T'], m['N'], m['grup']); no = connected_components(coo_matrix((np.ones(3 * len(t)), (t.ravel(), t[:, [1, 2, 0]].ravel())), shape=(len(s), len(s))), directed=False)[1]; L.append((m, s, f, t, no, len(P)))
+        for c in range(no.max() + 1): j = np.where(no == c)[0]; q = np.searchsorted(j, t[no[t[:, 0]] == c]); P.append(uv[j]); E.append(np.unique(np.sort(np.vstack([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 0]]]), 1), axis=0))
+    Y, texel = diz(P, E, en, texel); dolu = 0.
+    for m, s, f, t, no, k0 in L:
+        uv = np.zeros((len(s), 2))
+        for c in range(no.max() + 1): uv[no == c] = Y[k0 + c]
+        a, b = uv[t[:, 1]] - uv[t[:, 0]], uv[t[:, 2]] - uv[t[:, 0]]; dolu += np.abs(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]).sum() / 2; uv = uv / en; T = np.zeros_like(m['T']); T[f] = t
+        k = np.ones(len(T), bool); k[f] = False; k = np.where(k)[0]  # kırıntı üçgenler: her biri en yakın yerleşmiş köşenin rengini alır
+        if len(k): q = np.unique(t); n = q[cKDTree(m['V'][s[q]]).query(m['V'][m['T'][k]].mean(1))[1]]; T[k] = len(s) + np.arange(3 * len(k)).reshape(-1, 3); s = np.concatenate([s, m['T'][k].reshape(-1)]); uv = np.vstack([uv, np.repeat(uv[n], 3, 0)])
         u, j = np.unique(T, return_inverse=True); m['src'], m['uv'], m['uvT'] = s[u], uv[u], j.reshape(-1, 3)
-    return w, h, dolu / (w * h), texel
+    return en, en, dolu / en ** 2, texel
 
 
 def onde(V, T, q, uzak=.012):
