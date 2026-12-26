@@ -1,6 +1,7 @@
 import { t, tn } from '../i18n/index.js';
 import { sentence } from '../net/words.js';
 import { h, text } from './dom.js';
+import { skyText } from './gok.js';
 import { figure } from './kisiler.js';
 import { createRaceButton } from './yarissec.js';
 import { createServer } from './sunucu.js';
@@ -17,7 +18,7 @@ export function createOnline(ctx) {
 
   const small = (label, fn) => ctx.btn('btn', label, fn), lists = () => small(t('Best times'), () => ctx.open('board')), account = () => small(t('Account'), () => ctx.open('account')), where = ctx.btn('btn.adres', '', () => { address = true; draw(); });
   // Giriş: solda oyuncunun kendisi, sağda üç yol
-  const times = lists(), mine = account(), out = small(t('Leave the room'), () => net()?.leave()); el.querySelector('.ust').append(times, mine, out); // iki sayfa ve çıkış üstte; altta yalnız sürüşün düğmeleri, asıl iş sağ altta
+  const times = lists(), mine = account(), gok = small(t('Time and weather'), () => ctx.open('sky')), out = small(t('Leave the room'), () => net()?.leave()); el.querySelector('.ust').append(gok, times, mine, out); // iki sayfa ve çıkış üstte; altta yalnız sürüşün düğmeleri, asıl iş sağ altta
   const self = figure(ctx, () => ctx.open('person', '')), many = h('small'), lobby = h('div.salon', null, h('div.kadro', null, self.el), h('div.giris', null, h('div.ikili', null, code, small(t('Join'), join)), small(t('New room for friends'), () => enter({ t: 'create' })), said, ctx.btn('btn.yellow.iri', [t('Ride together'), many], () => enter({ t: 'quick' }), { 'data-focus': true })), where);
   // Oda
   const row = h('div.sira.scroll'), alone = h('p.yalniz', null, t('Nobody else is here yet. Send the code to a friend.')), state = h('p.odadurum', { 'aria-live': 'polite' }), go = createRaceButton(ctx, { 'data-focus': true }), race = go.btn, pick = ctx.btn('btn', t('Choose line'), () => ctx.open('racepick')), ride = small(t('Ride'), () => ctx.ride());
@@ -27,16 +28,16 @@ export function createOnline(ctx) {
 
   /** Uzaklık yalnız sayfa açılırken ve biri gelip gidince yazılır: menüde kimse durmadan değişen sayı okumaz. */
   function people(n) {
-    const me = { id: 'ben', name: n.account.me.name, seat: n.room.seat, wear: ctx.act('wear'), sub: t('You') }, L = [me, ...n.others().map(({ r, d }) => ({ id: r.id, name: r.name, seat: r.s, wear: r.wear, gone: r.away || r.lost, sub: r.away || r.lost ? t('Away') : r.hidden ? t('Hidden') : Number.isFinite(d) ? t('{m} m away', { m: Math.round(d) }) : t('Not riding yet') }))];
+    const me = { id: 'ben', name: n.account.me.name, seat: n.room.seat, wear: ctx.act('wear'), sub: n.room.owner === n.room.seat ? t('You, owner of the room') : t('You') }, L = [me, ...n.others().map(({ r, d }) => ({ id: r.id, name: r.name, seat: r.s, wear: r.wear, gone: r.away || r.lost, sub: [r.s === n.room.owner && t('Owner'), r.away || r.lost ? t('Away') : r.hidden ? t('Hidden') : Number.isFinite(d) ? t('{m} m away', { m: Math.round(d) }) : t('Not riding yet')].filter(Boolean).join(', ') }))];
     for (const [id, f] of figures) if (!L.some(q => q.id === id)) { f.el.remove(); figures.delete(id); } L.forEach((q, i) => { let f = figures.get(q.id); if (!f) figures.set(q.id, f = figure(ctx, () => ctx.open('person', q === me || q.id === 'ben' ? '' : q.id))); f.set(q); if (row.children[i] !== f.el) row.insertBefore(f.el, row.children[i] || null); });
     alone.hidden = L.length > 1; row.classList.toggle('tek', L.length === 1); row.classList.toggle('cok', L.length > 4);
   }
   function draw() {
     const n = net(), S = n?.server, T = ctx.together; if (el.hidden) return; let show = server.el;
     if (n?.invite) { show = ask; text(from, n.invite.code ? t('Room {code} on {name}', n.invite) : n.invite.name); } else if (n?.room && !address) {
-      show = room; plate.replaceChildren(h('small', null, t('Room')), h('b', null, n.room.code)); people(n); const busy = T?.busy, solo = !n.riders.size, back = n.phase === 'back'; go.draw(); race.hidden = busy || solo || back; /* hat kopukken yarış başlatılamaz */ pick.hidden = race.hidden || n.room.open; call.classList.toggle('yellow', solo); call.classList.toggle('sona', solo); ride.classList.toggle('yellow', !solo && race.hidden); state.hidden = !busy && !back; if (back) text(state, sentence('net')); else if (busy) text(state, T.race.phase === 'open' ? t('Race starting: {name}', { name: t(T.item?.name || '') }) : t('Race on: {name}', { name: t(T.item?.name || '') }));
+      show = room; plate.replaceChildren(h('small', null, t('Room')), h('b', null, n.room.code), h('small', null, skyText(n.sky))); people(n); const busy = T?.busy, solo = !n.riders.size, back = n.phase === 'back'; go.draw(); race.hidden = busy || solo || back; /* hat kopukken yarış başlatılamaz */ pick.hidden = race.hidden || n.room.open; call.classList.toggle('yellow', solo); call.classList.toggle('sona', solo); ride.classList.toggle('yellow', !solo && race.hidden); state.hidden = !busy && !back; if (back) text(state, sentence('net')); else if (busy) text(state, T.race.phase === 'open' ? t('Race starting: {name}', { name: t(T.item?.name || '') }) : t('Race on: {name}', { name: t(T.item?.name || '') }));
     } else if (n?.phase === 'busy') show = wait; else if (S?.state === 'on' && !address) { show = lobby; const m = n.account.me; self.set({ name: m.name || t('You'), seat: 0, wear: ctx.act('wear'), sub: m.token ? t('Change name') : '' }); text(many, tn('{n} rider online|{n} riders online', S.riders)); many.hidden = !S.riders; }
-    plate.hidden = out.hidden = show !== room; times.hidden = mine.hidden = show !== room && show !== lobby; if (body.firstChild !== show) body.replaceChildren(show); where.hidden = !S?.name; text(where, t('Server')); server.draw();
+    plate.hidden = out.hidden = show !== room; gok.hidden = show !== room || !n.sky?.mine; times.hidden = mine.hidden = show !== room && show !== lobby; if (body.firstChild !== show) body.replaceChildren(show); where.hidden = !S?.name; text(where, t('Server')); server.draw();
   }
   ctx.bus.on('net', e => {
     if (e.what === 'no' && ['quick', 'create', 'join'].includes(e.to)) { going = false; const s = sentence(e.why, e.more); text(said, s); if (!el.hidden && body.firstChild !== lobby || el.hidden) ctx.toast({ text: s, kind: 'bad' }); }

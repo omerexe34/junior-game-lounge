@@ -13,6 +13,8 @@ import { TAU, clamp } from '../core/math.js';
  */
 export const PROTOCOL = 1, STATE = 1, STATES = 2, PING = 3, PONG = 4, VOICE = 5, VOICES = 6;
 export const SEATS = 16, /** Saniyede en çok durum. */ RATE = 12, /** Bir durumun boyu (bayt). */ SIZE = 26, HEAD = 6, /** Bir iletide en çok durum. */ PACK = 3;
+/** Odanın havası: arada yağar, hep kuru, hep yağmurlu. */
+export const RAINS = ['auto', 'dry', 'rain'];
 /** Hazır sözler; iletide sırası gider, her oyuncu kendi dilinde okur: t(CALLS[i]). */
 export const CALLS = ['Nice!', 'Follow me', 'Race?', 'Wait', 'Again!', 'Sorry'];
 

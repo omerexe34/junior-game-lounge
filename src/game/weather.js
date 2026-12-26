@@ -26,13 +26,13 @@ const SHARE = { kolay: 0.45, normal: 0.75, pro: 1 };
 export const wetGrip = (mat, wet, level = 'pro', tyre = 0) => (wet > 0 ? 1 - (1 - (SLIPPERY[mat] || STONE)) * wet * (SHARE[level] ?? 1) * (1 - 0.5 * tyre) : 1);
 
 /**
- * mode(): ayar, 'auto' | 'sunny' | 'rain'. clock(): takvimin saati (ms); odada sunucununki. shared(): odada mıyız (orada ayar geçmez, herkes aynı havadadır).
+ * mode(): ayar, 'auto' | 'sunny' | 'rain'. clock(): takvimin saati (ms); odada sunucununki. shared(): odadaysak odanın havası ('auto' | 'dry' | 'rain', sahibi seçer; oyuncunun ayarı geçmez, herkes aynı havadadır), değilsek boş.
  * Değerler hedefe yumuşak gider: ayar değişince gök bir anda kararmaz. dry: başlık filmi, hep açık.
  */
-export function createWeather({ mode, clock, shared = () => false }) {
+export function createWeather({ mode, clock, shared = () => '' }) {
   const to = { cloud: 0, rain: 0, wet: 0 }, W = { cloud: 0, rain: 0, wet: 0, set: false, update: null }, near = (a, b, step) => a + clamp(b - a, -step, step);
   W.update = (dt, dry = false) => {
-    const m = shared() ? 'auto' : mode(); if (dry || m === 'sunny') to.cloud = to.rain = to.wet = 0; else if (m === 'rain') { to.cloud = to.wet = 1; to.rain = 0.9; } else weatherAt(clock(), to);
+    const m = shared() || mode(); if (dry || m === 'sunny' || m === 'dry') to.cloud = to.rain = to.wet = 0; else if (m === 'rain') { to.cloud = to.wet = 1; to.rain = 0.9; } else weatherAt(clock(), to);
     if (!W.set || dry) { W.set = !dry; W.cloud = to.cloud; W.rain = to.rain; W.wet = to.wet; return W; } // başlıktan çıkışta perde kapalıdır: hava yerinde başlar
     W.cloud = near(W.cloud, to.cloud, dt / 14); W.rain = near(W.rain, W.cloud > 0.6 || !to.rain ? to.rain : 0, dt / 6); W.wet = near(W.wet, to.wet, dt / (to.wet > W.wet ? 12 : 20)); return W;
   };
