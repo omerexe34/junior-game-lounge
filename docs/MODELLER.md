@@ -107,10 +107,15 @@ Hepsinde aynı kural: üç kademe (yakın, orta, uzak), silueti kademeler arası
 - `jf/insan.py`: `Beden(sürgüler)` gövdeyi kurar (yaş, kilo, kas, boy), `giy` hazır giysiyi oturtur, doğal duruş verir, metreye çevirir. Beden yalnız giysili çizilir ve pişirilir.
 - **Katlar birbirini delmez** (`halk.py` `gom`): üst giysinin altında kalan kumaş, saç ve ten kenar payı dışında silinir, kalan şerit içeri çekilir. Kol ağzı, paça ve etek ucundaki içe dönen kumaş kıvrımından kesilir (`kivrim`). Etek ucu ve yaka sadeleşirken kilitlidir, tırtıklanmaz. Kumaşın iki yüzü de çizilir: kol ağzından bakınca boşluk görünmez.
 - **Yüz** (`yuz`, `mercek`): göz ve ağız çevresi sadeleşme ve doku uzayında büyütülür, üçgen ve doku oraya toplanır; `one` dudak ve göz kapağının ışınını öne çevirir (yoksa ağzın içi kapkara pişer).
-- `halk_esya.py`: kaynakta olmayan giysi ve eşya (yemeni, şalvar, yelek, takke, sakal, simit tablası, çanta, top). `halk_kisi.py`: on altı kişinin tanımı. `hayvan.py`: kediler (`TUY` tüy desenleri) ve martı.
+- `halk_esya.py`: kaynakta olmayan giysi ve eşya (hasır şapka, kasket, yelek, sakal, ekmek tablası, çanta, top). `halk_kisi.py`: on altı kasabalı; giyim her sahil kentinde görülen giyimdir, yöresel ya da dinî parça konmaz. `halk_seyirci.py`: yarışın on seyircisi (gülen, bağıran yüzler, flama, can, uzun mercek); eldeki eşya sağ ön kola, mercek başa bağlıdır. `hayvan.py`: kediler (`TUY` tüy desenleri) ve martı.
 - `jf/pisir.py`: `Yuksek` ayrıntılı parça → `gorunur` (hiç görünmeyen yüzü atar) → `azalt` (üçgen hedefi) → `ac` (xatlas, herkes tek atlas) → `pisir` (renk, AO, kıvrım gölgesi). `yalniz='ust'` olan parça gölge düşürmez, `yalniz='yakin'` yalnız yakın kademede görünür. Uzak kademe `kabuk` ile kapalı kabuktur; kol, bacak ve gövde ayrı ayrı sarılır, ince uzuvlar kaybolmaz ve birbirine yapışmaz.
 - İskelet kişide 13, kedide 15 kemiktir ve `src/world/life-people.js` / `life-animals.js` ile aynı sırada olmalıdır.
 - Herhangi bir Python değişikliği tam pişirme ister (`--jobs 2` ile 5-6 dakika). Önce `--yalniz` ile bak, sonra herkesi pişir. Canlıların bastığı zemin `src/world/life.js` `createFloor`'dur: yol kaplaması ve basamağın kendisi.
+
+### Yarış seyircileri (`assets/seyirci.bin`)
+- Kim, ne giyer, ne yapar: `src/world/crowd-looks.js` (LOOKS görünüm, POSES donmuş biçim). Duruşun kendisi `src/world/crowd-pose.js` ACTS: tavır yalnız ellerin ve ayakların yerini söyler, kolu ve bacağı ters kinematik büker. Oyun ve pişirme aynı kodu kullanır.
+- Sıra: `halk.py --bake`, sonra `python3 -W ignore tools/models/seyirci.py [önizleme.png]`. İkincisi kişileri o duruşlarda dondurur, dokuyu köşe rengine indirir, 384, 168 ve 72 üçgene sadeleşir (fotoğrafçı 960, 384, 96). LOOKS, POSES ya da ACTS değişince yeniden çalıştır.
+- Tarayıcısız bakış: `python3 -W ignore tools/models/halk_bak.py çıktı.jpg s_genc:alkis s_baba:tasi:1:0.8:s_bebe --paket $PWD/assets/halk [--yuz] [--don 25]` (beden:tavır:saniye:coşku:çocuk). Oyunun içinde: `dev/harita/seyirci.mjs`.
 
 ## Taşıtlar (`assets/arac.bin`)
 `python3 -W ignore tools/models/arac.py [--yalniz sahin,hatch] [--jobs 4] [--dok]`. `--dok` üçgen dökümünü yazar.

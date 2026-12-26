@@ -130,7 +130,8 @@ Tek `Activity`, içinde tek bir WebView. Üçüncü taraf kitaplık yok; Java 8 
 |---|---|
 | `MainActivity` | Yaşam döngüsü, geri tuşu, çizim süreci ölünce yeniden açma, hata ekranları |
 | `GameWeb` | WebView ayarları, sayfayı `assets/www/` içinden verme |
-| `Bridge` | `window.JFNative`: titreşim, çıkış, sürüm, kayıt yedeği |
+| `Bridge` | `window.JFNative`: titreşim, çıkış, sürüm, kayıt yedeği, oyundaki telefonla çekilen dosyanın geçişi |
+| `Shots` | Çekilen fotoğraf ve video: önbellekte (`cache/paylas`) birleşir, Android'in paylaşma ekranına ya da galeride `Junior Freeride` albümüne gider. Aynı sınıf paylaşılan dosyayı okutan `ContentProvider`'dır (dışarıya kapalı, yalnız seçilen uygulamaya tek dosyalık okuma hakkı). İzin istemez: galeriye yazmak Android 10'dan beri serbesttir, daha eskisinde yalnız paylaşma ekranı vardır. |
 | `GameWindow` | Tam ekran, çentik payı, yenileme hızı, ekranı açık tutma, kenar hareketleri, sistemin oyun kipi |
 | `GameSound` | Ses odağı: başka müzik çalıyorsa oyununki susar; telefon çalınca ses kapanır, görüşme bitince açılır |
 | `Notice` | Sayfa hiç açılamazsa görünen ekran |

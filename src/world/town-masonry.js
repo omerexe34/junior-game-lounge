@@ -169,5 +169,5 @@ export function createMasonry({ batch, ground, kit }) {
     }
   }
 
-  return { terraces, roads, stairs: createStairs({ batch, ground, kit, R, frame, slopedWall, newel, bentWall, T, CIK, BABA, YOL }), piers, slopedWall, flatWall, newel, disc, frame };
+  return { terraces, roads, stairs: createStairs({ batch, ground, kit, R, frame, slopedWall, newel, bentWall, T, CIK, BABA, YOL }), piers, slopedWall, flatWall, newel, disc, ribbon, frame };
 }

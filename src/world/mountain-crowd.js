@@ -1,5 +1,5 @@
 import { rng } from '../core/math.js';
-import { AYAKTA } from './kit-race.js';
+import { STANDING as AYAKTA } from './crowd-looks.js';
 import { isRoad } from './mountain-mesh.js';
 /** Dağdaki insanlar: atlayışların, kaya bahçelerinin ve sert virajların başında durup izleyenler, turuncu yelekli gözcüler, fotoğrafçılar, viraj dışında saman balyaları. Hepsi bandın dışındadır. */
 const SHIRT = ['#d8412f', '#2f6fb0', '#f0c23c', '#3f8a5a', '#e9e4d8', '#7a4a86', '#2d3338', '#d9772b'], VEST = '#ff6a1a';
@@ -15,7 +15,7 @@ export function buildCrowd({ kit, ground }, trails) {
   const free = (T, x, z) => trails.every(t => { const q = t.index.nearest(x, z, near); return !q || near.d > t.half(near.s) + (isRoad(t) ? 1.6 : t === T ? 1.5 : 2.4); }) && ground.height(x, z, ground.terrainY(x, z) + 6) < ground.terrainY(x, z) + 0.5;
   for (const T of trails) for (const [s, sg, n, extra] of SPOTS[T.id] || []) {
     const eye = T.path.at(Math.max(0, s - 6)), ex = eye.x, ez = eye.z, put = (ds, out, fn) => { const q = s + ds; T.path.at(q, o); const u = sg * (T.half(q) + 1.65 + out), x = o.x + o.tz * u, z = o.z - o.tx * u; if (free(T, x, z)) fn(x, ground.height(x, z, ground.terrainY(x, z) + 1), z, Math.atan2(ex - x, ez - z) + R.range(-0.25, 0.25)); };
-    const stand = color => (x, y, z, yaw) => { const h = R.range(0.94, 1.06); seyirci.push({ x, y, z, yaw, c: color, s: h, i: kit.fan({ x, y, z, yaw, s: h, tip: AYAKTA[(k++ * 5 + 3) % AYAKTA.length], color }) }); };
+    const stand = color => (x, y, z, yaw) => { const h = R.range(0.94, 1.06), tip = AYAKTA[(k++ * 5 + 3) % AYAKTA.length]; seyirci.push({ x, y, z, yaw, c: color, s: h, tip, i: kit.fan({ x, y, z, yaw, s: h, tip, color }) }); };
     for (let i = 0; i < n; i++) put(i * 0.95 + R.range(-0.2, 0.2), 0.3 + R.range(0, 0.7) + (i % 2) * 0.35, stand(SHIRT[(k * 3 + i) % SHIRT.length]));
     if (extra.includes('g')) put(-2.6, 0, stand(VEST)); if (extra.includes('f')) put(-1.2, 1.5, (x, y, z, yaw) => kit.photographer({ x, y, z, yaw }));
   }

@@ -6,6 +6,7 @@ import { TRICKS } from '../game/tricks.js';
 import { h, icon, text } from './dom.js';
 import { SWIPES } from './fingers.js';
 import { RIDER } from './icons.js';
+import { createGamepadPage } from './kol.js';
 import { createPads } from './pads.js';
 import { padLayout } from './padlayout.js';
 import { createChoices, ON, winds } from './secim.js';
@@ -17,19 +18,19 @@ const KEYS = [
   [t('In the air'), [['W S', t('Front flip, backflip')], ['A D', t('Spin')], ...[['J', 'tailwhip'], ['K', 'barspin'], ['L', 'superman'], ['U', 'nohander'], ['I', 'cancan'], ['O', 'tabletop'], ['P', 'xup'], ['N', 'nofoot']].map(([k, id]) => [k, t(TRICKS[id].name)])]],
   [t('Getting around'), [['R', t('Get up, back on track')], ['T', t('Plant a flag')], ['G', t('Back to my flag')], ['C', t('Camera')], ['M', t('Map')], ['Tab', t('Challenges')], ['B', t('Bell')], ['Esc', t('Pause')]]],
 ];
-const PAGES = [['ctl', t('Controls')], ['cam', t('Camera')], ['race', t('Races')], ['flow', t('Smoothness')], ['save', t('Save data')]];
+const PAGES = [['ctl', t('Controls')], ['pad', t('Gamepad')], ['cam', t('Camera')], ['race', t('Races')], ['flow', t('Smoothness')], ['save', t('Save data')]];
 const CONTROLS = [['basit', t('Simple')], ['klasik', t('Classic')]], KIND = { basit: t('Ride with one thumb, hop with the other'), klasik: t('Pedal, brake and hop have their own buttons') };
 const PEDALS = [['elle', t('You')], ['oto', t('Automatic')]];
 const CAMS = CAM_MODES.map((name, i) => [i, t(name)]), FPS = [['auto', t('Auto')], ['30', '30'], ['60', '60'], ['max', t('Highest')]];
 
 /** Önizlemede gösterilen işler: [ad, yazı, kip, basılı düğmeler, parmak]. L: padLayout sonucu. half: anlatılan yarı ('yon' çubuğunki, 'is' öbürü). */
 function demos(s, L) {
-  const tus = s.steerBy === 'tus', at = { stick: !tus, bx: L.stick.x, by: L.stick.y, kx: 0, ky: 0 }, j = L.sets.air.find(p => p.id === 'jump');
-  const turn = [t('Turn'), tus ? t('Press an arrow to turn that way') : s.hand === 'sol' ? t('Touch the right half, slide sideways') : t('Touch the left half, slide sideways'), 'ride', tus ? ['right'] : [], { ...at, kx: L.reach * 0.6, half: tus ? '' : 'yon' }];
+  const tus = s.steerBy === 'tus', egim = s.steerBy === 'egim', at = { stick: !tus, bx: L.stick.x, by: L.stick.y, kx: 0, ky: 0 }, j = L.sets.air.find(p => p.id === 'jump');
+  const turn = [t('Turn'), tus ? t('Press an arrow to turn that way') : egim ? t('Turn the phone like a handlebar') : s.hand === 'sol' ? t('Touch the right half, slide sideways') : t('Touch the left half, slide sideways'), 'ride', tus ? ['right'] : [], { ...at, kx: egim ? 0 : L.reach * 0.6, half: tus || egim ? '' : 'yon' }];
   if (s.controls === 'klasik') return [turn, [t('On the ground'), t('Pedal, brake and hop have their own buttons'), 'ride', ['pedal'], {}], [t('In the air'), t('Press a trick, let go before you land'), 'air', ['superman'], {}]];
   const go = [t('Pedal'), tus ? t('Hold the button above the arrows') : t('Push the same finger up'), 'ride', tus ? ['pedal'] : [], { ...at, ky: -L.reach * 0.7, go: true, half: tus ? '' : 'yon' }];
-  return [...(s.pedal === 'oto' ? [] : [go]), turn, [t('Brake'), tus ? t('Press both arrows') : t('Pull the same finger down'), 'ride', tus ? ['left', 'right'] : [], { ...at, ky: L.reach * 0.75, slow: true, half: tus ? '' : 'yon' }],
-    [t('Hop'), winds(s) ? t('Hold the other half, let go to hop') : t('Tap the other half'), 'ride', ['jump'], { half: 'is' }], [t('Trick'), t('Hold or swipe in the air'), 'air', ['jump'], { half: 'is', ways: true, wx: j.x, wy: j.y, swipe: 'up' }]];
+  return [...(s.pedal === 'oto' ? [] : [go]), turn, [t('Brake'), tus ? t('Hold the red button') : t('Hold the red button or pull the same finger down'), 'ride', ['brake'], tus ? {} : { ...at, ky: L.reach * 0.75, slow: true }],
+    [t('Hop'), winds(s) ? t('Hold the other half, let go to hop') : t('Tap the other half'), 'ride', ['jump'], { half: 'is' }], [t('Wheelie'), t('Lift with the blue button, then keep pedalling'), 'ride', ['teker'], { ...at, ky: -L.reach * 0.7, go: !tus }], [t('Trick'), t('Hold or swipe in the air'), 'air', ['jump'], { half: 'is', ways: true, wx: j.x, wy: j.y, swipe: 'up' }]];
 }
 
 /** Diğer ayarlar: solda dört ad, sağda satırlar. Kontrollerin üstünde gerçek düzenin küçüğü durur, her işi sırayla gösterir. */
@@ -37,8 +38,8 @@ export function createMore(ctx) {
   const C = createChoices(ctx), { all, row } = C;
 
   // --- Kontroller ---
-  const pads = createPads(), half = h('i.phalf'), scene = h('div.pscreen', null, half, h('span.prider', { svg: `<svg viewBox="-2 -4 90 78" aria-hidden="true">${RIDER}</svg>` }), pads.el), phone = h('div.phone', { 'aria-hidden': 'true' }, scene);
-  const when = h('b'), legend = h('p'), preview = h('div.onizle', null, phone, when, legend); let L = null, turn = 0, timer = 0;
+  const pads = createPads(), half = h('i.phalf'), doll = h('span.prider', { svg: `<svg viewBox="-2 -4 90 78" aria-hidden="true">${RIDER}</svg>` }), scene = h('div.pscreen', null, half, doll, pads.el), phone = h('div.phone', { 'aria-hidden': 'true' }, scene);
+  const when = h('b'), legend = h('p'), preview = h('div.onizle', null, phone, when, legend, ctx.btn('btn.yellow', t('Move the buttons'), () => ctx.open('arrange'))); let L = null, turn = 0, timer = 0, leaning = 0;
   function drawPads() {
     const box = phone.clientWidth; if (!box) return; const s = all(), w = Math.max(innerWidth, innerHeight), hgt = Math.min(innerWidth, innerHeight), k = box / w;
     phone.style.height = Math.round(hgt * k) + 'px'; scene.style.cssText = `width:${w}px;height:${hgt}px;transform:scale(${k});--pa:${s.padAlpha}`; L = padLayout({ w, h: hgt, ...padOptions(s) }); pads.place(L); view(turn);
@@ -49,8 +50,10 @@ export function createMore(ctx) {
   }
   const moves = row(t('Swipe in the air'), h('div.yonler', null, Object.entries(SWIPES).map(([d, id]) => h('div', null, h('span', null, { up: t('Up|swipe'), left: t('Left|swipe'), right: t('Right|swipe'), down: t('Down|swipe') }[d]), icon(id), h('b', null, t(TRICKS[id].name))))));
   moves.classList.add('genis'); const kind = h('span'), mode = C.on(() => { text(kind, KIND[all().controls]); moves.hidden = feet.hidden = all().controls === 'klasik'; }), feet = C.choice('pedal', t('Pedalling'), PEDALS, { after: drawPads });
+  const seg = (pic, name) => [icon(pic), h('span', null, name)], steer = C.choice('steerBy', t('Steering'), [['cubuk', seg('cubuk', t('Stick'))], ['tus', seg('oklar', t('Arrows'))], ['egim', seg('egim', t('Tilt'))]], { after: () => { if (all().steerBy === 'egim') ctx.tilt?.ask(); drawPads(); view(demos(all(), L).findIndex(d => d[0] === t('Turn'))); } }); steer.classList.add('resimli', 'genis');
+  const tiltSeg = steer.querySelector('.seg:last-child'); C.on(() => { const T = ctx.tilt; tiltSeg.hidden = !T || !T.seen && !T.asks; if (T && !T.seen) T.probe(() => { tiltSeg.hidden = false; }); }); // algılayıcısı olmayan telefonda seçenek hiç görünmez
   const touchPane = h('div.kontrol', null, preview, h('div.scroll', null,
-    feet, C.choice('controls', t('Layout'), CONTROLS, { note: kind, after: () => { mode(); drawPads(); } }), C.choice('steerBy', t('Steering'), [['cubuk', t('Stick')], ['tus', t('Arrows')]], { after: drawPads }),
+    steer, C.slider('steerPower', t('Steering strength'), [0.6, 1.5, 0.05], pct), feet, C.choice('controls', t('Layout'), CONTROLS, { note: kind, after: () => { mode(); drawPads(); } }),
     C.slider('padScale', t('Button size'), [0.75, 1.5, 0.05], pct), C.slider('padAlpha', t('Visibility'), [0.25, 1, 0.05], pct), moves,
     row(t('Lessons'), ctx.btn('btn', t('Show again'), () => { ctx.hints?.reset(); ctx.toast({ text: t('Lessons start again while you ride') }); }))));
   ctx.bus.on('setting', ({ key }) => { if (!el.hidden && page === 'ctl' && (key === 'padScale' || key === 'padAlpha')) drawPads(); });
@@ -99,19 +102,20 @@ export function createMore(ctx) {
     ctl: h('div'), cam: h('div.scroll', null, C.choice('cam', t('Camera'), CAMS), C.slider('bas', t('Head movement'), [0, 100, 10], v => t('{p} in the helmet camera. Turn it down if you get dizzy', { p: pct(v / 100) })), C.slider('sens', t('Look speed'), [0.2, 3, 0.1], v => num(v, 1) + '×'), C.choice('invert', t('Looking up and down'), [[false, t('Normal|look')], [true, t('Inverted|look')]]), C.choice('kmh', t('Speedometer'), ON, { at: s => !!s.kmh })),
     race: h('div.scroll', null, C.choice('rivals', t('Rivals'), ON, { at: s => s.rivals !== false, note: h('span', null, t('Five riders race you down')) }), C.choice('ghost', t('Your best ride as a ghost'), ON, { at: s => s.ghost ?? s.rivals === false })),
     flow: h('div.scroll', null, C.choice('fps', t('Frame rate'), FPS, { note: h('span', null, t('30 keeps the phone cooler')) }), flow, share),
-    save: h('div.scroll', null, !ctx.store.persistent && row(t('This browser does not keep your save'), null, h('span', null, t('It is gone when the tab closes, copy it before you leave'))), money, moving, wiping, row(t('Version'), version)),
+    pad: h('div'), save: h('div.scroll', null, !ctx.store.persistent && row(t('This browser does not keep your save'), null, h('span', null, t('It is gone when the tab closes, copy it before you leave'))), money, moving, wiping, row(t('Version'), version)),
   };
-  let page = 'ctl'; const names = PAGES.map(([id, name]) => ctx.btn('gad', h('b', null, name), () => show(id), { role: 'tab' }));
+  const kol = createGamepadPage(ctx); panes.pad.append(kol.el); let page = 'ctl'; const names = PAGES.map(([id, name]) => ctx.btn('gad', h('b', null, name), () => show(id), { role: 'tab' }));
   function show(id) {
     page = id; PAGES.forEach(([k], i) => { panes[k].hidden = k !== id; names[i].setAttribute('aria-selected', k === id); });
-    clearInterval(timer); if (id !== 'ctl' || !ctx.touch) return; turn = 0; drawPads(); timer = setInterval(() => view(turn + 1), 2200);
+    clearInterval(timer); clearInterval(leaning); if (id === 'pad') kol.open(); else kol.close(); if (id !== 'ctl' || !ctx.touch) return; turn = 0; drawPads(); timer = setInterval(() => view(turn + 1), 2200);
+    leaning = setInterval(() => { doll.style.transform = all().steerBy === 'egim' ? `rotate(${Math.round((ctx.tilt?.value(0.033, all().steerPower) || 0) * 28)}deg)` : ''; }, 33); // eğerek yönlenme burada hemen görülür
   }
   const el = ctx.page('diger', t('More'), h('div.ggovde', null, h('div.gsol', { role: 'tablist' }, names), h('div.gliste', null, Object.values(panes))));
   return {
     el, resize() { if (page === 'ctl' && ctx.touch) drawPads(); },
     /** id: açılacak bölüm (PAGES). */
     open(id) { panes.ctl.replaceChildren(ctx.touch ? touchPane : keyPane); C.sync(); wipe(); move(); text(version, String(ctx.native?.version || t('in development'))); show(panes[id] ? id : page); },
-    close() { clearInterval(timer); },
+    close() { clearInterval(timer); clearInterval(leaning); kol.close(); },
     esc() { if (!sure && !step) return false; wipe(); move(); return true; },
   };
 }

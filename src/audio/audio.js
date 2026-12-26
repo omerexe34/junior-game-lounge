@@ -70,6 +70,8 @@ export function createAudio(bus, opts = {}) {
     setVolume(k, v) { if (!(k in vols)) return; vols[k] = clamp(+v || 0, 0, k === 'hub' ? 1.5 : 1); if (k !== 'hub') E?.volume(k); if (silent()) rest(); else resume(); },
     /** Arkada başka bir uygulamanın müziği çalıyor: oyunun müziği susar, sesleri sürer. */
     otherMusic(on) { if (state.other === !!on) return; state.other = !!on; E?.volume('music'); },
+    /** Oyunun duyulan sesinin kopyası (telefonun videosu için): { stream, close() }; ses kapalıysa null. */
+    tap() { if (!E || ctx.state !== 'running' || !ctx.createMediaStreamDestination) return null; const d = ctx.createMediaStreamDestination(); E.M.out.connect(d); return { stream: d.stream, close() { try { E.M.out.disconnect(d); } catch { /* bağlam kapanmış */ } } }; },
     /** Arkadaş konuşuyor. */
     under(on) { E?.M.under(on); },
     play(name, ...a) { if (E && ctx.state === 'running') E.shots[name]?.(...a); },

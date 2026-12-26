@@ -4,7 +4,8 @@ from halk import *
 import halk_esya as E
 
 UN = 'expression/units/caucasian/'
-def gul(k=.35, kas=0.): return {UN + 'mouth-corner-puller': k, UN + 'eye-left-slit': k * .35, UN + 'eye-right-slit': k * .35, UN + 'eyebrows-left-up': kas, UN + 'eyebrows-right-up': kas, UN + 'mouth-compression': k * .25}
+ACIK = {'eyes/l-eye-scale-incr': .4, 'eyes/r-eye-scale-incr': .4}  # göz biraz iri: telefonda bakışı okunur
+def gul(k=.35, kas=0.): return {**ACIK, UN + 'mouth-corner-puller': min(1., k * 1.4), UN + 'eye-left-slit': k * .2, UN + 'eye-right-slit': k * .2, UN + 'eyebrows-left-up': kas + .15, UN + 'eyebrows-right-up': kas + .15, UN + 'mouth-compression': k * .2}
 def yuz(**k): return {n.replace('__', '/').replace('_', '-'): v for n, v in k.items()}
 def cift(n, v): return {n.replace('*', 'l'): v, n.replace('*', 'r'): v}
 TR = (('caucasian', .86), ('asian', .09), ('african', .05))
@@ -58,19 +59,19 @@ def delikanli():
     return b, [*ten(b, 'young_caucasian_male', dele(d1, d2), kas='eyebrow012', boya=E.sakalboya(b, '#3a2a20', .28)), *G, *Y, *s, *E.kulaklik(b)], {'butce': {'ust': 560}, 'renk': {UST: '#d9532c', ALT: '#3d5678', SAC: '#4a3626'}}
 
 def amca():
-    b = I.Beden(boy=1.72, kol=.17, parmak=(.6, 1.1), sex=1, age=.74, muscle=.5, weight=.84, height=.5, race=TR, extra={**gul(.35), 'nose/nose-volume-incr': .4, 'nose/nose-hump-incr': .3, 'head/head-round': .3, 'stomach/stomach-pregnant-incr': .25})
-    G, d1 = parca(b, 'outfit_male_casualsuit03', {0: dict(grup='ust', slot=UST), 1: dict(grup='alt', slot=ALT)}); Y, d2 = ayakkabi(b, '01', .5); s, _ = sac(b, 'short04', kes=sapkali(b)); yl = E.yelek(b, G[0]); sok(G[0], G[1].V[:, 1].max() - .035)
-    return b, [*ten(b, 'old_caucasian_male', dele(d1, d2), kas='eyebrow009', kasrenk='#5d5750'), *G, *Y, *s, *E.kasket(b), *E.biyik(b), *yl, *E.tesbih(b)], {'butce': {**UZUN, 'ust': 430, 'sac': 120}, 'renk': {UST: '#dfe3e0', ALT: '#5a5046', SAC: '#a19c94', EK: '#6b5a45'}}
+    b = I.Beden(boy=1.72, kol=.17, sex=1, age=.74, muscle=.5, weight=.84, height=.5, race=TR, extra={**gul(.45), 'nose/nose-volume-incr': .4, 'nose/nose-hump-incr': .3, 'head/head-round': .3, 'stomach/stomach-pregnant-incr': .25})
+    G, d1 = parca(b, 'outfit_male_casualsuit03', {0: dict(grup='ust', slot=UST, boya=E.cizgi('#7fa6c4', '#ffffff', .030, .16, eksen=0)), 1: dict(grup='alt', slot=ALT)}); Y, d2 = ayakkabi(b, '01', .5); s, _ = sac(b, 'short04', kes=sapkali(b)); sok(G[0], G[1].V[:, 1].max() - .035)
+    return b, [*ten(b, 'old_caucasian_male', dele(d1, d2), kas='eyebrow009', kasrenk='#5d5750'), *G, *Y, *s, *E.kasket(b), *E.biyik(b)], {'butce': {**UZUN, 'ust': 520, 'sac': 120}, 'renk': {UST: '#eef1ee', ALT: '#6d6350', SAC: '#a19c94', EK: '#6b5a45'}}
 
-def simitci():
+def firinci():
     b = I.Beden(boy=1.75, parmak=(1., .6), sex=1, age=.60, muscle=.55, weight=.56, height=.5, race=TR, extra={**gul(.4), 'nose/nose-hump-incr': .5, 'nose/nose-scale-vert-incr': .3})
     G, d1 = parca(b, 'outfit_male_casualsuit03', {0: dict(grup='ust', slot=UST), 1: dict(grup='alt', slot=ALT)}); Y, d2 = ayakkabi(b, '04'); s, _ = sac(b, 'short04'); bel = b.pivots()[1][1] - .03; ustune(*G)
     return b, [*ten(b, 'middleage_caucasian_male', dele(d1, d2), kas='eyebrow009'), *G, *Y, *s, *E.biyik(b, en=.034, kalin=.0075), *E.onluk(b, [G[1], G[0]], bel, .64), *E.tabla(b)], {'butce': {**UZUN, 'ust': 520, 'sac': 200}, 'renk': {UST: '#f6f2e8', ALT: '#2f3338', SAC: '#3a2a20'}}
 
 def teyze():
-    b = I.Beden(boy=1.58, parmak=(1.5, .6), sex=0, age=.78, muscle=.45, weight=.80, kol=.27, height=.5, race=TR, extra={**gul(.45), 'head/head-round': .5, 'nose/nose-volume-incr': .3, 'cheek/l-cheek-volume-incr': .4, 'cheek/r-cheek-volume-incr': .4})
-    G, d1 = parca(b, 'outfit_male_casualsuit03', {0: dict(grup='ust', slot=UST), 1: dict(grup='alt', slot=ALT)}); Y, d2 = ayakkabi(b, '04'); ust, alt = G; sl = E.salvar(b, [alt], bol=.92); yl = E.yelek(b, ust, v=.13, slot=0, renk='#ffffff', boya=E.orgu('#7a4a63'), kalin=.010, alt=b.pivots()[1][1] - .042); budar(ust, np.where(ust.W[:, 3:7].sum(1) < .5, ust.V[:, 1] - b.pivots()[1][1], 1.))
-    return b, [*ten(b, 'old_caucasian_female', dele(d1, d2), kas='eyebrow001', kasrenk='#6a5f56'), ust, *sl, *Y, *yl, *E.yemeni(b, [ust, *yl]), *E.file_(b)], {'butce': {**UZUN, 'ust': 430}, 'renk': {UST: '#e8d9c4', ALT: '#c98ab4', SAC: '#a19c94', EK: '#fff3df'}}
+    b = I.Beden(boy=1.60, parmak=(1.5, .6), sex=0, age=.78, muscle=.45, weight=.74, kol=.20, height=.5, race=(('caucasian', 1.),), extra={**gul(.55), 'head/head-round': .4, 'nose/nose-volume-incr': .2, 'cheek/l-cheek-volume-incr': .4, 'cheek/r-cheek-volume-incr': .4})
+    G, d1 = parca(b, 'outfit_male_casualsuit03', {0: dict(grup='ust', slot=UST), 1: dict(grup='alt', slot=ALT)}); g = G[0]; g.boya = E.cicekli(g.V, g.T, '#ffffff', ['#1773b8', '#1f8a83', '#7fb4d8'], seed=3, boy=.022, ara=.060, dal='#7fae8a'); Y, d2 = ayakkabi(b, '05'); s, _ = sac(b, 'toigo_curled_under_bob', kes=sapkali(b, .02)); ustune(*G)
+    return b, [*ten(b, 'old_caucasian_female', dele(d1, d2), kas='eyebrow001', kasrenk='#8a7f74', goz='lightblue'), *G, *Y, *s, *E.hasir(b, genis=.095, serit='#1f8a83'), *E.file_(b)], {'butce': {**UZUN, 'ust': 520, 'sac': 170}, 'renk': {UST: '#fbf7ee', ALT: '#c9d2cf', SAC: '#d8d0c2', EK: '#fff3df'}}
 
 def cocuk():
     b = I.Beden(boy=1.36, sex=1, age=.17, muscle=.5, weight=.46, height=.5, race=TR, bas=1.09, adim=.070, extra={**gul(.55, .2), 'cheek/l-cheek-volume-incr': .4, 'cheek/r-cheek-volume-incr': .4})
@@ -90,12 +91,12 @@ def gencK():
 def dede():
     b = I.Beden(boy=1.68, parmak=(.6, 1.5), sex=1, age=.96, muscle=.40, weight=.50, height=.5, race=TR, extra={**gul(.35), 'nose/nose-volume-incr': .5, 'nose/nose-scale-vert-incr': .3, 'ears/l-ear-scale-incr': .4, 'ears/r-ear-scale-incr': .4})
     G, d1 = parca(b, 'outfit_male_casualsuit03', {0: dict(grup='ust', slot=UST), 1: dict(grup='alt', slot=ALT)}); Y, d2 = ayakkabi(b, '01', .6); s, _ = sac(b, 'short04', kes=sapkali(b, .03)); yl = E.yelek(b, G[0], v=.16, acik=.03); sok(G[0], G[1].V[:, 1].max() - .035)
-    return b, [*ten(b, 'old_caucasian_male', dele(d1, d2), kas='eyebrow009', kasrenk='#d8d4ca', kasguc=1., boya=E.sakalboya(b, '#dedad0')), *G, *Y, *s, *E.takke(b), *E.sakal(b, uzun=.013, boy=.045), *yl, *E.baston(b)], {'butce': {**UZUN, 'ust': 430, 'sac': 120}, 'renk': {UST: '#d9d2c0', ALT: '#6b665c', SAC: '#f0ede6', EK: '#6d6350'}}
+    return b, [*ten(b, 'old_caucasian_male', dele(d1, d2), kas='eyebrow009', kasrenk='#d8d4ca', kasguc=1., boya=E.sakalboya(b, '#dedad0')), *G, *Y, *s, *E.hasir(b, genis=.055, serit='#2f3b4c', egim=.0), *E.sakal(b, uzun=.013, boy=.045), *yl, *E.baston(b)], {'butce': {**UZUN, 'ust': 430, 'sac': 120}, 'renk': {UST: '#d9d2c0', ALT: '#6b665c', SAC: '#f0ede6', EK: '#6d6350'}}
 
 def hanim():
-    b = I.Beden(boy=1.62, parmak=(1.5, .6), sex=0, age=.62, muscle=.45, weight=.62, height=.5, race=TR, kol=.24, extra=gul(.4))
-    G, d1 = parca(b, 'outfit_male_casualsuit03', {0: dict(grup='ust', slot=UST), 1: dict(grup='alt', slot=ALT)}); ust, alt = G; ust.boya = E.cicekli(ust.V, ust.T, '#ffffff', ['#c72a78', '#1747a6', '#c8502b'], seed=8, boy=.012, ara=.040); Y, d2 = ayakkabi(b, '01', .7, corap='#8c7260'); bel = b.pivots()[1][1] - .04
-    return b, [*ten(b, 'middleage_caucasian_female', dele(ustten(b, d1), d2), kas='eyebrow002'), ust, *E.etekli(b, [ust, alt], bel, .17, bol=.12), *Y, *E.yemeni(b, [ust], desen=False, zemin='#ffffff', kenar_='#e9e2d0', omuz=.20), *E.elcanta(b)], {'butce': {'kol': 90, 'ust': 520}, 'renk': {UST: '#efe6d6', ALT: '#8fa79a', EK: '#1f8a83'}}
+    b = I.Beden(boy=1.64, parmak=(1.5, .6), sex=0, age=.62, muscle=.45, weight=.58, height=.5, race=(('caucasian', .5), ('african', .5)), kol=.20, extra=gul(.5))
+    G, d1 = parca(b, 'outfit_male_casualsuit03', {0: dict(grup='ust', slot=UST), 1: dict(grup='alt', slot=ALT)}); ust, alt = G; ust.boya = E.cicekli(ust.V, ust.T, '#ffffff', ['#c72a78', '#1747a6', '#c8502b'], seed=8, boy=.012, ara=.040); Y, d2 = ayakkabi(b, '01', .7, corap='#8c6a50'); bel = b.pivots()[1][1] - .04; s, _ = sac(b, 'rehmanpolanski_hair_bun_brown')
+    return b, [*ten(b, 'middleage_african_female', dele(ustten(b, d1), d2), kas='eyebrow002', kasrenk='#1d1512', ton=(1.22, 1.16, 1.12)), ust, *E.etekli(b, [ust, alt], bel, .17, bol=.12), *Y, *s, *E.elcanta(b)], {'butce': {'kol': 90, 'ust': 560}, 'renk': {UST: '#f6efe2', ALT: '#d9a63c', SAC: '#241814', EK: '#1f8a83'}}
 
 def kiz():
     b = I.Beden(boy=1.24, sex=0, age=.12, muscle=.5, weight=.46, height=.5, race=TR, bas=1.10, adim=.062, extra={**gul(.6, .2), 'cheek/l-cheek-volume-incr': .5, 'cheek/r-cheek-volume-incr': .5})
@@ -133,4 +134,4 @@ def memur():
     return b, [*ten(b, 'middleage_caucasian_female', dele(d1, d2), kas='eyebrow002', yaka=9), *G, *Y, *s, *E.elcanta(b, 1, renk='#5b2f2a')], {'butce': {'kol': 200}, 'renk': {UST: '#3f5f73', ALT: '#3f5f73', SAC: '#7a4a2a'}}
 
 
-KISI = {f.__name__: f for f in (simitci, teyze, amca, cocuk, turist, gencK, dede, delikanli, hanim, kiz, turistK, balikci, garson, gencK2, bey, memur)}
+KISI = {f.__name__: f for f in (firinci, teyze, amca, cocuk, turist, gencK, dede, delikanli, hanim, kiz, turistK, balikci, garson, gencK2, bey, memur)}

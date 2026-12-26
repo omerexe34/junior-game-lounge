@@ -1,5 +1,5 @@
 import { clamp, smooth, wrap } from '../core/math.js';
-import { STAIRS } from '../world/town-plan.js';
+import { ALL_STAIRS as STAIRS } from '../world/macka-plan.js';
 
 /**
  * Merdivene oturan uçuş. İyi bir sürücü merdivenin başında zıplarken nereye ineceğini bilir: ne basamakları aşıp dipteki taşa çakılır

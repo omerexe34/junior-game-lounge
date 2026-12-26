@@ -51,9 +51,9 @@ export function literals(src) {
 }
 
 /** Çevrilmeden kalan adlar: yerler, parkurlar, oyunun adı. İsteyen dil yine de karşılık yazabilir. */
-export const NAMES = new Set(['Scalara', 'Mount Cresta', 'Cresta', 'Cresta Peak', 'Pine Flow', 'Blackroot DH', 'Wild Goose', 'Pine Flow · Blackroot DH · Wild Goose', 'Garage 48', 'The Bike Shop', 'Junior Freeride']);
+export const NAMES = new Set(['Scalara', 'Mount Cresta', 'Cresta', 'Cresta Peak', 'Pine Flow', 'Blackroot DH', 'Wild Goose', 'Pine Flow · Blackroot DH · Wild Goose', 'Garage 48', 'The Bike Shop', 'Junior Freeride', 'Kai']);
 /** Uydurma markalar: bu sözle başlayan ürün adı her dilde aynıdır. */
-export const BRAND = /^(99%|Aspire|Bergtek|BT|Chime|Chroma|Cinder Creek|Commensal|COP|Crank Cousins|Dayton|DMX|DR|DT Suisse|DVX|Ergan|Faith|Ferrum|Galfor|Gigant|Hadlow|Haze|Industry 10|Intercont|Knott|Kris Kong|Kubik|Lett|LT Design|Magma|Manitoba|Marzano|Maxima|Michelon|Nine Ten|Nordin|ODE|Oniks|Profila|Race Phase|Ravine|Rendal|Ride Theory|Rokko|Rox|Santa Luz|SGD|Shimada|Smythe|Stram|Sunrise|Swift|Trax|TRQ|Truvatix|TwoUp|Vulpa|XTE)(?= |$)/;
+export const BRAND = /^(99%|Aspire|Bergtek|BT|Chime|Chroma|Cinder Creek|Commensal|COP|Crank Cousins|CTS|Dayton|DMX|DR|DT Suisse|DVX|Ergan|Faith|Ferrum|Galfor|Gigant|Hadlow|Haze|Industry 10|Intercont|Knott|Kris Kong|Kubik|Lett|LT Design|Magma|Manitoba|Marzano|Maxima|Michelon|Nine Ten|Nordin|ODE|Oniks|Profila|Race Phase|Ravine|Rendal|Ride Theory|Rockraider|Rokko|Rox|Santa Luz|SGD|Shimada|Smythe|Stram|Sunrise|Swift|Trax|TRQ|Truvatix|TwoUp|Vulpa|XTE)(?= |$)/;
 /** Karşılığı olmasa da olur: özel ad, marka, büyük harfle yazılmış tabela (SCALARA FREIGHT: firma yazısı gibi durur), harfsiz söz. */
 export const free = k => NAMES.has(k) || BRAND.test(k) || !/\p{Ll}/u.test(k.replace(/\{\w+\}/g, ''));
 

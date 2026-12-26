@@ -9,6 +9,7 @@ import { installToneMapping } from '../src/world/ton.js';
 import { EnvMap } from '../src/world/lite-env.js';
 
 /** Bakışlar: [göz, hedef, dikey görüş açısı]. foto: oyuncunun gönderdiği resmin kamerası (tekerlerin elipslerinden çözüldü). */
+// dördüncü değer, istenirse, kameranın yukarı yönü (yatık çekilmiş fotoğrafla üst üste koymak için)
 export const CAMS = {
   foto: [[-3.743, 0.900, 3.567], [-0.068, 0.540, 0.195], 15.96], sag: [[-6.2, 0.62, 0.0], [0, 0.55, 0.0], 14.2], sol: [[6.2, 0.62, 0.0], [0, 0.55, 0.0], 14.2], on: [[2.6, 1.0, 3.4], [0, 0.55, 0], 19], arka: [[-2.4, 1.15, -3.3], [0, 0.52, 0], 19],
   oyun: [[0.0, 2.1, -4.6], [0, 1.0, 0.4], 40], kadro: [[-2.7, 0.75, 0.35], [0, 0.66, -0.02], 18], arkaUcgen: [[-1.5, 0.62, -0.9], [0, 0.42, -0.42], 26], onTeker: [[-1.7, 0.62, 1.7], [0, 0.42, 0.62], 27], lastik: [[-0.55, 0.36, 1.35], [0, 0.30, 0.66], 30], lastikYan: [[-1.1, 0.4, 0.66], [0, 0.38, 0.66], 42], catal: [[-1.5, 0.95, 1.6], [0, 0.74, 0.55], 24], catalSol: [[1.5, 0.95, 1.6], [0, 0.74, 0.55], 24],
@@ -48,9 +49,9 @@ export default async function ({ THREE, scene, camera, renderer, size, Q }) {
   }
   const cols = Q.cols || Q.cams.length, rows = Math.ceil(cells.length / cols), w = size[0] / cols, h = size[1] / rows; let bike = null, was = null; renderer.setScissorTest(true); renderer.setClearColor(white);
   return { render() {
-    cells.forEach(([l, [p, a, fov]], i) => {
+    cells.forEach(([l, [p, a, fov, up = [0, 1, 0]]], i) => {
       if (was !== l) { bike?.dispose(); const it = byId[l.bike], kit = Object.fromEntries((it.kit || []).map(k => [byId[k].slot, k])), t = performance.now(); bike = createBike({ ...DEFAULT_LOADOUT, ...kit, ...l }, { quality: { level: Q.lv || 'high' }, planted: !Q.game && !Q.low, game: !!Q.game, lod: Q.lod || 0, shade: Q.shade, light }); scene.add(bike.group); was = l; bike.update({ crank: Q.crank ?? -0.05, wheelF: Q.wheel ?? 0.35, wheelR: Q.wheel ?? 0.35, ...Q.motion }); const o = bike.spec; spots[0].position.z = o.axleF[1]; spots[1].position.z = o.axleR[1]; if (Q.parca) alone(bike); console.log(l.bike, bike.tris, 'üçgen', (performance.now() - t).toFixed(0), 'ms'); }
-      const x = (i % cols) * w, y = size[1] - (Math.floor(i / cols) + 1) * h; renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h); camera.aspect = w / h; camera.position.set(...p); camera.lookAt(...a); camera.fov = fov; camera.near = 0.05; camera.far = 60; camera.updateProjectionMatrix(); renderer.render(scene, camera);
+      const x = (i % cols) * w, y = size[1] - (Math.floor(i / cols) + 1) * h; renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h); camera.aspect = w / h; camera.position.set(...p); camera.up.set(...up); camera.lookAt(...a); camera.fov = fov; camera.near = 0.05; camera.far = 60; camera.updateProjectionMatrix(); renderer.render(scene, camera);
     });
   } };
 }

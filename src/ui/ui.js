@@ -3,6 +3,7 @@ import { h, replay, toggler } from './dom.js';
 import { createTitle, createPause } from './menus.js';
 import { createLanguages, createSettings } from './settings.js';
 import { createMore } from './diger.js';
+import { createArrange } from './duzen.js';
 import { createQuick } from './quick.js';
 import { createStops } from './stops.js';
 import { createCard } from './kart.js';
@@ -18,6 +19,8 @@ import { createSavePick } from './kayitsec.js';
 import { createGarage } from './garaj.js';
 import { createMapScreen } from './mapscreen.js';
 import { createTasks } from './tasks.js';
+import { createPhoneView } from './telefon.js';
+import { createGallery } from './telefon-galeri.js';
 import { createTouch } from './touch.js';
 
 /**
@@ -43,7 +46,7 @@ export function createUI(opts) {
 
   const ctx = {
     get store() { return opts.store; }, get world() { return opts.world; }, get missions() { return opts.missions; }, /** Birlikte sürüş (net/index.js); açılışta bir an yoktur. */ get net() { return opts.net || null; }, /** Odadaki yarış, arkadaşının yanı (game/birlikte.js). */ get together() { return opts.together || null; },
-    get native() { return api.native; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
+    get native() { return api.native; }, /** Oyundaki telefon (game/telefon.js) ve dosyaların paylaşıldığı yer (core/native.js files). */ get tel() { return opts.tel; }, get files() { return api.native?.files; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
     bus, input, act, sfx, has: n => !!opts.actions?.[n], hud: null, waypoint: null, touch: opts.touch ?? matchMedia('(pointer: coarse)').matches,
     host, open, back, leave,
     /** Bütün ekranları kapatıp sürüşe geç; başlıktan gelindiyse oyunu başlatır. fn önce çalışır. */
@@ -72,10 +75,10 @@ export function createUI(opts) {
     clearTimeout(noteT); note.replaceChildren(h('div.toast.' + kind, null, h('b', null, text), sub && h('span', null, sub))); noteT = setTimeout(() => note.replaceChildren(), 3200);
   }
   const S = {
-    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), more: createMore(ctx),
-    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx), person: createPerson(ctx), racepick: createRacePick(ctx), board: createBoards(ctx), account: createAccountPage(ctx), saves: createSavePick(ctx),
-  };
-  hudEl.append(touch.el, hud.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
+    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), more: createMore(ctx), arrange: createArrange(ctx),
+    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx), person: createPerson(ctx), racepick: createRacePick(ctx), board: createBoards(ctx), account: createAccountPage(ctx), saves: createSavePick(ctx), galeri: createGallery(ctx),
+  }, lens = createPhoneView(ctx), filming = toggler(host, 'telefonda');
+  hudEl.append(touch.el, hud.el, lens.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
   touch.resize(); // çentik payı ancak sayfaya eklenince okunur; uygulamada pay arayüzden önce gelir, ardından 'resize' gelmez
   const setOpen = toggler(host, 'open'), setTouch = toggler(host, 'touch');
   for (const k in S) { S[k].el.hidden = true; screens.append(S[k].el); }
@@ -87,7 +90,7 @@ export function createUI(opts) {
   function paint() {
     const now = top(); host.dataset.screen = now || ''; setOpen(!!now); if (now) big.textContent = ''; hudEl.inert = !!now;
     for (const k in S) S[k].el.hidden = k !== now;
-    if (now) touch.release(); else note.replaceChildren();
+    if (now) touch.release(); else { touch.level(); note.replaceChildren(); }
   }
   function hide(name) { S[name].close?.(); }
   /** Ekran aç. Başka bir ekran açıksa üstüne gelir, Esc ile ona dönülür. */
@@ -167,7 +170,7 @@ export function createUI(opts) {
 
   const coarse = matchMedia('(hover: none) and (pointer: coarse)');
   let forced = null; addEventListener('touchstart', () => { forced = true; if (input) input.lastDevice = 'touch'; }, { passive: true });
-  function resize() { for (const k in S) if (k === top()) S[k].resize?.(); hud.resize(); touch.resize(); }
+  function resize() { for (const k in S) if (k === top()) S[k].resize?.(); hud.resize(); touch.resize(); lens.resize(); }
   addEventListener('resize', resize);
   addEventListener('orientationchange', () => { resize(); setTimeout(resize, 350); }); // yan yatıştan öbür yana: ölçü aynı kalır, çentik payı geç gelir
   Object.defineProperty(api, 'screen', { get: top }); paint();
@@ -185,6 +188,7 @@ export function createUI(opts) {
     update(s) {
       ctx.hud = s; ctx.touch = forced ?? s?.touch ?? opts.touch ?? coarse.matches; setTouch(ctx.touch);
       const now = top(); if (now) { S[now].update?.(s); if (CALM.has(now)) { if (S.account.due) open('account'); else if (S.saves.due) open('saves'); } return; } if (!s) return;
+      const up = !!opts.tel?.up; filming(up); lens.update(); if (up) return touch.idle(); // elinde telefon varken göstergeler ve sürüş düğmeleri çekilir
       hud.update(s); if (ctx.touch) touch.update(s); else touch.idle(); slowDown(s);
     },
   });

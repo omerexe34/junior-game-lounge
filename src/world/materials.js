@@ -12,7 +12,7 @@ import { LAYER_PACKS } from './layer-packs.js';
  * Bütün dünya malzemeleri. UV'ler metre cinsindendir; dokunun gerçek boyu `repeat` içindedir. Köşe rengi dokuyu çarpar.
  * Her malzemede iki doku vardır: albedo ve normal (normal.a = pürüzlülük, fazladan doku okuması olmasın diye).
  */
-export const MATERIAL_KEYS = ['plaster', 'stoneWall', 'cobble', 'step', 'glaze', 'slab', 'brick', 'fan', 'asphalt', 'concrete', 'marble', 'roofTile', 'wood', 'plank', 'metal', 'paint', 'glass', 'emissive', 'fabric', 'grass', 'dirt', 'trail', 'sand', 'rock', 'gravel', 'bark', 'cinar', 'foliage', 'leafcard'];
+export const MATERIAL_KEYS = ['plaster', 'stoneWall', 'cobble', 'step', 'glaze', 'slab', 'brick', 'tugla', 'fan', 'asphalt', 'concrete', 'marble', 'roofTile', 'wood', 'plank', 'metal', 'paint', 'glass', 'emissive', 'fabric', 'grass', 'dirt', 'trail', 'sand', 'rock', 'gravel', 'bark', 'cinar', 'foliage', 'leafcard'];
 
 /** environment.js her karede yazar, bütün dünya malzemeleri okur. */
 export const SHARED = {
@@ -250,7 +250,7 @@ export function dataTexture(data, S, { srgb = false, repeat = null, aniso = 1, l
 /** Arazi karışımının katman sırası (terrain.js). */
 export const GROUND_LAYERS = ['grass', 'dirt', 'trail', 'sand', 'rock', 'gravel', 'cobble', 'asphalt'];
 const LOOK = { // var: ton değişimi, rough: pürüz çarpanı, n: normal şiddeti, rows: metredeki enine çizgi (lite-uber.js), yer: üstünde sürülür, temas gölgesini okur
-  plaster: { var: 0.07, streak: 1, n: 1, crack: true }, step: { var: 0.08, n: 1, rows: 6, yer: true }, glaze: { var: 0.04, n: 0.8 }, slab: { var: 0.13, n: 1, yer: true }, brick: { var: 0.15, n: 1.1, yer: true }, fan: { var: 0.13, n: 1.1, yer: true }, stoneWall: { var: 0.13, streak: 0.8, n: 1.1 }, cobble: { var: 0.14, n: 1.1 }, asphalt: { var: 0.14, n: 1 }, concrete: { var: 0.1, streak: 0.8, n: 1 }, marble: { var: 0.06, n: 1 },
+  plaster: { var: 0.07, streak: 1, n: 1, crack: true }, step: { var: 0.08, n: 1, rows: 6, yer: true }, glaze: { var: 0.04, n: 0.8 }, slab: { var: 0.13, n: 1, yer: true }, brick: { var: 0.15, n: 1.1, yer: true }, tugla: { var: 0.12, n: 1.1, yer: true }, fan: { var: 0.13, n: 1.1, yer: true }, stoneWall: { var: 0.13, streak: 0.8, n: 1.1 }, cobble: { var: 0.14, n: 1.1 }, asphalt: { var: 0.14, n: 1 }, concrete: { var: 0.1, streak: 0.8, n: 1 }, marble: { var: 0.06, n: 1 },
   roofTile: { var: 0.16, n: 1.15 }, wood: { var: 0.1, n: 1 }, plank: { var: 0.1, n: 1 }, metal: { var: 0.03, n: 0.8, metalness: 0.75 }, fabric: { var: 0.03, n: 0.7, side: THREE.DoubleSide },
   grass: { var: 0.24, warm: 0.08, n: 1 }, dirt: { var: 0.16, n: 1.1 }, trail: { var: 0.16, n: 1.1 }, sand: { var: 0.08, n: 1 }, rock: { var: 0.16, n: 0.9, tri: true }, gravel: { var: 0.12, n: 1.1 }, bark: { var: 0.12, n: 1.2 }, cinar: { var: 0.05, n: 1.1 },
 };

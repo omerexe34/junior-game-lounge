@@ -1,3 +1,5 @@
+**En yenisi `dallar.bundle`dır** (bütün yarım dallar, ikili dosyalarıyla; liste `DALLAR.txt`): `git fetch docs/devir/yarim/dallar.bundle 'refs/yedek/*:refs/heads/yap/*'`. Aşağıdakiler daha eski yedeklerdir.
+
 # Yarım işler (26 Aralık, 03:35 UTC)
 
 Oturumun kullanım sınırı dolunca ekiplerin elinde kalan, ana dala henüz alınmamış işler. Her alanın yaması kendi tabanına uygulanır:

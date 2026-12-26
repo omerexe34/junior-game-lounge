@@ -24,6 +24,9 @@ export function createFanfare(now, defer = queueMicrotask) {
   return (name, len, play) => { if (!wait) { wait = []; defer(flush); } wait.push({ name, len, play }); };
 }
 
+/** Sokak çalgıcılarının ezgisi (kipin dereceleri; null sustur). Kendi ezgimizdir; perdesini müzikten alır, ikisi çakışmaz. */
+const EZGI = [0, 2, 4, null, 5, 4, 2, null, 0, 2, 4, 7, 6, 4, 2, null, 4, 5, 7, null, 6, 5, 4, 2, 1, 2, 4, null, 0, null, null, null];
+
 export function createShots(M, bus, state) {
   let off = 0; const fan = createFanfare(() => M.ctx.currentTime), later = (name, len, play) => fan(name, len, at => { off = at; try { play(); } finally { off = 0; } });
   const note = (deg, oct) => (state.note || plain)(deg, oct), saz = (n, g, at, wet = 0.25, dur = 0) => M.saz('ui', semi(note(0, 0), n), g, (at || 0) + off, wet, dur), H = (n, g, rate = 1, at = 0, pan = 0, wet = 0) => M.hit('fx', n, g, rate, at, pan, wet), U = (n, g, rate = 1, at = 0, wet = 0) => M.hit('ui', n, g, rate, at + off, 0, wet);
@@ -32,7 +35,7 @@ export function createShots(M, bus, state) {
   /** Aynı karede gelen notalar üst üste binmez, sıraya dizilir: üç hareketlik iniş üç basamak çıkar. İlk nota inişin vuruşuna yer bırakır. */
   let rowT = 0; const row = gap => { const t = M.ctx.currentTime, at = Math.max(0.085, rowT - t); rowT = t + at + gap; return at; };
   const hard = () => hardness(state.bike?.()), lag = v => (state.bike?.()?.geo.wheelbase || 1.15) / Math.max(1.5, v); // arka teker aynı yere bu kadar sonra varır (sn)
-  let coinT = 0; const last = {}, once = (k, gap) => { const t = M.ctx.currentTime; if (t - (last[k] ?? -9) < gap) return false; last[k] = t; return true; };
+  let tune = 0, coinT = 0; const last = {}, once = (k, gap) => { const t = M.ctx.currentTime; if (t - (last[k] ?? -9) < gap) return false; last[k] = t; return true; };
   const S = {
     // ---- ara yüz
     click: () => U('tik', 0.2, rr(0.96, 1.04)),
@@ -116,6 +119,8 @@ export function createShots(M, bus, state) {
     respawn: () => { H('devir', 0.26, 1.1, 0, 0, 0.2); },
     stepHard: (mat = 'stone') => { H(stepSound(mat), 0.6, 0.8); H('soft', 0.45); },
     // ---- çevreden gelenler (life.js ipuçları)
+    /** Çalgıcıların sıradaki sesi (life.js, sekizlik başına bir): önde ezgi, dört seste bir altında pes tel. */
+    calgi: (g = 1) => { const i = tune++ % EZGI.length, d = EZGI[i]; if (d !== null) M.saz('fx', note(d, 2), 0.13 * g, 0, 0.35, 0.3); if (i % 4 === 0) M.saz('fx', note([0, 4, 3, 0][(i >> 2) % 4], 0), 0.1 * g, 0, 0.2, 0.4); },
     gec: (g = 1, pan = 0) => H('gec', 0.62 * g, rr(0.9, 1.08), 0, pan, 0.06),
     /** Çevredekiler: alkış; büyük harekette bağırış ve ıslık da; uçuş sürerken tek kişinin "hey"i. */
     alkis: (g = 1, pan = 0) => H('alkis', 0.5 * g, rr(0.94, 1.08), 0.06, pan, 0.3), hey: (g = 1, pan = 0) => H('hey', 0.34 * g, rr(0.95, 1.08), 0, pan, 0.35),
@@ -126,7 +131,9 @@ export function createShots(M, bus, state) {
   };
 
   // ---- olay bağları
-  const UI = { click: S.click, open: S.open, close: S.close, error: S.error, buy: S.buy };
+  /** Telefon: perdeli kısa bir çift tık; kayıt başlar ve biterken tek yumuşak nota. */
+  const phone = { shutter() { M.hit('ui', 'ta', 0.5, 1.7); M.hit('ui', 'clack', 0.3, 1.5, 0.045); }, rec() { M.hit('ui', 'ta', 0.35, 1.3); } };
+  const UI = { ...phone, click: S.click, open: S.open, close: S.close, error: S.error, buy: S.buy };
   bus.on('ui', e => { if (e.name === 'buy' ? once('buy', 0.35) : once('ui' + e.name, 0.04)) UI[e.name]?.(); }); bus.on('buy', () => once('buy', 0.35) && S.buy()); bus.on('equip', () => once('equip', 0.12) && !(M.ctx.currentTime - (last.buy ?? -9) < 0.4) && S.equip());
   bus.on('money', e => { if (e.amount > 0) S.money(e.amount); }); bus.on('level', () => later('level', 1.15, S.level));
   bus.on('wheelie', e => { if (e.phase === 'mark') S.combo(e.k + 2); });
