@@ -3,7 +3,7 @@ import { clamp } from './math.js';
 const TRICK_KEYS = Object.entries({ KeyJ: 'tailwhip', KeyK: 'barspin', KeyL: 'superman', KeyU: 'nohander', KeyI: 'cancan', KeyO: 'tabletop', KeyP: 'xup',
   KeyN: 'nofoot' });
 const ACTIONS = { KeyE: 'interact', KeyF: 'dismount', KeyR: 'respawn', KeyT: 'marker', KeyG: 'goto', KeyC: 'camera', KeyM: 'map', Tab: 'missions',
-  Escape: 'pause', KeyB: 'bell', KeyP: 'phone' }; // P havada x-up, dururken telefon
+  Escape: 'pause', KeyB: 'bell', KeyP: 'phone', KeyH: 'film' }; // P havada x-up, dururken telefon
 const IN_MENU = new Set(['pause', 'map', 'missions']); // ekran açıkken de geçerli eylemler
 const PAD = { 1: 'dismount', 3: 'interact', 8: 'map', 9: 'pause', 10: 'camera', 11: 'phone', 12: 'marker', 13: 'goto', 14: 'respawn', 15: 'missions' };
 // Menüde oyun kolu: yön tuşları ve çubuk ok tuşu, A seç, B geri. Arayüzün klavye düzeni aynen kullanılır.

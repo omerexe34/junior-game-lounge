@@ -31,7 +31,7 @@ export function sortOwn(geo) {
 }
 
 export class Own {
-  constructor(rig, group) { this.rig = rig; this.group = group; this.on = false; this.meshes = []; this.tip = null; this.m = new Matrix4(); this.a = new Matrix4(); this.b = new Matrix4(); this.p = new Vector3(); this.q = new Quaternion(); this.s = new Vector3(); this.hand = new Quaternion(); this.pole = new Vector3(); }
+  constructor(rig, group) { this.rig = rig; this.group = group; this.on = this.bare = false; this.meshes = []; this.tip = null; this.m = new Matrix4(); this.a = new Matrix4(); this.b = new Matrix4(); this.p = new Vector3(); this.q = new Quaternion(); this.s = new Vector3(); this.hand = new Quaternion(); this.pole = new Vector3(); }
   /** Yeni ağlar takıldı: siperliğin ucunun göze göre yüksekliği ölçülür. */
   wear(meshes) {
     this.meshes = meshes; this.tip = null; this.box = [0, 0]; const e = meshes[0]?.geometry, P = e?.attributes.position.array, b = e?.attributes.skinIndex.array; if (!e) return; const pts = [];
@@ -44,7 +44,7 @@ export class Own {
       let a = -0.4, b = 0.9; for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (low(m) > 1 - 2 * TIP) a = m; else b = m; } this.tip = a + HALF;
     } for (const m of meshes) this.range(m.geometry);
   }
-  range(geo) { const { eyes, own, main } = geo.userData; if (this.on) geo.setDrawRange(0, own); else geo.setDrawRange(eyes, main - eyes); }
+  range(geo) { const { eyes, own, main } = geo.userData, from = this.bare ? eyes : 0; if (this.on) geo.setDrawRange(from, own - from); else geo.setDrawRange(eyes, main - eyes); }
   put(bone, m) { m.toArray(this.rig.skeleton.boneMatrices, bone * 16); }
   /** W: kameradan sürücü uzayına. */
   arms(W) {
@@ -53,8 +53,9 @@ export class Own {
       this.rig.solve(J.S[s].copy(w).add(p), w, J.armPole[s].copy(this.pole.copy(POLE).setX(POLE.x * x).transformDirection(W)), upper, L.fore, J.E[s]); this.rig.armJoints(s, this.hand.copy(quat[B.hand + s * SIDE_N]));
     }
   }
-  see(camera) {
-    if (this.on !== !!camera) { this.on = !!camera; for (const m of this.meshes) this.range(m.geometry); } if (!camera) return;
+  /** bare: çenedeki kamera; siperlik ve gözlük onun önünde değildir. */
+  see(camera, bare = false) {
+    if (this.on !== !!camera || this.bare !== bare) { this.on = !!camera; this.bare = bare; for (const m of this.meshes) this.range(m.geometry); } if (!camera) return;
     camera.updateMatrixWorld(); this.group.updateWorldMatrix(true, false); const half = camera.fov * Math.PI / 360, ty = Math.tan(half), W = this.m.copy(this.group.matrixWorld).invert().multiply(camera.matrixWorld);
     this.arms(W);
     // siperlik: uç, görüş açısı ne olursa olsun üst kenardan aynı payla sarkar

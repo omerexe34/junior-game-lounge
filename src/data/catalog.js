@@ -131,11 +131,11 @@ export const ITEMS = [
 
   // Aksiyon kameraları: yalnız tam kaska takılır, sürüşü değiştirmez (models/gear/aksiyon.js, game/kask-kayit.js). colors: [gövde, ön yüz, mercek çevresi]; yazi: öndeki ad
   { slot: 'camera', id: 'ca_yok', name: 'No camera', price: 0, style: 'none' },
-  { slot: 'camera', id: 'ca_mini', name: 'Instant 360 Mini', price: 600, desc: 'Films your rides, thumb size', style: 'cam', model: 'mini', colors: ['#f1f1ee', '#f1f1ee', '#1b1d21'], yazi: 'INSTANT', ink: '#8d9299' },
-  { slot: 'camera', id: 'ca_hero12', name: 'Goride Hero 12 White', price: 1200, desc: 'Films your rides, square lens', style: 'cam', model: 'hero', colors: ['#eceeef', '#e3e5e7', '#1a1c20'], yazi: 'GORIDE', ink: '#2a62c9' },
-  { slot: 'camera', id: 'ca_osmo', name: 'DGI Osmo Act 5', price: 1600, desc: 'Films your rides, wide front screen', style: 'cam', model: 'osmo', colors: ['#3a3d42', '#2c2e33', '#17181b'], yazi: 'DGI', ink: '#c9ccd1' },
-  { slot: 'camera', id: 'ca_hero13', name: 'Goride Hero 13', price: 2000, desc: 'Films your rides, square lens', style: 'cam', model: 'hero', colors: ['#26282c', '#1d1f23', '#121316'], yazi: 'GORIDE', ink: '#e9ebee' },
-  { slot: 'camera', id: 'ca_ace', name: 'Instant 360 Ace', price: 2500, desc: 'Films your rides, big round lens', style: 'cam', model: 'ace', colors: ['#222428', '#191b1e', '#2e3036'], yazi: 'INSTANT 360', ink: '#d7ff2e' },
+  { slot: 'camera', id: 'ca_mini', name: 'Instant 360 Mini', price: 600, desc: 'Films rides, thumb size', style: 'cam', model: 'mini', colors: ['#f1f1ee', '#f1f1ee', '#1b1d21'], yazi: 'INSTANT', ink: '#8d9299' },
+  { slot: 'camera', id: 'ca_hero12', name: 'Goride Hero 12 White', price: 1200, desc: 'Films rides, square lens', style: 'cam', model: 'hero', colors: ['#eceeef', '#e3e5e7', '#1a1c20'], yazi: 'GORIDE', ink: '#2a62c9' },
+  { slot: 'camera', id: 'ca_osmo', name: 'DGI Osmo Act 5', price: 1600, desc: 'Films rides, wide front screen', style: 'cam', model: 'osmo', colors: ['#3a3d42', '#2c2e33', '#17181b'], yazi: 'DGI', ink: '#c9ccd1' },
+  { slot: 'camera', id: 'ca_hero13', name: 'Goride Hero 13', price: 2000, desc: 'Films rides, square lens', style: 'cam', model: 'hero', colors: ['#26282c', '#1d1f23', '#121316'], yazi: 'GORIDE', ink: '#e9ebee' },
+  { slot: 'camera', id: 'ca_ace', name: 'Instant 360 Ace', price: 2500, desc: 'Films rides, big round lens', style: 'cam', model: 'ace', colors: ['#222428', '#191b1e', '#2e3036'], yazi: 'INSTANT 360', ink: '#d7ff2e' },
   // style: 'none' | 'vest' (forma altı ince yelek) | 'chest' (forma üstü sert göğüslük) | 'suit' (omuz+dirsek dahil)
   { slot: 'armor', id: 'ar_yok', name: 'Göğüslüksüz', price: 0, style: 'none', guard: 0 },
   { slot: 'armor', id: 'ar_yelek', name: 'İnce yelek', price: 1100, desc: 'Köpük dolgu, forma altına', style: 'vest', guard: 10, colors: ['#26292e', '#5a6068'] },

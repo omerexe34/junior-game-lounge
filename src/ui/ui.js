@@ -38,7 +38,7 @@ export function createUI(opts) {
 
   const ctx = {
     get store() { return opts.store; }, get world() { return opts.world; }, get missions() { return opts.missions; }, /** Birlikte sürüş (net/index.js); açılışta bir an yoktur. */ get net() { return opts.net || null; },
-    get native() { return api.native; }, /** Oyundaki telefon (game/telefon.js) ve dosyaların paylaşıldığı yer (core/native.js files). */ get tel() { return opts.tel; }, get files() { return api.native?.files; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
+    get native() { return api.native; }, /** Oyundaki telefon (game/telefon.js) ve dosyaların paylaşıldığı yer (core/native.js files). */ get tel() { return opts.tel; }, /** Kask kamerasının kaydı (game/kask-kayit.js). */ get kask() { return opts.kask; }, get files() { return api.native?.files; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
     bus, input, act, sfx, has: n => !!opts.actions?.[n], hud: null, waypoint: null, touch: opts.touch ?? matchMedia('(pointer: coarse)').matches,
     host, open, back, leave,
     /** Bütün ekranları kapatıp sürüşe geç; başlıktan gelindiyse oyunu başlatır. fn önce çalışır. */

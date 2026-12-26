@@ -114,7 +114,7 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
     group, headPos, rig, pose, /** Sade ağın (lod 1) neyden kurulduğu: uzaktaki sürücünün boyası (far-model.js). */ get info() { return info; }, get parts() { return meshes.map(m => m.name.slice(7) + ' ' + m.geometry.userData.main / 3).join(', '); }, get tris() { return tris; }, get drawCalls() { return meshes.length; }, get standing() { return wind.value.w; },
     apply, dressing, update(p) { if (doll) return; pose.update(p); growRider(rig, full); trackHead(); stance(); sphere(0, 0.95, 0); const v = Math.abs(p.speed || 0), w = wind.value; w.x = (w.x + (p.dt || 0) * (5 + v * 1.5)) % 6283; w.y = 0.038 * Math.max(sat((v - 2) / 8), 0.6 * sat(((p.airTime || 0) - 0.15) * 3)); },
     /** Kask kamerasındayken her kare: camera verilirse yalnız kendi gördüğü yerleri (kollar, bacaklar, siperliğin ucu) çizilir, boşsa bütün beden. */
-    see(camera) { eyes?.see(camera); },
+    see(camera, bare) { eyes?.see(camera, bare); },
     /** Geçiş yumuşatmasını atla (ışınlanma, vitrin, ilk kare). */
     snap() { pose.snap(); },
     startRagdoll(o) { doll = new Ragdoll(rig, o); doll.write(); growRider(rig, full); const p = doll.pelvis; sphere(p.x, p.y, p.z); trackHead(); stance(); },

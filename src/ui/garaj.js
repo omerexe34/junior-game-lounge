@@ -7,7 +7,7 @@ import { thumb, warmThumbs } from './thumbs.js';
 
 /** Takma sözü: pantolon takılmaz, giyilir. Yazmayanlar bisikletin parçasıdır. */
 const PUT = t('Wear|clothes'), STRAP = t('Wear|helmet, goggles, guards'), WORE = t('Wearing');
-const VERB = { bike: t('Ride this'), paint: t('Paint it'), paint2: t('Paint it'), jersey: PUT, pants: PUT, gloves: PUT, shoes: PUT, helmet: STRAP, goggles: STRAP, armor: STRAP, pads: STRAP }, WORN = { bike: t('Riding|the bike you ride now'), jersey: WORE, pants: WORE, gloves: WORE, shoes: WORE, helmet: WORE, goggles: WORE, armor: WORE, pads: WORE };
+const VERB = { bike: t('Ride this'), paint: t('Paint it'), paint2: t('Paint it'), jersey: PUT, pants: PUT, gloves: PUT, shoes: PUT, helmet: STRAP, goggles: STRAP, camera: STRAP, armor: STRAP, pads: STRAP }, WORN = { bike: t('Riding|the bike you ride now'), jersey: WORE, pants: WORE, gloves: WORE, shoes: WORE, helmet: WORE, goggles: WORE, camera: WORE, armor: WORE, pads: WORE };
 /** Künyedeki çubuklar: [ad, sürüş istatistiğinden değer]. Bisiklet beşini de gösterir, parça en çok değiştirdiği ikisini. */
 const STAIRS = [t('Stairs'), s => s.susp + s.calm * 12], JUMPS = [t('Jumps'), s => s.jump], CLIMB = [t('Climbing'), s => s.accel], SPEED = [t('Speed'), s => s.speed], TRICKS = [t('Tricks'), s => (s.air + s.agility) / 2], GUARD = [t('Protection'), s => s.guard], GRIP = [t('Grip'), s => s.grip];
 const RIDE = [STAIRS, JUMPS, CLIMB, SPEED, TRICKS], FEEL = [STAIRS, JUMPS, CLIMB, SPEED, [t('Tricks'), s => s.air], [t('Turning'), s => s.agility], [t('Braking'), s => s.brake], GRIP, GUARD];
@@ -112,10 +112,12 @@ export function createGarage(ctx) {
     const wall = WALLS[slot], i = wall ? bike() : byId[sel], D = store().data, own = store().owned(i.id), here = wall || on(i.id), off = here && !wall && bare(slot), fit = wall || suits(i), price = own || wall ? 0 : store().cost(i.id), chk = own || wall ? { ok: true } : store().canBuy(i.id);
     text(title, wall && slot === 'surucu' ? t('Your gear') : fullName(i)); text(desc, slot === 'surucu' ? t('Tap the rider or a hook') : wall ? t('Tap the bike or a hook') : i.desc ? t(i.desc) : ''); desc.hidden = !desc.textContent; text(note, !fit ? t('Fits: {bikes}', { bikes: i.fits.map(c => CLASS[c]).join(', ') }) : i.geo && slot === 'bike' ? specs(i) : ''); note.hidden = !note.textContent;
     const list = fit ? bars(slot, L(), preview()) : []; chart.hidden = !list.length; for (const [n, r] of rows.entries()) { const q = list[n]; r.el.hidden = !q; if (!q) continue; const [name, a, b] = q; text(r.name, name); r.now.style.transform = `scaleX(${Math.min(a, b).toFixed(3)})`; r.gap.style.transform = `translateX(${(Math.min(a, b) * 100).toFixed(1)}%) scaleX(${Math.abs(b - a).toFixed(3)})`; cls(r.gap, 'az', b < a); }
+    // Kamera yalnız tam kaska takılır: açık kaskta raf bunu söyler ve tam kasklara götürür. Alınan kamera sahibinde bekler
+    const open = slot === 'camera' && worn(L(), 'helmet').style !== 'full', full = open && ctx.btn('btn' + (own ? '.yellow' : ''), t('Full face helmets'), () => go('helmet', (range('helmet', bike()).filter(q => q.style === 'full').sort((a, b) => store().owned(b.id) - store().owned(a.id))[0]).id)); if (open) { text(note, t('Needs a full face helmet')); note.hidden = false; }
     const trying = ctx.trial?.id === i.id, ride = slot === 'bike' && !own && ctx.has('tryBike') && ctx.btn('btn' + (chk.ok ? '' : '.yellow'), trying ? t('Back to the ride') : t('Try it'), () => ctx.ride(() => { if (!trying) ctx.act('tryBike', i.id); }));
     const why = !chk.ok && h('p.eksik', null, (i.level || 1) > D.level ? t('Opens at level {n}', { n: i.level }) : t('You need {money} more', { money: coins(price - D.money) }));
-    const go = off ? ctx.btn('btn', t('Take off'), () => take(off)) : !here && fit && chk.ok && ctx.btn('btn.yellow', own ? VERB[slot] || t('Fit|part') : t('Buy, {money}', { money: coins(price) }), () => take(i), { 'data-focus': true });
-    acts.replaceChildren(...[why, ride, go].filter(Boolean));
+    const set = off ? ctx.btn('btn', t('Take off'), () => take(off)) : !here && fit && chk.ok && ctx.btn('btn.yellow', own ? VERB[slot] || t('Fit|part') : t('Buy, {money}', { money: coins(price) }), () => take(i), { 'data-focus': true });
+    acts.replaceChildren(...[why, full, ride, set].filter(Boolean));
   }
   /** Tak; senin değilse önce satın al. */
   function take(i) {
