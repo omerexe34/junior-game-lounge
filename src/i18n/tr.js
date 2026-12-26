@@ -777,9 +777,12 @@ export default {
   'Big fork, tough simple frame': 'Uzun maşa, sağlam ve sade kadro',
   'Polished, purple screws': 'Parlak gövde, mor kapaklar',
   'Tall knobs for loose ground': 'Gevşek zemin için uzun diş',
+  'Big wheels, rough ground': 'İri teker, engebeli yol',
   'Climbs well, descends better': 'İyi tırmanır, daha iyi iner',
   'Built for huge drops': 'Dev düşüşler için yapıldı',
   'Big pads, calm under heat': 'İri balatalı, ısınsa da sakin',
+  'Tall knobs, grips everywhere': 'Uzun dişli, her zeminde tutar',
+  'Tall wide knobs, soft ground': 'Dişleri uzun ve geniş, yumuşak zemin için',
   'Big side knobs for berms': 'Yan dişleri iri, bermler için',
   'Fastest on race day': 'Yarış gününün en hızlısı',
 

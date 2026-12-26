@@ -18,7 +18,7 @@ export const sameModel = (a, b) => a.slot === b.slot && a.name === b.name;
 export const FACTORY = { paint: 'p_orj', paint2: 'c2_orj', fork: 'ma_orj', shock: 'am_orj', brakes: 'br_orj', rotor: 'di_orj', tires: 'ti_orj', rims: 'ri_orj', hub: 'hu_orj', bar: 'gi_orj', grips: 'el_orj', saddle: 'se_orj', pedals: 'pe_orj' };
 
 /** Bisikletin fabrikadan gelen göbeği; tabloda adı olmayan bisiklette sıradan 24 dişlidir. */
-const HUBS = { marti: 'hu_18', kaya: 'hu_18', yoruk: 'hu_24', keci: 'hu_24', cakal: 'hu_24', ari: 'hu_faith5_mor', taklaci: 'hu_profila_siyah', poyraz: 'hu_dt18', sahin: 'hu_dt36', devran: 'hu_dt36', kartal: 'hu_faith4_siyah', yaman: 'hu_faith5_siyah', firtina: 'hu_dt54', kackar: 'hu_hydro_siyah', kasirga: 'hu_hydro_siyah', ida: 'hu_kris_siyah' };
+const HUBS = { marti: 'hu_18', kaya: 'hu_18', yoruk: 'hu_24', keci: 'hu_24', cakal: 'hu_24', ari: 'hu_faith5_mor', taklaci: 'hu_profila_siyah', poyraz: 'hu_dt36', sahin: 'hu_dt36', boran: 'hu_dt36', devran: 'hu_dt36', kartal: 'hu_faith4_siyah', yaman: 'hu_faith5_siyah', firtina: 'hu_dt54', kackar: 'hu_hydro_siyah', kasirga: 'hu_hydro_siyah', ida: 'hu_kris_siyah' };
 export const stockHub = bike => HUBS[bike.id] || 'hu_24';
 /**
  * Göbeklerin sesi (alanların anlamı audio/hub.js'te): vuruş sayısı, takım, düzensizlik, keskinlik, kovanın tınıları [Hz, Q, pay], üst sınır, düzey. Diş sayıları gerçektir, tınılar kulakla ayarlandı:
@@ -173,6 +173,7 @@ export const PARTS = [
   tyre('ti_kaldirim', 'Maxima Drop In', 'Tan', 900, { desc: 'Grips concrete, slides on mud', grip: 58, roll: 80, tread: 'slick', knob: 0.2, wall: '#e0cfa9' }),
   tyre('ti_kaldirim_s', 'Maxima Drop In', 'Black', 900, { desc: 'Grips concrete, slides on mud', grip: 58, roll: 80, tread: 'slick', knob: 0.2, wall: '#1a1a1a', ink: INK }),
   tyre('ti_dirt', 'Intercont Krypta', 'Black', 1200, { desc: 'Grips dirt and stone', grip: 68, wet: 0.45, roll: 62, tread: 'krypta', knob: 0.65, wall: '#1a1a1a', ink: '#e8b11e' }),
+  tyre('ti_krypta_beyaz', 'Intercont Krypta', 'White', 3100, { desc: 'Tall knobs, grips everywhere', grip: 93, wet: 0.8, roll: 55, tread: 'krypta', knob: 1, wall: '#1a1a1a', ink: '#eeeeea', ink2: '#eeeeea', whole: 'karsi', rubber: ['#131314', '#343537'] }, 5),
   tyre('ti_hawk', 'CTS Rock Hawker', 'Black and tan', 1200, { desc: 'Square knobs, tan rear wall', grip: 72, wet: 0.5, roll: 62, tread: 'hawker', knob: 0.8, worn: '#6e7177', wall: '#1a1a1a', rear: '#c98d60', rearInk: '#8a5a36', ink: '#f4f2ec' }),
   tyre('ti_dh', 'Maxima Lackey', 'Black', 2500, { desc: 'Big knobs, loose dirt', grip: 88, wet: 0.7, roll: 54, tread: 'lackey', knob: 1, wall: '#1a1a1a', ink: INK }, 3),
   tyre('ti_kendo', 'Kendo Hellcat', 'Black', 2600, { desc: 'Tall knobs for loose ground', grip: 88, wet: 0.85, roll: 56, tread: 'hellcat', knob: 1, worn: '#4c4b48', wall: '#1a1a1a', ink: '#f4f2ec', ink2: '#3a3a39', whole: 'marka' }, 3),
@@ -180,6 +181,7 @@ export const PARTS = [
   tyre('ti_spear_sari', 'Maxima Spear', 'Yellow', 3300, { desc: 'Soft rubber, grips when wet', grip: 94, wet: 1, roll: 54, tread: 'mizrak', knob: 1, wall: '#1a1a1a', ink: '#f3dc1e', ink2: '#cfcfca', whole: true, rubber: ['#0e0e0f', '#303030'] }, 5),
   tyre('ti_tacky', 'Swift Tacky Shan', 'Black', 3900, { desc: 'Big side knobs for berms', grip: 97, wet: 0.8, roll: 52, tread: 'shan', knob: 1, wall: '#1a1a1a', ink: '#989a9a', ink2: '#7d3570', whole: 'model', rubber: ['#131314', '#404144'] }, 6),
   tyre('ti_tan', 'Maxima Spear', 'Tan', 3400, { desc: 'Soft rubber, grips when wet', grip: 95, wet: 1, roll: 56, tread: 'spear', knob: 1, wall: '#b8926a' }, 5),
+  tyre('ti_molly_turuncu', 'Swift Magic Molly', 'Orange', 4200, { desc: 'Tall wide knobs, soft ground', grip: 98, wet: 0.95, roll: 50, tread: 'molly', knob: 1, wall: '#1a1a1a', ink: '#a3a5a6', ink2: '#e8641c', whole: 'model', rubber: ['#131314', '#3a3b3e'] }, 6),
   tyre('ti_molly', 'Swift Magic Molly', 'Black', 4400, { desc: 'Softest rubber, best grip', grip: 100, wet: 1, roll: 46, tread: 'molly', knob: 1, wall: '#1a1a1a', ink: '#b9a5e6' }, 7),
 
   // Jant. text: yanağındaki yazı; carbon: karbon örgü
