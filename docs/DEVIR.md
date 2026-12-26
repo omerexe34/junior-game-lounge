@@ -13,7 +13,8 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal
 4. "VDS almak yerine daha kolay, bedava yol var mı? … Yapalım onu." **Sunucu 26 Aralık 11:54 UTC'den beri Cloudflare'in bedava katında yayında** (`server/bulut/`, tek Durable Object, Doğu Avrupa); iki gerçek oyun aynı odada birlikte sürdü. Yeni sürümünü yüklemek: `npm ci --prefix server/bulut && node server/bulut/yolla.mjs`. Anahtar oyuncunun kendi hesabınındır ve `junior-game-lounge` adlı çalışma ortamında durur; ağ geçidi isteğe kendisi koyar, dosyaya ya da sohbete yazılmaz. Hesapta oyuncunun iki eski sitesi vardır: onlara ve hesabın workers.dev adına dokunma. Adres bu depoya yazılmaz (oyuncunun takma adını taşır): `yolla.mjs --durum` söyler, APK'ya `ONLINE=wss://adres` ile derlenir; `online.json` boş kalır.
 5. **En yeni istek (26 Aralık, 12:02 UTC), fotoğraflarıyla:** beş bisiklet birebir (yalnız marka değişik), havalı şokların ve enduro çatallarının oranı düzelsin, kırmızı çatal eklensin, eldeki bisikletler en gerçekçi hâle gelsin. Ayrıntı: `gorev-birebir.md`; ekipler bis-dh, bis-ht, bis-en, amor, catal2.
 6. **26 Aralık, 12:28 UTC:** "Ses de ekle, odadakiler sesli konuşsun; odadakilerle direkt yarışa başlama ekle, 3 2 1 diye herkes aynı anda başlasın." Ses: `gorev-ses.md`, ekip ses. Yarış: sunucuda `race … all: true` hazır, düğmesi ekip online'da (iş ekran).
-7. Daha önce: bütün modeller 2025 ürünü gibi; gerçekteki parçaların hepsi, adları ufak değişik; sınırsız para; modeller telefonda ayrıntılı.
+7. **26 Aralık, 12:40 UTC:** hub sesi belirgin ve modele göre seçilebilir (`gorev-gobek.md`, ekip gobek); haritaya Maçka merdiveni, üçlü, tekli, üçlü transfer (`gorev-macka.md`; **resmi gelmedi, oyuncudan istendi**).
+8. Daha önce: bütün modeller 2025 ürünü gibi; gerçekteki parçaların hepsi, adları ufak değişik; sınırsız para; modeller telefonda ayrıntılı.
 
 | Ekip (dal `yap/<ad>`) | İş | Görev metni |
 |---|---|---|
