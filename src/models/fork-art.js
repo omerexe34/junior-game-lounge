@@ -42,6 +42,8 @@ const ART = {
   },
   /** Kalın model adı, ucunda iki satırlık künye: üstte marka, altında seri. Uzun ad, künye dingilin üstünde kalacak kadar daralır. */
   rokko(L, w, up) { const c = L.r * 1.14, k = L.left ? -1 : 1, t = 0.254 + up, sx = w.model.length > 3 ? 0.86 : 1.16, e = L.down(w.model, t, c, 0.0320, { len: Math.min(glyphs(w.model).w * 0.00016 * sx, t - 0.110) }) - 0.007; L.down('rokkos', e, c - k * 0.0060, 0.0128, { len: 0.056 }); L.down(w.line, e, c + k * 0.0088, 0.0072, w.line.length > 4 ? { len: 0.056 } : {}); },
+  /** Önce iri model adı, altında aile adı, onun arkasında ince marka: beyaz yazı, boydan boya. */
+  marzano(L, w, up, o) { const k = L.r / 0.0235, c = L.r * 1.20, d = L.left ? -1 : 1, e = L.down(w.model, (o.kind === 'dirt' ? 0.226 : 0.250) + up, c, 0.0400 * k, { sx: 1.05 }) - 0.009, n = L.down('bombard', e, c - d * 0.0055 * k, 0.0205 * k, { len: e - 0.058 }); L.down('marzano', e, c + d * 0.0128 * k, 0.0078 * k, { len: (e - n) * 0.62 }); },
 };
 const MAKER = b => b.replace(/^forks_/, '');
 

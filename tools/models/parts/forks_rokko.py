@@ -6,116 +6,14 @@ import shapely
 from jf.catal import *
 from jf.catal import F, M, S
 from jf import serit
+from jf.dokum import *
 
-LIBS = ('jf/serit.py',)  # değişince parça yeniden pişer (build.py)
+LIBS = ('jf/serit.py', 'jf/dokum.py')  # değişince parça yeniden pişer (build.py)
 # Sadeleştirme eşiği (vitrin, yüksek, orta, düşük): gövde başına en çok 90 KB
 LOD.update({k: (1.8, 1.8, 1.7, 1.5) for k in ("zek", "lyrix", "spike", "spikedj", "altin35")}, baxxer=(2.8, 3.1, 1.9, 1.6))
 
 
-class Cast(Model):
-    """Bacaklar sadeleşir, şerit örgüsü düzeyine göre kurulmuş gelir ve olduğu gibi kalır."""
-
-    near = (28, 28, 14, 0)
-
-    def __init__(s, name):
-        super().__init__(name)
-        s.ready = []
-
-    def strip(s, q, bevel=True, count=serit.COUNT):
-        """bevel: oyunda pahı kalan köşeler (True: hepsi); en uzakta hiçbiri kalmaz."""
-        for L, keep in enumerate(LEVEL):
-            s.ready += [(m, a, keep) for m, a in q.mesh(count[L], (True, bevel, bevel, False)[L])]
-
-    def lathe(s, profile, at, axis, mat, seg=(36, 20, 13, 7), both=True):
-        for n, keep in zip(seg, LEVEL):
-            m = M.lathe(profile, at, axis, n, crease=30)
-            s.ready += [(q, mat, keep) for q in ((m, M.mirror(m)) if both else (m,))]
-
-    def done(s):
-        out = super().done()
-        for m, a, keep in s.ready:
-            out.add(m, a, keep)
-        return out
-
-
-LEVEL = (NEAR, 6, MID, LAST)
-
-
 # ---------------------------------------------------------------- ailenin ortak parçaları
-def leg(d, foot, w, lip, neck=0.020, dz=0.0006):
-    """Bacak ve ağız bileziği. w: [(y, çap)] ayaktan ağza; lip: bileziğin yarıçapı, neck: boyu."""
-    S0, X, Z = d.S0, d.X, d.Z
-    q = [(foot, w[0][1])] + w[1:] + [(S0, w[-1][1])]
-    body = column(X, (foot, S0), q, [(y, v + dz) for y, v in q], Z, 2.0, 0.0032)
-    ring = turn([(0, S0 - neck), (lip - 0.0020, S0 - neck), (lip, S0 - neck + 0.0048), (lip, S0 - 0.0014), (lip - 0.0012, S0), (0, S0)], (X, 0, Z))
-    return S.union(body, ring, k=0.004)
-
-
-def plate(back=0.0042):
-    """Köprü kesiti. Serbest sütunlar: 6 dış pahın eni, 7 dış pahın boyu, 8 iç pahın eni, 9 iç pahın boyu, 10 dış çıta, 11 iç çıta, 12 oyuğun derinliği, 13 arkadaki oyuğun derinliği."""
-
-    def shape(w, a):
-        zf, zb, co, cd, ci, cj, ro, ri, d, bd = a[4:14]
-        k = 0.45 * d
-        return [
-            (0, zb),
-            (0, zf - cj),
-            (ci, zf),
-            (ri, zf),
-            (ri + k, zf - d),
-            (w - ro - k, zf - d),
-            (w - ro, zf),
-            (w - co, zf),
-            (w, zf - cd),
-            (w, zb),
-            (w - back, zb),
-            (w - back, zb + bd),
-            (back, zb + bd),
-            (back, zb),
-        ]
-
-    return shape
-
-
-WINDOW = ['leg'] * 4 + ['crown'] + ['leg'] * 9  # oyuğun dibi taç gibi siyahtır, köprü içi boş görünür
-FACE = [2, 3, 6, 7, 8]  # oyunda pahı kalan ön köşeler
-
-
-def fork_crown(p, d, R, y0, y1, base, keys, bore=0.0143):
-    """Tek taç: iki torna boru yuvası, ortada yatak tablası, aralarında keskin hatlı dövme kol. keys: serit.arm satırları (x, ön z, arka z, üst y, alt y, ön üst pahın eni, boyu, üstteki oluğun derinliği)."""
-
-    def shape(a):
-        _, zf, zb, yt, yb, cw, cd, q = a
-        m, e = 0.0045, 0.0030
-        return [
-            (zb + e, yb),
-            (zb, yb + e),
-            (zb, yt - e),
-            (zb + e, yt),
-            (zb + e + m, yt),
-            (zb + e + m + q * 0.7, yt - q),
-            (zf - cw - m - q * 0.7, yt - q),
-            (zf - cw - m, yt),
-            (zf - cw, yt),
-            (zf, yt - cd),
-            (zf, yb + 0.0050),
-            (zf - 0.0050, yb),
-        ]
-
-    p.strip(serit.arm(keys, shape), [8, 9, 10], (20, 11, 7, 4))
-    X, Z = d.X, d.Z
-    p.lathe([(d.r + 0.0002, y0 + 0.0016), (d.r + 0.0012, y0), (R - 0.0014, y0), (R, y0 + 0.0014), (R, y1 - 0.0030), (R - 0.0030, y1), (0, y1)], (X, 0, Z), (0, 1, 0), 'crown')
-    p.lathe(
-        [(bore - 0.0006, -0.0276), (bore, -0.0286), (base - 0.0024, -0.0286), (base, -0.0262), (base, -0.0102), (base - 0.0024, -0.0078), (0, -0.0078)],
-        (0, 0, 0),
-        (0, 1, 0),
-        'crown',
-        (52, 36, 22, 12),
-        False,
-    )
-    p.lathe([(0, -0.0279), (bore, -0.0279)], (0, 0, 0), (0, 1, 0), 'dark', (18, 10, 7, 5), False)
-
-
 def caps(p, d, y, rc=0.0128, damper=True, up=0.0):
     """Üst kapaklar. Sağda sıkışma: tırtıklı geniş mavi halka, üstünde küçük siyah düğme. Solda hava: alçak, dolgun siyah kapak, ortasında anahtar yuvası."""
     y += up

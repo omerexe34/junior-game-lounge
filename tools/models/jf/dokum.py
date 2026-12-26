@@ -1,0 +1,173 @@
+"""Şerit köprülü çatalların ortak dökümü (Rokko, Marzano, Manitoba, Sunrise): torna bacak, köprü kesiti, dövme tek taç. Bacaklar SDF'tir; köprü ve taç kolları şerit örgüsüdür (serit.py)."""
+
+import numpy as np
+from .catal import *
+from .catal import F, M, S
+from . import serit
+
+
+class Cast(Model):
+    """Bacaklar sadeleşir, şerit örgüsü düzeyine göre kurulmuş gelir ve olduğu gibi kalır."""
+
+    near = (28, 28, 14, 0)
+
+    def __init__(s, name):
+        super().__init__(name)
+        s.ready = []
+
+    def strip(s, q, bevel=True, count=serit.COUNT):
+        """bevel: oyunda pahı kalan köşeler (True: hepsi); en uzakta hiçbiri kalmaz."""
+        for L, keep in enumerate(LEVEL):
+            s.ready += [(m, a, keep) for m, a in q.mesh(count[L], (True, bevel, bevel, False)[L])]
+
+    def lathe(s, profile, at, axis, mat, seg=(36, 20, 13, 7), both=True):
+        for n, keep in zip(seg, LEVEL):
+            m = M.lathe(profile, at, axis, n, crease=30)
+            s.ready += [(q, mat, keep) for q in ((m, M.mirror(m)) if both else (m,))]
+
+    def done(s):
+        out = super().done()
+        for m, a, keep in s.ready:
+            out.add(m, a, keep)
+        return out
+
+
+LEVEL = (NEAR, 6, MID, LAST)
+
+
+def leg(d, foot, w, lip, neck=0.020, dz=0.0006):
+    """Bacak ve ağız bileziği. w: [(y, çap)] ayaktan ağza; lip: bileziğin yarıçapı, neck: boyu."""
+    S0, X, Z = d.S0, d.X, d.Z
+    q = [(foot, w[0][1])] + w[1:] + [(S0, w[-1][1])]
+    body = column(X, (foot, S0), q, [(y, v + dz) for y, v in q], Z, 2.0, 0.0032)
+    ring = turn([(0, S0 - neck), (lip - 0.0020, S0 - neck), (lip, S0 - neck + 0.0048), (lip, S0 - 0.0014), (lip - 0.0012, S0), (0, S0)], (X, 0, Z))
+    return S.union(body, ring, k=0.004)
+
+
+def plate(back=0.0042):
+    """Köprü kesiti. Serbest sütunlar: 6 dış pahın eni, 7 dış pahın boyu, 8 iç pahın eni, 9 iç pahın boyu, 10 dış çıta, 11 iç çıta, 12 oyuğun derinliği, 13 arkadaki oyuğun derinliği."""
+
+    def shape(w, a):
+        zf, zb, co, cd, ci, cj, ro, ri, d, bd = a[4:14]
+        k = 0.45 * d
+        return [
+            (0, zb),
+            (0, zf - cj),
+            (ci, zf),
+            (ri, zf),
+            (ri + k, zf - d),
+            (w - ro - k, zf - d),
+            (w - ro, zf),
+            (w - co, zf),
+            (w, zf - cd),
+            (w, zb),
+            (w - back, zb),
+            (w - back, zb + bd),
+            (back, zb + bd),
+            (back, zb),
+        ]
+
+    return shape
+
+
+WINDOW = ['leg'] * 4 + ['crown'] + ['leg'] * 9  # oyuğun dibi taç gibi siyahtır, köprü içi boş görünür
+FACE = [2, 3, 6, 7, 8]  # oyunda pahı kalan ön köşeler
+
+
+def fork_crown(p, d, R, y0, y1, base, keys, bore=0.0143):
+    """Tek taç: iki torna boru yuvası, ortada yatak tablası, aralarında keskin hatlı dövme kol. keys: serit.arm satırları (x, ön z, arka z, üst y, alt y, ön üst pahın eni, boyu, üstteki oluğun derinliği)."""
+
+    def shape(a):
+        _, zf, zb, yt, yb, cw, cd, q = a
+        m, e = 0.0045, 0.0030
+        return [
+            (zb + e, yb),
+            (zb, yb + e),
+            (zb, yt - e),
+            (zb + e, yt),
+            (zb + e + m, yt),
+            (zb + e + m + q * 0.7, yt - q),
+            (zf - cw - m - q * 0.7, yt - q),
+            (zf - cw - m, yt),
+            (zf - cw, yt),
+            (zf, yt - cd),
+            (zf, yb + 0.0050),
+            (zf - 0.0050, yb),
+        ]
+
+    p.strip(serit.arm(keys, shape), [8, 9, 10], (20, 11, 7, 4))
+    X, Z = d.X, d.Z
+    p.lathe([(d.r + 0.0002, y0 + 0.0016), (d.r + 0.0012, y0), (R - 0.0014, y0), (R, y0 + 0.0014), (R, y1 - 0.0030), (R - 0.0030, y1), (0, y1)], (X, 0, Z), (0, 1, 0), 'crown')
+    p.lathe(
+        [(bore - 0.0006, -0.0276), (bore, -0.0286), (base - 0.0024, -0.0286), (base, -0.0262), (base, -0.0102), (base - 0.0024, -0.0078), (0, -0.0078)],
+        (0, 0, 0),
+        (0, 1, 0),
+        'crown',
+        (52, 36, 22, 12),
+        False,
+    )
+    p.lathe([(0, -0.0279), (bore, -0.0279)], (0, 0, 0), (0, 1, 0), 'dark', (18, 10, 7, 5), False)
+
+
+# ---------------------------------------------------------------- çift taç
+def forged(e=0.0034, m=0.0040):
+    """Dövme kolun kesiti: üstte oluk, ön üstte iri pah. Satır: x, ön z, arka z, üst y, alt y, pahın eni, boyu, oluğun derinliği."""
+
+    def shape(a):
+        _, zf, zb, yt, yb, cw, cd, q = a
+        s = q * 0.7
+        return [(zb + e, yb), (zb, yb + e), (zb, yt - e), (zb + e, yt), (zb + e + m, yt), (zb + e + m + s, yt - q), (zf - cw - m - s, yt - q), (zf - cw - m, yt), (zf - cw, yt), (zf, yt - cd), (zf, yb + 0.0050), (zf - 0.0056, yb)]
+
+    return shape
+
+
+def dual_crown(p, d, cl, keys, base=0.0300, shape=None, k=0.0030):
+    """Alt taç: SDF kelepçeler, aralarında şerit kol, ortada torna yatak tablası. cl: Clamp."""
+    crown(p, S.cut(S.union(cl.ring, cl.ear, k=k).mirror(), *cl.cuts, k=0.0008))
+    cl.bolts(p)
+    p.strip(serit.arm(keys, shape or forged()), [8, 9, 10], (20, 11, 7, 4))
+    b = base
+    p.lathe([(0.0144, -0.0198), (0.0150, -0.0208), (b - 0.0024, -0.0208), (b, -0.0186), (b, -0.0100), (b - 0.0024, -0.0078), (0, -0.0078)], (0, 0, 0), (0, 1, 0), 'crown', (40, 22, 14, 8), False)
+    p.lathe([(0, -0.0201), (0.0150, -0.0201)], (0, 0, 0), (0, 1, 0), 'dark', (18, 10, 7, 5), False)
+
+
+def top_crown(p, d, cl, front, back, T, y0, pockets=(), holes=(), edge=0.0026, by=(0.0150, 0.0275), boss=0.0212):
+    """Üst taç: üstten görünüşü verilen plaka. front/back: ortadan kelepçeye kenar [(x, z)]; pockets: [(çokgen, taban y)] üstten oyuk, holes: boydan boya delik; by: arkadaki sıkma cıvatalarının y'leri."""
+    X, Z = d.X, d.Z
+    plan = both(shapely.Polygon(np.vstack([[(0, front[0][1])], spline(front, 40), [(X, Z + 0.0215), (X + 0.010, Z), (X, Z - 0.0200)], spline(back, 50), [(0, back[-1][1])]])))
+    hub = S.union(S.cyl((0, 0.0090, 0), (0, T, 0), boss, round_=0.0014), S.box((0, 0.0210, -0.0240), (0.0125, 0.0115, 0.0062), None, 0.0026), k=0.002)
+    low = F.soften(shapely.Polygon([(0, 0.0240), (0.0210, 0.0220), (0.0240, front[0][1] - 0.007), (0, front[0][1] - 0.006)]), 0.003)
+    body = S.cut(
+        S.union(S.union(prism(plan, y0, T, 'y', edge), hub, k=0.003), S.union(cl.ring, cl.ear, k=0.0030).mirror(), k=0.0040),
+        *[prism(both(F.soften(shapely.Polygon(q), 0.004)), y, 0.05, 'y', 0.0010) for q, y in pockets],
+        *[prism(both(F.soften(shapely.Polygon(q), 0.004)), -0.05, 0.05, 'y', 0) for q in holes],
+        prism(both(low), 0, T - 0.0068, 'y', 0.0008),
+        *cl.cuts,
+        S.cyl((0, 0, 0), (0, 0.05, 0), 0.01442),
+        S.box((0, 0.02, -0.0240), (0.0008, 0.03, 0.012)),
+        *[S.cyl((0.0084, y, -0.0246), (0.03, y, -0.0246), 0.0040) for y in by],
+        k=0.0007,
+    )
+    crown(p, body, False)
+    cl.bolts(p)
+    steer_cap(p, T)
+    for y in by:
+        screw(p, (0.0084, y, -0.0246), (1, 0, 0), 0.0036, 0.0034)
+
+
+def lobed(p, o, y0, y1, r, mat, n=6, depth=0.0018, far=FAR, seg=12):
+    """Parmak yerleri oyuk düğme; y1 görünen yüz."""
+    o = np.asarray(o, float)
+    a = np.arange(n * 10) / (n * 10) * 2 * np.pi
+    q = r - depth * np.clip(np.cos(a * n), 0, 1) ** 1.5
+    lo = peg(o + [0, y0, 0], o + [0, y1, 0], r - depth * 0.3, seg, closed=True)
+    swap(p, disc_y(np.stack([np.cos(a) * q, np.sin(a) * q], 1), min(y0, y1), max(y0, y1), o, 0.0008), lo, mat, far)
+
+
+def capped_axle(d, x0, x1, h=0.0165, z0=0.0010, z1=0.0205, rb=0.0050):
+    """Önden iki cıvatalı dingil kapağı (20 mm): ayağa eklenecek gövde, kesimler, sol bacağın cıvata yerleri."""
+    xm = (x0 + x1) / 2 + 0.004
+    q = shapely.Polygon([(-h, d.rake - 0.012), (-h, d.rake + z1 - 0.006), (-h + 0.006, d.rake + z1), (h - 0.006, d.rake + z1), (h, d.rake + z1 - 0.006), (h, d.rake - 0.012)])
+    at = [(xm, e * (h - 0.0052), d.rake + z1 - 0.0034) for e in (1, -1)]
+    cuts = [S.box((xm, 0, d.rake + z0 + 0.0042), (0.05, 0.05, 0.0006)).mirror(), *[S.cyl((e * x, y, z), (e * x, y, z + 0.02), rb + 0.0007) for x, y, z in at for e in (1, -1)]]
+    return prism(q, x0, x1, 'x', 0.0022), cuts, at
