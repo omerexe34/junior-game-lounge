@@ -1,5 +1,5 @@
 import { clamp, damp, dampAngle, lerp, smooth, wrap } from '../core/math.js';
-import { t as say } from '../i18n/index.js';
+import { t } from '../i18n/index.js';
 import { ACTS, HIP, RISE, act, createSit } from '../models/sit.js';
 import { createSeats } from './oturak.js';
 import { createEye } from './telefon-goz.js';
@@ -17,18 +17,18 @@ const WIDER = 1.3; // bundan çok yaklaştırınca oturanın gözünden bakılı
 
 export function createOturma({ camera, ground, world, life, player: P, ph, avatar, cam, bus, view, tel, others, room, cat = life?.cats }) {
   const seats = createSeats({ ground, world }), sit = avatar.sit = createSit(), eye = createEye(), target = thing(), probe = thing(), pivot = { x: 0.5, y: 0.5, z: 0.5 }, hit = {}, seatOf = { h: 0.455, x: 0.5, y: 0.5, z: 0.5 };
-  let phase = 'off', q = null, offer = null, scan = 0.001, t = 0.001, bend = false, tx = 0.5, tz = 0.5, blend = 0.001, inn = 0.001, room0 = FAR, code = act.rest, codeT = 6.5, clapT = 0.001, following = false, seen = false, want = false, show = false, lostT = 0.001, held = 0.001, busyT = 0.001, tell = '', hour = false;
+  let phase = 'off', q = null, offer = null, scan = 0.001, tm = 0.001, bend = false, tx = 0.5, tz = 0.5, blend = 0.001, inn = 0.001, room0 = FAR, code = act.rest, codeT = 6.5, clapT = 0.001, following = false, seen = false, want = false, show = false, lostT = 0.001, held = 0.001, busyT = 0.001, tell = '', hour = false;
 
   /** Yerde şimdi biri var mı: yanından geçen kasabalı, ayakta duran ya da oturan arkadaş. */
   const taken = (s, x, y, z) => { const a = x - s.x, b = z - s.z, c = x - s.fx, d = z - s.fz; return Math.abs(y - s.y) < 1.2 && (a * a + b * b < 0.2 || c * c + d * d < 0.2); };
   function busy(s) { const L = others()?.list; if (L) for (const o of L) { const v = o.r?.track.view; if (v && !v.hidden && taken(s, v.x, v.y, v.z)) return true; } const W = life?.walkers?.list; if (W) for (let i = 0; i < W.length; i++) if (!W[i].gone && taken(s, W[i].x, W[i].y, W[i].z)) return true; return false; }
   const able = () => (P.mode === 'walk' ? P.grounded : P.mode === 'ride' && P.grounded && Math.abs(P.speed) < STILL);
   /** Ekrandaki öneri: { text, run } ya da null. */
-  const prompt = { text: say('Sit'), run: () => begin() };
+  const prompt = { get text() { return t('Sit'); }, run: () => begin() };
 
   function begin(s = offer) {
     if (phase !== 'off' || !s || !able()) return false; if (P.mode === 'ride') { P.speed = 0; if (!ph.dismount()) return false; } if (!seats.way(s, P.pos)) { offer = null; return false; }
-    q = s; bend = seats.turn.on; tx = seats.turn.x; tz = seats.turn.z; phase = 'go'; t = 0; offer = null; bus.emit('sit', { what: 'go' }); return true;
+    q = s; bend = seats.turn.on; tx = seats.turn.x; tz = seats.turn.z; phase = 'go'; tm = 0; offer = null; bus.emit('sit', { what: 'go' }); return true;
   }
   /** Bir adım: hedefe doğru; duvardan sıyrılır, yeri izler. Kalan yolu verir. */
   function pace(dt, x, z, v) {
@@ -36,21 +36,21 @@ export function createOturma({ camera, ground, world, life, player: P, ph, avata
     const m = Math.min(d, W.speed * dt); if (d > 1e-4) { let nx = p.x + dx / d * m, nz = p.z + dz / d * m; ground.collide(nx, nz, 0.24, p.y + step + 0.08, p.y + 1.7, hit); if (hit.hit) { nx = hit.x; nz = hit.z; } p.x = nx; p.z = nz; }
     const g = ground.height(p.x, p.z, p.y + step); if (g > p.y - step - 0.15) p.y = damp(p.y, g, 20, dt); /* döşemeler arasındaki yarıktan aşağı inmez */ return Math.hypot(x - p.x, z - p.z);
   }
-  function settle() { const s = q; phase = 'seat'; t = 0; sit.h = s.h; sit.back = s.back; code = act.rest; codeT = 5 + Math.random() * 4; clapT = 0; seatOf.h = s.h; seatOf.x = s.x; seatOf.y = s.sy; seatOf.z = s.z; view.seat = seatOf; following = seen = want = false; inn = 0; frame0(); if (cat?.visit) cat.visit(s.fx + Math.sin(s.yaw) * 0.5 + Math.cos(s.yaw) * 0.8, s.sy, s.fz + Math.cos(s.yaw) * 0.5 - Math.sin(s.yaw) * 0.8); bus.emit('sit', { what: 'down' }); }
+  function settle() { const s = q; phase = 'seat'; tm = 0; sit.h = s.h; sit.back = s.back; code = act.rest; codeT = 5 + Math.random() * 4; clapT = 0; seatOf.h = s.h; seatOf.x = s.x; seatOf.y = s.sy; seatOf.z = s.z; view.seat = seatOf; following = seen = want = false; inn = 0; frame0(); if (cat?.visit) cat.visit(s.fx + Math.sin(s.yaw) * 0.5 + Math.cos(s.yaw) * 0.8, s.sy, s.fz + Math.cos(s.yaw) * 0.5 - Math.sin(s.yaw) * 0.8); bus.emit('sit', { what: 'down' }); }
   /** Kalk. Yürürken çağrılırsa vazgeçer. */
-  function stand() { if (phase === 'go' || phase === 'turn') return off(); if (phase !== 'seat') return; unwatch(); P.yaw = eye.yaw; cam.snap(P); P.yaw = q.yaw; /* yayanın kamerası bakılan yöne kurulur */ phase = 'rise'; t = 0; P.crouch = 0; cat?.leave?.(); bus.emit('sit', { what: 'up' }); }
+  function stand() { if (phase === 'go' || phase === 'turn') return off(); if (phase !== 'seat') return; unwatch(); P.yaw = eye.yaw; cam.snap(P); P.yaw = q.yaw; /* yayanın kamerası bakılan yöne kurulur */ phase = 'rise'; tm = 0; P.crouch = 0; cat?.leave?.(); bus.emit('sit', { what: 'up' }); }
   function off() { if (phase === 'off') return; if (view.seat) { view.seat = null; view.star = null; if (!tel?.up) { view.zoom = 1; world.setZoom?.(1); } cat?.leave?.(); } if (show) endShow(); phase = 'off'; following = want = false; sit.k = sit.w = sit.hand = 0; sit.going = false; blend = 0; P.crouch = 0; P.walk.speed = P.walk.turn = 0; q = null; scan = 0.3; flowOn(false); }
   const flowOn = on => { if (hour !== on && world.env) { hour = on; world.env.pace = on ? SUN : 1; } };
 
   /** Fizik adımının yerine: yürüyüş, dönüş, oturuş. inp: oyuncunun girdisi (çubuk kalkma demektir). */
   function step(dt, inp) {
-    if (P.mode !== 'walk') return off(); const p = P.pos, W = P.walk; t += dt; const push = Math.hypot(inp.steer || 0, inp.moveY || 0) > 0.5 || inp.jump; held = push && !tel?.up ? held + dt : 0; W.grounded = P.grounded = true; W.vy = 0; W.run = false;
+    if (P.mode !== 'walk') return off(); const p = P.pos, W = P.walk; tm += dt; const push = Math.hypot(inp.steer || 0, inp.moveY || 0) > 0.5 || inp.jump; held = push && !tel?.up ? held + dt : 0; W.grounded = P.grounded = true; W.vy = 0; W.run = false;
     if (phase === 'go') { // son adımlar; çubuğa dokunan vazgeçmiştir
-      if (held > 0.12 && t > 0.35 || t > LATE) return off(); if (bend) { if (pace(dt, tx, tz, PACE) < 0.3) bend = false; } else { const d = pace(dt, q.sx, q.sz, clamp(Math.hypot(q.sx - p.x, q.sz - p.z) * 3.2, 0.4, PACE)); if (d < 0.05) { phase = 'turn'; t = 0; } }
+      if (held > 0.12 && tm > 0.35 || tm > LATE) return off(); if (bend) { if (pace(dt, tx, tz, PACE) < 0.3) bend = false; } else { const d = pace(dt, q.sx, q.sz, clamp(Math.hypot(q.sx - p.x, q.sz - p.z) * 3.2, 0.4, PACE)); if (d < 0.05) { phase = 'turn'; tm = 0; } }
     } else if (phase === 'turn') { const e = wrap(q.yaw - P.yaw), m = clamp(e * 7, -4.6, 4.6) * dt; P.yaw += Math.abs(m) > Math.abs(e) ? e : m; W.turn = dt > 0 ? m / dt : 0; W.speed = damp(W.speed, Math.abs(e) > 0.25 ? 0.5 : 0, 10, dt); p.x = damp(p.x, q.sx, 9, dt); p.z = damp(p.z, q.sz, 9, dt); if (Math.abs(e) < 0.06) { P.yaw = q.yaw; settle(); } }
     if (phase === 'seat' || phase === 'rise') {
       if (Math.hypot(p.x - q.x, p.z - q.z) > 1.2 || Math.abs(p.y - q.sy) > 0.4) return off(); // ışınlandı
-      const up = phase === 'rise'; if (!up && held > 0.1 && t > 0.6) { stand(); return; } if (busyT > 0) busyT -= dt; sit.update(dt, !up, tel?.up ? act.rest : code); const k = smooth(0.05, 0.8, sit.k); p.x = lerp(q.sx, q.fx, k); p.z = lerp(q.sz, q.fz, k); p.y = q.sy; W.speed = damp(W.speed, 0, 9, dt); W.turn = 0; P.yaw = q.yaw; if (!up) manners(dt);
+      const up = phase === 'rise'; if (!up && held > 0.1 && tm > 0.6) { stand(); return; } if (busyT > 0) busyT -= dt; sit.update(dt, !up, tel?.up ? act.rest : code); const k = smooth(0.05, 0.8, sit.k); p.x = lerp(q.sx, q.fx, k); p.z = lerp(q.sz, q.fz, k); p.y = q.sy; W.speed = damp(W.speed, 0, 9, dt); W.turn = 0; P.yaw = q.yaw; if (!up) manners(dt);
       if (up && sit.k <= 0) return off();
     }
     P.vel.set(phase === 'go' ? Math.sin(P.yaw) * W.speed : 0, 0, phase === 'go' ? Math.cos(P.yaw) * W.speed : 0); P.speed = W.speed;

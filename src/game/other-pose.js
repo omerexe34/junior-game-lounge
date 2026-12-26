@@ -20,10 +20,10 @@ export function createOtherPose({ ground, deck }) {
   let pair = null, crank = 0.001, wheelF = 0.001, wheelR = 0.001, coast = 0.001, air = 0.001, rise = 0.001, pitchP = 0.001, vyP = 0.001, impact = 0.001, lift = 9.5, toLand = 9.5, landT = 0.001, gaze = -0.12, sway = 0.001, yawP = 0.001, doll = false, fresh = true, up = false, crashV = false; o3.matrixAutoUpdate = false; o3.rotation.order = 'YXZ';
 
   /** Bankta oturan arkadaş (game/oturma.js): yayanın çömelme baytı tavrın sırasıdır; oturağın boyunu bu telefon kendi dünyasından ölçer. Matarası ve telefonu görünmez, o sırada düz oturur. */
-  const Z = createSit(); let clapped = false;
+  const Z = createSit(), wall = {}; let clapped = false, tone = 0, toneT = 0.001;
   function seat(v, dt, hs) {
-    let c = hs < 0.4 && !v.air ? Math.round(v.crouch * 15) : 0; if (c && Z.k < 0.02) { const x = v.x - Math.sin(v.yaw) * HIP, z = v.z - Math.cos(v.yaw) * HIP, h = ground.height(x, z, v.y + 0.75) - v.y; if (h > 0.3 && h < 0.68) { Z.h = h; Z.back = ground.ray(x, v.y + h + 0.3, z, -Math.sin(v.yaw), 0, -Math.cos(v.yaw), 0.5, 0.02) < 0.45 ? 1 : 0; } else c = 0; }
-    if (fresh) Z.k = c ? 1 : 0; const t = c === act.drink || c === act.phone ? act.rest : c; A.clap = t === act.clap && !clapped; clapped = t === act.clap; return Z.update(dt, c > 0, t || act.rest) ? Z : null;
+    let c = hs < 0.4 && !v.air ? Math.round(v.crouch * 15) : 0; if (c && Z.k < 0.02) { const x = v.x - Math.sin(v.yaw) * HIP, z = v.z - Math.cos(v.yaw) * HIP, h = ground.height(x, z, v.y + 0.75) - v.y; if (h > 0.3 && h < 0.68) { Z.h = h; ground.collide(x - Math.sin(v.yaw) * 0.12, z - Math.cos(v.yaw) * 0.12, 0.15, v.y + h + 0.2, v.y + h + 0.4, wall); Z.back = wall.hit ? 1 : 0; } else c = 0; }
+    if (fresh) { Z.k = c ? 1 : 0; tone = c; } if (c !== tone && c && (toneT += dt) < 0.12) c = tone || act.rest; else { tone = c; toneT = 0; } /* iki durum arasında karışan sayı başka bir tavır sanılmaz */ const t = c === act.drink || c === act.phone ? act.rest : c; A.clap = t === act.clap && !clapped; clapped = t === act.clap; return Z.update(dt, c > 0, t || act.rest) ? Z : null;
   }
   function undoll() { if (doll) pair.rider.stopRagdoll(); doll = false; }
   const A = {
