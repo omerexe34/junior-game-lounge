@@ -87,14 +87,14 @@ export function createShots(M, bus, state) {
     /**
      * İniş. impact: yüzeye dik hız (m/s; 1-14). Gücü düşüşün enerjisidir (heft): 0,8 m kısa bir "tup", 3 m bütün bedeni sarsan uzun ve pes bir gümlemedir; aradaki fark kulakta da üç dört kattır.
      * Lastikler ezilir (gum), kadro ve zemin vurur (land), öbür teker hemen ardından basar; büyüdükçe süspansiyon tıslar, dibe vurur, sürücü soluğunu bırakır, bisiklet bir kez sekip oturur.
-     * seat: merdivene oturan iniş tek ağır vuruştur; sekme ve sürtme duyulmaz, arkasından gelen basamaklar anlatır.
+     * seat: merdivene oturan iniş. steps: teker basamağa indi; sekme duyulmaz, arkasını gelen basamaklar anlatır.
      * Tertemiz inişte çınlama (perfect), savruk inişte lastik sürter. Geri kalan her şey o an çekilir, büyük inişte daha derin ve uzun (M.dip).
      */
-    land: (impact = 5, quality = 'clean', mat = 'stone', seat = false) => {
+    land: (impact = 5, quality = 'clean', mat = 'stone', seat = false, steps = seat) => {
       const k = seat ? Math.max(0.3, heft(impact)) : heft(impact), h = hard(), t = 0.026 + 0.03 * k; if (k < 0.07) return H('soft', 0.16 + 1.6 * k, rr(1, 1.12)); M.dip(1 - 0.62 * Math.sqrt(k), 0.09 + 0.16 * k);
       H('soft', 0.1 + 0.26 * k, rr(0.98, 1.06) * (1.08 - 0.2 * k), 0, 0, 0.1); if (k > 0.13) H('land', 0.86 * k, rr(0.98, 1.04) * (1.14 - 0.24 * k), 0, 0, 0.16); H('gum', 0.84 * k, rr(0.96, 1.04) * (1.16 - 0.3 * k), 0.004, 0, 0.12); H('soft', 0.07 + 0.36 * k, rr(0.84, 0.92), t);
-      if (h < 0.6) H('pof', 0.06 + 0.4 * k, 0.9, 0.01); else H('takir', (0.04 + 0.32 * k) * (0.25 + 0.75 * loose()), rr(0.85, 1), 0.016); H('chain', (0.02 + 0.26 * k) * (0.5 + 0.5 * h), rr(0.9, 1.1), 0.02);
-      if (k > 0.3) { H('psss', 0.04 + 0.26 * k * (1 - 0.6 * h), rr(0.8, 0.95), 0.03); if (!seat) { H('soft', 0.24 * k, rr(1.02, 1.12), 0.2 + 0.05 * k); H('chain', 0.14 * k * h, rr(1, 1.2), 0.21 + 0.05 * k); } } if (k > 0.7) H('bottom', 0.2 + 1.1 * (k - 0.7), rr(0.96, 1.06), 0.03, 0, 0.12); if (k > 0.5 && once('hih', 2.5)) H('hih', 0.05 + 0.16 * k, rr(0.94, 1.08), 0.045);
+      if (h < 0.6) H('pof', 0.06 + 0.4 * k, 0.9, 0.01); else H('takir', (0.04 + 0.32 * k) * loose(), rr(0.85, 1), 0.016); H('chain', (0.02 + 0.26 * k) * (0.5 + 0.5 * h), rr(0.9, 1.1), 0.02);
+      if (k > 0.3) { H('psss', 0.04 + 0.26 * k * (1 - 0.6 * h), rr(0.8, 0.95), 0.03); if (!steps) { H('soft', 0.24 * k, rr(1.02, 1.12), 0.2 + 0.05 * k); H('chain', 0.14 * k * h, rr(1, 1.2), 0.21 + 0.05 * k); } } if (k > 0.7) H('bottom', 0.2 + 1.1 * (k - 0.7), rr(0.96, 1.06), 0.03, 0, 0.12); if (k > 0.5 && once('hih', 2.5)) H('hih', 0.05 + 0.16 * k, rr(0.94, 1.08), 0.045);
       if (/wood|metal/.test(mat)) H(kitOf(mat)[2], 0.7 * k + 0.12, 0.8); if (/dirt|trail|gravel|sand|grass/.test(mat)) H('stepLoose', 0.16 + 0.6 * k, 0.7, 0.006);
       if (quality === 'sketchy') { H('surt', 0.5, rr(0.92, 1.05), 0.05, 0, 0.08); H('chain', 0.18, 0.85, 0.12); H('soft', 0.35, 1.15, 0.19); }
     },
@@ -147,7 +147,7 @@ export function createShots(M, bus, state) {
   bus.on('chain', e => { if (e.phase === 'link') { last.link = M.ctx.currentTime; S.link(e.n); } else if (e.money) S.linkEnd(e.n); });
   bus.on('transfer', e => e.link || later('transfer', 0.85, () => S.transfer())); bus.on('simit', () => later('simit', 0.4, S.simit)); bus.on('milestone', () => later('milestone', 0.6, S.milestone)); bus.on('zone', () => once('zone', 12) && S.zone());
   bus.on('bell', () => S.bell()); bus.on('jump', e => S.jump(e.k ?? 0.5)); bus.on('takeoff', e => S.takeoff(e.vel?.length?.() ?? 8)); bus.on('bump', e => once('bump', 0.1) && S.bump(e.impact));
-  bus.on('land', e => { if (e.airTime < 0.12 || e.quality === 'crash') return; S.land(e.impact, e.quality, state.player?.mat, !!e.seat); const link = M.ctx.currentTime === last.link; if (e.seat) S.seat(sat((e.impact - 1) / 6), link ? 0 : e.chain); else if (e.quality === 'perfect' && !link) S.perfect(); });
+  bus.on('land', e => { if (e.airTime < 0.12 || e.quality === 'crash') return; S.land(e.impact, e.quality, state.player?.mat, !!e.seat, !!(e.seat || state.player?.onStairs)); const link = M.ctx.currentTime === last.link; if (e.seat) S.seat(sat((e.impact - 1) / 6), link ? 0 : e.chain); else if (e.quality === 'perfect' && !link) S.perfect(); });
   bus.on('stairs', e => { if (e.phase === 'in') e.air || S.dropIn(e.v); else if (e.phase === 'floor') S.floor(e.v); else if (e.phase === 'tens') S.tens(e.n / 10); });
   bus.on('crash', e => S.crash(e.impact)); bus.on('splash', () => S.splash()); bus.on('respawn', e => once('respawn', 0.3) && !e?.travel && S.respawn()); bus.on('mount', e => (e.on ? S.mount() : S.dismount())); bus.on('step', e => e.hard && S.stepHard(state.player?.mat));
   return S;

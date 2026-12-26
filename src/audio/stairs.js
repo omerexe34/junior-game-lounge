@@ -6,9 +6,9 @@ import { MACKA_STAIRS, STREET } from '../world/macka-plan.js';
  * gözün gördüğü sert vuruş sert, yumuşağı yumuşak duyulur ve hiçbir ikisi birbirine benzemez; güçlü vuruş taşa çakar ve kadroyu takırdatır, zayıfı yalnız lastiğin tok basışıdır.
  * Hız duyulur: yavaş inişte her basamak tek başına, dolgun bir "tup"tur; hızlandıkça sertleri çoğalır, aradaki basamaklar sıkışıp gevşeyen bir takırtıya döner. Makineli tüfek gibi eşit saymaz: hiçbir basamak öncekinin örneğini, perdesini, anını yinelemez. Darbeler ses saatinde önceden planlanır: kare hızı ritmi bozmaz.
  * Bisiklet duyulur: arkası sert kadro kurudur, uzun süspansiyonlu basamakları tok bir pofla yutar ve yağı fısıldar; yalnız ucuz bisikletin gevşek parçaları takırdar.
- * Basamak duyulur: taş, Maçka'nın tuğlası, ahşap ve saç ızgara ayrı kayıtlardır (KIT).
+ * Basamak duyulur: taş, Maçka'nın tuğlası, ahşap ve saç ızgara ayrı kayıtlardır (KIT); aradaki kısık tıpırtı da o malzemedendir.
  */
-export const KIT = { stone: ['tac', 'tok', 'toc', 1], brick: ['tugon', 'tugon', 'tugar', 1.05], wood: ['ahson', 'ahson', 'ahsar', 1.05], metal: ['izgon', 'izgon', 'izgar', 1] }; // [ön teker sert, ön teker yumuşak, arka teker, düzey]
+export const KIT = { stone: ['tac', 'tok', 'toc', 1, 'ta'], brick: ['tugon', 'tugon', 'tugar', 1.05, 'ta'], wood: ['ahson', 'ahson', 'ahsar', 1.05, 'ahson'], metal: ['izgon', 'izgon', 'izgar', 1, 'izgon'] }; // [ön teker sert, ön teker yumuşak, arka teker, düzey, aradakiler]
 /** Fizik tuğlayı bilmez, ona taştır; kulak yerinden tanır: Maçka parkının sürülen şeridi. */
 const son = MACKA_STAIRS.at(-1), BRICK = { x0: 174, x1: 204, z0: STREET.z1, z1: son.z + son.go.reduce((s, q) => s + (q.land || q * son.run), 0) + 2 };
 export const floorOf = P => (P.pos && (P.mat === 'stone' || P.mat === 'concrete') && P.pos.x > BRICK.x0 && P.pos.x < BRICK.x1 && P.pos.z > BRICK.z0 && P.pos.z < BRICK.z1 ? 'brick' : P.mat);
@@ -25,7 +25,7 @@ export function createStairs(M) {
     t += 0.005 * accent(i + 5.1, 0, 1); H(K[top ? 0 : 1], g * a, low * rr(0.95, 1.03), t, 0.08); H(K[2], g * lerp(0.58, 0.7, fast) * b, low * rr(0.94, 1.04), t + T * (REAR + late), 0.06);
     if (loose > 0.05 && top) H('takir', g * loose * lerp(0.2, 0.46, fast) * a, rr(0.9, 1.14), t + 0.009 + 0.05 * Math.abs(late)); if (b > 1) H('chain', g * (0.35 + 0.65 * hard) * lerp(0.08, 0.22, fast) * b, rr(0.88, 1.12), t + T * 0.55); if (hard < 0.35) H('pof', g * 0.6 * (1 - hard) * a, rr(0.92, 1.08), t + 0.004);
     if (hard < 0.6 && b > 1.05) H('psss', g * 0.24 * (1 - hard), rr(1.05, 1.35), t + 0.012);
-    const rear = Math.round(n * REAR); for (let j = 1, m = 0; j < n && m < 2; j++) if (j !== rear) { m++; H('ta', g * lerp(0.17, 0.2, fast) * accent(i + j * 1.7, 0.4, 0.89), low * rr(0.86, 1.1), t + (j + accent(i + j * 3.1, -0.16, 0.16)) / n * T); } // arka tekerin düştüğü basamak zaten duyuluyor
+    const rear = Math.round(n * REAR); for (let j = 1, m = 0; j < n && m < 2; j++) if (j !== rear) { m++; H(K[4], g * lerp(0.17, 0.2, fast) * accent(i + j * 1.7, 0.4, 0.89), low * rr(0.86, 1.1), t + (j + accent(i + j * 3.1, -0.16, 0.16)) / n * T); } // arka tekerin düştüğü basamak zaten duyuluyor
   }
   return {
     /** on: tekerler basamakta mı, v hız, hard kadronun sertliği. İnişte fiziğin basamak sayacını (P.stair) izler; tırmanırken sayaç durur, basamak hızdan sayılır. */

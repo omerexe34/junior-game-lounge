@@ -3,7 +3,7 @@
 assets/ses.bin: sürüşün gerçek örnekleri (merdiven, lastik, iniş, zincir, çatal). python3 tools/ses-paketi.py <ham klasörü>
 Ham kayıtlar depoda yoktur: ElevenLabs /v1/sound-generation ile bir kez üretildi (sahibinin hesabı), adları ve istekleri KAYIT'tadır; yenisi aynı adla klasöre konup betik yeniden koşulur.
 Bir kayıttaki tek vuruşlar ayıklanır, keskin tıkırtıyla katlanır, tayfı hedefe çekilir (hepsi aynı bisikletten çıkmış gibi durur), kuyruğu kesilir. Tepe ve RMS sentezinkiyle aynıdır: oyundaki düzeyler değişmez.
-Biçim: u32 (büyük uçlu) JSON boyu, JSON { ad: [bayt yeri, örnek sayısı, tepe, ilk adım] }, ardından 4 bitlik IMA ADPCM (32 kHz tek kanal; iki örnek bir bayt, önce alt yarı). Okuyan: src/audio/ornek.js
+Biçim: u32 (büyük uçlu) JSON boyu, JSON { ad: [bayt yeri, örnek sayısı, tepe, ilk adım, ilk değer] }, ardından 4 bitlik IMA ADPCM (32 kHz tek kanal; iki örnek bir bayt, önce alt yarı). Okuyan: src/audio/ornek.js
 """
 import json, os, subprocess, sys
 import numpy as np
@@ -51,12 +51,13 @@ def bitir(x, even=None, hot=1.4):
     x = np.tanh(x / np.abs(x).max() * hot) / np.tanh(hot) * 0.9
     if even: x = x * min(1, even / np.sqrt((signal.sosfilt(signal.butter(2, 450, 'hp', fs=SR, output='sos'), x) ** 2).mean()))
     return x
-def kat(ad, n, govde, tik, tikg, hedef, dur, tau, even, hot=1.4, tdur=0.02):
+def kat(ad, n, govde, tik, tikg, hedef, dur, tau, even, hot=1.4, tdur=0.02, tekrar=1):
     G = havuz(govde, max(dur, .12), n); T = havuz(tik, 0.06, n) if tik else None
     for i in range(n):
         x = kes(G[i], dur, tau)
         if T: t = kes(T[(i * 3 + 1) % n], tdur * 3, tdur / 3, .002); x[:len(t)] += tikg * t[:len(x)]
-        yield f'{ad}{i}', bitir(kes(cek(x, hedef), dur, tau * 2), even, hot)
+        for _ in range(tekrar): x = cek(x, hedef)
+        yield f'{ad}{i}', bitir(kes(x, dur, tau * 2), even, hot)
 def dongu(ad, dur, hedef=None, bas=0.6, gec=0.35, duz=0.0, hedef_rms=0.17, en=13):
     """Kayıttan dikişsiz döngü. duz: yavaş yükseliş alçalışın ne kadarı düzlenir."""
     x = oku(ad); a = int(bas * SR); n = int(dur * SR); g = int(gec * SR)
@@ -72,14 +73,14 @@ P.update(kat('tugon', 6, ['tugla3', 'tugla2', 'tas5'], ['tugla4'], .8, [-18, -9,
 P.update(kat('ahson', 6, ['ahsap3', 'ahsap1', 'ahsap2'], ['tik1'], .25, [-17, -5, -3.5, -8, -16, -24, -32], .17, .038, .125, 2.4)); P.update(kat('ahsar', 6, ['ahsap2', 'ahsap3', 'ahsap1'], None, 0, [-11, -3, -5, -12, -21, -30, -38], .2, .045, .115, 2.4))
 P.update(kat('izgon', 6, ['izgara3', 'izgara2'], ['izgara1'], .35, [-19, -9, -7, -5, -6.5, -11, -17], .2, .036, .11, 2.4)); P.update(kat('izgar', 6, ['izgara2', 'izgara3'], ['izgara1'], .2, [-14, -6, -5, -6.5, -9, -14, -20], .2, .036, .11, 2.4))
 P.update(kat('land', 4, ['inis4', 'inis2', 'inis1', 'inis3'], ['tugla4', 'tik1'], .4, [-10, -7, -3.5, -5, -10, -17, -25], .42, .085, None, 2.8)); P.update(kat('gum', 4, ['inis2', 'inis4', 'tas3'], None, 0, [-8, -4.5, -4, -8.5, -16, -24, -32], .4, .08, None, 3)); P.update(kat('soft', 4, ['tas6', 'inis3', 'tas4'], TIK, .15, [-10, -4, -5, -8, -14, -22, -30], .16, .036, None))
-P.update(kat('chain', 6, ['zincir1', 'zincir2'], None, 0, [-30, -20, -9, -5.5, -5, -9, -15], .2, .045, None, 1.2)); P.update(kat('takir', 6, ['kadro1', 'zincir1'], None, 0, [-32, -20, -9, -5, -5, -10, -16], .1, .024, .112, 1.2))
+P.update(kat('chain', 6, ['zincir1', 'zincir2'], None, 0, [-30, -20, -9, -5.5, -5, -9, -15], .2, .045, None, 1.2, tekrar=3)); P.update(kat('takir', 6, ['kadro1', 'zincir1'], None, 0, [-32, -20, -9, -5, -5, -10, -16], .1, .024, .112, 1.2, tekrar=3))
 def oh(i): # çatal: yağın hışırtısı, yumuşak girer
     x = oku(['catal3', 'catal1', 'catal2'][i]); e = zarf(x, 40); a = int(np.argmax(e[:len(e) - SR // 3])) - int(.05 * SR); d = x[max(0, a):][:int(.26 * SR)]; d = cek(d, [-34, -20, -11, -5, -5, -9, -16], 12); n = len(d); t = np.arange(n) / n; return bitir(d * np.minimum(1, t / .14) * (1 - t) ** 1.5, None, 1.2)
 P.update({f'psss{i}': oh(i) for i in range(3)})
 P['smooth'] = dongu('asfalt1', 2.4, [-20, -7, -3, -7, -13, -19, -24], duz=.7)
 P['cobble.a'] = dongu('parke1', 2.4, [-11, -4, -3.5, -9, -16, -22, -28]); P['cobble.b'] = dongu('parke2', 2.4, [-11, -4, -3.5, -9, -16, -22, -28], duz=.3); P['brick'] = dongu('tuglayol1', 2.4, [-24, -12, -8, -4.5, -5, -9, -15], duz=.4)
-P['grass'] = dongu('cim1', 2.4, [-32, -21, -14, -8, -5, -5, -6], duz=.7); P['dirt'] = dongu('toprak1', 2.4, [-12, -4, -4, -8, -15, -21, -27], duz=.4); P['trail'] = dongu('toprak2', 2.4, [-18, -8, -6, -4.5, -8, -13, -18], duz=.85); P['gravel'] = dongu('cakil1', 2.4, [-24, -15, -11, -7, -4, -6, -9], duz=.3)
-P['wood.b'] = dongu('ahsapyol1', 2.4, [-14, -3, -3, -10, -20, -27, -34], duz=.6); P['islak'] = dongu('islak1', 2, [-30, -20, -12, -7, -5, -6, -8], duz=.5)
+P['grass'] = dongu('cim1', 2.4, [-32, -21, -14, -8, -5, -5, -6], duz=.95); P['dirt'] = dongu('toprak1', 2.4, [-12, -4, -4, -8, -15, -21, -27], duz=.4); P['trail'] = dongu('toprak2', 2.4, [-18, -8, -6, -4.5, -8, -13, -18], duz=.85); P['gravel'] = dongu('cakil1', 2.4, [-24, -15, -11, -7, -4, -6, -9], duz=.3)
+P['wood.b'] = dongu('ahsapyol1', 2.4, [-14, -3, -3, -10, -20, -27, -34], duz=.95); P['islak'] = dongu('islak1', 2, [-30, -20, -12, -7, -5, -6, -8], duz=.5)
 def taneli(kit, dur, v, gap, yatak, yatakg, oyna=.25):
     """Derzden derze: v hızında 'gap' metrede bir, iki teker; kendi başına sarar."""
     n = round(dur * v / gap); N = int(dur * SR); d = np.zeros(N); r = np.random.default_rng(3)
@@ -94,17 +95,22 @@ P['ciyak'] = surekli('ciyak1', 1.5, [-40, -20, -7, -3, -6, -14, -22]); P['kazi']
 
 STEP = [7]
 while len(STEP) < 89: STEP.append(min(32767, max(STEP[-1] + 1, int(STEP[-1] * 1.1 + .0001))))
-def sik(x):
-    """IMA ADPCM; adım tablosu burada ve okuyanda aynı kuralla kurulur."""
-    tepe = np.abs(x).max(); y = np.round(x / tepe * 32000).astype(int); i0 = int(np.argmin([abs(s - max(16, abs(int(y[1] - y[0])) * 2)) for s in STEP])); p, i, out = 0, i0, bytearray(); b = 0
-    for k, v in enumerate(y.tolist()):
+def tur(y, p, i):
+    """Bir kodlama turu: (baytlar, son değer, son adım)."""
+    out, b = bytearray(), 0
+    for k, v in enumerate(y):
         s = STEP[i]; d = v - p; c = 8 if d < 0 else 0; m = min(7, abs(d) * 4 // s); q = s * (2 * m + 1) >> 3; p = max(-32768, min(32767, p - q if c else p + q)); i = max(0, min(88, i + (-1 if m < 4 else 2 * (m - 3)))); c |= m
         if k & 1: out.append(b | c << 4)
         else: b = c
     if len(y) & 1: out.append(b)
-    return bytes(out), round(float(tepe), 4), i0
+    return bytes(out), p, i
+def sik(x, donen):
+    """IMA ADPCM; adım tablosu burada ve okuyanda aynı kuralla kurulur. donen: döngüye bir tur ısınıp girilir, yoksa kodlayıcı sıfırdan yetişirken her başa sarış çıtlar."""
+    tepe = np.abs(x).max(); y = np.round(x / tepe * 32000).astype(int).tolist(); p, i = 0, int(np.argmin([abs(s - max(16, abs(y[1] - y[0]) * 2)) for s in STEP]))
+    if donen: _, p, i = tur(y, p, i)
+    return tur(y, p, i)[0], round(float(tepe), 4), i, p
 bas, govde = {}, b''
-for ad, x in P.items(): b, t, i = sik(x); bas[ad] = [len(govde), len(x), t, i]; govde += b
+for ad, x in P.items(): b, t, i, p = sik(x, not ad[-1].isdigit()); bas[ad] = [len(govde), len(x), t, i, p]; govde += b
 J = json.dumps(bas, separators=(',', ':')).encode(); yol = os.path.join(os.path.dirname(__file__), '../assets/ses.bin'); open(yol, 'wb').write(len(J).to_bytes(4, 'big') + J + govde)
 print(len(P), 'örnek,', round(sum(len(x) for x in P.values()) / SR, 1), 'sn,', round(os.path.getsize(yol) / 1024), 'KB')
 if '--dok' in sys.argv:

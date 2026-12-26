@@ -10,7 +10,7 @@ export function makeOrnek() {
     return {
       has: k => k in H, names: () => Object.keys(H),
       get(k) {
-        const [at, len, top, i0] = H[k], d = new Float32Array(len), g = top / 32000; let p = 0, x = i0;
+        const [at, len, top, i0, p0 = 0] = H[k], d = new Float32Array(len), g = top / 32000; let p = p0, x = i0;
         for (let i = 0; i < len; i++) { const y = b[o0 + at + (i >> 1)], c = i & 1 ? y >> 4 : y & 15, m = c & 7, q = STEP[x] * (2 * m + 1) >> 3; p = Math.max(-32768, Math.min(32767, c & 8 ? p - q : p + q)); x = Math.max(0, Math.min(88, x + (m < 4 ? -1 : 2 * (m - 3)))); d[i] = p * g; }
         for (let i = 0, m = Math.min(8, len); i < m; i++) if (!/[.a-z]$/.test(k)) d[len - 1 - i] *= i / m; return d; // tek vuruşun ucu sıfırda biter
       },

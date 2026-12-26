@@ -35,6 +35,8 @@ export function createMixer(ctx, { voices: MAX = 56, bank = null, awake = () => 
   /** Hazır örnek; banka henüz oraya gelmediyse null (o ses bu kez duyulmaz, kare beklemez). */
   const get = (key, make) => { let b = bufs.get(key); if (!b) { const d = bank ? bank.take(key) : make(); if (!d) return null; bufs.set(key, b = wrap(d)); } return b; };
   const hitBuf = (n, i) => get(n + i, () => renderHit(n, i)), loopBuf = n => get(n, () => renderLoop(n));
+  /** Yolun dinlenme düzeyi değişir. İniş kısması (dip) sürerken yeni düzey onun dönüşüne yazılır: eski dönüş kalsaydı merdivene inince şehir ve müzik öne çıkardı. */
+  let held = 0; const rest = (n, v, tau) => { if (REST[n] === v) return; REST[n] = v; const g = bus[n].gain, t = ctx.currentTime; if (t < held) { g.cancelScheduledValues(held); g.setTargetAtTime(v, held, 0.08); } else g.setTargetAtTime(v, t, tau); };
   let voices = 0; const done = () => { voices--; }, last = {};
 
   const M = {
@@ -42,11 +44,11 @@ export function createMixer(ctx, { voices: MAX = 56, bank = null, awake = () => 
     under(on) { trim.gain.setTargetAtTime(boost * (on ? 0.5 : 1), ctx.currentTime, on ? 0.09 : 0.35); },
     ctx, out: clip, bus, send, sendUi, duck(k, tau) { world.gain.setTargetAtTime(k, ctx.currentTime, tau); wetWorld.gain.setTargetAtTime(k * 0.75, ctx.currentTime, tau); }, world: world.gain, sound: sound.gain,
     /** Vuruş anında geri kalan her şey (sürüş, ortam, müzik) kısa bir an çekilir: iniş küçük hoparlörde de seçilsin. k: kalan pay (0.63: 4 dB), hold: ne kadar (sn). */
-    dip(k = 0.63, hold = 0.12) { const t = ctx.currentTime; for (const n in REST) { const g = bus[n].gain; g.cancelScheduledValues(t); g.setTargetAtTime(REST[n] * (n === 'ride' ? k : Math.max(k, 0.63)), t, 0.005); g.setTargetAtTime(REST[n], t + hold, 0.08); } },
+    dip(k = 0.63, hold = 0.12) { const t = ctx.currentTime; held = t + hold; for (const n in REST) { const g = bus[n].gain; g.cancelScheduledValues(t); g.setTargetAtTime(REST[n] * (n === 'ride' ? k : Math.max(k, 0.63)), t, 0.005); g.setTargetAtTime(REST[n], held, 0.08); } },
     /** Müziğin süzgeci. open 0..1 tizi açar ve müziği yükseltir (en çok 2,6 dB: rüzgâr ve lastik onu örtmesin); havada (up) bas çekilir ve tiz sonuna dek açılır, inişte ikisi birden geri gelir. */
-    sky(open, up) { const t = ctx.currentTime; open1 = 1 + 0.35 * open; REST.music = open1 * room1; bus.music.gain.setTargetAtTime(REST.music, t, 0.3); veil.frequency.setTargetAtTime(up ? 15000 : 3600 + 5400 * open, t, up ? 0.14 : 0.03); thin.frequency.setTargetAtTime(up ? 210 : 20, t, up ? 0.1 : 0.012); },
+    sky(open, up) { const t = ctx.currentTime; open1 = 1 + 0.35 * open; rest('music', open1 * room1, 0.3); veil.frequency.setTargetAtTime(up ? 15000 : 3600 + 5400 * open, t, up ? 0.14 : 0.03); thin.frequency.setTargetAtTime(up ? 210 : 20, t, up ? 0.1 : 0.012); },
     /** Sürüşün önü açılır (k 0..1): şehir ve müzik geri çekilir, merdiven hiçbirinin altında kalmaz. */
-    front(k) { const t = ctx.currentTime; REST.amb = AMB * (1 - 0.5 * k); room1 = 1 - 0.34 * k; bus.amb.gain.setTargetAtTime(REST.amb, t, 0.15); bus.music.gain.setTargetAtTime(REST.music = open1 * room1, t, 0.15); },
+    front(k) { room1 = 1 - 0.34 * k; rest('amb', AMB * (1 - 0.5 * k), 0.15); rest('music', open1 * room1, 0.15); },
     musicVol: musicVol.gain, node, get voices() { return voices; },
     /** Tek vuruş. at: şimdiden itibaren sn. wet: yankıya giden pay. Aynı varyant art arda gelmez. */
     hit(to, name, gain, rate = 1, at = 0, pan = 0, wet = 0, dur = 0) {

@@ -1,6 +1,6 @@
 // Sürüşün sesi: merdivenin ritmi, hızla artan rüzgâr, kombonun basamakları, havadaki hareketler, yandan geçiş. Tarayıcısız: karıştırıcının yerine çağrıları yazan sahte bir ağ.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { BEAT, accent, beatEvery } from '../src/game/stair-beat.js'; import { createRide, hardness, looseness, windOf } from '../src/audio/ride.js'; import { createShots } from '../src/audio/shots.js'; import { createPass } from '../src/world/life-pass.js'; import { floorOf } from '../src/audio/stairs.js';
+import { BEAT, accent, beatEvery } from '../src/game/stair-beat.js'; import { createRide, hardness, looseness, windOf } from '../src/audio/ride.js'; import { createShots } from '../src/audio/shots.js'; import { createPass } from '../src/world/life-pass.js'; import { floorOf } from '../src/audio/stairs.js'; import { createMixer } from '../src/audio/mixer.js';
 import { Ground } from '../src/core/ground.js'; import { createBus } from '../src/core/events.js'; import { byId } from '../src/data/catalog.js'; import { HITS, CIN } from '../src/audio/bank.js';
 const param = () => ({ value: 0, setTargetAtTime() {}, setValueAtTime() {}, cancelScheduledValues() {}, exponentialRampToValueAtTime() {} }), node = () => ({ gain: param(), frequency: param(), Q: param(), detune: param(), connect() {}, disconnect() {}, start() {}, stop() {}, type: '' });
 /** hits: [an, ad, güç, hız]; loops: döngünün son düzeyi ve frekansı. */
@@ -65,11 +65,23 @@ test('yandan geçiş: direk ve insan bir kez duyulur, duvar boyunca susar ama da
 });
 test('basamağın malzemesi duyulur: Maçka tuğladır (fizik ona taş der), ahşap ve saç kendi kaydıyla çalar', () => {
   assert.equal(floorOf({ mat: 'stone', pos: { x: 189, z: 100 } }), 'brick'); assert.equal(floorOf({ mat: 'stone', pos: { x: 0, z: 100 } }), 'stone'); assert.equal(floorOf({ mat: 'grass', pos: { x: 189, z: 100 } }), 'grass');
-  const first = (mat, x) => { const M = fake(), R = createRide(M, () => byId.marti), P = rider({ speed: 4, onStairs: true, mat, pos: { x, y: 0, z: 100 } }); P.stair.on = true; for (let t = 0; t < 1; t += 1 / 60) { P.stair.t = t; P.stair.step += 4 / 0.3 / 60; P.stair.rate = 4 / 0.3; M.ctx.currentTime = t; R.update(1 / 60, P, true); } return new Set(M.hits.map(h => h[1])); };
-  assert.ok(first('stone', 189).has('tugon') && !first('stone', 189).has('tac')); assert.ok(first('wood', 0).has('ahsar')); assert.ok(first('metal', 0).has('izgon'));
+  const first = (mat, x, v = 4) => { const M = fake(), R = createRide(M, () => byId.marti), P = rider({ speed: v, onStairs: true, mat, pos: { x, y: 0, z: 100 } }); P.stair.on = true; for (let t = 0; t < 1; t += 1 / 60) { P.stair.t = t; P.stair.step += v / 0.3 / 60; P.stair.rate = v / 0.3; M.ctx.currentTime = t; R.update(1 / 60, P, true); } return new Set(M.hits.map(h => h[1])); };
+  assert.ok(first('stone', 189).has('tugon') && !first('stone', 189).has('tac')); assert.ok(first('wood', 0).has('ahsar')); assert.ok(first('metal', 0).has('izgon')); for (const m of ['wood', 'metal']) assert.ok(![...first(m, 0, 11)].some(n => /^(ta|tac|tok|toc)$/.test(n)), m + ' basamakta taş tıkırtısı'); assert.ok(first('stone', 0, 11).has('ta'));
 });
 test('ucuz bisikletin parçaları takırdar, iyisininki susar; ıslakta lastik ciyaklamaz, su serper', () => {
   assert.equal(looseness(byId.marti), 1); assert.equal(looseness(byId.firtina), 0); assert.equal(descend(8, 'ari').filter(h => h[1] === 'takir').length, 0);
   const at = (mat, wet) => { const M = fake(), R = createRide(M), P = rider({ mat, skid: 0.9, brake: 1 }); R.update(0.03, P, true, 0, 1, wet); return M.loops; };
   assert.ok(at('stone', 0).ciyak.g > 0.2 && at('stone', 0).kazi.g < at('stone', 0).ciyak.g && at('dirt', 0).ciyak.g === 0 && at('dirt', 0).kazi.g > 0.5); assert.ok(at('stone', 1).ciyak.g < at('stone', 0).ciyak.g * 0.2 && at('stone', 1).islak.g > 0.15 && at('stone', 0).islak.g === 0);
+});
+test('merdivene inen teker sekmez, kayan lastik tahtada toprak kazımaz', () => {
+  const land = (onStairs, bike) => { const M = fake(), bus = createBus(); createShots(M, bus, { player: rider({ onStairs }), bike: () => byId[bike] }); bus.emit('land', { airTime: 0.6, impact: 6, quality: 'clean', seat: 0, chain: 0 }); return M.hits; };
+  assert.ok(land(false, 'ari').some(h => h[0] > 0.15 && h[1] === 'soft')); assert.ok(!land(true, 'ari').some(h => h[0] > 0.15 && h[1] === 'soft')); assert.ok(land(true, 'marti').some(h => h[1] === 'takir') && !land(true, 'ari').some(h => h[1] === 'takir' && h[2] >= 0.002));
+  const M = fake(); createRide(M).update(0.03, rider({ mat: 'wood', skid: 0.9, brake: 1 }), true); assert.ok(M.loops.kazi.g < M.loops.ciyak.g);
+});
+test('iniş kısması sürerken merdiven başlarsa şehir ve müzik kısık düzeye döner, eskisine değil', () => {
+  const live = v0 => { let ev = [[0, v0, 0]]; return { get value() { return v0; }, set value(v) { v0 = v; ev = [[0, v, 0]]; }, setTargetAtTime(v, t, c) { ev.push([t, v, c]); ev.sort((a, b) => a[0] - b[0]); }, cancelScheduledValues(t) { ev = ev.filter(e => e[0] < t || e[0] === 0); }, setValueAtTime() {}, at(t) { let x = ev[0][1]; ev.forEach(([a, v, c], i) => { const b = Math.min(t, ev[i + 1]?.[0] ?? t); if (c && b > a) x = v + (x - v) * Math.exp(-(b - a) / c); }); return x; } }; };
+  const any = () => new Proxy({}, { get: (o, k) => o[k] ??= /^(connect|disconnect)$/.test(k) ? () => {} : live(1), set: (o, k, v) => { o[k] = v; return true; } }), ctx = { currentTime: 0, sampleRate: 8000, destination: {}, createBuffer: (c, n) => ({ getChannelData: () => new Float32Array(n) }) };
+  for (const k of ['Gain', 'WaveShaper', 'DynamicsCompressor', 'BiquadFilter', 'Convolver']) ctx['create' + k] = any;
+  const M = createMixer(ctx, { bank: { take: () => null } }), amb = M.bus.amb.gain, mus = M.bus.music.gain, a0 = amb.at(0); ctx.currentTime = 1; M.dip(0.4, 0.25); ctx.currentTime = 1.1; M.front(1); assert.ok(amb.at(1.2) < a0 * 0.75);
+  assert.ok(Math.abs(amb.at(3) - a0 * 0.5) < 0.01, `şehir ${amb.at(3)}`); assert.ok(Math.abs(mus.at(3) - 0.66) < 0.02, `müzik ${mus.at(3)}`); ctx.currentTime = 4; M.front(0); assert.ok(Math.abs(amb.at(6) - a0) < 0.01);
 });
