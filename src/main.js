@@ -5,6 +5,7 @@ import { createBus } from './core/events.js';
 import { createInput } from './core/input.js';
 import { sat } from './core/math.js';
 import { createNative } from './core/native.js';
+import { stocked } from './core/crate.js';
 import { drain, keepPrograms, prewarm } from './core/prewarm.js';
 import { createFlow } from './core/flow.js';
 import { createBlackBox } from './core/karakutu.js';
@@ -66,7 +67,7 @@ async function boot() {
   const audio = createAudio(bus, { helmet: byId[store.data.loadout.helmet]?.style !== 'none', touch: TOUCH, level: quality.level, bike: () => byId[wear().bike] }); // sesler dünya kurulurken ayrı bir işçide üretilir
   let ui = null; const bar = createLoadBar({ bar: $('#load-bar'), text: $('#load-text') }), early = (p, t) => { performance.mark('jf:yukle ' + p); bar(p, t); };
   const step = async (p, t) => { early(p, t); await new Promise(r => setTimeout(r)); };
-  const world = await createWorld({ scene, renderer, ground, quality, textures, baked, progress: early });
+  await stocked; const world = await createWorld({ scene, renderer, ground, quality, textures, baked, progress: early });
   const life = createLife({ scene, world, ground, quality, mats: world.mats, bus });
   const missions = createMissions({ scene, world, ground, store, bus, quality }); if (missions.markers) missions.markers.eye = camera; // bakış dışındaki işaretler çizilmez
   world.env.setHour?.(store.data.settings.hour ?? 17.2);

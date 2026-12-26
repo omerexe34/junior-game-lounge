@@ -6,6 +6,7 @@
   "description": "Ege kasabasında geçen açık dünya freeride bisiklet oyunu",
   "scripts": {
     "build": "node tools/build.mjs",
+    "app": "node tools/app.mjs",
     "pisir": "node tools/pisir.mjs index.html",
     "dev": "node tools/serve.mjs",
     "test": "node --import ./tools/node-assets.mjs --test \"tests/*.test.mjs\"",

@@ -44,6 +44,6 @@ async function load(level, say) {
 /** Paketi ister. Dönen söz, parçaları açılınca { ad: ağaç }, kullanılamıyorsa null verir; hata vermez. found: paketin geleceği (true) ya da gelmeyeceği (false) erkenden belli olan söz. */
 export function openBaked(level) {
   let say; const found = new Promise(r => { say = r; }), end = r => { say(false); performance.mark?.('jf:pismis ' + (r ? 'hazır' : 'yok')); return r; };
-  const able = !tape && (level === 'low' || level === 'mid') && globalThis.DecompressionStream && /^http/.test(document.baseURI);
+  const able = !tape && (level === 'low' || level === 'mid') && globalThis.DecompressionStream && !/^(file|about|data|blob):/.test(document.baseURI); // oralardan komşu dosya okunamaz; iOS kabuğunun kendi adresi (http değil) okunur
   return Object.assign(able ? load(level, say).catch(e => { console.warn('[pişmiş dünya] kullanılamadı:', e.message); return null; }).then(end) : Promise.resolve(end(null)), { found });
 }

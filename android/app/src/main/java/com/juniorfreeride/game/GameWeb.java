@@ -106,7 +106,7 @@ final class GameWeb extends WebView {
         return new WebResourceResponse(mime, encoding, code, reason, Collections.singletonMap("Cache-Control", "no-cache"), body);
     }
 
-    /** Oyun tek dosyadır; kalan türler ileride yanına dosya konursa diyedir. */
+    /** Betik modülü yalnız kendi türüyle açılır; kalanlarda doğru tür tarayıcının tahmin yürütmesini önler. */
     private static String mime(String path) {
         switch (path.substring(path.lastIndexOf('.') + 1)) {
             case "html": return "text/html";

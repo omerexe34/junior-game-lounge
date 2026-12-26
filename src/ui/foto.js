@@ -1,3 +1,4 @@
+import { pictureUrl } from '../core/crate.js';
 import { h } from './dom.js';
 import tepedenLimana from '../../assets/foto/tepedenLimana.webp';
 import gecitler from '../../assets/foto/gecitler.webp';
@@ -18,7 +19,7 @@ import simit from '../../assets/foto/simit.webp';
 /** Oyunun içinde çekilmiş fotoğraflar (dev/ui-foto.mjs): hatlar kendi kimliğiyle, meydanlar 'm_' önekiyle. */
 const RAW = { tepedenLimana, gecitler, batiHatti, dag_slalom, dag_cam, dag_sarikiz, dag_kaz, m_cinaralti, m_saatli, m_kordon, m_bacanak, m_dag_ocak, m_dag_pump, m_dag_kaz, simit }, url = {};
 export const hasPhoto = id => !!RAW[id];
-const src = id => (url[id] ||= URL.createObjectURL(new Blob([RAW[id]], { type: 'image/webp' })));
+const src = id => (url[id] ||= pictureUrl(RAW[id]));
 export const photo = id => h('img.foto', { src: RAW[id] ? src(id) : null, alt: '', draggable: 'false', style: id === 'simit' ? 'object-position:22% 50%' : null }); // simit karenin solunda: dar kutuda kesilmesin
 /** Var olan resmin fotoğrafını değiştirir. */
 export function setPhoto(img, id) { if (img._id !== id) { img._id = id; if (RAW[id]) img.src = src(id); } }

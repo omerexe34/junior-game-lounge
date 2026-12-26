@@ -1,14 +1,14 @@
 // Derlenmiş oyunu başsız tarayıcıda çalıştırır ve bir senaryo dosyası uygular.
-// Kullanım: node tools/play.mjs <senaryo.mjs> [--size 960x540] [--touch] [--q high|auto] [--url dosya] [--dpr 1] [--throttle 4 (işlemciyi yavaşlat)]
+// Kullanım: node tools/play.mjs <senaryo.mjs> [--size 960x540] [--touch] [--q high|auto] [--url dosya ya da uygulama klasörü] [--dpr 1] [--throttle 4 (işlemciyi yavaşlat)]
 //   [--paket klasör]: sayfayı http ile, o klasördeki dünya paketleriyle (dunya-*.bin, tools/pisir.mjs) açar.
 //   [--mesa kök | --mesa sistem]: SwiftShader yerine Mesa llvmpipe. Telefon çipleri gibi mediump'ı 16 bit hesaplar; duyarlık kusurları yalnız burada görünür.
 //   kök: libegl-mesa0 libegl1 libgles2 libglvnd0 paketlerinin açıldığı klasör (apt-get download + dpkg -x); sistem: paketler kuruluysa.
 // Senaryo: export default async (h) => {...}; h = { page, eval, start, sim, shot, keys, go, log }
-import { createRequire } from 'node:module'; import { resolve } from 'node:path'; import { pathToFileURL } from 'node:url'; import { rmSync, writeFileSync } from 'node:fs'; import { bundle } from './build.mjs'; import { host } from './host.mjs';
+import { createRequire } from 'node:module'; import { resolve } from 'node:path'; import { pathToFileURL } from 'node:url'; import { rmSync, writeFileSync } from 'node:fs'; import { bundle } from './build.mjs'; import { host, isFolder } from './host.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright'), a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; };
 const [w, h] = opt('size', '960x540').split('x').map(Number), touch = a.includes('--touch'), q = opt('q', 'mid');
 let file = opt('url', null); const temp = !file; if (temp) { file = resolve(`.preview/build-${process.pid}.html`); writeFileSync(file, await bundle({ minify: false })); }
-const packs = opt('paket', null), server = packs ? await host(resolve(file), { packs: resolve(packs) }) : null, at = server?.url || pathToFileURL(file).href;
+const packs = opt('paket', null), server = packs || isFolder(file) ? await host(resolve(file), { packs: packs && resolve(packs) }) : null, at = server?.url || pathToFileURL(file).href;
 const mesa = opt('mesa', null), lib = mesa && mesa !== 'sistem' ? { LD_LIBRARY_PATH: resolve(mesa, 'usr/lib/x86_64-linux-gnu'), __EGL_VENDOR_LIBRARY_DIRS: resolve(mesa, 'usr/share/glvnd/egl_vendor.d') } : {};
 const b = await chromium.launch({ env: mesa ? { ...process.env, ...lib, EGL_PLATFORM: 'surfaceless', LIBGL_ALWAYS_SOFTWARE: '1', GALLIUM_DRIVER: 'llvmpipe' } : process.env, args: ['--use-gl=angle', ...(mesa ? ['--use-angle=gles-egl', '--enable-gpu', '--in-process-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
 const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: +opt('dpr', 1) }), page = await ctx.newPage(); let errors = 0;
