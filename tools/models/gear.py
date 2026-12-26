@@ -1,6 +1,6 @@
 """Sürücü parçaları: python3 tools/models/gear.py gear.forma [parça,parça] [--view] [--level 2] [--bake] [--pose atak] [--alt gogus]
 Modül: tools/models/gear/<ad>.py içinde PARTS = {ad: işlev(H) -> SPart}. H: jf.body.Human (gövde, H.rig iskelet). İsteğe bağlı: META, VIEWS (ad -> (göz, bakılan, açı)), WITH (önizlemede gövdenin üstüne giydirilecek başka parçalar), SKIN = False (gövdeyi çizme),
-MAPS(P): doku dosyaları yazar. Değişmeyen parçalar önbellekten gelir. Çıktı: assets/models/<ad>.bin ve .preview/models/<ad>.png"""
+MAPS(P): doku dosyaları yazar, KAYNAK: modülün okuduğu öteki dosyalar (tools/models içinden; değişince önbellek yenilenir). Değişmeyen parçalar önbellekten gelir. Çıktı: assets/models/<ad>.bin ve .preview/models/<ad>.png"""
 import argparse, hashlib, importlib, inspect, os, pickle, sys, time
 from multiprocessing import get_context
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); ROOT = os.path.abspath(HERE + '/../..'); OUT = ROOT + '/.preview/models'; CACHE = OUT + '/cache-gear'
@@ -13,7 +13,7 @@ def _key(mod, fn, name):
     src = inspect.getsource(mod)
     for f in getattr(mod, 'PARTS', {}).values():
         if f is not fn and inspect.isfunction(f) and f.__name__ != '<lambda>': src = src.replace(inspect.getsource(f), '')
-    lib = ''.join(open(f'{HERE}/jf/{f}', encoding='utf8').read() for f in ('sdf.py', 'mesh.py', 'body.py', 'cloth.py', 'pbd.py')); return hashlib.sha1((src + name + lib + open(OUT + '/rig.json').read()).encode()).hexdigest()[:16]
+    lib = ''.join(open(f'{HERE}/jf/{f}', encoding='utf8').read() for f in ('sdf.py', 'mesh.py', 'body.py', 'cloth.py', 'pbd.py')); h = hashlib.sha1((src + name + lib + open(OUT + '/rig.json').read()).encode()); [h.update(open(f'{HERE}/{f}', 'rb').read()) for f in getattr(mod, 'KAYNAK', ())]; return h.hexdigest()[:16]
 def _run(a):
     modname, name = a; mod = importlib.import_module(modname); fn = mod.PARTS[name]; path = f'{CACHE}/{modname}.{name}.{_key(mod, fn, name)}.pkl'
     if os.path.exists(path): return name, path, 0
