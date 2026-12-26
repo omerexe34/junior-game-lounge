@@ -118,7 +118,7 @@ async function launch(options = {}, prepare = null) {
     back: () => ev(() => !!(window.JFHost && JFHost.back())),
     async play() {
       await ev(() => __game.manual(true)); // kareleri biz ilerletiriz
-      await page.locator('.screen.title button', { hasText: 'Oyna' }).first().tap();
+      await page.locator('.screen.title button', { hasText: 'Sür' }).first().tap();
       await page.waitForFunction(() => !__game.ui.screen);
     },
     async shot(name) {
@@ -192,7 +192,7 @@ const PARTS = {
     });
     check(hops === 'true,0', 'molada bırakılan Zıpla boşa gider', hops);
 
-    for (const name of ['settings', 'more', 'quick', 'stops', 'garage', 'map', 'missions']) {
+    for (const name of ['settings', 'quick', 'stops', 'garage', 'map', 'missions']) {
       await a.ev(n => { __game.ui.open('pause'); __game.ui.open(n); __game.frame(1 / 60); }, name);
       const at = await a.screen(); if (at !== name) { check(false, name + ' açılmadı', at); continue; }
       let steps = 0; while (steps < 4 && await a.screen() === name && await a.back()) steps++;
@@ -257,7 +257,7 @@ const PARTS = {
     check(await money() === want, 'yarım kalmış kayıt yedekle onarıldı', await money());
 
     // Kayıt taşıma: kod panoya gider, yeni kurulan uygulamada tek dokunuşla okunur
-    const press = (p, name) => p.page.locator('.screen button:visible', { hasText: name }).first().tap(), saves = p => p.ev(() => __game.ui.open('more', 'save'));
+    const press = (p, name) => p.page.locator('.screen button:visible', { hasText: name }).first().tap(), saves = p => p.ev(() => __game.ui.open('settings', 'save'));
     await saves(a); await press(a, 'Kopyala'); const code = await a.ev(() => JFNative.paste()); check(/^JF1\./.test(code), 'Kopyala: kod telefonun panosunda', code.slice(0, 12));
     const backup = await a.ev(() => [JFNative.load(), JFNative.saved()]); await a.close();
     const c = await launch(); await c.booted(); await saves(c); await press(c, 'Yapıştır'); check(await c.ev(() => !!document.querySelector('.kod')), 'panoda kod yoksa kutu açılır'); await press(c, 'Vazgeç');
@@ -313,7 +313,7 @@ const PARTS = {
     const a = await launch({ chrome88: true }); await a.booted();
     check(await a.ev(() => !window.structuredClone), 'Chrome 88 işlevleriyle oyun açılır');
     await a.play();
-    for (const name of ['map', 'garage', 'settings', 'more', 'missions', 'pause', 'quick', 'kart']) {
+    for (const name of ['map', 'garage', 'settings', 'missions', 'pause', 'quick', 'kart']) {
       await a.ev(n => {
         const g = __game, p = g.P.pos; // kart için hattın bütün kapıları bir anda geçilir
         if (n === 'kart') for (const q of g.missions.active.run.item.src.points) for (const d of [-0.3, 0.3]) { p.set(q.x + Math.sin(q.yaw) * d, q.y + 0.05, q.z + Math.cos(q.yaw) * d); g.missions.active?.run.update(1 / 30, g.P, 0); }

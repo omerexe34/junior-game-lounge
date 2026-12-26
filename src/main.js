@@ -135,7 +135,7 @@ async function boot() {
   let warned = store.persistent; // tarayıcının deposu kapalıysa (gizli sekme, engellenmiş çerez) oyuncu bilsin
   function begin() {
     if (veiled) return void setTimeout(begin, 50);
-    if (!warned && !manualStep) { warned = true; setTimeout(() => bus.emit('toast', { text: t('This browser does not keep your save'), sub: t('Copy it before you leave: Settings, More, Save data'), kind: 'bad' }), 1500); }
+    if (!warned && !manualStep) { warned = true; setTimeout(() => bus.emit('toast', { text: t('This browser does not keep your save'), sub: t('Copy it before you leave: Settings, Save data'), kind: 'bad' }), 1500); }
     const go = () => { pacer.settle(); endDemo(); playing = true; pacer.excuse(1); if (document.hidden) pauseNow(); }; if (manualStep) go(); else cut(go, 160);
   }
 

@@ -1,0 +1,38 @@
+import { mark } from '../i18n/index.js';
+import { ITEMS } from './catalog.js';
+
+/**
+ * Coin dükkânı: paketler, indirim takvimi, günlük hediye ve günlük görevler. Saf veri ve fonksiyonlar; oyuncunun durumu store.js'te (data.market).
+ * Kurallar (docs/devir/gorev-ekonomi.md): indirimden önce fiyat artmaz, sayaç gerçek bitişi gösterir, kaçırılan gün hiçbir şeyi sıfırlamaz, her bisiklet sürerek de alınır.
+ */
+export const PACKS = [
+  { id: 'coins_60k', coins: 60000, usd: 0.99, tl: 29.99 }, { id: 'coins_150k', coins: 150000, usd: 1.99, tl: 59.99 },
+  { id: 'coins_400k', coins: 400000, usd: 4.99, tl: 129.99 }, { id: 'coins_1m', coins: 1000000, usd: 9.99, tl: 249.99 },
+];
+/** Bir kez alınır, bir saat sürmüş oyuncuya görünür. */
+export const STARTER = { id: 'starter', coins: 40000, items: ['sahin', 'he_ff'], usd: 0.99, tl: 19.99, after: 3600 };
+
+/** Yedi günlük hediye; yedinciden sonra baştan. */
+export const GIFTS = [1000, 1500, 2000, 2500, 3000, 4000, 5000];
+export const TASK_PAY = 2000;
+/** Günün üç görevi, her öbekten biri. stat: store istatistiği, n: bugün o kadar artacak. */
+const TASKS = [
+  [{ stat: 'dist', n: 2000, name: mark('Ride 2 km') }, { stat: 'stairs', n: 200, name: mark('Ride 200 m of stairs') }],
+  [{ stat: 'transfers', n: 5, name: mark('Land 5 transfers') }, { stat: 'perfect', n: 6, name: mark('Land 6 times perfectly') }],
+  [{ stat: 'tricks', n: 12, name: mark('Do 12 tricks') }, { stat: 'combos', n: 8, name: mark('Bank 8 combos') }],
+];
+export const tasksOf = day => TASKS.map((l, i) => l[Math.abs((day * 7 + i * 3) >> i) % l.length]);
+
+const DAY = 864e5;
+/** Telefonun kendi takviminde kaçıncı gün. */
+export const dayOf = ms => Math.floor((ms - new Date(ms).getTimezoneOffset() * 60000) / DAY);
+/** İndirimin gezdiği bisikletler: sıra hep aynıdır, her hafta sonu birine gelir. En ucuz üçü indirimsiz de çabuk alınır. */
+export const ROTA = ['kartal', 'ari', 'kackar', 'sahin', 'kasirga', 'keci', 'taklaci', 'ida', 'cakal', 'firtina', 'poyraz', 'yaman', 'devran'];
+const DEAL = 0.3, BIG = { star: 0.4, all: 0.25 };
+/** O anki indirim ya da null: { star: bisiklet, big: ayın ilk hafta sonu mu (bütün bisikletler), off(id) → 0..1, end: bittiği an (ms) }. Cumartesi ve pazar sürer. */
+export function saleAt(ms) {
+  const day = dayOf(ms), dow = (day + 4) % 7; if (dow && dow !== 6) return null; const sat = dow ? day : day - 1, star = ROTA[((sat + 5) / 7 | 0) % ROTA.length], d = new Date(ms), big = d.getDate() - (dow ? 0 : 1) <= 7 && d.getDate() - (dow ? 0 : 1) > 0;
+  return { star, big, end: new Date(d.getFullYear(), d.getMonth(), d.getDate() + (dow ? 2 : 1)).getTime(), off: id => (id === star ? (big ? BIG.star : DEAL) : big && BIKES.has(id) ? BIG.all : 0) };
+}
+const BIKES = new Set(ITEMS.filter(i => i.slot === 'bike' && i.price).map(i => i.id));
+export const dealPrice = (price, off) => (off ? Math.round(price * (1 - off) / 100) * 100 : price);

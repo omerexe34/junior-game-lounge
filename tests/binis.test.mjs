@@ -20,7 +20,7 @@ const SCENE = {
   merdiven: [[4.4, 59.8, -44, 0, 7], () => ({}), 3],
   uçuş: [[liman.from.x - Math.sin(liman.from.yaw) * 4, liman.from.y, liman.from.z - Math.cos(liman.from.yaw) * 4, liman.from.yaw, liman.minSpeed * 1.12], P => ({ pedal: P.grounded && P.speed < liman.minSpeed * 1.12 && !P.landInfo }), 2.8],
   zıpla: [[10, 46.15, 4, 1.57, 7.5], (P, t) => ({ jump: t > 0.3 && t < 0.72 }), 2],
-  viraj: [[10, 46.15, 4, 1.57, 8], (P, t) => ({ steer: t < 0.9 ? 1 : -1 }), 1.8],
+  viraj: [[-80, 2.62, 158, 1.57, 8], (P, t) => ({ steer: t < 0.9 ? 1 : -1 }), 1.8],
   manual: [[10, 46.15, 4, 1.57, 7], () => ({ manual: true, pedal: true }), 1.2],
 };
 /** Sahneyi oynatır; her karede each({ P, A, pose, J, t, dt, cam }) çağrılır. */

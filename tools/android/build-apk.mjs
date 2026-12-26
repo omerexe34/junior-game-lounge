@@ -4,6 +4,7 @@
 //   --aab: yanına Google Play'e yüklenen paketi de koyar (aynı ad, .aab).
 //   Oyunun dosyaları www/ klasöründen gelir (tools/app.mjs); kaynaktan burada yenilenir, gerekirse hazır dünya da pişer (Playwright ister).
 //     --www verilirse o klasör olduğu gibi paketlenir; içinde bu kaynağa ait iki hazır dünya da olmalıdır, yoksa durur (yayın sürümünde bunu kullan).
+//   --yanina: adı "Stepdown Deneme" olan ayrı uygulama; telefondaki asıl oyunun yanına kurulur, kaydına dokunmaz (asıl imza anahtarı elde yokken bunu ver).
 // Araçlar: ANDROID_HOME altındaki SDK (build-tools + platform) varsa o; yoksa Ubuntu paketleri:
 //   apt-get install aapt android-framework-res apksigner zipalign dalvik-exchange   (aapt paketi aapt2'yi de getirir)
 // Anahtar: ~/.junior-freeride/debug.keystore, yoksa üretilir. Depoya KONMAZ. Aynı anahtarla imzalanan yeni sürüm eskisinin üstüne
@@ -11,7 +12,7 @@
 //   JF_KEYSTORE, JF_KEYSTORE_PASS, JF_KEY_ALIAS.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { LEVELS, prepareApp, readApp } from '../app.mjs';
@@ -40,7 +41,8 @@ function fromGradle(pattern) {
   const found = pattern.exec(gradle); if (!found) throw new Error('app/build.gradle içinde bulunamadı: ' + pattern);
   return found[1];
 }
-const ID = fromGradle(/applicationId = '([^']+)'/), MIN = +fromGradle(/minSdk = (\d+)/), TARGET = +fromGradle(/targetSdk = (\d+)/);
+const YANINA = args.includes('--yanina'), LABEL = YANINA ? 'Stepdown Deneme' : 'Stepdown'; if (YANINA && AAB) throw new Error('Deneme uygulaması mağazaya gitmez: --aab ile --yanina birlikte verilmez');
+const BASE = fromGradle(/applicationId = '([^']+)'/), ID = BASE + (YANINA ? '.deneme' : ''), MIN = +fromGradle(/minSdk = (\d+)/), TARGET = +fromGradle(/targetSdk = (\d+)/);
 const [major, minor, patch] = VERSION.split('.').map(Number), CODE = major * 10000 + minor * 100 + patch;
 
 /** Komutu çalıştırıp çıktısını döndürür. Java araçları hata akışına not da düşer: o akış yalnız komut başarısızsa yazdırılır. */
@@ -118,12 +120,14 @@ for (const [name, body] of Object.entries(www)) { mkdirSync(dirname(work('assets
 step(`oyun: ${Object.keys(www).length} dosya, ${kb(Object.values(www).reduce((n, b) => n + b.length, 0))}`);
 
 // Gradle paket adını kendisi ekler; burada elle eklenir
-const manifest = readFileSync(join(MAIN, 'AndroidManifest.xml'), 'utf8').replace('<manifest ', `<manifest package="${ID}" `).replaceAll('${applicationId}', ID);
+const manifest = readFileSync(join(MAIN, 'AndroidManifest.xml'), 'utf8').replace('<manifest ', `<manifest package="${BASE}" `).replaceAll('${applicationId}', ID);
 writeFileSync(work('AndroidManifest.xml'), manifest);
-run(tools.aapt2, ['compile', '--dir', join(MAIN, 'res'), '-o', work('res.zip')]);
+const RES = YANINA ? work('res') : join(MAIN, 'res');
+if (YANINA) { cpSync(join(MAIN, 'res'), RES, { recursive: true }); const f = join(RES, 'values/strings.xml'); writeFileSync(f, readFileSync(f, 'utf8').replace('>Stepdown<', `>${LABEL}<`)); }
+run(tools.aapt2, ['compile', '--dir', RES, '-o', work('res.zip')]);
 const link = ['-I', tools.res, '--manifest', work('AndroidManifest.xml'),
   '--min-sdk-version', MIN, '--target-sdk-version', TARGET, '--compile-sdk-version-code', TARGET, '--compile-sdk-version-name', '16',
-  '--version-code', CODE, '--version-name', VERSION, ...(DEBUG ? ['--debug-mode'] : []), work('res.zip')];
+  '--version-code', CODE, '--version-name', VERSION, ...(DEBUG ? ['--debug-mode'] : []), ...(YANINA ? ['--rename-manifest-package', ID] : []), work('res.zip')];
 run(tools.aapt2, ['link', '-o', work('ham.apk'), '--java', work('gen'), '-A', work('assets'), '-0', '.bin', '-0', '.webp', '--emit-ids', work('kimlik.txt'), ...link]);
 step('kaynaklar ve manifest');
 
@@ -150,8 +154,8 @@ if (!/v2 scheme[^\n]*: true/.test(signed) || !/v3 scheme[^\n]*: true/.test(signe
 for (const [name, body] of Object.entries(www)) if (!unzip(OUT, 'assets/www/' + name).equals(body)) throw new Error('Paketteki dosya derlenenle aynı değil: ' + name);
 
 const badging = run(tools.aapt2, ['dump', 'badging', OUT]);
-const expected = [`name='${ID}'`, `versionCode='${CODE}'`, `targetSdkVersion:'${TARGET}'`, `application-label:'Stepdown'`,
-  `launchable-activity: name='${ID}.MainActivity'`];
+const expected = [`name='${ID}'`, `versionCode='${CODE}'`, `targetSdkVersion:'${TARGET}'`, `application-label:'${LABEL}'`,
+  `launchable-activity: name='${BASE}.MainActivity'`];
 for (const text of expected) if (!badging.includes(text)) throw new Error('Pakette eksik: ' + text);
 const permissions = [...badging.matchAll(/uses-permission: name='([^']+)'/g)].map(m => m[1]).join();
 if (permissions !== 'android.permission.INTERNET,android.permission.ACCESS_NETWORK_STATE,android.permission.VIBRATE,android.permission.RECORD_AUDIO,android.permission.MODIFY_AUDIO_SETTINGS') throw new Error('Beklenmeyen izin: ' + permissions);

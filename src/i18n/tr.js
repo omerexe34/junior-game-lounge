@@ -62,7 +62,8 @@ export default {
   'Evening': 'Akşam',
   'Night': 'Gece',
   'Language': 'Dil',
-  'More': 'Diğer',
+  'Game': 'Oyun',
+  'Yours': 'Senin',
 
   // Diğer: kontroller, kamera, akıcılık, kayıt
   'On the ground': 'Yerde',
@@ -84,7 +85,6 @@ export default {
   'Bell': 'Zil',
   'Pause': 'Mola',
   'Controls': 'Kontroller',
-  'Smoothness': 'Akıcılık',
   'Save data': 'Kayıt',
   'Simple': 'Basit',
   'Classic': 'Klasik',
@@ -374,6 +374,7 @@ export default {
   'End the test ride': 'Deneme sürüşünü bitir',
   'Go!': 'Bas!',
   'Transfer!': 'Transfer!',
+  'Single!': 'Tekli!', 'Double!': 'İkili!', 'Triple!': 'Üçlü!', 'Your first triple!': 'İlk üçlün!', 'First triple': 'İlk üçlü',
   '{n} step|{n} steps': '{n} basamak',
   'Stomped it ×{n}': 'Tam oturdu ×{n}',
   'Not this time': 'Olmadı',
@@ -382,7 +383,7 @@ export default {
   'The Bike Shop': 'Bisikletçi',
 
   // Oyunun kendisi: bildirimler, yükleme, açılış hataları
-  'Copy it before you leave: Settings, More, Save data': 'Çıkmadan kopyala: Ayarlar, Diğer, Kayıt',
+  'Copy it before you leave: Settings, Save data': 'Çıkmadan kopyala: Ayarlar, Kayıt',
   'Test ride over': 'Deneme bitti',
   'The {bike} is back in the shop': '{bike} yine dükkânda',
   'Yours for {n} minute|Yours for {n} minutes': '{n} dakika senin',
@@ -1142,7 +1143,7 @@ export default {
   'Follow {name}': 'İzle: {name}', 'Following {name}': 'İzleniyor: {name}', 'Following': 'İzleniyor', 'Ride for me': 'Benim için sür', '{name} is getting ready': '{name} hazırlanıyor', 'No jump near here': 'Yakında atlanacak yer yok',
   'Tap a rider and the phone follows': 'Sürücüye dokun, telefon onu izler', 'Click a rider and the phone follows': 'Sürücüye tıkla, telefon onu izler', 'This phone cannot film. Photos work.': 'Bu telefon video çekemiyor. Fotoğraf çekebilirsin.', 'Your album is full. Delete something first.': 'Albümün dolu. Önce bir şey sil.',
   'My shots': 'Çektiklerim', 'No shots yet': 'Henüz çekim yok',
-  '{n} shot|{n} shots': '{n} çekim', '{a} of {b} MB': '{b} MB yerin {a} MB kadarı dolu', '{name}, {time}': '{name}, {time}', 'Share': 'Paylaş', 'Save to my phone': 'Telefonuma kaydet', 'Saved to your phone': 'Telefonuna kaydedildi', 'Delete': 'Sil', 'Really delete?': 'Gerçekten sil?', 'That did not work. Try again.': 'Olmadı. Yeniden dene.',
+  '{n} shot|{n} shots': '{n} çekim', '{a} of {b} MB': '{b} MB yerin {a} MB kadarı dolu', '{name}, {time}': '{name}, {time}', 'Share': 'Paylaş', 'Save to my phone': 'Telefonuma kaydet', 'Saved to your phone': 'Telefonuna kaydedildi', 'Really delete?': 'Gerçekten sil?', 'That did not work. Try again.': 'Olmadı. Yeniden dene.',
   // Çevrimiçi: sunucuyu bulma, davet
   'Online': 'Çevrimiçi',
   'Ride with me in Stepdown. Room {code}': "Stepdown'da benimle sür. Oda {code}",
@@ -1301,6 +1302,29 @@ export default {
   'The friend with the camera talks': 'Çeken arkadaş konuşur',
   'The whole ride': 'Sürüş boyunca',
   'Lessons and races': 'Ders ve yarışta',
+
+  // Coin dükkânı (data/market.js, ui/coins.js)
+  'Ride 2 km': '2 km sür',
+  'Ride 200 m of stairs': '200 m merdiven in',
+  'Land 5 transfers': '5 transfer tamamla',
+  'Land 6 times perfectly': '6 kusursuz iniş yap',
+  'Do 12 tricks': '12 hareket yap',
+  'Bank 8 combos': '8 kombo tamamla',
+  'Coins': 'Coin',
+  'Get coins': 'Coin al',
+  'Today': 'Bugün',
+  'Take {money}': 'Al: {money}',
+  'Next gift tomorrow: {money}': 'Yarınki hediye: {money}',
+  'Starter pack': 'Başlangıç paketi',
+  '{bike}, full face helmet and {money}': '{bike}, tam kapalı kask ve {money}',
+  'Once only': 'Yalnız bir kez',
+  'First time double': 'İlk alımda iki kat',
+  'Until Sunday night': 'Pazar gecesine kadar',
+  'Every bike is cheaper until Sunday night': 'Pazar gecesine kadar bütün bisikletler ucuz',
+  'Not on sale yet': 'Satış daha açılmadı',
+  'Coin packs open with the store version': 'Coin paketleri mağaza sürümünde açılır',
+  'The purchase did not go through': 'Satın alma tamamlanmadı',
+  'Thank you': 'Teşekkürler',
 
   // Kaskın kamerası (game/kask-kayit.js, models/gear/aksiyon.js)
   'Camera|on the helmet': 'Kamera',

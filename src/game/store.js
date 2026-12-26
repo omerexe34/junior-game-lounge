@@ -1,4 +1,5 @@
 import { FACTORY, ITEMS, SLOTS, byId, fits, sameModel, stock, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
+import { GIFTS, PACKS, STARTER, TASK_PAY, dayOf, dealPrice, saleAt, tasksOf } from '../data/market.js';
 import { LANGS, coins, dist, num as fmt, t } from '../i18n/index.js';
 
 /**
@@ -30,7 +31,9 @@ const CHOICES = { dost: ['acik', 'ders'], kayit: ['gor', 'kask'], anlar: ['kapal
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const num = (v, d = 0, a = 0, b = 1e12) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
 const nums = o => { const r = {}; if (isObj(o)) for (const k of Object.keys(o)) if (Number.isFinite(o[k])) r[k] = o[k]; return r; };
-const fresh = () => ({ v: SAVE_VERSION, money: START_MONEY, xp: 0, level: 1, owned: [...FREE], loadout: { ...DEFAULT_LOADOUT }, builds: {}, done: {}, best: {}, found: [], ghosts: {}, stats: { ...STATS }, settings: { ...SETTINGS } });
+const fresh = () => ({ v: SAVE_VERSION, money: START_MONEY, xp: 0, level: 1, owned: [...FREE], loadout: { ...DEFAULT_LOADOUT }, builds: {}, done: {}, best: {}, found: [], ghosts: {}, stats: { ...STATS }, settings: { ...SETTINGS }, market: marketOf() });
+/** Coin dükkânının oyuncudaki hâli. step: alınacak hediyenin sırası, got: hediyenin en son alındığı gün, day: görevlerin günü, base: o günün başındaki sayılar, paid: alınan görevler, bought: satın alma sayısı, starter: başlangıç paketi alındı, seen: işlenmiş satın alma fişleri. */
+function marketOf(m) { const o = isObj(m) ? m : {}, L = (a, f) => (Array.isArray(a) ? a.filter(f) : []); return { step: num(o.step) % GIFTS.length | 0, got: num(o.got), day: num(o.day), base: nums(o.base), paid: L(o.paid, i => i === 0 || i === 1 || i === 2), bought: num(o.bought), starter: o.starter === true, seen: L(o.seen, s => typeof s === 'string').slice(-200) }; }
 
 const known = id => (typeof id === 'string' && Object.hasOwn(byId, id) ? byId[id] : null);
 /** Bisikletin kurulumunda kalabilecek parçalar: sahip olunan, ona uyan, fabrikadan gelmeyen. */
@@ -79,7 +82,7 @@ export function repairSave(raw) {
     if (!['string', 'number', 'boolean'].includes(typeof v) || (typeof v === 'number' && !Number.isFinite(v)) || (CHOICES[k] && !CHOICES[k].includes(v))) continue;
     d.settings[k] = LIMITS[k] ? num(v, d.settings[k], ...LIMITS[k]) : v;
   }
-  d.settings.cam = Math.round(d.settings.cam); if (isObj(raw.net)) d.net = raw.net; // birlikte sürüş kimliği (net/account.js)
+  d.settings.cam = Math.round(d.settings.cam); d.market = marketOf(raw.market); if (isObj(raw.net)) d.net = raw.net; // birlikte sürüş kimliği (net/account.js)
   return d;
 }
 
@@ -87,7 +90,7 @@ export function repairSave(raw) {
 function browserStorage() { try { const s = globalThis.window?.localStorage, k = SAVE_KEY + '.dene'; s.setItem(k, '1'); s.removeItem(k); return s; } catch { return null; } }
 
 /** bol: oyuncu daha seçmediyse sınırsız para açık gelir ve öyle yazılır (sonraki sürüm seçeneği kaldırsa da bu telefonda açık kalır). */
-export function createStore(bus, { storage = browserStorage(), autosave = AUTOSAVE_MS, bol = false } = {}) {
+export function createStore(bus, { storage = browserStorage(), autosave = AUTOSAVE_MS, bol = false, now = Date.now } = {}) {
   let timer = 0;
   const data = load(); if (bol && !data.settings.bol) data.settings.bol = 'acik';
 
@@ -111,7 +114,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   /** Sınırsız para: alışveriş kasadan bir şey eksiltmez, seviye kilidi de yoktur. Sürerken kazanılan yine birikir; kapatınca o para görünür, alınanlar dolapta kalır. */
   const rich = () => data.settings.bol === 'acik', /** Seviyesi yetiyor mu? */ open = it => rich() || (it.level || 1) <= data.level;
   /** Bugünkü fiyatı. Satın alınmış bir parçanın başka rengi dörtte birine gelir: aynı çatala iki kez tam para verilmez. */
-  function cost(id) { const it = byId[id]; return FACTORY[it.slot] && data.owned.some(o => byId[o].price > 0 && sameModel(byId[o], it)) ? Math.round(it.price / 40) * 10 : it.price; }
+  function cost(id) { const it = byId[id]; return FACTORY[it.slot] && data.owned.some(o => byId[o].price > 0 && sameModel(byId[o], it)) ? Math.round(it.price / 40) * 10 : it.slot === 'bike' ? dealPrice(it.price, saleAt(now())?.off(id)) : it.price; }
   /** Alınabilir mi? { ok, code: 'ok' | 'unknown' | 'owned' | 'level' | 'money' } */
   function canBuy(id) {
     const it = Object.hasOwn(byId, id) ? byId[id] : null;
@@ -130,6 +133,25 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
     if (slot === 'bike') Object.assign(l, withBike(l, id, data.builds[id])); else l[slot] = id;
     if (FACTORY[slot]) { const b = data.builds[bike.id] = { ...data.builds[bike.id], [slot]: id }; if (id === FACTORY[slot]) delete b[slot]; if (!Object.keys(b).length) delete data.builds[bike.id]; }
     touch(); bus.emit('equip', { id, slot }); return true;
+  }
+  /* Coin dükkânı (data/market.js) */
+  const M = () => data.market;
+  /** Bugünün hediyesi: { step, money, ready }. Kaçırılan gün sırayı bozmaz; saati geri alınmış telefonda yeniden verilmez. */
+  const daily = () => ({ step: M().step, money: GIFTS[M().step], ready: dayOf(now()) > M().got });
+  function takeDaily() { const g = daily(); if (!g.ready) return 0; const m = M(); m.got = dayOf(now()); m.step = (m.step + 1) % GIFTS.length; money(g.money, 'daily'); save(); return g.money; }
+  /** Günün üç görevi: [{ name, n, at: yapılan, done, paid }]. Yeni günde sayılar o andan başlar. */
+  function tasks() {
+    const m = M(), day = dayOf(now()); if (day > m.day) { Object.assign(m, { day, base: {}, paid: [] }); for (const q of tasksOf(day)) m.base[q.stat] = data.stats[q.stat] || 0; touch(); }
+    return tasksOf(m.day).map((q, i) => { const at = Math.min(q.n, Math.max(0, Math.floor((data.stats[q.stat] || 0) - (m.base[q.stat] || 0)))); return { name: q.name, n: q.n, at, done: at >= q.n, paid: m.paid.includes(i), money: TASK_PAY }; });
+  }
+  function takeTask(i) { const q = tasks()[i]; if (!q?.done || q.paid) return 0; M().paid.push(i); money(q.money, 'daily'); save(); return q.money; }
+  /** Alınmayı bekleyen hediye ve görev sayısı. */
+  const waiting = () => +daily().ready + tasks().filter(q => q.done && !q.paid).length;
+  const starter = () => !M().starter && data.stats.time >= STARTER.after && !owned(STARTER.items[0]);
+  /** Mağazanın onayladığı satın alma. receipt: mağazanın fişi; aynı fiş bir kez işlenir. İlk Coin paketi iki kat gelir. Verilen Coin'i döndürür, tanınmayan ya da işlenmiş fişte 0. */
+  function grant(id, receipt) {
+    const p = PACKS.find(q => q.id === id) || (id === STARTER.id && STARTER), m = M(); if (!p || !receipt || m.seen.includes(receipt)) return 0; const pack = p !== STARTER, n = p.coins * (pack && !m.bought ? 2 : 1); m.seen.push(receipt);
+    if (pack) m.bought++; else { m.starter = true; for (const it of p.items) gift(it); } money(n, 'shop'); save(); return n;
   }
   /** quiet: olay yayılmaz; sürerken kazanılan kesede birikir, toplamı sonra bir kez duyurulur (missions-purse.js). */
   function money(n, why = '', quiet = false) {
@@ -155,7 +177,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   w?.addEventListener?.('pagehide', flush);
   globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
-  return { data, buy, canBuy, cost, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, open, xpK: () => levelProgress(data), get rich() { return rich(); }, /** Ekranda yazan para. */ get purse() { return rich() ? Infinity : data.money; }, get persistent() { return !!storage; } };
+  return { data, buy, canBuy, cost, sale: () => saleAt(now()), daily, takeDaily, tasks, takeTask, waiting, starter, grant, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, open, xpK: () => levelProgress(data), get rich() { return rich(); }, /** Ekranda yazan para. */ get purse() { return rich() ? Infinity : data.money; }, get persistent() { return !!storage; } };
 }
 
 /** Duraklatma/garaj ekranı için hazır istatistik satırları: [{label, value}] */
