@@ -85,8 +85,8 @@ function verge(T, g, h, full, m, r0, mats, beyond, a0) {
   for (const sg of [-1, 1]) {
     const V = [], Q = [], K = [], Z = [], J = [], F = [];
     for (let i = 0; i < h; i++) {
-      const s = m.rows[r0 + i], hw = m.hws[r0 + i], e = i * full + (sg < 0 ? 2 : full - 3), inn = e - sg, f = end(i) * fringe(s, sg, hw) + 0.03, t = f / (hw * 0.3), at = [0, 1, 2].map(q => lerp(P[e * 3 + q], P[inn * 3 + q], t));
-      let run = 0, bx = at[0], by = at[1], bz = at[2]; for (const [k, v] of [[-1, 0.7], [0, 0.88], [1, 1], [2, 1]]) { const c = e + sg * k, x = k < 0 ? at[0] : P[c * 3], y = k < 0 ? at[1] : P[c * 3 + 1], z = k < 0 ? at[2] : P[c * 3 + 2], w = grassTone(mats, x, z), dry = smooth(0.42, 0.75, noise2(s * 0.11 + sg * 17, 4.4)), l = v * (0.88 + noise2(s * 0.42, sg * 6 + k) * 0.26); run += Math.hypot(x - bx, y - by, z - bz); bx = x; by = y; bz = z; V.push(x, y, z); Q.push(s, sg * run); K.push(w[0] * l * (1 + dry * 0.3), w[1] * l, w[2] * l * (1 - dry * 0.2));  for (let q = 0; q < 4; q++) Z.push(k > 0 ? g.soft[c * 4 + q] : 0); }
+      const s = m.rows[r0 + i], hw = m.hws[r0 + i], e = i * full + (sg < 0 ? 2 : full - 3), inn = e - sg, f = end(i) * fringe(T, s, sg, hw) + 0.03, t = f / (hw * 0.3), at = [0, 1, 2].map(q => lerp(P[e * 3 + q], P[inn * 3 + q], t));
+      let run = 0, bx = at[0], by = at[1], bz = at[2]; for (const [k, v] of [[-1, 0.7], [0, 0.88], [1, 1], [2, 1]]) { const c = e + sg * k, x = k < 0 ? at[0] : P[c * 3], y = k < 0 ? at[1] : P[c * 3 + 1], z = k < 0 ? at[2] : P[c * 3 + 2], w = grassTone(mats, x, z), dry = smooth(0.42, 0.75, noise2(s * 0.11 + sg * 17, 4.4)), l = v * (0.88 + noise2(s * 0.42, sg * 6 + k) * 0.26); run += Math.hypot(x - bx, y - by, z - bz); bx = x; by = y; bz = z; V.push(x, y, z); Q.push(s, sg * run); K.push(w[0] * l * (1 + dry * 0.1), w[1] * l, w[2] * l * (1 - dry * 0.2));  for (let q = 0; q < 4; q++) Z.push(k > 0 ? g.soft[c * 4 + q] : 0); }
       if (i) for (let k = 0; k < 3; k++) { const a = (i - 1) * 4 + k, b = a + 4; sg > 0 ? quadIdx(J, a, b, b + 1, a + 1) : quadIdx(J, a + 1, b + 1, b, a); }
       lerpTo(P, 3, e, inn, t); lerpTo(U, 2, e, inn, t); lerpTo(C, 3, e, inn, t);
     }

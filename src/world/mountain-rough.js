@@ -57,9 +57,9 @@ export function roots({ batch, ground }, T, p, trees) {
     }
     const v0 = R.range(0.8, 1.1), M = 5, CUT = [[-1.12, -0.34], [-0.74, 0.5], [0, 0.98], [0.74, 0.5], [1.12, -0.34]], LIT = [0.34, 0.8, 1.22, 0.86, 0.34], b0 = V.length / 3, c0 = P.length / 3;
     L.forEach(([x, y, z, a, r, up, on], i) => {
-      const lx = Math.cos(a), lz = -Math.sin(a); CUT.forEach(([e, h], k) => { V.push(x + lx * e * r, y + r * h * up - (up < 0.3 ? 0.03 : 0) - (k % 4 ? 0 : 0.02), z + lz * e * r); const l = LIT[k] * v0 * (on ? 1.16 : 0.92); C.push(l * 0.98, l * 0.86, l * 0.76); U.push(i * 0.34, 0.1 + e * 0.045); });
+      const lx = Math.cos(a), lz = -Math.sin(a); CUT.forEach(([e, h], k) => { V.push(x + lx * e * r, y + r * h * up * (on ? 1 : 0.72) - (up < 0.3 ? 0.03 : 0) - (k % 4 ? 0 : 0.02), z + lz * e * r); const l = LIT[k] * v0 * (on ? 0.8 : 0.62); C.push(l * 0.96, l * 0.82, l * 0.72); U.push(i * 0.34, 0.1 + e * 0.045); });
       const h = on ? Math.max(0, Math.min(0.105, r * 0.98 * up)) : 0; for (const [e, q] of [[-1.5, -0.04], [0, h || -0.04], [1.5, -0.04]]) P.push(x + lx * e * r, y + q, z + lz * e * r);
-      if (i) { for (let k = 0; k + 1 < M; k++) { const f = b0 + (i - 1) * M + k, g = f + M; I.push(f, g + 1, g, f, f + 1, g + 1); } if (on && L[i - 1][6]) for (let k = 0; k < 2; k++) { const f = c0 + (i - 1) * 3 + k, g = f + 3; J.push(f, g + 1, g, f, f + 1, g + 1); } }
+      if (i) { for (let k = 0; k + 1 < M; k++) { const f = b0 + (i - 1) * M + k, g = f + M; I.push(f, g, g + 1, f, g + 1, f + 1); } if (on && L[i - 1][6]) for (let k = 0; k < 2; k++) { const f = c0 + (i - 1) * 3 + k, g = f + 3; J.push(f, g, g + 1, f, g + 1, f + 1); } }
     });
   };
   for (const e of trees) {

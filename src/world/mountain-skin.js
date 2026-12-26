@@ -33,8 +33,8 @@ export function skin(T, p, s, u, hw) {
 export const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 /** Kesik kil yan mı (true), ot mu. Kalkışın ve inişin yanları kürekle kesilmiştir. */
 export const isCut = (T, p, s) => { if (PITTED[T.id] || p.kind === 'floor' || p.kind === 'table') return true; const j = T.jumpAt(s); return !!j && s > j.sA + j.La * 0.35 && s < j.sE - 1.5; };
-/** Otun şeride sarkması (m): düz bir çizgi değil, dil dil. */
-export const fringe = (s, sg, hw) => Math.min(hw * 0.27, 0.06 + 0.62 * smooth(0.2, 0.8, noise2(s * 0.3 + sg * 31, sg * 9 + s * 0.05)));
+/** Otun şeride sarkması (m): düz bir çizgi değil, dil dil. Virajın dış duvarında kil tepeye kadar çıplaktır. */
+export const fringe = (T, s, sg, hw) => (1 - 0.85 * smooth(0.02, 0.09, -sg * T.curv(s) * T._flat(s)) * sat(T.berm * 2)) * Math.min(hw * 0.27, 0.06 + 0.62 * smooth(0.2, 0.8, noise2(s * 0.3 + sg * 31, sg * 9 + s * 0.05)));
 
 let ink = null, from = null;
 /** Yamacın otunun rengi (zemin haritasıyla aynı hesap, ground-bake.js): kenardaki ot arazininkiyle birleşir. Masaüstünde ve testte sabit ton. */
