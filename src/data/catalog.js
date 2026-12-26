@@ -67,10 +67,10 @@ export const ITEMS = [
   // style: 'none' başı açık + bere/şapka, 'half' yarım kask, 'full' full face; model: kaskın kalıbı (kask.js, kaskyarim.js); tones: bölge renkleri; guard: düşme toleransı katkısı
   { slot: 'helmet', id: 'he_transit', name: 'Chime Transit Coast White', price: 0, desc: 'Simple full face for every day', style: 'full', model: 'transit', guard: 8, colors: ['#f4f2ec', '#1747a6'] },
   { slot: 'helmet', id: 'he_mahalle', name: 'Rox Swiftframe Junior', price: 0, desc: 'Light, for the first rides', style: 'half', model: 'hiz', guard: 0, colors: ['#f6f4ee', '#1747a6'], tones: { shellE: '#1747a6', vida: '#ff5410' }, bitis: { shellB: 'saten', shellE: 'parlak' } },
-  { slot: 'helmet', id: 'he_bere', name: 'Bere', price: 0, desc: 'Isıtır, korumaz', style: 'none', guard: 0, colors: ['#33475b', '#e9e2d0'] },
-  { slot: 'helmet', id: 'he_bere_kor', name: 'Balıkçı beresi', price: 120, desc: 'Isıtır, korumaz', style: 'none', guard: 0, colors: ['#c8502b', '#2a2d31'] },
-  { slot: 'helmet', id: 'he_sapka', name: 'Siperli şapka', price: 180, desc: 'Güneşten korur, düşmekten değil', style: 'none', hat: 'cap', guard: 0, colors: ['#1747a6', '#fbf7ee'] },
-  { slot: 'helmet', id: 'he_sapka_siyah', name: 'Siyah şapka', price: 180, desc: 'Güneşten korur, düşmekten değil', style: 'none', hat: 'cap', guard: 0, colors: ['#1f2125', '#d8a62a'] },
+  { slot: 'helmet', id: 'he_bere', name: 'Rox Beanie Navy', price: 0, desc: 'Warm, no protection', style: 'none', guard: 0, colors: ['#33475b', '#e9e2d0'] },
+  { slot: 'helmet', id: 'he_bere_kor', name: 'Rox Beanie Rust', price: 120, desc: 'Warm, no protection', style: 'none', guard: 0, colors: ['#c8502b', '#2a2d31'] },
+  { slot: 'helmet', id: 'he_sapka', name: 'Rox Cap Blue', price: 180, desc: 'Stops the sun, not the ground', style: 'none', hat: 'cap', guard: 0, colors: ['#1747a6', '#fbf7ee'] },
+  { slot: 'helmet', id: 'he_sapka_siyah', name: 'Rox Cap Black', price: 180, desc: 'Stops the sun, not the ground', style: 'none', hat: 'cap', guard: 0, colors: ['#1f2125', '#d8a62a'] },
   { slot: 'helmet', id: 'he_yarim', name: 'Rox Swiftframe Sand', price: 700, desc: 'Open face, deep at the back', style: 'half', model: 'hiz', guard: 8, colors: ['#d8c49a', '#23262b'], tones: { shellD: '#efe6d2', vida: '#ff5410' }, bitis: { shell: 'saten' } },
   // açık kask boyası: colors [ön kabuk, ikinci renk]; tones ve bitis bölge bölge değiştirir (gear/kaskc.js)
   { slot: 'helmet', id: 'he_yarim_kor', name: 'Rox Swiftframe Orange', price: 700, desc: 'Open face, deep at the back', style: 'half', model: 'hiz', guard: 8, colors: ['#ff5410', '#191b1f'], tones: { shellD: '#f5f3ec' } },
