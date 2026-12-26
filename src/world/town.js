@@ -39,7 +39,7 @@ export function build(ctx, hot = null) {
 function exportTransfers(ground) {
   return TRANSFERS.map(t => {
     const yaw = t.yaw || 0, s = Math.sin(yaw), c = Math.cos(yaw), lip = t.y + (t.kicker?.h || 0);
-    const x = t.at[0] - s * 0.5, z = t.at[1] - c * 0.5, y = ground.height(x, z, lip + 0.4), to = t.to;
-    return { id: t.id, name: t.name, desc: t.desc, difficulty: t.dif, minSpeed: t.v, hop: !!t.hop, early: t.early || 0, from: { x, y, z, yaw, w: t.kicker ? 2.6 : 3.4, d: 2.4 }, to: { x: to.x, y: ground.height(to.x, to.z, t.y + 1), z: to.z, yaw, w: to.w, d: to.d } };
+    const x = t.at[0] - s * 0.5, z = t.at[1] - c * 0.5, y = ground.height(x, z, lip + 0.4), to = t.to, Y = [-0.5, -0.25, 0, 0.25, 0.5].map(q => ground.height(to.x + s * to.d * q, to.z + c * to.d * q, t.y + 1));
+    return { id: t.id, name: t.name, desc: t.desc, difficulty: t.dif, minSpeed: t.v, hop: !!t.hop, early: t.early || 0, from: { x, y, z, yaw, w: t.kicker ? 2.6 : 3.4, d: 2.4 }, to: { x: to.x, y: Y[2], z: to.z, yaw, w: to.w, d: to.d, lo: Math.min(...Y), hi: Math.max(...Y) } }; // lo, hi: basamaklara inilen kutuda zeminin en alçak ve en yüksek yeri
   });
 }

@@ -24,10 +24,10 @@ const VISIT = { shop: 2.2, delivery: 3, race: 4.5, zone: 5.5 }; // hedefin önü
 const NO_MARKERS = { gates: off, target: off, transferDone: off, simitGone: off, burst: off, update: off }, NO_GHOST = { load: off, hide: off, update: off };
 
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-/** (x,y,z) noktası yaw'lı kutunun içinde mi? pad: yatay pay, dy: dikey pay (m). */
+/** (x,y,z) noktası yaw'lı kutunun içinde mi? pad: yatay pay, dy: dikey pay (m). Basamaklara inilen kutunun zemini lo ile hi arasındadır. */
 export function inBox(b, p, pad = 0.9, dy = 1.2) {
   const c = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0), x = p.x - b.x, z = p.z - b.z;
-  return Math.abs(p.y - b.y) <= dy && Math.abs(x * c - z * s) <= b.w / 2 + pad && Math.abs(x * s + z * c) <= b.d / 2 + pad;
+  return p.y >= (b.lo ?? b.y) - dy && p.y <= (b.hi ?? b.y) + dy && Math.abs(x * c - z * s) <= b.w / 2 + pad && Math.abs(x * s + z * c) <= b.d / 2 + pad;
 }
 
 /**
