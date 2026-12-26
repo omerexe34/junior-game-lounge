@@ -79,11 +79,11 @@ YAKIN = dict(duzey=1, adim=.0105, ic=.024, bend=5, ag=.0080, dudak=(0, 90)); ORT
 
 def kalip(o): return K.Kalip(K.Govde(**o['govde']), o['bolge'], o['delik'], o.get('yazi', ()), o.get('port'), o['etek'], ic=o.get('ic'))
 def kask(H, ad):
-    o = MODEL[ad]; s = kalip(o); p = SPart(ad, H.rig); p.opt = {'scale': [.4, 1.0, .3, .3], 'floor': .06, 'alone': True, 'own': True}
+    o = MODEL[ad]; s = kalip(o); p = SPart(ad, H.rig); p.opt = {'scale': [.4, 1.0, (.8, .5), (1.2, .6)], 'floor': .06, 'floors': K.TABAN, 'calm': 2, 'alone': True, 'own': True}
     Kf = yuz.Kafa(yuz.biciml(H)); eye = np.array([0, 1.640, .3]); vz = o['siper']
     for i, (keep, lv) in enumerate(((1, YAKIN), (7, ORTA), (5, UZAK))):
         (V, Vn), (E, En) = s.kur(p, keep, lv); m = K.side(V, Vn, eye, False); K.serit(p, V, m, Vn, FITIL[i], 'rubber', keep); at = np.array(ACI[i]); at = at[at >= -46] if s.ic else at; K.dolgu(p, V, Vn, Kf, keep, at, sira=(2, 1, 1)[i])
-        m = K.side(E, En, E + [0, -.1, 0], False); U = K.serit(p, E, m, En, o.get('dip', DIP)[i], 'rubber', keep); k = E[:, 2] < .082 if s.ic else np.ones(len(E), bool); K.yastik(p, U[k], En[k], Kf, keep, (7, 5, 4)[i], acik=bool(s.ic))
+        m = K.side(E, En, E + [0, -.1, 0], False); U = K.serit(p, E, m, En, o.get('dip', DIP)[i], 'rubber', keep); k = E[:, 2] < .082 if s.ic else np.ones(len(E), bool); K.yastik(p, U[k], En[k], Kf, keep, acik=bool(s.ic))
         if s.ic:  # içi görünen çene: üst ve alt kirişin iç kenarı kapanır
             for A, Q, g in ((V - Vn * .003, V, V[:, 1] < 1.606), (U, E, E[:, 2] > .066)): B = Q - K.birim(Q - K.O) * s.ic['kal']; B[np.abs(Q[:, 0]) < 1e-7, 0] = 0; up = np.tile([0, 1. if Q is V else -1., 0], (2, g.sum(), 1)); p.both(K.strip([A[g], B[g]], up), 'liner', keep, w='head')
         f = K.siperlik(p, s, vz, keep, (.014, .028, .060)[i], (.022, .045, .1)[i], kat=(2, 1, 1)[i])
@@ -96,3 +96,8 @@ def kayis(H, ad):
     s = kalip(MODEL[ad]); p = SPart(ad + '.kayis', H.rig); p.opt = {'scale': [.3, .3, .2, .2], 'floor': .3, 'alone': True, 'own': True}; return K.kayis(p, s.f, MODEL[ad]['kayis'], KULAK, KH, .0020)
 PARTS = {**{k: (lambda H, k=k: kask(H, k)) for k in MODEL}, **{k + '.kayis': (lambda H, k=k: kayis(H, k)) for k in MODEL}}
 KAYNAK = ('gear/kabuk.py', 'gear/gozluk.py', 'gear/yuz.py', 'human/yuz.npz')
+SIPER = (.51, .51, .48, .48)  # siperliğin karesi: enine ±K.SU, boyuna K.SZ
+def yazilar(M): return {k: [[*[round(float(q), 4) for q in y['kare']], y['en'], y['boy']] for y in o.get('yazi', ())] for k, o in M.items()}
+def META(P): return {'daire': K.DISK, 'r': K.RAD, 'petek': PETEK, 'siper': SIPER, 'su': K.SU, 'sz': (.03, .27), 'kayis': K.KAYIS, 'yazi': yazilar(MODEL), 'uc': {k: o['siper']['dis'][0][1] for k, o in MODEL.items() if o.get('siper')}}
+SKIN = True
+VIEWS = {'on': ((.62, .16, .98), (0, 1.645, .055), 14, 'head'), 'yan': ((1.2, .03, .05), (0, 1.645, .055), 14, 'head'), 'cephe': ((0, .03, 1.2), (0, 1.645, .055), 14, 'head'), 'arka': ((-.62, .30, -.90), (0, 1.645, .055), 14, 'head')}

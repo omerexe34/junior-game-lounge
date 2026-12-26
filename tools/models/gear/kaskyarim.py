@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 from jf import body as B, fast, mesh as M, sdf as S
 from gear import kabuk as K, yuz
 from gear.gozluk import KH, KULAK
-from gear.kask import PETEK, YAZI, vida
+from gear.kask import PETEK, SIPER as SPR, VIEWS, YAZI, vida, yazilar
 from jf.soft import SPart
 
 OV = K.oval
@@ -43,14 +43,14 @@ HIZ = dict(kayis=YOL,
     siper=dict(z0=.104, dis=[(0, .2230), (12, .2225), (25, .2170), (35, .2030), (40, .1820), (46, .1580), (56, .1310), (67, .1110), (75, .0960), (79, .0830), (74, .0770), (64, .0900), (50, .1120), (32, .1270), (14, .1330), (0, .1345)],
         sirt=.0042, kiris=[([(.05, 8), (.27, 6.5)], .0030), ([(.05, 13.5), (.27, 11)], -.0014), ([(.05, 31), (.27, 26)], -.0014), ([(.05, 38), (.27, 31)], .0030)], kenar=0, hz=.124, yuk=[(.06, 0), (.104, 0), (.120, -.0040), (.134, -.0090), (.155, -.0125), (.18, -.0145), (.225, -.0170)], yas=[(.09, 1), (.13, .95), (.17, .82), (.225, .72)], gen=[(.09, 1), (.12, .985), (.15, .95), (.18, .92), (.225, .88)], mat='shell',
         bolge=[dict(p=[(11.5, .240), (26, .240), (28.5, .180), (30, .130), (13.5, .130)], mat='shellC')], delik=[[(14.5, .1720), (25.0, .1680), (25.8, .1480), (15.0, .1500)]], vida=[(73, .0880, .0066, False), (0, .1500, .0052, True)]))
-MAHALLE = dict(kayis=YOL,
+MAHALLE = dict(kayis=YOL, pay=[.4, .8, (.4, .5), (.9, .6)],
     govde=dict(profil=[(.1400, 1.6000), (.1540, 1.6300), (.1640, 1.6600), (.1680, 1.6860), (.1650, 1.7090), (.1530, 1.7310), (.1310, 1.7520), (.0990, 1.7680), (.0610, 1.7765), (.0210, 1.7770), (-.0170, 1.7695), (-.0510, 1.7520), (-.0780, 1.7250), (-.0940, 1.6910), (-.0990, 1.6550), (-.0960, 1.6240), (-.0880, 1.5960), (-.0740, 1.5700)],
                yan=[(.0930, 1.5800), (.1020, 1.6080), (.1080, 1.6350), (.1100, 1.6620), (.1085, 1.6900), (.1020, 1.7170), (.0890, 1.7410), (.0675, 1.7605), (.0385, 1.7730), (0, 1.7775)], on=2.2, arka=2.12, yum=2.5),
     etek=[(.185, 1.6880), (.150, 1.6860), (.110, 1.6790), (.075, 1.6705), (.040, 1.6600), (.015, 1.6480), (-.010, 1.6310), (-.040, 1.6170), (-.070, 1.6100), (-.110, 1.6070)],
     bolge=[dict(p=[('on', [(0, 1.7290), (.0450, 1.7240)]), ('yan', [(.1200, 1.7060), (.0700, 1.6980), (.0200, 1.6900), (-.0300, 1.6780), (-.0700, 1.6680)]), ('arka', [(.0550, 1.6630), (0, 1.6600)])], r=.001, mat='shell'),
            dict(p=[('ust', [(.0085, .1500), (.0145, .1500), (.0145, .0500), (.0145, -.0900), (.0085, -.0900), (.0085, .0500)])], r=0, mat='shellB', son=2)],
     delik=kara([('on', OV(.0330, 1.7200, .0280, .0110, -6)), ('ust', OV(.0330, .0800, .0330, .0135, 82)), ('ust', OV(.0350, .0220, .0330, .0135, 92)), ('ust', OV(.0310, -.0300, .0300, .0125, 104)), ('arka', OV(.0320, 1.6950, .0290, .0115, 80))], .013, 0),
-    yazi=[dict(c=(-.020, .098), aci=0, en=.080, boy=.020, kare=YAZI[0], mat='shell')],
+    yazi=[dict(c=(-.075, .205), aci=1, en=.092, boy=.023, kare=YAZI[0], mat='shell')],
     siper=dict(z0=.108, ac=.0012, dis=[(0, .1945), (14, .1935), (28, .1875), (40, .1755), (49, .1590), (57, .1410), (65, .1240), (71.5, .1100), (74, .1000), (69, .0945), (60, .1050), (48, .1230), (32, .1350), (14, .1405), (0, .1420)],
         sirt=.0008, kiris=[([(.05, 30), (.27, 25)], 0)], kenar=0, hz=.130, yuk=[(.06, 0), (.108, 0), (.122, -.0042), (.140, -.0122), (.155, -.0175), (.18, -.0245), (.20, -.0300)], yas=[(.09, 1), (.13, .97), (.17, .88), (.20, .82)], gen=[(.09, 1), (.12, .985), (.15, .94), (.18, .89), (.20, .85)], mat='shellB', kal=.0036, vida=[(68.5, .1025, .0050, False)]))
 MODEL = {'mahalle': MAHALLE, 'onsoz': ONSOZ, 'hiz': HIZ}
@@ -59,7 +59,7 @@ YAKIN = dict(duzey=1, adim=.0105, ic=.024, bend=5, ag=.0080, dudak=(0, 90)); ORT
 
 def kalip(o): return K.Kalip(K.Govde(**o['govde']), o['bolge'], o['delik'], o.get('yazi', ()), None, o['etek'])
 def kask(H, ad):
-    o = MODEL[ad]; s = kalip(o); p = SPart(ad, H.rig); p.opt = {'scale': [.4, 1.0, .3, .3], 'floor': .06, 'alone': True, 'own': True}; Kf = yuz.Kafa(yuz.biciml(H)); f = None
+    o = MODEL[ad]; s = kalip(o); p = SPart(ad, H.rig); p.opt = {'scale': o.get('pay', [.4, 1.0, (.8, .5), (1.2, .6)]), 'floor': .06, 'floors': K.TABAN, 'calm': 2, 'alone': True, 'own': True}; Kf = yuz.Kafa(yuz.biciml(H)); f = None
     for i, (keep, lv) in enumerate(((1, YAKIN), (7, ORTA), (5, UZAK))):
         _, (E, En) = s.kur(p, keep, lv); K.dudak(p, E, En, Kf, keep, i)
         if o.get('siper'): f = K.siperlik(p, s, o['siper'], keep, (.014, .028, .060)[i], (.022, .045, .1)[i], kat=(2, 1, 1)[i])
@@ -154,3 +154,5 @@ def kayis(H, ad):
 AD = [*MODEL, 'bere', 'kep']
 PARTS = {**{k: (lambda H, k=k: kask(H, k)) for k in MODEL}, 'bere': bere, 'kep': kep, **{k + '.kayis': (lambda H, k=k: kayis(H, k)) for k in AD}}
 KAYNAK = ('gear/kabuk.py', 'gear/kask.py', 'gear/gozluk.py', 'gear/yuz.py', 'human/yuz.npz')
+def META(P): return {'daire': K.DISK, 'r': K.RAD, 'petek': PETEK, 'siper': SPR, 'su': K.SU, 'sz': (.03, .27), 'kayis': K.KAYIS, 'yazi': yazilar(MODEL), 'uc': {k: o['siper']['dis'][0][1] for k, o in MODEL.items() if o.get('siper')}, 'sip': [[round(float(a), 4), round(float(b), 4)] for a, b in S.curve([(x, z, 0) for x, z in SIP], 40)[:, :2]], 'tepe': TEPE, 'kepsiper': SIPER, 'spx': SPX, 'spz': SPZ, 'etiket': ETIKET}
+SKIN = True

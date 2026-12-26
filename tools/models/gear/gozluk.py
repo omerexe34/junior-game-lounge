@@ -57,3 +57,5 @@ def cam(H, ad):
 
 PARTS = {'armeha': lambda H: cerceve(H, 'armeha'), 'armeha.cam': lambda H: cam(H, 'armeha'), 'yariskan': lambda H: cerceve(H, 'yariskan'), 'yariskan.cam': lambda H: cam(H, 'yariskan')}
 KAYNAK = ('gear/kabuk.py', 'gear/yuz.py', 'human/yuz.npz')
+SKIN = True
+VIEWS = {'on': ((.50, .06, .80), (0, 1.640, .08), 16, 'head'), 'cephe': ((0, .02, .95), (0, 1.636, .08), 16, 'head'), 'yan': ((.95, .10, .30), (0, 1.640, .08), 18, 'head')}

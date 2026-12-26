@@ -13,6 +13,7 @@ from jf import bake, fast, mesh as M, sdf as S
 
 O = np.array([0, 1.650, .045]); SPAN = np.radians(97); RC = np.pi / 2 / SPAN; BIR = .215  # BIR: yan resimde 1 birimin yüzeydeki yaklaşık boyu (m)
 DISK, RAD = (.25, .75), .245  # resim karesinde yan resim dairesi
+TABAN = dict(shell=.50, shellB=.50, shellC=.40, shellD=.50, vida=.5, buckle=.4, velcro=.4)  # boyalı yüz siperlik altında da kirli görünmesin
 sm = lambda t: (lambda q: q * q * (3 - 2 * q))(np.clip(t, 0, 1))
 Poly, birim = shapely.Polygon, M.unit
 aci = lambda q: np.arctan2(q[..., 1], q[..., 0])
@@ -241,13 +242,15 @@ def tabla(T, th): T = np.array(sorted(T), float); return PchipInterpolator(T[:, 
 DOLGU = [(90, 0, 1.7040, .000, .0130, -.0060, .017), (65, 14, 1.7035, .000, .0125, -.0060, .017), (45, 33, 1.7000, .004, .0110, -.0050, .017), (32, 50, 1.6905, .009, .0100, -.0030, .018), (20, 63, 1.6750, .012, .0110, 0, .020), (8, 70, 1.6550, .013, .0130, 0, .021), (-5, 71, 1.6300, .014, .0150, 0, .021), (-15, 68, 1.6080, .014, .0170, 0, .020), (-25, 61, 1.5890, .014, .0180, 0, .019), (-36, 51, 1.5720, .012, .0180, .002, .018), (-46, 36, 1.5480, .004, .0230, .012, .020), (-60, 20, 1.5400, .001, .0250, .016, .021), (-90, 0, 1.5380, .000, .0260, .018, .022)]
 def dolgu(p, rim, n, Kf, keep, at, tablo=DOLGU, sira=2):
     """Vizör kenarından yüze inen astar: alın bandı, yanak yastıkları, çene barının içi. at: istasyon açıları."""
-    a = np.degrees(np.arctan2(rim[:, 1] - 1.640, rim[:, 0]))[::-1]; at = np.asarray(at, float); E = np.stack([np.interp(at, a, (rim - n * .0030)[::-1, k]) for k in range(3)], 1); T = tabla(tablo, at); aa = np.radians(T[:, 0]); D = Kf.P(aa, T[:, 1]); o = np.stack([np.sin(aa), 0 * aa, np.cos(aa)], 1); C = D + np.stack([np.sin(aa), 0 * aa, 0 * aa], 1) * T[:, 2:3] + np.stack([0 * aa, T[:, 4], T[:, 3]], 1); W = E * .72 + C * .28; W[:, 2] = np.minimum(E[:, 2] - T[:, 5], W[:, 2]); G = np.stack([E, W, C, D + o * .0005, D - o * .006], 1); G[[0, -1], :, 0] = 0
+    a = np.degrees(np.arctan2(rim[:, 1] - 1.640, rim[:, 0]))[::-1]; at = np.asarray(at, float); E = np.stack([np.interp(at, a, (rim - n * .0030)[::-1, k]) for k in range(3)], 1); T = tabla(tablo, at); aa = np.radians(T[:, 0]); D = Kf.P(aa, T[:, 1]); o = np.stack([np.sin(aa), 0 * aa, np.cos(aa)], 1); C = D + np.stack([np.sin(aa), 0 * aa, 0 * aa], 1) * T[:, 2:3] + np.stack([0 * aa, T[:, 4], T[:, 3]], 1); W = E * .72 + C * .28; W[:, 2] = np.minimum(E[:, 2] - T[:, 5], W[:, 2]); G = np.stack([E, W, C, D + o * .0005] + ([D - o * .006] if sira > 1 else []), 1); G[[0, -1], :, 0] = 0
     if sira > 1: G = np.array([S.curve(g, 4 * sira + 1) for g in G])
     p.both(loft(G, np.array([0, 1.640, .3])), 'pad', keep, w='head')
-def yastik(p, U, n, Kf, keep, seg=6, r=.0085, ic=.012, yuk=.004, dik=.020, acik=False):
-    """Boyun yastığı: alt kenarın içini dolanan rulo ve ondan başa çıkan astar. U: alt fitilin iç sırası (arkadan öne), n: yüzey yönü."""
-    h = n * [1, 0, 1]; h[[0] if acik else [0, -1], 0] = 0; h = birim(h); C = U - h * ic + [0, yuk, 0]; C[[0] if acik else [0, -1], 0] = 0; F = np.vstack([C[::-1], (C * [-1, 1, 1])[1:]]) if acik else np.vstack([C, (C * [-1, 1, 1])[-2:0:-1]]); p.add(M.sweep(F, r, seg, closed=not acik, up=(0, 1, 0)), 'pad', keep, w='head'); q = C - h * r * .6 + [0, r * .5, 0]; a = np.arctan2(q[:, 0], q[:, 2] - Kf.ZO); y = q[:, 1] + dik; T = Kf.P(a, y, .0005); T[[0] if acik else [0, -1], 0] = 0
-    g = strip([U + [0, .001, 0], C], [[0, -1., 0]] * 2 * 1 if False else np.tile([0, -1., 0], (2, len(U), 1))); p.both(g, 'liner', keep, w='head'); g = strip([q, q * .45 + T * .55 + [0, .002, 0], T], np.tile([0, -1., 0], (3, len(U), 1))); p.both(g, 'liner', keep, w='head'); return C
+def yastik(p, U, n, Kf, keep, r=.0085, ic=.012, yuk=.004, dik=.020, acik=False):
+    """Boyun yastığı: alt kenarın içini dolanan rulo (yalnız yakında) ve ondan başa çıkan astar. U: alt fitilin iç sırası (arkadan öne), n: yüzey yönü. acik: rulo çenede birleşmez."""
+    if keep != 1: k = np.unique(np.r_[np.arange(0, len(U), 2 if keep == 7 else 3), len(U) - 1]); U, n = U[k], n[k]
+    orta = [0] if acik else [0, -1]; h = n * [1, 0, 1]; h[orta, 0] = 0; h = birim(h); C = U - h * ic + [0, yuk, 0]; C[orta, 0] = 0; q = C - h * r * .6 + [0, r * .5, 0] if keep == 1 else C; a = np.arctan2(q[:, 0], q[:, 2] - Kf.ZO); T = Kf.P(a, q[:, 1] + dik, .0005); T[orta, 0] = 0; yon_ = lambda k: np.tile([0, -1., 0], (k, len(U), 1))
+    if keep == 1: F = np.vstack([C[::-1], (C * [-1, 1, 1])[1:]]) if acik else np.vstack([C, (C * [-1, 1, 1])[-2:0:-1]]); p.add(M.sweep(F, r, 7, closed=not acik, up=(0, 1, 0)), 'pad', keep, w='head')
+    R = [q, q * .45 + T * .55 + [0, .002, 0], T] if keep == 1 else [q, T]; p.both(strip([U + [0, .001, 0], C], yon_(2)), 'liner', keep, w='head'); p.both(strip(R, yon_(len(R))), 'liner', keep, w='head'); return C
 
 
 # ---------------------------------------------------------------- siperlik
@@ -322,7 +325,8 @@ def dudak(p, E, En, Kf, keep, i, kesit=None, kal=.026, dik=(.016, .040)):
     """Açık kaskın alt kenarı: kabuğun koyu biyesi, köpüğün alt yüzü, başa değen yastık. E: kenar (arkadan öne). kal: köpüğün eni; dik: yastığın yüksekliği (önde, arkada). Dört yüz birbirine kapalıdır: kabukla baş arasından ışık geçmez."""
     kesit = kesit or ([(-.0050, -.0002, -1, .3), (-.0044, .0012, -.4, .9), (.0004, .0014, .3, 1), (.0024, -.0002, .9, .4), (.0026, -.0046, 1, -.2)], [(-.0050, -.0002, -.5, .9), (.0010, .0014, .5, .9), (.0026, -.0046, 1, 0)], [(-.0050, .0006, -.2, 1), (.0026, -.0040, .8, .4)])[i]
     m = side(E, En, E + [0, -.1, 0], False); U = serit(p, E, m, En, kesit, 'rubber', keep); a = np.arctan2(U[:, 0], U[:, 2] - Kf.ZO); y = U[:, 1]; d = np.stack([np.sin(a), 0 * a, np.cos(a)], 1); r = np.hypot(U[:, 0], U[:, 2] - Kf.ZO); g = np.minimum(np.maximum(r - Kf.r(a, y + .004) - .0085, .004), kal); C = U - d * g[:, None] + np.array([0, .0035, 0]); h = dik[0] + (dik[1] - dik[0]) * sm((np.abs(np.degrees(a)) - 70) / 80); D = Kf.P(a, y + h, .0006); K_ = C * .45 + D * .55 + d * .0035; q = [U, C, K_, D]; [x.__setitem__(([0, -1], 0), 0) for x in q[1:]]
-    up = np.tile([0, -1., 0], (len(E), 1)); p.both(strip([U, C], [up, up]), 'foam', keep, w='head'); p.both(strip([C, K_, D], [up - d * .8, up * .6 - d * .8, up * .8 - d * .6]), 'pad', keep, w='head')
+    if keep != 1: k = np.unique(np.r_[np.arange(0, len(U), 2), len(U) - 1]); U, C, K_, D, d = U[k], C[k], K_[k], D[k], d[k]
+    up = np.tile([0, -1., 0], (len(U), 1)); p.both(strip([U, C], [up, up]), 'foam', keep, w='head'); p.both(strip([C, K_, D], [up - d * .8, up * .6 - d * .8, up * .8 - d * .6]) if keep == 1 else strip([C, D], [up * .7 - d * .8] * 2), 'pad', keep, w='head')
 class Dokuma:
     """Başa gergin oturan dokuma kayış. yol: iki ucu sabit nokta sırası; arası yüzeyin üstünde en kısa yola çekilir."""
     def __init__(s, Kf): from jf import cloth as C; s.S = C.Surface(*Kf.ten)
