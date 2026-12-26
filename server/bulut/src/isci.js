@@ -84,8 +84,8 @@ export default {
   /** Kapı: her istek tek nesneye gider. eeur: Doğu Avrupa, Türkiye'ye en yakın yer. */
   async fetch(req, env) {
     const { pathname } = new URL(req.url); if (!KNOWN.test(pathname) && !(TRY && pathname === '/deneme')) return new Response('{"error":"none"}', { status: 404, headers: { 'content-type': 'application/json' } }); if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS }); // açık arayan robotlar ve tarayıcının ön sorusu nesneyi uyandırmaz
-    if (!TRY || env.DENEME.includes('"door"') && pathname !== '/deneme') { const wait = knocks.take(network(req.headers.get('cf-connecting-ip') || '')); if (knocks.size > 4000) knocks.sweep(); if (wait) return new Response(JSON.stringify({ error: 'slow', wait }), { status: 429, headers: { ...CORS, 'content-type': 'application/json' } }); }
-    if (pathname === '/yonet' && !(req.method === 'POST' && await owns(req, env))) return Response.json({ error: 'key' }, { status: 403 });
+    const owner = pathname === '/yonet'; if (owner && !(req.method === 'POST' && await owns(req, env))) return Response.json({ error: 'key' }, { status: 403 });
+    if (!owner && (!TRY || env.DENEME.includes('"door"') && pathname !== '/deneme')) { const wait = knocks.take(network(req.headers.get('cf-connecting-ip') || '')); if (knocks.size > 4000) knocks.sweep(); if (wait) return new Response(JSON.stringify({ error: 'slow', wait }), { status: 429, headers: { ...CORS, 'content-type': 'application/json' } }); }
     try { if (TRY && env.DENEME.includes('"full":true') && !req.url.endsWith('/deneme')) throw new Error('Exceeded allowed duration in Durable Objects free tier.'); return await env.SUNUCU.get(env.SUNUCU.idFromName('sunucu'), { locationHint: 'eeur' }).fetch(req); } catch (e) { return refusal(req, e); }
   },
 };
