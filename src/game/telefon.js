@@ -75,7 +75,7 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
     const cv = stage.photo(w, h, draw, camera, grain(w * h / 1e6)); camera.aspect = a; camera.fov = g; camera.updateProjectionMatrix(); if (!stage.late) draw(); const small = document.createElement('canvas'), q = small.getContext('2d'); [small.width, small.height] = SMALL; q.imageSmoothingQuality = 'high'; q.drawImage(cv, 0, 0, ...SMALL);
     cv.toBlob(async b => { cv.width = cv.height = 0; if (b) await keep({ kind: 'photo', type: b.type, w, h, ms: 0 }, b, small); busy = false; }, 'image/jpeg', 0.94);
   }
-  function shutter() { if (phase !== 'lens') return; if (kind === 'photo') return photo(); if (rec.on) return stop(); if (busy) return; if (album.room.full && !album.list.some(s => s.kept)) return bus.emit('phone', { what: 'full', kind }); if (rec.start({ free: album.free })) { busy = true; bus.emit('phone', { what: 'rec' }); } else bus.emit('phone', { what: 'norec' }); }
+  function shutter() { if (phase !== 'lens') return; if (kind === 'photo') return photo(); if (rec.on) return stop(); if (busy) return; if (album.room.full && !album.list.some(s => s.kept)) return bus.emit('phone', { what: 'full', kind }); if (rec.start({ left: album.free })) { busy = true; bus.emit('phone', { what: 'rec' }); } else bus.emit('phone', { what: 'norec' }); }
   function stop() { if (!rec.on) return; rec.stop(); bus.emit('phone', { what: 'cut' }); }
 
   /** İzlenen, çekilen resimde ne kadar iyi duruyor: 0 görünmüyor, 1 büyük ve ortada; havadaysa daha iyi. */
