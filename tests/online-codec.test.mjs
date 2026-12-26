@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { HEAD, PING, SIZE, STATES, courseOf, eachState, openTime, put32, readState, writeState } from '../src/net/codec.js';
+import { HEAD, PING, PONG, SIZE, STATES, courseOf, eachState, openTime, put32, readState, writeState } from '../src/net/codec.js';
 import { createClock, pong } from '../src/net/clock.js';
 import { TRICKS } from '../src/game/tricks.js';
 import { rng, wrap } from '../src/core/math.js';
@@ -41,3 +41,7 @@ test('sunucu saati: dalgalanan yolda birkaç milisaniye yanılır, sıçramaz', 
 test('hattın tanımı: yardım düzeyi değişse de aynıdır', () => {
   const r = { id: 'cam', points: [{ x: 1.04, y: 3, z: -2.06, yaw: 0, w: 4 }, { x: 30, y: 1, z: 0 }], times: { gold: 50, silver: 60 }, times0: { gold: 42.04, silver: 55 } }; assert.deepEqual(courseOf(r), { id: 'cam', gold: 42, pts: [[1, -2.1], [30, 0]] });
 });
+
+test('yarıştan önce saat yumuşatılmadan düzelir', () => {
+  let t = 1000; const c = createClock(() => t), ask = lag => { const p = c.ping(), b = new Uint8Array(13), v = new DataView(b.buffer); b[0] = PONG; b.set(p.subarray(1), 1); v.setFloat64(5, t + lag + 5000, true); t += lag * 2; c.pong(b); };
+  const late = () => { const p = c.ping(), b = new Uint8Array(13); b[0] = PONG; b.set(p.subarray(1), 1); new DataView(b.buffer).setFloat64(5, t + 2 + 5000, true); t += 124; c.pong(b); }; late(); const off = () => Math.abs(c.now() - t - 5000); assert.ok(off() > 40); ask(2); assert.ok(off() > 30, 'olağan ölçüm yumuşaktır'); c.sharpen(3); ask(2); assert.ok(off() < 1); });

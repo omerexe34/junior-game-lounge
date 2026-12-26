@@ -254,7 +254,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     if ((p.airborne ?? !p.grounded) || Math.abs(p.speed) > 9) return null; const busy = run && !run.free, P = p.pos; let b = null, bd = 1e9;
     for (const s of spotsNear) {
       if (s.door && fresh > 0 && flat(s, came) < s.r + 2) continue;
-      if (busy && !(s.race === run.item.id && run.phase === 'run' && run.time > 4)) continue; const d = Math.hypot(P.x - s.x, P.z - s.z); if (d > s.r || Math.abs(P.y - s.y) > 3) continue;
+      if (busy && !(s.race === run.item.id && run.phase === 'run' && run.time > 4 && !ctx.rivals.friends)) continue; const d = Math.hypot(P.x - s.x, P.z - s.z); if (d > s.r || Math.abs(P.y - s.y) > 3) continue;
       const k = d + s.rank * 4; if (k < bd) { bd = k; b = s; }
     }
     return b && (busy ? b.again : b.stop && shuttle && shuttle !== b.stop ? busOut : b.out);
@@ -311,7 +311,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   return {
     list, rivals, update, /** Oyuncunun en az bir inişi var: rakipler artık çıkabilir. */ get seasoned() { return lines.total() > 0; }, beat: chain.beat, get chain() { return chain.n; }, start, abort, hud, blips, prompt, pace, leash: () => run?.leash || null, astray: () => run?.astray || null, route: () => run?.route || null, markers,
     /** Hattı tepesinden başlatır. Sürücü önce rollPoint(id) noktasına yuvarlanırken konur. */
-    fly: id => (lines.get(id) ? start(id, true) : null), rollPoint: id => lines.roll(id), nextLine: () => lines.next(), lines: lines.all, rides: lines.rides,
+    fly: id => (lines.get(id) ? start(id, true) : null), rollPoint: id => lines.roll(id), /** Odadaki yarış: sürücü başlangıç yerine konduktan sonra. link: missions-modes.js raceRun. */ together: (id, link) => (lines.get(id) ? start(id, false, link) : null), nextLine: () => lines.next(), lines: lines.all, rides: lines.rides,
     /** Sayfa yenilenirse (ui/donus.js) süren görev ve kese; load yeni sayfada, sürücü yerine konduktan sonra çağrılır. */
     keep: () => ({ id: run?.item.id || '', s: run?.keep?.(), purse: purse.keep() }),
     load(q) { purse.load(q.purse); if (q.id && start(q.id) && q.s) run.load?.(q.s); traveled = false; last.set = false; },
