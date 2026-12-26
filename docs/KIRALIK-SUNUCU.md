@@ -32,7 +32,8 @@ Hazır panel (cPanel, Plesk), yedek paketi, "yönetilen sunucu" **alma**, gerekm
 **Parolayı hiç kimseye yazma.** Claude'a da, sohbete de, dosyaya da. Claude onu istemez, gerekmez. Yanlışlıkla yazdıysan firmanın sayfasından hemen değiştir.
 
 ## 4. Sonrası
-- Claude hesapları bedava sunucudan taşır, yeni adresi oyunun okuduğu dosyaya koyar. Birkaç dakikada herkes yeni sunucudadır.
+- **Hesapların taşınması:** Claude sana ikinci bir satır verir, onu da aynı konsola yapıştırırsın. Yedeğin parolasını sorar, parolayı oraya sen yazarsın (yazarken görünmez). Bitince "taşıdım" de.
+- Claude yeni adresi oyunun okuduğu dosyaya koyar. Oyunu açan herkes yeni sunucuya gider.
 - Sunucu kapanır ya da takılırsa kendiliğinden açılır. Her gece yedek alır, on dört gün saklar. Güvenlik güncellemelerini kendisi kurar.
 - Nasıl gittiğini görmek: konsola `junior` yaz.
 - Kaç kişilik olduğunu değiştirmek: `junior sehir 200`.
