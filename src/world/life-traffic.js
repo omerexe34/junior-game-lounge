@@ -38,7 +38,7 @@ const BODY = 5;
 export function buildVehicles(R, count) {
   return FLEET.slice(0, count).map(([k, color, text]) => {
     const S = spec(k), { r, at } = axles(k), base = R.alloc(BODY + 1), id = R.ready(base, [0, 1, 2].map(lod => kademe(k, lod, color, text)), null);
-    return { id, base, W: S.W, L: S.L, ys: sampleTop(S.top, S.L, 24), kind: k, r, axle: at[0][2] - at[2][2], bones: skeleton([[0, 0, 0, 0], ...at.map(p => [0, ...p]), [0, 0, r, 0]]) };
+    return { id, base, W: S.W, L: S.L, ys: sampleTop(S.top, S.L, 24), kind: k, r, at, axle: at[0][2] - at[2][2], bones: skeleton([[0, 0, 0, 0], ...at.map(p => [0, ...p]), [0, 0, r, 0]]) };
   });
 }
 export function buildBoats(R, count) {
@@ -54,7 +54,7 @@ export function buildBoats(R, count) {
 }
 
 export function createTraffic({ ground, paths, D, mesh, sound, discs, say, sight, disc0 = 0 }) {
-  const r = rng(404), P0 = paths.map(p => { // kapalı yolu eşit 1.5 m aralıklarla örnekler
+  const spot = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bank: 0 }, r = rng(404), P0 = paths.map(p => { // kapalı yolu eşit 1.5 m aralıklarla örnekler
     const pts = p.points, n = pts.length, len = []; let L = 0; for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; len.push(L); L += p.closed === false && i === n - 1 ? 0 : Math.hypot(b.x - a.x, b.z - a.z); } const N = Math.floor(L / 1.5), X = new Float32Array(N), Y = new Float32Array(N), Z = new Float32Array(N), V = new Float32Array(N); let k = 0;
     for (let i = 0; i < N; i++) { const s = i / N * L; while (k < n - 1 && len[k + 1] <= s) k++; const a = pts[k], b = pts[(k + 1) % n], t = (s - len[k]) / Math.max(1e-3, (k < n - 1 ? len[k + 1] : L) - len[k]); X[i] = a.x + (b.x - a.x) * t; Z[i] = a.z + (b.z - a.z) * t; Y[i] = a.y + (b.y - a.y) * t; }
     for (let i = 0; i < N; i++) { const a = (i + N - 2) % N, b = (i + 2) % N, y0 = Math.atan2(X[i] - X[a], Z[i] - Z[a]), y1 = Math.atan2(X[b] - X[i], Z[b] - Z[i]), d = Math.abs(Math.atan2(Math.sin(y1 - y0), Math.cos(y1 - y0))) / 3; V[i] = clamp(Math.sqrt(2.6 / Math.max(d, 1e-3)), 2, 7); } // viraj hızı
@@ -99,7 +99,8 @@ export function createTraffic({ ground, paths, D, mesh, sound, discs, say, sight
         c.wait += frameDt; if (c.wait < c.beat) continue; const dt = c.wait; c.wait = 0; c.t += dt; drive(c, dt, P, walkers); settle(c, dt);
         const far = Math.sqrt((cam.x - c.x) ** 2 + (cam.z - c.z) ** 2), lod = far < 170 && (far < 16 || sight.sees(c.x, c.y + 1, c.z, 4)) ? mesh.level(far, c.lod) : 0; c.beat = far < 55 ? 0 : far < 170 ? 0.03 : 0.1;
         if (lod !== c.lod) { mesh.show(c.d.id, lod); if (!lod) hide(mesh.boneData, c.d.base * 16, BODY + 1); c.lod = lod; } if (lod) pose(c);
-        discs.put(disc0 + c.id, c, c.d.W * 0.62, c.d.L * 0.56, lod ? 1 : 0, far);
+        discs.put(disc0 + c.id, c, c.d.W * 0.6, c.d.L * 0.55, lod ? 1 : 0, far, 3);
+        for (let i = 0; i < 4; i++) { const a = c.d.at[i][0], b = c.d.at[i][2]; spot.x = c.x + a * c.c + b * c.sn; spot.z = c.z - a * c.sn + b * c.c; spot.y = c.y + Math.tan(c.bank) * a - Math.tan(c.pitch) * b; spot.yaw = c.yaw; spot.pitch = c.pitch; spot.bank = c.bank; discs.put(disc0 + cars.length + c.id * 4 + i, spot, 0.2, 0.44, lod ? 1 : 0, far, 1.5); } // her tekerin yere bastığı koyu iz: güneş alan yanda araç bunsuz havada durur
       }
     },
     /** Ground.collide ile aynı imza; yalnız araçlar. */
