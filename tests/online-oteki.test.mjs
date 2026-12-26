@@ -6,6 +6,7 @@ import { DEFAULT_LOADOUT, ITEMS } from '../src/data/catalog.js';
 import { finish } from '../src/core/slice.js';
 import { FAR_BONES } from '../src/models/lite-model.js';
 import { TARGET, createFarRider } from '../src/models/far-model.js';
+import { createBreakage } from '../src/game/kirik.js';
 import { createOtherPose } from '../src/game/other-pose.js';
 import { loadoutOf } from '../src/net/wear.js';
 
@@ -69,4 +70,11 @@ test('iki sürücü aynı anda kurulur: tezgâh sırayla kullanılır, kimsenin 
   const A = { ...DEFAULT_LOADOUT, bike: 'kartal', jersey: 'je_siyah' }, B = { ...DEFAULT_LOADOUT, bike: 'ida', jersey: 'je_begonvil' }, make = () => createFarRider({ quality: { level: 'mid' } }), sum = f => { let s = ''; for (const [k, a] of Object.entries(f.mesh.geometry.attributes)) { let h = 0; for (let i = 0; i < a.array.length; i++) h = Math.imul(h ^ (a.array[i] * 1000 | 0), 16777619); s += k + h; } return s; };
   const a = make(), b = make(); finish(a.dressing(A)); finish(b.dressing(B)); const want = [sum(a), sum(b)], c = make(), d = make(), L = [c.dressing(A), d.dressing(B)], left = new Set([0, 1]); while (left.size) for (const i of left) if (L[i].next().done) left.delete(i); assert.deepEqual([sum(c), sum(d)], want);
   const e = make().dressing(A), f = make().dressing(B); for (let i = 0; i < 6; i++) e.next(); f.next(); e.return(); finish(f); // yarıda bırakılan tezgâhı bırakır
+});
+
+test('arkadaşın kazasında bisikleti dağılır, kalkınca bütündür; ayar kapalıyken dağılmaz', () => {
+  finish(far.dressing(loadoutOf({}))); const wreck = createBreakage({ ground: flat, few: true }), wrecks = { on: true, list: [wreck] }, pose = createOtherPose({ ground: flat, deck: flat, wrecks }), dt = 1 / 60; pose.use(far);
+  const run = (o, n) => { for (let i = 0; i < n; i++) { const v = view(o); pose.place(v, dt, true, 'marti'); pose.pose(v, dt, true, true); } }, crash = { mode: 'crash', k: (2 | 0 << 2) / 15, crouch: 6 / 15, y: 0.5 };
+  run({}, 5); run(crash, 40); assert.equal(wreck.grade, 2); assert.equal(wreck.seed ?? 6, 6); assert.ok(wreck.busy && wreck.lead.name === 'wheelF' && wreck.pieces.some(p => p.on)); for (const b of far.bike.bones) assert.ok(b.elements.every(Number.isFinite));
+  run({}, 2); assert.ok(!wreck.busy && wreck.grade === 0 && far.bike.hurt.wheelF === 0); run({ mode: 'crash', k: 0, crouch: 0 }, 5); assert.equal(wreck.grade, 0, 'eski sürüm sıfır yollar, kırılmaz'); run({}, 2); wrecks.on = false; run(crash, 5); assert.equal(wreck.grade, 0); pose.reset?.();
 });
