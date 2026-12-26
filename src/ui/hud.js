@@ -1,5 +1,5 @@
 import { wrap } from '../core/math.js';
-import { coins, dist, num, t, time as clock, tn } from '../i18n/index.js';
+import { coins, dist, mark, num, t, time as clock, tn } from '../i18n/index.js';
 import { h, icon, quickTap, reduced, replay, writer, toggler, shower, styler } from './dom.js';
 import { createMinimap } from './minimap.js';
 import { createCalls } from './sozler.js';
@@ -64,7 +64,9 @@ export function createHud(ctx) {
   bus.on('countdown', e => { showCount(e.n >= 0); setCount(e.n ? digits(e.n) : t('Go!')); lamps.forEach((l, i) => { l.className = !e.n ? 'yesil' : i <= 3 - e.n ? 'kirmizi' : ''; }); pat(countN, e.n ? 1.35 : 1.6); counting = performance.now() + (e.n ? 1100 : 700); });
   /** Kapıda önündekine (yoksa arkandakine) fark: iki saniye bile durmaz. */
   bus.on('checkpoint', e => { const r = e.rival; if (!r) return; setGap((r.s < 0 ? '−' : '+') + num(Math.abs(r.s), 1) + '  ' + r.name); gapBox.classList.toggle('iyi', r.s < 0); showGap(true); gapTo = performance.now() + GAP; pat(gapBox, 1.12); });
-  bus.on('transfer', e => { if (!e.link) say(t('Transfer!'), 4); });
+  /** Kaç kol birden aşıldığı adıyla söylenir; oyuncunun ilk üçlüsü ekranda uzun durur. */
+  const KOL = ['', mark('Single!'), mark('Double!'), mark('Triple!')];
+  bus.on('transfer', e => { if (e.size) say(t(e.size > 2 && e.first ? mark('Your first triple!') : KOL[e.size]), 5 + e.size, e.size > 2 ? LINK * (e.first ? 2 : 1.3) : LINK); else if (!e.link) say(t('Transfer!'), 4); });
   bus.on('chain', e => { if (e.phase !== 'link') { if (e.fell && runTo) runTo = 1; return; } say(e.best ? t('New best') : t('Stair to stair'), 5, LINK); if (e.n < 2) return; runTo = performance.now() + LINK; setRun(e.n); showRun(true); place.classList.remove('in'); popTo = popTo && 1; pat(halka, 1.35 + 0.05 * Math.min(7, e.n)); });
   bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10) say(tn('{n} step|{n} steps', e.n), 3); });
   bus.on('land', e => { if (e.seat) say(e.chain > 1 ? t('Stomped it ×{n}', { n: e.chain }) : t('Stomped it'), 3); else if (e.quality === 'perfect' && e.airTime > 0.7) say(t('Perfect landing'), 2); });

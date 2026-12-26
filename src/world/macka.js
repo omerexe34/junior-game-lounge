@@ -103,7 +103,7 @@ export function build(ctx, hot = null) {
   const T1 = part('teras'), T2 = part('teras', 1), G = part('gezinti'), M0 = part('meydan'), zAt = (p, u) => p.z0 + u * p.len;
   return keep('veri-macka', {
     transfers, places: { macka: { ...spot(AXIS + 0.4, -44, 0), name: 'Maçka' } }, shuttleStops: [{ id: 'macka', name: 'Maçka', ...spot(AXIS + 6, -44, -PI / 2) }],
-    races: [{ id: 'macka', name: 'Maçka', desc: 'Three, one, three, all in one line', points: [gateAt(STREET.z1 + 1), gateAt(zAt(M0, 0.4), 8), gateAt(zAt(T1, 0.55)), gateAt(zAt(T2, 0.6)), gateAt(zAt(G, 0.1)), gateAt(zAt(G, 0.8), 7)], times: { gold: 22, silver: 26, bronze: 34 } }],
+    races: [{ id: 'macka', name: 'Maçka', desc: 'Three, one, three, all in one line', points: [gateAt(STREET.z1 + 1), gateAt(zAt(M0, 0.4), 8), gateAt(zAt(T1, 0.55)), gateAt(zAt(T2, 0.6)), gateAt(zAt(G, 0.1)), gateAt(zAt(G, 0.8), 7)], times: { gold: 20.5, silver: 24, bronze: 31 } }],
     scoreZones: [], deliveries: [], zones: [{ name: 'Maçka', x: AXIS, z: 0, r: 40 }, { name: 'Maçka', x: AXIS, z: 75, r: 40 }, { name: 'Maçka', x: AXIS, z: 146, r: 40 }], carPaths: [],
     walkPaths: [walk([[AXIS + 3.7, zAt(T1, 0.1)], [AXIS + 3.7, zAt(T1, 0.7)]]), walk([[AXIS - 3.8, zAt(T2, 0.15)], [AXIS - 3.8, zAt(T2, 0.8)]]), walk([[AXIS + 4.1, zAt(G, 0.05)], [AXIS + 4.1, zAt(G, 0.95)], [AXIS - 3.9, zAt(G, 0.95)], [AXIS - 3.9, zAt(G, 0.45)]]), walk([[AXIS - 9, zAt(M0, 0.35)], [AXIS - 8, zAt(M0, 0.7)]])],
     seyirci, simit: [[AXIS - 9, zAt(M0, 0.6)], [AXIS + 7.4, zAt(T1, 0.55)], [AXIS - 7.4, zAt(T2, 0.55)], [AXIS + 7.4, zAt(G, 0.6)]].map(([x, z]) => ({ x, y: at(x, z) + 0.9, z })),
