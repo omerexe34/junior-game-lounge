@@ -71,6 +71,10 @@ export const ITEMS = [
   { slot: 'helmet', id: 'he_bere_kor', name: 'Rox Beanie Rust', price: 120, desc: 'Warm, no protection', style: 'none', guard: 0, colors: ['#c8502b', '#2a2d31'] },
   { slot: 'helmet', id: 'he_sapka', name: 'Rox Cap Blue', price: 180, desc: 'Stops the sun, not rocks', style: 'none', hat: 'cap', guard: 0, colors: ['#1747a6', '#fbf7ee'] },
   { slot: 'helmet', id: 'he_sapka_siyah', name: 'Rox Cap Black', price: 180, desc: 'Stops the sun, not rocks', style: 'none', hat: 'cap', guard: 0, colors: ['#1f2125', '#d8a62a'] },
+  { slot: 'helmet', id: 'he_lc_siyah', name: 'Chime Local Matte Black', price: 250, desc: 'Round shell for street and dirt', style: 'half', model: 'mahalle', guard: 5, colors: ['#1c1e22', '#1c1e22', '#ff5a1f'] },
+  { slot: 'helmet', id: 'he_lc_nane', name: 'Chime Local Mint Cream', price: 300, desc: 'Round shell for street and dirt', style: 'half', model: 'mahalle', guard: 5, colors: ['#7fd8c0', '#f3efe2', '#ff5a3c'], tones: { yazi: '#1f4f47' } },
+  { slot: 'helmet', id: 'he_lc_mercan', name: 'Chime Local Coral Navy', price: 300, desc: 'Round shell for street and dirt', style: 'half', model: 'mahalle', guard: 5, colors: ['#ff5b45', '#1c2b4a', '#ffd24a'] },
+  { slot: 'helmet', id: 'he_lc_leylak', name: 'Chime Local Lilac Pop', price: 400, desc: 'Round shell for street and dirt', style: 'half', model: 'mahalle', guard: 5, colors: ['#a98bf0', '#2a1f4d', '#e4ff3a'], tones: { shellE: '#e4ff3a' }, bitis: { shell: 'saten' } },
   { slot: 'helmet', id: 'he_yarim', name: 'Rox Swiftframe Sand', price: 700, desc: 'Open face, deep back', style: 'half', model: 'hiz', guard: 8, colors: ['#d8c49a', '#23262b'], tones: { shellD: '#efe6d2', vida: '#ff5410' }, bitis: { shell: 'saten' } },
   // açık kask boyası: colors [ön kabuk, ikinci renk]; tones ve bitis bölge bölge değiştirir (gear/kaskc.js)
   { slot: 'helmet', id: 'he_yarim_kor', name: 'Rox Swiftframe Orange', price: 700, desc: 'Open face, deep back', style: 'half', model: 'hiz', guard: 8, colors: ['#ff5410', '#191b1f'], tones: { shellD: '#f5f3ec' } },
