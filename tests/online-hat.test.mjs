@@ -3,7 +3,7 @@ import { CALLS, PROTOCOL, SEATS } from '../src/net/codec.js';
 import { loadoutOf } from '../src/net/wear.js';
 import { sentence } from '../src/net/words.js';
 import { game, inside, other, pair, sees, wire } from './online-oyuncu.mjs';
-import { COURSE, online, sleep, start, until } from './online-yardim.mjs';
+import { BULUT, COURSE, online, sleep, start, until } from './online-yardim.mjs';
 
 /** Oyunun ağ yanı gerçek sunucuya karşı: src/net/index.js'ten yukarısı oyunun kendi kodudur. */
 const lots = { timeout: 40000 }, close = (...all) => all.forEach(x => x.stop());
@@ -35,7 +35,7 @@ online('art arda iki istek: ilki tutup ikincisi geri çevrilince oyun sunucunun 
 
 online('duran bisiklet susar: saniyede 12 yerine iki saniyede bir yazar, karşıda kaybolmaz, kalkınca hemen akar', async s => {
   const a = await game(s.port), b = await game(s.port); try {
-    await pair(a, b); a.P.vel.z = 6; await until(() => sees(b)); let from = a.sent; await sleep(1500); const riding = (a.sent - from) / 1.5; assert.ok(riding > 8 && riding < 13, 'sürerken saniyede ' + riding.toFixed(1)); a.P.vel.z = 0; await sleep(300); from = a.sent; await sleep(4300); assert.ok(a.sent - from <= 3, 'dururken 4,3 saniyede ' + (a.sent - from)); assert.ok(sees(b), 'duran sürücü kayboldu'); const at = other(b).track.view.z; a.P.vel.z = 6; await until(() => other(b).track.view.z > at + 0.5, 'kalkışı görülmedi', 700);
+    await pair(a, b); a.P.vel.z = 6; await until(() => sees(b)); let from = a.sent; await sleep(1500); const riding = (a.sent - from) / 1.5; assert.ok(riding > (BULUT ? 5 : 8) && riding < (BULUT ? 7 : 13), 'sürerken saniyede ' + riding.toFixed(1)); a.P.vel.z = 0; await sleep(300); from = a.sent; await sleep(4300); assert.ok(a.sent - from <= 3, 'dururken 4,3 saniyede ' + (a.sent - from)); assert.ok(sees(b), 'duran sürücü kayboldu'); const at = other(b).track.view.z; a.P.vel.z = 6; await until(() => other(b).track.view.z > at + 0.5, 'kalkışı görülmedi', 700);
   } finally { close(a, b); }
 });
 

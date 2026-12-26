@@ -1,5 +1,5 @@
 import { pong } from '../../src/net/clock.js';
-import { PING, PROTOCOL, SIZE, STATE } from '../../src/net/codec.js';
+import { PACK, PING, PROTOCOL, SIZE, STATE } from '../../src/net/codec.js';
 import { createLimiter } from './limits.js';
 import { Refusal, refuse } from './refusal.js';
 import { readWear } from './rooms.js';
@@ -31,7 +31,7 @@ export function createPlay({ accounts, rooms, max = 1500, now = () => performanc
     }
     function message(data) {
       if (!ws.open) return; heard = now(); if (++flood > FLOOD) return link.bye('flood'); if (data.length > LONG) return ws.close(1009, 'big');
-      if (typeof data !== 'string') { if (data[0] === PING && data.length === 5) link.bytes(pong(data, heard)); else if (data[0] === STATE && data.length === SIZE + 1 && rider) { posed = heard; rooms.state(rider, data.subarray(1)); } else strike(); return; }
+      if (typeof data !== 'string') { if (data[0] === PING && data.length === 5) link.bytes(pong(data, heard)); else if (data[0] === STATE && rider && data.length > 1 && data.length <= 1 + PACK * SIZE && data.length % SIZE === 1) { posed = heard; if (!ws.ping) late = false; rooms.state(rider, data.subarray(1)); } else strike(); return; }
       let m; try { m = JSON.parse(data); } catch { return strike(); } if (!m || typeof m !== 'object' || typeof m.t !== 'string' || !rider && m.t !== 'hello') return strike();
       try {
         if (!rider) return hello(m); if (!Object.hasOwn(rooms.on, m.t)) refuse('bad'); const wait = rare.take(rider.user); if (wait) refuse('slow', 429, { wait }); rider.moved = heard; rooms.on[m.t](rider, m);

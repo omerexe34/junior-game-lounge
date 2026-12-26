@@ -1,4 +1,4 @@
-import { CALLS, HEAD, RATE, SEATS, SIZE, STATES, openTime, put16, put32, readState } from '../../src/net/codec.js';
+import { CALLS, HEAD, PACK, RATE, SEATS, SIZE, STATES, openTime, put16, put32, readState } from '../../src/net/codec.js';
 import { createLimiter } from './limits.js';
 import { rude } from './names.js';
 import { createRace } from './race.js';
@@ -18,14 +18,15 @@ export function readWear(raw) {
 
 /**
  * Odalar: 16 kişi, tek saat, tek gün. Sürücü (rider) hesabıyla tanınır: { user, id, name, wear, link bağlantısı (koptuysa null), room, seat, x, z, ... }. link: { text, bytes, open: durum alabilir mi, bye }.
+ * pack: telefonun bir iletiye koyacağı durum sayısı. Bulut gelen iletiyi sayar, orada 2'dir: ileti yarıya iner, gecikme bir vuruş (83 ms) artar.
  * Durumlar geldikçe değil odanın vuruşunda, hepsi tek iletide gider: on altı kişilik odada telefonun aldığı ileti saniyede 180 değil 12'dir.
  */
-export function createRooms({ scores, now = () => performance.now(), random = Math.random, times }) {
-  const rooms = new Map(), people = new Map(), seen = {}, pick = []; let timer = null, slot = 0; // people: hesap -> sürücü (bağlı olan ya da yeri tutulan)
+export function createRooms({ scores, now = () => performance.now(), random = Math.random, times, pack = 1 }) {
+  const rooms = new Map(), people = new Map(), seen = {}, pick = [], seats = []; let timer = null, slot = 0; // people: hesap -> sürücü (bağlı olan ya da yeri tutulan)
   const wears = createLimiter(1 / 2, 6, now), calls = createLimiter(1, 4, now), offers = createLimiter(1 / 8, 4, now);
   const say = (r, m) => r.link?.text(JSON.stringify(m)), tell = (room, m, not) => { const text = JSON.stringify(m); for (const r of room.riders) if (r !== not) r.link?.text(text); };
   const face = r => ({ s: r.seat, id: r.id, name: r.name, wear: r.wear, away: r.away, lost: !r.link }), live = room => room.riders.reduce((n, r) => n + !!r.link, 0);
-  const view = (room, r, back) => ({ t: 'room', code: room.code, open: room.open, seat: r.seat, hour: room.hour, at: room.at, now: Math.round(now()), tick: { every: EVERY, at: room.part * EVERY / PARTS }, riders: room.riders.map(face), race: room.race?.state() ?? null, back });
+  const view = (room, r, back) => ({ t: 'room', code: room.code, open: room.open, seat: r.seat, hour: room.hour, at: room.at, now: Math.round(now()), tick: { every: EVERY, at: room.part * EVERY / PARTS, pack }, riders: room.riders.map(face), race: room.race?.state() ?? null, back });
   const inside = r => r.room || refuse('no_room');
 
   function make(r, open, hour, code) {
@@ -44,9 +45,9 @@ export function createRooms({ scores, now = () => performance.now(), random = Ma
   function beat(room, t) {
     const k = ++room.beat; for (const r of room.riders) {
       if (!r.link?.open || r.away) continue; let n = 0; const wide = (k + r.seat) % SPARSE === 0;
-      for (const q of room.riders) if (q !== r && q.beat && (r.fresh || (q.beat === k && Math.hypot(q.x - r.x, q.z - r.z) < FAR) || wide && q.beat > k - SPARSE)) pick[n++] = q;
-      r.fresh = false; if (!n) continue; const b = new Uint8Array(HEAD + n * (SIZE + 1)); b[0] = STATES; put32(b, 1, t); b[5] = n; for (let i = 0, o = HEAD; i < n; i++, o += SIZE + 1) { b[o] = pick[i].seat; b.set(pick[i].state, o + 1); } r.link.bytes(b);
-    } pick.length = 0;
+      for (const q of room.riders) if (q !== r && q.beat) { const near = q.beat === k && Math.hypot(q.x - r.x, q.z - r.z) < FAR; if (r.fresh || near || wide && q.beat > k - SPARSE) for (let i = near ? 0 : q.many - 1; i < q.many; i++) { seats[n] = q.seat; pick[n++] = q.states[i]; } }
+      r.fresh = false; if (!n) continue; const b = new Uint8Array(HEAD + n * (SIZE + 1)); b[0] = STATES; put32(b, 1, t); b[5] = n; for (let i = 0, o = HEAD; i < n; i++, o += SIZE + 1) { b[o] = seats[i]; b.set(pick[i], o + 1); } r.link.bytes(b);
+    }
   }
   function chores(t) {
     for (const room of [...rooms.values()]) {
@@ -69,16 +70,18 @@ export function createRooms({ scores, now = () => performance.now(), random = Ma
     /** Bağlanan oyuncu. back: bağlantısı kopmuştu, yeri duruyorsa oraya döner. Aynı hesabın eski bağlantısı kapanır. */
     hello(user, { map, wear, back }, link) {
       let r = people.get(user.id); if (r?.link) { r.link.bye('elsewhere'); r.link = null; } if (r?.room && (!back || r.map !== map)) leave(r);
-      if (!people.has(user.id)) people.set(user.id, r = { user: user.id, id: user.pub, room: null, seat: 0, state: new Uint8Array(SIZE), beat: 0, x: 0, z: 0, heard: 0, gone: 0 }); Object.assign(r, { link, map, wear, name: user.name, away: false, fresh: true, moved: now() });
+      if (!people.has(user.id)) people.set(user.id, r = { user: user.id, id: user.pub, room: null, seat: 0, states: Array.from({ length: PACK }, () => new Uint8Array(SIZE)), many: 1, beat: 0, x: 0, z: 0, heard: 0, gone: 0 }); Object.assign(r, { link, map, wear, name: user.name, away: false, fresh: true, moved: now() });
       say(r, { t: 'hello', me: { id: r.id, name: r.name, guest: !user.pass }, now: Math.round(now()), online: this.live() }); if (r.room) { say(r, view(r.room, r, true)); tell(r.room, { t: 'in', r: face(r) }, r); } return r;
     },
     /** Bağlantı koptu: yeri bir süre durur. */
     lost(r, link) { if (r.link !== link) return; r.link = null; r.gone = now(); if (r.room) tell(r.room, { t: 'in', r: face(r) }); else people.delete(r.user); },
-    /** Sürücünün durumu. b: türü atılmış SIZE bayt. */
+    /** Sürücünün durumları. b: türü atılmış, eskiden yeniye en çok PACK durum. Son vuruştan beri gelenlerin en yeni PACK tanesi gider. */
     state(r, b) {
-      if (!r.room) return; const t = now(); readState(b, 0, t, seen); if (Math.abs(seen.x) > EDGE || Math.abs(seen.z) > EDGE) return;
-      r.state.set(b); if (Math.abs(seen.t - t) > 2500) put16(r.state, 0, Math.round(t)); // saati şaşmış telefonun durumu da gösterilsin
-      r.x = seen.x; r.z = seen.z; r.heard = t; r.beat = r.room.beat + 1; if (!seen.still) r.moved = t;
+      if (!r.room) return; const t = now(); for (let o = 0; o < b.length; o += SIZE) {
+        readState(b, o, t, seen); if (Math.abs(seen.x) > EDGE || Math.abs(seen.z) > EDGE) return; if (r.beat !== r.room.beat + 1) { r.beat = r.room.beat + 1; r.many = 0; } if (r.many === PACK) r.states.push(r.states.shift()); else r.many++;
+        const s = r.states[r.many - 1]; s.set(b.subarray(o, o + SIZE)); if (Math.abs(seen.t - t) > 2500) put16(s, 0, Math.round(t)); // saati şaşmış telefonun durumu da gösterilsin
+        r.x = seen.x; r.z = seen.z; r.heard = t; if (!seen.still) r.moved = t;
+      }
     },
     /** Oyundan gelen seyrek iletiler. m.t adıdır; dönen değer yok, uymayan Refusal atar. */
     on: {

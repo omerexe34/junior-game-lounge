@@ -32,3 +32,12 @@ test('günün bedava hakkı bitince: oyun bir kez, saatini söyleyerek haber ver
     const bye = await new Promise(ok => { const w = new WebSocket(`ws://127.0.0.1:${s.port}/ride`); w.onmessage = e => ok(JSON.parse(e.data)); }); assert.deepEqual([bye.t, bye.why, bye.until], ['bye', 'day', r.until]);
   } finally { g.stop(); await s.stop(); }
 });
+
+/** Bulutta gelen her ileti günün hakkından düşer. docs/ONLINE.md "Bulut" tablosu bu dört hızdan çıkar: birine dokunan tabloyu da yeniler. */
+test('ileti ekonomisi: yakında 6, uzakta 3, dururken 1, odada yalnızken saniyede yarımdan az', slow, async () => {
+  const s = await start({ pack: 2 }), a = await game(s.port), b = await game(s.port), rate = async (ms = 3000) => { const from = a.mails; await sleep(ms); return (a.mails - from) / ms * 1000; }, seen = {}; try {
+    a.net.enter({ t: 'create' }); await until(() => a.net.phase === 'in'); a.P.vel.z = 8; await sleep(700); seen.alone = await rate(6000); b.net.enter({ t: 'join', code: a.net.room.code }); await until(() => b.net.phase === 'in'); a.P.pos.z = 0; await sleep(700); seen.near = await rate();
+    b.P.pos.x = 400; await sleep(700); seen.far = await rate(); assert.ok([...b.net.riders.values()][0].track.live, 'uzaktaki kayboldu'); b.P.pos.x = 0; a.P.pos.z = 0; a.P.vel.z = 0; await sleep(700); seen.still = await rate(6000);
+    assert.ok(seen.alone < 0.5 && seen.near > 5 && seen.near < 6.8 && seen.far < 3.7 && seen.still < 1, JSON.stringify(seen)); if (process.env.OLC) console.log(seen);
+  } finally { a.stop(); b.stop(); await s.stop(); }
+});

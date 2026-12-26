@@ -8,7 +8,7 @@ import { openDepo } from './depo.js';
 
 const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : 'dev', TRY = typeof __DENEME__ === 'boolean' && __DENEME__; // TRY: yalnız sınamaların paketinde doğrudur; yüklenen sunucuda arka kapı kapalıdır
 const COST = 14; // parola özeti: 16 MB bellek. Kiralık sunucudaki 16 burada 64 MB isterdi, nesnenin bütün belleği 128 MB'tır
-const NONE = { status: 204 };
+const PACK = 2; // telefonun bir iletiye koyduğu durum: gelen iletiler günlük haktan düşer (ölçüm ve tablo docs/ONLINE.md "Bulut")
 
 /** Cloudflare'in soketi, play.js'in beklediği düz hâle. Yollanamadan bekleyeni bilinmez, yoklaması yoktur. */
 function lineOver(ws, play) {
@@ -24,7 +24,7 @@ function lineOver(ws, play) {
 export class Sunucu extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); const born = Date.now(), test = TRY ? JSON.parse(env.DENEME || '{}') : null; this.errors = []; this.timers = [];
-    this.core = createCore({ db: openDepo(ctx.storage), now: () => Date.now() - born, up: () => Math.round((Date.now() - born) / 1000), version: VERSION, mail: env.MAIL || '', max: 400, logN: COST, ...test, ...(TRY && { log: { error: (...a) => { this.errors.push(a.join(' ')); } } }) });
+    this.core = createCore({ db: openDepo(ctx.storage), now: () => Date.now() - born, up: () => Math.round((Date.now() - born) / 1000), version: VERSION, mail: env.MAIL || '', max: 400, logN: COST, pack: PACK, ...test, ...(TRY && { log: { error: (...a) => { this.errors.push(a.join(' ')); } } }) });
   }
   /** Yoklama saatleri yalnız bağlı biri varken döner: boş sunucu uyur. */
   pulse() {
@@ -37,7 +37,7 @@ export class Sunucu extends DurableObject {
       if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response(null, { status: 426 }); if (!core.play.admit(address)) return new Response(null, { status: 429 });
       const [client, server] = Object.values(new WebSocketPair()); server.binaryType = 'arraybuffer'; server.accept(); lineOver(server, core.play); this.pulse(); return new Response(null, { status: 101, webSocket: client });
     }
-    const { status, head, text } = await core.api.handle({ method: req.method, url: pathname + search, address, head: k => req.headers.get(k) || '', body: limit => bodyOf(req, limit) }); return status === 204 ? new Response(null, { ...NONE, headers: head }) : new Response(req.method === 'HEAD' ? null : text, { status, headers: head });
+    const { status, head, text } = await core.api.handle({ method: req.method, url: pathname + search, address, head: k => req.headers.get(k) || '', body: limit => bodyOf(req, limit) }); return status === 204 ? new Response(null, { status, headers: head }) : new Response(req.method === 'HEAD' ? null : text, { status, headers: head });
   }
 }
 async function bodyOf(req, limit) {
