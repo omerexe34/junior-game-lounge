@@ -146,7 +146,7 @@ test('titreşim: sert iniş yumuşaktan uzun, küçük sekme ve düşüşten ön
 
 test('garaj: ölçüler tek satır; bisikletin beş çubuğu var, parçanın en çok iki; tanıtım en çok beş kelime', () => {
   const bikes = ITEMS.filter(i => i.slot === 'bike'), geo = { wheelR: 0.37, wheelRr: 0.352, hta: 63.5, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true }, D = DEFAULT_LOADOUT, ok = v => v >= 0 && v <= 1.0001;
-  assert.equal(specs({ geo }), '203/200 mm travel, 29/27.5 inch wheels, 63.5°'); assert.equal(specs({ geo: { ...geo, wheelR: 0.338, wheelRr: undefined, travelR: 0, shock: false } }), '203 mm fork, hardtail, 26 inch wheels, 63.5°');
+  assert.equal(specs({ geo }), '203/200 mm travel, 29/27.5 inch, 63.5°'); assert.equal(specs({ geo: { ...geo, wheelR: 0.338, wheelRr: undefined, travelR: 0, shock: false } }), '203 mm fork, hardtail, 26 inch, 63.5°');
   for (const a of bikes) { assert.doesNotMatch(specs(a), /undefined|NaN|null/, a.id); for (const b of bikes) { const l = bars('bike', withBike(D, a.id), withBike(D, b.id)); assert.equal(l.length, 5); for (const [name, now, then] of l) { assert.ok(name && ok(now) && ok(then), `${a.id} ${b.id} ${name} ${now} ${then}`); if (a === b) assert.equal(now, then); } } }
   for (const b of bikes) for (const slot in FACTORY) { // her raf: en iyisi dolu çubuk, takılı olanın farkı yok, kademe görülecek kadar büyük
     const l = withBike(D, b.id), list = range(slot, b); if (/^paint/.test(slot)) { assert.deepEqual(bars(slot, l, l), [], slot); continue; } if (list.length < 2) continue; let top = 0, moved = false;

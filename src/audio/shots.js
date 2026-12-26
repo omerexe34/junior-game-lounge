@@ -58,8 +58,18 @@ export function createShots(M, bus, state) {
     medalSilver: () => { for (const [n, t] of [[0, 0], [4, 0.13], [7, 0.26], [12, 0.42]]) saz(n, 0.27, t, 0.32); U('dum', 0.42); U('tek', 0.2, 1, 0.26); U('dum', 0.42, 1, 0.42, 0.2); U('zil', 0.12, 1.12, 0.44, 0.2); },
     medalBronze: () => { for (const [n, t] of [[0, 0], [5, 0.14], [7, 0.3]]) saz(n, 0.27, t, 0.3); U('dum', 0.4); U('dum', 0.4, 1, 0.3, 0.2); },
     fail: () => { [7, 5, 3, 2, 0].forEach((n, i) => saz(n, 0.24, i * 0.15, 0.25, i < 4 ? 0.2 : 0)); U('dum', 0.4, 0.85, 0.6, 0.2); },
-    /** Transferin imzası: beş perdeli parlak gitar koşusu, sonunda beşli. Zincir uzadıkça bir perde yukarıdan başlar. */
-    transfer: (chain = 1) => { const o = Math.min(4, chain - 1); [2, 3, 5, 6, 5, 3, 5, 8].forEach((d, i) => saz(PENTA[d + o], i === 7 ? 0.34 : 0.21 + (i % 2) * 0.03, i < 7 ? i * 0.072 : 0.56, 0.4, i < 7 ? 0.12 : 0)); saz(PENTA[5 + o], 0.18, 0.565, 0.4); U('dum', 0.5, 1, 0, 0.15); U('tek', 0.2, 1, 0.216); U('tek', 0.17, 1.1, 0.36); U('dum', 0.55, 1, 0.56, 0.25); U('hatO', 0.09, 1, 0.56); },
+    /** Transferin imzası: beş perdeli parlak gitar koşusu, sonunda beşli. Merdivenden merdivene ineninki çalınmaz, orada zincirin sesi vardır (link). */
+    transfer: () => { [2, 3, 5, 6, 5, 3, 5, 8].forEach((d, i) => saz(PENTA[d], i === 7 ? 0.34 : 0.21 + (i % 2) * 0.03, i < 7 ? i * 0.072 : 0.56, 0.4, i < 7 ? 0.12 : 0)); saz(PENTA[5], 0.18, 0.565, 0.4); U('dum', 0.5, 1, 0, 0.15); U('tek', 0.2, 1, 0.216); U('tek', 0.17, 1.1, 0.36); U('dum', 0.55, 1, 0.56, 0.25); U('hatO', 0.09, 1, 0.56); },
+    /**
+     * Zincirin n. halkası: kipin merdiveninden bir basamak yukarı üç nota (önceki basamak, yeni basamak, sekizlisi). Üçüncüden sonra altına davul ve beşli girer, beşinciden sonra zil: her halka öncekinden dolgun.
+     * İlk vuruş inişin darbesine biner, notalar ağırlaşan ana yayılır.
+     */
+    link: (n = 1) => {
+      const m = Math.min(n, 11), d = climb(m), at = Math.min(row(0.3), 0.2), g = 0.2 + 0.012 * m; cin(climb(m - 1), g * 0.8, at, 0.4); cin(d, g + 0.05, at + 0.085, 0.5); cin(d + 7, g * 0.6, at + 0.19, 0.6); M.saz('ui', note(d, 1), 0.2, at + 0.085, 0.35, 0.5);
+      if (n > 2) { U('dum', 0.32 + 0.02 * m, 1, 0, 0.15); for (const q of [0, 4]) M.saz('ui', note(q, 1), 0.15, at + 0.19, 0.4); U('tek', 0.2, 1, at + 0.085); } if (n > 4) { U('hatO', 0.08, 1, at + 0.19); M.saz('ui', note(d + 4, 1), 0.13, at + 0.19, 0.45); }
+    },
+    /** Zincir bitti: parası keseye iner. Uzun zincir daha uzun dökülür. */
+    linkEnd: (n = 2) => { for (const [i, d] of [4, 2, 0].entries()) cin(d + 7, 0.13, i * 0.07, 0.45); for (let i = 0; i < Math.min(6, n); i++) U('para', 0.09, 1.05 + i * 0.05, 0.2 + i * 0.062, 0.15); },
     simit: () => { U('citir', 0.42, 1, 0, 0.05); [12, 16, 19, 24].forEach((n, i) => saz(n, 0.15, 0.09 + i * 0.05, 0.35)); U('para', 0.09, 1.3, 0.28, 0.2); },
     milestone: () => { [12, 19, 24, 31].forEach((n, i) => saz(n, 0.18, i * 0.09, 0.4)); U('zil', 0.16, 1.5, 0.3, 0.3); U('tek', 0.15); },
     zone: () => { saz(7, 0.1, 0, 0.5); saz(12, 0.11, 0.16, 0.5); },
@@ -87,8 +97,8 @@ export function createShots(M, bus, state) {
     floor: (v = 4) => { const k = Math.min(1, 0.22 + heft(v * 1.25)), t = lag(Math.abs(state.player?.speed) || 6), h = hard(); M.dip(1 - 0.5 * Math.sqrt(k), 0.1 + 0.1 * k); H('land', 0.2 + 0.7 * k, rr(0.96, 1.02), 0, 0, 0.12); H('gum', 0.2 + 0.7 * k, rr(0.98, 1.06), 0.003, 0, 0.1); H('toc', 0.2 + 0.6 * k, 0.86, t, 0, 0.1); H('gum', 0.12 + 0.5 * k, 0.9, t, 0, 0.1); H('chain', 0.06 + 0.24 * k * h, rr(0.9, 1.1), t + 0.015); if (h < 0.6) H('psss', 0.12 + 0.16 * k, rr(0.8, 0.95), 0.03); },
     /** Her on basamakta bir basamak yükselen küçük ödül: takırtının üstüne çıkmaz, arkasında çınlar. */
     tens: (n = 1) => { const d = climb(Math.min(n, 9)); cin(d, 0.07); cin(d, 0.035, 0.055, 0.4, 3); },
-    /** Merdivene tam oturan iniş: iki teker aynı anda, tok ve derin; süspansiyon nefes verir, tek bir tını kalır. Arka arkaya oturdukça tını tırmanır. */
-    seat: (k = 0.5, n = 1) => { M.dip(0.72); H('toc', 0.6 + 0.3 * k, 0.7, 0, 0, 0.1); H('tac', 0.34 + 0.2 * k, 0.78, 0.008, 0, 0.06); H('gum', 0.3 + 0.4 * k, 0.86, 0.002, 0, 0.1); H('land', 0.34 + 0.26 * k, 0.74, 0.002, 0, 0.16); H('psss', 0.18 + 0.14 * k, 0.84, 0.045); const at = row(0.12), d = climb(Math.min(n + 1, 10)); cin(d, 0.24, at, 0.5); cin(d + 7, 0.09, at + 0.05, 0.55); },
+    /** Merdivene tam oturan iniş: iki teker aynı anda, tok ve derin; süspansiyon nefes verir, tek bir tını kalır. Arka arkaya oturdukça tını tırmanır. n 0: tını yok, zincirin sesi çalıyor. */
+    seat: (k = 0.5, n = 1) => { M.dip(0.72); H('toc', 0.6 + 0.3 * k, 0.7, 0, 0, 0.1); H('tac', 0.34 + 0.2 * k, 0.78, 0.008, 0, 0.06); H('gum', 0.3 + 0.4 * k, 0.86, 0.002, 0, 0.1); H('land', 0.34 + 0.26 * k, 0.74, 0.002, 0, 0.16); H('psss', 0.18 + 0.14 * k, 0.84, 0.045); if (!n) return; const at = row(0.12), d = climb(Math.min(n + 1, 10)); cin(d, 0.24, at, 0.5); cin(d + 7, 0.09, at + 0.05, 0.55); },
 
     perfect: () => { const at = row(0.16); cin(9, 0.24, at, 0.5); cin(14, 0.27, at + 0.075, 0.55); cin(16, 0.1, at + 0.15, 0.6); },
     bottomOut: () => H('bottom', 0.7, 1, 0, 0, 0.12),
@@ -122,9 +132,10 @@ export function createShots(M, bus, state) {
   bus.on('mission', e => { if (e.state === 'fail') S.fail(); else if (e.state === 'start') S.open(); });
   bus.on('result', e => { if (!e.fail) later('mission', e.medal === 'gold' ? 1.3 : 0.75, S[{ gold: 'medalGold', silver: 'medalSilver' }[e.medal]] || S.medalBronze); }); // madalya bitişte değil, sonuç kartında damgayla birlikte çalar
   bus.on('leap', () => S.alkis(0.9)); bus.on('dive', () => S.splash()); bus.on('plume', () => H('splash', 0.34, 0.7, 0, 0, 0.15));
-  bus.on('transfer', e => later('transfer', 0.85, () => S.transfer(e.chain || 1))); bus.on('simit', () => later('simit', 0.4, S.simit)); bus.on('milestone', () => later('milestone', 0.6, S.milestone)); bus.on('zone', () => once('zone', 12) && S.zone());
+  bus.on('chain', e => { if (e.phase === 'link') { last.link = M.ctx.currentTime; S.link(e.n); } else if (e.money) S.linkEnd(e.n); });
+  bus.on('transfer', e => e.link || later('transfer', 0.85, () => S.transfer())); bus.on('simit', () => later('simit', 0.4, S.simit)); bus.on('milestone', () => later('milestone', 0.6, S.milestone)); bus.on('zone', () => once('zone', 12) && S.zone());
   bus.on('bell', () => S.bell()); bus.on('jump', e => S.jump(e.k ?? 0.5)); bus.on('takeoff', e => S.takeoff(e.vel?.length?.() ?? 8)); bus.on('bump', e => once('bump', 0.1) && S.bump(e.impact));
-  bus.on('land', e => { if (e.airTime < 0.12 || e.quality === 'crash') return; S.land(e.impact, e.quality, state.player?.mat); if (e.seat) S.seat(sat((e.impact - 1) / 6), e.chain); else if (e.quality === 'perfect') S.perfect(); });
+  bus.on('land', e => { if (e.airTime < 0.12 || e.quality === 'crash') return; S.land(e.impact, e.quality, state.player?.mat); const link = M.ctx.currentTime === last.link; if (e.seat) S.seat(sat((e.impact - 1) / 6), link ? 0 : e.chain); else if (e.quality === 'perfect' && !link) S.perfect(); });
   bus.on('stairs', e => { if (e.phase === 'in') e.air || S.dropIn(e.v); else if (e.phase === 'floor') S.floor(e.v); else if (e.phase === 'tens') S.tens(e.n / 10); });
   bus.on('crash', e => S.crash(e.impact)); bus.on('splash', () => S.splash()); bus.on('respawn', e => once('respawn', 0.3) && !e?.travel && S.respawn()); bus.on('mount', e => (e.on ? S.mount() : S.dismount())); bus.on('step', e => e.hard && S.stepHard(state.player?.mat));
   return S;
