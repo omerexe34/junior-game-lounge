@@ -25,7 +25,7 @@ ONSOZ = dict(kayis=YOL,
     delik=pet([('ust', [(.0065, .1240), (.0215, .1220), (.0225, .0560), (.0090, .0490)]), ('ust', [(.0095, .0360), (.0225, .0420), (.0190, -.0310), (.0090, -.0400)]), ('ust', [(.0470, .1060), (.0630, .0930), (.0640, .0420), (.0490, .0330)]), ('ust', [(.0480, .0190), (.0620, .0270), (.0520, -.0290), (.0400, -.0400)]), ('arka', [(.0090, 1.7230), (.0250, 1.7200), (.0290, 1.6870), (.0120, 1.6850)])])
         + pet([('on', [(.0070, 1.7060), (.0270, 1.7055), (.0290, 1.7200), (.0090, 1.7215)]), ('on', [(.0390, 1.7045), (.0620, 1.6990), (.0660, 1.7110), (.0430, 1.7185)]), ('yan', [(.0900, 1.7180), (.0420, 1.7120), (.0310, 1.7230), (.0800, 1.7310)]), ('yan', [(.0200, 1.7110), (-.0260, 1.7060), (-.0370, 1.7190), (.0100, 1.7220)]), ('yan', [(-.0380, 1.7000), (-.0690, 1.6930), (-.0640, 1.6810), (-.0350, 1.6870)])], .010)
         + kara([('arka', [(.0140, 1.6200), (.0420, 1.6230), (.0390, 1.6090), (.0160, 1.6060)])], .010),
-    yazi=[dict(c=(-.355, .022), aci=-4, en=.074, boy=.0185, kare=YAZI[0], mat='shell')],
+    yazi=[dict(c=(-.600, .022), aci=0, en=.080, boy=.0200, kare=YAZI[0], mat='shell')],
     siper=dict(z0=.106, dis=[(0, .2080), (14, .2065), (28, .1990), (39, .1840), (46, .1650), (53, .1440), (63, .1230), (72, .1060), (76, .0930), (71, .0880), (62, .1000), (50, .1170), (32, .1300), (14, .1360), (0, .1375)],
         sirt=.0014, kiris=[([(.05, 16), (.27, 13)], .0020), ([(.05, 34), (.27, 27)], .0002)], kenar=-.0004, hz=.128, yuk=[(.06, 0), (.106, 0), (.122, -.0040), (.137, -.0098), (.155, -.0150), (.18, -.0205), (.21, -.0275)], yas=[(.09, 1), (.13, .96), (.17, .86), (.21, .78)], gen=[(.09, 1), (.12, .985), (.15, .945), (.18, .90), (.21, .85)], mat='shell',
         bolge=[dict(p=[(0, .230), (14.6, .230), (16, .130), (0, .130)], mat='shellB')], vida=[(71, .0975, .0056, False)]))
@@ -39,7 +39,7 @@ HIZ = dict(kayis=YOL,
            dict(p=[('yan', [(.1150, 1.6930), (.0700, 1.6890), (.0250, 1.6890), (-.0250, 1.6830), (-.0780, 1.6830), (-.0560, 1.6720), (-.0150, 1.6660), (.0230, 1.6790), (.0650, 1.6760)])], r=.001, h=.0028, w=.0040, mat='shellB')],
     delik=kara([('ust', [(.0070, .1200), (.0190, .1190), (.0225, .0620), (.0090, .0560)]), ('ust', [(.0090, .0420), (.0230, .0490), (.0240, -.0120), (.0100, -.0230)]), ('arka', [(.0090, 1.7310), (.0240, 1.7280), (.0300, 1.7010), (.0120, 1.6970)])], .014, lvv=1)
         + kara([('ust', [(.0440, .1080), (.0590, .0960), (.0640, .0380), (.0500, .0300)]), ('ust', [(.0520, .0140), (.0650, .0220), (.0580, -.0330), (.0470, -.0440)]), ('on', [(.0060, 1.7050), (.0270, 1.7045), (.0310, 1.7195), (.0090, 1.7210)]), ('on', [(.0400, 1.7040), (.0660, 1.6975), (.0650, 1.7090), (.0430, 1.7180)]), ('yan', [(.0900, 1.7060), (.0420, 1.6980), (.0300, 1.7090), (.0800, 1.7190)]), ('yan', [(.0180, 1.6990), (-.0330, 1.6950), (-.0440, 1.7070), (.0070, 1.7110)]), ('arka', [(.0130, 1.6480), (.0450, 1.6560), (.0400, 1.6350), (.0160, 1.6310)])], .012),
-    yazi=[dict(c=(-.150, .388), aci=2, en=.066, boy=.0165, kare=YAZI[0], mat='shell'), dict(c=(-.455, .030), aci=-5, en=.050, boy=.0180, kare=YAZI[1], mat='shell')],
+    yazi=[dict(c=(-.150, .388), aci=2, en=.066, boy=.0165, kare=YAZI[0], mat='shell'), dict(c=(-.475, .040), aci=-5, en=.050, boy=.0180, kare=YAZI[1], mat='shell')],
     siper=dict(z0=.104, dis=[(0, .2230), (12, .2225), (25, .2170), (35, .2030), (40, .1820), (46, .1580), (56, .1310), (67, .1110), (75, .0960), (79, .0830), (74, .0770), (64, .0900), (50, .1120), (32, .1270), (14, .1330), (0, .1345)],
         sirt=.0042, kiris=[([(.05, 8), (.27, 6.5)], .0030), ([(.05, 13.5), (.27, 11)], -.0014), ([(.05, 31), (.27, 26)], -.0014), ([(.05, 38), (.27, 31)], .0030)], kenar=0, hz=.124, yuk=[(.06, 0), (.104, 0), (.120, -.0040), (.134, -.0090), (.155, -.0125), (.18, -.0145), (.225, -.0170)], yas=[(.09, 1), (.13, .95), (.17, .82), (.225, .72)], gen=[(.09, 1), (.12, .985), (.15, .95), (.18, .92), (.225, .88)], mat='shell',
         bolge=[dict(p=[(11.5, .240), (26, .240), (28.5, .180), (30, .130), (13.5, .130)], mat='shellC')], delik=[[(14.5, .1720), (25.0, .1680), (25.8, .1480), (15.0, .1500)]], vida=[(73, .0880, .0066, False), (0, .1500, .0052, True)]))
@@ -59,7 +59,7 @@ YAKIN = dict(duzey=1, adim=.0105, ic=.024, bend=5, ag=.0080, dudak=(0, 90)); ORT
 
 def kalip(o): return K.Kalip(K.Govde(**o['govde']), o['bolge'], o['delik'], o.get('yazi', ()), None, o['etek'])
 def kask(H, ad):
-    o = MODEL[ad]; s = kalip(o); p = SPart(ad, H.rig); p.opt = {'scale': o.get('pay', [.4, 1.0, (.8, .5), (1.2, .6)]), 'floor': .06, 'floors': K.TABAN, 'calm': 2, 'dikissiz': True, 'alone': True, 'own': True}; Kf = yuz.Kafa(yuz.biciml(H)); f = None
+    o = MODEL[ad]; s = kalip(o); p = SPart(ad, H.rig); p.opt = {'ilk': 1, 'scale': o.get('pay', [1, (1.5, 1), (.45, .4), (1.2, .6)]), 'floor': .06, 'floors': K.TABAN, 'calm': 2, 'dikissiz': True, 'alone': True, 'own': True}; Kf = yuz.Kafa(yuz.biciml(H)); f = None
     for i, (keep, lv) in enumerate(((1, YAKIN), (7, ORTA), (5, UZAK))):
         _, (E, En) = s.kur(p, keep, lv); K.dudak(p, E, En, Kf, keep, i)
         if o.get('siper'): f = K.siperlik(p, s, o['siper'], keep, (.014, .028, .060)[i], (.022, .045, .1)[i], kat=(2, 1, 1)[i])
@@ -101,7 +101,7 @@ def cevre(t, on, yan, arka): a = np.abs(t); return gaussian_filter(np.interp(a, 
 
 def bere(H):
     """Katlı örgü bere: alında saç sınırının altında, kulakların üst yarısını örter, ensede iner; tepede hafif bol."""
-    S0 = Bas(yuz.Kafa(yuz.biciml(H))); p = SPart('bere', H.rig); p.opt = {'scale': [.6, 1.0, .8, .8], 'floor': .34, 'calm': 2, 'alone': True}; R0 = .095; cuff = .054
+    S0 = Bas(yuz.Kafa(yuz.biciml(H))); p = SPart('bere', H.rig); p.opt = {'ilk': 1, 'scale': [.6, 1.0, .8, .8], 'floor': .34, 'calm': 2, 'alone': True}; R0 = .095; cuff = .054
     for keep, n, prof, ss in ((1, 72, [(.018, .0014), (.002, .0020), (-.0014, .0048), (-.0006, .0086), (.0040, .0108), (.018, .0116), (.036, .0118), (.0505, .0112), (.0545, .0094), (.0550, .0062)], [.0480, .0590, .0650, .0650, .0720, .0720, .0780, .0780, .0850, .0850, .0950, .1060, .1170, .1270, .1350, .1400]),
                               (7, 30, [(.004, .0020), (-.0010, .0070), (.0060, .0112), (.0480, .0116), (.0550, .0066)], [.0500, .0650, .0650, .0720, .0720, .0780, .0780, .0850, .0850, .1050, .1250, .1400]), (5, 16, [(0, .0060), (.012, .0120), (.0500, .0120)], [.0480, .0900, .1150, .1400])):
         t = np.linspace(-np.pi, np.pi, n + 1)[:-1]; pe = S0.edge(t, np.interp(t, *(lambda u: (u, cevre(u, 1.6880, 1.6420, 1.6080)))(np.linspace(-np.pi, np.pi, 97)[:-1]), period=2 * np.pi), .008); L = .5 * np.pi * R0 * .92
@@ -120,7 +120,7 @@ def bere(H):
 def kep(H):
     """Altı parçalı şapka. alt 'ters': gözlükle giyilen ters kep; aynı ağ başın çevresinde yarım tur döner, siperlik enseye iner, alın kenarı gözlük çerçevesinin üstünde kalır.
     2. ve 3. düzey ayrı, seyrek ızgaradır: sadeleştirici alında açıkta kalan kenarı basamaklıyordu."""
-    S0 = Bas(yuz.Kafa(yuz.biciml(H))); n = 96; t = np.linspace(-np.pi, np.pi, n + 1); p = SPart('kep', H.rig); p.opt = {'scale': [1.0, 1.2, .05, .05], 'floor': .30, 'calm': 1, 'alone': True}; Poly = shapely.Polygon
+    S0 = Bas(yuz.Kafa(yuz.biciml(H))); n = 96; t = np.linspace(-np.pi, np.pi, n + 1); p = SPart('kep', H.rig); p.opt = {'ilk': 1, 'scale': [1.0, 1.2, .05, .05], 'floor': .30, 'calm': 1, 'alone': True}; Poly = shapely.Polygon
     seam = lambda a: np.min([np.abs(np.arctan2(np.sin(a - s), np.cos(a - s))) for s in np.radians([0, 60, 120, 180, -120, -60])], 0)
     def off(k, a, dikis): f = np.exp(-(a / .85) ** 4); g = k * k * (3 - 2 * k); return .0060 + .0120 * g + .0135 * f * np.exp(-((k - .42) / .26) ** 2) + .0045 * (1 - f) * np.exp(-((k - .45) / .3) ** 2) - dikis * np.exp(-(seam(a) * .095 * np.cos(k * 1.45) / .0022) ** 2) * (k < .93)
     # siperlik: tepenin ön kenarından ileri uzanan, yanlara kıvrılan ince levha (kepin kendi uzayında; P düz kepin kenarından çizilir)
@@ -145,7 +145,7 @@ def kep(H):
 
 
 def kayis(H, ad):
-    p = SPart(ad + '.kayis', H.rig); p.opt = {'scale': [.3, .3, .2, .2], 'floor': .3, 'alone': True, 'own': True}
+    p = SPart(ad + '.kayis', H.rig); p.opt = {'ilk': 1, 'scale': [.3, .3, .2, .2], 'floor': .3, 'alone': True, 'own': True}
     if ad in MODEL: return K.kayis(p, kalip(MODEL[ad]).f, MODEL[ad]['kayis'], KULAK, KH, .0020)
     from gear.koruma import rays, far_hit; q = (bere if ad == 'bere' else kep)(H); v, n, t, m, k = q.arrays()[:5]; v = q.soft()[-1]['ters'][0] if ad == 'kep' else v; from jf.soft import MID; T = t[(k[t[:, 0]] == 1) & (m[t[:, 0]] != MID['label'])]; hv, ht = yuz.Kafa(yuz.biciml(H)).ten; I = rays(np.vstack([v, hv]), np.vstack([T, ht + len(v)])); a, y, e = np.radians(np.linspace(-180, 180, 181)), np.linspace(1.585, 1.735, 61), .02
     A, Y = np.meshgrid(a, y, indexing='ij'); d = np.stack([np.sin(A), 0 * A, np.cos(A)], -1).reshape(-1, 3); G = far_hit(I, np.stack([0 * A, Y, 0 * A + e], -1).reshape(-1, 3), d, .17).reshape(A.shape); G = gaussian_filter(np.maximum(G, gaussian_filter(np.nan_to_num(G, nan=.08), [1.5, 2], mode=['wrap', 'nearest'])), [1, 1.5], mode=['wrap', 'nearest'])  # siperlik yüksekte kalır: kayış altından geçer
@@ -154,5 +154,5 @@ def kayis(H, ad):
 AD = [*MODEL, 'bere', 'kep']
 PARTS = {**{k: (lambda H, k=k: kask(H, k)) for k in MODEL}, 'bere': bere, 'kep': kep, **{k + '.kayis': (lambda H, k=k: kayis(H, k)) for k in AD}}
 KAYNAK = ('gear/kabuk.py', 'gear/kask.py', 'gear/gozluk.py', 'gear/yuz.py', 'human/yuz.npz')
-def META(P): return {'daire': K.DISK, 'r': K.RAD, 'petek': PETEK, 'siper': SPR, 'su': K.SU, 'sz': (.03, .27), 'kayis': K.KAYIS, 'yazi': yazilar(MODEL), 'uc': {k: o['siper']['dis'][0][1] for k, o in MODEL.items() if o.get('siper')}, 'sip': [[round(float(a), 4), round(float(b), 4)] for a, b in S.curve([(x, z, 0) for x, z in SIP], 40)[:, :2]], 'tepe': TEPE, 'kepsiper': SIPER, 'spx': SPX, 'spz': SPZ, 'etiket': ETIKET}
+def META(P): return {'ilk': 1, 'daire': K.DISK, 'r': K.RAD, 'petek': PETEK, 'siper': SPR, 'su': K.SU, 'sz': (.03, .27), 'kayis': K.KAYIS, 'yazi': yazilar(MODEL), 'uc': {k: o['siper']['dis'][0][1] for k, o in MODEL.items() if o.get('siper')}, 'sip': [[round(float(a), 4), round(float(b), 4)] for a, b in S.curve([(x, z, 0) for x, z in SIP], 40)[:, :2]], 'tepe': TEPE, 'kepsiper': SIPER, 'spx': SPX, 'spz': SPZ, 'etiket': ETIKET}
 SKIN = True
