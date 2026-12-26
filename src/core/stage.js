@@ -3,7 +3,7 @@
  *  - doğrudan: WebGL sayfadaki tuvale çizer, resim biter bitmez ekrana gider. Her tazelemede bir çizen telefonda en kısa yol budur.
  *  - devir: WebGL sayfada görünmeyen bir tuvale (OffscreenCanvas) çizer, biten resim KOPYALANMADAN sayfadakine verilir (transferToImageBitmap -> bitmaprenderer). Gösterme anı çizimden bağımsız
  *    olduğu için (show) iki ya da üç tazelemede bir çizilen resimler, ekran kartı işini sınırın hangi yanında bitirirse bitirsin eşit aralıkla görünür (tempo.js, late).
- * Netlik: tuvalin boyu sürerken HİÇ değişmez. Sol alt köşesindeki dikdörtgene çizilir, CSS onu ekrana yayar, #app taşanı keser: bellek yeniden ayrılmaz, resim silinmez, kare düşmez.
+ * Netlik: tuvalin boyu sürerken HİÇ değişmez. Sol alt köşesindeki dikdörtgene çizilir, CSS onu ekrana yayar, tuvalin kutusu taşanı keser: bellek yeniden ayrılmaz, resim silinmez, kare düşmez.
  * Kenar yumuşatma tuvalin kendisinindir: telefonun ekran kartı onu bellekten geçirmeden, karo içinde çözer. Ayrı bir hedefe çizmek dört kat veriyi bellekten geçirirdi.
  */
 const G = globalThis;
@@ -22,6 +22,8 @@ export const needsHandOver = ({ touch, sure = false, hz = 0, every = 0, cpu = 0 
 export function createStage({ canvas, handOver = false, antialias = true, doc = G.document }) {
   const attrs = { alpha: false, depth: true, stencil: false, antialias, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' };
   let off = null, out = null, gl = null, css = 'none', worn = '', renderer = null, next = null; // next: sırası gelmemiş resim { bitmap, css }
+  // Netlik düşünce tuval büyütülür. Taşan kısım kendi kutusunda kesilir: #app'te kesilseydi sayfa kaydırılabilir olurdu, menüde seçilen kart (scrollIntoView) bütün ekranı yana iterdi
+  const home = canvas.parentElement; if (home) { const box = doc.createElement('div'); box.style.cssText = 'position:absolute;inset:0;overflow:hidden'; canvas.style.cssText += ';position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none'; home.insertBefore(box, canvas); box.appendChild(canvas); }
   if (handOver) try { off = new OffscreenCanvas(16, 16); gl = off.getContext('webgl2', attrs); out = gl && canvas.getContext('bitmaprenderer', { alpha: false }); } catch { out = null; }
   if (!out) { off = null; gl = canvas.getContext('webgl2', attrs); if (!gl) throw new Error('WebGL2 açılamadı'); }
   canvas.style.transformOrigin = '0 100%'; canvas.style.willChange = 'transform';
