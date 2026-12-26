@@ -135,9 +135,9 @@ def freezer(p, Ro, L):
         t = np.linspace(-half, half, (31, 15, 7, 5)[L]); outer = pol(ri + 2.0, a + t); inner = pol(ri - depth(t), a + t - D(5) * (depth(t) - 8.5) / 9.5)
         g = shapely.Polygon(np.vstack([outer, inner[::-1]]))
         if L < 2:
-            g = soft(g, 1.6, L); nf = (13, 7)[L]; win = []
+            g = soft(g, 1.6, L); nf = (13, 8)[L]; win = []
             for q in (np.arange(nf) + .5) / nf * 2 - 1:
-                u = q * half * .93; d = depth(u) - 3.0; wd = (2.3, 4.0)[L]
+                u = q * half * .93; d = depth(u) - 3.0; wd = (2.1, 2.9)[L]
                 win.append(stroke([pol(ri - 1.6, a + u), pol(ri - d, a + u - D(6.2) * d / 15)], wd, wd * .82, 1))
             g = g.difference(U(win))
         plate(p, slim(g, L), -1.35 if L < 2 else -.7, 1.35 if L < 2 else .7, 'ano', L, .4)
