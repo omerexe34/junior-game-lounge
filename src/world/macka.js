@@ -20,7 +20,7 @@ const TUGLA = 'tugla', PI = Math.PI, HEP = 'hep';
 /** Çalgıcıların yeri: yolun batı kıyısında [z0, z1]. */
 const SAHNE = [150.2, 154];
 /** Tuğla dokusunun üstüne binen tonlar (doğrusal çarpan). Basamakta her sıra düz şeritlerdir: açık yüz ve dik tuğladan açık burun, altında ince kara gölge, koyu kızıl alın; enine leke yoktur, yoksa uzaktan çizgiler birbirine karışır. */
-const YUZ = [1.12, 1.58, 1.46], BURUN = [1.3, 1.46, 1.36], ALIN = [1.02, 1.08, 1.0], DIP = [0.05, 0.04, 0.04], YOSUN = [0.76, 1.2, 0.68], KUL = [0.72, 1.16, 1.3], BASLIK = [1.36, 1.36, 1.1];
+const YUZ = [0.98, 1.36, 1.24], BURUN = [1.18, 1.32, 1.22], ALIN = [1.02, 1.08, 1.0], DIP = [0.05, 0.04, 0.04], YOSUN = [0.76, 1.2, 0.68], KUL = [0.72, 1.16, 1.3], BASLIK = [1.36, 1.36, 1.1];
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), mul = (a, k) => a.map(v => v * k);
 
 /** hot: pişmiş dünya (pismis.js); verilirse geometri ve oyun verisi hazırdır. */
@@ -152,6 +152,7 @@ export function build(ctx, hot = null) {
     for (let x = 131; x < STREET.x1 - 1; x += 1.8) if (x < KAPI[0] - 1.4 || x > KAPI[1] + 1.4) kit.tree({ kind: 'cit', x, y: STREET.y - 0.45, z: STREET.z1 + 1, s: 1.05, yaw: R.range(-0.05, 0.05), seed: x | 0 });
     // Kolların yanında bordürden sarkan iri parlak çalılar; doğuda sık
     for (const p of PARTS) if (/^m\d$/.test(p.id) && p.steps) { const z = (p.z0 + p.z1) / 2; tree('taflan', by(1, z, 1.7), z + R.range(-0.6, 0.6), R.range(1.7, 2.4)); tree('taflan', by(0, z, 2), z + R.range(-1, 1), R.range(1.4, 1.9)); if (p.id === 'm3') tree('taflan', by(1, z, 1.5), z + 3, 2.1); }
+    for (const [x, z] of [[131.4, 26], [131.2, 47]]) tree('taflan', x, z, 2.3); // kasabanın bahçe duvarlarının park içinde kalan uçları
     // Çitin önünde yer yer sarı çiçekli katırtırnağı: koyu yeşilin arasında ışık
     for (const s of [0, 1]) for (let z = part('teras').z0 + 6 + s * 7; z < FOOT_Z - 4; z += 14.5) { const p = PARTS.find(q => z < q.z1); if ((s || !acik(z)) && !CEP.some(c => c[0] === s && Math.abs(c[1] - z) < 2.6)) tree('katir', by(s, z, /^m\d$/.test(p.id) ? 2.2 : 1.25), z, R.range(0.75, 1)); }
     // Kapının iki yanı ve meydan: budanmış maziler, koyu manolyalar; ilk dudağın iki yanında ulu ağaç ve yüksek kubbe
@@ -159,7 +160,7 @@ export function build(ctx, hot = null) {
     for (const [s, u, d] of [[1, 0.3, 2.2], [1, 0.72, 2.6], [0, 0.32, 2.4], [0, 0.66, 2.2]]) tree('mazi', by(s, M0.z0 + u * M0.len, d), M0.z0 + u * M0.len, 1.1);
     tree('ulu', by(1, M0.z1 + 5, 3), M0.z1 + 5, 1); tree('kubbe', by(0, M0.z1 - 3, 5), M0.z1 - 3, 1.05); tree('kubbe', by(1, M0.z1 - 8, 3.6), M0.z1 - 8, 1.05);
     // Kemer: teraslarda karşılıklı duran yüksek altın ağaçlar. Taçları yolun üstünde buluşur; yukarıdan bakanın ufku onların arkasında kalır: eksenin sonunda deniz ve ada değil yaprak vardır. Bankların cebine ve yan yolun ağzına gelmez
-    const KEMER = [[1, 50.2, 1.45, 0], [0, 52.3, 1.5, 1], [0, 58.2, 1.4, 5], [1, 59.2, 1.5, 3], [1, 90.2, 1.45, 1], [0, 93, 1.5, 0], [1, 99.2, 1.5, 2], [0, 101.8, 1.45, 5], [1, 155, 1.35, 1], [0, 157, 1.4, 0]];
+    const KEMER = [[1, 50.2, 1.45, 0], [0, 52.3, 1.5, 1], [0, 58.2, 1.4, 5], [1, 59.2, 1.5, 3], [1, 90.2, 1.45, 1], [0, 93, 1.5, 0], [1, 99.2, 1.5, 2], [0, 101.8, 1.45, 5], [1, 114.4, 1.5, 0], [0, 117, 1.5, 1], [1, 155, 1.35, 1], [0, 157, 1.4, 0]];
     for (const [s, z, k, c] of KEMER) tree('guz', by(s, z, 1.4), z, k, { color: C[c] });
     // Altın ağaçlar ve yaprağını dökmüş uzunlar: yolun iki yanında 6-7 m arayla, kemerin ağacı olan yerde yok
     { let k = 0; for (let z = M0.z0 - 14; z < FOOT_Z - 2; z += 6.2, k++) for (const s of [0, 1]) { const q = z + (s ? 3 : 0) + R.range(-0.8, 0.8), p = PARTS.find(p => q < p.z1); if (!p || (p === M0 && q > M0.z0 + 6)) continue; if (KEMER.some(e => e[0] === s && Math.abs(e[1] - q) < 3.4)) { R(); R(); continue; } const kol = /^m\d$/.test(p.id), d = kol ? R.range(3.4, 4.6) : R.range(2.7, 3.6); if ((k + s) % 5 === 3) tree('manolya', by(s, q, d + 1), q, R.range(1, 1.15)); else if ((k + s) % 2 || (s && kol)) thin(s, q, d, R.range(0.98, 1.2)); else gold(s, q, d, R.range(1.12, 1.3), [0, 1, 5, 0, 2, 1, 3][(k * 2 + s) % 7]); } }
