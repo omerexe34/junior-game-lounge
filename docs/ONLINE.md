@@ -138,15 +138,15 @@ JSON. Oturum `Authorization: Bearer belirteç`. Hata `{ error: neden, … }` ve 
 | İstek | Gövde → yanıt |
 |---|---|
 | `POST /api/guest` | → `{ token, id, name, guest }`. Oyuncu birlikte sürmek isteyince, bir kez. |
-| `GET /api/me` | → `{ id, name, guest, steps, locked, save: { rev, at, money, time } \| null }` |
+| `GET /api/me` | → `{ id, name, guest, steps, locked, save: { rev, at, money, time, v } \| null }` |
 | `POST /api/name` | `{ name }` → kart |
 | `POST /api/register` | `{ name, password }` → kart + `code` (kurtarma kodu, bir kez gösterilir) |
 | `POST /api/login` | `{ name, password }` → kart + `token`. Misafirin belirteciyle yollanırsa misafirin dereceleri hesaba geçer, misafir silinir, açık bağlantısı `bye account` alır: oyun yeni belirteçle bağlanır. |
 | `POST /api/recover` | `{ name, code, password }` → `token`, yeni `code`; açık bütün oturumlar kapanır |
 | `POST /api/password` | `{ old, password }`; öbür telefonlar çıkar |
 | `POST /api/logout`, `POST /api/delete` | silmede `{ password }` (misafirde gerekmez) |
-| `GET /api/save` | → `{ rev, at, money, time, save }` ya da 404 `none` |
-| `PUT /api/save` | Yalnız hesap (misafire 409 `guest`). `{ base, save }` → `{ rev, at, money, time }`. `base`: telefonun son gördüğü `rev` (hiç yoksa 0). Tutmuyorsa 409 `conflict` ve `save`: sunucudakinin `rev`, `money`, `time` değerleri. Oyuncu telefondakini seçerse o `rev` ile yeniden yollanır. En çok 400 KB, art arda 8, sonra 15 saniyede bir. |
+| `GET /api/save` | → `{ rev, at, money, time, v, save }` ya da 404 `none`. `v` kaydın sürümüdür: 4'ten küçükse `money` eski birimledir (100 eski Coin = 1 Coin). Sunucu çevirmez, oyun çevirir; bu yüzden yeni sunucu oyundan önce yüklenir |
+| `PUT /api/save` | Yalnız hesap (misafire 409 `guest`). `{ base, save }` → `{ rev, at, money, time, v }`. `base`: telefonun son gördüğü `rev` (hiç yoksa 0). Tutmuyorsa 409 `conflict` ve `save`: sunucudakinin `rev`, `money`, `time`, `v` değerleri. Oyuncu telefondakini seçerse o `rev` ile yeniden yollanır. En çok 400 KB, art arda 8, sonra 15 saniyede bir. |
 | `POST /api/purchase` | `{ id: ürün, token: mağazanın makbuzu, store }` → `{ receipt }`. `store: 'apple'` App Store'un imzalı yazısıdır (en çok 16 KB), yoksa Google'ın makbuzu. Sunucu doğrular, hesaba yazar (misafire de). Aynı hesap yeniden sorabilir. 409 `used`, `unpaid`, `pending`, `test`; 503 `shop`. |
 | `GET /api/purchases` | → `{ list: [{ id, receipt }] }`, eskiden yeniye |
 | `POST /api/ride` | `{ course }` → `{ ride }`: tek başına inişin başı |

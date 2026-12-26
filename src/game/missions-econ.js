@@ -3,42 +3,46 @@ import { STOPS, WAYS } from './teslim-yol.js';
 
 /**
  * Ekonominin tamamı: saf fonksiyonlar, durum yok. Denge hesabı tests/missions-economy.test.mjs içinde.
+ * Birim: 1 Coin 1 dolardır (docs/devir/gorev-ekonomi.md). Bütün ödüller tam sayıdır; bir Coin etmeyen kazanç ya hiç ödenmez ya da sürüşün kavanozunda birikir (missions-ride.js), 0 hiçbir yerde yazmaz.
  * İlke: YENİ bir şey yapmak (yeni transfer, daha iyi madalya) iyi öder, aynısını tekrarlamak hızla azalır.
  */
 export const MEDALS = ['', 'bronze', 'silver', 'gold'];
 /** Hat: ilk iniş, sonraki inişler, bir üst madalya başına prim. xp: madalyaya göre, tekrarda çeyreği. */
-export const LINE_PAY = { first: 1500, again: 300, medal: 250, xp: [60, 90, 150, 240] };
-export const ZONE_PAY = { money: [0, 350, 600, 950], xp: [0, 60, 110, 170] };
-export const SIMIT_PAY = { each: 25, xp: 25, tenth: 250, all: 3000 };
+export const LINE_PAY = { first: 15, again: 3, medal: 3, xp: [60, 90, 150, 240] };
+/** Puan bölgesi ve tek teker yolu. again: tekrarın hesaplandığı taban. */
+export const ZONE_PAY = { money: [0, 4, 6, 10], again: [0, 3.5, 6, 9.5], xp: [0, 60, 110, 170] };
+export const SIMIT_PAY = { each: 1, xp: 25, all: 10 };
 
-/** Bir inişin en iyi kombosu -> para: yüzde biri, en çok 300. Kombo inişe tat katar, gelir kapısı olmaz. */
-export const comboPay = (score, fatigue = 1) => Math.round(Math.min(300, Math.max(0, score) / 100) * fatigue);
+/** Bir inişin en iyi kombosu -> para: 4.000, 16.000 ve 30.000 puanda birer Coin. Kombo inişe tat katar, gelir kapısı olmaz. */
+const COMBO_STEPS = [4000, 16000, 30000];
+export const comboPay = (score, fatigue = 1) => COMBO_STEPS.filter(s => score * fatigue >= s).length;
 export const comboXp = (score, fatigue = 1) => Math.round(Math.min(40, Math.max(0, score) / 50) * fatigue);
 /** Aynı köşede art arda kombo: n = son 4 dakikada 25 m içinde bankalanan kombo sayısı. */
 export const comboFatigue = n => Math.max(0.3, 1 - 0.12 * n);
 
-/** n: bu transfer daha önce kaç kez yapıldı. İlki tam ödül, sonra %30, %20, %15 ... en az %5. */
-export const transferPay = (base, n) => Math.round(n === 0 ? base : base * Math.max(0.05, 0.3 / (1 + 0.5 * (n - 1))));
+/** Yapılmış transferin n. tekrarı: tam sayı değildir, sürüşün kavanozuna damlar. Tabanın önce %30'u, sonra %20, %15 ... en az %5. */
+const TRANSFER_AGAIN = [0, 0.8, 1.5, 2.5, 4, 6];
+export const transferAgain = (difficulty, n) => TRANSFER_AGAIN[clamp(difficulty || 1, 1, 5)] * Math.max(0.05, 0.3 / (1 + 0.5 * (n - 1)));
 export const transferXp = (difficulty, n) => (n === 0 ? 45 : 6) * difficulty;
-/** Transferin taban ödülü yalnız zorluğundan gelir; hat inerken yoldan toplandığı için hattın ödülünün yanında küçüktür. Arayüz de ödülü buradan okur. */
-export const TRANSFER_PAY = [0, 80, 150, 250, 400, 600];
+/** Transferin ilk inişte bir kez ödenen ödülü yalnız zorluğundan gelir; hat inerken yoldan toplandığı için hattın ödülünün yanında küçüktür. Arayüz de ödülü buradan okur. */
+export const TRANSFER_PAY = [0, 1, 2, 3, 4, 6];
 export const transferBase = t => TRANSFER_PAY[clamp(t.difficulty || 1, 1, 5)];
-/** Merdivenden merdivene zincirin bütün ödülü; n halka sayısı. Tek halkayı transfer zaten öder, uzadıkça her halka öncekinden çok getirir. */
-export const stairPay = n => Math.min(300, 3 * (n - 1) * (n + 3));
+/** Merdivenden merdivene zincirin bütün ödülü; n halka sayısı. Her üçüncü halka bir Coin, en çok üç. */
+export const stairPay = n => Math.min(3, Math.floor(n / 3));
 
 /** Hattın ödülü. prev: önceki en iyi madalya, runs: daha önce kaç kez inildi, gold: altın süresi (uzun hattın tekrarı daha çok öder). -> { base, bonus, money, xp } */
 export function linePay(medal, prev, runs, gold = 50) {
-  const base = runs ? Math.round(LINE_PAY.again * Math.max(1, gold / 50) / 50) * 50 : LINE_PAY.first, up = Math.max(0, medal - prev), bonus = LINE_PAY.medal * up;
+  const base = runs ? Math.max(LINE_PAY.again, Math.round(LINE_PAY.again * gold / 50)) : LINE_PAY.first, up = Math.max(0, medal - prev), bonus = LINE_PAY.medal * up;
   return { base, bonus, money: base + bonus, xp: Math.round(LINE_PAY.xp[medal] * (runs && !up ? 0.25 : 1)) };
 }
 /**
  * Puan bölgesinin madalya ödülü. prev: önceki en iyi madalya (0-3), runs: daha önce kaç kez bitirildi.
- * Madalya yükselirse aradaki farkı öder (bronz+gümüş+altın toplamı = tek seferde altın), yoksa azalan tekrar payı.
+ * Madalya yükselirse aradaki farkı öder (bronz+gümüş+altın toplamı = tek seferde altın), yoksa azalan tekrar payı, en az 1.
  */
 export function medalPay(table, medal, prev, runs) {
-  if (medal > prev) { const f = k => (prev ? table[k][medal] - table[k][prev] : table[k][medal]); return { money: Math.round(f('money')), xp: Math.round(f('xp')) }; }
+  if (medal > prev) { const f = k => (prev ? table[k][medal] - table[k][prev] : table[k][medal]); return { money: f('money'), xp: f('xp') }; }
   const k = Math.max(0.06, 0.25 / (1 + 0.35 * Math.max(0, runs - 1)));
-  return { money: Math.round(table.money[medal] * k), xp: Math.round(table.xp[medal] * k) };
+  return { money: medal && Math.max(1, Math.round(table.again[medal] * k)), xp: Math.round(table.xp[medal] * k) };
 }
 /** Yardım düzeyine göre madalya eşiği çarpanları: süreler uzar, puanlar düşer. Yarış altını hep aynı altın; kolayda zincir kopmadığı için bölge altını biraz yükselir. */
 export const EASE = {
@@ -74,13 +78,13 @@ export function planDelivery(from, points, seed, level = 'normal') {
   }
   return { stops, legs, limit: Math.round(limit), simit: n * SIMIT_PER_PACK };
 }
-/** given[i]: i. müşteriye ulaşan simit. left/limit: artan süre. Bahşiş zamana, temizlik primi hiç düşürmemeye bağlı. */
+/** given[i]: i. müşteriye ulaşan simit. left/limit: artan süre. Bahşiş zamana, temizlik primi hiç düşürmemeye bağlı; hak edilen her biri en az 1 Coin'dir. */
 export function deliveryPay(plan, given, left) {
-  let base = 0, sold = 0; plan.legs.forEach((d, i) => { base += (80 + 0.7 * Math.min(300, d)) * given[i] / SIMIT_PER_PACK; sold += given[i]; });
-  const tip = Math.round(base * 0.45 * clamp(left / plan.limit * 1.6, 0, 1)), clean = sold === plan.simit ? Math.round(base * 0.15) : 0;
-  return { money: Math.round(base) + tip + clean, tip, clean, sold, xp: 15 + 20 * plan.stops.length };
+  let base = 0, sold = 0; plan.legs.forEach((d, i) => { base += (0.8 + 0.007 * Math.min(300, d)) * given[i] / SIMIT_PER_PACK; sold += given[i]; });
+  const whole = v => (v > 0 ? Math.max(1, Math.round(v)) : 0), tip = whole(base * 0.45 * clamp(left / plan.limit * 1.6, 0, 1)), clean = sold === plan.simit ? whole(base * 0.15) : 0;
+  return { money: whole(base) + tip + clean, tip, clean, sold, xp: 15 + 20 * plan.stops.length };
 }
-/** Altın dişli (kayıttaki ve verideki adı simit): her biri + her onuncuda ikramiye + hepsinde büyük ödül. found: bununla birlikte toplam. */
-export const simitPay = (found, total) => SIMIT_PAY.each + (found % 10 === 0 ? SIMIT_PAY.tenth : 0) + (found === total ? SIMIT_PAY.all : 0);
-/** Seviye atlayınca gelen sponsor zarfı. */
-export const levelGift = l => 100 * l;
+/** Altın dişli (kayıttaki ve verideki adı simit): her biri + hepsi bulununca ödül. found: bununla birlikte toplam. */
+export const simitPay = (found, total) => SIMIT_PAY.each + (found === total ? SIMIT_PAY.all : 0);
+/** Seviye atlayınca gelen sponsor zarfı: seviyenin sayısı kadar. */
+export const levelGift = l => l;

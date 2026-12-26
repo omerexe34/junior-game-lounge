@@ -17,7 +17,7 @@ function town(level) {
   const S = { sec: 0, crash: 0, splash: 0, dist: 0, stuck: 0, money: 0 }, W2 = {};
   for (let k = 0; k < N; k++) { const r = lab.roam(level, k, { lo }); for (const f in S) S[f] += r[f]; merge(W2, r.why); }
   console.log(pad('kasaba ' + level, 16), '5 dk kaza', num((S.crash / S.sec * 300).toFixed(2)), '| deniz', S.splash, '| ort hız', (S.dist / S.sec).toFixed(1), 'm/s | takılı', pct(S.stuck, S.sec),
-    '| 10 dk', Math.round(S.money / S.sec * 600), '₺ |', why(W2));
+    '| 10 dk', Math.round(S.money / S.sec * 600), 'Coin |', why(W2));
 }
 /** Kasabada noktadan noktaya, okları izleyerek. */
 function errands(level) {
@@ -73,7 +73,7 @@ function money(level) {
   const minutes = +opt('dk', 60); for (let k = 1; k <= N; k++) {
     const g = createGame(W, { level, guide: true }), at = []; g.begin();
     const drive = casual(g, { seed: k }); let next = 5; while (g.t < minutes * 60) { g.frame(drive()); if (g.t >= next * 60) { at.push(`${next} dk ${g.store.data.stats.earned}`); next *= 2; } }
-    console.log(pad(`para ${level}`, 12), at.join(' | '), '| sonunda', g.store.data.stats.earned, '₺, seviye', g.store.data.level, '| alınan', drive.bought.map(b => `${b.id} ${(b.t / 60).toFixed(1)}. dk`).join(', ') || '-');
+    console.log(pad(`para ${level}`, 12), at.join(' | '), '| sonunda', g.store.data.stats.earned, 'Coin, seviye', g.store.data.level, '| alınan', drive.bought.map(b => `${b.id} ${(b.t / 60).toFixed(1)}. dk`).join(', ') || '-');
   }
 }
 

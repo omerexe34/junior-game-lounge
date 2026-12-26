@@ -71,8 +71,8 @@ export function createCard(ctx) {
       if (!result) { if (r) money(); return; } r = result; t0 = performance.now(); told = hit = false; open = true; shown = -1; warmThumbs(); paint(); money(); put(0); stage(0); ctx.buzz(12); if (reduced()) { tell(); finish(); }
     },
     update() {
-      if (!open) return; const s = (performance.now() - t0) / 1000, at = r.fail ? 0.15 : HIT[r.medal] ?? HIT.silver, dur = Math.min(COUNT[1], COUNT[0] + r.money / 4000), k = Math.min(1, Math.max(0, (s - at - 0.12) / dur));
-      if (!hit && s >= at) { hit = true; stage(1); if (!r.fail) ctx.buzz(r.medal === 'gold' ? 45 : 28); } if (k > 0 && !told) { tell(); stage(2); } put(Math.round(r.money * (1 - (1 - k) ** 3))); if (k >= 1) finish();
+      if (!open) return; const s = (performance.now() - t0) / 1000, at = r.fail ? 0.15 : HIT[r.medal] ?? HIT.silver, dur = Math.min(COUNT[1], COUNT[0] + r.money / 40), k = Math.min(1, Math.max(0, (s - at - 0.12) / dur));
+      if (!hit && s >= at) { hit = true; stage(1); if (!r.fail) ctx.buzz(r.medal === 'gold' ? 45 : 28); } if (k > 0 && !told) { tell(); stage(2); } put(Math.ceil(r.money * (1 - (1 - k) ** 3))); if (k >= 1) finish();
     },
   };
 }
