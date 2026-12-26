@@ -22,6 +22,7 @@ export const TUBE = { siyah: ['#232428', 0.17, 0.90], altin: ['#ac7d3c', 0.29, 0
 export const STYLE = {
   firtina: { finish: 'satin', tube: 'altin', lowers: '#f26206', ink: '#0d0d0f', spring: '#ee5c05', trim: '#a82a24', pop: '#1b1c1f' },
   ida: { tube: 'altin', lowers: '#17181b', ink: '#ffffff', spring: '#d8f03a', pop: '#d8f03a', trim: '#1b1c1f' },
+  kasirga: { finish: 'satin', tube: 'siyah', lowers: '#141517', ink: '#5a5d62', spring: '#17181b', trim: '#1b1c1f', pop: '#1b1c1f' },
   kartal: { finish: 'candy', tube: 'altin', lowers: 'paint', ink: '#ffffff', spring: '#f4f4f0', trim: '#c20f1c', pop: '#1b1c1f' },
   sahin: { tube: 'altin', lowers: '#17181b', spring: '#2a2c31', pop: null },
   poyraz: { finish: 'candy', tube: 'altin', lowers: 'paint', ink: '#f4f6fa', trim: '#8f939a', pop: '#1b1c1f' },
