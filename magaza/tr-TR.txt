@@ -51,4 +51,4 @@ Bisiklet, Ekstrem sporlar, Açık dünya, Çevrimdışı
 [e-posta adresin]
 
 GÖRSELLER (bu klasörde, her dilde aynı)
-Simge: icon-512.png   Öne çıkan görsel: kapak.jpg   Telefon ekran görüntüleri: ekran-1.jpg ... ekran-6.jpg (sırayla)
+Simge: icon-512.png   Öne çıkan görsel: kapak.jpg   Telefon ekran görüntüleri: ekran-1.jpg ... ekran-8.jpg (sırayla)
