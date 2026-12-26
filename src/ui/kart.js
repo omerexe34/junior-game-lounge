@@ -23,9 +23,10 @@ export function createCard(ctx) {
   const pic = photo(''), upName = h('h3'), drop = h('p'), card = h('div.mkart.resimli', null, pic, h('div', null, upName, drop), upBtn);
   const el = h('section.screen.kart', { role: 'dialog', 'aria-label': t('Result') }, slip, h('div.kson', null, h('div.kkucuk', null, again, garage, free), rest, card));
 
+  const show = v => (r.kind === 'mile' ? t('{m} m', { m: num(v) }) : num(v));
   /** Derecenin altındaki söz: ilk mi, rekor mu, değilse eldeki rekor. */
   function record(race, v) {
-    if (r.fail) return r.score != null ? r.fail : ''; if (v == null) return r.note || ''; if (r.before == null) return race ? t('Your first time') : t('Your first score'); const d = race ? r.before - v : v - r.before;
+    if (r.fail) return r.score != null ? r.fail : ''; if (v == null) return r.note || ''; if (r.before == null) return race ? t('Your first time') : t('Your first score'); const d = race ? r.before - v : v - r.before; if (r.kind === 'mile') return d > 0 ? t('New best, {m} m further', { m: num(d) }) : t('Your best: {best}', { best: show(r.before) });
     return d <= 0 ? t('Your best: {best}', { best: race ? time(r.before) : num(r.before) }) : !race ? tn('New best, {n} point more|New best, {n} points more', d) : d < 0.05 ? t('New best by a hair') : t('New best, {s} s faster', { s: num(d, 1) });
   }
   /** Yeni seviye, onunla dükkânda açılan malla söylenir. */
@@ -42,7 +43,7 @@ export function createCard(ctx) {
   ctx.bus.on('table', L => { if (r?.table?.friends) { r.table = L; ranks(L); crowd(); } }); // arkadaşlar birer birer iner
   function paint() {
     const race = r.kind === 'race', v = race ? r.time : r.score ?? null, m = r.fail ? null : r.medal, word = r.fail && v == null ? r.fail : null, g = r.gift; text(name, t(r.name));
-    text(value, word || (v == null ? t('Delivered') : race ? time(v) : num(v))); value.classList.toggle('uzun', !!word || v == null); text(note, record(race, v)); text(aim, r.aim ? t('{medal}: {value}', { medal: t(MEDAL_NAME[r.aim.medal]), value: race ? time(r.aim.at) : num(r.aim.at) }) : '');
+    text(value, word || (v == null ? t('Delivered') : race ? time(v) : show(v))); value.classList.toggle('uzun', !!word || v == null); text(note, record(race, v)); text(aim, r.aim ? t('{medal}: {value}', { medal: t(MEDAL_NAME[r.aim.medal]), value: race ? time(r.aim.at) : show(r.aim.at) }) : '');
     teker.hidden = !r.wheelie; text(teker, r.wheelie ? t('Longest wheelie yet: {m} m', { m: num(r.wheelie) }) : '');
     seal.hidden = !m; seal.className = 'damga para var ' + m; text(seal, m ? upper(t(MEDAL_NAME[m])) : '');
     const T = !r.fail && r.table || null; board.hidden = !T; if (T) ranks(T);

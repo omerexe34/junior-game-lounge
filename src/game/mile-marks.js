@@ -4,14 +4,14 @@ import { STEP } from './mile.js';
 
 const BOARDS = [0, 50, 100, 150], SIDE = 0.95; // m: tabelası olan çizgiler (0: başlangıç); tabelanın yolun kenarına uzaklığı
 /**
- * Tek teker yolunun işaretleri. Yerde (paint: markers.js decal'i, ortak boya çizimi): başlangıçta damalı çizgi ve gerisinde tek teker resmi, sonra her on metrede çizgi ve sayı.
+ * Tek teker yolunun işaretleri. Yerde (paint: markers.js decal'i, ortak boya çizimi): başlangıçta damalı çizgi ve gerisinde tek teker resmi, sonra her on metrede çizgi ve sayı (sağda: solda bisikletin gölgesinde kalır).
  * Yanda: başlangıcın ve her elli metrenin tahta tabelası; en iyi derecenin düştüğü yerde bayrak ile metresi. Yol başına tek ağ, uzaktayken çizilmez.
  */
 export function createMileMarks({ miles, paint, cells, art, clear, add, mat, range }) {
   const signs = new Map();
   for (const m of miles) {
     const L = m.lane, put = (d, u, w, l, cell) => paint({ ...L.at(d, u) }, w, l, cell); put(0.3, 0, L.w, 1, cells.start); put(-3.6, 0, 2.3, 3.4, cells.teker);
-    for (let d = STEP; d <= L.len + 0.5; d += STEP) { put(d, 0, L.w, 0.26, cells.cizgi); put(d + 1.55, L.w / 2 - 0.75, 1.5, 2.1, cells['m' + d]); }
+    for (let d = STEP; d <= L.len + 0.5; d += STEP) { put(d, 0, L.w, 0.26, cells.cizgi); put(d + 1.7, 0.45 - L.w / 2, 1.7, 2.5, cells['m' + d]); }
     signs.set(m.id, { L, mesh: null, best: -1, at: L.at(L.len / 2) });
   }
   /** Tabelanın durabileceği yan: solda yer yoksa sağ. */

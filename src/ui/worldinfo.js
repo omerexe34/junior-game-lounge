@@ -21,10 +21,11 @@ export const wish = n => (!n ? '' : n.left > 0 ? t('{money} more for the {name}'
 export const REGIONS = [['yukari', mark('Upper Town')], ['cinar', mark('Old Town')], ['carsi', mark('Market and Harbour')], ['dag', mark('Mount Cresta')], ['park', mark('The Quarry')], ['macka', 'Maçka'], ['zeytin', mark('The Old Terraces')]];
 export const region = p => (p.z < -140 ? 'dag' : p.x > 145 ? (p.z > 34 ? 'macka' : 'park') : p.x < -150 ? 'zeytin' : p.z < -24 ? 'yukari' : p.z < 62 ? 'cinar' : 'carsi');
 
-/** Haritaya konacak yerler: { kind, id, name, x, y, z, done, medal, data }. kind: hat (yarış) | meydan | gecis (transfer) | durak | koli (teslimat) | kapi */
+/** Haritaya konacak yerler: { kind, id, name, x, y, z, done, medal, data }. kind: hat (yarış) | meydan | mil (tek teker yolu) | gecis (transfer) | durak | koli (teslimat) | kapi */
 export function places(ctx) {
   const w = ctx.world || {}, M = ctx.missions, out = [], medal = (kind, id) => (M?.list || []).find(m => m.id === missionId(ctx, kind, id))?.medal || 0, put = (kind, q, p, data, extra) => out.push({ kind, id: q.id, name: q.name, x: p.x, y: p.y, z: p.z, data, ...extra });
   for (const r of w.races || []) put('hat', r, r.points[0], r, { medal: medal('race', r.id) }); for (const z of w.scoreZones || []) { const m = medal('zone', z.id); put('meydan', z, z, z, { medal: m, done: m > 0 }); }
+  for (const q of w.miles || []) { const m = medal('mile', q.id), L = (M?.list || []).find(i => i.id === q.id); if (L) put('mil', q, L, q, { medal: m, done: m > 0 }); }
   for (const s of w.shuttleStops || []) put('durak', s, s, s); for (const m of deliveryMissions(ctx)) put('koli', m, m, m); for (const q of w.transfers || []) put('gecis', q, q.from, q, { done: isDone(ctx, q.id) });
   for (const id of ['garage', 'shop']) if (w.places?.[id]) put('kapi', { id, name: w.places[id].name }, w.places[id]); return out;
 }

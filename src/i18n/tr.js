@@ -208,7 +208,9 @@ export default {
   'Drop {m} m': 'Drop {m} m',
   'Stomped it': 'Tam oturdu',
   'Perfect landing': 'Kusursuz iniş',
-  'Wheelie {m} m': 'Tek teker {m} m', 'Back wheel landing': 'Arka tekere iniş', 'Longest wheelie': 'En uzun tek teker', 'Longest wheelie yet: {m} m': 'En uzun tek tekerin: {m} m',
+  'Wheelie {m} m': 'Tek teker {m} m', 'Back wheel landing': 'Arka tekere iniş', 'Drop to the back wheel': 'Yüksekten arka tekere', 'Off the back wheel': 'Tek tekerden uçuş', 'Stairs on the back wheel': 'Tek tekerle merdiven',
+  'Harbour Mile': 'Liman Kordonu', 'Skygate Mile': 'Tepe Yolu', 'Wheelie miles': 'Tek teker', 'Wheelie: {name}': 'Tek teker: {name}', 'Lift the front wheel at the line': 'Çizgide ön tekeri kaldır', 'Front wheel up at the line, then as far as you can': 'Çizgide ön tekeri kaldır, gidebildiğin kadar git', 'Ride it on the back wheel': 'Arka tekerin üstünde git',
+  '{m} m': '{m} m', '{medal} at {m} m': '{m} metrede {medal}', 'New best, {m} m': 'Yeni rekor, {m} m', 'New best, {m} m further': 'Yeni rekor, {m} m daha uzun', 'A medal on every wheelie mile': 'Tek teker yollarının ikisinde de madalya', 'Longest wheelie': 'En uzun tek teker', 'Longest wheelie yet: {m} m': 'En uzun tek tekerin: {m} m',
   'Wheelie for 10 m': '10 m tek teker', 'Wheelie for 25 m': '25 m tek teker', 'Wheelie for 50 m': '50 m tek teker', 'Wheelie for 100 m': '100 m tek teker', 'Wheelie for 250 m': '250 m tek teker',
 
   // Sayfa yenilenirken

@@ -13,6 +13,8 @@ const SHOTS = {
   dag_kaz: { hat: 'dag_kaz', at: [61, -278], cam: SAG }, simit: { hat: 'dag_cam', at: [-120, -368], cam: ON }, m_dag_kaz: { hat: 'dag_kaz', at: [66.5, -461.5], cam: SOL },
   // yer: binicinin yeri [x, z, yön, hız]; tur: çevresindeki fotoğrafçı [açı, uzaklık, yükseklik]
   m_cinaralti: { yer: [-14, 18, 1.57, 6], tur: [225, 14, 2.4] }, m_saatli: { yer: [20, 99, 3.14, 6], tur: [270, 19, 3] }, m_kordon: { yer: [-6, 168, 1.57, 6], tur: [90, 16, 2.4] },
+  // el: kare çekilene dek robotun elinde tuttuğu (tek teker yolu: disk ve pedal)
+  mil_liman: { yer: [38, 165.3, 1.57, 7], t: 2.2, tur: [20, 6.6, 0.9], el: { manual: true, pedal: true } }, mil_tepe: { yer: [161, -189, -1.8, 7], t: 2.2, tur: [215, 6.4, 1.1], el: { manual: true, pedal: true } },
   m_bacanak: { yer: [-108, -66, 0, 6], tur: [180, 14, 3] }, m_dag_ocak: { yer: [244, -50, 0, 6], tur: [180, 15, 2.6] }, m_dag_pump: { yer: [176, -34, 1.57, 6], tur: [225, 14, 2.6] },
 };
 const only = process.env.NE?.split(',');
@@ -24,9 +26,9 @@ export default async h => {
     await h.eval(() => {
       const g = __game, D = g.store.data; for (const k of ['steer', 'hop', 'trick', 'teker']) D.done['ders:' + k] = 1;
       /** Robot hedef oka döner; at'e varınca ya da süre dolunca durur. */
-      window.__in = (at, sec) => {
+      window.__in = (at, sec, el = null) => {
         const real = g.input.update, draw = g.renderer.render, P = g.P; g.renderer.render = () => {}; let t = 0, hit = false;
-        g.input.update = () => { const w = g.hud.way || g.hud.objective, a = w?.x == null ? 0 : Math.atan2(w.x - P.pos.x, w.z - P.pos.z) - P.yaw; return Object.assign(g.input.state, { steer: Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a)) * 2.2)), pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto: true }); };
+        g.input.update = () => { const w = g.hud.way || g.hud.objective, a = w?.x == null ? 0 : Math.atan2(w.x - P.pos.x, w.z - P.pos.z) - P.yaw; return Object.assign(g.input.state, { steer: Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a)) * 2.2)), pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto: !el }, el, el && { steer: 0 }); };
         for (; t < sec && !hit; t += 1 / 60) { g.frame(1 / 60); hit = !!at && Math.hypot(P.pos.x - at[0], P.pos.z - at[1]) < 1.2; if (g.finale.phase || g.ui.screen) break; }
         g.renderer.render = draw; g.input.update = real; return { t: +t.toFixed(1), hit, x: +P.pos.x.toFixed(1), z: +P.pos.z.toFixed(1), y: +P.pos.y.toFixed(1) };
       };
@@ -40,7 +42,7 @@ export default async h => {
     for (const [id, s] of Object.entries(SHOTS)) {
       if (only && !only.includes(id)) continue; let r;
       await h.eval(([hat, yer]) => { const g = __game; for (let i = 0; i < 4 && g.ui.screen; i++) g.ui.close(); if (hat) g.actions.lift(hat); else { if (g.missions.active) g.actions.abortMission(); g.ph.place(yer[0], g.ground.height(yer[0], yer[1], yer[4] ?? 200), yer[1], yer[2], yer[3]); g.cam.snap(g.P); } }, [s.hat, s.yer]);
-      if (s.hat) { await h.page.waitForTimeout(700); r = await h.eval(([at, t]) => __in(at, t), [s.at, s.t || 130]); } else r = await h.eval(t => __in(null, t), s.t || 0.4);
+      if (s.hat) { await h.page.waitForTimeout(700); r = await h.eval(([at, t]) => __in(at, t), [s.at, s.t || 130]); } else r = await h.eval(([t, el]) => __in(null, t, el), [s.t || 0.4, s.el]);
       const u = await h.eval(([c, tur]) => __bas(c, tur), [s.cam, s.tur]); writeFileSync(`${RAW}${id}.png`, Buffer.from(u.split(',')[1], 'base64')); h.log(id, JSON.stringify(r));
     }
   }

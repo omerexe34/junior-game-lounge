@@ -44,9 +44,9 @@ export function mileRun(ctx, item) {
   const { store, markers } = ctx, T = item.src.target, lane = item.lane, best = store.data.best[item.id] || 0, S = lane.at(0), prev = store.data.done['md:' + item.id] || 0; let phase = 'goto', far = 0, near = false, won = 0, past = -1; // past: yolun sonu geçilirken tekerin sayacı (m)
   function end(p) {
     const m = Math.floor(far), record = m > best; if (record) { store.data.best[item.id] = m; markers.mile?.(item.id, m, true); store.touch(); }
-    const medal = zoneMedal(T, m), next = MEDALS[medal + 1]; if (record && m >= STEP) markers.burst(p.pos.x, p.pos.y + 1.6, p.pos.z, 'gold');
+    const medal = zoneMedal(T, m), next = MEDALS[medal + 1]; if (record && m >= STEP) { const q = lane.at(Math.min(m, lane.len) + 1, lane.w / 2 + 0.5); markers.burst(q.x, q.y + 2.4, q.z, 'gold'); }
     if (medal > prev) { const pay = medalPay(ZONE_PAY, medal, prev, item.count); store.data.done['md:' + item.id] = medal; return ctx.finish({ medal: MEDALS[medal], score: m, before: best || null, ...pay, parts: [[mark('Medal bonus'), pay.money]] }); }
-    ctx.leave(record && best ? t('New best, {m} m', { m: num(m) }) : t('{m} m', { m: num(m) }), record || !best ? next ? t('{medal} at {m} m', { medal: t(NAME[next]), m: num(T[next]) }) : '' : t('Your best: {best}', { best: t('{m} m', { m: num(best) }) }), record ? 'good' : 'info');
+    ctx.leave(record && best ? t('New best, {m} m', { m: num(m) }) : next ? t('{medal} at {m} m', { medal: t(NAME[next]), m: num(T[next]) }) : t('Your best: {best}', { best: t('{m} m', { m: num(best) }) }), '', record ? 'good' : 'info'); // gidilen metre zaten bisikletin yanında yazar
   }
   return {
     item, at: S, free: true, get phase() { return phase; }, /** Çizgilere göre gidilen yol (m), koşu sürerken. */ get far() { return phase === 'run' ? far : null; },

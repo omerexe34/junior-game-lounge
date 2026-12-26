@@ -6,7 +6,7 @@ export const TRICKS = {
   tabletop: { name: mark('Tabletop'), base: 120 }, xup: { name: mark('X-up'), base: 90 }, onehand: { name: mark('One-hander'), base: 60 },
 };
 const TIMES = [, , mark('Double {trick}'), mark('Triple {trick}'), mark('Quad {trick}')], times = (n, name) => (TIMES[n] ? t(TIMES[n], { trick: t(name) }) : t(name));
-const LIFE = 2.6, WHEELIE = 5; // sn; m: bundan kısa tek teker yazılmaz
+const LIFE = 2.6, WHEELIE = 5, DROP = 1.2; // sn; m: bundan kısa tek teker yazılmaz; bu kadar yüksekten arka tekere inmek ayrı sayılır
 export const wheeliePoints = (m, good) => (4 * m + 5 * good) * (1 + Math.min(m, 250) / 125);
 /**
  * Hareketleri puanlar ve komboyu yürütür. Kombo: iniş sonrası LIFE saniye içinde yeni bir şey yapmazsan kasaya yazılır.
@@ -28,13 +28,16 @@ export function createTricks({ bus, player: P }) {
   const drop = () => { const keep = P.rules?.keep || 0; if (C.active && keep > 0) bank(keep); else { bus.emit('combo', { ...C, state: 'lost' }); clear(); } };
   bus.on('crash', () => (C.active || air.length ? drop() : clear())); bus.on('respawn', () => (C.active ? drop() : clear())); bus.on('mount', () => (C.active ? bank() : clear()));
   bus.on('stepoff', () => C.active && drop());
-  bus.on('transfer', d => { if (d.points !== 0) add('tr_' + d.id, t(d.name), d.points || 400); });
+  /** Arka tekerin üstünde girilen ya da ondan çıkılan yerler: steps merdiven boyunca inmedi, out son uçuş tek tekerden kalktı, over o uçuş bir geçişti, big bu iniş (tek tekerin sırası) büyük bir düşüştü. */
+  const T1 = P.wheelie, on = () => !!T1?.on, link = { steps: false, out: false, over: false, big: 0 };
+  bus.on('transfer', d => { link.over = true; if (d.points !== 0) add('tr_' + d.id, t(d.name), d.points || 400); });
 
-  bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10 && P.mode === 'ride') add('stairs', tn('Stairs, {n} step|Stairs, {n} steps', e.n), e.n * 3.5); });
+  bus.on('stairs', e => { if (e.phase === 'in') link.steps = on(); if (e.phase === 'end' && link.steps && e.n >= 10 && P.mode === 'ride') { link.steps = false; add('tekbasamak', t('Stairs on the back wheel'), e.n * 5); } if (e.phase === 'end' && e.n >= 10 && P.mode === 'ride') add('stairs', tn('Stairs, {n} step|Stairs, {n} steps', e.n), e.n * 3.5); });
 
   /** Tek tekerin puanı: metre başına, denge noktasında iki katı; uzadıkça her metre daha değerlidir. */
   bus.on('wheelie', e => {
-    if (e.phase !== 'end' || e.how === 'crash' || e.how === 'off' || e.m < WHEELIE || P.mode !== 'ride') return; if (e.tail && C.active) add('tail', t('Back wheel landing'), 60);
+    if (e.phase === 'end') { link.steps = false; link.out = e.how === 'hop' || e.how === 'air'; }
+    if (e.phase !== 'end' || e.how === 'crash' || e.how === 'off' || e.m < WHEELIE || P.mode !== 'ride') return; if (e.tail && C.active) { const big = link.big === e.n; add(big ? 'tailbig' : 'tail', big ? t('Drop to the back wheel') : t('Back wheel landing'), big ? 160 : 60); }
     const linked = C.items.filter(i => i.id.startsWith('wheelie')).length; add('wheelie' + (linked || ''), t('Wheelie {m} m', { m: num(Math.floor(e.m)) }), wheeliePoints(e.m, e.good));
   });
 
@@ -54,7 +57,8 @@ export function createTricks({ bus, player: P }) {
       else if (L.quality === 'perfect' && was.length) was.push({ id: 'perfect', name: t('Perfect landing'), points: 80 });
       for (const w of was) out.push(add(w.id, w.name, w.points * k));
     }
-    const { limit, spin, flip, trick, ...ev } = L; bus.emit('land', { ...ev, chain, tricks: out, score: out.reduce((a, b) => a + b.points, 0) });
+    const { limit, spin, flip, trick, ...ev } = L; link.over = false; bus.emit('land', { ...ev, chain, tricks: out, score: out.reduce((a, b) => a + b.points, 0) });
+    if (k && L.airTime > 0.3 && (link.over || L.drop > DROP)) { if (link.out) add('tekucus', t('Off the back wheel'), 120); if (on() && T1.tail) link.big = T1.n; } link.out = false;
   }
   return {
     combo: C, clear,

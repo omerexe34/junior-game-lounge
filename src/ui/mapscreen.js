@@ -7,7 +7,7 @@ import { drawMap, drawMate, drawPlayer, lineColor, lineLength, mark, route, X0, 
 import { best, coin, missionId, places } from './worldinfo.js';
 
 const EDGE = 0.25, MARKS = 1.9, NAMES = 2.5, MOST = 5, HOLD = 450, TAP = 9; // tuvalin ekrandan taşan payı; işaretlerin ve adlarının göründüğü ölçekler, en yakın ölçek (px/m); ms: basılı tutunca işaret konur; px: bundan az kayan parmak dokunuştur
-const RANK = { hat: 0, durak: 1, meydan: 2, kapi: 3, koli: 3, gecis: 4 }; // adı önce yazılan
+const RANK = { hat: 0, durak: 1, meydan: 2, mil: 2, kapi: 3, koli: 3, gecis: 4 }; // adı önce yazılan
 const HALO = '#f4ecd8', INK = '#14202b';
 
 /**
@@ -97,6 +97,7 @@ export function createMapScreen(ctx) {
     if (p === ctx.marker) return [body(t('Your flag')), ctx.btn('btn', t('Remove'), unmark), go(t('Go there'), () => ctx.act('gotoMarker'))]; if (p === ctx.hud?.player) return [body(t('You are here')), ctx.btn('btn', t('Plant a flag'), () => { ctx.act('setMarker'); if (ctx.hud) ctx.hud.marker = ctx.marker; select(ctx.marker); })];
     if (p.kind === 'hat') { const l = (ctx.missions?.lines || []).find(q => q.id === p.id), b = best(ctx, p.id); return [photo(p.id), body(t(p.name), t('{m} m down, {n} m long', { m: l?.drop ?? 0, n: num(lineLength(p.id)) }), b == null ? t('First time: {money}', { money: coins(linePay(0, 0, 0).money) }) : h('p.rekor', null, l?.item.medal ? coin(l.item.medal, true) : null, time(b))), go(t('To the top'), () => ctx.act('lift', p.id))]; }
     if (p.kind === 'meydan') { const id = missionId(ctx, 'zone', p.id), b = best(ctx, id); return [hasPhoto('m_' + p.id) && photo('m_' + p.id), body(t(p.name), t('Most points in 60 seconds'), b == null ? t('First time: {money}', { money: coins(ZONE_PAY.money[1]) }) : h('p.rekor', null, p.medal ? coin(p.medal, true) : null, num(b))), go(t('Go there'), start(id))]; }
+    if (p.kind === 'mil') { const b = best(ctx, p.id), m = t('{m} m', { m: num(b || 0) }); return [hasPhoto(p.id) && photo(p.id), body(t(p.name), t('Ride it on the back wheel'), b == null ? t('First time: {money}', { money: coins(ZONE_PAY.money[1]) }) : h('p.rekor', null, p.medal ? coin(p.medal, true) : null, m)), go(t('Go there'), start(p.id))]; }
     if (p.kind === 'gecis') return [body(t(p.name), t(d.desc), p.done ? t('Landed') : t('First time: {money}', { money: coins(transferBase(d)) })), go(t('Go there'), () => ctx.act('gotoTransfer', missionId(ctx, 'transfer', p.id)))];
     if (p.kind === 'durak') return [body(t(p.name), t('Shuttle stop')), go(t('Go there'), () => ctx.act('travel', p.id))]; if (p.kind === 'koli') return [body(t(p.name), t('Take the parcels to the doors')), go(t('Go there'), start(p.id))];
     return [body(t(p.name)), ctx.btn('btn.yellow', t('Go in'), () => ctx.open(p.id))];

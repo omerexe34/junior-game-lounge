@@ -8,7 +8,7 @@ const TURN = Array.from({ length: 181 }, (_, i) => `rotate(${(-i / 2).toFixed(1)
 
 /**
  * Tek tekerin denge işareti: bisikletin yanında birkaç boya çentiği ve onların iç yanında gezen bir ok. Ok bisikletin açısıdır, sarı yay denge bölgesi, kiremit çentik arkaya düşüş. Yalnız ön teker havadayken görünür;
- * üstünde gidilen yol yazar. s.wheelie: { W (game/wheelie.js), x, y: bisikletin ekrandaki yeri (px) }.
+ * üstünde gidilen yol yazar. s.wheelie: { W (game/wheelie.js), x, y: bisikletin ekrandaki yeri (px), mile: tek teker yolunda yerdeki çizgilere göre metre, dışında null }.
  */
 export function createBalance(ctx) {
   const dial = h('div.dkadran', { 'aria-hidden': 'true' }), hand = h('i.dibre', { svg: `<svg viewBox="0 0 64 64"><path d="M${OX + R - 7} ${OY}l-15-7.5 3.4 7.5-3.4 7.5z" fill="#fff" stroke="#14202b" stroke-width="2.6" stroke-linejoin="round"/></svg>` });
@@ -30,7 +30,7 @@ export function createBalance(ctx) {
       if (!on) return; const x = Math.round(q.x), y = Math.round(q.y); if (x !== px || y !== py) { px = x; py = y; el.style.transform = `translate3d(${x}px,${y}px,0)`; }
       left = ctx.store.data.settings.hand !== 'sol' || x > innerWidth * (left ? 0.45 : 0.52); setSide(left); // disklerden uzak yanda durur, sol elde yalnız o yanda yer varsa: dar ekranda ne diske biner ne taşar
       turn(Math.max(0, Math.min(180, Math.round(W.a * DEG * 2)))); setIn(W.zone > 0.5); setBack(W.edge > 0.45);
-      const m = Math.floor(W.m); if (m === shown) return; shown = m; if (!told && best >= 10 && m > best) { told = now + 1100; pop(1.5); } else if (MARKS.includes(m)) pop(1.35);
+      const m = Math.floor(q.mile ?? W.m); if (m === shown) return; shown = m; if (!told && best >= 10 && m > best) { told = now + 1100; pop(1.5); } else if (MARKS.includes(m)) pop(1.35);
       setWord(told > now ? t('New best') : t('Wheelie {m} m', { m: num(m) }));
     },
   };
