@@ -1,4 +1,4 @@
-# Ekonomi ve uygulama içi satın alma (öneri, oyuncunun onayını bekler)
+# Ekonomi ve uygulama içi satın alma (fiyatlar oyuncuya soruldu; yalnız paketleri pahalı buldu, ucuzlatıldı)
 
 26 Aralık, oyuncunun sözü: "Uygulama içi satın alma olacak; bisikletlerin güçleri ve fiyatları, ekonomi iyi ayarlansın, bisikletler çok kolay alınmasın; indirimli kampanyalar olsun; coin fiyatını belirle, bana iyi mi diye sor; ne kadar sürünce ne alınıyor yaz; kişi kaçmasın, oynasın ama para yatırmaya da teşvik etsin."
 
@@ -25,9 +25,9 @@
 
 Hepsi 1.737.500 Coin: 72-137 saat. Bisikletlerin seviye kilidi kalkar, kilit fiyattır.
 
-**Coin paketleri (öneri):** 25.000 = 0,99 $ / 39,99 TL; 90.000 = 2,99 $ / 119,99 TL; 170.000 = 4,99 $ / 199,99 TL; 400.000 = 9,99 $ / 399,99 TL; 900.000 = 19,99 $ / 749,99 TL.
+**Coin paketleri** (oyuncunun sözü: "Paketler çok pahalı olmasın, kişi 'ucuz zaten, alayım' desin"): 60.000 = 0,99 $ / 29,99 TL; 150.000 = 1,99 $ / 59,99 TL; 400.000 = 4,99 $ / 129,99 TL; 1.000.000 = 9,99 $ / 249,99 TL (oyuncu önce 100, sonra 200 dedi, sonra "sen öner" dedi: 130). En küçük fiyatların mağazada kabul edildiği Play Console'da doğrulanır.
 
-**Kampanyalar:** başlangıç paketi (bir kez; Trax Recess, tam yüz kask, 40.000 Coin; 1,99 $ / 79,99 TL; ilk saatten sonra görünür), ilk alımda iki kat Coin, hafta sonu bir bisiklet %30 indirimli, ayda bir hafta sonu büyük indirim (%40'a kadar). İndirim Coin fiyatındadır: sürerek kazanan da yararlanır.
+**Kampanyalar:** başlangıç paketi (bir kez; Trax Recess, tam yüz kask, 40.000 Coin; 0,99 $ / 19,99 TL; ilk saatten sonra görünür), ilk alımda iki kat Coin, hafta sonu bir bisiklet %30 indirimli, ayda bir hafta sonu büyük indirim (%40'a kadar). İndirim Coin fiyatındadır: sürerek kazanan da yararlanır.
 **Kaçmasın diye:** günlük hediye (7 gün, 1.000'den 5.000'e; gün kaçınca sıfırlanmaz, bekler), günde üç küçük görev (toplam 6.000), biriktirilen bisikletin göstergesi hep açık.
 **Dürüstlük kuralları:** indirimden önce fiyat şişirilmez, sahte sayaç yok, sürüşün ortasında satış penceresi yok, şans kutusu yok; oyunda para harcanmadan alınamayan bisiklet yok; toplu yarışta "herkes aynı bisiklet" seçeneği; çocuklar için mağazanın kendi onayı.
 **Gerekenler:** Play Console hesabı ve Play Billing, App Store'da StoreKit; satın alma sunucuda doğrulanır, Coin hesapta saklanır; mağaza sürümünde `BOL_PARA` false.
