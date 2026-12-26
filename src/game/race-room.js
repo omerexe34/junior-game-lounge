@@ -18,7 +18,7 @@ import { loadoutOf } from '../net/wear.js';
 const ROWS = [0, 1.35, -1.35, 2.7, -2.7, 4, -4], BACK = 2.3; // m: çizginin gerisinde yan yana, sığmayan bir sıra arkaya
 
 export function createRoomRace({ net, missions, ground, bus, enter }) {
-  const passed = new Map(), S = { friends: true, on: false, racing: false, place: 1, of: 1 }; let item = null, P = null, heard = 0, done = null; // passed: yer -> kapı geçişleri (sn)
+  let me = -1; const passed = new Map(), S = { friends: true, on: false, racing: false, place: 1, of: 1 }; let item = null, P = null, heard = 0, done = null, held = null; // passed: yer -> kapı geçişleri (sn); held: sürülen yarış, bağlantı koparsa saati ve listesi ondan okunur
   const race = () => net.race, lineOf = id => missions.list.find(o => o.id === id && o.kind === 'race') || null;
   const frac = (i, v) => { const a = P[i], b = P[i + 1]; if (!b) return 0; const dx = b.x - a.x, dz = b.z - a.z; return clamp(((v.x - a.x) * dx + (v.z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 0.999); };
 
@@ -29,10 +29,10 @@ export function createRoomRace({ net, missions, ground, bus, enter }) {
     } return at;
   }
   function start(r) {
-    const it = lineOf(r.id), k = r.riders.findIndex(q => q.s === net.room.seat); if (!it || k < 0 || heard === r.at) return; heard = r.at; passed.clear(); for (const q of r.riders) passed.set(q.s, [0]); done = null; enter(stall(it, k), () => { if (net.race?.at === r.at) missions.start(r.id, false, S); });
+    const it = lineOf(r.id), k = r.riders.findIndex(q => q.s === net.room.seat); if (!it || k < 0 || heard === r.at) return; heard = r.at; me = net.room.seat; passed.clear(); for (const q of r.riders) passed.set(q.s, [0]); done = null; enter(stall(it, k), () => { if (net.race?.at === r.at) missions.start(r.id, false, S); });
   }
   bus.on('net', e => {
-    if (e.what === 'gate') { const a = passed.get(e.s); if (a) a[e.i] = e.ms / 1000; return; } if (e.what !== 'race') return; const r = e.race; if (r && r.phase === 'count') start(r); else if (!r && S.on) missions.abort();
+    if (e.what === 'gate') { const a = passed.get(e.s); if (a) a[e.i] = e.ms / 1000; return; } if (e.what !== 'race') return; const r = e.race; if (r) held = r; if (r && r.phase === 'count') start(r); else if (!r && S.on && !S.racing) missions.abort(); // yarış sürerken bağlantı koparsa oyuncu kendi saatiyle bitirir, emeği boşa gitmez
     if (done && r?.id === done.id && r.at === done.at) bus.emit('table', table());
   });
   /** Sonuç listesi; oyuncunun süresi sunucunun yazdığı, yoksa kendi saatininki. */
@@ -41,11 +41,11 @@ export function createRoomRace({ net, missions, ground, bus, enter }) {
     if (!L.some(o => o.you)) L.push({ id: '', name: '', bike: '', you: true, out: false, time: done.time }); L.sort((a, b) => (a.time ?? 1e9) - (b.time ?? 1e9) || a.out - b.out); L.friends = true; return L;
   }
 
-  const left = () => (race()?.at ? (race().at - net.clock.now()) / 1000 : 0);
+  const left = () => { const r = race() || held; return r?.at ? (r.at - net.clock.now()) / 1000 : 0; };
   return Object.assign(S, {
     left, begin(it) { item = it; P = it.src.points; S.on = true; S.racing = false; S.place = 1; S.of = race()?.riders.length || 1; return true; },
     update(dt, p, run) {
-      if (!S.on || run?.item !== item) return; S.racing = run.phase === 'run'; const r = race(); if (!r) return; const i = Math.min(P.length - 1, run.gate), u = i - 1 + frac(i - 1, p.pos); let ahead = 0, of = 0;
+      if (!S.on || run?.item !== item) return; S.racing = run.phase === 'run'; const r = race(); if (!r) { S.place = 0; return; } const i = Math.min(P.length - 1, run.gate), u = i - 1 + frac(i - 1, p.pos); let ahead = 0, of = 0;
       for (const q of r.riders) { if (q.out) continue; of++; if (q.s === net.room?.seat) continue; if (q.end) { ahead++; continue; } const v = net.riders.get(q.s)?.track; if (q.g + (v?.n ? frac(q.g, v.view) : 0) > u) ahead++; } S.place = ahead + 1; S.of = Math.max(of, S.place);
     },
     gap(k, time) {
@@ -54,7 +54,7 @@ export function createRoomRace({ net, missions, ground, bus, enter }) {
     },
     end(time = null) {
       if (!S.on) return null; S.on = S.racing = false; const r = race(); if (time === null) { if (r?.phase === 'count' || r?.phase === 'run') net.send({ t: 'race-out' }); return null; }
-      done = { id: item.id, at: r?.at, time, seat: net.room?.seat, last: r }; net.finish(fine(time)); return table();
+      done = { id: item.id, at: held?.at, time, seat: net.room?.seat ?? me, last: r || held }; net.finish(fine(time)); return table();
     },
     /** Odaya yarış öner; yarış sürüyorsa sunucu neden olmadığını söyler. Arkadaş odasında sorulmaz, herkes hemen çizgidedir (all); açık odada sunucu önce sorar. */
     offer(id) { const it = lineOf(id); if (it) net.send({ t: 'race', course: courseOf(it.src), all: true }); return !!it; }, join: () => net.send({ t: 'race-in' }), pass: () => net.send({ t: 'race-pass' }), go: () => net.send({ t: 'race-go' }),

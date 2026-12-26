@@ -13,7 +13,7 @@ function room(caps, all = false, id = 'dag_slalom') { // all: arkadaş odası, s
   let now = 5e5, race = null; const G = caps.map((cap, s) => {
     const g = createGame(W, { level: 'kolay', auto: true, guide: true, stay: true, lo: PRO_LOADOUT }); while (!g.guide.net.ready) g.guide.net.build(9999); g.store.data.done['in:' + id] = 1; const { pace } = g.missions; g.missions.pace = p => Math.min(cap, pace(p));
     const me = { seat: s, user: s, id: 'k' + s, name: 'Ali Bea Cem'.split(' ')[s], x: 0, z: 0, heard: 0 }, riders = new Map(), say = m => { if (!race && m.t !== 'race') return; ({ race: () => { const c = readCourse(m.course); race = createRace({ room: { tell, present: () => G.map(q => q.me) }, course: c, by: me, all: all && m.all, now, record: () => ({}) }); }, 'race-in': () => race.join(me, now), 'race-pass': () => race.pass(me, now), 'race-go': () => race.go(me, now), 'race-out': () => race.quit(me, now) })[m.t](); };
-    const net = { room: { seat: s }, race: null, riders, clock: { now: () => now }, send: say, gate(i, fine) { race.gate(me, i, Math.round(now - net.race.at) + fine, fine, now); }, finish(fine) { race.end(me, Math.round(now - net.race.at) + fine, fine, now); } };
+    const net = { room: { seat: s }, race: null, riders, clock: { now: () => now }, send: say, gate(i, fine) { if (net.race) race.gate(me, i, Math.round(now - net.race.at) + fine, fine, now); }, finish(fine) { if (net.race) race.end(me, Math.round(now - net.race.at) + fine, fine, now); } };
     const o = { g, me, net, lights: [], places: new Set(), gaps: [], res: null, table: null }; o.R = createRoomRace({ net, missions: g.missions, ground: g.ground, bus: g.bus, enter(at, then) { o.at = at; g.ph.place(at.x, at.y, at.z, at.yaw); g.bus.emit('respawn', { travel: true }); then(); } });
     g.bus.on('countdown', e => o.lights.push([e.n, now])); g.bus.on('checkpoint', e => { if (e.rival) o.gaps.push(e.rival); }); g.bus.on('mission', e => { if (e.state !== 'start') o.res = e; }); g.bus.on('table', L => { o.table = L; }); return o;
   });
@@ -38,4 +38,9 @@ test('iki arkadaş yan yana, aynı ışıkla kalkar; sıra, kapı farkı ve sonu
 test('bırakan ötekini bekletmez, listede en sonda durur; aynı hat yeniden önerilebilir', () => {
   const r = room([7, 5.5, 6]), [a, b, c] = r.G; a.R.offer('dag_slalom'); b.R.join(); c.R.join(); assert.ok(r.run(150, (o, t) => { if (o === c && o.R.racing && t - o.net.race.at > 6000) o.g.missions.abort(); })); assert.equal(c.res.state, 'cancel'); assert.ok(!c.R.on); assert.equal(a.table.length, 3); assert.equal(a.table[2].name, 'Cem'); assert.ok(a.table[2].out); assert.equal(b.table.findIndex(q => q.you), 1);
   for (const o of r.G) o.res = null; b.R.offer('dag_slalom'); a.R.join(); c.R.pass(); assert.equal(r.race.phase, 'count'); assert.equal(a.g.missions.active?.id, 'dag_slalom'); assert.ok(!c.g.missions.active || c.g.missions.active.free);
+});
+
+test('bağlantısı kopan yarışı kendi saatiyle bitirir, listesi kalır', () => {
+  const r = room([7, 5.5], true), [a, b] = r.G; a.R.offer('dag_slalom'); let cut = 0; r.run(60, (o, t) => { if (o === b && b.net.race && t - b.net.race.at > 5000) { cut = t; b.net.race = null; b.net.room = null; b.g.bus.emit('net', { what: 'race', race: null }); } if (cut) b.net.race = null; if (b.res) return; });
+  assert.ok(cut); assert.equal(b.res?.state, 'win', b.res?.reason); assert.ok(b.res.time > 15 && b.res.time < 60, String(b.res.time)); assert.deepEqual(b.res.table.filter(q => q.you).length, 1); assert.equal(b.res.table.length, 2);
 });
