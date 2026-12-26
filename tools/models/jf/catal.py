@@ -36,15 +36,15 @@ DIM = {
     'lyrix': dict(r=0.0175, X=0.0685, Z=0.010, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0580, cal=2.60),
     'spike': dict(r=0.0175, X=0.0675, Z=0.010, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0540, cal=2.60),
     'spikedj': dict(r=0.0175, X=0.0650, Z=0.018, rake=0.044, hub=0.050, gap=0.034, R=0.338, low=-0.0390, cal=2.40),
-    'altin35': dict(r=0.0175, X=0.0685, Z=0.018, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0420, cal=2.40),
+    'altin35': dict(r=0.0175, X=0.0685, Z=0.0100, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0560, cal=2.60),
     'bombard58': dict(r=0.020, X=0.0760, Z=0.022, rake=0.050, hub=0.055, gap=0.022, R=0.374, low=-0.0060, cal=2.56),
-    'z1': dict(r=0.018, X=0.0695, Z=0.019, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0440, cal=2.42),
+    'z1': dict(r=0.018, X=0.0695, Z=0.0120, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0560, cal=2.60),
     'bombarddj': dict(r=0.018, X=0.0655, Z=0.018, rake=0.044, hub=0.050, gap=0.034, R=0.338, low=-0.0390, cal=2.40),
     'eldorado': dict(r=0.0185, X=0.0750, Z=0.022, rake=0.050, hub=0.055, gap=0.022, R=0.374, low=-0.0060, cal=2.74),
     'mezzo': dict(r=0.0185, X=0.0695, Z=0.020, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0450, cal=2.42),
     'carnival': dict(r=0.017, X=0.0640, Z=0.018, rake=0.044, hub=0.050, gap=0.034, R=0.338, low=-0.0390, cal=2.40),
     'sunrise34': dict(r=0.017, X=0.0670, Z=0.018, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0400, cal=2.42),
-    'durolite': dict(r=0.019, X=0.0705, Z=0.020, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0450, cal=2.42),
+    'durolite': dict(r=0.019, X=0.0705, Z=0.0100, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0620, cal=2.60),
 }
 POST = 0.0815  # kulak oturma yüzünün dingile uzaklığı (203 mm disk)
 WIPER, PAY = 0.0066, 0.0015  # keçe boyu, tam sıkışmada taçla arada kalan boşluk
