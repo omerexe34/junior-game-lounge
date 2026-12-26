@@ -60,7 +60,7 @@ const row = (x0, x1, q, n) => Array.from({ length: n + 1 }, (_, i) => [lerp(x0, 
 /** Yan yolların parka girdiği yerler [z0, z1]: batı kenarda bordür ve çit burada kesilir. İlki Old Town'dan gelen, ikincisi limana giden. */
 export const GIRIS = [[60.5, 67.5], [160.5, 167.5]];
 /** Old Town sokağının ucundan ilk terasa gelen yol, bulvarın Maçka önündeki parçası ve gezinti yolundan limana giden sahil yolu. */
-const LANE = [{ x: 106, z: 79.6, y: 24.7 }, ...way([...bez([111.4, 79.6], [116.5, 79.6], [121, 73.5], 6), ...bez([121, 73.5], [127, 65], [UST[0] + 0.2, 64], 6).slice(1)], 24.7, surfY(64))], TOP = way(row(133, 149, STREET.axis, 5), STREET_Y, STREET_Y), SHORE = way(row(110, UST[0] + 0.2, 164, 9), 2.6, surfY(164));
+const LANE = [{ x: 106, z: 79.6, y: 24.7 }, ...way([...bez([111.4, 79.6], [116.5, 79.6], [121, 73.5], 6), ...bez([121, 73.5], [127, 65], [UST[0] + 0.2, 64], 6).slice(1)], 24.7, surfY(64))], TOP = way(row(133, 141, STREET.axis, 3), STREET_Y, STREET_Y), SHORE = way(row(110, UST[0] + 0.2, 164, 9), 2.6, surfY(164));
 export const MACKA_ROADS = [{ pts: LANE, w: 5, mat: 'cobble' }, { pts: TOP, w: 6.4, mat: 'asphalt' }, { pts: SHORE, w: 5, mat: 'cobble' }];
 function nearRoad(x, q) { let d = 1e9, h = 0; for (const { pts } of [MACKA_ROADS[0], MACKA_ROADS[2]]) for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (q - a.z) * dz) / (dx * dx + dz * dz), 0, 1), e = Math.hypot(x - a.x - dx * t, q - a.z - dz * t); if (e < d) { d = e; h = lerp(a.y, b.y, t); } } return { d, h }; }
 /** Maçka'ya inen ve sahile giden yola uzaklık (m). */
