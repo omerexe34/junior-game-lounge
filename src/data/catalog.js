@@ -167,7 +167,7 @@ export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 export const frontTravel = g => g.travelF * Math.sin((g.hta || 64) * Math.PI / 180);
 export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit', goggles: 'go_seffaf', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
 /** Başlangıç ekranındaki sürücü ve test için tam donanım: tabelanın sarısı ve mavisi. */
-export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, tires: 'ti_tan', helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
+export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
 
 /** Bisikletin fabrikadan gelen freni ya da lastiği; öteki yuvalarda fabrika parçasının kendisi. */
 export const stock = (bike, slot) => byId[bike.kit.find(p => byId[p].slot === slot) || FACTORY[slot]];
