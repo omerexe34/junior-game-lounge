@@ -5,7 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-const ALL = ['firtina', 'ida', 'kackar', 'devran', 'kartal', 'sahin', 'poyraz', 'taklaci', 'keci', 'cakal', 'yoruk', 'marti'];
+const ALL = ['firtina', 'kasirga', 'ida', 'kackar', 'devran', 'kartal', 'sahin', 'poyraz', 'taklaci', 'keci', 'cakal', 'yoruk', 'marti'];
 const [out, json = '{}', ...rest] = process.argv.slice(2), Q = JSON.parse(json); if (!Q.bikes || Q.bikes === 'hepsi') Q.bikes = ALL; Q.cams ||= ['foto']; if (Q.cams.length === 1) Q.cols ||= Math.min(4, Q.bikes.length); Q.cols ||= Q.cams.length;
 const i = rest.indexOf('--cell'), [w, h] = (i < 0 ? '573x349' : rest[i + 1]).split('x').map(Number), rows = Math.ceil(Q.bikes.length * Q.cams.length / Q.cols), tmp = resolve('.preview', `foto-${process.pid}.js`);
 writeFileSync(tmp, `import run from ${JSON.stringify(resolve('dev/bike-foto.js'))};\nexport default a => run({ ...a, Q: ${JSON.stringify(Q)} });\n`);

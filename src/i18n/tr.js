@@ -30,6 +30,7 @@ export default {
 
   // Ayarlar
   'Sound': 'Ses',
+  'Hub sound': 'Göbek sesi',
   'Music': 'Müzik',
   'Vibration': 'Titreşim',
   'Hop button': 'Zıpla düğmesi',
@@ -201,7 +202,8 @@ export default {
   'Drop {m} m': 'Drop {m} m',
   'Stomped it': 'Tam oturdu',
   'Perfect landing': 'Kusursuz iniş',
-  'Manual {s} s': 'Manual {s} sn',
+  'Wheelie {m} m': 'Tek teker {m} m', 'Back wheel landing': 'Arka tekere iniş', 'Longest wheelie': 'En uzun tek teker', 'Longest wheelie yet: {m} m': 'En uzun tek tekerin: {m} m',
+  'Wheelie for 10 m': '10 m tek teker', 'Wheelie for 25 m': '25 m tek teker', 'Wheelie for 50 m': '50 m tek teker', 'Wheelie for 100 m': '100 m tek teker', 'Wheelie for 250 m': '250 m tek teker',
 
   // Sayfa yenilenirken
   'Your phone is out of memory': 'Telefonun belleği doldu',
@@ -702,6 +704,22 @@ export default {
   'Brakes': 'Fren',
   'Tyres': 'Lastik',
   'Rims': 'Jant',
+  'Rear hub': 'Arka göbek',
+  'Factory hub': 'Fabrika göbeği',
+  'Factory 18': 'Fabrika 18',
+  'Factory 24': 'Fabrika 24',
+  'Slow clicks you can count': 'Sayılabilen ağır tıklar',
+  'Thin, tinny clicks': 'İnce, tenekemsi tıklar',
+  'Loud, hard rattle': 'Gür ve sert takırtı',
+  'Loud and tight': 'Gür ve sık',
+  'Low, even purr': 'Pes, düzgün mırıltı',
+  'Full, even buzz': 'Dolgun, düzgün vızıltı',
+  'Bright, even buzz': 'Parlak, düzgün vızıltı',
+  'Dry and clear': 'Kuru ve net',
+  'Zips like a zipper': 'Fermuar gibi öter',
+  'Angry bees': 'Kızgın arılar',
+  'Sings high when you coast': 'Pedal durunca ince öter',
+  'No sound at all': 'Hiç ses çıkarmaz',
   'Helmet': 'Kask',
   'Goggles': 'Gözlük',
   'Chest guard': 'Göğüslük',
@@ -723,6 +741,7 @@ export default {
   'Steep, rocky, race ready': 'Dik iniş, kayalık, yarış',
   'Light, goes anywhere': 'Hafif, her yere gider',
   'Climbs well, descends better': 'İyi tırmanır, daha iyi iner',
+  'Calm at full speed': 'Tam hızda sakin',
   'Fastest on race day': 'Yarış gününün en hızlısı',
 
   // Dükkân: boyalar

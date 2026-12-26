@@ -4,6 +4,7 @@ import { BONE, makeSpec } from './bike-spec.js';
 import { Builder, Soup } from './builder.js';
 import { ChainPath, cableSoup, chainSoup } from './flex.js';
 import { kitOf } from './bike-kit.js';
+import { STYLE } from './paint.js';
 import { NATIVE_DISC, discPart, discSize } from './disc-kit.js';
 import { shockParts } from './shock-kit.js';
 import { brakeParts } from './brake-kit.js';
@@ -17,7 +18,7 @@ import { wheelSteps } from './wheel.js';
 
 export const PEDAL = { x: 0.1405, top: 0.0125 };
 /** Naylon pedalın gövdesi pedalın rengini alır (pakette siyah plastik yazılıdır). */
-const NYLON = { plastic: 'pedal' };
+const NYLON = { plastic: 'pedal' }, SHELL = { ano: 'gobek' };
 const V = (...p) => new THREE.Vector3(...p), M4 = () => new THREE.Matrix4(), at = (x, y, z) => M4().makeTranslation(x, y, z), MIRROR = M4().makeScale(-1, 1, 1), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** x, y, z eksenleri ve başlangıç noktasından matris. */
 const basis = (x, y, z, p) => M4().makeBasis(x, y, z).setPosition(p);
@@ -90,9 +91,9 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     // Frenler ve göbekler
     const disc = (x, axle, bone) => put(P.disc, discPart(set.rotor, size), { m: at(x, axle[0], axle[1]), bone }), rc = rotorR / 2 - 0.0075;
     disc(rf, o.axleF, BONE.wheelF); disc(rr, o.axleR, BONE.wheelR);
-    b.of('brakes'); const cf = inFork(caliperAt([0, o.rake], rf, fm.caliper ?? 2.39, rc)), cr = caliperAt(o.axleR, rr, fm0.caliper, rc); put(stop.K, stop.cal, { m: cf, bone: BONE.lowers, swap: stop.swap }); put(stop.K, stop.cal, { m: cr, bone: BONE[fm0.caliperBone] ?? BONE.frame, swap: stop.swap });
+    b.of('brakes'); const cf = inFork(caliperAt([0, o.rake], rf, fm.caliper ?? 2.39, rc)), cr = caliperAt(o.axleR, rr, fm0.caliper, rc); put(stop.K, stop.cal, { m: cf, bone: BONE.lowers, swap: stop.calSwap || stop.swap }); put(stop.K, stop.cal, { m: cr, bone: BONE[fm0.caliperBone] ?? BONE.frame, swap: stop.calSwap || stop.swap });
     if (rotorR > NATIVE_DISC + 0.001) { put(P.brake, 'adapter_220', { m: cf, bone: BONE.lowers }); put(P.brake, 'adapter_220', { m: cr, bone: BONE[fm0.caliperBone] ?? BONE.frame }); }
-    b.of('rims'); put(P.brake, 'hubF_' + (o.fork.hub > 0.052 ? 110 : 100), { m: at(0, ...o.axleF), bone: BONE.wheelF }); put(P.brake, kit.hubR, { m: at(0, ...o.axleR), bone: BONE.wheelR }); const af = 'axleF_' + (o.fork.hub > 0.052 ? 110 : 100); if (P.brake.has(af)) b.of('fork') && put(P.brake, af, { m: at(0, ...o.axleF), bone: BONE.lowers });
+    b.of('rims'); put(P.brake, 'hubF_' + (o.fork.hub > 0.052 ? 110 : 100), { m: at(0, ...o.axleF), bone: BONE.wheelF, swap: SHELL }); put(P.brake, kit.hubR, { m: at(0, ...o.axleR), bone: BONE.wheelR, swap: SHELL }); const af = 'axleF_' + (o.fork.hub > 0.052 ? 110 : 100); if (P.brake.has(af)) b.of('fork') && put(P.brake, af, { m: at(0, ...o.axleF), bone: BONE.lowers });
     return { C, X, cf, cr, face };
   }
   const R = yield* parts(level); yield;
@@ -119,7 +120,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
   }
   yield* lines(level); const from = b.ni;
   // --- Tekerler (gölge kopyası istenmeyen düzey 2 düşük ayarın vitrinidir: teller kalın)
-  const tyre = function* (name, Rw, axle, bone, seed) { b.of('wheels'); b.soup(yield* wheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, level, bold: level === 2 && !shadow, ids, seed: seed * Math.PI / 4 }), { m: at(0, ...axle), bone }); yield; };
+  const tyre = function* (name, Rw, axle, bone, seed) { b.of('wheels'); b.soup(yield* wheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, tag: STYLE[item.id]?.tag && b.own('tag'), level, bold: level === 2 && !shadow, ids, seed: seed * Math.PI / 4 }), { m: at(0, ...axle), bone }); yield; };
   yield* tyre('hubF_' + (o.fork.hub > 0.052 ? 110 : 100), o.R, o.axleF, BONE.wheelF, 6); yield* tyre(kit.hubR, o.Rr, o.axleR, BONE.wheelR, 6); // 6: sibop ve marka yazısı dükkânda altta durur
   const main = b.ni; let end = main; if (far) yield* lines(shadow);
   if (shadow) { b.shadow(); yield* parts(shadow); end = b.ni; soup(s => { s.mat = 0; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, 4); tube(s, null, () => 0.013, { F: frames(BC.pts, 8), sides: 4 }); }, { m: FM, bone: BONE.steer }); for (const [Rw, a, bone] of [[o.R, o.axleF, BONE.wheelF], [o.Rr, o.axleR, BONE.wheelR]]) soup(s => { s.mat = 0; s.lathe([[-0.02, Rw - 0.05, -0.7, -0.7], [-0.028, Rw - 0.03, -1, 0], [0, Rw, 0, 1], [0.028, Rw - 0.03, 1, 0], [0.02, Rw - 0.05, 0.7, -0.7], [-0.02, Rw - 0.05, 0, -1]], 20); }, { m: at(0, ...a), bone }); }
@@ -159,6 +160,7 @@ function hoses(b, o, { F, R, FM, BC, lm, cable, level, L, ids, seal, fm, mech })
   // koldan içeri kıvrılır, bacağın dış arkasına yaslanır (taç kelepçelerinin 3 mm dışından), alt bacağın kelepçesine iner
   const by = (y, k, f = 0) => V(o.legX + k, y, o.legZ + f);
   if (o.loop) add([hp, hp.clone().addScaledVector(hd, 0.030), V(0.128, BC.y - 0.036, BC.z + 0.052), by(o.a2c, 0.028, 0.071), by(o.a2c - 0.12, 0.024, 0.066), by(o.a2c - 0.188, 0.022, 0.050), leg].map(W).concat([cal.clone().addScaledVector(cd, 0.035), cal]), rad, t => smooth(0.36, 0.80, t), FLEX.slide, 0.07); // öne açılıp furş köprüsüne inen uzun kavis
+  else if (F.meta.wide && o.dual) add([hp, hp.clone().addScaledVector(hd, 0.045), ...F.meta.wide, leg].map(p => (p.isVector3 ? p : P3(p))).map(W).concat([cal.clone().addScaledVector(cd, 0.035), cal]), rad, t => smooth(0.36, 0.72, t), FLEX.slide, 0.05); // hortum tacın önünden geniş yay çizer (fotoğraftaki gibi), kemerin önünden bacağa döner
   else add([hp, hp.clone().addScaledVector(hd, 0.045), V(0.112, BC.y - 0.052, BC.z + 0.026), ...(o.dual ? [by(top - 0.012, 0.031, -0.002), by(o.a2c + 0.02, 0.0305, -0.006)] : [by(o.a2c + 0.03, 0.026, 0.004)]), by(o.a2c - 0.045, 0.029, -0.008), by(seal + 0.045, 0.026, -0.012), leg].map(W).concat([cal.clone().addScaledVector(cd, 0.035), cal]), rad, t => smooth(0.36, 0.80, t), FLEX.slide, 5);
   // kadroya giren kablolar
   const ports = F.meta.ports || {}, into = (from, dir, port, s, bow, r) => { if (!port) return; const q = P3(port[0]), n = P3(port[1]).normalize(); add([W(from), W(from.clone().addScaledVector(dir, 0.05)), W(V(s * 0.055 * bow, top - 0.02, o.geo.stem + 0.050 * bow)), W(V(s * 0.047, o.a2c + o.head * 0.45, 0.050 * bow)), q.clone().addScaledVector(n, 0.022).add(V(0, 0.012, 0.010)), q.clone().addScaledVector(n, -0.004)], r, t => 1 - smooth(0.24, 0.95, t), FLEX.wrap); };

@@ -217,9 +217,11 @@ case "${1:-durum}" in
   geri-yukle)
     [ $# = 2 ] || son 'Hangi yedek? Örnek: junior geri-yukle junior-20270101-0320.db.gz (liste: junior yedekler)'; f=$2; [ -f "$f" ] || f=$BAK/$2; [ -f "$f" ] || son "Bu yedek yok: $2"
     install -d -m 0700 -o junior -g junior "$VAR/geri"; find /var/lib/junior-freeride/geri -type f -delete; install -o junior -g junior -m 0600 /dev/null "$VAR/geri/junior.db"
+    case "$f" in *.kilit) # bulutun yedeği: parolası sorulur
+      read -rsp 'Yedeğin parolası: ' parola; echo; install -o junior -g junior -m 0600 -- "$f" "$VAR/geri/kilitli"; printf %s "$parola" | sunucu kilit-ac "$VAR/geri/kilitli" "$VAR/geri/acik.gz" || son 'Hiçbir şey değişmedi.'; f=$VAR/geri/acik.gz ;; esac
     { gzip -dc -- "$f" >"$VAR/geri/junior.db" && (JF_DB=$VAR/geri/junior.db; sunucu saglam); } || son 'Yedek okunamadı, hiçbir şey değişmedi.'
     systemctl stop junior-freeride; install -d -m 0700 -o junior -g junior "$VAR/onceki"; find /var/lib/junior-freeride/onceki -type f -delete; for u in '' -wal -shm; do [ ! -f "$JF_DB$u" ] || mv "$JF_DB$u" "$VAR/onceki/junior.db$u"; done
-    mv "$VAR/geri/junior.db" "$JF_DB"; systemctl start junior-freeride; echo "Yedeğe dönüldü. Bir önceki veritabanı saklandı: $VAR/onceki" ;;
+    mv "$VAR/geri/junior.db" "$JF_DB"; find /var/lib/junior-freeride/geri -type f -delete; systemctl start junior-freeride; echo "Yedeğe dönüldü. Bir önceki veritabanı saklandı: $VAR/onceki" ;;
   kayitlar) journalctl -u junior-freeride -n "${2:-60}" --no-pager -o short ;;
   guncelle)
     [ $# = 2 ] || son 'Yeni kurulum dosyasının yeri ya da bağlantısı gerekli. Örnek: junior guncelle /root/junior-kur.sh'; yeni=$OPT/junior-kur.sh; case "$2" in https://*) curl -fsSL --retry 3 -m 120 "$2" -o "$yeni" || son 'Dosya inmedi.' ;; *) cp -- "$2" "$yeni" ;; esac

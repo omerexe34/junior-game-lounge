@@ -125,7 +125,30 @@ def climb():
     v = lambda y: shapely.Polygon([(0, y), (84, y + 84), (168, y), (168, y + 44), (84, y + 128), (0, y + 44)]); return shapely.unary_union([v(0), v(72)])
 
 
-MARKS = {'dr': dr, 'shard': shard, 'knot': knot, 'cube': cube, 'notch': notch, 'tracks': tracks, 'sun': sun, 'iron': iron, 'climb': climb}
+_fat = lambda ps, r=26: shapely.LineString(ps).buffer(r, cap_style='flat', join_style='mitre')
+BLOCK = {  # iniş yarışçısının kalın köşeli harfleri: dik çizilir, `race` öne yatırır
+    'S': lambda: _fat([(192, 174), (26, 174), (26, 100), (158, 100), (158, 26), (-8, 26)]).difference(shapely.unary_union([shapely.Polygon([(0, 200), (0, 176), (24, 200)]), shapely.Polygon([(184, 0), (184, 24), (160, 0)])])),
+    'A': lambda: shapely.Polygon([(0, 0), (92, 200), (172, 200), (204, 0), (140, 0), (135, 38), (80, 38), (64, 0)], [[(100, 82), (128, 82), (119, 146)]]),
+    'N': lambda: shapely.Polygon([(0, 0), (0, 200), (62, 200), (126, 96), (126, 200), (184, 200), (184, 0), (122, 0), (58, 104), (58, 0)]),
+    'T': lambda: shapely.Polygon([(0, 200), (186, 200), (186, 146), (123, 146), (123, 0), (63, 0), (63, 146), (0, 146)]),
+    'L': lambda: shapely.Polygon([(0, 24), (0, 200), (60, 200), (60, 54), (164, 54), (164, 0), (24, 0)]),
+    'U': lambda: shapely.Polygon([(0, 200), (60, 200), (60, 54), (124, 54), (124, 200), (184, 200), (184, 24), (160, 0), (24, 0), (0, 24)]),
+    'Z': lambda: shapely.Polygon([(0, 200), (190, 200), (190, 150), (86, 54), (198, 54), (198, 0), (-6, 0), (-6, 50), (98, 146), (0, 146)]),
+    'V': lambda: shapely.Polygon([(0, 200), (64, 200), (99, 74), (134, 200), (198, 200), (134, 0), (64, 0)]),
+    '1': lambda: shapely.Polygon([(34, 0), (34, 146), (0, 146), (0, 178), (42, 200), (94, 200), (94, 0)]),
+    '2': lambda: _fat([(0, 174), (152, 174), (152, 104), (26, 104), (26, 26), (182, 26)]),
+}
+
+
+def race(text, gap=17):
+    x, out = 0, []
+    for c in text:
+        if c == ' ': x += 52; continue
+        g = BLOCK[c](); out.append(affinity.translate(g, x - g.bounds[0])); x += g.bounds[2] - g.bounds[0] + gap - 14 * (c in 'AT' and text != 'V12')
+    return affinity.affine_transform(shapely.unary_union(out), [1, .26, 0, 1, 0, 0])
+
+
+MARKS = {'dr': dr, 'shard': shard, 'knot': knot, 'cube': cube, 'notch': notch, 'tracks': tracks, 'sun': sun, 'iron': iron, 'climb': climb, 'santaluzv': lambda: race('SANTA LUZ'), 'v12': lambda: race('V12')}
 
 
 def path(g):

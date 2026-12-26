@@ -29,7 +29,7 @@ test('düğmeler hiçbir ekranda taşmaz, üst üste binmez, güvenli alanda kal
   }
 }));
 test('tek eylem: disk 76 px üstünde, yerde ve havada aynı yerde; hiçbir düğme 44 px altında değil', () => {
-  const L = padLayout({ w: 844, h: 390 }), [jump] = L.sets.ride; assert.equal(L.sets.ride.length, 1); assert.ok(jump.r * 2 >= 76, `${jump.r * 2} px`); assert.deepEqual(L.sets.air, L.sets.ride); assert.deepEqual(L.sets.crash, L.sets.ride); assert.equal(L.reach, REACH);
+  const L = padLayout({ w: 844, h: 390 }), [jump] = L.sets.ride; assert.deepEqual(L.sets.ride.map(p => p.id), ['jump', 'teker']); assert.ok(jump.r * 2 >= 76, `${jump.r * 2} px`); assert.deepEqual(L.sets.air, L.sets.ride); assert.deepEqual(L.sets.crash, [jump]); assert.equal(L.reach, REACH);
   every((q, o, name) => { for (const set of Object.values(q.sets)) for (const p of set) assert.ok(p.r >= 22, name); });
 });
 test('sol el düzeni sağın aynasıdır; soldaki ok hep sola çevirir', () => {
@@ -117,6 +117,15 @@ test('yön halkası yalnız havada ve parmak basılıyken görünür', () => {
   F.down(2, 700, 250, 500); assert.ok(F.view.ways); F.setMode('ride', false, 700); assert.ok(!F.view.ways);
 });
 test('inerken basılan parmak unutulmaz: yardım yeniden zıplatır, hareketi yapar', () => { const { T, F } = setup(); F.setMode('ride', true, 0); F.down(1, 700, 250, 500); F.setMode('ride', false, 540); assert.equal(T.trick, 'oto'); F.tick(620, 1 / 60); assert.equal(T.trick, null); });
+test('tek teker diski: basılı tutunca sürer, zıpla diskine kayınca zıplar, havada geri kayınca arka tekere iner', () => {
+  for (const o of [{}, { hand: 'sol' }, { w: 640, h: 320 }, { w: 1000, h: 450, safe: { l: 44, r: 44, t: 0, b: 21 } }, { controls: 'klasik', kur: true }]) {
+    const { T, F, L, log, play, pad } = setup(o), a = pad('teker'), b = pad('jump'), way = JSON.stringify(o); assert.ok(a.r * 2 >= 56, `${way} ${a.r * 2} px`);
+    F.down(1, a.x, a.y, 0); assert.ok(T.manual && !T.jump, way); play(0, 900); assert.ok(T.manual); assert.equal(log.hops, 0, way); F.move(1, (a.x * 2 + b.x) / 3, (a.y * 2 + b.y) / 3); assert.equal(log.hops, 0);
+    F.move(1, b.x, b.y); assert.ok(!T.manual && T.jump, way); play(900, 60); assert.equal(log.hops, 1, way); if (o.controls) continue;
+    F.setMode('ride', true, 1000); play(1000, 60); assert.equal(T.trick, 'oto', way); F.move(1, a.x, a.y); play(1060, 400); assert.ok(T.manual && !T.trick, way); F.setMode('ride', false, 1500); assert.ok(T.manual, 'inerken parmak yerinde'); F.up(1); assert.ok(!T.manual);
+  }
+  const { T, F, play, pad } = setup(), a = pad('teker'); F.setMode('ride', true, 0); F.down(2, a.x, a.y, 10); play(10, 200); assert.ok(T.manual && !T.trick, 'havada diske basan hareket yapmaz'); F.setMode('crash', false, 300); assert.ok(!T.manual);
+});
 test('kaza: ekranın neresine dokunursa dokunsun kaldırır; kalkınca kendiliğinden zıplamaz', () => {
   for (const [x, y] of [[100, 300], [700, 300], [420, 30], [800, 100]]) { const { T, F, play } = setup(); F.setMode('crash', false, 0); assert.ok(!T.jump); F.down(1, x, y, 300); play(300, 200); assert.ok(T.jump, `${x},${y}`); F.setMode('ride', false, 600); assert.ok(!T.jump && !T.trick, 'kalkınca zıpladı'); }
   const { T, F } = setup(); F.down(1, 700, 300, 0); F.tick(100, 1 / 60); F.tick(120, 1 / 60); F.setMode('crash', false, 200); assert.ok(!T.jump, 'düşerken basılı olan parmak yeni dokunuş sayılmaz');
