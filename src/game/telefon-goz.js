@@ -8,6 +8,7 @@ import { clamp, damp, lerp, sat, smooth, wrap } from '../core/math.js';
 export const LENSES = [0.5, 1, 3], NEAR = 0.5, FAR = 6;
 const TAN = Math.tan(22 * Math.PI / 180), SELF = 58 * Math.PI / 180; // 1x: dikeyde 44 derece (yatay telefonda 26 mm'lik göz); ön kamera
 const UP = 1.25, DOWN = -1.15, FAST = 5.5; // bakışın sınırları (rad), elin en hızlı dönüşü (rad/sn)
+const BIG = 0.6; // izlenen çerçevenin boyunun en çok bu kadarı: yanından geçerken objektif açılır
 const LEAD = 0.3, ROOM = 0.3; // sn: gidilen yöne bırakılan pay; çerçevenin yarısının en çok bu kadarı
 /** z yakınlığında dikey görüş açısı (rad). */
 export const fovOf = z => 2 * Math.atan(TAN / z);
@@ -34,14 +35,14 @@ export function createEye() {
       time += dt; let turning = 0;
       if (t && !E.self) {
         const dx = t.x - ex, dy = t.y - ey, dz = t.z - ez, flat = Math.max(0.4, Math.hypot(dx, dz)), d = Math.hypot(flat, dy), half = E.fov / 2, wide = Math.atan(Math.tan(half) * E.aspect), a = Math.atan2(dx, dz), b = Math.atan2(dy, flat);
-        if (E.easy) { const size = t.tall / (2 * d * Math.tan(fovOf(E.want) / 2)); auto = damp(auto, clamp(0.3 / size, 1, E.want < 1 ? 1.6 : 2.4), 1.7, dt); } // uzaktan gelen küçük kalmasın, yanından geçen çerçeveye sığsın
+        if (E.easy) { const size = t.tall / (2 * d * Math.tan(fovOf(E.want) / 2)); const big = size > BIG; auto = damp(auto, big ? Math.max(BIG / size, Math.min(1, 0.6 / E.want)) : clamp(0.3 / size, 1, E.want < 1 ? 1.6 : 2.4), big && size * auto > BIG ? 6 : 1.7, dt); } // uzaktan gelen küçük kalmasın, yanından geçen çerçeveye sığsın
         // Açısının hızı: el onu bir an geç öğrenir, sonra onunla birlikte döner
         const sy = (t.vx * dz - t.vz * dx) / (flat * flat), sp = (t.vy * flat - dy * (t.vx * dx + t.vz * dz) / flat) / (d * d);
-        rate = damp(rate, clamp(sy, -FAST, FAST), 9, dt); rateP = damp(rateP, clamp(sp, -FAST, FAST), 7, dt); const lead = clamp(sy * LEAD, -wide * ROOM, wide * ROOM), leadP = clamp(sp * 0.2, -half * 0.22, half * 0.12), eY = wrap(a + lead - E.yaw), eP = b + leadP - E.pitch;
-        const k = 5.5 + 9 * smooth(0.35, 0.85, Math.abs(wrap(a - E.yaw)) / wide), kp = 5 + 9 * smooth(0.35, 0.85, Math.abs(b - E.pitch) / half); // kaçmak üzereyse el hızlanır
+        rate = damp(rate, clamp(sy, -FAST, FAST), 9, dt); rateP = damp(rateP, clamp(sp, -FAST, FAST), 11, dt); const lead = clamp(sy * LEAD, -wide * ROOM, wide * ROOM), leadP = clamp(sp * 0.3, -half * 0.3, half * 0.1), eY = wrap(a + lead - E.yaw), eP = b + leadP - E.pitch;
+        const k = 5.5 + 9 * smooth(0.35, 0.85, Math.abs(wrap(a - E.yaw)) / wide), kp = 7 + 11 * smooth(0.22, 0.7, Math.abs(b - E.pitch) / half); // kaçmak üzereyse el hızlanır
         wY = damp(wY, clamp(rate + eY * k * 0.55, -FAST, FAST), k * 1.7, dt); wP = damp(wP, clamp(rateP + eP * kp * 0.55, -FAST, FAST), kp * 1.7, dt); E.yaw = wrap(E.yaw + wY * dt); E.pitch += wP * dt;
         // Son sınır: arkadaş çerçeveden çıkmaz (tepesinden geçmedikçe)
-        const oY = wrap(a - E.yaw), oP = b - E.pitch, mY = wide * 0.72, mP = half * 0.68; if (Math.abs(oY) > mY) E.yaw = wrap(E.yaw + (oY - Math.sign(oY) * mY) * (1 - Math.exp(-14 * dt))); if (Math.abs(oP) > mP) E.pitch += (oP - Math.sign(oP) * mP) * (1 - Math.exp(-14 * dt));
+        const oY = wrap(a - E.yaw), oP = b - E.pitch, mY = wide * 0.72, mP = half * 0.5; if (Math.abs(oY) > mY) E.yaw = wrap(E.yaw + (oY - Math.sign(oY) * mY) * (1 - Math.exp(-14 * dt))); if (Math.abs(oP) > mP) E.pitch += (oP - Math.sign(oP) * mP) * (1 - Math.exp(-14 * dt));
         turning = Math.abs(wY) + Math.abs(wP); panY = panP = 0;
       } else { wY = damp(wY, 0, 9, dt); wP = damp(wP, 0, 9, dt); E.yaw = wrap(E.yaw + wY * dt); E.pitch += wP * dt; auto = damp(auto, 1, 3, dt); // bırakılan takip birden durmaz
         const k = 1 - Math.exp(-24 * dt), qy = panY * k, qp = panP * k; panY -= qy; panP -= qp; E.yaw = wrap(E.yaw + qy); E.pitch += qp; turning = dt > 0 ? (Math.abs(qy) + Math.abs(qp)) / dt : 0; }

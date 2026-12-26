@@ -57,7 +57,7 @@ kbd {
 .open .hud, .open .touch-ui { visibility: hidden; }
 .cluster, .topmid, .corner, .botmid { position: absolute; will-change: transform; }
 .sees { opacity: 0; visibility: hidden; transition: opacity .12s, visibility 0s .12s; }
-.ui:not(.open) .still .sees { opacity: 1; visibility: visible; transition: opacity .16s; }
+.ui:not(.open):not(.telefonda) .still .sees { opacity: 1; visibility: visible; transition: opacity .16s; }
 .cluster { left: 0; top: 0; padding: 2px; }
 .mini { display: block; width: 8.25rem; height: 8.25rem; border-radius: 4px; box-shadow: 0 0 0 2px var(--gece); overflow: hidden; pointer-events: auto; }
 .mini canvas { display: block; width: 100%; height: 100%; }
@@ -656,7 +656,7 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
 .vkipler { display: flex; flex-direction: column; }
 .vkip { min-width: 64px; height: 48px; font: 700 var(--y1)/1 var(--yazi); opacity: .8; }
 .vkip.on { color: var(--gunes); opacity: 1; }
-.vcek { position: relative; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; }
+.vcek { position: absolute; top: 55%; margin-top: -36px; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; }
 .vhalka { position: absolute; inset: 0; }
 .vhalka svg { width: 100%; height: 100%; }
 .vhalka circle { fill: none; stroke: #fff; stroke-width: 4; }
@@ -686,11 +686,11 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
 .n3::before { left: 0; bottom: 0; border-width: 0 0 2.5px 2.5px; }
 .vad { position: absolute; left: 0; top: 0; }
 .vad:not(:empty) { margin: -1.5rem 0 0 -4rem; width: 8rem; font: 700 var(--y1)/1.1 var(--yazi); text-align: center; --k: 1.5px; }
-.vizle { position: absolute; left: 50%; bottom: 14px; display: flex; align-items: center; gap: .5rem; min-height: 48px; padding: 0 1.1rem .1rem; font: 700 var(--y2)/1 var(--yazi); white-space: nowrap; background: #0a0f14b3; box-shadow: inset 0 0 0 2px #ffffffd9; border-radius: 4px; transform: translateX(-50%); }
+.vizle { position: absolute; left: 24px; bottom: 20px; display: flex; align-items: center; gap: .5rem; min-height: 48px; padding: 0 1.1rem .1rem; font: 700 var(--y2)/1 var(--yazi); white-space: nowrap; background: #0a0f14b3; box-shadow: inset 0 0 0 2px #ffffffd9; border-radius: 4px; }
 .vizle.on { color: var(--gunes); box-shadow: inset 0 0 0 2px var(--gunes); }
 .vizle.bas { background: var(--gece); }
 .vizle .ic { width: 1.2rem; height: 1.2rem; color: var(--gunes); }
-.vsoz { position: absolute; left: 50%; bottom: 74px; max-width: 80%; padding: .35rem .9rem .45rem; font: 700 var(--y2)/1.2 var(--yazi); text-align: center; background: #0a0f14b3; border-radius: 4px; transform: translateX(-50%); }
+.vsoz { position: absolute; left: 50%; bottom: 84px; max-width: 80%; padding: .35rem .9rem .45rem; font: 700 var(--y2)/1.2 var(--yazi); text-align: center; background: #0a0f14b3; border-radius: 4px; transform: translateX(-50%); }
 .vsimsek { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
 .vsimsek.go { animation: vsimsek .32s ease-out; }
 @keyframes vsimsek { from { opacity: 1; } }
@@ -711,7 +711,7 @@ button.cekim { display: block; padding: 5px 5px 14px; background: #fff; box-shad
 .cbos p { margin: .5rem 0 0; }
 .ctek { flex: 1; min-height: 0; display: flex; gap: 1.2rem; padding: .4rem .4rem .8rem; }
 .cbaski { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
-.cbaski > * { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; padding: 0; border: 7px solid #fff; box-shadow: 0 3px 0 var(--golge); background: var(--gece); object-fit: contain; }
+.cbaski > * { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; padding: 0; border: 7px solid #fff; box-shadow: 0 3px 0 var(--golge); background: var(--gece); object-fit: cover; }
 .cvideo { position: relative; height: 100%; }
 .cvideo video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .coynat { position: absolute; left: 50%; top: 50%; border-width: 24px 0 24px 38px; transform: translate(-40%, -50%); }

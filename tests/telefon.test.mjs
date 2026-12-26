@@ -25,11 +25,15 @@ for (const [name, v, z] of [['bisikletin hızında', 9, 1], ['yakınlaştırılm
   run(E, 28 / v, t, () => { t.x += v * DT; const [x] = where(E, t); far = Math.max(far, Math.abs(x)); lead += x; n++; const w = wrap(E.lookYaw - last) / DT; if (n > 20) jerk = Math.max(jerk, Math.abs(w - lv)); lv = w; last = E.lookYaw; });
   assert.ok(far < 0.95, 'çerçevede ' + far.toFixed(2)); assert.ok(jerk < 0.35, 'sıçramaz ' + jerk.toFixed(2));
 });
+test('dibinden geçen sürücü kareye sığar: yakınlaştırılmış objektif kendiliğinden açılır, geçince geri döner', () => {
+  const E = createEye(), t = rider(); t.x = -14; t.z = 3; E.start(Math.atan2(t.x, t.z), 0); E.pick(3); run(E, 1.2, t); let top = 0; t.vx = 8; run(E, 28 / 8, t, () => { t.x += 8 * DT; top = Math.max(top, t.tall / (2 * Math.hypot(t.x, t.z) * Math.tan(E.fov / 2))); });
+  assert.ok(top < 0.9, 'boyu ' + top.toFixed(2)); t.vx = 0; run(E, 3, t); assert.ok(E.zoom > 2.7, 'yakınlık ' + E.zoom.toFixed(2));
+});
 test('zıplayan sürücü de kaybolmaz ve takip bırakılınca bakış olduğu yerde durulur', () => {
   const E = createEye(), t = rider(); E.start(0, 0); run(E, 1, t); let far = 0; t.vy = 7; run(E, 1.4, t, () => { t.vy -= 9.8 * DT; t.y = Math.max(1, t.y + t.vy * DT); far = Math.max(far, Math.abs(where(E, t)[1])); }); assert.ok(far < 0.95, far.toFixed(2)); const y = E.lookYaw; E.lose(); run(E, 1); assert.ok(Math.abs(wrap(E.lookYaw - y)) < 0.05);
 });
 test('takip ve sallanma kare başına nesne üretmez', { skip: !globalThis.gc }, () => {
-  const E = createEye(), t = rider(); E.start(0, 0); run(E, 200, t); gc(); const a = process.memoryUsage().heapUsed; run(E, 120, t); const more = process.memoryUsage().heapUsed - a; assert.ok(more < 40000, more + ' bayt');
+  const E = createEye(), t = rider(); E.start(0, 0); run(E, 200, t); let more = 1e9; for (let i = 0; i < 4; i++) { gc(); const a = process.memoryUsage().heapUsed; run(E, 120, t); more = Math.min(more, process.memoryUsage().heapUsed - a); } assert.ok(more < 40000, more + ' bayt'); // derleyicinin kendi çöpü ilk turlara karışır
 });
 
 test('dosyaya giren çerçeve her ekranda 16:9', () => { for (const [w, h] of [[844, 390], [1280, 720], [390, 844], [1024, 768]]) { const f = frameOf(w, h); assert.ok(Math.abs(f.w / f.h - 16 / 9) < 1e-6); assert.ok(f.x >= 0 && f.y >= 0 && f.w <= w + 1e-6 && f.h <= h + 1e-6); } });

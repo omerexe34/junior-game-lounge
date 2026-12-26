@@ -23,7 +23,7 @@ export async function withDuration(blob, ms) {
 
 /** level: 'low' küçük boyla başlar. sound(): { stream, close } ya da null. done(kayıt | null): { blob, poster (tuval), ms, w, h, type }. */
 export function createRecorder({ level, sound, done, now = () => performance.now(), doc = G.document }) {
-  const type = videoType(), box = {}; let size = level === 'low' ? 1 : 0, cv = null, g = null, poster = null, rec = null, track = null, mic = null, parts = [], t0 = 0, due = 0, count = 0, ending = false;
+  const type = videoType(), box = {}; let size = level === 'low' ? 1 : 0, cv = null, g = null, poster = null, best = 0, rec = null, track = null, mic = null, parts = [], t0 = 0, due = 0, count = 0, ending = false;
   function free() { for (const q of rec?.stream.getTracks() || []) q.stop(); mic?.close(); rec = track = mic = null; parts = []; ending = false; }
   const R = {
     type, get on() { return !!rec && !ending; }, get time() { return rec ? Math.min(LONGEST, (now() - t0) / 1000) : 0; }, get frames() { return count; }, get size() { return SIZES[size]; },
@@ -34,13 +34,13 @@ export function createRecorder({ level, sound, done, now = () => performance.now
         rec = new G.MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: bits, audioBitsPerSecond: 128000 }); const mine = rec, bag = parts = []; mine.ondataavailable = e => { if (e.data.size) bag.push(e.data); };
         mine.onerror = e => { console.warn('[kayıt]', e.error?.message); R.stop(); };
         mine.onstop = async () => { const ms = R.ms || (now() - t0), n = count, shot = poster; free(); const raw = bag.length ? new Blob(bag, { type: type.split(';')[0] }) : null; if (n / ms * 1000 < SLOW && ms > 2500) size = 1; done(raw && n > 3 ? { blob: await withDuration(raw, ms), poster: shot, ms, w, h, type: raw.type } : null); };
-        mine.start(); t0 = now(); due = count = 0; R.ms = 0; poster = null; return true;
+        mine.start(); t0 = now(); due = count = 0; R.ms = 0; poster = null; best = 0; return true;
       } catch (e) { console.warn('[kayıt] açılamadı', e.message); free(); return false; }
     },
-    /** Oyunun az önce çizdiği resim: src tuvalinin (x, y, w, h) dikdörtgeni. Kendi hızı 30 kareyi geçerse aradakiler atlanır. */
-    frame(src, x, y, w, h) {
+    /** Oyunun az önce çizdiği resim: src tuvalinin (x, y, w, h) dikdörtgeni. Kendi hızı 30 kareyi geçerse aradakiler atlanır. score: izlenen çerçevede ne kadar büyük; albümdeki küçük resim onun en iyi göründüğü andır. */
+    frame(src, x, y, w, h, score = 0) {
       if (!R.on) return; const t = now() - t0; if (t >= LONGEST * 1000) return R.stop(); if (t < due - 5) return; due = Math.max(due + 1000 / FPS, t); frameOf(w, h, box); g.drawImage(src, x + box.x, y + box.y, box.w, box.h, 0, 0, cv.width, cv.height); track.requestFrame?.(); count++;
-      if (!poster && t > 700 || !poster && count > 2) { poster = doc.createElement('canvas'); poster.width = 480; poster.height = 270; poster.getContext('2d').drawImage(cv, 0, 0, 480, 270); }
+      if (!poster || score > best * 1.12) { best = score; if (!poster) { poster = doc.createElement('canvas'); poster.width = 480; poster.height = 270; } poster.getContext('2d').drawImage(cv, 0, 0, 480, 270); }
     },
     stop() { if (!rec || ending) return; ending = true; R.ms = now() - t0; try { rec.stop(); } catch { free(); done(null); } },
   };
