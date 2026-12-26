@@ -29,6 +29,8 @@ export const MACKA_STAIRS = ['m0', 'm1', 'm2', 'm3'].map(id => { const p = parts
 /** Topluluğun dibindeki iniş yokuşu da o merdivenden sayılır (game/zincir.js): üçünü birden aşan, basamağa değmeden de merdivene inmiştir. */
 export const TAILS = parts.filter(p => p.id.endsWith('son')).map(p => ({ ...p, id: p.id.slice(0, 2) }));
 
+/** Yukarıdaki sokağın apartmanları, batıdan doğuya bitişik. */
+export const MACKA_HOUSES = []; { let x = 150; for (const [w, floors] of [[13, 5], [12.4, 6], [14.6, 5], [12.8, 6], [13.6, 5], [12.6, 5]]) { MACKA_HOUSES.push({ x: x + w / 2, z: 49.6, w, d: 10.4, floors }); x += w + 0.4; } }
 /** Bütün merdivenler: kasabanınkiler ve Maçka. Yardım, zincir ve harita bunu okur; ev ve sokak düzeni yalnız kasabanınkini. */
 export const ALL_STAIRS = [...STAIRS, ...MACKA_STAIRS];
 const head = id => MACKA_STAIRS.find(s => s.id === id), K3 = { h: 0.62, d: 2.4, w: 2.8 }, K2 = { h: 0.36, d: 1.9, w: 2.2 };

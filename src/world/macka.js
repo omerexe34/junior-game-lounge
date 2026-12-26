@@ -3,7 +3,7 @@ import { createMasonry, YOL } from './town-masonry.js';
 import { exportTransfers } from './town.js';
 import { linear } from './tint.js';
 import { keep } from './pismis.js';
-import { ALT, AXIS, FOOT_Z, KENAR, MACKA_ROADS, MACKA_TRANSFERS, PARTS, STREET, UST, bankY, edges, mackaPlan, surfY } from './macka-plan.js';
+import { ALT, AXIS, FOOT_Z, KENAR, MACKA_HOUSES, MACKA_ROADS, MACKA_TRANSFERS, PARTS, STREET, UST, bankY, edges, mackaPlan, surfY } from './macka-plan.js';
 /**
  * Maçka merdiveni: kızıl tuğla basamaklar, iki yanında eğimli bordür, solda çimen, sağda çit ve taflanlar, çıplak çınarlar, tepede soluk apartmanlar.
  * Ölçüler macka-plan.js'ten gelir. Her parça hem çizilir (batch) hem çarpışır (ground).
@@ -11,7 +11,7 @@ import { ALT, AXIS, FOOT_Z, KENAR, MACKA_ROADS, MACKA_TRANSFERS, PARTS, STREET, 
 export const plan = mackaPlan;
 const TUGLA = 'tugla', PI = Math.PI, HEP = 'hep';
 /** Tuğla dokusunun üstüne binen tonlar (doğrusal çarpan): basılan yüz, eskimiş koyu burun, gölgede kalan alın, bordür. */
-const YUZ = [1.16, 1.12, 1.08], BURUN = [0.5, 0.42, 0.42], DIP = [0.13, 0.1, 0.1], ALIN = [0.5, 0.33, 0.31], YOSUN = [0.7, 0.95, 0.52], BORDUR = [0.98, 0.86, 0.8];
+const YUZ = [1.16, 1.12, 1.08], BURUN = [1.3, 1.2, 1.14], DIP = [0.1, 0.07, 0.07], ALIN = [0.56, 0.34, 0.31], YOSUN = [0.7, 0.95, 0.52], BORDUR = [0.98, 0.86, 0.8];
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), mul = (a, k) => a.map(v => v * k);
 
 /** hot: pişmiş dünya (pismis.js); verilirse geometri ve oyun verisi hazırdır. */
@@ -29,10 +29,10 @@ export function build(ctx, hot = null) {
     for (let j = 0; j < p.steps; j++) {
       const y = p.yTop - j * p.rise, za = p.z0 + j * p.run, zb = za + p.run, lo = y - p.rise, k = 0.94 + R() * 0.12;
       for (let i = 1; i < xs.length; i++) {
-        const a = x0 + xs[i - 1], b = x0 + xs[i], t = u => { const e = Math.min(u, W - u), n = noise2((x0 + u) * 0.8, zb * 1.7); return [e < 0.1 ? 0.75 : e < 0.5 ? 0.35 * n + 0.1 : 0, 0.9 + n * 0.18]; }, [ma, ka] = t(xs[i - 1]), [mb, kb] = t(xs[i]), c = (T, m, q) => mul(mix(T, YOSUN, m), q * k), F = (h0, z0, h1, z1, u0, u1, T0, T1, d = 0) => quad([a, h0, z0], [b, h0, z0], [b, h1, z1], [a, h1, z1], [u0, a + d, u0, b + d, u1, b + d, u1, a + d], [...c(T0, ma, ka), ...c(T0, mb, kb), ...c(T1, mb, kb), ...c(T1, ma, ka)]);
-        F(y, zb - B, y, za - 0.02, zb - B, za - 0.02, YUZ, mul(YUZ, 0.7)); // basılan yüz, dibi alnın gölgesinde
-        F(y - 0.016, zb + 0.022, y + 0.004, zb - B, 0.095, 0.005, BURUN, mul(YUZ, 0.8), j * 0.31); // burun: dik tuğla sırası, ucu yuvarlak
-        F(y - 0.055, zb + 0.016, y - 0.016, zb + 0.022, 0.05, 0.09, DIP, BURUN, j * 0.31);
+        const a = x0 + xs[i - 1], b = x0 + xs[i], t = u => { const e = Math.min(u, W - u), n = noise2((x0 + u) * 0.8, zb * 1.7); return [e < 0.1 ? 0.7 : e < 0.5 ? 0.25 * n : 0, 0.9 + n * 0.18]; }, [ma, ka] = t(xs[i - 1]), [mb, kb] = t(xs[i]), c = (T, m, q) => mul(mix(T, YOSUN, m), q * k), F = (h0, z0, h1, z1, u0, u1, T0, T1, d = 0) => quad([a, h0, z0], [b, h0, z0], [b, h1, z1], [a, h1, z1], [u0, a + d, u0, b + d, u1, b + d, u1, a + d], [...c(T0, ma, ka), ...c(T0, mb, kb), ...c(T1, mb, kb), ...c(T1, ma, ka)]);
+        F(y, zb - B, y, za - 0.02, zb - B, za - 0.02, mul(YUZ, 0.94), mul(YUZ, 0.55)); // basılan yüz, dibi alnın gölgesinde
+        F(y - 0.016, zb + 0.022, y + 0.004, zb - B, 0.095, 0.005, BURUN, mul(YUZ, 0.72), j * 0.31); // burun: dik tuğla sırası, ucu yuvarlak
+        F(y - 0.055, zb + 0.016, y - 0.016, zb + 0.022, 0.05, 0.09, DIP, mul(BURUN, 0.5), j * 0.31);
         F(lo - 0.002, zb, y - 0.055, zb, 0, p.rise - 0.05, ALIN, DIP, j * 0.17);
       }
     }
@@ -67,10 +67,10 @@ export function build(ctx, hot = null) {
     const S = STREET, walk = (x0, x1, z0, z1) => { for (let x = x0; x < x1; x += 8) { const b = Math.min(x + 8, x1), y = S.y + 0.03; batch.quad([x, y, z1], [b, y, z1], [b, y, z0], [x, y, z0], 'slab', '#cfcbc0'); batch.quad([x, y - 0.12, z1], [b, y - 0.12, z1], [b, y, z1], [x, y, z1], 'marble', '#c9c4b8'); batch.quad([b, y - 0.12, z0], [x, y - 0.12, z0], [x, y, z0], [b, y, z0], 'marble', '#c9c4b8'); } };
     walk(S.x0, S.x1, 55, 57); walk(S.x0, UST[0], 63.8, S.z1); walk(UST[1], S.x1, 63.8, S.z1); pave(UST[0], UST[1], 63.7, S.z1, S.y, S.y, 2, 0.03); // merdivenin başında kaldırım kesilir, tuğla yola kadar gelir
     // Apartmanlar: beş altı kat, soluk krem ve gri, yarısının önü yuvarlak çıkmalı
-    const T = [['#e4ded0', '#b9b4a8'], ['#d5d3cb', '#a9aaa6'], ['#ece6d8', '#c2bbab'], ['#cfcabd', '#a8a397'], ['#e8e5dd', '#b4b6b2'], ['#dcd4c4', '#b3a997']]; let x = 150, i = 0;
-    for (const [w, floors] of [[13, 5], [12.4, 6], [14.6, 5], [12.8, 6], [13.6, 5], [12.6, 5]]) {
-      const [wall, trim] = T[i], round = i % 2 === 0 || i === 3, cx = x + w / 2; kit.house({ x: cx, z: 49.6, w, d: 10.4, y: S.y, floors, roof: 'flat', yaw: 0, seed: 610 + i * 7, wall: 'plaster', color: wall, tone: { wall, shut: '#8d9390', door: '#4a3a30', trim, base: '#a39d90' }, foundation: 1.5, balcony: !round, cumba: false, plain: ['back'], props: true });
-      if (round) for (const s of i === 2 || i === 3 ? [-1, 1] : [1]) bay(cx + s * (w / 2 - 2.6), 54.8, S.y + 3.1, floors - 1, wall, trim, i); x += w + 0.4; i++;
+    const T = [['#eae8e1', '#c0bdb4'], ['#dcdcd7', '#adafac'], ['#f0ece2', '#c8c4b8'], ['#d8d5cb', '#b0ada3'], ['#eeede8', '#babdba'], ['#e2ddd0', '#bab3a4']]; let i = 0;
+    for (const { x: cx, z, w, d, floors } of MACKA_HOUSES) {
+      const [wall, trim] = T[i], round = i % 2 === 0 || i === 3; kit.house({ x: cx, z, w, d, y: S.y, floors, roof: 'flat', yaw: 0, seed: 610 + i * 7, wall: 'plaster', color: wall, tone: { wall, shut: '#8d9390', door: '#4a3a30', trim, base: '#a39d90' }, foundation: 1.5, balcony: !round, cumba: false, plain: ['back'], props: true });
+      if (round) for (const s of i === 2 || i === 3 ? [-1, 1] : [1]) bay(cx + s * (w / 2 - 2.6), 54.8, S.y + 3.1, floors - 1, wall, trim, i); i++;
     }
     for (const lx of [158, 178, 200, 221]) kit.lamp({ x: lx, y: S.y, z: 64.4, yaw: PI });
     for (const [cx, k, q] of [[160.6, 'hatch', 1], [168, 'sahin', 1], [209, 'hatch', 1], [216.4, 'kamyonet', 1]]) kit.car({ x: cx, y: S.y, z: 58.1, yaw: q * PI / 2, kind: k, seed: cx | 0 });
@@ -115,10 +115,10 @@ export function build(ctx, hot = null) {
   /** Tek tek düşmüş sarı yapraklar ve derzden çıkan ot: tuğlanın üstünde birer küçük yüz. Alt tarafta seyrek, köşelerde sık. */
   function leaves() {
     const leaf = linear('#d9b64a'), dry = linear('#a9743a'), ot = linear('#6f8f3c');
-    for (let i = 0; i < 420; i++) {
-      const z = i < 230 ? R.range(143, FOOT_Z - 0.5) : R.range(68, 143), [a, b] = edges(z), side = R.chance(0.5), u = R.chance(0.55) ? R.range(0.6, 1.6) : R.range(0.6, (b - a) / 2), x = side ? a + KENAR + u - 0.5 : b - KENAR - u + 0.5, p = PARTS.find(q => z >= q.z0 && z < q.z1); if (!p) continue; const y = p.steps ? p.yTop - Math.floor((z - p.z0) / p.run) * p.rise : surfY(z);
+    for (let i = 0; i < 640; i++) {
+      const z = i < 400 ? R.range(143, FOOT_Z - 0.5) : R.range(68, 143), [a, b] = edges(z), side = R.chance(0.5), u = R.chance(0.55) ? R.range(0.6, 1.6) : R.range(0.6, (b - a) / 2), x = side ? a + KENAR + u - 0.5 : b - KENAR - u + 0.5, p = PARTS.find(q => z >= q.z0 && z < q.z1); if (!p) continue; const y = p.steps ? p.yTop - Math.floor((z - p.z0) / p.run) * p.rise : surfY(z);
       if (i % 5 === 4) { const h = R.range(0.05, 0.13), t = mul(ot, R.range(0.8, 1.25)), e = side ? a + KENAR + 0.05 : b - KENAR - 0.05; for (let k = 0; k < 4; k++) { const s = R.range(0, PI), c = Math.cos(s) * 0.07, d = Math.sin(s) * 0.07, ox = (R() - 0.3) * 0.18 * (side ? 1 : -1), oz = R() * 0.24; for (const q of [1, -1]) batch.quad([e + ox - c * q, y, z + oz - d * q], [e + ox + c * q, y, z + oz + d * q], [e + ox + c * q * 1.5 + 0.02, y + h, z + oz + d * q * 1.4], [e + ox - c * q * 0.6, y + h * 0.8, z + oz - d * q * 0.6], 'paint', '#fff', [0, 0, 1, 0, 1, 1, 0, 1], false, [...mul(t, 0.55), ...mul(t, 0.55), ...t, ...t]); } continue; }
-      const s = R.range(0.035, 0.065), w = R() * 6.3, c = Math.cos(w) * s, d = Math.sin(w) * s, h = y + 0.012, t = mul(R.chance(0.65) ? leaf : dry, R.range(0.7, 1.1)); batch.quad([x - c, h, z + d], [x + d, h + 0.012, z + c], [x + c, h, z - d], [x - d * 0.8, h + 0.008, z - c * 0.8], 'paint', '#fff', [0, 0, 1, 0, 1, 1, 0, 1], false, [...t, ...t, ...t, ...t]);
+      const s = R.range(0.02, 0.042), w = R() * 6.3, c = Math.cos(w) * s, d = Math.sin(w) * s, h = y + 0.012, t = mul(R.chance(0.65) ? leaf : dry, R.range(0.7, 1.1)); batch.quad([x - c, h, z + d], [x + d, h + 0.012, z + c], [x + c, h, z - d], [x - d * 0.8, h + 0.008, z - c * 0.8], 'paint', '#fff', [0, 0, 1, 0, 1, 1, 0, 1], false, [...t, ...t, ...t, ...t]);
     }
   }
 }

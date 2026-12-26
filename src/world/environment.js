@@ -240,8 +240,8 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
   let hour = DEFAULT_HOUR, flow = true, applied = -99, night = 0; const dir = new THREE.Vector3(), light = new THREE.Vector3(), lastLight = new THREE.Vector3(), farDir = new THREE.Vector3(), farAt = new THREE.Vector3(1e9, 0, 0); let farAge = 1e9;
   const tint = (c, [a, b]) => c.setRGB(c.r * lerp(a.x, b.x, night), c.g * lerp(a.y, b.y, night), c.b * lerp(a.z, b.z, night));
   /** Kapalı hava: 0 açık, 1 yumuşak gri kış ışığı (Maçka'nın parkı). want: istenen, grey: şimdiki; geçiş birkaç saniye sürer. */
-  let want = 0, grey = 0, shown = 0; const GREY = ['#8e9ca6', '#b4bec4', '#cfd5d6', '#d6d6d0', '#e6ebee', '#a9b2b8', '#f3efe6', '#c6d0d6'].map(c => new THREE.Color(c));
-  const overcast = () => { const k = shown = grey, L = (c, i, w = 1) => c.lerp(GREY[i], k * w); if (!k) return; L(U.uZenith.value, 0); L(U.uMid.value, 1); L(S.uHorizon.value, 2); L(S.uGlow.value, 3); L(U.uCloudLit.value, 4); L(U.uCloudDark.value, 5); L(sun.color, 6, 0.8); L(hemi.color, 7, 0.7); sun.intensity *= 1 - 0.42 * k; hemi.intensity *= 1 + 0.45 * k; };
+  let want = 0, grey = 0, shown = 0; const GREY = ['#b4bec6', '#ccd3d7', '#dfe3e3', '#e2e2dd', '#f4f6f7', '#c3cacf', '#f6f2ea', '#d6dde2'].map(c => new THREE.Color(c));
+  const overcast = () => { const k = shown = grey, L = (c, i, w = 1) => c.lerp(GREY[i], k * w); if (!k) return; L(U.uZenith.value, 0); L(U.uMid.value, 1); L(S.uHorizon.value, 2); L(S.uGlow.value, 3); L(U.uCloudLit.value, 4); L(U.uCloudDark.value, 5); L(sun.color, 6, 0.8); L(hemi.color, 7, 0.7); sun.intensity *= 1 - 0.42 * k; hemi.intensity *= 1 + 0.6 * k; };
   const applyHour = () => {
     applied = hour; sunDirection(hour, dir); const el = Math.asin(clamp(dir.y, -1, 1)) / RAD; let i = 1; while (i < COLS.length - 1 && el > COLS[i][0]) i++;
     const A = COLS[i - 1], B = COLS[i], k = sat((el - A[0]) / (B[0] - A[0])), col = (n, out) => out.copy(A[n]).lerp(B[n], k), num = n => lerp(A[n], B[n], k);

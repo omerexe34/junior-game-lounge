@@ -118,10 +118,10 @@ export function bougain(S, far) { const r = rng(7); [[0, 0, 0, 0.5], [0.38, -0.1
 /** Yaprağını dökmüş yaşlı çınar: uzun boz gövde, yukarıda çatallanan dik dallar, uçta ince sürgünler. Gökyüzünde incecik çizgi kalır. */
 function bare(S, far, v) {
   const r = rng(211 + v * 5), H = 7.2 + v * 1.4, lx = v ? 0.45 : -0.35, n = far === 2 ? 3 : far ? 4 : 7, trunk = y => [lx * (y / H) ** 1.6, y, 0.12 * Math.sin(y * 0.7)], stick = (p, a, out, up, r0, k) => { const c = Math.cos(a), s = Math.sin(a), q = t => [p[0] + c * out * t ** 0.7, p[1] + up * t, p[2] + s * out * t ** 0.7]; S.tube([q(0), q(0.5), q(1)], [r0, r0 * 0.66, r0 * 0.2], k, false); return q; };
-  S.brush('#857d70', { gloss: 0.05 }).tube([[0, -0.4, 0], [0, 0.35, 0], trunk(H * 0.4), trunk(H * 0.75), trunk(H)], [0.42, 0.3, 0.24, 0.21, 0.16], n, false);
+  S.brush('#6a6258', { gloss: 0.05 }).tube([[0, -0.4, 0], [0, 0.35, 0], trunk(H * 0.4), trunk(H * 0.75), trunk(H)], [0.42, 0.3, 0.24, 0.21, 0.16], n, false);
   const m = far === 2 ? 4 : 7; for (let i = 0; i < m; i++) {
     const a = i * 2.4 + r() * 0.5, y0 = H * (0.56 + 0.44 * Math.min(1, (i + 1) / (m - 1))), q = stick(trunk(y0), a, r.range(1, 2.2), r.range(2.6, 4.2), 0.125, far ? 3 : 4); if (far === 2) continue;
-    S.brush('#766e62'); for (let k = 0; k < (far ? 2 : 5); k++) { const t = 0.3 + (k + r() * 0.6) * (far ? 0.3 : 0.15), b = a + (k % 2 ? 1 : -1) * r.range(0.5, 1.3), w = stick(q(Math.min(1, t)), b, r.range(0.5, 1), r.range(1, 2), 0.045, 3); if (!far && k % 2) stick(w(0.5), b + 1.2, 0.5, 1.1, 0.022, 3); } S.brush('#857d70');
+    S.brush('#5b534a'); for (let k = 0; k < (far ? 2 : 6); k++) { const t = 0.3 + (k + r() * 0.6) * (far ? 0.3 : 0.15), b = a + (k % 2 ? 1 : -1) * r.range(0.5, 1.3), w = stick(q(Math.min(1, t)), b, r.range(0.5, 1), r.range(1, 2), 0.045, 3); if (!far && k % 2) stick(w(0.5), b + 1.2, 0.5, 1.1, 0.022, 3); } S.brush('#665e54');
   }
 }
 /** Budanmış çit: iki metrelik sık, köşeli yeşil öbek. */
@@ -129,7 +129,7 @@ const hedge = (S, far, v) => { const r = rng(231 + v); for (let i = 0; i < 3; i+
 /** kind -> { build(S, far, varyasyon), r gövde yarıçapı, h gövde boyu } */
 export const TREES = {
   olive: { build: olive, r: 0.24, h: 1.5 }, pine: { build: pine, r: 0.26, h: 4 }, cypress: { build: cypress, r: 0.45, h: 6 }, plane: { build: plane, r: 0.46, h: 3 }, fig: { build: fig, r: 0.22, h: 1.4 },
-  ciplak: { build: bare, r: 0.36, h: 5 }, cit: { build: hedge, r: 0, h: 0 }, taflan: { build: shrub('#4c6e3e', null, 0, 1.25), r: 0, h: 0 }, katir: { build: shrub('#8a9a4a', '#f0c02c', 0.75, 1.5, TILE.fine, TILE.fine), r: 0, h: 0 },
+  ciplak: { build: bare, r: 0.36, h: 5 }, cit: { build: hedge, r: 0, h: 0 }, taflan: { build: shrub('#5b7f4b', null, 0, 1.25), r: 0, h: 0 }, katir: { build: shrub('#8a9a4a', '#f0c02c', 0.75, 1.5, TILE.fine, TILE.fine), r: 0, h: 0 },
   lemon: { build: lemon, r: 0.12, h: 1.4 }, palm: { build: palm, r: 0.25, h: 4.4 }, bush: { build: shrub('#8fab68', null, 0, 1), r: 0, h: 0 }, oleander: { build: shrub('#7a955c', '#ff7f94', 0.3, 1.7, TILE.narrow), r: 0, h: 0 }, lavender: { build: shrub('#94a688', '#a294d4', 0.6, 0.75, TILE.fine, TILE.fine), r: 0, h: 0 },
 };
 /** Türkçe adlar da kabul edilir. */
