@@ -18,9 +18,9 @@ export function stubWorld(scene, renderer) {
   const at = (x, z) => ({ x, y: ground.height(x, z, 99), z });
   const world = {
     spawn: { ...at(0, 30), yaw: 0 }, places: { cafe: { ...at(12, 40), yaw: 0 }, shop: at(30, 40), garage: at(26, 40) }, shuttleStops: [],
-    races: [{ id: 'r1', name: 'Çınaraltı İnişi', points: [-40, -22, -4, 14, 32].map((z, i) => ({ ...at(Math.sin(i) * 2, z), yaw: 0, w: 7 })), times: { gold: 20, silver: 25, bronze: 35 } }, { id: 'r2', name: 'Kız Kulesi Sprint', points: [{ ...at(30, -10), yaw: 1.2, w: 4 }, at(40, 0)], times: { gold: 20, silver: 25, bronze: 35 } }],
-    transfers: [{ id: 't1', name: 'Teras', difficulty: 3, reward: 500, from: { x: -22, y: 4.2, z: 17, yaw: 0, w: 4, d: 3 }, to: { x: -22, y: 2.6, z: 25.5, yaw: 0, w: 4, d: 4 } }, { id: 't2', name: 'Basamak', difficulty: 2, reward: 300, from: { x: 20, y: 4.92, z: 13.2, yaw: 0, w: 4, d: 3 }, to: { x: 20, y: 2.4, z: 19.6, yaw: 0, w: 5, d: 4 } }, ...[1, 4, 5].map((d, i) => ({ id: 'g' + d, name: 'x', difficulty: d, from: { ...at(-10 + i * -5, 40), yaw: 0, w: 3, d: 3 }, to: { ...at(-10 + i * -5, 46), yaw: 0, w: 3, d: 3 } }))],
-    scoreZones: [{ id: 'z1', name: 'Pazar Meydanı', ...at(20, 34), r: 10, target: { bronze: 1000, silver: 2000, gold: 4000 } }], deliveries: [at(5, 44), at(-14, 36), at(26, 30)].map((p, i) => ({ id: 'd' + i, name: 'Müşteri', ...p })),
+    races: [{ id: 'r1', name: 'Clock Steps', points: [-40, -22, -4, 14, 32].map((z, i) => ({ ...at(Math.sin(i) * 2, z), yaw: 0, w: 7 })), times: { gold: 20, silver: 25, bronze: 35 } }, { id: 'r2', name: 'Lighthouse Sprint', points: [{ ...at(30, -10), yaw: 1.2, w: 4 }, at(40, 0)], times: { gold: 20, silver: 25, bronze: 35 } }],
+    transfers: [{ id: 't1', name: 'Terrace', difficulty: 3, reward: 500, from: { x: -22, y: 4.2, z: 17, yaw: 0, w: 4, d: 3 }, to: { x: -22, y: 2.6, z: 25.5, yaw: 0, w: 4, d: 4 } }, { id: 't2', name: 'Steps', difficulty: 2, reward: 300, from: { x: 20, y: 4.92, z: 13.2, yaw: 0, w: 4, d: 3 }, to: { x: 20, y: 2.4, z: 19.6, yaw: 0, w: 5, d: 4 } }, ...[1, 4, 5].map((d, i) => ({ id: 'g' + d, name: 'x', difficulty: d, from: { ...at(-10 + i * -5, 40), yaw: 0, w: 3, d: 3 }, to: { ...at(-10 + i * -5, 46), yaw: 0, w: 3, d: 3 } }))],
+    scoreZones: [{ id: 'z1', name: 'Market', ...at(20, 34), r: 10, target: { bronze: 1000, silver: 2000, gold: 4000 } }], deliveries: [at(5, 44), at(-14, 36), at(26, 30)].map((p, i) => ({ id: 'd' + i, name: 'Customer', ...p })),
     simit: [at(3, 38), at(15, 31), { x: 20, y: 7, z: 17 }, at(-3, 36)], zones: [],
   };
   return { ground, world, mats };
