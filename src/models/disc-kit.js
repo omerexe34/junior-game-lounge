@@ -7,5 +7,5 @@ export const NATIVE_DISC = 0.203;
 /** Diskin çapı (m). Fabrika diski frenle gelir; sonradan alınan, bisikletin sınıfına göredir ama frenin istediğinden küçük olmaz. */
 export const discSize = (bike, brake, disc) => (disc?.price ? Math.max(SIZE[partClass(bike)], brake.rotor) : brake.rotor);
 export const discPart = (disc, d) => `${disc?.model || 'factory'}_${d > 0.21 ? 220 : 203}`;
-/** Göbeğin eloksalı: yarı metal, rengi gölgede de canlı kalsın. */
-export const discLook = disc => ({ discC: { color: disc?.color || '#1d1e21', rough: 0.32, metal: 0.55, coat: 0.25 } });
+/** Göbeğin eloksalı: yarı metal, rengi gölgede de canlı kalsın. Tornalanmıştır (tür 5): kollar ışığa göre birer birer parlar. */
+export const discLook = disc => ({ discC: { color: disc?.color || '#1d1e21', rough: 0.32, metal: 0.6, coat: 0.25, kind: 5 } });

@@ -35,6 +35,8 @@ void flexible(inout vec4 p, inout vec3 n, inout mat3x4 bm) {
 export const GLSL_BRUSH = `vec3 brushed(vec3 n, mat3 m, vec3 h) {
   float r = length(n.yz); vec3 X = vec3(sign(n.x), 0., 0.) * m; if (r < .1 || abs(n.x) < .5) return normalize(n * m); vec3 R = vec3(0., n.yz / r) * m; return normalize(X + R * clamp(dot(h, R) / max(dot(h, X), .25), -.42, .42));
 }`;
+/** Aynı çeliğin çember çember taşlama izi, nokta gölgelendiricisinde. q: dingilden uzaklık (m); iz bir pikselden inceldikçe silinir, uzakta kaynamaz. */
+export const GLSL_TURNED = `float turned(highp vec2 q) { highp float r = length(q) * 1000.; float w = fwidth(r); return 1. + .13 * (sin(r * 2.7) + .6 * sin(r * 1.13 + 2.)) * clamp(1.5 - w, 0., 1.) + .16 * sin(r * 8.3 + sin(r * .9) * 2.) * clamp(1.4 - 3. * w, 0., 1.); }`;
 const VERT_PARS = (bones, flex) => `
 attribute vec4 aMix; attribute vec2 aUv; uniform vec4 uBone[${bones * 3}];
 ${OCT}
@@ -66,12 +68,14 @@ export function modelMaterial({ bones, palette, livery = null, tread = null, coa
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${VERT_PARS(bones, !!flex)}\nflat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal;`)
       .replace('#include <beginnormal_vertex>', NORMAL(!!flex)).replace('#include <begin_vertex>', `${BEGIN} vMat = aMix.x; vAo = aMix.y / 255.; vLiv = vec3(aUv, restN.x); vRest = rest.xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal; uniform sampler2D uLiv; uniform sampler2D uTread; uniform float uSpin; ${LAMP_PARS} float mCoat; vec2 mTilt = vec2(0.);`)
+flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal; uniform sampler2D uLiv; uniform sampler2D uTread; uniform float uSpin; ${LAMP_PARS} float mCoat; vec2 mTilt = vec2(0.);
+${GLSL_TURNED}`)
       .replace('#include <map_fragment>', `
 int mi = int(vMat + .5); vec4 p0 = texelFetch(uPal, ivec2(mi, 0), 0), p1 = texelFetch(uPal, ivec2(mi, 1), 0); vec3 base = p0.rgb; mCoat = p1.y; float mRough = p0.a, mMetal = p1.x;
 if (p1.z > .5) {
   vec3 c2 = texelFetch(uPal, ivec2(mi, 2), 0).rgb, c3 = texelFetch(uPal, ivec2(mi, 3), 0).rgb;
   vec2 dx = dFdx(vLiv.xy), dy = dFdy(vLiv.xy);
+  if (p1.z > 4.5) { if (abs(vLiv.z) > .5 && abs(vLiv.z) < .96) base *= turned(vRest.zy); } else
 #ifdef TREAD
   if (p1.z > 3.5) { if (vLiv.y > .001) { const vec2 S = vec2(%SLICES%., 1.); vec4 t = textureGrad(uTread, vLiv.xy * S, dx * S, dy * S); float h = mix(t.b, t.a, uSpin); base *= .34 + .96 * h; mTilt = (t.rg * 2. - 1.) * vec2(1. - uSpin, 1.); } } else
 #endif

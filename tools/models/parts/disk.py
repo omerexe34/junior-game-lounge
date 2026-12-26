@@ -8,14 +8,15 @@ Fırçalanmış çelik: gerçek diskte çizikler çembere teğettir, parıltı b
 Onu köşe gölgelendiricisi çizer (src/models/model-material.js GLSL_BRUSH, malzemenin türü 5): sürtünme yüzünün normali yarıçap yönünü taşısın diye dışa yatırılır (TILT),
 yön köşeden köşeye biraz sapar (JIT): dönerken parıltının içinden ince ışınlar geçer. Kollar düz kalır.
 Delikler 0. ve 1. düzeyde gerçektir; 2. ve 3. düzeyde yüzün üstüne konan koyu dörtgenlerdir: duvarı ve bölünmüş yüzü olmadan aynı deseni verirler."""
-import sys
+import json, os, sys
 import numpy as np
 import shapely
 from shapely import affinity
-from jf import bake, mesh as M
+from jf import bake, freze, mesh as M
 from parts.brakes import ONLY, TAU, D, U, _no_sliver, arc_path, around, circle, disc, fillet, placed, pol, sheet, stroke, stud, torx, wave
 
-LIBS = ('parts/brakes.py',)
+LIBS = ('parts/brakes.py', 'jf/harf.json', 'jf/harf_amor.json')
+HARF = {**freze._HARF, **json.load(open(os.path.join(os.path.dirname(os.path.abspath(freze.__file__)), 'harf_amor.json'), encoding='utf8'))}
 if 'discC' not in M.MID: M.MID['discC'] = len(M.MATS); M.MATS.append('discC')
 bake.FIXED.update(ONLY.values())  # her düzeyin ağı elle kurulur: sadeleştirici kol arasını üçgenle kapatıyor, normal dokusunu düzleştiriyor
 MM = 1e-3
@@ -58,9 +59,21 @@ def ring(p, poly, core, holes, Ro, w, L, marks):
 
 
 def plate(p, poly, x0, x1, mat, L, bv=.35):
-    """Alüminyum göbek, kanatlar: pahlı düz levha."""
-    wide = None if L < 2 else lambda C: np.ptp(C, axis=0).max() > (.016 if L == 2 else 1)
-    p.add(sheet(affinity.scale(poly, MM, MM, origin=(0, 0)), x0 * MM, x1 * MM, bv * MM if L == 0 else 0, walls=wide, sharp=lambda C: np.ptp(C, axis=0).max() < 17 * MM), mat, ONLY[L])
+    """Alüminyum göbek, kanatlar: pahlı düz levha. Göbek tornadan çıkar: ön yüzünün normali halkadaki gibi yarıçapı taşır, eloksal kol kol parlar."""
+    wide = None if L < 2 else lambda C: np.ptp(C, axis=0).max() > (.016 if L == 2 else 1); b = bv if L == 0 else 0
+    v, n, t = sheet(affinity.scale(poly, MM, MM, origin=(0, 0)), x0 * MM, x1 * MM, b * MM, 0, walls=wide, sharp=lambda C: np.ptp(C, axis=0).max() < 17 * MM)
+    if mat == 'discC': t = t[~(n[t][:, :, 0] > .999).all(1)]; p.add(face(poly.buffer(-b, join_style=2) if b else poly, x1, 1, lambda P, r, i: TILT + r * 0), mat, ONLY[L])
+    p.add((v, n, t), mat, ONLY[L])
+
+
+def etch(p, word, font, h, way, x, mat, L):
+    """Lazerle kazınmış yazı: harfler way yolunun (mm, dizi) ortasına, birer birer yola dik dizilir. Soldan bakana düz okunur. Uzakta çizilmez."""
+    if L > 1: return
+    way = np.asarray(way); s = np.r_[0, np.cumsum(np.hypot(*np.diff(way, axis=0).T))]; G = [HARF[font][c] for c in word]; at = s[-1] / 2 - sum(g[0] for g in G) * h / 2; out = []
+    for w, polys in G:
+        q = at + w * h / 2; at += w * h; c = np.array([np.interp(q, s, way[:, i]) for i in (0, 1)]); e = np.array([np.interp([q - 1, q + 1], s, way[:, i]) for i in (0, 1)]); u = M.unit(e[:, 1] - e[:, 0]); up = np.array([-u[1], u[0]])
+        for rings in polys: R = [c + (np.array(a)[:, :1] - w / 2) * h * u + (np.array(a)[:, 1:] - .5) * h * up for a in rings]; out.append(shapely.Polygon(R[0], R[1:]).simplify((.02, .14)[L]))
+    p.add(face(U(out), x + (.05, .10)[L], 1, lambda P, r, i: r * 0), mat, ONLY[L])
 
 
 def rivet(p, c, x, L, r=5.4, mat='steel', cap=None):
@@ -111,10 +124,11 @@ def factory(p, Ro, L):
     """Fabrika diski: tek parça çelik. Halkada birbirine ters uzanan yarık çiftleri, aralarında orta çizgide yuvarlak delikler; altı çift, geriye yatık ince kol."""
     w = 15.5; core = circle(Ro - w, SEG[L]); n = 18; k = 93.5 / (Ro - 8)
     arms = [stroke(arc_path(25.5, a - D(8 if s else 0), Ro - w + 3, a + D(-46 if s else -22) * .9, (9, 5, 3, 2)[L]), 7.4, 5.2, 1 if L > 1 else 3) for a in np.arange(6) * TAU / 6 for s in (0, 1)]
-    band = circle(Ro, SEG[L]).difference(core); web = U([circle(30.5, (48, 24, 14, 10)[L])], arms, [band])
+    band = circle(Ro, SEG[L]).difference(core); web = U([circle(33.4, (48, 24, 14, 10)[L])], arms, [band])
     if L < 2: web = fillet(web, 2.6, (4, 1)[L]).difference(circle(BORE, (32, 16)[L]))
     cut = lambda r0, a0, r1, a1, wd: stroke([P2(Ro, r0, a0 * k), P2(Ro, r1, a1 * k)], wd, None, m)
     m = 1 if L else 2; a, b, dot = cut(-13.1, -5.4, -6.9, -1.2, 3.1), cut(-8.8, 1.0, -2.8, 5.0, 3.1), [disc(P2(Ro, r, q * k), 1.55, (6, 5)[min(L, 1)]) for r, q in ((-3.6, -4.2), (-12.0, 4.2))]
+    etch(p, 'CENTROLINE', 'dar', 3.9, arc_path(30.3, D(70), 30.3, D(-70), 40), HT, 'dark', L)
     ring(p, web, core, around([a, b, *dot], n), Ro, w, L, around(cut(-12.6, -5, -3.2, 5, 5.0), 12) if L == 3 else around([cut(-13, -5, -6.4, -1, 3.9), cut(-9.2, 1, -2.8, 5, 3.9)], n))
     bolts(p, HT, L)
 
@@ -137,14 +151,15 @@ def freezer(p, Ro, L):
         if L < 2:
             g = soft(g, 1.6, L); nf = (13, 8)[L]; win = []
             for q in (np.arange(nf) + .5) / nf * 2 - 1:
-                u = q * half * .93; d = depth(u) - 3.0; wd = (2.1, 2.9)[L]
+                u = q * half * .93; d = min(depth(u) - 3.0, 8.6 if abs(q) < .56 else 99); wd = (2.1, 2.9)[L]
                 win.append(stroke([pol(ri - 1.6, a + u), pol(ri - d, a + u - D(6.2) * d / 15)], wd, wd * .82, 1))
             g = g.difference(U(win))
         plate(p, slim(g, L), -1.35 if L < 2 else -.7, 1.35 if L < 2 else .7, 'ano', L, .4)
         if L == 0:  # panjur sırtları: her kanat kenarından yükselir, kesiti düz levha gibi durmaz
             for q in np.arange(1, 13) / 13 * 2 - 1:
-                u = q * half * .93; d = depth(u) - 3.4; s0, s1 = pol(ri - 2.4, a + u), pol(ri - d, a + u - D(6.2) * d / 15); p.add(M.rod(np.array([1.3, *s0]) * MM, np.array([1.3, *s1]) * MM, .75 * MM, seg=4), 'ano', ONLY[0])
-    legs = [stroke(arc_path(24.5, a + D(s * 15 + 20), rb, a + D(s * 1.7), (7, 4, 3, 2)[L]), 7.4, 5.6, 1 if L > 1 else 3) for a in ph for s in (1, -1)]
+                u = q * half * .93; d = min(depth(u) - 3.4, 8.4 if abs(q) < .56 else 99); s0, s1 = pol(ri - 2.4, a + u), pol(ri - d, a + u - D(6.2) * d / 15); p.add(M.rod(np.array([1.3, *s0]) * MM, np.array([1.3, *s1]) * MM, .75 * MM, seg=4), 'ano', ONLY[0])
+    for i, a in enumerate(ph + TAU / N / 2): etch(p, ('FREEZER', 'ICETEK')[i % 2], 'rox', 4.6, arc_path(ri - 13.4, a + D(24), ri - 13.4, a - D(30), 24), 1.35, 'alloy', L)
+    legs = [stroke([pol(25.5, a + D(s * 27 + 16)), pol(rb, a + D(s * 1.9))], 7.2, 5.0, 1 if L > 1 else 3) for a in ph for s in (1, -1)]
     hub = U([circle(30.5, (48, 24, 14, 10)[L])], legs, [disc(pol(rb, a), 6.6, (16, 8, 5, 4)[L]) for a in ph])
     if L < 2: hub = fillet(hub, 2.4, ARC[L]).difference(circle(BORE, (32, 16)[L]))
     plate(p, slim(hub, L), -HT - (0 if L < 2 else .15), HT + .6, 'discC', L, .55)
@@ -165,6 +180,7 @@ def storma(p, Ro, L):
     web = U([circle(30.5, (12, 12, 12, 6)[L])], arms, [band])
     if L < 2: web = fillet(web, 1.1, 1).difference(circle(BORE, (32, 16)[L]))
     A = quad(Ro, (-13.6, -10.2), (-13.6, -3.6), (-3.2, 2.4), (-3.2, -1.8)); B = quad(Ro, (-13.4, -.4), (-13.4, 7.4), (-7.6, 3.0)); C = quad(Ro, (-3.8, 4.6), (-10.4, 8.4), (-11.6, 11.0), (-4.6, 7.6)); E = quad(Ro, (-3.2, -9.6), (-3.2, -4.8), (-8.6, -8.4))
+    for a in np.arange(N) * TAU / N: etch(p, 'STORMA', 'genis', 3.3, [pol(26.5, a - D(1)), pol(48 * Ro / 101.5, a - D(17))], HT, 'dark', L)
     ring(p, web, core, [soft(h, .45, 0) if L == 0 else h for h in around([A, B, C, E], n)] if L < 2 else (), Ro, w, L, around([A, B, C], n) if L < 3 else around(A, n))
     bolts(p, HT, L, 'ano')
 
@@ -180,11 +196,12 @@ def wavy(p, Ro, L):
     h = [sl(-12.0, -5.2, -3.8, 2.2, 3.5, (4, 2)[min(L, 1)])] + [disc(R(r, a), 1.7, c) for r, a in ((-12.0, 4.0), (-8.0, 7.6), (-4.0, 11.2), (-3.9, 6.0), (-11.9, 9.6))]
     ring(p, st, inn, around(h, n), Ro, w + amp * .5, L, around([sl(-12.4, -5.4, -3.4, 2.4, 4.0, 1), stroke([R(-12, 4.2), R(-4, 11)], 3.0, None, 1)], n) if L < 3 else around(stroke([R(-12, -5), R(-3.4, 3)], 5.0, None, 1), n))
     arms = [stroke(arc_path(24, a + D(40), rb, a, (10, 6, 4, 2)[L]), 13.0, 9.0, 1 if L > 1 else 3) for a in up]
-    hub = U([circle(31, (48, 24, 14, 10)[L])], arms, [disc(pol(rb, a), 7.0, (18, 8, 5, 4)[L]) for a in up])
+    hub = U([circle(33.5, (48, 24, 16, 10)[L])], arms, [disc(pol(rb, a), 7.0, (18, 8, 5, 4)[L]) for a in up])
     if L < 2:
         hub = fillet(hub, 5.0, (5, 2)[L]).difference(circle(BORE, (32, 16)[L]))
         hub = hub.difference(U([stroke(arc_path(39, a + D(40 * (rb - 39) / (rb - 24)), rb - 12, a + D(40 * 12 / (rb - 24)), (8, 4)[L]), 6.0, 4.0, 3 if L == 0 else 1) for a in up]))  # kolun içi boş
     plate(p, slim(hub, L), -HT - (0 if L < 2 else .15), HT + .6, 'discC', L, .6)
+    for q in (0, 180): etch(p, 'GALFOR', 'rox', 4.0, arc_path(29.6, D(q + 60), 29.6, D(q - 60), 40), HT + .6, 'alloy', L)
     for a in up: rivet(p, pol(rb, a), HT + .6, L, 5.2)
     lock(p, HT + .6, L)
 
@@ -196,10 +213,11 @@ def floating(p, Ro, L):
     if L < 2: st = fillet(U([st], tabs(Ro, w, ph, rb, L, 12.6)), 2.6, ARC[L]).difference(U([disc(pol(rb, a), 5.0, 14) for a in ph]))
     rows = [(-12.6, -6.2, 1.5), (-9.3, -4.6, 1.8), (-5.8, -2.4, 1.8), (-2.9, .8, 1.35), (-12.0, 2.6, 1.8), (-8.3, 4.4, 1.8), (-4.6, 6.8, 1.5)]
     ring(p, st, core, around([disc(P2(Ro, r, a * k), d, c) for r, a, d in rows], n), Ro, w, L, around([stroke([P2(Ro, -13, -6 * k), P2(Ro, -4.4, -1.6 * k)], 3.2, None, 1), stroke([P2(Ro, -12.6, 2.4 * k), P2(Ro, -4.4, 6.6 * k)], 3.0, None, 1)], n) if L < 3 else around(stroke([P2(Ro, -12.4, -5 * k), P2(Ro, -3.6, 2 * k)], 4.4, None, 1), 14))
-    arms = [stroke(arc_path(25, a + D(33), rb, a, (9, 5, 3, 2)[L]), 8.4, 6.8, 1 if L > 1 else 3) for a in ph]
+    way = [arc_path(25, a + D(33), rb, a, (9, 5, 4, 2)[L]) for a in ph]; arms = [stroke(w, 13.0, 6.6, 1 if L > 1 else 3) for w in way]
     hub = U([circle(30.5, (54, 27, 18, 9)[L])], arms, [disc(pol(rb, a), 6.6, (18, 8, 5, 4)[L]) for a in ph])
     if L < 2: hub = fillet(hub, 2.8, ARC[L]).difference(circle(BORE, (32, 16)[L]))
-    plate(p, slim(hub, L), -HT - (0 if L < 2 else .15), HT + .6, 'discC', L, .7)
+    plate(p, slim(hub, L), -HT - (0 if L < 2 else .15), HT + .6, 'discC', L, .8)
+    for a in ph[::3]: etch(p, 'FAITH', 'kalin', 4.2, arc_path(32, a + D(33 - 33 * 7 / (rb - 25)), rb - 10, a + D(330 / (rb - 25)), 16), HT + .6, 'alloy', L)
     for a in ph: rivet(p, pol(rb, a), HT + .6, L, 5.6)
     lock(p, HT + .6, L)
 
@@ -221,9 +239,11 @@ META = {'r': {s: r * MM for s, r in SIZE.items()}}
 # ---------------------------------------------------------------- köşe gölgesi ve sunum
 class Shade:
     """Düz yüz yalnız düz yüzlerden, kalanlar her şeyden gölge alır: yüzde köşe seyrektir, perçinin dibindeki karanlık uzun üçgenler boyunca lekeye dönüşür."""
-    def __init__(self, o): self.all = bake.Occluder([o])
+    def __init__(self, o): self.all = bake.Occluder([o]); self.solid = o.name.startswith(('factory', 'storma'))
 
-    def ao(self, p, n, *a): out = self.all.ao(p, n, *a); return np.where(np.abs(n[:, 0]) > .8, np.maximum(out, .9), out)
+    def ao(self, p, n, *a):
+        out = self.all.ao(p, n, *a); out = np.where(np.abs(n[:, 0]) > .8, np.maximum(out, .9), out)
+        return np.where((np.abs(n[:, 0]) > .999) & (np.abs(p[:, 0]) < (HT + .02) * MM), .52, out) if self.solid else out  # tek parça diskin kolları taşlanmaz: lazer kesimin koyu yüzü kalır, balata yolu ondan ayrılır
 
 
 def OCCLUDERS(P): return {n: Shade(o) for n, o in P.items()}
