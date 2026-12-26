@@ -40,7 +40,7 @@ export function createMixer(ctx, { voices: MAX = 56, bank = null, awake = () => 
   const M = {
     /** Arkadaş konuşurken oyunun bütün sesi 6 dB iner, susunca ağırca döner. */
     under(on) { trim.gain.setTargetAtTime(boost * (on ? 0.5 : 1), ctx.currentTime, on ? 0.09 : 0.35); },
-    ctx, bus, send, sendUi, duck(k, tau) { world.gain.setTargetAtTime(k, ctx.currentTime, tau); wetWorld.gain.setTargetAtTime(k * 0.75, ctx.currentTime, tau); }, world: world.gain, sound: sound.gain,
+    ctx, out: clip, bus, send, sendUi, duck(k, tau) { world.gain.setTargetAtTime(k, ctx.currentTime, tau); wetWorld.gain.setTargetAtTime(k * 0.75, ctx.currentTime, tau); }, world: world.gain, sound: sound.gain,
     /** Vuruş anında geri kalan her şey (sürüş, ortam, müzik) kısa bir an çekilir: iniş küçük hoparlörde de seçilsin. k: kalan pay (0.63: 4 dB), hold: ne kadar (sn). */
     dip(k = 0.63, hold = 0.12) { const t = ctx.currentTime; for (const n in REST) { const g = bus[n].gain; g.cancelScheduledValues(t); g.setTargetAtTime(REST[n] * (n === 'ride' ? k : Math.max(k, 0.63)), t, 0.005); g.setTargetAtTime(REST[n], t + hold, 0.08); } },
     /** Müziğin süzgeci. open 0..1 tizi açar ve müziği yükseltir (en çok 2,6 dB: rüzgâr ve lastik onu örtmesin); havada (up) bas çekilir ve tiz sonuna dek açılır, inişte ikisi birden geri gelir. */

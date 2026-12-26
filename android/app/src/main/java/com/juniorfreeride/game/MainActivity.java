@@ -310,6 +310,12 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         });
     }
 
+    @Override public void onShare(final Intent chooser) {
+        main.post(new Runnable() {
+            @Override public void run() { if (!isFinishing()) startActivity(chooser); }
+        });
+    }
+
     @Override public String insets() { return window.insets(); }
 
     @Override public boolean otherMusic() { return sound.otherMusic(); }

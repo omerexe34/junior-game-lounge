@@ -49,7 +49,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
     dirty = false;
     for (let i = list.length - 1; i >= 0; i--) { const q = list[i]; if (from.riders.get(q.r.s) !== q.r) { let same = null; for (const r of from.riders.values()) if (r.id === q.r.id) same = r; if (same) { q.r = same; continue; } leave(q); list.splice(i, 1); } }
     for (const r of from.riders.values()) if (!list.some(q => q.r === r)) { const used = new Set([...list, ...free].map(q => q.i)); let i = 0; while (used.has(i)) i++; const q = free.pop() || person(i); q.r = r; q.look = ''; q.wear = DEFAULT_LOADOUT; q.far.stand(); q.a = 0.001; q.pose.reset(); list.push(q); }
-    for (const q of list) { tags.name(q.i, q.r.s, q.r.name); q.tag.s = q.r.s; q.mark.color = SEAT_COLOR[q.r.s % 16]; q.mark.name = q.r.name; }
+    for (const q of list) { tags.name(q.i, q.r.s % 16, q.r.name); q.tag.s = q.r.s % 16; q.mark.color = SEAT_COLOR[q.r.s % 16]; q.mark.name = q.r.name; }
   }
   function leave(q) { hide(q); if (job?.q === q) job = stop(job); if (q.slot) { q.slot.who = null; q.slot = null; } q.pose.release(); q.r = null; q.shade.k = 0; free.push(q); }
   function hide(q) { q.far.mesh.visible = false; if (q.slot) q.slot.vf.visible = q.slot.body.visible = false; }
@@ -66,9 +66,9 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
     const end = performance.now() + ms; if (job && job.q.r === null) job = stop(job); if (suit && suit.s.who !== suit.q) suit = stop(suit);
     do { if (job ||= nextFar()) { if (!advance(job.it, end - performance.now())) return; job.done(); job = null; } else if (calm && (suit ||= nextFull())) { if (!advance(suit.it, end - performance.now())) return; suit.done(); suit = null; } else { if (calm && !warmed) warmed = advance(heat, end - performance.now()); return; } } while (performance.now() < end);
   }
-  /** Tam modeller en yakında duranlara; yer değiştirirken titremesin diye tutan bir süre bırakmaz. */
+  /** Tam modeller en yakında duranlara; yer değiştirirken titremesin diye tutan bir süre bırakmaz. Telefonun izlediği (view.star) uzakta da, beklemeden de tam modeldir: resmin konusu odur. */
   function deal(dt, calm) {
-    for (const q of list) q.near = q.look && q.d < NEAR ? q.near + dt : q.d > HOLD ? 0 : Math.min(q.near, WAIT); let a = null, b = null; for (const q of list) if (q.near > (q.slot ? 0 : WAIT)) { const d = q.d * (q.slot ? 0.7 : 1); q.rank = d; if (!a || d < a.rank) { b = a; a = q; } else if (!b || d < b.rank) b = q; }
+    const star = view.star; for (const q of list) q.near = q.look && star && q.r === star ? WAIT + 1 : q.look && q.d < NEAR ? q.near + dt : q.d > HOLD ? 0 : Math.min(q.near, WAIT); let a = null, b = null; for (const q of list) if (q.near > (q.slot ? 0 : WAIT)) { const d = q.r === star ? 0 : q.d * (q.slot ? 0.7 : 1); q.rank = d; if (!a || d < a.rank) { b = a; a = q; } else if (!b || d < b.rank) b = q; }
     for (const q of list) if (q.slot && q !== a && q !== b && !q.pose.doll) { q.slot.vf.visible = q.slot.body.visible = false; q.slot.who = null; q.slot = null; }
     for (const q of [a, b]) if (q) { if (!q.slot && !q.pose.doll) { const s = slots.find(s => !s.who && s.look === q.look) || calm && slots.find(s => !s.who); if (s) { s.who = q; q.slot = s; s.ready = s.look === q.look; } } else if (q.slot && q.slot.look !== q.look && q.slot.ready) q.slot.ready = false; }
   }
@@ -89,8 +89,8 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   /** film: başlık filmi oynuyor, kamera oyuncunun değildir; sürücüler ve adları görünmez. */
   function update(dt, paused, film = false) {
     if (!from.room || !from.riders.size && !list.length) { if (list.length) { for (const q of list) leave(q); list.length = 0; } dirty = true; shades.length = marks.length = 0; tags.mesh.visible = false; if (from.room) open(); return; }
-    open(); if (!ready) return; if (dirty) sync(); rest = P.mode !== 'crash' && Math.abs(P.speed) < 1 ? rest + dt : 0; const calm = paused || film || rest > REST; build(paused || film ? STILL : calm ? CALM : BUSY, calm); if (film) { for (const q of list) { hide(q); q.pose.away(); } shades.length = marks.length = 0; tags.mesh.visible = false; } else if (paused) chart(); if (paused || film) return void (slept = true); if (slept) { slept = false; for (const q of list) q.pose.reset(true); } // menüdeyken ilerlediler: yaylar eski yerden savrulmasın
-    camera.getWorldPosition(eye); tags.begin(); shades.length = marks.length = 0; dolls = 0; for (const q of list) { const v = q.r.track.view; q.d = q.r.track.n && !v.hidden ? Math.hypot(v.x - eye.x, v.y - eye.y, v.z - eye.z) : 1e9; if (q.pose.doll) dolls++; } deal(dt, calm);
+    open(); if (!ready) return; if (dirty) sync(); rest = P.mode !== 'crash' && Math.abs(P.speed) < 1 ? rest + dt : 0; const calm = paused || film || rest > REST; build(paused || film || view.hurry ? STILL : calm ? CALM : BUSY, calm); if (film) { for (const q of list) { hide(q); q.pose.away(); } shades.length = marks.length = 0; tags.mesh.visible = false; } else if (paused) chart(); if (paused || film) return void (slept = true); if (slept) { slept = false; for (const q of list) q.pose.reset(true); } // menüdeyken ilerlediler: yaylar eski yerden savrulmasın
+    camera.getWorldPosition(eye); tags.begin(); shades.length = marks.length = 0; dolls = 0; for (const q of list) { const v = q.r.track.view; q.d = q.r.track.n && !v.hidden ? Math.hypot(v.x - eye.x, v.y - eye.y, v.z - eye.z) / (view.zoom || 1) : 1e9; /* telefonun objektifi yaklaştırınca model de yakındaki gibi */ if (q.pose.doll) dolls++; } deal(dt, calm);
     // Uzaktakilerin duruşu sırayla: ekranda büyük görünen daha sık
     for (const q of list) q.due += dt * clamp(420 / q.d, 5, 40);
     for (let n = 0; n < POSES; n++) { let best = null; for (const q of list) if (q.due >= 1 && !(q.slot?.ready) && q.d < reach && (!best || q.due > best.due)) best = q; if (!best) break; best.due = -1; }
@@ -106,7 +106,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
       place(q, v);
       tag.x = v.x; tag.z = v.z; tag.y = damp(tag.y, v.y + (model ? head(q, v) : 1.9), v.fresh ? 1e3 : 12, dt); tag.d = q.d; tag.a = show * (0.35 + 0.65 * smooth(1.2, 3, q.d)); tag.call = r.call; tag.talk = r.talks; tag.near = false; tags.add(tag);
     }
-    tags.end(dt, camera, W, H);
+    tags.end(dt, camera, W, H); if (view.filming) tags.mesh.visible = false; // çekimde ad levhası olmaz
   }
   return { update, /** Sürücüler başka yerden (tek kişilik yarışın rakipleri); boş verilince yine oda. */ source(s) { from = s || net; dirty = true; }, marks, list, slots, tags, get ready() { return ready; }, /** Kurulacak bir şey kaldı mı (araçlar). */ get busy() { return dirty || !warmed || !!job || !!suit || list.some(q => q.look !== q.r.look || q.slot && !q.slot.ready); } };
 }

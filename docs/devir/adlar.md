@@ -48,3 +48,7 @@ Protection: chest **Rox Raceplate**, **Lett 3.5**; knees **Rox Launchpad**, **CO
 New bikes from the player's photos (`gorev-birebir.md`): kasirga = Santa Luz V12, yaman = Commensal FRX, devran = Gigant Rein, ari = Dartmoon Wasp, kaya = Rockraider Street. New parts: am_rox_hover = Rox Hover Factory, ma_zek_kirmizi = Rokko ZEK Ultimate (gloss red).
 
 Kask kameraları (yuva Camera, `gorev-kaskkam.md`): Goride Hero 13, Goride Hero 12 White, DGI Osmo Act 5, Instant 360 Ace, Instant 360 Mini. Logolar bizimdir.
+
+## The phone in the game
+- **Papaya 16 Pro**: the rider's phone, papaya orange, a halved papaya on the back. Its camera screen is our own design.
+- **Kai**: the friend who rides when you press "Ride for me" and nobody else is there.
