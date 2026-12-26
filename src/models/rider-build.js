@@ -24,17 +24,17 @@ export class SoftBuilder {
   /** Buraya kadarkiler yalnız sürücünün kendi gözünden görünür (rider-own.js). */
   own() { this.eyes = this.ni; return this; }
   mat(name) { return this.id[name] ??= this.mats.push(name) - 1; }
-  /** slot: malzeme adlarının önüne gelen takım yuvası ('kask:shell'). alt: başka kuşanımdaki biçim. box: parçanın uv karesinin atlastaki yeri [x, y, g, y] (0..1, sol alt). plain: uv'si metre olan (atlassız) malzeme adları. dur: ayakta duruştaki biçimin adı. flap: rüzgâr payının çarpanı. bone: parça bütünüyle bu kemiğe bağlanır. as: bütün parça bu malzemededir. keep(x, y, z, malzeme adı): bağlama uzayında görünen köşeler; hiçbir köşesi görünmeyen üçgen atılır. */
+  /** slot: malzeme adlarının önüne gelen takım yuvası ('kask:shell'). alt: başka kuşanımdaki biçim. box: parçanın uv karesinin atlastaki yeri [x, y, g, y] (0..1, sol alt). plain: uv'si metre olan (atlassız) malzeme adları. dur: ayakta duruştaki biçimin adı. flap: rüzgâr payının çarpanı. bone: parça bütünüyle bu kemiğe bağlanır. as: bütün parça bu malzemededir ve kuytudadır (gök yansımaz). keep(x, y, z, malzeme adı): bağlama uzayında görünen köşeler; hiçbir köşesi görünmeyen üçgen atılır. */
   part(pack, name, level, { slot = '', alt = null, dur = null, box = null, plain = null, keep = null, flap = 1, bone = -1, as = '' } = {}) {
     let g = pack.has(name) ? pack.get(name, level) : miss(name); if (!g) return this; if (keep) g = { ...g, idx: sift(g, keep, pack.mats) }; if (bone >= 0) g = trim(g); const used = new Uint8Array(256); this.list.push({ g, a: alt && pack.alt(name, level, alt), d: dur && pack.alt(name, level, dur), slot, names: pack.mats, box, plain, used, flap, bone, as }); this.nv += g.nv; this.ni += g.idx.length; return this;
   }
   /** Bir parçanın [k0, k1) köşelerini base'ten başlayarak dizilere yazar. */
-  write(out, { g, a, d, box, flap, bone }, map, at, k0, k1, base) {
+  write(out, { g, a, d, box, flap, bone, as }, map, at, k0, k1, base) {
     const { P, N, M, T, B, W, D, E } = out, { raw, u16, i16, o, s } = g; let v = base + k0;
     for (let k = k0; k < k1; k++, v++) {
       const h = k * 12, c = k * 24; let x = o[0] + u16[h] * s, y = o[1] + u16[h + 1] * s, z = o[2] + u16[h + 2] * s; if (a) { x += a.d[k * 4] * 2e-5; y += a.d[k * 4 + 1] * 2e-5; z += a.d[k * 4 + 2] * 2e-5; N[v * 2] = a.n[k * 8 + 6] * 258; N[v * 2 + 1] = a.n[k * 8 + 7] * 258; } else { N[v * 2] = i16[h + 4]; N[v * 2 + 1] = i16[h + 5]; }
       if (D) { const p = v * 4; if (d) { for (let j = 0; j < 3; j++) D[p + j] = d.d[k * 4 + j] - (a ? a.d[k * 4 + j] : 0); E[p] = d.n[k * 8 + 6]; E[p + 1] = d.n[k * 8 + 7]; } else { E[p] = N[v * 2] / 258; E[p + 1] = N[v * 2 + 1] / 258; } }
-      P[v * 4] = Math.round(x * Q); P[v * 4 + 1] = Math.round(y * Q); P[v * 4 + 2] = Math.round(z * Q); M[v * 4] = map[raw[c + 6]]; M[v * 4 + 1] = raw[c + 7]; M[v * 4 + 2] = raw[c + 23] * flap; let t = u16[h + 6], w = u16[h + 7]; if (at[raw[c + 6]]) { t = (box[0] + t / 65535 * box[2]) * 65535; w = (box[1] + w / 65535 * box[3]) * 65535; } T[v * 2] = t; T[v * 2 + 1] = w;
+      P[v * 4] = Math.round(x * Q); P[v * 4 + 1] = Math.round(y * Q); P[v * 4 + 2] = Math.round(z * Q); M[v * 4] = map[raw[c + 6]]; M[v * 4 + 1] = as ? 0 : raw[c + 7]; M[v * 4 + 2] = raw[c + 23] * flap; let t = u16[h + 6], w = u16[h + 7]; if (at[raw[c + 6]]) { t = (box[0] + t / 65535 * box[2]) * 65535; w = (box[1] + w / 65535 * box[3]) * 65535; } T[v * 2] = t; T[v * 2 + 1] = w;
       const q = v * 4; B[q] = raw[c + 16]; B[q + 1] = raw[c + 17]; B[q + 2] = raw[c + 18]; B[q + 3] = raw[c + 19]; W[q] = raw[c + 20]; W[q + 1] = raw[c + 21]; W[q + 2] = raw[c + 22]; W[q + 3] = 255 - W[q] - W[q + 1] - W[q + 2]; if (bone >= 0) { B[q] = bone; W[q] = 255; W[q + 1] = W[q + 2] = W[q + 3] = 0; }
     }
   }
