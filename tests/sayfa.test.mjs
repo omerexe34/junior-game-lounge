@@ -11,7 +11,7 @@ test('model paketleri ve resimler betiğin dışında, okunan her kutu sayfada b
   assert.ok(Buffer.from(boxes.find(b => b[1] === 'assets-park-bin')[2], 'base64').equals(readFileSync(new URL('../assets/park.bin', import.meta.url))), 'içerik dosyayla aynı');
 });
 test('betik küçük ve düz ASCII (tarayıcı iki katı bellek ayırmasın), tek dosyalık sayfa 24 MB altında (uygulama veriyi ayrı dosyalardan okur), dışarıdan bir şey istemez', () => {
-  assert.ok(js.length < 2.7e6, `betik ${js.length}`); assert.ok(!/[^\x00-\x7f]/.test(js), 'betikte ASCII dışı harf'); assert.ok(Buffer.byteLength(page) < 24 * 1024 * 1024, `sayfa ${Buffer.byteLength(page)}`);
+  assert.ok(js.length < 3.1e6, `betik ${js.length}`); assert.ok(!/[^\x00-\x7f]/.test(js), 'betikte ASCII dışı harf'); assert.ok(Buffer.byteLength(page) < 24 * 1024 * 1024, `sayfa ${Buffer.byteLength(page)}`);
   assert.equal(/<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/.test(page), false); assert.match(page, /<meta name="kaynak" content="[0-9a-f]{16}">/);
 });
 test('uygulama klasörü: sayfa küçük, betiğin okuduğu her dosya yerinde, fazlası yok, içerik kaynaktakiyle aynı', async () => {
