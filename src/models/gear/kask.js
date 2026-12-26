@@ -34,13 +34,13 @@ const MOTIF = {
 };
 /** Kaskın resim karesi. K: paket kaydı (kareler), W x H tuval. */
 export function kabukBoya(c, i, W, H, K, g) {
-  const m = kalip(i), [marka, ad] = MARKA[m], t = tonlar(i), kare = ([x, y, w, h], fn) => { c.save(); c.beginPath(); c.rect(x * W, (1 - y - h) * H, w * W, h * H); c.clip(); c.translate((x + w / 2) * W, (1 - y - h / 2) * H); fn(w * W, h * H); c.restore(); }, R = K.r * W;
+  const m = kalip(i), [marka, ad] = MARKA[m], t = tonlar(i), kare = ([x, y, w, h], fn, pay = 0) => { c.save(); c.beginPath(); c.rect(x * W - pay, (1 - y - h) * H - pay, w * W + 2 * pay, h * H + 2 * pay); c.clip(); c.translate((x + w / 2) * W, (1 - y - h / 2) * H); fn(w * W, h * H); c.restore(); }, R = K.r * W;
   if (MOTIF[i.motif]) { c.save(); c.translate(K.daire[0] * W, (1 - K.daire[1]) * H); c.scale(R, -R); MOTIF[i.motif](c, i.colors); c.restore(); }
-  (K.yazi[m] || []).forEach(([x, y, w, h, en, boy], n) => kare([x, y, w, h], (pw, ph) => { const zemin = m === 'rampa' ? t.shellB : t.shell, ink = i.motif && lum(zemin) > 0.12 && lum(zemin) < 0.42 ? '#fbf7ee' : inkOn(zemin); c.scale(pw / en, ph / boy); word(c, n ? ad : marka, 0, 0, boy * 0.74, { fill: ink, skew: 0.18, max: en * 0.94 }); }));
+  (K.yazi[m] || []).forEach(([x, y, w, h, en, boy], n) => kare([x, y, w, h], (pw, ph) => { const zemin = m === 'rampa' || m === 'd4' ? t.shellB : t.shell, ink = i.motif && lum(zemin) > 0.12 && lum(zemin) < 0.42 ? '#fbf7ee' : inkOn(zemin); c.scale(pw / en, ph / boy); word(c, n ? ad : marka, 0, 0, boy * 0.74, { fill: ink, skew: 0.18, max: en * 0.94 }); }));
   kare(K.petek, (pw, ph) => { const s = ph / 7.5, d = dark(t.petek, 0.55); c.fillStyle = d; c.fillRect(-pw / 2, -ph / 2, pw, ph); c.lineWidth = s * 0.26; c.strokeStyle = light(t.petek, 0.12); for (let r = -5; r <= 5; r++) for (let q = -10; q <= 10; q++) { c.beginPath(); c.arc((q + (r & 1) / 2) * s, r * s * 0.87, s * 0.40, 0, 7); c.stroke(); } });
   // siperlik: tuvalde yukarısı ön; yazı karşıdan bakana düz
   if (K.uc[m]) kare(K.siper, (pw, ph) => { const [z0, z1] = K.sz, vt = m === 'd4' || m === 'mahalle' ? t.shellB : t.shell, k = pw / (2 * K.su), q = ph / (z1 - z0); c.scale(k, q); c.translate(0, (z0 + z1) / 2 - (K.uc[m] - 0.030)); c.scale(1, -k / q); word(c, marka, 0, 0, m === 'rampa' ? 0.0125 : 0.0150, { fill: inkOn(vt), skew: 0.18, max: m === 'rampa' ? 0.030 : 0.080 }); });
-  if (g.goggles.style !== 'none') kare(K.kayis, (pw, ph) => kayisBoya(c, g.goggles, pw, ph));
+  if (g.goggles.style !== 'none') kare(K.kayis, (pw, ph) => kayisBoya(c, g.goggles, pw, ph), 3);
 }
 
 export default {

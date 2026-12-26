@@ -10,8 +10,8 @@ export function isaret(c, x, y, h, fill, skew = 0.18) {
 }
 /** Yarım kayış (kolun ucundan enseye): iki yan aynı resmi okur, ensede desenin iki ucu birleşir. Orta (0, 0), en w, boy h. */
 export function kayisBoya(c, i, w, h) {
-  const f = i.frame || '#22252a', l = i.lens && !clear(i) ? i.lens : '#d9382c', acik = lum(f) > 0.5, ink = acik ? '#17181a' : '#f4efe2'; c.fillStyle = f; c.fillRect(-w / 2, -h / 2, w, h); c.fillStyle = l; for (const s of [-1, 1]) { c.fillRect(-w / 2, s * h * 0.40 - h * 0.045, w, h * 0.09); }
-  c.fillStyle = acik ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.09)'; for (const v of [-0.30, 0.285]) c.fillRect(-w / 2, v * h, w, h * 0.018); // silikon çizgiler
+  const f = i.frame || '#22252a', l = i.lens && !clear(i) ? i.lens : '#d9382c', acik = lum(f) > 0.5, ink = acik ? '#17181a' : '#f4efe2'; const X = -w / 2 - 3, G = w + 6; c.fillStyle = f; c.fillRect(X, -h / 2 - 3, G, h + 6); c.fillStyle = l; for (const s of [-1, 1]) c.fillRect(X, s * h * 0.40 - h * 0.045, G, h * 0.09); // 3 piksel taşar: ensede iki yarının birleştiği yerde çizgi kalmaz
+  c.fillStyle = acik ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.09)'; for (const v of [-0.30, 0.285]) c.fillRect(X, v * h, G, h * 0.018); // silikon çizgiler
   for (const u of [-0.5, 0, 0.5]) isaret(c, u * w, 0, h * 0.44, ink); for (const u of [-0.25, 0.25]) for (const [d, q] of [[-0.036, 0.9], [0, 0.9], [0.036, 0.9]]) { const x = (u + d) * w, e = h * 0.055, y = h * 0.22 * q; c.fillStyle = l; c.beginPath(); c.moveTo(x - e + y * 0.4, -y); c.lineTo(x + e + y * 0.4, -y); c.lineTo(x + e - y * 0.4, y); c.lineTo(x - e - y * 0.4, y); c.fill(); }
 }
 export default {
