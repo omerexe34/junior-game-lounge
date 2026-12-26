@@ -24,3 +24,8 @@ Proof: a video with sound of the first two minutes in Turkish (lessons, jump, ra
 - No swearing, no insults; children play. Seven tried lines in the scratch folder yap/seslendirme/deneme3.
 - First Turkish and English (an English voice with the same character: young, casual, not an advertisement), plus the expressions without words. The other languages follow with the translations. Text of the lines is spoken language in each language, not a translation word by word, so this table does not go through t().
 - Allowance now: about 19,700 characters. This job: at most 5,000.
+
+# State (26 December, evening)
+- Built: `src/audio/dost.js` (when), `konus.js` (playing), settings "Sound" page (volume, whole ride / lessons and races / off, language), 75 lines each in Turkish and English, 13 breaths. Architecture: `docs/MIMARI.md`, sound section.
+- Not recorded yet: `EKSIK` in `tools/sozler.js` (16 lines per language, about 430 characters each). Other languages have no voice: silence there, unless the player picks Turkish or English.
+- The player has not heard it in the game yet.

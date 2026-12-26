@@ -5,7 +5,7 @@ import { HITS, SAZ_ROOTS, renderHit, renderLoop } from './bank.js';
  * Karıştırıcı: kanallar, yankı, sınırlayıcı ve tampon önbelleği. AudioContext da OfflineAudioContext da olur.
  *   ride (sürekli sürüş) + fx (vuruşlar) + amb (ortam) -> world -> sound ┐
  *   ui -------------------------------------------------> sound ---------┼-> yapıştırıcı -> sınırlayıcı -> yumuşak kırpma
- *   konuşma (arkadaş) --------------------------------------------------> sınırlayıcı; konuşurken oyun (game) 4 dB iner
+ *   konuşma (arkadaş) --------------------------------------------------> sınırlayıcı; konuşurken oyun (game) 6 dB iner
  *   music -> süzgeç (sky) --------------------------------- musicVol ----┘
  * Yük bu ağın büyüklüğüyle belirlenir (telefonda ses ipi de aynı çekirdekleri paylaşır): tek yankı, sesi kısılınca duran üreteçler,
  * sınırlı ses sayısı. o.voices: aynı anda en çok ses; o.bank: loadBank() (yoksa burada üretilir);
@@ -43,7 +43,7 @@ export function createMixer(ctx, { voices: MAX = 56, bank = null, awake = () => 
   const M = {
     /** Arkadaş konuşurken oyunun bütün sesi 6 dB iner, susunca ağırca döner. */
     under(on) { trim.gain.setTargetAtTime(boost * (on ? 0.5 : 1), ctx.currentTime, on ? 0.09 : 0.35); },
-    /** Arkadaşın sözü (dost.js): oyun 4 dB iner, söz bitince döner. Süren sözü kesen { stop() } verir. */
+    /** Arkadaşın sözü (dost.js): oyun 6 dB iner, söz bitince döner. Süren sözü kesen { stop() } verir. */
     talk(buffer) {
       if (!awake()) return null; const src = ctx.createBufferSource(), g = node(1, speech), t = ctx.currentTime; src.buffer = buffer; src.connect(g); game.gain.cancelScheduledValues(t); game.gain.setTargetAtTime(0.63, t, 0.05); game.gain.setTargetAtTime(1, t + buffer.duration, 0.25);
       src.start(t); return { stop() { const q = ctx.currentTime; g.gain.setTargetAtTime(0, q, 0.02); src.stop(q + 0.12); } };
