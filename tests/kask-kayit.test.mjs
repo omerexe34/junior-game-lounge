@@ -6,6 +6,8 @@ import { createAlbum, memory } from '../src/game/telefon-album.js';
 import { createRecorder } from '../src/game/telefon-kayit.js';
 import { createStore } from '../src/game/store.js';
 import aksiyon, { tutamak } from '../src/models/gear/aksiyon.js';
+import { KALIP } from '../src/models/gear/aksiyon-cihaz.js';
+import { gozOf } from '../src/game/aksiyon-goz.js';
 import { kaskb } from '../src/models/gear/kaskb.js';
 import { pack } from '../src/models/packs.js';
 import { loadoutOf, wearOf } from '../src/net/wear.js';
@@ -14,17 +16,24 @@ const cams = ITEMS.filter(i => i.slot === 'camera' && i.price), full = ITEMS.fil
 const bus = () => { const L = {}; return { on(e, f) { (L[e] ||= []).push(f); return () => {}; }, emit(e, d) { for (const f of L[e] || []) f(d); (L.log ||= []).push([e, d?.what]); }, log: () => (L.log || []).filter(q => q[0] === 'film').map(q => q[1]) }; };
 
 test('kamera yalnız tam kaskla kaydeder, sahibinde kalır, sürüşü değiştirmez', () => {
-  assert.equal(cams.length, 5); for (const c of cams) { assert.ok(c.price >= 80 && c.price <= 450); assert.deepEqual(deriveStats({ ...DEFAULT_LOADOUT, camera: c.id }), deriveStats(DEFAULT_LOADOUT)); }
+  assert.equal(cams.length, 10); for (const c of cams) { assert.ok(c.price >= 300 && c.price <= 700, 'gerçek dolar fiyatı'); assert.deepEqual(deriveStats({ ...DEFAULT_LOADOUT, camera: c.id }), deriveStats(DEFAULT_LOADOUT)); }
   assert.equal(kamerali(DEFAULT_LOADOUT), null); assert.equal(kamerali({ ...DEFAULT_LOADOUT, camera: 'ca_hero13' }).id, 'ca_hero13'); assert.equal(kamerali({ ...DEFAULT_LOADOUT, camera: 'ca_hero13', helmet: 'he_yarim' }), null); assert.equal(kamerali({ bike: 'marti' }), null, 'eski kayıtta yuva yok');
   const w = wearOf({ loadout: { ...DEFAULT_LOADOUT, camera: 'ca_ace' } }); assert.equal(loadoutOf(w).camera, 'ca_ace', 'odadakiler de görür'); assert.equal(loadoutOf({}).camera, 'ca_yok');
 });
 test('kamera her tam kaskın çenesine değer, içine girmez; açık kaskta yoktur', () => {
   const g = i => ({ helmet: i }); assert.equal(aksiyon.parts(cams[0], g(byId.he_yarim)).length, 0); assert.equal(aksiyon.parts(byId.ca_yok, g(models[0])).length, 0);
   for (const h of models) for (const L of [1, 2]) {
-    const K = pack(kaskb(h) ? 'kaskb' : 'kask').get(h.model, L), T = tutamak(K), z = T.Z.flat(); assert.ok(Math.min(...z) > 0.19 && Math.max(...z) < 0.25, h.model + ' yapışkan çenenin yüzünde'); assert.ok(T.y1 - T.y0 > 0.035 && T.y1 - T.y0 < 0.085);
-    for (const c of cams) { const [[ad]] = aksiyon.parts(c, g(h)), P = aksiyon.pack.get(ad, L), n = P.idx.length / 3; assert.ok(L > 1 ? n < 340 : n < 1800, `${c.id} ${n} üçgen`); for (let v = 0; v < P.nv; v++) if (P.raw[v * 24 + 6] === 0) { const y = P.o[1] + P.u16[v * 12 + 1] * P.s, zz = P.o[2] + P.u16[v * 12 + 2] * P.s; assert.ok(y > 1.5 && zz > Math.max(...z), `${c.id} ${h.model} gövdesi kabuğun önünde`); } }
+    const K = pack(kaskb(h) ? 'kaskb' : 'kask').get(h.model, L), T = tutamak(K), z = T.Z.flat(), U = tutamak(K, 5, 7, true).Z.flat(); assert.ok(Math.min(...z) > 0.19 && Math.max(...z) < 0.25, h.model + ' yapışkan çenenin yüzünde'); assert.ok(T.y1 - T.y0 > 0.035 && T.y1 - T.y0 < 0.085); assert.ok(Math.min(...U) > 1.74 && Math.max(...U) < 1.84 && Math.max(...U) - Math.min(...U) < 0.012, `${h.model} tepe ${Math.min(...U)} ${Math.max(...U)}`);
+    for (const c of cams) { const [[ad]] = aksiyon.parts(c, g(h)), tepe = KALIP[c.model].yer === 'tepe', P = aksiyon.pack.get(ad, L), n = P.idx.length / 3; assert.ok(L > 1 ? n < 380 : n < 2100, `${c.id} ${n} üçgen`); for (let v = 0; v < P.nv; v++) if (P.raw[v * 24 + 6] === 0) { const y = P.o[1] + P.u16[v * 12 + 1] * P.s, zz = P.o[2] + P.u16[v * 12 + 2] * P.s; assert.ok(tepe ? y > Math.max(...U) + 0.02 : y > 1.5 && zz > Math.max(...z), `${c.id} ${h.model} gövdesi kabuğun dışında`); } }
   }
-  for (const c of cams) assert.ok(aksiyon.pack.get(`${c.model}|kaskb|d4`, 3).idx.length / 3 <= 24);
+  for (const c of cams) assert.ok(aksiyon.pack.get(`${c.model}|kaskb|d4`, 3).idx.length / 3 <= 30);
+});
+test('cihazlar gerçek ölçüsündedir; vitrin ayrıntılıdır; ad, ekran ve mercek gövdenin yüzünde kalır, üst üste binmez', () => {
+  for (const c of cams) {
+    const K = KALIP[c.model], [w, h] = K.b, l = K.lens, kare = ([x, y, a, b]) => [x - a / 2, y - b / 2, x + a / 2, y + b / 2], R = [[l.x - l.H, l.y - l.H, l.x + l.H, l.y + l.H], ...(K.ekran ? [kare(K.ekran)] : []), kare(K.ad)]; assert.ok(gozOf(c), 'gözü var');
+    for (const [i, r] of R.entries()) { assert.ok(r[0] >= -w / 2 && r[2] <= w / 2 && r[1] >= -h / 2 && r[3] <= h / 2, `${c.id} ${i} yüzden taşıyor`); for (const q of R.slice(i + 1)) assert.ok(r[2] <= q[0] + 0.01 || q[2] <= r[0] + 0.01 || r[3] <= q[1] + 0.01 || q[3] <= r[1] + 0.01, `${c.id} ${i} üst üste`); }
+    const P = aksiyon.pack.get(`${c.model}|kaskb|d4`, 0); assert.ok(P.idx.length / 3 > 5000 && P.idx.length / 3 < 14000); for (const v of P.idx) assert.ok(v < P.nv);
+  }
 });
 
 /** Kaydedicinin yerine geçen: gerçek olanla aynı sözleşme. */

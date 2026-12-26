@@ -18,7 +18,7 @@ function yuz({ idx, u16, o, s }, tepe) {
 /** Yapışkanın yeri: { y0, y1, xs, ys, Z }. Çenenin ortasında durur; altında havalandırma ağzı varsa iki yandaki dolu kabuğa kadar uzar. Yüzü, oluklara girmeden üstlerinden geçer (dışbükey örtü). tepe: kaskın tepesi; y orada geriye doğrudur. */
 export function tutamak(g, nx = 5, ny = 7, tepe = false) {
   const f = yuz(g, tepe), dolu = y => f(0.0004, y) > 0 && f(-YARI + 0.004, y) > 0 && f(YARI - 0.004, y) > 0; let y0 = 1.523, y1 = 1.567;
-  if (tepe) { y0 = -0.034; y1 = 0.014; } else { while (y0 > 1.506 && !dolu(y0)) y0 -= 0.003; while (y1 < 1.585 && !dolu(y1)) y1 += 0.003; if (y1 > 1.567) y1 = Math.min(1.588, y1 + 0.006); }
+  if (tepe) { y0 = -0.064; y1 = -0.016; } else { while (y0 > 1.506 && !dolu(y0)) y0 -= 0.003; while (y1 < 1.585 && !dolu(y1)) y1 += 0.003; if (y1 > 1.567) y1 = Math.min(1.588, y1 + 0.006); }
   const xs = Array.from({ length: nx }, (_, i) => (i / (nx - 1) * 2 - 1) * YARI), N = 15, Y = Array.from({ length: N }, (_, j) => y0 + (y1 - y0) * j / (N - 1)), ys = Array.from({ length: ny }, (_, j) => y0 + (y1 - y0) * j / (ny - 1));
   const Z = xs.map(x => { const P = Y.map(y => [y, f(x + 0.0003, y)]).filter(p => p[1] > 0), H = []; for (const p of P) { while (H.length > 1) { const [a, b] = H.slice(-2); if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= 0) H.pop(); else break; } H.push(p); } return ys.map(y => { if (!H.length) return tepe ? 1.78 : 0.225; let k = 1; while (k < H.length - 1 && H[k][0] < y) k++; const a = H[k - 1] || H[0], b = H[Math.min(k, H.length - 1)]; return a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (y - a[0]) / (b[0] - a[0] || 1))); }); });
   return { xs, ys, Z, y0, y1 };
