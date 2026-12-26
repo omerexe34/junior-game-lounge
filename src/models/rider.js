@@ -34,6 +34,12 @@ const STAND = [0.25, 0.80], _up = new Vector3(), _leg = new Vector3();
 let skinTex = null;
 function skinTexture() { if (skinTex || !hasDOM) return skinTex; const t = skinTex = new Texture(), r = image('ten'); t.colorSpace = SRGBColorSpace; t.flipY = false; t.anisotropy = 4; r.ready.then(b => { if (b) { t.image = b; t.needsUpdate = true; } }); return onceTexture(t); }
 
+let knit = null;
+/** Örgü: 4 x 2 piksellik ilmekler, sıra sıra kaydırılmış; yalnız eğim (kırışık haritasının RG'si). Vitrinde kumaş yakından boyalı plastik gibi durmasın; uzaklaşınca katlar onu kendiliğinden düzler. */
+function weave(g, x, S) {
+  if (!knit) { knit = document.createElement('canvas'); knit.width = knit.height = 4; const c = knit.getContext('2d'); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { c.fillStyle = `rgb(${Math.round(128 + 42 * Math.sin((i + 0.5 + (j & 2)) * Math.PI / 2))},${j & 1 ? 148 : 108},128)`; c.fillRect(i, j, 1, 1); } }
+  g.save(); g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(knit, 'repeat'); g.fillRect(x, 0, S, S); g.restore();
+}
 /** Kumaş atlası: solda forma, sağda pantolon; renk ve kırışık haritası aynı düzende. */
 class Cloth {
   constructor(size) {
@@ -44,7 +50,7 @@ class Cloth {
   *paint(g, names, metas) {
     const k = JSON.stringify([g.jersey.id, g.jersey.colors, g.pants.id, g.pants.colors, names]); if (k === this.key || !this.c) return; this.key = ''; const S = this.size, c = this.c.getContext('2d'), n = this.n.getContext('2d');
     c.save(); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (metas[0]) paintJersey(c, g.jersey, S, S, metas[0]); c.restore(); yield; c.save(); c.translate(S, 0); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (SLOTS.pantolon) SLOTS.pantolon.paint(c, g.pants, S, S, metas[1], g); else { c.fillStyle = g.pants.colors[0]; c.fillRect(0, 0, S, S); } c.restore(); yield; this.key = k; // yarıda bırakılırsa boş kalır: sonraki istek baştan boyar
-    n.fillStyle = 'rgb(128,128,255)'; n.fillRect(0, 0, S * 2, S); names.forEach((name, i) => { const r = image(name + '_n'), put = b => { if (!b || this.key !== k) return; n.drawImage(b, i * S, 0, S, S); if (!i && metas[0]) foldJersey(n, S, S, metas[0]); if (this.seen === k) this.normal.needsUpdate = true; }; if (r.bitmap) put(r.bitmap); else r.ready.then(put); });
+    n.fillStyle = 'rgb(128,128,255)'; n.fillRect(0, 0, S * 2, S); names.forEach((name, i) => { const r = image(name + '_n'), put = b => { if (!b || this.key !== k) return; n.drawImage(b, i * S, 0, S, S); if (!i && metas[0]) foldJersey(n, S, S, metas[0]); if (S > 512) weave(n, i * S, S); if (this.seen === k) this.normal.needsUpdate = true; }; if (r.bitmap) put(r.bitmap); else r.ready.then(put); });
   }
   show() { if (this.seen !== this.key) { this.seen = this.key; this.map.needsUpdate = this.normal.needsUpdate = true; } }
   dispose() { this.map?.dispose(); this.normal?.dispose(); }
