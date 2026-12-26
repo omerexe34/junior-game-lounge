@@ -243,7 +243,7 @@ def coil_spring():
     """7.6 sarım, 10 mm tel; uç sarımlar kapalı ve taşlanmış (tablaya düz oturur). Her düzeyin kendi örneklemesi vardır."""
     p = Model('coil.spring', LOD)
     for keep, per, seg, cut in ((NEAR, 20, 9, 0), (6, 14, 6, 0), (MID, 8, 4, 0), (LAST, 5, 3, 0.45)):
-        p.add(ground_helix(C_LEN, 0.0225, 0.0050, 7.6, seg, per, cut), 'spring', keep)
+        p.add(ground_helix(C_LEN, 0.0219, 0.0049, 7.6, seg, per, cut), 'spring', keep)
     return p.done()
 
 

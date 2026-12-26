@@ -14,3 +14,5 @@ Oturumun kullanım sınırı dolunca ekiplerin elinde kalan, ana dala henüz al�
 | kask-c | 0976610 | Smythe Vanguard ve Chime Local kalıpları |
 | online | ef50a1f | sunucuya bağlanan oyun yanı |
 | ios | ef50a1f | iPhone kabuğu |
+## Ekiplerin son yedeği
+`ekipler.tar.xz`: 26 Aralık'ta ana dala henüz alınmamış bütün ekip işlerinin metin farkları (`yedek/<alan>.patch`, hangi commit'ten çıktığı `yedek/LISTE.txt`, ekibin notu `yedek/<alan>.md`). Uygulamak: `git checkout -b yap/<alan> <taban> && git apply --3way <alan>.patch`. Pişmiş ikili dosyalar içinde yoktur, kaynaklarından yeniden pişer. Ana dala alınan alanın yaması geçersizdir.

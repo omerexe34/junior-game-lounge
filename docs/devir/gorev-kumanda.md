@@ -2,6 +2,8 @@
 
 The player's words on 26 December: "The game is good, but make the map, the races, the bike path, **doing wheelies, the controls** and so on very, very good." In Turkish "teker yapmak" is riding on the back wheel. Whole phone games live from nothing else (who holds it longest, together with friends), children do it on every street. In our game it does not exist on the phone: `input.manual` comes only from the key Q and a gamepad button, no finger ever writes `touch.manual`, and the physics is a fixed angle of 24 degrees that cannot fail and needs no skill (`src/game/physics.js`, "Yunuslama").
 
+**Newest wish (26 December, decides over everything below):** "No automatic pedalling, pushing the left joystick forward must pedal." It is built in the main branch (`docs/MIMARI.md`, "Kumanda ve göstergeler"): stick forward pedals, middle coasts, back brakes; `input.auto` exists only behind the setting `pedal: 'oto'`. In a wheelie the same stick is throttle and brake of the balance: forward keeps the front wheel up, back lowers it. The help never pedals for the player.
+
 Files: `src/game/physics.js` (pitch and manual), `src/game/tricks.js`, `src/core/input.js`, `src/ui/fingers.js`, `pads.js`, `padlayout.js`, `touch.js`, `hints.js`, `haptics.js`, `diger.js` (settings, Controls), `src/game/lessons.js`, `src/models/rider-pose.js` (pose WHEELIE only), `src/game/camera.js` (a small view of its own), `src/audio/*`, missions data. Other teams are in some of them right now: akis (`camera.js`, `assist*.js`), karakter (`rider*.js`), yaris (`missions*.js`, `hud.js`), online (`src/net`, `src/game/other*.js`): keep your changes local, merge the main branch often.
 
 ## Job tekteker: the wheelie
