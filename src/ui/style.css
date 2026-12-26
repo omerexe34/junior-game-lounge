@@ -247,6 +247,8 @@ kbd {
 .sunucu label { font: 700 var(--y2)/1.2 var(--boya); }
 .sunucu .ikili { width: 100%; }
 .sunucu .ikili .btn { flex: none; }
+.inen { grid-column: 1 / -1; margin-top: .5rem; color: var(--emaye); }
+.inen svg { display: block; width: 100%; max-height: 42vh; }
 .kutu { flex: 1; min-width: 0; height: max(48px, 3rem); padding: 0 .8rem; font: 500 var(--y3)/1 var(--yazi); color: var(--gece); background: #fff; border: 2px solid var(--gece); border-radius: 4px; -webkit-user-select: text; user-select: text; }
 .odakod { flex: none; width: 11rem; text-align: center; font-weight: 700; }
 .uyari { min-height: 1.3em; font-weight: 700; color: var(--kiremit); }
