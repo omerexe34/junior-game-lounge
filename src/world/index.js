@@ -12,6 +12,7 @@ import { LOD } from './lod-tiles.js';
 import * as town from './town.js';
 import * as mountain from './mountain.js';
 import * as macka from './macka.js';
+import { mood } from './macka-plan.js';
 import { createMurals } from './town-murals.js';
 import { YOL } from './town-masonry.js';
 import { baking, keep } from './pismis.js';
@@ -39,7 +40,7 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
   const shade = { pos: { x: 0, y: 0, z: 0 } }, kitView = {}; // kit gölge listesini oyuncunun değil, çizilecek güneş haritasının çevresinden toplar
   let life = hot?.canli; /** Canlıların hazır verisi; bir kez alınır (life.js). */ world.takeLife = () => { const r = life; life = null; return r; };
   world.update = (dt, view) => {
-    env.update(dt, view); a.update?.(dt, view); b.update?.(dt, view); const c = env.maps?.center; if (c && view) { shade.pos.x = c.x; shade.pos.z = c.z; shade.sunAt = c.at; Object.assign(kitView, view); kitView.player = shade; }
+    if (view?.player?.pos) env.setGrey(mood(view.player.pos.x, view.player.pos.z)); env.update(dt, view); a.update?.(dt, view); b.update?.(dt, view); const c = env.maps?.center; if (c && view) { shade.pos.x = c.x; shade.pos.z = c.z; shade.sunAt = c.at; Object.assign(kitView, view); kitView.player = shade; }
     kit.update?.(dt, c && view ? kitView : view); if (view?.camera) { batch.lod.update(view.camera.position); land.lod.update(view.camera.position); } grass?.update(view); env.drawSun(view);
   };
   /** Telefon kareyi yetiştiremeyince (core/quality.js pacer) ayrıntıyı kısar. k: 2 tam, 0 en az; ara değerler de olur. Derleme ya da yeniden kurma yoktur, yalnız kademe uzaklıkları kısalır. */

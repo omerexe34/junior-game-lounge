@@ -115,13 +115,13 @@ const shrub = (col, bloom, p, h, tile, bloomTile) => (S, far, v) => { const r = 
 /** Begonvil kümesi: yaklaşık 1.2 m çaplı; duvara ya da pergolaya asılır. Çiçek rengi örnek rengidir. Uzak hâli de dört topludur: alttaki atılırsa küme eğik bir çubuk olur, çit on beş metre öteden kollara ayrılır. */
 export function bougain(S, far) { const r = rng(7); [[0, 0, 0, 0.5], [0.38, -0.12, 0.08, 0.36], [-0.36, 0.1, 0.05, 0.38], [0.05, -0.42, 0.12, 0.3]].forEach(([x, y, z, q], i) => { clump(S, r, x, y, z, q, q * 0.8, q * 0.7, { col: '#7a9856', n: far ? 0 : 60, size: 0.92, seed: i, bloom: '#ffffff', bloomP: 0.62, bloomTint: 1, sway: 0.02 }); }); }
 
-/** Yaprağını dökmüş yaşlı çınar: uzun boz gövde, göğe açılan dallar. Gökyüzünde incecik çizgi kalsın diye dalların ucu sivridir. */
+/** Yaprağını dökmüş yaşlı çınar: uzun boz gövde, yukarıda çatallanan dik dallar, uçta ince sürgünler. Gökyüzünde incecik çizgi kalır. */
 function bare(S, far, v) {
-  const r = rng(211 + v * 5), H = 5.4 + v * 1.1, lx = v ? 0.35 : -0.25, n = far === 2 ? 3 : far ? 4 : 7; S.brush('#a39c90', { gloss: 0.05 }).tube([[0, -0.4, 0], [0.02, 0.5, 0], [lx * 0.5, H * 0.5, 0.08], [lx, H, 0]], [0.46, 0.33, 0.27, 0.21], n, false);
-  const m = far ? 4 : 6; for (let i = 0; i < m; i++) {
-    const a = i / m * 6.283 + r() * 0.7, L = r.range(3.6, 5.6), out = i ? r.range(1.3, 2.4) : 0.3, y0 = H * (i % 3 === 1 ? 0.72 : 0.97), s = Math.cos(a), c = Math.sin(a), at = t => [lx * y0 / H + s * out * t ** 0.8, y0 + L * t, c * out * t ** 0.8];
-    S.brush(i % 2 ? '#978f83' : '#a8a196').tube([at(0), at(0.35), at(0.7), at(1)], [0.17, 0.12, 0.075, 0.02], far ? 3 : 5, false); if (far === 2) continue;
-    for (let k = 0; k < (far ? 1 : 3); k++) { const t = 0.35 + k * 0.22, p = at(t), b = a + (k % 2 ? 1 : -1) * r.range(0.6, 1.1), l = r.range(1.1, 2.1); S.brush('#8b8378').tube([p, [p[0] + Math.cos(b) * l * 0.45, p[1] + l * 0.6, p[2] + Math.sin(b) * l * 0.45], [p[0] + Math.cos(b) * l * 0.7, p[1] + l * 1.25, p[2] + Math.sin(b) * l * 0.7]], [0.065, 0.04, 0.01], 3, false); }
+  const r = rng(211 + v * 5), H = 7.2 + v * 1.4, lx = v ? 0.45 : -0.35, n = far === 2 ? 3 : far ? 4 : 7, trunk = y => [lx * (y / H) ** 1.6, y, 0.12 * Math.sin(y * 0.7)], stick = (p, a, out, up, r0, k) => { const c = Math.cos(a), s = Math.sin(a), q = t => [p[0] + c * out * t ** 0.7, p[1] + up * t, p[2] + s * out * t ** 0.7]; S.tube([q(0), q(0.5), q(1)], [r0, r0 * 0.66, r0 * 0.2], k, false); return q; };
+  S.brush('#857d70', { gloss: 0.05 }).tube([[0, -0.4, 0], [0, 0.35, 0], trunk(H * 0.4), trunk(H * 0.75), trunk(H)], [0.42, 0.3, 0.24, 0.21, 0.16], n, false);
+  const m = far === 2 ? 4 : 7; for (let i = 0; i < m; i++) {
+    const a = i * 2.4 + r() * 0.5, y0 = H * (0.56 + 0.44 * Math.min(1, (i + 1) / (m - 1))), q = stick(trunk(y0), a, r.range(1, 2.2), r.range(2.6, 4.2), 0.125, far ? 3 : 4); if (far === 2) continue;
+    S.brush('#766e62'); for (let k = 0; k < (far ? 2 : 5); k++) { const t = 0.3 + (k + r() * 0.6) * (far ? 0.3 : 0.15), b = a + (k % 2 ? 1 : -1) * r.range(0.5, 1.3), w = stick(q(Math.min(1, t)), b, r.range(0.5, 1), r.range(1, 2), 0.045, 3); if (!far && k % 2) stick(w(0.5), b + 1.2, 0.5, 1.1, 0.022, 3); } S.brush('#857d70');
   }
 }
 /** Budanmış çit: iki metrelik sık, köşeli yeşil öbek. */

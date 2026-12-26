@@ -239,11 +239,14 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
   // ---- gün döngüsü
   let hour = DEFAULT_HOUR, flow = true, applied = -99, night = 0; const dir = new THREE.Vector3(), light = new THREE.Vector3(), lastLight = new THREE.Vector3(), farDir = new THREE.Vector3(), farAt = new THREE.Vector3(1e9, 0, 0); let farAge = 1e9;
   const tint = (c, [a, b]) => c.setRGB(c.r * lerp(a.x, b.x, night), c.g * lerp(a.y, b.y, night), c.b * lerp(a.z, b.z, night));
+  /** Kapalı hava: 0 açık, 1 yumuşak gri kış ışığı (Maçka'nın parkı). want: istenen, grey: şimdiki; geçiş birkaç saniye sürer. */
+  let want = 0, grey = 0, shown = 0; const GREY = ['#8e9ca6', '#b4bec4', '#cfd5d6', '#d6d6d0', '#e6ebee', '#a9b2b8', '#f3efe6', '#c6d0d6'].map(c => new THREE.Color(c));
+  const overcast = () => { const k = shown = grey, L = (c, i, w = 1) => c.lerp(GREY[i], k * w); if (!k) return; L(U.uZenith.value, 0); L(U.uMid.value, 1); L(S.uHorizon.value, 2); L(S.uGlow.value, 3); L(U.uCloudLit.value, 4); L(U.uCloudDark.value, 5); L(sun.color, 6, 0.8); L(hemi.color, 7, 0.7); sun.intensity *= 1 - 0.42 * k; hemi.intensity *= 1 + 0.45 * k; };
   const applyHour = () => {
     applied = hour; sunDirection(hour, dir); const el = Math.asin(clamp(dir.y, -1, 1)) / RAD; let i = 1; while (i < COLS.length - 1 && el > COLS[i][0]) i++;
     const A = COLS[i - 1], B = COLS[i], k = sat((el - A[0]) / (B[0] - A[0])), col = (n, out) => out.copy(A[n]).lerp(B[n], k), num = n => lerp(A[n], B[n], k);
     col(1, U.uZenith.value); col(2, U.uMid.value); col(3, S.uHorizon.value); col(4, S.uGlow.value); col(5, sun.color); sun.intensity = num(6); col(7, hemi.color); col(8, hemi.groundColor); hemi.intensity = num(9) * (lite ? 1 : 0.62); S.uGlowK.value = num(10); U.uSea.value = num(11); col(12, U.uCloudLit.value); col(13, U.uCloudDark.value);
-    night = smooth(5, -4.5, el); S.uNight.value = night; if (S.emissive) S.emissive.emissiveIntensity = lerp(0.12, 2.6, night); if (halo) halo.visible = night > 0.02; S.uLite.value = 1.25; scene.environmentIntensity = 0.95; scene.fog.color.copy(S.uHorizon.value); U.uFog.value = scene.fog.density = 0.0004;
+    overcast(); night = smooth(5, -4.5, el); S.uNight.value = night; if (S.emissive) S.emissive.emissiveIntensity = lerp(0.12, 2.6, night); if (halo) halo.visible = night > 0.02; S.uLite.value = 1.25; scene.environmentIntensity = 0.95; scene.fog.color.copy(S.uHorizon.value); U.uFog.value = scene.fog.density = 0.0004;
     const moonlit = el < -5; light.copy(moonlit ? U.uMoonDir.value : dir); if (light.y < 0.04) { light.y = 0.04; light.normalize(); }
     U.uSunDir.value.copy(moonlit ? U.uMoonDir.value : dir); S.uSunDir.value.copy(U.uSunDir.value); S.uSunFlat.value.set(dir.x, dir.z).normalize(); U.uSunCol.value.copy(sun.color).multiplyScalar(Math.min(1, sun.intensity / 3));
     envUniforms.uEnv.value = lerp(1.15, 1.5, night); U.uGround.value.copy(hemi.groundColor).multiplyScalar(lerp(0.12, 0.55, sat(sun.intensity / 3.4)));
@@ -264,6 +267,8 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
   };
   const env = {
     sun, sky, sea, far, group: root, maps,
+    /** Havanın kapalılığı, 0..1; gece etkisizdir. */
+    setGrey(k) { want = k * (1 - night); },
     get hour() { return hour; }, get nightFactor() { return night; }, get flowing() { return flow; },
     /** Saate atlar; zaman oradan yavaşça akmayı sürdürür. hold=true: o saatte sabitler. setHour(null): sabitlemeyi kaldırır. */
     setHour(h, hold = false) { flow = !hold; if (h == null) return; const was = hour; hour = ((h % 24) + 24) % 24; farAge = 1e9; applyHour(); if (Math.abs(hour - was) > 0.05) maps?.refresh(); },
@@ -292,6 +297,7 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
     },
     update(dt, view) {
       S.uTime.value = (S.uTime.value + dt) % 7200; U.uCloudT.value += dt; lit?.update();
+      if (grey !== want) { grey = Math.abs(want - grey) < 0.01 ? want : grey + (want - grey) * Math.min(1, dt * 0.9); if (Math.abs(grey - shown) > 0.02 || grey === want) applyHour(); }
       if (flow) { hour = (hour + dt / SECONDS_PER_HOUR * (night > 0.95 ? 4 : 1)) % 24; if (Math.abs(hour - applied) > 0.004) applyHour(); }
       const cam = view?.camera, p = view?.player?.pos || cam?.position; if (!p) return;
       if (shadows) {

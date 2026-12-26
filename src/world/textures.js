@@ -181,7 +181,7 @@ const RECIPES = {
   } },
   tugla: { m: [1.6, 1.6], k: 0.7, make({ S, F, at, put }) {
     // Kızıl kil parke: 20 x 10 cm, şaşırtmalı sıra. u tuğlanın boyu. Derzler toprak ve yosun; yüzü yılların ayağından açılmış, kenarı koyu
-    const lo = hex('#91513f'), hi = hex('#b0705a'), gap = hex('#70523d'), moss = hex('#68683a'), NX = 8, NY = 16, R = rng(61), id = new Float32Array(NX * NY), tn = new Float32Array(NX * NY); for (let k = 0; k < NX * NY; k++) { id[k] = R(); tn[k] = R.range(-1, 1); }
+    const lo = hex('#8a5f55'), hi = hex('#aa8078'), gap = hex('#6b5a4c'), moss = hex('#616b45'), NX = 8, NY = 16, R = rng(61), id = new Float32Array(NX * NY), tn = new Float32Array(NX * NY); for (let k = 0; k < NX * NY; k++) { id[k] = R(); tn[k] = R.range(-1, 1); }
     return (x, y, i) => {
       const n1 = at(F.m, x, y) - 0.5, n2 = at(F.m, x + 60, y + 90) - 0.5, v = ((y + 0.5) / S * NY + n2 * 0.09 + NY) % NY, r = v | 0, u = ((x + 0.5) / S * NX + (r & 1) * 0.5 + n1 * 0.05 + NX) % NX, c = u | 0, k = r * NX + c;
       const dx = Math.min(u - c, 1 - u + c) * 2, dy = Math.min(v - r, 1 - v + r), chip = smooth(0.62, 0.86, at(F.m, x * 3 + (id[k] * 300 | 0), y * 3)) * 0.07, e = Math.min(dx, dy) - chip, st = smooth(0.02, 0.1, e), big = at(F.a, x, y) - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, f = F.w[i] - 0.5, g = smooth(0.42, 0.62, at(F.a, x + 90, y + 40));
@@ -368,7 +368,7 @@ function grassRecipe({ S, F, at, put }) {
 
 // ---------------------------------------------------------------- üretim
 /** Dokuların hedef ortalama renkleri. */
-const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', slab: '#e2dacb', brick: '#dcd1c2', tugla: '#9d5f4b', fan: '#d5cabb', roofTile: '#a9745c', wood: '#766149', plank: '#9d8a72', dirt: '#8b7359', trail: '#9b846a', sand: '#e3caa6', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
+const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', slab: '#e2dacb', brick: '#dcd1c2', tugla: '#9a6f65', fan: '#d5cabb', roofTile: '#a9745c', wood: '#766149', plank: '#9d8a72', dirt: '#8b7359', trail: '#9b846a', sand: '#e3caa6', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
 /** → { size, metres:[u,v], albedo, normal }. albedo.a normalize yükseklik taşır (arazi karışımı); `aux` tariflerinde özel maske. */
 export function makeTexture(name, S) {
   const r = RECIPES[name], N = S * S, M = S - 1, col = new Uint8Array(N * 4), nrm = new Uint8Array(N * 4), H = new Float32Array(N), F = fields(S), aux = r.aux ? new Uint8Array(N) : null;

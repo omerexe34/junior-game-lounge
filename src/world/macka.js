@@ -11,7 +11,7 @@ import { ALT, AXIS, FOOT_Z, KENAR, MACKA_ROADS, MACKA_TRANSFERS, PARTS, STREET, 
 export const plan = mackaPlan;
 const TUGLA = 'tugla', PI = Math.PI, HEP = 'hep';
 /** Tuğla dokusunun üstüne binen tonlar (doğrusal çarpan): basılan yüz, eskimiş koyu burun, gölgede kalan alın, bordür. */
-const YUZ = [1.12, 1.03, 0.98], BURUN = [0.62, 0.52, 0.5], DIP = [0.4, 0.33, 0.32], ALIN = [0.66, 0.5, 0.46], YOSUN = [0.62, 0.82, 0.5], BORDUR = [0.98, 0.86, 0.8];
+const YUZ = [1.16, 1.12, 1.08], BURUN = [0.5, 0.42, 0.42], DIP = [0.13, 0.1, 0.1], ALIN = [0.5, 0.33, 0.31], YOSUN = [0.7, 0.95, 0.52], BORDUR = [0.98, 0.86, 0.8];
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), mul = (a, k) => a.map(v => v * k);
 
 /** hot: pişmiş dünya (pismis.js); verilirse geometri ve oyun verisi hazırdır. */
@@ -31,7 +31,7 @@ export function build(ctx, hot = null) {
       for (let i = 1; i < xs.length; i++) {
         const a = x0 + xs[i - 1], b = x0 + xs[i], t = u => { const e = Math.min(u, W - u), n = noise2((x0 + u) * 0.8, zb * 1.7); return [e < 0.1 ? 0.75 : e < 0.5 ? 0.35 * n + 0.1 : 0, 0.9 + n * 0.18]; }, [ma, ka] = t(xs[i - 1]), [mb, kb] = t(xs[i]), c = (T, m, q) => mul(mix(T, YOSUN, m), q * k), F = (h0, z0, h1, z1, u0, u1, T0, T1, d = 0) => quad([a, h0, z0], [b, h0, z0], [b, h1, z1], [a, h1, z1], [u0, a + d, u0, b + d, u1, b + d, u1, a + d], [...c(T0, ma, ka), ...c(T0, mb, kb), ...c(T1, mb, kb), ...c(T1, ma, ka)]);
         F(y, zb - B, y, za - 0.02, zb - B, za - 0.02, YUZ, mul(YUZ, 0.7)); // basılan yüz, dibi alnın gölgesinde
-        F(y - 0.016, zb + 0.022, y + 0.004, zb - B, 0.095, 0.005, mul(BURUN, 0.92), mul(YUZ, 0.86), j * 0.31); // burun: dik tuğla sırası, ucu yuvarlak
+        F(y - 0.016, zb + 0.022, y + 0.004, zb - B, 0.095, 0.005, BURUN, mul(YUZ, 0.8), j * 0.31); // burun: dik tuğla sırası, ucu yuvarlak
         F(y - 0.055, zb + 0.016, y - 0.016, zb + 0.022, 0.05, 0.09, DIP, BURUN, j * 0.31);
         F(lo - 0.002, zb, y - 0.055, zb, 0, p.rise - 0.05, ALIN, DIP, j * 0.17);
       }
@@ -47,7 +47,7 @@ export function build(ctx, hot = null) {
     kerb(b - KENAR / 2, p.z0, p.z1, p.yTop + up, p.yBot + up, p.yBot - 0.9); const son = foot ? 159.5 : p.z1; kerb(a + KENAR / 2, p.z0, son, p.yTop + up, lerp(p.yTop, p.yBot, (son - p.z0) / p.len) + up, p.yBot - 0.9);
   }
   // Merdivenin genişlediği yer: iki yandaki tarhlar üst kolun yan duvarını saklar
-  { const p = PARTS.find(q => q.e === ALT), y = p.yTop, h = y + 1.55; for (const [x0, x1] of [[ALT[0], UST[0]], [UST[1], ALT[1]]]) { const o = { x: (x0 + x1) / 2, z: p.z0 - 1.1, w: x1 - x0, d: 2.2, y0: y - 1, y1: h }; ground.addBox({ ...o, mat: 'stone' }); batch.box({ ...o, mat: TUGLA, color: '#e2cfc8', top: 'grass' }); batch.box({ ...o, z: p.z0 - 0.08, w: o.w + 0.06, d: 0.34, y0: h - 0.02, y1: h + 0.1, mat: TUGLA, color: '#f2e2da' }); for (let i = 0; i < (x1 - x0) / 0.8; i++) kit.tree({ kind: 'taflan', x: x0 + 0.5 + i * 0.8, y: h - 0.1, z: p.z0 - 0.75, s: 1.15, seed: i + x0 }); } }
+  { const p = PARTS.find(q => q.e === ALT), y = p.yTop, h = y + 0.8; for (const [x0, x1] of [[ALT[0], UST[0]], [UST[1], ALT[1]]]) { const o = { x: (x0 + x1) / 2, z: p.z0 - 1.1, w: x1 - x0, d: 2.2, y0: y - 1, y1: h }; ground.addBox({ ...o, mat: 'stone' }); batch.box({ ...o, mat: TUGLA, color: '#e2cfc8', top: 'grass' }); batch.box({ ...o, z: p.z0 - 0.08, w: o.w + 0.06, d: 0.34, y0: h - 0.02, y1: h + 0.1, mat: TUGLA, color: '#f2e2da' }); for (let i = 0; i < (x1 - x0) / 0.8; i++) kit.tree({ kind: 'taflan', x: x0 + 0.5 + i * 0.8, y: h - 0.1, z: p.z0 - 0.75, s: 0.8, seed: i + x0 }); } }
   // Meydanın sağında bordür boyunca oluk: koyu, nemli, içinde yosun ve yaprak
   batch.band = HEP; for (let z = 143; z < FOOT_Z - 1; z += 3) { const x = ALT[1] - KENAR - 0.72, y = q => surfY(q) + 0.009, e = Math.min(z + 3, FOOT_Z - 0.4), s = (a, b, c, d) => batch.quad([x + a, y(e), e], [x + b, y(e), e], [x + b, y(z), z], [x + a, y(z), z], 'concrete', '#fff', null, false, [...c, ...d, ...d, ...c]); s(0, 0.12, [0.45, 0.4, 0.33], [0.13, 0.11, 0.08]); s(0.12, 0.38, [0.13, 0.11, 0.08], [0.17, 0.15, 0.09]); s(0.38, 0.5, [0.17, 0.15, 0.09], [0.42, 0.42, 0.28]); } batch.band = null;
   MACKA_TRANSFERS.forEach(({ at: [x, z], y, kicker: q }, i) => kit.kicker({ x, y, z: z - q.d / 2, w: q.w, d: q.d, h: q.h, yaw: 0, curve: 0.5, seed: 60 + i }));
@@ -85,13 +85,14 @@ export function build(ctx, hot = null) {
   }
 
   // ------------------------------------------------------------------------------------------ yeşil
+  function g0(x, z) { return ground.terrainY(x, z); }
   function green() {
     const g = (x, z) => ground.terrainY(x, z), tree = (kind, x, z, s = 1, o = {}) => kit.tree({ kind, x, y: g(x, z) - 0.05, z, s, seed: Math.round(x * 7 + z * 3), ...o });
     // Sağ: bordürün hemen ardında budanmış çit, onun ardında kenardan sarkan büyük parlak taflanlar
     for (let z = 70; z < 172; z += 1.75) { const b = edges(z)[1], hi = z > 139 || (z > 92 && z < 128); tree('cit', b + 0.75, z, hi ? 1.25 : 1.05, { yaw: PI / 2 + R.range(-0.06, 0.06) }); if (hi && R.chance(0.75)) tree('cit', b + 2, z + 0.8, 1.6, { yaw: PI / 2 + R.range(-0.3, 0.3) }); }
     for (const [x, z, s] of [[200.6, 130.5, 3.3], [199.8, 137.4, 3.6], [202.6, 134.2, 4], [202, 143, 2.6], [201.6, 151, 2.4], [203, 159, 2.8], [196.8, 122, 2.7], [198, 114.5, 3], [197, 105, 2.6], [198.4, 97, 3], [197, 88.5, 2.4], [198, 79, 2.6], [202, 167, 2.5], [204.5, 147, 3.2], [203.5, 126.5, 3.4]]) tree('taflan', x, z, s);
     // Sol: açık çimen, bordür dibinde tek tük yuvarlak çalı, sarı çiçekli katırtırnağı
-    for (const [x, z, s] of [[181.6, 131.4, 2], [180.4, 128.6, 2.3], [182.6, 126.2, 1.7], [182.4, 117, 1.6], [181, 103, 2.1], [182.6, 95.5, 1.5], [181.4, 84, 1.9], [182.8, 74, 1.5]]) tree('taflan', x, z, s);
+    for (const [x, z, s] of [[181.4, 131.2, 1.3], [180.2, 128.4, 1.8], [182.4, 125.4, 1.3], [182.4, 117, 1.6], [181, 103, 2.1], [182.6, 95.5, 1.5], [181.4, 84, 1.9], [182.8, 74, 1.5]]) tree('taflan', x, z, s);
     for (const [x, z, s] of [[178.6, 123.5, 2.1], [177.2, 121.4, 1.8], [170.4, 101, 1.9], [178.4, 88, 1.6], [168, 141, 1.8], [205, 139.6, 1.5]]) tree('katir', x, z, s);
     for (const [x, z, s] of [[178.4, 137.5, 1.25], [181.8, 121.6, 1.3], [174.6, 128, 1.1], [170.6, 146, 1.2], [177, 109, 1.2], [180.6, 90.2, 1.15], [174, 79, 1.2], [201, 145.6, 1.35], [199, 118.4, 1.2], [200.4, 102, 1.25], [199, 84, 1.15], [205.4, 156, 1.2], [173, 160, 1.15], [206, 131, 1.2]]) tree('ciplak', x, z, s);
     // Vadinin sırtı: koyu kozalaklılar ve çalı, ötesini saklar
@@ -102,7 +103,14 @@ export function build(ctx, hot = null) {
     kit.container({ kind: 'cop', ...lawn(178.4, 141.4), yaw: 0.4, color: '#1f4a37' }); kit.container({ kind: 'cop', ...lawn(180.4, 141.9), yaw: 0.2, color: '#2a5a42' }); for (const [x, z] of [[176.4, 147.6], [180.6, 113.4]]) kit.bin(lawn(x, z));
     for (const [x, z, yaw] of [[179.8, 146.8, PI / 2], [180.6, 109.4, PI / 2], [180.8, 155.6, PI / 2]]) kit.bench({ ...lawn(x, z), yaw });
     for (const [x, z, yaw] of [[181, 149.4, PI / 2], [181.8, 119.6, PI / 2], [182.2, 100.4, PI / 2], [199.4, 162, -PI / 2]]) kit.lamp({ ...lawn(x, z), yaw });
-    leaves();
+    lawns(); leaves();
+  }
+  /** Kışın yeşil kalan bakımlı çim: arazinin üstünde ince örtü; vadinin sırtına doğru kendi otuna karışır. */
+  function lawns() {
+    for (const e of [-1, 1]) for (let j = 0; j < 7; j++) {
+      const P = [], U = [], C = [], I = [], z0 = 68 + j * 14, nz = 7, nx = 8; for (let r = 0; r <= nz; r++) for (let c = 0; c <= nx; c++) { const z = z0 + r * 2, q = edges(Math.min(z, FOOT_Z - 0.1)), x = (e < 0 ? q[0] - c * 2 : q[1] + c * 2), n = noise2(x * 0.13, z * 0.13), k = smooth(5, 8, c) * 0.4; P.push(x, g0(x, z) + 0.035, z); U.push(x, z); C.push(...mul(mix([0.78, 1.12, 0.6], [1, 1, 0.9], k), 0.82 + n * 0.4)); if (r && c) { const a = (r - 1) * (nx + 1) + c - 1, b = a + 1, d = a + nx + 1, f = d + 1; e < 0 ? I.push(a, b, d, b, f, d) : I.push(a, d, b, b, d, f); } }
+      batch.surface(P, I, U, 'grass', '#fff', C); ground.addCover(P, I);
+    }
   }
   /** Tek tek düşmüş sarı yapraklar ve derzden çıkan ot: tuğlanın üstünde birer küçük yüz. Alt tarafta seyrek, köşelerde sık. */
   function leaves() {

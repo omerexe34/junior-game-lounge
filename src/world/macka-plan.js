@@ -67,6 +67,8 @@ function nodeY(x, q, y) {
   }
   return r.d < 9 && x > 111 ? lerp(r.h, y, smooth(3, 9, r.d)) : y; // yolun iki yanı 3 m düz
 }
+/** Parkın içinde hava kapalıdır, resimdeki gibi (environment.js setGrey): 1 içeride, dışarıya doğru 0. */
+export const mood = (x, q) => smooth(142, 162, x) * smooth(240, 224, x) * smooth(48, 58, q) * smooth(188, 174, q);
 const A = { x0: 112, x1: 262, z0: 50, z1: 186 }, brick = (x, q, pad = 0) => { if (q < STREET.z1 - 3 - pad || q > FOOT_Z + pad) return false; const [a, b] = edges(q); return x > a - pad && x < b + pad; };
 /** Kurulum sözleşmesi: docs/MIMARI.md "Dünya modülleri". Kasabadan SONRA gelir: ikisi 112..134 arasında aynı yamacı paylaşır. */
 export const mackaPlan = () => ({
