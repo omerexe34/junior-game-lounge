@@ -56,7 +56,7 @@ _su = M.unit(_a - _3); _sn = V(-_su[1], _su[0]); ss = lambda t, n=0.0: tuple(_3 
 _cu = M.unit(_a - _1); _cn = V(-_cu[1], _cu[0]); cs = lambda t, n=0.0: tuple(_1 + (_a - _1) * t + _cn * n)
 CSP = fil([hull((*_1, .0250), (*cs(.16, -.004), .0240)), hull((*cs(.16, -.004), .0240), (*cs(.88, -.0050), .0138)), hull((*cs(.86, -.0050), .0138), (*_a, .0215))], .03)
 SSP = fil([hull((*_3, .0170), (*ss(.12, .001), .0190)), hull((*ss(.12, .001), .0190), (*ss(.88, .0), .0145)), hull((*ss(.86, .0), .0145), (*_a, .0205))], .03)
-RKP = fil([hull((*_4, .0250), (*_5, .0175)), hull((*_4, .0250), (*_3, .0170)), hull((*_5, .0165), (.352, -.050, .0100)), hull((.352, -.050, .0100), (*_3, .0160)), hull((*_4, .0250), (.275, -.078, .0090), (*_3, .0165))], .02)
+RKP = fil([hull((*_4, .0280), (*_5, .0185)), hull((*_4, .0280), (*_3, .0180)), hull((*_5, .0180), (.353, -.052, .0110)), hull((.353, -.052, .0110), (*_3, .0175)), hull((*_4, .0280), (.266, -.080, .0100), (*_3, .0175))], .02)
 CC = lambda y, z: np.clip(.0138 - .017 * (y - B2[0] - .25) + .026 * (z - B2[1] - .21), .0050, .0142); CD = lambda y, z: CC(y, z) / .68  # pah: düz boruda düz yüz kalsın diye yere göre doğrusal
 
 
@@ -109,7 +109,7 @@ def idler(f):
     win = shapely.unary_union([F.hull2([(c + [0, .0168 * np.sin(a), .0168 * np.cos(a)], .0038), (c + [0, .0190 * np.sin(a), .0190 * np.cos(a)], .0046)], 3) for a in np.arange(6) / 6 * 2 * np.pi])
     f.add(M.plate(ring(8), x - .0011, x + .0011, .0003), 'alloy', 2); f.add(M.plate(ring(4), x - .0011, x + .0011), 'alloy', 6); f.add(M.plate(F.disc2(c, .0252, 8).difference(win), x - .0022, x + .0022, .0006), 'ano', 1); f.add(M.rod(X(c, x - .0018), X(c, x + .0018), r + .0008, seg=20), 'ano', 4)
     f.add(M.rod(X(c, -.0405), X(c, x + .0030), .0110, seg=26), 'ano'); f.add(M.rod(X(c, x + .0010), X(c, x - .0064), .0085, seg=22), 'ano', 1)
-    keep = shapely.Polygon(arc(c, r + .0125, 22, 128) + arc(c, r + .0010, 22, 128)[::-1]).buffer(-.0016).buffer(.0016).union(fil([F.hull2([(c, .0110), (c + [0, .030, .006], .0060)]), shapely.Polygon(arc(c, r + .0060, 40, 112) + arc(c, r + .0015, 40, 112)[::-1])], .006))
+    keep = shapely.Polygon(arc(c, r + .0125, 4, 58) + arc(c, r + .0010, 4, 58)[::-1]).buffer(-.0016).buffer(.0016).union(fil([F.hull2([(c, .0110), (c + [0, .016, .026], .0055)]), shapely.Polygon(arc(c, r + .0060, 12, 50) + arc(c, r + .0015, 12, 50)[::-1])], .006))
     f.add(M.plate(keep, x - .0088, x - .0066, .0006), 'ano', 3); f.add(M.bolt(X(c, x - .0088), (-1, 0, 0), .0090, h=.0022, hexr=.0036, kind='dome', seg=22), 'steel', 0)
 
 
@@ -179,10 +179,11 @@ RKX = field((*_4, .0242), (*_5, .0242), (*_3, .0262), (.352, -.05, .0244))
 def rock():
     """İki parçalı salıncak: sele borusunun iki yanında kocaman siyah dövme plaka, arkası boydan boya pencereli, kenarında çıplak frezelenmiş pah; önde ve arkada iki plakayı saplama bağlar."""
     r = M.Part('rock'); a4, a5, a3 = (q + B2 for q in (_4, _5, _3)); near = lambda q, d: shapely.Point(*q).buffer(d)
-    hole = K.inset(RKP, .0128, .0040, near(a4, .0275), near(a3, .0230), poly((.42, -.036, 0), (.42, .1, 0), (.2, .1, 0), (.2, -.036, 0))); dent = K.inset(RKP, .0066, .0026, near(a4, .0232), near(a5, .0172), hole.buffer(.0062), near(a3, .0168)); P = RKP.difference(hole)
+    hole = K.inset(RKP, .0150, .0040, near(a4, .0290), near(a3, .0245), poly((.42, -.036, 0), (.42, .1, 0), (.2, .1, 0), (.2, -.036, 0))); dent = K.inset(RKP, .0066, .0026, near(a4, .0232), near(a5, .0172), hole.buffer(.0062), near(a3, .0168)); P = RKP.difference(hole)
     core = RKP.buffer(-.0017).difference(hole.buffer(.0017)); rim = R(P.difference(core.buffer(-.0028)), .0044, .0006).chamfer(.0030, .0022).at(RKX); rim.put(r, 'alloy', True, (0,), 2.6); rim.put(r, 'alloy', True, (1,), 4.0)
     f = lambda: R(core, .0047, .0004); g = lambda: f().pocket(dent, .0036, 1.4).boss(a4, .0205, .0056).boss(a5, .0135, .0054).boss(a3, .0130, .0052).at(RKX, f())
-    g().put(r, 'link', True, (0,), 2.2); g().put(r, 'link', True, (1, 2), 3.4); R(P, .0044, .0010).at(RKX).put(r, 'link', True, (3,), 1.6)
+    g().put(r, 'link', True, (0,), 2.2); g().put(r, 'link', True, (1,), 3.4)
+    R(RKP, .0050, .0010).boss(a4, .0205, .0056, to=2).at(RKX).put(r, 'link', True, (2, 3), 1.8)  # telefonda pencere dolu: ince kollar limon borunun önünde çizgi gibi dağılıyordu
     K.pivot(r, P4, .0298, .0172); K.pivot(r, P5, .0296, .0114); r.both(M.rod(X(P5, .0143), X(P5, .0202), .0100, seg=22), 'ano', 3); return r
 
 

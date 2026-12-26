@@ -42,7 +42,7 @@ const ART = {
   },
   /** Trax Recess: baştan sona asit limon; alt boruyu dolduran simsiyah marka, üst boruda küçük model adı, dingilde kolların ucu keskin kesikle siyah. */
   sahin(s, dt, tt, ss, b) {
-    s.along('trax', dt, 0.300, 0.0640, { off: 0.0010 });
+    s.along('trax', dt, 0.318, 0.0700, { off: 0.0010 });
     s.along('recess', tt, 0.150, 0.0175, { off: 0.0020 });
     s.within([b(-0.05, -0.55), b(-0.05, -0.352), b(0.030, -0.372), b(0.115, -0.352), b(0.115, -0.55)], () => s.poly([b(-0.06, -0.56), b(-0.06, -0.3), b(0.13, -0.3), b(0.13, -0.56)]));
   },
