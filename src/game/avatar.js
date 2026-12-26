@@ -41,16 +41,16 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   /** Bisiklet uzayındaki noktanın yerden yüksekliği (m4: araç çerçevesi). */
   const over = (x, y, z) => { pt.set(x, y, z).applyMatrix4(m4); return pt.y - deck.height(pt.x, pt.z, pt.y + 0.5); };
   /** Tekerin yere en yakın noktasının yüksekliği. c: dingil, M: tekeri taşıyan kemik, r: yarıçap. */
-  function rim(c, M, r) {
+  function rim(c, M, r, bulge = 0) { // bulge: cips gibi yamulan jantın yana taşması, yarısı toprağa girmesin
     ax.setFromMatrixColumn(M, 0).transformDirection(m4); pt.copy(c).applyMatrix4(m4); const k = n.dot(ax), l = (r - TIRE) / Math.sqrt(Math.max(1e-6, 1 - k * k)); // jantın en alt noktası, sonra lastiğin yuvarlağı
-    pt.addScaledVector(n, -l - TIRE).addScaledVector(ax, l * k); return pt.y - deck.height(pt.x, pt.z, pt.y + 0.5);
+    pt.addScaledVector(n, -l - TIRE).addScaledVector(ax, l * k); return pt.y - deck.height(pt.x, pt.z, pt.y + 0.5) - Math.abs(bulge * k) * 0.8;
   }
   /** Devrilen bisiklet yere değen parçalarıyla durur: önü (dönük tekerin kenarı, gidon ucu) ve arkası (teker, pedal, sele) ayrı ayrı yerin üstüne kalkar. */
   function settle(dt) {
     const o = bike.spec, q = bike.points, B = bike.bones, w = q.barDir, e = 0.07, g = 0.017; if (!o || Math.abs(P.lean) < 0.3) return void (propF = propR = 0); m4.compose(vf.position, vf.quaternion, one); ground.normal(P.pos.x, P.pos.z, P.pos.y + 0.5, n);
     const sink = broken.front || broken.rear ? -0.45 * sat(1 - (P.pos.y - deck.height(P.pos.x, P.pos.z, P.pos.y + 0.5)) / 0.3) : 0; // tekeri giden uç yere kadar iner, havada asılı kalmaz
-    const f = broken.head ? Math.max(sink, -over(q.head.x, q.head.y - 0.06, q.head.z)) : Math.max(broken.front ? sink : 0, -Math.min(broken.front ? over(q.axleF.x, q.axleF.y, q.axleF.z) : rim(q.axleF, B[BONE.steer], o.R), over(q.gripL.x - w.x * e, q.gripL.y - w.y * e, q.gripL.z - w.z * e) - g, over(q.gripR.x + w.x * e, q.gripR.y + w.y * e, q.gripR.z + w.z * e) - g)); // kopan parça bisikleti yerden kaldırmaz
-    const r = Math.max(broken.rear ? sink : 0, -Math.min(broken.rear ? over(q.axleR.x, q.axleR.y - 0.03, q.axleR.z) : rim(q.axleR, B[BONE.frame], o.Rr), over(q.pedalL.x + 0.05, q.pedalL.y - 0.02, q.pedalL.z), over(q.pedalR.x - 0.05, q.pedalR.y - 0.02, q.pedalR.z), over(q.seat.x + 0.07, q.seat.y, q.seat.z), over(q.seat.x - 0.07, q.seat.y, q.seat.z)));
+    const f = broken.head ? Math.max(sink, -over(q.head.x, q.head.y - 0.06, q.head.z)) : Math.max(broken.front ? sink : 0, -Math.min(broken.front ? over(q.axleF.x, q.axleF.y, q.axleF.z) : rim(q.axleF, B[BONE.steer], o.R, bike.hurt.wheelF), over(q.gripL.x - w.x * e, q.gripL.y - w.y * e, q.gripL.z - w.z * e) - g, over(q.gripR.x + w.x * e, q.gripR.y + w.y * e, q.gripR.z + w.z * e) - g)); // kopan parça bisikleti yerden kaldırmaz
+    const r = Math.max(broken.rear ? sink : 0, -Math.min(broken.rear ? over(q.axleR.x, q.axleR.y - 0.03, q.axleR.z) : rim(q.axleR, B[BONE.frame], o.Rr, bike.hurt.wheelR), over(q.pedalL.x + 0.05, q.pedalL.y - 0.02, q.pedalL.z), over(q.pedalR.x - 0.05, q.pedalR.y - 0.02, q.pedalR.z), over(q.seat.x + 0.07, q.seat.y, q.seat.z), over(q.seat.x - 0.07, q.seat.y, q.seat.z)));
     propF = damp(propF, Math.min(f, 0.4), 25, dt); propR = damp(propR, Math.min(r, 0.4), 25, dt); // basamak kenarına gelince birden zıplamaz
     const k = (propF - propR) / (q.axleF.z - q.axleR.z); vf.position.y += propR - k * q.axleR.z; vf.quaternion.premultiply(tilt.setFromAxisAngle(ax.set(-Math.cos(P.yaw), 0, Math.sin(P.yaw)), Math.atan(k)));
   }
