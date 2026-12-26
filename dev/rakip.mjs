@@ -22,9 +22,9 @@ export function lineMark({ world, ground }) {
   for (const r of world.races) r.points.forEach((p, i) => { put(p.x); put(p.y); put(p.z); const q = r.points[i + 1]; if (q) for (const k of [0.25, 0.5, 0.75]) put(ground.height(p.x + (q.x - p.x) * k, p.z + (q.z - p.z) * k, Math.max(p.y, q.y) + 1)); }); return h.toString(36);
 }
 
-/** Bir iniş: cap hız sınırı (m/s). -> { time, gate, start, rows } ya da null (bitiremedi, düştü, kapı kaçırdı) */
+/** Bir iniş: cap hız sınırı (m/s). -> { time, gate, start, rows } ya da null (bitiremedi, düştü, kapı kaçırdı, geri alındı) */
 function descend(W, race, cap, { air = 0, trick = 0, wild = 0, bike = 'firtina' }) {
-  const g = createGame(W, { level: 'kolay', guide: true, stay: true, lo: { ...PRO_LOADOUT, bike } }), { P, ground } = g, M = g.guide.marks; while (!g.guide.net.ready) g.guide.net.build(9999); g.store.data.done['in:' + race.id] = 9; g.lift(race.id); g.missions.rivals.end(); // ilk inişlerin hoşgörüsü kapalı: kapı kaçıran iniş kayda girmez
+  const g = createGame(W, { level: 'kolay', auto: true, guide: true, stay: true, lo: { ...PRO_LOADOUT, bike } }), { P, ground } = g, M = g.guide.marks; while (!g.guide.net.ready) g.guide.net.build(9999); g.store.data.done['in:' + race.id] = 9; g.lift(race.id); g.missions.rivals.end(); // ilk inişlerin hoşgörüsü kapalı: kapı kaçıran iniş kayda girmez
   let skipped = false, done = null, clock = 0, acc = 0, over = 0, hop = 0, edge = 0, start = null, started = false; const gate = [], rows = [], run = g.missions.active.run, pace = g.missions.pace; g.missions.pace = p => Math.min(cap, pace(p)); g.bus.on('mission', e => { if (e.state !== 'start') done = e; }); g.bus.on('checkpoint', e => { if (e.i) { if (e.i !== gate.length + 1) skipped = true; gate.push(e.time); } });
   const snap = () => { const o = poseOf(P, blankPose()); return { ...o, trick: Math.max(0, TRICKS.indexOf(o.trick)), flags: (o.air ? FLAG.air : 0) | (o.pedal ? FLAG.pedal : 0) | (o.brake ? FLAG.brake : 0) | (o.stairs ? FLAG.stairs : 0) | (o.skid ? FLAG.skid : 0) }; };
   while (g.t < race.times0.gold * 4 + 20 && over < TAIL) {
@@ -36,7 +36,7 @@ function descend(W, race, cap, { air = 0, trick = 0, wild = 0, bike = 'firtina' 
     if (!started && run.phase === 'run') { started = true; start = clock; } clock += DT; if (done) over += DT; if (g.card || g.finale.phase === 'sea') break;
     acc += DT; if (acc >= 1 / HZ - 1e-6) { acc -= 1 / HZ; rows.push(snap()); rows.at(-1).c = clock; }
   }
-  if (!done || done.fine) return null; rows.forEach(r => { r.c -= start; }); return { id: race.id, time: done.time, gate: [0, ...gate], start: rows[0].c, rows };
+  if (!done || done.fine || rows.some((r, i) => i && Math.hypot(r.x - rows[i - 1].x, r.y - rows[i - 1].y, r.z - rows[i - 1].z) > 2.4)) return null; /* kapıya geri alınan iniş kayda girmez */ rows.forEach(r => { r.c -= start; }); return { id: race.id, time: done.time, gate: [0, ...gate], start: rows[0].c, rows };
 }
 
 /** Her örnekte iki yanda ne kadar yer var (m)? Yerde: zemin sürer, duvar yok, takın içi. Havada: kalkışla inişin darı. */
