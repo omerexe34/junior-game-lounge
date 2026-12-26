@@ -74,12 +74,12 @@ def far_occluders(parts):
 
 
 def encode_part(part, occ=None, levels=(0, 1, 2, 3), rays=72, reach=0.16, ao_floor=0.0, scale=1.0, far=None, shade=None):
-    """-> (başlık, [ikili parçalar], özet). scale: küçük parçalarda hata eşiğini daraltır. far: {düzey: Occluder} (far_occluders). shade(v, n): gölgeye çarpan."""
+    """-> (başlık, [ikili parçalar], özet). scale: küçük parçalarda hata eşiğini daraltır. far: {düzey: Occluder} (far_occluders). shade(v, n): gölgeye çarpan. ao_floor: gölgenin tabanı, sayı ya da {malzeme: sayı}."""
     v, n, t, m, k = part.arrays(); v, n, m, k, t = weld_verts(v, n, m, k, t); t = orient(v, n, t); lo = v.min(0); s = float((v.max(0) - lo).max()) / 65535 or 1e-9; occ = occ or Occluder([part]); head, blobs, info = {'o': lo.round(7).tolist(), 's': s, 'l': []}, [], []; prev = None
     for L in levels:
         r = reduce(v, n, t, k, L, scale)
         if len(r) == 0: head['l'].append(None); info.append(0); continue
-        used, inv = np.unique(r, return_inverse=True); r = inv.reshape(-1, 3); ao = ((far or {}).get(L) or occ).ao(v[used], n[used], rays, reach); ao = np.clip(ao_floor + (1 - ao_floor) * ao, 0, 1) * (1 if shade is None else shade(v[used], n[used]))
+        used, inv = np.unique(r, return_inverse=True); r = inv.reshape(-1, 3); ao = ((far or {}).get(L) or occ).ao(v[used], n[used], rays, reach); fl = np.array([ao_floor.get(n_, 0.0) for n_ in MATS])[m[used]] if isinstance(ao_floor, dict) else ao_floor; ao = np.clip(fl + (1 - fl) * ao, 0, 1) * (1 if shade is None else shade(v[used], n[used]))
         raw = np.zeros((len(used), 12), np.uint8); q = np.round((v[used] - lo) / s).clip(0, 65535).astype('<u2'); raw[:, :6] = q.view(np.uint8).reshape(-1, 6); raw[:, 6] = m[used]; raw[:, 7] = np.round(ao * 255); raw[:, 8:12] = oct_encode(n[used]).astype('<i2').view(np.uint8).reshape(-1, 4)
         idx = r.astype(np.uint32).reshape(-1).copy(); out = np.zeros_like(idx); mo.optimize_vertex_cache(out, idx, vertex_count=len(used)); dst = np.zeros_like(raw); nv = mo.optimize_vertex_fetch(dst, out, raw); raw = np.ascontiguousarray(dst[:nv])
         eb, ei = mo.encode_vertex_buffer(raw, nv, 12), mo.encode_index_buffer(out, len(out), nv); head['l'].append([nv, len(eb), len(out), len(ei)]); blobs += [eb, ei]; info.append(len(out) // 3)
