@@ -167,6 +167,7 @@ export function build(ctx, hot = null) {
     for (const [dx, z, s] of [[-3, 190.6, 1.5], [3.8, 190.8, 1.6], [-10, 190, 1.4], [12.6, 190.6, 1.5]]) tree('kubbe', AXIS + dx, z, s);
     for (let i = 0; i < 14; i++) tree(i % 4 === 1 ? 'taflan' : 'manolya', AXIS - 12 + i * 2.4, 184.6 + (i % 2) * 2, i % 4 === 1 ? 2.6 : 0.56 + (i * 7 % 5) * 0.05); // dipteki alçak yeşil: gövdelerin arasından deniz değil park görünür, üstünden altın taçlar ışır
     for (const [dx, z, s, c] of [[-6.2, 190.2, 2.05, 0], [5.4, 190.8, 2, 5], [-0.6, 190.6, 2.15, 1], [11, 190.4, 2.1, 3], [-12, 189.8, 2, 1], [16.4, 189, 1.8, 0], [-17, 188.6, 1.8, 5]]) tree('guz', AXIS + dx, z, s, { color: C[c] });
+    for (const [x, z, k] of [[152.4, 141, 1.45], [155.6, 148, 1.6], [152.8, 155.5, 1.5], [156, 163, 1.6], [153, 171, 1.5], [156.4, 178.5, 1.6], [151.4, 180.5, 1.35]]) tree('pine', x, z, k); // doğu sırtı: alt terastan bakanın solundaki turkuaz boşluğu koyu yeşil kapar
     for (let i = 0; i < 8; i++) tree('guz', AXIS - 11 + i * 3.9, 188.6 + (i % 2) * 1.6, 0.62 + (i * 5 % 4) * 0.05, { color: C[[0, 1, 5, 2, 0, 4, 5][i % 7]] }); // alçak altın taçlar: göz hizasında deniz yerine sarı yaprak
     lawns(); leaves();
   }
