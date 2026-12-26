@@ -25,7 +25,7 @@ export const STYLE = {
   kackar: { tube: 'altin', lowers: '#17181b', pop: '#c8ccd0' },
   taklaci: { tube: 'siyah', lowers: '#f2f4f4', pop: '#c8ccd0', crank: '#ccd1d5' },
   marti: { tube: 'siyah', lowers: 'paint', pop: '#26282c', rim: '#e9ecef' },
-  yoruk: { tube: 'siyah', lowers: '#17181b', pop: null },
+  yoruk: { finish: 'satin', tube: 'altin', lowers: '#17181b', ink: '#f4e7c8', pop: '#1b1c1f' },
   keci: { tube: 'siyah', lowers: '#17181b', pop: '#c8ccd0' },
   cakal: { tube: 'siyah', lowers: '#17181b', pop: '#c8ccd0' },
 };
