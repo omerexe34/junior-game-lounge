@@ -40,11 +40,11 @@ const OURS = 'admin administrator moderator mod official support staff system se
 
 const words = s => s.trim().split(/\s+/).map(fold), some = (list, letter) => words(list).map(w => [...w].map(c => letter(c) + '+').join('')).join('|');
 // Uzun sözde l ile i birdir ("nlgger"); kısasında değil, yoksa "Anali" gibi adlar takılır
-const LONG = new RegExp(some(ANY, c => (c === 'i' || c === 'l' ? '[il]' : c)), 'u'), SHORT = new RegExp(`^(?:${some(WHOLE, c => c)})$`, 'u'), RESERVED = new Set(words(OURS));
+const LONG = new RegExp(some(ANY, c => (c === 'i' || c === 'l' ? '[il]' : c)), 'u'), SHORT = new RegExp(`^(?:${some(WHOLE, c => c)})$`, 'u'), RESERVED = new Set(words(OURS).map(nameKey)), BOSS = /admin(?!ton)|moderator|juniorfreeride/; // "Admln", "TheAdmin": kendini görevli gibi gösteren, çocuklardan parola isteyebilir
 /** Harf yerine rakam ve uzatılan harf işe yaramaz: "sh1t", "fuuuck", "f7u8c9k". Kısa sözde sondaki rakam sayıdır, harf değil: "Ana1" bir addır. */
 export function rude(name) {
   const f = fold(name), plain = f.replace(/\d/g, ''), read = (s, one) => s.replace(/\d/g, d => (d === '1' ? one : LEET[d] ?? d)), base = f.replace(/\d+$/, '');
-  return /1488/.test(f) || [plain, read(f, 'i'), read(base, 'i')].some(t => RESERVED.has(t)) || [plain, read(f, 'i')].some(t => LONG.test(t)) || [plain, read(base, 'i'), read(base, 'l')].some(t => SHORT.test(t));
+  return /1488/.test(f) || [plain, read(f, 'i'), read(base, 'i')].some(t => RESERVED.has(nameKey(t)) || BOSS.test(nameKey(t))) || [plain, read(f, 'i')].some(t => LONG.test(t)) || [plain, read(base, 'i'), read(base, 'l')].some(t => SHORT.test(t));
 }
 
 const LETTERS = /^[\p{L}\p{M}0-9]+$/u, HIDDEN = /[\u115f\u1160\u17b4\u17b5\u02b0-\u02ff]/u, ODD_LATIN = /(?![A-Za-z\u00c0-\u024f\u1e00-\u1eff])\p{Script=Latin}/u;

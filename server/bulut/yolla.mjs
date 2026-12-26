@@ -62,11 +62,13 @@ async function subdomain(id) {
 async function wrangler(args, id = '', input) {
   const r = spawnSync(process.execPath, [here + 'node_modules/wrangler/bin/wrangler.js', ...args], { cwd: here, input, encoding: 'utf8', timeout: 300e3, env: { ...process.env, CLOUDFLARE_API_TOKEN: token, ...(id && { CLOUDFLARE_ACCOUNT_ID: id }), CI: '1', NO_COLOR: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' } }); if (r.status === 0) return r.stdout;
   const text = (r.stderr + r.stdout).trim(), code = +/\[code: (\d+)\]/.exec(text)?.[1], detail = text.slice(-1500); if ([10000, 9109, 9106, 1000, 1001].includes(code)) throw await locked(detail);
+  if (/latest version of your Worker isn't currently deployed/.test(text)) throw new Plain('Eski sürüme dönülmüşken yeni sahip anahtarı konamıyor. Önce yeni sürümü yükle: node server/bulut/yolla.mjs.', detail); // --geri'den sonra başka bilgisayar
   if (code === 10027 || code === 10037) throw new Plain(`Hesabın bedava yeri dolu: Cloudflare yeni sunucu kabul etmedi. ${SAME}`, detail); if (/fetch failed|ETIMEDOUT|ECONN|malformed response|\b(50\d|429)\b|try again/i.test(text) || r.error) throw later(detail); throw new Plain(`Cloudflare bu sürümü kabul etmedi${code ? ` (${code})` : ''}. Eski sunucu çalışmayı sürdürüyor.`, detail);
 }
+const GATE = /^Proxy response \(40[37]\)/, away = (e, text) => new Plain(GATE.test(root(e)) ? 'Bu bilgisayarın ağ geçidi sunucunun adresine izin vermiyor: ortamın izinli adreslerine eklenmeli.' : text, root(e));
 const at = address => process.env.BULUT_ADRES || 'https://' + address; // sınamalar sunucuyu başka kapıda açar
 /** Yeni adın ilk açılışı birkaç dakika sürebilir. Buradaki ağ o adrese hiç izin vermiyorsa beklenmez. */
-async function wait(address, version) { const end = Date.now() + PATIENCE; let last = ''; do { try { const r = await fetch(`${at(address)}/health`, { dispatcher, signal: AbortSignal.timeout(10000) }), m = await r.json(); if (m.ok && m.version === version) return ''; last = m.ok ? 'eski sürüm yanıt veriyor' : m.error === 'day' ? 'günün bedava hakkı bitmiş, gece 03:00\'te açılır' : `${r.status} ${m.error || ''}`; } catch (e) { last = root(e); if (/^Proxy response \(40[37]\)/.test(last)) return 'bu bilgisayarın ağ geçidi adrese izin vermiyor'; } await sleep(Math.min(4000, PATIENCE)); } while (Date.now() < end); return last; }
+async function wait(address, version) { const end = Date.now() + PATIENCE; let last = ''; do { try { const r = await fetch(`${at(address)}/health`, { dispatcher, signal: AbortSignal.timeout(10000) }), m = await r.json(); if (m.ok && m.version === version) return ''; last = m.ok ? 'eski sürüm yanıt veriyor' : m.error === 'day' ? 'günün bedava hakkı bitmiş, gece 03:00\'te açılır' : `${r.status} ${m.error || ''}`; } catch (e) { last = root(e); if (GATE.test(last)) return 'bu bilgisayarın ağ geçidi adrese izin vermiyor'; } await sleep(Math.min(4000, PATIENCE)); } while (Date.now() < end); return last; }
 
 /** Yayındaki sürümler, yeniden eskiye. Gizli anahtar konunca da sürüm sayılır ama kodu bir öncekinin aynısıdır: onlar atlanır. step: o sürümün bildiği veritabanı adımı; yazmayan ilk sürüm ikinci adımdadır. */
 async function versions(id) {
@@ -79,7 +81,7 @@ const HOUSE = process.env.JUNIOR_EV || join(homedir(), '.junior-freeride'), KEY 
 /** Sunucuya sahibi olarak sorar. Anahtarı yoksa ya da eskiyse Cloudflare'e yenisinin özeti konur: bunu yalnız hesabın anahtarı olan yapabilir. */
 async function openOwner() {
   const id = await account(), address = `${NAME}.${await subdomain(id)}.workers.dev`; let key = secret(KEY);
-  const send = async body => { const r = await fetch(`${at(address)}/yonet`, { method: 'POST', dispatcher, signal: AbortSignal.timeout(60000), headers: { 'x-anahtar': key, 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(e => { throw new Plain('Sunucuya ulaşılamadı. Biraz sonra yeniden dene.', root(e)); }), m = await r.json().catch(() => ({ error: 'yanıt ' + r.status })); return { status: r.status, ...m }; };
+  const send = async body => { const r = await fetch(`${at(address)}/yonet`, { method: 'POST', dispatcher, signal: AbortSignal.timeout(60000), headers: { 'x-anahtar': key, 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(e => { throw away(e, 'Sunucuya ulaşılamadı. Biraz sonra yeniden dene.'); }), m = await r.json().catch(() => ({ error: 'yanıt ' + r.status })); return { status: r.status, ...m }; };
   let r = await send({ job: 'count' }); if (r.error === 'key') {
     key = randomBytes(32).toString('base64url'); await wrangler(['secret', 'put', 'YONET'], id, createHash('sha256').update(key).digest('hex')); keep(KEY, key); console.log('Sunucuya yeni sahip anahtarı kondu, birkaç saniyede yenilenir.'); const end = Date.now() + PATIENCE; do { await sleep(Math.min(3000, PATIENCE)); r = await send({ job: 'count' }).catch(() => ({ error: 'key' })); } while (r.error && Date.now() < end);
   }
@@ -107,7 +109,7 @@ const jobs = {
   },
   '--sina': prepare,
   async '--durum'() {
-    const address = `${NAME}.${await subdomain(await account())}.workers.dev`, r = await fetch(`${at(address)}/health`, { dispatcher, signal: AbortSignal.timeout(15000) }).catch(e => { throw new Plain(`https://${address} yanıt vermiyor.`, root(e)); }), m = await r.json().catch(() => ({}));
+    const address = `${NAME}.${await subdomain(await account())}.workers.dev`, r = await fetch(`${at(address)}/health`, { dispatcher, signal: AbortSignal.timeout(15000) }).catch(e => { throw away(e, `https://${address} yanıt vermiyor.`); }), m = await r.json().catch(() => ({}));
     if (m.error === 'day') throw new Plain('Sunucu ayakta ama bugünün bedava hakkı bitti: gece 03:00\'te kendiliğinden açılır.'); if (!m.ok) throw new Plain(`https://${address} yanıt vermiyor.`, `${r.status} ${JSON.stringify(m)}`); console.log(`Sunucu çalışıyor: https://${address}\nŞu an ${m.riders} kişi sürüyor, ${m.rooms} oda açık. Bugünün bedava hakkının %${m.used ?? 0} kadarı kullanıldı. Sürüm ${m.version}.`);
   },
   async '--geri'() {
@@ -118,8 +120,8 @@ const jobs = {
   async '--yukle'(from) {
     if (!from) throw new Plain('Hangi yedek? Örnek: node server/bulut/yolla.mjs --yukle dosya.db.gz.kilit.');
     await aside(async d => {
-      const db = read(from, d), want = counts(db); if (!want.user) throw new Plain(`Yedekte hiç oyuncu yok. ${SAME}`); const cost = 5 * want.user + 2 * want.token + want.save + 3 * want.best + 2 * want.report + 2 * want.ride; if (cost > 8e4) throw new Plain(`Bu yedek bedava eve bir günde sığmaz (${cost} satır). ${SAME}`); // satır ve dizinleri; günde yüz bin yazılır
-      const ask = await openOwner(), old = await download(ask, join(HOUSE, 'yedek'), '-onceki'); console.log(`Sunucudaki şimdiki hâl saklandı (${sum(old.n)}): ${old.file}`);
+      const db = read(from, d), want = counts(db); if (!want.user) throw new Plain(`Yedekte hiç oyuncu yok. ${SAME}`); const rows = c => 5 * c.user + 2 * c.token + c.save + 3 * c.best + 2 * c.report + 2 * c.ride, ask = await openOwner(), cost = rows(want) + rows(await ask({ job: 'count' })); if (cost > 9e4) throw new Plain(`Bu yedek bedava eve bir günde sığmaz (${cost} satır). ${SAME}`); // satırlar ve dizinleri, silinen eskiler de sayılır; günde yüz bin
+      const old = await download(ask, join(HOUSE, 'yedek'), '-onceki'); console.log(`Sunucudaki şimdiki hâl saklandı (${sum(old.n)}): ${old.file}`);
       let n = 0; for (const p of pages(db)) await ask({ job: 'put', n: n++, ...p }); const now = await ask({ job: 'pour', parts: n }); db.close(); if (NAMES.some(t => now[t] !== want[t])) throw new Plain('Yüklendi ama sayılar tutmuyor. Önceki hâle dönmek için saklanan dosyayı yükle.', JSON.stringify({ want, now })); console.log(`Yedek yüklendi: ${sum(now)}. Oyuncular yeniden giriş yapmaz.`);
     });
   },

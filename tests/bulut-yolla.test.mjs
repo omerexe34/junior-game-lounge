@@ -21,6 +21,8 @@ test('yükleme: ilki adı alır, ikincisi adı değiştirmez, geri alma veriye d
 
     cf.mode = ''; r = await yolla(cf, ['--geri']); assert.equal(r.code, 0, r.out + r.err); assert.match(r.out, /sürüme dönüldü[\s\S]*Sunucu çalışıyor/); assert.equal(cf.live.version, first); plain(await yolla(cf, ['--geri']), /^Dönülecek daha eski/);
     cf.deployments.shift(); cf.versions[1].annotations['workers/message'] = 'adım 3'; plain(await yolla(cf, ['--geri']), /^Önceki sürüm şimdiki veritabanını okuyamaz/);
+    // anahtar konduktan sonra geri dönülür; anahtarı olmayan başka bilgisayar nedenini duyar
+    cf.versions[1].annotations['workers/message'] = 'adım 2'; cf.secret(); r = await yolla(cf, ['--geri']); assert.equal(r.code, 0, r.out + r.err); assert.equal(cf.live.version, first); plain(await yolla(cf, ['--yedek']), /^Eski sürüme dönülmüşken yeni sahip anahtarı konamıyor/);
     assert.deepEqual(cf.touched, [], 'sahibinin öteki sitelerine dokunulmaz'); assert.equal(readFileSync(root + 'online.json', 'utf8'), POINTER, 'adres depoya yazılmaz');
   } finally { await cf.stop(); }
 });

@@ -27,7 +27,7 @@ export function createApi({ accounts: A, saves, scores, rooms, mail = '', copies
 
   /** user: oturum ister. c: { user, token, body, address } */
   const ROUTES = {
-    'GET /health': { run: () => ({ ok: true, ...(day && { used: Math.round(day.level() * 100) }), game: 'junior-freeride', protocol: PROTOCOL, version, up: up(), ...rooms.stats(), lag: lag() }) }, // used: günün bedava hakkının yüzde kaçı harcandı, lag: son dakikanın en kötü yüzde birinde sunucunun geç kaldığı süre (ms)
+    'GET /health': { run: () => ({ ok: true, ...(day && { used: Math.round(day.used() * 100) }), game: 'junior-freeride', protocol: PROTOCOL, version, up: up(), ...rooms.stats(), lag: lag() }) }, // used: günün bedava hakkının yüzde kaçı harcandı, lag: son dakikanın en kötü yüzde birinde sunucunun geç kaldığı süre (ms)
     'POST /api/guest': { run: c => { const full = day?.newcomer(); if (full) refuse('day', 503, full); pass(guests, c.address); pass(blocks, block(c.address)); return A.guest(); } },
     'POST /api/login': { run: async c => { const r = await A.login(c.body.name, c.body.password, c.address, c.user); if (c.user && c.user.pub !== r.id) rooms.gone(c.user.id, 'account'); return r; } }, // telefon yeni kimliğiyle yeniden bağlanır
     'POST /api/recover': { run: c => A.recover(c.body.name, c.body.code, c.body.password, c.address) },
@@ -47,7 +47,7 @@ export function createApi({ accounts: A, saves, scores, rooms, mail = '', copies
     'POST /api/board/steps': { user: true, run: c => scores.stairs(c.user.id, mates(c, c.body)) },
   };
   const PAGES = {
-    'GET /': req => home({ ...rooms.stats(), used: day && Math.round(day.level() * 100) }, { host: hostOf(req), agent: req.head('user-agent'), tongue: req.head('accept-language'), missing: /\?yok$/.test(req.url) }), 'GET /privacy': () => privacy(mail, copies), 'GET /delete': () => deletePage(),
+    'GET /': req => home({ ...rooms.stats(), used: day && Math.round(day.used() * 100) }, { host: hostOf(req), agent: req.head('user-agent'), tongue: req.head('accept-language'), missing: /\?yok$/.test(req.url) }), 'GET /privacy': () => privacy(mail, copies), 'GET /delete': () => deletePage(),
     async 'POST /delete'(req, address) {
       const f = new URLSearchParams(await req.body(BODY)); let why = null; try { const u = await A.login(f.get('name'), f.get('password'), address); const me = A.who(u.token); await A.remove({ ...me, pass: null }); rooms.gone(me.id, 'deleted'); } catch (e) { if (!(e instanceof Refusal)) throw e; why = e.message; } return deleted(why);
     },
