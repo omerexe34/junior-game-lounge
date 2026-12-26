@@ -1,10 +1,28 @@
 /** Üretilmiş dosya: node tools/models/kart.mjs. Dükkân kartlarının resimleri: ürünlerin gerçek modellerinden çekilmiş dizgiler. */
 import bisiklet from '../../assets/kart/bisiklet.webp';
+import fork from '../../assets/kart/fork.webp';
+import shock from '../../assets/kart/shock.webp';
+import brakes from '../../assets/kart/brakes.webp';
+import tires from '../../assets/kart/tires.webp';
+import rims from '../../assets/kart/rims.webp';
+import bar from '../../assets/kart/bar.webp';
+import grips from '../../assets/kart/grips.webp';
+import saddle from '../../assets/kart/saddle.webp';
+import pedals from '../../assets/kart/pedals.webp';
 import koruma from '../../assets/kart/koruma.webp';
 import kiyafet from '../../assets/kart/kiyafet.webp';
 export const COLS = 8;
 export const DIZGI = {
-  bisiklet: { bytes: bisiklet, w: 208, h: 156, ids: 'marti yoruk keci cakal poyraz sahin kartal taklaci firtina kackar ida p_orj p_deniz p_kiremit p_turkuaz p_krem p_zeytin p_limon p_begonvil p_mat p_ham p_altin br_tel br_h2 br_h4 br_pro ti_std ti_kaldirim ti_dirt ti_dh ti_tan ri_siyah ri_gumus ri_turuncu ri_kirmizi ri_beyaz ri_mavi ri_altin'.split(' ') },
-  koruma: { bytes: koruma, w: 184, h: 184, ids: 'he_mahalle he_bere he_bere_kor he_sapka he_sapka_siyah he_yarim he_yarim_kor he_yarim_siyah he_ff he_ff2 he_ff_dalga he_ff_limon he_dh he_dh_yaris he_dh_begonvil he_karbon he_karbon_deniz go_seffaf go_turuncu go_mavi go_altin go_begonvil ar_yelek ar_gogus ar_beyaz ar_kor ar_pro ar_zirh ar_zirh_beyaz pa_yumusak pa_sert pa_beyaz'.split(' ') },
+  bisiklet: { bytes: bisiklet, w: 208, h: 156, ids: 'marti yoruk keci cakal poyraz sahin kartal taklaci firtina kackar ida'.split(' ') },
+  fork: { bytes: fork, w: 176, h: 132, ids: 'ma_rox40 ma_rox40_kor ma_welter ma_welter_ay ma_nordin ma_rox38 ma_rox38_kor ma_okapi ma_bombard ma_rox36 ma_sonnet ma_lance ma_sunrise ma_carnival ma_lance_dj ma_rox_dj ma_orj.tr36 ma_orj.dj34 ma_orj.en38 ma_orj.dh38 ma_orj.dh40'.split(' ') },
+  shock: { bytes: shock, w: 176, h: 132, ids: 'am_super_yay am_rox_yay am_typhoon am_nordin am_super_hava am_rox_hava am_rox_mini am_orj.air am_orj.coil am_orj.airs'.split(' ') },
+  brakes: { bytes: brakes, w: 176, h: 132, ids: 'br_tel br_h2 br_h4 br_cipher br_magma br_pro br_pro_mor'.split(' ') },
+  tires: { bytes: tires, w: 176, h: 132, ids: 'ti_std ti_kaldirim ti_kaldirim_s ti_dirt ti_dh ti_spear ti_tan ti_molly'.split(' ') },
+  rims: { bytes: rims, w: 176, h: 132, ids: 'ri_siyah ri_gumus ri_turuncu ri_kirmizi ri_beyaz ri_mavi ri_altin ri_synth ri_orj'.split(' ') },
+  bar: { bytes: bar, w: 176, h: 132, ids: 'gi_ham gi_mor gi_kalin_siyah gi_kalin_altin gi_kalin_kor gi_yuksek gi_koprulu gi_karbon gi_orj.stem_trail gi_orj.stem_dj gi_orj.stem_dm'.split(' ') },
+  grips: { bytes: grips, w: 176, h: 132, ids: 'el_siyah el_gri el_kor el_kirmizi el_mavi el_turkuaz el_pembe el_sakiz el_beyaz el_orj.grip_lock el_orj.grip_dj'.split(' ') },
+  saddle: { bytes: saddle, w: 176, h: 132, ids: 'se_siyah se_kirmizi se_mavi se_beyaz se_kor se_deri se_orj.saddle_trail se_orj.saddle_dj se_orj.saddle_dh'.split(' ') },
+  pedals: { bytes: pedals, w: 176, h: 132, ids: 'pe_siyah pe_yesil pe_pembe pe_kor pe_beyaz pe_damga_siyah pe_damga_kirmizi pe_damga_mavi pe_damga_mor pe_damga_altin pe_orj.pedal_comp pe_orj.pedal_alloy'.split(' ') },
+  koruma: { bytes: koruma, w: 184, h: 184, ids: 'he_transit he_mahalle he_bere he_bere_kor he_sapka he_sapka_siyah he_yarim he_yarim_kor he_yarim_siyah he_hiz_beyaz he_hiz_yaris he_transit_gece he_transit_kor he_transit_retro he_ff he_ff2 he_tr_cam he_tr_alev he_of_grafit he_of_buz he_of_kum he_of_volt he_d5_beyaz he_ff_dalga he_d5_gece he_ff_limon he_dh he_dh_kor he_dh_yaris he_dh_begonvil he_karbon he_karbon_deniz go_seffaf go_turuncu go_mavi go_altin go_begonvil ar_yelek ar_gogus ar_beyaz ar_kor ar_pro ar_zirh ar_zirh_beyaz pa_yumusak pa_sert pa_beyaz'.split(' ') },
   kiyafet: { bytes: kiyafet, w: 184, h: 184, ids: 'je_tisort je_simit je_koyu je_cizgi je_kiremit je_korfez je_kor je_gunbatimi je_zeytin je_begonvil je_emaye je_junior je_siyah pt_junior pt_kot pt_kot_siyah pt_sort pt_sort_mavi pt_dh pt_kor pt_beyaz pt_mavi pt_gri gl_siyah gl_kor gl_beyaz gl_mavi sh_spor sh_bez sh_flat sh_flat_deniz sh_dh sh_dh_beyaz'.split(' ') },
 };
