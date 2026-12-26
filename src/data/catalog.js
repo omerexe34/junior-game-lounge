@@ -55,7 +55,7 @@ export const ITEMS = [
   B('taklaci', 'BT Dirt Crush', 31000, 'Flips and tailwhips',
     { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.338, wheelbase: 1.1, hta: 68.5, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.77, rise: 0.06, stem: 0.04 }, { frame: '#12a0a8', accent: '#fbf7ee', fork: '#17181a' }, 6),
   B('firtina', 'DR Monday', 36000, 'Steep, rocky, race ready',
-    { speed: 86, accel: 64, jump: 64, air: 58, susp: 92, agility: 58 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#e4e2d8', accent: '#36373b', text: '#c6c2b5', fork: '#e8561c' }, 7),
+    { speed: 86, accel: 64, jump: 64, air: 58, susp: 92, agility: 58 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#e4e2d8', accent: '#36373b', text: '#c6c2b5', fork: '#e8480c' }, 7),
   B('kackar', 'Santa Luz Drifter', 45000, 'Light, goes anywhere',
     { speed: 82, accel: 86, jump: 70, air: 70, susp: 74, agility: 82 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#1f4a40', accent: '#d9a066', fork: '#17181b' }, 8),
   B('ida', 'Kubik 220', 60000, 'Fastest on race day',

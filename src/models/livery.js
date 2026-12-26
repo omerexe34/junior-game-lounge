@@ -99,11 +99,11 @@ export function* liverySteps(o, art, kit, scale = 1) {
   g.globalCompositeOperation = 'source-over'; yield; soften(g); yield;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; return onceTexture(t); // boya değişince yeni tuval açılır
 }
-/** Bacakta marka yazısı: keçenin altından başlar; amblem, marka, model büyük, yolun boyu küçük; arkasında ince çizgi. Ad kelime kelime okunur: 'Rox 40 203', 'Rokko Welter 200'. */
+/** Bacakta: keçenin altında amblem ile model (40), aşağıda bacağı dolduran marka, en altta küçük yol. Ad kelime kelime okunur: 'Rox 40 203', 'Rokko Welter 200'. */
 function forkArt(g, x, y, w, h, kit, M, o) {
-  const x0 = x + 4 + (o.a2c - 0.03 - kit.forkLen + 0.026) * M.fs, L = (kit.forkLen - 0.135) * M.fs, T = kit.forkText.split(' '), travel = T.length > 1 ? T.pop() : '', run = [];
-  if (/^rox$/i.test(T[0])) run.push(['shard', 0.44, 0.16]); T.forEach((t, i) => run.push([markOf(t), i && !/^\d/.test(t) ? 0.24 : 0.44, 0.24])); line(g, run, x0, y + h * 0.5, L * 0.78, h);
-  strip(g, travel, x0 + L * 0.84, y, L * 0.16, h, { size: 0.17, stretch: 1.1 });
+  const x0 = x + 4 + (o.a2c - 0.03 - kit.forkLen + 0.024) * M.fs, L = (kit.forkLen - 0.125) * M.fs, T = kit.forkText.split(' '), travel = T.length > 1 ? T.pop() : '', cy = y + h * 0.5, model = T.slice(1), num = /^\d/.test(model[0] || ''), top = model.map(t => [markOf(t), num ? 0.36 : 0.22, 0.2]);
+  if (/^rox$/i.test(T[0])) top.unshift(['shard', num ? 0.36 : 0.24, 0.14]); line(g, top, x0, cy, L * 0.34, h); line(g, [[markOf(T[0]), 0.52, 0]], x0 + L * 0.42, cy, L * 0.46, h);
+  strip(g, travel, x0 + L * 0.90, y, L * 0.10, h, { size: 0.15, stretch: 1.1 });
 }
 const markOf = t => (MARK[t.toLowerCase()] ? t.toLowerCase() : t);
 /** Yan yana yazılar, ortaları cy'de: [ne, boy (şeridin yüksekliğine oran), ardındaki boşluk]. Sığmazsa hepsi birlikte küçülür. */

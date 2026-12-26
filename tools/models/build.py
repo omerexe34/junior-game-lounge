@@ -20,6 +20,7 @@ def _key(mod, fn, name):
     spec = open(OUT + '/spec.json').read() if os.path.exists(OUT + '/spec.json') else ''
     for q in ('kadro', 'karbon', 'kalip'):
         if q in src: body += open(f'{HERE}/jf/{q}.py', encoding='utf8').read()  # yalnız onu kullananlar eskisin
+    if 'jf.marka' in src: body += open(f'{HERE}/jf/marka.py', encoding='utf8').read() + open(f'{HERE}/../../src/models/marks.js', encoding='utf8').read()
     if hasattr(mod, 'ID'): import json; spec = json.dumps(json.loads(spec).get(mod.ID))
     elif not getattr(mod, 'SPEC', False): spec = ''
     return hashlib.sha1((body + inspect.getsource(fn) + name + _lib() + spec).encode()).hexdigest()[:16]
