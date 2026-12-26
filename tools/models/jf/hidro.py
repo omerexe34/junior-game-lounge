@@ -267,6 +267,11 @@ def koruma(tube, t0, t1, a0, a1, off=.0024, dis=0.0, adim=.011, kol=7):
     return V, M.unit(N), T
 
 
+def zincir_koruma(f, tube, t0, t1, a0, a1, adim=.0170):
+    """Alt maşanın zincir koruması: yakında nervürlü, telefon düzeylerinde düz ve az daha kalın (sadeleşen nervürün arasından boya görünmesin)."""
+    f.add(koruma(tube, t0, t1, a0, a1, .0022, .0014, adim, kol=9), 'rubber', 1); f.add(koruma(tube, t0, t1, a0, a1, .0036, kol=7), 'rubber', 4)
+
+
 def cep(poly, tube, derin, yan=1):
     """Maşa kolunun dış yanına, yüzeyi izleyen sabit derinlikte freze cebi."""
     i = np.argsort(tube.C[:, 2]); zs, xs = tube.C[i, 2], np.abs(tube.C[i, 0]) + tube.W[i]

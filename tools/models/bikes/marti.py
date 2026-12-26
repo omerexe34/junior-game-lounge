@@ -98,7 +98,7 @@ def donanim(f):
     F.headset(f, o, R0, R1, 'ano'); gobek_kapak(f, o, HALF, .0222); F.seat_clamp(f, st(SU - .0125), st(SU + .0015), .0193, 'ano')
     for q in AGIZ: kablo_agzi(f, *q[0], **q[1])
     suluk(f, DT, .50, adet=2); suluk(f, TT, .52, 90); rozet(f, o, .0262, KHARF, .060, mat='paintB')
-    f.add(koruma(DT, .60, .92, 58, 122, .0028, kol=9), 'rubber'); f.add(koruma(CSR, .20, .80, -200, -40, .0022, .0014, .0170, kol=9), 'rubber')
+    f.add(koruma(DT, .60, .92, 58, 122, .0028, kol=9), 'rubber'); zincir_koruma(f, CSR, .20, .80, -200, -40)
 
 
 BORULAR = [kafa(o, R0, R1, RM)[0], DT, TT, ST, SHELL, SS.mirror(), CSL, CSR]
