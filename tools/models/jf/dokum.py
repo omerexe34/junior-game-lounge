@@ -4,6 +4,7 @@ import numpy as np
 from .catal import *
 from .catal import F, M, S
 from . import serit
+from .marka import mark
 
 
 class Cast(Model):
@@ -34,6 +35,26 @@ class Cast(Model):
 
 
 LEVEL = (NEAR, 6, MID, LAST)
+
+
+def lettering(p, q, name, h, x, k=8, mat='lowers'):
+    """Köprünün düz yüzüne (köşe k ile k+1 arası) yatan yazı. q: Strip, h: harf boyu, x: yazının ortasının |x|'i. Yazı aşağıdan yukarı okunur, dibi öne bakar."""
+    from parts.shocks_ortak import dice
+
+    P, N = q.P[:, [k, k + 1]], q.N[:, k]
+    c = P.mean(1)
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]
+    s0 = np.interp(x, c[:, 0], s)
+    V, T = dice(mark(name, h * 1000), 0, 6.0)
+    u, v = s0 - V[:, 0] / 1000, V[:, 1] / 1000
+    at = lambda a: np.stack([np.interp(u, s, a[:, i]) for i in range(3)], 1)
+    n, w = M.unit(at(N)), M.unit(at(P[:, 1] - P[:, 0]))
+    m = M._outward(at(c) + w * v[:, None] + n * 0.00025, n, T)
+    # aynası ters okunurdu: sol bacakta yazı yerinde yarım tur döner
+    p.add(M.mirror(m), mat, HIGH)
+    u, v = s0 + V[:, 0] / 1000, V[:, 1] / 1000
+    n, w = M.unit(at(N)), M.unit(at(P[:, 1] - P[:, 0]))
+    p.add(M._outward(at(c) + w * v[:, None] + n * 0.00025, n, T), mat, HIGH)
 
 
 def leg(d, foot, w, lip, neck=0.020, dz=0.0006, e=2.0):

@@ -32,7 +32,7 @@ DIM = {
     'rox34': dict(r=0.017, X=0.0668, Z=0.018, rake=0.046, hub=0.055, gap=0.030, R=0.374, low=-0.0270),
     'rox36dj': dict(r=0.018, X=0.0692, Z=0.018, rake=0.044, hub=0.055, gap=0.034, R=0.338, low=-0.0300),
     'baxxer': dict(r=0.019, X=0.0755, Z=0.022, rake=0.050, hub=0.055, gap=0.022, R=0.374, low=-0.0060, cal=2.56),
-    'zek': dict(r=0.019, X=0.0705, Z=0.020, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0450, cal=2.42),
+    'zek': dict(r=0.019, X=0.0700, Z=0.010, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0620, cal=2.60, yon=(-125, 118)),
     'lyrix': dict(r=0.0175, X=0.0690, Z=0.019, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0435, cal=2.42),
     'spike': dict(r=0.0175, X=0.0680, Z=0.018, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0410, cal=2.42),
     'spikedj': dict(r=0.0175, X=0.0650, Z=0.018, rake=0.044, hub=0.050, gap=0.034, R=0.338, low=-0.0390, cal=2.40),
@@ -56,7 +56,7 @@ class Dim:
     """Bir çatalın ölçüleri; türetilenler: S0 ağız yüksekliği, U köprü altı."""
 
     def __init__(s, id, **k):
-        s.__dict__.update(dict(wiper=WIPER, cal=2.39), **DIM[id])
+        s.__dict__.update(dict(wiper=WIPER, cal=2.39, yon=(-34, 172)), **DIM[id])
         s.__dict__.update(k)
         s.id = id
         s.S0 = round(s.R + s.gap + s.low - s.wiper - PAY, 4)
@@ -192,7 +192,7 @@ class Model(M.Part):
         d, R = s.print
         a, b = np.abs(v[:, 0]) - d.X, v[:, 2] - d.Z
         q = np.degrees(np.arctan2(a, b))
-        f = ((q > -34) & (q < 172) & (np.hypot(a, b) < 1.7 * R))[t].all(1) & (m[t[:, 0]] == M.MID['lowers'])
+        f = ((q > d.yon[0]) & (q < d.yon[1]) & (np.hypot(a, b) < 1.7 * R))[t].all(1) & (m[t[:, 0]] == M.MID['lowers'])
         out = []
         for g, k in ((f, m), (~f, np.where(m == M.MID['lowers'], M.MID['leg'], m))):
             if g.any():
@@ -856,9 +856,9 @@ def wire(parts, bodies):
             id, part = n.split('.')
             d = bodies[id]['d']
             q = M.Part()
-            ys = {'lowers': (d.S0 - 0.02, d.S0 + 0.10), 'crown': (-0.12, -0.012), 'top': (-0.08, 0.030)}[part]
+            ys = {'lowers': (d.S0 - 0.02, d.S0 + 0.10), 'crown': (-0.12, -0.012), 'top': (-0.08, 0.030)}[part.replace('yazi', 'lowers')]
             q.both(M.rod((d.X, ys[0], d.Z), (d.X, ys[1], d.Z), d.r - 0.0002, seg=24), 'stanchion')
-            if part != 'lowers':
+            if part in ('crown', 'top'):
                 y = (0.0002, 0.09) if part == 'crown' else (-0.09, 0.0076)
                 q.add(M.rod((0, y[0], 0), (0, y[1], 0), 0.0265, seg=24), 'paint')
             out[n] = Shade(p, [p, q], p.opt['scale'])
@@ -873,7 +873,7 @@ def wire(parts, bodies):
             b = bodies[id]
             d, j = b['d'], J[b['bike']]
             x = (i - (len(ids) - 1) / 2) * -0.34
-            y = {'lowers': 0, 'crown': j['a2c'], 'top': j['a2c'] + j['head']}
+            y = {'lowers': 0, 'yazi': 0, 'crown': j['a2c'], 'top': j['a2c'] + j['head']}
             q = M.Part()
             for n, p in P.items():
                 if n.startswith(id + '.'):
