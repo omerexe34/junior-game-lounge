@@ -135,6 +135,11 @@ export function knitLayers(P, N, V, I, count, { own, share, lay }) {
     if (q === undefined) { made.set(key, q = V.length); P.push(P[c * 3], P[c * 3 + 1], P[c * 3 + 2]); N.push(N[c * 4], N[c * 4 + 1], N[c * 4 + 2], 0); V.push(V[c]); A.push(s); B.push(p); C.push(r); T.push(odd ? 1 : 0); }
     I[i] = a; I[i + 1] = b; I[i + 2] = q;
   }
+  // Seyrek ağlarda köşe eklenmez, üçgen döndürülür: dik kayanın dibindeki yatık üçgen kayanın yanından kaplanırsa çayırda çizgi çizgi uzayan bir şerit olurdu
+  for (let i = count; i < I.length; i += 3) {
+    const a = I[i], b = I[i + 1], c = I[i + 2], f = lean(P, a, b, c); if (!f) continue; const fit = k => (f < 0 ? own[V[k]] < 8 : own[V[k]] >> 3 === f);
+    if (fit(c)) continue; if (fit(a)) { I[i] = b; I[i + 1] = c; I[i + 2] = a; } else if (fit(b)) { I[i] = c; I[i + 1] = a; I[i + 2] = b; }
+  }
   return [A, B, C, T];
 }
 /** Üçgenin eğimi: 38 dereceden dikse kaplanacağı yan (1 x yönü, 2 z yönü), 25 dereceden yatıksa -1, arada 0. */
