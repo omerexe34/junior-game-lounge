@@ -11,7 +11,7 @@ from jf.marka import mark
 
 freze._HARF.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(freze.__file__)), 'harf_amor.json'), encoding='utf8')))
 EYE, HALF, HW = 11.4, 7.8, 15.0  # göz yarıçapı, göz yarı eni, burçlarla birlikte kulağın iç yüzü
-REST = {'coil': 248, 'air': 218}  # önizleme ve gölge için gözden göze boy
+REST = {'coil': 248, 'air': 212, 'mini': 187}  # önizleme ve gölge için gözden göze boy
 # Amortisörlerin kendi malzemeleri (adlar çatallarla ortaktır): shaft kaplamalı mil, dialB sıkışma ayarının düğmesi
 material('shaft', ('#e3ad55', .26, .75, 0)); material('dialB', ('#1f62c9', .3, .9, 0))
 
@@ -21,14 +21,15 @@ def eye(w=HALF, r=EYE - .6, y=0): return cyl((-w, y, 0), (w, y, 0), r, c=.9)
 def eye_hole(): return cyl((-40, 0, 0), (40, 0, 0), 8.0)
 
 
-def bushing(p, w=HALF, washer='rubber'):
-    """Gözün içindeki yatak ve iki yanındaki kademeli burç: çelik bilezik, flanşlı keçe, kulağa dayanan parlak ara halkası. Cıvata kadronundur."""
-    p.add(lathe([(10.6, w + .1), (EYE + .15, w - .7), (EYE + .15, .7 - w), (10.6, -w - .1)], O, X, 30, 26), 'shock', L0)  # gözün torna yüzü: kenarı köşesiz, pahı ışık alır
+def bushing(p, w=HALF, washer='rubber', face='shock'):
+    """Gözün içindeki yatak ve iki yanındaki kademeli burç: çelik bilezik, flanşlı keçe, kulağa dayanan siyah ara halkası. Cıvata kadronundur."""
+    if face: p.add(lathe([(10.6, w + .1), (EYE + .15, w - .7), (EYE + .15, .7 - w), (10.6, -w - .1)], O, X, 30, 26), face, L0)  # gözün torna yüzü: kenarı köşesiz, pahı ışık alır
+    for e in (1, -1): p.add(lathe([(9.5, w - .1), (9.4, w + .5), (8.8, w + .8)], O, (e, 0, 0), 30, 40), 'label', L0); p.add(lathe([(9.6, w - .1), (8.7, w + .8)], O, (e, 0, 0), 14, 50), 'label', L1)  # keçenin çevresindeki açık renk ince halka
     for e in (1, -1):
-        v = (e, 0, 0); p.add(lathe([(8.1, w - 1.0), (8.1, w), (7.0, w)], O, v, 15, 30), 'steel', L0); p.add(lathe([(9.9, w - .1), (9.9, w + 1.0), (9.5, w + 1.3), (8.0, w + 1.3)], O, v, 18, 30), washer, L0)
-        p.add(lathe([(8.2, w + 1.0), (8.2, w + 2.1), (6.9, w + 3.2), (6.9, HW), (4.6, HW)], O, v, 17, 30), 'alloy', L0)
-        p.add(lathe([(9.6, w - .1), (9.6, w + 1.1), (8.0, w + 1.2), (6.9, HW), (4, HW)], O, v, 10, 40), 'alloy', L1)
-        p.add(lathe([(8.8, w - .1), (7.0, HW), (0, HW)], O, v, 7, 50), 'alloy', L2); p.add(lathe([(8.6, w - .1), (6.8, HW), (0, HW)], O, v, 4, 60), 'alloy', L3)
+        v = (e, 0, 0); p.add(lathe([(8.1, w - 1.0), (8.1, w), (7.0, w)], O, v, 15, 30), 'steel', L0); p.add(lathe([(8.95, w - .1), (8.95, w + 1.0), (8.6, w + 1.3), (8.0, w + 1.3)], O, v, 18, 30), washer, L0)
+        p.add(lathe([(8.2, w + 1.0), (8.2, w + 1.6), (7.7, w + 1.6)], O, v, 17, 30), 'alloy', L0); p.add(lathe([(7.8, w + 1.0), (7.8, w + 2.3), (6.9, w + 3.2), (6.9, HW), (4.6, HW)], O, v, 17, 30), 'ano', L0)  # siyah ara halkası, dibinde ince parlak çizgi
+        p.add(lathe([(8.9, w - .1), (8.9, w + 1.1), (8.0, w + 1.2), (6.9, HW), (4, HW)], O, v, 10, 40), 'ano', L1)
+        p.add(lathe([(8.8, w - .1), (7.0, HW), (0, HW)], O, v, 7, 50), 'ano', L2); p.add(lathe([(8.6, w - .1), (6.8, HW), (0, HW)], O, v, 4, 60), 'ano', L3)
 
 
 # ---------------------------------------------------------------- torna
@@ -133,15 +134,15 @@ def beside(*parts, gap=2.0):
 
 
 # ---------------------------------------------------------------- iki yanın ortak parçaları
-def lever(p, a, r, h, reach, dirs):
+def lever(p, a, r, h, reach, dirs, mat='dialB'):
     """Tırmanma mandalı: haznenin ucunda dönen halka ve yana uzanan parmak. dirs: parmağın (x, z) yönü."""
     x, y, z = a; d = M.unit(np.array([dirs[0], dirs[1]], float)); tip = np.array([x, z]) + d * reach; q = outer(inner(many(disc(x, z, r), hull(disc(*(np.array([x, z]) + d * r * .5), r * .52), disc(*tip, 2.6))), 3), .8)
-    f = prism(q, y - h, y, 'y', c=.6); mill(p, f, 'dialB', .45, err=(.08, .4, .9, 2.4), mid=f)
+    f = prism(q, y - h, y, 'y', c=.6); mill(p, f, mat, .45, err=(.08, .4, .9, 2.4), mid=f)
 
 
 def valve(p, y, r, mat='ano'):
-    """Hava supabı: omuzdan geriye eğik çıkan kovan ve tırtıllı kapağı."""
-    a, u = np.array([0, y, -r]), M.unit((0, -.42, -1)); p.add(lathe([(5.6, -3), (5.6, 1.4), (5.0, 2.0), (4.2, 2.0)], a, u, 20), 'shock', L0); dial(p, a + u * 2.0, u, 4.5, 6.2, 9, mat, .35); p.add(lathe([(5.2, -3), (4.6, 8), (0, 8)], a, u, 6, 50), mat, L23)
+    """Hava supabı: omuzdan yana çıkan kovan ve tırtıllı kapağı."""
+    u = M.unit((.9, -.16, .42)); a = np.array([.9, 0, .42]) * r + [0, y, 0]; p.add(lathe([(5.6, -3), (5.6, 1.4), (5.0, 2.0), (4.2, 2.0)], a, u, 20), 'shock', L0); dial(p, a + u * 2.0, u, 4.3, 4.6, 9, mat, .35); p.add(lathe([(5.2, -3), (4.4, 6.4), (0, 6.6)], a, u, 6, 50), mat, L23)
 
 
 def rebound(p, neck, y=14.6, mat='shockC', n=24, h=3.6):
@@ -166,6 +167,11 @@ def air_shaft(name, r, plate, L, neck, knob_=None, ring=66, wheels=1, teeth=24):
     rounds(p, [(r, ring - 1.2), (r + 1.2, ring - .6), (r + 1.2, ring + .6), (r, ring + 1.2)], None, 'rubber', 0, (30, 15, 0, 0), crease=50, keep=2); return p
 
 
+def mouth(p, y, r0=18.6, r1=14.3):
+    """Hava kutusunun ağzı: ince milin çevresini kapatan basamaklı keçe yatağı."""
+    rounds(p, [(r0, y - .4), (r0 - .8, y + 1.0), (17.0, y + 1.4), (17.0, y + 2.4), (16.2, y + 3.0)], [(r0, y - .4), (17.2, y + 1.6), (r1, y + 3.2)], 'ano', 0, (36, 20, 12, 7)); p.add(lathe([(16.3, y + 2.9), (16.0, y + 3.6), (r1, y + 3.6)], O, Y, 34), 'rubber', L0); p.add(lathe([(16.4, y + 2.8), (r1, y + 3.4)], O, Y, 20), 'rubber', L1)
+
+
 def gauge(p, r, y0, step=7.5, font='ince'):
     """Koyu gövdedeki beyaz çökme cetveli: iki yanda çizgiler ve yüzdeler."""
     g = many(*[many(rect(i * step - .32, -2.6, i * step + .32, 2.8), moved(word(font, f'{(i + 1) * 10}', 2.5, .04), i * step + 3.4, 1.6)) for i in range(4)], moved(word(font, 'SAG %', 2.5, .06), 11, -5.4))
@@ -173,7 +179,7 @@ def gauge(p, r, y0, step=7.5, font='ince'):
     for s in (1, -1): wrap(p, g, r, y0 + 13, s * 78, 'label', 0, lift=.3, near=True)
 
 
-def collar(p, r, y0, seat, mat='ano', n=16, dip=1.9, share=.36, R=26.0, lip=27.2, tab='ano'):
+def collar(p, r, y0, seat, mat='ano', n=16, dip=1.9, share=.36, R=23.4, lip=25.0, tab='ano'):
     """Ön yükleme bileziği: sıkma yarıklı tırtıllı somun ve yayın oturduğu ince tabla. r: gövde borusunun yarıçapı."""
     y1 = seat - 2.8; col = minus(prism(notched(n, R, dip, share, 3), y0, y1, 'y', c=.5), cyl((0, y0 - 9, 0), (0, y1 + 9, 0), r - .3), prism(rect(-.7, 10, .7, 40), y0 - 9, y1 + 9, 'y')); mill(p, col, mat, .5, keep=2, err=(.12, .5, .85, 2.4))
     for m, k in ((26, L1), (12, L2), (7, L3)): p.add(lathe([(r - 1, y0), (R - .8, y0 + .2), (R - .8, y1 - .1)], O, Y, m, 40), mat, k); p.add(lathe([(R - .8, y1 - .1), (lip - .1, y1 + .5), (lip - .1, seat), (r - .5, seat)], O, Y, m, 40), tab, k)
@@ -182,8 +188,8 @@ def collar(p, r, y0, seat, mat='ano', n=16, dip=1.9, share=.36, R=26.0, lip=27.2
 
 def cup(p, seat, y0, neck, spokes, arc=26, mat='ano', slot=7.2):
     """Milin ucundaki yay tablası: yandan takılan C yuva ve pencereler. y0: altı, neck: orada koninin yarıçapı; spokes: pencere sayısı, arc: pencerenin yarı açısı."""
-    body = add(meet(cyl((0, y0, 0), (0, seat, 0), 27.0, c=1.0), cyl((0, y0 - 3.6, 0), (0, y0 + 5.4, 0), neck - 1, neck + 23), c=.5), cyl((0, seat - 3.5, 0), (0, seat + 3.7, 0), 16.8, c=.8)); hole = cyl((0, 0, 0), (0, 60, 0), 7.3); sl = prism(rect(-slot, -40, slot, 0), 0, 60, 'y')
-    pts = lambda a: [(q * np.sin(t), q * np.cos(t)) for q, e in ((19.2, 1), (24.2, -1)) for t in np.radians(a + e * np.linspace(-arc, arc, 7))]; W = [prism(outer(Polygon(pts(a)), 1.4), 0, seat + 1, 'y') for a in np.arange(spokes) * 360 / spokes if abs((a - 180 + 180) % 360 - 180) > 24]
+    body = add(meet(cyl((0, y0, 0), (0, seat, 0), 25.2, c=1.0), cyl((0, y0 - 3.6, 0), (0, y0 + 5.4, 0), neck - 1, neck + 23), c=.5), cyl((0, seat - 3.5, 0), (0, seat + 3.7, 0), 16.8, c=.8)); hole = cyl((0, 0, 0), (0, 60, 0), 7.3); sl = prism(rect(-slot, -40, slot, 0), 0, 60, 'y')
+    pts = lambda a: [(q * np.sin(t), q * np.cos(t)) for q, e in ((18.8, 1), (22.6, -1)) for t in np.radians(a + e * np.linspace(-arc, arc, 7))]; W = [prism(outer(Polygon(pts(a)), 1.4), 0, seat + 1, 'y') for a in np.arange(spokes) * 360 / spokes if abs((a - 180 + 180) % 360 - 180) > 24]
     mill(p, minus(body, hole, sl, *W, c=.4), mat, .5, far=body, err=(.5, .9, 1.3, 2.6), nw=1.0, mid=minus(body, hole, sl))
 
 
@@ -192,10 +198,42 @@ def bumper(p, prof, lo, band=None):
     if band: a, b, r = band; p.add(lathe([(r - .3, a), (r, a + .3), (r, b - .4), (r - .5, b), (7.0, b)], O, Y, 24), 'label', L0)
 
 
+# ---------------------------------------------------------------- gövde kalıpları
+def bridge(z, lo0, lo1, hi0, hi1, r=8):
+    """Köprünün yan çizimi: altı içbükey kavisli, üstü düz iner."""
+    return inner(many(Polygon([(0, lo0), (z, lo1), (z, hi1), (0, hi0)]), rect(-4, lo0 - 2, 9, hi0 + 4), rect(z - 7, lo1 - 5, z, hi1 + 5)), r)
+
+
+def cast(p, f, cut, mid=1): mill(p, minus(f, *cut, c=.5), 'shock', .5, far=f, err=(.55, 1.0, 1.3, 2.6), nw=1.0, mid=minus(f, *cut[:mid])); bushing(p)
+
+
+def shoulder(p, prof): """Havalı gövdenin omzu: dövme başın üstüne oturan ayrı torna yüzü, bombesi düzgün parlar."""; rounds(p, prof, [prof[0], prof[2], prof[-2], prof[-1]], 'shock', 0, (36, 20, 13, 8), crease=34)
+
+
+def tank(p, z, r, y0, y1, belt=None, cap='shock', mat='shock'):
+    """Hazne: boru, (varsa) kuşak olukları, yuvarlak omuzlu kapak ve gaz supabı."""
+    b = [q for y in (belt or ()) for q in ((r, y - .9), (r - .9, y - .6), (r - .9, y + .6), (r, y + .9))]; rounds(p, [(r, y0), *b, *rings(r, (y0 + 12, y1 - 6)), (r - .6, y1 - 5.4), (r - .6, y1 - 4.6)], [(r, y0), (r, (y0 + y1) / 2), (r, y1 - 5)], mat, z, (30, 17, 12, 7))
+    dome_ = [(r - .6, y1 - 4.8), (r, y1 - 4.4), (r, y1 - 1.6), (r - 1.0, y1 + 1.2), (r - 3.4, y1 + 3.2), (r - 6.2, y1 + 4.0), (6.2, y1 + 4.2)]; rounds(p, [*dome_, (6.2, y1 + 3.0), (4.7, y1 + 3.0), (4.7, y1 + 6.4), (4.0, y1 + 7.0), (0, y1 + 7.0)], [(r, y1 - 5), (r, y1 - 1.4), (r - 3.0, y1 + 3.4), (0, y1 + 4.2)], cap, z, (30, 17, 12, 7), crease=34)
+
+
+def coil_side(name, wheels, seat, spokes, arc, prof, lo, band=None, mat='ano', r=7.0, n=14, slot=7.2, cone=12.4):
+    """Yaylı amortisörün mil yanı: göz, geri tepme tekerleri, yay tablası, mil ve takoz (prof, lo: kesiti; band: açık renk halkası)."""
+    p = M.Part(name + '.shaft'); p.opt = {'scale': .5}; shaft_eye(p, 13.0); y = 14.6
+    for i in range(wheels): rebound(p, 13.4 - .9 * i, y + 3.2 * i, h=4.2 if wheels == 1 else 2.8, n=n)
+    cup(p, seat, seat - 7.2, cone, spokes, arc, mat, slot)
+    rounds(p, [*rings(r, (18, 49, 60, 118)), (r, 134), (0, 134)], [(r + .1, 18), (r + .1, 80), (r + .1, 134), (0, 134)], 'shaft', 0, (30, 16, 8, 5)); bumper(p, prof, lo, band); return p
+
+
+def rows(p, R, y, z, lines, far=0):
+    """Eksen boyunca okunan satırlar, iki yanda: (çizim, açı, malzeme); far. satır telefonda da kalır."""
+    for s in (1, -1):
+        for i, (g, a, mat, *up) in enumerate(lines): wrap(p, g, R, y, s * a, mat, z, i == far or bool(up) and mat != 'label', lift=up[0] if up else .12)
+
+
 # ---------------------------------------------------------------- toplama
 def stage(P, id, kind, frame=None, L=None, spring=None):
     """Amortisörü L boyunda toplar: mil karşıdan bakar, yay iki tabla arasına ölçeklenir. frame: sonucun hangi parçanın çerçevesinde isteneceği."""
-    L = (L or REST[kind]) * MM; I = np.eye(3); Q = {'body': (I, O), 'yazih': (I, O), 'yazik': (I, O), 'shaft': (np.diag([1., -1, -1]), np.array([0, L, 0]))}
+    L = (L or REST[kind]) * MM; I = np.eye(3); Q = {'body': (I, O), 'yazih': (I, O), 'yazik': (I, O), 'yazib': (I, O), 'shaft': (np.diag([1., -1, -1]), np.array([0, L, 0]))}
     if spring: s0, s1, n = (v * MM for v in spring); k = (L - s0 - s1) / n; Q['spring'] = Q['yazi'] = (np.diag([1., k, 1.]), np.array([0, s0, 0]))
     R0, t0 = Q[frame or 'body']; J = np.linalg.inv(R0); out = []
     for k, (R, t) in Q.items():
@@ -203,17 +241,17 @@ def stage(P, id, kind, frame=None, L=None, spring=None):
     return out
 
 
-def shop(KIND, SPRING, PIG={}, CAN={}):
-    """Modülün sahnesi, gölgesi ve META'sı. KIND: {kimlik: 'coil' | 'air'}, SPRING: {kimlik: (seat0, seat1, len)}, PIG ve CAN: baskıların ortası, haznede (y, z), hava kutusunda y; mm.
-    META[kimlik]: seat0, seat1, len (yaylıda), yazih, yazik ([y, z]: JS baskıyı bu noktada ters çevirir, hazne altta duran kadroda yazı baş aşağı kalmasın)."""
+def shop(KIND, SPRING, PIG={}, CAN={}, ROUND=(), INTO=()):
+    """Modülün sahnesi, gölgesi ve META'sı. KIND: {kimlik: 'coil' | 'air' | 'mini'}, SPRING: {kimlik: (seat0, seat1, len)}, PIG ve CAN: baskıların ortası, haznede (y, z), hava kutusunda y; mm.
+    META[kimlik]: seat0, seat1, len (yaylıda), yazih, yazik ([y, z]: JS baskıyı bu noktada ters çevirir, hazne altta duran kadroda yazı baş aşağı kalmasın). ROUND: kutusunun yazısı çevre boyunca okunan gövdeler (üçüncü sayı 1), onlar gözleri alttayken döner. INTO: gövde borusu mil yanındaki kutuya giren amortisörler."""
     def SCENE(P):
         ids = [k for k in KIND if k + '.body' in P]; out = []
         for i, k in enumerate(ids):
             for q in stage(P, k, KIND[k], None, None, SPRING.get(k)): s = M.Part(); s.merge(q, None, (((len(ids) - 1) / 2 - i) * .11, 0, 0)); out.append(s)
         return out
-    def around(P, n): return {k: v for k, v in P.items() if k == n} if n.endswith('.shaft') else P  # mil gövdeye girip çıkar: duruştaki gölgesi yola çıkan altını kararttığı için yalnız kendi gölgesi pişer
+    def around(P, n): return {k: v for k, v in P.items() if k == n} if n.endswith('.shaft') else {k: v for k, v in P.items() if k != n[:-5] + '.shaft'} if n[:-5] in INTO else P  # mil gövdeye girip çıkar: duruştaki gölgesi yola çıkan altını kararttığı için yalnız kendi gölgesi pişer
     def OCCLUDERS(P): return {n: bake.Occluder(stage(around(P, n), n.split('.')[0], KIND[n.split('.')[0]], n.split('.')[1], None, SPRING.get(n.split('.')[0]))) for n in P}
-    return SCENE, OCCLUDERS, {k: {**dict(zip(('seat0', 'seat1', 'len'), (round(v * MM, 5) for v in SPRING.get(k, ())))), **({'yazih': [round(v * MM, 5) for v in PIG[k]]} if k in PIG else {}), **({'yazik': [round(CAN[k] * MM, 5), 0]} if k in CAN else {})} for k in KIND}
+    return SCENE, OCCLUDERS, {k: {**dict(zip(('seat0', 'seat1', 'len'), (round(v * MM, 5) for v in SPRING.get(k, ())))), **({'yazih': [round(v * MM, 5) for v in PIG[k]]} if k in PIG else {}), **({'yazik': [round(CAN[k] * MM, 5), 0, *([1] if k in ROUND else [])]} if k in CAN else {})} for k in KIND}
 
 
 BAKE = {'reach': .05, 'ao_floor': .3}

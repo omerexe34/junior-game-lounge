@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { onceTexture } from '../core/release.js';
 import { finish } from '../core/slice.js';
-import { legUv, paintLeg } from './fork-art.js';
+import { inkUv, legUv, paintLeg } from './fork-art.js';
 import { CAP, GLYPH, HEAVY, LOGO } from './logos.js';
 import { MARK } from './marks.js';
 
@@ -22,7 +22,7 @@ export function sideMap(o, leg = 0.0255) {
   return {
     s, z0, z1, y0, fs,
     frame: (x, y, z) => [(4 + (z1 - z) * s) / W, 1 - (ROW.frame[0] + ROW.frame[1] - 2 - (y - y0) * s) / H],
-    leg: legUv(o, leg, [0, fy, HW, fh], W, H), blank: [1.5 / W, 1 - (fy + fh / 2) / H], // atlasın hep boş kalan kenarı
+    leg: legUv(o, leg, [0, fy, HW, fh], W, H), legInk: inkUv([0, fy, HW, fh], W, H), blank: [1.5 / W, 1 - (fy + fh / 2) / H], // atlasın hep boş kalan kenarı
     /** Alt bacak: boyuna konum yatay, z dikey; iç yüzler yazısız satıra düşer. */
     fork: (x, y, z, nx) => { const dy = y - o.S0[0], dz = z - o.S0[1], a = dy * o.up[0] + dz * o.up[1], f = dy * o.fwd[0] + dz * o.fwd[1] - o.legZ, inner = Math.abs(x) < o.legX - 0.001; void nx; return [(4 + Math.max(0, Math.min(o.a2c - 0.02, o.a2c - 0.03 - a)) * fs) / W, 1 - (fy + (inner ? 1.5 : Math.max(2, Math.min(fh - 2, fh / 2 + f * fs * 0.9)))) / H]; },
   };
@@ -65,6 +65,8 @@ class Side {
   within(pts, fn) { const g = this.g; g.save(); g.beginPath(); pts.forEach((p, i) => { const [x, y] = this.px(p[0], p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.clip(); fn(); g.restore(); }
   /** Boru boyunca s0..s1, eksenden n0..n1 uzaklıkta şerit. slant: üst kenarın öne kayması (n başına), taper: s1 ucunda kalan genişlik oranı. */
   ribbon(A, s0, s1, n0, n1, { slant = 0, taper = 1, ch } = {}) { const P = [], N = Math.max(1, Math.ceil(Math.abs(s1 - s0) / 0.03)), m = (n0 + n1) / 2; for (let i = 0; i <= N; i++) { const t = i / N, n = m + (n0 - m) * (1 + (taper - 1) * t); P.push(A.at(s0 + (s1 - s0) * t + slant * n, n)); } for (let i = N; i >= 0; i--) { const t = i / N, n = m + (n1 - m) * (1 + (taper - 1) * t); P.push(A.at(s0 + (s1 - s0) * t + slant * n, n)); } this.poly(P, ch); }
+  /** Boyanın gölgesi: eksenden n uzakta, yarı genişliği w olan, kenarı ve iki ucu yumuşak koyu bant; k: ortadaki koyuluk (0..1). Her rengi kendi tonunda koyultur. Desenin en sonunda çizilir. */
+  shade(A, s0, s1, n, w, k, end = 0.05) { const g = this.g, N = 9, ch = `rgba(0,0,0,${1 - (1 - k) ** (1 / N)})`; g.save(); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < N; i++) { const q = 1 - i / N, e = end * i / N; this.ribbon(A, s0 + e, s1 - e, n - w * q, n + w * q, { ch }); } g.restore(); }
   /** Eksenin (s, n) noktasına oturan küçük şekil; noktalar [ileri, yukarı] metre. */
   shape(A, s, n, pts, ch) { this.poly(pts.map(([u, v]) => A.at(s + u, n + v)), ch); }
   /** Şeklin içini boyadan temizler. */

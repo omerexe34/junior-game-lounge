@@ -18,6 +18,7 @@ FONT = {'dr': var('archivo', 800, 125), 'kubik': fix('unbounded', 700), 'ravine'
 WORDS = {
     'monday': ('dr', 'MONDAY', 2), 'ibex': ('dr', 'IBEX', 6), 'dirtcrush': ('dr', 'DIRT CRUSH', 2), 'kubik': ('kubik', 'KUBIK', 0), '220': ('kubik', '220', 0), 'scope': ('kubik', 'SCOPE', 0), 'ravine': ('ravine', 'RΛVINE', 10), 'newton': ('ravine', 'NEWTON', 10), 'zeno': ('ravine', 'ZENO', 10),
     'trax': ('trax', 'TRAX', 0), 'recess': ('trax', 'RECESS', 0), 'santaluz': ('luz', 'SANTA LUZ', 4), 'drifter': ('luz', 'DRIFTER', 4), 'ferrum': ('fe', 'FERRUM', 4), 'billygoat': ('fe', 'BILLY GOAT', 4), 'aspire': ('aspire', 'aspire', -4), 'jackal': ('aspire', 'JACKAL', 0), 'jackal24': ('aspire', 'JACKAL 24', 0),
+    'gigant': ('aspire', 'GIGANT', 2), 'rein': ('aspire', 'REIN', 10),
     'knott': ('knott', 'KNOTT', -4), 'gambit': ('knott', 'GAMBIT', -4),
     'rox': ('rox', 'ROX', -6), '40': ('rox', '40', -4), '38': ('rox', '38', -4), '36': ('rox', '36', -4), '34': ('rox', '34', -4), 'rokko': ('rokko', 'ROKKO', 2), 'welter': ('rokko', 'WELTER', 2), 'okapi': ('rokko', 'OKAPI', 2), 'sonnet': ('rokko', 'SONNET', 2), 'lance': ('rokko', 'LANCE', 2),
     'marzano': ('exo', 'MARZANO', 0), 'bombard': ('exo', 'BOMBARD', 0), 'nordin': ('mont', 'NORDIN', 4), 'dh38': ('mont', 'DH38', 2), 'manitoba': ('exo', 'MANITOBA', 0), 'carnival': ('exo', 'CARNIVAL', 0), 'sunrise': ('mont', 'SUNRISE', 0),

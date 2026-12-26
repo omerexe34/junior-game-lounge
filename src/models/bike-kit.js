@@ -1,14 +1,14 @@
 import { FACTORY, stock } from '../data/catalog.js';
 import { makeSpec } from './bike-spec.js';
 
-/** Hangi bisiklette hangi parça var: katalog bisikleti -> paketlerdeki parça adları. */
+/** Hangi bisiklette hangi parça var: katalog bisikleti -> paketlerdeki parça adları. silver: rublenin büyük dişlisi de çelik rengindedir. */
 const DH = { stem: 'stem_dm', grip: 'grip_lock', saddle: 'saddle_dh', tilt: 0.21, crank: 'crank_dh', ring: 'ring_34', guide: 'guide_dh', cass: 'cass_dh7', mech: 'mech_dh', pedal: 'pedal_alloy', hubR: 'hubR_157' };
 const TRAIL = { stem: 'stem_trail', grip: 'grip_lock', saddle: 'saddle_trail', tilt: 0.03, crank: 'crank_trail', ring: 'ring_32', guide: 'guide_trail', cass: 'cass_12', mech: 'mech_12', pedal: 'pedal_alloy', hubR: 'hubR_148' };
 const DIRT = { stem: 'stem_dj', grip: 'grip_dj', saddle: 'saddle_dj', tilt: 0.24, crank: 'crank_dj', pedal: 'pedal_comp', hubR: 'hubR_135' };
 export const KIT = {
   firtina: DH, ida: { ...DH, guide: null }, kartal: { ...DH, tilt: 0.17 }, kasirga: { ...DH, tilt: 0.25, short: 0.92, crank: 'crank_dolu', ring: 'ring_dolu', guide: 'guide_dolu' },
+  sahin: { ...DH, stem: 'stem_trail', tilt: 0.17 }, poyraz: TRAIL, kackar: TRAIL, devran: { ...TRAIL, spacer: 0.028, mech: 'mech_tel', crank: 'crank_tel', silver: { ano: 'cassette' } }, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
   yaman: { ...DH, tilt: 0.34, short: 0.95 },
-  sahin: { ...TRAIL, saddle: 'saddle_dh', tilt: 0.10 }, poyraz: TRAIL, kackar: TRAIL, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
   taklaci: { ...DIRT, ring: 'ring_30', cass: 'cog_14', pedal: 'pedal_alloy' }, keci: { ...DIRT, ring: 'ring_28', cass: 'cog_13' }, cakal: { ...DIRT, tilt: 0.19, short: 0.84, ring: 'ring_25', cass: 'cog_11' },
   marti: { ...TRAIL, tilt: 0.05, pedal: 'pedal_comp' },
 };
@@ -17,7 +17,7 @@ export const kitOf = (item, { grips, saddle, pedals } = {}) => { const k = KIT[i
 /** Fabrikadan gelen parçaların adı, modelden: dükkândakinin sade sürümü. Garajdaki etikette, kısası çatalın bacağında yazar. */
 const STOCK = {
   factory: 'Stram CentroLine Sport',
-  rox40: 'Rox 40 Sport', rox38: 'Rox 38 Sport', rox36: 'Rox 36 Sport', rox34: 'Rox 34 Rhythm', rox36dj: 'Rox 36 DJ Sport', baxxer: 'Rokko Baxxer Sport', baxxer_dar: 'Rokko Baxxer Sport', zek: 'Rokko ZEK Sport', lyrix: 'Rokko Lyrix Sport', spike: 'Rokko Spike Sport', spikedj: 'Rokko Spike DJ Sport', altin35: 'Rokko 35 Gold', dh38: 'Rokko Welter Sport', en38: 'Rokko Okapi Sport', tr36: 'Rokko Sonnet Sport', dj34: 'Rokko Lance Sport', dhz2: 'Rox DHZ2', vvc: 'Rokko Vivant Coil', hx2: 'Rox Hover X2', hx: 'Rox Hover X', sda: 'Rokko Super Duplex', airs: 'Rox Mini Sport',
+  rox40: 'Rox 40 Sport', rox38: 'Rox 38 Sport', rox36: 'Rox 36 Sport', rox34: 'Rox 34 Rhythm', rox36dj: 'Rox 36 DJ Sport', baxxer: 'Rokko Baxxer Sport', baxxer_dar: 'Rokko Baxxer Sport', zek: 'Rokko ZEK Sport', lyrix: 'Rokko Lyrix Sport', spike: 'Rokko Spike Sport', spikedj: 'Rokko Spike DJ Sport', altin35: 'Rokko 35 Gold', bombard58: 'Marzano Bombard 58', z1: 'Marzano Bombard Z1', bombarddj: 'Marzano Bombard DJ', eldorado: 'Manitoba Eldorado', mezzo: 'Manitoba Mezzo', carnival: 'Manitoba Carnival', sunrise34: 'Sunrise 34', durolite: 'Sunrise Durolite 38', dh38: 'Nordin DH38', dhz2: 'Rox DHZ2', vvc: 'Rokko Vivant Coil', hx2: 'Rox Hover X2', hx: 'Rox Hover X', sda: 'Rokko Super Duplex', sdc: 'Rokko Super Duplex Coil', vvc: 'Rokko Vivant Coil', hsl: 'Rox Hover SL Sport',
   stem_dm: 'Rendal Sport', stem_trail: 'Rendal Sport', stem_dj: 'Dayton Sport', stem_basic: 'Kubik City', grip_lock: 'ODE Lock-On Sport', grip_dj: 'ODE Gum Sport', grip_basic: 'Kubik City',
   saddle_dh: 'SGD Sport', saddle_trail: 'Chroma Sport', saddle_dj: 'Chroma Short Sport', saddle_basic: 'Kubik City', pedal_alloy: 'Crank Cousins Sport', pedal_comp: 'TwoUp Sport', pedal_basic: 'Kubik City',
 };

@@ -7,15 +7,17 @@ import { TAU, clamp } from '../core/math.js';
  *   STATES  sunucu -> oyun   tür, saat (4), sayı, sonra her durum için: sürücünün yeri (seat), durumu; bir sürücünün birkaç durumu art arda gelebilir
  *   PING    oyun -> sunucu   tür, oyunun saati (4)
  *   PONG    sunucu -> oyun   tür, oyunun saati (4), sunucunun saati (8, float64 ms)
+ *   VOICE   oyun -> sunucu   tür, baş (alt iki bit çerçeve sayısı 1-3, START konuşma başladı, END bitti), ilk çerçevenin numarası (2), sonra her çerçeve için: boyu (2), Opus baytları
+ *   VOICES  sunucu -> oyun   tür, konuşanın yeri (seat), gerisi VOICE'unki. Yalnız hello iletisinde voice diyen oyuna gider: eskisi bunu bilmez
  * Biçim değişirse PROTOCOL artar: sunucu bilmediği sürümü "update" ile geri çevirir, o oyun yalnız başına sürmeye devam eder.
  */
-export const PROTOCOL = 1, STATE = 1, STATES = 2, PING = 3, PONG = 4;
+export const PROTOCOL = 1, STATE = 1, STATES = 2, PING = 3, PONG = 4, VOICE = 5, VOICES = 6;
 export const SEATS = 16, /** Saniyede en çok durum. */ RATE = 12, /** Bir durumun boyu (bayt). */ SIZE = 26, HEAD = 6, /** Bir iletide en çok durum. */ PACK = 3;
 /** Hazır sözler; iletide sırası gider, her oyuncu kendi dilinde okur: t(CALLS[i]). */
 export const CALLS = ['Nice!', 'Follow me', 'Race?', 'Wait', 'Again!', 'Sorry'];
 
 // Sıraları iletinin parçasıdır: yenisi sona eklenir, eskisinin yeri değişmez
-const MODES = ['ride', 'walk', 'crash'], TRICKS = [null, 'barspin', 'tailwhip', 'nohander', 'superman', 'cancan', 'nofoot', 'tabletop', 'xup', 'onehand'], FLAGS = ['air', 'pedal', 'brake', 'stairs', 'skid', 'still'];
+export const MODES = ['ride', 'walk', 'crash'], TRICKS = [null, 'barspin', 'tailwhip', 'nohander', 'superman', 'cancan', 'nofoot', 'tabletop', 'xup', 'onehand'], FLAGS = ['air', 'pedal', 'brake', 'stairs', 'skid', 'still'];
 const VEL = 0.25, STEER = 1.6; // m/s adım; gidonun iki yana en büyük açısı (rad)
 
 export const put16 = (b, o, v) => { b[o] = v; b[o + 1] = v >> 8; };
@@ -46,6 +48,17 @@ export function readState(b, o, now, out = {}) {
 }
 /** 16 bitlik saat -> now'a en yakın tam an (ms). */
 export const openTime = (t, now) => { const n = Math.round(now); return n - ((n - t) << 16 >> 16); };
+
+/* ---- Ses: 60 ms'lik Opus çerçeveleri, üçü bir iletide (saniyede 5,6 ileti) ---- */
+export const FRAME = 0.06, FRAMES = 3, START = 64, END = 128, /** Bir ses iletisinin en büyük boyu (bayt); 20 kbit/s'de olağanı 450. */ VOICE_MAX = 1000;
+export function packVoice(seq, frames, flags = 0) {
+  const b = new Uint8Array(frames.reduce((n, f) => n + 2 + f.length, 4)); b[0] = VOICE; b[1] = frames.length | flags; put16(b, 2, seq); let o = 4; for (const f of frames) { put16(b, o, f.length); b.set(f, o + 2); o += 2 + f.length; } return b;
+}
+/** Çerçeveleri gezer: each(numara, baytlar). o: başın yeri (VOICE'ta 1, VOICES'ta 2). Dönen: baş ya da ileti bozuksa -1 (o zaman each hiç çağrılmaz). */
+export function eachFrame(b, o, each) {
+  const f = b[o], n = f & 3; if (!n || f & 60 || b.length < o + 3) return -1; let p = o + 3; for (let i = 0; i < n; i++) { const l = p + 2 <= b.length ? get16(b, p) : 0; if (!l) return -1; p += 2 + l; } if (p !== b.length) return -1;
+  if (each) for (let i = 0, q = o + 3, seq = get16(b, o + 1); i < n; i++) { const l = get16(b, q); each(seq + i & 65535, b.subarray(q + 2, q + 2 + l)); q += 2 + l; } return f;
+}
 
 /** STATES iletisini gezer: each(seat, konum) her durum için bir kez; durumu readState(b, konum, saat) okur. Dönen: sunucunun o anki saatinin alt 32 biti; ileti bozuksa -1. */
 export function eachState(b, each) {

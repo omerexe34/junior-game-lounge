@@ -10,6 +10,8 @@ const CORE = ['pelvis', 'spine', 'chest', 'neck', 'head', 'lids'];
 const SIDE = ['clav', 'shoulder', 'arm', 'elbow', 'fore', 'twist', 'hand', 'hip', 'thigh', 'knee', 'shin', 'foot', 'toe',
   'f0a', 'f0b', 'f0c', 'f1a', 'f1b', 'f1c', 'f2a', 'f2b', 'f2c', 'f3a', 'f3b', 'f3c', 'ta', 'tb', 'tc'];
 export const BONE_COUNT = CORE.length + SIDE.length * 2;
+/** İskeletin dışındaki iki deri matrisi: kask kamerasında ekranın kenarında duran siperlik ve gözlük çerçevesi (rider-own.js). */
+export const VISOR = BONE_COUNT, RIM = BONE_COUNT + 1, SKIN_COUNT = BONE_COUNT + 2;
 /** Kemik adı -> sıra. Yan kemikler: B.arm (sol) ve B.arm + SIDE_N (sağ). */
 export const B = Object.fromEntries([...CORE, ...SIDE].map((n, i) => [n, i]));
 export const SIDE_N = SIDE.length;
@@ -50,7 +52,7 @@ export function frameYZ(out, y, z) {
 
 /** Çizim tarafı: three her karede update() çağırır, matrisler zaten yazılmıştır. */
 class DirectSkeleton extends Skeleton {
-  constructor() { const bones = Array.from({ length: BONE_COUNT }, () => new Bone()); super(bones, bones.map(() => new Matrix4())); }
+  constructor() { const bones = Array.from({ length: SKIN_COUNT }, () => new Bone()); super(bones, bones.map(() => new Matrix4())); }
   update() { if (this.boneTexture !== null) this.boneTexture.needsUpdate = true; }
 }
 

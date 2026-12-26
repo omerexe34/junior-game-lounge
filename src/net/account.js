@@ -3,13 +3,13 @@ import { httpOf } from './config.js';
 
 /**
  * Oyuncunun sunucudaki kimliği: önce misafir, isterse adı ve parolası olan hesap. Kayıtta store.data.net kutusunda durur (belirteç hiçbir ayarda, günlükte ve kayıt kodunda geçmez):
- *   { at: belirtecin ait olduğu sunucu, token, id, name, guest, hide: [gizlenen oyuncular], rev, mark, then, sent: bulut kaydının izi (cloud.js),
+ *   { at: belirtecin ait olduğu sunucu, token, id, name, guest, hide: [gizlenen oyuncular], quiet: [sesi kısılanlar], rev, mark, then, sent: bulut kaydının izi (cloud.js),
  *     was: { başka sunucu: oradaki kimlik }, server, public, friend: sunucunun adresi (server.js) }
  * Bütün işlevler sunucunun yanıtını verir: { ok, error, … }; hata atmaz.
  */
 const CARD = ['at', 'token', 'id', 'name', 'guest', 'rev', 'mark', 'then', 'sent'], WAS = 4; // bir sunucudaki kimlik; en çok bu kadar eski sunucununki saklanır
 export function createAccount({ store, bus, server, fetch, silent = () => {} }) {
-  const { data } = store, box = () => (data.net ||= {}), ask = createApi({ base: () => httpOf(server()), token: () => data.net?.token || '', fetch }); let asking = null, mute = 0; if (data.net && !Array.isArray(data.net.hide)) delete data.net.hide;
+  const { data } = store, box = () => (data.net ||= {}), ask = createApi({ base: () => httpOf(server()), token: () => data.net?.token || '', fetch }); let asking = null, mute = 0; if (data.net && !Array.isArray(data.net.hide)) delete data.net.hide; if (data.net && !Array.isArray(data.net.quiet)) delete data.net.quiet;
   /** Sunucu üç kez üst üste susarsa haber verir: taşınmış olabilir. */
   const api = async (...a) => { if (!server()) return { ok: false, error: 'closed' }; const r = await ask(...a); mute = r.error === 'net' ? mute + 1 : 0; if (mute >= 3) { mute = 0; silent(); } return r; };
   /** Kullanılan sunucu değişti: her sunucunun kimliği ayrı durur, başka sunucunun belirteci buraya yollanmaz. carry: ikisi de aynı sahibin, veritabanı yedekten taşınmış olabilir; kimlik orada da denenir. */
@@ -42,5 +42,7 @@ export function createAccount({ store, bus, server, fetch, silent = () => {} }) 
     async remove(password) { const r = await post('/api/delete', password ? { password } : {}); if (r.ok) { forget(); tell(); } return r; },
     report: (id, why) => post('/api/report', { id, why }),
     hides: id => !!data.net?.hide?.includes(id), hide(id, on) { const n = box(), l = (n.hide || []).filter(x => x !== id); if (on) l.push(id); n.hide = l.slice(-200); store.touch(); },
+    /** Sesi kısılan sürücü: görünür, duyulmaz. */
+    mutes: id => !!data.net?.quiet?.includes(id), mute(id, on) { const n = box(), l = (n.quiet || []).filter(x => x !== id); if (on) l.push(id); n.quiet = l.slice(-200); store.touch(); },
   };
 }

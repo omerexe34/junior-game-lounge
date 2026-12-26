@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'; import { connect } from 'node:net';
 import { rng } from '../src/core/math.js';
-import { PROTOCOL, SIZE, STATE } from '../src/net/codec.js';
+import { PROTOCOL, SIZE, STATE, VOICE } from '../src/net/codec.js';
 import { BULUT, COURSE, PASS, online, sleep, until } from './online-yardim.mjs';
 
 const [LONG, SEED] = [+process.env.UZUN || 1, +process.env.TOHUM || 48]; // elle uzun koşmak için: UZUN=20 TOHUM=3
@@ -17,7 +17,7 @@ const spoil = m => { const c = structuredClone(m), keys = Object.keys(c); for (l
 
 attack('çöp: rastgele ikililer, yarım durumlar, bozulmuş iletiler', async s => {
   for (let k = 0; k < 14 * LONG; k++) {
-    const p = await s.phone({ ip: '10.0.0.' + k }); await (k % 2 ? p.quick() : p.create()); for (let i = 0; i < 90 && !p.closed; i++) { if (r.chance(0.3)) p.raw(noise(r() * 60 | 0)); else if (r.chance(0.2)) p.raw(Uint8Array.of(STATE, ...noise(SIZE))); else if (r.chance(0.1)) p.send(String.fromCharCode(...noise(40))); else p.send(r.chance(0.3) ? r.pick(MESSAGES.slice(1)) : spoil(r.pick(MESSAGES))); if (i % 12 === 0) await sleep(4); } p.drop();
+    const p = await s.phone({ ip: '10.0.0.' + k }); await (k % 2 ? p.quick() : p.create()); for (let i = 0; i < 90 && !p.closed; i++) { if (r.chance(0.3)) p.raw(noise(r() * 60 | 0)); else if (r.chance(0.2)) p.raw(Uint8Array.of(VOICE, r() * 256, 0, 0, ...noise(r() * 900 | 0))); else if (r.chance(0.2)) p.raw(Uint8Array.of(STATE, ...noise(SIZE))); else if (r.chance(0.1)) p.send(String.fromCharCode(...noise(40))); else p.send(r.chance(0.3) ? r.pick(MESSAGES.slice(1)) : spoil(r.pick(MESSAGES))); if (i % 12 === 0) await sleep(4); } p.drop();
   }
   const p = await s.phone(); await p.quick(); for (let i = 0; i < 40; i++) p.raw(noise(8)); await until(() => p.closed); assert.equal(p.closed[1], 'bad', 'durmadan çöp yollayan kapatılır');
 });

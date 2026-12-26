@@ -2,10 +2,12 @@ import { wrap } from '../core/math.js';
 import { coins, dist, num, t, time as clock, tn } from '../i18n/index.js';
 import { h, icon, quickTap, reduced, replay, writer, toggler, shower, styler } from './dom.js';
 import { createMinimap } from './minimap.js';
+import { createCalls } from './sozler.js';
 import { createBalance } from './denge.js';
 
 const STILL = 1.5, WAIT = 1.2; // m/s, sn: bundan yavaş ve bu kadar uzun durana bilgi açılır, yola çıkınca hepsi çekilir
 const LINK = 1100, POP = 900, NOTE = 3400, KEEP = 60000; // ms: zincirin sözü; puan son değiştikten, söz yazıldıktan sonra ne kadar durur; durunca okunan bildirim; sürerken gelen bildirim ne kadar süre durmayı bekler
+const GAP = 1500; // ms: kapıdaki fark
 const SLOW = 95; // ms: yazılar saniyede en çok on kez değişir; göz daha hızlısını okuyamaz, telefon da boşuna boyamaz
 const DIGITS = Array.from({ length: 200 }, (_, i) => String(i)), ANGLES = Array.from({ length: 120 }, (_, i) => `rotate(${i * 3}deg)`), digits = v => DIGITS[v] || String(v);
 const minutes = s => clock(s, 0), SHORT = 22; // harf: sürerken okunabilen en uzun bildirim
@@ -22,14 +24,15 @@ export function createHud(ctx) {
   // --- Hep duran: duraklat, hedefin yönü ve uzaklığı (yarışta süre), isteyene hız ---
   const pause = tap('mini-btn', icon('pause'), () => press('pause'), t('Pause'));
   const oArrow = h('span.oarrow', null, icon('yon')), setTurn = styler(oArrow, 'transform', i => ANGLES[i]), oDist = h('b.odist'), setDist = writer(oDist, dist), oTime = h('b.otime'), setTime = writer(oTime, minutes);
-  const chip = h('div.objective', { hidden: true }, oArrow, oDist, oTime), showChip = shower(chip), showArrow = shower(oArrow), showDist = shower(oDist), showTime = shower(oTime);
+  const oPlace = h('b.oplace'), oOf = h('small'), oWho = h('span.osira', null, oPlace, oOf), setPlaceN = writer(oPlace, digits), setOf = writer(oOf, v => '/' + digits(v)), showWho = shower(oWho), lamps = [0, 1, 2].map(() => h('i')), isik = h('div.isik', null, lamps), gapBox = h('div.ara', { hidden: true }), setGap = writer(gapBox), showGap = shower(gapBox); // yarışta sıra; başlangıç ışıkları; kapıda bir anlığına aradaki fark
+  const chip = h('div.objective', { hidden: true }, oArrow, oWho, oDist, oTime), showChip = shower(chip), showArrow = shower(oArrow), showDist = shower(oDist), showTime = shower(oTime);
   const kmh = h('div.kmh', { hidden: true }), setKmh = writer(kmh, v => t('{n} km/h', { n: digits(v) })), showKmh = shower(kmh);
 
   // --- Kısa süren: puan, tek söz, ilk kez girilen mahallenin adı, geri sayım ---
   const pts = h('b'), setPts = writer(pts, num), mul = h('span.cmul'), setMul = writer(mul, v => '×' + num(Math.round(v * 10) / 10)), showMul = shower(mul);
   const combo = h('div.combo', { hidden: true }, pts, mul), showCombo = shower(combo), word = h('div.word', { hidden: true, 'aria-live': 'polite' }), setWord = writer(word), showWord = shower(word);
   const run = h('b'), setRun = writer(run, v => '×' + num(v)), halka = h('div.halka', { hidden: true }, run), showRun = shower(halka); // merdivenden merdivene zincirin boyu: puanın yerinde, o inişte puan yazılmaz
-  const place = h('div.place', { 'aria-live': 'polite' }), countN = h('b'), setCount = writer(countN), count = h('div.count', { hidden: true, 'aria-live': 'assertive' }, countN), showCount = shower(count);
+  const place = h('div.place', { 'aria-live': 'polite' }), countN = h('b'), setCount = writer(countN), count = h('div.count', { hidden: true, 'aria-live': 'assertive' }, isik, countN), showCount = shower(count);
 
   // --- Durunca açılanlar (.sees): harita, para ve seviye ya da deneme sürüşü, hedefin adı, iki kestirme ---
   const mini = createMinimap(ctx), miniBtn = tap('mini', mini.el, () => press('map'), t('Open the map'));
@@ -42,12 +45,12 @@ export function createHud(ctx) {
   // Kapının önünde yavaşlayınca yapılacak iş düğmenin kendisidir
   const pKey = h('kbd'), setKey = writer(pKey), pText = h('span'), setPrompt = writer(pText); let promptAct = 'interact';
   const prompt = quickTap(h('button.prompt', { type: 'button', tabindex: -1, hidden: true, onclick: () => press(promptAct) }, pKey, pText)), showPrompt = shower(prompt);
-  const keys = h('div.tus', { hidden: true }); let keysFor = null;
-  const denge = createBalance(ctx), el = h('div.hud', null, denge.el, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, lineBox, kmh, combo, halka, word, place), h('div.corner', null, h('div.sees', null, plate, trial), pause), count, keys,
+  const calls = createCalls(ctx), keys = h('div.tus', { hidden: true }); let keysFor = null;
+  const denge = createBalance(ctx), el = h('div.hud', null, denge.el, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, lineBox, gapBox, kmh, combo, halka, word, place), h('div.corner', null, h('div.sees', null, plate, trial), ctx.voice?.btn, calls.btn, pause, calls.row), count, keys,
     h('div.botmid', null, prompt, h('div.kestirme.sees', null, lift, garage))), setStill = toggler(el, 'still');
 
   // --- Olaylar ---
-  let counting = 0, popTo = 0, runTo = 0, dirty = false, total = 0, mult = 1, wordTo = 0, wordRank = 0, wake = '', kept = null, noteTo = 0;
+  let gapTo = 0, placed = 0, counting = 0, popTo = 0, runTo = 0, dirty = false, total = 0, mult = 1, wordTo = 0, wordRank = 0, wake = '', kept = null, noteTo = 0;
   const pat = (node, k) => { if (!reduced()) node.animate?.([{ transform: `scale(${k})` }, { transform: 'none' }], { duration: 150, easing: 'ease-out' }); };
   /** Tek kısa söz. Duran sözü ondan önemsizi silmez. */
   function say(s, rank = 1, ms = POP) { const now = performance.now(); if (now < wordTo && rank < wordRank) return; wordRank = rank; wordTo = now + ms; setWord(s); showWord(true); }
@@ -57,7 +60,9 @@ export function createHud(ctx) {
     if (e.kind === 'good') return; if (e.text.length <= SHORT) say(e.text, 2); else kept = { ...e, at: now };
   }
   bus.on('toast', toast);
-  bus.on('countdown', e => { showCount(e.n >= 0); setCount(e.n ? String(e.n) : t('Go!')); pat(countN, 1.6); counting = performance.now() + (e.n ? 1100 : 700); });
+  bus.on('countdown', e => { showCount(e.n >= 0); setCount(e.n ? digits(e.n) : t('Go!')); lamps.forEach((l, i) => { l.className = !e.n ? 'yesil' : i <= 3 - e.n ? 'kirmizi' : ''; }); pat(countN, e.n ? 1.35 : 1.6); counting = performance.now() + (e.n ? 1100 : 700); });
+  /** Kapıda önündekine (yoksa arkandakine) fark: iki saniye bile durmaz. */
+  bus.on('checkpoint', e => { const r = e.rival; if (!r) return; setGap((r.s < 0 ? '−' : '+') + num(Math.abs(r.s), 1) + '  ' + r.name); gapBox.classList.toggle('iyi', r.s < 0); showGap(true); gapTo = performance.now() + GAP; pat(gapBox, 1.12); });
   bus.on('transfer', e => { if (!e.link) say(t('Transfer!'), 4); });
   bus.on('chain', e => { if (e.phase !== 'link') { if (e.fell && runTo) runTo = 1; return; } say(e.best ? t('New best') : t('Stair to stair'), 5, LINK); if (e.n < 2) return; runTo = performance.now() + LINK; setRun(e.n); showRun(true); place.classList.remove('in'); popTo = popTo && 1; pat(halka, 1.35 + 0.05 * Math.min(7, e.n)); });
   bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10) say(tn('{n} step|{n} steps', e.n), 3); });
@@ -70,7 +75,7 @@ export function createHud(ctx) {
   // --- Her karede bakılanlar ---
   function paintChip(s) {
     let o = s.objective; const w = ctx.waypoint; if (w && (!o || o.kind === 'goal')) o = w; const time = o?.time ?? (was ? null : s.trial?.left) ?? null, here = !!o && o.x != null; showChip(here || time != null); if (!here && time == null) return;
-    showTime(time != null); if (time != null) setTime(Math.max(0, s.trial && o?.time == null ? Math.ceil(time) : Math.floor(time))); showArrow(here); if (!here) return showDist(false);
+    const sira = o?.place || 0; showWho(sira > 0); if (sira) { setPlaceN(sira); setOf(o.of); if (placed && sira !== placed) { oWho.classList.toggle('iyi', sira < placed); pat(oWho, 1.45); } } placed = sira; showTime(time != null); if (time != null) setTime(Math.max(0, s.trial && o?.time == null ? Math.ceil(time) : Math.floor(time))); showArrow(here); if (!here) return showDist(false);
     const dx = o.x - s.player.x, dz = o.z - s.player.z, q = s.way, on = q && o.time == null && Math.hypot(q.tx - o.x, q.tz - o.z) < 4; // yol çiziliyse ok da onu gösterir, yoksa hedefi
     const d = Math.hypot(dx, dz), a = Math.round(-wrap((on ? Math.atan2(q.x - s.player.x, q.z - s.player.z) : Math.atan2(dx, dz)) - (s.camYaw ?? s.player.yaw)) * 57.2958 / 3);
     const gate = o.kind === 'race' && d < 40; showDist(!gate); // kapılar sık: aradaki metre durmadan değişen, işe yaramayan bir sayıdır
@@ -106,14 +111,14 @@ export function createHud(ctx) {
     hush() { runTo = runTo && 1; popTo = popTo && 1; wordTo = wordTo && 1; dirty = false; },
     update(s) {
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000), slow = now - slowT >= SLOW; last = now; if (mode !== s.mode) { mode = s.mode; el.dataset.mode = mode || ''; crashT = 0; }
-      const ride = mode === 'ride', crawl = mode === 'walk' || ride && s.grounded && Math.abs(s.speed || 0) < STILL * 3.6; rest = crawl ? rest + dt : 0; if (counting && now > counting) { counting = 0; showCount(false); }
+      const ride = mode === 'ride', crawl = mode === 'walk' || ride && s.grounded && Math.abs(s.speed || 0) < STILL * 3.6; rest = crawl ? rest + dt : 0; if (counting && now > counting) { counting = 0; showCount(false); } if (gapTo && now > gapTo) { gapTo = 0; showGap(false); }
       const still = !counting && (mode === 'walk' || rest > WAIT); s.still = still && ride; ctx.hints?.update(s); denge.update(s, now);
       if (still !== was) { was = still; setStill(still); slowT = -1e9; if (still) settle(s, now); else noteTo = 0; }
       if (runTo) { dirty = false; if (now > runTo) { runTo = 0; showRun(false); } }
       if (dirty) { dirty = false; popTo = now + POP; place.classList.remove('in'); setPts(total); showMul(mult > 1); setMul(mult); showCombo(true); pat(combo, 1.14); } else if (popTo && now > popTo) { popTo = 0; showCombo(false); }
       if (wordTo && now > wordTo) { wordTo = 0; showWord(false); } if (wake && mode === 'crash' && (crashT += dt) > 1) { say(wake, 1, 4000); wake = ''; } else if (mode !== 'crash') { if (wordTo > now + LINK) wordTo = now; wake = ''; }
       if (slow || still) paintChip(s); if (still) mini.draw(s, now); if (!slow && now - slowT < SLOW) return; slowT = now;
-      paintPrompt(s, crawl && !counting); if (still) { paintPlate(s); paintLine(s, now); showLift(ride && (!!s.lift || !ctx.has('lift'))); setLiftTo(t(s.lift?.name || '')); showGarage(ride); } paintPlace(s); paintKeys(s);
+      paintPrompt(s, crawl && !counting); if (still) { paintPlate(s); paintLine(s, now); showLift(ride && (!!s.lift || !ctx.has('lift'))); setLiftTo(t(s.lift?.name || '')); showGarage(ride && !s.objective?.place); /* yarışta saat durmaz: çizgide duraksayana garaj önerilmez */ } paintPlace(s); paintKeys(s);
       const fast = ctx.store.data.settings.kmh === true && !still; showKmh(fast); if (fast) setKmh(Math.round(Math.abs(s.speed || 0)));
     },
   };
