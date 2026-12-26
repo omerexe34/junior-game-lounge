@@ -14,7 +14,7 @@ if (opt('throttle', null)) await (await ctx.newCDPSession(page)).send('Emulation
 page.on('console', m => { const t = m.text(); if (/GPU stall|GL Driver|Failed to load resource|ERR_/.test(t)) return; if (m.type() === 'error') errors++; console.log(`[${m.type()}]`, t.slice(0, 600)); }); page.on('pageerror', e => { errors++; console.log('[HATA]', e.stack?.slice(0, 900)); });
 const H = {
   page, w, h, eval: (f, x) => page.evaluate(f, x), log: (...x) => console.log(...x),
-  async load() { const t = Date.now(); await page.goto(pathToFileURL(file).href + '?q=' + q); await page.waitForFunction('window.__game', null, { timeout: 240000 }); console.log('yükleme', ((Date.now() - t) / 1000).toFixed(1), 'sn'); },
+  async load() { const t = Date.now(); await page.goto(pathToFileURL(file).href + '?q=' + q); await page.waitForFunction('!!window.__game', null, { timeout: 240000 }); console.log('yükleme', ((Date.now() - t) / 1000).toFixed(1), 'sn'); },
   /** Başlık ekranını geçip oyunu elle adımlanır hâle getirir. */
   async start() { await H.load(); await page.evaluate(() => { const g = __game; g.manual(true); g.actions.play(); if (g.ui.screen) g.ui.close(); g.sim = (sec, over = {}, stop) => { const real = g.input.update; g.input.update = () => Object.assign(g.input.state, { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false }, typeof over === 'function' ? over(g.P) : over); const rr = g.renderer.render; g.renderer.render = () => {}; let t = 0; for (; t < sec; t += 1 / 60) { g.frame(1 / 60); if (stop && stop(g.P)) break; } g.renderer.render = rr; g.input.update = real; return t; }; }); },
   /** sec saniye boyunca girdiyle ilerlet (çizmeden) ve oyuncu durumunu döndür. */
