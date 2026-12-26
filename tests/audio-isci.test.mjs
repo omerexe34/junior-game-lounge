@@ -3,7 +3,7 @@ import { bankOrder, loadBank, workerSource } from '../src/audio/bank-load.js'; i
 /** İşçi kaynağını boş bir ortamda çalıştırır: dışarıdan bir ad kullanıyorsa burada patlar. */
 function run(code, list) { const out = [], scope = { postMessage: m => out.push(m) }; vm.runInNewContext(code, { self: scope }); scope.onmessage({ data: list }); return out; }
 const same = (a, b, n) => { assert.equal(a.length, b.length, n); for (let i = 0; i < a.length; i += 37) assert.ok(Math.abs(a[i] - b[i]) < 1e-6, `${n} ${i}`); };
-const LIST = [['tik0', 'tik', 0], ['land2', 'land', 2], ['saz31', 'saz3', 1], ['marti1', 'marti', 1], ['cobble.a', 'cobble.a', -1], ['dirt', 'dirt', -1], ['ratchet', 'ratchet', -1]];
+const LIST = [['tik0', 'tik', 0], ['land2', 'land', 2], ['saz31', 'saz3', 1], ['marti1', 'marti', 1], ['cobble.a', 'cobble.a', -1], ['dirt', 'dirt', -1], ['gravel', 'gravel', -1]];
 
 test('işçi kaynağı kendine yeter ve aynı sesi üretir', () => {
   const out = run(workerSource(), LIST); assert.equal(out.length, LIST.length + 1); assert.equal(out.at(-1), null); LIST.forEach(([k, n, i], j) => { assert.equal(out[j][0], k); same(out[j][1], i < 0 ? renderLoop(n) : renderHit(n, i), k); });

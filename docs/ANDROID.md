@@ -66,11 +66,11 @@ Elinde hazır **`junior-freeride.aab`** varsa 2-5. adımları atla, bilgisayar b
 | Soru | Yanıt | Neden |
 |---|---|---|
 | Gizlilik politikası | Bir web adresi | `android/store/privacy.html` hazır (İngilizce, altında Türkçesi). İçindeki boşlukları (adın, e-postan; iki dilde de) doldurup herkesin açabildiği bir adrese koy. PDF kabul edilmez. |
-| Veri güvenliği: veri topluyor ya da paylaşıyor mu? | **Evet, topluyor; paylaşmıyor** | Yalnız çevrimiçi süren için, kendi sunucumuza: sürücü adı ve kullanıcı kimliği, oyundaki ilerleme (kayıt, süreler). Aktarımda şifreli; silme yolu oyunda ve sunucunun `/delete` sayfasında. Reklam, ölçüm, konum yok. Tek başına oynayanınkinden hiçbir şey çıkmaz. |
+| Veri güvenliği: veri topluyor ya da paylaşıyor mu? | **Evet, topluyor; paylaşmıyor** | Yalnız çevrimiçi süren için, kendi sunucumuza: sürücü adı ve kullanıcı kimliği, oyundaki ilerleme (kayıt, süreler). Ses: arkadaş odasında konuşurken canlı iletilir, saklanmaz (formda Ses: "geçici işlenir", uygulamanın işlevi için, isteğe bağlı). Aktarımda şifreli; silme yolu oyunda ve sunucunun `/delete` sayfasında. Reklam, ölçüm, konum yok. Tek başına oynayanınkinden hiçbir şey çıkmaz. |
 | Reklam var mı? | Hayır | |
 | Reklam kimliği kullanıyor mu? | Hayır | |
 | Uygulama erişimi | Bütün özellikler herkese açık | Çevrimiçi sürmek için hesap gerekmez, misafir kimliği kendiliğinden açılır. |
-| İçerik derecelendirmesi | Tür: oyun. Şiddet, korku, cinsellik, kumar, madde kullanımı, küfür: hayır. Oyuncular arası iletişim: yalnız hazır sözler, yazışma yok. Konum paylaşma, gerçek parayla alışveriş: hayır | Kazada sürücü düşer; kan ya da yaralanma gösterilmez. Oyundaki para yalnız oyunda kazanılır ve harcanır. |
+| İçerik derecelendirmesi | Tür: oyun. Şiddet, korku, cinsellik, kumar, madde kullanımı, küfür: hayır. Oyuncular arası iletişim: **var**, yalnız kodla girilen arkadaş odasında sesli konuşma (susturma ve şikâyet var); yabancılarla yalnız hazır sözler, yazışma yok. Konum paylaşma, gerçek parayla alışveriş: hayır | Kazada sürücü düşer; kan ya da yaralanma gösterilmez. Oyundaki para yalnız oyunda kazanılır ve harcanır. |
 | Hedef yaş | Sana kalmış; en az iş 13 ve üstünü seçmek | 13 yaş altını da seçersen Google'ın aile kuralları eklenir. Oyun reklamsız ve veri toplamadığı için onlara da uyar. |
 | Haber, devlet, finans, sağlık uygulaması mı? | Hayır | |
 

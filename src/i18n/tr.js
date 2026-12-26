@@ -30,6 +30,7 @@ export default {
 
   // Ayarlar
   'Sound': 'Ses',
+  'Hub sound': 'Göbek sesi',
   'Music': 'Müzik',
   'Vibration': 'Titreşim',
   'Hop button': 'Zıpla düğmesi',
@@ -705,6 +706,22 @@ export default {
   'Brakes': 'Fren',
   'Tyres': 'Lastik',
   'Rims': 'Jant',
+  'Rear hub': 'Arka göbek',
+  'Factory hub': 'Fabrika göbeği',
+  'Factory 18': 'Fabrika 18',
+  'Factory 24': 'Fabrika 24',
+  'Slow clicks you can count': 'Sayılabilen ağır tıklar',
+  'Thin, tinny clicks': 'İnce, tenekemsi tıklar',
+  'Loud, hard rattle': 'Gür ve sert takırtı',
+  'Loud and tight': 'Gür ve sık',
+  'Low, even purr': 'Pes, düzgün mırıltı',
+  'Full, even buzz': 'Dolgun, düzgün vızıltı',
+  'Bright, even buzz': 'Parlak, düzgün vızıltı',
+  'Dry and clear': 'Kuru ve net',
+  'Zips like a zipper': 'Fermuar gibi öter',
+  'Angry bees': 'Kızgın arılar',
+  'Sings high when you coast': 'Pedal durunca ince öter',
+  'No sound at all': 'Hiç ses çıkarmaz',
   'Helmet': 'Kask',
   'Goggles': 'Gözlük',
   'Chest guard': 'Göğüslük',
@@ -726,6 +743,7 @@ export default {
   'Steep, rocky, race ready': 'Dik iniş, kayalık, yarış',
   'Light, goes anywhere': 'Hafif, her yere gider',
   'Calm at full speed': 'Tam hızda sakin',
+  'Climbs well, descends better': 'İyi tırmanır, daha iyi iner',
   'Fastest on race day': 'Yarış gününün en hızlısı',
 
   // Dükkân: boyalar
@@ -1121,4 +1139,16 @@ export default {
   'Going to the room': 'Odaya gidiliyor',
   'Room {code} on {name}': 'Oda {code}, sunucu {name}',
   '{n} rider here|{n} riders here': 'Burada {n} sürücü',
+
+  // Konuşma (ui/ses.js)
+  'Talk with your friends?': 'Arkadaşlarınla konuşmak ister misin?',
+  'Yes': 'Evet',
+  'Microphone is on': 'Mikrofon açık',
+  'Microphone is off': 'Mikrofon kapalı',
+  'Allow the microphone in the phone settings': 'Telefonun ayarlarından mikrofona izin ver',
+  'No microphone found': 'Mikrofon bulunamadı',
+  'Another app is using the microphone': 'Mikrofonu başka bir uygulama kullanıyor',
+  'Mute {name}': '{name} sussun',
+  'Unmute {name}': '{name} duyulsun',
+  'Voices': 'Konuşmalar',
 };
