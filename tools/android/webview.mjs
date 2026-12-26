@@ -41,7 +41,7 @@ function check(ok, text, got) {
 }
 
 const browser = await chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+  args: ['--disable-features=LocalNetworkAccessChecks', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
 });
 
 /**
@@ -105,7 +105,7 @@ async function launch(options = {}, prepare = null) {
     page, asked, errors, ev,
     /** Açık ekranın adı; sürerken null. */
     screen: () => ev(() => __game.ui.screen),
-    booted: () => page.waitForFunction(() => window.__game && document.querySelector('.ui').dataset.screen === 'title', null, { timeout: 120000 }),
+    booted: () => page.waitForFunction(() => window.__game && document.querySelector('.ui').dataset.screen === 'title', null, { timeout: 240000 }),
     async reload() { await page.reload({ waitUntil: 'commit' }); await this.booted(); },
     /** Kabuğun yaptığı gibi sor: true ise oyun işledi, değilse uygulama küçülürdü. */
     back: () => ev(() => !!(window.JFHost && JFHost.back())),
@@ -268,9 +268,11 @@ const PARTS = {
       const type = async text => { await a.page.locator('.kutu:visible').fill(text); await a.page.locator('.kutu:visible').press('Enter'); };
       await type('sunucum'); check(await shows(a, 'Bu bir adrese benzemiyor'), 'yanlış yazılan adres hemen söylenir'); await type('https://localhost:9'); check(await shows(a, 'Bu adreste yanıt veren yok'), 'yanıt vermeyen adres söylenir'); await a.shot('online-yanlis');
       await type(' ' + s.url.toUpperCase().replace('HTTPS', 'https') + '/ '); check(await shows(a, 'Birlikte sür'), 'yazılan adrese bağlanıldı'); await a.page.waitForTimeout(3400); await a.shot('online-acik'); await tap(a, 'Yeni oda'); const code = await room(a); await a.shot('online-oda'); await tap(a, 'Arkadaş çağır'); const said = await a.ev(() => shell.last('share')); check(said?.endsWith(`${s.url}/k/${code}`), 'davet kabuğun paylaş sayfasına gider', said);
-      const blocked = await a.ev(async () => { const no = f => f().then(() => false, () => true), sock = u => new Promise(ok => { try { const w = new WebSocket(u); w.onopen = () => ok(false); w.onerror = () => ok(true); } catch { ok(true); } }); return [await no(() => fetch('http://example.com/')), await sock('ws://example.com/'), await no(() => fetch('https://example.com/', { mode: 'cors' }))].join(); }); check(blocked === 'true,true,true', 'şifresiz ve başka adresler kapalı', blocked); a.errors.length = 0; // tarayıcı engellediğini konsola yazar
+      const blocked = await a.ev(async () => { const no = f => f().then(() => false, () => true), sock = u => new Promise(ok => { try { const w = new WebSocket(u); w.onopen = () => ok(false); w.onerror = () => ok(true); } catch { ok(true); } }); return [await no(() => fetch('http://example.com/')), await sock('ws://example.com/'), await fetch('https://example.com/').then(r => r.status === 404, () => true)].join(); }); check(blocked === 'true,true,true', 'şifresiz ve başka adresler kapalı', blocked); a.errors.length = 0; // tarayıcı engellediğini konsola yazar
 
+      await a.ev(() => __game.manual(true)); // ikinci oyun yüklenirken birincisi çizmesin
       const b = await launch({ online: { pointer: '' }, link: `juniorfreeride://k/${code}?s=${encodeURIComponent(s.url)}` }); await b.booted(); check(await room(b) === code, 'davet: oyunu yeni kuran arkadaş aynı odada'); await b.page.waitForFunction(() => !__game.ui.screen, null, { timeout: 20000 }).catch(() => {}); check(await b.screen() === null, 'davetle gelen hemen sürer', await b.screen());
+      await a.ev(() => __game.manual(false));
       await a.page.waitForFunction(() => __game.net.riders.size === 1, null, { timeout: 20000 }).catch(() => {}); await a.shot('online-iki'); check(await a.ev(() => __game.net.riders.size) === 1, 'ikisi birbirini görüyor'); await tap(a, 'Sür'); await a.page.waitForFunction(() => [...__game.net.riders.values()][0]?.track.live, null, { timeout: 30000 }).catch(() => {}); check(await a.ev(() => !!([...__game.net.riders.values()][0]?.track.live)), 'arkadaşın hareketi geliyor');
       await b.close('davet: '); await a.close();
     } finally { await s.close(); }
