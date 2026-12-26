@@ -100,6 +100,6 @@ function boya(c, i, W, H) {
 export default {
   pack: paket, box: [0.5, 0, 0.5, 0.25],
   parts: (i, g) => (i.style === 'none' || g.helmet.style !== 'full' ? [] : [[`${i.model}|${kaskb(g.helmet) ? 'kaskb' : 'kask'}|${g.helmet.model}`]]),
-  mats: i => (i.style === 'none' ? {} : { govde: { color: i.colors[0], rough: 0.55, coat: 0.15 }, on: { color: i.colors[1], rough: 0.6, coat: 0.1, kind: 1 }, halka: { color: i.colors[2], rough: 0.4, coat: 0.4 }, cam: { color: '#070a12', rough: 0.06, coat: 1, kind: 1 }, ekran: { color: '#07090c', rough: 0.12, coat: 1, kind: 1 }, lamba: { color: '#ff1f1f', rough: 0.3, coat: 0.6 }, plastik: { color: '#17181b', rough: 0.62 }, yapiskan: { color: '#0e0f11', rough: 0.8 }, vida: { color: '#5a5e66', rough: 0.35, metal: 0.8 } }),
+  mats: i => (i.style === 'none' ? {} : { govde: { color: i.colors[0], rough: 0.55, coat: 0.15 }, on: { color: i.colors[1], rough: 0.6, coat: 0.1, kind: 1 }, halka: { color: i.colors[2], rough: 0.4, coat: 0.4 }, cam: { color: '#070a12', rough: 0.16, coat: 0.35, kind: 1 }, ekran: { color: '#07090c', rough: 0.4, coat: 0.12, kind: 1 }, lamba: { color: '#ff1f1f', rough: 0.3, coat: 0.6 }, plastik: { color: '#17181b', rough: 0.62 }, yapiskan: { color: '#0e0f11', rough: 0.8 }, vida: { color: '#5a5e66', rough: 0.35, metal: 0.8 } }),
   paint: boya,
 };
