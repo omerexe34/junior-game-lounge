@@ -5,11 +5,15 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { LANGS } from '../src/i18n/index.js';
+import { readServer } from '../src/net/config.js';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** Dosya türleri. Resimler bayt dizisidir. Model paketleri (.bin) base64 yazısı kalır: açılışta çözülmez, ilk gerektiğinde açılır (packs.js). Oyunda ikisi de betiğin dışında durur (crates). */
 export const LOADERS = { '.css': 'text', '.bin': 'base64', '.webp': 'binary', '.jpg': 'binary', '.png': 'binary' };
 export const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+
+/** Birlikte sürüş sunucusu: ONLINE=wss://sunucu.adresi; verilmezse src/net/config.js'teki. Yanlış yazılan adres sessizce kapalı bir oyun üretmesin. */
+export const ONLINE = readServer(process.env.ONLINE); if (process.env.ONLINE && !ONLINE) throw new Error('ONLINE adresi wss://sunucu.adresi biçiminde olmalı: ' + process.env.ONLINE);
 
 /** Gömülü yazı tipleri. Alt kümeler tools/fonts.py ile üretilir. */
 const FACES = [['Asap Condensed', 500, 'asap-condensed-500'], ['Asap Condensed', 700, 'asap-condensed-700'], ['Rowdies', 700, 'rowdies-700']];
@@ -80,7 +84,7 @@ export function sourceStamp() {
 
 /** Bir giriş dosyasının betiği. Latin-1 dışında tek harf bile kalırsa tarayıcı bütün metni harf başına iki baytla tutar (fazladan 15 MB); esbuild düzenli ifadelere dokunmuyor. */
 async function script(entry, options) {
-  const r = await build({ entryPoints: [join(ROOT, entry)], absWorkingDir: ROOT, bundle: true, write: false, target: 'es2021', legalComments: 'none', logLevel: 'warning', loader: LOADERS, define: { __SURUM__: JSON.stringify(VERSION) }, ...options });
+  const r = await build({ entryPoints: [join(ROOT, entry)], absWorkingDir: ROOT, bundle: true, write: false, target: 'es2021', legalComments: 'none', logLevel: 'warning', loader: LOADERS, define: { __SURUM__: JSON.stringify(VERSION), __ONLINE__: JSON.stringify(ONLINE) }, ...options });
   return r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--').replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 }
 /** Dönen: js; page: betiği konmamış sayfa, dil tablolarıyla; boxes: [ad, baytlar] (yalnız betiğin okudukları). */

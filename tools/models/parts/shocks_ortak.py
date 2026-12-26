@@ -23,10 +23,10 @@ def eye_hole(): return cyl((-40, 0, 0), (40, 0, 0), 8.0)
 
 def bushing(p, w=HALF, washer='rubber'):
     """Gözün içindeki yatak ve iki yanındaki kademeli burç: çelik bilezik, flanşlı keçe, kulağa dayanan parlak ara halkası. Cıvata kadronundur."""
-    p.add(lathe([(8.0, w + .1), (10.7, w + .1), (EYE + .15, w - .7), (EYE + .15, .7 - w), (10.7, -w - .1), (8.0, -w - .1)], O, X, 36, 26), 'shock', L0)  # gözün torna yüzü: kenarı köşesiz, pahı ışık alır
+    p.add(lathe([(10.6, w + .1), (EYE + .15, w - .7), (EYE + .15, .7 - w), (10.6, -w - .1)], O, X, 30, 26), 'shock', L0)  # gözün torna yüzü: kenarı köşesiz, pahı ışık alır
     for e in (1, -1):
-        v = (e, 0, 0); p.add(lathe([(8.1, w - 1.0), (8.1, w), (7.0, w)], O, v, 18, 30), 'steel', L0); p.add(lathe([(9.9, w - .1), (9.9, w + 1.0), (9.5, w + 1.3), (8.0, w + 1.3)], O, v, 22, 30), washer, L0)
-        p.add(lathe([(8.2, w + 1.0), (8.2, w + 2.1), (6.9, w + 3.2), (6.9, HW), (4.6, HW)], O, v, 20, 30), 'alloy', L0)
+        v = (e, 0, 0); p.add(lathe([(8.1, w - 1.0), (8.1, w), (7.0, w)], O, v, 15, 30), 'steel', L0); p.add(lathe([(9.9, w - .1), (9.9, w + 1.0), (9.5, w + 1.3), (8.0, w + 1.3)], O, v, 18, 30), washer, L0)
+        p.add(lathe([(8.2, w + 1.0), (8.2, w + 2.1), (6.9, w + 3.2), (6.9, HW), (4.6, HW)], O, v, 17, 30), 'alloy', L0)
         p.add(lathe([(9.6, w - .1), (9.6, w + 1.1), (8.0, w + 1.2), (6.9, HW), (4, HW)], O, v, 10, 40), 'alloy', L1)
         p.add(lathe([(8.8, w - .1), (7.0, HW), (0, HW)], O, v, 7, 50), 'alloy', L2); p.add(lathe([(8.6, w - .1), (6.8, HW), (0, HW)], O, v, 4, 60), 'alloy', L3)
 
@@ -112,11 +112,11 @@ def dice(poly, du, dv):
     return np.vstack(V), np.vstack(T)
 
 
-def wrap(p, poly, R, y, ang, mat='label', z=0.0, far=False, lift=.12):
+def wrap(p, poly, R, y, ang, mat='label', z=0.0, far=False, lift=.12, near=False):
     """Yazıyı y eksenli silindire sarar, okuma yönü eksen boyunca. ang: ortasının açısı (0 ön +z, 90 sol +x); iki yanda da yazının üstü öne (+z) bakar.
-    far: 2. düzeyde de sadeleşmiş harfleri kalır (iri yazı)."""
-    e = -1 if np.sin(np.radians(ang)) < -.01 else 1; g0 = shapely.affinity.scale(poly, e, e, origin=(0, 0))
-    for keep, tol, dv, up in ((L0, .02, 1.9, 0), (L1, .16, 3.4, .06), (L2, .32, 5.0, .4))[:3 if far else 2]:
+    far: 2. düzeyde de sadeleşmiş harfleri kalır (iri yazı). 4.2 mm'den kısa yazı oyunda okunmaz, yalnız vitrinde durur."""
+    e = -1 if np.sin(np.radians(ang)) < -.01 else 1; g0 = shapely.affinity.scale(poly, e, e, origin=(0, 0)); tall = poly.bounds[3] - poly.bounds[1] > 4.2 and not near
+    for keep, tol, dv, up in ((L0, .06, 2.4, 0), (L1, .24, 4.4, .08), (L2, .32, 5.0, .4))[:(3 if far else 2) if tall else 1]:
         V, T = dice(g0.simplify(tol) if tol else g0, 0, dv); w = np.radians(ang) - V[:, 1] / R; n = np.stack([np.sin(w), 0 * w, np.cos(w)], 1); q = n * (R + lift + up); q[:, 1] = y + V[:, 0]; q[:, 2] += z; p.add(M._outward(q * MM, n, T), mat, keep)
 
 
@@ -141,7 +141,7 @@ def lever(p, a, r, h, reach, dirs):
 
 def valve(p, y, r, mat='ano'):
     """Hava supabı: omuzdan geriye eğik çıkan kovan ve tırtıllı kapağı."""
-    a, u = np.array([0, y, -r]), M.unit((0, -.42, -1)); p.add(lathe([(5.6, -3), (5.6, 1.4), (5.0, 2.0), (4.2, 2.0)], a, u, 20), 'shock', L0); dial(p, a + u * 2.0, u, 4.5, 6.2, 12, mat, .35); p.add(lathe([(5.2, -3), (4.6, 8), (0, 8)], a, u, 6, 50), mat, L23)
+    a, u = np.array([0, y, -r]), M.unit((0, -.42, -1)); p.add(lathe([(5.6, -3), (5.6, 1.4), (5.0, 2.0), (4.2, 2.0)], a, u, 20), 'shock', L0); dial(p, a + u * 2.0, u, 4.5, 6.2, 9, mat, .35); p.add(lathe([(5.2, -3), (4.6, 8), (0, 8)], a, u, 6, 50), mat, L23)
 
 
 def rebound(p, neck, y=14.6, mat='shockC', n=24, h=3.6):
@@ -161,16 +161,16 @@ def air_shaft(name, r, plate, L, neck, knob_=None, ring=66, wheels=1, teeth=24):
     if knob_:
         for i in range(wheels): rebound(p, neck - .9 * i, y + 3.0 * i, n=teeth, h=3.6 if wheels == 1 else 2.7)
         y += 3.8 if wheels == 1 else 6.1
-    rounds(p, [(neck - 1.5, y - .6), (neck, y), (plate - 1.6, y + 1.6), (plate, y + 2.6), (plate, y + 5.6), (plate - .8, y + 6.4), (r + .4, y + 6.6)], [(neck - 1, y - .4), (plate, y + 2), (plate, y + 6), (r - .4, y + 6.6)], 'ano', 0, (36, 20, 12, 7))
-    t = y + 6; rounds(p, [*rings(r, (t, t + 5, ring - 4, ring + 4, 86, 95)), (r, L), (0, L)], [(r + .1, t), (r + .1, 70), (r + .1, L), (0, L)], 'shaft', 0, (38, 20, 13, 7))
-    rounds(p, [(r, ring - 1.2), (r + 1.2, ring - .6), (r + 1.2, ring + .6), (r, ring + 1.2)], None, 'rubber', 0, (32, 16, 0, 0), crease=50, keep=2); return p
+    rounds(p, [(neck - 1.5, y - .6), (neck, y), (plate - 1.6, y + 1.6), (plate, y + 2.6), (plate, y + 5.6), (plate - .8, y + 6.4), (r + .4, y + 6.6)], [(neck - 1, y - .4), (plate, y + 2), (plate, y + 6), (r - .4, y + 6.6)], 'ano', 0, (32, 17, 12, 7))
+    t = y + 6; rounds(p, [*rings(r, (t, ring - 4, ring + 4)), (r, L), (0, L)], [(r + .1, t), (r + .1, 70), (r + .1, L), (0, L)], 'shaft', 0, (34, 18, 13, 7))
+    rounds(p, [(r, ring - 1.2), (r + 1.2, ring - .6), (r + 1.2, ring + .6), (r, ring + 1.2)], None, 'rubber', 0, (30, 15, 0, 0), crease=50, keep=2); return p
 
 
 def gauge(p, r, y0, step=7.5, font='ince'):
     """Koyu gövdedeki beyaz çökme cetveli: iki yanda çizgiler ve yüzdeler."""
     g = many(*[many(rect(i * step - .32, -2.6, i * step + .32, 2.8), moved(word(font, f'{(i + 1) * 10}', 2.5, .04), i * step + 3.4, 1.6)) for i in range(4)], moved(word(font, 'SAG %', 2.5, .06), 11, -5.4))
     g = shapely.affinity.scale(moved(g, -13, 0), -1, -1, origin=(0, 0))  # mil gövdeye karşıdan bakar: yazı hava kutusununkiyle aynı yöne okunsun
-    for s in (1, -1): wrap(p, g, r, y0 + 13, s * 78, 'label', 0, lift=.3)
+    for s in (1, -1): wrap(p, g, r, y0 + 13, s * 78, 'label', 0, lift=.3, near=True)
 
 
 def collar(p, r, y0, seat, mat='ano', n=16, dip=1.9, share=.36, R=26.0, lip=27.2, tab='ano'):

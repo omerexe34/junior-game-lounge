@@ -28,6 +28,8 @@ const OPEN_HIP = 0.74, OPEN_KNEE = 0.66, KO = 0.07;
 const SOFT = 0.5;
 const MS = INV[S] / INV[E], TWIST = [-1.75, 1.3]; // üst kolun kendi çevresinde dönebildiği açı (rad, bağlama duruşuna göre)
 const MK = INV[H] / INV[K]; // tepki payı: sınırlar bedene dışarıdan itme vermesin
+/** Uzuvlar gövdeden uca doğru: [içteki, dıştaki, boy]. REACH: çarpışma iterken en çok bu kat uzarlar. */
+const CHAIN = [[S, E, L.upper], [E, W, L.fore], [H, K, L.thigh], [K, A, L.shin], [A, T, TOE.length()]], REACH = 1.08;
 const sum = (a, b) => a + b, LIMB = Array.from({ length: COUNT }, (_, i) => [W, W + 1, E, E + 1, K, K + 1, A, A + 1, T, T + 1].includes(i));
 export class Ragdoll {
   /** o: {matrix: araç çerçevesinin dünya matrisi, vel: Vector3 m/s, spin: Vector3 rad/s ya da sayı (öne takla), vault: ayakların alçak engelden sıyrılma süresi (sn)} */
@@ -110,10 +112,13 @@ export class Ragdoll {
     // sona doğru adımın kendisi küçülür: birbiriyle çekişen sınırların döndürdüğü beden de yumuşakça durur, donmaz
     this.rest = n > 1 ? 0.15 : this.rest - STEP; const stop = this.rest > 0 ? clamp((this.t - 1.65) / 0.65, 0, 0.94) : 0; if (stop) for (let i = 0; i < COUNT; i++) P[i].lerp(O[i], stop);
     const calm = this.t > 1.6 && n > 1 ? clamp((this.t - (this.down ? 1.5 : 1.9)) * 1.1, 0, 0.8) : 0; if (calm) for (let i = 0; i < COUNT; i++) { t.a.copy(P[i]).sub(O[i]); O[i].addScaledVector(t.a, i >= W && !this.hit[i] && (i < H || i >= K) ? calm * 0.15 : calm); } // havada kalan el ve ayak düşmeyi sürdürür
+    this._reach();
     let bad = false; for (let i = 0; i < COUNT; i++) if (!Number.isFinite(P[i].x + P[i].y + P[i].z)) bad = true;
     for (let i = 0; i < COUNT; i++) if (bad) { P[i].copy(this.ok[i]); O[i].copy(this.ok[i]); } else this.ok[i].copy(P[i]);
     return max / STEP;
   }
+  /** Çarpışma bir uzvu duvarın ya da basamağın öbür yanında tutarsa kol ve bacak lastik gibi uzamaz: uçtaki nokta gövdeye geri alınır, hız üretmez. */
+  _reach() { const P = this.p, O = this.o, d = scratch.e; for (const [a, b, l] of CHAIN) for (let s = 0; s < 2; s++) { const n = d.copy(P[b + s]).sub(P[a + s]).length(); if (n > l * REACH) { d.multiplyScalar(l * REACH / n - 1); P[b + s].add(d); O[b + s].add(d); } } }
   _pair(i, j, l, k) { const a = this.p[i], b = this.p[j], d = scratch.e.copy(b).sub(a), n = d.length() || 1e-5, f = (n - l) / n * k / (INV[i] + INV[j]); a.addScaledVector(d, f * INV[i]); b.addScaledVector(d, -f * INV[j]); }
   /** _pair gibi, ama hız üretmez ve üstteki ucu (i: omuz ya da kalça) yükseltmez: gevşeme bedeni yerden itip kaldırmasın. */
   _ease(i, j, l, k) { const a = this.p[i], b = this.p[j], x = scratch.d.copy(a), y = scratch.c.copy(b); this._pair(i, j, l, k); a.y = Math.min(a.y, x.y); this.o[i].add(x.negate().add(a)); this.o[j].add(y.negate().add(b)); }
