@@ -758,4 +758,9 @@ export default {
   'White DH trousers': 'Beyaz DH pantolon',
   'Blue DH trousers': 'Mavi DH pantolon',
   'Grey DH trousers': 'Gri DH pantolon',
+
+  // Dükkân: Rox Rampart kaskı
+  'Downhill full face, long visor': 'Downhill tam kaskı, uzun siperlik',
+  'Race paint, long visor': 'Yarış boyası, uzun siperlik',
+  'Carbon shell, the strongest': 'Karbon kabuk, en sağlamı',
 };

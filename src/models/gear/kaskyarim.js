@@ -1,7 +1,7 @@
-/** Açık başlıkların boyası: açık kasklar (mahalle, onsoz, hiz; boyası kask.js ile ortak), bere ve kep (üreten: tools/models/gear/kaskyarim.py). */
+/** Açık başlıkların boyası: açık kasklar (mahalle, onsoz, hiz; boyası kaskeski.js'te), bere ve kep (üreten: tools/models/gear/kaskyarim.py). */
 import { dark, grain, inkOn, light, line, lum, mix, offset, word } from './boya.js';
 import { kayisBoya } from './gozluk.js';
-import { kabukBoya, kabukMats, kalip } from './kask.js';
+import { kabukBoya, kabukMats, kalip } from './kaskeski.js';
 
 const model = i => (i.style === 'half' ? kalip(i) : i.hat === 'cap' ? 'kep' : 'bere'), worn = g => g.goggles.style !== 'none';
 export default {

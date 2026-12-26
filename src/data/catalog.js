@@ -77,11 +77,13 @@ export const ITEMS = [
   { slot: 'helmet', id: 'he_ff2', name: 'Siper beyaz', price: 2900, desc: 'Full face, çeneyi de korur', style: 'full', model: 'anayol', guard: 18, colors: ['#f2efe7', '#1773b8'] },
   { slot: 'helmet', id: 'he_ff_dalga', name: 'Siper Yakamoz', price: 3300, desc: 'Full face, çeneyi de korur', style: 'full', model: 'd4', guard: 18, motif: 'dalga', colors: ['#0f3d56', '#2fc4c0'] },
   { slot: 'helmet', id: 'he_ff_limon', name: 'Siper Limon', price: 3300, desc: 'Full face, çeneyi de korur', style: 'full', model: 'd4', guard: 18, motif: 'simsek', colors: ['#f0d02c', '#1b1c1f'] },
-  { slot: 'helmet', id: 'he_dh', name: 'Zirve DH', price: 6400, desc: 'Full face, uzun siperlik', style: 'full', model: 'rampa', guard: 26, colors: ['#e4572a', '#f7e9c8'], level: 5 },
-  { slot: 'helmet', id: 'he_dh_yaris', name: 'Zirve DH Yarış', price: 6900, desc: 'Full face, uzun siperlik', style: 'full', model: 'rampa', guard: 26, motif: 'yaris', colors: ['#f4f1e9', '#1747a6'], level: 5 },
-  { slot: 'helmet', id: 'he_dh_begonvil', name: 'Zirve DH Begonvil', price: 7300, desc: 'Full face, uzun siperlik', style: 'full', model: 'rampa', guard: 27, motif: 'simsek', colors: ['#1a1b20', '#d8327f'], level: 6 },
-  { slot: 'helmet', id: 'he_karbon', name: 'Zirve Karbon', price: 12500, desc: 'Karbon full face, en sağlamı', style: 'full', model: 'rampa', guard: 34, colors: ['#17181a', '#d8a62a'], carbon: true, level: 8 },
-  { slot: 'helmet', id: 'he_karbon_deniz', name: 'Zirve Karbon Deniz', price: 13500, desc: 'Karbon full face, en sağlamı', style: 'full', model: 'rampa', guard: 34, motif: 'dalga', colors: ['#17181a', '#19b3b8'], carbon: true, level: 9 },
+  // Rox Rampart: colors [arka yarı, ön yarı, amblem]; tones bölge rengi, finish [arka, ön] cila, carbon örgüsü görünen bölgeler (src/models/gear/kask.js)
+  { slot: 'helmet', id: 'he_dh', name: 'Rox Rampart, Ghost', price: 6400, desc: 'Downhill full face, long visor', style: 'full', model: 'rampa', guard: 26, colors: ['#e6e8ec', '#34363b', '#1fd04e'], level: 5 },
+  { slot: 'helmet', id: 'he_dh_kor', name: 'Rox Rampart, Ember', price: 6600, desc: 'Downhill full face, long visor', style: 'full', model: 'rampa', guard: 26, colors: ['#f2571a', '#1b1c20', '#ffffff'], finish: ['parlak', 'mat'], level: 5 },
+  { slot: 'helmet', id: 'he_dh_yaris', name: 'Rox Rampart, Factory', price: 6900, desc: 'Race paint, long visor', style: 'full', model: 'rampa', guard: 26, colors: ['#1450c8', '#f3f5f8', '#ff3b22'], tones: { shellD: '#ff3b22', shellF: '#1450c8' }, finish: ['parlak', 'parlak'], level: 5 },
+  { slot: 'helmet', id: 'he_dh_begonvil', name: 'Rox Rampart, Blossom', price: 7300, desc: 'Downhill full face, long visor', style: 'full', model: 'rampa', guard: 27, colors: ['#ec1f86', '#211a2c', '#ffe14a'], finish: ['parlak', 'mat'], level: 6 },
+  { slot: 'helmet', id: 'he_karbon', name: 'Rox Rampart Carbon, Stealth', price: 12500, desc: 'Carbon shell, the strongest', style: 'full', model: 'rampa', guard: 34, colors: ['#1d1e22', '#17181b', '#e0ad32'], carbon: ['shell', 'shellD'], finish: ['parlak', 'mat'], level: 8 },
+  { slot: 'helmet', id: 'he_karbon_deniz', name: 'Rox Rampart Carbon, Lagoon', price: 13500, desc: 'Carbon shell, the strongest', style: 'full', model: 'rampa', guard: 34, colors: ['#1d1e22', '#0fb5bd', '#ffffff'], carbon: ['shell'], tones: { shellD: '#0fb5bd' }, finish: ['parlak', 'parlak'], level: 9 },
 
   { slot: 'goggles', id: 'go_yok', name: 'Gözlüksüz', price: 0, style: 'none' },
   { slot: 'goggles', id: 'go_seffaf', name: 'Şeffaf cam', price: 350, style: 'goggle', model: 'armeha', frame: '#22252a', lens: '#cfe3ea' },
