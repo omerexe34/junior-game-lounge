@@ -3,10 +3,10 @@
     <string name="app_name">Junior Freeride</string>
 
     <!-- Oyun açılamazsa görünen ekran -->
-    <string name="no_webview_title">Bir parça eksik</string>
-    <string name="no_webview_text">Oyunu telefonundaki \u201CAndroid System WebView\u201D çizer; şu an kapalı ya da güncelleniyor. Play Store\u2019dan güncelle, sonra yeniden dene.</string>
+    <string name="no_webview_title">Güncelleme gerekiyor</string>
+    <string name="no_webview_text">Oyunu \u201CAndroid System WebView\u201D çizer. Şu an kapalı ya da güncelleniyor. Play Store\u2019dan güncelle, sonra yeniden dene.</string>
     <string name="crashed_title">Oyun üst üste kapandı</string>
-    <string name="crashed_text">Kaydın duruyor. Telefonda açık duran öbür uygulamaları kapatıp yeniden dene. Sürerse Play Store\u2019dan \u201CAndroid System WebView\u201D uygulamasını güncelle.</string>
+    <string name="crashed_text">Kaydın duruyor. Arkada açık kalan uygulamaları kapat, yeniden dene. Yine kapanırsa Play Store\u2019dan \u201CAndroid System WebView\u201D uygulamasını güncelle.</string>
     <string name="retry">Yeniden dene</string>
     <string name="update">Play Store\u2019da güncelle</string>
 </resources>

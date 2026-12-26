@@ -1,0 +1,24 @@
+import { h } from './dom.js';
+import tepedenLimana from '../../assets/foto/tepedenLimana.webp';
+import gecitler from '../../assets/foto/gecitler.webp';
+import batiHatti from '../../assets/foto/batiHatti.webp';
+import dag_slalom from '../../assets/foto/dag_slalom.webp';
+import dag_cam from '../../assets/foto/dag_cam.webp';
+import dag_sarikiz from '../../assets/foto/dag_sarikiz.webp';
+import dag_kaz from '../../assets/foto/dag_kaz.webp';
+import m_cinaralti from '../../assets/foto/m_cinaralti.webp';
+import m_saatli from '../../assets/foto/m_saatli.webp';
+import m_kordon from '../../assets/foto/m_kordon.webp';
+import m_bacanak from '../../assets/foto/m_bacanak.webp';
+import m_dag_ocak from '../../assets/foto/m_dag_ocak.webp';
+import m_dag_pump from '../../assets/foto/m_dag_pump.webp';
+import m_dag_kaz from '../../assets/foto/m_dag_kaz.webp';
+import simit from '../../assets/foto/simit.webp';
+
+/** Oyunun içinde çekilmiş fotoğraflar (dev/ui-foto.mjs): hatlar kendi kimliğiyle, meydanlar 'm_' önekiyle. */
+const RAW = { tepedenLimana, gecitler, batiHatti, dag_slalom, dag_cam, dag_sarikiz, dag_kaz, m_cinaralti, m_saatli, m_kordon, m_bacanak, m_dag_ocak, m_dag_pump, m_dag_kaz, simit }, url = {};
+export const hasPhoto = id => !!RAW[id];
+const src = id => (url[id] ||= URL.createObjectURL(new Blob([RAW[id]], { type: 'image/webp' })));
+export const photo = id => h('img.foto', { src: RAW[id] ? src(id) : null, alt: '', draggable: 'false', style: id === 'simit' ? 'object-position:22% 50%' : null }); // simit karenin solunda: dar kutuda kesilmesin
+/** Var olan resmin fotoğrafını değiştirir. */
+export function setPhoto(img, id) { if (img._id !== id) { img._id = id; if (RAW[id]) img.src = src(id); } }

@@ -8,8 +8,8 @@ import { TRANSFERS, SPECIAL, DELIVERIES } from './town-data.js';
 /** Kapsül koridorlar: [ax, az, bx, bz, yarıçap] */
 const lanes = [], rects = [];
 for (const l of LINES) for (let i = 1; i < l.pts.length; i++) lanes.push([...l.pts[i - 1], ...l.pts[i], l.w]);
-for (const t of TRANSFERS) {
-  const s = Math.sin(t.yaw || 0), c = Math.cos(t.yaw || 0), back = t.yaw ? 1 : 13, far = Math.hypot(t.to.x - t.at[0], t.to.z - t.at[1]) + (t.yaw ? 5 : t.to.d / 2 + 5);
+for (const q of TRANSFERS) {
+  const t = q.lane || q, s = Math.sin(t.yaw || 0), c = Math.cos(t.yaw || 0), back = t.yaw ? 1 : 13, far = Math.hypot(t.to.x - t.at[0], t.to.z - t.at[1]) + (t.yaw ? 5 : t.to.d / 2 + 5);
   lanes.push([t.at[0] - s * back, t.at[1] - c * back, t.at[0] + s * far, t.at[1] + c * far, 2.3]);
 }
 // Merdiven ağzı: aşağı düz inen de en az 9 m boş zemin bulur

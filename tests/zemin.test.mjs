@@ -53,17 +53,16 @@ test('yaprak ve ağaç geçişi: çok örnekli ekranda gerçekten saydamlaşır,
     const mats = createMaterials({ level: 'low' }, screen(soft)); assert.equal(SHARED.msaa, soft); assert.equal(mats.leafcard.alphaToCoverage, soft);
     for (const role of ['yakin', 'yer', 'uzak']) {
       const m = lodMaterial(null, 40, 9, role, true, 0.05), s = code(m), f = s.fragmentShader; assert.equal(m.alphaToCoverage, soft); assert.ok(!f.includes('gl_FragCoord'), 'ekran uzayında desen yok'); assert.ok(s.vertexShader.includes('vFade =') && (role === 'uzak' || s.vertexShader.includes('vFade *=')), 'köşe kodu yerine oturdu');
-      const cut = f.indexOf('#include <alphatest_fragment>'), at = f.lastIndexOf('vFade'); assert.ok(cut > 0 && (soft ? at > cut : at < cut), `${role}: pay ${soft ? 'sınamadan sonra' : 'sınamadan önce'} uygulanır`);
+      const cut = f.indexOf('discard'), at = f.indexOf('vCut.z', f.indexOf('void main')); assert.ok(cut > 0 && (soft ? at > 0 && at < cut : at < 0), `${role}: çok örneklide pay saydamlıktır, değilse eşik köşede kayar`); assert.ok(soft || s.vertexShader.includes('.62 - vFade * 1.3'), `${role}: keskin kenarda yaprak kenarından yenir`); assert.ok(!f.includes('#include'), 'three gövdesi derlenmez');
     }
   }
   const [tree, bush, tuft] = ['yakin', 'cali', 'yer'].map(r => lodMaterial(null, 40, 9, r, true, 0.05)); assert.equal(bush.customProgramCacheKey(), tree.customProgramCacheKey(), 'çalı ağacın gölgelendiricisini kullanır, yenisi derlenmez');
   assert.deepEqual([tree, bush, tuft].map(m => m.userData.uR.value.z), [0, 1, 1], 'kameranın dibinde çalı ve ot çekilir, ağaç durur'); assert.equal(code(bush).vertexShader, code(tree).vertexShader);
-  assert.ok(THREE.ShaderChunk.map_fragment.includes('vec4 sampledDiffuseColor'), 'yeni three sürümünde dokunun ham alfası hâlâ bu addadır'); assert.ok(THREE.ShaderChunk.alphatest_fragment.includes('ALPHA_TO_COVERAGE'));
 });
 
 test('çim: bütçesinde kalır, yalnız ot biten yerde ve zeminin üstündedir, yol kenarında kısalır, ayrıntı düşünce önce o gider', () => {
   for (const [level, most] of [['low', 5200], ['mid', 15700]]) {
-    assert.ok(GRASS[level].most * GRASS[level].blades <= most, `${level}: en çok ${GRASS[level].most * GRASS[level].blades} üçgen`);
+    assert.ok(GRASS[level].most * GRASS[level].tufts * 2 <= most, `${level}: en çok ${GRASS[level].most * GRASS[level].tufts * 2} üçgen`);
     const g = new Ground(), hm = { x0: BOUNDS.x0, z0: BOUNDS.z0, cell: 2, ...field((x, z) => 10 + x * 0.2 + Math.sin(z * 0.1) * 2) }; g.setHeightmap(hm); const base = new Uint8Array(W * H * 4).fill(120), green = new Uint8Array(W * H); for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) green[z * W + x] = Math.max(0, Math.min(255, (x + BOUNDS.x0) * 90)); // batı yarısı yol, sınırı 3 m'de açılır
     const macro = { size: 256, data: new Uint8Array(256 * 256 * 4).fill(150) }, scene = new THREE.Scene(), make = () => { const c = createGrass({ scene, ground: g, level, macro }); c.open({ W, H, base, green }); return c; }, cam = new THREE.PerspectiveCamera(62, 2.16), view = { camera: cam, player: { pos: new THREE.Vector3() } };
     const look = (c, x, z, yaw, n = 60) => { cam.position.set(x, g.terrainY(x, z) + 2, z); cam.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw); cam.updateMatrixWorld(); for (let i = 0; i < n; i++) c.update(view); }, list = c => { const a = c.mesh.geometry.attributes.aAt.array, s = c.mesh.geometry.attributes.aInk.data.array; return Array.from({ length: c.count }, (_, i) => [a[i * 4], a[i * 4 + 1], a[i * 4 + 2], s[i * 8 + 3]]); };

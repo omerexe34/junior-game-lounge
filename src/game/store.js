@@ -148,7 +148,7 @@ export function statRows(d) {
   const s = d.stats, h = Math.floor(s.time / 3600), m = Math.floor(s.time / 60) % 60;
   return [
     ['Sürüş süresi', h ? `${h} sa ${m} dk` : `${m} dk`], ['Toplam yol', `${fmt(s.dist / 1000, 1)} km`], ['En yüksek hız', `${fmt(s.topSpeed)} km/sa`],
-    ['En uzun hava süresi', `${fmt(s.air, 2)} sn`], ['En yüksek düşüş', `${fmt(s.drop, 1)} m`], ['En iyi kombo', nokta(s.combo)], ['Transfer', fmt(s.transfers)],
-    ['En uzun transfer zinciri', fmt(s.chain)], ['Kusursuz iniş', fmt(s.perfect)], ['Teslimat', fmt(s.deliveries)], ['Yere kapaklanma', fmt(s.crashes)], ['Toplam kazanç', lira(s.earned)],
+    ['En uzun havada kalış', `${fmt(s.air, 2)} sn`], ['En yüksek iniş', `${fmt(s.drop, 1)} m`], ['En iyi kombo', nokta(s.combo)], ['Transfer', fmt(s.transfers)],
+    ['Art arda transfer', fmt(s.chain)], ['Kusursuz iniş', fmt(s.perfect)], ['Teslimat', fmt(s.deliveries)], ['Düşüş', fmt(s.crashes)], ['Toplam kazanç', lira(s.earned)],
   ].map(([label, value]) => ({ label, value }));
 }

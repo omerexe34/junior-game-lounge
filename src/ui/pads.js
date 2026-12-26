@@ -1,8 +1,9 @@
 import { h, icon, toggler, shower, mover } from './dom.js';
 import { SWIPES } from './fingers.js';
+import { HOP } from './icons.js';
 
 /** Düğme -> simge. Ana diskte yazı yoktur: hep aynı yerde, hep aynı resim. */
-const FACES = { jump: 'jump', brake: 'stop', pedal: 'up', mount: 'bike', left: 'left', right: 'right', tailwhip: 'tailwhip', barspin: 'barspin', superman: 'superman', tabletop: 'tabletop' };
+const FACES = { jump: 0, brake: 'stop', pedal: 'up', mount: 'bike', left: 'left', right: 'right', tailwhip: 'tailwhip', barspin: 'barspin', superman: 'superman', tabletop: 'tabletop' };
 const NAMES = { tailwhip: 'Tailwhip', barspin: 'Barspin', superman: 'Superman', tabletop: 'Tabletop' }, STEPS = 10, WHEEL = 72; // WHEEL px: yönlerin parmağa uzaklığı, başparmağın altında kalmasınlar; klasikte dört hareket düğmesi yan yanadır: adsız ayırt edilmez
 
 /**
@@ -14,7 +15,7 @@ export function createPads() {
   const knob = h('i', null, icon('stop')), stick = h('div.stick', null, knob), ways = h('div.ways', null, Object.entries(SWIPES).map(([dir, move]) => h('em.' + dir, null, icon(move))));
   const el = h('div.pads', { 'aria-hidden': 'true' }, stick), pads = {};
   for (const id in FACES) {
-    const face = h('div.face', null, icon(FACES[id]), NAMES[id] && h('span', null, NAMES[id])), box = h('div.pad.' + id + (NAMES[id] ? '.move' : ''), { hidden: true }, face); el.append(box);
+    const face = h('div.face', null, FACES[id] ? icon(FACES[id]) : h('b', { svg: HOP }), NAMES[id] && h('span', null, NAMES[id])), box = h('div.pad.' + id + (NAMES[id] ? '.move' : ''), { hidden: true }, face); el.append(box);
     pads[id] = { box, show: shower(box), press: toggler(box, 'on'), at: '' };
   }
   const fill = h('u'), setFull = toggler(pads.jump.box, 'full'); pads.jump.box.firstChild.prepend(fill); el.append(ways); // yönler en üstte: diskin yanına değen parmakta hiçbiri diskin altında kalmaz

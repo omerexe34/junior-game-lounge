@@ -3,55 +3,52 @@ import { BOUNDS } from './layout.js';
 import { AT, GLSL_LAMP, GLSL_OUT, GLSL_PACK, GLSL_VERTEX_LIGHT, PK, SUN_TEX, glslSun } from './lite-glsl.js';
 import { SHARED } from './materials.js';
 /**
- * Yakın çim (telefon): kameranın çevresindeki çayırda hücre başına birkaç üçgen sap, tek örnekli çizim. Otun nerede bittiğini, boyunu ve rengini işlemci zemin haritasından
- * okur: 8x8 hücrelik öbeklerin yalnız yeni girilenleri hesaplanır, görünen hücreler sıkışık bir tampona yazılır. Köşe gölgelendiricisi doku okumaz (eski Mali'de pahalıdır),
- * piksel yalnız güneş haritasını okur; ne atma ne karıştırma vardır. Yol ve patika kenarında ot kısalıp biter, yapıların altında hiç yoktur: kenar çizgisi hep görünür.
+ * Yakın çim (telefon): kameranın çevresindeki çayırda hücre başına birkaç ot öbeği, tek örnekli çizim. Öbek, kameraya dönük bir dikdörtgendir; sapları dokudadır (textures.js makeTufts), bu yüzden
+ * ince, sık ve gerçek boydadır. Otun nerede bittiğini, boyunu ve rengini işlemci zemin haritasından okur: 8x8 hücrelik öbeklerin yalnız yeni girilenleri hesaplanır, görünen hücreler sıkışık bir
+ * tampona yazılır. Köşe gölgelendiricisi doku okumaz (eski Mali'de pahalıdır), piksel dokuyu ve güneş haritasını okur. Yol ve patika kenarında ot kısalıp biter, yapıların altında hiç yoktur: kenar çizgisi hep görünür.
  */
-export const GRASS = { low: { cell: 0.36, reach: 13, blades: 4, most: 1300 }, mid: { cell: 0.31, reach: 19, blades: 5, most: 3100 } }; // hücre (m), menzil (m), hücre başına sap, en çok hücre
+export const GRASS = { low: { cell: 0.46, reach: 14, tufts: 2, most: 1200 }, mid: { cell: 0.4, reach: 22, tufts: 2, most: 2900 } }; // hücre (m), menzil (m), hücre başına öbek, en çok hücre
+const MEAN = 0.2, SHOWN = 1.055 * MEAN ** (1 / 2.4) - 0.055; // dokunun orta parlaklığı (bkz. lite-prop.js)
 const SIDE = 8, CELLS = SIDE * SIDE, HASTE = 10; // öbeğin kenarı (hücre); bir karede en çok kaç öbek hesaplanır
 const full = v => (v === 1 ? 255 : v), smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-const VERT = ({ cell, reach }) => /* glsl */`
+const VERT = ({ cell, reach }, soft) => /* glsl */`
 precision highp float; precision highp int;
-in vec3 position; in vec4 aAt, aInk, aMore; // position: yan (-1, 1; uçta 0), boy payı, sap sırası. aAt: hücrenin kökü ve sayısı. aInk: zeminin rengi, boy payı. aMore: eğim (2), gürlük, menzil
+in vec3 position; in vec4 aAt, aInk, aMore; // position: yan (-1, 1), boy payı (0 kök, 1 uç), öbek sırası. aAt: hücrenin kökü ve sayısı. aInk: zeminin rengi, boy payı. aMore: eğim (2), gürlük, menzil
 uniform mat4 projectionMatrix, viewMatrix; uniform vec3 cameraPosition, uBike; uniform float uWide;
 ${GLSL_PACK}
-out mediump vec3 vLit, vDark; out highp vec3 vSunN, vSunF;
+out mediump vec3 vLit, vDark, vCut; out highp vec2 vUv; out highp vec3 vSunN, vSunF;
 ${GLSL_VERTEX_LIGHT}
 ${GLSL_LAMP}
 ${GLSL_OUT}
 void main() {
-  float lush = aMore.z, t = position.y; bool bloom = fract( aAt.w * 417.3 ) > .955 - lush * .05 && position.z < 1.5; // çiçek: ters ve düz iki üçgen üst üste, küçük bir yıldız
-  vec4 q = fract( aAt.w * vec4( 91.7, 57.3, 31.9, 73.1 ) + ( bloom ? 0. : position.z ) * vec4( .618, .382, .754, .247 ) ); vec2 o = ( q.xy - .5 ) * ${(cell * 0.8).toFixed(3)}, slope = ( aMore.xy - .5 ) * 3.;
-  vec3 root = aAt.xyz + vec3( o.x, dot( o, slope ) - .02, o.y ), d = root - cameraPosition; float l = length( d.xz ), k = aInk.a * smoothstep( 1., .78, l / ( aMore.w * ${reach.toFixed(1)} ) ) * smoothstep( .7, 1.6, l );
-  if ( k < .04 ) { gl_Position = vec4( 2., 2., 2., 1. ); vLit = vDark = vec3( 0. ); vSunN = vSunF = vec3( 0. ); return; }
-  float h = ( .12 + .14 * q.z + .17 * lush * q.w ) * k, time = uPk[ ${AT.flat} ].w, a = q.w * 6.2832, gust = sin( time * 1.9 + root.x * .55 + root.z * .4 ) * .5 + sin( time * 3.1 + root.x * 1.7 ) * .25;
-  vec2 dir = vec2( cos( a ), sin( a ) ), side = vec2( - d.z, d.x ) / max( l, .01 ), away = root.xz - uBike.xz; float push = max( 0., 1. - length( away ) / .8 ) * step( abs( root.y - uBike.y ), 1. ); // tekerin değdiği ot yana yatar
-  float wide = max( bloom ? .02 + .0016 * l : .009 + .0018 * l, l * uPk[ ${AT.lift} ].z * .7 ) * uWide; // sap hep kameraya enlidir ve bir pikselden ince olmaz
-  vec3 P = root; P.xz += side * ( position.x * wide ); h *= 1. - push * .7;
-  if ( bloom ) P.y += h + ( position.z < .5 ? 1.73 : -1.73 ) * ( .667 - t ) * wide; else {
-     P.xz += t * ( h * ( dir * .6 + vec2( .35, .15 ) * gust ) + normalize( away + 1e-4 ) * push * .3 ); P.y += h * t; }
-  gl_Position = projectionMatrix * ( viewMatrix * vec4( P, 1. ) ); pkSunAt( root + vec3( 0., .1, 0. ), vec3( 0., 1., 0. ), vSunN, vSunF, false );
-  vec3 N = normalize( vec3( dir.x * .14 - slope.x, 1., dir.y * .14 - slope.y ) ), L = uPk[ ${AT.sun} ].xyz, base = aInk.rgb * aInk.rgb, c = mix( base * .7, base * mix( vec3( 1.3, 1.38, 1. ), vec3( 1.85, 1.5, .95 ), step( .74, q.y ) ) + vec3( .02, .024, .004 ), t );
-  if ( bloom ) c = q.y > .6 ? vec3( .7, .07, .04 ) : q.y > .3 ? vec3( .85, .6, .1 ) : q.y > .15 ? vec3( .46, .3, .66 ) : vec3( .8, .76, .66 );
-  vec3 amb = pkAmbient( N ) * ( .7 + .3 * t ) + uPk[ ${AT.amb} ].w; if ( uPk[ ${AT.sun} ].w > .01 ) amb += pkLamp( P, 1. ); float back = max( dot( normalize( d ), L ), 0. ); back *= back; // güneşe karşı uçlar parlar
-  vec4 fog = pkFog( P - cameraPosition ); vDark = pkOut( c * amb ) * fog.a + fog.rgb; vLit = pkOut( c * ( amb + uPk[ ${AT.light} ].rgb * ( max( dot( N, L ), 0. ) + back * back * .5 * t ) ) ) * fog.a + fog.rgb;
+  float lush = aMore.z, t = position.y; vec4 q = fract( aAt.w * vec4( 91.7, 57.3, 31.9, 73.1 ) + position.z * vec4( .618, .382, .754, .247 ) ); vec2 o = ( q.xy - .5 ) * ${(cell * 1.1).toFixed(3)}, slope = ( aMore.xy - .5 ) * 3.;
+  vec3 root = aAt.xyz + vec3( o.x, dot( o, slope ) - .03, o.y ), d = root - cameraPosition; float l = length( d.xz ), k = aInk.a * smoothstep( 1., .72, l / ( aMore.w * ${reach.toFixed(1)} ) ) * smoothstep( .7, 1.6, l );
+  if ( k < .06 ) { gl_Position = vec4( 2., 2., 2., 1. ); vLit = vDark = vCut = vSunN = vSunF = vec3( 0. ); vUv = vec2( 0. ); return; }
+  float dry = clamp( ( aInk.r - aInk.g ) * 5. + .3, .08, .7 ), kind = q.w < dry ? 1. : q.w > .985 - lush * .035 ? 2. + step( .6, q.z ) : 0., time = uPk[ ${AT.flat} ].w, gust = sin( time * 1.9 + root.x * .55 + root.z * .4 ) * .5 + sin( time * 3.1 + root.x * 1.7 ) * .25; // kuru zeminde kuru ot, gür yerde seyrek çiçek
+  float h = ( .16 + .14 * q.z + .16 * lush ) * ( kind > .5 ? 1.2 : 1. ) * k, wide = ( .05 + .55 * h + .06 * q.y ) * uWide; vec2 side = vec2( - d.z, d.x ) / max( l, .01 ), away = root.xz - uBike.xz; float push = max( 0., 1. - length( away ) / .8 ) * step( abs( root.y - uBike.y ), 1. ); // tekerin değdiği ot yana yatar
+  vec2 across = side * ( position.x * wide ); vec3 P = root + vec3( across.x, dot( across, slope ), across.y ); P.xz += t * h * ( ( q.xz - .5 ) * .5 + vec2( .3, .13 ) * gust ) + t * normalize( away + 1e-4 ) * push * .3; P.y += h * t * ( 1. - push * .65 );
+  gl_Position = projectionMatrix * ( viewMatrix * vec4( P, 1. ) ); pkSunAt( root + vec3( 0., .1, 0. ), vec3( 0., 1., 0. ), vSunN, vSunF, false ); vUv = vec2( ( kind + .5 + position.x * ( q.y > .5 ? .49 : - .49 ) ) * .25, t * .985 + .004 );
+  float px = l * uPk[ ${AT.lift} ].z * 64. / wide, slim = ${soft ? 'clamp( 2.5 / max( px, .01 ), 2.5, 7. )' : '8.'}; vCut = vec3( ( 1. + .16 * max( 0., log2( max( px, .01 ) ) ) ) * slim, .5 - .4 * slim, smoothstep( .06, .3, k ) ); // px: piksele düşen doku noktası; uzakta ince saplar silinmesin
+  vec3 N = normalize( vec3( - slope.x, 1., - slope.y ) ), L = uPk[ ${AT.sun} ].xyz, base = aInk.rgb * aInk.rgb, c = kind > 1.5 ? vec3( .8 ) : mix( base, vec3( dot( base, vec3( .3, .59, .11 ) ) ), .12 ) * ( kind > .5 ? vec3( 2.5, 2.4, 2.35 ) : vec3( 1.8, 2., 1.85 ) ) * ( .8 + .4 * q.x );
+  c *= ${MEAN}; vec3 amb = pkAmbient( N ) * ( .75 + .25 * t ) + uPk[ ${AT.amb} ].w; if ( uPk[ ${AT.sun} ].w > .01 ) amb += pkLamp( P, 1. ); float back = max( dot( normalize( d ), L ), 0. ); back *= back; // güneşe karşı uçlar parlar
+  vec4 fog = pkFog( P - cameraPosition ); fog *= ${(1 / SHOWN).toFixed(4)}; vDark = pkOut( c * amb ) * fog.a + fog.rgb; vLit = pkOut( c * ( amb + uPk[ ${AT.light} ].rgb * ( max( dot( N, L ), 0. ) + back * back * .5 * t ) ) ) * fog.a + fog.rgb;
 }`;
-const FRAG = mid => /* glsl */`
+const FRAG = (mid, soft) => /* glsl */`
 precision mediump float;
 ${GLSL_PACK}
-in vec3 vLit, vDark; in highp vec3 vSunN, vSunF; out vec4 outColor;
+uniform sampler2D uTuft; in highp vec2 vUv; in vec3 vLit, vDark, vCut; in highp vec3 vSunN, vSunF; out vec4 outColor;
 ${glslSun(mid)}
-void main() { outColor = vec4( mix( vDark, vLit, pkSun( vSunN, vSunF ) ), 1. ); }`;
+void main() { vec4 t = texture( uTuft, vUv ); float a = clamp( t.a * vCut.x + vCut.y, 0., 1. )${soft ? ' * vCut.z' : ''}; if ( a < ${soft ? '.12' : '.5'} ) discard; outColor = vec4( t.rgb * mix( vDark, vLit, pkSun( vSunN, vSunF ) ), a ); }`;
 
-/** ground: Ground (arazinin yüksekliği). macro: { size, data } gürültü. Dönen: { mesh, open(field), update(view), setDetail(k), count }. field: { W, H, base, green } (lite-terrain.js); green: otun payı, 1: üstü çimli duvar. */
-export function createGrass({ scene, ground, level, macro }) {
-  const G = GRASS[level], { cell, reach, blades, most } = G, B = cell * SIDE, half = Math.ceil(reach / B), M = 2 * half + 2, { x0, z0, x1, z1 } = BOUNDS;
-  // ---- ağ: hücre başına blades üçgen
-  const P = [], at = new Float32Array(most * 4), ink = new Uint8Array(most * 8), geo = new THREE.InstancedBufferGeometry(); for (let b = 0; b < blades; b++) P.push(-1, 0, b, 1, 0, b, 0, 1, b);
+/** ground: Ground (arazinin yüksekliği). macro: { size, data } gürültü, tuft: öbek dokusu. Dönen: { mesh, open(field), update(view), setDetail(k), count }. field: { W, H, base, green } (lite-terrain.js); green: otun payı, 1: üstü çimli duvar. */
+export function createGrass({ scene, ground, level, macro, tuft = null }) {
+  const G = GRASS[level], { cell, reach, tufts, most } = G, soft = SHARED.msaa, B = cell * SIDE, half = Math.ceil(reach / B), M = 2 * half + 2, { x0, z0, x1, z1 } = BOUNDS;
+  // ---- ağ: hücre başına tufts dikdörtgen
+  const P = [], I = [], at = new Float32Array(most * 4), ink = new Uint8Array(most * 8), geo = new THREE.InstancedBufferGeometry(); for (let b = 0; b < tufts; b++) { P.push(-1, 0, b, 1, 0, b, 1, 1, b, -1, 1, b); I.push(b * 4, b * 4 + 1, b * 4 + 2, b * 4, b * 4 + 2, b * 4 + 3); } geo.setIndex(I);
   const aAt = new THREE.InstancedBufferAttribute(at, 4), pair = new THREE.InstancedInterleavedBuffer(ink, 8); for (const a of [aAt, pair]) a.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('aAt', aAt); geo.setAttribute('aInk', new THREE.InterleavedBufferAttribute(pair, 4, 0, true)); geo.setAttribute('aMore', new THREE.InterleavedBufferAttribute(pair, 4, 4, true)); geo.instanceCount = 1; // 1: yükleme perdesindeki çizimde gölgelendirici derlensin
-  const uBike = { value: new THREE.Vector3() }, uWide = { value: 1 }, mesh = new THREE.Mesh(geo, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, name: 'cim', vertexShader: VERT(G), fragmentShader: FRAG(level === 'mid'), side: THREE.DoubleSide, uniforms: { uPk: { value: PK }, uSunT: { value: SUN_TEX }, uLamps: SHARED.uLamps, uBike, uWide } }));
+  const uBike = { value: new THREE.Vector3() }, uWide = { value: 1 }, mesh = new THREE.Mesh(geo, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, name: 'cim', vertexShader: VERT(G, soft), fragmentShader: FRAG(level === 'mid', soft), side: THREE.DoubleSide, alphaToCoverage: soft, uniforms: { uTuft: { value: tuft }, uPk: { value: PK }, uSunT: { value: SUN_TEX }, uLamps: SHARED.uLamps, uBike, uWide } }));
   mesh.name = 'cim'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.renderOrder = -1; scene.add(mesh); // araziden önce çizilir: otun arkasında kalan zemin boyanmaz
 
   // ---- öbekler: kameranın çevresinde dönen M x M'lik halka. Öbeğin yalnız ot biten hücreleri saklanır

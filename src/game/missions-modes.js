@@ -62,14 +62,14 @@ export function raceRun(ctx, item, flying = false) {
   /** Bitişin yanından mı geçildi: çizgi aşıldı ya da altına inildi (bütün yarışlar iniştir). Yardım açıkken yarış orada cezayla biter, son kapı için yokuş geri tırmandırılmaz. */
   const wide = q => { const F = P[n - 1]; return !back && aim >= n - 1 && (along(F, q.x, q.z) > 1 || q.y < F.y - 1.5) && flat(q, F) < 45 && Math.abs(q.y - F.y) < 14; };
   function miss() {
-    if (back) { if (!warned) { warned = true; warn('Kapıyı kaçırdın', i + 1 < n ? `Geri dön ya da sonrakinden geç: +${penalty} sn` : 'Bitiş kapısından geçmelisin', 'bad'); } return; }
-    if (aim >= n - 1) { if (!warned) { warned = true; warn('Kapıyı kaçırdın', 'Bitiş kapısından geçmelisin', 'bad'); } return; }
-    aim++; warned = false; markers.gates(P, aim); warn('Kapı kaçtı', `Boş ver, sonrakine sür: +${penalty} sn`, 'bad');
+    if (back) { if (!warned) { warned = true; warn('Kapı kaçtı', i + 1 < n ? `Geri dön ya da devam et, +${penalty} sn` : 'Bitiş kapısından geç', 'bad'); } return; }
+    if (aim >= n - 1) { if (!warned) { warned = true; warn('Kapı kaçtı', 'Bitiş kapısından geç', 'bad'); } return; }
+    aim++; warned = false; markers.gates(P, aim); warn('Kapı kaçtı', `Devam et, +${penalty} sn`, 'bad');
   }
   /** aside: bitiş kapısının kendisi de kaçtı. */
   function reach(k, time, aside = false) {
     pulls = 0;
-    const lost = k - i + aside; if (lost) { const fine = penalty * lost; t += fine; time += fine; skipped += lost; for (let j = i; j < k; j++) splits[j] = time; if (aside) warn('Bitişi yandan geçtin', `+${penalty} sn ceza`, 'bad'); else if (back || k > aim) warn('Kapı atladın', `+${fine} sn ceza`, 'bad'); }
+    const lost = k - i + aside; if (lost) { const fine = penalty * lost; t += fine; time += fine; skipped += lost; for (let j = i; j < k; j++) splits[j] = time; if (aside) warn('Bitişi yandan geçtin', `+${penalty} sn`, 'bad'); else if (back || k > aim) warn('Kapı kaçtı', `+${fine} sn`, 'bad'); }
     splits[k] = time; i = aim = k + 1; warned = false; delta = old?.s?.[k] != null ? time - old.s[k] : null;
     bus.emit('checkpoint', { i: k, n: n - 1, time, delta }); if (i >= n) return end(time); markers.gates(P, i);
   }
@@ -87,10 +87,10 @@ export function raceRun(ctx, item, flying = false) {
       const q = p.pos; onBike = p.mode !== 'walk';
       if (phase === 'fly') { clock += dt; if (along(P[0], q.x, q.z) > -0.2 || clock > ROLLING) { go(p); bus.emit('checkpoint', { i: 0, n: n - 1, time: 0, delta: null }); } last.x = q.x; last.y = q.y; last.z = q.z; return; } // az önceki ışınlanma da burada yutulur
       if (phase !== 'goto' && jump && inPlace(p)) { phase = 'goto'; ghost.hide(); markers.gates(P, 0); }
-      if (phase === 'run' && jump) return ctx.fail('Yarış bırakıldı: ışınlandın'); // yakındaki işarete dönmek de kestirme sayılır
+      if (phase === 'run' && jump) return ctx.fail('Işınlanınca yarış biter'); // yakındaki işarete dönmek de kestirme sayılır
       if (phase === 'goto') { if (inPlace(p)) { phase = 'count'; count = COUNT; t = 0; bus.emit('countdown', { n: COUNT }); } }
       else if (phase === 'count') {
-        if (!inPlace(p)) { phase = 'goto'; ctx.say('Erken çıkış', 'Takın arkasına dön, geri sayım yeniden başlar', 'bad'); }
+        if (!inPlace(p)) { phase = 'goto'; ctx.say('Erken çıktın', 'Takın arkasına dön', 'bad'); }
         else { const c = Math.ceil(count); count -= dt; if (count <= 0) { go(p); bus.emit('countdown', { n: 0 }); } else if (Math.ceil(count) < c) bus.emit('countdown', { n: Math.ceil(count) }); }
       } else {
         t += dt; clock += dt; if (whole) rec.step(dt, q, p.yaw); ghost.update(clock, dt, p); if (t > limit) return ctx.fail('Süre doldu', true);
@@ -113,15 +113,15 @@ export function raceRun(ctx, item, flying = false) {
     get route() { path.i = phase === 'run' ? Math.min(aim, n - 1) : phase === 'fly' ? 1 : 0; return path; },
     hud(o) {
       const g = P[phase === 'run' ? Math.min(aim, n - 1) : phase === 'fly' ? 1 : 0]; o.title = race.name; o.x = g.x; o.y = g.y; o.z = g.z; o.progress = null; o.time = null;
-      if (phase === 'fly') { o.sub = ''; o.time = 0; } else if (phase === 'goto') o.sub = onBike ? 'Başlangıç takının arkasında dur' : 'Bisikletine bin'; else if (phase === 'count') { o.title = `Hazır ol: ${Math.max(1, Math.ceil(count))}`; o.sub = 'Çizgiyi geçme'; o.time = 0; }
+      if (phase === 'fly') { o.sub = ''; o.time = 0; } else if (phase === 'goto') o.sub = onBike ? 'Takın arkasında dur' : 'Bisikletine bin'; else if (phase === 'count') { o.title = `Hazır ol: ${Math.max(1, Math.ceil(count))}`; o.sub = 'Çizgiyi geçme'; o.time = 0; }
       else { o.time = t; o.progress = (i - 1) / (n - 1); o.sub = !onBike ? 'Bisikletine bin, süre işliyor' : (aim === n - 1 ? 'Son kapı' : `Kapı ${aim}/${n - 1}`) + (warned ? ', geri dön' : delta != null ? `   ${fmtDelta(delta)}` : ''); }
     },
   };
 }
 
-/* ---------------- Puan bölgesi ---------------- */
+/* ---------------- Meydan: 60 saniyede en çok puan ---------------- */
 export const ZONE_TIME = 60;
-const GRACE = 5, OUT_LIMIT = { kolay: 20, normal: 12, pro: 8 }, MED_TR = ['bronz', 'gümüş', 'altın'];
+const GRACE = 5, OUT_LIMIT = { kolay: 20, normal: 12, pro: 8 }, MED_TR = ['Bronz', 'Gümüş', 'Altın'];
 export function zoneRun(ctx, item) {
   const { store } = ctx, z = item.src, T = z.target, best = store.data.best[item.id], away = OUT_LIMIT[store.data.settings.assist] || OUT_LIMIT.pro;
   let phase = 'goto', left = ZONE_TIME, score = 0, held = 0, was = 0, open = false, grace = GRACE, out = 0, inside = false, medal = 0;
@@ -130,7 +130,7 @@ export function zoneRun(ctx, item) {
     score += held; held = 0; medal = Math.max(medal, zoneMedal(T, score)); const prev = paid(store, item), pay = medalPay(ZONE_PAY, medal, prev, item.count), record = best == null || score > best;
     if (record && score > 0) store.data.best[item.id] = Math.round(score);
     if (!medal) return ctx.fail(`Bronz için ${num(T.bronze)} puan gerek`, true, { score: Math.round(score), before: best ?? null });
-    store.stat('zoneWins', 1); store.data.done['md:' + item.id] = Math.max(prev, medal); ctx.finish({ medal: MEDALS[medal], score: Math.round(score), before: best ?? null, ...pay, parts: [['Puan bölgesi', pay.money]] });
+    store.stat('zoneWins', 1); store.data.done['md:' + item.id] = Math.max(prev, medal); ctx.finish({ medal: MEDALS[medal], score: Math.round(score), before: best ?? null, ...pay, parts: [['Madalya primi', pay.money]] });
   }
   const num = v => Math.round(v).toLocaleString('tr-TR');
   return {
@@ -140,13 +140,13 @@ export function zoneRun(ctx, item) {
       if (e.state === 'add') { const v = Math.round(e.total * e.mult); if (inside && phase !== 'goto') held += v - was; was = v; open = true; return; }
       // Kasaya yazıldı ya da koptu (yardımda bir payı kurtulur): bölgede kazanılan kadarı sayılır, nerede bittiği önemli değil
       const won = e.state === 'bank' ? held * (e.part ?? 1) : 0; open = false; held = was = 0; if (phase !== 'run' || !won) return;
-      score += won; const m = zoneMedal(T, score); if (m > medal) { medal = m; ctx.say(['', 'Bronz cepte', 'Gümüşe çıktın', 'Altın! Süre bitene kadar rekor senin'][m], num(score) + ' puan', 'good'); }
+      score += won; const m = zoneMedal(T, score); if (m > medal) { medal = m; ctx.say(['', 'Bronz aldın', 'Gümüş aldın', 'Altın aldın'][m], num(score) + ' puan', 'good'); }
     },
     update(dt, p) {
       const d = flat(p.pos, z); inside = d <= z.r * 1.05 && Math.abs(p.pos.y - z.y) < 14;
       if (phase === 'goto') { if (inside) { phase = 'ready'; } return; }
       if (phase === 'ready') { if (!inside) phase = 'goto'; else if ((p.airborne ?? !p.grounded) || open) phase = 'run'; else return; }
-      if (inside) out = 0; else { if (!out) ctx.say('Bölgeden çıktın', 'Dışarıda kombo sayılmaz, geri dön', 'bad'); out += dt; if (out > away) return medal || zoneMedal(T, score + held) ? end() : ctx.fail('Bölgeden çıktın'); }
+      if (inside) out = 0; else { if (!out) ctx.say('Meydandan çıktın', 'Geri dön, dışarıda puan yok', 'bad'); out += dt; if (out > away) return medal || zoneMedal(T, score + held) ? end() : ctx.fail('Meydandan çıktın'); }
       if (left > 0) { left = Math.max(0, left - dt); return; }
       if (open && inside && grace > 0) { grace -= dt; return; } // süre dolarken açık kalan son komboya izin ver
       end();
@@ -158,8 +158,8 @@ export function zoneRun(ctx, item) {
     pace: () => (phase !== 'goto' && inside && z.r < 24 ? 5.6 : 99),
     hud(o) {
       o.title = z.name; o.x = z.x; o.y = z.y; o.z = z.z; o.time = left; const next = [T.bronze, T.silver, T.gold][Math.min(2, medal)]; o.progress = sat((score + held) / next);
-      if (phase === 'goto') { o.sub = 'Bölgeye gir'; o.time = null; o.progress = null; } else if (phase === 'ready') o.sub = 'Süre ilk zıplayışında başlar';
-      else { if (inside) o.x = o.y = o.z = null; o.sub = out ? 'Bölgeye dön!' : left <= 0 ? 'Son kombo!' : `${num(score + held)} / ${num(next)} (${MED_TR[Math.min(2, medal)]})`; }
+      if (phase === 'goto') { o.sub = 'Meydana gir'; o.time = null; o.progress = null; } else if (phase === 'ready') o.sub = 'İlk zıplayışta süre başlar';
+      else { if (inside) o.x = o.y = o.z = null; o.sub = out ? 'Meydana dön' : left <= 0 ? 'Son kombo' : score + held >= next ? 'Altın aldın' : `${MED_TR[Math.min(2, medal)]} için ${num(next - score - held)} puan daha`; }
     },
   };
 }
@@ -171,9 +171,9 @@ export function deliveryRun(ctx, item) {
   const need = () => Math.min(SIMIT_PER_PACK, simit - Math.max(0, plan.stops.length - 1 - k)); // kalan her müşteriye en az bir simit ayır
   function give(p) {
     const s = plan.stops[k], c = Math.max(1, need()); given.push(c); simit -= c; k++; store.stat('simitSold', c); markers.burst(s.x, s.y + 1.1, s.z, 'simit'); bus.emit('checkpoint', { i: k, n: plan.stops.length, time: plan.limit - left });
-    if (k < plan.stops.length) { markers.target(plan.stops[k]); ctx.say(s.name || 'Teslim edildi', c < SIMIT_PER_PACK ? `${c} simit verdin, eksik ama sıcak` : 'Mis gibi, eline sağlık', 'good'); return; }
+    if (k < plan.stops.length) { markers.target(plan.stops[k]); ctx.say(s.name || 'Teslim edildi', c < SIMIT_PER_PACK ? `Yalnız ${c} simit verdin` : 'Eline sağlık', 'good'); return; }
     const pay = deliveryPay(plan, given, left); store.stat('deliveries', 1); if (!(store.data.best[item.id] >= pay.money)) store.data.best[item.id] = pay.money;
-    ctx.finish({ money: pay.money, xp: pay.xp, time: plan.limit - left, note: pay.clean ? 'Tek simit düşmedi' : `${pay.sold} simit ulaştı`, parts: [['Teslimat', pay.money - pay.tip - pay.clean], ['Bahşiş', pay.tip], ['Temizlik primi', pay.clean]] });
+    ctx.finish({ money: pay.money, xp: pay.xp, time: plan.limit - left, note: pay.clean ? 'Tek simit düşmedi' : `${pay.sold} simit ulaştı`, parts: [['Teslimat', pay.money - pay.tip - pay.clean], ['Bahşiş', pay.tip], ['Eksiksiz teslim', pay.clean]] });
   }
   return {
     item, at: from, plan, get phase() { return phase; }, get simit() { return simit; }, get stop() { return k; }, get left() { return left; },
@@ -183,7 +183,7 @@ export function deliveryRun(ctx, item) {
     },
     update(dt, p, jump) {
       if (phase === 'goto') { if (flat(p.pos, from) < 6 && Math.abs(p.pos.y - from.y) < 4) { phase = 'run'; markers.target(plan.stops[0]); ctx.say(`${plan.stops.length} paket, ${plan.simit} simit`, 'Düşersen simit eksilir', 'info'); } return; }
-      if (jump) return ctx.fail('Servisle ya da işaretle simit taşınmaz'); left -= dt; if (left <= 0) return ctx.fail('Simitler soğudu', true);
+      if (jump) return ctx.fail('Işınlanınca simitler geride kalır'); left -= dt; if (left <= 0) return ctx.fail('Simitler soğudu', true);
       const s = plan.stops[k], near = flat(p.pos, s) < 4.5 && Math.abs(p.pos.y - s.y) < 3.5 && p.mode !== 'crash'; slow = near && Math.abs(p.speed) > 5; if (near && !slow) give(p);
     },
     keep: () => [phase, +left.toFixed(1), simit, k, given], load(s) { let done; [phase, left, simit, k, done] = s; given.push(...done); if (phase === 'run') markers.target(plan.stops[k]); }, // plan teslimat sayısından üretilir, aynısı çıkar
@@ -192,7 +192,7 @@ export function deliveryRun(ctx, item) {
     hud(o) {
       const s = phase === 'goto' ? from : plan.stops[Math.min(k, plan.stops.length - 1)]; o.x = s.x; o.y = s.y; o.z = s.z;
       if (phase === 'goto') { o.title = item.name; o.sub = 'Önce simitçiye uğra'; o.time = o.progress = null; }
-      else { o.title = `${k + 1}/${plan.stops.length}  ${s.name || 'Müşteri'}`; o.sub = slow ? 'Yavaşla, simitleri fırlatma' : `${simit} simit yolda`; o.time = left; o.progress = left / plan.limit; }
+      else { o.title = `${k + 1}/${plan.stops.length}  ${s.name || 'Müşteri'}`; o.sub = slow ? 'Yavaşla' : `${simit} simit var`; o.time = left; o.progress = left / plan.limit; }
     },
   };
 }
@@ -204,6 +204,6 @@ export function transferRun(ctx, item) {
     item, at: item.at, phase: 'run', free: true, on(type, e) { if (type === 'transfer' && e.id === t.id) ctx.close(); },
     /** Hedef havalanana dek kalkıştır: iniş yerini erken göstermek, okları kalkışın çevresinden iniş yerine götürüyordu. */
     update(dt, p) { near = flat(p.pos, t.from) < 25 && Math.abs(p.pos.y - t.from.y) < 5; flying = p.airborne && (flying || near && flat(p.pos, t.from) < 6 && p.pos.y > t.from.y - 0.5 && Math.cos(p.yaw - t.from.yaw) > 0.5); },
-    hud(o) { const b = flying ? t.to : t.from; o.title = t.name; o.x = b.x; o.y = b.y; o.z = b.z; o.time = o.progress = null; o.sub = near && t.minSpeed ? `En az ${Math.round(t.minSpeed * 3.6)} km/sa ile gir` : t.desc || 'Tebeşir okunu bul'; },
+    hud(o) { const b = flying ? t.to : t.from; o.title = t.name; o.x = b.x; o.y = b.y; o.z = b.z; o.time = o.progress = null; o.sub = near && t.minSpeed ? `En az ${Math.round(t.minSpeed * 3.6)} km/sa ile gir` : t.desc || 'Yerdeki tebeşir okunu bul'; },
   };
 }

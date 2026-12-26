@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { Sculpt, newBuf, appendBuf, toFxGeometry } from './kit-mesh.js';
 import { clusterIndex } from '../core/cluster.js';
 import { once } from '../core/release.js';
-import { SHARED, GLSL_BEAM_IN, GLSL_HORIZON } from './materials.js';
+import { leanProp } from './lite-prop.js';
+import { SHARED, GLSL_BEAM_IN, GLSL_HORIZON, phonePath } from './materials.js';
 /**
  * Canlıların ortak iskeleti: yüzlerce kemik tek SkinnedMesh'te toplanır (kaç canlı olursa olsun 1 çizim çağrısı).
  * Kemikler THREE.Bone değildir; matrisler doğrudan dokuya yazılır. Dinlenme pozunda her kemiğin dönüşü birimdir.
@@ -106,7 +107,7 @@ const LAMP_VERTEX = `  if (uNight > .01) {
 
 /** Köşe rengi (karekök kodlu) + aFx (parlaklık, doku payı, gece ışıması, renk çarpanı 1..8). map: kasabalıların dokusu; dokusuzlar da aynı gölgelendiriciyi kullanır. Sis, dünya malzemeleriyle aynı ufuk rengidir. İki yüz de çizilir: kol ağzından, etek ve önlük altından bakınca kumaşın koyu içi görünür. */
 export function lifeMaterial(map = null) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map, side: THREE.DoubleSide, shadowSide: THREE.BackSide }); m.name = 'canli'; m.defines = { ...m.defines, JF_WORLD: '' };
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, map, side: THREE.DoubleSide, shadowSide: THREE.BackSide }); m.name = 'canli'; if (map && phonePath()) map.colorSpace = THREE.NoColorSpace; m.defines = { ...m.defines, JF_WORLD: '' };
   m.onBeforeCompile = s => {
     for (const k of ['uHorizon', 'uGlow', 'uGlowK', 'uSunFlat', 'uNight', 'uLamps', 'uHeightBox', 'uBeam', 'uBeamD']) s.uniforms[k] = SHARED[k];
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aFx; varying vec4 vFx; varying vec3 vJfW, vLamp; uniform highp sampler2D uLamps; uniform highp vec4 uHeightBox; uniform float uNight; ${GLSL_BEAM_IN}`)
@@ -116,6 +117,7 @@ ${LAMP_VERTEX}`)
       // Köşe başına en çok iki kemik vardır: üç.js'in dört kemiklik okuması (16 doku erişimi) yerine çoğu köşede 4, eklemde 8 erişim
       .replace('#include <skinbase_vertex>', 'mat4 jfBone = getBoneMatrix( skinIndex.x ); if ( skinWeight.y > 0. ) jfBone = jfBone * skinWeight.x + getBoneMatrix( skinIndex.y ) * skinWeight.y;')
       .replace('#include <skinnormal_vertex>', 'objectNormal = mat3( jfBone ) * objectNormal;').replace('#include <skinning_vertex>', 'transformed = ( jfBone * vec4( transformed, 1. ) ).xyz;');
+    if (phonePath()) return leanProp(s, { map: !!map, tint: map ? 'vFx.y' : '', gloss: 'mix( .05, .86, vFx.x )', glow: 'vColor.rgb * vFx.z * ( .1 + 1.6 * uNight )', lamp: 'vLamp', back: true });
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vFx; varying vec3 vJfW, vLamp; uniform float uNight;\n' + GLSL_HORIZON)
       .replace('#include <map_fragment>', '#ifdef USE_MAP\n  diffuseColor.rgb *= mix(vec3(1.0), texture2D(map, vMapUv).rgb, vFx.y);\n#endif\n  bool jfIn = !gl_FrontFacing && dot(vNormal, vViewPosition) < 0.; if (jfIn) diffuseColor.rgb *= .5;')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  if (!gl_FrontFacing && !jfIn) normal = - normal;') // bükülen eklemde ters dönen incecik üçgen dış yüz sayılır

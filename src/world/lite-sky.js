@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { GLSL_HORIZON } from './materials.js';
 /**
  * Telefon yolunun gökyüzü, denizi, uzak karası ve yansıma dokusu. Görüntü masaüstüyle aynı formüllerden çıkar (environment.js), hesap yer değiştirir:
- *  - Bulutlar bir kez dokuya pişer: kalınlık, güneşe göre eğimin iki bileşeni ve ince tüy bulut. Işık ve renk pikselde uniformlardan gelir;
- *    saat değişince yeniden çizmek gerekmez. Rüzgâr, kubbenin ağır ağır dönmesidir.
- *  - Gök geçişi köşede hesaplanır; yıldızlar noktadır, yalnız gece çizilir.
+ *  - Bulutların biçimi bir kez dokuya pişer: kalınlık, güneşe göre eğimin iki bileşeni ve ince tüy bulut. Işığı ikinci bir dokuya, sürerken dilim dilim pişer (LIT_F).
+ *    Rüzgâr, kubbenin ağır ağır dönmesidir.
+ *  - Gök geçişi köşede hesaplanır, pikselde tek doku okunur; güneş ile ay küçük birer karedir, yıldızlar noktadır ve yalnız gece çizilir.
  *  - Deniz gökten önce, karadan sonra çizilir; her piksel bir derinlik ve iki dalga okur. İnce dalga, pırıltı ve köpük yalnız göründükleri yerde.
  */
 /** Doğrusal renk → ekran rengi (sRGB). Karekök uzayında ikinci derece, en çok 2/255 sapar. */
@@ -27,23 +27,41 @@ void main() {
 }`;
 
 // ---------------------------------------------------------------- kubbe
-const DOME_V = /* glsl */`precision highp float; in vec3 position; in vec2 uv; uniform mat4 projectionMatrix, viewMatrix; uniform float uTurn; out highp vec3 vD; out highp vec2 vC; out vec4 vB;
+/**
+ * Işıklı gök örtüsü: bulut, tüy bulut, güneş ve ay halesi ekran rengiyle dokuya pişer. rgb: köşede hesaplanan gök geçişine eklenecek renk, a: geçişin örtülen payı; ikisi, karışımı doğrusal uzayda
+ * yapmakla aynı sonucu verir. Böylece göğün pikseli tek doku okumasıdır (eskiden beş kat hesap). Güneş ve rüzgâr ağır döndüğü için örtü dilim dilim tazelenir.
+ */
+const LIT_F = /* glsl */`precision highp float; in highp vec2 v; out vec4 o; uniform float uTurn;
+uniform sampler2D uClouds; uniform vec3 uCloudLit, uCloudDark, uSunCol, uSunDir, uMoonDir; uniform vec2 uSunC; uniform float uNight;
 ${GLSL_BASE}
-void main() { vec3 d = normalize( position ); vD = position; vC = vec2( uv.x + uTurn, uv.y ); vB = vec4( skyBase( d ), glowAt( d ) ); gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ); gl_Position.z = gl_Position.w * .9999999; }`;
-const DOME_F = /* glsl */`precision highp float; in highp vec3 vD; in highp vec2 vC; in vec4 vB; out vec4 o;
-uniform sampler2D uClouds, uMacro; uniform vec3 uCloudLit, uCloudDark, uSunCol, uSunDir, uMoonDir, uGlow; uniform vec2 uSunC; uniform float uNight;
 ${GLSL_SCREEN}
 void main() {
-  vec3 d = normalize( vD ), c = vB.rgb; float mu = max( dot( d, uSunDir ), 0. ), up = smoothstep( - .12, .06, uSunDir.y ), a = 0.; vec4 t = texture( uClouds, vC );
-  if ( uNight > .02 ) { float m = max( dot( d, uMoonDir ), 0. ); if ( m > .93 ) { vec3 q = d - uMoonDir; float h = exp2( ( m - 1. ) * 130. ), h2 = h * h, h4 = h2 * h2; c += uNight * ( vec3( .16, .2, .28 ) * h + vec3( .1, .13, .18 ) * h4 * h4 * h2 ); c = mix( c, vec3( .93, .93, .86 ) * ( .72 + .4 * texture( uMacro, q.xy * 9. + .3 ).r ), smoothstep( .99965, .99978, m ) * uNight ); } }
-  c = mix( c, uCloudLit, t.a * .22 );
-  if ( t.r > .003 ) {
-    a = smoothstep( 0., .567, t.r ); float thick = smoothstep( .1667, 1., t.r ), lit = clamp( .62 + dot( t.gb - .5, uSunC ) * 2., 0., 1. ), fade = smoothstep( .02, .2, d.y ); vec3 cc = mix( uCloudLit, uCloudDark, ( 1. - lit ) * .7 + thick * .35 );
-    cc = mix( cc, uGlow, .3 * vB.a ) + uSunCol * ( .22 * exp2( ( mu - 1. ) * 20. ) * ( 1. - thick ) * up ); a *= .92 * fade; c = mix( c, cc, a );
-  }
-  if ( mu > .86 ) c += uSunCol * ( up * ( .2 * exp2( ( mu - 1. ) * 1010. ) + .09 * exp2( ( mu - 1. ) * 58. ) ) + smoothstep( .99988, .99994, mu ) * ( 1. - a * .87 ) * 2. );
-  o = vec4( toScreen( c ) + ( fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) - .5 ) / 255., 1. ); // renk basamağı oluşmasın
+  float z = ( v.x - uTurn ) * 6.2831853, y = v.y * v.y, r = sqrt( max( 1. - y * y, 0. ) ); vec3 d = vec3( cos( z ) * r, y, sin( z ) * r ), base = skyBase( d ), c = base; float mu = max( dot( d, uSunDir ), 0. ), up = smoothstep( - .12, .06, uSunDir.y ); vec4 t = texture( uClouds, v );
+  if ( uNight > .02 ) { float h = exp2( ( max( dot( d, uMoonDir ), 0. ) - 1. ) * 130. ), h2 = h * h, h4 = h2 * h2; c += uNight * ( vec3( .16, .2, .28 ) * h + vec3( .1, .13, .18 ) * h4 * h4 * h2 ); }
+  float ci = t.a * .22, a = smoothstep( 0., .567, t.r ), thick = smoothstep( .1667, 1., t.r ), lit = clamp( .62 + dot( t.gb - .5, uSunC ) * 2., 0., 1. ); c = mix( c, uCloudLit, ci ); vec3 cc = mix( uCloudLit, uCloudDark, ( 1. - lit ) * .7 + thick * .35 );
+  cc = mix( cc, uGlow, .3 * glowAt( d ) ) + uSunCol * ( .22 * exp2( ( mu - 1. ) * 20. ) * ( 1. - thick ) * up ); a *= .92 * smoothstep( .02, .2, y ); c = mix( c, cc, a ) + uSunCol * ( up * .09 * exp2( ( mu - 1. ) * 58. ) );
+  float A = 1. - ( 1. - ci ) * ( 1. - a ); o = vec4( toScreen( c ) - toScreen( base ) * ( 1. - A ), A );
 }`;
+const DOME_V = /* glsl */`precision highp float; in vec3 position; in vec2 uv; uniform mat4 projectionMatrix, viewMatrix; uniform float uTurn; out highp vec2 vC; out mediump vec3 vB;
+${GLSL_BASE}
+${GLSL_SCREEN}
+void main() { vC = vec2( uv.x + uTurn, uv.y ); vB = toScreen( skyBase( normalize( position ) ) ); gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ); gl_Position.z = gl_Position.w * .9999999; }`;
+const DOME_F = /* glsl */`precision mediump float; in highp vec2 vC; in mediump vec3 vB; out vec4 o; uniform sampler2D uLit;
+void main() { vec4 t = texture( uLit, vC ); highp float n = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ); o = vec4( vB * ( 1. - t.a ) + ( t.rgb + ( n - .5 ) / 255. ), 1. ); }`; // n: renk basamağı oluşmasın
+/** Güneş ve ay diski, yalnız kendi küçük karelerinde. position: xy köşe işareti, z 0 güneş, 1 ay. */
+const DISC_V = /* glsl */`precision highp float; in vec3 position; uniform mat4 projectionMatrix, viewMatrix; uniform vec3 uSunDir, uMoonDir, uSunCol; uniform float uNight, uTurn; uniform sampler2D uClouds; out highp vec2 vQ; flat out highp vec4 vK; flat out vec2 vS;
+void main() {
+  bool moon = position.z > .5; vec3 d = moon ? uMoonDir : uSunDir, x = normalize( vec3( d.z, 0., - d.x ) ), y = cross( d, x ); vQ = position.xy * ( moon ? .036 : .13 );
+  float cl = smoothstep( 0., .567, textureLod( uClouds, vec2( atan( d.z, d.x ) / 6.2831853 + uTurn, sqrt( max( d.y, 0. ) ) ), 0. ).r ), up = smoothstep( - .12, .06, uSunDir.y ); vK = moon ? vec4( 0., 0., 0., uNight * ( 1. - cl * .8 ) ) : vec4( uSunCol, 0. ); vS = vec2( up, 1. - cl * .87 );
+  gl_Position = ( moon ? uNight > .02 : uNight < .98 && d.y > - .14 ) ? projectionMatrix * vec4( mat3( viewMatrix ) * ( d + x * vQ.x + y * vQ.y ), 1. ) : vec4( 2., 2., 2., 1. ); gl_Position.z = gl_Position.w * .9999998;
+}`;
+const DISC_F = /* glsl */`precision highp float; in highp vec2 vQ; flat in highp vec4 vK; flat in vec2 vS; out vec4 o; uniform sampler2D uMacro;
+${GLSL_SCREEN}
+void main() {
+  float r = dot( vQ, vQ ); if ( vK.a > 0. ) { float a = smoothstep( .0007, .00044, r ) * vK.a; o = vec4( toScreen( vec3( .93, .93, .86 ) * ( .72 + .4 * texture( uMacro, vQ * 9. + .3 ).r ) ) * a, a ); return; }
+  vec3 b = vec3( .35 ); o = vec4( toScreen( b + vK.rgb * ( vS.x * .2 * exp2( - 505. * r ) + smoothstep( .00024, .00012, r ) * 2. * vS.y ) ) - toScreen( b ), 0. );
+}`;
+const discGeometry = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 1].flatMap(z => [-1, -1, z, 1, -1, z, 1, 1, z, -1, -1, z, 1, 1, z, -1, 1, z]), 3)); return g; };
 const DOME = 40;
 /** Yarım küre: halkalar ufka doğru sıklaşır (renk orada hızlı değişir). uv.x yön, uv.y = √yükseklik. Altı yoktur: orayı deniz ve kara örter. Üçgenler dilim dilim dizilir ve iki kez yazılır: görünen dilimler hep tek parçadır (faceDome). */
 function domeGeometry(n = DOME) {
@@ -85,38 +103,42 @@ function starGeometry(n = 620) {
 }
 
 // ---------------------------------------------------------------- deniz
-const SEA_V = /* glsl */`precision highp float; in vec3 position; uniform mat4 projectionMatrix, viewMatrix; out highp vec3 vW; out highp float vDeep;
-void main() { vW = position; vDeep = smoothstep( 290., 620., position.z ) * 26. + smoothstep( 720., 860., abs( position.x ) ) * 90.; gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) ); ${FAR_Z} }`;
-const SEA_F = /* glsl */`precision highp float; in highp vec3 vW; in highp float vDeep; out vec4 o; uniform vec3 cameraPosition;
-uniform highp sampler2D uHeight; uniform sampler2D uWater, uMacro; uniform vec4 uHeightBox; uniform vec3 uSunDir, uSunCol; uniform float uTime, uFog, uSea;
-${GLSL_BASE}
+const SEA_V = /* glsl */`precision highp float; in vec3 position; uniform mat4 projectionMatrix, viewMatrix; uniform vec4 uHeightBox; uniform float uTime, uSea; uniform vec3 uSunCol; out highp vec4 vW, vUa; out highp vec2 vUb; flat out vec3 vT;
+void main() { vec2 p = position.xz; vW = vec4( position, smoothstep( 290., 620., position.z ) * 26. + smoothstep( 720., 860., abs( position.x ) ) * 90. ); vUa = vec4( p * .021 + uTime * vec2( .003, -.008 ), p.yx * vec2( .067, -.059 ) + uTime * vec2( -.013, .006 ) ); vUb = p * .23 + uTime * vec2( .02, -.034 );
+  vT = mix( vec3( 1. ), uSunCol / max( uSunCol.r, .05 ), .45 ) * uSea; gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) ); ${FAR_Z} }`;
+const SEA_F = /* glsl */`precision mediump float; in highp vec4 vW, vUa; in highp vec2 vUb; flat in vec3 vT; out vec4 o; uniform highp vec3 cameraPosition;
+uniform highp sampler2D uHeight; uniform sampler2D uWater, uMacro, uRamp; uniform highp vec4 uHeightBox; uniform highp vec3 uSunCol; uniform vec3 uSunDir, uZenith, uMid, uHorizon, uGlow; uniform highp float uTime, uFog, uSea; uniform float uGlowK; uniform vec2 uSunFlat;
 ${GLSL_SCREEN}
 void main() {
-  vec2 p = vW.xz; vec3 V = cameraPosition - vW; float dist = length( V ), t = uTime, near = 1. / ( 1. + dist * .012 ); V /= dist;
-  vec2 hd = texture( uHeight, ( p - uHeightBox.xy ) * uHeightBox.zw ).rg; float depth = vDeep - hd.r, dd = vDeep + hd.g; // g: kum ve yosun öbekleriyle oynanmış derinlik (terrain.js)
-  vec3 a = texture( uWater, p * .021 + t * vec2( .003, -.008 ) ).xyz, b = texture( uWater, p.yx * vec2( .067, -.059 ) + t * vec2( -.013, .006 ) ).xyz; vec2 qc = p * .23 + t * vec2( .02, -.034 );
-  vec2 n = ( a.xy - .5 ) * .26 * ( .3 + near ) + ( b.xy - .5 ) * .24 * ( .2 + near ); if ( near > .26 ) n += ( texture( uWater, qc ).xy - .5 ) * .34 * near * smoothstep( .26, .4, near ); n *= smoothstep( -.1, 1.6, depth ) * .75 + .25;
-  vec3 N = normalize( vec3( n.x, 1., n.y ) ); float q = 1. - max( dot( N, V ), 0. ), q2 = q * q, F = min( .02 + .98 * q2 * q2 * q, mix( .4, .62, near ) );
-  vec3 R = reflect( - V, N ); R.y = abs( R.y ) + .02 + .16 * ( 1. - near ); vec3 ref = skyBase( normalize( R ) );
-  vec3 body = mix( vec3( .15, .7, .6 ), vec3( .0, .42, .47 ), smoothstep( .2, 3., dd ) ); body = mix( body, vec3( .0, .2, .4 ), smoothstep( 3., 8., dd ) ); body = mix( body, vec3( .004, .085, .24 ), smoothstep( 7., 24., dd ) );
-  body *= mix( vec3( 1. ), uSunCol / max( uSunCol.r, .05 ), .45 ) * ( 1. + ( a.z * .55 + b.z * .45 - .5 ) * .55 * near ); vec3 col = mix( body * uSea, ref, F );
-  // Pırıltı: güneşe giden iz ve tek tek parlayan dalgacıklar; desen uzaklığa göre üçer kat irileşen iki ölçek arasında geçer
-  vec3 Rs = reflect( - V, normalize( vec3( n.x * 1.5, 1., n.y * 1.5 ) ) ); float rs = max( dot( Rs, uSunDir ), 0. ), lane = max( dot( - V.xz, uSunDir.xz ) * inversesqrt( max( dot( V.xz, V.xz ) * dot( uSunDir.xz, uSunDir.xz ), 1e-8 ) ), 0. ), lv = max( log2( dist * .02 ), 0. ) * .63, l0 = floor( lv ), k = .31 * pow( .33, l0 ); vec2 dx = dFdx( p ) * k, dy = dFdy( p ) * k;
+  highp vec2 p = vW.xz; highp vec3 E = cameraPosition - vW.xyz; highp float id = inversesqrt( dot( E, E ) ); vec3 V = E * id; float near = id / ( id + .012 );
+  highp vec2 hd = texture( uHeight, ( p - uHeightBox.xy ) * uHeightBox.zw ).rg; float depth = vW.w - hd.r, dd = vW.w + hd.g;
+  vec3 a = texture( uWater, vUa.xy ).xyz, b = texture( uWater, vUa.zw ).xyz; vec2 n = ( a.xy - .5 ) * ( .078 + .26 * near ) + ( b.xy - .5 ) * ( .048 + .24 * near );
+  if ( near > .26 ) n += ( texture( uWater, vUb ).xy - .5 ) * min( near * .34, ( near - .26 ) * 2.4 ); n *= clamp( depth * .44 + .29, .25, 1. );
+  float nv = max( V.y + dot( n, V.xz ), 0. ), q = 1. - nv, q2 = q * q, F = min( .02 + .98 * q2 * q2 * q, .4 + .22 * near ), e = exp2( - 4.47 * ( abs( 2. * nv - V.y ) + .18 - .16 * near ) ), e2 = e * e, sd = .5 - .5 * dot( V.xz, uSunFlat ), g = sd * sd; g *= g * g * uGlowK;
+  vec3 ref = mix( mix( mix( uZenith, uMid, e ), uHorizon, e2 * e2 ), uGlow, g * e2 ); vec4 ramp = texture( uRamp, vec2( sqrt( clamp( dd * .0416, 0., 1. ) ), .5 ) );
+  vec3 col = mix( ramp.rgb * ramp.rgb * vT * ( 1. + ( a.z * .55 + b.z * .45 - .5 ) * .55 * near ), ref, F );
+  float lane = sd * 2. - 1.; float rs = 2. * ( V.y + 1.5 * dot( n, V.xz ) ) * ( uSunDir.y + 1.5 * dot( n, uSunDir.xz ) ) / ( 1. + 2.25 * dot( n, n ) ) - dot( V, uSunDir );
   if ( lane > .55 || rs > .8 ) {
-    float l2 = lane * lane, l4 = l2 * l2, l8 = l4 * l4, l16 = l8 * l8; vec2 sq = p + n * 3.;
-    vec2 g0 = textureGrad( uWater, sq * k + t * vec2( .017, -.03 ), dx, dy ).xz, g1 = textureGrad( uWater, sq * k * .33 + t * vec2( -.009, .013 ), dx * .33, dy * .33 ).zy; float tw = smoothstep( .36, .52, mix( g0.y * g0.x, g1.x * g1.y, lv - l0 ) );
-    float sp = exp2( ( rs - 1. ) * 260. ) * .9 + exp2( ( rs - 1. ) * 37.5 ) * .1, path = l16 * l16 * l8 * l4 * l2 * .85 + l4 * l2 * lane * .16;
+    highp float lv = max( - log2( id * 50. ), 0. ) * .63, l0 = floor( lv ), k = .31 * exp2( - 1.6 * l0 ); highp vec2 dx = dFdx( p ) * k, dy = dFdy( p ) * k; float l2 = max( lane, 0. ); l2 *= l2; float l4 = l2 * l2, l8 = l4 * l4; highp vec2 sq = p + n * 3.;
+    vec2 g0 = textureGrad( uWater, sq * k + uTime * vec2( .017, -.03 ), dx, dy ).xz, g1 = textureGrad( uWater, sq * k * .33 + uTime * vec2( -.009, .013 ), dx * .33, dy * .33 ).zy; float tw = smoothstep( .36, .52, mix( g0.y * g0.x, g1.x * g1.y, lv - l0 ) );
+    float w = rs - 1., sp = exp2( w * 260. ) * .9 + exp2( w * 37.5 ) * .1, path = l8 * l8 * l8 * l8 * l8 * .85 + l4 * l2 * .16;
     col += uSunCol * ( ( sp * ( .5 + 1.4 * tw ) + tw * path * ( .5 + F ) * smoothstep( .75, .1, uSunDir.y ) ) * smoothstep( -.02, .1, uSunDir.y ) );
   }
-  float foam = 0.; vec2 q0 = p * .16 + t * .006, q1 = p * .47 - t * .01;
-  if ( depth < 2.8 ) { // kıyı köpüğü: karaya vuran kenar ve arkadan gelen dalga sırtı
-    float br = texture( uMacro, q0 ).g * .6 + texture( uMacro, q1 ).a * .4, nz = textureLod( uMacro, p * .021, 1. ).r + .5, lap = .16 + .15 * sin( t * .55 + nz * 9. );
-    foam = smoothstep( .3, .02, abs( depth - lap ) ) * smoothstep( .32, .62, br + .1 ); float w = fract( depth * .42 + t * .06 + nz * .6 ); foam = max( foam, smoothstep( .0, .1, w ) * smoothstep( .34, .1, w ) * smoothstep( 2.7, .9, depth ) * smoothstep( .1, .5, depth ) * smoothstep( .44, .66, br ) );
-  } else if ( a.z > .5 && near > .1 ) foam = smoothstep( .8, .96, a.z * .5 + textureLod( uWater, p * .0057 - t * vec2( .0011, .0021 ), 1. ).z * .55 ) * smoothstep( .5, .72, texture( uMacro, q0 ).g ) * smoothstep( 4., 9., depth ) * .55 * near;
-  col = mix( col, mix( uHorizon, vec3( 1. ), .55 ) * min( uSea + .05, 1. ), min( foam, 1. ) * .9 );
-  float alpha = max( mix( .16, .985, 1. - exp( - max( depth, 0. ) * .85 ) ), max( F, foam ) ), fog = 1. - exp( - uFog * .42 * dist ); alpha = mix( mix( alpha, 1., max( fog, smoothstep( 2.4, 3.2, depth ) ) ), 0., step( depth, -.6 ) ); // 3 m'den derinde dip çizilmez (terrain.js), deniz orada örtücüdür
-  o = vec4( toScreen( mix( col, horizonColor( - V ), fog ) ), alpha );
+  float foam = 0.;
+  if ( depth < 2.8 ) {
+    float br = texture( uMacro, p * .16 + uTime * .006 ).g * .6 + texture( uMacro, p * .47 - uTime * .01 ).a * .4, nz = textureLod( uMacro, p * .021, 1. ).r + .5, lap = .16 + .15 * sin( uTime * .55 + nz * 9. );
+    foam = smoothstep( .3, .02, abs( depth - lap ) ) * smoothstep( .32, .62, br + .1 ); float w = fract( depth * .42 + uTime * .06 + nz * .6 ); foam = max( foam, smoothstep( .0, .1, w ) * smoothstep( .34, .1, w ) * smoothstep( 2.7, .9, depth ) * smoothstep( .1, .5, depth ) * smoothstep( .44, .66, br ) );
+  } else if ( a.z > .6 && near > .1 ) foam = clamp( a.z * 5. + b.z * 1.4 - 5.2, 0., 1. ) * .5 * near * clamp( depth * .2 - .8, 0., 1. );
+  if ( foam > .004 ) col = mix( col, mix( uHorizon, vec3( 1. ), .55 ) * min( uSea + .05, 1. ), min( foam, 1. ) * .9 );
+  float fog = 1. - exp2( - .606 * uFog / id ), alpha = depth < - .6 ? 0. : max( max( max( .985 - .825 * exp2( - 1.226 * depth ), depth * 1.25 - 3. ), fog ), max( F, foam ) ); // 3 m'den derinde dip çizilmez, deniz orada örtücüdür
+  o = vec4( toScreen( mix( col, mix( uHorizon, uGlow, g ), fog ) ), alpha );
 }`;
+/** Suyun derinliğe göre rengi (karekök): x = √(derinlik / 24). */
+function rampTexture() {
+  const n = 128, d = new Uint8Array(n * 4), S = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, M = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  for (let i = 0; i < n; i++) { const x = (i / (n - 1)) ** 2 * 24, c = M(M(M([.15, .7, .6], [0, .42, .47], S(.2, 3, x)), [0, .2, .4], S(3, 8, x)), [.004, .085, .24], S(7, 24, x)); for (let k = 0; k < 3; k++) d[i * 4 + k] = Math.round(Math.sqrt(c[k]) * 255); d[i * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(d, n, 1, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
 
 // ---------------------------------------------------------------- uzak kara: bütün ışık köşede
 /** Uzak kara (masaüstüyle ortak: environment.js). Köşede ağaçlığın, kayanın ve pusun payı vardır (farLandGeometry); çamla kuru otun sınırını gürültü dokusu çizer. Pus ufka doğru sıcak, yukarıda gök mavisidir: uzaklık bejleşmez, mavileşir. */
@@ -145,37 +167,28 @@ export function createPhoneSky({ renderer, root, U, level, landGeometry, seaGeom
   const cloudRT = new THREE.WebGLRenderTarget(mid ? 2048 : 1024, mid ? 512 : 256, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping });
   const bakeScene = new THREE.Scene(), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), raw('bulut-pisir', `precision highp float; ${CLOUD_V}`, CLOUD_F, { uMacro: U.uMacro }, { depthTest: false, depthWrite: false })), flatCam = new THREE.Camera(); quad.frustumCulled = false; bakeScene.add(quad); geos.push(quad.geometry);
   const V = { ...U, uClouds: { value: cloudRT.texture }, uTurn: { value: 0 }, uSunC: { value: new THREE.Vector2() }, uPx: { value: 1 } };
+  const litRT = new THREE.WebGLRenderTarget(mid ? 2048 : 1024, 256, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping }), STRIP = litRT.width / 16; V.uLit = { value: litRT.texture }; litRT.scissorTest = true;
+  const litScene = new THREE.Scene(), litQuad = new THREE.Mesh(quad.geometry, raw('gok-pisir', `precision highp float; ${CLOUD_V}`, LIT_F, V, { depthTest: false, depthWrite: false })); litQuad.frustumCulled = false; litScene.add(litQuad);
   const sky = add(domeGeometry(), raw('gokyuzu', DOME_V, DOME_F, V, { side: THREE.DoubleSide, depthWrite: false }), 60, 'gokyuzu'); sky.onBeforeRender = faceDome;
-  const stars = add(starGeometry(), raw('yildiz', STAR_V, STAR_F, V, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 61, 'yildizlar', THREE.Points); stars.visible = false; stars.onBeforeRender = r => { const t = r.getRenderTarget(); V.uPx.value = Math.max(1, (t ? t.height : r.domElement.height) / 540); };
+  add(discGeometry(), raw('gunes', DISC_V, DISC_F, V, { side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }), 62, 'gunes');
+  const stars = add(starGeometry(), raw('yildiz', STAR_V, STAR_F, V, { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 61, 'yildizlar', THREE.Points); stars.visible = false; const vp = new THREE.Vector4(); stars.onBeforeRender = r => { V.uPx.value = Math.max(1, r.getCurrentViewport(vp).w / 540); };
   const land = add(landGeometry, raw('uzak-kara', LAND_V, LAND_F, U, { side: THREE.DoubleSide }), 50, 'uzak-kara'); land.onBeforeRender = faceLand; const L = landGeometry.attributes.position; for (let i = 0; i < L.count; i++) if (L.getY(i) < 0 && L.getZ(i) > 0) L.setY(i, 0); // ada etekleri su çizgisinde biter: piksel atmaya gerek kalmaz
+  const ramp = rampTexture();
   // Karıştırmalı ama opak sırada: karadan sonra, gökten önce. Böylece denizin arkasındaki gök hiç boyanmaz
-  const sea = add(seaGeometry, raw('deniz', SEA_V, SEA_F, U, { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), 55, 'deniz'); sea.onBeforeRender = faceSea;
-  const bake = () => { const old = renderer.getRenderTarget(); renderer.setRenderTarget(cloudRT); renderer.render(bakeScene, flatCam); renderer.setRenderTarget(old); }; bake();
+  const sea = add(seaGeometry, raw('deniz', SEA_V, SEA_F, { ...U, uRamp: { value: ramp } }, { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }), 55, 'deniz'); sea.onBeforeRender = faceSea;
+  const paint = renderer.render; // denemeler oyunu çizmeden ilerletirken renderer.render'ı susturur; gök yine de pişmeli
+  const draw = (rt, sc) => { const old = renderer.getRenderTarget(), now = renderer.render, auto = renderer.autoClear; renderer.autoClear = false; renderer.render = paint; renderer.setRenderTarget(rt); renderer.render(sc, flatCam); renderer.setRenderTarget(old); renderer.render = now; renderer.autoClear = auto; };
+  const light = (x, w) => { litRT.scissor.set(x, 0, w, 256); draw(litRT, litScene); };
+  const seen = new Float32Array(5).fill(9), now = new Float32Array(5); let next = 0, wait = 0;
+  const bake = () => { draw(cloudRT, bakeScene); seen.fill(9); }; bake();
   return {
     sky, sea, land, bake,
-    /** Her karede: bulutların dönüşü. */
-    update() { const k = U.uCloudT.value * 3.2e-4, a = k * Math.PI * 2, f = U.uSunFlat.value, c = Math.cos(a), s = Math.sin(a); V.uTurn.value = k % 1; V.uSunC.value.set(f.x * c - f.y * s, f.x * s + f.y * c); stars.visible = U.uNight.value > 0.02; },
-    dispose() { cloudRT.dispose(); for (const m of mats) m.dispose(); for (const g of geos) g.dispose(); },
-  };
-}
-
-/**
- * Yansıma dokusu (PMREM), kare kare. three bunu tek seferde ve piksel başına 256 örnekle kurar; telefonda oyunun ortasında takılma demektir.
- * Burada her pürüzlülük kademesi ayrı karede arka dokuya çizilir, bitince sahneye takılır. bake(true): hemen, tek seferde (yükleme).
- */
-export function createEnvBaker({ renderer, scene, source, size }) {
-  const P = new THREE.PMREMGenerator(renderer), X = renderer.extensions, able = X.has('EXT_color_buffer_float') || X.has('EXT_color_buffer_half_float'), split = ['_setSize', '_allocateTargets', '_sceneToCubeUV', '_applyGGXFilter', '_cleanup'].every(k => typeof P[k] === 'function');
-  let front = null, back = null, at = 0; const zero = new THREE.Vector3(), show = rt => { scene.environment = rt.texture; front?.dispose(); front = rt; };
-  const paint = renderer.render; // denemeler oyunu çizmeden ilerletirken renderer.render'ı susturur; yansıma yine de çizilmeli
-  const guard = f => { const old = renderer.getRenderTarget(), auto = renderer.autoClear, now = renderer.render; renderer.autoClear = false; renderer.render = paint; f(); renderer.render = now; renderer.autoClear = auto; renderer.setRenderTarget(old); };
-  return {
-    get busy() { return !!back; },
-    bake(now) {
-      if (!able) return; back?.dispose(); back = null; if (now || !split) return show(P.fromScene(source, 0, 0.1, 10, { size }));
-      guard(() => { P._setSize(size); back = P._allocateTargets(); back.depthBuffer = true; P._sceneToCubeUV(source, 0.1, 10, back, zero); }); at = 1;
+    /** Her karede: bulutların dönüşü ve gök örtüsünün sıradaki dilimi (sekiz karede bir, bütünü iki saniyede). Saat atlarsa örtü o karede baştan pişer. */
+    update() {
+      const k = U.uCloudT.value * 3.2e-4, a = k * Math.PI * 2, f = U.uSunFlat.value, c = Math.cos(a), s = Math.sin(a), q = U.uSunDir.value, L = U.uCloudLit.value; V.uTurn.value = k % 1; V.uSunC.value.set(f.x * c - f.y * s, f.x * s + f.y * c); stars.visible = U.uNight.value > 0.02;
+      now[0] = q.x; now[1] = q.y; now[2] = q.z; now[3] = U.uNight.value; now[4] = L.r + L.g + L.b; let jump = 0; for (let i = 0; i < 5; i++) jump = Math.max(jump, Math.abs(now[i] - seen[i]));
+      if (jump > 0.06) { seen.set(now); light(0, litRT.width); } else if (++wait > 7) { wait = 0; if (!next) seen.set(now); light(next * STRIP, STRIP); next = (next + 1) % 16; }
     },
-    /** Her karede bir kademe. */
-    step() { if (!back) return; guard(() => { P._applyGGXFilter(back, at - 1, at); at++; if (at >= P._lodMeshes.length) { P._cleanup(back); show(back); back = null; } }); },
-    dispose() { front?.dispose(); back?.dispose(); P.dispose(); },
+    dispose() { cloudRT.dispose(); litRT.dispose(); ramp.dispose(); for (const m of mats) m.dispose(); for (const g of geos) g.dispose(); },
   };
 }

@@ -44,7 +44,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
       const g0 = LEVEL[levelAt(g.x, g.z)], y0 = Math.min(g0, ground.terrainY(g.x, g.z + g.d / 2)), gy = Math.max(g0, ground.terrainY(g.x, g.z - g.d / 2)), rim = gy + 0.55, soil = gy + 0.38, t = 0.3, r = rng(g.seed);
       if (gy - y0 > 0.4) continue; take(g.x, g.z, 0);
       if (g.kind === 'avlu') { courtyard(g, g0, r); continue; }
-      ground.addBox({ x: g.x, z: g.z, w: g.w - 2 * t, d: g.d - 2 * t, y0: y0 - 0.4, y1: soil, mat: 'grass' }); batch.box({ x: g.x, z: g.z, w: g.w - 2 * t, d: g.d - 2 * t, y0, y1: soil, mat: false, top: g.kind === 'bostan' ? 'dirt' : 'grass', topColor: '#e8f0cc' });
+      ground.addBox({ x: g.x, z: g.z, w: g.w - 2 * t, d: g.d - 2 * t, y0: y0 - 0.4, y1: soil, mat: 'grass' }); batch.box({ x: g.x, z: g.z, w: g.w - 2 * t, d: g.d - 2 * t, y0, y1: soil, mat: false, top: g.kind === 'bostan' ? 'dirt' : 'grass', topColor: '#c2cfae' });
       const color = r.pick(['#fff4e2', '#f4e4c8', '#ffffff']), mat = r.chance(0.35) ? 'plaster' : 'stoneWall', o = { mat, color, t, uc: [SACAK, SACAK] }, ic = { ...o, uc: [-SACAK, -SACAK], alin: [false, false] }; // yan duvarlar ön ve arka duvarın harpuştasına dayanır
       M.flatWall(g.x - g.w / 2, g.z - g.d / 2 + t / 2, g.x + g.w / 2, g.z - g.d / 2 + t / 2, y0 - 0.3, rim, o); M.flatWall(g.x - g.w / 2, g.z + g.d / 2 - t / 2, g.x + g.w / 2, g.z + g.d / 2 - t / 2, y0 - 0.3, rim, o);
       M.flatWall(g.x - g.w / 2 + t / 2, g.z - g.d / 2 + t, g.x - g.w / 2 + t / 2, g.z + g.d / 2 - t, y0 - 0.3, rim, ic); M.flatWall(g.x + g.w / 2 - t / 2, g.z - g.d / 2 + t, g.x + g.w / 2 - t / 2, g.z + g.d / 2 - t, y0 - 0.3, rim, ic);

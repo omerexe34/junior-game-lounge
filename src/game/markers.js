@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rng, sat, smooth, TAU } from '../core/math.js';
 import { createFrustum } from '../core/frustum.js';
+import { phonePath, SHARED, worldMaterial } from '../world/materials.js';
 import { clothAtlas, paintAtlas, CLOTH, INK } from './markers-art.js';
 
 /**
@@ -25,35 +26,40 @@ class Soup {
   }
 }
 
+/** Telefonda dünyanın ince gölgelendiricisi (world/lite-prop.js), masaüstünde three'nin kendi ışığı. lean: onun seçenekleri. more: malzemenin köşe koduna eklenen parça. */
+function markerMaterial(o, key, lean, more = null) {
+  const m = new THREE.MeshStandardMaterial(o), lite = !!phonePath(); if (lite) worldMaterial(m, { lean }); const base = m.onBeforeCompile;
+  if (more) { m.customProgramCacheKey = () => key + lite; m.onBeforeCompile = s => { if (lite) base(s); more(s, lite); }; } return m;
+}
+/** Bezin arkasından güneş vurunca hafif ışık sızar. Kameranın burnundaki ve sürücüyle kamera arasındaki direk incelip kaybolur, bez silinir: ekranı da sürücüyü de kapatmaz. */
 function clothMaterial(tex, U) {
-  const m = new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.95, metalness: 0 });
-  m.onBeforeCompile = s => {
+  const soft = SHARED.msaa || !phonePath(), m = markerMaterial({ map: tex, vertexColors: true, roughness: 0.95, metalness: 0, alphaTest: soft ? 0.1 : 0.5, alphaToCoverage: soft }, 'bez', { map: true, alpha: '.5', grain: 60, fade: true, soft: SHARED.msaa, leaf: true, glow: 'base * .24' }, (s, lite) => {
     s.uniforms.uT = U.t; s.uniforms.uP = U.p;
-    s.vertexShader = 'attribute vec4 aSway; attribute vec2 aRise; uniform float uT; uniform vec3 uP;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.vertexShader = 'attribute vec4 aSway; attribute vec2 aRise; uniform float uT; uniform vec3 uP; varying float vFade;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       float rq = clamp( ( uT - aRise.y ) * 2.2, 0., 1. ); // yeni dikilen yerden yaylanarak çıkar
       transformed.y = aRise.x + ( transformed.y - aRise.x ) * ( 1. - ( 1. - rq ) * ( 1. - rq ) * ( 1. - rq ) + .16 * sin( rq * 3.1416 ) );
       float sw = sin(uT * 2.1 + aSway.w + transformed.y * .9) * .55 + sin(uT * 4.3 + aSway.w * 1.7 + (transformed.x + transformed.z) * 1.4) * .3 + .25;
       transformed.xz += aSway.xy * sw;
       vec2 pd = transformed.xz - uP.xz; float pl = length(pd);
       float pk = (1. - smoothstep(.15, 1.25, pl)) * aSway.z * step(abs(transformed.y - uP.y - 1.), 2.6);
-      transformed.xz += pd / max(pl, .05) * pk; transformed.y -= pk * .35;`);
-    // Bezin arkasından güneş vurunca hafif ışık sızar. Kameranın burnundaki ve sürücüyle kamera arasındaki bez erir: ekranı da sürücüyü de kapatmaz
-    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * .24;')
-      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      if ( vViewPosition.z < 4.4 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) > max( smoothstep( 3.4, 4.4, vViewPosition.z ), smoothstep( .16, .36, max( abs( vViewPosition.x ), -vViewPosition.y ) / vViewPosition.z ) * smoothstep( 1.1, 2.8, vViewPosition.z ) ) ) discard;`);
-  };
+      transformed.xz += pd / max(pl, .05) * pk; transformed.y -= pk * .35;
+      vec3 ey = ( viewMatrix * vec4( transformed, 1. ) ).xyz; float deep = - ey.z;
+      vFade = max( smoothstep( 3.4, 4.4, deep ), smoothstep( .16, .36, max( abs( ey.x ), ey.y ) / max( deep, .1 ) ) * smoothstep( 1.1, 2.8, deep ) );
+      if ( aSway.w < 0. ) { transformed.xz += normal.xz * aSway.w * ( 1. - vFade ); vFade = 1.; } // direk: w eksi yarıçaptır`);
+    if (!lite) s.fragmentShader = 'varying float vFade;\n' + s.fragmentShader.replace('#include <alphatest_fragment>', 'diffuseColor.a = vFade;\n#include <alphatest_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * .24;');
+  });
   return m;
 }
 
 /** Eğri boyunca altıgen direk. pts: [x,y,z,bükülme payı] */
 function pole(S, W, pts, r, color) {
   _c.set(color); const u = (W[0] + W[2]) / 2, v = (W[1] + W[3]) / 2, o = S.p.length / 3;
-  pts.forEach(([x, y, z, b], k) => { const q = r * (1 - 0.45 * k / (pts.length - 1)); for (let a = 0; a < 6; a++) { const t = a / 6 * TAU, c = Math.cos(t), s = Math.sin(t); S.vert(x + c * q, y, z + s * q, c, 0, s, u, v, _c, 0, 0, b); } });
+  pts.forEach(([x, y, z, b], k) => { const q = r * (1 - 0.45 * k / (pts.length - 1)); for (let a = 0; a < 6; a++) { const t = a / 6 * TAU, c = Math.cos(t), s = Math.sin(t); S.vert(x + c * q, y, z + s * q, c, 0, s, u, v, _c, 0, 0, b, -q); } });
   for (let k = 0; k < pts.length - 1; k++) for (let a = 0; a < 6; a++) { const i = o + k * 6 + a, j = o + k * 6 + (a + 1) % 6; S.i.push(i, i + 6, j, j, i + 6, j + 6); }
 }
-/** İki yüzlü bez. at(s,t) -> [x,y,z,salınım], uv(s,t); N: ön yüz yönü (yatay birim). Arka yüzde yazı ters dönmez. */
+/** İki yüzlü bez. at(s,t) -> [x,y,z,salınım], uv(s,t); N: ön yüz yönü (yatay birim). Arka yüzde yazı ters dönmez. ph: salınımın fazı, artı sayı (eksi, direğin yarıçapıdır). */
 function cloth(S, ns, nt, at, uv, N, ph, bend = 0) {
-  _c.set('#fff');
+  _c.set('#fff'); ph = Math.abs(ph);
   for (const f of [1, -1]) {
     const o = S.p.length / 3; for (let j = 0; j <= nt; j++) for (let i = 0; i <= ns; i++) { const s = i / ns, t = j / nt, [x, y, z, w] = at(s, t), [u, v] = uv(f > 0 ? s : 1 - s, t); S.vert(x + N[0] * 0.012 * f, y, z + N[1] * 0.012 * f, N[0] * f, 0, N[1] * f, u, v, _c, N[0] * w, N[1] * w, bend, ph); }
     for (let j = 0; j < nt; j++) for (let i = 0; i < ns; i++) { const a = o + j * (ns + 1) + i, b = a + 1, c = a + ns + 1, d = c + 1; f > 0 ? S.i.push(a, b, d, a, d, c) : S.i.push(b, a, c, b, c, d); }
@@ -198,8 +204,11 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
   const blank = () => { const S = new Soup(); for (let i = 0; i < 3; i++) S.vert(0, -99, 0, 0, 1, 0, 0, 0, _c); S.i.push(0, 1, 2); return S.geometry(); }; // boşken de çizilebilir durur: gölgelendiricisi yüklemede derlensin
   const none = blank(), live = add(none, mat, 'bezler', true); live.visible = false; live.onBeforeShadow = () => {}; // telefonda yakın gölge haritası sonradan kurulan ağı bundan tanır (sun-casters.js)
   const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(K.p, 3)); kg.setAttribute('uv', new THREE.Float32BufferAttribute(K.u, 2)); kg.setAttribute('color', new THREE.Float32BufferAttribute(K.c, 4)); kg.setIndex(K.i); kg.computeVertexNormals();
-  const paintMesh = add(kg, new THREE.MeshStandardMaterial({ map: paint.tex, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 1 }), 'boyalar', false); paintMesh.renderOrder = 1; paintMesh.frustumCulled = false; const paintNear = new NearIndex(paintMesh, K.items, K.i, RANGE);
-  paintMesh.material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n diffuseColor.a *= 1. - smoothstep( ${RANGE - 25}., ${RANGE - 8}., length( vViewPosition ) );`); }; // uzaktaki boya silinerek kaybolur
+  const GONE = `( 1. - smoothstep( ${RANGE - 25}., ${RANGE - 8}., length( mvPosition.xyz ) ) )`; // uzaktaki boya silinerek kaybolur
+  const paintMat = markerMaterial({ map: paint.tex, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, roughness: 1 }, 'boya', { map: true, clear: 'vColor.a * ' + GONE }, (s, lite) => {
+    if (!lite) { s.vertexShader = s.vertexShader.replace('void main() {', 'varying float vGone;\nvoid main() {').replace('#include <project_vertex>', `#include <project_vertex>\n vGone = ${GONE};`); s.fragmentShader = 'varying float vGone;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.a *= vGone;'); }
+  });
+  const paintMesh = add(kg, paintMat, 'boyalar', false); paintMesh.renderOrder = 1; paintMesh.frustumCulled = false; const paintNear = new NearIndex(paintMesh, K.items, K.i, RANGE);
   /** goal: bayrağı dikili hedef; way, stood: süren yarışın kapıları ve her birinin dikildiği an; held: bez yarışın ya da teslimatın, öneriye bayrak dikilmez. */
   const goal = { x: 0, z: 0, set: false, running: false }; let way = null, stood = [], held = false, reach = 0;
   function show(S) {
@@ -209,10 +218,10 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
 
   // ---- Altın simitler ----
   const pos = simit.map(s => { const g = ground.height(s.x, s.z, s.y + 0.5); return { x: s.x, y: s.y - g < 0.7 ? g + 0.95 : s.y, z: s.z }; }), gone = new Uint8Array(simit.length);
-  const simitMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.35, emissive: '#c77b12', emissiveIntensity: 0.35, side: THREE.DoubleSide });
+  const simitMat = markerMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.35, emissive: '#c77b12', emissiveIntensity: 0.35 }, 'simit', { gloss: '.68', metal: '.35', pars: 'uniform vec3 emissive;', glow: 'emissive' });
   const simitMesh = (far, name) => { const m = new THREE.InstancedMesh(simitGeometry(far), simitMat, Math.max(1, simit.length)); m.name = name; m.frustumCulled = false; m.castShadow = false; m.count = 0; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(m); return m; }, sm = simitMesh(false, 'simitler'), smFar = simitMesh(true, 'simitler-uzak');
   // ---- Konfeti / susam saçılması ----
-  const N = 70, bits = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.075, 0.045), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 }), N), B = new Float32Array(N * 7), rb = rng(99); let bit = 1; bits.name = 'konfeti'; bits.frustumCulled = false; bits.visible = false; root.add(bits); let life = 9;
+  const N = 70, bits = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.075, 0.045), markerMaterial({ side: THREE.DoubleSide, roughness: 0.8 }, 'konfeti', { leaf: true }), N), B = new Float32Array(N * 7), rb = rng(99); let bit = 1; bits.name = 'konfeti'; bits.frustumCulled = false; bits.visible = false; root.add(bits); let life = 9;
   for (let i = 0; i < N; i++) bits.setColorAt(i, _c.set('#fff'));
   const sight = createFrustum(0.3), look = { x: 0, y: 0, z: 0 }, spin = [{ start: 0, count: 0 }, { start: 0, count: 0 }], PALETTES = { simit: ['#ffd35a', '#fff3c4', '#d99a3c'], party: [INK.sun, INK.tile, INK.sea, INK.lime, INK.blue] };
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();

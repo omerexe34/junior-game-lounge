@@ -11,6 +11,8 @@ const WHEEL_R = 0.35;
 const key = (i, j) => (i + 4096) * 8192 + (j + 4096);
 const T = 10; // üçgen başına sayı: a (3), a->b (3), a->c (3), 1 / izdüşüm alanı
 export const GRAIN = 65536; // yüzey köşelerinin ızgarası: metrede bu kadar nokta
+/** İki yandaki yükseklik farkından eğim (tan); 56°'den dik fark kenardır, o yan sayılmaz. */
+const tilt = (a, b, e) => { const p = Math.abs(a) > e * 1.5, q = Math.abs(b) > e * 1.5; return p && q ? 0 : (p ? b : q ? a : (a + b) / 2) / e; };
 /** id'yi dikdörtgenin değdiği bütün hücrelere yazar. */
 function spread(grid, id, minX, minZ, maxX, maxZ) {
   for (let i = Math.floor(minX / CELL); i <= Math.floor(maxX / CELL); i++)
@@ -150,6 +152,11 @@ export class Ground {
   normal(x, z, yMax, n, e = 0.3) {
     const a = this.height(x - e, z, yMax), b = this.height(x + e, z, yMax), c = this.height(x, z - e, yMax), d = this.height(x, z + e, yMax);
     const nx = clamp((a - b) / (2 * e), -3, 3), nz = clamp((c - d) / (2 * e), -3, 3), l = 1 / Math.hypot(nx, 1, nz);
+    n.x = nx * l; n.y = l; n.z = nz * l; return n;
+  }
+  /** normal gibi, ama uçurumu ve basamağı eğim saymaz: damın kenarında yalnız damın kendi yanına bakar. Uçuşun ineceği yerin eğimi budur. */
+  deck(x, z, yMax, n, e = 0.4) {
+    const y = this.height(x, z, yMax), nx = clamp(tilt(this.height(x - e, z, yMax) - y, y - this.height(x + e, z, yMax), e), -3, 3), nz = clamp(tilt(this.height(x, z - e, yMax) - y, y - this.height(x, z + e, yMax), e), -3, 3), l = 1 / Math.hypot(nx, 1, nz);
     n.x = nx * l; n.y = l; n.z = nz * l; return n;
   }
 

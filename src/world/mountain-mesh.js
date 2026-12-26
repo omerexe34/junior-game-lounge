@@ -51,7 +51,7 @@ export function finishMesh(m, terrain, trails = []) {
     for (let k = 0; k < n; k++) { const a = (i * n + k) * 3; put(i + e0, k + off, pos[a], pos[a + 1], pos[a + 2], cols[k] * hw, s, shade(T, p, s, cols[k], hw)); }
     if (!flat) for (const sg of [-1, 1]) {
       const e = (i * n + (sg < 0 ? 0 : n - 1)) * 3, ex = pos[e], ez = pos[e + 2], h = hem(ex, pos[e + 1], ez, lx * sg, lz * sg, s, sg, terrain);
-      put(i + e0, sg < 0 ? 1 : full - 2, ex + lx * sg * h[0], h[1], ez + lz * sg * h[0], sg * (hw + h[0]), s, [0.98, 0.98, 0.94], 0.6); put(i + e0, sg < 0 ? 0 : full - 1, ex + lx * sg * h[2], h[3], ez + lz * sg * h[2], sg * (hw + h[2]), s, [1.02, 1.06, 0.98], 1);
+      put(i + e0, sg < 0 ? 1 : full - 2, ex + lx * sg * h[0], h[1], ez + lz * sg * h[0], sg * (hw + h[0]), s, [0.91, 0.87, 0.83], 0.6); put(i + e0, sg < 0 ? 0 : full - 1, ex + lx * sg * h[2], h[3], ez + lz * sg * h[2], sg * (hw + h[2]), s, [0.8, 0.75, 0.7], 1); // şev aşağı indikçe yanındaki gevşek toprağın rengine döner
     }
   }
   for (const dir of [-1, 1]) {

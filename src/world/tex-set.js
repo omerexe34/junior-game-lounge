@@ -1,4 +1,4 @@
-import { makeLeafCard, makeTexture, makeWater, releaseFields } from './textures.js';
+import { makeLeafCard, makeTexture, makeTufts, makeWater, releaseFields } from './textures.js';
 /**
  * Telefon yolunun bütün dokuları tek işte: malzeme katmanları, su, yaprak kartı. three'ye bağımlı değildir; ayrı bir işçide
  * (crew.js) çalışır ki telefonun ana çekirdeği o sırada dünyayı kursun. İşçi açılamazsa aynı işlev ana iş parçacığında çağrılır.
@@ -31,12 +31,12 @@ export function packLayer(a, n, out, o = 0) {
 }
 
 /**
- * names: katman sırası, S: kenar (nokta). Son katman düz beyazdır (boya). Dönen: { S, data, packs: [{ c0, c1, mean, avg, metres }], water, leaf }.
- * from, to: yalnız [from, to) katmanları (iş iki işçiye bölünürken); boya katmanı, su ve yaprak ikinci yarıdadır.
+ * names: katman sırası, S: kenar (nokta). Son katman düz beyazdır (boya). Dönen: { S, data, packs: [{ c0, c1, mean, avg, metres }], water, leaf, tuft }.
+ * from, to: yalnız [from, to) katmanları (iş iki işçiye bölünürken); boya katmanı, su, yaprak ve ot ikinci yarıdadır.
  */
 export function buildTextures({ S, names, from = 0, to = names.length + 1 }) {
   const px = S * S * 4, n = names.length, data = new Uint8Array(px * (to - from)), packs = names.slice(from, to).map((k, i) => { const t = makeTexture(k, S); return { ...packLayer(t.albedo, t.normal, data, i * px), metres: t.metres }; }), out = { S, data, packs };
-  if (to > n) { for (let i = (n - from) * px; i < data.length; i += 4) { data[i] = 255; data[i + 2] = data[i + 3] = 128; } out.water = makeWater(256); out.leaf = makeLeafCard(S); } releaseFields(); return out;
+  if (to > n) { for (let i = (n - from) * px; i < data.length; i += 4) { data[i] = 255; data[i + 2] = data[i + 3] = 128; } out.water = makeWater(256); out.leaf = makeLeafCard(S); out.tuft = makeTufts(128); } releaseFields(); return out;
 }
 /** Kopyalanmadan aktarılacak tamponlar. */
-export const textureBuffers = r => [r.data, r.water?.data, r.leaf?.albedo, r.leaf?.normal].filter(Boolean).map(a => a.buffer);
+export const textureBuffers = r => [r.data, r.water?.data, r.leaf?.albedo, r.leaf?.normal, r.tuft?.data].filter(Boolean).map(a => a.buffer);

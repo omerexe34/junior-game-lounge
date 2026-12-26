@@ -1,6 +1,6 @@
 // Sürüşün sesi: merdivenin ritmi, hızla artan rüzgâr, kombonun basamakları, havadaki hareketler, yandan geçiş. Tarayıcısız: karıştırıcının yerine çağrıları yazan sahte bir ağ.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { BEAT, beatEvery } from '../src/game/stair-beat.js'; import { createRide, hardness, windOf } from '../src/audio/ride.js'; import { createShots } from '../src/audio/shots.js'; import { createPass } from '../src/world/life-pass.js';
+import { BEAT, accent, beatEvery } from '../src/game/stair-beat.js'; import { createRide, hardness, windOf } from '../src/audio/ride.js'; import { createShots } from '../src/audio/shots.js'; import { createPass } from '../src/world/life-pass.js';
 import { Ground } from '../src/core/ground.js'; import { createBus } from '../src/core/events.js'; import { byId } from '../src/data/catalog.js'; import { HITS, CIN } from '../src/audio/bank.js';
 const param = () => ({ value: 0, setTargetAtTime() {}, setValueAtTime() {}, cancelScheduledValues() {}, exponentialRampToValueAtTime() {} }), node = () => ({ gain: param(), frequency: param(), Q: param(), detune: param(), connect() {}, disconnect() {}, start() {}, stop() {}, type: '' });
 /** hits: [an, ad, güç, hız]; loops: döngünün son düzeyi ve frekansı. */
@@ -18,19 +18,26 @@ test('ortak vuruş saniyede 10,5\'i geçmez, sınırda gidip gelmez', () => {
   for (let r = 2; r < 45; r += 0.5) { const n = beatEvery({}, r, 1); assert.ok(r / n <= BEAT, `${r}`); assert.ok(n === 1 || r / n > BEAT / 2 - 0.1, `${r} çok seyrek`); }
   let n = 2, was = 0, flips = 0; for (let i = 0; i < 400; i++) { n = beatEvery({}, 21 + Math.sin(i) * 0.8, n); if (was && n !== was) flips++; was = n; } assert.ok(flips <= 1, `${flips} kez değişti`); assert.equal(beatEvery({ every: 5 }, 30), 5);
 });
+const front = h => h.filter(x => x[1] === 'tac' || x[1] === 'tok'); // ön tekerin vuruşu: güçlüsü taşa çakar (tac), zayıfı yalnız lastiktir (tok)
 test('merdiven: vurgular eşit aralıklı, aradakiler belirgin biçimde kısık', () => {
   for (const v of [5, 8, 11]) {
-    const h = descend(v, 'marti'), t = h.filter(x => x[1] === 'tac').map(x => x[0]), d = t.slice(1).map((x, i) => x - t[i]).slice(2), mid = d.reduce((a, b) => a + b) / d.length; assert.ok(1 / mid > 7.5 && 1 / mid < BEAT + 0.1, `${v} m/s: ${(1 / mid).toFixed(1)} vuruş/sn`);
-    assert.ok(Math.max(...d.map(x => Math.abs(x - mid))) < 0.008, `${v} m/s: ritim oynuyor ${d.map(x => (x * 1000).toFixed(0))}`); const loud = Math.min(...h.filter(x => x[1] === 'tac').map(x => x[2])), soft = Math.max(...h.filter(x => x[1] === 'ta').map(x => x[2]), 0); assert.ok(soft < loud * 0.36, `${soft} / ${loud}`); assert.ok(h.length / 2 < 60, `saniyede ${h.length / 2} vuruş`);
+    const h = descend(v, 'marti'), t = front(h).map(x => x[0]), d = t.slice(1).map((x, i) => x - t[i]).slice(3), mid = d.reduce((a, b) => a + b) / d.length; assert.ok(1 / mid > 7.5 && 1 / mid < BEAT + 0.1, `${v} m/s: ${(1 / mid).toFixed(1)} vuruş/sn`);
+    assert.ok(Math.max(...d.map(x => Math.abs(x - mid))) < 0.008, `${v} m/s: ritim oynuyor ${d.map(x => (x * 1000).toFixed(0))}`); const loud = Math.min(...front(h).map(x => x[2])), soft = Math.max(...h.filter(x => x[1] === 'ta').map(x => x[2]), 0); assert.ok(soft < loud * 0.36, `${soft} / ${loud}`); assert.ok(h.length / 2 < 60, `saniyede ${h.length / 2} vuruş`);
   }
+});
+test('merdiven: hiçbir vuruş öncekine benzemez, örüntü yinelenmez; gücü ortak sayaçtandır; hızlandıkça gürleşir', () => {
+  const h = descend(8, 'marti', 3), g = front(h).map(x => x[2]), top = Math.max(...g); for (let i = 1; i < g.length; i++) assert.ok(Math.abs(g[i] - g[i - 1]) > top * 0.004, `${i}. vuruş öncekinin aynısı`);
+  for (const lag of [2, 3, 4, 5, 6]) { let d = 0; for (let i = lag; i < g.length; i++) d += Math.abs(g[i] - g[i - lag]); assert.ok(d / (g.length - lag) > top * 0.08, `${lag} vuruşta bir yineleniyor`); } assert.ok(Math.max(...g) > Math.min(...g) * 1.7, 'hep aynı güçte');
+  const each = g.map((x, i) => x / accent(2.5 + 3 * i)); for (const x of each) assert.ok(Math.abs(x - each[0]) < 1e-6, 'gücü görünen vuruşla aynı değil');
+  const mean = v => { const q = front(descend(v, 'marti')).map(x => x[2]); return q.reduce((a, b) => a + b) / q.length; }; assert.ok(mean(11) > mean(3) * 1.7, `${mean(11).toFixed(2)} / ${mean(3).toFixed(2)}`);
 });
 test('sert kadro takırdar, iniş bisikleti basamağı yutar', () => {
   assert.ok(hardness(byId.marti) > 0.8 && hardness(byId.firtina) < 0.05); const a = descend(8, 'marti'), b = descend(8, 'firtina'), n = (h, k) => h.filter(x => x[1] === k).length; assert.ok(n(a, 'takir') > 10 && !n(a, 'pof')); assert.ok(n(b, 'pof') > 10 && !n(b, 'takir'));
-  const pitch = h => { const q = h.filter(x => x[1] === 'tac'); return q.reduce((s, x) => s + x[3], 0) / q.length; }; assert.ok(pitch(b) < pitch(a) * 0.88, 'uzun süspansiyon daha pes');
+  const pitch = h => { const q = front(h); return q.reduce((s, x) => s + x[3], 0) / q.length; }; assert.ok(pitch(b) < pitch(a) * 0.88, 'uzun süspansiyon daha pes');
 });
-test('rüzgâr 3,5 m/s\'den sonra başlar, hızla büyür ve tizleşir; havada açılır', () => {
-  assert.equal(windOf(3.4), 0); for (const [v, g] of [[5, 0.1], [8, 0.25], [12, 0.45], [16, 0.6]]) assert.ok(Math.abs(windOf(v) - g) < 1e-9); const at = o => { const M = fake(), R = createRide(M), P = rider(o); P.vel.z = P.speed; R.update(0.03, P, true); return M.loops.wind; };
-  const slow = at({ speed: 5 }), fast = at({ speed: 12 }), air = at({ speed: 12, airborne: true, grounded: false }); assert.ok(fast.g > slow.g * 4 && fast.f > slow.f + 350); assert.ok(air.g > fast.g * 1.1 && air.f > fast.f * 1.2);
+test('rüzgâr gerçekten hızlanınca duyulur: 7 m/s\'den önce yok, sonra hızla büyür ve tizleşir; havada açılır', () => {
+  assert.equal(windOf(6.9), 0); for (const [v, g] of [[8.5, 0.05], [11, 0.19], [14, 0.38], [18, 0.58]]) assert.ok(Math.abs(windOf(v) - g) < 1e-9); assert.ok(windOf(8) < 0.05); const at = o => { const M = fake(), R = createRide(M), P = rider(o); P.vel.z = P.speed; R.update(0.03, P, true); return M.loops.wind; };
+  const slow = at({ speed: 8.5 }), fast = at({ speed: 14 }), air = at({ speed: 14, airborne: true, grounded: false }); assert.ok(fast.g > slow.g * 4 && fast.f > slow.f + 300); assert.ok(air.g > fast.g * 1.1 && air.f > fast.f * 1.2);
 });
 test('kombo: aynı karede gelen parçalar art arda ve her biri bir basamak yukarıdan çalar', () => {
   const M = fake(), bus = createBus(), note = (d, o) => 100 * 2 ** ((d + 7 * o) / 7); createShots(M, bus, { note, bike: () => byId.marti }); for (let i = 1; i <= 6; i++) bus.emit('combo', { state: 'add', items: Array(i), total: 100, mult: 1 });
@@ -40,6 +47,11 @@ test('kombo: aynı karede gelen parçalar art arda ve her biri bir basamak yukar
 test('iniş: darbe büyüdükçe güçlü ve pes, geri kalan ses çekilir; temiz ve savruk ayırt edilir', () => {
   const hit = (impact, quality) => { const M = fake(), bus = createBus(); createShots(M, bus, { player: { mat: 'stone', speed: 8 }, bike: () => byId.marti }); bus.emit('land', { airTime: 0.6, impact, quality }); return { h: M.hits, dips: M.dips, body: M.hits.filter(x => x[1] === 'land')[0] }; }, a = hit(4, 'clean'), b = hit(10, 'clean');
   assert.ok(b.body[2] > a.body[2] * 1.3 && b.body[3] < a.body[3]); assert.equal(b.dips, 1); assert.ok(!a.h.some(x => x[1] === 'cin' || x[1] === 'surt')); assert.ok(hit(5, 'perfect').h.some(x => x[1] === 'cin')); assert.ok(hit(5, 'sketchy').h.some(x => x[1] === 'surt'));
+});
+test('iniş düşüşün enerjisi kadar duyulur: 3 metre 0,8 metrenin en az iki buçuk katı, sürücü soluğunu yalnız büyük inişte bırakır; merdiven ezgisi takırtının altındadır', () => {
+  const fall = h => { const M = fake(), bus = createBus(), D = []; M.dip = (k, t) => D.push(k, t); createShots(M, bus, { player: { mat: 'stone', speed: 8 }, bike: () => byId.marti }); bus.emit('land', { airTime: 0.6, impact: Math.sqrt(24 * h), quality: 'clean' }); return { sum: M.hits.reduce((s, x) => s + x[2], 0), names: M.hits.map(x => x[1]), D }; };
+  const a = fall(0.8), b = fall(1.5), c = fall(3); assert.ok(b.sum > a.sum * 1.45 && c.sum > a.sum * 2.5, [a, b, c].map(x => x.sum.toFixed(2)).join()); assert.ok(!a.names.includes('hih') && c.names.includes('hih') && !b.names.includes('bottom') && c.names.includes('bottom')); assert.ok(c.D[0] < a.D[0] - 0.2 && c.D[1] > a.D[1] + 0.08, 'büyük iniş çevresini daha çok ve uzun susturur');
+  const M = fake(), bus = createBus(); createShots(M, bus, { player: { mat: 'stone', speed: 8 }, bike: () => byId.marti }); bus.emit('stairs', { phase: 'tens', n: 20 }); assert.ok(Math.max(...M.hits.map(x => x[2])) < 0.09);
 });
 test('havada: her hareketin savruluşu ve tutuşu duyulur', () => {
   const M = fake(), R = createRide(M), P = rider({ airborne: true, grounded: false }), go = () => { M.ctx.currentTime += 0.03; R.update(0.03, P, true); return M.hits.splice(0).map(h => h[1]); }; go();

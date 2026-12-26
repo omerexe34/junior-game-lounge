@@ -73,19 +73,21 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
     if (P.mode === 'crash' && air.mode !== 'crash') walkers.pity(P); air.mode = P.mode;
   }
   /**
-   * Sürücünün altındaki lekeler. Yumuşak olanı gölgedir: boyu tall kadar olanın güneşin tersine uzanan gölgesi; havadayken iniş yerini gösterir. Dar olanı ayakları (yatan bisikleti) yere
+   * Sürücünün altındaki lekeler. Gerçek gölgeler açıkken de dururlar: yapının gölgesine giren bisikletin kendi gölgesi yoktur, leke onu yere oturtur. Yumuşak olanı gölgedir: boyu tall kadar olanın güneşin tersine uzanan gölgesi; havadayken iniş yerini gösterir. Dar olanı ayakları (yatan bisikleti) yere
    * oturtur, yerden kesilince silinir. w: gölgenin yarı eni, w1, l1: dar lekenin yarı boyutları (0: yok), u: yana kayma (m).
    */
   function stain(i, q, yaw, tall, w, w1, l1, k = 1, u = 0) { foot.x = q.x + Math.cos(yaw) * u; foot.z = q.z - Math.sin(yaw) * u; foot.y = ground.lay(foot.x, foot.z, q.y + 0.4); foot.yaw = yaw; const up = Math.max(0, q.y - foot.y); discs.cast(i, foot, tall, w, k * Math.max(0.35, 1 - up * 0.12), 0, up); if (w1) discs.put(i + 1, foot, w1, l1, k * (1 - up / 1.2), 0); }
   /** Binerken dar leke ikiye bölünür: ön ve arka tekerin değdiği yer. Ortada tek leke, tekerleri havada gösteriyordu. */
   function treads(q, yaw) { for (let e = 0; e < 2; e++) { const f = e ? -0.55 : 0.6; foot.x = q.x + Math.sin(yaw) * f; foot.z = q.z + Math.cos(yaw) * f; foot.y = ground.lay(foot.x, foot.z, q.y + 0.6); foot.yaw = yaw; discs.put(me + 1 + e, foot, 0.23, 0.56, 1 - Math.max(0, q.y - foot.y) / 0.8, 0); } }
+  /** Gerçek gölgelerin yanındaki yumuşak leke: bisikletin altına gökyüzü az gelir. */
+  function under(q, yaw) { foot.x = q.x; foot.z = q.z; foot.y = ground.lay(q.x, q.z, q.y + 0.4); foot.yaw = yaw; discs.put(me, foot, 0.42, 1.05, 1 - Math.max(0, q.y - foot.y) / 1.4, 0, 0.5); }
   /** Bisikletin gölgesi güneşi yandan alınca geniş, boydan alınca dardır. */
   const girth = yaw => 0.38 + 0.3 * Math.abs(Math.sin(yaw - Math.atan2(SHARED.uSunDir.value.x, SHARED.uSunDir.value.z)));
   /** fallen: düşen sürücünün gövdesi. Sürücüden ayrılan bisikletin kendi lekesi olur: gölge penceresi onunla gittiği için gölgeli ayarda da. */
   function blob(P, fallen) {
     const ride = P.mode === 'ride', walk = P.mode === 'walk', body = !ride && !walk && fallen || P.pos, bike = walk ? P.bikePos : P.pos, apart = ride ? 0 : Math.hypot(body.x - bike.x, body.z - bike.z), own = quality.shadows ? Math.min(1, (apart - 2.3) / 0.4) : 1;
-    if (quality.shadows) { discs.drop(me); discs.drop(me + 1); } else if (ride) { stain(me, body, P.yaw, 1.7, girth(P.yaw), 0, 0); treads(body, P.yaw); } else if (walk) stain(me, body, P.yaw, 1.8, 0.32, 0.26, 0.24); else stain(me, body, P.yaw, 0.6, 0.56, 0.42, 0.42);
-    if (ride || own <= 0) { if (!ride || quality.shadows) discs.drop(me + 2); discs.drop(me + 3); } else if (walk) stain(me + 2, bike, P.bikeYaw, 1, girth(P.bikeYaw), 0.17, 1, own); else stain(me + 2, bike, P.yaw, 0.5, 0.7, 0.5, 0.85, own, Math.sin(P.lean || 0) * 0.45); // devrilen bisiklet teker çizgisinin yalnız bir yanındadır
+    if (ride && quality.shadows) { under(body, P.yaw); treads(body, P.yaw); } else if (quality.shadows) { discs.drop(me); discs.drop(me + 1); } else if (ride) { stain(me, body, P.yaw, 1.7, girth(P.yaw), 0, 0); treads(body, P.yaw); } else if (walk) stain(me, body, P.yaw, 1.8, 0.32, 0.26, 0.24); else stain(me, body, P.yaw, 0.6, 0.56, 0.42, 0.42);
+    if (ride || own <= 0) { if (!ride) discs.drop(me + 2); discs.drop(me + 3); } else if (walk) stain(me + 2, bike, P.bikeYaw, 1, girth(P.bikeYaw), 0.17, 1, own); else stain(me + 2, bike, P.yaw, 0.5, 0.7, 0.5, 0.85, own, Math.sin(P.lean || 0) * 0.45); // devrilen bisiklet teker çizgisinin yalnız bir yanındadır
   }
   return {
     /** Doku çözülünce biten söz: yükleme ekranı bunu bekler. */ ready: skin.ready,
@@ -117,10 +119,11 @@ function createDiscs(scene, ground, max, reach, shade) {
   const S = 64, data = new Uint8Array(S * S * 4);
   for (let i = 0; i < S * S; i++) { const x = (i % S) / (S - 1) * 2 - 1, y = Math.floor(i / S) / (S - 1) * 2 - 1, d = Math.min(1, Math.hypot(x, y)); data[i * 4 + 3] = 255 * Math.pow(1 - d, 1.5) * 0.62; }
   const tex = new THREE.DataTexture(data, S, S); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true; const g = new THREE.PlaneGeometry(2, 2); g.rotateX(-Math.PI / 2);
-  const ink = new THREE.MeshBasicMaterial({ map: tex, color: '#1a1f33', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), m = new THREE.InstancedMesh(g, ink, Math.max(1, max));
-  ink.onBeforeCompile = s => { // lekenin kalınlığı yoktur: matrisin y ölçeği koyuluğunu taşır
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vInk;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vInk = length( instanceMatrix[ 1 ].xyz );'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vInk;').replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a *= vInk;');
-  };
+  const ink = new THREE.ShaderMaterial({
+    uniforms: { map: { value: tex } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    vertexShader: 'varying vec3 vT; void main() { vT = vec3( uv, length( instanceMatrix[ 1 ].xyz ) ); gl_Position = projectionMatrix * viewMatrix * ( instanceMatrix * vec4( position, 1. ) ); }', // lekenin kalınlığı yoktur: matrisin y ölçeği koyuluğunu taşır
+    fragmentShader: 'precision mediump float; varying vec3 vT; uniform sampler2D map; void main() { gl_FragColor = vec4( .055, .06, .09, texture2D( map, vT.xy ).a * vT.z ); }', // düz koyuluk: ışık, sis ve ton eğrisi sorulmaz
+  }), m = new THREE.InstancedMesh(g, ink, Math.max(1, max));
   m.name = 'temas'; m.frustumCulled = false; m.renderOrder = 1; m.matrixAutoUpdate = false; m.raycast = () => {}; scene.add(m);
   const out = m.instanceMatrix.array.fill(0), N = { x: 0, y: 1, z: 0 }, far1 = { x: 0, y: 0, z: 0, yaw: 0 }, at = new Float32Array(max * 5).fill(1e9), on = new Uint8Array(max); let changed = true, n = 0; // at: normalin ölçüldüğü yer (x, z) ve normal
   const discs = {

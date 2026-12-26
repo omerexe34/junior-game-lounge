@@ -43,6 +43,14 @@ export function makeBank(D, rng) {
     const d = buf(dur); add(d, puff(r, dur, f * 1.18, 2.4, tau, 0.0006, 'bp', f * 0.9), 2.6); add(d, puff(r, dur, f * 1.85, 2, tau * 0.62, 0.0004), 1.5); modes(d, [[f, 0.42, tau * 1.15], [f * 1.74, 0.24, tau * 0.7], [f * 2.9, 0.12, tau * 0.4]], 1);
     if (click) add(d, puff(r, 0.012, cf, 0.6, ct, 0.0002), click * 2.2); if (bass) add(d, low(dur, bf * 1.8, bf, bt), bass); return drive(norm(d, 1), hot);
   }
+  /**
+   * Lastiğin taşa ya da yere basışı: çıtlaması olmayan, 150-450 Hz'lik kısa "thup". Kulaklıkta ağırlığı bu verir; bastırma (hot) üst seslerini doğurur, küçük hoparlör de onları çalar.
+   * f: perde, tau: sönüm (sn), air: lastiğin ezilirken üflediği gürültünün payı.
+   */
+  function tyre(r, dur, f, tau, { air = 1, bass = 0.45, hot = 2 } = {}) {
+    const d = buf(dur); add(d, puff(r, dur, f * 1.6, 0.9, tau * 0.85, 0.0016, 'bp', f * 1.15), 2.3); add(d, puff(r, dur, f * 3.1, 0.9, tau * 0.45, 0.001), 0.85 * air); modes(d, [[f, 0.55, tau], [f * 1.63, 0.5, tau * 0.78], [f * 2.36, 0.32, tau * 0.55]], 1, 0, 0.0015);
+    if (bass) add(d, low(dur, f * 0.62, f * 0.31, tau * 1.1), bass); return drive(norm(d, 1), hot);
+  }
   /** Süpüren hışırtı: süzgeç f0'dan fm'ye çıkar, f1'e iner; tepe noktası m (sn). */
   function sweep(r, dur, m, f0, fm, f1, q) {
     const w = white(S(dur), r), a = filter(w.slice(), 'bp', f0, q, f0 * Math.pow(fm / f0, dur / m)), k = Math.pow(f1 / fm, 1 / (1 - m / dur)), b = filter(w, 'bp', fm / Math.pow(k, m / dur), q, fm / Math.pow(k, m / dur) * k), o = S(m), x = S(0.02);
@@ -80,16 +88,22 @@ export function makeBank(D, rng) {
   /** ad: [varyant sayısı, üretici, eş güç]. Eş güç verilirse varyantlar 450 Hz üstündeki RMS'e göre kısılır: ritim kuran vuruşların vurgusu varyanttan değil çalandan gelir. */
   const HITS = {
     // --- bisiklet
-    // Basamak: ön tekerin vurgusu, arka tekerin karşılığı, aradaki basamaklar; sert kadronun takırtısı ya da uzun süspansiyonun tok pofu
-    tac: [6, (r, i) => knock(r, 0.075, 735 + (i * 5 % 6) * 26, 0.0105, { click: 0.95, cf: 3000 + i * 160, bass: 0.36, bf: 92 }), 0.132], toc: [6, (r, i) => knock(r, 0.085, 520 + (i * 5 % 6) * 17, 0.0135, { click: 0.42, cf: 2300 + i * 90, bass: 0.5, bf: 78 }), 0.138],
-    ta: [5, (r, i) => knock(r, 0.045, 960 + (i * 2 % 5) * 45, 0.0052, { click: 0.6, cf: 3600, bass: 0 }), 0.156],
+    // Basamak: her vuruş lastiğin "thup"u + taşın tıkırtısıdır. tac ön tekerin sert, tok yumuşak basışı; toc arka tekerin ağır karşılığı; ta aradaki basamaklar; sert kadronun takırtısı ya da uzun süspansiyonun tok pofu
+    tac: [6, (r, i) => { const q = i * 5 % 6; return add(knock(r, 0.1, 700 + q * 31, 0.0105, { click: 0.95, cf: 2800 + i * 190, bass: 0.2, bf: 92 }), tyre(r, 0.1, 208 + q * 12, 0.018), 0.95, 0.0012); }, 0.132],
+    tok: [6, (r, i) => { const q = i * 5 % 6; return add(knock(r, 0.09, 590 + q * 27, 0.009, { click: 0.22, cf: 2100 + i * 120, bass: 0 }), tyre(r, 0.09, 226 + q * 14, 0.016), 1.5, 0.001); }, 0.115],
+    toc: [6, (r, i) => { const q = i * 5 % 6; return add(knock(r, 0.12, 500 + q * 19, 0.0135, { click: 0.36, cf: 2200 + i * 110, bass: 0.2, bf: 78 }), tyre(r, 0.12, 164 + q * 9, 0.024, { bass: 0.6 }), 1.25, 0.001); }, 0.125],
+    ta: [6, (r, i) => { const q = i * 5 % 6; return add(knock(r, 0.05, 820 + q * 46, 0.0055, { click: 0.45, cf: 3000 + i * 160, bass: 0 }), tyre(r, 0.05, 262 + q * 17, 0.0095, { bass: 0 }), 0.9, 0.0006); }, 0.13],
     takir: [5, (r, i) => { const d = buf(0.07); for (let k = 0, t = 0; k < 3 + i % 2; k++) { metal(r, d, 2150 + r() * 1300, 0.9 - k * 0.2, 0.0045 + r() * 0.003, t); t += 0.008 + r() * 0.009; } return add(d, puff(r, 0.02, 1500, 1.2, 0.004), 0.5); }, 0.112],
-    pof: [3, (r, i) => { const d = buf(0.12); add(d, puff(r, 0.12, 560 + i * 35, 1.1, 0.02, 0.0025, 'bp', 430), 2.2); add(d, puff(r, 0.1, 1100, 0.8, 0.011, 0.003), 0.7); return add(d, low(0.12, 120, 62, 0.028, 0.003), 0.55); }],
+    pof: [3, (r, i) => { const d = buf(0.12); add(d, puff(r, 0.12, 560 + i * 35, 1.1, 0.02, 0.0025, 'bp', 430), 2.2); add(d, puff(r, 0.1, 1100, 0.8, 0.011, 0.003), 0.7); add(d, puff(r, 0.12, 300 + i * 18, 1, 0.023, 0.0025), 2); return add(d, low(0.12, 120, 62, 0.028, 0.003), 0.38); }],
     chain: [5, (r, i) => { const d = buf(0.22), n = 5 + i; for (let k = 0; k < n; k++) metal(r, d, 1900 + r() * 1500, 0.2 + r() * 0.6, 0.012 + r() * 0.012, r() * 0.11); add(d, puff(r, 0.04, 900, 1.4, 0.006), 0.5); return d; }],
-    hop: [3, (r, i) => { const d = buf(0.26), k = i * 0.05; add(d, decay(glide(S(0.09), q => (430 + 520 * Math.min(1, q * 4.5)) * (1 + k)), 0.0012, 0.017), 0.95); add(d, puff(r, 0.05, 1250 + i * 90, 0.9, 0.006, 0.0005), 1.5); add(d, puff(r, 0.012, 3200, 0.7, 0.0016, 0.0002), 0.9); add(d, low(0.12, 90, 165, 0.03), 0.45); return add(d, sweep(r, 0.24, 0.07, 900, 2600, 1500, 0.8), 0.45, 0.012); }],
+    // Kalkış: ezilen lastik yayılıp yerden kopar (kof bir "pop", ötmez), çatal açılırken tıslar
+    hop: [4, (r, i) => { const d = tyre(r, 0.26, 236 + i * 21, 0.02, { bass: 0.35 }); add(d, puff(r, 0.05, 980 + i * 110, 1.1, 0.0075, 0.0005), 1.3); add(d, puff(r, 0.012, 2900, 0.7, 0.0016, 0.0002), 0.7); return add(d, sweep(r, 0.24, 0.055, 1000, 2700, 1700, 0.8), 0.34, 0.012); }],
     // İniş: 10 ms çıtlama + 600-900 Hz tok gövde + kulaklık için pes
-    land: [4, (r, i) => { const d = knock(r, 0.4, 640 + i * 38, 0.027, { click: 1.15, cf: 2700 + i * 200, ct: 0.0032, bass: 0.85, bf: 50 + i * 2, bt: 0.07, hot: 1.4 }); modes(d, [[612 + i * 17, 0.5, 0.042], [765 + i * 21, 0.45, 0.034], [905 + i * 24, 0.35, 0.026]], 1, 0.001); add(d, puff(r, 0.2, 1500 + i * 120, 0.7, 0.022, 0.002), 0.75, 0.004); return drive(d, 1.5); }],
-    soft: [3, (r, i) => knock(r, 0.16, 610 + i * 55, 0.017, { click: 0.4, cf: 2400, bass: 0.6, bf: 66, bt: 0.026 })],
+    land: [4, (r, i) => { const d = knock(r, 0.4, 640 + i * 38, 0.027, { click: 1.15, cf: 2700 + i * 200, ct: 0.0032, bass: 0.85, bf: 50 + i * 2, bt: 0.07, hot: 1.4 }); modes(d, [[612 + i * 17, 0.5, 0.042], [765 + i * 21, 0.45, 0.034], [905 + i * 24, 0.35, 0.026]], 1, 0.001); add(d, puff(r, 0.2, 1500 + i * 120, 0.7, 0.022, 0.002), 0.75, 0.004); add(d, tyre(r, 0.3, 196 + i * 13, 0.036, { bass: 0 }), 0.8, 0.002); return drive(d, 1.5); }],
+    // İki lastiğin birden ezildiği dolgun gövde: iniş büyüdükçe o büyür. Ciğerden kaçan kısa soluk
+    gum: [4, (r, i) => { const d = tyre(r, 0.44, 198 + i * 13, 0.055, { bass: 0.3, hot: 4.2 }); add(d, puff(r, 0.36, 760 + i * 52, 0.7, 0.05, 0.003, 'bp', 430), 1.9); return add(d, low(0.42, 98, 46, 0.085, 0.004), 0.3); }],
+    hih: [3, (r, i) => { const l = 0.3, d = voice(l, q => 128 + i * 9 - 34 * q, [[640 + i * 40, 2.4, 1, 520], [1280 + i * 70, 3, 0.75, 1080], [2550, 3, 0.35]], r, 0.72); return shape(d, [[0, 0], [0.014, 1], [0.075, 0.62], [0.17, 0.2], [l, 0]]); }],
+    soft: [4, (r, i) => add(knock(r, 0.16, 590 + (i * 3 % 4) * 47, 0.015, { click: 0.34, cf: 2300 + i * 160, bass: 0.3, bf: 66, bt: 0.026 }), tyre(r, 0.16, 176 + (i * 3 % 4) * 15, 0.026), 1.1, 0.001)],
     bottom: [3, (r, i) => { const d = buf(0.5); add(d, low(0.3, 88, 40, 0.08), 1); metal(r, d, 176 + i * 13, 0.75, 0.05, 0.012); metal(r, d, 432 + i * 21, 0.45, 0.035, 0.014); add(d, puff(r, 0.05, 900, 1, 0.008), 0.7, 0.012); return drive(d, 1.8); }],
     gec: [3, (r, i) => sweep(r, 0.3, 0.075, 900, 1750 + i * 170, 620, 1.2)], // yanından geçilen direk, duvar ucu, insan: yaklaşırken tizleşir, geçince pesleşir
     // Hareketler: gidonun kısa savruluşu, kadronun uzun ve titrek dönüşü, havada çırpınan forma, taklanın ağır dönüşü; tutuş 'clack'
@@ -165,7 +179,9 @@ export function makeBank(D, rng) {
     // Tek teker turu: 36 diş. Dar, keskin kenarlı darbeler; tını oyunda sabit süzgeçten gelir.
     ratchet: r => { const n = Math.round(SR * TAU * 0.345 / 22), d = new Float32Array(n); for (let k = 0; k < 36; k++) { const o = Math.round((k + (r() - 0.5) * 0.12) / 36 * n + n) % n, g = 0.7 + r() * 0.3; d[o] += g; d[(o + 1) % n] -= g * 0.8; d[(o + 2) % n] += g * 0.25; } return d; },
     drive: r => { const d = buf(1.2), n = 44; for (let k = 0; k < n; k++) add(d, puff(r, 0.02, 2600 + r() * 1400, 1.4, 0.003), 0.5 + r() * 0.5, k / n * 1.2, true); return level(add(d, loop(filter(white(S(1.4), r), 'bp', 1500, 0.8), 0.2), 0.25), 0.12); },
+    disk: r => { const slots = 150, n = Math.round(SR * slots / 118), w = white(n, r), d = add(filter(w.slice(), 'bp', 2900, 0.7), filter(w, 'bp', 1250, 1.1), 0.7), g = Array.from({ length: slots }, () => 0.75 + 0.5 * r()); for (let i = 0; i < n; i++) { const t = i / n * slots, k = Math.floor(t), p = Math.sin((t - k) * Math.PI); d[i] *= 0.16 + 1.1 * g[k] * p * p * p; } return level(d, 0.17); }, // delikli diske basan balata: 8 m/s'de saniyede 118 delik
     wind: r => level(loop(pink(S(4.4), r), 0.4), 0.2),
+    kumas: r => { const n = S(2.9), d = add(filter(pink(n, r), 'bp', 620, 0.6), filter(white(n, r), 'bp', 1900, 0.7), 0.16), m = filter(filter(white(n, r), 'lp', 17, 0.9), 'hp', 6, 0.7); norm(m, 1); for (let i = 0; i < n; i++) d[i] *= 0.16 + 1.5 * Math.abs(m[i]) ** 1.4; return level(loop(d, 0.4), 0.17); }, // havada çırpınan bol giysi: düzensiz, pes
     hiss: r => level(loop(white(S(2.3), r), 0.3), 0.2),
     scrape: r => { const n = S(2.4), d = filter(white(n, r), 'bp', 1300, 0.7), m = filter(white(n, r), 'lp', 38, 0.8); norm(m, 1); for (let i = 0; i < n; i++) d[i] *= Math.max(0, m[i] * 1.6); const o = loop(d, 0.3); for (let k = 0; k < 9; k++) { const c = metal(r, buf(0.2), 800 + r() * 900, 0.5, 0.025); add(o, c, 0.25, r() * 2, true); } return level(o, 0.16); },
     // --- ortam

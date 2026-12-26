@@ -19,7 +19,7 @@ export function groundTint(avg, macro) {
   const tap = (u, v, c) => { const x = Math.floor(u), y = Math.floor(v), fx = u - x, fy = v - y, a = (y & MM) * MS, b = ((y + 1) & MM) * MS, p = x & MM, q = (x + 1) & MM; return ((M[(a + p) * 4 + c] * (1 - fx) + M[(a + q) * 4 + c] * fx) * (1 - fy) + (M[(b + p) * 4 + c] * (1 - fx) + M[(b + q) * 4 + c] * fx) * fy) / 255; };
   return (w, tint, X, Z, h, ny, nz, shade) => {
     const bu = X * 0.0043 * MS, bv = Z * 0.0043 * MS, mu = X * 0.021 * MS, mv = Z * 0.021 * MS, fu = X * 0.11 * MS, fv = Z * 0.11 * MS, midR = tap(mu, mv, 0), fineG = tap(fu, fv, 1), m = midR * 0.55 + tap(bu, bv, 1) * 0.25 + fineG * 0.2, steep = 1 - ny;
-    const rk = step(0.13, 0.27, steep + (m - 0.5) * 0.22); w[R] += (w[G] + w[D] * 0.75) * rk; w[G] *= 1 - rk; w[D] *= 1 - 0.75 * rk; const beach = step(2.6, 1.3, h + (m - 0.5) * 1.6); w[S] += w[G] * beach; w[G] *= 1 - beach;
+    const rk = step(0.13, 0.27, steep + (m - 0.5) * 0.22); w[R] += (w[G] + w[D] * 0.75) * rk; w[G] *= 1 - rk; w[D] *= 1 - 0.75 * rk; const beach = step(2.6, 1.3, h + (m - 0.5) * 1.6); w[S] += w[G] * beach; w[G] *= 1 - beach; const bed = step(-0.5, -1.1, h); for (const k of [CO, AS, D]) { w[S] += w[k] * bed; w[k] *= 1 - bed; } // deniz dibi kumdur: rıhtımın taşı suyun altında sürmez
     const bare = step(0.6, 0.74, tap(mu, mv, 2) * 0.6 + tap(fu, fv, 0) * 0.4) * 0.85; w[D] += w[G] * bare; w[G] *= 1 - bare; const cliff = step(0.34, 0.5, steep); for (let k = 0; k < 8; k++) w[k] *= 1 - cliff; w[R] += cliff;
     let fs = 0, fh = 0, top = 0, id = D, s0 = 0, s1 = 0, s2 = 0, h0 = 0, h1 = 0, h2 = 0;
     for (let k = 0; k < 8; k++) {

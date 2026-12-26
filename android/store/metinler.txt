@@ -26,13 +26,12 @@ NELER VAR
 
 Kaskını tak, basamakları say, bırak kendini.
 
-YENİLİKLER (2.1.1, en çok 500 karakter)
-Android uygulaması: internetsiz, tam ekran, kaydın telefonunda.
-Kolay kumanda: yalnız dön ve zıpla, gerisine oyun yardım eder. Oklar seni hedefe götürür.
-Bisikletler, sürücü, kasklar ve kasabalılar baştan yapıldı.
-Dükkânda beğendiğin bisikleti almadan dene.
-Gece farı, yeni çam ormanı.
-Daha hızlı açılış, daha akıcı sürüş, daha az ısınma.
+YENİLİKLER (2.2.0, en çok 500 karakter)
+Merdivene tam oturan iniş: sahanlıkta zıpla, iki teker basamağa aynı anda otursun. Tok ses, çift titreşim, arka arkaya oturdukça büyüyen puan.
+Merdivenden merdivene uçuş: ilk kolu aş, ikinciye in.
+Damdan dama atlayışlara ahşap iniş rampaları.
+Tekerler basamakta gerçekten yuvarlanır, sürücünün bedeni canlandı, kamera yumuşadı.
+Uygulamadan çıkıp dönünce kaldığın yerden devam.
 
 KATEGORİ
 Oyun > Spor

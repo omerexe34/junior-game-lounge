@@ -16,12 +16,13 @@
 <div id="app">
   <canvas id="game" tabindex="-1" aria-label="Oyun sahnesi"></canvas>
   <div id="ui"></div>
-  <div id="loading" class="loading" role="status">
-    <div class="lwrap">
-      <h1><b>Junior</b> Freeride</h1>
-      <div class="stairs"><div class="stairshape"><i id="load-bar" class="loadbar"></i></div>
-        <svg class="lrider" viewBox="-2 -4 90 78" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g stroke-width="4.2"><circle cx="17" cy="58" r="12.5"/><circle cx="69" cy="58" r="12.5"/></g><path stroke-width="4.6" d="M17 58 33 44 57 40.5 41 59zM33 44l8 15M69 58 59 33.5M52.5 32.5 62 31"/><path stroke-width="7.5" d="M41 59 48.5 45 29 34"/><path stroke-width="9.5" d="M29 33.5 45 18"/><path stroke-width="5.8" d="M45.5 19.5 47 31.5 57.5 31.5"/></g><path fill="currentColor" d="M44.5 10.5C44 3.5 49.5-.5 56-.5c6 0 10 3.5 10.5 8.5l5.5 1-.8 2.6-7.7-.6-.7 1.8 4 2.2-1.3 4.8-6.5 1.2-4.5-4.2c-4.5-.3-9.5-1.5-10-6.3z"/></svg></div>
-      <p id="load-text">Kasaba kuruluyor</p>
+  <div id="loading" class="screen title loading" role="status">
+    <svg class="lyer" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="deniz" d="M0 84H999V999H0z"/><path class="yer" d="M-999 0H5V5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5H999V999H-999z"/></svg>
+    <div class="lyol" id="load-bar"><svg viewBox="-2 -4 90 78" aria-hidden="true"><g id="binici"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g stroke-width="4.2"><circle cx="17" cy="58" r="12.5"/><circle cx="69" cy="58" r="12.5"/></g><path stroke-width="4.6" d="M17 58 33 44 57 40.5 41 59zM33 44l8 15M69 58 59 33.5M52.5 32.5 62 31"/><path stroke-width="7.5" d="M41 59 48.5 45 29 34"/><path stroke-width="9.5" d="M29 33.5 45 18"/><path stroke-width="5.8" d="M45.5 19.5 47 31.5 57.5 31.5"/></g><path fill="currentColor" d="M44.5 10.5C44 3.5 49.5-.5 56-.5c6 0 10 3.5 10.5 8.5l5.5 1-.8 2.6-7.7-.6-.7 1.8 4 2.2-1.3 4.8-6.5 1.2-4.5-4.2c-4.5-.3-9.5-1.5-10-6.3z"/></g></svg></div>
+    <div class="direk">
+      <div class="namesign"><span class="n1">Junior</span><span class="n2">Freeride</span><span class="rider"><svg viewBox="-2 -4 90 78" aria-hidden="true"><use href="#binici"/></svg></span>
+        <span class="steps"><svg viewBox="0 0 60 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h10v10h10v10h10v10h10v10h20v10H0z" fill="currentColor"/></svg></span></div>
+      <p id="load-text">Kasaba kuruluyor</p><i class="ok"></i><i class="ok"></i>
     </div>
   </div>
   <noscript>Oyunun çalışması için JavaScript açık olmalı.</noscript>
@@ -54,13 +55,13 @@
     if (W.stop) W.stop(); // sayfanın kalanı (oyunun kendisi) okunmaz
     var css = D.querySelector('style'); css.parentNode.replaceChild(css.cloneNode(true), css); // yarıda kesilen yazı tipleri yeniden açılsın
     var ver = (/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1], T = kind === 'eski' ? {
-      title: N ? 'Bir güncelleme gerekiyor' : 'Tarayıcın eski kalmış',
-      text: N ? 'Oyunu telefonundaki Chrome parçası (Android System WebView) çizer; sendeki sürüm' + (ver ? ' (' + ver + ')' : '') + ' eski kalmış. ' +
-        'Play Store’dan güncelle, sonra oyunu yeniden aç.' : 'Chrome, Edge, Firefox ya da Safari’nin güncel bir sürümüyle açar mısın?',
+      title: N ? 'Güncelleme gerekiyor' : 'Tarayıcın eski',
+      text: N ? 'Oyunu “Android System WebView” çizer. Telefonundaki sürüm' + (ver ? ' (' + ver + ')' : '') + ' eski. Play Store’dan güncelle, sonra oyunu yeniden aç.' :
+        'Oyunu güncel bir Chrome, Edge, Firefox ya da Safari ile aç.',
     } : {
       title: 'Görüntü açılamadı',
-      text: N ? 'Telefonun ekran kartı WebGL 2’yi açamadı. Telefonu kapatıp açmak çoğu zaman yeter. Olmazsa Play Store’dan ' +
-        '“Android System WebView” uygulamasını güncelle.' : 'Tarayıcın WebGL 2’yi açamadı. Donanım hızlandırmasını aç ya da başka bir tarayıcıyla dene.',
+      text: N ? 'Telefonu kapatıp aç, çoğu zaman yeter. Olmazsa Play Store’dan “Android System WebView” uygulamasını güncelle.' :
+        'Tarayıcının ayarından donanım hızlandırmayı aç ya da başka bir tarayıcıyla dene.',
     };
     var box = D.getElementById('loading'), wrap = D.createElement('div'), h = D.createElement('h1'), p = D.createElement('p'), row = D.createElement('div');
     box.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;color:#fff;background:#1747a6;text-align:center;' +
@@ -70,7 +71,7 @@
     h.appendChild(D.createTextNode(T.title)); p.appendChild(D.createTextNode(T.text)); p.id = 'load-text';
     function button(label, run) {
       var b = D.createElement('button'); b.type = 'button'; b.appendChild(D.createTextNode(label)); b.onclick = run;
-      b.style.cssText = 'font:700 18px/1 "Asap Condensed",sans-serif;color:#14202b;background:#ffc629;border:0;border-radius:6px;' +
+      b.style.cssText = 'font:700 18px/1 "Asap Condensed",sans-serif;color:#14202b;background:#ffc629;border:0;border-radius:4px;' +
         'padding:14px 22px 15px;margin:0 6px';
       row.appendChild(b);
     }

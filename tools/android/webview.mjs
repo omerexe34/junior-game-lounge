@@ -146,7 +146,7 @@ const PARTS = {
     // Yüklenirken pencere değişir (dönen tablet, bölünmüş ekran): oyun son ölçüyle açılır
     const a = await launch(); await a.page.waitForFunction(() => performance.getEntriesByType('mark').some(m => m.name > 'jf:yukle 0.3' && m.name.startsWith('jf:yukle')), null, { timeout: 60000 });
     await a.page.setViewportSize({ width: 600, height: 390 }); await a.booted();
-    const size = await a.ev(() => { const c = __game.renderer.domElement; return [c.clientWidth / c.clientHeight, c.width / c.height, __game.camera.aspect].map(v => v.toFixed(2)).join(); });
+    const size = await a.ev(() => { const c = document.querySelector('#game'), q = __game.stage.size; return [c.clientWidth / c.clientHeight, q.width / q.height, __game.camera.aspect].map(v => v.toFixed(2)).join(); });
     check(size === '1.54,1.54,1.54', 'yüklenirken değişen ekran: resim doğru ölçüde', size); await a.page.setViewportSize(PHONE.viewport); await a.page.waitForTimeout(400);
     check(await a.back() === false, 'başlıkta geri: uygulama küçülür');
     check(await a.screen() === 'title', 'başlık yerinde kaldı');
@@ -160,11 +160,11 @@ const PARTS = {
     // Zıpla basılıyken mola: parmak molada kalkar, dönüşte bisiklet kendiliğinden zıplamaz
     const hops = await a.ev(() => {
       const g = __game, T = g.input.touch, run = n => { for (let i = 0; i < n; i++) g.frame(1 / 60); }; let n = 0; g.bus.on('jump', () => n++); g.missions.abort(); run(60);
-      T.jump = true; run(20); const full = g.P.charge; g.ui.open('pause'); run(3); T.jump = false; g.ui.close(); run(30); return [full > 0.3, n].join();
+      T.jump = true; run(20); const now = n; g.ui.open('pause'); run(3); T.jump = false; g.ui.close(); run(60); return [now, n].join(); // kolay kumandada Zıpla basılınca zıplatır; önemli olan dönüşte bir daha zıplatmaması
     });
-    check(hops === 'true,0', 'molada bırakılan Zıpla boşa gider', hops);
+    check(hops === '1,1', 'molada bırakılan Zıpla boşa gider', hops);
 
-    for (const name of ['settings', 'quick', 'shop', 'garage', 'map', 'missions']) {
+    for (const name of ['settings', 'more', 'quick', 'stops', 'garage', 'map', 'missions']) {
       await a.ev(n => { __game.ui.open('pause'); __game.ui.open(n); __game.frame(1 / 60); }, name);
       const at = await a.screen(); if (at !== name) { check(false, name + ' açılmadı', at); continue; }
       let steps = 0; while (steps < 4 && await a.screen() === name && await a.back()) steps++;
@@ -172,7 +172,7 @@ const PARTS = {
       await a.back();
     }
 
-    await a.ev(() => { __game.bus.emit('crash', { pos: __game.P.pos, impact: 9, reason: 'deneme' }); __game.frame(1 / 60); });
+    await a.ev(() => { __game.ph.crash('deneme', 9); __game.frame(1 / 60); });
     check(await a.back() && await a.screen() === 'pause', 'düşmüşken geri: mola');
     await a.ev(() => __game.actions.title()); await a.page.waitForFunction(() => __game.ui.screen === 'title');
     check(await a.back() === false, 'ana ekrana dönünce geri yine küçültür');
@@ -229,11 +229,11 @@ const PARTS = {
     check(await money() === want, 'yarım kalmış kayıt yedekle onarıldı', await money());
 
     // Kayıt taşıma: kod panoya gider, yeni kurulan uygulamada tek dokunuşla okunur
-    const press = (p, name) => p.page.locator('.screen button:visible', { hasText: name }).first().tap(), saves = p => p.ev(() => { __game.ui.open('settings'); [...document.querySelectorAll('.tab')].find(b => /Kayıt/.test(b.textContent)).click(); });
+    const press = (p, name) => p.page.locator('.screen button:visible', { hasText: name }).first().tap(), saves = p => p.ev(() => __game.ui.open('more', 'save'));
     await saves(a); await press(a, 'Kopyala'); const code = await a.ev(() => JFNative.paste()); check(/^JF1\./.test(code), 'Kopyala: kod telefonun panosunda', code.slice(0, 12));
     const backup = await a.ev(() => [JFNative.load(), JFNative.saved()]); await a.close();
     const c = await launch(); await c.booted(); await saves(c); await press(c, 'Yapıştır'); check(await c.ev(() => !!document.querySelector('.kod')), 'panoda kod yoksa kutu açılır'); await press(c, 'Vazgeç');
-    await c.ev(t => { JFNative.copy('Kaydım: ' + t); }, code); await press(c, 'Yapıştır'); await press(c, 'Evet, yükle'); check(await c.ev(() => __game.store.data.money) === want, 'panodaki kod tek dokunuşla yüklendi', await c.ev(() => __game.store.data.money)); await c.close();
+    await c.ev(t => { JFNative.copy('Kaydım: ' + t); }, code); await press(c, 'Yapıştır'); await press(c, 'Yükle'); check(await c.ev(() => __game.store.data.money) === want, 'panodaki kod tek dokunuşla yüklendi', await c.ev(() => __game.store.data.money)); await c.close();
     const b = await launch({ backup }); await b.booted();
     check(await b.ev(() => __game.store.data.money) === want, 'yeni telefon (Android yedeği): kayıt geldi');
     check(b.asked.length === 1, 'tek istek', b.asked);
@@ -255,7 +255,7 @@ const PARTS = {
     const a = await launch({ chrome88: true }); await a.booted();
     check(await a.ev(() => !window.structuredClone), 'Chrome 88 işlevleriyle oyun açılır');
     await a.play();
-    for (const name of ['map', 'garage', 'settings', 'pause', 'quick', 'kart']) {
+    for (const name of ['map', 'garage', 'settings', 'more', 'missions', 'pause', 'quick', 'kart']) {
       await a.ev(n => {
         const g = __game, p = g.P.pos; // kart için hattın bütün kapıları bir anda geçilir
         if (n === 'kart') for (const q of g.missions.active.run.item.src.points) for (const d of [-0.3, 0.3]) { p.set(q.x + Math.sin(q.yaw) * d, q.y + 0.05, q.z + Math.cos(q.yaw) * d); g.missions.active?.run.update(1 / 30, g.P, 0); }

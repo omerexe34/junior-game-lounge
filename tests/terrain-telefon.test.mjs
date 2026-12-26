@@ -92,7 +92,7 @@ test('güneş haritası: alçak güneşte direk tek satırda kalır ve yitmez, g
 
 test('ekran eğrisi: karşıtlık artar, siyah ve beyaz taşmaz; gölge serin, güneş ılık okunur', () => {
   let last = -1; for (let i = 0; i <= 60; i++) { const c = pkOut([i / 40, i / 40, i / 40]), l = c[1]; assert.ok(l >= last - 1e-3 && l <= 1.03, `${i}: ${l}`); last = l; }
-  assert.ok(pkOut([0, 0, 0]).every(v => v < 1e-6)); const dark = pkOut([0.03, 0.03, 0.03]), light = pkOut([0.7, 0.7, 0.7]); assert.ok(dark[2] > dark[0] * 1.05, 'gölge serin'); assert.ok(light[0] > light[2] * 1.03, 'ışık ılık');
+  assert.ok(pkOut([0, 0, 0]).every(v => v < 1e-6)); const dark = pkOut([0.03, 0.03, 0.03]), light = pkOut([0.7, 0.7, 0.7]); assert.ok(dark[2] > dark[0] * 1.03 && dark[2] < dark[0] * 1.1, 'gölge az serin, mavi değil'); assert.ok(light[0] > light[2] * 1.015 && light[0] < light[2] * 1.05, 'ışık az ılık, portakal değil');
   const grey = v => pkOut([v, v, v])[1]; assert.ok(grey(0.35) - grey(0.05) > 0.4, 'orta tonlar birbirinden ayrılır');
 });
 

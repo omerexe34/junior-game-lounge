@@ -1,13 +1,14 @@
-import { clamp, smooth } from '../core/math.js';
+import { clamp, damp, smooth } from '../core/math.js';
+import { faceStairs, PUSH } from './assist-fit.js';
 import { sea } from './assist-look.js';
 
 /**
- * Uçuş yardımı: kalkışta bir transferdeysek iniş kutusunun içine, değilsek kenarsız ve engelsiz bir yere inecek
- * küçük hız düzeltmesini bulur, uçuşun ilk yarısına yumuşakça yayar. Oyuncu bunu "tam denk getirdim" diye yaşar.
+ * Uçuş yardımı: kalkışta önümüzde merdiven varsa seçilen basamağa (assist-fit.js), bir transferdeysek iniş kutusunun içine, değilsek
+ * kenarsız ve engelsiz bir yere inecek küçük hız düzeltmesini bulur, uçuşun ilk yarısına yumuşakça yayar. Oyuncu bunu "tam denk getirdim" diye yaşar.
  * Yardım tamken zıplayan suya ve duvara uçmaz: önünde yol bitiyorsa oradan önce inip durabileceği hıza havada düşer.
  */
-const G = 12, SIDE = Math.tan(12 * Math.PI / 180), ALONG = 0.2;
-const SHORE = 8, HALT = 4.5, REIN = 16; // SHORE: denize yalnız bundan alçakta bakılır (m), HALT: inişten sonra güvenilen fren, REIN: havada en çok yavaşlama (m/s²)
+export const SIDE = Math.tan(12 * Math.PI / 180), ALONG = 0.2; const G = 12;
+const SHORE = 8, HALT = 4.5, REIN = 16, LIGHT = 0.86; // SHORE: denize yalnız bundan alçakta bakılır (m), HALT: inişten sonra güvenilen fren, REIN: havada en çok yavaşlama (m/s²), LIGHT: uçuşu uzatan sürücünün en hafif hâli (yer çekiminin payı)
 // Denenecek düzeltmeler, küçükten büyüğe: [ileri, yana] (-1..1)
 const TRY = []; for (const a of [0, -0.5, 0.5, -1, 1]) for (const b of [0, -0.5, 0.5, -1, 1]) TRY.push([a, b]);
 TRY.sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - Math.abs(q[0]) - Math.abs(q[1]));
@@ -16,8 +17,8 @@ TRY.sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - Math.abs(q[0]) - Math.abs(q
 const toBox = (b, x, z, o) => { const c = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0), dx = x - b.x, dz = z - b.z; o.a = dx * c - dz * s; o.b = dx * s + dz * c; return o; };
 const fromBox = (b, a, d, o) => { const c = Math.cos(b.yaw || 0), s = Math.sin(b.yaw || 0); o.x = b.x + a * c + d * s; o.z = b.z - a * s + d * c; return o; };
 
-export function createFlight({ ground, player: P, lines }) {
-  const F = { on: false, line: null, begin, update, end, wanted }, q = {}, r = {}, c = {}, g = {};
+export function createFlight({ ground, player: P, lines, fit }) {
+  const F = { on: false, line: null, plan: null, due: null, begin, update, end, wanted }, q = {}, r = {}, c = {}, g = {};
   let vx = 0, vz = 0, v0 = 0, da = 0, dl = 0, lift = 0, much = 1, maxLift = 0, k = 0, ga = 0, gl = 0, cost = 0, base = 0, trail = null, room = 99, roomT = 0;
 
   /** Kalkış noktası bir transferin dudağında mı ve ona doğru mu gidiyor? */
@@ -33,10 +34,15 @@ export function createFlight({ ground, player: P, lines }) {
   function target(b, x, z) { toBox(b, x, z, q); const w = b.w * 0.28, d = b.d * 0.27; fromBox(b, clamp(q.a, -w, w), clamp(q.b, -d, d), r); r.y = ground.height(r.x, r.z, b.y + 2.2); if (Math.abs(r.y - b.y) > 2.4) r.y = b.y; return r; }
 
   function begin(power, up) {
-    F.on = power > 0; if (!F.on) return; much = power; maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9; room = 99; roomT = 0;
-    F.line = match(); const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
+    F.on = power > 0; const due = P.lift.t < 0.4 || F.due?.auto ? F.due : null; F.due = null; if (!F.on) return; much = power; maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9; room = 99; roomT = 0;
+    P.aim.on = false; P.aim.g = 1; F.line = match(); if (F.line && !reach(F.line.t.to, up)) F.line = null; F.plan = due || fit.plan(P.vel.x, P.vel.z, P.vel.y - 1.2 * power, P.vel.y + up * 0.8, ALONG * power, SIDE * power, F.line?.t.to); if (F.plan) { F.plan.mine = due ? 1 : 0; P.aim.g = F.plan.g; } const C = lines.cur; trail = C && (C.T || C.side && !F.line) && lines.w > 0.3 ? C : null; // merdivenden erken kopan, sahanlıkta dudağa giden yola konar
   }
-  function end() { F.on = false; }
+  /** Bu hızla, en çok kaldırmayla bile kutunun yakın kenarına varılmıyorsa transfer değildir: uçuş yakına, denizden önce iner. */
+  function reach(b, up) {
+    toBox(b, P.pos.x, P.pos.z, q); fromBox(b, clamp(q.a, -b.w * 0.4, b.w * 0.4), clamp(q.b, -b.d * 0.42, b.d * 0.42), r); const vy = P.vel.y + up, d = vy * vy + 2 * G * (P.pos.y - b.y); if (d < 0) return false;
+    return Math.hypot(r.x - P.pos.x, r.z - P.pos.z) < (vy + Math.sqrt(d)) / G * v0 * (1 + ALONG * much) + 0.3;
+  }
+  function end() { F.on = false; F.plan = null; P.aim.on = false; P.aim.g = 1; }
 
   /** Kalkıştan önce: v hızıyla bu transferin kutusuna inmek için dudakta gereken dikey hız. */
   function wanted(L, v) {
@@ -61,7 +67,8 @@ export function createFlight({ ground, player: P, lines }) {
   }
   function update(dt) {
     if (!F.on) return;
-    if (!F.line && !trail && much >= 1) { if ((roomT -= dt) <= 0) { roomT = 0.06; room = ahead(); } const sp = Math.hypot(P.vel.x, P.vel.z); if (sp > room) { const q = Math.max(room, sp - REIN * dt) / sp; P.vel.x *= q; P.vel.z *= q; return; } }
+    if (!F.line && !F.plan && !trail && much >= 1) { if ((roomT -= dt) <= 0) { roomT = 0.06; room = ahead(); } const sp = Math.hypot(P.vel.x, P.vel.z); if (sp > room) { const q = Math.max(room, sp - REIN * dt) / sp; P.vel.x *= q; P.vel.z *= q; return; } }
+    if (F.plan) return ride(F.plan, dt);
     if (F.line) {
       const b = F.line.t.to, dy = P.pos.y - b.y, d0 = P.vel.y * P.vel.y + 2 * G * dy; let T = d0 > 0 ? (P.vel.y + Math.sqrt(d0)) / G : 0.4; if (T < 0.06) return;
       target(b, P.pos.x + P.vel.x * T, P.pos.z + P.vel.z * T); const d1 = P.vel.y * P.vel.y + 2 * G * (P.pos.y - r.y); T = d1 > 0 ? Math.max(0.1, (P.vel.y + Math.sqrt(d1)) / G) : T;
@@ -76,6 +83,13 @@ export function createFlight({ ground, player: P, lines }) {
     if (ga || gl) { const a = ga - da, l = gl - dl; steer(vx * a + vz * l, vz * a - vx * l, dt); }
   }
 
+  /** Merdivene oturan uçuş: kalan yol planlanan sürede alınır. Hızın yetmediği yerde süreyi yol belirler; sürücü bisikleti bastırarak ya da hafifletip bekleyerek aynı anda basamağa değdirir. */
+  function ride(p, dt) {
+    const x = p.x - P.pos.x, z = p.z - P.pos.z, D = Math.hypot(x, z), left = p.T - P.lift.t * p.mine - P.airTime * (1 - p.mine); P.aim.on = P.airTime > 0.05; P.aim.left = Math.max(left, 0); P.aim.nx = p.F.nx; P.aim.ny = p.F.cos; P.aim.nz = p.F.nz; P.aim.yaw = faceStairs(Math.atan2(P.vel.x, P.vel.z), p.yaw); if (D < 0.35 || x * vx + z * vz < 0) return;
+    const u = clamp(D / Math.max(left, 0.05), v0 * (1 - ALONG * much), v0 * (1 + ALONG * much)), T = D / u, g = 2 * (P.vel.y * T + P.pos.y - p.y) / (T * T); steer(x / D * u - P.vel.x, z / D * u - P.vel.z, dt);
+    P.aim.left = T; if (T > 0.07) P.aim.g = damp(P.aim.g, clamp(g / G, LIGHT, PUSH + 0.1), 25, dt);
+  }
+
   /** Bu düzeltmeyle nereye ineriz ve orası ne kadar kötü? 0 iyi. */
   function weigh(a, l) {
     const h = 0.06, ux = P.vel.x + vx * (a - da) + vz * (l - dl), uz = P.vel.z + vz * (a - da) - vx * (l - dl), sp = Math.max(0.5, Math.hypot(ux, uz)), dx = ux / sp, dz = uz / sp; let x = P.pos.x, y = P.pos.y, z = P.pos.z, vy = P.vel.y;
@@ -85,7 +99,7 @@ export function createFlight({ ground, player: P, lines }) {
       if (y > f + 0.02) continue;
       // İndik: kenar, eğim, önü kapalı mı, sertlik
       let bad = 0; const lo = f - 0.6, hi = f + 0.5; for (let s = 0; s < 4; s++) { const e = ground.height(x + (s < 2 ? dx * (s ? 0.9 : -0.7) : dz * (s === 2 ? 0.6 : -0.6)), z + (s < 2 ? dz * (s ? 0.9 : -0.7) : -dx * (s === 2 ? 0.6 : -0.6)), f + 0.9); if (e < lo || e > hi) bad += 0.45; }
-      ground.normal(x, z, f + 0.5, g, 0.4); if (g.y < 0.68) bad += 0.7; const vn = -(ux * g.x + vy * g.y + uz * g.z); bad += 0.8 * smooth(P.hard * 0.55, P.hard * 0.95, vn);
+      ground.deck(x, z, f + 0.5, g, 0.4); if (g.y < 0.68) bad += 0.7; const vn = -(ux * g.x + vy * g.y + uz * g.z); bad += 0.8 * smooth(P.hard * 0.55, P.hard * 0.95, vn);
       for (let s = 1; s <= 3; s++) { ground.collide(x + dx * s, z + dz * s, 0.42, f + 0.6, f + 1.6, c); if (c.hit) { bad += 0.9 - s * 0.2; break; } }
       if (trail && trail.nearest(x, z, q)) { const w = trail.T ? trail.half(q.s) : 0.4; bad += 0.8 * smooth(w - 0.5, w + 1.4, Math.abs(q.u)); } return bad;
     }
