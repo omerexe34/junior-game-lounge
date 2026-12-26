@@ -1,5 +1,5 @@
 /** Aksiyon kameralarının resmi: öndeki ad, mercek kaplaması, merceğin çevresindeki yazı, yanan ekranlar, yan yazılar. Kareler ve ölçüler aksiyon-cihaz.js'te. Birim milimetre ya da karenin 1/128'i. */
-import { dark, light, lum, word } from './boya.js';
+import { lum, word } from './boya.js';
 import { KALIP, KARE, olcek } from './aksiyon-cihaz.js';
 
 /** Kareyi açar: içeride orta (0, 0), birim piksel karesi; w, h verilirse birim milimetredir (y aşağı). */
@@ -40,7 +40,6 @@ export function boya(c, i, W) {
   kare(c, S, 'halka', () => { const g = l.G, r = g > 11 && l.g < g - 1 ? g * 0.965 : g * 0.925; c.fillStyle = '#0b0c0f'; c.fillRect(-g * 1.2, -g * 1.2, g * 2.4, g * 2.4); c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 0.12; c.beginPath(); c.arc(0, 0, g * 0.985, 0, 7); c.stroke(); const [u, a] = i.halka || ['ULTRA WIDE', '4K']; cember(c, u, r, 0, g * 0.066, '#e4e7ea'); cember(c, a, -r, 0, g * 0.066, '#e4e7ea'); }, l.G * 2, l.G * 2);
   if (K.ekran) kare(c, S, 'ekran', () => (i.model === 'ace' ? bilgi(c, K.ekran[2], K.ekran[3]) : goruntu(c, K.ekran[2], K.ekran[3], i)), K.ekran[2], K.ekran[3]); else kare(c, S, 'ekran', () => { c.fillStyle = '#040506'; c.fillRect(-64, -64, 128, 128); });
   { const w = bh > 100 ? 62 : bw * 0.82, h = bh > 100 ? 33 : bh * 0.80; kare(c, S, 'arka', () => goruntu(c, w, h, i, true), w, h); }
-  const yan = i.yan || [], sik = lum(G) > 0.4 ? dark(G, 0.55) : light(G, 0.45);
-  kare(c, S, 'sag', () => { c.save(); c.rotate(-Math.PI / 2); if (yan[0]) word(c, yan[0], -3.5, -2.4, 3.6, { fill: i.ink2 || ink, max: bh * 0.42 }); if (yan[1]) word(c, yan[1], -3.5, 2.6, 2.2, { fill: i.ink2 || ink, set: 'text', max: bh * 0.42 }); c.restore(); }, bd, bh);
-  kare(c, S, 'sol', () => { word(c, 'SD', 0, -bh * 0.16, 2, { fill: sik, set: 'text' }); word(c, '10M', 0, -bh * 0.06, 2, { fill: sik, set: 'text' }); }, bd, bh);
+  const yan = i.yan || [];
+  { const a0 = -bh / 2 + K.r + 3.4, a1 = bh / 2 - K.r - (K.parmak ? 12 : 11), m = (a0 + a1) / 2; kare(c, S, 'sag', () => { c.save(); c.rotate(-Math.PI / 2); if (yan[0]) word(c, yan[0], m, -2.2, 3.4, { fill: i.ink2 || ink, max: a1 - a0 }); if (yan[1]) word(c, yan[1], m, 2.4, 2.2, { fill: i.ink2 || ink, set: 'text', max: a1 - a0 }); c.restore(); }, bd, bh); } // ad, düğme ile vidaların arasına sığar
 }
