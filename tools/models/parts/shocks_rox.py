@@ -108,7 +108,7 @@ def hx_body():
     """Hover X: aynı kovan; gözden inen köprü yatık başa bağlanır, yanında iri siyah düğme ve çevresinde mavi mandal, altında ince hazne."""
     p = M.Part('hx.body'); p.opt = {'scale': .5}; y, z = 22.0, 39.6
     web = prism(inner(many(hull(disc(2, -1.0, 9.0), disc(27, 11.5, 5.0)), hull(disc(6, 24, 8), disc(27, 29.5, 5)), rect(6, 6, 32, 30)), 3), -9.0, 9.0, c=2.4); barrel = meet(cyl((0, y, 14), (0, y, 55.6), 15.2, c=1.8), box((0, y, 35), (11.0, 40, 40)), c=1.6)
-    f = add(hover_base(), add(web, barrel, k=1.6), cyl((0, y, XZ), (0, 44, XZ), 13.4, c=.6), k=1.6); cast(p, f, [eye_hole()]); sleeve(p)
+    f = add(hover_base(), add(web, barrel, k=1.6), cyl((0, y, XZ), (0, 46.4, XZ), 13.4, c=.6), k=1.6); cast(p, f, [eye_hole()]); sleeve(p)
     air_valve(p, 28.6, 24.4)
     for e in (1, -1):
         a, u = np.array([e * 11.0, y, z]), np.array([e, 0, 0.]); q = outer(inner(many(disc(z, y, 11.2), hull(disc(z + .6, y + 6, 6.4), disc(z + 1.2, y + 20, 3.2), disc(z + 1.4, y + 27.5, 2.4))), 3), .8); lev = prism(q, *sorted((e * 10.8, e * 13.2)), c=.6); mill(p, lev, 'dialB', .45, err=(.08, .4, .9, 2.4), mid=lev)
