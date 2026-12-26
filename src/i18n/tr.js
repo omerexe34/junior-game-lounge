@@ -722,6 +722,7 @@ export default {
   'Flips and tailwhips': 'Takla ve tailwhip',
   'Steep, rocky, race ready': 'Dik iniş, kayalık, yarış',
   'Light, goes anywhere': 'Hafif, her yere gider',
+  'Calm at full speed': 'Tam hızda sakin',
   'Fastest on race day': 'Yarış gününün en hızlısı',
 
   // Dükkân: boyalar
