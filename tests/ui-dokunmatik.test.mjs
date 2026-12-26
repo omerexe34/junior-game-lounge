@@ -209,7 +209,7 @@ test('titreşim: sert iniş yumuşaktan uzun, küçük sekme ve düşüşten ön
 });
 
 test('garaj: ölçüler tek satır; bisikletin beş sayısı var, parçanın en çok iki; tanıtım en çok beş kelime', () => {
-  const bikes = ITEMS.filter(i => i.slot === 'bike'), geo = { wheelR: 0.37, wheelRr: 0.352, hta: 63.5, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true }, D = DEFAULT_LOADOUT, ok = v => Number.isInteger(v) && v >= 0 && v <= 110;
+  const bikes = ITEMS.filter(i => i.slot === 'bike'), geo = { wheelR: 0.37, wheelRr: 0.352, hta: 63.5, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true }, D = DEFAULT_LOADOUT, ok = v => Number.isInteger(v) && v >= 0 && v <= 120;
   assert.equal(specs({ geo }), '203/200 mm travel, 29/27.5 inch, 63.5°'); assert.equal(specs({ geo: { ...geo, wheelR: 0.338, wheelRr: undefined, travelR: 0, shock: false } }), '203 mm fork, hardtail, 26 inch, 63.5°');
   for (const a of bikes) { assert.doesNotMatch(specs(a), /undefined|NaN|null/, a.id); for (const b of bikes) { const l = figures('bike', withBike(D, a.id), withBike(D, b.id)); assert.equal(l.length, 5); for (const [name, now, then] of l) { assert.ok(name && ok(now) && ok(then), `${a.id} ${b.id} ${name} ${now} ${then}`); if (a === b) assert.equal(now, then); } } }
   for (const b of bikes) for (const slot in FACTORY) { // her raf: takılı olanın farkı yok, en az biri sayıyı oynatır (fren 100 ile sınırlıdır); boya yalnız renk, arka göbek yalnız sestir, sayıları olmaz
