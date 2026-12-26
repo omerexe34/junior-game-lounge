@@ -49,7 +49,7 @@ const kurek = s => S => S.at().brush('#c99a62').tube([[s * 0.07, 0.6, -0.62], [s
 export function buildBoats(R, count) {
   const HULL = ['#1773b8', '#c8502b', '#f0d02c', '#2f6350', '#c72a78'];
   return Array.from({ length: count }, (_, i) => {
-    R.begin(); const small = i % 3 === 1, b = R.alloc(small ? 4 : 1), from = R.buf.p.length / 3; R.part(b, 0, small ? sandal : tekne); paint(R.buf, from, HULL[i % HULL.length]);
+    R.begin(); const small = i % 3 === 1, b = R.alloc(small ? 4 : 1), from = R.buf.p.length / 3; R.part(b, 0, small ? S => sandal(S, false, false) : tekne); paint(R.buf, from, HULL[i % HULL.length]);
     const kisi = R.buf.p.length / 3; if (small) R.part(b, (x, y) => [0, 1, clamp((y - 0.36) / 0.26, 0, 1)], S => parkPerson(S.at(0, -0.1, -0.2, Math.PI), ROWER)).part(b, 2, kurek(1)).part(b, 3, kurek(-1)); else R.part(b, 0, S => parkPerson(S.at(0.5, 0.38, -1.75, i ? 2.2 : 0.6), MATE[(i >> 1) % 2]));
     paint(R.buf, kisi, SHIRT[i % SHIRT.length]); return { id: R.end(), base: b, small, bones: small && skeleton([[0, 0, 0, 0], [0, 0, 0.36, -0.2], [0, ...LOCK], [0, -LOCK[0], LOCK[1], LOCK[2]]]) };
   });
