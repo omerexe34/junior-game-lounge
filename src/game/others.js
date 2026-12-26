@@ -14,13 +14,13 @@ import { SEAT_COLOR, createTags } from './other-tags.js';
  * Odadaki öteki sürücülerin çizimi (yerleri net/remotes.js'ten akar). Üç kademe:
  *   yakın   en çok iki (düşük ayarda bir) kişi, NEAR içinde: oyuncununkiyle aynı bisiklet ve beden modeli
  *   uzak    en yakın MODELS kişi: bisikletiyle tek ağ, tek çizim; en yakın FINE kişi 2900, ötekiler ve TINY metreden sonrası 1000 üçgen (models/far-model.js); kamerayla oyuncunun arasına giren ya da hattı kopan da bununla, saydam çizilir
- *   işaret  modelin görünmediği uzaklıkta ve MODELS dolunca yalnız renkli işaret (other-tags.js)
+ *   işaret  modelin görünmediği uzaklıkta yalnız renkli işaret (other-tags.js); MODELS dolduğu için çizilmeyen yakındakinin işareti de yoktur, yalnız haritadadır
  * Kalabalıkta (açık şehir, net/online.js seats) çizim sayısı ve üçgen böyle sınırlıdır; sıra uzaklığa göredir, ekranın arkasında kalan geriye, çizilen öne sayılır (titremesin). Sınıra giren belirir, çıkan solar.
  * Yeni gelenin modeli karelere yayılarak kurulur (yavaş telefonda saniyeler sürer), hazır olana dek başlangıç donanımıyla görünür. Duruş hesabı kare başına en çok 2 + POSES kişiyedir; ötekilerin yeri yine her karede akar.
  * Ağa bağlı değildir: net yerine { room: true, seats: 16, riders: Map(yer -> { s, id, name, wear, look, call, hidden, track: { n: 1, shown: 0..1, view } }) } verilebilir (view'in alanları net/remotes.js'te;
  * wear net/wear.js wearOf ile). source(s) sürerken kaynağı değiştirir; kaynakta biri girip çıkınca ya da adı değişince bus.emit('net') denir. Aynı anda tek createOthers olur (view.others onundur).
  */
-const NEAR = 15, TINY = 32, HOLD = 19, POSES = 4, DOLLS = 2, MODELS = { low: 10, mid: 16, high: 24 }, FINE = { low: 3, mid: 6, high: 10 }, FADE = 5, SEEN = { low: 60, mid: 95, high: 150 }; // HOLD: tam modelini bırakacağı uzaklık; DOLLS: aynı anda savrulan beden
+const NEAR = 15, TINY = 32, HOLD = 19, POSES = 4, DOLLS = 2, MODELS = { low: 12, mid: 24, high: 24 }, FINE = { low: 3, mid: 4, high: 10 }, FADE = 5, SEEN = { low: 60, mid: 95, high: 150 }; // HOLD: tam modelini bırakacağı uzaklık; DOLLS: aynı anda savrulan beden
 const BUSY = 1.5, CALM = 5, STILL = 10, WAIT = 1.2, REST = 1; // ms: sürerken, dururken, menüdeyken kuruluma ayrılan süre; sn: tam model, bu kadar yakında kalana hazırlanır; oyuncu bu kadar durunca başlanır
 
 export function createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }) {
@@ -119,7 +119,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
         const s = q.shade, body = pose.doll ? pose.at : null; s.x = body ? body.x : v.x; s.y = body ? body.y : v.y; s.z = body ? body.z : v.z; s.yaw = v.yaw; s.k = a * sat((reach - q.d) / 10); s.ride = v.mode === 'ride'; s.v = v.speed; s.free = s.ride && (!v.pedal || v.stairs) && Math.abs(v.speed) > 1; s.hub = q.hub; shades.push(s);
       } else pose.away();
       place(q, v);
-      tag.x = v.x; tag.z = v.z; tag.y = damp(tag.y, v.y + (model ? head(q, v) : 1.9), v.fresh ? 1e3 : 12, dt); tag.d = q.d; tag.a = show * (0.35 + 0.65 * smooth(1.2, 3, q.d)); tag.call = r.call; tag.talk = r.talks; tag.near = false; tags.add(tag);
+      tag.x = v.x; tag.z = v.z; tag.y = damp(tag.y, v.y + (model ? head(q, v) : 1.9), v.fresh ? 1e3 : 12, dt); tag.d = q.d; tag.a = show * (0.35 + 0.65 * smooth(1.2, 3, q.d)); tag.call = r.call; tag.talk = r.talks; tag.near = false; if (model || !q.ok || q.d > reach || r.call >= 0 || r.talks) tags.add(tag);
     }
     tags.end(dt, camera, W, H); if (view.filming) tags.mesh.visible = false; // çekimde ad levhası olmaz
   }

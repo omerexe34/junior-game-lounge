@@ -25,7 +25,7 @@ export function readWear(raw) {
 
 /**
  * Odalar: 16 kişi, tek saat, tek gün. Kodla girilen odanın bir sahibi (owner) vardır: günün saatini ve havayı yalnız o seçer; temelli çıkarsa odada en uzun duran sahip olur. Açık odanın sahibi yoktur, orada saat da hava da akar.
- * same: açık odada aynı adresten en çok kişi; verilmezse şehirde sınır yoktur (telefon şirketinin arkasındaki yüzlerce kişinin adresi birdir).
+ * same: açık odada aynı adresten en çok kişi; şehirde üç katı; verilmezse şehirde sınır yoktur (telefon şirketinin arkasındaki yüzlerce kişinin adresi birdir).
  * city: açık şehrin yeri; bunu bilen oyunlar (hello city) açık odada 16 değil bu kadar kişidir (city.js), 0 ise açık oda da 16 kişiliktir. Eski oyunlar her zaman 16 kişilik odalara girer. cityPack: şehirde bir iletiye konan durum sayısı.
  * Sürücü (rider) hesabıyla tanınır: { user, id, name, wear, link bağlantısı (koptuysa null), room, seat, x, z, ... }. link: { text, bytes, open: durum alabilir mi, bye }.
  * pack: telefonun bir iletiye koyacağı durum sayısı. Bulut gelen iletiyi sayar, orada 2'dir: ileti yarıya iner, gecikme bir vuruş (83 ms) artar.
@@ -44,7 +44,7 @@ export function createRooms({ scores, now = () => performance.now(), random = Ma
   /** Kartı değişti (giysi, ad, koptu, döndü): görenlere. all: kendisine de. */
   function news(r, all) { const { room } = r; if (!room) return; if (room.city) room.city.changed(r); else tell(room, { t: 'in', r: face(r) }, all ? null : r); }
   const seatOf = (room, user) => (user ? room.riders.find(q => q.user === user)?.seat ?? -1 : -1);
-  const share = room => same || (room.city ? Infinity : SEATS), inside = r => r.room || refuse('no_room');
+  const share = room => (room.city ? same * 3 || Infinity : same || SEATS), inside = r => r.room || refuse('no_room');
 
   /** Oda bırakılınca sıradaki sahip: odaya en önce girenlerden, şu an oyunda olanı. */
   function crown(room) { const L = room.riders, next = L.find(q => q.link && !q.away) || L.find(q => q.link) || L[0]; if (!next) return; room.owner = next.user; tell(room, { t: 'owner', s: next.seat }); }

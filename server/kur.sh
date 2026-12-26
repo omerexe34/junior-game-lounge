@@ -41,7 +41,7 @@ node_kur() { # Node.js yalnız bu sunucu için, kendi klasörüne: sistemdekine 
 
 kullanici() {
   id junior >/dev/null 2>&1 || useradd --system --user-group --home-dir "$VAR" --no-create-home --shell /usr/sbin/nologin junior; install -d -m 0755 "$ETC"; install -d -m 0700 -o junior -g junior "$VAR" "$BAK"
-  printf 'ADRES=%s\nJF_MAIL=%s\nJF_PORT=%s\nJF_DB=%s\n' "$ADRES" "$EPOSTA" "$PORT" "$VAR/junior.db" >"$ETC/ayar.yeni"; chmod 0644 "$ETC/ayar.yeni"; mv "$ETC/ayar.yeni" "$ETC/ayar"
+  printf 'ADRES=%s\nJF_MAIL=%s\nJF_PORT=%s\nJF_DB=%s\nJF_CITY=%s\n' "$ADRES" "$EPOSTA" "$PORT" "$VAR/junior.db" "$SEHIR" >"$ETC/ayar.yeni"; chmod 0644 "$ETC/ayar.yeni"; mv "$ETC/ayar.yeni" "$ETC/ayar"
 }
 
 yuk() { base64 -d <<'YUK' | gzip -d
@@ -226,6 +226,9 @@ case "${1:-durum}" in
     { gzip -dc -- "$f" >"$VAR/geri/junior.db" && (JF_DB=$VAR/geri/junior.db; sunucu saglam); } || son 'Yedek okunamadı, hiçbir şey değişmedi.'
     systemctl stop junior-freeride; install -d -m 0700 -o junior -g junior "$VAR/onceki"; find /var/lib/junior-freeride/onceki -type f -delete; for u in '' -wal -shm; do [ ! -f "$JF_DB$u" ] || mv "$JF_DB$u" "$VAR/onceki/junior.db$u"; done
     mv "$VAR/geri/junior.db" "$JF_DB"; find /var/lib/junior-freeride/geri -type f -delete; systemctl start junior-freeride; echo "Yedeğe dönüldü. Bir önceki veritabanı saklandı: $VAR/onceki" ;;
+  sehir) # açık şehrin yeri: oyun bunu sunucudan okur, yeni sürüm gerekmez
+    [ $# = 2 ] || { echo "Açık şehir ${JF_CITY:-300} kişilik. Değiştirmek için: junior sehir 200 (0: 16 kişilik odalar)"; exit 0; }; [[ $2 =~ ^[0-9]{1,4}$ ]] && ((10#$2 <= 2000)) || son 'Sayı 0 ile 2000 arasında olmalı.'
+    sed -i '/^JF_CITY=/d' /etc/junior-freeride/ayar; echo "JF_CITY=$((10#$2))" >>/etc/junior-freeride/ayar; systemctl restart junior-freeride; echo "Tamam: açık şehir $((10#$2)) kişilik. Oynayanlar birkaç saniyede kendiliğinden döner." ;;
   kayitlar) journalctl -u junior-freeride -n "${2:-60}" --no-pager -o short ;;
   guncelle)
     [ $# = 2 ] || son 'Yeni kurulum dosyasının yeri ya da bağlantısı gerekli. Örnek: junior guncelle /root/junior-kur.sh'; yeni=$OPT/junior-kur.sh; case "$2" in https://*) curl -fsSL --retry 3 -m 120 "$2" -o "$yeni" || son 'Dosya inmedi.' ;; *) cp -- "$2" "$yeni" ;; esac
@@ -240,9 +243,9 @@ main() {
   [ "$(id -u)" = 0 ] || son "Yönetici yetkisi gerekli. Başına sudo yaz: sudo bash $0 $*"; local ID= VERSION_ID= dolu; . /etc/os-release
   case "$ID" in ubuntu) ((${VERSION_ID%%.*} >= 22)) ;; debian) ((${VERSION_ID%%.*} >= 12)) ;; *) false ;; esac || son "Bu işletim sistemi desteklenmiyor: ${PRETTY_NAME:-?}. VDS panelinden Ubuntu 24.04 kur."
   case "$(uname -m)" in x86_64) MIMARI=x64 ;; aarch64) MIMARI=arm64 ;; *) son "Bu işlemci desteklenmiyor: $(uname -m)" ;; esac; [ -d /run/systemd/system ] || son 'Bu sunucuda systemd çalışmıyor; tam bir VDS gerekli.'
-  ADRES= JF_MAIL= JF_PORT=8080 JF_DB=; [ ! -f "$ETC/ayar" ] || . "$ETC/ayar"; [ -n "${1:-}" ] || [ -n "$ADRES" ] || son "Alan adını da yaz: bash $0 oyun.ornek.com
+  ADRES= JF_MAIL= JF_PORT=8080 JF_DB= JF_CITY=300; [ ! -f "$ETC/ayar" ] || . "$ETC/ayar"; [ -n "${1:-}" ] || [ -n "$ADRES" ] || son "Alan adını da yaz: bash $0 oyun.ornek.com
 Alan adın yoksa VDS panelinde yazan IP adresi de olur: bash $0 203.0.113.7"
-  adres_oku "${1:-$ADRES}"; EPOSTA=${2:-$JF_MAIL} PORT=$JF_PORT; [[ -z $EPOSTA || $EPOSTA =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || son "E-posta anlaşılmadı: $EPOSTA"
+  adres_oku "${1:-$ADRES}"; EPOSTA=${2:-$JF_MAIL} PORT=$JF_PORT SEHIR=$JF_CITY; [[ -z $EPOSTA || $EPOSTA =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || son "E-posta anlaşılmadı: $EPOSTA"
   dolu=$(ss -Hltnp 'sport = :80 or sport = :443' 2>/dev/null | grep -oE '"[^"]+"' | tr -d '"' | grep -vx caddy | sort -u | head -n 1 || true); [ -z "$dolu" ] || son "80 ya da 443 numaralı kapıyı '$dolu' kullanıyor. Kullanmıyorsan kapat, sonra yeniden dene:
   systemctl disable --now $dolu"
   export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a LC_ALL=C.UTF-8; umask 022; exec 3>&1; trap hata ERR; : >"$LOG"; chmod 0600 "$LOG"; rm -rf /opt/junior-freeride/gecici; mkdir -p /opt/junior-freeride/gecici; trap 'rm -rf /opt/junior-freeride/gecici' EXIT; printf 'Junior Freeride sunucusu, adres: %s\n\n' "$ADRES"
