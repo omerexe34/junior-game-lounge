@@ -18,11 +18,14 @@ export function readServer(text) {
 /** Oyuncunun yazdığından sunucu adresi; anlaşılmıyorsa ''. Telefonda yazılır ve yapıştırılır: boşluk, büyük harf, nokta yerine virgül, http(s) ve ws(s) öneki, sondaki yol, bütün bir davet sözü bağışlanır. */
 export function typedServer(text) {
   let s = String(text ?? '').slice(0, 2000).replace(/[\u200b-\u200f\u2060\ufeff]/g, '').replace(/İ/g, 'i').trim(); s = /\b(?:https?|wss?):\/\/[^\s/]\S+/i.exec(s)?.[0] || s;
+  if (/\s/.test(s)) s = /(?:^|[^\d.])((?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?)(?![\d.]*\d)/.exec(s)?.[1] || s; // cümlenin içindeki adres
   s = s.replace(/^(\d{1,3})[\s.,]+(\d{1,3})[\s.,]+(\d{1,3})[\s.,]+(\d{1,3})(?!\d)/, '$1.$2.$3.$4').replace(/\s+/g, '').replace(/,/g, '.'); const [, scheme = '', rest] = /^(?:(https?|wss?):\/*)?(.*)$/i.exec(s), m = /^([^/?#@:\\]+?)\.*(?::(\d{1,5}))?(?:[/?#].*)?$/.exec(rest); if (!m || +m[2] > 65535 || m[2] && !+m[2]) return '';
   let host = m[1]; if (/^[\d.]+$/.test(host)) { const n = host.split('.'); if (n.length !== 4 || n.some(x => !x || +x > 255)) return ''; host = n.map(Number).join('.'); } else try { host = new URL('https://' + host).hostname; } catch { return ''; }
   if (!LOCAL.test(host) && !/^(\d+\.){3}\d+$/.test(host) && !/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/.test(host)) return '';
   const plain = LOCAL.test(host) && !/^(https|wss)$/i.test(scheme); return `${plain ? 'ws' : 'wss'}://${host}${m[2] && +m[2] !== (plain ? 80 : 443) ? ':' + +m[2] : ''}`;
 }
+/** Herkese açık dosyanın yazısı -> adres; '' sunucu yok; null anlaşılmıyor (araya giren bir giriş sayfası da olabilir). Dosyayı sahibi telefonda elle düzeltir: kıvrık ya da unutulmuş tırnak, fazla virgül bütün oyunları sunucusuz bırakmasın. */
+export function readPointer(text) { const m = /^\s*\{[^{}]*?\bserver["'\u201c\u201d]?\s*:\s*["'\u201c\u201d]?([^"'\u201c\u201d,{}]*)/i.exec(String(text ?? '')); return m && (m[1].trim() ? typedServer(m[1]) || null : ''); }
 /** Bu oyuna derlenirken konan adres. */
 export const builtServer = () => readServer(BUILT) || readServer(SERVER);
 /** Aynı sunucunun HTTP kökü; ekranda gösterilen kısa adı. */

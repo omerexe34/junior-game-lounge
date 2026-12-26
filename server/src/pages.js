@@ -8,13 +8,13 @@ const opener = (path, android, back) => (android ? `intent://${path}#Intent;sche
 const PHONE = { android: a => /Android/i.test(a), any: a => /Android|iPhone|iPad/i.test(a) };
 
 const HOME = {
-  en: { up: 'The server is running.', nobody: 'Nobody is riding right now.', one: '1 rider is online.', many: n => `${n} riders are online.`, open: 'Open the game', missing: 'The game is not on this phone yet. Install it, then press the button again.', self: 'The game finds this server by itself: press Online on the title screen. If it asks for an address, type this one:', privacy: 'Privacy', erase: 'Delete account' },
-  tr: { up: 'Sunucu çalışıyor.', nobody: 'Şu an süren yok.', one: 'Şu an 1 kişi sürüyor.', many: n => `Şu an ${n} kişi sürüyor.`, open: 'Oyunu aç', missing: 'Oyun bu telefonda yok. Kur, sonra düğmeye yeniden bas.', self: "Oyun bu sunucuyu kendisi bulur: başlık ekranında Çevrimiçi'ne bas. Adres sorarsa bunu yaz:", privacy: 'Gizlilik', erase: 'Hesabı sil' },
+  en: { up: 'The server is running.', nobody: 'Nobody is riding right now.', one: '1 rider is online.', many: n => `${n} riders are online.`, open: 'Open the game', missing: 'The game is not on this phone yet. Install it, then press the button again.', self: 'The game finds this server by itself: press Online on the title screen. If it asks for an address, type this one:', privacy: 'Privacy', erase: 'Delete account', used: n => `${n}% of today's free allowance is used. It starts again every day at midnight UTC.` },
+  tr: { up: 'Sunucu çalışıyor.', nobody: 'Şu an süren yok.', one: 'Şu an 1 kişi sürüyor.', many: n => `Şu an ${n} kişi sürüyor.`, open: 'Oyunu aç', missing: 'Oyun bu telefonda yok. Kur, sonra düğmeye yeniden bas.', self: "Oyun bu sunucuyu kendisi bulur: başlık ekranında Çevrimiçi'ne bas. Adres sorarsa bunu yaz:", privacy: 'Gizlilik', erase: 'Hesabı sil', used: n => `Bugünün bedava hakkının yüzde ${n} kadarı kullanıldı. Her gece 03:00'te (Türkiye) baştan başlar.` },
 };
 /** Sunucunun ön kapısı. Düğme oyunu bu sunucunun adresiyle açar (src/net/invite.js, kodsuz davet). */
-export function home({ riders }, { host, agent, tongue, missing }) {
+export function home({ riders, used }, { host, agent, tongue, missing }) {
   const lang = /^tr\b/i.test(tongue) ? 'tr' : 'en', L = HOME[lang], link = opener(`k/?s=${encodeURIComponent(host)}`, PHONE.android(agent), `https://${host}/?yok`);
-  return page('Junior Freeride', `<h1>Junior Freeride</h1><p><b>${L.up}</b> ${!riders ? L.nobody : riders === 1 ? L.one : L.many(riders)}</p>${missing ? `<p><b>${L.missing}</b></p>` : ''}${PHONE.any(agent) && host ? `<a class="ac" href="${esc(link)}">${L.open}</a>` : ''}
+  return page('Junior Freeride', `<h1>Junior Freeride</h1><p><b>${L.up}</b> ${!riders ? L.nobody : riders === 1 ? L.one : L.many(riders)}</p>${used === null || used === undefined ? '' : `<p>${L.used(used)}</p>`}${missing ? `<p><b>${L.missing}</b></p>` : ''}${PHONE.any(agent) && host ? `<a class="ac" href="${esc(link)}">${L.open}</a>` : ''}
 ${host ? `<p>${L.self}</p><p class="adres">${esc(host)}</p>` : ''}<p><a href="/privacy">${L.privacy}</a> · <a href="/delete">${L.erase}</a></p>`, '', lang);
 }
 
@@ -25,7 +25,7 @@ ${host ? `<p>${L.self}</p><p class="adres">${esc(host)}</p>` : ''}<p><a href="/p
 export function invite(code, host, agent, missing) {
   const android = PHONE.android(agent), phone = PHONE.any(agent), inside = /; wv\)|FBAN|FBAV|Instagram|Line\//i.test(agent), link = opener(`k/${code}?s=${encodeURIComponent(host)}`, android, `https://${host}/k/${code}?yok`);
   return page(`Room ${code}, Junior Freeride`, `<h1>Junior Freeride</h1><p><b>Ride with me. Room:</b> <span lang="tr"><b>/ Birlikte sürelim. Oda:</b></span></p><p class="kod">${code}</p>
-${missing ? '<p><b>The game is not on this phone yet.</b> Install it, then open this link again. <span lang="tr"><b>Oyun bu telefonda yok.</b> Kur, sonra bu bağlantıya yeniden bas.</span></p>' : ''}${phone ? `<a class="ac" href="${esc(link)}">Open the game <span lang="tr">/ Oyunu aç</span></a>` : '<p>Open this link on the phone that has the game. <span lang="tr">Bu bağlantıyı oyunun kurulu olduğu telefonda aç.</span></p>'}
+${missing ? '<p><b>The game did not open.</b> If it is not on this phone yet, install it and open this link again. <span lang="tr"><b>Oyun açılmadı.</b> Bu telefonda yoksa kur, sonra bu bağlantıya yeniden bas.</span></p>' : ''}${phone ? `<a class="ac" href="${esc(link)}">Open the game <span lang="tr">/ Oyunu aç</span></a>` : '<p>Open this link on the phone that has the game. <span lang="tr">Bu bağlantıyı oyunun kurulu olduğu telefonda aç.</span></p>'}
 <p>If it does not open: start the game, choose Online and type the room code. Server address: <b>${esc(host)}</b></p><p lang="tr">Açılmazsa: oyunu başlat, Çevrimiçi'ne gir, oda kodunu yaz. Sunucu adresi: <b>${esc(host)}</b></p>`,
   '<meta name="robots" content="noindex">' + (android && !inside && !missing ? `<meta http-equiv="refresh" content="0;url=${esc(link)}">` : ''));
 }
