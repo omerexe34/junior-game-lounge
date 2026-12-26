@@ -1,4 +1,4 @@
-import { STAIRS, LEVEL, levelAt } from './town-plan.js';
+import { STAIRS, LEVEL, TOP, levelAt } from './town-plan.js';
 import { TRANSFERS, FINALE } from './town-data.js';
 import { planHouses } from './town-houses.js';
 import { createMasonry } from './town-masonry.js';
@@ -21,7 +21,7 @@ function openings(houses) {
   const out = [], put = (x0, x1, z0, z1, y) => out.push({ x0, x1, z0, z1, y });
   for (const s of STAIRS) { const w = s.w / 2 + (s.slot ? 0 : 0.34); s.yaw ? put(s.x, s.x, s.z - w, s.z + w, s.y) : put(s.x - w, s.x + w, s.z, s.z, s.y); if (s.yaw) put(s.bottom.x, s.bottom.x, s.z - w, s.z + w, s.yb); }
   for (const t of TRANSFERS) { const w = ((t.kicker?.w || 2.4) / 2 + 0.7) / Math.cos(t.yaw || 0); put(t.at[0] - w, t.at[0] + w, t.at[1] - 0.5, t.at[1] + 0.5, t.y); }
-  for (const h of houses) if (h.flat || h.roof === 'flat') if (h.floors === 2 && !h.yaw) { const z = h.z - h.d / 2; put(h.x - h.w / 2 + 1, h.x + h.w / 2 - 1, z - 1, z, LEVEL[h.k + 1]); }
+  for (const h of houses) if (!h.special && !h.on && LEVEL[h.k + 1] !== undefined) { const z = h.z - h.d / 2; put(h.x - h.w / 2, h.x + h.w / 2, z - 1, z, LEVEL[h.k + 1]); } // alt evin damı sokağın devamıdır; üstünde ya bir ev durur ya da açık teras
   return out;
 }
 
@@ -29,7 +29,7 @@ function openings(houses) {
 export function build(ctx, hot = null) {
   if (hot) return hot['veri-kasaba']; const { ground, kit } = ctx, M = createMasonry(ctx), houses = planHouses(), cuts = openings(houses);
   M.terraces(cuts); M.stairs(); M.piers();
-  for (const q of houses) { const h = q.side ? { ...q, w: q.d, d: q.w } : q; kit.house(h.flat ? { ...h, parapet: 0, props: false, balcony: false, cumba: false, seed: h.seed ?? Math.abs(Math.round(h.x * 3 + h.z)) } : { seed: 5, ...h }); }
+  for (const q of houses) { const h = q.side ? { ...q, w: q.d, d: q.w } : q; kit.house(h.flat ? { ...h, parapet: 0, props: false, balcony: false, cumba: false, seed: h.seed ?? Math.abs(Math.round(h.x * 3 + h.z)) } : { seed: 5, props: h.on || h.k === undefined || h.k === TOP, ...h }); }
   TRANSFERS.forEach(({ at: [x, z], y, yaw = 0, kicker: q }, i) => {
     if (!q) return; const s = Math.sin(yaw), c = Math.cos(yaw), w = q.w || 2.4, l = (q.deck || 0) + q.d;
     kit.kicker({ x: x - s * q.d / 2, y, z: z - c * q.d / 2, w, d: q.d, h: q.h, yaw, curve: 0.5, paint: BOYA[levelAt(x - s, z - c)], seed: i });
