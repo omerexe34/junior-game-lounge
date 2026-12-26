@@ -225,9 +225,15 @@ PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock, 'bumper': bumpe
 def _open(a): """Lastik ve koyu parçalar geniş beyaz yüzde leke bırakmasın diye gölgeye katılmaz."""; return (*a[:2], a[2][~np.isin(a[3][a[2][:, 0]], [M.MATS.index(q) for q in ('rubber', 'dark')])], *a[3:])
 OWN = lambda P: {n: D.Shade(P[n]) if n == 'disk' else bake.Occluder([P[n]]) for n in ('sele', 'disk') if n in P}  # kendi çerçevesinde duran parçalar kadrodan gölge almaz
 OCCLUDERS = lambda P: {**dict.fromkeys(P, bake.Occluder([_open(p.arrays()) for n, p in P.items() if n not in ('sele', 'disk')])), **OWN(P)}
-def FAR(P): return {**dict.fromkeys(P, {L_: bake.Occluder([_open(bake.level(p, L_)) for n, p in P.items() if n not in ('sele', 'disk')]) for L_ in (2, 3)}), **{n: {L_: q for L_ in (2, 3)} for n, q in OWN(P).items()}}
+class Acik:
+    """Uzak düzeyin seyrek köşesinde gölge bütün boruya yayılır, beyaz boya is tutmuş gibi durur: gölge hafifletilir."""
+    def __init__(self, parts): self.all = bake.Occluder(parts)
+    def ao(self, *a): return .62 + .38 * self.all.ao(*a)
+
+
+def FAR(P): return {**dict.fromkeys(P, {L_: Acik([_open(bake.level(p, L_)) for n, p in P.items() if n not in ('sele', 'disk')]) for L_ in (2, 3)}), **{n: {L_: q for L_ in (2, 3)} for n, q in OWN(P).items()}}
 def _p(B, y, z, e): return F.vec(B.surf(*(B2 + V(y, z)), e)[0])
 META = {'ports': {k: [F.vec(surf(*q)[0]), [q[2] * .70, .30, .62]] for k, q in PORT.items()}, 'exit': {'rear': ['arm', F.vec(HOSE), [.0, .55, -.60]], 'gear': ['arm', _p(CS, -.004, -.405, -1), [-.45, -.45, -.60]]},
         'caliper': CAL, 'caliperBone': 'arm', 'post': {'r': .0157, 'top': F.vec(sp(.4480)), 'dir': F.vec(V(0, *UP))}, 'shock': {'body': 'P6', 'pig': -1}}
-LOOK = {'paint': ('#eceeee', .32, 0, 1), 'paintB': ('#141517', .4, 0, 1), 'weld': ('#eceeee', .42, 0, .8), 'anoC': ('#1a1b1e', .32, .85, 0)}
+LOOK = {'paint': ('#e8edf1', .32, 0, 1), 'paintB': ('#141517', .4, 0, 1), 'weld': ('#e8edf1', .42, 0, .8), 'anoC': ('#1a1b1e', .32, .85, 0)}
 VIEWS = lambda: F.side_views(o)
