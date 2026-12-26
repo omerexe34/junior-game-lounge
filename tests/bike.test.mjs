@@ -35,7 +35,7 @@ for (const it of bikes.filter(i => i.geo.shock)) test(it.name + ' arka bağlant�
 
 /** Kalite düzeyi -> [vitrin, oyun, gölge] en çok üçgen. */
 // ilk sayı yalnız garajın yakın görünüşüdür (tek bisiklet çizilir); sürüşün sınırı ikinci sayıdır, o büyümez
-const BUDGET = { high: [242000, 104000, 9000], mid: [242000, 31500, 9000], low: [104000, 12000, 9000] };
+const BUDGET = { high: [242000, 104000, 9000], mid: [104000, 31500, 9000], low: [104000, 12000, 9000] };
 test('bütün bisiklet tek çizim, üçgen bütçesi aşılmaz, kalite düştükçe hafifler', () => {
   for (const { id } of bikes) for (const [brakes, tires] of [['br_tel', 'ti_std'], ['br_pro', 'ti_dh']]) {
     const at = {}; for (const level in BUDGET) for (const game of [false, true]) {

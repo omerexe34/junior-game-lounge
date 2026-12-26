@@ -25,7 +25,7 @@ export { PEDAL } from './bike-build.js';
 const BUMPER = 0.98; // dip tamponu: tam sıkışmada taç ile lastik arasında pay kalır
 const HARDTAIL_SAG = 0.07; // game/physics.js: arka yolu olmayan bisiklette kullanılan en küçük süspansiyon yolu
 const SIDES = [1, -1], REAR = [BONE.arm, BONE.stay, BONE.rock, BONE.shockA, BONE.shockB, BONE.spring], BONES = Object.keys(BONE).length;
-const LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 3] }; // [vitrin, oyun]: garajda telefon da en ayrıntılı modeli gösterir, oda boştur
+const LEVEL = { high: [0, 1], mid: [1, 2], low: [1, 3] }; // [vitrin, oyun]: garaj da sahne bütçesine uyar (260 bin üçgen); 844x390'da 0 ile 1 ayırt edilmez, atlas yine en keskin boydadır
 const OWN = ['hub', 'rotor', 'fork', 'shock', 'bar', 'grips', 'saddle', 'pedals'];
 
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
@@ -68,7 +68,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     set.show = planted; const { brake, tire, rim, fork } = set, q = makeSpec(item, set), kit = kitOf(item, set), tread = (tire.tread || tire.knob) + (tire.whole ? '+' : ''), shape = [item.id, q.forkId, q.shockId, shockInk(item, set.shock), q.rise, !!set.bar.brace, kit.grip, kit.saddle, ownParts(item, set), kit.pedal, brake.model + (brake.calC ? '+' : '') + (brake.levC ? '+' : ''), discPart(set.rotor, discSize(item, brake, set.rotor)), tread].join('|');
     const words = { tire: tire.name + (q.Rr === q.R ? ` · ${q.R < 0.32 ? 24 : q.R < 0.345 ? 26 : q.R < 0.36 ? '27.5' : 29}` : ''), rimText: rim.text || STYLE[item.id]?.rimText || 'FAITH F22', ...(STYLE[item.id]?.rimTag && { rimTag: STYLE[item.id].rimTag }), forkText: forkPrint(q.fork, fork, q.geo.travelF, item.id) || `${fork.body ? fork.name : stockName(item, 'fork').replace(' Sport', '')} ${Math.round(q.geo.travelF * 1000)}`, ...(tire.whole && { whole: tire.whole === true ? '1' : tire.whole }) }, art = lod ? '' : [item.id, q.forkId, ...Object.values(words)].join('|');
     const same = mesh?.userData.shape === shape; let a = same ? A : lod ? geoCache.get(shape) : null, fresh = null, done = false; if (!a) { a = yield* assembleSteps(item, set, level, { shadow: lod ? 0 : shade, flex: !!flex, far: !!own && game && level < 3 }); if (lod) geoCache.set(shape, a); }
-    try { if (art !== artKey) { yield; fresh = yield* liverySteps(a.o, DESIGN[item.id] || DESIGN.firtina, { ...words, forkLen: a.forkLen }, level < 1 || quality?.level === 'high' ? 2 : level < 3 ? 1.5 : 1); yield; } done = true; }
+    try { if (art !== artKey) { yield; fresh = yield* liverySteps(a.o, DESIGN[item.id] || DESIGN.firtina, { ...words, forkLen: a.forkLen }, level < 1 || quality?.level === 'high' || (!game && quality?.level === 'mid') ? 2 : level < 3 ? 1.5 : 1); yield; } done = true; }
     finally { if (!done) { fresh?.dispose(); if (!lod && !same) a.geometry.dispose(); } } // yarıda bırakıldı: başka parça seçildi
     if (art !== artKey) { livery?.dispose(); livery = fresh; artKey = art; } if (!same) install(a, shape, tread); (own ? own.uniforms : mesh.material.uniforms2).uLiv.value = livery;
     key = k; const M = materials(o, item, paint, { ...set, far: level > 2 }); if (level > 1) M.tread.kind = 4; A.mats.forEach((name, i) => M[name] && (own ? own.userData.paint(i, M[name]) : palette.set(i, M[name]))); update(last);
