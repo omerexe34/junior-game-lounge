@@ -13,7 +13,7 @@ freze._HARF.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(f
 EYE, HALF, HW = 11.4, 7.8, 15.0  # göz yarıçapı, göz yarı eni, burçlarla birlikte kulağın iç yüzü
 REST = {'coil': 248, 'air': 218}  # önizleme ve gölge için gözden göze boy
 # Amortisörlerin kendi malzemeleri (adlar çatallarla ortaktır): shaft kaplamalı mil, dialB sıkışma ayarının düğmesi
-material('shaft', ('#c08a35', .24, 1, 0)); material('dialB', ('#1f62c9', .3, .9, 0))
+material('shaft', ('#e3ad55', .26, .75, 0)); material('dialB', ('#1f62c9', .3, .9, 0))
 
 
 # ---------------------------------------------------------------- göz ve burç
@@ -74,7 +74,7 @@ def knob(p, a, axis, r, h, mat, n=12, top=None, dip=.55, hexr=1.5):
 
 # ---------------------------------------------------------------- yay
 def coil(p, L, R, r, turns, phase=0.0, sect=1.0):
-    """Yay: uç sarımlar kapalı ve taşlanmış (tablaya düz oturur). sect: telin eksen boyunca basıklığı. Her düzeyin kendi örneklemesi vardır."""
+    """Yay: uç sarımlar kapalı ve taşlanmış (tel tablaya incelerek düz oturur). sect: telin eksen boyunca basıklığı. Her düzeyin kendi örneklemesi vardır."""
     for keep, per, seg, cut in ((L0, 24, 10, 0), (L1, 15, 7, 0), (L2, 11, 4, 0), (L3, 6, 3, .4)):
         c, _ = coil_line(L, R, r, turns, phase, per, cut); v, n, t = M.sweep(c * MM, r * MM, seg); n = n.copy(); lo, hi = v[:, 1] < 0, v[:, 1] > L * MM
         n[lo], n[hi] = (0, -1, 0), (0, 1, 0); v[:, 1] = np.clip(v[:, 1], 0, L * MM); p.add((v, n, t), 'spring', keep)
@@ -82,7 +82,7 @@ def coil(p, L, R, r, turns, phase=0.0, sect=1.0):
 
 def coil_line(L, R, r, turns, phase, per, cut=0.0):
     t = np.linspace(cut, turns - cut, int((turns - 2 * cut) * per) + 1); w = max(3, per // 2) | 1
-    y = np.interp(t, [0, .95, turns - .95, turns], [r * .05, r * 1.9, L - r * 1.9, L - r * .05]); y = np.convolve(np.pad(y, w // 2, mode='reflect', reflect_type='odd'), np.ones(w) / w, 'valid')
+    y = np.interp(t, [0, .95, turns - .95, turns], [-r * .6, r * 1.9, L - r * 1.9, L + r * .6]); y = np.convolve(np.pad(y, w // 2, mode='reflect', reflect_type='odd'), np.ones(w) / w, 'valid')
     a = t * 2 * np.pi + phase; return np.stack([np.cos(a) * R, y, np.sin(a) * R], 1), t
 
 
