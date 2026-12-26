@@ -35,9 +35,11 @@ export const privacy = (mail, copies) => page('Privacy, Stepdown', `<h1>Privacy<
 <p><a href="#tr">Türkçe</a></p>
 <p>You can play Stepdown without the internet and without an account. Then nothing leaves your phone. This page is about riding online.</p>
 <h2>What the server keeps</h2>
-<ul><li>Your rider name.</li><li>If you set a password: a scrambled form of it and of your recovery code. Nobody can read them, we cannot either.</li><li>Your saved game (coins, bikes, records), so that you can continue on another phone.</li><li>Your best race times and how many steps you have ridden. They appear with your name on the leaderboards.</li><li>The day you last played online.</li><li>Reports: who reported which rider name and why.</li></ul>
+<ul><li>Your rider name.</li><li>If you set a password: a scrambled form of it and of your recovery code. Nobody can read them, we cannot either.</li><li>Your saved game (coins, bikes, records), so that you can continue on another phone.</li><li>Your best race times and how many steps you have ridden. They appear with your name on the leaderboards.</li><li>The day you last played online.</li><li>If you buy Coins: what you bought, the day, and a scrambled form of the receipt, so that your Coins come back on a new phone.</li><li>Reports: who reported which rider name and why.</li></ul>
 <h2>What it does not keep</h2>
-<ul><li>No e-mail address, phone number, real name, age or location. We never ask for them.</li><li>No ads, no advertising ID, no tracking, no analytics. Nothing is sold or passed on to anyone.</li><li>Your network address (IP) is needed to keep the connection and to stop abuse. It stays in the server's memory while it is needed and is not written to any file.</li></ul>
+<ul><li>No e-mail address, phone number, real name, age or location. We never ask for them.</li><li>No ads, no advertising ID, no tracking, no analytics. Nothing about you is sold or passed on to anyone.</li><li>Your network address (IP) is needed to keep the connection and to stop abuse. It stays in the server's memory while it is needed and is not written to any file.</li></ul>
+<h2>Buying Coins</h2>
+<p>You pay Google Play, not us. We never see your card, your e-mail address or your real name. To check that a purchase is real, the server asks Google Play about its receipt. When you delete your account, only the scrambled receipt, the name of the pack and the day stay, without you, so that the same receipt cannot be used again.</p>
 <h2>What other riders see</h2>
 <p>Riders in your room see your name, your bike and clothes, where you ride in the game and the ready-made calls you send, such as "Nice!". There is no written chat. You can hide or report a rider from the rider list.</p>
 <h2>Talking</h2>
@@ -47,14 +49,16 @@ export const privacy = (mail, copies) => page('Privacy, Stepdown', `<h1>Privacy<
 <h2>How long</h2>
 <p>A guest who has not come back for six months and an account that has not been used for two years are deleted. Safety copies of the database are kept for ${copies} days.</p>
 <h2>Deleting everything</h2>
-<p>In the game: Online, Account, Delete account (a guest: Delete my online data). Or on this server: <a href="/delete">delete account</a>. Your name, saved game, times and reports are erased at once, and from the safety copies within ${copies} days.</p>
+<p>In the game: Online, Account, Delete account (a guest: Delete my online data). Or on this server: <a href="/delete">delete account</a>. Your name, saved game, times, purchases and reports are erased at once, and from the safety copies within ${copies} days.</p>
 ${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}
 <hr><div lang="tr" id="tr"><h1>Gizlilik</h1>
 <p>Stepdown internetsiz ve hesapsız oynanabilir. O zaman telefonundan hiçbir şey çıkmaz. Bu sayfa çevrimiçi sürüşü anlatır.</p>
 <h2>Sunucuda duranlar</h2>
-<ul><li>Sürücü adın.</li><li>Parola koyduysan parolanın ve kurtarma kodunun karıştırılmış hâli. Onları kimse okuyamaz, biz de okuyamayız.</li><li>Oyun kaydın (para, bisikletler, dereceler): başka telefonda kaldığın yerden sürebilesin diye.</li><li>En iyi yarış sürelerin ve indiğin basamak sayısı. Listelerde adınla görünür.</li><li>Çevrimiçi en son oynadığın gün.</li><li>Şikâyetler: kim, hangi adı, neden şikâyet etti.</li></ul>
+<ul><li>Sürücü adın.</li><li>Parola koyduysan parolanın ve kurtarma kodunun karıştırılmış hâli. Onları kimse okuyamaz, biz de okuyamayız.</li><li>Oyun kaydın (para, bisikletler, dereceler): başka telefonda kaldığın yerden sürebilesin diye.</li><li>En iyi yarış sürelerin ve indiğin basamak sayısı. Listelerde adınla görünür.</li><li>Çevrimiçi en son oynadığın gün.</li><li>Coin alırsan: ne aldığın, günü ve makbuzun karıştırılmış hâli. Coin'lerin yeni telefonda geri gelsin diye.</li><li>Şikâyetler: kim, hangi adı, neden şikâyet etti.</li></ul>
 <h2>Durmayanlar</h2>
 <ul><li>E-posta, telefon, gerçek ad, yaş ve konum yok. Bunları hiç sormayız.</li><li>Reklam, reklam kimliği, izleme ve ölçüm yok. Hiçbir bilgi satılmaz, kimseye verilmez.</li><li>Ağ adresin (IP) bağlantı ve kötüye kullanımı durdurmak için gerekir. Gerektiği sürece sunucunun belleğinde durur, hiçbir dosyaya yazılmaz.</li></ul>
+<h2>Coin almak</h2>
+<p>Parayı bize değil Google Play'e ödersin. Kartını, e-postanı ve gerçek adını hiç görmeyiz. Satın almanın gerçek olduğunu anlamak için sunucu makbuzu Google Play'e sorar. Hesabını silince yalnız makbuzun karıştırılmış hâli, paketin adı ve günü sahipsiz kalır: aynı makbuz bir daha kullanılmasın diye.</p>
 <h2>Öbür sürücüler ne görür</h2>
 <p>Odandaki sürücüler adını, bisikletini ve giysini, oyunda nerede sürdüğünü ve yolladığın hazır sözleri ("Güzel!" gibi) görür. Yazışma yoktur. Bir sürücüyü listeden gizleyebilir ya da şikâyet edebilirsin.</p>
 <h2>Oyundaki telefon</h2>
@@ -64,11 +68,11 @@ ${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p
 <h2>Ne kadar süre</h2>
 <p>Altı ay uğramayan misafir ve iki yıl kullanılmayan hesap silinir. Veritabanının yedekleri ${copies} gün saklanır.</p>
 <h2>Her şeyi silmek</h2>
-<p>Oyunda: Çevrimiçi, Hesap, Hesabı sil. Ya da bu sunucuda: <a href="/delete">hesabı sil</a>. Adın, kaydın, sürelerin ve şikâyetlerin hemen, yedeklerden de ${copies} gün içinde silinir.</p>
+<p>Oyunda: Çevrimiçi, Hesap, Hesabı sil. Ya da bu sunucuda: <a href="/delete">hesabı sil</a>. Adın, kaydın, sürelerin, satın almaların ve şikâyetlerin hemen, yedeklerden de ${copies} gün içinde silinir.</p>
 ${mail ? `<h2>Sorular</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}</div>`);
 
 const FORM = `<form method="post" action="/delete"><label>Rider name <span lang="tr">/ Sürücü adı</span><input name="name" maxlength="40" autocomplete="username" autocapitalize="off" required></label><label>Password <span lang="tr">/ Parola</span><input name="password" type="password" maxlength="200" autocomplete="current-password" required></label><button>Delete account <span lang="tr">/ Hesabı sil</span></button></form>`;
-export const deletePage = () => page('Delete account, Stepdown', `<h1>Delete account</h1><p>Your name, saved game, best times and reports are erased at once. This cannot be undone.</p><p lang="tr">Adın, oyun kaydın, en iyi sürelerin ve şikâyetlerin hemen silinir. Geri alınamaz.</p>${FORM}<p>A guest without a password is deleted in the game: Online, Account, Delete my online data. <span lang="tr">Parolasız misafir oyundan silinir: Çevrimiçi, Hesap, Çevrimiçi verilerimi sil.</span></p>`);
+export const deletePage = () => page('Delete account, Stepdown', `<h1>Delete account</h1><p>Your name, saved game, best times, purchases and reports are erased at once. Coins you bought stay on this phone but cannot come back on a new one. This cannot be undone.</p><p lang="tr">Adın, oyun kaydın, en iyi sürelerin, satın almaların ve şikâyetlerin hemen silinir. Aldığın Coin'ler bu telefonda kalır ama yeni telefona gelmez. Geri alınamaz.</p>${FORM}<p>A guest without a password is deleted in the game: Online, Account, Delete my online data. <span lang="tr">Parolasız misafir oyundan silinir: Çevrimiçi, Hesap, Çevrimiçi verilerimi sil.</span></p>`);
 const WHY = { wrong: ['The name or the password is wrong.', 'Ad ya da parola yanlış.'], slow: ['Too many tries. Wait a few minutes.', 'Çok fazla deneme oldu. Birkaç dakika bekle.'], busy: ['The server is busy. Try again.', 'Sunucu meşgul. Yeniden dene.'] };
 export function deleted(why) {
   if (!why) return page('Account deleted, Stepdown', '<h1>Account deleted</h1><p>Everything that belonged to it is erased.</p><p lang="tr">Hesap ve ona ait her şey silindi.</p>'); const [en, tr] = WHY[why] || WHY.wrong; return page('Delete account, Stepdown', `<h1>Delete account</h1><p><b>${en}</b></p><p lang="tr"><b>${tr}</b></p>${FORM}`);

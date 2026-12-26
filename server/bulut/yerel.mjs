@@ -17,7 +17,7 @@ export async function open({ port = 0, dir = '', test = null, owner = '' } = {})
   const { default: bin } = await import(new URL('./node_modules/workerd/lib/main.js', import.meta.url).href).catch(() => { throw new Error(NEED); });
   const workerd = bin.default ?? bin, own = mkdtempSync(join(tmpdir(), 'junior-bulut-')), depot = dir || join(own, 'depo'), q = JSON.stringify; mkdirSync(depot, { recursive: true }); writeFileSync(join(own, 'isci.js'), await pack(!!test));
   writeFileSync(join(own, 'ayar.capnp'), `using Workerd = import "/workerd/workerd.capnp";
-const config :Workerd.Config = (services = [(name = "main", worker = .main), (name = "depo", disk = (path = ${q(depot)}, writable = true))], sockets = [(name = "http", address = "127.0.0.1:0", http = (), service = "main")]);
+const config :Workerd.Config = (services = [(name = "main", worker = .main), (name = "depo", disk = (path = ${q(depot)}, writable = true)), (name = "internet", network = (allow = ["public"${test ? ', "private", "local"' : ''}], tlsOptions = (trustBrowserCas = true)))], sockets = [(name = "http", address = "127.0.0.1:0", http = (), service = "main")]);
 const main :Workerd.Worker = (modules = [(name = "isci.js", esModule = embed "isci.js")], compatibilityDate = "2026-07-01", compatibilityFlags = ["nodejs_compat"], durableObjectStorage = (localDisk = "depo"),
   durableObjectNamespaces = [(className = "Sunucu", uniqueKey = "sunucu", enableSql = true)], bindings = [(name = "SUNUCU", durableObjectNamespace = "Sunucu"), (name = "DENEME", text = ${q(JSON.stringify(test || {}))}), (name = "YONET", text = ${q(owner)})]);
 `);

@@ -18,4 +18,8 @@ export const STEPS = [`
 `
   CREATE TABLE ride (key TEXT PRIMARY KEY, user INTEGER NOT NULL REFERENCES user ON DELETE CASCADE, course TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID;
   CREATE INDEX ride_user ON ride (user);
+`, // 3: satın almalar (purchases.js). hash makbuzun özetidir; hesap silinince satır sahipsiz kalır ki aynı makbuz bir daha kullanılmasın
+`
+  CREATE TABLE receipt (hash TEXT PRIMARY KEY, user INTEGER REFERENCES user ON DELETE SET NULL, item TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID;
+  CREATE INDEX receipt_user ON receipt (user);
 `];

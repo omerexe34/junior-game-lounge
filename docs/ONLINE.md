@@ -27,6 +27,7 @@ Oyun internetsiz ve hesapsız eskisi gibi çalışır. Sunucu yalnız birlikte s
 | `http.js`, `pages.js` | JSON API; durum, gizlilik ve hesap silme sayfaları |
 | `accounts.js`, `names.js` | misafir, hesap, oturum, şikâyet; ad kuralları ve süzgeç |
 | `saves.js`, `scores.js` | bulut kaydı; dereceler ve basamaklar |
+| `purchases.js` | Google Play'de ödenen Coin'in makbuzu (aşağıda "Satış") |
 | `schema.js`, `db.js`, `limits.js`, `refusal.js` | veritabanının adımları, Node'daki dosyası, kovalar ve adres, geri çevirme |
 | `helper.js`, `yonet.js`, `sahip.js` | ayrı iş parçası (disk, takılma bekçisi); sahibin komutları (`sahip.js` iki evde ortak) |
 | `tasi.js`, `kilit.js` | bütün verinin bir evden ötekine taşınması; yedeğin parolası |
@@ -118,6 +119,8 @@ JSON. Oturum `Authorization: Bearer belirteç`. Hata `{ error: neden, … }` ve 
 | `POST /api/logout`, `POST /api/delete` | silmede `{ password }` (misafirde gerekmez) |
 | `GET /api/save` | → `{ rev, at, money, time, save }` ya da 404 `none` |
 | `PUT /api/save` | Yalnız hesap (misafire 409 `guest`). `{ base, save }` → `{ rev, at, money, time }`. `base`: telefonun son gördüğü `rev` (hiç yoksa 0). Tutmuyorsa 409 `conflict` ve `save`: sunucudakinin `rev`, `money`, `time` değerleri. Oyuncu telefondakini seçerse o `rev` ile yeniden yollanır. En çok 400 KB, art arda 8, sonra 15 saniyede bir. |
+| `POST /api/purchase` | `{ id: ürün, token: mağazanın makbuzu }` → `{ receipt }`. Sunucu Google'a sorar, hesaba yazar (misafire de). Aynı hesap yeniden sorabilir. 409 `used`, `unpaid`, `pending`; 503 `shop`. |
+| `GET /api/purchases` | → `{ list: [{ id, receipt }] }`, eskiden yeniye |
 | `POST /api/ride` | `{ course }` → `{ ride }`: tek başına inişin başı |
 | `POST /api/ride/end` | `{ ride, ms, fine }` → `{ ms, record, rank }`. Her başlangıcın tek sonucu olur; telefon çekmiyorsa 15 dakika içinde yollanabilir. |
 | `POST /api/board` | `{ course, of: 'room' }` → `{ top: [{ id, name, v }], of, me: { v, rank } }`. `of` verilmezse dünya (ilk 50); `v` ms |
@@ -286,7 +289,17 @@ Oyunun söyleyeceği İngilizce kaynak metin önerisiyle. Bilinmeyen neden: "Som
 | `no_room`, `full`, `map` | oda yok; dolu; haritanın sürümü başka | No room with this code / The room is full / Your friend has another version of the game |
 | `race_on`, `no_race`, `late`, `not_yours`, `alone` | yarış sürüyor; yok; kaçtı; öneren başkası; kimse gelmedi | A race is already on / … / No one joined |
 | `restart`, `idle`, `elsewhere`, `account`, `logout`, `deleted`, `flood`, `bad`, `server` | bağlantının kapanma nedenleri ve iç hatalar | `idle`: You were away for a while. `elsewhere`: Your account is open on another phone. Kalanı sessiz |
+| `used`, `unpaid`, `pending`, `shop` | makbuz başka hesabın; Google tanımıyor ya da iptal; ödeme bekliyor; Google'a sorulamadı ya da sunucuda anahtar yok | kasa kendi akışında (`src/game/till.js`) |
 | `odd`, `none`, `conflict`, `registered`, `guest`, `big` | sonuç inandırıcı değil; yok; kayıt çakıştı; zaten hesap; misafirde parola yok; çok büyük | sessiz ya da oyunun kendi akışı |
+
+## Satış
+Coin'i Google Play satar, oyun verir, sunucu doğrular ve hesapta saklar: telefon değişince alınan Coin oradan geri gelir. Makbuzun kendisi değil SHA-256'sı durur (`receipt` tablosu); hesap silinince satır sahipsiz kalır, aynı makbuz bir daha geçmez.
+
+- **Anahtar.** Google Cloud'da bir hizmet hesabı açılır, JSON anahtarı indirilir, Play Console'da o hesaba yalnız "finansal verileri görme" yetkisi verilir (tüketmeyi telefon yapar). Bulutta `node server/bulut/yolla.mjs --satis anahtar.json` (gizli değişken `PLAY_KEY`). Kiralık sunucuda `/etc/junior-freeride/satis` dosyasına tek satır `JF_PLAY_KEY=` ve `base64 -w0 anahtar.json` çıktısı, sonra `kur.sh` yeniden: dosya varken sunucunun Google'a çıkmasına izin verir. Anahtar depoya, günlüğe, yedeğe girmez.
+- **Anahtar yokken ya da Google susunca** yanıt `shop`tur: oyun ödeyene Coin'i hemen verir, makbuzu saklar, sonra yeniden sorar.
+- **Başlangıç paketi** tüketilmez, Google hesabında durur: misafirken telefon değiştiren onu yeni kimliğine alır. Coin paketleri tüketilir: misafirin telefonu kaybolursa hesapla birlikte gider, hesap açan kaybetmez.
+- **Yapılmayan.** İade edilen satın almanın Coin'i geri alınmaz (Google'ın `voidedpurchases` listesine bakılmaz). Oyun kaydının sahibi telefondur: kaydını elle değiştiren kendine para yazabilir, satış bunu önlemez.
+- **Sınama.** `tests/online-satis.test.mjs` sahte Google'a karşı iki evde de koşar. Gerçek Google Play'e hiç sorulmadı: ilk gerçek deneme satın alması Play Console'un "lisans sınayıcısı" hesabıyla yapılmalıdır.
 
 ## Bulut: bedava ev (`server/bulut`)
 Bütün sunucu Cloudflare'de tek bir Durable Object'tir: tek oda listesi, tek SQLite. Kuralların hepsi `server/src/core.js`'ten gelir, ikinci kopya yoktur; burada yalnız taşıma, depo ve saatler vardır.
@@ -294,7 +307,7 @@ Bütün sunucu Cloudflare'de tek bir Durable Object'tir: tek oda listesi, tek SQ
 | | |
 |---|---|
 | Bir kez | `npm ci --prefix server/bulut` |
-| Yüklemek | `node server/bulut/yolla.mjs`: hesabı bulur, sunucuyu önce burada açıp sınar, yükler, yanıtını bekler, adresi ekrana yazar (dosyaya yazmaz: adres sahibinin hesap adını taşır). `--sina`, `--durum`, `--geri`, `--yedek`, `--yukle`, `--yonet`. Her aksilik tek Türkçe cümledir, `AYRINTI=1` Cloudflare'in kendi sözünü de yazar. Sınaması sahte Cloudflare'e karşı: `tests/bulut-yolla.test.mjs` |
+| Yüklemek | `node server/bulut/yolla.mjs`: hesabı bulur, sunucuyu önce burada açıp sınar, yükler, yanıtını bekler, adresi ekrana yazar (dosyaya yazmaz: adres sahibinin hesap adını taşır). `--sina`, `--durum`, `--geri`, `--yedek`, `--yukle`, `--satis`, `--yonet`. Her aksilik tek Türkçe cümledir, `AYRINTI=1` Cloudflare'in kendi sözünü de yazar. Sınaması sahte Cloudflare'e karşı: `tests/bulut-yolla.test.mjs` |
 | Bu bilgisayarda açmak | `node server/bulut/yerel.mjs 8787`: Cloudflare'in kendi motoru (`workerd`) |
 | Sınamak | `SUNUCU=bulut node --import ./tools/node-assets.mjs --test tests/online-*.test.mjs` |
 

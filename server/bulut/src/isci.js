@@ -31,7 +31,7 @@ export class Sunucu extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env); const born = Date.now(), test = TRY ? JSON.parse(env.DENEME || '{}') : null; this.errors = []; this.timers = [];
     const db = openDepo(ctx.storage); this.day = createDay(db, test?.times); // sınamada times ile gün hızlı biter
-    this.core = createCore({ ...HOME, db, day: this.day, swept: { get at() { return (db.note('swept') || 0) * 1000; }, set at(t) { db.note('swept', Math.round(t / 1000)); } }, now: () => Date.now() - born, up: () => Math.round((Date.now() - born) / 1000), version: VERSION, mail: env.MAIL || '', max: 400, logN: COST, pack: PACK, copies: 30, ...test, ...(TRY && { log: { error: (...a) => { this.errors.push(a.join(' ')); } } }) });
+    this.core = createCore({ ...HOME, db, day: this.day, swept: { get at() { return (db.note('swept') || 0) * 1000; }, set at(t) { db.note('swept', Math.round(t / 1000)); } }, now: () => Date.now() - born, up: () => Math.round((Date.now() - born) / 1000), version: VERSION, mail: env.MAIL || '', play: env.PLAY_KEY ? { key: env.PLAY_KEY } : null, max: 400, logN: COST, pack: PACK, copies: 30, ...test, ...(TRY && { log: { error: (...a) => { this.errors.push(a.join(' ')); } } }) });
   }
   /** Yoklama saatleri yalnız bağlı biri varken döner: boş sunucu uyur. */
   pulse() {

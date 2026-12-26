@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { openDb } from '../src/db.js';
 import { lock, locked as sealed, unlock } from '../src/kilit.js';
+import { readKey } from '../src/purchases.js';
 import { STEPS } from '../src/schema.js';
 import { counts, NAMES, pages, pour } from '../src/tasi.js';
 import { open } from './yerel.mjs';
@@ -18,6 +19,7 @@ import { open } from './yerel.mjs';
  *   AYRINTI=1              olmayan işte Cloudflare'in kendi sözlerini de yazar
  * --sina: hiçbir şey yollamaz, yalnız sınar ve paketler · --durum: ayakta mı, kaç kişi sürüyor · --geri: bir önceki sürüme döner (veriler yerinde kalır).
  * --yedek [klasör]: hesaplar, kayıtlar, dereceler tek parolalı dosyaya (yeri ve parolanın yeri ekrana yazılır) · --yukle DOSYA: o dosyayı ya da kiralık sunucunun yedeğini (.db.gz) sunucuya koyar, önce oradakini yedekler.
+ * --satis DOSYA: Google Play satışının anahtarını (hizmet hesabının JSON dosyası) sunucuya gizli değişken olarak koyar.
  * --yonet KOMUT [AD] [GÜN]: sikayetler, ad-sil, yasakla, affet, hesap-sil.
  * Sahibin anahtarı ile yedeğin parolası ~/.junior-freeride içinde durur (JUNIOR_EV değiştirir). Anahtar kaybolursa kendiliğinden yenisi konur, sunucu birkaç saniye yenilenir; parola kaybolursa eski yedekler açılmaz (YEDEK_PAROLA ile de verilir).
  * Adresi ekrana yazar, dosyaya yazmaz: depo herkese açıktır, adres sahibinin hesap adını taşır. Oyuna derlerken verilir (ONLINE=wss://adres).
@@ -124,6 +126,11 @@ const jobs = {
       const old = await download(ask, join(HOUSE, 'yedek'), '-onceki'); console.log(`Sunucudaki şimdiki hâl saklandı (${sum(old.n)}): ${old.file}`);
       let n = 0; for (const p of pages(db)) await ask({ job: 'put', n: n++, ...p }); const now = await ask({ job: 'pour', parts: n }); db.close(); if (NAMES.some(t => now[t] !== want[t])) throw new Plain('Yüklendi ama sayılar tutmuyor. Önceki hâle dönmek için saklanan dosyayı yükle.', JSON.stringify({ want, now })); console.log(`Yedek yüklendi: ${sum(now)}. Oyuncular yeniden giriş yapmaz.`);
     });
+  },
+  /** Google hizmet hesabının JSON dosyası Cloudflare'de gizli değişken olur: ekrana, depoya ve yedeğe girmez. */
+  async '--satis'(from) {
+    if (!from) throw new Plain('Hangi dosya? Örnek: node server/bulut/yolla.mjs --satis anahtar.json.'); let raw = ''; try { raw = readFileSync(from, 'utf8'); readKey(raw); } catch { throw new Plain(`Bu dosya Google'ın verdiği hizmet hesabı anahtarı değil. ${SAME}`); }
+    await wrangler(['secret', 'put', 'PLAY_KEY'], await account(), JSON.stringify(JSON.parse(raw))); console.log('Satış anahtarı kondu: sunucu satın almaları Google Play\'e sorar. Dosyayı artık sil ya da güvenli yerde sakla, depoya koyma.');
   },
   async '--yonet'(command = '', ...args) { console.log((await (await openOwner())({ job: 'command', command, args })).text); },
 };
