@@ -43,7 +43,8 @@ export function createOturma({ camera, ground, world, life, player: P, ph, avata
   const flowOn = on => { if (hour !== on && world.env) { hour = on; world.env.pace = on ? SUN : 1; } };
 
   /** Fizik adımının yerine: yürüyüş, dönüş, oturuş. inp: oyuncunun girdisi (çubuk kalkma demektir). */
-  function step(dt, inp) {
+  function step(dt, inp, dev = null) {
+    if (dev && phase === 'seat') { if (dev.lookX || dev.lookY) turn(dev.lookX / 700, dev.lookY / 700); if (dev.zoom && dev.zoom !== 1) eye.pinch(1 / dev.zoom); dev.lookX = dev.lookY = 0; dev.zoom = 1; } // fare ve oyun kolu
     if (P.mode !== 'walk') return off(); const p = P.pos, W = P.walk; tm += dt; const push = Math.hypot(inp.steer || 0, inp.moveY || 0) > 0.5 || inp.jump; held = push && !tel?.up ? held + dt : 0; W.grounded = P.grounded = true; W.vy = 0; W.run = false;
     if (phase === 'go') { // son adımlar; çubuğa dokunan vazgeçmiştir
       if (held > 0.12 && tm > 0.35 || tm > LATE) return off(); if (bend) { if (pace(dt, tx, tz, PACE) < 0.3) bend = false; } else { const d = pace(dt, q.sx, q.sz, clamp(Math.hypot(q.sx - p.x, q.sz - p.z) * 3.2, 0.4, PACE)); if (d < 0.05) { phase = 'turn'; tm = 0; } }
