@@ -40,6 +40,7 @@ Bölge sınırları ve sabit bağlantı noktaları: `REGIONS`, `GATES`.
 Dönen veri:
 - `spawn {x,y,z,yaw}` (town), `places {shop, garage, shuttle, cafe, summit, park, harbor...: {x,y,z,yaw,name}}`
 - `transfers [{id,name,desc,difficulty:1-5, from:{x,y,z,yaw,w,d}, to:{x,y,z,yaw,w,d}, minSpeed}]`: `from` son temas kutusu (kalkış), `to` ilk temas kutusu (iniş), y yüzey yüksekliği. Transfer: bir merdivenden/terastan/çatıdan diğerine boşluğu atlayarak geçmek. Hız ve mesafe yukarıdaki formülle hesaplanıp DOĞRULANMIŞ olmalı ve iniş sonrası en az 8 m kaçış alanı olmalı.
+  `bare: true` boş duran merdivendir (Maçka): rampa, boya, bayrak konmaz, `w` merdivenin eni sayılır; çıplak kenardan hız ve zıplayışla uçulur. Deneyen robot: `dev/harita/macka.mjs in` (`Z=1` zıplaya kendisi basar).
 - `races [{id,name,desc,points:[{x,y,z,yaw,w}],times:{gold,silver,bronze},sea?}]` 12-30 m aralıklı kapılar. `sea {x,y,z,yaw,w,shore:[x,z,yaw]}`: hat denize atlayarak biter, orası rampanın dudağıdır; `shore` kart kapanınca çıkılan yer
 - `scoreZones [{id,name,x,y,z,r,target:{bronze,silver,gold}}]`, `deliveries [{id,name,x,y,z}]`, `simit [{x,y,z}]` (toplanabilir altın simit), `zones [{name,x,z,r}]` (mahalle adları)
 - `walkPaths [[{x,y,z},...]]` yaya rotaları (kaldırım/meydan), `carPaths [{closed,points:[{x,y,z}]}]`, `shuttleStops [{id,name,x,y,z,yaw}]`, `yards [{x,y,z,out,x0,x1,back}]` duvarlı avluların kapıları (ok ağı içeriden dışarı yol bulsun)
