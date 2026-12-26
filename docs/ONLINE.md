@@ -191,7 +191,7 @@ Ekranların kullandığı:
 
 | Hat | Ağızdan kulağa | Boşluk |
 |---|---|---|
-| iyi hat, iki kişi | 300 ms (bulutun motoru 310) | 20 saniyede en çok 1 |
+| iyi hat, iki kişi | 310 ms (bulutun motoru 310) | 20 saniyede en çok 1 |
 | iyi hat, dört kişi birden konuşur | 360-410 ms | 0; alan ana ipte saniyede 2,6 ms |
 | 200 ms gidiş dönüş, kayıpsız | 490 ms | 0 |
 | 200 ms gidiş dönüş, yüzde 5 kayıp (her kayıp 300 ms bekletir) | 600 ms | 30 saniyede 3 |

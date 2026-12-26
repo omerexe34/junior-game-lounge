@@ -55,7 +55,7 @@ export function buildSummit(ctx, W, terr) {
   // Hat başı ve yol kesişimi tabelaları
   const S = (Tr, s, off, o) => { const p = Tr.point(s, 0, 0), q = Tr.path.at(s), k = Tr.half(s) + off, sg = o.left ? 1 : -1, x = q.x + q.tz * k * sg, z = q.z - q.tx * k * sg; kit.sign({ style: 'trail', x, y: terr(x, z), z, yaw: p.yaw + Math.PI + (o.left ? 0.2 : -0.2), w: 1.3, h: 0.36, ...o }); };
   for (const [Tr, j, text, bg] of [[LINES.kaz, 'dam', mark('Barn'), '#c8302a'], [LINES.kaz, 'yolGap', mark('Road gap'), '#c8302a'], [LINES.kaz, 'kopruDrop', mark('Bridge'), '#c8302a'], [LINES.kaz, 'kutukGap', mark('Log gap'), '#c8302a'], [LINES.sarikiz, 'kayaDrop', mark('Rock'), '#1d1f21'], [LINES.sarikiz, 'kokStep', mark('Roots'), '#1d1f21'], [LINES.sarikiz, 'ahsapDrop', mark('Two metres'), '#1d1f21']]) { const J = Tr.jumps.find(q => q.key === j); S(Tr, J.sA - 9, 2, { text, bg }); }
-  for (const s of [30, 330, 620, 900]) S(LINES.cam, s, 1.1, { text: 'Pine Flow', bg: '#1f6fb5', left: s === 330 }); for (const s of [40, 200, 330]) S(LINES.sarikiz, s, 2.4, { text: 'Blackroot DH', bg: '#1d1f21' });
+  for (const [Tr, text, bg, off, L] of [[LINES.cam, 'Pine Flow', '#1f6fb5', 1.1, [30, 365, 665, 865]], [LINES.sarikiz, 'Blackroot DH', '#1d1f21', 2.4, [26, 204, 304]], [LINES.kaz, 'Wild Goose', '#c8302a', 1.6, [24, 212, 412]]]) L.forEach((s, i) => S(Tr, s, off, { text: i ? `${Math.round((Tr.length - s) / 100) * 100} m` : text, bg, left: i === 1 })); // başta hattın adı, sonra bitişe kalan yol
   damHut(T, terr);
 }
 /** Wild Goose'daki dam: çatı şeridinin altındaki taş ağıl. */
