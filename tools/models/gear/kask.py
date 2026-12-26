@@ -88,13 +88,13 @@ def rampa(lv):
         d = np.where(on, Y.cikar(d, np.maximum(port_d(p), sirt(kutle(p), .0018)), pah=pah(.0016)), d) if yakin else d; d = np.where(on, Y.cikar(d, port_i(p) if lv < 3 else port_d(p), pah=pah(.0016)), d); return Y.cikar(d, bosluk(p), pah=pah(.0018))
     am = amblem(F((130, 258.5))[0], bos=.8 if lv < 3 else None); bant = lambda p: np.abs(ayrim(p) + 11 * O) - 4.2 * O; ykes, yrenk = yazili(RAMPA_YAZI, lv); etk = etiketler(RAMPA_YAZI); arka = lambda g: lambda p: np.where(p[:, 2] < -.02, g(p), 1.); en_ = lambda g, z0: lambda p: np.where(p[:, 2] > z0, g(p), 1.); ense_, egz, agz, brn = arka(ense), arka(egzoz), en_(agiz, .15), en_(burun, .15)
     renk = [('shellB', lambda p, n: ayrim(p) > 0), ('shellD', lambda p, n: (bant(p) < 0) & (lv < 3)), ('shellF', lambda p, n: (np.abs(p[:, 0]) < .0240) & (p[:, 2] > Fz(185)) & (p[:, 1] > dam_y(p[:, 2]) - .0075) & (p[:, 2] < Fz(268)) & (ayrim(p) > 0)), ('amblem', lambda p, n: am(p) < 0), *yrenk,
-            ('shellC', lambda p, n: (kose_c(p) < 0) & (p[:, 2] > .09)), ('dark', lambda p, n: Y.icinde(lambda q: np.minimum(ust_yarik(q), alt_yarik(q)))(p, n) & (p[:, 2] < 0)), ('dark', Y.icinde(egz)), ('dark', lambda p, n: Y.icinde(lambda q: np.minimum(alin_(q), np.where(q[:, 2] < .14, pen_ic(q), 1.)))(p, n) & (p[:, 2] > .05) & (p[:, 1] > 1.70)), ('dark', Y.icinde(brn)),
+            ('shellC', lambda p, n: (kose_c(p) < 0) & (p[:, 2] > .09)), ('dark', lambda p, n: Y.icinde(lambda q: np.minimum(ust_yarik(q), alt_yarik(q)))(p, n) & (p[:, 2] < 0)), ('dark', Y.icinde(egz)), ('dark', lambda p, n: Y.icinde(lambda q: np.minimum(alin_(q), np.where(q[:, 2] < .14, pen_ic(q), 1.)))(p, n) & (p[:, 2] > .05) & (p[:, 1] > 1.70) & (lv != 2)), ('dark', Y.icinde(brn)),
             ('mesh', lambda p, n: (kas_ag(p) < .0025) & (p[:, 2] > .07) & (np.abs(kas(p) + .0045) < .0012) & (kutle(p) > -.001)), ('mesh', lambda p, n: Y.icinde(file_)(p, n) & (p[:, 2] > .03) & (yazi0(p) if yakin else True)), ('mesh', Y.icinde(agz)),
             ('rubber', lambda p, n: ense_(p) < .0004), ('rubber', lambda p, n: Y.icinde(port_d)(p, n) & (p[:, 2] > .05) & ((kutle(p) < 0) & (cene(p) < -.0008) | ~yakin)), ('rubber', lambda p, n: alt(p) < .0021), ('liner', lambda p, n: bosluk(p) < .0018)]
     yazi0 = lambda p: K.yazi_icinde(RAMPA_YAZI[0], p) > 0
     if lv == 3: renk.append(('dark', lambda p, n: (kose(p) < 0) & (p[:, 2] > .09)))
-    kes = [ayrim, lambda p: bosluk(p) - .0018, lambda p: alt(p) - .0021, port_d, ense_, am, *ykes] + ([bant] if lv < 3 else []) + ([egz, ust_yarik, alt_yarik, file_, agz, kose_c, pen_ic, alin_] + ([kose, brn] if lv == 3 else []) if not yakin else [])
-    return [dict(f=kabuk, kutu=((0, 1.48, -.125), (.135, 1.80, .255)), h=h, hedef=(4300, 1560, 500)[lv - 1], renk=renk, kes=kes, etiket=etk, aci=14, ozel=None if yakin else lambda p: 1 + 4 * (am(p) < .003) + 3 * (np.abs(port_i(p)) < .004) + (6 * (np.abs(alin_(p)) < .004) + 4 * ((np.abs(pen_ic(p)) < .003) | (np.abs(agz(p)) < .003) | (np.abs(brn(p)) < .003)) if lv == 2 else 0)), rampa_siper(lv, kutle)]
+    kes = [ayrim, lambda p: bosluk(p) - .0018, lambda p: alt(p) - .0021, port_d, ense_, am, *ykes] + ([bant] if lv < 3 else []) + ([egz, ust_yarik, alt_yarik, file_, agz, kose_c] + ([pen_ic, alin_, kose, brn] if lv == 3 else []) if not yakin else [])
+    return [dict(f=kabuk, kutu=((0, 1.48, -.125), (.135, 1.80, .255)), h=h, hedef=(4300, 1560, 500)[lv - 1], renk=renk, kes=kes, etiket=etk, aci=14, ozel=None if yakin else lambda p: 1 + 4 * (am(p) < .003) + 3 * (np.abs(port_i(p)) < .004) + (4 * ((np.abs(agz(p)) < .003) | (np.abs(brn(p)) < .003)) if lv == 2 else 0)), rampa_siper(lv, kutle)]
 
 
 def rampa_siper(lv, kutle):
@@ -113,8 +113,17 @@ def rampa_siper(lv, kutle):
         y, z = p[:, 1], p[:, 2]; d = np.minimum(ana(p), np.maximum(kanat(p), np.maximum(Fz(248) - z, z - Fz(338)))) if lv < 3 else ana(p); d = Y.kes(d, dis(p)); d = np.maximum(np.maximum(d, -np.where(y > Fy(97), arka(p), 1)), uc(p)); d = np.maximum(d, -np.where(y > Fy(108), yar(p), 1)); return d if uzak else Y.cikar(d, pen(p))
     plaka = lambda p: np.maximum(np.abs(p[:, 0]) - x0((p[:, 2]) / O + 150.8) / 1e3 - .0022, Fy(100) - p[:, 1]); E = {k: (k, UST) for k in ('shellE', 'shellF')}; E['plastic'] = ('plastic', None)
     return dict(f=f, kutu=((0, 1.66, .02), (.13, 1.80, .275)), h=h, hedef=(1300, 520, 140)[lv - 1], renk=[('shellE', lambda p, n: p[:, 1] > 0), ('shellF', lambda p, n: plaka(p) < 0), ('plastic', lambda p, n: (ana.yan(p) < 0) & (p[:, 2] > Fz(232)))], kes=[plaka, ana.yan], etiket=E, aci=16)
+def alin_yarik(p, q, keep=7, pay=.0007):
+    """Orta düzeyde alındaki hava yarığı kabuktan oyulmaz (sadeleşince üçgen üçgen kırılıp kızgın kaş gibi duruyordu): kabuğun üstüne oturan temiz dörtgen. Üstü koyu, alt dudağı gri. q: önden (x, y) dört köşe, alt soldan saat yönünün tersine."""
+    import trimesh
+    v, _, t, _, k = p.arrays(); t = t[k == keep] if len(k) == len(t) else t[k[t[:, 0]] == keep]; I = trimesh.Trimesh(v, t, process=False).ray; a, b, c, d = np.array(q, float); s = np.linspace(0, 1, 4)[None, :, None]; h = np.array([0, .30, 1])[:, None, None]; G = (a * (1 - s) + b * s) * (1 - h) + (d * (1 - s) + c * s) * h
+    o = np.concatenate([G, np.full((*G.shape[:2], 1), .40)], -1).reshape(-1, 3); X = np.zeros_like(o); loc, i, f = I.intersects_location(o, np.tile([0, 0, -1.], (len(o), 1))); z = np.full(len(o), -9.); N = np.tile([0, 0, 1.], (len(o), 1)); sira = np.argsort(loc[:, 2]); iyi = loc[:, 2] < .165; sira = sira[iyi[sira]]; z[i[sira]] = loc[sira, 2]; g = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); N[i[sira]] = Y.birim(g[f[sira]]); X = np.c_[o[:, :2], z] + N * pay; X, N = X.reshape(3, 4, 3), N.reshape(3, 4, 3)
+    for r, m in ((0, 'mesh'), (1, 'dark')): p.both(K.strip(X[r:r + 2], N[r:r + 2]), m, keep, w='head')
+
+
 def rampa_ek(p):
     """Tornalık parçalar: siperliğin mili ve yanaktaki yuva (dar halka, içi koyu)."""
+    for q in ([(0, 1.7285), (.0140, 1.7285), (.0165, 1.7420), (0, 1.7420)], [(.0235, 1.7283), (.0480, 1.7270), (.0560, 1.7400), (.0265, 1.7418)]): alin_yarik(p, q)
     f = rampa_govde(); yer = lambda q, pay: (lambda z, y: np.array([Y.en(f, z, y, pay)[()], y, z]))(*F(q)[0])
     c = yer((211, 160), .0054); n = Y.birim(Y._egim(f, c[None], 1e-3))[0]; [p.both(M.bolt(c, n, .0082, kind='pivot', seg=14) if k == 1 else M.lathe([(.0080, -.002), (.0080, .0018), (.0060, .0022), (0, .0022)], c, n, 8, crease=30), 'vida', k, w='head') for k in (1, 7)]
     c = yer((207, 247), 0.); n = Y.birim(Y._egim(f, c[None], 1e-3))[0]; p.both(M.lathe([(.0062, -.0006), (.0060, .0005), (.0046, .0005), (.0044, .0002)], c, n, 14, crease=30), 'shellC', 1, w='head'); p.both(M.lathe([(.0044, .0002), (0, .0002)], c, n, 14), 'dark', 1, w='head')
