@@ -44,7 +44,7 @@
 - Kromda pürüzlü ağ hemen sırıtır: kulak ve dropout `M.plate`, bilezik `lathe`; SDF yalnız borularda. Dikiş kromdan mattır.
 - Yuvarlak boruda yazı boyu borunun üçte ikisini geçmesin (`bike-art.js` keci), yoksa kenarda uzar.
 
-## Aspire Jackal 24 (cakal) bitti
+## Aspire Jackal 24 (cakal) bitti, denetimden geçti
 - `bikes/cakal.py`: üst borunun sırtı (`UST`) ve alt borunun karnı (`ALT`) `Yol` eğrisidir: noktanın eğriye uzaklığı `d`, boyuna yeri `s`; kırımlar ve kenarlar eğriye koşut gider. Üst maşa sırtın çizgisini dingile kadar sürdürür.
 - Arka üçgen Ravine Zeno'daki gibi iki tek parça kol; dropout'ta arkaya açılan yatay yarık (`YARIK`), siyah freze zincir gergisi, kaliper üst maşanın sırtında (`fren`).
 - Sele: `KIT.cakal.short` seleyi boyuna kısaltır ve biraz daraltır (`bike-build.js` `seatM`), yoksa alçak selenin arkası 24 inç lastiğe değer. Takılan başka sele için de geçerlidir.
