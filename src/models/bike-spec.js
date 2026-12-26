@@ -35,7 +35,7 @@ const S = {
   marti: { cs: 0.425, bb: 0.312, head: 0.115, fork: 'tr36', dropper: true, st: [[0, 0], [0.324, -0.0808]], seat: [0.485, -0.128], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6 },
   yoruk: { cs: 0.430, bb: 0.318, head: 0.115, fork: 'tr36', dropper: true, st: [[0, 0], [0.357, -0.0895]], seat: [0.508, -0.142], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6 },
   keci: { cs: 0.388, bb: 0.318, head: 0.110, fork: 'dj34', st: [[0, 0.0064], [0.25, -0.07]], seat: [0.375, -0.108], hub: 0.0675, chainX: 0.050, crank: 0.17, ring: 28, cogs: [13], gear: 0 },
-  cakal: { cs: 0.370, bb: 0.300, head: 0.105, fork: 'dj34', st: [[0, 0.0078], [0.215, -0.06]], seat: [0.33, -0.082], hub: 0.0675, chainX: 0.050, crank: 0.17, ring: 25, cogs: [11], gear: 0 },
+  cakal: { cs: 0.370, bb: 0.306, head: 0.112, fork: 'dj34', st: [[0, 0], [0.188, -0.0480]], seat: [0.262, -0.075], hub: 0.0675, chainX: 0.050, crank: 0.17, ring: 25, cogs: [11], gear: 0 },
 };
 
 const add = (a, b) => [a[0] + b[0], a[1] + b[1]], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

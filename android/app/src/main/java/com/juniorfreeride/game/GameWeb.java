@@ -22,9 +22,10 @@ import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
-/** Oyun sayfasını uygulamanın içinden, https kökenli bir adresle açan WebView. Ağa hiç çıkmaz. */
+/** Oyun sayfasını uygulamanın içinden, https kökenli bir adresle açan WebView. Ağa yalnız birlikte sürüşün sunucusu için çıkar (Bridge.reach). */
 @SuppressLint("ViewConstructor")
 final class GameWeb extends WebView {
     /**
@@ -34,18 +35,26 @@ final class GameWeb extends WebView {
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
     private static final String TAG = "JuniorFreeride";
 
+    /**
+     * Sayfanın kuralı. WebSocket shouldInterceptRequest'ten geçmez, onu bu sınırlar: yalnız şifreli bağlantı. Resim, betik ve yazı tipi hiçbir zaman dışarıdan gelmez.
+     * tools/android/webview.mjs de bunu okur.
+     */
+    private static final String POLICY = "default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: https: wss:; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
+
     interface Host {
         /** Sayfanın çizim süreci öldü; bu WebView artık kullanılamaz. */
         void onRendererGone(GameWeb dead);
     }
 
     private final Activity activity;
+    private final Bridge bridge;
     private final Host host;
 
     @SuppressLint({ "SetJavaScriptEnabled", "AddJavascriptInterface" })
     GameWeb(Activity activity, Bridge bridge, Host host) {
         super(activity);
         this.activity = activity;
+        this.bridge = bridge;
         this.host = host;
         setBackgroundColor(activity.getResources().getColor(R.color.emaye, null)); // sayfa boyanana kadar beyaz parlamasın
 
@@ -88,7 +97,7 @@ final class GameWeb extends WebView {
 
     private static boolean isOurs(Uri url) { return url.toString().startsWith(ORIGIN); }
 
-    /** Sayfanın istediği her şey buradan geçer. null dönmek WebView'i ağa gönderirdi; bizde olmayan her adres 404 alır. */
+    /** Sayfanın istediği her şey buradan geçer. null dönmek WebView'i ağa gönderir: yalnız oyunun söylediği sunucuya; kalan her adres 404 alır. */
     private WebResourceResponse serve(Uri url) {
         String scheme = url.getScheme();
         if ("data".equals(scheme) || "blob".equals(scheme)) return null; // sayfanın kendi içindedir, WebView açar
@@ -98,12 +107,16 @@ final class GameWeb extends WebView {
                 return answer(200, "OK", mime(path), activity.getAssets().open("www" + path, AssetManager.ACCESS_STREAMING));
             } catch (IOException e) { /* aşağıda 404 */ }
         }
+        if (bridge.reaches(url)) return null; // sertifikası geçersizse WebView yanıtı vermez (onReceivedSslError varsayılanı iptaldir)
         return answer(404, "Not Found", "text/plain", new ByteArrayInputStream(new byte[0]));
     }
 
     private static WebResourceResponse answer(int code, String reason, String mime, InputStream body) {
         String encoding = mime.startsWith("text/") || mime.endsWith("json") || mime.endsWith("xml") ? "utf-8" : null;
-        return new WebResourceResponse(mime, encoding, code, reason, Collections.singletonMap("Cache-Control", "no-cache"), body);
+        Map<String, String> head = new HashMap<>();
+        head.put("Cache-Control", "no-cache");
+        if (mime.equals("text/html")) head.put("Content-Security-Policy", POLICY);
+        return new WebResourceResponse(mime, encoding, code, reason, head, body);
     }
 
     /** Betik modülü yalnız kendi türüyle açılır; kalanlarda doğru tür tarayıcının tahmin yürütmesini önler. */

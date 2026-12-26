@@ -2,6 +2,8 @@
 
 The player's words on 26 December: "make the map, **the races** ... very, very good." Today a race is a lonely ride against a clock: seven lines (`tepedenLimana`, `gecitler`, `batiHatti` in the city, `dag_cam`, `dag_sarikiz`, `dag_kaz`, `dag_slalom` on the mountain) with gates, medal times and the ghost of the own best ride (`src/game/missions-modes.js` `raceRun`, `missions-ghost.js`, `markers.js`, `race-art.js`, `race-cloth.js`). Start arches, tapes and banners already look good. What is missing is people: somebody in front whom you want to catch, somebody behind whom you hear.
 
+**Since 26 December the player pedals himself** (left stick forward). The start gate holds every bike until "GO" (`missions.pace(P) < 0.1`, every level), then whoever pushes first gets away first: rivals need a human reaction time.
+
 Files: new `src/game/rivals*.js`, new tool `dev/rakip.mjs` (writes the recorded rides), `missions-modes.js`, `missions.js`, `missions-lines.js`, `markers.js`, `ui/hud.js`, `ui/kart.js`, `ui/menus.js` (lists), `shots.js`, `audio`. Other teams nearby: akis (`assist*.js`, `camera.js`), kumanda (`physics.js`, `tricks.js`, `ui/touch.js`, `ui/pads.js`), online (`src/game/other*.js`), insan (`world/life*.js`, spectators).
 
 ## Job rakip: riders beside you

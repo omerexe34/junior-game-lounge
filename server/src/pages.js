@@ -1,11 +1,37 @@
-/** Tarayıcıda açılan üç küçük sayfa. Site değildir: sunucunun çalıştığını gösterir, mağazaların istediği gizlilik ve hesap silme adreslerini verir. */
-const CSS = `body{margin:0;background:#f4ecd8;color:#2a2620;font:17px/1.55 system-ui,sans-serif}main{max-width:40rem;margin:0 auto;padding:1.5rem 1rem 3rem}h1{display:inline-block;margin:0 0 1rem;padding:.55rem 1rem;background:#1747a6;color:#fff;font-size:1.3rem;line-height:1.25;border:2px solid #fff;outline:3px solid #1747a6;border-radius:4px}h2{margin:1.6rem 0 .3rem;font-size:1.05rem}p,ul{margin:.4rem 0}ul{padding-left:1.2rem}hr{margin:2.2rem 0;border:0;border-top:2px dashed #b9a67e}label{display:block;margin:.8rem 0;font-weight:600}input{display:block;box-sizing:border-box;width:100%;max-width:20rem;margin-top:.25rem;padding:.6rem;font:inherit;background:#fffdf6;border:2px solid #2a2620;border-radius:3px}button{padding:.65rem 1.1rem;font:inherit;font-weight:700;color:#fff;background:#b8402a;border:0;border-radius:3px}a{color:#1747a6}`;
-const page = (title, body, lang = 'en') => `<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>${CSS}</style><main>${body}</main></html>`;
+/** Tarayıcıda açılan küçük sayfalar. Site değildir: sunucunun çalıştığını gösterir, mağazaların istediği gizlilik ve hesap silme adreslerini verir. */
+const CSS = `body{margin:0;background:#f4ecd8;color:#2a2620;font:17px/1.55 system-ui,sans-serif}main{max-width:40rem;margin:0 auto;padding:1.5rem 1rem 3rem}h1{display:inline-block;margin:0 0 1rem;padding:.55rem 1rem;background:#1747a6;color:#fff;font-size:1.3rem;line-height:1.25;border:2px solid #fff;outline:3px solid #1747a6;border-radius:4px}h2{margin:1.6rem 0 .3rem;font-size:1.05rem}p,ul{margin:.4rem 0}ul{padding-left:1.2rem}hr{margin:2.2rem 0;border:0;border-top:2px dashed #b9a67e}label{display:block;margin:.8rem 0;font-weight:600}input{display:block;box-sizing:border-box;width:100%;max-width:20rem;margin-top:.25rem;padding:.6rem;font:inherit;background:#fffdf6;border:2px solid #2a2620;border-radius:3px}.adres{display:inline-block;margin:.3rem 0 1rem;padding:.4rem .8rem;background:#fffdf6;border:2px solid #2a2620;border-radius:3px;font:700 1.15rem/1.4 ui-monospace,monospace;overflow-wrap:anywhere;user-select:all}.kod{display:inline-block;margin:.3rem 0 1rem;padding:.3rem .9rem;background:#fffdf6;border:2px solid #2a2620;border-radius:3px;font:700 2.6rem/1.2 ui-monospace,monospace}.ac{display:block;max-width:20rem;margin:1rem 0;padding:.9rem 1.1rem;font-size:1.15rem;font-weight:700;text-align:center;text-decoration:none;color:#2a2620;background:#f2b632;border:2px solid #2a2620;border-radius:4px}button{padding:.65rem 1.1rem;font:inherit;font-weight:700;color:#fff;background:#b8402a;border:0;border-radius:3px}a{color:#1747a6}`;
+const page = (title, body, head = '', lang = 'en') => `<!DOCTYPE html><html lang="${lang}"><meta charset="utf-8">${head}<meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>${CSS}</style><main>${body}</main></html>`;
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
-export const home = s => page('Junior Freeride', `<h1>Junior Freeride</h1><p><b>The server is running.</b> Riders online: ${s.riders}. Rooms: ${s.rooms}.</p><p lang="tr"><b>Sunucu çalışıyor.</b> Şu an süren: ${s.riders}. Oda: ${s.rooms}.</p><p><a href="/privacy">Privacy</a> · <a href="/delete">Delete account</a></p>`);
+/** Oyunu açan bağlantı. Android'de intent'tir: oyun kuruluysa açılır, değilse tarayıcı back sayfasına döner. */
+const opener = (path, android, back) => (android ? `intent://${path}#Intent;scheme=juniorfreeride;package=com.juniorfreeride.game;S.browser_fallback_url=${encodeURIComponent(back)};end` : 'juniorfreeride://' + path);
+const PHONE = { android: a => /Android/i.test(a), any: a => /Android|iPhone|iPad/i.test(a) };
 
-export const privacy = mail => page('Privacy, Junior Freeride', `<h1>Privacy</h1>
+const HOME = {
+  en: { up: 'The server is running.', nobody: 'Nobody is riding right now.', one: '1 rider is online.', many: n => `${n} riders are online.`, open: 'Open the game', missing: 'The game is not on this phone yet. Install it, then press the button again.', self: 'The game finds this server by itself: press Online on the title screen. If it asks for an address, type this one:', privacy: 'Privacy', erase: 'Delete account' },
+  tr: { up: 'Sunucu çalışıyor.', nobody: 'Şu an süren yok.', one: 'Şu an 1 kişi sürüyor.', many: n => `Şu an ${n} kişi sürüyor.`, open: 'Oyunu aç', missing: 'Oyun bu telefonda yok. Kur, sonra düğmeye yeniden bas.', self: "Oyun bu sunucuyu kendisi bulur: başlık ekranında Çevrimiçi'ne bas. Adres sorarsa bunu yaz:", privacy: 'Gizlilik', erase: 'Hesabı sil' },
+};
+/** Sunucunun ön kapısı. Düğme oyunu bu sunucunun adresiyle açar (src/net/invite.js, kodsuz davet). */
+export function home({ riders }, { host, agent, tongue, missing }) {
+  const lang = /^tr\b/i.test(tongue) ? 'tr' : 'en', L = HOME[lang], link = opener(`k/?s=${encodeURIComponent(host)}`, PHONE.android(agent), `https://${host}/?yok`);
+  return page('Junior Freeride', `<h1>Junior Freeride</h1><p><b>${L.up}</b> ${!riders ? L.nobody : riders === 1 ? L.one : L.many(riders)}</p>${missing ? `<p><b>${L.missing}</b></p>` : ''}${PHONE.any(agent) && host ? `<a class="ac" href="${esc(link)}">${L.open}</a>` : ''}
+${host ? `<p>${L.self}</p><p class="adres">${esc(host)}</p>` : ''}<p><a href="/privacy">${L.privacy}</a> · <a href="/delete">${L.erase}</a></p>`, '', lang);
+}
+
+/**
+ * Davet sayfası. Betik yoktur. Android'de bağlantı intent'tir: oyun kuruluysa o odada açılır, değilse tarayıcı yok sorusuyla bu sayfaya döner. Kendiliğinden yalnız gerçek tarayıcıda denenir:
+ * mesaj uygulamalarının kendi penceresi intent'i tanımaz, sayfanın yerine hata koyardı. Bağlantı sunucunun adresini de taşır.
+ */
+export function invite(code, host, agent, missing) {
+  const android = PHONE.android(agent), phone = PHONE.any(agent), inside = /; wv\)|FBAN|FBAV|Instagram|Line\//i.test(agent), link = opener(`k/${code}?s=${encodeURIComponent(host)}`, android, `https://${host}/k/${code}?yok`);
+  return page(`Room ${code}, Junior Freeride`, `<h1>Junior Freeride</h1><p><b>Ride with me. Room:</b> <span lang="tr"><b>/ Birlikte sürelim. Oda:</b></span></p><p class="kod">${code}</p>
+${missing ? '<p><b>The game is not on this phone yet.</b> Install it, then open this link again. <span lang="tr"><b>Oyun bu telefonda yok.</b> Kur, sonra bu bağlantıya yeniden bas.</span></p>' : ''}${phone ? `<a class="ac" href="${esc(link)}">Open the game <span lang="tr">/ Oyunu aç</span></a>` : '<p>Open this link on the phone that has the game. <span lang="tr">Bu bağlantıyı oyunun kurulu olduğu telefonda aç.</span></p>'}
+<p>If it does not open: start the game, choose Online and type the room code. Server address: <b>${esc(host)}</b></p><p lang="tr">Açılmazsa: oyunu başlat, Çevrimiçi'ne gir, oda kodunu yaz. Sunucu adresi: <b>${esc(host)}</b></p>`,
+  '<meta name="robots" content="noindex">' + (android && !inside && !missing ? `<meta http-equiv="refresh" content="0;url=${esc(link)}">` : ''));
+}
+
+/** copies: veritabanının yedekleri kaç gün durur. Kiralık sunucuda kur.sh, bulutta Cloudflare tutar. */
+export const privacy = (mail, copies) => page('Privacy, Junior Freeride', `<h1>Privacy</h1>
 <p><a href="#tr">Türkçe</a></p>
 <p>You can play Junior Freeride without the internet and without an account. Then nothing leaves your phone. This page is about riding online.</p>
 <h2>What the server keeps</h2>
@@ -15,9 +41,9 @@ export const privacy = mail => page('Privacy, Junior Freeride', `<h1>Privacy</h1
 <h2>What other riders see</h2>
 <p>Riders in your room see your name, your bike and clothes, where you ride in the game and the ready-made calls you send, such as "Nice!". There is no chat. You can hide or report a rider from the rider list.</p>
 <h2>How long</h2>
-<p>A guest who has not come back for six months and an account that has not been used for two years are deleted. Safety copies of the database are kept for 14 days.</p>
+<p>A guest who has not come back for six months and an account that has not been used for two years are deleted. Safety copies of the database are kept for ${copies} days.</p>
 <h2>Deleting everything</h2>
-<p>In the game: Online, Account, Delete account. Or on this server: <a href="/delete">delete account</a>. Your name, saved game, times and reports are erased at once, and from the safety copies within 14 days.</p>
+<p>In the game: Online, Account, Delete account. Or on this server: <a href="/delete">delete account</a>. Your name, saved game, times and reports are erased at once, and from the safety copies within ${copies} days.</p>
 ${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}
 <hr><div lang="tr" id="tr"><h1>Gizlilik</h1>
 <p>Junior Freeride internetsiz ve hesapsız oynanabilir. O zaman telefonundan hiçbir şey çıkmaz. Bu sayfa çevrimiçi sürüşü anlatır.</p>
@@ -28,9 +54,9 @@ ${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p
 <h2>Öbür sürücüler ne görür</h2>
 <p>Odandaki sürücüler adını, bisikletini ve giysini, oyunda nerede sürdüğünü ve yolladığın hazır sözleri ("Güzel!" gibi) görür. Yazışma yoktur. Bir sürücüyü listeden gizleyebilir ya da şikâyet edebilirsin.</p>
 <h2>Ne kadar süre</h2>
-<p>Altı ay uğramayan misafir ve iki yıl kullanılmayan hesap silinir. Veritabanının yedekleri 14 gün saklanır.</p>
+<p>Altı ay uğramayan misafir ve iki yıl kullanılmayan hesap silinir. Veritabanının yedekleri ${copies} gün saklanır.</p>
 <h2>Her şeyi silmek</h2>
-<p>Oyunda: Çevrimiçi, Hesap, Hesabı sil. Ya da bu sunucuda: <a href="/delete">hesabı sil</a>. Adın, kaydın, sürelerin ve şikâyetlerin hemen, yedeklerden de 14 gün içinde silinir.</p>
+<p>Oyunda: Çevrimiçi, Hesap, Hesabı sil. Ya da bu sunucuda: <a href="/delete">hesabı sil</a>. Adın, kaydın, sürelerin ve şikâyetlerin hemen, yedeklerden de ${copies} gün içinde silinir.</p>
 ${mail ? `<h2>Sorular</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}</div>`);
 
 const FORM = `<form method="post" action="/delete"><label>Rider name <span lang="tr">/ Sürücü adı</span><input name="name" maxlength="40" autocomplete="username" autocapitalize="off" required></label><label>Password <span lang="tr">/ Parola</span><input name="password" type="password" maxlength="200" autocomplete="current-password" required></label><button>Delete account <span lang="tr">/ Hesabı sil</span></button></form>`;

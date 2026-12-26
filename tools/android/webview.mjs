@@ -1,21 +1,28 @@
 // Android kabuğunun içindeki hayatı başsız Chromium'da canlandırır: sayfa https kökeninden, istek yakalanarak verilir;
 // window.JFNative taklittir. Denetlenenler: dışarı istek yok, açılış sırası, çentik payı, her ekranda geri tuşu, duraklatma, ses,
-// kaydın yedeklenip geri gelmesi, eski WebView iletisi, Chrome 88'in işlevleriyle açılış.
+// kaydın yedeklenip geri gelmesi, eski WebView iletisi, Chrome 88'in işlevleriyle açılış, birlikte sürüş (gerçek sunucu, https üstünden).
 // Kullanım: node tools/android/webview.mjs [bölüm...] [--apk dosya.apk | --www klasör] [--shots]
-//   bölümler: acilis geri ses kayit eski     --apk, --www: derlemek yerine paketin ya da klasörün (tools/app.mjs) içindeki oyun     --shots: .preview/android/kabuk-*.png
+//   bölümler: acilis geri ses kayit eski online     --apk, --www: derlemek yerine paketin ya da klasörün (tools/app.mjs) içindeki oyun     --shots: .preview/android/kabuk-*.png
 //   İkisi de verilmezse oyun şimdiki kaynaktan derlenir, hazır dünya güncelse www/ klasöründen alınır; yoksa oyun dünyayı kendisi kurar
 import { createRequire } from 'node:module';
-import { mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { connect } from 'node:net';
+import { tmpdir } from 'node:os';
+import { createServer as createTls } from 'node:tls';
 import { join, resolve } from 'node:path';
 import { WWW, readApp } from '../app.mjs';
 import { ROOT, bundleApp } from '../build.mjs';
 import { packsOf } from '../pisir.mjs';
+import { createApp } from '../../server/src/app.js';
+import { POINTER } from '../../src/net/config.js';
 import { entries } from './zip.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const args = process.argv.slice(2), path = name => (args.includes(name) ? resolve(args[args.indexOf(name) + 1]) : null), apk = path('--apk'), dir = path('--www'), SHOTS = args.includes('--shots');
 const picked = args.filter((a, i) => !a.startsWith('--') && !['--apk', '--www'].includes(args[i - 1]));
 const ORIGIN = 'https://appassets.androidplatform.net/', KEY = 'junior-freeride', DIR = join(ROOT, '.preview/android');
+const POLICY = /POLICY = "([^"]+)"/.exec(readFileSync(join(ROOT, 'android/app/src/main/java/com/juniorfreeride/game/GameWeb.java'), 'utf8'))[1]; // sayfanın kuralı kabuktakinin aynısıdır
 const PHONE = {
   viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, locale: 'tr-TR', // düğmeler Türkçe sözleriyle aranır
   userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-A256B Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) '
@@ -34,14 +41,14 @@ function check(ok, text, got) {
 }
 
 const browser = await chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
+  args: ['--disable-features=LocalNetworkAccessChecks', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'],
 });
 
 /**
  * Bridge.java'nın karşılığı; sayfanın kendi kodundan önce çalışır. Yedek, SharedPreferences gibi localStorage'dan bağımsız durur
  * (sessionStorage: sayfa yenilenince kalır).
  */
-function mock({ backup, insets, old, noWebgl, chrome88, music = false }) {
+function mock({ backup, insets, old, noWebgl, chrome88, music = false, link = '' }) {
   const calls = [], log = (name, ...a) => { calls.push([name, ...a]); };
   const read = () => JSON.parse(sessionStorage.getItem('kabuk') || 'null') || backup || ['', '0'];
   const JFNative = {
@@ -52,6 +59,7 @@ function mock({ backup, insets, old, noWebgl, chrome88, music = false }) {
     copy: text => { sessionStorage.setItem('pano', text); return true; }, paste: () => sessionStorage.getItem('pano') || '',
     save: (json, stamp) => { log('save'); sessionStorage.setItem('kabuk', JSON.stringify([json, stamp])); },
   };
+  Object.assign(JFNative, { reach: list => log('reach', list), share: text => { log('share', text); return true; }, link: () => { const was = link; link = ''; return was; } });
   Object.defineProperty(window, 'JFNative', { value: JFNative });
   const of = name => calls.filter(c => c[0] === name);
   window.shell = { music, calls, count: name => of(name).length, last: name => of(name).pop()?.[1] };
@@ -78,13 +86,16 @@ function mock({ backup, insets, old, noWebgl, chrome88, music = false }) {
 
 /** Yeni bir "uygulama": kendi deposu, kabuk taklidi ve istek kaydıyla açılır. */
 async function launch(options = {}, prepare = null) {
-  const ctx = await browser.newContext(PHONE); if (prepare) await ctx.addInitScript(prepare);
+  const ctx = await browser.newContext({ ...PHONE, ignoreHTTPSErrors: !!options.online }); if (prepare) await ctx.addInitScript(prepare);
   const page = await ctx.newPage(), asked = [], errors = [];
   page.on('console', m => { if (m.type() === 'error' && !PACK.test(m.location().url)) errors.push(m.text().slice(0, 300)); }); // paket yoksa 404: oyun dünyayı kendisi kurar
   page.on('pageerror', e => errors.push(e.message));
   page.on('request', r => { const url = r.url(); if (!/^(data|blob):/.test(url) && !PACK.test(url) && !(url.startsWith(ORIGIN) && files[own(url)])) asked.push(url); });
-  await page.route('**/*', r => {
-    const name = own(r.request().url()), body = files[name]; return (body ? r.fulfill({ contentType: MIME[name.split('.').pop()] || 'application/octet-stream', body }) : r.fulfill({ status: 404, body: '' })).catch(() => {}); // eski tarayıcıda sayfa okumayı yarıda keser
+  await page.route('**/*', async r => {
+    const url = r.request().url(), { origin } = new URL(url); if (options.online && origin + '/' !== ORIGIN) { // GameWeb.serve: yalnız oyunun söylediği kökenler ağa çıkar
+      const open = (await page.evaluate(() => shell.last('reach')).catch(() => '') || '').split(' ').includes(origin); if (!open) return r.fulfill({ status: 404, body: '' }).catch(() => {}); if (url === POINTER) return r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: options.online.pointer }); return r.continue().catch(() => {});
+    }
+    const name = own(r.request().url()), body = files[name]; return (body ? r.fulfill({ contentType: MIME[name.split('.').pop()] || 'application/octet-stream', body, headers: name.endsWith('.html') ? { 'content-security-policy': POLICY } : {} }) : r.fulfill({ status: 404, body: '' })).catch(() => {}); // eski tarayıcıda sayfa okumayı yarıda keser
   });
   await page.addInitScript(mock, options);
   await page.goto(ORIGIN, { waitUntil: 'commit' });
@@ -94,7 +105,7 @@ async function launch(options = {}, prepare = null) {
     page, asked, errors, ev,
     /** Açık ekranın adı; sürerken null. */
     screen: () => ev(() => __game.ui.screen),
-    booted: () => page.waitForFunction(() => window.__game && document.querySelector('.ui').dataset.screen === 'title', null, { timeout: 120000 }),
+    booted: () => page.waitForFunction(() => window.__game && document.querySelector('.ui').dataset.screen === 'title', null, { timeout: 240000 }),
     async reload() { await page.reload({ waitUntil: 'commit' }); await this.booted(); },
     /** Kabuğun yaptığı gibi sor: true ise oyun işledi, değilse uygulama küçülürdü. */
     back: () => ev(() => !!(window.JFHost && JFHost.back())),
@@ -113,6 +124,13 @@ async function launch(options = {}, prepare = null) {
   };
 }
 
+/** Gerçek sunucu, önünde https (sertifikayı deneme için kendisi imzalar). */
+async function secure() {
+  const dir = mkdtempSync(join(tmpdir(), 'jf-')), at = f => join(dir, f); execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost', '-keyout', at('k'), '-out', at('c')], { stdio: 'ignore' });
+  const app = createApp({ logN: 10 }), port = await app.listen(), front = createTls({ key: readFileSync(at('k')), cert: readFileSync(at('c')) }, a => { const b = connect(port, '127.0.0.1'); a.pipe(b).pipe(a); for (const s of [a, b]) s.on('error', () => { a.destroy(); b.destroy(); }); }); await new Promise(ok => front.listen(0, '127.0.0.1', ok)); rmSync(dir, { recursive: true });
+  return { app, url: 'https://localhost:' + front.address().port, async close() { front.close(); await app.close(); } };
+}
+
 const PARTS = {
   async acilis() {
     const a = await launch({ insets: '0,0,0,44' });
@@ -122,7 +140,7 @@ const PARTS = {
     const world = await a.ev(() => performance.getEntriesByType('mark').find(m => m.name.startsWith('jf:pismis'))?.name.slice(10));
     check(world === (packs.length ? 'hazır' : 'yok'), packs.length ? 'hazır dünya kullanıldı' : 'hazır dünya yok: oyun kendisi kurdu', world);
     const calls = await a.ev(() => shell.calls.map(c => c.join(':')).join());
-    check(calls === 'playing:true,ready,fps:auto,playing:false', 'açılış sırası', calls);
+    check(calls.replace(/,reach:[^,]*/g, '') === 'playing:true,ready,fps:auto,playing:false', 'açılış sırası', calls); // sunucu adresiyle derlenen oyun izinli adreslerini de söyler
     const fonts = await a.ev(() => [...document.fonts].map(f => f.status).join());
     check(fonts === 'loaded,loaded,loaded', 'yazı tipleri gömülü', fonts);
     const left = await a.ev(() => getComputedStyle(document.documentElement).getPropertyValue('--sl'));
@@ -241,6 +259,23 @@ const PARTS = {
     check(await b.ev(() => __game.store.data.money) === want, 'yeni telefon (Android yedeği): kayıt geldi');
     check(!b.asked.length, 'başka istek yok', b.asked);
     await b.close();
+  },
+
+  async online() {
+    const s = await secure(), online = { pointer: '{ "server": "" }' }; try {
+      const a = await launch({ online }), tap = (p, name) => p.page.locator('.ui button:visible', { hasText: name }).first().tap(), shows = (p, words) => p.page.locator('.cevrimici', { hasText: words }).waitFor({ timeout: 20000 }).then(() => true, () => false), room = p => p.page.waitForFunction(() => window.__game?.net?.room?.code, null, { timeout: 240000 }).then(j => j.jsonValue());
+      await a.booted(); check(!a.asked.length, 'açılışta ağa çıkılmaz', a.asked); await a.shot('online-baslik'); await tap(a, 'Çevrimiçi'); check(await shows(a, 'Sunucu daha açılmadı'), 'sunucu yokken sakin bir sayfa açılır'); await a.page.waitForTimeout(300); await a.shot('online-yok'); check(a.asked.join() === POINTER, 'yalnız herkese açık adres dosyası soruldu', a.asked);
+      const type = async text => { await a.page.locator('.kutu:visible').fill(text); await a.page.locator('.kutu:visible').press('Enter'); };
+      await type('sunucum'); check(await shows(a, 'Bu bir adrese benzemiyor'), 'yanlış yazılan adres hemen söylenir'); await type('https://localhost:9'); check(await shows(a, 'Bu adreste yanıt veren yok'), 'yanıt vermeyen adres söylenir'); await a.shot('online-yanlis');
+      await type(' ' + s.url.toUpperCase().replace('HTTPS', 'https') + '/ '); check(await shows(a, 'Birlikte sür'), 'yazılan adrese bağlanıldı'); await a.page.waitForTimeout(3400); await a.shot('online-acik'); await tap(a, 'Yeni oda'); const code = await room(a); await a.shot('online-oda'); await tap(a, 'Arkadaş çağır'); const said = await a.ev(() => shell.last('share')); check(said?.endsWith(`${s.url}/k/${code}`), 'davet kabuğun paylaş sayfasına gider', said);
+      const blocked = await a.ev(async () => { const no = f => f().then(() => false, () => true), sock = u => new Promise(ok => { try { const w = new WebSocket(u); w.onopen = () => ok(false); w.onerror = () => ok(true); } catch { ok(true); } }); return [await no(() => fetch('http://example.com/')), await sock('ws://example.com/'), await fetch('https://example.com/').then(r => r.status === 404, () => true)].join(); }); check(blocked === 'true,true,true', 'şifresiz ve başka adresler kapalı', blocked); a.errors.length = 0; // tarayıcı engellediğini konsola yazar
+
+      await a.ev(() => __game.manual(true)); // ikinci oyun yüklenirken birincisi çizmesin
+      const b = await launch({ online: { pointer: '' }, link: `juniorfreeride://k/${code}?s=${encodeURIComponent(s.url)}` }); const there = await room(b).catch(() => b.ev(() => { const g = window.__game, n = g?.net; return [document.querySelector('#loading') ? 'yükleniyor' : 'açık', g?.ui.screen, n?.phase, n?.why, n?.server.state, n?.server.why, n?.address, !!n?.invite, shell.last('reach')].join(' | '); })); check(there === code, 'davet: oyunu yeni kuran arkadaş aynı odada', [there, ...b.errors, ...b.asked]); await b.page.waitForFunction(() => !__game.ui.screen, null, { timeout: 20000 }).catch(() => {}); check(await b.screen() === null, 'davetle gelen hemen sürer', await b.screen());
+      await a.ev(() => __game.manual(false));
+      await a.page.waitForFunction(() => __game.net.riders.size === 1, null, { timeout: 20000 }).catch(() => {}); await a.shot('online-iki'); check(await a.ev(() => __game.net.riders.size) === 1, 'ikisi birbirini görüyor'); await tap(a, 'Sür'); await a.page.waitForFunction(() => [...__game.net.riders.values()][0]?.track.live, null, { timeout: 30000 }).catch(() => {}); check(await a.ev(() => !!([...__game.net.riders.values()][0]?.track.live)), 'arkadaşın hareketi geliyor');
+      await b.close('davet: '); await a.close();
+    } finally { await s.close(); }
   },
 
   async eski() {

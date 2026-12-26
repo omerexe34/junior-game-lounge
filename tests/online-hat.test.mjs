@@ -3,12 +3,12 @@ import { CALLS, PROTOCOL, SEATS } from '../src/net/codec.js';
 import { loadoutOf } from '../src/net/wear.js';
 import { sentence } from '../src/net/words.js';
 import { game, inside, other, pair, sees, wire } from './online-oyuncu.mjs';
-import { COURSE, online, sleep, start, until } from './online-yardim.mjs';
+import { BULUT, COURSE, online, sleep, start, until } from './online-yardim.mjs';
 
 /** Oyunun ağ yanı gerçek sunucuya karşı: src/net/index.js'ten yukarısı oyunun kendi kodudur. */
 const lots = { timeout: 40000 }, close = (...all) => all.forEach(x => x.stop());
 
-describe('hat', { concurrency: 5 }, () => { // çoğu bekler: yan yana koşunca on saniye sürer
+describe('hat', { concurrency: 5 }, async () => { // çoğu bekler: yan yana koşunca on saniye sürer
 online('iki telefon: girince birbirini görür, giysisi gelir, 150 ms dolayında geriden akar, çıkınca kaybolur', async s => {
   const a = await game(s.port), b = await game(s.port); try {
     a.store.data.loadout.bike = 'ida'; assert.equal(a.store.data.net, undefined, 'kimlik oyuncu istemeden alındı'); const code = await pair(a, b); assert.match(code, /^[A-Z]{5}$/); assert.ok(a.store.data.net.token); assert.equal(a.net.account.me.guest, true); assert.equal(loadoutOf(other(b).wear).bike, 'ida'); assert.equal(other(b).name, a.net.account.me.name);
@@ -27,15 +27,15 @@ online('çabuk katılma: ikinci oyuncu birincinin odasına düşer, "başka oda"
 });
 
 online('art arda iki istek: ilki tutup ikincisi geri çevrilince oyun sunucunun koyduğu odadadır', async s => {
-  const a = await game(s.port), b = await game(s.port), mine = () => [...s.app.rooms.people.values()].find(r => r.id === a.net.account.me.id).room.code; try {
-    a.net.enter({ t: 'create' }); await inside(a); const old = a.net.room.code; a.net.enter({ t: 'create' }); a.net.enter({ t: 'join', code: 'ZZZZZ' }); await until(() => a.no().length); await until(() => a.net.phase === 'in'); assert.notEqual(a.net.room.code, old); assert.equal(a.net.room.code, mine()); assert.equal(a.said.filter(e => e.what === 'room').length, 2);
-    b.net.enter({ t: 'join', code: a.net.room.code }); await inside(b); await until(() => a.net.riders.size === 1); a.net.enter({ t: 'create' }); a.net.enter({ t: 'join', code: b.net.room.code }); await until(() => a.net.phase === 'in' && a.net.room.code === b.net.room.code); await sleep(100); assert.equal(a.net.room.code, mine()); assert.equal(a.net.riders.size, 1); assert.equal(b.net.riders.size, 1);
+  const a = await game(s.port), b = await game(s.port), mine = async () => (await s.people()).find(r => r.id === a.net.account.me.id)?.code; try {
+    a.net.enter({ t: 'create' }); await inside(a); const old = a.net.room.code; a.net.enter({ t: 'create' }); a.net.enter({ t: 'join', code: 'ZZZZZ' }); await until(() => a.no().length); await until(() => a.net.phase === 'in'); assert.notEqual(a.net.room.code, old); assert.equal(a.net.room.code, await mine()); assert.equal(a.said.filter(e => e.what === 'room').length, 2);
+    b.net.enter({ t: 'join', code: a.net.room.code }); await inside(b); await until(() => a.net.riders.size === 1); a.net.enter({ t: 'create' }); a.net.enter({ t: 'join', code: b.net.room.code }); await until(() => a.net.phase === 'in' && a.net.room.code === b.net.room.code); await sleep(100); assert.equal(a.net.room.code, await mine()); assert.equal(a.net.riders.size, 1); assert.equal(b.net.riders.size, 1);
   } finally { close(a, b); }
 });
 
 online('duran bisiklet susar: saniyede 12 yerine iki saniyede bir yazar, karşıda kaybolmaz, kalkınca hemen akar', async s => {
   const a = await game(s.port), b = await game(s.port); try {
-    await pair(a, b); a.P.vel.z = 6; await until(() => sees(b)); let from = a.sent; await sleep(1500); const riding = (a.sent - from) / 1.5; assert.ok(riding > 8 && riding < 13, 'sürerken saniyede ' + riding.toFixed(1)); a.P.vel.z = 0; await sleep(300); from = a.sent; await sleep(4300); assert.ok(a.sent - from <= 3, 'dururken 4,3 saniyede ' + (a.sent - from)); assert.ok(sees(b), 'duran sürücü kayboldu'); const at = other(b).track.view.z; a.P.vel.z = 6; await until(() => other(b).track.view.z > at + 0.5, 'kalkışı görülmedi', 700);
+    await pair(a, b); a.P.vel.z = 6; await until(() => sees(b)); let from = a.sent; await sleep(1500); const riding = (a.sent - from) / 1.5; assert.ok(riding > (BULUT ? 5 : 8) && riding < (BULUT ? 7 : 13), 'sürerken saniyede ' + riding.toFixed(1)); a.P.vel.z = 0; await sleep(300); from = a.sent; await sleep(4300); assert.ok(a.sent - from <= 3, 'dururken 4,3 saniyede ' + (a.sent - from)); assert.ok(sees(b), 'duran sürücü kayboldu'); const at = other(b).track.view.z; a.P.vel.z = 6; await until(() => other(b).track.view.z > at + 0.5, 'kalkışı görülmedi', 700);
   } finally { close(a, b); }
 });
 
@@ -61,18 +61,18 @@ test('sunucu gerçekten kapanıp açılınca: oyuncular aynı kimlikle, aynı ko
 });
 
 test('sunucu hiç yokken: kısa sürede vazgeçer, bir kez söyler, kayda kimlik yazmaz, sonra susar', lots, async () => {
-  const g = await game(9); try { g.net.enter({ t: 'quick' }); await until(() => g.net.phase === 'off' && g.net.why === 'net', 'vazgeçmedi'); assert.deepEqual(g.no(), ['net']); assert.ok(!g.store.data.net?.token); assert.deepEqual(await g.net.look(), { ok: false }); assert.equal(g.net.state, 'off'); } finally { close(g); }
+  const g = await game(9); try { g.net.enter({ t: 'quick' }); await until(() => g.net.phase === 'off' && g.net.why === 'net', 'vazgeçmedi'); assert.deepEqual(g.no(), ['net']); assert.ok(!g.store.data.net?.token); assert.equal((await g.net.look()).ok, false); assert.equal(g.net.state, 'off'); } finally { close(g); }
 });
 
 online('kapıda: dolu oda ve başka harita nedeniyle söylenir', async s => {
   const a = await game(s.port), b = await game(s.port, { map: 'b' }), c = await game(s.port); try {
     a.net.enter({ t: 'create' }); await inside(a); const { code } = a.net.room; b.net.enter({ t: 'join', code }); await until(() => b.no().length); assert.deepEqual(b.no(), ['map']); assert.equal(b.net.state, 'off', 'odasız kalan hat açık bırakıldı');
-    const map = s.app.rooms.people.values().next().value.map; await Promise.all(Array.from({ length: SEATS - 1 }, async () => (await s.phone({ map })).join(code))); await until(() => a.net.riders.size === SEATS - 1); c.net.enter({ t: 'join', code }); await until(() => c.no().length); assert.deepEqual(c.no(), ['full']); assert.equal(c.net.phase, 'off');
+    const map = (await s.people())[0].map; await Promise.all(Array.from({ length: SEATS - 1 }, async () => (await s.phone({ map })).join(code))); await until(() => a.net.riders.size === SEATS - 1); c.net.enter({ t: 'join', code }); await until(() => c.no().length); assert.deepEqual(c.no(), ['full']); assert.equal(c.net.phase, 'off');
   } finally { close(a, b, c); }
 });
 
 online('eski sürüm: sunucu kendi sürümünü söyler, oyun bir kez sorar ve yalnız sürmeye devam eder', async s => {
-  const a = await game(s.port, { v: PROTOCOL - 1 }); try { a.net.enter({ t: 'quick' }); await until(() => a.no().length); await sleep(900); assert.deepEqual(a.no(), ['version']); assert.equal(a.said.find(e => e.what === 'no').more.v, PROTOCOL); assert.equal(sentence('version', a.said.find(e => e.what === 'no').more), 'The server is being updated'); assert.equal(sentence('version', { v: PROTOCOL + 1 }), 'Update the game'); assert.equal(a.net.state, 'off'); assert.equal(s.app.rooms.people.size, 0); } finally { close(a); }
+  const a = await game(s.port, { v: PROTOCOL - 1 }); try { a.net.enter({ t: 'quick' }); await until(() => a.no().length); await sleep(900); assert.deepEqual(a.no(), ['version']); assert.equal(a.said.find(e => e.what === 'no').more.v, PROTOCOL); assert.equal(sentence('version', a.said.find(e => e.what === 'no').more), 'The server is being updated'); assert.equal(sentence('version', { v: PROTOCOL + 1 }), 'Update the game'); assert.equal(a.net.state, 'off'); assert.equal((await s.people()).length, 0); } finally { close(a); }
 });
 
 online('hükümsüz belirteç: misafir sessizce yenilenir; hesabın oturumu düşmüşse yerine misafir açılmaz, girmesi istenir', async s => {

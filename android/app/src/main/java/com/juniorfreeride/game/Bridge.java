@@ -7,12 +7,16 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
+import android.net.Uri;
 import android.os.Build;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.webkit.JavascriptInterface;
 
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -23,7 +27,7 @@ import java.util.concurrent.Executors;
 final class Bridge {
     /** Kaydın yedeği ve kabuğun aklında tuttukları. Dosya adı res/xml içindeki yedekleme kurallarında da geçer. */
     private static final String PREFS = "kayit", JSON = "json", STAMP = "an", FPS = "kareHizi";
-    private static final int MAX_BUZZ_MS = 400, MAX_PARTS = 40;
+    private static final int MAX_BUZZ_MS = 400, MAX_PARTS = 40, MAX_HOSTS = 4, MAX_TEXT = 2000;
 
     interface Host {
         void onGameReady();
@@ -33,6 +37,8 @@ final class Bridge {
         void onUpdateWebView();
         String insets();
         boolean otherMusic();
+        String takeLink();
+        void onShare(String text);
     }
 
     private final Host host;
@@ -40,6 +46,8 @@ final class Bridge {
     private final Vibrator vibrator;
     private final ClipboardManager clipboard;
     private final String version;
+    /** Birlikte sürüşün o an kullandığı kökenler ("https://sunucu" biçiminde). Başlangıçta boştur: oyun internetsiz açılır. */
+    private volatile Set<String> reachable = Collections.emptySet();
     /** Sayfa her çağrının dönmesini bekler; titreşim servisine giden yol bu yüzden ayrı iş parçacığında yürür, kare gecikmez. */
     private final ExecutorService buzzer = Executors.newSingleThreadExecutor();
 
@@ -126,6 +134,35 @@ final class Bridge {
     @JavascriptInterface public boolean otherMusic() { return host.otherMusic(); }
 
     @JavascriptInterface public void updateWebView() { host.onUpdateWebView(); }
+
+    // --- Birlikte sürüş (src/net) ---
+
+    /** Oyunun ulaşacağı kökenler, boşlukla ayrılmış: herkese açık adres dosyasının sunucusu ve kullanılan sunucu. Yalnız https; gerisi 404 alır (GameWeb.serve). */
+    @JavascriptInterface public void reach(String origins) {
+        Set<String> next = new HashSet<>();
+        for (String text : origins.split(" ")) {
+            String origin = originOf(Uri.parse(text));
+            if (origin != null && next.size() < MAX_HOSTS) next.add(origin);
+        }
+        reachable = next;
+    }
+
+    boolean reaches(Uri url) { return reachable.contains(originOf(url)); }
+
+    private static String originOf(Uri url) {
+        if (!"https".equals(url.getScheme()) || url.getHost() == null) return null;
+        return url.getHost() + ":" + (url.getPort() < 0 ? 443 : url.getPort());
+    }
+
+    /** Telefonun paylaş sayfası (oda daveti). */
+    @JavascriptInterface public boolean share(String text) {
+        if (text == null || text.isEmpty() || text.length() > MAX_TEXT) return false;
+        host.onShare(text);
+        return true;
+    }
+
+    /** Uygulamayı açan davet bağlantısı, bir kez verilir; yoksa boş. Oyun sürerken gelen JFHost.link ile gider. */
+    @JavascriptInterface public String link() { return host.takeLink(); }
 
     // --- Kayıt taşıma: kod panodan gider gelir. Sayfanın kendi pano izni WebView sürümüne göre değişir, bu değişmez. ---
 
