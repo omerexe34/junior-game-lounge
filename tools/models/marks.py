@@ -146,8 +146,23 @@ def race(text, gap=17):
         g = BLOCK[c](); out.append(affinity.translate(g, x - g.bounds[0])); x += g.bounds[2] - g.bounds[0] + gap - 14 * (c in 'AT' and text != 'V12')
     return affinity.affine_transform(shapely.unary_union(out), [1, .26, 0, 1, 0, 0])
 
+_c = lambda *p, w=30: shapely.LineString(p).buffer(w / 2, cap_style='flat', join_style='mitre')
+def kare(text, W=118, gap=215, slant=0.0, w=30):
+    """Köşeleri kırık, kare kesimli dar harfler (geniş aralıkla dizilir); O sıfır gibi bölünür."""
+    h, R, k = w / 2, W - w / 2, 26; ring = [(h + k, h), (R - k, h), (R, h + k), (R, 200 - h - k), (R - k, 200 - h), (h + k, 200 - h), (h, 200 - h - k), (h, h + k), (h + k, h)]; L = lambda *p: _c(*p, w=w)
+    G = {'C': lambda: L((R, 62), (R, h + k), (R - k, h), (h + k, h), (h, h + k), (h, 200 - h - k), (h + k, 200 - h), (R - k, 200 - h), (R, 200 - h - k), (R, 138)),
+         'O': lambda: shapely.unary_union([shapely.Polygon(ring).buffer(h, join_style='mitre').difference(shapely.Polygon(ring).buffer(-h, join_style='mitre')), _c((h, 74), (R, 126), w=24)]),
+         'M': lambda: shapely.unary_union([L((h, 0), (h, 200)), L((R, 0), (R, 200)), shapely.Polygon([(0, 200), (w + 4, 200), (W / 2, 150), (W - w - 4, 200), (W, 200), (W, 168), (W / 2, 104), (0, 168)])]),
+         'E': lambda: shapely.unary_union([L((W, h), (h, h), (h, 200 - h), (W, 200 - h)), L((h, 100), (W - 16, 100))]),
+         'N': lambda: shapely.unary_union([L((h, 0), (h, 200)), L((R, 0), (R, 200)), shapely.Polygon([(0, 200), (30, 200), (W, 40), (W, 0), (W - 30, 0), (0, 160)])]),
+         'S': lambda: L((h, 60), (h, h + k), (h + k, h), (R - k, h), (R, h + k), (R, 100 - k), (R - k, 100), (h + k, 100), (h, 100 + k), (h, 200 - h - k), (h + k, 200 - h), (R - k, 200 - h), (R, 200 - h - k), (R, 140)),
+         'A': lambda: shapely.unary_union([L((h, 0), (h, 200 - h - k), (h + k, 200 - h), (R - k, 200 - h), (R, 200 - h - k), (R, 0)), L((h, 76), (R, 76))]), 'L': lambda: L((h, 200), (h, h), (W, h)),
+         'F': lambda: shapely.unary_union([L((h, 0), (h, 200 - h), (W, 200 - h)), L((h, 98), (W - 14, 98))]), 'R': lambda: shapely.unary_union([L((h, 0), (h, 200 - h), (R - k, 200 - h), (R, 200 - h - k), (R, 96 + k), (R - k, 90), (h, 90)), L((W / 2 - 4, 90), (R, 40), (R, 0))]),
+         'X': lambda: shapely.unary_union([_c((h, -4), (h, 34), (R, 166), (R, 204), w=w), _c((h, 204), (h, 166), (R, 34), (R, -4), w=w)]).intersection(shapely.box(-9, 0, W + 9, 200))}
+    return affinity.affine_transform(shapely.unary_union([affinity.translate(G[c](), i * (W + gap)) for i, c in enumerate(text)]), [1, slant, 0, 1, 0, 0])
 
-MARKS = {'dr': dr, 'shard': shard, 'knot': knot, 'cube': cube, 'notch': notch, 'tracks': tracks, 'sun': sun, 'iron': iron, 'climb': climb, 'santaluzv': lambda: race('SANTA LUZ'), 'v12': lambda: race('V12')}
+
+MARKS = {'dr': dr, 'shard': shard, 'knot': knot, 'cube': cube, 'notch': notch, 'tracks': tracks, 'sun': sun, 'iron': iron, 'climb': climb, 'santaluzv': lambda: race('SANTA LUZ'), 'v12': lambda: race('V12'), 'commensal': lambda: kare('COMMENSAL'), 'frx': lambda: kare('FRX', 130, 16, .22, 44)}
 
 
 def path(g):

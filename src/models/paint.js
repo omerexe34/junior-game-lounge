@@ -24,6 +24,7 @@ export const STYLE = {
   firtina: { finish: 'satin', tube: 'altin', lowers: '#f26206', ink: '#0d0d0f', spring: '#ee5c05', trim: '#a82a24', pop: '#1b1c1f' },
   ida: { tube: 'altin', lowers: '#17181b', ink: '#ffffff', spring: '#d8f03a', pop: '#d8f03a', trim: '#1b1c1f' },
   kasirga: { finish: 'cilali', tube: 'siyah', lowers: '#17181b', lacquer: { rough: 0.15, metal: 0.9, coat: 0.25 }, spoke: '#54575b', hoop: true, ink: '#3a3c40', spring: '#101113', trim: '#1b1c1f', pop: '#1b1c1f', tag: '#e01226', sok: { shock: '#121315', shaft: '#1a1b1d', shockC: '#232528', dialB: '#17181a', label: '#4d5054' } },
+  yaman: { tube: 'altin', lowers: '#ee4310', ink: '#17181a', spring: '#101113', trim: '#1b1c1f', pop: '#1b1c1f', spoke: '#3c3e41', tag: '#c9a24a' },
   kartal: { finish: 'candy', tube: 'altin', lowers: 'paint', ink: '#ffffff', spring: '#f4f4f0', trim: '#c20f1c', pop: '#1b1c1f' },
   sahin: { tube: 'altin', lowers: '#17181b', spring: '#2a2c31', pop: null },
   poyraz: { finish: 'candy', tube: 'altin', lowers: 'paint', ink: '#f4f6fa', trim: '#8f939a', pop: '#1b1c1f' },
