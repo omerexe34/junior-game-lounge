@@ -3,6 +3,9 @@ import { DurableObject } from 'cloudflare:workers';
 import { createCore } from '../../src/core.js';
 import { network } from '../../src/limits.js';
 import { Refusal } from '../../src/refusal.js';
+import { createOwner } from '../../src/sahip.js';
+import { STEPS } from '../../src/schema.js';
+import { counts, page, pour } from '../../src/tasi.js';
 import { backdoor } from './deneme.js';
 import { openDepo, spent } from './depo.js';
 
@@ -31,8 +34,22 @@ export class Sunucu extends DurableObject {
     if (this.timers.length) return; const { core } = this, { play } = core; let k = 0;
     this.timers = [setInterval(() => { core.check(); if (++k % 120 === 0) core.minute(); if (!play.size) { this.timers.forEach(clearInterval); this.timers = []; } }, 500)];
   }
+  /**
+   * Sahibin işleri (yolla.mjs --yedek, --yukle, --yonet); anahtarına kapı bakar. Yükleme parça parça gelir, hepsi varınca tek hamlede yerine geçer: yarıda kalan hiçbir şeyi değiştirmez.
+   * Parçalar satır satır değil topluca durur: günün yazma hakkı satırla sayılır.
+   */
+  async owner({ job, table, after, n, rows, parts, command, args = [] }) {
+    const { core } = this, { db } = core; if (job === 'read') return { step: STEPS.length, ...page(db, table, after) }; if (job === 'count') return counts(db);
+    if (job === 'put') { db.run('CREATE TABLE IF NOT EXISTS yukleme (n INTEGER PRIMARY KEY, body TEXT NOT NULL)'); if (!n) db.run('DELETE FROM yukleme'); db.run('INSERT OR REPLACE INTO yukleme VALUES (?, ?)', n, JSON.stringify({ table, rows })); return {}; }
+    if (job === 'pour') {
+      if (db.get('SELECT COUNT(*) AS n FROM yukleme').n !== parts) throw new Error('Parçalar eksik'); const read = function* () { for (let i = 0; i < parts; i++) yield JSON.parse(db.get('SELECT body FROM yukleme WHERE n = ?', i).body); };
+      const now = pour(db, read()); db.run('DROP TABLE yukleme'); core.close('restart'); return now; // bağlı telefonlar yeni verideki kimlikleriyle yeniden bağlanır
+    }
+    if (job === 'command') { const jobs = createOwner(core); if (!Object.hasOwn(jobs, command)) throw new Error(`Böyle bir komut yok: ${command} (olanlar: ${Object.keys(jobs).join(', ')})`); const text = await jobs[command](...args); core.minute(); return { text }; } throw new Error('Böyle bir iş yok');
+  }
   async fetch(req) {
     const { core } = this, { pathname, search } = new URL(req.url), address = network(req.headers.get('cf-connecting-ip') || (TRY && req.headers.get('x-forwarded-for')) || ''); if (TRY && pathname === '/deneme') return backdoor(this, await req.json());
+    if (pathname === '/yonet') try { return Response.json(await this.owner(JSON.parse(await bodyOf(req, 4e6)))); } catch (e) { return Response.json({ error: e.message, ...e.more }, { status: e.status || 400 }); }
     if (pathname === '/ride') {
       if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response(null, { status: 426 }); if (!core.play.admit(address)) return new Response(null, { status: 429 });
       const [client, server] = Object.values(new WebSocketPair()); server.binaryType = 'arraybuffer'; server.accept(); lineOver(server, core.play); this.pulse(); return new Response(null, { status: 101, webSocket: client });
@@ -52,9 +69,13 @@ function refusal(req, e) {
   const [client, server] = Object.values(new WebSocketPair()); server.accept(); server.send(JSON.stringify({ t: 'bye', why, ...more })); server.close(4000, why); return new Response(null, { status: 101, webSocket: client }); // geri çevrilen WebSocket'in nedenini tarayıcı söylemez; açılıp kapatılırsa oyun okur
 }
 
+/** Sahibin anahtarı 32 rastgele bayttır; Cloudflare'de yalnız özeti durur (gizli değişken YONET). Kapıda bakılır: yanlış anahtar nesneyi uyandırmaz. */
+async function owns(req, env) { const key = req.headers.get('x-anahtar') || ''; return !!env.YONET && key.length > 40 && new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))).toHex() === env.YONET; }
+
 export default {
   /** Kapı: her istek tek nesneye gider. eeur: Doğu Avrupa, Türkiye'ye en yakın yer. */
   async fetch(req, env) {
+    if (new URL(req.url).pathname === '/yonet' && !(req.method === 'POST' && await owns(req, env))) return Response.json({ error: 'key' }, { status: 403 });
     try { if (TRY && env.DENEME.includes('"full":true') && !req.url.endsWith('/deneme')) throw new Error('Exceeded allowed duration in Durable Objects free tier.'); return await env.SUNUCU.get(env.SUNUCU.idFromName('sunucu'), { locationHint: 'eeur' }).fetch(req); } catch (e) { return refusal(req, e); }
   },
 };

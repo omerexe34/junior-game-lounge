@@ -1,8 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { openDb } from '../src/db.js';
+import { lock, locked as sealed, unlock } from '../src/kilit.js';
 import { STEPS } from '../src/schema.js';
+import { counts, NAMES, pages, pour } from '../src/tasi.js';
 import { open } from './yerel.mjs';
 
 /**
@@ -11,6 +17,9 @@ import { open } from './yerel.mjs';
  *   CLOUDFLARE_ACCOUNT_ID  birden çok hesap varsa hangisi
  *   AYRINTI=1              olmayan işte Cloudflare'in kendi sözlerini de yazar
  * --sina: hiçbir şey yollamaz, yalnız sınar ve paketler · --durum: ayakta mı, kaç kişi sürüyor · --geri: bir önceki sürüme döner (veriler yerinde kalır).
+ * --yedek [klasör]: hesaplar, kayıtlar, dereceler tek parolalı dosyaya (yeri ve parolanın yeri ekrana yazılır) · --yukle DOSYA: o dosyayı ya da kiralık sunucunun yedeğini (.db.gz) sunucuya koyar, önce oradakini yedekler.
+ * --yonet KOMUT [AD] [GÜN]: sikayetler, ad-sil, yasakla, affet, hesap-sil.
+ * Sahibin anahtarı ile yedeğin parolası ~/.junior-freeride içinde durur (JUNIOR_EV değiştirir). Anahtar kaybolursa kendiliğinden yenisi konur, sunucu birkaç saniye yenilenir; parola kaybolursa eski yedekler açılmaz (YEDEK_PAROLA ile de verilir).
  * Adresi ekrana yazar, dosyaya yazmaz: depo herkese açıktır, adres sahibinin hesap adını taşır. Oyuna derlerken verilir (ONLINE=wss://adres).
  * Hesapta sahibinin başka siteleri olabilir: yalnız wrangler.jsonc'deki ada dokunulur, hesabın workers.dev adı varsa hiç değiştirilmez.
  */
@@ -64,6 +73,32 @@ async function versions(id) {
   for (const d of list) { const v = d.versions.find(x => x.percentage === 100)?.version_id; if (!v || seen.has(v)) continue; seen.add(v); const { number, metadata, annotations: a = {} } = await need(await api('GET', `${path}/versions/${v}`), 'Sürüm okunamadı'); if (a['workers/triggered_by'] !== 'secret') all.push({ id: v, number, at: metadata.created_on, step: +/adım (\d+)/.exec(a['workers/message'])?.[1] || 2 }); if (all.length === 2 && all[1].number < all[0].number) break; } return all;
 }
 
+/* ---- Sahibin işleri: yedek, geri yükleme, oyuncu komutları (isci.js owner) ---- */
+const HOUSE = process.env.JUNIOR_EV || join(homedir(), '.junior-freeride'), KEY = join(HOUSE, 'bulut-sahip.anahtar'), secret = f => (existsSync(f) ? readFileSync(f, 'utf8').trim() : ''), keep = (f, text) => { mkdirSync(HOUSE, { recursive: true, mode: 0o700 }); writeFileSync(f, text + '\n', { mode: 0o600 }); return text; };
+/** Sunucuya sahibi olarak sorar. Anahtarı yoksa ya da eskiyse Cloudflare'e yenisinin özeti konur: bunu yalnız hesabın anahtarı olan yapabilir. */
+async function openOwner() {
+  const id = await account(), address = `${NAME}.${await subdomain(id)}.workers.dev`; let key = secret(KEY);
+  const send = async body => { const r = await fetch(`${at(address)}/yonet`, { method: 'POST', dispatcher, signal: AbortSignal.timeout(60000), headers: { 'x-anahtar': key, 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(e => { throw new Plain('Sunucuya ulaşılamadı. Biraz sonra yeniden dene.', root(e)); }), m = await r.json().catch(() => ({ error: 'yanıt ' + r.status })); return { status: r.status, ...m }; };
+  let r = await send({ job: 'count' }); if (r.error === 'key') {
+    key = randomBytes(32).toString('base64url'); await wrangler(['secret', 'put', 'YONET'], id, createHash('sha256').update(key).digest('hex')); keep(KEY, key); console.log('Sunucuya yeni sahip anahtarı kondu, birkaç saniyede yenilenir.'); const end = Date.now() + PATIENCE; do { await sleep(Math.min(3000, PATIENCE)); r = await send({ job: 'count' }).catch(() => ({ error: 'key' })); } while (r.error && Date.now() < end);
+  }
+  if (r.error === 'none') throw new Plain('Yayındaki sunucu bu işi daha bilmiyor. Önce yeni sürümü yükle: node server/bulut/yolla.mjs.'); if (r.error === 'day') throw new Plain('Bugünün bedava hakkı bitti: gece 03:00\'ten sonra yeniden dene.'); if (r.error) throw new Plain('Sunucu sahibini tanımadı. Biraz sonra yeniden dene.', r.error);
+  return async body => { const m = await send(body); if (m.error === 'day') throw new Plain('Bugünün bedava hakkı bitti: gece 03:00\'ten sonra yeniden dene.'); if (m.error) throw new Plain(`Sunucu bu işi yapmadı: ${m.error.replace(/\.$/, '')}.`, JSON.stringify(m)); return m; };
+}
+const sum = c => `${c.user} oyuncu, ${c.save} bulut kaydı, ${c.best} derece`;
+/** Geçici klasörde f; iş bitince iz kalmaz. */
+async function aside(f) { const dir = mkdtempSync(join(tmpdir(), 'junior-yedek-')); try { return await f(dir); } finally { rmSync(dir, { recursive: true, force: true }); } }
+async function download(ask, dir, tag = '') {
+  const got = []; for (const table of NAMES) { let after = null; do { const p = await ask({ job: 'read', table, after }); if (p.step !== STEPS.length) throw new Plain('Yayındaki sunucunun sürümü buradakinden başka. Önce yeni sürümü yükle: node server/bulut/yolla.mjs.'); got.push({ table, rows: p.rows }); after = p.next; } while (after); }
+  const password = process.env.YEDEK_PAROLA || secret(join(HOUSE, 'yedek.parola')) || keep(join(HOUSE, 'yedek.parola'), randomBytes(15).toString('base64url').match(/.{5}/g).join('-')), now = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-'), file = join(dir, `junior-${now}${tag}.db.gz.kilit`);
+  const n = await aside(d => { const db = openDb(join(d, 'y.db')), n = pour(db, got); db.close(); const box = lock(gzipSync(readFileSync(join(d, 'y.db'))), password); mkdirSync(dir, { recursive: true, mode: 0o700 }); writeFileSync(file + '.yarim', box, { mode: 0o600 }); renameSync(file + '.yarim', file); return n; }); return { file, n };
+}
+/** Dosyadaki veritabanı; eski sürümden gelen yedek burada yeni adıma çıkarılır. */
+function read(file, d) {
+  let b; try { b = readFileSync(file); } catch { throw new Plain(`Yedek dosyası bulunamadı: ${file}.`); } if (sealed(b)) { const password = process.env.YEDEK_PAROLA || secret(join(HOUSE, 'yedek.parola')); if (!password) throw new Plain('Yedeğin parolası gerekli: YEDEK_PAROLA ile ver.'); try { b = unlock(b, password); } catch (e) { throw new Plain(e.message); } }
+  try { writeFileSync(join(d, 'y.db'), gunzipSync(b)); const db = openDb(join(d, 'y.db')); if (db.get('PRAGMA integrity_check').integrity_check !== 'ok') throw new Error('bozuk'); return db; } catch (e) { throw new Plain(/yeni/.test(e.message) ? 'Yedek bu sunucudan daha yeni. Önce yeni sürümü yükle.' : `Bu dosya sağlam bir yedek değil. ${SAME}`, e.message); }
+}
+
 const jobs = {
   async ''() {
     const id = await account(), address = `${NAME}.${await subdomain(id)}.workers.dev`, version = await prepare(); await wrangler(['deploy', '--durable-objects-code-update-mode', 'immediate', '--tag', version, '--message', `adım ${STEPS.length}`, '--define', `__VERSION__:"${version}"`], id); console.log(`Yüklendi: https://${address}`); // hesap önce bakılır: yanlış anahtar yarım dakika bekletmesin
@@ -78,9 +113,19 @@ const jobs = {
     const id = await account(), [now, ...old] = await versions(id), to = old.find(v => v.number < now.number); if (!to) throw new Plain(`Dönülecek daha eski bir sürüm yok. ${SAME}`); if (to.step < now.step) throw new Plain(`Önceki sürüm şimdiki veritabanını okuyamaz, dönülmedi. ${SAME} Düzeltilmiş yeni bir sürüm yükle.`);
     await wrangler(['rollback', to.id, '--yes', '--message', `adım ${to.step}`, '--durable-objects-code-update-mode', 'immediate'], id); console.log(`Bir önceki sürüme dönüldü (${to.at.slice(0, 16).replace('T', ' ')} UTC).`); await sleep(Math.min(3000, PATIENCE)); await jobs['--durum']();
   },
+  async '--yedek'(dir = join(HOUSE, 'yedek')) { const { file, n } = await download(await openOwner(), dir); console.log(`Yedek alındı: ${sum(n)}.\n${file}\nParolası: ${process.env.YEDEK_PAROLA ? 'YEDEK_PAROLA ile verdiğin' : join(HOUSE, 'yedek.parola') + ' (ikisini de sakla: parolasız açılmaz)'}`); },
+  async '--yukle'(from) {
+    if (!from) throw new Plain('Hangi yedek? Örnek: node server/bulut/yolla.mjs --yukle dosya.db.gz.kilit.');
+    await aside(async d => {
+      const db = read(from, d), want = counts(db); if (!want.user) throw new Plain(`Yedekte hiç oyuncu yok. ${SAME}`); const cost = 5 * want.user + 2 * want.token + want.save + 3 * want.best + 2 * want.report + 2 * want.ride; if (cost > 8e4) throw new Plain(`Bu yedek bedava eve bir günde sığmaz (${cost} satır). ${SAME}`); // satır ve dizinleri; günde yüz bin yazılır
+      const ask = await openOwner(), old = await download(ask, join(HOUSE, 'yedek'), '-onceki'); console.log(`Sunucudaki şimdiki hâl saklandı (${sum(old.n)}): ${old.file}`);
+      let n = 0; for (const p of pages(db)) await ask({ job: 'put', n: n++, ...p }); const now = await ask({ job: 'pour', parts: n }); db.close(); if (NAMES.some(t => now[t] !== want[t])) throw new Plain('Yüklendi ama sayılar tutmuyor. Önceki hâle dönmek için saklanan dosyayı yükle.', JSON.stringify({ want, now })); console.log(`Yedek yüklendi: ${sum(now)}. Oyuncular yeniden giriş yapmaz.`);
+    });
+  },
+  async '--yonet'(command = '', ...args) { console.log((await (await openOwner())({ job: 'command', command, args })).text); },
 };
 async function prepare() {
   try { await rehearse(); } catch (e) { throw new Plain(`Sunucu bu bilgisayarda açılmadı, yüklenmedi. ${SAME}`, root(e)); } await wrangler(['deploy', '--dry-run', '--outdir', 'dist']); const version = new Date().toISOString().slice(0, 10).replaceAll('-', '.') + '-' + createHash('sha256').update(readFileSync(here + 'dist/isci.js')).digest('hex').slice(0, 6); console.log(`Paket hazır: sürüm ${version}`); return version;
 }
 const fail = e => { console.error(e instanceof Plain ? e.message : `Beklenmeyen hata: ${e.message}`); if (process.env.AYRINTI) console.error(e.detail || e.stack); process.exitCode = 1; };
-if (!Object.hasOwn(jobs, job)) fail(new Plain(`Böyle bir iş yok: ${job} (olanlar: ${Object.keys(jobs).filter(Boolean).join(', ')}).`)); else if (!fetch) fail(new Plain('Önce bir kez: npm ci --prefix server/bulut')); else await jobs[job]().catch(fail);
+if (!Object.hasOwn(jobs, job)) fail(new Plain(`Böyle bir iş yok: ${job} (olanlar: ${Object.keys(jobs).filter(Boolean).join(', ')}).`)); else if (!fetch) fail(new Plain('Önce bir kez: npm ci --prefix server/bulut')); else await jobs[job](...process.argv.slice(3)).catch(fail);

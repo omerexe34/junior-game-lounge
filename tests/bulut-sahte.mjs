@@ -29,5 +29,5 @@ export async function fake() {
       if (/^\/workers\/workers\/ride/.test(u)) return ok(r, { id: 'w', name: 'ride', subdomain: { enabled: true, previews_enabled: true }, references: {} }); if (u === '/workers/scripts') return ok(r, OTHERS.map(id => ({ id }))); if (/\/subdomain$/.test(u)) return ok(r, { enabled: true, previews_enabled: true }); if (/^\/workers\/(services|scripts)\/ride/.test(u)) return it.versions.length ? ok(r, { id: 'ride', default_environment: { environment: 'production', script: { id: 'ride', tag: 'e', last_deployed_from: 'wrangler', migration_tag: 'v1' } } }) : no(r, 404, 10007); return ok(r, {});
     } catch (e) { it.calls.push('HATA ' + e.stack); no(r, 418, 1, 'sahte'); } });
   });
-  await new Promise(go => server.listen(0, '127.0.0.1', go)); it.url = `http://127.0.0.1:${server.address().port}`; it.stop = () => new Promise(go => { server.closeAllConnections(); server.close(go); }); return it;
+  await new Promise(go => server.listen(0, '127.0.0.1', go)); it.url = `http://127.0.0.1:${server.address().port}`; it.seed = () => deploy(add('ilk', {}).id, {}); it.stop = () => new Promise(go => { server.closeAllConnections(); server.close(go); }); return it;
 }

@@ -18,7 +18,8 @@ Oyun internetsiz ve hesapsız eskisi gibi çalışır. Sunucu yalnız birlikte s
 | `accounts.js`, `names.js` | misafir, hesap, oturum, şikâyet; ad kuralları ve süzgeç |
 | `saves.js`, `scores.js` | bulut kaydı; dereceler ve basamaklar |
 | `schema.js`, `db.js`, `limits.js`, `refusal.js` | veritabanının adımları, Node'daki dosyası, kovalar ve adres, geri çevirme |
-| `helper.js`, `yonet.js` | ayrı iş parçası (disk, takılma bekçisi); sahibin komutları |
+| `helper.js`, `yonet.js`, `sahip.js` | ayrı iş parçası (disk, takılma bekçisi); sahibin komutları (`sahip.js` iki evde ortak) |
+| `tasi.js`, `kilit.js` | bütün verinin bir evden ötekine taşınması; yedeğin parolası |
 
 Yerelde açmak: `npm run sunucu` (kapı 8080, veritabanı `junior.db`). Sınamalar: `tests/online-*.test.mjs`; `SUNUCU=bulut` ile aynı sınamalar bulut sunucusuna karşı koşar. Yük ölçümü: `server/yuk.mjs`. Kurulum dosyası: `node server/derle.mjs`.
 
@@ -214,14 +215,15 @@ Bütün sunucu Cloudflare'de tek bir Durable Object'tir: tek oda listesi, tek SQ
 | | |
 |---|---|
 | Bir kez | `npm ci --prefix server/bulut` |
-| Yüklemek | `node server/bulut/yolla.mjs`: hesabı bulur, sunucuyu önce burada açıp sınar, yükler, yanıtını bekler, adresi ekrana yazar (dosyaya yazmaz: adres sahibinin hesap adını taşır). `--sina`, `--durum`, `--geri`. Her aksilik tek Türkçe cümledir, `AYRINTI=1` Cloudflare'in kendi sözünü de yazar. Sınaması sahte Cloudflare'e karşı: `tests/bulut-yolla.test.mjs` |
+| Yüklemek | `node server/bulut/yolla.mjs`: hesabı bulur, sunucuyu önce burada açıp sınar, yükler, yanıtını bekler, adresi ekrana yazar (dosyaya yazmaz: adres sahibinin hesap adını taşır). `--sina`, `--durum`, `--geri`, `--yedek`, `--yukle`, `--yonet`. Her aksilik tek Türkçe cümledir, `AYRINTI=1` Cloudflare'in kendi sözünü de yazar. Sınaması sahte Cloudflare'e karşı: `tests/bulut-yolla.test.mjs` |
 | Bu bilgisayarda açmak | `node server/bulut/yerel.mjs 8787`: Cloudflare'in kendi motoru (`workerd`) |
 | Sınamak | `SUNUCU=bulut node --import ./tools/node-assets.mjs --test tests/online-*.test.mjs` |
 
 - **Bellek ve depo.** Bağlı kimse yokken nesne uyur, ilk istekte saniyenin altında açılır. Hesap, kayıt, derece ve süren iniş depodadır; odalar bellektedir. Cloudflare nesneyi taşırsa ya da yeni sürüm yüklenirse bağlantılar kopar, telefonlar odayı aynı kodla kendileri kurar; o sıradaki yarış biter.
 - **Yavaş hat.** Cloudflare'in soketinde yoklama ve bekleyen bayt sayısı yoktur. Telefon tıkanan hattı kendisi anlar ve durum yollamayı keser; altı saniye durum yollamayana durum gitmez.
 - **Parola özeti** burada 16 MB ve 40 ms'dir (`COST`): kiralık sunucudaki 64 MB nesnenin 128 MB'lık belleğine sığmaz.
-- **Yedek.** Cloudflare deponun son 30 gününü kendisi tutar (Point in Time Recovery); geri yükleyen komut daha yazılmadı. `--geri` yalnız kodu geri alır: `schema.js`'e adım ekleyen bir sürümün gerisine dönülmez, eski sunucu yeni depoyu açmaz.
+- **Yedek.** `yolla.mjs --yedek` bütün veriyi (hesap, oturum, kayıt, derece, şikâyet) tek parolalı dosyaya indirir; içi kiralık sunucunun yedeğiyle aynıdır (sıkıştırılmış SQLite, `kilit.js`, `tasi.js`). `--yukle DOSYA` onu ya da kiralık sunucunun `.db.gz` yedeğini geri koyar: önce sunucudaki hâl saklanır, parçalar varınca hepsi tek hamlede değişir, oturumlar da taşındığı için kimse yeniden giriş yapmaz. Kiralık sunucuya taşımak: `junior geri-yukle dosya.db.gz.kilit`. Ayrıca Cloudflare deponun son 30 gününü kendisi tutar. `--geri` yalnız kodu geri alır; veritabanına adım ekleyen bir sürümün gerisine dönmez.
+- **Sahibin kapısı.** `POST /yonet` (`isci.js` `owner`): yedek, geri yükleme ve `--yonet sikayetler | ad-sil | yasakla | affet | hesap-sil`. Anahtar yükleyen bilgisayarda (`~/.junior-freeride`), özeti Cloudflare'de gizli değişkendir (`YONET`); kaybolursa `yolla.mjs` yenisini kendisi koyar.
 - **Günün hakkı bitince** (istek, süre ya da deponun satırları) kapı `day` der, oyun saatini söyler ve yalnız sürmeye devam eder. Haklar 00:00 UTC'de tazelenir (Türkiye'de 03:00).
 
 Bedava planın günlük hakları (26 Aralık'ta araştırıldı): 100 bin istek, 13 bin GB-sn. Gelen WebSocket iletileri 20'si bir istek sayılır, gidenler sayılmaz. GB-sn sürücü sayısına değil açık kalınan saate bağlıdır: saati 461, gün boyu açık kalırsa 11 bin.
