@@ -45,7 +45,16 @@ async function bodyOf(req, limit) {
   for await (const d of req.body) { n += d.length; if (n > limit) throw new Refusal('big', 413); parts.push(d); } return new TextDecoder().decode(await new Blob(parts).arrayBuffer());
 }
 
+/** Nesneye ulaşılamadı. Günün bedava hakkı bittiyse "day" (haklar 00:00 UTC'de tazelenir), yoksa birkaç saniye sonra yeniden denenir: nesne taşınıyor ya da yenileniyordur. */
+function refusal(req, e) {
+  const day = /exceeded.*free|free tier|daily.*limit/i.test(e?.message || ''), why = day ? 'day' : 'restart', more = day ? { until: (Math.floor(Date.now() / 864e5) + 1) * 86400 } : {}; if (!day) console.error('nesne', e?.stack || e);
+  if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response(JSON.stringify({ ok: false, error: day ? 'day' : 'busy', ...more }), { status: 503, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST, PUT', 'cache-control': 'no-store' } });
+  const [client, server] = Object.values(new WebSocketPair()); server.accept(); server.send(JSON.stringify({ t: 'bye', why, ...more })); server.close(4000, why); return new Response(null, { status: 101, webSocket: client }); // geri çevrilen WebSocket'in nedenini tarayıcı söylemez; açılıp kapatılırsa oyun okur
+}
+
 export default {
   /** Kapı: her istek tek nesneye gider. eeur: Doğu Avrupa, Türkiye'ye en yakın yer. */
-  fetch: (req, env) => env.SUNUCU.get(env.SUNUCU.idFromName('sunucu'), { locationHint: 'eeur' }).fetch(req),
+  async fetch(req, env) {
+    try { if (TRY && env.DENEME.includes('"full":true') && !req.url.endsWith('/deneme')) throw new Error('Exceeded allowed duration in Durable Objects free tier.'); return await env.SUNUCU.get(env.SUNUCU.idFromName('sunucu'), { locationHint: 'eeur' }).fetch(req); } catch (e) { return refusal(req, e); }
+  },
 };

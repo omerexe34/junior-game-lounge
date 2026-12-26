@@ -5,13 +5,14 @@ import { fileURLToPath } from 'node:url';
 import { open } from './yerel.mjs';
 
 /**
- * Sunucuyu Cloudflare'e yükler ve oyunun bakacağı adresi yazar. Bir kez: npm ci --prefix server/bulut. Sonra her yeni sürümde: node server/bulut/yukle.mjs [--dene]
+ * Sunucuyu Cloudflare'e yükler ve oyunun bakacağı adresi yazar. Bir kez: npm ci --prefix server/bulut. Sonra her yeni sürümde: node server/bulut/yolla.mjs
  *   CLOUDFLARE_API_TOKEN   "Edit Cloudflare Workers" yetkili anahtar. Yoksa "dummy" gider: bulut oturumunda ağ geçidi yerine gerçeğini koyar. Dosyaya yazılmaz, ekrana basılmaz.
  *   CLOUDFLARE_ACCOUNT_ID  birden çok hesap varsa hangisi
- * Sırası: burada sına, hesabı bul, workers.dev adını al (hiç alınmamışsa), yükle, yanıt verene dek bekle, online.json'a yaz. --dene: hiçbir şey yollamaz, yalnız sınar ve paketler.
+ * --sina: hiçbir şey yollamaz, yalnız sınar ve paketler · --durum: ayakta mı, kaç kişi sürüyor · --geri: bir önceki sürüme döner (veriler yerinde kalır).
+ * Sırası: burada sına, hesabı bul, workers.dev adını al (hiç alınmamışsa), yükle, yanıt verene dek bekle, online.json'a yaz.
  */
 const here = fileURLToPath(new URL('.', import.meta.url)), API = process.env.CLOUDFLARE_API_BASE_URL || 'https://api.cloudflare.com/client/v4', token = process.env.CLOUDFLARE_API_TOKEN || 'dummy', NAME = /"name": "([\w-]+)"/.exec(readFileSync(here + 'wrangler.jsonc', 'utf8'))[1];
-const dry = process.argv.includes('--dene'), { EnvHttpProxyAgent, fetch } = await import(new URL('./node_modules/undici/index.js', import.meta.url).href).then(m => m.default ?? m), dispatcher = new EnvHttpProxyAgent(), sleep = ms => new Promise(ok => setTimeout(ok, ms));
+const job = process.argv[2] || '', {  EnvHttpProxyAgent, fetch } = await import(new URL('./node_modules/undici/index.js', import.meta.url).href).then(m => m.default ?? m), dispatcher = new EnvHttpProxyAgent(), sleep = ms => new Promise(ok => setTimeout(ok, ms));
 
 async function api(method, path, body) {
   const r = await fetch(API + path, { method, dispatcher, signal: AbortSignal.timeout(30000), headers: { authorization: 'Bearer ' + token, ...(body && { 'content-type': 'application/json' }) }, body: body && JSON.stringify(body) }).catch(e => { throw new Error(`Cloudflare'e ulaşılamadı: ${e.cause?.message || e.message}`); });
@@ -41,11 +42,17 @@ function wrangler(args, id = '') {
 /** Yeni adın ilk açılışı birkaç dakika sürebilir; yenilenirken Cloudflare eski nesneyi beş dakikaya dek tutabilir. */
 async function wait(address, version) { const end = Date.now() + +(process.env.BEKLE || 360e3); let last = ''; while (Date.now() < end) { try { const r = await fetch(`https://${address}/health`, { dispatcher, signal: AbortSignal.timeout(10000) }), m = await r.json(); if (m.ok && m.version === version) return ''; last = 'eski sürüm yanıt veriyor'; } catch (e) { last = e.cause?.message || e.message; } await sleep(4000); } return last; }
 
-try {
-  await rehearse(); const digest = createHash('sha256'); wrangler(['deploy', '--dry-run', '--outdir', 'dist']); digest.update(readFileSync(here + 'dist/isci.js')); const version = new Date().toISOString().slice(0, 10).replaceAll('-', '.') + '-' + digest.digest('hex').slice(0, 6); console.log(`Paket hazır: sürüm ${version}`);
-  if (!dry) {
-    const id = await account(), address = `${NAME}.${await subdomain(id)}.workers.dev`; wrangler(['deploy', '--define', `__VERSION__:"${version}"`], id); console.log(`Yüklendi: https://${address}`);
+const jobs = {
+  async ''() {
+    const version = await prepare(), id = await account(), address = `${NAME}.${await subdomain(id)}.workers.dev`; wrangler(['deploy', '--define', `__VERSION__:"${version}"`], id); console.log(`Yüklendi: https://${address}`);
     const why = await wait(address, version); if (why) { console.log(`Buradan yanıt alınamadı (${why}). Tarayıcıda dene: https://${address}/health`); process.exitCode = 2; } else console.log('Sunucu yanıt veriyor.');
-    writeFileSync(new URL('../../online.json', import.meta.url), JSON.stringify({ server: `wss://${address}` }).replace(/([{:])"/g, '$1 "').replace('}', ' }') + '\n'); console.log('online.json yazıldı. Gönderilince kurulu oyunlar bu sunucuyu bulur.');
-  }
-} catch (e) { console.error(e.message); process.exitCode = 1; }
+    writeFileSync(new URL('../../online.json', import.meta.url), `{ "server": "wss://${address}" }\n`); console.log('online.json yazıldı. Gönderilince kurulu oyunlar bu sunucuyu bulur.');
+  },
+  '--sina': prepare,
+  async '--durum'() { const id = await account(), address = `${NAME}.${await subdomain(id)}.workers.dev`, r = await fetch(`https://${address}/health`, { dispatcher, signal: AbortSignal.timeout(15000) }).catch(e => ({ status: 0, text: async () => e.cause?.message || e.message })); console.log(`https://${address}: ${r.status} ${(await r.text()).slice(0, 300)}`); },
+  async '--geri'() { wrangler(['rollback', '--yes', '--message', 'geri'], await account()); console.log('Bir önceki sürüme dönüldü.'); },
+};
+async function prepare() {
+  await rehearse(); wrangler(['deploy', '--dry-run', '--outdir', 'dist']); const version = new Date().toISOString().slice(0, 10).replaceAll('-', '.') + '-' + createHash('sha256').update(readFileSync(here + 'dist/isci.js')).digest('hex').slice(0, 6); console.log(`Paket hazır: sürüm ${version}`); return version;
+}
+if (!Object.hasOwn(jobs, job)) { console.error('Bilinmeyen iş: ' + job); process.exitCode = 1; } else await jobs[job]().catch(e => { console.error(e.message); process.exitCode = 1; });

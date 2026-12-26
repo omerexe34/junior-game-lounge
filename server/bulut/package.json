@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Junior Freeride sunucusunun bedava evi (Cloudflare Workers, tek Durable Object)",
   "scripts": {
-    "yukle": "node yukle.mjs",
+    "yolla": "node yolla.mjs",
     "yerel": "node yerel.mjs"
   },
   "devDependencies": {

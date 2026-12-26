@@ -10,7 +10,7 @@ import { RIDER } from './icons.js';
  */
 const SAY = {
   none: [t('The server is not open yet'), t('This page finds it by itself as soon as it opens. You do not have to install anything.')], down: [t('The server does not answer'), t('It may be back in a moment. Riding alone works as always.')],
-  busy: [t('Looking for the server'), ''], on: [t('The server is open'), ''], offline: [t('You are not connected to the internet'), t('Riding alone works as always.')], version: [t('Update the game'), t('The server runs a newer version.')], old: [t('The server is being updated'), t('Try again in a few minutes.')],
+  day: [t('Closed until tomorrow'), ''], busy: [t('Looking for the server'), ''], on: [t('The server is open'), ''], offline: [t('You are not connected to the internet'), t('Riding alone works as always.')], version: [t('Update the game'), t('The server runs a newer version.')], old: [t('The server is being updated'), t('Try again in a few minutes.')],
 };
 /** Basamaklardan tek başına inen sürücü. */
 const SCENE = `<svg viewBox="0 0 800 170"><path d="M0 60h190v22h95v22h95v22h95v22h325v22H0z" fill="currentColor"/><g transform="translate(205 -6) rotate(13)">${RIDER}</g></svg>`;
@@ -25,8 +25,8 @@ export function createServer(ctx) {
     if (r.ok) { box.value = S.typed; say(''); ctx.toast({ text: t('Connected'), sub: S.name }); } else if (r.why) say(sentence(r.why, r));
   }
   function draw() {
-    const S = ctx.net?.server, s = S?.state || 'busy', k = s === 'on' || s === 'busy' || s === 'idle' ? (s === 'idle' ? 'busy' : s) : S.why === 'offline' ? 'offline' : S.why === 'version' ? (sentence('version', S.more) === t('Update the game') ? 'version' : 'old') : s;
-    text(title, SAY[k][0]); text(note, k === 'on' ? tn('{n} rider online|{n} riders online', S.riders) : SAY[k][1]); again.hidden = k === 'busy' || k === 'on'; clear.hidden = !S?.typed; el.dataset.durum = k;
+    const S = ctx.net?.server, s = S?.state || 'busy', k = s === 'on' || s === 'busy' || s === 'idle' ? (s === 'idle' ? 'busy' : s) : S.why === 'offline' ? 'offline' : S.why === 'version' ? (sentence('version', S.more) === t('Update the game') ? 'version' : 'old') : S.why === 'day' ? 'day' : s;
+    text(title, SAY[k][0]); text(note, k === 'day' ? sentence('day', S.more) : k === 'on' ? tn('{n} rider online|{n} riders online', S.riders) : SAY[k][1]); again.hidden = k === 'busy' || k === 'on'; clear.hidden = !S?.typed; el.dataset.durum = k;
   }
   return { el, draw, open() { trying++; connect.disabled = false; say(''); box.value = ctx.net?.server.typed || ''; draw(); ctx.net?.server.find(); }, close() { trying++; box.blur(); } };
 }
