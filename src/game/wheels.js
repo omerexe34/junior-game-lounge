@@ -50,13 +50,13 @@ export function createWheels({ ground, player: P }) {
     E.px = x; E.py = h; E.pz = z; return e;
   }
 
-  /** Basamak vuruşları: ses, toz ve titreşimle ortak sayaç ve güç (stair-beat.js). */
+  /** Basamak vuruşları: ses, toz ve titreşimle ortak sayaç ve güç (stair-beat.js). Sakin çatal, amortisör ve gidon (calm) vuruşu yutar: kadro, gidon ve kamera daha az sarsılır. */
   function beats(dt, hs, soft) {
     const S = P.stair; out.hit = 0; if (!S || !S.on || S.k < 0.02 || P.airborne) { live = false; return; }
-    const av = Math.abs(P.speed), rate = stepRate(S, av); countBeats(S, av); if (!live) { live = true; seen = S.last; from = -1; rearAt = 1e9; }
+    const av = Math.abs(P.speed), rate = stepRate(S, av), ease = 1 - 0.55 * S.calm; countBeats(S, av); if (!live) { live = true; seen = S.last; from = -1; rearAt = 1e9; }
     if (S.last !== seen) {
       const i = seen = S.last; if (i >= from) {
-        const k = accent(i) * sat(hs / 5) * S.k; note += (clamp(4.6 * rate / S.every, 22, 48) - note) * 0.5; ringF[1] += (0.036 + 0.008 * (1 - soft)) * note * k; rearAt = i + 0.4 * S.every; rearK = accent(i + 7.3) * sat(hs / 5) * S.k; out.hit = k;
+        const k = accent(i) * sat(hs / 5) * S.k * ease; note += (clamp(4.6 * rate / S.every, 22, 48) - note) * 0.5; ringF[1] += (0.036 + 0.008 * (1 - soft)) * note * k; rearAt = i + 0.4 * S.every; rearK = accent(i + 7.3) * sat(hs / 5) * S.k * ease; out.hit = k;
         const side = accent(i + 3.1, -1, 1); barS[1] += side * k * (1.8 + 0.14 * hs); rollS[1] -= side * k * (0.42 + 0.03 * hs); from = i + S.every * Math.max(1, Math.ceil(rate / S.every * 4 * frameT - 0.05)) - 0.3; // kare hızı yetmezse gösterilen vuruşlar seyrelir, ama hep duyulan bir vuruşa denk gelir
       }
     }

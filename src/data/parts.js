@@ -53,19 +53,19 @@ export const PARTS = [
   fork('ma_sonnet', 'Rokko Sonnet', 'White', 2300, { desc: 'Smooth on forest roots', fits: TRAIL, body: 'tr36', tube: 'siyah', lowers: '#ece8dc', ink: NIGHT, add: { susp: 5, calm: 0.2 } }, 2),
   fork('ma_lance', 'Rokko Lance', 'Black', 1800, { desc: 'Light, quick up front', fits: TRAIL, body: 'xc32', tube: 'siyah', lowers: '#1d1e21', ink: '#d8362c', add: { susp: 2, agility: 4 } }),
   fork('ma_sunrise', 'Sunrise 34', 'Blue', 1100, { desc: 'Your first good fork', fits: TRAIL, body: 'xc32', tube: 'krom', lowers: '#1d58b4', ink: INK, add: { susp: 3 } }),
-  fork('ma_carnival', 'Manitoba Carnival', 'Teal', 1800, { desc: 'Short, stiff, for tricks', fits: DIRT, body: 'dj34', tube: 'siyah', lowers: '#169a9c', ink: INK, add: { jump: 4, air: 2 } }, 2),
-  fork('ma_lance_dj', 'Rokko Lance DJ', 'White', 2300, { desc: 'Pops off every lip', fits: DIRT, body: 'dj34', tube: 'siyah', lowers: '#ece8dc', ink: NIGHT, add: { jump: 6, susp: 1 } }, 3),
-  fork('ma_rox_dj', 'Rox 36 DJ', 'Orange', 3300, { desc: 'Goldcoat legs, big pop', fits: DIRT, body: 'dj34', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { jump: 7, susp: 3 } }, 5),
+  fork('ma_carnival', 'Manitoba Carnival', 'Teal', 1800, { desc: 'Short, stiff, for tricks', fits: DIRT, body: 'dj34', tube: 'siyah', lowers: '#169a9c', ink: INK, add: { jump: 7, air: 3 } }, 2),
+  fork('ma_lance_dj', 'Rokko Lance DJ', 'White', 2300, { desc: 'Pops off every lip', fits: DIRT, body: 'dj34', tube: 'siyah', lowers: '#ece8dc', ink: NIGHT, add: { jump: 10, susp: 1 } }, 3),
+  fork('ma_rox_dj', 'Rox 36 DJ', 'Orange', 3300, { desc: 'Goldcoat legs, big pop', fits: DIRT, body: 'dj34', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { jump: 12, susp: 3 } }, 5),
 
   // Amortisör. kind: 'coil' yaylı, 'air' havalı, 'airs' küçük havalı; can: gövde, spring: yay, trim: eloksal halkalar
   shock('am_orj', 'Factory shock', null, 0, { desc: 'Came with the bike' }),
   shock('am_super_yay', 'Rokko Super Coil', 'Red', 2800, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', spring: '#c4201d', can: '#1b1c1f', trim: '#c9352b', add: { susp: 4, calm: 0.3 } }, 3),
   shock('am_rox_yay', 'Rox Coil', 'Orange', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', spring: '#f0701d', can: '#1b1c1f', trim: '#d3a02c', add: { susp: 6, calm: 0.35 } }, 4),
   shock('am_typhoon', 'Cinder Creek Typhoon', 'Purple', 4200, { desc: 'Coil, eats rough stairs', fits: LONG, kind: 'coil', spring: '#6f49b8', can: '#24262b', trim: '#7a4bc0', add: { susp: 5, calm: 0.5 } }, 5),
-  shock('am_nordin', 'Nordin TT', 'Yellow', 6200, { desc: 'Coil, the racers choice', fits: LONG, kind: 'coil', spring: '#f2c516', can: '#1b1c1f', trim: '#d3a02c', add: { susp: 9, jump: 2, calm: 0.5 } }, 8),
-  shock('am_super_hava', 'Rokko Super Air', 'Black', 3000, { desc: 'Air, jumps higher', fits: LONG, kind: 'air', can: '#26282c', trim: '#c4201d', add: { susp: 1, jump: 7 } }, 3),
-  shock('am_rox_hava', 'Rox Hover Air', 'Gold', 4000, { desc: 'Air, jumps highest', fits: LONG, kind: 'air', can: '#1b1c1f', trim: '#d3a02c', add: { susp: 3, jump: 9 } }, 5),
-  shock('am_rox_mini', 'Rox Mini Air', 'Gold', 2500, { desc: 'Small, stiff, big pop', fits: DIRT, kind: 'airs', can: '#1b1c1f', trim: '#d3a02c', add: { jump: 6, air: 2 } }, 4),
+  shock('am_nordin', 'Nordin TT', 'Yellow', 6200, { desc: 'Coil, the racers choice', fits: LONG, kind: 'coil', spring: '#f2c516', can: '#1b1c1f', trim: '#d3a02c', add: { susp: 9, jump: 4, calm: 0.5 } }, 8),
+  shock('am_super_hava', 'Rokko Super Air', 'Black', 3000, { desc: 'Air, jumps higher', fits: LONG, kind: 'air', can: '#26282c', trim: '#c4201d', add: { susp: 1, jump: 10 } }, 3),
+  shock('am_rox_hava', 'Rox Hover Air', 'Gold', 4000, { desc: 'Air, jumps highest', fits: LONG, kind: 'air', can: '#1b1c1f', trim: '#d3a02c', add: { susp: 3, jump: 14 } }, 5),
+  shock('am_rox_mini', 'Rox Mini Air', 'Gold', 2500, { desc: 'Small, stiff, big pop', fits: DIRT, kind: 'airs', can: '#1b1c1f', trim: '#d3a02c', add: { jump: 10, air: 3 } }, 4),
 
   // Fren. stop: gücü; style 'mech' telli, 'hyd2' 2 piston, 'hyd4' 4 piston; rotor: disk çapı (m); color: kaliper ve kol eloksalı
   brake('br_orj', 'Factory brakes', null, 0, { desc: 'Came with the bike' }),
@@ -91,31 +91,31 @@ export const PARTS = [
   rim('ri_orj', 'Factory rims', null, 0, { desc: 'Came with the bike', color: null }),
   rim('ri_siyah', 'Faith F22', 'Black', 0, { desc: 'Strong alloy', color: '#1b1c1e' }), rim('ri_gumus', 'Faith F22', 'Silver', 600, { desc: 'Strong alloy', color: '#c9ccd0' }), rim('ri_turuncu', 'Faith F22', 'Orange', 750, { desc: 'Strong alloy', color: '#f0701d' }),
   rim('ri_kirmizi', 'Faith F22', 'Red', 750, { desc: 'Strong alloy', color: '#c2281f' }), rim('ri_beyaz', 'Faith F22', 'White', 750, { desc: 'Strong alloy', color: '#eeeae0' }), rim('ri_mavi', 'Faith F22', 'Blue', 900, { desc: 'Strong alloy', color: '#2467c9' }),
-  rim('ri_altin', 'Faith F22', 'Gold', 2000, { desc: 'Strong alloy', color: '#d8a62a' }, 5), rim('ri_synth', 'Crank Cousins Synth', 'Carbon', 4800, { desc: 'Carbon, light and quick', color: '#18191c', carbon: true, text: 'SYNTH CARBON', add: { accel: 6, speed: 2 } }, 6),
+  rim('ri_altin', 'Faith F22', 'Gold', 2000, { desc: 'Strong alloy', color: '#d8a62a' }, 5), rim('ri_synth', 'Crank Cousins Synth', 'Carbon', 4800, { desc: 'Carbon, light and quick', color: '#18191c', carbon: true, text: 'SYNTH CARBON', add: { accel: 9, speed: 3 } }, 6),
 
   // Gidon. rise: fabrika yükselişine ek (m), metal: parlak eloksal, carbon: karbon örgü, brace: üst çubuklu (yüksek gidonda)
   bar('gi_orj', 'Factory bar', null, 0, { desc: 'Came with the bike' }),
-  bar('gi_ham', 'Dayton', 'Raw', 850, { desc: 'Bare aluminium', color: '#c4c8cb', metal: true, add: { agility: 2 } }), bar('gi_mor', 'Dayton', 'Purple', 900, { desc: 'Bright anodised', color: '#6f42b5', metal: true, add: { agility: 2 } }),
-  bar('gi_kalin_siyah', 'Rendal Thickbar', 'Black', 1200, { desc: 'Thick tube, stays quiet', color: '#1a1b1e', add: { agility: 3, calm: 0.1 } }), bar('gi_kalin_altin', 'Rendal Thickbar', 'Gold', 1300, { desc: 'Thick tube, stays quiet', color: '#cfa030', metal: true, add: { agility: 3, calm: 0.1 } }),
-  bar('gi_kalin_kor', 'Rendal Thickbar', 'Orange', 1300, { desc: 'Thick tube, stays quiet', color: '#e5571a', metal: true, add: { agility: 3, calm: 0.1 } }),
-  bar('gi_yuksek', 'Rendal Thickbar High', 'Blue', 1400, { desc: 'High, lifts the front', color: '#2468c8', metal: true, rise: 0.022, add: { air: 4, jump: 1 } }, 2),
-  bar('gi_koprulu', 'Dayton Crossbar', 'Black', 1500, { desc: 'Braced, made for tricks', fits: ['dirt', 'trail'], color: '#1a1b1e', rise: 0.03, brace: true, add: { air: 5 } }, 3),
-  bar('gi_karbon', 'Rox Carbon', 'Carbon', 2800, { desc: 'Light, turns fast', color: '#1b1c1f', carbon: true, add: { agility: 6, air: 1 } }, 5),
+  bar('gi_ham', 'Dayton', 'Raw', 850, { desc: 'Bare aluminium', color: '#c4c8cb', metal: true, add: { agility: 3 } }), bar('gi_mor', 'Dayton', 'Purple', 900, { desc: 'Bright anodised', color: '#6f42b5', metal: true, add: { agility: 3 } }),
+  bar('gi_kalin_siyah', 'Rendal Thickbar', 'Black', 1200, { desc: 'Thick tube, stays quiet', color: '#1a1b1e', add: { agility: 4, calm: 0.1 } }), bar('gi_kalin_altin', 'Rendal Thickbar', 'Gold', 1300, { desc: 'Thick tube, stays quiet', color: '#cfa030', metal: true, add: { agility: 4, calm: 0.1 } }),
+  bar('gi_kalin_kor', 'Rendal Thickbar', 'Orange', 1300, { desc: 'Thick tube, stays quiet', color: '#e5571a', metal: true, add: { agility: 4, calm: 0.1 } }),
+  bar('gi_yuksek', 'Rendal Thickbar High', 'Blue', 1400, { desc: 'High, lifts the front', color: '#2468c8', metal: true, rise: 0.022, add: { air: 6, jump: 2 } }, 2),
+  bar('gi_koprulu', 'Dayton Crossbar', 'Black', 1500, { desc: 'Braced, made for tricks', fits: ['dirt', 'trail'], color: '#1a1b1e', rise: 0.03, brace: true, add: { air: 8 } }, 3),
+  bar('gi_karbon', 'Rox Carbon', 'Carbon', 2800, { desc: 'Light, turns fast', color: '#1b1c1f', carbon: true, add: { agility: 8, air: 2 } }, 5),
 
   // Elcik. shape: models/bike-kit.js'teki elcik modeli
   grip('el_orj', 'Factory grips', null, 0, { desc: 'Came with the bike' }),
-  ...[['siyah', 'Black', '#18191b'], ['gri', 'Grey', '#7d838a'], ['kor', 'Orange', '#e8601c'], ['kirmizi', 'Red', '#bf2420'], ['mavi', 'Blue', '#1d58c2'], ['turkuaz', 'Teal', '#17adb0'], ['pembe', 'Pink', '#d63a87']].map(([id, tone, color]) => grip('el_' + id, 'ODE Lock-On', tone, 450, { desc: 'Soft, never twists', shape: 'grip_lock', color, add: { agility: 1 } })),
-  grip('el_sakiz', 'ODE Gum', 'Gum', 480, { desc: 'Thin, close to the bar', shape: 'grip_dj', color: '#b07a45', add: { air: 1 } }), grip('el_beyaz', 'ODE Gum', 'White', 480, { desc: 'Thin, close to the bar', shape: 'grip_dj', color: '#ebe6da', add: { air: 1 } }),
+  ...[['siyah', 'Black', '#18191b'], ['gri', 'Grey', '#7d838a'], ['kor', 'Orange', '#e8601c'], ['kirmizi', 'Red', '#bf2420'], ['mavi', 'Blue', '#1d58c2'], ['turkuaz', 'Teal', '#17adb0'], ['pembe', 'Pink', '#d63a87']].map(([id, tone, color]) => grip('el_' + id, 'ODE Lock-On', tone, 450, { desc: 'Soft, never twists', shape: 'grip_lock', color, add: { agility: 2 } })),
+  grip('el_sakiz', 'ODE Gum', 'Gum', 480, { desc: 'Thin, close to the bar', shape: 'grip_dj', color: '#b07a45', add: { air: 2 } }), grip('el_beyaz', 'ODE Gum', 'White', 480, { desc: 'Thin, close to the bar', shape: 'grip_dj', color: '#ebe6da', add: { air: 2 } }),
 
   // Sele. shape: sele modeli. Uzun deri sele iniş bisikletinde dipte arka lastiğe değer
   saddle('se_orj', 'Factory saddle', null, 0, { desc: 'Came with the bike' }),
-  saddle('se_siyah', 'SGD Bellevue', 'Black', 650, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#18191b', add: { air: 2 } }), saddle('se_kirmizi', 'SGD Bellevue', 'Red', 700, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#a8201d', add: { air: 2 } }),
-  saddle('se_mavi', 'SGD Bellevue', 'Blue', 700, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#1d4f9f', add: { air: 2 } }), saddle('se_beyaz', 'Chroma Short', 'White', 750, { desc: 'Short nose for tricks', shape: 'saddle_dj', color: '#e6e1d4', add: { air: 3 } }),
-  saddle('se_kor', 'Chroma Short', 'Orange', 750, { desc: 'Short nose for tricks', shape: 'saddle_dj', color: '#d9571c', add: { air: 3 } }), saddle('se_deri', 'Chroma Leather', 'Brown', 1100, { desc: 'Real stitched leather', fits: ['enduro', 'trail', 'dirt'], shape: 'saddle_trail', color: '#7a4a28', add: { accel: 2 } }, 3),
+  saddle('se_siyah', 'SGD Bellevue', 'Black', 650, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#18191b', add: { air: 3 } }), saddle('se_kirmizi', 'SGD Bellevue', 'Red', 700, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#a8201d', add: { air: 3 } }),
+  saddle('se_mavi', 'SGD Bellevue', 'Blue', 700, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#1d4f9f', add: { air: 3 } }), saddle('se_beyaz', 'Chroma Short', 'White', 750, { desc: 'Short nose for tricks', shape: 'saddle_dj', color: '#e6e1d4', add: { air: 5 } }),
+  saddle('se_kor', 'Chroma Short', 'Orange', 750, { desc: 'Short nose for tricks', shape: 'saddle_dj', color: '#d9571c', add: { air: 5 } }), saddle('se_deri', 'Chroma Leather', 'Brown', 1100, { desc: 'Real stitched leather', fits: ['enduro', 'trail', 'dirt'], shape: 'saddle_trail', color: '#7a4a28', add: { accel: 3 } }, 3),
 
   // Pedal. shape: pedal modeli
   pedal('pe_orj', 'Factory pedals', null, 0, { desc: 'Came with the bike' }),
-  ...[['siyah', 'Black', '#1f2124'], ['yesil', 'Green', '#57b43c'], ['pembe', 'Pink', '#dc3b8b'], ['kor', 'Orange', '#ea6420'], ['beyaz', 'White', '#e9e4d8']].map(([id, tone, color]) => pedal('pe_' + id, 'TwoUp Composite', tone, 550, { desc: 'Light plastic, steel pins', shape: 'pedal_comp', color, add: { accel: 2 } })),
-  ...[['siyah', 'Black', '#1d1e21'], ['kirmizi', 'Red', '#b8211d'], ['mavi', 'Blue', '#1f5fce'], ['mor', 'Purple', '#7440bd']].map(([id, tone, color]) => pedal('pe_damga_' + id, 'Crank Cousins Stomp', tone, 1300, { desc: 'Wide, sharp pins', shape: 'pedal_alloy', color, metal: true, add: { accel: 5 } }, 2)),
-  pedal('pe_damga_altin', 'Crank Cousins Stomp', 'Gold', 1900, { desc: 'Wide, sharp pins', shape: 'pedal_alloy', color: '#d0a02e', metal: true, add: { accel: 5 } }, 4),
+  ...[['siyah', 'Black', '#1f2124'], ['yesil', 'Green', '#57b43c'], ['pembe', 'Pink', '#dc3b8b'], ['kor', 'Orange', '#ea6420'], ['beyaz', 'White', '#e9e4d8']].map(([id, tone, color]) => pedal('pe_' + id, 'TwoUp Composite', tone, 550, { desc: 'Light plastic, steel pins', shape: 'pedal_comp', color, add: { accel: 3 } })),
+  ...[['siyah', 'Black', '#1d1e21'], ['kirmizi', 'Red', '#b8211d'], ['mavi', 'Blue', '#1f5fce'], ['mor', 'Purple', '#7440bd']].map(([id, tone, color]) => pedal('pe_damga_' + id, 'Crank Cousins Stomp', tone, 1300, { desc: 'Wide, sharp pins', shape: 'pedal_alloy', color, metal: true, add: { accel: 6 } }, 2)),
+  pedal('pe_damga_altin', 'Crank Cousins Stomp', 'Gold', 1900, { desc: 'Wide, sharp pins', shape: 'pedal_alloy', color: '#d0a02e', metal: true, add: { accel: 6 } }, 4),
 ];
