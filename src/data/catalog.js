@@ -41,7 +41,7 @@ export const ITEMS = [
   B('marti', 'Kubik Scope', 0, 'Short stairs and kerbs',
     { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.356, wheelbase: 1.17, hta: 65, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.78, rise: 0.02, stem: 0.045 }, { frame: '#1490f0', accent: '#ffffff', fork: '#17181a' }),
   B('yoruk', 'Ravine Zeno', 6500, 'Long stairs, forest trails',
-    { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.03, stem: 0.04 }, { frame: '#8a2331', accent: '#efe2c6', fork: '#17181b' }),
+    { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.025, stem: 0.04 }, { frame: '#009a60', accent: '#f3e3bb', fork: '#ecdcb4' }),
   B('keci', 'Ferrum Billy Goat', 8500, 'Jumps, barspins, tailwhips',
     { speed: 46, accel: 62, jump: 70, air: 82, susp: 32, agility: 85 }, { wheelR: 0.338, wheelbase: 1.06, hta: 69, travelF: 0.1, travelR: 0, fork: 'single', shock: false, bars: 0.76, rise: 0.07, stem: 0.04 }, { frame: '#e8e2d2', accent: '#d9532c', fork: '#17181a' }, 2),
   B('cakal', 'Aspire Jackal 24', 11000, 'Walls, rails, stair gaps',
