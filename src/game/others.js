@@ -15,7 +15,7 @@ import { SEAT_COLOR, createTags } from './other-tags.js';
  *   yakın   en çok iki (düşük ayarda bir) kişi, NEAR içinde: oyuncununkiyle aynı bisiklet ve beden modeli
  *   uzak    herkes: bisikletiyle tek ağ, tek çizim, en çok 2900, TINY metreden sonra 1000 üçgen (models/far-model.js); kamerayla oyuncunun arasına giren ya da hattı kopan da bununla, saydam çizilir
  *   işaret  modelin görünmediği uzaklıkta yalnız renkli işaret (other-tags.js)
- * Yeni gelenin modeli karelere yayılarak kurulur, hazır olana dek yerinde adı durur. Duruş hesabı kare başına en çok 2 + POSES kişiyedir; ötekilerin yeri yine her karede akar.
+ * Yeni gelenin modeli karelere yayılarak kurulur (yavaş telefonda saniyeler sürer), hazır olana dek başlangıç donanımıyla görünür. Duruş hesabı kare başına en çok 2 + POSES kişiyedir; ötekilerin yeri yine her karede akar.
  * Ağa bağlı değildir: net yerine { room: true, seats: 16, riders: Map(yer -> { s, id, name, wear, look, call, hidden, track: { n: 1, shown: 0..1, view } }) } verilebilir (view'in alanları net/remotes.js'te;
  * wear net/wear.js wearOf ile). source(s) sürerken kaynağı değiştirir; kaynakta biri girip çıkınca ya da adı değişince bus.emit('net') denir. Aynı anda tek createOthers olur (view.others onundur).
  */
@@ -24,13 +24,13 @@ const BUSY = 1.5, CALM = 5, STILL = 10, WAIT = 1.2, REST = 1; // ms: sürerken, 
 
 export function createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }) {
   const desk = quality.level === 'high', deck = { height: (x, z, y, o) => { const h = ground.height(x, z, y, o); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, o) => ground.collide(x, z, r, lo, hi, o) };
-  const list = [], free = [], slots = [], seats = net.seats - 1, eye = new THREE.Vector3(), chest = new THREE.Vector3(), way = new THREE.Vector3(), top = new THREE.Vector3(), reach = SEEN[quality.level] || SEEN.mid, tags = createTags(scene, seats); let from = net, job = null, suit = null, ready = false, opening = false, dolls = 0, dirty = true, rest = 0, slept = false, W = innerWidth, H = innerHeight;
+  const list = [], free = [], slots = [], seats = net.seats - 1, eye = new THREE.Vector3(), chest = new THREE.Vector3(), way = new THREE.Vector3(), top = new THREE.Vector3(), reach = SEEN[quality.level] || SEEN.mid, tags = createTags(scene, seats); let from = net, job = null, suit = null, ready = false, plain = null, opening = false, dolls = 0, dirty = true, rest = 0, slept = false, W = innerWidth, H = innerHeight;
   bus.on('net', () => { dirty = true; }); addEventListener('resize', () => { W = innerWidth; H = innerHeight; });
   /** Haritaların okuduğu işaretler; nesneler saklanır, dizi yerinde yenilenir. */
   const marks = []; const shades = view.others = [];
 
   function person(i) {
-    const far = createFarRider({ quality }), pose = createOtherPose({ ground, deck }); scene.add(far.mesh);
+    const far = createFarRider({ quality, plain }), pose = createOtherPose({ ground, deck }); scene.add(far.mesh);
     return { i, r: null, far, pose, look: '', wear: null, slot: null, d: 1e9, gap: 0, due: 0, a: 0.001, near: 0, tag: { i, s: 0, x: 0.5, y: 0.5, z: 0.5, d: 0.5, a: 0.5, call: -1, near: false }, mark: { x: 0.5, z: 0.5, yaw: 0.5, color: '', name: '' }, shade: { x: 0.5, y: 0.5, z: 0.5, yaw: 0.5, k: 0 } };
   }
   function slot() {
@@ -40,15 +40,15 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
 
   /** Odaya ilk girişte: gölgelendiriciler sürüş başlamadan derlenir. */
   async function open() {
-    if (opening) return; opening = true; for (let i = 0; i < (quality.level === 'low' ? 1 : 2); i++) slots.push(slot()); const one = person(0); free.push(one); const it = one.far.dressing(DEFAULT_LOADOUT); await new Promise(done => { const go = () => (advance(it, 6) ? done() : setTimeout(go)); go(); });
-    const keep = [one.far.mesh, tags.mesh].map(m => [m, m.visible]); for (const [m] of keep) m.visible = true; try { for (const [m] of keep) await renderer.compileAsync(m, camera, scene); } catch (e) { console.warn('öteki sürücüler derlenemedi', e); } for (const [m, v] of keep) m.visible = v; ready = true;
+    if (opening) return; opening = true; for (let i = 0; i < (quality.level === 'low' ? 1 : 2); i++) slots.push(slot()); const one = createFarRider({ quality }), it = one.dressing(DEFAULT_LOADOUT); scene.add(one.mesh); await new Promise(done => { const go = () => (advance(it, 6) ? done() : setTimeout(go)); go(); });
+    const keep = [one.mesh, tags.mesh].map(m => [m, m.visible]); for (const [m] of keep) m.visible = true; try { for (const [m] of keep) await renderer.compileAsync(m, camera, scene); } catch (e) { console.warn('öteki sürücüler derlenemedi', e); } for (const [m, v] of keep) m.visible = v; one.mesh.removeFromParent(); plain = one; ready = true;
   }
 
   /* ---- Kim var ---- */
   function sync() {
     dirty = false;
     for (let i = list.length - 1; i >= 0; i--) { const q = list[i]; if (from.riders.get(q.r.s) !== q.r) { let same = null; for (const r of from.riders.values()) if (r.id === q.r.id) same = r; if (same) { q.r = same; continue; } leave(q); list.splice(i, 1); } }
-    for (const r of from.riders.values()) if (!list.some(q => q.r === r)) { const used = new Set([...list, ...free].map(q => q.i)); let i = 0; while (used.has(i)) i++; const q = free.pop() || person(i); q.r = r; q.look = ''; q.a = 0.001; q.pose.reset(); list.push(q); }
+    for (const r of from.riders.values()) if (!list.some(q => q.r === r)) { const used = new Set([...list, ...free].map(q => q.i)); let i = 0; while (used.has(i)) i++; const q = free.pop() || person(i); q.r = r; q.look = ''; q.wear = DEFAULT_LOADOUT; q.far.stand(); q.a = 0.001; q.pose.reset(); list.push(q); }
     for (const q of list) { tags.name(q.i, q.r.s, q.r.name); q.tag.s = q.r.s; q.mark.color = SEAT_COLOR[q.r.s % 16]; q.mark.name = q.r.name; }
   }
   function leave(q) { hide(q); if (job?.q === q) job = stop(job); if (q.slot) { q.slot.who = null; q.slot = null; } q.pose.release(); q.r = null; q.shade.k = 0; free.push(q); }
@@ -93,10 +93,10 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
     camera.getWorldPosition(eye); tags.begin(); shades.length = marks.length = 0; dolls = 0; for (const q of list) { const v = q.r.track.view; q.d = q.r.track.n && !v.hidden ? Math.hypot(v.x - eye.x, v.y - eye.y, v.z - eye.z) : 1e9; if (q.pose.doll) dolls++; } deal(dt, calm);
     // Uzaktakilerin duruşu sırayla: ekranda büyük görünen daha sık
     for (const q of list) q.due += dt * clamp(420 / q.d, 5, 40);
-    for (let n = 0; n < POSES; n++) { let best = null; for (const q of list) if (q.due >= 1 && !(q.slot?.ready) && q.look && q.d < reach && (!best || q.due > best.due)) best = q; if (!best) break; best.due = -1; }
+    for (let n = 0; n < POSES; n++) { let best = null; for (const q of list) if (q.due >= 1 && !(q.slot?.ready) && q.d < reach && (!best || q.due > best.due)) best = q; if (!best) break; best.due = -1; }
     for (const q of list) {
       const { r, far, pose, tag } = q, v = r.track.view, show = r.hidden || q.d > 1e8 ? 0 : r.track.shown; q.gap += dt; if (!show) { hide(q); pose.reset(); q.a = 0.001; continue; } if (v.fresh) { pose.reset(); q.gap = Math.min(q.gap, 0.05); }
-      const want = clear(v); q.a = v.fresh ? want : damp(q.a, want, 9, dt); const a = q.a * show, model = q.look && q.d < reach, full = model && q.slot?.ready, solid = full && a > 0.985; hide(q);
+      const want = clear(v); q.a = v.fresh ? want : damp(q.a, want, 9, dt); const a = q.a * show, model = q.d < reach, full = model && q.slot?.ready, solid = full && a > 0.985; hide(q);
       if (model) {
         const pair = full ? q.slot : far, bike = q.wear.bike; pose.use(pair); if (full) { pose.place(v, dt, true, bike); pose.pose(v, dt, true, dolls < DOLLS); q.gap = 0; } else { pose.place(v, dt, q.d < NEAR, bike); if (q.due < 0 || pose.doll || !q.posed) { pose.pose(v, q.gap, q.d < NEAR, dolls < DOLLS && q.d < 45); q.gap = 0; far.pose(); q.posed = true; if (q.due < 0) q.due = 0; } }
         if (solid) { q.slot.vf.matrix.copy(pose.vf); q.slot.body.matrix.copy(pose.body); q.slot.vf.matrixWorldNeedsUpdate = q.slot.body.matrixWorldNeedsUpdate = true; q.slot.vf.visible = !pose.bikeless; q.slot.body.visible = true; q.posed = false; }

@@ -154,7 +154,7 @@ const expected = [`name='${ID}'`, `versionCode='${CODE}'`, `targetSdkVersion:'${
   `launchable-activity: name='${ID}.MainActivity'`];
 for (const text of expected) if (!badging.includes(text)) throw new Error('Pakette eksik: ' + text);
 const permissions = [...badging.matchAll(/uses-permission: name='([^']+)'/g)].map(m => m[1]).join();
-if (permissions !== 'android.permission.INTERNET,android.permission.VIBRATE') throw new Error('Beklenmeyen izin: ' + permissions);
+if (permissions !== 'android.permission.INTERNET,android.permission.ACCESS_NETWORK_STATE,android.permission.VIBRATE') throw new Error('Beklenmeyen izin: ' + permissions);
 
 if (AAB) {
   makeBundle({ run, work, aapt2: tools.aapt2, link: ['--stable-ids', work('kimlik.txt'), ...link], dex: readFileSync(work('dex/classes.dex')), assets: Object.fromEntries(Object.entries(www).map(([name, body]) => ['www/' + name, body])), key, apk: OUT, out: AAB });
