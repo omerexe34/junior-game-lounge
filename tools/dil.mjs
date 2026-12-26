@@ -61,7 +61,7 @@ export const free = k => NAMES.has(k) || BRAND.test(k) || !/\p{Ll}/u.test(k.repl
  * Sırasını bekleyen yerler: başka kolda yeniden yazılıyor, burada hâlâ Türkçedir. O iş birleşince satırı sil, `node tools/dil.mjs tr` ile eksikleri doldur;
  * silinmezse sınama uyarır.
  */
-export const WAIT = [/^src\/world\/town[\w-]*\.js$/, /^src\/world\/kit-mosque\.js$/]; // yeni şehir (yap/harita)
+export const WAIT = [/^src\/world\/town[\w-]*\.js$/]; // yeni şehir (yap/harita)
 /** Kataloğun başka kollarda yeniden adlandırılan bölümleri (yap/kask, yap/parca). */
 export const WAIT_SLOTS = ['helmet', 'goggles', 'armor', 'pads', 'gloves', 'shoes', 'brakes', 'tires', 'rims'];
 export const waiting = file => WAIT.some(w => w.test(file));

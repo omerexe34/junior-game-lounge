@@ -22,6 +22,9 @@ export const FORKS = {
   dj34: { r: 0.017, legX: 0.0655, legZ: 0.018, rake: 0.044, hub: 0.050, gap: 0.034 },
   xc32: { r: 0.016, legX: 0.0635, legZ: 0.015, rake: 0.044, hub: 0.050, gap: 0.034 },
 };
+/** Alt bacakların modellendiği tekerler (tools/models/parts/forks.py DIM): [kemerin altından geçen, keçenin yüksekliğini belirleyen] yarıçap. Çatal başka çapta tekerli bisiklete takılınca düz bacak boyu buna göre değişir. */
+const LEGS = { dh40: [0.370, 0.370], dh38: [0.352, 0.352], en38: [0.370, 0.352], tr36: [0.370, 0.370], dj34: [0.338, 0.310], xc32: [0.352, 0.352] };
+const STRETCH = [0.14, 0.26]; // bacağın uzayıp kısaldığı düz bölüm: kaliper kulağının üstü, kemerin altı
 /** Amortisörler: tür, yay var mı. */
 const S = {
   // Eklemler orta göbeğe (BB) göre [y, z]; P2d arka dingile göredir. seat: inişte kalçaya yer açan alçak sele, borunun kadroya girdiği yere dek iner.
@@ -50,14 +53,19 @@ const ang = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]), wrap = a => a - 2 * 
 /** Kemikler: her hareketli parça bir kemik. */
 export const BONE = { frame: 0, steer: 1, lowers: 2, wheelF: 3, wheelR: 4, arm: 5, stay: 6, rock: 7, shockA: 8, shockB: 9, spring: 10, crank: 11, pedalL: 12, pedalR: 13, leverL: 14, leverR: 15, cage: 16 };
 
-/** Katalog bisikletinden ölçü seti. */
-export function makeSpec(item) {
-  const g = item.geo, s = S[item.id] || S[g.shock ? 'kartal' : 'marti'], F = FORKS[s.fork], R = g.wheelR, Rr = g.wheelRr || R, a = g.hta * D2R;
-  const bb = [s.bb, -g.wheelbase / 2 + Math.sqrt(s.cs ** 2 - (Rr - s.bb) ** 2)], axleR = [Rr, -g.wheelbase / 2], axleF = [R, g.wheelbase / 2];
-  const up = [Math.sin(a), -Math.cos(a)], fwd = [Math.cos(a), Math.sin(a)], S0 = [axleF[0] - fwd[0] * F.rake, axleF[1] - fwd[1] * F.rake], a2c = R + g.travelF / up[0] + F.gap; // direksiyon ekseninin dingil hizası
+/**
+ * Katalog bisikletinden ölçü seti. fork, shock, bar: takılan parçalar (data/parts.js; yoksa bisikletin kendininki). Çatal değişince furş yerinden oynamaz, teker yerde kalır:
+ * dingil, dirsek ofseti farkı kadar ileri geri kayar, taç ile teker arasındaki boy ona göre bulunur. Yol hep bisikletindir.
+ */
+export function makeSpec(item, { fork, shock, bar } = {}) {
+  const g = item.geo, s = S[item.id] || S[g.shock ? 'kartal' : 'marti'], F0 = FORKS[s.fork], forkId = fork?.body || s.fork, F = FORKS[forkId], R = g.wheelR, Rr = g.wheelRr || R, a = g.hta * D2R;
+  const bb = [s.bb, -g.wheelbase / 2 + Math.sqrt(s.cs ** 2 - (Rr - s.bb) ** 2)], axleR = [Rr, -g.wheelbase / 2];
+  const up = [Math.sin(a), -Math.cos(a)], fwd = [Math.cos(a), Math.sin(a)], more = F.rake - F0.rake, grow = more * fwd[0] / up[0], a2c = R + g.travelF / up[0] + F0.gap + grow, axleF = [R, g.wheelbase / 2 + more * fwd[1] - grow * up[1]], S0 = [axleF[0] - fwd[0] * F.rake, axleF[1] - fwd[1] * F.rake]; // S0: direksiyon ekseninin dingil hizası
   const along = (d, f = 0) => [S0[0] + up[0] * d + fwd[0] * f, S0[1] + up[1] * d + fwd[1] * f];
-  const o = { ...s, id: item.id, name: item.name, geo: g, forkId: s.fork, fork: F, shockId: s.shock || null, R, Rr, hta: a, bb, axleR, axleF, up, fwd, rake: F.rake, S0, a2c, along, legX: F.legX, legZ: F.legZ, stanchion: F.r, dual: !!F.dual, fs: !!g.shock, single: s.cogs.length === 1,
+  const o = { ...s, id: item.id, name: item.name, geo: g, forkId, fork: F, shockId: g.shock ? shock?.kind || (s.shock === 'air' && g.travelR < 0.12 ? 'airs' : s.shock) : null, rise: g.rise + (bar?.rise || 0), R, Rr, hta: a, bb, axleR, axleF, up, fwd, rake: F.rake, S0, a2c, along, legX: F.legX, legZ: F.legZ, stanchion: F.r, dual: !!F.dual, fs: !!g.shock, single: s.cogs.length === 1,
     head0: along(a2c), head1: along(a2c + s.head), st: s.st.map(p => add(bb, p)), seat: add(bb, s.seat), ringR: toothR(s.ring), cogR: toothR(s.cogs[s.gear]), axleOn: s.axleOn || 'stay', shockOn: s.shockOn || 'rock' };
+  // Alt bacak: dipte tacın altına değmeyecek kadar kısalır, tekere değmeyecek kadar uzar; ikisi çatışırsa taç kazanır
+  const [arch, seal] = LEGS[forkId], most = a2c - g.travelF / up[0] - seal - F.gap; o.legs = Math.min(most, Math.max(0, R - arch - 0.002)); o.leg = y => y + o.legs * clamp((y - STRETCH[0]) / (STRETCH[1] - STRETCH[0]), 0, 1);
   if (o.fs) { for (const k of ['P1', 'P3', 'P4', 'P5', 'P6']) o[k] = add(bb, s[k]); o.P2 = s.P2d ? add(axleR, s.P2d) : add(bb, s.P2); o.link = linkConst(o); }
   // Dişlilerin yanal dizilimi: seçili dişli zincir hattına gelecek şekilde
   o.cogGap = s.cogs.length > 9 ? 0.0037 : 0.0044; o.cogX = i => o.chainX + (i - s.gear) * o.cogGap;

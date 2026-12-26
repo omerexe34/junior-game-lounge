@@ -52,7 +52,6 @@ Yerleşim `src/world/town-plan.js` (merdivenler, sokaklar, kotlar), transferler 
 5. **Yük:** mid kalitede üç bakış 260 bin üçgen sınırının biraz üstündeydi (269–283 bin), gizli yüzler atıldıktan sonra yeniden ölçülmedi; program sayısı 44, hedef 30.
 6. **Yeniden üretilecek dosyalar** (yerleşim her değiştiğinde):
    `node --import ./tools/node-assets.mjs tools/yaya-yollari.mjs`, `… tools/layer-packs.mjs`, `… dev/teslim-yol.mjs`, `… tools/arayuz/pafta.mjs`, `tools/harita.mjs`; görev fotoğrafları `dev/ui-foto.mjs`.
-7. `kit-mosque.js` ve `kit.js` içindeki bağlantısı silinecek (global oyun).
 
 ## 5. Değiştirilebilir parçaların tasarımı
 - Yuvalar: `bisiklet` öbeği (bisiklet, boya, ikinci boya) ve `parca` öbeği (maşa, amortisör, fren, lastik, jant, gidon, elcik, sele, pedal). Her yuvada bedava fabrika parçası `<önek>orj`.
