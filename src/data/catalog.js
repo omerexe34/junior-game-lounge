@@ -34,7 +34,7 @@ export const SLOTS = [
 // Fabrika donanımı [fren, lastik]: br_orj ve ti_orj bu bisiklette hangi parçadır (worn). Sınıfına yakışanlar; yükseltmeye yer kalır.
 const KIT = {
   marti: ['br_tel', 'ti_std'], yoruk: ['br_h2', 'ti_dirt'], keci: ['br_h2', 'ti_kaldirim'], cakal: ['br_h2', 'ti_kaldirim'], poyraz: ['br_h2', 'ti_dirt'], sahin: ['br_h4', 'ti_dh'],
-  kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim'], firtina: ['br_h4', 'ti_dh'], kackar: ['br_h4', 'ti_tan'], ida: ['br_pro', 'ti_tan'],
+  kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim'], firtina: ['br_h4', 'ti_spear'], kackar: ['br_h4', 'ti_tan'], ida: ['br_pro', 'ti_tan'],
 };
 const B = (id, name, price, desc, stats, geo, colors, level = 1) => ({ slot: 'bike', id, name, price, desc, stats, geo, colors, kit: KIT[id], level });
 export const ITEMS = [
@@ -54,8 +54,8 @@ export const ITEMS = [
     { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.352, wheelbase: 1.235, hta: 63.5, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#d6402b', accent: '#17181a', fork: '#d8b04a', text: '#fbf3e2' }, 5),
   B('taklaci', 'BT Dirt Crush', 31000, 'Flips and tailwhips',
     { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.338, wheelbase: 1.1, hta: 68.5, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.77, rise: 0.06, stem: 0.04 }, { frame: '#12a0a8', accent: '#fbf7ee', fork: '#17181a' }, 6),
-  B('firtina', 'BT Monday', 36000, 'Steep, rocky, race ready',
-    { speed: 86, accel: 64, jump: 64, air: 58, susp: 92, agility: 58 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#23262b', accent: '#ff8a1f', fork: '#101113' }, 7),
+  B('firtina', 'DR Monday', 36000, 'Steep, rocky, race ready',
+    { speed: 86, accel: 64, jump: 64, air: 58, susp: 92, agility: 58 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#e4e2d8', accent: '#36373b', text: '#c6c2b5', fork: '#e8561c' }, 7),
   B('kackar', 'Santa Luz Drifter', 45000, 'Light, goes anywhere',
     { speed: 82, accel: 86, jump: 70, air: 70, susp: 74, agility: 82 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#1f4a40', accent: '#d9a066', fork: '#17181b' }, 8),
   B('ida', 'Kubik 220', 60000, 'Fastest on race day',
