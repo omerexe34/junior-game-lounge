@@ -57,7 +57,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
   const wheelie = createWheelie({ bus }), T1 = P.wheelie = wheelie.W, ctl = { hold: false, gas: false, brake: 0.5, speed: 0.5, mat: '', stair: 0.5, agile: 0.5, level: 'pro' }; const stop = createStoppie({ bus }), T2 = P.stoppie = stop.W, cts = { nose: 0.5, gas: false, steer: 0.5, speed: 0.5, agile: 0.5, level: 'pro', down: false }; let fresh = 0, sag = 0.0001, nosed = -1; // ön tekerin üstünde (stoppie.js); fresh: çifte çekişin geçerli kaldığı süre, sag: başlarken gövdenin tekerden sapması (m), yumuşakça kapanır; nosed: ön tekerin üstüne inişin açısı (-1: yok)
   let tail = false; // tek teker (wheelie.js); tail: oyuncu arka tekerin üstüne inmek istiyor
   let about = 0.0001, skate = 0.0001, scrub = 0, loosen = false, cased = false, hung = 0, room = 1, deckY = 1e9; // about: geri geri inişten sonra görüntünün dönüşü; skate: arka lastiğin saldığı pay; scrub: savruk inişin hızı yediği süre; cased: bu uçuşta damın kenarına takıldı; hung: karnı kenarda asılı geçen süre; room: kenara takılan bisikletin bu adımda daha ne kadar yükselebileceği, deckY: bu uçuşta takıldığı damın yüksekliği: ondan yükseğe tırmanılmaz
-  let pitchRate = 0, leanV = 0.0001, spinRate = 0, noseRate = 0, airborne = false, sinceContact = 0, sinceJump = 9, jumpHeld = false, contactF = true, contactR = true, predictT = 0, topY = 0, jumpBoost = 0, whipRate = 0, barRate = 0, landLock = 0, popT = 0, jumpWas = false, stuckT = 0, stuckX = 0, stuckZ = 0, sinceLand = 1, clock = 0, loose = false, stairY = 0, stairQ = 0, stairS = null, stairBack = false, offT = 9, latchP = 0, latchS = 0, loop = 0, glance = 0, glanceYaw = 0, glanceBy = null, heave = 0, heaveA = 0, soar = 0, clearT = 0.06; // clearT: zıplayınca tekerler bu kadar süre yeri görmez; heave: arka tekerin yeri itişine kalan süre, heaveA: o sıradaki yukarı ivme
+  let pitchRate = 0, leanV = 0.0001, spinRate = 0, noseRate = 0, airborne = false, sinceContact = 0, sinceJump = 9, jumpHeld = false, contactF = true, contactR = true, predictT = 0, topY = 0, jumpBoost = 0, whipRate = 0, barRate = 0, landLock = 0, popT = 0, jumpWas = false, stuckT = 0, stuckX = 0, stuckZ = 0, sinceLand = 1, clock = 0, loose = false, stairY = 0, stairQ = 0, stairS = null, stairBack = false, offT = 9, latchP = 0, latchS = 0, loop = 0, glance = 0, glanceYaw = 0, glanceBy = null, heave = 0, heaveA = 0, soar = 0, mild = false, clearT = 0.06; // mild: son zıplama oyuncunun olağan zıplaması, hesaplı uçuş değil; clearT: zıplayınca tekerler bu kadar süre yeri görmez; heave: arka tekerin yeri itişine kalan süre, heaveA: o sıradaki yukarı ivme
   const n = new Vector3(0, 1, 0), f = new Vector3(), t = new Vector3(), s = new Vector3(), com = new Vector3(), v3 = new Vector3(), e = new Euler(0, 0, 0, 'YXZ');
   const hf = {}, hr = {}, hm = {}, hw = {}, col = {}, safe = []; let safeT = 0, backT = -9, backX = 0, backZ = 0, home = null, edge = false;
   let bite = 0, free = true, backing = false, fullS = 0, fullP = 0, kick = 0, climb = 0; // bite: parmağın sıktığı fren (birden değil, 0,15 sn'de tutar); free: fren kolu boş; backing: dururken yeniden sıkan geri geri gider; fullS, fullP: havada sonuna dek itilen çubuğun süresi; kick: frenle dönerken arkanın savrulan payı; climb: merdivende ara vermeden çıkılan yükseklik (m)
@@ -132,7 +132,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     if (leap) k = sat((up - P.vel.y) / P.pop); else { if (want) k = sat((want - 2) / 3); P.vel.x += n.x * v * 0.15; P.vel.z += n.z * v * 0.15; }
     // Yerden: önce ön teker kalkar, arka teker HEAVE sn daha iter. Dudakta ve havada (geç basılan) hız hemen verilir: orada beklemek boyu kısaltır. Merdivene alçak uçuşta burun öne eğilir ki arka teker kenarı aşsın
     if (want || leap || !P.grounded || sinceContact > 0.02 || T2.on) { P.vel.y = up; P.pos.y += 0.02; clearT = leap ? Math.max(0.06, clear) : 0.06; noseRate = leap ? clamp((up - G / 2 * clearT - 0.05 / clearT) * 2.2, -1.6, 0.9) : 0.9; } else { heave = HEAVE; heaveA = (up * 0.955 - P.vel.y) / HEAVE; clearT = HEAVE + 0.035; }
-    soar = dosed ? SOAR * P.pop / G : 0; if (T1.on) { wheelie.end('hop'); noseRate = Math.min(noseRate, 0.2); } if (T2.on) { noseRate = 1.2; pitchRate = 0; clearT = 0.1; stop.end('hop'); } P.lift.t = 0; P.lift.k = k; sinceJump = popT = 0; loose = true; P.charge = 0; jumpHeld = false; bus.emit('jump', { k, auto: leap ? leap > 1 : want > 0 });
+    mild = !want && !leap; soar = dosed ? SOAR * P.pop / G : 0; if (T1.on) { wheelie.end('hop'); noseRate = Math.min(noseRate, 0.2); } if (T2.on) { noseRate = 1.2; pitchRate = 0; clearT = 0.1; stop.end('hop'); } P.lift.t = 0; P.lift.k = k; sinceJump = popT = 0; loose = true; P.charge = 0; jumpHeld = false; bus.emit('jump', { k, auto: leap ? leap > 1 : want > 0 });
   }
 
   function trickStep(dt, input) {
@@ -497,6 +497,12 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     P.pos.x = x; P.pos.z = z; P.vel.set(vx, W.vy, vz); P.speed = W.speed; P.grounded = W.grounded; P.impact = damp(P.impact, 0, 4, dt); ground.height(x, z, P.pos.y + 0.3, hm); P.mat = hm.mat; limits();
   }
 
+  /** Zıplatan parmak bakışa döndü: kurulan zıplama boşa gider, yeni başlamış olan yarıda kesilir ve teker yumuşakça yere değer. */
+  function takeBack() {
+    jumpHeld = false; P.charge = popT = soar = 0; if (P.mode !== 'ride' || sinceJump > 0.45 || !mild) return;
+    if (heave > 0) { heave = 0; P.vel.y = Math.min(P.vel.y, 0.3); } else if (airborne && P.vel.y > 0.3) P.vel.y = 0.3; noseRate = Math.min(noseRate, 0);
+  }
+
   return {
     player: P, place, respawn, crash, dismount, clearSafe: () => { safe.length = 0; },
     /** Doldurulan zıplamayı boşa bırakır (araya ekran girdi). */
@@ -505,6 +511,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     /** dt'yi alt adımlara bölerek ilerletir. */
     step(dt, input, camYaw = 0) {
       if (input.rescue && P.mode === 'ride') respawn(1); popT = input.jump && !jumpWas ? POP : popT - dt; jumpWas = !!input.jump; const k = Math.max(1, Math.ceil(dt * 120)), h = dt / k;
+      if (input.undo) takeBack();
       for (let i = 0; i < k; i++) { if (P.mode === 'ride') ride(h, input); else if (P.mode === 'crash') tumble(h); else walkStep(h, input, camYaw); }
     },
   };
