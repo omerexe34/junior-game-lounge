@@ -22,7 +22,7 @@ async function local(errors, { port, ...options }) {
   const app = createApp({ logN: 10, log: { error: (...a) => errors.push(a.join(' ')) }, ...options }); return { app, port: await app.listen(port), people: async () => [...app.rooms.people.values()].map(peek), stop: () => app.close() };
 }
 async function cloud(errors, { port, file, ...options }) {
-  const s = await (await import('../server/bulut/yerel.mjs')).open({ port, dir: file && file + '.bulut', test: { logN: 10, ...options } }), path = p => new Proxy(() => {}, { get: (_, k) => (k === 'then' ? undefined : path([...p, k])), apply: (_, of, args) => s.call(p.join('.'), ...args) });
+  const s = await (await import('../server/bulut/yerel.mjs')).open({ port, dir: file && file + '.bulut', test: { logN: 10, flood: [120, 600], crowd: 1e9, same: 16, joins: [[1 / 20, 30], [1 / 60, 20]], ...options } }), path = p => new Proxy(() => {}, { get: (_, k) => (k === 'then' ? undefined : path([...p, k])), apply: (_, of, args) => s.call(p.join('.'), ...args) });
   return { app: path([]), port: s.port, people: () => s.call('people'), restart: s.restart, async stop() { errors.push(...await s.call('errors')); await s.stop(); } };
 }
 
