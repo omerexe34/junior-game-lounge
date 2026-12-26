@@ -190,7 +190,7 @@ HOSE40 = (0.215, 212, 0.0254)
 
 # ---------------------------------------------------------------- tek taçlılar: ortak iskelet, ölçüsü ve köprüsü gövdenin
 def solo(id, hose, leg, ear, bridge, canal=None, pinch=(-1,), axle=0.01008, tip=0.0984, collar=0.0016, mount={}, out=None):
-    """Tek taçlı alt bacak. leg: [(y, dış ölçü)]; ear: dingil kulağının yarıçapı; bridge: -> şerit köprü ya da (kemer, kesimler); out: ayağın bacak ekseninden dışa taşması; canal: hava kanalı (açı, alt, üst, yarıçap); pinch: sıkma cıvatalı bacaklar."""
+    """Tek taçlı alt bacak. leg: [(y, dış ölçü)]; ear: dingil kulağının yarıçapı; bridge: -> şerit köprü; out: ayağın bacak ekseninden dışa taşması; canal: hava kanalı (açı, alt, üst, yarıçap); pinch: sıkma cıvatalı bacaklar."""
     p = Cast(id + '.lowers')
     d = Dim(id)
     S0, X, Z = d.S0, d.X, d.Z
@@ -212,14 +212,9 @@ def solo(id, hose, leg, ear, bridge, canal=None, pinch=(-1,), axle=0.01008, tip=
         R = D / 2 - 0.0010
         q = [d.at(y, a, R + k) for y, k in ((y0 - 0.020, -0.0150), (y0 + 0.020, -0.0070), (y0 + 0.055, -0.0034), (y1 - 0.080, -0.0032), (y1 - 0.040, -0.0070), (y1 + 0.004, -0.0150))]  # iki uçta uzun uzun bacağa batar: küt biterse telefon düzeyinde buruşur
         legs = S.union(legs, S.Tube(q, 2 * r, 2 * r, 2.4, n=60, flat=False).mirror(), k=0.0060)
-    hoop = bridge(d)
     post, holes = brake_mount(d, **{**dict(leg=(0.008, 0.012, 0.0100), up=(0.058, 0.018, 0.0125)), **mount})
-    if isinstance(hoop, serit.Strip):
-        p.strip(hoop, FACE)
-        body, far = S.union(legs, post, k=0.006), S.union(legs, post, k=0.008)
-    else:
-        body, far = S.union(S.union(legs, S.cut(hoop[0], *hoop[1], k=0.0009), k=0.0070), post, k=0.006), S.union(legs, hoop[0], post, k=0.008)
-    lowers(p, d, c, body, far, *bore(d, axle, -0.0205, 0.0112), *cuts, *holes, *[S.cyl((x, 0.0072, z), (x, 0.03, z), 0.0052) for x, z in bolts], leg=round(D / 2, 4))
+    p.strip(bridge(d), FACE)
+    lowers(p, d, c, S.union(legs, post, k=0.006), S.union(legs, post, k=0.008), *bore(d, axle, -0.0205, 0.0112), *cuts, *holes, *[S.cyl((x, 0.0072, z), (x, 0.03, z), 0.0052) for x, z in bolts], leg=round(D / 2, 4))
     sleeve(p, d, leg)
     wiper(p, d)
     axle_ends(p, d, 0.0500, x1 + 0.0004, r=axle - 0.00008, ri=axle - 0.0031, flange=axle + 0.0026, xr=x1 + 0.0030, mat='cap')
@@ -231,35 +226,8 @@ def solo(id, hose, leg, ear, bridge, canal=None, pinch=(-1,), axle=0.01008, tip=
     return p.done()
 
 
-def solo_crown(id, R, y1, front, back, top, under, pockets, slots, base=0.0275, c=(0.0010, 0.0022), up=0.0030, r1=0.0136):
-    """Tek taç: üstten görünüş (front, back) x yandan yüzler (top, under); pockets: üst yüzde [(çokgen, taban)], slots: ön yüzde [(çokgen, derinlik z'si)]. Borular taçtan `up` kadar taşar, kapakları üstünde."""
-    p = Model(id + '.crown', (2.0, 1.5, 1.5, 1.1))
-    d = Dim(id)
-    X, Z, y0 = d.X, d.Z, d.low
-    side = [(X, Z + R * 0.94), (X + R * 0.5, Z), (X, Z - R * 0.94)]
-    plan = F.soften(both(shapely.Polygon(np.vstack([spline(front, 50), side, spline(back, 50)]))), 0.004)
-    T, B = F.lerp_z(top), F.lerp_z(under)
-    arm = prism(plan, lambda x, z: B(np.abs(x)), lambda x, z: T(np.abs(x)), 'y', 0, c, 0.0010)
-    seat = turn([(0, -0.0290), (base - 0.0050, -0.0290), (base, -0.0235), (base, -0.0090), (base - 0.0012, -0.0078), (0, -0.0078)])
-    sock = turn([(0, y0), (R - 0.0012, y0), (R, y0 + 0.0014), (R, y1 - 0.0020), (R - 0.0020, y1), (0, y1)], (X, 0, Z)).mirror()
-    body = S.cut(S.union(S.union(arm, seat, k=0.0030), sock, k=0.0030), tyre_relief(d), k=0.0022)
-    cuts = [prism(both(F.soften(shapely.Polygon(q), 0.0024)), b, 0.04, 'y', 0.0008) for q, b in pockets] + [prism(both(F.soften(shapely.Polygon(q), 0.0016)), z, 0.09, 'z', 0.0006) for q, z in slots]
-    tubes = [S.cyl((e * X, y0 - 0.02, Z), (e * X, 0.03, Z), d.r + 0.00012) for e in (1, -1)]
-    crown(p, S.cut(body, *cuts, *tubes, S.cyl((0, -0.06, 0), (0, 0.02, 0), 0.0150), k=0.0006))
-    caps(p, d, y1, up, r1, True)
-    steerer(p, -0.0240)
-    return p.done()
-
-
-def facet(outer, front, w, k):
-    """Kemerin ön yüzü: dış kenardan w içeride, ona koşut bir kırım; dışı k eğimle geri düşer. Işık kemer boyunca tek uzun çizgi çizer."""
-    o = np.asarray(outer)
-    A = Flat(both(shapely.Polygon(np.vstack([o, [(0, -0.05), (o[0, 0], -0.05)]]))), 0.0006)
-    return lambda x, y: front(x, y) - np.maximum(w + A(x, y), 0) * k
-
-
 # ---------------------------------------------------------------- 38, 36, 34: tek taçlı üçlü
-HOSE38, HOSE36, HOSE34, HOSEDJ = (0.215, 212, 0.0226), (0.212, 212, 0.0214), (0.210, 212, 0.0196), (0.190, 212, 0.0220)
+HOSE38, HOSE36, HOSE34, HOSEDJ = (0.215, 212, 0.0226), (0.212, 212, 0.0214), (0.210, 212, 0.0196), (0.190, 212, 0.0216)
 MOUNT = dict(leg=(0.012, 0.004, 0.0098), up=(0.066, 0.006, 0.0112))
 
 
@@ -311,36 +279,15 @@ def rox34_crown():
 
 
 # ---------------------------------------------------------------- 36 DJ: 26 tekerin kısa çatalı
-def archdj(d):
-    """Alçak, köşeli ve penceresiz kemer: boruya, korkuluğa vurunca kırılmasın diye dolu yüz; tepesinde sığ bir pano."""
-    outer = spline([(0.0740, 0.165), (0.0800, 0.205), (0.0840, 0.245), (0.0850, 0.285), (0.0835, 0.318), (0.0755, 0.3450), (0.0610, 0.3640), (0.0420, 0.3735), (0.0200, 0.3765), (0, 0.3770)], 70)
-    inner = spline([(0, 0.3560), (0.0200, 0.3550), (0.0330, 0.3490), (0.0405, 0.3360), (0.0440, 0.3140), (0.0465, 0.2850), (0.0500, 0.2450), (0.0560, 0.2050), (0.0640, 0.1650)], 70)
-    P = F.soften(both(shapely.Polygon(np.vstack([outer, inner]))), 0.002)
-    bk = F.lerp_z([(0.165, 0.0170), (0.23, 0.0230), (0.28, 0.0340), (0.315, 0.0445), (0.337, 0.0490), (0.377, 0.0530)])
-    fy = F.lerp_z([(0.165, 0.0215), (0.20, 0.0320), (0.24, 0.0460), (0.28, 0.0600), (0.315, 0.0695), (0.345, 0.0745), (0.377, 0.0765)])
-    fr = facet(outer, lambda x, y: fy(y) - (x / 0.08) ** 2 * 0.0060, 0.0070, 0.55)
-    hoop = prism(P, lambda x, y: bk(y), fr, 'z', 0, (0.0016, 0.0046), 0.0012)
-    ribs = [(0, 0.34, 0, 0.40), (0.022, 0.345, 0.034, 0.385), (0.038, 0.336, 0.072, 0.366)]
-    # Pano omza dek iner: kenarı iki yanda da aynı kalınlıkta, düz tabanlı sığ oluk
-    pan = both(shapely.Polygon(np.vstack([outer, inner]))).buffer(-0.0062).intersection(shapely.box(-0.1, 0.2900, 0.1, 0.40))
-    return hoop, [hollow(P, bk, fr, 0.316, ribs, 0.0044, 0.0108), prism(F.soften(pan, 0.0026), lambda x, y: fr(x, y) - 0.0036, 0.12, 'z', 0, (0.0012, 0), 0.0008)]
-
-
 def rox36dj_lowers():
-    return solo('rox36dj', HOSEDJ, [(-0.022, 0.0380), (0.0, 0.0416), (0.04, 0.0434), (0.10, 0.0446), (0.335, 0.0450)], 0.0190, archdj, None, pinch=(1, -1), axle=0.0118)
+    """Penceresiz, dolu yüzlü köprü: boruya, korkuluğa vurunca kırılmasın."""
+    leg = [(-0.022, 0.0374), (0.0, 0.0396), (0.04, 0.0414), (0.10, 0.0428), (0.335, 0.0436)]
+    bridge = lambda d: serit.bridge(hoop(d, 0.0020, 0.0010, (0.0012, 0.0012, 0.0012, 0.0012, 0.0036, 0.0036, 0.0022, 0, 0, 0, 0)), plate(), soft=0.0032)
+    return solo('rox36dj', HOSEDJ, leg, 0.0184, bridge, None, pinch=(1, -1), axle=0.0118, out=0.0190, mount=MOUNT)
 
 
 def rox36dj_crown():
-    return solo_crown(
-        'rox36dj', 0.0240, -0.0040,
-        [(0, 0.0315), (0.020, 0.0315), (0.036, 0.0330), (0.050, 0.0375), (0.0640, 0.0410)],
-        [(0.0640, -0.0040), (0.0480, -0.0060), (0.0350, -0.0140), (0.0215, -0.0235), (0.0100, -0.0272), (0, -0.0275)],
-        [(0, -0.0078), (0.034, -0.0078), (0.050, -0.0062), (0.09, -0.0060)],
-        [(0, -0.0320), (0.030, -0.0310), (0.048, -0.0300), (0.09, -0.0300)],
-        [],
-        [([(0.0060, -0.0125), (0.0420, -0.0120), (0.0420, -0.0165), (0.0340, -0.0215), (0.0060, -0.0205)], lambda x, y: np.interp(np.abs(x), [0, 0.030, 0.05], [0.0288, 0.0290, 0.0325]))],
-        r1=0.0118,
-    )
+    return solo_top('rox36dj', 0.0216, 0.0286, 0.0258, 0.0240, 0.0030, -0.0166, 0.0056)
 
 
 PARTS = {'rox40.lowers': rox40_lowers, 'rox40.crown': rox40_crown, 'rox40.top': rox40_top, 'rox38.lowers': rox38_lowers, 'rox38.crown': rox38_crown, 'rox36.lowers': rox36_lowers, 'rox36.crown': rox36_crown, 'rox34.lowers': rox34_lowers, 'rox34.crown': rox34_crown, 'rox36dj.lowers': rox36dj_lowers, 'rox36dj.crown': rox36dj_crown}
@@ -351,7 +298,7 @@ META, OCCLUDERS, SCENE = wire(
         'rox38': dict(d=Dim('rox38'), bike='poyraz', hose=HOSE38, leg=-0.0129, print=0.0222),
         'rox36': dict(d=Dim('rox36'), bike='yoruk', hose=HOSE36, leg=-0.0129, print=0.0210),
         'rox34': dict(d=Dim('rox34'), bike='yoruk', hose=HOSE34, leg=-0.0129, print=0.0193),
-        'rox36dj': dict(d=Dim('rox36dj'), bike='taklaci', hose=HOSEDJ, leg=-0.0010, print=0.0225),
+        'rox36dj': dict(d=Dim('rox36dj'), bike='taklaci', hose=HOSEDJ, leg=-0.0129, print=0.0218),
     },
 )
 GROUND = None

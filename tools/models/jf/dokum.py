@@ -130,11 +130,13 @@ ARCH = np.array(
 def arch(d, thin=0.0, bar=0.0, root=0.0):
     """Köşeli köprü (Rokko, Durolite) bu gövdeye göre: kökleri ağızla ve bacakla birlikte kayar. thin: kolun, bar: bağın, root: kökün incelmesi (m)."""
     q = ARCH.copy()
+    up = d.R - 0.374
     t = np.clip((q[0, 1] - q[:, 1]) / (q[0, 1] - 0.3339), 0, 1)
     q[:, 0] += (d.X - 0.0700) * t - (thin * (1 - abs(2 * t - 1)) + root * t**2) * 0.7
-    q[:, 1] += (d.S0 - 0.3339) * t - bar * 0.6 * (1 - t)
+    q[:, 1] += (d.S0 - up - 0.3339) * t - bar * 0.6 * (1 - t)
     q[:, 2] += (d.X - 0.0700) * t + root * t**2 * 0.3
-    q[:, 3] += (d.S0 - 0.3339) * t + thin * 0.5 * (1 - abs(2 * t - 1)) + bar * 0.4 * (1 - t)
+    q[:, 3] += (d.S0 - up - 0.3339) * t + thin * 0.5 * (1 - abs(2 * t - 1)) + bar * 0.4 * (1 - t)
+    q[:, [1, 3]] += up
     return q
 
 
@@ -157,14 +159,16 @@ HOOP = np.array(
 
 
 def hoop(d, thin=0.0, front=0.0, groove=None):
-    """Yay köprü (Rox, Z1) bu gövdeye göre: kök ağızla birlikte kayar. thin: kolun ve bağın incelmesi, front: önün geri çekilmesi (m), groove: oluğun derinliği (satır satır)."""
+    """Yay köprü (Rox, Z1) bu gövdeye göre: kök ağızla, tamamı tekerin boyuyla kayar. thin: kolun ve bağın incelmesi, front: önün geri çekilmesi (m), groove: oluğun derinliği (satır satır)."""
     q = HOOP.copy()
     t = np.clip((0.4185 - q[:, 1]) / (0.4185 - 0.3379), 0, 1)
-    dx, dy = d.X - 0.0705, d.S0 - 0.3379
+    up = d.R - 0.374
+    dx, dy = d.X - 0.0705, d.S0 - up - 0.3379
     q[:, 0] += dx * t - thin * 0.7 * t
     q[:, 1] += dy * t - thin * (1 - t)
     q[:, 2] += dx * t + thin * 0.25 * t
     q[:, 3] += dy * t
+    q[:, [1, 3]] += up
     q[:, 4] -= front
     if groove:
         q[:, 12] = groove
