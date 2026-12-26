@@ -24,8 +24,13 @@ export function createEngine(ctx, bus, state, o) {
   state.note = music.note; state.bike = o.bike; const shots = createShots(M, bus, state); // ödül sesleri müziğin o anki perdesinden çalar
   bus.on('combo', e => { combo = e.state === 'add' ? sat((e.total * e.mult) / 2500) * 0.6 + 0.15 : 0; }); bus.on('transfer', () => { heat = Math.min(1, heat + 0.35); }); bus.on('chain', e => { if (e.phase === 'link') heat = Math.min(1, heat + 0.1 * Math.min(4, e.n)); });
   // Çeken arkadaş ve sürücünün soluğu
-  const voices = createKonus(ctx, o.lang); let line = null; const breath = createSoluk({ bus, play: (name, g) => { const n = voices.stock('soluk', name); if (n) voices.get('soluk', name + Math.floor(Math.random() * n), b => M.voice('fx', b, g, 0.97 + Math.random() * 0.06, 0, 0, 0.08)); } });
-  const friend = createDost({ bus, seen: o.seen, mode: () => (sound.friend > 0 ? state.dost : 'kapali'), quiet: () => state.talk, stock: k => voices.stock('soz', k), cut: () => { line?.stop(); line = null; }, say: (k, i) => { if (ctx.state === 'suspended' && !o.offline) return 0; voices.get('soz', k + i, b => { line = M.talk(b); o.said?.(k + i); }); return voices.ms('soz', k + i) / 1000; } });
+  const voices = createKonus(ctx, o.lang); let line = null, turn = 0; const breath = createSoluk({ bus, play: (name, g) => { const n = voices.stock('soluk', name); if (n) voices.get('soluk', name + Math.floor(Math.random() * n), b => M.voice('fx', b, g, 0.97 + Math.random() * 0.06, 0, 0, 0.08)); } });
+  /** Sözü çalar. Telefon yetişemez de geç çözülürse söz atlanır: geç kalan "zıpla" yanıltır. */
+  const talk = name => { const n = ++turn, t0 = ctx.currentTime; voices.get('soz', name, b => { if (n !== turn || (!o.offline && ctx.currentTime - t0 > 0.5)) return; line?.stop(); line = M.talk(b); o.said?.(name); }); return voices.ms('soz', name) / 1000; };
+  const friend = createDost({
+    bus, seen: o.seen, mode: () => (!(sound.friend > 0 && sound.sound > 0) ? 'kapali' : state.other && state.dost === 'acik' ? 'ders' : state.dost), // oyunun sesi kapalıysa o da susar; oyuncu kendi müziğini dinliyorsa yalnız ders ve yarışta konuşur
+    quiet: () => state.talk, stock: k => voices.stock('soz', k), cut: () => { turn++; line?.stop(); line = null; }, say: (k, i) => (ctx.state === 'suspended' && !o.offline ? 0 : talk(k + i)),
+  });
   bus.on('mission', e => { if (e.state === 'start' && e.kind === 'race') voices.warm('soz', ['say30', 'say20', 'say10', 'git0']); }); M.speech.value = vol(sound.friend);
   const musicVol = () => (state.other ? 0 : vol(sound.music) * 0.95); M.sound.value = vol(sound.sound); M.musicVol.value = musicVol();
   function cues(view) {
@@ -41,6 +46,8 @@ export function createEngine(ctx, bus, state, o) {
   };
   return {
     M, shots, music, amb, friend, voices,
+    /** Ayarda dinletir: arkadaş kısa bir söz söyler. */
+    async sample() { await voices.load(); if (state.dost === 'kapali' || !(sound.friend > 0) || friend.talking || state.talk) return; const n = voices.stock('soz', 'basla'); if (n) talk('basla' + Math.floor(Math.random() * n)); },
     /** Göbeği iki saniye döndürüp dinletir. */
     spinHub(item) { show ||= createHub(ctx, M.bus.ui); show.use(item); showT = 0; },
     volume(k) { (k === 'music' ? M.musicVol : k === 'friend' ? M.speech : M.sound).setTargetAtTime(k === 'music' ? musicVol() : vol(sound[k]), ctx.currentTime, 0.04); },
@@ -61,10 +68,10 @@ const CONTEXT = [{ latencyHint: 'balanced', sampleRate: 32000 }, { latencyHint: 
 
 /** opts.touch: telefon; opts.level: açılış kademesi ('low' aynı anda en az ses çalar). */
 export function createAudio(bus, opts = {}) {
-  const AC = globalThis.AudioContext || globalThis.webkitAudioContext, vols = { sound: 0.8, music: 0.5, hub: 1, friend: 0.8 }, state = { vol: vols, helmet: opts.helmet ?? true, player: null, other: false, talk: false, dost: 'acik' }; let ctx = null, E = null, dead = !AC;
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext, vols = { sound: 0.8, music: 0.5, hub: 1, friend: 0.8 }, state = { vol: vols, helmet: opts.helmet ?? true, player: null, other: false, talk: false, dost: 'acik', dil: '' }; let ctx = null, E = null, dead = !AC, trial = 0;
   const bank = dead ? null : loadBank(), load = { voices: opts.level === 'low' ? 22 : opts.touch ? 30 : 56, bank, awake: () => ctx.state === 'running', boost: opts.touch ? 1.4 : 1, bike: opts.bike, hub: opts.hub, seen: opts.seen };
   bus.on('equip', e => { if (e.slot === 'helmet') state.helmet = byId[e.id]?.style !== 'none'; });
-  const silent = () => vols.sound <= 0 && vols.music <= 0 && vols.friend <= 0;
+  const silent = () => vols.sound <= 0 && vols.music <= 0;
   const resume = () => { if (ctx && ctx.state !== 'running' && !document.hidden && !silent()) ctx.resume().catch(() => {}); }, rest = () => { if (ctx?.state === 'running') ctx.suspend().catch(() => {}); };
   function open() {
     for (const o of opts.touch ? CONTEXT : CONTEXT.slice(1)) try { return new AC(o); } catch { /* bu hız desteklenmiyor: sıradaki */ }
@@ -72,7 +79,7 @@ export function createAudio(bus, opts = {}) {
   }
   const api = {
     /** Ağı kurar ama sesi başlatmaz (yükleme sırasında çağrılır: ilk dokunuş kare düşürmesin). */
-    prepare() { if (dead || ctx) return; try { ctx = open(); ctx.onstatechange = () => { if (globalThis.document?.hidden || silent()) rest(); }; E = createEngine(ctx, bus, state, load); } catch (e) { console.warn('[ses] kapalı:', e.message); dead = true; ctx = E = null; } },
+    prepare() { if (dead || ctx) return; try { ctx = open(); ctx.onstatechange = () => { if (globalThis.document?.hidden || silent()) rest(); }; E = createEngine(ctx, bus, state, { ...load, lang: state.dil }); } catch (e) { console.warn('[ses] kapalı:', e.message); dead = true; ctx = E = null; } },
     unlock() { api.prepare(); resume(); },
     update(dt, s) { if (bank && !bank.done) bank.step(s.paused ? 7 : 3, s.paused); if (E && ctx.state === 'running') E.update(dt, s); else if (s.view?.cues) s.view.cues.n = 0; },
     setVolume(k, v) { if (!(k in vols)) return; vols[k] = clamp(+v || 0, 0, k === 'hub' ? 1.5 : 1); if (k !== 'hub') E?.volume(k); if (silent()) rest(); else resume(); },
@@ -82,8 +89,10 @@ export function createAudio(bus, opts = {}) {
     tap() { if (!E || ctx.state !== 'running' || !ctx.createMediaStreamDestination) return null; const d = ctx.createMediaStreamDestination(); E.M.out.connect(d); return { stream: d.stream, close() { try { E.M.out.disconnect(d); } catch { /* bağlam kapanmış */ } } }; },
     /** Arkadaş konuşuyor. */
     under(on) { state.talk = !!on; E?.M.under(on); },
-    /** Çeken arkadaş: 'acik' | 'ders' (yalnız ders ve yarış). Sesi sıfırsa hiç konuşmaz. */
-    dost(v) { state.dost = v; },
+    /** Çeken arkadaş: 'acik' | 'ders' (yalnız ders ve yarış) | 'kapali'; dil: '' (oyununki) ya da SESLI'den biri (dost.js). Sesi sıfırsa da konuşmaz. */
+    dost(v, dil = state.dil) { state.dost = v; state.dil = dil; E?.voices.use(dil); },
+    /** Ayar değişince arkadaşın sesi duyulur; kaydırırken bir kez. */
+    dostDene() { clearTimeout(trial); trial = setTimeout(() => { if (E && ctx.state === 'running') E.sample(); }, 350); },
     play(name, ...a) { if (E && ctx.state === 'running') E.shots[name]?.(...a); },
     /** Garajda seçilen göbeğin sesi (katalog kaydı). */
     spinHub(item) { if (E && ctx.state === 'running') E.spinHub(item); },

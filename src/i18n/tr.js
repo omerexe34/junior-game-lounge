@@ -1299,7 +1299,9 @@ export default {
   'Unmute {name}': '{name} duyulsun',
   'Voices': 'Konuşmalar',
   'Friend with the camera': 'Çeken arkadaş',
-  'The friend with the camera talks': 'Çeken arkadaş konuşur',
+  'The friend talks': 'Arkadaş konuşur',
+  'Language of the friend': 'Arkadaşın dili',
+  'Same as the game': 'Oyunla aynı',
   'The whole ride': 'Sürüş boyunca',
   'Lessons and races': 'Ders ve yarışta',
 
