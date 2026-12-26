@@ -8,7 +8,7 @@ import { open } from './yerel.mjs';
  * Sunucuyu Cloudflare'e yükler ve oyunun bakacağı adresi yazar. Bir kez: npm ci --prefix server/bulut. Sonra her yeni sürümde: node server/bulut/yolla.mjs
  *   CLOUDFLARE_API_TOKEN   "Edit Cloudflare Workers" yetkili anahtar. Yoksa "dummy" gider: bulut oturumunda ağ geçidi yerine gerçeğini koyar. Dosyaya yazılmaz, ekrana basılmaz.
  *   CLOUDFLARE_ACCOUNT_ID  birden çok hesap varsa hangisi
- * --sina: hiçbir şey yollamaz, yalnız sınar ve paketler · --durum: ayakta mı, kaç kişi sürüyor · --geri: bir önceki sürüme döner (veriler yerinde kalır).
+ * --sina: hiçbir şey yollamaz, yalnız sınar ve paketler · --durum: ayakta mı, kaç kişi sürüyor · --geri: bir önceki sürüme döner (veriler yerinde kalır; server/src/schema.js'e adım ekleyen bir sürümün gerisine dönülmez, eski sunucu yeni depoyu açmaz).
  * Sırası: burada sına, hesabı bul, workers.dev adını al (hiç alınmamışsa), yükle, yanıt verene dek bekle, online.json'a yaz.
  */
 const here = fileURLToPath(new URL('.', import.meta.url)), API = process.env.CLOUDFLARE_API_BASE_URL || 'https://api.cloudflare.com/client/v4', token = process.env.CLOUDFLARE_API_TOKEN || 'dummy', NAME = /"name": "([\w-]+)"/.exec(readFileSync(here + 'wrangler.jsonc', 'utf8'))[1];
@@ -52,7 +52,7 @@ const jobs = {
   },
   '--sina': prepare,
   async '--durum'() { const id = await account(), address = `${NAME}.${await subdomain(id)}.workers.dev`, r = await fetch(`https://${address}/health`, { dispatcher, signal: AbortSignal.timeout(15000) }).catch(e => ({ status: 0, text: async () => root(e) })); console.log(`https://${address}: ${r.status} ${(await r.text()).slice(0, 300)}`); },
-  async '--geri'() { wrangler(['rollback', '--yes', '--message', 'geri'], await account()); console.log('Bir önceki sürüme dönüldü.'); },
+  async '--geri'() { wrangler(['rollback', '--yes', '--message', 'geri', '--durable-objects-code-update-mode', 'immediate'], await account()); console.log('Bir önceki sürüme dönüldü.'); await sleep(3000); await jobs['--durum'](); },
 };
 async function prepare() {
   await rehearse(); wrangler(['deploy', '--dry-run', '--outdir', 'dist']); const version = new Date().toISOString().slice(0, 10).replaceAll('-', '.') + '-' + createHash('sha256').update(readFileSync(here + 'dist/isci.js')).digest('hex').slice(0, 6); console.log(`Paket hazır: sürüm ${version}`); return version;
