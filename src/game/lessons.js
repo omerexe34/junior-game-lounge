@@ -36,7 +36,8 @@ export function createLessons({ player: P, ground, store, bus }) {
       const ride = P.mode === 'ride'; clock += dt; t += dt; firm = ride && !P.airborne ? firm + dt : 0; calm = P.rub > 0 ? Math.min(calm, 0) : calm + dt; if (P.onStairs && P.vel.y < 0) stairs -= P.vel.y * dt * k;
       if (Math.abs(inp.steer) > 0.15) learn('steer'); if (P.trick && auto !== 'trick') learn('trick');
       if (now) {
-        if (P.airborne && !flown) { flown = true; t = 0; auto = auto && now === 'trick' ? 'trick' : ''; if (now === 'hop') stop(CALM); }
+        if (P.airborne && !flown && now === 'hop' && P.airTime < 0.11) auto = 'late'; // tekerler zıplamadan kesildi (rampanın kenarı): zıplama hâlâ geçerliyken yapılır, ders ikinci kez açılmaz
+        else if (P.airborne && !flown) { flown = true; t = 0; auto = auto && now === 'trick' ? 'trick' : ''; if (now === 'hop') stop(CALM); }
         const v = Math.hypot(P.vel.x, P.vel.z); gap -= v * dt * k; // kendiliğinden zıplama en geç kenarın ucunda: hızlanan bisiklet dudağı dokunuşu beklerken geçmesin
         if (!ride || P.rub > 0 || flown && !P.airborne || t > WAIT.lip + 1) stop(AFTER.lesson); else if (!auto && (t > (flown ? WAIT.air : WAIT.lip) || !flown && gap < 0.15 + v * 0.05)) auto = flown ? 'trick' : 'hop';
         if (auto === 'trick') { inp.trick = 'oto'; if (P.trick?.k > 0.6) learn('trick'); }
@@ -44,6 +45,6 @@ export function createLessons({ player: P, ground, store, bus }) {
       const slow = now && !auto; k += ((slow ? SLOW : 1) - k) * Math.min(1, dt * (slow ? 22 : 12));
     },
     /** Yardımın çıktısının üstüne: kendiliğinden zıplama. */
-    steer(out) { if (auto === 'hop') out.hop = HOP; },
+    steer(out) { if (auto === 'hop') out.hop = HOP; else if (auto === 'late') { out.hop = HOP; out.leap = 2; } },
   };
 }
