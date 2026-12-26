@@ -153,6 +153,6 @@ test('garaj: ölçüler tek satır; bisikletin beş çubuğu var, parçanın en 
     for (const i of list) { const q = bars(slot, l, { ...l, [slot]: i.id }); assert.ok(q.length >= 1 && q.length <= 2 || slot === 'rims' && list.every(i => !i.add), `${b.id} ${i.id}: ${q.length} çubuk`); for (const [name, now, then] of q) { assert.ok(ok(now) && ok(then), `${b.id} ${i.id} ${name} ${now} ${then}`); top = Math.max(top, then); if (Math.abs(then - now) > 0.12) moved = true; } }
     assert.ok(top > 0.999 && moved, `${b.id} ${slot} ${top}`);
   }
-  const he = bars('helmet', D, { ...D, helmet: 'he_karbon' }); assert.deepEqual(he.map(q => q[0]), ['Protection']); assert.ok(he[0][1] < 0.4 && he[0][2] > 0.99); assert.deepEqual(bars('jersey', D, { ...D, jersey: 'je_siyah' }), [], 'yalnız görünüş');
+  const he = bars('helmet', { ...D, helmet: 'he_bere' }, { ...D, helmet: 'he_karbon' }); assert.deepEqual(he.map(q => q[0]), ['Protection']); assert.ok(he[0][1] < 0.4 && he[0][2] > 0.99); assert.deepEqual(bars('jersey', D, { ...D, jersey: 'je_siyah' }), [], 'yalnız görünüş');
   for (const i of ITEMS) { assert.ok((i.desc || '').split(/\s+/).length <= 5, `${i.id}: ${i.desc}`); assert.doesNotMatch(i.name + (i.desc || ''), /[;.–—]\s|[;.–—]$/, i.id); }
 });
