@@ -21,6 +21,9 @@ const CLANG = 0.2; // basamak vuruşunun kadrodaki çınlaması (sönüm); sıkl
 /** Taşlı yolun dalgası: uyumsuz üç dalga, düzenli sallanmaz. -0,5..1. 50 turda bir başa döner; her karede altı sinüs almamak için baştan hesaplanır. */
 const TURNS = 50, STONES = Float32Array.from({ length: TURNS * 40 }, (_, i) => { const q = i / 40 * Math.PI * 2; return 0.25 + (Math.sin(q) + Math.sin(q * 0.62 + 1.7) + 0.7 * Math.sin(q * 1.74 + 0.6)) * 0.28; });
 const stony = turn => STONES[Math.floor((turn < 0 ? turn + TURNS : turn) * 40) % STONES.length];
+/** Tek tekerde dingil yerden bir yarıçap yukarıda kalır: araç çizgisi arka tekerin değdiği yerde döndüğü için bisiklet o kadar kaldırılır (m, çizgiye dik). */
+export const raise = rel => R / Math.cos(clamp(rel, 0, 1.15)) - R;
+
 /** Sönümlü yay, küçük alt adımlarla. s: [yer, hız] */
 function ring(s, w, z, dt) { const n = Math.max(1, Math.ceil(dt * w * 3)), h = dt / n; for (let i = 0; i < n; i++) { s[1] -= (s[0] * w * w + 2 * z * w * s[1]) * h; s[0] += s[1] * h; } return s[0]; }
 
@@ -71,8 +74,7 @@ export function createWheels({ ground, player: P }) {
   }
 
   /** geo: bisikletin ölçüleri; hs: hızın büyüklüğü; load: sürücünün bastırdığı pay (0..1); axF, axR: çizilen dingiller (araç çerçevesinde, bir önceki kareden); lift: araç çizgisinin fizikten yukarı çizildiği pay (kaplama). */
-  /** Tek tekerde dingil yerden bir yarıçap yukarıda kalır: araç çizgisi arka tekerin değdiği yerde döndüğü için bisiklet o kadar kaldırılır (m, çizgiye dik). */
-  const raised = () => { const W = P.wheelie; return W && (W.on || W.k > 0.02) && P.grounded ? R / Math.cos(clamp(wrap(P.pitch - W.slope), 0, 1.15)) - R : 0; };
+  const raised = () => { const W = P.wheelie; return W && (W.on || W.k > 0.02) && P.grounded ? raise(wrap(P.pitch - W.slope)) : 0; };
 
   function update(dt, geo, hs, load, axF, axR, lift = 0) {
     const wb = geo.wheelbase, zF = axF && axF.z > 0.3 ? axF.z : wb / 2, zR = axR && axR.z < -0.3 ? axR.z : -wb / 2, trF = Math.max(0.05, frontTravel(geo)) * BUMPER, hard = !(geo.travelR > 0), trR = hard ? 0.07 : geo.travelR, sy = Math.sin(P.yaw + (P.turn || 0)), cy = Math.cos(P.yaw + (P.turn || 0)), sp = Math.sin(P.pitch), cp = Math.cos(P.pitch), on = P.grounded && !P.airborne;

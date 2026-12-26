@@ -32,7 +32,7 @@ test('duruş: teker yolu kadar döner, havada, harekette, yürürken, düşerken
 test('tek teker: ön kalkıkken arka teker yerde kalır, yakında da uzakta da', () => {
   finish(far.dressing(loadoutOf({}))); const pose = createOtherPose({ ground: flat, deck: flat }), dt = 1 / 60; pose.use(far); const at = p => p.y * pose.vf.elements[5] + p.z * pose.vf.elements[9] + pose.vf.elements[13]; let z = 0;
   const rear = (near, o) => { pose.reset(); for (let i = 0; i < 60; i++) { z += 6 * dt; pose.place(view({ z, ...o }), dt, near, 'marti'); } const { axleR, axleF } = far.bike.points; return [at(axleR), at(axleF)]; };
-  for (const near of [false, true]) { const [r0] = rear(near, {}), pitch = 0.42, y = -far.bike.points.axleR.z * Math.sin(pitch), [r, f] = rear(near, { pitch, manual: 1, y }); assert.ok(Math.abs(r - r0) < 0.06, `arka teker ${r - r0}`); assert.ok(f - r > 0.35, `ön teker ${f - r}`); }
+  for (const near of [false, true]) for (const pitch of [0.42, 0.85]) { const [r0] = rear(near, {}), y = -far.bike.points.axleR.z * Math.sin(pitch), [r, f] = rear(near, { pitch, manual: 1, y }); assert.ok(Math.abs(r - r0) < 0.06, `arka teker ${r - r0}`); assert.ok(f - r > 0.35, `ön teker ${f - r}`); }
 });
 
 test('ad levhaları birbirinin üstüne binmez, kalabalıkta yalnız öndekilerin adı yazılır', async () => {
