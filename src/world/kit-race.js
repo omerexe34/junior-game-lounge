@@ -84,10 +84,16 @@ function asiliSemsiye(S, far) {
   S.brush('#6b4a30', { sway: 0.03 }); if (!far) S.quad([-0.014, -0.78, 0], [0.014, -0.78, 0], [0.014, 0, 0], [-0.014, 0, 0]).quad([0.014, -0.78, 0], [-0.014, -0.78, 0], [-0.014, 0, 0], [0.014, 0, 0]);
 }
 
+/** İpe sarılı sarmaşık, 0.8 m: yaprak kümeleri ve bir ampul (gece yanar). */
+function sarmasikDal(S, far) {
+  const r = [[-0.34, 0.02, 0.07, '#4d7a35'], [-0.12, -0.05, -0.06, '#5f8c3d'], [0.1, 0.02, 0.06, '#45702f'], [0.32, -0.06, -0.05, '#699642']]; for (const [x, y, z, c] of far ? r.slice(1, 3) : r) { S.at(x, y, z, x * 9, 0.5, 0.3).brush(c, { gloss: 0.15, sway: 0.03 }); const k = far ? 0.3 : 0.2; lev(S, [-k, -0.17, 0], [k, -0.17, 0], [k * 0.8, 0.13, 0.05], [-k * 0.8, 0.13, 0.05]); if (!far) S.quad([-0.14, -0.1, 0.12], [0.15, -0.24, 0.1], [0.17, 0.02, -0.12], [-0.12, 0.08, -0.1]).quad([-0.12, 0.08, -0.1], [0.17, 0.02, -0.12], [0.15, -0.24, 0.1], [-0.14, -0.1, 0.12]); }
+  S.at(0.02, -0.2, 0).brush('#ffe2a8', { gloss: 0.6, glow: 1, sway: 0.03 }).lathe([[0, -0.07], [0.055, 0], [0, 0.07]], far ? 4 : 5);
+}
+
 const P = (build, d, lod, o = {}) => ({ build, d, lod, far: true, keep: true, ...o }), TEK = (build, d) => ({ build, d, keep: true });
 export const YARIS = {
   ...Object.fromEntries(KISI.map((k, i) => ['seyirci' + i, P((S, far) => kisi(S, far, k), 130, 14, { far2: true, shadow: false })])), fotografci: P(fotografci, 90, 14), bariyer: TEK(bariyer, 90), balya: P(balya, 110, 16), minder: TEK(minder, 110), cadir: TEK(cadir, 240),
-  sismeTak: P(sismeTak, 420, 30, { far2: true }), kagitFener: P(kagitFener, 190, 16, { shadow: false }), asiliSemsiye: P(asiliSemsiye, 200, 20),
+  sismeTak: P(sismeTak, 420, 30, { far2: true }), kagitFener: P(kagitFener, 190, 16, { shadow: false }), asiliSemsiye: P(asiliSemsiye, 200, 20), sarmasikDal: P(sarmasikDal, 120, 18, { shadow: false }),
 };
 /** Seyirci türlerinin sayıları: ayakta duranlar ve tribünde oturanlar. */
 export const AYAKTA = KISI.flatMap((k, i) => (k.otur ? [] : [i])), OTURAN = KISI.flatMap((k, i) => (k.otur ? [i] : []));

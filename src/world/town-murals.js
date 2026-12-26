@@ -36,7 +36,7 @@ class Ag {
 
 /** Resmin sırası basamağın alnıdır: aşağıdan ve denizden bakınca alınlar üst üste gelir, resim tamamlanır. */
 function buyukMerdiven(G) {
-  const kol = layoutStair(STAIRS.find(s => s.id === 'c1')).filter(p => p.kind === 'flight'), toplam = kol.reduce((n, p) => n + p.steps, 0), N = 8, [r0, r1] = STEP[0].riser; let i = 0;
+  const kol = layoutStair(STAIRS.find(s => s.id === 'c1')).filter(p => p.kind === 'flight'), toplam = kol.reduce((n, p) => n + p.steps, 0), N = 8, [r0, r1] = STEP.boya; let i = 0;
   for (const p of kol) for (let j = 0; j < p.steps; j++, i++) {
     const c = Math.cos(p.yaw), n = Math.sin(p.yaw), w = p.w - 0.04, z = -p.len / 2 + (j + 1) * p.run, y = p.yTop - (j + 1) * p.rise, o = G.position.length / 3, s = { o: [p.x - c * w / 2 + n * z, y, p.z + n * w / 2 + c * z], r: [c, 0, -n], n: [n, 0, c], u0: -w / 2, v0: r0, kat: 'step' };
     for (const k of [1, 0]) for (let q = 0; q <= N; q++) { const [u, v0, , v1] = gradePicture(i, toplam, q / N); G.kose(s, w * q / N, (1 - k) * p.rise, u, k ? v1 : v0, 1, 0.3, 1); G.uv[G.uv.length - 1] = k ? r0 : r1; }

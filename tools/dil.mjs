@@ -63,7 +63,7 @@ export const free = k => NAMES.has(k) || BRAND.test(k) || !/\p{Ll}/u.test(k.repl
  */
 export const WAIT = [];
 /** Kataloğun başka kollarda yeniden adlandırılan bölümleri (yap/kask, yap/parca). */
-export const WAIT_SLOTS = ['helmet', 'goggles', 'armor', 'pads', 'gloves', 'shoes', 'brakes', 'tires', 'rims'];
+export const WAIT_SLOTS = ['helmet', 'goggles', 'armor', 'pads', 'gloves', 'shoes', 'tires', 'rims'];
 export const waiting = file => WAIT.some(w => w.test(file));
 
 /** Oyunun kaynak dosyaları (dil tabloları dışında), depo köküne göre. */
