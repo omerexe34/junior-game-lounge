@@ -14,11 +14,11 @@ CU, CY = .100, .050  # cam karesi: enine ±CU (yay boyunca), boyuna YC ± CY
 BOS = (.60, .02)  # resimde hiç boyanmayan nokta
 mm = 1e-3
 MODEL = {
-    'armeda': dict(RV=9., derin=.0135, dis=[(0, 1.6812), (0.022, 1.6826), (0.046, 1.6836), (0.066, 1.6824), (0.08, 1.6764), (0.089, 1.6654), (0.0915, 1.649), (0.09, 1.629), (0.085, 1.6105), (0.077, 1.5985), (0.064, 1.5925), (0.048, 1.5915), (0.035, 1.595), (0.0255, 1.6035), (0.0165, 1.615), (0.0075, 1.62), (0, 1.6208)]),
-    'yaris': dict(RV=.36, derin=.0150, dis=[(0, 1.6824), (0.022, 1.6836), (0.046, 1.683), (0.0665, 1.6789), (0.082, 1.6694), (0.0893, 1.655), (0.0888, 1.633), (0.0835, 1.6115), (0.0735, 1.5975), (0.057, 1.5912), (0.041, 1.5922), (0.0295, 1.5988), (0.0205, 1.609), (0.012, 1.6185), (0, 1.6215)]),
+    'armeda': dict(RV=9., derin=.0135, dis=[(0, 1.6812), (.030, 1.6830), (.058, 1.6842), (.0755, 1.6828), (.0862, 1.6765), (.0918, 1.6650), (.0922, 1.6500), (.0898, 1.6310), (.0852, 1.6130), (.0775, 1.6000), (.0665, 1.5938), (.0520, 1.5922), (.0385, 1.5945), (.0290, 1.6020), (.0205, 1.6130), (.0110, 1.6198), (0, 1.6212)]),
+    'yaris': dict(RV=.36, derin=.0150, dis=[(0, 1.6820), (.028, 1.6832), (.054, 1.6838), (.0725, 1.6800), (.0845, 1.6705), (.0896, 1.6560), (.0885, 1.6350), (.0838, 1.6135), (.0755, 1.5995), (.0620, 1.5925), (.0455, 1.5915), (.0325, 1.5970), (.0225, 1.6075), (.0125, 1.6180), (0, 1.6212)]),
     'ufuk': dict(RV=.170, derin=.0140, dis=[(0, 1.6836), (0.025, 1.6846), (0.05, 1.6832), (0.0715, 1.6776), (0.0862, 1.6672), (0.092, 1.652), (0.091, 1.63), (0.085, 1.61), (0.074, 1.5965), (0.058, 1.5898), (0.043, 1.5902), (0.031, 1.5965), (0.0215, 1.6075), (0.0125, 1.6172), (0, 1.6205)])}
 # süngerin yüze değdiği çizgi: önden görünen açı (90 üst, 0 yan, -90 burun) -> başın çevresinde açı, yükseklik
-TEMAS = [(90, 0, 1.6785), (70, 10, 1.6793), (50, 24, 1.6785), (35, 38, 1.6740), (18, 50, 1.6640), (0, 56, 1.6450), (-15, 55, 1.6240), (-28, 48, 1.6085), (-40, 38, 1.6010), (-52, 27, 1.6015), (-62, 19, 1.6065), (-72, 13, 1.6130), (-82, 7, 1.6230), (-90, 0, 1.6275)]
+TEMAS = [(90, 0, 1.6785), (70, 10, 1.6793), (50, 24, 1.6785), (35, 38, 1.6740), (18, 50, 1.6640), (0, 56, 1.6450), (-15, 55, 1.6240), (-28, 48, 1.6085), (-40, 38, 1.6010), (-52, 27, 1.6015), (-62, 19, 1.6065), (-72, 13, 1.6130), (-82, 7, 1.6195), (-90, 0, 1.6215)]
 YOL = [(.0872, .1262), (.0935, .1232), (.1005, .1185), (.1070, .1122), (.1115, .1050)]  # kolun üstten görünen yolu (x, z)
 
 birim = M.unit
@@ -34,7 +34,7 @@ class Kesit:
     """Bir düzeyin istasyonları: at(d, w) kenardan d içeride, cam yüzünden w derinde (mm)."""
     def __init__(s, o, n, Kf):
         s.o = o; s.P, s.m = kenar(o, n); s.n = n; th = np.degrees(np.arctan2(s.P[:, 1] - 1.642, s.P[:, 0])); th[0], th[-1] = 90, -90; s.th = th; T = K.tabla(TEMAS, th)
-        s.D = s.orta(Kf.P(np.radians(T[:, 0]), T[:, 1], .0008)); s.dis = birim(np.c_[-s.m, 0 * th]); b = s.D + np.c_[s.m, 0 * th] * (.0040 * np.interp(th, [-74, -56], [0, 1]))[:, None]; s.ic = s.orta(Kf.P(np.arctan2(b[:, 0], b[:, 2] - Kf.ZO), b[:, 1], .0014)); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s.at(0, 0), axis=0), axis=1))]; s.s = L / L[-1]; s.boy = L[-1]
+        s.D = s.orta(Kf.P(np.radians(T[:, 0]), T[:, 1], .0024)); s.dis = birim(np.c_[-s.m, 0 * th]); b = s.D + np.c_[s.m, 0 * th] * (.0040 * np.interp(th, [-74, -56], [0, 1]))[:, None]; s.ic = s.orta(Kf.P(np.arctan2(b[:, 0], b[:, 2] - Kf.ZO), b[:, 1], .0028)); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(s.at(0, 0), axis=0), axis=1))]; s.s = L / L[-1]; s.boy = L[-1]
     def orta(s, G): G[[0, -1], 0] = 0; return G
     def at(s, d, w): return s.orta(yuzey(s.o, *(s.P + s.m * (np.broadcast_to(d, (s.n,)) * mm)[:, None]).T, np.asarray(w) * mm))
     def bant(s, rows, yon, egim=(0, 0)):
@@ -61,12 +61,14 @@ def cerceve(H, ad):
         burun(p, o, ad, keep); kol(p, ad, keep)
     EK[ad](p, o); return p
 # ---------------------------------------------------------------- ön halkalar
+PAY = lambda th: np.interp(th, [-90, -72, -55, -30, 0, 25, 50, 90], [2.0, 2.4, 3.8, 5.2, 5.0, 3.6, 2.2, 1.8])  # camın kenarı çerçevenin dışından kaç mm içeride
 def on_armeda(s, koy, keep):
-    """Cam çerçevenin üstüne oturur: camın kalın kenarı, altından ince mat bir kenar."""
-    at = s.at; koy([at(1.7, -1.3), at(1.6, .5)], 'plastic', 'yan'); a = at(0, 1.0)
-    if keep == 5: return 0, at(1.6, .5)
-    if keep == 1: koy([at(1.6, .4), at(.5, .4), a], 'frame', 'on')
-    else: koy([at(1.6, .4), a], 'frame', 'on')
+    """Cam çerçevenin üstüne oturur: camın kalın kenarı, çevresinde yanakta ve altta genişleyen mat çerçeve (PAY)."""
+    at = s.at; e = PAY(s.th); a = at(0, 1.3)
+    if keep == 5: koy([at(e - .1, -.6), a], 'frame', 'on'); return 0, a
+    koy([at(e, -1.3), at(e - .1, .3)], 'plastic', 'yan')
+    if keep == 1: koy([at(e - .1, .3), at(np.minimum(.9, e * .4), -.1)], 'frame', 'on'); koy([at(np.minimum(.9, e * .4), -.1), a], 'frame', 'on')
+    else: koy([at(e - .1, .3), a], 'frame', 'on')
     return 0, a
 def halka(s, koy, keep, en, on, ic, mat_ic='plastic'):
     """Camı çevreleyen çerçeve: içe eğik pah (cam yuvasında), düz yüz, dışa eğik pah."""
@@ -78,7 +80,7 @@ def halka(s, koy, keep, en, on, ic, mat_ic='plastic'):
     return 0, a
 def on_yaris(s, koy, keep): return halka(s, koy, keep, np.interp(s.th, [-90, -70, -50, -10, 25, 60, 90], [5.0, 5.6, 7.2, 8.6, 8.0, 6.6, 7.4]), 1.7, 1.2)
 def on_ufuk(s, koy, keep): return halka(s, koy, keep, np.interp(s.th, [-90, -60, -20, 20, 60, 90], [3.6, 4.0, 4.6, 4.6, 3.6, 3.4]), .9, .9)
-ON = {'armeda': on_armeda, 'yaris': on_yaris, 'ufuk': on_ufuk}; CAM_IC = {'armeda': (1.7, -1.3, 2.7, -1.9), 'yaris': None, 'ufuk': None}
+ON = {'armeda': on_armeda, 'yaris': on_yaris, 'ufuk': on_ufuk}; CAM_IC = {'armeda': (PAY, -1.3, lambda th: PAY(th) + 1.0, -1.9), 'yaris': None, 'ufuk': None}
 CAM_EN = {'yaris': lambda th: np.interp(th, [-90, -70, -50, -10, 25, 60, 90], [5.0, 5.6, 7.2, 8.6, 8.0, 6.6, 7.4]) + .9, 'ufuk': lambda th: np.interp(th, [-90, -60, -20, 20, 60, 90], [3.6, 4.0, 4.6, 4.6, 3.6, 3.4]) + .6}
 
 
@@ -157,11 +159,11 @@ EK = {'armeda': lambda p, o: None, 'yaris': ek_yaris, 'ufuk': ek_ufuk}
 def cam(H, ad):
     o = MODEL[ad]; p = SPart(ad + '.cam', H.rig); p.opt = {'ilk': 1, 'scale': [(.1, .5), (.1, .5), .3, .3], 'floor': .75, 'alone': True}; dz, icp = (.0011, None) if CAM_IC[ad] is None else (-CAM_IC[ad][3] * -mm, CAM_IC[ad])
     for keep, n in KEEP:
-        P, m = kenar(o, n); th = np.degrees(np.arctan2(P[:, 1] - 1.642, P[:, 0])); th[0], th[-1] = 90, -90; kat = (1, 7, 5).index(keep); en = (icp[2] if keep == 1 else icp[0]) * np.ones(n) if icp else CAM_EN[ad](th) if keep != 5 else CAM_EN[ad](th) - .8; w = (icp[3] if keep == 1 else icp[1] - .3) * mm if icp else .0010 if keep != 5 else -.0002
+        P, m = kenar(o, n); th = np.degrees(np.arctan2(P[:, 1] - 1.642, P[:, 0])); th[0], th[-1] = 90, -90; kat = (1, 7, 5).index(keep); en = (icp[2] if keep == 1 else icp[0])(th) if icp else CAM_EN[ad](th) - {1: 0, 7: 2.0, 5: .8}[keep]; w = (icp[3] if keep == 1 else icp[1] - .3) * mm if icp else .0010 if keep != 5 else -.0002
         q = P + m * en[:, None] * mm; q[[0, -1], 0] = 0; yay = lambda q: np.c_[R * np.arcsin(np.clip(q[:, 0] / R, -1, 1)), q[:, 1]]; Q0 = yay(q); L = K.Plan(); L.add('dis', Q0); y = np.linspace(Q0[-1, 1], Q0[0, 1], (5, 3, 2)[kat]); L.add('orta', np.c_[0 * y, y]); L.weld(); Q, T = L.mesh(Cok(Q0).buffer(0), (.017, .028, .05)[kat], rim=0)
         def yap(Q, w): v = yuzey(o, R * np.sin(Q[:, 0] / R), Q[:, 1], w); v[np.abs(Q[:, 0]) < 1e-9, 0] = 0; return v, birim(np.stack([v[:, 0], (v[:, 1] - YC) * R / o['RV'], v[:, 2] - ZC], 1))
         v, nn = yap(Q, w); g = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]]); T = T[:, ::-1] if g[:, 2].sum() < 0 else T; f = [(v, nn, T)]
-        if icp and keep == 1: a, na = yap(Q0, w); e = P + m * icp[0] * mm; e[[0, -1], 0] = 0; b, _ = yap(yay(e), icp[1] * mm); d = birim(na + .9 * np.c_[-m, 0 * th]); d[[0, -1], 0] = 0; f.append(K.strip([a, b], [d, d]))  # cilalı kenar pahı: ışığı ayrı tutar
+        if icp and keep == 1: a, na = yap(Q0, w); e = P + m * icp[0](th)[:, None] * mm; e[[0, -1], 0] = 0; b, _ = yap(yay(e), icp[1] * mm); d = birim(na + .9 * np.c_[-m, 0 * th]); d[[0, -1], 0] = 0; f.append(K.strip([a, b], [d, d]))  # cilalı kenar pahı: ışığı ayrı tutar
         for a in f: b = M.mirror(a); p.add(a, 'lens', keep, w='head', uv=cam_uv(a[0])); p.add(b, 'lens', keep, w='head', uv=cam_uv(b[0]))
     return p
 
