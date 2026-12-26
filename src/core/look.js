@@ -3,7 +3,7 @@ import { clamp } from './math.js';
 export const TURN = 0.0066, TIP = 0.0048;   // rad/px: parmağın yolundan bakışın dönüşü (yana, dikey). 480 px yarım tur; bu katsayıyı kullanan her yerde el aynı alışkanlığı bulur
 const QUICK = 0.017;                        // sn: titreyen dokunuşu yumuşatan süre; yolun %95'i 50 ms'de ekrandadır
 const FLING = [150, 2600], FADE = 0.15;     // px/sn: bundan yavaş bırakılan bakış yerinde durur, en hızlısı; sn: fırlatılan bakışın sönmesi
-const FEEL = 0.05;                          // sn: bırakma hızının ölçüldüğü süre: durup kalkan parmak fırlatmaz (kalktığı kare sayılmaz, yarımdır)
+const FEEL = 0.05, BLANK = 0.03;                        // sn: bırakma hızının ölçüldüğü süre: durup kalkan parmak fırlatmaz; dokunuş ekranı bir kareyi olaysız geçebilir
 const TAP = [0.22, 10], TWICE = [0.36, 60]; // çift dokunuş: [süre (sn), yol (px)] ve [ara (sn), uzaklık (px)]
 const NEAR = 24;                            // px: birbirine değen parmaklarda oran çıldırmasın
 
@@ -17,13 +17,13 @@ const NEAR = 24;                            // px: birbirine değen parmaklarda 
  */
 export function createLook() {
   const F = [], out = { x: 0, y: 0, zoom: 1, held: false, busy: false, back: false };
-  let owedX = 0, owedY = 0, rawX = 0, rawY = 0, velX = 0, velY = 0, zoom = 0, owedZ = 0, far = 0, clock = 0, tapT = -9, tapX = 0, tapY = 0, back = false, drop = false;
+  let owedX = 0, owedY = 0, rawX = 0, rawY = 0, velX = 0, velY = 0, zoom = 0, owedZ = 0, far = 0, clock = 0, calm = 0, tapT = -9, tapX = 0, tapY = 0, back = false, drop = false;
   const find = id => { for (let i = 0; i < F.length; i++) if (F[i].id === id) return i; return -1; };
   const span = () => Math.max(NEAR, Math.hypot(F[0].x - F[1].x, F[0].y - F[1].y));
   const L = {
     get held() { return F.length > 0; }, get count() { return F.length; },
     down(id, x, y) {
-      if (find(id) >= 0 || F.length > 1) return false; F.push({ id, x, y, x0: x, y0: y, far: 0, t: clock, two: F.length > 0 }); velX = velY = 0; drop = false; if (F.length > 1) { F[0].two = true; far = span(); } return true;
+      if (find(id) >= 0 || F.length > 1) return false; F.push({ id, x, y, x0: x, y0: y, far: 0, t: clock, two: F.length > 0 }); velX = velY = calm = 0; drop = false; if (F.length > 1) { F[0].two = true; far = span(); } return true;
     },
     move(id, x, y) {
       const i = find(id); if (i < 0) return; const f = F[i], dx = x - f.x, dy = y - f.y; f.x = x; f.y = y; f.far = Math.max(f.far, Math.hypot(x - f.x0, y - f.y0));
@@ -38,7 +38,7 @@ export function createLook() {
     release() { F.length = 0; owedX = owedY = rawX = rawY = velX = velY = zoom = owedZ = 0; back = drop = false; tapT = -9; },
     step(dt) {
       clock += dt; const k = 1 - Math.exp(-dt / QUICK);
-      if (dt > 0 && F.length) { const m = 1 - Math.exp(-dt / FEEL); velX += (rawX / dt - velX) * m; velY += (rawY / dt - velY) * m; }
+      if (dt > 0 && F.length && ((calm += dt) > BLANK || rawX || rawY)) { const m = 1 - Math.exp(-calm / FEEL); velX += (rawX / calm - velX) * m; velY += (rawY / calm - velY) * m; calm = 0; } // olaysız geçen tek kare duruş değildir
       owedX += rawX; owedY += rawY; rawX = rawY = 0; owedZ += zoom; zoom = 0;
       if (drop) { drop = false; const v = Math.hypot(velX, velY); if (v < FLING[0]) velX = velY = 0; else { const c = Math.min(1, FLING[1] / v); velX *= c; velY *= c; } }
       if (!F.length && (velX || velY)) { const q = FADE * (1 - Math.exp(-dt / FADE)); owedX += velX * q; owedY += velY * q; const e = Math.exp(-dt / FADE); velX *= e; velY *= e; if (Math.hypot(velX, velY) < 12) velX = velY = 0; }
