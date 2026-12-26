@@ -81,7 +81,8 @@ class Strip:
             put(A[:, j], N[:, j], B[:, j], N[:, j], s.mats[j])
             if rn[j] > 0:
                 k = (j + 1) % c
-                put(B[:, j], N[:, j], A[:, k], N[:, k], s.mats[j])
+                e = 0.6 * _unit(N[:, j] + N[:, k])[0]  # pahın iki ucu kendine doğru eğilir: arkası dönük yüzün normali kenarda siyah kıl çizmez
+                put(B[:, j], _unit(N[:, j] + e)[0], A[:, k], _unit(N[:, k] + e)[0], s.mats[j])
         res = []
         for mat, (v, n, t) in out.items():
             v, n, t = np.vstack(v), np.vstack(n), np.vstack(t)

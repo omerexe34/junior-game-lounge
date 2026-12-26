@@ -7,6 +7,7 @@ from jf.catal import *
 from jf.catal import F, M, S
 from jf import serit
 
+LIBS = ('jf/serit.py',)  # değişince parça yeniden pişer (build.py)
 # Sadeleştirme eşiği (vitrin, yüksek, orta, düşük): gövde başına en çok 90 KB
 LOD.update({k: (1.8, 1.8, 1.7, 1.5) for k in ("zek", "lyrix", "spike", "spikedj", "altin35")}, baxxer=(2.0, 2.7, 1.9, 1.6))
 
