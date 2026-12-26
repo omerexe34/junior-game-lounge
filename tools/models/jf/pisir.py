@@ -157,6 +157,32 @@ def uzak(K_, hedef, boyun, bas=1.7, nw=.02):
             if len(b): c[j[b]] = X[cKDTree(V[z]).query(V[u[j[b]]], k=6)[1]].mean(1)
         L.append({'grup': 'tum', 'kumas': False, 'V': V[u], 'N': K_['N'][u], 'T': inv.reshape(-1, 3), 'W': K_['W'][u], 'slot': a, 'parlak': float(np.median(par[m])), 'renk': c ** (1 / 2.2)})
     return L
+def yakindan(L, img, dolu, boyun):
+    """Orta kademe dokusunu yakın kademenin yamalarından alır: atlasta yer tutmaz, yüzü, deseni ve dikişi yakındakiyle birdir, kademe değişince göze çarpmaz. Her üçgen, altındaki yüzeyin en çok gördüğü yamaya bağlanır; yamanın dışına düşen köşe onun kenarına çekilir.
+    Göz ve ağız yüz yamasında deliktir: oraya göz küresinin ve ağız içinin önden görünüşü yazılır."""
+    ikikat = lambda u: np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 2, 0] - u[:, 0, 0]) * (u[:, 1, 1] - u[:, 0, 1])); h, w = dolu.shape; Y = [m for m in L if m['kad'] == 0]; g = np.random.default_rng(5); O, k0 = [], 0
+    for m in Y:
+        t = m['uvT']; no = connected_components(coo_matrix((np.ones(3 * len(t)), (t.ravel(), t[:, [1, 2, 0]].ravel())), shape=(len(m['uv']),) * 2), directed=False)[1][t[:, 0]]; q = m['V'][m['T']]; al = np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1) / 2; u = m['uv'][t]; ua = ikikat(u); al = al * (ua > 1e-9)
+        if al.sum() < 1e-9: continue
+        n = int(np.clip(al.sum() / (.0022 ** 2), 400, 60000)); i = g.choice(len(t), n, p=al / al.sum()); b = g.dirichlet([1, 1, 1], n)[..., None]; O.append((np.full(n, m['slot']), (q[i] * b).sum(1), (m['N'][m['T'][i]] * b).sum(1), (u[i] * b).sum(1), no[i] + k0, np.full(n, {'bas': 1, 'goz': 2, 'agiz': 3, 'dis': 4}.get(m['grup'], 0)))); k0 += no.max() + 1
+    S, X, N, U, C, G = [np.concatenate(x) for x in zip(*O)]; px = lambda u: (np.clip(((1 - u[:, 1]) * h).astype(int), 0, h - 1), np.clip((u[:, 0] * w).astype(int), 0, w - 1))
+    for kume in ([2], [3, 4]):  # yüz yamasındaki delikler: çevresindeki yüzden konumu kestirilir, önden bakınca orada görünen renk yazılır
+        q = np.isin(G, kume)
+        for yan in ((1, -1) if kume == [2] else (0,)):
+            z = q & ((X[:, 0] * yan > 0) if yan else True)
+            if not z.any(): continue
+            c = X[z].mean(0); f = (G == 1) & (N[:, 2] > .2) & (np.linalg.norm((X - c)[:, :2], axis=1) < (.026 if yan else .042)); 
+            if f.sum() < 60: continue
+            no = np.bincount(C[f]).argmax(); f &= C == no; a = np.column_stack([U[f][:, 0] * w, (1 - U[f][:, 1]) * h]); o = a.mean(0); mal = lambda e: np.column_stack([np.ones(len(e)), e, e[:, 0] ** 2, e[:, 0] * e[:, 1], e[:, 1] ** 2]); kat = np.linalg.lstsq(mal((a - o) / 40), X[f][:, :2], rcond=None)[0]; lo, hi = np.floor(a.min(0)).astype(int), np.ceil(a.max(0)).astype(int); yy, xx = np.mgrid[max(lo[1], 0):min(hi[1], h), max(lo[0], 0):min(hi[0], w)]; yy, xx = yy.ravel(), xx.ravel(); e = np.column_stack([xx, yy]) + .5; bos = ~dolu[yy, xx] & (cKDTree(a).query(e)[0] < (22 if yan else 34)); e, yy, xx = e[bos], yy[bos], xx[bos]
+            if not len(e): continue
+            r, i = cKDTree(X[z][:, :2]).query(mal((e - o) / 40) @ kat, k=8); on = np.where(r < r[:, :1] + .0012, X[z][i][:, :, 2], -9).argmax(1); r, i = r[np.arange(len(r)), on], i[np.arange(len(r)), on]; ic = r < .0035; img[yy[ic], xx[ic]] = img[px(U[z][i[ic]])]; dolu[yy[ic], xx[ic]] = True
+    for m in L:
+        if m['kad'] != 1 or 'renk' not in m: continue
+        z = (S == m['slot']) & ((G == 0) | (G == 1)); z = z if z.sum() > 200 else (G < 2); Xs, Us, Cs = X[z], U[z], C[z]; ag = cKDTree(np.hstack([Xs, N[z] * .045])); T = m['T']; p, n = m['V'][T], m['N'][T]; b = np.array([[1, 1, 1], [3, 1, 1], [1, 3, 1], [1, 1, 3], [6, 1, 1], [1, 6, 1], [1, 1, 6]], float); b /= b.sum(1, keepdims=True); q = np.einsum('kj,tjc->tkc', b, p); nn = np.einsum('kj,tjc->tkc', b, n)
+        oy = Cs[ag.query(np.concatenate([q, nn * .045], 2).reshape(-1, 6))[1]].reshape(len(T), -1); yama = np.array([np.bincount(o).argmax() for o in oy]); uv = np.zeros((len(T), 3, 2))
+        for c in np.unique(yama): i = np.where(yama == c)[0]; j = np.where(Cs == c)[0]; uv[i] = Us[j][cKDTree(Xs[j]).query(p[i].reshape(-1, 3))[1]].reshape(-1, 3, 2)
+        dar = ikikat(uv) * w * h < 1.; uv[dar] = uv[dar].mean(1, keepdims=True)
+        anahtar = np.column_stack([T.reshape(-1), np.repeat(yama, 3), np.round(uv.reshape(-1, 2) * w * 2).astype(int)]); _, ilk, ters = np.unique(anahtar, axis=0, return_index=True, return_inverse=True); m.update(src=T.reshape(-1)[ilk], uv=uv.reshape(-1, 2)[ilk], uvT=ters.reshape(-1, 3), koyu=np.ones(len(ilk))); del m['renk']
 def tekil(T):
     """Sadeleşince yakanın iki katı üst üste biner: aynı üç köşedeki ikizlerden biri kalır (oyunda kumaş çift yüz çizilir). İkizler açılımda yer bulamaz, kapkara görünürdü."""
     return T[np.sort(np.unique(np.sort(T, 1), axis=0, return_index=True)[1])]

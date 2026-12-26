@@ -1,6 +1,6 @@
 /**
  * Kasabalıların hazır modelleri (assets/halk.bin + assets/halk.webp; yazan: tools/models/halk.py).
- * Kişi başına üç kademe: yakın ~2900, orta ~780, uzak ~240 üçgen. Yakın kademe ortak dokuyu okur; orta ve uzak kademenin rengi köşesindedir (rgb: u ve v sütunları renk taşır), atlasın tamamı yakına kalır.
+ * Kişi başına üç kademe: yakın ~2900, orta ~780, uzak ~240 üçgen. Yakın ve orta kademe aynı yamaları okur (orta kademe atlasta yer tutmaz); uzak kademenin rengi köşesindedir (rgb: u ve v sütunları renk taşır).
  */
 import { SRGBColorSpace, Texture } from 'three';
 import { onceTexture } from '../core/release.js';

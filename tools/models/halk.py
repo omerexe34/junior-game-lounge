@@ -320,8 +320,9 @@ def _isci(ads, isin, boru):
 
 
 def main():
-    import multiprocessing as mp
-    a = sys.argv[1:]; opt = lambda n, d=None: a[a.index('--' + n) + 1] if '--' + n in a else d
+    import multiprocessing as mp, pickle
+    a = sys.argv[1:]; opt = lambda n, d=None: a[a.index('--' + n) + 1] if '--' + n in a else d; dosya = OUT + ('/pismis-az.pkl' if '--yalniz' in a else '/pismis.pkl')
+    if '--son' in a: return bitir(*pickle.load(open(dosya, 'rb')))
     ads = opt('yalniz', ','.join(tanimlar())).split(','); os.makedirs(OUT, exist_ok=True); en, isin, n = int(opt('en', 2048 if len(ads) > 4 else 1024)), int(opt('isin', 40)), min(len(ads), int(opt('jobs', 4))); K = mp.get_context('fork'); W = []
     for i in range(n): x, y = K.Pipe(); q = K.Process(target=_isci, args=(ads[i::n], isin, y)); q.start(); W.append((x, q))
     def al(x):
@@ -331,8 +332,15 @@ def main():
     R = {}; [R.update(al(x)) for x, _ in W]; w, h, util, tx = P.ac([R[k][0] for k in ads], OLCEK, en, float(opt('texel', 230))); print('atlas', w, h, f'doluluk %{util * 100:.0f}, {tx:.0f} px/m', flush=True); img, dolu = np.zeros((h, w, 3), np.float32), np.zeros((h, w), bool)
     for i, (x, _) in enumerate(W): x.send((w, h, {k: R[k][0] for k in ads[i::n]}))
     for x, q in W: i, c = al(x); img.reshape(-1, 3)[i] = c; dolu.reshape(-1)[i] = True; q.join()
+    pickle.dump((ads, R, img, dolu), open(dosya, 'wb')); return bitir(ads, R, img, dolu)
+
+
+def bitir(ads, R, img, dolu):
+    """Pişen dokudan sonrası: dudaklar, orta kademenin dokusu, paket. `--son` yalnız burayı çalıştırır (ışınlar .preview/halk/pismis.pkl'dendir, dakika sürmez)."""
+    a = sys.argv[1:]; opt = lambda n, d=None: a[a.index('--' + n) + 1] if '--' + n in a else d
     for k in ads:
         for m in R[k][0]: P.dudak(m) if m['kumas'] else m.update(koyu=np.ones(len(m['src'])))
+    for k in ads: P.yakindan(R[k][0], img, dolu, R[k][1][2])
     img = P.yay(img, dolu); im = Image.fromarray((np.clip(img, 0, 1) * 255 + .5).astype(np.uint8)); im.save(OUT + '/atlas.png')
     if '--bake' in a: paketle(ads, R, im)
     else: onizle(ads, R, img, int(opt('kad', 0)))
