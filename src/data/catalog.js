@@ -29,7 +29,7 @@ export const SLOTS = [
 ];
 
 // geo: wheelR / wheelRr ön ve arka teker yarıçapı (lastik dahil, m; wheelRr yoksa ikisi aynı), wheelbase dingil mesafesi, hta kafa açısı (derece),
-// travelF/R süspansiyon yolu (m), fork 'single'|'dual' (çift taç), shock arka amortisör var mı, bars gidon genişliği, rise gidon yükselişi, stem boğaz boyu.
+// travelF/R süspansiyon yolu (m; önde çatalın ekseni boyunca, arkada düşey), fork 'single'|'dual' (çift taç), shock arka amortisör var mı, bars gidon genişliği, rise gidon yükselişi, stem boğaz boyu.
 // Eklem noktaları models/bike-spec.js'te. desc: ne işe yarar, en çok beş kelime.
 // Fabrika donanımı [fren, lastik]: br_orj ve ti_orj bu bisiklette hangi parçadır (worn). Sınıfına yakışanlar; yükseltmeye yer kalır.
 const KIT = {
@@ -146,6 +146,8 @@ export const ITEMS = [
   { slot: 'shoes', id: 'sh_dh_beyaz', name: 'Bilekli beyaz', price: 2300, grip: 90, desc: 'Pedala yapışır, bileği korur', colors: ['#ece8dd', '#1747a6'], level: 4 },
 ];
 export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+/** Ön tekerin düşey yolu (m). travelF çatalın kendi ekseni boyuncadır; eksen yatık olduğu için teker ondan az yükselir. */
+export const frontTravel = g => g.travelF * Math.sin((g.hta || 64) * Math.PI / 180);
 export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_mahalle', goggles: 'go_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
 /** Başlangıç ekranındaki sürücü ve test için tam donanım: tabelanın sarısı ve mavisi. */
 export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, tires: 'ti_tan', helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };

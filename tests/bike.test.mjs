@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Euler, Quaternion, Scene, Triangle, Vector3 } from 'three';
-import { DEFAULT_LOADOUT, ITEMS, choices } from '../src/data/catalog.js';
+import { DEFAULT_LOADOUT, ITEMS, choices, frontTravel } from '../src/data/catalog.js';
 import { createAvatar } from '../src/game/avatar.js';
 import { BONE, PITCH, makeSpec, makeLinkState, solveLink } from '../src/models/bike-spec.js';
 import { createBike } from '../src/models/bike.js';
@@ -108,7 +108,7 @@ test('arka fren hortumu ve vites kablosu kalipere ve aktarıcıya varır, hiçbi
 
 test('fizik sıkışması: teker yerde kalır, kuşanım değişimi çalışır', () => {
   const b = createBike({ bike: 'marti' }, { quality: { level: 'low' }, game: true });
-  for (const i of bikes) { b.apply({ bike: i.id }); b.update({ ...REST, compF: 0.5, compR: 0.5 }); const o = b.spec; assert.ok(Math.abs(b.points.axleF.y - o.R - 0.5 * o.geo.travelF) < 0.006, i.id + ' ön ' + b.points.axleF.y); assert.ok(Math.abs(b.points.axleR.y - o.Rr - 0.5 * Math.max(o.geo.travelR, 0.07)) < 0.006, i.id + ' arka'); assert.equal(b.group.children.length, 1); }
+  for (const i of bikes) { b.apply({ bike: i.id }); b.update({ ...REST, compF: 0.5, compR: 0.5 }); const o = b.spec; assert.ok(Math.abs(b.points.axleF.y - o.R - 0.5 * frontTravel(o.geo)) < 0.006, i.id + ' ön ' + b.points.axleF.y); assert.ok(Math.abs(b.points.axleR.y - o.Rr - 0.5 * Math.max(o.geo.travelR, 0.07)) < 0.006, i.id + ' arka'); assert.equal(b.group.children.length, 1); }
   const t = performance.now(); for (let k = 0; k < 2000; k++) b.update({ dt: 0.016, crank: k * 0.1, steer: Math.sin(k), compR: 0.5 + 0.5 * Math.sin(k * 0.3), compF: 0.3 }); const ms = (performance.now() - t) / 2000; if (process.env.SHOW) console.log('kare başı güncelleme ms', ms.toFixed(3)); assert.ok(ms < 1); b.dispose();
 });
 test('gece lambaları: her bisiklette far gidonda, arka lamba sele borusunda; far öne ve hafif aşağı bakar, gündüz kapalıdır', () => {

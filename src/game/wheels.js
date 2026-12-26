@@ -1,6 +1,7 @@
 import { clamp, damp, lerp, sat, wrap } from '../core/math.js';
 import { heft } from './impact.js';
 import { accent, countBeats, stepRate } from './stair-beat.js';
+import { frontTravel } from '../data/catalog.js';
 
 /**
  * Görünen tekerler ve süspansiyon. Fizik gövdeyi yumuşak taşır (physics.js); burada her karede:
@@ -71,7 +72,7 @@ export function createWheels({ ground, player: P }) {
 
   /** geo: bisikletin ölçüleri; hs: hızın büyüklüğü; load: sürücünün bastırdığı pay (0..1); axF, axR: çizilen dingiller (araç çerçevesinde, bir önceki kareden); lift: araç çizgisinin fizikten yukarı çizildiği pay (kaplama). */
   function update(dt, geo, hs, load, axF, axR, lift = 0) {
-    const wb = geo.wheelbase, zF = axF && axF.z > 0.3 ? axF.z : wb / 2, zR = axR && axR.z < -0.3 ? axR.z : -wb / 2, trF = Math.max(0.05, geo.travelF) * BUMPER, hard = !(geo.travelR > 0), trR = hard ? 0.07 : geo.travelR, sy = Math.sin(P.yaw + (P.turn || 0)), cy = Math.cos(P.yaw + (P.turn || 0)), sp = Math.sin(P.pitch), cp = Math.cos(P.pitch), on = P.grounded && !P.airborne;
+    const wb = geo.wheelbase, zF = axF && axF.z > 0.3 ? axF.z : wb / 2, zR = axR && axR.z < -0.3 ? axR.z : -wb / 2, trF = Math.max(0.05, frontTravel(geo)) * BUMPER, hard = !(geo.travelR > 0), trR = hard ? 0.07 : geo.travelR, sy = Math.sin(P.yaw + (P.turn || 0)), cy = Math.cos(P.yaw + (P.turn || 0)), sp = Math.sin(P.pitch), cp = Math.cos(P.pitch), on = P.grounded && !P.airborne;
     frameT += (dt - frameT) * Math.min(1, dt * 2); const soft = sat(geo.travelF / 0.2);
     if (dt > 0) { const a = clamp((P.speed - vWas) / dt, -14, 9); acc = damp(acc, on ? a : 0, (a < acc ? 16 : 9) * (1 - 0.7 * (P.stair?.k || 0)), dt); } vWas = P.speed; out.accel = acc; // merdivende hız basamak basamak titrer: çatal ona değil, gerçek frene dalar
     // Fiziğin kendi titremesi (basamak başına iki kare) de gövdeye geçmez: eğimin ve yüksekliğin sakin hâli ayrı izlenir, aradaki fark kollara ve bacaklara kalır
