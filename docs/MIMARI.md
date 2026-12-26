@@ -153,6 +153,14 @@ Kuruluş adımları `world/index.js`'te: arazi planı ve malzemeler, çevre ve a
 - `core/prewarm.js` bütün gölgelendiricileri ve tamponları yükleme çubuğunun ardında bir kez çizer. Oyun sırasında ilk kez görünen yeni bir malzeme takılma demektir: prewarm'a girmesini sağla, `tools/hitch.mjs` ile denetle.
 - `core/device.js` telefonun gücünü kestirir, `core/quality.js` kare temposunu tutar (`pacer`): çözünürlük, 30/60 seçimi, gerekirse bir kademe aşağısı. Tuvalin boyu yalnız `main.js` içindeki `size()` ile, çizimin hemen önünde değişir; çizimden sonra değişirse ekran bir kare kararır.
 
+## Pişmiş dünya (`world/pismis.js`)
+Telefon kademelerinde (low, mid) kasaba ve dağ her açılışta yeniden hesaplanmaz: kurulmuş hâli sayfanın yanındaki `dunya-low.bin` ve `dunya-mid.bin` dosyalarından gelir. Dosya yoksa, başka derlemeninse, bozuksa ya da ağ yavaşsa dünya yukarıdaki yolla kurulur; tek dosyalık sayfa her yerde çalışır.
+- **Üretmek:** `npm run build`, sonra `npm run pisir` (`tools/pisir.mjs`). Araç sayfayı bir kez açar, kurucuların `keep(ad, veri)` ile verdiği parçaları paketler. Dosya sayfanın kaynak özetini taşır (`meta[name=kaynak]`): `src/` değişince eskisi kullanılmaz, YENİDEN pişirilir. Paketler depoya girmez.
+- **Okumak:** dosya indikçe iki işçide açılır (`pismis-worker.js`; biçim `core/paket.js`), `createWorld` parçaları `hot` nesnesinde bulur. Kurucularda kalıp hep aynıdır: `hot ? hot.ad : keep('ad', hesapla())`. Sonucu yalnız düz veri olabilir (tipli dizi, dizi, nesne, sayı, yazı); sınıf örneği pişirmeyi durdurur. Arazinin ağları pakete girmez, tohumundan (boya, yükseklik, bölünme kararları) işçide örülür: `terrain-set.js` `regrow`.
+- **Eşitlik:** çarpışma ve oyun verisi bit bit aynıdır (zemin bunun için ızgaraya oturur, `core/ground.js` `GRAIN`). Çizilenlerde köşe en çok 0,5 mm, doku yeri 1 mm, renk 255'te 1 oynar (`tools/pisir.mjs` `RULES`). `tests/pismis.test.mjs` iki dünyayı karşılaştırır: yeni bir ağ ya da görev noktası `hot`'tan okunmayı unutursa orada görülür.
+- **Denetlemek:** `node tools/pismis-dene.mjs sayfa.html --paket klasör` paketli ve paketsiz açılışı beş bakışta karşılaştırır; eksik, eski, yarım ve bozuk dosyayı dener. `node tools/load-profile.mjs --q low --paket klasör --ozet` süreyi, uzun işleri ve belleği yazar.
+- **Yayımlamak:** iki dosya `index.html` ile aynı klasöre konur. APK, AAB ve Gradle onları kendileri alır (`docs/ANDROID.md`).
+
 ## Canlılar ve taşıtlar (`world/life*.js`)
 - `life-rig.js`: bütün canlılar TEK `SkinnedMesh`, bütün araç ve tekneler ikincisidir. Kemik matrisleri doğrudan dokuya yazılır. `Rig.ready(kök, kademeler, tint)` hazır modeli üç kademesiyle ekler; dizin tamponu yalnız görünenlerden yeniden dizilir.
 - `life-pack.js` kasabalı, kedi ve martı paketini (`assets/halk.bin` + `halk.webp`) açar; `life.ready` dokusu çözülünce biter, yükleme bunu bekler. `life-people.js` yürüyüş ve jestler, `life-animals.js` kedi ve martı, `life-walkers.js` davranış, `life-talk.js` söz balonları.
