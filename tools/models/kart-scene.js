@@ -22,6 +22,7 @@ function partShot(i, dir, keep, { bring = null, roll = 0 } = {}) {
   const mats = b.mats, g = b.group.children[0].geometry, I = g.index.array, M = g.attributes.aMix.array, P = g.attributes.position.array, at0 = P.slice(), parts = g.userData.parts, k = SCALE / 32767, out = [];
   for (let t = 0, at = 0; t < g.userData.main; t += 3) {
     while (parts[at + 1]?.[1] <= t) at++; const slot = parts[at][0], v = I[t] * 4, mat = mats[M[v]], p = [at0[v] * k, at0[v + 1] * k, at0[v + 2] * k]; if (!keep(slot, mat, p, b.points)) continue; const d = bring?.(slot, mat, p, b.points);
+    if (bring && [1, 2].some(e => { const c = I[t + e] * 4; return !bring(slot, mat, [at0[c] * k, at0[c + 1] * k, at0[c + 2] * k], b.points) !== !d; })) continue; // iki parçayı bağlayan üçgen (hortum) kayınca kare boyu uzuyordu
     for (let e = 0; e < 3; e++) { const c = I[t + e]; out.push(c); if (d) for (let n = 0; n < 3; n++) P[c * 4 + n] = at0[c * 4 + n] + d[n] / k; }
   }
   I.set(out); g.index.needsUpdate = true; g.userData.main = out.length; g.setDrawRange(0, out.length); return { group: b.group, dir, roll: typeof roll === 'function' ? roll(b.spec, pack(bike).meta) : roll, dispose: () => b.dispose() };
