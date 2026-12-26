@@ -1,8 +1,10 @@
 import { rng } from '../core/math.js';
+import { ayak, kama, lev } from './kit-sculpt.js';
 import { TREES, bloomHead, bougain, clump } from './kit-plants.js';
 import { CARS, tekne, sandal } from './kit-vehicles.js';
 import { parkCar } from './park-cars.js';
 import { PARK, parkBike } from './park-bikes.js';
+import { YARIS } from './kit-race.js';
 /**
  * Çok tekrarlanan eşyaların geometrileri. Hepsi 'fx' malzemesiyle, taban y=0, ön +z.
  * { build(S, far), far: uzak sürüm var mı, far2: çok uzak sürüm de var mı (build(S, 2)), keep: türetilmiş sade sürüm kullanılmaz (bayrağın ay yıldızı silinmesin), trim: far2'den sonra da türetilir, once: ilk sadeleşme düşük ayarda öne çekilmez (iri, yakından görülen eşya), d: görünürlük mesafesi, lod: yakın->uzak geçişi, shadow, front: duvara takılı, arkadan çizilmez (swarm.js) }
@@ -11,14 +13,7 @@ const WOOD = '#98795b', DWOOD = '#705440', SLATS = ['#98795b', '#8b6c50', '#a183
 /** Sardunya: yaprağın üstünde ayrı ayrı duran 8-10 cm'lik çiçek başları. */
 const FLOWERS = (S, r, n, x, y, z, rx, ry, rz) => { S.at(); for (let i = 0; i < n; i++) { const a = r() * 6.283, q = Math.sqrt(r()), dx = Math.cos(a) * q, dz = Math.sin(a) * q; bloomHead(S, r, x + dx * rx, y + ry * Math.sqrt(Math.max(0, 1 - q * q)) + r.range(-0.02, 0.05), z + dz * rz, dx + r.range(-0.3, 0.3), 0.55, dz + r.range(-0.3, 0.3), r.range(0.055, 0.085)); } };
 
-// ---- Uzak sürümlerin ortak parçaları. Uzak sürüm 24'ün katı üçgendir (swarm.js parçası); türetilmişi (kit-lod.js) ince ayakları ve çıtaları siler, örtü havada kalırdı.
-/** İki yüzlü levha. */
-const lev = (S, a, b, c, d) => S.quad(a, b, c, d).quad(b, a, d, c);
-/** Dik çubuk: çapraz duran levha önden de yandan da w kalınlığında görünür. s çaprazın yönü, (x1, z1) üst ucu. */
-const ayak = (S, x, z, y0, y1, w, s = 1, x1 = x, z1 = z) => { const k = w / 2, q = k * s; return lev(S, [x - k, y0, z - q], [x + k, y0, z + q], [x1 + k, y1, z1 + q], [x1 - k, y1, z1 - q]); };
-/** Yere doğru incelen kısa ayak: iki üçgen. */
-const kama = (S, x, z, y0, y1, w, s = 1) => { const k = w / 2, q = k * s, a = [x - k, y1, z - q], b = [x + k, y1, z + q], c = [x, y0, z]; return S.tri3(c, b, a).tri3(c, a, b); };
-
+// Uzak sürüm 24'ün katı üçgendir (swarm.js parçası) ve ince parçaları kit-sculpt.js'in levhalarıyla (lev, ayak, kama) çizilir; türetilmişi (kit-lod.js) ince ayakları ve çıtaları siler, örtü havada kalırdı.
 // ---- Sokak eşyaları
 function lamba(S, far) {
   if (far === 2) { S.at().brush(GREEN, { gloss: 0.5 }).lathe([[0.13, 0], [0.045, 3.5]], 3).tube([[0, 2.98, 0], [0, 3.46, 0.6]], 0.03, 3, false); S.at(0, 3.42, 0.6).lathe([[0.19, -0.13], [0, 0.04]], 4, { flat: true }); S.brush('#ffe9b8', { gloss: 0.7, glow: 1 }).lathe([[0.09, -0.46], [0.16, -0.13]], 4, { flat: true }); S.at(); return; }
@@ -185,6 +180,7 @@ const grid = (w, h, n = 4) => { const P = []; for (let i = 0; i <= n; i++) P.pus
 const elle = (near, far) => (S, f) => (f ? far : near)(S), ELLE = { far: true, keep: true, lod: 44 };
 const P = (build, d = 90, o = {}) => ({ build, d, ...o }), TASIT = (id, d, lod) => P((S, far) => parkCar(S, id, far === 2 ? 2 : far ? 1 : 0), d, { far: true, far2: true, trim: true, once: true, lod });
 export const PROPS = {
+  ...YARIS,
   lamba: P(lamba, 200, { far: true, far2: true, once: true, lod: 22 }), duvarLambasi: P(duvarLambasi, 60, { shadow: false, front: 0.6 }), ampul: P(ampul, 130, { far: true, keep: true, shadow: false, lod: 18 }), bank: P(elle(bank, bankFar), 75, ELLE), saksi: P(saksi, 80, { far: true, far2: true, lod: 22 }), teneke: P(teneke, 70, { far: true, lod: 22 }), tekneSaksi: P(tekneSaksi, 100, { far: true, lod: 28 }), cicekKutusu: P(elle(cicekKutusu, cicekKutusuFar), 55, { ...ELLE, shadow: false, front: 0.6 }),
   cop: P(cop, 90, ELLE), copKonteyner: P(copKonteyner, 130), duba: P(duba, 80, ELLE), tasDuba: P(tasDuba, 90), masa: P(elle(masa, masaFar), 70, ELLE), bistro: P(bistro, 70), sandalye: P(elle(sandalye, sandalyeFar), 70, ELLE), semsiye: P(elle(semsiye, semsiyeFar), 180, ELLE), kasa: P(elle(kasa, kasaFar), 70, ELLE), kasaMeyve: P((S, far) => (far ? kasaFar : kasa)(S, true), 70, ELLE), fici: P(fici, 90, ELLE), ag: P(ag, 110), tezgah0: P(tezgah(0), 150, ELLE), tezgah1: P(tezgah(1), 150, ELLE),
   pancur: P(pancur, 38, { far: true, keep: true, lod: 13, shadow: false, front: 0 }), parmaklik: P(parmaklik, 60, { ...ELLE, shadow: false, front: 0.2 }), ferforje: P(ferforje, 90, { far: true, far2: true, lod: 26 }), sacakKiremit: P(sacakKiremit, 48, { far: true, keep: true, lod: 16, shadow: false }), klima: P(klima, 90, { ...ELLE, shadow: false, front: 0.6 }),

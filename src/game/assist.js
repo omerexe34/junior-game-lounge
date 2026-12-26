@@ -65,7 +65,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   /** Hatta çekim. Çubuk hatta göre sapma ister; ters yöne bilerek asılınca hat bırakılır. */
   function magnet(p, v, dt) {
     const job = missions?.active, p0 = p, q = L.magnet && guide?.lead ? guide.lead(clamp(1.4 + v * 0.45, 2.4, 7)) : null, to = q ? Math.atan2(q.x - P.pos.x, q.z - P.pos.z) : 0; lines.road = q && Math.abs(wrap(to - P.yaw)) < 1.75 ? to : null;
-    lines.want = job?.kind === 'transfer' ? job.run.item.src?.id || '' : ''; lines.stick = p; lines.fork = !!q && !missions?.route?.(); lines.find(); const C = lines.cur, own = L.give && !C ? 1 - smooth(L.give[0], L.give[1], Math.abs(p)) : 1; let help = p, w = 0; bend = 0; grip = 1; // merdivende, patikada ve atlayışa giderken hat hemen bırakmaz: orada bir anlık titreme duvara ya da boşluğa götürür. Israr eden (away) yine kopar
+    lines.want = job?.kind === 'transfer' ? job.run.item.src?.id || '' : ''; lines.stick = p; lines.lead = q ? guide.lead : null; lines.fork = !!q && !missions?.route?.(); lines.find(); const C = lines.cur, own = L.give && !C ? 1 - smooth(L.give[0], L.give[1], Math.abs(p)) : 1; let help = p, w = 0; bend = 0; grip = 1; // merdivende, patikada ve atlayışa giderken hat hemen bırakmaz: orada bir anlık titreme duvara ya da boşluğa götürür. Israr eden (away) yine kopar
     if (C && v > 0.8) {
       const d = clamp(1.4 + v * 0.45, 2.4, 7), room = C.half(lines.s) * (C.kind === 'transfer' ? 0.55 : 0.6), u = clamp(lines.u * lines.way, -room, room); lines.look(d, o);
       const e = wrap(Math.atan2(o.x + o.tz * u - P.pos.x, o.z - o.tx * u - P.pos.z) - P.yaw), jump = C.kind === 'transfer'; p *= meant(p, e, dt); const want = clamp(e + p * (jump ? 0.22 : 0.6), -1.4, 1.4);

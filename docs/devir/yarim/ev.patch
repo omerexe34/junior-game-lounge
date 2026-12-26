@@ -1,0 +1,473 @@
+diff --git a/src/world/index.js b/src/world/index.js
+index aff5e50..7aebdca 100644
+--- a/src/world/index.js
++++ b/src/world/index.js
+@@ -9,6 +9,7 @@ import { createEnvironment } from './environment.js';
+ import { closeCrew } from './crew.js';
+ import { createGrass } from './lite-grass.js';
+ import { LOD } from './lod-tiles.js';
++import { setSolids } from './ufuk.js';
+ import * as town from './town.js';
+ import * as mountain from './mountain.js';
+ import { YOL } from './town-masonry.js';
+@@ -28,7 +29,7 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
+   if (hot) { seedField(hot.izgara.dag); seedSurface(hot.izgara.kasaba); } else if (baking) ground.log = []; const plans = [mountain.plan(), town.plan()];
+   await tick(0.2, t('Shaping the hills')); const land = buildTerrain({ scene, ground, mats, plans, quality, hot }); if (hot) ground.load(hot.yer);
+   const batch = new Batch({ low: 80, mid: 80 }[quality.level]), kit = createKit({ scene, batch, ground, quality: phonePath() ? { ...quality, shadows: true } : quality, mats }), /* telefonda eşya gölgesi güneş haritasına girer */ ctx = { scene, batch, ground, quality, mats, kit, plans };
+-  await tick(0.35, t('Laying the stairs')); const a = town.build(ctx, hot);
++  await tick(0.35, t('Laying the stairs')); const a = town.build(ctx, hot); setSolids(a.solids);
+   await tick(0.6, t('Opening the trails')); const b = mountain.build(ctx, hot); if (baking && !hot) { keep('yer', ground.dump()); keep('izgara', { dag: mountainField().M, kasaba: townSurface() }); }
+   await tick(0.8, t('Planting the grass')); const grass = land.contact ? createGrass({ scene, ground, level: quality.level, macro: mats.ground.macro, tuft: mats.tuft }) : null, contact = land.contact?.(ground.solids, YOL).then(grass.open), still = batch.flush(scene, mats, quality, 'statik', hot), things = kit.flush(hot); env.setLamps?.(kit.lamps); const roots = [...scene.children]; // canlılar ve görev nesneleri durağan gölgeye girmez
+   /** ready: işçilerde örülen ağlar ve dokular yerinde. İlk çizimden önce beklenir. */
+diff --git a/src/world/kit-house.js b/src/world/kit-house.js
+index c11c36a..1bb0178 100644
+--- a/src/world/kit-house.js
++++ b/src/world/kit-house.js
+@@ -23,8 +23,8 @@ const faded = (c, i) => mixHex(c, '#b4ada0', 0.12 + 0.24 * lot(i, 3));
+ 
+ /**
+  * Tohumdan ev kişiliği. Aynı sokakta ardışık tohumlar bilerek farklı renk ailesine düşer.
+- * o.tone ({ wall, shut, door, trim, base, awn }): yerleşimi bilenin (planHouses) seçtiği renkler; base etekteki boya kuşağı, awn tente. Ev çekilişlerini yine
+- * sırayla yapar, yalnız renkleri değişir: pencere, balkon yerleri ve onlara bağlı çarpışma aynı kalır.
++ * o.tone ({ wall, shut, door, trim, base, awn, edge, low, wash }): yerleşimi bilenin (planHouses) seçtiği renkler; base etekteki boya kuşağı, awn tente, edge köşe şeridi, low zemin katın
++ * ayrı boyası ('tas' ise taş örgü), wash evin önündeki taşlara taşan badana. Ev çekilişlerini yine sırayla yapar, yalnız renkleri değişir: pencere, balkon yerleri ve onlara bağlı çarpışma aynı kalır.
+  */
+ function persona(o) {
+   const r = rng((o.seed ?? 1) * 7919 + 13), i = Math.abs(Math.round(o.seed ?? 1)), stone = o.wall === 'stoneWall';
+@@ -37,15 +37,15 @@ function persona(o) {
+   };
+   if (o.tone?.wall) s.color = o.tone.wall; _c.set(s.color); s.trim = !stone && Math.min(_c.r, _c.b) < 0.68 ? r.pick(['#f6eedb', '#efe4ca', '#fbf3e0']) : r.pick(TRIMS); // renkli sıvada açık söve
+   if (s.door === s.shut && r.chance(0.5)) s.door = DOORS[(DOORS.indexOf(s.door) + 3) % DOORS.length];
+-  if (o.tone) { s.shut = o.tone.shut; s.door = o.tone.door; if (o.tone.trim) s.trim = o.tone.trim; } s.base = o.tone?.base || (stone ? 0 : mixHex(s.color, '#7a6a58', 0.42)); s.awn = o.tone?.awn; s.shut = faded(s.shut, i); s.door = faded(s.door, i + 0.5); s.no = i;
++  if (o.tone) { s.shut = o.tone.shut; s.door = o.tone.door; if (o.tone.trim) s.trim = o.tone.trim; } s.base = o.tone?.base || (stone ? 0 : mixHex(s.color, '#7a6a58', 0.42)); s.awn = o.tone?.awn; s.edge = o.tone?.edge || s.trim; s.low = o.tone?.low; s.wash = o.tone?.wash; s.shut = faded(s.shut, i); s.door = faded(s.door, i + 0.5); s.no = i;
+   s.winW = s.tall ? 0.95 : r.range(0.95, 1.1); s.winH = s.tall ? r.range(1.6, 1.75) : r.range(1.25, 1.4); s.sill = s.tall ? 0.72 : 0.95; return s;
+ }
+ 
+-/** Boşluklu duvar şeridi. ops: [{x0,x1,y0,y1}] soldan sağa, çakışmasız. Denizliğin altındaki parça yukarıdan aşağı açılır: yağmurun bıraktığı iz. */
+-function wallStrip(S, x0, x1, y0, y1, ops, kb, kt) {
+-  S.at().grad(kb, kt); let x = x0; const k = y => kb + (kt - kb) * (y - y0) / (y1 - y0);
+-  for (const o of ops) { if (o.x0 > x + 1e-4) S.rect(x, o.x0, y0, y1); if (o.y0 > y0 + 1e-4) S.grad(kb, k(o.y0) * 0.88).rect(o.x0, o.x1, y0, o.y0); if (o.y1 < y1 - 1e-4) S.grad(k(o.y1), kt).rect(o.x0, o.x1, o.y1, y1); S.grad(kb, kt); x = o.x1; }
+-  if (x < x1 - 1e-4) S.rect(x, x1, y0, y1); S.grad();
++/** Boşluklu duvar şeridi. ops: [{x0,x1,y0,y1}] soldan sağa, çakışmasız. Denizliğin altındaki parça yukarıdan aşağı açılır: yağmurun bıraktığı iz. soil: eskimiş sıvanın lekesi (evin tohumu); lekenin düşeceği köşe olsun diye uzun duvar bölünür. */
++function wallStrip(S, x0, x1, y0, y1, ops, kb, kt, soil = 0) {
++  S.at().grad(kb, kt); S.soil = soil; let x = x0; const k = y => kb + (kt - kb) * (y - y0) / (y1 - y0), run = (a, b) => { const n = Math.ceil((b - a) / 2.8); for (let i = 0; i < n; i++) S.rect(a + (b - a) * i / n, a + (b - a) * (i + 1) / n, y0, y1); };
++  for (const o of ops) { if (o.x0 > x + 1e-4) run(x, o.x0); if (o.y0 > y0 + 1e-4) S.grad(kb, k(o.y0) * 0.88).rect(o.x0, o.x1, y0, o.y0); if (o.y1 < y1 - 1e-4) S.grad(k(o.y1), kt).rect(o.x0, o.x1, o.y1, y1); S.grad(kb, kt); x = o.x1; }
++  if (x < x1 - 1e-4) run(x, x1); S.grad(); S.soil = 0;
+ }
+ /** Boşluğun iç yanakları. rise > 0 ise üst kenar basık kemer. sill: sokak kapısında eşiğin yüksekliği (sokak taşıyla çakışmasın). */
+ function reveal(S, o, d, rise = 0, sill = 0) {
+@@ -182,7 +182,7 @@ function cumba(S, K, s, c, w, y0, y1, o2, low) {
+ function shopFront(S, K, s, W, o, o2, over) {
+   const r = s.r, T = o2.T, m = 0.45, H = T > 3.7 ? 2.6 : T < 2.95 ? 2.15 : 2.35, dw = 1.0, doorLeft = o.shop.left ?? r.chance(0.5), a = -W / 2 + m, b = W / 2 - m, dx0 = doorLeft ? a : b - dw, door = { x0: dx0, x1: dx0 + dw, y0: 0, y1: H }, vit = doorLeft ? { x0: a + dw + 0.2, x1: b, y0: 0.5, y1: H } : { x0: a, x1: b - dw - 0.2, y0: 0.5, y1: H };
+   const ops = doorLeft ? [door, vit] : [vit, door], shop = typeof o.shop === 'object' ? o.shop : { sign: String(o.shop) }, frame = shop.color || s.door;
+-  S.use(o2.near(s.wall)).brush(s.color); wallStrip(S, -W / 2, W / 2, 0, T, ops, 0.84, 1); S.use('plaster').brush(s.color); reveal(S, door, 0.3, 0, 0.03);
++  S.use(o2.near(s.wall)).brush(s.color); wallStrip(S, -W / 2, W / 2, 0, T, ops, 0.84, 1, s.no + 1); S.use('plaster').brush(s.color); reveal(S, door, 0.3, 0, 0.03);
+   // Vitrin içi: derin kutu, raflar ve renkli mallar
+   const d = 0.75, { x0, x1, y0, y1 } = vit; S.at().use('fx').brush('#cbb999').grad(); S.quad([x0, y0, 0], [x0, y0, -d], [x0, y1, -d], [x0, y1, 0], null, 0.6, 0.22, 0.12, 0.3); S.quad([x1, y0, -d], [x1, y0, 0], [x1, y1, 0], [x1, y1, -d], null, 0.22, 0.6, 0.3, 0.12);
+   S.quad([x0, y0, 0], [x1, y0, 0], [x1, y0, -d], [x0, y0, -d], null, 0.85, 0.85, 0.3, 0.3); const back = [0, 0.62, 1.2, y1 - y0]; S.brush('#8a7450', { glow: 1 }); for (let i = 0; i < 3; i++) S.grad(0.5 - i * 0.09, 0.2 - i * 0.04).rect(x0, x1, y0 + back[i], y0 + back[i + 1], -d); // içerisi loştur: her rafın altı bir öncekinden koyu
+@@ -206,11 +206,11 @@ function quoins(S, s, W, ya, yb, y1) {
+   for (const [e, y0] of [[-1, ya], [1, yb]]) for (let y = y0, i = 0; y < y1 - 0.1; y += h, i++) { const w = i % 2 ? 0.48 : 0.28, v = Math.min(y1, y + h), k = 0.86 + ((i * 7) % 5) * 0.05; S.grad(k, k); e < 0 ? S.box(-W / 2 - p, -W / 2 + w, y, v, 0, p, 'krtb') : S.box(W / 2 - w, W / 2 + p, y, v, 0, p, 'kltb'); }
+ }
+ /** Köşe taşı olmayan evde köşeyi belirten açık renk düz şerit: iki komşu cephenin şeritleri köşede buluşur. */
+-function cornerStrips(S, s, W, ya, yb, y1) { S.at().use('plaster').brush(s.trim).grad(0.9, 1); const e = 0.018, w = 0.3; if (ya < y1 - 0.1) S.rect(-W / 2 - e, -W / 2 + w, ya, y1, e); if (yb < y1 - 0.1) S.rect(W / 2 - w, W / 2 + e, yb, y1, e); }
+-/** Sıvanın döküldüğü yer: altından taş görünür, kenarında eski sıvanın açık rengi. */
+-function bare(S, s, x, y, rx, ry, r) {
+-  const P = [], n = 7, a0 = r() * 6; for (let i = 0; i < n; i++) { const a = a0 + i / n * Math.PI * 2, k = r.range(0.68, 1.1); P.push([Math.cos(a) * rx * k, Math.sin(a) * ry * k]); } const at = k => P.map(([a, b]) => [x + a * k, y + b * k]);
+-  S.at().use('plaster@yakin').brush(mixHex(s.color, '#e9dfcd', 0.55)).poly(at(1.16), 0.008, true, 0.94).use('stoneWall@yakin').brush('#e8d6b4').poly(at(1), 0.014, true, 0.9);
++function cornerStrips(S, s, W, ya, yb, y1) { S.at().use('plaster').brush(s.edge).grad(0.9, 1); const e = 0.018, w = 0.3; if (ya < y1 - 0.1) S.rect(-W / 2 - e, -W / 2 + w, ya, y1, e); if (yb < y1 - 0.1) S.rect(W / 2 - w, W / 2 + e, yb, y1, e); }
++/** Sıvanın döküldüğü yer: etekten yukarı dişli bir dil gibi çıkar, altından taş ya da tuğla görünür, kenarında eski sıvanın açık rengi. x0..x1 etekteki eni, y0 etek üstü, h en yüksek yeri. */
++function bare(S, s, x0, x1, y0, h, r) {
++  const n = 5, w = x1 - x0, Y = []; for (let i = 0; i <= n; i++) Y.push(i === 0 || i === n ? 0 : h * Math.sin(Math.PI * i / n) ** 0.6 * r.range(0.45, 1)); const tug = lot(s.no, 21) < 0.5;
++  for (const [mat, col, e, z] of [['plaster', mixHex(s.color, '#efe6d6', 0.5), 0.07, 0.008], ['stoneWall', tug ? '#d9916c' : '#e6d3b0', 0, 0.014]]) { S.at().use(mat + '@yakin').brush(col); for (let i = 0; i < n; i++) { const a = x0 - e + (w + 2 * e) * i / n, b = x0 - e + (w + 2 * e) * (i + 1) / n, p = y0 + Y[i] + (Y[i] ? e : 0), q = y0 + Y[i + 1] + (Y[i + 1] ? e : 0); S.quad([a, y0, z], [b, y0, z], [b, Math.max(q, y0 + 0.001), z], [a, Math.max(p, y0 + 0.001), z], [a, y0, b, y0, b, q, a, p], 0.82, 0.82, 0.96, 0.96); } }
+ }
+ 
+ /** Beşik çatı; yerel z boyunca saçak-mahya-saçak. len mahya boyu, span saçaktan saçağa. */
+@@ -257,7 +257,7 @@ export function buildHouse(o, K) {
+   s.shutters = o.shutters ?? (s.kind !== 'yeni' || r.chance(0.5)); s.bandColor = r.chance(0.4) ? s.shut : s.trim; s.ironColor = r.pick([IRON, IRON, WHITE, '#2f6350']);
+   const H = o.storeys || Array(o.floors ?? 2).fill(FLOOR_H), floors = H.length, Y = [0]; for (const h of H) Y.push(Y[Y.length - 1] + h);
+   const near = m => (far ? m + '@yakin' : m), eave = Y[floors], wt = roof === 'flat' ? eave : eave - ROOF.t; // yerel yükseklikler; y en sonda eklenir
+-  const pay = Math.abs(Math.round(o.seed ?? 1)) % 2 ? 0.02 : 0, sacak = eave - pay, tas = 2 * (ROOF.eave - pay); // bitişik evlerin tohumu ardışıktır: çatıları aynı düzleme düşüp birbirini titretmesin
++  const s0 = !s.low ? s : s.low === 'tas' ? { ...s, wall: 'stoneWall', color: '#ffffff' } : { ...s, color: s.low }, pay = Math.abs(Math.round(o.seed ?? 1)) % 2 ? 0.02 : 0, sacak = eave - pay, tas = 2 * (ROOF.eave - pay); // bitişik evlerin tohumu ardışıktır: çatıları aynı düzleme düşüp birbirini titretmesin
+   const W0 = new THREE.Matrix4(); compose(W0, x, y, z, yaw); K = K.local(W0, yaw, y); K.solid(0, 0, w, d, -foundation, wt, 'stone', 0, 0);
+   const sides = [['front', 0, w, d / 2], ['back', Math.PI, w, d / 2], ['left', Math.PI / 2, d, w / 2], ['right', -Math.PI / 2, d, w / 2]], rim = {}; // rim: düz damın korkuluk isteyen kenarları
+   for (const [name, a, W, half] of sides) S.within(Math.sin(a) * half, 0, Math.cos(a) * half, a, () => {
+@@ -269,10 +269,10 @@ export function buildHouse(o, K) {
+     const cw = front && !bal && floors > 1 && o.cumba !== false && (o.cumba || s.kind === 'cumba') ? Math.min(W - 0.9, n > 2 ? sp * 2 - 0.5 : Math.max(2.3, sp)) : 0, cc = cw && n > 2 ? clamp(u(dc), -W / 2 + cw / 2 + 0.3, W / 2 - cw / 2 - 0.3) : 0;
+     const walls = [], holes = []; // uzak hâl için: görünen duvar parçaları ve pencereler
+     for (let f = 0; f < floors; f++) {
+-      const T = H[f], y0 = Y[f], top = f === floors - 1, y1 = top ? wt : Y[f + 1], V = seen(y1), kb = f ? 0.97 : 0.8, kt = top ? 0.88 : 1, blind = plain.includes(name) || (y1 > art[0] && y0 < art[1]);
++      const p0 = f ? s : s0, T = H[f], y0 = Y[f], top = f === floors - 1, y1 = top ? wt : Y[f + 1], V = seen(y1), kb = f ? 0.97 : 0.8, kt = top ? 0.88 : 1, blind = plain.includes(name) || (y1 > art[0] && y0 < art[1]);
+       if (y1 <= low + 0.05 || !V.length) continue; // duvara ya da komşuya yaslanan yüz
+-      o2.T = T; for (const [p, e] of V) { const was = walls.find(v => v[0] === p && v[1] === e && Math.abs(v[3] - y0) < 0.01); if (was) was[3] = y1; else walls.push([p, e, y0, y1]); }
+-      if (f === 0 && front && shop) { shopFront(S, K, s, W, o, o2, floors > 1 && (bal > 0 || cw > 0)); continue; }
++      o2.T = T; for (const [p, e] of V) { const was = walls.find(v => v[4] === p0 && v[0] === p && v[1] === e && Math.abs(v[3] - y0) < 0.01); if (was) was[3] = y1; else walls.push([p, e, y0, y1, p0]); }
++      if (f === 0 && front && shop) { shopFront(S, K, s0, W, o, o2, floors > 1 && (bal > 0 || cw > 0)); continue; }
+       const cut = [], flat = [], cum = cw && f === 1, wh = clamp(T - s.sill - (T > 3.2 ? 0.72 : 0.56), 0.9, s.tall ? 1.95 : 1.45); // cut: duvarı kesen girintili boşluk, yalnız sokağın iki alt katında; gerisi yassı pencere
+       if (!blind) for (let i = 0; i < n; i++) {
+         const c = u(i), rich = front && f < (lite ? 1 : 2), put = p => { if (clear(p.x0 - 0.15, p.x1 + 0.15, p.y0 - 0.4)) { (rich || p.type === 'kapi' ? cut : flat).push(p); holes.push(p); } }; if (cum && c + hw + 0.2 > cc - cw / 2 && c - hw - 0.2 < cc + cw / 2) continue;
+@@ -282,27 +282,28 @@ export function buildHouse(o, K) {
+         if (!show && more.chance(0.26)) continue; put({ type: 'pencere', x0: c - hw, x1: c + hw, y0: y0 + s.sill, y1: y0 + s.sill + wh, shut });
+       }
+       const golge = top && (roof === 'hip' || (roof === 'gable' && (front || back) === (ridge !== 'z'))) ? 0.38 : 0; // saçağın altında duvarın son 38 cm'i yukarı doğru kararır
+-      S.use(near(s.wall)).brush(s.color); for (const [p, e] of V) { wallStrip(S, p, e, y0, y1 - golge, cut.filter(c => c.x0 > p && c.x1 < e), kb, golge ? 1 : kt); if (golge) S.at().grad(1, 0.5).rect(p, e, y1 - golge, y1).grad(); }
++      S.use(near(p0.wall)).brush(p0.color); for (const [p, e] of V) { wallStrip(S, p, e, y0, y1 - golge, cut.filter(c => c.x0 > p && c.x1 < e), kb, golge ? 1 : kt, p0.wall === 'plaster' ? s.no + 1 : 0); if (golge) S.at().grad(1, 0.5).rect(p, e, y1 - golge, y1).grad(); }
+       if (far) { S.use('plaster@yakin').brush('#23292c'); for (const p of cut) S.rect(p.x0, p.x1, p.y0, p.y1, p.type === 'kapi' ? -0.26 : -D - 0.01); } // cam ve doğrama duvardan biraz önce kaybolur: boşluktan arkası görünmesin
+       for (const p of cut) {
+-        const c = (p.x0 + p.x1) / 2; if (p.type === 'kapi') doorUnit(S, K, s, p, o2);
+-        else if (p.type === 'balkon') { S.use(s.wall).brush(s.color); reveal(S, p, D); surround(S, s, p, 0, false); glazing(S, s, p, { cols: 2, bars: 2 }); if (p.shut) for (const e of [-1, 1]) leaf(S, K, s, e < 0 ? p.x0 - 0.09 : p.x1 + 0.09, p.y0 + 0.02, p.y1, e, 0.5, r.range(0.1, 0.5), 0.055); }
+-        else windowUnit(S, K, s, p, { rich: true, room: sp, ground: f === 0, edge: W / 2 - Math.abs(c) });
++        const c = (p.x0 + p.x1) / 2; if (p.type === 'kapi') doorUnit(S, K, p0, p, o2);
++        else if (p.type === 'balkon') { S.use(p0.wall).brush(p0.color); reveal(S, p, D); surround(S, s, p, 0, false); glazing(S, s, p, { cols: 2, bars: 2 }); if (p.shut) for (const e of [-1, 1]) leaf(S, K, s, e < 0 ? p.x0 - 0.09 : p.x1 + 0.09, p.y0 + 0.02, p.y1, e, 0.5, r.range(0.1, 0.5), 0.055); }
++        else windowUnit(S, K, p0, p, { rich: true, room: sp, ground: f === 0, edge: W / 2 - Math.abs(c) });
+       }
+       for (const p of flat) flatWindow(S, s, p, more);
+       if (f && bal && !blind && (f === 1 || bal === 2)) { const bw = bal === 3 ? sp * 2 - 0.3 : Math.min(sp - 0.1, 2.4); balcony(S, K, s, clamp(bal === 3 ? (u(bc) + u(bc + 1)) / 2 : u(bc), -W / 2 + bw / 2, W / 2 - bw / 2), bw, y0, o2, f === 1 && front && !!shop); walls.bal = [...(walls.bal || []), [clamp(bal === 3 ? (u(bc) + u(bc + 1)) / 2 : u(bc), -W / 2 + bw / 2, W / 2 - bw / 2), bw, y0]]; }
+       if (cum) cumba(S, K, s, cc, cw, y0, y0 + T, o2, !!shop);
+-      if (s.course && f > 0 && (show || s.stone) && !cum) { S.at().use('plaster').brush(s.trim).grad(); for (const [p, e] of V) S.box(p - (p === -W / 2 ? 0.05 : 0), e + (e === W / 2 ? 0.05 : 0), y0 - 0.08, y0 + 0.06, 0, 0.055, 'klr'); }
+-      if (!s.stone && !blind && f < 2 && more.chance(o.worn ?? 0.3)) { const k = sp / 2 - hw - 0.14, X = -W / 2 + more.int(n > 1 ? 1 : 0, n > 1 ? n - 1 : 1) * sp, ry = more.range(0.3, 0.75); if (k > 0.22 && clear(X - k, X + k, y0) && !(front && !f && dc >= 0 && Math.abs(X - u(dc)) < dw / 2 + k + 0.4)) bare(S, s, clamp(X, -W / 2 + k * 1.3, W / 2 - k * 1.3), y0 + (f ? more.range(0.8, T - 0.9) : ry * 0.8), Math.min(k, 0.6), ry, more); }
++      if (((s.course && (show || s.stone)) || (s.low && f === 1)) && f > 0 && !cum) { S.at().use('plaster').brush(s.trim).grad(); for (const [p, e] of V) S.box(p - (p === -W / 2 ? 0.05 : 0), e + (e === W / 2 ? 0.05 : 0), y0 - 0.08, y0 + 0.06, 0, 0.055, 'klr'); }
+     }
+     const V = seen(wt); if (roof === 'flat' && !(low > eave - 0.1)) rim[name] = cov && cov[2] > eave - 0.1 ? V : [[-W / 2, W / 2]]; if (wt <= low + 0.05) return;
+     if (far) farFace(S, s, walls, holes, wt);
+     // Etek: boyalı kuşak ya da taş subasman. Köşede yan yüz çizilmez: komşu cephenin eteği aynı düzlemdedir, ikisi birbirini titretir
+     const e = 0.022, gaps = front && !shop && dc >= 0 && !plain.includes(name) ? [u(dc) - dw / 2 - 0.06, u(dc) + dw / 2 + 0.06] : null; if (low < 0.1) for (const [p0, q0] of seen(H[0])) {
+       const p = p0 - (p0 === -W / 2 ? e : 0), q1 = q0 + (q0 === W / 2 ? e : 0), run = front && shop ? [] : gaps ? [[p, gaps[0]], [gaps[1], q1]] : [[p, q1]], tall = s.base ? 0.5 + 0.35 * lot(s.no, 9) : 0.42; // kapı yanında ucu sövenin içinde kalır
+-      for (const [b0, b1] of run) if (b1 - b0 > 0.05) s.base ? S.at().use('plaster').brush(s.base).grad(0.72, 0.98).rect(b0, b1, 0, tall, e) : S.at().use('stoneWall').brush('#ffffff').grad(0.7, 0.86).box(b0, b1, 0, tall, 0, e, 'kblr');
++      for (const [b0, b1] of run) if (b1 - b0 > 0.05) s.base && s.low !== 'tas' ? S.at().use('plaster').brush(s.base).grad(0.72, 0.98).rect(b0, b1, 0, tall, e) : S.at().use('stoneWall').brush('#ffffff').grad(0.7, 0.86).box(b0, b1, 0, tall, 0, e, 'kblr');
+       if (foundation > 0) S.at().use('stoneWall').brush('#ffffff').grad(0.6, 0.78).box(p, q1, -foundation, -0.012, 0, e, 'kblr');
+     }
++    if (low < 0.1 && !s.stone && s.low !== 'tas' && !shop && more.chance(o.worn ?? 0.45)) { const w = more.range(1, 2.4), y0 = s.base ? 0.5 + 0.35 * lot(s.no, 9) - 0.02 : 0.4, h = more.range(0.35, 0.95), q = more.chance(0.5) ? 1 : -1, a = q < 0 ? -W / 2 + 0.31 : W / 2 - 0.31 - w; if (w < W - 1 && clear(a, a + w, y0) && !(gaps && a < gaps[1] + 0.2 && a + w > gaps[0] - 0.2)) bare(S, s0, a, a + w, y0, h, more); } // nem en çok köşede yürür
++    if (s.wash && low < 0.1 && front) { S.at().use('plaster@yakin').brush(s.wash); const m = Math.max(2, Math.round(W / 1.6)), D2 = i => 0.34 + 0.5 * lot(s.no + i, 5) + (gaps && Math.abs(-W / 2 + W * i / m - u(dc)) < 0.9 ? 0.55 : 0); for (let i = 0; i < m; i++) { const a = -W / 2 + W * i / m, b = a + W / m; S.quad([a, 0.02, D2(i)], [b, 0.02, D2(i + 1)], [b, 0.02, 0], [a, 0.02, 0], null, 1.02, 1.02, 0.8, 0.8); } } // badana kapının önündeki taşlara taşar
+     const from = v => (cov && v > cov[0] - 0.05 && v < cov[1] + 0.05 ? cov[2] : -1e9), base = front && shop ? H[0] : low < 0.1 ? 0.42 : low, ya = Math.max(base, from(-W / 2)), yb = Math.max(base, from(W / 2)); if (!s.quoins || back) cornerStrips(S, s, W, ya, yb, wt); else quoins(S, s, W, ya, yb, wt);
+     if (show && roof !== 'flat') { S.at().use('plaster').brush(s.trim).grad(0.95, 0.85).box(-W / 2 - 0.02, W / 2 + 0.02, wt - 0.2, wt, 0, 0.1, 'kt'); if (s.kind === 'rum' && front) for (let i = 0, m = Math.round(W / 0.8); i < m; i++) { const c = -W / 2 + (i + 0.5) * W / m; S.box(c - 0.07, c + 0.07, wt - 0.32, wt - 0.2, 0, 0.09, 'ktb'); } }
+     if (props && !front && !plain.includes(name) && !o.mural && more.chance(0.07)) { const c = u(more.int(0, n - 1)), yy = Y[floors - 1] + 0.02; if (clear(c - 0.5, c + 0.5, yy)) { K.detail('klima', S.frame(c, yy, 0.02), '#ffffff'); K.solid(c, 0.2, 0.84, 0.36, yy, yy + 0.58, 'metal', a, half); } }
+@@ -316,11 +317,12 @@ export function buildHouse(o, K) {
+   } else if (roof === 'hip') { ridgeY = topY = hipRoof(S, s, w + tas, d + tas, sacak, K, ridge); if (props && r.chance(0.7)) { const cx = (w / 2 - 0.7) * (r.chance(0.5) ? 1 : -1), cz = -d / 2 + 0.7; chimney(S, K, s, cx, cz, eave - 0.1, eave + 1.5, 0); } }
+   else {
+     // Damlar iniş yeridir ve üst mahalleden hep görünür: pişmiş toprak döşeme, çevresinde açık taş kenar (6 mm üstte, çarpışması yok)
+-    const ph = o.parapet ?? 0.25, X = w / 2, Z = d / 2, b = 0.34, e = eave + 0.006, slab = (x0, x1, z0, z1, h) => S.quad([x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], [x0, z1, x1, z1, x1, z0, x0, z0]); S.at().grad().use('cobble').brush(o.dam || '#f2a27a'); slab(-X, X, -Z, Z, eave);
++    const ph = o.parapet ?? 0.25, X = w / 2, Z = d / 2, b = 0.34, e = eave + 0.006, slab = (x0, x1, z0, z1, h) => S.quad([x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], [x0, z1, x1, z1, x1, z0, x0, z0]); S.at().grad().use('cobble').brush(o.dam || '#ffd9ba'); slab(-X, X, -Z, Z, eave);
+     S.use('marble').brush('#efe6d4'); slab(-X, X, Z - b, Z, e); slab(-X, X, -Z, -Z + b, e); slab(-X, -X + b, -Z + b, Z - b, e); slab(X - b, X, -Z + b, Z - b, e);
+-    if (ph > 0) for (const [name, a, W, half] of sides) for (let [p, q] of rim[name] || []) { // korkuluk yalnız açıkta kalan kenarda; yan parçalar ön ve arka korkuluğa dayanır
++    if (ph > 0) for (const [name, a, W, half] of sides) for (let [p, q, H = ph] of (name === 'front' && o.rails) || rim[name] || []) { // korkuluk yalnız açıkta kalan kenarda; yan parçalar ön ve arka korkuluğa dayanır. o.rails: ön korkuluk parça parça, her birinin boyu ayrı
++      if (!H) continue;
+       const yan = name === 'left' || name === 'right', [bas, son] = name === 'left' ? ['front', 'back'] : ['back', 'front']; if (yan && p === -W / 2 && rim[bas]?.length) p += 0.2; if (yan && q === W / 2 && rim[son]?.length) q -= 0.2;
+-      S.within(Math.sin(a) * half, 0, Math.cos(a) * half, a, () => { S.use(near(s.wall)).brush(s.color).grad(0.9, 1).box(p, q, eave, eave + ph - 0.05, -0.2, 0, 'tb').use('plaster').brush(s.trim).box(p - 0.03, q + 0.03, eave + ph - 0.05, eave + ph, -0.23, 0.03); }); K.solid((p + q) / 2, -0.1, q - p + 0.06, 0.26, eave, eave + ph, 'stone', a, half);
++      S.within(Math.sin(a) * half, 0, Math.cos(a) * half, a, () => { S.use(near(s.wall)).brush(s.color).grad(0.9, 1).box(p, q, eave, eave + H - 0.05, -0.2, 0, 'tb').use('plaster').brush(s.trim).box(p - 0.03, q + 0.03, eave + H - 0.05, eave + H, -0.23, 0.03); }); K.solid((p + q) / 2, -0.1, q - p + 0.06, 0.26, eave, eave + H, 'stone', a, half);
+     } else S.use('plaster').brush(s.trim).box(-w / 2 - 0.05, w / 2 + 0.05, eave - 0.12, eave, -d / 2 - 0.05, d / 2 + 0.05, 't');
+     topY = eave + Math.max(0, ph); if (props) roofRoom(S, K, s, w, d, eave, more, near, far);
+   }
+@@ -329,7 +331,7 @@ export function buildHouse(o, K) {
+ const CAM = '#39454a'; // uzaktan pencere
+ /** Yüzün uzak hâli: duvar parça parça değil boydan boya, pencereler üstüne boyanmış. 6 ve 12 cm öndedirler: 300 m'de derinlik adımı 5 cm'dir. */
+ function farFace(S, s, walls, holes, wt) {
+-  S.at().use(s.wall + '@uzak').brush(s.color); for (const [a, b, y0, y1] of walls) S.grad(y0 < 0.1 ? 0.86 : 0.97, y1 > wt - 0.1 ? 0.92 : 1).rect(a, b, y0, y1); S.use('plaster@uzak');
++  S.at(); for (const [a, b, y0, y1, p] of walls) S.use(p.wall + '@uzak').brush(p.color).grad(y0 < 0.1 ? 0.86 : 0.97, y1 > wt - 0.1 ? 0.92 : 1).rect(a, b, y0, y1); S.use('plaster@uzak');
+   for (const { type, x0, x1, y0, y1, shut } of holes) { const w = (x1 - x0) / 2; if (shut === 1) S.brush(s.shut).rect(x0 - w, x1 + w, y0, y1, 0.06); S.brush(type === 'kapi' ? s.door : shut === 2 ? s.shut : CAM).rect(x0, x1, y0, y1, 0.12); }
+   for (const [c, w, y] of walls.bal || []) S.brush(s.trim).grad().quad([c - w / 2, y - 0.13, 0.95], [c + w / 2, y - 0.13, 0.95], [c + w / 2, y, 0.95], [c - w / 2, y, 0.95]).brush(s.ironColor).grad(0.9, 0.9).quad([c - w / 2, y + 0.88, 0.95], [c + w / 2, y + 0.88, 0.95], [c + w / 2, y + 1, 0.95], [c - w / 2, y + 1, 0.95]);
+ }
+diff --git a/src/world/kit-sculpt.js b/src/world/kit-sculpt.js
+index 09961b5..c7809bc 100644
+--- a/src/world/kit-sculpt.js
++++ b/src/world/kit-sculpt.js
+@@ -12,11 +12,13 @@ export function compose(out, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, sx = 1
+   return out.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), _s.set(sx, sy, sz));
+ }
+ export const newBuf = () => ({ p: [], n: [], u: [], c: [], f: [], i: [] });
++/** Eskimiş sıva: yerine göre açılıp koyulan geniş, yumuşak lekeler. s evin tohumu. Üçgen istemez, köşe rengindedir. */
++const stain = (x, y, z, s) => 1 + 0.06 * Math.sin(1.7 * x + 2.1 * z + s) + 0.05 * Math.sin(2.3 * y - 1.3 * x + 1.7 * z + 2.1 * s) + 0.035 * Math.sin(3.9 * x + 3.1 * z + 1.9 * y + 4.7 * s);
+ 
+ export class Sculpt {
+   constructor() {
+     this.bufs = {}; this.base = new THREE.Matrix4(); this.m = new THREE.Matrix4(); this.nm = new THREE.Matrix3();
+-    this.rgb = [1, 1, 1]; this.fx = [0.15, 0, 0, 0]; this.kb = 1; this.kt = 1; this.use('fx').at();
++    this.rgb = [1, 1, 1]; this.fx = [0.15, 0, 0, 0]; this.kb = 1; this.kt = 1; this.soil = 0; this.use('fx').at();
+   }
+   use(name) { this.buf = this.bufs[name] || (this.bufs[name] = newBuf()); return this; }
+   /** Fırça: renk + fx. gloss parlaklık, tint örnek rengiyle çarpılma, glow gece ışıması, sway rüzgâr genliği (m). */
+@@ -37,7 +39,7 @@ export class Sculpt {
+   v(x, y, z, nx, ny, nz, u = 0, w = 0, k = 1) {
+     const B = this.buf, i = B.p.length / 3, m = this.m.elements, q = this.nm.elements, c = this.rgb, f = this.fx; // vektör nesnesi yok: dünya kurulurken yüz binlerce kez çağrılır
+     const a = q[0] * nx + q[3] * ny + q[6] * nz, b = q[1] * nx + q[4] * ny + q[7] * nz, d = q[2] * nx + q[5] * ny + q[8] * nz, l = 1 / (Math.sqrt(a * a + b * b + d * d) || 1);
+-    B.p.push(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]); B.n.push(a * l, b * l, d * l);
++    const X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], Z = m[2] * x + m[6] * y + m[10] * z + m[14]; B.p.push(X, Y, Z); B.n.push(a * l, b * l, d * l); if (this.soil) k *= stain(X, Y, Z, this.soil);
+     B.u.push(u, w); B.c.push(c[0] * k, c[1] * k, c[2] * k); B.f.push(f[0], f[1], f[2], f[3]); return i;
+   }
+   tri(i, j, k) { this.buf.i.push(i, j, k); }
+diff --git a/src/world/lod-tiles.js b/src/world/lod-tiles.js
+index cf5aa3d..54419ed 100644
+--- a/src/world/lod-tiles.js
++++ b/src/world/lod-tiles.js
+@@ -1,6 +1,7 @@
+ import * as THREE from 'three';
+ import { once } from '../core/release.js';
+ import { LEAN, SIDES } from './weave.js';
++import { hidden, look } from './ufuk.js';
+ /**
+  * Karolu ağlar (telefon yolu). Büyük bir ağ tek malzeme ayarıyla çizilir; dizin tamponu bir karo ağacına bölünmüştür. Her karede yalnız
+  * görünen karoların uzaklıklarına uygun kademesi çizilir: birkaç dizin aralığı, tek çizim çağrısı (WEBGL_multi_draw; yoksa three aralıkları tek tek çizer).
+@@ -36,7 +37,7 @@ export function pushSides(T, b, r) {
+ 
+ /** Dönüşte %6 pay: sınırda gidip gelmesin. */
+ function visit(q, T) {
+-  if (!seen(q.b)) return; const d = LOD.full ? 0 : far(q.b) * LOD.k; if (d > q.range) return;
++  if (!seen(q.b)) return; const d = LOD.full ? 0 : far(q.b) * LOD.k; if (d > q.range || (!LOD.full && hidden(q.b))) return;
+   if (q.kids) { q.open = d < q.split * (q.open ? 1 : 0.94); if (q.open || LOD.full) { for (let i = 0; i < q.kids.length; i++) visit(q.kids[i], T); return; } }
+   const A = q.at; let k = q.k; while (k + 1 < A.length && d >= A[k + 1]) k++; while (k > 0 && d < A[k] * 0.94) k--; q.k = k; const r = q.run[k]; if (r.length) push(T, r[0], r[1]); else pushSides(T, q.b, r);
+ }
+@@ -59,7 +60,7 @@ export function tile(mesh, nodes, scene, shade = null) {
+  * üçgen geçer: köşe tamponları oyunun ortasında değil o anda karta yüklenir.
+  */
+ export function pickTiles(scene, camera) {
+-  const list = scene.userData.tiles; if (!list) return; setView(camera);
++  const list = scene.userData.tiles; if (!list) return; setView(camera); look(eye.x, eye.y, eye.z);
+   for (let i = 0; i < list.length; i++) {
+     const m = list[i], T = m.userData.tiles; T.n = 0; if (seen(T.b)) for (let k = 0; k < T.nodes.length; k++) visit(T.nodes[k], T);
+     if (!T.warm) { T.warm = true; if (!T.n) push(T, 0, 3); } for (let k = 0; k < T.n; k++) T.o[k] = T.s[k] * T.big; m._multiDrawCount = T.n; m.visible = T.n > 0;
+diff --git a/src/world/swarm.js b/src/world/swarm.js
+index e63073b..eda4a28 100644
+--- a/src/world/swarm.js
++++ b/src/world/swarm.js
+@@ -1,5 +1,6 @@
+ import * as THREE from 'three';
+ import { onceTexture } from '../core/release.js';
++import { DIK, PAY, look, under } from './ufuk.js';
+ import { FIELDS, MAX_LEVELS, PIECE, POS, SCALE, SWAY, SwarmBuild, TEX_W, VERTS, WORDS } from './swarm-build.js';
+ export { PIECE };
+ /**
+@@ -11,7 +12,7 @@ export { PIECE };
+  * Liste her karede değil, kamera payını aşınca yeniden kurulur: o sırada görüş dışı ve uzak eşya ayıklanır, kalanın kademesi seçilir.
+  */
+ /** Listenin payı: kamera bu kadar kayana (m) ya da dönene (radyan) dek aynı liste kullanılır. */
+-const SLACK_M = 1.5, SLACK_A = 0.1;
++const SLACK_M = PAY, SLACK_A = 0.1;
+ 
+ /** Örnek tamponu: dolunca büyür, yalnız dolu başı gönderilir. */
+ function createList(g, cap) {
+@@ -70,23 +71,24 @@ export class Swarm extends SwarmBuild {
+   update(cam, force = false) {
+     const e = cam.matrixWorld.elements, p = cam.projectionMatrix.elements, K = this.key, x = e[12], y = e[13], z = e[14], th = 1 / p[0], tv = 1 / p[5];
+     const dx = x - K.x, dy = y - K.y, dz = z - K.z, turn = -(e[8] * K.fx + e[9] * K.fy + e[10] * K.fz), roll = e[0] * K.rx + e[1] * K.ry + e[2] * K.rz;
+-    if (!force && dx * dx + dy * dy + dz * dz < SLACK_M * SLACK_M && turn > COS_SLACK && roll > COS_SLACK && Math.abs(th - K.th) < 0.05 * K.th && K.reach === this.reach) return false;
++    if (!force && Math.abs(dy) < DIK && dx * dx + dy * dy + dz * dz < SLACK_M * SLACK_M && turn > COS_SLACK && roll > COS_SLACK && Math.abs(th - K.th) < 0.05 * K.th && K.reach === this.reach) return false;
+     K.x = x; K.y = y; K.z = z; K.fx = -e[8]; K.fy = -e[9]; K.fz = -e[10]; K.rx = e[0]; K.ry = e[1]; K.rz = e[2]; K.th = th; K.reach = this.reach;
+     const a = Math.atan(th * 1.05) + SLACK_A, b = Math.atan(tv * 1.05) + SLACK_A, tx = Math.tan(Math.min(1.5, a)), ty = Math.tan(Math.min(1.5, b));
+     this.fill(this.mesh.userData.list, x, y, z, e, tx, ty, Math.sqrt(1 + tx * tx), Math.sqrt(1 + ty * ty)); return true;
+   }
+   fill(list, x, y, z, e, tx, ty, sx, sy) {
+-    const near = this.near, X = this.x, Y = this.y, Z = this.z, R = this.r, ST = this.state, KD = this.kind, FR = this.front, F = this.face, inv = 1 / (this.reach * this.reach); let shown = 0; list.n = 0;
++    const near = this.near, X = this.x, Y = this.y, Z = this.z, R = this.r, ST = this.state, KD = this.kind, FR = this.front, F = this.face, inv = 1 / (this.reach * this.reach); let shown = 0; list.n = 0; look(x, y, z, true);
+     for (let i = 0; i < near.length; i++) { const c = near[i], dx = c.x - x, dy = c.y - y, dz = c.z - z; c.d = Math.sqrt(dx * dx + dy * dy + dz * dz) - c.r; }
+     for (let i = 1; i < near.length; i++) { const c = near[i], d = c.d; let j = i - 1; while (j >= 0 && near[j].d > d) { near[j + 1] = near[j]; j--; } near[j + 1] = c; } // yakından uzağa: örtülen piksel boşuna boyanmaz
+     for (let i = 0; i < near.length; i++) {
+       const c = near[i], rx = c.x - x, ry = c.y - y, rz = c.z - z, f = -(rx * e[8] + ry * e[9] + rz * e[10]), s = Math.abs(rx * e[0] + ry * e[1] + rz * e[2]), u = Math.abs(rx * e[4] + ry * e[5] + rz * e[6]), pad = c.r + SLACK_M;
+-      if (c.d > c.end * this.reach || f < -pad || s > f * tx + pad * sx || u > f * ty + pad * sy) { ST.fill(-1, c.a, c.b); continue; }
++      if (c.d > c.end * this.reach || f < -pad || s > f * tx + pad * sx || u > f * ty + pad * sy || under(rx, ry, rz, c.r)) { ST.fill(-1, c.a, c.b); continue; }
+       for (let k = c.a; k < c.b; k++) {
+         const qx = X[k] - x, qy = Y[k] - y, qz = Z[k] - z, d2 = (qx * qx + qy * qy + qz * qz) * inv, t = KD[k], end = this.end[t], was = ST[k]; if (d2 > end * end) { ST[k] = -1; continue; }
+         let l = this.last[t]; const o = t * MAX_LEVELS; while (l > 0 && d2 < this.from2[o + l] * (was >= 0 && was < l ? 1.12 : 1)) l--; ST[k] = l; // sınırda gidip gelmesin
+         const g = -(qx * e[8] + qy * e[9] + qz * e[10]), w = R[k] + SLACK_M; if (g < -w || Math.abs(qx * e[0] + qy * e[1] + qz * e[2]) > g * tx + w * sx || Math.abs(qx * e[4] + qy * e[5] + qz * e[6]) > g * ty + w * sy) continue;
+         if (FR[t] >= 0 && qx * F[k * 2] + qz * F[k * 2 + 1] > SLACK_M + FR[t] * Math.sqrt(qx * qx + qy * qy + qz * qz)) continue; // duvarın arkasındayız
++        if (under(qx, qy, qz, R[k])) continue;
+         shown++; this.push(list, k, o + l);
+       }
+     }
+diff --git a/src/world/town-houses.js b/src/world/town-houses.js
+index f2f3267..9bed479 100644
+--- a/src/world/town-houses.js
++++ b/src/world/town-houses.js
+@@ -61,19 +61,21 @@ const SHOPS = ['GROCERY', 'FRUIT', 'BARBER', 'BUTCHER', 'SPICES', 'OLIVES', 'COF
+ const atStair = (x, z, w, d, e) => rects.some(q => STAIR_IDS.has(q.tag) && [-0.3, 0, 0.3].some(t => { const a = x + e * (w / 2 + 1.6), b = z + t * d; return a > q.x0 && a < q.x1 && b > q.z0 && b < q.z1; }));
+ 
+ /**
+- * Mahallelerin boyası: her sokak kendi renk dünyasıdır, renge bakan nerede olduğunu bilir. wall duvar, shut kepenk, door kapı, base etekteki kuşak, trim söve, awn tente; stone boyanmamış taş
+- * evlerin payı. Evin boyası baktığı sokağınkidir (alt ev k, üst ev k + 1). Duvarlar gölgede de seçilsin diye doygundur: güneş güneybatıdan gelir, inen sürücü hep kuzey yüzlerini görür.
++ * Mahallelerin boyası: her sokak kendi renk dünyasıdır, renge bakan nerede olduğunu bilir. Evin boyası baktığı sokağınkidir (alt ev k, üst ev k + 1).
++ *   wall duvar, shut kepenk, door kapı, base etekteki kuşak, trim söve, awn tente, edge köşe şeridi; stone boyanmamış taş evlerin payı
++ *   low zemin katı ayrı olan evlerin boyası ('tas': taş örgü, üstü sıva) ve payı; wash evin önündeki taşlara taşan badana
++ * Duvarlar açık ve güneşte solmuştur: güneş güneybatıdan gelir, inen sürücü hep gölgedeki kuzey yüzlerini görür, koyu boya orada lekeye döner. Keskin renk kepenkte, kapıda, tentededir.
+  */
+ const PAINT = {
+-  skygate: { stone: 0.08, wall: ['#fbf8f0', '#fdfaf3', '#f3ecdf', '#eef1f2', '#f7f0e2'], shut: ['#1f56b0', '#2a66c4', '#1a479a'], door: ['#1f56b0', '#1a479a', '#2a66c4'], base: ['#9db8d8', '#d9dee0', '#6f9bd2'], trim: ['#ffffff', '#dfe8f0'], awn: ['#2a66c4', '#f1c232'] },
+-  upper: { stone: 0, wall: ['#5f93d6', '#8db6e4', '#4576c0', '#b5d0ec', '#6f86d2', '#3f6ab4', '#7fb0d8', '#eef3f7'], shut: ['#e0a02c', '#c9862b', '#f2ead8', '#d9722e'], door: ['#d9902a', '#c4622c', '#1f3f86'], base: ['#2f55a6', '#2a4a94', '#3a63b4'], trim: ['#dbe8f5', '#f4f1e8', '#a9c6e8'], awn: ['#e0a02c', '#d9722e', '#f4f1e8'] },
+-  lantern: { stone: 0.05, wall: ['#f0ae34', '#ea7a56', '#c2563c', '#f3c258', '#e4925a', '#d9684c', '#f6d998', '#e8a07c'], shut: ['#157a78', '#1f5a44', '#0f6a70', '#f4ead2'], door: ['#145c5c', '#1f5a44', '#7c2430'], base: ['#a8452f', '#8f3a2c', '#c07a2a'], trim: ['#f9ecd0', '#f4e3bd'], awn: ['#157a78', '#c8302a', '#f0ae34'] },
+-  boulevard: { stone: 0, wall: ['#f3b9b4', '#a9d6c0', '#b7c4ee', '#f7dc8c', '#dba9d2', '#f6e7cc', '#9fd0dc', '#f4c39a', '#c9dd9c'], shut: ['#3a6fb0', '#c2473e', '#2f8a6c', '#ffffff', '#7a4c9a', '#e08a2a'], door: ['#a83440', '#1f5f7e', '#2f6b52', '#5a3a7e'], base: ['#c98d86', '#7fae9c', '#8b98c4', '#cfa95a'], trim: ['#ffffff', '#fbf3e0'], awn: ['#c2473e', '#3a6fb0', '#2f8a6c', '#e8a42c'] },
+-  old: { stone: 0.42, wall: ['#dc8c5c', '#c9714a', '#e9b27c', '#f3e3c4', '#e0a268', '#d47f5e', '#f0d2a0'], shut: ['#66743a', '#7c2f34', '#55632f', '#6b2430'], door: ['#6b2430', '#4e5a2c', '#6b4429'], base: ['#a5633f', '#b98a58', '#8f5136'], trim: ['#f1dfba', '#e8cf9f', '#f6ead0'], awn: ['#7c2f34', '#66743a', '#d9a441'] },
+-  clock: { stone: 0, wall: ['#ec9ea2', '#98d3bd', '#f8ebc8', '#f2bcb4', '#b9e0cd', '#e68a92', '#f9f1dc'], shut: ['#ffffff', '#f6f0e0', '#c99a3a', '#4f8f7c'], door: ['#c08a2c', '#7a4a2a', '#3f7a68'], base: ['#c47076', '#6fae98', '#d8c08c'], trim: ['#ffffff', '#fdf6e4'], awn: ['#d9606a', '#4fa88c', '#c99a3a'] },
+-  market: { stone: 0.1, wall: ['#e0b27c', '#a9bb98', '#d99a86', '#a8bccb', '#e9cf94', '#c9a0b4', '#d8c3a2', '#8fb3ae'], shut: ['#5d7a5a', '#8f4038', '#3f6b86', '#efe6d0', '#7d5232'], door: ['#7c3a30', '#2f5f78', '#4a5f3a', '#6b4429'], base: ['#a07a50', '#7a8a6c', '#8f6a5c'], trim: ['#efe3cc', '#e6d6b8'], awn: ['#c8302a', '#1d5fae', '#e8a42c', '#2f7a52', '#c2508a'] },
+-  harbour: { stone: 0.05, wall: ['#d6402e', '#eda526', '#2a78b8', '#2c9474', '#f3efe4', '#e2708c', '#f0c84a', '#3f9fc0'], shut: ['#ffffff', '#15305e', '#f4f1e8', '#1b3c70'], door: ['#15305e', '#ffffff', '#7c2024'], base: ['#7a2a22', '#1b3c70', '#1f5a48', '#b0791c'], trim: ['#ffffff', '#f4efe2'], awn: ['#15305e', '#d6402e', '#ffffff'] },
+-}, ALLEY = { stone: 0, wall: [...PAINT.lantern.wall.slice(0, 3), ...PAINT.upper.wall.slice(0, 3), ...PAINT.clock.wall.slice(0, 2), '#c86aa8', '#7fbf6a'], shut: ['#ffffff', '#1f5a44', '#1f3f86', '#e0a02c'], door: ['#1f3f86', '#7c2430', '#1f5a44'], base: ['#5a4a6a', '#2f5f78', '#8f3a2c'], trim: ['#ffffff'], awn: ['#c86aa8', '#e0a02c'] };
++  skygate: { stone: 0, wall: ['#ffffff', '#fdfaf2', '#fffdf6', '#f7fafc', '#fff6e6'], shut: ['#1f5cc0', '#2a6fd0', '#1a4fae'], door: ['#1f5cc0', '#1a4fae', '#e8b32c'], base: ['#3f86dc', '#2f74cc', '#f0be3c', '#3f86dc'], trim: ['#ffffff', '#e4eef8'], awn: ['#2a6fd0', '#f1c232'], edge: 0.55, low: [], lowK: 0 },
++  upper: { stone: 0, wall: ['#7fb4e8', '#a9d0f2', '#5f97d8', '#c6e0f6', '#8fa6e6', '#6fa6e0', '#94c8e4', '#f1f6fa', '#b4c4f0'], shut: ['#e8a834', '#d9902a', '#f6efdc', '#e27a3a', '#2f62b0'], door: ['#e09a2c', '#d06a34', '#2a55a6'], base: ['#3f74c4', '#3566b4', '#4f86d0', '#2f5cac'], trim: ['#e8f2fb', '#fbf7ec', '#cfe2f5'], awn: ['#e8a834', '#e27a3a', '#f6efdc'], low: ['#4f86d0', '#5f97d8', '#3f74c4'], lowK: 0.4, wash: ['#5f97d8', '#4f86d0', '#7fb4e8'] },
++  lantern: { stone: 0.04, wall: ['#fbbf4e', '#f7937a', '#dd6f55', '#fbd27a', '#f4a96c', '#ee8068', '#fbe3a8', '#f2b494'], shut: ['#178582', '#22694f', '#107880', '#f8eed8'], door: ['#167070', '#22694f', '#8c2c38'], base: ['#c25a42', '#b04a3c', '#d9923a', '#c96a4a'], trim: ['#fdf2da', '#faebc8'], awn: ['#178582', '#d8403a', '#f5b63c'], low: ['tas', '#c9604a', '#e08a4e', '#f6d99a'], lowK: 0.32 },
++  boulevard: { stone: 0, wall: ['#fbc8c2', '#bce6d0', '#c6d2fa', '#fdeaa0', '#ecbfe2', '#fdf2da', '#b0e0ea', '#fcd2ac', '#d8eaae'], shut: ['#4580c4', '#d2574c', '#389a7a', '#ffffff', '#8a5cac', '#f0983a'], door: ['#b83c4a', '#28708f', '#38805f', '#6a4690'], base: ['#e0a49c', '#92c4b0', '#9fadd8', '#e2bc6c'], trim: ['#ffffff', '#fffaee'], awn: ['#d2574c', '#4580c4', '#389a7a', '#f2b23c'], low: ['#fdf6e6', 'tas', '#f3e6cc'], lowK: 0.35 },
++  old: { stone: 0.36, wall: ['#f0aa7a', '#e08c66', '#f7ca98', '#fbeed2', '#f0bc84', '#ea9c7a', '#fbdfb2'], shut: ['#74843f', '#8a3a3e', '#627238', '#7a2f3a'], door: ['#7a2f3a', '#5a6832', '#7a4f30'], base: ['#c27c54', '#d0a26c', '#aa6446'], trim: ['#fbebc8', '#f3dcae', '#fdf4dc'], awn: ['#8a3a3e', '#74843f', '#e6b04c'], low: ['tas'], lowK: 0.55 },
++  clock: { stone: 0, wall: ['#fab6b8', '#b2ead6', '#fdf4d8', '#fdcfc6', '#cdf0de', '#f5a4aa', '#fff8e6'], shut: ['#ffffff', '#fbf6e8', '#d4a544', '#5a9e8a'], door: ['#cc963a', '#8a5a34', '#4a8a76'], base: ['#e08e94', '#8accb6', '#ecd6a2'], trim: ['#ffffff', '#fffbee'], awn: ['#e8747e', '#5cb89c', '#d4a544', '#ffffff'], low: ['#fffaf0', '#f8d9d2', '#d8f2e6'], lowK: 0.35 },
++  market: { stone: 0.08, wall: ['#f4cd98', '#c4d6b2', '#f2b8a4', '#c0d4e2', '#f9e2ac', '#e2bcce', '#ecdabc', '#aad0ca'], shut: ['#6c8c68', '#a4504a', '#4c7c98', '#f8f0dc', '#8f6240'], door: ['#8f463a', '#3a6e88', '#5a7048', '#7a4f34'], base: ['#c49a68', '#98a888', '#b08874'], trim: ['#f9f0dc', '#f2e4c8'], awn: ['#d8403a', '#2a6ebe', '#f2b23c', '#3a8a60', '#d2609a'], low: ['tas', '#e6c79a', '#d8b0a0'], lowK: 0.35 },
++  harbour: { stone: 0.04, wall: ['#ee5a44', '#fbb83a', '#3f94d4', '#3fb08e', '#fbf7ec', '#f58ca4', '#fbdc62', '#5cbcd8'], shut: ['#ffffff', '#1c3e74', '#fbf7ec', '#244a86'], door: ['#1c3e74', '#ffffff', '#8f2a30'], base: ['#9a3a30', '#244a86', '#2a705c', '#c98c28'], trim: ['#ffffff', '#fbf6ea'], awn: ['#1c3e74', '#e2503e', '#ffffff'], low: ['#fbf7ec', '#f1ead8'], lowK: 0.3 },
++}, ALLEY = { stone: 0, wall: [...PAINT.lantern.wall.slice(0, 3), ...PAINT.upper.wall.slice(0, 3), ...PAINT.clock.wall.slice(0, 2), '#e08ac4', '#a0dc88'], shut: ['#ffffff', '#22694f', '#2a55a6', '#e8a834'], door: ['#2a55a6', '#8c2c38', '#22694f'], base: ['#7a6a94', '#3f7a98', '#b04a3c'], trim: ['#ffffff'], awn: ['#e08ac4', '#e8a834'], low: ['#fdf2da', '#d8f2e6', '#fbd2dc'], lowK: 0.35 };
+ const DISTRICT = ['harbour', 'market', 'clock', 'old', 'old', 'boulevard', 'lantern', 'lantern', 'upper', 'upper', 'skygate'], dye = h => (h.k > 1 && h.k < 9 && h.x < -90 ? ALLEY : PAINT[DISTRICT[h.k]]); // Cat Alley'de her duvar ayrı renk
+ /** Komşu evler ayrı renk: her ev, yakınındakilerin ve mahallenin en az kullandığı duvarı alır. Üst ev altındakinden de ayrılır. Yerleşimin çekilişine dokunmaz. */
+ function paintHouses(list) {
+@@ -81,7 +83,7 @@ function paintHouses(list) {
+   for (const h of list) {
+     if (h.color) continue; const P = dye(h); if (h.wall !== 'stoneWall' && !h.special) h.wall = R.chance(P.stone) ? 'stoneWall' : 'plaster'; let wall = null;
+     if (h.wall !== 'stoneWall') { let best = Infinity; for (const c of P.wall) { let n = (used.get(h.k + c) || 0) * 0.8 + R() * 1.4; for (const o of list) if (o !== h && o.tone?.wall === c) { const d = Math.hypot(o.x - h.x, o.z - h.z); if (d < 26) n += d < 13 ? 9 : 2.5; } if (n < best) { best = n; wall = c; } } used.set(h.k + wall, (used.get(h.k + wall) || 0) + 1); }
+-    h.tone = { ad: DISTRICT[h.k], wall, shut: R.pick(P.shut), door: R.pick(P.door), base: wall ? R.pick(P.base) : null, trim: wall ? R.pick(P.trim) : null, awn: R.pick(P.awn) };
++    const shut = R.pick(P.shut), base = R.pick(P.base), low = R.chance(P.lowK) ? R.pick(P.low) : null, edge = R.chance(P.edge || 0) ? base : null; h.tone = { ad: DISTRICT[h.k], wall, shut, door: R.pick(P.door), base: wall ? base : null, trim: wall ? R.pick(P.trim) : null, awn: R.pick(P.awn), edge, low: wall && low !== wall ? low : null, wash: P.wash && R.pick(P.wash) };
+   }
+ }
+ 
+@@ -200,6 +202,17 @@ export function planHouses() {
+ /** Dükkân olma payı, baktığı sokağa göre. */
+ const SELL = [0.6, 0.75, 0.6, 0.35, 0.35, 0.5, 0.2, 0.15, 0.1, 0.1, 0.1];
+ 
++/**
++ * Arkasını kapatan dolu kutular (ufuk.js): ev gövdeleri ve sokakların taş dolgusu, art arda [x0, z0, x1, z1, tepe]. Kutular orada payı kadar küçültülür; bitişik iki evin derzinde boşluk
++ * açılmasın diye aralarına ikisinin de doldurduğu üçüncü bir kutu konur, alt evin kutusu üstündeki sokağın altına uzar.
++ */
++export function solids() {
++  const out = [], put = (x0, z0, x1, z1, top) => out.push(x0, z0, x1, z1, top), H = planHouses().filter(h => !h.special);
++  for (const h of H) { put(h.x - h.w / 2, h.z - h.d / 2 - (h.on || h.k === TOP ? 0 : 14), h.x + h.w / 2, h.z + h.d / 2, h.top - (h.roof === 'flat' ? 0 : 0.2)); for (const o of H) if (o.k === h.k && !o.on === !h.on && o.x > h.x && o.x - o.w / 2 - h.x - h.w / 2 < 0.05) { const z0 = Math.max(h.z - h.d / 2, o.z - o.d / 2), z1 = Math.min(h.z + h.d / 2, o.z + o.d / 2); if (z1 > z0) put(h.x, z0, o.x, z1, Math.min(h.top, o.top) - 0.2); } }
++  for (let k = 1; k <= TOP; k++) for (let x = SIDE[k][0], a = x; x < SIDE[k][1]; a = x) { const e = edgeZ(k, a + 0.01), b = k < TOP ? edgeZ(k + 1, a + 0.01) : SLOPE_Z; while (x < SIDE[k][1] && edgeZ(k, x + 0.01) === e && (k === TOP || edgeZ(k + 1, x + 0.01) === b)) x += 1; put(a, b, Math.min(x, SIDE[k][1]), e, LEVEL[k]); }
++  return out;
++}
++
+ /**
+  * Ev sırasında boş bırakılan aralıklar: duvar dibinde bahçe ya da avlu. Sokağın kendisi boş kalır, sürücü sonraki merdiveni ve denizi görür.
+  * Bahçe: bordür 0.55 m, toprak 0.38 m (içine düşen sürerek çıkar). Avlu: 2.1 m duvar, güneyinde 2 m'lik açık kapı (gate).
+diff --git a/src/world/town-terraces.js b/src/world/town-terraces.js
+new file mode 100644
+index 0000000..86bfcde
+--- /dev/null
++++ b/src/world/town-terraces.js
+@@ -0,0 +1,39 @@
++import { rng } from '../core/math.js';
++import { LEVEL, TOP } from './town-plan.js';
++import { blocked } from './town-houses.js';
++/**
++ * Damların üstü. Alt evin damı üst sokağın devamıdır: üstünde ev durmayan parçası sokağa açık terastır, ortası sürüşe boştur ve eşya yanlara yaslanır; üst evin arkasında
++ * kalan şerit o evin denize bakan terasıdır (sofra, asma, çamaşır, saksı). planTerraces evler kurulmadan çağrılır: güney kenarındaki korkuluğun boyunu da o verir (h.rails).
++ */
++const LOW = 0.25, HIGH = 0.58; // açık terastan aşağı atlanır; evin terasında korkuluk yüksektir ama üstünden çıkılabilir, düşen orada hapis kalmaz
++
++/** Damların boş parçaları: { x0, x1, z0, z1, y, k, open, house, owner }. owner arkasındaki üst ev. */
++export function planTerraces(houses) {
++  const out = [];
++  for (const h of houses) {
++    if (h.on || h.special || h.k >= TOP) continue; const a0 = h.x - h.w / 2, a1 = h.x + h.w / 2, north = h.z - h.d / 2, south = h.z + h.d / 2, U = houses.filter(u => u.on && u.k === h.k + 1 && Math.abs(u.x - h.x) < (u.w + h.w) / 2 && Math.abs(u.z - h.z) < (u.d + h.d) / 2);
++    const cut = [a0, a1, ...U.flatMap(u => [u.x - u.w / 2, u.x + u.w / 2])].filter(x => x >= a0 && x <= a1).sort((a, b) => a - b); h.rails = [];
++    for (let i = 1; i < cut.length; i++) { const x0 = cut[i - 1], x1 = cut[i]; if (x1 - x0 < 0.02) continue; const owner = U.find(u => Math.abs(u.x - (x0 + x1) / 2) < u.w / 2), z0 = owner ? owner.z + owner.d / 2 : north, d = south - z0; h.rails.push([x0 - h.x, x1 - h.x, !owner ? LOW : d > 1 ? HIGH : 0]); if (d > 1) out.push({ x0, x1, z0, z1: south, y: LEVEL[h.k + 1], k: h.k + 1, open: !owner, house: h, owner }); }
++  }
++  return out;
++}
++
++const BLOOM = ['#d2307f', '#c72a78', '#e0662c', '#efe6ee', '#d8352f'], POT = ['#d8352f', '#e2557f', '#c72a78', '#f2f0ea', '#ffc629'];
++export function furnish({ kit }, list) {
++  for (const t of list) {
++    const r = rng(Math.abs(Math.round(t.x0 * 17 + t.z1 * 29)) + 3), w = t.x1 - t.x0, d = t.z1 - t.z0, cx = (t.x0 + t.x1) / 2, y = t.y, awn = (t.owner || t.house).tone?.awn, put = (q, x, z, fn) => { if (!blocked(x, z, q)) fn({ x, y, z }); }, pot = (x, z) => put(0.34, x, z, at => kit.pot({ ...at, s: r.range(0.8, 1.2), color: r.pick(POT) }));
++    if (w < 2.4) continue; const shade = awn && awn !== '#ffffff' ? awn : '#e0a526', south = t.z1 - 0.45;
++    if (t.open) { // kenarlar: bank, tekne saksı, saksı öbeği; ortada en az 2,6 m boşluk
++      if (w > 4.6 && d > 6 && r.chance(0.5)) put(2.4, cx, t.z1 - 2.3, at => kit.pergola({ ...at, yaw: 0, w: Math.min(w - 0.7, 5.2), d: 2.6, h: 2.9, bloom: r.pick(BLOOM), seed: r.int(1, 99) }));
++      else if (w > 6) put(1.3, r.chance(0.5) ? t.x0 + 1.5 : t.x1 - 1.5, t.z1 - r.range(2, 3.2), at => kit.cafeTable({ ...at, yaw: r() * 6, kind: 'bistro', chairs: 2, umbrella: shade }));
++      for (const [x, e] of [[t.x0 + 0.5, 1], [t.x1 - 0.5, -1]]) { const q = r(); if (q < 0.4) { put(0.8, x, t.z1 - 1.5, at => kit.bench({ ...at, yaw: e * Math.PI / 2 })); pot(x, south); } else if (q < 0.7) put(0.7, x + e * 0.35, south, at => kit.planter({ ...at, yaw: 0, w: 1.2, color: r.pick(BLOOM) })); else { pot(x, south); pot(x + e * 0.62, south); if (r.chance(0.5)) pot(x, south - 0.66); } if (d > 6 && r.chance(0.6)) pot(x, t.z1 - r.range(3.6, d - 1.4)); }
++      continue;
++    }
++    const q = r(), deep = d > 2.1;
++    if (deep && w > 3.4 && q < 0.26) kit.pergola({ x: cx, y, z: t.z0 + Math.min(d - 0.3, 2.6) / 2 + 0.05, yaw: 0, w: Math.min(w - 0.7, 4.4), d: Math.min(d - 0.7, 2.2), h: 2.35, bloom: r.pick(BLOOM), seed: r.int(1, 99) });
++    else if (deep && q < 0.6) kit.cafeTable({ x: cx + r.range(-0.2, 0.2) * (w - 2), y, z: t.z0 + d / 2, yaw: r() * 6, kind: r.chance(0.5) ? 'bistro' : 'masa', chairs: r.int(2, 3), umbrella: r.chance(0.7) && shade });
++    else if (w > 2.8 && q < 0.86) kit.laundry({ x: cx, y, z: t.z1 - Math.min(0.75, d / 2), yaw: 0, w: Math.min(w - 0.7, 4.6), seed: r.int(1, 999) });
++    else kit.planter({ x: cx + r.range(-0.2, 0.2) * w, y, z: south, yaw: 0, w: 1.2, color: r.pick(BLOOM) });
++    for (let x = t.x0 + r.range(0.45, 1); x < t.x1 - 0.4; x += r.range(0.7, 2.6)) if (r.chance(0.55)) kit.pot({ x, y, z: south + r.range(-0.05, 0.05), s: r.range(0.75, 1.15), color: r.pick(POT) });
++  }
++}
+diff --git a/src/world/town.js b/src/world/town.js
+index b2761dd..3e6dc53 100644
+--- a/src/world/town.js
++++ b/src/world/town.js
+@@ -1,6 +1,7 @@
+ import { STAIRS, LEVEL, TOP } from './town-plan.js';
+ import { TRANSFERS, FINALE } from './town-data.js';
+-import { planHouses } from './town-houses.js';
++import { planHouses, solids } from './town-houses.js';
++import { furnish, planTerraces } from './town-terraces.js';
+ import { createMasonry } from './town-masonry.js';
+ import { decorate } from './town-decor.js';
+ import { routes } from './town-routes.js';
+@@ -11,6 +12,8 @@ import { keep } from './pismis.js';
+  *   town-houses.js  ev yerleşimi ve yasak alanlar                   town-masonry.js duvar/yol/merdiven örgüsü
+  *   town-terrain.js arazi düğümleri ve döşeme haritası
+  *   town-decor.js   sokak eşyası, bitki, liman                      town-routes.js  yarış, teslimat, simit, yaya/araç yolları
++ *   town-terraces.js damların eşyası
++ *   ufuk.js         evlerin ardında kalanın çizilmemesi (kutularını town-houses.js solids verir)
+  */
+ export { plan } from './town-terrain.js';
+ 
+@@ -25,14 +28,15 @@ function openings(houses) {
+ 
+ /** hot: pişmiş dünya (pismis.js); verilirse kasaba çoktan kurulmuştur, yalnız oyun verisi döner. */
+ export function build(ctx, hot = null) {
+-  if (hot) return hot['veri-kasaba']; const { ground, kit } = ctx, M = createMasonry(ctx), houses = planHouses(), cuts = openings(houses);
++  if (hot) return hot['veri-kasaba']; const { ground, kit } = ctx, M = createMasonry(ctx), houses = planHouses(), roofs = planTerraces(houses), cuts = openings(houses);
+   M.terraces(cuts); M.stairs(); M.piers();
+   for (const q of houses) { const h = q.side ? { ...q, w: q.d, d: q.w } : q; kit.house(h.flat ? { ...h, parapet: 0, props: false, balcony: false, cumba: false, seed: h.seed ?? Math.abs(Math.round(h.x * 3 + h.z)) } : { seed: 5, props: h.on || h.k === undefined || h.k === TOP, ...h }); }
++  furnish(ctx, roofs);
+   for (const t of TRANSFERS) if (t.kicker) kit.kicker({ x: t.at[0], y: t.y, z: t.at[1] - t.kicker.d / 2, w: 2.4, d: t.kicker.d, h: t.kicker.h, yaw: 0, curve: 0.5 });
+   kit.kicker({ ...FINALE, z: FINALE.z - FINALE.d / 2, curve: 0.5 });
+   const { yards } = decorate(ctx, M, houses);
+   M.roads(); // en son: şerit yüksekliği gerçek zeminden okunur
+-  return keep('veri-kasaba', { ...routes(ground), transfers: exportTransfers(ground), yards });
++  return keep('veri-kasaba', { ...routes(ground), transfers: exportTransfers(ground), yards, solids: solids() });
+ }
+ 
+ /** Kalkış/iniş kutularını dünyadaki gerçek yüzey kotlarıyla dışa verir. */
+diff --git a/src/world/ufuk.js b/src/world/ufuk.js
+new file mode 100644
+index 0000000..26926ae
+--- /dev/null
++++ b/src/world/ufuk.js
+@@ -0,0 +1,44 @@
++/**
++ * Ufuk: evlerin ve kademelerin ardında kalan her şeyi çizimden düşürür. Göz çevresindeki her yön diliminde dolu kutuların (ev gövdesi, sokağın taş dolgusu) kapattığı eğim tutulur; kendi
++ * uzaklığına kadarki kutuların ufkundan aşağıda kalan karo ya da eşya görünmüyordur. Kutular payları kadar küçültülerek kurulur: sonuç, göz o kadar yer değiştirene dek doğru kalır.
++ * Kutuları şehir verir (town-houses.js solids), karoları lod-tiles.js, eşyayı swarm.js sorar. Kare başına bellek ayrılmaz.
++ */
++export const PAY = 1.5, DIK = 0.7; // yatay ve dikey pay (m)
++const BINS = 512, TURN = Math.PI * 2, A = TURN / BINS, RING = [0, 4, 6, 8, 11, 14, 18, 22, 27, 33, 40, 48, 57, 68, 80, 94, 110, 130, 154, 182, 215, 255, 300], N = RING.length, SKY = -1e9;
++const up = new Uint8Array(302), down = new Uint8Array(302), H = new Float32Array(BINS * N), C = new Float64Array(BINS), S = new Float64Array(BINS); // H: halka (o uzaklığa kadarki kutular) × yön → eğim
++for (let r = 0; r < 302; r++) { up[r] = Math.min(N, RING.findIndex(q => q >= r) < 0 ? N : RING.findIndex(q => q >= r)); let k = 0; while (k + 1 < N && RING[k + 1] <= r) k++; down[r] = k; }
++for (let i = 0; i < BINS; i++) { C[i] = Math.cos(i * A); S[i] = Math.sin(i * A); }
++let box = null, ex = 1e9, ey = 0, ez = 0; const R1 = new Float64Array(BINS + 1), R2 = new Float64Array(BINS + 1);
++
++/** Dolu kutular: art arda [x0, z0, x1, z1, tepe] (m). Tabanları yerin içindedir. null: elenecek bir şey yok. */
++export function setSolids(list) { box = list && list.length ? Float32Array.from(list) : null; ex = 1e9; }
++/** Göz payını aştıysa ufku yeniden kurar. fresh: pay baştan tanınsın (kurulacak liste o pay boyunca kullanılacak). */
++export function look(x, y, z, fresh = false) {
++  if (!box) return; const dx = x - ex, dz = z - ez; if (fresh ? dx === 0 && dz === 0 && y === ey : Math.abs(y - ey) < DIK && dx * dx + dz * dz < PAY * PAY) return; ex = x; ey = y; ez = z; H.fill(SKY);
++  for (let q = 0; q < box.length; q += 5) {
++    const a0 = box[q] + PAY - x, b0 = box[q + 1] + PAY - z, a1 = box[q + 2] - PAY - x, b1 = box[q + 3] - PAY - z, h = box[q + 4] - DIK - y; if (a1 <= a0 || b1 <= b0) continue;
++    let i0 = 0, n = BINS; const inside = a0 < 0 && a1 > 0 && b0 < 0 && b1 > 0; if (inside) { if (h >= 0) continue; } else {
++      if (a0 > 300 || a1 < -300 || b0 > 300 || b1 < -300) continue; const mid = Math.atan2(b0 + b1, a0 + a1); let lo = 0, hi = 0;
++      for (let k = 0; k < 4; k++) { let t = Math.atan2(k & 1 ? b1 : b0, k & 2 ? a1 : a0) - mid; t -= Math.round(t / TURN) * TURN; if (t < lo) lo = t; if (t > hi) hi = t; }
++      i0 = Math.ceil((mid + lo) / A + 1e-6); n = Math.floor((mid + hi) / A - 1e-6) - i0; if (n <= 0) continue; // yalnız bütünüyle örtülen dilimler
++    }
++    for (let j = 0; j <= n; j++) { const i = (i0 + j) & (BINS - 1), c = C[i], s = S[i], u0 = (c > 0 ? a0 : a1) / c, u1 = (c > 0 ? a1 : a0) / c, v0 = (s > 0 ? b0 : b1) / s, v1 = (s > 0 ? b1 : b0) / s; R1[j] = inside ? 0 : Math.max(Math.abs(c) < 1e-9 ? 0 : u0, Math.abs(s) < 1e-9 ? 0 : v0); R2[j] = Math.min(Math.abs(c) < 1e-9 ? 1e9 : u1, Math.abs(s) < 1e-9 ? 1e9 : v1); }
++    for (let j = 0; j < n; j++) {
++      const r1 = Math.max(R1[j], R1[j + 1]), r2 = Math.min(R2[j], R2[j + 1]); if (r1 >= r2) continue;
++      const m = h > 0 ? h / r1 : h / (r2 * 0.9999), r = h > 0 ? r1 : Math.max(R2[j], R2[j + 1]); if (r >= 300) continue; const k = up[Math.ceil(r)] * BINS + ((i0 + j) & (BINS - 1)); if (m > H[k]) H[k] = m; // tepesi gözden yüksekse ön yüzü kapatır, alçaksa arka kenarından ötesi görünmez
++    }
++  }
++  for (let k = BINS; k < H.length; k++) if (H[k - BINS] > H[k]) H[k] = H[k - BINS];
++}
++/** Kutu bütünüyle ufkun altında mı? b: [x0, y0, z0, x1, y1, z1] */
++export function hidden(b) {
++  if (!box) return false; const x0 = b[0] - ex, x1 = b[3] - ex, z0 = b[2] - ez, z1 = b[5] - ez, nx = Math.max(x0, 0, -x1), nz = Math.max(z0, 0, -z1), near = Math.sqrt(nx * nx + nz * nz); if (near < 5) return false;
++  const h = b[4] - ey, fx = Math.max(-x0, x1), fz = Math.max(-z0, z1), m = h > 0 ? h / near : h / Math.sqrt(fx * fx + fz * fz), k = down[near < 300 ? near | 0 : 300] * BINS, mid = Math.atan2(z0 + z1, x0 + x1); let lo = 0, hi = 0;
++  for (let i = 0; i < 4; i++) { let t = Math.atan2(i & 1 ? z1 : z0, i & 2 ? x1 : x0) - mid; t -= Math.round(t / TURN) * TURN; if (t < lo) lo = t; if (t > hi) hi = t; }
++  for (let i = Math.floor((mid + lo) / A), j = Math.floor((mid + hi) / A); i <= j; i++) if (H[k + (i & (BINS - 1))] <= m) return false; return true;
++}
++/** Küre ufkun altında mı? (dx, dy, dz) gözden ortasına, r yarıçap. Göz, ufkun kurulduğu yerdedir (look fresh). */
++export function under(dx, dy, dz, r) {
++  if (!box) return false; const d = Math.sqrt(dx * dx + dz * dz), near = d - r; if (near < 5) return false; const h = dy + r, m = h > 0 ? h / near : h / (d + r), k = down[near < 300 ? near | 0 : 300] * BINS, mid = Math.atan2(dz, dx), w = Math.asin(r / d);
++  for (let i = Math.floor((mid - w) / A), j = Math.floor((mid + w) / A); i <= j; i++) if (H[k + (i & (BINS - 1))] <= m) return false; return true;
++}

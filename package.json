@@ -1,9 +1,9 @@
 {
   "name": "junior-freeride",
-  "version": "2.9.0",
+  "version": "2.9.5",
   "private": true,
   "type": "module",
-  "description": "Ege kasabasında geçen açık dünya freeride bisiklet oyunu",
+  "description": "Merdiven şehrinde geçen açık dünya freeride ve downhill bisiklet oyunu",
   "scripts": {
     "build": "node tools/build.mjs",
     "app": "node tools/app.mjs",

@@ -95,6 +95,12 @@ def cikar(a, b, r=0.0, pah=0.0): return kes(a, -b, r, pah)
 def yumusak(a, b, k):
     """Yumuşak birleşim (kübik): iki kütle k genişliğinde birbirine akar."""
     h = np.maximum(k - np.abs(a - b), 0) / k; return np.minimum(a, b) - h * h * h * k / 6
+def kirma(d, yuk, aci):
+    """Karakter çizgisi: yüzey yuk = 0 çizgisinden sonra (yuk > 0) aci derece içeri kırılır; çizginin kendisi yerinde kalır. aci: sayı ya da nokta başına."""
+    a = np.radians(aci); return np.maximum(d, d * np.cos(a) + yuk * np.sin(a))
+def don(g, aci):
+    """Yan görünüşte yazılmış alanı, düşey eksende aci derece arkaya (+) ya da öne (-) dönmüş bakıştan okur: köşedeki yarık yüzeye dik kesilir. Yazıldığı eksen: |x| sin + z cos."""
+    c, s = np.cos(np.radians(aci)), np.sin(np.radians(aci)); return lambda p: g(np.stack([np.abs(p[:, 0]) * c - p[:, 2] * s, p[:, 1], np.abs(p[:, 0]) * s + p[:, 2] * c], 1))
 rampa = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
 def yumrampa(x, a, b): t = rampa(x, a, b); return t * t * (3 - 2 * t)
 
@@ -239,8 +245,8 @@ def _yer(V, Q, sm, a, b, dik):
     if (x - mx) ** 2 + (y - my) ** 2 + (z - mz) ** 2 > 1.5 * L or x < 0: x, y, z = mx, my, mz
     return max(_hata(q, x, y, z), 0.), x, y, z
 @njit(cache=True)
-def _donmez(V, F, hd, nx, al, a, b, x, y, z):
-    """a'nın yüzleri (b'yi içermeyen) yeni yerde ters dönmez, kıymıklaşmaz."""
+def _donmez(V, F, Y0, hd, nx, al, a, b, x, y, z):
+    """a'nın yüzleri (b'yi içermeyen) yeni yerde ters dönmez, kıymıklaşmaz, ilk yönünden (Y0) uzaklaşmaz."""
     c = hd[a]
     while c >= 0:
         f, k = c // 3, c % 3
@@ -251,10 +257,11 @@ def _donmez(V, F, hd, nx, al, a, b, x, y, z):
                 m0, m1, m2 = e1[1] * g2 - e1[2] * g1, e1[2] * g0 - e1[0] * g2, e1[0] * g1 - e1[1] * g0; ln, lm = np.sqrt(n0 * n0 + n1 * n1 + n2 * n2), np.sqrt(m0 * m0 + m1 * m1 + m2 * m2); L = max(e1[0] ** 2 + e1[1] ** 2 + e1[2] ** 2, g0 * g0 + g1 * g1 + g2 * g2)
                 if lm < .012 * L and lm < ln: return False
                 if ln > 1e-14 and n0 * m0 + n1 * m1 + n2 * m2 < .35 * ln * lm: return False
+                if Y0[f, 0] * m0 + Y0[f, 1] * m1 + Y0[f, 2] * m2 < .2 * lm * (abs(Y0[f, 0]) + abs(Y0[f, 1]) + abs(Y0[f, 2]) > 0): return False
         c = nx[c]
     return True
 @njit(cache=True)
-def _cokert(V, F, M, Q, hedef, enhata):
+def _cokert(V, F, M, Q, Y0, hedef, enhata):
     nv, nf = len(V), len(F); hd = np.full(nv, -1, np.int64); son = np.full(nv, -1, np.int64); nx = np.full(3 * nf, -1, np.int64); al = np.ones(nf, np.bool_)
     for c in range(3 * nf):
         v = F[c // 3, c % 3]
@@ -297,7 +304,7 @@ def _cokert(V, F, M, Q, hedef, enhata):
                 w = F[f, 0] + F[f, 1] + F[f, 2] - a - b
                 if _ortak(F, M, hd, nx, al, a, w)[1] and _ortak(F, M, hd, nx, al, b, w)[1]: son_yuz = True
             d = nx[d]
-        if son_yuz or ort != ne or not _donmez(V, F, hd, nx, al, a, b, x, y, z) or not _donmez(V, F, hd, nx, al, b, a, x, y, z): continue
+        if son_yuz or ort != ne or not _donmez(V, F, Y0, hd, nx, al, a, b, x, y, z) or not _donmez(V, F, Y0, hd, nx, al, b, a, x, y, z): continue
         V[a, 0], V[a, 1], V[a, 2] = x, y, z; Q[a] += Q[b]; yas[b] = False; d = hd[b]; sonu = hd[a]; enb = max(enb, c)
         while nx[sonu] >= 0: sonu = nx[sonu]
         while d >= 0:
@@ -333,7 +340,23 @@ def _kareler(v, t, m, agir, dikis):
 def sade(v, t, m, hedef, agir=None, dikis=.6, enhata=1e9):
     """Ağı hedef üçgen sayısına indirir. m: üçgen malzemesi (sınırı yerinde kalır), agir: üçgenin önemi (0..1)."""
     if len(t) <= hedef: return v, t, m
-    v, t, m = v.astype(float).copy(), t.astype(np.int64).copy(), m.astype(np.int64).copy(); Q = _kareler(v, t, m, np.ones(len(t)) if agir is None else agir, dikis); al, e = _cokert(v, t, m, Q, hedef, enhata); return (*derle(v, t[al]), m[al])
+    v, t, m = v.astype(float).copy(), t.astype(np.int64).copy(), m.astype(np.int64).copy(); Q = _kareler(v, t, m, np.ones(len(t)) if agir is None else agir, dikis); g = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); l = np.linalg.norm(g, axis=1); L = np.max([((v[t[:, k]] - v[t[:, k - 1]]) ** 2).sum(1) for k in range(3)], 0); al, e = _cokert(v, t, m, Q, np.where((l > .12 * L)[:, None], g / np.maximum(l, 1e-15)[:, None], 0), hedef, enhata); return (*derle(v, t[al]), m[al])
+def cevir(v, t, m, kv, kt, kn, tur=8):
+    """Köşegen çevirme: aynı boyadaki komşu iki üçgenin ortak kenarı ilk yüzeye (kv, kt, kn) öbür köşegende daha iyi oturuyorsa çevrilir; kırık çizgi yerinden geçer, ters dönmüş kıymık kalmaz."""
+    kc = kv[kt].mean(1); K = cKDTree(kc); t = t.copy(); N = len(v)
+    def bedel(a, b, c):
+        A, B, C = v[a], v[b], v[c]; g = np.cross(B - A, C - A); l = np.linalg.norm(g, axis=1); n = g / np.maximum(l, 1e-15)[:, None]; s = 0
+        for w in ((1 / 3, 1 / 3, 1 / 3), (.6, .2, .2), (.2, .6, .2), (.2, .2, .6)): q = A * w[0] + B * w[1] + C * w[2]; i = K.query(q)[1]; s = s + np.abs(((q - kc[i]) * kn[i]).sum(1)) + .18 * np.sqrt(l) * (1 - (n * kn[i]).sum(1))
+        return s * l / 8 + 2e-8 * np.max([((B - A) ** 2).sum(1), ((C - B) ** 2).sum(1), ((A - C) ** 2).sum(1)], 0)
+    for _ in range(tur):
+        E = np.vstack([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]); F, O = np.tile(np.arange(len(t)), 3), np.r_[t[:, 2], t[:, 0], t[:, 1]]; key = E.min(1) * N + E.max(1); o = np.argsort(key, kind='stable'); k = key[o]; i = np.flatnonzero((k[1:] == k[:-1])); f, g = o[i], o[i + 1]; q = m[F[f]] == m[F[g]]; f, g = f[q], g[q]; (a, b), c, d = E[f].T, O[f], O[g]
+        q = ~np.isin(np.minimum(c, d) * N + np.maximum(c, d), key) & (c != d) & ~((v[c, 0] == 0) & (v[d, 0] == 0)); f, g, a, b, c, d = (x[q] for x in (f, g, a, b, c, d)); es, ye = bedel(a, b, c) + bedel(b, a, d), bedel(a, d, c) + bedel(d, b, c); kar = es - ye; o = np.argsort(-kar); o = o[kar[o] > .08 * es[o] + 1e-13]; dolu, n = np.zeros(len(t), bool), 0
+        for j in o:
+            x, y = F[f[j]], F[g[j]]
+            if dolu[x] or dolu[y]: continue
+            dolu[x] = dolu[y] = True; t[x], t[y] = (a[j], d[j], c[j]), (d[j], b[j], c[j]); n += 1
+        if n < 3: break
+    return t
 
 
 # ---------------------------------------------------------------- normaller, görünürlük, aynalama
@@ -374,6 +397,9 @@ def ayna(v, n, t, m):
 
 
 # ---------------------------------------------------------------- hepsi bir arada
+def icinde(g, iz=.0004):
+    """Boya sınaması: oyuğun tabanı da duvarı da içeride sayılır (nokta yüzün baktığı yana, oyuğun içine iz kadar kayar); kenarda tırtık olmaz."""
+    return lambda p, n: g(p + n * iz) < 0
 def yont(f, lo, hi, h, hedef, renk=(), kes=(), etiket=('govde',), ilk=24000, aci=32, dar=0., ozel=None, engel=()):
     """Alanı yontup bütün (iki yanlı) sade ağ döner: köşe, normal, üçgen, köşe başına etiket sırası.
     renk: [(etiket adı, sınama(yer, yön) -> doğru/yanlış)], sonraki öncekini ezer; kes: sınırın geçtiği alanlar (g = 0 çizgisi ağa işlenir). hedef: iki yanın üçgen sayısı. ozel(yer) -> 0..1: önem çarpanı. engel: içeriyi kapatan ağlar (arkasında kalan yüz atılır)."""
@@ -383,4 +409,4 @@ def yont(f, lo, hi, h, hedef, renk=(), kes=(), etiket=('govde',), ilk=24000, aci
     for ad, s in renk: m[np.asarray(s(c, n))] = etiket.index(ad)
     m = ada(v, t, m); a, b, l = sade(v, t, m, ilk) if len(t) > ilk else (v, t, m); w = gorunen(a, b, engel); g = w > 0
     for _ in range(3): q = np.zeros(len(a), bool); q[b[g].ravel()] = True; g = q[b].any(1)  # sınır tırtıklı kalmasın
-    a, b, l, w = *derle(a, b[g]), l[g], w[g]; w = np.clip(.05 + 1.5 * w, 0, 1) * (1 if ozel is None else ozel(a[b].mean(1))); a, b, l = sade(a, b, l, hedef // 2, w); V, N = yonler(a, b, v, t, n, aci=aci, dar=dar); return ayna(V, N, np.arange(len(V)).reshape(-1, 3), np.repeat(l, 3))
+    a, b, l, w = *derle(a, b[g]), l[g], w[g]; w = np.clip(.05 + 1.5 * w, 0, 1) * (1 if ozel is None else ozel(a[b].mean(1))); a, b, l = sade(a, b, l, hedef // 2, w); b = cevir(a, b, l, v, t, n); V, N = yonler(a, b, v, t, n, aci=aci, dar=dar); return ayna(V, N, np.arange(len(V)).reshape(-1, 3), np.repeat(l, 3))

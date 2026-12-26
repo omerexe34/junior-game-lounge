@@ -22,16 +22,19 @@ const lightness = t => { const L = new Float32Array(t.size * t.size), f = v => {
 const spread = a => { const m = a.reduce((s, v) => s + v, 0) / a.length; return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length); };
 
 test('sürülen zeminler sakindir: doku karşıtlığı sürücünün ve işaretlerin önüne geçmez', () => {
-  for (const n of ['grass', 'dirt', 'trail', 'sand', 'rock', 'gravel', 'cobble', 'asphalt', 'concrete', 'marble', 'plank', 'metal', 'roofTile']) for (const S of [256, 512]) { const d = spread(lightness(makeTexture(n, S))); assert.ok(d < 7.2, `${n} ${S}: L* sapması ${d.toFixed(1)}`); }
+  for (const n of ['grass', 'dirt', 'trail', 'sand', 'rock', 'gravel', 'cobble', 'slab', 'brick', 'fan', 'asphalt', 'concrete', 'marble', 'plank', 'metal', 'roofTile']) for (const S of [256, 512]) { const d = spread(lightness(makeTexture(n, S))); assert.ok(d < 7.2, `${n} ${S}: L* sapması ${d.toFixed(1)}`); }
 });
 
-test('merdiven taşı yalnız enine çizgilidir: burun açık, basamağın arkası koyu, satır içi düz', () => {
+test('merdiven dokusu yalnız enine çizgilidir: burun açık, basamağın arkası ve alnın tepesi gölgeli, satır içi düz', () => {
   const S = 256, t = makeTexture('step', S), L = lightness(t), row = v => { const y = Math.min(S - 1, Math.floor(v * S)); return L.subarray(y * S, (y + 1) * S); }, mean = a => a.reduce((s, v) => s + v, 0) / a.length;
-  STEP.forEach((b, k) => {
-    const at = f => row(b.tread[0] + (b.tread[1] - b.tread[0]) * f), up = f => row(b.riser[0] + (b.riser[1] - b.riser[0]) * f), nose = mean(at(0.08));
-    assert.ok(nose - mean(at(0.35)) > 12 && nose - mean(at(0.9)) > 32, `${k}: burun gövdeden ayrılmıyor`); assert.ok(mean(up(0.9)) - mean(up(0.5)) > 25, `${k}: alnın tepesi`);
-    for (const f of [0.08, 0.35, 0.6, 0.9]) assert.ok(spread(at(f)) < 5, `${k} ${f}: satır içinde benek (${spread(at(f)).toFixed(1)})`);
-  });
+  const bands = Object.values(STEP), at = (k, f) => row(STEP[k][0] + (STEP[k][1] - STEP[k][0]) * f); bands.forEach((b, i) => assert.equal(b[0], i ? bands[i - 1][1] : 0, 'bantlar arasında boşluk')); assert.equal(bands.at(-1)[1], 1);
+  for (const k of ['ust', 'dolgu']) assert.ok(mean(at('burun', 0.4)) - mean(at(k, 0.5)) > 7 && mean(at(k, 0.2)) - mean(at(k, 0.95)) > 25, `${k}: burun gövdeden, gövde arkadaki gölgeden ayrılmıyor`);
+  for (const k of ['boya', 'alin']) assert.ok(mean(at(k, 0.6)) - mean(at(k, 0.96)) > 20, `${k}: alnın tepesinde burnun gölgesi yok`);
+  for (const [k, most] of Object.entries({ boya: 5, burun: 6.5, ust: 5, dolgu: 7.2, alin: 5 })) for (const f of [0.1, 0.35, 0.6, 0.9]) assert.ok(spread(at(k, f)) < most, `${k} ${f}: satır içinde benek (${spread(at(k, f)).toFixed(1)})`);
+});
+
+test('merdivenin ve döşemenin dokuları açık ve bozdur: rengi köşe verir, uzakta kahverengi yamaca dönmez', () => {
+  for (const [n, light] of [['step', 72], ['slab', 82], ['brick', 80], ['fan', 78]]) { const t = makeTexture(n, 256), L = lightness(t), m = [0, 0, 0]; for (let i = 0; i < 256 * 256; i++) for (let k = 0; k < 3; k++) m[k] += t.albedo[i * 4 + k] / 65536; assert.ok(L.reduce((s, v) => s + v, 0) / L.length > light, `${n}: koyu`); assert.ok(m[0] - m[2] < 32, `${n}: sarıya çalıyor (${m.map(Math.round)})`); }
 });
 
 test('dokular dikişsiz döşenir', () => {

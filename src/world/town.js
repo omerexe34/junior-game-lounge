@@ -36,9 +36,9 @@ export function build(ctx, hot = null) {
     if (q.deck) kit.perch({ x: x - s * l / 2, y, z: z - c * l / 2, w, d: l, yaw });
   });
   kit.kicker({ ...FINALE, z: FINALE.z - FINALE.d / 2, curve: 0.5, paint: BOYA[0] });
-  const { yards } = decorate(ctx, M, houses);
+  const { yards, bezler, seyirci } = decorate(ctx, M, houses);
   M.roads(); // en son: şerit yüksekliği gerçek zeminden okunur
-  return keep('veri-kasaba', { ...routes(ground), transfers: exportTransfers(ground), yards });
+  return keep('veri-kasaba', { ...routes(ground), transfers: exportTransfers(ground), yards, bezler, seyirci });
 }
 
 /** Kalkış/iniş kutularını dünyadaki gerçek yüzey kotlarıyla dışa verir. */

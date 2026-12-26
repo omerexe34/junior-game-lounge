@@ -52,11 +52,13 @@ export class Soup {
 
 export class Builder {
   /** mats: malzeme adları (paket sırası). */
-  constructor(mats) { this.mats = [...mats]; this.id = Object.fromEntries(mats.map((m, i) => [m, i])); this.list = []; this.nv = 0; this.ni = 0; this.dark = -1; }
+  constructor(mats) { this.mats = [...mats]; this.id = Object.fromEntries(mats.map((m, i) => [m, i])); this.list = []; this.parts = []; this.nv = 0; this.ni = 0; this.dark = -1; }
   /** Paketin kendi malzemesi (ortak listede olmayan) sona eklenir. */
   own(name) { return this.id[name] ?? (this.id[name] = this.mats.push(name) - 1); }
   /** Bundan sonra eklenen parçalar ekrana değil yalnız gölge haritasına çizilir (kaba sürüm). */
   shadow() { this.dark = this.ni; return this; }
+  /** Bundan sonra eklenenler hangi parça yuvasınındır (geometry.userData.parts: [yuva, ilk dizin]). Dükkân resmi parçayı bununla tek başına çeker. */
+  of(slot) { this.parts.push([slot, this.ni]); return this; }
   /**
    * Paketten parça. m: Matrix4 (dönme + öteleme + ölçek ya da ayna), swap: {malzeme: yeni malzeme}, uv(x, y, z, nx, malzeme) -> [u, v] | null, warp(y): parçanın kendi çerçevesinde boyunu esnetir
    */
@@ -90,7 +92,7 @@ export class Builder {
       if (flip) for (let k = 0; k < ns; k += 3) { I[i++] = v + src[k]; I[i++] = v + src[k + 2]; I[i++] = v + src[k + 1]; } else for (let k = 0; k < ns; k++) I[i++] = v + src[k];
       v += n;
     }
-    const geo = new BufferGeometry(), r2 = out.r2; geo.setAttribute('position', new BufferAttribute(P, 4, true)); geo.setAttribute('normal', new BufferAttribute(N, 2, true)); geo.setAttribute('aMix', new BufferAttribute(M, 4, false)); geo.setAttribute('aUv', new BufferAttribute(T, 2, true)); geo.setIndex(new BufferAttribute(I, 1)); geo.boundingSphere = new Sphere(new Vector3(), Math.sqrt(r2) + 0.3); geo.userData.main = this.dark < 0 ? ni : this.dark; geo.setDrawRange(0, geo.userData.main); return geo;
+    const geo = new BufferGeometry(), r2 = out.r2; geo.setAttribute('position', new BufferAttribute(P, 4, true)); geo.setAttribute('normal', new BufferAttribute(N, 2, true)); geo.setAttribute('aMix', new BufferAttribute(M, 4, false)); geo.setAttribute('aUv', new BufferAttribute(T, 2, true)); geo.setIndex(new BufferAttribute(I, 1)); geo.boundingSphere = new Sphere(new Vector3(), Math.sqrt(r2) + 0.3); geo.userData.main = this.dark < 0 ? ni : this.dark; geo.userData.parts = this.parts; geo.setDrawRange(0, geo.userData.main); return geo;
   }
   geometry() { return finish(this.pour()); }
 }

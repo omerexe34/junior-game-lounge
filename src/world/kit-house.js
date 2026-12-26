@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { rng, clamp } from '../core/math.js';
 import { Sculpt, compose } from './kit-mesh.js';
 /**
- * Ege evi üreteci. Yerel eksen: ön cephe +z, +x evin solu. Cepheler ayrı çerçevelerde çizilir:
+ * Şehrin ev üreteci. Yerel eksen: ön cephe +z, +x evin solu. Cepheler ayrı çerçevelerde çizilir:
  * her cephede x sağa, y yukarı, z = 0 duvar yüzü, +z dışarı. Böylece dört cephe aynı kodla kurulur.
  */
 export const FLOOR_H = 3, ROOF = { slope: 0.4, eave: 0.35, verge: 0.12, t: 0.14 };
@@ -249,7 +249,7 @@ function hipRoof(S, s, w, d, y, K, ridgeAxis) {
 /**
  * Evi kurar. Kat yükseklikleri o.storeys ile verilir (yoksa floors × 3 m). Yüzler: front kapının ve dükkânın yüzü; back arka yüz, o.vista ise denize bakan ikinci
  * gösterişli cephedir. hide[yüz]: bu kotun altı görünmez (istinat duvarına yaslanır). cover[yüz]: [x0, x1, kot] yüzün bu parçası bu kota kadar komşu evle örtülüdür.
- * o.bays, o.door: ön yüzün göz sayısı ve kapının gözü (planı yapan bilir, önünü boş tutar). o.mural: resme ayrılan yüz, penceresiz kalır.
+ * o.bays, o.door: ön yüzün göz sayısı ve kapının gözü (planı yapan bilir, önünü boş tutar). o.mural: resme ayrılan yüz, penceresiz kalır. o.afis: sokak katının penceresiz, afiş asılan gözü.
  * Telefon yolunda (K.far) duvarın iki hâli vardır: yakındaki ayrıntılı, uzaktaki tek yüz üstüne boyanmış pencere, kapı ve tentedir (batch.js bantları).
  */
 export function buildHouse(o, K) {
@@ -266,7 +266,7 @@ export function buildHouse(o, K) {
     const seen = t => (!cov || cov[2] < t - 0.25 ? [[-W / 2, W / 2]] : [[-W / 2, cov[0]], [cov[1], W / 2]].filter(v => v[1] - v[0] > 0.06)), clear = (x0, x1, yy) => !cov || cov[2] < yy || x1 < cov[0] || x0 > cov[1]; // tavanı t'de olan katın görünen parçaları; pencerenin önü komşuyla kapalı mı
     const dc = front ? o.door ?? (s.kind === 'rum' && n > 2 ? n >> 1 : r.int(0, n - 1)) : -1, tc = show && !front ? more.int(0, n - 1) : -1; // sokak kapısı; dama açılan kapı
     const bal = show && floors > 1 && (front ? o.balcony ?? (s.kind !== 'cumba' && r.chance(0.6)) : more.chance(0.6)) ? (n > 2 && q.chance(0.3) ? 3 : s.kind === 'yeni' || q.chance(0.35) ? 2 : 1) : 0, bc = bal ? q.int(0, bal === 3 ? n - 2 : n - 1) : -1; // 1 tek balkon, 2 her katta, 3 iki göz boyunca
-    const cw = front && !bal && floors > 1 && o.cumba !== false && (o.cumba || s.kind === 'cumba') ? Math.min(W - 0.9, n > 2 ? sp * 2 - 0.5 : Math.max(2.3, sp)) : 0, cc = cw && n > 2 ? clamp(u(dc), -W / 2 + cw / 2 + 0.3, W / 2 - cw / 2 - 0.3) : 0;
+    const cw = front && !bal && floors > 1 && o.cumba !== false && o.mural?.face !== name && (o.cumba || s.kind === 'cumba') ? Math.min(W - 0.9, n > 2 ? sp * 2 - 0.5 : Math.max(2.3, sp)) : 0, cc = cw && n > 2 ? clamp(u(dc), -W / 2 + cw / 2 + 0.3, W / 2 - cw / 2 - 0.3) : 0;
     const walls = [], holes = []; // uzak hâl için: görünen duvar parçaları ve pencereler
     for (let f = 0; f < floors; f++) {
       const T = H[f], y0 = Y[f], top = f === floors - 1, y1 = top ? wt : Y[f + 1], V = seen(y1), kb = f ? 0.97 : 0.8, kt = top ? 0.88 : 1, blind = plain.includes(name) || (y1 > art[0] && y0 < art[1]);
@@ -275,7 +275,7 @@ export function buildHouse(o, K) {
       if (f === 0 && front && shop) { shopFront(S, K, s, W, o, o2, floors > 1 && (bal > 0 || cw > 0)); continue; }
       const cut = [], flat = [], cum = cw && f === 1, wh = clamp(T - s.sill - (T > 3.2 ? 0.72 : 0.56), 0.9, s.tall ? 1.95 : 1.45); // cut: duvarı kesen girintili boşluk, yalnız sokağın iki alt katında; gerisi yassı pencere
       if (!blind) for (let i = 0; i < n; i++) {
-        const c = u(i), rich = front && f < (lite ? 1 : 2), put = p => { if (clear(p.x0 - 0.15, p.x1 + 0.15, p.y0 - 0.4)) { (rich || p.type === 'kapi' ? cut : flat).push(p); holes.push(p); } }; if (cum && c + hw + 0.2 > cc - cw / 2 && c - hw - 0.2 < cc + cw / 2) continue;
+        const c = u(i), rich = front && f < (lite ? 1 : 2), put = p => { if (clear(p.x0 - 0.15, p.x1 + 0.15, p.y0 - 0.4)) { (rich || p.type === 'kapi' ? cut : flat).push(p); holes.push(p); } }; if ((cum && c + hw + 0.2 > cc - cw / 2 && c - hw - 0.2 < cc + cw / 2) || (front && !f && i === o.afis)) continue;
         if (front && f === 0 && i === dc) { put({ type: 'kapi', x0: c - dw / 2, x1: c + dw / 2, y0: 0, y1: Math.min(2.5, T - 0.42) }); continue; }
         const shut = s.shutters ? (more.chance(front ? 0.18 : 0.38) ? 2 : 1) : 0; // 1 açık, 2 kapalı kepenk
         if ((f && i === bc && (f === 1 || bal === 2)) || (!f && i === tc)) { put({ type: 'balkon', x0: c - 0.5, x1: c + 0.5, y0: y0 + (rich ? 0 : 0.02), y1: y0 + Math.min(2.2, T - 0.42), shut: Math.min(1, shut) }); continue; }
@@ -292,7 +292,8 @@ export function buildHouse(o, K) {
       for (const p of flat) flatWindow(S, s, p, more);
       if (f && bal && !blind && (f === 1 || bal === 2)) { const bw = bal === 3 ? sp * 2 - 0.3 : Math.min(sp - 0.1, 2.4); balcony(S, K, s, clamp(bal === 3 ? (u(bc) + u(bc + 1)) / 2 : u(bc), -W / 2 + bw / 2, W / 2 - bw / 2), bw, y0, o2, f === 1 && front && !!shop); walls.bal = [...(walls.bal || []), [clamp(bal === 3 ? (u(bc) + u(bc + 1)) / 2 : u(bc), -W / 2 + bw / 2, W / 2 - bw / 2), bw, y0]]; }
       if (cum) cumba(S, K, s, cc, cw, y0, y0 + T, o2, !!shop);
-      if (s.course && f > 0 && (show || s.stone) && !cum) { S.at().use('plaster').brush(s.trim).grad(); for (const [p, e] of V) S.box(p - (p === -W / 2 ? 0.05 : 0), e + (e === W / 2 ? 0.05 : 0), y0 - 0.08, y0 + 0.06, 0, 0.055, 'klr'); }
+      if (s.course && f > 0 && (show || s.stone) && !cum && !(y0 > art[0] && y0 < art[1])) { // kat silmesi resmi bölmez
+        S.at().use('plaster').brush(s.trim).grad(); for (const [p, e] of V) S.box(p - (p === -W / 2 ? 0.05 : 0), e + (e === W / 2 ? 0.05 : 0), y0 - 0.08, y0 + 0.06, 0, 0.055, 'klr'); }
       if (!s.stone && !blind && f < 2 && more.chance(o.worn ?? 0.3)) { const k = sp / 2 - hw - 0.14, X = -W / 2 + more.int(n > 1 ? 1 : 0, n > 1 ? n - 1 : 1) * sp, ry = more.range(0.3, 0.75); if (k > 0.22 && clear(X - k, X + k, y0) && !(front && !f && dc >= 0 && Math.abs(X - u(dc)) < dw / 2 + k + 0.4)) bare(S, s, clamp(X, -W / 2 + k * 1.3, W / 2 - k * 1.3), y0 + (f ? more.range(0.8, T - 0.9) : ry * 0.8), Math.min(k, 0.6), ry, more); }
     }
     const V = seen(wt); if (roof === 'flat' && !(low > eave - 0.1)) rim[name] = cov && cov[2] > eave - 0.1 ? V : [[-W / 2, W / 2]]; if (wt <= low + 0.05) return;

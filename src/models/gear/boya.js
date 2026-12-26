@@ -1,6 +1,7 @@
 /** Giysi ve ekipman resimleri için ortak 2B çizim yardımcıları. Yazılar yol verisidir (logos.js): cihazın yazı tiplerine bağlı değildir. */
 import { rng } from '../../core/math.js';
 import { CAP, GLYPH, HEAVY, LOGO } from '../logos.js';
+import { MARK } from '../marks.js';
 
 const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 /** Göz ağırlıklı parlaklık 0..1. */
@@ -12,9 +13,9 @@ export const dark = (c, k) => mix(c, '#000000', k), light = (c, k) => mix(c, '#f
 export const inkOn = c => (lum(c) < 0.42 ? '#f1ebdc' : '#17181a');
 
 const PATHS = new Map(), pathOf = d => PATHS.get(d) || (PATHS.set(d, new Path2D(d)), PATHS.get(d));
-/** Yazının dizgisi: -> { w, list: [[yol, x]] } (CAP birimi). set: 'heavy' (kalın) | 'text' (ince eğik) | 'logo' (hazır marka yazısı). */
+/** Yazının dizgisi: -> { w, list: [[yol, x]] } (CAP birimi). set: 'heavy' (kalın) | 'text' (ince eğik) | 'logo', 'mark' (hazır marka yazısı ya da amblem; boyu CAP). */
 export function setText(s, set = 'heavy', track = set === 'heavy' ? 6 : 0) {
-  if (set === 'logo' && LOGO[s]) return { w: LOGO[s][0], list: [[LOGO[s][1], 0]] }; const G = set === 'heavy' ? HEAVY : GLYPH, list = []; let x = 0;
+  const L = set === 'logo' ? LOGO[s] : set === 'mark' ? MARK[s] : null; if (L) return { w: L[0], list: [[L[1], 0]] }; const G = set === 'heavy' ? HEAVY : GLYPH, list = []; let x = 0;
   for (const c of s.toUpperCase()) { if (c === ' ') { x += CAP * 0.42; continue; } const g = G[c] || GLYPH[c]; if (!g) continue; list.push([g[1], x]); x += g[0] + track; } return { w: x - track, list };
 }
 /** (x, y) merkezli yazı; h: büyük harf boyu. max: en çok genişlik (aşarsa yatay daralır, sonra küçülür). skew: eğiklik. */

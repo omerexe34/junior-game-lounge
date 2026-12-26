@@ -157,6 +157,7 @@ export function roadDist(x, z) {
 /**
  * x,z: üst kenarın ortası; yaw: İNİŞ yönü; y/yb: üst/alt kot; go: sayı = o kadar basamak, {land:m} = sahanlık,
  * {turn:derece} = dönüş sahanlığı (90 kare, diğerleri yuvarlak; + sola). open: korkuluksuz bırakılan [parça, taraf] ('L' sol, 'R' sağ, 'F' ön).
+ * roll: sahanlığında sokağın üstünden uçuran rampa olan merdivende tekerlek üstünde inenin şeridi, eksenden kaçış (m, + sol).
  * street: sokaktan inen merdiven kendi kademesinin üst kenarında başlar (st); serbest duran merdivenin (blok, dam merdiveni) y'si ayrıca yazılır.
  */
 const L = LEVEL, H = n => n * RISE, HALF = PI / 2;
@@ -179,7 +180,7 @@ export const STAIRS = [
   // W1, Zipper: ikiz merdivenler
   ...[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].flatMap(zipper),
   // E1, Overpass: her kolun ucunda sokağın üstünde bir sahanlık; sahanlıktan sonraki merdivene boşluk hep 8,6 m
-  ...[[10, 4.5], [9, 8.5], [8, 5.2], [7, 5.2], [6, 4.4, 14], [5, 4.5], [4, 4.2], [3, 7.2], [2, 7.9]].map(([k, land, n = 12]) => st('o' + k, 'Overpass', k, 34, 9, [N(k) - n, { land }, n])), st('o1', 'Overpass', 1, 34, 9, [24, { land: 2.6 }, 24]),
+  ...[[10, 4.5], [9, 8.5], [8, 5.2], [7, 5.2], [6, 4.4, 14], [5, 4.5], [4, 4.2], [3, 7.2], [2, 7.9]].map(([k, land, n = 12]) => st('o' + k, 'Overpass', k, 34, 9, [N(k) - n, { land }, n], { roll: -3 })), st('o1', 'Overpass', 1, 34, 9, [24, { land: 2.6 }, 24]),
   // E2, The Elbows: merdiven döner, sen düz gidersin
   ...elbow(10, 58, 1, 14), st('e9', 'The Elbows', 9, 66, 20, [44]), ...elbow(8, 74, -1, 16), st('e7', 'The Elbows', 7, 66, 20, [36]), st('e6', 'The Elbows', 6, 66, 9, [24, { land: 2.4 }, 24]),
   ...elbow(5, 58, 1, 14), st('e4', 'The Elbows', 4, 66, 20, [40]), ...elbow(3, 74, -1, 16), st('e2', 'The Elbows', 2, 66, 20, [40]), st('e1', 'The Elbows', 1, 66, 9, [24, { land: 2.6 }, 24]),
@@ -191,7 +192,7 @@ export const STAIRS = [
   st('y7', 'Cat Alley', 7, -104, 3.2, [12, { turn: 28 }, 12, { turn: -50 }, 12], { run: 0.3 }), st('y6', 'Cat Alley', 6, -98, 3.2, [16, { turn: 26 }, 16, { turn: -26 }, 16], { run: 0.3 }), st('y5', 'Cat Alley', 5, -106, 4, [16, { turn: 90 }, 28], { run: 0.3, open: [[1, 'F']] }), // köşesinden düz giden dama iner
   st('y4', 'Cat Alley', 4, -106, 4.4, [27, { turn: 30 }, 13], { run: 0.3 }), st('y3', 'Cat Alley', 3, -102, 3.2, [16, { turn: -28 }, 16, { turn: 28 }, 16], { run: 0.3 }), st('y2', 'Cat Alley', 2, -106, 3.2, [14, { turn: 26 }, 12, { turn: -44 }, 14], { run: 0.3 }), st('y1', 'Cat Alley', 1, -102, 3.2, [24, { land: 2 }, 24], { run: 0.3 }),
   // E3, Garden Steps: her kolun ucunda sahanlık, altında dar bir sokak: sahanlıktan sokağın üstünden sonraki merdivene. Sahanlığın boyu aradaki boşluğu hep aynı (6,2 m) tutar, atlayışlar aynı ritimle gelir
-  ...[[7, 6.7], [6, 2.4, 18], [5, 3.8], [4, 7.2], [3, 4.4], [2, 5.2], [1, 2.4, 14]].map(([k, land, n = 5]) => st('g' + k, 'Garden Steps', k, 95, 5, [N(k) - n, { land }, n], { run: k === 6 ? 0.34 : 0.36 })),
+  ...[[7, 6.7], [6, 2.4, 18], [5, 3.8], [4, 7.2], [3, 4.4], [2, 5.2], [1, 2.4, 14]].map(([k, land, n = 5]) => st('g' + k, 'Garden Steps', k, 95, 5, [N(k) - n, { land }, n], k === 6 || k === 1 ? { run: 0.34 } : { run: 0.36, roll: -1.3 })),
   // Saat Meydanı'nın yan merdiveni: istinat duvarı boyunca batıya iner, meydandan üstüne yan atlanır
   { id: 'h2', name: 'Clock Steps', x: -12, z: 118, yaw: -HALF, w: 8, y: L[2], yb: L[1], go: [N(2)], run: 0.34, bare: 'R' },
   // Geçitler
@@ -215,12 +216,12 @@ for (const s of STAIRS) layoutStair(s);
 
 // ---------------------------------------------------------------------------------------------- iniş hatları
 /** Merdivenin ekseni: başından 1.5 m önce, dönüşleri ve sonundan 1.5 m sonra. dx: eksenden kaçış (geniş merdiven bir şerit gibi inilir). */
-const via = (id, dx = 0) => { const s = STAIRS.find(t => t.id === id); return [[s.x + dx - Math.sin(s.yaw || 0) * 1.5, s.z - Math.cos(s.yaw || 0) * 1.5], ...s._parts.filter(p => p.kind !== 'flight').map(p => [p.x + dx, p.z]), [s.bottom.x + dx + Math.sin(s.bottom.yaw) * 1.5, s.bottom.z + Math.cos(s.bottom.yaw) * 1.5]]; };
+const via = (id, dx) => { const s = STAIRS.find(t => t.id === id); dx ??= s.roll || 0; return [[s.x + dx - Math.sin(s.yaw || 0) * 1.5, s.z - Math.cos(s.yaw || 0) * 1.5], ...s._parts.filter(p => p.kind !== 'flight').map(p => [p.x + dx, p.z]), [s.bottom.x + dx + Math.sin(s.bottom.yaw) * 1.5, s.bottom.z + Math.cos(s.bottom.yaw) * 1.5]]; };
 const all = (ids, dx) => ids.split(' ').flatMap(id => via(id, dx));
 /** Tepeden rıhtıma kesintisiz, tekeri yerden kesmeden inilebilen hatlar. */
 export const LINES = [
   { id: 'A', name: 'The Cascade', w: 2.2, pts: [[0, -108], ...via('skygate'), ...all('c10 c9 c8 c7 c6 c5 c4 c3 c2 c1', 3.6), [0, 172]] }, // ortadaki rampaların solundan
   { id: 'B', name: 'Zipper', w: 1.8, pts: [[0, -108], ...via('skygate'), [-10, -95.6], [-36, -95.4], ...all('z10a z9a z8a z7a z6a z5a z4a z3a z2a z1a'), [-41, 172]] },
-  { id: 'C', name: 'Overpass', w: 1.8, pts: [[0, -108], ...via('skygate'), [9, -95.8], [28, -95.6], ...all('o10 o9 o8 o7 o6 o5 o4 o3 o2 o1', -3), [31, 172]] },
+  { id: 'C', name: 'Overpass', w: 1.8, pts: [[0, -108], ...via('skygate'), [9, -95.8], [28, -95.6], ...all('o10 o9 o8 o7 o6 o5 o4 o3 o2'), ...via('o1', -3), [31, 172]] },
   { id: 'D', name: 'The Elbows', w: 1.8, pts: [[0, -108], ...via('skygate'), [9, -95.8], [52, -95.6], ...via('e10'), [73, -79], ...via('e9', 4), ...via('e8'), [59, -25], ...via('e7', -5), ...via('e6'), ...via('e5'), [73, 51], ...via('e4', 4), ...via('e3'), [59, 101], ...via('e2', -5), ...via('e1'), [66, 172]] },
 ];

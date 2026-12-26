@@ -1,0 +1,60 @@
+diff --git a/tools/models/gear/kaskb.py b/tools/models/gear/kaskb.py
+index cc169c6..7b233ee 100644
+--- a/tools/models/gear/kaskb.py
++++ b/tools/models/gear/kaskb.py
+@@ -89,6 +89,7 @@ def siper(ist, kal, malz, satir, sutun=None, delik=(), alt='shellC', aci=26, yam
+ # ---------------------------------------------------------------- ortak parçalar
+ def vida(p, c, n, r, keep=1, mat='vida'):
+     """Gömme başlı vida: altı köşe yuvalı, pahlı düğme. n: dışa yön."""
++    if p is None: return
+     c, n = np.array(c, float), birim(np.array(n, float)); a = birim(np.cross(n, (0, 1, 0) if abs(n[1]) < .9 else (1, 0, 0))); b = np.cross(n, a); hal = lambda k, q, h: c + n * h + q * (np.cos(np.arange(k) / k * 2 * np.pi)[:, None] * a + np.sin(np.arange(k) / k * 2 * np.pi)[:, None] * b)
+     V, N, T = [], [], []
+     def serit(A, B, na, nb):
+@@ -101,6 +102,7 @@ def omuz(s, ust, alt, h1, h2, kir=.0045):
+     o = np.interp(s, [-alt, -kir, 0, ust], [0, -1, 1, 0]); return np.where(o > 0, o * h1, o * h2)
+ def siperlik(p, dis, ist, malz, sat, sut, delik=(), yazi=None, uv=None, yer=None, kir=(), kal=.0030, bos=.0055, alt='shellC'):
+     """Siperliği üç düzeyde koyar. sat, sut: düzey başına satırlar ve sütunlar; yazi: üstündeki yazı gözü (s0, s1, c0, c1, malzeme), uv: atlas karesi, yer: (ortası z, boyu (eksi: önden okunur), eni)."""
++    if p is None: return
+     for L in (1, 2, 3):
+         for a, ag in siper(ist, kal, malz, sat[L - 1], sut[L - 1], delik if L < 3 else (), alt=alt, yama=[yazi] if yazi and L < 3 else (), dis=dis, bos=bos, kir=kir if L < 3 else ()):
+             if yazi and a == yazi[4]: v = ag[0]; q = lambda x: np.column_stack([uv[0] + uv[2] * np.clip(x / yer[2] + .5, 0, 1), uv[1] + uv[3] * np.clip((v[:, 2] - yer[0]) / yer[1] + .5, 0, 1)]); p.add(ag, a, LV[L], 'head', uv=q(v[:, 0])); p.add(M.mirror(ag), a, LV[L], 'head', uv=q(-v[:, 0])); continue
+@@ -115,6 +117,7 @@ def ayni_yan(alan, L, g):
+ 
+ def kask(p, m):
+     """Kalıbı üç düzeyde kurar. m: dis (kabuğun dış yüzü), port / etek (göz açıklığı ve alt kesim, yandan), bos (çene çubuğunun arkasındaki boşluk), kanal: [(alan, derinlik, koşul, geometri olduğu son düzey, malzeme)] (sonraki düzeylerde koyu boya), boya: [(malzeme, işlev[, son düzey])], sinir: boya sınırları (alan ya da (alan, son düzey)), yama: yazılar."""
++    if p is None: return
+     dis, P, E, bos, kan = m['dis'], m['port'], m['etek'], m['bos'], [(cok_kos(f, k), d, l, a) for f, d, k, l, a in m['kanal']]; kutu = ((0, 1.46, -.13), (.135, 1.81, .26)); hep = lambda c: np.ones(len(c), bool)
+     def alan(L):
+         def f(q):
+@@ -232,14 +235,14 @@ def acik(p, H):
+     dis_yuz = lambda q: dis(q) > -.0025; yama = [Yama('label', 'yan', (.0430, 1.5560), .066, .0230, YAZI[1], -17.5, dis_yuz), Yama('stitch', 'arka', (0, 1.6480), .070, .0110, YAZI[2], 0, lambda q: dis_yuz(q) & (q[:, 2] < 0))]
+     kask(p, dict(dis=dis, port=port, etek=etek, bos=cok('yan', [(.30, 1.64), (.30, 1.42), (.1150, 1.42), (.1250, 1.5250), (.1350, 1.5600), (.1300, 1.64)], .01), kanal=kanal, yama=yama, hedef=(2640, 890, 236), sinir=[kanat, ense, (cok_kos(cat, lambda q: q[:, 0] != 0), 2)],
+         boya=[('shellE', lambda c: (kanat(c) < 0) & (ense(c) > 0)), ('shellB', lambda c: ense(c) < 0), ('frameB', lambda c: (cat(c) < 0) & (ense(c) < .004), 2)]))
+-    q = ayni_yan(dis, [(.1320, 1.7180), (.1300, 1.7380), (.1080, 1.7060), (.1060, 1.7300), (.0900, 1.7000), (.0860, 1.7200)], .0015)
+-    ist = [[(0, 1.7815, .2760), (.020, 1.7850, .2755), (.024, 1.7850, .2752), (.052, 1.7800, .2700), (.0640, 1.7740, .2640), (.0710, 1.7665, .2560)],
+-           [(0, 1.7840, .220), (.024, 1.7880, .220), (.028, 1.7880, .220), (.060, 1.7800, .220), (.0760, 1.7690, .218), (.0820, 1.7560, .216)],
+-           [(0, 1.7830, .170), (.027, 1.7870, .170), (.031, 1.7870, .170), (.066, 1.7750, .170), (.0880, 1.7560, .170), (.0930, 1.7360, .170)],
+-           [(0, 1.7800, .130), (.029, 1.7838, .130), (.033, 1.7836, .130), (.069, 1.7680, .130), q[1], q[0]],
+-           [(0, 1.7795, .1050), (.030, 1.7825, .1045), (.034, 1.7822, .1040), (.070, 1.7630, .1020), q[3], q[2]],
+-           [(0, 1.7793, .1020), (.030, 1.7822, .1015), (.034, 1.7819, .1010), (.070, 1.7600, .0960), q[5], q[4]]]
+-    siperlik(p, dis, ist, ['plateB', 'plateB', 'plate', 'plate', 'plate'], ((0, .5, 1, 1.5, 2, 2.5, 3, 4, 5), (0, 1, 2, 3, 4, 5), (0, 2, 5)), (None, None, (0, 3, 5)), [(2.05, 3.55, 2, 3)], (.25, .80, 0, 1, 'lace'), YAZI[3], (.2470, -.030, .040), bos=.0015)
++    q = ayni_yan(dis, [(.1180, 1.7170), (.1160, 1.7400), (.0850, 1.7075), (.0800, 1.7310), (.0640, 1.7030), (.0590, 1.7190)], .0015)
++    ist = [[(0, 1.7850, .2780), (.020, 1.7885, .2775), (.024, 1.7885, .2772), (.052, 1.7835, .2720), (.0640, 1.7770, .2650), (.0710, 1.7690, .2560)],
++           [(0, 1.7855, .230), (.024, 1.7895, .230), (.028, 1.7895, .230), (.060, 1.7820, .230), (.0760, 1.7710, .228), (.0815, 1.7590, .226)],
++           [(0, 1.7845, .185), (.027, 1.7885, .185), (.031, 1.7885, .185), (.066, 1.7780, .185), (.0860, 1.7605, .184), (.0905, 1.7430, .182)],
++           [(0, 1.7825, .150), (.029, 1.7862, .150), (.033, 1.7860, .150), (.069, 1.7720, .148), q[1], q[0]],
++           [(0, 1.7808, .1240), (.030, 1.7840, .1225), (.034, 1.7837, .1215), (.070, 1.7665, .1040), q[3], q[2]],
++           [(0, 1.7806, .1205), (.030, 1.7837, .1190), (.034, 1.7834, .1180), (.070, 1.7640, .0980), q[5], q[4]]]
++    siperlik(p, dis, ist, ['plateB', 'plateB', 'plate', 'plate', 'plate'], ((0, .5, 1, 1.5, 2, 2.5, 3, 4, 5), (0, 1, 2, 3, 4, 5), (0, 2, 5)), (None, None, (0, 3, 5)), [(2.35, 3.60, 2, 3)], (.30, .92, 0, 1, 'lace'), YAZI[3], (.2490, -.030, .040), bos=.0020)
+     return dis, [(-.11, 1.6340), (-.05, 1.6440), (.03, 1.6470), (.10, 1.6435)]
+ 
+ 
+@@ -279,7 +282,7 @@ def yap(f):
+     return g
+ def kayis(f):
+     """Gözlük kayışı: kabuğun üstünden enseye."""
+-    def g(H): dis, yol = f(SPart('bos', H.rig), None); p = SPart('kayis', H.rig); p.opt = {'ilk': 1, 'scale': [.3, .3, .2, .2], 'floor': .3, 'alone': True, 'own': True}; return K.kayis(p, dis, yol, KULAK, KH, .0020)
++    def g(H): dis, yol = f(None, H); p = SPart('kayis', H.rig); p.opt = {'ilk': 1, 'scale': [.3, .3, .2, .2], 'floor': .3, 'alone': True, 'own': True}; return K.kayis(p, dis, yol, KULAK, KH, .0020)
+     return g
+ YAZI = ((.01, .82, .98, .17), (.01, .65, .30, .15), (.33, .65, .56, .15), (.01, .50, .48, .12), (.51, .50, .48, .12))  # atlastaki yazı şeritleri (x, y, en, boy); kayış K.KAYIS karesindedir
+ KALIP = {'d4': d5, 'anayol': anayol, 'acik': acik, 'transit': transit}

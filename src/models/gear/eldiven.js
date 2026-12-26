@@ -17,7 +17,7 @@ export default {
       back(() => { c.fillStyle = mix(a, b, lum(b) > 0.75 ? 0.9 : 0.85); c.beginPath(); c.moveTo(-0.045, 0.004); c.lineTo(0.045, 0.026); c.lineTo(0.045, 0.034); c.lineTo(-0.045, 0.012); c.fill(); c.beginPath(); c.moveTo(-0.045, -0.006); c.lineTo(0.045, 0.016); c.lineTo(0.045, 0.019); c.lineTo(-0.045, -0.003); c.fill(); }); // y aşağı: bileğe doğru
       for (const e of M.eklem) { joint(e[0], e[1], 1, 5.6, dark(a, 0.4)); joint(e[1], e[2], 1, 4.8, dark(a, 0.4)); }
       for (const P of M.avuc) { c.beginPath(); P.forEach(([u, v], k) => (k ? c.lineTo(U(u), Y(v)) : c.moveTo(U(u), Y(v)))); c.closePath(); c.fillStyle = palm; c.fill(); c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 1.3 * mm; c.stroke(); c.save(); c.clip(); c.strokeStyle = st; c.lineWidth = Math.max(1, 0.7 * mm); c.setLineDash([2.2 * mm, 1.3 * mm]); c.lineWidth = 5.4 * mm; c.globalAlpha = 0; c.stroke(); c.restore(); }
-      back(() => { c.scale(s ? -1 : 1, 1); word(c, 'KIYI', 0, -0.012, 0.0115, { fill: ink, skew: 0.16 }); }); c.restore();
+      back(() => { c.scale(s ? -1 : 1, 1); word(c, 'ROX', 0, -0.012, 0.0115, { fill: ink, skew: 0.16 }); }); c.restore();
     }
   },
 };

@@ -8,7 +8,8 @@ import { sat } from '../core/math.js';
 import { finish } from '../core/slice.js';
 import { BONE, makeSpec, makeLinkState, solveLink } from './bike-spec.js';
 import { assembleSteps } from './bike-build.js';
-import { kitOf, stockName } from './bike-kit.js';
+import { kitOf, shockBrand, stockName } from './bike-kit.js';
+import { CHAIN } from './flex.js';
 import { Lights, WORLD, carry } from './lite-light.js';
 import { bikePatterns, isLite, liteBike, liteBikeDepth } from './lite-model.js';
 import { Palette, modelDepth, modelMaterial, putBone } from './model-material.js';
@@ -44,7 +45,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   const group = new THREE.Group(); group.name = 'bisiklet'; const V = () => new THREE.Vector3();
   const points = { gripL: V(), gripR: V(), pedalL: V(), pedalR: V(), seat: V(), bb: V(), head: V(), axleF: V(), axleR: V(), lamp: V(), tail: V(), barDir: new THREE.Vector3(-1, 0, 0), pedalAngle: 0, quat: new THREE.Quaternion() };
   const bones = Array.from({ length: BONES }, () => new THREE.Matrix4()), B = bones, link = makeLinkState(), chassis = new THREE.Matrix4(), tmpA = [0, 0], tmpB = [0, 0], jA = [0, 0], jB = [0, 0];
-  const level = lod ? 3 : (LEVEL[quality?.level] || LEVEL.high)[game ? 1 : 0], flex = lod ? null : { uChain: { value: new Float32Array(32) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() } };
+  const level = lod ? 3 : (LEVEL[quality?.level] || LEVEL.high)[game ? 1 : 0], flex = lod ? null : { uChain: { value: new Float32Array(CHAIN) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() } };
   const lights = !lod && isLite(quality?.level) ? new Lights(light, 0.55) : null, own = lights && liteBike(lights, flex), dark = own && liteBikeDepth(own), palette = own ? null : new Palette(64); if (own && game && quality.level === 'low') shade = 0; // düşük ayarda oyuncunun gölge haritası yoktur (world/sun.js)
   let o = null, A = null, key = '', mesh = null, livery = null, artKey = '', rolled = 0, away = false; const last = {};
 
@@ -61,7 +62,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   function* dressing(l) {
     const get = s => worn(l, s), item = get('bike'), paint = get('paint'), set = { brake: get('brakes'), tire: get('tires'), rim: get('rims'), second: get('paint2') }; for (const s of OWN) set[s] = get(s);
     const k = [item, paint, ...Object.values(set)].map(i => i.id).join('|'); if (k === key) return;
-    const { brake, tire, rim, fork } = set, q = makeSpec(item, set), kit = kitOf(item, set), tread = tire.tread || tire.knob, shape = [item.id, q.forkId, q.shockId, q.rise, !!set.bar.brace, kit.grip, kit.saddle, kit.pedal, brake.model, brake.rotor, tread].join('|');
+    const { brake, tire, rim, fork } = set, q = makeSpec(item, set), kit = kitOf(item, set), tread = tire.tread || tire.knob, shape = [item.id, q.forkId, q.shockId, shockBrand(item, set.shock), q.rise, !!set.bar.brace, kit.grip, kit.saddle, kit.pedal, brake.model, brake.rotor, tread].join('|');
     const words = { tire: tire.name + (q.Rr === q.R ? ` · ${q.R < 0.32 ? 24 : q.R < 0.345 ? 26 : q.R < 0.36 ? '27.5' : 29}` : ''), rimText: rim.text || 'FAITH F22', forkText: `${fork.body ? fork.name : stockName(item, 'fork').replace(' Sport', '')} ${Math.round(q.geo.travelF * 1000)}` }, art = lod ? '' : [item.id, q.forkId, ...Object.values(words)].join('|');
     const same = mesh?.userData.shape === shape; let a = same ? A : lod ? geoCache.get(shape) : null, fresh = null, done = false; if (!a) { a = yield* assembleSteps(item, set, level, { shadow: lod ? 0 : shade, flex: !!flex, far: !!own && game && level < 3 }); if (lod) geoCache.set(shape, a); }
     try { if (art !== artKey) { yield; fresh = yield* liverySteps(a.o, DESIGN[item.id] || DESIGN.firtina, { ...words, forkLen: a.forkLen }, level < 1 || quality?.level === 'high' ? 2 : level < 3 ? 1.5 : 1); yield; } done = true; }
@@ -90,9 +91,9 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     const arm = B[BONE.arm];
     if (o.fs) {
       arm.multiplyMatrices(frame, planar(_m, link.arm, o.P1, o.P1)); B[BONE.stay].multiplyMatrices(frame, planar(_m, link.stay, o.P2, link.P2)); B[BONE.rock].multiplyMatrices(frame, planar(_m, link.rock, o.P4, o.P4));
-      const { e0, e1, moving0, spring } = A.shock; B[BONE.shockA].multiplyMatrices(frame, planar(_m, link.shock, e0, moving0 ? link.P5 : o.P6)); B[BONE.shockB].multiplyMatrices(frame, planar(_m, link.shock, e1, moving0 ? o.P6 : link.P5));
+      const { e0, q, moving0, spring } = A.shock; B[BONE.shockA].multiplyMatrices(frame, planar(_m, link.shock, e0, moving0 ? link.P5 : o.P6)); B[BONE.shockB].multiplyMatrices(frame, planar(_m, link.shock, q, moving0 ? o.P6 : link.P5));
       // Yay: iki tabla arasında eksenel ölçeklenir (gövde ucundan h uzaklığındaki tabla sabit)
-      const { dy, dz, q, span } = spring, f = (link.len - o.link.S) / span; _r.set(1, 0, 0, 0, 0, 1 + f * dy * dy, f * dy * dz, -f * dy * q, 0, f * dy * dz, 1 + f * dz * dz, -f * dz * q, 0, 0, 0, 1); B[BONE.spring].multiplyMatrices(B[BONE.shockA], _r);
+      const { dy, dz, q: d, span } = spring, f = (link.len - o.link.S) / span; _r.set(1, 0, 0, 0, 0, 1 + f * dy * dy, f * dy * dz, -f * dy * d, 0, f * dy * dz, 1 + f * dz * dz, -f * dz * d, 0, 0, 0, 1); B[BONE.spring].multiplyMatrices(B[BONE.shockA], _r);
     } else for (const k of REAR) B[k].copy(frame);
     const carrier = o.fs ? B[o.axleOn === 'arm' ? BONE.arm : BONE.stay] : frame; B[BONE.wheelR].multiplyMatrices(frame, planar(_m, last.wheelR || 0, axleR, rear)); B[BONE.crank].multiplyMatrices(frame, planar(_m, crank, bb, bb));
     // Pedallar krankla dönmez; ayak bileği hareketi kadar salınır (+: burun aşağı)

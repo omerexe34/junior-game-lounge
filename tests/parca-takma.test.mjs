@@ -84,8 +84,8 @@ test('parça listesi: her bisiklette her yuvada seçenek, olmayan parça takılm
 
 test('renk değişince ağ yeniden kurulmaz: aynı biçimli iki parça yalnız paleti değiştirir', () => {
   const b = build(byId.firtina, {}, 'low'), g = () => b.group.children[0].geometry, first = g(), wear = set => { b.apply({ ...DEFAULT_LOADOUT, ...FACTORY, bike: 'firtina', tires: 'ti_molly', ...set }); return g(); };
-  for (const set of [{ paint: 'p_nar' }, { paint2: 'c2_altin' }, { fork: 'ma_rox40_kor' }, { shock: 'am_nordin' }, { bar: 'gi_mor' }, { grips: 'el_kirmizi' }, { rims: 'ri_altin' }, { pedals: 'pe_damga_mor' }, { saddle: 'se_mavi' }]) assert.equal(wear(set), first, JSON.stringify(set));
-  assert.notEqual(wear({ fork: 'ma_welter' }), first); b.dispose();
+  for (const set of [{ paint: 'p_nar' }, { paint2: 'c2_altin' }, { fork: 'ma_rox40_kor' }, { shock: 'am_rox_yay' }, { bar: 'gi_mor' }, { grips: 'el_kirmizi' }, { rims: 'ri_altin' }, { pedals: 'pe_damga_mor' }, { saddle: 'se_mavi' }]) assert.equal(wear(set), first, JSON.stringify(set));
+  assert.notEqual(wear({ fork: 'ma_welter' }), first); assert.notEqual(wear({ shock: 'am_nordin' }), first, 'markanın yazısı ağdadır'); b.dispose();
 });
 
 test('hiçbir renk çiftinde yazı ve çizgi kaybolmaz', () => {
