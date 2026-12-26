@@ -148,7 +148,7 @@ function shockLay(o, m, c) {
 }
 
 /** Hortumlar: ön fren (kol → sol bacağın arkası → kaliper), arka fren ve vites (kol → kadro girişi; kadro çıkışı → kaliper/aktarıcı). mech: aktarıcının paketteki adı. */
-function hoses(b, o, { F, R, FM, BC, lm, cable, level, L, ids, seal, fm, mech, shifter = true }) {
+function hoses(b, o, { F, R, FM, BC, lm, cable, level, L, ids, seal, fm, mech }) {
   const rings = L(30, 20, 12, 8), sides = L(8, 6, 4, 3), P3 = a => V(...a), inv = FM.clone().invert(), add = (pts, r, weight, bone, bend) => { const s = new Soup(); s.mat = ids.hose; cableSoup(s, pts, r, weight, { rings, sides, bend }); b.soup(s, { bone }); };
   const hose = lm.hose || [[-0.035, 0, 0.03], [-1, 0, 0]], back = lm.back || [0.012, 0.0165], hd = P3(hose[1]).transformDirection(R.C), hp = P3(hose[0]).applyMatrix4(R.C).addScaledVector(hd, level < 3 ? 0 : -back[0]), W = v => v.clone().applyMatrix4(FM), top = o.a2c + o.head, mir = v => v.clone().setX(-v.x), rad = cable ? 0.0024 : 0.0025;
   // ön fren: çatal yerelinde kurulur, bacakla birlikte kayan uca doğru ağırlık artar

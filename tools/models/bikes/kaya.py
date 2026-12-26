@@ -119,6 +119,12 @@ def _yaz(s, boy, en=None, tip='koseli'):
     g = word(tip, s, boy); x0, y0, x1, y1 = g.bounds; g = affinity.translate(g, -(x0 + x1) / 2, -(y0 + y1) / 2); return affinity.scale(g, en / (x1 - x0), 1, origin=(0, 0)) if en else g
 
 
+def _sik(v, t, en):
+    """Yazı boruya sarılmadan önce iç kenarları en boyuna kadar böler: uzun üçgenin ortası borunun içine gömülür, harf kırık görünür."""
+    from trimesh.remesh import subdivide_to_size
+    v, t = subdivide_to_size(v, t, en, max_iter=12); a, i = np.unique(np.round(v, 7), axis=0, return_inverse=True); t = i.reshape(-1)[t]; return a, t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
+
+
 def cikartma(f):
     """Kafa borusunun önündeki eski çıkartmalar: üstte beyaz ve mavi sprey yazısı, ortada kırmızı kelime, altta mavi beyaz dikey şerit (bizim çizimlerimiz)."""
     r = lambda d: np.interp(d, [.0125, L * .5, L - .011], [.0253, .0239, .0232]); kat = lambda g, d, mat, z=.00045, kp=1: f.add(kati(kabartma(o, g, float(r(d)), -.0010, z, d, .0001), .00055), mat, kp)
@@ -169,7 +175,7 @@ def _gidon():
 def gidon_yazi():
     """Gidonun sağ kolundaki dik kalın harfler: boruya sarılan baskı, çatalın yerel çerçevesinde."""
     f = M.Part('gidonYazi'); C, r = _gidon(); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; T = M.unit(np.gradient(C, s, axis=0))
-    v, n, t = M.plate(_yaz('DAYTON', .0200, .0560, 'yatik'), 0, .0004, bevel=.00005, res=.0012)  # harfler uçtan boğaza doğru okunur
+    v, n, t = M.plate(_yaz('DAYTON', .0200, .0560, 'yatik'), 0, .0004, bevel=.00005, res=.0024); v, t = _sik(v, t, .0046)  # harfler uçtan boğaza doğru okunur
     u, a, k = .062 - v[:, 1], v[:, 2], v[:, 0]; at = lambda A: np.stack([np.interp(u, s, A[:, i]) for i in range(3)], 1); c, d, R_ = at(C), M.unit(at(T)), np.interp(u, s, r); on = M.unit(np.cross(np.tile(V(0, 1, 0), (len(d), 1)), d)); on *= np.sign(on[:, 2:3]); up = M.unit(np.cross(d, on)); up *= np.sign(up[:, 1:2]); w = a / R_ + .35
     N = on * np.cos(w)[:, None] + up * np.sin(w)[:, None]; P = c + N * (R_ + k + .0008)[:, None]; e = np.einsum('ij,ij->i', np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]), N[t[:, 0]]).sum(); [f.add((P, N, t if e > 0 else t[:, ::-1]), 'dark', kod) for kod in CODE[:2]]; return f
 
@@ -198,9 +204,9 @@ def sele():
         A = np.concatenate([P + Y_ * k + N * .0002, P + N * .0009, P - Y_ * k + N * .0002]); yon(A, np.tile(N, (3, 1)), np.array([x for r in (0, 1) for i in range(q - 1) for x in ((r * q + i, r * q + q + i, r * q + i + 1), (r * q + i + 1, r * q + q + i, r * q + q + i + 1))]), ('stem', 0))
     for e in (1, -1):
         serit(e, [(-.112, 47), (-.090, 34), (-.062, 24), (-.034, 24), (-.004, 35), (.030, 47), (.064, 50), (.096, 42), (.116, 26), (.127, 8)], .0036); serit(e, [(-.078, 22), (-.056, 13), (-.030, 12), (-.004, 20), (.022, 31), (.042, 38)], .0034)
-        v, n, t = M.plate(_yaz('BELLONA', .0052, .0300, 'dar'), 0, .0003, bevel=.00003, res=.0030); H = [in_(V(0, -.0125 + b_, .058 - e * u), V(-e, 0, 0)) for _, u, b_ in v]
+        v, n, t = M.plate(_yaz('BELLONA', .0052, .0300, 'dar'), 0, .0003, bevel=.00003, res=.0030); v, t = _sik(v, t, .0040); H = [in_(V(0, -.0125 + b_, .058 - e * u), V(-e, 0, 0)) for _, u, b_ in v]
         if any(q is None for q in H): print('sele yazısı boşa düştü')
-        else: yon(np.array([q[0] + q[1] * .0008 for q in H]), np.array([q[1] for q in H]), t, ('label', 1))
+        else: yon(np.array([q[0] + q[1] * .0008 for q in H]), np.array([q[1] for q in H]), t, ('label', CODE[0]))
     return p
 
 
