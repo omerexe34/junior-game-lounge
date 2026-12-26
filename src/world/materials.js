@@ -299,7 +299,7 @@ export async function prepareTextures({ level }, baked = null) {
 }
 function createLite(quality, renderer, soon) {
   const mid = phone === 'mid', S = side(phone), m = {}, V3 = a => new THREE.Vector3(...a), names = LAYERS(), n = names.length, packs = names.map(k => { const v = LAYER_PACKS[S][k]; return { c0: v.slice(0, 3), c1: v.slice(3, 6), mean: v[6], avg: v.slice(7, 10), metres: v.slice(10) }; });
-  const macro = makeMacro(256), sharp = Math.min(mid ? 4 : 2, renderer?.capabilities?.getMaxAnisotropy?.() ?? 1), water = dataTexture(null, 256, { aniso: sharp }), leaf = dataTexture(null, S), tuft = dataTexture(null, 512, { height: 128 }), detail = dataTexture(null, S, { layers: n + 1, aniso: mid ? Math.min(2, sharp) : 1 });
+  const macro = makeMacro(256), sharp = Math.min(quality.rich ? 8 : mid ? 4 : 2, renderer?.capabilities?.getMaxAnisotropy?.() ?? 1), water = dataTexture(null, 256, { aniso: sharp }), leaf = dataTexture(null, S), tuft = dataTexture(null, 512, { height: 128 }), detail = dataTexture(null, S, { layers: n + 1, aniso: quality.rich ? Math.min(4, sharp) : mid ? Math.min(2, sharp) : 1 });
   const fill = r => { for (const [t, d] of [[detail, r.data], [water, r.water.data], [leaf, r.leaf.albedo], [tuft, r.tuft.data]]) { t.image.data = d; t.needsUpdate = true; } }, own = () => fill(buildTextures({ S, names }));
   if (soon) Object.defineProperty(m, 'ready', { value: Promise.resolve(soon).then(r => (r?.S === S ? fill(r) : own())) }); else own();
   SHARED.uMacro.value = dataTexture(macro.data, 256); SHARED.uWater.value = water; for (const k of ['uLamps', 'uContact']) SHARED[k].value ||= dataTexture(new Uint8Array(4), 1, { clamp: true }); SHARED.uCookie.value ||= dataTexture(beamPattern(64), 64, { clamp: true });

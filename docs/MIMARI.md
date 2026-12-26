@@ -167,7 +167,8 @@ W/↑ pedal, S/↓ fren, A D/← → yön, Boşluk zıpla (kolayda basınca, hav
 
 ## İki çizim yolu
 Aynı dünya iki yoldan çizilir; hangisi olacağına `quality.level` karar verir (`materials.js` `patchChunks`).
-- **Masaüstü (high):** three'nin standart malzemeleri, iki kademeli gölge haritası, PMREM yansıması.
+- **Yüksek ayar (`rich`):** ayrı yol değildir. `quality.js` 'high' seçilince orta kademenin yolunu (`level: 'mid'`, hazır dünyası `dunya-mid.bin`) `rich: true` ile verir: en çok 2,4 milyon piksel, güneş haritası 1536 ve 1792x2048, sık ve uzun menzilli çim, ayrıntı uzaklıkları üçte bir ileride, doku süzgeci 8 kat, sürüşte ayrıntılı bisiklet ve sürücü. Eskiden masaüstünün yolunu açardı: telefonda 960 bin üçgen, gölgede çizgiler, bozuk görüntü.
+- **Masaüstü (yalnız `?gpu=0` ya da denemede `level: 'high'`):** three'nin standart malzemeleri, iki kademeli gölge haritası, PMREM yansıması.
 - **Telefon (low, mid):** `world/lite-*.js`. Piksel başına iş yükleme anına taşınmıştır. `?gpu=0` telefon kademesini masaüstü yoluyla çizer, kıyas içindir.
   - `lite-glsl.js`: bütün malzemelerin okuduğu ortak `uPk` dizisi, ton eğrisi, sis, güneş ve lamba okuması. `lite-light.js` bu diziyi doldurur.
   - `lite-uber.js` yapılar, `lite-ground.js` + `lite-terrain.js` arazi, `lite-sky.js` gök, deniz, uzak kara. `lite-chunks.js` three'nin hazır malzemelerini (sürücü, bisiklet, kit, canlılar) aynı ışığa bağlar.
@@ -334,7 +335,7 @@ Her yarışta beş rakip (düşük ayarda üç) oyuncuyla iner: Juno, Dex, Moss,
 |---|---|---|---|
 | low | ≤ 80 | ≤ 140 bin | dünya gölgesi tek doku okuması; sürücünün gölgesi güneşin tersine uzanan yumuşak bir leke, iki tekerin değdiği yerde koyu birer leke (`life.js`) |
 | mid | ≤ 120 | ≤ 260 bin | aynısı + sürücü ve bisiklet için küçük gölge haritası (inince ve düşünce sürücüyle gider, `view.fallen`; geride kalan bisikletin altına leke konur) |
-| high | ≤ 420 | ≤ 1 milyon | iki kademeli gölge haritası |
+| high (`rich`) | ≤ 140 | ≤ 420 bin | mid'in aynısı, haritalar daha ince |
 
 Orta telefon 60, zayıf telefon 30 kare. Kare başına çöp üretme yok (Vector3'leri ve dizileri yeniden kullan). `quality = {level, shadows, shadowSize, dpr, px, foliage:0..1, far}`.
 - Eşyanın uzak hâli (`kit-props.js`, `kit-plants.js`): `far: true` diyen türün `build(S, far)`'ı elle yontulmuş sade sürümü de verir (`far2`: en uzaktaki, `far === 2`); ötekilerinki `kit-lod.js` ile türetilir. Türetirken ince ayak, direk ve tel düşer: uzaktan eksik görünecek eşyaya `far` yazılır.

@@ -71,7 +71,7 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
   /* ---- Çekim ---- */
   /** Fotoğraf: ekrandakinden çok pikselle, üstünde hiçbir yazı olmadan yeniden çizilir. */
   function photo() {
-    if (busy) return; busy = true; bus.emit('phone', { what: 'photo' }); const [w, h] = PHOTO[quality.level] || PHOTO.mid, a = camera.aspect, g = camera.fov; frameOf(innerWidth, innerHeight, rect); camera.aspect = 16 / 9; camera.fov = 2 * Math.atan(Math.tan(g / 114.592) * rect.h / innerHeight) * 57.2958; camera.updateProjectionMatrix();
+    if (busy) return; busy = true; bus.emit('phone', { what: 'photo' }); const [w, h] = PHOTO[quality.rich ? 'high' : quality.level] || PHOTO.mid, a = camera.aspect, g = camera.fov; frameOf(innerWidth, innerHeight, rect); camera.aspect = 16 / 9; camera.fov = 2 * Math.atan(Math.tan(g / 114.592) * rect.h / innerHeight) * 57.2958; camera.updateProjectionMatrix();
     const cv = stage.photo(w, h, draw); camera.aspect = a; camera.fov = g; camera.updateProjectionMatrix(); const small = document.createElement('canvas'); small.width = 480; small.height = 270; small.getContext('2d').drawImage(cv, 0, 0, 480, 270);
     cv.toBlob(async b => { cv.width = cv.height = 0; if (b) await keep({ kind: 'photo', type: b.type, w, h, ms: 0 }, b, small); busy = false; }, 'image/jpeg', 0.92);
   }

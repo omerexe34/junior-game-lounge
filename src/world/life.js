@@ -51,7 +51,7 @@ function breed(n, V) {
 
 export function createLife({ scene, world, ground: solid, quality = {}, bus = null }) {
   const ground = createFloor(solid);
-  const C = COUNT[quality.level] || COUNT.mid, V = LOOK[quality.level] || LOOK.mid, shade = quality.shadows !== false && quality.level !== 'low', r = rng(8), walk = world.walkPaths || [], paths = world.carPaths || [], skin = peopleTexture(quality.level), mat = lifeMaterial(skin);
+  const C = COUNT[quality.rich ? 'high' : quality.level] || COUNT.mid, V = LOOK[quality.level] || LOOK.mid, shade = quality.shadows !== false && quality.level !== 'low', r = rng(8), walk = world.walkPaths || [], paths = world.carPaths || [], skin = peopleTexture(quality.level), mat = lifeMaterial(skin);
   const spots = catSpots(ground, walk, C.cats, r), yards = openSpots(ground, walk, 40, rng(19)), { people, fans: crew = [], cats, gulls, doves, vans, boats, soft, hard } = world.takeLife?.() || keep('canli', breed({ people: walk.length && C.people, fans: world.seyirci?.length ? C.fans : [], cats: spots.length, gulls: C.gulls, doves: yards.length && C.doves, cars: paths.length && C.cars, boats: C.boats }, V));
   const A = rigMesh(soft, 'canlilar', mat, { at: V.at, shade }), B = rigMesh(hard, 'araclar', mat, { at: V.at.map(d => d * 2.2), shade }); scene.add(A, B);
   const cues = { n: 0, list: Array.from({ length: 12 }, () => ({ name: '', x: 0, y: 0, z: 0, g: 1 })) };

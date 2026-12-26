@@ -4,7 +4,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 import { DRAW, UPDATE, createPacer, early, plan, room, stepsFor } from '../src/core/tempo.js';
 import { createRefreshMeter, measureRefresh } from '../src/core/refresh.js'; import { bench, createGpuProbe, warmUp } from '../src/core/bench.js';
 import { canHandOver, createStage, needsHandOver } from '../src/core/stage.js'; import { openPhone, readPhone, smoothEdges, writePhone } from '../src/core/phone.js';
-import { chooseLevel, judge, knownLevel, leastPixels, mostPixels, pickQuality } from '../src/core/quality.js'; import { gpuLevel, probeGpu, steady60 } from '../src/core/device.js';
+import { chooseLevel, judge, knownLevel, leastPixels, mostPixels, pathOf, pickQuality } from '../src/core/quality.js'; import { gpuLevel, probeGpu, steady60 } from '../src/core/device.js';
 import { rng } from '../src/core/math.js'; import { createFlow } from '../src/core/flow.js'; import { PHONES } from '../dev/telefon.mjs';
 
 const near = (a, b, tol, say = '') => assert.ok(Math.abs(a - b) <= tol, `${say} ${a} yerine ${b} beklendi (pay ${tol})`);
@@ -143,13 +143,13 @@ test('açılış kademesi: telefon kendiliğinden high açılmaz, ölçü saklan
   let kept = null, asked = 0; const probe = name => ({ needScore }) => { const s = needScore(name); if (s) asked++; return { name, score: s ? 900 : null }; }, save = (level, key) => { kept = { level, key }; };
   assert.equal(pickQuality('auto', { touch: true, save, probe: probe('Mali-G72') }).level, 'mid'); assert.equal(asked, 1); assert.equal(pickQuality('auto', { touch: true, memo: kept, save, probe: probe('Mali-G72') }).level, 'mid'); assert.equal(asked, 1, 'aynı kart yeniden ölçüldü');
   const j = judge('mid', { time: 200, weak: 150, strong: 0 }, kept.key); assert.equal(j.level, 'low'); assert.equal(pickQuality('auto', { touch: true, memo: j, save, probe: probe('Mali-G72') }).level, 'low'); assert.equal(judge('low', { time: 900, weak: 0, strong: 890 }, j.key), null, 'iki kademe arasında gidip gelir');
-  assert.equal(judge('low', { time: 900, weak: 0, strong: 890 }, 'v2|x').level, 'mid'); assert.equal(judge('mid', { time: 30, weak: 30, strong: 0 }, 'v2|x'), null); assert.equal(pickQuality('high', { touch: true }).level, 'high');
+  assert.equal(judge('low', { time: 900, weak: 0, strong: 890 }, 'v2|x').level, 'mid'); assert.equal(judge('mid', { time: 30, weak: 30, strong: 0 }, 'v2|x'), null); const top = pickQuality('high', { touch: true }), plain = pickQuality('mid', { touch: true }); assert.deepEqual([top.level, top.rich, top.name, pathOf('high')], ['mid', true, 'high', 'mid'], 'en yüksek ayar telefon yolundan çizer'); assert.ok(top.px > plain.px && !plain.rich);
 });
 test('sayfanın başındaki okuma (erken.js) oyunla aynı kademeyi seçer; ölçü gerekiyorsa bilemez', () => {
   const memos = [null, { level: 'low', key: 'v2|Mali-G72-' }, { level: 'mid', key: 'v2|Mali-G72' }, { level: 'mid', key: 'v2|Adreno (TM) 610+' }, { level: 'yok', key: 'v2|Mali-G72' }], G = globalThis; let sure = 0;
   for (const set of ['auto', undefined, 'low', 'mid', 'high']) for (const memo of memos) for (const card of ['Mali-G72', 'Adreno (TM) 610', 'Adreno (TM) 740', 'Apple GPU', 'Bilinmeyen', '']) {
     const early = knownLevel(set, memo, card, true); let asked = false; const real = pickQuality(set, { touch: true, memo, probe: ({ needScore }) => ({ name: card, score: (asked = needScore(card)) ? 900 : null }) }).level;
-    if (early) { sure++; assert.equal(early, real, `${set} ${JSON.stringify(memo)} ${card}`); } assert.equal(!early, asked, `${set} ${JSON.stringify(memo)} ${card}`);
+    if (early) { sure++; assert.equal(pathOf(early), real, `${set} ${JSON.stringify(memo)} ${card}`); } assert.equal(!early, asked, `${set} ${JSON.stringify(memo)} ${card}`);
   }
   assert.ok(sure > 100); assert.equal(knownLevel('auto', null, 'Mali-G72', true), null); G.__kart = 'Adreno (TM) 740'; try { assert.deepEqual(probeGpu({ doc: null }), { name: 'Adreno (TM) 740', score: null }, 'ön denetimin okuduğu ad yeter, bağlam açılmaz'); } finally { delete G.__kart; }
 });
