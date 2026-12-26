@@ -14,7 +14,8 @@ export function createFinder({ store, bus, move, engaged, built = '', pointer = 
   const typed = () => readServer(box().server), seen = () => readServer(box().public), friend = () => readServer(box().friend), sources = () => [[typed(), 'typed'], [seen(), 'public'], [built, 'built'], [friend(), 'invite']].filter(([a]) => a);
   let [address, from] = sources()[0] || ['', ''], state = 'idle', why = '', extra = {}, riders = 0, at = -1e9, running = null, turn = 0, asked = -1e9, filed = null; // turn: yazılan adres süren aramanın sonucunu boşa çıkarır
 
-  const gate = (...more) => reach([pointer && new URL(pointer).origin, ...[address, ...more].filter(Boolean).map(httpOf)].filter((o, i, l) => o && l.indexOf(o) === i));
+  const trying = []; // şu an yoklanan adresler
+  const gate = () => reach([pointer && new URL(pointer).origin, ...[address, ...trying].filter(Boolean).map(httpOf)].filter((o, i, l) => o && l.indexOf(o) === i));
   const answer = () => ({ ...extra, ok: state === 'on', why, state, address, riders }), tell = () => bus.emit('net', { what: 'server' });
   function show(s, reason = '', more = {}) { state = s; why = reason; extra = more; tell(); return answer(); }
 
@@ -23,8 +24,9 @@ export function createFinder({ store, bus, move, engaged, built = '', pointer = 
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), wait); try { const r = await fetch(url, { signal: stop.signal, cache: 'no-store', credentials: 'omit', ...options }); return { ok: r.ok, text: r.type === 'opaque' ? '' : (await r.text()).slice(0, 4000) }; } catch { return null; } finally { clearTimeout(timer); }
   }
   /** Bu adreste bizim sunucumuz mu var? */
-  async function check(a, curious = false) {
-    gate(a); const base = httpOf(a), r = await read(base + '/health', HEALTH); let m = null; try { m = JSON.parse(r.text); } catch { /* başka bir site ya da yanıt yok */ }
+  async function check(a, curious = false) { trying.push(a); gate(); try { return await probe(a, curious); } finally { trying.splice(trying.indexOf(a), 1); } }
+  async function probe(a, curious) {
+    const base = httpOf(a), r = await read(base + '/health', HEALTH); let m = null; try { m = JSON.parse(r.text); } catch { /* başka bir site ya da yanıt yok */ }
     if (r?.ok && m?.ok === true && (m.game === 'junior-freeride' || m.game === undefined && 'rooms' in m)) return m.protocol === undefined || m.protocol === PROTOCOL ? { ok: true, riders: m.riders | 0 } : { ok: false, why: 'version', v: m.protocol };
     if (m?.error === 'day' && m.until) return { ok: false, why: 'day', until: m.until }; // bedava sunucunun günlük hakkı bitmiş
     if (!r && !connected()) return { ok: false, why: 'offline' }; return { ok: false, why: r || curious && await read(base + '/', 3000, { mode: 'no-cors' }) ? 'other' : curious ? 'silent' : 'net' }; // başka site oyuna izin vermediği için yanıtı okunamaz: orada olduğu izinsiz soruyla anlaşılır
@@ -55,15 +57,20 @@ export function createFinder({ store, bus, move, engaged, built = '', pointer = 
   }
   /** Oyuncu birlikte sürmek istiyor: sunucu ayakta mı, nerede? Aynı anda bir kez koşar. */
   function find(again = false) { if (running) return running; if (!again && state === 'on' && now() - at < FRESH) return Promise.resolve(answer()); const p = running = look(again).finally(() => { if (running === p) running = null; }); return p; }
-  const settle = () => { turn++; running = null; }; if (address) gate();
+  const settle = () => { turn++; running = null; };
+  /** Oyuncunun seçtiği adres. Yoklanırken başlayan aramalar bunun sonucunu bekler: yoksa davetle gelinen sunucudan herkese açık olana geri dönülürdü. */
+  function choose(a, curious, done) {
+    settle(); const mine = turn, p = running = check(a, curious).then(r => { if (turn !== mine) return { ok: false, why: '' }; if (running === p) running = null; if (r.ok) return done(r); if (state !== 'on' && state !== 'down') find(); return r; }); return p;
+  }
+  if (address) gate();
 
   return {
     get address() { return address; }, get name() { return nameOf(address); }, get from() { return from; }, get state() { return state; }, get why() { return why; }, get more() { return extra; }, get riders() { return riders; }, get typed() { return nameOf(typed()); }, find,
     /** Yazılan adres. Tutmazsa hiçbir şey değişmez. */
-    async set(text) { const a = typedServer(text); if (!a) return { ok: false, why: 'typo' }; settle(); const mine = turn, r = await check(a, true); if (turn !== mine) return { ok: false, why: '' }; if (!r.ok) { gate(); if (state === 'busy') show('idle'); return r; } keep('server', a); return use(a, 'typed', r); },
+    set(text) { const a = typedServer(text); return a ? choose(a, true, r => { keep('server', a); return use(a, 'typed', r); }) : Promise.resolve({ ok: false, why: 'typo' }); },
     clear() { settle(); keep('server', ''); at = -1e9; if (state === 'on') state = 'idle'; return find(true); },
     /** Davetteki sunucu: ona geçilir, bilinenlerin sonuna yazılır. */
-    async visit(a) { settle(); const mine = turn, r = await check(a); if (turn !== mine) return { ok: false, why: '' }; if (!r.ok) { gate(); if (state === 'busy') show('idle'); return r; } if (!sources().some(([x]) => x === a)) keep('friend', a); return use(a, sources().find(([x]) => x === a)?.[1] || 'invite', r); },
+    visit: a => choose(a, true, r => { const known = sources().find(([x]) => x === a); if (!known) keep('friend', a); return use(a, known?.[1] || 'invite', r); }),
     /** Bilinen adres sustu: sahibi başka sunucuya geçmiş olabilir. Yazılan adreste sorulmaz, onu oyuncu seçti. Dönen: geçildi mi. */
     async lost() { if (from === 'typed' || !address || !connected()) return false; const mine = turn, was = address, p = await publicFile(SOON); if (!p?.server || p.server === was || turn !== mine) return false; const r = await check(p.server); if (!r.ok || turn !== mine) return false; keep('public', p.server); use(p.server, 'public', r); return true; },
   };
