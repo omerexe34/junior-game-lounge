@@ -2,10 +2,10 @@
  * Esneyen parçalar: zincir ve kablolar. Hareketleri köşe gölgelendiricisinde hesaplanır (model-material.js), burada yalnız durağan ağ ve
  * zincir yolunun uniformları üretilir. Böylece bütün bisiklet tek çizim çağrısıdır ve her karede tampon yüklenmez.
  */
-import { Vector3 } from 'three';
+import { CatmullRomCurve3, Vector3 } from 'three';
 import { PITCH } from './bike-spec.js';
 import { Soup } from './builder.js';
-import { frames, tube } from './tubes.js';
+import { tube } from './tubes.js';
 const TAU = Math.PI * 2;
 
 /** Zincir yolu: yönlü çemberlerin (aynadişli, makaralar, ruble dişlisi) ortak teğetleri. chain: vec4[8] = her çember için [y, z, r, yön], [giriş açısı, çıkış açısı, yay boyu, doğru boyu]. */
@@ -44,11 +44,27 @@ export function chainSoup(N, level, ids) {
   return s;
 }
 
+/** Güzergâhı esnek çubuk gibi yumuşatır: iki uçta noktayı ve yönü tutar, arada bend boyundan (m) kısa kıvrımları açar. -> eşit aralıklı noktalar */
+function springy(points, bend, N = 72) {
+  const c = new CatmullRomCurve3(points, false, 'centripetal'), P = c.getSpacedPoints(N), h = c.getLength() / N, k = (bend / h) ** 4, n = N - 3, D = [], A = [], B = [], end = points.length - 1;
+  P[1].subVectors(points[1], points[0]).setLength(h).add(P[0]); P[N - 1].subVectors(points[end - 1], points[end]).setLength(h).add(P[N]);
+  for (let i = 0; i < n; i++) { B[i] = i > 1 ? k / D[i - 2] : 0; A[i] = i ? (-4 * k - (i > 1 ? k * A[i - 1] : 0)) / D[i - 1] : 0; D[i] = 1 + 6 * k - (i ? A[i] * A[i] * D[i - 1] : 0) - (i > 1 ? B[i] * B[i] * D[i - 2] : 0); }
+  for (const x of ['x', 'y', 'z']) {
+    const q = i => P[i][x], r = Array.from({ length: n }, (_, i) => q(i + 2)); r[0] += k * (4 * q(1) - q(0)); r[1] -= k * q(1); r[n - 1] += k * (4 * q(N - 1) - q(N)); r[n - 2] -= k * q(N - 1);
+    for (let i = 1; i < n; i++) r[i] -= A[i] * r[i - 1] + (i > 1 ? B[i] * r[i - 2] : 0); for (let i = n - 1; i >= 0; i--) r[i] = r[i] / D[i] - (i + 1 < n ? A[i + 1] * r[i + 1] : 0) - (i + 2 < n ? B[i + 2] * r[i + 2] : 0); for (let i = 0; i < n; i++) P[i + 2][x] = r[i];
+  }
+  return P;
+}
 /**
  * Kablo: araç çerçevesinde noktalar. weight(t) 0..255 ağırlığı aMix.w'ye yazılır: 'sar' kemiğinde gidonla dönme payı, 'kay' kemiğinde alt bacakla inme payı.
- * Gidona bağlı uç 1, kadroya giren uç 0. relax: eğriyi yumuşatma turu.
+ * Gidona bağlı uç 1, kadroya giren uç 0. bend: hortumun kendiliğinden büküldüğü en kısa boy (m). Halkalar kıvrımda sık, düzde seyrektir.
  */
-export function cableSoup(s, points, r, weight, { rings = 22, sides = 6, relax = 10 } = {}) {
-  const F = frames(points, rings), P = F.map(f => f.p); for (let k = 0; k < relax; k++) for (let i = 2; i < P.length - 2; i++) P[i].lerp(new Vector3().addVectors(P[i - 1], P[i + 1]).multiplyScalar(0.5), 0.5);
-  const from = s.nv; tube(s, P, r, { seg: rings, sides, caps: false }); s.w = s.w || []; const n = s.nv - from, per = n / (rings + 1); for (let i = 0; i < n; i++) s.w[from + i] = Math.round(255 * Math.max(0, Math.min(1, weight(Math.floor(i / per) / rings)))); return P;
+export function cableSoup(s, points, r, weight, { rings = 22, sides = 6, bend = 0.05 } = {}) {
+  const P = springy(points, bend), N = P.length - 1, G = P.map((_, i) => new Vector3().subVectors(P[Math.min(N, i + 1)], P[Math.max(0, i - 1)]).normalize()), way = [0], len = [0], F = [], T = []; let u = Math.abs(G[0].x) < 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0);
+  for (let i = 1; i <= N; i++) { const d = P[i].distanceTo(P[i - 1]); len[i] = len[i - 1] + d; way[i] = way[i - 1] + d + G[i].angleTo(G[i - 1]) * 0.09; }
+  for (let j = 0, i = 0; j <= rings; j++) {
+    const w = way[N] * j / rings; while (i < N - 1 && way[i + 1] < w) i++; const f = Math.min(1, (w - way[i]) / (way[i + 1] - way[i])), t = G[i].clone().lerp(G[i + 1], f).normalize();
+    u = u.clone().addScaledVector(t, -u.dot(t)).normalize(); F.push({ p: P[i].clone().lerp(P[i + 1], f), t, u, v: new Vector3().crossVectors(t, u) }); T.push((len[i] + f * (len[i + 1] - len[i])) / len[N]);
+  }
+  const from = s.nv; tube(s, null, r, { F, sides, caps: false }); s.w = s.w || []; const n = s.nv - from, per = n / (rings + 1); for (let i = 0; i < n; i++) s.w[from + i] = Math.round(255 * Math.max(0, Math.min(1, weight(T[Math.floor(i / per)])))); return F;
 }
