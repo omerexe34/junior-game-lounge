@@ -207,14 +207,12 @@ def spider(Ro, L, arms, b, hole, rb, win=None):
 
 
 def pat_203(Ro, L):
-    """Yüzer disk: siyah eloksal altı kollu göbek, çelik halka, makara perçinler; içeri ve dışarı kaydırılmış eğik yarıklar."""
-    m = SEG[L][3]; n = 17; ph = D(-10) + np.arange(6) * TAU / 6; rb = .0815; ring, hole, b = floating(Ro, ph, rb, L)
-    cut = lambda r0, a0, r1, a1, *w: stroke(arc_path(Ro + r0, D(a0), Ro + r1, D(a1), 2), *w)
-    arms = [(arc_path(.022, a + D(10), .0880 if L > 1 else .0800, a, 5), .0165, .0112) for a in ph]
-    win = around(stroke(arc_path(.0370, D(-1.8), .0665, D(-7.4), 4 if L == 0 else 2), .0082, .0050, max(m, 2)), 6)
-    pair = [cut(-.0125, -4.6, -.0058, 1.0, .0042, .0034, m), cut(-.0092, 6.0, -.0028, 11.4, .0042, .0032, m)]
-    holes = by_level(L, around(pair, n), around(cut(-.0118, -4, -.0034, 3, .0050, .0046, 1), 12))
-    return dict(steel=ring, spider=spider(Ro, L, arms, b, hole, rb, win), mat='ano', pins=b, holes=holes, bolts='steel')
+    """Tek parça çelik yarış diski: on iki ince, geriye yatık kol; halkada eğik yarık ile yuvarlak delik sırayla."""
+    _, _, nh, m = SEG[L]; n = 24; sw = D(-33)
+    arms = [(arc_path(.0262, a, Ro - .0130, a + sw, 9), .0072, .0052) for a in np.arange(12) * TAU / 12]
+    slot = stroke(arc_path(Ro - .0122, D(-4.6), Ro - .0040, D(1.8), 2), .0036, .0030, m); dots = [disc(pol(Ro + r, D(q)), d, nh) for r, q, d in ((-.0112, 3.6, .0018), (-.0046, 6.6, .0018))]
+    far = stroke(arc_path(Ro - .0120, D(-5), Ro - .0036, D(3), 2), .0050, .0044, 1)
+    return dict(steel=web(Ro, L, arms, .0300, .0026, band_of(Ro, L)), holes=by_level(L, around([slot, *dots], n), around(far, 12)), bolts='steel')
 
 
 def pat_220(Ro, L):
@@ -278,10 +276,10 @@ def lockring(L, x):
 # ---------------------------------------------------------------- göbekler
 # h: yarı genişlik, fl/fr: flanş orta düzlemi, rl/rr: tel deliği yarıçapı, end: uç kapağı yarıçapı, core: gövde beli, free: dişli gövdenin iki ucu
 HUB = {
-    'hubF_110': dict(h=.0550, fl=.0225, fr=-.0365, rl=.0290, rr=.0290, mat='anoC', cap='ano', end=.0144, core=.0158),
+    'hubF_110': dict(h=.0550, fl=.0225, fr=-.0365, rl=.0290, rr=.0290, mat='ano', big=True, cap='ano', end=.0144, core=.0158),
     'hubF_100': dict(h=.0500, fl=.0170, fr=-.0330, rl=.0225, rr=.0225, mat='ano', cap='alloy', end=.0140, core=.0142),
-    'hubR_157': dict(h=.0785, fl=.0430, fr=-.0385, rl=.0290, rr=.0290, mat='anoC', cap='ano', end=.0110, core=.0160, free=(-.0440, -.0752)),
-    'hubR_148': dict(h=.0740, fl=.0370, fr=-.0230, rl=.0290, rr=.0290, mat='anoC', cap='ano', end=.0110, core=.0160, free=(-.0285, -.0655)),
+    'hubR_157': dict(h=.0785, fl=.0430, fr=-.0385, rl=.0290, rr=.0290, mat='ano', big=True, cap='ano', end=.0110, core=.0160, free=(-.0440, -.0752)),
+    'hubR_148': dict(h=.0740, fl=.0370, fr=-.0230, rl=.0290, rr=.0290, mat='ano', big=True, cap='ano', end=.0110, core=.0160, free=(-.0285, -.0655)),
     'hubR_135': dict(h=.0675, fl=.0325, fr=-.0195, rl=.0225, rr=.0260, mat='ano', cap='alloy', end=.0105, core=.0148, free=(-.0250, -.0615))}
 FT, FR = .0012, .0032  # flanşın yarı kalınlığı, delikten dış kenara pay
 SPOKE_OFF = .0021  # tel ekseninin flanş orta düzlemine uzaklığı (src/models/wheel.js ile aynı)
@@ -297,7 +295,7 @@ def turned(p, prof, mat, levels=(0, 1, 2, 3), seg=HSEG, tol=(0, .0007, .0018, .0
 
 def hub(name):
     """Göbek: torna gövde, boşaltmalı flanşlar, solda altı kulaklı disk ayağı, yatak keçesi ve uç kapakları; arkada sağda dişli gövde."""
-    H = HUB[name]; p = M.Part(name); p.opt = {'scale': .45}; big = H['mat'] == 'anoC'; free = H.get('free')
+    H = HUB[name]; p = M.Part(name); p.opt = {'scale': .45}; big = H.get('big', False); free = H.get('free')
     bl, br = (.0196, .0196) if big else (.0182, .0205 if free else .0182)  # gövdenin flanşa değdiği yarıçap
     _shell(p, H, bl, br); _disc_side(p, H, bl)
     if free: _drive_side(p, H, big)

@@ -23,12 +23,12 @@ export const FORKS = {
   xc32: { r: 0.016, legX: 0.0635, legZ: 0.015, rake: 0.044, hub: 0.050, gap: 0.034 },
 };
 /** Alt bacakların modellendiği tekerler (tools/models/parts/forks.py DIM): [kemerin altından geçen, keçenin yüksekliğini belirleyen] yarıçap. Çatal başka çapta tekerli bisiklete takılınca düz bacak boyu buna göre değişir. */
-const LEGS = { dh40: [0.370, 0.370], dh38: [0.352, 0.352], en38: [0.370, 0.352], tr36: [0.370, 0.370], dj34: [0.338, 0.310], xc32: [0.352, 0.352] };
+const LEGS = { dh40: [0.374, 0.374], dh38: [0.352, 0.352], en38: [0.374, 0.352], tr36: [0.374, 0.370], dj34: [0.338, 0.310], xc32: [0.352, 0.352] };
 const STRETCH = [0.14, 0.26]; // bacağın uzayıp kısaldığı düz bölüm: kaliper kulağının üstü, kemerin altı
 /** Amortisörler: tür, yay var mı. */
 const S = {
   // Eklemler orta göbeğe (BB) göre [y, z]; P2d arka dingile göredir. seat: inişte kalçaya yer açan alçak sele, borunun kadroya girdiği yere dek iner.
-  firtina: { cs: 0.445, bb: 0.345, head: 0.110, fork: 'dh40', shock: 'coil', carbon: true, st: [[0.05, -0.003], [0.277, 0.010], [0.392, -0.010]], seat: [0.565, -0.12], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
+  firtina: { cs: 0.445, bb: 0.349, head: 0.110, fork: 'dh40', shock: 'coil', carbon: true, st: [[0.05, -0.003], [0.277, 0.010], [0.392, -0.010]], seat: [0.565, -0.12], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.0447, 0.0161], P2d: [-0.0066, 0.0802], P3: [0.1495, 0.0581], P4: [0.1510, 0.1766], P5: [0.0780, 0.0616], P6: [0.2851, 0.2023] },
   ida: { cs: 0.438, bb: 0.350, head: 0.105, fork: 'dh40', shock: 'coil', carbon: true, axleOn: 'arm', idler: 15, st: [[0.05, -0.030], [0.235, -0.024], [0.374, -0.044]], seat: [0.552, -0.120], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.1780, -0.0340], P2: [0.0561, -0.0451], P3: [0.0621, 0.0713], P4: [0.1077, 0.0560], P5: [0.1274, -0.0027], P6: [0.2667, 0.2007] },

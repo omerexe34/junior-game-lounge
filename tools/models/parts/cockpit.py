@@ -214,7 +214,8 @@ def contour(f, h=0.6, half=False):
     if half:
         m = np.arange(k) + k; m[mid0] = np.where(mid0)[0]
         x, T = np.vstack([x, x * [-1, 1, 1]]), np.vstack([T, m[T][:, ::-1]])
-    ar = np.linalg.norm(np.cross(x[T[:, 1]] - x[T[:, 0]], x[T[:, 2]] - x[T[:, 0]]), axis=1); return x, T[ar > 1e-13]
+    ar = np.linalg.norm(np.cross(x[T[:, 1]] - x[T[:, 0]], x[T[:, 2]] - x[T[:, 0]]), axis=1)
+    used, T = np.unique(T[ar > 1e-13], return_inverse=True); return x[used], T.reshape(-1, 3)  # kullanılmayan ikiz köşe kalırsa meshopt orta çizgiyi dikiş sanıp kilitler
 
 
 def _comp(a, b, n): return connected_components(coo_matrix((np.ones(len(a)), (a, b)), shape=(n, n)), directed=False)
@@ -613,7 +614,7 @@ def pads(cells, r0, r1, taper=.5, fine=True):
     T = np.array([[0, 1, 2], [0, 2, 3]]); return M.join(*[M._outward(q * MM, n, T) for q, n in out])
 
 
-def lock_ring(p, x0, x1, r=16.9, ang=132, mat='anoC', closed=False):
+def lock_ring(p, x0, x1, r=16.9, ang=132, mat='ano', closed=False):
     """Elcik kilit bileziği: tek yarık ve teğet M3 cıvata. ang: cıvatanın yeri (+y'den +z'ye derece; önde altta avuca değmez)."""
     a = np.radians(ang); X = np.array([1., 0, 0]); O = (0, 0, 0)
     e, t = np.array([0, np.cos(a), np.sin(a)]), np.array([0, -np.sin(a), np.cos(a)])
@@ -628,29 +629,27 @@ def lock_ring(p, x0, x1, r=16.9, ang=132, mat='anoC', closed=False):
 
 
 def grip_lock():
-    """Çift kilitli yarış elciği: başparmakta mantar halkalar, avuçta waffle takozlar, parmak tarafında ince yaylar."""
-    p = M.Part('grip_lock'); O, X = (0, 0, 0), (1, 0, 0); R0, R1 = 14.5, 16.5
-    lock_ring(p, 0, 12.4)
-    lock_ring(p, 117.6, 130, closed=True)
-    prof = [(11.3, 12.5), (15.5, 12.5), (15.9, 13.0), (15.9, 14.9), (R0, 16), (R0, 114), (15.9, 115.1), (15.9, 117.0), (15.5, 117.5), (11.3, 117.5)]
-    p.add(lathe(prof, O, X, 22), 'grip', L0)
-    p.add(lathe([(15.7, 12.4), (15.7, 15), (R0, 16), (R0, 114), (15.7, 115), (15.7, 117.6)], O, X, 13), 'grip', L1)
-    p.add(lathe([(15.7, 12.4), (15.7, 117.6)], O, X, 12, 50), 'grip', L2)
-    p.add(lathe([(15.7, 12.4), (15.7, 117.6)], O, X, 8, 60), 'grip', L3)
-    # mantar halkalar: ince boyunlu, başparmak altında ezilir
-    p.add(hoops(18.6 + np.arange(7) * 3.2, R0 - .1, 16.7, 1.8, 1.0, 18), 'grip', L0)
-    p.add(hoops(18.9 + np.arange(5) * 4.6, R0 - .1, 16.7, 2.7, 0, 10, tip=False), 'grip', L1)
-    cells = lambda nx, nk, w, h: [(43.9 + (i + (k % 2) / 2) * 73.2 / nx, -48 + (k - (nk - 1) / 2) * 178.5 / nk, w, h, .8) for k in range(nk)
-                                  for i in range(nx - (k % 2))]
-    p.add(pads(cells(12, 7, 2.45, 10.4), R0 - .1, R1, .6, fine=False), 'grip', L0)
-    p.add(pads(cells(7, 5, 4.1, 14.4), R0 - .1, R1, .8, fine=False), 'grip', L1)
+    """Tek kilitli ince yarış elciği: içte dar bilezik, başparmakta sık halkalar, avuçta küçük baklavalar, dışa doğru hafif kalınlaşan uç."""
+    p = M.Part('grip_lock'); O, X = (0, 0, 0), (1, 0, 0); R0, R1 = 13.7, 15.3
+    lock_ring(p, 0, 9.6, 16.0)
+    prof = [(11.3, 9.7), (14.8, 9.7), (15.3, 10.2), (15.3, 12.4), (R0, 13.6), (R0, 117), (14.7, 119.4), (15.6, 124), (15.6, 131.2), (14.9, 132.4), (13.4, 132.8)]
+    p.add(lathe(prof, O, X, 24), 'grip', L0)
+    p.add(lathe([(15.1, 9.6), (15.1, 12.6), (R0, 13.6), (R0, 117), (15.5, 124), (15.5, 131.6), (13.4, 132.8)], O, X, 13), 'grip', L1)
+    p.add(lathe([(14.8, 9.6), (14.8, 118), (15.5, 124), (15.5, 131.6), (13.4, 132.8)], O, X, 12, 50), 'grip', L2)
+    p.add(lathe([(14.8, 9.6), (15.3, 132)], O, X, 8, 60), 'grip', L3)
+    # sık halkalar: ince boyunlu, başparmak altında ezilir
+    p.add(hoops(16.6 + np.arange(9) * 2.9, R0 - .1, 15.4, 1.6, .9, 18), 'grip', L0)
+    p.add(hoops(17.2 + np.arange(6) * 4.3, R0 - .1, 15.4, 2.5, 0, 10, tip=False), 'grip', L1)
+    cells = lambda nx, nk, w, h: [(45.2 + (i + (k % 2) / 2) * 71 / nx, -48 + (k - (nk - 1) / 2) * 190 / nk, w, h, .7) for k in range(nk) for i in range(nx - (k % 2))]
+    p.add(pads(cells(14, 9, 2.0, 7.6), R0 - .1, R1, .6, fine=False), 'grip', L0)
+    p.add(pads(cells(8, 5, 3.6, 14.4), R0 - .1, R1, .7, fine=False), 'grip', L1)
     # parmak yanı: ince yaylar
-    p.add(hoops(42.4 + np.arange(16) * 4.6, R0 - .1, 15.7, 2.2, .9, 6, 60, 138), 'grip', L0)
-    p.add(hoops(45 + np.arange(6) * 11.6, R0 - .1, 15.7, 6, 0, 4, 60, 138, tip=False), 'grip', L1)
-    cap = [(14.9, 129.4), (14.9, 131.6), (13.5, 133.5), (11.8, 134.5), (9.6, 134.9), (9.0, 134.4), (0, 134.4)]  # gidonun ucu x=134'te biter, tapa onu örter
+    p.add(hoops(44 + np.arange(18) * 4.0, R0 - .1, 14.8, 1.9, .8, 6, 60, 138), 'grip', L0)
+    p.add(hoops(46 + np.arange(7) * 10, R0 - .1, 14.8, 5, 0, 4, 60, 138, tip=False), 'grip', L1)
+    cap = [(13.6, 132.6), (13.6, 133.6), (12.6, 134.6), (9.6, 134.9), (9.0, 134.4), (0, 134.4)]  # gidonun ucu x=134'te biter, tapa onu örter
     p.add(lathe(cap, O, X, 24), 'plastic', L0)
-    p.add(lathe([(14.9, 129.9), (14.9, 131.6), (11.9, 134.5), (0, 134.6)], O, X, 12, 40), 'plastic', L1)
-    p.add(lathe([(15.4, 129.9), (12, 134.5), (0, 134.6)], O, X, 9, 50), 'plastic', L23)
+    p.add(lathe([(13.6, 132.6), (12.6, 134.6), (0, 134.7)], O, X, 12, 40), 'plastic', L1)
+    p.add(lathe([(13.6, 132.6), (12, 134.6), (0, 134.7)], O, X, 9, 50), 'plastic', L23)
     return p
 
 
@@ -738,7 +737,7 @@ def lever_h4_body():
     plan = fil([(-38.2, 17.9, 3), (-26.8, 17.2, 9), (8.2, 17.2, 3.4), (8.2, 32.5, 2.6), (-24.2, 35.4, 6), (-38.2, 35.4, 4.4)])
     lid = prism(plan, 12.5, 15.4, 'y', c=.9)
     cut = [prism(outer(Polygon([(x0, 22.5), (x0 + 13, 22.5), (x0 + 9.7, 31), (x0 - 3.3, 31)]), 1.4), 14.5, 20, 'y') for x0 in (-26, -10)]
-    mill(p, minus(lid, *cut, c=.5), 'brakeC', .5, far=lid, err=(.12, .2, .8, 1.0), mid=minus(lid, *cut))
+    mill(p, minus(lid, *cut, c=.5), 'brake', .5, far=lid, err=(.12, .2, .8, 1.0), mid=minus(lid, *cut))
     for x, z in ((-34, 21.6), (-34, 31.6), (4.2, 21), (4.2, 29)): tiny(p, (x, 15.4, z), (0, 1, 0), 2.0, far=True)
     # mafsal: yatak bileziği ve mil
     for e in (1, -1):
@@ -785,7 +784,7 @@ def lever_h2_body():
          hide=tube_in(11.15))
     lid = prism(outer(rect(-36.2, 22.2, -4.8, 35), 4.6), 12.9, 15.0, 'y', c=.8)
     mark = prism(outer(rect(-28, 26.2, -13, 31), 2.1), 13.9, 20, 'y')
-    mill(p, minus(lid, mark, c=.4), 'brakeC', .5, far=lid, err=(.06, .2, .6, 1.0), mid=minus(lid, mark))
+    mill(p, minus(lid, mark, c=.4), 'brake', .5, far=lid, err=(.06, .2, .6, 1.0), mid=minus(lid, mark))
     for x in (-32.4, -8.6): tiny(p, (x, 15.0, 28.6), (0, 1, 0), 2.0, far=True)
     for e in (1, -1): pin(p, (9.4, Y, 35), (0, e, 0), 3.9, 8.1, 9.4, hexr=1.7 if e > 0 else 0, far=e > 0)
     turned(p, [(5.4, 0), (5.4, .9), (4.1, 1.5), (4.1, 2.1), (4.7, 2.6), (1.8, 3.4)], (2.2, Y, 27.5), (1, 0, 0), 'rubber', 14,
@@ -1010,17 +1009,6 @@ def piping(p, C, f, line, w=1.0, h=.75, mat='pad', step=(8.5, 17.0), closed=True
         p.add(M._outward(V * MM, G, np.array(tri)), mat, lv)
 
 
-def stitches(p, C, f, line, pitch=5.2, size=(3.4, .9), mat='label'):
-    """Fitilin yanındaki makine dikişi: her ilmek yüzeyden azıcık kabarık bir dörtgen."""
-    k = int(line.length / pitch); u = (np.arange(k) + .5) * pitch
-    g = lambda a: np.array([line.interpolate(t).coords[0] for t in a])
-    P0, N = C.drape(f, g(u - size[0] / 2)); P1, N1 = C.drape(f, g(u + size[0] / 2))
-    X = M.unit(np.cross(N, P1 - P0)); w = size[1] / 2
-    V = np.stack([P0 - X * w, P0 + X * w, P1 + X * w, P1 - X * w], 1).reshape(-1, 3) + np.repeat(N, 4, 0) * .34
-    b = np.arange(k)[:, None] * 4
-    p.add(M._outward(V * MM, np.repeat(N, 4, 0), np.concatenate([b + [0, 1, 2], b + [0, 2, 3]])), mat, L0)
-
-
 def emboss(p, C, f, zones, up=.55, mat='pad', h=.9, err=(.2, .5), y=(-60, 40), near=True):
     """Yüzeye yapışık kabartma ya da koruma: yastığın `up` mm büyütülmüşünün çizilen bölgesi; yastığın içinde kalan üçgenler atılır.
     1. düzeyde köpük kabalaştığından kabartma yarım milim yükseltilir, yoksa yer yer gömülür. near=False: yalnız vitrin."""
@@ -1069,77 +1057,68 @@ def saddle_base(p, C, h=1.4, socket=None, extra=None):
     mill(p, g, 'plastic', h, True, err=(.3, .8, 1.6, 3.2), sharp=False, hide=f); return f
 
 
+def seam(p, C, f, line, closed=True, w=.55, mat='dark'):
+    """Kaynaklı kaplama dikişi: yüzeye gömük duran ince koyu çizgi (ipliksiz, bugünün selelerindeki gibi)."""
+    piping(p, C, f, line, w, .16, mat, closed=closed)
+
+
 def saddle_dh():
-    """İniş selesi: dar ve ince, sırtı düz, kuyruğu hafif kalkık; yanlarda dikişli panel, üstte eğik kabartma çizgiler."""
+    """İniş selesi: ince, kısa, kuyruğu belirgin kalkık; ortada basınç kanalı, kanatlarda kaynaklı kauçuk panel."""
     p = M.Part('saddle_dh')
-    plan = [(0, -112), (20, -115), (42, -115), (57, -107), (65.5, -90), (66, -70), (59, -49), (46, -28), (35, -7), (28, 18), (24, 46), (21.5, 76),
-            (20, 104), (17.5, 126), (11, 139), (0, 143)]
-    spine = [(-115, 9.5), (-96, 6), (-70, 1.8), (-40, -.4), (0, 0), (50, .8), (90, .4), (118, -2.6), (134, -7), (143, -12)]
-    C = Cushion(plan, spine, [(-115, 9), (-80, 10), (-40, 8.5), (0, 7), (60, 6), (110, 5.5), (143, 5)],
-                [(-115, -13), (-90, -21), (-50, -26), (0, -27), (60, -26), (110, -24.5), (143, -24)],
-                [(-115, 8), (-80, 11), (-40, 7), (0, 2), (60, 0), (143, 0)], [(-115, 0), (-60, 0), (-30, 1.6), (40, 1.8), (90, 0), (143, 0)],
-                [(-115, 26), (143, 16)])
-    f = saddle_base(p, C, socket=((32, -25, -84), (35, -15, -100), (0, -25.4, 106)))
-    piping(p, C, f, C.plan.buffer(-9.5, quad_segs=16).exterior)
-    stitches(p, C, f, C.plan.buffer(-12.2, quad_segs=16).exterior)
-    slash = [Polygon([(9 + 5 * i, -96 + 15 * i), (47 - 4.6 * i, -86 + 15 * i), (46 - 4.6 * i, -80 + 15 * i),
-                      (8.4 + 5 * i, -89.6 + 15 * i)]).buffer(-.8).buffer(.8) for i in range(4)]
-    emboss(p, C, f, both_sides(slash), .5)
-    rails(p, [(8, -24, 108), (13, -28, 88), (20, -36, 52), (22, -38, 28), (22, -38, 0), (22, -38, -34), (25, -35, -58), (32, -25, -84),
-              (34, -18, -95)])
-    seat_head(p, -38, 6.7)
-    return p
+    plan = [(0, -115), (17, -119), (38, -125), (55, -122), (66, -107), (69, -87), (64.5, -65), (52, -42), (38.5, -18), (29.5, 10), (24, 42), (21, 76),
+            (19, 106), (16.5, 130), (10.5, 146), (0, 151)]
+    spine = [(-125, 20.5), (-108, 17.6), (-88, 11.8), (-66, 6), (-42, 2), (-15, .2), (0, 0), (40, .4), (80, .4), (112, -1.6), (134, -6), (151, -12.5)]
+    C = Cushion(plan, spine, [(-125, 4), (-90, 7), (-40, 8.5), (0, 7), (60, 6), (110, 5), (151, 4.5)],
+                [(-125, 8), (-106, -.5), (-86, -8.5), (-60, -17), (-30, -21.5), (0, -22.5), (50, -21.5), (100, -19.5), (135, -20), (151, -21)],
+                [(-125, 5), (-80, 8), (-40, 6), (0, 2), (60, 0), (151, 0)], [(-125, 1), (-100, 1.6), (-60, 2.6), (10, 2.6), (52, 1.4), (78, 0), (151, 0)],
+                [(-125, 30), (-50, 24), (20, 17), (151, 13)], lean=.14, q=6.5)
+    f = saddle_base(p, C, socket=((31, -21, -70), (34, -10, -90), (0, -23.5, 112)))
+    wing = outer(Polygon([(80, -132), (36, -132), (41, -110), (38, -84), (29, -56), (24, -28), (21, 4), (46, 4), (90, -50)]), 5)
+    emboss(p, C, f, both_sides([wing]), .32)
+    nose = outer(Polygon([(-30, 112), (0, 104), (30, 112), (30, 160), (-30, 160)]), 2); emboss(p, C, f, [nose], .32)
+    rails(p, [(8, -23, 114), (13, -27, 94), (20, -32, 60), (22, -34, 32), (22, -34, 0), (22, -34, -32), (25, -31, -52), (31, -21, -74), (33.5, -13, -87)], mat='ano')
+    seat_head(p, -34, 6.7); return p
 
 
 def saddle_trail():
-    """İz selesi: ortada basınç kanalı, arka köşelerde ve burunda sürtünme korumaları, yanlarda dikiş."""
+    """İz selesi: ince kabuk, uzun basınç kanalı, kısa burun; kanatlar ayrı panel."""
     p = M.Part('saddle_trail')
-    plan = [(0, -117), (18, -122), (40, -124), (57, -118), (68.5, -101), (71, -82), (66, -60), (54, -38), (41, -14), (32.5, 12), (27, 42), (23.5, 72),
-            (21.5, 100), (19, 122), (12, 136), (0, 141)]
-    spine = [(-124, 7.5), (-100, 5), (-70, 2), (-35, .2), (0, 0), (50, .8), (90, .2), (115, -3), (131, -7.5), (141, -12.5)]
-    C = Cushion(plan, spine, [(-124, 8), (-85, 9.5), (-40, 9), (0, 8), (60, 7), (110, 6), (141, 5)],
-                [(-124, -15), (-95, -24), (-50, -28.5), (0, -29), (60, -27.5), (110, -25), (141, -24)],
-                [(-124, 8), (-80, 11), (-40, 7), (0, 2), (60, 0), (141, 0)],
-                [(-124, 1.5), (-112, 2.2), (-88, 4.8), (-30, 5.4), (30, 5.0), (66, 3.4), (90, 0), (141, 0)],
-                [(-124, 40), (-60, 34), (0, 27), (60, 21), (141, 16)], 2.6)
-    f = saddle_base(p, C, socket=((32, -26, -90), (35, -16, -107), (0, -26, 104)))
-    piping(p, C, f, C.plan.buffer(-10, quad_segs=16).exterior)
-    stitches(p, C, f, C.plan.buffer(-12.7, quad_segs=16).exterior)
-    guard = outer(Polygon([(47, -132), (84, -132), (84, -60), (69, -66), (63.5, -86), (54, -104)]), 3)
-    nose = outer(Polygon([(-34, 121), (0, 115), (34, 121), (34, 150), (-34, 150)]), 1.5)
-    emboss(p, C, f, [*both_sides([guard]), nose], .7)
-    bars = [Polygon([(21 + 3.4 * i, -92 + 13 * i), (46 - 2.2 * i, -84 + 13 * i), (45.6 - 2.2 * i, -79.4 + 13 * i),
-                     (20.6 + 3.4 * i, -87 + 13 * i)]).buffer(-.7).buffer(.7) for i in range(4)]
-    emboss(p, C, f, both_sides(bars), .45, 'saddle', near=False)
-    rails(p, [(8, -25, 106), (13, -29, 86), (20, -37, 52), (22, -39, 28), (22, -39, 0), (22, -39, -34), (25, -36, -60), (32, -26, -90),
-              (34, -19, -102)], mat='alloy')
-    seat_head(p, -39, 12.5)
-    return p
+    plan = [(0, -112), (14, -117), (34, -125), (54, -123), (68, -108), (72, -87), (67.5, -64), (54.5, -41), (41, -17), (32, 10), (26.5, 40), (23, 70),
+            (21, 98), (18, 120), (11, 134), (0, 138)]
+    spine = [(-125, 12), (-104, 9), (-80, 5.4), (-50, 2.2), (-20, .3), (0, 0), (45, .7), (85, .3), (108, -2.4), (126, -7), (138, -12)]
+    C = Cushion(plan, spine, [(-125, 5), (-85, 8), (-40, 9), (0, 8), (60, 6.5), (110, 5.5), (138, 5)],
+                [(-125, -2), (-100, -11), (-60, -20), (-20, -23.5), (0, -24), (50, -22.5), (100, -21), (138, -22)],
+                [(-125, 5), (-80, 9), (-40, 7), (0, 2), (60, 0), (138, 0)],
+                [(-125, 3), (-108, 4), (-80, 5.2), (-20, 5.4), (36, 4.6), (66, 2.4), (88, 0), (138, 0)],
+                [(-125, 34), (-60, 28), (0, 22), (60, 17), (138, 13)], 2.6, .14, 6.5)
+    f = saddle_base(p, C, socket=((31, -23, -78), (34, -13, -97), (0, -24.5, 102)))
+    wing = outer(Polygon([(86, -132), (34, -132), (43, -108), (42, -84), (34, -56), (27, -26), (24, 6), (50, 6), (92, -50)]), 5)
+    emboss(p, C, f, both_sides([wing]), .32)
+    rails(p, [(8, -24, 104), (13, -28, 84), (20, -33, 52), (22, -35, 28), (22, -35, 0), (22, -35, -34), (25, -32, -57), (31, -23, -82), (33.5, -16, -95)], mat='ano')
+    seat_head(p, -35, 12.5); return p
 
 
 def saddle_dj():
-    """Dirt jump selesi: kısa ve kalın köpüklü, raysız; tabandaki dişli yay borunun başına tek cıvatayla sıkılır."""
+    """Dirt jump selesi: küçük, ince, raysız; tabandaki dişli yay borunun başına tek cıvatayla sıkılır."""
     p = M.Part('saddle_dj')
-    plan = [(0, -104), (22, -106), (42, -103), (56, -92), (63, -74), (62.5, -54), (54, -32), (43, -10), (34, 14), (28.5, 40), (25, 68), (22.5, 92),
-            (17.5, 112), (9, 122), (0, 124)]
-    spine = [(-106, 12), (-85, 8.8), (-50, 3), (-15, .2), (0, 0), (40, .8), (76, 2.4), (100, 1.4), (115, -3.4), (124, -9)]
-    C = Cushion(plan, spine, [(-106, 10), (-70, 12), (-30, 11), (10, 9), (60, 8), (124, 6)],
-                [(-106, -16), (-85, -25), (-45, -30), (0, -31), (50, -29.5), (95, -26), (124, -23)],
-                [(-106, 5), (-70, 7), (-30, 5), (10, 1), (124, 0)], q=11.0)
+    plan = [(0, -103), (20, -106), (38, -106), (52, -97), (59.5, -79), (59, -58), (50.5, -36), (39.5, -13), (31.5, 12), (26.5, 40), (23.5, 68), (21, 92),
+            (16.5, 112), (9, 123), (0, 126)]
+    spine = [(-106, 14.5), (-88, 11), (-60, 5.4), (-30, 1.4), (0, 0), (40, .6), (80, 1.6), (102, .4), (117, -4), (126, -9)]
+    C = Cushion(plan, spine, [(-106, 6), (-70, 8.5), (-30, 9), (10, 8), (60, 7), (126, 5)],
+                [(-106, -2), (-85, -12), (-50, -19.5), (-15, -22), (50, -21.5), (95, -19), (126, -18)],
+                [(-106, 4), (-70, 6), (-30, 4), (10, 1), (126, 0)], q=7.0, lean=.16)
     well = cyl((0, -11, 0), (0, 20, 0), 8.2)
     f = saddle_base(p, C, extra=lambda s: minus(s, well, c=1.6))
-    piping(p, C, f, C.plan.buffer(-12, quad_segs=16).exterior)
-    stitches(p, C, f, C.plan.buffer(-14.8, quad_segs=16).exterior)
-    vee = [Polygon([(0, z), (w, z + 11), (w, z + 16), (0, z + 5)]) for z,
-           w in ((-86, 36), (-72, 37), (-58, 34), (-44, 28), (28, 14), (42, 12.5), (56, 11))]
-    emboss(p, C, f, [unary_union(both_sides([v])).buffer(-.7).buffer(.7) for v in vee], .55)
+    seam(p, C, f, C.plan.buffer(-13, quad_segs=16).exterior)
+    vee = [Polygon([(0, z), (w, z + 11), (w, z + 15), (0, z + 4)]) for z, w in ((-82, 33), (-69, 34), (-56, 31), (-43, 26), (44, 12), (57, 10.6))]
+    emboss(p, C, f, [unary_union(both_sides([v])).buffer(-.7).buffer(.7) for v in vee], .45)
     turned(p, [(10.2, -1.2), (10.0, .4), (9.2, .9), (7.9, .5), (7.6, -.6), (7.6, -10.8), (0, -10.8)], (0, 0, 0), (0, 1, 0), 'plastic', 24)
     screw(p, (0, -10.8, 0), (0, 1, 0), 6, h=3, kind='dome', far=None)
     # dişli pivot yuvası ve borunun başı
     a = np.radians(np.linspace(222, 318, 45)); r = 25 - 1.1 * (np.arange(45) % 4 > 1)
     arc = [(np.cos(t) * k, -17.5 + np.sin(t) * k) for t, k in zip(a, r)]
-    mill(p, meet(prism(Polygon([(-27, -28), *arc, (27, -28)]), -13, 13), prism(outer(rect(-13, -30, 13, 30), 3), -60, 0, 'y'), .8), 'plastic', .6,
-         True, far=box((0, -34, 0), (13, 8, 19)))
+    mill(p, meet(prism(Polygon([(-27, -20), *arc, (27, -20)]), -13, 13), prism(outer(rect(-13, -30, 13, 30), 3), -60, 0, 'y'), .8), 'plastic', .6,
+         True, far=box((0, -30, 0), (13, 12, 19)))
     t = np.radians(2.4); d = np.array([0, np.cos(t), -np.sin(t)]); foot = np.array([0, -45., 0])
     head = add(cyl(foot - d * 15, foot + d * 3, 16.9, c=1),
                prism(fil([(-21, -36), (21, -36), (21, -43, 3), (14, -50, 5), (-14, -50, 5), (-21, -43, 3)]), -14.4, 14.4, c=.9), k=2.5)
@@ -1147,33 +1126,19 @@ def saddle_dj():
 
 
 def saddle_basic():
-    """Giriş selesi: geniş, kalın ve bombeli köpük; üç panelli kapak, arkada iki kauçuk takoz, çelik ray."""
+    """Giriş selesi: aynı ince çizgi, biraz daha dolgun köpük; çevrede tek kaynak dikişi, çelik ray."""
     p = M.Part('saddle_basic')
-    plan = [(0, -121), (24, -127), (50, -126), (69, -115), (79, -96), (80, -74), (72, -50), (57, -26), (43, -4), (33, 20), (27, 48), (24, 78),
-            (22, 106), (18, 126), (10, 138), (0, 141)]
-    spine = [(-127, 6), (-100, 5.5), (-70, 3), (-30, .4), (0, 0), (50, .4), (90, -1), (118, -5), (134, -11), (141, -16)]
-    C = Cushion(plan, spine, [(-127, 13), (-90, 15), (-40, 13), (0, 11), (60, 9), (110, 7.5), (141, 6)],
-                [(-127, -22), (-95, -31), (-50, -33), (0, -33), (50, -32), (100, -29), (141, -27)],
-                [(-127, -2), (-80, -6), (-30, -5), (20, -2), (141, 0)], [(-127, 0), (-104, 0), (-80, 2.6), (-20, 2.8), (30, 0), (141, 0)],
-                [(-127, 46), (0, 30), (141, 20)], 2.1, .22, 13.0)
-    f = saddle_base(p, C, socket=((29, -33, -70), (29, -33, -84), (0, -30, 100)))
-    piping(p, C, f, C.plan.buffer(-15, quad_segs=16).exterior, 1.2, .8, 'saddle')
-    stitches(p, C, f, C.plan.buffer(-18, quad_segs=16).exterior, mat='pad')
-    split = shapely.LineString([(39, -124), (31, -96), (28, -66), (25, -34), (22.6, -8), (19, 22)]).segmentize(4)
-    g = shapely.LineString(S.curve(np.array([(x, 0, z) for x, z in split.coords]), 60)[:, [0, 2]]).intersection(C.plan.buffer(-15.2))
-    g = np.array(g.coords)
-    for e in (1, -1):
-        piping(p, C, f, shapely.LineString(g * [e, 1]), 1.1, .7, 'saddle', closed=False)
-        stitches(p, C, f, shapely.LineString((g + [2.6, 0]) * [e, 1]), mat='pad')
-    for e in (1, -1):
-        turned(p, [(7.5, 0), (9.6, 1.5), (9.6, 4), (8.2, 5.6), (9.6, 7.2), (9.6, 11), (8, 12.4), (0, 12.4)], (e * 29, -37, -78), (0, -1, 0), 'rubber',
-               14, [(8.6, 0), (9.6, 11), (0, 12.4)])
-        pin(p, (e * 29, -49.4, -78), (0, -1, 0), 7.4, -.4, 1.2)
-        pin(p, (e * 29, -50.6, -78), (0, -1, 0), 4.0, 0, 3.0, seg=6)
-    rails(p, [(8, -30, 102), (13, -34, 84), (20, -42, 50), (22, -44, 28), (22, -44, 0), (22, -44, -34), (24, -45.4, -56), (28.2, -44.8, -72),
-              (29, -44, -82)])
-    seat_head(p, -44, 15.6, 14.9)
-    return p
+    plan = [(0, -115), (18, -121), (40, -126), (58, -121), (71, -105), (74, -84), (68.5, -62), (55, -38), (41.5, -14), (32.5, 12), (27, 42), (24, 72),
+            (22, 100), (18.5, 121), (11, 134), (0, 138)]
+    spine = [(-126, 11), (-104, 8.2), (-78, 4.6), (-48, 1.6), (-18, .2), (0, 0), (45, .5), (85, -.2), (108, -3), (126, -8), (138, -13)]
+    C = Cushion(plan, spine, [(-126, 6), (-85, 9), (-40, 10), (0, 9), (60, 7), (110, 6), (138, 5)],
+                [(-126, -5), (-100, -14), (-60, -22), (-20, -25.5), (0, -26), (50, -24.5), (100, -22.5), (138, -23)],
+                [(-126, 4), (-80, 8), (-40, 6), (0, 2), (60, 0), (138, 0)], [(-126, 1.5), (-104, 2.2), (-70, 3.4), (-10, 3.6), (40, 2.4), (70, 0), (138, 0)],
+                [(-126, 40), (-50, 30), (20, 20), (138, 14)], 2.4, .16, 8.0)
+    f = saddle_base(p, C, socket=((31, -24, -78), (34, -15, -97), (0, -25.5, 102)))
+    seam(p, C, f, C.plan.buffer(-14, quad_segs=16).exterior)
+    rails(p, [(8, -25, 104), (13, -29, 84), (20, -34, 52), (22, -36, 28), (22, -36, 0), (22, -36, -34), (25, -33, -57), (31, -24, -82), (33.5, -17, -95)])
+    seat_head(p, -36, 15.6, 14.9); return p
 
 
 # ---------------------------------------------------------------- dropper boğazı
