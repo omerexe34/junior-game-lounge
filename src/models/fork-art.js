@@ -26,7 +26,7 @@ function glyphs(k) { const l = WORD[k] || MARK[k]; if (l) return { w: l[0], list
 /** r: bacak yarıçapı; s = r * 1.57 tam dış yandır. */
 class Leg {
   constructor(g, left, r, s0) { this.g = g; this.left = left; this.r = r; this.s0 = s0; }
-  ink(k, ch, ...m) { const g = this.g; g.save(); g.transform(...m); g.fillStyle = ch; if (ch === '#000') g.globalCompositeOperation = 'source-over'; /* atlas toplamalı boyanır: oyma harf üstüne yazar */ for (const [d, dx] of glyphs(k).list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); }
+  ink(k, ch, ...m) { const g = this.g; g.save(); g.transform(...m); g.fillStyle = ch; if (this.edge) { g.strokeStyle = '#f00'; g.lineWidth = this.edge * 2 * CAP / 0.038; g.lineJoin = 'round'; for (const [d, dx] of glyphs(k).list) { g.translate(dx, 0); g.stroke(P2(d)); g.translate(-dx, 0); } } if (ch === '#000') g.globalCompositeOperation = 'source-over'; /* atlas toplamalı boyanır: oyma harf üstüne yazar */ for (const [d, dx] of glyphs(k).list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); }
   /** Bacak boyunca aşağı okunan yazı: t üst ucu, s ortası, h harf boyu; len verilirse o boya sığar (sx en-boy oranı değişir). -> alt ucu */
   down(k, t, s, h, { len = 0, sx = 1, ch = '#0f0' } = {}) { const q = h / CAP, w = glyphs(k).w * q, a = (len ? len / w : sx) * q, e = this.left ? -1 : 1; this.ink(k, ch, a, 0, 0, q * e, T1 - t, s + e * h / 2 - this.s0); return t - w * a / q; }
   /** Bacakta dik duran amblem ya da rakam: t alt kenarı, s ortası. mirror: iki bacakta da öne bakar. */
@@ -38,6 +38,10 @@ class Leg {
 /** Marka -> düzen. up: kemerin yanındaki işaretlerin kayması (küçük tekerde bacak kısalır), w: { model, line: serinin adı, travel }, o: FORKS satırı */
 const ART = {
   rox(L, w, up, o) {
+    if (w.line === 'cut') { // Freeride baskısı: kemer hizasında siyah kama, boyaya gömük koyu gri sayı ile kıvrımlar, altında bacağı dolduran marka
+      L.bar(0.262, 0.300, 0.0120, 0.0330, { k: 0.020 }); L.up('40v', 0.177, 0.0385, 0.0250, { ch: '#f00' }); L.bar(0.066, 0.140, 0.0560, 0.0585, { ch: '#f00', k: 0.010 }); L.bar(0.084, 0.122, 0.0600, 0.0618, { ch: '#f00', k: 0.008 });
+      L.down('roxv', 0.174, 0.0320, 0.0410, { len: 0.110 }); return;
+    }
     if (o.dual) { L.up('shard', 0.262 + up, 0.022, 0.044, { mirror: true }); const e = L.down('roxv', 0.214, 0.034, 0.0375, { sx: 1.08 }); L.down(w.model + 'v', 0.257 + up, 0.032, 0.0200); L.down(w.line, e - 0.007, 0.034, 0.0078); return; }
     // Tek taçlıda bacak incedir: yazı bacağın genişliğine göre küçülür; boru kalınlığı ile seri markanın altında yan yana durur
     const k = o.r / 0.019, m = 0.036 * k, t = (o.kind === 'dirt' ? 0.232 : 0.250) + up; L.up('shard', t, m * 0.72, 0.036 * k, { mirror: true });
@@ -45,6 +49,10 @@ const ART = {
   },
   /** Kalın model adı, ucunda iki satırlık künye: üstte marka, altında seri. Uzun ad, künye dingilin üstünde kalacak kadar daralır. */
   rokko(L, w, up, o) {
+    if (o.wrap && w.line === 'plus') { // gri bacakta siyah yazı: üstte iki satırlık kutu, altında bacağın dış yüzünü dolduran dev model adı aşağı iner
+      const t = 0.290 + up, b = 0.0260; L.bar(t - 0.040, t, b - 0.0165, b + 0.0165); for (const [k, y] of [['ROK', t - 0.0190], ['KO', t - 0.0375]]) { const e = L.left ? 1 : -1, n = glyphs(k); L.ink(k, '#000', 0, 0.0285 / n.w * e, 0.0165 / CAP, 0, T1 - y, b - e * 0.01425 - L.s0); }
+      L.edge = 0.0020; L.down(w.model, t - 0.047, b, 0.0380, { len: 0.206 }); L.edge = 0; return;
+    }
     if (o.wrap) { // Oyuncunun fotoğrafındaki düzen: dev model adı bacağın iç yüzünde, dışarıda yalnız altta iki satırlık beyaz kutu
       const s = -0.0325 * L.r / 0.0245, t = 0.112, b = 0.0175; L.ink(w.model, '#0f0', 0.140 / glyphs(w.model).w, 0, 0, -0.0290 / CAP, T1 - 0.288 - up, s - 0.0145 - L.s0);
       L.bar(t - 0.044, t, b - 0.0180, b + 0.0180); for (const [k, y] of [['ROK', t - 0.0210], ['KO', t - 0.0415]]) { const e = L.left ? 1 : -1, q = 0.0180 / CAP, n = glyphs(k), a = 0.0310 / n.w; L.ink(k, '#000', 0, a * e, q, 0, T1 - y, b - e * 0.0155 - L.s0); }

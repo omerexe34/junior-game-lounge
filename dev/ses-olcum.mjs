@@ -28,7 +28,7 @@ window.go = async (boost, short) => {
   for (const [n, s, f] of ALONE) { const r = await render(s, f, { boost }), q = []; for (const phone of [false, true]) q.push(db(top(await weigh(r.d, phone), 0, s, 0.4))); out.push([n + (r.bad ? ' NaN!' : ''), r.pk, ...q]); }
   for (const k of [0, 0.5, 1]) { const r = await render(16, (t, P, b, E) => { P.speed = k * 16; P.paused = !k; E.M.world.value = 0; }, { music: 0.5, sound: 0.0001, seed: 1, boost }), q = []; for (const phone of [false, true]) q.push(db((await weigh(r.d, phone))(0, 16))); out.push(['müzik ' + k, r.pk, ...q]); } return out;
 };`;
-const js = await esbuild.build({ stdin: { contents: PAGE, resolveDir: import.meta.dirname }, bundle: true, write: false, format: 'iife', logLevel: 'error' }), browser = await chromium.launch(), page = await browser.newPage();
+const js = await esbuild.build({ stdin: { contents: PAGE, resolveDir: import.meta.dirname }, bundle: true, loader: { '.bin': 'base64' }, write: false, format: 'iife', logLevel: 'error' }), browser = await chromium.launch(), page = await browser.newPage();
 page.on('pageerror', e => console.log('HATA', e.message)); await page.setContent('<canvas></canvas>'); await page.addScriptTag({ content: js.outputFiles[0].text });
 const head = u => console.log('\n' + u.padEnd(20), 'tepe', 'kulaklık', ' telefon'); head(`sürerken (dB fark)`);
 for (const r of await page.evaluate(([g, s]) => window.go(g, s), [gain, short])) r ? console.log(r[0].padEnd(20), r[1].toFixed(2), r[2].toFixed(1).padStart(8), r[3].toFixed(1).padStart(8)) : head('tek başına (LUFS)');

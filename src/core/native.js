@@ -1,7 +1,7 @@
 /**
  * Android kabuğuyla köprü (android/app/src/main/java/com/juniorfreeride/game). Tarayıcıda kabuk çağrıları sessizce boşa düşer.
  *
- * Kabuk -> oyun, window.JFHost:   back() oyun işledi mi · pause() · resume() · insets(üst, sağ, alt, sol) CSS pikseli · sound(açık mı) · link() yeni davet bağlantısı var
+ * Kabuk -> oyun, window.JFHost:   back() oyun işledi mi · pause() · resume() · insets(üst, sağ, alt, sol) CSS pikseli · sound(açık mı) · link() yeni davet bağlantısı var · micAllowed() öne gelindi, mikrofon izni var
  * Oyun -> kabuk, window.JFNative: buzz(ms) pattern(süreler, şiddet) exit() version() insets() playing(açık) fps(kip) ready() otherMusic() updateWebView()
  *                                 save(json, damga) load() saved() copy(yazı) paste()
  *                                 fileOpen(ad, tür) → numara · filePart(numara, base64) · fileShare(numara) · canKeep() fileKeep(numara): telefonla çekilenler (oyuncu paylaşınca ya da kaydedince)
@@ -55,6 +55,8 @@ if (N && AC) globalThis.AudioContext = class extends AC {
 
 const H = {
   back: () => false, pause() {}, resume() {}, heard() {}, link() {}, quiet() {},
+  /** Uygulama öne geldi ve mikrofon izni var: izin telefonun ayarlarından yeni verilmiş olabilir (net/voice.js dinler). */
+  micAllowed() { dispatchEvent(new Event('jf-mikrofon')); },
   /** Çentik ve sistem çubuğu payları: style.css'teki --st --sr --sb --sl değerlerinin (env(safe-area-inset-*)) yerine geçer. */
   insets(...px) {
     const style = document.documentElement.style; let changed = false;
@@ -94,7 +96,7 @@ export function createFiles(native = N, nav = globalThis.navigator) {
   }
   return {
     app, canShare: app || !native && probe(), canKeep: app ? !!native.canKeep() : !native,
-    async share(blob, name) { if (app) return hand(blob, name, 'share'); try { await nav.share({ files: [new File([blob], name, { type: blob.type })], title: 'Junior Freeride' }); return true; } catch (e) { return e?.name === 'AbortError' ? null : false; } },
+    async share(blob, name) { if (app) return hand(blob, name, 'share'); try { await nav.share({ files: [new File([blob], name, { type: blob.type })], title: 'Stepdown' }); return true; } catch (e) { return e?.name === 'AbortError' ? null : false; } },
     async keep(blob, name) { if (app) return hand(blob, name, 'keep'); const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); return true; },
   };
 }

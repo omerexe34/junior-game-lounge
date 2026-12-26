@@ -1,6 +1,7 @@
 /** Üretilmiş dosya: node tools/models/packs.mjs. Model paketleri; ilk istendiğinde açılır. */
 import { fromBase64 } from './inflate.js';
 import { Pack } from './pack.js';
+import ari from '../../assets/models/ari.bin';
 import ayak from '../../assets/models/ayak.bin';
 import brakes from '../../assets/models/brakes.bin';
 import cakal from '../../assets/models/cakal.bin';
@@ -47,8 +48,9 @@ import shocks_rox from '../../assets/models/shocks_rox.bin';
 import shocks_xte from '../../assets/models/shocks_xte.bin';
 import taklaci from '../../assets/models/taklaci.bin';
 import telsiz from '../../assets/models/telsiz.bin';
+import yaman from '../../assets/models/yaman.bin';
 import yoruk from '../../assets/models/yoruk.bin';
-const BYTES = { ayak, brakes, cakal, cockpit, devran, disk, diz, drive, eldiven, firtina, forks, forks_dar, forks_manitoba, forks_marzano, forks_rokko, forks_rox, forks_sunrise, forma, fren_magma, fren_shimada, fren_stram, govde, gozluk, ida, kackar, kartal, kasirga, kask, kaskb, kaskc, kaya, keci, koruma, marti, pantolon, poyraz, sahin, shocks_cinder, shocks_dvx, shocks_marzano, shocks_nordin, shocks_rokko, shocks_rox, shocks_xte, taklaci, telsiz, yoruk }, OPEN = {};
+const BYTES = { ari, ayak, brakes, cakal, cockpit, devran, disk, diz, drive, eldiven, firtina, forks, forks_dar, forks_manitoba, forks_marzano, forks_rokko, forks_rox, forks_sunrise, forma, fren_magma, fren_shimada, fren_stram, govde, gozluk, ida, kackar, kartal, kasirga, kask, kaskb, kaskc, kaya, keci, koruma, marti, pantolon, poyraz, sahin, shocks_cinder, shocks_dvx, shocks_marzano, shocks_nordin, shocks_rokko, shocks_rox, shocks_xte, taklaci, telsiz, yaman, yoruk }, OPEN = {};
 /** Paket yoksa boş paket döner: eksik parça uyarıyla atlanır, oyun çalışmayı sürdürür. */
 export const pack = name => OPEN[name] || (OPEN[name] = BYTES[name] ? new Pack(fromBase64(BYTES[name])) : { mats: [], meta: {}, parts: {}, has: () => false, get: () => null, alt: () => null });
 export const packNames = Object.keys(BYTES);
