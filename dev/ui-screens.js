@@ -6,6 +6,7 @@ import { createStore } from '../src/game/store.js';
 import { num, t } from '../src/i18n/index.js';
 import { createMissions } from '../src/game/missions.js';
 import { ITEMS, byId } from '../src/data/catalog.js';
+import { createReturn } from '../src/ui/donus.js';
 import { createUI } from '../src/ui/ui.js';
 import { createRoom } from '../src/ui/room.js';
 import { fakeAlbum, fakeNet, portraits, wearOf } from './ui-oda.js';
@@ -15,6 +16,8 @@ const Q = new URLSearchParams(location.search), touch = Q.get('dokun') === '1', 
 const items = [{ name: 'Tailwhip' }, { name: '360' }, { name: t('Log Gap') }];
 /** Sonuç kartı: görevlerin verdiği sonucun aynı biçimi (missions.js result). */
 const card = (e, o) => { const l = e.missions.nextLine(); e.ui.open('kart', { kind: 'race', id: 'tepedenLimana', name: 'Pine Flow', medal: null, fail: '', time: 44.12, before: null, points: 0, money: 0, parts: [], aim: null, gift: null, up: { id: l.id, name: l.name, drop: l.drop }, next: e.missions.piggy, bag: { money: 0, level: 0, mark: null }, ...o }); };
+/** Altı yarışçının varışı; me: oyuncunun yeri (0 birinci). */
+const TABLE = (me = 1) => { const L = [['Moss', 'kartal', 54], ['June', 'keci', 55.4], ['Dex', 'ari', 56.3], ['Kit', 'kackar', 58], ['Zola', 'sahin', 60.2]].map(([name, bike, time]) => ({ name, bike, time })); L.splice(me, 0, { you: true, time: me ? 54.8 : 52.1 }); return L; };
 const click = q => document.querySelector('.screen:not([hidden]) ' + q).click();
 const AIR = { grounded: false, airborne: true, airTime: 1 }, CALM = ['ride', 'hiz', 'zone', 'puan', 'yon', 'zipla', 'hareket', 'air']; // CALM: sürüş anları, ekran boş kalmalı
 /** Oyuncu durdu: harita, para, sıradaki iş ve kestirmeler açılana dek bekler. */
@@ -49,6 +52,16 @@ export const VIEWS = {
   kartsade: e => card(e, { time: 71.3, before: 66.2, money: 300, parts: [{ label: t('Run'), money: 300 }], aim: { medal: 'bronze', at: 67 } }),
   kartbolge: e => card(e, { kind: 'zone', id: 'kordon', name: 'The Quarry', time: null, score: 820, fail: t('Bronze needs {n} points', { n: num(1500) }), money: 40, parts: [{ label: t('Combo'), money: 40 }] }),
   kartteslim: e => card(e, { kind: 'delivery', id: 'teslimat', name: 'Parcel delivery', time: null, note: t('Not one parcel lost'), money: 486, parts: [{ label: t('Delivery'), money: 320 }, { label: t('Tip'), money: 118 }, { label: t('Nothing lost'), money: 48 }], gift: { kind: 'level', level: 6 } }),
+  kartyaris: e => card(e, { id: 'gecitler', name: 'The Elbows', medal: 'silver', time: 54.8, before: 57.5, money: 640, parts: [{ label: t('Run'), money: 640 }], table: TABLE() }),
+  kartilk: e => card(e, { medal: 'gold', time: 52.1, before: null, money: 2250, parts: [], table: TABLE(0), gift: { kind: 'level', level: 6 }, up: { id: 'dag_cam', name: 'Pine Flow', drop: 109 } }),
+  kartoda: e => { Object.assign(e.birlikte, { busy: true, still: 2, points: () => 4 }); const L = TABLE(1); L[4].time = L[5].time = null; L[5].out = true; L.friends = true; return card(e, { medal: 'bronze', time: 53.6, before: 50.2, money: 300, parts: [], table: L }); },
+  kartkaldi: e => card(e, { time: null, fail: t('Time is up'), money: 0, aim: { medal: 'bronze', at: 67 } }),
+  guncel: e => { e.ui.native = { update: { state: { durum: 'hazir', surum: '3.0.1', boy: 9e6 }, restart() {} }, closes: true }; e.ui.open('title'); },
+  molagorev: e => { e.missions.start('saatli'); e.missions.update(0.1, e.P); e.hud.objective = e.missions.hud(); e.net.phase = 'in'; e.ui.open('pause'); },
+  ikikayit: e => { e.net.cloud = { asked: { money: 1284300, time: 48200 }, choose: async () => true }; e.ui.open('saves'); },
+  coinsbos: e => { const d = Date.now; Date.now = () => d() + 3 * 864e5; e.store.takeDaily(); e.ui.open('coins'); },
+  donus: e => { e.ui.el.style.display = 'none'; const c = document.createElement('canvas'); createReturn({ canvas: c, state: () => ({ at: 1 }), reload() {}, box: { get: () => JSON.stringify({ t: Date.now(), tries: 5 }), set() {}, clear() {} } }); c.dispatchEvent(new Event('webglcontextlost')); },
+  haykir: e => { e.ui.close(); e.ui.shout(t('Straight into the sea!')); },
   coins: e => { const s = e.store; s.tasks(); s.data.stats.time = 4000; for (const q of s.data.market.day ? ['dist', 'stairs'] : []) s.stat(q, 1e4); s.stat('transfers', 3); e.ui.open('coins'); }, coinsaz: e => { e.store.takeDaily(); e.store.grant('coins_60k', 'x'); e.ui.open('coins'); },
   online: e => e.ui.open('online'), oda: e => e.ui.open('online'), mik: e => { e.ui.open('online'); e.bus.emit('net', { what: 'riders' }); e.bus.emit('net', { what: 'voice' }); }, yalniz: e => e.ui.open('online'), sunucu: e => e.ui.open('online'), hat: e => e.ui.open('racepick'), kisi: e => e.ui.open('person', 'r0'), dereceler: e => e.ui.open('board'), hesap: e => e.ui.open('account'),
   galeri: e => e.ui.open('galeri'), galeribos: e => e.ui.open('galeri'), galeritek: async e => { e.ui.open('galeri'); await e.run(3); click('.cekim:nth-child(3)'); }, diller: e => e.ui.open('lang'),
@@ -87,8 +100,8 @@ async function start() {
   let room = null; if (/^(shop|gear|garage|duvar|bike|pahali|renk|giysi)$/.test(name)) {
     const R = createRoom({ renderer, quality: { level: 'low' }, scene }); R.resize(...size); R.work(D.loadout); room = R.show; Object.assign(actions, { preview: l => room.setLoadout(byId[l?.bike]?.id.startsWith('ek') ? D.loadout : l || D.loadout), focus: s => room.focus(s), inset: o => room.setInset(o) });
   }
-  const album = name.startsWith('galeri') && await fakeAlbum(name === 'galeribos' ? 0 : 11), net = fakeNet({ oda: 'oda', mik: 'mik', kisi: 'oda', hat: 'oda', dereceler: 'oda', yalniz: 'yalniz', sunucu: 'yok' }[name] || ''), draw = portraits(renderer); window.__portre = () => [...document.querySelectorAll('.surucu')].every(e => !e.offsetParent || e.classList.contains('cizildi')); Object.assign(actions, { wear: () => wearOf(D), portrait: w => draw.then ? draw.then(f => f(w)) : draw(w) });
-  const ui = e.ui = createUI({ root, store, bus, input, actions, missions, world, touch, net, tel: { album, sync() {}, can: () => true, open() {} }, together: { mine: () => false, next: missions.nextLine(), race: { phase: '' }, item: null, busy: false } }); if (Q.get('kabuk') === '1' || name === 'galeritek') ui.native = { files: { canKeep: true, canShare: true, share: async () => true, keep: async () => true }, present: true, version: '2.0.0', buzz() {}, exit() {} };
+  const album = name.startsWith('galeri') && await fakeAlbum(name === 'galeribos' ? 0 : 11), net = fakeNet({ oda: 'oda', mik: 'mik', kisi: 'oda', hat: 'oda', dereceler: 'oda', yalniz: 'yalniz', sunucu: 'yok', kartoda: 'oda', guncel: 'oda', molagorev: 'oda' }[name] || ''), draw = portraits(renderer); window.__portre = () => [...document.querySelectorAll('.surucu')].every(e => !e.offsetParent || e.classList.contains('cizildi')); Object.assign(actions, { wear: () => wearOf(D), portrait: w => draw.then ? draw.then(f => f(w)) : draw(w) });
+  const ui = e.ui = createUI({ root, store, bus, input, actions, missions, world, touch, net, tel: { album, sync() {}, can: () => true, open() {} }, together: e.birlikte = { mine: () => false, next: missions.nextLine(), race: { phase: '' }, item: null, busy: false } }); e.net = net; if (Q.get('kabuk') === '1' || name === 'galeritek') ui.native = { files: { canKeep: true, canShare: true, share: async () => true, keep: async () => true }, present: true, version: '2.0.0', buzz() {}, exit() {} };
   const hud = e.hud = {
     mode: 'ride', speed: 34, grounded: true, airborne: false, airTime: 0, combo: { items: [], total: 0, mult: 1, lifeK: 0 }, live: null, money: D.money, level: 5, xpK: 0.38, zone: '', prompt: null,
     objective: missions.hud(), player: { x: 10, y: 38, z: -40, yaw: 0.35 }, blips: missions.blips(), charge: 0, camYaw: 0.35, touch, marker: null, canDismount: false, trial: null, hint: null, stuck: false,

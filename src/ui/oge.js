@@ -8,3 +8,7 @@ export const sayi = (n, birim, fark) => h('b.sayi', null, n, birim && h('small',
 export function ilerle(k = 0) { const el = h('i.ilerle', { 'aria-hidden': 'true' }), set = v => el.style.setProperty('--k', Math.max(0, Math.min(1, v))); set(k); return { el, set }; }
 /** Yarış bandı: yalnız asıl işin üstünde ya da bitişte. */
 export const bant = () => h('div.bant', { 'aria-hidden': 'true' });
+/** Sığdırma: tek satırlık iri yazı kutusundan uzunsa (uzun kelimeli dil, iri para) kutuya inecek kadar küçülür. Ekran görünürken çağrılır. */
+export function sigdir(...els) {
+  for (const el of els) { el.style.fontSize = ''; const w = el.clientWidth, s = el.scrollWidth; if (w && s > w) el.style.fontSize = `${(parseFloat(getComputedStyle(el).fontSize) * Math.max(0.4, w / s) * 0.985).toFixed(1)}px`; }
+}

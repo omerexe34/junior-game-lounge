@@ -75,12 +75,12 @@
     var box = D.getElementById('loading'), wrap = D.createElement('div'), h = D.createElement('h1'), p = D.createElement('p'), row = D.createElement('div');
     box.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;color:#fff;background:#14202b;' +
       'font:600 18px/1.35 "Sofia",sans-serif';
-    wrap.style.cssText = 'position:absolute;left:8%;right:8%;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%)';
+    wrap.style.cssText = 'position:absolute;left:8%;right:8%;bottom:12%';
     h.style.cssText = 'font:700 44px/1 "Sofia Dar",sans-serif;margin:0 0 12px'; p.style.cssText = 'position:static;margin:0 0 20px;max-width:560px;font:inherit'; // .loading p (css/baslik.css) sol alta yapışıktır
     h.appendChild(D.createTextNode(say.title)); p.appendChild(D.createTextNode(say.text)); p.id = 'load-text';
     function button(label, run) {
       var b = D.createElement('button'); b.type = 'button'; b.appendChild(D.createTextNode(label)); b.onclick = run;
-      b.style.cssText = 'font:700 18px/1 "Sofia",sans-serif;color:#14202b;background:#ffc629;border:0;' +
+      b.style.cssText = 'font:700 18px/1 "Sofia",sans-serif;color:' + (row.firstChild ? '#fff;background:#24333f' : '#14202b;background:#ffc629') + ';border:0;' +
         'padding:16px 24px;margin:0 6px 0 0';
       row.appendChild(b);
     }
