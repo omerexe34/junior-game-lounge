@@ -12,6 +12,7 @@ import { createSunMaps } from './sun.js';
  * Çevre: gün döngüsü, gökyüzü, güneş ve iki kademeli gölge, ortam yansıması, sis, deniz, uzak ada ve dağlar.
  * Gökyüzü/deniz/ufuk renkleri doğrudan ekran rengidir (ton eşlemesinden geçmez); bu yüzden sis ile birebir buluşurlar.
  */
+const FAIR = 0.42; // açık günün bulutu: göğün boş kalan yerinde tek tük pamuk değil, birkaç dolgun küme
 const RAD = Math.PI / 180, DEFAULT_HOUR = 17.2, SECONDS_PER_HOUR = 300, SHADOW_HALF = 36, FAR_HALF = 290;
 // Güneş yüksekliğine (derece) göre renk anahtarları: [açı, tepe, orta, ufuk, güneş yanı, ışık rengi, ışık gücü, gök dolgusu, yer dolgusu, dolgu gücü, parıltı, deniz ışığı, bulut aydınlık, bulut gölge]
 const KEYS = [
@@ -237,7 +238,7 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
   const bakeEnv = () => { if (!pmrem) return; const rt = pmrem.fromScene(envScene, 0, 0.1, 10); scene.environment = rt.texture; envRT?.dispose(); envRT = rt; envHour = hour; };
 
   // ---- gün döngüsü
-  let hour = DEFAULT_HOUR, flow = true, applied = -99, night = 0, gloom = 0, dull = 0, puffs = 0, envDull = 0; /* gloom: istenen kapalılık, dull: göğe işlenmiş olanı, puffs: bölgenin kendi bulutu */ const ash = new THREE.Color(); const dir = new THREE.Vector3(), light = new THREE.Vector3(), lastLight = new THREE.Vector3(), farDir = new THREE.Vector3(), farAt = new THREE.Vector3(1e9, 0, 0); let farAge = 1e9;
+  let hour = DEFAULT_HOUR, flow = true, applied = -99, night = 0, gloom = 0, dull = 0, puffs = FAIR, envDull = 0; /* gloom: istenen kapalılık, dull: göğe işlenmiş olanı, puffs: bölgenin kendi bulutu */ const ash = new THREE.Color(); const dir = new THREE.Vector3(), light = new THREE.Vector3(), lastLight = new THREE.Vector3(), farDir = new THREE.Vector3(), farAt = new THREE.Vector3(1e9, 0, 0); let farAge = 1e9;
   const tint = (c, [a, b]) => c.setRGB(c.r * lerp(a.x, b.x, night), c.g * lerp(a.y, b.y, night), c.b * lerp(a.z, b.z, night));
   /** Yağmur bulutu: rengi kendi aydınlığında griye çeker, k kadar koyulaştırır; gölgenin serinliği kalır. */
   const greyed = (c, share, k) => { const l = c.r * 0.3 + c.g * 0.55 + c.b * 0.15; return c.lerp(ash.setRGB(l * 0.94, l, l * 1.08), share * dull).multiplyScalar(lerp(1, k, dull)); };
@@ -297,7 +298,7 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
       return out.set(gx / g * far / l, h / l, gz / g * far / l, 0.5 * lampPool(r, h, night)); // yarısı: oyuncunun malzemesi (models/lamp-light.js) lamba rengini iki kat güçlü tutar
     },
     /** Göğün bulutu: 0 olağan, 1 iri beyaz bulutlar. */
-    setClouds(k) { puffs = k; U.uBulut.value = Math.max(k, gloom); },
+    setClouds(k) { puffs = Math.max(k, FAIR); U.uBulut.value = Math.max(puffs, gloom); },
     /**
      * Yağmur (game/weather.js): cloud göğün kapalılığı, wet yerin ıslaklığı, rain yağış; hepsi 0..1. Yalnız sayı değişir, malzeme aynı kalır. Gök yüzde birlik adımlarla kararır:
      * her karede yeniden hesaplanmaz.

@@ -5,7 +5,7 @@ import { accent, countBeats } from './stair-beat.js';
  * Toz, çakıl, ot, su, kıvılcım ve lastik izi. Tek Points + tek iz ağı: iki çizim çağrısı.
  * Toz kendi zemininden açıktır: aynı renkte olan toz telefonda hiç görünmez.
  */
-const DUST = { asphalt: '#c3beb3', cobble: '#e9dfc9', stone: '#eee4cf', concrete: '#e2ddd0', tile: '#dca98c', wood: '#d8bb90', dirt: '#e2c39d', trail: '#dcbb94', grass: '#c9c290', gravel: '#e0d8c8', sand: '#eedcb2', rock: '#cbc1b1', metal: '#bcc0c3', basamak: '#ab9268' }; // basamak: merdivenin taşı güneşte bembeyazdır, tozu ondan koyudur
+const DUST = { asphalt: '#c3beb3', cobble: '#e9dfc9', stone: '#eee4cf', concrete: '#e2ddd0', tile: '#dca98c', wood: '#d8bb90', dirt: '#e2c39d', trail: '#dcbb94', grass: '#c9c290', gravel: '#e0d8c8', sand: '#eedcb2', rock: '#cbc1b1', metal: '#bcc0c3', basamak: '#c4b699' }; // basamak: beyaz merdivende bir ton koyu, boyalı merdivende açık okunur; kahverengisi leke gibi duruyordu
 /** Yüzeyin tozluluğu: taş ve asfalt az, toprak çok tozar. */
 const LOOSE = { dirt: 1, trail: 0.7, gravel: 1, sand: 1.4, grass: 0.3, rock: 0.3, cobble: 0.16, stone: 0.12, wood: 0.05, tile: 0.1, asphalt: 0.05, concrete: 0.08 };
 const PUFF = 0, GRIT = 1, SPARK = 2, DROP = 3, LEAF = 4, RING = 5, REAR = 0.4; // REAR: arka teker basamağa vuruştan bu kadar vuruş sonra basar (audio/stairs.js ve avatar.js ile aynı)
@@ -31,7 +31,7 @@ vK=vec3(aInf.y,cos(aInf.z),sin(aInf.z));}`,
 float ball(vec2 q,vec2 o,float r){return 1.-smoothstep(r*.1,r,length(q-o));}
 void main(){vec2 q=gl_PointCoord*2.-1.;vec2 r=vec2(q.x*vK.y-q.y*vK.z,q.x*vK.z+q.y*vK.y);float a;vec3 k=vC.rgb;
 if(vK.x<.5){a=max(max(ball(r,vec2(-.28,.1),.62),ball(r,vec2(.3,.18),.56)),ball(r,vec2(.05,-.3),.6));a*=a*.6+.4;k*=1.18-.22*q.y;k*=uLight;}
-else if(vK.x<1.5){a=step(max(abs(r.x),abs(r.y)*1.4),.72);k*=uLight*(1.-.35*step(0.,r.x+r.y));}
+else if(vK.x<1.5){float l=length(vec2(r.x*.86+.16*abs(r.y),r.y*1.15));a=1.-smoothstep(.62,.86,l);k*=uLight*(1.12-.5*smoothstep(-.5,.7,r.x*.5+q.y*.8));} // çakıl: köşeleri yenmiş, altı gölgede
 else if(vK.x<2.5){a=1.-smoothstep(.1,1.,length(q));k=mix(k,vec3(1.,.95,.75),1.-smoothstep(.1,.6,length(q)))*1.8;}
 else if(vK.x<3.5){a=1.-smoothstep(.55,1.,length(q));k*=uLight*(1.35-.5*smoothstep(0.,.5,length(q+vec2(.25,.3))));}
 else if(vK.x<4.5){a=step(abs(r.x)*3.2+abs(r.y),1.);k*=uLight;}
@@ -52,7 +52,7 @@ a*=vC.a;if(a<.012)discard;gl_FragColor=vec4(k,a);
   const R = () => Math.random() - 0.5, dust = mat => DUST[mat] || DUST.stone;
   /** k: koyuluk, size: boy payı, life: ömür payı. */
   const puff = (x, y, z, vx, vy, vz, mat, k = 1, size = 1, life = 1) => put(PUFF, x, y, z, vx, vy, vz, dust(mat), Math.min(0.66, (0.36 + Math.random() * 0.2) * k), (0.1 + Math.random() * 0.13) * (1 + (LOOSE[mat] || 0) * 0.8) * size, (0.55 + Math.random() * 0.6) * life, 0.15);
-  const chips = (x, y, z, n, v, mat, ux = 0, uz = 0) => { n = Math.ceil(n * share); const soft = mat === 'grass', dirt = LOOSE[mat] >= 0.7; for (let i = 0; i < n; i++) soft ? put(LEAF, x + R() * 0.2, y + 0.05, z + R() * 0.2, R() * v + ux, 0.8 + Math.random() * v * 0.7, R() * v + uz, MEADOW[Math.random() * 5 | 0], 0.95, 0.06 + Math.random() * 0.05, 0.75, 6, y) : put(GRIT, x + R() * 0.2, y + 0.05, z + R() * 0.2, R() * v + ux, 0.7 + Math.random() * v * 0.6, R() * v + uz, dirt ? (Math.random() < 0.5 ? '#6b4a2e' : '#8a6642') : mat === 'basamak' ? '#8f7f66' : dust(mat), 0.95, 0.018 + Math.random() * (dirt ? 0.035 : 0.02), 0.6 + Math.random() * 0.3, 12, y); };
+  const chips = (x, y, z, n, v, mat, ux = 0, uz = 0) => { n = Math.ceil(n * share); const soft = mat === 'grass', dirt = LOOSE[mat] >= 0.7; for (let i = 0; i < n; i++) soft ? put(LEAF, x + R() * 0.2, y + 0.05, z + R() * 0.2, R() * v + ux, 0.8 + Math.random() * v * 0.7, R() * v + uz, MEADOW[Math.random() * 5 | 0], 0.95, 0.06 + Math.random() * 0.05, 0.75, 6, y) : put(GRIT, x + R() * 0.2, y + 0.05, z + R() * 0.2, R() * v + ux, 0.7 + Math.random() * v * 0.6, R() * v + uz, dirt ? (Math.random() < 0.5 ? '#6b4a2e' : '#8a6642') : mat === 'basamak' ? '#8f7f66' : dust(mat), 0.95, 0.015 + Math.random() ** 2 * (dirt ? 0.036 : 0.02), 0.6 + Math.random() * 0.3, 12, y); };
 
   // Lastik izi: dönen halka tamponu; eskiyen iz solar
   const M = 260, tp = new Float32Array(M * 12), ta = new Float32Array(M * 4), ti = []; for (let i = 0; i < M; i++) ti.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
