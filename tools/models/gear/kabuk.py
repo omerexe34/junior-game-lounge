@@ -10,6 +10,7 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import Delaunay, cKDTree
 from skimage.measure import find_contours
 from jf import bake, fast, mesh as M, sdf as S
+from jf.soft import MID as SPart_MID
 
 O = np.array([0, 1.650, .045]); SPAN = np.radians(97); RC = np.pi / 2 / SPAN; BIR = .215  # BIR: yan resimde 1 birimin yüzeydeki yaklaşık boyu (m)
 DISK, RAD = (.25, .75), .245  # resim karesinde yan resim dairesi
@@ -361,3 +362,25 @@ def kadran(p, Kf, y=1.5840, r=.0135, pay=.0095):
     for keep, m, tir in ((1, 24, .0011), (7, 10, 0)):
         a, b, i = halka(r, -.004, m, tir), halka(r, .0052, m, tir), halka(r * .80, .0066, m); q = halka(r * .52, .0058, m); up = np.tile(n, (m, 1)); p.add(strip([a, b], [dis(a), dis(b)], True), 'plastic', keep, w='head'); p.add(strip([b, i], [dis(b) * .5 + up, dis(i) * .3 + up], True), 'plastic', keep, w='head'); p.add(strip([i, q], [up - dis(i) * .3, up], True), 'vida', keep, w='head'); T = np.array([(0, j, j + 1) for j in range(1, m - 1)]); g = np.cross(q[1] - q[0], q[2] - q[0]) @ n; p.add((q, up, T if g > 0 else T[:, ::-1]), 'vida', keep, w='head')
     aa = np.radians(np.linspace(172, 118, 7)); yy = np.linspace(y, y + .034, 7); G = [Kf.P(aa, yy + k * .0055, .0075) for k in (1, -1)]; o = np.stack([np.sin(aa), 0 * aa, np.cos(aa)], 1); [p.both(strip(G, [o, o]) if k == 1 else strip([g_[::2] for g_ in G], [o[::2], o[::2]]), 'plastic', k, w='head') for k in (1, 7)]
+
+
+# ---------------------------------------------------------------- yontulan kask (jf/heykel.py)
+SEVIYE = ((1, 1), (7, 2), (5, 3))  # keep işareti, düzey (1 yakın, 2 orta, 3 uzak): her düzey kendi alanından ayrı yontulur
+MD = lambda v: np.stack([np.clip(v[:, 2] + .25, 0, 1), np.clip(v[:, 1] - 1.4, 0, 1)], 1)  # delikli yüz: uv metredir
+def _yazi(d, p):
+    """Yazı karesinin kendi eksenlerinde yeri (-.5..5). d: dict(c, en, boy, kare, aci, yon). yon 'yan': c = (z, y), iki yanda da düz okunur; 'arka', 'on': c = (0, y), kaskı ortadan geçer. aci: yazının öne giden ucu kaç derece kalkık."""
+    t = np.radians(d.get('aci', 0)); q = np.stack([p[:, 2] if d.get('yon', 'yan') == 'yan' else p[:, 0], p[:, 1]], 1) - d['c']; return q @ [np.cos(t), np.sin(t)] / d['en'], q @ [-np.sin(t), np.cos(t)] / d['boy']
+def yazi_uv(d, v, sag): a, b = _yazi(d, v); x, y, w, h = d['kare']; a = np.where(sag, a, -a) if d.get('yon', 'yan') == 'yan' else -a if d['yon'] == 'arka' else a; return np.stack([x + w * np.clip(.5 + a, 0, 1), y + h * np.clip(.5 + b, 0, 1)], 1)
+def yazi_icinde(d, p): a, b = _yazi(d, p); s = {'yan': 1, 'arka': p[:, 2] < 0, 'on': p[:, 2] > .05}[d.get('yon', 'yan')]; return np.where(s, np.maximum((np.abs(a) - .5) * d['en'], (np.abs(b) - .5) * d['boy']), 1)
+def ustten_uv(kare, v, su, sz): x, y, w, h = kare; return np.stack([x + w * np.clip(.5 + v[:, 0] / su / 2, 0, 1), y + h * np.clip((v[:, 2] - sz[0]) / (sz[1] - sz[0]), 0, 1)], 1)
+def kur(p, tarif, bas=None, keep=SEVIYE):
+    """tarif(lv) -> [dict(f, kutu, h, hedef, renk, kes, etiket: {ad: (malzeme, uv(v, sag) ya da None)}, aci, dar)]. Her katı kendi üçgen payıyla yontulur ve parçaya eklenir. bas: (köşe, üçgen); orta ve uzak düzeyde başın arkasında kalan iç yüz atılır."""
+    from jf import heykel as Y
+    for k, lv in keep:
+        for s in tarif(lv):
+            ad = list(s['etiket']); v, n, t, m = Y.yont(s['f'], *s['kutu'], s['h'], s['hedef'], s.get('renk', ()), s.get('kes', ()), ad, aci=s.get('aci', 32), dar=s.get('dar', 0.), ozel=s.get('ozel'), engel=(bas,) if bas is not None and lv > 1 else ()); u = np.zeros((len(v), 2)); sag = np.zeros(len(v), bool); sag[t.ravel()] = np.repeat(v[t][:, :, 0].mean(1) < 0, 3); mat = np.array([SPart_MID[s['etiket'][a][0]] for a in ad], np.uint8)[m]
+            for i, a in enumerate(ad):
+                g = s['etiket'][a][1]; q = m == i
+                if g is not None and q.any(): u[q] = g(v[q], sag[q])
+            p.add((v, n, t), mat, k, w='head', uv=u)
+    return p
