@@ -11,7 +11,7 @@ const YAZI = { d4: { label: ['shellD', 'LT DESIGN'], stitch: ['shellD', 'D5'], l
 /** Kask -> bölge renkleri. Renk tek başınaysa parlak vernik, [renk, 0] mat. ink: yazı rengi (yoksa zemine göre). */
 const BOYA = {
   he_ff_limon: { shell: '#e6ff1a', shellE: [K, 0], shellB: '#6a2bff', shellC: [K, 0], shellD: '#e6ff1a', plate: '#e6ff1a', plateB: '#ff3d8b', frame: '#ff3d8b', frameB: '#ff3d8b', vida: '#ff3d8b', ink: K },
-  he_ff_dalga: { shell: '#0d5c73', shellE: '#0a3346', shellB: '#19d3c5', shellC: [K, 0], shellD: B, plate: '#0d5c73', plateB: '#ff7a45', frame: '#ff7a45', frameB: B, vida: '#ff7a45', ink: '#0a3346' },
+  he_ff_dalga: { shell: '#0d5c73', shellE: ['#0b3a50', 0], shellB: '#19d3c5', shellC: [K, 0], shellD: B, plate: '#0d5c73', plateB: '#ff7a45', frame: '#ff7a45', frameB: B, vida: '#ff7a45', ink: '#0a3346' },
   he_d5_beyaz: { shell: B, shellE: ['#13285c', 0], shellB: '#e8242e', shellC: [K, 0], shellD: B, plate: B, plateB: '#e8242e', frame: '#ffffff', frameB: '#13285c', vida: '#e8242e', ink: '#13285c' },
   he_d5_gece: { shell: [K, 0], shellE: [K, 0], shellB: '#0b0c0e', shellC: [K, 0], shellD: [K, 0], plate: [K, 0], plateB: '#d6a53a', frame: '#d6a53a', frameB: '#26282d', vida: '#d6a53a', ink: '#d6a53a' },
 };
@@ -25,7 +25,7 @@ export default {
   mats(i, g) {
     if (!kaskb(i)) return {}; const { ink: _, ...t } = boya(i), kat = c => (Array.isArray(c) ? { color: c[0], rough: 0.62, coat: 0.08 } : { color: c, rough: 0.28, coat: 1 }), M = Object.fromEntries(Object.entries(t).map(([k, c]) => [k, kat(c)]));
     M.vida = { color: t.vida, rough: 0.3, metal: 0.8 }; for (const [k, [zemin]] of Object.entries(YAZI[i.model])) M[k] = { ...M[zemin], kind: 1 };
-    return { ...M, rubber: { color: '#0e0f11', rough: 0.75 }, foam: { color: '#17181b', rough: 0.95 }, pad: { color: '#26282d', rough: 0.95 }, dark: { color: '#0b0c0d', rough: 0.95 }, mesh: { color: '#8b9099', rough: 0.5, metal: 0.5, kind: 5, freq: 330 }, strap: { color: g.goggles?.frame || '#22252a', rough: 0.85, kind: 1 } };
+    return { ...M, rubber: { color: '#0e0f11', rough: 0.75 }, foam: { color: '#17181b', rough: 0.95 }, pad: { color: '#26282d', rough: 0.95 }, dark: { color: '#0b0c0d', rough: 0.95 }, mesh: { color: '#454a52', rough: 0.55, metal: 0.4, kind: 5, freq: 330 }, strap: { color: g.goggles?.frame || '#22252a', rough: 0.85, kind: 1 } };
   },
   /** Yazılar. meta.yazi[kalıp][alan]: [x, y, en, boy (atlas), gerçek en, gerçek boy (m)]. */
   paint(c, i, W, H, meta, g) {
