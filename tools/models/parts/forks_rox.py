@@ -6,7 +6,7 @@ from jf.catal import *
 from jf.catal import F, M, S
 
 
-def caps(p, d, y, up=0.0, r1=0.0146):
+def caps(p, d, y, up=0.0, r1=0.0146, r2=0.60):
     """Üst kapaklar: sağda çift halkalı sıkışma düğmesi, solda alçak hava kapağı. up: borunun taçtan taşan payı."""
     y += up
     o = np.array([-d.X, y, d.Z])
@@ -16,7 +16,7 @@ def caps(p, d, y, up=0.0, r1=0.0146):
     ring = lambda c: swap(p, disc_y(np.stack([np.cos(a) * n, np.sin(a) * n], 1), -0.0002, 0.0030, c), peg(c, c + [0, 0.0030, 0], r + 0.0003, 14), 'cap')
     ring(o)
     dial(p, o, 0.0028, 0.0104, r1, 'cap', 30, 0.0007, seg=14)
-    dial(p, o, 0.0102, 0.0146, r1 * 0.60, 'knob', 18, 0.0006, PLAY, 9)
+    dial(p, o, 0.0102, 0.0146, r1 * r2, 'knob', 18, 0.0006, PLAY, 9)
     screw(p, o + [0, 0.0145, 0], (0, 1, 0), 0.0030, 0.0003, 'flat', far=None, hexr=0.0014)
     o = o * [-1, 1, 1]
     ring(o)
@@ -241,7 +241,7 @@ def solo_crown(id, R, y1, front, back, top, under, pockets, slots, base=0.0275, 
     cuts = [prism(both(F.soften(shapely.Polygon(q), 0.0024)), b, 0.04, 'y', 0.0008) for q, b in pockets] + [prism(both(F.soften(shapely.Polygon(q), 0.0016)), z, 0.09, 'z', 0.0006) for q, z in slots]
     tubes = [S.cyl((e * X, y0 - 0.02, Z), (e * X, 0.03, Z), d.r + 0.00012) for e in (1, -1)]
     crown(p, S.cut(body, *cuts, *tubes, S.cyl((0, -0.06, 0), (0, 0.02, 0), 0.0150), k=0.0006))
-    caps(p, d, y1, up, r1)
+    caps(p, d, y1, up, r1, 0.74)
     steerer(p, -0.0240)
     return p.done()
 
