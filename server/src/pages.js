@@ -42,6 +42,8 @@ export const privacy = (mail, copies) => page('Privacy, Junior Freeride', `<h1>P
 <p>Riders in your room see your name, your bike and clothes, where you ride in the game and the ready-made calls you send, such as "Nice!". There is no written chat. You can hide or report a rider from the rider list.</p>
 <h2>Talking</h2>
 <p>In a room that is entered with a code or an invitation, friends can talk to each other. The game asks you first, and the microphone button switches it off at any time. While you speak, your voice goes through the server live to the friends in that room, encrypted on the way. It is never recorded, stored or listened to. In rooms that are open to everybody there is no talking. You can mute every rider.</p>
+<h2>The phone in the game</h2>
+<p>Photos and videos you take with the phone in the game are pictures of the game. It never uses your real camera or microphone, and the voices of your friends are not in the video. They stay on your phone and never reach this server. They leave it only when you press Share, and then they go where you choose.</p>
 <h2>How long</h2>
 <p>A guest who has not come back for six months and an account that has not been used for two years are deleted. Safety copies of the database are kept for ${copies} days.</p>
 <h2>Deleting everything</h2>
@@ -55,6 +57,8 @@ ${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p
 <ul><li>E-posta, telefon, gerçek ad, yaş ve konum yok. Bunları hiç sormayız.</li><li>Reklam, reklam kimliği, izleme ve ölçüm yok. Hiçbir bilgi satılmaz, kimseye verilmez.</li><li>Ağ adresin (IP) bağlantı ve kötüye kullanımı durdurmak için gerekir. Gerektiği sürece sunucunun belleğinde durur, hiçbir dosyaya yazılmaz.</li></ul>
 <h2>Öbür sürücüler ne görür</h2>
 <p>Odandaki sürücüler adını, bisikletini ve giysini, oyunda nerede sürdüğünü ve yolladığın hazır sözleri ("Güzel!" gibi) görür. Yazışma yoktur. Bir sürücüyü listeden gizleyebilir ya da şikâyet edebilirsin.</p>
+<h2>Oyundaki telefon</h2>
+<p>Oyundaki telefonla çektiğin fotoğraf ve videolar oyunun kendi görüntüsüdür. Gerçek kameranı ve mikrofonunu hiç kullanmaz, arkadaşlarının sesi videoya girmez. Çekimler telefonunda durur, bu sunucuya hiç gelmez. Yalnız sen Paylaş dersen, senin seçtiğin yere gider.</p>
 <h2>Konuşma</h2>
 <p>Kodla ya da davetle girilen odada arkadaşlar birbiriyle konuşabilir. Oyun önce sorar, mikrofon düğmesi istediğin an kapatır. Konuşurken sesin sunucudan geçip yalnız o odadaki arkadaşlarına canlı ulaşır, yolda şifrelidir. Hiçbir zaman kaydedilmez, saklanmaz, dinlenmez. Herkese açık odalarda konuşma yoktur. Her sürücünün sesini kısabilirsin.</p>
 <h2>Ne kadar süre</h2>

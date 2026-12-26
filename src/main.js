@@ -42,6 +42,8 @@ import { createUI } from './ui/ui.js';
 import { createLoadBar } from './ui/load-bar.js';
 import { freeImages } from './models/images.js';
 import { freePacks } from './models/packs.js';
+import { createTelefon } from './game/telefon.js';
+import { createAlbum } from './game/telefon-album.js';
 import { createRoom } from './ui/room.js';
 import { lampOn, lampOff } from './models/lamp-light.js';
 import { createAudio } from './audio/audio.js';
@@ -136,13 +138,15 @@ async function boot() {
     const go = () => { pacer.settle(); cinema.settle(); shots.glide(GLIDE, P); endDemo(); playing = true; pacer.excuse(1); }; if (undressed && !manualStep) cut(go, 160); else go();
   }
 
-  const shopRoom = createRoom({ renderer, quality, scene, progress: k => ui.showroomWait(k) }), tidyUp = () => { freePacks(); freeImages(); freeThumbs(); };
+  let net = null, others = null; const shopRoom = createRoom({ renderer, quality, scene, progress: k => ui.showroomWait(k) }), tidyUp = () => { freePacks(); freeImages(); freeThumbs(); };
   let playing = false, hitstop = 0, zone = '', nearZone = '', zoneT = 0, ringT = 0; const view = { camera, player: P, time: 0, hour: 17, fallen: crashView.pos };
   const teleport = (x, y, z, yaw, then, v = 0) => cut(() => { endCrash(); ph.clearSafe(); ph.place(x, y, z, yaw, v); bus.emit('respawn', { travel: true }); then?.(); });
   /** Kart kapandı, oyuncu burada kalıyor: denizdeki rıhtıma alınır. */
   function ashore() { const q = finale.phase === 'sea' && finale.sea.shore; if (q) teleport(q[0], ground.height(q[0], q[1], 4), q[1], q[2]); else { finale.clear(); shots.drop(); } }
   function endTry(silent) { if (!trial) return; const b = byId[trial.id]; trial = null; dressSoon(); if (!silent) bus.emit('toast', { text: t('Test ride over'), sub: t('The {bike} is back in the shop', { bike: t(b.name) }), kind: 'info' }); }
   let portraits = null; const portrait = async wear => { portraits ||= import('./game/portre.js').then(m => m.createPortraits({ stage, renderer, quality, calm: () => !!ui.screen })); return (await portraits)(wear); }; // oda sayfasındaki sürücü resimleri
+  const arrows = scene.getObjectByName('yol-oklari') || {}; // yoldaki yön okları çekime girmez
+  const tel = createTelefon({ scene, camera, ground, world, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album: createAlbum(), sound: () => audio.tap(), draw: () => drawWorld(), others: load => (load ? drawOthers() : others), friends: () => net?.riders, moveTo: (q, then) => teleport(q.x, q.y, q.z, q.yaw, () => { ph.dismount(); P.pos.set(q.x, q.y, q.z); then(); }), place: () => zone });
   const actions = {
     portrait, wear: () => wearOf(store.data),
     /** Dükkândaki bisikleti almadan dener. */
@@ -168,12 +172,13 @@ async function boot() {
     /** Sayfayı yeniler (dil ya da görüntü kalitesi değişti); oyuncu aynı yere, verilen ekrana döner. */ renew(screen) { store.save(); comeback.renew(screen, store.data.settings.lang); },
     drag(dx, dy) { shopRoom.show?.drag(dx, dy); }, zoom(d) { shopRoom.show?.zoom(d); }, inset(o) { shopRoom.show?.setInset(o); }, toggleBike() { ph.dismount(); }, clearMarker() { marker = null; flag.visible = false; }, get marker() { return marker; },
   };
-  ui = createUI({ root, store, bus, input, actions, missions, world, touch: TOUCH });
+  ui = createUI({ root, store, bus, input, actions, missions, world, touch: TOUCH, tel }); stage.tap = tel.frame;
   bus.on('ui-open', d => ui.open(d.screen)); bus.on('goto', d => (d.stop ? actions.travel(d.stop) : teleport(d.x, d.y, d.z, d.yaw)));
 
   function onAction(a) {
     if (!ui || demo && !ui.screen) return; if (ui.screen) { if (a === 'pause' || (a === 'map' && ui.screen === 'map') || (a === 'missions' && ui.screen === 'missions')) ui.back ? ui.back() : ui.close(); return; }
     if (!playing) return;
+    if (a === 'phone') { if (!P.airborne && P.mode !== 'crash') tel.toggle(); return; } if (tel.up) { if (a === 'pause' || a === 'dismount') tel.close(); return; }
     if (a === 'pause' || a === 'map' || a === 'missions') return ui.open(a);
     if (a === 'camera') { cam.mode = cam.mode + 1; store.setting('cam', cam.mode); return bus.emit('toast', { text: t('Camera: {view}', { view: t(CAM_MODES[cam.mode]) }), kind: 'info' }); }
     if (a === 'marker') return actions.setMarker(); if (a === 'goto') return actions.gotoMarker(); if (a === 'bell') return bus.emit('bell', { pos: P.pos });
@@ -206,10 +211,10 @@ async function boot() {
   function resize() { sized = false; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); shopRoom.resize(innerWidth, innerHeight); wake(); }
   let resizeT = 0; const refit = () => { ceil = 0; pacer.refit(); resize(); }, later = () => { refit(); clearTimeout(resizeT); resizeT = setTimeout(refit, 260); }; // telefonda dönüşün ölçüsü gecikmeli gelir
   addEventListener('resize', later); addEventListener('orientationchange', later); visualViewport?.addEventListener('resize', later);
-  const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onResume: () => hush(), onSound: () => hush(), onLink: () => arrive() }); ui.native = native; hush(); // başlık müziği başlamadan sorulur
+  const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onResume: () => hush(), onSound: () => hush(), onLink: () => arrive(), onHush: () => tel.stop() }); ui.native = native; hush(); // başlık müziği başlamadan sorulur
   /** Android geri tuşu: açık ekranı kapatır, oyundaysa molaya alır; başlıkta false döner (kabuk uygulamayı küçültür). */
-  function goBack() { if (ui.screen === 'title' || !ui.screen && !playing) return false; if (ui.screen) ui.back ? ui.back() : ui.close(); else ui.open('pause'); return true; }
-  const pauseNow = () => { if (playing && !ui.screen) ui.open('pause'); };
+  function goBack() { if (ui.screen === 'title' || !ui.screen && !playing) return false; if (ui.screen) ui.back ? ui.back() : ui.close(); else if (tel.up) tel.close(); else ui.open('pause'); return true; }
+  const pauseNow = () => { tel.stop(); if (playing && !ui.screen) ui.open('pause'); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseNow(); learn(); store.save(); } }); addEventListener('gamepaddisconnected', pauseNow);
   // Sayfa yenilenirse dönülecek yer (ui/donus.js). Havadaysa kalkışına, düştüyse yardımın seçtiği yere, denizdeyse rıhtıma dönülür
   ride = () => {
@@ -231,12 +236,12 @@ async function boot() {
   bus.on('setting', wake); document.addEventListener('visibilitychange', wake);
   const roomScreens = { shop: 1, garage: 1 }; 
 
-  let net = null, others = null, crew = null, titled = false; const R = missions.rivals, friends = () => !!net?.room && net.riders.size > 0, whom = () => others?.source(R.racing || !friends() && R.ready() ? R : null) /* yarışın ortasında arkadaş gelirse rakipler bitişe dek kalır */; R.busy = friends;
+  let titled = false, crew = null; const R = missions.rivals, friends = () => !!net?.room && net.riders.size > 0, whom = () => others?.source(tel.cast || (R.racing || !friends() && R.ready() ? R : null)) /* yarışın ortasında arkadaş gelirse rakipler bitişe dek kalır; telefon dublör istediyse o */; R.busy = friends;
   /** Arkadaşların yarışı başlıyor: hangi ekranda olursa olsun oyuncu çizgiye gelir. */
   function summon(at, then) { ui.close(); audio.unlock(); hush(); const go = () => (veiled ? setTimeout(go, 60) : cut(() => { if (demo) endDemo(); endCrash(); ph.clearSafe(); ph.place(at.x, at.y, at.z, at.yaw); bus.emit('respawn', { travel: true }); then(); })); go(); }
   const opened = openNet({ store, bus, world, player: P, ground, reach: native.reach, mic: native.mic }).then(n => { net = n; together = createTogether({ net, missions, ground, player: P, bus, enter: summon, teleport: (q, then) => teleport(q.x, q.y, q.z, q.yaw, then, q.v) }); ui.bind({ net, together }); arrive(); }); // birlikte sürüş; oyuncu istemeden ağa çıkmaz
   /** Öteki sürücüler: odadaki insanlar ya da yarıştaki rakipler. İkisi bir arada olmaz: arkadaşlarla sürerken rakip onlardır. İlk odada ya da ilk inişten sonra yüklenir: yeni oyuncu bedelini ödemez. */
-  const drawOthers = async () => { if (crew) return whom(); crew = true; await opened; others = (await import('./game/others.js')).createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }); R.warm(); whom(); };
+  const drawOthers = async () => { await (crew ||= load()); whom(); return others; }, load = async () => { await opened; others = (await import('./game/others.js')).createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }); R.warm(); };
   bus.on('net', () => { if (net?.room || others) drawOthers(); }); bus.on('mission', e => { if (e.state !== 'start') drawOthers(); }); bus.on('setting', () => { if (store.data.settings.rivals === false && R.on) R.end(); if (others) whom(); });
   bus.on('net', e => { if (e.what === 'talk' || e.what === 'room') audio.under(!!net?.voice.loud); }); // arkadaş konuşurken oyun kısılır
   /** Davet bağlantısıyla gelindi: başlık açılınca ya da sürerken Online ekranı açılır, odaya girilince sürüş başlar. */
@@ -254,11 +259,11 @@ async function boot() {
       guide.prepare();
       const d = dt * cinema.slow; if (!cinema.still) ph.step(d, cinema.input()); const L = P.landInfo; if (L && L.airTime > 0.25) fx.burst(P.pos, P.mat, sat(L.impact / 14), P); cinema.update(dt); pose(d); fx.update(d, P, 1 - 0.75 * (world.env.nightFactor || 0)); rider.group.visible = true;
     } else if (!paused) {
-      if (!veiled && !manualStep) flow.add(pacer.raw, pacer.every / 1000); assist.update(dt); if (finale.step(dt)) { const out = assist.filter(inp, dt); finale.steer(out, inp); lessons.steer(out); ph.step(dt, out, cam.yaw); } tricks.update(dt); kutu.lap(0); missions.update(dt, P); if (P.mode === 'ride') store.data.stats.dist = (store.data.stats.dist || 0) + Math.sqrt(P.vel.x * P.vel.x + P.vel.z * P.vel.z) * dt;
+      if (!veiled && !manualStep) flow.add(pacer.raw, pacer.every / 1000); assist.update(dt); if (finale.step(dt)) { const out = assist.filter(inp, dt); finale.steer(out, inp); lessons.steer(out); ph.step(dt, out, tel.up ? tel.eye.yaw : cam.yaw); } tricks.update(dt); kutu.lap(0); missions.update(dt, P); if (P.mode === 'ride') store.data.stats.dist = (store.data.stats.dist || 0) + Math.sqrt(P.vel.x * P.vel.x + P.vel.z * P.vel.z) * dt;
       if (P.mode === 'crash' && assist.recover(inp, avatar.settled)) actions.respawn();
       if (trial && (trial.left -= real) <= 0) endTry(); guide.update(dt, marker); kutu.lap(1);
       pose(dt); fx.update(dt, P, 1 - 0.75 * (world.env.nightFactor || 0));
-      cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); shots.update(real, P); view.inside = cam.inside; rider.see(view.inside ? camera : null); rider.group.visible = view.inside || shots.busy || !cam.near; kutu.lap(2);
+      cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); shots.update(real, P); view.inside = cam.inside && !tel.up; rider.see(view.inside ? camera : null); rider.group.visible = view.inside || shots.busy || !cam.near; tel.update(dt, real); if (view.filming !== tel.lens) arrows.visible = !(view.filming = tel.lens); kutu.lap(2);
       if (!scr && !veiled) { if (finale.ready) ui.open('kart', missions.result()); else if (finale.over) ashore(); }
     }
     if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= real) <= 0;
@@ -304,6 +309,6 @@ async function boot() {
   if (renderer.getContext().isContextLost()) canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true })); // dünya kurulurken kopan bağlamın olayı dinleyiciden önce geçti: aynı toparlanma işlesin
   requestAnimationFrame(loop); kutu.open(); if (missions.seasoned) drawOthers();
   addEventListener('pagehide', () => { learn(); store.save(); }); try { window.claude?.hot?.snapshot?.(() => ({ save: store.data })); } catch (e) { console.warn('[anlık kayıt]', e); }
-  window.__game = { get net() { return net; }, get others() { return others; }, get together() { return together; }, drawOthers, lampOn, lampOff, audio, cinema, avatar, assist, guide, finale, lessons, shots, pacer, stage, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, quality, kutu, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return shopRoom.show; } };
+  window.__game = { tel, get net() { return net; }, get others() { return others; }, get together() { return together; }, drawOthers, lampOn, lampOff, audio, cinema, avatar, assist, guide, finale, lessons, shots, pacer, stage, native, startDemo, get demo() { return demo; }, THREE, scene, camera, renderer, ground, world, life, missions, store, bus, input, ph, P, tricks, cam, ui, rider, bike, vf, actions, quality, kutu, frame, pose, hud, manual: v => { manualStep = v; }, get showroom() { return shopRoom.show; } };
 }
 boot().catch(e => { console.error(e); const l = $('#load-text') || document.body; l.textContent = /webgl/i.test(e.message) ? t('This browser cannot draw the game. Try another one.') : t('The game could not start: {why}', { why: e.message }); });
