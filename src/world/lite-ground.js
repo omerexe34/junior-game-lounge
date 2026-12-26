@@ -58,7 +58,7 @@ void main() {
   }
   o = mix( vec3( 1., 0., 0. ), o, vDiff.w ); vec3 g = ( b.rgb * vIn.w + vIn.rgb + vDiff.rgb * ( k - a ) ) * ( ( vec3( .15, - .04, - .3 ) * o.z + 1. ) * ( o.x - clamp( vA.z, 0., 1. ) * .42 * o.x ) );
   g *= 1. + ( ( m.g - .5 ) * .3 + ( m.r - .5 ) * vec3( .24, .06, - .14 ) ) * ( F.x - F.x * .6 * k );
-  if ( vIn.w < .5 ) { m = texture( uMacro, vP.xy * vec2( 7.74, 10.4 ) ); g *= 1. + ( m.r - .5 ) * vec3( .5, .31, .25 ) + ( m.g - .5 ) * .2; } // oynanan alanın dışında köşeler seyrek: öbek öbek ton burada verilir
+  if ( vIn.w < .5 ) { m = texture( uMacro, vP.xy * vec2( 7.74, 10.4 ) ); g *= 1. + ( m.r - .5 ) * vec3( .4, .25, .2 ) + ( m.g - .5 ) * .18 + ( m.a - .5 ) * .22; } // oynanan alanın dışında köşeler seyrek: öbek öbek ton burada verilir
   float s = pkSun2( vSunN, vSunF ); ${mid ? 'highp vec2 r = abs( vSunR.xy - .5 ); if ( max( r.x, r.y ) < .49 ) s = min( s, textureLod( uSunT[ 2 ], vSunR, 0. ) );' : ''}
   vec3 L = pkLit( vLo, vHi, 1. + o.y * .12 + max( vLo.w + o.y, 0. ) * s );
   if ( uPk[ ${AT.sun} ].w > .01 ) L += pkNight( vP.xy, vLamp, vBeam.xyz );
