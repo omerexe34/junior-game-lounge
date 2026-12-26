@@ -150,7 +150,7 @@ async function boot() {
     startMission(id) { if (missions.rollPoint(id)) return actions.lift(id); const at = missions.startPoint(id); if (!at) return missions.start(id); if (missions.active) missions.abort(); teleport(at.x, at.y, at.z, at.yaw, () => missions.start(id)); /* önce ışınlan, sonra başlat: yoksa kendi ışınlanmamız hile sayılır */ }, abortMission() { missions.abort(); },
     /** Transferin gerisine götürür ve onu hedef yapar. Önce ışınlan, sonra başlat: ışınlanma göreve hile sayılmasın. */
     gotoTransfer(id) { const at = missions.runUp(id); if (missions.active) missions.abort(); if (at) teleport(at.x, at.y, at.z, at.yaw, () => missions.start(id)); else missions.start(id); },
-    preview(l) { shown = l || store.data.loadout; shopRoom.show?.setLoadout(shown); }, focus(s) { shopRoom.show?.focus(s); },
+    preview(l) { shown = l || store.data.loadout; shopRoom.show?.setLoadout(shown); }, focus(s) { shopRoom.show?.focus(s); }, /** Vitrinde dokunulan parçanın yuvası. */ pick(x, y) { return shopRoom.show?.pick(x, y); },
     /** Ayarlar > Görüntü: bu telefonda son sürüş nasıl aktı. */
     flow() {
       const d = kutu.doc, s = pacer.state, f = { ...s, gpu_ms: s.gpu, samples: stage.samples, level: quality.level, gpu: gpuName(renderer.getContext()), ride: flow.report(), sent: kutu.wrote, box: kutu.ready, version: native.version, mode: set0.fps, phone: { model: d.aygit.model, os: d.aygit.os, screen: d.aygit.ekran }, blame: kutu.blame(kutu.seconds - 120), first: d.ilk, losses: d.kopma, heap: Math.round((performance.memory?.usedJSHeapSize || 0) / 1048576) };
