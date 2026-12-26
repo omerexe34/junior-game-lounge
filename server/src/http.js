@@ -10,6 +10,9 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 const JSONS = { ...CORS, 'content-type': 'application/json' }, say = (status, head, text) => ({ status, head: { 'cache-control': 'no-store', ...head }, text });
 const HTML = { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' };
 
+/** İsteğin sorduğu ad; sayfaya yazılacağı için biçimi denetlenir. */
+const hostOf = req => { const h = req.head('host').toLowerCase(); return /^[a-z0-9.-]+(:\d{1,5})?$/.test(h) ? h : ''; };
+
 /**
  * HTTPS yanı: hesap, bulut kaydı, listeler (JSON) ve küçük sayfalar. İstek ve yanıt düz değerdir, taşıyanı bilmez (node.js, bulut/src/isci.js):
  * handle({ method, url (yol ve soru), address, head(ad) başlık ya da '', body(en çok bayt) -> yazı }) -> { status, head, text }.
@@ -42,7 +45,7 @@ export function createApi({ accounts: A, saves, scores, rooms, mail = '', versio
     'POST /api/board/steps': { user: true, run: c => scores.stairs(c.user.id, mates(c, c.body)) },
   };
   const PAGES = {
-    'GET /': () => home(rooms.stats()), 'GET /privacy': () => privacy(mail), 'GET /delete': () => deletePage(),
+    'GET /': req => home(rooms.stats(), { host: hostOf(req), agent: req.head('user-agent'), tongue: req.head('accept-language'), missing: /\?yok$/.test(req.url) }), 'GET /privacy': () => privacy(mail), 'GET /delete': () => deletePage(),
     async 'POST /delete'(req, address) {
       const f = new URLSearchParams(await req.body(BODY)); let why = null; try { const u = await A.login(f.get('name'), f.get('password'), address); const me = A.who(u.token); await A.remove({ ...me, pass: null }); rooms.gone(me.id, 'deleted'); } catch (e) { if (!(e instanceof Refusal)) throw e; why = e.message; } return deleted(why);
     },
@@ -50,7 +53,7 @@ export function createApi({ accounts: A, saves, scores, rooms, mail = '', versio
 
   /** Davet: /k/KOD. Kodun gerçekten bir oda olup olmadığı söylenmez: yoksa kodlar buradan denenirdi. */
   function invitation(req) {
-    const m = /^\/k\/([a-z]{5})\/?(?:\?(yok)?|$)/i.exec(req.url), host = req.head('host').toLowerCase(); return m && /^[a-z0-9.-]+(:\d{1,5})?$/.test(host) ? invite(m[1].toUpperCase(), host, req.head('user-agent'), !!m[2]) : null;
+    const m = /^\/k\/([a-z]{5})\/?(?:\?(yok)?|$)/i.exec(req.url), host = hostOf(req); return m && host ? invite(m[1].toUpperCase(), host, req.head('user-agent'), !!m[2]) : null;
   }
   async function answer(req) {
     const { address } = req, name = (req.method === 'HEAD' ? 'GET' : req.method) + ' ' + req.url.split('?')[0];

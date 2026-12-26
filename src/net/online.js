@@ -53,7 +53,7 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
     const busy = !!room || line.state !== 'off', back = busy && own ? want || (room ? home() : null) : null; if (busy) line.stop(); account.move(own); bus.emit('net', { what: 'sign' }); if (back) enter(back); else if (busy) out(); // boştayken geçildiyse enter zaten beklemededir ya da kimse bir şey istememiştir
   }
   /** Davetteki odaya. */
-  async function come({ code, server }) { invite = null; if (room?.code === code && server === finder.address) return true; if (server !== finder.address) { const r = await finder.visit(server); if (!r.ok) { tell('no', { to: 'join', why: r.why === 'other' || r.why === 'silent' ? 'net' : r.why, more: r }); return false; } } return enter({ t: 'join', code }); }
+  async function come({ code, server }) { invite = null; if (room?.code === code && server === finder.address) return true; if (server !== finder.address) { const r = await finder.visit(server); if (!r.ok) { tell('no', { to: 'join', why: r.why === 'other' || r.why === 'silent' ? 'net' : r.why, more: r }); return false; } } return code ? enter({ t: 'join', code }) : true; }
 
   function moved(state, reason) {
     if (state === 'off' && reason) {
@@ -127,7 +127,7 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
     /** Odaya çağıran hazır söz: { code, link, text } ya da odada değilse null. */
     invitation() { if (!room) return null; const link = inviteLink(finder.address, room.code); return { code: room.code, link, text: t('Ride with me in Junior Freeride. Room {code}', { code: room.code }) + '\n' + link }; },
     /** Davet bağlantısıyla gelindi. Sunucu aynıysa ya da bilinen sunucu yoksa doğrudan odaya; başkaysa invite { code, name } olur, oyuncu accept ya da refuse der. Dönen: bağlantı bizim mi. */
-    invited(link) { const i = readInvite(link); if (!i) return false; if (!finder.address || i.server === finder.address) come(i); else { invite = { ...i, name: nameOf(i.server) }; tell('invite'); } return true; },
+    invited(link) { const i = readInvite(link); if (!i) return false; if (!finder.address || i.server === finder.address) come(i); else if (i.code) { invite = { ...i, name: nameOf(i.server) }; tell('invite'); } return true; },
     get invite() { return invite && { code: invite.code, name: invite.name }; }, accept: () => (invite ? come(invite) : Promise.resolve(false)), refuse() { invite = null; tell('invite'); },
     account, clock, riders, seats: SEATS, get phase() { return phase; }, get why() { return why; }, get room() { return room; }, get race() { return race; }, get state() { return line.state; }, /** Bağlı ama veri akmıyor: göstergede söylenir. */ get weak() { return !!room && (phase === 'back' || line.weak); },
     enter, leave() { line.send({ t: 'leave' }); out(); }, call: k => line.send({ t: 'call', k }),

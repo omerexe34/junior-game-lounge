@@ -41,3 +41,10 @@ test('ileti ekonomisi: yakında 6, uzakta 3, dururken 1, odada yalnızken saniye
     assert.ok(seen.alone < 0.5 && seen.near > 5 && seen.near < 6.8 && seen.far < 3.7 && seen.still < 1, JSON.stringify(seen)); if (process.env.OLC) console.log(seen);
   } finally { a.stop(); b.stop(); await s.stop(); }
 });
+
+test('ön sayfa: sunucunun adresini yazar, telefonda oyunu bu adresle açar, oyun yokken söyler; dili tarayıcınınkidir', slow, async () => {
+  const s = await start(), at = async (path, agent, tongue = '') => (await s.api('GET', path, undefined, '', { 'user-agent': agent, 'accept-language': tongue })).text, android = 'Mozilla/5.0 (Linux; Android 14; K) Chrome/131.0.0.0 Mobile', host = '127.0.0.1:' + s.port; try {
+    const tr = await at('/', android, 'tr-TR,tr;q=0.9'), en = await at('/', android, 'de'); assert.match(tr, /<html lang="tr">[^]*Sunucu çalışıyor[^]*Oyunu aç/); assert.ok(tr.includes(`<p class="adres">${host}</p>`)); assert.match(en, /The server is running[^]*Open the game/); assert.match(await at('/?yok', android, 'tr'), /Oyun bu telefonda yok/); assert.doesNotMatch(await at('/', 'Mozilla/5.0 (Windows NT 10.0)'), /intent:|juniorfreeride:/);
+    assert.ok(tr.includes(`href="intent://k/?s=${encodeURIComponent(host)}&#35;Intent`) || tr.includes(`href="intent://k/?s=${encodeURIComponent(host)}#Intent`));
+  } finally { await s.stop(); }
+});
