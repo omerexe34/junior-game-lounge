@@ -15,7 +15,7 @@ export const KIT = {
 export const kitOf = (item, { grips, saddle, pedals } = {}) => { const k = KIT[item.id] || KIT.marti; return { ...k, grip: grips?.shape || k.grip, saddle: saddle?.shape || k.saddle, pedal: pedals?.shape || k.pedal }; };
 /** Fabrikadan gelen parçaların adı, modelden: dükkândakinin sade sürümü. Garajdaki etikette, kısası çatalın bacağında yazar. */
 const STOCK = {
-  rox40: 'Rox 40 Sport', dh38: 'Rokko Welter Sport', en38: 'Rox 38 Sport', tr36: 'Rokko Sonnet Sport', dj34: 'Rokko Lance Sport', xc32: 'Sunrise 32', coil: 'Rox Coil Sport', air: 'Rokko Air Sport', airs: 'Rox Mini Sport',
+  rox40: 'Rox 40 Sport', baxxer: 'Rokko Baxxer Sport', zek: 'Rokko ZEK Sport', lyrix: 'Rokko Lyrix Sport', spike: 'Rokko Spike Sport', spikedj: 'Rokko Spike DJ Sport', altin35: 'Rokko 35 Gold', dh38: 'Rokko Welter Sport', en38: 'Rox 38 Sport', tr36: 'Rokko Sonnet Sport', dj34: 'Rokko Lance Sport', xc32: 'Sunrise 32', coil: 'Rox Coil Sport', air: 'Rokko Air Sport', airs: 'Rox Mini Sport',
   stem_dm: 'Rendal Sport', stem_trail: 'Rendal Sport', stem_dj: 'Dayton Sport', stem_basic: 'Kubik City', grip_lock: 'ODE Lock-On Sport', grip_dj: 'ODE Gum Sport', grip_basic: 'Kubik City',
   saddle_dh: 'SGD Sport', saddle_trail: 'Chroma Sport', saddle_dj: 'Chroma Short Sport', saddle_basic: 'Kubik City', pedal_alloy: 'Crank Cousins Sport', pedal_comp: 'TwoUp Sport', pedal_basic: 'Kubik City',
 };

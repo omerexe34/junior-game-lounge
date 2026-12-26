@@ -27,6 +27,12 @@ view.LOOK.update(EK)
 # R: gövdenin çizildiği teker, low: taçtaki boru yuvasının alt ucu (taç çerçevesi), cal: ön kaliperin dingilden açısı (+z'den +y'ye)
 DIM = {
     'rox40': dict(r=0.020, X=0.0750, Z=0.020, rake=0.052, hub=0.055, gap=0.022, R=0.374, low=-0.0060, cal=2.60),
+    'baxxer': dict(r=0.019, X=0.0755, Z=0.022, rake=0.050, hub=0.055, gap=0.022, R=0.374, low=-0.0060, cal=2.56),
+    'zek': dict(r=0.019, X=0.0705, Z=0.020, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0450, cal=2.42),
+    'lyrix': dict(r=0.0175, X=0.0690, Z=0.019, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0435, cal=2.42),
+    'spike': dict(r=0.0175, X=0.0680, Z=0.018, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0410, cal=2.42),
+    'spikedj': dict(r=0.0175, X=0.0650, Z=0.018, rake=0.044, hub=0.050, gap=0.034, R=0.338, low=-0.0390, cal=2.40),
+    'altin35': dict(r=0.0175, X=0.0685, Z=0.018, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0420, cal=2.40),
 }
 POST = 0.0815  # kulak oturma yüzünün dingile uzaklığı (203 mm disk)
 WIPER, PAY = 0.0066, 0.0015  # keçe boyu, tam sıkışmada taçla arada kalan boşluk

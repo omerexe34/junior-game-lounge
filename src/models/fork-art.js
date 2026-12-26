@@ -20,8 +20,9 @@ const PATHS = new Map(), P2 = d => { let p = PATHS.get(d); if (!p) PATHS.set(d, 
 function glyphs(k) { const l = WORD[k] || MARK[k]; if (l) return { w: l[0], list: [[l[1], 0]] }; let x = 0; const list = []; for (const c of String(k).toUpperCase()) { if (c === ' ') { x += CAP * 0.42; continue; } const g = GLYPH[c]; if (g) { list.push([g[1], x]); x += g[0] + CAP * 0.06; } } return { w: x, list }; }
 
 /** Tek bacağın çizim yüzeyi. ch: '#0f0' yazı rengi, '#f00' ikinci renk. */
+/** r: bacak yarıçapı; s = r * 1.57 tam dış yandır. */
 class Leg {
-  constructor(g, left) { this.g = g; this.left = left; }
+  constructor(g, left, r) { this.g = g; this.left = left; this.r = r; }
   ink(k, ch, ...m) { const g = this.g; g.save(); g.transform(...m); g.fillStyle = ch; for (const [d, dx] of glyphs(k).list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); }
   /** Bacak boyunca aşağı okunan yazı: t üst ucu, s ortası, h harf boyu; len verilirse o boya sığar (sx en-boy oranı değişir). -> alt ucu */
   down(k, t, s, h, { len = 0, sx = 1, ch = '#0f0' } = {}) { const q = h / CAP, w = glyphs(k).w * q, a = (len ? len / w : sx) * q, e = this.left ? -1 : 1; this.ink(k, ch, a, 0, 0, q * e, T1 - t, s + e * h / 2 - S0); return t - w * a / q; }
@@ -34,10 +35,11 @@ class Leg {
 /** Marka -> düzen. up: kemerin yanındaki işaretlerin kayması (küçük tekerde bacak kısalır), w: { model, line: serinin adı, travel } */
 const ART = {
   rox(L, w, up) { L.up('shard', 0.262 + up, 0.022, 0.044, { mirror: true }); const e = L.down('roxv', 0.214, 0.034, 0.0375, { sx: 1.08 }); L.down(w.model + 'v', 0.250 + up, 0.030, 0.0150); L.down(w.line, e - 0.008, 0.034, 0.0085); },
+  rokko(L, w, up) { const r = L.r, e = L.down(w.model, 0.262 + up, r * 1.42, 0.0305, { sx: w.model.length > 3 ? 0.80 : 1.12 }); L.down(w.line, 0.262 + up, r * 0.42, 0.0085); L.bar(e + 0.004, e + 0.0052, r * 0.85, r * 2.0); L.down('rokkos', e - 0.004, r * 1.42, 0.0120); },
 };
 const MAKER = b => b.replace(/^forks_/, '');
 
 /** Bir yarıyı çizer; g: atlasın çizim yüzeyi, box: şeridin yeri (piksel). */
 export function paintLeg(g, left, [x0, y0, w, h], o, text) {
-  const fn = ART[MAKER(o.fork.pack)] || ART.rox, [model, line, travel] = text.split(' '); g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip(); g.translate(x0 + 4, y0 + 1.5); g.scale((w - 8) / (T1 - T0), (h - 3) / (S1 - S0)); fn(new Leg(g, left), { model, line, travel }, o.legs); g.restore();
+  const fn = ART[MAKER(o.fork.pack)] || ART.rox, [model, line, travel] = text.split(' '); g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip(); g.translate(x0 + 4, y0 + 1.5); g.scale((w - 8) / (T1 - T0), (h - 3) / (S1 - S0)); fn(new Leg(g, left, o.fork.r + 0.0055), { model, line, travel }, o.legs); g.restore();
 }

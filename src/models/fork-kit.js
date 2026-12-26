@@ -17,6 +17,7 @@
 const G = '#c08f35', RED = '#b3271f';
 /** Markanın donanımı: malzeme -> [renk, pürüz, metal, vernik]. Dükkân satırı (data/parts.js) knob, knobB, cap ile rengi değiştirir. */
 const ROX = { crown: ['#1f1f21', 0.32, 0.7], knob: [G, 0.27, 1], knobB: [RED, 0.30, 0.92] };
+const ROKKO = { crown: ['#18191b', 0.40, 0.55], knob: ['#1f6fc4', 0.28, 0.95], knobB: [RED, 0.30, 0.92] };
 /** Paketteki ad -> bisikletin ortak malzemesi: palette yer 44'tür. leg, lowers ile aynı boyadır, baskısızlığı köşesinin atlastaki boş noktasından gelir (bike-build.js). */
 export const forkSwap = F => ({ leg: 'lowers', cap: F.look?.cap ? 'cap' : 'ano' });
 
@@ -29,6 +30,12 @@ const body = (kind, r, legX, legZ, rake, a2c, travel, print, more) => ({ kind, r
 const old = (kind, r, legX, legZ, rake, hub, gap, arch, seal, more) => ({ pack: 'forks', kind, r, legX, legZ, rake, hub, gap, arch, seal, ...more });
 export const FORKS = {
   rox40: body('dh', 0.020, 0.0750, 0.020, 0.052, 0.599, [180, 203].map(t => t / 1000), ['40', 'factory'], { pack: 'forks_rox', dual: true, look: ROX }),
+  baxxer: body('dh', 0.019, 0.0755, 0.022, 0.050, 0.599, [0.180, 0.203], ['baxxer', 'ultimate'], { pack: 'forks_rokko', dual: true, look: ROKKO }),
+  zek: body('enduro', 0.019, 0.0705, 0.020, 0.044, 0.584, [0.160, 0.180], ['zek', 'ultimate'], { pack: 'forks_rokko', look: ROKKO }),
+  lyrix: body('enduro', 0.0175, 0.0690, 0.019, 0.044, 0.564, [0.140, 0.160], ['lyrix', 'ultimate'], { pack: 'forks_rokko', look: ROKKO }),
+  spike: body('trail', 0.0175, 0.0680, 0.018, 0.044, 0.544, [0.120, 0.140], ['spike', 'ultimate'], { pack: 'forks_rokko', look: ROKKO }),
+  spikedj: body('dirt', 0.0175, 0.0650, 0.018, 0.044, 0.472, [0.080, 0.100], ['spike', 'dj'], { pack: 'forks_rokko', hub: 0.050, arch: 0.338, seal: 0.338, look: ROKKO }),
+  altin35: body('trail', 0.0175, 0.0685, 0.018, 0.044, 0.544, [0.120, 0.140], ['35', 'gold'], { pack: 'forks_rokko', look: { ...ROKKO, knob: ['#9a9da1', 0.32, 0.95] } }),
   dh38: old('dh', 0.019, 0.0775, 0.028, 0.050, 0.055, 0.024, 0.352, 0.352, { dual: true }),
   en38: old('enduro', 0.019, 0.0705, 0.020, 0.046, 0.055, 0.030, 0.374, 0.352),
   tr36: old('trail', 0.018, 0.0690, 0.019, 0.046, 0.055, 0.030, 0.374, 0.370),
@@ -38,7 +45,7 @@ export const FORKS = {
 /** Kadronun çizildiği çatal ölçüsü (bike-spec.js S.fork): [dingil ofseti, dipte lastikle kafa borusunun altı arası]. Takılan gövde değişse de kafa borusu buradaki yerinde kalır. */
 export const MOUNT = { dh40: [0.052, 0.022], dh38: [0.050, 0.024], en38: [0.046, 0.030], tr36: [0.046, 0.030], dj34: [0.044, 0.034], xc32: [0.044, 0.034] };
 /** Bisikletin fabrikadan gelen gövdesi; yazmayan, ölçüsünün adını taşıyan eski gövdeyle gelir. */
-const WEARS = { firtina: 'rox40', ida: 'rox40' };
+const WEARS = { firtina: 'rox40', ida: 'rox40', kartal: 'baxxer', sahin: 'zek', yoruk: 'lyrix', marti: 'altin35', taklaci: 'spikedj', cakal: 'spikedj' };
 export const forkBody = (bike, mount, fork) => fork?.body || WEARS[bike] || mount;
 /** Bacakta yazan sözler: 'model seri yol' (fork-art.js); eski gövdede null. fork.line seriyi değiştirir (elite, rhythm ...). */
 export const forkPrint = (F, fork, travel) => (F.print ? [F.print[0], fork?.line || F.print[1], Math.round(travel * 1000)].join(' ') : null);
