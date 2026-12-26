@@ -16,6 +16,8 @@ import { finish } from '../core/slice.js';
 import { wheelSteps } from './wheel.js';
 
 export const PEDAL = { x: 0.1405, top: 0.0125 };
+/** Naylon pedalın gövdesi pedalın rengini alır (pakette siyah plastik yazılıdır). */
+const NYLON = { plastic: 'pedal' };
 const V = (...p) => new THREE.Vector3(...p), M4 = () => new THREE.Matrix4(), at = (x, y, z) => M4().makeTranslation(x, y, z), MIRROR = M4().makeScale(-1, 1, 1), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** x, y, z eksenleri ve başlangıç noktasından matris. */
 const basis = (x, y, z, p) => M4().makeBasis(x, y, z).setPosition(p);
@@ -55,7 +57,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
 
   // --- Sele: borunun ekseni kadrodan gelir, sele o eksene oturur (sürücünün oturduğu nokta da budur)
   const fm0 = { post: { r: 0.0157, top: [0, o.seat[0] - 0.12, o.seat[1] + 0.03], dir: [0, 0.97, -0.243] }, shock: { body: 'P6', pig: 0 }, caliper: 0.3, caliperBone: 'frame', ...F.meta }, post = fm0.post, tilt = kit.tilt, ct = Math.cos(tilt), st = Math.sin(tilt), H = 0.045, k = (o.seat[0] - H * ct - post.top[1]) / post.dir[1], clampP = [post.top[1] + post.dir[1] * k, post.top[2] + post.dir[2] * k]; o.seat = [clampP[0] + H * ct, clampP[1] - H * st];
-  const seatM = basis(V(1, 0, 0), V(0, ct, -st), V(0, st, ct), V(0, ...o.seat));
+  const seatM = basis(V(1, 0, 0), V(0, ct, -st), V(0, st, ct), V(0, ...o.seat)).scale(V(0.45 + 0.55 * (kit.short || 1), 1, kit.short || 1)); // short: küçük tekerli kadroda selenin arkası lastiğe değmesin; eni de biraz daralır, mantar gibi durmaz
   // --- Gidon boğazı ve gidonun yeri
   const stemY = top + (o.dual ? (fm.topY ?? 0.037) : 0.0078 + (kit.spacer ?? 0.006)); o.barY = stemY + 0.022; const BC = barCurve(o);
 
@@ -77,7 +79,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     // Aktarma
     const bb = [-o.chainX, o.bb[0], o.bb[1]], ax = [-o.chainX, o.axleR[0], o.axleR[1]]; put(P.drive, kit.crank, { m: at(0, o.bb[0], o.bb[1]), bone: BONE.crank }); put(P.drive, kit.ring, { m: at(...bb), bone: BONE.crank }); if (kit.guide) put(P.drive, kit.guide, { m: at(...bb), bone: BONE.frame }); put(P.drive, kit.cass, { m: at(...ax), bone: BONE.wheelR });
     if (kit.mech) { put(P.drive, kit.mech + '.body', { m: at(...ax), bone: !o.fs ? BONE.frame : o.axleOn === 'arm' ? BONE.arm : BONE.stay }); put(P.drive, kit.mech + '.cage', { m: at(...ax), bone: BONE.cage }); }
-    const face = P.drive.meta[kit.crank]?.face ?? P.drive.meta.face ?? 0.0855; b.of('pedals'); for (const e of [1, -1]) { const m = at(e * face, o.bb[0], o.bb[1] + e * o.crank); if (e < 0) m.multiply(MIRROR); put(P.drive, kit.pedal, { m, bone: e > 0 ? BONE.pedalL : BONE.pedalR }); }
+    const face = P.drive.meta[kit.crank]?.face ?? P.drive.meta.face ?? 0.0855; b.of('pedals'); for (const e of [1, -1]) { const m = at(e * face, o.bb[0], o.bb[1] + e * o.crank); if (e < 0) m.multiply(MIRROR); put(P.drive, kit.pedal, { m, bone: e > 0 ? BONE.pedalL : BONE.pedalR, swap: kit.pedal === 'pedal_comp' ? NYLON : null }); }
     yield;
     // Kokpit
     b.of('bar'); put(P.cock, kit.stem, { m: inFork(at(0, stemY, 0)), bone: BONE.steer }); b.of('saddle'); put(P.cock, kit.saddle, { m: seatM, bone: BONE.frame });

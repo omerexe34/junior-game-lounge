@@ -2,27 +2,27 @@ import { TRICKS } from '../game/tricks.js';
 import { t } from '../i18n/index.js';
 import { h, icon, toggler, shower, mover } from './dom.js';
 import { SWIPES } from './fingers.js';
-import { HOP } from './icons.js';
+import { HOP, TEKER } from './icons.js';
 
 /** Düğme -> simge. Ana diskte yazı yoktur: hep aynı yerde, hep aynı resim. */
-const FACES = { jump: 0, brake: 'stop', pedal: 'up', mount: 'bike', left: 'left', right: 'right', tailwhip: 'tailwhip', barspin: 'barspin', superman: 'superman', tabletop: 'tabletop' };
+const DRAWN = { jump: HOP, teker: TEKER }, FACES = { jump: 0, teker: 0, brake: 'stop', pedal: 'up', mount: 'bike', left: 'left', right: 'right', tailwhip: 'tailwhip', barspin: 'barspin', superman: 'superman', tabletop: 'tabletop' };
 const STEPS = 10, WHEEL = 72; // WHEEL px: yönlerin parmağa uzaklığı, başparmağın altında kalmasınlar
 
 /**
- * Dokunmatik kumandanın görünüşü: camsı diskler, yalnız dokununca beliren çubuk halkası ve parmak havada basılıyken çıkan yön halkası.
+ * Dokunmatik kumandanın görünüşü: camsı diskler, parmağın altına gelen çubuk halkası (ileri pedal, geri fren) ve parmak havada basılıyken çıkan yön halkası.
  * Oyun ve ayarlardaki canlı önizleme aynı parçaları kullanır; dokunuşu ui/touch.js izler.
  *   place(L): padLayout sonucunu uygular · show(kip): 'ride' | 'air' | 'walk' | 'crash' · paint(F): parmak durumunu gösterir · charge(0..1)
  */
 export function createPads() {
-  const knob = h('i', null, icon('stop')), stick = h('div.stick', null, knob), ways = h('div.ways', null, Object.entries(SWIPES).map(([dir, move]) => h('em.' + dir, null, icon(move))));
+  const knob = h('i', null, h('s.fren', null, icon('stop')), h('s.krank', null, icon('krank'))), stick = h('div.stick', null, h('em.ileri'), h('em.geri'), knob), ways = h('div.ways', null, Object.entries(SWIPES).map(([dir, move]) => h('em.' + dir, null, icon(move))));
   const el = h('div.pads', { 'aria-hidden': 'true' }, stick), pads = {};
   for (const id in FACES) {
     // Klasikte dört hareket düğmesi yan yanadır: adsız ayırt edilmez
-    const face = h('div.face', null, FACES[id] ? icon(FACES[id]) : h('b', { svg: HOP }), TRICKS[id] && h('span', null, t(TRICKS[id].name))), box = h('div.pad.' + id + (TRICKS[id] ? '.move' : ''), { hidden: true }, face); el.append(box);
+    const face = h('div.face', null, FACES[id] ? icon(FACES[id]) : h('b', { svg: DRAWN[id] }), TRICKS[id] && h('span', null, t(TRICKS[id].name))), box = h('div.pad.' + id + (TRICKS[id] ? '.move' : ''), { hidden: true }, face); el.append(box);
     pads[id] = { box, show: shower(box), press: toggler(box, 'on'), at: '' };
   }
   const fill = h('u'), setFull = toggler(pads.jump.box, 'full'); pads.jump.box.firstChild.prepend(fill); el.append(ways); // yönler en üstte: diskin yanına değen parmakta hiçbiri diskin altında kalmaz
-  const showStick = shower(stick), setOn = toggler(stick, 'on'), setSlow = toggler(el, 'slow'), setWays = toggler(ways, 'on'), dirs = Object.keys(SWIPES).map(d => [d, toggler(ways, 'to-' + d)]);
+  const showStick = shower(stick), setOn = toggler(stick, 'on'), setSlow = toggler(el, 'slow'), setGo = toggler(el, 'go'), setWays = toggler(ways, 'on'), dirs = Object.keys(SWIPES).map(d => [d, toggler(ways, 'to-' + d)]);
   const ring = mover(stick), thumb = mover(knob), wheel = mover(ways); let L = null, mode = '', filled = 0;
 
   function put(id, p) {
@@ -41,7 +41,7 @@ export function createPads() {
       ring(L.stick.x, L.stick.y); thumb(0, 0); show(mode || 'ride', true);
     },
     paint(F) {
-      const v = F.view; setOn(v.stick); setSlow(v.slow); if (v.stick) { ring(v.bx, v.by); thumb(v.kx, v.ky); } // kalkan parmağın halkası olduğu yerde söner
+      const v = F.view; setOn(v.stick); setSlow(v.slow); setGo(!!v.go); if (v.stick) { ring(v.bx, v.by); thumb(v.kx, v.ky); } else if (L) { ring(L.stick.x, L.stick.y); thumb(0, 0); } // parmak kalkınca halka yerine döner
       for (const p of F.set) pads[p.id].press(F.held(p.id)); if (F.arrows) for (const p of F.arrows) pads[p.id].press(F.held(p.id));
       setWays(v.ways); if (v.ways) { const m = (WHEEL + 22) * L.k; wheel(Math.min(L.w - m, Math.max(m, v.wx)), Math.min(L.h - m, Math.max(m, v.wy))); for (const [d, set] of dirs) set(v.swipe === d); }
     },

@@ -71,7 +71,7 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
   const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, lights = !lod && isLite(ql) ? new Lights(light, 1) : null, palette = lights ? null : new Palette(64), near = level < 2 || !game, cloth = lod ? null : new Cloth(near ? 1024 : 512), art = lod ? null : new Art(level < 1 ? 2048 : near || ql === 'mid' ? 1024 : 512); // vitrin düşük ayarda da yakından bakar; orta ayarda sürüşte de kask yazısı bulanmasın
   group.name = 'surucu'; if (lights && game && ql === 'low') shade = 0; // düşük ayarda oyuncunun gölge haritası yoktur (world/sun.js)
   const bone = lights && riderBones(), dark = lights && liteRiderDepth(bone, wind), depth = lights ? { takim: dark, kumas: dark } : { takim: riderDepth(wind, palette), kumas: lod ? null : riderDepth(wind) };
-  const mats = lights ? { gear: liteGear(lights, { art: art.map, skin: skinTexture(), bone, wind }), cloth: liteCloth(lights, { map: cloth.map, normal: cloth.normal, bone, wind }) } : { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low' }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind) }; let meshes = [], key = '', doll = null, tris = 0, full = false;
+  const mats = lights ? { gear: liteGear(lights, { art: art.map, skin: skinTexture(), bone, wind }), cloth: liteCloth(lights, { map: cloth.map, normal: cloth.normal, bone, wind }) } : { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low' }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind) }; let meshes = [], key = '', doll = null, tris = 0, full = false, info = null;
   /** Telefonda her çizimden hemen önce: kemikler dünyaya taşınır, ışık takımı dolar (iki ağ ortak kullanır, kare başına bir kez). */
   let drawn = -1; const ready = (r, s, camera, g, m) => { if (drawn === (drawn = r.info.render.frame)) return; const M = group.matrixWorld.elements, b = rig.skeleton.boneMatrices; for (let i = 0; i < BONE_COUNT; i++) carry(bone.value, i, M, b, i * 16); if (m !== dark) lights.aim(r, camera, M); };
 
@@ -86,6 +86,7 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
     if (!lod) { yield; yield* cloth.paint(g, [J, Pn], [pack('forma').meta[J], pack('pantolon').meta[Pn]]); yield* art.paint(list.filter(e => e.item)); }
     // --- değişim: buradan sonrası tek adım
     key = k; full = g.helmet.style === 'full'; for (const m of meshes) { group.remove(m); m.geometry.dispose(); } meshes = []; tris = 0; cloth?.show(); art?.show();
+    info = lod ? { g, J, Pn, list, names: hard.mats, spec: name => { const [slot, mat] = name.split(':'); return (memo[slot] ??= pal[slot]())[mat] || {}; } } : null;
     const specs = hard.mats.map(name => { const [slot, mat] = name.split(':'), spec = (memo[slot] ??= pal[slot]())[mat]; if (!spec) console.warn('palet kaydı yok:', name); return lod && spec?.kind ? { ...spec, kind: 0 } : spec || {}; });
     if (lights) paintGear(G, specs).forEach((a, i) => G.setAttribute(i ? 'aSurf' : 'aColor', new BufferAttribute(a, 4, true))); else specs.forEach((q, i) => palette.set(i, q));
     const glass = list.some(e => Object.values(e.spec).some(s => s.glow)); mats.gear.blending = glass ? CustomBlending : NormalBlending; // saydam cam aynı çizimde karışır
@@ -104,7 +105,7 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
 
   if (!lazy) apply(loadout);
   return {
-    group, headPos, rig, pose, get parts() { return meshes.map(m => m.name.slice(7) + ' ' + m.geometry.userData.main / 3).join(', '); }, get tris() { return tris; }, get drawCalls() { return meshes.length; }, get standing() { return wind.value.w; },
+    group, headPos, rig, pose, /** Sade ağın (lod 1) neyden kurulduğu: uzaktaki sürücünün boyası (far-model.js). */ get info() { return info; }, get parts() { return meshes.map(m => m.name.slice(7) + ' ' + m.geometry.userData.main / 3).join(', '); }, get tris() { return tris; }, get drawCalls() { return meshes.length; }, get standing() { return wind.value.w; },
     apply, dressing, update(p) { if (doll) return; pose.update(p); growRider(rig, full); trackHead(); stance(); sphere(0, 0.95, 0); const v = Math.abs(p.speed || 0), w = wind.value; w.x = (w.x + (p.dt || 0) * (5 + v * 1.5)) % 6283; w.y = 0.038 * Math.max(sat((v - 2) / 8), 0.6 * sat(((p.airTime || 0) - 0.15) * 3)); },
     /** Geçiş yumuşatmasını atla (ışınlanma, vitrin, ilk kare). */
     snap() { pose.snap(); },

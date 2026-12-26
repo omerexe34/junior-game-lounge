@@ -115,7 +115,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
 
   /* ---- Kesenin sayılması ---- */
   /** Kumbaranın bisikleti: { bike, name, price, left: kalan para, k: 0..1, level: açılacağı seviye ya da 0 }; hepsi alındıysa null. */
-  function piggy() { const b = nextBike(D); return b && { bike: b.id, name: b.name, price: b.price, left: Math.max(0, b.price - D.money), k: Math.min(1, D.money / b.price), level: b.level > D.level ? b.level : 0 }; }
+  function piggy() { const b = !store.rich && nextBike(D); return b && { bike: b.id, name: b.name, price: b.price, left: Math.max(0, b.price - D.money), k: Math.min(1, D.money / b.price), level: b.level > D.level ? b.level : 0 }; }
   /**
    * Biten koşunun sonucu, sonuç kartı için: { kind, id, name, medal, fail, time | score, before, points, money, parts: [{ label, money }] (çoktan aza), best, aim, gift, next, up }.
    * aim: alınmamış bir üst madalya { medal, at: süresi ya da puanı }. gift: hediye parça, yeni seviye ya da kilometre taşı (yalnız biri). next: kumbara. up: sıradaki hat.
@@ -124,7 +124,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   function result(quiet = false) {
     if (!due) return null; const r = due, it = items.get(r.id), top = MEDALS[it.medal + 1], goal = it.src.times || it.src.target; due = null; countOpen(); r.bag = purse.close();
     r.points = r.score ?? r.bag.combo; r.money = r.bag.money; r.parts = r.bag.parts.sort((a, b) => b.money - a.money); r.best = D.best[r.id] ?? null; r.aim = goal && top ? { medal: top, at: goal[top] } : null; r.gift = present(r); const l = lines.next(); r.up = l && { id: l.id, name: l.name, drop: l.drop };
-    r.next = piggy(); if (!quiet) bus.emit('result', r); return r;
+    r.next = piggy(); r.wheelie = Math.floor(longest); longest = 0; if (!quiet) bus.emit('result', r); return r;
   }
   /** Sırası gelmiş, verilmemiş ilk hediye: uygulama kart açılmadan kapandıysa sonraki kartta gelir. */
   function present(r) {
@@ -160,6 +160,8 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
 
   /* ---- Olaylar ---- */
   bus.on('land', onLand);
+  /** En uzun tek teker. Kart yalnız bu koşuda kırılan rekoru söyler; ilk on metre rekor sayılmaz. */
+  let longest = 0; bus.on('wheelie', e => { if (e.phase !== 'end' || e.how === 'crash' || !(e.m > 1)) return; const was = D.stats.wheelie || 0; if (e.m > was && e.m >= 10) longest = e.m; store.stat('wheelie', Math.floor(e.m), 'max'); });
   bus.on('combo', e => {
     openCombo = e.state === 'add' ? Math.round(e.total * e.mult) : 0;
     if (e.state === 'bank' && e.total > 0) {
@@ -211,9 +213,9 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     if (!goal || goal.kind === 'shop') { goalAge = goalNear = 0; return; } goalAge += dt; if (flat(goal, p.pos) < 16) goalNear += dt;
     if (goalNear > BORED.near || goalAge > BORED.age) { rested.set(goal.id, time + BORED.rest); goal = null; goalT = goalAge = goalNear = 0; }
   }
-  /** Kumbara: koruma takımı, sonra büyük bisikletler. {id, ok} ya da null */
+  /** Kumbara: koruma takımı, sonra büyük bisikletler. {id, ok} ya da null; para sınırsızsa biriktirilecek bir şey yoktur. */
   function nextBuy() {
-    const s = SHOPPING.find(q => !q.has(D)); return s ? { id: s.id, ok: store.canBuy(s.id).ok } : null;
+    const s = !store.rich && SHOPPING.find(q => !q.has(D)); return s ? { id: s.id, ok: store.canBuy(s.id).ok } : null;
   }
   /** Oyuncunun önündeki, aşağıdaki ya da düzündeki en uygun iş. Yukarıdaki hiçbir şey önerilmez: yokuşu yukarı çıkış (lift) çözer. */
   function pickGoal(p) {

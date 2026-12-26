@@ -96,7 +96,7 @@ kbd {
 .place.in { animation: yer 2.8s; }
 @keyframes yer { 12%, 80% { opacity: 1; } }
 /* Yazının koyu kenarı sekiz yönlü gölgedir (--k kalınlık). Harf konturu (paint-order) HTML yazısında ancak Chrome 123'te çalışır; eski WebView'de harfi örter. */
-.delta, .kmh, .combo, .halka, .word, .place, .count b, .haykir {
+.delta, .kmh, .combo, .halka, .word, .place, .count b, .haykir, .denge > b {
   --c: calc(var(--k) * .707); --e: calc(var(--k) * -1); --f: calc(var(--k) * -.707);
   text-shadow: var(--k) 0 var(--gece), var(--e) 0 var(--gece), 0 var(--k) var(--gece), 0 var(--e) var(--gece),
     var(--c) var(--c) var(--gece), var(--f) var(--c) var(--gece), var(--c) var(--f) var(--gece), var(--f) var(--f) var(--gece);
@@ -125,6 +125,21 @@ kbd {
 .toast.bad { color: #fff; background: var(--kiremit); }
 @keyframes sol { to { opacity: 0; } }
 
+/* ---------- Tek tekerin denge işareti ---------- */
+/* Zemini yoktur: çentikler, bölge yayı ve ibre boyadır, bisikletin yanında durur (denge.js). Disklerden uzak yanda durur */
+.denge { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; pointer-events: none; }
+.dyer { position: absolute; left: 4.2rem; top: -4.6rem; width: 5.6rem; height: 5.6rem; }
+.dkadran, .dibre { position: absolute; inset: 0; }
+.dibre { transform-origin: 12.5% 84.375%; will-change: transform; }
+.dyer svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.denge > b { position: absolute; left: 4.6rem; top: -6.4rem; font: 700 1.45rem/1 var(--boya); white-space: nowrap; color: #fff; --k: 2px; }
+.solda .dyer { left: -9.8rem; }
+.solda > b { left: auto; right: 4.6rem; }
+.icinde > b { color: var(--gunes); }
+.arkada .dyer { animation: titre .12s linear infinite; }
+.bitti .dyer { opacity: 0; transition: opacity .15s; }
+@keyframes titre { 50% { transform: translateX(2px); } }
+
 /* ---------- Dokunmatik kumanda ---------- */
 /* Parmağı .touchlayer izler; diskler ve halkalar yalnız resimdir. Yerler ve boylar ui/padlayout.js'ten satır içi gelir (--r yarıçap, --k topuz). */
 .touch-ui { display: none; }
@@ -132,10 +147,10 @@ kbd {
 .safebox { position: absolute; left: 0; top: 0; visibility: hidden; padding: var(--st) var(--sr) var(--sb) var(--sl); }
 .touchlayer { position: absolute; inset: 0; touch-action: none; pointer-events: auto; }
 .pads { position: absolute; inset: 0; pointer-events: none; }
-/* Çubuk: parmak değene dek görünmez, kalkınca olduğu yerde söner */
+/* Çubuk: boştayken soluk durur (topuzunda krank), parmak nereye inerse oraya gelir. İleri itilince krank döner, geri çekilince fren */
 .stick {
   position: absolute; left: 0; top: 0; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); border-radius: 50%;
-  background: #14202b1c; box-shadow: inset 0 0 0 2px #ffffffb8, 0 0 0 1px #14202b40; opacity: 0; transition: opacity .18s; will-change: transform, opacity;
+  background: #14202b1c; box-shadow: inset 0 0 0 2px #ffffffb8, 0 0 0 1px #14202b40; opacity: calc(var(--pa, .85) * .6); transition: opacity .18s; will-change: transform, opacity;
 }
 .stick.on { opacity: var(--pa, .85); }
 .stick::before, .stick::after { content: ''; position: absolute; top: 50%; margin-top: calc(var(--r) * -.15); border: calc(var(--r) * .15) solid transparent; opacity: .7; }
@@ -145,11 +160,22 @@ kbd {
   position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: calc(var(--k) * 2); height: calc(var(--k) * 2); margin: calc(var(--k) * -1) 0 0 calc(var(--k) * -1);
   border-radius: 50%; color: #fff; background: #fff; box-shadow: 0 0 0 1.5px #14202b66; will-change: transform;
 }
-.stick i .ic { width: 70%; height: 70%; opacity: 0; }
+.stick em { position: absolute; left: 50%; margin-left: calc(var(--r) * -.15); border: calc(var(--r) * .15) solid transparent; }
+.stick .ileri { top: calc(var(--r) * -.06); border-bottom-color: #fff; transform: scale(1.35); }
+.stick .geri { bottom: calc(var(--r) * -.02); border-top-color: #fff; opacity: .7; }
+.stick i s { grid-area: 1 / 1; display: grid; place-items: center; width: 76%; height: 76%; opacity: 0; }
+.stick i .krank { color: var(--gece); opacity: .75; }
+.stick.on i .krank { opacity: 0; }
+.go .stick { background: #ffc62938; box-shadow: inset 0 0 0 3px var(--gunes), 0 0 0 1px #14202b40; }
+.go .stick .ileri { border-bottom-color: var(--gunes); }
+.go .stick i, .go .pad.pedal .face { background: var(--gunes); }
+.go .stick i .krank { opacity: 1; animation: cevir .8s infinite linear; }
+@keyframes cevir { to { transform: rotate(1turn); } }
 .slow .stick { background: #c8502b40; box-shadow: inset 0 0 0 3px var(--kiremit), 0 0 0 1px #14202b40; }
-.slow .stick::before, .slow .stick::after { opacity: 0; }
+.slow .stick::before, .slow .stick::after, .slow .stick .ileri { opacity: 0; }
 .slow .stick i, .slow .pad.left .face, .slow .pad.right .face { background: var(--kiremit); }
-.slow .stick i .ic { opacity: 1; }
+.slow .stick i .fren { opacity: 1; }
+.slow .stick i .krank { opacity: 0; animation: none; }
 /* Diskler: saydam zemin, ince halka, simge. Asıl eylem sarıdır */
 .pad { --c: #14202b8c; --k: #fff; position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); opacity: var(--pa, .85); }
 .pad.jump { --c: #ffc629b8; --k: var(--gece); }
@@ -187,9 +213,11 @@ kbd {
 .ghost span { position: absolute; will-change: transform; }
 .ghost i { position: absolute; left: -33px; top: -6px; width: 66px; transform: rotate(var(--a)); transform-origin: 50% 6px; }
 .ghost svg { display: block; width: 100%; }
+.ghost[data-id=pedal] span { animation: it 1.5s infinite ease-in-out; }
+@keyframes it { 0%, 100% { transform: translateY(12px); } 35%, 80% { transform: translateY(-34px); } }
 .ghost[data-id=steer] span { animation: gezin 1.6s infinite ease-in-out; }
 @keyframes gezin { 0%, 100% { transform: translateX(calc(var(--d) * -1)); } 50% { transform: translateX(var(--d)); } }
-.ghost[data-id=hop] u, .ghost[data-id=trick] u { animation: dalga .8s infinite ease-out; }
+.ghost[data-id=hop] u, .ghost[data-id=trick] u, .ghost[data-id=teker] u { animation: dalga .8s infinite ease-out; }
 @keyframes dalga { from { transform: scale(.95); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 .ghost[data-id=hop] span { animation: bas .8s infinite ease-in-out; }
 @keyframes bas { 0%, 100% { transform: translateY(18px); } 40%, 60% { transform: none; } }
@@ -225,6 +253,26 @@ kbd {
 .btn.bos { min-height: 48px; padding: 0 .9rem .1rem; color: #fff; background: var(--gece); box-shadow: inset 0 0 0 2px #ffffffa6; }
 .btn small { font: 500 var(--y1)/1.1 var(--yazi); }
 
+/* Online: iki yanı da üstte durur, yan tutulan telefonda klavye alt yarıyı örter */
+.online { max-width: 60rem; }
+.sunucu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1rem 2.5rem; align-items: start; padding: .5rem .25rem; }
+.durum, .oda, .sunucu form { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; }
+.sunucu h3, .oda h3 { font: 700 var(--y4)/1.05 var(--boya); }
+.sunucu p, .oda p { line-height: 1.3; }
+.sunucu label { font: 700 var(--y2)/1.2 var(--boya); }
+.sunucu .ikili { width: 100%; }
+.sunucu .ikili .btn { flex: none; }
+.inen { grid-column: 1 / -1; margin-top: .5rem; color: var(--emaye); }
+.inen svg { display: block; width: 100%; max-height: 38vh; }
+.kutu { flex: 1; min-width: 0; height: max(48px, 3rem); padding: 0 .8rem; font: 500 var(--y3)/1 var(--yazi); color: var(--gece); background: #fff; border: 2px solid var(--gece); border-radius: 4px; -webkit-user-select: text; user-select: text; }
+.odakod { flex: none; width: 11rem; text-align: center; font-weight: 700; }
+.uyari { min-height: 1.3em; font-weight: 700; color: var(--kiremit); }
+.uyari.iyi { color: var(--gece); }
+.oda { gap: 1rem; padding: .5rem .25rem; }
+.oda .ikili { min-width: 25rem; }
+.kodlu { display: flex; align-items: center; gap: 1rem; }
+.kodu { padding: .3rem .9rem; font: 700 var(--y4)/1.1 var(--boya); background: #fff; border: 2px solid var(--gece); border-radius: 4px; }
+
 /* Direk: çelik boruya takılı ok tabelalar. Başlıkta ve molada aynı */
 .direk { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; animation: gir .16s ease-out; }
 @keyframes gir { from { opacity: 0; transform: translateX(-1rem); } }
@@ -253,7 +301,7 @@ kbd {
 .namesign .rider { position: absolute; right: 1.3rem; top: 1rem; width: 5.8rem; transform: rotate(16deg); }
 .namesign .steps { position: absolute; left: 56%; right: 6.5px; bottom: 6.5px; height: 39%; color: var(--kiremit); }
 .namesign svg { display: block; width: 100%; height: 100%; }
-.exit { position: absolute; right: calc(1rem + var(--sr)); top: calc(.75rem + var(--st)); }
+.kose { display: flex; gap: .6rem; position: absolute; right: calc(1rem + var(--sr)); top: calc(.75rem + var(--st)); }
 .keyhint { position: absolute; right: calc(1rem + var(--sr)); bottom: calc(1rem + var(--sb)); padding: .4rem .8rem .5rem; font-size: var(--y2); font-weight: 700; background: var(--kagit); border-radius: 4px; }
 .keyhint kbd { margin: 0 .15rem; }
 
@@ -362,6 +410,7 @@ button.gbolge { box-shadow: inset 0 0 0 1px var(--cizik); }
 /* Harita: paftanın kendisi bütün ekran; seçilenin kartı sol altta */
 .harita { display: block; padding: 0; overflow: hidden; background: var(--kagit); font-size: var(--y2); }
 .harita canvas { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; touch-action: none; }
+.harita canvas + canvas { pointer-events: none; }
 .harita .ust { position: absolute; left: calc(1rem + var(--sl)); top: calc(.5rem + var(--st)); }
 .mkart { position: absolute; left: calc(1rem + var(--sl)); bottom: calc(.9rem + var(--sb)); display: grid; grid-auto-flow: column; align-items: center; gap: .75rem; max-width: 34rem; min-height: 5rem; padding: .7rem .9rem; background: var(--kagit); border-radius: 4px; box-shadow: 0 0 0 2px var(--gece); animation: gel .14s ease-out; }
 .mkart h3 { font: 700 var(--y3)/1.15 var(--boya); }
@@ -553,6 +602,9 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
 
 /* Dikey telefon: iki sütun alt alta gelir */
 @media (max-aspect-ratio: 1/1) {
+  .sunucu { grid-template-columns: minmax(0, 1fr); }
+  .sunucu .ikili, .oda .ikili { flex-wrap: wrap; min-width: 0; }
+  .sunucu .kutu { flex: 1 0 100%; }
   html { font-size: clamp(14.5px, 3.9vw, 22px); }
   .title { padding-left: calc(1.25rem + var(--sl)); }
   .loading { --en: calc(100vw - 5rem); }

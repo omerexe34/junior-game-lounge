@@ -24,7 +24,7 @@ export const forkSwap = F => ({ leg: 'lowers', cap: F.look?.cap ? 'cap' : 'ano' 
 /**
  * a2c: 29 tekerde en uzun yolda dingil hizasından kafa borusunun altına boy; travel: [en kısa, en uzun] yol. gap: dipte lastikle kafa borusunun altı arası (bunlardan çıkar). arch, seal: alt bacağın modellendiği tekerin yarıçapı (köprünün altından geçen, ağzın yüksekliğini belirleyen).
  * tube: fabrikadan bu gövdeyle gelen bisikletin iç borusu (paint.js TUBE); yazılmazsa bisikletin STYLE satırındaki.
- * kind: dh (çift taç), enduro, trail, dirt. print: [model, seri] (fork-art.js sözleri). lever: dingilin sıkma kolu sağ bacağın altına yatar, yazı oradan çekilir.
+ * kind: dh (çift taç), enduro, trail, dirt. print: [model, seri] (fork-art.js sözleri).
  */
 const body = (kind, r, legX, legZ, rake, a2c, travel, print, more) => ({ kind, r, legX, legZ, rake, hub: 0.055, travel, a2c, arch: 0.374, seal: 0.374, gap: +(a2c - travel[1] - (more.arch || 0.374)).toFixed(4), print, ...more });
 /** Yeniden kurulmamış gövdeler: ortak forks.bin, baskısı livery.js forkArt. Hiçbir satır kullanmayınca silinir. */
@@ -32,7 +32,7 @@ const old = (kind, r, legX, legZ, rake, hub, gap, arch, seal, more) => ({ pack: 
 export const FORKS = {
   rox40: body('dh', 0.020, 0.0750, 0.020, 0.052, 0.599, [180, 203].map(t => t / 1000), ['40', 'factory'], { pack: 'forks_rox', dual: true, look: ROX }),
   rox38: body('enduro', 0.019, 0.0712, 0.020, 0.046, 0.584, [0.16, 0.18], ['38', 'factory'], { pack: 'forks_rox', look: ROX }),
-  rox36: body('enduro', 0.018, 0.0692, 0.019, 0.046, 0.564, [0.14, 0.16], ['36', 'factory'], { pack: 'forks_rox', lever: true, look: ROX }),
+  rox36: body('enduro', 0.018, 0.0692, 0.019, 0.046, 0.564, [0.14, 0.16], ['36', 'factory'], { pack: 'forks_rox', look: ROX }),
   rox34: body('trail', 0.017, 0.0668, 0.018, 0.046, 0.544, [0.12, 0.14], ['34', 'factory'], { pack: 'forks_rox', look: ROX }),
   rox36dj: body('dirt', 0.018, 0.0692, 0.018, 0.044, 0.472, [0.08, 0.10], ['36', 'dj'], { pack: 'forks_rox', arch: 0.338, seal: 0.338, look: ROX }),
   baxxer: body('dh', 0.019, 0.0755, 0.022, 0.050, 0.599, [0.180, 0.203], ['baxxer', 'ultimate'], { pack: 'forks_rokko', dual: true, tube: 'siyah', look: ROKKO }),

@@ -29,7 +29,7 @@ test('düğmeler hiçbir ekranda taşmaz, üst üste binmez, güvenli alanda kal
   }
 }));
 test('tek eylem: disk 76 px üstünde, yerde ve havada aynı yerde; hiçbir düğme 44 px altında değil', () => {
-  const L = padLayout({ w: 844, h: 390 }), [jump] = L.sets.ride; assert.equal(L.sets.ride.length, 1); assert.ok(jump.r * 2 >= 76, `${jump.r * 2} px`); assert.deepEqual(L.sets.air, L.sets.ride); assert.deepEqual(L.sets.crash, L.sets.ride); assert.equal(L.reach, REACH);
+  const L = padLayout({ w: 844, h: 390 }), [jump] = L.sets.ride; assert.deepEqual(L.sets.ride.map(p => p.id), ['jump', 'teker']); assert.ok(jump.r * 2 >= 76, `${jump.r * 2} px`); assert.deepEqual(L.sets.air, L.sets.ride); assert.deepEqual(L.sets.crash, [jump]); assert.equal(L.reach, REACH);
   every((q, o, name) => { for (const set of Object.values(q.sets)) for (const p of set) assert.ok(p.r >= 22, name); });
 });
 test('sol el düzeni sağın aynasıdır; soldaki ok hep sola çevirir', () => {
@@ -82,6 +82,23 @@ test('fren yanlışlıkla basılmaz: yana kırarken çizilen yay, yorulup aşağ
   let q = setup(); q.F.down(1, 100, 220, 0); q.play(0, 50); q.F.move(1, 130, 232); q.play(50, 60); q.F.move(1, 152, 248); q.play(110, 60); q.F.move(1, 160, 262); assert.ok(!q.T.brake && q.T.steer > 0.9, 'yay fren sayıldı');
   q = setup(); q.F.down(1, 100, 220, 0); for (let i = 1; i <= 60; i++) { q.F.move(1, 100, 220 + i); q.play(i * 100, 100); } assert.ok(!q.T.brake, 'altı saniyede 60 px süzülen el fren yaptı'); q.F.move(1, 100, 280 + 42); assert.ok(q.T.brake, 'sonra bilerek çekince basmalı');
 });
+test('çubuk ileri itilince pedal: tuttukça sürer, ortaya dönünce süzülür, uzağa itilmiş çubuktan frene de yakın', () => {
+  const { T, F, play } = setup(); F.down(1, 120, 260, 0); assert.ok(!T.pedal, 'dokunmak pedal değil'); F.move(1, 120, 252); assert.ok(!T.pedal, '8 px'); F.move(1, 121, 240); assert.ok(T.pedal && !T.brake && F.view.go); play(0, 5000); assert.ok(T.pedal, 'tutarken bıraktı');
+  F.move(1, 170, 236); assert.ok(T.pedal && T.steer > 0.7, 'pedallarken döner'); F.move(1, 120, 100); assert.ok(T.pedal); F.move(1, 120, 142); assert.ok(!T.pedal && !T.brake && !F.view.go, 'ortada süzülür'); F.move(1, 120, 184); assert.ok(T.brake && !T.pedal, 'fren yakın'); F.up(1); assert.ok(!T.pedal && !T.brake);
+  const k = setup({ controls: 'klasik' }); k.F.down(1, 100, 300, 0); k.F.move(1, 100, 260); assert.ok(k.T.pedal, 'klasikte de çubuk iter'); k.F.move(1, 100, 340); assert.ok(!k.T.pedal);
+  const o = setup(); o.T.auto = true; o.F.down(1, 120, 260, 0); o.F.move(1, 120, 220); assert.ok(!o.T.pedal && !o.F.view.go, 'kendi pedallayan bisiklette çubuk pedal değildir');
+});
+test('pedal yanlışlıkla ne basılır ne bırakılır: yana kırma yayı, yorulan el, tümsek, takla, kaza', () => {
+  let q = setup(); q.F.down(1, 100, 260, 0); q.F.move(1, 150, 243); assert.ok(!q.T.pedal, 'yay pedal sayıldı'); q.F.move(1, 152, 284); q.play(0, 3000); q.F.move(1, 101, 262); assert.ok(!q.T.pedal && !q.T.brake, 'uzun dönüşün yayı birikti');
+  q = setup(); q.F.down(1, 100, 260, 0); q.F.move(1, 100, 225); for (let i = 1; i <= 60; i++) { q.F.move(1, 100, 225 + i * 0.7); q.play(i * 100, 100); } assert.ok(q.T.pedal, 'altı saniyede 42 px süzülen el pedalı bıraktı'); q.F.move(1, 100, 267 + 30); assert.ok(!q.T.pedal, 'bilerek geri alınca bırakmalı');
+  q = setup(); q.F.down(1, 100, 260, 0); q.F.move(1, 100, 225); q.F.setMode('ride', true, 100); assert.ok(q.T.pitch === 0 && !q.T.pedal); q.F.setMode('ride', false, 300); assert.ok(q.T.pedal, 'tümsekten sonra sürmeli');
+  q.F.setMode('ride', true, 400); q.F.move(1, 100, 310); assert.ok(q.T.pitch > 0.8); q.F.setMode('ride', false, 1200); q.F.level(); assert.ok(!q.T.brake && !q.T.pedal, 'takladan sonra süzülür'); q.F.move(1, 100, 290); assert.ok(q.T.pedal);
+  q.F.setMode('crash', false, 1300); assert.ok(!q.T.pedal); q.F.setMode('ride', false, 2200); assert.ok(q.T.pedal, 'kazadan sonra ileri duran çubuk sürer'); q.F.setMode('walk', false, 2300); q.F.setMode('ride', false, 2400); assert.ok(!q.T.pedal && !q.T.brake, 'binince parmağın yeri sıfır');
+});
+test('oklarda pedal: okların üstündeki disk düz sürer, oktan yukarı kayan parmak dönerken de pedallar; kendi pedallayan bisiklette disk yok', () => {
+  const { T, F, L } = setup({ steerBy: 'tus' }), [l, , p] = L.arrows; assert.equal(p.id, 'pedal'); F.down(1, p.x, p.y, 0); assert.ok(T.pedal && Math.abs(T.steer) === 0 && F.held('pedal')); F.move(1, l.x, l.y); assert.ok(!T.pedal && T.steer < 0, 'oka kayınca döner'); F.move(1, l.x, l.y - 18); assert.ok(T.pedal && T.steer < 0); F.up(1); assert.ok(!T.pedal);
+  assert.equal(padLayout({ w: 844, h: 390, steerBy: 'tus', pedal: 'oto' }).arrows.length, 2); assert.equal(padLayout({ w: 844, h: 390, steerBy: 'tus', controls: 'klasik' }).arrows.length, 2);
+});
 test('yerde dikey kayma takla ya da pompa sayılmaz; kalkışta dikey sıfırdan başlar', () => {
   const { T, F } = setup(); F.down(1, 100, 250, 0); F.move(1, 100, 330); assert.equal(T.pitch, 0); assert.ok(!T.press); F.setMode('ride', true, 100); F.move(1, 101, 330); assert.equal(T.pitch, 0); F.move(1, 101, 385); assert.ok(T.pitch > 0.8);
 });
@@ -100,6 +117,15 @@ test('yön halkası yalnız havada ve parmak basılıyken görünür', () => {
   F.down(2, 700, 250, 500); assert.ok(F.view.ways); F.setMode('ride', false, 700); assert.ok(!F.view.ways);
 });
 test('inerken basılan parmak unutulmaz: yardım yeniden zıplatır, hareketi yapar', () => { const { T, F } = setup(); F.setMode('ride', true, 0); F.down(1, 700, 250, 500); F.setMode('ride', false, 540); assert.equal(T.trick, 'oto'); F.tick(620, 1 / 60); assert.equal(T.trick, null); });
+test('tek teker diski: basılı tutunca sürer, zıpla diskine kayınca zıplar, havada geri kayınca arka tekere iner', () => {
+  for (const o of [{}, { hand: 'sol' }, { w: 640, h: 320 }, { w: 1000, h: 450, safe: { l: 44, r: 44, t: 0, b: 21 } }, { controls: 'klasik', kur: true }]) {
+    const { T, F, L, log, play, pad } = setup(o), a = pad('teker'), b = pad('jump'), way = JSON.stringify(o); assert.ok(a.r * 2 >= 56, `${way} ${a.r * 2} px`);
+    F.down(1, a.x, a.y, 0); assert.ok(T.manual && !T.jump, way); play(0, 900); assert.ok(T.manual); assert.equal(log.hops, 0, way); F.move(1, (a.x * 2 + b.x) / 3, (a.y * 2 + b.y) / 3); assert.equal(log.hops, 0);
+    F.move(1, b.x, b.y); assert.ok(!T.manual && T.jump, way); play(900, 60); assert.equal(log.hops, 1, way); if (o.controls) continue;
+    F.setMode('ride', true, 1000); play(1000, 60); assert.equal(T.trick, 'oto', way); F.move(1, a.x, a.y); play(1060, 400); assert.ok(T.manual && !T.trick, way); F.setMode('ride', false, 1500); assert.ok(T.manual, 'inerken parmak yerinde'); F.up(1); assert.ok(!T.manual);
+  }
+  const { T, F, play, pad } = setup(), a = pad('teker'); F.setMode('ride', true, 0); F.down(2, a.x, a.y, 10); play(10, 200); assert.ok(T.manual && !T.trick, 'havada diske basan hareket yapmaz'); F.setMode('crash', false, 300); assert.ok(!T.manual);
+});
 test('kaza: ekranın neresine dokunursa dokunsun kaldırır; kalkınca kendiliğinden zıplamaz', () => {
   for (const [x, y] of [[100, 300], [700, 300], [420, 30], [800, 100]]) { const { T, F, play } = setup(); F.setMode('crash', false, 0); assert.ok(!T.jump); F.down(1, x, y, 300); play(300, 200); assert.ok(T.jump, `${x},${y}`); F.setMode('ride', false, 600); assert.ok(!T.jump && !T.trick, 'kalkınca zıpladı'); }
   const { T, F } = setup(); F.down(1, 700, 300, 0); F.tick(100, 1 / 60); F.tick(120, 1 / 60); F.setMode('crash', false, 200); assert.ok(!T.jump, 'düşerken basılı olan parmak yeni dokunuş sayılmaz');
@@ -146,7 +172,7 @@ test('titreşim: sert iniş yumuşaktan uzun, küçük sekme ve düşüşten ön
 
 test('garaj: ölçüler tek satır; bisikletin beş çubuğu var, parçanın en çok iki; tanıtım en çok beş kelime', () => {
   const bikes = ITEMS.filter(i => i.slot === 'bike'), geo = { wheelR: 0.37, wheelRr: 0.352, hta: 63.5, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true }, D = DEFAULT_LOADOUT, ok = v => v >= 0 && v <= 1.0001;
-  assert.equal(specs({ geo }), '203/200 mm travel, 29/27.5 inch wheels, 63.5°'); assert.equal(specs({ geo: { ...geo, wheelR: 0.338, wheelRr: undefined, travelR: 0, shock: false } }), '203 mm fork, hardtail, 26 inch wheels, 63.5°');
+  assert.equal(specs({ geo }), '203/200 mm travel, 29/27.5 inch, 63.5°'); assert.equal(specs({ geo: { ...geo, wheelR: 0.338, wheelRr: undefined, travelR: 0, shock: false } }), '203 mm fork, hardtail, 26 inch, 63.5°');
   for (const a of bikes) { assert.doesNotMatch(specs(a), /undefined|NaN|null/, a.id); for (const b of bikes) { const l = bars('bike', withBike(D, a.id), withBike(D, b.id)); assert.equal(l.length, 5); for (const [name, now, then] of l) { assert.ok(name && ok(now) && ok(then), `${a.id} ${b.id} ${name} ${now} ${then}`); if (a === b) assert.equal(now, then); } } }
   for (const b of bikes) for (const slot in FACTORY) { // her raf: en iyisi dolu çubuk, takılı olanın farkı yok, kademe görülecek kadar büyük
     const l = withBike(D, b.id), list = range(slot, b); if (/^paint/.test(slot)) { assert.deepEqual(bars(slot, l, l), [], slot); continue; } if (list.length < 2) continue; let top = 0, moved = false;

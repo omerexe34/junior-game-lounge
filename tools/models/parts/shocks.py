@@ -1,4 +1,4 @@
-"""Amortisörler: hazneli yaylı DH (coil), hazneli havalı enduro (air), kısa ve haznesiz havalı (airs).
+"""Amortisörler: hazneli yaylı DH (coil), kısa ve haznesiz havalı (airs).
 Çerçeve: her parçanın kendi gözü (0,0,0)'da, +y öbür göze, x göz cıvatası, hazne +z yanında.
 Gözün 32 mm yakınında hiçbir şey |x| = 14.5 mm'yi geçmez: salıncak ve kadro kulakları (iç yüz ±15 mm) dönerken oradan süpürür."""
 
@@ -243,7 +243,7 @@ def coil_spring():
     """7.6 sarım, 10 mm tel; uç sarımlar kapalı ve taşlanmış (tablaya düz oturur). Her düzeyin kendi örneklemesi vardır."""
     p = Model('coil.spring', LOD)
     for keep, per, seg, cut in ((NEAR, 20, 9, 0), (6, 14, 6, 0), (MID, 8, 4, 0), (LAST, 5, 3, 0.45)):
-        p.add(ground_helix(C_LEN, 0.0225, 0.0050, 7.6, seg, per, cut), 'spring', keep)
+        p.add(ground_helix(C_LEN, 0.0219, 0.0049, 7.6, seg, per, cut), 'spring', keep)
     return p.done()
 
 
@@ -334,53 +334,6 @@ def air_shaft_parts(p, r, y, L, ring, end):
     )
 
 
-def air_body():
-    """Göz ve konik baş, hazne köprüsü, tırmanma mandalı, geniş hava kutusu, toz keçesi."""
-    p = Model('air.body', LOD)
-    cone = turn(shoulder(0.0134, 0.0120, 0.0252, 0.0296, 0.0345), O)
-    sock = turn([(0, -0.0040), (0.0146, -0.0040), (0.0160, -0.0022), (0.0160, 0.0262), (0.0153, 0.0272), (0, 0.0272)], (0, 0, Za))
-    bridge = prism(F.soften(F.hull2([at(0.0230, 0.004, 0.0110), at(0.0115, Za - 0.004, 0.0125)]), 0.004), -0.0124, 0.0124, 'x', 0.0040)
-    head = S.union(S.union(eye_ring(), neck(0.0142, 0.0200), k=0.004), cone, k=0.003)
-    head = S.union(S.union(head, bridge, k=0.005), sock, k=0.003)
-    v = F.hull2([at(0.0205, 0.0235, 0.0038), at(0.0165, 0.0290, 0.0038)])
-    solid(p, head, head, *[prism(v, a, b, 'x', 0.0008) for a, b in ((-0.03, -0.0098), (0.0098, 0.03))])
-    eye_hardware(p)
-    sleeve(p, 0.0160, -0.0040, 0.0272, Za)
-    can(p, 0.0258, 0.0268, (0.0346, 0.0820, 0.1204, 0.1274))
-    tube = [
-        (Ra, 0.0255),
-        (Ra, 0.0752),
-        (Ra - 0.0006, 0.0757),
-        (Ra - 0.0006, 0.0764),
-        (Ra + 0.0001, 0.0768),
-        (Ra + 0.0001, 0.0806),
-        (Ra - 0.0014, 0.0822),
-        (0.0090, 0.0828),
-        (0.0084, 0.0818),
-        (0.0048, 0.0818),
-    ]
-    spin(p, tube, [(Ra, 0.0260), (Ra, 0.0808), (Ra - 0.0018, 0.0826), (0, 0.0826)], 'ano', Za)
-    spin(
-        p, [(0.0048, 0.0814), (0.0046, 0.0852), (0.0038, 0.0860), (0, 0.0860)], [(0.0047, 0.0824), (0.0044, 0.0860), (0, 0.0860)], 'ano', Za, 18, 6, 7
-    )
-    lever(p, (0.0128, 0.0110, Za + 0.001), X, (-0.0085, 0.0165))
-    valve(p, 0.0290, 0, 0.0252)
-    dial(p, (0, 0, Za), -0.0036, -0.0082, 0.0092, 'shockC', 18, 0.0006, seg=10)
-    screw(p, (0, -0.0082, Za), (0, -1, 0), 0.0028, 0.0002, 'flat', far=None)
-    return p.done()
-
-
-def air_shaft():
-    """Mil gözü, geri tepme halkası, dip plakası, parlak iç gövde ve yol halkası."""
-    p = Model('air.shaft', LOD)
-    shaft_eye(p, (0.0122, 0.004), (0.0136, 0.0110), (0.0136, 0.0142), (0.0128, 0.0150))
-    eye_hardware(p)
-    dial(p, O, 0.0152, 0.0198, 0.0140, 'shockC', 24)
-    air_shaft_parts(p, 0.0190, 0.0200, 0.1190, 0.0700, 0.0867)
-    return p.done()
-
-
-# ---------------------------------------------------------------- airs
 def airs_body():
     """Haznesiz: göz, kısa baş, yanda kilit mandalı, ince hava kutusu."""
     p = Model('airs.body', LOD)
@@ -407,8 +360,8 @@ def airs_shaft():
 
 # ---------------------------------------------------------------- tablolar
 # gövde türü -> baskının yarıçapı, y aralığı, ekseni ve harf boyu; marka (adın ilk sözcüğü, küçük harf) -> yazı
-PRINT = {'coil': (Rc, 0.0268, 0.0672, Zc, 0.0100), 'air': (0.0258, 0.0385, 0.0790, 0.0, 0.0125), 'airs': (0.0229, 0.0340, 0.0685, 0.0, 0.0110)}
-BRAND = {'rox': ('shard', 'rox'), 'rokko': ('rokko',), 'cinder': ('typhoon',), 'nordin': ('nordin',)}
+PRINT = {'coil': (Rc, 0.0268, 0.0672, Zc, 0.0100), 'airs': (0.0229, 0.0340, 0.0685, 0.0, 0.0110)}
+BRAND = {'rox': ('shard', 'rox'), 'cinder': ('typhoon',)}
 
 
 def printed(id, brand):
@@ -420,14 +373,12 @@ PARTS = {
     'coil.body': coil_body,
     'coil.shaft': coil_shaft,
     'coil.spring': coil_spring,
-    'air.body': air_body,
-    'air.shaft': air_shaft,
     'airs.body': airs_body,
     'airs.shaft': airs_shaft,
 }
-PARTS |= {f'{i}.{b}': printed(i, b) for i in PRINT for b in BRAND if i == 'coil' or b in ('rox', 'rokko')}
+PARTS |= {f'{i}.{b}': printed(i, b) for i, b in (('coil', 'cinder'), ('airs', 'rox'))}
 META = {'coil': {'seat0': C_SEAT0, 'seat1': C_SEAT1, 'len': C_LEN}}  # yay tablaları kendi gözlerinden, yayın modellenen boyu
-REST = {'coil': 0.2448, 'air': 0.2152, 'airs': 0.1823}  # önizleme ve gölge için gözden göze boy
+REST = {'coil': 0.2448, 'airs': 0.1823}  # önizleme ve gölge için gözden göze boy
 
 
 def place(id, L):

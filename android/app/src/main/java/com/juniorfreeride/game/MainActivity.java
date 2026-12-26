@@ -42,6 +42,8 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
     private boolean resumed, reopen;
     private int crashes;
     private long firstCrash;
+    /** Oyunun daha okumadığı davet bağlantısı (juniorfreeride://k/KOD?s=SUNUCU). Köprü başka iş parçacığından alır. */
+    private String link = "";
 
     private boolean backPending;
     private final Runnable backTimeout = new Runnable() {
@@ -66,7 +68,40 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         window.attach(root);
         window.refreshRate(bridge.lastFps());
         if (Build.VERSION.SDK_INT >= 33) Back33.register(this);
+        // Yeniden kurulan ekran ve son uygulamalar listesinden açılış eski daveti yeniden getirmesin
+        if (state == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) keepLink(getIntent());
         openGame();
+    }
+
+    // --- Davet bağlantısı ---
+
+    /** Oyun açıkken davete basıldı. */
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (keepLink(intent)) js("link()");
+    }
+
+    private boolean keepLink(Intent intent) {
+        Uri url = intent == null ? null : intent.getData();
+        if (url == null || !"juniorfreeride".equals(url.getScheme())) return false;
+        synchronized (this) { link = url.toString(); }
+        return true;
+    }
+
+    @Override public synchronized String takeLink() {
+        String was = link;
+        link = "";
+        return was;
+    }
+
+    @Override public void onShare(final String text) {
+        main.post(new Runnable() {
+            @Override public void run() {
+                Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+                try { startActivity(Intent.createChooser(send, null)); }
+                catch (ActivityNotFoundException e) { /* paylaşacak uygulama yok */ }
+            }
+        });
     }
 
     /** Sayfayı (yeniden) açar. WebView güncelleniyorsa ya da kapatılmışsa kurulamaz: o zaman ne yapılacağını söyler. */

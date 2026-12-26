@@ -10,7 +10,7 @@ import { createUI } from '../src/ui/ui.js';
 import { createRoom } from '../src/ui/room.js';
 import { stubGround, stubScene } from './ui-stub.js';
 
-const Q = new URLSearchParams(location.search), touch = Q.get('dokun') === '1', LEARNED = { 'ders:steer': 1, 'ders:hop': 1, 'ders:trick': 1 };
+const Q = new URLSearchParams(location.search), touch = Q.get('dokun') === '1', LEARNED = { 'ders:steer': 1, 'ders:hop': 1, 'ders:trick': 1, 'ders:teker': 1 };
 const items = [{ name: 'Tailwhip' }, { name: '360' }, { name: t('Log Gap') }];
 /** Sonuç kartı: görevlerin verdiği sonucun aynı biçimi (missions.js result). */
 const card = (e, o) => { const l = e.missions.nextLine(); e.ui.open('kart', { kind: 'race', id: 'tepedenLimana', name: 'Pine Flow', medal: null, fail: '', time: 44.12, before: null, points: 0, money: 0, parts: [], aim: null, gift: null, up: { id: l.id, name: l.name, drop: l.drop }, next: e.missions.piggy, bag: { money: 0, level: 0, mark: null }, ...o }); };

@@ -8,7 +8,7 @@ const DIRT = { stem: 'stem_dj', grip: 'grip_dj', saddle: 'saddle_dj', tilt: 0.24
 export const KIT = {
   firtina: DH, ida: { ...DH, guide: null }, kartal: { ...DH, tilt: 0.17 },
   sahin: { ...TRAIL, saddle: 'saddle_dh', tilt: 0.10 }, poyraz: TRAIL, kackar: TRAIL, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
-  taklaci: { ...DIRT, ring: 'ring_30', cass: 'cog_14', pedal: 'pedal_alloy' }, keci: { ...DIRT, ring: 'ring_28', cass: 'cog_13' }, cakal: { ...DIRT, ring: 'ring_25', cass: 'cog_11' },
+  taklaci: { ...DIRT, ring: 'ring_30', cass: 'cog_14', pedal: 'pedal_alloy' }, keci: { ...DIRT, ring: 'ring_28', cass: 'cog_13' }, cakal: { ...DIRT, tilt: 0.19, short: 0.84, ring: 'ring_25', cass: 'cog_11' },
   marti: { ...TRAIL, tilt: 0.05, pedal: 'pedal_comp' },
 };
 /** Kuşanılan elcik, sele ve pedalın modeli bisikletin kendi takımınınkinin yerine geçer. */
@@ -16,7 +16,7 @@ export const kitOf = (item, { grips, saddle, pedals } = {}) => { const k = KIT[i
 /** Fabrikadan gelen parçaların adı, modelden: dükkândakinin sade sürümü. Garajdaki etikette, kısası çatalın bacağında yazar. */
 const STOCK = {
   factory: 'Stram CentroLine Sport',
-  rox40: 'Rox 40 Sport', rox38: 'Rox 38 Sport', rox36: 'Rox 36 Sport', rox34: 'Rox 34 Rhythm', rox36dj: 'Rox 36 DJ Sport', baxxer: 'Rokko Baxxer Sport', zek: 'Rokko ZEK Sport', lyrix: 'Rokko Lyrix Sport', spike: 'Rokko Spike Sport', spikedj: 'Rokko Spike DJ Sport', altin35: 'Rokko 35 Gold', dh38: 'Rokko Welter Sport', en38: 'Rox 38 Sport', tr36: 'Rokko Sonnet Sport', dj34: 'Rokko Lance Sport', dhz2: 'Rox DHZ2', hx2: 'Rox Hover X2', hx: 'Rox Hover X', coil: 'Rox Coil Sport', air: 'Rokko Air Sport', airs: 'Rox Mini Sport',
+  rox40: 'Rox 40 Sport', rox38: 'Rox 38 Sport', rox36: 'Rox 36 Sport', rox34: 'Rox 34 Rhythm', rox36dj: 'Rox 36 DJ Sport', baxxer: 'Rokko Baxxer Sport', zek: 'Rokko ZEK Sport', lyrix: 'Rokko Lyrix Sport', spike: 'Rokko Spike Sport', spikedj: 'Rokko Spike DJ Sport', altin35: 'Rokko 35 Gold', dh38: 'Rokko Welter Sport', en38: 'Rokko Okapi Sport', tr36: 'Rokko Sonnet Sport', dj34: 'Rokko Lance Sport', dhz2: 'Rox DHZ2', hx2: 'Rox Hover X2', hx: 'Rox Hover X', sda: 'Rokko Super Duplex', airs: 'Rox Mini Sport',
   stem_dm: 'Rendal Sport', stem_trail: 'Rendal Sport', stem_dj: 'Dayton Sport', stem_basic: 'Kubik City', grip_lock: 'ODE Lock-On Sport', grip_dj: 'ODE Gum Sport', grip_basic: 'Kubik City',
   saddle_dh: 'SGD Sport', saddle_trail: 'Chroma Sport', saddle_dj: 'Chroma Short Sport', saddle_basic: 'Kubik City', pedal_alloy: 'Crank Cousins Sport', pedal_comp: 'TwoUp Sport', pedal_basic: 'Kubik City',
 };

@@ -6,6 +6,7 @@ const P = {
   left: ['F:M16 4.2v15.6a1 1 0 0 1-1.6.8L4.6 12.8a1 1 0 0 1 0-1.6l9.8-7.8a1 1 0 0 1 1.6.8z'],
   right: ['F:M8 4.2v15.6a1 1 0 0 0 1.6.8l9.8-7.8a1 1 0 0 0 0-1.6L9.6 3.4a1 1 0 0 0-1.6.8z'],
   stop: ['M8 3.5h8l4.5 4.5v8L16 20.5H8L3.5 16V8zM8 12h8'],
+  krank: ['M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z', 'M13.9 8.7 17 4M14 3.6h6M10.1 15.3 7 20M4 20.4h6'],
   bike: ['M6 12.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM18 12.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'M6 16.5 9 10h6.5l-4 6.5zM9 10l2.5 6.5M18 16.5 14.8 7H18M7.5 7.8h3.2'],
   tailwhip: ['M12 12V4.5M9 4.5h6', 'M12 12l7 5.5M19.5 14v4h-4', 'M4 13.5c0 4 3.5 7 8 7'],
   barspin: ['M4.5 8.5h15M12 8.5V20', 'M6 4.8c3-2.6 9-2.6 12 0M18.5 1.8v3.5H15'],
@@ -29,6 +30,9 @@ export const RIDER = `
   <path stroke-width="5.8" d="M45.5 19.5 47 31.5 57.5 31.5"/>
 </g>
 <path fill="currentColor" d="M44.5 10.5C44 3.5 49.5-.5 56-.5c6 0 10 3.5 10.5 8.5l5.5 1-.8 2.6-7.7-.6-.7 1.8 4 2.2-1.3 4.8-6.5 1.2-4.5-4.2c-4.5-.3-9.5-1.5-10-6.3z"/>`;
+
+/** Tek teker: aynı binici arka tekerin üstünde, ön teker havada. */
+export const TEKER = `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(8 13) rotate(-44 24 70) scale(.92)">${RIDER}</g><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M5 96h90"/></svg>`;
 
 /** Zıpla: aynı binici bir taşın üstünden aşıyor. */
 export const HOP = `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(9 7) rotate(-13 43 40) scale(.96)">${RIDER}</g><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M5 96h90"/><path fill="currentColor" d="M37 97V84.5h26V97z"/></svg>`;
