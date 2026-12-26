@@ -75,7 +75,7 @@ const ART = {
   },
   /** Aspire Jackal 24: alt boruyu boydan boya dolduran siyah marka, üst borunun başında model adı. */
   cakal(s, dt, tt) {
-    s.along('aspire', dt, 0.262, 0.0400); s.along('jackal24', tt, 0.190, 0.0135);
+    s.within(band(dt, 0.02, 0.50, 0.0265), () => s.along('aspire', dt, 0.262, 0.0560, { stretch: 1.12 })); s.along('jackal24', tt, 0.190, 0.0135);
   },
 };
 /** -> işlev(side, o) */

@@ -14,7 +14,7 @@ from jf.kabartma import Relief as R
 ID = 'cakal'; o = F.load(ID); b, h = o.b, o.h; L = o.head; ax = o.axR; B2 = o.bb[1:]
 dr = lambda y, z, x=0.0: ax + V(x, y, z)  # dingile göre nokta
 H = lambda d, f=0.0: h(d, f)[1:]; bb2 = lambda y, z: b(y, z)[1:]
-HR0, HR1 = .0262, .0250; DIR = M.unit(V(0, .186, -.0560)); st = lambda s, z=0.0, x=0.0: o.bb + DIR * s + V(x, 0, z)  # sele borusu ekseninde s metre
+HR0, HR1 = .0262, .0250; DIR = M.unit(V(0, .188, -.0480)); st = lambda s, z=0.0, x=0.0: o.bb + DIR * s + V(x, 0, z)  # sele borusu ekseninde s metre
 STR, SU, SK = .0176, .1930, .1710  # sele borusunun yarıçapı, ağzı, üst boru sırtının ekseni kestiği yer
 
 
@@ -33,9 +33,9 @@ class Yol:
 
 # ---------------------------------------------------------------- ön üçgen
 UST = Yol(st(SK)[1:], (*bb2(.2490, .0870), .85), H(L - .0035, -.016)); tt = lambda s, d=0.0: UST.at(s, -d); TL = UST.L  # üst borunun sırtı; s: sele borusundan öne, d: sırttan aşağı
-TD = lambda s: np.interp(s, [0, .30, .52], [.0300, .0320, .0390])
+TD = lambda s: np.interp(s, [0, .30, .52], [.0300, .0315, .0365])
 ALT = Yol(bb2(-.0165, .0205), (*bb2(.3020, .3035), .70), H(.0035, -.0560)); dt = lambda s, d=0.0: ALT.at(s, d); DL = ALT.L  # alt borunun karnı; d: karından içeri
-DD = lambda s: np.interp(s, [0, .10, .52], [.0540, .0480, .0540])
+DD = lambda s: np.interp(s, [0, .10, .52], [.0540, .0475, .0470])
 SN = V(-DIR[2], DIR[1]); se = lambda s, d=0.0: B2 + DIR[1:] * s + SN * d  # sele borusu, d: öne
 
 
@@ -94,7 +94,7 @@ OL, OR = _orta(0), _orta(1); _ORT = lambda y, z: -OR(y, z)
 _yan = lambda y, z, n, u: ((y - A0[0]) * n[0] + (z - A0[1]) * n[1], (y - A0[0]) * u[0] + (z - A0[1]) * u[1])
 def _dss(y, z): d, r = _yan(y, z, NA, UA); k = d - .12 * SH(r); return .0074 - .42 * _ust(k) - .20 * _ust(-k)
 def _dcs(y, z): d, r = _yan(y, z, NB, UB); return .0074 - .34 * _ust(d - .0035) - .16 * _ust(.0035 - d)
-CIKIS = {'rear': (A(.235, .0010), 1)}  # hortumun üst maşadan çıktığı yer
+CIKIS = {'rear': (A(.245, .0010), 1)}  # hortumun üst maşadan çıktığı yer
 _agiz = [shapely.Point(*q).buffer(c, quad_segs=3).exterior for q, _ in CIKIS.values() for c in (.0100, .0125)]
 KD = fast.flat(KOL, .001, .03); _uz = lambda y, z: np.hypot(y - A0[0], z - A0[1]); _dolu = lambda y, z, k: np.clip((_uz(y, z) - .034) / .060, 0, 1) * k
 UC = K.hull((*A0, .0150), (*dr(0, -.0190)[1:], .0125))  # dingil somununun bastığı işlenmiş düz yüz
@@ -129,9 +129,9 @@ def _yuz(q, e): p, n = (SOL if e > 0 else copy.copy(DIS).at(OR, IC)).surf(*q); r
 def fren(f):
     """Üst maşanın sırtında yükselen fren ayağı: tek levha, ortası boşaltılmış, uçlarında iki silindir kulak."""
     u, t = V(0, np.sin(KAL), np.cos(KAL)), V(0, np.cos(KAL), -np.sin(KAL)); c = [ax + u * .0815 + t * .037 * e for e in (1, -1)]; ic = [q - u * .0135 for q in c]; alt, on = X([0, *A(.030, .004)], 0), X([0, *A(.088, .002)], 0)
-    dis = shapely.unary_union([F.hull2([(ic[0], .0060), (ic[1], .0060)]), F.hull2([(ic[0], .0060), (alt, .0085)]), F.hull2([(ic[1], .0060), (on, .0068)])]); dis = yumusat(dis, .0080, .0010)
-    bos = shapely.Polygon([q[1:] for q in (ic[0], ic[1], on, alt)]).buffer(-.0074).difference(F.hull2([(c[1], .0102), (c[1] - u * .022, .0102)])).buffer(-.0028, quad_segs=10).buffer(.0028, quad_segs=10)
-    xk = F.rotor_x(o.hub) + F.POST_X; f.add(M.plate(dis.difference(bos), .0610, .0690, .0010, res=.0018), 'paint')
+    dis = shapely.unary_union([F.hull2([(ic[0], .0074), (ic[1], .0074)]), F.hull2([(ic[0], .0074), (alt, .0110)]), F.hull2([(ic[1], .0074), (on, .0088)])]); dis = yumusat(dis, .0080, .0010)
+    bos = shapely.Polygon([q[1:] for q in (ic[0], ic[1], on, alt)]).buffer(-.0100).difference(F.hull2([(c[1], .0102), (c[1] - u * .022, .0102)])).buffer(-.0028, quad_segs=10).buffer(.0028, quad_segs=10)
+    xk = F.rotor_x(o.hub) + F.POST_X; f.add(M.plate(dis.difference(bos), .0608, .0692, .0014, res=.0018), 'paint')
     for q in c: f.add(M.rod(X(q, xk) - u * .0190, X(q, xk), .0080, seg=28, chamfer=.0008), 'paint')
     kulak_yuzu(f, o, KAL)
 
@@ -171,5 +171,5 @@ PARTS = {'frame': frame}; BAKE = {'scale': 0.8}
 _v = lambda q: [F.vec(q[0]), F.vec(q[1])]; _C = {k: (lambda p, n: (p + n * .0022, V(0, *(NA * .55 - UA)) + n * .25))(*_yuz(*q)) for k, q in CIKIS.items()}
 META = {'ports': {k: [F.vec(BODY.surf(*q, e)[0]), [e * .75, -.1, .65]] for k, (q, e) in PORT.items()}, 'exit': {'rear': ['frame', *_v(_C['rear'])]},
     'caliper': KAL, 'caliperBone': 'frame', 'post': {'r': .0136, 'top': F.vec(st(SU)), 'dir': F.vec(DIR)}}
-LOOK = {'paint': ('#ffc400', .3, 0, 1), 'paintB': ('#17181a', .4, 0, 1), 'weld': ('#ffc400', .5, 0, .6), 'anoC': ('#17181a', .32, .85, 0)}
+LOOK = {'paint': ('#ffc905', .3, 0, 1), 'paintB': ('#17181a', .4, 0, 1), 'weld': ('#ffc400', .5, 0, .6), 'anoC': ('#17181a', .32, .85, 0)}
 VIEWS = lambda: F.side_views(o)
