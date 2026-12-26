@@ -1,7 +1,7 @@
 /**
  * Ekonomi dengesi. Gerçek kataloğu, gerçek store'u ve gerçek ödül formüllerini "sıradan oyuncu"nun hat hat, dakika dakika oyunuyla
  * çalıştırır. Hedefler: tam yüz kask iki, ilk yeni bisiklet dört hatta alınabilir; gerçek bir freeride bisikleti (Kartal) iki üç saat, en
- * pahalı bisiklet yirmi saat kadar, dükkânın tamamı yüz saat kadar sürer (docs/devir/gorev-ekonomi.md). Günlük hediye, günlük görev ve indirim hesapta yoktur.
+ * pahalı bisiklet yirmi saat kadar, dükkânın tamamı yüz elli saat kadar sürer (docs/devir/gorev-ekonomi.md). Günlük hediye, günlük görev ve indirim hesapta yoktur.
  *
  * Sayılar tests/feel-bots.mjs içindeki casual() botundan ölçüldü (kolay düzey, dört tohum, birer saat, toplam 57.000 ₺): saatte 49 kart; ilk
  * inişler 10.500, tekrar inişler 15.000, transfer 7.400, zincir 4.100, kombo 6.300, madalya 4.100, taşlar 5.200, seviye 3.500, sürüş 700,
@@ -52,12 +52,12 @@ test('sıradan oyuncu: ilk bisiklet, freeride bisikleti, en pahalısı ve dükk�
   const { at, lv, src, sum, all } = simulate();
   console.log('# alım (dk):', JSON.stringify(Object.fromEntries(PLAN.map(id => [id, at[id]]))), 'hepsi', (all / 60).toFixed(1), 'sa'); console.log('# seviye (dk):', JSON.stringify(lv)); console.log('# kaynaklar (₺):', JSON.stringify(src)); console.log('# ilk saat', sum[60], '₺');
   assert.ok(sum[60] >= 28000 && sum[60] <= 48000, 'ilk saat ' + sum[60]); assert.ok(at[FIRST] >= 5 && at[FIRST] <= 10, 'ilk bisiklet ' + at[FIRST]); assert.ok(at.he_ff <= 16, 'tam yüz kask ' + at.he_ff);
-  assert.ok(at[FREERIDE] >= 100 && at[FREERIDE] <= 190, 'freeride bisikleti ' + at[FREERIDE]); assert.ok(at[LAST] >= 15 * 60 && at[LAST] <= 28 * 60, 'en pahalı bisiklet ' + at[LAST]); assert.ok(all >= 60 * 60 && all <= 140 * 60, 'bütün dükkân ' + all); // dükkân oyuncunun istediği parçalarla büyür (kask, maşa, şok, göbek: 95 saat); üst sınır yalnız kaçak fiyatı yakalar
+  assert.ok(at[FREERIDE] >= 100 && at[FREERIDE] <= 190, 'freeride bisikleti ' + at[FREERIDE]); assert.ok(at[LAST] >= 15 * 60 && at[LAST] <= 28 * 60, 'en pahalı bisiklet ' + at[LAST]); assert.ok(all >= 90 * 60 && all <= 200 * 60, 'bütün dükkân ' + all); // dükkân oyuncunun istediği parçalarla büyür (kask, maşa, şok, göbek: 148 saat); üst sınır yalnız kaçak fiyatı yakalar
   const lock = id => byId[id].level || 1; for (const id of [FIRST, FREERIDE, LAST]) assert.ok(lock(id) < 2 || lv[lock(id)] <= at[id], `${id} kilidi paradan önce açılmalı`);
   const tot = Object.values(src).reduce((a, b) => a + b); for (const k in src) assert.ok(src[k] / tot < 0.6, 'tek kaynak baskın: ' + k);
 });
-test('ilk hatlar: kask iki, bisiklet dört inişte alınabilir; ilk inişten sonra kumbara dolmaya başlar', () => {
-  let m = START_MONEY; const after = [1, 2, 3, 4].map(n => (m += E.linePay(1, 0, 0, GOLD[n - 1]).money + E.comboPay(6000))); assert.ok(after[1] >= byId.he_ff.price, String(after)); assert.ok(after[3] >= byId[FIRST].price && after[1] < byId[FIRST].price, String(after)); assert.ok(START_MONEY < byId.he_ff.price);
+test('ilk hatlar: kask üç, bisiklet dört inişte alınabilir; ilk inişten sonra kumbara dolmaya başlar', () => {
+  let m = START_MONEY; const after = [1, 2, 3, 4].map(n => (m += E.linePay(1, 0, 0, GOLD[n - 1]).money + E.comboPay(6000))); assert.ok(after[2] >= byId.he_ff.price, String(after)); assert.ok(after[3] >= byId[FIRST].price && after[1] < byId[FIRST].price, String(after)); assert.ok(START_MONEY < byId.he_ff.price);
 });
 test('usta ve acemi de makul: usta 2 kattan hızlı değil, acemi yarım günde kalmaz', () => {
   const a = simulate(1), b = simulate(1.7), c = simulate(0.6);

@@ -25,6 +25,22 @@
 
 Hepsi 1.737.500 Coin: 72-137 saat. Bisikletlerin seviye kilidi kalkar, kilit fiyattır.
 
+**Parçalar ve giysiler** (oyuncu: "parça fiyatlarını da enflasyona göre orantılı ayarla"): bisikletlerle aynı eğride artar. `parts.js` ve `catalog.js` içindeki sayılar kademedir, gerçek fiyat `catalog.js` sonundaki `SCALE` ile hesaplanır.
+
+| Rafta | Eski | Yeni |
+|---|---|---|
+| Maşa | 900-8.200 | 1.850-46.500 |
+| Şok | 1.900-6.200 | 4.800-29.000 |
+| Fren | 1.500-7.800 | 2.500-19.000 |
+| Lastik | 900-4.400 | 1.600-12.400 |
+| Jant | 600-4.800 | 1.150-19.200 |
+| Göbek | 200-4.200 | 350-15.500 |
+| Tam yüz kask | 900-13.500 | 1.700-58.000 |
+| Göğüslük, zırh | 1.100-8.200 | 2.100-33.500 |
+| Forma, eldiven, gözlük, boya | 250-3.800 | 500-11.600 |
+
+Parçaların seviye kilidi de kalktı (parası olan alır); yalnız ustalık boyası ve Stepdown forması seviyeyle açılır. Her şey: orta sürücüye 148 saat.
+
 **Coin paketleri** (oyuncunun sözü: "Paketler çok pahalı olmasın, kişi 'ucuz zaten, alayım' desin"): 60.000 = 0,99 $ / 29,99 TL; 150.000 = 1,99 $ / 59,99 TL; 400.000 = 4,99 $ / 129,99 TL; 1.000.000 = 9,99 $ / 249,99 TL (oyuncu önce 100, sonra 200 dedi, sonra "sen öner" dedi: 130). En küçük fiyatların mağazada kabul edildiği Play Console'da doğrulanır.
 
 **Kampanyalar:** başlangıç paketi (bir kez; Trax Recess, tam yüz kask, 40.000 Coin; 0,99 $ / 19,99 TL; ilk saatten sonra görünür), ilk alımda iki kat Coin, hafta sonu bir bisiklet %30 indirimli, ayda bir hafta sonu büyük indirim (%40'a kadar). İndirim Coin fiyatındadır: sürerek kazanan da yararlanır.

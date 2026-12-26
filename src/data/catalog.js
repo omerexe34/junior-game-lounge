@@ -197,6 +197,12 @@ export const ITEMS = [
   { slot: 'shoes', id: 'sh_dh', name: 'Bilekli siyah', price: 2100, grip: 90, desc: 'Pedala yapışır, bileği korur', colors: ['#17181a', '#d9532c'], level: 4 },
   { slot: 'shoes', id: 'sh_dh_beyaz', name: 'Bilekli beyaz', price: 2300, grip: 90, desc: 'Pedala yapışır, bileği korur', colors: ['#ece8dd', '#1747a6'], level: 4 },
 ];
+/**
+ * Parça ve giysi fiyatları bisikletlerle orantılı: yukarıda ve parts.js'te yazan sayı kademedir, dükkândaki fiyat buradan çıkar. Ucuz parça iki kat, en iyisi altı kat artar;
+ * en iyi maşa en iyi bisikletin onda biri kadar tutar. SCALE: [taban, bin başına artış]. Seviye kilidi yalnız ustalık renklerinde kalır, gerisinde kilit fiyattır (docs/devir/gorev-ekonomi.md).
+ */
+const SCALE = { fork: [1.6, 0.5], shock: [1.6, 0.5], brakes: [1.5, 0.12], rotor: [1.6, 0.5], tires: [1.5, 0.3], rims: [1.6, 0.5], hub: [1.6, 0.5], bar: [1.6, 0.5], grips: [1.6, 0.5], saddle: [1.6, 0.5], pedals: [1.6, 0.5], helmet: [1.6, 0.2], armor: [1.6, 0.3], pads: [1.6, 0.3] }, LOOKS = [1.9, 0.3], RANK = new Set(['paint', 'jersey']);
+for (const i of ITEMS) if (i.slot !== 'bike') { const [a, b] = SCALE[i.slot] || LOOKS, p = i.price * (a + b * i.price / 1000), step = p < 2000 ? 50 : p < 20000 ? 100 : 500; i.price = Math.round(p / step) * step; if (!RANK.has(i.slot)) delete i.level; }
 export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 /** Ön tekerin düşey yolu (m). travelF çatalın kendi ekseni boyuncadır; eksen yatık olduğu için teker ondan az yükselir. */
 export const frontTravel = g => g.travelF * Math.sin((g.hta || 64) * Math.PI / 180);
