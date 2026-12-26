@@ -14,7 +14,8 @@ const SAFE = { F: 1.5, B: 16 }; // ölçü tutmadıysa varsayılan ekran kartı:
 
 /** Ekranın kaç tazelemesinde bir çizileceği, hızlıdan yavaşa; hepsi eşit aralıklıdır (90 Hz'de 60 kare eşit bölünmez). mode: 'auto' | '30' | '60' | 'max'. */
 export function stepsFor(hz, mode = 'auto') {
-  if (mode === 'max') return [1]; if (mode === '60' || mode === '30') return [Math.max(1, Math.round(hz / +mode))];
+  if (mode === 'max') { const n = Math.max(1, Math.floor(hz / 58)); return Array.from({ length: n }, (_, i) => i + 1); } // en yüksek: önce ekranın kendi hızı, yetişmezse yarısı (144 -> 72); 60'ın altına inmez
+  if (mode === '60' || mode === '30') return [Math.max(1, Math.round(hz / +mode))];
   const out = []; for (let s = Math.max(1, Math.floor(hz / 60 + 0.3)); hz / s >= 19 || !out.length; s++) if (!out.length || s / out[out.length - 1] >= 1.2) out.push(s); return out;
 }
 /**

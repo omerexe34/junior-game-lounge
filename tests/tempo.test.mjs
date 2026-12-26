@@ -26,7 +26,7 @@ test('ekran hızı: açılışta boş karelerle ölçülür, sayfa gizliyse tahm
 
 test('hızlar: hep tazelemenin tam katı, birbirinden belirgin ayrı', () => {
   assert.deepEqual(stepsFor(60), [1, 2, 3]); assert.deepEqual(stepsFor(90), [1, 2, 3, 4]); assert.deepEqual(stepsFor(120), [2, 3, 4, 5, 6]); assert.equal(stepsFor(144)[0], 2); assert.deepEqual(stepsFor(30), [1]);
-  assert.deepEqual(stepsFor(120, '30'), [4]); assert.deepEqual(stepsFor(120, '60'), [2]); assert.deepEqual(stepsFor(120, 'max'), [1]); assert.deepEqual(stepsFor(60, '30'), [2]); assert.deepEqual(stepsFor(90, '60'), [2], '90 Hz ekranda 60 eşit bölünmez');
+  assert.deepEqual(stepsFor(120, '30'), [4]); assert.deepEqual(stepsFor(120, '60'), [2]); assert.deepEqual(stepsFor(120, 'max'), [1, 2]); assert.deepEqual(stepsFor(144, 'max'), [1, 2]); assert.deepEqual(stepsFor(60, 'max'), [1]); assert.deepEqual(stepsFor(60, '30'), [2]); assert.deepEqual(stepsFor(90, '60'), [2], '90 Hz ekranda 60 eşit bölünmez');
 });
 test('karar: on telefon, üç ekran; ilk dakikada sürenin en çok %62si dolar, sıcak gecede de sığar', () => {
   const fps = {}; for (const [name, g] of Object.entries(PHONES)) for (const hz of [60, 90, 120]) {
