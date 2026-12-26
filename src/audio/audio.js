@@ -2,6 +2,7 @@ import { clamp, sat, damp } from '../core/math.js';
 import { byId } from '../data/catalog.js';
 import { loadBank } from './bank-load.js';
 import { createMixer } from './mixer.js';
+import { createHub, demoSpeed, hubGain } from './hub.js';
 import { createRide } from './ride.js';
 import { createShots } from './shots.js';
 import { createAmbience } from './ambience.js';
@@ -12,11 +13,11 @@ import { createMusic } from './music.js';
  * Ses ağı yüklenirken kurulur (prepare), ses ilk dokunuşta başlar (unlock); öncesinde bütün çağrılar sessizce geçilir.
  * Sesler dünya kurulurken ayrı bir işçide üretilir (bank-load.js). view.cues (life.js) konumlu sesler taşır.
  * opts.helmet: başta kask var mı (kaza sürtmesi). Verilmezse kask takılı sayılır, 'equip' olayıyla güncellenir. opts.bike(): binilen bisikletin katalog kaydı;
- * merdiven, cırcır ve iniş ona göre duyulur (sert kadro takırdar, uzun süspansiyon tok iner). view.wall: yanlardaki duvarın yakınlığı.
+ * merdiven ve iniş ona göre duyulur (sert kadro takırdar, uzun süspansiyon tok iner). opts.hub(): takılı arka göbeğin kaydı (hub.js). view.wall: yanlardaki duvarın yakınlığı.
  */
 const vol = v => { v = clamp(+v || 0, 0, 1); return v * v * 1.25; };
 export function createEngine(ctx, bus, state, o) {
-  const M = createMixer(ctx, o), ride = createRide(M, o.bike), music = createMusic(M, state.seed), amb = createAmbience(M), sound = state.vol; let duck = 1, heat = 0, combo = 0, late = 0, up = false, open = 0;
+  const M = createMixer(ctx, o), ride = createRide(M, o.bike, { hub: o.hub, hubVol: () => state.vol.hub ?? 1 }), music = createMusic(M, state.seed), amb = createAmbience(M), sound = state.vol; let duck = 1, heat = 0, combo = 0, late = 0, up = false, open = 0;
   state.note = music.note; state.bike = o.bike; const shots = createShots(M, bus, state); // ödül sesleri müziğin o anki perdesinden çalar
   bus.on('combo', e => { combo = e.state === 'add' ? sat((e.total * e.mult) / 2500) * 0.6 + 0.15 : 0; }); bus.on('transfer', () => { heat = Math.min(1, heat + 0.35); }); bus.on('chain', e => { if (e.phase === 'link') heat = Math.min(1, heat + 0.1 * Math.min(4, e.n)); });
   const musicVol = () => (state.other ? 0 : vol(sound.music) * 0.95); M.sound.value = vol(sound.sound); M.musicVol.value = musicVol();
@@ -24,12 +25,21 @@ export function createEngine(ctx, bus, state, o) {
     const C = view?.cues; if (!C?.n) return; const e = view.camera?.matrixWorld?.elements, c = view.camera?.position;
     for (let i = 0; i < C.n; i++) { const q = C.list[i]; if (!shots[q.name]) continue; const dx = q.x - (c?.x ?? q.x), dy = q.y - (c?.y ?? q.y), dz = q.z - (c?.z ?? q.z), d = Math.hypot(dx, dy, dz) || 1, g = q.g * clamp(7 / (7 + Math.max(0, d - 4)), 0, 1); if (d < 70) shots[q.name](g, e ? clamp((dx * e[0] + dy * e[1] + dz * e[2]) / d, -1, 1) * 0.7 : 0); } C.n = 0;
   }
+  // Garajda elle döndürülen teker: mola sesi kısar, bu yüzden ara yüzün yolundan çalar
+  let show = null, showT = 0; const spin = (dt, on) => { showT += dt; const v = demoSpeed(showT); show.set(v, on && v > 0.25 ? 0.62 * Math.max(0.4, state.vol.hub ?? 1) * hubGain(v) : 0); }; // ayar kısık olsa da denenen göbek duyulur; garajdan çıkınca susar
+  // Odadaki arkadaş: boşta kayarak yakından geçenin göbeği, aynı anda bir kişi
+  let near = null, last = null; const friends = (list, P, on) => {
+    let b = null, bd = 12, far = 0; if (on && P?.pos && list) for (const s of list) if (s.free && s.hub) { const d = Math.hypot(s.x - P.pos.x, s.y - P.pos.y, s.z - P.pos.z), q = s === last ? d * 0.7 : d; if (d < 12 && q < bd) { bd = q; far = d; b = s; } } // yan yana iki arkadaş arasında gidip gelmez
+    if (b) { near ||= createHub(ctx, M.bus.ride, { whole: false }); near.use(b.hub); last = b; } if (near) near.set(last.v, b ? (state.vol.hub ?? 1) * 0.3 * b.k * hubGain(b.v) * sat(1.15 - far / 12) : 0, 0.08);
+  };
   return {
     M, shots, music, amb,
+    /** Göbeği iki saniye döndürüp dinletir. */
+    spinHub(item) { show ||= createHub(ctx, M.bus.ui); show.use(item); showT = 0; },
     volume(k) { (k === 'music' ? M.musicVol : M.sound).setTargetAtTime(k === 'music' ? musicVol() : vol(sound.sound), ctx.currentTime, 0.04); },
     update(dt, { player: P, view, paused }) {
       state.player = P; cues(view); late += dt; if (late < 0.024) return; dt = late; late = 0; // sürekli sesler 30-40 Hz'de yeter: ses ipine daha az buyruk gider
-      const on = !paused, d = on ? 1 : 0; if (d !== duck) M.duck(duck = d, on ? 0.12 : 0.06);
+      if (show) spin(dt, paused); friends(view?.others, P, !paused); const on = !paused, d = on ? 1 : 0; if (d !== duck) M.duck(duck = d, on ? 0.12 : 0.06);
       if (P) { ride.update(dt, P, on, view?.wall); if (P.pos) amb.update(dt, P.pos.x, P.pos.y, P.pos.z, view?.hour ?? 17, on); }
       const riding = P && on && P.mode === 'ride', v = riding ? Math.abs(P.speed) || 0 : 0, air = !!(riding && P.airborne); heat = damp(heat, sat((v - 5) / 9) * 0.62 + (air ? 0.3 : 0) + combo, 0.8, dt);
       const clear = Math.max(sat(v / 12), heat); if (air !== up || Math.abs(clear - open) > 0.06) M.sky(open = clear, up = air); music.update(dt, on ? heat : heat * 0.3, sound.music > 0.004 && !state.other);
@@ -42,8 +52,8 @@ const CONTEXT = [{ latencyHint: 'balanced', sampleRate: 32000 }, { latencyHint: 
 
 /** opts.touch: telefon; opts.level: açılış kademesi ('low' aynı anda en az ses çalar). */
 export function createAudio(bus, opts = {}) {
-  const AC = globalThis.AudioContext || globalThis.webkitAudioContext, vols = { sound: 0.8, music: 0.5 }, state = { vol: vols, helmet: opts.helmet ?? true, player: null, other: false }; let ctx = null, E = null, dead = !AC;
-  const bank = dead ? null : loadBank(), load = { voices: opts.level === 'low' ? 22 : opts.touch ? 30 : 56, bank, awake: () => ctx.state === 'running', boost: opts.touch ? 1.4 : 1, bike: opts.bike };
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext, vols = { sound: 0.8, music: 0.5, hub: 1 }, state = { vol: vols, helmet: opts.helmet ?? true, player: null, other: false }; let ctx = null, E = null, dead = !AC;
+  const bank = dead ? null : loadBank(), load = { voices: opts.level === 'low' ? 22 : opts.touch ? 30 : 56, bank, awake: () => ctx.state === 'running', boost: opts.touch ? 1.4 : 1, bike: opts.bike, hub: opts.hub };
   bus.on('equip', e => { if (e.slot === 'helmet') state.helmet = byId[e.id]?.style !== 'none'; });
   const silent = () => vols.sound <= 0 && vols.music <= 0;
   const resume = () => { if (ctx && ctx.state !== 'running' && !document.hidden && !silent()) ctx.resume().catch(() => {}); }, rest = () => { if (ctx?.state === 'running') ctx.suspend().catch(() => {}); };
@@ -56,10 +66,12 @@ export function createAudio(bus, opts = {}) {
     prepare() { if (dead || ctx) return; try { ctx = open(); ctx.onstatechange = () => { if (globalThis.document?.hidden || silent()) rest(); }; E = createEngine(ctx, bus, state, load); } catch (e) { console.warn('[ses] kapalı:', e.message); dead = true; ctx = E = null; } },
     unlock() { api.prepare(); resume(); },
     update(dt, s) { if (bank && !bank.done) bank.step(s.paused ? 7 : 3, s.paused); if (E && ctx.state === 'running') E.update(dt, s); else if (s.view?.cues) s.view.cues.n = 0; },
-    setVolume(k, v) { if (!(k in vols)) return; vols[k] = clamp(+v || 0, 0, 1); E?.volume(k); if (silent()) rest(); else resume(); },
+    setVolume(k, v) { if (!(k in vols)) return; vols[k] = clamp(+v || 0, 0, k === 'hub' ? 1.5 : 1); if (k !== 'hub') E?.volume(k); if (silent()) rest(); else resume(); },
     /** Arkada başka bir uygulamanın müziği çalıyor: oyunun müziği susar, sesleri sürer. */
     otherMusic(on) { if (state.other === !!on) return; state.other = !!on; E?.volume('music'); },
     play(name, ...a) { if (E && ctx.state === 'running') E.shots[name]?.(...a); },
+    /** Garajda seçilen göbeğin sesi (katalog kaydı). */
+    spinHub(item) { if (E && ctx.state === 'running') E.spinHub(item); },
     get debug() { return E && { state: ctx.state, other: state.other, rate: ctx.sampleRate, bank: bank.done, voices: E.M.voices, music: E.music.state, mix: E.amb.mix }; },
   };
   if (typeof document !== 'undefined') {

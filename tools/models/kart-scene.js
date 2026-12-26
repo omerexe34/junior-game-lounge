@@ -63,6 +63,7 @@ const SHOT = {
   tires: i => partShot(i, [0.62, 0.42, 0.66], (s, m, [, y, z], q) => s === 'wheels' && z > 0 && /^(tread|wall)$/.test(m) && Math.abs(Math.atan2(z - q.axleF.z, y - q.axleF.y) - 0.5) < 0.62),
   rims: i => partShot(i, [1, 0.06, 0.4], (s, m, [, , z]) => /^(wheels|rims)$/.test(s) && z > 0 && !/^(tread|wall)$/.test(m)),
   bar: i => partShot(i, [0.80, 0.42, 0.55], s => s === 'bar', { roll: 0.3 }),
+  hub: i => partShot(i, [0.85, 0.3, 0.45], (s, m, [, , z]) => s === 'rims' && z < 0),
   grips: i => partShot(i, [0.5, 0.35, 0.8], (s, m, [x]) => s === 'grips' && x > 0, { roll: 0.5 }),
   saddle: i => partShot(i, [0.9, 0.42, 0.35], s => s === 'saddle'),
   pedals: i => partShot(i, [0.75, 0.75, 0.5], (s, m, [x]) => s === 'pedals' && x > 0),
