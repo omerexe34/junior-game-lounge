@@ -16,6 +16,7 @@ import { PARK, PARK_COLORS, saddlePose } from './park-bikes.js';
 import { axles } from './park-cars.js';
 import * as L from './kit-landmarks.js';
 import * as Y from './kit-race.js';
+import { held } from './crowd-looks.js';
 export { kickerProfile, kickerCurve } from './kit-landmarks.js';
 /**
  * Bina ve şehir eşyası kiti. Her parça hem çizer hem çarpışma ekler (API: docs/MIMARI.md).
@@ -126,7 +127,9 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
 
     // ---- Yarış (kit-race.js); düzeni town-race.js'te
     /** Duran seyirci, çarpışmasız. tip: crowd-looks.js POSES sırası. Dönen sayı showFan içindir: yakındakinin yerini canlı kişi alır (life-fans.js). */
-    fan(o) { crowd.push(prop('seyirci' + o.tip, o, o.color)); return crowd.length - 1; },
+    fan(o) { const e = held(o); if (e) { addProp(e.ad, frame(e, e.s), o.esya); if (e.ad === 'puset') loc(e).solid(0, 0.9, 0.5, 0.9, -1.4, -0.4, 'metal', 0, 0, true); } crowd.push(prop('seyirci' + o.tip, o, o.color)); return crowd.length - 1; },
+    /** Yerdeki açık çalgı kutusu, 0,92 x 0,3 m. */
+    musicCase(o) { prop('calgiKutusu', o); return o; },
     showFan(i, on) { if (flushed && crowd[i] >= 0) solid.show(crowd[i], on); },
     photographer(o) { prop('fotografci', o); loc(o).solid(0, 0, 0.5, 0.6, 0, 1.1, 'wood', 0, 0, true); return o; },
     /** Çelik bariyer, 2.3 m; +z ön yüzü. Panosu bezdir (town-race.js). */

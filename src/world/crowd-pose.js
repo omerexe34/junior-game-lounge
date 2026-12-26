@@ -43,12 +43,36 @@ export const ACTS = {
   otur(s, t, q) { seat(s, t); const c = 0.5 + 0.5 * Math.sin(t * 14), d = 0.022 + c * c * 0.08; arm(s, 0, d, -0.14 + 0.1 * q, 0.31, 0.6, -1, -0.1, -1, 0.15, 0.1); arm(s, 1, d, -0.13 + 0.1 * q, 0.32, 0.6, -1, -0.1, -1, 0.15, 0.1); },
   otur2(s, t, q) { seat(s, t); s[4] = -0.03; const w = Math.sin(t * 6) * 0.04; arm(s, 0, 0.26 + w, 0.46, 0.10, 0.9, -0.2, -0.45, -0.4, 0.1, 1); arm(s, 1, 0.24 - w, 0.49 + 0.03 * q, 0.08, 0.9, -0.2, -0.45, -0.4, 0.1, 1); },
   otur3(s, t) { seat(s, t); s[4] = 0.42; s[7] = -0.34; arm(s, 0, 0.045, -0.35, 0.40, 1, -0.2, -0.2, -0.8, 0, -0.5); arm(s, 1, 0.045, -0.36, 0.41, 1, -0.2, -0.2, -0.8, 0, -0.5); },
+  // ---- parkta oturanlar ve sokak çalgıcıları (crowd-looks.js PARK). Oturağın üstü yerden 0,42 m; eşya kitte ayrı durur (kit-people.js), eller onun yerindedir
+  oku(s, t) { seat(s, t); cross(s); s[4] = 0.04; s[7] = 0.34; s[8] = 0.05 * Math.sin(t * 0.5); arm(s, 0, 0.115, -0.32, 0.30, 0.9, -0.5, -0.4, -0.5, 0.5, -0.5); arm(s, 1, 0.115, -0.32, 0.30, 0.9, -0.5, -0.4, -0.5, 0.5, -0.5); },
+  telefonla(s, t) { seat(s, t); s[4] = 0.16; s[6] = -0.05; s[7] = 0.30; s[8] = -0.10; arm(s, 1, 0.045, -0.235, 0.31, 0.7, -1, -0.1, 0.1, 0.55, -0.8); arm(s, 0, 0.12, -0.415, 0.16, 0.9, 0.1, -0.7, 0, -1, 0.1); foot(s, 0, 0.12, 0.34, 0, 0, 0.2); foot(s, 1, 0.14, 0.16, 0.01, 0.12, 0.1); },
+  /** Yanındakine (solunda, +x) dönmüş konuşur; sağ eli anlatır. */
+  sohbet(s, t) { seat(s, t); const a = Math.sin(t * 2.1) * (0.6 + 0.4 * Math.sin(t * 0.47)), b = Math.sin(t * 3.3 + 1); s[3] = 0.10; s[5] = 0.26; s[4] = 0.06; s[8] = 0.42 + 0.04 * Math.sin(t * 0.8); s[9] = 0.04 * Math.sin(t * 1.1); arm(s, 1, 0.10 + 0.05 * a, -0.18 + 0.04 * b, 0.33 + 0.02 * a, 0.9, -0.8, -0.1, -0.5, 0.75, 0.2); arm(s, 0, 0.14, -0.415, 0.17, 0.9, 0.1, -0.7, 0, -1, 0.1); foot(s, 0, 0.17, 0.30, 0, 0, 0.35); foot(s, 1, 0.10, 0.24, 0, 0, 0.02); },
+  sohbetS(s, t) { ACTS.sohbet(s, t + 1.6); flip(s); },
+  /** Sarılan, kolu solundakinin omzunda. */
+  saril(s, t) { seat(s, t); cross(s); s[4] = -0.02; s[6] = -0.05; s[8] = 0.34; s[9] = -0.10; arm(s, 0, 0.555, -0.035, -0.02, 0.4, -0.5, -1, 0.2, -1, 0.3); arm(s, 1, 0.12, -0.40, 0.20, 0.9, 0.1, -0.6, 0, -1, 0.1); },
+  /** Başı sağındakinin omzunda. */
+  yaslan(s, t) { seat(s, t); s[4] = 0.0; s[6] = 0.13; s[8] = -0.10; s[9] = 0.22; s[7] = 0.04; arm(s, 1, 0.02, -0.39, 0.23, 0.9, 0, -0.5, -0.3, -1, 0); arm(s, 0, 0.03, -0.375, 0.24, 0.9, 0, -0.5, -0.3, -1, 0); foot(s, 0, 0.045, 0.27, 0, 0, -0.12); foot(s, 1, 0.10, 0.30, 0, 0, 0.22); },
+  /** Arkasına yaslanmış, bir kolu sırtlıkta, bacakları uzatmış. */
+  arkalan(s, t) { seat(s, t); s[4] = -0.13; s[7] = 0.06; s[8] = 0.12 * Math.sin(t * 0.3); arm(s, 0, 0.47, -0.10, -0.12, 0.3, -0.7, -0.8, 0.1, -1, 0.2); arm(s, 1, 0.13, -0.40, 0.14, 0.9, 0.1, -0.7, 0, -1, 0.1); foot(s, 0, 0.10, 0.52, 0.02, -0.25, 0.25); foot(s, 1, 0.06, 0.56, 0.07, -0.25, 0.2); },
+  trompet(s, t) { still(s, t); const w = Math.sin(t * 2.6) * 0.004; s[4] = -0.05; s[7] = 0.05; arm(s, 0, 0.018, 0.115 + w, 0.335, 1, -0.75, 0, -1, 0.1, 0); arm(s, 1, 0.010, 0.155 + w, 0.365, 1, -0.75, 0, -0.6, -0.5, -0.3); },
+  saks(s, t) { still(s, t); s[4] = 0.03; s[7] = 0.10; arm(s, 0, 0.012, -0.045, 0.265, 0.9, -0.7, -0.1, -0.6, 0, -0.7); arm(s, 1, 0.075, -0.27, 0.245, 0.9, -0.3, -0.6, -0.6, 0.1, -0.7); },
+  gitar(s, t) { still(s, t); const w = Math.sin(t * 9) * 0.045; s[7] = 0.16; s[8] = 0.28; arm(s, 0, 0.44 + 0.03 * Math.sin(t * 0.9), -0.180, 0.240, 0.6, -1, -0.2, -0.3, 0.6, -0.8); arm(s, 1, 0.07, -0.285 + w, 0.285, 1, 0.1, -0.5, 0.1, -0.1, -1); },
+  /** Çocuk arabasının kolunda. */
+  puset(s, t) { still(s, t); s[4] = 0.07; s[7] = 0.12; arm(s, 0, 0.17, -0.375, 0.36, 0.8, -0.4, -0.8, -0.1, -1, 0.3); arm(s, 1, 0.17, -0.375, 0.36, 0.8, -0.4, -0.8, -0.1, -1, 0.3); },
   /** Tek dizinin üstünde fotoğrafçı: mercek başa bağlıdır, sol el alttan tutar. */
   diz(s, t) { s.fill(0); s[1] = -0.43; s[2] = -0.05; s[4] = 0.10; s[5] = 0.12; s[7] = 0.0; foot(s, 0, 0.13, 0.27, 0, 0, 0.1); foot(s, 1, 0.10, -0.42, 0.055, 1.15, 0.05); arm(s, 0, 0.0, 0.10, 0.36, 0.5, -1, 0, -0.2, 1, 0); arm(s, 1, 0.075, 0.13, 0.19, 0.9, -0.8, 0, 0.6, 0.1, 0.6); },
   /** Kaza: gövde irkilir, eller başa gider. */
   irkil(s, t) { stand(s, t, 0.3); s[1] = -0.05; s[2] = -0.04; s[4] = 0.20; s[7] = -0.06; const w = Math.sin(t * 3) * 0.01; arm(s, 0, 0.10, 0.29 + w, 0.06, 1, -0.1, 0.3, -0.95, -0.2, -0.2); arm(s, 1, 0.10, 0.29 + w, 0.06, 1, -0.1, 0.3, -0.95, -0.2, -0.2); },
 };
 function seat(s, t) { s.fill(0); s[1] = -0.44; s[2] = -0.16; s[4] = 0.10 + 0.012 * Math.sin(t * 1.7); s[7] = -0.02; foot(s, 0, 0.13, 0.24, 0, 0, 0.12); foot(s, 1, 0.12, 0.27, 0, 0, 0.12); }
+
+/** Eşyanın başında duruş: ağırlık hep aynı ayakta, eller eşyadan ayrılmaz. */
+function still(s, t) { stand(s, 1.2, 1); s[4] = 0.03 + 0.010 * Math.sin(t * 1.7); }
+/** Sağ bacak solun üstüne atılır. */
+function cross(s) { foot(s, 0, 0.09, 0.26, 0, 0, 0.05); foot(s, 1, -0.13, 0.44, 0.235, 0.35, -0.15); }
+/** Sağını soluna çevirir. */
+function flip(s) { for (const k of [0, 3, 5, 6, 8, 9]) s[k] = -s[k]; for (let k = 0; k < 9; k++) { const a = s[10 + k], b = s[19 + k], m = k % 3 ? 1 : -1; s[10 + k] = b * m; s[19 + k] = a * m; } for (let k = 0; k < 5; k++) { const a = s[28 + k], b = s[33 + k], m = k % 4 ? 1 : -1; s[28 + k] = b * m; s[33 + k] = a * m; } }
 
 // ---- çözüm: 3x3 dönüşler satır satır dokuz sayı
 const U = new Float64Array(9), V = new Float64Array(9), W = new Float64Array(9), ANG = new Float64Array(39), u1 = [0, 0, 0], u2 = [0, 0, 0], n = [0, 0, 0], T = [0, 0, 0];

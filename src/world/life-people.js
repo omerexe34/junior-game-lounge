@@ -37,9 +37,9 @@ const _c = new Color(), rgb = hex => (_c.set(hex), [_c.r, _c.g, _c.b]);
 /** Yakın kademenin dokusunda giysi beyazdır, rengi köşeden gelir; uzak kademelerin dokusu kişinin kendi rengindedir, köşede yalnız farkı durur. */
 const dye = (M, wear) => (q, s) => { if (!s) return [1, 1, 1]; const own = rgb(M.renk[s] || '#ffffff'), c = wear[s] ? rgb(wear[s]) : own; return q ? c.map((v, e) => v / Math.max(own[e], 1e-3)) : c; };
 /** Yarış seyircisi (life-fans.js): look, crowd-looks.js LOOKS satırı. kid: omzundaki çocuk. */
-export function buildFan(R, { body, renk = {}, kid }) {
+export function buildFan(R, { body, renk = {}, kid }, look = 0) {
   const M = people()[body], b = R.alloc(BONES), child = !kid && /cocuk|kiz|bebe/.test(body);
-  return { type: body, id: R.ready(b, M.kad, dye(M, renk)), base: b, fig: figure(M.piv, M.boy), scale: M.boy / 1.75, armUp: 0, voice: child ? 'cocuk' : /nine|anne/.test(body) ? 'teyze' : /dayi|baba/.test(body) ? 'amca' : 'genc', kid: kid ? buildFan(R, { body: kid }) : null };
+  return { type: body, look, id: R.ready(b, M.kad, dye(M, renk)), base: b, fig: figure(M.piv, M.boy), scale: M.boy / 1.75, armUp: 0, voice: child ? 'cocuk' : /nine|anne/.test(body) ? 'teyze' : /dayi|baba/.test(body) ? 'amca' : 'genc', kid: kid ? buildFan(R, { body: kid }) : null };
 }
 /** Bir kişiyi iskelete ekler. */
 export function buildPerson(R, type, seed) {

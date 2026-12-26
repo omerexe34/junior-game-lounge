@@ -12,6 +12,7 @@ def main():
     for q in json.load(open(j)):
         L = []
         for k in q['kisi']: m = K[k['ad']]['kad'][kad]; V, N = durus(m, k['m']); L.append(dict(V=V, N=N, T=m['T'], uv=m['uv'], img=img, renk=carpan(m, k['renk'], K[k['ad']]['renk'], kad)))
+        if q.get('esya'): e, h = q['esya'], q['esya']['h']; c, n = np.cos(h['yaw']), np.sin(h['yaw']); R = np.array([[c, 0, n], [0, 1, 0], [-n, 0, c]]); f = lambda k: np.array(e[k], float).reshape(-1, 3); L.append(dict(V=f('p') @ R.T * h['s'] + [h['x'], h['y'], h['z']], N=f('n') @ R.T, T=np.array(e['i']).reshape(-1, 3), renk=f('c')))
         h = K[q['kisi'][0]['ad']]['boy']; T = max(l['V'][:, 1].max() for l in L); r = lambda s: [np.sin(d) * s, 0, np.cos(d) * s]
         if '--yuz' in a: b = np.asarray(q['kisi'][-1]['m']).reshape(-1, 16)[2]; e = K[q['kisi'][-1]['ad']]['boy'] * .93; p = b[12:15] + b[4:7] * e; kam = (p + r(2.2) + [0, .05, 0], p, 9.5); boy = (420, 420)
         else: kam = (np.array(r(6.)) + [0, 1.35, 0], [0, max(T, 1.75) / 2, 0], 21 * max(T, 1.75) / 1.8); boy = (230, 380)

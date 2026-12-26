@@ -21,8 +21,10 @@ import { keep } from './pismis.js';
  * Hepsi 2 ağ + temas gölgesi + en çok 3 balon: gölge geçişi dahil 14 çizimin altında.
  * Sesler view.cues'a yazılır ({n, list:[{name,x,y,z,g}]}); audio.js oradan okur ve boşaltır. view.wall: yanlardaki duvarın yakınlığı (life-pass.js).
  */
+/** Canlı kadrodaki görünümler: yarış seyircisinin ilk n'i ve parktakilerin hepsi. */
+const PARKTAKI = n => LOOKS.map((_, i) => i).filter(i => i < n || i >= 16);
 const COUNT = {
-  low: { people: 10, fans: 8, cats: 4, gulls: 5, doves: 5, cars: 3, boats: 3 }, mid: { people: 16, fans: 16, cats: 6, gulls: 8, doves: 7, cars: 4, boats: 4 }, high: { people: 26, fans: 16, cats: 9, gulls: 12, doves: 10, cars: 5, boats: 6 },
+  low: { people: 10, fans: PARKTAKI(8), cats: 4, gulls: 5, doves: 5, cars: 3, boats: 3 }, mid: { people: 16, fans: PARKTAKI(16), cats: 6, gulls: 8, doves: 7, cars: 4, boats: 4 }, high: { people: 26, fans: PARKTAKI(16), cats: 9, gulls: 12, doves: 10, cars: 5, boats: 6 },
 };
 /** Kademe uzaklıkları (m) ve kaba ağların küme boyu (m): insan 1.7 m, 16 m öteden bir telefonda ~80 piksel. */
 const LOOK = {
@@ -44,20 +46,20 @@ export function createFloor(ground) {
 /** Bütün canlıların ölçüleri ve iki ağın verisi (Rig.cook). n: kaçar tane, V: LOOK. Pişmiş dünyada (pismis.js) hazır gelir. */
 function breed(n, V) {
   const soft = new Rig(), hard = new Rig(), many = (k, f) => Array.from({ length: k }, (_, i) => f(i));
-  return { people: many(n.people, i => buildPerson(soft, CAST[i], i + 3)), fans: many(n.fans, i => buildFan(soft, LOOKS[i])), cats: many(n.cats, i => buildCat(soft, i)), gulls: many(n.gulls, () => buildGull(soft)), doves: many(n.doves, i => buildDove(soft, i)), vans: n.cars ? buildVehicles(hard, n.cars) : [], boats: buildBoats(hard, n.boats), soft: soft.cook(V), hard: hard.cook({ cell: 0.12, far: 0.3 }) };
+  return { people: many(n.people, i => buildPerson(soft, CAST[i], i + 3)), fans: n.fans.map(i => buildFan(soft, LOOKS[i], i)), cats: many(n.cats, i => buildCat(soft, i)), gulls: many(n.gulls, () => buildGull(soft)), doves: many(n.doves, i => buildDove(soft, i)), vans: n.cars ? buildVehicles(hard, n.cars) : [], boats: buildBoats(hard, n.boats), soft: soft.cook(V), hard: hard.cook({ cell: 0.12, far: 0.3 }) };
 }
 
 export function createLife({ scene, world, ground: solid, quality = {}, bus = null }) {
   const ground = createFloor(solid);
   const C = COUNT[quality.level] || COUNT.mid, V = LOOK[quality.level] || LOOK.mid, shade = quality.shadows !== false && quality.level !== 'low', r = rng(8), walk = world.walkPaths || [], paths = world.carPaths || [], skin = peopleTexture(quality.level), mat = lifeMaterial(skin);
-  const spots = catSpots(ground, walk, C.cats, r), yards = openSpots(ground, walk, 40, rng(19)), { people, fans: crew = [], cats, gulls, doves, vans, boats, soft, hard } = world.takeLife?.() || keep('canli', breed({ people: walk.length && C.people, fans: world.seyirci?.length ? C.fans : 0, cats: spots.length, gulls: C.gulls, doves: yards.length && C.doves, cars: paths.length && C.cars, boats: C.boats }, V));
+  const spots = catSpots(ground, walk, C.cats, r), yards = openSpots(ground, walk, 40, rng(19)), { people, fans: crew = [], cats, gulls, doves, vans, boats, soft, hard } = world.takeLife?.() || keep('canli', breed({ people: walk.length && C.people, fans: world.seyirci?.length ? C.fans : [], cats: spots.length, gulls: C.gulls, doves: yards.length && C.doves, cars: paths.length && C.cars, boats: C.boats }, V));
   const A = rigMesh(soft, 'canlilar', mat, { at: V.at, shade }), B = rigMesh(hard, 'araclar', mat, { at: V.at.map(d => d * 2.2), shade }); scene.add(A, B);
   const cues = { n: 0, list: Array.from({ length: 12 }, () => ({ name: '', x: 0, y: 0, z: 0, g: 1 })) };
   const sound = (name, x, y, z, g = 1) => { if (cues.n >= cues.list.length) return; const q = cues.list[cues.n++]; q.name = name; q.x = x; q.y = y; q.z = z; q.g = g; };
-  const nP = people.length, nC = cats.length, me = nP + nC + vans.length * 5 + OTHERS, discs = createDiscs(scene, ground, me + 4 + crew.length, V.discs, shade), sight = createFrustum(TURN_ROOM), talk = createTalk({ scene, n: V.talk }); let mated = 0;
+  const nP = people.length, nC = cats.length, kadro = nP + nC + vans.length * 5, me = kadro + crew.length + OTHERS, discs = createDiscs(scene, ground, me + 4, V.discs, shade), sight = createFrustum(TURN_ROOM), talk = createTalk({ scene, n: V.talk }); let mated = 0;
   const say = (kind, w, urgent) => talk.say(kind, w.d.voice, w, 1.95 * w.d.scale * (w.d.armUp ? 1.08 : 1), urgent), honk = c => talk.say('kornaci', '', c, c.d.kind === 'dolmus' ? 2.9 : 1.75, true);
   const walkers = createWalkers({ ground, paths: walk, D: people, mesh: A, sound, discs, say, sight }), kitty = createCats({ ground, spots, D: cats, mesh: A, sound, discs, sight, disc0: nP });
-  const fans = createFans({ D: crew, crowd: world.seyirci, show: world.showFan || (() => {}), mesh: A, discs, disc0: me + 4, sight, say, sound, level: quality.level });
+  const fans = createFans({ D: crew, crowd: world.seyirci, show: world.showFan || (() => {}), mesh: A, discs, disc0: kadro, sight, say, sound, level: quality.level });
   const quay = world.places?.harbor || { x: 8, y: 2, z: 171 }, perches = [[-9, 5], [-7.4, 6.2], [7, 5.4], [15, 6]].map(([a, b]) => ({ x: quay.x + a, y: quay.y + 1, z: quay.z + b })).filter(p => { const h = ground.height(p.x, p.z, p.y); return h > 0.8 && h < quay.y + 1.2; });
   const flock = createFlock({ ground, spots: yards, D: doves, mesh: A, sound, sight }), sky = createGulls({ ground, D: gulls, mesh: A, sound, perches }), traffic = createTraffic({ ground, paths, D: vans, mesh: B, sound, discs, say: honk, sight, disc0: nP + nC }), sea = createBoats({ D: boats, mesh: B, sight }), pass = createPass({ ground: solid, sound, walkers: walkers.list, cars: traffic.cars });
   const air = { spin: 0, flip: 0, t: 0, top: 0, trick: false, told: false, was: false, mode: 'ride', steps: 0 }, foot = { x: 0, y: 0, z: 0, yaw: 0 }, eye = new THREE.Vector3(1e6, 0, 0); let quiet = 0, bell = false, link = 0; bus?.on('chain', e => { if (e.phase === 'link') link = e.n; }); bus?.on('bell', () => { bell = true; });
