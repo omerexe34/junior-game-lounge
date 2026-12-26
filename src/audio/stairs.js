@@ -34,7 +34,7 @@ export function createStairs(M) {
       if (fresh) { climb.next = -1; want = -1; } countBeats(S, v); if (fresh) sent = S.last; const now = ctx.currentTime, lag = Math.min(ctx.outputLatency || 0, 0.12), rate = stepRate(S, v), n = S.every, T = n / rate, fast = sat((v - 1.5) / 9.5);
       let i = S.next; while (i < sent + 0.5) i += n; // sıraya konmuş vuruşları atlar
       const seen = now + (i - S.step) / rate - lag; at = i === want ? at + (seen - at) * 0.2 : seen; // basamak sayacına yumuşakça bağlı kalır: ses saatinin sıçraması ritme geçmez
-      const K = kitOf(mat), open = lerp(3800, 7800, hard) * lerp(0.8, 1.05, fast); if (Math.abs(open - bright) > 80) tone.frequency.value = bright = open; const g = K[3] * lerp(0.33, 0.8, Math.pow(fast, 0.8));
+      const K = kitOf(mat), open = lerp(3800, 7800, hard) * lerp(0.8, 1.05, fast); if (Math.abs(open - bright) > 80) tone.frequency.value = bright = open; const g = K[3] * lerp(0.29, 0.67, Math.pow(fast, 0.8)); // hızlı basamak da inişin ağır vuruşunun altında kalır
       for (let k = 0; k < 4 && at < now + LOOK; k++) { if (at > now - 0.03) beat(i, Math.max(at, now + 0.001), T, n, hard, loose, fast, g, K); sent = i; i += n; at += T; } want = i;
     },
   };
