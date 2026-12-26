@@ -31,3 +31,8 @@ Hepsi 1.737.500 Coin: 72-137 saat. Bisikletlerin seviye kilidi kalkar, kilit fiy
 **Kaçmasın diye:** günlük hediye (7 gün, 1.000'den 5.000'e; gün kaçınca sıfırlanmaz, bekler), günde üç küçük görev (toplam 6.000), biriktirilen bisikletin göstergesi hep açık.
 **Dürüstlük kuralları:** indirimden önce fiyat şişirilmez, sahte sayaç yok, sürüşün ortasında satış penceresi yok, şans kutusu yok; oyunda para harcanmadan alınamayan bisiklet yok; toplu yarışta "herkes aynı bisiklet" seçeneği; çocuklar için mağazanın kendi onayı.
 **Gerekenler:** Play Console hesabı ve Play Billing, App Store'da StoreKit; satın alma sunucuda doğrulanır, Coin hesapta saklanır; mağaza sürümünde `BOL_PARA` false.
+
+## Durum
+- **Bitti:** fiyatlar (`src/data/catalog.js`), paketler, indirim takvimi, hediye ve görevler (`src/data/market.js`), oyuncunun durumu ve satın alma fişi (`store.js`: `daily takeDaily tasks takeTask waiting starter grant`), Coin sayfası (`src/ui/coins.js`; başlıktaki Coin düğmesi, garajdaki kasa ve "Coin al"). Sınama: `tests/market.test.mjs`, `tests/missions-economy.test.mjs`.
+- **Kalan:** gerçek satış. Kabuk `JFNative` üzerinden `native.buy(id)` → `{ receipt }` ve `native.prices()` → `{ id: '₺29,99' }` verecek (Play Billing, StoreKit); fişi sunucu doğrulayacak; satılan Coin hesapta saklanacak. O güne kadar düğme "Satış daha açılmadı" der, hiçbir şey vermez. Mağaza yapımında `BOL_PARA` kapalı olmalı. Oda yarışında "herkes aynı bisiklet" seçeneği de kaldı.
+- **Mağaza hesapları oyuncuda hazır** (Google Play ve App Store). Sözleşme, banka ve yayınla düğmesi oyuncunun işi; paket, metin, resim, form cevapları bizim. Önce Google Play.
