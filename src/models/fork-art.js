@@ -47,7 +47,7 @@ const ART = {
   rokko(L, w, up, o) {
     if (o.wrap && w.line === 'plus') { // gri bacakta siyah yazı: üstte iki satırlık kutu, altında bacağın dış yüzünü dolduran dev model adı aşağı iner
       const t = 0.290 + up, b = 0.0260; L.bar(t - 0.040, t, b - 0.0165, b + 0.0165); for (const [k, y] of [['ROK', t - 0.0190], ['KO', t - 0.0375]]) { const e = L.left ? 1 : -1, n = glyphs(k); L.ink(k, '#000', 0, 0.0285 / n.w * e, 0.0165 / CAP, 0, T1 - y, b - e * 0.01425 - L.s0); }
-      L.down(w.model, t - 0.045, b, 0.0400, { len: 0.172 }); return;
+      L.down(w.model, t - 0.045, b, 0.0400, { len: 0.200 }); return;
     }
     if (o.wrap) { // Oyuncunun fotoğrafındaki düzen: dev model adı bacağın iç yüzünde, dışarıda yalnız altta iki satırlık beyaz kutu
       const s = -0.0325 * L.r / 0.0245, t = 0.112, b = 0.0175; L.ink(w.model, '#0f0', 0.140 / glyphs(w.model).w, 0, 0, -0.0290 / CAP, T1 - 0.288 - up, s - 0.0145 - L.s0);

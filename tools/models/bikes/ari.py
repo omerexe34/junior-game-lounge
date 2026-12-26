@@ -35,7 +35,7 @@ SSL, SSR = cift(SS, [(0, .0190), (.15, .0200), (.75, .0180), (1, .0150)], [(0, .
 CSL, CSR = cift(CS, [(0, .0170), (.20, .0130), (.42, .0145), (1, .0145)], [(0, .0165), (.25, .0160), (.6, .0140), (1, .0120)], eu=2.8, n=80)
 XI, XD = .0742, .0815  # kulağın iç ve dış yüzü
 _dr = lambda y, z, r: (ax[1] + y, ax[2] + z, r)
-KULAK = yumusat(shapely.unary_union([K.hull(_dr(0, 0, .0165), _dr(.0260, .0060, .0100)), K.hull(_dr(.0260, .0060, .0100), _dr(.0340, .0180, .0080)), K.hull(_dr(0, .002, .0158), _dr(-.0170, .0360, .0118)), K.hull(_dr(.030, .010, .006), _dr(-.0110, .0340, .006)).intersection(K.hull(_dr(.008, .016, .012)))]), .010, .0010)
+KULAK = yumusat(shapely.unary_union([K.hull(_dr(0, 0, .0165), _dr(.0165, .0130, .0100)), K.hull(_dr(.0165, .0130, .0100), _dr(.0300, .0330, .0055)), K.hull(_dr(0, .002, .0158), _dr(-.0170, .0340, .0112)), K.hull(_dr(.022, .022, .005), _dr(-.0130, .0300, .005)).intersection(K.hull(_dr(.002, .018, .012)))]), .009, .0010)
 KAL = 1.36  # arka kaliper üst maşanın üstünde
 
 
@@ -82,7 +82,7 @@ def sargi(f):
     LB = float(np.linalg.norm(np.diff(SARGI.C, axis=0), axis=1).sum())
     def yuz(t, a, d):
         s = t * LB; k = np.mod(s / .0092 - .16 * np.sin(a + .4), 1); uc = np.clip(np.minimum(t, 1 - t) / .012, 0, 1); return SARGI.surf(t, a, (.0011 * (1 - k) * np.clip(k / .10, 0, 1) * d + .0004 * np.sin(s * 95 + a) - .0002) * uc - .0030 * (1 - uc))
-    for kod, m_, n_, d in zip(CODE, (260, 130, 14, 8), (24, 16, 10, 7), (1, .8, 0, 0)):
+    for kod, m_, n_, d in zip(CODE, (210, 120, 14, 8), (20, 14, 10, 7), (1, .8, 0, 0)):
         P = np.array([[yuz(t, a, d) for a in np.arange(n_) / n_ * 2 * np.pi] for t in np.linspace(0, 1, m_)]); T = np.gradient(P, axis=0); Q = np.roll(P, -1, 1) - np.roll(P, 1, 1); N = np.cross(T, Q); N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-12
         if (N * (P - P.mean(1, keepdims=True))).sum() < 0: N = -N
         i, j = (g.ravel() for g in np.meshgrid(np.arange(m_ - 1), np.arange(n_), indexing='ij')); j2 = (j + 1) % n_; q = lambda a, c: a * n_ + c; t = np.concatenate([np.stack([q(i, j), q(i + 1, j), q(i + 1, j2)], 1), np.stack([q(i, j), q(i + 1, j2), q(i, j2)], 1)])
