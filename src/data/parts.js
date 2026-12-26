@@ -18,7 +18,7 @@ export const sameModel = (a, b) => a.slot === b.slot && a.name === b.name;
 export const FACTORY = { paint: 'p_orj', paint2: 'c2_orj', fork: 'ma_orj', shock: 'am_orj', brakes: 'br_orj', rotor: 'di_orj', tires: 'ti_orj', rims: 'ri_orj', hub: 'hu_orj', bar: 'gi_orj', grips: 'el_orj', saddle: 'se_orj', pedals: 'pe_orj' };
 
 /** Bisikletin fabrikadan gelen göbeği; tabloda adı olmayan bisiklette sıradan 24 dişlidir. */
-const HUBS = { marti: 'hu_18', kaya: 'hu_18', yoruk: 'hu_24', keci: 'hu_24', cakal: 'hu_24', ari: 'hu_faith5_mor', taklaci: 'hu_profila_siyah', poyraz: 'hu_dt18', sahin: 'hu_dt36', devran: 'hu_dt36', kartal: 'hu_faith4_siyah', yaman: 'hu_faith5_siyah', firtina: 'hu_dt54', kackar: 'hu_hydro_siyah', kasirga: 'hu_hydro_siyah', ida: 'hu_kris_siyah' };
+const HUBS = { marti: 'hu_18', kaya: 'hu_18', yoruk: 'hu_24', keci: 'hu_24', cakal: 'hu_24', ari: 'hu_faith5_mor', taklaci: 'hu_profila_siyah', poyraz: 'hu_dt36', sahin: 'hu_dt36', devran: 'hu_dt36', kartal: 'hu_faith4_siyah', yaman: 'hu_faith5_siyah', firtina: 'hu_dt54', kackar: 'hu_hydro_siyah', kasirga: 'hu_hydro_siyah', ida: 'hu_kris_siyah' };
 export const stockHub = bike => HUBS[bike.id] || 'hu_24';
 /**
  * Göbeklerin sesi (alanların anlamı audio/hub.js'te): vuruş sayısı, takım, düzensizlik, keskinlik, kovanın tınıları [Hz, Q, pay], üst sınır, düzey. Diş sayıları gerçektir, tınılar kulakla ayarlandı:
