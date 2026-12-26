@@ -101,7 +101,7 @@ def box(f, core):
     """Alt borunun sırtındaki eşya gözü: conta payıyla ayrılan kapak, mandalı ve üstündeki matara cıvataları."""
     t0, t1 = .275, .585; ts = np.linspace(t0, t1, 40); mid = [back(t)[0][1:] for t in ts]; nn = [back(t)[1][1:] for t in ts]
     lid = slab(shapely.Polygon([p + n * .02 for p, n in zip(mid, nn)] + [p - n * .012 for p, n in zip(mid, nn)][::-1]).buffer(0), -.0185, .0185, .004)
-    f.add(peel(M.solid(cover(core, S.S(lambda p: lid.fn(p) - .0015, lid.lo - .002, lid.hi + .002), -.0026, .0004, .0004), .0012, half=True), core), 'rubber', 1); f.add(peel(M.solid(cover(core, lid, -.0026, .0013, .0008), .0013, half=True), core), 'paint')
+    f.add(peel(M.solid(cover(core, S.S(lambda p: lid.fn(p) - .0015, lid.lo - .002, lid.hi + .002), -.0026, .0004, .0004), .0012, half=True), core), 'rubber', 1); f.add(peel(M.solid(cover(core, lid, -.0026, .0013, .0008), .0013, half=True), core), 'paint', 3)
     for t in (.375, .485): p, n = back(t, .0012); f.add(M.lathe([(.0070, -.001), (.0070, .0010), (.0062, .0017), (.0036, .0017)], p, n, 20), 'ano', 1); f.add(M.bolt(p + n * .0008, n, .0042, h=.0026, kind='dome', seg=14), 'steel', 1)
     p, n = back(.305, .0012); u = np.array([0, -n[2], n[1]]); R = np.stack([[1, 0, 0], n, u]); f.add(M.solid(S.union(S.box(p, (.0125, .0034, .0062), R, .0022), S.box(p + n * .0030 - u * .003, (.0055, .0022, .0050), R, .0016), k=.002), .0009, half=True), 'ano')
 
@@ -159,7 +159,8 @@ def slap():
     """Zincir maşasının ve üst kolun zincire bakan yüzündeki kaburgalı lastik."""
     C = K.curve2([b(.0360, -.0430), b(.0250, -.0800), b(.0120, -.1500), b(.0050, -.2400), b(.0040, -.3500), b(.0100, -.4400)], 200); low = K.band(C[22:176:6], .040, .0015); high = K.band([b(.2240, -.1945), b(.1500, -.2740), b(.0800, -.3530)], -.0045, .030); core = swing(True); c = lambda q: np.clip(q, 0, 1)
     def ribs(p): t = (p[:, 2] - o.bb[2]) / .0135 % 1; k = c((.30 - np.abs(t - .5)) / .10); return .0024 * k * k * (3 - 2 * k) * c((SEAM(p) + .0040) / .002)
-    return [cover(core, slab(low.intersection(shapely.box(*b(-.1, -.36)[1:], *b(.09, -.098)[1:])), -.2, 0), -.0024, .0016, .0012, ribs), cover(core, slab(high, -.2, 0), -.0024, .0018, .0010)]
+    side = slab(low.intersection(shapely.box(*b(-.1, -.36)[1:], *b(.09, -.098)[1:])), -.2, 0); up = slab(high, -.2, 0)  # uzak düzeyde (4) kaburgasız ve kalın: altındaki maşa sadeleşince boya dışarı taşmasın
+    return [(cover(core, side, -.0024, .0016, .0012, ribs), 1), (cover(core, up, -.0024, .0018, .0010), 1), (cover(core, side, -.0024, .0042, .0010), 4), (cover(core, up, -.0024, .0034, .0010), 4)]
 
 
 OUT = {'rear': (b(.0300, -.285, .0690), M.unit(np.array([.20, .30, -.93]))), 'gear': (d_(-.0045, .044, -.0905), M.unit(np.array([-.14, -.22, -.96])))}
@@ -168,7 +169,7 @@ OUT = {'rear': (b(.0300, -.285, .0690), M.unit(np.array([.20, .30, -.93]))), 'ge
 def stay():
     """Tek parça karbon arka üçgen."""
     s = part('stay', 1.55); core = swing(); raw, skin = split(M.solid(core, .0016), lambda v, n: np.maximum(SEAM(v), .0025 - WEB(v, 1.0))); s.add(skin, 'paint'); s.add(raw, 'rubber')
-    for g in slap(): s.add(peel(M.solid(g, .0013), core), 'rubber')
+    for g, keep in slap(): s.add(peel(M.solid(g, .0013), core), 'rubber', keep)
     F.pivot_cap(s, P2, .0500, .0118, 'ano'); F.pivot_cap(s, P3, .0506, .0112, 'ano'); s.add(M.rod(X(ax, -.0905), X(ax, .0880), .0060, seg=20), 'steel'); s.add(M.bolt(X(ax, .0852), (1, 0, 0), .0100, h=.0034, hexr=.0036, kind='dome'), 'ano')
     hang = K.soft(K.hull((ax, .0125), (d_(-.027, .010), .0078)), .002).difference(K.disc(ax, .0061)); s.add(M.plate(hang, -.0905, -.0838, .0007), 'ano'); s.add(M.bolt(X(d_(-.027, .010), -.0905), (-1, 0, 0), .0055, kind='cap'), 'steel', 1)
     for e, k in ((1, 'rear'), (-1, 'gear')): gland(s, core, *OUT[k], .62, 'rubber')
