@@ -17,7 +17,7 @@ export function createCard(ctx) {
   const slip = h('div.fis', null, name, h('div.kderece', null, value, seal), note, aim, board, rows, h('div.ktoplam', null, sum, total), gift, next);
   let r = null, t0 = 0, told = true, hit = true, open = false, shown = -1;
   const go = fn => () => { if (performance.now() - t0 > GUARD) fn(); }, ready = () => !!ctx.missions?.nextBuy?.ok;
-  const again = ctx.btn('btn', t('Again'), go(() => ctx.leave(() => ctx.act('startMission', r.id)))), garage = ctx.btn('btn', t('Garage'), go(() => ctx.open(ready() ? 'shop' : 'garage'))), free = ctx.btn('btn', t('Free ride'), go(() => ctx.leave()));
+  const again = ctx.btn('btn', t('Again'), go(() => ctx.leave(() => ctx.act(r.kind === 'race' ? 'lift' : 'startMission', r.id)))), garage = ctx.btn('btn', t('Garage'), go(() => ctx.open(ready() ? 'shop' : 'garage'))), free = ctx.btn('btn', t('Free ride'), go(() => ctx.leave()));
   const pic = photo(''), upName = h('h3'), drop = h('p'), card = h('div.mkart.resimli', null, pic, h('div', null, upName, drop), ctx.btn('btn.yellow', t('To the top'), go(() => ctx.leave(() => ctx.act('lift', r.up?.id))), { 'data-focus': true }));
   const el = h('section.screen.kart', { role: 'dialog', 'aria-label': t('Result') }, slip, h('div.kson', null, h('div.kkucuk', null, again, garage, free), card));
 

@@ -118,14 +118,15 @@ export function createRivals({ ground, store, bus, count = 5 }) {
     if (q.down > 0) { q.down -= dt; q.d = Math.hypot(v.x - p.pos.x, v.y - p.pos.y, v.z - p.pos.z); if (q.down < 0.25) tr.shown = Math.max(0.02, q.down * 4); if (q.down > 0) return; v.mode = 'ride'; v.fresh = true; tr.shown = 0.02; q.rate = 0.1; }
     // Yol: önündekine çarpmaz, arkasındakine yer açar. x: yanında (sağ +), f: ilerisinde kalan öteki
     const s = Math.sin(v.yaw), c = Math.cos(v.yaw), sp = Math.hypot(v.vx, v.vz), own = sp / Math.max(0.3, q.rate); let cap = 9, floor = 0, push = 0, lane = q.lane; const roomR = Math.min(room(ride.right, ride, q.t), room(ride.right, ride, q.t + 0.45)), roomL = Math.min(room(ride.left, ride, q.t), room(ride.left, ride, q.t + 0.45));
-    const meet = (x, y, z, vx, vz, me) => {
+    const meet = (x, y, z, vx, vz, me, yields) => {
       const dx = x - v.x, dz = z - v.z, f = dx * s + dz * c, e = dx * c - dz * s, dy = y - v.y; if (f > 11 || f < -7 || Math.abs(e) > 2.4 || Math.abs(dy) > 2.2) return; const theirs = vx * s + vz * c, close = f > 0 ? sp - theirs : theirs - sp; if (Math.abs(f) > LONG + 0.4 && close < 0.3) return;
       const now = q.side, at = now + e, goR = roomR - at, goL = at + roomL, way = Math.abs(e) > 0.35 ? -Math.sign(e) : goR >= goL ? 1 : -1, free = way > 0 ? goR : goL, k = free >= WIDE - 0.1 ? way : (way > 0 ? goL : goR) >= WIDE - 0.1 && Math.abs(f) > 1.6 ? -way : 0, short = WIDE + 0.1 - Math.abs(e);
-      if (short > 0) { if (k) { const to = at + k * (WIDE + 0.15); lane = to; push = Math.max(push, Math.abs(f) < LONG + 1.5 ? 1 : 0.6); } else if (Math.abs(f) < LONG) push = Math.max(push, 0.4);
-        if (f > 0 && f < LONG + 3 && short > 0.12) { if (me && Math.abs(theirs) < 0.8) q.wait += dt; else q.wait = Math.max(0, q.wait - dt); if (q.wait < PATIENCE || !me) cap = Math.min(cap, Math.max(0, theirs + (f - LONG) * 1.6) / Math.max(1, own)); }
+      if (short > 0) { if (k) { const to = at + k * (WIDE + 0.15); lane = to; push = Math.max(push, Math.abs(f) < LONG + 1.5 ? 1 + short : 0.6); } else if (Math.abs(f) < LONG) push = Math.max(push, 0.4);
+        if (yields && f > 0 && f < LONG + 3 && short > 0.12) { if (me && Math.abs(theirs) < 0.8) q.wait += dt; else q.wait = Math.max(0, q.wait - dt); if (q.wait < PATIENCE || !me) cap = Math.min(cap, Math.max(0, theirs + (f - LONG) * 1.6) / Math.max(1, own)); }
         if (f <= 0 && f > -LONG && me && theirs > sp - 0.2) floor = Math.max(floor, Math.min(1.35, (theirs + (LONG + f) * 1.1) / Math.max(1, own))); }
     };
-    if (p.mode !== 'crash') meet(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.z, true); for (const o of field5) if (o !== q && !o.view.hidden && !o.out && o.down <= 0) meet(o.view.x, o.view.y, o.view.z, o.view.vx, o.view.vz, false);
+    if (p.mode !== 'crash') meet(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.z, true, true); for (const o of field5) if (o !== q && !o.view.hidden && !o.out && o.down <= 0) meet(o.view.x, o.view.y, o.view.z, o.view.vx, o.view.vz, false, o.u > q.u); // iki rakipten yalnız gerideki bekler: köşede ikisi de ötekini önünde görüp durmasın
+   
     let goal = clamp(want, 0, 2); if (v.air) goal = clamp(goal, 1 - AIR, 1 + AIR); else { if (floor > goal) goal = floor; if (cap < goal) goal = cap; } const slow = goal < q.rate && cap < 1 ? 9 : 2.6; q.rate = damp(q.rate, goal, v.air ? 9 : slow, dt); if (v.air) q.rate = Math.max(0.85, q.rate);
     if (q.stand) { q.stand.k = Math.max(0, q.stand.k - dt * 0.42); q.rate = Math.min(q.rate, 1 - q.stand.k * 0.94); if (!q.stand.k) q.stand = null; }
     q.t += q.rate * dt; ride.at(q.t, v, q.rate); const was = q.u; q.u = place01(ride, q.t);
