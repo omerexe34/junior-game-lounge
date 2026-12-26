@@ -10,7 +10,7 @@ const LETTERS = 'ABCDEFGHJKMNPQRSTVWXYZ23456789'; // kurtarma kodunda birbirine 
 const COMMON = 'password password1 passw0rd qwerty123 iloveyou sunshine princess football baseball superman trustno1 starwars whatever computer michelle jennifer 1q2w3e4r 1qaz2wsx abc12345 letmein1 welcome1 freeride juniorfreeride'.split(' '), ROWS = '01234567890 09876543210 abcdefghijklmnopqrstuvwxyz qwertyuiopasdfghjklzxcvbnm'.split(' ');
 
 const sha = s => createHash('sha256').update(s).digest('base64url'), same = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
-const letters = n => Array.from({ length: n }, () => LETTERS[randomInt(LETTERS.length)]).join(''), bare = code => String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const letters = n => Array.from({ length: n }, () => LETTERS[randomInt(LETTERS.length)]).join(''), bare = code => (typeof code === 'string' && code.length < 100 ? code.toUpperCase().replace(/[^A-Z0-9]/g, '') : '');
 
 /** Parola özeti: "s1$logN$r$p$tuz$özet". Ayarlar özetin yanında durur, ileride ağırlaştırılınca eskiler de çalışır. */
 function crypt(password, salt, logN, r, p) {

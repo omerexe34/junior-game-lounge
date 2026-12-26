@@ -18,8 +18,8 @@ async function start(options = {}) {
   async function api(method, path, body, token, headers = {}) { const r = await fetch(`http://127.0.0.1:${port}${path}`, { method, headers: { ...(token && { authorization: 'Bearer ' + token }), ...(body !== undefined && { 'content-type': 'application/json' }), ...headers }, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }), text = await r.text(); return { status: r.status, headers: r.headers, ...(r.headers.get('content-type')?.includes('json') ? JSON.parse(text) : { text }) }; }
 
   /** Bir telefon. got: gelen yazılı iletiler, seats: yer -> son durum. */
-  async function phone({ user = null, map = 'm1', wear = { bike: 'dere' }, back = false, hello = true } = {}) {
-    user ||= app.accounts.guest(); const ws = new WebSocket(`ws://127.0.0.1:${port}/ride`), clock = createClock(), got = [], seats = new Map(); let from = 0; open.add(ws);
+  async function phone({ user = null, map = 'm1', wear = { bike: 'dere' }, back = false, hello = true, ip = '' } = {}) {
+    user ||= app.accounts.guest(); const ws = new WebSocket(`ws://127.0.0.1:${port}/ride`, ip ? { headers: { 'x-forwarded-for': ip } } : undefined), clock = createClock(), got = [], seats = new Map(); let from = 0; open.add(ws);
     const p = {
       user, ws, got, seats, clock, packets: 0, bytes: 0, closed: null, send: m => ws.send(typeof m === 'string' ? m : JSON.stringify(m)), raw: b => ws.send(b),
       /** Sıradaki t iletisini bekler; öncekileri geçer. where: aranan. */

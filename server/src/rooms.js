@@ -85,7 +85,7 @@ export function createRooms({ scores, now = () => performance.now(), random = Ma
       quick(r, m) { let best = null; for (const room of rooms.values()) if (room.open && room.map === r.map && room.code !== m.not && room !== r.room && live(room) < SEATS && (!best || live(room) > live(best))) best = room; enter(r, best || make(r, true, m.hour)); },
       create(r, m) { enter(r, make(r, false, m.hour)); },
       /** again: sunucu yeniden başlamış, odadakiler aynı adla yeniden toplanıyor; ilk gelen odayı açar. */
-      join(r, m) { const code = String(m.code ?? '').toUpperCase(), room = CODE.test(code) ? rooms.get(code) : null; if (!room && !(m.again === true && CODE.test(code) && !rude(code))) refuse('no_room'); if (room && room.map !== r.map) refuse('map'); enter(r, room || make(r, m.open === true, m.hour, code)); },
+      join(r, m) { const code = typeof m.code === 'string' ? m.code.toUpperCase() : '', room = CODE.test(code) ? rooms.get(code) : null; if (!room && !(m.again === true && CODE.test(code) && !rude(code))) refuse('no_room'); if (room && room.map !== r.map) refuse('map'); enter(r, room || make(r, m.open === true, m.hour, code)); },
       leave: r => leave(r),
       wear(r, m) { const w = readWear(m.wear), wait = wears.take(r.user); if (wait) refuse('slow', 429, { wait }); r.wear = w; if (r.room) tell(r.room, { t: 'in', r: face(r) }, r); },
       call(r, m) { if (!Number.isInteger(m.k) || !CALLS[m.k]) refuse('bad'); const room = inside(r), wait = calls.take(r.user); if (wait) refuse('slow', 429, { wait }); tell(room, { t: 'call', s: r.seat, k: m.k }, r); },
