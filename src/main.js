@@ -77,7 +77,7 @@ async function boot() {
 
   // Oyuncu. Başlık ekranında sinema sürücüsünü oynatır (demo): kendi bisikleti ve giysisiyle, ama filmin transferlerine yeten hız ve dengeyle; olayları görev ve ödüllere ulaşmaz.
   // Deneme sürüşü (trial): dükkândaki bisiklet TRY_TIME saniye bedava sürülür.
-  let shown = store.data.loadout, demo = true, trial = null; const wear = () => (trial ? { ...withBike(store.data.loadout, trial.id), paint: 'p_orj' } : store.data.loadout);
+  let shown = store.data.loadout, demo = true, trial = null; const wear = () => (trial ? withBike(store.data.loadout, trial.id) : store.data.loadout);
   const pbus = { on: bus.on, emit(k, d) { if (!demo) bus.emit(k, d); } };
   let stats = deriveStats(wear()); const film = deriveStats(PRO_LOADOUT), ph = createPhysics({ ground, bus: pbus, stats: () => (demo ? film : stats), geo: () => byId[wear().bike].geo, obstacles: life }), P = ph.player;
   const tricks = createTricks({ bus, player: P }), cam = createCamera({ camera, ground, input, reduced: REDUCED }), fx = createFx({ scene, renderer, ground });
