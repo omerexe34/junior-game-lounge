@@ -5,6 +5,7 @@ import { createBike } from '../models/bike.js';
 import { BONE } from '../models/bike-spec.js';
 import { createHeadlamp } from '../models/headlamp.js';
 import { createRider } from '../models/rider.js';
+import { accent } from './stair-beat.js';
 import { createWheels } from './wheels.js';
 
 /** Yük altındaki lastiğin yere yayılan payı (m). */
@@ -70,7 +71,15 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     const w = wheels.update(dt, byId[worn.bike].geo, hs, Math.max(P.crouch, 0), bike.points.axleF, bike.points.axleR, rise); o.compF = w.compF; o.compR = w.compR; o.steer += w.bar;
     // Pedala asılınca bisiklet basan bacağın karşısına yatar; hızlandıkça azalır
     const B = bike.points, push = pedal ? sat((8.5 - hs) / 6) * sat(0.35 + w.accel * 0.3) : 0; sway = damp(sway, push, 7, dt); const roll = w.roll + sway * 0.1 * clamp((B.pedalL.z - B.pedalR.z) / 0.34, -1, 1);
-    vf.translateY(w.heave); vf.rotateX(-w.shake); vf.rotateZ(roll); rp.heave = w.fastH; rp.shake = w.fastS; rp.roll = roll; rp.accel = w.accel; if (w.hit) cam.jolt?.(w.hit);
+    const f = flair(dt), out = f * 0.2, yaw = f * 0.15; if (f) { vf.translateX(0.9 * Math.sin(out) - 0.3 * Math.sin(yaw)); vf.rotateY(yaw); o.steer -= yaw; } // bisiklet sürücünün kalçasından sallanır: tekerler yana açılır, ön teker gidilen yöne bakar
+    vf.translateY(w.heave); vf.rotateX(-w.shake); vf.rotateZ(roll + out); rp.heave = w.fastH; rp.shake = w.fastS; rp.roll = roll + out; rp.hinge = f ? 0.9 : 0; rp.twist = yaw; rp.accel = w.accel; if (w.hit) cam.jolt?.(w.hit);
+  }
+  /** Uzun uçuşta sürücünün üslubu (-1..1): bisiklet altında biraz yana açılır, inmeden toplanır; her uçuşta başka yana, başka ölçüde. Hareket, takla ve dönüş varken karışmaz. */
+  let flairK = 0.0001, flairS = 0.5, flights = 0, up = false;
+  function flair(dt) {
+    if (P.airborne && !up) { const q = accent(++flights * 1.7, -1, 1); flairS = Math.sign(Math.abs(P.steer) > 0.25 ? P.steer : q) * (0.6 + 0.4 * Math.abs(q)); } up = P.airborne; const L = P.landing;
+    const want = up && L && !P.trick && Math.abs(P.spin) < 0.2 && Math.abs(P.flip) < 0.3 ? flairS * smooth(0.5, 1.2, P.airTime + L.t) * smooth(0.06, 0.25, P.airTime) * smooth(0.2, 0.5, toLand) : 0;
+    flairK = damp(flairK, want, want ? 6 : 10, dt); return Math.abs(flairK) > 0.002 ? flairK : 0;
   }
 
   /** Pedal çevrilmiyorken kollar yere paraleldir; yatarken dıştaki ayak aşağıda durur, içteki pedal yere değmez. İnişte ve havada çevrilmez. */
