@@ -1,7 +1,7 @@
 import { clamp, sat, smooth, wrap } from '../core/math.js';
 import { mountainField } from '../world/mountain-field.js';
 import { isRoad } from '../world/mountain-mesh.js';
-import { STAIRS } from '../world/town-plan.js';
+import { ALL_STAIRS as STAIRS } from '../world/macka-plan.js';
 
 /**
  * Yardımın bildiği hatlar: merdiven eksenleri, transfer kalkışları ve dağ yolları.

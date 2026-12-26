@@ -4,7 +4,7 @@ import { runUp } from './missions-aim.js';
  * Hatlar: oyunun döngüsü "in, yukarı çık, in" bunların üstünde döner. Her hat tepeden başlayan bir yarıştır. Yukarı çıkan oyuncu ilk takın
  * gerisine yuvarlanırken bırakılır (main.js lift); takı geçince süre işler, geri sayım yoktur.
  */
-const ORDER = ['tepedenLimana', 'dag_slalom', 'dag_sarikiz', 'batiHatti', 'dag_cam', 'gecitler', 'dag_kaz']; // kolaydan zora, kasaba ile dağ dönüşümlü
+const ORDER = ['tepedenLimana', 'dag_slalom', 'dag_sarikiz', 'batiHatti', 'dag_cam', 'gecitler', 'dag_kaz', 'macka']; // kolaydan zora, kasaba ile dağ dönüşümlü
 const ROLL = { back: 7, v: 6.5 }; // ilk taka uzaklık (m) ve bırakılış hızı (m/s)
 
 export function createLineBook({ list, ground, data: D }) {

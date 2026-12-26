@@ -1,4 +1,4 @@
-import { STAIRS } from '../world/town-plan.js';
+import { ALL_STAIRS as STAIRS, TAILS } from '../world/macka-plan.js';
 import { stairPay } from './missions-econ.js';
 
 /**
@@ -12,7 +12,7 @@ const AIR = 0.35, FAR = 2.5, IDLE = 0.6; // sn, m: bundan kısa uçuş atlayış
 const BEAT = { from: 3, hold: 0.12, k: 0.35 }; // üçüncü halkadan sonra inişte dünya bu kadar (gerçek sn) ağırlaşır: ayrı bir an gibi durmaz, iniş daha tok gelir
 
 /** Merdivenlerin kolları ve sahanlıkları: yatay yeri, uzun ekseni ve yüzeyinin kotu. */
-const PARTS = STAIRS.flatMap(s => s._parts.map(p => ({ id: s.id, x: p.x, z: p.z, s: Math.sin(p.yaw), c: Math.cos(p.yaw), a: p.kind === 'fan' ? p.r : p.w / 2, l: p.kind === 'fan' ? p.r : p.len / 2, y: p.kind === 'flight' ? (p.yTop + p.yBot) / 2 : p.y, k: p.kind === 'flight' ? (p.yTop - p.yBot) / p.len : 0 })));
+const PARTS = [...STAIRS.flatMap(s => s._parts.map(p => ({ ...p, id: s.id }))), ...TAILS.map(p => ({ ...p, kind: 'flight' }))].map(p => ({ id: p.id, x: p.x, z: p.z, s: Math.sin(p.yaw), c: Math.cos(p.yaw), a: p.kind === 'fan' ? p.r : p.w / 2, l: p.kind === 'fan' ? p.r : p.len / 2, y: p.kind === 'flight' ? (p.yTop + p.yBot) / 2 : p.y, k: p.kind === 'flight' ? (p.yTop - p.yBot) / p.len : 0 }));
 /** Bu noktanın altındaki merdivenin kimliği; yoksa ''. pad: eşiğin ne kadar gerisi de onundur (m; eksiyse kenarından bu kadar içeri girmiş olmalı), high: yüzeyden en çok bu kadar yukarısı. Üstünden geçilen (ikizinin yanından uçulan) merdiven basılmış sayılmaz. */
 export function stairAt({ x, y, z }, pad, high = 0.35) {
   for (let i = 0; i < PARTS.length; i++) {
