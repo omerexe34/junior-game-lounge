@@ -3,7 +3,7 @@
  * onundur, boyası ve deseni küçük tuvallerden okunup üçgenlere yazılır (doku yok). Duruş aynı pose kodundandır: bike.update ile rider.update kemikleri yazar, burada çizilen ağa taşınır.
  */
 import { BufferAttribute, BufferGeometry, Color, Matrix4, Mesh, MeshStandardMaterial, Sphere, Vector3 } from 'three';
-import { finish } from '../core/slice.js';
+import { WAIT, finish } from '../core/slice.js';
 import { DEFAULT_LOADOUT, worn } from '../data/catalog.js';
 import { createBike } from './bike.js';
 import { DESIGN } from './bike-art.js';
@@ -93,7 +93,7 @@ const _e = new Matrix4().elements, row3 = (o, i, m, k) => { for (let r = 0; r < 
  * dressing üreteçtir: ağ tezgâhta (bench) kurulur, bitince kemiklerle birlikte tek adımda değişir; o ana dek eski ağ kendi kemikleriyle durur. vf bisikletin, body sürücünün dünya matrisi (Matrix4).
  * plain: başlangıç donanımıyla kurulmuş başka bir uzak sürücü (dressed). Verilirse stand() onun ağını ödünç alır: yeni gelen, kendi giysisi hazırlanana dek de sürücü olarak görünür.
  */
-let bench = null;
+let bench = null, taken = null; // taken: tezgâhtaki iş; iki kişi aynı anda kurulursa (oda sayfasının resmi ile yoldaki sürücü) ikinci bekler, yoksa birinin giysisi ötekine geçer
 export function createFarRider({ quality, plain = null, light = WORLD }) {
   const bike = createBike(DEFAULT_LOADOUT, { lod: 1, lazy: true }), rider = createRider(DEFAULT_LOADOUT, { lod: 1, lazy: true }), lights = isLite(quality.level) ? new Lights(light, 0.9) : null, bone = lights ? null : { value: new Float32Array(FAR_BONES * 12) }, root = lights ? null : { value: new Float32Array(24) }, shown = lights ? null : { value: 1 }, mat = lights ? liteFar(lights) : deskFar(bone, root, shown), U = lights ? mat.uniforms.uBone.value : bone.value, T = lights ? mat.uniforms.uRoot.value : root.value, show = lights ? mat.uniforms.uShow : shown;
   const mesh = new Mesh(new BufferGeometry(), mat); mesh.name = 'uzak-surucu'; mesh.visible = false; mesh.matrixAutoUpdate = false; mesh.castShadow = false; mesh.receiveShadow = !lights; mesh.renderOrder = 3; const ball = mesh.boundingSphere = new Sphere(new Vector3(), 1.6); let part = 0, dressed = false, at = _e;
@@ -103,8 +103,8 @@ export function createFarRider({ quality, plain = null, light = WORLD }) {
   return {
     mesh, bike, rider, get dressed() { return dressed; }, get tris() { return dressed ? mesh.geometry.userData.levels[0] / 3 : 0; },
     *dressing(l) {
-if (plain && Object.keys(DEFAULT_LOADOUT).every(k => l[k] === DEFAULT_LOADOUT[k])) return swap(l, plain.mesh.geometry); bench ||= { bike: createBike(DEFAULT_LOADOUT, { lod: 1, lazy: true }), rider: createRider(DEFAULT_LOADOUT, { lod: 1, lazy: true }) }; yield;
-      yield* bench.bike.dressing(l); yield; yield* bench.rider.dressing(l); yield; const geo = yield* build(l, bench.bike, bench.rider, [quality.level === 'low' ? LOW : TARGET, TINY]); yield; swap(l, geo);
+if (plain && Object.keys(DEFAULT_LOADOUT).every(k => l[k] === DEFAULT_LOADOUT[k])) return swap(l, plain.mesh.geometry); const me = {}; while (taken) yield WAIT; taken = me; try { bench ||= { bike: createBike(DEFAULT_LOADOUT, { lod: 1, lazy: true }), rider: createRider(DEFAULT_LOADOUT, { lod: 1, lazy: true }) }; yield;
+      yield* bench.bike.dressing(l); yield; yield* bench.rider.dressing(l); yield; const geo = yield* build(l, bench.bike, bench.rider, [quality.level === 'low' ? LOW : TARGET, TINY]); yield; swap(l, geo); } finally { if (taken === me) taken = null; }
     },
     stand() { if (plain) swap(DEFAULT_LOADOUT, plain.mesh.geometry); },
     /** Hesaplanan duruşu ağa yazar. from: duruşu başka bir çift hesapladıysa (tam model) o. */

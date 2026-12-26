@@ -32,7 +32,7 @@ export function createOnline(ctx) {
   function draw() {
     const n = net(), S = n?.server, T = ctx.together; if (el.hidden) return; let show = server.el;
     if (n?.invite) { show = ask; text(from, t('Room {code} on {name}', n.invite)); } else if (n?.room && !address) {
-      show = room; plate.replaceChildren(h('small', null, t('Room')), h('b', null, n.room.code)); people(n); const busy = T?.busy; race.hidden = !!busy; race.classList.toggle('yellow', n.riders.size > 0); ride.classList.toggle('yellow', !n.riders.size || !!busy); state.hidden = !busy; if (busy) text(state, T.race.phase === 'open' ? t('Race starting: {name}', { name: t(T.item?.name || '') }) : t('Race on: {name}', { name: t(T.item?.name || '') }));
+      show = room; plate.replaceChildren(h('small', null, t('Room')), h('b', null, n.room.code)); people(n); const busy = T?.busy; const solo = !n.riders.size; race.hidden = busy || solo; call.classList.toggle('yellow', solo); ride.classList.toggle('yellow', !solo && busy); state.hidden = !busy; if (busy) text(state, T.race.phase === 'open' ? t('Race starting: {name}', { name: t(T.item?.name || '') }) : t('Race on: {name}', { name: t(T.item?.name || '') }));
     } else if (n?.phase === 'busy') show = wait; else if (S?.state === 'on' && !address) { show = lobby; const m = n.account.me; self.set({ name: m.name || t('You'), seat: 0, wear: ctx.act('wear'), sub: m.token ? t('Change name') : '' }); text(many, tn('{n} rider online|{n} riders online', S.riders)); many.hidden = !S.riders; }
     plate.hidden = call.hidden = show !== room; if (body.firstChild !== show) body.replaceChildren(show); where.hidden = !S?.name; text(where, t('Server')); server.draw();
   }

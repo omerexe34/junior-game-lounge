@@ -309,12 +309,12 @@ kbd {
 
 /* Birlikte yarış: hatlar fotoğrafıyla; soru levhası üst ortada, başparmakların arasında */
 .hsec { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(8rem, 1fr); gap: .75rem .9rem; min-height: 0; }
-.davetlevha { position: absolute; left: 50%; top: calc(.6rem + var(--st)); width: min(27rem, calc(100vw - 1.5rem)); margin-left: calc(min(27rem, 100vw - 1.5rem) / -2); display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); overflow: hidden; background: var(--kagit); border-radius: 4px; box-shadow: 0 0 0 3px var(--gece); animation: gel .16s ease-out; }
-.davetlevha .foto { position: absolute; width: 8.5rem; height: 100%; }
-.davetlevha > div { grid-column: 2; padding: .5rem .8rem .8rem; }
-.davetlevha p { font-weight: 700; line-height: 1.2; }
-.davetlevha h3 { font: 700 var(--y4)/1.1 var(--boya); }
-.davetlevha .ikili { margin-top: .45rem; }
+.davetlevha { position: absolute; left: 50%; top: calc(.6rem + var(--st)); width: min(39rem, calc(100vw - 1.5rem)); margin-left: calc(min(39rem, 100vw - 1.5rem) / -2); display: grid; grid-template-columns: 6rem minmax(0, 1fr) auto; align-items: center; gap: .9rem; overflow: hidden; padding: .55rem .6rem .8rem 0; background: var(--kagit); border-radius: 4px; box-shadow: 0 0 0 3px var(--gece); animation: gel .16s ease-out; }
+.davetlevha .foto { position: absolute; width: 6rem; height: 100%; }
+.davetlevha > div { grid-column: 2; }
+.davetlevha > .ikili { grid-column: 3; }
+.davetlevha p { font-size: var(--y2); font-weight: 700; line-height: 1.2; }
+.davetlevha h3 { font: 700 var(--y3)/1.1 var(--boya); }
 .gelenler { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .25rem; }
 .gelenler b { padding: .05rem .5rem .12rem; font-size: var(--y1); color: #fff; border-radius: 3px; }
 .sure { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--kiremit); transform-origin: 0 0; }
@@ -713,7 +713,8 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
   .hsec { grid-template-columns: 1fr 1fr; }
   .dgovde { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
   .dereceler .ust { flex-wrap: wrap; }
-  .davetlevha { top: calc(5rem + var(--st)); }
+  .davetlevha { top: calc(5rem + var(--st)); grid-template-columns: 6rem minmax(0, 1fr); }
+  .davetlevha > .ikili { grid-column: 2; }
   .sozler { top: 6.5rem; }
   .ikikayit { grid-template-columns: 1fr; }
   .sunucu .ikili, .oda .ikili { flex-wrap: wrap; min-width: 0; }

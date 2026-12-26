@@ -59,3 +59,9 @@ test('yeni gelen, giysisi hazırlanana dek başlangıç donanımıyla görünür
   a.stand(); b.stand(); assert.ok(a.dressed && a.mesh.geometry === base && b.mesh.geometry === base); assert.equal(a.bike.spec.R, plain.bike.spec.R); const it = a.dressing(loadoutOf({ bike: 'cakal' })), small = a.bike.spec; let n = 0; while (n++ < 40) it.next(); assert.ok(a.mesh.geometry === base && a.bike.spec === small, 'yarıda kemikler değişti'); finish(it); assert.ok(a.mesh.geometry !== base && a.bike.spec !== small);
   finish(b.dressing(loadoutOf({}))); assert.ok(b.mesh.geometry === base); a.tiny(true); b.stand(); plain.tiny(false); b.tiny(true); b.mesh.onBeforeRender(gl, null, cam); assert.ok(base.drawRange.start > 0); plain.mesh.onBeforeRender(gl, null, cam); assert.equal(base.drawRange.start, 0); a.stand(); b.dispose(); assert.equal(gone, 0);
 });
+
+test('iki sürücü aynı anda kurulur: tezgâh sırayla kullanılır, kimsenin giysisi ötekine geçmez', () => {
+  const A = { ...DEFAULT_LOADOUT, bike: 'kartal', jersey: 'je_siyah' }, B = { ...DEFAULT_LOADOUT, bike: 'ida', jersey: 'je_begonvil' }, make = () => createFarRider({ quality: { level: 'mid' } }), sum = f => { let s = ''; for (const [k, a] of Object.entries(f.mesh.geometry.attributes)) { let h = 0; for (let i = 0; i < a.array.length; i++) h = Math.imul(h ^ (a.array[i] * 1000 | 0), 16777619); s += k + h; } return s; };
+  const a = make(), b = make(); finish(a.dressing(A)); finish(b.dressing(B)); const want = [sum(a), sum(b)], c = make(), d = make(), L = [c.dressing(A), d.dressing(B)], left = new Set([0, 1]); while (left.size) for (const i of left) if (L[i].next().done) left.delete(i); assert.deepEqual([sum(c), sum(d)], want);
+  const e = make().dressing(A), f = make().dressing(B); for (let i = 0; i < 6; i++) e.next(); f.next(); e.return(); finish(f); // yarıda bırakılan tezgâhı bırakır
+});
