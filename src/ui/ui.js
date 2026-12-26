@@ -7,6 +7,7 @@ import { createQuick } from './quick.js';
 import { createStops } from './stops.js';
 import { createCard } from './kart.js';
 import { createHud } from './hud.js';
+import { createVoiceUI } from './ses.js';
 import { createOnline } from './online.js';
 import { createPerson } from './kisi.js';
 import { createRacePick } from './yarissec.js';
@@ -63,6 +64,7 @@ export function createUI(opts) {
     },
   };
 
+  ctx.voice = createVoiceUI(ctx); // konuşma: düğmesi göstergelerde, satırı oda sayfasında
   const hud = createHud(ctx), touch = createTouch(ctx); ctx.hints = touch.hints; ctx.toast = o => (top() ? tell : hud.toast)(o);
   /** Ekran açıkken göstergeler gizlidir: bildirim o zaman ekranın üstünde, altta ortada çıkar. */
   const note = h('div.note', { 'aria-live': 'polite' }); let noteT = 0;
@@ -79,7 +81,7 @@ export function createUI(opts) {
   for (const k in S) { S[k].el.hidden = true; screens.append(S[k].el); }
   /** Finalin iri yazısı: göstergelerin üstünde, kart açılana dek. */
   const big = h('div.haykir', { 'aria-live': 'polite' }); host.insertBefore(big, screens);
-  const ask = createRaceSign(ctx); screens.append(ask.el, note); // yarış sorusu ekranların da üstündedir
+  const ask = createRaceSign(ctx); screens.append(ask.el, ctx.voice.ask, note); // yarış sorusu ekranların da üstündedir
 
   const top = () => stack[stack.length - 1] || null;
   function paint() {

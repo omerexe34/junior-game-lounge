@@ -20,7 +20,7 @@ export function createOnline(ctx) {
   const self = figure(ctx, () => ctx.open('person', '')), many = h('small'), lobby = h('div.salon', null, h('div.kadro', null, self.el), h('div.giris', null, ctx.btn('btn.yellow.iri', [t('Ride together'), many], () => enter({ t: 'quick' }), { 'data-focus': true }), h('div.ikili', null, code, small(t('Join'), join)), small(t('New room for friends'), () => enter({ t: 'create' })), said), h('div.oalt', null, lists(), account(), where));
   // Oda
   const row = h('div.sira.scroll'), alone = h('p.yalniz', null, t('Nobody else is here yet. Send the code to a friend.')), state = h('p.odadurum', { 'aria-live': 'polite' }), go = createRaceButton(ctx, { 'data-focus': true }), race = go.btn, pick = ctx.btn('btn', t('Choose line'), () => ctx.open('racepick')), ride = small(t('Ride'), () => ctx.ride());
-  const room = h('div.salon.dolu', null, h('div.kadro', null, row, alone), h('div.oalt', null, race, pick, ride, state, h('i'), lists(), account(), small(t('Leave the room'), () => net()?.leave()))), figures = new Map();
+  const room = h('div.salon.dolu', null, h('div.kadro', null, row, alone), ctx.voice.row, h('div.oalt', null, race, pick, ride, state, h('i'), lists(), account(), small(t('Leave the room'), () => net()?.leave()))), figures = new Map();
   const from = h('p'), ask = h('div.oda', null, h('h3', null, t('Your friend rides on another server')), from, h('div.ikili', null, ctx.btn('btn.yellow', t('Go there'), () => { going = true; net().accept(); }), small(t('Not now'), () => net().refuse())));
   const wait = h('div.oda', null, h('h3', null, t('Going to the room')), h('div.ikili', null, small(t('Cancel'), () => { going = false; net()?.leave(); })));
 

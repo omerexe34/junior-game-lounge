@@ -51,6 +51,8 @@ export function createLine({ url, hello, on, clock = createClock(), socket = u =
     poke() { if (state === 'off') return; if (!ws) { tries = 0; open(); } else if (ws.readyState === 1) { heard = Math.max(heard, now() - SILENT + 1500); probe(); } },
     send(m) { if (state !== 'on' || ws?.readyState !== 1) return false; ws.send(JSON.stringify(m)); return true; },
     /** Durum iletisi. Hat tıkalıysa atlanır: geç varan durum kimseye yaramaz, yalnız asıl iletileri geciktirir. */
-    bytes(b) { if (state !== 'on' || ws?.readyState !== 1 || ws.bufferedAmount > 400 || weak()) return false; ws.send(b); return true; },
+    bytes(b) { if (state !== 'on' || ws?.readyState !== 1 || ws.bufferedAmount > 1000 || weak()) return false; ws.send(b); return true; },
+    /** Konuşma. Bekleyen varsa atlanır: yer önce durumlarındır. */
+    voice(b) { if (state !== 'on' || ws?.readyState !== 1 || ws.bufferedAmount > 500 || weak()) return false; ws.send(b); return true; },
   };
 }

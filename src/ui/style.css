@@ -66,6 +66,22 @@ kbd {
 .mini-btn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; color: #fff; background: var(--gece); border-radius: 4px; opacity: .55; pointer-events: auto; }
 .mini-btn::after { content: ''; position: absolute; inset: -8px; }
 .mini-btn:hover, .still .mini-btn { opacity: 1; }
+.mini-btn.mik { opacity: .8; }
+.mikres { position: relative; display: inline-grid; flex: none; }
+.mik.kapali .ic path:last-child, .btn.sesi.kapali .ic path:last-child { stroke: #ff6a4d; stroke-width: 2.8; }
+.mik.kapali .ic { color: #aab4bd; }
+.mini-btn.konusuyor, .btn.konusuyor { color: var(--gece); background: var(--gunes); opacity: 1; }
+/* Konuşma: ilk arkadaş odasındaki soru üst ortada durur, iki başparmağın yeri boş kalır; oda sayfasında mikrofon ve arkadaşların sesi */
+.sesoru { position: absolute; left: 50%; top: calc(.6rem + var(--st)); width: max-content; max-width: calc(100vw - 1.5rem); transform: translateX(-50%); display: flex; align-items: center; gap: .7rem; padding: .5rem .6rem .5rem .9rem; color: var(--gece); background: var(--kagit); border-radius: 4px; box-shadow: 0 0 0 2px var(--gece); pointer-events: auto; }
+.sesoru b { font: 700 var(--y3)/1.1 var(--boya); }
+.sesoru .ic { width: 26px; height: 26px; }
+.seslisira, .sesler { display: flex; gap: .5rem; align-items: center; }
+.sesler { flex: 1; min-width: 0; overflow-x: auto; }
+.sesler .btn, .seslisira .mik { flex: none; }
+.seslisira .btn { display: inline-flex; align-items: center; gap: .5rem; }
+.seslisira .ic { width: 20px; height: 20px; }
+.btn.sesi { border-bottom: 5px solid var(--renk); }
+.sesi.kapali span:last-child { opacity: .6; text-decoration: line-through; }
 .plate, .trial { flex: none; position: relative; display: flex; align-items: center; gap: .65rem; height: 40px; padding: 0 .75rem .1rem; white-space: nowrap; background: var(--kagit); border-radius: 4px; }
 .plate span { font-weight: 500; }
 .plate .money { font: 700 var(--y2)/1 var(--boya); }
@@ -288,7 +304,9 @@ kbd {
 /* Oda: herkes kendi bisikletiyle merdivende durur, ayağının altındaki tahtada yerinin renginde adı yazar */
 .online { display: grid; min-height: 0; }
 .salon { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1.05fr); gap: .75rem 2rem; min-height: 0; }
-.salon.dolu { grid-template-columns: minmax(0, 1fr); }
+.salon.dolu { display: flex; flex-direction: column; }
+.salon.dolu, .salon.dolu > * { min-width: 0; }
+.salon.dolu .kadro { flex: 1; }
 .salon.ikiye { grid-template-rows: minmax(0, 1fr); }
 .kadro { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; justify-items: center; }
 .surucu { display: flex; flex-direction: column; align-items: center; width: 12.5rem; height: 100%; min-height: 0; }
@@ -724,7 +742,6 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
 @media (max-aspect-ratio: 1/1) {
   .sunucu, .hesap { grid-template-columns: minmax(0, 1fr); }
   .salon { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); }
-  .salon.dolu { grid-template-rows: minmax(0, 1fr) auto; }
   .salon.ikiye { grid-template-rows: minmax(0, 22rem) auto; }
   .giris, .kisi { max-width: none; }
   .oalt { flex-wrap: wrap; }
