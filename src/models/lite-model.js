@@ -14,7 +14,7 @@ import { GLSL_BRUSH, GLSL_FLEX, GLSL_KROM, GLSL_TURNED } from './model-material.
 import { DUR, SCALE } from './rider-build.js';
 import { FLAP, LENS } from './rider-material.js';
 import { BONE_COUNT } from './rider-rig.js';
-import { SLICES, treadMap } from './wheel.js';
+import { SLICES, SPOKE, treadMap } from './wheel.js';
 
 const DESK = /[?&]gpu=0/.test(globalThis.location?.search || ''); // ?gpu=0: kıyas için masaüstü yolu (world/materials.js ile aynı)
 /** Bu ayarda ışık yolu mu çizer? level: 'low' | 'mid' | 'high'. */
@@ -83,7 +83,8 @@ const CLOTH_F = `precision mediump float; ${PIXEL}
 uniform sampler2D uMap, uNor; in highp vec2 vUv; in vec4 vT; in vec2 vC; in vec3 vH;
 void main() {
   vec3 base = texture(uMap, vUv).rgb + .016, m = texture(uNor, vUv).xyz, N = normalize(vN); // .016: en koyu kumaşın bile yüzünden dönen ışık, yoksa siyah pantolon delik gibi durur
-  vec2 t = (m.xy * 2. - 1.) * 1.8; float cav = vC.x + vC.y * m.z, nv = dot(N, vV); cav *= cav; // telefonda biniciye 6 m'den bakılır: kıvrım gerçeğinden derin çizilir, yoksa forma boyalı plastik gibi durur N -= (1.8 * min(nv, 0.)) * vV; // keskin kıvrımda öteye bakan yüz kararmasın
+  vec2 t = (m.xy * 2. - 1.) * 1.8; float cav = vC.x + vC.y * m.z, nv = dot(N, vV); cav *= cav; // telefonda biniciye 6 m'den bakılır: kıvrım gerçeğinden derin çizilir, yoksa forma boyalı plastik gibi durur
+  N -= (1.8 * min(nv, 0.)) * vV; // keskin kıvrımda öteye bakan yüz kararmasın
   float q = 1. - abs(nv), nl = max(dot(N, uF[${F.sun}].xyz) + dot(t, vT.xy), 0.) * sun() * vO.x;
   o = vec4(pkOut(base * (vA * (cav + dot(t, vT.zw)) + uF[${F.light}].rgb * (nl * (.6 + .4 * cav))) + uF[${F.rim}].rgb * (q * q * q * vO.z) + vH), 1.);
 }`;
@@ -113,6 +114,7 @@ out vec2 vUv; flat out mediump vec4 vC, vC2; flat out mediump vec3 vC3; out medi
 void main() {
   vec4 rest = vec4(position.xyz * ${f1(BIKE_SCALE)}, 1.); vec3 n = octN(normal); mat3x4 bm = boneOf(aMix.z > 199.5 ? 0 : int(aMix.z + .5)); float side = n.x; flexible(rest, n, bm);
   int m = int(aMix.x + .5) * 3; vec4 p0 = uPal[m], p1 = uPal[m + 1], p2 = uPal[m + 2]; float kind = p2.w, metal = floor(p1.w) / 255., coat = fract(p1.w); vec3 P = rest * bm, N = normalize(n * mat3(bm[0].xyz, bm[1].xyz, bm[2].xyz));
+  if (kind == .5) P += N * max(.4 * uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) - ${SPOKE}, 0.); // tel pikselden ince çizilirse kopuk noktalara döner, sürerken pırıldar
   vC = vec4(p0.rgb, kind > 4.5 ? (abs(side) > .5 && abs(side) < .96 ? 3. : 0.) : kind == 1. || kind == 3. ? 1. : kind > 3.5 && aUv.y > .001 || kind == 2. ? 2. : 0.); vC2 = vec4(p1.rgb, kind == 2. ? 1. : kind == 1. && side < 0. ? .5 : 0.); vC3 = p2.rgb; // .a: desenin yarısı; üçgen boyunca sabittir, kenar yüzünde iki yarı arasında atlayıp yanlış mip okumaz
   vUv = vec2(kind > 4.5 ? rest.zy : kind == 2. ? (abs(side) > .5 ? rest.zy : rest.zx) * vec2(130., 43.3333) : kind > 3.5 ? aUv * vec2(${SLICES}., 1.) : aUv); vD.x = kind == 1. ? smoothstep(.1, .28, abs(side)) : min(uL[${V.eye}].w * length(uL[${V.eye}].xyz - P) * 1000., 4.);
   vec3 L = uL[${V.sun}].xyz, l = L.x * bm[0].xyz + L.y * bm[1].xyz + L.z * bm[2].xyz, t = vec3(0., n.z, -n.y); float w = max(length(t.yz), .2); t /= w; vec3 b = vec3(w, -n.x * n.yz / w); vT = kind > 3.5 ? vec4(dot(t, l), dot(b, l), dot(t, bm[1].xyz) * .5, dot(b, bm[1].xyz) * .5) * vec4(uSpin.yzyz) : vec4(0.);

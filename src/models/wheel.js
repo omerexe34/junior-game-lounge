@@ -1,7 +1,7 @@
 /**
  * Teker: lastik (karkas, diş dizilimi, yanak yazısı), jant, teller. Hepsi göbek merkezli, eksen x; +x sol.
  * Lastik dişleri tek bir dilim olarak tanımlanır ve çevre boyunca tekrarlanır. Ölçüler gerçek: 30 mm iç genişlikte jant, 2.3-2.5 inç lastik.
- * Düzey 0-1 pahlı bloklar; 2-3 (telefon, uzak) dişler aynı dizilimden çıkan kabartma dokusudur, 2'de kalın lastiğin omuz dişleri yine ağdır.
+ * Düzey 0-1 pahlı bloklar; 2-3 (telefon, uzak) dişler aynı dizilimden çıkan kabartma dokusudur, 2'de omuz dişleri yine ağdır (kaygan lastik dışında).
  */
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three';
 import { finish } from '../core/slice.js';
@@ -44,6 +44,8 @@ export function treadMap(knob) {
 /** Uzak düzeylerde sırtın u'su tur başına dilim sayısıdır; gölgelendirici bununla çarpar. */
 export const SLICES = 128;
 const slices = (R, kind, level) => Math.round(TAU * R / (kind.pitch * (level > 1 ? 1.4 : 1))); // telefonda dişler iri: uzaktan da seçilsin
+/** Telin yarıçapı (m), 2. düzeyde. Ekranda pikselden dar kaldığı yerde lite-model.js onu kalınlaştırır. */
+export const SPOKE = 0.0011;
 export const TIRE_H = 0.0585; // jant oturma yüzünden sırta
 const HALF = kind => 0.0268 + 0.0040 * Math.min(1, kind.depth / 0.0056);
 
@@ -62,7 +64,7 @@ const VALVE = TAU * 1.5 / 32;
 export const buildWheel = (R, opt) => finish(wheelSteps(R, opt));
 /** Aynısı, üreteç olarak: diş dizilimi uzun sürer, arada durabilir. tire: { knob, tread? }. */
 export function* wheelSteps(R, { tire, hub, art = {}, level, ids, seed = 0, bold = false, tag = false }) {
-  const s = new Soup(), kind = TREADS[treadOf(tire.tread || tire.knob)], half = HALF(kind), rim = R - TIRE_H, set = (m, ao = 1) => { s.mat = ids[m]; s.ao = ao; }, L = (...v) => v[level], blocks = level < 2 || (level === 2 && kind.depth > 0.004);
+  const s = new Soup(), kind = TREADS[treadOf(tire.tread || tire.knob)], half = HALF(kind), rim = R - TIRE_H, set = (m, ao = 1) => { s.mat = ids[m]; s.ao = ao; }, L = (...v) => v[level], blocks = level < 2 || (level === 2 && kind.depth > 0.003);
   tyre(s, set, { R, kind, half, blocks, seed, wall: level < 3 ? art.wall : null, N: L(112, 72, 48, 36), nB: L(7, 5, 3, 3), nW: L(8, 6, 3, 2), level, whole: tire.whole }); yield;
   if (blocks) yield* knobs(s, set, { R, kind, half, seed, level });
   rimSpokes(s, set, { rim, hub, seed, art: level < 3 ? art.rim : null, level, L, bold, tag }); return s;
@@ -123,7 +125,7 @@ function rimSpokes(s, set, { rim, hub, seed, art, level, L, bold, tag }) {
   // 32 tel, üç çaprazlı: başlar flanş deliğinde, nipel jant yatağında.
   // Düşük ayarda gerçek incelikteki tel pikselden dar kalır, kopuk noktalara döner: orada daha az, daha kalın tel. [sayı, göbekte ve jantta yarıçap]
   const few = level === 3 ? [16, 0.0034, 0.0046] : bold ? [20, 0.0036, 0.0046] : null, n = few ? few[0] : 32, lace = 6 * TAU / 32, // üç çapraz: göbek deliği jant deliğinden 67.5° ileride/geride; delikler flanşta çift (sol) ve tek (sağ) birimlere düşer
-     sides = L(6, 4, 3, 3), rad = few ? few[2] : L(0.00092, 0.00095, 0.0011), root = few ? few[1] : rad, at = (r, t, x) => [x, Math.sin(t) * r, Math.cos(t) * r];
+     sides = L(6, 4, 3, 3), rad = few ? few[2] : L(0.00092, 0.00095, SPOKE), root = few ? few[1] : rad, at = (r, t, x) => [x, Math.sin(t) * r, Math.cos(t) * r];
   for (let i = 0; i < n; i++) {
     const e = i % 2 ? -1 : 1, lead = (i >> 1) % 2 ? 1 : -1, a = i / n * TAU + seed, ha = a + lead * lace, fx = e > 0 ? hub.fl : hub.fr, fr = e > 0 ? hub.rl : hub.rr, A = at(fr, ha, fx + lead * 0.0021), B = at(D + 0.0002, a, e * 0.0028), d = B.map((v, k) => v - A[k]), len = Math.hypot(...d), to = q => B.map((v, k) => v - d[k] / len * q);
     set('spoke'); s.rod(A, to(few ? -0.002 : 0.012), root, rad, sides); if (level === 0) { s.rod(at(fr, ha, fx - lead * 0.0021), A, 0.00115, 0.00115, 6, { caps: true }); s.rod(A, A.map((v, k) => v + d[k] / len * 0.014), 0.00115, 0.00098, 6); }

@@ -27,7 +27,7 @@ Metre. **+x bisikletin solu**, +y yukarı, +z ileri. Aktarma sağda, yani **−x
 Ucuz gösteren şeyler: gövdeyle aynı parlaklıkta yazı, bağıran jant yazısı, renkli göbek ve cıvatalar. Düşük ayarda teller az ve kalındır; `materials(…, { far })` onları donuk griye boyar, parlak kalın tel kağnı tekeri gibi durur.
 **Lastik** (`wheel.js` `TREADS`): `spear molly lackey krypta street slick`; diş dizilimi, derinliği ve omuz dişi türe özgüdür, 2. düzeyde omuz dişleri gerçek ağdır (silueti onlar verir). Dış yarıçap: 29x2.5 .374, 27.5x2.5 .356, 26x2.3 .336.
 
-## Üçgen bütçesi (düzey 0 vitrin / 1 yüksek / 2 telefon orta / 3 telefon düşük)
+## Üçgen bütçesi (düzey 0 vitrin / 1 yüksek / 2 telefonda sürüş / 3 gölge, uzak bakış ve 2 GB telefon)
 Kadro takımı (4 parça) ≤ 50 / 17 / 6 / 2.8 bin. Çatal ≤ 20 / 7 / 2.4 / 1 bin. Amortisör ≤ 12 / 4 / 1.4 / .6 bin. Gidon takımı (gidon boğazı + iki kol + kumandalar + elcikler) ≤ 26 / 9 / 3 / 1.1 bin. Aktarma (krank, dişli, kılavuz, rublesi, aktarıcı, pedallar) ≤ 40 / 13 / 4.5 / 1.6 bin. İki kaliper + iki disk + iki göbek ≤ 24 / 8 / 2.8 / 1 bin. Sele + boru ≤ 6 / 2.4 / 1 / .5 bin. Aşan parçada ayrıntıyı `keep` ile üst düzeylere ayır; `BAKE = {'scale': 0.7}` küçük parçada hatayı daraltır. Paketlerin toplamı 7 MB'ı geçmemeli (kadro başına ≤ 420 KB).
 
 ## Parça sözleşmesi
