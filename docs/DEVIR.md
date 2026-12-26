@@ -14,7 +14,7 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal
 |---|---|---|
 | Şehir: evler (ev), merdiven boyası (merdiven), duvar resimleri (resim), süs ve yarış havası (sus), hatlar (akis) | Hepsi ana dalda, cila sürüyor. Yarım: evlerin uzak hâli ve ufuk, sokak ve sahanlık döşemesi, Garden Steps'te art arda atlayış | `gorev-sehir.md`, `gorev-akis.md` |
 | Bisikletler | Yeni kadro: DR Monday, Kubik 220, Kubik Scope, DR Ibex, DR Dirt Crush. Eski kadro: Santa Luz Drifter, Ravine Newton, Ravine Zeno, Trax Recess, Aspire Jackal, Ferrum Billy Goat. DR Ibex yüksek kalitede üçgen sınırını aşıyor (232 bin) | `gorev-bisiklet.md`, `model-2025.md` |
-| Kasklar | Yeni: Rox Rampart, LT Design D5, Rox Swiftframe, Rox Openframe, Smythe Trunkline, Chime Transit. Kalan: Smythe Vanguard, Chime Local, gözlükler | `gorev-kask.md`, `model-2025.md` |
+| Kasklar | Yeni: Rox Rampart, LT Design D5, Rox Swiftframe, Rox Openframe, Smythe Trunkline, Chime Transit, Smythe Vanguard, Chime Local, bere ve kep. Kalan: gözlükler | `gorev-kask.md`, `model-2025.md` |
 | Çatallar (catal) | Atölye ve ilk gövde (Rox 40) ana dalda, oyuna bağlanmadı; raftaki çatallar eski iki gövdenin boyalarıdır | `gorev-catal.md` |
 | Frenler ve diskler (fren) | Magma M7 Pro oyunda (`src/models/brake-kit.js`). Kalan: öteki frenler ve disk rafı (`rotor` yeri) | `gorev-fren.md` |
 | Garaj ve öteki parçalar (parca) | Yeni garaj duvarı, kancalar, fiyat etiketleri, kart resimleri ana dalda | `gorev-parca.md` |

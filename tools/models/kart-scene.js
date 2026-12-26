@@ -65,7 +65,7 @@ const SHOT = {
   grips: i => partShot(i, [0.5, 0.35, 0.8], (s, m, [x]) => s === 'grips' && x > 0, { roll: 0.5 }),
   saddle: i => partShot(i, [0.9, 0.42, 0.35], s => s === 'saddle'),
   pedals: i => partShot(i, [0.75, 0.75, 0.5], (s, m, [x]) => s === 'pedals' && x > 0),
-  helmet: i => gearShot({ helmet: i.id }, [0.62, 0.16, 0.80], has('kask', 'kaskb', 'kaskc', 'kaskyarim')),
+  helmet: i => gearShot({ helmet: i.id }, [0.62, 0.16, 0.80], has('kask', 'kaskb', 'kaskc')),
   goggles: i => gearShot({ helmet: 'he_bere', goggles: i.id }, [0.42, 0.10, 0.90], (slot, name) => slot === 'gozluk' || name.endsWith('.kayis')),
   armor: i => gearShot({ armor: i.id }, [0.40, 0.10, 0.92], has('koruma')),
   pads: i => gearShot({ pads: i.id, pants: 'pt_sort' }, [0.45, 0.08, 0.90], has('diz'), { apart: 0.03 }),

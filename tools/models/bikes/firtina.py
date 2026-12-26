@@ -72,6 +72,7 @@ def stay():
     bridge = S.Tube([b(.1500, -.0985, 0.0), b(.1495, -.0975, 0.030), b(.1430, -.088, 0.0475)], [(0, .022), (1, .030)], [(0, .0135), (1, .016)], 3.0, n=40, up=(0, 1, 0), flat=False)
     body = S.union(S.union(SS, drop, k=0.012), S.union(drop, axb, k=0.006), S.union(SS, eye3, k=0.010), S.union(SS, bridge, k=0.016), lug, k=0.003)
     cuts = [S.cyl(X(ax, .06), X(ax, .10), 0.0062), S.cyl(X(P2, .06), X(P2, .10), 0.0058), S.cyl(X(P3, .03), X(P3, .06), 0.0072)]
+    body = S.cut(body, F.caliper_room(o, META['caliper']), k=0.0025)  # kaliper kolun iç yüzündeki yuvaya oturur
     s.add(M.solid(S.cut(body, *cuts, k=0.0006).mirror(), 0.0016, half=True), 'paint')
     s.add(M.solid(F.post_mount(o, META['caliper'], [dr(.056, .070, .0838), dr(.012, .054, .0830)]), 0.0013), 'paint')  # sol fren ayağı
     K.cap(s, P3, 0.0554, 0.0128); s.add(M.rod(X(ax, -0.0915), X(ax, 0.0905), 0.0060, seg=20), 'steel'); s.add(M.bolt(X(ax, 0.0895), (1, 0, 0), 0.0092, h=0.0032, hexr=0.0034, kind='dome'), 'ano'); s.add(M.ring(X(ax, -0.0920), X(ax, -0.0880), 0.0105, 0.0058, 28), 'ano')
