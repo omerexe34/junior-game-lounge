@@ -5,6 +5,8 @@ import { createKaskKayit, FILM, SIZES } from '../src/game/kask-kayit.js';
 import { createAlbum, memory } from '../src/game/telefon-album.js';
 import { createRecorder } from '../src/game/telefon-kayit.js';
 import { createStore } from '../src/game/store.js';
+import { DynamicDrawUsage, NormalBlending } from 'three';
+import { createRider } from '../src/models/rider.js';
 import aksiyon, { tutamak } from '../src/models/gear/aksiyon.js';
 import { KALIP } from '../src/models/gear/aksiyon-cihaz.js';
 import { gozOf } from '../src/game/aksiyon-goz.js';
@@ -33,6 +35,14 @@ test('cihazlar gerçek ölçüsündedir; vitrin ayrıntılıdır; ad, ekran ve m
     const K = KALIP[c.model], [w, h] = K.b, l = K.lens, kare = ([x, y, a, b]) => [x - a / 2, y - b / 2, x + a / 2, y + b / 2], R = [[l.x - l.H, l.y - l.H, l.x + l.H, l.y + l.H], ...(K.ekran ? [kare(K.ekran)] : []), kare(K.ad)]; assert.ok(gozOf(c), 'gözü var');
     for (const [i, r] of R.entries()) { assert.ok(r[0] >= -w / 2 && r[2] <= w / 2 && r[1] >= -h / 2 && r[3] <= h / 2, `${c.id} ${i} yüzden taşıyor`); for (const q of R.slice(i + 1)) assert.ok(r[2] <= q[0] + 0.01 || q[2] <= r[0] + 0.01 || r[3] <= q[1] + 0.01 || q[3] <= r[1] + 0.01, `${c.id} ${i} üst üste`); }
     const P = aksiyon.pack.get(`${c.model}|kaskb|d4`, 0); assert.ok(P.idx.length / 3 > 5000 && P.idx.length / 3 < 14000); for (const v of P.idx) assert.ok(v < P.nv);
+  }
+});
+
+test('kayıt lambası çekerken yanar, çekmezken söner; sürüşteki kamera saydam çizim açmaz', () => {
+  const l = { ...DEFAULT_LOADOUT, helmet: 'he_transit_retro', goggles: 'go_yok', camera: 'ca_hero13' };
+  for (const quality of ['low', 'mid', 'high']) {
+    const r = createRider(l, { game: true, quality }), m = r.group.children.find(q => q.name === 'surucu-takim'), A = m.geometry.attributes.aColor;
+    if (quality !== 'high') { const count = () => { let n = 0; for (let v = 0; v < A.count; v++) if (A.array[v * 4] === 255 && A.array[v * 4 + 1] === 74 && A.array[v * 4 + 2] === 58) n++; return n; }; assert.equal(count(), 0); r.filming = true; assert.ok(count() > 3); r.filming = false; assert.equal(count(), 0); assert.equal(A.usage, DynamicDrawUsage, 'yüklenince bırakılmaz'); assert.equal(m.material.blending, NormalBlending); } else { r.filming = true; r.filming = false; }
   }
 });
 
