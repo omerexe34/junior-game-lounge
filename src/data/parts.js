@@ -129,7 +129,7 @@ export const PARTS = [
   tyre('ti_dirt', 'Intercont Krypta', 'Black', 1200, { desc: 'Grips dirt and stone', grip: 68, roll: 62, tread: 'krypta', knob: 0.65, wall: '#1a1a1a', ink: '#e8b11e' }),
   tyre('ti_dh', 'Maxima Lackey', 'Black', 2500, { desc: 'Big knobs, loose dirt', grip: 88, roll: 54, tread: 'lackey', knob: 1, wall: '#1a1a1a', ink: INK }, 3),
   tyre('ti_spear', 'Maxima Spear', 'Black', 3200, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'spear', knob: 1, wall: '#1a1a1a', ink: INK }, 5),
-  tyre('ti_spear_sari', 'Maxima Spear', 'Yellow', 3300, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'mizrak', knob: 1, wall: '#1a1a1a', ink: '#f3dc1e', ink2: '#cfcfca', whole: true, rubber: ['#111112', '#1c1c1c'] }, 5),
+  tyre('ti_spear_sari', 'Maxima Spear', 'Yellow', 3300, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'mizrak', knob: 1, wall: '#1a1a1a', ink: '#f3dc1e', ink2: '#cfcfca', whole: true, rubber: ['#0e0e0f', '#303030'] }, 5),
   tyre('ti_tan', 'Maxima Spear', 'Tan', 3400, { desc: 'Soft rubber, holds corners', grip: 95, roll: 56, tread: 'spear', knob: 1, wall: '#b8926a' }, 5),
   tyre('ti_molly', 'Swift Magic Molly', 'Black', 4400, { desc: 'Softest rubber, best grip', grip: 100, roll: 46, tread: 'molly', knob: 1, wall: '#1a1a1a', ink: '#b9a5e6' }, 7),
 
