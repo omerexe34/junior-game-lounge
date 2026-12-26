@@ -36,7 +36,7 @@ test('üçgen bütçesi, kalite düştükçe hafifler', () => {
 });
 test('paketlerdeki giysi biçimleri düzgün: yönler ağın kendisine uyar, ters dönen köşe yok', () => {
   const oct = (a, b) => { let x = a, y = b; const z = 1 - Math.abs(a) - Math.abs(b), t = Math.max(-z, 0); x += x >= 0 ? -t : t; y += y >= 0 ? -t : t; const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
-  for (const name of ['forma', 'pantolon', 'koruma', 'diz', 'kask', 'kaskyarim', 'gozluk', 'ayak', 'eldiven', 'govde']) { const P = pack(name); for (const part in P.parts) for (const id of [null, ...(P.parts[part].alt || [])]) for (const level of [1, 2]) {
+  for (const name of ['forma', 'pantolon', 'koruma', 'diz', 'kask', 'kaskb', 'kaskc', 'gozluk', 'ayak', 'eldiven', 'govde']) { const P = pack(name); for (const part in P.parts) for (const id of [null, ...(P.parts[part].alt || [])]) for (const level of [1, 2]) {
     const g = P.get(part, level), a = id && P.alt(part, level, id); if (!g || (id && !a)) continue; const n = g.nv, X = new Float64Array(n * 3), F = new Float64Array(n * 3); let bad = 0; if (a) for (let k = 0; k < n; k++) assert.ok(a.n[k * 8 + 6] > -128 && a.n[k * 8 + 7] > -128, `${part} ${id} yön taştı`);
     for (let k = 0; k < n; k++) for (let j = 0; j < 3; j++) X[k * 3 + j] = g.o[j] + g.u16[k * 12 + j] * g.s + (a ? a.d[k * 4 + j] * 2e-5 : 0);
     for (let i = 0; i < g.idx.length; i += 3) { const [A, B, C] = [g.idx[i] * 3, g.idx[i + 1] * 3, g.idx[i + 2] * 3], ux = X[B] - X[A], uy = X[B + 1] - X[A + 1], uz = X[B + 2] - X[A + 2], vx = X[C] - X[A], vy = X[C + 1] - X[A + 1], vz = X[C + 2] - X[A + 2]; for (const q of [A, B, C]) { F[q] += uy * vz - uz * vy; F[q + 1] += uz * vx - ux * vz; F[q + 2] += ux * vy - uy * vx; } }
