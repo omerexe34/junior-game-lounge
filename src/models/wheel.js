@@ -22,8 +22,8 @@ const TREADS = {
   lackey: { pitch: 0.0310, depth: 0.0056, shift: 0, rows: [[0.128, 0.25, 0.116, 0.150, 0, 0.95, 0], [0.262, 0.75, 0.086, 0.140, 0.12, 0.95, 0], [0.535, 0.50, 0.076, 0.130, 0.14, 0.92, 1], [0.840, 0.25, 0.120, 0.165, 0, 1.0, 2], [0.840, 0.75, 0.120, 0.165, 0, 1.0, 2]] },
   // Patika, hızlı: yarıklı küçük bloklar
   krypta: { pitch: 0.0320, depth: 0.0058, shift: 0.5, rows: [[0.130, 0.25, 0.100, 0.170, -0.06, 0.95, 0], [0.300, 0.75, 0.080, 0.150, 0.10, 0.95, 0], [0.555, 0.28, 0.070, 0.150, 0.10, 0.92, 1], [0.845, 0.25, 0.122, 0.150, 0, 1.0, 2], [0.810, 0.75, 0.105, 0.170, 0, 1.0, 2]] },
-  // Kuru ve taşlı yol: aralıklı iri dişler, ortada kaçık ikili, omuzda tek ve çift
-  hawker: { pitch: 0.0400, depth: 0.0072, shift: 0.5, rows: [[0.150, 0.25, 0.105, 0.118, 0.10, 0.95, 0], [0.235, 0.75, 0.092, 0.112, -0.12, 0.95, 0], [0.520, 0.50, 0.085, 0.112, 0.12, 0.92, 1], [0.845, 0.26, 0.115, 0.125, 0, 1.0, 2], [0.820, 0.76, 0.115, 0.110, 0, 1.0, 2]] },
+  // Kuru ve taşlı yol: aralıklı iri dişler, ortada kaçık ikili, omuzda tek ve çift; dişlerin tepesi yoldan ağarmış, karkas siyahtır
+  hawker: { pitch: 0.0400, depth: 0.0072, shift: 0.5, worn: true, rows: [[0.155, 0.25, 0.118, 0.145, 0.10, 0.95, 0], [0.245, 0.75, 0.104, 0.138, -0.12, 0.95, 0], [0.530, 0.50, 0.098, 0.136, 0.12, 0.92, 1], [0.845, 0.26, 0.125, 0.150, 0, 1.0, 2], [0.825, 0.76, 0.125, 0.134, 0, 1.0, 2]] },
   // Her yol: küçük kare dişler, alçak
   street: { pitch: 0.0280, depth: 0.0033, shift: 0.5, rows: [[0, 0.25, 0.080, 0.150, 0, 0.95, 0], [0.200, 0.75, 0.074, 0.150, 0, 0.95, 0], [0.395, 0.25, 0.070, 0.145, 0, 0.93, 1], [0.590, 0.75, 0.070, 0.145, 0, 0.93, 1], [0.870, 0.25, 0.092, 0.165, 0, 1, 2], [0.845, 0.75, 0.085, 0.145, 0, 1, 2]] },
   // Beton, toprak rampa: sık ince ok dişleri, neredeyse kaygan
@@ -70,7 +70,7 @@ export function* wheelSteps(R, { tire, hub, art = {}, level, ids, seed = 0, bold
 
 function tyre(s, set, { R, kind, half, blocks, seed, wall, N, nB, nW, level }) {
   const C = casing(R - (blocks ? (level > 1 ? kind.depth * 0.62 : kind.depth) : 0), half), back = i => { const [r, x, nr, nx] = C(i / nB * 0.44); return [x, r, nx, nr]; }, p = [], n = slices(R, kind, level) / SLICES;
-  set('tread'); for (let i = -nB; i <= nB; i++) p.push([...back(i), level > 1 ? 1 : 0.36]); s.lathe(p, N, { a0: level > 1 ? seed : 0, uv: level > 1 ? (k, a) => [a * n, 0.5 + 0.48 * (k / nB - 1)] : null });
+  set(kind.worn && level < 2 ? 'rubber' : 'tread'); for (let i = -nB; i <= nB; i++) p.push([...back(i), level > 1 ? 1 : 0.36]); s.lathe(p, N, { a0: level > 1 ? seed : 0, uv: level > 1 ? (k, a) => [a * n, 0.5 + 0.48 * (k / nB - 1)] : null });
   set('wall');
   for (const e of [1, -1]) {
     // Yanak: omuz dişlerinin dibinden topuğa. Yakında jantın bir parmak üstünde ince koruma çıkıntısı
