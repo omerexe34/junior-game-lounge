@@ -324,7 +324,7 @@ kbd {
 .salon.dolu { display: flex; flex-direction: column; }
 .salon.dolu, .salon.dolu > * { min-width: 0; }
 .salon.dolu .kadro { flex: 1; }
-.kadro { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; justify-items: center; }
+.kadro { position: relative; isolation: isolate; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; justify-items: center; }
 .surucu { display: flex; flex-direction: column; align-items: center; width: 12.5rem; height: 100%; min-height: 0; }
 .surucu canvas { flex: 1; width: 100%; min-height: 0; object-fit: contain; object-position: 50% 100%; opacity: 0; transition: opacity var(--orta); }
 .surucu.cizildi canvas { opacity: 1; }
