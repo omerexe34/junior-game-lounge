@@ -7,7 +7,7 @@ import { MID_SCORE, gpuLevel, probeGpu } from './device.js';
 export const LEVELS = {
   low: { shadows: false, shadowSize: 1024, dpr: 3, px: 1.2e6, foliage: 0.35, far: 420 }, // 1600x720 sınıfı
   mid: { shadows: true, shadowSize: 1024, dpr: 3, px: 1.2e6, foliage: 0.65, far: 700 },
-  high: { level: 'mid', rich: true, shadows: true, shadowSize: 1024, dpr: 3, px: 2.4e6, foliage: 0.65, far: 700 }, // foliage: hazır dünya orta kademeninkidir, bitki sayısı değişmez
+  high: { level: 'mid', rich: true, shadows: true, shadowSize: 1024, dpr: 3, px: 2.6e6, foliage: 0.65, far: 700 }, // foliage: hazır dünya orta kademeninkidir, bitki sayısı değişmez
 };
 /** Kademenin çizim yolu: dünya paketi, dokular ve gölgelendiriciler buna göre seçilir. */
 export const pathOf = level => LEVELS[level]?.level || level;
@@ -36,6 +36,11 @@ export function pickQuality(setting, { memo = null, save = null, touch = TOUCH, 
 }
 /** Çizilebilecek en çok milyon piksel: ekranın kendi pikselleri ile kademenin sınırından küçüğü. px: ekran kartı çok güçlüyse daha yüksek sınır. */
 export const mostPixels = (q, px = q.px, w = G.innerWidth || 1280, h = G.innerHeight || 720, device = G.devicePixelRatio || 1) => Math.min(px, w * h * Math.min(device, q.dpr) ** 2) / 1e6;
+/**
+ * Sürerken çizilecek en çok piksel: ölçülen kartın bir kareyi HEAD ms içinde bitirdiği kadar, en çok 2,6 milyon (2400x1080'in kendisi). HEAD, 60 karenin yarısından azdır: ısınan telefonda da, gecede de sığar.
+ * Yeri olmayan telefonda sınır kademenin kendi sınırı (px) kalır; oradaki netliği yine tempo seçer. b: bench.js { F, B }.
+ */
+const HEAD = 7; export const roomFor = (b, px) => { const mp = b?.B > 0 && b.F >= 0 ? (HEAD - b.F) / b.B * 1e6 : 0; return mp > px * 1.1 ? Math.min(2.6e6, mp) : px; };
 /** En az: kısa kenar 360 piksel, toplam 0,3 milyon. Altında yazı ve uzak patika okunmaz. */
 export const leastPixels = (most, w = G.innerWidth || 1280, h = G.innerHeight || 720) => Math.min(most, Math.max(0.3, 0.1296 * Math.max(w, h) / Math.max(1, Math.min(w, h))));
 
