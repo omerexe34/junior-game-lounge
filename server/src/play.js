@@ -5,7 +5,7 @@ import { Refusal, refuse } from './refusal.js';
 import { readWear } from './rooms.js';
 
 const HELLO = 8000, BEAT = 2000, LATE = 2500, DEAD = 12000; // ms: kendini tanıtma süresi, yoklama aralığı, yanıtı bu kadar geciken telefona durum yollanmaz, bu kadar susan kopmuş sayılır
-const MUTE = 5000, LONG = 4096; // ms: hattın yoklaması yoksa bu kadar durum yollamayan telefonun hattı tıkalı sayılır; bir iletinin en büyük boyu (bayt)
+const MUTE = 6000, LONG = 4096; // ms: hattın yoklaması yoksa bu kadar durum yollamayan telefonun hattı tıkalı sayılır; bir iletinin en büyük boyu (bayt)
 const PILE = 16e3, HEAP = 1e6, FLOOD = 600; // bayt: birikince durum atlanır, taşınca bağlantı kapanır; beş saniyede en çok ileti
 
 /**

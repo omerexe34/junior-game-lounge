@@ -9,16 +9,18 @@ Oyun internetsiz ve hesapsız eskisi gibi çalışır. Sunucu yalnız birlikte s
 
 | Dosya (`server/src`) | İşi |
 |---|---|
-| `main.js`, `app.js` | açılış, kapanış, ayarlar; parçaları birleştirir |
+| `core.js` | evden bağımsız yarı: parçaları birleştirir; aşağıdaki kuralların hepsi |
+| `main.js`, `app.js`, `node.js` | Node'daki ev: açılış, kapanış, ayarlar; HTTP ve WebSocket'i düz değerlere çevirir |
+| `bulut/src/isci.js`, `depo.js` (`server/bulut`) | Cloudflare'deki ev (aşağıda "Bulut") |
 | `play.js` | WebSocket bağlantısı: tanıtma, hız sınırı, yavaş ve ölü hat |
 | `rooms.js`, `race.js` | odalar, vuruş, yer tutma; odadaki yarış |
 | `http.js`, `pages.js` | JSON API; durum, gizlilik ve hesap silme sayfaları |
 | `accounts.js`, `names.js` | misafir, hesap, oturum, şikâyet; ad kuralları ve süzgeç |
 | `saves.js`, `scores.js` | bulut kaydı; dereceler ve basamaklar |
-| `db.js`, `limits.js`, `refusal.js` | veritabanı, kovalar ve adres, geri çevirme |
+| `schema.js`, `db.js`, `limits.js`, `refusal.js` | veritabanının adımları, Node'daki dosyası, kovalar ve adres, geri çevirme |
 | `helper.js`, `yonet.js` | ayrı iş parçası (disk, takılma bekçisi); sahibin komutları |
 
-Yerelde açmak: `npm run sunucu` (kapı 8080, veritabanı `junior.db`). Sınamalar: `tests/online-*.test.mjs`. Yük ölçümü: `server/yuk.mjs`. Kurulum dosyası: `node server/derle.mjs`.
+Yerelde açmak: `npm run sunucu` (kapı 8080, veritabanı `junior.db`). Sınamalar: `tests/online-*.test.mjs`; `SUNUCU=bulut` ile aynı sınamalar bulut sunucusuna karşı koşar. Yük ölçümü: `server/yuk.mjs`. Kurulum dosyası: `node server/derle.mjs`.
 
 ## Bağlantı
 `wss://sunucu/ride`. İlk ileti `hello` olmalıdır (8 saniye içinde); belirteç adreste değil iletide gider. Yazılı iletiler JSON'dur, `t` adıdır, en çok 4096 bayttır.
@@ -47,7 +49,7 @@ Aynı hesap ikinci telefonda bağlanınca birincisi `bye elsewhere` alır ve **k
 | `t` | Alanlar | |
 |---|---|---|
 | `hello` | `me { id, name, guest }`, `now`, `online` | |
-| `room` | `code`, `open`, `seat`, `hour`, `at`, `now`, `tick { every, at }`, `riders`, `race`, `back` | Girilen oda. `seat` kendi yeri (0-15). |
+| `room` | `code`, `open`, `seat`, `hour`, `at`, `now`, `tick { every, at, pack }`, `riders`, `race`, `back` | Girilen oda. `seat` kendi yeri (0-15). `pack`: telefonun bir iletiye koyacağı durum sayısı (kiralık sunucuda 1, bulutta 2). |
 | `in` | `r { s, id, name, wear, away, lost }` | Gelen ya da değişen sürücü: `s` yerindeki kart bütünüyle bununla değişir (geldi, koptu, döndü, giysisini ya da adını değiştirdi). |
 | `out` | `s`, `why` | Yeri boşaldı: `left` ya da `lost`. |
 | `call` | `s`, `k` | |
@@ -61,6 +63,8 @@ Aynı hesap ikinci telefonda bağlanınca birincisi `bye elsewhere` alır ve **k
 
 ### Durum (ikili)
 Biçimi `codec.js`'tedir: 26 bayt, saniyede en çok 12 kez. Dururken `still` bayrağıyla bir kez, sonra iki saniyede bir yollanır. Oda saniyede 12 kez vurur; o ana dek gelen durumlar tek iletide gider. 120 metreden uzaktaki sürücünün durumu dörtte bir sıklıkta gelir, değişmeyen hiç gelmez.
+
+Bir iletide `pack` durum gider; kalkış ve duruş beklemez. Herkes 150 metreden uzaktaysa telefon dört vuruşta bir yazar (sunucu zaten fazlasını geçirmez); odada bakan yoksa yarım dakikada bir.
 
 Gecikmeyi azaltan ayrıntı: odanın vuruşu `(saat - tick.at) % tick.every == 0` anındadır. Durumunu vuruştan `rtt / 2 + 15` ms önce yollayan telefon odada ortalama 40 ms daha taze görünür.
 
@@ -102,7 +106,7 @@ JSON. Oturum `Authorization: Bearer belirteç`. Hata `{ error: neden, … }` ve 
 | `POST /api/report` | `{ id, why: 'name' \| 'cheat' }` |
 | `GET /health` | → `{ ok, game: 'junior-freeride', protocol, version, up, riders, rooms }`. Oyun sunucuyu bununla tanır. |
 | `GET /k/KOD` | Davet sayfası: Android'de oyunu o odada açar, oyun yoksa kodu gösterir. |
-| `GET /privacy`, `GET /delete`, `GET /` | Mağazaların istediği gizlilik ve hesap silme sayfaları, küçük durum sayfası |
+| `GET /privacy`, `GET /delete`, `GET /` | Mağazaların istediği gizlilik ve hesap silme sayfaları; `/` sunucunun çalıştığını ve adresini yazar, düğmesi oyunu açar (`juniorfreeride://k/?s=SUNUCU`). |
 
 ## Oyunun ağ yanı (`src/net`)
 Oyunun geri kalanı yalnız `openNet(...)`'i çağırır (`index.js`, `main.js`'te `net`, araçlarda `__game.net`). Sunucu adresi bilinmese de `net` vardır (açılıştan sonra bir an `null`); oyuncu birlikte sürmek istemeden, hesabı ya da daveti yokken tek istek çıkmaz.
@@ -181,12 +185,42 @@ Oyunun söyleyeceği İngilizce kaynak metin önerisiyle. Bilinmeyen neden: "Som
 | `auth` | oturum geçmiyor | misafirse yenisi sessizce alınır; hesapsa Log in again |
 | `banned` | uzaklaştırıldı, `until` | You cannot play online until {date} |
 | `version` | PROTOCOL başka | `v` büyükse Update the game, küçükse The server is being updated |
+| `day` | bedava sunucunun günlük hakkı bitti, `until` | Online is full for today. It opens again at {time}. |
 | `busy` | sunucu dolu | The server is full. Try again soon. |
 | `typo`, `offline`, `net`, `silent`, `other`, `closed` | sunucu aranırken (yukarıda `net.server`); sunucudan gelmez | This does not look like an address / You are not connected to the internet / No connection to the server / Nobody answers at this address / No Junior Freeride server at this address / The server is not open yet |
 | `no_room`, `full`, `map` | oda yok; dolu; haritanın sürümü başka | No room with this code / The room is full / Your friend has another version of the game |
 | `race_on`, `no_race`, `late`, `not_yours`, `alone` | yarış sürüyor; yok; kaçtı; öneren başkası; kimse gelmedi | A race is already on / … / No one joined |
 | `restart`, `idle`, `elsewhere`, `account`, `logout`, `deleted`, `flood`, `bad`, `server` | bağlantının kapanma nedenleri ve iç hatalar | `idle`: You were away for a while. `elsewhere`: Your account is open on another phone. Kalanı sessiz |
 | `odd`, `none`, `conflict`, `registered`, `guest`, `big` | sonuç inandırıcı değil; yok; kayıt çakıştı; zaten hesap; misafirde parola yok; çok büyük | sessiz ya da oyunun kendi akışı |
+
+## Bulut: bedava ev (`server/bulut`)
+Bütün sunucu Cloudflare'de tek bir Durable Object'tir: tek oda listesi, tek SQLite. Kuralların hepsi `server/src/core.js`'ten gelir, ikinci kopya yoktur; burada yalnız taşıma, depo ve saatler vardır.
+
+| | |
+|---|---|
+| Bir kez | `npm ci --prefix server/bulut` |
+| Yüklemek | `node server/bulut/yolla.mjs`: önce burada açıp sınar, hesabı ve workers.dev adını bulur (yoksa alır), yükler, yanıtını bekler, `online.json`'a adresi yazar. `--sina`, `--durum`, `--geri` |
+| Bu bilgisayarda açmak | `node server/bulut/yerel.mjs 8787`: Cloudflare'in kendi motoru (`workerd`) |
+| Sınamak | `SUNUCU=bulut node --import ./tools/node-assets.mjs --test tests/online-*.test.mjs` |
+
+- **Bellek ve depo.** Bağlı kimse yokken nesne uyur, ilk istekte saniyenin altında açılır. Hesap, kayıt, derece ve süren iniş depodadır; odalar bellektedir. Cloudflare nesneyi taşırsa ya da yeni sürüm yüklenirse bağlantılar kopar, telefonlar odayı aynı kodla kendileri kurar; o sıradaki yarış biter.
+- **Yavaş hat.** Cloudflare'in soketinde yoklama ve bekleyen bayt sayısı yoktur. Telefon tıkanan hattı kendisi anlar ve durum yollamayı keser; altı saniye durum yollamayana durum gitmez.
+- **Parola özeti** burada 16 MB ve 40 ms'dir (`COST`): kiralık sunucudaki 64 MB nesnenin 128 MB'lık belleğine sığmaz.
+- **Günün hakkı bitince** kapı `day` der, oyun saatini söyler ve yalnız sürmeye devam eder. Haklar 00:00 UTC'de tazelenir (Türkiye'de 03:00).
+
+Bedava planın günlük hakları (26 Aralık'ta araştırıldı): 100 bin istek, 13 bin GB-sn. Gelen WebSocket iletileri 20'si bir istek sayılır, gidenler sayılmaz. GB-sn sürücü sayısına değil açık kalınan saate bağlıdır: saati 461, gün boyu açık kalırsa 11 bin.
+
+Bir telefon saniyede yakında 6,2, uzakta 3,2, dururken 0,7, odada yalnızken 0,3 ileti yollar (`tests/online-ev.test.mjs` ölçer; eskiden hep 12,2'ydi). Bedeli karşıda 76 ms daha geriden görünmektir, akış aynı düzgünlüktedir. Aşağıda bir saatin %60'ı yakında, %15'i uzakta, %25'i durarak geçer; ayraçtakiler hiç durmadan yan yana sürülürse.
+
+| Bir günde | İleti | 20'ye 1 sayılırsa hakkın | 1'e 1 sayılsaydı | GB-sn |
+|---|---|---|---|---|
+| 2 kişi, 1 saat | 32 bin (45) | %1,6 (2,2) | %32 (45) | 461 |
+| 4 kişi, 1 saat | 63 bin (89) | %3,2 (4,5) | %63 (89) | 461 |
+| 4 kişi, 3 saat | 190 bin (268) | %10 (13) | yetmez | 1 382 |
+| 8 kişi, 4 saat | 507 bin (714) | %25 (36) | yetmez | 1 843 |
+| 16 kişi, 8 saat | 2 milyon | %100 | yetmez | 3 686 |
+
+Bedava ev günde yaklaşık 125 sürücü saatine yeter: her gün dört saat oynayan 30 kişi. İşlemci sınır değildir (160 sürücü bir çekirdeğin onda birinden azını kullanır). Bunu aşınca ya da 1'e 1 sayıldığı görülürse kiralık sunucuya geçilir; önce `isci.js` `PACK` 3 yapılabilir (ileti üçte bire iner, gecikme bir 76 ms daha artar).
 
 ## Sınırlar ve denetim
 Durum: haritanın çok dışı atılır, saati 2,5 saniyeden çok şaşan durum o ana çekilir. İleti: saniyede 4 yazılı (birikimi 24), beş saniyede 600'den çok ileti bağlantıyı kapatır. İki saniyede bir yoklanır; yanıtı 2,5 saniye geciken telefona durum yollanmaz, 12 saniye susan kopmuş sayılır. 15 dakika kımıldamayan çıkarılır.
