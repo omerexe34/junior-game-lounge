@@ -39,7 +39,7 @@ const KIT = {
 const B = (id, name, price, desc, stats, geo, colors, level = 1) => ({ slot: 'bike', id, name, price, desc, stats, geo, colors, kit: KIT[id], level });
 export const ITEMS = [
   B('marti', 'Kubik Scope', 0, 'Short stairs and kerbs',
-    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.352, wheelbase: 1.15, hta: 67, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.02, stem: 0.05 }, { frame: '#1e7fd0', accent: '#fbf7ee', fork: '#2a2d31' }),
+    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.356, wheelbase: 1.17, hta: 65, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.78, rise: 0.02, stem: 0.045 }, { frame: '#1490f0', accent: '#ffffff', fork: '#17181a' }),
   B('yoruk', 'Ravine Zeno', 6500, 'Long stairs, forest trails',
     { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.03, stem: 0.04 }, { frame: '#8a2331', accent: '#efe2c6', fork: '#17181b' }),
   B('keci', 'Ferrum Billy Goat', 8500, 'Jumps, barspins, tailwhips',

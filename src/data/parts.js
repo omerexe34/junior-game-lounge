@@ -76,7 +76,7 @@ export const PARTS = [
 
   // Lastik. grip tutunma, roll yuvarlanma, tread ve knob dişin türü ve boyu (models/wheel.js), wall yanağın rengi, ink yanaktaki yazı
   tyre('ti_orj', 'Factory tyres', null, 0, { desc: 'Came with the bike' }),
-  tyre('ti_std', 'Swift Sidewalk', null, 0, { desc: 'Fast on streets', grip: 50, roll: 70, tread: 'street', knob: 0.35, wall: '#a98056' }),
+  tyre('ti_std', 'Swift Sidewalk', null, 0, { desc: 'Fast on streets', grip: 50, roll: 70, tread: 'street', knob: 0.35, wall: '#1a1a1a', ink: INK }),
   tyre('ti_kaldirim', 'Maxima Drop In', 'Tan', 900, { desc: 'Grips concrete, slides on mud', grip: 58, roll: 80, tread: 'slick', knob: 0.2, wall: '#e0cfa9' }),
   tyre('ti_dirt', 'Intercont Krypta', 'Black', 1200, { desc: 'Grips dirt and stone', grip: 68, roll: 62, tread: 'krypta', knob: 0.65, wall: '#1a1a1a', ink: '#e8b11e' }),
   tyre('ti_dh', 'Maxima Lackey', 'Black', 3000, { desc: 'Big knobs, loose dirt', grip: 88, roll: 54, tread: 'lackey', knob: 1, wall: '#1a1a1a', ink: INK }, 3),
