@@ -10,11 +10,11 @@ set -Eeuo pipefail
 ETC=/etc/junior-freeride OPT=/opt/junior-freeride VAR=/var/lib/junior-freeride BAK=/var/backups/junior-freeride T=/opt/junior-freeride/gecici LOG=/var/log/junior-kurulum.log NODE_SURUM=24 SEBEP=
 
 son() { printf '\n%s\n' "$*" >&2; exit 1; }
-hata() {
-  trap - ERR; printf 'OLMADI\n\n%s\n\nSon satırlar (%s):\n' "${SEBEP:-Beklenmeyen bir şey oldu.}" "$LOG" >&2; tail -n 12 "$LOG" | cut -c1-200 >&2
-  printf '\nBaştan başlamak zarar vermez: aynı komutu yeniden çalıştırabilirsin.\n' >&2; exit 1
+hata() { # adımların çıktısı günlüğe gider; oyuncuya söylenecek söz ekrana (3)
+  trap - ERR; { printf 'OLMADI\n\n%s\n\nSon satırlar (%s):\n' "${SEBEP:-Beklenmeyen bir şey oldu.}" "$LOG"; tail -n 12 "$LOG" | cut -c1-200; printf '\nBaştan başlamak zarar vermez: aynı komutu yeniden çalıştırabilirsin.\n'; } >&3; exit 1
 }
-adim() { printf '%-46s ' "$1"; echo "=== $1" >>"$LOG"; shift; "$@" >>"$LOG" 2>&1 </dev/null; echo tamam; }
+ad() { printf '%s%*s' "$1" $((44 - ${#1})) ''; } # printf genişliği bayt sayar, Türkçe harflerde kayardı
+adim() { ad "$1"; echo "=== $1" >>"$LOG"; shift; "$@" >>"$LOG" 2>&1 </dev/null; echo tamam; }
 indir() { curl -fsSL --retry 4 --retry-delay 2 --retry-connrefused --connect-timeout 15 -m 300 "$1" -o "$2"; }
 apt_kur() { apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confold -y --no-install-recommends install "$@"; }
 
@@ -148,14 +148,14 @@ caddy_kur() { # Caddy: dışarıya açılan tek program. TLS sertifikasını Let
   apt_kur caddy; v=$(caddy version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1); echo "caddy $v"; [ -z "$IP" ] || { SEBEP="IP adresiyle güvenli bağlantı için Caddy 2.11 gerekir, kurulan $v. Birkaç dakika sonra yeniden dene ya da alan adı kullan."; dpkg --compare-versions "$v" ge 2.11; }
 }
 caddy_ayar() {
-  local f=/etc/caddy/Caddyfile; [ ! -f $f ] || grep -q 'Junior Freeride' $f || cp $f $f.onceki
+  local f=/etc/caddy/Caddyfile genel= sertifika=; [ ! -f $f ] || grep -q 'Junior Freeride' $f || cp $f $f.onceki
+  # IP adresine verilen sertifika altı günlüktür (Caddy kendi yeniler); telefon IP'ye bağlanırken ad söylemez, hangi sertifikanın verileceği default_sni ile bilinir
+  [ -z "$IP" ] || { genel=$'\tdefault_sni '$IP$'\n'; sertifika=$'\ttls {\n\t\tissuer acme {\n\t\t\tprofile shortlived\n\t\t}\n\t}\n'; }
+  [ -z "${JUNIOR_ACME:-}" ] || genel+=$'\tacme_ca '$JUNIOR_ACME$'\n\tacme_ca_root '$JUNIOR_ACME_KOK$'\n' # yalnız denemede: Let's Encrypt yerine başka bir sunucu
   cat >"$T/Caddyfile" <<EOF
 # Junior Freeride: kurulum dosyası yazar, yenilemede yeniden yazılır.
 {
-${JUNIOR_ACME:+	acme_ca $JUNIOR_ACME
-	acme_ca_root $JUNIOR_ACME_KOK
-}${IP:+	default_sni $IP
-}	servers {
+${genel}	servers {
 		protocols h1 h2
 		timeouts {
 			read_header 10s
@@ -170,23 +170,20 @@ ${JUNIOR_ACME:+	acme_ca $JUNIOR_ACME
 				request>remote_port delete
 				request>client_ip delete
 				request>headers delete
+				remote delete
 			}
 		}
 	}
 }
 
 https://$ADRES {
-${IP:+	tls {
-		issuer acme {
-			profile shortlived
-		}
-	}
-}	reverse_proxy 127.0.0.1:$PORT {
+${sertifika}	reverse_proxy 127.0.0.1:$PORT {
 		lb_try_duration 10s
 	}
 }
 EOF
-  SEBEP='Caddy ayarı kabul etmedi.'; caddy validate --adapter caddyfile --config "$T/Caddyfile"; install -m 0644 "$T/Caddyfile" $f; SEBEP='Caddy açılmadı.'; systemctl enable caddy; systemctl restart caddy
+  SEBEP='Caddy ayarı kabul etmedi.'; caddy validate --adapter caddyfile --config "$T/Caddyfile"; SEBEP='Caddy açılmadı.'; systemctl enable caddy
+  if cmp -s "$T/Caddyfile" $f && systemctl is-active caddy; then return; fi; install -m 0644 "$T/Caddyfile" $f; systemctl restart caddy # değişen yoksa dokunulmaz: oyuncular bir kez daha kopmasın
 }
 
 duvar() { # SSH kapısı açılmadan duvar açılmaz: yoksa sunucuya bir daha girilemezdi
@@ -242,10 +239,10 @@ Alan adın yoksa VDS panelinde yazan IP adresi de olur: bash $0 203.0.113.7"
   adres_oku "${1:-$ADRES}"; EPOSTA=${2:-$JF_MAIL} PORT=$JF_PORT; [[ -z $EPOSTA || $EPOSTA =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || son "E-posta anlaşılmadı: $EPOSTA"
   dolu=$(ss -Hltnp 'sport = :80 or sport = :443' 2>/dev/null | grep -oE '"[^"]+"' | tr -d '"' | grep -vx caddy | sort -u | head -n 1 || true); [ -z "$dolu" ] || son "80 ya da 443 numaralı kapıyı '$dolu' kullanıyor. Kullanmıyorsan kapat, sonra yeniden dene:
   systemctl disable --now $dolu"
-  export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a LC_ALL=C.UTF-8; umask 022; trap hata ERR; : >"$LOG"; chmod 0600 "$LOG"; rm -rf /opt/junior-freeride/gecici; mkdir -p /opt/junior-freeride/gecici; trap 'rm -rf /opt/junior-freeride/gecici' EXIT; printf 'Junior Freeride sunucusu, adres: %s\n\n' "$ADRES"
+  export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a LC_ALL=C.UTF-8; umask 022; exec 3>&1; trap hata ERR; : >"$LOG"; chmod 0600 "$LOG"; rm -rf /opt/junior-freeride/gecici; mkdir -p /opt/junior-freeride/gecici; trap 'rm -rf /opt/junior-freeride/gecici' EXIT; printf 'Junior Freeride sunucusu, adres: %s\n\n' "$ADRES"
   adim '1/7 Paketler' paketler; adim '2/7 Kullanıcı ve klasörler' kullanici; adim '3/7 Node.js' node_kur; adim '4/7 Oyun sunucusu' eval 'komut; birimler; sunucu'; adim '5/7 Güvenli bağlantı (Caddy)' eval 'caddy_kur; caddy_ayar'
-  printf '%-46s ' '6/7 Güvenlik duvarı'; if duvar >>"$LOG" 2>&1 </dev/null; then echo tamam; else echo 'kurulamadı (önemli değil: dışarıya yalnız Caddy açık)'; fi
-  trap - ERR; printf '%-46s ' '7/7 Sertifika (iki dakika sürebilir)'; if junior kontrol >"$T/kontrol"; then printf 'tamam\n\n'; dolu=; else printf 'bekliyor\n\n'; dolu=1; fi; tee -a "$LOG" <"$T/kontrol"
+  ad '6/7 Güvenlik duvarı'; if duvar >>"$LOG" 2>&1 </dev/null; then echo tamam; else echo 'kurulamadı (önemli değil: dışarıya yalnız Caddy açık)'; fi
+  trap - ERR; ad '7/7 Sertifika (bir dakika sürebilir)'; if junior kontrol >"$T/kontrol"; then printf 'tamam\n\n'; dolu=; else printf 'bekliyor\n\n'; dolu=1; fi; tee -a "$LOG" <"$T/kontrol"
   if [ -z "$dolu" ]; then printf '\nSUNUCU HAZIR.\nOyuna yazılacak adres: wss://%s\nNasıl gittiğini görmek için: junior durum\n' "$ADRES"; else printf '\nSunucu kuruldu ve çalışıyor; yalnız dışarıdan ulaşılamıyor. Yukarıdaki nedeni düzelt, sonra şunu yaz: junior kontrol\n'; exit 2; fi
 }
 main "$@"
