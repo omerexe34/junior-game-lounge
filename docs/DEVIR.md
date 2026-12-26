@@ -14,9 +14,9 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **D
 5. APK: `package.json` ve `package-lock.json` numarasını artır, zipteki `betik/ara2.sh` ile `betik/yayin.sh` ne yapıyorsa onu yap (`docs/ANDROID.md`).
 
 **Sıradaki işler, sırasıyla**
-1. Commensal FRX (`yap/bis-dh`) ve Maçka'nın denetimi (`yap/macka`) bitince ana dala al.
-2. Dartmoon Wasp (`yap/bis-ht`), Trax Recess (`yap/bis-en`, denetim bekler; şok yuvası dar, `tests/parca-takma` içindeki sahin payı onunla kalkar).
-3. Işık, renk, yağmur, çamur (`yap/hava`); kask kamerası (`yap/kaskkam`); insanlar (`yap/insan`); harita ekranı (`yap/yol`); çekime puan (`yap/telefon`); yarış gösterisi (`yap/yaris`).
+1. 2.10.1 verilmediyse ver: fotoğraftaki beş bisikletin hepsi (Commensal FRX ve Dartmoon Wasp dâhil) ve Maçka'nın son hâli ana daldadır, numara yükseltilmiştir.
+2. Trax Recess (`yap/bis-en`, denetim bekler; şok yuvası dar, `tests/parca-takma` içindeki sahin payı onunla kalkar).
+3. Işık, renk, yağmur, çamur (`yap/hava`); kask kamerası (`yap/kaskkam`); insanlar (`yap/insan`); harita ekranı (`yap/yol`); çekime puan (`yap/telefon`); yarış gösterisi (`yap/yaris`); tek teker yolları (`yap/kumanda`).
 4. Seslendirme (`gorev-seslendirme.md`), sonra diller (`gorev-dil.md` sonu).
 5. Bekleyen eski ekipler: akis, catal, fren, disk, koruma, karakter, merdiven, detay. Sonra jant, lastik, gidon, aktarma, şehrin süsleri ve uzak evler, iOS (`yap/ios`), son denetim ve 3.0.0.
 

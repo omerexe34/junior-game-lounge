@@ -1,23 +1,20 @@
-akis | f529ee8 2026-12-26 | Merdivenden sokağa çıkışta yardım karşı duvarı görür, basamaktayken yavaşlar, seçtiği yanda kalır; ölçü dev/harita/tempo.m | eklenmemiş dosya: 14
-bis-dh | 26dbfd7 2026-12-26 | Yarım: yaman denetimi: fotoğraftaki sele, delikli disk, dolu krank yazısı, çatal baskısı, lastik ve jant sözleri; üst göz geniş a
+akis | 8f90396 2026-12-26 | Merdivenden sokağa çıkışta yardım karşı duvarı görür, basamaktayken yavaşlar, seçtiği yanda kalır; ölçü dev/harita/tempo.m | eklenmemiş dosya: 14
 bis-en | 4e178a5 2026-12-26 | Yapıldı sahin: ikinci göz tamam; temiz gönyeli kafa birleşimi, yumuşak kule, gölgeli düz borular, parlak siyah çatal
-bis-ht | 2cbf570 2026-12-26 | Yapıldı ari: Dartmoon Wasp, oyuncunun gri hardtaili fotoğraftan birebir: kırık üst boru, karında dev ad, sarılı maşa, mor parçala
 bisiklet | d4471d7 2026-12-26 | Ortak parçalar 2025: ince seleler ve elcik, siyah göbek ve kol kapakları, tek parça çelik disk, çatal kemeri, amortisörde marka bask�
 catal | 3932109 2026-12-26 | Nordin RX38'in köprü tepesi siyah bantlı; DVX ve XTE yazıları yerine oturdu, sahipsiz çeviri gitti
 detay | 4a009d2 2026-12-26 | Garajda ana lambanın gölgesi ince, tel bir pikselden dar kalmaz
 disk | feadf49 2026-12-26 | Diskler: siyah göbek mat eloksal, ışıkta beyaza dönmez
 ev | b0bbac4 2026-12-26 | Yarım: ev, oturum sınırında elde kalan iş
-fren | 7fc558d 2026-12-26 | Yarım: faith-shimada denetim: SLK ve Deora kaliperi keskin kenarlı, piston ağızları torna gibi düzgün, siyah Faith'in frezesi görün
+fren | fe4f1b4 2026-12-26 | Yarım: faith-shimada denetim: SLK ve Deora kaliperi keskin kenarlı, piston ağızları torna gibi düzgün, siyah Faith'in frezesi görün
 hava | b973551 2026-12-26 | Yarım: hava: sınır dolmadan kayıt (ekip 16.50 UTC'den sonra sürdürür)
 insan | 22b1054 2026-12-26 | Yarım: banklarda ve kafede oturanlar (town-sitters.js), masada konuşan ve dinleyen duruşu
 ios | eac7359 2026-12-26 | Yarım: iPhone kabuğunun ilk dosyaları
 karakter | 2bbaee1 2026-12-26 | Yarım: surucu: en uzak düzeyde de saç, ellerin dokusu, garaj görünümü | eklenmemiş dosya: 1
 kask-b | a748b4f 2026-12-26 | Dağ hatlarının ve kaskların sözleri altı kelimeyi geçmez; garaj ve parça sınamaları yeni varsayılan kaska ve marka yazılı amort
 kaskkam | 2732317 2026-12-26 | Yarım: kaskkam: sınır dolmadan kayıt (ekip 16.50 UTC'den sonra sürdürür)
-koruma | d2fee73 2026-12-26 | Yarım: kiyafet: kot paçası pişti
-kumanda | 767135a 2026-12-26 | Bitti dugme: denetimden geçti, ana dal içeride: merdivende fren diski Superman olmaz, avuç içi çubuğu kapamaz, kol sayfası denenir, h | eklenmemiş dosya: 3
-macka | 2409a9f 2026-12-26 | Yarım: bank cepleri eğimli tuğla, dipte alçak altın ağaçlar, ince yaprak
-merdiven | b993d9b 2026-12-26 | Yarım: zemin, madalyonlar kalkış rampasına değmez
+koruma | 9c96857 2026-12-26 | Yarım: kiyafet: kot paçası pişti
+kumanda | 80684b5 2026-12-26 | Yarım: mil: tek teker yolları haritada ve görevlerde, sınır dolmadan kayıt
+merdiven | fc165ce 2026-12-26 | Yarım: zemin, madalyonlar kalkış rampasına değmez
 parca | 3c999ff 2026-12-26 | Yarım: parca, oturum sınırında elde kalan iş
 resim | dc2c637 2026-12-26 | Dağ hatlarının ve kaskların sözleri altı kelimeyi geçmez; garaj ve parça sınamaları yeni varsayılan kaska ve marka yazılı amort
 telefon | 0d6f9d7 2026-12-26 | Yarım: film: çeken arkadaş herkese telefonuyla görünür, çekilene kırmızı nokta, On film payı ikisine, damga ve Filming, go! söz�
