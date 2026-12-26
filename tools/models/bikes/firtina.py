@@ -93,5 +93,5 @@ PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock}
 _p = [DT.surf(0.150, np.radians(a)) for a in (-24, -156)]
 # ports: hortumların kadroya girdiği nokta ve dış yön. exit: arkada çıktığı kemik, nokta, yön. caliper: arka kaliperin dingile göre açısı.
 META = {'ports': {'rear': [F.vec(_p[0]), [.75, .1, -.4]], 'gear': [F.vec(_p[1]), [-.75, .1, -.4]]}, 'exit': {'rear': ['arm', F.vec(b(.036, -.085, .040)), [0, .1, -1]], 'gear': ['arm', F.vec(b(.010, -.33, -.0855)), [0, 0, -1]]},
-        'caliper': 0.26, 'caliperBone': 'stay', 'post': {'r': 0.0157, 'top': F.vec(b(.4015, -.0157)), 'dir': F.vec(M.unit(np.array([0, .841, -.5407])))}, 'shock': {'body': 'P6', 'pig': 1}}
+        'caliper': 0.26, 'caliperBone': 'stay', 'post': {'r': 0.0157, 'top': F.vec(b(.4015, -.0157)), 'dir': F.vec(M.unit(np.array([0, .841, -.5407])))}, 'shock': {'body': 'P6', 'pig': -1}}
 VIEWS = lambda: F.side_views(o)
