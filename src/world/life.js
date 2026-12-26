@@ -3,7 +3,7 @@ import { rng } from '../core/math.js';
 import { createFrustum } from '../core/frustum.js';
 import { ROOT, Rig, lifeMaterial, rigMesh, root } from './life-rig.js';
 import { CAST, buildFan, buildPerson } from './life-people.js';
-import { LOOKS } from './crowd-looks.js';
+import { LOOKS, PARK } from './crowd-looks.js';
 import { createFans } from './life-fans.js';
 import { peopleTexture } from './life-pack.js';
 import { createWalkers } from './life-walkers.js';
@@ -65,6 +65,8 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
   const air = { spin: 0, flip: 0, t: 0, top: 0, trick: false, told: false, was: false, mode: 'ride', steps: 0 }, foot = { x: 0, y: 0, z: 0, yaw: 0 }, eye = new THREE.Vector3(1e6, 0, 0); let quiet = 0, bell = false, link = 0; bus?.on('chain', e => { if (e.phase === 'link') link = e.n; }); bus?.on('bell', () => { bell = true; });
 
   const praise = (P, k) => fans.applaud(P, k, !walkers.applaud(P, k));
+  const band = (world.seyirci || []).find(c => c.tip === PARK.saks); let beat = 0; // Maçka'nın çalgıcıları: yakınken hafifçe duyulur
+  function play(dt) { beat -= dt; if (beat > 0 || Math.hypot(band.x - eye.x, band.z - eye.z) > 38) return; beat = beat < -0.3 ? 0.29 : beat + 0.29; sound('calgi', band.x, band.y + 1.3, band.z, 1); }
   let near = 18; // m: tek tekerin bir dahaki alkışı
   /** Büyük hareketi oyuncu durumundan sezer: havadayken en büyük değerleri tutar, iniş anında tartar. */
   function watch(dt, P) {
@@ -113,7 +115,7 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
     setDetail(k) { const f = [0.5, 0.75, 1][k] ?? 1; walkers.limit = Math.ceil(nP * f); fans.limit = Math.ceil(crew.length * f); kitty.limit = Math.ceil(nC * f); sky.limit = Math.ceil(gulls.length * f); flock.limit = Math.ceil(doves.length * f); },
     update(dt, view) {
       const P = view.player, cam = view.camera, cut = eye.distanceToSquared(cam.position) > 36; // kamera sıçradı (yeniden doğma, ışınlanma, sinema kesmesi): sırasını bekleyenler de bu karede yerini alır
-      view.cues = cues; dt = cut ? 0.1 : Math.min(dt, 0.1); eye.copy(cam.position); if (cut) for (const q of [...walkers.list, ...kitty.cats]) { q.gone = false; q.beat = 0; } sight.update(cam); blob(P, view.fallen); mates(view.others); if (bell) { bell = false; walkers.bell(P); } watch(dt, P);
+      view.cues = cues; dt = cut ? 0.1 : Math.min(dt, 0.1); eye.copy(cam.position); if (cut) for (const q of [...walkers.list, ...kitty.cats]) { q.gone = false; q.beat = 0; } sight.update(cam); blob(P, view.fallen); mates(view.others); if (bell) { bell = false; walkers.bell(P); } watch(dt, P); if (band) play(dt);
       walkers.update(dt, P, cam, traffic); fans.update(dt, P, cam.position, cut); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); flock.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.update(dt, cam.position); view.wall = pass.update(dt, P);
       A.commit(cut ? 1 : dt); B.commit(cut ? 1 : dt); discs.end();
     },

@@ -31,7 +31,7 @@ function duvarLambasi(S) { S.at().brush(IRON, { gloss: 0.5 }).box(-0.05, 0.05, -
 /** Parkın bankı (1.9 m): iki yuvarlak beton ayak, açık renk eski çıtalar. */
 const AYAK = '#a59d90', CITA = ['#cdb491', '#c2a783', '#d6c09f', '#b89d7a'];
 function parkBank(S) {
-  for (const x of [-0.62, 0.62]) { S.at(x, 0, -0.02).brush(AYAK, { gloss: 0.05 }).lathe([[0.27, -0.03], [0.3, 0.12], [0.27, 0.27], [0.17, 0.37]], 10, { cap1: true }); S.at().brush('#4a4640', { gloss: 0.3 }).beam(x, 0.36, 0.2, x, 0.38, -0.2, 0.06, 0.05).beam(x, 0.36, -0.17, x, 0.88, -0.33, 0.06, 0.05); }
+  for (const x of [-0.62, 0.62]) { S.at(x, 0, -0.02).brush(AYAK, { gloss: 0.05 }).lathe([[0.27, -0.03], [0.3, 0.12], [0.27, 0.27], [0.17, 0.37]], 10, { cap1: true }); S.at().brush('#4a4640', { gloss: 0.3 }).beam(x, 0.39, 0.2, x, 0.39, -0.2, 0.06, 0.05).beam(x, 0.39, -0.17, x, 0.88, -0.33, 0.06, 0.05); }
   [0.19, 0.09, -0.01, -0.11].forEach((z, i) => S.at().brush(CITA[i], { gloss: 0.12 }).box(-0.95, 0.95, 0.41, 0.45, z - 0.043, z + 0.043)); [[0.56, -0.2], [0.68, -0.235], [0.8, -0.27]].forEach(([y, z], i) => S.at(0, y, z, 0, -0.3).brush(CITA[(i + 2) % 4], { gloss: 0.12 }).box(-0.95, 0.95, -0.045, 0.045, -0.018, 0.018)); S.at(); S.contact(0.25, 0.7);
 }
 function parkBankFar(S) { S.at().brush(AYAK, { gloss: 0.05 }); for (const x of [-0.62, 0.62]) S.at(x).cyl(0.28, 0.2, 0, 0.38, 5); S.at().brush(CITA[0]).box(-0.95, 0.95, 0.41, 0.45, -0.16, 0.235, 'klrb'); lev(S, [-0.95, 0.52, -0.19], [0.95, 0.52, -0.19], [0.95, 0.85, -0.29], [-0.95, 0.85, -0.29]); }
