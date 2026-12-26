@@ -89,6 +89,16 @@ Yalnız sunucu adresi varsa yüklenir; kademeler, bütçe ve haritalar `docs/ONL
 - Takip kamerasında bir karede değişebilen her hedef (iniş noktası, yan açı, yükseklik, uzaklık) `ease` yayından geçer; ayrıca görüntünün dönüşü ve sürücüye göre yükselişi saniyede sınırlıdır (`TURN_MAX`: 60 karede kare başına 1,36°, `RISE_MAX`): engel ne yaparsa yapsın görüntü kesilmez. Merdivende ve hareketlerde boş yana açılır (`berth`, `SHOW`), yanı kapalıysa arkada kalır. Hızla alçalır ve yaklaşır, virajda birkaç derece yatar, dudaktan önce inişi gösterir. `kick(v)` 0..1 darbedir ve yalnız döndürür.
 - Kazada sürücü `P.fling` hızıyla savrulur, bisiklet `P.vel` ile geride kalır; devrilirken hızlanır, yere vurur, bir kez seker, sürtünürken kendi çevresinde döner (`P.crashSpin`).
 
+### Kask kamerası: `game/camera.js` `helmet()`, `models/rider-own.js`
+Görüntü sürücünün gözündendir. Ayrı kol modeli yoktur: `createRider(…, {own: true})` aynı iki ağın dizinini `[siperlik, gözlük süngeri | kollar, bacaklar | geri kalan beden | gölge]` diye sıralar, `rider.see(camera)` yalnız çizilen aralığı değiştirir (yeni çizim, yeni gölgelendirici yok; `see(null)`: bütün beden).
+- Siperliğin ucu ve gözlüğün süngeri takılı parçanın kendisidir; iskeletin dışındaki iki deri matrisiyle (`VISOR`, `RIM`, `rider-rig.js`) kameraya bağlanır. `BONE_COUNT` iskelettir, `SKIN_COUNT` gölgelendiriciye giden matris sayısı.
+- Omuzlar yalnız bu görünümde ekranın hemen altına alınır, dirsek yeniden çözülür (`Own.arms`); eller elcikte, harekette nerede ise orada kalır. Gövde, boyun, baş çizilmez. Gölge bütün bedenindir.
+- Eller ekranda kalsın diye baş gidona göre yer bulur: elcikler gözün çok altındaysa göz en çok 36 cm geri durur, bakış en çok `LOOK` kadar iner (`HANDS`, `head.bar`). Yavaş izler; havada, numarada ve tek tekerde son yerinde bekler. Bakışın eğimi her karede sarılır (takladan sonra tam tur birikmez).
+- Gözden çıkılırken kamera kaskın içindeyken (`CLEAR`) sürücü çizilmez (`cam.near`).
+- `cam.inside`: kamera gözün içinde mi; `view.inside` ile ses yaklaşır (`audio/ride.js`, `ear`). Görünüm değişince, yayaya inince, kazada görüntü 0,4 sn'de süzülür.
+- Ayar `bas` (0..100, olağanı 50, Settings > More > Camera "Head movement"): basamak titremesi, iniş çöküşü, yatış ve salınım. Sıfırda ve "az hareket" isteyen telefonda baş sakindir.
+- Bakış: `dev/kask-kamera.mjs` (sekiz an, `SERIT=1` merdiven, `KASKLAR=` takımlar). Deneme: `tests/kask-kamera.test.mjs` (`OLC=1`: sallanma, °/sn).
+
 ## Oyuncu durumu (physics çıktısı, herkes okur, kimse yazmaz)
 `player = {mode:'ride'|'walk'|'crash', pos:Vector3, vel:Vector3, yaw, pitch, lean, speed, grounded, airTime, height, mat, onStairs, brake, pedaling, steer, crouch, charge, trick, spin, flip}`
 - `stair = {on, k:0..1, n, drop, step (kesirli basamak sayacı), rate (basamak/sn), t}` merdiven inişi; `every, next, last` ortak vuruşun sayacı; `landing = {t, x, y, z, ...}` havadayken inilecek yer (0,1 sn'de bir yenilenir); `fling:Vector3` son kazada sürücünün savrulduğu hız.
