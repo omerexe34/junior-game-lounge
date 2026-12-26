@@ -111,7 +111,6 @@ export function createShowroom({ renderer, quality = {} }) {
     zoom(d) { zoomGoal = clamp(zoomGoal * Math.exp(-d * 0.14), 0.45, 1.5); idle = 0; },
     render() { dusk?.draw(bike.group, rider.group); renderer.render(scene, camera); },
     /** Ekran kartı bağlamı kaybolup geldi: masaüstünün yansıma dokusu yalnız ekran kartındaydı, yeniden pişer (telefonunkinin verisi bellektedir, three kendisi yükler). */
-    rebake() { if (scene.environment) { scene.environment.dispose(); scene.environment = envMap(renderer); } },
     resize(w, h) { W = w; H = h; camera.aspect = w / h; cur.ox = (inset.right - inset.left) / 2; cur.oy = (inset.bottom - inset.top) / 2; camera.setViewOffset(w, h, cur.ox, cur.oy, w, h); camera.updateProjectionMatrix(); },
     setInset(o) { Object.assign(inset, { left: 0, right: 0, top: 0, bottom: 0 }, o); },
   };

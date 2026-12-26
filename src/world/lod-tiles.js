@@ -65,5 +65,3 @@ export function pickTiles(scene, camera) {
     if (!T.warm) { T.warm = true; if (!T.n) push(T, 0, 3); } for (let k = 0; k < T.n; k++) T.o[k] = T.s[k] * T.big; m._multiDrawCount = T.n; m.visible = T.n > 0;
   }
 }
-/** Ekran kartı bağlamı geri gelince tamponlar yeniden yüklenmeli. */
-export function coolTiles(scene) { for (const m of scene.userData.tiles || []) m.userData.tiles.warm = false; }

@@ -1,6 +1,7 @@
 // Kasaba haritasının çizim verisini üretir (src/ui/pafta-veri.js): evler, bahçeler, duvarlar, merdivenler, yollar, patikalar, kıyı, eş yükselti eğrileri, ağaçlar.
 // Dünya planı (town-plan, town-houses, mountain-lines, arazi) değişince: node --import ./tools/node-assets.mjs tools/arayuz/pafta.mjs
 import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { makeWorld } from '../../tests/feel-world.mjs';
 import { STAIRS, ROADS, CIRCLES, LINES as TOWN, layoutStair, cliffs } from '../../src/world/town-plan.js';
 import { planHouses, planGardens, PLAZAS } from '../../src/world/town-houses.js';
@@ -80,11 +81,14 @@ const data = {
   egri: LEVELS.map(h => poly(curve(h, 1, 50))), agac: poly([trees.filter(t => !t[2]).map(t => [t[0], t[1]]), trees.filter(t => t[2]).map(t => [t[0], t[1]])]), hat: Object.fromEntries(Object.entries(routes).map(([k, p]) => [k, poly([p])])),
   kesit: Object.fromEntries(Object.entries(kesit).map(([k, [m, ys, run]]) => [k, [m, pack(ys.map((v, i) => v - (ys[i - 1] ?? 0))), run]])),
 };
-const text = `/** Üretilmiş dosya: node --import ./tools/node-assets.mjs tools/arayuz/pafta.mjs. Kasaba haritasının çizgileri (src/ui/pafta.js çizer). */
+/** Dosyanın bütünü. tests/ui-cizim.test.mjs eldekiyle karşılaştırır: plan değişip harita eski kalırsa söyler. */
+export const text = `/** Üretilmiş dosya: node --import ./tools/node-assets.mjs tools/arayuz/pafta.mjs. Kasaba haritasının çizgileri (src/ui/pafta.js çizer). */
 export const SINIR = ${JSON.stringify([B.x0, B.z0, B.x1, B.z1])}, HARF = ${JSON.stringify(A)};
 export const VERI = ${JSON.stringify(data)};
 export const DAIRE = ${JSON.stringify(CIRCLES.map(c => [c.x, c.z, c.r]))}, MEYDAN = ${JSON.stringify(PLAZAS.map(p => [p.x0, p.z0, p.x1, p.z1]))};
 `;
-writeFileSync(new URL('../../src/ui/pafta-veri.js', import.meta.url), text);
-console.log('pafta-veri.js', (text.length / 1024).toFixed(1), 'KB |', houses.length, 'ev', gardens.length, 'bahçe', walls.length, 'duvar', steps.length, 'merdiven parçası', trees.length, 'ağaç |', Object.entries(data).map(([k, v]) => k + ' ' + JSON.stringify(v).length).join(', '));
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  writeFileSync(new URL('../../src/ui/pafta-veri.js', import.meta.url), text);
+  console.log('pafta-veri.js', (text.length / 1024).toFixed(1), 'KB |', houses.length, 'ev', gardens.length, 'bahçe', walls.length, 'duvar', steps.length, 'merdiven parçası', trees.length, 'ağaç |', Object.entries(data).map(([k, v]) => k + ' ' + JSON.stringify(v).length).join(', '));
+}
 void world;

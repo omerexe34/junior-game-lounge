@@ -63,7 +63,7 @@ export function createMore(ctx) {
   const boxNote = h('span'), copy = ctx.btn('btn', 'Kopyala', () => { const ok = ctx.native?.copy?.(ctx.act('report') || ''); ctx.toast(ok ? { text: 'Takılma kaydı kopyalandı', sub: 'Mesaja yapıştır' } : { text: 'Kopyalanamadı', kind: 'bad' }); });
   const box = C.on(() => {
     const f = ctx.act('flow'), app = ctx.native?.present, off = all().olcum === false; copy.hidden = !app || off;
-    text(boxNote, off ? 'Hiçbir şey yazılmıyor' : app ? 'Kare süresi, telefon modeli, sürüş izi. Telefonunda kalır, istersen kopyalayıp yollarsın' : f?.sent || f?.box ? 'Kare süresi, telefon modeli, sürüş izi. Yalnız senin açabildiğin depoya yazılır' : 'Bu sayfada yazılacak yer yok');
+    text(boxNote, off ? 'Hiçbir şey yazılmıyor' : app ? 'Kare süresi, telefon modeli, sürüş izi. Telefonunda kalır, istersen kopyalayıp yollarsın' : f?.sent || f?.box ? 'Kare süresi, telefon modeli, sürüş izi. Yalnız senin açabildiğin depoya yazılır' : 'Bu sayfada tutulamıyor');
   });
   const share = C.choice('olcum', 'Takılma kaydı', ON, { note: boxNote, after: box }); share.append(copy);
 

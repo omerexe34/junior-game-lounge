@@ -38,7 +38,7 @@ async function tour(part) {
   if (on('dongu')) { // okları izleyerek iner, denize atlar, kartta "Yukarı çık"a basar
     const follow = () => () => { const w = g.hud.way || g.hud.objective, a = w?.x == null ? 0 : Math.atan2(w.x - P.pos.x, w.z - P.pos.z) - P.yaw; return { steer: Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a)) * 2.2)) }; };
     for (let k = 0; k < 90 && !g.missions.due; k++) await play('ilk hat', 1, follow); for (let k = 0; k < 16 && !g.ui.screen; k++) await play('final', 0.25); await play('kart', 2.5); await wait(600);
-    act('yukarı çık', () => document.querySelector('.kyukari').click()); await wait(700); await play('ikinci hat', 8, follow);
+    act('yukarı çık', () => document.querySelector('.kart .btn.yellow').click()); await wait(700); await play('ikinci hat', 8, follow);
   }
   if (on('kasaba')) {
     go(W.spawn); await play('kasaba', 9, weave()); act('kaza', () => g.ph.crash('Deneme', 9)); await play('kaza', 2.5); go(W.spawn); await play('kaza sonrası', 0.5);

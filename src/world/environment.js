@@ -5,7 +5,7 @@ import { GLSL_HORIZON, SHARED, dataTexture, phonePath } from './materials.js';
 import { AT, GRADE, glslGrade, lampPool, put4, rise } from './lite-glsl.js';
 import { createPhoneLight } from './lite-light.js';
 import { GLSL_LAND, GLSL_LAND_UV, createPhoneSky, viewCone } from './lite-sky.js';
-import { coolTiles, pickTiles } from './lod-tiles.js';
+import { pickTiles } from './lod-tiles.js';
 import { createSunMaps } from './sun.js';
 /**
  * Çevre: gün döngüsü, gökyüzü, güneş ve iki kademeli gölge, ortam yansıması, sis, deniz, uzak ada ve dağlar.
@@ -281,7 +281,6 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
     /** Saate atlar; zaman oradan yavaşça akmayı sürdürür. hold=true: o saatte sabitler. setHour(null): sabitlemeyi kaldırır. */
     setHour(h, hold = false) { flow = !hold; if (h == null) return; const was = hour; hour = ((h % 24) + 24) % 24; farAge = 1e9; applyHour(); if (Math.abs(hour - was) > 0.05) maps?.refresh(); },
     /** WebGL bağlamı geri gelince GPU'da silinen yansıma ve uzak gölge haritasını yeniler. */
-    rebake() { coolTiles(scene); lit?.bake(); bakeEnv(); farAge = 1e9; maps?.refresh(); },
     /** Telefon yolu: durağan dünya kurulunca güneş haritaları onu toplar (sun.js). */
     setWorld(o) { maps?.setWorld({ scene, ...o }); },
     /** Telefon yolu: gölgesi her karede çizilen gruplar (sürücü ve bisiklet). */
