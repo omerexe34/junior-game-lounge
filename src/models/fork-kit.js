@@ -37,10 +37,9 @@ export const FORKS = {
   en38: old('enduro', 0.019, 0.0705, 0.020, 0.046, 0.055, 0.030, 0.374, 0.352),
   tr36: old('trail', 0.018, 0.0690, 0.019, 0.046, 0.055, 0.030, 0.374, 0.370),
   dj34: old('dirt', 0.017, 0.0655, 0.018, 0.044, 0.050, 0.034, 0.338, 0.310),
-  xc32: old('trail', 0.016, 0.0635, 0.015, 0.044, 0.050, 0.034, 0.352, 0.352),
 };
 /** Kadronun çizildiği çatal ölçüsü (bike-spec.js S.fork): [dingil ofseti, dipte lastikle kafa borusunun altı arası]. Takılan gövde değişse de kafa borusu buradaki yerinde kalır. */
-export const MOUNT = { dh40: [0.052, 0.022], dh38: [0.050, 0.024], en38: [0.046, 0.030], tr36: [0.046, 0.030], dj34: [0.044, 0.034], xc32: [0.044, 0.034] };
+export const MOUNT = { dh40: [0.052, 0.022], dh38: [0.050, 0.024], en38: [0.046, 0.030], tr36: [0.046, 0.030], dj34: [0.044, 0.034] };
 /** Bisikletin fabrikadan gelen gövdesi ve üstünde yazan seri; yazmayan, ölçüsünün adını taşıyan eski gövdeyle gelir. */
 const WEARS = { firtina: ['rox40'], ida: ['rox40'], poyraz: ['rox38'], sahin: ['rox38'], kackar: ['rox38'], yoruk: ['rox36'], marti: ['rox34', 'rhythm'], taklaci: ['rox36dj'], keci: ['rox36dj'] };
 export const forkBody = (bike, mount, fork) => fork?.body || WEARS[bike]?.[0] || mount;

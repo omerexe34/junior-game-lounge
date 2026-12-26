@@ -31,13 +31,18 @@ class Leg {
   bar(t0, t1, s0, s1, { ch = '#0f0', k = 0 } = {}) { const g = this.g; g.fillStyle = ch; g.beginPath(); g.moveTo(T1 - t1, s0 - S0); g.lineTo(T1 - t1, s1 - S0); g.lineTo(T1 - t0 + k, s1 - S0); g.lineTo(T1 - t0, s0 - S0); g.closePath(); g.fill(); }
 }
 
-/** Marka -> düzen. up: kemerin yanındaki işaretlerin kayması (küçük tekerde bacak kısalır), w: { model, line: serinin adı, travel } */
+/** Marka -> düzen. up: kemerin yanındaki işaretlerin kayması (küçük tekerde bacak kısalır), w: { model, line: serinin adı, travel }, o: FORKS satırı */
 const ART = {
-  rox(L, w, up) { L.up('shard', 0.262 + up, 0.022, 0.044, { mirror: true }); const e = L.down('roxv', 0.214, 0.034, 0.0375, { sx: 1.08 }); L.down(w.model + 'v', 0.257 + up, 0.032, 0.0200); L.down(w.line, e - 0.008, 0.034, 0.0085); },
+  rox(L, w, up, o) {
+    if (o.dual) { L.up('shard', 0.262 + up, 0.022, 0.044, { mirror: true }); const e = L.down('roxv', 0.214, 0.034, 0.0375, { sx: 1.08 }); L.down(w.model + 'v', 0.257 + up, 0.032, 0.0200); L.down(w.line, e - 0.008, 0.034, 0.0085); return; }
+    // Tek taçlıda bacak incedir: yazı bacağın genişliğine göre küçülür; boru kalınlığı ile seri markanın altında yan yana durur
+    const k = o.r / 0.019, m = 0.036 * k, t = (o.kind === 'dirt' ? 0.232 : 0.250) + up; L.up('shard', t, m * 0.72, 0.036 * k, { mirror: true });
+    const e = L.down('roxv', t - 0.012, m, 0.0350 * k, { sx: 1.02 }), n = L.down(w.model + 'v', e - 0.008, m, 0.0215 * k); L.down(w.line, n - 0.005, m, 0.0088 * k);
+  },
 };
 const MAKER = b => b.replace(/^forks_/, '');
 
 /** Bir yarıyı çizer; g: atlasın çizim yüzeyi, box: şeridin yeri (piksel). */
 export function paintLeg(g, left, [x0, y0, w, h], o, text) {
-  const fn = ART[MAKER(o.fork.pack)] || ART.rox, [model, line, travel] = text.split(' '); g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip(); g.translate(x0 + 4, y0 + 1.5); g.scale((w - 8) / (T1 - T0), (h - 3) / (S1 - S0)); fn(new Leg(g, left), { model, line, travel }, o.legs); g.restore();
+  const fn = ART[MAKER(o.fork.pack)] || ART.rox, [model, line, travel] = text.split(' '); g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip(); g.translate(x0 + 4, y0 + 1.5); g.scale((w - 8) / (T1 - T0), (h - 3) / (S1 - S0)); fn(new Leg(g, left), { model, line, travel }, o.legs, o.fork); g.restore();
 }
