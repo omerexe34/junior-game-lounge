@@ -33,7 +33,7 @@ const LOOK = {
 /** Liste 0.12 s'de bir yenilenir; kamera o sırada dönerse kenardan kimse birden belirmesin diye açıklık bu kadar (radyan) büyütülür. */
 const TURN_ROOM = 0.32;
 
-const OTHERS = 15; // birlikte sürenlerin gölge yuvaları
+const OTHERS = 25; // birlikte sürenlerin gölge yuvaları
 /** Canlıların zemini: ayak, pati, teker ve gölge lekesi yolun kaplamasına (Ground.cover) ve basamağın kendisine basar. */
 export function createFloor(ground) {
   const info = {};

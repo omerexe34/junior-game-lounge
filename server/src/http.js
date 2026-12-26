@@ -20,8 +20,8 @@ const hostOf = req => { const h = req.head('host').toLowerCase(); return /^[a-z0
  * handle({ method, url (yol ve soru), address, head(ad) başlık ya da '', body(en çok bayt) -> yazı }) -> { status, head, text }.
  * rooms: { mates(user id) odadakilerin id'leri, renamed(user), gone(user id), stats() }. up: kaç saniyedir açık.
  */
-export function createApi({ accounts: A, saves, scores, purchases, rooms, mail = '', copies = 14, version = 'dev', up = () => 0, lag = () => 0, log = console, day = null, joins: [visits, births] = [[1 / 20, 30], [1 / 60, 20]] }) {
-  const guests = createLimiter(...visits), blocks = createLimiter(visits[0] * 4, visits[1] * 4), accountsOf = createLimiter(...births), strangers = createLimiter(1, 60), users = createLimiter(2, 60), writes = createLimiter(1 / 15, 8), limits = [guests, blocks, accountsOf, strangers, users, writes];
+export function createApi({ accounts: A, saves, scores, purchases, rooms, mail = '', copies = 14, version = 'dev', up = () => 0, lag = () => 0, log = console, day = null, joins: [visits, births] = [[1 / 20, 30], [1 / 60, 20]], doors = [1, 60] }) {
+  const guests = createLimiter(...visits), blocks = createLimiter(visits[0] * 4, visits[1] * 4), accountsOf = createLimiter(...births), strangers = createLimiter(...doors), users = createLimiter(2, 60), writes = createLimiter(1 / 15, 8), limits = [guests, blocks, accountsOf, strangers, users, writes];
   const pass = (l, k) => { const wait = l.take(k); if (wait) refuse('slow', 429, { wait }); }, told = (u, r) => { rooms.renamed({ ...u, name: r.name }); return r; };
   const course = b => readCourse(b.course), mates = (c, b) => (b.of === 'room' ? rooms.mates(c.user.id) : null);
 
