@@ -4,7 +4,7 @@ Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi 
 
 ## 0. Durum (26 Aralık 2026, 15:30 UTC)
 
-Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **Dal: `claude/happy-cori-yyjnyj`.** Oyuncunun elindeki son sürüm **2.9.9** (online var); **2.10.0** derleniyor (Maçka, V12, Gigant Rein, Rockraider Street, dört Rox şoku, kırmızı ZEK, 12 göbek sesi, sesli konuşma, canlı rakipler, 3-2-1 ile "Yarışı başlat", oyundaki telefon, tek teker, yeni düğmeler). Sınırsız para açık (`src/main.js` `BOL_PARA`; herkese açık sürümden önce kapanır).
+Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **Dal: `claude/happy-cori-yyjnyj`.** Oyuncunun elindeki son sürüm **2.10.0** (15:31 UTC; Maçka, V12, Gigant Rein, Rockraider Street, dört Rox şoku, kırmızı ZEK, 12 göbek sesi, sesli konuşma, canlı rakipler, 3-2-1 ile "Yarışı başlat", oyundaki telefon, tek teker, yeni düğmeler). Sınırsız para açık (`src/main.js` `BOL_PARA`; herkese açık sürümden önce kapanır).
 
 **Başka hesaptan sürdürmek için**
 1. Oyuncu yeni oturuma `junior-freeride-devir.zip` dosyasını yükler: içinde **imza anahtarı**, bisiklet ve Maçka fotoğrafları, ekip betikleri, ekiplerin notları vardır. Bunların hiçbiri depoya konmaz.
@@ -14,7 +14,7 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **D
 5. APK: `package.json` ve `package-lock.json` numarasını artır, zipteki `betik/ara2.sh` ile `betik/yayin.sh` ne yapıyorsa onu yap (`docs/ANDROID.md`).
 
 **Sıradaki işler, sırasıyla**
-1. 2.10.0 verilmediyse ver. Commensal FRX (`yap/bis-dh`) ve Maçka'nın denetimi (`yap/macka`) bitince ana dala al.
+1. Commensal FRX (`yap/bis-dh`) ve Maçka'nın denetimi (`yap/macka`) bitince ana dala al.
 2. Dartmoon Wasp (`yap/bis-ht`), Trax Recess (`yap/bis-en`, denetim bekler; şok yuvası dar, `tests/parca-takma` içindeki sahin payı onunla kalkar).
 3. Işık, renk, yağmur, çamur (`yap/hava`); kask kamerası (`yap/kaskkam`); insanlar (`yap/insan`); harita ekranı (`yap/yol`); çekime puan (`yap/telefon`); yarış gösterisi (`yap/yaris`).
 4. Seslendirme (`gorev-seslendirme.md`), sonra diller (`gorev-dil.md` sonu).
