@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { onceTexture } from '../core/release.js';
 import { finish } from '../core/slice.js';
+import { legUv, paintLeg } from './fork-art.js';
 import { CAP, GLYPH, HEAVY, LOGO } from './logos.js';
 import { MARK } from './marks.js';
 
@@ -15,12 +16,13 @@ const ROW = { frame: [0, 380], fork: [382, 60], wall: [444, 40], rim: [486, 24] 
 const box = ([y, h]) => [2 / W, 1 - (y + h - 1) / H, 1 - 2 / W, 1 - (y + 1) / H];
 export const ART = { wall: box(ROW.wall), rim: box(ROW.rim) };
 
-/** Kadro ve çatal için köşe uv'si. o: ölçü seti. */
-export function sideMap(o) {
+/** Kadro ve çatal için köşe uv'si. o: ölçü seti, leg: baskının yattığı bacak yarıçapı. */
+export function sideMap(o, leg = 0.0255) {
   const z1 = Math.max(o.head0[1], o.head1[1]) + 0.075, z0 = o.axleR[1] - 0.075, y0 = o.bb[0] - 0.085, s = Math.min((HW - 8) / (z1 - z0), (ROW.frame[1] - 4) / (o.head1[0] + 0.06 - y0)), fs = (HW - 8) / (o.a2c - 0.02), [fy, fh] = ROW.fork;
   return {
     s, z0, z1, y0, fs,
     frame: (x, y, z) => [(4 + (z1 - z) * s) / W, 1 - (ROW.frame[0] + ROW.frame[1] - 2 - (y - y0) * s) / H],
+    leg: legUv(o, leg, [0, fy, HW, fh], W, H), blank: [1.5 / W, 1 - (fy + fh / 2) / H], // atlasın hep boş kalan kenarı
     /** Alt bacak: boyuna konum yatay, z dikey; iç yüzler yazısız satıra düşer. */
     fork: (x, y, z, nx) => { const dy = y - o.S0[0], dz = z - o.S0[1], a = dy * o.up[0] + dz * o.up[1], f = dy * o.fwd[0] + dz * o.fwd[1] - o.legZ, inner = Math.abs(x) < o.legX - 0.001; void nx; return [(4 + Math.max(0, Math.min(o.a2c - 0.02, o.a2c - 0.03 - a)) * fs) / W, 1 - (fy + (inner ? 1.5 : Math.max(2, Math.min(fh - 2, fh / 2 + f * fs * 0.9)))) / H]; },
   };
@@ -94,7 +96,7 @@ export function* liverySteps(o, art, kit, scale = 1) {
   const c = document.createElement('canvas'); c.width = W * scale; c.height = H * scale; const g = c.getContext('2d'), M = sideMap(o); g.scale(scale, scale); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
   for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, 0, HW, ROW.frame[1]); g.clip(); art(new Side(g, o, M, left), o); g.restore(); yield; }
   // Çatal: yazı iki yanda da bacak boyunca yukarıdan aşağıya okunur; atlasta aşağı = ileri olduğundan sağ yarı düşeyde aynalı
-  const [fy, fh] = ROW.fork; for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, fy, HW, fh); g.clip(); if (!left) { g.translate(0, 2 * fy + fh); g.scale(1, -1); } forkArt(g, left ? 0 : HW, fy, HW, fh, kit, M, o); g.restore(); }
+  const [fy, fh] = ROW.fork; if (o.fork.print) for (const left of [true, false]) paintLeg(g, left, [left ? 0 : HW, fy, HW, fh], o, kit.forkText); else for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, fy, HW, fh); g.clip(); if (!left) { g.translate(0, 2 * fy + fh); g.scale(1, -1); } forkArt(g, left ? 0 : HW, fy, HW, fh, kit, M, o); g.restore(); }
   wallArt(g, kit.tire); rimArt(g, kit.rimText);
   g.globalCompositeOperation = 'source-over'; yield; soften(g); yield;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; return onceTexture(t); // boya değişince yeni tuval açılır

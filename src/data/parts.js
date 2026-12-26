@@ -38,10 +38,10 @@ export const PARTS = [
   second('c2_mavi', 'Blue', 250, '#1c57c4'), second('c2_mor', 'Purple', 300, '#7a4bc0'), second('c2_pembe', 'Pink', 300, '#e2478f'), second('c2_bordo', 'Burgundy', 300, '#7c1a2c'), second('c2_kirmizi', 'Red', 250, '#c9241f'), second('c2_kor', 'Orange', 250, '#f0601c'),
   second('c2_bakir', 'Copper', 500, '#c0703c', { metal: true }), second('c2_altin', 'Gold', 900, '#d3a02c', { metal: true }),
 
-  // Çatal. body: gövdesi (models/bike-spec.js FORKS), tube: iç boru kaplaması (models/paint.js TUBE), lowers: alt bacağın rengi, ink: üstündeki yazı
+  // Çatal. body: gövdesi (models/fork-kit.js FORKS), tube: iç boru kaplaması (models/paint.js TUBE), lowers: alt bacağın rengi, ink: üstündeki yazı
   fork('ma_orj', 'Factory fork', null, 0, { desc: 'Came with the bike' }),
-  fork('ma_rox40', 'Rox 40', 'Black', 5800, { desc: 'Goldcoat legs, slides like oil', fits: DH, body: 'dh40', tube: 'altin', lowers: NIGHT, ink: INK, add: { susp: 6, calm: 0.3 } }, 5),
-  fork('ma_rox40_kor', 'Rox 40', 'Orange', 6000, { desc: 'Goldcoat legs, slides like oil', fits: DH, body: 'dh40', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { susp: 6, calm: 0.3 } }, 5),
+  fork('ma_rox40', 'Rox 40 Factory', 'Black', 5800, { desc: 'Goldcoat legs, slides like oil', fits: DH, body: 'rox40', tube: 'altin', lowers: NIGHT, ink: INK, add: { susp: 6, calm: 0.3 } }, 5),
+  fork('ma_rox40_kor', 'Rox 40 Factory', 'Orange', 6000, { desc: 'Goldcoat legs, slides like oil', fits: DH, body: 'rox40', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { susp: 6, calm: 0.3 } }, 5),
   fork('ma_welter', 'Rokko Welter', 'Red', 4400, { desc: 'Takes the big hits', fits: DH, body: 'dh38', tube: 'siyah', lowers: '#c4201d', ink: INK, add: { susp: 4, calm: 0.2 } }, 4),
   fork('ma_welter_ay', 'Rokko Welter', 'Silver', 4500, { desc: 'Takes the big hits', fits: DH, body: 'dh38', tube: 'siyah', lowers: '#cfd3d6', ink: NIGHT, add: { susp: 4, calm: 0.2 } }, 4),
   fork('ma_nordin', 'Nordin DH38', 'Black', 8200, { desc: 'What the race teams ride', fits: DH, body: 'dh38', tube: 'altin', lowers: '#1a1c20', ink: '#f2c516', add: { susp: 8, agility: 3, calm: 0.4 } }, 9),
