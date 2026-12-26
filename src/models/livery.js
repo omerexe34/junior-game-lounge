@@ -75,7 +75,7 @@ class Side {
 }
 /** Yazı: LOGO anahtarı ya da harf harf dizilen metin. -> { w, list: [[yol, x]] } */
 function compose(what, heavy) {
-  const l = LOGO[what]; if (l) return { w: l[0], list: [[l[1], 0]] }; let x = 0; const list = []; for (const c of what.toLocaleUpperCase('tr')) { if (c === ' ') { x += CAP * 0.42; continue; } const g = heavy && HEAVY[c] || GLYPH[c]; if (!g) continue; list.push([g[1], x]); x += g[0] + CAP * 0.04; } return { w: x, list };
+  const l = LOGO[what]; if (l) return { w: l[0], list: [[l[1], 0]] }; let x = 0; const list = []; for (const c of what.toUpperCase()) { if (c === ' ') { x += CAP * 0.42; continue; } const g = heavy && HEAVY[c] || GLYPH[c]; if (!g) continue; list.push([g[1], x]); x += g[0] + CAP * 0.04; } return { w: x, list };
 }
 function strip(g, what, x, y, w, h, { size = 0.62, stretch = 1, ch = '#0f0' } = {}) { const r = compose(what), k = h * size / CAP, W0 = r.w * k * stretch, s = Math.min(1, w / W0); g.save(); g.translate(x + (w - W0 * s) / 2, y + h * (0.5 + size * 0.5)); g.scale(k * stretch * s, k); g.fillStyle = ch; for (const [d, dx] of r.list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); }
 

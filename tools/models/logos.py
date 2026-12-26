@@ -9,7 +9,7 @@ from fontTools.pens.boundsPen import BoundsPen
 ROOT = sys.argv[1] if len(sys.argv) > 1 else '.'
 FONTS = {'exo': ('exo-2', '900-italic'), 'russo': ('russo-one', '400-normal'), 'racing': ('racing-sans-one', '400-normal'), 'unb': ('unbounded', '800-normal'), 'saira': ('saira', '900-normal'), 'marker': ('permanent-marker', '400-normal'), 'bungee': ('bungee', '400-normal'),
          'sync': ('syncopate', '700-normal'), 'bang': ('bangers', '400-normal'), 'sedg': ('sedgwick-ave-display', '400-normal'), 'chakra': ('chakra-petch', '700-italic'), 'gold': ('goldman', '700-normal')}
-LOGOS = {'firtina': ('exo', 'FIRTINA', 6), 'ida': ('sync', 'İDA', 60), 'kartal': ('russo', 'KARTAL', 4), 'sahin': ('racing', 'ŞAHİN', 8), 'poyraz': ('gold', 'POYRAZ', 10), 'kackar': ('unb', 'KAÇKAR', 0), 'marti': ('saira', 'MARTI', 12), 'yoruk': ('bungee', 'YÖRÜK', 4), 'keci': ('marker', 'KEÇİ', 0), 'cakal': ('sedg', 'ÇAKAL', 0), 'taklaci': ('bang', 'TAKLACI', 10), 'junior': ('russo', 'JUNIOR', 14)}
+LOGOS = {'firtina': ('exo', 'MONDAY', 6), 'ida': ('sync', 'KUBIK', 24), 'kartal': ('russo', 'NEWTON', 4), 'sahin': ('racing', 'RECESS', 8), 'poyraz': ('gold', 'IBEX', 14), 'kackar': ('unb', 'DRIFTER', 0), 'marti': ('saira', 'SCOPE', 12), 'yoruk': ('bungee', 'ZENO', 6), 'keci': ('marker', 'BILLY GOAT', 0), 'cakal': ('sedg', 'JACKAL', 0), 'taklaci': ('bang', 'DIRT CRUSH', 8), 'junior': ('russo', 'JUNIOR', 14)}
 HEAVY = 'russo'  # giysi baskıları ve numaralar (kalın)
 TEXT = 'ABCÇDEFGĞHIİJKLMNOÖPQRSŞTUÜVWXYZ0123456789.,/-+·x\''  # ikincil yazılar bu harflerle dizilir (chakra)
 CAP = 200  # büyük harf yüksekliği bu kadar birim

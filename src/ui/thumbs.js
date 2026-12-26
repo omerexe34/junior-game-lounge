@@ -1,4 +1,5 @@
 import { byId } from '../data/catalog.js';
+import { t } from '../i18n/index.js';
 import { h } from './dom.js';
 import { COLS, DIZGI } from './kartlar.js';
 
@@ -14,7 +15,7 @@ export const warmThumbs = () => { for (const g in DIZGI) sheet(g); };
 export function freeThumbs() { for (const g in SHEET) { SHEET[g].then(b => b?.close()); delete SHEET[g]; } }
 /** Ürünün kart resmi (span.thumb). Resim dizgisi ilk istendiğinde açılır, gelince yerine çizilir. */
 export function thumb(id) {
-  const at = AT[id]; if (!at) return h('span.thumb', null, h('b', null, byId[id].name));
+  const at = AT[id]; if (!at) return h('span.thumb', null, h('b', null, t(byId[id].name)));
   const [g, x, y] = at, p = byId[id].slot === 'bike' ? 12 : 0, w = DIZGI[g].w, k = DIZGI[g].h - 2 * p, c = h('canvas', { width: w, height: k, 'aria-hidden': 'true' }); // p: bisikletin altındaki ve üstündeki boşluk kırpılır
   sheet(g).then(b => b && c.getContext('2d').drawImage(b, x, y + p, w, k, 0, 0, w, k)); return h('span.thumb', null, c);
 }
