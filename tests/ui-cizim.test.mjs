@@ -1,14 +1,18 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync, readdirSync, statSync } from 'node:fs'; import { transformSync } from 'esbuild';
-import { text } from '../tools/arayuz/pafta.mjs'; import { makeWorld } from './feel-world.mjs'; import { ITEMS } from '../src/data/catalog.js';
+import { HERO, JUMPS } from '../src/game/cinema.js'; import { text } from '../tools/arayuz/pafta.mjs'; import { makeWorld } from './feel-world.mjs'; import { ITEMS } from '../src/data/catalog.js';
 import { hasPhoto } from '../src/ui/foto.js'; import { lineLength, profile } from '../src/ui/pafta.js';
 
-const root = new URL('../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8'), css = read('src/ui/style.css').replace(/\/\*[\s\S]*?\*\//g, ''), { world } = makeWorld();
+const root = new URL('../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8'), css = read('src/ui/style.css').replace(/\/\*[\s\S]*?\*\//g, ''), { world, ground } = makeWorld();
 const ui = readdirSync(new URL('src/ui/', root)).filter(f => f.endsWith('.js')), sources = [...ui.map(f => 'src/ui/' + f), 'src/index.html', 'src/main.js'].map(read).join('\n');
 
 test('harita, kasaba planıyla aynı', () => assert.ok(text === read('src/ui/pafta-veri.js'), 'plan değişti: node --import ./tools/node-assets.mjs tools/arayuz/pafta.mjs'));
 test('her hattın kesiti ve fotoğrafı, her meydanın fotoğrafı var; hepsi 92 KB sığar', () => {
   for (const r of world.races) { assert.ok(hasPhoto(r.id), r.id); assert.ok(lineLength(r.id) > 100, r.id); assert.doesNotMatch(profile(r.id, 200, 40), /NaN|undefined/, r.id); } for (const z of world.scoreZones) assert.ok(hasPhoto('m_' + z.id), z.id);
   const dir = new URL('assets/foto/', root), all = readdirSync(dir).reduce((n, f) => n + statSync(new URL(f, dir)).size, 0); assert.ok(all < 92 * 1024, all + ' bayt');
+});
+test('başlık filmi: transferleri şehirde var, sürücü merdivende durur, kamera basamağın üstündedir', () => {
+  const ids = new Set(world.transfers.map(q => q.id)); assert.deepEqual(JUMPS.map(j => j[0]).filter(id => !ids.has(id)), []);
+  for (const q of HERO) { const h = (x, z) => ground.height(x, z, 1e3), y = h(q.x, q.z); assert.ok(h(q.x, q.z - 2) - h(q.x, q.z + 2) > 1, `${q.x},${q.z} basamak değil`); assert.ok(y + q.up > h(q.x + Math.sin(q.cam) * q.r, q.z + Math.cos(q.cam) * q.r) + 0.3, `${q.x},${q.z} kamera basamağa gömülür`); }
 });
 test('tek görünüş: iki yazı tipi, tek köşe, bulanıklık ve ışıma yok', () => {
   assert.doesNotMatch(css, /blur\(|backdrop|filter:|text-transform|letter-spacing/); for (const [, r] of css.matchAll(/border-radius:\s*([^;}]+)/g)) assert.match(r.trim(), /^(?:(?:0|2px|3px|4px)(?: (?:0|2px|4px)){0,3}|50%|inherit)$/, 'köşe ' + r);

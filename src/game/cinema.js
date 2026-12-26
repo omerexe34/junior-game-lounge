@@ -9,9 +9,9 @@ const SHOW = { ...RULES.kolay, low: 0, lift: 1, snap: 1 }; // çekimlerin uçuş
  * Oyna deyince kısa bir perdeyle sürüşün başlayacağı yere kesilir (main.js begin).
  */
 /** Duruşlar: yer, sürücünün yönü, kameranın sürücüye göre yeri (dünya açısı, uzaklık, yükseklik). Kamera basamakların altından bakar: merdiven yukarı akar, arkasında şehir ve gök kalır. */
-const HERO = [{ x: 1, z: 14, yaw: -0.5, cam: 0.5, r: 4.5, up: -0.7 }, { x: 0, z: 86.5, yaw: 0.3, cam: 0.9, r: 4.6, up: -0.85 }, { x: 0, z: -62, yaw: 0.25, cam: 0.9, r: 4.8, up: -0.95 }];
+export const HERO = [{ x: 1, z: 14, yaw: -0.5, cam: 0.5, r: 4.5, up: -0.7 }, { x: 0, z: 86.5, yaw: 0.3, cam: 0.9, r: 4.6, up: -0.85 }, { x: 0, z: -62, yaw: 0.25, cam: 0.9, r: 4.8, up: -0.95 }];
 /** Gösterilecek transferler: kimlik, havadaki girdi, kameranın durduğu yan (+1 uçuş yönünün solu). */
-const JUMPS = [['c5', { trick: 'superman' }, 1], ['high6', { pitch: 1 }, -1], ['c3', { trick: 'tabletop' }, 1], ['zip7', { trick: 'nohander' }, -1], ['c7', { steer: 1 }, 1]];
+export const JUMPS = [['c5', { trick: 'superman' }, 1], ['high6', { pitch: 1 }, -1], ['c3', { trick: 'tabletop' }, 1], ['zip7', { trick: 'nohander' }, -1], ['c7', { steer: 1 }, 1]];
 const REST = 0.5; // sn
 const IDLE = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false };
 

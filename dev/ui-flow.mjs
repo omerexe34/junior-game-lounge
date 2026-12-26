@@ -4,6 +4,7 @@ export default async function (h) {
   const { page } = h; let bad = 0;
   const ok = (c, name, info = '') => { if (!c) bad++; h.log(c ? 'tamam' : 'HATA ', name, info); };
   await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'languages', { get: () => ['tr'] }); // betik Türkçe sözlerle arar
     window.__kabuk = { buzz: 0, exit: 0, playing: [] };
     window.JFNative = { // çentik payı gerçek kabuktaki gibi açılışta, arayüz kurulmadan önce gelir
       buzz: () => { __kabuk.buzz++; }, exit: () => { __kabuk.exit++; }, version: () => '9.9.9', insets: () => '0,34,12,44',
@@ -52,11 +53,11 @@ export default async function (h) {
   ok(await scr() === 'more' && !(await has('.sat', 'Emin misin?')), 'geri: önce onay kapanır'); await back(); await at('settings', 'sonra ayarlar'); await back(); await at('pause', 'sonra mola'); await back();
 
   // --- Mola ve "Yukarı çık" ---
-  const pause = async () => { if (await scr()) await h.eval(() => __game.ui.close()); await back(); }, list = async () => { await pause(); await tap('.mola .ok', 'Yukarı çık'); };
+  const pause = async () => { if (await scr()) await h.eval(() => __game.ui.close()); await back(); }, list = async () => { await pause(); await tap('.mola .levha', 'Yukarı çık'); };
   const roll = id => h.eval(id => __game.missions.rollPoint(id), id), ground = () => h.eval(() => { const q = __game.world.spawn; __game.missions.abort(); __game.finale.clear(); __game.bus.emit('respawn', { travel: true }); __game.ph.place(q.x, q.y, q.z, q.yaw, 0); });
   await pause(); ok(await has('.sadece .btn', 'Bırak'), 'görevdeyken molada bırakma düğmesi'); await tap('.sadece .btn', 'Bırak'); let s = await state(); ok(!s.run && await scr() === null, 'görev bırakıldı');
   await ground(); await run(300); await pause(); ok(!(await has('.sadece .btn', 'Bırak')) && await has('.sadece .btn', 'Yürü'), 'görevsizken bırakma düğmesi yok');
-  ok(await h.eval(() => [...document.querySelectorAll('.mola button')].filter(b => b.offsetWidth).length) <= 8, 'molada en çok sekiz düğme');
+  ok(await h.eval(() => [...document.querySelectorAll('.mola button:not(.simge)')].filter(b => b.offsetWidth).length) <= 8, 'molada en çok sekiz düğme, köşedeki iki simge dışında');
   await list(); await at('quick', 'mola > Yukarı çık'); const names = await h.eval(() => [...document.querySelectorAll('.hbuyuk h3, .hkart b')].map(c => c.textContent)), next = await h.eval(() => __game.missions.nextLine()); ok(names.length === 7 && names[0] === next.name, 'yedi hat, büyük olan sıradaki', names.join(' | '));
   for (const [sel, id] of [['.hbuyuk .btn', next.id], ['.hkart:nth-child(2)', null]]) {
     if (await scr() !== 'quick') await list(); await tap(sel, '', 420); s = await state(); const d = near(s, await roll(s.run)); ok(s.run && (!id || s.run === id) && d < 9 && s.v > 3 && !(await scr()), `${id ? 'büyük' : 'küçük'} fotoğraf: hattın tepesinde yuvarlanarak başlar`, `${s.run}, ${d.toFixed(1)} m, ${s.v.toFixed(1)} m/s`);
