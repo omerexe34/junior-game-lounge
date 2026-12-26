@@ -96,6 +96,7 @@ Bütün parçalar hem çizer hem çarpışma ekler. `y` taban yüksekliği. Dön
 
 ## `game/store.js`: `createStore(bus)`
 `{ data, buy(id)→{ok,reason}, equip(id), owned(id), money(n,why), xp(n), setting(k,v), save(), reset(), adopt(kayıt) }`. `data = {v,money,xp,level,owned:[],loadout,done:{},best:{},found:[],stats:{},settings:{quality,sound,music,sens,invert,cam,hour}}`. localStorage erişimi try/catch içinde; yoksa bellekte çalışır.
+Sınırsız para (`settings.bol`: 'acik' | 'kapali', boşsa oyuncu seçmemiştir): `store.rich`, ekranda yazan `store.purse` (açıkken `Infinity`, ∞ yazılır) ve seviye kilidi `store.open(ürün)` buna bakar; satın alma kasadan eksiltmez, kazanılan para arkada birikir. `main.js` `BOL_PARA` açık gelip gelmeyeceğini belirler; oyuncu Ayarlar > Diğer > Kayıt'ta değiştirir.
 
 ## `game/missions.js`: `createMissions({scene,world,ground,store,bus})`
 `{ list, active, update(dt,player), start(id), fly(id), rollPoint(id), nextLine(), lines, rides(id), abort(), due, result(sessiz), settle(), earned, lift, piggy, hud()→objective|null, blips()→[{x,z,type,label}], prompt(player)→{text,run()}|null }`. Dünya içi işaretler (kapı, ışık sütunu yerine boyalı bayrak/tak), yarış, transfer listesi, puan bölgesi, simit teslimatı, altın simit toplama. Döngüyü kuran kısmı aşağıda "Döngü" başlığında.

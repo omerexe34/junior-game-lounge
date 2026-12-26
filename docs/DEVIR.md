@@ -118,6 +118,7 @@ Son tam koşuda 559 sınamanın 530'u geçti. Sonra eski yer adlarını arayan s
 3. Diller, parçalar, online'ın oyun yanı, iOS.
 4. Rastgele oynayan robot (`dev/maymun.mjs`), bağımsız denetim, bütün sınamalar.
 5. APK ve AAB, iOS projesi, sunucu paketi, mağaza yazısı.
+6. **Herkese açık yayından önce:** `src/main.js` `BOL_PARA` false yapılır. Oyunun sahibi sınırsız para istedi (26 Aralık), deneme sürümlerinde açık gelir; onun telefonunda açık kalır.
 
 Oyuncuya verilmiş sözler: aynı açılardan yeni model resimleri; değiştirilebilir parçalar; gerçek sunucunun yük ölçümünden sonra VDS paketi önerisi; merdiven şehri ve yeni kaskların bir sonraki sürümde gelmesi.
 Zamanı gelince söylenecekler: iPhone'a kurmak için Apple geliştirici hesabı (yılda 99 dolar) ve imza gerekir; Play'e koymak için Play Console hesabı gerekir; online için VDS ve alan adı gerekir.

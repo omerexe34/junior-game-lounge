@@ -85,11 +85,11 @@ export function createHud(ctx) {
   }
   function paintPlate(s) {
     const tr = s.trial; showTrial(!!tr); showPlate(!tr); if (tr) setLeft(Math.max(0, Math.ceil(tr.left))); setLevel(s.level || 1);
-    if (money !== s.money) { const d = s.money - money; money = Math.abs(d) < 3 ? s.money : money + d * 0.35; } setMoney(Math.round(money)); // para sayaç gibi akar; akış bitince yazı da durur
+    if (money !== s.money) { const d = s.money - money; money = Math.abs(d) < 3 || !Number.isFinite(d) ? s.money : money + d * 0.35; } setMoney(Math.round(money)); // para sayaç gibi akar; akış bitince yazı da durur. Sınırsız para (Infinity) akmaz, ∞ yazar
   }
   /** Oyuncu durdu: birikenler bir kez söylenir. */
   function settle(s, now) {
-    if (money == null || money > s.money) money = s.money; const more = s.money - money; if (more > 0) { setDelta(Math.round(more)); replay(delta, 'go'); }
+    if (money == null || money > s.money) money = s.money; const more = s.money - money; if (more > 0 && more < Infinity) { setDelta(Math.round(more)); replay(delta, 'go'); }
     if (kept && now - (kept.at || now) < KEEP) noteTo = now + NOTE; else kept = null;
   }
   /** Mahallenin adı kayıt boyunca bir kez, ilk girişte yazılır. Durunca açılan yazıların üstüne binmez. */
