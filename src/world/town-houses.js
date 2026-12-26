@@ -95,9 +95,12 @@ export function planHouses() {
   const lean = (x, dir, zBack, zb) => { for (let q = 0; q <= 1.3; q += 0.02) { const a = x + dir * q; if (zBack(a) !== zb) return a - dir * 0.02; if ([0.4, 1.6, 3, 4.6, 6.2].some(d => touch(a, zb + d))) return a; } return x; };
   /** Evin yan yüzüyle komşusu arasında kalan yarık (teker sığar, bisiklet sığmaz) taşla dolar. Önü kapanan cep, ne kadar geniş olursa olsun onunla birlikte dolar: içine düşen çıkamazdı. */
   const pier = (h, e) => {
-    const x = h.x + e * h.w / 2, z0 = h.z - h.d / 2, n = Math.floor(h.d / 0.25), G = []; for (let i = 0; i <= n; i++) { let g = 0; while (g < 3.2 && !touch(x + e * (g + 0.02), z0 + i * 0.25)) g += 0.04; G.push(g); }
+    const x = h.x + e * h.w / 2, z0 = h.z - h.d / 2, n = Math.floor(h.d / 0.25), G = []; let top = h.y + h.floors * 3 - 0.06; for (let i = 0; i <= n; i++) { let g = 0; while (g < 3.2 && !touch(x + e * (g + 0.02), z0 + i * 0.25)) g += 0.04; G.push(g); }
+    const zb = h.k < TOP && G[0] > 0.05 && G[0] < 3.1 ? edgeZ(h.k + 1, x + e * G[0] / 2) : z0, geri = zb < z0 - 0.1; if (geri) top = LEVEL[h.k + 1]; // komşu kademenin duvarı daha geride: aradaki kuyu da dolar, ayak üst sokağın devamı olur (merdivenin yanında dar bir set)
     let from = 0, to = n; while (to >= 0 && G[to] > 2.2) to--; if (G.slice(0, to + 1).some(g => g > 3.1)) { to = 0; while (to <= n && G[to] < 1) to++; to--; } // içeride geniş yer varsa ağzı kapatılmaz, yalnız dipteki kama dolar
-    for (let i = 0; i <= to + 1; i++) if (i > to || G[i] < 0.05) { if (i > from) { const far = Math.max(...G.slice(from, i)); PIERS.push({ x: x + e * (far + 0.12) / 2 - e * 0.02, z: z0 + (from + i - 0.5) * 0.125, w: far + 0.12, d: (i - from) * 0.25, y0: h.y - 0.6, y1: h.y + h.floors * 3 - 0.06 }); } from = i + 1; }
+    for (let i = 0; i <= to + 1; i++) if (i > to || G[i] < 0.05) { if (i > from) { const far = Math.max(...G.slice(from, i)); PIERS.push({ x: x + e * (far + 0.12) / 2 - e * 0.02, z: z0 + (from + i - 0.5) * 0.125, w: far + 0.12, d: (i - from) * 0.25, y0: h.y - 0.6, y1: top }); } from = i + 1; }
+    if (geri && PIERS.at(-1)?.y1 === top) { PIERS.at(-1).d -= 0.25; PIERS.at(-1).z -= 0.125; } // ucu evin önünü geçmez: setin sonundan aşağı inilir
+    if (geri) PIERS.push({ x: x + e * (G[0] + 0.12) / 2 - e * 0.02, z: (zb + z0) / 2, w: G[0] + 0.12, d: z0 - zb + 0.04, y0: h.y - 0.6, y1: top });
   };
   /** Boşluğu baştan sona evle doldurur: sokağın kuzey yüzü merdivenler dışında kesintisizdir. Arada bir ev yerine bahçe ya da avlu bırakılır (slots). */
   function fill(k, x0, x1, zBack, { y, floors, deep, shops = 0, skip = 0.12 }) {

@@ -1,7 +1,7 @@
 // Sürüş hissi: gerçek kasabada, tuş girdisiyle. Yeni oyuncunun yaşayacağı durumlar.
 import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
 import { makeWorld, rider, DEFAULT_LOADOUT, PRO_LOADOUT, wrap, clamp, rng } from './feel-world.mjs';
-import { createCamera } from '../src/game/camera.js'; import { VIEW, runUp, viewRoom } from '../src/game/missions-aim.js'; import { behindGate } from '../src/game/missions-modes.js'; import { planGardens } from '../src/world/town-houses.js';
+import { STAIRS } from '../src/world/town-plan.js'; import { createCamera } from '../src/game/camera.js'; import { VIEW, runUp, viewRoom } from '../src/game/missions-aim.js'; import { behindGate } from '../src/game/missions-modes.js'; import { planGardens } from '../src/world/town-houses.js';
 const { ground, world } = makeWorld(), T = id => world.transfers.find(t => t.id === id);
 /** Tuşların core/input.js'teki karşılığı. */
 const W = { pedal: true, pitch: -1, moveY: 1 }, S = { brake: 1, pitch: 1, moveY: -1 };
@@ -85,5 +85,5 @@ test('tentenin altında zıplayan yaya yana itilmez', () => {
   for (const s of S) { const r = rider(ground), { ph, p } = r, y = ground.height(s.x, s.z, s.y0 - 0.3); if (s.y0 - y > 3.2 || s.y0 - y < 1.9) continue; ph.place(s.x, y, s.z, s.yaw); if (!ph.dismount()) continue; p.pos.set(s.x, y, s.z); r.run(0.3, {}); let px = p.pos.x, pz = p.pos.z; r.run(1, () => { const d = Math.hypot(p.pos.x - px, p.pos.z - pz); assert.ok(d < 0.2, `${d.toFixed(2)} m sıçrama`); px = p.pos.x; pz = p.pos.z; return { jump: true }; }); n++; } assert.ok(n > 5, 'denenen tente ' + n);
 });
 test('superman sonuna kadar basılı tutulsa da inişten önce toplanır', () => {
-  let bad = ''; for (const id of ['muezzin', 'bacanak', 'hasan', 'damdan', 'terzi', 'liman', 'firin', 'mezat']) for (const hop of [false, true]) { const r = transfer(id, { L: 7.5, hop, air: () => ({ trick: 'superman' }) }); if (r.crash) bad += ` ${id}${hop ? '+zıpla' : ''}`; } assert.equal(bad, '');
+  let bad = ''; for (const id of ['c9', 'c3', 'c8', 'c5', 'roof10', 'c2', 'roof8', 'mavna']) for (const hop of [false, true]) { const r = transfer(id, { L: 7.5, hop, air: () => ({ trick: 'superman' }) }); if (r.crash) bad += ` ${id}${hop ? '+zıpla' : ''}`; } assert.equal(bad, '');
 });

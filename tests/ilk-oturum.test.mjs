@@ -30,5 +30,5 @@ test('tepedeki başlangıçlar: yere basar, ilk takın gerisinde ve ona dönük,
     const q = g.missions.rollPoint(l.id), P = W.world.races.find(r => r.id === l.id).points, d = Math.hypot(P[0].x - q.x, P[0].z - q.z), s = Math.sin(q.yaw), c = Math.cos(q.yaw), h = W.ground.height(q.x, q.z, q.y + 1); assert.ok(l.drop > 15, `${l.id} düşüş ${l.drop}`); assert.ok(Math.abs(h - q.y) < 0.05, `${l.id} havada`); assert.ok(q.v > 5 && q.v < 8);
     assert.ok(d > 3 && d < 9, `${l.id} taka uzaklık ${d}`); assert.ok(Math.abs(wrap(Math.atan2(P[0].x - q.x, P[0].z - q.z) - q.yaw)) < 0.35, `${l.id} taka dönük değil`); for (let t = 0; t < d + 3; t += 0.5) { const x = q.x + s * t, z = q.z + c * t; W.ground.collide(x, z, 0.4, W.ground.height(x, z, q.y + 1) + 0.6, q.y + 1.8, hit); assert.ok(!hit.hit, `${l.id} önü kapalı ${t}`); } seen.add(`${q.x.toFixed(0)},${q.z.toFixed(0)}`);
   }
-  assert.equal(seen.size, W.world.races.length);
+  assert.ok(seen.size >= W.world.races.length - 2); // şehrin üç hattı aynı terastan başlar
 });

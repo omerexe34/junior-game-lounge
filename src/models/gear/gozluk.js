@@ -17,7 +17,7 @@ export function kayisBoya(c, i, w, h) {
 export default {
   pack: 'gozluk', box: [0.5, 0.75, 0.5, 0.25],
   parts: i => (i.style === 'none' ? [] : [[kalip(i)], [kalip(i) + '.cam']]),
-  mats: i => { const f = i.frame || '#22252a', l = i.lens || '#888888', acik = lum(f) > 0.5; return { frame: { color: f, rough: 0.42, coat: 0.35 }, frameB: { color: acik && !clear(i) ? dark(l, 0.18) : acik ? '#2a2c31' : '#2b2d32', rough: 0.5, coat: 0.2 }, foam: { color: '#2c2e33', rough: 1 }, vida: { color: clear(i) ? '#d9382c' : l, rough: 0.35, metal: 0.6 }, metal: { color: '#c4c8cc', rough: 0.3, metal: 1 }, lens: { color: l, coat: 1, kind: 1, ...(clear(i) ? { rough: 0.1, glow: 0.9 } : { rough: 0.06, metal: 0.88 }) } }; },
+  mats: i => { const f = i.frame || '#22252a', l = i.lens || '#888888', acik = lum(f) > 0.5; return { frame: { color: f, rough: 0.42, coat: 0.35 }, frameB: { color: acik && !clear(i) ? dark(l, 0.18) : acik ? '#2a2c31' : '#2b2d32', rough: 0.5, coat: 0.2 }, foam: { color: '#2c2e33', rough: 1 }, vida: { color: clear(i) ? '#d9382c' : l, rough: 0.35, metal: 0.6 }, metal: { color: '#3a3d42', rough: 0.4, metal: 0.3 }, lens: { color: l, coat: 1, kind: 1, ...(clear(i) ? { rough: 0.1, glow: 0.9 } : { rough: 0.06, metal: 0.88 }) } }; },
   paint(c, i, W, H) {
     if (clear(i)) { c.globalAlpha = 0.8; isaret(c, W * 0.80, H * 0.25, H * 0.06, '#fbf7ee'); c.globalAlpha = 1; return; } // boyanmayan yer saydam kalır; yazı köşede, süngerin önünde
     const l = i.lens || '#888888', q = c.createLinearGradient(0, 0, 0, H); q.addColorStop(0.12, dark(hue(l, -26), 0.18)); q.addColorStop(0.42, l); q.addColorStop(0.75, light(hue(l, 24), 0.12)); q.addColorStop(1, hue(l, 44)); c.fillStyle = q; c.fillRect(0, 0, W, H);
