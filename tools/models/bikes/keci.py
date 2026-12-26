@@ -45,11 +45,13 @@ def bogaz():
 
 def govde(f):
     """Krom ana gövde: bütün borular tek katı; çelik kaynağın küçük köşe dolgusu."""
-    HT, HTs = kafa(o, R0, R1, RM, .0140, .0125, .0015); on = S.union(HTs, DT, TT, k=.0020); orta = S.union(S.union(TT, ST, k=.0020), S.union(DT, ST, SHELL, k=.0025))
+    HT, _ = kafa(o, R0, R1, RM, .0140, .0125, .0015); on = S.union(HT, DT, TT, k=.0020); orta = S.union(S.union(TT, ST, k=.0020), S.union(DT, ST, SHELL, k=.0025))
     kopru = S.cyl(b(.0008, -.0330, -.034), b(.0008, -.0330, .034), .0065); ust = S.cyl(A(.3560, -.026), A(.3560, .026), .0056)
     g = S.union(on, orta, S.union(SS, SS.mirror(), ST, k=.0020), S.union(CS, SHELL, k=.003), S.union(CS, kopru, k=.0025), S.union(SS, ust, k=.0015))
     delik = [S.cyl(X(o.bb, -.06), X(o.bb, .06), .0172), S.cyl(st(.21), st(.30), .0138), S.cyl(h(-.02), h(L + .02), .0180)]
     f.add(kati(S.cut(g, *delik, k=.0006), .0016, half=True), 'paint')
+    up = h(1) - h(0)  # yatağı taşıyan tornalanmış bilezikler; krom her pürüzü büyütür, o yüzden katıdan değil tornadan çıkar
+    for p, e, r, w in ((h(-.0004), 1, R0, .0140), (h(L + .0004), -1, R1, .0125)): f.add(M.lathe([(.0190, 0), (r - .0008, 0), (r, .0008), (r, w - .0030), (r - .0006, w - .0018), (RM[0] - .0006, w)], p, up * e, 56, crease=50), 'paint')
 
 
 def dropout(sol=False):

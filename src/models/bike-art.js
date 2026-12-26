@@ -71,7 +71,7 @@ const ART = {
   },
   /** Ferrum Billy Goat: ince krom boruda boyunca siyah marka, üst boruda küçük model adı. */
   keci(s, dt, tt) {
-    s.along('ferrum', dt, 0.290, 0.0245, { stretch: 1.25 }); s.along('billygoat', tt, 0.215, 0.0125);
+    s.along('ferrum', dt, 0.300, 0.0305, { stretch: 1.2 }); s.along('billygoat', tt, 0.215, 0.0150);
   },
   /** Çakal: pençe izi. */
   cakal(s, dt, tt, ss) {
