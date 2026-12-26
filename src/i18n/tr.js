@@ -337,6 +337,7 @@ export default {
   'Best combo': 'En iyi kombo',
   'Stair to stair in a row': 'Art arda merdiven',
   'Stair to stair': 'Merdivenden merdivene',
+  'New best': 'Yeni rekor',
   'Perfect landings': 'Kusursuz iniş',
   'Crashes': 'Düşüş',
   'Coins earned': 'Toplam kazanç',

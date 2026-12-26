@@ -133,7 +133,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     return level ? { kind: 'level', level } : stone ? { kind: 'mark', name: stone.name } : null;
   }
   /** Süren kombo da sayılır (final atlayışının hareketi karta yetişsin); sonradan yazılınca yalnız artanı ödenir. */
-  function countOpen() { chain.end(); if (openCombo > counted) { purse.combo(openCombo, 1, counted); counted = openCombo; } }
+  function countOpen() { chain.end(1, true); if (openCombo > counted) { purse.combo(openCombo, 1, counted); counted = openCombo; } }
   /** Koşu dışında biriken: oyuncu durunca ya da bir ekran açılınca bir kez söylenir. */
   function settle() { if (due || run && !run.free || !purse.waiting && openCombo <= counted) return; countOpen(); const bag = purse.close(); purse.tell(bag); if (bag.mark) say(t('Goal reached'), t(bag.mark.name), 'good'); }
 

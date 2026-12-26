@@ -58,7 +58,7 @@ export function createHud(ctx) {
   bus.on('toast', toast);
   bus.on('countdown', e => { showCount(e.n >= 0); setCount(e.n ? String(e.n) : t('Go!')); pat(countN, 1.6); counting = performance.now() + (e.n ? 1100 : 700); });
   bus.on('transfer', e => { if (!e.link) say(t('Transfer!'), 4); });
-  bus.on('chain', e => { if (e.phase !== 'link') return; say(t('Stair to stair'), 5, LINK); if (e.n < 2) return; runTo = performance.now() + LINK; setRun(e.n); showRun(true); popTo = popTo && 1; pat(halka, 1.35 + 0.05 * Math.min(7, e.n)); });
+  bus.on('chain', e => { if (e.phase !== 'link') return; say(e.best ? t('New best') : t('Stair to stair'), 5, LINK); if (e.n < 2) return; runTo = performance.now() + LINK; setRun(e.n); showRun(true); place.classList.remove('in'); popTo = popTo && 1; pat(halka, 1.35 + 0.05 * Math.min(7, e.n)); });
   bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10) say(tn('{n} step|{n} steps', e.n), 3); });
   bus.on('land', e => { if (e.seat) say(e.chain > 1 ? t('Stomped it ×{n}', { n: e.chain }) : t('Stomped it'), 3); else if (e.quality === 'perfect' && e.airTime > 0.7) say(t('Perfect landing'), 2); });
   bus.on('mission', e => { if (e.state === 'fail') say(t('Not this time'), 5); });
@@ -94,7 +94,7 @@ export function createHud(ctx) {
   }
   /** Mahallenin adı kayıt boyunca bir kez, ilk girişte yazılır. Durunca açılan yazıların üstüne binmez. */
   function paintPlace(s) {
-    if (was || !s.zone || s.zone === zone || s.lesson || s.objective?.time != null || popTo || wordTo) return; zone = s.zone; const D = ctx.store.data.done, k = 'yer_' + zone; if (D[k]) return; D[k] = 1; ctx.store.touch(); setPlace(t(zone)); replay(place, 'in');
+    if (was || !s.zone || s.zone === zone || s.lesson || s.objective?.time != null || popTo || runTo || wordTo) return; zone = s.zone; const D = ctx.store.data.done, k = 'yer_' + zone; if (D[k]) return; D[k] = 1; ctx.store.touch(); setPlace(t(zone)); replay(place, 'in');
   }
   function paintKeys(s) { const id = ctx.touch ? null : s.lesson || null; if (id === keysFor) return; keysFor = id; keys.hidden = !id; keys.replaceChildren(...(KEYS[id] || []).map(k => h('kbd', null, k))); keys.dataset.id = id || ''; }
 

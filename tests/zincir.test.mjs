@@ -1,7 +1,9 @@
 /** Merdivenden merdivene zincir: kural (src/game/zincir.js), ödülü ve gerçek şehirde ne kadar uzadığı. Uzun ölçüm: dev/harita/halka.mjs. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import { createBus } from '../src/core/events.js';
+import { createCamera } from '../src/game/camera.js';
 import { createMissions } from '../src/game/missions.js';
 import { stairPay } from '../src/game/missions-econ.js';
 import { createStore } from '../src/game/store.js';
@@ -29,8 +31,9 @@ test('halka: uçarak başka bir merdivene inmek; kısa sıçrayış, aynı merdi
 });
 test('zincir yuvarlandıkça yaşar: LIFE saniye halkasız kalmak ve durmak bitirir, parası bir kez ödenir', () => {
   const g = setup(); for (const id of ['c9', 'c8', 'c7', 'c6']) { g.fly(g.P.pos, on(id, 5)); g.step(2); } assert.equal(g.n, 4); const was = g.store.data.money; g.step(LIFE - 1.5); assert.equal(g.n, 0);
-  assert.deepEqual(g.log.at(-1), { phase: 'end', n: 4, money: stairPay(4), fell: false }); assert.equal(g.store.data.money - was, stairPay(4)); g.step(9); assert.equal(g.log.filter(e => e.phase === 'end').length, 1);
+  assert.deepEqual(g.log.at(-1), { phase: 'end', n: 4, money: stairPay(4), fell: false, quiet: false }); assert.equal(g.store.data.money - was, stairPay(4)); assert.deepEqual(g.log.filter(e => e.best).map(e => e.n), []); g.step(9); assert.equal(g.log.filter(e => e.phase === 'end').length, 1);
   g.fly(g.P.pos, on('c5', 5)); g.step(0.2); g.fly(g.P.pos, on('c4', 5)); assert.equal(g.n, 2); g.P.speed = 0; g.step(1); assert.equal(g.n, 0);
+  g.P.speed = 8; g.step(0.1); for (const id of ['c3', 'c2', 'c1', 'z3a', 'z2a', 'z1a']) { g.fly(g.P.pos, on(id, 1)); g.step(0.1); } assert.deepEqual(g.log.filter(e => e.best).map(e => e.n), [5]); // rekor bir kez söylenir
 });
 test('kaza zinciri bitirir, yardımın bıraktığı pay ödenir; başka yere konan sürücü yeniden başlar', () => {
   for (const keep of [0, 0.5]) { const g = setup(keep); for (const id of ['c9', 'c8', 'c7']) { g.fly(g.P.pos, on(id, 5)); g.step(0.2); } const was = g.store.data.money; g.bus.emit('crash', { impact: 5 }); assert.equal(g.n, 0); assert.equal(g.store.data.money - was, Math.round(stairPay(3) * keep)); assert.equal(g.log.at(-1).fell, true); }
@@ -52,6 +55,10 @@ test('kasabanın her transferi halkadır; yalnız dama, mavnaya ve iskeleye inen
   const linked = new Set(), ride = (ids, level) => { for (const e of lab.master(ids, level).landed) if (e.link) linked.add(e.id); };
   for (const ids of [...Object.values(CHAINS), ['roof10', 'roof8', 'roof8b', 'r6', 'r5', 'roof4', 'roof2'], ['cat5', 'cat5b'], ['c2', 'c1b']]) ride(ids); ride(CHAINS['D Elbows'], 'normal'); for (const { id } of TRANSFERS) if (!linked.has(id)) ride([id]);
   assert.deepEqual(TRANSFERS.map(t => t.id).filter(id => !linked.has(id)), ['roof8', 'cat5', 'clock', 'iskele', 'mavna']);
+});
+test('kamera halkada açılır, sıçramaz ve toplanır', () => {
+  const c = new THREE.PerspectiveCamera(60, 2.16, 0.1, 100), C = createCamera({ camera: c, ground: W.ground, input: { lookX: 0, lookY: 0 } }), g = createGame(W), P = g.P; g.ph.place(0, 74, -97, 0, 8); C.snap(P); const run = s => { const f = []; for (let t = 0; t < s; t += DT) { C.update(DT, P); f.push(c.fov); } return f; };
+  run(3); const base = c.fov; C.open(1); const f = [base, ...run(4)], top = Math.max(...f); assert.ok(top - base > 3 && top - base < 9, `açılma ${(top - base).toFixed(1)}°`); assert.ok(f.every((v, i) => !i || Math.abs(v - f[i - 1]) < 0.6)); assert.ok(Math.abs(f.at(-1) - base) < 0.6, `${f.at(-1)} ${base}`);
 });
 test('acemi ilk inişte en az iki halka yapar', () => {
   const T = W.world.races[0].points.map(p => [p.x, p.z]), best = []; for (let k = 0; k < 6; k++) { const g = createGame(W); g.lift(W.world.races[0].id); const f = follower(T, 6), drive = novice(g, f, { seed: 500 + k * 17 }); for (let t = 0; t < 120 && !g.card; t += DT) g.frame(drive()); best.push(g.store.data.stats.stairRun); }

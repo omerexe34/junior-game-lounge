@@ -4,7 +4,7 @@ import { stairPay } from './missions-econ.js';
 /**
  * Merdivenden merdivene zincir. Halka: bir merdivenden gelip uçarak BAŞKA bir merdivene inmek. Kalkış basamaktan, sahanlıktan ya da merdivenden çıkar çıkmaz geçilen dar sokaktan olabilir (REACH).
  * Zincir sürücü yuvarlandıkça yaşar; kaza, durmak, bisikletten inmek ya da LIFE saniye yeni halka gelmemesi bitirir. Parası bitince keseye girer; kazada komboda olduğu kadarı kalır (P.rules.keep).
- * Olay: chain { phase: 'link', n, stair, pos, best } | { phase: 'end', n, money, fell }. best: bu halkayla kayıttaki en uzun zincir geçildi.
+ * Olay: chain { phase: 'link', n, stair, pos, best } | { phase: 'end', n, money, fell, quiet }. quiet: parayı kart ya da duruş söyleyecek. best: eski rekor bu halkayla geçildi (zincirde bir kez, üçten uzunsa).
  * missions.js kurar ve yürütür: iniş onLand'den gelir, transferin ödülünden önce sayılır.
  */
 export const LIFE = 7, REACH = 2.2; // sn: iki halkanın arası; merdivenden ayrılalı beri geçen süre
@@ -22,8 +22,8 @@ export function stairAt({ x, y, z }, pad, high = 0.35) {
 }
 
 export function createStairChain({ store, bus, pay }) {
-  let n = 0, t = 0, last = '', since = 99, idle = 0, hold = 0, slow = 1;
-  function end(share = 1) { if (!n) return; const was = n, money = Math.round(stairPay(n) * share); n = 0; if (money) pay(money, was); bus.emit('chain', { phase: 'end', n: was, money, fell: share < 1 }); }
+  let n = 0, t = 0, last = '', since = 99, idle = 0, hold = 0, slow = 1, record = 0;
+  function end(share = 1, quiet = false) { if (!n) return; const was = n, money = Math.round(stairPay(n) * share); n = 0; if (money) pay(money, was); bus.emit('chain', { phase: 'end', n: was, money, fell: share < 1, quiet }); }
   return {
     get n() { return n; }, end,
     /** Yerdeyken basılan merdiveni aklında tutar. */
@@ -35,7 +35,7 @@ export function createStairChain({ store, bus, pay }) {
     land(e) {
       if (!(e.airTime > AIR) || !e.from || Math.hypot(e.pos.x - e.from.x, e.pos.z - e.from.z) < FAR || since > REACH) return 0;
       const stair = stairAt(e.pos, 0.8, 0.8); if (!stair || stair === last) return 0; if (t > LIFE) end(); last = stair; t = 0; n++;
-      const best = n > (store.data.stats.stairRun || 0); store.stat('stairRun', n, 'max'); if (n >= BEAT.from) hold = BEAT.hold; bus.emit('chain', { phase: 'link', n, stair, pos: e.pos, best }); return n;
+      if (n === 1) record = store.data.stats.stairRun || 0; const best = n > 3 && n === record + 1; store.stat('stairRun', n, 'max'); if (n >= BEAT.from) hold = BEAT.hold; bus.emit('chain', { phase: 'link', n, stair, pos: e.pos, best }); return n;
     },
     /** Başka yere konan sürücü: eldeki yazılır, son merdiven unutulur. */
     drop() { end(); since = 99; hold = 0; },

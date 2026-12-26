@@ -10,7 +10,7 @@ Branch yap/akis, worktree w-akis. Brief: docs/devir/ortak.md, gorev-akis.md. All
 ## Open, in this order
 1. ilk-oturum "yazısız dersler" passive seed 3: hop lesson opens twice (rider leaves the kicker over its side before the auto hop). lessons.js.
 2. Merge claude/happy-cori-yyjnyj, then its reds (missions-economy, feel-assist first deliveries, ui-cizim full stop in high10).
-3. Item 2 of the brief: STAIR TO STAIR chain (nothing built yet). Rule: link = landing from a flight on a stair with another id than the last stair touched; alive while rolling, no crash, 7 s; own bus event for hud, shots, camera, slow beat (main.js line dt *= Math.min(finale.slow, lessons.slow), same in tests/feel-bots.mjs), purse, stat, card, milestone.
+3. DONE: STAIR TO STAIR chain (src/game/zincir.js, tests/zincir.test.mjs, dev/harita/halka.mjs; MIMARI has the contract). Good rider: Cascade 10, Zipper 10, Overpass 9, High Road 9, Garden Steps 5, The Elbows 3 to 7 (its e8 to e5 stretch has no jump for 8 s: a kicker on e6 would close it). Beginner's first ride 4 to 10.
 4. Camera items 5b (raise and tilt before a stair mouth) and 5c (narrow stairs): baseline dev/kamera-olcum.mjs merdiven: near cover 1.45 %, half hidden 3 %, jumps 1.1/min, largest 2.4 m.
 5. Pictures of all new geometry (never looked at): atlayis-foto.mjs YER=high10,over9,garden5,cat5,clock..., hat-foto.mjs HAT=A,B,C,D.
 6. Stairs at 5, 8, 11 m/s (item 6), tr.js strings, docs/MIMARI.md, yuk.mjs table, whole suite.
