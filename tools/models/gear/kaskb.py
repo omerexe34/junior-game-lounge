@@ -35,8 +35,13 @@ def kabuk(alan, bolme, renk, hedef, h, kutu, engel=(), onem=None, aci=30, yama=(
     c = v[t].mean(1); ad = []
     for a, f in renk: ad.append(a); m[f(c)] = len(ad) - 1
     g = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); gn = birim(g); n = birim(Y._egim(alan, c, 3e-4)); b = (n * gn).sum(1) < .3; n[b] = gn[b]
-    s = Y.gorunen(v, t, engel, isin=20, alt=-.97); k = np.zeros(len(v), bool); k[t[s > 0]] = True; k = k[t].any(1); v0, t0, n0 = v, t, n; v, t, m, s = v, t[k], m[k], s[k]; v, t = Y.derle(v, t)
+    s = yay(v, t, Y.gorunen(v, t, engel, isin=20, alt=-.97)); k = np.zeros(len(v), bool); k[t[s > .010]] = True; k = k[t].any(1); v0, t0, n0 = v, t, n; v, t, m, s = v, t[k], m[k], s[k]; v, t = Y.derle(v, t)
     w = (.12 + .88 * np.clip(s * 2.2, 0, 1)) * np.array([IC.get(a, 1) for a in ad])[m] * (1 if onem is None else onem(c[k])); v, t, m = Y.sade(v, t, m, hedef, w); V, N = Y.yonler(v, t, v0, t0, n0, aci=aci); return ad, Y.ayna(V, N, np.arange(len(V)).reshape(-1, 3), np.repeat(m, 3))
+def yay(v, t, s, tur=5):
+    """Görünürlüğü komşu üçgenlere yayar: az ışın alan iç yüz ya bütün kalır ya bütün gider, delik deşik ağ sadeleşmez."""
+    k = np.maximum(np.bincount(t.ravel(), minlength=len(v)), 1)
+    for _ in range(tur): s = (np.bincount(t.ravel(), np.repeat(s, 3), len(v)) / k)[t].mean(1)
+    return s
 orgu = lambda v: np.clip(np.column_stack([v[:, 2] + .35 + np.abs(v[:, 0]) * .8, v[:, 1] - 1.40]), 0, 1)  # ızgara ve petek: metre
 def ekle_ag(p, ad, ag, keep, uv=None):
     """uv: {malzeme: işlev(köşeler)}"""
@@ -145,14 +150,14 @@ def d5(p, H):
         d = d - ust * np.interp(taban(p), [-.018, 0, .0038, .030], [0, .0022, -.0022, 0]); g = np.interp(z, [-.11, -.05, .03, .10], [.80, .95, 1.0, .95]); d = d - ust * np.interp(x / g, [0, .0190, .0225, .0262, .0445, .0480, .0530], [.0028, .0024, .0018, -.0030, -.0030, .0004, 0])
         d = d - .0018 * (1 - rmp(port(p), .0105, .0130)) * sm(z, .06, .08)  # açıklığın çevresinde kabarık çerçeve
         return d - (z > .15) * .0018 * rmp(-burun(p), 0, .0018) + .0036 * rmp(-cep(p), 0, .0036)
-    dolu = lambda q: np.where(np.abs(q[:, 1] - 1.5545) < .0030, .0022, .0075); kanal = [
+    dolu = lambda q: .0022 + .0053 * rmp(np.abs(q[:, 1] - 1.5545), .0022, .0038); kanal = [
         (cok('yan', [(.2020, 1.5545), (.1470, 1.5565), (.1330, 1.5440), (.1450, 1.5325), (.1860, 1.5300), (.2000, 1.5430)], .0015), .03, None, 2, None), (cok('yan', [(.1330, 1.5590), (.0830, 1.5630), (.0700, 1.5570), (.0780, 1.5510), (.1190, 1.5330), (.1240, 1.5420)], .0015), .0085, None, 1, 'mesh'),
         (cok('on', [(-.03, 1.5770), (.0320, 1.5770), (.0375, 1.5700), (.0300, 1.5370), (.0245, 1.5315), (-.03, 1.5315)], .002), dolu, lambda q: q[:, 2] > .15, 1, 'mesh'), (cok('on', [(.0110, 1.7340), (.0420, 1.7300), (.0490, 1.7200), (.0130, 1.7215)], .0015), .012, onde, 1, 'dark'),
         (cok('yan', [(-.0290, 1.6750), (-.0800, 1.6580), (-.0860, 1.6500), (-.0560, 1.6450), (-.0230, 1.6530)], .002), .014, arkada, 1, 'dark'), (cok('on', [(.0400, 1.6060), (.0720, 1.6100), (.0660, 1.5890), (.0420, 1.5850)], .002), .012, arkada, 1, 'dark'), (cok('on', [(.0245, 1.7200), (.0370, 1.7150), (.0325, 1.6830), (.0225, 1.6770)], .002), .012, arkada, 1, 'dark'),
         (cok('ust', [(.0275, .0900), (.0420, .0820), (.0430, .0050), (.0295, -.0020)], .002), .012, tepede, 1, 'dark'), (cok('ust', [(.0290, -.0130), (.0425, -.0080), (.0405, -.0480), (.0285, -.0540)], .002), .012, tepede, 1, 'dark'), (cok('ust', [(.0640, .0050), (.0770, .0230), (.0720, -.0100), (.0585, -.0370)], .002), .012, tepede, 1, 'dark')]
     dis_yuz = lambda q: dis(q) > -.0025; yama = [Yama('label', 'yan', (-.0060, 1.5765), .132, .0225, YAZI[0], -17, dis_yuz), Yama('stitch', 'arka', (0, 1.5890), .064, .0190, YAZI[2], 0, lambda q: dis_yuz(q) & (q[:, 2] < 0))]
     ince = lambda c: (kanat(c) > .0060) & (kanat(c) < .0105) & (c[:, 2] < .085); kesik = cok('yan', [(.0700, 1.72), (.0560, 1.72), (.0060, 1.58), (.0230, 1.58)], ham=True)
-    kask(p, dict(dis=dis, port=port, etek=etek, bos=cok('yan', [(.30, 1.64), (.30, 1.42), (.1150, 1.42), (.1250, 1.5250), (.1350, 1.5600), (.1300, 1.64)], .01), kanal=kanal, yama=yama, hedef=(2560, 890, 236),
+    kask(p, dict(dis=dis, port=port, etek=etek, bos=cok('yan', [(.30, 1.64), (.30, 1.42), (.1150, 1.42), (.1250, 1.5250), (.1350, 1.5600), (.1300, 1.64)], .01), kanal=kanal, yama=yama, hedef=(2430, 820, 216),
         sinir=[kanat, yanak, burun, cok_kos(taban, lambda q: (kanat(q) > 0) & (q[:, 1] > 1.66)), cok_kos(kesik, lambda q: (kanat(q) < 0) & (yanak(q) > 0)), (lambda q: kanat(q) - .0060, 2), (lambda q: kanat(q) - .0105, 2)],
         boya=[('shellE', lambda c: (kanat(c) > 0) & (taban(c) > 0)), ('frame', ince, 2), ('shellB', lambda c: (kanat(c) < 0) & (yanak(c) > 0)), ('frameB', lambda c: (kanat(c) < 0) & (yanak(c) > 0) & (kesik(c) < 0)), ('shellD', lambda c: (yanak(c) < 0) & (kanat(c) < 0)), ('shellC', lambda c: burun(c) < 0)]))
     q = ayni_yan(dis, [(.1080, 1.7100), (.1100, 1.7330), (.1080, 1.7560), (.0800, 1.6985), (.0780, 1.7230), (.0800, 1.7500), (.0560, 1.6950), (.0520, 1.7130), (.0600, 1.7420)], .0035)
@@ -248,8 +253,8 @@ def transit(p, H):
         d = d - omuz(kanat(p), .032, .060, .0022 + .0030 * ar, .0034 + .0026 * ar) * (1 - sm(z, .070, .100)); d = d - .0034 * (1 - .4 * ar) * np.interp(alt(p), [-.040, 0, .0036, .03], [0, 1, 0, 0])
         g = np.interp(z, [-.11, -.05, .03, .10], [.86, .96, 1.0, .97]); d = d - ust * np.interp(x / g, [0, .0150, .0180, .0480, .0520, .0700], [.0024, .0020, -.0014, -.0014, .0010, 0])
         return d - .0016 * (1 - rmp(port(p), .0100, .0125)) * sm(z, .06, .08) - (z > .15) * .0018 * rmp(-burun(p), 0, .0018) + .0030 * rmp(-ek(p), 0, .0034)
-    dolu = lambda q: np.where(np.abs(np.abs(q[:, 0]) - .0125) < .0022, .0026, .0080)
-    kanal = [(cok('on', [(-.03, 1.5760), (.0290, 1.5760), (.0345, 1.5690), (.0280, 1.5350), (.0225, 1.5300), (-.03, 1.5300)], .002), dolu, lambda q: q[:, 2] > .15, 1, 'mesh'), (cok('yan', [(.1975, 1.5545), (.1340, 1.5610), (.1200, 1.5520), (.1370, 1.5360), (.1840, 1.5305), (.1960, 1.5420)], .002), .0085, None, 1, 'mesh'),
+    dolu = lambda q: .0026 + .0042 * rmp(np.abs(np.abs(q[:, 0]) - .0125), .0014, .0030)
+    kanal = [(cok('on', [(-.03, 1.5760), (.0290, 1.5760), (.0345, 1.5690), (.0280, 1.5350), (.0225, 1.5300), (-.03, 1.5300)], .002), dolu, lambda q: q[:, 2] > .15, 1, 'mesh'), (cok('yan', [(.1975, 1.5545), (.1340, 1.5610), (.1200, 1.5520), (.1370, 1.5360), (.1840, 1.5305), (.1960, 1.5420)], .002), .0068, None, 1, 'mesh'),
         (cok('on', [(-.03, 1.7340), (.0130, 1.7335), (.0110, 1.7195), (-.03, 1.7190)], .0015), .012, onde, 1, 'dark'), (cok('on', [(.0330, 1.7300), (.0600, 1.7230), (.0630, 1.7110), (.0350, 1.7175)], .0015), .012, onde, 1, 'dark'),
         (cok('ust', [(.0230, .0880), (.0400, .0820), (.0400, .0080), (.0250, .0000)], .003), .012, tepede, 1, 'dark'), (cok('ust', [(.0250, -.0140), (.0395, -.0080), (.0370, -.0540), (.0250, -.0620)], .003), .012, tepede, 1, 'dark'), (cok('on', [(.0170, 1.7120), (.0400, 1.7050), (.0360, 1.6810), (.0170, 1.6770)], .003), .012, arkada, 1, 'dark'), (cok('on', [(.0420, 1.5980), (.0680, 1.6000), (.0620, 1.5810), (.0430, 1.5780)], .002), .012, arkada, 1, 'dark')]
     dis_yuz = lambda q: dis(q) > -.0025; yama = [Yama('label', 'yan', (.0200, 1.5600), .108, .0250, YAZI[0], -16.5, dis_yuz), Yama('stitch', 'arka', (0, 1.5880), .070, .0120, YAZI[2], 0, lambda q: dis_yuz(q) & (q[:, 2] < 0))]; cizik = lambda c: (alt(c) > .0045) & (alt(c) < .0085)
