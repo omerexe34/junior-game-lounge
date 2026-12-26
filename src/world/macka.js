@@ -16,9 +16,6 @@ export const plan = mackaPlan;
 export const skyAt = p => smooth(80, 25, Math.hypot(p.x - AXIS, Math.max(0, Math.abs(p.z - 70) - 110)));
 /** Vadinin içindeyken iki yandaki şehir ve taş ocağı ağaçların ardında kalır: daha erken sadeleşir (lod-tiles.js LOD). */
 export const icinde = (p, L) => { L.dis = 1 + 1.6 * smooth(12, 7, Math.abs(p.x - AXIS)) * smooth(STREET.z1, STREET.z1 + 26, p.z) * smooth(FOOT_Z + 8, FOOT_Z - 6, p.z); L.x0 = 117; L.x1 = 161; L.z0 = STREET.z0 - 14; };
-/** Vadinin iki yanındaki yeşilin ve merdiven kenarlarının ardı çizilmez (perde.js). boy: ağaçların altındaki sık yeşilin boyu; tacların arasından görünen kalır. */
-const M1 = part('m1'), dudak = p => [p.z0, p.yTop];
-export const perde = { yer: surfY, x0: 118.5, x1: 159.5, boy: 5, ic: [AXIS - 9, AXIS + 9], z0: M1.z0 - 3, z1: FOOT_Z - 2, sira: [M1.z0 - 6, FOOT_Z], agiz: GIRIS.map(([a, b]) => [a - 3, b + 3]), dx: [AXIS - 17, AXIS + 17], dudak: [[STREET.z1, STREET.y], dudak(M1), dudak(part('m2')), dudak(part('m3'))] };
 const TUGLA = 'tugla', PI = Math.PI, HEP = 'hep';
 /** Çalgıcıların cebi: yolun batı kıyısında [z0, z1]. */
 const SAHNE = [150.2, 154];
