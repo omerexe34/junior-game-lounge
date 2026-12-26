@@ -41,7 +41,7 @@ const MIGRATE = {
     const without = (o, k) => { if (!isObj(o)) return o; const r = { ...o }; delete r[k]; return r; }, L = 'tepedenLimana', done = without(raw.done, 'tutorial'), t = isObj(raw.best) && raw.best[L];
     if (t > 0 && isObj(done) && !done['md:' + L]) { const m = 3 - [42, 58, 100].filter(s => t > s).length; if (m) done['md:' + L] = m; } // ilk sürüm madalyayı yazmıyor, dereceden çıkarıyordu: o yolun kolaydaki süreleri
     const loadout = isObj(raw.loadout) ? { ...raw.loadout } : raw.loadout, bought = slot => Array.isArray(raw.owned) && raw.owned.some(id => Object.hasOwn(byId, id) && byId[id].slot === slot && byId[id].price > 0);
-    if (isObj(loadout)) { if (loadout.helmet === 'he_bere' && !bought('helmet')) loadout.helmet = 'he_mahalle'; if (loadout.pants === 'pt_kot' && !bought('pants')) loadout.pants = 'pt_junior'; }
+    if (isObj(loadout)) { if (loadout.helmet === 'he_bere' && !bought('helmet')) loadout.helmet = DEFAULT_LOADOUT.helmet; if (loadout.pants === 'pt_kot' && !bought('pants')) loadout.pants = 'pt_junior'; }
     return { ...raw, loadout, done, best: without(raw.best, L), ghosts: without(raw.ghosts, L) };
   },
 };
