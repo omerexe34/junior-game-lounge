@@ -573,6 +573,9 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
 
 /* Dikey telefon: iki sütun alt alta gelir */
 @media (max-aspect-ratio: 1/1) {
+  .sunucu { grid-template-columns: minmax(0, 1fr); }
+  .sunucu .ikili, .oda .ikili { flex-wrap: wrap; min-width: 0; }
+  .sunucu .kutu { flex: 1 0 100%; }
   html { font-size: clamp(14.5px, 3.9vw, 22px); }
   .title { padding-left: calc(1.25rem + var(--sl)); }
   .loading { --en: calc(100vw - 5rem); }
