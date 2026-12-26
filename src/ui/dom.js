@@ -54,20 +54,6 @@ export function mover(el) {
 /** Sınıfı söküp takarak CSS animasyonunu baştan oynatır. */
 export function replay(el, name) { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); }
 
-/** 12480 -> "12.480". Intl kullanmaz: para sayarken her karede çağrılabilir. */
-export function num(n) {
-  let v = Math.abs(Math.round(n || 0)), s = ''; const minus = n < 0 && v > 0;
-  while (v >= 1000) { const r = v % 1000; s = '.' + (r < 10 ? '00' : r < 100 ? '0' : '') + r + s; v = Math.floor(v / 1000); }
-  return (minus ? '-' : '') + v + s;
-}
-export const tl = n => num(n) + ' ₺';
-export const upper = s => String(s).toLocaleUpperCase('tr-TR');
-export const dist = m => m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(m) + ' m';
-export function clock(t) {
-  if (t == null || !isFinite(t)) return '--';
-  t = Math.round(Math.max(0, t) * 10) / 10; const m = Math.floor(t / 60), s = t - m * 60; // önce yuvarlanır: 59,97 sn '1:00,0' yazılır
-  return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1).replace('.', ',');
-}
 export const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Öbür parmak kumandadayken tarayıcı 'click' üretmez: düğmeyi parmak kalkınca kendimiz tıklatırız. */

@@ -1,8 +1,9 @@
 import { Quaternion, Vector3 } from 'three';
 import { clamp, damp, dampAngle, lerp, sat, smooth, wrap } from '../core/math.js';
+import { mark } from '../i18n/index.js';
 import { heft } from './impact.js';
 
-export const CAM_MODES = ['takip', 'yakın', 'geniş', 'kask'];
+export const CAM_MODES = [mark('Chase'), mark('Close'), mark('Wide'), mark('Helmet|camera')];
 const HELMET = 3;
 /** Kadraj: [sürücüye uzaklık, yükseliş açısı, bakılan noktanın sürücünün önüne uzaklığı] */
 const FRAMES = [[3.3, 0.15, 2.4], [2.6, 0.12, 1.8], [5.2, 0.24, 3.2]], WALK = [3.6, 0.16, 1.2];

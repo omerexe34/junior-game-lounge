@@ -1,12 +1,13 @@
 import { clamp } from '../core/math.js';
 import { ZONE_PAY, linePay, transferBase } from '../game/missions-econ.js';
-import { h, cls, clock, num, tl, upper } from './dom.js';
+import { coins, num, t, time, upper } from '../i18n/index.js';
+import { h, cls } from './dom.js';
 import { hasPhoto, photo } from './foto.js';
 import { drawMap, drawPlayer, lineColor, lineLength, mark, route, X0, X1, Z0, Z1 } from './pafta.js';
 import { best, coin, missionId, places } from './worldinfo.js';
 
 const EDGE = 0.25, MARKS = 1.9, NAMES = 2.5, MOST = 5, HOLD = 450, TAP = 9; // tuvalin ekrandan taşan payı; işaretlerin ve adlarının göründüğü ölçekler, en yakın ölçek (px/m); ms: basılı tutunca işaret konur; px: bundan az kayan parmak dokunuştur
-const RANK = { hat: 0, durak: 1, meydan: 2, kapi: 3, simit: 3, gecis: 4 }; // adı önce yazılan
+const RANK = { hat: 0, durak: 1, meydan: 2, kapi: 3, koli: 3, gecis: 4 }; // adı önce yazılan
 const HALO = '#f4ecd8', INK = '#14202b';
 
 /**
@@ -14,9 +15,9 @@ const HALO = '#f4ecd8', INK = '#14202b';
  * Tuval ekrandan büyüktür: parmak gezerken yalnız kaydırılır ve ölçeklenir, durunca bir kez yeniden çizilir.
  */
 export function createMapScreen(ctx) {
-  const cv = h('canvas', { tabindex: 0, 'data-focus': true, role: 'application', 'aria-label': 'Harita. Yön tuşları kaydırır, artı ve eksi yaklaştırır, Enter ortadakini seçer.' }), g = cv.getContext('2d');
-  const head = h('header.ust', null, ctx.btn('geri', h('span', null, 'Harita'), () => ctx.back(), { 'aria-label': 'Geri', 'data-sfx': 'close' })), card = h('div.mkart', { hidden: true, 'aria-live': 'polite' }), cross = h('i.arti', { hidden: true });
-  const lost = ctx.btn('btn.neredeyim', 'Neredeyim', () => { const p = ctx.hud.player; glide(p.x, p.z); }, { hidden: true }), el = h('section.screen.harita', { role: 'dialog', 'aria-label': 'Harita' }, cv, head, lost, card, cross);
+  const cv = h('canvas', { tabindex: 0, 'data-focus': true, role: 'application', 'aria-label': t('Map. Arrow keys move it, plus and minus zoom, Enter picks what is in the middle.') }), g = cv.getContext('2d');
+  const head = h('header.ust', null, ctx.btn('geri', h('span', null, t('Map')), () => ctx.back(), { 'aria-label': t('Back'), 'data-sfx': 'close' })), card = h('div.mkart', { hidden: true, 'aria-live': 'polite' }), cross = h('i.arti', { hidden: true });
+  const lost = ctx.btn('btn.neredeyim', t('Where am I'), () => { const p = ctx.hud.player; glide(p.x, p.z); }, { hidden: true }), el = h('section.screen.harita', { role: 'dialog', 'aria-label': t('Map') }, cv, head, lost, card, cross);
   let W = 0, H = 0, cw = 0, ch = 0, s = 0, cx = 0, cz = 0, drawn = null, pts = [], sel = null, rem = 16, vx = 0, vz = 0, to = null, last = 0; // drawn: tuvaldeki çizimin ortası ve ölçeği
   const X = x => cw / 2 + (x - drawn.cx) * drawn.s, Y = z => ch / 2 + (z - drawn.cz) * drawn.s; // tuvaldeki yer
   const low = () => Math.min(W / (X1 - X0 + 24), H / (Z1 - Z0 + 24)), inside = (c, a, b, size) => { const k = Math.min(size / s * 0.42, (b - a) / 2); return clamp(c, a + k, b - k); };
@@ -38,15 +39,15 @@ export function createMapScreen(ctx) {
   const taken = [], hits = (a, b, c, d) => taken.some(q => a < q[2] && c > q[0] && b < q[3] && d > q[1]), take = (x, y, r) => taken.push([x - r, y - r, x + r, y + r]);
   const over = q => { if (q.hidden) return; const r = q.getBoundingClientRect(), o = el.getBoundingClientRect(), a = (cw - W) / 2 - o.left, b = (ch - H) / 2 - o.top; taken.push([r.left + a - 4, r.top + b - 4, r.right + a + 4, r.bottom + b + 4]); };
   /** Adı işaretin çevresindeki ilk boş yere yazar; yer yoksa yazmaz. r: işaretin yarıçapı. gap: harf arası (mahalle adları). */
-  function label(t, x, y, r, font, color, gap = 0) {
-    g.font = font; const size = parseFloat(/([\d.]+)px/.exec(font)[1]), w = g.measureText(t).width + gap * (t.length - 1), k = size * 0.62;
+  function label(name, x, y, r, font, color, gap = 0) {
+    g.font = font; const size = parseFloat(/([\d.]+)px/.exec(font)[1]), w = g.measureText(name).width + gap * (name.length - 1), k = size * 0.62;
     const at = r ? [[x + r + 4, y], [x - r - 4 - w, y], [x - w / 2, y + r + k + 2], [x - w / 2, y - r - k - 2]] : [0, -1.7, 1.7].map(f => [Math.abs(x - cw / 2) < W / 2 ? clamp(x - w / 2, (cw - W) / 2 + 8, (cw + W) / 2 - w - 8) : x - w / 2, y + f * size]); // ekranın kenarındaki mahallenin adı yarım kalmaz
     const free = at.find(([a, b]) => !hits(a - 3, b - k, a + w + 3, b + k)); if (!free) return false; let [a, b] = free; taken.push([a - 3, b - k, a + w + 3, b + k]);
-    g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size * 0.3; g.strokeStyle = HALO; g.fillStyle = color; if (!gap) { g.strokeText(t, a, b); g.fillText(t, a, b); return true; }
-    for (const c of t) { g.strokeText(c, a, b); a += g.measureText(c).width + gap; } a = free[0]; for (const c of t) { g.fillText(c, a, b); a += g.measureText(c).width + gap; } return true;
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size * 0.3; g.strokeStyle = HALO; g.fillStyle = color; if (!gap) { g.strokeText(name, a, b); g.fillText(name, a, b); return true; }
+    for (const c of name) { g.strokeText(c, a, b); a += g.measureText(c).width + gap; } a = free[0]; for (const c of name) { g.fillText(c, a, b); a += g.measureText(c).width + gap; } return true;
   }
   /** Hattın adı: başında, orası doluysa ya da ekranda değilse yolun üstünde boş bulunan ilk yerde. */
-  function along(p, k, font) { const r = route(p.id), n = r.length / 2; for (const f of [0, 0.12, 0.24, 0.36, 0.5, 0.64, 0.78]) { const i = Math.floor(f * (n - 1)) * 2, x = X(r[i]), y = Y(r[i + 1]); if (Math.abs(x - cw / 2) < W / 2 - 20 && Math.abs(y - ch / 2) < H / 2 - 12 && label(p.name, x, y, 6 * k, font, lineColor(p.id))) return; } }
+  function along(p, k, font) { const r = route(p.id), n = r.length / 2; for (const f of [0, 0.12, 0.24, 0.36, 0.5, 0.64, 0.78]) { const i = Math.floor(f * (n - 1)) * 2, x = X(r[i]), y = Y(r[i + 1]); if (Math.abs(x - cw / 2) < W / 2 - 20 && Math.abs(y - ch / 2) < H / 2 - 12 && label(t(p.name), x, y, 6 * k, font, lineColor(p.id))) return; } }
   /** Bu ölçekte görünen işaretler. Seçili olan hep görünür. */
   const shown = () => pts.filter(p => p === sel || p.kind === 'hat' || p.kind === 'durak' || s >= MARKS);
   function draw() {
@@ -56,14 +57,14 @@ export function createMapScreen(ctx) {
     const put = (kind, p, o) => { g.save(); g.translate(X(p.x), Y(p.z)); g.scale(k, k); mark(g, kind, 0, 0, o); g.restore(); }, goal = S?.objective?.x != null && S.objective;
     for (const p of list) if (p !== sel && p.kind === 'hat') { g.beginPath(); g.arc(X(p.x), Y(p.z), 4.5 * k, 0, 7); g.fillStyle = lineColor(p.id); g.fill(); g.lineWidth = 1.5 * k; g.strokeStyle = '#fff'; g.stroke(); } else if (p !== sel) put(p.kind, p, p);
     if (sel) { if (sel.kind === 'hat') put('bayrak', sel, { on: true }); else if (sel.kind) put(sel.kind, sel, { on: true, done: sel.done }); } if (S?.marker && sel !== S.marker) put('bayrak', S.marker, { on: true }); if (goal) put('bayrak', goal, { on: true });
-    if (S?.marker) label('İşaretin', X(S.marker.x), Y(S.marker.z), 13 * k, small, INK); if (sel?.name) label(sel.name, X(sel.x), Y(sel.z), 13 * k, small, INK); if (goal && !list.some(p => Math.hypot(p.x - goal.x, p.z - goal.z) < 9)) label(goal.title, X(goal.x), Y(goal.z), 13 * k, small, INK);
+    if (S?.marker) label(t('Your flag'), X(S.marker.x), Y(S.marker.z), 13 * k, small, INK); if (sel?.name) label(t(sel.name), X(sel.x), Y(sel.z), 13 * k, small, INK); if (goal && !list.some(p => Math.hypot(p.x - goal.x, p.z - goal.z) < 9)) label(goal.title, X(goal.x), Y(goal.z), 13 * k, small, INK);
     for (const p of list) if (p.kind === 'hat' && p !== sel) along(p, k, big); for (const a of areas()) label(a.name, X(a.x), Y(a.z), 0, small, '#80693f', rem * 0.13);
-    if (s >= NAMES) for (const p of [...list].sort((a, b) => RANK[a.kind] - RANK[b.kind])) if (p.kind !== 'hat' && p !== sel) label(p.name, X(p.x), Y(p.z), 9 * k, small, INK);
+    if (s >= NAMES) for (const p of [...list].sort((a, b) => RANK[a.kind] - RANK[b.kind])) if (p.kind !== 'hat' && p !== sel) label(t(p.name), X(p.x), Y(p.z), 9 * k, small, INK);
     if (me) drawPlayer(g, X(me.x), Y(me.z), 13 * k, Math.PI - me.yaw); move();
   }
   /** Mahalle adları: aynı adın dairelerinden ortadaki. */
   let named = null; const areas = () => (named ||= [...(ctx.world?.zones || []).reduce((m, z) => m.set(z.name, [...(m.get(z.name) || []), z]), new Map())].map(([name, l]) => {
-    const mx = l.reduce((a, z) => a + z.x, 0) / l.length, mz = l.reduce((a, z) => a + z.z, 0) / l.length, z = l.reduce((a, b) => (Math.hypot(b.x - mx, b.z - mz) < Math.hypot(a.x - mx, a.z - mz) ? b : a)); return { name: upper(name).replace('BİKE', 'BIKE'), x: z.x, z: z.z };
+    const mx = l.reduce((a, z) => a + z.x, 0) / l.length, mz = l.reduce((a, z) => a + z.z, 0) / l.length, z = l.reduce((a, b) => (Math.hypot(b.x - mx, b.z - mz) < Math.hypot(a.x - mx, a.z - mz) ? b : a)); return { name: upper(t(name)), x: z.x, z: z.z };
   }));
 
   // --- Seçim: bir kart, bir düğme ---
@@ -83,13 +84,13 @@ export function createMapScreen(ctx) {
     if ((x < r.right - o.left + 30 && y > top - 30) || x < 40 || x > W - 40 || y < 60 || y > H - 30) glide(p.x, p.z + H * 0.1 / s);
   }
   function content(p) {
-    const body = (name, ...l) => h('div', null, h('h3', null, name), l.filter(Boolean).map(t => (typeof t === 'string' ? h('p', null, t) : t))), d = p.data, start = id => () => ctx.act('startMission', id);
-    if (p === ctx.marker) return [body('İşaretin'), ctx.btn('btn', 'Kaldır', unmark), go('Git', () => ctx.act('gotoMarker'))]; if (p === ctx.hud?.player) return [body('Buradasın'), ctx.btn('btn', 'İşaret koy', () => { ctx.act('setMarker'); if (ctx.hud) ctx.hud.marker = ctx.marker; select(ctx.marker); })];
-    if (p.kind === 'hat') { const l = (ctx.missions?.lines || []).find(q => q.id === p.id), b = best(ctx, p.id); return [photo(p.id), body(p.name, `${l?.drop ?? 0} m iniş, ${num(lineLength(p.id))} m yol`, b == null ? `İlk seferde ${tl(linePay(0, 0, 0).money)}` : h('p.rekor', null, l?.item.medal ? coin(l.item.medal, true) : null, clock(b))), go('Yukarı çık', () => ctx.act('lift', p.id))]; }
-    if (p.kind === 'meydan') { const id = missionId(ctx, 'zone', p.id), b = best(ctx, id); return [hasPhoto('m_' + p.id) && photo('m_' + p.id), body(p.name, '60 saniyede en çok puan', b == null ? `İlk seferde ${tl(ZONE_PAY.money[1])}` : h('p.rekor', null, p.medal ? coin(p.medal, true) : null, num(b))), go('Git', start(id))]; }
-    if (p.kind === 'gecis') return [body(p.name, d.desc, p.done ? 'Yaptın' : `İlk seferde ${tl(transferBase(d))}`), go('Git', () => ctx.act('gotoTransfer', missionId(ctx, 'transfer', p.id)))];
-    if (p.kind === 'durak') return [body(p.name, 'Servis durağı'), go('Git', () => ctx.act('travel', p.id))]; if (p.kind === 'simit') return [body(p.name, 'Soğumadan kapıya bırak'), go('Git', start(p.id))];
-    return [body(p.name), ctx.btn('btn.yellow', 'Gir', () => ctx.open(p.id))];
+    const body = (name, ...l) => h('div', null, h('h3', null, name), l.filter(Boolean).map(s => (typeof s === 'string' ? h('p', null, s) : s))), d = p.data, start = id => () => ctx.act('startMission', id);
+    if (p === ctx.marker) return [body(t('Your flag')), ctx.btn('btn', t('Remove'), unmark), go(t('Go there'), () => ctx.act('gotoMarker'))]; if (p === ctx.hud?.player) return [body(t('You are here')), ctx.btn('btn', t('Plant a flag'), () => { ctx.act('setMarker'); if (ctx.hud) ctx.hud.marker = ctx.marker; select(ctx.marker); })];
+    if (p.kind === 'hat') { const l = (ctx.missions?.lines || []).find(q => q.id === p.id), b = best(ctx, p.id); return [photo(p.id), body(t(p.name), t('{m} m down, {n} m long', { m: l?.drop ?? 0, n: num(lineLength(p.id)) }), b == null ? t('First time: {money}', { money: coins(linePay(0, 0, 0).money) }) : h('p.rekor', null, l?.item.medal ? coin(l.item.medal, true) : null, time(b))), go(t('To the top'), () => ctx.act('lift', p.id))]; }
+    if (p.kind === 'meydan') { const id = missionId(ctx, 'zone', p.id), b = best(ctx, id); return [hasPhoto('m_' + p.id) && photo('m_' + p.id), body(t(p.name), t('Most points in 60 seconds'), b == null ? t('First time: {money}', { money: coins(ZONE_PAY.money[1]) }) : h('p.rekor', null, p.medal ? coin(p.medal, true) : null, num(b))), go(t('Go there'), start(id))]; }
+    if (p.kind === 'gecis') return [body(t(p.name), t(d.desc), p.done ? t('Landed') : t('First time: {money}', { money: coins(transferBase(d)) })), go(t('Go there'), () => ctx.act('gotoTransfer', missionId(ctx, 'transfer', p.id)))];
+    if (p.kind === 'durak') return [body(t(p.name), t('Shuttle stop')), go(t('Go there'), () => ctx.act('travel', p.id))]; if (p.kind === 'koli') return [body(t(p.name), t('Take the parcels to the doors')), go(t('Go there'), start(p.id))];
+    return [body(t(p.name)), ctx.btn('btn.yellow', t('Go in'), () => ctx.open(p.id))];
   }
 
   // --- Parmak, fare, tuş ---
@@ -100,8 +101,8 @@ export function createMapScreen(ctx) {
     if (ptr.size === 1) hold = setTimeout(() => { if (ptr.size === 1 && moved < TAP) { moved = 99; drop(x, y); } }, HOLD);
   });
   cv.addEventListener('pointermove', e => {
-    const p = ptr.get(e.pointerId); if (!p) return; const [x, y] = at(e), dx = x - p.x, dy = y - p.y, n = ptr.size, t = performance.now(); p.x = x; p.y = y; moved += Math.abs(dx) + Math.abs(dy); if (moved < TAP) return; clearTimeout(hold);
-    cx -= dx / s / n; cz -= dy / s / n; const dt = Math.max(8, t - when) / 1000; when = t; vx = vx * 0.6 - dx / s / dt * 0.4; vz = vz * 0.6 - dy / s / dt * 0.4;
+    const p = ptr.get(e.pointerId); if (!p) return; const [x, y] = at(e), dx = x - p.x, dy = y - p.y, n = ptr.size, now = performance.now(); p.x = x; p.y = y; moved += Math.abs(dx) + Math.abs(dy); if (moved < TAP) return; clearTimeout(hold);
+    cx -= dx / s / n; cz -= dy / s / n; const dt = Math.max(8, now - when) / 1000; when = now; vx = vx * 0.6 - dx / s / dt * 0.4; vz = vz * 0.6 - dy / s / dt * 0.4;
     if (n === 2) { vx = vz = 0; const [a, b] = [...ptr.values()], l = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, l / pinch); pinch = l; } move();
   });
   const up = e => { if (!ptr.delete(e.pointerId)) return; pinch = 0; clearTimeout(hold); if (e.type === 'pointerup' && moved < TAP) return pick(...at(e)); if (performance.now() - when > 60) vx = vz = 0; if (!ptr.size) move(!vx && !vz); };
@@ -120,7 +121,7 @@ export function createMapScreen(ctx) {
     esc() { if (!sel) return false; select(null); return true; },
     /** Parmak kalkınca süzülür, seçilen yere kayar. Duran haritada iş yoktur. */
     update() {
-      const t = performance.now(), dt = Math.min(0.05, (t - last) / 1000); last = t; if (to) { const k = 1 - Math.exp(-dt * 13); cx += (to[0] - cx) * k; cz += (to[1] - cz) * k; const near = Math.hypot(to[0] - cx, to[1] - cz) * s < 0.6; if (near) to = null; return move(near); }
+      const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; if (to) { const k = 1 - Math.exp(-dt * 13); cx += (to[0] - cx) * k; cz += (to[1] - cz) * k; const near = Math.hypot(to[0] - cx, to[1] - cz) * s < 0.6; if (near) to = null; return move(near); }
       if (ptr.size || !vx && !vz) return; cx += vx * dt; cz += vz * dt; const k = Math.exp(-dt * 5); vx *= k; vz *= k; if (Math.hypot(vx, vz) * s < 14) vx = vz = 0; move(!vx);
     },
   };

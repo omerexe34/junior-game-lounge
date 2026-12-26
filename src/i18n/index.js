@@ -21,8 +21,8 @@ export const LANGS = [{ code: 'en', name: 'English', table: {} }, { code: 'tr', 
 const find = code => LANGS.find(l => l.code === code), page = globalThis.document?.documentElement;
 let cur = LANGS[0], plural, fmt, percent, group, point, least;
 
-const fill = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s);
-export const t = (s, v) => fill(cur.table[s] ?? s.replace(/\|.*$/, ''), v);
+const fill = (s, v) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m) : s), bare = s => { const i = s.indexOf('|'); return i < 0 ? s : s.slice(0, i); };
+export const t = (s, v) => fill(cur.table[s] ?? bare(s), v);
 export function tn(s, n, v) {
   const e = cur.table[s], [one, other = one] = s.split('|'), q = !e ? (n === 1 ? one : other) : typeof e === 'string' ? e : e[plural.select(n)] ?? e.other; return fill(q, { n: num(n), ...v });
 }
@@ -38,7 +38,7 @@ export function num(n, digits) {
 export function time(s, digits = 1) {
   if (s == null || !isFinite(s)) return '--'; const k = 10 ** digits, r = Math.round(Math.max(0, s) * k) / k, m = Math.floor(r / 60), q = r - m * 60; return `${m}:${q < 10 ? '0' : ''}${q.toFixed(digits).replace('.', point)}`;
 }
-export const dist = m => (m >= 1000 ? num(m / 1000, 1) + ' km' : Math.round(m) + ' m');
+export const dist = m => (m >= 1000 ? t('{n} km', { n: num(m / 1000, 1) }) : t('{n} m', { n: Math.round(m) }));
 export const pct = v => percent.format(v);
 export const upper = s => String(s).toLocaleUpperCase(cur.code);
 export const COIN = '\ue000', coins = n => num(Math.round(n)) + COIN;
@@ -51,7 +51,7 @@ export function setLang(code) {
   const p = {}; for (const { type, value } of fmt.formatToParts(12345.6)) p[type] = value; group = p.group || ''; point = p.decimal || '.'; least = fmt.format(1234).length > 4 ? 1000 : 10000; // İspanyolca ve Lehçe dört haneliyi bölmez
   if (page) page.lang = cur.code; return cur.code;
 }
-/** Telefonun dillerinden bilinen ilki: 'pt-BR' -> pt. Hiçbiri yoksa İngilizce. */
-export const guess = (wanted = globalThis.navigator?.languages || []) => { for (const w of wanted) { const c = String(w).toLowerCase(), l = find(c) || find(c.split('-')[0]); if (l) return l.code; } return 'en'; };
+/** Telefonun dillerinden bilinen ilki: 'pt-BR' -> pt. Hiçbiri yoksa İngilizce. Aynı kural sayfanın başında da vardır (index.html). */
+export const guess = (wanted = globalThis.navigator?.languages || []) => { for (const w of wanted) { const c = String(w).toLowerCase(), l = LANGS.find(q => q.code.toLowerCase() === c || q.code === c.split('-')[0]); if (l) return l.code; } return 'en'; };
 
 setLang(page?.lang);

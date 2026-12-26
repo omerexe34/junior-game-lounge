@@ -6,7 +6,7 @@ import { bundle, sourceStamp } from '../tools/build.mjs';
 
 const page = await bundle(), start = page.lastIndexOf('<script type="module">'), js = page.slice(start), boxes = [...page.matchAll(/<script type="text\/plain" id="([\w-]+)">([^<]*)<\/script>/g)];
 test('model paketleri ve resimler betiğin dışında, okunan her kutu sayfada bir kez var', () => {
-  const read = [...js.matchAll(/\b[\w$]+\("(assets-[\w-]+|src-[\w-]+-(?:webp|bin|png|jpg))"\)/g)].map(m => m[1]), have = boxes.map(b => b[1]); assert.ok(have.length > 30, `${have.length} kutu`);
+  const read = [...js.matchAll(/\b[\w$]+\("(assets-[\w-]+|src-[\w-]+-(?:webp|bin|png|jpg|js))"\)/g)].map(m => m[1]), have = boxes.map(b => b[1]); assert.ok(have.length > 30, `${have.length} kutu`);
   assert.deepEqual([...new Set(read)].sort(), [...have].sort()); assert.equal(new Set(have).size, have.length); assert.ok(boxes.every(b => b.index < start), 'kutular betikten önce gelir: betik koşarken hazırdırlar');
   assert.ok(Buffer.from(boxes.find(b => b[1] === 'assets-park-bin')[2], 'base64').equals(readFileSync(new URL('../assets/park.bin', import.meta.url))), 'içerik dosyayla aynı');
 });

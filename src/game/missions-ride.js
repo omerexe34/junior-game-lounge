@@ -1,3 +1,4 @@
+import { mark } from '../i18n/index.js';
 import { BOUNDS } from '../world/layout.js';
 
 /**
@@ -15,7 +16,7 @@ export function createRidePurse(pay) {
     const i = Math.floor((q.x - BOUNDS.x0) / CELL), j = Math.floor((q.z - BOUNDS.z0) / CELL);
     return i >= 0 && j >= 0 && i < NX && j < NZ ? j * NX + i : -1;
   };
-  const drop = () => { if (purse < RIDE_PAY.lump) return; const n = Math.floor(purse / 10) * 10; purse -= n; pay(n, Math.round(n / RIDE_PAY.xp), 'Sürüş'); };
+  const drop = () => { if (purse < RIDE_PAY.lump) return; const n = Math.floor(purse / 10) * 10; purse -= n; pay(n, Math.round(n / RIDE_PAY.xp), mark('Riding')); };
   return {
     /** time: görev saati. jump: bu karede ışınlandı. */
     update(time, p, jump) {

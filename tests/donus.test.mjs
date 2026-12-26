@@ -19,7 +19,7 @@ function tab({ app = false, closed = false } = {}) {
 const RIDE = { at: [1, 2, 3, 0.5, 7], task: { id: 'yaris' } };
 
 for (const kind of [{}, { app: true }, { closed: true }]) test('bağlam kopunca yer yazılır, sayfa yenilenir, yeni sayfa aynı yeri bulur ' + JSON.stringify(kind), t => {
-  t.mock.timers.enable({ apis: ['setTimeout'] }); const T = tab(kind), a = T.page(() => RIDE); assert.equal(a.r.back, null); a.canvas.fire('webglcontextlost'); assert.equal(a.lost, 1); assert.match(a.doc.body.text, /Kaldığın yerden/); assert.equal(a.loads, 0); t.mock.timers.tick(1600); assert.equal(a.loads, 1);
+  t.mock.timers.enable({ apis: ['setTimeout'] }); const T = tab(kind), a = T.page(() => RIDE); assert.equal(a.r.back, null); a.canvas.fire('webglcontextlost'); assert.equal(a.lost, 1); assert.match(a.doc.body.text, /where you left off/); assert.equal(a.loads, 0); t.mock.timers.tick(1600); assert.equal(a.loads, 1);
   const b = T.page(); assert.deepEqual(b.r.back.at, RIDE.at); assert.equal(b.r.back.task.id, 'yaris'); assert.equal(T.page().r.back, null, 'yer bir kez kullanılır');
 });
 test('arka planda kopan bağlam, oyuncu dönünce yenilenir; arkada ölen sayfa da yerini bulur', t => {

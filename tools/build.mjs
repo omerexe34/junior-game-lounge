@@ -3,7 +3,8 @@ import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { LANGS } from '../src/i18n/index.js';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 /** Dosya türleri. Resimler bayt dizisidir. Model paketleri (.bin) base64 yazısı kalır: açılışta çözülmez, ilk gerektiğinde açılır (packs.js). Oyunun sayfasında ikisi de betiğin dışında durur (crates). */
@@ -36,20 +37,30 @@ function warnGlyphs(js, rest) {
  * `import kod from './x.js?isci'`: x.js bağımlılıklarıyla paketlenir ve yazı olarak gelir; işçi (Worker) bundan kurulur, ayrı dosya gerekmez.
  * İşçide 'three' yalnız matematik sınıflarıdır (src/core/three-math.js); arşivler pakete girmez, işle birlikte gönderilir.
  */
-const bare = { name: 'arsivsiz', setup(b) { b.onLoad({ filter: /\.(bin|webp|png|jpg)$/ }, () => ({ loader: 'js', contents: 'export default null;' })); } };
+const TABLE = /src[\\/]i18n[\\/][a-z]{2}(-\w+)?\.js$/; // dil tabloları: tr.js, pt-BR.js; index.js değil
+const bare = { name: 'arsivsiz', setup(b) { b.onLoad({ filter: /\.(bin|webp|png|jpg)$/ }, () => ({ loader: 'js', contents: 'export default null;' })); b.onLoad({ filter: TABLE }, () => ({ loader: 'js', contents: 'export default {};' })); } };
 export const workers = minify => ({ name: 'isci', setup(b) {
   b.onResolve({ filter: /\?isci$/ }, a => ({ path: join(a.resolveDir, a.path.slice(0, -5)), namespace: 'isci' }));
   b.onLoad({ filter: /.*/, namespace: 'isci' }, async a => ({ loader: 'text', contents: (await build({ entryPoints: [a.path], bundle: true, format: 'iife', minify, write: false, alias: { three: join(ROOT, 'src/core/three-math.js') }, plugins: [bare], target: 'es2021', legalComments: 'none', logLevel: 'warning' })).outputFiles[0].text }));
 } });
 
-/** Paketler ve resimler sayfada kendi kutularına (src/core/crate.js): .bin içe aktarınca yazıyı veren işlev, resim içe aktarınca bayt dizisi gelir. */
+/** Paketler, resimler ve dil tabloları sayfada kendi kutularına (src/core/crate.js): .bin içe aktarınca yazıyı, dil tablosu içe aktarınca tabloyu veren işlev, resim içe aktarınca bayt dizisi gelir. Böylece on dilin yalnız biri çözülür. */
 const crates = into => ({ name: 'kutu', setup(b) {
+  b.onLoad({ filter: TABLE }, async a => {
+    const id = a.path.slice(ROOT.length + 1).replace(/[^\w]+/g, '-'), at = JSON.stringify(join(ROOT, 'src/core/crate.js')); into.set(id, JSON.stringify((await import(pathToFileURL(a.path))).default).replace(/</g, '\\u003c'));
+    return { loader: 'js', resolveDir: ROOT, contents: `import { crate } from ${at};\nexport default () => JSON.parse(crate(${JSON.stringify(id)}));` };
+  });
   b.onLoad({ filter: /\.(bin|webp|png|jpg)$/ }, a => {
     const id = a.path.slice(ROOT.length + 1).replace(/[^\w]+/g, '-'), at = f => JSON.stringify(join(ROOT, f)); into.set(id, readFileSync(a.path).toString('base64'));
     const get = `crate(${JSON.stringify(id)})`, code = `import { crate } from ${at('src/core/crate.js')};\n`;
     return { loader: 'js', resolveDir: ROOT, contents: LOADERS[extname(a.path)] === 'base64' ? `${code}export default () => ${get};` : `${code}import { fromBase64 } from ${at('src/models/inflate.js')};\nexport default fromBase64(${get});` };
   });
 } });
+
+/** Sayfanın kendi sözleri (index.html T('…')): oyunun betiği okunmadan, eski tarayıcıda da görünür. Çevirileri sayfanın içine yazılır. */
+function pageWords(page) {
+  const keys = [...page.matchAll(/\bT\('((?:[^'\\]|\\.)*)'\)/g)].map(m => m[1]); return JSON.stringify(Object.fromEntries(LANGS.map(l => [l.code, Object.fromEntries(keys.filter(k => l.table[k]).map(k => [k, l.table[k]]))]))).replace(/</g, '\\u003c');
+}
 
 /**
  * Kaynakların özeti. Sayfanın başına yazılır; android/app/build.gradle aynı hesabı yapıp kökteki index.html'in eski kalmadığına bakar
@@ -72,8 +83,8 @@ export async function bundle({ minify = true } = {}) {
   const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--').replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
   let css = readFileSync(join(ROOT, 'src/ui/style.css'), 'utf8');
   if (minify) css = (await transform(css, { loader: 'css', minify: true, charset: 'utf8', target: 'chrome85' })).code.trim();
-  const page = readFileSync(join(ROOT, 'src/index.html'), 'utf8');
-  if (minify) warnGlyphs(js, css + page);
+  const raw = readFileSync(join(ROOT, 'src/index.html'), 'utf8'), page = raw.replace('/*DIL*/{}', () => pageWords(raw));
+  if (minify) warnGlyphs(js, css + page + [...boxes].map(([id, text]) => (id.startsWith('src-i18n-') ? text : '')).join(''));
   return page.replace('<!--ICON-->', () => `<meta name="kaynak" content="${sourceStamp()}">\n${iconTag()}`).replace('<!--CSS-->', () => `<style>\n${fontCss()}\n${css}\n</style>`)
     .replace('<!--JS-->', () => [...boxes].filter(([id]) => js.includes(id)).sort().map(([id, text]) => `<script type="text/plain" id="${id}">${text}</script>\n`).join('') + `<script type="module">\n${js}\n</script>`);
 }

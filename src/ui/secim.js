@@ -1,6 +1,7 @@
+import { pct, t } from '../i18n/index.js';
 import { h, text } from './dom.js';
 
-export const pct = v => (v ? '%' + Math.round(v * 100) : 'Kapalı'), ON = [[true, 'Açık'], [false, 'Kapalı']];
+export const volume = v => (v ? pct(v) : t('Off|setting')), ON = [[true, t('On|setting')], [false, t('Off|setting')]];
 /** Zıplama basınca mı (kolay), yoksa kurup bırakınca mı? physics.js rules.pop ile aynı karar. */
 export const winds = s => s.controls === 'klasik' || s.assist !== 'kolay';
 
@@ -16,7 +17,7 @@ export function createChoices(ctx) {
     },
     /** options: [değer, yazı]; at(ayarlar): basılı görünecek değer (yoksa ayarın kendisi, hiç seçilmemişse ilki). after: seçince. note: adın yanındaki küçük söz (düğüm). */
     choice(k, name, options, { note, after, at = s => s[k] ?? options[0][0] } = {}) {
-      const bs = options.map(([v, t]) => ctx.btn('seg', t, () => { set(k, v); paint(); after?.(); })), paint = () => bs.forEach((b, i) => b.setAttribute('aria-pressed', at(all()) === options[i][0]));
+      const bs = options.map(([v, label]) => ctx.btn('seg', label, () => { set(k, v); paint(); after?.(); })), paint = () => bs.forEach((b, i) => b.setAttribute('aria-pressed', at(all()) === options[i][0]));
       list.push(paint); return row(name, h('div.segs', { role: 'group', 'aria-label': name }, bs), note);
     },
   };

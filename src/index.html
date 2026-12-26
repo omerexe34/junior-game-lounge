@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Junior Freeride</title>
-<meta name="claude:search" content="Junior Freeride is an open world freeride and downhill mountain bike game set in a hillside Aegean town in Turkey. Ride down stairs, gap from roof to roof, land tricks, race down the mountain, and spend what you earn on bikes, brakes, full face helmets, chest protectors and riding clothes. Türkçe açık dünya bisiklet oyunu: merdiven transferleri, hareketler, yarışlar, dükkân ve garaj. Tarayıcıda klavye, oyun kolu ya da dokunmatikle oynanır.">
+<meta name="claude:search" content="Junior Freeride is an open world freeride and downhill mountain bike game set in Scalara, a city built on stairs between a mountain and the sea. Ride down the stairs, jump from one flight to the next, land tricks, race down the mountain, and spend what you earn on bikes, brakes, full face helmets, body armour and riding clothes. Play with touch, a gamepad or the keyboard.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#1747a6">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
 </head>
 <body>
 <div id="app">
-  <canvas id="game" tabindex="-1" aria-label="Oyun sahnesi"></canvas>
+  <canvas id="game" tabindex="-1"></canvas>
   <div id="ui"></div>
   <div id="loading" class="screen title loading" role="status">
     <svg class="lyer" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="deniz" d="M0 84H999V999H0z"/><path class="yer" d="M-999 0H5V5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5h5v5H999V999H-999z"/></svg>
@@ -22,10 +22,10 @@
     <div class="direk">
       <div class="namesign"><span class="n1">Junior</span><span class="n2">Freeride</span><span class="rider"><svg viewBox="-2 -4 90 78" aria-hidden="true"><use href="#binici"/></svg></span>
         <span class="steps"><svg viewBox="0 0 60 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h10v10h10v10h10v10h10v10h20v10H0z" fill="currentColor"/></svg></span></div>
-      <p id="load-text">Kasaba kuruluyor</p><i class="ok"></i><i class="ok"></i>
+      <p id="load-text"></p><i class="ok"></i><i class="ok"></i>
     </div>
   </div>
-  <noscript>Oyunun çalışması için JavaScript açık olmalı.</noscript>
+  <noscript>The game needs JavaScript.</noscript>
 </div>
 <script>
 // Ön denetim. Bilerek ES5: eski tarayıcı oyunun kendisini okuyamaz, bunu okur ve boş ekran yerine ne yapılacağını söyler.
@@ -46,37 +46,47 @@
     this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
   };
 
+  // Dil: oyuncunun seçtiği, yoksa telefonun dillerinden bildiğimiz ilki (i18n/index.js guess ile aynı kural). Oyun <html lang> değerinden okur.
+  // DIL: bu dosyadaki sözlerin çevirileri; derlerken dolar (tools/build.mjs). Deposu kapalı tarayıcıda seçim window.name ile gelir (ui/donus.js)
+  var DIL = /*DIL*/{}, L = '', K = 'junior-freeride', A = navigator.languages || [navigator.language || ''];
+  try { L = JSON.parse(W.localStorage.getItem(K)).settings.lang || ''; } catch (e) { /* kayıt yok */ }
+  if (!L) try { L = JSON.parse(W.name.split(K + '.don')[1]).lang || ''; } catch (e) { /* yeni açılış */ }
+  for (var j = 0; j < A.length && !L; j++) for (var k in DIL) { var c = A[j].toLowerCase(); if (c === k.toLowerCase() || c.split('-')[0] === k) { L = k; break; } }
+  D.documentElement.lang = L = L || 'en';
+  function T(s) { return DIL[L] && DIL[L][s] || s; }
+  D.getElementById('load-text').textContent = T('Building the city'); D.getElementById('game').setAttribute('aria-label', T('Game view'));
+
   // Tabelalar ve harita yazıları tuvale çizilir: yazı tipleri dünya kurulmadan hazır olsun
   if (D.fonts && D.fonts.load) ['500 20px "Asap Condensed"', '700 20px "Asap Condensed"', '700 20px Rowdies'].forEach(function (f) {
-    D.fonts.load(f, 'Ağış')['catch'](function () {});
+    D.fonts.load(f, 'Aâş')['catch'](function () {});
   });
 
   function fail(kind) {
     if (W.stop) W.stop(); // sayfanın kalanı (oyunun kendisi) okunmaz
     var css = D.querySelector('style'); css.parentNode.replaceChild(css.cloneNode(true), css); // yarıda kesilen yazı tipleri yeniden açılsın
-    var ver = (/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1], T = kind === 'eski' ? {
-      title: N ? 'Güncelleme gerekiyor' : 'Tarayıcın eski',
-      text: N ? 'Oyunu “Android System WebView” çizer. Telefonundaki sürüm' + (ver ? ' (' + ver + ')' : '') + ' eski. Play Store’dan güncelle, sonra oyunu yeniden aç.' :
-        'Oyunu güncel bir Chrome, Edge, Firefox ya da Safari ile aç.',
+    var ver = (/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1], say = kind === 'eski' ? {
+      title: N ? T('Update needed') : T('Your browser is too old'),
+      text: N ? T('The game is drawn by “Android System WebView”, and the version on your phone ({v}) is too old. Update it in the Play Store, then open the game again.').replace('{v}', ver || '?') :
+        T('Open the game in an up-to-date Chrome, Edge, Firefox or Safari.'),
     } : {
-      title: 'Görüntü açılamadı',
-      text: N ? 'Telefonu kapatıp aç, çoğu zaman yeter. Olmazsa Play Store’dan “Android System WebView” uygulamasını güncelle.' :
-        'Tarayıcının ayarından donanım hızlandırmayı aç ya da başka bir tarayıcıyla dene.',
+      title: T('The game cannot be drawn'),
+      text: N ? T('Turn your phone off and on again, that usually helps. If it does not, update “Android System WebView” in the Play Store.') :
+        T('Turn on hardware acceleration in your browser settings, or try another browser.'),
     };
     var box = D.getElementById('loading'), wrap = D.createElement('div'), h = D.createElement('h1'), p = D.createElement('p'), row = D.createElement('div');
     box.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;color:#fff;background:#1747a6;text-align:center;' +
       'font:500 18px/1.35 "Asap Condensed",sans-serif';
     wrap.style.cssText = 'position:absolute;left:8%;right:8%;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%)';
     h.style.cssText = 'font:700 30px/1.1 Rowdies,sans-serif;color:#ffc629;margin:0 0 12px'; p.style.cssText = 'margin:0 auto 20px;max-width:560px';
-    h.appendChild(D.createTextNode(T.title)); p.appendChild(D.createTextNode(T.text)); p.id = 'load-text';
+    h.appendChild(D.createTextNode(say.title)); p.appendChild(D.createTextNode(say.text)); p.id = 'load-text';
     function button(label, run) {
       var b = D.createElement('button'); b.type = 'button'; b.appendChild(D.createTextNode(label)); b.onclick = run;
       b.style.cssText = 'font:700 18px/1 "Asap Condensed",sans-serif;color:#14202b;background:#ffc629;border:0;border-radius:4px;' +
         'padding:14px 22px 15px;margin:0 6px';
       row.appendChild(b);
     }
-    if (N && N.updateWebView) button('Play Store’da güncelle', function () { N.updateWebView(); });
-    button('Yeniden dene', function () { location.reload(); });
+    if (N && N.updateWebView) button(T('Update in the Play Store'), function () { N.updateWebView(); });
+    button(T('Try again'), function () { location.reload(); });
     while (box.firstChild) box.removeChild(box.firstChild);
     wrap.appendChild(h); wrap.appendChild(p); wrap.appendChild(row); box.appendChild(wrap); D.documentElement.setAttribute('data-jf', kind);
   }

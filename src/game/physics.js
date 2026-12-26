@@ -2,6 +2,7 @@ import { Vector3, Quaternion, Euler, Matrix4 } from 'three';
 import { clamp, lerp, sat, smooth, damp, dampAngle, wrap, TAU } from '../core/math.js';
 import { BOUNDS } from '../world/layout.js';
 import { accent, clearBeats, countBeats } from './stair-beat.js';
+import { mark } from '../i18n/index.js';
 
 /**
  * Bisiklet fiziği. Gövde konumu (pos) araç çerçevesinin orijinidir: süspansiyon boştayken tekerlerin yere
@@ -157,8 +158,8 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     airborne = false; const flipped = Math.abs(P.flip) > 1.3, spun = Math.abs(P.spin) > 0.9;
     if (P.airTime > 0.25) {
       // Düşürme nedeni ya oyuncunun kendi hareketidir ya da gerçekten sert bir darbe; kendiliğinden yamulan bisiklet toparlanır
-      const R = P.rules, why = open > R.open ? 'Hareket yarım kaldı' : pe > R.tip * DEG && flipped ? (wrap(P.pitch - slope) > 0 ? 'Arkaya devrildin' : 'Ön teker saplandı')
-        : yawErr > R.side * DEG && spun ? 'Yan indin' : vn > limit * 1.12 * R.fall ? 'Çok sert indin' : null;
+      const R = P.rules, why = open > R.open ? mark('Trick not finished') : pe > R.tip * DEG && flipped ? (wrap(P.pitch - slope) > 0 ? mark('Fell off the back') : mark('Front wheel dug in'))
+        : yawErr > R.side * DEG && spun ? mark('Landed sideways') : vn > limit * 1.12 * R.fall ? mark('Landed too hard') : null;
       if (why) { bus.emit('land', { ...info, quality: 'crash', tricks: [], score: 0 }); return crash(why, vn); }
       if (pe > 32 * DEG || yawErr > 30 * DEG || vn > limit * 0.86 || open > 0.25 || cased || (fakie && !spun)) info.quality = 'sketchy';
       else if (seat || pe < 13 * DEG && yawErr < 13 * DEG && raw < limit * 0.6 && P.airTime > 0.45) info.quality = 'perfect';
@@ -377,7 +378,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
         const dx = col.x - (P.pos.x + ox), dz = col.z - (P.pos.z + oz); P.pos.x += dx; P.pos.z += dz;
         const into = -(P.vel.x * col.nx + P.vel.z * col.nz); if (into <= 0) continue;
         const hs = Math.hypot(P.vel.x, P.vel.z), R = P.rules, lim = R.wall + stats().guard * 0.024 + (into < hs * 0.75 ? 1.6 : 0); // yandan sıyırma daha affedicidir
-        if (into > lim) { P.vel.x += col.nx * into * 1.25; P.vel.z += col.nz * into * 1.25; const low = src === ground && col.solid && col.solid.y1 - base < 0.95; crash(src !== ground ? 'Araca çarptın' : low ? 'Engele takıldın' : 'Duvara girdin', into, low ? into * 1.25 : 0); return; }
+        if (into > lim) { P.vel.x += col.nx * into * 1.25; P.vel.z += col.nz * into * 1.25; const low = src === ground && col.solid && col.solid.y1 - base < 0.95; crash(src !== ground ? mark('Hit a car') : low ? mark('Hit an obstacle') : mark('Hit a wall'), into, low ? into * 1.25 : 0); return; }
         if (R.slide && k >= 0 && into > 1.4) slide(into, hs, R.slide); else { P.vel.x += col.nx * into * 1.12; P.vel.z += col.nz * into * 1.12; }
         if (into > 1.5) bus.emit('bump', { impact: into, x: P.pos.x + ox - col.nx * r, y: base + 0.6, z: P.pos.z + oz - col.nz * r, nx: col.nx, nz: col.nz, speed: hs }); P.rub = 0.12;
         // sıyırınca duvar boyunca döndür
