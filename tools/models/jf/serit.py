@@ -107,7 +107,7 @@ COUNT = (32, 15, 10, 5)
 
 def bridge(keys, shape, soft=0.010, mat='leg', bevel=0.0008, z_soft=None):
     """Köprünün yarısı. keys satırı: (dış x, dış y, iç x, iç y, ön z, arka z, serbest ölçüler...), ortadan bacağın içindeki köke.
-    shape(w, a) -> [(kenardan içten dışa uzaklık u, z)] köşeler; w: genişlik, a: anahtar sütunlarının durak değerleri (a[4] ön, a[5] arka)."""
+    shape(w, a) -> [(kenardan içten dışa uzaklık u, z)] köşeler; w: genişlik, a: anahtar sütunlarının durak değerleri (a[4] ön, a[5] arka). 15. sütun varsa kesitin geriye doğru eğimidir: arkadaki köprü lastiğin yuvarlağını izler."""
     _, y = track(keys, soft, odd=(0, 2))
     a = y.T
     O, I = y[:, :2], y[:, 2:4]
@@ -115,6 +115,8 @@ def bridge(keys, shape, soft=0.010, mat='leg', bevel=0.0008, z_soft=None):
     e = (O - I) / w[:, None]
     q = shape(w, a)
     P = np.stack([np.column_stack([I + e * (np.broadcast_to(u, w.shape))[:, None], np.broadcast_to(z, w.shape)]) for u, z in q], 1)
+    if len(a) > 14:
+        P[:, :, 1] += a[14][:, None] * (P[:, :, 2] - a[4][:, None])
     return Strip(P, mat, bevel)
 
 

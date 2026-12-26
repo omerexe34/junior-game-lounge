@@ -28,18 +28,19 @@ class Cast(Model):
     def done(s):
         out = super().done()
         for m, a, keep in s.ready:
-            out.add(m, a, keep)
+            for q, b in s.stamp(m, np.full(len(m[0]), M.MID[a])) if a == 'lowers' and s.print else [(m, a)]:
+                out.add(q, b, keep)
         return out
 
 
 LEVEL = (NEAR, 6, MID, LAST)
 
 
-def leg(d, foot, w, lip, neck=0.020, dz=0.0006):
-    """Bacak ve ağız bileziği. w: [(y, çap)] ayaktan ağza; lip: bileziğin yarıçapı, neck: boyu."""
+def leg(d, foot, w, lip, neck=0.020, dz=0.0006, e=2.0):
+    """Bacak ve ağız bileziği. w: [(y, çap)] ayaktan ağza; lip: bileziğin yarıçapı, neck: boyu, e: kesitin üssü (2 yuvarlak, büyüdükçe köşeli)."""
     S0, X, Z = d.S0, d.X, d.Z
     q = [(foot, w[0][1])] + w[1:] + [(S0, w[-1][1])]
-    body = column(X, (foot, S0), q, [(y, v + dz) for y, v in q], Z, 2.0, 0.0032)
+    body = column(X, (foot, S0), q, [(y, v + dz) for y, v in q], Z, e, 0.0032)
     ring = turn([(0, S0 - neck), (lip - 0.0020, S0 - neck), (lip, S0 - neck + 0.0048), (lip, S0 - 0.0014), (lip - 0.0012, S0), (0, S0)], (X, 0, Z))
     return S.union(body, ring, k=0.004)
 

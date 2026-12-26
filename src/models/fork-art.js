@@ -11,7 +11,7 @@ const T0 = -0.012, T1 = 0.372, S0 = -0.006, S1 = 0.064, CAP = 200, clamp = (x, a
 
 /** Köşe -> [u, v]. o: ölçü seti, R: baskının yattığı bacak yarıçapı, x0, y0, w, h: şeridin atlastaki yeri (piksel), W, H: atlas. */
 export const legUv = (o, R, [x0, y0, w, h], W, H) => (x, y, z) => {
-  const dy = y - o.S0[0], dz = z - o.S0[1], t = dy * o.up[0] + dz * o.up[1], f = dy * o.fwd[0] + dz * o.fwd[1] - o.legZ, s = Math.atan2(Math.abs(x) - o.legX, f) * R;
+  const dy = y - o.S0[0], dz = z - o.S0[1], t = dy * o.up[0] + dz * o.up[1] - (o.fork.usd ? o.a2c - o.fork.usd : 0), f = dy * o.fwd[0] + dz * o.fwd[1] - o.legZ, s = Math.atan2(Math.abs(x) - o.legX, f) * R;
   return [(x0 + 4 + clamp((T1 - t) / (T1 - T0), 0, 1) * (w - 8)) / W, 1 - (y0 + 1.5 + clamp((s - S0) / (S1 - S0), 0, 1) * (h - 3)) / H];
 };
 
@@ -44,6 +44,12 @@ const ART = {
   rokko(L, w, up) { const c = L.r * 1.14, k = L.left ? -1 : 1, t = 0.254 + up, sx = w.model.length > 3 ? 0.86 : 1.16, e = L.down(w.model, t, c, 0.0320, { len: Math.min(glyphs(w.model).w * 0.00016 * sx, t - 0.110) }) - 0.007; L.down('rokkos', e, c - k * 0.0060, 0.0128, { len: 0.056 }); L.down(w.line, e, c + k * 0.0088, 0.0072, w.line.length > 4 ? { len: 0.056 } : {}); },
   /** Önce iri model adı, altında aile adı, onun arkasında ince marka: beyaz yazı, boydan boya. */
   marzano(L, w, up, o) { const k = L.r / 0.0235, c = L.r * 1.20, d = L.left ? -1 : 1, e = L.down(w.model, (o.kind === 'dirt' ? 0.226 : 0.250) + up, c, 0.0400 * k, { sx: 1.05 }) - 0.009, n = L.down('bombard', e, c - d * 0.0055 * k, 0.0205 * k, { len: e - 0.058 }); L.down('marzano', e, c + d * 0.0128 * k, 0.0078 * k, { len: (e - n) * 0.62 }); },
+  /** Dar uzun marka, onun altında seyrek model adı; ters çatalda model adı kalın borunun boyunca iner. */
+  manitoba(L, w, up, o) {
+    const c = L.r * 1.18, d = L.left ? -1 : 1, k = L.r / 0.0225;
+    if (o.usd) { const e = L.down(w.model, 0.286, c, 0.0310, { len: 0.200 }) - 0.008; L.down('manitoba', e, c - d * 0.0062, 0.0090, { len: 0.050 }); L.down(w.line, e, c + d * 0.0072, 0.0090); return; }
+    const t = 0.288 + up * 0.6, e = L.down(w.model, t, c, 0.0270 * k, { len: w.model.length > 5 ? 0.150 : 0.118 }) - 0.007; L.down('manitoba', e, c - d * 0.0070 * k, 0.0098 * k, { len: 0.058 }); L.down(w.line, e, c + d * 0.0066 * k, 0.0098 * k);
+  },
 };
 const MAKER = b => b.replace(/^forks_/, '');
 
