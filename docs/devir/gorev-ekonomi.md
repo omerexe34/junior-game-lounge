@@ -17,18 +17,18 @@
 | Radion Loop | 78 | 3.958 * | 3.950 | 14,4 / 26,9 |
 | DR Ibex | 78 | 4.499 | 4.500 | 16,9 / 31,6 |
 | Trax Recess | 79 | 5.500 | 5.500 | 21,3 / 39,9 |
-| Skott Rambler (`yeni/bis4`) | - | 5.899 * | 5.850 | 22,8 / 42,7 |
+| Skott Rambler | 80 | 5.899 * | 5.850 | 22,8 / 42,7 |
 | Commensal FRX | 83 | 5.900 | 5.900 | 23,0 / 43,2 |
 | Kubik 220 | 82 | 6.356 * | 6.350 | 24,9 / 47,0 |
 | DR Monday | 83 | 6.394 | 6.400 | 25,2 / 47,4 |
 | Gigant Rein | 80 | 6.800 | 6.800 | 26,9 / 50,7 |
-| Zerone G4 (`yeni/bis4`) | 85 | 7.329 | 7.350 | 29,3 / 55,3 |
+| Zerone G4 | 85 | 7.329 | 7.350 | 29,3 / 55,3 |
 | Santa Luz V12 | 87 | 8.899 | 8.900 | 36,0 / 68,3 |
 | Santa Luz Drifter | 89 | 9.499 | 9.500 | 38,7 / 73,3 |
 
 \* Kanıtı zayıf: fiyat arama özetinden ya da parçalardan tahmindir. Hiçbir fiyat satıcının canlı sayfasında doğrulanmadı; ucuzdan pahalıya sıra komşu iki bisiklet arasında yanılabilir (Jackal ile Dirt Crush). DR Monday üç ayrı fiyatın (5.999, 6.394, 6.899) ortasıdır.
 
-Hepsi 63.295 Coin (iki yeniyle 76.495). İki yeni bisiklet dalında şu satırlarla girer: Rambler `price 5850, usd 5899`; G4 `price 7350, usd 7329`, değerleri 95/82/82/76/98/78; indirim sırasında (`ROTA`) G4 `kartal`dan sonra, Rambler en sonda. **Kural** (`tests/market.test.mjs`): sıra gerçek fiyatın sırasıdır; pahalı olan her ucuzdan en az iki değerde 4 puan iyidir; en pahalısının ortalaması en yüksektir. Bisikletlerin seviye kilidi yoktur, kilit fiyattır.
+Hepsi 76.495 Coin. **Kural** (`tests/market.test.mjs`): sıra gerçek fiyatın sırasıdır; pahalı olan her ucuzdan en az iki değerde 4 puan iyidir; en pahalısının ortalaması en yüksektir. Bisikletlerin seviye kilidi yoktur, kilit fiyattır.
 
 **Ne kadar sürer** (benzetim; eskisi 1,5 milyonluk ekonomi):
 
@@ -43,7 +43,7 @@ Hepsi 63.295 Coin (iki yeniyle 76.495). İki yeni bisiklet dalında şu satırla
 | Bütün bisikletler | 344 / 665 saat | 83 / 157 saat |
 | Bütün dükkân | 566 / 1.094 saat | 154 / 297 saat |
 
-(İki yeni bisikletle hesaplandı; onlarsız dükkânın tamamı tempo 1'de 506 saat.) "Bütün bisikletler" benzer oyunların 170-200 saatinin iki katıdır: gerçek dolar kuralının sonucudur. Beş binin üstünde yeni bisiklet eklemeden önce bu sayıya yeniden bakılır. İlk saat 425 Coin, sonra saatte yaklaşık 229 (tempo 1), 183 (0,8), 120 (0,6).
+"Bütün bisikletler" benzer oyunların 170-200 saatinin iki katıdır: gerçek dolar kuralının sonucudur. Beş binin üstünde yeni bisiklet eklemeden önce bu sayıya yeniden bakılır. İlk saat 425 Coin, sonra saatte yaklaşık 229 (tempo 1), 183 (0,8), 120 (0,6).
 
 **Parçalar ve giysiler:** `parts.js` ve `catalog.js` içindeki sayılar kademedir, fiyat `catalog.js` sonundaki `SCALE` ile hesaplanır ve okunaklı sayıya yuvarlanır (`tidy`: 100'ün altı 5'in, 1.000'in altı 10'un, üstü 50'nin katı). En iyi parçalar gerçek fiyatın yakınındadır.
 
