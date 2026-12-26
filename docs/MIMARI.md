@@ -212,6 +212,7 @@ Bisikletin yüzeye göre açısı kendi hızıyla yaşar: denge noktası 47°, �
   Ayar yaparken ölçü insan elidir (`human`, tekteker.test.mjs: 0,3 ile 0,5 sn gecikme, eksik kestirim, her 0,4 sn'de değişen şaşma), kusursuz robot değil: o hep geçer.
 - **Olay:** `wheelie` { phase: 'start' | 'edge' | 'mark' | 'end', how, m, good, n, tail }. Puan `tricks.js`, rekor ve para `missions.js`, taşlar (`MARKS`) ekranda, seste ve elde. Tek teker sürdükçe kombo beklemez: hareketleri birbirine o bağlar.
 - **Ağda** yalnız `manual` ve `pitch` gider; öteki sürücünün yol eğimini `other-pose.js` kendisi bulur, `wheels.js` `raise` arka tekeri yere oturtur.
+- **İşaret** (`ui/denge.js`) disklerden uzak yanda durur, sözü üstündedir: 640x320'de Zıpla'nın üstüne binmesin.
 - **Sınama:** `tests/tekteker*.test.mjs` (tepkisi gecikmeli baş parmaklar), gerçek dokunuş `dev/ui-touch.mjs`.
 
 ## Kolay sürüş (`game/assist*.js`, `game/guide*.js`)
