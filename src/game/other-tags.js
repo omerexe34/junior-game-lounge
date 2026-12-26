@@ -7,7 +7,7 @@ import { drawCall } from '../ui/calls-art.js';
  * Yer ekranda hesaplanır: levhalar birbirinin üstüne binmez, öndeki yerinde kalır, arkadaki yukarı çıkar. Levha kasabanın emaye tabelalarındandır; rengi yerin (seat) rengidir, haritalarda da odur.
  */
 export const SEAT_COLOR = ['#1747a6', '#c22a2a', '#1f7d45', '#d96a0b', '#7440a8', '#0c8288', '#cc3f86', '#7b4b26', '#2f86cc', '#8d7a08', '#94243f', '#4b7a1c', '#3c4a5c', '#b0527a', '#5a55c9', '#a5512b'];
-const W = 1024, H = 384, CW = 340, CH = 52, ICON = 84, PIN = 48, ROW1 = 5 * CH, MAX = 32, NAMED = 60; // hücreler (px): adlar 3 x 5, sözler, işaretler. NAMED: adın okunduğu en uzak yer (m)
+const W = 1024, H = 384, CW = 340, CH = 52, ICON = 84, PIN = 48, ROW1 = 5 * CH, MAX = 32, NAMED = 60, CROWD = 8; // hücreler (px): adlar 3 x 5, sözler, işaretler. NAMED: adın okunduğu en uzak yer (m); CROWD: aynı anda ekranda duran ad, ötesi iğne kalır (on beş ad yolu kapatır)
 const FONT = "700 34px 'Asap Condensed','Arial Narrow','Roboto Condensed','Helvetica Neue',Arial,sans-serif";
 const cell = i => [i % 3 * CW, Math.floor(i / 3) * CH];
 
@@ -42,9 +42,9 @@ export function createTags(scene, seats) {
     end(dt, camera, width, height) {
       put.sort(byDist); m = 0;
       for (const o of put) {
-        v.set(o.x, o.y, o.z).project(camera); const i = o.i; if (v.z > 1 || Math.abs(v.x) > 1.08 || Math.abs(v.y) > 1.1) { lift[i] = -1; continue; } const big = o.d < NAMED || o.near, px = clamp(19 - o.d * 0.1, 13, 18), h = (big ? px : 17) / height, w = big ? h * height * wide[i] / CH / width : 17 / width; let y = v.y + h; const tall = h + (o.call >= 0 ? 62 / height : 0); // sözün çizimi de levhanın boyundandır
+        v.set(o.x, o.y, o.z).project(camera); const i = o.i; if (v.z > 1 || Math.abs(v.x) > 1.08 || Math.abs(v.y) > 1.1) { lift[i] = -1; continue; } const big = (o.d < NAMED || o.near) && m < CROWD, px = clamp(19 - o.d * 0.1, 13, 18), h = (big ? px : 17) / height, w = big ? h * height * wide[i] / CH / width : 17 / width; let y = v.y + h; const tall = h + (o.call >= 0 ? 62 / height : 0); // sözün çizimi de levhanın boyundandır
         for (let j = 0; j < m; j++) { const q = list[j]; if (Math.abs(q.x - v.x) < q.w + w && y - h < q.hi - 1e-5 && y + tall > q.lo) { y = q.hi + h * 1.08; j = -1; } } // çıktığı yer de doluysa baştan
-        const up = y - v.y - h; lift[i] = lift[i] < 0 ? up : damp(lift[i], up, 14, dt); y = v.y + h + lift[i]; const q = list[m++]; q.x = v.x; q.w = w; q.lo = y - h; q.hi = y + tall;
+        const up = y - v.y - h; lift[i] = lift[i] < 0 ? up : damp(lift[i], up, 20, dt); y = v.y + h + lift[i]; const q = list[m++]; q.x = v.x; q.w = w; q.lo = y - h; q.hi = y + tall;
         const a = o.a * sat(1.25 - o.d / 420); if (big) { const [cx, cy] = cell(i); quad(v.x, y, w, h, cx, cy, wide[i], CH, a); } else quad(v.x, y, w, h, 6 * ICON + (o.s % 8) * PIN, ROW1 + Math.floor(o.s % 16 / 8) * PIN, PIN, PIN, a);
         pop[i] = o.call >= 0 ? Math.min(1, pop[i] + dt * 6) : 0; if (o.call >= 0) { const k = pop[i], e = k < 0.7 ? k / 0.7 * 1.15 : 1.15 - (k - 0.7) / 2, s = 30 * e; quad(v.x, y + h + s / height, s / width, s / height, o.call * ICON, ROW1, ICON, ICON, sat(o.a * 1.5)); }
       }

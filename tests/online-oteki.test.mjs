@@ -34,3 +34,20 @@ test('tek teker: ön kalkıkken arka teker yerde kalır, yakında da uzakta da',
   const rear = (near, o) => { pose.reset(); for (let i = 0; i < 60; i++) { z += 6 * dt; pose.place(view({ z, ...o }), dt, near, 'marti'); } const { axleR, axleF } = far.bike.points; return [at(axleR), at(axleF)]; };
   for (const near of [false, true]) { const [r0] = rear(near, {}), pitch = 0.42, y = -far.bike.points.axleR.z * Math.sin(pitch), [r, f] = rear(near, { pitch, manual: 1, y }); assert.ok(Math.abs(r - r0) < 0.06, `arka teker ${r - r0}`); assert.ok(f - r > 0.35, `ön teker ${f - r}`); }
 });
+
+test('ad levhaları birbirinin üstüne binmez, kalabalıkta yalnız öndekilerin adı yazılır', async () => {
+  const g = new Proxy({}, { get: (o, k) => (k === 'measureText' ? s => ({ width: s.length * 16 }) : o[k] ?? (() => {})), set: (o, k, v) => { o[k] = v; return true; } }), had = globalThis.document; globalThis.document = { createElement: () => ({ getContext: () => g }) }; const { createTags } = await import('../src/game/other-tags.js'), { PerspectiveCamera, Scene } = await import('three');
+  try {
+    const tags = createTags(new Scene(), 15), cam = new PerspectiveCamera(60, 844 / 390, 0.1, 900); cam.updateMatrixWorld(); const box = tags.mesh.geometry.attributes.aBox.array;
+    for (const n of [2, 4, 15]) {
+      const all = Array.from({ length: n }, (_, i) => { tags.name(i, i, 'Rider' + (10000 + i)); return { i, s: i, x: 0.2 * (i % 3), y: 0, z: -8 - i * 2, d: 8 + i * 2, a: 1, call: i < 3 ? i : -1, near: false }; }); for (let f = 0; f < 90; f++) { tags.begin(); all.forEach(tags.add); tags.end(1 / 60, cam, 844, 390); }
+      const N = tags.mesh.geometry.instanceCount, R = Array.from({ length: N }, (_, i) => box.slice(i * 4, i * 4 + 4)); assert.equal(N, n + Math.min(n, 3)); for (let i = 0; i < N; i++) for (let j = 0; j < i; j++) { const [a, b, c, d] = R[i], [x, y, w, h] = R[j]; assert.ok(Math.abs(a - x) >= c + w - 1e-4 || Math.abs(b - y) >= d + h - 3e-3, `${n} kişide ${i} ile ${j} üst üste`); }
+      assert.equal(R.filter(r => r[2] > 0.05).length, Math.min(n, 8));
+    }
+  } finally { globalThis.document = had; }
+});
+
+test('gözden uzaklaşan ya da kaybolan düşmüş sürücü savrulan beden yerini bırakır', () => {
+  finish(far.dressing(loadoutOf({}))); const pose = createOtherPose({ ground: flat, deck: flat }), v = view({}); pose.use(far); const fall = () => { v.mode = 'ride'; for (let i = 0; i < 5; i++) { pose.place(v, 1 / 60, true, 'marti'); pose.pose(v, 1 / 60, true, true); } v.mode = 'crash'; for (let i = 0; i < 5; i++) { pose.place(v, 1 / 60, true, 'marti'); pose.pose(v, 1 / 60, true, true); } assert.ok(pose.doll); };
+  fall(); pose.away(); assert.ok(!pose.doll); fall(); pose.reset(true); assert.ok(pose.doll); pose.reset(); assert.ok(!pose.doll);
+});

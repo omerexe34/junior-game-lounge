@@ -246,7 +246,7 @@ async function boot() {
       if (!scr && !veiled) { if (finale.ready) ui.open('kart', missions.result()); else if (finale.over) ashore(); }
     }
     if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= real) <= 0;
-    camera.updateMatrixWorld(); others?.update(real, paused); if (demo || !paused) life.update(dt, view); kutu.lap(3); if (!asleep) world.update(dt, view); kutu.lap(4); // canlılar kameranın yeni yerine göre seçilir
+    camera.updateMatrixWorld(); others?.update(real, paused, demo); if (demo || !paused) life.update(dt, view); kutu.lap(3); if (!asleep) world.update(dt, view); kutu.lap(4); // canlılar kameranın yeni yerine göre seçilir
     cloth.rotation.y = Math.sin(view.time * 3) * 0.25;
     ringT -= real; if (ringT <= 0) { ringT = 0.4; keepPrograms(renderer); let z = '', br = 1e9; for (const q of world.zones) { const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z); if (d < q.r && q.r < br) { br = q.r; z = q.name; } } if (z !== nearZone) { nearZone = z; zoneT = 0; } else if (z && z !== zone && playing && (zoneT += 0.4) > 1.5) { zone = z; bus.emit('zone', { name: z }); } } // köşeden geçen girmiş sayılmaz
     hud.mode = P.mode; hud.speed = Math.abs(P.speed) * 3.6; hud.grounded = P.grounded; hud.airborne = !!P.airborne; hud.airTime = P.airborne ? P.airTime : 0; hud.combo = tricks.combo; hud.live = tricks.liveText(); hud.steps = P.stair.on ? P.stair.n : 0; hud.beat = P.onStairs && !P.airborne ? P.stair.rate : 0; hud.money = store.purse; hud.level = store.data.level; hud.xpK = store.xpK?.() ?? 0; hud.zone = zone; hud.prompt = playing && P.mode !== 'crash' && !finale.phase ? missions.prompt(P) : null;

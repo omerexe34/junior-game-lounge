@@ -375,6 +375,7 @@ button.gbolge { box-shadow: inset 0 0 0 1px var(--cizik); }
 /* Harita: paftanın kendisi bütün ekran; seçilenin kartı sol altta */
 .harita { display: block; padding: 0; overflow: hidden; background: var(--kagit); font-size: var(--y2); }
 .harita canvas { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; touch-action: none; }
+.harita canvas + canvas { pointer-events: none; }
 .harita .ust { position: absolute; left: calc(1rem + var(--sl)); top: calc(.5rem + var(--st)); }
 .mkart { position: absolute; left: calc(1rem + var(--sl)); bottom: calc(.9rem + var(--sb)); display: grid; grid-auto-flow: column; align-items: center; gap: .75rem; max-width: 34rem; min-height: 5rem; padding: .7rem .9rem; background: var(--kagit); border-radius: 4px; box-shadow: 0 0 0 2px var(--gece); animation: gel .14s ease-out; }
 .mkart h3 { font: 700 var(--y3)/1.15 var(--boya); }

@@ -82,9 +82,14 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   /** Başın tepesi, sürücünün yerinden yukarıda (m): çömelince, devrilince levha onunla iner. */
   function head(q, v) { if (q.pose.doll) return 1; const { rider } = q.slot?.ready ? q.slot : q.far; return clamp(top.copy(rider.headPos).applyMatrix4(q.pose.body).y - v.y, 0.4, 2) + 0.3; }
 
-  function update(dt, paused) {
+  function place(q, v) { const m = q.mark; m.x = v.x; m.y = v.y; m.z = v.z; m.yaw = v.yaw; marks.push(m); }
+  /** Menüde yalnız haritanın işaretleri akar. */
+  function chart() { marks.length = 0; for (const q of list) { const t = q.r.track; if (t.n && !q.r.hidden && !t.view.hidden) place(q, t.view); } }
+
+  /** film: başlık filmi oynuyor, kamera oyuncunun değildir; sürücüler ve adları görünmez. */
+  function update(dt, paused, film = false) {
     if (!from.room || !from.riders.size && !list.length) { if (list.length) { for (const q of list) leave(q); list.length = 0; } dirty = true; shades.length = marks.length = 0; tags.mesh.visible = false; if (from.room) open(); return; }
-    open(); if (!ready) return; if (dirty) sync(); rest = P.mode !== 'crash' && Math.abs(P.speed) < 1 ? rest + dt : 0; const calm = paused || rest > REST; build(paused ? STILL : calm ? CALM : BUSY, calm); if (paused) return void (slept = true); if (slept) { slept = false; for (const q of list) q.pose.reset(true); } // menüdeyken ilerlediler: yaylar eski yerden savrulmasın
+    open(); if (!ready) return; if (dirty) sync(); rest = P.mode !== 'crash' && Math.abs(P.speed) < 1 ? rest + dt : 0; const calm = paused || film || rest > REST; build(paused || film ? STILL : calm ? CALM : BUSY, calm); if (film) { for (const q of list) { hide(q); q.pose.away(); } shades.length = marks.length = 0; tags.mesh.visible = false; } else if (paused) chart(); if (paused || film) return void (slept = true); if (slept) { slept = false; for (const q of list) q.pose.reset(true); } // menüdeyken ilerlediler: yaylar eski yerden savrulmasın
     camera.getWorldPosition(eye); tags.begin(); shades.length = marks.length = 0; dolls = 0; for (const q of list) { const v = q.r.track.view; q.d = q.r.track.n && !v.hidden ? Math.hypot(v.x - eye.x, v.y - eye.y, v.z - eye.z) : 1e9; if (q.pose.doll) dolls++; } deal(dt, calm);
     // Uzaktakilerin duruşu sırayla: ekranda büyük görünen daha sık
     for (const q of list) q.due += dt * clamp(420 / q.d, 5, 40);
@@ -97,8 +102,8 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
         if (solid) { q.slot.vf.matrix.copy(pose.vf); q.slot.body.matrix.copy(pose.body); q.slot.vf.matrixWorldNeedsUpdate = q.slot.body.matrixWorldNeedsUpdate = true; q.slot.vf.visible = !pose.bikeless; q.slot.body.visible = true; q.posed = false; }
         else if (a > 0.02) { if (full) far.pose(q.slot); far.place(pose.vf, pose.body, pose.bikeless, pose.doll ? pose.at : null); far.tiny(q.d > TINY); far.show(a > 0.985 ? 1 : a); far.mesh.visible = true; }
         const s = q.shade, body = pose.doll ? pose.at : null; s.x = body ? body.x : v.x; s.y = body ? body.y : v.y; s.z = body ? body.z : v.z; s.yaw = v.yaw; s.k = a * sat((reach - q.d) / 10); s.ride = v.mode === 'ride'; shades.push(s);
-      }
-      const m = q.mark; m.x = v.x; m.z = v.z; m.yaw = v.yaw; m.y = v.y; marks.push(m);
+      } else pose.away();
+      place(q, v);
       tag.x = v.x; tag.z = v.z; tag.y = damp(tag.y, v.y + (model ? head(q, v) : 1.9), v.fresh ? 1e3 : 12, dt); tag.d = q.d; tag.a = show * (0.35 + 0.65 * smooth(1.2, 3, q.d)); tag.call = r.call; tag.near = false; tags.add(tag);
     }
     tags.end(dt, camera, W, H);
