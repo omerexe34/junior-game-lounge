@@ -71,7 +71,7 @@ export function modelMaterial({ bones, palette, livery = null, tread = null, coa
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${VERT_PARS(bones, !!flex)}\nflat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; varying vec2 vSpot; varying float vMud; uniform vec3 uSoil; uniform sampler2D uPal;${GLSL_MUD_V}`)
-      .replace('#include <beginnormal_vertex>', NORMAL(!!flex)).replace('#include <begin_vertex>', `${BEGIN} vMat = aMix.x; vAo = aMix.y / 255.; vLiv = vec3(aUv, restN.x); vRest = rest.xyz; vSpot = mudSpot(rest.xyz); { float k = texelFetch(uPal, ivec2(int(aMix.x + .5), 1), 0).z; vMud = mudBike(rest.xyz, restN, k > 3.5 && k < 4.5, aMix.z > 2.5 && aMix.z < 4.5, uSoil); }`);
+      .replace('#include <beginnormal_vertex>', NORMAL(!!flex)).replace('#include <begin_vertex>', `${BEGIN} vMat = aMix.x; vAo = aMix.y / 255.; vLiv = vec3(aUv, restN.x); vRest = rest.xyz; vSpot = mudSpot(rest.xyz, 2.4); { float k = texelFetch(uPal, ivec2(int(aMix.x + .5), 1), 0).z; vMud = mudBike(rest.xyz, restN, k > 3.5 && k < 4.5, aMix.z > 2.5 && aMix.z < 4.5, uSoil); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; varying vec2 vSpot; varying float vMud; uniform vec3 uSoil; uniform sampler2D uMud; ${GLSL_MUD_F} uniform sampler2D uPal; uniform sampler2D uLiv; uniform sampler2D uTread; uniform float uSpin; ${LAMP_PARS} float mCoat; vec2 mTilt = vec2(0.);
 ${GLSL_KROM} ${GLSL_CILA} ${GLSL_TURNED} float mCila = 0.;`)

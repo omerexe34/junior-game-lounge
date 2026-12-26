@@ -19,8 +19,8 @@ export function mudMap() {
 /** p: bekleme duruşunda yer (m, y yerden), n: oradaki normal, s: MUD. */
 export const GLSL_MUD_V = /* glsl */`
 float mudBike( vec3 p, vec3 n, bool tread, bool wheel, vec3 s ) { return tread ? s.x : wheel ? max( s.y * .7, s.x * .55 ) : s.y * /* teker döner: çamuru yüksekliğe bakmaz */ smoothstep( 1.05, .15, p.y ) * ( .66 + .34 * clamp( .3 - 1.6 * n.y, 0., 1. ) ); }
-float mudRider( vec3 p, vec3 n, vec3 s ) { float back = smoothstep( -.1, -.7, n.z ) * smoothstep( .21, .03, abs( p.x ) ) * .85; return s.z * max( smoothstep( 1.05, .1, p.y ), step( .85, p.y ) * max( back, step( 1.5, p.y ) * .3 ) ); }
-vec2 mudSpot( vec3 p ) { return vec2( p.z + p.x * .8, p.y + p.z * .15 ) * 2.4; }`;
+float mudRider( vec3 p, vec3 n, vec3 s ) { float back = smoothstep( -.1, -.7, n.z ) * smoothstep( .21, .03, abs( p.x ) ) * .58; return s.z * max( smoothstep( 1.05, .1, p.y ), step( .85, p.y ) * max( back, step( 1.5, p.y ) * .2 ) ); }
+vec2 mudSpot( vec3 p, float k ) { return vec2( p.z + p.x * .8, p.y + p.z * .15 ) * k; } // k: sıklık; giyside damla ince, yoksa kamuflaj deseni gibi durur`;
 /** Taban rengini boyar, örtülen payı döndürür: orada parıltı söner. a: miktar. */
 export const GLSL_MUD_F = /* glsl */`
 float muddy( inout vec3 base, vec4 m, float a ) { float k = smoothstep( 0., .1, m.r - 1. + a ); base = mix( mix( base, vec3( .17, .115, .07 ), a * .3 ), mix( vec3( .062, .036, .019 ), vec3( .155, .098, .055 ), m.g ), k ); return max( k, a * .35 ); }`;

@@ -15,7 +15,7 @@ vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v
 export const LENS = `vec4 lensArt(sampler2D art, highp vec2 p, float k) { vec4 a = texture(art, p + vec2(0., .05 * k)), b = texture(art, clamp((p - vec2(.68, .9368)) * vec2(1.389, 7.69) + vec2(.56, .785), vec2(.505, .755), vec2(.615, .815))); return a * (1. - b.a) + b; }`;
 const REST = `vec3 transformed = position * ${SCALE.toFixed(1)};`;
 /** Çamur (mud-map.js): köşede maske ve yer, pikselde leke. */
-const MUD_V = `varying vec2 vSpot; varying float vMud; uniform vec3 uSoil; ${GLSL_MUD_V}`, SPOT = 'vSpot = mudSpot(transformed); vMud = mudRider(transformed, octN(normal.xy), uSoil);', MUD_F = `varying vec2 vSpot; varying float vMud; uniform vec3 uSoil; uniform sampler2D uMud; ${GLSL_MUD_F}`;
+const MUD_V = `varying vec2 vSpot; varying float vMud; uniform vec3 uSoil; ${GLSL_MUD_V}`, SPOT = 'vSpot = mudSpot(transformed, 4.6); vMud = mudRider(transformed, octN(normal.xy), uSoil);', MUD_F = `varying vec2 vSpot; varying float vMud; uniform vec3 uSoil; uniform sampler2D uMud; ${GLSL_MUD_F}`;
 const AO = `${LAMP_LIGHT}
 float mAo = vAo * vAo * .35 + vAo * .65; reflectedLight.indirectDiffuse *= mAo; reflectedLight.directDiffuse *= .72 + .28 * mAo; reflectedLight.directSpecular *= .5 + .5 * mAo;
 #ifdef USE_ENVMAP
