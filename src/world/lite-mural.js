@@ -4,8 +4,9 @@ import { GLSL_TANGENT } from './lite-uber.js';
 /**
  * Duvar resimlerinin malzemesi (town-murals.js). Resim, çoktan çizilmiş duvarın üstüne saydam bir boya katı olarak biner; öteki duvarların pikseli bu yüzden tek okuma bile fazla yapmaz.
  * Boya, altındaki duvarın kendi dokusunu okur: taşın kabartması ve derzi boyanın altından belli olur, derzde ve kenarda boya aşınır, oradan duvarın kendisi görünür.
- * Köşe verisi: art atlastaki yer, uv duvar yüzünde metre, info: kenara yakınlık (0 kenar), aşınma payı, tonu, duvarın doku katmanı.
+ * Köşe verisi: art atlastaki yer, uv duvar yüzünde metre, info: kenara yakınlık (0 kenar), aşınma payı, tonu (TON'da 1), duvarın doku katmanı.
  */
+export const TON = 0.8; // köşede yazılan tonun birimi: gölgede kalan yüzler 1,25'e dek açılabilir
 const SET = { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }; // uzaktan duvarla aynı derinliğe düşer: öne kaydırılır
 
 const VERT = /* glsl */`
@@ -20,11 +21,11 @@ ${GLSL_SURFACE}
 ${GLSL_NIGHT_V}
 ${GLSL_TANGENT}
 void main() {
-  int l = int( info.a * 255. + .5 ); vec4 lp = uLayP[ l ]; vec3 N = normalize( normal.xyz ), T, B, d = position - cameraPosition; pkFrame( N, normal.y, normal.w, T, B );
+  float ton = info.b * ${(1 / TON).toFixed(3)}; int l = int( info.a * 255. + .5 ); vec4 lp = uLayP[ l ]; vec3 N = normalize( normal.xyz ), T, B, d = position - cameraPosition; pkFrame( N, normal.y, normal.w, T, B );
   gl_Position = projectionMatrix * ( viewMatrix * vec4( position, 1. ) );
   highp vec2 at = ( position.xz - uPk[ ${AT.box} ].xy ) * uPk[ ${AT.box} ].zw; vec4 mist = pkFog( d ); vec3 A = max( pkAmbient( N ), 0. ), L = uPk[ ${AT.sun} ].xyz; vec2 sf = uPk[ ${AT.flat} ].xy; float k = lp.y * 2.;
   vUv = vec4( art, uv * .11 ); vWall = vec4( uv * lp.xw, float( l ), 1. / max( lp.z, .05 ) );
-  vAmb = vec4( A * info.b * info.b, mist.a ); vMist = vec4( mist.rgb, info.r ); vBoya = vec3( dot( N, L ), info.g, info.b );
+  vAmb = vec4( A * ton * ton, mist.a ); vMist = vec4( mist.rgb, info.r ); vBoya = vec3( dot( N, L ), info.g, ton );
   vRel = vec4( ( vec2( T.y, B.y ) * uPk[ ${AT.amb + 1} ].g + vec2( dot( T.xz, sf ), dot( B.xz, sf ) ) * uPk[ ${AT.amb + 2} ].g ) / max( A.g, .02 ) * k, vec2( dot( T, L ), dot( B, L ) ) * k );
   highp vec3 a, b; pkNight( position, at, N.y, vec3( .5 ), A, mist.a, vLamp, vBeam ); pkSunAt( position, N, a, b, false ); vSunN = vec4( a, at.x ); vSunF = vec4( b, at.y );
 }`;
@@ -69,7 +70,7 @@ export function muralLite(uber, art) {
 export function muralDesk(uber, art) {
   const m = new THREE.MeshStandardMaterial({ ...SET, vertexColors: true, roughness: 0.92, metalness: 0, name: 'resim' }); m.defines = { ...uber.defines }; m.customProgramCacheKey = () => 'jf-resim';
   m.onBeforeCompile = s => {
-    uber.onBeforeCompile(s); s.uniforms.uArt = { value: art }; s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec2 art; attribute vec4 info; varying vec4 vArt; varying float vTon;\nvoid main() { vArt = vec4( art, info.rg ); vTon = info.b;');
+    uber.onBeforeCompile(s); s.uniforms.uArt = { value: art }; s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec2 art; attribute vec4 info; varying vec4 vArt; varying float vTon;\nvoid main() { vArt = vec4( art, info.rg ); vTon = info.b * ' + (1 / TON).toFixed(3) + ';');
     s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform sampler2D uArt; varying vec4 vArt; varying float vTon;\n${GLSL_TUTAR}\nvoid main() {`).replace('// jf-ton-son', `{
       vec4 p = texture2D( uArt, vArt.xy ); vec3 w = vec3( .3, .59, .11 ), g = pow( p.rgb / max( p.a, .004 ), vec3( 2.2 ) ); float tas = sqrt( dot( texture( uLA, vec3( vJfUv * jfP0.xw, vJfL ) ).rgb, w ) / max( dot( textureLod( uLA, vec3( vJfUv * jfP0.xw, vJfL ), 9. ).rgb, w ), .01 ) ), leke = b.g * .6 + b.a * .4;
       diffuseColor = vec4( g * mix( 1., tas * tas, .45 ) * vTon * vTon, p.a * boyaTutar( vArt.z, vArt.w, tas, leke ) ); }`);

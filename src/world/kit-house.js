@@ -249,7 +249,7 @@ function hipRoof(S, s, w, d, y, K, ridgeAxis) {
 /**
  * Evi kurar. Kat yükseklikleri o.storeys ile verilir (yoksa floors × 3 m). Yüzler: front kapının ve dükkânın yüzü; back arka yüz, o.vista ise denize bakan ikinci
  * gösterişli cephedir. hide[yüz]: bu kotun altı görünmez (istinat duvarına yaslanır). cover[yüz]: [x0, x1, kot] yüzün bu parçası bu kota kadar komşu evle örtülüdür.
- * o.bays, o.door: ön yüzün göz sayısı ve kapının gözü (planı yapan bilir, önünü boş tutar). o.mural: resme ayrılan yüz, penceresiz kalır.
+ * o.bays, o.door: ön yüzün göz sayısı ve kapının gözü (planı yapan bilir, önünü boş tutar). o.mural: resme ayrılan yüz, penceresiz kalır. o.afis: sokak katının penceresiz, afiş asılan gözü.
  * Telefon yolunda (K.far) duvarın iki hâli vardır: yakındaki ayrıntılı, uzaktaki tek yüz üstüne boyanmış pencere, kapı ve tentedir (batch.js bantları).
  */
 export function buildHouse(o, K) {
@@ -266,7 +266,7 @@ export function buildHouse(o, K) {
     const seen = t => (!cov || cov[2] < t - 0.25 ? [[-W / 2, W / 2]] : [[-W / 2, cov[0]], [cov[1], W / 2]].filter(v => v[1] - v[0] > 0.06)), clear = (x0, x1, yy) => !cov || cov[2] < yy || x1 < cov[0] || x0 > cov[1]; // tavanı t'de olan katın görünen parçaları; pencerenin önü komşuyla kapalı mı
     const dc = front ? o.door ?? (s.kind === 'rum' && n > 2 ? n >> 1 : r.int(0, n - 1)) : -1, tc = show && !front ? more.int(0, n - 1) : -1; // sokak kapısı; dama açılan kapı
     const bal = show && floors > 1 && (front ? o.balcony ?? (s.kind !== 'cumba' && r.chance(0.6)) : more.chance(0.6)) ? (n > 2 && q.chance(0.3) ? 3 : s.kind === 'yeni' || q.chance(0.35) ? 2 : 1) : 0, bc = bal ? q.int(0, bal === 3 ? n - 2 : n - 1) : -1; // 1 tek balkon, 2 her katta, 3 iki göz boyunca
-    const cw = front && !bal && floors > 1 && o.cumba !== false && (o.cumba || s.kind === 'cumba') ? Math.min(W - 0.9, n > 2 ? sp * 2 - 0.5 : Math.max(2.3, sp)) : 0, cc = cw && n > 2 ? clamp(u(dc), -W / 2 + cw / 2 + 0.3, W / 2 - cw / 2 - 0.3) : 0;
+    const cw = front && !bal && floors > 1 && o.cumba !== false && o.mural?.face !== name && (o.cumba || s.kind === 'cumba') ? Math.min(W - 0.9, n > 2 ? sp * 2 - 0.5 : Math.max(2.3, sp)) : 0, cc = cw && n > 2 ? clamp(u(dc), -W / 2 + cw / 2 + 0.3, W / 2 - cw / 2 - 0.3) : 0;
     const walls = [], holes = []; // uzak hâl için: görünen duvar parçaları ve pencereler
     for (let f = 0; f < floors; f++) {
       const T = H[f], y0 = Y[f], top = f === floors - 1, y1 = top ? wt : Y[f + 1], V = seen(y1), kb = f ? 0.97 : 0.8, kt = top ? 0.88 : 1, blind = plain.includes(name) || (y1 > art[0] && y0 < art[1]);
@@ -275,7 +275,7 @@ export function buildHouse(o, K) {
       if (f === 0 && front && shop) { shopFront(S, K, s, W, o, o2, floors > 1 && (bal > 0 || cw > 0)); continue; }
       const cut = [], flat = [], cum = cw && f === 1, wh = clamp(T - s.sill - (T > 3.2 ? 0.72 : 0.56), 0.9, s.tall ? 1.95 : 1.45); // cut: duvarı kesen girintili boşluk, yalnız sokağın iki alt katında; gerisi yassı pencere
       if (!blind) for (let i = 0; i < n; i++) {
-        const c = u(i), rich = front && f < (lite ? 1 : 2), put = p => { if (clear(p.x0 - 0.15, p.x1 + 0.15, p.y0 - 0.4)) { (rich || p.type === 'kapi' ? cut : flat).push(p); holes.push(p); } }; if (cum && c + hw + 0.2 > cc - cw / 2 && c - hw - 0.2 < cc + cw / 2) continue;
+        const c = u(i), rich = front && f < (lite ? 1 : 2), put = p => { if (clear(p.x0 - 0.15, p.x1 + 0.15, p.y0 - 0.4)) { (rich || p.type === 'kapi' ? cut : flat).push(p); holes.push(p); } }; if ((cum && c + hw + 0.2 > cc - cw / 2 && c - hw - 0.2 < cc + cw / 2) || (front && !f && i === o.afis)) continue;
         if (front && f === 0 && i === dc) { put({ type: 'kapi', x0: c - dw / 2, x1: c + dw / 2, y0: 0, y1: Math.min(2.5, T - 0.42) }); continue; }
         const shut = s.shutters ? (more.chance(front ? 0.18 : 0.38) ? 2 : 1) : 0; // 1 açık, 2 kapalı kepenk
         if ((f && i === bc && (f === 1 || bal === 2)) || (!f && i === tc)) { put({ type: 'balkon', x0: c - 0.5, x1: c + 0.5, y0: y0 + (rich ? 0 : 0.02), y1: y0 + Math.min(2.2, T - 0.42), shut: Math.min(1, shut) }); continue; }

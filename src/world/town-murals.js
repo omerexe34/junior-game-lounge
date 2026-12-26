@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import cover from '../../assets/duvar.webp';
 import { picture } from '../core/crate.js';
 import { onceTexture } from '../core/release.js';
-import { muralDesk, muralLite } from './lite-mural.js';
+import { TON, muralDesk, muralLite } from './lite-mural.js';
 import { phonePath } from './materials.js';
 import { ATLAS, YER } from './mural-atlas.js';
-import { gradePicture, planAll } from './mural-plan.js';
+import { golgede, gradePicture, planAll } from './mural-plan.js';
 import { keep } from './pismis.js';
 import { STEP } from './textures.js';
 import { STAIRS, layoutStair } from './town-plan.js';
@@ -16,6 +16,8 @@ import { STAIRS, layoutStair } from './town-plan.js';
 export { gradePicture };
 
 // ---------------------------------------------------------------- ağ
+/** İnen sürücü hep evlerin gölgede kalan kuzey yüzünü görür: oradaki resim bu kadar açık boyanır ki sönük durmasın. */
+const GOLGE = 1.2;
 class Ag {
   constructor(layers) { Object.assign(this, { layers, position: [], normal: [], art: [], uv: [], info: [], index: [] }); }
   /**
@@ -27,9 +29,9 @@ class Ag {
     const [d0, d1, d2, d3] = dis, xs = bol(X0, X1, d0 + kenar, d1 - kenar, sol, sol + en), ys = bol(Y0, Y1, d2 + kenar, d3 - kenar, alt, alt + boy), o = this.position.length / 3, tut = v => Math.min(1, Math.max(0, v)), U = X => { const u = tut((X - sol) / en); return (px + 0.5 + (ayna ? 1 - u : u) * (pw - 1)) / ATLAS[0]; }, V = Y => (py + 0.5 + (1 - tut((Y - alt) / boy)) * (ph - 1)) / ATLAS[1];
     for (const Y of ys) for (const X of xs) this.kose(s, X, Y, U(X), V(Y), kenar ? tut(Math.min(X - d0, d1 - X, Y - d2, d3 - Y) / kenar) : 1, yas, 0.88 + 0.12 * Math.min(1, Y / 2.4)); this.ag(o, xs.length, ys.length);
   }
-  /** Planın bir satırı. Karo yan yana yinelenir, her ikincisi aynalanır ki örgü tekdüze durmasın. */
-  resim(q) { if (!q.karo) return this.levha(q.s, q.ad, q); const dis = [q.X0, q.X1, q.Y0, q.Y1]; for (let i = 0, x = q.X0; x < q.X1 - 0.01; i++, x += q.boy) this.levha(q.s, q.ad, { ...q, sol: x, X0: x, X1: Math.min(q.X1, x + q.boy), ayna: i % 2 > 0, dis }); }
-  kose(s, X, Y, u, v, e, yas, ton) { const p = [0, 1, 2].map(i => s.o[i] + s.r[i] * X + (i === 1 ? Y : 0) + s.n[i] * 0.012); this.position.push(...p); this.normal.push(...s.n.map(q => Math.round(q * 127)), 1); this.art.push(u, v); this.uv.push(s.u0 + X, s.v0 + p[1] - s.o[1]); this.info.push(...[e, yas, ton].map(q => Math.round(q * 255)), this.layers[s.kat]); }
+  /** Planın bir satırı. Karo yan yana ve üst üste yinelenir, her ikincisi aynalanır ki örgü tekdüze durmasın. */
+  resim(q) { if (!q.karo) return this.levha(q.s, q.ad, q); const dis = [q.X0, q.X1, q.Y0, q.Y1], b = q.boy; for (let j = 0, y = q.Y0; y < q.Y1 - 0.01; j++, y += b) for (let i = 0, x = q.X0; x < q.X1 - 0.01; i++, x += b) this.levha(q.s, q.ad, { ...q, sol: x, alt: y, X0: x, X1: Math.min(q.X1, x + b), Y0: y, Y1: Math.min(q.Y1, y + b), ayna: (i + j) % 2 > 0, dis }); }
+  kose(s, X, Y, u, v, e, yas, ton) { const p = [0, 1, 2].map(i => s.o[i] + s.r[i] * X + (i === 1 ? Y : 0) + s.n[i] * 0.012); this.position.push(...p); this.normal.push(...s.n.map(q => Math.round(q * 127)), 1); this.art.push(u, v); this.uv.push(s.u0 + X, s.v0 + p[1] - s.o[1]); this.info.push(...[e, yas, ton * TON * (golgede(s) ? GOLGE : 1)].map(q => Math.round(Math.min(1, q) * 255)), this.layers[s.kat]); }
   ag(o, nx, ny) { for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = o + j * nx + i, d = a + nx; this.index.push(a, a + 1, d + 1, a, d + 1, d); } }
   bitir() { return { position: new Float32Array(this.position), normal: new Int8Array(this.normal), art: new Float32Array(this.art), uv: new Float32Array(this.uv), info: new Uint8Array(this.info), index: new Uint16Array(this.index) }; }
 }

@@ -93,7 +93,7 @@ const faceOf = (h, name) => { const [a, b] = FACES[name], t = h.yaw ? -1 : 1, r 
  * Resme ayrılan duvarlar (h.mural). Sürücünün hatlar boyunca gerçekten gördüğü duvarlar puanlanır: yakın, karşıdan ve önü açık görülen, büyük duvar kazanır. Yan yüzde bütün duvar,
  * üst evin sokağa bakan yüzünde kapının üstündeki katlar. Aynı yerde iki resim olmasın diye aralarında GAP metre bırakılır. kit-house.js o parçaya pencere, balkon koymaz.
  */
-const MURALS = 20, GAP = 13;
+const MURALS = 15, GAP = 13; // resim sayısı kadar (mural-plan.js): resimsiz kalan ev penceresini geri alır
 function pickWalls(list) {
   const eyes = [], all = []; for (const l of LINES) for (let i = 1; i < l.pts.length; i++) { const [a, b] = [l.pts[i - 1], l.pts[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 5)); for (let j = 0; j < n; j++) { const x = a[0] + (b[0] - a[0]) * j / n, z = a[1] + (b[1] - a[1]) * j / n; eyes.push([x, LEVEL[levelAt(x, z)] + 1.7, z, (b[0] - a[0]) / L, (b[1] - a[1]) / L]); } }
   const open = (x, y, z, X, Y, Z) => { const n = Math.ceil(Math.hypot(X - x, Z - z) / 1.2); for (let i = 1; i < n; i++) { const t = i / n, a = x + (X - x) * t, b = y + (Y - y) * t, c = z + (Z - z) * t; if (b < LEVEL[levelAt(a, c)] - 0.5) return false; for (const h of list) if (b > h.y && b < h.top && Math.abs(a - h.x) < h.w / 2 - 0.02 && Math.abs(c - h.z) < h.d / 2 - 0.02) return false; } return true; };
@@ -103,6 +103,12 @@ function pickWalls(list) {
     if (s > 0) all.push({ h, face, y0, y1, x, z, s: s * Math.min(40, w * (y1 - y0)) * (face === 'front' ? 0.6 : 1) }); // ön yüzden pencere almak sokağı boşaltır: ancak yanda duvar yoksa
   }
   all.sort((a, b) => b.s - a.s); const got = []; for (const q of all) if (got.length < MURALS && !q.h.mural && !got.some(o => Math.hypot(o.x - q.x, o.z - q.z) < GAP)) { got.push(q); q.h.mural = { face: q.face, y0: q.y0, y1: q.y1, s: q.s }; }
+  // Afiş gözü (h.afis): inenin karşısına çıkan ön yüzlerde, sokak katının kapıdan başka bir gözü. mural-plan.js afişleri oraya asar
+  const spots = []; for (const h of list) if (!h.special && !h.shop && h.bays > 1 && h.w / h.bays > 2) for (let i = 0; i < h.bays; i++) {
+    if (i === h.door) continue; const c = h.yaw ? -1 : 1, x = h.x + c * ((i + 0.5) * h.w / h.bays - h.w / 2), z = h.z + c * h.d / 2; let s = 0;
+    for (const e of eyes) { const dx = x - e[0], dz = z - e[2], d = Math.hypot(dx, dz), see = (dx * e[3] + dz * e[4]) / d, turn = -dz * c / d; if (d > 4 && d < 26 && see > 0.75 && turn > 0.3 && Math.abs(e[1] - h.y) < 7 && open(e[0], e[1], e[2], x, h.y + 1.6, z + c * 0.4)) s += turn * see * see / d; } if (s > 0) spots.push({ h, i, x, z, s });
+  }
+  spots.sort((a, b) => b.s - a.s); const hung = []; for (const q of spots) if (hung.length < 16 && !hung.some(o => Math.hypot(o.x - q.x, o.z - q.z) < 15)) { hung.push(q); q.h.afis = q.i; }
 }
 /**
  * Resme ayrılmış boş duvarlar, dünya ölçüsüyle ve en çok görülenden başlayarak: { id, x, y, z, nx, nz, yaw, w, h, y0, y1, k, face, house }.
