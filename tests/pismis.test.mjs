@@ -60,18 +60,21 @@ test('eşya sürüsü ve oyun verisi pakette bit bit saklanır', () => {
   const hot = open(file); for (const k of ['esya', 'izgara', 'veri-dag', 'veri-kasaba', 'ibre']) assert.deepEqual(hot[k], structuredClone(tape[k]), k); assert.ok(how('yer', 'box').every(o => !o.f), 'çarpışma kutuları yuvarlanmaz');
 });
 
-/** Tarayıcının yerine: sayfanın özeti, dosyayı parça parça veren ağ ve parçaları açan işçi. */
-function browser({ stamp = 'a1b2c3d4e5f60718', bytes = file, status = 200, wait = 0, chunk = 1 << 18 } = {}) {
+/** Tarayıcının yerine: sayfanın özeti, dosyayı parça parça veren ağ ve parçaları açan işçi. lazy: işçi arazinin ağlarını örmez, sırası gelince boş yanıt verir. */
+function browser({ stamp = 'a1b2c3d4e5f60718', bytes = file, status = 200, wait = 0, chunk = 1 << 18, lazy = false } = {}) {
   const seen = { asked: 0, closed: 0, warned: [] }; globalThis.document = { baseURI: 'https://oyun.test/a/index.html', querySelector: () => ({ content: stamp }) }; const warn = console.warn; console.warn = (...a) => seen.warned.push(a.join(' '));
   globalThis.fetch = async (url, { signal }) => { seen.asked++; seen.url = String(url); let at = 0; return new Response(status === 200 ? new ReadableStream({ async pull(c) { if (signal.aborted) return c.error(new Error('bırakıldı')); if (at >= bytes.length) return c.close(); await new Promise(r => setTimeout(r, wait)); c.enqueue(new Uint8Array(bytes.subarray(at, at += chunk))); } }) : null, { status }); };
   globalThis.Worker = class {
     constructor(url) { this.up = resolveObjectURL(url).text().then(code => { this.self = { postMessage: r => this.onmessage?.({ data: structuredClone(r) }) }; vm.runInNewContext(code, { self: this.self, Blob, Response, DecompressionStream, TextDecoder, setTimeout }); }); }
-    postMessage(m) { this.up.then(() => this.self.onmessage({ data: m })); } terminate() { seen.closed++; }
+    postMessage(m) { this.up.then(() => this.self.onmessage({ data: lazy && m.job === 'ag' ? { job: new Uint8Array(3) } : m })); } terminate() { seen.closed++; }
   };
   seen.end = () => { console.warn = warn; for (const k of ['document', 'fetch', 'Worker']) delete globalThis[k]; }; return seen;
 }
 test('paket indirilir: sayfanın yanından ister, erken haber verir, bütün parçaları açar, işçileri kapatır', async () => {
   const seen = browser(); try { const w = openBaked(level); assert.equal(await w.found, true); const hot = await w; assert.equal(seen.url, `https://oyun.test/a/dunya-${level}.bin`); const want = open(file); for (const h of [hot, want]) h.arazi.meshes = await h.arazi.meshes; assert.ok(want.arazi.meshes.length > 8); assert.deepEqual(Object.keys(hot).sort(), Object.keys(want).sort()); for (const k in want) assert.deepEqual(hot[k], want[k], k); assert.equal(seen.closed, 2); assert.deepEqual(seen.warned, []); } finally { seen.end(); }
+});
+test('araziyi ören işçi yarıda kalırsa ağlar burada örülür', async () => {
+  const seen = browser({ lazy: true }); try { const { arazi } = await openBaked(level); assert.deepEqual(await arazi.meshes, await open(file).arazi.meshes); assert.equal(seen.closed, 2); assert.deepEqual(seen.warned, []); } finally { seen.end(); }
 });
 test('kullanılamayan pakette hata yok, dünya burada kurulur: dosya yok, başka derleme, başka kademe, yarım, bozuk, yabancı dosya', async () => {
   const bad = Buffer.from(file); bad[Math.floor(file.length * 0.4)] ^= 255; const cases = { yok: { status: 404 }, eski: { stamp: 'ffffffffffffffff' }, yarim: { bytes: file.subarray(0, file.length - 5000) }, bozuk: { bytes: bad }, yabanci: { bytes: Buffer.from('<!DOCTYPE html><title>404</title> böyle bir dosya yok') }, bos: { bytes: Buffer.alloc(0) } };
