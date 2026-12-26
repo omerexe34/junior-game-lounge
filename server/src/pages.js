@@ -25,12 +25,13 @@ ${host ? `<p>${L.self}</p><p class="adres">${esc(host)}</p>` : ''}<p><a href="/p
 export function invite(code, host, agent, missing) {
   const android = PHONE.android(agent), phone = PHONE.any(agent), inside = /; wv\)|FBAN|FBAV|Instagram|Line\//i.test(agent), link = opener(`k/${code}?s=${encodeURIComponent(host)}`, android, `https://${host}/k/${code}?yok`);
   return page(`Room ${code}, Junior Freeride`, `<h1>Junior Freeride</h1><p><b>Ride with me. Room:</b> <span lang="tr"><b>/ Birlikte sürelim. Oda:</b></span></p><p class="kod">${code}</p>
-${missing ? '<p><b>The game is not on this phone yet.</b> Install it, then open this link again. <span lang="tr"><b>Oyun bu telefonda yok.</b> Kur, sonra bu bağlantıya yeniden bas.</span></p>' : ''}${phone ? `<a class="ac" href="${esc(link)}">Open the game <span lang="tr">/ Oyunu aç</span></a>` : '<p>Open this link on the phone that has the game. <span lang="tr">Bu bağlantıyı oyunun kurulu olduğu telefonda aç.</span></p>'}
+${missing ? '<p><b>The game did not open.</b> If it is not on this phone yet, install it and open this link again. <span lang="tr"><b>Oyun açılmadı.</b> Bu telefonda yoksa kur, sonra bu bağlantıya yeniden bas.</span></p>' : ''}${phone ? `<a class="ac" href="${esc(link)}">Open the game <span lang="tr">/ Oyunu aç</span></a>` : '<p>Open this link on the phone that has the game. <span lang="tr">Bu bağlantıyı oyunun kurulu olduğu telefonda aç.</span></p>'}
 <p>If it does not open: start the game, choose Online and type the room code. Server address: <b>${esc(host)}</b></p><p lang="tr">Açılmazsa: oyunu başlat, Çevrimiçi'ne gir, oda kodunu yaz. Sunucu adresi: <b>${esc(host)}</b></p>`,
   '<meta name="robots" content="noindex">' + (android && !inside && !missing ? `<meta http-equiv="refresh" content="0;url=${esc(link)}">` : ''));
 }
 
-export const privacy = mail => page('Privacy, Junior Freeride', `<h1>Privacy</h1>
+/** copies: veritabanının yedekleri kaç gün durur. Kiralık sunucuda kur.sh, bulutta Cloudflare tutar. */
+export const privacy = (mail, copies) => page('Privacy, Junior Freeride', `<h1>Privacy</h1>
 <p><a href="#tr">Türkçe</a></p>
 <p>You can play Junior Freeride without the internet and without an account. Then nothing leaves your phone. This page is about riding online.</p>
 <h2>What the server keeps</h2>
@@ -40,9 +41,9 @@ export const privacy = mail => page('Privacy, Junior Freeride', `<h1>Privacy</h1
 <h2>What other riders see</h2>
 <p>Riders in your room see your name, your bike and clothes, where you ride in the game and the ready-made calls you send, such as "Nice!". There is no chat. You can hide or report a rider from the rider list.</p>
 <h2>How long</h2>
-<p>A guest who has not come back for six months and an account that has not been used for two years are deleted. Safety copies of the database are kept for 14 days.</p>
+<p>A guest who has not come back for six months and an account that has not been used for two years are deleted. Safety copies of the database are kept for ${copies} days.</p>
 <h2>Deleting everything</h2>
-<p>In the game: Online, Account, Delete account. Or on this server: <a href="/delete">delete account</a>. Your name, saved game, times and reports are erased at once, and from the safety copies within 14 days.</p>
+<p>In the game: Online, Account, Delete account. Or on this server: <a href="/delete">delete account</a>. Your name, saved game, times and reports are erased at once, and from the safety copies within ${copies} days.</p>
 ${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}
 <hr><div lang="tr" id="tr"><h1>Gizlilik</h1>
 <p>Junior Freeride internetsiz ve hesapsız oynanabilir. O zaman telefonundan hiçbir şey çıkmaz. Bu sayfa çevrimiçi sürüşü anlatır.</p>
@@ -53,9 +54,9 @@ ${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p
 <h2>Öbür sürücüler ne görür</h2>
 <p>Odandaki sürücüler adını, bisikletini ve giysini, oyunda nerede sürdüğünü ve yolladığın hazır sözleri ("Güzel!" gibi) görür. Yazışma yoktur. Bir sürücüyü listeden gizleyebilir ya da şikâyet edebilirsin.</p>
 <h2>Ne kadar süre</h2>
-<p>Altı ay uğramayan misafir ve iki yıl kullanılmayan hesap silinir. Veritabanının yedekleri 14 gün saklanır.</p>
+<p>Altı ay uğramayan misafir ve iki yıl kullanılmayan hesap silinir. Veritabanının yedekleri ${copies} gün saklanır.</p>
 <h2>Her şeyi silmek</h2>
-<p>Oyunda: Çevrimiçi, Hesap, Hesabı sil. Ya da bu sunucuda: <a href="/delete">hesabı sil</a>. Adın, kaydın, sürelerin ve şikâyetlerin hemen, yedeklerden de 14 gün içinde silinir.</p>
+<p>Oyunda: Çevrimiçi, Hesap, Hesabı sil. Ya da bu sunucuda: <a href="/delete">hesabı sil</a>. Adın, kaydın, sürelerin ve şikâyetlerin hemen, yedeklerden de ${copies} gün içinde silinir.</p>
 ${mail ? `<h2>Sorular</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}</div>`);
 
 const FORM = `<form method="post" action="/delete"><label>Rider name <span lang="tr">/ Sürücü adı</span><input name="name" maxlength="40" autocomplete="username" autocapitalize="off" required></label><label>Password <span lang="tr">/ Parola</span><input name="password" type="password" maxlength="200" autocomplete="current-password" required></label><button>Delete account <span lang="tr">/ Hesabı sil</span></button></form>`;

@@ -7,11 +7,11 @@ import { createScores } from './scores.js';
 
 /**
  * Sunucunun evden bağımsız yarısı: hesaplar, kayıtlar, dereceler, odalar, HTTP yanıtları, bağlantıların kuralları. İki evi vardır: app.js (Node, kiralık sunucu) ve bulut/src/isci.js (Cloudflare).
- * Ev şunları verir: db { get, all, run, tx } (db.js), now ölçü saati (ms), up kaç saniyedir açık; check'i yarım saniyede bir, minute'ü dakikada bir çağırır.
+ * Ev şunları verir: db { get, all, run, tx } (db.js), now ölçü saati (ms), copies silinenin yedeklerde kaldığı gün sayısı (gizlilik sayfası yazar), up kaç saniyedir açık; check'i yarım saniyede bir, minute'ü dakikada bir çağırır.
  */
-export function createCore({ db, now = () => performance.now(), up, lag, mail = '', version, max = 1500, logN = 16, times, pack, log = console }) {
+export function createCore({ db, now = () => performance.now(), up, lag, mail = '', version, max = 1500, logN = 16, times, pack, copies, log = console }) {
   const accounts = createAccounts({ db, logN, onRename: u => rooms.renamed(u) }), saves = createSaves({ db }), scores = createScores({ db }), rooms = createRooms({ scores, times, now, pack });
-  const api = createApi({ accounts, saves, scores, rooms, mail, version, up, lag, log }), play = createPlay({ accounts, rooms, max, now, log }); let day = 0;
+  const api = createApi({ accounts, saves, scores, rooms, mail, copies, version, up, lag, log }), play = createPlay({ accounts, rooms, max, now, log }); let day = 0;
   const guard = f => () => { try { f(); } catch (e) { log.error('iş', e.stack); } };
   /** Yasak ve ad düzeltmesi başka süreçten (yonet.js) gelebilir: bağlı oyuncular dakikada bir yoklanır. */
   function minute() {
