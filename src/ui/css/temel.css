@@ -220,6 +220,14 @@ input[type=range]::-moz-range-thumb { width: 1.5rem; height: 2.25rem; border: 0;
   .ui *, .ui *::before, .ui *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
+/* Dar ekran (640'ın altı): iri boylar bir basamak iner, düğmelerin yanı daralır */
+@media (max-width: 660px) and (min-aspect-ratio: 1/1) {
+  .ui { --d1: 1.25rem; --d2: 1.5rem; --d3: 1.6875rem; --d4: 2.125rem; --d5: 2.875rem; --d6: 4.5rem; }
+  .btn { padding: 0 .8rem; }
+  .btn.yellow { padding-left: .8rem; padding-right: .8rem; }
+  .kose > .btn { padding: 0 .7rem; }
+}
+
 @media (max-height: 350px) {
   .sayfa { gap: .5rem; padding-bottom: calc(.4rem + var(--sb)); }
 }

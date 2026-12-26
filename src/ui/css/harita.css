@@ -3,7 +3,7 @@
 .gorev > .ust, .diger > .ust { margin-right: 0; padding: 0; }
 .gorev .geri, .diger .geri { padding-right: 0; clip-path: none; }
 .gorev { row-gap: 0; }
-.gorev .gsol { grid-auto-rows: minmax(0, 3rem); } /* yedi ad, en alçak telefonda da kaydırmadan */
+.gorev .gsol { grid-auto-rows: minmax(2.8rem, 3rem); } /* yedi ad 360 px'e kaydırmadan sığar */
 .gbir, .gliste { padding-top: 1rem; }
 .ggovde { display: contents; }
 .gbir, .gliste { grid-area: 1 / 2 / 3 / 3; }

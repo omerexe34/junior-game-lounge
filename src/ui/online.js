@@ -17,7 +17,7 @@ export function createOnline(ctx) {
 
   const small = (label, fn) => ctx.btn('btn', label, fn), lists = () => small(t('Best times'), () => ctx.open('board')), account = () => small(t('Account'), () => ctx.open('account')), where = ctx.btn('btn.adres', '', () => { address = true; draw(); });
   // Giriş: solda oyuncunun kendisi, sağda üç yol
-  const times = lists(), mine = account(), out = small(t('Leave the room'), () => net()?.leave()); el.querySelector('.ust').append(times, mine, out); // iki sayfa ve çıkış üstte; altta yalnız sürüşün düğmeleri, asıl iş sağ altta
+  const times = lists(), mine = account(), out = small(t('Leave the room'), () => net()?.leave()); el.querySelector('.ust').append(h('div.kose', null, times, mine, out)); // iki sayfa ve çıkış üstte; altta yalnız sürüşün düğmeleri, asıl iş sağ altta
   const self = figure(ctx, () => ctx.open('person', '')), many = h('small'), lobby = h('div.salon', null, h('div.kadro', null, self.el), h('div.giris', null, h('div.ikili', null, code, small(t('Join'), join)), small(t('New room for friends'), () => enter({ t: 'create' })), said, ctx.btn('btn.yellow.iri', [t('Ride together'), many], () => enter({ t: 'quick' }), { 'data-focus': true })), where);
   // Oda
   const row = h('div.sira.scroll'), alone = h('p.yalniz', null, t('Nobody else is here yet. Send the code to a friend.')), state = h('p.odadurum', { 'aria-live': 'polite' }), go = createRaceButton(ctx, { 'data-focus': true }), race = go.btn, pick = ctx.btn('btn', t('Choose line'), () => ctx.open('racepick')), ride = small(t('Ride'), () => ctx.ride());
