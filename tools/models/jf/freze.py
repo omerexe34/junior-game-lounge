@@ -376,7 +376,7 @@ def flat_ring(at, axis, r0, r1, seg=16, up=0.0):
 HEAD = {2: (1.9, 1.2, 1.05), 2.5: (2.25, 1.6, 1.25), 3: (2.75, 2.4, 1.6), 4: (3.5, 3.4, 2.1), 5: (4.25, 4.2, 2.6), 6: (5.0, 5.2, 3.1)}
 
 
-def screw(p, at, axis, d=5, h=None, mat='bolt', far=.5, tall=False, r=None, washer=0.0, seg=18, hexa=False, near=True):
+def screw(p, at, axis, d=5, h=None, mat='alloy', far=.5, tall=False, r=None, washer=0.0, seg=15, hexa=False, near=True):
     """Silindir başlı vida: pahlı baş, başın yüzüne gömülü yıldız (hexa: altıgen) yuva. at: başın oturduğu nokta. washer: altındaki pulun yarıçapı.
     far (mm): 2. düzeyde bu kadar yukarı alınmış baş yüzü (None: hiç); tall: orada başın yanı da kalır."""
     R, hh, s = HEAD[d]; k = (r or R) / R; R, h, s = R * k, h or hh, s * k; w = M.unit(axis); at = np.asarray(at, float)
@@ -389,7 +389,7 @@ def screw(p, at, axis, d=5, h=None, mat='bolt', far=.5, tall=False, r=None, wash
         if tall: p.add(lathe([(R, -.6), (R, h + far)], at, w, 7, 40), mat, L2)
 
 
-def rivet(p, at, axis, r=2.1, h=.6, mat='bolt', seg=10, far=False, hole=.5):
+def rivet(p, at, axis, r=2.1, h=.6, mat='alloy', seg=10, far=False, hole=.5):
     """Küçük düz vida ya da perçin: pahlı baş, koyu yuva (hole: yarıçapa oranı, 0 ise yok). far: telefon düzeyinde de tek yüz olarak kalır."""
     if far: p.add(facing(at, axis, r * 1.1, 6, h + .5), mat, L2)
     p.add(lathe([(r, -.3), (r, h - .3), (r - .3, h)], at, axis, seg, 50), mat, L0); p.add(facing(at, axis, r - .3, seg, h), mat, L0)
@@ -397,7 +397,7 @@ def rivet(p, at, axis, r=2.1, h=.6, mat='bolt', seg=10, far=False, hole=.5):
     if hole: p.add(star(at, axis, r * hole, h + .05) if hole > .3 else facing(at, axis, r * hole, 6, h + .05), 'dark', L0); p.add(facing(at, axis, r * hole, 4, h + .08), 'dark', L1)
 
 
-def pin(p, at, axis, r, h0, h1, mat='bolt', hexr=0.0, seg=16, far=False):
+def pin(p, at, axis, r, h0, h1, mat='alloy', hexr=0.0, seg=16, far=False):
     """Mil başı: silindir, pah ve düz tepe; hexr verilirse koyu yuva. h0..h1: eksen boyunca, at'ten."""
     p.add(lathe([(r, h0), (r, h1 - .4), (r - .5, h1)], at, axis, seg, 40), mat, L0); p.add(facing(at, axis, r - .5, seg, h1), mat, L0)
     p.add(lathe([(r, h0), (r, h1)], at, axis, 8, 40), mat, L1); p.add(facing(at, axis, r, 8, h1), mat, L1)
@@ -440,11 +440,15 @@ def strip(p, points, r, mat='hose', seg=10, n=20, keep=L01):
 _HARF = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'harf.json'), encoding='utf8'))
 
 
+KERN = {'AY': -.17, 'YA': -.17, 'YN': -.03, 'TA': -.08, 'AT': -.08}  # harf çifti -> boşluk düzeltmesi (boya oranı)
+
+
 def word(font, text, h, track=0.06, slant=0.0):
     """Yazının çokgeni: boy h mm, ortalanmış. track: harf arası (boya oranı)."""
     x, out = 0.0, []
-    for c in text:
+    for i, c in enumerate(text):
         if c == ' ': x += .36; continue
+        if i: x += KERN.get(text[i - 1:i + 1], 0)
         w, polys = _HARF[font][c]
         out += [Polygon([(a + x, b) for a, b in r[0]], [[(a + x, b) for a, b in q] for q in r[1:]]) for r in polys]; x += w + track
     g = unary_union(out); x0, y0, x1, y1 = g.bounds; g = shapely.affinity.translate(g, -(x0 + x1) / 2, -.5)

@@ -982,6 +982,9 @@ export default {
   'Stays cool on descents': 'Uzun inişte ısınmaz',
   'Strong and easy to feel': 'Güçlü, hissi kolay',
   'Bites hard, stops short': 'Sert ısırır, kısa durur',
+  'Four pistons, long lever': 'Dört piston, uzun kol',
+  'The race team colour': 'Yarış takımının rengi',
+  'Huge caliper, never fades': 'Kocaman kaliper, hiç yorulmaz',
   '220 mm discs, race brakes': '220 mm disk, yarış freni',
 
   // Dükkân: Rox Rampart kaskı
