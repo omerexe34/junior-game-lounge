@@ -69,7 +69,7 @@ def carcass():
 
 BODY = carcass(); _bare = carcass()
 for q in ((H(-.004, -.0345), H(L + .004, -.0320)), (V(top(.322, .060), .322), V(top(.304, -.006), .304)), (V(.4180, -.0660), V(.3420, -.0370))): BODY.add(bead(*q, _bare), to=1)
-_pt = at_dt(np.linalg.norm(D1 - D2) - .034, .056); PORT = {'rear': (*_pt, 1), 'gear': (*_pt, -1)}  # hortumların kadroya girdiği yerler (y, z, yan)
+_pt = at_dt(np.linalg.norm(D1 - D2) - .020, .060); PORT = {'rear': (*_pt, 1), 'gear': (*_pt, -1)}  # hortumların kadroya girdiği yerler (y, z, yan)
 
 
 def lugs(axis, body, t0, pitch, n_, wide, base, rise, reach):
@@ -111,14 +111,14 @@ CSX = field((.050, .016, .0342), (.045, -.022, .0355), (.034, -.050, .0400), (.0
 CSW = field((.050, .016, .0068), (.034, -.050, .0068), (.026, -.085, .0066), (.014, -.150, .0076), (.004, -.235, .0074), (-.001, -.322, .0060), (-.002, -.3665, .0040), (-.003, -.390, .0040))
 _cp = fil([chain((.0330, -.062, .0050), (.0200, -.130, .0062), (.0125, -.188, .0050))], .02)
 CS = R(CSP, CSW, .0016).chamfer(.0100, .0036, to=2).pocket(_cp, .0022, 1.2).boss(p2(P2), .0122, .0042).at(CSX)
-EXIT = {'gear': (.0000, -.318, -1)}; HOSE = b(.0262, -.256, .0668)  # fren hortumu sol kolun sırtından çıkar, kalipere kısa yoldan varır
+EXIT = {'gear': (.0000, -.318, -1)}; HOSE = b(.0330, -.205, .0585)  # fren hortumu sol kolun sırtından çıkar, kalipere kısa yoldan varır
 
 
 def arm():
     """Zincir kolu: siyah, önde 52 mm derin, ana milde iki ağız, sele direğinin arkasında köprü; sağda kaburgalı lastik."""
     a = M.Part('arm'); put(CS, a, 'paint', True)
     R(poly((.058, -.040, .004), (.053, -.0640, .006), (.028, -.0700, .008), (.014, -.0680, .006), (.016, -.050, .006), (.032, -.040, .006)), .0430, .0024).put(a, 'paint', q=1.5)
-    K.grommet(a, HOSE, V(0, 1, .06), V(0, .06, -1)); K.pivot(a, P1, .0410, .0158); races(a, P1, .0267, .0274, .0150)
+    K.grommet(a, HOSE, V(0, 1, .09), V(0, .09, -1)); K.pivot(a, P1, .0410, .0158); races(a, P1, .0267, .0274, .0150)
     ln = [V(.0275, -.075) + B2, V(.0010, -.312) + B2]; u = M.unit(ln[1] - ln[0]); n = V(u[1], -u[0]) * -1; n = n if n[0] > 0 else -n; T = .0020; at = lambda t, d: ln[0] + u * t + n * d; Z = np.linalg.norm(ln[1] - ln[0])
     zone = shapely.Polygon([at(-.004, .06), at(-.004, .012), at(.006, -.008), at(Z - .010, -.006), at(Z + .004, .004), at(Z + .004, .06)]).buffer(-.003).buffer(.003)
     edge = lambda t, d: np.array(shapely.LineString([at(t, 0), at(t, .08)]).intersection(CSP).coords[-1]) + n * d
@@ -161,17 +161,12 @@ def rock():
 
 
 PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock}
-def occluders(P):
-    """Gölge yalnız büyük parçalardan alınır: takoz ile kablo ağzı, geniş yüzlerin seyrek köşelerinde avuç içi kadar leke bırakıyordu."""
-    out = [M.MATS.index(q) for q in ('rubber', 'dark')]; parts = []
-    for p in P.values(): v, n, t, m, k = p.arrays(); parts.append((v, n, t[~np.isin(m[t[:, 0]], out)], m, k))
-    return dict.fromkeys(P, bake.Occluder(parts))
-
-
-OCCLUDERS = occluders
+def _open(a): """Takoz ile kablo ağzı gölge düşürmez: geniş yüzlerin seyrek köşelerinde avuç içi kadar leke bırakıyorlardı."""; return (*a[:2], a[2][~np.isin(a[3][a[2][:, 0]], [M.MATS.index(q) for q in ('rubber', 'dark')])], *a[3:])
+OCCLUDERS = lambda P: dict.fromkeys(P, bake.Occluder([_open(p.arrays()) for p in P.values()]))
+def FAR(P): """Uzak düzey kendi ağından gölgelenir: kaba köşe, yakın ağın içinde kalınca kapkara çıkıyordu."""; return dict.fromkeys(P, {L: bake.Occluder([_open(bake.level(p, L)) for p in P.values()]) for L in (2, 3)})
 def _p(B, y, z, e): return F.vec(B.surf(*(B2 + V(y, z)), e)[0])
 # ports: hortumun kadroya girdiği nokta ve dış yön; exit: arkada çıktığı kemik, nokta, yön; caliper: arka kaliperin dingile göre açısı; post: sele borusu ağzı; shock: gövdenin bağlı olduğu uç, haznenin yanı (−1: üst yan)
-META = {'ports': {k: [_p(BODY, *q), [q[2] * .75, -.1, .65]] for k, q in PORT.items()}, 'exit': {'rear': ['arm', F.vec(HOSE), [0, .45, -.89]], 'gear': ['arm', _p(CS, *EXIT['gear']), [-.42, -.12, -.90]]},
+META = {'ports': {k: [_p(BODY, *q), [q[2] * .75, -.1, .65]] for k, q in PORT.items()}, 'exit': {'rear': ['arm', F.vec(HOSE), [.10, .22, -.97]], 'gear': ['arm', _p(CS, *EXIT['gear']), [-.42, -.12, -.90]]},
         'caliper': .30, 'caliperBone': 'stay', 'post': {'r': .0154, 'top': F.vec(sp(.4115)), 'dir': F.vec(SDIR)}, 'shock': {'body': 'P6', 'pig': -1}}
 LOOK = {'paint': ('#c20f1c', .34, .5, 1), 'paintB': ('#141517', .4, 0, 1), 'weld': ('#a80d18', .42, .5, .8), 'anoC': ('#1a1b1e', .32, .85, 0)}
 VIEWS = lambda: F.side_views(o)
