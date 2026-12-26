@@ -263,7 +263,7 @@ const PARTS = {
 
     // Kayıt taşıma: kod panoya gider, yeni kurulan uygulamada tek dokunuşla okunur
     const press = (p, name) => p.page.locator('.screen button:visible', { hasText: name }).first().tap(), saves = p => p.ev(() => __game.ui.open('settings', 'save'));
-    await saves(a); await press(a, 'Kopyala'); const code = await a.ev(() => JFNative.paste()); check(/^JF1\./.test(code), 'Kopyala: kod telefonun panosunda', code.slice(0, 12));
+    await saves(a); await press(a, 'Kopyala'); const code = await a.ev(() => JFNative.paste()); check(/^JF2\./.test(code), 'Kopyala: kod telefonun panosunda', code.slice(0, 12));
     const backup = await a.ev(() => [JFNative.load(), JFNative.saved()]); await a.close();
     const c = await launch(); await c.booted(); await saves(c); await press(c, 'Yapıştır'); check(await c.ev(() => !!document.querySelector('.kod')), 'panoda kod yoksa kutu açılır'); await press(c, 'Vazgeç');
     await c.ev(t => { JFNative.copy('Kaydım: ' + t); }, code); await press(c, 'Yapıştır'); await press(c, 'Yükle'); check(await c.ev(() => __game.store.data.money) === want, 'panodaki kod tek dokunuşla yüklendi', await c.ev(() => __game.store.data.money)); await c.close();

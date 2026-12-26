@@ -26,7 +26,7 @@
 | Santa Luz V12 | 87 | 8.899 | 8.900 | 36,0 / 68,3 |
 | Santa Luz Drifter | 89 | 9.499 | 9.500 | 38,7 / 73,3 |
 
-\* Kanıtı zayıf: fiyat arama özetinden ya da parçalardan tahmindir. Hiçbir fiyat satıcının canlı sayfasında doğrulanmadı; ucuzdan pahalıya sıra komşu iki bisiklet arasında yanılabilir (Jackal ile Dirt Crush). DR Monday üç ayrı fiyatın (5.999, 6.394, 6.899) ortasıdır.
+\* Kanıtı zayıf: fiyat arama özetinden ya da parçalardan tahmindir. Hiçbir fiyat satıcının canlı sayfasında doğrulanmadı; ucuzdan pahalıya sıra komşu iki bisiklet arasında yanılabilir. Jackal ile Dirt Crush'ın bulunan fiyatları aslında 2.600 ve 2.500 dolardı: fark hata payının içinde olduğu için yerleri oyun dengesine göre değiştirildi. DR Monday üç ayrı fiyatın (5.999, 6.394, 6.899) ortasıdır.
 
 Hepsi 76.495 Coin. **Kural** (`tests/market.test.mjs`): sıra gerçek fiyatın sırasıdır; pahalı olan her ucuzdan en az iki değerde 4 puan iyidir; en pahalısının ortalaması en yüksektir. Bisikletlerin seviye kilidi yoktur, kilit fiyattır.
 
@@ -61,7 +61,7 @@ Hepsi 76.495 Coin. **Kural** (`tests/market.test.mjs`): sıra gerçek fiyatın s
 | Eldiven | 15-25 | | Ayakkabı | 35-160 |
 | Boya | 20-190 | | İkinci boya | 10-35 |
 
-Toplam 66.450. Arananlar: en iyi karbon tam yüz kask yaklaşık 600 $, en iyi şok 845-930 $, en iyi arka göbek yaklaşık 470 $. Çift taçlı maşa gerçekte 1.850-2.000 $'dır, oyunda bilerek 1.200'de tutuldu; ötekiler tahmindir. Alınmış parçanın başka rengi dörtte bir fiyatadır.
+Toplam 66.450. Arananlar: en iyi karbon tam yüz kask yaklaşık 600 $, en iyi şok 845-930 $, en iyi arka göbek yaklaşık 470 $. Çift taçlı maşa gerçekte 1.850-2.000 $'dır, oyunda bilerek 1.200'de tutuldu; ötekiler tahmindir. Alınmış parçanın başka rengi dörtte bir fiyatadır; rengi daha pahalıysa aradaki fark ödenir.
 
 **Coin paketleri** (etiketler aynı kaldı): `coins_s` 400 = 0,99 $ / 29,99 TL; `coins_m` 1.000 = 1,99 $ / 59,99 TL; `coins_l` 3.000 = 4,99 $ / 129,99 TL; `coins_xl` 7.500 = 9,99 $ / 249,99 TL. En pahalı bisiklet parayla 13,97 $ / 369,97 TL (eskiden 189,98 TL). Kimlik artık miktarı söylemez: mağazada bir kez açılan kimlik değişmez, miktar değişebilir. En küçük fiyatların mağazada kabul edildiği Play Console'da doğrulanır.
 
