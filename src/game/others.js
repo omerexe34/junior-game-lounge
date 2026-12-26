@@ -24,7 +24,7 @@ const BUSY = 1.5, CALM = 5, STILL = 10, WAIT = 1.2, REST = 1; // ms: sürerken, 
 
 export function createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }) {
   const desk = quality.level === 'high', deck = { height: (x, z, y, o) => { const h = ground.height(x, z, y, o); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, o) => ground.collide(x, z, r, lo, hi, o) };
-  const list = [], free = [], slots = [], seats = net.seats - 1, eye = new THREE.Vector3(), chest = new THREE.Vector3(), way = new THREE.Vector3(), top = new THREE.Vector3(), reach = SEEN[quality.level] || SEEN.mid, tags = createTags(scene, seats); let from = net, job = null, suit = null, ready = false, plain = null, opening = false, dolls = 0, dirty = true, rest = 0, slept = false, W = innerWidth, H = innerHeight;
+  const list = [], free = [], slots = [], seats = net.seats - 1, eye = new THREE.Vector3(), chest = new THREE.Vector3(), way = new THREE.Vector3(), top = new THREE.Vector3(), reach = SEEN[quality.rich ? 'high' : quality.level] || SEEN.mid, tags = createTags(scene, seats); let from = net, job = null, suit = null, ready = false, plain = null, opening = false, dolls = 0, dirty = true, rest = 0, slept = false, W = innerWidth, H = innerHeight;
   bus.on('net', () => { dirty = true; }); addEventListener('resize', () => { W = innerWidth; H = innerHeight; });
   /** Haritaların okuduğu işaretler; nesneler saklanır, dizi yerinde yenilenir. */
   const marks = []; const shades = view.others = [];
