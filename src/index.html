@@ -59,16 +59,17 @@
     D.fonts.load(f, 'Aâş')['catch'](function () {});
   });
 
+  /** updateWebView yalnız Android kabuğunda vardır; iPhone'da oyunu çizen parça sistemle güncellenir. */
   function fail(kind) {
     if (W.stop) W.stop(); // sayfanın kalanı (oyunun kendisi) okunmaz
     var css = D.querySelector('style'); css.parentNode.replaceChild(css.cloneNode(true), css); // yarıda kesilen yazı tipleri yeniden açılsın
     var ver = (/Chrome\/(\d+)/.exec(navigator.userAgent) || [])[1], say = kind === 'eski' ? {
       title: N ? T('Update needed') : T('Your browser is too old'),
-      text: N ? T('The game is drawn by “Android System WebView”, and the version on your phone ({v}) is too old. Update it in the Play Store, then open the game again.').replace('{v}', ver || '?') :
+      text: N && !N.updateWebView ? T('Update the phone in its Settings, then open the game again.') : N ? T('The game is drawn by “Android System WebView”, and the version on your phone ({v}) is too old. Update it in the Play Store, then open the game again.').replace('{v}', ver || '?') :
         T('Open the game in an up-to-date Chrome, Edge, Firefox or Safari.'),
     } : {
       title: T('The game cannot be drawn'),
-      text: N ? T('Turn your phone off and on again, that usually helps. If it does not, update “Android System WebView” in the Play Store.') :
+      text: N && !N.updateWebView ? T('Turn your phone off and on again, that usually helps. If it does not, update the phone in its Settings.') : N ? T('Turn your phone off and on again, that usually helps. If it does not, update “Android System WebView” in the Play Store.') :
         T('Turn on hardware acceleration in your browser settings, or try another browser.'),
     };
     var box = D.getElementById('loading'), wrap = D.createElement('div'), h = D.createElement('h1'), p = D.createElement('p'), row = D.createElement('div');

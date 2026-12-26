@@ -11,6 +11,7 @@
     "dev": "node tools/serve.mjs",
     "test": "node --import ./tools/node-assets.mjs --test \"tests/*.test.mjs\"",
     "android": "node tools/android/build-apk.mjs",
+    "ios": "node tools/ios/hazirla.mjs",
     "android:test": "node tools/android/webview.mjs",
     "sunucu": "node --disable-warning=ExperimentalWarning server/src/main.js"
   },

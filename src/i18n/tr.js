@@ -413,6 +413,8 @@ export default {
   'The game is drawn by “Android System WebView”, and the version on your phone ({v}) is too old. Update it in the Play Store, then open the game again.': 'Oyunu “Android System WebView” çizer. Telefonundaki sürüm ({v}) eski. Play Store’dan güncelle, sonra oyunu yeniden aç.',
   'Open the game in an up-to-date Chrome, Edge, Firefox or Safari.': 'Oyunu güncel bir Chrome, Edge, Firefox ya da Safari ile aç.',
   'The game cannot be drawn': 'Görüntü açılamadı',
+  'Turn your phone off and on again, that usually helps. If it does not, update the phone in its Settings.': 'Telefonu kapatıp aç, çoğu zaman yeter. Olmazsa telefonu Ayarlar’dan güncelle.',
+  'Update the phone in its Settings, then open the game again.': 'Telefonu Ayarlar’dan güncelle, sonra oyunu yeniden aç.',
   'Turn your phone off and on again, that usually helps. If it does not, update “Android System WebView” in the Play Store.': 'Telefonu kapatıp aç, çoğu zaman yeter. Olmazsa Play Store’dan “Android System WebView” uygulamasını güncelle.',
   'Turn on hardware acceleration in your browser settings, or try another browser.': 'Tarayıcının ayarından donanım hızlandırmayı aç ya da başka bir tarayıcıyla dene.',
   'Update in the Play Store': 'Play Store’da güncelle',
