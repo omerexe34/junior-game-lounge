@@ -28,7 +28,7 @@ export function createRecorder({ level, sound, done, now = () => performance.now
   const R = {
     type, get on() { return !!rec && !ending; }, get time() { return rec ? Math.min(LONGEST, (now() - t0) / 1000) : 0; }, get frames() { return count; }, get size() { return SIZES[size]; },
     /** Çizilen her resimde: oyun kayıttan önce de zor yetişiyorsa ilk video küçük boyla çekilir. */
-    pace() { const t = now(), d = t - seen; seen = t; if (d < 250) beat += (d - beat) * 0.04; },
+    pace() { const t = now(), d = t - seen; seen = t; if (d < 500) beat += (d - beat) * 0.04; },
     start() {
       if (!type || rec) return false; if (beat > 27) size = 1; const [w, h, bits] = SIZES[size]; if (!cv || cv.width !== w) { cv = doc.createElement('canvas'); cv.width = w; cv.height = h; g = cv.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'low'; }
       try {

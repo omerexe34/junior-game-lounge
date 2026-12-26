@@ -16,7 +16,7 @@ const SEE = 170, HERE = 70, PATIENCE = 12, // m: kimler izlenebilir; telefon kal
    PHOTO = { low: [1600, 900], mid: [1920, 1080], high: [2560, 1440] };
 const thing = () => ({ kind: '', ref: null, name: '', x: 0.5, y: 0.5, z: 0.5, vx: 0.5, vy: 0.5, vz: 0.5, tall: 1.8, fresh: false });
 const READ = {
-  rider(q, o) { const r = o.ref, v = r.track.view; if (v.hidden || r.track.shown < 0.05) return false; o.name = r.name; o.x = v.x; o.y = v.y + (v.mode === 'crash' ? 0.4 : v.mode === 'walk' ? 0.92 : 0.8); o.z = v.z; o.vx = v.vx; o.vy = v.vy; o.vz = v.vz; o.tall = 1.65; o.fresh = v.fresh; return true; },
+  rider(q, o) { const r = o.ref, v = r.track.view; if (v.hidden || r.track.shown < 0.05) return false; o.name = r.name; o.x = v.x; o.y = v.y + (v.mode === 'crash' ? 0.4 : v.mode === 'walk' ? 0.92 : 0.74); o.z = v.z; o.vx = v.vx; o.vy = v.vy; o.vz = v.vz; o.tall = 1.65; o.fresh = v.fresh; return true; },
   person(q, o) { const w = o.ref; if (w.gone) return false; move(o, w.x, w.y + 0.95, w.z, q); o.tall = 1.75; return true; }, cat(q, o) { const w = o.ref; move(o, w.x, w.y + 0.16, w.z, q); o.tall = 0.5; return true; }, gull(q, o) { const w = o.ref; move(o, w.x, w.y, w.z, q); o.tall = 0.9; return true; },
 };
 /** Hızını söylemeyenin hızı yerinden çıkarılır. */
@@ -42,6 +42,8 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
   }
   /** En yakın sürücü: çerçevede olmasa da adı önerilir. */
   function nearest() { let best = null, bd = SEE; for (const q of others()?.list || []) if (q.r && at0(probe, 'rider', q.r)) { const d = Math.hypot(probe.x - at.x, probe.y - at.y, probe.z - at.z); if (d < bd) { bd = d; best = q.r; } } near0 = !!best && at0(near, 'rider', best); }
+  /** Sürücü hâlâ burada mı? Bir an görünmeyen (ışınlanan) burada sayılır; bağlantısı kopup dönenin kaydı yenidir, kimliğinden tanınır. */
+  function around(ref) { const L = others()?.list; if (L && Math.hypot(target.x - at.x, target.y - at.y, target.z - at.z) < SEE * 1.3) for (let i = 0; i < L.length; i++) if (L[i].r === ref || ref.id != null && L[i].r.id === ref.id) { target.ref = L[i].r; return true; } return false; }
   function follow(k, ref) { target.name = ref.name || ''; seen = at0(target, k, ref); if (!seen && ref !== stunt.rider) return false; /* dublör daha belirmemiş olabilir */ eye.lose(); following = true; bus.emit('phone', { what: 'follow', name: target.name }); return true; }
 
   /* ---- Çıkarma, kaldırma ---- */
@@ -88,8 +90,8 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
   }
   function update(dt, real) {
     if (phase === 'off') return; if (stunt.on) { if (waiting) view.hurry = waiting = (waited += real) < PATIENCE && !others()?.list.some(q => q.r === stunt.rider && q.slot?.ready); else stunt.update(dt); } if (P.mode === 'ride' || P.mode === 'crash') { wanted = false; rec.stop(); rode = false; if (stunt.on) endStunt(); bus.emit('phone', { what: 'down' }); return off(); }
-    if (following && target.kind === 'rider' && target.ref !== stunt.rider && Math.hypot(target.x - at.x, target.y - at.y, target.z - at.z) > SEE * 1.3) { following = false; eye.lose(); } // çok uzağa gitti
-    if (following && !(seen = READ[target.kind](dt, target))) { if (target.ref !== stunt.rider && (target.kind !== 'rider' || !others()?.list.some(q => q.r === target.ref))) { following = false; eye.lose(); } } if ((scan -= dt) <= 0) { scan = 0.25; nearest(); } else if (near0) near0 = READ.rider(dt, near);
+    if (following && target.kind === 'rider' && target.ref !== stunt.rider && !around(target.ref)) { following = false; eye.lose(); } // odadan çıktı ya da çok uzağa gitti
+    if (following) { seen = READ[target.kind](dt, target); if (!seen && target.kind !== 'rider') { following = false; eye.lose(); } } if ((scan -= dt) <= 0) { scan = 0.25; nearest(); } else if (near0) near0 = READ.rider(dt, near);
     const S = input.state; if (phase === 'lens') { if (input.lookX || input.lookY) eye.drag(input.lookX / 700, input.lookY / 700); if (input.zoom && input.zoom !== 1) { eye.pinch(1 / input.zoom); input.zoom = 1; } if (S.jump && !held) shutter(); held = S.jump; } S.jump = false; input.lookX = input.lookY = 0;
     const walk = stand(dt); eye.aspect = 16 / 9; eye.update(real, following && seen ? target : null, at.x, at.y, at.z, walk); if (walk < 0.2) P.yaw = dampAngle(P.yaw, eye.yaw + (eye.self ? Math.PI : 0), 9, dt); const low = clamp((HIGH - high) / (HIGH - LOW), 0, 1);
     ease(f, real, { on: wanted, low, self: eye.self, pitch: eye.self ? -eye.lookPitch : eye.lookPitch }); f.in = phase === 'lens' ? 1 : 0; view.star = following && target.kind === 'rider' ? target.ref : null; t += real; const k = phase === 'raise' ? smooth(0.42, 1, t / RAISE) : phase === 'lower' ? 1 - smooth(0, 1, t / LOWER) : 1;
