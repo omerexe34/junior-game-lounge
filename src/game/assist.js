@@ -24,7 +24,7 @@ const LEVELS = {
   normal: { turn: 1, late: null, give: null, magnet: 0.4, avoid: 0.45, hop: 0.4, fly: 0.4, lift: 0.8, ease: 0.6, push: false, up: 2, tap: 0.4 },
   pro: { turn: 1, late: null, give: null, magnet: 0, avoid: 0, hop: 0, fly: 0, lift: 0, ease: 0, push: false, up: 3, tap: 0.45 },
 };
-const CRUISE = [0.95, 8.4, 11], FREE = 14.5, BRAKE = [1.5, 0.1], ARCS = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1], N = ARCS.length, AHEAD = 1.35, HB = 0.6, G = 12, TURN = 4.4, TURNING = 0.12, EDGE = 0.07, SAVE = 0.6, FIT = 1.25; // CRUISE: gezinti hızı bisikletin tepe hızının bu kadarı, en az ve en çok (m/s); FREE: bir neden yokken yardım bu hızdan önce fren yapmaz, yokuş hızını oyuncuya bırakır (patikada bırakmaz: yol dar, kenarı ağaç); BRAKE: sınır bu kadar aşılınca fren sıkılır, bu kadar kalınca bırakılır (m/s); TURNING: tam kırarken pedalın azaldığı pay; EDGE, SAVE: dudağa bu kadar saniye kala basılan Zıpla dudağa saklanır; FIT: tam kırılan yay bu kadar saniye açık olmalı
+const CRUISE = [0.95, 8.4, 11], FREE = 14.5, BRAKE = [1.5, 0.1], TRAIL = 1.1, ARCS = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1], N = ARCS.length, AHEAD = 1.35, HB = 0.6, G = 12, TURN = 4.4, TURNING = 0.12, EDGE = 0.07, SAVE = 0.6, FIT = 1.25; // CRUISE: gezinti hızı bisikletin tepe hızının bu kadarı, en az ve en çok (m/s); FREE: bir neden yokken yardım bu hızdan önce fren yapmaz, yokuş hızını oyuncuya bırakır (patikada düz yol hızının TRAIL katı: yol dar, kenarı ağaç); BRAKE: sınır bu kadar aşılınca fren sıkılır, bu kadar kalınca bırakılır (m/s); TURNING: tam kırarken pedalın azaldığı pay; EDGE, SAVE: dudağa bu kadar saniye kala basılan Zıpla dudağa saklanır; FIT: tam kırılan yay bu kadar saniye açık olmalı
 
 export function createAssist({ player: P, ground, world, missions, store, bus, guide = null }) {
   const out = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto: false, hop: 0, loft: false, push: 0, pivot: 0, brace: false, rescue: false };
@@ -174,7 +174,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
         const skew = Math.abs(wrap(C.t.from.yaw - P.yaw)); if (C.side && d > 0.7 && (d > 3 || skew > 0.3)) cap(TURN + d * 0.1); else if (!C.side && skew > 0.5) cap(TURN + d * 0.25); else { goal = Math.max(goal, need); if (L.push && d < 9) out.push = need; }
       }
       else if (C.T) {
-        goal = P.vmax * 1.04; limit = goal; const slow = 2 * clamp(P.stop * 0.8, 1, 3.5); for (let d = 2; d < 4 + v * 1.5; d += 2.5) { const k = Math.abs(C.curv(lines.s + lines.way * d)); if (k > 0.02) cap(Math.sqrt(9.5 / k + slow * d)); }
+        goal = P.vmax * 1.04; limit = P.vmax * TRAIL; const slow = 2 * clamp(P.stop * 0.8, 1, 3.5); for (let d = 2; d < 4 + v * 1.5; d += 2.5) { const k = Math.abs(C.curv(lines.s + lines.way * d)); if (k > 0.02) cap(Math.sqrt(9.5 / k + slow * d)); }
         for (const j of C.T.jumps) { const d = j.sL - lines.s; if (d < -0.5 || lines.way < 0) continue; const need = Math.min(12, j.v * 0.99); if (d < 15) { goal = limit = need; if (L.push && d < 9) out.push = need; } else cap(Math.sqrt(need * need + 5 * d)); break; } // atlayışa hızı ayarlanmış varılır
       }
     }
@@ -196,9 +196,10 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     const more = Math.max(0, v - limit); over = more > over ? (wet ? more : Math.min(more, over + 14 * dt)) : Math.max(more, over - 10 * dt); wait = Math.max(0, wait - dt);
     const exact = out.push > 0 || !!lines.cur?.T && lines.w * grip > 0.3; // atlayışın istediği hız ve dar patika: orada süzülünmez, frende geç kalınmaz
     if (over > (wet ? 0.2 : exact ? 0.7 : BRAKE[0])) finger = true; else if (over < (wet ? 0.02 : BRAKE[1])) { if (finger) wait = 0.2; finger = false; }
-    const down = v > 3 && (P.stair.on || P.pitch < -0.14), deep = v > 3.2 && Math.abs(P.lean) > 0.62;
+    const down = v > 3 && (P.stair.on || P.pitch < -0.14), deep = v > 3.2 && Math.abs(P.lean) > P.strike - 0.02;
     if (v >= goal || down || deep || finger) feet = false; else if (wait <= 0 && (exact || v < goal * 0.92 || P.pitch > 0.05 || v < 3)) feet = true;
-    out.pedal = feet; out.brake = !finger ? 0 : wet ? clamp(haste / P.stop + 0.1, 0.15, 1) : clamp(0.36 + over * 0.2, 0.36, 0.95);
+    const most = Math.abs(P.steer) > 0.4 ? 0.48 : 0.95; // kırarken sıkılan fren arka tekeri kaydırır, bisiklet köşeyi dönmez, dümdüz gider: parmak gevşer
+    out.pedal = feet; out.brake = !finger ? 0 : wet ? clamp(haste / P.stop + 0.1, 0.15, 1) : clamp(0.36 + over * 0.2, 0.36, most);
   }
   function drive(input, v, s, dt) {
     pace(input, v, s, dt); const hold = missions?.pace ? missions.pace(P) : 99, stop = guide?.pace ? guide.pace() : 99; cap(hold); cap(stop || 99);
