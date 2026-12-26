@@ -65,7 +65,7 @@ YAN_UV, UST_UV = lambda v: np.column_stack([v[:, 2] + .5, v[:, 1] - 1.2]), lambd
 class Acik:
     """Alt sınıf verir: yuzey(p, kat) deliksiz dış yüz; oy(t, p, kat) açıklıklar; renk(yz, kat) -> (boya sınırları, yazıdan önceki, sonraki koşullar); MAL bölge -> malzeme; siperlik. kat 0 yakın, 1 orta, 2 uzak: uzakta çukur ve basamak yoktur, renk aynı yerde kalır."""
     SIRT = 0  # ensedeki kabarık sırtın boyu
-    PAY, DIKIS = 0, .6  # siperlikten kabuğa kayan üçgen oranı; kabukta boya sınırının yerinde durma gücü
+    PAY, DIKIS = 0, (.6, .6, .6)  # siperlikten kabuğa kayan üçgen oranı; kabukta boya sınırının yerinde durma gücü
     CENTIK = [(-.03, 1.6215), (.0150, 1.6215), (.0235, 1.6150), (.0290, 1.5900), (-.03, 1.5900)]
     MAL = {'yuva': ('shellC', None), 'kara': ('dark', None), 'ic': ('liner', None), 'petek': ('petek', YAN_UV), 'petekust': ('petek', UST_UV)}
     def ic(s, keskin, genis=.0835):
@@ -154,7 +154,7 @@ class Hiz(Acik):
 # ---------------------------------------------------------------- onsoz: pürüzsüz, toplu kabuk; yanda petekli uzun bıçak pencere, tepede alından enseye inen iki oluk
 class Onsoz(Acik):
     """Keskin yüz yoktur: çizgiler olukların ve pencerelerin kenarlarıdır, hepsi alından çıkıp ensede birbirine yaklaşır. Pencerelerin tabanı renkli petektir; kirişler petekle dış yüz arasında durur."""
-    C, W, SIRT = (.036, 1.672), .1075, .0026
+    C, W, SIRT, DIKIS = (.036, 1.672), .1075, .0026, (.6, 1.2, .6)
     UST = [(.1690, 1.6885), (.1726, 1.6965), (.1718, 1.7080), (.1655, 1.7235), (.1545, 1.7385), (.1385, 1.7525), (.1165, 1.7645), (.0890, 1.7735), (.0590, 1.7780), (.0300, 1.7780), (.0010, 1.7735), (-.0270, 1.7645), (-.0530, 1.7505), (-.0745, 1.7320), (-.0910, 1.7100),
            (-.1000, 1.6880), (-.1020, 1.6600), (-.0940, 1.6100), (-.0600, 1.5700), (0, 1.5500), (.0800, 1.5550), (.1350, 1.5900), (.1600, 1.6300), (.1680, 1.6650)]
     ALT = [(.1690, 1.6885), (.1726, 1.6965), (.1718, 1.7080), (.1655, 1.7235), (.1530, 1.7370), (.1300, 1.7500), (.0890, 1.7610), (.0300, 1.7640), (-.0100, 1.7570), (-.0480, 1.7400), (-.0720, 1.7200), (-.0855, 1.7010), (-.0905, 1.6840), (-.0885, 1.6640), (-.0650, 1.6115),
@@ -178,10 +178,10 @@ class Onsoz(Acik):
     def __init__(s):
         k = lambda X, R: (X ** 2.25 + R ** 2.25) ** (1 / 2.25); s.ust, s.alt = kutle(s.UST, s.C, s.W, k, keskin=(0,)), kutle(s.ALT, s.C, s.W - .0004, k, keskin=(0, 13, 14)); s.ic((1, 8))
         s.kusak = Y.cokgen('yan', np.vstack([Y.cizgi(s.KUSAK[0]), s.KUSAK[1]]), ham=True); s.yuva, s.iz = Y.cokgen('yan', s.YUVA, ham=True), Y.cokgen('yan', Y.halka(s.YUVA), ham=True); s.bicak = Y.cokgen('yan', np.vstack([Y.cizgi(s.BICAK[0]), Y.cizgi(s.BICAK[1])]), r=.0045); s.kas = pch(s.BICAK[0])
-        s.kiris, s.tepe, s.alin, s.ense, s.yanak = cok('yan', s.KIRIS), cok('ust', s.TEPE, r=.0045), cok('on', s.ALIN, r=.0035), cok('on', s.ENSE), cok('yan', s.YANAK, r=.0035); s.omurga = Y.cokgen('on', s.OMURGA, r=.0015)
+        s.kiris, s.tepe, s.tepe_ic, s.alin, s.ense, s.yanak = cok('yan', s.KIRIS), cok('ust', s.TEPE, r=.0045), cok('ust', s.TEPE[:3]), cok('on', s.ALIN, r=.0035), cok('on', s.ENSE), cok('yan', s.YANAK, r=.0035); s.omurga = Y.cokgen('on', s.OMURGA, r=.0015)
         s.oluk = Y.cokgen('ust', np.vstack([Y.cizgi([(.0165, .200), (.0165, .100), (.0165, .0500), (.0160, .0100), (.0120, -.0800)]), Y.cizgi([(.0230, -.0800), (.0330, -.0200), (.0395, .0400), (.0405, .1000), (.0400, .200)])]), r=.002)
         s.yazi = {'arka': Yazi(s.ust, (0, 1.7340, -.0850), (0, 1, .4), .024, .0191, 'arka', 'shellD', True), 'yan': Yazi(s.alt, (.106, 1.6790, -.0100), (0, 1, .06), .060, .0191, 'yan', 'shellB')}
-    tepeler = lambda s, p: np.maximum(s.tepe(p), 1.70 - p[:, 1])
+    tepeler = lambda s, p, kat=0: np.maximum((s.tepe_ic if kat else s.tepe)(p), 1.70 - p[:, 1])  # uzakta yalnız iki iç sıra
     agiz = lambda s, p: en_az(np.maximum(s.alin(p), .10 - p[:, 2]), en_cok(s.ense(p), p[:, 2] + .02, s.kusak(p) - .0008), s.yanak(p))
     def yuzey(s, p, kat=0):
         y = p[:, 1]; u = s.ust(p)
@@ -191,14 +191,20 @@ class Onsoz(Acik):
         a = s.alt(p) - (.0022 * np.clip(-np.maximum(s.omurga(p), p[:, 2] + .03) / .0024, 0, 1) if kat < 2 else 0); return np.minimum(np.maximum(u, -s.kusak(p) * .95), a)
     def oy(s, t, p, kat):
         if kat > 1: return t
-        if kat: return Y.cikar(t, np.maximum(en_az(s.bicak(p), s.tepeler(p), s.agiz(p)), -(t + .0070)))
+        if kat: return Y.cikar(t, np.maximum(en_az(s.bicak(p), s.tepeler(p, 1), s.agiz(p)), -(t + .0070)))
         d = Y.cikar(t, np.maximum(s.bicak(p), -(t + .0024)), pah=.0014); d = Y.cikar(d, en_cok(s.bicak(p) + .0022, -s.kiris(p), -(t + .0105)), pah=.0008)
         return Y.cikar(d, np.maximum(en_az(s.tepeler(p), s.agiz(p)), -(t + .0100)), pah=.0014)
     def renk(s, yz, kat):
-        delik = lambda p: en_az(s.bicak(p), s.tepeler(p), s.agiz(p)); once = [('sirt', lambda c, n: (s.oluk_ic(c) < 0)), ('alt', lambda c, n: s.kusak(c) < 0)]; a, b = lambda p: yz(p) + .0016, lambda p: yz(p) + (.0076 if kat < 1 else .0058); taban = lambda c, n: b(c) < 0; ust = lambda c, n: s.tepeler(c) < .002
-        if kat > 1: ara_ = lambda p: np.maximum(s.bicak(p), -s.kiris(p)); alin = lambda p: np.maximum(s.alin(p), .10 - p[:, 2]); return [s.kusak, s.oluk_ic, ara_, alin, s.tepeler], once, [('petek', lambda c, n: (en_az(ara_(c), alin(c)) < 0) & (yz(c) > -.004)), ('petekust', lambda c, n: (s.tepeler(c) < 0) & (np.abs(c[:, 0]) < .044) & (yz(c) > -.004))]
+        delik = lambda p: en_az(s.bicak(p), s.tepeler(p, kat), s.agiz(p)); once = [('sirt', lambda c, n: (s.oluk_ic(c) < 0)), ('alt', lambda c, n: s.kusak(c) < 0)]; a, b = lambda p: yz(p) + .0016, lambda p: yz(p) + (.0076 if kat < 1 else .0058); taban = lambda c, n: b(c) < 0; ust = lambda c, n: s.tepeler(c) < .002
+        if kat > 1: ic = lambda p: s.tepeler(p, 1); d = lambda p: en_az(s.bicak(p), np.maximum(s.alin(p), .10 - p[:, 2])); return [s.kusak, s.oluk_ic, d, ic], once, [('petek', lambda c, n: (d(c) < 0) & (yz(c) > -.004)), ('petekust', lambda c, n: (ic(c) < 0) & (yz(c) > -.004))]  # kirişler ayrı şerittir (ek)
         return [s.kusak, s.oluk_ic, a, b, s.yuva], once, [('yuva', lambda c, n: (s.yuva(c) < 0) & (s.ust(c) < -.0028) & (c[:, 2] > .05)), ('yuva', lambda c, n: (a(c) < 0) & ((s.bicak(c) < .001) | (delik(c) < .001))), ('kiris', lambda c, n: (s.bicak(c) < 0) & (s.kiris(c) < .0004) & (yz(c) > -.0034) & ((n * Y.birim(Y._egim(s.ust, c, 1e-3))).sum(1) > .8)), ('petek', taban), ('petekust', lambda c, n: taban(c, n) & ust(c, n))]
     oluk_ic = lambda s, p: np.maximum(np.abs(p[:, 0]) - np.interp(p[:, 2], (-.08, .01, .05, .2), (.0120, .0160, .0165, .0165)), 1.70 - p[:, 1])  # iki oluğun arasındaki sırt
+    def ek(s, p):
+        super().ek(p)
+        for a, b, c, d in s.KIRIS:  # uzakta kiriş, pencerenin üstünde boyalı ince şerit
+            V = np.array([[Y.en(s.ust, [z], [y], .0008, b=.13)[0], y, z] for t in (.24, .52, .84) for u, v in ((a, d), (b, c)) for z, y in [np.add(u, np.subtract(v, u) * t)]]); N = Y.birim(Y._egim(s.ust, V, 1e-3)); T = np.array([(0, 1, 2), (1, 3, 2), (2, 3, 4), (3, 5, 4)]); T = T if np.cross(V[1] - V[0], V[2] - V[0]) @ N[0] > 0 else T[:, ::-1]
+            for keep in (7, 5):
+                for i in (1, -1): p.add((V * [i, 1, 1], N * [i, 1, 1], T[:, ::i]), 'shell', keep, w='head', uv=np.tile(BOS, (6, 1)))
     def siper(s, kat):
         alt = pch([(z, y - .0045) for z, y in s.YUVA[8:]] + [(.070, 1.6930), (.088, 1.6930)])  # kanat izden biraz aşağı iner: alt kenarı tek çizgide iz keser
         ist = s.levha(kat, np.r_[np.arange(.070, .154, .007), np.arange(.154, .257, .0115)], pch([(.070, 1.7780), (.110, 1.7680), (.126, 1.7640), (.145, 1.7640), (.170, 1.7650), (.200, 1.7640), (.230, 1.7605), (.256, 1.7555)]), pch([(.070, .0560), (.112, .0555), (.140, .0550), (.170, .0550), (.200, .0555), (.256, .0580)]),
@@ -211,7 +217,7 @@ class Onsoz(Acik):
 # ---------------------------------------------------------------- mahalle: yuvarlak kabuk, az sayıda büyük oval pencere, çıtçıtlı kısa güneşlik
 class Mahalle(Acik):
     """Sokak ve toprak pisti kaskı: tek kırık, şakaktan enseye yükselen renk çizgisidir. Pencereler yuvarlak uçlu yarıklardır, kabuğun eğimine uyar."""
-    C, W, PAY, DIKIS = (.036, 1.672), .1080, .30, 3
+    C, W, PAY, DIKIS = (.036, 1.672), .1080, .30, (3, 3, 3)
     UST = [(.1690, 1.6885), (.1732, 1.6975), (.1732, 1.7090), (.1692, 1.7240), (.1598, 1.7395), (.1445, 1.7535), (.1225, 1.7650), (.0940, 1.7735), (.0620, 1.7783), (.0290, 1.7785), (-.0020, 1.7738), (-.0310, 1.7635), (-.0565, 1.7480), (-.0762, 1.7280), (-.0888, 1.7045),
            (-.0935, 1.6780), (-.0905, 1.6500), (-.0790, 1.6200), (-.0600, 1.5750), (0, 1.5500), (.0800, 1.5550), (.1350, 1.5900), (.1600, 1.6300), (.1680, 1.6650)]
     ETEK = [(-.13, 1.6110), (-.0760, 1.6130), (-.0640, 1.6105), (-.0280, 1.6130), (-.0130, 1.6205), (.0070, 1.6400), (.0220, 1.6500), (.0600, 1.6600), (.1690, 1.6885), (.20, 1.6963)]
@@ -254,7 +260,7 @@ class Mahalle(Acik):
             return nokta(o + (q - o) * t[:, None], dy)
         def yuzu(sira, yon, keep, mat):
             for i in (1, -1):
-                P, N = np.vstack(sira) * [i, 1, 1], np.vstack(yon) * [i, 1, 1]; m = len(sira[0]); T = np.array([t for r in range(len(sira) - 1) for k in range(m - 1) for a in [r * m + k] for t in ((a, a + 1, a + m), (a + 1, a + m + 1, a + m))]); c = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); T[(c * N[T].mean(1)).sum(1) < 0] = T[(c * N[T].mean(1)).sum(1) < 0][:, ::-1]; p.add((P, Y.birim(N), T), mat, keep, w='head')
+                P, N = np.vstack(sira) * [i, 1, 1], np.vstack(yon) * [i, 1, 1]; m = len(sira[0]); T = np.array([t for r in range(len(sira) - 1) for k in range(m - 1) for a in [r * m + k] for t in ((a, a + 1, a + m), (a + 1, a + m + 1, a + m))]); c = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); T[(c * N[T].mean(1)).sum(1) < 0] = T[(c * N[T].mean(1)).sum(1) < 0][:, ::-1]; p.add((P, Y.birim(N), T), mat, keep, w='head', uv=np.tile(BOS, (len(P), 1)))
         for keep, m, n in ((1, 13, 3), (7, 9, 2), (5, 6, 2)):
             q = G[np.unique(np.linspace(0, len(G) - 1, m).astype(int))]; r, uc = kok(q), nokta(q); o = np.column_stack([r[:, 0], r[:, 2]]); L = [nokta(o + (q - o) * t) for t in np.linspace(0, 1, n)]; ust = [np.column_stack([3.8 * a[:, 0], np.ones(len(a)), np.full(len(a), .18)]) for a in L]; alt = [a - [0, KAL, 0] for a in L]; one = Y.birim(uc - r + [0, 0, 1e-5]); yuzu(L, ust, keep, 'shellE')
             if keep != 5: yuzu(alt, [-u for u in ust], keep, 'plastic')
@@ -288,7 +294,7 @@ SERI = ((1, 0, .0016, 2640, .0013, 640), (7, 1, .0020, 940, .0016, 300), (5, 2, 
 def kask(H, ad):
     s = MODEL[ad](); p = SPart(ad, H.rig); p.opt = {'ilk': 1, 'scale': .02, 'floor': .06, 'floors': {**K.TABAN, 'shellE': .45, 'liner': .25, 'plastic': .3, 'dark': 0}, 'alone': True, 'own': True}; Kf = yuz.Kafa(yuz.biciml(H))
     for keep, kat, h, n, hs, ns in SERI:
-        ada = (6e-6, 2e-5, 6e-5)[kat]; k = int(ns * s.PAY); dok(p, keep, s.kabuk(kat), n + k, h, ada=ada, dikis=s.DIKIS)
+        ada = (6e-6, 2e-5, 6e-5)[kat]; k = int(ns * s.PAY); dok(p, keep, s.kabuk(kat), n + k, h, ada=ada, dikis=s.DIKIS[kat])
         if hasattr(s, 'siper'): dok(p, keep, s.siper(kat), ns - k, hs, ada=ada, dikis=(.6, 3, 20)[kat])
     s.ek(p)
     kayislar(p, Kf); kadran(p, (0, 1.6060, -.0600), (0, -.12, -1)); return p
