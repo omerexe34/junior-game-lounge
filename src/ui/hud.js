@@ -46,10 +46,10 @@ export function createHud(ctx) {
     h('div.botmid', null, prompt, h('div.kestirme.sees', null, lift, garage))), setStill = toggler(el, 'still');
 
   // --- Olaylar ---
-  let counting = 0, popTo = 0, runTo = 0, dirty = false, total = 0, mult = 1, wordTo = 0, wordAt = -1e9, wordRank = 0, wake = '', kept = null, noteTo = 0;
+  let counting = 0, popTo = 0, runTo = 0, dirty = false, total = 0, mult = 1, wordTo = 0, wordRank = 0, wake = '', kept = null, noteTo = 0;
   const pat = (node, k) => { if (!reduced()) node.animate?.([{ transform: `scale(${k})` }, { transform: 'none' }], { duration: 150, easing: 'ease-out' }); };
-  /** Tek kısa söz. Aynı anda birkaçı gelirse en önemlisi kalır. */
-  function say(s, rank = 1, ms = POP) { const now = performance.now(); if (now - wordAt < 400 && rank < wordRank) return; wordAt = now; wordRank = rank; wordTo = now + ms; setWord(s); showWord(true); }
+  /** Tek kısa söz. Duran sözü ondan önemsizi silmez. */
+  function say(s, rank = 1, ms = POP) { const now = performance.now(); if (now < wordTo && rank < wordRank) return; wordRank = rank; wordTo = now + ms; setWord(s); showWord(true); }
   /** Sürerken bildirim çıkmaz: kısacık uyarı tek satırda geçer, uzunu durmayı bekler, ödül hiç yazılmaz. */
   function toast(e) {
     if (!e?.text) return; const now = performance.now(), moving = !was; if (!moving) { kept = e; noteTo = now + NOTE; return; }
@@ -58,7 +58,7 @@ export function createHud(ctx) {
   bus.on('toast', toast);
   bus.on('countdown', e => { showCount(e.n >= 0); setCount(e.n ? String(e.n) : t('Go!')); pat(countN, 1.6); counting = performance.now() + (e.n ? 1100 : 700); });
   bus.on('transfer', e => { if (!e.link) say(t('Transfer!'), 4); });
-  bus.on('chain', e => { if (e.phase !== 'link') return; say(e.best ? t('New best') : t('Stair to stair'), 5, LINK); if (e.n < 2) return; runTo = performance.now() + LINK; setRun(e.n); showRun(true); place.classList.remove('in'); popTo = popTo && 1; pat(halka, 1.35 + 0.05 * Math.min(7, e.n)); });
+  bus.on('chain', e => { if (e.phase !== 'link') { if (e.fell && runTo) runTo = 1; return; } say(e.best ? t('New best') : t('Stair to stair'), 5, LINK); if (e.n < 2) return; runTo = performance.now() + LINK; setRun(e.n); showRun(true); place.classList.remove('in'); popTo = popTo && 1; pat(halka, 1.35 + 0.05 * Math.min(7, e.n)); });
   bus.on('stairs', e => { if (e.phase === 'end' && e.n >= 10) say(tn('{n} step|{n} steps', e.n), 3); });
   bus.on('land', e => { if (e.seat) say(e.chain > 1 ? t('Stomped it ×{n}', { n: e.chain }) : t('Stomped it'), 3); else if (e.quality === 'perfect' && e.airTime > 0.7) say(t('Perfect landing'), 2); });
   bus.on('mission', e => { if (e.state === 'fail') say(t('Not this time'), 5); });

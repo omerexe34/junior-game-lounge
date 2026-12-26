@@ -132,7 +132,7 @@ export function createShots(M, bus, state) {
   bus.on('mission', e => { if (e.state === 'fail') S.fail(); else if (e.state === 'start') S.open(); });
   bus.on('result', e => { if (!e.fail) later('mission', e.medal === 'gold' ? 1.3 : 0.75, S[{ gold: 'medalGold', silver: 'medalSilver' }[e.medal]] || S.medalBronze); }); // madalya bitişte değil, sonuç kartında damgayla birlikte çalar
   bus.on('leap', () => S.alkis(0.9)); bus.on('dive', () => S.splash()); bus.on('plume', () => H('splash', 0.34, 0.7, 0, 0, 0.15));
-  bus.on('chain', e => { if (e.phase === 'link') { last.link = M.ctx.currentTime; S.link(e.n); } else if (e.money && !e.quiet) S.linkEnd(e.n); });
+  bus.on('chain', e => { if (e.phase === 'link') { last.link = M.ctx.currentTime; S.link(e.n); } else if (e.money) S.linkEnd(e.n); });
   bus.on('transfer', e => e.link || later('transfer', 0.85, () => S.transfer())); bus.on('simit', () => later('simit', 0.4, S.simit)); bus.on('milestone', () => later('milestone', 0.6, S.milestone)); bus.on('zone', () => once('zone', 12) && S.zone());
   bus.on('bell', () => S.bell()); bus.on('jump', e => S.jump(e.k ?? 0.5)); bus.on('takeoff', e => S.takeoff(e.vel?.length?.() ?? 8)); bus.on('bump', e => once('bump', 0.1) && S.bump(e.impact));
   bus.on('land', e => { if (e.airTime < 0.12 || e.quality === 'crash') return; S.land(e.impact, e.quality, state.player?.mat); const link = M.ctx.currentTime === last.link; if (e.seat) S.seat(sat((e.impact - 1) / 6), link ? 0 : e.chain); else if (e.quality === 'perfect' && !link) S.perfect(); });

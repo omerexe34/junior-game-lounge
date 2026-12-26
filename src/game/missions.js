@@ -133,9 +133,9 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     return level ? { kind: 'level', level } : stone ? { kind: 'mark', name: stone.name } : null;
   }
   /** Süren kombo da sayılır (final atlayışının hareketi karta yetişsin); sonradan yazılınca yalnız artanı ödenir. */
-  function countOpen() { chain.end(1, true); if (openCombo > counted) { purse.combo(openCombo, 1, counted); counted = openCombo; } }
+  function countOpen() { chain.bank(); if (openCombo > counted) { purse.combo(openCombo, 1, counted); counted = openCombo; } }
   /** Koşu dışında biriken: oyuncu durunca ya da bir ekran açılınca bir kez söylenir. */
-  function settle() { if (due || run && !run.free || !purse.waiting && openCombo <= counted) return; countOpen(); const bag = purse.close(); purse.tell(bag); if (bag.mark) say(t('Goal reached'), t(bag.mark.name), 'good'); }
+  function settle() { chain.bank(); if (due || run && !run.free) return; countOpen(); if (!purse.waiting) return; const bag = purse.close(); purse.tell(bag); if (bag.mark) say(t('Goal reached'), t(bag.mark.name), 'good'); }
 
   /* ---- Transfer ---- */
   function onLand(e) {
@@ -174,7 +174,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   bus.on('buy', () => check()); bus.on('equip', () => { slowT = 0; }); bus.on('setting', e => { if (e?.key === 'assist') { ease(); blipDirty = true; } });
   bus.on('level', () => purse.sync());
   bus.on('ui-open', e => { if (e?.screen === 'shop') { shopSeen = nextBuy()?.id; } });
-  bus.on('reset', () => { if (run) close(); due = null; openCombo = counted = 0; chain.drop(); banked.length = 0; shopSeen = null; rested.clear(); ride.reset(); purse.reset(); lines.forget(); ease(); syncWorld(); });
+  bus.on('reset', () => { if (run) close(); due = null; openCombo = counted = 0; chain.drop(0); banked.length = 0; shopSeen = null; rested.clear(); ride.reset(); purse.reset(); lines.forget(); ease(); syncWorld(); });
 
   /* ---- Altın dişliler ---- */
   function collect(p) {

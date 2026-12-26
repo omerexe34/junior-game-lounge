@@ -31,9 +31,21 @@ test('halka: uçarak başka bir merdivene inmek; kısa sıçrayış, aynı merdi
 });
 test('zincir yuvarlandıkça yaşar: LIFE saniye halkasız kalmak ve durmak bitirir, parası bir kez ödenir', () => {
   const g = setup(); for (const id of ['c9', 'c8', 'c7', 'c6']) { g.fly(g.P.pos, on(id, 5)); g.step(2); } assert.equal(g.n, 4); const was = g.store.data.money; g.step(LIFE - 1.5); assert.equal(g.n, 0);
-  assert.deepEqual(g.log.at(-1), { phase: 'end', n: 4, money: stairPay(4), fell: false, quiet: false }); assert.equal(g.store.data.money - was, stairPay(4)); assert.deepEqual(g.log.filter(e => e.best).map(e => e.n), []); g.step(9); assert.equal(g.log.filter(e => e.phase === 'end').length, 1);
+  assert.deepEqual(g.log.at(-1), { phase: 'end', n: 4, money: stairPay(4), fell: false }); assert.equal(g.store.data.money - was, stairPay(4)); assert.deepEqual(g.log.filter(e => e.best).map(e => e.n), []); g.step(9); assert.equal(g.log.filter(e => e.phase === 'end').length, 1);
   g.fly(g.P.pos, on('c5', 5)); g.step(0.2); g.fly(g.P.pos, on('c4', 5)); assert.equal(g.n, 2); g.P.speed = 0; g.step(1); assert.equal(g.n, 0);
   g.P.speed = 8; g.step(0.1); for (const id of ['c3', 'c2', 'c1', 'z3a', 'z2a', 'z1a']) { g.fly(g.P.pos, on(id, 1)); g.step(0.1); } assert.deepEqual(g.log.filter(e => e.best).map(e => e.n), [5]); // rekor bir kez söylenir
+});
+test('rekor üçün altındaysa da dördüncü halkada söylenir; ilk zincirde söylenmez', () => {
+  const g = setup(), run = () => { g.step(LIFE + 1, STREET); g.step(0.1, on('c10', 5)); }; for (const id of ['c9', 'c8']) { g.fly(g.P.pos, on(id, 5)); g.step(0.2); } run();
+  for (const id of ['c9', 'c8', 'c7', 'c6', 'c5']) { g.fly(g.P.pos, on(id, 5)); g.step(0.2); } assert.deepEqual(g.log.filter(e => e.best).map(e => e.n), [4]);
+});
+test('uçuş süreden sayılmaz: süre dolmadan kalkan atlayış zinciri uzatır', () => {
+  const g = setup(); g.fly(g.P.pos, on('c9', 5)); g.step(LIFE - 0.4); g.P.airborne = true; g.step(1.2); g.P.airborne = false; g.fly(g.P.pos, on('c8', 5)); assert.equal(g.n, 2);
+});
+test('ekran açmak zinciri bozmaz: o ana kadarki ödenir, sonra yalnız artanı; silinen kayda para düşmez', () => {
+  const g = setup(), was = g.store.data.money, fly = L => { for (const id of L) { g.fly(g.P.pos, on(id, 5)); g.step(0.2); } }, paid = () => g.store.data.money - was - (g.store.data.stats.stairRun >= 8 ? 500 : 0);
+  fly(['c9', 'c8', 'c7']); g.mi.settle(); assert.equal(g.n, 3); assert.equal(paid(), stairPay(3)); g.mi.settle(); assert.equal(paid(), stairPay(3)); fly(['c6', 'c5']); assert.equal(g.n, 5); g.bus.emit('crash', { impact: 5 }); assert.equal(paid(), stairPay(3), 'ödenen geri alınmaz'); assert.equal(g.log.at(-1).money, 0);
+  g.step(0.2, on('c10', 5)); fly(['c9', 'c8', 'c7', 'c6']); g.store.reset(); const fresh = g.store.data.money; g.step(LIFE + 1); assert.equal(g.n, 0); assert.equal(g.store.data.money, fresh); assert.equal(fresh, createStore(createBus(), { storage: null }).data.money);
 });
 test('kaza zinciri bitirir, yardımın bıraktığı pay ödenir; başka yere konan sürücü yeniden başlar', () => {
   for (const keep of [0, 0.5]) { const g = setup(keep); for (const id of ['c9', 'c8', 'c7']) { g.fly(g.P.pos, on(id, 5)); g.step(0.2); } const was = g.store.data.money; g.bus.emit('crash', { impact: 5 }); assert.equal(g.n, 0); assert.equal(g.store.data.money - was, Math.round(stairPay(3) * keep)); assert.equal(g.log.at(-1).fell, true); }
@@ -50,6 +62,7 @@ const W = makeWorld(), lab = createLab(W);
 test('iyi sürücü: her zincir hattı baştan sona tek zincirdir', () => {
   const least = { 'A Cascade': 9, 'B Zipper': 9, 'C Overpass': 8, 'D Elbows': 3, 'High Road': 8, 'Garden Steps': 5 };
   for (const k in CHAINS) { const r = lab.master(CHAINS[k]); assert.equal(r.crash, '', k); assert.ok(Math.max(...r.runs) >= least[k], `${k}: ${r.runs}`); }
+  const r = lab.master(CHAINS['D Elbows'], 'normal'); assert.ok(Math.max(...r.runs) >= 7, `The Elbows, normal: ${r.runs}`); // iki yana gidip gelen hatta yardımsız sürücü köşeleri kendisi keser
 });
 test('kasabanın her transferi halkadır; yalnız dama, mavnaya ve iskeleye inenler ve meydandan kalkan değildir', () => {
   const linked = new Set(), ride = (ids, level) => { for (const e of lab.master(ids, level).landed) if (e.link) linked.add(e.id); };
