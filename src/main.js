@@ -33,6 +33,7 @@ import { createAssist } from './game/assist.js';
 import { createAvatar } from './game/avatar.js';
 import { createGuide } from './game/guide.js';
 import { createMissions } from './game/missions.js';
+import { createRoomRace } from './game/race-room.js';
 import { createFinale } from './game/finale.js';
 import { createLessons } from './game/lessons.js';
 import { freeThumbs } from './ui/thumbs.js';
@@ -149,7 +150,7 @@ async function boot() {
     travel(id) { const s = world.shuttleStops.find(q => q.id === id); if (s) { missions.active && missions.abort(); teleport(s.x, s.y, s.z, s.yaw); bus.emit('toast', { text: t(s.name), sub: t('The shuttle dropped you off'), kind: 'info' }); } },
     /** Yukarı çık: istenen (yoksa sıradaki) hattın tepesine. liftList: hangisi olduğunu seçtirir. */
     lift(id = missions.nextLine()?.id) { if (!demo && missions.rollPoint(id)) cut(() => fly(id)); }, liftList() { ui.open('quick'); }, garage() { ui.open('garage'); }, /** Oyna nereden başlatır: hattın adı ya da kalınan yer. Sürüşten dönerken başlık, yer kaydedilmeden (perdeden) önce açılır. */ where: () => (resumeAt || !demo ? t('Where you left off') : t(missions.nextLine()?.name || '')),
-    startMission(id) { if (missions.rollPoint(id) && !missions.rivals.ready()) return actions.lift(id); /* rakipli yarış listeden ışıklarla başlar */ const at = missions.startPoint(id); if (!at) return missions.start(id); if (missions.active) missions.abort(); teleport(at.x, at.y, at.z, at.yaw, () => missions.start(id)); /* önce ışınlan, sonra başlat: yoksa kendi ışınlanmamız hile sayılır */ }, abortMission() { missions.abort(); },
+    startMission(id) { if (missions.rollPoint(id) && !missions.rivals.ready()) return actions.lift(id); /* rakipli yarış listeden ışıklarla başlar */ const at = missions.startPoint(id); if (!at) return missions.start(id); if (missions.active) missions.abort(); teleport(at.x, at.y, at.z, at.yaw, () => missions.start(id)); /* önce ışınlan, sonra başlat: yoksa kendi ışınlanmamız hile sayılır */ }, abortMission() { missions.abort(); }, /** Odadaki herkese bu hatta yarış önerir. */ raceTogether(id) { crewRace?.offer(id); },
     /** Transferin gerisine götürür ve onu hedef yapar. Önce ışınlan, sonra başlat: ışınlanma göreve hile sayılmasın. */
     gotoTransfer(id) { const at = missions.runUp(id); if (missions.active) missions.abort(); if (at) teleport(at.x, at.y, at.z, at.yaw, () => missions.start(id)); else missions.start(id); },
     preview(l) { shown = l || store.data.loadout; shopRoom.show?.setLoadout(shown); }, focus(s) { shopRoom.show?.focus(s); }, /** Vitrinde dokunulan parçanın yuvası. */ pick(x, y) { return shopRoom.show?.pick(x, y); },
@@ -225,7 +226,9 @@ async function boot() {
   const roomScreens = { shop: 1, garage: 1 }; 
 
   let net = null, others = null, crew = null, titled = false; const R = missions.rivals, friends = () => !!net?.room && net.riders.size > 0, whom = () => others?.source(friends() || !R.ready() ? null : R); R.busy = friends;
-  const opened = openNet({ store, bus, world, player: P, ground, reach: native.reach }).then(n => { net = n; ui.bind({ net }); arrive(); }); // birlikte sürüş; oyuncu istemeden ağa çıkmaz
+  /** Arkadaşların yarışı başlıyor: hangi ekranda olursa olsun oyuncu çizgiye gelir. */
+  function summon(at, then) { ui.close(); audio.unlock(); hush(); const go = () => (veiled ? setTimeout(go, 60) : cut(() => { if (demo) endDemo(); endCrash(); ph.clearSafe(); ph.place(at.x, at.y, at.z, at.yaw); bus.emit('respawn', { travel: true }); then(); })); go(); }
+  let crewRace = null; const opened = openNet({ store, bus, world, player: P, ground, reach: native.reach }).then(n => { net = n; ui.bind({ net, together: crewRace = createRoomRace({ net, missions, ground, bus, enter: summon }) }); arrive(); }); // birlikte sürüş; oyuncu istemeden ağa çıkmaz
   /** Öteki sürücüler: odadaki insanlar ya da yarıştaki rakipler. İkisi bir arada olmaz: arkadaşlarla sürerken rakip onlardır. İlk odada ya da ilk inişten sonra yüklenir: yeni oyuncu bedelini ödemez. */
   const drawOthers = async () => { if (crew) return whom(); crew = true; await opened; others = (await import('./game/others.js')).createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }); R.warm(); whom(); };
   bus.on('net', () => { if (net?.room || others) drawOthers(); }); bus.on('mission', e => { if (e.state !== 'start') drawOthers(); }); bus.on('setting', () => { if (others) whom(); });

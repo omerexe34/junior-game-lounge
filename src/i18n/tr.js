@@ -243,6 +243,8 @@ export default {
   'You': 'Sen',
   '{s} s behind {name}': '{name} {s} sn önde',
   'First across the line': 'Çizgiyi ilk sen geçtin',
+  'Still riding': 'Hâlâ yolda',
+  'Out': 'Bıraktı',
   '{m} m down, {n} m long': '{m} m iniş, {n} m yol',
   'Your best: {best}': 'En iyin {best}',
   'Trick jams': 'Meydanlar',

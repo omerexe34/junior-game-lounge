@@ -91,12 +91,13 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   /* ---- Görev yaşam döngüsü ---- */
   const rivals = createRivals({ ground, store, bus, count: quality?.level === 'low' ? 3 : 5 }), alone = { on: false, racing: false, place: 0, of: 0, begin: off, update: off, gap: () => null, end: () => null }; // alone: ilk iniş sessizdir, oyuncu tek başına iner
   const ctx = { store, bus, markers, ghost, rivals, ground, lines, gentle: false, say, finish, fail, close };
-  function close() { run = null; if (rivals.on && rivals.phase !== 'after') rivals.end(); markers.gates(null); ghost.hide(); blipDirty = true; goalT = 0; }
+  function close() { run = null; if (ctx.rivals.friends) ctx.rivals.end(); if (rivals.on && rivals.phase !== 'after') rivals.end(); markers.gates(null); ghost.hide(); blipDirty = true; goalT = 0; }
   /** flying: hat tepesinden, yuvarlanırken başlar (fly); sürmekte olan görev o zaman sessizce kapanır, yukarı çıkmak zaten bilerek yapılır. */
-  function start(id, flying = false) {
-    const it = items.get(id); if (!it) return null; if (run) { if (run.free || flying) close(); else abort(); }
+  /** field: yanındakiler rakipler değilse kim (race-room.js). */
+  function start(id, flying = false, field = null) {
+    const it = items.get(id); if (!it) return null; if (run) { if (run.free || flying || field) close(); else abort(); }
     if (it.kind === 'delivery' && !it.points.length) return null;
-    ctx.gentle = lines.total() < GENTLE; ctx.rivals = lines.total() ? rivals : alone; run = RUNS[it.kind](ctx, it, flying); blipDirty = true; if (!run.free) bus.emit('mission', { state: 'start', id, name: it.name, kind: it.kind }); return run;
+    ctx.gentle = lines.total() < GENTLE; ctx.rivals = field || (lines.total() ? rivals : alone); run = RUNS[it.kind](ctx, it, flying); blipDirty = true; if (!run.free) bus.emit('mission', { state: 'start', id, name: it.name, kind: it.kind }); return run;
   }
   function finish({ money = 0, xp = 0, parts, medal = null, ...rest }) {
     const it = run.item; D.done[it.key] = it.count + 1; if (it.kind === 'race') lines.rode(it.id); close(); for (const [label, m] of parts) pay(m, 0, label); pay(0, xp, ''); const P = player?.pos; if (P) markers.burst(P.x, P.y + 1.8, P.z);
@@ -288,7 +289,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     player = p; time += dt; const P = p.pos, moved = last.set ? Math.hypot(P.x - last.x, P.y - last.y, P.z - last.z) : 0, jump = moved > 3 && (traveled || moved > 60 && !revived) ? moved : 0; traveled = revived = false; // düşüp uzun bir atlayışın gerisine dönmek ışınlanma değildir
     if (jump || !last.set && !came.set) { came.x = P.x; came.z = P.z; came.set = true; fresh = ARRIVED; } else if (fresh > 0) fresh -= dt;
     if (jump) last.set = false; store.stat('time', dt); if (p.mode === 'ride' && !p.airborne) store.stat('topSpeed', Math.abs(p.speed) * 3.6, 'max');
-    chain.update(dt, p); collect(p); const fell = stairDrop(dt, p, moved); if (fell > 0) store.stat('stairs', fell); if (!run || run.free) ride.update(time, p, jump > 0 || moved > 12); run?.update(dt, p, jump); rivals.update(dt, p, run); drift(p);
+    chain.update(dt, p); collect(p); const fell = stairDrop(dt, p, moved); if (fell > 0) store.stat('stairs', fell); if (!run || run.free) ride.update(time, p, jump > 0 || moved > 12); run?.update(dt, p, jump); rivals.update(dt, p, run); if (run && ctx.rivals.friends) ctx.rivals.update(dt, p, run); drift(p);
     if ((slowT -= dt) <= 0) { slowT = 1; check(); } if ((blipT -= dt) <= 0) blipDirty = true;
     if (Math.abs(p.speed) > 1.5) { restT = 0; purse.moved(); } else if (p.mode === 'crash' || p.airborne) restT = 0; else if ((restT += dt) > STILL) settle();
     if (due || goal && goal.y > P.y + AHEAD.up + 1) { goal = null; goalT = 0; } else if (!run) bore(dt, p); // finalde yeni iş gösterilmez; altına inilen iş geri çağırmaz

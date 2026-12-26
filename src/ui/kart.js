@@ -17,7 +17,7 @@ export function createCard(ctx) {
   const slip = h('div.fis', null, name, h('div.kderece', null, value, seal), note, aim, board, rows, h('div.ktoplam', null, sum, total), gift, next);
   let r = null, t0 = 0, told = true, hit = true, open = false, shown = -1;
   const go = fn => () => { if (performance.now() - t0 > GUARD) fn(); }, ready = () => !!ctx.missions?.nextBuy?.ok;
-  const again = ctx.btn('btn', t('Again'), go(() => ctx.leave(() => ctx.act(r.kind === 'race' ? 'lift' : 'startMission', r.id)))), garage = ctx.btn('btn', t('Garage'), go(() => ctx.open(ready() ? 'shop' : 'garage'))), free = ctx.btn('btn', t('Free ride'), go(() => ctx.leave()));
+  const again = ctx.btn('btn', t('Again'), go(() => ctx.leave(() => ctx.act(r.table?.friends ? 'raceTogether' : r.kind === 'race' ? 'lift' : 'startMission', r.id)))), garage = ctx.btn('btn', t('Garage'), go(() => ctx.open(ready() ? 'shop' : 'garage'))), free = ctx.btn('btn', t('Free ride'), go(() => ctx.leave()));
   const pic = photo(''), upName = h('h3'), drop = h('p'), card = h('div.mkart.resimli', null, pic, h('div', null, upName, drop), ctx.btn('btn.yellow', t('To the top'), go(() => ctx.leave(() => ctx.act('lift', r.up?.id))), { 'data-focus': true }));
   const el = h('section.screen.kart', { role: 'dialog', 'aria-label': t('Result') }, slip, h('div.kson', null, h('div.kkucuk', null, again, garage, free), card));
 
@@ -33,13 +33,15 @@ export function createCard(ctx) {
     if (P.length <= ROWS) return P; const run = P.find(p => p.run), top = P.filter(p => p !== run).slice(0, ROWS - 1 - !!run), L = run ? [...top, run].sort((a, b) => b.money - a.money) : top;
     return [...L, { label: t('Other'), money: P.reduce((n, p) => n + (L.includes(p) ? 0 : p.money), 0) }];
   }
-  /** Altı yarışçı, sırasıyla; oyuncunun satırı işaretlidir. */
-  function ranks(L) { board.replaceChildren(...L.map((o, i) => h(o.you ? 'div.sen' : 'div', null, h('b', null, String(i + 1)), h('span', null, o.you ? t('You') : o.name), h('small', null, t(byId[o.you ? ctx.store.data.loadout.bike : o.bike]?.name || '')), h('span', null, time(o.time))))); }
+  /** Altı yarışçı, sırasıyla; oyuncunun satırı işaretlidir. Kalabalık odada ilk beş ile oyuncu. */
+  function ranks(L) { const me = L.findIndex(o => o.you), S = L.map((o, i) => [o, i]).filter(([, i]) => i < (me < 6 ? 6 : 5) || i === me); board.replaceChildren(...S.map(([o, i]) => h(o.you ? 'div.sen' : 'div', null, h('b', null, String(i + 1)), h('span', null, o.you ? t('You') : o.name), h('small', null, t(byId[o.you ? ctx.store.data.loadout.bike : o.bike]?.name || '')), h('span', null, o.time != null ? time(o.time) : o.out ? t('Out') : t('Still riding')))));
+    text(aim, me > 0 && L[me - 1].time != null ? t('{s} s behind {name}', { s: num(Math.max(0.1, L[me].time - L[me - 1].time), 1), name: L[me - 1].name }) : t('First across the line')); }
+  ctx.bus.on('table', L => { if (r?.table?.friends) { r.table = L; ranks(L); } }); // arkadaşlar birer birer iner
   function paint() {
     const race = r.kind === 'race', v = race ? r.time : r.score ?? null, m = r.fail ? null : r.medal, word = r.fail && v == null ? r.fail : null, g = r.gift; text(name, t(r.name));
     text(value, word || (v == null ? t('Delivered') : race ? time(v) : num(v))); value.classList.toggle('uzun', !!word || v == null); text(note, record(race, v)); text(aim, r.aim ? t('{medal}: {value}', { medal: t(MEDAL_NAME[r.aim.medal]), value: race ? time(r.aim.at) : num(r.aim.at) }) : '');
     seal.hidden = !m; seal.className = 'damga para var ' + m; text(seal, m ? upper(t(MEDAL_NAME[m])) : '');
-    const T = !r.fail && r.table || null, me = T ? T.findIndex(o => o.you) : -1; board.hidden = !T; if (T) { ranks(T); text(aim, me > 0 ? t('{s} s behind {name}', { s: num(Math.max(0.1, T[me].time - T[me - 1].time), 1), name: T[me - 1].name }) : t('First across the line')); }
+    const T = !r.fail && r.table || null; board.hidden = !T; if (T) ranks(T);
     const L = T ? [{ label: t('Total'), money: r.money }] : shorten(r.parts), one = L.length === 1;
     rows.replaceChildren(...(one ? [] : L).map(p => h('div', null, h('span', null, p.label), h('b', null, coins(p.money))))); text(sum, one ? L[0].label : t('Total')); rows.hidden = total.parentNode.hidden = !r.money;
     gift.hidden = !g; if (g) gift.replaceChildren(...(g.kind === 'item' ? [thumb(g.id), h('span', null, t('Gift')), h('b', null, t(g.name))] : g.kind === 'level' ? opened(g.level) : [h('span', null, t('Goal reached')), h('b', null, t(g.name))]));

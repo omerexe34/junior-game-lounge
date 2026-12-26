@@ -90,14 +90,15 @@ export function raceRun(ctx, item, flying = false) {
     update(dt, p, jump) {
       const q = p.pos; onBike = p.mode !== 'walk'; hop += dt; begun += dt; if (phase === 'run') launch(p);
       if (phase === 'fly') { clock += dt; if (along(P[0], q.x, q.z) > -0.2 || clock > ROLLING) { go(p); bus.emit('checkpoint', { i: 0, n: n - 1, time: 0, delta: null }); } last.x = q.x; last.y = q.y; last.z = q.z; return; } // az önceki ışınlanma da burada yutulur
-      if (phase !== 'goto' && jump && inPlace(p)) { phase = 'goto'; ghost.hide(); rivals.end(); markers.gates(P, 0); }
+      if (phase !== 'goto' && jump && !rivals.left && inPlace(p)) { phase = 'goto'; ghost.hide(); rivals.end(); markers.gates(P, 0); }
       if (phase === 'run' && jump) return ctx.fail(t('You left the race')); // yakındaki işarete dönmek de kestirme sayılır
-      if (phase === 'goto') { if (inPlace(p)) { phase = 'count'; count = COUNT; sum = 0; rivals.begin(item, 'grid', p); bus.emit('countdown', { n: COUNT }); } }
+      if (phase === 'goto' && rivals.left) { phase = 'count'; count = rivals.left(); rivals.begin(item); } // arkadaşlarla: saat sunucunundur, kimse beklenmez
+      else if (phase === 'goto') { if (inPlace(p)) { phase = 'count'; count = COUNT; sum = 0; rivals.begin(item, 'grid', p); bus.emit('countdown', { n: COUNT }); } }
       else if (phase === 'count') {
-        if (!inPlace(p)) { phase = 'goto'; rivals.end(); ctx.say(t('Too early'), t('Get back behind the gate'), 'bad'); }
-        else { const c = Math.ceil(count); count -= dt; if (count <= 0) { go(p); begun = 0; bus.emit('countdown', { n: 0 }); } else if (Math.ceil(count) < c) bus.emit('countdown', { n: Math.ceil(count) }); }
+        if (!rivals.left && !inPlace(p)) { phase = 'goto'; rivals.end(); ctx.say(t('Too early'), t('Get back behind the gate'), 'bad'); }
+        else { const c = Math.ceil(count); count = rivals.left ? rivals.left() : count - dt; if (count <= 0) { go(p); begun = 0; bus.emit('countdown', { n: 0 }); } else if (Math.ceil(count) < c && Math.ceil(count) <= COUNT) bus.emit('countdown', { n: Math.ceil(count) }); }
       } else {
-        sum += dt; clock += dt; if (whole) rec.step(dt, q, p.yaw); ghost.update(clock, dt, p); if (sum > limit) return ctx.fail(t('Time is up'), true);
+        const step = rivals.left ? Math.max(0, -rivals.left() - clock) : dt; sum += step; clock += step; if (whole) rec.step(dt, q, p.yaw); ghost.update(clock, dt, p); if (sum > limit) return ctx.fail(t('Time is up'), true);
         if (!onBike) { last.x = q.x; last.y = q.y; last.z = q.z; return; } // kapılar yalnız bisikletle geçilir
         const f = crossed(P[i], q); let hit = f > 0 ? i : 0, at = f; for (let k = i + 1; !hit && k <= Math.min(n - 1, aim + 1); k++) if ((at = crossed(P[k], q)) > 0) hit = k;
         stray(dt, q); if (hit) reach(hit, sum - dt * (1 - at)); else if (wide(q)) reach(n - 1, sum, true); else if (aim === i && f < 0 || !back && aim < n - 1 && behind(aim, q)) miss();
