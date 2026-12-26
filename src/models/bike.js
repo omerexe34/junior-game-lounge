@@ -49,7 +49,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   const group = new THREE.Group(); group.name = 'bisiklet'; const V = () => new THREE.Vector3();
   const points = { gripL: V(), gripR: V(), pedalL: V(), pedalR: V(), seat: V(), bb: V(), head: V(), axleF: V(), axleR: V(), lamp: V(), tail: V(), barDir: new THREE.Vector3(-1, 0, 0), pedalAngle: 0, quat: new THREE.Quaternion() };
   const bones = Array.from({ length: BONES }, () => new THREE.Matrix4()), B = bones, link = makeLinkState(), chassis = new THREE.Matrix4(), tmpA = [0, 0], tmpB = [0, 0], jA = [0, 0], jB = [0, 0];
-  const level = lod ? 3 : (LEVEL[quality?.lean ? 'lean' : quality?.level] || LEVEL.high)[game ? 1 : 0], flex = lod ? null : { uChain: { value: new Float32Array(CHAIN) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() } };
+  const level = lod ? 3 : (LEVEL[quality?.lean ? 'lean' : quality?.rich ? 'high' : quality?.level] || LEVEL.high)[game ? 1 : 0], flex = lod ? null : { uChain: { value: new Float32Array(CHAIN) }, uChainI: { value: new THREE.Vector4() }, uAxisP: { value: new THREE.Vector4() }, uAxisD: { value: new THREE.Vector4() } };
   const soil = { value: CLEAN }, lights = !lod && isLite(quality?.level) ? new Lights(light, 0.55) : null, own = lights && liteBike(lights, flex), dark = own && liteBikeDepth(own), palette = own ? null : new Palette(64); if (own && game && level > 2) shade = 0; // en sade ağın uzak kopyası olmaz; orada gölge haritası da yoktur (world/sun.js)
   let o = null, A = null, key = '', mesh = null, livery = null, artKey = '', rolled = 0, away = false; const last = {};
 

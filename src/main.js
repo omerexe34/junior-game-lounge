@@ -82,7 +82,7 @@ async function boot() {
   const step = async (p, s) => { early(p, s); await new Promise(r => setTimeout(r)); };
   await stocked; const world = await createWorld({ scene, renderer, ground, quality, textures, baked, progress: early });
   const life = createLife({ scene, world, ground, quality, mats: world.mats, bus });
-  const rain = createRain({ scene, level: quality.level, ground }), weather = createWeather({ mode: () => store.data.settings.weather, shared: () => !!net?.room && net.clock.ready, clock: () => (net?.room && net.clock.ready ? net.clock.now() : store.data.stats.time * 1000) });
+  const rain = createRain({ scene, level: quality.rich ? 'high' : quality.level, ground }), weather = createWeather({ mode: () => store.data.settings.weather, shared: () => !!net?.room && net.clock.ready, clock: () => (net?.room && net.clock.ready ? net.clock.now() : store.data.stats.time * 1000) });
   const missions = createMissions({ scene, world, ground, store, bus, quality }); if (missions.markers) missions.markers.eye = camera; // bakış dışındaki işaretler çizilmez
   world.env.setHour?.(store.data.settings.hour ?? 17.2);
   world.env.update(0.016, { camera, player: { pos: new THREE.Vector3(0, 0, 0) }, time: 0 }); renderer.compile(scene, camera); // gölgelendiriciler, aşağıdaki işler sürerken arka planda derlenir

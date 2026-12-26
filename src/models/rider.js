@@ -77,7 +77,7 @@ const ITEM = { kask: 'helmet', kaskb: 'helmet', kaskc: 'helmet', gozluk: 'goggle
  * light: telefonda (low, mid) ışığın geldiği yer (lite-light.js): sokak ya da dükkân odası.
  */
 export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, quality = null, game = false, only = null, shade = game ? 3 : 0, lazy = false, own = false, light = WORLD } = {}) {
-  const ql = quality?.level ?? quality ?? 'high', level = lod ? 3 : (LEVEL[quality?.lean ? 'lean' : ql] || LEVEL.high)[game ? 1 : 0]; look = { id: 'ten', skin: '#cc8f68', hair: '#2b1c13', eyes: '#5a3a20', ...look };
+  const ql = quality?.level ?? quality ?? 'high', level = lod ? 3 : (LEVEL[quality?.lean ? 'lean' : quality?.rich ? 'high' : ql] || LEVEL.high)[game ? 1 : 0]; look = { id: 'ten', skin: '#cc8f68', hair: '#2b1c13', eyes: '#5a3a20', ...look };
   const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, soil = { value: CLEAN }, lights = !lod && isLite(ql) ? new Lights(light, 1) : null, palette = lights ? null : new Palette(64), near = level < 2 || !game, cloth = lod ? null : new Cloth(near ? 1024 : 512), art = lod ? null : new Art(level < 1 ? 2048 : near || level < 3 ? 1024 : 512); // vitrin düşük ayarda da yakından bakar; telefonda sürüşte de kask yazısı bulanmasın
   group.name = 'surucu'; if (lights && game && level > 2) shade = 0; // en zayıf telefonda oyuncunun gölge haritası yoktur (world/sun.js)
   const bone = lights && riderBones(), dark = lights && liteRiderDepth(bone, wind), depth = lights ? { takim: dark, kumas: dark } : { takim: riderDepth(wind, palette), kumas: lod ? null : riderDepth(wind) };

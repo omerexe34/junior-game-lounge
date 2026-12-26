@@ -7,7 +7,7 @@ import { SHARED } from './materials.js';
  * ince, sık ve gerçek boydadır. Otun nerede bittiğini, boyunu ve rengini işlemci zemin haritasından okur: 8x8 hücrelik öbeklerin yalnız yeni girilenleri hesaplanır, görünen hücreler sıkışık bir
  * tampona yazılır. Köşe gölgelendiricisi doku okumaz (eski Mali'de pahalıdır), piksel dokuyu ve güneş haritasını okur. Yol ve patika kenarında ot kısalıp biter, yapıların altında hiç yoktur: kenar çizgisi hep görünür.
  */
-export const GRASS = { low: { cell: 0.46, reach: 14, tufts: 2, most: 1200 }, mid: { cell: 0.4, reach: 22, tufts: 2, most: 2900 } }; // hücre (m), menzil (m), hücre başına öbek, en çok hücre
+export const GRASS = { low: { cell: 0.46, reach: 14, tufts: 2, most: 1200 }, mid: { cell: 0.4, reach: 22, tufts: 2, most: 2900 }, rich: { cell: 0.36, reach: 30, tufts: 2, most: 6400 } }; // hücre (m), menzil (m), hücre başına öbek, en çok hücre
 const MEAN = 0.2, SHOWN = 1.055 * MEAN ** (1 / 2.4) - 0.055; // dokunun orta parlaklığı (bkz. lite-prop.js)
 const SIDE = 8, CELLS = SIDE * SIDE, HASTE = 10; // öbeğin kenarı (hücre); bir karede en çok kaç öbek hesaplanır
 const full = v => (v === 1 ? 255 : v), smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -42,8 +42,8 @@ ${glslSun(own)}
 void main() { vec4 t = texture( uTuft, vUv ); float a = clamp( t.a * vCut.x + vCut.y, 0., 1. )${soft ? ' * vCut.z' : ''}; if ( a < ${soft ? '.12' : '.5'} ) discard; outColor = vec4( t.rgb * mix( vDark, vLit, pkSun( vSunN, vSunF ) ), a ); }`;
 
 /** ground: Ground (arazinin yüksekliği). macro: { size, data } gürültü, tuft: öbek dokusu. Dönen: { mesh, open(field), update(view), setDetail(k), count }. field: { W, H, base, green } (lite-terrain.js); green: otun payı, 1: üstü çimli duvar. */
-export function createGrass({ scene, ground, level, macro, tuft = null }) {
-  const G = GRASS[level], { cell, reach, tufts, most } = G, soft = SHARED.msaa, B = cell * SIDE, half = Math.ceil(reach / B), M = 2 * half + 2, { x0, z0, x1, z1 } = BOUNDS;
+export function createGrass({ scene, ground, level, rich = false, macro, tuft = null }) {
+  const G = GRASS[rich ? 'rich' : level], { cell, reach, tufts, most } = G, soft = SHARED.msaa, B = cell * SIDE, half = Math.ceil(reach / B), M = 2 * half + 2, { x0, z0, x1, z1 } = BOUNDS;
   // ---- ağ: hücre başına tufts dikdörtgen
   const P = [], I = [], at = new Float32Array(most * 4), ink = new Uint8Array(most * 8), geo = new THREE.InstancedBufferGeometry(); for (let b = 0; b < tufts; b++) { P.push(-1, 0, b, 1, 0, b, 1, 1, b, -1, 1, b); I.push(b * 4, b * 4 + 1, b * 4 + 2, b * 4, b * 4 + 2, b * 4 + 3); } geo.setIndex(I);
   const aAt = new THREE.InstancedBufferAttribute(at, 4), pair = new THREE.InstancedInterleavedBuffer(ink, 8); for (const a of [aAt, pair]) a.setUsage(THREE.DynamicDrawUsage);
