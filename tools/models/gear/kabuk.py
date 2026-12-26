@@ -366,7 +366,7 @@ def kadran(p, Kf, y=1.5840, r=.0135, pay=.0095):
 
 # ---------------------------------------------------------------- yontulan kask (jf/heykel.py)
 SEVIYE = ((1, 1), (7, 2), (5, 3))  # keep işareti, düzey (1 yakın, 2 orta, 3 uzak): her düzey kendi alanından ayrı yontulur
-MD = lambda v: np.stack([np.clip(v[:, 2] + .25, 0, 1), np.clip(v[:, 1] - 1.4, 0, 1)], 1)  # delikli yüz: uv metredir
+MD = lambda v: np.stack([np.clip((v[:, 2] + .15) * 2, 0, 1), np.clip((v[:, 1] - 1.4) * 2, 0, 1)], 1)  # delikli yüz: uv yarım metredir
 def _yazi(d, p):
     """Yazı karesinin kendi eksenlerinde yeri (-.5..5). d: dict(c, en, boy, kare, aci, yon). yon 'yan': c = (z, y), iki yanda da düz okunur; 'arka', 'on': c = (0, y), kaskı ortadan geçer. aci: yazının öne giden ucu kaç derece kalkık."""
     t = np.radians(d.get('aci', 0)); q = np.stack([p[:, 2] if d.get('yon', 'yan') == 'yan' else p[:, 0], p[:, 1]], 1) - d['c']; return q @ [np.cos(t), np.sin(t)] / d['en'], q @ [-np.sin(t), np.cos(t)] / d['boy']
@@ -378,7 +378,7 @@ def kur(p, tarif, bas=None, keep=SEVIYE):
     from jf import heykel as Y
     for k, lv in keep:
         for s in tarif(lv):
-            ad = list(s['etiket']); v, n, t, m = Y.yont(s['f'], *s['kutu'], s['h'], s['hedef'], s.get('renk', ()), s.get('kes', ()), ad, aci=s.get('aci', 32), dar=s.get('dar', 0.), ozel=s.get('ozel'), engel=(bas,) if bas is not None and lv > 1 else ()); u = np.zeros((len(v), 2)); sag = np.zeros(len(v), bool); sag[t.ravel()] = np.repeat(v[t][:, :, 0].mean(1) < 0, 3); mat = np.array([SPart_MID[s['etiket'][a][0]] for a in ad], np.uint8)[m]
+            ad = list(s['etiket']); v, n, t, m = Y.yont(s['f'], *s['kutu'], s['h'], s['hedef'], s.get('renk', ()), s.get('kes', ()), ad, aci=s.get('aci', 32), dar=s.get('dar', 0.), ozel=s.get("ozel"), engel=(bas,) if bas is not None and lv > 1 else ()); u = np.zeros((len(v), 2)); sag = np.zeros(len(v), bool); sag[t.ravel()] = np.repeat(v[t][:, :, 0].mean(1) < 0, 3); mat = np.array([SPart_MID[s['etiket'][a][0]] for a in ad], np.uint8)[m]
             for i, a in enumerate(ad):
                 g = s['etiket'][a][1]; q = m == i
                 if g is not None and q.any(): u[q] = g(v[q], sag[q])

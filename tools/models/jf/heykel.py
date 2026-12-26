@@ -95,6 +95,12 @@ def cikar(a, b, r=0.0, pah=0.0): return kes(a, -b, r, pah)
 def yumusak(a, b, k):
     """Yumuşak birleşim (kübik): iki kütle k genişliğinde birbirine akar."""
     h = np.maximum(k - np.abs(a - b), 0) / k; return np.minimum(a, b) - h * h * h * k / 6
+def kirma(d, yuk, aci):
+    """Karakter çizgisi: yüzey yuk = 0 çizgisinden sonra (yuk > 0) aci derece içeri kırılır; çizginin kendisi yerinde kalır. aci: sayı ya da nokta başına."""
+    a = np.radians(aci); return np.maximum(d, d * np.cos(a) + yuk * np.sin(a))
+def don(g, aci):
+    """Yan görünüşte yazılmış alanı, düşey eksende aci derece arkaya (+) ya da öne (-) dönmüş bakıştan okur: köşedeki yarık yüzeye dik kesilir. Yazıldığı eksen: |x| sin + z cos."""
+    c, s = np.cos(np.radians(aci)), np.sin(np.radians(aci)); return lambda p: g(np.stack([np.abs(p[:, 0]) * c - p[:, 2] * s, p[:, 1], np.abs(p[:, 0]) * s + p[:, 2] * c], 1))
 rampa = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
 def yumrampa(x, a, b): t = rampa(x, a, b); return t * t * (3 - 2 * t)
 
