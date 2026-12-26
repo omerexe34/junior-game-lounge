@@ -24,6 +24,8 @@ const TREADS = {
   lackey: { pitch: 0.0310, depth: 0.0056, shift: 0, rows: [[0.128, 0.25, 0.116, 0.150, 0, 0.95, 0], [0.262, 0.75, 0.086, 0.140, 0.12, 0.95, 0], [0.535, 0.50, 0.076, 0.130, 0.14, 0.92, 1], [0.840, 0.25, 0.120, 0.165, 0, 1.0, 2], [0.840, 0.75, 0.120, 0.165, 0, 1.0, 2]] },
   // Patika, hızlı: yarıklı küçük bloklar
   krypta: { pitch: 0.0320, depth: 0.0058, shift: 0.5, rows: [[0.130, 0.25, 0.100, 0.170, -0.06, 0.95, 0], [0.300, 0.75, 0.080, 0.150, 0.10, 0.95, 0], [0.555, 0.28, 0.070, 0.150, 0.10, 0.92, 1], [0.845, 0.25, 0.122, 0.150, 0, 1.0, 2], [0.810, 0.75, 0.105, 0.170, 0, 1.0, 2]] },
+  // Kuru ve taşlı yol: aralıklı iri dişler, ortada kaçık ikili, omuzda tek ve çift; dişlerin tepesi yoldan ağarmış, karkas siyahtır
+  hawker: { pitch: 0.0400, depth: 0.0072, shift: 0.5, worn: true, rows: [[0.150, 0.25, 0.104, 0.122, 0.18, 0.95, 0], [0.245, 0.75, 0.096, 0.126, -0.18, 0.95, 0], [0.530, 0.50, 0.094, 0.126, 0.16, 0.92, 1], [0.850, 0.26, 0.118, 0.134, 0, 1.0, 2], [0.830, 0.76, 0.112, 0.112, 0, 1.0, 2]] },
   // Her yol: küçük kare dişler, alçak
   street: { pitch: 0.0280, depth: 0.0033, shift: 0.5, rows: [[0, 0.25, 0.080, 0.150, 0, 0.95, 0], [0.200, 0.75, 0.074, 0.150, 0, 0.95, 0], [0.395, 0.25, 0.070, 0.145, 0, 0.93, 1], [0.590, 0.75, 0.070, 0.145, 0, 0.93, 1], [0.870, 0.25, 0.092, 0.165, 0, 1, 2], [0.845, 0.75, 0.085, 0.145, 0, 1, 2]] },
   // Beton, toprak rampa: sık ince ok dişleri, neredeyse kaygan
@@ -70,7 +72,7 @@ export function* wheelSteps(R, { tire, hub, art = {}, level, ids, seed = 0, bold
 
 function tyre(s, set, { R, kind, half, blocks, seed, wall, N, nB, nW, level, whole }) {
   const C = casing(R - (blocks ? (level > 1 ? kind.depth * 0.62 : kind.depth) : 0), half), back = i => { const [r, x, nr, nx] = C(i / nB * 0.44); return [x, r, nx, nr]; }, p = [], n = slices(R, kind, level) / SLICES;
-  set('tread'); for (let i = -nB; i <= nB; i++) p.push([...back(i), level > 1 ? 1 : 0.36]); s.lathe(p, N, { a0: level > 1 ? seed : 0, uv: level > 1 ? (k, a) => [a * n, 0.5 + 0.48 * (k / nB - 1)] : null });
+  set(kind.worn && level < 2 ? 'rubber' : 'tread'); for (let i = -nB; i <= nB; i++) p.push([...back(i), level > 1 ? 1 : 0.36]); s.lathe(p, N, { a0: level > 1 ? seed : 0, uv: level > 1 ? (k, a) => [a * n, 0.5 + 0.48 * (k / nB - 1)] : null });
   set('wall');
   for (const e of [1, -1]) {
     // Yanak: omuz dişlerinin dibinden topuğa. Yakında jantın bir parmak üstünde ince koruma çıkıntısı
@@ -95,10 +97,11 @@ function* knobs(s, set, { R, kind, half, seed, level }) {
   }, root = (q, a, lift) => { const p = pt(q, a, 1), r = Math.hypot(p[1], p[2]), k = 1 - (1 - lift) * deep * 1.35 / r; return [p[0] - Math.sign(q) * (1 - lift) * deep * 0.44, p[1] * k, p[2] * k]; }; // omuz dişinin dış yüzü: karkastan taşar, neredeyse dik iner
   set('tread');
   const slice = i => { for (const [q, f, bw, bh, sk, hi, type] of P) {
-    const a0 = (i + f) * st + seed, c = Math.cos(a0), d = Math.sin(a0), up = unit([q * 1.05, d, c]), side = type === 2 ? Math.sign(q) : 0, bevel = level === 0 || (level === 1 && type === 2 && deep > 0.004), z0 = bevel ? 0.85 : 0.96;
+    const a0 = (i + f) * st + seed, c = Math.cos(a0), d = Math.sin(a0), up = unit([q * 1.05, d, c]), side = type === 2 ? Math.sign(q) : 0, bevel = level === 0 || (level === 1 && type === 2 && deep > 0.004), z0 = bevel ? (kind.worn ? 0.86 : 0.85) : kind.worn ? 0.82 : 0.96;
     const at = (k, z, lift) => { const [u, v] = SQ[k], a = a0 + (v * bh * z + u * sk * 0.5) * st; return (u === side ? root : pt)(q + u * bw * z, a, far && side && u !== side ? Math.min(lift, 0.10) : lift); }; // telefonda omuz dişi içe doğru karkasa iner: iç yüzü çizilmez, arası da görünmez
     const V = (p, n, ao, u = 0, t = 0) => s.v(p[0], p[1], p[2], n[0], n[1], n[2], ao, u, t), skin = far && ((k, z) => [((i + f + SQ[k][1] * bh * z) / SLICES), 0.5 + 0.48 * (q + SQ[k][0] * bw * z) / 1.08]), map = (k, z) => (skin ? skin(k, z) : [0, 0]);
-    s.quad(...[0, 1, 2, 3].map(k => V(at(k, z0, hi + (bevel ? 0.02 : 0)), far && !side ? unit([SQ[k][0] * bw * 0.95, d, c]) : up, 1, ...map(k, z0))));
+    if (kind.worn) set('tread'); s.quad(...[0, 1, 2, 3].map(k => V(at(k, z0, hi + (bevel ? 0.02 : 0)), far && !side ? unit([SQ[k][0] * bw * 0.95, d, c]) : up, 1, ...map(k, z0))));
+    if (kind.worn) set('rubber'); // yalnız dişin tepesi aşınıp açılmıştır
     for (let e = 0; e < 4; e++) {
       const g = (e + 1) % 4, nx = (SQ[e][0] + SQ[g][0]) * 0.5, nt = (SQ[e][1] + SQ[g][1]) * 0.5; if (far && nx && nx !== side) continue; // telefonda kalıbın yan, omuz dişinin iç yüzü görünmez
       const m = unit([nx + up[0] * 0.2, nt * c + up[1] * 0.2, -nt * d + up[2] * 0.2]), low = far ? (side ? 0.08 : 0.28) : -0.08;

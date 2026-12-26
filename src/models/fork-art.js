@@ -50,7 +50,7 @@ const ART = {
       L.bar(t - 0.044, t, b - 0.0180, b + 0.0180); for (const [k, y] of [['ROK', t - 0.0210], ['KO', t - 0.0415]]) { const e = L.left ? 1 : -1, q = 0.0180 / CAP, n = glyphs(k), a = 0.0310 / n.w; L.ink(k, '#000', 0, a * e, q, 0, T1 - y, b - e * 0.0155 - L.s0); }
       L.bar(INK, T1, -1, 1); return; // köprü kolundaki seri adının mürekkebi (zek.yazi)
     }
-    const c = L.r * 1.14, k = L.left ? -1 : 1, t = 0.254 + up, sx = w.model.length > 3 ? 0.86 : 1.16, e = L.down(w.model, t, c, 0.0320, { len: Math.min(glyphs(w.model).w * 0.00016 * sx, t - 0.110) }) - 0.007; L.down('rokkos', e, c - k * 0.0060, 0.0128, { len: 0.056 }); L.down(w.line, e, c + k * 0.0088, 0.0072, w.line.length > 4 ? { len: 0.056 } : {});
+    const c = L.r * 1.14, k = L.left ? -1 : 1, t = 0.254 + up; if (w.line === 'silver') return void L.down('rokkos', 0.222 + up, c, 0.0250, { len: 0.140 }); /* sade seri: bacakta yalnız marka */ const sx = w.model.length > 3 ? 0.86 : 1.16, e = L.down(w.model, t, c, 0.0320, { len: Math.min(glyphs(w.model).w * 0.00016 * sx, t - 0.110) }) - 0.007; L.down('rokkos', e, c - k * 0.0060, 0.0128, { len: 0.056 }); L.down(w.line, e, c + k * 0.0088, 0.0072, w.line.length > 4 ? { len: 0.056 } : {});
   },
   /** Önce iri model adı, altında aile adı, onun arkasında ince marka: beyaz yazı, boydan boya. */
   marzano(L, w, up, o) { const k = L.r / 0.0235, c = L.r * 1.20, d = L.left ? -1 : 1, e = L.down(w.model, (o.kind === 'dirt' ? 0.226 : 0.250) + up, c, 0.0400 * k, { sx: 1.05 }) - 0.009, n = L.down('bombard', e, c - d * 0.0055 * k, 0.0205 * k, { len: e - 0.058 }); L.down('marzano', e, c + d * 0.0128 * k, 0.0078 * k, { len: (e - n) * 0.62 }); },

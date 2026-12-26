@@ -741,6 +741,9 @@ export default {
 
   // Dükkân: bisikletler (adlar çevrilmez)
   'Short stairs and kerbs': 'Kısa merdiven ve kaldırım',
+  'Kerbs, stairs, whole city': 'Kaldırım, merdiven, bütün şehir',
+  'Strong, light on the finger': 'Güçlü, parmağa hafif',
+  'Square knobs, tan at the back': 'Köşeli diş, arkada bej yanak',
   'Long stairs, forest trails': 'Uzun merdiven, orman yolu',
   'Jumps, barspins, tailwhips': 'Tümsek, barspin, tailwhip',
   'Walls, rails, stair gaps': 'Duvar, korkuluk, merdiven boşluğu',
