@@ -169,6 +169,8 @@ export default {
   'Delete my save': 'Kaydı sil',
   'You start over, your settings stay': 'Oyuna baştan başlarsın, ayarların kalır',
   'Look speed': 'Bakış hızı',
+  'Head movement': 'Baş hareketi',
+  'Helmet camera. Turn it down if you get dizzy': 'Kask kamerası için. Başın dönerse azalt',
   'Looking up and down': 'Dikey bakış',
   'Normal|look': 'Düz',
   'Inverted|look': 'Ters',
