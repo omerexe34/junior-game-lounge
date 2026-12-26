@@ -1,7 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { FAR, NEAR, createEye, fovOf } from '../src/game/telefon-goz.js';
 import { createAlbum, memory } from '../src/game/telefon-album.js';
-import { frameOf, videoType, withDuration } from '../src/game/telefon-kayit.js';
+import { createRecorder, frameOf, videoType, withDuration } from '../src/game/telefon-kayit.js';
 import { createFiles } from '../src/core/native.js';
 
 const DT = 1 / 60, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -31,6 +31,14 @@ test('dibinden geçen sürücü kareye sığar: yakınlaştırılmış objektif 
 });
 test('zıplayan sürücü de kaybolmaz ve takip bırakılınca bakış olduğu yerde durulur', () => {
   const E = createEye(), t = rider(); E.start(0, 0); run(E, 1, t); let far = 0; t.vy = 7; run(E, 1.4, t, () => { t.vy -= 9.8 * DT; t.y = Math.max(1, t.y + t.vy * DT); far = Math.max(far, Math.abs(where(E, t)[1])); }); assert.ok(far < 0.95, far.toFixed(2)); const y = E.lookYaw; E.lose(); run(E, 1); assert.ok(Math.abs(wrap(E.lookYaw - y)) < 0.05);
+});
+test('arkadaş başka yere ışınlanınca telefon kırbaç gibi savrulmaz, dönüp onu bulur', () => {
+  for (const x of [-20, 20, 3]) { const E = createEye(), t = rider(); E.start(0, 0); run(E, 1.5, t); t.x = x; t.z = -9; t.fresh = true; let top = 0, last = E.lookYaw; run(E, 2.6, t, k => { if (k > 0) t.fresh = false; top = Math.max(top, Math.abs(wrap(E.lookYaw - last)) / DT); last = E.lookYaw; }); assert.ok(top < 3, 'dönüş ' + top.toFixed(1)); assert.ok(Math.abs(where(E, t)[0]) < 0.3 && Math.abs(wrap(Math.atan2(t.x, t.z) - E.lookYaw)) < 0.3, 'buldu'); }
+});
+test('yavaş telefonda ilk video da küçük boyla başlar', () => {
+  const size = ms => { let t = 0; const R = createRecorder({ level: 'mid', sound: () => null, done() {}, now: () => t }); for (let i = 0; i < 90; i++) { t += ms; R.pace(); } R.start(); return R.size[1]; }; const was = [globalThis.MediaRecorder, globalThis.HTMLCanvasElement, globalThis.document];
+  class Rec { static isTypeSupported() { return true; } constructor(s) { this.stream = s; } start() {} stop() {} } const cv = () => ({ getContext: () => ({}), captureStream: () => ({ getTracks: () => [], getVideoTracks: () => [{}], addTrack() {} }) }); Object.assign(globalThis, { MediaRecorder: Rec, HTMLCanvasElement: class { captureStream() {} }, document: { createElement: cv } });
+  try { assert.equal(size(16.7), 720); assert.equal(size(33), 540); } finally { [globalThis.MediaRecorder, globalThis.HTMLCanvasElement, globalThis.document] = was; }
 });
 test('takip ve sallanma kare başına nesne üretmez', { skip: !globalThis.gc }, () => {
   const E = createEye(), t = rider(); E.start(0, 0); run(E, 200, t); let more = 1e9; for (let i = 0; i < 4; i++) { gc(); const a = process.memoryUsage().heapUsed; run(E, 120, t); more = Math.min(more, process.memoryUsage().heapUsed - a); } assert.ok(more < 40000, more + ' bayt'); // derleyicinin kendi çöpü ilk turlara karışır

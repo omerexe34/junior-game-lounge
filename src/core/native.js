@@ -93,7 +93,7 @@ export function createFiles(native = N, nav = globalThis.navigator) {
     } catch (e) { console.warn('[dosya]', e?.message); return false; }
   }
   return {
-    canShare: app || !native && probe(), canKeep: app ? !!native.canKeep() : !native,
+    app, canShare: app || !native && probe(), canKeep: app ? !!native.canKeep() : !native,
     async share(blob, name) { if (app) return hand(blob, name, 'share'); try { await nav.share({ files: [new File([blob], name, { type: blob.type })], title: 'Junior Freeride' }); return true; } catch (e) { return e?.name === 'AbortError' ? null : false; } },
     async keep(blob, name) { if (app) return hand(blob, name, 'keep'); const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); return true; },
   };

@@ -30,7 +30,7 @@ export function createGallery(ctx) {
   const shut = () => { frame.replaceChildren(); open1 = null; paint(); };
   async function send(how) {
     if (busy || !open1) return; busy = true; const s = open1, b = await album().file(s.id), name = `junior-freeride-${s.id}.${/mp4/.test(s.type) ? 'mp4' : /webm/.test(s.type) ? 'webm' : 'jpg'}`, r = b && await ctx.files[how](b, name); busy = false;
-    if (r) { await album().keep(s.id); if (how === 'keep') ctx.toast({ text: t('Saved to your phone'), kind: 'good' }); } else if (r === false) ctx.toast({ text: t('That did not work. Try again.'), kind: 'bad' });
+    if (r) { if (how === 'keep' || !ctx.files.app) await album().keep(s.id); /* Android paylaşma ekranının vazgeçilip vazgeçilmediğini söylemez: çekimin tek kopyası burada sayılır */ if (how === 'keep') ctx.toast({ text: t('Saved to your phone'), kind: 'good' }); } else if (r === false) ctx.toast({ text: t('That did not work. Try again.'), kind: 'bad' });
   }
   async function erase(s = open1, now) { if (!now && !sure) { sure = 1; return text(drop, t('Really delete?')); } await album().remove(s.id); ctx.tel.sync(); shut(); }
   return { el, async open() { await album()?.ready; if (!open1) paint(); }, close() { frame.replaceChildren(); open1 = null; free(); grid.replaceChildren(); }, esc() { if (!open1) return false; shut(); return true; } };
