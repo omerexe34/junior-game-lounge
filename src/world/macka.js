@@ -65,7 +65,13 @@ export function build(ctx, hot = null) {
     if (p.steps) flight({ ...p, x0, x1 }); else { slab(x0, x1, p.z0, p.z1, p.yTop, p.yBot); pave(E, p.z0, p.z1, p.yTop, p.yBot); }
     if (/^m\d$/.test(p.id)) { for (const x of [a + KENAR / 2, b - KENAR / 2]) cheek(x, p.z0, p.z1, p.yTop, p.yBot, p.yBot - 0.9); continue; }
     const h = z => lerp(p.yTop, p.yBot, (z - p.z0) / p.len), run = (x, z0, z1) => z1 - z0 > 0.1 && curb([x, z0, h(z0)], [x, z1, h(z1)]);
-    for (const s of [0, 1]) { const x = s ? b - KENAR / 2 : a + KENAR / 2; let z = p.z0; for (const [z0, z1] of [...CEP.filter(c => c[0] === s).map(c => [c[1] - 1.2, c[1] + 1.2]), ...(s ? [] : [GIRIS, SAHNE])].filter(c => c[0] > p.z0 && c[1] < p.z1).sort((m, n) => m[0] - n[0])) { run(x, z, z0); z = z1; if (z0 === GIRIS[0]) continue; const y = h(z0) + 0.05, o = { x: x + (s ? 0.62 : -0.62), z: (z0 + z1) / 2, w: 1.7, d: z1 - z0, y0: y - 0.6, y1: y }; batch.box({ ...o, mat: TUGLA, color: '#ddd2c4' }); ground.addBox({ ...o, yaw: 0, mat: 'stone' }); } run(x, z, p.z1); }
+    for (const s of [0, 1]) { const x = s ? b - KENAR / 2 : a + KENAR / 2; let z = p.z0; for (const [z0, z1] of [...CEP.filter(c => c[0] === s).map(c => [c[1] - 1.2, c[1] + 1.2]), ...(s ? [] : [GIRIS, SAHNE])].filter(c => c[0] > p.z0 && c[1] < p.z1).sort((m, n) => m[0] - n[0])) { run(x, z, z0); z = z1; if (z0 === GIRIS[0]) continue; cep(x + (s ? -0.2 : 0.2), x + (s ? 1.45 : -1.45), z0, z1, h(z0) + 0.08, h(z1) + 0.08); } run(x, z, p.z1); }
+  }
+  /** Bankın tuğla cebi: çimden biraz yüksek, yolla aynı eğimde; yola bakan ucu dik tuğla dizilidir. xi yola, xo çimene bakan kenar. */
+  function cep(xi, xo, z0, z1, ya, yb) {
+    const a = Math.min(xi, xo), b = Math.max(xi, xo), T = mul(YUZ, 0.8), t = [...mul(T, 0.6), ...mul(T, 0.6), ...T, ...T], p = [[xi, z1, yb], [xi, z0, ya]]; slab(a, b, z0, z1, ya, yb); pave(() => [a, b], z0, z1, ya, yb);
+    if (xi < xo) p.reverse(); quad(...[[p[0], -0.12], [p[1], -0.12], [p[1], 0.004], [p[0], 0.004]].map(([[x, z, y], d]) => [x, y + d, z]), [0, 0, 0.12, 0, 0.12, z1 - z0, 0, z1 - z0], t);
+    for (const [z, y, q] of [[z1, yb, 1], [z0, ya, -1]]) { const l = q > 0 ? a : b, m = q > 0 ? b : a; quad([l, y - 0.12, z], [m, y - 0.12, z], [m, y + 0.004, z], [l, y + 0.004, z], [0, 0, 1.6, 0, 1.6, 0.12, 0, 0.12], t); }
   }
   /** Üst sokaktan inen kapı: 5,7 m'lik eski rampa, yanında kenarı kırık on alçak basamak, iki yanda kızıl duvar ve siyah parmaklık. */
   function gate(p) {
@@ -97,7 +103,7 @@ export function build(ctx, hot = null) {
     races: [{ id: 'macka', name: 'Maçka', desc: 'Three, one, three, all in one line', points: [gateAt(53), gateAt(72, 8), gateAt(110), gateAt(128), gateAt(156), gateAt(174, 7)], times: { gold: 13, silver: 15.5, bronze: 20 } }],
     scoreZones: [], deliveries: [], zones: [{ name: 'Maçka', x: AXIS, z: 74, r: 36 }, { name: 'Maçka', x: AXIS, z: 142, r: 42 }], carPaths: [],
     walkPaths: [walk([[192.7, 105.6], [192.7, 112.4]]), walk([[185.2, 124], [185.2, 131]]), walk([[193.2, 151], [193.2, 178], [185, 178.4], [185, 170]]), walk([[177.8, 72], [181, 79], [182.4, 81.6]])],
-    seyirci, simit: [[181.6, 76, 0.9], [193.4, 109.4, 0.9], [184.8, 127.6, 0.9], [201.4, 169, 0.9]].map(([x, z, up]) => ({ x, y: at(x, z) + up, z })),
+    seyirci, simit: [[181.6, 76, 0.9], [198.6, 109.4, 0.9], [179.6, 127.6, 0.9], [201.4, 169, 0.9]].map(([x, z, up]) => ({ x, y: at(x, z) + up, z })),
   });
 
   // ------------------------------------------------------------------------------------------ yukarıdaki sokak
@@ -143,12 +149,13 @@ export function build(ctx, hot = null) {
     // İkinci sıra, vadinin sırtında: ötesini saklar. Altın, koyu yeşil ve kozalaklı karışık
     for (let z = 60; z < 182; z += 6.4) for (const e of [-1, 1]) { const q = edges(z), x = e < 0 ? Math.min(q[0], 182) - R.range(13, 17) : Math.max(q[1], 196) + R.range(11, 15), z1 = z + R.range(-1.6, 1.6), k = R(); if (z > 158 && z < 172 && e < 0) continue; k < 0.62 ? gold(x, z1, R.range(1.1, 1.4)) : k < 0.8 ? tree('manolya', x, z1, R.range(1.15, 1.4)) : tree('pine', x, z1, R.range(1.2, 1.5)); if (R.chance(0.55)) gold(x + e * R.range(6, 9), z1 + 3, R.range(1.05, 1.25)); else tree('pine', x + e * R.range(6, 9), z1 + 3, R.range(1.3, 1.6)); if (R.chance(0.6)) tree('taflan', x - e * R.range(2, 4), z1 + 2, R.range(1.8, 2.6)); }
     // Yolun sonu: yüksek bir perde. Tepesi yukarıdaki meydandan bakanın ufkuna değer, deniz yalnız aralarından ışır
-    for (const [x, z, s] of [[186.6, 197.4, 1.8], [192.4, 198, 1.9], [177.6, 196, 1.7], [201.6, 197, 1.8]]) tree('kubbe', x, z, s);
+    for (const [x, z, s] of [[186.6, 197.4, 1.5], [192.4, 198, 1.6], [177.6, 196, 1.45], [201.6, 197, 1.5]]) tree('kubbe', x, z, s);
     for (let i = 0; i < 17; i++) tree(i % 4 === 1 ? 'taflan' : 'manolya', 169 + i * 2.4, 185 + (i % 2) * 2, i % 4 === 1 ? 2.6 : 0.56 + (i * 7 % 5) * 0.05); // dipteki alçak yeşil: gövdelerin arasından deniz değil park görünür, üstünden altın taçlar ışır
     // Doğudaki boş çayır: seyrek ağaçlar ve çalı sınırı
     for (const [x, z, k, s] of [[222, 66, 'pine', 1.5], [228, 78, 'guz', 1.3], [221, 90, 'manolya', 1.4], [230, 99, 'pine', 1.6], [223, 111, 'guz', 1.25], [231, 121, 'manolya', 1.4], [224, 134, 'pine', 1.5], [230, 146, 'guz', 1.3], [222, 157, 'manolya', 1.4], [229, 169, 'pine', 1.5]]) tree(k, x, z, s, k === 'guz' ? { color: C[(x + z) % 7 | 0] } : {});
    
-    for (const [x, z, s, c] of [[183.4, 187.8, 1.3, 0], [194.6, 188.4, 1.35, 5], [189.2, 193, 1.7, 1], [180.4, 187, 1.5, 1], [195.8, 193.6, 1.7, 3], [177.4, 184.6, 1.3, 1], [201, 185.4, 1.3, 0], [172, 180, 1.2, 3], [207, 181, 1.2, 1]]) gold(x, z, s * 1.25, c);
+    for (const [x, z, s, c] of [[183.4, 187.8, 1.3, 0], [194.6, 188.4, 1.35, 5], [189.2, 193, 1.7, 1], [180.4, 187, 1.5, 1], [195.8, 193.6, 1.7, 3], [177.4, 184.6, 1.3, 1], [201, 185.4, 1.3, 0], [172, 180, 1.2, 3], [207, 181, 1.2, 1]]) gold(x, z, s * (z > 192 ? 1.05 : 0.85), c);
+    for (let i = 0; i < 9; i++) gold(172 + i * 4.2, 190.4 + (i % 2) * 1.8, 0.62 + (i * 5 % 4) * 0.05, [0, 1, 5, 2, 0, 4, 5][i % 7]); // alçak altın taçlar: göz hizasında deniz yerine sarı yaprak
     // Evlerin önü: koyu yuvarlaklar alt iki katı örter, aralarında çıplak ve altın uzunlar
     for (const [x, z, k, s] of [[178, 55.4, 'manolya', 1.05], [173, 56.4, 'manolya', 1.2], [167.4, 55.6, 'manolya', 1], [201.4, 55.8, 'manolya', 1.1], [208, 56, 'manolya', 1.2], [214, 55.6, 'pine', 1.2], [161, 56, 'pine', 1.4]]) tree(k, x, z, s); thin(183.4, 55, 1.15); thin(176, 57.6, 1.2); gold(199, 57.6, 1.3, 0);
     lawns(); leaves();
@@ -168,11 +175,11 @@ export function build(ctx, hot = null) {
     // Kapının yanından başlayan dizi: ak kaide üstünde tunç başlar, aralarında bayrak direkleri
     for (let i = 0; i < 4; i++) { const x = 198 + i * 2.5, z = 64.4 + i * i * 0.55, o = { x, y: (Math.abs(x - AXIS) < edges(z)[1] - AXIS ? surfY(z) : ground.terrainY(x, z)) - 0.02, z }; kit.sculpt({ ...o, yaw: -0.25 - i * 0.12 }, bust(i)); if (i < 3) { const f = { x: x + 1.2, y: o.y, z: z - 0.5 }; kit.mast({ ...f, h: 5.4, color: '#e9e7e0' }); kit.flag({ ...f, y: f.y + 4.7, h: 0.8, pole: false, s: 0.62, yaw: 0.5, color: ['#c8302a', '#f0bd3a', '#e9e2d0'][i] }); } }
     for (const [x, z, k] of [[199.4, 66.4, 0], [201, 70.6, 1], [200.4, 74, 0]]) kit.tree({ kind: 'lavender', ...lawn(x, z), s: 0.8, seed: k + 3 });
-    kit.sculpt(lawn(196.4, 172.4, -W * 0.85), statue); kit.sculpt(lawn(201.2, 107.4, 0.5), swing); kit.sculpt(lawn(195.2, 101.4, -0.2), arrow);
+    kit.sculpt(lawn(196.6, 171.6, -W * 0.85), statue); kit.sculpt(lawn(201.2, 107.4, 0.5), swing); kit.sculpt(lawn(195.2, 101.4, -0.2), arrow);
     // Çalgıcılar: yolun batı kıyısında, sırtları çite dönük
     const mz = (SAHNE[0] + SAHNE[1]) / 2, mx = UST[0] - 0.2; for (const [d, k, tip] of [[-1.25, 0, PARK.trompet], [0, 0.25, PARK.saks], [1.25, 0, PARK.gitar]]) fan(put(mx + k, mz + d, W - d * 0.18), tip);
     kit.sculpt(put(mx + 1.5, mz + 0.1, W), openCase); kit.barrel({ ...put(mx - 0.35, mz - 2.4), s: 0.85 }); fan(put(UST[1] - 0.9, 159.4, 0.3), PARK.puset);
-    for (const [x, z, yaw] of [[182.6, 101.6, W], [195.4, 115, -W], [195.4, 133, -W], [182.6, 158.6, W], [195.4, 166.4, -W], [174.6, 69, W], [203.4, 76.4, -W]]) kit.lamp({ ...lawn(x, z), yaw });
+    for (const [x, z, yaw] of [[182.6, 101.6, W], [195.4, 115, -W], [195.4, 133, -W], [182.6, 158.6, W], [195.4, 162.4, -W], [174.6, 69, W], [203.4, 76.4, -W]]) kit.lamp({ ...lawn(x, z), yaw });
   }
   /** Bakımlı çim: arazinin üstünde ince örtü; vadinin sırtına doğru kendi otuna karışır. */
   function lawns() {
