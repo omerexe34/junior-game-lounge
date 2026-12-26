@@ -1,5 +1,6 @@
 import { clamp, damp, lerp, sat, smooth, wrap } from '../core/math.js';
 import { RULES } from './physics.js';
+import { CRUISE as ROLL } from './wheelie.js';
 import { BOUNDS } from '../world/layout.js';
 import { createLines } from './assist-lines.js';
 import { createLook, sea, CLEAR, WALL, WATER } from './assist-look.js';
@@ -154,7 +155,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
       if (d < 3) return;
     }
     const a = arcs[nearest(s)]; if (a.hop > 0 && a.solid) { solid = a.solid; solidT = 0.25; } if (!solid || solidT <= 0 || v < 0.9 || input.brake > 0.3) return;
-    if (!span(solid)) return; const H = solid.y1 - P.pos.y; if (H < 0.14 || H > L.hop + 0.05) return;
+    if (!span(solid)) return; const H = solid.y1 - P.pos.y; if (H < (P.wheelie?.on ? 0.26 : 0.14) || H > L.hop + 0.05) return;
     const thick = o.b - o.a, wide = thick > 1.3 ? 0 : thick, half = (1.2 + wide) / 2 / Math.max(v, 2.4), v0 = clamp(Math.sqrt(2 * G * (H + (wide ? 0.06 : -0.08) + 0.5 * G * half * half)), 2.2, 5.3);
     if ((o.a / v + half * 0.9 < v0 / G || o.a < 0.12) && !overSea(v * 2 * v0 / G)) { out.hop = v0; sinceHop = 0; solidT = 0; }
   }
@@ -174,6 +175,8 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     for (let i = 1; i < 9 && way[i].ok; i++) { const dx = way[i].x - way[i - 1].x, dz = way[i].z - way[i - 1].z; if (dx * dx + dz * dz < 0.6) continue; const h = Math.atan2(dx, dz), k = Math.abs(wrap(h - h0)) / 3; h0 = h; if (i > 1 && k > 0.05) top = Math.min(top, Math.sqrt(side / k + b * (i * 3 - 4.5))); } return top;
   }
   let shore = false, haste = 0, goal = 0, limit = FREE, sharp = 0; // sharp: çubuk ne kadardır sonuna yakın kırık (sn): düzeltme değil, dönme isteği // haste: suya varmadan durmak için gereken yavaşlama (m/s²)
+  /** Yolun eğimi: tek tekerde bisikletin değil yüzeyin açısıdır. */
+  const slope = () => (P.wheelie?.on ? P.wheelie.slope : P.pitch);
   /** Bir neden (viraj, tehlike, durak) hızı sınırlıyor: hem pedal hem fren ona uyar. */
   const cap = v => { if (v < goal) goal = v; if (v < limit) limit = v; };
   /** goal'e dek pedallar, limit'i geçince fren yapar. Arada kalan hız yokuşundur: oyuncu onu kazanmıştır, yardım elinden almaz. */
@@ -190,7 +193,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
       }
     }
     // Merdiven bisikleti çeker, yardım orada fren yapmaz: hız dipte, düzlükte kesilir. Köşeye fren önceden ve bir kez; yola sırtını dönmüş sürücü ayrıca yavaşlar
-    const pulled = P.stair.on && P.pitch < -0.25; if (!pulled && !(on && C.kind === 'transfer')) { if (bend > 0.9) cap(lerp(cruise, 4.5, smooth(0.9, 1.6, bend))); if (L.magnet && !(on && C.T)) cap(corners()); }
+    const pulled = P.stair.on && slope() < -0.25; if (!pulled && !(on && C.kind === 'transfer')) { if (bend > 0.9) cap(lerp(cruise, 4.5, smooth(0.9, 1.6, bend))); if (L.magnet && !(on && C.T)) cap(corners()); }
     shore = false; haste = 0; if (L.ease) {
       if (L.push && !on) { let wets = 0, shut = 0; for (const q of arcs) if (q.kind === WATER) wets += q.t < 1.2; else if (q.kind !== CLEAR) shut += q.t < 0.6; if (wets > 3 || wets > 1 && wets + shut > 5) cap(wets > 4 || shut ? 2.2 : 3.6); } // dar iskelede ağır gider; dubada ve duvarla su arasında yürüyüş hızıyla
       goal *= 1 - TURNING * L.ease * smooth(0.6, 1, Math.abs(input.steer)); const a = arcs[nearest(s)]; if (a.kind === WATER && a.t < sure - 0.06 && L.push && !(P.charge > 0)) { const d = a.t * Math.max(v, 1.6) - 0.6; shore = d < 0.8; haste = v * v / 2 / Math.max(d, 0.15); cap(d > 0 ? Math.sqrt(1.3 * clamp(P.stop, 1, 5.5) * d) : 0); out.push = 0; } // rıhtımın ucunda durur; zıplamaya basan atlayabilir
@@ -207,8 +210,8 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     const more = Math.max(0, v - limit); over = more > over ? (wet ? more : Math.min(more, over + 14 * dt)) : Math.max(more, over - 10 * dt); wait = Math.max(0, wait - dt);
     const exact = out.push > 0 || !!lines.cur?.T && lines.w * grip > 0.3; // atlayışın istediği hız ve dar patika: orada süzülünmez, frende geç kalınmaz
     if (over > (wet ? 0.2 : exact ? 0.7 : BRAKE[0])) finger = true; else if (over < (wet ? 0.02 : BRAKE[1])) { if (finger) wait = 0.2; finger = false; }
-    const down = v > 3 && (P.stair.on || P.pitch < -0.14), deep = v > 3.2 && Math.abs(P.lean) > P.strike - 0.02;
-    if (v >= goal || down || deep || finger) feet = false; else if (wait <= 0 && (exact || v < goal * 0.92 || P.pitch > 0.05 || v < 3)) feet = true;
+    const down = v > 3 && (P.stair.on || slope() < -0.14), deep = v > 3.2 && Math.abs(P.lean) > P.strike - 0.02;
+    if (v >= goal || down || deep || finger) feet = false; else if (wait <= 0 && (exact || v < goal * 0.92 || slope() > 0.05 || v < 3)) feet = true;
     const most = Math.abs(P.steer) > 0.4 ? 0.48 : 0.95; // kırarken sıkılan fren arka tekeri kaydırır, bisiklet köşeyi dönmez, dümdüz gider: parmak gevşer
     out.pedal = feet; out.brake = !finger ? 0 : wet ? clamp(haste / P.stop + 0.1, 0.15, 1) : clamp(0.36 + over * 0.2, 0.36, most);
   }
@@ -218,7 +221,8 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     // Frenle durdu: bekler (haritaya, kumbaraya bakılır). Kıran, zıplayan hemen kalkar; dokunmayan da bir süre sonra yine yola çıkar
     if (input.brake > 0.3) { out.pedal = false; if (v < 0.4) { parked = true; still = 0; rest = missions?.prompt?.(P) ? 12 : P.speed < -0.5 ? 0.4 : 6; } idle = 0; return; }
     if (parked) { idle += dt; if (idle > still && Math.abs(input.steer) > 0.3 || input.jump || input.pedal || input.trick || idle > rest) parked = false; else { out.pedal = P.speed < -0.15; out.brake = v > 0.1 ? 0.6 : 0; return; } }
-    rhythm(v, dt, arcs[nearest(s)].kind === WATER); if (input.pedal) { out.pedal = true; out.brake = 0; } if (hold < 0.1) { out.pedal = false; out.brake = v > 0.05 ? 1 : 0; }
+    const a = arcs[nearest(s)], teker = P.wheelie?.on && level !== 'pro'; if (teker) goal = Math.min(goal, ROLL); // arka tekerin üstünde sakin gidilir; fren burnu düşürür, onu yalnız su, duvar ya da durak ister
+    rhythm(v, dt, a.kind === WATER); if (teker && out.brake && stop && hold > 90 && !(a.kind === WATER || a.kind === WALL && a.t < 0.8)) out.brake = 0; if (input.pedal) { out.pedal = true; out.brake = 0; } if (hold < 0.1) { out.pedal = false; out.brake = v > 0.05 ? 1 : 0; }
   }
   let reef = 0; const wetNear = q => q.kind === WATER && q.t < 0.3, tight = d => d < 1.5;
   /** Önü kapalı ve durmuş: açık tarafa yerinde döner. Hiç ilerleyemezse ya da dar bir avluda dönüp duruyorsa dışarı alır. */
