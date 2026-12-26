@@ -126,7 +126,7 @@ const guz = (H, spread, dolu) => (S, far, v) => {
     if (far) for (const t of far === 2 ? [0.72] : [0.42, 0.68, 0.94]) P.push(q(t));
     else { P.push(q(0.98)); for (let k = 0; k < 9; k++) { const p = q(0.3 + k * 0.076), b = a + (k % 2 ? 1 : -1) * r.range(0.5, 1.7), l = r.range(0.9, 1.8) * (1.15 - k * 0.05), e = [p[0] + Math.cos(b) * l * 0.75, p[1] + l * 0.95, p[2] + Math.sin(b) * l * 0.75]; S.tube([p, e], [0.022, 0.004], 3, false); P.push(e); if (k % 2) P.push([(p[0] + e[0]) / 2, (p[1] + e[1]) / 2, (p[2] + e[2]) / 2]); } }
   }
-  const D = (az ? 0.12 : dolu) * (dolu < 0.5 ? 1.7 : 1), w = dolu < 0.5 ? 0.68 : 1; spray(S, r, P, [0, y0 + (H - y0) * 0.55, 0, H * 0.5], far === 2 ? { n: 10 * D, size: 0.68 * w, yay: 1.7, lit: 1.6 } : far ? { n: 16 * D, size: 0.32 * w, yay: 1.05, lit: 1.6 } : { n: 12 * D, size: 0.2 * w, yay: 0.55, lit: 1.55 });
+  const D = (az ? 0.12 : dolu) * (dolu < 0.5 ? 1.7 : 1), w = dolu < 0.5 ? 0.68 : 1; spray(S, r, P, [0, y0 + (H - y0) * 0.55, 0, H * 0.5], far === 2 ? { n: 13 * D, size: 0.54 * w, yay: 1.6, lit: 1.6 } : far ? { n: 25 * D, size: 0.23 * w, yay: 0.95, lit: 1.6 } : { n: 12 * D, size: 0.2 * w, yay: 0.55, lit: 1.55 });
 };
 /** Seyrek yaprak: her dal ucuna n küçük kart serpilir (kesir, olasılıktır). Kart küçük kaldığı için aradan dal ve gök görünür; taç yekpare bir top olmaz. C: tacın ortası ve yarıçapı. */
 function spray(S, r, P, C, { n, size, yay, col = ['#ffffff'], tint = 1, lit = 1.25 }) {

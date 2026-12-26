@@ -25,11 +25,11 @@ const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), mul = (a, k) => a.
 export function build(ctx, hot = null) {
   if (hot) return hot['veri-macka']; const { batch, ground, kit } = ctx, M = createMasonry(ctx), R = rng(4801);
   const quad = (a, b, c, d, uv, tones) => batch.quad(a, b, c, d, TUGLA, '#fff', uv, false, tones);
-  /** Yatay ya da z boyunca eğimli tuğla zemin. E(z): iç kenarlar. Kenarlara doğru yosun, ortada ayak ve teker izi açar; bant: enine giden gri sıra [z0, z1]. */
+  /** Yatay ya da z boyunca eğimli tuğla zemin. E(z): iç kenarlar. Kenarlara doğru yosun, ortada ayak ve teker izi açar; bant: enine giden gri sıralar [z0, z1, ...]; uzun terasta gözün hızı okuduğu çizgilerdir. */
   function pave(E, z0, z1, ya, yb, { step = 2, off = 0.004, bant = null } = {}) {
     const U = [0, 0.035, 0.11, 0.3, 0.5, 0.7, 0.89, 0.965, 1], zs = [z0]; for (let z = z0; z < z1 - 0.01;) { let n = Math.min(z + step, z1); if (z1 - n < step * 0.4) n = z1; if (bant) for (const b of bant) if (z < b - 0.01 && n > b) n = b; zs.push(n); z = n; }
     const h = z => lerp(ya, yb, (z - z0) / (z1 - z0)) + off, tone = (x, z, e, gri) => { const n = noise2(x * 0.55 + 7, z * 0.55), m = noise2(x * 0.17 + 31, z * 0.17); return mul(mix(gri ? KUL : YUZ, YOSUN, 0.7 * (1 - smooth(0, 1, e)) * (0.3 + n) + 0.16 * smooth(0.6, 0.85, m)), 0.9 + n * 0.16); };
-    for (let j = 1; j < zs.length; j++) { const a = zs[j - 1], b = zs[j], A = E(a), B = E(b), gri = bant && a >= bant[0] - 0.01 && b <= bant[1] + 0.01, P = (q, F, u) => [lerp(F[0], F[1], u), h(q), q], t = (p, F) => tone(p[0], p[2], Math.min(p[0] - F[0], F[1] - p[0]), gri); for (let i = 1; i < U.length; i++) { const p = P(b, B, U[i - 1]), q = P(b, B, U[i]), r = P(a, A, U[i]), s = P(a, A, U[i - 1]); quad(p, q, r, s, [p, q, r, s].flatMap(v => [v[2], v[0]]), [...t(p, B), ...t(q, B), ...t(r, A), ...t(s, A)]); } }
+    for (let j = 1; j < zs.length; j++) { const a = zs[j - 1], b = zs[j], A = E(a), B = E(b), gri = bant && bant.some((q, i) => i % 2 === 0 && a >= q - 0.01 && b <= bant[i + 1] + 0.01), P = (q, F, u) => [lerp(F[0], F[1], u), h(q), q], t = (p, F) => tone(p[0], p[2], Math.min(p[0] - F[0], F[1] - p[0]), gri); for (let i = 1; i < U.length; i++) { const p = P(b, B, U[i - 1]), q = P(b, B, U[i]), r = P(a, A, U[i]), s = P(a, A, U[i - 1]); quad(p, q, r, s, [p, q, r, s].flatMap(v => [v[2], v[0]]), [...t(p, B), ...t(q, B), ...t(r, A), ...t(s, A)]); } }
   }
   /** Bir kol: her basamakta açık yatık parke, dik tuğladan aşınmış koyu yuvarlak burun, içeride duran koyu alın. Yosun yalnız iki köşede. */
   function flight({ x0, x1, z0, z1, yTop, yBot, steps, rise, run }) {
@@ -62,7 +62,7 @@ export function build(ctx, hot = null) {
   for (const p of PARTS) {
     const [a, b] = p.e, x0 = a + KENAR, x1 = b - KENAR, E = () => [x0, x1];
     if (p.id === 'kapi') { gate(p); continue; } if (p.id === 'meydan') { plaza(p); continue; }
-    if (p.steps) flight({ ...p, x0, x1 }); else { slab(x0, x1, p.z0, p.z1, p.yTop, p.yBot); pave(E, p.z0, p.z1, p.yTop, p.yBot); }
+    if (p.steps) flight({ ...p, x0, x1 }); else { slab(x0, x1, p.z0, p.z1, p.yTop, p.yBot); pave(E, p.z0, p.z1, p.yTop, p.yBot, { bant: p.len > 20 ? [0.3, 0.66].flatMap(u => [p.z0 + u * p.len, p.z0 + u * p.len + 0.9]) : null }); }
     if (/^m\d$/.test(p.id)) { for (const x of [a + KENAR / 2, b - KENAR / 2]) cheek(x, p.z0, p.z1, p.yTop, p.yBot, p.yBot - 0.9); continue; }
     const h = z => lerp(p.yTop, p.yBot, (z - p.z0) / p.len), run = (x, z0, z1) => z1 - z0 > 0.1 && curb([x, z0, h(z0)], [x, z1, h(z1)]);
     for (const s of [0, 1]) { const x = s ? b - KENAR / 2 : a + KENAR / 2; let z = p.z0; for (const [z0, z1] of [...CEP.filter(c => c[0] === s).map(c => [c[1] - 1.2, c[1] + 1.2]), ...(s ? [] : [...GIRIS, SAHNE])].filter(c => c[0] > p.z0 && c[1] < p.z1).sort((m, n) => m[0] - n[0])) { run(x, z, z0); z = z1; if (GIRIS.some(g => g[0] === z0)) continue; cep(x + (s ? -0.2 : 0.2), x + (s ? 1.45 : -1.45), z0, z1, h(z0) + 0.08, h(z1) + 0.08); } run(x, z, p.z1); }
@@ -143,6 +143,8 @@ export function build(ctx, hot = null) {
     for (let x = 131; x < STREET.x1 - 1; x += 1.8) if (x < KAPI[0] - 1.4 || x > KAPI[1] + 1.4) kit.tree({ kind: 'cit', x, y: STREET.y - 0.45, z: STREET.z1 + 1, s: 1.05, yaw: R.range(-0.05, 0.05), seed: x | 0 });
     // Kolların yanında bordürden sarkan iri parlak çalılar; doğuda sık
     for (const p of PARTS) if (/^m\d$/.test(p.id) && p.steps) { const z = (p.z0 + p.z1) / 2; tree('taflan', by(1, z, 1.7), z + R.range(-0.6, 0.6), R.range(1.7, 2.4)); tree('taflan', by(0, z, 2), z + R.range(-1, 1), R.range(1.4, 1.9)); if (p.id === 'm3') tree('taflan', by(1, z, 1.5), z + 3, 2.1); }
+    // Çitin önünde yer yer sarı çiçekli katırtırnağı: koyu yeşilin arasında ışık
+    for (const s of [0, 1]) for (let z = part('teras').z0 + 6 + s * 7; z < FOOT_Z - 4; z += 14.5) { const p = PARTS.find(q => z < q.z1); if ((s || !acik(z)) && !CEP.some(c => c[0] === s && Math.abs(c[1] - z) < 2.6)) tree('katir', by(s, z, /^m\d$/.test(p.id) ? 2.2 : 1.25), z, R.range(0.75, 1)); }
     // Kapının iki yanı ve meydan: budanmış maziler, koyu manolyalar; ilk dudağın iki yanında ulu ağaç ve yüksek kubbe
     for (const [u, d] of [[0.2, 2.6], [0.45, 2.2], [0.7, 2.8], [0.95, 2.4]]) for (const s of [0, 1]) tree('mazi', by(s, K0.z0 + u * K0.len, d + s * 0.4), K0.z0 + u * K0.len, 1 + 0.2 * R());
     for (const [s, u, d] of [[1, 0.3, 2.2], [1, 0.72, 2.6], [0, 0.32, 2.4], [0, 0.66, 2.2]]) tree('mazi', by(s, M0.z0 + u * M0.len, d), M0.z0 + u * M0.len, 1.1);
@@ -154,6 +156,8 @@ export function build(ctx, hot = null) {
       const q = z + R.range(-1.6, 1.6), d = (Math.abs(q) < 14 ? 4 : 9) + R.range(0, 3), k = R(); k < 0.6 ? gold(s, q, d, R.range(1.15, 1.45)) : k < 0.8 ? tree('manolya', by(s, q, d), q, R.range(1.15, 1.4)) : tree('pine', by(s, q, d), q, R.range(1.2, 1.5));
       const x = s ? R.range(156, 159) : R.range(119, 122); if (Math.abs(x - by(s, q, d)) > 3) R.chance(0.5) ? tree('guz', x, q + 3, R.range(1.05, 1.3), { color: C[R.int(0, 6)] }) : tree('pine', x, q + 3, R.range(1.3, 1.6)); if (R.chance(0.6)) tree('taflan', by(s, q + 2, R.range(5.5, 7.5)), q + 2, R.range(1.8, 2.6));
     }
+    // Çitin ardında koyu yaprak dökmeyen sıra: gövdelerin arasından deniz ve boş yamaç değil bahçe görünür
+    for (const s of [0, 1]) for (let z = part('m1').z0 - 5, k = 0; z < G.z0 + 26; z += 3.5, k++) { const q = z + R.range(-0.5, 0.5), d = R.range(6, 7.2); k % 3 === 2 ? tree('taflan', by(s, q, d), q, R.range(2.4, 2.9)) : tree('manolya', by(s, q, d), q, R.range(0.62, 0.78)); }
     // Yolun sonu: yüksek bir perde, hepsi kumun üstünde (z 192'den ötesi denizdir). Tepesi yukarıdaki meydandan bakanın ufkuna değer, deniz yalnız aralarından ışır
     for (const [dx, z, s] of [[-3, 190.6, 1.5], [3.8, 190.8, 1.6], [-10, 190, 1.4], [12.6, 190.6, 1.5]]) tree('kubbe', AXIS + dx, z, s);
     for (let i = 0; i < 14; i++) tree(i % 4 === 1 ? 'taflan' : 'manolya', AXIS - 12 + i * 2.4, 184.6 + (i % 2) * 2, i % 4 === 1 ? 2.6 : 0.56 + (i * 7 % 5) * 0.05); // dipteki alçak yeşil: gövdelerin arasından deniz değil park görünür, üstünden altın taçlar ışır
@@ -190,10 +194,10 @@ export function build(ctx, hot = null) {
   /** Dökülmüş yapraklar ve derzden çıkan ot: tuğlanın üstünde birer küçük yüz. Kıyılarda sık, ortada seyrek. */
   function leaves() {
     const T = ['#f5cf62', '#e3b24a', '#cfc566', '#b0743c', '#8a5c3c', '#ead27e'].map(c => linear(c)), ot = linear('#7a9a44');
-    for (let i = 0; i < 7400; i++) {
+    for (let i = 0; i < 11000; i++) {
       const z = R.range(STREET.z1 + 1, FOOT_Z - 0.5), [a, b] = edges(z), side = R.chance(0.5), u = R.chance(0.5) ? R.range(0.1, 1.7) : R.range(0.6, (b - a) / 2), x = side ? a + KENAR + u : b - KENAR - u, p = PARTS.find(q => z >= q.z0 && z < q.z1); if (!p || (p.id === 'kapi' && x > RAMPA[1] - 0.3)) continue; const y = p.steps ? p.yTop - Math.floor((z - p.z0) / p.run) * p.rise : surfY(z);
-      if (i % 24 === 4) { const h = R.range(0.06, 0.15), t = mul(ot, R.range(0.8, 1.25)), e = side ? a + KENAR + 0.05 : b - KENAR - 0.05; for (let k = 0; k < 3; k++) { const s = R.range(0, PI), c = Math.cos(s) * 0.07, d = Math.sin(s) * 0.07, ox = (R() - 0.3) * 0.18 * (side ? 1 : -1), oz = R() * 0.2 - (p.steps ? 0.1 : 0); for (const q of [1, -1]) batch.quad([e + ox - c * q, y, z + oz - d * q], [e + ox + c * q, y, z + oz + d * q], [e + ox + c * q * 1.5 + 0.02, y + h, z + oz + d * q * 1.4], [e + ox - c * q * 0.6, y + h * 0.8, z + oz - d * q * 0.6], 'paint', '#fff', [0, 0, 1, 0, 1, 1, 0, 1], false, [...mul(t, 0.55), ...mul(t, 0.55), ...t, ...t]); } continue; }
-      const s = R.range(0.035, 0.075), w = R() * 6.3, c = Math.cos(w) * s, d = Math.sin(w) * s, h = y + 0.014, t = mul(R.pick(T), R.range(0.75, 1.1)); batch.quad([x - c, h, z + d], [x + d * 0.7, h + 0.02, z + c * 0.7], [x + c, h, z - d], [x - d * 0.6, h + 0.012, z - c * 0.6], 'paint', '#fff', [0, 0, 1, 0, 1, 1, 0, 1], false, [...t, ...t, ...t, ...t]);
+      if (i % 34 === 4) { const h = R.range(0.06, 0.15), t = mul(ot, R.range(0.8, 1.25)), e = side ? a + KENAR + 0.05 : b - KENAR - 0.05; for (let k = 0; k < 3; k++) { const s = R.range(0, PI), c = Math.cos(s) * 0.07, d = Math.sin(s) * 0.07, ox = (R() - 0.3) * 0.18 * (side ? 1 : -1), oz = R() * 0.2 - (p.steps ? 0.1 : 0); for (const q of [1, -1]) batch.quad([e + ox - c * q, y, z + oz - d * q], [e + ox + c * q, y, z + oz + d * q], [e + ox + c * q * 1.5 + 0.02, y + h, z + oz + d * q * 1.4], [e + ox - c * q * 0.6, y + h * 0.8, z + oz - d * q * 0.6], 'paint', '#fff', [0, 0, 1, 0, 1, 1, 0, 1], false, [...mul(t, 0.55), ...mul(t, 0.55), ...t, ...t]); } continue; }
+      const s = R.range(0.03, 0.06), w = R() * 6.3, c = Math.cos(w) * s, d = Math.sin(w) * s, h = y + 0.014, t = mul(R.pick(T), R.range(0.75, 1.1)); batch.quad([x - c, h, z + d], [x + d * 0.7, h + 0.02, z + c * 0.7], [x + c, h, z - d], [x - d * 0.6, h + 0.012, z - c * 0.6], 'paint', '#fff', [0, 0, 1, 0, 1, 1, 0, 1], false, [...t, ...t, ...t, ...t]);
     }
   }
 }
