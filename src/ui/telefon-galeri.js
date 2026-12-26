@@ -27,11 +27,23 @@ export function createGallery(ctx) {
   async function view(s) {
     const b = await album().file(s.id); if (!b) return erase(s, true); open1 = s; free(); url = URL.createObjectURL(b); frame.replaceChildren(s.kind === 'video' ? player(url, s) : h('img', { src: url, alt: '', draggable: 'false' })); text(about, label(s)); sure = 0; text(drop, t('Delete')); keep.hidden = !ctx.files?.canKeep; share.hidden = !ctx.files?.canShare; paint();
   }
-  const shut = () => { frame.replaceChildren(); open1 = null; paint(); };
-  async function send(how) {
-    if (busy || !open1) return; busy = true; const s = open1, b = await album().file(s.id), name = `junior-freeride-${s.id}.${/mp4/.test(s.type) ? 'mp4' : /webm/.test(s.type) ? 'webm' : 'jpg'}`, r = b && await ctx.files[how](b, name); busy = false;
-    if (r) { if (how === 'keep' || !ctx.files.app) await album().keep(s.id); /* Android paylaşma ekranının vazgeçilip vazgeçilmediğini söylemez: çekimin tek kopyası burada sayılır */ if (how === 'keep') ctx.toast({ text: t('Saved to your phone'), kind: 'good' }); } else if (r === false) ctx.toast({ text: t('That did not work. Try again.'), kind: 'bad' });
+  const shut = () => { stop?.abort(); frame.replaceChildren(); open1 = null; paint(); };
+  // --- Gönderme: film önce her telefonun açtığı en iyi hâline getirilir (game/film-hazir.js), sonra telefona geçer ---
+  const doing = h('b'), much = h('span'), fill = h('i'), quick = ctx.btn('btn', t('Save it as filmed'), () => { hurry = true; stop?.abort(); }), quit = ctx.btn('btn', t('Cancel'), () => stop?.abort()), work = h('div.chazir', { hidden: true, role: 'status' }, doing, h('span.cdolu', null, fill), much, quick, quit); one.lastChild.append(work); let stop = null, hurry = false;
+  const say = (text, kind = 'bad') => ctx.toast({ text, kind }), bar = k => { fill.style.transform = `scaleX(${k})`; text(much, t('{n}%', { n: num(Math.floor(k * 100)) })); }, step = (label, fast = false) => { text(doing, label); quick.hidden = !fast; bar(0); };
+  /** Filmin gönderilecek hâli; oyuncu vazgeçtiyse null. */
+  async function film(s, how) {
+    const F = ctx.tel.finish; hurry = false; for (;;) try { stop = new AbortController(); return await F.make(s, { quick: hurry, signal: stop.signal, progress: bar, step: k => step(k === 'best' ? t('Making your film in full quality') : t('Getting your film ready'), k === 'best') }); } catch (e) { if (e.name === 'AbortError' && hurry && open1 === s) continue; if (e.name !== 'AbortError') say(t('This film is damaged')); return null; }
   }
-  async function erase(s = open1, now) { if (!now && !sure) { sure = 1; return text(drop, t('Really delete?')); } await album().remove(s.id); ctx.tel.sync(); shut(); }
-  return { el, async open() { await album()?.ready; if (!open1) paint(); }, close() { frame.replaceChildren(); open1 = null; free(); grid.replaceChildren(); }, esc() { if (!open1) return false; shut(); return true; } };
+  async function send(how) {
+    if (busy || !open1) return; busy = true; const s = open1, video = s.kind === 'video', A = album(); if (video) { one.dataset.is = 'hazir'; work.hidden = false; for (const b of [share, keep, drop]) b.hidden = true; frame.querySelector('video')?.pause(); }
+    try {
+      const q = video ? await film(s, how) : { blob: await A.file(s.id), said: '' }; if (!q?.blob) return; const b = q.blob, ext = /mp4/.test(b.type) ? 'mp4' : /webm/.test(b.type) ? 'webm' : 'jpg'; if (video) { step(how === 'keep' ? t('Saving to your phone') : t('Getting your film ready')); stop = new AbortController(); }
+      const r = await ctx.files[how](b, `junior-freeride-${s.id}.${ext}`, { at: s.at, progress: bar, signal: stop?.signal });
+      if (r === true) { if (how === 'keep' || !ctx.files.app) await A.keep(s.id); /* Android paylaşma ekranının vazgeçilip vazgeçilmediğini söylemez: çekimin tek kopyası burada sayılır */ if (q.said) say(q.said === 'mute' ? t('Saved without sound. Update the app to get the sound.') : t('Saved. Some apps may not open this film.')); else if (how === 'keep') say(t('Saved to your phone'), 'good'); }
+      else if (r === 'full') say(t('Your phone is full. Make some room and try again.')); else if (r === 'again') say(t('Your film is ready. Tap Share again.'), 'good'); else if (r === false) say(t('That did not work. Try again.'));
+    } finally { busy = false; stop = null; if (video) { delete one.dataset.is; work.hidden = true; if (open1) { const fresh = A.list.find(x => x.id === s.id); drop.hidden = false; keep.hidden = !ctx.files?.canKeep; share.hidden = !ctx.files?.canShare; if (fresh && fresh !== s && open1 === s) view(fresh); } } }
+  }
+  async function erase(s = open1, now) { if (!now && !sure) { sure = 1; return text(drop, t('Really delete?')); } await album().remove(s.id); ctx.tel.finish?.drop(s.id); ctx.tel.sync(); shut(); }
+  return { el, async open() { await album()?.ready; if (!open1) paint(); }, close() { stop?.abort(); frame.replaceChildren(); open1 = null; free(); grid.replaceChildren(); ctx.tel?.finish?.rest(); }, esc() { if (!open1) return false; if (stop) { stop.abort(); return true; } shut(); return true; } };
 }

@@ -4,7 +4,9 @@
  * Kabuk -> oyun, window.JFHost:   back() oyun işledi mi · pause() · resume() · insets(üst, sağ, alt, sol) CSS pikseli · sound(açık mı) · link() yeni davet bağlantısı var · micAllowed() öne gelindi, mikrofon izni var · update() güncellemenin durumu değişti · shop() mağazadan haber var
  * Oyun -> kabuk, window.JFNative: buzz(ms) pattern(süreler, şiddet) exit() version() insets() playing(açık) fps(kip) ready() otherMusic() updateWebView()
  *                                 save(json, damga) load() saved() copy(yazı) paste()
- *                                 fileOpen(ad, tür) → numara · filePart(numara, base64) · fileShare(numara) · canKeep() fileKeep(numara): telefonla çekilenler (oyuncu paylaşınca ya da kaydedince)
+ *                                 fileOpen(ad, tür) → numara · filePart(numara, base64) · fileShare(numara) · canKeep() fileKeep(numara) fileKeepAt(numara, an): telefonla çekilenler (oyuncu paylaşınca ya da kaydedince)
+ *                                 fileRoom() telefonda kalan yer (bayt) · fileKeepAs(numara) Android 9 ve öncesi: yerini oyuncu seçer, sonucu JFHost.kept(1 oldu, 0 olmadı, -1 vazgeçti) söyler
+ *                                 aacOpen(hız, kanal, bit/sn) → numara · aacPart(numara, base64 PCM) → base64 kareler · aacEnd(numara): filmin sesi (Aac.java, game/film-sade.js)
  *                                 update(iş) uzaktan güncelleme: '' durumu sorar, 'bak' yayına baktırır, 'kur' hazır sürümle yeniden açar; dönen {durum, surum, boy} (core/guncelle.js)
  *                                 mic(açık) mikrofon açıldı, kapandı: ses oyunun sesi kalsın · reach(kökenler) ağda yalnız bunlara izin · share(yazı) paylaş sayfası · link() uygulamayı açan davet, bir kez
  *                                 shop() satış var mı · shopOpen(ürünler) shopRead() shopBuy(ürün, kimlik) shopDone(makbuz, kalıcı mı): Coin satışı (Shop.java); yalnız mağaza paketinde
@@ -58,7 +60,7 @@ if (N && AC) globalThis.AudioContext = class extends AC {
 };
 
 const H = {
-  back: () => false, pause() {}, resume() {}, heard() {}, link() {}, quiet() {}, shop() {},
+  back: () => false, pause() {}, resume() {}, heard() {}, link() {}, quiet() {}, shop() {}, kept() {},
   /** Uygulama öne geldi ve mikrofon izni var: izin telefonun ayarlarından yeni verilmiş olabilir (net/voice.js dinler). */
   micAllowed() { dispatchEvent(new Event('jf-mikrofon')); },
   /** Uzaktan güncellemenin durumu değişti (ui/guncelleme.js dinler). */
@@ -87,23 +89,28 @@ async function goFullscreen() {
 
 const PART = 393216; // bayt: köprüden tek seferde geçen parça (üçün katı: base64 parçaları uç uca eklenir)
 const base64 = b => { let s = ''; for (let i = 0; i < b.length; i += 8190) s += String.fromCharCode.apply(null, b.subarray(i, i + 8190)); return btoa(s); };
+/** Kabuğun ses kodlayıcısı; olmayan kabukta numara 0 döner. */
+export const aac = { aacOpen: (...a) => call('aacOpen', ...a) || 0, aacPart: (...a) => call('aacPart', ...a), aacEnd: id => call('aacEnd', id) };
 /**
  * Telefonla çekilen fotoğraf ve videonun oyundan çıktığı tek yer. Uygulamada kabuk Android'in paylaşma ekranını açar ya da dosyayı telefonun galerisine koyar (izin gerekmez); tarayıcıda onun kendi yolu.
- * share, keep: true oldu, false olmadı, null oyuncu vazgeçti.
+ * share, keep: true oldu, false olmadı, null oyuncu vazgeçti, 'full' telefonda yer yok, 'again' tarayıcı düğmeye bir daha basılmasını istiyor (dosya hazırlanırken dokunuş eskidi). o: { at çekildiği an, progress(0..1), signal }.
  */
-export function createFiles(native = N, nav = globalThis.navigator) {
-  const probe = () => { try { return !!nav?.canShare?.({ files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] }); } catch { return false; } }, app = !!native?.fileOpen;
-  async function hand(blob, name, how) {
+export function createFiles(native = N, nav = globalThis.navigator, host = H) {
+  const probe = () => { try { return !!nav?.canShare?.({ files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] }); } catch { return false; } }, app = !!native?.fileOpen, own = app && !!native.canKeep(), old = app && !own && !!native.fileKeepAs;
+  const room = () => { try { return native.fileRoom ? native.fileRoom() : 1 / 0; } catch { return 1 / 0; } };
+  async function hand(blob, name, how, { at = Date.now(), progress = () => {}, signal } = {}) {
     try {
-      const id = native.fileOpen(name, blob.type); if (!id) return false;
-      for (let i = 0; i < blob.size; i += PART) { if (!native.filePart(id, base64(new Uint8Array(await blob.slice(i, i + PART).arrayBuffer())))) return false; await new Promise(r => setTimeout(r)); }
-      return !!(how === 'share' ? native.fileShare(id) : native.fileKeep(id));
+      if (room() < blob.size * (how === 'share' ? 1 : 2) + 2e7) return 'full'; const id = native.fileOpen(name, blob.type); if (!id) return false;
+      for (let i = 0, n = 0; i < blob.size; i += PART) { const b = new Uint8Array(await blob.slice(i, i + PART).arrayBuffer()); n += b.length; if (n !== Math.min(blob.size, i + PART)) return false; /* tarayıcı dosyayı tam okuyamadı */ if (!native.filePart(id, base64(b))) return room() < 2e7 ? 'full' : false; progress(n / blob.size); await new Promise(r => setTimeout(r)); if (signal?.aborted) return null; }
+      if (how === 'share') return !!native.fileShare(id);
+      if (old) { const said = new Promise(ok => { host.kept = k => { host.kept = () => {}; ok(k > 0 ? true : k < 0 ? null : false); }; }); return native.fileKeepAs(id) ? said : false; }
+      return !!(native.fileKeepAt ? native.fileKeepAt(id, at) : native.fileKeep(id));
     } catch (e) { console.warn('[dosya]', e?.message); return false; }
   }
   return {
-    app, canShare: app || !native && probe(), canKeep: app ? !!native.canKeep() : !native,
-    async share(blob, name) { if (app) return hand(blob, name, 'share'); try { await nav.share({ files: [new File([blob], name, { type: blob.type })], title: 'Stepdown' }); return true; } catch (e) { return e?.name === 'AbortError' ? null : false; } },
-    async keep(blob, name) { if (app) return hand(blob, name, 'keep'); const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); return true; },
+    app, canShare: app || !native && probe(), canKeep: app ? own || old : !native,
+    async share(blob, name, o) { if (app) return hand(blob, name, 'share', o); try { await nav.share({ files: [new File([blob], name, { type: blob.type })], title: 'Stepdown' }); return true; } catch (e) { return e?.name === 'AbortError' ? null : e?.name === 'NotAllowedError' ? 'again' : false; } },
+    async keep(blob, name, o) { if (app) return hand(blob, name, 'keep', o); const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); return true; },
   };
 }
 
@@ -133,7 +140,7 @@ export function createNative({ onBack = () => false, onPause = () => {}, onResum
   H.back = () => { try { return !!onBack(); } catch (e) { console.error('[geri]', e); return false; } };
   H.pause = () => { onPause(); backup(); };
   H.resume = () => onResume(); H.heard = () => onSound(); H.link = () => onLink(); H.quiet = () => onHush();
-  let fps = null;
+  let fps = null, playing = null, started = false;
   const native = {
     /** Uygulamanın içinde miyiz? · Bu açılışta kayıt yedekten mi geldi? */
     present: !!N, restored, files: createFiles(), ...createShop(),
@@ -148,6 +155,8 @@ export function createNative({ onBack = () => false, onPause = () => {}, onResum
       if (!N) globalThis.navigator?.vibrate?.(p); else if (p > 0) call('buzz', p | 0); else if (!N.pattern) { if (p.length) call('buzz', p[0]); } else call('pattern', p ? p.join() : '', p.length > 3 ? 130 : 255);
     },
     exit() { H.pause(); call('exit'); }, // önce oyun kaydeder, sonra yedek gider
+    /** Film hazırlanırken ekran kapanmasın. */
+    awake: on => { call('playing', on || !!playing); },
     /** Oyun kendini kapatabilir mi? iPhone'da uygulama kendini kapatmaz, Çık düğmesi görünmez. */
     closes: typeof N?.exit === 'function',
     /** Kare hızı ayarı: ekranın yenileme hızı buna göre istenir ('auto', '30' ve '60' için 60 Hz, 'max' için en yükseği). */
@@ -173,7 +182,6 @@ export function createNative({ onBack = () => false, onPause = () => {}, onResum
   // Hangi ekranın açık olduğu arayüz kökünden okunur (boş: sürüş). Kabuk sürerken ekranı açık tutar, kenardan geri kaydırmayı kapatır.
   const ui = globalThis.document?.querySelector('.ui'); if (!ui) return native;
   const savedFps = () => /"fps":"(\w+)"/.exec(storage()?.getItem(SAVE_KEY) || '')?.[1] || 'auto';
-  let playing = null, started = false;
   const screenChanged = () => {
     const now = !ui.dataset.screen; if (now === playing) return; playing = now;
     if (!now && !started) { started = true; call('ready'); native.fps(savedFps()); } // başlık ekranı geldi: açılış bitti

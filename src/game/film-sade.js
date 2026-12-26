@@ -68,11 +68,11 @@ export function weave(mp4, sound) {
 }
 
 /**
- * blob → sıradan mp4. Zaten öyleyse kendisi döner. at: çekildiği an (ms). progress(0..1), signal: vazgeçme.
- * Atar: 'NoAac', 'NoH264' (bu tarayıcı yapamıyor; kabuk dener, Film.java), 'BadFilm' (dosya okunmuyor), 'AbortError'.
+ * blob → sıradan mp4. Zaten öyleyse kendisi döner. at: çekildiği an (ms). progress(0..1), signal: vazgeçme, mute: sesi bırak.
+ * Atar: 'NoAac', 'NoH264' (bu tarayıcı yapamıyor; game/film-hazir.js ne yapılacağına bakar), 'BadFilm' (dosya okunmuyor), 'AbortError'.
  */
-export async function plainFilm(blob, { at = Date.now(), native = G.JFNative, progress = () => {}, signal = null } = {}) {
-  const film = await readFilm(blob), V = film.video; check(signal); if (!V?.samples.length || !V.w) throw Object.assign(new Error('film okunamadı'), { name: 'BadFilm' }); if (film.plain && V.codec === 'avc' && (!film.audio || film.audio.codec === 'aac')) return blob;
+export async function plainFilm(blob, { at = Date.now(), native = G.JFNative, progress = () => {}, signal = null, mute = false } = {}) {
+  const film = await readFilm(blob), V = film.video; if (mute) film.audio = null; check(signal); if (!V?.samples.length || !V.w) throw Object.assign(new Error('film okunamadı'), { name: 'BadFilm' }); if (film.plain && V.codec === 'avc' && (!film.audio || film.audio.codec === 'aac')) return blob;
   while (V.samples.length && !V.samples[0].key) V.samples.shift(); if (!V.samples.length) throw Object.assign(new Error('film okunamadı'), { name: 'BadFilm' });
   const L = V.samples, order = [...L].map(s => s.t).sort((a, b) => a - b), gaps = order.slice(1).map((t, i) => t - order[i]).sort((a, b) => a - b), fps = gaps.length && gaps[gaps.length >> 1] < 0.024 ? 60 : 30, seat = onGrid(order, fps), frameAt = new Map(order.map((t, i) => [t, seat[i]])), spanOf = f => { const i = seat.indexOf(f, Math.max(0, hint - 8)); hint = Math.max(0, i); return i + 1 < seat.length ? seat[i + 1] - f : 1; }; let hint = 0;
   const t0 = order[0], sound = await soundOf(blob, film, { t0, native, signal }), read = reader(blob, 1 << 22), total = L.length; let W = null, done = 0;

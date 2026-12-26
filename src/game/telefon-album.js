@@ -2,7 +2,7 @@
  * Çekimlerin albümü: fotoğraf ve videolar yalnız bu telefonda, sayfanın kendi deposunda (IndexedDB) durur. Kayıt: { id, kind: 'photo'|'video', type, w, h, ms, at, place, who, from ('kask': kask kamerası), size, thumb (küçük resim), kept (telefonun galerisine kondu mu) }.
  * Yer sınırlıdır: dolunca en eski KOPYALANMIŞ çekim (paylaşılmış ya da galeriye konmuş) kendiliğinden silinir; öylesi kalmadıysa yenisi alınmaz, oyuncuya söylenir. Kimsenin çekimi habersiz silinmez.
  */
-export const LIMIT = 240e6, COUNT = 80;
+export const LIMIT = 600e6, COUNT = 80;
 const ask = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 
 /** Tarayıcının deposu. Açılmazsa (gizli sekme) çekimler bu oturum boyunca bellekte durur. */
@@ -31,6 +31,8 @@ export function createAlbum({ disk = openDisk, limit = LIMIT, count = COUNT, est
       for (let i = list.length - 1; i >= 0 && (used > cap || n > count); i--) if (list[i].kept) { old.push(list[i]); used -= list[i].size; n--; } if (used > cap || n > count) return null;
       try { for (const q of old) await A.remove(q.id); await D.add(s, blob); } catch (e) { console.warn('[albüm] yazılamadı', e?.message); return null; } list = [s, ...list]; return s;
     },
+    /** Dosyanın yerine aynı çekimin iyisi geçer (game/film-hazir.js). Yer yetmezse false, eskisi durur. */
+    async swap(id, blob, more) { await ready; const s = list.find(q => q.id === id); if (!s || bytes() - s.size + blob.size > cap) return false; const n = { ...s, ...more, size: blob.size }; try { await D.add(n, blob); } catch (e) { console.warn('[albüm] yer değişmedi', e?.message); return false; } list = list.map(q => (q === s ? n : q)); return true; },
     async remove(id) { await ready; list = list.filter(s => s.id !== id); await D.drop(id); },
     /** Başka bir yerde de kopyası var. */
     async keep(id) { const s = list.find(q => q.id === id); if (s && !s.kept) { s.kept = true; await D.put(s); } },

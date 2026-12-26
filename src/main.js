@@ -4,7 +4,7 @@ import { Ground } from './core/ground.js';
 import { createBus } from './core/events.js';
 import { createInput } from './core/input.js';
 import { sat } from './core/math.js';
-import { createNative } from './core/native.js';
+import { aac, createNative } from './core/native.js';
 import { stocked } from './core/crate.js';
 import { drain, keepPrograms, prewarm } from './core/prewarm.js';
 import { createFlow, tellFlow } from './core/flow.js';
@@ -46,6 +46,10 @@ import { freePacks } from './models/packs.js';
 import { createKaskKayit } from './game/kask-kayit.js';
 import { createTelefon } from './game/telefon.js';
 import { createAlbum } from './game/telefon-album.js';
+import { createStudio } from './game/film-cizim.js';
+import { createFinisher } from './game/film-hazir.js';
+import { createTrack } from './game/film-iz.js';
+import { frameOf } from './game/telefon-kayit.js';
 import { createRoom } from './ui/room.js';
 import { lampOn, lampOff } from './models/lamp-light.js';
 import { createAudio } from './audio/audio.js';
@@ -151,8 +155,12 @@ async function boot() {
   function endTry(silent) { if (!trial) return; const b = byId[trial.id]; trial = null; dressSoon(); if (!silent) bus.emit('toast', { text: t('Test ride over'), sub: t('The {bike} is back in the shop', { bike: t(b.name) }), kind: 'info' }); }
   let portraits = null; const portrait = async wear => { portraits ||= import('./game/portre.js').then(m => m.createPortraits({ stage, renderer, quality, calm: () => !!ui.screen })); return (await portraits)(wear); }; // oda sayfasındaki sürücü resimleri
   const arrows = scene.getObjectByName('yol-oklari') || {}; // yoldaki yön okları çekime girmez
-  const tel = createTelefon({ scene, camera, ground, world, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album: createAlbum(), sound: () => audio.tap(), draw: () => drawWorld(), grain: mp => pacer.grain(mp), others: load => (load ? drawOthers() : others), friends: () => net?.riders, moveTo: (q, then) => teleport(q.x, q.y, q.z, q.yaw, () => { ph.dismount(); P.pos.set(q.x, q.y, q.z); then(); }), place: () => zone });
-  const kask = createKaskKayit({ store, bus, album: tel.album, player: P, tel, sound: () => audio.tap(), place: () => zone, level: quality.level }); // kasktaki kamera
+  const album = createAlbum(), iz = createTrack({ scene, renderer, world, self: [avatar.bike.group, avatar.rider.group] }), lensAt = {}; let filming = false; // filmin izi: kaydederken en iyi kalitede yeniden çizilsin diye (game/film-iz.js, game/film-cizim.js)
+  const track = { start: () => iz.start(), shot(t) { const f = camera.fov; iz.frame(t, camera, 2 * Math.atan(Math.tan(f / 114.592) * frameOf(innerWidth, innerHeight, lensAt).h / innerHeight) * 57.2958, view.zoom || 1, P, view.time, world.env.hour); }, stop(ms) { const q = iz.stop(); if (q) q.ms = ms; return q; } };
+  /** Film çizilirken oyunun döngüsü durur, ekranda duran resim yerinde kalır. */ async function hold(on) { if (on) stage.sharpen(camera, drawWorld); filming = on; native.awake(on); }
+  const studio = createStudio({ renderer, stage, scene, camera, world, view, player: P, draw: () => drawWorld(), hold }), finish = createFinisher({ album, studio, aac, stamp: (...a) => kask.stamp(...a) });
+  const tel = createTelefon({ scene, camera, ground, world, life, quality, player: P, ph, input, avatar, cam, bus, view, stage, album, track, finish, sound: () => audio.tap(), draw: () => drawWorld(), grain: mp => pacer.grain(mp), others: load => (load ? drawOthers() : others), friends: () => net?.riders, moveTo: (q, then) => teleport(q.x, q.y, q.z, q.yaw, () => { ph.dismount(); P.pos.set(q.x, q.y, q.z); then(); }), place: () => zone });
+  const kask = createKaskKayit({ store, bus, album, track, finish, player: P, tel, sound: () => audio.tap(), place: () => zone, level: quality.level }); // kasktaki kamera
   const actions = {
     portrait, wear: () => wearOf(store.data),
     /** Dükkândaki bisikleti almadan dener. */
@@ -291,7 +299,7 @@ async function boot() {
   const frame = real => { update(real); draw(); stage.show(); };
   /** Dükkânın odası yalnız dükkân ya da garaj açıkken kurulur; o sırada dünyanın son karesi ekranda durur, menü çalışır. */
   function shopWork(ms) { if (!shopRoom.ready && shopRoom.work(shown, ms)) ui.showroomReady(); }
-  let manualStep = false; const still = () => manualStep || lost || document.hidden;
+  let manualStep = false; const still = () => manualStep || lost || document.hidden || filming;
   // Kare ne zaman ilerletilir, ne zaman çizilir, ne zaman gösterilir: tempo.js. Aradaki görevde durum değişmiş olabilir (araç devraldı, bağlam koptu), ikisi de ayrıca bakar
   const posts = [], line = new MessageChannel(); line.port1.onmessage = () => posts.shift()(); const post = f => { posts.push(f); line.port2.postMessage(0); };
   const turn = createLoop({ pacer, stage, post, update(dt) { if (still()) return; kutu.begin(); update(dt); }, draw() { if (still()) return false; kutu.mark(); const drawn = draw(); kutu.lap(7); kutu.end(pacer.raw * 1000); return drawn; } });

@@ -1148,6 +1148,7 @@ export default {
   'Tap a rider and the phone follows': 'Sürücüye dokun, telefon onu izler', 'Click a rider and the phone follows': 'Sürücüye tıkla, telefon onu izler', 'This phone cannot film. Photos work.': 'Bu telefon video çekemiyor. Fotoğraf çekebilirsin.', 'Your album is full. Delete something first.': 'Albümün dolu. Önce bir şey sil.',
   'My shots': 'Çektiklerim', 'No shots yet': 'Henüz çekim yok',
   '{n} shot|{n} shots': '{n} çekim', '{a} of {b} MB': '{b} MB yerin {a} MB kadarı dolu', '{name}, {time}': '{name}, {time}', 'Share': 'Paylaş', 'Save to my phone': 'Telefonuma kaydet', 'Saved to your phone': 'Telefonuna kaydedildi', 'Really delete?': 'Gerçekten sil?', 'That did not work. Try again.': 'Olmadı. Yeniden dene.',
+  'Making your film in full quality': 'Filmin tam kalitede hazırlanıyor', 'Getting your film ready': 'Filmin hazırlanıyor', 'Saving to your phone': 'Telefonuna kaydediliyor', 'Save it as filmed': 'Çekildiği gibi kaydet', 'This film is damaged': 'Bu film bozulmuş', 'Your phone is full. Make some room and try again.': 'Telefonun dolu. Biraz yer aç, yeniden dene.', 'Your film is ready. Tap Share again.': 'Filmin hazır. Paylaş düğmesine bir daha dokun.', 'Saved without sound. Update the app to get the sound.': 'Sessiz kaydedildi. Ses için uygulamayı güncelle.', 'Saved. Some apps may not open this film.': 'Kaydedildi. Bazı uygulamalar bu filmi açmayabilir.',
   // Çevrimiçi: sunucuyu bulma, davet
   'Online': 'Çevrimiçi',
   'Ride with me in Stepdown. Room {code}': "Stepdown'da benimle sür. Oda {code}",
