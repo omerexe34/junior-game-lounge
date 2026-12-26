@@ -5,7 +5,7 @@
 export const LONGEST = 30; // sn
 const G = globalThis, FPS = 30, SIZES = [[1280, 720, 6e6], [960, 540, 3.6e6]], SLOW = 22, SMALL = 'jf-kayit-kucuk'; // SLOW: saniyede bundan az kare yazılan ya da oyunu yüzde 15'ten çok yavaşlatan kayıttan sonra küçük boya geçilir, telefon bunu unutmaz
 /** H.264 + AAC, sonra H.264'ün taşındığı başka kaplar, sonra WebM: WhatsApp ve galeriler ilkini her yerde açar. */
-const TYPES = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.4D401F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,opus', 'video/webm;codecs=h264,opus', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm'];
+const TYPES = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1.42E01F,opus', 'video/webm;codecs=h264,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 /** Bu telefon kaydedebiliyorsa kabın türü, yoksa ''. */
 export function videoType(Rec = G.MediaRecorder, canvas = G.HTMLCanvasElement) { if (!Rec?.isTypeSupported || !canvas?.prototype.captureStream) return ''; return TYPES.find(q => { try { return Rec.isTypeSupported(q); } catch { return false; } }) || ''; }
 

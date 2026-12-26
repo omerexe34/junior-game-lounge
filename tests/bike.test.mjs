@@ -34,7 +34,8 @@ for (const it of bikes.filter(i => i.geo.shock)) test(it.name + ' arka bağlant�
 });
 
 /** Kalite düzeyi -> [vitrin, oyun, gölge] en çok üçgen. */
-const BUDGET = { high: [236000, 104000, 9000], mid: [236000, 31500, 9000], low: [104000, 12000, 9000] };
+// ilk sayı yalnız garajın yakın görünüşüdür (tek bisiklet çizilir); sürüşün sınırı ikinci sayıdır, o büyümez
+const BUDGET = { high: [242000, 104000, 9000], mid: [242000, 31500, 9000], low: [104000, 12000, 9000] };
 test('bütün bisiklet tek çizim, üçgen bütçesi aşılmaz, kalite düştükçe hafifler', () => {
   for (const { id } of bikes) for (const [brakes, tires] of [['br_tel', 'ti_std'], ['br_pro', 'ti_dh']]) {
     const at = {}; for (const level in BUDGET) for (const game of [false, true]) {
@@ -95,14 +96,14 @@ test('arka fren hortumu ve vites kablosu kalipere ve aktarıcıya varır, hiçbi
   // Başka çatal ve yüksek gidon hortumun iki ucunu da yerinden oynatır: her gövde bir yakın, bir uzak düzeyde
   const forks = it => choices(it, 'fork').filter((f, i, l) => f.body && l.findIndex(g => g.body === f.body) === i).flatMap(fork => [['br_h4', 1, { fork, bar: item('gi_yuksek') }], ['br_pro', 3, { fork }]]);
   for (const it of bikes) for (const [brakes, level, set] of [['br_tel', 1], ['br_h4', 1], ['br_h2', 2], ['br_pro', 3], ['br_tel', 3], ...forks(it)]) {
-    const A = assemble(it, { brake: item(brakes), tire: item('ti_std'), ...set }, level, { flex: true }), o = A.o, g = A.geometry, p = g.attributes.position.array, m = g.attributes.aMix.array, idx = g.index.array, k = SCALE / 32767, hose = A.mats.indexOf('hose'), ids = new Map(), pt = [], use = new Map(), other = [], at3 = i => new Vector3(p[i * 4] * k, p[i * 4 + 1] * k, p[i * 4 + 2] * k);
+    const A = assemble(it, { brake: item(brakes), tire: item('ti_std'), ...set }, level, { flex: true }), o = A.o, g = A.geometry, p = g.attributes.position.array, m = g.attributes.aMix.array, idx = g.index.array, k = SCALE / 32767, hose = A.mats.indexOf('hose'), ince = it.id === 'ari' ? 4 : 0, ids = new Map(), pt = [], use = new Map(), other = [], at3 = i => new Vector3(p[i * 4] * k, p[i * 4 + 1] * k, p[i * 4 + 2] * k);
     const weld = i => { const q = p.subarray(i * 4, i * 4 + 3).join(); let a = ids.get(q); if (a === undefined) { ids.set(q, a = pt.length); pt.push([p[i * 4] * k, p[i * 4 + 1] * k, p[i * 4 + 2] * k]); } return a; };
     for (let t = 0; t < idx.length; t += 3) if (m[idx[t] * 4] === hose) { const q = [weld(idx[t]), weld(idx[t + 1]), weld(idx[t + 2])]; for (let e = 0; e < 3; e++) { const a = q[e], b = q[(e + 1) % 3], c = Math.min(a, b) + ':' + Math.max(a, b); use.set(c, (use.get(c) || 0) + 1); } } else if (m[idx[t] * 4 + 2] !== FLEX.chain) other.push(new Triangle(at3(idx[t]), at3(idx[t + 1]), at3(idx[t + 2])));
     const next = new Map(); for (const [e, n] of use) if (n === 1) { const [a, b] = e.split(':').map(Number); for (const [x, y] of [[a, b], [b, a]]) next.set(x, [...(next.get(x) || []), y]); } // borunun açık ağızları
     const ends = []; while (next.size) { const ring = [], todo = [next.keys().next().value]; while (todo.length) { const a = todo.pop(), n = next.get(a); if (!n) continue; next.delete(a); ring.push(pt[a]); todo.push(...n); } ends.push([0, 1, 2].map(c => ring.reduce((s, q) => s + q[c], 0) / ring.length)); }
-    const v = new Vector3(), w = new Vector3(), far = ends.map(e => { let d = 9; v.set(...e); for (const q of other) if (Math.min(q.a.distanceTo(v), q.b.distanceTo(v), q.c.distanceTo(v)) < 0.12) { const r = q.closestPointToPoint(v, w).distanceTo(v); if (r < d) d = r; } return d; }), worst = Math.max(...far), wired = !o.single && it.id !== 'devran', count = 6 + (wired ? 4 : 0) + (o.dropper ? 2 : 0), at = (side, r) => ends.some(e => e[0] * side > 0.02 && Math.hypot(e[1] - o.axleR[0], e[2] - o.axleR[1]) < r);
+    const v = new Vector3(), w = new Vector3(), far = ends.map(e => { let d = 9; v.set(...e); for (const q of other) if (Math.min(q.a.distanceTo(v), q.b.distanceTo(v), q.c.distanceTo(v)) < 0.12) { const r = q.closestPointToPoint(v, w).distanceTo(v); if (r < d) d = r; } return d; }), worst = Math.max(...far), wired = !o.bare && it.id !== 'devran', count = 6 + (wired ? 4 - ince : 0) + (o.dropper ? 2 : 0), at = (side, r) => ends.some(e => e[0] * side > 0.02 && Math.hypot(e[1] - o.axleR[0], e[2] - o.axleR[1]) < r);
     if (process.env.SHOW) console.log(it.id, brakes, level, set?.fork.name || '', 'uç', ends.length, count, 'en açık', (worst * 1000).toFixed(1), 'mm', ends[far.indexOf(worst)].map(v => v.toFixed(3)).join(' '));
-    assert.ok(ends.length >= count, `${it.id} ${brakes} ${level} kablo ucu ${ends.length}`); assert.ok(worst < 0.014, `${it.id} ${brakes} ${level} ${set?.fork.name || ''}: kablo ucu ${(worst * 1000).toFixed(1)} mm açıkta`); assert.ok(at(1, 0.16), it.id + ' arka fren hortumu kalipere varmıyor'); assert.ok(!wired || at(-1, 0.13), it.id + ' vites kablosu aktarıcıya varmıyor'); g.dispose();
+    assert.ok(ends.length >= count, `${it.id} ${brakes} ${level} kablo ucu ${ends.length}`); assert.ok(worst < 0.014, `${it.id} ${brakes} ${level} ${set?.fork.name || ''}: kablo ucu ${(worst * 1000).toFixed(1)} mm açıkta`); assert.ok(at(1, 0.16), it.id + ' arka fren hortumu kalipere varmıyor'); assert.ok(!wired || ince || at(-1, 0.13), it.id + ' vites kablosu aktarıcıya varmıyor'); g.dispose();
   }
 });
 

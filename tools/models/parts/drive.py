@@ -700,7 +700,7 @@ def mech_body(name):
         s_ = S.union(forged(g_, -.0010, face, (.0012, 45), (.0006, 45), .0006), *[S.cyl((0, -w_ + .0002, z), (0, w_ - .0002, z), .0044, round_=.0004) for z, w_ in ((0, wb_), (L, wp_))], k=.0008); cut_ = [S.box((0, 0, z), (.02, w_ - LUG, .0056), None, .0008) for z, w_ in ((-.0004, wb_), (L + .0004, wp_))]
         if pk: cut_.append(pocket(round_(band([(z, h - .0034) for z, h in H_], .0088, L - .0088), .0022), face, .0012, 25, .0005))
         p.put(M.solid(S.cut(s_, *cut_, k=.0004), .0007), mat, R=R_, at=o)
-    link(R0, b0, .0050, wb, wp, True, 'alloy' if basic else 'ano'); link(R1, b1, .0038, wb - .0002, wp - .0002, False, 'steel' if basic else 'ano')
+    link(R0, b0, .0050, wb, wp, True, 'alloy' if basic else m.get('bakla', 'ano')); link(R1, b1, .0038, wb - .0002, wp - .0002, False, 'steel' if basic else 'ano')
     for c, w_ in ((b0, wb), (b1, wb), (q0, wp), (q1, wp)):  # pim başları
         for e in (1, -1): p.put(M.lathe([(.0022, -.0006), (.0022, .0003), (0, .0007)], c + a * e * w_, a * e, 8, 40), 'steel', '0')
     c0, c1 = (b0 + b1) / 2 * .80 + (q0 + q1) / 2 * .20, (b0 + b1) / 2 * .16 + (q0 + q1) / 2 * .84; p.put(M.helix(c0, c1, .0038, .00075, 6, 4, 9, False), 'steel', '0', k=1.); p.put(M.rod(c0, c1, .0040, seg=7), 'dark', '1')  # geri çekme yayı
@@ -711,7 +711,7 @@ def mech_body(name):
     p.put(M.lathe([(d - .0028, -.0016), (d - .0028, .0012), (d - .0040, .0022), (d * .52, .0026), (d * .47, .0016), (.0046, .0016), (.0042, .0024), (0, .0024)], X3(x2, J), -UX, 32), m['cover'] if not basic else 'dark', '0123', M.rod(X3(x2 + .001, J), X3(x2 - .0024, J), d - .0030, seg=8))
     if not basic:  # kavrama kolu ve kapak vidaları
         for k in range(3): t = math.radians(120 * k + 40); p.put(M.bolt(X3(x2 - .0020, (J[0] + d * .66 * math.sin(t), J[1] + d * .66 * math.cos(t))), -UX, .0015, h=.0011, kind='dome', seg=7), 'steel', '0')
-        t = math.radians(-128); q = lambda r: (J[0] + r * math.sin(t), J[1] + r * math.cos(t)); p.put(M.plate(F.hull2([(X3(0, q(.0)), .0040), (X3(0, q(d * .78)), .0019)], 5), x2 - .0040, x2 - .0018, .0005, res=.0006), 'anoC', '01')
+        t = math.radians(-128); q = lambda r: (J[0] + r * math.sin(t), J[1] + r * math.cos(t)); p.put(M.plate(F.hull2([(X3(0, q(.0)), .0040), (X3(0, q(d * .78)), .0019)], 5), x2 - .0040, x2 - .0018, .0005, res=.0006), m.get('kol', 'anoC'), '01')
     return p
 
 
@@ -726,6 +726,7 @@ def mech_cage(name):
     """Kafes: üst makara ekseninde döner. Dış levha kavramaya bağlı, iç levha dar; ikisi de delikli."""
     m = MECH[name]; p = Kit(name + '.cage', 1.4); J, K = np.array(m['J0']), np.array(m['J1']); d = K - J; L = float(np.hypot(*d)); u = d / L; w = np.array([-u[1], u[0]]); w = w if w[1] < 0 else -w; at = lambda s, t: X3(0, J + u * s + w * t); basic = name == 'mech_basic'; r0 = m['drum'] - .0012
     for e, k0, mid, k1, off in ((-1, r0, .0078, .0092, .0052), (1, .0112, .0064, .0088, .0046)):
+        mid, k1 = mid * m.get('kafes', 1), k1 * m.get('kafes', 1)
         chain_ = [(at(0, 0), k0), (at(L * .34, off * .8), mid + .0012), (at(L * .68, off), mid), (at(L, 0), k1)]; g = F.soften(F.chain2(chain_), .006); W = [round_(F.chain2([(at(L * s0, off * k), mid * f), (at(L * s1, off * k), mid * f)]), .0012) for s0, s1, k, f in ((.30, .44, .8, .50), (.56, .74, 1., .46))] if L < .08 else [round_(F.chain2([(at(L * s0, off * k), mid * f), (at(L * s1, off * k), mid * f)]), .0012) for s0, s1, k, f in ((.24, .35, .7, .56), (.46, .58, .95, .52), (.69, .80, .95, .46))]
         x = sorted((e * .0064, e * .0080)); mat = ('steel' if basic else 'alloy') if e > 0 else ('steel' if basic else 'ano')
         b = (.0004, 0) if e < 0 else (0, .0004); p.fix(sheet(dotted(g.simplify(.00006), .008).difference(shapely.unary_union([q.simplify(.00006) for q in W])), *x, *b), mat, 0); p.fix(sheet(dotted(g.simplify(.0003), .010).difference(shapely.unary_union([q.simplify(.0003) for q in W])), *x), mat, 1)

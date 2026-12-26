@@ -24,7 +24,7 @@ export function createHints(ctx) {
     /** Her kare, dokunmatik olmasa da: dersi klavyeyle yapan da geçer. */
     update(s) {
       const id = s.lesson || null, I = ctx.input?.state;
-      if (id !== now) { now = id; el.hidden = !id; if (id) { el.dataset.id = id; put(); if (did.has(id)) tell(id); } }
+      if (id !== now) { now = id; el.hidden = !id || id === 'steer' && L?.tilt; /* eğerek dönende parmağın işi yok */ if (id) { el.dataset.id = id; put(); if (did.has(id)) tell(id); } }
       if (!I || s.mode !== 'ride') return; if (Math.abs(I.steer) > 0.3) done('steer'); if (I.trick && s.airborne) done('trick');
     },
     /** Ayarlardan istenince dersler baştan ('ders:' anahtarları game/lessons.js'indir). */

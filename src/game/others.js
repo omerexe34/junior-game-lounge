@@ -40,7 +40,8 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
 
   /** Odaya ilk girişte: gölgelendiriciler sürüş başlamadan derlenir. */
   async function open() {
-    if (opening) return; opening = true; for (let i = 0; i < (quality.level === 'low' ? 1 : 2); i++) slots.push(slot()); const one = createFarRider({ quality }), it = one.dressing(DEFAULT_LOADOUT); scene.add(one.mesh); await new Promise(done => { const go = () => (advance(it, 6) ? done() : setTimeout(go)); go(); });
+    if (!from.solo && !slots.length) for (let i = 0; i < (quality.level === 'low' ? 1 : 2); i++) slots.push(slot()); // yarıştaki rakipler hep uzak modelledir: hareket ederler, bütçeleri dardır
+    if (opening) return; opening = true; const one = createFarRider({ quality }), it = one.dressing(DEFAULT_LOADOUT); scene.add(one.mesh); await new Promise(done => { const go = () => (advance(it, 6) ? done() : setTimeout(go)); go(); });
     const keep = [one.mesh, tags.mesh].map(m => [m, m.visible]); for (const [m] of keep) m.visible = true; try { for (const [m] of keep) await renderer.compileAsync(m, camera, scene); } catch (e) { console.warn('öteki sürücüler derlenemedi', e); } for (const [m, v] of keep) m.visible = v; one.mesh.removeFromParent(); plain = one; ready = true;
   }
 
@@ -89,7 +90,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   /** film: başlık filmi oynuyor, kamera oyuncunun değildir; sürücüler ve adları görünmez. */
   function update(dt, paused, film = false) {
     if (!from.room || !from.riders.size && !list.length) { if (list.length) { for (const q of list) leave(q); list.length = 0; } dirty = true; shades.length = marks.length = 0; tags.mesh.visible = false; if (from.room) open(); return; }
-    open(); if (!ready) return; if (dirty) sync(); rest = P.mode !== 'crash' && Math.abs(P.speed) < 1 ? rest + dt : 0; const calm = paused || film || rest > REST; build(paused || film || view.hurry ? STILL : calm ? CALM : BUSY, calm); if (film) { for (const q of list) { hide(q); q.pose.away(); } shades.length = marks.length = 0; tags.mesh.visible = false; } else if (paused) chart(); if (paused || film) return void (slept = true); if (slept) { slept = false; for (const q of list) q.pose.reset(true); } // menüdeyken ilerlediler: yaylar eski yerden savrulmasın
+    open(); if (!ready) return; if (dirty) sync(); rest = P.mode !== 'crash' && Math.abs(P.speed) < 1 ? rest + dt : 0; const calm = paused || film || rest > REST; build(from.solo && film ? BUSY : paused || film || view.hurry ? STILL : calm ? CALM : BUSY, calm); /* rakipler başlık açılırken de kurulur, filmi titretmesin */ if (film) { for (const q of list) { hide(q); q.pose.away(); } shades.length = marks.length = 0; tags.mesh.visible = false; } else if (paused) chart(); if (paused || film) return void (slept = true); if (slept) { slept = false; for (const q of list) q.pose.reset(true); } // menüdeyken ilerlediler: yaylar eski yerden savrulmasın
     camera.getWorldPosition(eye); tags.begin(); shades.length = marks.length = 0; dolls = 0; for (const q of list) { const v = q.r.track.view; q.d = q.r.track.n && !v.hidden ? Math.hypot(v.x - eye.x, v.y - eye.y, v.z - eye.z) / (view.zoom || 1) : 1e9; /* telefonun objektifi yaklaştırınca model de yakındaki gibi */ if (q.pose.doll) dolls++; } deal(dt, calm);
     // Uzaktakilerin duruşu sırayla: ekranda büyük görünen daha sık
     for (const q of list) q.due += dt * clamp(420 / q.d, 5, 40);

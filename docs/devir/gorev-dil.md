@@ -24,3 +24,6 @@ A player anywhere in the world opens the game and it speaks their language; nobo
 
 ## Proof
 Sheets of the main screens in English, Turkish, German, Russian, Japanese; the tour's result per language; whole suite green.
+
+## Newest word of the player (26 December, 15:22 UTC): most languages of the world
+"Add all languages that are needed, even most of them, it shall suit the whole globe." Order, each complete before the next: Spanish (neutral Latin American), Portuguese (Brazil), German, French, Italian, Polish, Russian, Indonesian, Japanese, Korean, Simplified Chinese; then Arabic (whole screen from right to left), Hindi, Vietnamese, Ukrainian, Dutch, Czech, Romanian, Thai, Traditional Chinese. Tables are loaded only for the chosen language, so twenty languages do not make the start slower. Spoken lines: gorev-seslendirme.md.

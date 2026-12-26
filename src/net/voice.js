@@ -3,7 +3,7 @@ import { createSpeech } from './speech.js';
 import IP from './ses-ip.js?isci';
 
 const RATE = 48000, OPUS = { codec: 'opus', sampleRate: RATE, numberOfChannels: 1 }, SEND = { ...OPUS, bitrate: 20000, opus: { frameDuration: 60000, application: 'voip', signal: 'voice', complexity: 5 } };
-const PART = 2880, STEP = 60000, ECHO = 300, PAN = 0.25, AGAIN = 3000; // örnek; µs; ms: arkadaşın sesi bittikten sonra yankısı bu kadar sürer; sn: yönün yenilenme arası; ms: başka uygulamanın aldığı mikrofon bu kadar sonra yeniden istenir
+const PART = 2880, STEP = 60000, ECHO = 300, PAN = 0.25, AGAIN = 3000, RETRY = [700, 2000, 5000], DEAF = 60; // örnek; µs; ms: arkadaşın sesi bittikten sonra yankısı bu kadar sürer; sn: yönün yenilenme arası; ms: başka uygulamanın aldığı mikrofon bu kadar sonra yeniden istenir; ms: açılamayan mikrofon bu aralarla yeniden denenir; parça (60 ms): bu kadarı bomboşsa mikrofon açılmış ama susturulmuştur
 const G = globalThis, able = () => !!(G.AudioEncoder && G.AudioDecoder && G.AudioWorkletNode && G.navigator?.mediaDevices?.getUserMedia);
 
 /**
@@ -13,9 +13,9 @@ const G = globalThis, able = () => !!(G.AudioEncoder && G.AudioDecoder && G.Audi
  *   speaking: kendi sesim gidiyor. rider.talks: arkadaş konuşuyor. Değişince bus 'net' { what: 'voice' }, arkadaşınki { what: 'talk', rider }.
  * Ayarlar: talk '' sorulmadı, 'on', 'off'; voices arkadaşların sesi 0..1 (0: sunucu hiç yollamaz). mic(açık): kabuğa haber (Android ses kipini oyuna uygun tutar).
  */
-export function createVoice({ store, bus, line, riders, account, player, mic: shell = () => {} }) {
+export function createVoice({ store, bus, line, riders, account, player, mic: shell = () => {}, retry = RETRY }) {
   const S = store.data.settings, speech = createSpeech(), can = able(), meta = new Map(), ears = new Map(); // meta: kodlanan parçanın başı sonu; ears: yer -> çözücü
-  let room = null, fails = 0, ctx = null, out = null, setting = null, stream = null, src = null, tap = null, enc = null, opening = false, why = '', speaking = false, seq = 0, heardAt = -1e9, panT = 0, group = [], flags = 0, first = 0, sent = 0;
+  let room = null, fails = 0, ctx = null, out = null, setting = null, stream = null, src = null, tap = null, enc = null, opening = false, why = '', speaking = false, seq = 0, heardAt = -1e9, tries = 0, plain = false, empty = 0, code = '', panT = 0, group = [], flags = 0, first = 0, sent = 0;
   const now = () => performance.now(), tell = (what, more) => bus.emit('net', { what, ...more }), hidden = () => G.document?.visibilityState === 'hidden', here = () => can && fails < 3 && !!room?.voice, wanted = () => here() && S.talk === 'on' && !why && !hidden() && riders.size > 0, seat = s => riders.get(s);
   const loud = () => { for (const r of riders.values()) if (r.talks) return true; return false; };
   /** Sözü yarıda kesilen arkadaş (gitti, susturuldu, gizlendi): işareti kalkar, oyunun sesi geri açılır. */
@@ -35,18 +35,21 @@ export function createVoice({ store, bus, line, riders, account, player, mic: sh
   /* ---- Mikrofon ---- */
   async function open() {
     opening = true; tell('voice'); try {
-      if (!await engine()) return void (why = 'none'); const c = ctx, got = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+      if (!await engine()) return void (why = 'none'); const c = ctx, got = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !plain, noiseSuppression: !plain, autoGainControl: true, ...(!plain && { channelCount: 1 }) } }); empty = 0;
       if (!wanted() || ctx !== c) { /* beklerken odadan çıkıldı ya da başka odaya geçildi */ got.getTracks().forEach(t => t.stop()); return; } stream = got; got.getAudioTracks()[0].onended = () => { if (stream !== got) return; release(); setTimeout(sync, AGAIN); }; shell(true);
       src = ctx.createMediaStreamSource(got); tap = new G.AudioWorkletNode(ctx, 'jf-mic', { numberOfOutputs: 0 }); src.connect(tap); tap.port.onmessage = e => hear(e.data); speech.reset(); ctx.resume().catch(() => {});
-    } catch (e) { release(); why = e?.name === 'NotAllowedError' ? 'denied' : e?.name === 'NotFoundError' ? 'none' : 'busy'; console.warn('[mikrofon]', e?.name, e?.message); } finally { opening = false; tell('voice'); }
+    } catch (e) { release(); code = e?.name || ''; if (code === 'NotAllowedError') why = 'denied'; else again(code === 'NotFoundError' ? 'none' : 'busy'); console.warn('[mikrofon]', e?.name, e?.message); } finally { opening = false; tell('voice'); }
   }
+  /** Açılamadı: izin penceresi kapanırken ya da başka uygulama bırakırken olur. Kendiliğinden, sonra yalın ayarla yeniden denenir; olmazsa nedeni söylenir. */
+  function again(what) { plain = !plain; if (tries >= retry.length) { why = what; tries = 0; return; } setTimeout(sync, retry[tries++]); }
   function release() { if (!stream) return; stream.getTracks().forEach(t => t.stop()); stream = null; src?.disconnect(); if (tap) tap.port.onmessage = null; src = tap = null; if (enc?.state === 'configured') enc.close(); enc = null; meta.clear(); group = []; shell(false); speak(false); }
   /** Olması gerekene bakar: mikrofonu açar ya da bırakır. Odaya giriş, biri gelip gitti, arka plan, ayar: hepsi buraya gelir. */
   function sync() {
     if (!here() || hidden()) { if (ctx && !here()) shut(); else { release(); ctx?.suspend().catch(() => {}); } } else if (riders.size) { engine(); if (ctx?.state === 'suspended') ctx.resume().catch(() => {}); }
-    if (wanted()) { if (!stream && !opening) open().then(() => { if (wanted() !== !!stream && !why) sync(); }); } else if (stream) release(); tell('voice');
+    if (wanted()) { if (!stream && !opening) open().then(() => { if (wanted() !== !!stream && !why && !tries) sync(); }); } else if (stream) release(); tell('voice');
   }
   function hear(part) {
+    if (stream && empty >= 0) { if (part.some(x => x)) { empty = -1; tries = 0; } else if (++empty > DEAF) { code = 'Silent'; release(); again('busy'); return tell('voice'); } }
     if (!stream || line.state !== 'on') { if (speech.open) { speech.reset(); group = []; } return speak(false); } const q = speech.push(part, loud() || now() - heardAt < ECHO); if (!q) return;
     if (!enc) { enc = new G.AudioEncoder({ output: coded, error: e => { console.warn('[opus]', e.message); enc = null; speech.reset(); speak(false); } }); enc.configure(SEND); }
     if (q.start) speak(true); q.parts.forEach((p, i) => { meta.set(seq, { start: q.start && !i, end: q.end && i === q.parts.length - 1 }); const d = new G.AudioData({ format: 'f32-planar', sampleRate: RATE, numberOfFrames: PART, numberOfChannels: 1, timestamp: seq++ * STEP, data: p }); enc.encode(d); d.close(); }); if (q.end) speak(false);
@@ -70,12 +73,13 @@ export function createVoice({ store, bus, line, riders, account, player, mic: sh
   /** Sesin geldiği yan: hafifçe, uzaklıkla kısılmadan. */
   function aim(s, r) { const P = player?.pos, v = r.track.view; if (!P || !r.track.n || !out) return; const dx = v.x - P.x, dz = v.z - P.z, d = Math.hypot(dx, dz); out.port.postMessage({ s, pan: d < 1 ? 0 : (dz * Math.sin(player.yaw) - dx * Math.cos(player.yaw)) / d * 0.7 }); }
 
-  G.document?.addEventListener?.('visibilitychange', () => { if (why === 'busy') why = ''; if (room) sync(); });
-  bus.on('setting', e => { if (e.key === 'talk') { why = ''; sync(); } if (e.key === 'voices') { out?.port.postMessage({ vol: S.voices }); if (here()) line.send({ t: 'hear', on: !!S.voices }); } });
+  G.document?.addEventListener?.('visibilitychange', () => { if (why === 'busy') { why = ''; tries = 0; } if (room) sync(); });
+  G.addEventListener?.('jf-mikrofon', () => { if (!why) return; why = ''; tries = 0; if (room) sync(); else tell('voice'); });
+  bus.on('setting', e => { if (e.key === 'talk') { why = ''; tries = 0; sync(); } if (e.key === 'voices') { out?.port.postMessage({ vol: S.voices }); if (here()) line.send({ t: 'hear', on: !!S.voices }); } });
   bus.on('net', e => { if (e.what === 'out') { deaf(e.rider.s); hush(e.rider); } if (e.what === 'riders') for (const r of riders.values()) if (r.hidden && r.talks) { deaf(r.s); hush(r); } if (room && (e.what === 'riders' || e.what === 'out')) sync(); });
 
   const voice = {
-    take, sync, get able() { return can; }, get state() { return !here() ? 'none' : !S.talk ? 'ask' : S.talk !== 'on' ? 'off' : why ? 'blocked' : stream ? 'on' : opening ? 'wait' : 'on'; }, get why() { return why; }, get speaking() { return speaking; }, /** Mikrofon gerçekten açık mı. */ get live() { return !!stream; }, /** Bir arkadaş konuşuyor: oyunun sesi kısılır. */ get loud() { return loud(); }, get sent() { return sent; },
+    take, sync, get able() { return can; }, get state() { return !here() ? 'none' : !S.talk ? 'ask' : S.talk !== 'on' ? 'off' : why ? 'blocked' : stream ? 'on' : opening ? 'wait' : 'on'; }, get why() { return why; }, /** Tarayıcının verdiği neden: oyuncunun yazdığı kusur bundan anlaşılır. */ get code() { return code; }, get speaking() { return speaking; }, /** Mikrofon gerçekten açık mı. */ get live() { return !!stream; }, /** Bir arkadaş konuşuyor: oyunun sesi kısılır. */ get loud() { return loud(); }, get sent() { return sent; },
     /** Sunucuya söylenen: bu oyun ses çalabilir mi. */ get hears() { return can && S.voices > 0; },
     /** Odaya girildi (null: çıkıldı) ya da odanın ses hakkı değişti. */ enter(r) { if (r?.code !== room?.code) for (const s of [...ears.keys()]) deaf(s); room = r; if (!r) shut(); sync(); },
     /** Sorunun yanıtı ve düğme. İzin dokunuşun içinden istenir: odada kimse yoksa da sorulup bırakılır. */

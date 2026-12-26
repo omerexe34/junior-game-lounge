@@ -62,11 +62,11 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
     if (asked) return; const q = stunt.pick(P.pos); if (!q) return bus.emit('phone', { what: 'nojump' }); asked = true; const crew = await others(true).catch(() => null); asked = false; if (!crew || !wanted) return; const go = () => {
       if (!wanted) return; // perde inerken telefon cebe girdi
       crowd = null;
-      stunt.start(q.jump); waiting = true; waited = 0; /* modeli kurulana dek yola çıkmaz */ crew.source(both); bus.emit('net', { what: 'dublor' }); follow('rider', stunt.rider); eye.yaw = Math.atan2(q.jump.from.x - P.pos.x, q.jump.from.z - P.pos.z); eye.pitch = 0.05;
+      stunt.start(q.jump); waiting = true; waited = 0; /* modeli kurulana dek yola çıkmaz */ bus.emit('net', { what: 'dublor' }); follow('rider', stunt.rider); eye.yaw = Math.atan2(q.jump.from.x - P.pos.x, q.jump.from.z - P.pos.z); eye.pitch = 0.05;
     };
     if (q.move) moveTo(q.move, go); else go();
   }
-  function endStunt() { stunt.stop(); view.hurry = waiting = false; if (target.ref === stunt.rider) following = false; others()?.source(); bus.emit('net', { what: 'dublor' }); }
+  function endStunt() { stunt.stop(); view.hurry = waiting = false; if (target.ref === stunt.rider) following = false; bus.emit('net', { what: 'dublor' }); }
 
   /* ---- Çekim ---- */
   /** Fotoğraf: ekrandakinden çok pikselle, üstünde hiçbir yazı olmadan yeniden çizilir. */
@@ -102,7 +102,7 @@ export function createTelefon({ scene, camera, ground, world, life, quality, pla
   }
 
   const tel = {
-    eye, target, near, rec, album, stunt, mesh, rect, longest: LONGEST, get phase() { return phase; }, get up() { return phase !== 'off'; }, get lens() { return phase === 'lens'; }, get following() { return following; }, get seen() { return seen; }, /** Dublörün modeli kuruluyor. */ get waiting() { return waiting; }, get nearby() { return near0; }, get kind() { return kind; }, get canVideo() { return !!rec.type; }, get last() { return last; }, get busy() { return busy; }, get shots() { return shots; }, can, open, close, shutter, stop, ride, endStunt, update, follow,
+    /** Dublör sürerken çizilecekler (others.js source), yoksa null. */ get cast() { return stunt.on ? both : null; }, eye, target, near, rec, album, stunt, mesh, rect, longest: LONGEST, get phase() { return phase; }, get up() { return phase !== 'off'; }, get lens() { return phase === 'lens'; }, get following() { return following; }, get seen() { return seen; }, /** Dublörün modeli kuruluyor. */ get waiting() { return waiting; }, get nearby() { return near0; }, get kind() { return kind; }, get canVideo() { return !!rec.type; }, get last() { return last; }, get shots() { return shots; }, can, open, close, shutter, stop, ride, endStunt, update, follow,
     toggle() { return phase === 'off' ? open() : (close(), true); }, set kind(v2) { if (!rec.on) kind = v2 === 'video' && rec.type ? 'video' : 'photo'; }, drop() { following = false; eye.lose(); }, turn() { if (rec.on) return; following = false; eye.turn(!eye.self); },
     /** Ekranda (x, y) noktasına dokunuldu (CSS pikseli): oradaki kimse izlenir. */
     tap(x, y, w = innerWidth, h = innerHeight) {

@@ -2,9 +2,24 @@
 
 Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi (ya da yapay zekâ) içindir. 26 Aralık 2026'daki durumu anlatır. Mimari `docs/MIMARI.md`, modeller `docs/MODELLER.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir; burada yalnız **ne istendi, ne bitti, ne yarım, sırada ne var** yazar.
 
-## 0. İkinci oturumun durumu (26 Aralık, 12:00 UTC)
+## 0. Durum (26 Aralık 2026, 15:30 UTC)
 
-Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal: `claude/happy-cori-yyjnyj`. Oyuncunun elindeki son sürüm **2.9.8** (çubukla pedal, Rox 38/36/34, yeni şoklar, renkli pedallar; sınırsız para açık; imza anahtarı gelmediği için geçici anahtarla, 2.9.5'ten beri aynı anahtar). Sonraki numara 2.9.9: Aspire Jackal 24 ana dalda bekliyor.
+Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **Dal: `claude/happy-cori-yyjnyj`.** Oyuncunun elindeki son sürüm **2.10.2** (16:33 UTC; mikrofon düzeltmesi, gerçek telefonda doğrulanmadı; Maçka, Commensal FRX, Dartmoon Wasp, V12, Gigant Rein, Rockraider Street, dört Rox şoku, kırmızı ZEK, 12 göbek sesi, sesli konuşma, canlı rakipler, 3-2-1 ile "Yarışı başlat", oyundaki telefon, tek teker, yeni düğmeler). Sınırsız para açık (`src/main.js` `BOL_PARA`; herkese açık sürümden önce kapanır).
+
+**Başka hesaptan sürdürmek için**
+1. Oyuncu yeni oturuma `junior-freeride-devir.zip` dosyasını yükler: içinde **imza anahtarı**, bisiklet ve Maçka fotoğrafları, ekip betikleri, ekiplerin notları vardır. Bunların hiçbiri depoya konmaz.
+2. Anahtarı `~/.junior-freeride/debug.keystore` yerine koy (takma ad `junior`). 2.9.5'ten beri bütün APK'lar onunla imzalı; başka anahtarla yapılan APK eskisinin üstüne kurulmaz.
+3. `npm ci`, sonra yarım dallar: `git fetch docs/devir/yarim/dallar.bundle 'refs/yedek/*:refs/heads/yap/*'`. Liste ve son commit iletileri `docs/devir/yarim/DALLAR.txt` içindedir. "Yapıldı" yazan iş ikinci göz bekler, "Bitti" yazan ana dala alınabilir, "Yarım" sürer.
+4. Sunucu ve ses için ağ sırları hesaba bağlıdır, yeni ortamda oyuncudan güvenli kutuyla yeniden istenir: `api.cloudflare.com` (Bearer; izin: Workers Scripts düzenle, Account Settings oku) ve `api.elevenlabs.io` (başlık `xi-api-key`). Sunucu bu anahtarlar olmadan da çalışır; yalnız yenisini yüklemek ister. Sunucunun adresini oyuncu bilir (zipteki `ADRES.txt`), depoya yazılmaz; APK'ya `ONLINE=wss://…` ile girer.
+5. APK: `package.json` ve `package-lock.json` numarasını artır, zipteki `betik/ara2.sh` ile `betik/yayin.sh` ne yapıyorsa onu yap (`docs/ANDROID.md`).
+
+**Sıradaki işler, sırasıyla**
+0. **En yeni söz (26 Aralık, 16:03 UTC), her şeyden önce:** "Oyuncu mekanikleri iyi değil; Maçka çok kısa; merdiven arası mesafe çok az, 2 katı olmalı; üçlü zor atılmalı." Görevler: `gorev-mekanik.md` ve `gorev-macka.md` sonu (üçüncü yarı). 16:37: "Merdiven, lastik sesleri daha iyi olsun; UX, UI, giriş ekranı profesyonel olsun." Görevler: `gorev-sesler.md`, `gorev-arayuz.md`.
+1. (Yapıldı: 2.10.1 verildi, beş fotoğraf bisikleti ve Maçka içinde.)
+2. Trax Recess (`yap/bis-en`, denetim bekler; şok yuvası dar, `tests/parca-takma` içindeki sahin payı onunla kalkar).
+3. Işık, renk, yağmur, çamur (`yap/hava`); kask kamerası (`yap/kaskkam`); insanlar (`yap/insan`); harita ekranı (`yap/yol`); çekime puan (`yap/telefon`); yarış gösterisi (`yap/yaris`); tek teker yolları (`yap/kumanda`).
+4. Seslendirme (`gorev-seslendirme.md`), sonra diller (`gorev-dil.md` sonu).
+5. Bekleyen eski ekipler: akis, catal, fren, disk, koruma, karakter, merdiven, detay. Sonra jant, lastik, gidon, aktarma, şehrin süsleri ve uzak evler, iOS (`yap/ios`), son denetim ve 3.0.0.
 
 **Oyuncunun en yeni sözleri (26 Aralık), öncelik bunlarda:**
 1. "Oyun iyi ama harita, yarışlar, bisiklet yolu, teker yapma, kontroller çok ama çok iyi olsun; online için her şeyi hazırla, VDS alınca direkt girelim."
@@ -13,7 +28,7 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal
 4. "VDS almak yerine daha kolay, bedava yol var mı? … Yapalım onu." **Sunucu 26 Aralık 11:54 UTC'den beri Cloudflare'in bedava katında yayında** (`server/bulut/`, tek Durable Object, Doğu Avrupa); iki gerçek oyun aynı odada birlikte sürdü. Yeni sürümünü yüklemek: `npm ci --prefix server/bulut && node server/bulut/yolla.mjs`. Anahtar oyuncunun kendi hesabınındır ve `junior-game-lounge` adlı çalışma ortamında durur; ağ geçidi isteğe kendisi koyar, dosyaya ya da sohbete yazılmaz. Hesapta oyuncunun iki eski sitesi vardır: onlara ve hesabın workers.dev adına dokunma. Adres bu depoya yazılmaz (oyuncunun takma adını taşır): `yolla.mjs --durum` söyler, APK'ya `ONLINE=wss://adres` ile derlenir; `online.json` boş kalır.
 5. **En yeni istek (26 Aralık, 12:02 UTC), fotoğraflarıyla:** beş bisiklet birebir (yalnız marka değişik), havalı şokların ve enduro çatallarının oranı düzelsin, kırmızı çatal eklensin, eldeki bisikletler en gerçekçi hâle gelsin. Ayrıntı: `gorev-birebir.md`; ekipler bis-dh, bis-ht, bis-en, amor, catal2.
 6. **26 Aralık, 12:28 UTC:** "Ses de ekle, odadakiler sesli konuşsun; odadakilerle direkt yarışa başlama ekle, 3 2 1 diye herkes aynı anda başlasın." Ses: `gorev-ses.md`, ekip ses. Yarış: sunucuda `race … all: true` hazır, düğmesi ekip online'da (iş ekran).
-7. **26 Aralık, 12:40 UTC:** hub sesi belirgin ve modele göre seçilebilir (`gorev-gobek.md`, ekip gobek); haritaya Maçka merdiveni, üçlü, tekli, üçlü transfer (`gorev-macka.md`; resmi 12:44'te geldi, ekip macka); kask kamerası gerçekçi olsun (`gorev-kaskgoz.md`, ekip kaskgoz); 13:31: Maçka için yedi fotoğraf daha, birebir aynısı istendi (`gorev-macka.md`, ikinci yarı); oyundaki insanların yüzü, duruşu, oranı düzelsin (ekip insan); 14:22: gölge ve renk canlansın, kashima soluk durmasın, arada yağmur yağsın, ıslakta lastik daha çok kaysın, çamur bulaşsın (`gorev-hava.md`, ekip hava); 14:20: Maçka'nın merdivenlerinde rampa olmasın, boş kalsın; 14:34: tam kapalı kasklara kamera takılsın, kamerayı alan sürüşünü kaydedebilsin (`gorev-kaskkam.md`, ekip kaskkam).
+7. **26 Aralık, 12:40 UTC:** hub sesi belirgin ve modele göre seçilebilir (`gorev-gobek.md`, ekip gobek); haritaya Maçka merdiveni, üçlü, tekli, üçlü transfer (`gorev-macka.md`; resmi 12:44'te geldi, ekip macka); kask kamerası gerçekçi olsun (`gorev-kaskgoz.md`, ekip kaskgoz); 13:31: Maçka için yedi fotoğraf daha, birebir aynısı istendi (`gorev-macka.md`, ikinci yarı); oyundaki insanların yüzü, duruşu, oranı düzelsin (ekip insan); 14:22: gölge ve renk canlansın, kashima soluk durmasın, arada yağmur yağsın, ıslakta lastik daha çok kaysın, çamur bulaşsın (`gorev-hava.md`, ekip hava); 14:20: Maçka'nın merdivenlerinde rampa olmasın, boş kalsın; 14:34: tam kapalı kasklara kamera takılsın, kamerayı alan sürüşünü kaydedebilsin (`gorev-kaskkam.md`, ekip kaskkam); 15:22: ElevenLabs ile seslendirme (tanıtım, eğitim, atlayış, yarış, sözsüz ifadeler; `gorev-seslendirme.md`, anahtar ortamın ağ sırrıdır) ve dünyanın çoğu dili (`gorev-dil.md` sonu).
 8. Daha önce: bütün modeller 2025 ürünü gibi; gerçekteki parçaların hepsi, adları ufak değişik; sınırsız para; modeller telefonda ayrıntılı.
 
 | Ekip (dal `yap/<ad>`) | İş | Görev metni |
@@ -33,7 +48,6 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal
 Bitenler ana daldadır: Rox 40/38/36/34 ve 36 DJ, altı Rokko çatalı, Rox, Rokko ve Nordin şokları, Magma ve Saynt frenleri, disk yuvası, on yeni kadro, kasklar, gözlükler, merdivenden merdivene zinciri, ağ katmanı.
 Sırada, ekibi henüz yok: jant ve lastikler, gidon, elcik, sele, pedal, aktarma; şehrin üstündeki süsler (`sus`), uzaktaki evler (`ev`); iOS; öteki diller; son denetim ve 3.0.0.
 
-**Haftalık kullanım hakkı az kaldı** (26 Aralık 12:00'de %69, 27 Aralık 22:00 UTC'de yenilenir): önce online, yaris, kumanda, yol, telefon sürüyor. **Bekleyenler** (yarım, ağaçlarında duruyor): merdiven, karakter, koruma, disk, amor, catal, catal2, fren, bis-en, akis, detay, insan.
 **Bilinen kırmızı sınamalar:** feel-assist 1, 8, 32 ve feel-ride 5 (ekip akis bakıyor).
 
 **Yarım işler:** `docs/devir/yarim/` (önce `OKU.md`; `ekipler.tar.xz` ana dala alınmamış bütün ekip işlerinin yedeğidir). Birleşen her alanın dosyaları oradan silinir.
@@ -53,7 +67,7 @@ Oyunun sahibi Türkçe konuşur, teknik değildir, Android telefonda oynar. Soru
 8. Arayüz yapay zekâ elinden çıkmış gibi durmayacak: emaye tabela, boyalı ahşap, kâğıt harita dili.
 
 ## 2. Kod nerede
-- Tek dal: `claude/upbeat-newton-t1ig26`. **`main` eski siteyi tutar, dokunulmaz.** Son yayımlanan sürüm 2.3.0 (`c066214`). 26 Aralık'ta oyuncuya bu dalın **2.9.0 deneme APK'sı** da verildi (yeni şehir ve yeni kasklar, yarım hâliyle); sonraki sürümün numarası bundan büyük olmalı.
+- En yeni dal: `claude/happy-cori-yyjnyj` (eskisi `claude/upbeat-newton-t1ig26`). **`main` eski siteyi tutar, dokunulmaz.** Son yayımlanan sürüm 2.3.0 (`c066214`). 26 Aralık'ta oyuncuya bu dalın **2.9.0 deneme APK'sı** da verildi (yeni şehir ve yeni kasklar, yarım hâliyle); sonraki sürümün numarası bundan büyük olmalı.
 - İkinci oturum (26 Aralık 02:00 UTC sonrası) `claude/happy-cori-yyjnyj` dalında sürüyor ve o dal daha yenidir: önce onun ucuna bak. Yeni oturum kendine başka bir dal açabilir, en yeni uçtan başlar.
 - İkinci oturumun ekipleri kendi dallarında (`yap/<alan>`, yalnız o bilgisayarda) çalışır, biten her parça ana dala alınıp gönderilir. Görev metinleri: `docs/devir/gorev-*.md`.
 - İlk iş: `npm ci` (paketler depoda yoktur), sonra `npm test`.

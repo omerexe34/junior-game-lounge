@@ -47,7 +47,7 @@ export const privacy = (mail, copies) => page('Privacy, Junior Freeride', `<h1>P
 <h2>How long</h2>
 <p>A guest who has not come back for six months and an account that has not been used for two years are deleted. Safety copies of the database are kept for ${copies} days.</p>
 <h2>Deleting everything</h2>
-<p>In the game: Online, Account, Delete account. Or on this server: <a href="/delete">delete account</a>. Your name, saved game, times and reports are erased at once, and from the safety copies within ${copies} days.</p>
+<p>In the game: Online, Account, Delete account (a guest: Delete my online data). Or on this server: <a href="/delete">delete account</a>. Your name, saved game, times and reports are erased at once, and from the safety copies within ${copies} days.</p>
 ${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}
 <hr><div lang="tr" id="tr"><h1>Gizlilik</h1>
 <p>Junior Freeride internetsiz ve hesapsız oynanabilir. O zaman telefonundan hiçbir şey çıkmaz. Bu sayfa çevrimiçi sürüşü anlatır.</p>
@@ -68,7 +68,7 @@ ${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p
 ${mail ? `<h2>Sorular</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}</div>`);
 
 const FORM = `<form method="post" action="/delete"><label>Rider name <span lang="tr">/ Sürücü adı</span><input name="name" maxlength="40" autocomplete="username" autocapitalize="off" required></label><label>Password <span lang="tr">/ Parola</span><input name="password" type="password" maxlength="200" autocomplete="current-password" required></label><button>Delete account <span lang="tr">/ Hesabı sil</span></button></form>`;
-export const deletePage = () => page('Delete account, Junior Freeride', `<h1>Delete account</h1><p>Your name, saved game, best times and reports are erased at once. This cannot be undone.</p><p lang="tr">Adın, oyun kaydın, en iyi sürelerin ve şikâyetlerin hemen silinir. Geri alınamaz.</p>${FORM}<p>A guest without a password is deleted in the game: Online, Account, Delete account. <span lang="tr">Parolasız misafir oyundan silinir: Çevrimiçi, Hesap, Hesabı sil.</span></p>`);
+export const deletePage = () => page('Delete account, Junior Freeride', `<h1>Delete account</h1><p>Your name, saved game, best times and reports are erased at once. This cannot be undone.</p><p lang="tr">Adın, oyun kaydın, en iyi sürelerin ve şikâyetlerin hemen silinir. Geri alınamaz.</p>${FORM}<p>A guest without a password is deleted in the game: Online, Account, Delete my online data. <span lang="tr">Parolasız misafir oyundan silinir: Çevrimiçi, Hesap, Çevrimiçi verilerimi sil.</span></p>`);
 const WHY = { wrong: ['The name or the password is wrong.', 'Ad ya da parola yanlış.'], slow: ['Too many tries. Wait a few minutes.', 'Çok fazla deneme oldu. Birkaç dakika bekle.'], busy: ['The server is busy. Try again.', 'Sunucu meşgul. Yeniden dene.'] };
 export function deleted(why) {
   if (!why) return page('Account deleted, Junior Freeride', '<h1>Account deleted</h1><p>Everything that belonged to it is erased.</p><p lang="tr">Hesap ve ona ait her şey silindi.</p>'); const [en, tr] = WHY[why] || WHY.wrong; return page('Delete account, Junior Freeride', `<h1>Delete account</h1><p><b>${en}</b></p><p lang="tr"><b>${tr}</b></p>${FORM}`);

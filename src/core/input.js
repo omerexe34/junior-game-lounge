@@ -14,6 +14,7 @@ const dead = v => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
 /**
  * Klavye, fare, oyun kolu ve dokunmatiği tek duruma indirger. onAction(ad) anlık eylemleri alır.
  * input.touch alanlarını dokunmatik arayüz yazar. `touch.auto` bir parmak değil kiptir (bisiklet kendi pedallar): bırakınca silinmez.
+ * trying: oyun kolu sayfası açık, düğmeler denenir ve menüde gezdirmez.
  * trick 'oto' olabilir: hangi hareket olacağını game/assist.js seçer.
  */
 export function createInput(canvas, onAction) {
@@ -71,7 +72,7 @@ export function createInput(canvas, onAction) {
   function padEdges(gp, airborne) {
     for (let i = 0; i < gp.buttons.length; i++) {
       const on = gp.buttons[i].pressed;
-      if (on && !padPrev[i]) {
+      if (on && !padPrev[i] && !input.trying) {
         input.lastDevice = 'pad';
         if (!input.enabled) { if (i === 0) pick(); else if (MENU[i]) tap(MENU[i]); }
         else if (PAD[i] && !(airborne && (i === 1 || i === 3))) onAction(PAD[i]);
@@ -104,7 +105,7 @@ export function createInput(canvas, onAction) {
         if (down(3)) trick = alt ? 'tabletop' : 'superman';
       }
       input.addLook(stick(gp, 2) * dt * 900, stick(gp, 3) * dt * 600);
-      padEdges(gp, airborne); if (!on) menuStick(ax, ay, dt);
+      padEdges(gp, airborne); if (!on && !input.trying) menuStick(ax, ay, dt);
     }
     if (!on) {
       S.steer = S.pitch = S.moveY = S.brake = 0; S.pedal = S.jump = S.press = S.manual = S.run = S.auto = false; S.trick = null;
