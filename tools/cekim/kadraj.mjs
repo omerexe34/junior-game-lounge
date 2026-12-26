@@ -10,12 +10,19 @@ const DENIZ = { bike: 'firtina', paint: 'p_orj', helmet: 'he_karbon_deniz', gogg
 const SOKAK = { bike: 'taklaci', paint: 'p_orj', helmet: 'he_lc_nane', goggles: 'go_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_cizgi', pants: 'pt_kot', gloves: 'gl_yok', shoes: 'sh_flat' };
 const ORMAN = { bike: 'poyraz', paint: 'p_orj', helmet: 'he_tr_cam', goggles: 'go_turuncu', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_gunbatimi', pants: 'pt_gri', gloves: 'gl_siyah', shoes: 'sh_dh' };
 
+/** Yükleme resimlerinin sürücüsü (oyuncunun isteği, 26 Aralık): en güçlü iniş bisikleti, en iyi parçalar, baştan ayağa tam koruma. */
+const GUC = { bike: 'kasirga', paint: 'p_orj', fork: 'ma_rox40', shock: 'am_vivant_yay', brakes: 'br_pro', rotor: 'di_freezer', pedals: 'pe_damga_altin', bar: 'gi_karbon' };
+const TAM_BEYAZ = { ...GUC, helmet: 'he_dh_yaris', goggles: 'go_altin', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_beyaz', gloves: 'gl_beyaz', shoes: 'sh_dh_beyaz' };
+const TAM_KOR = { ...GUC, helmet: 'he_dh_kor', goggles: 'go_alev', armor: 'ar_kor', pads: 'pa_sert', jersey: 'je_kor', pants: 'pt_kor', gloves: 'gl_kor', shoes: 'sh_dh' };
+const TAM_DENIZ = { ...GUC, helmet: 'he_karbon_deniz', goggles: 'go_mavi', armor: 'ar_pro', pads: 'pa_sert', jersey: 'je_korfez', pants: 'pt_mavi', gloves: 'gl_mavi', shoes: 'sh_dh' };
+const TAM_SIYAH = { ...GUC, helmet: 'he_karbon', goggles: 'go_altin', armor: 'ar_zirh', pads: 'pa_sert', jersey: 'je_siyah', pants: 'pt_dh', gloves: 'gl_siyah', shoes: 'sh_dh' };
+
 /** Yükleme resimleri: 20:9. at: 16:9 ve tablette kırpılırken tutulan yer. Oyunun adı sol üstte, ilerleme sol altta durur: sürücü ortanın sağında. */
 export const ACILIS = [
-  { atla: 'high5', el: { trick: 'tabletop' }, at: 0.6, kilik: MAVI, saat: 18, c: { a: 150, r: 6.5, h: 1.6, fov: 48, x: 0.6, y: 0.45 } },
-  { atla: 'over3', el: { trick: 'superman' }, at: 0.6, kilik: KOR, saat: 18, c: { a: -150, r: 6.5, h: 1.6, fov: 48, x: 0.6, y: 0.45 } },
-  { atla: 'macka1', el: { trick: 'nohander' }, at: 0.7, kilik: DENIZ, saat: 18, c: { a: -60, r: 6, h: 0.2, fov: 46, x: 0.62, y: 0.42 } },
-  { atla: 'roof4', el: { trick: 'tabletop' }, at: 0.5, kilik: SOKAK, saat: 18, c: { a: 150, r: 6.5, h: 1.6, fov: 48, x: 0.6, y: 0.45 } },
+  { atla: 'zip4', at: 0.45, kilik: TAM_SIYAH, saat: 17, c: { a: -45, r: 4.2, h: 0, fov: 40, x: 0.66, y: 0.5 } },
+  { atla: 'over3', at: 0.5, kilik: TAM_KOR, saat: 17.5, c: { a: 45, r: 4.2, h: -0.3, fov: 40, x: 0.67, y: 0.5 } },
+  { atla: 'macka1', at: 0.5, kilik: TAM_DENIZ, saat: 17, c: { a: -45, r: 4.3, h: 0, fov: 40, x: 0.66, y: 0.5 } },
+  { atla: 'high5', at: 0.45, kilik: TAM_BEYAZ, saat: 17, c: { a: 40, r: 4.3, h: -0.3, fov: 40, x: 0.66, y: 0.5 } },
 ];
 
 /** Hatlar kendi kimliğiyle, meydanlar 'm_' önekiyle: 16:9. */
