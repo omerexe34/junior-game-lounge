@@ -105,13 +105,13 @@ export async function bundle({ minify = true } = {}) {
   const { js, page, boxes } = await compile({ minify }); return page.replace('<!--JS-->', () => boxes.map(([id, body]) => `<script type="text/plain" id="${id}">${body.toString('base64')}</script>\n`).join('') + `<script type="module">\n${js}\n</script>`);
 }
 /**
- * Uygulamanın dosyaları: { 'index.html', 'oyun.js', 'veri/...' } (ad: baytlar). Sayfa küçüktür: açılış ekranı hemen görünür; betik ve paketler yan yana okunur, base64 çözülmez.
+ * Uygulamanın dosyaları: { 'index.html', 'oyun.js', 'acilis.webp', 'veri/...' } (ad: baytlar). Sayfa küçüktür: açılış ekranı hemen görünür; betik ve paketler yan yana okunur, base64 çözülmez.
  * Paketleri sayfanın başı ister, betik daha inerken gelirler (src/core/crate.js). Hazır dünyayı da sayfanın içindeki küçük betik (src/erken.js) istemeye ve açmaya başlar.
  */
 export async function bundleApp({ minify = true } = {}) {
   const { js, page, boxes } = await compile({ minify, apart: true }), early = await script('src/erken.js', { format: 'iife', minify, plugins: [workers(minify)] }), packs = boxes.map(([name]) => name).filter(name => name.endsWith('.bin'));
   const ask = `<script>window.__veri={};${JSON.stringify(packs)}.forEach(function(f){__veri[f]=fetch(f).then(function(r){if(!r.ok)throw new Error(f+' yok');return r.arrayBuffer()});__veri[f]['catch'](function(){})})</script>`;
-  return { 'index.html': Buffer.from(page.replace('<link rel="icon"', () => ask + '\n<link rel="icon"').replace('<!--JS-->', () => `<script>\n${early}\n</script>\n<script type="module" src="oyun.js"></script>`)), 'oyun.js': Buffer.from(js), ...Object.fromEntries(boxes) };
+  return { 'index.html': Buffer.from(page.replace(/data:image\/webp;base64,[\w+/=]+/, 'acilis.webp').replace('<link rel="icon"', () => ask + '\n<link rel="icon"').replace('<!--JS-->', () => `<script>\n${early}\n</script>\n<script type="module" src="oyun.js"></script>`)), 'oyun.js': Buffer.from(js), 'acilis.webp': read('assets/acilis.webp'), ...Object.fromEntries(boxes) };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

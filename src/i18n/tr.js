@@ -280,6 +280,7 @@ export default {
   'Take the parcels to the doors': 'Kolileri kapılara bırak',
   'Go in': 'Gir',
   'Again': 'Bir daha',
+  'Next line': 'Sıradaki hat',
   'Free ride': 'Serbest sür',
   'Result': 'Sonuç',
   'Your first time': 'İlk derecen',

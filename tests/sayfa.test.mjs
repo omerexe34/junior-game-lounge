@@ -20,7 +20,7 @@ test('uygulama klasörü: sayfa küçük, betiğin okuduğu her dosya yerinde, f
   const early = html.lastIndexOf('<script>'), start = html.indexOf('<script type="module"'); assert.ok(html.slice(early, start).includes('__dunya') && start - early < 40e3 && code.includes('__dunya'), 'hazır dünyayı betikten önceki küçük betik ister'); assert.ok(html.indexOf('name="kaynak"') < early && html.indexOf('__kart') < early, 'ön denetimden sonra');
   assert.ok(!/[^\x00-\x7f]/.test(code), 'betikte ASCII dışı harf'); assert.deepEqual([...new Set(code.match(/veri\/[\w.-]+/g))].sort(), names.sort()); assert.equal(names.length, boxes.length - words.length, 'iki yerleşimde aynı veri');
   assert.deepEqual(JSON.parse(/__veri=\{\};(\[[^\]]*\])/.exec(html)[1]), names.filter(n => n.endsWith('.bin')), 'paketleri sayfanın başı ister');
-  assert.ok(app['veri/models-kask.bin'].equals(readFileSync(new URL('../assets/models/kask.bin', import.meta.url)))); assert.ok(app['veri/halk.webp'].equals(readFileSync(new URL('../assets/halk.webp', import.meta.url))));
+  assert.ok(html.includes('src="acilis.webp"') && app['acilis.webp'].length < 90e3, 'yükleme resmi sayfanın yanında'); assert.ok(app['veri/models-kask.bin'].equals(readFileSync(new URL('../assets/models/kask.bin', import.meta.url)))); assert.ok(app['veri/halk.webp'].equals(readFileSync(new URL('../assets/halk.webp', import.meta.url))));
 });
 // Yayından önce: YAYIN=1 npm test. Geliştirirken eski olması olağandır.
 test('kökteki index.html şimdiki kaynaklardan üretilmiş', { skip: !process.env.YAYIN && 'yalnız yayından önce (YAYIN=1)' }, () => {
