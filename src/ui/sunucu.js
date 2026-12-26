@@ -13,7 +13,7 @@ const SAY = {
   day: [t('Closed until tomorrow'), ''], busy: [t('Looking for the server'), ''], on: [t('The server is open'), ''], offline: [t('You are not connected to the internet'), t('Riding alone works as always.')], version: [t('Update the game'), t('The server runs a newer version.')], old: [t('The server is being updated'), t('Try again in a few minutes.')],
 };
 /** Basamaklardan tek başına inen sürücü. */
-const SCENE = `<svg viewBox="0 0 800 170"><path d="M0 60h190v22h95v22h95v22h95v22h325v22H0z" fill="currentColor"/><g transform="translate(205 -6) rotate(13)">${RIDER}</g></svg>`;
+const SCENE = `<svg viewBox="0 0 1100 172"><path d="M0 60h190v22h110v22h110v22h110v22h580v24H0z" fill="currentColor"/><g transform="translate(205 -6) rotate(13)">${RIDER}</g></svg>`;
 export function createServer(ctx) {
   const title = h('h3'), note = h('p'), said = h('p.uyari', { 'aria-live': 'polite' }); let trying = 0; // trying: süren deneme; sonraki basış öncekinin sözünü siler
   const box = h('input.kutu', { type: 'text', inputmode: 'url', enterkeyhint: 'go', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: false, maxlength: 300, 'aria-label': t('Server address'), onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }, oninput: () => say('') });
