@@ -1,7 +1,7 @@
 import { Vector3, Quaternion, Euler, Matrix4 } from 'three';
 import { clamp, lerp, sat, smooth, damp, dampAngle, wrap, TAU } from '../core/math.js';
 import { BOUNDS } from '../world/layout.js';
-import { clearBeats, countBeats } from './stair-beat.js';
+import { accent, clearBeats, countBeats } from './stair-beat.js';
 
 /**
  * Bisiklet fiziği. Gövde konumu (pos) araç çerçevesinin orijinidir: süspansiyon boştayken tekerlerin yere
@@ -72,7 +72,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
   function crash(reason, impact, over = 0) {
     if (P.mode !== 'ride') return;
     P.mode = 'crash'; P.crashT = 0; P.aim.on = false; P.aim.g = 1; P.trick = null; P.charge = 0; P.grounded = false; airborne = false; P.airTime = 0; P.barspin = P.whip = 0;
-    P.crashSpin = { pitch: noseRate * 0.6 - clamp(P.speed * 0.25, 0, 3), roll: (P.lean >= 0 ? 1 : -1) * 2.4, yaw: spinRate * 0.4, over: over > 0 && ground.height(P.pos.x - col.nx * 2.2, P.pos.z - col.nz * 2.2, P.pos.y + 1) > P.pos.y - 1.2 }; if (!P.crashSpin.over) over = 0;
+    P.crashSpin = { pitch: noseRate * 0.6 - clamp(P.speed * 0.25, 0, 3), roll: (P.lean >= 0 ? 1 : -1) * 2.4, yaw: spinRate * 0.4 + (P.lean >= 0 ? 1 : -1) * accent(Math.round(P.pos.x * 7 + P.pos.z * 13), 0.35, 1) * Math.min(3.4, Math.hypot(P.vel.x, P.vel.z) * 0.36), over: over > 0 && ground.height(P.pos.x - col.nx * 2.2, P.pos.z - col.nz * 2.2, P.pos.y + 1) > P.pos.y - 1.2 }; if (!P.crashSpin.over) over = 0;
     // Sürücü hızını korur, gidonun üstünden savrulur; bisiklet arkasını kaldırıp yarı hızla yana devrilir: ayrı yerlere düşerler
     const hs = Math.hypot(P.vel.x, P.vel.z), k = smooth(2, 7, hs), side = Math.sign(P.crashSpin.roll) * 1.6 * k; fwd(); P.fling.set(P.vel.x - (over && col.nx * over) - f.z * side * 0.3, Math.max(P.vel.y, -3) + 1.7 * Math.max(k, sat(over / 6)), P.vel.z - (over && col.nz * over) + f.x * side * 0.3);
     P.airborne = false; P.stuck = false; bus.emit('crash', { pos: P.pos.clone(), impact, reason }); fwd(); P.vel.set(P.vel.x * 0.55 + f.z * side, P.vel.y + 1.3 * k, P.vel.z * 0.55 - f.x * side);
@@ -407,7 +407,9 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     P.compF = damp(P.compF, 0.05, 9, dt); P.compR = damp(P.compR, 0.05, 9, dt); P.crank = dampAngle(P.crank, side > 0 ? 3.9 : 0.76, 5, dt); // alttaki pedal yukarı kalkar, kadroyu yerden kaldırmaz
     if (P.pos.y <= g + lie * Math.min(1, Math.abs(P.lean) / 1.4)) {
       P.pos.y = damp(P.pos.y, g + lie * Math.min(1, Math.abs(P.lean) / 1.4), 25, dt); ground.normal(P.pos.x, P.pos.z, P.pos.y + 0.4, v3); const vn = P.vel.dot(v3); if (vn < 0) P.vel.addScaledVector(v3, -1.25 * vn); const k = Math.exp(-2.6 * dt); P.vel.x *= k; P.vel.z *= k;
-      P.pitch = dampAngle(wrap(P.pitch), slopeAlong(v3, P.yaw), 6, dt); c.pitch = 0; P.lean = damp(P.lean, side * LIE - clamp(slopeAlong(v3, P.yaw + Math.PI / 2), -0.6, 0.6), 5, dt); c.yaw = damp(c.yaw, 0, 3, dt); // yamaçta zeminin yan eğimine de yatar
+      P.pitch = dampAngle(wrap(P.pitch), slopeAlong(v3, P.yaw), 6, dt); c.pitch = 0; const rest = side * LIE - clamp(slopeAlong(v3, P.yaw + Math.PI / 2), -0.6, 0.6); // yamaçta zeminin yan eğimine de yatar
+      c.roll += side * 11 * Math.sin(Math.min(1.5, Math.abs(P.lean) + 0.25)) * dt; P.lean += c.roll * dt; if ((P.lean - rest) * side > 0) { P.lean = rest; c.roll = Math.abs(c.roll) > 1.2 ? -0.3 * c.roll : 0; } // devrilirken hızlanır, yere vurur, bir kez seker
+      c.yaw -= Math.sign(c.yaw) * Math.min(Math.abs(c.yaw), 2.8 * dt); // sürtünürken kendi çevresinde döner, durunca durur
     } else { P.pitch += c.pitch * dt; const m = Math.max(LIE, Math.abs(P.lean)); P.lean = clamp(P.lean + c.roll * dt, -m, m); }
     P.yaw += c.yaw * dt; ground.collide(P.pos.x, P.pos.z, 0.4, P.pos.y + 0.35, P.pos.y + 1, col); if (col.hit) { P.pos.x = col.x; P.pos.z = col.z; const i = P.vel.x * col.nx + P.vel.z * col.nz; if (i < 0) { P.vel.x -= col.nx * i * 1.4; P.vel.z -= col.nz * i * 1.4; } }
     const sp = Math.hypot(P.vel.x, P.vel.z); P.speed = sp; P.wheelF += (4 + sp) * dt * Math.exp(-P.crashT); P.wheelR += (6 + sp) * dt * Math.exp(-P.crashT); setQuat(); if (P.pos.y < -0.7) P.vel.set(0, 0, 0);
