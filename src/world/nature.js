@@ -131,7 +131,7 @@ function plant({ batch, ground, quality, plans, keep }) {
   // ---- Kök halısını salan çamlar: yerleri mountain-rough.js'te, kökler oradan çıkar
   { const r = rng(31); for (const e of rootTrees(trails)) tree('cam1', e.x, e.z, e.size, r); }
   // ---- Uzun çam koridorları: hat gövdelerin arasından geçer, sonra açıklığa çıkıp denizi gösterir. Ağaç sınırının üstünde de sürer
-  { const r = rng(43); for (const [id, open] of [['cam', 0.44], ['sarikiz', 0.4], ['kaz', 0.52]]) { const T = trails.find(q => q.id === id); for (let s = 34; s < T.length - 30; s += 3.1) for (const sg of [-1, 1]) {
+  { const r = rng(43); for (const [id, open, from] of [['cam', 0.44, 66], ['sarikiz', 0.4, 34], ['kaz', 0.52, 34]]) { const T = trails.find(q => q.id === id); for (let s = from; s < T.length - 30; s += 3.1) for (const sg of [-1, 1]) {
     const g = noise2(s * 0.021 + 3, sg * 1.3 + T.length), a = r(), b = r(), q = r(); if (g < open || a > lerp(0.36, 0.6, dens)) continue; T.path.at(s, o); const u = sg * (T.half(s) + 1.75 + b * 6.5); tree(q < 0.55 ? 'cam1' : 'cam0', o.x + o.tz * u, o.z - o.tx * u, lerp(1.05, 1.5, r()), r);
   } } }
   // ---- Zeytinlik: her terasın ortasına sıra
