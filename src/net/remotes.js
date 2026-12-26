@@ -27,11 +27,13 @@ export class Track {
     this.view = { ...blank(), speed: 0.5, fresh: true, hidden: true }; this.err = [0.001, 0.001, 0.001]; this.was = [0.5, 0.5, 0.5];
     this.trail = new Float32Array(TRAIL * 4); this.trails = 0;
   }
+  /** Oyunu arka planda olan sürücü susması beklenmeden kaybolur. Kopan ise beklenir: hattı çoğu kez bir saniyede döner, göz kırpmasın. */
+  present(on) { this.on = on; }
   /** i. en yeni durum (0: sonuncu). */
   at(i) { return this.ring[(this.n - 1 - i + KEEP) % KEEP]; }
   /** Gelen durum. b, o: codec.js; now: sunucunun saati. */
   push(b, o, now) {
-    const s = this.ring[this.n % KEEP], p = this.n ? this.at(0) : null; readState(b, o, now, s); if (p && s.t <= p.t) { if (p.t - s.t < 3000) return; this.n = 0; return this.push(b, o, now); } // eskisi atılır; saat baştan kurulduysa baştan başlanır
+    const s = this.ring[this.n % KEEP], p = this.n ? this.at(0) : null; readState(b, o, now, s); if (p && s.t <= p.t) { if (p.t - s.t < 3000) return; this.n = 0; this.base = -1.5; return this.push(b, o, now); } // eskisi atılır; saat baştan kurulduysa baştan başlanır
     const h = p ? (s.t - p.t) / 1000 : 0; s.jump = !p || h > 4 && !p.still || Math.hypot(s.x - p.x - (s.vx + p.vx) / 2 * h, s.y - p.y - (s.vy + p.vy) / 2 * h, s.z - p.z - (s.vz + p.vz) / 2 * h) > 1.6 + 7 * h; if (++this.n >= KEEP * 4) this.n -= KEEP * 2;
     if (p && !p.still) { const late = now - p.t; this.need = Math.max(late, this.need + (late - this.need) * 0.04); } // önceki durum, bu gelene dek ne kadar eskidi: takılmadan akması için gereken gecikme odur
     if (s.jump) this.trails = 0; if (s.mode !== 'ride' || s.air) return; const T = this.trail, i = (this.trails - 1 + TRAIL) % TRAIL * 4; if (this.trails && Math.hypot(s.x - T[i], s.z - T[i + 2]) < STEP) return;
@@ -42,11 +44,11 @@ export class Track {
     const T = this.trail, s = this.n && this.at(0); if (!s || !this.trails) return null; let k = 0;
     for (let i = this.trails - 1; i >= Math.max(0, this.trails - TRAIL); i--) { k = i % TRAIL * 4; if (Math.hypot(T[k] - s.x, T[k + 2] - s.z) >= back) break; } return { x: T[k], y: T[k + 1], z: T[k + 2], yaw: T[k + 3] };
   }
-  /** now anında (sunucunun saati) görüneceği hâl; dt gerçek saniye. Hiç durumu yoksa null. on: hattı açık ve oyunda; değilse susması beklenmeden kaybolur. */
+  /** now anında (sunucunun saati) görüneceği hâl; dt gerçek saniye. Hiç durumu yoksa null. */
   sample(now, dt) {
     if (!this.n) return null; const v = this.view, last = this.at(0), count = Math.min(this.n, KEEP); this.delay += clamp(clamp(this.need + MARGIN, DELAY[0], DELAY[1]) - this.delay, -60 * dt, 110 * dt);
     const T = now - this.delay; let i = 0; while (i < count - 1 && this.at(i).t > T) i++; const a = this.at(i), b = i ? this.at(i - 1) : null; let jumped = false;
-    for (let k = i; k < count && this.at(k).t > this.base; k++) if (this.at(k).jump) jumped = true; this.base = a.t; if (!b || b.jump || a.t > T) this.coast(a, Math.max(0, T - a.t) / 1000); else this.between(a, b, i, T);
+    for (let k = i; k < count && this.at(k).t > this.base; k++) if (this.at(k).jump) jumped = true; this.base = a.t; if (!b || b.jump || a.t > T) this.coast(a, Math.max(0, T - a.t) / 1000, i + 1 < count && !a.jump ? this.at(i + 1) : null); else this.between(a, b, i, T);
     // Tahminle gerçek arasındaki fark birden kapanmaz, bir saniyenin beşte birinde erir. Işınlanan sürücü yeni yerinde belirir
     const E = this.err, W = this.was; v.fresh = !this.live || jumped; if (!v.fresh) {
       const x = W[0] + v.vx * dt - v.x, y = W[1] + v.vy * dt - v.y, z = W[2] + v.vz * dt - v.z, d = Math.hypot(x - E[0], y - E[1], z - E[2]); if (d > 6) v.fresh = true; else if (d > 0.12 + Math.hypot(v.vx, v.vy, v.vz) * dt * 0.5) { E[0] = x; E[1] = y; E[2] = z; }
@@ -54,9 +56,10 @@ export class Track {
     const k = Math.exp(-9 * dt); E[0] *= k; E[1] *= k; E[2] *= k; W[0] = v.x += E[0]; W[1] = v.y += E[1]; W[2] = v.z += E[2];
     v.speed = v.vx * Math.sin(v.yaw) + v.vz * Math.cos(v.yaw); const here = this.on && now - last.t < (last.still ? QUIET : SILENT); this.shown = sat(this.shown + (here ? 5 : -4) * dt); this.live = !(v.hidden = this.shown <= 0); return v;
   }
-  /** Son durumdan sonrası bilinmiyor: kendi hızıyla, sonra yavaşlayarak. */
-  coast(s, t) {
+  /** Son durumdan sonrası bilinmiyor: kendi hızıyla ve dönüşüyle, sonra yavaşlayarak. p: bir önceki durum. */
+  coast(s, t, p) {
     const v = this.view; copy(v, s); if (s.still || t <= 0) return; const u = t < COAST ? t : COAST + COAST * (1 - Math.exp((COAST - t) / COAST)), slow = t < COAST ? 1 : Math.exp((COAST - t) / COAST), fall = s.air ? G * Math.min(u, COAST) : 0;
+    if (p) { const h = (s.t - p.t) / 1000; v.yaw = wrap(s.yaw + clamp(wrap(s.yaw - p.yaw) / h, -8, 8) * u); if (s.air) v.pitch = wrap(s.pitch + clamp(wrap(s.pitch - p.pitch) / h, -8, 8) * u); } // yarım kalan takla da sürer
     v.x += s.vx * u; v.y += (s.vy - fall / 2) * u; v.z += s.vz * u; v.vx *= slow; v.vy = (s.vy - fall) * slow; v.vz *= slow;
   }
   between(a, b, i, T) {

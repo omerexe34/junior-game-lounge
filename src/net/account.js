@@ -11,12 +11,14 @@ export function createAccount({ store, bus, server, fetch }) {
   if (server && data.net?.token && data.net.at !== server) forget(); // başka sunucunun belirteci buraya yollanmaz
   const tell = () => { store.save(); bus.emit('net', { what: 'me' }); };
   function forget() { const { hide, server } = box(); data.net = { ...(hide && { hide }), ...(server && { server }) }; store.save(); }
+  /** Sunucu belirteci tanımıyor (parola başka telefonda değişti). Misafirden geriye bir şey kalmaz; hesabın adı ve bulut izi durur: aynı adla girince soru sorulmadan sürer. */
+  function expire() { if (data.net?.guest !== false) forget(); else delete data.net.token; tell(); }
   /** Yeni oturum: belirteç ve kart. Başka birinin kartıysa eski eşlemenin izi silinir. */
   function sign(r) { const n = box(); if (n.id !== r.id) { delete n.rev; delete n.mark; } Object.assign(n, { at: server, token: r.token || n.token, id: r.id, name: r.name, guest: r.guest }); tell(); bus.emit('net', { what: 'sign' }); }
   const post = (path, body = {}) => api('POST', path, body);
 
   return {
-    api, forget, get me() { const n = data.net || {}; return { id: n.id || '', name: n.name || '', guest: n.guest !== false, token: n.token || '' }; },
+    api, forget, expire, /** out: hesabı var ama oturumu kapanmış, yeniden girmeli. */ get me() { const n = data.net || {}; return { id: n.id || '', name: n.name || '', guest: n.guest !== false, token: n.token || '', out: n.guest === false && !n.token }; },
     /** Misafir kimliği: ilk birlikte sürüşte, bir kez. */
     guest() { return asking ||= api('POST', '/api/guest', {}, { as: '' }).then(r => { asking = null; if (r.ok) sign(r); return r; }); },
     /** Sunucudan gelen kart (adını sunucu da değiştirebilir). */

@@ -1,6 +1,6 @@
 /**
  * Birlikte sürüş sunucusunun adresi: 'wss://sunucu.adresi' (sonunda yol yok). Boşsa oyun ağdan tek istek yollamaz; birlikte sürüş, hesap ve listeler hiçbir ekranda görünmez.
- * Derlerken de verilebilir: ONLINE=wss://sunucu.adresi node tools/build.mjs (tools/app.mjs ve tools/android/build-apk.mjs de okur). Android kabuğu yalnız bu adrese izin verir.
+ * Derlerken de verilebilir: ONLINE=wss://sunucu.adresi node tools/build.mjs (tools/app.mjs de okur). Android kabuğu yalnız bu adrese izin verir.
  */
 export const SERVER = '';
 const BUILT = typeof __ONLINE__ === 'string' ? __ONLINE__ : '';
@@ -15,7 +15,8 @@ export const serverOf = saved => readServer(saved) || readServer(BUILT) || readS
 /** Aynı sunucunun HTTP kökü. */
 export const httpOf = server => server.replace(/^ws/, 'http');
 
-const HASH = 2166136261, mix = (h, v) => Math.imul(h ^ (Math.round(v * 10) | 0), 16777619);
+// 10 cm'lik basamak, sınırı kimsenin yazmadığı bir kesirde: açıların son hanesi tarayıcıdan tarayıcıya oynar, yuvarlamanın tam sınırındaki nokta Android ile iPhone'u ayrı haritada gösterirdi
+const HASH = 2166136261, mix = (h, v) => Math.imul(h ^ Math.floor(v * 10 + 0.1371), 16777619);
 /**
  * Haritanın sürümü: hatların, transferlerin ve durakların yerlerinden çıkan kısa yazı. Yalnız haritası aynı olan telefonlar bir odada buluşur; yoksa arkadaşın havada ya da yerin altında görünürdü.
  * Oyunun sürümü değil haritanınki sorulur: yalnız düğmesi değişen yeni sürüm eskisiyle birlikte sürer.
