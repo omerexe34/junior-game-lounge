@@ -107,21 +107,21 @@ export const MATS = 44; // yalnız kullanılan malzeme yer kaplar (builder.js sq
 const BONES = 17;
 const BIKE_V = `${HEAD}${PLACE}${SURFACE}
 in vec4 position, aMix; in vec2 normal, aUv; uniform vec4 uBone[${BONES * 3}], uPal[${MATS * 3}]; uniform mediump vec3 uSpin; ${GLSL_FLEX}
-out vec3 vUv; flat out mediump vec4 vC, vC2; flat out mediump vec3 vC3; out mediump vec4 vT; out mediump vec2 vD;
+out vec2 vUv; flat out mediump vec4 vC, vC2; flat out mediump vec3 vC3; out mediump vec4 vT; out mediump vec2 vD;
 void main() {
   vec4 rest = vec4(position.xyz * ${f1(BIKE_SCALE)}, 1.); vec3 n = octN(normal); mat3x4 bm = boneOf(aMix.z > 199.5 ? 0 : int(aMix.z + .5)); float side = n.x; flexible(rest, n, bm);
   int m = int(aMix.x + .5) * 3; vec4 p0 = uPal[m], p1 = uPal[m + 1], p2 = uPal[m + 2]; float kind = p2.w, metal = floor(p1.w) / 255., coat = fract(p1.w); vec3 P = rest * bm, N = normalize(n * mat3(bm[0].xyz, bm[1].xyz, bm[2].xyz));
-  vC = vec4(p0.rgb, kind == 1. || kind == 3. ? 1. : kind > 3.5 && aUv.y > .001 || kind == 2. ? 2. : 0.); vC2 = vec4(kind == 3. ? p0.rgb : p1.rgb, kind == 2. ? 1. : 0.); vC3 = p2.rgb;
-  vUv = vec3(kind == 2. ? (abs(side) > .5 ? rest.zy : rest.zx) * vec2(130., 43.3333) : kind > 3.5 ? aUv * vec2(${SLICES}., 1.) : aUv, kind == 1. ? side : 1.); vD.x = kind == 1. ? smoothstep(.1, .28, abs(side)) : 1.;
+  vC = vec4(p0.rgb, kind == 1. || kind == 3. ? 1. : kind > 3.5 && aUv.y > .001 || kind == 2. ? 2. : 0.); vC2 = vec4(kind == 3. ? p0.rgb : p1.rgb, kind == 2. ? 1. : kind == 1. && side < 0. ? .5 : 0.); vC3 = p2.rgb; // .a: desenin yarısı; üçgen boyunca sabittir, kenar yüzünde iki yarı arasında atlayıp yanlış mip okumaz
+  vUv = vec2(kind == 2. ? (abs(side) > .5 ? rest.zy : rest.zx) * vec2(130., 43.3333) : kind > 3.5 ? aUv * vec2(${SLICES}., 1.) : aUv); vD.x = kind == 1. ? smoothstep(.1, .28, abs(side)) : 1.;
   vec3 L = uL[${V.sun}].xyz, l = L.x * bm[0].xyz + L.y * bm[1].xyz + L.z * bm[2].xyz, t = vec3(0., n.z, -n.y); float w = max(length(t.yz), .2); t /= w; vec3 b = vec3(w, -n.x * n.yz / w); vT = kind > 3.5 ? vec4(dot(t, l), dot(b, l), dot(t, bm[1].xyz) * .5, dot(b, bm[1].xyz) * .5) * vec4(uSpin.yzyz) : vec4(0.);
   float k = crease(aMix.y / 255.); place(P, N, k, blur(p0.a, metal, coat), .02); surface(p0.a, metal, coat, k); vD.y = clamp(.0023 / (uL[${V.eye}].w * length(uL[${V.eye}].xyz - P)), 1., 9.);
 }`;
 const BIKE_F = `precision mediump float; precision mediump sampler2DArray; ${PIXEL}${LIT}
-uniform sampler2D uLiv; uniform sampler2DArray uPat; uniform mediump vec3 uSpin; in highp vec3 vUv; flat in vec4 vC, vC2; flat in vec3 vC3; in vec4 vT; in vec2 vD;
+uniform sampler2D uLiv; uniform sampler2DArray uPat; uniform mediump vec3 uSpin; in highp vec2 vUv; flat in vec4 vC, vC2; flat in vec3 vC3; in vec4 vT; in vec2 vD;
 void main() {
   vec3 base = vC.rgb; float bump = 0.;
-  if (vC.a > 1.5) { vec4 t = texture(uPat, vec3(vUv.xy, vC2.a)); float h = mix(t.b, t.a, uSpin.x); vec2 k = t.rg * 2. - 1.; base *= (.34 + .96 * h) * (1. + dot(k, vT.zw)); bump = dot(k, vT.xy); }
-  else if (vC.a > .5) { vec3 L = texture(uLiv, vec2(vUv.x + (vUv.z < 0. ? .5 : 0.), vUv.y)).rgb; vec2 k = clamp((L.rg - .5) * vD.y + .5, 0., 1.); base = mix(mix(base, vC2.rgb, max(L.b, k.x)), vC3, k.y * vD.x); }
+  if (vC.a > 1.5) { vec4 t = texture(uPat, vec3(vUv, vC2.a)); float h = mix(t.b, t.a, uSpin.x); vec2 k = t.rg * 2. - 1.; base *= (.34 + .96 * h) * (1. + dot(k, vT.zw)); bump = dot(k, vT.xy); }
+  else if (vC.a > .5) { vec3 L = texture(uLiv, vec2(vUv.x + vC2.a, vUv.y)).rgb; vec2 k = clamp((L.rg - .5) * vD.y + .5, 0., 1.); base = mix(mix(base, vC2.rgb, max(L.b, k.x)), vC3, k.y * vD.x); }
   o = vec4(pkOut(lit(base, normalize(vN), bump)), 1.);
 }`;
 
@@ -151,12 +151,12 @@ const tiled = t => { t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFil
 /** Karbon örgünün parlaklığı; x, y: örgü gözü. */
 const twill = (x, y) => (((Math.floor(x) + Math.floor(y)) % 4) < 2 ? 1.38 : 0.62);
 let patterns = null;
-/** Takımın desenleri; değer 2'ye bölünmüştür, ortalaması 1'dir. R karbon örgü (4x4 göz), G fitilli örgü (2 fitil x 2 sıra), B delikli kumaş (2x2 delik). */
+/** Takımın desenleri; değer 2'ye bölünmüştür, ortalaması 1'dir. R karbon örgü (4x4 göz), G fitilli örgü (2 fitil x 2 sıra), B petek (2x2 altıgen göz: dibi gölgede, duvarı aydınlık; file ve delikli köpük). */
 const gearPatterns = () => {
   if (patterns) return patterns; const N = 64, d = new Uint8Array(N * N * 4), S = v => Math.max(0, Math.min(1, v)), put = v => Math.round(S(v / 2) * 255);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const x = (i + 0.5) / N * 2, y = (j + 0.5) / N * 2, f = (y + (Math.floor(x) % 2) * 0.5) % 1, u = (x + 0.5 * (Math.floor(y) % 2)) % 1 - 0.5, w = y % 1 - 0.5, q = S((Math.hypot(u, w) - 0.16) / 0.14), k = (j * N + i) * 4;
-    d[k] = put(twill(x * 2, y * 2)); d[k + 1] = put((0.55 + 0.5 * (0.5 + 0.5 * Math.sin(x * Math.PI * 2)) + 0.12 * Math.abs(f - 0.5) * 2) / 0.86); d[k + 2] = put((0.5 + 0.55 * q * q * (3 - 2 * q)) / 0.955); d[k + 3] = 255;
+    const x = (i + 0.5) / N * 2, y = (j + 0.5) / N * 2, f = (y + (Math.floor(x) % 2) * 0.5) % 1, [u, w] = [0, 1, 2].map(j => [x + 0.5 * j - Math.round(x + 0.5 * j), y - j]).reduce((a, b) => (Math.hypot(...b) < Math.hypot(...a) ? b : a)), q = S((Math.max(Math.abs(u), Math.abs(u) * 0.4 + Math.abs(w) * 0.8) - 0.37) / 0.07), h = q * q * (3 - 2 * q), k = (j * N + i) * 4;
+    d[k] = put(twill(x * 2, y * 2)); d[k + 1] = put((0.55 + 0.5 * (0.5 + 0.5 * Math.sin(x * Math.PI * 2)) + 0.12 * Math.abs(f - 0.5) * 2) / 0.86); d[k + 2] = put((0.74 - 0.34 * w) * (1 - h) + 1.45 * h); d[k + 3] = 255;
   }
   return patterns = tiled(new DataTexture(d, N, N));
 };

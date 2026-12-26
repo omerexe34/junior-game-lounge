@@ -41,7 +41,7 @@ def rock_sweep(g, n=13): return K.join(*[shapely.affinity.rotate(rocker2(g), np.
 
 UPST = M.unit(b(.507, -.1120) - b(.3760, -.0470)); TOP = b(.3760, -.0470)  # sele borusunun üst ağzı ve ekseni
 PORT = h(.066, -.040, .0245); DIR = M.unit(np.array([.42, .10, .90]))
-CAL = .36  # arka kaliperin dingil çevresindeki açısı
+CAL = .42  # arka kaliperin dingil çevresindeki açısı
 FADE = lambda y, z: y - .35 * z  # boyanın karbona indiği yön (göbeğe göre)
 
 

@@ -1,8 +1,9 @@
 """Parçaların üstündeki küçük yazıların harfleri: açık lisanslı (SIL OFL) yazı tiplerinden sade çokgenler -> tools/models/jf/harf.json.
 Kullanım: python3 -I tools/models/harf.py <fontsource klasörü> (klasör düzeni marks.py'deki gibi). Yalnız harf çizimleri kullanılır; boy 1 birimdir (büyük harf)."""
-import json, os, sys
+import io, json, os, sys
 import numpy as np, shapely
 from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.boundsPen import BoundsPen
 
@@ -10,6 +11,9 @@ ROOT = sys.argv[1]
 # tür: (paket, dosya, kullanılan harfler)
 FACES = {'genis': ('krona-one', 'krona-one-latin-400-normal', 'MAGUSTFPRO0123456789-XCH'), 'yatik': ('kanit', 'kanit-latin-900-italic', 'SHIMADAYNTEORKXLCGZ0123456789'), 'koseli': ('chakra-petch', 'chakra-petch-latin-700-normal', 'STRAMDBCIPHEVKUL0123456789NOGZ'),
          'kalin': ('montserrat', 'montserrat-latin-900-normal', 'FAITHECOLNGR0123456789VSUW'), 'exo': ('exo-2', 'exo-2-latin-900-normal', 'TRQDHVO0123456789-EAC'), 'rus': ('russo-one', 'russo-one-latin-400-normal', 'HAZEDOMINTR0123456789')}
+# Amortisör baskıları ayrı dosyadadır (harf_amor.json), iki atölye birbirinin harflerini ezmesin; dördüncü alan değişken yazı tipinin eksenleridir
+AZ = 'ABCDEFGHIJKLMNOPRSTUVWXYZ0123456789'
+AMOR = {'rox': ('variable_archivo', 'archivo-latin-standard-italic', AZ, {'wght': 900, 'wdth': 125}), 'dar': ('barlow-condensed', 'barlow-condensed-latin-800-italic', AZ + 'x.-')}
 TOL = 0.016
 
 
@@ -39,8 +43,13 @@ def glyph(g, name, k):
     return [round(g[name].width * k, 3), out]
 
 
-J = {}
-for key, (pkg, file, chars) in FACES.items():
-    t = TTFont(f'{ROOT}/fontsource_{pkg}/package/files/{file}.woff2'); g, m = t.getGlyphSet(), t.getBestCmap(); b = BoundsPen(g); g[m[ord('H')]].draw(b); J[key] = {c: glyph(g, m[ord(c)], 1 / b.bounds[3]) for c in sorted(set(chars))}
-path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jf/harf.json'); open(path, 'w', encoding='utf8').write(json.dumps(J, separators=(',', ':'))); print(path, os.path.getsize(path) // 1024, 'KB', {k: len(v) for k, v in J.items()})
-print({k: round(np.mean([sum(len(r) for P in v[1] for r in P) for v in q.values()]), 1) for k, q in J.items()})
+def write(name, faces):
+    J = {}
+    for key, (pkg, file, chars, *axes) in faces.items():
+        t = TTFont(f'{ROOT}/fontsource{"-" if axes else "_"}{pkg}/package/files/{file}.woff2')
+        if axes: t.flavor = None; t = instancer.instantiateVariableFont(t, axes[0]); b = io.BytesIO(); t.save(b); b.seek(0); t = TTFont(b)
+        g, m = t.getGlyphSet(), t.getBestCmap(); b = BoundsPen(g); g[m[ord('H')]].draw(b); J[key] = {c: glyph(g, m[ord(c)], 1 / b.bounds[3]) for c in sorted(set(chars))}
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), f'jf/{name}.json'); open(path, 'w', encoding='utf8').write(json.dumps(J, separators=(',', ':'))); print(path, os.path.getsize(path) // 1024, 'KB', {k: len(v) for k, v in J.items()})
+
+
+for name, faces in (('harf', FACES), ('harf_amor', AMOR)): write(name, faces)

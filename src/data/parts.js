@@ -69,23 +69,28 @@ export const PARTS = [
   fork('ma_rox_dj_kara', 'Rox 36 DJ Factory', 'Black', 3200, { desc: 'Goldcoat legs, big pop', fits: DIRT, body: 'rox36dj', tube: 'altin', lowers: NIGHT, ink: INK, add: { jump: 12, susp: 3 } }, 4),
   fork('ma_rox_dj_ak', 'Rox 36 DJ Elite', 'White', 2400, { desc: 'Same bones, plain black tubes', fits: DIRT, body: 'rox36dj', tube: 'siyah', lowers: '#eceae4', ink: NIGHT, knob: STEEL, add: { jump: 9, susp: 2 } }, 2),
 
-  // Amortisör. kind: 'coil' yaylı, 'air' havalı, 'airs' küçük havalı; can: gövde, spring: yay, trim: eloksal halkalar
+  // Amortisör. kind: 'coil' yaylı, 'air' havalı, 'airs' küçük havalı; model: kendi gövdesi (models/shock-kit.js), yoksa türün eski kalıbı; can: gövde, spring: yay, trim: eloksal halkalar
   shock('am_orj', 'Factory shock', null, 0, { desc: 'Came with the bike' }),
   shock('am_super_yay', 'Rokko Super Coil', 'Red', 2800, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', spring: '#c4201d', can: '#1b1c1f', trim: '#c9352b', add: { susp: 4, calm: 0.3 } }, 3),
-  shock('am_rox_yay', 'Rox Coil', 'Orange', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', spring: '#f0701d', can: '#1b1c1f', trim: '#d3a02c', add: { susp: 6, calm: 0.35 } }, 4),
+  shock('am_rox_yay', 'Rox DHZ2 Factory', 'Orange', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'dhz2', spring: '#ee5c05', can: '#303338', trim: '#e6a43c', add: { susp: 6, calm: 0.35 } }, 4),
+  shock('am_rox_dhz2_siyah', 'Rox DHZ2 Factory', 'Black', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'dhz2', spring: '#1d1e21', can: '#303338', trim: '#e6a43c', add: { susp: 6, calm: 0.35 } }, 4),
   shock('am_typhoon', 'Cinder Creek Typhoon', 'Purple', 4200, { desc: 'Coil, eats rough stairs', fits: LONG, kind: 'coil', spring: '#6f49b8', can: '#24262b', trim: '#7a4bc0', add: { susp: 5, calm: 0.5 } }, 5),
   shock('am_nordin', 'Nordin TT', 'Yellow', 6200, { desc: 'Coil, the racers choice', fits: LONG, kind: 'coil', spring: '#f2c516', can: '#1b1c1f', trim: '#d3a02c', add: { susp: 9, jump: 4, calm: 0.5 } }, 8),
   shock('am_super_hava', 'Rokko Super Air', 'Black', 3000, { desc: 'Air, jumps higher', fits: LONG, kind: 'air', can: '#26282c', trim: '#c4201d', add: { susp: 1, jump: 10 } }, 3),
-  shock('am_rox_hava', 'Rox Hover Air', 'Gold', 4000, { desc: 'Air, jumps highest', fits: LONG, kind: 'air', can: '#1b1c1f', trim: '#d3a02c', add: { susp: 3, jump: 14 } }, 5),
+  shock('am_rox_hx', 'Rox Hover X Factory', 'Black', 3300, { desc: 'Air, light and lively', fits: LONG, kind: 'air', model: 'hx', can: '#303338', trim: '#e6a43c', add: { susp: 2, jump: 11 } }, 4),
+  shock('am_rox_hava', 'Rox Hover X2 Factory', 'Black', 4000, { desc: 'Air, jumps highest', fits: LONG, kind: 'air', model: 'hx2', can: '#303338', trim: '#e6a43c', add: { susp: 3, jump: 14 } }, 5),
   shock('am_rox_mini', 'Rox Mini Air', 'Gold', 2500, { desc: 'Small, stiff, big pop', fits: DIRT, kind: 'airs', can: '#1b1c1f', trim: '#d3a02c', add: { jump: 10, air: 3 } }, 4),
 
   // Fren. stop: gücü; model: biçimi ve yüzeyleri (models/brake-kit.js); rotor: disk çapı (m); color: kaliper ve kol eloksalı
   brake('br_orj', 'Factory brakes', null, 0, { desc: 'Came with the bike' }),
   brake('br_tel', 'Cable discs', null, 0, { desc: 'Stops late', stop: 40, model: 'mech', rotor: 0.16, color: '#4a4d50' }),
   brake('br_h2', 'Shimada Duo', 'Black', 1500, { desc: 'Stops with one finger', stop: 65, model: 'hyd2', rotor: 0.18, color: '#22252a' }),
-  brake('br_h4', 'Shimada Halo', 'Gold', 3600, { desc: 'Stays cool on descents', stop: 85, model: 'hyd4', rotor: 0.203, color: '#c7922e' }, 4),
+  brake('br_m5', 'Magma M5', 'Black', 2300, { desc: 'Four pistons, long lever', stop: 77, model: 'm5', rotor: 0.203, color: '#22252a' }, 3),
+  brake('br_h4', 'Shimada Saynt', 'Gold', 3600, { desc: 'Stays cool on descents', stop: 85, model: 'saynt', rotor: 0.203, color: '#dca63c' }, 4),
   brake('br_cipher', 'Stram Cipher', 'Silver', 4200, { desc: 'Strong and easy to feel', stop: 89, model: 'hyd4', rotor: 0.203, color: '#c5cacf' }, 5),
   brake('br_magma', 'Magma M7 Pro', 'Neon', 5600, { desc: 'Bites hard, stops short', stop: 94, model: 'm7', rotor: 0.203, color: '#d4ec1c' }, 6),
+  brake('br_m7r', 'Magma M7 Raceline', 'Neon', 6200, { desc: 'The race team colour', stop: 95, model: 'm7r', rotor: 0.203, color: '#d6e200' }, 7),
+  brake('br_gustaf', 'Magma Gustaf Pro', 'Black', 6900, { desc: 'Huge caliper, never fades', stop: 98, model: 'gustaf', rotor: 0.22, color: '#d4ec1c' }, 7),
   brake('br_pro', 'Faith Tech 4', 'Red', 7600, { desc: '220 mm discs, race brakes', stop: 100, model: 'hyd4', rotor: 0.22, color: '#c9352b' }, 7),
   brake('br_pro_mor', 'Faith Tech 4', 'Purple', 7800, { desc: '220 mm discs, race brakes', stop: 100, model: 'hyd4', rotor: 0.22, color: '#6f42b5' }, 8),
 

@@ -52,7 +52,7 @@ test('sıradan oyuncu: ilk bisiklet, freeride bisikleti, en pahalısı ve dükk�
   const { at, lv, src, sum, all } = simulate();
   console.log('# alım (dk):', JSON.stringify(Object.fromEntries(PLAN.map(id => [id, at[id]]))), 'hepsi', (all / 60).toFixed(1), 'sa'); console.log('# seviye (dk):', JSON.stringify(lv)); console.log('# kaynaklar (₺):', JSON.stringify(src)); console.log('# ilk saat', sum[60], '₺');
   assert.ok(sum[60] >= 28000 && sum[60] <= 48000, 'ilk saat ' + sum[60]); assert.ok(at[FIRST] >= 5 && at[FIRST] <= 10, 'ilk bisiklet ' + at[FIRST]); assert.ok(at.he_ff <= 16, 'tam yüz kask ' + at.he_ff);
-  assert.ok(at[FREERIDE] >= 35 && at[FREERIDE] <= 75, 'freeride bisikleti ' + at[FREERIDE]); assert.ok(at[LAST] >= 180 && at[LAST] <= 480, 'en pahalı bisiklet ' + at[LAST]); assert.ok(all >= 10 * 60 && all <= 24 * 60, 'bütün dükkân ' + all);
+  assert.ok(at[FREERIDE] >= 35 && at[FREERIDE] <= 75, 'freeride bisikleti ' + at[FREERIDE]); assert.ok(at[LAST] >= 180 && at[LAST] <= 480, 'en pahalı bisiklet ' + at[LAST]); assert.ok(all >= 10 * 60 && all <= 32 * 60, 'bütün dükkân ' + all); // yeni kasklar ve maşa duvarıyla 26 saati aşar
   const lock = id => byId[id].level || 1; for (const id of [FIRST, FREERIDE, LAST]) assert.ok(lock(id) < 2 || lv[lock(id)] <= at[id], `${id} kilidi paradan önce açılmalı`);
   const tot = Object.values(src).reduce((a, b) => a + b); for (const k in src) assert.ok(src[k] / tot < 0.6, 'tek kaynak baskın: ' + k);
 });

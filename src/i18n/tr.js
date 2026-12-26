@@ -960,6 +960,7 @@ export default {
   'Coil, eats rough stairs': 'Yaylı, sert merdiveni yutar',
   'Coil, the racers choice': 'Yaylı, yarışçının seçimi',
   'Air, jumps higher': 'Havalı, daha yükseğe',
+  'Air, light and lively': 'Havalı, hafif ve canlı',
   'Air, jumps highest': 'Havalı, en yükseğe',
   'Small, stiff, big pop': 'Küçük, sert, güçlü fırlatış',
   'Factory bar': 'Fabrika gidonu',
@@ -985,6 +986,9 @@ export default {
   'Stays cool on descents': 'Uzun inişte ısınmaz',
   'Strong and easy to feel': 'Güçlü, hissi kolay',
   'Bites hard, stops short': 'Sert ısırır, kısa durur',
+  'Four pistons, long lever': 'Dört piston, uzun kol',
+  'The race team colour': 'Yarış takımının rengi',
+  'Huge caliper, never fades': 'Kocaman kaliper, hiç yorulmaz',
   '220 mm discs, race brakes': '220 mm disk, yarış freni',
 
   // Dükkân: Rox Rampart kaskı
@@ -994,6 +998,8 @@ export default {
   'Light, for the first rides': 'Hafif, ilk sürüşler için',
   'Open face, deep back': 'Açık yüz, ensesi derin',
   'Light full face, honeycomb core': 'Hafif tam yüz, petek iç',
+  'Deep trail helmet, honeycomb core': 'Derin iz kaskı, petek iç',
+  'Round shell, street and dirt': 'Sokak ve toprak pisti için yuvarlak kabuk',
   'Race full face, long visor': 'Yarış tam yüzü, uzun siperlik',
   'Light full face, every day': 'Her gün için sade tam yüz',
   'Turning': 'Dönüş',
