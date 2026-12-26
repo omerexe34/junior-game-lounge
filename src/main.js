@@ -52,13 +52,15 @@ import { createReturn } from './ui/donus.js';
 
 const $ = s => document.querySelector(s), REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const BOL_PARA = true; // oyunun sahibinin isteği: para sınırsız gelir. Herkese açık yayında false olur; açık gelmiş telefonda açık kalır, oyuncu Ayarlar > Diğer > Kayıt'ta değiştirir (store.js `bol`)
+/* global __MAGAZA__ */
+const MAGAZA = typeof __MAGAZA__ === 'boolean' && __MAGAZA__; // mağaza yapımı (build-apk.mjs --magaza)
+const BOL_PARA = !MAGAZA; // oyunun sahibinin isteği: deneme sürümünde para sınırsız gelir, oyuncu Ayarlar > Diğer > Kayıt'ta değiştirir (store.js `bol`). Mağaza sürümünde hiç yoktur
 const TRY_TIME = 180, WAKE = 0.6; // WAKE sn: menü arkasında duran dünya, bir değişiklikten sonra bu kadar çizilir
 const ROOM = 13; // ms: dükkân açılırken ekranın bir yenilenişinde odanın kuruluşuna verilen süre
 const SHOW = 3; // sn: sonuç kartının arkasında dünyanın yaşadığı süre (sular durulsun, konfeti insin)
 
 async function boot() {
-  const canvas = $('#game') || $('canvas'), root = $('#ui'), bus = createBus(), store = createStore(bus, { bol: BOL_PARA }), query = new URLSearchParams(location.search), set0 = store.data.settings;
+  const canvas = $('#game') || $('canvas'), root = $('#ui'), bus = createBus(), store = createStore(bus, { bol: BOL_PARA, magaza: MAGAZA }), query = new URLSearchParams(location.search), set0 = store.data.settings;
   const keepLevel = (level, key) => { store.setting('autoLevel', level); store.setting('autoKey', key); }; // ölçülen kademe bir dahaki açılışta hazır olsun
   let ride = () => null, snap = () => null, lost = false; // sürüş kurulana dek saklanacak yer, çizilecek resim yoktur
   if (set0.lang && set0.lang !== lang()) return location.reload(); // kayıt bu açılışta yedekten geldi (core/native.js): sayfanın başındaki dil seçimi onu göremedi

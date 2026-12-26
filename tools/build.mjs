@@ -84,21 +84,24 @@ export function sourceStamp() {
   return sum.digest('hex').slice(0, 16);
 }
 
-/** Bir giriş dosyasının betiği. Latin-1 dışında tek harf bile kalırsa tarayıcı bütün metni harf başına iki baytla tutar (fazladan 15 MB); esbuild düzenli ifadelere dokunmuyor. */
-async function script(entry, options) {
-  const r = await build({ entryPoints: [join(ROOT, entry)], absWorkingDir: ROOT, bundle: true, write: false, target: 'es2021', legalComments: 'none', logLevel: 'warning', loader: LOADERS, define: { __SURUM__: JSON.stringify(VERSION), __ONLINE__: JSON.stringify(ONLINE), __POINTER__: JSON.stringify(POINTER) }, ...options });
+/** Mağaza yapımının sayfadaki işareti: paketleyen (build-apk.mjs, build.gradle) klasörde hangi yapımın durduğunu bundan anlar. */
+export const STORE_MARK = '<meta name="magaza" content="1">';
+
+/** Bir giriş dosyasının betiği. magaza: sınırsız parasız, satılan sürüm. Latin-1 dışında tek harf bile kalırsa tarayıcı bütün metni harf başına iki baytla tutar (fazladan 15 MB); esbuild düzenli ifadelere dokunmuyor. */
+async function script(entry, options, magaza = false) {
+  const r = await build({ entryPoints: [join(ROOT, entry)], absWorkingDir: ROOT, bundle: true, write: false, target: 'es2021', legalComments: 'none', logLevel: 'warning', loader: LOADERS, define: { __SURUM__: JSON.stringify(VERSION), __ONLINE__: JSON.stringify(ONLINE), __POINTER__: JSON.stringify(POINTER), __MAGAZA__: JSON.stringify(!!magaza) }, ...options });
   return r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--').replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 }
 /** Yükleme ekranının adı ve resmi: ilk boyada hazır olsun diye sayfanın içindedir (resmi dev/acilis-foto.mjs çeker). */
 export const opening = html => html.replace('<!--LOGO-->', () => /'(<svg.*<\/svg>)'/.exec(read('src/ui/logo.js'))[1]).replace('ACILIS', () => 'data:image/webp;base64,' + read('assets/acilis.webp').toString('base64'));
 /** Dönen: js; page: betiği konmamış sayfa, dil tablolarıyla; boxes: [ad, baytlar] (yalnız betiğin okudukları). */
-async function compile({ minify, apart = false }) {
-  const boxes = new Map(), js = await script('src/main.js', { format: 'esm', minify, plugins: [workers(minify), crates(boxes, apart)] });
+async function compile({ minify, apart = false, magaza = false }) {
+  const boxes = new Map(), js = await script('src/main.js', { format: 'esm', minify, plugins: [workers(minify), crates(boxes, apart)] }, magaza);
   let css = readFileSync(join(ROOT, 'src/ui/style.css'), 'utf8');
   if (minify) css = (await transform(css, { loader: 'css', minify: true, charset: 'utf8', target: 'chrome85' })).code.trim();
   const raw = readFileSync(join(ROOT, 'src/index.html'), 'utf8'), used = [...boxes].filter(([id]) => js.includes(id)).sort(), words = used.filter(([, b]) => typeof b === 'string'), page = opening(raw).replace('/*DIL*/{}', () => pageWords(raw)).replace('<!--JS-->', () => words.map(([id, text]) => `<script type="text/plain" id="${id}">${text}</script>\n`).join('') + '<!--JS-->');
   if (minify) warnGlyphs(js, css + page);
-  return { js, boxes: used.filter(q => !words.includes(q)), page: page.replace('<!--ICON-->', () => `<meta name="kaynak" content="${sourceStamp()}">\n${iconTag()}`).replace('<!--CSS-->', () => `<style>\n${fontCss()}\n${css}\n</style>`) };
+  return { js, boxes: used.filter(q => !words.includes(q)), page: page.replace('<!--ICON-->', () => `<meta name="kaynak" content="${sourceStamp()}">\n${magaza ? STORE_MARK + '\n' : ''}${iconTag()}`).replace('<!--CSS-->', () => `<style>\n${fontCss()}\n${css}\n</style>`) };
 }
 /** Tek dosyalık sayfa (yazı). */
 export async function bundle({ minify = true } = {}) {
@@ -108,8 +111,8 @@ export async function bundle({ minify = true } = {}) {
  * Uygulamanın dosyaları: { 'index.html', 'oyun.js', 'acilis.webp', 'veri/...' } (ad: baytlar). Sayfa küçüktür: açılış ekranı hemen görünür; betik ve paketler yan yana okunur, base64 çözülmez.
  * Paketleri sayfanın başı ister, betik daha inerken gelirler (src/core/crate.js). Hazır dünyayı da sayfanın içindeki küçük betik (src/erken.js) istemeye ve açmaya başlar.
  */
-export async function bundleApp({ minify = true } = {}) {
-  const { js, page, boxes } = await compile({ minify, apart: true }), early = await script('src/erken.js', { format: 'iife', minify, plugins: [workers(minify)] }), packs = boxes.map(([name]) => name).filter(name => name.endsWith('.bin'));
+export async function bundleApp({ minify = true, magaza = false } = {}) {
+  const { js, page, boxes } = await compile({ minify, apart: true, magaza }), early = await script('src/erken.js', { format: 'iife', minify, plugins: [workers(minify)] }), packs = boxes.map(([name]) => name).filter(name => name.endsWith('.bin'));
   const ask = `<script>window.__veri={};${JSON.stringify(packs)}.forEach(function(f){__veri[f]=fetch(f).then(function(r){if(!r.ok)throw new Error(f+' yok');return r.arrayBuffer()});__veri[f]['catch'](function(){})})</script>`;
   return { 'index.html': Buffer.from(page.replace(/data:image\/webp;base64,[\w+/=]+/, 'acilis.webp').replace('<link rel="icon"', () => ask + '\n<link rel="icon"').replace('<!--JS-->', () => `<script>\n${early}\n</script>\n<script type="module" src="oyun.js"></script>`)), 'oyun.js': Buffer.from(js), 'acilis.webp': read('assets/acilis.webp'), ...Object.fromEntries(boxes) };
 }

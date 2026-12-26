@@ -89,10 +89,13 @@ export function repairSave(raw) {
 /** Tarayıcı depolaması; gizli modda ya da node'da null döner. */
 function browserStorage() { try { const s = globalThis.window?.localStorage, k = SAVE_KEY + '.dene'; s.setItem(k, '1'); s.removeItem(k); return s; } catch { return null; } }
 
-/** bol: oyuncu daha seçmediyse sınırsız para açık gelir ve öyle yazılır (sonraki sürüm seçeneği kaldırsa da bu telefonda açık kalır). */
-export function createStore(bus, { storage = browserStorage(), autosave = AUTOSAVE_MS, bol = false, now = Date.now } = {}) {
+/**
+ * bol: oyuncu daha seçmediyse sınırsız para açık gelir ve öyle yazılır (sonraki sürüm seçeneği kaldırsa da bu telefonda açık kalır).
+ * magaza: mağazada satılan sürüm. Sınırsız para yoktur, denemeden açık gelen kayıtta da kapanır ve açılmaz; o sırada alınanlar dolapta kalır.
+ */
+export function createStore(bus, { storage = browserStorage(), autosave = AUTOSAVE_MS, bol = false, magaza = false, now = Date.now } = {}) {
   let timer = 0;
-  const data = load(); if (bol && !data.settings.bol) data.settings.bol = 'acik';
+  const data = load(); if (magaza) data.settings.bol = 'kapali'; else if (bol && !data.settings.bol) data.settings.bol = 'acik';
 
   function load() {
     let text = null; try { text = storage?.getItem(SAVE_KEY) ?? null; } catch { /* erişim yok: bellekte çalış */ }
@@ -162,7 +165,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
     n = Math.round(num(n)); if (!n) return data.level; data.xp += n; touch(); const l = levelForXp(data.xp);
     while (data.level < l) { data.level++; if (!quiet) bus.emit('level', { level: data.level }); } return data.level;
   }
-  function setting(k, v) { if (v === undefined) return data.settings[k]; data.settings[k] = LIMITS[k] ? num(v, SETTINGS[k], ...LIMITS[k]) : v; touch(); bus.emit('setting', { key: k, value: data.settings[k] }); return data.settings[k]; }
+  function setting(k, v) { if (v === undefined || (magaza && k === 'bol')) return data.settings[k]; data.settings[k] = LIMITS[k] ? num(v, SETTINGS[k], ...LIMITS[k]) : v; touch(); bus.emit('setting', { key: k, value: data.settings[k] }); return data.settings[k]; }
   /** İstatistik işle. mode 'add' toplar, 'max' rekoru saklar. */
   function stat(k, v, mode = 'add') { const o = data.stats[k] || 0; if (!Number.isFinite(v)) return o; const n = mode === 'max' ? Math.max(o, v) : o + v; if (n !== o) { data.stats[k] = n; touch(); } return n; }
   /** İlerlemenin yerine next geçer; ayarlar ve birlikte sürüş kimliği telefonda kalır (kayıt kodu kimseyi başka sunucuya götüremesin). */
@@ -177,7 +180,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   w?.addEventListener?.('pagehide', flush);
   globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
-  return { data, buy, canBuy, cost, sale: () => saleAt(now()), daily, takeDaily, tasks, takeTask, waiting, starter, grant, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, open, xpK: () => levelProgress(data), get rich() { return rich(); }, /** Ekranda yazan para. */ get purse() { return rich() ? Infinity : data.money; }, get persistent() { return !!storage; } };
+  return { data, magaza, buy, canBuy, cost, sale: () => saleAt(now()), daily, takeDaily, tasks, takeTask, waiting, starter, grant, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, open, xpK: () => levelProgress(data), get rich() { return rich(); }, /** Ekranda yazan para. */ get purse() { return rich() ? Infinity : data.money; }, get persistent() { return !!storage; } };
 }
 
 /** Duraklatma/garaj ekranı için hazır istatistik satırları: [{label, value}] */

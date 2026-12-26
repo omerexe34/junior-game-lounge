@@ -92,7 +92,7 @@ Bugün Türkiye'de APK'yı istediğine verebilirsin. Google 2027'den başlayarak
 | `npm run build` | `src/` → depo kökündeki tek dosyalı `index.html`: tarayıcıda deneme sayfası. `www/` yoksa Gradle onu paketler. |
 | `cd android && ./gradlew assembleRelease bundleRelease` | Android Studio'suz, SDK ile APK ve AAB. Windows'ta `gradlew.bat`. |
 | `npm run android` | Gradle ve SDK olmadan imzalı APK: `.preview/apk/junior-freeride.apk`. `www/` klasörünü önce kendisi yeniler. Paketi kendisi denetler. |
-| `npm run android -- --aab` | APK'nın yanına Google Play'e yüklenen paketi de koyar: `.preview/apk/junior-freeride.aab`. İkisi aynı anahtarla imzalanır. |
+| `npm run android -- --magaza` | **Mağaza yapımı:** sınırsız para kapalı (denemede açık kalmış kayıtta da kapanır). APK ve Google Play'e yüklenen paket: `.preview/apk/stepdown-magaza.apk` ve `.aab`, ikisi aynı anahtarla. İçinde satış yoktur; satışlısı için [Mağaza paketi](#mağaza-paketi). |
 | `npm run android -- --debug` | Aynısı, ama bilgisayardaki Chrome'dan `chrome://inspect` ile incelenebilir. |
 | `npm run android:test` | WebView koşullarını başsız Chromium'da canlandırır: istekler, geri tuşu, duraklatma, ses, kayıt yedeği, eski WebView, birlikte sürüş (gerçek sunucuya, https üstünden). Paketin içindekini denemek için `-- --apk .preview/apk/junior-freeride.apk`. |
 | `node tools/android/icons.mjs` | `tools/android/icon.svg` → bütün simge boyları, mağaza simgesi, sekme simgesi. |
@@ -101,6 +101,14 @@ Bugün Türkiye'de APK'yı istediğine verebilirsin. Google 2027'den başlayarak
 `npm run android` için Ubuntu'da: `apt-get install aapt android-framework-res apksigner zipalign dalvik-exchange` ve JDK. `ANDROID_HOME` tanımlıysa onun yerine SDK araçlarını kullanır.
 
 `npm run app` (hazır dünya), `npm run android:test`, simgeler ve mağaza görselleri Playwright ister: `npm install --no-save playwright`, sonra `npx playwright install chromium`.
+
+### Mağaza paketi
+Google Play'e giden paketin iki ayrılığı vardır: sınırsız para kapalıdır (`src/main.js` `MAGAZA`) ve Google Play Billing ile Coin satar. İkisini birden Gradle yapar:
+```
+npm run app -- --magaza
+cd android && ./gradlew bundleRelease -Pmagaza
+```
+`-Pmagaza` Billing kitaplığını (`com.android.billingclient:billing`) ve `src/play/java` altındaki satış sınıfını ekler. Paketleyen iki yol da yanlış klasörü geri çevirir: deneme oyunu mağaza paketine, mağaza oyunu deneme uygulamasına girmez; `-Pmagaza` verilmeden AAB üretilmez. Kitaplık yalnız Google'ın Maven deposundadır (`maven.google.com`, dosyaları `dl.google.com` verir): o adrese kapalı bir bilgisayarda satışlı paket derlenemez, `npm run android -- --magaza` satışsızını yapar.
 
 ### Sürümler
 minSdk 24, compileSdk ve targetSdk 36 (Google Play 31 Ağustos 2026'dan beri yeni uygulama ve güncellemelerde 36 ister). Android Gradle Plugin 9.5.2, Gradle 9.6.1, JDK 17 ya da üstü. Sürüm kodu `büyük × 10000 + orta × 100 + küçük`: 2.0.0 → 20000.
@@ -162,7 +170,7 @@ adb logcat -s JuniorFreeride        # sayfadaki hatalar
 ### Yayından önce gerçek telefonda bakılacaklar
 Bu ortamda telefon ya da emülatör yoktu. Kabuğun kodu Android 7, 10 ve 16'nın kendi sınıflarıyla masaüstünde (Robolectric), sayfa da WebView koşullarında başsız Chromium'da denendi; aşağıdakiler ancak gerçek telefonda görülür.
 
-**Android Studio ile derleme de burada denenemedi.** Google'ın derleme eklentisi (AGP) `dl.google.com` üzerinden iniyor, o adres bu ortama kapalıydı. Gradle betikleri eklentinin taklidiyle çalıştırıldı; `npm run android` da aynı kaynaklardan, aynı bildirim dosyasından APK üretip denetliyor. `npm run android -- --aab` paketi Google'ın elle derleme tarifiyle kurar: içindekiler bundletool'un kurallarına göre denetlenir, paketten geri çıkarılan uygulamanın bildirimi ve kaynakları APK ile bire bir karşılaştırılır. bundletool'un kendisi buraya inmediği için son denetimi Play Console yapacak.
+**Android Studio ile derleme de burada denenemedi.** Google'ın derleme eklentisi (AGP) `dl.google.com` üzerinden iniyor, o adres bu ortama kapalıydı. Gradle betikleri eklentinin taklidiyle çalıştırıldı; `npm run android` da aynı kaynaklardan, aynı bildirim dosyasından APK üretip denetliyor. `npm run android -- --magaza` paketi Google'ın elle derleme tarifiyle kurar: içindekiler bundletool'un kurallarına göre denetlenir, paketten geri çıkarılan uygulamanın bildirimi ve kaynakları APK ile bire bir karşılaştırılır. bundletool'un kendisi buraya inmediği için son denetimi Play Console yapacak.
 
 - [ ] Play Console `junior-freeride.aab` dosyasını hatasız kabul ediyor
 - [ ] Android Studio'da **Generate Signed App Bundle** hatasız bitiyor
