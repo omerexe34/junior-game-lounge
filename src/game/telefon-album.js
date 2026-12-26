@@ -1,5 +1,5 @@
 /**
- * Çekimlerin albümü: fotoğraf ve videolar yalnız bu telefonda, sayfanın kendi deposunda (IndexedDB) durur. Kayıt: { id, kind: 'photo'|'video', type, w, h, ms, at, place, who, size, thumb (küçük resim), kept (telefonun galerisine kondu mu) }.
+ * Çekimlerin albümü: fotoğraf ve videolar yalnız bu telefonda, sayfanın kendi deposunda (IndexedDB) durur. Kayıt: { id, kind: 'photo'|'video', type, w, h, ms, at, place, who, from ('kask': kask kamerası), size, thumb (küçük resim), kept (telefonun galerisine kondu mu) }.
  * Yer sınırlıdır: dolunca en eski KOPYALANMIŞ çekim (paylaşılmış ya da galeriye konmuş) kendiliğinden silinir; öylesi kalmadıysa yenisi alınmaz, oyuncuya söylenir. Kimsenin çekimi habersiz silinmez.
  */
 export const LIMIT = 240e6, COUNT = 80;
@@ -23,6 +23,7 @@ export function createAlbum({ disk = openDisk, limit = LIMIT, count = COUNT, est
   })();
   const A = {
     ready, /** Yeniden eskiye. */ get list() { return list; }, get room() { const used = bytes(); return { used, cap, n: list.length, full: used > cap * 0.97 || list.length >= count }; },
+    /** Yeni çekime kalan bayt: kopyası olan eskiler silinebilir sayılır. */ get free() { let n = 0, own = 0; for (const s of list) if (s.kept) n += s.size; else own++; return own >= count ? 0 : Math.max(0, cap - bytes() + n); },
     file: async id => (await ready, D.file(id)),
     /** Yeni çekim. Yer açılamıyorsa null döner, hiçbir şey silinmez. */
     async add(shot, blob) {
