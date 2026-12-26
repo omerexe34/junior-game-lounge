@@ -1,0 +1,34 @@
+Google Play mağaza sayfası: Türkçe çeviri (tr-TR). Play Console'da "Çevirileri yönet" ile eklenir. Başlıkların altındaki metni kutulara olduğu gibi yapıştır.
+
+UYGULAMA ADI (en çok 30 karakter)
+Junior Freeride
+
+KISA AÇIKLAMA (en çok 80 karakter)
+Merdiven şehrinde bisiklet: basamaktan basamağa, damdan dama atla. İnternetsiz.
+
+TAM AÇIKLAMA (en çok 4000 karakter)
+Dağ bisikletini al, denize bakan merdiven şehri Scalara’nın tepesinden limana kadar in.
+
+Merdivenler iniş hattın, damlar rampan. Bir merdivenden ötekine, duvardan çimene, damdan dama atla. Havadayken takla at, gidonu çevir, superman yap. Temiz inersen kombon büyür, kötü inersen bisiklet bir yana, sen bir yana.
+
+NELER VAR
+• Açık dünya: merdiven şehri, liman, eski zeytin setleri, orman parkurları ve taş ocağında bir bike park
+• Transferler, yarışlar, trick jam’ler, paket teslimatı ve saklı 40 altın dişli
+• 11 bisiklet: hardtail, dirt jump, enduro, freeride ve downhill; kadro boyası, jant, lastik, fren
+• Full face kask, gözlük, göğüslük, dizlik, forma: hepsi sürerek kazandığın parayla
+• Kolay kumanda: bisiklet pedalı kendi çevirir, sen dönüp zıplarsın. Ustalar için klasik düzen ve pro sürüş
+• Yokuş hep aşağı: dibe varınca tek dokunuşla sıradaki hattın tepesindesin
+• Gün batar, sokak lambaları ve bisikletinin farı yanar
+• Oyun kolu desteği
+• Görüntü kalitesini telefonuna göre kendisi ayarlar; istersen sen seçersin
+
+İnternetsiz oynanır. Reklam yok. Gerçek parayla hiçbir şey satılmaz.
+
+Kaskını tak, basamakları say, bırak kendini.
+
+YENİLİKLER (2.3.0, en çok 500 karakter)
+Oyun artık Türkçe ve İngilizce. Dilini Ayarlar’dan seçersin.
+Yeni ekranlar: garaj, harita, yapılacaklar ve ayarlar boyalı sokak tabelası gibi, sözler kısa.
+Yeni görüntü: ağaçlar, çimen, toprak yollar ve gün ışığı yenilendi.
+Daha akıcı: oyun telefonun gücünü ölçer, kare hızını sabit tutar.
+Sürüş: lastik kayar ve tutar, uzun uçuşta beden açılır, merdivene iki teker birden iner.

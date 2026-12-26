@@ -17,7 +17,7 @@ Android 7 ya da daha yeni, en az 3 GB bellekli bir telefon önerilir. Kurmak be�
 2. Telefon ilk seferde "bu kaynaktan uygulama yüklemeye izin yok" der. **Ayarlar**'a dokun, **Bu kaynağa izin ver**'i aç, geri dön ve **Yükle**'ye bas. İzin yalnız dosyayı açtığın uygulama içindir (Dosyalar, Chrome, WhatsApp gibi); kurduktan sonra geri kapatabilirsin.
 3. Google Play Protect "bu uygulamayı tanımıyorum" diye araya girebilir, çünkü uygulama mağazadan gelmiyor. **Ayrıntılar**'a, sonra **Yine de yükle**'ye dokun.
 4. **Samsung'da** kurulum hiç başlamıyorsa **Ayarlar > Güvenlik ve gizlilik > Otomatik Engelleyici**'yi kapat, oyunu kur, sonra yeniden aç.
-5. Mavi tabelalı simgeye dokun. İlk ekran gelmeden kasaba kurulur, bu biraz sürebilir.
+5. Mavi tabelalı simgeye dokun. İlk ekran gelmeden şehir kurulur, bu biraz sürebilir. Oyun telefonunun diliyle açılır; dili **Settings > Language** (Ayarlar > Dil) satırından değiştirirsin.
 
 **Yeni sürüm gelince** yeni APK'yı aynı yolla aç. Eskisinin üstüne kurulur, paran ve bisikletlerin durur.
 
@@ -56,8 +56,8 @@ Elinde hazır **`junior-freeride.aab`** varsa 2-5. adımları atla, bilgisayar b
 3. Oyunun koduna dokunduysan önce depo kökünde `npm install`, `npm run build` ve `npm run pisir` çalıştır: Android Studio kökteki `index.html` dosyasını ve yanındaki iki `dunya-*.bin` dosyasını paketler, onları kendisi üretmez. (`pisir` Playwright ister; atlarsan oyun yine çalışır, yalnız daha geç açılır.) (Dokunmadıysan depodaki dosya günceldir. Sayfanın başında kaynakların özeti yazar; şimdiki kaynaklara uymuyorsa derleme durur ve bunu söyler.)
 4. **Build > Generate Signed App Bundle or APK** yolunu aç, **Android App Bundle**'ı seç, **Create new** ile anahtarını oluştur. Anahtar dosyasını ve parolasını iki ayrı yerde sakla, kimseye verme.
 5. **release** seçip bitir. Çıkan `app-release.aab` mağazaya yüklenecek dosyadır.
-6. Play Console'da **Uygulama oluştur**: ad Junior Freeride, dil Türkçe, tür Oyun, ücretsiz.
-7. Mağaza sayfasını doldur. Metinlerin hepsi `android/store/metinler.txt` dosyasında, görseller aynı klasörde hazır.
+6. Play Console'da **Uygulama oluştur**: ad Junior Freeride, varsayılan dil **English (United States) – en-US**, tür Oyun, ücretsiz.
+7. Mağaza sayfasını doldur. Metinler `android/store/en-US.txt` dosyasında, görseller aynı klasörde hazır. Öteki diller için **Çevirileri yönet**'e bas, dili ekle, o dilin dosyasını yapıştır (Türkçe: `tr-TR.txt`). Eklemediğin dildeki oyuncular İngilizcesini görür.
 8. **Uygulama içeriği** formlarını aşağıdaki tabloyla yanıtla.
 9. Önce **Kapalı test** kanalına yükle, denemeyi tamamla, sonra yayın izni iste.
 
@@ -65,12 +65,12 @@ Elinde hazır **`junior-freeride.aab`** varsa 2-5. adımları atla, bilgisayar b
 
 | Soru | Yanıt | Neden |
 |---|---|---|
-| Gizlilik politikası | Bir web adresi | `android/store/gizlilik.html` hazır. İçindeki iki boşluğu (adın, e-postan) doldurup herkesin açabildiği bir adrese koy. PDF kabul edilmez. |
+| Gizlilik politikası | Bir web adresi | `android/store/privacy.html` hazır (İngilizce, altında Türkçesi). İçindeki boşlukları (adın, e-postan; iki dilde de) doldurup herkesin açabildiği bir adrese koy. PDF kabul edilmez. |
 | Veri güvenliği: veri topluyor ya da paylaşıyor mu? | **Hayır** | Uygulamanın internet izni yok, hiçbir yere bilgi yollayamaz. Form yine de doldurulur. |
 | Reklam var mı? | Hayır | |
 | Reklam kimliği kullanıyor mu? | Hayır | |
 | Uygulama erişimi | Bütün özellikler herkese açık | Hesap ya da parola yok. |
-| İçerik derecelendirmesi | Tür: oyun. Şiddet, korku, cinsellik, kumar, madde kullanımı, küfür: hayır. Oyuncular arası iletişim, konum paylaşma, gerçek parayla alışveriş: hayır | Kazada sürücü düşer; kan ya da yaralanma gösterilmez. Oyundaki ₺ yalnız oyunda kazanılır ve harcanır. |
+| İçerik derecelendirmesi | Tür: oyun. Şiddet, korku, cinsellik, kumar, madde kullanımı, küfür: hayır. Oyuncular arası iletişim, konum paylaşma, gerçek parayla alışveriş: hayır | Kazada sürücü düşer; kan ya da yaralanma gösterilmez. Oyundaki para yalnız oyunda kazanılır ve harcanır. |
 | Hedef yaş | Sana kalmış; en az iş 13 ve üstünü seçmek | 13 yaş altını da seçersen Google'ın aile kuralları eklenir. Oyun reklamsız ve veri toplamadığı için onlara da uyar. |
 | Haber, devlet, finans, sağlık uygulaması mı? | Hayır | |
 
@@ -143,6 +143,7 @@ Tek `Activity`, içinde tek bir WebView. Üçüncü taraf kitaplık yok; Java 8 
 - **Duraklama.** `onPause` oyunu molaya alır ve kaydı yedekler, `onStop` zamanlayıcıları da durdurur. Bildirim perdesi ya da telefonun oyun paneli açılınca da mola verilir.
 - **Çentik ve kenarlar.** Paylar CSS pikseli olarak `JFHost.insets` ile verilir; `style.css` içindeki `--st --sr --sb --sl` değerlerinin yerine geçer.
 - **Yenileme hızı.** Oyun 60 (ya da 30) kareye göre çalışır, ekrandan 60 Hz istenir: 90 Hz ekranda 60 kare eşit aralığa bölünmez ve titrer. Kare hızı ayarı "en yüksek" olursa ekranın en yükseği istenir.
+- **Diller.** Oyunun sözleri sayfanın içindedir (`src/i18n`). Kabuğun kendi dört cümlesi `res/values/strings.xml` (İngilizce) ve `res/values-<dil>/strings.xml` dosyalarında durur. `res/xml/locales_config.xml` Android 13 ve üstünde telefon ayarlarındaki uygulama dili listesini doldurur; orada seçilen dil WebView'e de geçer, oyunda dil seçilmemişse oyun onu izler. Dil eklenince üçü birlikte büyür, eksik kalırsa `tests/dil.test.mjs` söyler.
 - **Eski WebView.** `src/index.html` içindeki ön denetim Chrome 88'den eski WebView'i ya da WebGL 2 eksikliğini yakalar ve boş ekran yerine ne yapılacağını söyler. 88 ile 98 arasında olmayan birkaç işlevin yedeği de oradadır; oyuna daha yeni bir tarayıcı özelliği girerse `tests/android-kopru.test.mjs` uyarır.
 
 ### Telefonda hata aramak
