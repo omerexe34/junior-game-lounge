@@ -5,9 +5,8 @@
 import { dark, light, lum, word } from './boya.js';
 import { kayisBoya } from './gozluk.js';
 import { kaskb } from './kaskb.js';
-import { kabukBoya, kabukMats } from './kaskeski.js';
 
-const CILA = { parlak: { rough: 0.22, coat: 1 }, ipek: { rough: 0.46, coat: 0.45 }, mat: { rough: 0.78, coat: 0.05 } }, ARKA = ['shell', 'shellD', 'amblem'], yeni = i => i.model === 'rampa';
+const CILA = { parlak: { rough: 0.22, coat: 1 }, ipek: { rough: 0.46, coat: 0.45 }, mat: { rough: 0.78, coat: 0.05 } }, ARKA = ['shell', 'shellD', 'amblem'];
 /** Bölge renkleri; katalogdaki tones tek tek değiştirir. */
 const tonlar = i => { const [a, b, c] = i.colors; return { shell: a, shellB: b, shellC: dark(b, 0.42), shellD: a, shellE: b, shellF: dark(b, 0.25), amblem: c, ...i.tones }; };
 /** Zeminin bir ton açığı ya da koyusu: marka yazısı bağırmaz. */
@@ -31,6 +30,6 @@ function boya(c, i, W, H, K, g) {
 export default {
   pack: 'kask', box: [0, 0.5, 0.5, 0.5],
   parts: (i, g) => (i.style === 'full' && !kaskb(i) ? [[i.model], ...(g.goggles.style !== 'none' ? [[i.model + '.kayis']] : [])] : []),
-  mats: (i, g) => (i.style !== 'full' || kaskb(i) ? {} : yeni(i) ? mats(i, g) : kabukMats(i, g)),
-  paint: (c, i, W, H, K, g) => (yeni(i) ? boya : kabukBoya)(c, i, W, H, K, g),
+  mats: (i, g) => (i.style !== 'full' || kaskb(i) ? {} : mats(i, g)),
+  paint: boya,
 };
