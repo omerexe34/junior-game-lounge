@@ -108,7 +108,7 @@ export function createFiles(native = N, nav = globalThis.navigator, host = H) {
     } catch (e) { console.warn('[dosya]', e?.message); return false; }
   }
   return {
-    app, canShare: app || !native && probe(), canKeep: app ? own || old : !native,
+    app, /** Telefonda kalan yer (bayt); bilinmiyorsa sonsuz. */ room: () => (app ? room() : 1 / 0), canShare: app || !native && probe(), canKeep: app ? own || old : !native,
     async share(blob, name, o) { if (app) return hand(blob, name, 'share', o); try { await nav.share({ files: [new File([blob], name, { type: blob.type })], title: 'Stepdown' }); return true; } catch (e) { return e?.name === 'AbortError' ? null : e?.name === 'NotAllowedError' ? 'again' : false; } },
     async keep(blob, name, o) { if (app) return hand(blob, name, 'keep', o); const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); return true; },
   };

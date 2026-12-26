@@ -33,7 +33,7 @@ export function createGallery(ctx) {
   const say = (text, kind = 'bad') => ctx.toast({ text, kind }), bar = k => { fill.style.transform = `scaleX(${k})`; text(much, t('{n}%', { n: num(Math.floor(k * 100)) })); }, step = (label, fast = false) => { text(doing, label); quick.hidden = !fast; bar(0); };
   /** Filmin gönderilecek hâli; oyuncu vazgeçtiyse null. */
   async function film(s, how) {
-    const F = ctx.tel.finish; hurry = false; for (;;) try { stop = new AbortController(); return await F.make(s, { quick: hurry, signal: stop.signal, progress: bar, step: k => step(k === 'best' ? t('Making your film in full quality') : t('Getting your film ready'), k === 'best') }); } catch (e) { if (e.name === 'AbortError' && hurry && open1 === s) continue; if (e.name !== 'AbortError') say(t('This film is damaged')); return null; }
+    const F = ctx.tel.finish; hurry = false; for (;;) try { stop = new AbortController(); return await F.make(s, { quick: hurry, room: ctx.files.room(), signal: stop.signal, progress: bar, step: k => step(k === 'best' ? t('Making your film in full quality') : t('Getting your film ready'), k === 'best') }); } catch (e) { if (e.name === 'AbortError' && hurry && open1 === s) continue; if (e.name !== 'AbortError') say(t('This film is damaged')); return null; }
   }
   async function send(how) {
     if (busy || !open1) return; busy = true; const s = open1, video = s.kind === 'video', A = album(); if (video) { one.dataset.is = 'hazir'; work.hidden = false; for (const b of [share, keep, drop]) b.hidden = true; frame.querySelector('video')?.pause(); }
