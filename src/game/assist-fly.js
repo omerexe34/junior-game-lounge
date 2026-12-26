@@ -43,7 +43,7 @@ export function createFlight({ ground, player: P, lines, fit }) {
     for (const { t, lipX, lipZ, lipY, dirX, dirZ } of lines.transfers) {
       if (!t.feat || Math.abs(P.pos.x - lipX) > t.from.w / 2 || Math.abs(P.pos.z - lipZ) > 1.8) continue; const h = lipY - t.to.hi, d = t.to.z - t.to.d / 2 - P.pos.z;
       if (t.size > 2 && Math.abs(P.vel.x * dirZ - P.vel.z * dirX) > STRAIGHT * Math.hypot(P.vel.x, P.vel.z)) return false; const tut = P.rules.pop ? P.lift.s : 0; /* kolayda uçuşu basılı tutmak uzatır: tutarsa yetecek olan kendi başına uçar, erken bırakan kısa düşer */
-      return P.vel.z * (tut + (P.vel.y + Math.sqrt(P.vel.y ** 2 + 2 * G * Math.max(0, h + P.pos.y - lipY + P.vel.y * tut))) / G) > d + (much >= 1 && !F.crisp ? 99 : t.size < 3 ? 0 : much < 1 ? 0.5 : 0.6); // kolayda tam kenarda basmak da gerekir; ikisinde de elin gücü yetmiyorsa yardım kısa bir basamağa indirir
+      return P.vel.z * (tut + (P.vel.y + Math.sqrt(P.vel.y ** 2 + 2 * G * Math.max(0, h + P.pos.y - lipY + P.vel.y * tut))) / G) > d + (much >= 1 && !F.crisp ? 99 : t.size < 3 ? 0 : much < 1 ? 0.4 : 0.45); // kolayda tam kenarda basmak da gerekir; ikisinde de elin gücü yetmiyorsa yardım kısa bir basamağa indirir
     } return false;
   }
   /** Bu hızla, en çok kaldırmayla bile kutunun yakın kenarına varılmıyorsa transfer değildir: uçuş yakına, denizden önce iner. */
