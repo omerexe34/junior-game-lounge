@@ -10,8 +10,10 @@ def mark(name, h):
     """h: büyük harf boyu. -> ortalanmış çokgen (u okuma yönü, v yukarı)."""
     global _T
     if _T is None:
-        s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../src/models/marks.js'), encoding='utf8').read()
-        _T = json.loads(s[s.index('MARK = ') + 7:s.rindex(';')])
+        _T = {}
+        for f in ('part-marks', 'marks'):
+            s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f'../../../src/models/{f}.js'), encoding='utf8').read()
+            _T.update(json.loads(s[s.index(' = {') + 3 : s.rindex('}') + 1]))
     w, d = _T[name]
     g = shapely.Polygon()
     for ring in re.findall(r'M[^z]*z', d):

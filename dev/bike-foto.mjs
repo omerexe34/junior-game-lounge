@@ -1,6 +1,7 @@
 // Bisikletleri ürün fotoğrafı gibi beyaz zeminde çizer: her göze bir bisiklet. Oyuncunun gönderdiği resimle aynı açı: "foto" kamerası.
 //   node dev/bike-foto.mjs cikti.png '{"bikes":["firtina",{"bike":"ida","paint":"p_mat"}],"cams":["foto","sag"]}' [--cell 573x349]
 // Alanlar: bikes (katalog kimliği ya da kuşanım; "hepsi": hepsi) · cams (ad ya da [göz, hedef, açı]; adlar bike-foto.js CAMS) · cols · lv high|mid|low · game true (oyundaki düzey) · lod 1 (uzak)
+//   parca 'fork': yalnız o takım (çatal dik durur, dingil hizası başlangıçta)
 //   motion (update alanları) · bg, sun, env, exp (ışık) · room true (three'nin odası)
 import { spawnSync } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
