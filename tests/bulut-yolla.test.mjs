@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'; import { spawn } from 'node:child_process'; import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import test from 'node:test'; import { fileURLToPath } from 'node:url';
+import { createServer } from 'node:http';
 import { fake } from './bulut-sahte.mjs';
 
 /** Yükleyici (server/bulut/yolla.mjs) Cloudflare'in sahtesine karşı, gerçek wrangler ile. Kurulu değilse atlanır: npm ci --prefix server/bulut */
@@ -30,6 +31,7 @@ test('yükleme: anahtar ve ağ aksilikleri tek sade cümleyle, hiçbir şeyi de�
   const cf = await fake(); try {
     for (const [mode, re] of [['bad', /^Anahtar geçersiz ya da süresi dolmuş/], ['weak', /^Anahtarın yetkisi eksik/], ['none', /^Anahtar hiçbir hesabı görmüyor/], ['down', /^Cloudflare şu an yanıt veremiyor/], ['hiccup', /^Hesabın workers.dev adı okunamadı/]]) { cf.mode = mode; plain(await yolla(cf), re); }
     assert.ok(cf.calls.every(c => c.startsWith('GET ')), 'hiçbir şey yazılmadı: ' + cf.calls.filter(c => !c.startsWith('GET '))); plain(await yolla(cf, [], { CLOUDFLARE_API_BASE_URL: 'http://127.0.0.1:9' }), /^Cloudflare'e ulaşılamadı/); plain(await yolla(cf, ['--sil']), /^Böyle bir iş yok/);
+    const gate = createServer().on('connect', (q, c) => c.end('HTTP/1.1 403 Forbidden\r\n\r\n')); await new Promise(go => gate.listen(0, '127.0.0.1', go)); cf.mode = ''; cf.subdomain = 'x'; for (const job of ['--durum', '--yedek']) plain(await yolla(cf, [job], { HTTPS_PROXY: `http://127.0.0.1:${gate.address().port}`, NO_PROXY: '127.0.0.1', BULUT_ADRES: '' }), /ağ geçidi sunucunun adresine izin vermiyor/); gate.close(); cf.subdomain = null;
     cf.mode = ''; cf.subdomain = 'x'; plain(await yolla(cf, ['--durum']), /^https:.* yanıt vermiyor/); cf.down = 'day'; plain(await yolla(cf, ['--durum']), /bugünün bedava hakkı bitti/);
   } finally { await cf.stop(); }
 });
