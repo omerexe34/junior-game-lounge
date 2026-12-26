@@ -90,7 +90,7 @@ export function createInput(canvas, onAction) {
   input.update = (dt, airborne) => {
     const T = input.touch, on = input.enabled, x = (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) - (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0);
     const y = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
-    let steer = x - T.steer, pitch = -y + T.pitch, moveY = y - T.pitch, pedal = y > 0 || T.pedal, brake = y < 0 || T.brake ? 1 : 0;
+    let steer = x - T.steer, pitch = -y + T.pitch, moveY = y - T.pitch, pedal = y > 0 || T.pedal, brake = y < 0 ? 1 : T.brake ? T.squeeze || 1 : 0;
     let jump = keys.has('Space') || T.jump, press = keys.has('ShiftLeft') || keys.has('ShiftRight') || T.press, manual = keys.has('KeyQ') || T.manual,
       trick = T.trick;
     for (let i = 0; i < TRICK_KEYS.length; i++) if (keys.has(TRICK_KEYS[i][0])) trick = TRICK_KEYS[i][1];

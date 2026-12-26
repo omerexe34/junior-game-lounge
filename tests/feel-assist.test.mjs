@@ -82,7 +82,7 @@ test('sahanlıktan kırılan transferler: "git" deyince elle dokunmadan olur, ac
 test('ayardan kendi pedallar; fren baskındır, durunca bekler, kıran hemen kalkar, dokunmayan sonra; basılı fren geri götürür', () => {
   const g = createGame(W, { auto: true }), P = g.P; g.ph.place(72, 2.6, 166, -1.57); run(g, 4, {}); const v = P.speed; assert.ok(v > 6 && v < P.vmax, 'gezinti hızı ' + v.toFixed(1));
   run(g, 1.2, { brake: 1 }); assert.ok(P.speed < 1.2, 'fren'); run(g, 0.5, t => (P.speed > 0.2 ? { brake: 1 } : false)); run(g, 4, {}); assert.ok(Math.abs(P.speed) < 0.4, 'beklemedi ' + P.speed.toFixed(1));
-  run(g, 1.2, { steer: 0.5 }); assert.ok(P.speed > 1.5, 'kıran kalkmadı ' + P.speed.toFixed(1)); run(g, 3, { brake: 1 }); run(g, 0.5, { brake: 0.4 }); run(g, 1, {}); run(g, 7, {}); assert.ok(P.speed > 2, 'kendiliğinden kalkmadı'); g.ph.place(72, 2.6, 166, -1.57); run(g, 2, { brake: 1 }); assert.ok(P.speed < -0.8, 'geri gitmedi ' + P.speed.toFixed(1)); run(g, 0.5, {}); assert.ok(P.speed > -0.5, 'geri geri kaydı');
+  run(g, 1.2, { steer: 0.5 }); assert.ok(P.speed > 1.5, 'kıran kalkmadı ' + P.speed.toFixed(1)); run(g, 3, { brake: 1 }); run(g, 0.5, { brake: 0.4 }); run(g, 1, {}); run(g, 12, {}); assert.ok(P.speed > 2, 'kendiliğinden kalkmadı'); g.ph.place(72, 2.6, 166, -1.57); run(g, 2, { brake: 1 }); assert.ok(P.speed < -0.8, 'geri gitmedi ' + P.speed.toFixed(1)); run(g, 0.5, {}); assert.ok(P.speed > -0.5, 'geri geri kaydı');
 });
 test('kendi pedallarken dükkânın önünde frenleyen oyuncu bir girdi verene kadar bekler', () => {
   const g = createGame(W, { auto: true }), s = world.places.shop; g.ph.place(s.x, s.y + 0.1, s.z, 0); run(g, 0.3, {}); run(g, 1, (t, p) => ({ brake: p.speed > 0.1 ? 1 : 0.4 })); run(g, 5, {});
@@ -192,8 +192,8 @@ test('ok ağı setin üstündeki açıklığı da kaplar: alttaki sokak yukarıy
 
 test('kolay: kararlı kıran parmak kazanır, tereddütlü parmağı yardım düzeltir', () => { // rıhtım boyunca giderken okun tersine; önüne bank, baba çıkan yerde yardım ikisini de tutar, onun için on iki yerden
   const go = (x, steer) => { const g = createGame(W, { level: 'kolay', guide: true }), P = g.P, job = { x: 90, y: 2.6, z: 171.5, kind: 'delivery' }; Object.defineProperty(g.missions, 'active', { get: () => job }); g.missions.hud = () => job; g.missions.route = () => null; while (!g.guide.net.ready) g.guide.net.build(9999);
-    g.ph.place(x, 2.6, 171.5, Math.PI / 2, 7); run(g, 1.2, {}); const a = P.yaw; run(g, 0.7, { steer }); return Math.abs(wrap(P.yaw - a)); };
-  const mid = steer => Array.from({ length: 12 }, (_, i) => go(-26 + i * 2.7, steer)).sort((a, b) => a - b), hard = mid(0.9), soft = mid(0.25), say = L => L.map(v => v.toFixed(2)).join(' '); assert.ok(hard[5] > 0.75, `kararlı parmak ${say(hard)} rad`); assert.ok(soft[7] < 0.32, `tereddütlü parmak ${say(soft)} rad`);
+    g.ph.place(x, 2.6, 171.5, Math.PI / 2, 7); run(g, 1.2, {}); const a = P.yaw; run(g, 0.7, { steer }); return wrap(P.yaw - a); };
+  const all = steer => Array.from({ length: 12 }, (_, i) => go(-26 + i * 2.7, steer)), rest = all(0), up = (a, b) => a - b, hard = all(0.9).map(Math.abs).sort(up), soft = all(0.25).map((v, i) => Math.abs(v - rest[i])).sort(up), /* parmağın kendi payı: yolda bank, saksı varsa yardım parmak ortadayken de çevresinden dolanır */ say = L => L.map(v => v.toFixed(2)).join(' '); assert.ok(hard[5] > 0.75, `kararlı parmak ${say(hard)} rad`); assert.ok(soft[8] < 0.25, `tereddütlü parmak ${say(soft)} rad`);
 });
 test('kolay: denize ve duvara doğru zıplayan rıhtımda iner, durur ya da döner', () => {
   let wet = 0, n = 0; const crash = []; for (const x of [-52, -20, 5, 30, 48]) for (const yaw of [0, 0.5, -0.5]) for (const at of [170, 172.5]) { // yüzü denize dönük, hızla; parmak bir şey düzeltmiyor

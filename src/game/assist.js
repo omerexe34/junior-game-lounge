@@ -21,11 +21,11 @@ import { t } from '../i18n/index.js';
 // magnet: hatta çekim, avoid: engelden kaçış, hop: kendiliğinden atlanan engel (m), fly: uçuş düzeltmesi, lift: uçuşta en çok kaldırma (m/s),
 // ease: tehlikeden önce yavaşlama, up: kazadan sonra kendiliğinden kalkma süresi (sn), tap: dokununca kalkabilmek için geçmesi gereken süre,
 // turn: tam kırılan çubuğun dönüş hızı oranı, late: dönüşü geç bırakana tanınan sürenin başı ve sonu (sn; magnet() içindeki meant),
-// give: hattın çekimi çubuk bu paydan sonra gevşer, sonunda tümden bırakır: kararlı kıran parmak hep kazanır
+// give: hattın çekimi çubuk bu paydan sonra gevşer, sonunda tümden bırakır: kararlı kıran parmak hep kazanır; lip: transferin dudağına giderken aynısı
 const LEVELS = {
-  kolay: { turn: 1, late: [0.3, 0.6], give: [0.3, 0.7], magnet: 0.88, avoid: 1, hop: 0.78, fly: 1, lift: 2.6, ease: 1, push: true, up: 0.9, tap: 0.25 },
-  normal: { turn: 1, late: null, give: null, magnet: 0.4, avoid: 0.45, hop: 0.4, fly: 0.4, lift: 0.8, ease: 0.6, push: false, up: 2, tap: 0.4 },
-  pro: { turn: 1, late: null, give: null, magnet: 0, avoid: 0, hop: 0, fly: 0, lift: 0, ease: 0, push: false, up: 3, tap: 0.45 },
+  kolay: { turn: 1, late: [0.3, 0.6], give: [0.3, 0.7], lip: [0.6, 0.95], magnet: 0.88, avoid: 1, hop: 0.78, fly: 1, lift: 2.6, ease: 1, push: true, up: 0.9, tap: 0.25 },
+  normal: { turn: 1, late: null, give: null, lip: null, magnet: 0.4, avoid: 0.45, hop: 0.4, fly: 0.4, lift: 0.8, ease: 0.6, push: false, up: 2, tap: 0.4 },
+  pro: { turn: 1, late: null, give: null, lip: null, magnet: 0, avoid: 0, hop: 0, fly: 0, lift: 0, ease: 0, push: false, up: 3, tap: 0.45 },
 };
 const CRUISE = [0.95, 8.4, 11], FREE = 14.5, BRAKE = [1, 0.1], TRAIL = 1.1, COAST = 0.9, ARCS = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1], N = ARCS.length, AHEAD = 1.35, HB = 0.6, G = 12, TURN = 4.4, TURNING = 0.12, EDGE = 0.07, SAVE = 0.15, HOLD = 0.95, REAL = 1, FIT = 1.25, GRAB = 16; // CRUISE: gezinti hızı bisikletin tepe hızının bu kadarı, en az ve en çok (m/s); FREE: bir neden yokken yardım bu hızdan önce fren yapmaz, yokuş hızını oyuncuya bırakır (patikada düz yol hızının TRAIL katı: yol dar, kenarı ağaç); COAST: pedalsız gelen sürücünün atlayışa yetişmesi için gereken hız payı; BRAKE: sınır bu kadar aşılınca fren sıkılır, bu kadar kalınca bırakılır (m/s); TURNING: tam kırarken pedalın azaldığı pay; EDGE, SAVE: dudağa bu kadar saniye kala basılan Zıpla dudağa saklanır ; daha erken basan hemen zıplar, düğme cevapsız kalmaz. Transferin rampasında HOLD: önce hemen zıplamak denenir (launch), dudağı kaçıracaksa beklenir; REAL: basılı kalan zıplama parmağı ancak bu kadar süren uçuşta harekete döner; FIT: tam kırılan yay bu kadar saniye açık olmalı; GRAB: rıhtımın kenarındaki son çare fren (m/s²)
 
@@ -67,10 +67,10 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   /** Hatta çekim. Çubuk hatta göre sapma ister; ters yöne bilerek asılınca hat bırakılır. */
   function magnet(p, v, dt) {
     const job = missions?.active, p0 = p, q = L.magnet && guide?.lead ? guide.lead(clamp(1.4 + v * 0.45, 2.4, 7)) : null, to = q ? Math.atan2(q.x - P.pos.x, q.z - P.pos.z) : 0; lines.road = q && Math.abs(wrap(to - P.yaw)) < 1.75 ? to : null;
-    lines.want = job?.kind === 'transfer' ? job.run.item.src?.id || '' : ''; lines.stick = p; lines.lead = q ? guide.lead : null; lines.fork = !!q && !missions?.route?.(); lines.find(); const C = lines.cur, own = L.give && !C ? 1 - smooth(L.give[0], L.give[1], Math.abs(p)) : 1; let help = p, w = 0; bend = 0; grip = 1; // merdivende, patikada ve atlayışa giderken hat hemen bırakmaz: orada bir anlık titreme duvara ya da boşluğa götürür. Israr eden (away) yine kopar
+    lines.want = job?.kind === 'transfer' ? job.run.item.src?.id || '' : ''; lines.stick = p; lines.lead = q ? guide.lead : null; lines.fork = !!q && !missions?.route?.(); lines.find(); const C = lines.cur, win = C?.kind === 'transfer' ? L.lip : L.give, own = L.give ? 1 - smooth(win[0], win[1], Math.abs(p)) : 1; let help = p, w = 0; bend = 0; grip = 1; // tam kıran parmak her yerde o karede kazanır, dudağın önünde de: çekim yalnız duran ve azıcık kıran parmağı düzeltir
     if (C && v > 0.8) {
       const d = clamp(1.4 + v * 0.45, 2.4, 7), room = C.half(lines.s) * (C.kind === 'transfer' ? 0.55 : 0.6), u = clamp(lines.u * lines.way, -room, room); lines.look(d, o);
-      const e = wrap(Math.atan2(o.x + o.tz * u - P.pos.x, o.z - o.tx * u - P.pos.z) - P.yaw), jump = C.kind === 'transfer'; p *= meant(p, e, dt); const want = clamp(e + p * (jump ? 0.22 : 0.6), -1.4, 1.4);
+      const e = wrap(Math.atan2(o.x + o.tz * u - P.pos.x, o.z - o.tx * u - P.pos.z) - P.yaw), jump = C.kind === 'transfer'; p *= meant(p, e, dt); const want = clamp(e + p * (jump ? 0.35 : 0.6), -1.4, 1.4);
       away = clamp(away + (Math.abs(p) > 0.65 && p * e < 0.02 ? dt / (jump ? 0.9 : 0.45) : -dt / 0.3), 0, 1); help = clamp((turning(C) ? 3.6 : 2) * v * Math.sin(want) / d / P.turnMax, -1, 1); grip = jump && misses(C, v, Math.abs(p) > 0.65 && p * e < 0 ? 0.1 : 0.42) ? 0 : (1 - smooth(0.45, 1, away)) * own; w = ring && !jump ? 0 : lines.w * L.magnet * (1 - smooth(0.45, 1, away));
       if (lines.fork && C.T && leaves(C, guide.lead(clamp(v * 1.4, 5, 15)))) bend = 1.2; // oklar az sonra patikadan ayrılıyor: sapağı kaçırmayacak kadar yavaşla
     } else if (!q && road.w > 0.3 && v > 0.8 && missions?.route?.()) { // yarışta yoldan taşan sürücüyü oklara geri çevirir
@@ -157,7 +157,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
       if (d < 3) return;
     }
     if (sinceHop < 0.45) return; const a = arcs[nearest(s)]; if (a.hop > 0 && a.solid) { solid = a.solid; solidT = 0.25; } if (!solid || solidT <= 0 || v < 0.9 || input.brake > 0.3) return;
-    if (!span(solid)) return; const H = solid.y1 - P.pos.y; if (H < (P.wheelie?.on ? 0.26 : 0.14) || H > L.hop + 0.05) return;
+    if (!span(solid)) return; const H = solid.y1 - P.pos.y; /* tekerin kendi çıktığı kenardan (physics.js STEP) zıplanmaz */ if (H < 0.29 || H > L.hop + 0.05) return;
     const thick = o.b - o.a, wide = thick > 1.3 ? 0 : thick, half = (1.2 + wide) / 2 / Math.max(v, 2.4), v0 = clamp(Math.sqrt(2 * G * (H + (wide ? 0.06 : -0.08) + 0.5 * G * half * half)), 2.2, 5.3);
     if ((o.a / v + half * 0.9 < v0 / G || o.a < 0.12) && !overSea(v * 2 * v0 / G)) { out.hop = v0; sinceHop = 0; solidT = 0; }
   }

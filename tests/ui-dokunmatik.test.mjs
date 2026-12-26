@@ -85,7 +85,7 @@ test('fren yanlışlıkla basılmaz: yana kırarken çizilen yay, yorulup aşağ
 });
 test('çubuk ileri itilince pedal: tuttukça sürer, ortaya dönünce süzülür, uzağa itilmiş çubuktan frene de yakın', () => {
   const { T, F, play } = setup(); F.down(1, 120, 260, 0); assert.ok(!T.pedal, 'dokunmak pedal değil'); F.move(1, 120, 252); assert.ok(!T.pedal, '8 px'); F.move(1, 121, 240); assert.ok(T.pedal && !T.brake && F.view.go); play(0, 5000); assert.ok(T.pedal, 'tutarken bıraktı');
-  F.move(1, 170, 236); assert.ok(T.pedal && T.steer > 0.7, 'pedallarken döner'); F.move(1, 120, 100); assert.ok(T.pedal); F.move(1, 120, 142); assert.ok(!T.pedal && !T.brake && !F.view.go, 'ortada süzülür'); F.move(1, 120, 184); assert.ok(T.brake && !T.pedal, 'fren yakın'); F.up(1); assert.ok(!T.pedal && !T.brake);
+  F.move(1, 170, 236); assert.ok(T.pedal && T.steer > 0.7, 'pedallarken döner'); F.move(1, 120, 100); assert.ok(T.pedal); F.move(1, 120, 118); assert.ok(!T.pedal && !T.brake && !F.view.go, 'ortada süzülür'); F.move(1, 120, 134); assert.ok(T.brake && !T.pedal && T.squeeze < 0.6, 'fren yakın ve yumuşak'); F.move(1, 120, 158); assert.ok(T.squeeze > 0.95, 'çekildikçe sıkar'); F.up(1); assert.ok(!T.pedal && !T.brake);
   const k = setup({ controls: 'klasik' }); k.F.down(1, 100, 300, 0); k.F.move(1, 100, 260); assert.ok(k.T.pedal, 'klasikte de çubuk iter'); k.F.move(1, 100, 340); assert.ok(!k.T.pedal);
   const o = setup(); o.T.auto = true; o.F.down(1, 120, 260, 0); o.F.move(1, 120, 220); assert.ok(!o.T.pedal && !o.F.view.go, 'kendi pedallayan bisiklette çubuk pedal değildir');
 });
