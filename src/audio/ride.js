@@ -47,10 +47,10 @@ export function createRide(M, bike, { hub: hubOf = null, hubVol = () => 1 } = {}
     update(dt, P, on, wall = 0, ear = 1, wet = 0) {
       const ride = on && P.mode === 'ride', walk = on && P.mode === 'walk', crash = on && P.mode === 'crash', v = Math.abs(P.speed) || 0, touch = ride && !P.airborne && P.grounded, air = ride && P.airborne, vel = P.vel ? Math.hypot(P.vel.x, P.vel.y, P.vel.z) : v, stiff = hardness(bike?.()), stepping = touch && P.onStairs, mat = floorOf(P);
       // Lastik
-      const S = SURF[mat] || SURF.stone; if (touch) cur = S; const k = Math.pow(sat(v / 12), 0.8), stairK = P.onStairs ? 0.2 : 1; tire(cur[0], cur[1]); // basamakta lastik susar: vuruşlar arasında boşluk kalmalı
+      const S = SURF[mat] || SURF.stone; if (touch) cur = S; const k = Math.pow(sat(v / 12), 0.8), stairK = P.onStairs ? 0.16 : 1; tire(cur[0], cur[1]); // basamakta lastik susar: vuruşlar arasında boşluk kalmalı
       bite += ((touch ? sat((Math.abs(P.lean || 0) - 0.3) / 0.45) * sat(v / 6) : 0) - bite) * Math.min(1, dt * 9); // virajda lastik yere basar: diş uğultusu ve hışırtı kalınlaşır
       for (const n in tires) {
-        const T = tires[n], live = touch && cur[0] === n; const g = live && v > 0.15 ? cur[2] * (0.07 + 0.93 * k) * 0.47 * stairK * (1 + 0.3 * wall) * (1 + 0.55 * bite) * (1 - 0.35 * (P.manual || 0)) * smooth(0.15, 1.2, v) : 0; const f = clamp(cur[3] * (0.35 + v * 0.105), 200, 9000), tau = live ? 0.05 : 0.03;
+        const T = tires[n], live = touch && cur[0] === n; const g = live && v > 0.15 ? cur[2] * (0.07 + 0.93 * k) * 0.62 * stairK * (1 + 0.3 * wall) * (1 + 0.55 * bite) * (1 - 0.35 * (P.manual || 0)) * smooth(0.15, 1.2, v) : 0; const f = clamp(cur[3] * (0.35 + v * 0.105), 200, 9000), tau = live ? 0.05 : 0.03;
         if (T.b) { const m = smooth(5, 9, v); T.a.set(g * Math.sqrt(1 - m), clamp(v / 4, 0.3, 2), f, tau); T.b.set(g * Math.sqrt(m), clamp(v / 11, 0.45, 1.7), f, tau); } else T.a.set(g, clamp(0.75 + v * 0.03, 0.6, 1.4), f, tau);
       }
       const hg = touch && v > 1 ? cur[4] * 0.045 * k * stairK * (1 + 1.5 * bite) : 0; humT.set(hg); if (hg) { go(hum.frequency, 18 + v * 27); go(humF.frequency, 260 + v * 70); }
