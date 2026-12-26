@@ -104,11 +104,11 @@ export const PARTS = [
   ...[['siyah', 'Black', '#18191b'], ['gri', 'Grey', '#7d838a'], ['kor', 'Orange', '#e8601c'], ['kirmizi', 'Red', '#bf2420'], ['mavi', 'Blue', '#1d58c2'], ['turkuaz', 'Teal', '#17adb0'], ['pembe', 'Pink', '#d63a87']].map(([id, tone, color]) => grip('el_' + id, 'ODE Lock-On', tone, 550, { desc: 'Soft, never twists', shape: 'grip_lock', color, add: { agility: 1 } })),
   grip('el_sakiz', 'ODE Gum', 'Gum', 600, { desc: 'Thin, close to the bar', shape: 'grip_dj', color: '#b07a45', add: { air: 1 } }), grip('el_beyaz', 'ODE Gum', 'White', 600, { desc: 'Thin, close to the bar', shape: 'grip_dj', color: '#ebe6da', add: { air: 1 } }),
 
-  // Sele. shape: sele modeli
+  // Sele. shape: sele modeli. Uzun deri sele iniş bisikletinde dipte arka lastiğe değer
   saddle('se_orj', 'Factory saddle', null, 0, { desc: 'Came with the bike' }),
   saddle('se_siyah', 'SGD Bellevue', 'Black', 800, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#18191b', add: { air: 2 } }), saddle('se_kirmizi', 'SGD Bellevue', 'Red', 850, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#a8201d', add: { air: 2 } }),
   saddle('se_mavi', 'SGD Bellevue', 'Blue', 850, { desc: 'Slim, out of the way', shape: 'saddle_dh', color: '#1d4f9f', add: { air: 2 } }), saddle('se_beyaz', 'Chroma Short', 'White', 900, { desc: 'Short nose for tricks', shape: 'saddle_dj', color: '#e6e1d4', add: { air: 3 } }),
-  saddle('se_kor', 'Chroma Short', 'Orange', 900, { desc: 'Short nose for tricks', shape: 'saddle_dj', color: '#d9571c', add: { air: 3 } }), saddle('se_deri', 'Chroma Leather', 'Brown', 1400, { desc: 'Real stitched leather', shape: 'saddle_trail', color: '#7a4a28', add: { accel: 2 } }, 3),
+  saddle('se_kor', 'Chroma Short', 'Orange', 900, { desc: 'Short nose for tricks', shape: 'saddle_dj', color: '#d9571c', add: { air: 3 } }), saddle('se_deri', 'Chroma Leather', 'Brown', 1400, { desc: 'Real stitched leather', fits: ['enduro', 'trail', 'dirt'], shape: 'saddle_trail', color: '#7a4a28', add: { accel: 2 } }, 3),
 
   // Pedal. shape: pedal modeli
   pedal('pe_orj', 'Factory pedals', null, 0, { desc: 'Came with the bike' }),
