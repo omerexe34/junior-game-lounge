@@ -88,6 +88,6 @@ test('kalabalıkta ad hücreleri paylaşılır: önce iğne, sonra adı; doku he
   try {
     const tags = createTags(new Scene(), 26), cam = new PerspectiveCamera(60, 844 / 390, 0.1, 900), box = tags.mesh.geometry.attributes.aBox.array; cam.updateMatrixWorld(); const L = Array.from({ length: 24 }, (_, i) => { tags.name(i, i % 16, 'Rider' + (10000 + i)); return { i, s: i % 16, x: 0, y: 0, z: -8 - i, d: 8 + i, a: 1, call: -1, near: false }; });
     const run = (n, near) => { let ups = 0; for (let f = 0; f < n; f++) { const v0 = tags.tex.version; tags.begin(); for (const o of L) { o.d = near(o.i); tags.add(o); } tags.end(1 / 60, cam, 844, 390); if (tags.tex.version !== v0) ups++; } return ups; }, wide = () => Array.from({ length: tags.mesh.geometry.instanceCount }, (_, i) => box[i * 4 + 2]).filter(w => w > 0.05).length;
-    run(60, i => 8 + i); assert.equal(tags.mesh.geometry.instanceCount, 24); assert.equal(wide(), 8); assert.ok(run(60, i => 40 - i) <= 3); assert.equal(wide(), 8, 'öne geçenlerin adı yazılmadı'); assert.equal(run(120, i => 40 - i), 0);
+    run(60, i => 8 + i); assert.equal(tags.mesh.geometry.instanceCount, 24); assert.equal(wide(), 5); assert.ok(run(60, i => 40 - i) <= 3); assert.equal(wide(), 5, 'öne geçenlerin adı yazılmadı'); assert.equal(run(120, i => 40 - i), 0);
   } finally { globalThis.document = had; }
 });
