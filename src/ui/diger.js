@@ -103,7 +103,7 @@ export function createMore(ctx) {
     flow: h('div.scroll', null, C.choice('fps', t('Frame rate'), FPS, { note: h('span', null, t('30 keeps the phone cooler')) }), flow, share),
     pad: h('div'), save: h('div.scroll', null, !ctx.store.persistent && row(t('This browser does not keep your save'), null, h('span', null, t('It is gone when the tab closes, copy it before you leave'))), money, moving, wiping, row(t('Version'), version)),
   };
-  const kol = createGamepadPage(); panes.pad.append(kol.el); let page = 'ctl'; const names = PAGES.map(([id, name]) => ctx.btn('gad', h('b', null, name), () => show(id), { role: 'tab' }));
+  const kol = createGamepadPage(ctx); panes.pad.append(kol.el); let page = 'ctl'; const names = PAGES.map(([id, name]) => ctx.btn('gad', h('b', null, name), () => show(id), { role: 'tab' }));
   function show(id) {
     page = id; PAGES.forEach(([k], i) => { panes[k].hidden = k !== id; names[i].setAttribute('aria-selected', k === id); });
     clearInterval(timer); clearInterval(leaning); if (id === 'pad') kol.open(); else kol.close(); if (id !== 'ctl' || !ctx.touch) return; turn = 0; drawPads(); timer = setInterval(() => view(turn + 1), 2200);

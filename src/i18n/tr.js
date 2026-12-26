@@ -109,7 +109,7 @@ export default {
   'Move the buttons': 'Düğmeleri taşı', 'Reset|buttons': 'Sıfırla', 'Tilt': 'Eğerek', 'Steering strength': 'Yön hassaslığı',
   'Drag a button, spread two fingers to resize it': 'Düğmeyi sürükle, boyunu iki parmağını açarak değiştir',
   'Gamepad': 'Oyun kolu', 'Flip and spin': 'Takla ve dönüş', 'Three more tricks': 'Üç hareket daha', 'Look around': 'Etrafa bak', 'Gamepad connected': 'Oyun kolu bağlı', 'No gamepad yet': 'Oyun kolu bağlı değil',
-  'Press a button to see what it does': 'Bir düğmeye bas, ne yaptığını gör', 'Pair it in the Bluetooth settings of your phone, then press any button': 'Telefonun Bluetooth ayarında eşleştir, sonra bir düğmesine bas',
+  'Press a button to see what it does. Hold B to go back': 'Bir düğmeye bas, ne yaptığını gör. Dönmek için B düğmesini basılı tut', 'Pair it in the Bluetooth settings of your phone, then press any button': 'Telefonun Bluetooth ayarında eşleştir, sonra bir düğmesine bas',
   'Hop': 'Zıpla',
   'Hold the other half, let go to hop': 'Öbür yarıya basılı tut, bırakınca zıplar',
   'Tap the other half': 'Öbür yarıya dokun',

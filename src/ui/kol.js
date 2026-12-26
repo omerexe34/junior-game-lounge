@@ -14,16 +14,17 @@ const DRAWING = `<svg viewBox="0 0 300 200" aria-hidden="true"><g stroke="#14202
 <g><circle data-b="3" cx="218" cy="60" r="12" fill="#ffc629"/><circle data-b="0" cx="218" cy="98" r="12" fill="#5c9a3c"/><circle data-b="2" cx="199" cy="79" r="12" fill="#6fa8dc"/><circle data-b="1" cx="237" cy="79" r="12" fill="#c8502b"/></g></g>
 <g fill="#14202b" font-family="Rowdies, sans-serif" font-size="14" text-anchor="middle"><text x="218" y="65">Y</text><text x="218" y="103">A</text><text x="199" y="84">X</text><text x="237" y="84">B</text><text x="82" y="27" font-size="12">LT</text><text x="218" y="27" font-size="12">RT</text></g></svg>`;
 
-/** Oyun kolu sayfası: hangi düğme ne yapar. Kol bağlıyken basılan düğme hem çizimde hem listede sarı yanar. */
-export function createGamepadPage() {
-  const drawing = h('div.kolresim', { svg: DRAWING }), say = h('b'), sub = h('p'), lit = new Map(), light = {}; let raf = 0;
+/** Oyun kolu sayfası: hangi düğme ne yapar. Kol bağlıyken basılan düğme hem çizimde hem listede sarı yanar, menüde gezdirmez; geri için B basılı tutulur. */
+export function createGamepadPage(ctx) {
+  const drawing = h('div.kolresim', { svg: DRAWING }), say = h('b'), sub = h('p'), lit = new Map(), light = {}; let raf = 0, since = 0;
   const list = rows => h('dl', null, rows.map(([b, key, ground, air]) => { const row = h('div', null, h('dt', null, h('kbd', null, key)), h('dd', null, ground, air && h('span', null, ground ? ' / ' + air : air))); lit.set(b, row); return row; }));
   const el = h('div.kol.scroll', null, list(SOL), h('div.kolorta', null, drawing, say, sub), list(SAG));
   for (const [b, row] of lit) { const part = drawing.querySelector(`[data-b="${b}"]`), a = toggler(row, 'yanar'), c = on => part?.classList.toggle('yanar', on); let was = false; light[b] = on => { if (on !== was) { was = on; a(on); c(on); } }; }
   function look() {
     raf = requestAnimationFrame(look); let gp = null; for (const g of navigator.getGamepads?.() || []) if (g?.connected) { gp = g; break; }
-    text(say, gp ? t('Gamepad connected') : t('No gamepad yet')); text(sub, gp ? t('Press a button to see what it does') : t('Pair it in the Bluetooth settings of your phone, then press any button'));
+    text(say, gp ? t('Gamepad connected') : t('No gamepad yet')); text(sub, gp ? t('Press a button to see what it does. Hold B to go back') : t('Pair it in the Bluetooth settings of your phone, then press any button'));
     for (const b in light) light[b](!!gp && (b === 'L' ? Math.hypot(gp.axes[0] || 0, gp.axes[1] || 0) > 0.4 : b === 'R' ? Math.hypot(gp.axes[2] || 0, gp.axes[3] || 0) > 0.4 : !!gp.buttons[b]?.pressed));
+    if (!gp?.buttons[1]?.pressed) since = 0; else if (!since) since = performance.now(); else if (performance.now() - since > 700) { since = 0; ctx.back(); }
   }
-  return { el, open() { cancelAnimationFrame(raf); look(); }, close() { cancelAnimationFrame(raf); } };
+  return { el, open() { cancelAnimationFrame(raf); since = 0; if (ctx.input) ctx.input.trying = true; look(); }, close() { cancelAnimationFrame(raf); if (ctx.input) ctx.input.trying = false; } };
 }

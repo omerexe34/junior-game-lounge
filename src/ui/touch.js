@@ -47,11 +47,11 @@ export function createTouch(ctx) {
     if (e.pointerType === 'mouse' && e.button) return; e.preventDefault();
     try { layer.setPointerCapture(e.pointerId); } catch { /* parmak çoktan kalkmış */ }
     if (ctx.input) ctx.input.lastDevice = 'touch';
-    if (tilt.asks && !tilt.seen && ctx.store.data.settings.steerBy === 'egim') tilt.ask();
     fingers.down(e.pointerId, e.clientX, e.clientY, performance.now()); pads.paint(fingers);
   });
   layer.addEventListener('pointermove', e => { if (fingers.move(e.pointerId, e.clientX, e.clientY)) pads.paint(fingers); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) layer.addEventListener(ev, e => { if (fingers.up(e.pointerId)) pads.paint(fingers); });
+  if (tilt.asks) layer.addEventListener('pointerup', () => { if (!tilt.seen && ctx.store.data.settings.steerBy === 'egim') tilt.ask(); }); // izin penceresi parmak değerken değil kalkarken açılabilir
   // Uzun basma, çift dokunuş, seçim ve kenardan kaydırma tarayıcıya geçmesin
   layer.addEventListener('touchstart', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   // Ekranda hiç parmak kalmadıysa basılı bir şey de kalamaz (kaçan pointerup için)
@@ -72,6 +72,7 @@ export function createTouch(ctx) {
       const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; awake = true; const set = ctx.store.data.settings; T.auto = set.pedal === 'oto' && set.controls !== 'klasik'; fingers.still = !!s.still;
       const air = s.mode === 'ride' && !!s.airborne && s.airTime > AIR_AFTER, was = fingers.mode, changed = fingers.setMode(s.mode || 'ride', air, now, now - (s.airTime || 0) * 1000);
       if (changed) { pads.show(air ? 'air' : fingers.mode); if (was !== fingers.mode) gap(); }
+      if (L.tilt && s.still) tilt.level(); // dururken telefonu yeniden kavrayan oyuncunun düzü yeni tutuşudur
       if (L.tilt) fingers.tilt = tilt.value(dt, L.strength);
       if (fingers.tick(now, dt) || changed) pads.paint(fingers);
       const slow = fingers.view.slow; if (slow !== braked) { braked = slow; if (slow) haptics.feel(14, 3); }
