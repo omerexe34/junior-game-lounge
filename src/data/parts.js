@@ -42,7 +42,7 @@ const VOICE = {
 const P = slot => (id, name, tone, price, look, level) => ({ slot, id, name, price, ...(tone && { tone }), ...look, ...(level && { level }) });
 const paint = (id, name, price, color, look, level) => P('paint')(id, name, null, price, { color, ...look }, level), second = (id, name, price, color, look) => P('paint2')(id, name, null, price, { color, ...look });
 const brake = P('brakes'), disc = P('rotor'), tyre = P('tires'), rim = P('rims'), hub = P('hub'), fork = P('fork'), shock = P('shock'), bar = P('bar'), grip = P('grips'), saddle = P('saddle'), pedal = P('pedals');
-const DH = ['dh'], LONG = ['dh', 'enduro'], END = ['enduro'], MID = ['enduro', 'trail'], TRAIL = ['trail'], DIRT = ['dirt'], FAITH = [['siyah', 'Black', '#18191b'], ['gumus', 'Silver', '#c3c7ca'], ['kirmizi', 'Red', '#b8211d'], ['mavi', 'Blue', '#1f5fce'], ['mor', 'Purple', '#7440bd'], ['turuncu', 'Orange', '#e8641c']], INK = '#e9e6dc', NIGHT = '#17181a', STEEL = '#8d949b';
+const DH = ['dh'], LONG = ['dh', 'enduro'], END = ['enduro'], MID = ['enduro', 'trail'], TRAIL = ['trail'], DIRT = ['dirt'], FAITH = [['siyah', 'Black', '#18191b'], ['gumus', 'Silver', '#c3c7ca'], ['kirmizi', 'Red', '#b8211d'], ['mavi', 'Blue', '#1f5fce'], ['mor', 'Purple', '#7440bd'], ['turuncu', 'Orange', '#e8641c']], INK = '#e9e6dc', SOLUK = '#b4b5b1', NIGHT = '#17181a', STEEL = '#8d949b';
 
 export const PARTS = [
   // Kadro rengi. Yüzey: varsayılan parlak vernik; matte mat, satin ipek mat, flake simli, metal çıplak metal
@@ -169,14 +169,14 @@ export const PARTS = [
 
   // Lastik. grip tutunma, roll yuvarlanma, tread ve knob dişin türü ve boyu (models/wheel.js), wall yanağın rengi, ink yanaktaki yazı
   tyre('ti_orj', 'Factory tyres', null, 0, { desc: 'Came with the bike' }),
-  tyre('ti_std', 'Swift Sidewalk', null, 0, { desc: 'Fast on streets', grip: 50, roll: 70, tread: 'street', knob: 0.35, wall: '#1a1a1a', ink: INK }),
+  tyre('ti_std', 'Swift Sidewalk', null, 0, { desc: 'Fast on streets', grip: 50, roll: 70, tread: 'street', knob: 0.35, wall: '#1a1a1a', ink: SOLUK }),
   tyre('ti_kaldirim', 'Maxima Drop In', 'Tan', 900, { desc: 'Grips concrete, slides on mud', grip: 58, roll: 80, tread: 'slick', knob: 0.2, wall: '#e0cfa9' }),
-  tyre('ti_kaldirim_s', 'Maxima Drop In', 'Black', 900, { desc: 'Grips concrete, slides on mud', grip: 58, roll: 80, tread: 'slick', knob: 0.2, wall: '#1a1a1a', ink: INK }),
-  tyre('ti_dirt', 'Intercont Krypta', 'Black', 1200, { desc: 'Grips dirt and stone', grip: 68, roll: 62, tread: 'krypta', knob: 0.65, wall: '#1a1a1a', ink: '#e8b11e' }),
+  tyre('ti_kaldirim_s', 'Maxima Drop In', 'Black', 900, { desc: 'Grips concrete, slides on mud', grip: 58, roll: 80, tread: 'slick', knob: 0.2, wall: '#1a1a1a', ink: SOLUK }),
+  tyre('ti_dirt', 'Intercont Krypta', 'Black', 1200, { desc: 'Grips dirt and stone', grip: 68, roll: 62, tread: 'krypta', knob: 0.65, wall: '#1a1a1a', ink: '#c39328' }),
   tyre('ti_hawk', 'CTS Rock Hawker', 'Black and tan', 1200, { desc: 'Square knobs, tan rear wall', grip: 72, roll: 62, tread: 'hawker', knob: 0.8, worn: '#6e7177', wall: '#1a1a1a', rear: '#c98d60', rearInk: '#8a5a36', ink: '#f4f2ec' }),
-  tyre('ti_dh', 'Maxima Lackey', 'Black', 2500, { desc: 'Big knobs, loose dirt', grip: 88, roll: 54, tread: 'lackey', knob: 1, wall: '#1a1a1a', ink: INK }, 3),
+  tyre('ti_dh', 'Maxima Lackey', 'Black', 2500, { desc: 'Big knobs, loose dirt', grip: 88, roll: 54, tread: 'lackey', knob: 1, wall: '#1a1a1a', ink: SOLUK }, 3),
   tyre('ti_kendo', 'Kendo Hellcat', 'Black', 2600, { desc: 'Tall knobs for loose ground', grip: 88, roll: 56, tread: 'hellcat', knob: 1, worn: '#4c4b48', wall: '#1a1a1a', ink: '#f4f2ec', ink2: '#3a3a39', whole: 'marka' }, 3),
-  tyre('ti_spear', 'Maxima Spear', 'Black', 3200, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'spear', knob: 1, wall: '#1a1a1a', ink: INK }, 5),
+  tyre('ti_spear', 'Maxima Spear', 'Black', 3200, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'spear', knob: 1, wall: '#1a1a1a', ink: SOLUK }, 5),
   tyre('ti_spear_sari', 'Maxima Spear', 'Yellow', 3300, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'mizrak', knob: 1, wall: '#1a1a1a', ink: '#f3dc1e', ink2: '#cfcfca', whole: true, rubber: ['#0e0e0f', '#303030'] }, 5),
   tyre('ti_tacky', 'Swift Tacky Shan', 'Black', 3900, { desc: 'Big side knobs for berms', grip: 97, roll: 52, tread: 'shan', knob: 1, wall: '#1a1a1a', ink: '#989a9a', ink2: '#7d3570', whole: 'model', rubber: ['#131314', '#404144'] }, 6),
   tyre('ti_tan', 'Maxima Spear', 'Tan', 3400, { desc: 'Soft rubber, holds corners', grip: 95, roll: 56, tread: 'spear', knob: 1, wall: '#b8926a' }, 5),
