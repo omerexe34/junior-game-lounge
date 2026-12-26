@@ -15,9 +15,11 @@ const here = fileURLToPath(new URL('.', import.meta.url)), API = process.env.CLO
 const job = process.argv[2] || '', {  EnvHttpProxyAgent, fetch } = await import(new URL('./node_modules/undici/index.js', import.meta.url).href).then(m => m.default ?? m), dispatcher = new EnvHttpProxyAgent(), sleep = ms => new Promise(ok => setTimeout(ok, ms));
 
 async function api(method, path, body) {
-  const r = await fetch(API + path, { method, dispatcher, signal: AbortSignal.timeout(30000), headers: { authorization: 'Bearer ' + token, ...(body && { 'content-type': 'application/json' }) }, body: body && JSON.stringify(body) }).catch(e => { throw new Error(`Cloudflare'e ulaşılamadı: ${e.cause?.message || e.message}`); });
-  const text = await r.text(); let m; try { m = JSON.parse(text); } catch { throw new Error(`${path}: ${r.status} ${text.slice(0, 200)}`); } return { ok: r.ok && m.success, status: r.status, result: m.result, why: (m.errors || []).map(e => `${e.code} ${e.message}`).join(', ') };
+  const r = await fetch(API + path, { method, dispatcher, signal: AbortSignal.timeout(30000), headers: { authorization: 'Bearer ' + token, ...(body && { 'content-type': 'application/json' }) }, body: body && JSON.stringify(body) }).catch(e => { throw new Error(`Cloudflare'e ulaşılamadı: ${root(e)}`); });
+  const text = await r.text(); let m; try { m = JSON.parse(text); } catch { throw new Error(`${path}: ${r.status} ${text.slice(0, 200)}`); } return { ok: r.ok && m.success, status: r.status, result: m.result, code: m.errors?.[0]?.code, why: (m.errors || []).map(e => `${e.code} ${e.message}`).join(', ') };
 }
+/** En içteki neden: undici dıştakine yalnız "fetch failed" yazar. */
+const root = e => { while (e.cause) e = e.cause; return e.message; };
 const need = (r, what) => { if (!r.ok) throw new Error(`${what}: ${r.status} ${r.why}`); return r.result; };
 
 /** Bozuk sunucu yola çıkmasın: aynı motorda açılır, misafir alınır, odaya girilir mi diye bakılır. */
@@ -31,16 +33,16 @@ async function account() {
   if (process.env.CLOUDFLARE_ACCOUNT_ID) return process.env.CLOUDFLARE_ACCOUNT_ID; const all = need(await api('GET', '/accounts?per_page=50'), 'Hesap okunamadı'); if (all.length === 1) return all[0].id;
   throw new Error(all.length ? `Birden çok hesap var, CLOUDFLARE_ACCOUNT_ID ver: ${all.map(a => a.id).join(', ')}` : 'Anahtar hiçbir hesabı görmüyor: "Edit Cloudflare Workers" yetkisiyle al ya da CLOUDFLARE_ACCOUNT_ID ver');
 }
-/** Hesabın workers.dev adı. Hiç alınmamışsa alınır: adlar bütün dünyada tektir, tutulmuşsa sonuna sayı eklenir. */
+/** Hesabın workers.dev adı. Hiç alınmamışsa alınır: adlar bütün dünyada tektir, tutulmuşsa sonuna sayı eklenir. Alınmamış olduğunu Cloudflare söylemelidir (10007): bir anlık hatada yeni ad istenseydi kurulu oyunların bildiği adres değişirdi. */
 async function subdomain(id) {
-  const now = await api('GET', `/accounts/${id}/workers/subdomain`); if (now.ok && now.result?.subdomain) return now.result.subdomain; let last = now;
+  const now = await api('GET', `/accounts/${id}/workers/subdomain`); if (now.ok && now.result?.subdomain) return now.result.subdomain; if (!now.ok && now.code !== 10007) need(now, 'workers.dev adı okunamadı'); let last = now;
   for (const name of ['juniorfreeride', 'junior-freeride', ...Array.from({ length: 4 }, () => 'juniorfreeride' + Math.floor(100 + Math.random() * 900))]) { last = await api('PUT', `/accounts/${id}/workers/subdomain`, { subdomain: name }); if (last.ok) return last.result?.subdomain || name; } return need(last, 'workers.dev adı alınamadı');
 }
 function wrangler(args, id = '') {
   const r = spawnSync(process.execPath, [here + 'node_modules/wrangler/bin/wrangler.js', ...args], { cwd: here, encoding: 'utf8', timeout: 300e3, env: { ...process.env, CLOUDFLARE_API_TOKEN: token, ...(id && { CLOUDFLARE_ACCOUNT_ID: id }), CI: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' } }); if (r.status !== 0) throw new Error('wrangler: ' + (r.stderr + r.stdout).trim().slice(-1500)); return r.stdout;
 }
-/** Yeni adın ilk açılışı birkaç dakika sürebilir. */
-async function wait(address, version) { const end = Date.now() + +(process.env.BEKLE || 360e3); let last = ''; while (Date.now() < end) { try { const r = await fetch(`https://${address}/health`, { dispatcher, signal: AbortSignal.timeout(10000) }), m = await r.json(); if (m.ok && m.version === version) return ''; last = 'eski sürüm yanıt veriyor'; } catch (e) { last = e.cause?.message || e.message; } await sleep(4000); } return last; }
+/** Yeni adın ilk açılışı birkaç dakika sürebilir. Buradaki ağ o adrese hiç izin vermiyorsa beklenmez. */
+async function wait(address, version) { const end = Date.now() + +(process.env.BEKLE || 360e3); let last = ''; while (Date.now() < end) { try { const r = await fetch(`https://${address}/health`, { dispatcher, signal: AbortSignal.timeout(10000) }), m = await r.json(); if (m.ok && m.version === version) return ''; last = m.ok ? 'eski sürüm yanıt veriyor' : `${r.status} ${m.error || ''}`; } catch (e) { last = root(e); if (/^Proxy response \(40[37]\)/.test(last)) return 'bu bilgisayarın ağ geçidi adrese izin vermiyor'; } await sleep(4000); } return last; }
 
 const jobs = {
   async ''() {
@@ -49,7 +51,7 @@ const jobs = {
     writeFileSync(new URL('../../online.json', import.meta.url), `{ "server": "wss://${address}" }\n`); console.log('online.json yazıldı. Gönderilince kurulu oyunlar bu sunucuyu bulur.');
   },
   '--sina': prepare,
-  async '--durum'() { const id = await account(), address = `${NAME}.${await subdomain(id)}.workers.dev`, r = await fetch(`https://${address}/health`, { dispatcher, signal: AbortSignal.timeout(15000) }).catch(e => ({ status: 0, text: async () => e.cause?.message || e.message })); console.log(`https://${address}: ${r.status} ${(await r.text()).slice(0, 300)}`); },
+  async '--durum'() { const id = await account(), address = `${NAME}.${await subdomain(id)}.workers.dev`, r = await fetch(`https://${address}/health`, { dispatcher, signal: AbortSignal.timeout(15000) }).catch(e => ({ status: 0, text: async () => root(e) })); console.log(`https://${address}: ${r.status} ${(await r.text()).slice(0, 300)}`); },
   async '--geri'() { wrangler(['rollback', '--yes', '--message', 'geri'], await account()); console.log('Bir önceki sürüme dönüldü.'); },
 };
 async function prepare() {
