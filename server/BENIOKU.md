@@ -38,6 +38,7 @@ Kötü niyetli biri hakkı bitirmeye çalışırsa sunucu onu durdurur ve kalan�
 | "Yeni sürüm bozuk, geri al" | `node server/bulut/yolla.mjs --geri` |
 | "Yedek al, bana gönder" | `node server/bulut/yolla.mjs --yedek` |
 | "Yedeğe dön" | `node server/bulut/yolla.mjs --yukle dosya.db.gz.kilit` |
+| "Satışı aç, Google anahtarım bu" | `node server/bulut/yolla.mjs --satis anahtar.json` (dosya depoya konmaz) |
 | "Şikâyet edilen adlar kim?" | `node server/bulut/yolla.mjs --yonet sikayetler` |
 | "Şu oyuncuyu üç gün uzaklaştır" | `node server/bulut/yolla.mjs --yonet yasakla AD 3` (geri almak: `affet AD`; kilitlenen adı da açar) |
 

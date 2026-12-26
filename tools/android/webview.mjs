@@ -2,11 +2,12 @@
 // window.JFNative taklittir. Denetlenenler: dışarı istek yok, açılış sırası, çentik payı, her ekranda geri tuşu, duraklatma, ses,
 // kaydın yedeklenip geri gelmesi, eski WebView iletisi, Chrome 88'in işlevleriyle açılış, birlikte sürüş (gerçek sunucu, https üstünden).
 // Kullanım: node tools/android/webview.mjs [bölüm...] [--apk dosya.apk | --www klasör] [--shots]
-//   bölümler: acilis geri ses kayit eski online     --apk, --www: derlemek yerine paketin ya da klasörün (tools/app.mjs) içindeki oyun     --shots: .preview/android/kabuk-*.png
+//   bölümler: acilis geri ses kayit eski online guncelle (JDK ister: güncellemeyi kabuğun kendi sınıfları yerel https sunucudan indirir)     --apk, --www: derlemek yerine paketin ya da klasörün (tools/app.mjs) içindeki oyun     --shots: .preview/android/kabuk-*.png
 //   İkisi de verilmezse oyun şimdiki kaynaktan derlenir, hazır dünya güncelse www/ klasöründen alınır; yoksa oyun dünyayı kendisi kurar
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { generateKeyPairSync } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { createServer as createTls } from 'node:tls';
@@ -14,6 +15,9 @@ import { join, resolve } from 'node:path';
 import { WWW, readApp } from '../app.mjs';
 import { ROOT, bundleApp } from '../build.mjs';
 import { packsOf } from '../pisir.mjs';
+import { publicKey } from '../guncelle/liste.mjs';
+import { publish } from '../guncelle/yayinla.mjs';
+import { hasJava, host as statics, pack, phone, prepare } from '../../tests/guncelle/yardim.mjs';
 import { createApp } from '../../server/src/app.js';
 import { POINTER } from '../../src/net/config.js';
 import { entries } from './zip.mjs';
@@ -53,7 +57,7 @@ const browser = await chromium.launch({
  * Bridge.java'nın karşılığı; sayfanın kendi kodundan önce çalışır. Yedek, SharedPreferences gibi localStorage'dan bağımsız durur
  * (sessionStorage: sayfa yenilenince kalır).
  */
-function mock({ backup, insets, old, noWebgl, chrome88, music = false, link = '' }) {
+function mock({ backup, insets, old, noWebgl, chrome88, music = false, link = '', update = null }) {
   let id = 0; const calls = [], log = (name, ...a) => { calls.push([name, ...a]); };
   const read = () => JSON.parse(sessionStorage.getItem('kabuk') || 'null') || backup || ['', '0'];
   const JFNative = {
@@ -66,10 +70,10 @@ function mock({ backup, insets, old, noWebgl, chrome88, music = false, link = ''
     fileShare: n => { log('share', n); return n === id; }, canKeep: () => true, fileKeep: n => { log('keep', n); return n === id; },
     save: (json, stamp) => { log('save'); sessionStorage.setItem('kabuk', JSON.stringify([json, stamp])); },
   };
-  Object.assign(JFNative, { reach: list => log('reach', list), mic: on => log('mic', on), share: text => { log('share', text); return true; }, link: () => { const was = link; link = ''; return was; } });
+  Object.assign(JFNative, { reach: list => log('reach', list), mic: on => log('mic', on), update: what => { if (what) log('update', what); return window.shell.up ? JSON.stringify(window.shell.up) : ''; }, share: text => { log('share', text); return true; }, link: () => { const was = link; link = ''; return was; } });
   Object.defineProperty(window, 'JFNative', { value: JFNative });
   const of = name => calls.filter(c => c[0] === name);
-  window.shell = { music, calls, count: name => of(name).length, last: name => of(name).pop()?.[1] };
+  window.shell = { music, calls, up: update, count: name => of(name).length, last: name => of(name).pop()?.[1] };
 
   if (old) delete Promise.any;
   if (noWebgl) {
@@ -92,24 +96,25 @@ function mock({ backup, insets, old, noWebgl, chrome88, music = false, link = ''
 }
 
 /** Yeni bir "uygulama": kendi deposu, kabuk taklidi ve istek kaydıyla açılır. */
-async function launch(options = {}, prepare = null) {
+async function launch({ game = files, ...options } = {}, prepare = null) {
+  const page0 = { game }; // sayfanın okuduğu dosyalar; güncellenince değişir
   const ctx = await browser.newContext({ ...PHONE, ignoreHTTPSErrors: !!options.online }); if (prepare) await ctx.addInitScript(prepare);
   const page = await ctx.newPage(), asked = [], errors = [];
   page.on('console', m => { if (m.type() === 'error' && !PACK.test(m.location().url)) errors.push(m.text().slice(0, 300)); }); // paket yoksa 404: oyun dünyayı kendisi kurar
   page.on('pageerror', e => errors.push(e.message));
-  page.on('request', r => { const url = r.url(); if (!/^(data|blob):/.test(url) && !PACK.test(url) && !(url.startsWith(ORIGIN) && files[own(url)])) asked.push(url); });
+  page.on('request', r => { const url = r.url(); if (!/^(data|blob):/.test(url) && !PACK.test(url) && !(url.startsWith(ORIGIN) && page0.game[own(url)])) asked.push(url); });
   await page.route('**/*', async r => {
     const url = r.request().url(), { origin } = new URL(url); if (options.online && origin + '/' !== ORIGIN) { // GameWeb.serve: yalnız oyunun söylediği kökenler ağa çıkar
       const open = (await page.evaluate(() => shell.last('reach')).catch(() => '') || '').split(' ').includes(origin); if (!open) return r.fulfill({ status: 404, body: '' }).catch(() => {}); if (url === POINTER) return r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: options.online.pointer }); return r.continue().catch(() => {});
     }
-    const name = own(r.request().url()), body = files[name]; return (body ? r.fulfill({ contentType: MIME[name.split('.').pop()] || 'application/octet-stream', body, headers: name.endsWith('.html') ? { 'content-security-policy': POLICY } : {} }) : r.fulfill({ status: 404, body: '' })).catch(() => {}); // eski tarayıcıda sayfa okumayı yarıda keser
+    const name = own(r.request().url()), body = page0.game[name]; return (body ? r.fulfill({ contentType: MIME[name.split('.').pop()] || 'application/octet-stream', body, headers: name.endsWith('.html') ? { 'content-security-policy': POLICY } : {} }) : r.fulfill({ status: 404, body: '' })).catch(() => {}); // eski tarayıcıda sayfa okumayı yarıda keser
   });
   await page.addInitScript(mock, options);
   await page.goto(ORIGIN, { waitUntil: 'commit' });
 
   const ev = (f, x) => page.evaluate(f, x);
   return {
-    page, asked, errors, ev,
+    page, asked, errors, ev, serve: next => { page0.game = next; },
     /** Açık ekranın adı; sürerken null. */
     screen: () => ev(() => __game.ui.screen),
     booted: () => page.waitForFunction(() => window.__game && document.querySelector('.ui').dataset.screen === 'title', null, { timeout: 240000 }),
@@ -152,7 +157,7 @@ const PARTS = {
     check(fonts === 'loaded,loaded,loaded', 'yazı tipleri gömülü', fonts);
     const left = await a.ev(() => getComputedStyle(document.documentElement).getPropertyValue('--sl'));
     check(left === '44px', 'çentik payı sayfaya geçti', left);
-    check(await a.ev(() => __game.native.version) === '9.8.7', 'sürüm kabuktan');
+    const version = await a.ev(() => __game.native.version); check(/^\d+\.\d+\.\d+$/.test(version) && version !== '9.8.7' && files['oyun.js'].includes(`"${version}"`), 'sürüm oyunun kendisinden: uzaktan gelen oyun uygulamadan yenidir', version);
     await a.shot('baslik');
 
     await a.play(); await a.ev(() => { for (let i = 0; i < 30; i++) __game.frame(1 / 60); });
@@ -322,6 +327,30 @@ const PARTS = {
       await a.shot('88-' + name); await a.ev(() => __game.ui.close());
     }
     await a.close('Chrome 88, bütün ekranlar: ');
+  },
+
+  async guncelle() {
+    if (!hasJava) return console.log('  atlandı: javac yok');
+    const dir = mkdtempSync(join(tmpdir(), 'jf-guncelle-')), at = (...p) => join(dir, ...p), pem = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } }), version = /"(\d+\.\d+\.\d+)"/.exec(files['oyun.js'].toString('latin1'))[1];
+    // Telefondaki oyun bir önceki sürümdür: betiği ve derleme özeti başka, gerisi aynı
+    const swap = (b, from, to) => Buffer.from(b.toString('latin1').replaceAll(from, to), 'latin1'), stamp = /name="kaynak" content="(\w+)"/.exec(files['index.html'].toString('latin1'))[1], was = Object.fromEntries(Object.entries(files).map(([n, b]) => [n, n === 'oyun.js' ? swap(b, `"${version}"`, '"0.0.1"') : n === 'index.html' || PACK.test('/' + n) ? swap(b, stamp, '0'.repeat(stamp.length)) : b]));
+    const tools = prepare(dir), web = await statics(tools.p12, at('yayin')), apk = pack(at('apk'), was, { version: '0.0.1', build: 1000, address: web.url, key: publicKey(pem.publicKey) }), p = phone(tools); let a = null;
+    try {
+      publish({ files, out: at('yayin'), pem: pem.privateKey, version, build: 1001 }); await p('baslat', at('depo'), apk); check(await p('sec') === 'surum paket', 'kabuk önce paketin oyununu açar'); const t = Date.now(), got = await p('bak'); check(got === `hazir ${version} 0`, 'yayın bulundu, imzası ve parçaları denetlendi', got); check(web.bytes < 3 << 20, `yalnız betik değişince inen ${(web.bytes / 1048576).toFixed(2)} MB (${web.log.length} istek, ${((Date.now() - t) / 1000).toFixed(1)} sn); bütün oyun ${(Object.values(files).reduce((n, b) => n + b.length, 0) / 1048576).toFixed(1)} MB`, web.log);
+      const next = async () => { const how = await p('sec'); await p('dok', at('acik')); return [how, Object.fromEntries(Object.keys(files).map(n => [n, existsSync(at('acik', n)) ? readFileSync(at('acik', n)) : null]))]; };
+
+      a = await launch({ game: was, update: { durum: 'guncel', surum: '', boy: 0 } }); await a.booted(); check(await a.ev(() => __game.native.version) === '0.0.1', 'eski sürüm açık'); const sign = a.page.locator('.guncel'), told = (durum, surum = '', boy = 0) => a.ev(u => { shell.up = u; JFHost.update(); }, { durum, surum, boy });
+      check(!await sign.isVisible(), 'güncelken başlıkta haber yok'); await told('iniyor', version, 1e6); check(!await sign.isVisible(), 'inerken de yok'); await told('kabuk', '9.0.0'); check(/Yeni uygulamayı kur/.test(await sign.innerText()) && await sign.isDisabled(), 'yeni kabuk isteyen sürüm: yeni uygulamayı kur'); await a.shot('guncel-kabuk');
+      const line = () => a.page.locator('.diger .sat', { has: a.page.locator('.surumu') }), settings = async () => { await a.ev(() => __game.ui.open('settings', 'save')); return (await line().innerText()).replace(/\s+/g, ' '); };
+      await told('bekliyor', version, 9e6); check(/Wi-Fi/.test(await settings()), 'ayarlar: büyük güncelleme Wi-Fi bekliyor', await settings()); await line().scrollIntoViewIfNeeded(); await a.shot('guncel-ayar-bekliyor'); await line().locator('button').tap(); check(await a.ev(() => shell.last('update')) === 'bak', 'şimdi bak kabuğa gider');
+      await told('hazir', version); check(/hazır/.test(await line().innerText()) && /yeniden başlat/.test(await line().innerText()), 'açık ayarlar kendiliğinden yenilenir', await line().innerText()); await a.shot('guncel-ayar-hazir'); await a.back();
+
+      await a.play(); check(!await sign.isVisible(), 'sürerken haber yok'); await a.ev(() => __game.ui.open('pause')); check(/bir sonraki açılışta/.test(await settings()) && !await line().locator('button').isVisible(), 'moladan açılan ayarlarda yeniden başlatma düğmesi yok', await settings());
+      await a.ev(() => { __game.store.data.money = 4321; __game.store.save(); __game.ui.back(); __game.ui.actions?.title?.(); }); if (await a.screen() !== 'title') await a.ev(() => __game.ui.open('title')); check(await sign.isVisible(), 'başlıkta güncelleme hazır'); await a.shot('guncel-hazir');
+      await sign.tap(); check(await a.ev(() => shell.last('update')) === 'kur' && await a.ev(() => shell.count('save')) > 0, 'yeniden başlat: önce kayıt yedeklenir, sonra kabuğa söylenir');
+      const [how, game] = await next(); check(how === `surum ${version} denemede`, 'kabuk yeni sürüme geçti', how); check(Object.entries(files).every(([n, b]) => game[n]?.equals(b)), 'birleşen dosyalar yayımlananla bit bit aynı'); a.serve(game); await a.reload(); await p('acildi');
+      check(await a.ev(() => __game.native.version) === version, 'yeni sürüm aynı adreste açıldı'); check(await a.ev(() => __game.store.data.money) === 4321, 'kayıt duruyor', await a.ev(() => __game.store.data.money)); const world = await a.ev(() => performance.getEntriesByType('mark').find(m => m.name.startsWith('jf:pismis'))?.name.slice(10)); check(world === (packs.length ? 'hazır' : 'yok'), 'hazır dünya parçalardan birleşti ve kullanıldı', world); await a.close();
+    } finally { p.close(); web.close(); rmSync(dir, { recursive: true, force: true }); }
   },
 };
 

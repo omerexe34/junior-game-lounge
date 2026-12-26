@@ -27,6 +27,7 @@ import { createCamera, CAM_MODES } from './game/camera.js';
 import { createFx } from './game/fx.js';
 import { createCinema } from './game/cinema.js';
 import { createShots } from './game/shots.js';
+import { createTill } from './game/till.js';
 import { createStore } from './game/store.js';
 import { openNet } from './net/index.js';
 import { wearOf } from './net/wear.js';
@@ -52,13 +53,15 @@ import { createReturn } from './ui/donus.js';
 
 const $ = s => document.querySelector(s), REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const BOL_PARA = true; // oyunun sahibinin isteği: para sınırsız gelir. Herkese açık yayında false olur; açık gelmiş telefonda açık kalır, oyuncu Ayarlar > Diğer > Kayıt'ta değiştirir (store.js `bol`)
+/* global __MAGAZA__ */
+const MAGAZA = typeof __MAGAZA__ === 'boolean' && __MAGAZA__; // mağaza yapımı (build-apk.mjs --magaza)
+const BOL_PARA = !MAGAZA; // oyunun sahibinin isteği: deneme sürümünde para sınırsız gelir, oyuncu Ayarlar > Diğer > Kayıt'ta değiştirir (store.js `bol`). Mağaza sürümünde hiç yoktur
 const TRY_TIME = 180, WAKE = 0.6; // WAKE sn: menü arkasında duran dünya, bir değişiklikten sonra bu kadar çizilir
 const ROOM = 13; // ms: dükkân açılırken ekranın bir yenilenişinde odanın kuruluşuna verilen süre
 const SHOW = 3; // sn: sonuç kartının arkasında dünyanın yaşadığı süre (sular durulsun, konfeti insin)
 
 async function boot() {
-  const canvas = $('#game') || $('canvas'), root = $('#ui'), bus = createBus(), store = createStore(bus, { bol: BOL_PARA }), query = new URLSearchParams(location.search), set0 = store.data.settings;
+  const canvas = $('#game') || $('canvas'), root = $('#ui'), bus = createBus(), store = createStore(bus, { bol: BOL_PARA, magaza: MAGAZA }), query = new URLSearchParams(location.search), set0 = store.data.settings;
   const keepLevel = (level, key) => { store.setting('autoLevel', level); store.setting('autoKey', key); }; // ölçülen kademe bir dahaki açılışta hazır olsun
   let ride = () => null, snap = () => null, lost = false; // sürüş kurulana dek saklanacak yer, çizilecek resim yoktur
   if (set0.lang && set0.lang !== lang()) return location.reload(); // kayıt bu açılışta yedekten geldi (core/native.js): sayfanın başındaki dil seçimi onu göremedi
@@ -73,7 +76,7 @@ async function boot() {
   stage.fit(innerWidth, innerHeight, 0.5);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.12, 2600), ground = new Ground();
   const input = createInput(canvas, a => onAction(a)); input.enabled = false;
-  const audio = createAudio(bus, { helmet: byId[store.data.loadout.helmet]?.style !== 'none', touch: TOUCH, level: quality.level, bike: () => byId[wear().bike], hub: () => worn(wear(), 'hub') }); // sesler dünya kurulurken ayrı bir işçide üretilir
+  const audio = createAudio(bus, { helmet: byId[store.data.loadout.helmet]?.style !== 'none', touch: TOUCH, level: quality.level, bike: () => byId[wear().bike], hub: () => worn(wear(), 'hub'), seen: { has: k => !!store.data.done['dost:' + k], add: k => { store.data.done['dost:' + k] = 1; store.touch(); } } }); // sesler dünya kurulurken ayrı bir işçide üretilir
   let ui = null; const bar = createLoadBar({ bar: $('#load-bar'), text: $('#load-text') }), early = (p, s) => { performance.mark('jf:yukle ' + p); bar(p, s); };
   const step = async (p, s) => { early(p, s); await new Promise(r => setTimeout(r)); };
   await stocked; const world = await createWorld({ scene, renderer, ground, quality, textures, baked, progress: early });
@@ -88,7 +91,7 @@ async function boot() {
   const pbus = { on: bus.on, emit(k, d) { if (!demo) bus.emit(k, d); } };
   let stats = deriveStats(wear()); const film = deriveStats(PRO_LOADOUT), ph = createPhysics({ ground, bus: pbus, stats: () => (demo ? film : stats), geo: () => byId[wear().bike].geo, obstacles: life }), P = ph.player;
   const tricks = createTricks({ bus, player: P }), cam = createCamera({ camera, ground, input, reduced: REDUCED }), fx = createFx({ scene, renderer, ground });
-  for (const k of ['sound', 'music', 'hub']) audio.setVolume?.(k, store.data.settings[k]);
+  for (const k of ['sound', 'music', 'hub', 'friend']) audio.setVolume?.(k, store.data.settings[k]); audio.dost(store.data.settings.dost, store.data.settings.dostdil);
   const S = store.data.settings; input.sens = S.sens ?? 1; input.invert = !!S.invert; cam.mode = S.cam || 0; cam.head = S.bas ?? 50;
   const avatar = createAvatar({ scene, ground, quality, player: P, loadout: wear(), cam, fx, isDemo: () => demo }), { vf, bike, rider, pose, endCrash, crashView } = avatar;
   const guide = createGuide({ scene, player: P, ground, world, missions, store, bus, quality }), assist = createAssist({ player: P, ground, world, missions, store, bus, guide });
@@ -199,7 +202,7 @@ async function boot() {
   bus.on('bump', d => { cam.kick(sat((d.impact || 0) / 14)); if (d.x !== undefined && d.speed > 3.5) fx.sparks(d.x, d.y + 0.25, d.z, d.nx, d.nz, P.vel.x, 0.4, P.vel.z, Math.round(3 + d.impact * 1.4), 'stone'); });
   bus.on('edge', () => { if (!demo) bus.emit('toast', { text: t('The road ends here'), sub: t('Turn back'), kind: 'info' }); });
   bus.on('equip', e => { if (e?.slot === 'bike') trial = null; dressSoon(); });
-  let ownMusic = false; bus.on('setting', ({ key, value }) => { if (key === 'music') { ownMusic = value > 0; hush(); } if (key === 'sens') input.sens = value; else if (key === 'bas') cam.head = value; else if (key === 'invert') input.invert = value; else if (key === 'hour') world.env.setHour?.(value); else if (key === 'cam') cam.mode = value; else if (key === 'sound' || key === 'music' || key === 'hub') audio.setVolume?.(key, value); else if (key === 'fps') { pacer.setMode(value); native.fps?.(value); } else if (key === 'quality') { const q = pickQuality(value, { memo: { level: set0.autoLevel, key: set0.autoKey } }); quality.dpr = q.dpr; px = quality.px = q.px; quality.auto = false; pacer.reset(); } });
+  let ownMusic = false; bus.on('setting', ({ key, value }) => { if (key === 'music') { ownMusic = value > 0; hush(); } if (key === 'sens') input.sens = value; else if (key === 'bas') cam.head = value; else if (key === 'invert') input.invert = value; else if (key === 'hour') world.env.setHour?.(value); else if (key === 'cam') cam.mode = value; else if (key === 'sound' || key === 'music' || key === 'hub' || key === 'friend') { audio.setVolume?.(key, value); if (key === 'friend') audio.dostDene(); } else if (key === 'dost' || key === 'dostdil') { const s = store.data.settings; audio.dost(s.dost, s.dostdil); audio.dostDene(); } else if (key === 'fps') { pacer.setMode(value); native.fps?.(value); } else if (key === 'quality') { const q = pickQuality(value, { memo: { level: set0.autoLevel, key: set0.autoKey } }); quality.dpr = q.dpr; px = quality.px = q.px; quality.auto = false; pacer.reset(); } });
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.unlock(), { once: true });
 
   /** Kare temposu yükü azaltınca ya da artırınca: 2 tam, 1 az, 0 en az. */
@@ -213,7 +216,7 @@ async function boot() {
   function resize() { sized = false; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); shopRoom.resize(innerWidth, innerHeight); wake(); }
   let resizeT = 0; const refit = () => { ceil = 0; pacer.refit(); resize(); }, later = () => { refit(); clearTimeout(resizeT); resizeT = setTimeout(refit, 260); }; // telefonda dönüşün ölçüsü gecikmeli gelir
   addEventListener('resize', later); addEventListener('orientationchange', later); visualViewport?.addEventListener('resize', later);
-  const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onResume: () => hush(), onSound: () => hush(), onLink: () => arrive(), onHush: () => { tel.stop(); kask.stop(); } }); ui.native = native; hush(); // başlık müziği başlamadan sorulur
+  let till = null; const native = createNative({ onBack: () => goBack(), onPause: () => { pauseNow(); store.save(); }, onResume: () => { hush(); till?.resume(); }, onSound: () => hush(), onLink: () => arrive(), onHush: () => { tel.stop(); kask.stop(); } }); ui.native = native; hush(); // başlık müziği başlamadan sorulur
   /** Android geri tuşu: açık ekranı kapatır, oyundaysa molaya alır; başlıkta false döner (kabuk uygulamayı küçültür). */
   function goBack() { if (ui.screen === 'title' || !ui.screen && !playing) return false; if (ui.screen) ui.back ? ui.back() : ui.close(); else if (tel.up) tel.close(); else ui.open('pause'); return true; }
   const pauseNow = () => { tel.stop(); kask.stop(); if (playing && !ui.screen) ui.open('pause'); };
@@ -242,6 +245,7 @@ async function boot() {
   /** Arkadaşların yarışı başlıyor: hangi ekranda olursa olsun oyuncu çizgiye gelir. */
   function summon(at, then) { ui.close(); audio.unlock(); hush(); const go = () => (veiled ? setTimeout(go, 60) : cut(() => { if (demo) endDemo(); endCrash(); ph.clearSafe(); ph.place(at.x, at.y, at.z, at.yaw); bus.emit('respawn', { travel: true }); then(); })); go(); }
   const opened = openNet({ store, bus, world, player: P, ground, reach: native.reach, mic: native.mic }).then(n => { net = n; together = createTogether({ net, missions, ground, player: P, bus, enter: summon, teleport: (q, then) => teleport(q.x, q.y, q.z, q.yaw, then, q.v) }); ui.bind({ net, together }); arrive(); }); // birlikte sürüş; oyuncu istemeden ağa çıkmaz
+  ui.till = till = createTill({ native, store, bus, net: () => net }); opened.catch(() => {}).then(() => till.start()); // yarım kalmış satın almalar açılışta tamamlanır
   /** Öteki sürücüler: odadaki insanlar ya da yarıştaki rakipler. İkisi bir arada olmaz: arkadaşlarla sürerken rakip onlardır. İlk odada ya da ilk inişten sonra yüklenir: yeni oyuncu bedelini ödemez. */
   const drawOthers = async () => { await (crew ||= load()); whom(); return others; }, load = async () => { await opened; others = (await import('./game/others.js')).createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }); R.warm(); };
   bus.on('net', () => { if (net?.room || others) drawOthers(); }); bus.on('mission', e => { if (e.state !== 'start') drawOthers(); }); bus.on('setting', () => { if (store.data.settings.rivals === false && R.on) R.end(); if (others) whom(); });
@@ -275,7 +279,7 @@ async function boot() {
     hud.mode = P.mode; hud.speed = Math.abs(P.speed) * 3.6; hud.grounded = P.grounded; hud.airborne = !!P.airborne; hud.airTime = P.airborne ? P.airTime : 0; hud.combo = tricks.combo; hud.live = tricks.liveText(); hud.steps = P.stair.on ? P.stair.n : 0; hud.beat = P.onStairs && !P.airborne ? P.stair.rate : 0; hud.money = store.purse; hud.level = store.data.level; hud.xpK = store.xpK?.() ?? 0; hud.zone = zone; hud.prompt = playing && P.mode !== 'crash' && !finale.phase ? missions.prompt(P) : null;
     if (P.wheelie.on) { hud.wheelie.mile = missions.active?.run.far ?? null; hud.wheelie.won = missions.active?.run.won || 0; const q = tekerAt.set(0, 0.95, -0.35).applyMatrix4(vf.matrixWorld).project(camera), w = hud.wheelie; w.x = (q.x + 1) / 2 * innerWidth; w.y = (1 - q.y) / 2 * innerHeight; } // denge işareti bisikletin yanında durur
     hud.objective = missions.hud(); hud.way = guide.way(); hud.blips = missions.blips(); hud.charge = P.charge; hud.others = others?.marks; hud.camYaw = cam.yaw; hud.manual = P.manual; hud.canDismount = P.mode === 'walk' || (P.grounded && Math.abs(P.speed) < 3.5); hud.marker = marker; hud.fps = pacer.fps; hud.trial = trial; hud.hint = assist.hint; hud.stuck = P.stuck; hud.lesson = playing && !scr ? lessons.now : null; hud.lift = playing ? missions.lift : null; hud.earned = missions.earned;
-    hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); kutu.lap(5); view.near = others?.list; audio.update(real, { player: P, view, paused }); kutu.lap(6);
+    hud.player.x = P.pos.x; hud.player.y = P.pos.y; hud.player.z = P.pos.z; hud.player.yaw = P.yaw; ui.update(hud); kutu.lap(5); view.near = others?.list; audio.update(real, { player: P, view, paused, title: demo, lesson: demo ? null : lessons.now }); kutu.lap(6);
     if (asleep && (stale += real) < 1) return; stale = 0; paint = drawWorld;
   }
   const drawWorld = () => { lampOn(world.env, P.pos, camera); avatar.lamps.update(world.env); renderer.render(scene, camera); lampOff(); };

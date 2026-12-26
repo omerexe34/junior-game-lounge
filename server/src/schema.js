@@ -23,4 +23,8 @@ export const STEPS = [`
   ALTER TABLE user ADD COLUMN wheelie INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE user ADD COLUMN wheeled INTEGER NOT NULL DEFAULT 0;
   CREATE INDEX user_wheelie ON user (wheelie) WHERE wheelie > 0;
+`, // 4: satın almalar (purchases.js). hash makbuzun özetidir; hesap silinince satır sahipsiz kalır ki aynı makbuz bir daha kullanılmasın
+`
+  CREATE TABLE receipt (hash TEXT PRIMARY KEY, user INTEGER REFERENCES user ON DELETE SET NULL, item TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID;
+  CREATE INDEX receipt_user ON receipt (user);
 `];

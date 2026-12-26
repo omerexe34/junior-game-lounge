@@ -13,6 +13,7 @@ import { createCasters } from './sun-casters.js';
 const SET = {
   low: { near: 640, half: 34, far: [768, 1024], turn: 0.6, slice: 15e3, most: 12, player: 0, lift: [0.13, 0.7] },
   mid: { near: 1024, half: 46, far: [1280, 1536], turn: 0.4, slice: 42e3, most: 24, player: 320, lift: [0.11, 0.5] },
+  rich: { near: 1536, half: 46, far: [1792, 2048], turn: 0.4, slice: 60e3, most: 24, player: 512, lift: [0.11, 0.5] },
 };
 const RAD = Math.PI / 180, LOW_SUN = Math.sin(10 * RAD), SIDE_SUN = Math.sin(32 * RAD), LONG = 1.16, UP = new THREE.Vector3(0, 1, 0); // SIDE_SUN: güneş bundan alçakken yakın kare ona döner ve o yönde LONG kat uzar (frameNear); oyunun başladığı 17.2 (30°) da içindedir
 
@@ -45,8 +46,8 @@ export function lightWindow(L, c, h, deep, out) {
 const _x = new THREE.Vector3(), _y = new THREE.Vector3();
 const CLIP = new THREE.Matrix4().set(2, 0, 0, -1, 0, 2, 0, -1, 0, 0, 2, -1, 0, 0, 0, 1);
 
-export function createSunMaps({ renderer, level, world }) {
-  const K = SET[level] || SET.mid, want = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), fwd = new THREE.Vector3();
+export function createSunMaps({ renderer, level, rich = false, world }) {
+  const K = SET[rich ? 'rich' : level] || SET.mid, want = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), fwd = new THREE.Vector3();
   const target = (w, h) => {
     const depth = new THREE.DepthTexture(w, h, THREE.UnsignedShortType); depth.compareFunction = THREE.LessEqualCompare; depth.minFilter = depth.magFilter = THREE.LinearFilter;
     const t = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, stencilBuffer: false, depthTexture: depth }); t.userData = { at: new THREE.Matrix4(), L: new THREE.Vector3(), x: 0, z: 0, half: 0 }; return t;

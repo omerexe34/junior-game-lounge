@@ -1,5 +1,6 @@
 import { FACTORY, ITEMS, SLOTS, byId, fits, sameModel, stock, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
 import { GIFTS, PACKS, STARTER, TASK_PAY, dayOf, dealPrice, saleAt, tasksOf } from '../data/market.js';
+import { SESLI } from '../audio/dost.js';
 import { LANGS, coins, dist, num as fmt, t } from '../i18n/index.js';
 
 /**
@@ -22,18 +23,19 @@ const STATS = { dist: 0, stairs: 0, time: 0, air: 0, drop: 0, topSpeed: 0, combo
 /**
  * assist: sürüş yardımı. controls: dokunmatik düzen. pedal: 'elle' (çubuğu ileri it) | 'oto' (bisiklet kendi pedallar). steerBy: 'cubuk' | 'tus' (sol/sağ düğmesi) | 'egim' (telefonu eğ). steerPower: yönün sertliği. own: kendi düzeni (ui/padlayout.js readOwn). hand: zıpla düğmesinin eli.
  * padScale / padAlpha: düğme boyu ve saydamlığı. buzz: titreşim. fps: kare hızı sınırı. autoLevel / autoKey: ölçülen görüntü kademesi ve ölçüldüğü ekran kartı.
+ * dost: çeken arkadaş ne zaman konuşur; dostdil: hangi dilde (boşsa oyununki); friend: sesi (audio/dost.js).
  * lang: oyuncunun seçtiği dil; boşsa telefonunki. bol: sınırsız para ('acik' | 'kapali'); boşsa oyuncu seçmemiştir, createStore'un bol seçeneği karar verir.
  */
-const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, hub: 1, voices: 1, talk: '', sens: 1, invert: false, cam: 0, bas: 50, kayit: 'gor', kayitsayi: false, anlar: 'kapali', hour: 17, assist: 'kolay', controls: 'basit', pedal: 'elle', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, own: '', steerPower: 1, buzz: true, fps: 'auto', olcum: true, rivals: true, autoLevel: '', autoKey: '', lang: '', bol: '' };
-const LIMITS = { sound: [0, 1], music: [0, 1], hub: [0, 1.5], voices: [0, 1], sens: [0.1, 5], hour: [0, 24], cam: [0, 3], bas: [0, 100], padScale: [0.75, 1.5], padAlpha: [0.25, 1], steerPower: [0.6, 1.5] };
-const CHOICES = { kayit: ['gor', 'kask'], anlar: ['kapali', 'acik'], quality: ['auto', 'low', 'mid', 'high'], assist: ['kolay', 'normal', 'pro'], controls: ['basit', 'klasik'], pedal: ['elle', 'oto'], steerBy: ['cubuk', 'tus', 'egim'], hand: ['sag', 'sol'], fps: ['auto', '30', '60', 'max'], autoLevel: ['', 'low', 'mid', 'high'], lang: ['', ...LANGS.map(l => l.code)], bol: ['', 'acik', 'kapali'], talk: ['', 'on', 'off'] };
+const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, hub: 1, voices: 1, friend: 0.8, dost: 'acik', dostdil: '', talk: '', sens: 1, invert: false, cam: 0, bas: 50, kayit: 'gor', kayitsayi: false, anlar: 'kapali', hour: 17, assist: 'kolay', controls: 'basit', pedal: 'elle', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, own: '', steerPower: 1, buzz: true, fps: 'auto', olcum: true, rivals: true, autoLevel: '', autoKey: '', lang: '', bol: '' };
+const LIMITS = { sound: [0, 1], music: [0, 1], hub: [0, 1.5], voices: [0, 1], friend: [0, 1], sens: [0.1, 5], hour: [0, 24], cam: [0, 3], bas: [0, 100], padScale: [0.75, 1.5], padAlpha: [0.25, 1], steerPower: [0.6, 1.5] };
+const CHOICES = { dost: ['acik', 'ders', 'kapali'], dostdil: ['', ...SESLI], kayit: ['gor', 'kask'], anlar: ['kapali', 'acik'], quality: ['auto', 'low', 'mid', 'high'], assist: ['kolay', 'normal', 'pro'], controls: ['basit', 'klasik'], pedal: ['elle', 'oto'], steerBy: ['cubuk', 'tus', 'egim'], hand: ['sag', 'sol'], fps: ['auto', '30', '60', 'max'], autoLevel: ['', 'low', 'mid', 'high'], lang: ['', ...LANGS.map(l => l.code)], bol: ['', 'acik', 'kapali'], talk: ['', 'on', 'off'] };
 
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const num = (v, d = 0, a = 0, b = 1e12) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
 const nums = o => { const r = {}; if (isObj(o)) for (const k of Object.keys(o)) if (Number.isFinite(o[k])) r[k] = o[k]; return r; };
 const fresh = () => ({ v: SAVE_VERSION, money: START_MONEY, xp: 0, level: 1, owned: [...FREE], loadout: { ...DEFAULT_LOADOUT }, builds: {}, done: {}, best: {}, found: [], ghosts: {}, stats: { ...STATS }, settings: { ...SETTINGS }, market: marketOf() });
 /** Coin dükkânının oyuncudaki hâli. step: alınacak hediyenin sırası, got: hediyenin en son alındığı gün, day: görevlerin günü, base: o günün başındaki sayılar, paid: alınan görevler, bought: satın alma sayısı, starter: başlangıç paketi alındı, seen: işlenmiş satın alma fişleri. */
-function marketOf(m) { const o = isObj(m) ? m : {}, L = (a, f) => (Array.isArray(a) ? a.filter(f) : []); return { step: num(o.step) % GIFTS.length | 0, got: num(o.got), day: num(o.day), base: nums(o.base), paid: L(o.paid, i => i === 0 || i === 1 || i === 2), bought: num(o.bought), starter: o.starter === true, seen: L(o.seen, s => typeof s === 'string').slice(-200) }; }
+function marketOf(m) { const o = isObj(m) ? m : {}, L = (a, f) => (Array.isArray(a) ? a.filter(f) : []); return { step: num(o.step) % GIFTS.length | 0, got: num(o.got), day: num(o.day), base: nums(o.base), paid: L(o.paid, i => i === 0 || i === 1 || i === 2), bought: num(o.bought), starter: o.starter === true, seen: L(o.seen, s => typeof s === 'string').slice(-1000) }; }
 
 const known = id => (typeof id === 'string' && Object.hasOwn(byId, id) ? byId[id] : null);
 /** Bisikletin kurulumunda kalabilecek parçalar: sahip olunan, ona uyan, fabrikadan gelmeyen. */
@@ -89,10 +91,13 @@ export function repairSave(raw) {
 /** Tarayıcı depolaması; gizli modda ya da node'da null döner. */
 function browserStorage() { try { const s = globalThis.window?.localStorage, k = SAVE_KEY + '.dene'; s.setItem(k, '1'); s.removeItem(k); return s; } catch { return null; } }
 
-/** bol: oyuncu daha seçmediyse sınırsız para açık gelir ve öyle yazılır (sonraki sürüm seçeneği kaldırsa da bu telefonda açık kalır). */
-export function createStore(bus, { storage = browserStorage(), autosave = AUTOSAVE_MS, bol = false, now = Date.now } = {}) {
+/**
+ * bol: oyuncu daha seçmediyse sınırsız para açık gelir ve öyle yazılır (sonraki sürüm seçeneği kaldırsa da bu telefonda açık kalır).
+ * magaza: mağazada satılan sürüm. Sınırsız para yoktur, denemeden açık gelen kayıtta da kapanır ve açılmaz; o sırada alınanlar dolapta kalır.
+ */
+export function createStore(bus, { storage = browserStorage(), autosave = AUTOSAVE_MS, bol = false, magaza = false, now = Date.now } = {}) {
   let timer = 0;
-  const data = load(); if (bol && !data.settings.bol) data.settings.bol = 'acik';
+  const data = load(); if (magaza) data.settings.bol = 'kapali'; else if (bol && !data.settings.bol) data.settings.bol = 'acik';
 
   function load() {
     let text = null; try { text = storage?.getItem(SAVE_KEY) ?? null; } catch { /* erişim yok: bellekte çalış */ }
@@ -162,7 +167,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
     n = Math.round(num(n)); if (!n) return data.level; data.xp += n; touch(); const l = levelForXp(data.xp);
     while (data.level < l) { data.level++; if (!quiet) bus.emit('level', { level: data.level }); } return data.level;
   }
-  function setting(k, v) { if (v === undefined) return data.settings[k]; data.settings[k] = LIMITS[k] ? num(v, SETTINGS[k], ...LIMITS[k]) : v; touch(); bus.emit('setting', { key: k, value: data.settings[k] }); return data.settings[k]; }
+  function setting(k, v) { if (v === undefined || (magaza && k === 'bol')) return data.settings[k]; data.settings[k] = LIMITS[k] ? num(v, SETTINGS[k], ...LIMITS[k]) : v; touch(); bus.emit('setting', { key: k, value: data.settings[k] }); return data.settings[k]; }
   /** İstatistik işle. mode 'add' toplar, 'max' rekoru saklar. */
   function stat(k, v, mode = 'add') { const o = data.stats[k] || 0; if (!Number.isFinite(v)) return o; const n = mode === 'max' ? Math.max(o, v) : o + v; if (n !== o) { data.stats[k] = n; touch(); } return n; }
   /** İlerlemenin yerine next geçer; ayarlar ve birlikte sürüş kimliği telefonda kalır (kayıt kodu kimseyi başka sunucuya götüremesin). */
@@ -177,7 +182,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   w?.addEventListener?.('pagehide', flush);
   globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
-  return { data, buy, canBuy, cost, sale: () => saleAt(now()), daily, takeDaily, tasks, takeTask, waiting, starter, grant, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, open, xpK: () => levelProgress(data), get rich() { return rich(); }, /** Ekranda yazan para. */ get purse() { return rich() ? Infinity : data.money; }, get persistent() { return !!storage; } };
+  return { data, magaza, buy, canBuy, cost, sale: () => saleAt(now()), daily, takeDaily, tasks, takeTask, waiting, starter, grant, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, open, xpK: () => levelProgress(data), get rich() { return rich(); }, /** Ekranda yazan para. */ get purse() { return rich() ? Infinity : data.money; }, get persistent() { return !!storage; } };
 }
 
 /** Duraklatma/garaj ekranı için hazır istatistik satırları: [{label, value}] */

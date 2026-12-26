@@ -21,3 +21,13 @@ android/**/*.iml
 dunya-*.bin
 junior.db*
 server/paket/
+
+# iPhone: hazırlanan sürüm dosyası, imza takımı, Xcode'un kendi çıktıları ve anahtarlar
+ios/Surum.xcconfig
+ios/Imza.xcconfig
+ios/derleme/
+xcuserdata/
+*.xcarchive
+*.ipa
+*.p8
+*.mobileprovision

@@ -1,10 +1,13 @@
 // Telefona kurulabilir, imzalı APK üretir. Android Studio ve Gradle gerekmez; internet yalnız ilk seferde (çatı jar'ı için) gerekir.
-// Kullanım: node tools/android/build-apk.mjs [--debug] [--aab] [--out dosya.apk] [--www klasör]
+// Kullanım: node tools/android/build-apk.mjs [--debug] [--magaza] [--out dosya.apk] [--www klasör]
 //   --debug: bilgisayardaki Chrome'dan (chrome://inspect) incelenebilir sürüm.
-//   --aab: yanına Google Play'e yüklenen paketi de koyar (aynı ad, .aab).
+//   --magaza: Google Play'in yapımı. Sınırsız para kapalıdır (deneme kaydında açıksa da kapanır), APK'nın yanına yüklenecek .aab da konur.
+//     Bu yoldan çıkan pakette satış yoktur (Play Billing kitaplığı Google'ın deposundan iner); satışlısını Gradle yapar: docs/ANDROID.md "Mağaza paketi".
 //   Oyunun dosyaları www/ klasöründen gelir (tools/app.mjs); kaynaktan burada yenilenir, gerekirse hazır dünya da pişer (Playwright ister).
 //     --www verilirse o klasör olduğu gibi paketlenir; içinde bu kaynağa ait iki hazır dünya da olmalıdır, yoksa durur (yayın sürümünde bunu kullan).
 //   --yanina: adı "Stepdown Deneme" olan ayrı uygulama; telefondaki asıl oyunun yanına kurulur, kaydına dokunmaz (asıl imza anahtarı elde yokken bunu ver).
+//   Uzaktan güncelleme (docs/GUNCELLEME.md) ortam değişkenleriyle açılır: GUNCELLE=https://yayının/adresi/ (boş: kapalı), GUNCELLE_ANAHTAR=açık anahtarın dosyası
+//     (varsayılan ~/.junior-freeride/guncelleme-acik.pem), GUNCELLE_KANAL (varsayılan deneme; --aab ile magaza).
 // Araçlar: ANDROID_HOME altındaki SDK (build-tools + platform) varsa o; yoksa Ubuntu paketleri:
 //   apt-get install aapt android-framework-res apksigner zipalign dalvik-exchange   (aapt paketi aapt2'yi de getirir)
 // Anahtar: ~/.junior-freeride/debug.keystore, yoksa üretilir. Depoya KONMAZ. Aynı anahtarla imzalanan yeni sürüm eskisinin üstüne
@@ -16,14 +19,17 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, r
 import { homedir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { LEVELS, prepareApp, readApp } from '../app.mjs';
-import { ROOT, VERSION, sourceStamp } from '../build.mjs';
+import { ROOT, STORE_MARK, VERSION, sourceStamp } from '../build.mjs';
+import { KABUK } from '../../src/core/guncelle.js';
+import { buildNow, hostOf, listText, publicKey, serversOf, split } from '../guncelle/liste.mjs';
 import { makeBundle } from './aab.mjs';
 import { unzip } from './zip.mjs';
 
 const args = process.argv.slice(2);
 const opt = name => { const i = args.indexOf('--' + name); return i < 0 ? null : args[i + 1]; };
-const DEBUG = args.includes('--debug'), OUT = resolve(opt('out') || join(ROOT, '.preview/apk/junior-freeride.apk'));
-const AAB = args.includes('--aab') && OUT.replace(/\.apk$/, '') + '.aab'; if (AAB && DEBUG) throw new Error('Mağaza paketi incelenebilir olamaz: --aab ile --debug birlikte verilmez');
+const DEBUG = args.includes('--debug'), MAGAZA = args.includes('--magaza'), OUT = resolve(opt('out') || join(ROOT, `.preview/apk/${MAGAZA ? 'stepdown-magaza' : 'junior-freeride'}.apk`));
+if (args.includes('--aab') && !MAGAZA) throw new Error('AAB yalnız mağazaya gider, orada sınırsız para olmaz: --aab yerine --magaza ver');
+const AAB = MAGAZA && OUT.replace(/\.apk$/, '') + '.aab'; if (AAB && DEBUG) throw new Error('Mağaza paketi incelenebilir olamaz: --magaza ile --debug birlikte verilmez');
 
 const APP = join(ROOT, 'android/app'), MAIN = join(APP, 'src/main');
 const WORK = join(ROOT, '.preview/apk/ara'), work = (...p) => join(WORK, ...p);
@@ -41,7 +47,7 @@ function fromGradle(pattern) {
   const found = pattern.exec(gradle); if (!found) throw new Error('app/build.gradle içinde bulunamadı: ' + pattern);
   return found[1];
 }
-const YANINA = args.includes('--yanina'), LABEL = YANINA ? 'Stepdown Deneme' : 'Stepdown'; if (YANINA && AAB) throw new Error('Deneme uygulaması mağazaya gitmez: --aab ile --yanina birlikte verilmez');
+const YANINA = args.includes('--yanina'), LABEL = YANINA ? 'Stepdown Deneme' : 'Stepdown'; if (YANINA && AAB) throw new Error('Deneme uygulaması mağazaya gitmez: --magaza ile --yanina birlikte verilmez');
 const BASE = fromGradle(/applicationId = '([^']+)'/), ID = BASE + (YANINA ? '.deneme' : ''), MIN = +fromGradle(/minSdk = (\d+)/), TARGET = +fromGradle(/targetSdk = (\d+)/);
 const [major, minor, patch] = VERSION.split('.').map(Number), CODE = major * 10000 + minor * 100 + patch;
 
@@ -110,14 +116,23 @@ rmSync(WORK, { recursive: true, force: true });
 for (const dir of ['assets/www', 'gen', 'classes', 'dex']) mkdirSync(work(dir), { recursive: true });
 mkdirSync(dirname(OUT), { recursive: true });
 
-const www = opt('www') ? readApp(resolve(opt('www'))) : (await prepareApp({ say: step })).files, missing = LEVELS.filter(l => !www[`dunya-${l}.bin`]);
+const www = opt('www') ? readApp(resolve(opt('www'))) : (await prepareApp({ say: step, magaza: MAGAZA })).files, missing = LEVELS.filter(l => !www[`dunya-${l}.bin`]);
 if (!www['index.html'].includes(`name="kaynak" content="${sourceStamp()}"`)) throw new Error('Klasördeki oyun eski: şimdiki kaynaktan üretilmemiş. Önce: npm run app');
+if (www['index.html'].includes(STORE_MARK) !== MAGAZA) throw new Error(MAGAZA ? 'Klasördeki oyun deneme yapımı, sınırsız para açık gelirdi. Önce: npm run app -- --magaza' : 'Klasördeki oyun mağaza yapımı. Önce: npm run app');
 if (missing.length) {
   const text = `Hazır dünya eksik ya da eski (${missing.join(', ')}): oyun dünyayı telefonda kurar, açılış iki kat uzun sürer. Önce: npm run app`;
   if (opt('www')) throw new Error(text); console.warn('! ' + text);
 }
 for (const [name, body] of Object.entries(www)) { mkdirSync(dirname(work('assets/www', name)), { recursive: true }); writeFileSync(work('assets/www', name), body); }
 step(`oyun: ${Object.keys(www).length} dosya, ${kb(Object.values(www).reduce((n, b) => n + b.length, 0))}`);
+
+// Uzaktan güncelleme: paketin kendi dosya listesi, yayın adresi ve açık anahtar (UpdateList.java okur). Adres yoksa dosya da yoktur, kabuk hiç bakmaz.
+const extra = {}, UPDATE = hostOf(process.env.GUNCELLE), CHANNEL = process.env.GUNCELLE_KANAL || (AAB ? 'magaza' : 'deneme');
+if (UPDATE) {
+  const pem = process.env.GUNCELLE_ANAHTAR || join(HOME, 'guncelleme-acik.pem'); if (!existsSync(pem)) throw new Error(`Uzaktan güncellemenin açık anahtarı yok: ${pem} (node tools/guncelle/anahtar.mjs)`);
+  extra['guncelle.txt'] = Buffer.from(listText({ channel: CHANNEL, version: VERSION, build: buildNow(), shell: KABUK, address: UPDATE, key: publicKey(readFileSync(pem)), servers: serversOf(www['oyun.js']), entries: split(www) }));
+  writeFileSync(work('assets/guncelle.txt'), extra['guncelle.txt']); step(`uzaktan güncelleme: ${UPDATE}${CHANNEL}/`);
+} else step('uzaktan güncelleme kapalı (GUNCELLE verilmedi)');
 
 // Gradle paket adını kendisi ekler; burada elle eklenir
 const manifest = readFileSync(join(MAIN, 'AndroidManifest.xml'), 'utf8').replace('<manifest ', `<manifest package="${BASE}" `).replaceAll('${applicationId}', ID);
@@ -152,6 +167,7 @@ run(tools.zipalign, ['-c', '-p', 4, OUT]);
 const signed = run(tools.apksigner, ['verify', '--verbose', '--print-certs', '--min-sdk-version', MIN, OUT]);
 if (!/v2 scheme[^\n]*: true/.test(signed) || !/v3 scheme[^\n]*: true/.test(signed)) throw new Error('İmza doğrulanamadı');
 for (const [name, body] of Object.entries(www)) if (!unzip(OUT, 'assets/www/' + name).equals(body)) throw new Error('Paketteki dosya derlenenle aynı değil: ' + name);
+for (const [name, body] of Object.entries(extra)) if (!unzip(OUT, 'assets/' + name).equals(body)) throw new Error('Paketteki dosya derlenenle aynı değil: ' + name);
 
 const badging = run(tools.aapt2, ['dump', 'badging', OUT]);
 const expected = [`name='${ID}'`, `versionCode='${CODE}'`, `targetSdkVersion:'${TARGET}'`, `application-label:'${LABEL}'`,
@@ -161,7 +177,7 @@ const permissions = [...badging.matchAll(/uses-permission: name='([^']+)'/g)].ma
 if (permissions !== 'android.permission.INTERNET,android.permission.ACCESS_NETWORK_STATE,android.permission.VIBRATE,android.permission.RECORD_AUDIO,android.permission.MODIFY_AUDIO_SETTINGS') throw new Error('Beklenmeyen izin: ' + permissions);
 
 if (AAB) {
-  makeBundle({ run, work, aapt2: tools.aapt2, link: ['--stable-ids', work('kimlik.txt'), ...link], dex: readFileSync(work('dex/classes.dex')), assets: Object.fromEntries(Object.entries(www).map(([name, body]) => ['www/' + name, body])), key, apk: OUT, out: AAB });
+  makeBundle({ run, work, aapt2: tools.aapt2, link: ['--stable-ids', work('kimlik.txt'), ...link], dex: readFileSync(work('dex/classes.dex')), assets: { ...extra, ...Object.fromEntries(Object.entries(www).map(([name, body]) => ['www/' + name, body])) }, key, apk: OUT, out: AAB });
   step('mağaza paketi ' + (statSync(AAB).size / 1024 / 1024).toFixed(2) + ' MB: ' + AAB);
 }
 

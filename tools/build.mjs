@@ -8,8 +8,8 @@ import { LANGS } from '../src/i18n/index.js';
 import { readServer } from '../src/net/config.js';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** Dosya türleri. Resimler bayt dizisidir. Model paketleri (.bin) base64 yazısı kalır: açılışta çözülmez, ilk gerektiğinde açılır (packs.js). Oyunda ikisi de betiğin dışında durur (crates). */
-export const LOADERS = { '.css': 'text', '.bin': 'base64', '.webp': 'binary', '.jpg': 'binary', '.png': 'binary' };
+/** Dosya türleri. Resimler bayt dizisidir. Model paketleri (.bin) base64 yazısı kalır: açılışta çözülmez, ilk gerektiğinde açılır (packs.js). Arkadaşın sesleri (.ses) resim gibi istenince okunur (audio/konus.js). Oyunda hepsi betiğin dışında durur (crates). */
+export const LOADERS = { '.css': 'text', '.bin': 'base64', '.webp': 'binary', '.jpg': 'binary', '.png': 'binary', '.ses': 'binary' };
 export const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 
 /** Birlikte sürüş sunucusu: ONLINE=wss://sunucu.adresi; verilmezse src/net/config.js'teki. Yanlış yazılan adres sessizce kapalı bir oyun üretmesin. */
@@ -44,7 +44,7 @@ function warnGlyphs(js, rest) {
  * İşçide 'three' yalnız matematik sınıflarıdır (src/core/three-math.js); arşivler pakete girmez, işle birlikte gönderilir.
  */
 const TABLE = /src[\\/]i18n[\\/][a-z]{2}(-\w+)?\.js$/; // dil tabloları: tr.js, pt-BR.js; index.js değil
-const bare = { name: 'arsivsiz', setup(b) { b.onLoad({ filter: /\.(bin|webp|png|jpg)$/ }, () => ({ loader: 'js', contents: 'export default null;' })); b.onLoad({ filter: TABLE }, () => ({ loader: 'js', contents: 'export default {};' })); } };
+const bare = { name: 'arsivsiz', setup(b) { b.onLoad({ filter: /\.(bin|webp|png|jpg|ses)$/ }, () => ({ loader: 'js', contents: 'export default null;' })); b.onLoad({ filter: TABLE }, () => ({ loader: 'js', contents: 'export default {};' })); } };
 export const workers = minify => ({ name: 'isci', setup(b) {
   b.onResolve({ filter: /\?isci$/ }, a => ({ path: join(a.resolveDir, a.path.slice(0, -5)), namespace: 'isci' }));
   b.onLoad({ filter: /.*/, namespace: 'isci' }, async a => ({ loader: 'text', contents: (await build({ entryPoints: [a.path], bundle: true, format: 'iife', minify, write: false, alias: { three: join(ROOT, 'src/core/three-math.js') }, plugins: [bare], target: 'es2021', legalComments: 'none', logLevel: 'warning' })).outputFiles[0].text }));
@@ -59,7 +59,7 @@ const crates = (into, apart) => ({ name: 'kutu', setup(b) {
     const id = a.path.slice(ROOT.length + 1).replace(/[^\w]+/g, '-'), at = JSON.stringify(join(ROOT, 'src/core/crate.js')); into.set(id, JSON.stringify((await import(pathToFileURL(a.path))).default).replace(/</g, '\\u003c'));
     return { loader: 'js', resolveDir: ROOT, contents: `import { crate } from ${at};\nexport default () => JSON.parse(crate(${JSON.stringify(id)}));` };
   });
-  b.onLoad({ filter: /\.(bin|webp|png|jpg)$/ }, a => {
+  b.onLoad({ filter: /\.(bin|webp|png|jpg|ses)$/ }, a => {
     const path = a.path.slice(ROOT.length + 1).replaceAll('\\', '/'), lazy = LOADERS[extname(path)] === 'base64', id = apart ? 'veri/' + path.replace(/^(assets|src)\//, '').replaceAll('/', '-') : path.replace(/[^\w]+/g, '-'), name = JSON.stringify(id);
     if (into.has(id)) throw new Error('aynı adlı iki veri: ' + id); into.set(id, readFileSync(a.path)); const at = (what, f) => `import { ${what} } from ${JSON.stringify(join(ROOT, f))};\n`, crate = at('crate', 'src/core/crate.js');
     return { loader: 'js', resolveDir: ROOT, contents: apart ? (lazy ? `${at('shelf', 'src/core/crate.js')}export default () => shelf(${name});` : `export default ${name};`)
@@ -84,21 +84,24 @@ export function sourceStamp() {
   return sum.digest('hex').slice(0, 16);
 }
 
-/** Bir giriş dosyasının betiği. Latin-1 dışında tek harf bile kalırsa tarayıcı bütün metni harf başına iki baytla tutar (fazladan 15 MB); esbuild düzenli ifadelere dokunmuyor. */
-async function script(entry, options) {
-  const r = await build({ entryPoints: [join(ROOT, entry)], absWorkingDir: ROOT, bundle: true, write: false, target: 'es2021', legalComments: 'none', logLevel: 'warning', loader: LOADERS, define: { __SURUM__: JSON.stringify(VERSION), __ONLINE__: JSON.stringify(ONLINE), __POINTER__: JSON.stringify(POINTER) }, ...options });
+/** Mağaza yapımının sayfadaki işareti: paketleyen (build-apk.mjs, build.gradle) klasörde hangi yapımın durduğunu bundan anlar. */
+export const STORE_MARK = '<meta name="magaza" content="1">';
+
+/** Bir giriş dosyasının betiği. magaza: sınırsız parasız, satılan sürüm. Latin-1 dışında tek harf bile kalırsa tarayıcı bütün metni harf başına iki baytla tutar (fazladan 15 MB); esbuild düzenli ifadelere dokunmuyor. */
+async function script(entry, options, magaza = false) {
+  const r = await build({ entryPoints: [join(ROOT, entry)], absWorkingDir: ROOT, bundle: true, write: false, target: 'es2021', legalComments: 'none', logLevel: 'warning', loader: LOADERS, define: { __SURUM__: JSON.stringify(VERSION), __ONLINE__: JSON.stringify(ONLINE), __POINTER__: JSON.stringify(POINTER), __MAGAZA__: JSON.stringify(!!magaza) }, ...options });
   return r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--').replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 }
 /** Yükleme ekranının adı ve resmi: ilk boyada hazır olsun diye sayfanın içindedir (resmi dev/acilis-foto.mjs çeker). */
 export const opening = html => html.replace('<!--LOGO-->', () => /'(<svg.*<\/svg>)'/.exec(read('src/ui/logo.js'))[1]).replace('ACILIS', () => 'data:image/webp;base64,' + read('assets/acilis.webp').toString('base64'));
 /** Dönen: js; page: betiği konmamış sayfa, dil tablolarıyla; boxes: [ad, baytlar] (yalnız betiğin okudukları). */
-async function compile({ minify, apart = false }) {
-  const boxes = new Map(), js = await script('src/main.js', { format: 'esm', minify, plugins: [workers(minify), crates(boxes, apart)] });
+async function compile({ minify, apart = false, magaza = false }) {
+  const boxes = new Map(), js = await script('src/main.js', { format: 'esm', minify, plugins: [workers(minify), crates(boxes, apart)] }, magaza);
   let css = readFileSync(join(ROOT, 'src/ui/style.css'), 'utf8');
   if (minify) css = (await transform(css, { loader: 'css', minify: true, charset: 'utf8', target: 'chrome85' })).code.trim();
   const raw = readFileSync(join(ROOT, 'src/index.html'), 'utf8'), used = [...boxes].filter(([id]) => js.includes(id)).sort(), words = used.filter(([, b]) => typeof b === 'string'), page = opening(raw).replace('/*DIL*/{}', () => pageWords(raw)).replace('<!--JS-->', () => words.map(([id, text]) => `<script type="text/plain" id="${id}">${text}</script>\n`).join('') + '<!--JS-->');
   if (minify) warnGlyphs(js, css + page);
-  return { js, boxes: used.filter(q => !words.includes(q)), page: page.replace('<!--ICON-->', () => `<meta name="kaynak" content="${sourceStamp()}">\n${iconTag()}`).replace('<!--CSS-->', () => `<style>\n${fontCss()}\n${css}\n</style>`) };
+  return { js, boxes: used.filter(q => !words.includes(q)), page: page.replace('<!--ICON-->', () => `<meta name="kaynak" content="${sourceStamp()}">\n${magaza ? STORE_MARK + '\n' : ''}${iconTag()}`).replace('<!--CSS-->', () => `<style>\n${fontCss()}\n${css}\n</style>`) };
 }
 /** Tek dosyalık sayfa (yazı). */
 export async function bundle({ minify = true } = {}) {
@@ -108,8 +111,8 @@ export async function bundle({ minify = true } = {}) {
  * Uygulamanın dosyaları: { 'index.html', 'oyun.js', 'acilis.webp', 'veri/...' } (ad: baytlar). Sayfa küçüktür: açılış ekranı hemen görünür; betik ve paketler yan yana okunur, base64 çözülmez.
  * Paketleri sayfanın başı ister, betik daha inerken gelirler (src/core/crate.js). Hazır dünyayı da sayfanın içindeki küçük betik (src/erken.js) istemeye ve açmaya başlar.
  */
-export async function bundleApp({ minify = true } = {}) {
-  const { js, page, boxes } = await compile({ minify, apart: true }), early = await script('src/erken.js', { format: 'iife', minify, plugins: [workers(minify)] }), packs = boxes.map(([name]) => name).filter(name => name.endsWith('.bin'));
+export async function bundleApp({ minify = true, magaza = false } = {}) {
+  const { js, page, boxes } = await compile({ minify, apart: true, magaza }), early = await script('src/erken.js', { format: 'iife', minify, plugins: [workers(minify)] }), packs = boxes.map(([name]) => name).filter(name => name.endsWith('.bin'));
   const ask = `<script>window.__veri={};${JSON.stringify(packs)}.forEach(function(f){__veri[f]=fetch(f).then(function(r){if(!r.ok)throw new Error(f+' yok');return r.arrayBuffer()});__veri[f]['catch'](function(){})})</script>`;
   return { 'index.html': Buffer.from(page.replace(/data:image\/webp;base64,[\w+/=]+/, 'acilis.webp').replace('<link rel="icon"', () => ask + '\n<link rel="icon"').replace('<!--JS-->', () => `<script>\n${early}\n</script>\n<script type="module" src="oyun.js"></script>`)), 'oyun.js': Buffer.from(js), 'acilis.webp': read('assets/acilis.webp'), ...Object.fromEntries(boxes) };
 }

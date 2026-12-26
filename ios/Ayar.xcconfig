@@ -1,0 +1,6 @@
+// Surum.xcconfig'i `npm run ios` yazar (sürüm package.json'dan gelir), depoya konmaz. Numara 0.0.0 kaldıysa oyun hazırlanmamıştır.
+MARKETING_VERSION = 0.0.0
+CURRENT_PROJECT_VERSION = 0
+#include? "Surum.xcconfig"
+// Kendi Mac'inde imzalayan buraya DEVELOPMENT_TEAM = TAKIMNO yazar; bu dosya da depoya konmaz.
+#include? "Imza.xcconfig"

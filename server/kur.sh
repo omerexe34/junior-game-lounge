@@ -81,6 +81,9 @@ IPAddressAllow=localhost
 SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallErrorNumber=EPERM' kos='/opt/junior-freeride/node/bin/node --disable-warning=ExperimentalWarning /opt/junior-freeride/sunucu.cjs'
+  # Satış açıksa sunucu Google'a da sorar: anahtar ayrı ve yalnız root'un okuduğu dosyadadır (JF_PLAY_KEY=..., docs/ONLINE.md "Satış")
+  local satis=''; [ ! -f "$ETC/satis" ] || { chmod 0600 "$ETC/satis"; satis='EnvironmentFile=/etc/junior-freeride/satis
+IPAddressAllow=any'; }
   cat >/etc/systemd/system/junior-freeride.service <<EOF
 [Unit]
 Description=Junior Freeride sunucusu
@@ -94,6 +97,7 @@ RestartSec=2
 TimeoutStopSec=15
 LimitNOFILE=65536
 $kum
+$satis
 
 [Install]
 WantedBy=multi-user.target

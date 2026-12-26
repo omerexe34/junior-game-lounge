@@ -1,0 +1,54 @@
+Google Play mağaza sayfası: Türkçe çeviri (tr-TR). Play Console'da "Çevirileri yönet" ile eklenir. Başlıkların altındaki metni kutulara olduğu gibi yapıştır.
+
+UYGULAMA ADI (en çok 30 karakter)
+Stepdown
+
+KISA AÇIKLAMA (en çok 80 karakter)
+Merdiven şehrinde bisiklet. Damdan dama atla, tek başına ya da arkadaşlarınla.
+
+TAM AÇIKLAMA (en çok 4000 karakter)
+Dağ bisikletini al, denize bakan merdiven şehri Scalara'nın tepesinden limana kadar in.
+
+Merdivenler iniş hattın, damlar rampan. Bir merdivenden ötekine, duvardan çimene, damdan dama atla. Havadayken takla at, gidonu çevir, superman yap. Temiz inersen kombon büyür, kötü inersen bisiklet bir yana, sen bir yana.
+
+NELER VAR
+• Açık dünya: merdiven şehri, liman, eski zeytin setleri, orman parkurları ve taş ocağında bir bike park
+• Maçka: ustalık isteyen ikili ve üçlü atlayışlarıyla bir merdivenli sokak
+• Yarışlar, trick jam'ler, transferler, teslimatlar ve saklı altın dişliler
+• 16 bisiklet: hardtail, dirt jump, slopestyle, enduro ve downhill
+• Çatal, şok, fren, jant, lastik, göbek ve boya. Taktığın parçayı bisikletin üstünde görürsün, her göbeğin sesi başkadır
+• Full face kask, gözlük, göğüslük, dizlik, forma ve kask kamerası
+• Oyunda bir telefon: arkadaşını havadayken çek, görüntüyü sakla
+• Oyun koluyla da oynanır
+• Telefonuna uyan görüntüyü kendi bulur, istersen sen seçersin
+
+ARKADAŞLARINLA
+Kodu yolla, aynı şehirde sürün. Yarışı başlat, 3, 2, 1 deyince herkes birden kalksın. İstersen sürerken konuş. Hesap açmak gerekmez.
+
+TEK BAŞINA VE İNTERNETSİZ
+Bütün şehir internetsiz de çalışır.
+
+REKLAM YOK
+Coin'i sürerek kazanırsın, her gün bir hediye ve üç görev vardır. Daha çabuk olsun istersen Coin satın alabilirsin. Her bisiklet ve her parça para ödemeden de senin olabilir. Ne aldığını hep önceden görürsün, hiçbir şey şansa kalmaz.
+
+Kaskını tak, basamakları say, frenleri bırak.
+
+YENİLİKLER (2.12.0, en çok 500 karakter)
+Stepdown'a hoş geldin.
+Zıplama düğmesine uzun bas, daha yükseğe zıpla.
+Maçka geldi: ikilisi ve üçlüsüyle uzun bir merdivenli sokak.
+Arkadaşlarınla sür, yarış, sürerken konuş.
+Cebinde bir telefon: arkadaşını çek, görüntüyü sakla.
+Her gün hediye ve üç görev, hafta sonu indirim.
+
+KATEGORİ
+Oyun > Spor
+
+ETİKETLER (listeden seçilir, en yakınları)
+Bisiklet, Ekstrem sporlar, Açık dünya, Çevrimdışı
+
+İLETİŞİM (mağazada görünür)
+[e-posta adresin]
+
+GÖRSELLER (bu klasörde, her dilde aynı)
+Simge: icon-512.png   Öne çıkan görsel: kapak.jpg   Telefon ekran görüntüleri: ekran-1.jpg ... ekran-6.jpg (sırayla)

@@ -1,5 +1,5 @@
 // tools/android/icon.svg -> uygulama simgesinin bütün boyları ve katmanları, açılış simgesi, mağaza simgesi, sekme simgesi.
-// Kullanım: node tools/android/icons.mjs        (çıktılar depoya konur; yalnız çizim değişince çalıştırılır)
+// Kullanım: node tools/android/icons.mjs [yolda geçen söz]     (çıktılar depoya konur; yalnız çizim değişince çalıştırılır. Söz verilirse yalnız adında o geçenler: ios)
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -48,15 +48,20 @@ for (const [name, k] of Object.entries(DENSITY)) {
 const splash = badge({ pad: 18.2, zoom: 1 });
 for (const name of ['xhdpi', 'xxhdpi']) jobs.push([join(RES, 'drawable-' + name, 'splash_icon.png'), splash, 288 * DENSITY[name]]);
 // Mağaza simgesi tam kare verilir, köşelerini Google Play yuvarlar
-jobs.push([join(ROOT, 'android/store/icon-512.png'), plate({ r: 0, zoom: 1.45, full: true }), 512]);
+jobs.push([join(ROOT, 'magaza/icon-512.png'), plate({ r: 0, zoom: 1.45, full: true }), 512]);
 jobs.push([join(ROOT, 'src/icon-64.png'), plate({ r: 20, zoom: 1.48 }), 64]);
 
+// iPhone ve iPad: tek kare, köşelerini iOS keser, saydamlık istemez; açılış simgesi Android'dekinin aynısı
+const IOS = join(ROOT, 'ios/JuniorFreeride/Assets.xcassets');
+jobs.push([join(IOS, 'AppIcon.appiconset/icon.png'), plate({ r: 0, zoom: 1.4, full: true }), 1024]);
+for (const k of [2, 3]) jobs.push([join(IOS, `Splash.imageset/splash@${k}x.png`), splash, 288 * k]);
+
 try {
-  for (const [file, art, size] of jobs) {
+  for (const [file, art, size] of jobs.filter(([file]) => file.slice(ROOT.length).includes(process.argv[2] || ''))) {
     await tab.setViewportSize({ width: size, height: size });
     await tab.setContent(`<style>*{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${art}`);
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, await tab.screenshot({ omitBackground: !file.includes('store') }));
+    writeFileSync(file, await tab.screenshot({ omitBackground: !/store|AppIcon/.test(file) }));
   }
 } finally { await browser.close(); }
 

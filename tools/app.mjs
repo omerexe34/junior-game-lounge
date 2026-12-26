@@ -1,6 +1,7 @@
 // Uygulamanın içine giren klasörü (www/) hazırlar: sayfa, betik, model paketleri, resimler ve hazır dünya. Android ve iOS kabuğu bu klasörü olduğu gibi paketler, oyun komşu dosyalarını oradan okur.
-// Kullanım: node tools/app.mjs [--out klasör] [--paket klasör (dunya-*.bin oradan alınsın)] [--paketsiz] [--yeniden]
+// Kullanım: node tools/app.mjs [--out klasör] [--paket klasör (dunya-*.bin oradan alınsın)] [--paketsiz] [--yeniden] [--magaza]
 //   Hazır dünya yalnız oyunun kaynağı değişince yeniden pişirilir (--yeniden: yine de). Pişirmek Playwright ister; yoksa klasör onsuz hazırlanır, oyun kasabayı telefonda kurar ve geç açılır.
+//   --magaza: mağazada satılan yapım: sınırsız para yoktur (src/main.js BOL_PARA). Google Play'e yalnız bu gider.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,8 +17,8 @@ export function readApp(dir) {
   return { ...files, ...packsOf(files['index.html'], dir).packs };
 }
 /** Klasörü şimdiki kaynaktan hazırlar. packs: hazır dünya bu klasörden alınır; ready: false ise hiç konmaz. Dönen: { dir, files, missing: konamayan hazır dünyalar }. */
-export async function prepareApp({ out = WWW, packs = null, ready = true, again = false, say = () => {} } = {}) {
-  const files = await bundleApp(), page = files['index.html'], old = again || !existsSync(out) ? {} : packsOf(page, out).packs, given = packs ? packsOf(page, packs).packs : {};
+export async function prepareApp({ out = WWW, packs = null, ready = true, again = false, magaza = false, say = () => {} } = {}) {
+  const files = await bundleApp({ magaza }), page = files['index.html'], old = again || !existsSync(out) ? {} : packsOf(page, out).packs, given = packs ? packsOf(page, packs).packs : {};
   for (const name of ['index.html', 'oyun.js', 'veri', ...LEVELS.map(l => `dunya-${l}.bin`)]) rmSync(join(out, name), { recursive: true, force: true });
   const put = (name, body) => { mkdirSync(dirname(join(out, name)), { recursive: true }); writeFileSync(join(out, name), body); };
   for (const [name, body] of Object.entries(files)) put(name, body); say(`sayfa ${kb(page.length)}, betik ${kb(files['oyun.js'].length)}, ${Object.keys(files).length - 2} veri dosyası ${kb(Object.entries(files).reduce((n, [name, b]) => n + (name.startsWith('veri/') ? b.length : 0), 0))}`);
@@ -35,6 +36,6 @@ export async function prepareApp({ out = WWW, packs = null, ready = true, again 
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const a = process.argv.slice(2), opt = n => { const i = a.indexOf('--' + n); return i < 0 ? null : resolve(a[i + 1]); };
-  const { dir, files, missing } = await prepareApp({ out: opt('out') || WWW, packs: opt('paket'), ready: !a.includes('--paketsiz'), again: a.includes('--yeniden'), say: t => console.log('·', t) });
+  const { dir, files, missing } = await prepareApp({ out: opt('out') || WWW, packs: opt('paket'), ready: !a.includes('--paketsiz'), again: a.includes('--yeniden'), magaza: a.includes('--magaza'), say: t => console.log('·', t) });
   console.log(`${dir}: ${Object.keys(files).length} dosya, ${kb(Object.values(files).reduce((n, b) => n + b.length, 0))}`); if (missing.length) console.log('Hazır dünya eksik: npm install --no-save playwright && npx playwright install chromium, sonra yeniden çalıştır.');
 }

@@ -40,6 +40,8 @@ export function createAccount({ store, bus, server, fetch, silent = () => {} }) 
     /** Bu telefonda oturumu kapatır; hesap ve kaydı sunucuda, oyun telefonda kalır. */
     async logout() { const r = await post('/api/logout'); forget(); tell(); return r; },
     async remove(password) { const r = await post('/api/delete', password ? { password } : {}); if (r.ok) { forget(); tell(); } return r; },
+    /** Mağazada ödenen: sunucu Google'a sorup hesaba yazar. purchases: hesaptaki bütün alımlar, { list: [{ id, receipt }] }. */
+    purchase: (id, token) => post('/api/purchase', { id, token }), purchases: () => api('GET', '/api/purchases'),
     report: (id, why) => post('/api/report', { id, why }),
     hides: id => !!data.net?.hide?.includes(id), hide(id, on) { const n = box(), l = (n.hide || []).filter(x => x !== id); if (on) l.push(id); n.hide = l.slice(-200); store.touch(); },
     /** Sesi kısılan sürücü: görünür, duyulmaz. */

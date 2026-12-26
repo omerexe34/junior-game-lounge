@@ -16,6 +16,10 @@ File keyFile = rootProject.file('keystore.properties')
 Properties key = new Properties()
 if (keyFile.exists()) keyFile.withReader('UTF-8') { key.load(it) }
 
+// Mağaza paketi: -Pmagaza (ya da gradle.properties içinde magaza=true). Google Play Billing kitaplığı ve src/play altındaki satış sınıfı yalnız bununla girer,
+// sınırsız para yoktur ("npm run app -- --magaza"). Onsuz derlenen, eskisi gibi satışsız deneme uygulamasıdır.
+boolean magaza = providers.gradleProperty('magaza').isPresent() && providers.gradleProperty('magaza').get() != 'false'
+
 android {
     namespace = 'com.juniorfreeride.game'
     compileSdk = 36
@@ -40,6 +44,8 @@ android {
         }
     }
 
+    if (magaza) sourceSets { main { java.srcDir 'src/play/java' } }
+
     androidResources {
         noCompress.addAll(['bin', 'webp']) // zaten sıkışık: telefon onları bir kez daha açmakla uğraşmasın
     }
@@ -52,6 +58,16 @@ android {
             signingConfig = signingConfigs.findByName('yayin')
         }
     }
+}
+
+dependencies {
+    // Sürüm 9'la yeni uygulama ve güncelleme 31 Ağustos 2028'e dek kabul edilir (developer.android.com/google/play/billing/deprecation-faq)
+    if (magaza) implementation 'com.android.billingclient:billing:9.2.1'
+}
+
+// Mağazaya giden tek dosya AAB'dir: sınırsız paralı oyun oraya yanlışlıkla gitmesin
+if (!magaza) tasks.matching { it.name ==~ /bundle(Release|Debug)/ }.configureEach {
+    doFirst { throw new GradleException('Mağaza paketi (AAB) böyle üretilmez: önce "npm run app -- --magaza", sonra "./gradlew bundleRelease -Pmagaza".') }
 }
 
 /** Derlenmiş oyunu uygulamanın içine, assets/www altına koyar: www klasörü ("npm run app"), o yoksa depo kökündeki tek dosyalı index.html. */
@@ -71,6 +87,10 @@ abstract class GamePage extends DefaultTask {
     @PathSensitive(PathSensitivity.RELATIVE)
     abstract ConfigurableFileCollection getSources()
 
+    /** Mağaza paketi mi: sayfanın yapımı (npm run app -- --magaza) da öyle olmalı. */
+    @Input
+    abstract Property<Boolean> getStore()
+
     /** Depo kökü: özet hesabında dosya adları buna göre yazılır. */
     @Internal
     abstract DirectoryProperty getRoot()
@@ -89,6 +109,11 @@ abstract class GamePage extends DefaultTask {
         boolean folder = current(new File(app.dir, 'index.html'))
         if (!folder && !page.files.any(current)) {
             throw new GradleException('Oyun eski: www klasörü ve index.html şimdiki src ve assets klasörlerinden üretilmemiş. Depo kökünde "npm run app" çalıştır, sonra yeniden dene.')
+        }
+        boolean sold = head(folder ? new File(app.dir, 'index.html') : page.files.find(current), 8000).contains('<meta name="magaza" content="1">')
+        if (sold != store.get()) {
+            throw new GradleException(sold ? 'www klasöründeki oyun mağaza yapımı. Deneme uygulaması için "npm run app", mağaza paketi için -Pmagaza ver.'
+                : 'www klasöründeki oyun deneme yapımı, sınırsız para açık gelirdi. Depo kökünde "npm run app -- --magaza" çalıştır, sonra yeniden dene.')
         }
         // Hazır dünyanın başlığı da aynı özeti taşır; eskisini oyun kullanmaz, uygulamayı boşuna büyütürdü
         def ready = folder ? app.files.findAll { it.name ==~ /dunya-\w+\.bin/ && head(it, 400).contains('"kaynak":"' + own + '"') } : []
@@ -121,6 +146,7 @@ androidComponents {
         def task = tasks.register("${variant.name}GamePage", GamePage) {
             app.from('../../www') // depo kökünde "npm run app" üretir
             page.from('../../index.html')
+            store = magaza
             root = layout.projectDirectory.dir('../..')
             sources.from(fileTree('../../src'), fileTree('../../assets'))
         }
