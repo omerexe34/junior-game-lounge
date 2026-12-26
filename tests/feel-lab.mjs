@@ -112,7 +112,7 @@ export function createLab(W) {
   }
 
   /** Yarış: yerdeki okları izleyen acemi. -> görevin son olayı ({ state, medal, time, reason }) */
-  function race(level, r, k, { limit = 260, auto = true } = {}) {
+  function race(level, r, k, { limit = 260, auto } = {}) {
     const g = createGame(W, { level, guide: true, auto }), q = r.points[0], x = q.x - Math.sin(q.yaw) * 2.5, z = q.z - Math.cos(q.yaw) * 2.5; let end = null;
     g.ph.place(x, ground.height(x, z, q.y + 1), z, q.yaw);
     g.missions.start(g.missions.list.find(i => i.src === r).id); g.bus.on('mission', e => { if (e.state !== 'start') end = e; });
