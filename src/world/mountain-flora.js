@@ -5,7 +5,7 @@ import { clamp, lerp, rng } from '../core/math.js';
  * Yakın ağaç: eğri gövde + dallar + alfa kartlardan yaprak kümeleri. Uzak ağaç: aynı kartların 2B canvas'a
  * derinlik sırasıyla boyanmış hâli, tek dörtgen.
  */
-const TAU = Math.PI * 2, T = 256;
+const TAU = Math.PI * 2, T = 256, AW = 1024, AH = 512; // T: karo, AW, AH: doku (piksel)
 export const TILE = { needle: 0, olive: 1, plane: 2, cypress: 3, maki: 4, heath: 5, grass: 6, bark: 7, spray: 8 };
 const BASE = ['#55653a', '#747e5c', '#66793a', '#3d4b30', '#55633a', '#7d6a62', '#a8976b', '#7a6a5b'];
 /** Çam karosu ikiye bölünür: üst yarı (needle) dal demetinin yandan, alt yarı (spray) sürgünlü dalın üstten görünüşü. [sol, üst, en, boy] piksel. */
@@ -14,12 +14,12 @@ const tileUV = (t, u, v) => { const [x, y, w, h] = tileBox(t); return [(x + 3 + 
 const mixHex = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
 
 /**
- * 8 karo: çam iğnesi, zeytin, çınar, servi, maki, funda, kuru ot, kabuk. {canvas, data}
+ * 8 karo: çam iğnesi, zeytin, çınar, servi, maki, funda, kuru ot, kabuk.
  * Yapraklar gerçek boydadır (çam iğnesi 13 cm, zeytin 6 cm, maki 3 cm): iri yapraklı kart uzaktan maket gibi durur. Her karo arkadan öne katman katman boyanır; bir katmanda
  * aynı tondaki yaprakların hepsi tek yolda toplanır, çünkü telefonda tuvalin işi yaprak sayısıyla değil yol sayısıyla artar.
  */
-export function paintLeafAtlas() {
-  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round';
+function paintLeaves() {
+  const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH; const g = cv.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round';
   const tile = (i, fn) => { g.save(); g.beginPath(); g.rect((i % 4) * T, (i >> 2) * T, T, T); g.clip(); g.translate((i % 4) * T, (i >> 2) * T); fn(rng(400 + i)); g.restore(); };
   /** depth katman, tones: koyudan açığa renkler. put(d, ink): d 0 arka .. 1 ön; ink(k) k tonunun (0..1) yolunu verir. w: çizgi kalınlığı, 0 ise yollar doldurulur. */
   const heap = (depth, tones, w, put) => { for (let d = 0; d < depth; d++) { const n = tones.length, P = tones.map(() => new Path2D()); put(depth > 1 ? d / (depth - 1) : 1, k => P[clamp(k * n | 0, 0, n - 1)]); P.forEach((q, i) => { if (w) { g.strokeStyle = tones[i]; g.lineWidth = w; g.stroke(q); } else { g.fillStyle = tones[i]; g.fill(q); } }); } };
@@ -52,14 +52,18 @@ export function paintLeafAtlas() {
     heap(3, ramp(7, '#5d4d41', '#7a6a5b', '#8f7f6e', '#a08a76'), 0, (d, ink) => { for (let k = 0; k < 150; k++) { const x = r.range(3, W), y = r.range(-40, T), w = r.range(8, 19), h = r.range(24, 62), P = ink(r()), J = Array.from({ length: 6 }, () => r.range(-3.5, 3.5)); for (const o of [-W, 0, W]) if (x + o < T && x + o + w > 0) { P.moveTo(x + o + J[0], y); P.lineTo(x + o + w * 0.6, y - 3 + J[1]); P.lineTo(x + o + w + J[2], y + h * 0.3); P.lineTo(x + o + w + J[3], y + h * 0.8); P.lineTo(x + o + w * 0.4, y + h + J[4]); P.lineTo(x + o + J[5], y + h * 0.7); } } });
     heap(1, ['rgba(38,29,23,.5)', 'rgba(190,168,146,.35)'], 1.1, (d, ink) => { for (let k = 0; k < 420; k++) { const x = r.range(3, T - 3), y = r.range(0, T), P = ink(r()); P.moveTo(x, y); P.lineTo(x + r.range(-1.5, 1.5), y + r.range(4, 14)); } });
   });
-  return { canvas: cv, tex: toTexture(cv, i => BASE[i], 4, 2) };
+  return cv;
 }
-/** Saydam piksellere taban rengi yayar (kenarda siyah hâle olmasın), DataTexture döndürür. */
-function toTexture(cv, base, cols, rows) {
-  const W = cv.width, H = cv.height, img = cv.getContext('2d').getImageData(0, 0, W, H).data, out = new Uint8Array(W * H * 4), C = [];
-  for (let i = 0; i < cols * rows; i++) { const n = parseInt(base(i).slice(1), 16); C.push([n >> 16, (n >> 8) & 255, n & 255]); }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = (y * W + x) * 4, d = ((H - 1 - y) * W + x) * 4, a = img[s + 3], b = C[Math.floor(y / H * rows) * cols + Math.floor(x / W * cols)], k = a / 255; for (let q = 0; q < 3; q++) out[d + q] = Math.round(b[q] * (1 - k) + img[s + q] * k); out[d + 3] = a; }
-  const t = new THREE.DataTexture(out, W, H); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+/** Tuvalin pikselleri, alttan üste. Saydam yerlerin rengi karonun kendi rengidir (base): küçültülen dokuda yaprağın kenarı kararmasın. */
+function pixels(cv, base) {
+  const img = cv.getContext('2d').getImageData(0, 0, AW, AH).data, out = new Uint8Array(AW * AH * 4), C = base.map(c => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; });
+  for (let y = 0; y < AH; y++) for (let x = 0; x < AW; x++) { const s = (y * AW + x) * 4, d = ((AH - 1 - y) * AW + x) * 4, a = img[s + 3], b = C[Math.floor(y / T) * 4 + Math.floor(x / T)], k = a / 255; for (let q = 0; q < 3; q++) out[d + q] = Math.round(b[q] * (1 - k) + img[s + q] * k); out[d + 3] = a; }
+  return out;
+}
+/** Yaprakların (near) ve uzak afişlerin (far) pikselleri. On binlerce çizgi telefonda bir saniyeyi bulur: pişmiş dünyada hazır gelirler (nature.js). */
+export function paintAtlases(plants) { const cv = paintLeaves(); return { near: pixels(cv, BASE), far: pixels(paintFar(cv, plants), DEEP) }; }
+export function atlasTexture(data) {
+  const t = new THREE.DataTexture(data, AW, AH); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
 /** Tek ağaç/çalı kalıbı kurar. */
@@ -134,19 +138,21 @@ function bush(seed, h, tile, n, size) { const P = new Plant(seed), c = [0, h * 0
 /** Dik kartlı ot/funda. */
 function tuft(seed, w, h, tile, n, k) { const P = new Plant(seed), { r } = P; for (let i = 0; i < n; i++) { const a = i / n * Math.PI + r() * 0.4, x = r.range(-0.12, 0.12), z = r.range(-0.12, 0.12); P.card([x, h / 2 - 0.05, z], [Math.cos(a) * w / 2, 0, Math.sin(a) * w / 2], [r.range(-0.06, 0.06), h / 2, r.range(-0.06, 0.06)], tile, [0, 1, 0], k); } return P; }
 
-/** kind -> {plant, r gövde, h gövde yüksekliği, w,H afiş boyutu} */
+/** kind -> {plant, r gövde, H boy, W en, size uzak afişin kenarı (FAR türlerinde)} */
 export function makePlants() {
   const L = {
     cam0: { plant: pine(11, 9.5, 2.8, 0.4, 0.5), r: 0.27 }, cam1: { plant: pine(23, 11.5, 2.8, 0.48, -0.4), r: 0.3 }, cam2: { plant: umbrella(37, 7, 2.9, 0.9), r: 0.22 }, servi: { plant: cypress(5, 9, 0.95), r: 0.3 },
     zeytin0: { plant: olive(61, 4.2, true), r: 0.36 }, zeytin1: { plant: olive(67, 3.6, false), r: 0.3 }, cinar: { plant: plane(71, 12.5), r: 0.5 }, cali: { plant: bush(81, 1.3, 4, 11, 1.25), r: 0 },
     cali2: { plant: bush(83, 0.75, 4, 7, 0.95), r: 0 }, funda: { plant: tuft(85, 0.95, 0.62, 5, 4, 1), r: 0 }, ot: { plant: tuft(87, 0.95, 0.62, 6, 3, 1), r: 0 }, ot2: { plant: tuft(89, 0.75, 0.38, 6, 3, 1.05), r: 0 },
   };
-  for (const k in L) { const e = L[k]; e.geo = e.plant.geometry(); e.geo.computeBoundingBox(); const b = e.geo.boundingBox; e.H = b.max.y; e.W = Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z) * 2; e.tris = e.plant.i.length / 3; } return L;
+  for (const k in L) { const e = L[k]; e.geo = e.plant.geometry(); e.geo.computeBoundingBox(); const b = e.geo.boundingBox; e.H = b.max.y; e.W = Math.max(b.max.x, -b.min.x, b.max.z, -b.min.z) * 2; e.tris = e.plant.i.length / 3; }
+  for (const k of FAR) L[k].size = Math.max(L[k].H, L[k].W) * T / 250; return L; // afişin boyu (m): bitki karonun 250 pikseline sığar
 }
 /** Uzak afişler: 4x2 karo. Işık soldan ve yukarıdan; asıl ışık yine malzemeden gelir. */
 export const FAR = ['cam0', 'cam1', 'cam2', 'servi', 'zeytin0', 'zeytin1', 'cinar', 'cali'];
-export function paintFarAtlas(leaf, plants) {
-  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d'), tiles = new Map();
+const DEEP = ['#4d6533', '#4d6533', '#4d6533', '#33492b', '#707c56', '#707c56', '#64803a', '#55662f'];
+function paintFar(leaf, plants) {
+  const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH; const g = cv.getContext('2d'), tiles = new Map();
   const tinted = (tile, k) => { const q = Math.round(clamp(k, 0.4, 1.2) * 10), id = tile * 100 + q; let c = tiles.get(id); if (c) return c; c = document.createElement('canvas'); c.width = c.height = 128; const h = c.getContext('2d'); h.drawImage(leaf, ...tileBox(tile), 0, 0, 128, 128); h.globalCompositeOperation = 'source-atop'; const d = q / 10; if (d < 1) { h.fillStyle = `rgba(14,22,10,${(1 - d) * 0.95})`; h.fillRect(0, 0, 128, 128); } tiles.set(id, c); return c; };
   FAR.forEach((id, i) => {
     const e = plants[id], P = e.plant, s = 250 / Math.max(e.H, e.W), ox = (i % 4) * T + 128, oy = (i >> 2) * T + 253, X = p => ox + p[0] * s, Y = p => oy - Math.max(0, p[1]) * s; g.save(); g.beginPath(); g.rect((i % 4) * T, (i >> 2) * T, T, T); g.clip();
@@ -156,8 +162,8 @@ export function paintFarAtlas(leaf, plants) {
       const { c, R, U, tile, k } = it.c, wide = v => Math.max(Math.abs(v[0]), Math.hypot(...v) * 0.72) * (v[0] < 0 ? -s : s), up = Math.abs(R[1]) > Math.abs(R[0]) + Math.abs(R[2]), w = up ? R[0] * s : wide(R), ux = up ? wide(U) : U[0] * s, uy = -U[1] * s, light = k + clamp(-c[0] * 0.03, -0.08, 0.08) + it.z * 0.02;
       g.setTransform(w / 64, -R[1] * s / 64, -ux / 64, -uy / 64, X(c), oy - c[1] * s); g.drawImage(tinted(tile, light), -64, -64, 128, 128); g.setTransform(1, 0, 0, 1, 0, 0);
     }
-    g.restore(); e.far = { i, size: 250 / s * (T / 250) };
+    g.restore();
   });
-  return toTexture(cv, i => ['#4d6533', '#4d6533', '#4d6533', '#33492b', '#707c56', '#707c56', '#64803a', '#55662f'][i], 4, 2);
+  return cv;
 }
 export const farUV = (i, u, v) => [((i % 4) + 0.004 + u * 0.992) / 4, 1 - ((i >> 2) + 0.004 + (1 - v) * 0.992) / 2];

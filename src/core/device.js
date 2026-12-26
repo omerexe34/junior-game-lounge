@@ -39,11 +39,11 @@ export function steady60(name = '') {
 
 /** Ekran kartının açık adı; gizleniyorsa boş döner. */
 export function gpuName(gl) {
-  try {
-    const e = gl.getExtension('WEBGL_debug_renderer_info'), n = String((e && gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '');
-    return /^(webkit webgl|generic renderer|mozilla)$/i.test(n.trim()) ? '' : n;
-  } catch { return ''; }
+  try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return plain((e && gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER)); } catch { return ''; }
 }
+const plain = n => (/^(webkit webgl|generic renderer|mozilla)?$/i.test(String(n || '').trim()) ? '' : String(n));
+/** Sayfanın ön denetiminde (src/index.html) okunan ad; okunamadıysa null. */
+export const seenCard = () => (globalThis.__kart ? plain(globalThis.__kart) : null);
 
 const VERT = '#version 300 es\nvoid main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1.; gl_Position = vec4(p, 0., 1.); }';
 // Oyunun zemin gölgelendiricisi ayarında yük: dört doku okuması ve yüz kadar çarp-topla
@@ -77,8 +77,9 @@ export function benchmark(gl, { now = () => performance.now(), limit = 180 } = {
 /** Bu ölçünün altı 'low' sayılır (milyon piksel/sn; yaklaşık 100 GFLOPS sınıfı). */
 export const MID_SCORE = 260;
 
-/** Geçici bir bağlam açar, bakar ve kapatır. { name, score (yalnız ad yetmezse) } */
+/** Kartın adı ve, ad yetmezse, ölçüsü: { name, score }. Ön denetimin okuduğu ad yetiyorsa bağlam açılmaz; yoksa geçici bir bağlam açar, bakar ve kapatır. */
 export function probeGpu({ needScore = n => gpuLevel(n) === null, doc = globalThis.document } = {}) {
+  const seen = seenCard(); if (seen !== null && !needScore(seen)) return { name: seen, score: null };
   let gl = null; try {
     const c = doc.createElement('canvas'); c.width = c.height = 16; gl = c.getContext('webgl2', { antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) return { name: '', score: null };
     const name = gpuName(gl); return { name, score: needScore(name) ? benchmark(gl) : null };

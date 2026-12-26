@@ -11,7 +11,7 @@ import { decode, encode } from '../src/core/paket.js'; import { GRAIN } from '..
 const EACH = [0, 1], FLAT = [0, 1, 4], RULES = [
   [/^arazi\.base$/, t => [{ s: 4, way: FLAT, row: t.W, mix: 1, step: 3 }]], [/^(arazi\.green|temas\.bare)$/, t => [{ way: FLAT, row: t.W }]], [/^temas\.dark$/, t => [{ way: FLAT, row: t.W, step: 3 }]],
   [/^arazi\.paint\.(soft|hard)$/, t => [{ s: 3, way: FLAT, row: t.nx, mix: 1, step: 3 }, { s: 3, way: FLAT, row: t.nx, step: 3 }]], [/^arazi\.paint\./, t => [{ way: FLAT, row: t.nx }]],
-  [/^yer\.box$/, { s: 6, way: EACH }], [/^yer\.(top|skin)\.P$/, { s: 3, f: GRAIN, way: EACH }], [/^bitki\.stands\.\w+\.a$/, { s: 9, f: 1024, way: EACH }],
+  [/^yaprak\./, { s: 4, way: FLAT, row: 1024, mix: 1, step: 3 }, { s: 4, way: FLAT, row: 1024, step: 3 }], [/^yer\.box$/, { s: 6, way: EACH }], [/^yer\.(top|skin)\.P$/, { s: 3, f: GRAIN, way: EACH }], [/^bitki\.stands\.\w+\.a$/, { s: 9, f: 1024, way: EACH }],
   [/^canli\.\w+\.points\.position$/, { s: 3, f: 1e4 / 3, way: EACH }], [/^canli\.\w+\.points\.uv$/, { s: 2, way: EACH }], [/^canli\.\w+\.points\./, { s: 4, way: EACH }],
   [/\.position$/, { s: 3, f: 1024, way: EACH }], [/\.uv$/, { s: 2, f: 512, way: EACH }], [/(\.|^)index$|^canli\.\w+\.levels\./, { way: 1 }, { s: 3, way: EACH }, { way: 2 }],
   [/\.(normal|soft|hard|lay|color|base)$/, { s: 4, way: EACH }], [/^esya\.(solid|leaves)\.data$/, { s: 4, way: 3 }], [/\.rec$/, { s: 8, f: -1, way: EACH }], [/./, { way: EACH }],

@@ -8,7 +8,7 @@ import { mountainField, nearTrail } from './mountain-field.js';
 import { PIT } from './mountain-park-plan.js';
 import { MILL, FARM, terraced } from './mountain-olive-plan.js';
 import { SUMMIT } from './mountain-lines.js';
-import { FAR, farUV, makePlants, paintFarAtlas, paintLeafAtlas } from './mountain-flora.js';
+import { FAR, atlasTexture, farUV, makePlants, paintAtlases } from './mountain-flora.js';
 /**
  * Bitki örtüsü: kızılçam ormanı, zeytinlik, maki, funda, kuru ot ve kaya.
  * Yakında tür başına tek InstancedMesh: 16 m'lik karelerden, yakından uzağa ve yalnız bakılan yöne doğru doldurulur;
@@ -52,7 +52,7 @@ function posters(stands, plants) {
   for (const kind of FAR) { const S = stands[kind]; if (S) for (let i = 0; i < S.n; i++) { const k = at(S.a, i * STRIDE); size.set(k, (size.get(k) || 0) + 1); } }
   for (const [k, n] of size) parts.set(k, { n: 0, p: new Float32Array(n * 12), nor: new Float32Array(n * 12), u: new Float32Array(n * 8), c: new Float32Array(n * 12), a: new Float32Array(n * 12), o: new Float32Array(n * 4), i: n * 4 > 65535 ? new Uint32Array(n * 6) : new Uint16Array(n * 6) });
   FAR.forEach((kind, fi) => {
-    const S = stands[kind]; if (!S) return; const unit = plants[kind].far.size, uv = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => farUV(fi, u, v));
+    const S = stands[kind]; if (!S) return; const unit = plants[kind].size, uv = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => farUV(fi, u, v));
     for (let i = 0; i < S.n; i++) {
       const A = S.a, o = i * STRIDE, F = parts.get(at(A, o)), b = F.n++ * 4, s = A[o + 3], w = unit / 2 * s * (A[o + 4] > 3.14 ? -1 : 1), h = unit * s;
       for (let q = 0; q < 4; q++) {
@@ -164,8 +164,8 @@ export function createNature({ scene, batch, ground, quality = {}, plans = [], k
   const { counts, stands } = hot?.bitki || plant({ batch, ground, quality, plans, keep }); if (baking) store('bitki', { counts, stands: Object.fromEntries(Object.entries(stands).map(([k, { n, a }]) => [k, { n, a: a.subarray(0, n * STRIDE) }])) }); if (typeof document === 'undefined') return { counts, stands, update() {}, setDetail() {} };
   const level = quality.level || 'high', R = { low: 40, mid: 56, high: 74 }[level] ?? 60, Rg = { low: 26, mid: 36, high: 48 }[level] ?? 36;
   // ---- Çizim
-  const plants = makePlants(), leaf = paintLeafAtlas(), farMap = paintFarAtlas(leaf.canvas, plants), lite = level === 'low';
-  const near = lodMaterial(leaf.tex, R, 9, 'yakin', lite, 0.05), bush = lodMaterial(leaf.tex, R, 9, 'cali', lite, 0.05), low = lodMaterial(leaf.tex, Rg, 10, 'yer', lite, 0.07), far = lodMaterial(farMap, R, 9, 'uzak', lite, 0);
+  const plants = makePlants(), paint = hot?.yaprak || store('yaprak', paintAtlases(plants)), leaf = atlasTexture(paint.near), farMap = atlasTexture(paint.far), lite = level === 'low';
+  const near = lodMaterial(leaf, R, 9, 'yakin', lite, 0.05), bush = lodMaterial(leaf, R, 9, 'cali', lite, 0.05), low = lodMaterial(leaf, Rg, 10, 'yer', lite, 0.07), far = lodMaterial(farMap, R, 9, 'uzak', lite, 0);
   const root = new THREE.Group(), LOW = new Set(['cali2', 'funda', 'ot', 'ot2']), CAP = { ot: 1900, ot2: 1500, cali: 420, cali2: 420, funda: 420 }; root.name = 'bitki'; root.matrixAutoUpdate = false;
   for (const g of posters(stands, plants)) { const m = new THREE.Mesh(g, far); m.matrixAutoUpdate = false; m.name = 'afis'; root.add(m); }
   const white = new THREE.Color(1, 1, 1), kinds = Object.keys(plants).filter(k => stands[k]).map(kind => {

@@ -8,7 +8,7 @@ const box = (init = {}) => { const m = new Map(Object.entries(init)); return { m
 const shell = (json = '', stamp = '0') => ({ json, stamp, saves: 0, load() { return this.json; }, saved() { return this.stamp; }, save(j, s) { this.json = j; this.stamp = s; this.saves++; } });
 const KEY = 'junior-freeride', STAMP = KEY + '.an', save = money => JSON.stringify({ v: 1, money });
 
-test('yedek, oyunun kendi kayıt anahtarını kullanır', () => assert.equal(SAVE_KEY, STORE_KEY));
+test('yedek ve sayfanın başındaki betik, oyunun kendi kayıt anahtarını kullanır', () => { assert.equal(SAVE_KEY, STORE_KEY); assert.ok(readFileSync(new URL('../src/erken.js', import.meta.url), 'utf8').includes(`getItem('${STORE_KEY}')`)); });
 
 test('WebView deposu silinmişse kayıt yedekten gelir', () => {
   const s = box(), n = shell(save(900), '500');
