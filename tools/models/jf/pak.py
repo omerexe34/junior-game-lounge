@@ -5,7 +5,8 @@ köşeleri üçgen sırasında komşularından tahmin eder ve artıkları kanal 
 
 dosya:  'JFM2' u32 | başlık boyu u32 | başlık (deflate JSON) | düzey 0 kanalları | düzey 1 ... (her kanal ayrı deflate)
 başlık: mats, meta, step (düzey başına konum adımı, m), nb (normal biti), aq (gölge adımı), parts: ad -> {o, s, x?, alt?, l: [[köşe, indis, indis baytı] ya da null]}, lv: düzey -> kanal boyları
-kanallar: indis | konum alt, üst bayt | normal alt, üst | gölge | malzeme | derili parçalarda: uv alt, üst | kemik+ağırlık+dalga | alt konum alt, üst | alt normal"""
+kanallar: indis | konum alt, üst bayt | normal alt, üst | gölge | malzeme | derili parçalarda: uv alt, üst | kemik+ağırlık+dalga | alt konum alt, üst | alt normal | ikiz alt, üst
+ikiz: keskin kenarda aynı noktada duran köşelerin ikincisi konumunu k köşe öncesinden alır (0: yok, derili parçada hep 0); artığı 0 yazılır"""
 import json, struct, zlib
 import numpy as np
 import ctypes
@@ -46,6 +47,15 @@ def _predict(idx, A, near, npar):
     assert nxt == nv; return R
 
 
+def _twins(P):
+    """Her köşe için aynı konumdaki en yakın önceki köşeye uzaklık; yoksa 0."""
+    last, out = {}, np.zeros(len(P), np.int64)
+    for v, p in enumerate(map(tuple, P.tolist())):
+        u = last.get(p); last[p] = v
+        if u is not None and v - u < 65536: out[v] = v - u
+    return out
+
+
 def _zig(r): r = ((r.astype(np.int64) + 32768) & 65535) - 32768; u = np.where(r < 0, -2 * r - 1, 2 * r); return (u & 255).astype(np.uint8), (u >> 8).astype(np.uint8)
 def _first(idx, nv):
     """Köşeleri ilk geçiş sırasına dizer (okuyucu yeni köşeyi 'sıradaki' diye tanır)."""
@@ -71,7 +81,7 @@ def pack(data):
     J, P = read1(data); nl = max((len(l) for l in P.values()), default=0); H = {'mats': J['mats'], 'meta': J['meta'], 'step': STEP, 'nb': NB, 'aq': AQ, 'parts': {}, 'lv': []}; body = b''
     for name, p in J['parts'].items(): H['parts'][name] = {'o': p['o'], 's': p['s'], **({'x': 1, 'alt': p.get('alt', [])} if p.get('x') else {}), 'l': []}
     for L in range(nl):
-        ch = [[] for _ in range(13)]
+        ch = [[] for _ in range(14)]
         for name, lv in P.items():
             p, h = J['parts'][name], H['parts'][name]
             if L >= len(lv): continue
@@ -80,13 +90,13 @@ def pack(data):
             cols = [np.round(u16[:, 0:3] * k), np.round(i16[:, 4:6] / 32767 * nq)]; npar = 3
             if soft: cols = [cols[0], u16[:, 6:8] >> UVS, cols[1]]; npar = 5
             cols += [np.round(raw[:, 7:8] / AQ[L]), raw[:, 6:7]] + ([raw[:, 16:24]] if soft else []); A = np.column_stack(cols).astype(np.int64); R = _predict(idx, A, 2, npar)
-            eb = bytes(mo.encode_index_buffer(idx.astype(np.uint32), len(idx), nv)); h['l'].append([nv, len(idx), len(eb)]); ch[0].append(eb); pos, rest = R[:, :3], R[:, npar:]; lo, hi = _zig(pos.T); ch[1].append(lo.tobytes()); ch[2].append(hi.tobytes()); lo, hi = _zig(rest[:, :2].T); ch[3].append(lo.tobytes()); ch[4].append(hi.tobytes()); ch[5].append((rest[:, 2] & 255).astype(np.uint8).tobytes()); ch[6].append((rest[:, 3] & 255).astype(np.uint8).tobytes())
+            tw = _twins(A[:, :3]) if not soft else np.zeros(nv, np.int64); R[tw > 0, :3] = 0; ch[13].append(np.stack([tw & 255, tw >> 8]).astype(np.uint8).tobytes()); eb = bytes(mo.encode_index_buffer(idx.astype(np.uint32), len(idx), nv)); h['l'].append([nv, len(idx), len(eb)]); ch[0].append(eb); pos, rest = R[:, :3], R[:, npar:]; lo, hi = _zig(pos.T); ch[1].append(lo.tobytes()); ch[2].append(hi.tobytes()); lo, hi = _zig(rest[:, :2].T); ch[3].append(lo.tobytes()); ch[4].append(hi.tobytes()); ch[5].append((rest[:, 2] & 255).astype(np.uint8).tobytes()); ch[6].append((rest[:, 3] & 255).astype(np.uint8).tobytes())
             if soft:
                 lo, hi = _zig(R[:, 3:5].T); ch[7].append(lo.tobytes()); ch[8].append(hi.tobytes()); ch[9].append((rest[:, 4:12].T & 255).astype(np.uint8).tobytes())
                 for a in alts:
                     a = np.ascontiguousarray(a[seq]); d, nn = a.view('<i2')[:, :3].astype(np.int64), a.view(np.int8)[:, 6:8].astype(np.int64); B = np.column_stack([np.round(d / 4), np.round(nn / 2).clip(-63, 63)]).astype(np.int64); Q = _predict(idx, B, 5, 0); lo, hi = _zig(Q[:, :3].T); ch[10].append(lo.tobytes()); ch[11].append(hi.tobytes()); ch[12].append((Q[:, 3:].T & 255).astype(np.uint8).tobytes())
         sizes = []
-        for c in ch: z = b''.join(c); z = _deflate(z) if z else b''; sizes.append(len(z)); body += z
+        for i, c in enumerate(ch): z = b''.join(c); z = z if i < 13 or any(z) else b''; z = _deflate(z) if z else b''; sizes.append(len(z)); body += z
         while sizes and sizes[-1] == 0: sizes.pop()
         H['lv'].append(sizes)
     hd = _deflate(json.dumps(H, ensure_ascii=False, separators=(',', ':')).encode()); return b'JFM2' + struct.pack('<I', len(hd)) + hd + body

@@ -9,6 +9,7 @@ import { image, imageNames } from '../../src/models/images.js';
 import { createRider } from '../../src/models/rider.js';
 import { B, SIDE_N } from '../../src/models/rider-rig.js';
 import { byId, DEFAULT_LOADOUT, FACTORY, ITEMS, fits } from '../../src/data/catalog.js';
+import { installToneMapping } from '../../src/world/ton.js';
 
 const V = (...a) => new THREE.Vector3(...a), M4 = () => new THREE.Matrix4();
 const KIN = ['firtina', 'poyraz', 'yoruk', 'keci', 'taklaci']; // dükkândaki parça, uyduğu ilk bisikletten çekilir
@@ -17,8 +18,8 @@ const KIN = ['firtina', 'poyraz', 'yoruk', 'keci', 'taklaci']; // dükkândaki p
  * dir: bakış yönü, roll: kameranın o yön çevresindeki eğimi (rad ya da ölçü setinden hesap).
  */
 function partShot(i, dir, keep, { bring = null, roll = 0 } = {}) {
-  const bike = i.bike || KIN.find(id => fits(i, byId[id])), mats = pack(bike).mats, b = createBike({ ...DEFAULT_LOADOUT, bike, [i.slot]: byId[i.id] ? i.id : FACTORY[i.slot] }, { quality: { level: 'high' } }); b.update({ crank: 0, steer: 0, wheelF: 0.2, wheelR: 0.2 });
-  const g = b.group.children[0].geometry, I = g.index.array, M = g.attributes.aMix.array, P = g.attributes.position.array, at0 = P.slice(), parts = g.userData.parts, k = SCALE / 32767, out = [];
+  const bike = i.bike || KIN.find(id => fits(i, byId[id])), b = createBike({ ...DEFAULT_LOADOUT, bike, [i.slot]: byId[i.id] ? i.id : FACTORY[i.slot] }, { quality: { level: 'high' } }); b.update({ crank: 0, steer: 0, wheelF: 0.2, wheelR: 0.2 });
+  const mats = b.mats, g = b.group.children[0].geometry, I = g.index.array, M = g.attributes.aMix.array, P = g.attributes.position.array, at0 = P.slice(), parts = g.userData.parts, k = SCALE / 32767, out = [];
   for (let t = 0, at = 0; t < g.userData.main; t += 3) {
     while (parts[at + 1]?.[1] <= t) at++; const slot = parts[at][0], v = I[t] * 4, mat = mats[M[v]], p = [at0[v] * k, at0[v + 1] * k, at0[v + 2] * k]; if (!keep(slot, mat, p, b.points)) continue; const d = bring?.(slot, mat, p, b.points);
     for (let e = 0; e < 3; e++) { const c = I[t + e]; out.push(c); if (d) for (let n = 0; n < 3; n++) P[c * 4 + n] = at0[c * 4 + n] + d[n] / k; }
@@ -74,13 +75,13 @@ const SHOT = {
   shoes: i => gearShot({ shoes: i.id, pants: 'pt_sort' }, [0.12, 0.34, 1], (slot, name) => slot === 'ayak' && !name.startsWith('corap'), { bind: true, place: shoes() }),
 };
 
-/** Fabrika parçasının resmi ('ma_orj.dh40', bike-kit.js pictureOf) o modeli taşıyan ilk bisikletten çekilir. */
+/** Fabrika parçasının resmi ('ma_orj.rox40', bike-kit.js pictureOf) o modeli taşıyan ilk bisikletten çekilir. */
 function stockItem(id) { const { slot } = byId[id.split('.')[0]]; return { id, slot, bike: ITEMS.find(b => b.slot === 'bike' && pictureOf(byId[FACTORY[slot]], b) === id).id }; }
 
 /** list: [[kimlik, { w, h }]...] */
 export async function shoot(list, ss = 3) {
   await Promise.all(imageNames.map(n => image(n).ready));
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); installToneMapping(renderer); renderer.toneMappingExposure = 0.84; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer), cam = new THREE.PerspectiveCamera(13, 1, 0.1, 60), out = {}; scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = 0.62;
   const key = new THREE.DirectionalLight('#fff4e2', 2.7), rim = new THREE.DirectionalLight('#dcebff', 1.7); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.008; for (const e of ['left', 'right', 'top', 'bottom']) key.shadow.camera[e] = (e === 'left' || e === 'bottom' ? -1 : 1) * 1.25; scene.add(key, key.target, rim, rim.target);
   const gl = renderer.getContext(), cv = document.createElement('canvas'), g = cv.getContext('2d');
