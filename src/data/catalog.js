@@ -45,7 +45,7 @@ export const ITEMS = [
   B('keci', 'Ferrum Billy Goat', 8500, 'Jumps, barspins, tailwhips',
     { speed: 46, accel: 62, jump: 70, air: 82, susp: 32, agility: 85 }, { wheelR: 0.338, wheelbase: 1.06, hta: 69, travelF: 0.1, travelR: 0, fork: 'single', shock: false, bars: 0.76, rise: 0.07, stem: 0.04 }, { frame: '#e8ecef', accent: '#f2560a', text: '#121214', fork: '#f2560a' }, 2),
   B('cakal', 'Aspire Jackal 24', 11000, 'Walls, rails, stair gaps',
-    { speed: 42, accel: 74, jump: 80, air: 86, susp: 24, agility: 96 }, { wheelR: 0.31, wheelbase: 0.99, hta: 70.5, travelF: 0.08, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.09, stem: 0.04 }, { frame: '#e0b21c', accent: '#17181a', fork: '#17181a' }, 3),
+    { speed: 42, accel: 74, jump: 80, air: 86, susp: 24, agility: 96 }, { wheelR: 0.31, wheelbase: 0.99, hta: 70.5, travelF: 0.08, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.09, stem: 0.04 }, { frame: '#ffc400', accent: '#141517', fork: '#17181a' }, 3),
   B('poyraz', 'DR Ibex', 14000, 'Pedal up, fly down',
     { speed: 64, accel: 66, jump: 58, air: 58, susp: 60, agility: 66 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.264, hta: 64, travelF: 0.17, travelR: 0.16, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#5a189a', accent: '#dfe2e8', text: '#dfe2e8', fork: '#5a189a' }, 3),
   B('sahin', 'Trax Recess', 19000, 'Park laps, big jumps',
