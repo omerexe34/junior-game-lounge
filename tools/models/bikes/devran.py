@@ -68,11 +68,12 @@ def ridge(line, cut):
     return g
 
 
+def sst(x, a, b): """0'dan 1'e yumuşak geçiş: uçlarında kırık bırakmaz, boyada basamak görünmez."""; q = np.clip((x - a) / (b - a), 0, 1); return q * q * (3 - 2 * q)
 # alt borunun önde kırılan yanağı: sırtı ışıkta, ön yüzü gölgede kalır
-DN = ip((0, -.004), (.3, -.004), (.7, -.006), (1, -.008)); _dc = lambda t, n: np.where((t > .16) & (t < .93), np.maximum(DN(t) - n, 0) * .92 * np.clip((t - .16) / .12, 0, 1) * np.clip((.93 - t) / .34, 0, 1), 0)
-TN = ip((0, .004), (.3, .0050), (.85, .0060), (1, .008)); _tc = lambda t, n: np.where((t > .12) & (t < .84), np.maximum(TN(t) - n, 0) * .52 * np.clip((t - .12) / .15, 0, 1) * np.clip((.84 - t) / .24, 0, 1) * np.clip((n + .042) / .014, 0, 1), 0)  # üst borunun altına kaçan yanağı
+DN = ip((0, -.004), (.3, -.004), (.7, -.006), (1, -.008)); _dc = lambda t, n: np.where((t > .16) & (t < .93), np.maximum(DN(t) - n, 0) * .92 * sst(t, .16, .30) * (1 - sst(t, .60, .93)), 0)
+TN = ip((0, .004), (.3, .0050), (.85, .0060), (1, .008)); _tc = lambda t, n: np.where((t > .12) & (t < .84), np.maximum(TN(t) - n, 0) * .52 * sst(t, .12, .28) * (1 - sst(t, .60, .84)) * sst(n, -.042, -.026), 0)  # üst borunun altına kaçan yanağı
 LA, LB = V(.5905, .3720) + B2, H(L * .72, -.012) + B2; _lu = M.unit(LB - LA); _ll = np.linalg.norm(LB - LA)  # kafada üst borunun saçağı: altında gölge veren basamak
-def eave(y, z): t = ((y - LA[0]) * _lu[0] + (z - LA[1]) * _lu[1]) / _ll; n = (y - LA[0]) * _lu[1] - (z - LA[1]) * _lu[0]; d = np.interp(t, [0, .25, .85, 1.02], [0, .0062, .0062, 0]); return _val(W, y, z) - np.where(n < 0, d * np.interp(-n, [0, .0018, .012, .050], [0, 1, .85, 0]), 0)
+def eave(y, z): t = ((y - LA[0]) * _lu[0] + (z - LA[1]) * _lu[1]) / _ll; n = (y - LA[0]) * _lu[1] - (z - LA[1]) * _lu[0]; d = .0062 * sst(t, 0, .35) * (1 - sst(t, .70, 1.15)); return _val(W, y, z) - np.where(n < 0, d * sst(-n, 0, .0018) * (1 - sst(-n, .004, .058)), 0)
 _arm = lambda a: shapely.affinity.rotate(hull((*Q1, .0155), (*Q2, .0140)), np.degrees(a), origin=(P1[1], P1[2]))  # alt kolun süpürdüğü yer: gövde orada incelir
 _link = fast.flat(shapely.unary_union([_arm(a) for a in np.linspace(0, o.sweep[-1]['arm'], 7)]), .001, .03)
 BODY = R(side(), W, .0026).cut(ridge(DT, _dc), shapely.LineString(DT.off(lambda t, _: DN(t), .17, .92))).cut(ridge(TT, _tc), shapely.LineString(TT.off(lambda t, _: TN(t), .14, .83)), to=2).cut(eave, shapely.LineString([LA, LB]), to=2)
