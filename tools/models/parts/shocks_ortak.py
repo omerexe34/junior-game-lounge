@@ -146,7 +146,8 @@ def shop(KIND, SPRING, PIG={}, CAN={}):
         for i, k in enumerate(ids):
             for q in stage(P, k, KIND[k], None, None, SPRING.get(k)): s = M.Part(); s.merge(q, None, (((len(ids) - 1) / 2 - i) * .11, 0, 0)); out.append(s)
         return out
-    def OCCLUDERS(P): return {n: bake.Occluder(stage(P, n.split('.')[0], KIND[n.split('.')[0]], n.split('.')[1], None, SPRING.get(n.split('.')[0]))) for n in P}
+    def around(P, n): return {k: v for k, v in P.items() if k == n} if n.endswith('.shaft') else P  # mil gövdeye girip çıkar: duruştaki gölgesi yola çıkan altını kararttığı için yalnız kendi gölgesi pişer
+    def OCCLUDERS(P): return {n: bake.Occluder(stage(around(P, n), n.split('.')[0], KIND[n.split('.')[0]], n.split('.')[1], None, SPRING.get(n.split('.')[0]))) for n in P}
     return SCENE, OCCLUDERS, {k: {**dict(zip(('seat0', 'seat1', 'len'), (round(v * MM, 5) for v in SPRING.get(k, ())))), **({'yazih': [round(v * MM, 5) for v in PIG[k]]} if k in PIG else {}), **({'yazik': [round(CAN[k] * MM, 5), 0]} if k in CAN else {})} for k in KIND}
 
 
