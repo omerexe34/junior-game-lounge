@@ -56,3 +56,14 @@ test('kazada görüntü gözden sıçramadan çıkar', () => {
     assert.ok(at.distanceTo(F.pos) > 1.5);
   }); assert.ok(done);
 });
+test('takla ve geri geri iniş: baş gövdeyle döner, sonra yine yola bakar', () => {
+  const w = new Vector3(), was = new Vector3(), camera = new PerspectiveCamera(60, 844 / 390, 0.12, 300);
+  for (const fps of [60, 20]) for (const [flip, half] of [[1, 0], [2, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const cam = createCamera({ camera, ground: W.ground, input: { lookX: 0, lookY: 0 } }), dt = 1 / fps, air = 0.8 * (Math.abs(flip) || 1), P = { mode: 'ride', pos: new Vector3(10, 48, 4), vel: new Vector3(0, 0, 8), yaw: 0, turn: 0, pitch: 0, lean: 0, speed: 8, airborne: false, grounded: true, flip: 0, spin: 0, steer: 0, manual: 0, airTime: 0 }, head = P.pos.clone(); head.y += 1.6; cam.mode = 3; cam.snap(P); let roofs = 0, side = 0, name = `${fps} kare/sn, takla ${flip}, yarım dönüş ${half}`;
+    for (let t = 0; t < air + 0.9; t += dt) {
+      const k = Math.min(1, t / air); P.airborne = k < 1; P.grounded = !P.airborne; if (P.airborne) { P.pitch = P.flip = flip * k * 2 * Math.PI; P.yaw = P.spin = half * k * Math.PI; } else { if (P.spin) { P.turn = -half * Math.PI; P.yaw = 0; } else P.turn *= Math.exp(-8 * dt); P.pitch = P.flip = P.spin = 0; }
+      cam.update(dt, P, head); camera.getWorldDirection(w); if (camera.matrixWorld.elements[5] < 0) roofs++; was.set(Math.sin(P.yaw + P.turn), 0, Math.cos(P.yaw + P.turn)); if (half) side = Math.max(side, w.clone().setY(0).angleTo(was) * 57.3);
+    }
+    assert.ok(!flip || roofs > 3, name + ': baş ters dönmedi'); assert.ok(w.y < 0 && w.y > -0.5 && w.z > 0.85, `${name}: ${w.toArray().map(v => v.toFixed(2))}`); assert.ok(side < 75, `${name}: baş gövdeden ${side.toFixed(0)}° geride`);
+  }
+});

@@ -136,10 +136,10 @@ export function createCamera({ camera, ground, input, reduced = false }) {
   function helmet(dt, P, head, hs, snap) {
     const A = P.ahead, L = P.airborne && P.landing, bank = P.airborne ? 0 : sat(hs / 5), put1 = (s, to, w) => (snap ? put(s, to) : ease(s, to, w, dt)), about = smooth(0.35, 0.9, Math.abs(P.flip || 0));
     let to = clamp(P.steer || 0, -1, 1) * 0.2 * bank; if (A && A.w > 0 && !P.airborne) to += clamp(wrap(A.yaw - P.yaw), -0.7, 0.7) * 0.34 * A.w; const lx = L ? L.x - P.pos.x : 0, lz = L ? L.z - P.pos.z : 0; if (L && Math.abs(P.spin) < 0.6 && lx * lx + lz * lz > 3) to = clamp(wrap(Math.atan2(lx, lz) - P.yaw), -0.6, 0.6) * 0.5; if (P.airborne) to += clamp(P.spin || 0, -1, 1) * 0.16;
-    const m = (2.5 + (P.airborne ? 6 * smooth(0.5, 2, Math.abs(P.spin || 0)) : 0)) * dt; ahead0 = snap ? P.yaw : wrap(ahead0 + clamp(wrap(dampAngle(ahead0, P.yaw, 16, dt) - ahead0), -m, m)); const a = ahead0 + put1(glance, to, 5.5) + oy;
-    // Yön: duvardan seken bisiklet birden döner, baş dönmez. Eğim: gözün aradığı yer (avatar.js, watch), ufuk ekranda kalacak kadar. Taklada baş gövdeyle döner
-    const calm = put1(gazeS, clamp((head.gaze ?? -0.12) * 0.7 - 0.165, -0.38, 0.1) + (P.manual || 0) * 0.05, L ? 7 : 5); nod = snap ? calm : about > 0 ? dampAngle(nod, calm + wrap(P.pitch - calm) * about, 22, dt) : dampAngle(nod, calm, 14, dt);
-    pedals = damp(pedals, P.pedaling && P.grounded ? sat(1.2 - hs / 12) : 0, 4, dt); const p = clamp(nod, about > 0 ? -9 : -1.2, about > 0 ? 9 : 1.2) - op + Math.sin(t * 1.7) * 0.0016 * bob, s = Math.sin(P.crank || 0) * pedals * bob;
+    const by = P.yaw + (P.turn || 0), m = (3.2 + 6 * smooth(0.5, 2, Math.abs((P.airborne ? P.spin : P.turn * 2) || 0))) * dt; ahead0 = snap ? by : wrap(ahead0 + clamp(wrap(by - ahead0) * (1 - Math.exp(-16 * dt)), -m, m)); const a = ahead0 + put1(glance, to, 5.5) + oy;
+    // Yön: duvardan seken bisiklet birden döner, baş dönmez; geri geri inişte gövdeyle aynı yandan döner (P.turn). Eğim: gözün aradığı yer (avatar.js, watch), ufuk ekranda kalacak kadar. Taklada baş gövdeyle döner; açı sarılır, yoksa takladan sonra bir tam tur fazlası gökte kalır
+    const calm = put1(gazeS, clamp((head.gaze ?? -0.12) * 0.7 - 0.165, -0.38, 0.1) + (P.manual || 0) * 0.05, L ? 7 : 5); nod = snap ? calm : wrap(dampAngle(nod, calm + wrap(P.pitch - calm) * about, 14 + 8 * about, dt));
+    pedals = damp(pedals, P.pedaling && P.grounded ? sat(1.2 - hs / 12) : 0, 4, dt); const p = (about > 0 ? nod : clamp(nod, -1.2, 1.2)) - op + Math.sin(t * 1.7) * 0.0016 * bob, s = Math.sin(P.crank || 0) * pedals * bob;
     roll = snap ? 0 : damp(roll, -P.lean * 0.22 * Math.min(bob, 1.3), 6, dt); eyeQ.setFromEuler(ang.set(p, a + Math.PI, roll + s * 0.009, 'YXZ'));
     // Yer: başın yeri; dikte küçük titremeyi yutar ama gövdeden kopmaz
     if (snap) eyeY = head.y; else { const e = damp(eyeY + P.vel.y * dt, head.y, 11, dt); eyeY = clamp(e, head.y - 0.045, head.y + 0.045); }
