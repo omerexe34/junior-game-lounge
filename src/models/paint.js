@@ -26,7 +26,7 @@ export const STYLE = {
   sahin: { finish: 'satin', tube: 'siyah', lowers: '#141517', ink: '#d0ee00', spring: '#1c1d20', trim: '#1b1c1f', pop: '#1b1c1f' },
   poyraz: { finish: 'candy', tube: 'altin', lowers: 'paint', ink: '#f4f6fa', trim: '#8f939a', pop: '#1b1c1f' },
   kackar: { finish: 'flake', tube: 'altin', lowers: '#4d0a3a', ink: '#ff7a66', pop: '#c8ccd0' },
-  devran: { finish: 'candy', tube: 'altin', lowers: '#141517', ink: '#2f3236', trim: '#c08a3c', pop: '#1b1c1f', crank: '#59626d', ring: '#59626d', cassette: '#d2ccbd' },
+  devran: { finish: 'candy', tube: 'altin', lowers: '#141517', ink: '#2f3236', trim: '#c08a3c', pop: '#1b1c1f', crank: '#59626d', ring: '#59626d', cassette: '#c4c0b6' },
   taklaci: { tube: 'siyah', lowers: '#f2f4f4', pop: '#c8ccd0', crank: '#ccd1d5' },
   marti: { tube: 'siyah', lowers: 'paint', pop: '#26282c', rim: '#e9ecef' },
   yoruk: { finish: 'ipek', tube: 'altin', lowers: '#ecdcb4', ink: '#0a5237', pop: '#1b1c1f' },

@@ -9,3 +9,5 @@
 - Salıncak dolu levhadır, pencere açma: ince kollar limon borunun önünde çizgi gibi dağılıyordu. Üçgen payı dar: `br_pro` + `ti_dh` ile yüksek ayarda 100 binin 400 altında.
 - `taklaci.py` poyraz.py'den araç alır.
 - Sırada kackar. Kart, park ve harita resimleri yeni modelle yeniden üretilmelidir.
+- **devran (Gigant Rein):** bitti. Bütün sayılar fotoğraftan milimetre ızgarasıyla okundu (orta göbeğe göre; ölçek lastikten ve dingil arasından). Dış çizgi `side()`, arka üçgen `STAY` ile `WIN`; yarı en boru başına süper elips (`shell`) ile `_base` ağlarının yumuşak birleşimi, karakter çizgileri `ridge` ve `eave`. P1 ile P6 aynı noktadadır: alt kol amortisörün alt mafsalını paylaşır. Çatal 10 mm uzundur (`tall`), fotoğraftaki taç yüksekliği için. Gövde alt kolun geçtiği yerde bilerek incedir (`_link`).
+- Dükkân kartları (`assets/kart`, `src/ui/kartlar.js`) devran için üretilmedi: birleştirmeden sonra `kart.mjs bisiklet`.
