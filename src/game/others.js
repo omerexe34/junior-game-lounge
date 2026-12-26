@@ -20,11 +20,11 @@ import { SEAT_COLOR, createTags } from './other-tags.js';
  * wear net/wear.js wearOf ile). source(s) sürerken kaynağı değiştirir; kaynakta biri girip çıkınca ya da adı değişince bus.emit('net') denir. Aynı anda tek createOthers olur (view.others onundur).
  */
 const NEAR = 15, TINY = 32, HOLD = 19, POSES = 4, DOLLS = 2, SEEN = { low: 60, mid: 95, high: 150 }; // HOLD: tam modelini bırakacağı uzaklık; DOLLS: aynı anda savrulan beden
-const BUSY = 1.5, CALM = 5, STILL = 10, WAIT = 1.2; // ms: sürerken, dururken, menüdeyken kuruluma ayrılan süre; sn: tam model, bu kadar yakında kalana hazırlanır
+const BUSY = 1.5, CALM = 5, STILL = 10, WAIT = 1.2, REST = 1; // ms: sürerken, dururken, menüdeyken kuruluma ayrılan süre; sn: tam model, bu kadar yakında kalana hazırlanır; oyuncu bu kadar durunca başlanır
 
 export function createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }) {
   const desk = quality.level === 'high', deck = { height: (x, z, y, o) => { const h = ground.height(x, z, y, o); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, o) => ground.collide(x, z, r, lo, hi, o) };
-  const list = [], free = [], slots = [], seats = net.seats - 1, eye = new THREE.Vector3(), chest = new THREE.Vector3(), way = new THREE.Vector3(), top = new THREE.Vector3(), reach = SEEN[quality.level] || SEEN.mid, tags = createTags(scene, seats); let from = net, job = null, suit = null, ready = false, opening = false, dolls = 0, dirty = true, slept = false, W = innerWidth, H = innerHeight;
+  const list = [], free = [], slots = [], seats = net.seats - 1, eye = new THREE.Vector3(), chest = new THREE.Vector3(), way = new THREE.Vector3(), top = new THREE.Vector3(), reach = SEEN[quality.level] || SEEN.mid, tags = createTags(scene, seats); let from = net, job = null, suit = null, ready = false, opening = false, dolls = 0, dirty = true, rest = 0, slept = false, W = innerWidth, H = innerHeight;
   bus.on('net', () => { dirty = true; }); addEventListener('resize', () => { W = innerWidth; H = innerHeight; });
   /** Haritaların okuduğu işaretler; nesneler saklanır, dizi yerinde yenilenir. */
   const marks = []; const shades = view.others = [];
@@ -84,7 +84,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
 
   function update(dt, paused) {
     if (!from.room || !from.riders.size && !list.length) { if (list.length) { for (const q of list) leave(q); list.length = 0; } dirty = true; shades.length = marks.length = 0; tags.mesh.visible = false; if (from.room) open(); return; }
-    open(); if (!ready) return; if (dirty) sync(); const calm = paused || Math.abs(P.speed) < 1 || P.mode === 'crash'; build(paused ? STILL : calm ? CALM : BUSY, calm); if (paused) return void (slept = true); if (slept) { slept = false; for (const q of list) q.pose.reset(true); } // menüdeyken ilerlediler: yaylar eski yerden savrulmasın
+    open(); if (!ready) return; if (dirty) sync(); rest = P.mode !== 'crash' && Math.abs(P.speed) < 1 ? rest + dt : 0; const calm = paused || rest > REST; build(paused ? STILL : calm ? CALM : BUSY, calm); if (paused) return void (slept = true); if (slept) { slept = false; for (const q of list) q.pose.reset(true); } // menüdeyken ilerlediler: yaylar eski yerden savrulmasın
     camera.getWorldPosition(eye); tags.begin(); shades.length = marks.length = 0; dolls = 0; for (const q of list) { const v = q.r.track.view; q.d = q.r.track.n && !v.hidden ? Math.hypot(v.x - eye.x, v.y - eye.y, v.z - eye.z) : 1e9; if (q.pose.doll) dolls++; } deal(dt, calm);
     // Uzaktakilerin duruşu sırayla: ekranda büyük görünen daha sık
     for (const q of list) q.due += dt * clamp(420 / q.d, 5, 40);
