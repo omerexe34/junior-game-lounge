@@ -75,7 +75,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
   }
   /** Kurulan ağ eskisinin yerine geçer. */
   function install(a, shape, tread) {
-    clear(); A = a; o = a.o; const mat = own || modelMaterial({ bones: BONES, palette, livery, tread: level > 1 ? treadMap(tread) : null, coat: level < 3 && quality?.level !== 'low', flex }); mesh = new THREE.Mesh(A.geometry, mat); mesh.customDepthMaterial = dark || modelDepth(mat, BONES); if (own) { own.uniforms.uPat.value = bikePatterns(tread); mesh.onBeforeRender = ready; } mesh.userData = { shape, shared: !!lod }; mesh.name = 'bisiklet'; mesh.castShadow = true; mesh.receiveShadow = !lod;
+    clear(); A = a; o = a.o; const mat = own || modelMaterial({ bones: BONES, palette, livery, tread: level > 1 && !lod ? treadMap(tread) : null, coat: level < 3 && quality?.level !== 'low', flex }); mesh = new THREE.Mesh(A.geometry, mat); mesh.customDepthMaterial = dark || modelDepth(mat, BONES); if (own) { own.uniforms.uPat.value = bikePatterns(tread); mesh.onBeforeRender = ready; } mesh.userData = { shape, shared: !!lod }; mesh.name = 'bisiklet'; mesh.castShadow = true; mesh.receiveShadow = !lod;
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1.35); mesh.matrixAutoUpdate = false; const g = A.geometry, { main: n, dark: from } = g.userData, m = g.index.count - from; if (m > 0) { mesh.onBeforeShadow = (r, q, cam, sc) => g.setDrawRange(from, sc.userData.uzak ? 0 : m); mesh.onAfterShadow = () => g.setDrawRange(0, n); } group.add(mesh);
     if (flex) { flex.uAxisP.value.set(0, o.S0[0], o.S0[1], 0); flex.uAxisD.value.set(0, o.up[0], o.up[1], 0); flex.uChain.value = A.chain.data; }
   }

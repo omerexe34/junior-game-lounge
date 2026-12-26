@@ -88,6 +88,11 @@ export function drawPlayer(g, x, y, s, a) {
   g.lineJoin = 'round'; g.lineWidth = s * 0.5; g.strokeStyle = INK; g.stroke(); g.fillStyle = '#ffc629'; g.fill(); g.restore();
 }
 
+/** Birlikte süren biri: kendi renginde küçük ok; oyuncunun okuyla karışmasın diye beyaz kenarlıdır. */
+export function drawMate(g, x, y, s, a, color) {
+  g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.72, s * 0.78); g.lineTo(0, s * 0.36); g.lineTo(-s * 0.72, s * 0.78); g.closePath(); g.lineJoin = 'round'; g.lineWidth = s * 0.55; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = color; g.fill(); g.restore();
+}
+
 const HIGH = 110; // m: en uzun inişin yüksekliği; kesitlerin boyu buna göre kısalır
 /** Hattın yükseklik kesiti (svg yazısı): ince çizgi arazi, kalın kiremit parçalar merdiven. w x h: çizim alanı. */
 export function profile(id, w = 240, h = 48) {

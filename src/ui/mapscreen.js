@@ -3,7 +3,7 @@ import { ZONE_PAY, linePay, transferBase } from '../game/missions-econ.js';
 import { coins, num, t, time, upper } from '../i18n/index.js';
 import { h, cls } from './dom.js';
 import { hasPhoto, photo } from './foto.js';
-import { drawMap, drawPlayer, lineColor, lineLength, mark, route, X0, X1, Z0, Z1 } from './pafta.js';
+import { drawMap, drawMate, drawPlayer, lineColor, lineLength, mark, route, X0, X1, Z0, Z1 } from './pafta.js';
 import { best, coin, missionId, places } from './worldinfo.js';
 
 const EDGE = 0.25, MARKS = 1.9, NAMES = 2.5, MOST = 5, HOLD = 450, TAP = 9; // tuvalin ekrandan taşan payı; işaretlerin ve adlarının göründüğü ölçekler, en yakın ölçek (px/m); ms: basılı tutunca işaret konur; px: bundan az kayan parmak dokunuştur
@@ -60,6 +60,7 @@ export function createMapScreen(ctx) {
     if (S?.marker) label(t('Your flag'), X(S.marker.x), Y(S.marker.z), 13 * k, small, INK); if (sel?.name) label(t(sel.name), X(sel.x), Y(sel.z), 13 * k, small, INK); if (goal && !list.some(p => Math.hypot(p.x - goal.x, p.z - goal.z) < 9)) label(goal.title, X(goal.x), Y(goal.z), 13 * k, small, INK);
     for (const p of list) if (p.kind === 'hat' && p !== sel) along(p, k, big); for (const a of areas()) label(a.name, X(a.x), Y(a.z), 0, small, '#80693f', rem * 0.13);
     if (s >= NAMES) for (const p of [...list].sort((a, b) => RANK[a.kind] - RANK[b.kind])) if (p.kind !== 'hat' && p !== sel) label(t(p.name), X(p.x), Y(p.z), 9 * k, small, INK);
+    for (const q of ctx.hud?.others || []) { drawMate(g, X(q.x), Y(q.z), 10 * k, Math.PI - q.yaw, q.color); label(q.name, X(q.x), Y(q.z), 12 * k, small, q.color); }
     if (me) drawPlayer(g, X(me.x), Y(me.z), 13 * k, Math.PI - me.yaw); move();
   }
   /** Mahalle adları: aynı adın dairelerinden ortadaki. */
