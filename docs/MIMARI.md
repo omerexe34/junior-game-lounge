@@ -98,6 +98,7 @@ Görüntü sürücünün gözündendir. Ayrı kol modeli yoktur: `createRider(�
 - Siperliğin ucu ve gözlüğün süngeri takılı parçanın kendisidir; iskeletin dışındaki iki deri matrisiyle (`VISOR`, `RIM`, `rider-rig.js`) kameraya bağlanır. `BONE_COUNT` iskelettir, `SKIN_COUNT` gölgelendiriciye giden matris sayısı.
 - Omuzlar yalnız bu görünümde ekranın hemen altına alınır, dirsek yeniden çözülür (`Own.arms`); eller elcikte, harekette nerede ise orada kalır. Gövde, boyun, baş çizilmez. Gölge bütün bedenindir.
 - Eller ekranda kalsın diye baş gidona göre yer bulur: elcikler gözün çok altındaysa göz en çok 36 cm geri durur, bakış en çok `LOOK` kadar iner (`HANDS`, `head.bar`). Yavaş izler; havada, numarada ve tek tekerde son yerinde bekler. Bakışın eğimi her karede sarılır (takladan sonra tam tur birikmez).
+- Başın yeri (`avatar.headWorld`) o karenin yeridir, göz hızla `LAG` kadar geriden gelir; kare süresine bağlı değildir.
 - Gözden çıkılırken kamera kaskın içindeyken (`CLEAR`) sürücü çizilmez (`cam.near`).
 - `cam.inside`: kamera gözün içinde mi; `view.inside` ile ses yaklaşır (`audio/ride.js`, `ear`). Görünüm değişince, yayaya inince, kazada görüntü 0,4 sn'de süzülür.
 - Ayar `bas` (0..100, olağanı 50, Settings > More > Camera "Head movement"): basamak titremesi, iniş çöküşü, yatış ve salınım. Sıfırda ve "az hareket" isteyen telefonda baş sakindir.
@@ -106,7 +107,8 @@ Görüntü sürücünün gözündendir. Ayrı kol modeli yoktur: `createRider(�
 ### Çenedeki kamera: `models/gear/aksiyon.js`, `game/kask-kayit.js`
 - Yuva `camera` (`data/catalog.js`; `ca_yok` boş hâli). `kamerali(kuşanım)` tek ölçüdür: kamera yalnız tam kaskla vardır, açık kaskta sahibinde kalır. Odadakiler de görür (`net/wear.js`, protokol değişmedi).
 - Modelin paketi yoktur, üçgenleri kurulur: yapışkan (`tutamak`) takılı kaskın kendi kabuğuna oturur. Yeni bir tam kask ek iş istemez, `tests/kask-kayit.test.mjs` hepsine bakar.
-- Kaydeden ve albüm telefonundur (`telefon-kayit.js`, `telefon-album.js`), filmde `from: 'kask'` yazar. En uzun 3 dakika; yer azsa film baştan kısadır. Menü, telefon, arama, uygulamadan çıkış ve kask değişimi filmi bitirir ve saklar.
+- Kaydeden ve albüm telefonundur (`telefon-kayit.js`, `telefon-album.js`), filmde `from: 'kask'` yazar. En uzun 3 dakika; yer azsa film baştan kısadır. Kaydedici yazdığı baytı da sayar (`space`), albüme sığmayacak kadar uzamaz. Menü, telefon, arama, uygulamadan çıkış ve kask değişimi filmi bitirir ve saklar.
+- Film geçici bir yüktür: `pacer.film(true)` iken (`core/tempo.js`) telefon için hız ve kalite öğrenilmez, bitince önceki kare hızına dönülür.
 - Ses `audio.tap()`'tır: arkadaşların sesi (`net/voice.js`) doğrudan hoparlöre gider, filme girmez. Mikrofon da girmez.
 - Ayarlar (Settings > More > Camera, `kayit` ayrıca garajda kameranın künyesinde): `kayit` ('gor' ekranda görünen, 'kask' çekim boyunca ekran çeneye geçer: `cam.chin`), `kayitsayi` (filmde hız ve yükseklik), `anlar` (arkada dönen film, iyi bir andan sonra dört saniye saklama düğmesi; olağanı kapalı, oyunu yavaşlatırsa kendini kapatır, düşük kalitede hiç yoktur).
 - Bakış: `CENE=1` ile `dev/kask-kamera.mjs`, garaj ve gerçek kayıt `dev/kask-kayit.mjs`.
