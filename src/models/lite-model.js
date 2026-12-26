@@ -59,7 +59,7 @@ ${GLSL_KROM}
 vec3 lit(vec3 base, vec3 N, float bump) {
   float nv = max(dot(N, vV), 0.), q = 1. - nv, q3 = q * q * q, s = sun(), nl = max(dot(N, uF[${F.sun}].xyz) + bump, 0.) * s * vO.x;
   vec3 R = 2. * nv * N - vV, d = R - uF[${F.gloss}].xyz, env = textureLod(uEnv, octAt(R), vO.y).rgb, S = uF[${F.shine}].rgb * max(s, uF[${F.gloss}].w); vec2 g = exp2(-dot(d, d) * vG.xz) * vG.yw;
-  base *= mix(1., krom(R.y), vM.w); return base * (vA + uF[${F.light}].rgb * nl + (env + S * g.x) * vM.x) + (env + S * g.y) * (vM.y + q3 * q * q * vM.z) + uF[${F.rim}].rgb * (vO.z * q3);
+  base *= mix(1., krom(R.y, fwidth(R.y)), vM.w); return base * (vA + uF[${F.light}].rgb * nl + (env + S * g.x) * vM.x) + (env + S * g.y) * (vM.y + q3 * q * q * vM.z) + uF[${F.rim}].rgb * (vO.z * q3);
 }`;
 
 // ---------------------------------------------------------------- sürücü: iki malzeme aynı kemikleri okur

@@ -2,9 +2,10 @@
 boğazda delikli takviye levhası, alt borunun altında sarma takviye, lazer kesim yatay dropout ve zincir gergisi, ince TIG dikişleri. Tek vites."""
 import numpy as np
 import shapely
+from shapely import affinity
 from jf import sdf as S, mesh as M, frame as F
 from jf.frame import X
-from jf.hidro import HALF, boru, bukum, cikis, dik, giris, gobek_kapak, hat, hortum, kafa, kati, kilavuz, kulak_yuzu, kur, rozet, silu, yarik, yumusat
+from jf.hidro import HALF, boru, bukum, cikis, dik, giris, gobek_kapak, hat, hortum, kabartma, kafa, kati, kilavuz, kulak_yuzu, kur, silu, yarik, yumusat
 
 ID = 'keci'; o = F.load(ID); b, h = o.b, o.h; L = o.head; ax = o.axR
 dr = lambda y, z, x=0.0: ax + np.array([x, y, z])  # dingile göre nokta
@@ -15,6 +16,7 @@ SU, SJ, SS_Y = .2600, .2170, .2060  # sele borusunun ağzı, üst borunun ve üs
 DT = boru([h(.0335), b(.006, .010)], .0400, n=60)
 TT = boru([h(L - .0265), st(SJ)], .0340, n=60)
 ST = boru([st(-.004), st(SU - .0005)], .0318, n=40)
+ARMA = .0560; KALKAN = shapely.Polygon([(-.0099, .0155), (0, .0170), (.0099, .0155), (.0115, .0085), (.0106, -.0054), (.0058, -.0133), (0, -.0174), (-.0058, -.0133), (-.0106, -.0054), (-.0115, .0085)])
 SHELL = S.cyl(X(o.bb, -HALF), X(o.bb, HALF), .0205, round_=.0012)
 
 XA, XB = .0670, .0750; XM = .0710  # 8 mm lazer kesim dropout levhası
@@ -24,7 +26,7 @@ VC = M.unit(np.array([-.0560, .998]))  # alt maşa doğrultusu
 A, B = (lambda r, x=0.0: dr(*(VS * r), x)), (lambda r, x=0.0: dr(*(VC * r), x))
 _n = np.array([0, VS[1], -VS[0]])  # üst maşanın üst normali
 _SSP = bukum([A(RJ + .012, .0170), A(.2960, .0470), A(.0760, XM)], [.13], 200)  # düz iner, yalnız lastiğin tepesinde sele borusuna doğru kırılır
-SS = boru(_SSP, [(0, .0150), (.55, .0150), (.90, .0125), (1, .0100)], n=200, flat=False, up=_n)
+SS = boru(_SSP, [(0, .0150), (.55, .0150), (.90, .0125), (.968, .0122), (.982, .0106), (.993, .0070), (1, .0024)], n=260, flat=False, up=_n)
 _CS = [b(-.0010, -.004, .0245), b(.0002, -.028, .0332), b(.0014, -.0475, .0392), b(.0022, -.0585, .0412), b(.0028, -.0665, .0437), b(.0042, -.086, .0470),
     b(.0065, -.125, .0485), b(.0095, -.180, .0494), b(.0125, -.235, .0560), dr(-.0062, .112, .0668), dr(-.0044, .078, XM)]
 _CK = ([(0, .0222), (.08, .0170), (.145, .0108), (.19, .0110), (.33, .0188), (.60, .0205), (.92, .0180), (.97, .0150), (1, .0105)],
@@ -33,11 +35,11 @@ CS = boru(_CS, *_CK, n=320, flat=False)
 
 
 def bogaz():
-    """Boğaz takviyesi (y, z): iki borunun arasını dolduran tek levha, arkası içbükey, delikleri kafa borusuna doğru küçülür."""
-    sd, stt = silu(DT, .0, .6), silu(TT, .0, .6); q = shapely.unary_union([sd, stt]).buffer(.0300, quad_segs=24).buffer(-.0300, quad_segs=24)
+    """Boğaz takviyesi (y, z): iki borunun arasını dolduran tek levha, arkası içbükey, üç deliği kafa borusuna doğru küçülür."""
+    sd, stt = silu(DT, .0, .6), silu(TT, .0, .6); q = shapely.unary_union([sd, stt]).buffer(.0185, quad_segs=24).buffer(-.0185, quad_segs=24)
     a = q.difference(sd.union(stt)); a = max(a.geoms, key=lambda g: g.area) if hasattr(a, 'geoms') else a
     lev = a.buffer(.0090).intersection(q).intersection(shapely.Polygon([h(-.02, -.010)[1:], h(L + .02, -.010)[1:], h(L + .02, -.4)[1:], h(-.02, -.4)[1:]])); hol = []
-    for f_ in (-.0420, -.0620, -.0860, -.1140):  # delik ekseni: iki borunun ortası, çapı levhanın o yerdeki enine göre
+    for f_ in (-.0430, -.0620, -.0840):  # delik ekseni: iki borunun ortası, çapı levhanın o yerdeki enine göre
         s_ = np.array([h(d, f_)[1:] for d in np.linspace(-.03, L, 160)]); ic = shapely.contains(a.buffer(.0003), shapely.points(s_))
         if ic.any(): r = np.linalg.norm(s_[ic][-1] - s_[ic][0]) / 2 - .0052; hol += [shapely.Point(s_[ic].mean(0)).buffer(min(r, .0105), quad_segs=12)] if r > .0025 else []
     return lev.buffer(-.0008).buffer(.0008), hol
@@ -68,10 +70,9 @@ def kulak():
     u, t = np.array([0, np.sin(KAL), np.cos(KAL)]), np.array([0, np.cos(KAL), -np.sin(KAL)])
     c = [ax + u * .0815 + t * .037 * e for e in (1, -1)]; ic = [q - u * .0135 for q in c]
     alt, on = dr(.0310, .0060), A(.0560)  # dropout çıkıntısı ve üst maşa üstündeki dayanak
-    dis = shapely.unary_union([F.hull2([(ic[0], .0068), (ic[1], .0068)]), F.hull2([(ic[0], .0068), (alt, .0082)]), F.hull2([(ic[1], .0068), (on, .0078)]),
-        F.hull2([(alt, .0080), (on, .0076)])])
+    dis = shapely.unary_union([F.hull2([(ic[0], .0056), (ic[1], .0056)]), F.hull2([(ic[0], .0056), (alt, .0064)]), F.hull2([(ic[1], .0056), (on, .0060)])])
     dis = yumusat(dis.buffer(.0001), .0070, .0010)
-    bos = shapely.Polygon([q[1:] for q in (ic[0], ic[1], on, alt)]).buffer(-.0094).difference(F.hull2([(c[1], .0102),
+    bos = shapely.Polygon([q[1:] for q in (ic[0], ic[1], on, alt)]).buffer(-.0068).difference(F.hull2([(c[1], .0102),
         (c[1] - u * .022, .0102)])).buffer(-.0028, quad_segs=10).buffer(.0028, quad_segs=10)
     return dis.difference(bos), c, u
 
@@ -81,7 +82,8 @@ def uclar(f):
     f.add(M.plate(dropout(True), XA, XB, .0006, res=.0018), 'paint')
     f.add(M.mirror(M.plate(dropout(), XA, XB, .0006, res=.0018)), 'paint'); dis, c, u = kulak()
     xk = F.rotor_x(o.hub) + F.POST_X
-    f.add(kati(S.union(S.slab(dis, .0604, .0676, .0010), *[S.cyl(X(q, xk) - u * .0170, X(q, xk), .0078, round_=.0008) for q in c], k=.0025), .0010), 'paint')
+    f.add(M.plate(dis, .0612, .0670, .0006, res=.0018), 'paint')
+    for q in c: f.add(M.rod(X(q, xk) - u * .0190, X(q, xk), .0078, seg=28, chamfer=.0008), 'paint')
     kulak_yuzu(f, o, KAL)
     goz = shapely.unary_union([F.disc2(ax, .0118), F.hull2([(ax, .0070), (dr(0, -.0190), .0058)])]).difference(F.disc2(ax, .0051))
     kafa_ = shapely.box(ax[1] - .0135, ax[2] - .0385, ax[1] + .0135, ax[2] - .0315).buffer(-.0015).buffer(.0015)
@@ -101,7 +103,7 @@ def uclar(f):
 def dikisler(f):
     """İnce çelik TIG dikişleri."""
     HT, _ = kafa(o, R0, R1, RM, .0140, .0125, .0015); D = S.slab(dropout(), XA, XB, .0006); LV = S.slab(bogaz()[0], -.0030, .0030, .0004)
-    K = S.slab(kulak()[0], .0604, .0676, .0010); arka = lambda c: c[2] < o.bb[2] + .003; yan = lambda c: c[0] > .0025
+    K = S.slab(kulak()[0], .0612, .0670, .0008); arka = lambda c: c[2] < o.bb[2] + .003; yan = lambda c: c[0] > .0025
     dik(f, [(HT, DT, dict(lod=1)), (HT, TT, dict(lod=1)), (ST, TT, dict(lod=1)), (SHELL, DT, dict(keep=lambda c: c[2] > o.bb[2] - .003)),
         (SHELL, ST, dict(keep=arka)), (SHELL, CS, dict(ayna=1)), (ST, SS, dict(ayna=1, r=.0018, minlen=.012)), (HT, LV, dict(ayna=1, r=.0014, minlen=.01, keep=yan)),
         (SS, D, dict(ayna=1, r=.0018)), (CS, D, dict(ayna=1, r=.0018)), (DT, LV, dict(ayna=1, r=.0014, keep=yan)), (TT, LV, dict(ayna=1, r=.0014, keep=yan)),
@@ -120,6 +122,12 @@ FREN = S.curve([TT.surf(.050, np.radians(2), .0070)] + hat(TT, [(.095, -2), (.20
     + list(_SSP[_i0:_i1:10] + _n * .0104), 130)
 
 
+def arma(f):
+    """Kafa borusu arması: turuncu çerçeve ve keçi başı, siyah zemin."""
+    kat = lambda g, z0, z1, mat, on_: f.add(kati(kabartma(o, g, RM[1], z0, z1, ARMA, .0002), .00042), mat, on_)
+    kat(KALKAN, -.0010, .0020, 'anoC', 1); kat(KALKAN.buffer(-.0012), .0012, .0022, 'ano', 1); kat(affinity.scale(KECI, .00108, .00108, origin=(0, 0)).buffer(.0002), .0016, .0029, 'anoC', 2)
+
+
 def donanim(f):
     """Yatak kapakları, orta göbek, kelepçe, takviyeler, arka fren hortumu ve arma."""
     F.headset(f, o, R0, R1, 'ano'); gobek_kapak(f, o, HALF, .0208); F.seat_clamp(f, st(SU - .0135), st(SU + .0005), .0165); f.add(M.ring(st(SU - .002), st(SU + .0028), .0166, .0137, 40, .0006), 'ano')
@@ -127,7 +135,7 @@ def donanim(f):
     _, T, *_ = DT.at(.1); n = np.array([0, T[2], -T[1]]); n = n * np.sign(-n[1]); q = lambda s, d: (DT.C[0] + T * s + n * d)[1:]  # alt borunun karnını saran takviye: yandan verev kesik
     sar = S.cut(S.inter(DT.grow(.0026), S.slab(shapely.Polygon([q(.010, .0010), q(.076, .0010), q(.132, .0170), q(.138, .03), q(.0, .03)]).buffer(-.002).buffer(.002), -.03, .03)), DT.grow(-.0006), k=.0004)
     f.add(kati(sar, .0011), 'paint')
-    hortum(f, FREN, .0025); rozet(f, o, .0212, KECI, .058)
+    hortum(f, FREN, .0025); arma(f)
     for T, t, a in ((TT, .20, 14), (TT, .50, 30), (TT, .80, 30)): kilavuz(f, T, t, a, .0025, mat='ano', civata=False)
 
 
