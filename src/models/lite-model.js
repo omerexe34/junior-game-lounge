@@ -136,14 +136,14 @@ void main() {
 /** Uzaktaki sürücünün kemikleri: önce bisikletinkiler, sonra bedenin parmaksız kemikleri. Kemikler kendi çerçevesindedir, çerçevelerin yeri uRoot'ta (bisiklet, beden): duruş seyrek hesaplansa da yer her karede akar. */
 export const FAR_BONES = 49;
 const FAR_V = `${HEAD}${PLACE}${SURFACE}
-in vec3 position; in vec2 normal; in vec4 aColor, aSurf, aSkin; uniform vec4 uBone[${FAR_BONES * 3}], uRoot[6]; out mediump vec3 vC;
+in vec3 position; in vec2 normal; in vec4 aColor, aSurf, aSkin; uniform vec4 uBone[${FAR_BONES * 3}], uRoot[6]; out mediump vec4 vC;
 void main() {
   int i = int(aSkin.x) * 3, j = int(aSkin.y) * 3; float w = aSkin.z / 255.; vec4 p = vec4(position, 1.), x = mix(uBone[j], uBone[i], w), y = mix(uBone[j + 1], uBone[i + 1], w), z = mix(uBone[j + 2], uBone[i + 2], w); vec3 n = octN(normal); n = vec3(dot(x.xyz, n), dot(y.xyz, n), dot(z.xyz, n)); p.xyz = vec3(dot(x, p), dot(y, p), dot(z, p));
-  int r = i < 51 ? 0 : 3; vec3 N = normalize(vec3(dot(uRoot[r].xyz, n), dot(uRoot[r + 1].xyz, n), dot(uRoot[r + 2].xyz, n))); float k = crease(aSkin.w / 255.); vC = aColor.rgb * aColor.rgb; place(vec3(dot(uRoot[r], p), dot(uRoot[r + 1], p), dot(uRoot[r + 2], p)), N, k, blur(aColor.a, aSurf.x, aSurf.y), .06); surface(aColor.a, aSurf.x, aSurf.y, k);
+  int r = i < 51 ? 0 : 3; vec3 N = normalize(vec3(dot(uRoot[r].xyz, n), dot(uRoot[r + 1].xyz, n), dot(uRoot[r + 2].xyz, n))); float k = crease(aSkin.w / 255.); vC = vec4(aColor.rgb * aColor.rgb, 1. - aSurf.z); place(vec3(dot(uRoot[r], p), dot(uRoot[r + 1], p), dot(uRoot[r + 2], p)), N, k, blur(aColor.a, aSurf.x, aSurf.y), .06); surface(aColor.a, aSurf.x, aSurf.y, k);
 }`;
 const FAR_F = `precision mediump float; ${PIXEL}${LIT}
-uniform mediump float uShow; in vec3 vC;
-void main() { o = vec4(pkOut(lit(vC, normalize(gl_FrontFacing ? vN : -vN), 0.)), uShow); }`;
+uniform mediump float uShow; in vec4 vC; // vC.a: tekerin tellerini okutan disk yarı saydamdır
+void main() { o = vec4(pkOut(lit(vC.rgb, normalize(gl_FrontFacing ? vN : -vN), 0.)), uShow * vC.a); }`;
 
 // ---------------------------------------------------------------- gölge haritasına çizim (mid)
 const DEPTH_F = 'precision mediump float; void main() {}';
