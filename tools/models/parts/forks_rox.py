@@ -6,8 +6,10 @@ from jf.catal import *
 from jf.catal import F, M, S
 
 
-def caps(p, d, y, up=0.0, r1=0.0146, r2=0.60):
-    """Üst kapaklar: sağda çift halkalı sıkışma düğmesi, solda alçak hava kapağı. up: borunun taçtan taşan payı."""
+def caps(p, d, y, up=0.0, r1=0.0146, solo=False):
+    """Üst kapaklar: sağda çift halkalı sıkışma düğmesi, solda alçak hava kapağı. up: borunun taçtan taşan payı.
+    solo: tek taçta geniş halka renkli, küçük düğme siyah; hava kapağı altı köşe ve siyah."""
+    big, small = ('knob', 'cap') if solo else ('cap', 'knob')
     y += up
     o = np.array([-d.X, y, d.Z])
     r = d.r
@@ -15,13 +17,18 @@ def caps(p, d, y, up=0.0, r1=0.0146, r2=0.60):
     n = np.array([r - 0.0020, r - 0.0020, r + 0.0006, r + 0.0006, r + 0.0006] * 8)
     ring = lambda c: swap(p, disc_y(np.stack([np.cos(a) * n, np.sin(a) * n], 1), -0.0002, 0.0030, c), peg(c, c + [0, 0.0030, 0], r + 0.0003, 14), 'cap')
     ring(o)
-    dial(p, o, 0.0028, 0.0104, r1, 'cap', 30, 0.0007, seg=14)
-    dial(p, o, 0.0102, 0.0146, r1 * r2, 'knob', 18, 0.0006, PLAY, 9)
+    dial(p, o, 0.0028, 0.0104, r1, big, 30, 0.0007, seg=14)
+    dial(p, o, 0.0102, 0.0146, r1 * 0.60, small, 18, 0.0006, PLAY, 9)
     screw(p, o + [0, 0.0145, 0], (0, 1, 0), 0.0030, 0.0003, 'flat', far=None, hexr=0.0014)
     o = o * [-1, 1, 1]
     ring(o)
     hi = M.lathe([(r - 0.0030, 0.0028), (r - 0.0030, 0.0056), (r - 0.0040, 0.0066), (0.0098, 0.0066)], o, (0, 1, 0), 40)
     swap(p, hi, peg(o, o + [0, 0.0066, 0], r - 0.0032, 12), 'cap')
+    if solo:
+        a = np.radians(np.arange(6) * 60)
+        swap(p, disc_y(np.stack([np.cos(a), np.sin(a)], 1) * 0.0104, 0.0060, 0.0100, o, 0.0007), peg(o + [0, 0.006, 0], o + [0, 0.0100, 0], 0.0102, 6), 'cap')
+        dial(p, o, 0.0098, 0.0118, 0.0068, 'cap', 14, 0.0005, PLAY, 8)
+        return
     dial(p, o, 0.0060, 0.0112, 0.0098, 'knob', 16, 0.0006, seg=10)
 
 
@@ -241,7 +248,7 @@ def solo_crown(id, R, y1, front, back, top, under, pockets, slots, base=0.0275, 
     cuts = [prism(both(F.soften(shapely.Polygon(q), 0.0024)), b, 0.04, 'y', 0.0008) for q, b in pockets] + [prism(both(F.soften(shapely.Polygon(q), 0.0016)), z, 0.09, 'z', 0.0006) for q, z in slots]
     tubes = [S.cyl((e * X, y0 - 0.02, Z), (e * X, 0.03, Z), d.r + 0.00012) for e in (1, -1)]
     crown(p, S.cut(body, *cuts, *tubes, S.cyl((0, -0.06, 0), (0, 0.02, 0), 0.0150), k=0.0006))
-    caps(p, d, y1, up, r1, 0.74)
+    caps(p, d, y1, up, r1, True)
     steerer(p, -0.0240)
     return p.done()
 
@@ -268,7 +275,7 @@ def arch38(d):
     return hoop, [hollow(P, bk, fr, 0.334, ribs, 0.0042, 0.0100), prism(both(pock), lambda x, y: fr(x, y) - 0.0062, 0.12, 'z', 0, (0.0014, 0), 0.0010)]
 
 
-HOSE38, HOSE36, HOSE34, HOSEDJ = (0.215, 212, 0.0238), (0.212, 212, 0.0224), (0.210, 212, 0.0207), (0.190, 212, 0.0220)
+HOSE38, HOSE36, HOSE34, HOSEDJ = (0.215, 212, 0.0238), (0.212, 212, 0.0224), (0.210, 212, 0.0200), (0.190, 212, 0.0220)
 
 
 def rox38_lowers():
@@ -337,12 +344,12 @@ def arch34(d):
 
 
 def rox34_lowers():
-    return solo('rox34', HOSE34, [(-0.022, 0.0328), (0.0, 0.0350), (0.05, 0.0368), (0.14, 0.0388), (0.24, 0.0402), (0.37, 0.0408)], 0.0158, arch34, (168, 0.110, 0.312, 0.0092), pinch=(), collar=0.0012, mount=dict(leg=(0.010, 0.012, 0.0085), up=(0.054, 0.018, 0.0105), win=0.0095))
+    return solo('rox34', HOSE34, [(-0.022, 0.0318), (0.0, 0.0338), (0.05, 0.0354), (0.14, 0.0374), (0.24, 0.0388), (0.37, 0.0394)], 0.0158, arch34, (168, 0.110, 0.312, 0.0092), pinch=(), collar=0.0012, mount=dict(leg=(0.010, 0.012, 0.0085), up=(0.054, 0.018, 0.0105), win=0.0095))
 
 
 def rox34_crown():
     return solo_crown(
-        'rox34', 0.0222, -0.0060,
+        'rox34', 0.0216, -0.0060,
         [(0, 0.0295), (0.014, 0.0288), (0.030, 0.0262), (0.046, 0.0300), (0.0620, 0.0385)],
         [(0.0620, -0.0020), (0.0470, 0.0000), (0.0340, -0.0085), (0.0215, -0.0205), (0.0100, -0.0262), (0, -0.0268)],
         [(0, -0.0078), (0.030, -0.0078), (0.044, -0.0120), (0.052, -0.0120), (0.064, -0.0090), (0.09, -0.0080)],
@@ -392,7 +399,7 @@ META, OCCLUDERS, SCENE = wire(
         'rox40': dict(d=R40, bike='firtina', hose=HOSE40, top=0.0330, leg=0.0490),
         'rox38': dict(d=Dim('rox38'), bike='poyraz', hose=HOSE38, leg=0.0000, print=0.0238),
         'rox36': dict(d=Dim('rox36'), bike='yoruk', hose=HOSE36, leg=-0.0010, print=0.0223),
-        'rox34': dict(d=Dim('rox34'), bike='yoruk', hose=HOSE34, leg=-0.0030, print=0.0204),
+        'rox34': dict(d=Dim('rox34'), bike='yoruk', hose=HOSE34, leg=-0.0030, print=0.0197),
         'rox36dj': dict(d=Dim('rox36dj'), bike='taklaci', hose=HOSEDJ, leg=-0.0010, print=0.0225),
     },
 )

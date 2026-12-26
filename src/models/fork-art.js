@@ -37,7 +37,7 @@ const ART = {
     if (o.dual) { L.up('shard', 0.262 + up, 0.022, 0.044, { mirror: true }); const e = L.down('roxv', 0.214, 0.034, 0.0375, { sx: 1.08 }); L.down(w.model + 'v', 0.257 + up, 0.032, 0.0200); L.down(w.line, e - 0.008, 0.034, 0.0085); return; }
     // Tek taçlıda bacak incedir: yazı bacağın genişliğine göre küçülür; boru kalınlığı ile seri markanın altında yan yana durur; sıkma kolu oraya geliyorsa seri markanın önüne geçer
     const k = o.r / 0.019, m = 0.036 * k, t = (o.kind === 'dirt' ? 0.232 : 0.250) + up; L.up('shard', t, m * 0.72, 0.036 * k, { mirror: true });
-    const e = L.down('roxv', t - 0.012, m, 0.0350 * k, { sx: 1.02 }), n = L.down(w.model + 'v', e - 0.008, m, 0.0215 * k); if (o.lever) L.down(w.line, t - 0.013, m - 0.0232 * k, 0.0080 * k); else L.down(w.line, n - 0.005, m, 0.0088 * k);
+    const e = L.down('roxv', t - 0.012, m, 0.0350 * k, { sx: 1.02 }), n = L.down(w.model + 'v', e - 0.008, m, 0.0215 * k); if (o.lever) L.down(w.line, t - 0.013, m - 0.0254 * k, 0.0078 * k); else L.down(w.line, n - 0.005, m, 0.0088 * k);
   },
 };
 const MAKER = b => b.replace(/^forks_/, '');
