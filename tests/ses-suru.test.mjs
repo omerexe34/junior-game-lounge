@@ -1,6 +1,6 @@
 // Sürüşün sesi: merdivenin ritmi, hızla artan rüzgâr, kombonun basamakları, havadaki hareketler, yandan geçiş. Tarayıcısız: karıştırıcının yerine çağrıları yazan sahte bir ağ.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { BEAT, accent, beatEvery } from '../src/game/stair-beat.js'; import { createRide, hardness, windOf } from '../src/audio/ride.js'; import { createShots } from '../src/audio/shots.js'; import { createPass } from '../src/world/life-pass.js';
+import { BEAT, accent, beatEvery } from '../src/game/stair-beat.js'; import { createRide, hardness, looseness, windOf } from '../src/audio/ride.js'; import { createShots } from '../src/audio/shots.js'; import { createPass } from '../src/world/life-pass.js'; import { floorOf } from '../src/audio/stairs.js';
 import { Ground } from '../src/core/ground.js'; import { createBus } from '../src/core/events.js'; import { byId } from '../src/data/catalog.js'; import { HITS, CIN } from '../src/audio/bank.js';
 const param = () => ({ value: 0, setTargetAtTime() {}, setValueAtTime() {}, cancelScheduledValues() {}, exponentialRampToValueAtTime() {} }), node = () => ({ gain: param(), frequency: param(), Q: param(), detune: param(), connect() {}, disconnect() {}, start() {}, stop() {}, type: '' });
 /** hits: [an, ad, güç, hız]; loops: döngünün son düzeyi ve frekansı. */
@@ -62,4 +62,14 @@ test('yandan geçiş: direk ve insan bir kez duyulur, duvar boyunca susar ama da
   const G = new Ground(), said = [], man = { x: -1.1, y: 0, z: 30, gone: false }; G.addCylinder({ x: 1.2, z: 6, r: 0.12, y0: 0, y1: 3 }); for (const s of [-1, 1]) G.addBox({ x: s * 2.1, z: 17, w: 1.6, d: 10, y0: 0, y1: 4 });
   const pass = createPass({ ground: G, sound: (n, x, y, z, g) => said.push([n, z, g]), walkers: [man] }), P = rider({ speed: 9 }); P.vel.z = 9; let most = 0, end = 1; for (let z = 0; z < 36; z += 0.15) { P.pos.z = z; end = pass.update(1 / 60, P); if (z > 13 && z < 21) most = Math.max(most, end); }
   assert.equal(said.filter(s => s[1] < 8).length, 1, 'direk'); assert.equal(said.filter(s => s[1] > 8 && s[1] < 27).length, 2, 'iki duvarın ucu'); assert.equal(said.filter(s => s[1] > 27).length, 1, 'insan'); assert.ok(most > 0.9 && end < 0.05); said.length = 0; P.vel.z = 2; for (let z = 0; z < 8; z += 0.03) { P.pos.z = z; pass.update(1 / 60, P); } assert.equal(said.length, 0, 'yavaşken susar');
+});
+test('basamağın malzemesi duyulur: Maçka tuğladır (fizik ona taş der), ahşap ve saç kendi kaydıyla çalar', () => {
+  assert.equal(floorOf({ mat: 'stone', pos: { x: 189, z: 100 } }), 'brick'); assert.equal(floorOf({ mat: 'stone', pos: { x: 0, z: 100 } }), 'stone'); assert.equal(floorOf({ mat: 'grass', pos: { x: 189, z: 100 } }), 'grass');
+  const first = (mat, x) => { const M = fake(), R = createRide(M, () => byId.marti), P = rider({ speed: 4, onStairs: true, mat, pos: { x, y: 0, z: 100 } }); P.stair.on = true; for (let t = 0; t < 1; t += 1 / 60) { P.stair.t = t; P.stair.step += 4 / 0.3 / 60; P.stair.rate = 4 / 0.3; M.ctx.currentTime = t; R.update(1 / 60, P, true); } return new Set(M.hits.map(h => h[1])); };
+  assert.ok(first('stone', 189).has('tugon') && !first('stone', 189).has('tac')); assert.ok(first('wood', 0).has('ahsar')); assert.ok(first('metal', 0).has('izgon'));
+});
+test('ucuz bisikletin parçaları takırdar, iyisininki susar; ıslakta lastik ciyaklamaz, su serper', () => {
+  assert.equal(looseness(byId.marti), 1); assert.equal(looseness(byId.firtina), 0); assert.equal(descend(8, 'ari').filter(h => h[1] === 'takir').length, 0);
+  const at = (mat, wet) => { const M = fake(), R = createRide(M), P = rider({ mat, skid: 0.9, brake: 1 }); R.update(0.03, P, true, 0, 1, wet); return M.loops; };
+  assert.ok(at('stone', 0).ciyak.g > 0.2 && at('stone', 0).kazi.g < at('stone', 0).ciyak.g && at('dirt', 0).ciyak.g === 0 && at('dirt', 0).kazi.g > 0.5); assert.ok(at('stone', 1).ciyak.g < at('stone', 0).ciyak.g * 0.2 && at('stone', 1).islak.g > 0.15 && at('stone', 0).islak.g === 0);
 });
