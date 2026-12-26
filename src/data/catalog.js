@@ -12,6 +12,7 @@ export const SLOTS = [
   { id: 'fork', name: 'Fork', group: 'parca' },
   { id: 'shock', name: 'Shock', group: 'parca' },
   { id: 'brakes', name: 'Brakes', group: 'parca' },
+  { id: 'rotor', name: 'Discs', group: 'parca' },
   { id: 'tires', name: 'Tyres', group: 'parca' },
   { id: 'rims', name: 'Rims', group: 'parca' },
   { id: 'bar', name: 'Handlebar', group: 'parca' },

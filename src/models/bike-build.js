@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { BONE, makeSpec } from './bike-spec.js';
 import { Builder, Soup } from './builder.js';
 import { ChainPath, cableSoup, chainSoup } from './flex.js';
-import { NATIVE_ROTOR, kitOf, shockBrand } from './bike-kit.js';
+import { kitOf, shockBrand } from './bike-kit.js';
+import { NATIVE_DISC, discPart, discSize } from './disc-kit.js';
 import { brakeParts } from './brake-kit.js';
 import { FLEX } from './model-material.js';
 import { sideMap } from './livery.js';
@@ -46,8 +47,8 @@ export const assemble = (...a) => finish(assembleSteps(...a));
  * yakın = ilk iki öbek, uzak = 2-4. öbekler: tekerler ortaktır, geçişte yazı ve teller kıpırdamaz.
  */
 export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far = false } = {}) {
-  const { brake, tire, bar } = set, o = makeSpec(item, set), kit = kitOf(item, set), F = pack(item.id), P = { fork: pack('forks'), shock: pack('shocks'), cock: pack('cockpit'), drive: pack('drive'), brake: pack('brakes') }, b = new Builder(F.mats), ids = b.id, S = sideMap(o), stop = brakeParts(brake);
-  const fm = P.fork.meta[o.forkId] || {}, side = { uv: S.frame }, FM = forkMatrix(o), inFork = m => FM.clone().multiply(m), top = o.a2c + o.head, T = V(), rotorR = Math.max(brake.rotor, NATIVE_ROTOR), rf = o.fork.hub - 0.0165, rr = o.hub - 0.0165;
+  const { brake, tire, bar } = set, o = makeSpec(item, set), kit = kitOf(item, set), F = pack(item.id), P = { fork: pack('forks'), shock: pack('shocks'), cock: pack('cockpit'), drive: pack('drive'), brake: pack('brakes'), disc: pack('disk') }, b = new Builder(F.mats), ids = b.id, S = sideMap(o), stop = brakeParts(brake);
+  const fm = P.fork.meta[o.forkId] || {}, side = { uv: S.frame }, FM = forkMatrix(o), inFork = m => FM.clone().multiply(m), top = o.a2c + o.head, T = V(), size = discSize(item, brake, set.rotor), rotorR = Math.max(size, NATIVE_DISC), rf = o.fork.hub - 0.0165, rr = o.hub - 0.0165;
   const soup = (fn, opt) => { const s = new Soup(); fn(s); b.soup(s, opt); };
 
   // --- Sele: borunun ekseni kadrodan gelir, sele o eksene oturur (sürücünün oturduğu nokta da budur)
@@ -81,10 +82,10 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     yield;
     b.of('rotor');
     // Frenler ve göbekler
-    const disc = (x, axle, bone) => put(P.brake, rotorName(brake), { m: at(x, axle[0], axle[1]), bone }), rc = rotorR / 2 - 0.0075;
+    const disc = (x, axle, bone) => put(P.disc, discPart(set.rotor, size), { m: at(x, axle[0], axle[1]), bone }), rc = rotorR / 2 - 0.0075;
     disc(rf, o.axleF, BONE.wheelF); disc(rr, o.axleR, BONE.wheelR);
     b.of('brakes'); const cf = inFork(caliperAt([0, o.rake], rf, fm.caliper ?? 2.39, rc)), cr = caliperAt(o.axleR, rr, fm0.caliper, rc); put(stop.K, stop.cal, { m: cf, bone: BONE.lowers }); put(stop.K, stop.cal, { m: cr, bone: BONE[fm0.caliperBone] ?? BONE.frame });
-    if (rotorR > NATIVE_ROTOR + 0.001) { put(P.brake, 'adapter_220', { m: cf, bone: BONE.lowers }); put(P.brake, 'adapter_220', { m: cr, bone: BONE[fm0.caliperBone] ?? BONE.frame }); }
+    if (rotorR > NATIVE_DISC + 0.001) { put(P.brake, 'adapter_220', { m: cf, bone: BONE.lowers }); put(P.brake, 'adapter_220', { m: cr, bone: BONE[fm0.caliperBone] ?? BONE.frame }); }
     b.of('rims'); put(P.brake, 'hubF_' + (o.fork.hub > 0.052 ? 110 : 100), { m: at(0, ...o.axleF), bone: BONE.wheelF }); put(P.brake, kit.hubR, { m: at(0, ...o.axleR), bone: BONE.wheelR }); const af = 'axleF_' + (o.fork.hub > 0.052 ? 110 : 100); if (P.brake.has(af)) b.of('fork') && put(P.brake, af, { m: at(0, ...o.axleF), bone: BONE.lowers });
     return { C, X, cf, cr, face };
   }
@@ -126,8 +127,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
   };
 }
 import { ART } from './livery.js';
-/** Disk: kulaklar 203 mm'ye göre olduğundan küçük disklerin deseni 203'te çizilmiş sürümüyle kullanılır. */
-const rotorName = ({ rotor: d }) => (d > 0.21 ? 'rotor_220' : d > 0.19 ? 'rotor_203' : d > 0.17 ? 'rotor_180_203' : 'rotor_160_203'), missed = new Set(), miss = n => { if (!missed.has(n)) { missed.add(n); console.warn('model parçası yok:', n); } };
+const missed = new Set(), miss = n => { if (!missed.has(n)) { missed.add(n); console.warn('model parçası yok:', n); } };
 const gripPoint = (B, d) => onBar(B, d).p.clone();
 /** Elcik: eksen +x dışa, iç uç x=0. d: iç ucun gidon ucundan uzaklığı. */
 function gripFrame(B, d) { const { p } = onBar(B, d), e = onBar(B, 0.002).p, x = e.clone().sub(p).normalize(), y = V(0, 1, 0).addScaledVector(x, -x.y).normalize(); return basis(x, y, V().crossVectors(x, y), p); }
