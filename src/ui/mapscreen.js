@@ -31,7 +31,7 @@ export function createMapScreen(ctx) {
   }
   /** Arkadaşların okları ve adları; harita ya da biri kıpırdadıysa çizilir. */
   function friends(moved) {
-    const list = ctx.hud?.others || [], d = Math.min(2, devicePixelRatio || 1), k = rem / 16; if (crowd.hidden === list.length > 0) crowd.hidden = !list.length; if (!list.length) return;
+    const list = ctx.hud?.others || [], d = Math.min(3, devicePixelRatio || 1), k = rem / 16; if (crowd.hidden === list.length > 0) crowd.hidden = !list.length; if (!list.length) return;
     let sum = 0.5; for (const q of list) sum += Math.round(q.x * s) + Math.round(q.z * s) * 1.37 + Math.round(q.yaw * 8) * 0.071; if (sum === crowded && !moved) return; crowded = sum;
     const w = Math.round(W * d), hh = Math.round(H * d); if (crowd.width !== w || crowd.height !== hh) { crowd.width = w; crowd.height = hh; crowd.style.width = W + 'px'; crowd.style.height = H + 'px'; } cg.setTransform(d, 0, 0, d, 0, 0); cg.clearRect(0, 0, W, H);
     cg.font = `700 ${(rem * 0.92).toFixed(1)}px "Asap Condensed", "Arial Narrow", sans-serif`; cg.textBaseline = 'middle'; cg.lineJoin = 'round'; cg.lineWidth = rem * 0.28; cg.strokeStyle = HALO;
@@ -40,7 +40,7 @@ export function createMapScreen(ctx) {
   function zoomAt(x, y, k) { const wx = cx + (x - W / 2) / s, wz = cz + (y - H / 2) / s; s = clamp(s * k, low(), MOST); cx = wx - (x - W / 2) / s; cz = wz - (y - H / 2) / s; }
   function glide(x, z) { to = [x, z]; vx = vz = 0; }
   function resize() {
-    W = el.clientWidth; H = el.clientHeight; if (!W) return; const d = Math.min(2, devicePixelRatio || 1); rem = parseFloat(getComputedStyle(document.documentElement).fontSize); cw = Math.round(W * (1 + 2 * EDGE)); ch = Math.round(H * (1 + 2 * EDGE));
+    W = el.clientWidth; H = el.clientHeight; if (!W) return; const d = Math.min(3, devicePixelRatio || 1); rem = parseFloat(getComputedStyle(document.documentElement).fontSize); cw = Math.round(W * (1 + 2 * EDGE)); ch = Math.round(H * (1 + 2 * EDGE));
     cv.width = Math.round(cw * d); cv.height = Math.round(ch * d); cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; drawn = null;
   }
 

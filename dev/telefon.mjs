@@ -142,7 +142,7 @@ export function look(phone, { from = 0, to = Infinity } = {}) {
 export function drive(o, seconds, { late = true, cap = 0, hall = 2.6, floor = 0.3, mode = 'auto', memo = null, boot = null, scene = null, settleAt = 0, events = {} } = {}) {
   const phone = createPhone(o), first = v => (typeof v === 'function' ? v(0) : v), P = 1000 / (first(o.raf) || first(o.hz) || 60), k = o.old ? phone.spec.eski : 1, c = phone.spec.cpu; let mp = 0.5, sim = 0, pic = null, hold = null, load = 1, settled = !settleAt, next = null; const steps = [], seen = boot || { F: phone.spec.F * k + 1.5, B: phone.spec.B * k, cpu: { oyun: c * 0.4, cizim: c * 0.4, sayfa: c * 0.2 } }, most = cap || ridePixels(1.2e6, seen, memo) / 1e6;
   const probe = { sample(cb) { if (hold) return; const p = hold = pic, t0 = phone.now(); let lo = 0; const go = () => { const ms = phone.now() - t0; if (phone.done(p) || ms > 150) { hold = null; cb(ms, lo); } else { lo = ms; phone.after(2, go); } }; phone.after(2, go); } };
-  const pacer = createPacer({ now: phone.now, hz: 1000 / P, late, mode, memo, cap: () => most, hall: () => Math.max(most, hall), floor: () => floor, apply: v => { mp = v; }, detail: d => { phone.detail = d; }, probe });
+  const pacer = createPacer({ now: phone.now, hz: 1000 / P, late, mode, memo, cap: () => most, own: () => Math.max(most, hall), floor: () => floor, apply: v => { mp = v; }, detail: d => { phone.detail = d; }, probe });
   { let t = 0; pacer.calibrate(f => f(t += P)); } pacer.boot(seen);
   const stage = { show() { if (next) phone.show(next); next = null; } };
   const loop = createLoop({ pacer, stage, now: phone.now, post: phone.post,

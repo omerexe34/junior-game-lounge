@@ -42,7 +42,7 @@ export const mostPixels = (q, px = q.px, w = G.innerWidth || 1280, h = G.innerHe
 /** Sürerken en çok piksel, ekran kartı ölçülünce (bench.js { F, B }): gündüz bir karesi ROOMY ms'yi aşmayacak kadar. Güçlü telefon ekranın kendi piksellerine çıkar, sıcağa ve geceye yine yer kalır. memo: daha önce bir hıza yetişememiş telefonun (tries) ölçüsüne güvenilmez. */
 const ROOMY = 9.5, SCREEN = 2.6e6;
 export const ridePixels = (px, b, memo = null) => (b && !memo?.tries && b.B > 0 && b.F >= 0 ? Math.max(px, Math.min(SCREEN, (ROOMY - b.F) / b.B * 1e6)) : px);
-/** Dükkânda en çok piksel: küçük, durgun sahne. Ne kadarına gerçekten çıkılacağına tempo karar verir (tempo.js, hall). Tuval 4x yumuşatmayla milyon piksel başına 36 MB tutabilir: belleği az telefonda sınır düşüktür. */
+/** Sakin yerlerde (başlık, dükkân, oyundaki telefonun kamerası) en çok piksel. Ne kadarına gerçekten çıkılacağına tempo karar verir (tempo.js, own). Tuval 4x yumuşatmayla milyon piksel başına 36 MB tutabilir: belleği az telefonda sınır düşüktür. */
 export const roomPixels = (px, memory = body().memory) => Math.max(px, memory <= 2 ? 1.5e6 : memory <= 3 ? 2.2e6 : 3e6);
 /** En az: kısa kenar 360 piksel, toplam 0,3 milyon. Altında yazı ve uzak patika okunmaz. */
 export const leastPixels = (most, w = G.innerWidth || 1280, h = G.innerHeight || 720, least = 0.3) => Math.min(most, Math.max(least, 0.1296 * Math.max(w, h) / Math.max(1, Math.min(w, h))));
