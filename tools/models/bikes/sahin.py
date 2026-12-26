@@ -3,7 +3,7 @@ onların üstünden geçer; sele borusunun önünde dik duran yay; sele borusunu
 Ana gövde üç düz borunun kabartmasıdır (tubes): her borunun yanağı boydan boya bir sırttan iki yana kırılır, buluştukları yerde gönye çizgisi kendiliğinden çıkar."""
 import numpy as np
 import shapely
-from jf import bake, fast, hidroform as K, sdf as S, mesh as M, frame as F, marka
+from jf import bake, fast, hidroform as K, sdf as S, mesh as M, frame as F
 from jf.frame import X
 from jf.kabartma import Relief as R
 from jf.hidroform import V, _val, collars, cups, fil, post_ears, races, solid
@@ -36,7 +36,7 @@ def tubes(*T):
 
 TT = (tt(-.01, -.0175), tt(TL + .02, -.0265), (.0175, .0270), (.0195, .0270), .13, .30); DT = (dt(-.01, .040), dt(DL + .03, .040), (.039, .039), (.0325, .0330), .10, .30); ST = ((.090, MAST(.090)), (TOP, MAST(TOP)), (.0180, .0180), (.0172, .0182), .06, .06)
 TUBES = tubes(TT, DT, ST); TOWER = fil([hull((*_1, .0235), (.010, -.002, .0300)), hull((*_1, .0235), (.150, MAST(.150), .0170)), hull((*_1, .0200), (*_6, .0190))], .022)
-_tw = fast.flat(TOWER, .001, .03); tower = lambda y, z: .0246 - .75 * np.maximum(_tw(y, z) + .004, 0) + np.interp(y - B2[0], [.02, .06], [.0104, 0])
+_tw = fast.flat(TOWER, .001, .03); tower = lambda y, z: .0252 - .60 * np.maximum(_tw(y, z) + .003, 0)
 NODE = fil([hull((*_4, .0215), (.375, MAST(.375), .010)), hull((*_4, .0215), (.225, MAST(.225), .010))], .03); _nd = fast.flat(NODE, .001, .03); node = lambda y, z: .0186 - .75 * np.maximum(_nd(y, z) + .003, 0)
 FULL = lambda y, z: np.maximum.reduce([g(y, z) for g, _ in TUBES] + [tower(y, z), node(y, z)])
 
@@ -55,9 +55,9 @@ BODY_SHAPE, FOOT = side()
 _su = M.unit(_a - _3); _sn = V(-_su[1], _su[0]); ss = lambda t, n=0.0: tuple(_3 + (_a - _3) * t + _sn * n)  # üst kol: t boyu, n yukarı
 _cu = M.unit(_a - _1); _cn = V(-_cu[1], _cu[0]); cs = lambda t, n=0.0: tuple(_1 + (_a - _1) * t + _cn * n)
 CSP = fil([hull((*_1, .0250), (*cs(.16, -.004), .0240)), hull((*cs(.16, -.004), .0240), (*cs(.88, -.0050), .0138)), hull((*cs(.86, -.0050), .0138), (*_a, .0215))], .03)
-SSP = fil([hull((*_3, .0170), (*ss(.14, .001), .0165)), hull((*ss(.14, .001), .0165), (*ss(.88, .0), .0140)), hull((*ss(.86, .0), .0140), (*_a, .0205))], .03)
+SSP = fil([hull((*_3, .0170), (*ss(.12, .001), .0190)), hull((*ss(.12, .001), .0190), (*ss(.88, .0), .0145)), hull((*ss(.86, .0), .0145), (*_a, .0205))], .03)
 RKP = fil([hull((*_4, .0250), (*_5, .0175)), hull((*_4, .0250), (*_3, .0170)), hull((*_5, .0165), (.352, -.050, .0100)), hull((.352, -.050, .0100), (*_3, .0160)), hull((*_4, .0250), (.275, -.078, .0090), (*_3, .0165))], .02)
-CD = field((*tt(.03), .0085), (*tt(TL), .0140), (*dt(0), .0190), (*dt(DL), .0190), (.25, -.05, .0080), (*_1, .0100)); CC = field((*tt(.03), .0055), (*tt(TL), .0100), (*dt(0), .0135), (*dt(DL), .0135), (.25, -.05, .0045), (*_1, .0040))
+CC = lambda y, z: np.clip(.0138 - .017 * (y - B2[0] - .25) + .026 * (z - B2[1] - .21), .0050, .0142); CD = lambda y, z: CC(y, z) / .68  # pah: düz boruda düz yüz kalsın diye yere göre doğrusal
 
 
 def bead(a, c, r=.0042, h=.0011):
@@ -66,19 +66,16 @@ def bead(a, c, r=.0042, h=.0011):
     return lambda y, z: _bare.half(y, z) + h - h * (((y - a[0]) * u[1] - (z - a[1]) * u[0]) / r) ** 2 - np.maximum(np.abs((y - a[0]) * u[0] + (z - a[1]) * u[1] - L_ / 2) - L_ / 2, 0) * 2
 
 
-FLUTE = fil([hull((*dt(.050, .040), .0110), (*dt(.108, .033), .0070))], .004)  # alt borunun dibindeki dövme oluk
-
-
 def carcass():
     """Ana gövde: aralarını ince perde dolduran üç boru, dövme kule ve salıncağın düğümü; kafa ve sele boruları yuvarlak."""
     r = R(BODY_SHAPE, .0100, .0022)
     for g, line in TUBES: r.add(g, line)
     r.add(tower).add(node).cut(lambda y, z: FULL(y, z) - _val(CC, y, z) * (1 + r.D(y, z) / _val(CD, y, z)))
-    return r.pocket(FLUTE, .0030, 1.0).tube(p2(h(0)), p2(h(L)), HR0, .010, HR1).tube(p2(sp(.360)), p2(sp(TOP)), .0181, .008).boss(p2(o.bb), .0245, HALF, to=3).boss(p2(P1), .0190, .0262).boss(p2(P4), .0185, .0220)
+    return r.tube(p2(h(0)), p2(h(L)), HR0, .010, HR1).tube(p2(sp(.360)), p2(sp(TOP)), .0181, .008).boss(p2(o.bb), .0245, HALF, to=3).boss(p2(P1), .0190, .0262).boss(p2(P4), .0185, .0220)
 
 
 BODY = carcass(); _bare = carcass()
-for q in ((H(-.004, -.0340), H(L + .004, -.0312)), (tt(.034, .002), tt(.022, -.040)), (dt(.128, -.004), dt(.146, DEEP + .004)), ((.182, MAST(.182) - .020), (.176, MAST(.176) + .020))): BODY.add(bead(*q), to=1)
+for q in ((H(-.004, -.0340), H(L + .004, -.0312)), (tt(.034, .002), tt(.022, -.040)), (dt(.128, -.004), dt(.146, DEEP + .004))): BODY.add(bead(*q), to=1)
 _pt = dt(DL - .030, .058); PORT = {'rear': (*_pt, 1), 'gear': (*_pt, -1)}  # hortumların kadroya girdiği yerler (y, z, yan)
 
 
@@ -180,13 +177,12 @@ RKX = field((*_4, .0242), (*_5, .0242), (*_3, .0262), (.352, -.05, .0244))
 
 
 def rock():
-    """İki parçalı salıncak: sele borusunun iki yanında kocaman siyah dövme plaka, kenarında çıplak frezelenmiş pah, dış yüzünde iki derin cep; önde ve arkada iki plakayı saplama bağlar."""
-    r = M.Part('rock'); a4, a5, a3 = (q + B2 for q in (_4, _5, _3)); D4, D5, D3 = shapely.Point(*a4).buffer(.0235), shapely.Point(*a5).buffer(.0170), shapely.Point(*a3).buffer(.0165); win = K.inset(RKP, .0068, .0030, D4, D5, D3)
-    core = RKP.buffer(-.0030); R(RKP.difference(RKP.buffer(-.0058)), .0044, .0006).chamfer(.0040, .0026).at(RKX).put(r, 'alloy', both=True, levels=(0, 1, 2), q=2.8)
-    f = lambda: R(core, .0047, .0004); g = lambda: f().pocket(win, .0040, 1.4).boss(a4, .0205, .0056).boss(a5, .0135, .0054).boss(a3, .0130, .0052).at(RKX, f())
-    g().put(r, 'link', True, (0,), 2.2); g().put(r, 'link', True, (1, 2), 2.6); R(RKP, .0044, .0010).at(RKX).put(r, 'link', True, (3,), 1.6)
-    name = marka.mark('recess', .0125); c = P4 * .45 + P3 * .55 + V(0, .0, .0); q = M.unit((P4 - P3)[1:])
-    for e in (1, -1): r.add(M.plate(name, .0245, .0290, bevel=.0004, R=np.array([[e, 0, 0], [0, -e * q[0], -e * q[1]], [0, q[1], -q[0]]], float).T, o=X(c, 0)), 'alloy', 2)
+    """İki parçalı salıncak: sele borusunun iki yanında kocaman siyah dövme plaka, arkası boydan boya pencereli, kenarında çıplak frezelenmiş pah; önde ve arkada iki plakayı saplama bağlar."""
+    r = M.Part('rock'); a4, a5, a3 = (q + B2 for q in (_4, _5, _3)); near = lambda q, d: shapely.Point(*q).buffer(d)
+    hole = K.inset(RKP, .0128, .0040, near(a4, .0275), near(a3, .0230), poly((.42, -.036, 0), (.42, .1, 0), (.2, .1, 0), (.2, -.036, 0))); dent = K.inset(RKP, .0066, .0026, near(a4, .0232), near(a5, .0172), hole.buffer(.0062), near(a3, .0168)); P = RKP.difference(hole)
+    core = RKP.buffer(-.0017).difference(hole.buffer(.0017)); rim = R(P.difference(core.buffer(-.0028)), .0044, .0006).chamfer(.0030, .0022).at(RKX); rim.put(r, 'alloy', True, (0,), 2.6); rim.put(r, 'alloy', True, (1,), 4.0)
+    f = lambda: R(core, .0047, .0004); g = lambda: f().pocket(dent, .0036, 1.4).boss(a4, .0205, .0056).boss(a5, .0135, .0054).boss(a3, .0130, .0052).at(RKX, f())
+    g().put(r, 'link', True, (0,), 2.2); g().put(r, 'link', True, (1, 2), 3.4); R(P, .0044, .0010).at(RKX).put(r, 'link', True, (3,), 1.6)
     K.pivot(r, P4, .0298, .0172); K.pivot(r, P5, .0296, .0114); r.both(M.rod(X(P5, .0143), X(P5, .0202), .0100, seg=22), 'ano', 3); return r
 
 

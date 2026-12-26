@@ -40,10 +40,11 @@ const ART = {
     s.hole(dt, 0, 0, [[0.074, -0.054], [0.110, 0.052], [0.1135, 0.052], [0.0775, -0.054]]); s.within([b(-0.05, -0.03), b(0.085, -0.03), b(0.075, -0.10), b(0.052, -0.244), b(-0.05, -0.168)], () => s.poly([b(-0.06, -0.02), b(0.1, -0.02), b(0.1, -0.3), b(-0.06, -0.3)]));
     s.along('ravine', dt, 0.307, 0.0570, { off: 0.0015 }); s.along('newton', tt, 0.150, 0.0150); s.along('200', tt, 0.262, 0.0150);
   },
-  /** Trax Recess: baştan sona asit limon; alt boruyu dolduran simsiyah marka, üst boruda küçük model adı, üst kolda yol boyu. */
+  /** Trax Recess: baştan sona asit limon; alt boruyu dolduran simsiyah marka, üst boruda küçük model adı, dingilde kolların ucu keskin kesikle siyah. */
   sahin(s, dt, tt, ss, b) {
     s.along('trax', dt, 0.300, 0.0640, { off: 0.0010 });
-    s.along('recess', tt, 0.150, 0.0170, { off: 0.0020 }); s.along('180', ss, 0.200, 0.0130);
+    s.along('recess', tt, 0.150, 0.0175, { off: 0.0020 });
+    s.within([b(-0.05, -0.55), b(-0.05, -0.352), b(0.030, -0.372), b(0.115, -0.352), b(0.115, -0.55)], () => s.poly([b(-0.06, -0.56), b(-0.06, -0.3), b(0.13, -0.3), b(0.13, -0.56)]));
   },
   /** DR Ibex: alt boruyu boydan boya dolduran ad; dip siyah, boyaya harflerle aynı eğimde bir kesikle ve ince gümüş çizgiyle geçer. */
   poyraz(s, dt, tt, ss, b) {
