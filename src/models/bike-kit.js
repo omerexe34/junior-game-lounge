@@ -24,6 +24,4 @@ function stockLook(item, slot) { const o = makeSpec(item), k = kitOf(item); retu
 export const stockName = (item, slot) => STOCK[stockLook(item, slot)];
 /** Parçanın dükkân resmi (ui/thumbs.js). Fabrika parçasınınki bisikletin taşıdığı parçadır: freni ve lastiği dükkânda da vardır, ötekiler modeliyle anılır ('ma_orj.dh40'). */
 export function pictureOf(item, bike) { if (item.id !== FACTORY[item.slot]) return item.id; const { id, slot } = stock(bike, item.slot), look = stockLook(bike, slot); return look ? `${id}.${look}` : id; }
-/** Fren türü -> kol, kaliper, disk deseni. */
-export const BRAKE = { mech: { lever: 'lever_mech', cal: 'cal_mech', rotor: 160 }, hyd2: { lever: 'lever_h2', cal: 'cal_h2', rotor: 180 }, hyd4: { lever: 'lever_h4', cal: 'cal_h4', rotor: 203 } };
 export const NATIVE_ROTOR = 0.203; // kadro ve çatal kulakları bu çapa göre; daha küçük disk bu çapa büyütülür, büyüğünde araya takoz girer

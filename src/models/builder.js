@@ -52,7 +52,9 @@ export class Soup {
 
 export class Builder {
   /** mats: malzeme adları (paket sırası). */
-  constructor(mats) { this.mats = mats; this.id = Object.fromEntries(mats.map((m, i) => [m, i])); this.list = []; this.parts = []; this.nv = 0; this.ni = 0; this.dark = -1; }
+  constructor(mats) { this.mats = [...mats]; this.id = Object.fromEntries(mats.map((m, i) => [m, i])); this.list = []; this.parts = []; this.nv = 0; this.ni = 0; this.dark = -1; }
+  /** Paketin kendi malzemesi (ortak listede olmayan) sona eklenir. */
+  own(name) { return this.id[name] ?? (this.id[name] = this.mats.push(name) - 1); }
   /** Bundan sonra eklenen parçalar ekrana değil yalnız gölge haritasına çizilir (kaba sürüm). */
   shadow() { this.dark = this.ni; return this; }
   /** Bundan sonra eklenenler hangi parça yuvasınındır (geometry.userData.parts: [yuva, ilk dizin]). Dükkân resmi parçayı bununla tek başına çeker. */
@@ -61,7 +63,7 @@ export class Builder {
    * Paketten parça. m: Matrix4 (dönme + öteleme + ölçek ya da ayna), swap: {malzeme: yeni malzeme}, uv(x, y, z, nx, malzeme) -> [u, v] | null, warp(y): parçanın kendi çerçevesinde boyunu esnetir
    */
   part(pack, name, level, { m = null, bone = 0, swap = null, uv = null, warp = null } = {}) {
-    const g = pack.get(name, level); if (!g) return this; const map = new Uint8Array(256); pack.mats.forEach((k, i) => { map[i] = this.id[(swap && swap[k]) || k] ?? 0; }); this.list.push({ g, m, bone, map, uv, warp }); this.nv += g.nv; this.ni += g.idx.length; return this;
+    const g = pack.get(name, level); if (!g) return this; const map = new Uint8Array(256); pack.mats.forEach((k, i) => { map[i] = this.own((swap && swap[k]) || k); }); this.list.push({ g, m, bone, map, uv, warp }); this.nv += g.nv; this.ni += g.idx.length; return this;
   }
   soup(s, { m = null, bone = 0 } = {}) { if (s.ni) { this.list.push({ s, m, bone }); this.nv += s.nv; this.ni += s.ni; } return this; }
   get tris() { return this.ni / 3; }
