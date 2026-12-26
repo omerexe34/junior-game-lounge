@@ -4,7 +4,7 @@ Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi 
 
 ## 0. Durum (26 Aralık 2026, 15:30 UTC)
 
-Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **Dal: `claude/happy-cori-yyjnyj`.** Oyuncunun elindeki son sürüm **2.10.1** (16:03 UTC; Maçka, Commensal FRX, Dartmoon Wasp, V12, Gigant Rein, Rockraider Street, dört Rox şoku, kırmızı ZEK, 12 göbek sesi, sesli konuşma, canlı rakipler, 3-2-1 ile "Yarışı başlat", oyundaki telefon, tek teker, yeni düğmeler). Sınırsız para açık (`src/main.js` `BOL_PARA`; herkese açık sürümden önce kapanır).
+Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. **Dal: `claude/happy-cori-yyjnyj`.** Oyuncunun elindeki son sürüm **2.10.2** (16:33 UTC; mikrofon düzeltmesi, gerçek telefonda doğrulanmadı; Maçka, Commensal FRX, Dartmoon Wasp, V12, Gigant Rein, Rockraider Street, dört Rox şoku, kırmızı ZEK, 12 göbek sesi, sesli konuşma, canlı rakipler, 3-2-1 ile "Yarışı başlat", oyundaki telefon, tek teker, yeni düğmeler). Sınırsız para açık (`src/main.js` `BOL_PARA`; herkese açık sürümden önce kapanır).
 
 **Başka hesaptan sürdürmek için**
 1. Oyuncu yeni oturuma `junior-freeride-devir.zip` dosyasını yükler: içinde **imza anahtarı**, bisiklet ve Maçka fotoğrafları, ekip betikleri, ekiplerin notları vardır. Bunların hiçbiri depoya konmaz.
