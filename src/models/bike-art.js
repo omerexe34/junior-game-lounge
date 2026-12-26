@@ -52,7 +52,7 @@ const ART = {
   },
   /** Santa Luz Drifter: mercan vernikte alt boruyu boydan boya dolduran koyu erik marka, üst boruda küçük model adı. */
   kackar(s, dt, tt, ss) {
-    s.along('santaluz', dt, 0.321, 0.0575, { off: 0.0010 }); s.along('drifter', tt, 0.158, 0.0200); s.along('santaluz', ss, 0.150, 0.0125);
+    s.along('santaluz', dt, 0.324, 0.0570); s.along('drifter', tt, 0.162, 0.0215);
   },
   /** DR Dirt Crush: alt boruyu baştan sona kaplayan ad, üst boruda marka. */
   taklaci(s, dt, tt) {
