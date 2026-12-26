@@ -8,9 +8,10 @@ import { createMissions } from '../src/game/missions.js';
 import { ITEMS, byId } from '../src/data/catalog.js';
 import { createUI } from '../src/ui/ui.js';
 import { createRoom } from '../src/ui/room.js';
+import { fakeAlbum, fakeNet, portraits, wearOf } from './ui-oda.js';
 import { stubGround, stubScene } from './ui-stub.js';
 
-const Q = new URLSearchParams(location.search), touch = Q.get('dokun') === '1', LEARNED = { 'ders:steer': 1, 'ders:hop': 1, 'ders:trick': 1 };
+const Q = new URLSearchParams(location.search), touch = Q.get('dokun') === '1', LEARNED = { 'ders:steer': 1, 'ders:hop': 1, 'ders:trick': 1, 'ders:teker': 1 };
 const items = [{ name: 'Tailwhip' }, { name: '360' }, { name: t('Log Gap') }];
 /** Sonuç kartı: görevlerin verdiği sonucun aynı biçimi (missions.js result). */
 const card = (e, o) => { const l = e.missions.nextLine(); e.ui.open('kart', { kind: 'race', id: 'tepedenLimana', name: 'Pine Flow', medal: null, fail: '', time: 44.12, before: null, points: 0, money: 0, parts: [], aim: null, gift: null, up: { id: l.id, name: l.name, drop: l.drop }, next: e.missions.piggy, bag: { money: 0, level: 0, mark: null }, ...o }); };
@@ -26,7 +27,7 @@ export const VIEWS = {
   ride: e => { e.hud.marker = { x: 30, y: 0, z: 0 }; }, hiz: e => { e.set('kmh', true); score(e); },
   zone: e => { e.hud.zone = 'The Quarry'; }, puan: e => { Object.assign(e.hud, AIR); score(e); },
   dur: e => stand(e), kapida: e => stand(e, { prompt: { text: t('Pick up the parcels') } }), takildi: e => stand(e, { stuck: true }), hint: e => stand(e, { objective: null, hint: { text: t('Too hard? Pick Easy in the settings') } }),
-  bildirim: async e => { await stand(e); e.bus.emit('toast', { text: t('This browser does not keep your save'), sub: t('Copy it before you leave: Settings, More, Save data') }); }, trial: e => stand(e, { trial: { id: 'keci', left: 151 }, lift: null }),
+  bildirim: async e => { await stand(e); e.bus.emit('toast', { text: t('This browser does not keep your save'), sub: t('Copy it before you leave: Settings, Save data') }); }, trial: e => stand(e, { trial: { id: 'keci', left: 151 }, lift: null }),
   yon: e => { e.hud.lesson = 'steer'; }, zipla: e => { e.hud.lesson = 'hop'; }, hareket: e => { Object.assign(e.hud, AIR, { lesson: 'trick' }); }, yonsol: e => { e.set('hand', 'sol'); e.hud.lesson = 'steer'; }, yonok: e => { e.set('steerBy', 'tus'); e.hud.lesson = 'steer'; },
   air: e => { e.missions.start('saatli'); e.missions.update(0.1, e.P); e.hud.objective = e.missions.hud(); Object.assign(e.hud, AIR); },
   klasik: e => { e.set('controls', 'klasik'); e.hud.charge = 1; }, klasikhava: e => { e.set('controls', 'klasik'); Object.assign(e.hud, AIR); }, klasikdur: e => { e.set('controls', 'klasik'); return stand(e); },
@@ -37,17 +38,20 @@ export const VIEWS = {
   pause: e => { e.hud.marker = { x: 30, z: 0 }; e.ui.open('pause'); },
   quick: e => { e.marker = { x: 60, y: 0, z: 40, yaw: 0 }; e.ui.open('quick'); },
   stops: e => { Object.assign(e.hud.player, { x: 26, z: 24 }); e.ui.open('stops'); },
-  settings: e => e.ui.open('settings'), kalite: e => { e.ui.open('settings'); click('.ustte .sat:nth-child(2) .seg:nth-child(2)'); },
-  ctl: e => e.ui.open('more', 'ctl'), cam: e => e.ui.open('more', 'cam'), flow: e => e.ui.open('more', 'flow'), save: e => { e.ui.open('more', 'save'); [...document.querySelectorAll('.diger .btn')].find(b => b.textContent === t('Delete')).click(); },
-  tasi: e => { e.ui.open('more', 'save'); [...document.querySelectorAll('.diger .btn')].find(b => b.textContent === t('Paste')).click(); },
-  garage: e => e.ui.open('garage'), bike: async e => { e.ui.open('garage'); await e.run(2); click('.urun:nth-child(6)'); }, pahali: async e => { e.ui.open('garage'); await e.run(2); click('.urun:nth-child(12)'); },
-  shop: e => e.ui.open('shop'), gear: async e => { e.ui.open('garage'); await e.run(2); click('.rad:nth-child(6)'); await e.run(2); click('.urun:nth-child(9)'); }, renk: async e => { e.ui.open('garage'); await e.run(2); click('.rad:nth-child(2)'); }, giysi: async e => { e.ui.open('garage'); await e.run(2); click('.rad:nth-child(10)'); await e.run(2); click('.urun:nth-child(6)'); },
+  settings: e => e.ui.open('settings'), ses: e => e.ui.open('settings', 'sound'), kol: e => e.ui.open('settings', 'pad'), kalite: e => { e.ui.open('settings'); click('.gad:nth-child(6)'); click('.gliste > div:not([hidden]) .seg:nth-child(2)'); },
+  ctl: e => e.ui.open('settings', 'ctl'), cam: e => e.ui.open('settings', 'cam'), flow: e => e.ui.open('settings', 'flow'), save: e => { e.ui.open('settings', 'save'); [...document.querySelectorAll('.diger .btn')].find(b => b.textContent === t('Delete')).click(); },
+  tasi: e => { e.ui.open('settings', 'save'); [...document.querySelectorAll('.diger .btn')].find(b => b.textContent === t('Paste')).click(); },
+  garage: e => e.ui.open('garage'), duvar: async e => { e.ui.open('garage'); await e.run(2); click('.rad:nth-child(3)'); }, bike: async e => { e.ui.open('garage'); await e.run(2); click('.urun:nth-child(6)'); }, pahali: async e => { e.ui.open('garage'); await e.run(2); click('.urun:nth-child(12)'); },
+  shop: e => e.ui.open('shop'), gear: async e => { e.ui.open('garage'); await e.run(2); click('.rad:nth-child(4)'); await e.run(2); click('.urun:nth-child(1)'); await e.run(2); click('.urun:nth-child(9)'); }, renk: async e => { e.ui.open('garage'); await e.run(2); click('.rad:nth-child(2)'); }, giysi: async e => { e.ui.open('garage'); await e.run(2); click('.rad:nth-child(4)'); await e.run(2); click('.urun:nth-child(6)'); },
   map: e => e.ui.open('map'), mapkart: e => e.ui.open('map', { id: 'tepedenLimana', x: 26, z: -92 }), mapyakin: async e => { e.ui.open('map'); const c = document.querySelector('.harita canvas'); for (let i = 0; i < 2; i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: -160, clientX: innerWidth / 2, clientY: innerHeight / 2, bubbles: true })); await e.run(2); }, mapuzak: async e => { e.ui.open('map'); const c = document.querySelector('.harita canvas'); for (let i = 0; i < 6; i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: 160, clientX: innerWidth / 2, clientY: innerHeight / 2, bubbles: true })); await e.run(2); }, mapgecis: e => e.ui.open('map', { id: 'keci', x: 30, z: -40 }), isaret: e => { e.marker = { x: 60, y: 0, z: 40, yaw: 0 }; e.hud.marker = e.marker; e.ui.open('map'); },
   missions: e => e.ui.open('missions'), meydan: e => e.ui.open('missions', 'meydan'), transfers: e => e.ui.open('missions', 'transfer'), teslimat: e => e.ui.open('missions', 'teslimat'), simit: e => e.ui.open('missions', 'altin'), goals: e => e.ui.open('missions', 'hedef'),
   kart: e => card(e, { medal: 'gold', time: 38.42, before: 41.06, points: 18240, money: 2750, parts: [{ label: t('First run'), money: 1500 }, { label: t('Medal bonus'), money: 750 }, { label: t('Transfer') + ' ×3', money: 310 }, { label: t('Combo'), money: 182 }, { label: t('Riding'), money: 8 }], gift: { kind: 'item', id: 'gl_siyah', name: byId.gl_siyah.name } }),
   kartsade: e => card(e, { time: 71.3, before: 66.2, money: 300, parts: [{ label: t('Run'), money: 300 }], aim: { medal: 'bronze', at: 67 } }),
   kartbolge: e => card(e, { kind: 'zone', id: 'kordon', name: 'The Quarry', time: null, score: 820, fail: t('Bronze needs {n} points', { n: num(1500) }), money: 40, parts: [{ label: t('Combo'), money: 40 }] }),
   kartteslim: e => card(e, { kind: 'delivery', id: 'teslimat', name: 'Parcel delivery', time: null, note: t('Not one parcel lost'), money: 486, parts: [{ label: t('Delivery'), money: 320 }, { label: t('Tip'), money: 118 }, { label: t('Nothing lost'), money: 48 }], gift: { kind: 'level', level: 6 } }),
+  coins: e => { const s = e.store; s.tasks(); s.data.stats.time = 4000; for (const q of s.data.market.day ? ['dist', 'stairs'] : []) s.stat(q, 1e4); s.stat('transfers', 3); e.ui.open('coins'); }, coinsaz: e => { e.store.takeDaily(); e.store.grant('coins_60k', 'x'); e.ui.open('coins'); },
+  online: e => e.ui.open('online'), oda: e => e.ui.open('online'), mik: e => { e.ui.open('online'); e.bus.emit('net', { what: 'riders' }); e.bus.emit('net', { what: 'voice' }); }, yalniz: e => e.ui.open('online'), sunucu: e => e.ui.open('online'), hat: e => e.ui.open('racepick'), kisi: e => e.ui.open('person', 'r0'), dereceler: e => e.ui.open('board'), hesap: e => e.ui.open('account'),
+  galeri: e => e.ui.open('galeri'), galeribos: e => e.ui.open('galeri'), galeritek: async e => { e.ui.open('galeri'); await e.run(3); click('.cekim:nth-child(3)'); }, diller: e => e.ui.open('lang'),
   loading: () => { const l = document.getElementById('loading'); l.hidden = false; l.style.display = ''; const b = l.querySelector('#load-bar'); b.style.transform = 'translate(45%,45%)'; },
 };
 
@@ -80,16 +84,18 @@ async function start() {
 
   const input = { touch: {}, press() {}, addLook() {} }, e = { bus, store, missions, P, marker: null, set: (k, v) => store.setting(k, v) }, actions = { get marker() { return e.marker; }, get trial() { return null; }, tryBike() {} };
   for (const k of ['play', 'resume', 'respawn', 'setMarker', 'gotoMarker', 'markAt', 'clearMarker', 'travel', 'startMission', 'abortMission', 'preview', 'focus', 'drag', 'zoom', 'inset', 'title', 'endTry', 'lift', 'liftList', 'garage']) actions[k] = () => {}; actions.where = () => t(missions.nextLine().name);
-  let room = null; if (/^(shop|gear|garage|bike|pahali|renk|giysi)$/.test(name)) {
+  let room = null; if (/^(shop|gear|garage|duvar|bike|pahali|renk|giysi)$/.test(name)) {
     const R = createRoom({ renderer, quality: { level: 'low' }, scene }); R.resize(...size); R.work(D.loadout); room = R.show; Object.assign(actions, { preview: l => room.setLoadout(byId[l?.bike]?.id.startsWith('ek') ? D.loadout : l || D.loadout), focus: s => room.focus(s), inset: o => room.setInset(o) });
   }
-  const ui = e.ui = createUI({ root, store, bus, input, actions, missions, world, touch }); if (Q.get('kabuk') === '1') ui.native = { present: true, version: '2.0.0', buzz() {}, exit() {} };
+  const album = name.startsWith('galeri') && await fakeAlbum(name === 'galeribos' ? 0 : 11), net = fakeNet({ oda: 'oda', mik: 'mik', kisi: 'oda', hat: 'oda', dereceler: 'oda', yalniz: 'yalniz', sunucu: 'yok' }[name] || ''), draw = portraits(renderer); window.__portre = () => [...document.querySelectorAll('.surucu')].every(e => !e.offsetParent || e.classList.contains('cizildi')); Object.assign(actions, { wear: () => wearOf(D), portrait: w => draw.then ? draw.then(f => f(w)) : draw(w) });
+  const ui = e.ui = createUI({ root, store, bus, input, actions, missions, world, touch, net, tel: { album, sync() {} }, together: { mine: () => false, next: missions.nextLine(), race: { phase: '' }, item: null, busy: false } }); if (Q.get('kabuk') === '1' || name === 'galeritek') ui.native = { files: { canKeep: true, canShare: true, share: async () => true, keep: async () => true }, present: true, version: '2.0.0', buzz() {}, exit() {} };
   const hud = e.hud = {
     mode: 'ride', speed: 34, grounded: true, airborne: false, airTime: 0, combo: { items: [], total: 0, mult: 1, lifeK: 0 }, live: null, money: D.money, level: 5, xpK: 0.38, zone: '', prompt: null,
     objective: missions.hud(), player: { x: 10, y: 38, z: -40, yaw: 0.35 }, blips: missions.blips(), charge: 0, camYaw: 0.35, touch, marker: null, canDismount: false, trial: null, hint: null, stuck: false,
   };
   const run = e.run = (n, ms = 40) => new Promise(r => { let i = 0; const t = setInterval(() => { ui.update(hud); if (++i >= n) { clearInterval(t); r(); } }, ms); });
   ui.update(hud); await run(2); await VIEWS[name](e); await run(name === 'bank' || name === 'lost' ? 2 : name.startsWith('kart') ? 60 : 14); // kartın sayımı bitsin
+  for (let i = 0; i < 400 && !window.__portre(); i++) await run(2); // sürücülerin resmi arka planda çekilir
   if (room) { for (let i = 0; i < 90; i++) room.update(1 / 30); room.render(); } else renderer.render(scene, camera);
 }
 

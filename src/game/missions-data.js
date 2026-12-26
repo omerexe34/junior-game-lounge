@@ -3,8 +3,8 @@ import { mark } from '../i18n/index.js';
 
 /** Koşula uyan en ucuz parça. Katalog değişse de alışveriş sırası bozulmaz. */
 const cheapest = (slot, f = () => true) => ITEMS.filter(i => i.slot === slot && i.price > 0 && f(i)).sort((a, b) => a.price - b.price)[0] || null;
-/** İlk inişin hediyesi eldiven, ikincinin hediyesi ilk koruyan kask: sonuç kartında gelir. Başlangıç takımının turuncusudur: takılınca arkadan bakan kamerada da görünür. */
-export const GIFTS = [null, byId.gl_kor, byId.he_yarim_kor];
+/** İlk inişin hediyesi eldiven, ikincinin hediyesi başlangıç kaskının turuncusu: sonuç kartında gelir, takılınca arkadan bakan kamerada da görünür. */
+export const GIFTS = [null, byId.gl_kor, byId.he_transit_kor];
 
 /** Alışveriş sırası: hemen yeni bir bisiklet, sonra koruma, sonra büyük bisikletler. has(d): bu işi gören bir parça zaten alınmış mı. */
 const has = (slot, f) => d => d.owned.some(id => byId[id]?.slot === slot && f(byId[id]));
@@ -12,7 +12,7 @@ const want = (slot, f) => { const it = cheapest(slot, f); return it && { id: it.
 const bike = (f, it = cheapest('bike', f)) => it && { id: it.id, has: has('bike', i => i.price >= it.price) };
 const big = i => i.stats.susp >= 75, top = ITEMS.filter(i => i.slot === 'bike').reduce((a, b) => (b.price > a.price ? b : a));
 export const SHOPPING = [
-  bike(), want('helmet', i => i.style === 'full'), bike(big), want('armor', i => i.guard >= 20), want('pads', i => i.guard >= 12), bike(i => big(i) && i.stats.speed >= 80), bike(null, top),
+  bike(), want('helmet', i => i.style === 'full' && i.guard >= 18), bike(big), want('armor', i => i.guard >= 20), want('pads', i => i.guard >= 12), bike(i => big(i) && i.stats.speed >= 80), bike(null, top),
 ].filter((q, i, a) => q && a.findIndex(o => o?.id === q.id) === i);
 /** Sıradaki bisiklet: sahip olunanların en iyisinden bir sonraki. Hepsi alındıysa null. */
 export function nextBike(d) { const own = Math.max(...d.owned.map(id => (byId[id]?.slot === 'bike' ? byId[id].price : 0))); return cheapest('bike', i => i.price > own && !d.owned.includes(i.id)); }
@@ -30,6 +30,11 @@ export const milestones = n => [
   M('hava15', mark('1.5 seconds in the air'), 1.5, st('air'), 200, 50),
   M('hava25', mark('2.5 seconds in the air'), 2.5, st('air'), 600, 120),
   M('dusus6', mark('Land a 6 metre drop'), 6, st('drop'), 300, 90),
+  M('teker10', mark('Wheelie for 10 m'), 10, st('wheelie'), 100, 30),
+  M('teker25', mark('Wheelie for 25 m'), 25, st('wheelie'), 200, 50),
+  M('teker50', mark('Wheelie for 50 m'), 50, st('wheelie'), 400, 90),
+  M('teker100', mark('Wheelie for 100 m'), 100, st('wheelie'), 800, 160),
+  M('teker250', mark('Wheelie for 250 m'), 250, st('wheelie'), 2000, 350),
   M('kombo1', mark('25,000 points in one combo'), 25000, st('combo'), 200, 40),
   M('kombo5', mark('100,000 points in one combo'), 100000, st('combo'), 500, 110),
   M('kombo15', mark('300,000 points in one combo'), 300000, st('combo'), 1000, 220),
@@ -37,7 +42,7 @@ export const milestones = n => [
   ...(n.transfers >= 5 ? [M('transfer5', mark('5 different transfers'), 5, (d, c) => c.transfers, 300, 80)] : []),
   ...(n.transfers >= 15 ? [M('transfer15', mark('15 different transfers'), 15, (d, c) => c.transfers, 800, 200)] : []),
   ...(n.transfers ? [M('transferhepsi', mark('Every transfer'), n.transfers, (d, c) => c.transfers, 3000, 500)] : []),
-  M('zincir4', mark('4 transfers in a row'), 4, st('chain'), 500, 140),
+  M('zincir8', mark('Stair to stair, 8 in a row'), 8, st('stairRun'), 500, 140),
   ...(n.races >= 3 ? [M('altin3', mark('Gold in 3 races'), 3, (d, c) => c.raceGold, 800, 180)] : []),
   ...(n.races ? [M('yarishepsi', mark('A medal in every race'), n.races, (d, c) => c.raceMedals, 1000, 250)] : []),
   ...(n.zones ? [M('bolgehepsi', mark('A medal in every trick jam'), n.zones, (d, c) => c.zoneMedals, 1000, 200)] : []),

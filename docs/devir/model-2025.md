@@ -1,0 +1,62 @@
+# Models: everything must look like model year 2025 downhill gear (the player's verdict of 26 December, 05:20)
+
+The player looked at labelled pictures of all bikes and helmets and wrote: **"The bikes and helmets are not good, they look like old models, they are awful. The helmet is far too thick, not like the big brands. The bikes look very old, not like a 2025 bike. Fix ALL models, one by one, in the best way. They must be lively, beautiful and fit for downhill."**
+
+This is now the most important job of the whole project. Small corrections of the old models are not what was asked for: build each one again until a rider who owns the real thing nods. The pictures the player rejected: `$S/yap/goster/bisikletler.jpg`, `$S/yap/goster/kasklar.jpg`. Their own two reference photos are named in `ortak.md`; look at both before anything else, even if your model is another one: they show the level.
+
+## How to work (every model)
+1. **Know the target.** Write down for yourself (scratch notes only, never in the repository) which real model of the last two years a rider would name, and ten features that make it recognisable from 20 metres. You know these machines from thousands of photos and tests; use web search for geometry tables and written descriptions when you are unsure.
+2. **Silhouette first.** Draw the side view as flat filled polygons with real measurements (PIL or matplotlib, takes a second), wheels, fork, saddle and bar included, black on white, beside the old silhouette. Iterate on this drawing until it says "2025" on its own. Only then build in 3D. A wrong silhouette cannot be saved by details.
+3. **Build, look, criticise, repeat.** Product view (three-quarter from the front, like the bike photo; pure side view for helmets, like the helmet photo), then side, back, close-ups, then in the game from 5 metres on mid quality. After every picture write three things that still look cheap or old and fix them. At least four rounds per model.
+4. Commit after every model. Report per model with one picture beside the old one.
+5. Form is ours in detail, class is real: no real logo, no real word mark, names from `adlar.md`.
+
+## Bikes: why the old ones look old, and the numbers of a 2025 bike
+- **Low and long.** A modern gravity frame lies low between two big wheels: the top tube starts at the head tube and drops in one straight line (22 to 28 degrees) towards the rear axle; the seat stays continue that line. The seat tube is short and mostly hidden: from the saddle cluster to the bottom bracket about 0.33 to 0.38 m; it does not stand out of the frame like a mast. Above the top tube there is only a short post. Saddle top 0.50 to 0.54 m above the bottom bracket and 0.19 to 0.23 m behind it on downhill bikes (dropper bikes: post pushed down). Stand-over height is tiny: the middle of the top tube is only 0.30 to 0.36 m above the bottom bracket.
+- **Deep tubes, sharp light.** Down tube 78 to 95 mm deep in side view at the head tube, 70 to 82 in the middle, 55 to 65 wide, flat or slightly hollow flanks, two crisp crease lines that run the whole length and catch the light. Top tube 55 to 62 mm deep at the head tube, 34 to 40 at the seat cluster, flat top. Head tube, both tubes and their gusset form one massive front end (165 to 190 mm tall at 60 mm behind the steering axis). Aluminium: hydroformed, smooth double-pass or ground welds. Carbon: no welds, tubes flow into each other. Thin round pipes only on the steel dirt bike.
+- **A compact engine room.** Everything around the bottom bracket is dense: big forged or moulded junction, black rubber or carbon guard under it, chain guide, short rocker, shock low and close to the centre. Not a shock alone in a big empty triangle. Pivot bearings 28 to 34 mm with flush black caps. Chain stay 42 to 55 mm deep with a ribbed black protector. Internal cables that enter the head tube area or clean ports; only the short brake hose and one housing visible at the fork and at the bar.
+- **Geometry (metres, centred on the bottom bracket unless noted).** Downhill 29/27.5: wheelbase 1.27 to 1.30, chain stay 0.440 to 0.450, bracket 0.345 to 0.350 above ground, head angle 62.8 to 63.5 degrees, reach 0.475 to 0.490, stack 0.625 to 0.640. Enduro: wheelbase 1.25 to 1.27, head angle 63.5 to 64.2, reach 0.475 to 0.485, stack 0.62 to 0.635. Aggressive hardtail 29: wheelbase 1.20 to 1.22, head angle 64 to 65, chain stay 0.425 to 0.432. Dirt and slopestyle 26: wheelbase 1.06 to 1.09, head angle 68.5 to 69, chain stay 0.385 to 0.40, very low frame. Outer tyre radius: 29x2.5 0.374, 27.5x2.5 0.356, 26x2.3 0.336, 24x2.3 0.31. The fork of today's spec is about 30 mm too long (`a2c` in `bike-spec.js`): real axle-to-crown is 0.585 to 0.59 for a 203 mm downhill fork, 0.58 for 170 mm, 0.55 for 150 mm, 0.46 for a 100 mm dirt fork. Wheelbase and travel are also read by the physics (`src/game/physics.js`, `wheels.js`): keep them within 2 percent, change the look through your own fields.
+- **Cockpit:** bar 0.80 m wide, flat (15 to 25 mm rise, 7 to 8 degrees back sweep), 35 mm clamp, short machined stem (40 to 50 mm); slim lock-on grips; small brake levers near the grip, reservoirs parallel to the bar. Dirt and street bikes: 50 to 65 mm rise with one clean bend.
+- **Saddle:** slim (22 to 28 mm of visible body), short, tail kicked up, nose slightly up on downhill bikes. Never a thick flat cushion.
+- **Wheels:** wide black rim, black hub, black spokes, 200 to 220 mm rotors, real tread (team bisiklet has built three treads with knobs in the silhouette in `wheel.js`: merge `yap/bisiklet` early and often). Black side walls with small sharp lettering on every gravity bike. Tan walls only on one or two of the dirt bikes.
+- **Paint is lively and new.** One strong colour in satin or gloss plus black and one accent; very large brand letters along the down tube, tone in tone or in one contrast colour, cut by the tube edge; small model name on the top tube; fork lowers that belong to the paint (same colour, or the accent). No fades from orange to black, no stripes at random, no beige, no olive drab, no small letters in the middle of a tube. Every bike has its own colour so that the garage looks like a row of candy:
+
+| id | name | role | colour |
+|---|---|---|---|
+| firtina | DR Monday | downhill race | off-white satin, orange fork lowers and coil, gold stanchions (the photo) |
+| ida | Kubik 220 | downhill race, carbon, flagship | electric blue gloss into bare carbon at the bottom, white letters, neon yellow details |
+| kartal | Ravine Newton | freeride and downhill, aluminium, double crown | candy red metallic, black engine room, white letters |
+| sahin | Trax Recess | park | acid lime satin, black letters, black fork with lime print |
+| poyraz | DR Ibex | enduro | deep violet metallic, silver letters, violet or black lowers |
+| kackar | Santa Luz Drifter | enduro, carbon | hot coral gloss, dark plum letters |
+| taklaci | DR Dirt Crush | slopestyle | turquoise gloss, white letters, polished parts |
+| keci | Ferrum Billy Goat | steel dirt jump | polished chrome frame, orange fork and grips |
+| cakal | Aspire Jackal 24 | street | sunny yellow, black parts |
+| yoruk | Ravine Zeno | aggressive hardtail | emerald green satin, cream letters |
+| marti | Kubik Scope | first bike of every player, aggressive hardtail | sky blue gloss, white letters, black parts, black tyres: it must be wanted, not suffered |
+
+### Teams
+Each team works in its own worktree and owns its bikes completely: `tools/models/bikes/<id>.py`, `assets/models/<id>.bin`, the bike's row in `src/models/bike-spec.js` (`S`) and in `src/data/catalog.js` (colours, geometry), its look in `paint.js` and `bike-art.js`/`livery.js` (`DESIGN` entry). Shared parts (`tools/models/parts/*`, `wheel.js`, saddle, bar, forks, cranks) belong to team bisiklet, which is rebuilding them now with the DR Monday; take its state with `git merge --no-edit yap/bisiklet` whenever it has new commits (`git log --oneline -5 yap/bisiklet`), and do not edit those files. The old frame code is a tool box, not a template: tubes, welds, bearings, ports, bolts are good; proportions and design are not.
+- **bis-dh:** ida, then kartal.
+- **bis-en:** sahin, then poyraz, then kackar.
+- **bis-ht:** marti, then taklaci, yoruk, cakal, keci.
+
+If the layout of the rear suspension changes, the pivots P1 to P6 in `S` change with it: the linkage must still move without collisions over the whole travel (`tests/bike.test.mjs`, sweep in `spec.json`), the rear axle path must stay right, and the rider's feet, hands and seat must still fit (`tests/rider.test.mjs`, `oturus`).
+
+## Helmets: why they look fat, and what a 2025 helmet looks like
+- **The black sausage along the bottom edge and the second one around the eye port are the main crime.** On a real helmet the painted shell itself ends in a sharp edge; there is a thin rubber trim of 2 to 3 mm, nothing more. Padding is dark cloth INSIDE, set back at least 8 mm from the edge, visible only from below, behind and through the port. No band, no roll, no lip that can be seen from the side.
+- **Slim shell, tight to the head.** Outer width at the temples 228 to 236 mm for a full face, 212 to 222 for a half shell; crown 34 to 38 mm above the skull; length without visor 335 to 345 mm for a full face. The back does not bulge like an egg: it falls steeply from the crown, has a step or a spoiler line, and tucks in towards the neck. The bottom edge rises from the chin (lowest point) to the nape by 60 to 75 mm; the neck is free.
+- **Long, thin chin bar.** It reaches far forward (110 to 120 mm in front of the lips' plane is the outer face), its bar is only 45 to 60 mm tall, sharp lower edge, a real opening in front with mesh or fins behind it, openings at the corners you can look through. Eye port tall and wide (108 to 115 mm high in front, open far to the sides) so that goggles sit in it with air around them.
+- **Visor long, flat, thin.** 2.5 to 3.5 mm thick at the edge, 95 to 115 mm in front of the brow, wide, a straight front edge with cut corners, one or two sharp folds, openings at the root; it grows out of the shell with a clear air gap under it and is held by small flush screws, not by an arm that lies over the shell like a strap.
+- **Architecture instead of pattern.** Crisp facets, two or three long crease lines that flow from the brow to the back, large slanted vents with depth and a dark inside, cheek vent with mesh. The eye must find edges that catch the light.
+- **Paint** follows these edges: two-tone splits, matt against gloss, one accent, brand word on the side of the chin bar or the crown in a size as on the real thing, small print, one loud race paint per model. Lively colours; no camouflage of random blobs.
+
+### Teams
+- **kask** (running): the Rox Rampart from the player's photo, in `gear/kask.py` and `gear/kabuk.py`.
+- **kask-b:** four full faces in a new module of its own `tools/models/gear/kaskb.py` (new pack `assets/models/kaskb.bin`), which replaces the old moulds `d4` and `anayol`: LT Design D5 (`d4`), Smythe Trunkline (`anayol`), **Rox Openframe** (new mould `acik`: light enduro full face with very large openings and integrated chin bar), **Chime Transit** (new mould `transit`: simple, cheap, beautiful full face; it becomes the helmet every new player starts with, id `he_transit`, price 0, in `DEFAULT_LOADOUT`, together with clear goggles).
+- **kask-c:** three half shells in a new module `tools/models/gear/kaskc.py` (pack `kaskc.bin`), which replaces `kaskyarim`: Smythe Vanguard (`onsoz`), Rox Swiftframe (`hiz`), Chime Local (`mahalle`); then all goggles (`gozluk.py`): 99% Armeda, 99% Racecrew, Knott Outlook; then cap and beanie if they look dated.
+- Copy from `kabuk.py` what helps into your own module (or import it read-only) but do not edit `kabuk.py` and `kask.py`. The body in `kabuk.py` is a star-shaped surface around one point: where that forces round shapes, leave it and build with `jf/sdf.py` or with your own patches. Straps, skull fit and hair rules: `docs/MODELLER.md`.
+- Each team writes the catalogue rows of its helmets (English names with colour names, 3 to 4 colourways each, Turkish descriptions in `src/i18n/tr.js`, ids of old rows stay).
+
+## Proof
+`$S/yap/<area>/` one labelled sheet: old beside new for every model, product view, plus in the game from 5 metres. Budgets of `docs/MODELLER.md` hold on every level (levels 2 and 3 are what the player's phone draws: the silhouette must be right there too). Tests near your files green.

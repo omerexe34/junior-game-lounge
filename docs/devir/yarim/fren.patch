@@ -1,0 +1,74 @@
+diff --git a/src/models/bike-build.js b/src/models/bike-build.js
+index 3f25ab7..0138b48 100644
+--- a/src/models/bike-build.js
++++ b/src/models/bike-build.js
+@@ -135,17 +135,17 @@ function shockLay(o, m, meta = null) {
+ 
+ /** Hortumlar: ön fren (kol → sol bacağın arkası → kaliper), arka fren ve vites (kol → kadro girişi; kadro çıkışı → kaliper/aktarıcı). mech: aktarıcının paketteki adı. */
+ function hoses(b, o, { F, R, FM, BC, lm, cable, level, L, ids, seal, fm, mech }) {
+-  const rings = L(30, 20, 12, 8), sides = L(8, 6, 4, 3), P3 = a => V(...a), inv = FM.clone().invert(), add = (pts, r, weight, bone, relax = 8) => { const s = new Soup(); s.mat = ids.hose; cableSoup(s, pts, r, weight, { rings, sides, relax }); b.soup(s, { bone }); };
++  const rings = L(30, 20, 12, 8), sides = L(8, 6, 4, 3), P3 = a => V(...a), inv = FM.clone().invert(), add = (pts, r, weight, bone, bend) => { const s = new Soup(); s.mat = ids.hose; cableSoup(s, pts, r, weight, { rings, sides, bend }); b.soup(s, { bone }); };
+   const hose = lm.hose || [[-0.035, 0, 0.03], [-1, 0, 0]], back = lm.back || [0.012, 0.0165], hd = P3(hose[1]).transformDirection(R.C), hp = P3(hose[0]).applyMatrix4(R.C).addScaledVector(hd, level < 3 ? 0 : -back[0]), W = v => v.clone().applyMatrix4(FM), top = o.a2c + o.head, mir = v => v.clone().setX(-v.x), rad = cable ? 0.0024 : 0.0025;
+   // ön fren: çatal yerelinde kurulur, bacakla birlikte kayan uca doğru ağırlık artar
+   // Uzak düzeylerde kaliperin (en uzakta kolun da) hortum bağlantısı çizilmez: uç oradan gövdeye çekilir
+   const end = m => { const [p, d] = lm.cal || [[0.012, 0.012, 0.03], [0, 0.4, 1]], n = P3(d).transformDirection(m); return [P3(p).applyMatrix4(m).addScaledVector(n, level < 2 ? 0 : -back[1]), n]; };
+   const [cal, cd] = end(R.cf), leg = fm.guide ? P3([fm.guide[0], o.leg(fm.guide[1]), fm.guide[2]]) : V(o.legX + 0.012, seal * 0.72, o.legZ - 0.024);
+-  add([hp, hp.clone().addScaledVector(hd, 0.05), V(0.070, top - 0.03, o.geo.stem + 0.055), V(o.legX + 0.022, top - 0.15, o.legZ + 0.030), V(o.legX + 0.026, seal + 0.06, o.legZ + 0.004), leg].map(W).concat([cal.clone().addScaledVector(cd, 0.035), cal]), rad, t => smooth(0.30, 0.78, t), FLEX.slide, 6);
++  add([hp, hp.clone().addScaledVector(hd, 0.05), V(0.070, top - 0.03, o.geo.stem + 0.055), V(o.legX + 0.022, top - 0.15, o.legZ + 0.030), V(o.legX + 0.026, seal + 0.06, o.legZ + 0.004), leg].map(W).concat([cal.clone().addScaledVector(cd, 0.035), cal]), rad, t => smooth(0.30, 0.78, t), FLEX.slide);
+   // kadroya giren kablolar
+   const ports = F.meta.ports || {}, into = (from, dir, port, s, bow, r) => { if (!port) return; const q = P3(port[0]), n = P3(port[1]).normalize(); add([W(from), W(from.clone().addScaledVector(dir, 0.05)), W(V(s * 0.055 * bow, top - 0.02, o.geo.stem + 0.050 * bow)), W(V(s * 0.047, o.a2c + o.head * 0.45, 0.050 * bow)), q.clone().addScaledVector(n, 0.022).add(V(0, 0.012, 0.010)), q.clone().addScaledVector(n, -0.004)], r, t => 1 - smooth(0.24, 0.95, t), FLEX.wrap); };
+   into(mir(hp), mir(hd), ports.rear, Math.sign(ports.rear?.[0][0] || 1), 1.12, rad); const sh = V(-0.030, -0.006, 0.022).applyMatrix4(R.X), sd = V(-1, -0.1, 0.15).transformDirection(R.X); if (!o.single) into(mir(sh), mir(sd), ports.gear, Math.sign(ports.gear?.[0][0] || -1), 0.92, 0.0022); if (o.dropper) into(sh, sd, ports.drop || ports.gear, Math.sign((ports.drop || ports.gear)?.[0][0] || 1), 0.8, 0.0022);
+   // kadrodan çıkanlar: [kemik, nokta, yön]. Çıkış salınım kolunda, uç üst destekteyse kablo ikisi arasında esner.
+-  const exit = F.meta.exit || {}, out = (e, [p, d], r, bone) => { if (!e) return; const q = P3(e[1]), n = P3(e[2]).normalize(), k = q.distanceTo(p) * 0.42, two = e[0] === 'arm' && bone === BONE.stay; add([q.clone().addScaledVector(n, -0.004), q.clone().addScaledVector(n, k), p.clone().addScaledVector(d, k), p], r, t => two ? smooth(0.12, 0.88, t) : 0, two ? FLEX.rear : bone, 5); };
++  const exit = F.meta.exit || {}, out = (e, [p, d], r, bone) => { if (!e) return; const q = P3(e[1]), n = P3(e[2]).normalize(), k = q.distanceTo(p) * 0.42, two = e[0] === 'arm' && bone === BONE.stay; add([q.clone().addScaledVector(n, -0.004), q.clone().addScaledVector(n, k), p.clone().addScaledVector(d, k), p], r, t => two ? smooth(0.12, 0.88, t) : 0, two ? FLEX.rear : bone, 0.03); };
+   out(exit.rear, end(R.cr), rad, BONE[F.meta.caliperBone] ?? BONE.frame); const to = pack('drive').meta[mech]?.hose; if (to) out(exit.gear, [P3(to[0]).add(V(-o.chainX, ...o.axleR)), P3(to[1]).normalize()], 0.0022, !o.fs ? BONE.frame : o.axleOn === 'arm' ? BONE.arm : BONE.stay);
+ }
+diff --git a/src/models/flex.js b/src/models/flex.js
+index 6903caf..7117103 100644
+--- a/src/models/flex.js
++++ b/src/models/flex.js
+@@ -2,10 +2,10 @@
+  * Esneyen parçalar: zincir ve kablolar. Hareketleri köşe gölgelendiricisinde hesaplanır (model-material.js), burada yalnız durağan ağ ve
+  * zincir yolunun uniformları üretilir. Böylece bütün bisiklet tek çizim çağrısıdır ve her karede tampon yüklenmez.
+  */
+-import { Vector3 } from 'three';
++import { CatmullRomCurve3, Vector3 } from 'three';
+ import { PITCH } from './bike-spec.js';
+ import { Soup } from './builder.js';
+-import { frames, tube } from './tubes.js';
++import { tube } from './tubes.js';
+ const TAU = Math.PI * 2;
+ 
+ /** Zincir yolu: yönlü çemberlerin (aynadişli, makaralar, ruble dişlisi) ortak teğetleri. chain: vec4[8] = her çember için [y, z, r, yön], [giriş açısı, çıkış açısı, yay boyu, doğru boyu]. */
+@@ -44,11 +44,27 @@ export function chainSoup(N, level, ids) {
+   return s;
+ }
+ 
++/** Güzergâhı esnek çubuk gibi yumuşatır: iki uçta noktayı ve yönü tutar, arada bend boyundan (m) kısa kıvrımları açar. -> eşit aralıklı noktalar */
++function springy(points, bend, N = 72) {
++  const c = new CatmullRomCurve3(points, false, 'centripetal'), P = c.getSpacedPoints(N), h = c.getLength() / N, k = (bend / h) ** 4, n = N - 3, D = [], A = [], B = [], end = points.length - 1;
++  P[1].subVectors(points[1], points[0]).setLength(h).add(P[0]); P[N - 1].subVectors(points[end - 1], points[end]).setLength(h).add(P[N]);
++  for (let i = 0; i < n; i++) { B[i] = i > 1 ? k / D[i - 2] : 0; A[i] = i ? (-4 * k - (i > 1 ? k * A[i - 1] : 0)) / D[i - 1] : 0; D[i] = 1 + 6 * k - (i ? A[i] * A[i] * D[i - 1] : 0) - (i > 1 ? B[i] * B[i] * D[i - 2] : 0); }
++  for (const x of ['x', 'y', 'z']) {
++    const q = i => P[i][x], r = Array.from({ length: n }, (_, i) => q(i + 2)); r[0] += k * (4 * q(1) - q(0)); r[1] -= k * q(1); r[n - 1] += k * (4 * q(N - 1) - q(N)); r[n - 2] -= k * q(N - 1);
++    for (let i = 1; i < n; i++) r[i] -= A[i] * r[i - 1] + (i > 1 ? B[i] * r[i - 2] : 0); for (let i = n - 1; i >= 0; i--) r[i] = r[i] / D[i] - (i + 1 < n ? A[i + 1] * r[i + 1] : 0) - (i + 2 < n ? B[i + 2] * r[i + 2] : 0); for (let i = 0; i < n; i++) P[i + 2][x] = r[i];
++  }
++  return P;
++}
+ /**
+  * Kablo: araç çerçevesinde noktalar. weight(t) 0..255 ağırlığı aMix.w'ye yazılır: 'sar' kemiğinde gidonla dönme payı, 'kay' kemiğinde alt bacakla inme payı.
+- * Gidona bağlı uç 1, kadroya giren uç 0. relax: eğriyi yumuşatma turu.
++ * Gidona bağlı uç 1, kadroya giren uç 0. bend: hortumun kendiliğinden büküldüğü en kısa boy (m). Halkalar kıvrımda sık, düzde seyrektir.
+  */
+-export function cableSoup(s, points, r, weight, { rings = 22, sides = 6, relax = 10 } = {}) {
+-  const F = frames(points, rings), P = F.map(f => f.p); for (let k = 0; k < relax; k++) for (let i = 2; i < P.length - 2; i++) P[i].lerp(new Vector3().addVectors(P[i - 1], P[i + 1]).multiplyScalar(0.5), 0.5);
+-  const from = s.nv; tube(s, P, r, { seg: rings, sides, caps: false }); s.w = s.w || []; const n = s.nv - from, per = n / (rings + 1); for (let i = 0; i < n; i++) s.w[from + i] = Math.round(255 * Math.max(0, Math.min(1, weight(Math.floor(i / per) / rings)))); return P;
++export function cableSoup(s, points, r, weight, { rings = 22, sides = 6, bend = 0.05 } = {}) {
++  const P = springy(points, bend), N = P.length - 1, G = P.map((_, i) => new Vector3().subVectors(P[Math.min(N, i + 1)], P[Math.max(0, i - 1)]).normalize()), way = [0], len = [0], F = [], T = []; let u = Math.abs(G[0].x) < 0.9 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0);
++  for (let i = 1; i <= N; i++) { const d = P[i].distanceTo(P[i - 1]); len[i] = len[i - 1] + d; way[i] = way[i - 1] + d + G[i].angleTo(G[i - 1]) * 0.09; }
++  for (let j = 0, i = 0; j <= rings; j++) {
++    const w = way[N] * j / rings; while (i < N - 1 && way[i + 1] < w) i++; const f = Math.min(1, (w - way[i]) / (way[i + 1] - way[i])), t = G[i].clone().lerp(G[i + 1], f).normalize();
++    u = u.clone().addScaledVector(t, -u.dot(t)).normalize(); F.push({ p: P[i].clone().lerp(P[i + 1], f), t, u, v: new Vector3().crossVectors(t, u) }); T.push((len[i] + f * (len[i + 1] - len[i])) / len[N]);
++  }
++  const from = s.nv; tube(s, null, r, { F, sides, caps: false }); s.w = s.w || []; const n = s.nv - from, per = n / (rings + 1); for (let i = 0; i < n; i++) s.w[from + i] = Math.round(255 * Math.max(0, Math.min(1, weight(T[Math.floor(i / per)])))); return F;
+ }

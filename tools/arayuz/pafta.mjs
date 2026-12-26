@@ -3,7 +3,8 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { makeWorld } from '../../tests/feel-world.mjs';
-import { STAIRS, ROADS, CIRCLES, LINES as TOWN, layoutStair, cliffs } from '../../src/world/town-plan.js';
+import { ALL_STAIRS as STAIRS, AXIS, FOOT_Z, MACKA_HOUSES, MACKA_ROADS, PARTS, STREET } from '../../src/world/macka-plan.js';
+import { ROADS, CIRCLES, LINES as TOWN, layoutStair, cliffs } from '../../src/world/town-plan.js';
 import { planHouses, planGardens, PLAZAS } from '../../src/world/town-houses.js';
 import { LINES as HILL } from '../../src/world/mountain-lines.js';
 import { PARK } from '../../src/world/mountain-park-plan.js';
@@ -41,14 +42,14 @@ const len = p => p.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - p[i][0], q
 const curve = (h, tol, min) => contour(h).filter(c => len(c.p) > min).map(c => (c.closed ? ring(c.p, tol) : thin(c.p, tol)));
 
 // ---- Yerler
-const houses = planHouses().map(q => (q.side ? { ...q, w: q.d, d: q.w } : q)).map(h => [h.x, h.z, h.w, h.d]), gardens = planGardens().map(g => [g.x, g.z, g.w, g.d]);
+const houses = planHouses().map(q => (q.side ? { ...q, w: q.d, d: q.w } : q)).concat(MACKA_HOUSES).map(h => [h.x, h.z, h.w, h.d]), gardens = planGardens().map(g => [g.x, g.z, g.w, g.d]);
 const walls = cliffs(1.2).map(c => [c.x0, c.z0, c.x1, c.z1]);
-const steps = STAIRS.flatMap(s => layoutStair(s).map(p => (p.kind === 'flight' ? [p.x, p.z, p.w, p.len, p.yaw, p.steps] : p.kind === 'land' ? [p.x, p.z, p.w, p.len, p.yaw, 0] : [p.x, p.z, p.r * 2, p.r * 2, p.yaw, 0])));
+const steps = STAIRS.flatMap(s => layoutStair(s).concat(s.id === 'm1' ? PARTS.filter(p => !/^m\d$/.test(p.id)) : []).map(p => (p.kind === 'flight' ? [p.x, p.z, p.w, p.len, p.yaw, p.steps] : p.kind === 'land' ? [p.x, p.z, p.w, p.len, p.yaw, 0] : [p.x, p.z, p.r * 2, p.r * 2, p.yaw, 0])));
 const trail = T => { const out = [], n = Math.ceil(T.length / 3); for (let i = 0; i <= n; i++) { const q = T.point(T.length * i / n, 0, 0); out.push([q.x, q.z]); } return out; };
-const roads = [[HILL.road.w, thin(trail(HILL.road), 0.5)], ...ROADS.map(r => [r.w, thin(r.pts.map(q => [q.x, q.z]), 0.4)])];
+const roads = [[HILL.road.w, thin(trail(HILL.road), 0.5)], ...[...ROADS, ...MACKA_ROADS].map(r => [r.w, thin(r.pts.map(q => [q.x, q.z]), 0.4)])];
 const paths = [...Object.values(PARK).filter(T => T?.point && T.length), OLIVES.patika].map(T => thin(trail(T), 0.6));
 /** Hatların tam yolu: kasabada iniş hatları, dağda patikalar. */
-const routes = { tepedenLimana: TOWN[0].pts, gecitler: TOWN[3].pts, batiHatti: TOWN[1].pts, dag_cam: trail(HILL.cam), dag_sarikiz: trail(HILL.sarikiz), dag_kaz: trail(HILL.kaz), dag_slalom: trail(PARK.kucuk) };
+const routes = { tepedenLimana: TOWN[0].pts, gecitler: TOWN[3].pts, batiHatti: TOWN[1].pts, dag_cam: trail(HILL.cam), dag_sarikiz: trail(HILL.sarikiz), dag_kaz: trail(HILL.kaz), dag_slalom: trail(PARK.kucuk), macka: [[AXIS, STREET.z1 - 5], [AXIS, FOOT_Z - 2]] };
 /** Yükseklik kesiti: hat boyunca eşit aralıkla N yükseklik (çeyrek metre) ve merdivende geçen parçalar. Yerde kalmak için bir önceki yükseklikten aşağı bakılır. */
 const N = 120, onStairs = (x, z) => steps.some(([a, b, w, l, yaw, n]) => { const s = Math.sin(yaw), c = Math.cos(yaw), dx = x - a, dz = z - b; return n && Math.abs(dx * s + dz * c) < l / 2 && Math.abs(dx * c - dz * s) < w / 2; });
 const kesit = {};

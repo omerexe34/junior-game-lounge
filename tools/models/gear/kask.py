@@ -1,103 +1,135 @@
-"""Tam kasklar: rampa (köşeli, motokros havası), d4 (yuvarlak, sıra sıra oval delik), anayol (havadar, petekli, ince çeneli) ve gözlük kayışları. Hepsi 'head' kemiğine bağlı, bağlama uzayında (docs/MODELLER.md "Kask"; ortak araç: gear/kabuk.py).
-Ölçüler gerçek kasktan: kabuk başa göre 30-40 mm dışarıda, çene barının içi ağızdan 25-30 mm uzakta, vizör açıklığı gözlük çerçevesinden 6-11 mm geniş."""
+"""Tam kasklar: rampa (köşeli downhill kaskı), d4, anayol, acik. Hepsi 'head' kemiğine bağlı, bağlama uzayında (docs/MODELLER.md "Kask"); yontma aracı jf/heykel.py, ortak işler gear/kabuk.py.
+Her kalıp tarif(lv) işlevidir: kabuk ve siperlik ayrı katı; ayrıntı düzeyle azalır (1 yakın, 2 orta, 3 uzak). Çizgiler yan görünüşte yazılır; F noktaları bir ürün fotoğrafının pikselidir (1 px = 1,05 mm)."""
 import numpy as np
 from gear import kabuk as K, yuz
 from gear.gozluk import KH, KULAK
+from jf import heykel as Y, mesh as M
 from jf.soft import SPart
 
-PETEK = (.76, .01, .23, .115)  # resim karesinde petek (10 x 5 cm)
-YAZI = ((.01, .335, .48, .15), (.01, .175, .48, .15), (.01, .015, .48, .15))  # yazı kareleri: çene yanı, arka yan, siperlik
-OV = K.oval
-RAMPA = dict(kayis=[(-.11, 1.6640), (-.05, 1.6620), (.03, 1.6530), (.10, 1.6435)],
-    govde=dict(profil=[(.176, 1.500), (.1945, 1.512), (.2050, 1.534), (.2055, 1.560), (.1985, 1.584), (.1865, 1.615), (.1795, 1.650), (.1750, 1.685), (.1665, 1.712), (.1500, 1.7375), (.1240, 1.7585), (.0900, 1.7735), (.0500, 1.7815), (.0100, 1.7815), (-.0300, 1.7720), (-.0650, 1.7520), (-.0890, 1.7200), (-.0990, 1.6840), (-.1025, 1.6480), (-.1005, 1.6130), (-.0945, 1.5850), (-.0880, 1.5650)],
-               yan=[(.090, 1.520), (.1010, 1.545), (.1085, 1.575), (.1140, 1.612), (.1158, 1.650), (.1140, 1.685), (.1075, 1.715), (.0945, 1.741), (.0725, 1.7620), (.0420, 1.7765), (0, 1.7815)], on=[(-60, 2.1), (-20, 2.2), (10, 2.45), (40, 2.3)], arka=2.25,
-               duz=[((.76, .08, .65), (.050, 1.556, .1905)), ((.12, .30, 1), (.012, 1.578, .2045)), ((.30, -.60, .75), (.03, 1.522, .1955))]),
-    port=[(0, 1.6925), (.045, 1.6920), (.0790, 1.6880), (.0935, 1.6730), (.0985, 1.6480), (.0960, 1.6200), (.0850, 1.6020), (.0600, 1.5920), (.0300, 1.5875), (0, 1.5865)],
-    etek=[(.21, 1.499), (.17, 1.504), (.12, 1.5165), (.07, 1.533), (.02, 1.549), (-.03, 1.5625), (-.08, 1.571), (-.11, 1.573)],
-    bolge=[dict(p=[('on', [(0, 1.5190), (.0230, 1.5215), (.0400, 1.5300)]), ('yan', [(.1500, 1.5360), (.1100, 1.5440), (.0600, 1.5600), (0, 1.5790), (-.0500, 1.5920)]), ('arka', [(.0600, 1.5960), (.0300, 1.5900), (0, 1.5890)])], r=.001, mat='shellC'),
-           dict(p=[('on', [(0, 1.7280), (.030, 1.7270), (.060, 1.7190)]), ('yan', [(.1280, 1.7050), (.0850, 1.7060), (.0350, 1.7105), (-.0250, 1.7140), (-.0600, 1.7110)]), ('arka', [(.0480, 1.7000), (.0300, 1.6960), (0, 1.6950)])], r=.005, h=.0040, w=.0050),
-           dict(p=[('ust', [(0, .0950), (.0165, .0930), (.0200, .0400), (.0230, -.0200), (.0260, -.0560)]), ('arka', [(.0270, 1.7300), (.0200, 1.7060), (0, 1.7040)])], r=.002, h=.0026, w=.0040, mat='shellC', son=2),
-           dict(p=[('yan', [(.1230, 1.7100), (.0900, 1.7420), (.0560, 1.7300), (.0100, 1.7480), (.0050, 1.7280), (-.0500, 1.7360), (-.0700, 1.7230), (-.0100, 1.7190), (.0400, 1.7150), (.0850, 1.7105)])], r=.001, mat='shellB', son=2),
-           dict(p=[('on', [(0, 1.5800), (.0290, 1.5795), (.0370, 1.5690), (.0345, 1.5420), (.0230, 1.5230), (0, 1.5200)])], r=.002, h=.0030, w=.0035, mat='shell', son=2),
-           dict(p=[('yan', [(.1530, 1.5900), (.1050, 1.6040), (.0600, 1.6100), (.0100, 1.6165), (-.0350, 1.6270), (-.0790, 1.6420), (-.0560, 1.6170), (-.0250, 1.5980), (.0200, 1.5790), (.0650, 1.5610), (.1100, 1.5445), (.1500, 1.5330)])], r=.0030, h=.0034, w=.0042, mat='shellB'),
-           dict(p=[('yan', [(.0050, 1.6120), (-.0350, 1.6215), (-.0720, 1.6350), (-.0500, 1.6170), (-.0100, 1.5990)])], r=.001, mat='shellD', son=2)],
-    delik=[dict(p=[('on', [(0, 1.5685), (.0200, 1.5675), (.0270, 1.5590), (.0225, 1.5400), (.0130, 1.5330), (0, 1.5320)])], r=.0025, dep=.014, taban='mesh', lv=2),
-           dict(p=[('on', [(.0440, 1.5640), (.0600, 1.5685), (.0800, 1.5790), (.0770, 1.5650), (.0600, 1.5525), (.0440, 1.5475)])], r=.0025, dep=.014, lv=2),
-           dict(p=[('on', [(.0110, 1.7050), (.0420, 1.7040), (.0480, 1.7125), (.0160, 1.7140)])], r=.0025, dep=.016),
-           dict(p=[('on', [(.0560, 1.7025), (.0760, 1.6970), (.0790, 1.7035), (.0630, 1.7105)])], r=.0025, dep=.014),
-           dict(p=[('ust', [(.0290, .0880), (.0390, .0860), (.0430, .0300), (.0330, .0240)])], r=.0030, dep=.014),
-           dict(p=[('ust', [(.0340, .0040), (.0440, .0090), (.0430, -.0330), (.0350, -.0440)])], r=.0030, dep=.014),
-           dict(p=[('arka', [(.0120, 1.6850), (.0420, 1.6840), (.0470, 1.6710), (.0170, 1.6700)])], r=.0030, dep=.018, lv=2),
-           dict(p=[('arka', [(.0150, 1.6120), (.0430, 1.6160), (.0400, 1.6050), (.0165, 1.6010)])], r=.0025, dep=.012),
-           dict(p=[('yan', [(-.0060, 1.6970), (-.0420, 1.6990), (-.0520, 1.6900), (-.0100, 1.6880)])], r=.0025, dep=.012)],
-    yazi=[dict(c=(.262, -.316), aci=-19, en=.084, boy=.021, kare=YAZI[0], mat='shellB')],
-    siper=dict(z0=.112, dis=[(0, .2620), (14, .2612), (29, .2560), (40, .2440), (45, .2250), (49, .1950), (55, .1600), (64, .1250), (76, .0950), (87, .0720), (95, .0540), (95, .0420), (88, .0380), (80, .0480), (71, .0680), (58, .0880), (40, .0980), (18, .1010), (0, .1020)],
-        sirt=.0045, kiris=[([(.05, 9), (.27, 7)], .0035), ([(.05, 15), (.27, 12)], -.0030), ([(.05, 31), (.27, 26)], -.0030), ([(.05, 38), (.27, 31)], .0040)], kenar=.0005, hz=.092,
-        yuk=[(.06, 0), (.11, .001), (.16, .0045), (.21, .0070), (.265, .0060)], yas=[(.09, 1), (.13, .95), (.20, .80), (.265, .74)], gen=[(.09, 1), (.13, 1.0), (.20, .97), (.265, .93)], mat='shell',
-        bolge=[dict(p=[(12, .270), (26, .270), (28.5, .185), (31, .105), (15, .100), (13.5, .185)], mat='shellC'), dict(p=[(31, .270), (60, .230), (51, .180), (60, .135), (80, .085), (70, .072), (56, .100), (43, .140), (35.5, .190)], mat='shellB')], delik=[[(16.5, .1720), (26.0, .1660), (26.8, .1380), (17.0, .1420)]]))
-D4 = dict(kayis=[(-.11, 1.6570), (-.05, 1.6560), (.03, 1.6500), (.10, 1.6435)],
-    govde=dict(profil=[(.172, 1.503), (.1885, 1.514), (.1985, 1.536), (.1998, 1.560), (.1945, 1.583), (.1845, 1.615), (.1778, 1.650), (.1725, 1.685), (.1635, 1.712), (.1470, 1.7365), (.1215, 1.7575), (.0880, 1.7720), (.0500, 1.7790), (.0120, 1.7775), (-.0250, 1.7670), (-.0590, 1.7460), (-.0830, 1.7160), (-.0960, 1.6820), (-.1000, 1.6470), (-.0975, 1.6130), (-.0915, 1.5860), (-.0850, 1.5680)],
-               yan=[(.0880, 1.5220), (.0985, 1.5470), (.1060, 1.5760), (.1112, 1.6120), (.1130, 1.6500), (.1110, 1.6850), (.1045, 1.7150), (.0915, 1.7400), (.0700, 1.7600), (.0400, 1.7740), (0, 1.7790)], on=[(-60, 2.0), (-20, 2.05), (10, 2.3), (40, 2.2)], arka=2.12, yum=2.2),
-    port=[(0, 1.6930), (.040, 1.6925), (.0700, 1.6895), (.0880, 1.6790), (.0970, 1.6590), (.0980, 1.6370), (.0920, 1.6140), (.0750, 1.5980), (.0480, 1.5900), (.0220, 1.5868), (0, 1.5862)],
-    etek=[(.21, 1.5015), (.17, 1.506), (.12, 1.5180), (.07, 1.535), (.02, 1.551), (-.03, 1.5645), (-.08, 1.573), (-.11, 1.575)],
-    bolge=[dict(p=[('on', [(0, 1.5320), (.0300, 1.5350)]), ('yan', [(.1600, 1.5480), (.1200, 1.5670), (.0750, 1.5900), (.0250, 1.6100), (-.0300, 1.6240)]), ('arka', [(.0700, 1.6330), (.0300, 1.6360), (0, 1.6360)])], r=.001, mat='shellB'),
-           dict(p=[('on', [(0, 1.5180), (.0300, 1.5195)]), ('yan', [(.1600, 1.5270), (.1200, 1.5400), (.0700, 1.5640), (.0200, 1.5860), (-.0300, 1.6000)]), ('arka', [(.0700, 1.6070), (.0300, 1.6100), (0, 1.6100)])], r=.001, mat='shellC'),
-           dict(p=[('yan', [(.1500, 1.5600), (.1200, 1.5740), (.0750, 1.5975), (.0250, 1.6180), (-.0300, 1.6325), (-.0880, 1.6430), (-.0885, 1.6400), (-.0300, 1.6285), (.0250, 1.6140), (.0750, 1.5930), (.1200, 1.5690)])], r=0, mat='shellD', son=2),
-           dict(p=[('on', [(0, 1.7270), (.0350, 1.7240)]), ('yan', [(.1400, 1.7060), (.0900, 1.6980), (.0400, 1.6950), (-.0200, 1.6990), (-.0650, 1.7060)]), ('arka', [(.0450, 1.7120), (0, 1.7140)])], r=.001, h=.0016, w=.0030, mat='shellB'),
-           dict(p=[('on', [(0, 1.7390), (.0380, 1.7350)]), ('yan', [(.1300, 1.7180), (.0850, 1.7110), (.0350, 1.7090), (-.0200, 1.7130), (-.0600, 1.7200)]), ('arka', [(.0400, 1.7260), (0, 1.7280)])], r=.001),
-           dict(p=[('yan', [(.1050, 1.7290), (.0600, 1.7220), (.0100, 1.7230), (-.0500, 1.7320), (-.0500, 1.7285), (.0100, 1.7190), (.0600, 1.7175)])], r=0, mat='shellD', son=2)],
-    delik=[dict(p=[('on', [(0, 1.5665), (.0185, 1.5655), (.0240, 1.5585), (.0190, 1.5425), (.0110, 1.5375), (0, 1.5368)])], r=.0045, dep=.013, taban='mesh', lv=2, pah=.0024),
-           *[dict(p=[(g, OV(x, y, L, W, a))], r=0, dep=.013, lv=v, pah=.0024) for g, x, y, L, W, a, v in (('on', .0470, 1.5555, .0250, .0100, 17, 2), ('on', .0700, 1.5650, .0190, .0090, 27, 1), ('on', .0180, 1.7110, .0250, .0092, 3, 1), ('on', .0520, 1.7060, .0230, .0092, -12, 1), ('ust', .0185, .0680, .0320, .0115, 88, 1), ('ust', .0195, .0240, .0320, .0115, 90, 1), ('ust', .0185, -.0200, .0320, .0115, 94, 1), ('ust', .0510, .0560, .0300, .0110, 82, 1), ('ust', .0535, .0140, .0300, .0110, 90, 1), ('ust', .0480, -.0270, .0280, .0110, 104, 1), ('arka', .0190, 1.6950, .0300, .0105, 84, 1), ('arka', .0500, 1.6930, .0260, .0100, 74, 1), ('arka', .0230, 1.5960, .0280, .0095, 6, 1), ('yan', .0100, 1.5920, .0260, .0092, -22, 1))]],
-    yazi=[dict(c=(.128, -.330), aci=-26, en=.072, boy=.018, kare=YAZI[0], mat='shellB')],
-    siper=dict(z0=.110, dis=[(0, .2640), (12, .2625), (24, .2560), (33, .2430), (38, .2230), (42, .1930), (49, .1600), (60, .1280), (73, .0980), (85, .0740), (95, .0560), (96, .0430), (88, .0370), (79, .0470), (69, .0680), (55, .0880), (38, .0980), (18, .1010), (0, .1020)],
-        sirt=.0030, kiris=[([(.05, 5), (.27, 4)], .0012), ([(.05, 24), (.27, 20)], .0000)], kenar=-.0010, hz=.092, yuk=[(.06, 0), (.11, .0015), (.16, .0040), (.21, .0040), (.265, -.0010)], yas=[(.09, 1), (.13, .97), (.20, .90), (.265, .86)], gen=[(.09, 1), (.13, 1.0), (.20, .96), (.265, .90)], mat='shellB',
-        bolge=[dict(p=[(7, .280), (15, .280), (17, .180), (25, .100), (15, .100), (9, .180)], mat='shell'), dict(p=[(26, .270), (60, .230), (44, .180), (52, .140), (68, .095), (62, .085), (46, .110), (35, .150), (30, .190)], mat='shellD')], vida=[(91, .0480, .0095, False), (0, .121, .0070, True)]))
-ANAYOL = dict(kayis=[(-.11, 1.6560), (-.05, 1.6540), (.03, 1.6490), (.10, 1.6435)],
-    govde=dict(profil=[(.166, 1.506), (.1815, 1.5155), (.1920, 1.5340), (.1945, 1.5570), (.1905, 1.5800), (.1815, 1.6150), (.1760, 1.6500), (.1715, 1.6850), (.1620, 1.7110), (.1450, 1.7350), (.1190, 1.7550), (.0850, 1.7690), (.0480, 1.7760), (.0100, 1.7750), (-.0280, 1.7650), (-.0630, 1.7440), (-.0885, 1.7140), (-.1015, 1.6800), (-.1035, 1.6480), (-.0985, 1.6180), (-.0900, 1.5940), (-.0820, 1.5780)],
-               yan=[(.0860, 1.5250), (.0960, 1.5480), (.1030, 1.5760), (.1080, 1.6120), (.1100, 1.6500), (.1085, 1.6850), (.1020, 1.7140), (.0890, 1.7380), (.0680, 1.7570), (.0390, 1.7710), (0, 1.7760)], on=[(-60, 2.0), (-20, 2.15), (10, 2.35), (40, 2.25)], arka=2.2),
-    port=[(0, 1.6925), (.042, 1.6920), (.0720, 1.6880), (.0890, 1.6770), (.0970, 1.6560), (.0975, 1.6360), (.0920, 1.6150), (.0760, 1.5990), (.0480, 1.5905), (.0220, 1.5865), (0, 1.5860)],
-    etek=[(.21, 1.508), (.17, 1.513), (.12, 1.5280), (.07, 1.548), (.02, 1.5660), (-.03, 1.5765), (-.08, 1.581), (-.11, 1.582)],
-    ic=dict(p=[('on', [(0, 1.6000), (.0500, 1.6040)]), ('yan', [(.1200, 1.6080), (.0700, 1.6080), (.0580, 1.5900), (.0580, 1.5200)]), ('on', [(.0300, 1.4950), (0, 1.4930)])], kal=.0170),
-    bolge=[dict(p=[('on', [(0, 1.5260), (.0300, 1.5280)]), ('yan', [(.1500, 1.5360), (.1000, 1.5530), (.0600, 1.5720), (.0200, 1.5900), (-.0400, 1.6080)]), ('arka', [(.0600, 1.6180), (.0300, 1.6220), (0, 1.6230)])], r=.002, h=-.0022, w=.0040, mat='shellC'),
-           dict(p=[('on', [(0, 1.6990), (.0350, 1.6980), (.0640, 1.6930)]), ('yan', [(.1200, 1.6900), (.0800, 1.7040), (.0550, 1.6840), (.0100, 1.6850), (-.0200, 1.7000), (-.0700, 1.6880)]), ('arka', [(.0420, 1.6780), (.0200, 1.6820), (0, 1.6820)])], r=.003, h=.0036, w=.0045, mat='shell'),
-           dict(p=[('ust', [(.0250, .1220), (.0310, .1190), (.0370, .0300), (.0330, -.0600), (.0270, -.0600), (.0275, .0300)])], r=.001, mat='shellB', son=2)],
-    delik=[dict(p=[('on', [(0, 1.5725), (.0240, 1.5715), (.0290, 1.5610), (.0240, 1.5400), (0, 1.5370)])], r=.003, taban='yok', lv=2),
-           dict(p=[('yan', [(.1640, 1.5750), (.1250, 1.5860), (.0880, 1.5945), (.0740, 1.5900), (.0860, 1.5720), (.1180, 1.5530), (.1620, 1.5410)])], r=.003, taban='yok', lv=2),
-           *[dict(p=[(g, q)], r=.0032, dep=d, taban='petek', kare=PETEK, lv=1, duvar='shellC', pah=.0020) for g, d, q in (
-               ('ust', .012, [(.0070, .1230), (.0200, .1210), (.0220, .0500), (.0090, .0440)]), ('ust', .012, [(.0095, .0330), (.0220, .0370), (.0215, -.0360), (.0110, -.0420)]), ('ust', .012, [(.0380, .1050), (.0540, .0960), (.0570, .0400), (.0430, .0340)]), ('ust', .012, [(.0430, .0220), (.0570, .0280), (.0520, -.0280), (.0400, -.0380)]),
-               ('on', .010, [(.0080, 1.7050), (.0270, 1.7045), (.0300, 1.7200), (.0100, 1.7220)]), ('on', .010, [(.0390, 1.7030), (.0610, 1.6985), (.0640, 1.7100), (.0430, 1.7170)]), ('yan', .010, [(.0980, 1.7200), (.0500, 1.7170), (.0420, 1.7260), (.0880, 1.7310)]), ('yan', .010, [(.0300, 1.7160), (-.0180, 1.7170), (-.0300, 1.7290), (.0220, 1.7260)]),
-               ('yan', .010, [(-.0300, 1.7130), (-.0650, 1.7060), (-.0600, 1.6960), (-.0320, 1.7010)]), ('arka', .012, [(.0110, 1.7130), (.0270, 1.7110), (.0310, 1.6860), (.0140, 1.6860)]), ('arka', .010, [(.0140, 1.6130), (.0400, 1.6160), (.0360, 1.6000), (.0160, 1.5970)]))]],
-    yazi=[dict(c=(-.075, -.205), aci=-10, en=.084, boy=.021, kare=YAZI[0], mat='shell')],
-    siper=dict(z0=.108, dis=[(0, .2360), (14, .2345), (28, .2270), (38, .2130), (43, .1940), (49, .1680), (57, .1420), (67, .1200), (75, .1020), (78, .0890), (72, .0850), (62, .0960), (48, .1060), (28, .1110), (0, .1130)],
-        sirt=.0010, kiris=[([(.05, 13), (.27, 11)], .0020), ([(.05, 33), (.27, 26)], .0005)], kenar=-.0006, hz=.108, yuk=[(.06, 0), (.11, .0010), (.16, .0030), (.21, .0000), (.24, -.0040)], yas=[(.09, 1), (.13, .97), (.20, .88), (.24, .84)], gen=[(.09, 1), (.13, 1.0), (.20, .95), (.24, .92)], mat='shell', bolge=[dict(p=[(0, .250), (12, .250), (13, .100), (0, .100)], mat='shellB')], vida=[(73, .0935, .0060, False)]))
-MODEL = {'rampa': RAMPA, 'd4': D4, 'anayol': ANAYOL}
-FITIL = ([(-.0048, -.0006, -1, .2), (-.0046, .0014, -.6, .8), (-.0010, .0026, .1, 1), (.0022, .0010, .9, .5), (.0024, -.0090, 1, 0)], [(-.0050, -.0006, -.6, .8), (-.0008, .0026, .1, 1), (.0024, -.0070, 1, .1)], [(-.0060, -.0010, -.7, .7), (.0024, .0030, .4, 1), (.0040, -.0080, 1, .1)])  # vizör fitilinin kesiti: açıklığa ve yüzeye doğru uzaklık, sonra yönü
-DIP = ([(-.0100, -.0008, -1, .1), (-.0095, .0026, -.7, .7), (-.0020, .0036, 0, 1), (.0040, .0034, .2, 1), (.0068, .0012, .9, .4), (.0074, -.0050, 1, -.2), (.0040, -.0110, .5, -.8)], [(-.0100, -.0006, -.7, .7), (-.0010, .0036, 0, 1), (.0066, .0018, .8, .5), (.0045, -.0110, .8, -.6)], [(-.0100, -.0006, -.7, .7), (.0040, .0040, .4, 1), (.0050, -.0110, .8, -.6)])  # alt kenarın kalın lastiği
-ACI = ([90, 70, 52, 42, 34, 26, 16, 6, -4, -14, -22, -30, -36, -42, -50, -62, -76, -90.], [90, 60, 42, 30, 16, 2, -14, -26, -36, -46, -64, -90.], [90, 40, 15, -10, -30, -46, -90.])  # astarın istasyonları
-YAKIN = dict(duzey=1, adim=.0105, ic=.024, bend=5, ag=.0080, dudak=(0, 90)); ORTA = dict(duzey=2, adim=.021, ic=.040, bend=11, ag=.011, dudak=(0,)); UZAK = dict(duzey=3, adim=.034, ic=.060, bend=0, ag=.016, dudak=(0,), basamak=False)
+YAZI = ((.01, .335, .48, .15), (.01, .175, .48, .15), (.01, .015, .48, .15))  # yazı kareleri
+SIPER = (.51, .51, .48, .48); SU, SZ = .125, (.03, .275)  # siperliğin karesi: üstten görünüş, enine ±SU, boyuna SZ
+O = .00105
+def F(*q): return [((a - 150.8) * O, 1.6925 - (b - 174) * O) for a, b in q]
+def Fz(px): return (px - 150.8) * O
+def Fy(py): return 1.6925 - (py - 174) * O
+def hat(pts):
+    """Yan görünüşte çizilen çizgi: z -> y (dışında sabit)."""
+    from scipy.interpolate import PchipInterpolator
+    q = np.array(F(*pts)); q = q[np.argsort(q[:, 0])]; g = PchipInterpolator(q[:, 0], q[:, 1]); return lambda z: g(np.clip(z, q[0, 0], q[-1, 0]))
+def kirik(pts): q = np.array(pts, float); return lambda a: np.interp(a, q[:, 0], q[:, 1])
+def sirt(d, off): return -(d + off)  # yüzeyin off altındaki katman: cikar(d, max(bölge, sirt(d, off))) bölgeyi off kadar oyar
+BOYA, METRE = lambda v, s: K.uv_disk(K.flat2(v)), lambda v, s: K.MD(v)
+UST = lambda v, s: K.ustten_uv(SIPER, v, SU, SZ)
+def etiketler(yazi=(), **ek): return {**{k: (k, BOYA) for k in ('shell', 'shellB', 'shellC', 'shellD', 'shellE', 'shellF', 'amblem', 'amblemB')}, **{k: (k, None) for k in ('rubber', 'dark', 'liner', 'vida', 'pad', 'plastic')}, 'mesh': ('mesh', METRE), **{f'yazi{i}': (d['mat'], lambda v, s, d=d: K.yazi_uv(d, v, s)) for i, d in enumerate(yazi)}, **ek}
 
 
-def kalip(o): return K.Kalip(K.Govde(**o['govde']), o['bolge'], o['delik'], o.get('yazi', ()), o.get('port'), o['etek'], ic=o.get('ic'))
-def kask(H, ad):
-    o = MODEL[ad]; s = kalip(o); p = SPart(ad, H.rig); p.opt = {'ilk': 1, 'scale': [1, (2.0, 1), (1.4, .7), (1.2, .6)] if ad == 'anayol' else [1, (1.5, 1), (.6, .45), (1.2, .6)], 'floor': .06, 'floors': K.TABAN, 'calm': 2, 'dikissiz': True, 'alone': True, 'own': True}
-    Kf = yuz.Kafa(yuz.biciml(H)); eye = np.array([0, 1.640, .3]); vz = o['siper']
-    for i, (keep, lv) in enumerate(((1, YAKIN), (7, ORTA), (5, UZAK))):
-        (V, Vn), (E, En) = s.kur(p, keep, lv); m = K.side(V, Vn, eye, False); K.serit(p, V, m, Vn, FITIL[i], 'rubber', keep); at = np.array(ACI[i]); at = at[at >= -46] if s.ic else at; K.dolgu(p, V, Vn, Kf, keep, at, sira=(2, 1, 1)[i])
-        m = K.side(E, En, E + [0, -.1, 0], False); U = K.serit(p, E, m, En, o.get('dip', DIP)[i], 'rubber', keep); k = E[:, 2] < .082 if s.ic else np.ones(len(E), bool); K.yastik(p, U[k], En[k], Kf, keep, acik=bool(s.ic))
-        if s.ic:  # içi görünen çene: üst ve alt kirişin iç kenarı kapanır
-            for A, Q, g in ((V - Vn * .003, V, V[:, 1] < 1.606), (U, E, E[:, 2] > .066)): B = Q - K.birim(Q - K.O) * s.ic['kal']; B[np.abs(Q[:, 0]) < 1e-7, 0] = 0; up = np.tile([0, 1. if Q is V else -1., 0], (2, g.sum(), 1)); p.both(K.strip([A[g], B[g]], up), 'liner', keep, w='head')
-        f = K.siperlik(p, s, vz, keep, (.014, .028, .060)[i], (.022, .045, .1)[i], kat=(2, 1, 1)[i])
-    vida(p, f, s, vz)
-    return p
-def vida(p, f, s, vz):
-    for a, z, r, orta in vz.get('vida', [(91, .0475, .0080, False), (0, .118, .0065, True)]):
-        q = np.array([[np.radians(a) * K.SR, z]]); e = 1e-3; g = K.birim(np.cross((f(q + [e, 0]) - f(q + [0, 0]))[0], (f(q + [0, e]) - f(q - [0, e]))[0])); g = -g if g[1] < -.2 or (a > 45 and g[0] < 0) else g; g = K.birim(g * ([0, 1, 1] if orta else 1)); K.vida(p, f(q)[0] + g * .0006, g, r, orta=orta)
-def kayis(H, ad):
-    s = kalip(MODEL[ad]); p = SPart(ad + '.kayis', H.rig); p.opt = {'ilk': 1, 'scale': [.3, .3, .2, .2], 'floor': .3, 'alone': True, 'own': True}; return K.kayis(p, s.f, MODEL[ad]['kayis'], KULAK, KH, .0020)
+# ---------------------------------------------------------------- ROX RAMPART
+C0, C2 = F((194, 214))[0], F((60, 203))[0]
+_a = lambda *q: [((u - 88) * .205, (v - 100) * .205) for u, v in q]  # ROX kaya kıymığı: src/models/marks.js 'shard' ile aynı çizim (200 birim = 41 mm)
+AMBLEM_R = [_a((0, 58), (62, 128), (150, 200), (104, 92)), _a((150, 200), (176, 104), (128, 0), (104, 92)), _a((128, 0), (44, 6), (0, 58), (104, 92))]  # üç yüz (mm; ileri, yukarı)
+def amblem(c, olcek=1.0, aci=0, bos=.8):
+    """Kaya kıymığı: yan görünüşte bölge. Yüzlerin arası bos (mm) kadar açılır; None: tek parça dış çizgi (uzak düzey)."""
+    import shapely
+    t = np.radians(aci); D = np.array([[np.cos(t), np.sin(t)], [-np.sin(t), np.cos(t)]]) * olcek * 1e-3; P = [shapely.Polygon(q) for q in AMBLEM_R]; P = [shapely.unary_union(P)] if bos is None else [q.buffer(-bos, join_style='mitre') for q in P]
+    G = [Y.cokgen('yan', np.array(q.exterior.coords)[:-1] @ D + c, ham=True) for q in P]; return lambda p: np.minimum.reduce([g(p) for g in G])
+def yazili(yazi, lv):
+    """Kalıbın yazı kareleri: bu düzeyde görünenler için (kesme çizgileri, boya kuralları)."""
+    L = [(i, d) for i, d in enumerate(yazi) if lv <= d.get('lv', 2)]; return [lambda p, d=d: K.yazi_icinde(d, p) for _, d in L], [(f'yazi{i}', lambda p, n, d=d: (K.yazi_icinde(d, p) < 0) & d.get('kosul', lambda p: True)(p)) for i, d in L]
+_r = {}
+RAMPA_YAZI = (dict(c=F((234.5, 283.5))[0], aci=-17, en=.0215, boy=.0067, kare=YAZI[2], mat='label', ne='model', lv=1), dict(yon='arka', c=(0, 1.7105), en=.0480, boy=.0150, kare=YAZI[1], mat='shell', ne='marka'))
+def rampa_govde():
+    if _r: return _r['f']
+    P = F((186, 87), (150, 89.5), (120, 98), (98, 110), (82, 124), (72, 139), (62, 165), (45, 205), (50, 225), (55, 243), (60, 262), (72, 295), (100, 335), (150, 365), (200, 378), (250, 370), (285, 335), (298, 290), (302, 240), (300, 200), (294, 165), (282, 135), (262, 110), (230, 93))
+    a, b = Y.govde(P, C0, .1180, 2.35, keskin=(7,)), Y.govde(P[:6] + F((60, 168), (48, 205), (50, 228)) + P[9:], C0, .1180, 2.35)  # ensedeki kırık yana doğru sönüyor
+    c = Y.govde(F((361, 261), (383, 283), (363, 313), (372, 352), (362, 374), (300, 440), (200, 470), (60, 420), (-20, 300), (-40, 203), (0, 120), (60, 100), (200, 110), (300, 150), (345, 215)), C2, .1205, 2.3, keskin=(0, 1, 2, 3))
+    def f(p): k = Y.yumrampa(p[:, 2], Fz(50), Fz(105)); return Y.yumusak(a(p) * (1 - k) + b(p) * k, np.maximum(c(p), Fz(175) - p[:, 2]), .010)
+    _r.update(f=f, cene=c); return f
+def egik(f, q, aci):
+    """Fotoğraf noktalarını kabuğun üstüne indirir, aci derece dönmüş bakışın noktaları olarak verir (heykel.don ile okunur)."""
+    q = np.array(F(*q)); t = np.radians(aci); return np.stack([Y.en(f, q[:, 0], q[:, 1]) * np.sin(t) + q[:, 0] * np.cos(t), q[:, 1]], 1)
+def ustu(a, b):
+    """a -> b doğrusunun üstünde kalan yükseklik (iki boyutta; m)."""
+    a, b = np.array(a), np.array(b); e = (b - a) / np.hypot(*(b - a)); e = e if e[0] > 0 else -e; return lambda p: (p[:, 1] - a[1]) * e[0] - (p[:, 2] - a[0]) * e[1]
+BLADE = 48  # arka köşedeki yarıkların bakış açısı
+def rampa(lv):
+    kutle = rampa_govde(); cene = _r['cene']; h = (.00125, .0020, .0032)[lv - 1]; pah = lambda v: v if v >= 1.2 * h else 0.; yakin = np.bool_(lv == 1); B = lambda q, r=.0008, r2=None: Y.cokgen('yan', F(*q), r if yakin else 0, r2 if yakin else None)  # orta ve uzakta yarıklar oyuk değil düz koyu yüzdür
+    dam_y = hat([(88, 104.5), (100, 99), (112, 95), (130, 90.5), (150, 86.5), (170, 84), (186, 83), (213, 83), (225, 85.5), (240, 90), (255, 96), (264, 101), (300, 125)]); ken_y = hat([(88, 105.5), (110, 104), (140, 100), (160, 98), (180, 96.5), (210, 97), (224, 99.5), (264, 115), (300, 140)]); ken_x = kirik([(Fz(88), .048), (Fz(112), .056), (Fz(150), .064), (Fz(186), .066), (Fz(224), .060), (Fz(264), .050)])
+    alt = B([(-100, 268), (56, 268), (67, 282), (80, 297), (95, 306), (108, 311), (140, 319), (166, 324), (200, 330.5), (240, 339), (280, 349), (330, 361), (358, 367.5), (420, 382), (420, 700), (-100, 700)], 0); kanat = B([(40, 117), (88, 117), (95, 122), (112, 130), (126, 140), (150, 190), (40, 190)], 0)
+    port_d = B([(241, 206), (243.5, 197), (250, 190.5), (262, 185.5), (296, 173.5), (326, 160.5), (332, 150), (460, 140), (460, 262), (361, 262), (340, 277), (327, 284), (318, 284), (300, 277), (253, 259), (246, 250), (243.5, 240), (242, 220)], .001, .002)
+    port_i = B([(242.5, 206), (245, 197.5), (251.5, 192), (263, 187), (297, 175), (327, 162), (333, 150), (460, 140), (460, 259), (354, 259.5), (335, 266.5), (313, 273), (290, 265), (254, 250), (248, 243), (245, 235), (243.5, 218)], .001, .002)
+    ic0 = Y.govde([(.045, 1.757), (-.04, 1.735), (-.078, 1.66), (-.066, 1.58), (-.05, 1.45), (.05, 1.40), (.13, 1.45), (.150, 1.56), (.156, 1.655), (.151, 1.688), (.130, 1.700), (.108, 1.732)], (.045, 1.640), .0965, 2.3); bosluk = lambda p: np.minimum(ic0(p), np.maximum(cene(p) + .021, .10 - p[:, 2]))  # alında raf yapar: alın pedi deriyi dik keser
+    # arka köşedeki iki yarık: içine doğru derinleşen kepçe yarığın orta çizgisinde biter, dış dudak keskin kalır
+    U, A = egik(kutle, [(64, 181.5), (78, 185.5), (87.5, 175), (104, 159), (119.5, 145), (112, 143), (104, 146.5), (92, 153.5), (80.5, 163), (71, 172)], BLADE), egik(kutle, [(63, 228), (71, 230.5), (79, 242.5), (93, 257), (108, 270.5), (97, 269), (87, 262), (73.5, 250), (67, 241.5)], BLADE); yarik = lambda q, r=.0008: Y.don(Y.cokgen('yan', q, r if yakin else 0), BLADE); ust_yarik, alt_yarik = yarik(U), yarik(A)
+    ust_kepce = yarik(np.vstack([egik(kutle, [(50, 178), (71, 179), (83, 171), (98, 156.5), (115, 144.5), (122, 143), (121, 138.5), (104, 137), (88, 143), (72, 156), (52, 168)], BLADE), [[-.10, Fy(160)], [-.10, Fy(178)]]]), .002); alt_kepce = yarik(np.vstack([egik(kutle, [(52, 228), (67, 230), (76, 246), (90, 259.5), (107, 270), (112, 277), (98, 277), (80, 268), (66, 254), (52, 240)], BLADE), [[-.10, Fy(245)], [-.10, Fy(228)]]]), .002)
+    l_e = (A[4] - A[0]) / np.hypot(*(A[4] - A[0])); l_ust, l_alt = Y.don(ustu(U[8], U[5]), BLADE), Y.don(ustu(A[0], A[4]), BLADE); l_boy = Y.don(lambda p: (p[:, 2] - A[0][0]) * l_e[0] + (p[:, 1] - A[0][1]) * l_e[1], BLADE); l_uc = float((A[4] - A[0]) @ l_e) + .005; ense = Y.cokgen('on', [(-.1, 1.6040), (.0120, 1.6034), (.0252, 1.5992), (.0368, 1.5940), (.0476, 1.5860), (.0565, 1.5760), (.0620, 1.5660), (.0690, 1.5602), (.0755, 1.5560), (.0800, 1.5470), (.0800, 1.40), (-.1, 1.40)], .002 if yakin else 0)
+    # yanak: filenin çerçevesi yüzle bir, köşe açıklığı dışarıdan içeri eğimli tekne; burun köşesinde öne bakan düz yüz
+    file_ = B([(195.2, 274.3), (205, 271.5), (227, 272.5), (255, 282), (280, 293), (295, 299), (273, 309.5), (248, 313), (218.5, 307.5), (207.5, 294)]); kose_c, kose = B([(246, 324.5), (300, 303), (316, 303.5), (331, 307), (343, 319.5), (354, 350)], 0), B([(288.5, 323.5), (314, 308.8), (327.5, 310.8), (337.5, 322), (341, 331), (338, 336), (301.5, 331.5)]); burun = Y.don(Y.cokgen('yan', egik(kutle, [(340, 292.5), (350, 285), (364.5, 278.5), (368, 280.5), (351.5, 299)], -38), .0008 if yakin else 0), -38)
+    L_a = kirik([(Fz(a), Fy(b)) for a, b in ((180, 258.5), (194, 262.7), (250, 277.8), (301, 293), (343, 306.5), (364.3, 312.4), (420, 312.4))]); y_a = lambda p: (p[:, 1] - L_a(p[:, 2])) * .961; blok = B([(311, 270), (323.5, 287), (352.7, 302.5), (364.3, 312.4), (460, 312.4), (460, 180), (311, 180)], 0); q0, n0 = np.array([.0441, 1.5807, .2281]), np.array([.646, -.422, .635]); on_yuz = lambda p: (np.abs(p[:, 0]) - q0[0]) * n0[0] + (p[:, 1] - q0[1]) * n0[1] + (p[:, 2] - q0[2]) * n0[2]
+    pen_ic = B([(208, 130), (262, 127), (272, 130), (231, 153), (201, 148)]); alin = [Y.cokgen('on', q, .0012 if yakin else 0) for q in ([(-.02, 1.7270), (.0145, 1.7270), (.0180, 1.7440), (-.02, 1.7440)], [(.0230, 1.7268), (.0490, 1.7255), (.0590, 1.7420), (.0268, 1.7438)])]; alin_ = lambda p: np.where(p[:, 2] > .13, np.minimum(alin[0](p), alin[1](p)), 1.)
+    agiz, egzoz = Y.cokgen('on', [(-.02, 1.5722), (.0225, 1.5722), (.0285, 1.5670), (.0265, 1.5450), (.0205, 1.5395), (-.02, 1.5395)], .0015 if yakin else 0), Y.cokgen('on', [(.0045, 1.7520), (.0290, 1.7508), (.0330, 1.7430), (.0275, 1.7345), (.0070, 1.7345)], .0015 if yakin else 0)
+    ayrim = B([(183, 60), (180, 97), (177, 120), (174, 145), (172.5, 180), (171.5, 205), (170.5, 220), (169, 250), (168, 275), (167, 300), (166, 340), (-200, 340), (-200, 60)], 0)  # iki rengin dik sınırı (içerisi arka yarı)
+    kas = Y.govde(F((200, 60), (140, 50), (60, 60), (-20, 203), (60, 300), (200, 300), (290, 240), (318, 185), (326, 160.5), (329, 149.5), (313, 126), (285, 104), (250, 84)), C2, .1200, 2.25, keskin=(8, 9, 10)); serit, kas_ag = B([(218, 177.5), (246, 170), (270, 161.5), (300, 153.5), (313, 151), (345, 148.5), (345, 155), (326, 161), (296, 174), (262, 186), (250, 191), (243, 198), (236, 200)], .0006), B([(240, 172), (250, 120), (284, 118), (297, 152), (270, 161.5)]); kas_b = B([(240, 172), (250, 120), (300, 100), (345, 100), (345, 149.5), (329, 149.5), (313, 151), (300, 153.5), (270, 161.5)])
+    sirt_ = lambda x: Y.yumrampa(x, .014, .034)  # kepçeler ensenin orta omurgasında söner
+    def kabuk(p):
+        x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; d = kutle(p); xe = ken_x(z); dy, ky = dam_y(z), ken_y(z); dam = (y - dy - (ky - dy) * np.clip(x / xe, 0, 1.6)) * .97  # tepe düzlüğü ve arkaya taşan kanat
+        kn = Y.kes(np.maximum(dam, Fz(91) - .0036 * (x / .047) ** 2 - z), x - xe - np.clip(ky - y, 0, .05) * .55, pah=pah(.0018)); kn = np.maximum.reduce([kn, -kanat(p), z - Fz(262), Fy(150) - y]); d = np.maximum(Y.yumusak(d, kn, .006), dam)
+        om = np.maximum(np.maximum(dam - .0034, x - .0235), np.maximum(Fz(186) - z, z - Fz(270))); d = np.minimum(d, np.maximum(om, d - .02)); yk = y_a(p); on = z > .05
+        # çene kolu: file ile köşe açıklığının üstünden çentiğe inen çizgi; üstü içeri kırılır, burun bloğu öne taşar
+        sol_ = 1 - Y.yumrampa(y, 1.625, 1.655); d = np.where(on & (y < 1.66), np.minimum(np.maximum(Y.kirma(d, yk, 13 * Y.yumrampa(z, Fz(196), Fz(244)) * sol_), Y.kirma(d, yk - .0042, 30 * Y.yumrampa(z, Fz(226), Fz(268)) * sol_)), np.where(yk > 0, Y.kirma(d, blok(p), 52), 9.)), d); d = np.where((z > .16) & (yk > 0), np.maximum(d, on_yuz(p) + .0016 * np.clip(yk / .012, 0, 1)), d); t = d
+        if yakin:
+            s = sirt_(x); d = np.where(z < 0, Y.cikar(d, np.maximum(ust_kepce(p), sirt(t, .0058 * s * np.clip(1 - np.maximum(l_ust(p), 0) / .0145, 0, 1)))), d); d = np.where(z < 0, Y.cikar(d, np.maximum(alt_kepce(p), sirt(t, .0046 * s * np.clip(1 + np.minimum(l_alt(p), 0) / .0115, 0, 1) * np.clip((l_uc - l_boy(p)) / .013, 0, 1)))), d)
+            d = np.where(z < 0, Y.cikar(Y.cikar(d, np.maximum(ust_yarik(p), sirt(t, .016))), np.maximum(alt_yarik(p), sirt(t, .014))), d); d = np.where(z < -.02, Y.cikar(d, np.maximum(egzoz(p), sirt(t, .020)), pah=pah(.0016)), d)
+        k = kas(p); d = np.minimum(d, np.maximum(np.maximum(k + np.where(kas_ag(p) < 0, .0045, .0012), kas_b(p) - .002), .060 - z)); d = np.minimum(d, np.maximum(Y.kes(np.maximum(k, sirt(k, .007)), serit(p), pah=pah(.0016)), Fz(214) - z)); t = d
+        if yakin: d = np.where(on, Y.cikar(Y.cikar(d, np.maximum(alin_(p), sirt(t, .010))), np.maximum(pen_ic(p), sirt(t, .010))), d)
+        if yakin: d = np.where(on, Y.cikar(Y.cikar(d, np.maximum(file_(p), sirt(t, .0034))), np.maximum(kose_c(p), sirt(t, np.clip(-.75 * kose_c(p), 0, .011)))), d)
+        if lv < 3: d = np.where(z > .09, Y.cikar(d, np.maximum(kose(p), kose(p + np.clip(-t, 0, .03)[:, None] * [0, -.5, .25]))), d); d = np.where(z > .15, Y.cikar(d, np.maximum(burun(p), sirt(t, .013)), pah=pah(.0016)), d)
+        if yakin: d = np.where(z > .15, Y.cikar(d, np.maximum(agiz(p), sirt(t, .013)), pah=.0022), d)
+        d = np.where(z < -.02, np.minimum(d, Y.kes(t - .0016, ense(p), r=.0016)), d); d = Y.cikar(d, alt(p), pah=pah(.0018))
+        d = np.where(on, Y.cikar(d, np.maximum(port_d(p), sirt(kutle(p), .0018)), pah=pah(.0016)), d) if yakin else d; d = np.where(on, Y.cikar(d, port_i(p) if lv < 3 else port_d(p), pah=pah(.0016)), d); return Y.cikar(d, bosluk(p), pah=pah(.0018))
+    am = amblem(F((130, 258.5))[0], bos=.8 if lv < 3 else None); bant = lambda p: np.abs(ayrim(p) + 11 * O) - 4.2 * O; ykes, yrenk = yazili(RAMPA_YAZI, lv); etk = etiketler(RAMPA_YAZI); arka = lambda g: lambda p: np.where(p[:, 2] < -.02, g(p), 1.); en_ = lambda g, z0: lambda p: np.where(p[:, 2] > z0, g(p), 1.); ense_, egz, agz, brn = arka(ense), arka(egzoz), en_(agiz, .15), en_(burun, .15)
+    renk = [('shellB', lambda p, n: ayrim(p) > 0), ('shellD', lambda p, n: (bant(p) < 0) & (lv < 3)), ('shellF', lambda p, n: (np.abs(p[:, 0]) < .0240) & (p[:, 2] > Fz(185)) & (p[:, 1] > dam_y(p[:, 2]) - .0075) & (p[:, 2] < Fz(268)) & (ayrim(p) > 0)), ('amblem', lambda p, n: am(p) < 0), *yrenk,
+            ('shellC', lambda p, n: (kose_c(p) < 0) & (p[:, 2] > .09)), ('dark', lambda p, n: Y.icinde(lambda q: np.minimum(ust_yarik(q), alt_yarik(q)))(p, n) & (p[:, 2] < 0)), ('dark', Y.icinde(egz)), ('dark', lambda p, n: Y.icinde(lambda q: np.minimum(alin_(q), np.where(q[:, 2] < .14, pen_ic(q), 1.)))(p, n) & (p[:, 2] > .05) & (p[:, 1] > 1.70)), ('dark', Y.icinde(brn)),
+            ('mesh', lambda p, n: (kas_ag(p) < .0025) & (p[:, 2] > .07) & (np.abs(kas(p) + .0045) < .0012) & (kutle(p) > -.001)), ('mesh', lambda p, n: Y.icinde(file_)(p, n) & (p[:, 2] > .03) & (yazi0(p) if yakin else True)), ('mesh', Y.icinde(agz)),
+            ('rubber', lambda p, n: ense_(p) < .0004), ('rubber', lambda p, n: Y.icinde(port_d)(p, n) & (p[:, 2] > .05) & ((kutle(p) < 0) & (cene(p) < -.0008) | ~yakin)), ('rubber', lambda p, n: alt(p) < .0021), ('liner', lambda p, n: bosluk(p) < .0018)]
+    yazi0 = lambda p: K.yazi_icinde(RAMPA_YAZI[0], p) > 0
+    if lv == 3: renk.append(('dark', lambda p, n: (kose(p) < 0) & (p[:, 2] > .09)))
+    kes = [ayrim, lambda p: bosluk(p) - .0018, lambda p: alt(p) - .0021, port_d, ense_, am, *ykes] + ([bant] if lv < 3 else []) + ([egz, ust_yarik, alt_yarik, file_, agz, kose_c, pen_ic, alin_] + ([kose, brn] if lv == 3 else []) if not yakin else [])
+    return [dict(f=kabuk, kutu=((0, 1.48, -.125), (.135, 1.80, .255)), h=h, hedef=(4300, 1560, 500)[lv - 1], renk=renk, kes=kes, etiket=etk, aci=14, ozel=None if yakin else lambda p: 1 + 4 * (am(p) < .003) + 3 * (np.abs(port_i(p)) < .004)), rampa_siper(lv, kutle)]
+
+
+def rampa_siper(lv, kutle):
+    """Uzun siperlik: iki yandan milden gelen kollar, ortada arkası açık yükseltilmiş plaka, iki yanında yarık."""
+    h = (.00115, .0018, .0018)[lv - 1]; uzak = lv == 3; B = lambda q, r=.0008: Y.cokgen('yan', F(*q), 0 if uzak else r)
+    yp = kirik([(170, 86), (246, 85.5), (300, 84), (340, 82), (372, 81), (410, 81)]); y2 = kirik([(170, 100), (270, 100), (310, 97), (335, 91.5), (360, 86.5), (385, 83.5), (410, 83)]); y1 = kirik([(170, 118), (207, 117), (240, 115), (285, 111), (330, 108.5), (355, 106), (370, 100.5), (385, 93), (402, 87.5), (410, 86.5)]); yb = kirik([(170, 182), (229, 179), (250, 161), (262, 154), (275, 147), (283, 141), (296, 135), (313, 131), (340, 124), (360, 118), (369, 114), (380, 108), (390, 101), (402, 94), (410, 92)])
+    x1 = kirik([(230, 97), (250, 96), (285, 90), (330, 78), (360, 66.5), (380, 57), (402, 46), (410, 44)]); xb = kirik([(230, 117), (250, 112.5), (262, 109.5), (285, 101), (313, 91), (340, 80.5), (369, 66), (385, 57), (402, 47), (410, 45)]); x2 = kirik([(224, 68), (250, 68), (285, 64.5), (330, 58), (360, 50), (385, 42), (402, 35), (410, 33)]); x0 = kirik([(224, 34), (300, 34), (340, 32), (402, 25), (410, 24)]); ist = []
+    for a in (172, 186, 200, 212, 224, 236, 250, 264, 285, 306, 330, 350, 368, 385, 402, 410):
+        ym = [y1(a) + (yb(a) - y1(a)) * k for k in (.33, .66)]; q = [(0, yp(a)), (x0(a), yp(a) + 1.2), (x2(a), y2(a)), (x1(a), y1(a)), (x1(a) + (xb(a) - x1(a)) * .36, ym[0]), (x1(a) + (xb(a) - x1(a)) * .70, ym[1]), (xb(a), yb(a))]; q = [(u / 1e3, Fy(v)) for u, v in q]; w = Y.yumrampa(262 - a, 0, 40)
+        if w > 0: q[2:] = [(u * (1 - w) + float(Y.en(kutle, [Fz(a)], [v], .0031)[0]) * w, v) for u, v in q[2:]]  # kollar kabuğun üstüne oturur
+        ist.append((Fz(a), q))
+    ana = Y.yaprak(ist, .0034 if lv == 1 else .0042); kanat = Y.yaprak([(Fz(a), [(x0(a) / 1e3 - .0004, Fy(yp(a) + 1.4)), (x0(a) / 1e3 + .0012, Fy(yp(a) + 1.2 + b))]) for a, b in ((240, 1), (250, 4), (270, 11), (290, 11), (310, 10), (332, 3), (345, 1))], .0032)
+    dis = B([(224, 98), (243, 97.5), (243, 70), (430, 60), (430, 76), (402, 89.5), (390, 97.5), (380, 103.5), (369, 109.5), (340, 119.5), (313, 127), (296, 131), (283, 137), (275, 143), (250, 157), (229, 172), (215, 176.5), (200, 174.5), (190, 171), (180.5, 160), (177, 155.5), (180, 150), (193, 134), (207, 117)]); pen = B([(213, 129), (263, 126), (272, 129), (231, 154.5), (204, 149)], .0015)
+    yar = Y.cokgen('ust', [(x0(228) / 1e3 + .0025, Fz(200)), (x2(228) / 1e3 - .004, Fz(200)), (x2(270) / 1e3 - .004, Fz(270)), (x2(312) / 1e3 - .004, Fz(312)), (x2(325) / 1e3 - .007, Fz(325)), (x0(330) / 1e3 + .007, Fz(334)), (x0(322) / 1e3 + .0025, Fz(326))], .002); arka = Y.cokgen('ust', [(-.05, Fz(246.5)), (.018, Fz(246.5)), (.040, Fz(262)), (.040, Fz(200)), (-.05, Fz(200))]); uc = Y.cokgen('ust', [(-.2, -.2), (.2, -.2), (.2, Fz(360)), (.0800, Fz(376)), (.0600, Fz(391)), (.0460, Fz(398)), (.0300, Fz(401.5)), (.012, Fz(403.2)), (-.2, Fz(403.2))])  # uçta köşeyi yan çizgi keser, ön kenar düze yakın
+    def f(p):
+        y, z = p[:, 1], p[:, 2]; d = np.minimum(ana(p), np.maximum(kanat(p), np.maximum(Fz(248) - z, z - Fz(338)))) if lv < 3 else ana(p); d = Y.kes(d, dis(p)); d = np.maximum(np.maximum(d, -np.where(y > Fy(97), arka(p), 1)), uc(p)); d = np.maximum(d, -np.where(y > Fy(108), yar(p), 1)); return d if uzak else Y.cikar(d, pen(p))
+    plaka = lambda p: np.maximum(np.abs(p[:, 0]) - x0((p[:, 2]) / O + 150.8) / 1e3 - .0022, Fy(100) - p[:, 1]); E = {k: (k, UST) for k in ('shellE', 'shellF')}; E['plastic'] = ('plastic', None)
+    return dict(f=f, kutu=((0, 1.66, .02), (.13, 1.80, .275)), h=h, hedef=(1300, 520, 140)[lv - 1], renk=[('shellE', lambda p, n: p[:, 1] > 0), ('shellF', lambda p, n: plaka(p) < 0), ('plastic', lambda p, n: (ana.yan(p) < 0) & (p[:, 2] > Fz(232)))], kes=[plaka, ana.yan], etiket=E, aci=16)
+def rampa_ek(p):
+    """Tornalık parçalar: siperliğin mili ve yanaktaki yuva (dar halka, içi koyu)."""
+    f = rampa_govde(); yer = lambda q, pay: (lambda z, y: np.array([Y.en(f, z, y, pay)[()], y, z]))(*F(q)[0])
+    c = yer((211, 160), .0054); n = Y.birim(Y._egim(f, c[None], 1e-3))[0]; [p.both(M.bolt(c, n, .0082, kind='pivot', seg=14) if k == 1 else M.lathe([(.0080, -.002), (.0080, .0018), (.0060, .0022), (0, .0022)], c, n, 8, crease=30), 'vida', k, w='head') for k in (1, 7)]
+    c = yer((207, 247), 0.); n = Y.birim(Y._egim(f, c[None], 1e-3))[0]; p.both(M.lathe([(.0062, -.0006), (.0060, .0005), (.0046, .0005), (.0044, .0002)], c, n, 14, crease=30), 'shellC', 1, w='head'); p.both(M.lathe([(.0044, .0002), (0, .0002)], c, n, 14), 'dark', 1, w='head')
+
+
+def basi(H):
+    """Baş (ense ve boyunla): orta ve uzak düzeyde kaskın içini kapatır."""
+    v, t = yuz.Kafa(yuz.biciml(H)).ten; return v, t[(v[t][:, :, 1] > 1.42).all(1) & (np.abs(v[t][:, :, 0]) < .16).all(1)]
+def kask(H, ad): p = SPart(ad, H.rig); p.opt = {'ilk': 1, 'scale': [(1e-3, 1e-3)] * 4, 'floor': .06, 'floors': K.TABAN, 'calm': 1, 'dikissiz': True, 'alone': True, 'own': True}; p = K.kur(p, MODEL[ad], basi(H)); EK[ad](p); return p
+def kayis(H, ad): p = SPart(ad + '.kayis', H.rig); p.opt = {'ilk': 1, 'scale': [.3, .3, .2, .2], 'floor': .3, 'alone': True, 'own': True}; f, yol = KAYIS_YOL[ad]; return K.kayis(p, f(), yol, KULAK, KH, .0020)
+MODEL = {'rampa': rampa}; EK = {'rampa': rampa_ek}; YAZILAR = {'rampa': RAMPA_YAZI}; KAYIS_YOL = {'rampa': (rampa_govde, [(-.11, 1.6640), (-.05, 1.6620), (.03, 1.6530), (.10, 1.6435)])}
+def yazilar(M): return {k: [[*[round(float(q), 4) for q in d['kare']], d['en'], d['boy'], d['ne'], d['mat']] for d in L] for k, L in M.items()}  # resmi çizen (src/models/gear/kask.js) için: kare, gerçek boyu, ne yazılacağı, altındaki bölge
 PARTS = {**{k: (lambda H, k=k: kask(H, k)) for k in MODEL}, **{k + '.kayis': (lambda H, k=k: kayis(H, k)) for k in MODEL}}
-KAYNAK = ('gear/kabuk.py', 'gear/gozluk.py', 'gear/yuz.py', 'human/yuz.npz')
-SIPER = (.51, .51, .48, .48)  # siperliğin karesi: enine ±K.SU, boyuna K.SZ
-def yazilar(M): return {k: [[*[round(float(q), 4) for q in y['kare']], y['en'], y['boy']] for y in o.get('yazi', ())] for k, o in M.items()}
-def META(P): return {'ilk': 1, 'daire': K.DISK, 'r': K.RAD, 'petek': PETEK, 'siper': SIPER, 'su': K.SU, 'sz': (.03, .27), 'kayis': K.KAYIS, 'yazi': yazilar(MODEL), 'uc': {k: o['siper']['dis'][0][1] for k, o in MODEL.items() if o.get('siper')}}
+KAYNAK = ('gear/kabuk.py', 'gear/gozluk.py', 'gear/yuz.py', 'human/yuz.npz', 'jf/heykel.py')
+def META(P): return {'ilk': 1, 'daire': K.DISK, 'r': K.RAD, 'siper': SIPER, 'olcu': {k: [SU, *SZ] for k in MODEL}, 'kayis': K.KAYIS, 'yazi': yazilar(YAZILAR), 'uc': {'rampa': .263}}
 SKIN = True
-VIEWS = {'on': ((.62, .16, .98), (0, 1.645, .055), 14, 'head'), 'yan': ((1.2, .03, .05), (0, 1.645, .055), 14, 'head'), 'cephe': ((0, .03, 1.2), (0, 1.645, .055), 14, 'head'), 'arka': ((-.62, .30, -.90), (0, 1.645, .055), 14, 'head')}
+_g = lambda *e: (e, (0, 1.645, .070), 6.2, 'head')
+VIEWS = {'yan': _g(-4, 0, 0), 'on': _g(-2.3, .5, 3.2), 'cephe': _g(0, .1, 4), 'arka': _g(-2.1, .85, -3.2), 'sirt': _g(0, .5, -4), 'ust': _g(0, 4, -.01)}

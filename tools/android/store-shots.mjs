@@ -16,8 +16,8 @@ async function cover(h) {
     const g = __game, real = g.renderer.render, flying = () => g.cinema.shot !== 'poz' && g.P.airborne && g.P.airTime > 0.42 && g.P.landing?.t < 0.5;
     g.manual(true); g.renderer.render = () => {}; // atlayışı ararken çizme: yazılımla çizim kare başına saniyeler sürer
     for (let i = 0; i < 6000 && !flying(); i++) g.frame(1 / 60);
-    g.renderer.render = real; const sign = document.querySelector('.namesign').cloneNode(true); g.ui.el.style.display = 'none';
-    sign.style.cssText = 'position:fixed;left:54px;top:50%;margin:0;z-index:3;transform:translateY(-50%) scale(1.06);transform-origin:0 50%';
+    g.renderer.render = real; const sign = document.querySelector('.marka').cloneNode(true); g.ui.el.style.display = 'none';
+    sign.style.cssText = 'position:fixed;left:40px;top:40px;width:46%;margin:0;z-index:3';
     document.body.append(sign); g.frame(1e-4); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   });
   await h.page.screenshot({ path: join(OUT, 'kapak.jpg'), type: 'jpeg', quality: 92, timeout: 120000 }); h.log('kapak.jpg');

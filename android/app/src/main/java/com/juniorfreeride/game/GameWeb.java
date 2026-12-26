@@ -11,6 +11,7 @@ import android.os.Build;
 import android.util.Log;
 import android.view.View;
 import android.webkit.ConsoleMessage;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -22,9 +23,10 @@ import android.webkit.WebViewClient;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
-/** Oyun sayfasını uygulamanın içinden, https kökenli bir adresle açan WebView. Ağa hiç çıkmaz. */
+/** Oyun sayfasını uygulamanın içinden, https kökenli bir adresle açan WebView. Ağa yalnız birlikte sürüşün sunucusu için çıkar (Bridge.reach). */
 @SuppressLint("ViewConstructor")
 final class GameWeb extends WebView {
     /**
@@ -34,18 +36,30 @@ final class GameWeb extends WebView {
     private static final String ORIGIN = "https://appassets.androidplatform.net/";
     private static final String TAG = "JuniorFreeride";
 
+    /**
+     * Sayfanın kuralı. WebSocket shouldInterceptRequest'ten geçmez, onu bu sınırlar: yalnız şifreli bağlantı. Resim, betik ve yazı tipi hiçbir zaman dışarıdan gelmez.
+     * tools/android/webview.mjs de bunu okur.
+     */
+    private static final String POLICY = "default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: https: wss:; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
+
     interface Host {
         /** Sayfanın çizim süreci öldü; bu WebView artık kullanılamaz. */
         void onRendererGone(GameWeb dead);
+        /** Sayfa mikrofon istiyor; istek yalnız oyunun kendi sayfasından ve yalnız ses içindir. */
+        void onMicWanted(PermissionRequest request);
+        /** Sayfa beklemekten vazgeçti. */
+        void onMicCancelled(PermissionRequest request);
     }
 
     private final Activity activity;
+    private final Bridge bridge;
     private final Host host;
 
     @SuppressLint({ "SetJavaScriptEnabled", "AddJavascriptInterface" })
     GameWeb(Activity activity, Bridge bridge, Host host) {
         super(activity);
         this.activity = activity;
+        this.bridge = bridge;
         this.host = host;
         setBackgroundColor(activity.getResources().getColor(R.color.emaye, null)); // sayfa boyanana kadar beyaz parlamasın
 
@@ -80,7 +94,7 @@ final class GameWeb extends WebView {
         boolean debug = (activity.getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
         setWebContentsDebuggingEnabled(debug); // bilgisayarda chrome://inspect
         setWebViewClient(new Client());
-        setWebChromeClient(new Console(debug));
+        setWebChromeClient(new Chrome(debug, host));
         addJavascriptInterface(bridge, "JFNative");
     }
 
@@ -88,7 +102,7 @@ final class GameWeb extends WebView {
 
     private static boolean isOurs(Uri url) { return url.toString().startsWith(ORIGIN); }
 
-    /** Sayfanın istediği her şey buradan geçer. null dönmek WebView'i ağa gönderirdi; bizde olmayan her adres 404 alır. */
+    /** Sayfanın istediği her şey buradan geçer. null dönmek WebView'i ağa gönderir: yalnız oyunun söylediği sunucuya; kalan her adres 404 alır. */
     private WebResourceResponse serve(Uri url) {
         String scheme = url.getScheme();
         if ("data".equals(scheme) || "blob".equals(scheme)) return null; // sayfanın kendi içindedir, WebView açar
@@ -98,12 +112,16 @@ final class GameWeb extends WebView {
                 return answer(200, "OK", mime(path), activity.getAssets().open("www" + path, AssetManager.ACCESS_STREAMING));
             } catch (IOException e) { /* aşağıda 404 */ }
         }
+        if (bridge.reaches(url)) return null; // sertifikası geçersizse WebView yanıtı vermez (onReceivedSslError varsayılanı iptaldir)
         return answer(404, "Not Found", "text/plain", new ByteArrayInputStream(new byte[0]));
     }
 
     private static WebResourceResponse answer(int code, String reason, String mime, InputStream body) {
         String encoding = mime.startsWith("text/") || mime.endsWith("json") || mime.endsWith("xml") ? "utf-8" : null;
-        return new WebResourceResponse(mime, encoding, code, reason, Collections.singletonMap("Cache-Control", "no-cache"), body);
+        Map<String, String> head = new HashMap<>();
+        head.put("Cache-Control", "no-cache");
+        if (mime.equals("text/html")) head.put("Content-Security-Policy", POLICY);
+        return new WebResourceResponse(mime, encoding, code, reason, head, body);
     }
 
     /** Betik modülü yalnız kendi türüyle açılır; kalanlarda doğru tür tarayıcının tahmin yürütmesini önler. */
@@ -144,11 +162,21 @@ final class GameWeb extends WebView {
         }
     }
 
-    /** Konsol: yayımlanan sürümde yalnız hatalar Android günlüğüne düşer. */
-    private static final class Console extends WebChromeClient {
+    /** Konsol: yayımlanan sürümde yalnız hatalar Android günlüğüne düşer. Sayfanın izin istekleri: yalnız mikrofon, yalnız bizim köken; kamera, konum ve gerisi geri çevrilir. */
+    private static final class Chrome extends WebChromeClient {
         private final boolean debug;
+        private final Host host;
 
-        Console(boolean debug) { this.debug = debug; }
+        Chrome(boolean debug, Host host) { this.debug = debug; this.host = host; }
+
+        @Override public void onPermissionRequest(PermissionRequest request) {
+            String[] wants = request.getResources();
+            boolean mic = wants.length == 1 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(wants[0]);
+            if (mic && ORIGIN.equals(request.getOrigin().toString().replaceAll("/*$", "/"))) host.onMicWanted(request);
+            else request.deny();
+        }
+
+        @Override public void onPermissionRequestCanceled(PermissionRequest request) { host.onMicCancelled(request); }
 
         @Override public boolean onConsoleMessage(ConsoleMessage m) {
             if (debug || m.messageLevel() == ConsoleMessage.MessageLevel.ERROR) Log.i(TAG, m.message() + " (" + m.lineNumber() + ")");

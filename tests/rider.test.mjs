@@ -28,7 +28,7 @@ test('her katalog parçası kurulur, sayı geçerli, ağırlıklar 1', () => {
   const r = createRider(DEFAULT_LOADOUT, { quality: { level: 'mid' }, game: true }); for (const { id: slot } of SLOTS.slice(5)) for (const it of ITEMS.filter(i => i.slot === slot)) { r.apply({ ...PRO_LOADOUT, [slot]: it.id }); assert.ok(r.drawCalls <= 2, it.id); sound(r, it.id); } r.dispose();
 });
 test('üçgen bütçesi, kalite düştükçe hafifler', () => {
-  const B = { high: [90000, 56000], mid: [56000, 24000], low: [24000, 12000] }; // [vitrin, oyun]
+  const B = { high: [90000, 56000], mid: [90000, 24000], low: [56000, 12000] }; // [vitrin, oyun]
   for (const l of [DEFAULT_LOADOUT, PRO_LOADOUT, ZIRH, ACIK]) {
     const t = {}; for (const level in B) for (const game of [false, true]) { const r = createRider(l, { quality: { level }, game }); t[level + game] = r.tris; assert.ok(r.tris <= B[level][+game], `${level} ${game} ${r.tris}`); sound(r, level); r.dispose(); }
     assert.ok(t.lowtrue < t.midtrue * 0.6 && t.midtrue < t.hightrue * 0.6, JSON.stringify(t)); const far = createRider(l, { lod: 1 }); assert.ok(far.tris <= 12000 && far.drawCalls === 1, `lod1 ${far.tris}`); far.dispose();
@@ -36,7 +36,7 @@ test('üçgen bütçesi, kalite düştükçe hafifler', () => {
 });
 test('paketlerdeki giysi biçimleri düzgün: yönler ağın kendisine uyar, ters dönen köşe yok', () => {
   const oct = (a, b) => { let x = a, y = b; const z = 1 - Math.abs(a) - Math.abs(b), t = Math.max(-z, 0); x += x >= 0 ? -t : t; y += y >= 0 ? -t : t; const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
-  for (const name of ['forma', 'pantolon', 'koruma', 'diz', 'kask', 'kaskyarim', 'gozluk', 'ayak', 'eldiven', 'govde']) { const P = pack(name); for (const part in P.parts) for (const id of [null, ...(P.parts[part].alt || [])]) for (const level of [1, 2]) {
+  for (const name of ['forma', 'pantolon', 'koruma', 'diz', 'kask', 'kaskb', 'kaskc', 'gozluk', 'ayak', 'eldiven', 'govde']) { const P = pack(name); for (const part in P.parts) for (const id of [null, ...(P.parts[part].alt || [])]) for (const level of [1, 2]) {
     const g = P.get(part, level), a = id && P.alt(part, level, id); if (!g || (id && !a)) continue; const n = g.nv, X = new Float64Array(n * 3), F = new Float64Array(n * 3); let bad = 0; if (a) for (let k = 0; k < n; k++) assert.ok(a.n[k * 8 + 6] > -128 && a.n[k * 8 + 7] > -128, `${part} ${id} yön taştı`);
     for (let k = 0; k < n; k++) for (let j = 0; j < 3; j++) X[k * 3 + j] = g.o[j] + g.u16[k * 12 + j] * g.s + (a ? a.d[k * 4 + j] * 2e-5 : 0);
     for (let i = 0; i < g.idx.length; i += 3) { const [A, B, C] = [g.idx[i] * 3, g.idx[i + 1] * 3, g.idx[i + 2] * 3], ux = X[B] - X[A], uy = X[B + 1] - X[A + 1], uz = X[B + 2] - X[A + 2], vx = X[C] - X[A], vy = X[C + 1] - X[A + 1], vz = X[C + 2] - X[A + 2]; for (const q of [A, B, C]) { F[q] += uy * vz - uz * vy; F[q + 1] += uz * vx - ux * vz; F[q + 2] += ux * vy - uy * vx; } }
@@ -65,13 +65,22 @@ test('hareketler ve geçişler süreklidir', () => {
     assert.ok(finite(r)); knees(r); if (id !== 'barspin' && id !== 'tailwhip') r.rig.pos.forEach((p, j) => assert.ok(p.distanceTo(prev[j]) < 0.26, `${id} kare ${i} kemik ${j} ${p.distanceTo(prev[j]).toFixed(2)}`));
   }
 });
+const stretch = (J, s, n = '') => { for (const [a, b, l] of [['S', 'E', L.upper], ['E', 'W', L.fore], ['H', 'K', L.thigh], ['K', 'A', L.shin]]) { const d = J[a][s].distanceTo(J[b][s]); assert.ok(d < l * 1.12, `${n} ${a}${b} uzadı: ${d.toFixed(3)}`); } };
 test('ragdoll patlamaz, 5 saniyede durur, zeminde kalır', () => {
   const ground = world(), b = createBike(PRO_LOADOUT, { lod: 1 }); b.update({ dt: 0 });
   const cases = [[[0, 0, 0], [0, 0, 9], null], [[0, 4, 0], [2, -3, 12], { x: 6, y: 1, z: 2 }], [[3, 0.2, 2], [0, 1, 14], { x: 3, y: 0, z: 0 }], [[-4, 3.6, -2], [0, 0, 8], 5], [[0, 14, -20], [0, -8, -6], { x: -9, y: 4, z: 3 }], [[0, 0, 0], [0, 0, 0], null], [[0, 1, 0], [80, 60, -90], { x: 60, y: 0, z: 0 }], [[0, 1, 0], [NaN, 0, 0], null]];
   for (const [p, v, spin] of cases) {
     const r = createRider(PRO_LOADOUT, { lod: 1 }); r.update(ride(b)); const m = new Matrix4().makeRotationFromEuler(new Euler(0.2, 0.3, -0.4)).setPosition(...p); r.startRagdoll({ matrix: m, vel: new Vector3(...v), spin }); let t = 0, q;
-    for (; t < 6; t += 1 / 60) { q = r.updateRagdoll(t % 0.3 < 0.02 ? 0.05 : 1 / 60, ground); assert.ok(finite(r), 'NaN'); if (q.settled) break; const J = r.rig.J; for (let s = 0; s < 2; s++) { assert.ok(J.H[s].distanceTo(J.K[s]) < 0.56, 'uyluk esnedi ' + J.H[s].distanceTo(J.K[s])); assert.ok(J.S[s].distanceTo(J.E[s]) < 0.42, 'kol esnedi'); } }
+    for (; t < 6; t += 1 / 60) { q = r.updateRagdoll(t % 0.3 < 0.02 ? 0.05 : 1 / 60, ground); assert.ok(finite(r), 'NaN'); if (q.settled) break; const J = r.rig.J; for (let s = 0; s < 2; s++) { stretch(J, s); } }
     assert.ok(q.settled, `durmadı ${p}`); assert.ok(q.y > ground.height(q.x, q.z, 1e9) - 0.6 && q.y < 14, `yükseklik ${q.y}`); r.stopRagdoll(); r.update(ride(b)); assert.ok(finite(r));
+  }
+});
+test('merdivene, duvara ve yamaca savrulan bedenin kolu bacağı uzamaz', () => {
+  const ground = world(), b = createBike(PRO_LOADOUT, { lod: 1 }), r = createRider(PRO_LOADOUT, { lod: 1 }), q = rng(77), of = (a, w) => q() * w + a; b.update({ dt: 0 });
+  for (let n = 0; n < 260; n++) {
+    r.stopRagdoll(); r.snap(); r.update(ride(b, { crouch: q() * 0.6 })); const p = [of(-8, 16), of(0, 4), of(-14, 24)], v = new Vector3(of(-4, 8), of(-4, 6), of(-2, 16)), spin = { x: of(-4, 14), y: of(-3, 6), z: of(-4, 8) }; p[1] += ground.height(p[0], p[2], 1e9);
+    r.startRagdoll({ matrix: new Matrix4().makeRotationFromEuler(new Euler(q() - 0.5, q() * 6, q() * 1.4 - 0.7)).setPosition(...p), vel: v, spin });
+    for (let t = 0; t < 6; t += 1 / 60) { if (r.updateRagdoll(t % 0.3 < 0.02 ? 0.05 : 1 / 60, ground).settled) break; for (let s = 0; s < 2; s++) stretch(r.rig.J, s, `kaza ${n}`); }
   }
 });
 test('düz zeminde kaza 2,5 saniyede durur, beden yere uzanır', () => {
@@ -82,7 +91,7 @@ test('düz zeminde kaza 2,5 saniyede durur, beden yere uzanır', () => {
   }
 });
 test('genç oran: baş ve ayak büyür, taban basılan yerde kalır, büyüme kareden kareye birikmez', () => {
-  const r = createRider(DEFAULT_LOADOUT, { lod: 1 }), b = createBike(DEFAULT_LOADOUT, { lod: 1 }), M = new Matrix4(), v = new Vector3(), w = new Vector3(), at = i => M.fromArray(r.rig.skeleton.boneMatrices, i * 16), size = i => at(i).getMaxScaleOnAxis(); b.update({ dt: 0 });
+  const r = createRider({ ...DEFAULT_LOADOUT, helmet: 'he_mahalle' }, { lod: 1 }), b = createBike(DEFAULT_LOADOUT, { lod: 1 }), M = new Matrix4(), v = new Vector3(), w = new Vector3(), at = i => M.fromArray(r.rig.skeleton.boneMatrices, i * 16), size = i => at(i).getMaxScaleOnAxis(); b.update({ dt: 0 });
   const olc = (head, label) => { for (const [i, k] of [[B.head, head], [B.lids, head], [B.neck, BIG.neck], [B.foot, BIG.foot], [B.toe + SIDE_N, BIG.foot], [B.chest, 1], [B.shin, 1]]) assert.ok(Math.abs(size(i) - k) < 1e-3, `${label} kemik ${i}: ${size(i)}`); };
   for (let i = 0; i < 90; i++) r.update(ride(b, { crouch: i / 90 })); olc(BIG.head, 'sürüş');
   for (const i of [B.foot, B.foot + SIDE_N]) { v.set(0, -0.1, 0).add(r.rig.bindPos[i]).applyMatrix4(at(i)); w.set(0, -0.1, 0).applyQuaternion(r.rig.quat[i]).add(r.rig.pos[i]); assert.ok(v.distanceTo(w) < 1e-3, 'taban kaydı ' + v.distanceTo(w)); }

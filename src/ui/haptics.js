@@ -21,16 +21,17 @@ export function createHaptics({ bus, buzz }) {
   bus.on('caught', () => feel(12, 3));
   bus.on('land', e => { if (e.quality === 'crash' || e.airTime <= 0.2) return; if (e.seat) return feel([26, 40, 18], 6); const h = heft(e.impact), k = Math.round(9 + 64 * Math.min(1, h)); if (h < 0.05) return; feel(e.score > 0 ? [k, 55, 12] : k, 5); }); // hareketle inen ikinci bir tık duyar
   bus.on('combo', e => { if (e.state === 'add' && e.mult > mult) feel(9, 1); mult = e.state === 'add' ? e.mult : 1; });
-  bus.on('transfer', () => feel([14, 45, 22], 6));
+  bus.on('transfer', () => feel([14, 45, 22], 6)); bus.on('chain', e => { if (e.phase === 'link') feel([26, 40, 14 + 3 * Math.min(8, e.n), 40, 16 + 4 * Math.min(8, e.n)], 7); }); // halka: iniş ve ardından zincirle büyüyen iki vuruş
   bus.on('stairs', e => { if (e.stair) S = e.stair; if (e.phase === 'in') feel([Math.round(13 + e.v), 48, 20], 4); else if (e.phase === 'floor') feel(Math.round(20 + 60 * heft(e.v)), 4); }); // girişte iki teker art arda düşer
   bus.on('bump', e => { if (clock - wall < 250 || !(e.impact > 1)) return; wall = clock; feel(Math.round(clamp(8 + 5 * e.impact, 14, 50)), 4); });
+  bus.on('wheelie', e => { if (e.phase === 'start') feel(e.tail ? 22 : 14, 3); else if (e.phase === 'edge') feel(e.back ? [16, 34, 16] : 10, 3); else if (e.phase === 'mark') feel(12, 2); else if (e.how === 'down') feel(16, 3); }); bus.on('stepoff', () => feel([30, 60, 18], 6)); // bölgeden çıkış: geriye kaçan iki, öne düşen tek tık
   bus.on('skid', () => feel([12, 24, 9, 31, 14, 22, 8], 3)); // tutup bırakan lastik: kısa, düzensiz
   bus.on('crash', () => feel([64, 70, 26, 95, 14], 9)); // yere çarpış, takla, son sürtünme
 
-  /** Ortak sayacın sıradaki vuruşları: ilk süre vuruşa kalan boşluktur (0 ms'lik darbe duyulmaz), sonra güçlüler uzun, zayıflar kısa ya da hiç. */
+  /** Ortak sayacın sıradaki vuruşları: ilk süre vuruşa kalan boşluktur (0 ms'lik darbe duyulmaz), sonra güçlüler uzun, zayıflar kısa ya da hiç. Sakin süspansiyon (calm) hepsini kısaltır. */
   function beats(v, now) {
-    const ms = 1000 / stepRate(S, v), T = ms * S.every, k = sat((v - 2) / 9), p = [0]; let gap = Math.max(1, ms * (S.next - S.step) - LEAD), i = S.next, end = gap;
-    while (end < NEAR) { const a = accent(i), on = a < FAINT ? 0 : Math.round(lerp(HIT[0], HIT[1], sat((a - FAINT) / 0.63) * (0.45 + 0.55 * k))); if (on) { p.push(Math.round(gap), on); gap = T - on; } else gap += T; end += T; i += S.every; }
+    const ms = 1000 / stepRate(S, v), T = ms * S.every, k = sat((v - 2) / 9), soft = 1 - 0.7 * (S.calm || 0), p = [0]; let gap = Math.max(1, ms * (S.next - S.step) - LEAD), i = S.next, end = gap;
+    while (end < NEAR) { const a = accent(i), on = a < FAINT ? 0 : Math.round(lerp(HIT[0], HIT[1], sat((a - FAINT) / 0.63) * (0.45 + 0.55 * k) * soft)); if (on) { p.push(Math.round(gap), on); gap = T - on; } else gap += T; end += T; i += S.every; }
     until = now + end; if (p.length > 1) buzz(p);
   }
   return {

@@ -66,11 +66,11 @@ Elinde hazır **`junior-freeride.aab`** varsa 2-5. adımları atla, bilgisayar b
 | Soru | Yanıt | Neden |
 |---|---|---|
 | Gizlilik politikası | Bir web adresi | `android/store/privacy.html` hazır (İngilizce, altında Türkçesi). İçindeki boşlukları (adın, e-postan; iki dilde de) doldurup herkesin açabildiği bir adrese koy. PDF kabul edilmez. |
-| Veri güvenliği: veri topluyor ya da paylaşıyor mu? | **Hayır** | Uygulamanın internet izni yok, hiçbir yere bilgi yollayamaz. Form yine de doldurulur. |
+| Veri güvenliği: veri topluyor ya da paylaşıyor mu? | **Evet, topluyor; paylaşmıyor** | Yalnız çevrimiçi süren için, kendi sunucumuza: sürücü adı ve kullanıcı kimliği, oyundaki ilerleme (kayıt, süreler). Ses: arkadaş odasında konuşurken canlı iletilir, saklanmaz (formda Ses: "geçici işlenir", uygulamanın işlevi için, isteğe bağlı). Aktarımda şifreli; silme yolu oyunda ve sunucunun `/delete` sayfasında. Reklam, ölçüm, konum yok. Tek başına oynayanınkinden hiçbir şey çıkmaz. |
 | Reklam var mı? | Hayır | |
 | Reklam kimliği kullanıyor mu? | Hayır | |
-| Uygulama erişimi | Bütün özellikler herkese açık | Hesap ya da parola yok. |
-| İçerik derecelendirmesi | Tür: oyun. Şiddet, korku, cinsellik, kumar, madde kullanımı, küfür: hayır. Oyuncular arası iletişim, konum paylaşma, gerçek parayla alışveriş: hayır | Kazada sürücü düşer; kan ya da yaralanma gösterilmez. Oyundaki para yalnız oyunda kazanılır ve harcanır. |
+| Uygulama erişimi | Bütün özellikler herkese açık | Çevrimiçi sürmek için hesap gerekmez, misafir kimliği kendiliğinden açılır. |
+| İçerik derecelendirmesi | Tür: oyun. Şiddet, korku, cinsellik, kumar, madde kullanımı, küfür: hayır. Oyuncular arası iletişim: **var**, yalnız kodla girilen arkadaş odasında sesli konuşma (susturma ve şikâyet var); yabancılarla yalnız hazır sözler, yazışma yok. Konum paylaşma, gerçek parayla alışveriş: hayır | Kazada sürücü düşer; kan ya da yaralanma gösterilmez. Oyundaki para yalnız oyunda kazanılır ve harcanır. |
 | Hedef yaş | Sana kalmış; en az iş 13 ve üstünü seçmek | 13 yaş altını da seçersen Google'ın aile kuralları eklenir. Oyun reklamsız ve veri toplamadığı için onlara da uyar. |
 | Haber, devlet, finans, sağlık uygulaması mı? | Hayır | |
 
@@ -94,7 +94,7 @@ Bugün Türkiye'de APK'yı istediğine verebilirsin. Google 2027'den başlayarak
 | `npm run android` | Gradle ve SDK olmadan imzalı APK: `.preview/apk/junior-freeride.apk`. `www/` klasörünü önce kendisi yeniler. Paketi kendisi denetler. |
 | `npm run android -- --aab` | APK'nın yanına Google Play'e yüklenen paketi de koyar: `.preview/apk/junior-freeride.aab`. İkisi aynı anahtarla imzalanır. |
 | `npm run android -- --debug` | Aynısı, ama bilgisayardaki Chrome'dan `chrome://inspect` ile incelenebilir. |
-| `npm run android:test` | WebView koşullarını başsız Chromium'da canlandırır: istekler, geri tuşu, duraklatma, ses, kayıt yedeği, eski WebView. Paketin içindekini denemek için `-- --apk .preview/apk/junior-freeride.apk`. |
+| `npm run android:test` | WebView koşullarını başsız Chromium'da canlandırır: istekler, geri tuşu, duraklatma, ses, kayıt yedeği, eski WebView, birlikte sürüş (gerçek sunucuya, https üstünden). Paketin içindekini denemek için `-- --apk .preview/apk/junior-freeride.apk`. |
 | `node tools/android/icons.mjs` | `tools/android/icon.svg` → bütün simge boyları, mağaza simgesi, sekme simgesi. |
 | `node tools/play.mjs tools/android/store-shots.mjs …` | Mağaza görselleri. Modeller ya da arayüz değişince yeniden çek; seçenekler dosyanın başında. |
 
@@ -130,13 +130,15 @@ Tek `Activity`, içinde tek bir WebView. Üçüncü taraf kitaplık yok; Java 8 
 |---|---|
 | `MainActivity` | Yaşam döngüsü, geri tuşu, çizim süreci ölünce yeniden açma, hata ekranları |
 | `GameWeb` | WebView ayarları, sayfayı `assets/www/` içinden verme |
-| `Bridge` | `window.JFNative`: titreşim, çıkış, sürüm, kayıt yedeği |
+| `Bridge` | `window.JFNative`: titreşim, çıkış, sürüm, kayıt yedeği, oyundaki telefonla çekilen dosyanın geçişi |
+| `Shots` | Çekilen fotoğraf ve video: önbellekte (`cache/paylas`) birleşir, Android'in paylaşma ekranına ya da galeride `Junior Freeride` albümüne gider. Aynı sınıf paylaşılan dosyayı okutan `ContentProvider`'dır (dışarıya kapalı, yalnız seçilen uygulamaya tek dosyalık okuma hakkı). İzin istemez: galeriye yazmak Android 10'dan beri serbesttir, daha eskisinde yalnız paylaşma ekranı vardır. |
 | `GameWindow` | Tam ekran, çentik payı, yenileme hızı, ekranı açık tutma, kenar hareketleri, sistemin oyun kipi |
 | `GameSound` | Ses odağı: başka müzik çalıyorsa oyununki susar; telefon çalınca ses kapanır, görüşme bitince açılır |
 | `Notice` | Sayfa hiç açılamazsa görünen ekran |
 
 - **Adres.** Sayfa `https://appassets.androidplatform.net/` kökeninden açılır: Google'ın uygulama içi içerik için ayırdığı, gerçek bir siteye gitmeyen ad. `file://` olsaydı depolama ve bazı web işlevleri kısıtlanırdı. **Bu adresi değiştirme:** oyunun WebView'deki kaydı ona bağlıdır.
-- **İnternet izni yok.** Her istek `shouldInterceptRequest` ile karşılanır, bizde olmayan adres 404 alır. WebView izin yokken ağ yüklemelerini kapatır ama bu yöntemi yine çağırır.
+- **Ağ.** İnternet izni yalnız birlikte sürüş içindir. Her istek `shouldInterceptRequest`'ten geçer: kendi dosyalarımız paketten verilir, `JFNative.reach` ile söylenen `https` kökenleri (herkese açık adres dosyasının sunucusu ve kullanılan sunucu) ağa çıkar, kalan her adres 404 alır. WebSocket oradan geçmez; onu sayfanın kuralı (`GameWeb.POLICY`) şifreli bağlantıyla sınırlar. Şifresiz trafik manifestte de kapalıdır. IP adresine verilmiş sertifikayı WebView alan adınınki gibi kabul eder; sertifika geçersizse bağlantı kurulmaz.
+- **Davet.** `juniorfreeride://k/KOD?s=SUNUCU` uygulamayı açar (manifestteki ikinci süzgeç). Bağlantı `JFNative.link()` ile bir kez okunur; oyun açıkken gelince `JFHost.link()` haber verir. Paylaş düğmesi `JFNative.share(yazı)`. Denemek için: `adb shell am start -a android.intent.action.VIEW -d "juniorfreeride://k/ABCDE?s=ride.example.com"`.
 - **Köprü.** Sözleşmenin tamamı `src/core/native.js` dosyasının başındadır. Kabuk sayfaya `window.JFHost`, sayfa kabuğa `window.JFNative` ile seslenir. İki taraf aynı adları kullanıyor mu, `tests/android-kopru.test.mjs` denetler.
 - **Kayıt yedeği.** Oyun `localStorage`'a yazar; duraklamada, çıkışta ve değiştiyse 30 saniyede bir aynı kayıt `SharedPreferences`'a da gider. Açılışta sayfanın kaydı yoksa, bozuksa ya da yedekten eskiyse yedek geri konur. Google yedeklemesiyle yalnız bu yedek taşınır.
 - **Geri tuşu.** Önce sayfaya sorulur (`JFHost.back()`). `false` dönerse ya da 1,5 saniye yanıt gelmezse uygulama küçülür. Android 13 ve üstünde `OnBackInvokedCallback`.

@@ -1,6 +1,6 @@
-# Junior Freeride
+# Stepdown
 
-Açık dünya freeride bisiklet oyunu: Ege kasabasında merdiven in, damdan dama transfer at, dağda downhill sür, para kazanıp bisikletini ve donanımını topla. Oyna deyince bir tepeden yokuş aşağı başlarsın; dibe varınca **Yukarı çık** seni sıradaki tepeye götürür.
+Açık dünya freeride bisiklet oyunu: merdiven şehri Scalara’da basamak basamak in, damdan dama transfer at, dağda downhill sür, para kazanıp bisikletini ve donanımını topla. Oyna deyince bir tepeden yokuş aşağı başlarsın; dibe varınca **Yukarı çık** seni sıradaki tepeye götürür.
 
 - **Tarayıcıda:** `index.html` dosyasını aç. Tek dosya, kurulum yok, internet istemez.
 - **Android telefonda:** uygulama olarak kurulur (Android 7 ve üstü). Nasıl kurulacağı ve APK'nın nasıl üretildiği: [docs/ANDROID.md](docs/ANDROID.md).

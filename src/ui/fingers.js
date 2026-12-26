@@ -4,68 +4,101 @@ import { hitPad } from './padlayout.js';
 /** Havada kaydırma yönü -> hareket. Dört yön, akılda kalacak dört hareket. */
 export const SWIPES = { up: 'superman', left: 'tailwhip', right: 'barspin', down: 'tabletop' };
 
+const MOVES = Object.values(SWIPES);
 const DEAD = 0.06, CURVE = 1.1;       // çubuk: titremeyi yutacak kadar ölü bölge, sonrası neredeyse doğrusal
-const PULL = 38, EASE = 26, SLANT = 0.8; // px: parmak bu kadar aşağı çekilince fren, bu kadara çıkınca bırakır; SLANT: yana kıran parmağın çizdiği yay fren sayılmasın
-const RISE = 0.2, SINK = 2.2;         // sn: frenin sıfır yüksekliği yukarı çıkan parmağı hemen, aşağı süzüleni ağır ağır izler
+const PULL = 38, BACK = 14, EASE = 0.65, SLANT = 0.8, FIRM = 24, SOFTEST = 0.45; // px: duran parmak PULL, pedaldan dönen parmak BACK kadar aşağı çekilince fren, bu yolun EASE payına çıkınca bırakır; FIRM: bu kadar daha çekilince tam fren, ilk değdiğinde SOFTEST payı; SLANT: yana kıran parmağın çizdiği yay fren sayılmasın
+const PUSH = 14, KEEP = 6, TILT = 0.45, BOW = 0.35; // px: parmak bu kadar ileri itilince pedal, tabana bu kadar yaklaşınca bırakır; TILT: yana kıran parmağın yayı pedal sayılmasın; BOW: aynı yay pedalı bıraktırmasın
+const AHEAD = 18, EASY = 14, LED = 450;          // px: taban ileri giden parmağın en çok bu kadar gerisinde kalır (geri çekince fren hemen gelsin); pedalda yorulup inen parmağa bırakılan pay; LED (ms): pedaldan yeni dönmüş sayılan süre
+const SINK = 1, STEADY = 0.35;      // sn: taban ağır ağır aşağı süzülen eli bu sürede izler; çubuk bu paydan çok yana kırılmışken yerinde durur
 const SWIPE = 22, DRAG = 12;          // px: havada yön sayılan kaydırma; dururken kamerayı çeviren kayma
 const THINK = 90, TAP = 170, FLICK = 280; // ms: havada basınca yön beklenen süre; dokunuşun ve fiskenin hareketi tuttuğu en kısa süre
 const FRESH = 600;                    // ms: bundan önce basılmış parmağın yerdeki kayması yön sayılmaz
 const PULSE = 2;                      // kare: basışın T.jump'ta kaldığı süre; hangi sırayla okunursa okunsun bir kez görülür
 const LATE = 420, AGAIN = 450;        // ms: kurmalı zıplamada havada / yerde basılı kalan parmağın yeni görevini üstlenmesi
 const ARROW_START = 0.3, ARROW_RAMP = 0.22; // ok: dokununca ince ayar, basılı tutunca tam kırma (sn)
+const LEAN = 8;                       // px: küçük disklerin görünmez payı; ötesi zıplamadır
+const STILL = 7;                      // px: çubuğu elinde tutandan bu kadar çok yol alan parmak onu devralır; avuç içi ve yanlış değen parmak kıpırdamaz
+const SOON = 150;                    // ms: inmeden bu kadar önce basılan Zıpla inince geçerlidir (physics.js POP)
+const EYE = 250, STAY = 400;          // ms: disk değiştikten sonra gözün geç kaldığı süre; hareket diskinde bekleyen parmağın yerde frene dönmesi
 const NEAR = 34;                      // klasikte okların çevresindeki görünmez pay
 
 const soft = v => { const a = (Math.abs(v) - DEAD) / (1 - DEAD); return a <= 0 ? 0 : Math.sign(v) * Math.pow(Math.min(1, a), CURVE); };
 
 /**
  * Parmakları kumandaya çevirir. DOM'a dokunmaz, saate bakmaz (t: ms, dışarıdan gelir). Her parmak ilk işine bağlı kalır:
- *   stick / arrow: yön ve fren (aşağı çekilen parmak) · act: tek eylem, yerde zıplar, havada hareket yapar (job) · pad: klasik düğmeler ve "Bin"
+ *   stick / arrow: yön, pedal (ileri itilen parmak) ve fren (aşağı çekilen parmak) · act: tek eylem, yerde zıplar, havada hareket yapar (job) · teker: tek teker diski; basılıyken ön teker havada durur, zıpla diskine kayan parmak zıplar, havada basılıysa arka tekerin üstüne iner · pad: klasik düğmeler ve "Bin"
  *   wait: dururken boşluğa değen parmak; sürüklerse kamera olur, bırakırsa zıplatır · look: kamera
  * Zıplama basınca olur: T.jump kısa bir darbedir. Kurmalı düzende (charge) T.jump basılı kalır, bırakınca zıplar.
+ *   T.hold: zıplatan parmak hâlâ basılı; boyu o belirler (physics.js SOAR)
  *   T: yazılacak input.touch · look(dx, dy): kamera · press(id): bir düğmeye basıldı
  */
 export function createFingers({ T, look = () => {}, press = () => {} }) {
   const fingers = [];
-  /** Çizim için: çubuk tabanı ve topuzu, fren, basılı eylem, havadaki yön halkasının yeri ve seçilen yön. */
-  const view = { stick: false, bx: 0, by: 0, kx: 0, ky: 0, slow: false, act: false, ways: false, wx: 0, wy: 0, swipe: null };
-  let L = null, charge = false, mode = 'ride', air = false, still = false, set = [], turn = 0, ramp = 0, tapUntil = 0, tapTrick = null, now = 0, pop = 0, wake = false;
+  /** Çizim için: çubuk tabanı ve topuzu, pedal, fren, basılı eylem, havadaki yön halkasının yeri ve seçilen yön. */
+  const view = { stick: false, bx: 0, by: 0, kx: 0, ky: 0, go: false, slow: false, act: false, ways: false, wx: 0, wy: 0, swipe: null };
+  let L = null, charge = false, mode = 'ride', air = false, still = false, set = [], turn = 0, ramp = 0, tapUntil = 0, tapTrick = null, now = 0, pop = 0, wake = false, tilt = 0, swapT = -1e9, soonT = -1e9; // soonT: havada basılıp hemen kalkan parmağın basıldığı an
 
   const arrows = () => (mode === 'walk' ? null : L.arrows); // yürürken dört yön gerekir: oklar yerine çubuk
   const has = role => fingers.some(f => f.role === role);
   const find = id => fingers.find(f => f.id === id);
+  const isMove = f => f.role === 'pad' && f.live && MOVES.includes(f.pad.id) && set.includes(f.pad);
   const steers = f => f.role === 'stick' || f.role === 'arrow';
 
+  /** Parmağın üstünde durduğu disk. pad: çevresindeki pay; büyük diskin payı yoktur, çevresi zaten onundur. */
+  function onDisc(f, pad, list = set) {
+    let best = null, bd = 0; for (let i = 0; i < list.length; i++) { const p = list[i], d = Math.hypot(f.x - p.x, f.y - p.y) - p.r - (p.id === 'jump' ? 0 : pad); if (d < bd) { bd = d; best = p; } } return best;
+  }
+  const onTeker = f => { const p = onDisc(f, 0); return p?.id === 'teker' ? p : null; };
+  /** İki disk arasında kayan parmak: tek tekerden ya da frenden zıplayıp çıkar, zıpladığı parmakla arka tekerin üstüne iner. */
+  function across(f) {
+    if (f.role !== 'act') {
+      const p = set.find(q => q.id === 'jump'); if (!p || Math.hypot(f.x - p.x, f.y - p.y) > p.r + 2) return; f.role = 'act'; f.pad = f.dir = null; f.sx = f.x; f.sy = f.y; f.t = now; f.job = air ? 'trick' : 'jump'; if (!air && !charge) pop = PULSE;
+    } else {
+      const p = mode === 'ride' && L.halves && onTeker(f); if (!p) return; if (air && f.job === 'trick' && f.dir) { tapUntil = Math.max(tapUntil, f.dirT + FLICK); tapTrick = SWIPES[f.dir]; } f.role = 'teker'; f.pad = p; f.job = f.dir = null; // başlamış hareket sürer
+    }
+  }
+  /** Ok yarısında parmağın altındaki düğme: okların üstündeki pedal diski, değilse yakın olan ok. */
+  const arrowAt = f => { const A = L.arrows, p = A[2], d = q => Math.hypot(f.x - q.x, f.y - q.y); return p && d(p) < p.r * 1.3 ? p : d(A[0]) < d(A[1]) ? A[0] : A[1]; };
   /** Yeni dokunuşa görev verir. */
   function claim(f) {
     const A = arrows(), low = f.y >= L.zone.y0, own = low && f.x >= L.zone.x0 && f.x <= L.zone.x1, open = L.halves && mode !== 'walk'; f.role = ''; f.pad = f.dir = f.job = null; f.live = true;
     if (mode === 'crash') wake = true; // düşünce nereye dokunursa dokunsun yeniden sürer
     const p = !open && hitPad(set, f.x, f.y, L.right);
     if (p) { f.role = 'pad'; f.pad = p; press(p.id); return; }
-    const a = A && (open ? own && A[f.x < L.mid ? 0 : 1] : hitPad(A, f.x, f.y, !L.right, NEAR));
+    const on = open && low && mode !== 'crash' && onDisc(f, LEAN); // oyuncu diski öbür yarıya da koymuş olabilir: disk çubuktan önce gelir
+    if (on && air && now - swapT < EYE) { const p = onDisc(f, LEAN, L.sets.ride); if (p?.id === 'brake') { f.role = 'pad'; f.pad = p; press(p.id); return; } } // freni görüp basan parmak, disk o anda harekete dönse de frendir: inince tutar
+    if (on && on.id !== 'jump') { f.role = on.id === 'teker' ? 'teker' : 'pad'; f.pad = on; press(on.id); return; }
+    const a = !on && A && (open ? own && arrowAt(f) : hitPad(A, f.x, f.y, !L.right, NEAR));
     if (a) { f.role = 'arrow'; f.pad = a; return; }
-    if (own && !A) { if (!has('stick')) { f.role = 'stick'; view.bx = f.x; } return; } // avuç içi ya da ikinci parmak direksiyonu kapmaz
+    if (own && !A && !on) { if (has('stick')) f.spare = true; else { f.role = 'stick'; view.bx = f.x; } return; } // ikinci parmak direksiyonu kapmaz ama sıradadır (rival)
     if (!open) { if (!has('look')) f.role = 'look'; return; }
-    if (!low || own || mode === 'crash') return;
+    if (!low || own && !on || mode === 'crash') return;
     if (still && !air && !hitPad(set, f.x, f.y, L.right)) { f.role = 'wait'; return; }
     f.role = 'act'; f.job = air ? 'trick' : 'jump'; if (!air && !charge) pop = PULSE;
   }
 
+  /** Yön yarısındaki iki dokunuştan çubuk, çok yol alanındır: avuç içi önce ya da sonra değsin, başparmak kıpırdayınca direksiyon ondadır. */
+  function rival(f) {
+    const q = fingers.find(o => o.role === 'stick'); if (f.far < (q ? q.far : STILL) + STILL || mode === 'crash' || arrows()) return;
+    if (q) { q.role = ''; q.spare = true; q.far = 0; q.x0 = q.x; q.y0 = q.y; } f.role = 'stick'; f.spare = f.go = f.slow = false; f.zero = f.mid = f.y0; view.bx = f.x0;
+  }
   function down(id, x, y, t) {
     if (!L) return; up(id); now = t;
-    const f = { id, role: '', pad: null, dir: null, dirT: 0, job: null, live: true, slow: false, x, y, sx: x, sy: y, zero: y, mid: y, t }; claim(f); fingers.push(f); sync();
+    const f = { id, role: '', pad: null, dir: null, dirT: 0, job: null, live: true, slow: false, spare: false, far: 0, x, y, sx: x, sy: y, go: false, goT: -1e9, bar: PULL, zero: y, mid: y, t, x0: x, y0: y }; claim(f); fingers.push(f); sync();
   }
   function move(id, x, y) {
     const f = find(id); if (!f) return false;
-    const dx = x - f.x, dy = y - f.y; f.x = x; f.y = y;
+    const dx = x - f.x, dy = y - f.y; f.x = x; f.y = y; f.far = Math.max(f.far, Math.hypot(x - f.x0, y - f.y0)); if (f.spare) rival(f);
     if (f.role === 'wait' && Math.hypot(x - f.sx, y - f.sy) > DRAG) f.role = has('look') ? '' : 'look';
     if (f.role === 'look') { look(dx, dy); return false; }
-    if (f.role === 'arrow') f.pad = L.arrows[x < L.mid ? 0 : 1]; else if (f.role === 'act') swipe(f); else if (f.role === 'pad') slide(f);
+    if (f.role === 'arrow') { const p = arrowAt(f); if ((p.id === 'pedal') !== (f.pad.id === 'pedal')) { f.zero = y; f.go = f.slow = false; } f.pad = p; } else if (f.role === 'act' || f.role === 'teker') { across(f); if (f.role === 'act') swipe(f); } else if (f.role === 'pad') { if (!L.halves || mode === 'walk') slide(f); else if (f.pad.id === 'brake') across(f); else if (isMove(f) && Math.hypot(x - f.sx, y - f.sy) > SWIPE * L.k) { f.role = 'act'; f.job = 'trick'; f.pad = null; swipe(f); } } // hareket diskinden başlayan kaydırma da yön seçer
     sync(); return true;
   }
   function up(id) {
     const i = fingers.findIndex(f => f.id === id); if (i < 0) return false; const [f] = fingers.splice(i, 1);
     if (f.role === 'wait') pop = PULSE;
-    const keep = f.dir ? f.dirT + FLICK : f.t + TAP; if (air && f.job === 'trick' && now < keep) { tapUntil = keep; tapTrick = f.dir ? SWIPES[f.dir] : 'oto'; } // kısa dokunuş ve fiske de hareketi gösterecek kadar sürer
+    if (air && f.job === 'trick' && !f.dir && !f.lift && now - f.t < TAP) soonT = f.t;
+    const keep = f.dir ? f.dirT + FLICK : f.t + TAP; if (air && (f.job === 'trick' || isMove(f)) && now < keep) { tapUntil = keep; tapTrick = isMove(f) ? f.pad.id : f.dir ? SWIPES[f.dir] : 'oto'; } // kısa dokunuş ve fiske de hareketi gösterecek kadar sürer
     sync(); return true;
   }
   function release() { fingers.length = 0; turn = ramp = tapUntil = pop = 0; wake = false; sync(); }
@@ -86,44 +119,46 @@ export function createFingers({ T, look = () => {}, press = () => {} }) {
   /** m: 'ride' | 'walk' | 'crash'; a: havada; since: havalanma anı (kurmalı düzende o andan sonra basan parmak zıplamayı değil hareketi ister). Kip değiştiyse true. */
   function setMode(m, a, t, since = t) {
     if (!L || (m === mode && a === air)) return false;
-    const was = mode, last = !a && m === 'ride' && fingers.find(f => f.job === 'trick' && t - f.t < THINK); // inerken basılan da sayılır (yardım yeniden zıplatır)
-    mode = m; air = a; now = t; set = L.sets[m === 'ride' && a ? 'air' : m]; tapUntil = last ? t + 50 : 0; tapTrick = last ? (last.dir ? SWIPES[last.dir] : 'oto') : null; if (m !== 'crash') wake = false;
+    const was = mode, last = !a && m === 'ride' && fingers.find(f => isMove(f) && t - f.t < THINK), hopped = !a && m === 'ride' && air && t - soonT < SOON; // inerken basılan da sayılır: hareket diski hareketi yeniden ister, zıpla parmağı kalkmış olsa da zıplatır
+    if (a !== air) swapT = t; mode = m; air = a; now = t; set = L.sets[m === 'ride' && a ? 'air' : m]; tapUntil = last ? t + 50 : 0; tapTrick = last ? last.pad.id : null; if (hopped) pop = PULSE; soonT = -1e9; if (m !== 'crash') wake = false;
     for (const f of fingers) {
-      if (f.role === 'act') duty(f, t, since); else if (f.role === 'wait') f.role = ''; else if (f.role === 'pad') rebind(f, was);
+      if (f.role === 'act') duty(f, t, since); else if (f.role === 'teker') { if (m !== 'ride') f.role = ''; } else if (f.role === 'wait') f.role = ''; else if (f.role === 'pad') rebind(f, was);
       else if (f.role === 'arrow' && !arrows()) { f.role = has('stick') ? '' : 'stick'; view.bx = f.x; } else if (f.role === 'stick' && arrows()) claim(f);
-      if (steers(f)) { f.mid = f.y; if (m !== was) { f.zero = f.y; f.slow = false; if (m === 'walk') view.bx = f.x; } } // takla ve yürüyüş dikey sıfırdan, yeniden sürüş frensiz başlar; tümsekte havalanmak freni bırakmaz
+      if (steers(f)) { const base = was === 'walk' ? f.mid : f.zero; f.mid = f.y; if (m !== was) { f.zero = Math.max(base, f.y); f.slow = false; if (m === 'walk') view.bx = f.x; } } // takla ve yürüyüş dikey sıfırdan, yeniden sürüş frensiz başlar ama ileri itili duran çubuk pedala devam eder; tümsekte havalanmak freni de pedalı da bırakmaz
       if (f.role !== 'act') { f.sx = f.x; f.sy = f.y; f.t = t; }
     }
     sync(); return true;
   }
-  /** Eylem parmağının yeni işi: kalkışta basılı duran parmak hemen harekete geçer, inişte dinlenir (yeniden zıplatmaz) ama bir sonraki uçuşta yine hazırdır. */
+  /** Eylem parmağının yeni işi: kalkışta basılı duran parmak hemen harekete geçer, inişte dinlenir (yeniden zıplatmaz; inmeden az önce basılmışsa zıplatır) ama bir sonraki uçuşta yine hazırdır. */
   function duty(f, t, since) {
-    const on = f.job; if (!air) { f.job = f.dir = null; f.sx = f.x; f.sy = f.y; f.t = t; return; }
+    const on = f.job; if (!air) { f.job = !f.dir && on === 'trick' && !f.lift && now - f.t < SOON ? 'jump' : null; if (f.job && !charge) pop = PULSE; f.lift = false; f.dir = null; f.sx = f.x; f.sy = f.y; f.t = t; return; }
     if (t - f.t > FRESH) { f.dir = null; f.sx = f.x; f.sy = f.y; }
     if (charge && on === 'jump' && f.t <= since) { f.t = t; return; } // kurmayı sürdürüyor
-    f.job = 'trick'; f.dirT = t; f.t = !f.dir && Math.hypot(f.x - f.sx, f.y - f.sy) > SWIPE * L.k * 0.4 ? t : t - THINK; // kaymaya başlamış parmağın yönü beklenir
+    f.lift = on === 'jump'; f.job = 'trick'; f.dirT = t; f.t = !f.dir && Math.hypot(f.x - f.sx, f.y - f.sy) > SWIPE * L.k * 0.4 ? t : t - THINK; // kaymaya başlamış parmağın yönü beklenir
   }
   /** Kip değişirken basılı duran düğme parmağı (klasik ve yürüyüş). */
   function rebind(f, was) {
-    if (air) return; // fren, pedal ve zıpla havada da aynı işi sürdürür
+    if (f.pad.id === 'teker' && mode === 'ride' && was === 'ride') { f.pad = set.find(p => p.id === 'teker') || f.pad; return; } if (air) { if (L.halves && MOVES.includes(f.pad.id)) f.live = true; return; } // fren, pedal ve zıpla havada da aynı işi sürdürür; hareket diskinde bekleyen parmak yeni uçuşta yine yapar
     if (mode === 'crash') { f.pad = set[0]; f.live = true; return; } // basılı tutan parmak kalkmayı hızlandırır
-    const same = set.find(p => p.id === f.pad.id); if (same && was !== 'crash') { f.pad = same; return; }
+    if (L.halves && MOVES.includes(f.pad.id)) { f.live = false; return; } const same = set.find(p => p.id === f.pad.id); if (same && was !== 'crash') { f.pad = same; return; }
     const p = hitPad(set, f.x, f.y, L.right, 0); if (p?.id === 'pedal') { f.pad = p; f.live = true; } else f.live = false; // hareketi bırakmadan inen parmak pedalın üstündeyse pedala geçer
   }
 
-  /** Frenin sıfırı parmağı izler: rahat duran el yavaşça aşağı kayınca fren basılmaz, yana kırarken çizilen yay da onu biriktirmez. */
+  /** Dinlenen el ağır ağır aşağı kayar: taban onu izler, ne fren basılır ne pedal bırakılır. Yana kıran parmakta taban durur; çizilen yay birikip dönüşte pedal ya da fren olmaz. */
   function settle(f, dt) {
-    const d = f.y - f.zero; if (f.slow || air || mode !== 'ride' || !L.halves || Math.abs(d) < 0.5) return false;
-    f.zero += d * (1 - Math.exp(-dt / (d < 0 || f.role === 'stick' && d < Math.abs(f.x - view.bx) * 0.5 ? RISE : SINK))); return true;
+    if (f.slow || air || mode !== 'ride' || !L.halves || f.role === 'stick' && Math.abs(f.x - view.bx) > L.reach * STEADY) return false;
+    const d = f.y + (f.go ? EASY * L.k : 0) - f.zero; if (d < 0.5) return false; f.zero += d * (1 - Math.exp(-dt / SINK)); return true;
   }
   /** Her kare, girdi okunduktan sonra: zıplama darbesi biter, süresi gelen işler başlar. Bir şey değiştiyse true. */
   function tick(t, dt) {
     now = t; let changed = pop > 0 && !--pop;
     for (let i = 0; i < fingers.length; i++) {
-      const f = fingers[i]; if (steers(f)) { if (settle(f, dt)) changed = true; continue; } if (!charge || f.role !== 'act') continue;
+      const f = fingers[i]; if (steers(f)) { if (settle(f, dt)) changed = true; continue; }
+      if (f.role === 'pad' && !f.live && !air && mode === 'ride' && L.halves && t - f.t > STAY) { const p = onDisc(f, LEAN); if (p?.id === 'brake') { f.pad = p; f.live = changed = true; } } // indikten sonra da kalkmayan parmağın altında artık fren var
+      if (!charge || f.role !== 'act') continue;
       if (air ? f.job === 'jump' && t - f.t > LATE : mode === 'ride' && !f.job && t - f.t > AGAIN) { f.job = air ? 'trick' : 'jump'; f.sx = f.x; f.sy = f.y; f.dir = null; changed = true; }
     }
-    if (turn && ramp < 1) { ramp = Math.min(1, ramp + dt / ARROW_RAMP); T.steer = turn * ramp; }
+    if (leans()) T.steer = tilt; else if (turn && ramp < 1) { ramp = Math.min(1, ramp + dt * L.strength / ARROW_RAMP); T.steer = turn * ramp; }
     if (air) trick(); else if (T.trick && now >= tapUntil) T.trick = null; // THINK ve TAP süreleri işlesin
     if (changed) sync(); return changed;
   }
@@ -131,47 +166,57 @@ export function createFingers({ T, look = () => {}, press = () => {} }) {
   /** Parmak aşağı çekildi mi? Tuttuktan sonra yana kırarken de sürer; en alta inmiş parmağın da azıcık kalkması bırakmaya yeter. */
   function pull(f, dx) {
     const d = f.y - f.zero; if (air && !f.slow) return false;
-    f.slow = f.slow ? d > EASE * L.k : d > PULL * L.k && d > SLANT * Math.abs(dx); if (f.slow && d > L.reach) f.zero = f.y - L.reach; return f.slow;
+    if (!f.slow) f.bar = now - f.goT < LED ? BACK : PULL; f.slow = d > f.bar * (f.slow ? EASE : 1) * L.k && (f.slow || d > SLANT * Math.abs(dx)); if (f.slow) T.squeeze = Math.max(SOFTEST, Math.min(1, SOFTEST + (1 - SOFTEST) * (d / L.k - f.bar) / FIRM)); if (f.slow && d > L.reach) f.zero = f.y - L.reach; return f.slow;
   }
+  /** Parmak ileri itildi mi? İtili tutuldukça sürer. */
+  function push(f, dx) {
+    const d = f.zero - f.y; if (air) return false; f.go = f.go ? d > KEEP * L.k - BOW * Math.abs(dx) : d > PUSH * L.k && d > TILT * Math.abs(dx);
+    if (f.go) f.goT = now; if (d > AHEAD * L.k) f.zero = f.y + AHEAD * L.k; return f.go;
+  }
+  /** Sürerken çubuğun ya da okun dikeyi: ileri pedal, aşağı fren. -> 1 | 0 | -1 */
+  const rise = (f, dx) => (pull(f, dx) ? (f.go = false, -1) : push(f, dx) ? 1 : 0);
+  const leans = () => L?.tilt && mode === 'ride' && !air; // eğerek yönlenirken çubuk yalnız pedal ve frendir; havada ve yayan yine dört yön
   function stick(f) {
     const R = L.reach, flat = L.halves && mode === 'ride' && !air; let dx = f.x - view.bx, dy = flat ? 0 : f.y - f.mid; // yerde sağ-sol yön, aşağı fren; havada ve yayan dört yön
     const l = Math.hypot(dx, dy); if (l > R) { const k = 1 - R / l; view.bx += dx * k; f.mid += dy * k; dx -= dx * k; dy -= dy * k; } // taban parmağı izler
-    const sy = soft(dy / R); T.steer = soft(dx / R); T.pitch = air || mode === 'walk' ? sy : 0; T.press = !L.halves && !air && mode === 'ride' && sy > 0.65;
+    const sy = soft(dy / R); T.steer = leans() ? tilt : soft(dx / R); T.pitch = air || mode === 'walk' ? sy : 0; T.press = !L.halves && !air && mode === 'ride' && sy > 0.65;
     view.kx = dx; view.ky = flat ? clamp(f.y - f.zero, -R, R) : dy; view.by = flat ? f.zero : f.mid; return l;
   }
   function trick() {
     let id = null; view.swipe = null; view.ways = false;
     for (let i = 0; i < fingers.length; i++) {
-      const f = fingers[i]; if (f.role === 'pad') { if (f.live && set.includes(f.pad)) id = f.pad.id; continue; } if (f.job !== 'trick') continue;
+      const f = fingers[i]; if (f.role === 'pad') { if (f.live && set.includes(f.pad) && f.pad.id !== 'teker') id = f.pad.id; continue; } if (f.job !== 'trick') continue;
       view.ways = true; view.wx = f.sx; view.wy = f.sy; view.swipe = f.dir; if (f.dir) id = SWIPES[f.dir]; else if (now - f.t >= THINK) id = 'oto';
     }
     T.trick = id || (now < tapUntil ? tapTrick : null);
   }
   /** Parmakların tümünü T'ye yazar. */
   function sync() {
-    let pedal = false, brake = false, jump = pop > 0 || wake, way = 0, two = 0, tilt = 0, on = false, slow = false; view.act = false;
+    T.squeeze = 1; let pedal = false, brake = false, teker = false, jump = pop > 0 || wake, way = 0, two = 0, pitch = 0, on = false, slow = false, go = false, hold = false; view.act = false; const own = mode === 'ride' && L?.halves;
     for (let i = 0; i < fingers.length; i++) {
       const f = fingers[i], id = f.pad?.id;
-      if (f.role === 'stick') { on = true; if (stick(f) > L.reach * 0.92 && mode === 'walk') pedal = true; if (L.halves && mode === 'ride' && pull(f, view.kx)) slow = true; } // yürürken sonuna dayanan çubuk koşturur
-      else if (f.role === 'arrow') { way += id === 'left' ? -1 : 1; two++; if (air) tilt = soft(clamp((f.y - f.mid) / L.reach, -1, 1)); if (L.halves && mode === 'ride' && pull(f, 0)) slow = true; } // okta takla: havada aşağı/yukarı kaydır
-      else if (f.role === 'act') { view.act = true; if (charge && f.job === 'jump') jump = true; }
-      else if (f.role === 'pad' && f.live) { if (id === 'pedal') pedal = true; else if (id === 'brake') brake = true; else if (id === 'jump') jump = true; }
+      if (f.role === 'stick') { on = true; if (stick(f) > L.reach * 0.92 && mode === 'walk') pedal = true; const r = own ? rise(f, leans() ? 0 : view.kx) : mode === 'ride' && !air && view.ky < -L.reach * TILT ? 1 : 0; if (r < 0) slow = true; else if (r) go = true; } // yürürken sonuna dayanan çubuk koşturur
+      else if (f.role === 'arrow') { if (id === 'pedal') go = true; else { way += id === 'left' ? -1 : 1; two++; } if (air) pitch = soft(clamp((f.y - f.mid) / L.reach, -1, 1)); const r = own && id !== 'pedal' ? rise(f, 0) : 0; if (r < 0) slow = true; else if (r) go = true; } // okta takla: havada aşağı/yukarı kaydır
+      else if (f.role === 'teker') teker = true;
+      else if (f.role === 'act') { view.act = true; if (f.job === 'jump' || f.lift) hold = true; if (charge && f.job === 'jump') jump = true; }
+      else if (f.role === 'pad' && f.live) { if (id === 'pedal') pedal = true; else if (id === 'brake') brake = true; else if (id === 'jump') jump = true; else if (id === 'teker') teker = true; }
     }
     if (!on) {
       if (way !== turn) { turn = way; ramp = way ? ARROW_START : 0; }
-      T.steer = turn * ramp; T.pitch = tilt; T.press = false; view.kx = view.ky = 0;
+      T.steer = leans() ? tilt : turn * ramp; T.pitch = pitch; T.press = false; view.kx = view.ky = 0;
     } else turn = ramp = 0;
-    view.stick = on; view.slow = slow || two > 1 && !way && L.halves; // iki ok birden: dur
-    T.pedal = pedal; T.brake = brake || view.slow; T.jump = jump; if (air) trick(); else { T.trick = now < tapUntil ? tapTrick : null; view.swipe = null; view.ways = false; }
+    view.stick = on; view.slow = slow || two > 1 && !way && L.halves; view.go = go && !view.slow && !T.auto; // iki ok birden: dur
+    T.pedal = pedal || view.go; T.brake = brake || view.slow; if (brake) T.squeeze = 1; T.jump = jump; T.hold = hold; T.manual = teker; if (air) trick(); else { T.trick = now < tapUntil ? tapTrick : null; view.swipe = null; view.ways = false; }
   }
 
   return {
     view, down, move, up, release, setMode, tick,
     /** L: padLayout sonucu; kur: zıplama basılı tutup bırakınca. Yerler değişince eski dokunuşlar geçersizdir. */
     layout(l, controls, kur = controls === 'klasik') { L = l; charge = kur; set = L.sets[mode === 'ride' && air ? 'air' : mode]; release(); },
-    /** Takladan sonra: parmağın o anki yüksekliği frenin yeni sıfırıdır. */
-    level() { for (const f of fingers) if (steers(f)) { f.zero = f.y; f.slow = false; } sync(); },
+    /** Takladan sonra: aşağı çekilmiş parmağın o anki yüksekliği yeni sıfırdır, fren basılmaz. İleri itili duran parmak pedala devam eder. */
+    level() { for (const f of fingers) if (steers(f)) { f.zero = Math.max(f.zero, f.y); f.slow = false; } sync(); },
     held(id) { for (let i = 0; i < fingers.length; i++) { const f = fingers[i]; if (f.role === 'act' ? id === 'jump' : f.pad?.id === id && f.live) return true; } return false; },
-    set still(v) { still = v; }, get set() { return set; }, get arrows() { return L && arrows(); }, get count() { return fingers.length; }, get air() { return air; }, get mode() { return mode; },
+    /** Telefonun eğimi -1..1 (ui/tilt.js). */
+    set tilt(v) { tilt = v; }, set still(v) { still = v; }, get set() { return set; }, get arrows() { return L && arrows(); }, get count() { return fingers.length; }, get air() { return air; }, get mode() { return mode; },
   };
 }

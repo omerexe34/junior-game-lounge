@@ -1,16 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Junior Freeride Android kabuğu.
-  İnternet izni bilerek yok: sayfa ve bütün varlıklar uygulamanın içinden verilir (GameWeb.java). WebView, izin yokken ağa çıkmaz
-  ama shouldInterceptRequest yine çağrılır; oyunun istediği her şey oradan karşılanır.
+  Stepdown Android kabuğu.
+  Sayfa ve bütün varlıklar uygulamanın içinden verilir (GameWeb.java); oyun internetsiz de aynıdır. İnternet izni yalnız birlikte sürüş
+  içindir: GameWeb oyunun söylediği sunucudan başkasına yol vermez, şifresiz bağlantı kapalıdır.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- WebView interneti ancak bu izinle izler: izinsiz navigator.onLine hep doğrudur, wifi ile hat arasında geçiş duyulmaz -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Arkadaş odasında konuşma. Açılışta istenmez: oyuncu "Talk with your friends?" sorusuna evet deyince Android sorar (MainActivity.onMicWanted). MODIFY_AUDIO_SETTINGS sorusuzdur, WebView mikrofonları onsuz göremez -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <!-- WebGL 2 için OpenGL ES 3.0 -->
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <uses-feature android:name="android.software.webview" android:required="true" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
     <uses-feature android:name="android.hardware.screen.landscape" android:required="false" />
@@ -50,6 +57,20 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Oda daveti: juniorfreeride://k/KOD?s=SUNUCU (server/src/pages.js invite) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="juniorfreeride" android:host="k" />
+            </intent-filter>
         </activity>
+
+        <!-- Oyundaki telefonla çekileni, yalnız oyuncunun seçtiği uygulamaya okutur -->
+        <provider
+            android:name=".Shots"
+            android:authorities="${applicationId}.cekimler"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

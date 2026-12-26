@@ -1,4 +1,5 @@
 import { ROADS } from '../world/town-plan.js';
+import { MACKA_ROADS } from '../world/macka-plan.js';
 import { linesOf } from './assist-lines.js';
 
 /**
@@ -25,14 +26,14 @@ export function createNet({ ground, world }) {
   /** via: aradaki yol bir hattı izliyorsa o hat, servisse 'servis'. ab, ba: iki yönün bedeli. */
   const link = (a, b, ab, ba, via) => edges.push({ a, b, ab, ba, via });
 
-  /** Merdiven, dağ yolu, servis yolu: ekseni boyunca düğüm. */
-  function track(L) {
-    const stairs = L.kind === 'stairs', n = Math.max(1, Math.round(L.len / (stairs ? 9 : GAP))), oneWay = L.kind === 'trail' && L.y(0) - L.y(L.len) > 12; let was = -1; g++;
+  /** Merdiven, dağ yolu, servis yolu: ekseni boyunca düğüm. up: yalnız çıkışta kullanılan yol. */
+  function track(L, up0 = false) {
+    const stairs = L.kind === 'stairs', n = Math.max(1, Math.round(L.len / (stairs ? 9 : GAP))), oneWay = !!L.up || L.kind === 'trail' && L.y(0) - L.y(L.len) > 12; let was = -1; g++;
     for (let i = 0; i <= n; i++) {
       const s = stairs ? 2 + (L.len - 3) * i / n : L.len * i / n; L.at(s, o); const k = node(o.x, L.y(s), o.z, L, s), p = N[was]; if (!i) entry.set(L, { a: k, b: -1 });
       if (p) {
         const len = s - p.s, up = N[k].y - p.y, fwd = len * (L.kind === 'road' ? 1 : 0.85) + Math.max(0, up) * CLIMB;
-        link(was, k, fwd, oneWay ? FAR : len * 1.1 + Math.max(0, -up) * (stairs ? STAIR_UP : CLIMB) + (stairs ? 10 : 0), L);
+        link(was, k, up0 ? FAR : fwd, oneWay ? FAR : len * 1.1 + Math.max(0, -up) * (stairs ? STAIR_UP : CLIMB) + (stairs ? 10 : 0), L);
       } was = k;
     }
   }
@@ -52,8 +53,8 @@ export function createNet({ ground, world }) {
     }
   }
   if (lines.length) {
-    for (const L of lines) if (L.kind === 'transfer') leap(L); else if (L.len >= 8) track(L);
-    for (const r of ROADS) street(r.pts, true); street(PLANK, false); for (const w of world.walkPaths || []) street(w.points || w, false);
+    for (const L of lines) if (L.kind === 'transfer') leap(L); else if (L.len >= 8) { track(L); if (L.up) track(L.up, true); }
+    for (const r of [...ROADS, ...MACKA_ROADS]) street(r.pts, true); street(PLANK, false); for (const w of world.walkPaths || []) street(w.points || w, false);
     const stops = (world.shuttleStops || []).map(s => { g++; return node(s.x, s.y, s.z); });
     // Servis yalnız yukarı çıkarır: aşağısı zaten sürülür
     stops.forEach((a, i) => { N[a].stop = world.shuttleStops[i]; for (const b of stops) if (N[b].y - N[a].y > RIDE_UP) link(a, b, SHUTTLE, FAR, 'servis'); });

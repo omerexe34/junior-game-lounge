@@ -4,7 +4,7 @@ import { nameKey, plainName, readName } from './names.js';
 import { refuse } from './refusal.js';
 
 const DAY = 86400, FOREVER = 9e9, TOKENS = 10; // bir hesabın en çok bu kadar açık oturumu olur; yenisi en eskisini kapatır
-export const KEEP = { guest: 180 * DAY, account: 730 * DAY, token: 400 * DAY, report: 365 * DAY }; // bu kadar süre uğramayan silinir (gizlilik sayfası bunları yazar)
+export const KEEP = { guest: 180 * DAY, account: 730 * DAY, token: 400 * DAY, report: 365 * DAY, empty: 14 * DAY }; // bu kadar süre uğramayan silinir (gizlilik sayfası bunları yazar)
 const REPORTS = 3, LOCK = 7 * DAY; // adı bu kadar kişi şikâyet edince ad sıfırlanır, bu süre değiştirilemez
 const LETTERS = 'ABCDEFGHJKMNPQRSTVWXYZ23456789'; // kurtarma kodunda birbirine benzeyen harf ve rakam yok
 const COMMON = 'password password1 passw0rd qwerty123 iloveyou sunshine princess football baseball superman trustno1 starwars whatever computer michelle jennifer 1q2w3e4r 1qaz2wsx abc12345 letmein1 welcome1 freeride juniorfreeride'.split(' '), ROWS = '01234567890 09876543210 abcdefghijklmnopqrstuvwxyz qwertyuiopasdfghjklzxcvbnm'.split(' ');
@@ -98,7 +98,9 @@ export function createAccounts({ db, now = () => Math.floor(Date.now() / 1000), 
   const ban = (id, days) => db.run('UPDATE user SET banned = ? WHERE id = ?', days === undefined ? FOREVER : days > 0 ? now() + Math.round(days * DAY) : 0, id);
 
   function sweep() {
-    const t = now(); db.run('DELETE FROM user WHERE pass IS NULL AND seen < ? AND banned < ?', t - KEEP.guest, t); db.run('DELETE FROM user WHERE pass IS NOT NULL AND seen < ? AND banned < ?', t - KEEP.account, t);
+    const t = now(); db.run('DELETE FROM user WHERE pass IS NULL AND seen < ? AND banned < ?', t - KEEP.guest, t);
+    // Bir kez açılıp hiç kullanılmamış misafir: çoğu robottur. Oyuncuysa telefonu sessizce yenisini alır
+    db.run("DELETE FROM user WHERE pass IS NULL AND seen < ? AND seen - made < ? AND steps = 0 AND name LIKE 'Rider%' AND banned < ? AND id NOT IN (SELECT user FROM best)", t - KEEP.empty, DAY, t); db.run('DELETE FROM user WHERE pass IS NOT NULL AND seen < ? AND banned < ?', t - KEEP.account, t);
     db.run('DELETE FROM token WHERE seen < ?', t - KEEP.token); db.run('DELETE FROM report WHERE at < ?', t - KEEP.report); for (const l of [tries, guesses, names, reports]) l.sweep();
   }
   return { guest, who, card, rename, register, login, recover, changePassword, logout: token => db.run('DELETE FROM token WHERE hash = ?', sha(token)), remove, report, resetName, ban, sweep, byName: raw => db.get('SELECT * FROM user WHERE key = ?', nameKey(String(raw).normalize('NFKC').trim())) };

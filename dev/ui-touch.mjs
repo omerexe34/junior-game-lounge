@@ -23,16 +23,19 @@ export default async function (h) {
 
   await h.start(); await page.waitForTimeout(600); // oyun tam ekrana geçti: pencere boyu değişebilsin diye çık, bir daha geçmesin
   await page.evaluate(async () => { document.documentElement.requestFullscreen = async () => {}; if (document.fullscreenElement) await document.exitFullscreen(); }); await page.waitForTimeout(400); await page.evaluate(() => __game.ui.close());
-  await page.evaluate(() => { window.__say = { jump: 0, trick: [] }; __game.missions.abort(); for (const k of ['steer', 'hop', 'trick']) __game.store.data.done['ders:' + k] = 1; /* Oyna hattı ve dersleri başlatır, ağır çekim ölçüleri bozar */ __game.bus.on('jump', () => window.__say.jump++); __game.bus.on('trick', t => window.__say.trick.push(t.id)); });
+  await page.evaluate(() => { window.__say = { jump: 0, trick: [] }; __game.missions.abort(); for (const k of ['pedal', 'steer', 'hop', 'trick', 'teker']) __game.store.data.done['ders:' + k] = 1; /* Oyna hattı ve dersleri başlatır, ağır çekim ölçüleri bozar */ __game.bus.on('jump', e => e.auto || window.__say.jump++); __game.bus.on('trick', t => window.__say.trick.push(t.id)); });
   await run(300); const W = h.w, H = h.h, X = W * 0.17, Y = H * 0.72; let t;
 
   const RX = W * 0.62, RY = H * 0.5; // öbür yarının boş bir yeri
   const hops = async () => (await T()).n.jump, scr = () => page.evaluate(() => __game.ui.screen), near = (a, b, e = 0.06) => Math.abs(a - b) < e, seen = sel => page.evaluate(sel => { const e = document.querySelector(sel); return !!e && +getComputedStyle(e.closest('.sees') || e).opacity > 0.9 && !e.hidden; }, sel);
   /** Durana kadar fren (tutmayı sürdürmek geri geri çıkarır), sonra bekler: gösterge ve kestirmeler açılır. */
+  /** Frenle duran bisiklet yeni bir girdi bekler: parmak bir an ileri iter. */
+  const wake = async () => { await down(7, X, Y); await move(7, X, Y - 30); await run(80); await up(7); };
   const stand = async () => { await down(1, X, Y); await move(1, X, Y + 60); for (let i = 0; i < 60 && Math.abs((await T()).v) > 0.2; i++) await run(50); await up(1); await run(1700); };
 
   // --- Yön ve fren: tek başparmak ---
-  await spawn(); await run(1500); t = await T(); ok(t.auto && t.v > 2.5, 'kendi pedallar', `hız ${t.v} m/s, dokunuş yok`); ok(!(await page.locator('.touch-ui .pad.jump').innerText()).trim(), 'diskte yazı yok');
+  await spawn(); await run(1200); t = await T(); ok(!t.auto && Math.abs(t.v) < 0.5, 'dokunmadan gitmez', `hız ${t.v} m/s`); await down(1, X, Y); await run(300); t = await T(); ok(!t.pedal && Math.abs(t.v) < 0.5, 'dokunmak yetmez'); await move(1, X, Y - 30); await run(1500); t = await T(); ok(t.pedal && t.v > 2.5, 'çubuk ileri: pedal', `1,5 sn'de ${t.v} m/s`);
+  await move(1, X, Y); await run(400); t = await T(); ok(!t.pedal && !t.brake && t.v > 1.5, 'ortaya dönünce süzülür', `hız ${t.v}`); await move(1, X, Y + 44); await run(1500); t = await T(); ok(t.brake && t.v < 0.6, 'geri çekince durur', `hız ${t.v}`); await up(1); await set({ pedal: 'oto' }); await spawn(); await wake(); await run(1500); t = await T(); ok(t.auto && t.v > 2.5, 'ayardan: kendi pedallar', `hız ${t.v} m/s, dokunuş yok`); ok(!(await page.locator('.touch-ui .pad.jump').innerText()).trim(), 'diskte yazı yok');
   await spawn(); await run(250); await down(1, X, Y); await run(60); ok(idle(await T()), 'çubuğa dokunmak tek başına yön vermez'); await move(1, X + 3, Y); ok(!(await T()).steer, 'ölü bölge (3 px)'); await move(1, X + 28, Y); const half = (await T()).steer; await move(1, X + 62, Y); const full = (await T()).steer;
   ok(half > 0.3 && half < 0.5 && full === 1, 'yumuşak eğri, 62 px tam kırma', `28 px: ${half}, 62 px: ${full}`);
   await move(1, X + 140, Y); await move(1, X + 140 - 62, Y); ok(near((await T()).steer, 0), 'taban parmağı izler', '140 px gidip 62 px dönünce orta'); await move(1, X + 140 - 124, Y); ok((await T()).steer === -1, 'hemen ters yöne kırar'); await up(1); await run(60); ok(idle(await T()), 'kalkınca düz');
@@ -40,7 +43,7 @@ export default async function (h) {
   await move(1, X + 40, Y + 44); t = await T(); ok(t.brake && t.steer > 0.4, 'frende yön verilir'); await move(1, X + 40, Y + 30); ok((await T()).brake, '30 px\'te hâlâ fren'); await move(1, X + 40, Y + 18); ok(!(await T()).brake, '18 px\'e çıkınca bırakır'); await up(1);
 
   // --- Zıpla: öbür yarının her yeri, basar basmaz ---
-  const J = await at('jump'); for (const [x, y, name] of [[...J, 'diskin üstü'], [RX, RY, 'yarının ortası'], [W - 2, H - 2, 'ekran köşesi']]) { await spawn(); await run(900); const n0 = await hops(); await down(2, x, y); await run(50); ok(await hops() === n0 + 1, 'basınca zıplar: ' + name); await up(2); await run(1100); ok(await hops() === n0 + 1 && idle(await T()), 'bir dokunuş bir zıplama'); }
+  const J = await at('jump'); for (const [x, y, name] of [[...J, 'diskin üstü'], [RX, RY, 'yarının ortası'], [W - 2, H - 2, 'ekran köşesi']]) { await spawn(); await wake(); await run(700); /* dururken boşluğa dokunuş kalkınca zıplatır */ const n0 = await hops(); await down(2, x, y); await run(50); ok(await hops() === n0 + 1, 'basınca zıplar: ' + name); await up(2); await run(1100); ok(await hops() === n0 + 1 && idle(await T()), 'bir dokunuş bir zıplama'); }
   await spawn(); await run(600); let n0 = await hops(); await down(2, RX, 24); await run(80); ok(await hops() === n0, 'üst şerit zıplatmaz'); await up(2);
   await down(1, X, Y); await move(1, X + 62, Y); n0 = await hops(); await down(2, ...J); await run(60); t = await T(); ok(t.n.jump === n0 + 1 && t.steer === 1, 'yön verirken zıplar'); await run(240); t = await T(); ok(t.trick && t.real, 'parmak basılı kalınca havada kendiliğinden hareket', `${t.trick} -> ${t.real}`); await up(2); await run(200); t = await T(); ok(!t.trick && t.steer === 1, 'bırakınca hareket biter, yön sürer'); await up(1); await spawn(); await run(900); n0 = await hops(); await down(2, ...J); await run(1600); t = await T(); ok(t.n.jump === n0 + 1, 'basılı parmak inişte yeniden zıplatmaz', `${t.n.jump - n0} zıplama, ${t.mode}`); await up(2); await run(500); ok(idle(await T()), 'hepsi kalkınca her şey sıfır');
 
@@ -57,11 +60,18 @@ export default async function (h) {
   await page.evaluate(() => { const i = __game.input, f = i.addLook; window.__bak = 0; i.addLook = (x, y) => { __bak += Math.abs(x); f.call(i, x, y); }; }); n0 = await hops(); await down(2, RX, RY); await move(2, RX + 30, RY); await move(2, RX + 80, RY); await up(2); await run(80); ok(await page.evaluate(() => __bak) > 40 && await hops() === n0, 'dururken sağ yarıda sürüklemek bakış çevirir, zıplatmaz');
   await down(2, RX, RY); await run(60); await up(2); await run(80); ok(await hops() === n0 + 1, 'dururken dokunmak zıplatır'); await run(1500); ok(!(await seen('.mini')), 'yola çıkınca harita çekilir');
 
+  // --- Tek teker: çubuk ileri, diske dokunuş ön tekeri kaldırır; ileri duran çubuk tutar, geri çeken indirir ---
+  const teker = () => page.evaluate(() => { const w = __game.P.wheelie; return { on: w.on, a: +w.a.toFixed(2), m: +w.m.toFixed(1), v: +__game.P.speed.toFixed(1) }; }), TK = await at('teker'), flat = () => page.evaluate(() => { const g = __game; g.ph.place(6, g.ground.height(6, 160, 60), 160, -Math.PI / 2, 5); g.cam.snap(g.P); });
+  const was = await page.evaluate(() => __game.store.data.settings.pedal); await set({ pedal: 'elle' }); await run(60);
+  await flat(); await down(1, X, Y); await move(1, X, Y - 40); await run(200); await down(2, ...TK); await run(100); await up(2); await run(900); t = await teker(); ok(t.on && t.a > 0.6, 'diske dokununca ön teker kalkar, çubuk tutar', JSON.stringify(t));
+  n0 = (await T()).n.jump; await down(2, ...J); await run(60); await up(2); ok((await T()).n.jump === n0 + 1 && !(await teker()).on, 'öbür parmak tek tekerden zıplatır'); await run(1200);
+  await flat(); await down(2, ...TK); await run(1000); ok((await teker()).on, 'basılı tutulan disk'); await up(2); await run(620); ok((await teker()).on, 'uzun basılan disk bırakılınca ileri duran çubuk tutar'); await move(1, X, Y); await run(1100); ok(!(await teker()).on, 'ortaya gelen çubuk indirir'); await move(1, X, Y - 40); await run(120); await flat(); await down(2, ...TK); await run(80); await up(2); await run(500); await move(1, X, Y + 50); await page.evaluate(() => { const r = __game.renderer.render; __game.renderer.render = () => {}; for (let i = 0; i < 27; i++) __game.frame(1 / 60); __game.renderer.render = r; }); /* oyun saatiyle 0,45 sn */ t = await teker(); ok(!t.on, 'geri çekilen çubuk indirir', JSON.stringify(t)); await up(1); await set({ pedal: was }); await spawn(); await run(60);
+
   // --- Göstergeler, ekranlar, kesintiler ---
-  await spawn(); await run(100); await down(1, X, Y); await move(1, X + 62, Y); const pb = await page.locator('.mini-btn').boundingBox(); await down(4, pb.x + 20, pb.y + 20); await up(4); await run(60);
+  await spawn(); await run(100); await down(1, X, Y); await move(1, X + 62, Y); const pb = await page.locator('.mini-btn:not(.mik)').boundingBox(); await down(4, pb.x + 20, pb.y + 20); await up(4); await run(60);
   ok(await scr() === 'pause' && idle(await T()), 'çubuk basılıyken Mola'); await page.evaluate(() => __game.ui.back()); await run(60); ok(idle(await T()), 'moladan dönünce eski parmak iş görmez'); await move(1, X, Y); ok(idle(await T()), 'eski parmak kıpırdasa da'); await up(1);
-  await down(1, X, Y); await move(1, X - 62, Y); ok((await T()).steer === -1, 'yeni dokunuş hemen çalışır'); await up(1); await spawn(); await stand();
-  const mb = await page.locator('.mini').boundingBox(); await down(4, mb.x + 50, mb.y + 50); await up(4); await run(60); ok(await scr() === 'map', 'haritaya dokununca büyük harita'); await page.evaluate(() => __game.ui.close()); await run(60);
+  await down(1, X, Y); await move(1, X - 62, Y); ok((await T()).steer === -1, 'yeni dokunuş hemen çalışır'); await up(1); await set({ pedal: 'elle' }); await spawn(); await run(300); await stand();
+  const mb = await page.locator('.mini').boundingBox(); await down(4, mb.x + 50, mb.y + 50); await up(4); await run(60); ok(await scr() === 'map', 'haritaya dokununca büyük harita', await page.evaluate(() => `${__game.ui.screen} hız ${__game.P.speed.toFixed(2)} dur ${__game.hud.still} iş ${__game.hud.prompt?.text || '-'} ${document.elementFromPoint(70, 70)?.className}`)); await page.evaluate(() => __game.ui.close()); await run(60);
   ok(await seen('.prompt') && !(await seen('.short')), 'yarış tabelasının önünde kestirmelerin yerini tabelanın düğmesi alır');
   // Tabelalardan uzak, düz bir yer: başlangıcın çevresinde aranır
   for (let k = 0, uygun = false; k < 24 && !uygun; k++) {
@@ -69,12 +79,13 @@ export default async function (h) {
     await run(500); uygun = await page.evaluate(() => !__game.hud.prompt && Math.abs(__game.P.pos.y - __game.world.spawn.y) < 0.6);
   }
   await stand();
-  const gb = await page.locator('.short', { hasText: 'Garaj' }).boundingBox(); await down(4, gb.x + 30, gb.y + 24); await up(4); await run(60); ok(await scr() === 'garage', 'dururken Garaj düğmesi', String(await scr())); await page.evaluate(() => __game.ui.close()); await run(60);
+  const gb = await page.locator('.short', { hasText: 'Garage' }).boundingBox(); await down(4, gb.x + 30, gb.y + 24); await up(4); await run(60); ok(await scr() === 'garage', 'dururken Garaj düğmesi', String(await scr())); await page.evaluate(() => __game.ui.close()); await run(60);
   await spawn(); await run(60); await down(1, X, Y); await move(1, X + 40, Y); await down(2, ...J); await run(60); await cancel(); await run(400); ok(idle(await T()), 'pointercancel her şeyi bırakır');
   await down(1, X, Y); await move(1, X + 40, Y + 60); await page.evaluate(() => dispatchEvent(new Event('blur'))); ok(idle(await T()), 'uygulama değişince bırakır'); await up(1);
   await down(1, X, Y); await move(1, X + 40, Y); await page.setViewportSize({ width: H, height: W }); await run(120); ok(idle(await T()), 'ekran dönünce bırakır'); await page.setViewportSize({ width: W, height: H }); await run(120); await cancel();
   ok(String(await at('jump')) === String(J), 'geri dönünce disk yerinde', String(await at('jump')));
   await page.evaluate(() => JFHost.insets(0, 34, 12, 44)); await run(60); const J2 = await at('jump'); ok(J2[0] === J[0] - 34 && J2[1] === J[1] - 12, 'çentik payı diski içeri alır', `${J} -> ${J2}`); await page.evaluate(() => JFHost.insets(0, 0, 0, 0)); await run(60);
+
 
   // --- Karmaşa: rastgele yüzlerce dokunuş, sonunda hiçbir şey basılı kalmamalı ---
   await spawn(); await page.evaluate(() => { window.__acilan = []; new MutationObserver(() => __acilan.push(__game.ui.screen || '-')).observe(document.querySelector('.ui'), { attributes: true, attributeFilter: ['data-screen'] }); });

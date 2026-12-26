@@ -11,7 +11,7 @@ export function buildHeadless(makeKit = createStubKit, quality = { level: 'high'
   const inB = (b, x, z) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = BOUNDS.x0 + i * cell, z = BOUNDS.z0 + j * cell; let y = baseHeight(x, z); for (const m of plan.mods) if (inB(m.bounds, x, z)) y = m.fn(x, z, y); data[j * nx + i] = y; }
   ground.setHeightmap({ x0: BOUNDS.x0, z0: BOUNDS.z0, cell, nx, nz, data }, (x, z) => { for (const s of plan.surfaces) if (inB(s.bounds, x, z)) { const m = s.fn(x, z); if (m) return m; } return 'grass'; });
-  const kit = makeKit({ scene, batch, ground, quality, mats: {} });
+  batch.bands = quality.level !== 'high'; const kit = makeKit({ scene, batch, ground, quality, mats: {} }); // telefonun uzaklık bantları
   const out = town.build({ scene, batch, ground, quality, mats: {}, kit, plans: [plan] }); return { ground, batch, scene, kit, town: out, plan };
 }
 /**

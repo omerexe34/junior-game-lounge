@@ -16,7 +16,7 @@ const CELL = 2, CHUNK = 64, FAR_LOD = { low: [16, 60, 125], mid: [100, 210, 340]
 const inB = (b, x, z) => x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1;
 /** Fizik malzemesi → [katman, köşe tonu]. Tonlar doku rengini çarpar. */
 const LAYER_OF = {
-  grass: ['grass', '#ffffff'], dirt: ['dirt', '#ffffff'], trail: ['trail', '#ffffff'], sand: ['sand', '#ffffff'], rock: ['rock', '#ffffff'], gravel: ['gravel', '#ffffff'],
+  grass: ['grass', '#ffffff'], dirt: ['dirt', '#ffffff'], trail: ['dirt', '#ffffff'], sand: ['sand', '#ffffff'], rock: ['rock', '#ffffff'], gravel: ['gravel', '#ffffff'],
   cobble: ['cobble', '#ffffff'], asphalt: ['asphalt', '#ffffff'], concrete: ['asphalt', '#ffffff', 2.1], stone: ['cobble', '#fff4dc', 1.12], tile: ['cobble', '#ffe0c8', 1.1], wood: ['dirt', '#ffffff'], metal: ['asphalt', '#ffffff'],
 };
 
@@ -149,7 +149,7 @@ function terrainMaterial(mats, [wa, wb], quality) {
         #ifdef JF_DETAIL // uzakta ince doku mip'te kaybolur; iri ölçekli ikinci okuma yüzeyi canlı tutar
           if ( dist > 14. && a.r > .02 ) { float f = smoothstep( 14., 60., dist ) * a.r; vec3 g = textureGrad( uLA, vec3( q * .047, 0. ), jfDx * .047, jfDy * .047 ).rgb; col = mix( col, col * ( .35 + g / vec3( .27, .27, .075 ) * .65 ), f * .75 ); }
         #endif
-        // kuru Ege otu: samandan zeytin yeşiline; çukur ve gölgeli kuzey yüzlerde daha yeşil
+        // kuru yamaç otu: samandan zeytin yeşiline; çukur ve gölgeli kuzey yüzlerde daha yeşil
         float dry = smoothstep( .2, .7, big.r * .55 + mid.g * .45 + jfWN.z * .28 ); vec3 tint = mix( vec3( .78, .93, .95 ), vec3( 1.26, 1.2, 1.5 ), dry );
         col *= mix( vec3( 1. ), tint, a.r ) * mix( vec3( 1. ), vec3( 1.02, .87, .62 ), b.r ); col *= 1. + ( ( mid.r - .5 ) * .34 + ( fine.g - .5 ) * .22 ) * ( 1. - .25 * ( b.b + b.a ) );
         // ıslak kum ve su altı

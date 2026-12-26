@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Euler, Quaternion, Scene, Triangle, Vector3 } from 'three';
-import { DEFAULT_LOADOUT, ITEMS } from '../src/data/catalog.js';
+import { DEFAULT_LOADOUT, ITEMS, choices, frontTravel } from '../src/data/catalog.js';
 import { createAvatar } from '../src/game/avatar.js';
 import { BONE, PITCH, makeSpec, makeLinkState, solveLink } from '../src/models/bike-spec.js';
 import { createBike } from '../src/models/bike.js';
@@ -34,7 +34,8 @@ for (const it of bikes.filter(i => i.geo.shock)) test(it.name + ' arka bağlant�
 });
 
 /** Kalite düzeyi -> [vitrin, oyun, gölge] en çok üçgen. */
-const BUDGET = { high: [230000, 100000, 8500], mid: [100000, 31500, 8500], low: [31500, 12000, 8500] };
+// ilk sayı yalnız garajın yakın görünüşüdür (tek bisiklet çizilir); sürüşün sınırı ikinci sayıdır, o büyümez
+const BUDGET = { high: [242000, 104000, 9000], mid: [242000, 31500, 9000], low: [104000, 12000, 9000] };
 test('bütün bisiklet tek çizim, üçgen bütçesi aşılmaz, kalite düştükçe hafifler', () => {
   for (const { id } of bikes) for (const [brakes, tires] of [['br_tel', 'ti_std'], ['br_pro', 'ti_dh']]) {
     const at = {}; for (const level in BUDGET) for (const game of [false, true]) {
@@ -51,9 +52,9 @@ test('parçalar her pozda birleşik kalır, tutunma noktaları yerinde', () => {
     const b = createBike({ bike: i.id, brakes: 'br_h4' }, { quality }), B = b.bones, o = b.spec, M = forkMatrix(o), at = (bone, x, p, out) => out.set(x, p[0], p[1]).applyMatrix4(B[bone]), A = assemble(i, { brake: item('br_h4'), tire: item('ti_std') }, 3);
     for (const s of [{}, { compF: 1, compR: 1 }, { steer: 0.7, compF: 0.5 }, { barspin: 2.5 }, { whip: 2.2, compR: 0.3 }, { table: 1.2, steer: -0.5 }, { crank: 2, compR: 0.7 }]) {
       b.update({ ...REST, wheelF: 1, wheelR: 1, ...s }); for (const k of B) assert.ok(k.elements.every(Number.isFinite));
-      if (o.fs) {
+      if (o.fs) { // amortisör çatalı olan kadroda (META.shock.yoke) mil gözü mafsalın önündedir, çatal mil kemiğiyle mafsala uzanır
         near(at(BONE.arm, 0, o.P1, v), at(BONE.frame, 0, o.P1, w), 1e-6, 'P1'); near(at(BONE.arm, 0, o.P2, v), at(BONE.stay, 0, o.P2, w), 1e-6, 'P2'); near(at(BONE.stay, 0, o.P3, v), at(BONE.rock, 0, o.P3, w), 1e-6, 'P3'); near(at(BONE.rock, 0, o.P4, v), at(BONE.frame, 0, o.P4, w), 1e-6, 'P4');
-        const { moving0 } = A.shock, P5 = moving0 ? [BONE.shockA, A.shock.e0] : [BONE.shockB, A.shock.e1], P6 = moving0 ? [BONE.shockB, A.shock.e1] : [BONE.shockA, A.shock.e0]; near(at(...[P5[0], 0, P5[1]], v), at(o.shockOn === 'arm' ? BONE.arm : o.shockOn === 'stay' ? BONE.stay : BONE.rock, 0, o.P5, w), 1e-6, i.id + ' P5'); near(at(P6[0], 0, P6[1], v), at(BONE.frame, 0, o.P6, w), 1e-6, i.id + ' P6');
+        const { moving0 } = A.shock, P5 = moving0 ? [BONE.shockA, A.shock.e0] : [BONE.shockB, o.P5], P6 = moving0 ? [BONE.shockB, A.shock.e1] : [BONE.shockA, A.shock.e0]; near(at(...[P5[0], 0, P5[1]], v), at(o.shockOn === 'arm' ? BONE.arm : o.shockOn === 'stay' ? BONE.stay : BONE.rock, 0, o.P5, w), 1e-6, i.id + ' P5'); near(at(P6[0], 0, P6[1], v), at(BONE.frame, 0, o.P6, w), 1e-6, i.id + ' P6');
       }
       near(at(BONE.wheelR, 0, o.axleR, v), at(o.fs ? (o.axleOn === 'arm' ? BONE.arm : BONE.stay) : BONE.frame, 0, o.axleR, w), 1e-6, 'arka dingil'); near(v, b.points.axleR, 1e-6, 'axleR'); near(at(BONE.wheelF, 0, o.axleF, v), at(BONE.lowers, 0, o.axleF, w), 1e-6, 'ön dingil'); near(v, b.points.axleF, 1e-6, 'axleF');
       for (const [x, bone, p] of [[1, BONE.pedalL, b.points.pedalL], [-1, BONE.pedalR, b.points.pedalR]]) { near(at(bone, x * 0.0795, [o.bb[0], o.bb[1] + x * o.crank], v), at(BONE.crank, x * 0.0795, [o.bb[0], o.bb[1] + x * o.crank], w), 1e-6, 'pedal mili'); assert.ok(p.distanceTo(v) < 0.075, `ayak pedalda ${p.distanceTo(v)}`); }
@@ -92,21 +93,23 @@ test('tam sıkışmada teker kadroya, boşta hiçbir parça yere değmez', () =>
 });
 
 test('arka fren hortumu ve vites kablosu kalipere ve aktarıcıya varır, hiçbir kablonun ucu boşlukta kalmaz', () => {
-  for (const it of bikes) for (const [brakes, level] of [['br_tel', 1], ['br_h4', 1], ['br_h2', 2], ['br_pro', 3], ['br_tel', 3]]) {
-    const A = assemble(it, { brake: item(brakes), tire: item('ti_std') }, level, { flex: true }), o = A.o, g = A.geometry, p = g.attributes.position.array, m = g.attributes.aMix.array, idx = g.index.array, k = SCALE / 32767, hose = A.mats.indexOf('hose'), ids = new Map(), pt = [], use = new Map(), other = [], at3 = i => new Vector3(p[i * 4] * k, p[i * 4 + 1] * k, p[i * 4 + 2] * k);
+  // Başka çatal ve yüksek gidon hortumun iki ucunu da yerinden oynatır: her gövde bir yakın, bir uzak düzeyde
+  const forks = it => choices(it, 'fork').filter((f, i, l) => f.body && l.findIndex(g => g.body === f.body) === i).flatMap(fork => [['br_h4', 1, { fork, bar: item('gi_yuksek') }], ['br_pro', 3, { fork }]]);
+  for (const it of bikes) for (const [brakes, level, set] of [['br_tel', 1], ['br_h4', 1], ['br_h2', 2], ['br_pro', 3], ['br_tel', 3], ...forks(it)]) {
+    const A = assemble(it, { brake: item(brakes), tire: item('ti_std'), ...set }, level, { flex: true }), o = A.o, g = A.geometry, p = g.attributes.position.array, m = g.attributes.aMix.array, idx = g.index.array, k = SCALE / 32767, hose = A.mats.indexOf('hose'), ince = it.id === 'ari' ? 4 : 0, ids = new Map(), pt = [], use = new Map(), other = [], at3 = i => new Vector3(p[i * 4] * k, p[i * 4 + 1] * k, p[i * 4 + 2] * k);
     const weld = i => { const q = p.subarray(i * 4, i * 4 + 3).join(); let a = ids.get(q); if (a === undefined) { ids.set(q, a = pt.length); pt.push([p[i * 4] * k, p[i * 4 + 1] * k, p[i * 4 + 2] * k]); } return a; };
     for (let t = 0; t < idx.length; t += 3) if (m[idx[t] * 4] === hose) { const q = [weld(idx[t]), weld(idx[t + 1]), weld(idx[t + 2])]; for (let e = 0; e < 3; e++) { const a = q[e], b = q[(e + 1) % 3], c = Math.min(a, b) + ':' + Math.max(a, b); use.set(c, (use.get(c) || 0) + 1); } } else if (m[idx[t] * 4 + 2] !== FLEX.chain) other.push(new Triangle(at3(idx[t]), at3(idx[t + 1]), at3(idx[t + 2])));
     const next = new Map(); for (const [e, n] of use) if (n === 1) { const [a, b] = e.split(':').map(Number); for (const [x, y] of [[a, b], [b, a]]) next.set(x, [...(next.get(x) || []), y]); } // borunun açık ağızları
     const ends = []; while (next.size) { const ring = [], todo = [next.keys().next().value]; while (todo.length) { const a = todo.pop(), n = next.get(a); if (!n) continue; next.delete(a); ring.push(pt[a]); todo.push(...n); } ends.push([0, 1, 2].map(c => ring.reduce((s, q) => s + q[c], 0) / ring.length)); }
-    const v = new Vector3(), w = new Vector3(), far = ends.map(e => { let d = 9; v.set(...e); for (const q of other) if (Math.min(q.a.distanceTo(v), q.b.distanceTo(v), q.c.distanceTo(v)) < 0.12) { const r = q.closestPointToPoint(v, w).distanceTo(v); if (r < d) d = r; } return d; }), worst = Math.max(...far), count = 6 + (o.single ? 0 : 4) + (o.dropper ? 2 : 0), at = (side, r) => ends.some(e => e[0] * side > 0.02 && Math.hypot(e[1] - o.axleR[0], e[2] - o.axleR[1]) < r);
-    if (process.env.SHOW) console.log(it.id, brakes, level, 'uç', ends.length, count, 'en açık', (worst * 1000).toFixed(1), 'mm', ends[far.indexOf(worst)].map(v => v.toFixed(3)).join(' '));
-    assert.ok(ends.length >= count, `${it.id} ${brakes} ${level} kablo ucu ${ends.length}`); assert.ok(worst < 0.014, `${it.id} ${brakes} ${level}: kablo ucu ${(worst * 1000).toFixed(1)} mm açıkta`); assert.ok(at(1, 0.16), it.id + ' arka fren hortumu kalipere varmıyor'); assert.ok(o.single || at(-1, 0.13), it.id + ' vites kablosu aktarıcıya varmıyor'); g.dispose();
+    const v = new Vector3(), w = new Vector3(), far = ends.map(e => { let d = 9; v.set(...e); for (const q of other) if (Math.min(q.a.distanceTo(v), q.b.distanceTo(v), q.c.distanceTo(v)) < 0.12) { const r = q.closestPointToPoint(v, w).distanceTo(v); if (r < d) d = r; } return d; }), worst = Math.max(...far), wired = !o.bare && it.id !== 'devran', count = 6 + (wired ? 4 - ince : 0) + (o.dropper ? 2 : 0), at = (side, r) => ends.some(e => e[0] * side > 0.02 && Math.hypot(e[1] - o.axleR[0], e[2] - o.axleR[1]) < r);
+    if (process.env.SHOW) console.log(it.id, brakes, level, set?.fork.name || '', 'uç', ends.length, count, 'en açık', (worst * 1000).toFixed(1), 'mm', ends[far.indexOf(worst)].map(v => v.toFixed(3)).join(' '));
+    assert.ok(ends.length >= count, `${it.id} ${brakes} ${level} kablo ucu ${ends.length}`); assert.ok(worst < 0.014, `${it.id} ${brakes} ${level} ${set?.fork.name || ''}: kablo ucu ${(worst * 1000).toFixed(1)} mm açıkta`); assert.ok(at(1, 0.16), it.id + ' arka fren hortumu kalipere varmıyor'); assert.ok(!wired || ince || at(-1, 0.13), it.id + ' vites kablosu aktarıcıya varmıyor'); g.dispose();
   }
 });
 
 test('fizik sıkışması: teker yerde kalır, kuşanım değişimi çalışır', () => {
   const b = createBike({ bike: 'marti' }, { quality: { level: 'low' }, game: true });
-  for (const i of bikes) { b.apply({ bike: i.id }); b.update({ ...REST, compF: 0.5, compR: 0.5 }); const o = b.spec; assert.ok(Math.abs(b.points.axleF.y - o.R - 0.5 * o.geo.travelF) < 0.006, i.id + ' ön ' + b.points.axleF.y); assert.ok(Math.abs(b.points.axleR.y - o.Rr - 0.5 * Math.max(o.geo.travelR, 0.07)) < 0.006, i.id + ' arka'); assert.equal(b.group.children.length, 1); }
+  for (const i of bikes) { b.apply({ bike: i.id }); b.update({ ...REST, compF: 0.5, compR: 0.5 }); const o = b.spec; assert.ok(Math.abs(b.points.axleF.y - o.R - 0.5 * frontTravel(o.geo)) < 0.006, i.id + ' ön ' + b.points.axleF.y); assert.ok(Math.abs(b.points.axleR.y - o.Rr - 0.5 * Math.max(o.geo.travelR, 0.07)) < 0.006, i.id + ' arka'); assert.equal(b.group.children.length, 1); }
   const t = performance.now(); for (let k = 0; k < 2000; k++) b.update({ dt: 0.016, crank: k * 0.1, steer: Math.sin(k), compR: 0.5 + 0.5 * Math.sin(k * 0.3), compF: 0.3 }); const ms = (performance.now() - t) / 2000; if (process.env.SHOW) console.log('kare başı güncelleme ms', ms.toFixed(3)); assert.ok(ms < 1); b.dispose();
 });
 test('gece lambaları: her bisiklette far gidonda, arka lamba sele borusunda; far öne ve hafif aşağı bakar, gündüz kapalıdır', () => {

@@ -1,12 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- tools/android/icons.mjs yazar; renkler tools/android/icon.svg içindeki #emaye geçişinden -->
+<!-- tools/android/icons.mjs yazar; renk tools/android/icon.svg içindeki #zemin -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient
-        android:type="radial"
-        android:centerX="0.36"
-        android:centerY="0.24"
-        android:gradientRadius="88%p"
-        android:startColor="#2563cf"
-        android:centerColor="#1747a6"
-        android:endColor="#0f3480" />
+    <solid android:color="#1747a6" />
 </shape>

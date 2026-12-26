@@ -27,7 +27,7 @@ test('yol eğimi en çok %14, yüzey kesintisiz ve boş', () => {
   }
 });
 test('süs hatların önünü kesmez: katı eşya hat kıyısından en az 2 m ötede, sokağı aşan ip en az 4 m yukarıda', () => {
-  const houses = planHouses(), bad = [], used = [], HALF = { cafeTable: 1.1, tree: 0.25, net: 0.8, crate: 0.3, barrel: 0.31, bench: 0.9, planter: 0.8, pot: 0.25, mosque: 6 }; let n = 0;
+  const houses = planHouses(), bad = [], used = [], HALF = { cafeTable: 1.1, tree: 0.25, net: 0.8, crate: 0.3, barrel: 0.31, bench: 0.9, planter: 0.8, pot: 0.25 }; let n = 0;
   const gap = (x, z) => Math.min(...LINES.flatMap(l => l.pts.slice(1).map(([c, d], i) => { const [a, b] = l.pts[i], vx = c - a, vz = d - b, t = Math.max(0, Math.min(1, ((x - a) * vx + (z - b) * vz) / (vx * vx + vz * vz || 1))); return Math.hypot(x - a - vx * t, z - b - vz * t) - l.w; })));
   const kit = new Proxy({}, { get: (_, k) => (k === 'lite' ? false : q => {
     if (HALF[k]) { n++; const d = gap(q.x, q.z) - HALF[k]; if (d < 2 && q.kind !== 'oleander') bad.push(`${k} ${q.x.toFixed(1)},${q.z.toFixed(1)} hatta ${d.toFixed(1)} m`); }
@@ -47,17 +47,18 @@ test('sokak eşyasının ayağı boşluğa taşmaz', () => {
 test('merdiven uçları zemine oturur', () => {
   assert.ok(new Set(STAIRS.map(s => s.name)).size >= 9);
   collect(STAIRS, s => {
-    const f = s._parts[0], b = s.bottom, yaw = s.yaw || 0, top = ground.height(s.x - Math.sin(yaw) * 0.35, s.z - Math.cos(yaw) * 0.35, s.y + 0.5), bot = ground.height(b.x + Math.sin(b.yaw) * 0.35, b.z + Math.cos(b.yaw) * 0.35, b.y + 0.5);
+    const f = s._parts[0], b = s.bottom, yaw = s.yaw || 0, top = Math.min(...[0, 0.4, -0.4].map(q => ground.height(s.x - Math.sin(yaw) * 0.35 + Math.cos(yaw) * s.w * q, s.z - Math.cos(yaw) * 0.35 - Math.sin(yaw) * s.w * q, s.y + 0.5))), bot = ground.height(b.x + Math.sin(b.yaw) * 0.35, b.z + Math.cos(b.yaw) * 0.35, b.y + 0.5);
+    // dudağında rampa olan merdivenin eşiği rampanın yanında ölçülür
     const free = STAIRS.some(q => q.id + 'b' === s.id && s.id[0] === 'e'); // merdiven bloğunun üstü boştadır, dam terasının ucu da
     return (!free && Math.abs(top - s.y) > f.rise + 0.02) || (!s.roof && Math.abs(bot - b.y) > f.rise + 0.02) ? `${s.id} üst ${(top - s.y).toFixed(2)} alt ${(bot - b.y).toFixed(2)}` : null;
   });
   assert.ok(STAIRS.some(s => layoutStair(s).reduce((a, p) => a + (p.steps || 0), 0) >= 30));
 });
 test('evler yola, merdivene ve birbirine girmez', () => {
-  const H = planHouses(); assert.ok(H.length >= 110 && H.length <= 150, 'ev ' + H.length);
+  const H = planHouses(); assert.ok(H.length >= 220 && H.length <= 300, 'ev ' + H.length);
   collect(H, h => { for (let a = -h.w / 2; a <= h.w / 2; a += 0.5) for (let b = -h.d / 2; b <= h.d / 2; b += 0.5) if (roadDist(h.x + a, h.z + b) < 0.4) return 'yolda ' + JSON.stringify(h);
-    for (const s of STAIRS) for (const p of s._parts) { const r = p.kind === 'fan' ? p.r : 0, cx = Math.abs(p.x - h.x), cz = Math.abs(p.z - h.z), n = Math.abs(Math.sin(p.yaw)), k = Math.abs(Math.cos(p.yaw)), hx = r || k * p.w / 2 + n * p.len / 2, hz = r || n * p.w / 2 + k * p.len / 2; if (cx < h.w / 2 + hx && cz < h.d / 2 + hz) return `${s.id} içinde ev ${h.x},${h.z}`; }
-    for (const q of H) if (q !== h && Math.abs(q.x - h.x) < (q.w + h.w) / 2 - 0.01 && Math.abs(q.z - h.z) < (q.d + h.d) / 2 - 0.01) return `iç içe ${h.x},${h.z}`; return null; });
+    for (const s of STAIRS) for (const p of s._parts) { const c = Math.cos(p.yaw), n = Math.sin(p.yaw); if (Math.hypot(p.x - h.x, p.z - h.z) < 40) for (let a = -h.w / 2; a <= h.w / 2 + 0.01; a += h.w / 24) for (let b = -h.d / 2; b <= h.d / 2 + 0.01; b += h.d / 24) { const x = h.x + a - p.x, z = h.z + b - p.z; if (p.kind === 'fan' ? Math.hypot(x, z) < p.r : Math.abs(x * c - z * n) < p.w / 2 && Math.abs(x * n + z * c) < p.len / 2) return `${s.id} içinde ev ${h.x},${h.z}`; } }
+    for (const q of H) if (q !== h && q.y < h.top - 0.01 && h.y < q.top - 0.01 && Math.abs(q.x - h.x) < (q.w + h.w) / 2 - 0.01 && Math.abs(q.z - h.z) < (q.d + h.d) / 2 - 0.01) return `iç içe ${h.x},${h.z}`; return null; });
 });
 test('dükkânın önünde müşterinin duracağı yer var: vitrin merdiven duvarına bakmaz', () => {
   const S = planHouses().filter(h => h.shop); assert.ok(S.length >= 15, 'dükkân ' + S.length);
@@ -118,8 +119,9 @@ test('çizim çarpışmayla örtüşür: bozuk üçgen, havada halka, görünmez
     const [p, q, r] = [0, 1, 2].map(k => b.i[i + k] * 3), P = b.p, N = b.n, x = (P[p] + P[q] + P[r]) / 3, y = (P[p + 1] + P[q + 1] + P[r + 1]) / 3, z = (P[p + 2] + P[q + 2] + P[r + 2]) / 3;
     if (Math.hypot(N[p], N[p + 1], N[p + 2]) < 64) bad.push(`normalsiz ${b.mat} ${x.toFixed(1)},${y.toFixed(1)},${z.toFixed(1)}`);
     const area = Math.abs((P[q] - P[p]) * (P[r + 2] - P[p + 2]) - (P[r] - P[p]) * (P[q + 2] - P[p + 2])) / 2; if (N[p + 1] < 126 || area < 0.15 || !['step', 'cobble'].includes(b.mat) || Math.max(P[p + 1], P[q + 1], P[r + 1]) - y > 0.01) continue;
+    // basamağın üstüne kurulan tahta köprü (kit.perch) basamağı örter
     const pay = b.w[i / 3] < 0 ? 0.33 : 0.13; // yalnız 76 m'den sonra çizilen birleştirilmiş basamak (batch.band 'uzak') iki gerçek basamak kadar oynayabilir
-    const g = ground.height(x, z, y + 0.3); if (b.mat === 'step') steps++; if (y - g > pay || (b.mat === 'step' && g - y > pay)) bad.push(`${b.mat} ${x.toFixed(1)},${z.toFixed(1)} çizim ${y.toFixed(2)} zemin ${g.toFixed(2)}`);
+    const g = ground.height(x, z, y + 0.3, o); if (o.mat === 'wood') continue; if (b.mat === 'step') steps++; if (y - g > pay || (b.mat === 'step' && g - y > pay)) bad.push(`${b.mat} ${x.toFixed(1)},${z.toFixed(1)} çizim ${y.toFixed(2)} zemin ${g.toFixed(2)}`);
   }
   assert.ok(steps > 1000, 'basamak üçgeni ' + steps); assert.deepEqual(bad.slice(0, 12), []);
 });

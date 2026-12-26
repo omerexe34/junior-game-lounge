@@ -2,24 +2,31 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createBike } from '../../src/models/bike.js';
-import { BONE } from '../../src/models/bike-spec.js';
+import { pictureOf } from '../../src/models/bike-kit.js';
+import { SCALE } from '../../src/models/builder.js';
+import { pack } from '../../src/models/packs.js';
 import { image, imageNames } from '../../src/models/images.js';
-import { FLEX } from '../../src/models/model-material.js';
 import { createRider } from '../../src/models/rider.js';
 import { B, SIDE_N } from '../../src/models/rider-rig.js';
-import { byId, DEFAULT_LOADOUT, PRO_LOADOUT } from '../../src/data/catalog.js';
+import { byId, DEFAULT_LOADOUT, FACTORY, ITEMS, fits } from '../../src/data/catalog.js';
+import { installToneMapping } from '../../src/world/ton.js';
 
 const V = (...a) => new THREE.Vector3(...a), M4 = () => new THREE.Matrix4();
-/** Yalnız sayılan kemiklerin parçaları kalır; ötekiler bir noktaya büzülür. */
-const keepBones = (bike, names) => { const U = bike.group.children[0].material.userData.bone, on = new Set(names.map(n => BONE[n])); for (let i = 0; i < U.length / 12; i++) if (!on.has(i)) U.fill(0, i * 12, i * 12 + 12); };
-/** Zincir ve hortumları siler (yalnız kadro görünsün). */
-const bare = bike => { const g = bike.group.children[0].geometry, I = g.index.array, M = g.attributes.aMix.array, out = []; for (let i = 0; i < g.userData.main; i += 3) if (M[I[i] * 4 + 2] < FLEX.wrap) out.push(I[i], I[i + 1], I[i + 2]); I.set(out); g.index.needsUpdate = true; g.userData.main = out.length; g.setDrawRange(0, out.length); };
-const FRAME = ['frame', 'arm', 'stay', 'rock', 'shockA', 'shockB', 'spring'], HERO = 'kartal';
-
-function bikeShot(l, dir, { bones = null, circle = null, flex = true } = {}) {
-  const b = createBike({ ...PRO_LOADOUT, ...l }, { quality: { level: 'high' } }); b.update({ crank: 0.55, steer: 0, wheelF: 0.2, wheelR: 0.2 }); if (bones) { bare(b); keepBones(b, bones); }
-  return { group: b.group, dir, circle: circle && circle(b), dispose: () => b.dispose() };
+const KIN = ['firtina', 'poyraz', 'yoruk', 'keci', 'taklaci']; // dükkândaki parça, uyduğu ilk bisikletten çekilir
+/**
+ * Bisikletten tek parça: ağda yalnız keep(yuva, malzeme, [x, y, z], noktalar) diyen üçgenler kalır (yuvalar: bike-build.js b.of; noktalar: bike.points). bring(aynıları): o üçgenleri kaydıran pay (m), birbirinden uzak parçaları yan yana getirir.
+ * dir: bakış yönü, roll: kameranın o yön çevresindeki eğimi (rad ya da ölçü setinden hesap).
+ */
+function partShot(i, dir, keep, { bring = null, roll = 0 } = {}) {
+  const bike = i.bike || KIN.find(id => fits(i, byId[id])), b = createBike({ ...DEFAULT_LOADOUT, bike, [i.slot]: byId[i.id] ? i.id : FACTORY[i.slot] }, { quality: { level: 'high' } }); b.update({ crank: 0, steer: 0, wheelF: 0.2, wheelR: 0.2 });
+  const mats = b.mats, g = b.group.children[0].geometry, I = g.index.array, M = g.attributes.aMix.array, P = g.attributes.position.array, at0 = P.slice(), parts = g.userData.parts, k = SCALE / 32767, out = [];
+  for (let t = 0, at = 0; t < g.userData.main; t += 3) {
+    while (parts[at + 1]?.[1] <= t) at++; const slot = parts[at][0], v = I[t] * 4, mat = mats[M[v]], p = [at0[v] * k, at0[v + 1] * k, at0[v + 2] * k]; if (!keep(slot, mat, p, b.points)) continue; const d = bring?.(slot, mat, p, b.points);
+    for (let e = 0; e < 3; e++) { const c = I[t + e]; out.push(c); if (d) for (let n = 0; n < 3; n++) P[c * 4 + n] = at0[c * 4 + n] + d[n] / k; }
+  }
+  I.set(out); g.index.needsUpdate = true; g.userData.main = out.length; g.setDrawRange(0, out.length); return { group: b.group, dir, roll: typeof roll === 'function' ? roll(b.spec, pack(bike).meta) : roll, dispose: () => b.dispose() };
 }
+function bikeShot(l, dir) { const b = createBike({ ...DEFAULT_LOADOUT, ...l }, { quality: { level: 'high' }, planted: true }); b.update({ crank: 0.55, steer: 0, wheelF: 0.2, wheelR: 0.2 }); return { group: b.group, dir, dispose: () => b.dispose() }; }
 /** Arka yüz (gözlük kayışının içi gibi) resimsiz kalır: yazı tersten okunmasın. */
 function plainBack(m) { const f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f(s, r); s.fragmentShader = s.fragmentShader.replace('vec4 a = textureGrad(uArt, vArt, dx, dy);', 'vec4 a = textureGrad(uArt, vArt, dx, dy); if (!gl_FrontFacing) a.a = 0.;'); }; }
 
@@ -46,12 +53,22 @@ function shoes() { // önde sol tekin dış yanı, arkada sağ tek hafif dönük
 }
 const has = (...s) => (slot, name) => s.includes(slot) && !/^corap/.test(name);
 const SHOT = {
-  bike: i => bikeShot({ ...DEFAULT_LOADOUT, bike: i.id, paint: 'p_orj', brakes: i.kit[0], tires: i.kit[1], rims: 'ri_siyah' }, [-1, 0.10, 0.30]),
-  paint: i => bikeShot({ bike: HERO, paint: i.id }, [-1, 0.10, 0.22], { bones: FRAME }),
-  brakes: i => bikeShot({ bike: HERO, brakes: i.id, rims: 'ri_siyah' }, [1, 0.16, -0.30], { bones: ['wheelF', 'lowers', 'steer'], circle: b => ({ at: b.points.axleF.clone().add(V(0.05, 0.03, -0.045)), r: 0.150 }) }),
-  tires: i => bikeShot({ bike: HERO, tires: i.id, rims: 'ri_siyah' }, [0.72, 0.20, 0.70], { bones: ['wheelF'] }),
-  rims: i => bikeShot({ bike: HERO, tires: 'ti_dirt', rims: i.id }, [1, 0.06, 0.28], { bones: ['wheelF'] }),
-  helmet: i => gearShot({ helmet: i.id }, [0.62, 0.16, 0.80], has('kask', 'kaskyarim')),
+  bike: i => bikeShot({ bike: i.id }, [-1, 0.10, 0.30]),
+  fork: i => partShot(i, [-0.72, 0.1, 0.7], s => s === 'fork', { roll: -0.62 }),
+  shock: i => partShot(i.kind === 'air' && i.fits.includes('dh') ? { bike: 'kackar', ...i } : i, [1, 0.1, 0.2], s => s === 'shock', { roll: (o, { shock: m = {} }) => { const e = m.body === 'P5' ? 1 : -1, y = e * (o.P6[0] - o.P5[0]), z = e * (o.P6[1] - o.P5[1]); return Math.atan2(y, -z) - 0.5 + (y * (m.pig || 1) < 0 ? Math.PI : 0); } }), // gövdedeki yazı düz okunur (bike-build.js)
+  // Kol, gidondan ön kaliperin üstüne iner
+  brakes: i => partShot(i, [0.8, 0.42, 0.42], (s, m, [x, , z]) => s === 'brakes' && x > 0 && z > 0, { bring: (s, m, [x], q) => (x > 0.15 ? [q.axleF.x - q.gripL.x + 0.1, q.axleF.y - q.gripL.y + 0.03, q.axleF.z - q.gripL.z - 0.01] : null) }),
+  rotor: i => ({ ...partShot(i, [0.94, 0.16, 0.42], (s, m, [, , z]) => s === 'rotor' && z > 0), env: 1.9 }), // düz çelik odanın tek duvarını yansıtır, o duvar da karanlıktır
+  // Lastikten bir dilim: dişi de yanağı da görünür (dükkân duvarındaki kesit gibi)
+  tires: i => partShot(i, [0.62, 0.42, 0.66], (s, m, [, y, z], q) => s === 'wheels' && z > 0 && /^(tread|wall)$/.test(m) && Math.abs(Math.atan2(z - q.axleF.z, y - q.axleF.y) - 0.5) < 0.62),
+  rims: i => partShot(i, [1, 0.06, 0.4], (s, m, [, , z]) => /^(wheels|rims)$/.test(s) && z > 0 && !/^(tread|wall)$/.test(m)),
+  bar: i => partShot(i, [0.80, 0.42, 0.55], s => s === 'bar', { roll: 0.3 }),
+  hub: i => partShot(i, [0.85, 0.3, 0.45], (s, m, [, , z]) => s === 'rims' && z < 0),
+  grips: i => partShot(i, [0.5, 0.35, 0.8], (s, m, [x]) => s === 'grips' && x > 0, { roll: 0.5 }),
+  saddle: i => partShot(i, [0.9, 0.42, 0.35], s => s === 'saddle'),
+  pedals: i => partShot(i, [0.75, 0.75, 0.5], (s, m, [x]) => s === 'pedals' && x > 0),
+  helmet: i => gearShot({ helmet: i.id }, [0.62, 0.16, 0.80], has('kask', 'kaskb', 'kaskc')),
+  camera: i => gearShot({ helmet: 'he_transit', camera: i.id }, [0.42, 0.10, 0.90], slot => slot === 'aksiyon'),
   goggles: i => gearShot({ helmet: 'he_bere', goggles: i.id }, [0.42, 0.10, 0.90], (slot, name) => slot === 'gozluk' || name.endsWith('.kayis')),
   armor: i => gearShot({ armor: i.id }, [0.40, 0.10, 0.92], has('koruma')),
   pads: i => gearShot({ pads: i.id, pants: 'pt_sort' }, [0.45, 0.08, 0.90], has('diz'), { apart: 0.03 }),
@@ -61,26 +78,27 @@ const SHOT = {
   shoes: i => gearShot({ shoes: i.id, pants: 'pt_sort' }, [0.12, 0.34, 1], (slot, name) => slot === 'ayak' && !name.startsWith('corap'), { bind: true, place: shoes() }),
 };
 
+/** Fabrika parçasının resmi ('ma_orj.rox40', bike-kit.js pictureOf) o modeli taşıyan ilk bisikletten çekilir. */
+function stockItem(id) { const { slot } = byId[id.split('.')[0]]; return { id, slot, bike: ITEMS.find(b => b.slot === 'bike' && pictureOf(byId[FACTORY[slot]], b) === id).id }; }
+
 /** list: [[kimlik, { w, h }]...] */
 export async function shoot(list, ss = 3) {
   await Promise.all(imageNames.map(n => image(n).ready));
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); installToneMapping(renderer); renderer.toneMappingExposure = 0.84; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(renderer), cam = new THREE.PerspectiveCamera(13, 1, 0.1, 60), out = {}; scene.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture; scene.environmentIntensity = 0.62;
   const key = new THREE.DirectionalLight('#fff4e2', 2.7), rim = new THREE.DirectionalLight('#dcebff', 1.7); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.008; for (const e of ['left', 'right', 'top', 'bottom']) key.shadow.camera[e] = (e === 'left' || e === 'bottom' ? -1 : 1) * 1.25; scene.add(key, key.target, rim, rim.target);
   const gl = renderer.getContext(), cv = document.createElement('canvas'), g = cv.getContext('2d');
   for (const [id, { w, h }] of list) {
     const P = [Math.round(240 * w / h), 240], px = new Uint8Array(P[0] * P[1] * 4); cv.width = w; cv.height = h;
-    const item = byId[id], s = SHOT[item.slot](item); scene.add(s.group); await new Promise(r => setTimeout(r, 40)); const dir = V(...s.dir).normalize(), right = V().crossVectors(V(0, 1, 0), dir).normalize(), c = s.circle ? s.circle.at.clone() : V(0, /helmet|goggles/.test(item.slot) ? 1.6 : 0.9, 0); s.group.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-    const D = s.circle ? 3 : 9; cam.fov = s.circle ? 2 * Math.atan(s.circle.r * 1.04 / D) * 180 / Math.PI : 18; cam.aspect = w / h; cam.position.copy(c).addScaledVector(dir, D); cam.lookAt(c); cam.clearViewOffset(); cam.updateProjectionMatrix();
+    const item = byId[id] && id !== FACTORY[byId[id].slot] ? byId[id] : stockItem(id), s = SHOT[item.slot](item); scene.add(s.group); scene.environmentIntensity = s.env || 0.62; await new Promise(r => setTimeout(r, 40)); const dir = V(...s.dir).normalize(), right = V().crossVectors(V(0, 1, 0), dir).normalize(), c = V(0, /helmet|goggles|camera/.test(item.slot) ? 1.6 : 0.9, 0); s.group.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+    cam.fov = 18; cam.aspect = w / h; cam.position.copy(c).addScaledVector(dir, 9); cam.up.set(0, 1, 0).applyAxisAngle(dir, s.roll || 0); cam.lookAt(c); cam.clearViewOffset(); cam.updateProjectionMatrix();
     key.position.copy(c).addScaledVector(dir, 3).addScaledVector(right, -2.2).add(V(0, 3.4, 0)); key.target.position.copy(c); rim.position.copy(c).addScaledVector(dir, -2.4).addScaledVector(right, 2.6).add(V(0, 1.8, 0)); rim.target.position.copy(c);
-    if (!s.circle) for (let k = 0; k < 2; k++) { // iki turda kadraj: önce geniş, sonra bulunan kutuya
+    for (let k = 0; k < 2; k++) { // iki turda kadraj: önce geniş, sonra bulunan kutuya
       renderer.setPixelRatio(1); renderer.setSize(P[0], P[1], false); renderer.setClearColor(0, 0); renderer.render(scene, cam); gl.readPixels(0, 0, P[0], P[1], gl.RGBA, gl.UNSIGNED_BYTE, px); let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; for (let y = 0; y < P[1]; y++) for (let x = 0; x < P[0]; x++) if (px[(y * P[0] + x) * 4 + 3] > 40) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } if (x1 < 0) { console.warn('boş kart', id); break; }
       const o = cam.view?.enabled ? cam.view : { fullWidth: P[0], fullHeight: P[1], offsetX: 0, offsetY: 0, width: P[0], height: P[1] }, kx = o.width / P[0], m = 1.10; let bw = (x1 - x0 + 1) * m, bh = (y1 - y0 + 1) * m; const mx = (x0 + x1 + 1) / 2, my = P[1] - (y0 + y1 + 1) / 2; if (bw / bh > w / h) bh = bw * h / w; else bw = bh * w / h; cam.setViewOffset(o.fullWidth, o.fullHeight, o.offsetX + (mx - bw / 2) * kx, o.offsetY + (my - bh / 2) * kx, bw * kx, bh * kx);
     }
     renderer.setSize(w * ss, h * ss, false); renderer.render(scene, cam); g.clearRect(0, 0, w, h); g.imageSmoothingQuality = 'high';
-    if (s.circle) { // yakın çekim: yuvarlak pencere
-      const R = h / 2 - 5, q = g.createRadialGradient(w / 2, h * 0.32, 4, w / 2, h / 2, R); q.addColorStop(0, '#f6f8fa'); q.addColorStop(1, '#c3ccd6'); g.save(); g.beginPath(); g.arc(w / 2, h / 2, R, 0, 7); g.fillStyle = q; g.fill(); g.clip(); g.drawImage(renderer.domElement, 0, 0, w, h); g.restore(); g.lineWidth = 3; g.strokeStyle = '#1747a6'; g.beginPath(); g.arc(w / 2, h / 2, R, 0, 7); g.stroke();
-    } else { g.save(); g.filter = 'brightness(0) opacity(.34) blur(3px)'; g.drawImage(renderer.domElement, 0, 3.5, w, h); g.restore(); g.drawImage(renderer.domElement, 0, 0, w, h); }
+    g.save(); g.filter = 'brightness(0) opacity(.34) blur(3px)'; g.drawImage(renderer.domElement, 0, 3.5, w, h); g.restore(); g.drawImage(renderer.domElement, 0, 0, w, h);
     out[id] = cv.toDataURL('image/png'); scene.remove(s.group); s.dispose();
   }
   return out;

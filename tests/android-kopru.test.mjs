@@ -47,18 +47,18 @@ test('titreşim deseni kabuğa tek çağrıyla gider; desen bilmeyen eski kabuk 
   assert.deepEqual(await played('buzz'), [['buzz', 8], ['buzz', 14], ['buzz', 20]]);
 });
 
-test('Android manifesti yalnız titreşim izni ister', () => {
-  const m = read('android/app/src/main/AndroidManifest.xml'); assert.deepEqual([...m.matchAll(/uses-permission[^>]*name="([^"]+)"/g)].map(x => x[1]), ['android.permission.VIBRATE']);
+test('Android manifesti yalnız titreşim, birlikte sürüş için internet ve arkadaşlarla konuşmak için mikrofon izni ister, şifresiz bağlantı kapalı, davet bağlantısı oyunu açar', () => {
+  const m = read('android/app/src/main/AndroidManifest.xml'); assert.deepEqual([...m.matchAll(/uses-permission[^>]*name="([^"]+)"/g)].map(x => x[1]), ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.VIBRATE', 'android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS']); assert.match(m, /hardware\.microphone" android:required="false"/); assert.match(m, /usesCleartextTraffic="false"/); assert.match(m, /<data android:scheme="juniorfreeride" android:host="k" \/>/);
 });
 test('köprünün iki yakası aynı adları kullanır', () => {
   const java = read('android/app/src/main/java/com/juniorfreeride/game/Bridge.java'), js = read('src/core/native.js') + read('src/index.html');
-  const offered = [...java.matchAll(/@JavascriptInterface public \w+ (\w+)\(/g)].map(x => x[1]), used = [...new Set([...js.matchAll(/\bcall\('(\w+)'/g), ...js.matchAll(/\bnative\.(load|saved|save)\(/g), ...js.matchAll(/\bN\.(\w+)\(/g)].map(x => x[1]))];
+  const offered = [...java.matchAll(/@JavascriptInterface public \w+ (\w+)\(/g)].map(x => x[1]), used = [...new Set([...js.matchAll(/\bcall\('(\w+)'/g), ...js.matchAll(/\bnative\.(load|saved|save|file\w+|canKeep)\(/g), ...js.matchAll(/\bN\.(\w+)\(/g)].map(x => x[1]))];
   assert.deepEqual(used.filter(k => !offered.includes(k)), []); assert.deepEqual(offered.filter(k => !used.includes(k)), []);
   const called = [...read('android/app/src/main/java/com/juniorfreeride/game/MainActivity.java').matchAll(/js\("(\w+)\(/g)].map(x => x[1]);
   for (const k of new Set([...called, 'back'])) assert.match(js, new RegExp(`\\n  ${k}(\\(|:)|, ${k}\\(`), 'JFHost.' + k);
 });
-test('sayfa dışarıdan hiçbir şey istemez', () => {
-  const page = read('src/index.html') + read('src/ui/style.css'); assert.deepEqual(page.match(/(?:https?:)?\/\/[\w-]+\.\w[^\s"')]*/g) || [], []);
+test('sayfa dışarıdan hiçbir şey istemez', () => { // gömülü SVG'nin ad alanı bir adres değildir, istek doğurmaz
+  const page = read('src/index.html') + read('src/ui/style.css').replaceAll('http://www.w3.org/2000/svg', ''); assert.deepEqual(page.match(/(?:https?:)?\/\/[\w-]+\.\w[^\s"')]*/g) || [], []);
 });
 
 // En eski desteklenen WebView Chrome 88'dir (src/index.html içindeki ön denetim). Aşağıdakiler daha sonra geldi: kullanılırsa oyun Google'sız ya da

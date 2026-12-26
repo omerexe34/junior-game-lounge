@@ -8,7 +8,7 @@ const PI = Math.PI, S = id => STAIRS.find(s => s.id === id), PLAZA = PATCHES[0].
 const land = (id, n = 0, up = 1) => { const p = S(id)._parts.filter(q => q.kind !== 'flight')[n]; return [p.x, p.z, p.y + 0.6, up]; }, foot = (id, up = 0.9) => { const b = S(id).bottom; return [b.x + Math.sin(b.yaw) * 1.6, b.z + Math.cos(b.yaw) * 1.6, b.y + 0.8, up]; }, head = (id, up = 1.3) => { const s = S(id); return [s.x, s.z + 1, s.y + 0.5, up]; };
 const COGS = [
   land('r10'), land('r8'), [-72, -17.1, L[7] + 4, 1.2], land('r4'), land('r2'), land('z10a'), land('z7b'), land('z3b'), head('e10b'), head('e5b'), land('o8', 0, 1.3), land('o6', 0, 1.3),
-  foot('y7'), foot('y4'), land('y1'), land('g6'), land('g3', 1), land('c1', 0, 1.4), [64, -98, L[TOP] + 2, 0.9], [-80, -98, L[TOP] + 2, 0.9], [-62, 186, 4, 0.9], [9, 194, 3, 0.9], [46, 186, 3, 0.9], [-100, 168, 4, 0.9],
+  foot('y7'), foot('y4'), land('y1'), land('g6'), land('g3'), land('c1', 0, 1.4), [64, -98, L[TOP] + 2, 0.9], [-80, -98, L[TOP] + 2, 0.9], [-62, 186, 4, 0.9], [9, 194, 3, 0.9], [46, 186, 3, 0.9], [-100, 168, 4, 0.9],
 ];
 const ZONES = [
   ['Skygate', 0, -104, 34], ['Skygate', 58, -102, 30], ['Skygate', -58, -102, 32], ['Upper Town', 0, -66, 34], ['Upper Town', 56, -66, 30], ['Upper Town', -60, -66, 34], ['Upper Town', 0, -44, 26], ['Upper Town', 70, -46, 24], ['Upper Town', -76, -44, 26],
@@ -68,14 +68,20 @@ export const WALKS = [
 /** Yaya yollarını gerçek zeminde arar. Sonuç town-walks.js'te hazır durur (tools/yaya-yollari.mjs yazar, tests/town.test.mjs denetler). */
 export const findWalks = ground => { const w = createWalker(ground, 0.68); return WALKS.map(p => w.route(p)).filter(p => p.length > 1); };
 
+/**
+ * Yarış çizgisi hattın merdivenlerinden geçer ama iyi sürücü köşeyi keser, Cascade'de merdivenden sağdaki ahşap köprüye atlar. Kapı iyi sürücünün geçtiği yerde durur: yoksa en güzel iniş ceza yerdi.
+ * Sıra: [x, z, yön] (dev/rakip.mjs'in inişlerinden ölçüldü). Cascade'in kapıları iki yolu da alacak kadar geniş ve ikisinin arasındadır.
+ */
+const MOVED = { gecitler: { 4: [59.4, -85.5, 0.5], 8: [72.2, -32.7, -0.5], 9: [59.5, -31.6, -1.4], 11: [63.6, -0.5, 0.12], 13: [59.2, 36.8, -0.25], 17: [72.3, 93.3, -0.5], 18: [59.5, 94.8, -1.35], 20: [62.8, 126.8, 0.2] }, batiHatti: { 2: [-33, -92.8, -0.7], 3: [-39.6, -70.2, -0.3] } };
 /** Hat çizgisinden 12-30 m aralıklı yarış kapıları. */
-function gates(ground, line, from = 0) {
+function gates(ground, line, from = 0, id = '') {
   const P = line.pts, out = [], put = (x, z, tx, tz) => out.push({ x, z, yaw: Math.atan2(tx, tz), w: 4 }); let since = 1e9;
   for (let i = from; i < P.length; i++) {
     const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = i > from ? Math.hypot(P[i][0] - a[0], P[i][1] - a[1]) : 0;
     if (since + l > 30 && out.length && l > 24) { put((a[0] + P[i][0]) / 2, (a[1] + P[i][1]) / 2, P[i][0] - a[0], P[i][1] - a[1]); since = l / 2; } else since += l;
     if (since >= 13.5 || i === P.length - 1) { if (i === P.length - 1 && since < 12) out.pop(); put(P[i][0], P[i][1], b[0] - a[0], b[1] - a[1]); since = 0; }
   }
+  if (id === 'tepedenLimana') out.forEach((g, i) => { if (i && i < out.length - 1) { g.x -= 2; g.w = 5; } }); for (const [i, [x, z, yaw]] of Object.entries(MOVED[id] || {})) Object.assign(out[i], { x, z, yaw });
   let y = PLAZA + 3; for (const g of out) { y = g.y = ground.height(g.x, g.z, y + 0.6); } return out;
 }
 /** Cascade'in liman merdivenine kadarı ve oradan deniz rampasına ayrılan yol. Ev ve eşya düzeni LINES'tan kurulur, o değişmez. */
@@ -101,12 +107,12 @@ export function routes(ground) {
       harbor: spot(8, 171, 0, 'The Harbour', 4), square: spot(-4, 106, 0, 'Clock Square', L[2] + 2), breakwater: spot(-62, 192, 0, 'Lighthouse', 4),
     },
     races: [
-      { id: 'tepedenLimana', name: 'Top to Harbour', desc: 'Eleven stairs, then the sea', points: gates(ground, A, 1), times: times(A, 7.6), sea: FINALE },
-      { id: 'gecitler', name: 'The Elbows', desc: 'Every corner, every street', points: gates(ground, D, 1), times: times(D, 7.2) },
-      { id: 'batiHatti', name: 'Zipper', desc: 'Twin stairs, all the way down', points: gates(ground, B, 1), times: times(B, 7.2) },
+      { id: 'tepedenLimana', name: 'Top to Harbour', desc: 'Eleven stairs, then the sea', points: gates(ground, A, 1, 'tepedenLimana'), times: times(A, 9.3), sea: FINALE },
+      { id: 'gecitler', name: 'The Elbows', desc: 'Every corner, every street', points: gates(ground, D, 1, 'gecitler'), times: times(D, 7.2) },
+      { id: 'batiHatti', name: 'Zipper', desc: 'Twin stairs, all the way down', points: gates(ground, B, 1, 'batiHatti'), times: times(B, 8) },
     ],
     scoreZones: [
-      { id: 'cinaralti', name: 'Lantern Hill', x: 0, y: at(0, -18.9, L[7] + 2), z: -18.9, r: 16, target: { bronze: 800, silver: 2000, gold: 4500 } }, { id: 'saatli', name: 'Clock Square', x: -6, y: at(-6, 107.3, L[2] + 2), z: 107.3, r: 16, target: { bronze: 1000, silver: 2500, gold: 5500 } },
+      { id: 'cinaralti', name: 'Lantern Hill', x: 0, y: at(0, -18.9, L[7] + 2), z: -18.9, r: 16, target: { bronze: 800, silver: 2000, gold: 4500 } }, { id: 'saatli', name: 'Clock Square', x: -8, y: at(-8, 107.3, L[2] + 2), z: 107.3, r: 16, target: { bronze: 1000, silver: 2500, gold: 5500 } },
       { id: 'kordon', name: 'The Harbour', x: 0, y: at(0, 169, 4), z: 169, r: 18, target: { bronze: 700, silver: 1800, gold: 4000 } }, { id: 'bacanak', name: 'The Rooftops', x: -66, y: at(-66, -14, L[7] + 1), z: -14, r: 18, target: { bronze: 1500, silver: 3500, gold: 7500 } },
     ],
     deliveries: DELIVERIES.map(([name, x, z], i) => ({ id: 'teslim' + (i + 1), name, x, y: at(x, z), z })),

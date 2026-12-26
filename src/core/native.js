@@ -1,9 +1,11 @@
 /**
  * Android kabuğuyla köprü (android/app/src/main/java/com/juniorfreeride/game). Tarayıcıda kabuk çağrıları sessizce boşa düşer.
  *
- * Kabuk -> oyun, window.JFHost:   back() oyun işledi mi · pause() · resume() · insets(üst, sağ, alt, sol) CSS pikseli · sound(açık mı)
+ * Kabuk -> oyun, window.JFHost:   back() oyun işledi mi · pause() · resume() · insets(üst, sağ, alt, sol) CSS pikseli · sound(açık mı) · link() yeni davet bağlantısı var · micAllowed() öne gelindi, mikrofon izni var
  * Oyun -> kabuk, window.JFNative: buzz(ms) pattern(süreler, şiddet) exit() version() insets() playing(açık) fps(kip) ready() otherMusic() updateWebView()
  *                                 save(json, damga) load() saved() copy(yazı) paste()
+ *                                 fileOpen(ad, tür) → numara · filePart(numara, base64) · fileShare(numara) · canKeep() fileKeep(numara): telefonla çekilenler (oyuncu paylaşınca ya da kaydedince)
+ *                                 mic(açık) mikrofon açıldı, kapandı: ses oyunun sesi kalsın · reach(kökenler) ağda yalnız bunlara izin · share(yazı) paylaş sayfası · link() uygulamayı açan davet, bir kez
  *
  * Kayıt yedeği: WebView'in deposu temizlenebilir, uygulama aniden kapatılırsa son yazılanı da kaybedebilir. Kayıt bu yüzden kabuğun kendi
  * deposuna da yazılır; açılışta hangisi yeniyse o kullanılır. Geri yükleme bu dosya içe aktarılırken, yani oyun kaydını okumadan önce olur.
@@ -52,7 +54,9 @@ if (N && AC) globalThis.AudioContext = class extends AC {
 };
 
 const H = {
-  back: () => false, pause() {}, resume() {}, heard() {},
+  back: () => false, pause() {}, resume() {}, heard() {}, link() {}, quiet() {},
+  /** Uygulama öne geldi ve mikrofon izni var: izin telefonun ayarlarından yeni verilmiş olabilir (net/voice.js dinler). */
+  micAllowed() { dispatchEvent(new Event('jf-mikrofon')); },
   /** Çentik ve sistem çubuğu payları: style.css'teki --st --sr --sb --sl değerlerinin (env(safe-area-inset-*)) yerine geçer. */
   insets(...px) {
     const style = document.documentElement.style; let changed = false;
@@ -60,7 +64,7 @@ const H = {
     if (changed) dispatchEvent(new Event('resize'));
   },
   sound(on) {
-    hushed = !on; for (const c of contexts) if (c.state !== 'closed') (on && !document.hidden ? c.resume() : c.suspend()).catch(() => {});
+    hushed = !on; if (!on) H.quiet(); for (const c of contexts) if (c.state !== 'closed') (on && !document.hidden ? c.resume() : c.suspend()).catch(() => {});
     if (on) H.heard(); // kabuk bu arada başka uygulamanın müziğini duymuş olabilir
   },
 };
@@ -75,15 +79,37 @@ async function goFullscreen() {
   try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch { /* izin yok */ }
 }
 
-/** onSound: kabuk sesi açtı (otherMusic yeniden okunmalı). */
-export function createNative({ onBack = () => false, onPause = () => {}, onResume = () => {}, onSound = () => {} } = {}) {
+const PART = 393216; // bayt: köprüden tek seferde geçen parça (üçün katı: base64 parçaları uç uca eklenir)
+const base64 = b => { let s = ''; for (let i = 0; i < b.length; i += 8190) s += String.fromCharCode.apply(null, b.subarray(i, i + 8190)); return btoa(s); };
+/**
+ * Telefonla çekilen fotoğraf ve videonun oyundan çıktığı tek yer. Uygulamada kabuk Android'in paylaşma ekranını açar ya da dosyayı telefonun galerisine koyar (izin gerekmez); tarayıcıda onun kendi yolu.
+ * share, keep: true oldu, false olmadı, null oyuncu vazgeçti.
+ */
+export function createFiles(native = N, nav = globalThis.navigator) {
+  const probe = () => { try { return !!nav?.canShare?.({ files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] }); } catch { return false; } }, app = !!native?.fileOpen;
+  async function hand(blob, name, how) {
+    try {
+      const id = native.fileOpen(name, blob.type); if (!id) return false;
+      for (let i = 0; i < blob.size; i += PART) { if (!native.filePart(id, base64(new Uint8Array(await blob.slice(i, i + PART).arrayBuffer())))) return false; await new Promise(r => setTimeout(r)); }
+      return !!(how === 'share' ? native.fileShare(id) : native.fileKeep(id));
+    } catch (e) { console.warn('[dosya]', e?.message); return false; }
+  }
+  return {
+    app, canShare: app || !native && probe(), canKeep: app ? !!native.canKeep() : !native,
+    async share(blob, name) { if (app) return hand(blob, name, 'share'); try { await nav.share({ files: [new File([blob], name, { type: blob.type })], title: 'Stepdown' }); return true; } catch (e) { return e?.name === 'AbortError' ? null : false; } },
+    async keep(blob, name) { if (app) return hand(blob, name, 'keep'); const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); return true; },
+  };
+}
+
+/** onSound: kabuk sesi açtı (otherMusic yeniden okunmalı). onLink: oyun açıkken davet bağlantısına basıldı (native.link() verir). onHush: kabuk sesi kapattı (telefon çaldı). */
+export function createNative({ onBack = () => false, onPause = () => {}, onResume = () => {}, onSound = () => {}, onLink = () => {}, onHush = () => {} } = {}) {
   H.back = () => { try { return !!onBack(); } catch (e) { console.error('[geri]', e); return false; } };
   H.pause = () => { onPause(); backup(); };
-  H.resume = () => onResume(); H.heard = () => onSound();
+  H.resume = () => onResume(); H.heard = () => onSound(); H.link = () => onLink(); H.quiet = () => onHush();
   let fps = null;
   const native = {
     /** Uygulamanın içinde miyiz? · Bu açılışta kayıt yedekten mi geldi? */
-    present: !!N, restored,
+    present: !!N, restored, files: createFiles(),
     version: call('version') || (typeof __SURUM__ === 'string' ? __SURUM__ : ''),
     /**
      * Titreşim: ms ya da [titre, dur, titre, ...]; 0 süren deseni keser. Desen tek çağrıdır: her yeni çağrı bir öncekini keser, vuruş vuruş yollanamaz.
@@ -97,6 +123,18 @@ export function createNative({ onBack = () => false, onPause = () => {}, onResum
     fps(mode) { if (mode && mode !== fps) call('fps', fps = String(mode)); },
     /** Arkada başka bir uygulama müzik çalıyor mu? Çalıyorsa oyunun müziği susmalı. */
     get otherMusic() { return !!call('otherMusic'); },
+    /** Birlikte sürüşün ulaşacağı kökenler ['https://sunucu', …]; kabuk ağda yalnız bunlara yol verir. */
+    reach: origins => { call('reach', origins.join(' ')); },
+    /** Mikrofon açıldı ya da bırakıldı: Android telefon görüşmesi kipine geçip müziği inceltmesin. */
+    mic: on => { call('mic', !!on); },
+    /** Uygulamayı açan davet bağlantısı ya da ''; okununca biter. */
+    link: () => String(call('link') || ''),
+    /** Yazıyı paylaşır. 'shared': telefonun paylaş sayfası açıldı (ya da oyuncu vazgeçti) · 'copied': panoya kondu · '': olmadı. Dokunuşun içinden çağrılmalı. */
+    async share(text) {
+      if (N) return call('share', text) === true ? 'shared' : call('copy', text) === true ? 'copied' : '';
+      try { if (globalThis.navigator?.share) { await navigator.share({ text }); return 'shared'; } } catch (e) { if (e?.name === 'AbortError') return 'shared'; }
+      try { await navigator.clipboard.writeText(text); return 'copied'; } catch { return ''; }
+    },
     /** Telefonun panosu (yalnız uygulamada): copy başardı mı, paste panodaki yazı. */
     copy: text => call('copy', text) === true, paste: () => String(call('paste') || ''),
   };

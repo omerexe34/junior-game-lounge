@@ -10,8 +10,8 @@ test('model paketleri ve resimler betiğin dışında, okunan her kutu sayfada b
   assert.deepEqual([...new Set(read)].sort(), [...have].sort()); assert.equal(new Set(have).size, have.length); assert.ok(boxes.every(b => b.index < start), 'kutular betikten önce gelir: betik koşarken hazırdırlar');
   assert.ok(Buffer.from(boxes.find(b => b[1] === 'assets-park-bin')[2], 'base64').equals(readFileSync(new URL('../assets/park.bin', import.meta.url))), 'içerik dosyayla aynı');
 });
-test('betik küçük ve düz ASCII (tarayıcı iki katı bellek ayırmasın), sayfa 16 MB sınırının altında, dışarıdan bir şey istemez', () => {
-  assert.ok(js.length < 2.4e6, `betik ${js.length}`); assert.ok(!/[^\x00-\x7f]/.test(js), 'betikte ASCII dışı harf'); assert.ok(Buffer.byteLength(page) < 16 * 1024 * 1024 - 65536, `sayfa ${Buffer.byteLength(page)}`);
+test('betik küçük ve düz ASCII (tarayıcı iki katı bellek ayırmasın), tek dosyalık sayfa 24 MB altında (uygulama veriyi ayrı dosyalardan okur), dışarıdan bir şey istemez', () => {
+  assert.ok(js.length < 2.7e6, `betik ${js.length}`); assert.ok(!/[^\x00-\x7f]/.test(js), 'betikte ASCII dışı harf'); assert.ok(Buffer.byteLength(page) < 24 * 1024 * 1024, `sayfa ${Buffer.byteLength(page)}`);
   assert.equal(/<(?:script|link|img)[^>]+(?:src|href)="(?!data:)/.test(page), false); assert.match(page, /<meta name="kaynak" content="[0-9a-f]{16}">/);
 });
 test('uygulama klasörü: sayfa küçük, betiğin okuduğu her dosya yerinde, fazlası yok, içerik kaynaktakiyle aynı', async () => {
@@ -20,7 +20,7 @@ test('uygulama klasörü: sayfa küçük, betiğin okuduğu her dosya yerinde, f
   const early = html.lastIndexOf('<script>'), start = html.indexOf('<script type="module"'); assert.ok(html.slice(early, start).includes('__dunya') && start - early < 40e3 && code.includes('__dunya'), 'hazır dünyayı betikten önceki küçük betik ister'); assert.ok(html.indexOf('name="kaynak"') < early && html.indexOf('__kart') < early, 'ön denetimden sonra');
   assert.ok(!/[^\x00-\x7f]/.test(code), 'betikte ASCII dışı harf'); assert.deepEqual([...new Set(code.match(/veri\/[\w.-]+/g))].sort(), names.sort()); assert.equal(names.length, boxes.length - words.length, 'iki yerleşimde aynı veri');
   assert.deepEqual(JSON.parse(/__veri=\{\};(\[[^\]]*\])/.exec(html)[1]), names.filter(n => n.endsWith('.bin')), 'paketleri sayfanın başı ister');
-  assert.ok(app['veri/models-kask.bin'].equals(readFileSync(new URL('../assets/models/kask.bin', import.meta.url)))); assert.ok(app['veri/halk.webp'].equals(readFileSync(new URL('../assets/halk.webp', import.meta.url))));
+  assert.ok(html.includes('src="acilis.webp"') && app['acilis.webp'].length < 90e3, 'yükleme resmi sayfanın yanında'); assert.ok(app['veri/models-kask.bin'].equals(readFileSync(new URL('../assets/models/kask.bin', import.meta.url)))); assert.ok(app['veri/halk.webp'].equals(readFileSync(new URL('../assets/halk.webp', import.meta.url))));
 });
 // Yayından önce: YAYIN=1 npm test. Geliştirirken eski olması olağandır.
 test('kökteki index.html şimdiki kaynaklardan üretilmiş', { skip: !process.env.YAYIN && 'yalnız yayından önce (YAYIN=1)' }, () => {

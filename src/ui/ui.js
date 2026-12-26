@@ -1,27 +1,40 @@
 import { t } from '../i18n/index.js';
 import { h, replay, toggler } from './dom.js';
 import { createTitle, createPause } from './menus.js';
-import { createLanguages, createSettings } from './settings.js';
-import { createMore } from './diger.js';
+import { createLanguages } from './settings.js';
+import { createSettings } from './diger.js';
+import { createArrange } from './duzen.js';
 import { createQuick } from './quick.js';
+import { createCoins } from './coins.js';
 import { createStops } from './stops.js';
 import { createCard } from './kart.js';
 import { createHud } from './hud.js';
+import { createVoiceUI } from './ses.js';
+import { createOnline } from './online.js';
+import { createPerson } from './kisi.js';
+import { createRacePick } from './yarissec.js';
+import { createRaceSign } from './davet.js';
+import { createBoards } from './liste.js';
+import { createAccountPage } from './hesap.js';
+import { createSavePick } from './kayitsec.js';
 import { createGarage } from './garaj.js';
 import { createMapScreen } from './mapscreen.js';
 import { createTasks } from './tasks.js';
+import { createPhoneView } from './telefon.js';
+import { createGallery } from './telefon-galeri.js';
 import { createTouch } from './touch.js';
 
 /**
  * Arayüzün tek giriş noktası.
  *   createUI({ root, store, bus, input, actions, missions, world }) -> { update, open, close, back, screen, native, bind, el }
- * - world / missions yükleme bitince de verilebilir: ui.bind({ world, missions }).
+ * - world / missions / net yükleme bitince de verilebilir: ui.bind({ world, missions, net }).
  * - Oyunda bir ekran açıkken `ui.screen` ekran adıdır, oynarken null.
  * - Bir ekran açıkken Esc / M arayüzündür (yakalama aşamasında durdurulur); oynarken arayüz tuş dinlemez.
  * - ui.back() (Android geri tuşu, Esc): önce ekranın içinde açılanı kapatır, sonra bir üst ekrana, en sonda oyuna döner.
  * - ui.native: Android köprüsü (core/native.js); main.js kurduktan sonra verir. Titreşim ve "Çık" bunu kullanır.
  * - İsteğe bağlı eylemler: actions.drag(dx,dy), actions.zoom(d), actions.inset({left,right,top,bottom}) showroom'a aktarılır.
  */
+const CALM = new Set(['title', 'pause', 'online', 'account']); // iki kayıttan hangisi kalsın sorusu yalnız bu ekranların üstünde sorulur
 export function createUI(opts) {
   const { root, bus, input } = opts;
   const hudEl = h('div.layer'), screens = h('div.layer.screens'), host = h('div.ui', null, hudEl, screens), api = { native: null };
@@ -33,8 +46,8 @@ export function createUI(opts) {
   const act = (name, ...a) => { const f = opts.actions?.[name]; return f ? f(...a) : undefined; };
 
   const ctx = {
-    get store() { return opts.store; }, get world() { return opts.world; }, get missions() { return opts.missions; },
-    get native() { return api.native; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
+    get store() { return opts.store; }, get world() { return opts.world; }, get missions() { return opts.missions; }, /** Birlikte sürüş (net/index.js); açılışta bir an yoktur. */ get net() { return opts.net || null; }, /** Odadaki yarış, arkadaşının yanı (game/birlikte.js). */ get together() { return opts.together || null; },
+    get native() { return api.native; }, /** Oyundaki telefon (game/telefon.js) ve dosyaların paylaşıldığı yer (core/native.js files). */ get tel() { return opts.tel; }, /** Kask kamerasının kaydı (game/kask-kayit.js). */ get kask() { return opts.kask; }, get files() { return api.native?.files; }, get marker() { return opts.actions?.marker || null; }, get trial() { return opts.actions?.trial || null; },
     bus, input, act, sfx, has: n => !!opts.actions?.[n], hud: null, waypoint: null, touch: opts.touch ?? matchMedia('(pointer: coarse)').matches,
     host, open, back, leave,
     /** Bütün ekranları kapatıp sürüşe geç; başlıktan gelindiyse oyunu başlatır. fn önce çalışır. */
@@ -55,6 +68,7 @@ export function createUI(opts) {
     },
   };
 
+  ctx.voice = createVoiceUI(ctx); // konuşma: düğmesi göstergelerde, satırı oda sayfasında
   const hud = createHud(ctx), touch = createTouch(ctx); ctx.hints = touch.hints; ctx.toast = o => (top() ? tell : hud.toast)(o);
   /** Ekran açıkken göstergeler gizlidir: bildirim o zaman ekranın üstünde, altta ortada çıkar. */
   const note = h('div.note', { 'aria-live': 'polite' }); let noteT = 0;
@@ -62,22 +76,22 @@ export function createUI(opts) {
     clearTimeout(noteT); note.replaceChildren(h('div.toast.' + kind, null, h('b', null, text), sub && h('span', null, sub))); noteT = setTimeout(() => note.replaceChildren(), 3200);
   }
   const S = {
-    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), more: createMore(ctx),
-    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx),
-  };
-  hudEl.append(touch.el, hud.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
+    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), coins: createCoins(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), arrange: createArrange(ctx),
+    garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx), person: createPerson(ctx), racepick: createRacePick(ctx), board: createBoards(ctx), account: createAccountPage(ctx), saves: createSavePick(ctx), galeri: createGallery(ctx),
+  }, lens = createPhoneView(ctx), filming = toggler(host, 'telefonda');
+  hudEl.append(touch.el, hud.el, lens.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
   touch.resize(); // çentik payı ancak sayfaya eklenince okunur; uygulamada pay arayüzden önce gelir, ardından 'resize' gelmez
   const setOpen = toggler(host, 'open'), setTouch = toggler(host, 'touch');
   for (const k in S) { S[k].el.hidden = true; screens.append(S[k].el); }
   /** Finalin iri yazısı: göstergelerin üstünde, kart açılana dek. */
   const big = h('div.haykir', { 'aria-live': 'polite' }); host.insertBefore(big, screens);
-  screens.append(note);
+  const ask = createRaceSign(ctx); screens.append(ask.el, ctx.voice.ask, note); // yarış sorusu ekranların da üstündedir
 
   const top = () => stack[stack.length - 1] || null;
   function paint() {
     const now = top(); host.dataset.screen = now || ''; setOpen(!!now); if (now) big.textContent = ''; hudEl.inert = !!now;
     for (const k in S) S[k].el.hidden = k !== now;
-    if (now) touch.release(); else note.replaceChildren();
+    if (now) touch.release(); else { touch.level(); note.replaceChildren(); }
   }
   function hide(name) { S[name].close?.(); }
   /** Ekran aç. Başka bir ekran açıksa üstüne gelir, Esc ile ona dönülür. */
@@ -106,7 +120,7 @@ export function createUI(opts) {
   function close() { const cur = top(); if (!cur) return; hide(cur); stack.length = 0; paint(); document.activeElement?.blur?.(); sfx('close'); }
 
   // --- Klavye: yalnız ekran açıkken ---
-  const FOCUS = 'button:not(:disabled),input,textarea,[tabindex="0"]';
+  const writes = el => !!el?.matches?.('textarea,input:not([type=range])'), FOCUS = 'button:not(:disabled),input,textarea,[tabindex="0"]';
   const visible = el => el.offsetParent !== null || el.getClientRects().length > 0;
   function moveFocus(dx, dy) {
     const list = [...S[top()].el.querySelectorAll(FOCUS)].filter(visible), a = document.activeElement;
@@ -123,7 +137,7 @@ export function createUI(opts) {
     const now = top(); if (!now) return;
     const stop = () => { e.preventDefault(); e.stopImmediatePropagation(); };
     if (e.code === 'Escape') { stop(); if (!e.repeat) backKey(); return; }
-    if (e.target?.tagName === 'TEXTAREA' && e.code !== 'Tab') return; // yazı kutusunun kendi tuşları
+    if (writes(e.target) && e.code !== 'Tab') return; // yazı kutusunun kendi tuşları
     if (e.code === 'KeyM' && now === 'map') { stop(); if (!e.repeat) back(); return; }
     if ((e.code === 'Enter' || e.code === 'Space') && document.activeElement === S[now].el) { stop(); if (!e.repeat) primary(now)?.click(); return; }
     const slider = e.target?.type === 'range', d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
@@ -143,7 +157,7 @@ export function createUI(opts) {
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, drop, true);
 
   // --- Dokunmatik tarayıcının kendi hareketlerini kapat ---
-  for (const ev of ['gesturestart', 'gesturechange', 'contextmenu']) host.addEventListener(ev, e => { if (e.target?.tagName !== 'TEXTAREA') e.preventDefault(); }); // yazı kutusunda basılı tutunca Yapıştır çıkmalı
+  for (const ev of ['gesturestart', 'gesturechange', 'contextmenu']) host.addEventListener(ev, e => { if (!writes(e.target)) e.preventDefault(); }); // yazı kutusunda basılı tutunca Yapıştır çıkmalı
   host.addEventListener('touchmove', e => { if (e.cancelable && !e.target.closest?.('.scroll,input[type=range]')) e.preventDefault(); }, { passive: false });
   host.addEventListener('dblclick', e => e.preventDefault());
 
@@ -157,13 +171,13 @@ export function createUI(opts) {
 
   const coarse = matchMedia('(hover: none) and (pointer: coarse)');
   let forced = null; addEventListener('touchstart', () => { forced = true; if (input) input.lastDevice = 'touch'; }, { passive: true });
-  function resize() { for (const k in S) if (k === top()) S[k].resize?.(); hud.resize(); touch.resize(); }
+  function resize() { for (const k in S) if (k === top()) S[k].resize?.(); hud.resize(); touch.resize(); lens.resize(); }
   addEventListener('resize', resize);
   addEventListener('orientationchange', () => { resize(); setTimeout(resize, 350); }); // yan yatıştan öbür yana: ölçü aynı kalır, çentik payı geç gelir
   Object.defineProperty(api, 'screen', { get: top }); paint();
 
   return Object.assign(api, {
-    el: host, open, close, back: backKey,
+    el: host, open, close, back: backKey, ride: ctx.ride,
     /** Showroom sonradan kurulduysa odak ve boşluk bilgisini yeniden yollar. */
     showroomReady() { if (top() === 'garage') S.garage.sync(); },
     /** Oda kuruluyor: ne kadarı bitti (0..1). */
@@ -174,7 +188,8 @@ export function createUI(opts) {
     /** Her kare. `s` sözleşmedeki hud nesnesidir. */
     update(s) {
       ctx.hud = s; ctx.touch = forced ?? s?.touch ?? opts.touch ?? coarse.matches; setTouch(ctx.touch);
-      const now = top(); if (now) { S[now].update?.(s); return; } if (!s) return;
+      const now = top(); if (now) { S[now].update?.(s); if (CALM.has(now)) { if (S.account.due) open('account'); else if (S.saves.due) open('saves'); } return; } if (!s) return;
+      const up = !!opts.tel?.up; filming(up); lens.update(); if (up) return touch.idle(); // elinde telefon varken göstergeler ve sürüş düğmeleri çekilir
       hud.update(s); if (ctx.touch) touch.update(s); else touch.idle(); slowDown(s);
     },
   });

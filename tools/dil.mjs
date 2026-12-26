@@ -51,9 +51,9 @@ export function literals(src) {
 }
 
 /** Çevrilmeden kalan adlar: yerler, parkurlar, oyunun adı. İsteyen dil yine de karşılık yazabilir. */
-export const NAMES = new Set(['Scalara', 'Mount Cresta', 'Cresta', 'Cresta Peak', 'Pine Flow', 'Blackroot DH', 'Wild Goose', 'Pine Flow · Blackroot DH · Wild Goose', 'Garage 48', 'The Bike Shop', 'Junior Freeride']);
+export const NAMES = new Set(['Scalara', 'Mount Cresta', 'Cresta', 'Cresta Peak', 'Pine Flow', 'Blackroot DH', 'Wild Goose', 'Pine Flow · Blackroot DH · Wild Goose', 'Garage 48', 'The Bike Shop', 'Stepdown', 'Kai']);
 /** Uydurma markalar: bu sözle başlayan ürün adı her dilde aynıdır. */
-export const BRAND = /^(BT|Kubik|Ravine|Trax|Santa Luz|Ferrum|Aspire|Vulpa|Rokko|Marzano|Nordin|Manitoba|Sunrise|Cinder Creek|Shimada|Stram|Magma|Faith|Maxima|Swift|Intercont|Crank Cousins|Rendal|Dayton|ODE|SGD|Chroma|TwoUp|LT Design|Smythe|Chime|99%|Lett|COP|Nine Ten|Ride Theory)(?= |$)/;
+export const BRAND = /^(99%|Aspire|Bergtek|BT|Chime|Chroma|Cinder Creek|Commensal|COP|Crank Cousins|CTS|Dartmoon|Dayton|DGI|DMX|DR|DT Suisse|DVX|Ergan|Faith|Ferrum|Galfor|Gigant|Goride|Hadlow|Haze|Industry 10|Instant 360|Intercont|Kendo|Knott|Kris Kong|Kubik|Lett|LT Design|Magma|Manitoba|Marzano|Maxima|Michelon|Nine Ten|Nordin|ODE|Oniks|Profila|Race Phase|Ravine|Rendal|Ride Theory|Rockraider|Rokko|Rox|Santa Luz|SGD|Shimada|Smythe|Stram|Sunrise|Swift|Trax|TRQ|Truvatix|TwoUp|Vulpa|XTE)(?= |$)/;
 /** Karşılığı olmasa da olur: özel ad, marka, büyük harfle yazılmış tabela (SCALARA FREIGHT: firma yazısı gibi durur), harfsiz söz. */
 export const free = k => NAMES.has(k) || BRAND.test(k) || !/\p{Ll}/u.test(k.replace(/\{\w+\}/g, ''));
 
@@ -61,9 +61,9 @@ export const free = k => NAMES.has(k) || BRAND.test(k) || !/\p{Ll}/u.test(k.repl
  * Sırasını bekleyen yerler: başka kolda yeniden yazılıyor, burada hâlâ Türkçedir. O iş birleşince satırı sil, `node tools/dil.mjs tr` ile eksikleri doldur;
  * silinmezse sınama uyarır.
  */
-export const WAIT = [/^src\/world\/town[\w-]*\.js$/, /^src\/world\/kit-mosque\.js$/]; // yeni şehir (yap/harita)
+export const WAIT = [];
 /** Kataloğun başka kollarda yeniden adlandırılan bölümleri (yap/kask, yap/parca). */
-export const WAIT_SLOTS = ['helmet', 'goggles', 'armor', 'pads', 'gloves', 'shoes', 'brakes', 'tires', 'rims'];
+export const WAIT_SLOTS = ['armor', 'pads', 'shoes'];
 export const waiting = file => WAIT.some(w => w.test(file));
 
 /** Oyunun kaynak dosyaları (dil tabloları dışında), depo köküne göre. */

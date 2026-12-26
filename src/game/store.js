@@ -1,11 +1,13 @@
-import { ITEMS, SLOTS, byId, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
+import { FACTORY, ITEMS, SLOTS, byId, fits, sameModel, stock, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
+import { GIFTS, PACKS, STARTER, TASK_PAY, dayOf, dealPrice, saleAt, tasksOf } from '../data/market.js';
 import { LANGS, coins, dist, num as fmt, t } from '../i18n/index.js';
 
 /**
  * Kalıcı oyuncu kaydı: para, seviye, dolap, istatistik, ayarlar.
+ * loadout: şu an takılı olan her şey. builds[bisiklet]: o bisiklete takılmış, fabrikanınkinden farklı parçalar; binilen bisikletinkiler loadout'ta da durur, equip ikisini birlikte yazar.
  * `store.data` nesnesinin kimliği hiç değişmez (reset dahil); başka modüller referansını saklayabilir.
  */
-export const SAVE_KEY = 'junior-freeride', SAVE_VERSION = 2, START_MONEY = 500, MAX_LEVEL = 50;
+export const SAVE_KEY = 'junior-freeride', SAVE_VERSION = 3, START_MONEY = 500, MAX_LEVEL = 50;
 const AUTOSAVE_MS = 5000;
 
 /** Bir seviyeye ulaşmak için gereken TOPLAM deneyim: 2→500, 3→1500, 5→5000, 7→10500, 10→22500. */
@@ -16,20 +18,28 @@ export const levelProgress = d => d.level >= MAX_LEVEL ? 1 : (d.xp - xpForLevel(
 
 const FREE = ITEMS.filter(i => !i.price).map(i => i.id);
 /** İstatistikler. dist ve crashes değerlerini main.js işler, gerisini missions.js. dist m, time/air s, topSpeed km/sa, drop ve stairs m; kalanlar adet/puan. */
-const STATS = { dist: 0, stairs: 0, time: 0, air: 0, drop: 0, topSpeed: 0, combo: 0, combos: 0, tricks: 0, perfect: 0, crashes: 0, transfers: 0, chain: 0, raceWins: 0, zoneWins: 0, deliveries: 0, simitSold: 0, earned: 0, spent: 0 };
+const STATS = { dist: 0, stairs: 0, time: 0, air: 0, drop: 0, topSpeed: 0, combo: 0, combos: 0, tricks: 0, perfect: 0, crashes: 0, transfers: 0, stairRun: 0, wheelie: 0, raceWins: 0, zoneWins: 0, deliveries: 0, simitSold: 0, earned: 0, spent: 0 };
 /**
- * assist: sürüş yardımı. controls: dokunmatik düzen ('basit' kendiliğinden pedallar). steerBy: 'cubuk' | 'tus' (sol/sağ düğmesi). hand: zıpla düğmesinin eli.
+ * assist: sürüş yardımı. controls: dokunmatik düzen. pedal: 'elle' (çubuğu ileri it) | 'oto' (bisiklet kendi pedallar). steerBy: 'cubuk' | 'tus' (sol/sağ düğmesi) | 'egim' (telefonu eğ). steerPower: yönün sertliği. own: kendi düzeni (ui/padlayout.js readOwn). hand: zıpla düğmesinin eli.
  * padScale / padAlpha: düğme boyu ve saydamlığı. buzz: titreşim. fps: kare hızı sınırı. autoLevel / autoKey: ölçülen görüntü kademesi ve ölçüldüğü ekran kartı.
- * lang: oyuncunun seçtiği dil; boşsa telefonunki.
+ * lang: oyuncunun seçtiği dil; boşsa telefonunki. bol: sınırsız para ('acik' | 'kapali'); boşsa oyuncu seçmemiştir, createStore'un bol seçeneği karar verir.
  */
-const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, sens: 1, invert: false, cam: 0, hour: 17, assist: 'kolay', controls: 'basit', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, buzz: true, fps: 'auto', olcum: true, autoLevel: '', autoKey: '', lang: '' };
-const LIMITS = { sound: [0, 1], music: [0, 1], sens: [0.1, 5], hour: [0, 24], cam: [0, 3], padScale: [0.75, 1.5], padAlpha: [0.25, 1] };
-const CHOICES = { quality: ['auto', 'low', 'mid', 'high'], assist: ['kolay', 'normal', 'pro'], controls: ['basit', 'klasik'], steerBy: ['cubuk', 'tus'], hand: ['sag', 'sol'], fps: ['auto', '30', '60', 'max'], autoLevel: ['', 'low', 'mid', 'high'], lang: ['', ...LANGS.map(l => l.code)] };
+const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, hub: 1, voices: 1, talk: '', sens: 1, invert: false, cam: 0, bas: 50, kayit: 'gor', kayitsayi: false, anlar: 'kapali', hour: 17, assist: 'kolay', controls: 'basit', pedal: 'elle', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, own: '', steerPower: 1, buzz: true, fps: 'auto', olcum: true, rivals: true, autoLevel: '', autoKey: '', lang: '', bol: '' };
+const LIMITS = { sound: [0, 1], music: [0, 1], hub: [0, 1.5], voices: [0, 1], sens: [0.1, 5], hour: [0, 24], cam: [0, 3], bas: [0, 100], padScale: [0.75, 1.5], padAlpha: [0.25, 1], steerPower: [0.6, 1.5] };
+const CHOICES = { kayit: ['gor', 'kask'], anlar: ['kapali', 'acik'], quality: ['auto', 'low', 'mid', 'high'], assist: ['kolay', 'normal', 'pro'], controls: ['basit', 'klasik'], pedal: ['elle', 'oto'], steerBy: ['cubuk', 'tus', 'egim'], hand: ['sag', 'sol'], fps: ['auto', '30', '60', 'max'], autoLevel: ['', 'low', 'mid', 'high'], lang: ['', ...LANGS.map(l => l.code)], bol: ['', 'acik', 'kapali'], talk: ['', 'on', 'off'] };
 
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const num = (v, d = 0, a = 0, b = 1e12) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
 const nums = o => { const r = {}; if (isObj(o)) for (const k of Object.keys(o)) if (Number.isFinite(o[k])) r[k] = o[k]; return r; };
-const fresh = () => ({ v: SAVE_VERSION, money: START_MONEY, xp: 0, level: 1, owned: [...FREE], loadout: { ...DEFAULT_LOADOUT }, done: {}, best: {}, found: [], ghosts: {}, stats: { ...STATS }, settings: { ...SETTINGS } });
+const fresh = () => ({ v: SAVE_VERSION, money: START_MONEY, xp: 0, level: 1, owned: [...FREE], loadout: { ...DEFAULT_LOADOUT }, builds: {}, done: {}, best: {}, found: [], ghosts: {}, stats: { ...STATS }, settings: { ...SETTINGS }, market: marketOf() });
+/** Coin dükkânının oyuncudaki hâli. step: alınacak hediyenin sırası, got: hediyenin en son alındığı gün, day: görevlerin günü, base: o günün başındaki sayılar, paid: alınan görevler, bought: satın alma sayısı, starter: başlangıç paketi alındı, seen: işlenmiş satın alma fişleri. */
+function marketOf(m) { const o = isObj(m) ? m : {}, L = (a, f) => (Array.isArray(a) ? a.filter(f) : []); return { step: num(o.step) % GIFTS.length | 0, got: num(o.got), day: num(o.day), base: nums(o.base), paid: L(o.paid, i => i === 0 || i === 1 || i === 2), bought: num(o.bought), starter: o.starter === true, seen: L(o.seen, s => typeof s === 'string').slice(-200) }; }
+
+const known = id => (typeof id === 'string' && Object.hasOwn(byId, id) ? byId[id] : null);
+/** Bisikletin kurulumunda kalabilecek parçalar: sahip olunan, ona uyan, fabrikadan gelmeyen. */
+function buildOf(raw, bike, owned) { const r = {}; if (isObj(raw)) for (const slot in FACTORY) { const it = known(raw[slot]); if (it?.slot === slot && it.price > 0 && owned.includes(it.id) && fits(it, bike) && it !== stock(bike, slot)) r[slot] = it.id; } return r; }
+/** Baştan yapılan şehirde yolu değişen hatlar -> eski yolda kolay düzeyin altın, gümüş ve bronz süresi (sn). */
+const OLD_LINES = { tepedenLimana: [43, 59.4, 102], gecitler: [44, 61.6, 105], batiHatti: [56, 78.4, 133.5] };
 
 /** Eski sürüm kaydını bir sonrakine taşıyan adımlar: MIGRATE[n] n -> n+1. Alınmış hiçbir şey, para ve madalya eksilmez. */
 const MIGRATE = {
@@ -41,8 +51,18 @@ const MIGRATE = {
     const without = (o, k) => { if (!isObj(o)) return o; const r = { ...o }; delete r[k]; return r; }, L = 'tepedenLimana', done = without(raw.done, 'tutorial'), t = isObj(raw.best) && raw.best[L];
     if (t > 0 && isObj(done) && !done['md:' + L]) { const m = 3 - [42, 58, 100].filter(s => t > s).length; if (m) done['md:' + L] = m; } // ilk sürüm madalyayı yazmıyor, dereceden çıkarıyordu: o yolun kolaydaki süreleri
     const loadout = isObj(raw.loadout) ? { ...raw.loadout } : raw.loadout, bought = slot => Array.isArray(raw.owned) && raw.owned.some(id => Object.hasOwn(byId, id) && byId[id].slot === slot && byId[id].price > 0);
-    if (isObj(loadout)) { if (loadout.helmet === 'he_bere' && !bought('helmet')) loadout.helmet = 'he_mahalle'; if (loadout.pants === 'pt_kot' && !bought('pants')) loadout.pants = 'pt_junior'; }
+    if (isObj(loadout)) { if (loadout.helmet === 'he_bere' && !bought('helmet')) loadout.helmet = DEFAULT_LOADOUT.helmet; if (loadout.pants === 'pt_kot' && !bought('pants')) loadout.pants = 'pt_junior'; }
     return { ...raw, loadout, done, best: without(raw.best, L), ghosts: without(raw.ghosts, L) };
+  },
+  /**
+   * 3.0. Her bisiklet kendi parçalarını saklar. O güne dek boya, jant, fren ve lastik hangi bisiklete binilirse ona takılırdı: sahip olunan her bisiklette kalırlar (fren ve lastik
+   * fabrikanınkinden iyiyse), görünen hiçbir şey değişmez. Şehir baştan yapıldı: eski yolların derecesi ve hayaleti yenileriyle yarışamaz, madalyaları kalır.
+   */
+  2(raw) {
+    const l = isObj(raw.loadout) ? raw.loadout : {}, builds = {}, done = isObj(raw.done) ? { ...raw.done } : raw.done, best = isObj(raw.best) ? { ...raw.best } : raw.best, ghosts = isObj(raw.ghosts) ? { ...raw.ghosts } : raw.ghosts;
+    for (const id of [...FREE, ...(Array.isArray(raw.owned) ? raw.owned : [])]) { const bike = known(id); if (bike?.slot !== 'bike') continue; const b = builds[id] = { paint: l.paint, rims: l.rims }; for (const s of ['brakes', 'tires']) if (id === l.bike || known(l[s])?.price > stock(bike, s).price) b[s] = l[s]; }
+    for (const [id, times] of Object.entries(OLD_LINES)) { const t = isObj(best) && best[id], medal = t > 0 ? 3 - times.filter(s => t > s).length : 0; if (medal && isObj(done) && !done['md:' + id]) done['md:' + id] = medal; for (const o of [best, ghosts]) if (isObj(o)) delete o[id]; }
+    return { ...raw, builds, done, best, ghosts };
   },
 };
 
@@ -52,9 +72,8 @@ export function repairSave(raw) {
   for (let v = num(raw.v, SAVE_VERSION, 0); v < SAVE_VERSION; v++) raw = MIGRATE[v]?.(raw) || raw;
   d.money = Math.round(num(raw.money, START_MONEY)); d.xp = Math.round(num(raw.xp)); d.level = levelForXp(d.xp);
   if (Array.isArray(raw.owned)) d.owned = [...new Set([...FREE, ...raw.owned.filter(id => typeof id === 'string' && Object.hasOwn(byId, id))])];
-  if (isObj(raw.loadout)) for (const { id: slot } of SLOTS) { const id = raw.loadout[slot]; if (d.owned.includes(id) && byId[id].slot === slot) d.loadout[slot] = id; }
-  // Fabrika donanımından önceki kayıt: alınmış bisikletlerin parçaları bir kez verilir, binilende daha iyiyse takılır
-  const kits = d.owned.flatMap(id => byId[id].kit || []).filter(id => !d.owned.includes(id)); if (kits.length) { const l = withBike(d.loadout, d.loadout.bike); d.owned = [...new Set([...d.owned, ...kits])]; for (const s of ['brakes', 'tires']) if (kits.includes(l[s])) d.loadout[s] = l[s]; }
+  if (isObj(raw.loadout)) for (const { id: slot } of SLOTS) { const id = raw.loadout[slot]; if (!FACTORY[slot] && d.owned.includes(id) && byId[id].slot === slot) d.loadout[slot] = id; }
+  const { bike } = d.loadout, builds = isObj(raw.builds) ? raw.builds : { [bike]: raw.loadout }; for (const id of d.owned) if (byId[id].slot === 'bike') { const b = buildOf(builds[id], byId[id], d.owned); if (Object.keys(b).length) d.builds[id] = b; } d.loadout = withBike(d.loadout, bike, d.builds[bike]);
   d.done = nums(raw.done); d.best = nums(raw.best);
   if (Array.isArray(raw.found)) d.found = [...new Set(raw.found.filter(i => Number.isInteger(i) && i >= 0))];
   if (isObj(raw.ghosts)) for (const k of Object.keys(raw.ghosts)) { const g = raw.ghosts[k]; if (isObj(g) && Array.isArray(g.o) && typeof g.d === 'string') d.ghosts[k] = g; }
@@ -63,16 +82,17 @@ export function repairSave(raw) {
     if (!['string', 'number', 'boolean'].includes(typeof v) || (typeof v === 'number' && !Number.isFinite(v)) || (CHOICES[k] && !CHOICES[k].includes(v))) continue;
     d.settings[k] = LIMITS[k] ? num(v, d.settings[k], ...LIMITS[k]) : v;
   }
-  d.settings.cam = Math.round(d.settings.cam);
+  d.settings.cam = Math.round(d.settings.cam); d.market = marketOf(raw.market); if (isObj(raw.net)) d.net = raw.net; // birlikte sürüş kimliği (net/account.js)
   return d;
 }
 
 /** Tarayıcı depolaması; gizli modda ya da node'da null döner. */
 function browserStorage() { try { const s = globalThis.window?.localStorage, k = SAVE_KEY + '.dene'; s.setItem(k, '1'); s.removeItem(k); return s; } catch { return null; } }
 
-export function createStore(bus, { storage = browserStorage(), autosave = AUTOSAVE_MS } = {}) {
+/** bol: oyuncu daha seçmediyse sınırsız para açık gelir ve öyle yazılır (sonraki sürüm seçeneği kaldırsa da bu telefonda açık kalır). */
+export function createStore(bus, { storage = browserStorage(), autosave = AUTOSAVE_MS, bol = false, now = Date.now } = {}) {
   let timer = 0;
-  const data = load();
+  const data = load(); if (bol && !data.settings.bol) data.settings.bol = 'acik';
 
   function load() {
     let text = null; try { text = storage?.getItem(SAVE_KEY) ?? null; } catch { /* erişim yok: bellekte çalış */ }
@@ -91,24 +111,47 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   const touch = () => { if (!timer) { timer = setTimeout(save, autosave); timer.unref?.(); } };
 
   const owned = id => data.owned.includes(id);
+  /** Sınırsız para: alışveriş kasadan bir şey eksiltmez, seviye kilidi de yoktur. Sürerken kazanılan yine birikir; kapatınca o para görünür, alınanlar dolapta kalır. */
+  const rich = () => data.settings.bol === 'acik', /** Seviyesi yetiyor mu? */ open = it => rich() || (it.level || 1) <= data.level;
+  /** Bugünkü fiyatı. Satın alınmış bir parçanın başka rengi dörtte birine gelir: aynı çatala iki kez tam para verilmez. */
+  function cost(id) { const it = byId[id]; return FACTORY[it.slot] && data.owned.some(o => byId[o].price > 0 && sameModel(byId[o], it)) ? Math.round(it.price / 40) * 10 : it.slot === 'bike' ? dealPrice(it.price, saleAt(now())?.off(id)) : it.price; }
   /** Alınabilir mi? { ok, code: 'ok' | 'unknown' | 'owned' | 'level' | 'money' } */
   function canBuy(id) {
     const it = Object.hasOwn(byId, id) ? byId[id] : null;
-    const code = !it ? 'unknown' : owned(id) ? 'owned' : (it.level || 1) > data.level ? 'level' : it.price > data.money ? 'money' : 'ok'; return { ok: code === 'ok', code };
+    const code = !it ? 'unknown' : owned(id) ? 'owned' : !open(it) ? 'level' : !rich() && cost(id) > data.money ? 'money' : 'ok'; return { ok: code === 'ok', code };
   }
-  /** Bisiklet fabrika donanımıyla gelir; takılı olandan iyi parçaları hemen takılır (withBike). */
-  function buy(id) {
-    const r = canBuy(id); if (!r.ok) return r;
-    const it = byId[id]; data.owned.push(id); data.stats.spent += it.price; if (it.kit) { const l = withBike(data.loadout, id); for (const p of it.kit) { if (!owned(p)) data.owned.push(p); if (l[byId[p].slot] === p) equip(p); } } money(-it.price, it.name); touch(); bus.emit('buy', { id }); return r;
-  }
+  function buy(id) { const r = canBuy(id); if (!r.ok) return r; const price = rich() ? 0 : cost(id); data.owned.push(id); data.stats.spent += price; money(-price, byId[id].name); touch(); bus.emit('buy', { id }); return r; }
   /** Hediye: bedelsiz dolaba girer; o yuvada hâlâ başlangıç parçası varsa hemen takılır. Zaten varsa false. */
   function gift(id) {
     const it = Object.hasOwn(byId, id) ? byId[id] : null; if (!it || owned(id)) return false;
     data.owned.push(id); touch(); bus.emit('gift', { id }); if (!byId[data.loadout[it.slot]]?.price) equip(id); return true;
   }
+  /** Bisiklet kendi kurulumuyla gelir; parça binilen bisiklete takılır ve onda kalır. Uymayan parça takılmaz; fabrikadan gelenin aynısı fabrika parçasıdır. */
   function equip(id) {
-    if (!owned(id)) return false; const slot = byId[id].slot; if (data.loadout[slot] === id) return true;
-    data.loadout[slot] = id; touch(); bus.emit('equip', { id, slot }); return true;
+    if (!owned(id)) return false; const it = byId[id], { slot } = it, l = data.loadout, bike = byId[l.bike];
+    if (FACTORY[slot]) { if (!fits(it, bike)) return false; if (!it.price || it === stock(bike, slot)) id = FACTORY[slot]; } if (l[slot] === id) return true;
+    if (slot === 'bike') Object.assign(l, withBike(l, id, data.builds[id])); else l[slot] = id;
+    if (FACTORY[slot]) { const b = data.builds[bike.id] = { ...data.builds[bike.id], [slot]: id }; if (id === FACTORY[slot]) delete b[slot]; if (!Object.keys(b).length) delete data.builds[bike.id]; }
+    touch(); bus.emit('equip', { id, slot }); return true;
+  }
+  /* Coin dükkânı (data/market.js) */
+  const M = () => data.market;
+  /** Bugünün hediyesi: { step, money, ready }. Kaçırılan gün sırayı bozmaz; saati geri alınmış telefonda yeniden verilmez. */
+  const daily = () => ({ step: M().step, money: GIFTS[M().step], ready: dayOf(now()) > M().got });
+  function takeDaily() { const g = daily(); if (!g.ready) return 0; const m = M(); m.got = dayOf(now()); m.step = (m.step + 1) % GIFTS.length; money(g.money, 'daily'); save(); return g.money; }
+  /** Günün üç görevi: [{ name, n, at: yapılan, done, paid }]. Yeni günde sayılar o andan başlar. */
+  function tasks() {
+    const m = M(), day = dayOf(now()); if (day > m.day) { Object.assign(m, { day, base: {}, paid: [] }); for (const q of tasksOf(day)) m.base[q.stat] = data.stats[q.stat] || 0; touch(); }
+    return tasksOf(m.day).map((q, i) => { const at = Math.min(q.n, Math.max(0, Math.floor((data.stats[q.stat] || 0) - (m.base[q.stat] || 0)))); return { name: q.name, n: q.n, at, done: at >= q.n, paid: m.paid.includes(i), money: TASK_PAY }; });
+  }
+  function takeTask(i) { const q = tasks()[i]; if (!q?.done || q.paid) return 0; M().paid.push(i); money(q.money, 'daily'); save(); return q.money; }
+  /** Alınmayı bekleyen hediye ve görev sayısı. */
+  const waiting = () => +daily().ready + tasks().filter(q => q.done && !q.paid).length;
+  const starter = () => !M().starter && data.stats.time >= STARTER.after && !owned(STARTER.items[0]);
+  /** Mağazanın onayladığı satın alma. receipt: mağazanın fişi; aynı fiş bir kez işlenir. İlk Coin paketi iki kat gelir. Verilen Coin'i döndürür, tanınmayan ya da işlenmiş fişte 0. */
+  function grant(id, receipt) {
+    const p = PACKS.find(q => q.id === id) || (id === STARTER.id && STARTER), m = M(); if (!p || !receipt || m.seen.includes(receipt)) return 0; const pack = p !== STARTER, n = p.coins * (pack && !m.bought ? 2 : 1); m.seen.push(receipt);
+    if (pack) m.bought++; else { m.starter = true; for (const it of p.items) gift(it); } money(n, 'shop'); save(); return n;
   }
   /** quiet: olay yayılmaz; sürerken kazanılan kesede birikir, toplamı sonra bir kez duyurulur (missions-purse.js). */
   function money(n, why = '', quiet = false) {
@@ -122,9 +165,9 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   function setting(k, v) { if (v === undefined) return data.settings[k]; data.settings[k] = LIMITS[k] ? num(v, SETTINGS[k], ...LIMITS[k]) : v; touch(); bus.emit('setting', { key: k, value: data.settings[k] }); return data.settings[k]; }
   /** İstatistik işle. mode 'add' toplar, 'max' rekoru saklar. */
   function stat(k, v, mode = 'add') { const o = data.stats[k] || 0; if (!Number.isFinite(v)) return o; const n = mode === 'max' ? Math.max(o, v) : o + v; if (n !== o) { data.stats[k] = n; touch(); } return n; }
-  /** İlerlemenin yerine next geçer, ayarlar kalır. */
+  /** İlerlemenin yerine next geçer; ayarlar ve birlikte sürüş kimliği telefonda kalır (kayıt kodu kimseyi başka sunucuya götüremesin). */
   function swap(next) {
-    const { settings, loadout } = data; Object.assign(data, next, { settings }); save(); bus.emit('reset', {});
+    const { settings, loadout, net } = data; Object.assign(data, next, { settings, net }); save(); bus.emit('reset', {});
     for (const slot in data.loadout) if (data.loadout[slot] !== loadout[slot]) bus.emit('equip', { id: data.loadout[slot], slot }); // modeller eski donanımda kalmasın
   }
   const reset = () => swap(fresh()), /** Başka aygıttan taşınan kaydı alır (savecode.js). */ adopt = raw => swap(repairSave(raw));
@@ -134,7 +177,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   w?.addEventListener?.('pagehide', flush);
   globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
-  return { data, buy, canBuy, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, xpK: () => levelProgress(data), get persistent() { return !!storage; } };
+  return { data, buy, canBuy, cost, sale: () => saleAt(now()), daily, takeDaily, tasks, takeTask, waiting, starter, grant, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, open, xpK: () => levelProgress(data), get rich() { return rich(); }, /** Ekranda yazan para. */ get purse() { return rich() ? Infinity : data.money; }, get persistent() { return !!storage; } };
 }
 
 /** Duraklatma/garaj ekranı için hazır istatistik satırları: [{label, value}] */
@@ -142,7 +185,7 @@ export function statRows(d) {
   const s = d.stats, h = Math.floor(s.time / 3600), m = Math.floor(s.time / 60) % 60;
   return [
     [t('Time on the bike'), h ? t('{h} h {m} min', { h, m }) : t('{m} min', { m })], [t('Distance'), t('{n} km', { n: fmt(s.dist / 1000, 1) })], [t('Top speed'), t('{n} km/h', { n: fmt(s.topSpeed, 0) })],
-    [t('Longest air'), t('{n} s', { n: fmt(s.air, 2) })], [t('Biggest drop'), t('{n} m', { n: fmt(s.drop, 1) })], [t('Best combo'), fmt(s.combo, 0)], [t('Transfers'), fmt(s.transfers)],
-    [t('Transfers in a row'), fmt(s.chain)], [t('Perfect landings'), fmt(s.perfect)], [t('Deliveries'), fmt(s.deliveries)], [t('Crashes'), fmt(s.crashes)], [t('Coins earned'), coins(s.earned)],
+    [t('Longest air'), t('{n} s', { n: fmt(s.air, 2) })], [t('Biggest drop'), t('{n} m', { n: fmt(s.drop, 1) })], [t('Longest wheelie'), t('{n} m', { n: fmt(s.wheelie, 0) })], [t('Best combo'), fmt(s.combo, 0)], [t('Transfers'), fmt(s.transfers)],
+    [t('Stair to stair in a row'), fmt(s.stairRun)], [t('Perfect landings'), fmt(s.perfect)], [t('Deliveries'), fmt(s.deliveries)], [t('Crashes'), fmt(s.crashes)], [t('Coins earned'), coins(s.earned)],
   ].map(([label, value]) => ({ label, value }));
 }

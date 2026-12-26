@@ -1,15 +1,28 @@
+import { FACTORY, PARTS, fits, stockHub } from './parts.js';
+export { FACTORY, fits, partClass, sameModel } from './parts.js';
+
 /**
- * Oyundaki tüm bisiklet, parça ve ekipmanlar. Marka ve ürün adları uydurmadır, her dilde aynıdır (çevrilmez). Öteki sözler İngilizcedir, ekrana basan t() ile çevirir.
+ * Oyundaki tüm bisiklet, parça ve ekipmanlar (boya ve bisiklet parçaları parts.js'te). Marka ve ürün adları uydurmadır, her dilde aynıdır (çevrilmez). Öteki sözler İngilizcedir, ekrana basan t() ile çevirir.
  * stats 0..100. Görünüm alanları (geo, colors, style...) models/bike.js ve models/rider.js tarafından okunur.
  */
 export const SLOTS = [
   { id: 'bike', name: 'Bike', group: 'bisiklet' },
   { id: 'paint', name: 'Paint', group: 'bisiklet' },
-  { id: 'brakes', name: 'Brakes', group: 'bisiklet' },
-  { id: 'tires', name: 'Tyres', group: 'bisiklet' },
-  { id: 'rims', name: 'Rims', group: 'bisiklet' },
+  { id: 'paint2', name: 'Second colour', group: 'bisiklet' },
+  { id: 'fork', name: 'Fork', group: 'parca' },
+  { id: 'shock', name: 'Shock', group: 'parca' },
+  { id: 'brakes', name: 'Brakes', group: 'parca' },
+  { id: 'rotor', name: 'Discs', group: 'parca' },
+  { id: 'tires', name: 'Tyres', group: 'parca' },
+  { id: 'rims', name: 'Rims', group: 'parca' },
+  { id: 'hub', name: 'Rear hub', group: 'parca' },
+  { id: 'bar', name: 'Handlebar', group: 'parca' },
+  { id: 'grips', name: 'Grips', group: 'parca' },
+  { id: 'saddle', name: 'Saddle', group: 'parca' },
+  { id: 'pedals', name: 'Pedals', group: 'parca' },
   { id: 'helmet', name: 'Helmet', group: 'koruma' },
   { id: 'goggles', name: 'Goggles', group: 'koruma' },
+  { id: 'camera', name: 'Camera|on the helmet', group: 'koruma' },
   { id: 'armor', name: 'Chest guard', group: 'koruma' },
   { id: 'pads', name: 'Knee pads', group: 'koruma' },
   { id: 'jersey', name: 'Jersey', group: 'kiyafet' },
@@ -19,97 +32,116 @@ export const SLOTS = [
 ];
 
 // geo: wheelR / wheelRr ön ve arka teker yarıçapı (lastik dahil, m; wheelRr yoksa ikisi aynı), wheelbase dingil mesafesi, hta kafa açısı (derece),
-// travelF/R süspansiyon yolu (m), fork 'single'|'dual' (çift taç), shock arka amortisör var mı, bars gidon genişliği, rise gidon yükselişi, stem boğaz boyu.
+// travelF/R süspansiyon yolu (m; önde çatalın ekseni boyunca, arkada düşey), fork 'single'|'dual' (çift taç), shock arka amortisör var mı, bars gidon genişliği, rise gidon yükselişi, stem boğaz boyu, disc: fabrika diski (yoksa freninki).
 // Eklem noktaları models/bike-spec.js'te. desc: ne işe yarar, en çok beş kelime.
-// Fabrika donanımı [fren, lastik]: bisiklet bunlarla satılır, alınınca parçalar da dolaba girer. Sınıfına yakışanlar; yükseltmeye yer kalır.
+// Fabrika donanımı [fren, lastik, istenirse disk]: br_orj ve ti_orj bu bisiklette hangi parçadır (worn). Sınıfına yakışanlar; yükseltmeye yer kalır.
 const KIT = {
-  marti: ['br_tel', 'ti_std'], yoruk: ['br_h2', 'ti_dirt'], keci: ['br_h2', 'ti_kaldirim'], cakal: ['br_h2', 'ti_kaldirim'], poyraz: ['br_h2', 'ti_dirt'], sahin: ['br_h4', 'ti_dh'],
-  kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim'], firtina: ['br_h4', 'ti_dh'], kackar: ['br_h4', 'ti_tan'], ida: ['br_pro', 'ti_tan'],
+  marti: ['br_tel', 'ti_std'], yoruk: ['br_h2', 'ti_dirt'], keci: ['br_h2', 'ti_kaldirim_s'], cakal: ['br_h2', 'ti_kaldirim_s'], poyraz: ['br_h2', 'ti_dirt'], sahin: ['br_h4', 'ti_dh'],
+  kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim_s'], firtina: ['br_h4', 'ti_spear'], kackar: ['br_h4', 'ti_spear'], ida: ['br_pro', 'ti_spear'], kasirga: ['br_cipher', 'ti_spear_sari'], devran: ['br_cipher', 'ti_spear'], yaman: ['br_trq', 'ti_tacky'], kaya: ['br_guild', 'ti_hawk'], ari: ['br_pro_gumus', 'ti_kendo', 'di_faith_gumus'],
 };
-const B = (id, name, price, desc, stats, geo, colors, level = 1) => ({ slot: 'bike', id, name, price, desc, stats, geo, colors, kit: KIT[id], level });
+const B = (id, name, price, desc, stats, geo, colors) => ({ slot: 'bike', id, name, price, desc, stats, geo, colors, kit: KIT[id] }); // seviye kilidi yok: kilit fiyattır (docs/devir/gorev-ekonomi.md)
 export const ITEMS = [
   B('marti', 'Kubik Scope', 0, 'Short stairs and kerbs',
-    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.352, wheelbase: 1.15, hta: 67, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.02, stem: 0.05 }, { frame: '#1e7fd0', accent: '#fbf7ee', fork: '#2a2d31' }),
+    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.356, wheelbase: 1.17, hta: 65, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.78, rise: 0.02, stem: 0.045 }, { frame: '#1490f0', accent: '#ffffff', fork: '#17181a' }),
   B('yoruk', 'Ravine Zeno', 6500, 'Long stairs, forest trails',
-    { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.03, stem: 0.04 }, { frame: '#8a2331', accent: '#efe2c6', fork: '#17181b' }),
-  B('keci', 'Ferrum Billy Goat', 8500, 'Jumps, barspins, tailwhips',
-    { speed: 46, accel: 62, jump: 70, air: 82, susp: 32, agility: 85 }, { wheelR: 0.338, wheelbase: 1.06, hta: 69, travelF: 0.1, travelR: 0, fork: 'single', shock: false, bars: 0.76, rise: 0.07, stem: 0.04 }, { frame: '#e8e2d2', accent: '#d9532c', fork: '#17181a' }, 2),
-  B('cakal', 'Aspire Jackal 24', 11000, 'Walls, rails, stair gaps',
-    { speed: 42, accel: 74, jump: 80, air: 86, susp: 24, agility: 96 }, { wheelR: 0.31, wheelbase: 0.99, hta: 70.5, travelF: 0.08, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.09, stem: 0.04 }, { frame: '#e0b21c', accent: '#17181a', fork: '#17181a' }, 3),
-  B('poyraz', 'BT Ibex', 14000, 'Pedal up, fly down',
-    { speed: 64, accel: 66, jump: 58, air: 58, susp: 60, agility: 66 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.25, hta: 64, travelF: 0.17, travelR: 0.16, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#1f8a83', accent: '#f2c230', fork: '#1a1c1f' }, 3),
-  B('sahin', 'Trax Recess', 19000, 'Park laps, big jumps',
-    { speed: 64, accel: 64, jump: 74, air: 76, susp: 72, agility: 76 }, { wheelR: 0.352, wheelbase: 1.245, hta: 63.8, travelF: 0.18, travelR: 0.18, fork: 'single', shock: true, bars: 0.8, rise: 0.035, stem: 0.04 }, { frame: '#bf8f3f', accent: '#17181a', fork: '#17181b' }, 4),
-  B('kartal', 'Ravine Newton', 24000, 'Big drops, roof to roof',
-    { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.352, wheelbase: 1.235, hta: 63.5, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#d6402b', accent: '#17181a', fork: '#d8b04a', text: '#fbf3e2' }, 5),
-  B('taklaci', 'BT Dirt Crush', 31000, 'Flips and tailwhips',
-    { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.338, wheelbase: 1.1, hta: 68.5, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.77, rise: 0.06, stem: 0.04 }, { frame: '#12a0a8', accent: '#fbf7ee', fork: '#17181a' }, 6),
-  B('firtina', 'BT Monday', 36000, 'Steep, rocky, race ready',
-    { speed: 86, accel: 64, jump: 64, air: 58, susp: 92, agility: 58 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#23262b', accent: '#ff8a1f', fork: '#101113' }, 7),
-  B('kackar', 'Santa Luz Drifter', 45000, 'Light, goes anywhere',
-    { speed: 82, accel: 86, jump: 70, air: 70, susp: 74, agility: 82 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#1f4a40', accent: '#d9a066', fork: '#17181b' }, 8),
-  B('ida', 'Kubik 220', 60000, 'Fastest on race day',
-    { speed: 97, accel: 84, jump: 84, air: 82, susp: 96, agility: 82 }, { wheelR: 0.37, wheelbase: 1.275, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#f3f1ea', accent: '#1747a6', fork: '#c9a03c' }, 10),
+    { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.025, stem: 0.04 }, { frame: '#009a60', accent: '#f3e3bb', fork: '#ecdcb4' }),
+  B('kaya', 'Rockraider Street', 15000, 'Kerbs, stairs, whole city',
+    { speed: 48, accel: 64, jump: 60, air: 64, susp: 38, agility: 78 }, { wheelR: 0.3365, wheelbase: 1.09, hta: 65, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.034, stem: 0.04 }, { frame: '#26282b', accent: '#b8b8b3', text: '#b8b8b3', fork: '#0a0b0c' }),
+  B('ari', 'Dartmoon Wasp', 32000, 'Big fork, tough simple frame',
+    { speed: 55, accel: 62, jump: 68, air: 70, susp: 55, agility: 72 }, { wheelR: 0.358, wheelbase: 1.2027, hta: 63, travelF: 0.18, travelR: 0, fork: 'single', shock: false, bars: 0.8, rise: 0.030, stem: 0.04 }, { frame: '#a4a7aa', accent: '#8d2f94', text: '#141518', fork: '#5e6267' }),
+  B('keci', 'Ferrum Billy Goat', 25000, 'Jumps, barspins, tailwhips',
+    { speed: 46, accel: 62, jump: 70, air: 82, susp: 32, agility: 85 }, { wheelR: 0.338, wheelbase: 1.06, hta: 69, travelF: 0.1, travelR: 0, fork: 'single', shock: false, bars: 0.76, rise: 0.07, stem: 0.04 }, { frame: '#e8ecef', accent: '#f2560a', text: '#121214', fork: '#f2560a' }),
+  B('cakal', 'Aspire Jackal 24', 42000, 'Walls, rails, stair gaps',
+    { speed: 42, accel: 74, jump: 80, air: 86, susp: 24, agility: 96 }, { wheelR: 0.31, wheelbase: 0.99, hta: 70.5, travelF: 0.08, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.09, stem: 0.04 }, { frame: '#ffce0a', accent: '#141517', fork: '#17181a' }),
+  B('poyraz', 'DR Ibex', 22000, 'Pedal up, fly down',
+    { speed: 64, accel: 66, jump: 58, air: 58, susp: 60, agility: 66 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.264, hta: 64, travelF: 0.17, travelR: 0.16, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#650aa2', accent: '#141517', text: '#f4f6fa', fork: '#650aa2' }),
+  B('sahin', 'Trax Recess', 60000, 'Park laps, big jumps',
+    { speed: 64, accel: 64, jump: 74, air: 76, susp: 72, agility: 76 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.5, travelF: 0.18, travelR: 0.18, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#d0ee00', accent: '#141517', fork: '#141517', text: '#111214' }),
+  B('kartal', 'Ravine Newton', 65000, 'Big drops, roof to roof',
+    { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.258, hta: 63.3, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#cf0812', accent: '#141517', fork: '#d8b04a', text: '#ffffff' }),
+  B('taklaci', 'DR Dirt Crush', 110000, 'Flips and tailwhips',
+    { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.336, wheelbase: 1.08, hta: 69, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.78, rise: 0.055, stem: 0.045 }, { frame: '#00b0b4', accent: '#ffffff', fork: '#17181a' }),
+  B('firtina', 'DR Monday', 90000, 'Steep, rocky, race ready',
+    { speed: 88, accel: 68, jump: 70, air: 64, susp: 94, agility: 60 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#e4e2d8', accent: '#36373b', text: '#c6c2b5', fork: '#e8480c' }),
+  B('kackar', 'Santa Luz Drifter', 150000, 'Light, goes anywhere',
+    { speed: 82, accel: 86, jump: 70, air: 70, susp: 74, agility: 82 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#f24630', accent: '#3d0d2e', text: '#3d0d2e', fork: '#4d0a3a' }),
+  B('kasirga', 'Santa Luz V12', 240000, 'Calm at full speed',
+    { speed: 93, accel: 74, jump: 76, air: 72, susp: 98, agility: 72 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.293, hta: 63.4, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#3f4703', accent: '#e9ff17', text: '#e9ff17', fork: '#17181a' }),
+  B('devran', 'Gigant Rein', 200000, 'Climbs well, descends better',
+    { speed: 85, accel: 84, jump: 74, air: 72, susp: 80, agility: 84 }, { wheelR: 0.374, wheelRr: 0.349, wheelbase: 1.247, hta: 63.9, travelF: 0.17, travelR: 0.16, disc: 0.22, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#c6c6cf', accent: '#262421', text: '#e6e6ee', fork: '#141517' }),
+  B('yaman', 'Commensal FRX', 280000, 'Built for huge drops',
+    { speed: 84, accel: 72, jump: 92, air: 86, susp: 95, agility: 70 }, { wheelR: 0.374, wheelRr: 0.374, wheelbase: 1.3207, hta: 63.4, travelF: 0.203, travelR: 0.18, fork: 'dual', shock: true, bars: 0.8, rise: 0.042, stem: 0.05 }, { frame: '#e8edf1', accent: '#17181b', text: '#17181b', fork: '#f04a10' }),
+  B('ida', 'Kubik 220', 400000, 'Fastest on race day',
+    { speed: 97, accel: 84, jump: 84, air: 82, susp: 96, agility: 82 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.29, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#1557f2', accent: '#17181c', fork: '#c9a03c', text: '#ffffff' }),
 
-  { slot: 'paint', id: 'p_orj', name: 'Factory colour', price: 0, color: null },
-  { slot: 'paint', id: 'p_deniz', name: 'Sea blue', price: 400, color: '#1773b8' },
-  { slot: 'paint', id: 'p_kiremit', name: 'Terracotta', price: 400, color: '#c8502b' },
-  { slot: 'paint', id: 'p_turkuaz', name: 'Turquoise', price: 450, color: '#12a0a8' },
-  { slot: 'paint', id: 'p_krem', name: 'Chalk white', price: 450, color: '#f3ecdc' },
-  { slot: 'paint', id: 'p_zeytin', name: 'Olive', price: 400, color: '#6b7a35' },
-  { slot: 'paint', id: 'p_limon', name: 'Lemon', price: 500, color: '#f0d02c' },
-  { slot: 'paint', id: 'p_begonvil', name: 'Magenta', price: 600, color: '#c72a78' },
-  { slot: 'paint', id: 'p_mat', name: 'Matte black', price: 900, color: '#1c1d1f', matte: true },
-  { slot: 'paint', id: 'p_ham', name: 'Raw aluminium', price: 1500, color: '#c3c7ca', metal: true },
-  { slot: 'paint', id: 'p_altin', name: 'Gold', price: 5000, color: '#d9a520', metal: true, level: 8 },
-
-  // stop: fren gücü; style 'mech' tek disk telli, 'hyd2' 2 piston, 'hyd4' 4 piston; rotor çapı (m)
-  { slot: 'brakes', id: 'br_tel', name: 'Telli disk fren', price: 0, desc: 'Geç durur', stop: 40, style: 'mech', rotor: 0.16, color: '#4a4d50' },
-  { slot: 'brakes', id: 'br_h2', name: 'Lodos 2 piston', price: 1800, desc: 'Tek parmakla durur', stop: 65, style: 'hyd2', rotor: 0.18, color: '#22252a' },
-  { slot: 'brakes', id: 'br_h4', name: 'Lodos 4 piston', price: 4800, desc: 'Uzun inişte ısınmaz', stop: 85, style: 'hyd4', rotor: 0.203, color: '#c7922e', level: 4 },
-  { slot: 'brakes', id: 'br_pro', name: 'Karayel Pro', price: 9500, desc: '220 mm disk, yarış freni', stop: 100, style: 'hyd4', rotor: 0.22, color: '#c9352b', level: 7 },
-
-  { slot: 'tires', id: 'ti_std', name: 'Şehir lastiği', price: 0, desc: 'Asfaltta hızlı, toprakta kayar', grip: 50, roll: 70, knob: 0.35, wall: '#a98056' },
-  { slot: 'tires', id: 'ti_kaldirim', name: 'Kaldırım 2.3', price: 900, desc: 'Betonda tutar, çamurda kayar', grip: 58, roll: 80, knob: 0.2, wall: '#e0cfa9' },
-  { slot: 'tires', id: 'ti_dirt', name: 'Sırt 2.4', price: 1200, desc: 'Toprakta da taşta da tutar', grip: 68, roll: 62, knob: 0.65, wall: '#1a1a1a' },
-  { slot: 'tires', id: 'ti_dh', name: 'Pençe DH 2.5', price: 3200, desc: 'Dik ve gevşek toprak', grip: 90, roll: 52, knob: 1, wall: '#1a1a1a', level: 3 },
-  { slot: 'tires', id: 'ti_tan', name: 'Pençe Krem 2.5', price: 4000, desc: 'Yumuşak hamur, en iyi tutan', grip: 95, roll: 56, knob: 1, wall: '#b8926a', level: 5 },
-
-  { slot: 'rims', id: 'ri_siyah', name: 'Siyah jant', price: 0, color: '#1b1c1e' },
-  { slot: 'rims', id: 'ri_gumus', name: 'Gümüş jant', price: 600, color: '#c9ccd0' },
-  { slot: 'rims', id: 'ri_turuncu', name: 'Turuncu jant', price: 900, color: '#f0701d' },
-  { slot: 'rims', id: 'ri_kirmizi', name: 'Kırmızı jant', price: 900, color: '#c2281f' },
-  { slot: 'rims', id: 'ri_beyaz', name: 'Beyaz jant', price: 900, color: '#eeeae0' },
-  { slot: 'rims', id: 'ri_mavi', name: 'Mavi jant', price: 1200, color: '#2467c9' },
-  { slot: 'rims', id: 'ri_altin', name: 'Altın jant', price: 2500, color: '#d8a62a', level: 5 },
+  ...PARTS,
 
   // hat: 'cap' siperli şapka (yoksa bere). motif: kask deseni 'dalga' | 'simsek' | 'yaris' (yoksa düz kuşak); brand: yandaki yazı
-  // style: 'none' başı açık + bere/şapka, 'half' yarım kask, 'full' full face; model: kaskın kalıbı (kask.js, kaskyarim.js); tones: bölge renkleri; guard: düşme toleransı katkısı
-  { slot: 'helmet', id: 'he_mahalle', name: 'Mahalle kaskı', price: 0, desc: 'Hafif, koruması az', style: 'half', model: 'mahalle', guard: 0, colors: ['#f7f4ec', '#1747a6'] },
-  { slot: 'helmet', id: 'he_bere', name: 'Bere', price: 0, desc: 'Isıtır, korumaz', style: 'none', guard: 0, colors: ['#33475b', '#e9e2d0'] },
-  { slot: 'helmet', id: 'he_bere_kor', name: 'Balıkçı beresi', price: 120, desc: 'Isıtır, korumaz', style: 'none', guard: 0, colors: ['#c8502b', '#2a2d31'] },
-  { slot: 'helmet', id: 'he_sapka', name: 'Siperli şapka', price: 180, desc: 'Güneşten korur, düşmekten değil', style: 'none', hat: 'cap', guard: 0, colors: ['#1747a6', '#fbf7ee'] },
-  { slot: 'helmet', id: 'he_sapka_siyah', name: 'Siyah şapka', price: 180, desc: 'Güneşten korur, düşmekten değil', style: 'none', hat: 'cap', guard: 0, colors: ['#1f2125', '#d8a62a'] },
-  { slot: 'helmet', id: 'he_yarim', name: 'Kabuk', price: 700, desc: 'Yarım kask, çenen açık', style: 'half', model: 'onsoz', guard: 8, colors: ['#ece6d6', '#2a2d31'] },
-  { slot: 'helmet', id: 'he_yarim_kor', name: 'Kabuk Kor', price: 700, desc: 'Yarım kask, çenen açık', style: 'half', model: 'hiz', guard: 8, colors: ['#ff6a1f', '#1c2a47'] },
-  { slot: 'helmet', id: 'he_yarim_siyah', name: 'Kabuk siyah', price: 850, desc: 'Yarım kask, çenen açık', style: 'half', model: 'hiz', guard: 9, colors: ['#1d2024', '#f0d02c'] },
-  { slot: 'helmet', id: 'he_ff', name: 'Siper', price: 2600, desc: 'Full face, çeneyi de korur', style: 'full', model: 'anayol', guard: 18, colors: ['#1d2024', '#d9532c'] },
-  { slot: 'helmet', id: 'he_ff2', name: 'Siper beyaz', price: 2900, desc: 'Full face, çeneyi de korur', style: 'full', model: 'anayol', guard: 18, colors: ['#f2efe7', '#1773b8'] },
-  { slot: 'helmet', id: 'he_ff_dalga', name: 'Siper Yakamoz', price: 3300, desc: 'Full face, çeneyi de korur', style: 'full', model: 'd4', guard: 18, motif: 'dalga', colors: ['#0f3d56', '#2fc4c0'] },
-  { slot: 'helmet', id: 'he_ff_limon', name: 'Siper Limon', price: 3300, desc: 'Full face, çeneyi de korur', style: 'full', model: 'd4', guard: 18, motif: 'simsek', colors: ['#f0d02c', '#1b1c1f'] },
-  { slot: 'helmet', id: 'he_dh', name: 'Zirve DH', price: 6400, desc: 'Full face, uzun siperlik', style: 'full', model: 'rampa', guard: 26, colors: ['#e4572a', '#f7e9c8'], level: 5 },
-  { slot: 'helmet', id: 'he_dh_yaris', name: 'Zirve DH Yarış', price: 6900, desc: 'Full face, uzun siperlik', style: 'full', model: 'rampa', guard: 26, motif: 'yaris', colors: ['#f4f1e9', '#1747a6'], level: 5 },
-  { slot: 'helmet', id: 'he_dh_begonvil', name: 'Zirve DH Begonvil', price: 7300, desc: 'Full face, uzun siperlik', style: 'full', model: 'rampa', guard: 27, motif: 'simsek', colors: ['#1a1b20', '#d8327f'], level: 6 },
-  { slot: 'helmet', id: 'he_karbon', name: 'Zirve Karbon', price: 12500, desc: 'Karbon full face, en sağlamı', style: 'full', model: 'rampa', guard: 34, colors: ['#17181a', '#d8a62a'], carbon: true, level: 8 },
-  { slot: 'helmet', id: 'he_karbon_deniz', name: 'Zirve Karbon Deniz', price: 13500, desc: 'Karbon full face, en sağlamı', style: 'full', model: 'rampa', guard: 34, motif: 'dalga', colors: ['#17181a', '#19b3b8'], carbon: true, level: 9 },
+  // style: 'none' başı açık + bere/şapka, 'half' yarım kask, 'full' full face; model: kaskın kalıbı (gear/kask.js, kaskb.js, kaskc.js); tones: bölge renkleri; guard: düşme toleransı katkısı
+  { slot: 'helmet', id: 'he_transit', name: 'Chime Transit Coast White', price: 0, desc: 'Light full face, every day', style: 'full', model: 'transit', guard: 8, colors: ['#f4f2ec', '#1747a6'] },
+  { slot: 'helmet', id: 'he_mahalle', name: 'Rox Swiftframe Junior', price: 0, desc: 'Light, for the first rides', style: 'half', model: 'hiz', guard: 0, colors: ['#f6f4ee', '#1747a6'], tones: { shellE: '#1747a6', vida: '#ff5410' }, bitis: { shellB: 'saten', shellE: 'parlak' } },
+  { slot: 'helmet', id: 'he_bere', name: 'Rox Beanie Navy', price: 0, desc: 'Warm, no protection', style: 'none', guard: 0, colors: ['#33475b', '#e9e2d0'] },
+  { slot: 'helmet', id: 'he_bere_kor', name: 'Rox Beanie Rust', price: 120, desc: 'Warm, no protection', style: 'none', guard: 0, colors: ['#c8502b', '#2a2d31'] },
+  { slot: 'helmet', id: 'he_sapka', name: 'Rox Cap Blue', price: 180, desc: 'Stops the sun, not rocks', style: 'none', hat: 'cap', guard: 0, colors: ['#1747a6', '#fbf7ee'] },
+  { slot: 'helmet', id: 'he_sapka_siyah', name: 'Rox Cap Black', price: 180, desc: 'Stops the sun, not rocks', style: 'none', hat: 'cap', guard: 0, colors: ['#1f2125', '#d8a62a'] },
+  { slot: 'helmet', id: 'he_lc_siyah', name: 'Chime Local Matte Black', price: 250, desc: 'Round shell, street and dirt', style: 'half', model: 'mahalle', guard: 5, colors: ['#1c1e22', '#1c1e22', '#ff5a1f'] },
+  { slot: 'helmet', id: 'he_lc_nane', name: 'Chime Local Mint Cream', price: 300, desc: 'Round shell, street and dirt', style: 'half', model: 'mahalle', guard: 5, colors: ['#7fd8c0', '#f3efe2', '#ff5a3c'], tones: { shellE: '#7fd8c0', yazi: '#1f4f47' } },
+  { slot: 'helmet', id: 'he_lc_mercan', name: 'Chime Local Coral Navy', price: 300, desc: 'Round shell, street and dirt', style: 'half', model: 'mahalle', guard: 5, colors: ['#ff5b45', '#1c2b4a', '#ffd24a'] },
+  { slot: 'helmet', id: 'he_lc_leylak', name: 'Chime Local Lilac Pop', price: 400, desc: 'Round shell, street and dirt', style: 'half', model: 'mahalle', guard: 5, colors: ['#a98bf0', '#2a1f4d', '#e4ff3a'], tones: { shellE: '#e4ff3a' }, bitis: { shell: 'saten' } },
+  { slot: 'helmet', id: 'he_yarim', name: 'Rox Swiftframe Sand', price: 700, desc: 'Open face, deep back', style: 'half', model: 'hiz', guard: 8, colors: ['#d8c49a', '#23262b'], tones: { shellD: '#efe6d2', vida: '#ff5410' }, bitis: { shell: 'saten' } },
+  // açık kask boyası: colors [ön kabuk, ikinci renk]; tones ve bitis bölge bölge değiştirir (gear/kaskc.js)
+  { slot: 'helmet', id: 'he_yarim_kor', name: 'Rox Swiftframe Orange', price: 700, desc: 'Open face, deep back', style: 'half', model: 'hiz', guard: 8, colors: ['#ff5410', '#191b1f'], tones: { shellD: '#f5f3ec' } },
+  { slot: 'helmet', id: 'he_yarim_siyah', name: 'Rox Swiftframe Black', price: 850, desc: 'Open face, deep back', style: 'half', model: 'hiz', guard: 9, colors: ['#1b1d21', '#1b1d21'], tones: { shellD: '#30343b', vida: '#dcf01a', yazi: '#dcf01a', amblem: '#dcf01a' }, bitis: { shell: 'saten', shellD: 'saten' } },
+  { slot: 'helmet', id: 'he_hiz_beyaz', name: 'Rox Swiftframe White', price: 850, desc: 'Open face, deep back', style: 'half', model: 'hiz', guard: 9, colors: ['#f6f4ee', '#11a7b8'], tones: { shellE: '#f6f4ee', vida: '#11a7b8' }, bitis: { shellB: 'saten' } },
+  { slot: 'helmet', id: 'he_hiz_yaris', name: 'Rox Swiftframe Race Team', price: 1100, desc: 'Open face, deep back', style: 'half', model: 'hiz', guard: 9, colors: ['#1238d8', '#f7f6f2'], tones: { shellD: '#ff2f6d', shellE: '#dff21c', vida: '#ff2f6d' }, bitis: { shellB: 'parlak', shellE: 'parlak' }, level: 2 },
+  { slot: 'helmet', id: 'he_vg_gece', name: 'Smythe Vanguard Black Lime', price: 1300, desc: 'Deep trail helmet, honeycomb core', style: 'half', model: 'onsoz', guard: 11, colors: ['#1d1f23', '#1d1f23', '#c6ff1f'], tones: { shellD: '#2b2e34', shellE: '#17191c' } },
+  { slot: 'helmet', id: 'he_vg_beyaz', name: 'Smythe Vanguard Cloud White', price: 1300, desc: 'Deep trail helmet, honeycomb core', style: 'half', model: 'onsoz', guard: 11, colors: ['#f4f3ee', '#2a3140', '#16d5ea'], tones: { shellD: '#dfe5ea' } },
+  { slot: 'helmet', id: 'he_vg_kor', name: 'Smythe Vanguard Burnt Orange', price: 1400, desc: 'Deep trail helmet, honeycomb core', style: 'half', model: 'onsoz', guard: 11, colors: ['#f2521b', '#23262b', '#ffc21f'], tones: { shellE: '#23262b' } },
+  { slot: 'helmet', id: 'he_vg_mor', name: 'Smythe Vanguard Violet Rush', price: 1600, desc: 'Deep trail helmet, honeycomb core', style: 'half', model: 'onsoz', guard: 11, colors: ['#5a2be0', '#ff3d8b', '#e2ff2a'], tones: { shellD: '#ff3d8b', shellE: '#5a2be0' }, bitis: { shell: 'sedef', shellD: 'parlak', shellB: 'parlak', shellE: 'sedef' }, level: 3 },
+  { slot: 'helmet', id: 'he_transit_gece', name: 'Chime Transit Matte Black', price: 900, desc: 'Light full face, every day', style: 'full', model: 'transit', guard: 8, colors: ['#1c1e22', '#8d949e'] },
+  { slot: 'helmet', id: 'he_transit_kor', name: 'Chime Transit Ember Orange', price: 950, desc: 'Light full face, every day', style: 'full', model: 'transit', guard: 8, colors: ['#ff5a1f', '#15161a'] },
+  { slot: 'helmet', id: 'he_transit_retro', name: 'Chime Transit Retro Sunset', price: 1400, desc: 'Light full face, every day', style: 'full', model: 'transit', guard: 8, colors: ['#ffc91f', '#4a1fb8'] },
+  { slot: 'helmet', id: 'he_ff', name: 'Smythe Trunkline Black Ember', price: 2600, desc: 'Light full face, honeycomb core', style: 'full', model: 'anayol', guard: 18, colors: ['#1b1d21', '#ff5a1f'] },
+  { slot: 'helmet', id: 'he_ff2', name: 'Smythe Trunkline Arctic White', price: 2900, desc: 'Light full face, honeycomb core', style: 'full', model: 'anayol', guard: 18, colors: ['#f1efe8', '#1d4fd8'] },
+  { slot: 'helmet', id: 'he_tr_cam', name: 'Smythe Trunkline Pine Green', price: 2900, desc: 'Light full face, honeycomb core', style: 'full', model: 'anayol', guard: 18, colors: ['#2f7d5b', '#d7ff2e'] },
+  { slot: 'helmet', id: 'he_tr_alev', name: 'Smythe Trunkline Flare Pink', price: 3200, desc: 'Light full face, honeycomb core', style: 'full', model: 'anayol', guard: 18, colors: ['#ff2e63', '#ffd21f'] },
+  { slot: 'helmet', id: 'he_of_grafit', name: 'Rox Openframe Graphite', price: 2800, desc: 'Enduro full face, wide vents', style: 'full', model: 'acik', guard: 18, colors: ['#40454d', '#ff5a1f'] },
+  { slot: 'helmet', id: 'he_of_buz', name: 'Rox Openframe Ice Teal', price: 2900, desc: 'Enduro full face, wide vents', style: 'full', model: 'acik', guard: 18, colors: ['#f4f2ec', '#17c3bd'] },
+  { slot: 'helmet', id: 'he_of_kum', name: 'Rox Openframe Desert Sand', price: 2900, desc: 'Enduro full face, wide vents', style: 'full', model: 'acik', guard: 18, colors: ['#d9c39a', '#3d4632'] },
+  { slot: 'helmet', id: 'he_of_volt', name: 'Rox Openframe Volt Red', price: 3200, desc: 'Enduro full face, wide vents', style: 'full', model: 'acik', guard: 18, colors: ['#ff3d1a', '#e4ff1f'] },
+  { slot: 'helmet', id: 'he_d5_beyaz', name: 'LT Design D5 Polar White', price: 3300, desc: 'Race full face, long visor', style: 'full', model: 'd4', guard: 18, colors: ['#f4f2ec', '#e8242e'] },
+  { slot: 'helmet', id: 'he_ff_dalga', name: 'LT Design D5 Lagoon', price: 3300, desc: 'Race full face, long visor', style: 'full', model: 'd4', guard: 18, colors: ['#0d5c73', '#19d3c5'] },
+  { slot: 'helmet', id: 'he_d5_gece', name: 'LT Design D5 Stealth Black', price: 3400, desc: 'Race full face, long visor', style: 'full', model: 'd4', guard: 18, colors: ['#15161a', '#d6a53a'] },
+  { slot: 'helmet', id: 'he_ff_limon', name: 'LT Design D5 Acid Lime', price: 3600, desc: 'Race full face, long visor', style: 'full', model: 'd4', guard: 18, colors: ['#e6ff1a', '#6a2bff'] },
+  // Rox Rampart: colors [arka yarı, ön yarı, amblem]; tones bölge rengi, finish [arka, ön] cila, carbon örgüsü görünen bölgeler (src/models/gear/kask.js)
+  { slot: 'helmet', id: 'he_dh', name: 'Rox Rampart, Ghost', price: 6400, desc: 'Downhill full face, long visor', style: 'full', model: 'rampa', guard: 26, colors: ['#e6e8ec', '#34363b', '#1fd04e'], level: 5 },
+  { slot: 'helmet', id: 'he_dh_kor', name: 'Rox Rampart, Ember', price: 6600, desc: 'Downhill full face, long visor', style: 'full', model: 'rampa', guard: 26, colors: ['#f2571a', '#1b1c20', '#ffffff'], finish: ['parlak', 'mat'], level: 5 },
+  { slot: 'helmet', id: 'he_dh_yaris', name: 'Rox Rampart, Factory', price: 6900, desc: 'Race paint, long visor', style: 'full', model: 'rampa', guard: 26, colors: ['#1450c8', '#f3f5f8', '#ff3b22'], tones: { shellD: '#ff3b22', shellF: '#1450c8' }, finish: ['parlak', 'parlak'], level: 5 },
+  { slot: 'helmet', id: 'he_dh_begonvil', name: 'Rox Rampart, Blossom', price: 7300, desc: 'Downhill full face, long visor', style: 'full', model: 'rampa', guard: 27, colors: ['#ec1f86', '#211a2c', '#ffe14a'], finish: ['parlak', 'mat'], level: 6 },
+  { slot: 'helmet', id: 'he_karbon', name: 'Rox Rampart Carbon, Stealth', price: 12500, desc: 'Carbon shell, the strongest', style: 'full', model: 'rampa', guard: 34, colors: ['#1d1e22', '#17181b', '#e0ad32'], carbon: ['shell', 'shellD'], finish: ['parlak', 'mat'], level: 8 },
+  { slot: 'helmet', id: 'he_karbon_deniz', name: 'Rox Rampart Carbon, Lagoon', price: 13500, desc: 'Carbon shell, the strongest', style: 'full', model: 'rampa', guard: 34, colors: ['#1d1e22', '#0fb5bd', '#ffffff'], carbon: ['shell'], tones: { shellD: '#0fb5bd' }, finish: ['parlak', 'parlak'], level: 9 },
 
-  { slot: 'goggles', id: 'go_yok', name: 'Gözlüksüz', price: 0, style: 'none' },
-  { slot: 'goggles', id: 'go_seffaf', name: 'Şeffaf cam', price: 350, style: 'goggle', model: 'armeha', frame: '#22252a', lens: '#cfe3ea' },
-  { slot: 'goggles', id: 'go_turuncu', name: 'Turuncu cam', price: 900, style: 'goggle', model: 'yariskan', frame: '#f4efe2', lens: '#ff7a1c' },
-  { slot: 'goggles', id: 'go_mavi', name: 'Mavi ayna', price: 1400, style: 'goggle', model: 'armeha', frame: '#17181a', lens: '#2f8fe0' },
-  { slot: 'goggles', id: 'go_altin', name: 'Altın ayna', price: 1700, style: 'goggle', model: 'armeha', frame: '#f4efe2', lens: '#e0a526' },
-  { slot: 'goggles', id: 'go_begonvil', name: 'Pembe ayna', price: 1700, style: 'goggle', model: 'yariskan', frame: '#17181a', lens: '#d8327f' },
+  // Gözlükler: frame çerçeve, arm kol ve burun siperi, accent küçük parçalar, lens [ana renk, yandan bakınca beliren renk], strap [zemin, yazı, vurgu] (src/models/gear/gozluk.js)
+  { slot: 'goggles', id: 'go_yok', name: 'No goggles', price: 0, style: 'none' },
+  { slot: 'goggles', id: 'go_seffaf', name: '99% Racecrew, Clear', price: 0, desc: 'Clear lens, nose guard', style: 'goggle', model: 'yaris', clear: true, frame: '#1a1c20', arm: '#1a1c20', accent: '#ff5a1a', lens: ['#dcebf0', '#ffffff'], strap: ['#17181c', '#f6f6f4', '#ff5a1a'] },
+  { slot: 'goggles', id: 'go_turuncu', name: '99% Racecrew, Tangerine', price: 900, desc: 'Mirror lens, nose guard', style: 'goggle', model: 'yaris', frame: '#f3f3f0', arm: '#ff5a12', accent: '#17181c', lens: ['#ff3d14', '#ffc21a'], strap: ['#f3f3f0', '#17181c', '#ff5a12'] },
+  { slot: 'goggles', id: 'go_limon', name: '99% Racecrew, Acid', price: 1000, desc: 'Mirror lens, nose guard', style: 'goggle', model: 'yaris', frame: '#17181c', arm: '#d8f21c', accent: '#17181c', lens: ['#12a66a', '#d6ee2a'], strap: ['#d8f21c', '#17181c', '#17181c'] },
+  { slot: 'goggles', id: 'go_begonvil', name: '99% Racecrew, Blossom', price: 1100, desc: 'Mirror lens, nose guard', style: 'goggle', model: 'yaris', frame: '#2a1b46', arm: '#ff3d94', accent: '#19d3c5', lens: ['#e02a8a', '#7a3cff'], strap: ['#2a1b46', '#ffffff', '#ff3d94'] },
+  { slot: 'goggles', id: 'go_duman', name: 'Knott Outlook, Smoke', price: 1200, desc: 'Big lens, quick change', style: 'goggle', model: 'ufuk', frame: '#1b1d21', arm: '#1b1d21', accent: '#ffd400', lens: ['#5d6670', '#c4ccd4'], strap: ['#1b1d21', '#f4f4f2', '#ffd400'] },
+  { slot: 'goggles', id: 'go_buzul', name: 'Knott Outlook, Glacier', price: 1400, desc: 'Big lens, quick change', style: 'goggle', model: 'ufuk', frame: '#f2f4f5', arm: '#f2f4f5', accent: '#0fb5c9', lens: ['#1c9fd8', '#7ff0dc'], strap: ['#f2f4f5', '#0d3a63', '#0fb5c9'] },
+  { slot: 'goggles', id: 'go_yanardag', name: 'Knott Outlook, Volcano', price: 1500, desc: 'Big lens, quick change', style: 'goggle', model: 'ufuk', frame: '#c4161f', arm: '#17181c', accent: '#ffffff', lens: ['#d8241c', '#ff9a2a'], strap: ['#c4161f', '#ffffff', '#17181c'] },
+  { slot: 'goggles', id: 'go_acik', name: '99% Armeda, Clear', price: 1600, desc: 'Frameless clear lens', style: 'goggle', model: 'armeda', clear: true, frame: '#eef0f1', arm: '#eef0f1', accent: '#1450c8', lens: ['#dcebf0', '#ffffff'], strap: ['#eef0f1', '#1450c8', '#ff3b22'] },
+  { slot: 'goggles', id: 'go_mavi', name: '99% Armeda, Ocean', price: 1700, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#17181c', arm: '#17181c', accent: '#1f6fe5', lens: ['#1668e0', '#18d6c0'], strap: ['#17181c', '#ffffff', '#1f6fe5'] },
+  { slot: 'goggles', id: 'go_altin', name: '99% Armeda, Gold', price: 1900, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#17181c', arm: '#17181c', accent: '#e0a526', lens: ['#d9951a', '#fff0a0'], strap: ['#f3f2ec', '#17181c', '#e0a526'] },
+  { slot: 'goggles', id: 'go_alev', name: '99% Armeda, Ember', price: 2100, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#ff4a1c', arm: '#ff4a1c', accent: '#17181c', lens: ['#e8301a', '#b03cff'], strap: ['#ff4a1c', '#ffffff', '#17181c'] },
 
+  // Aksiyon kameraları: yalnız tam kaska takılır, sürüşü değiştirmez (models/gear/aksiyon.js, game/kask-kayit.js). colors: [gövde, ön yüz, mercek çevresi]; yazi: öndeki ad
+  { slot: 'camera', id: 'ca_yok', name: 'No camera', price: 0, style: 'none' },
+  { slot: 'camera', id: 'ca_mini', name: 'Instant 360 Mini', price: 600, desc: 'Films rides, thumb size', style: 'cam', model: 'mini', colors: ['#f1f1ee', '#f1f1ee', '#1b1d21'], yazi: 'INSTANT', ink: '#8d9299' },
+  { slot: 'camera', id: 'ca_hero12', name: 'Goride Hero 12 White', price: 1200, desc: 'Films rides, square lens', style: 'cam', model: 'hero', colors: ['#eceeef', '#e3e5e7', '#1a1c20'], yazi: 'GORIDE', ink: '#2a62c9' },
+  { slot: 'camera', id: 'ca_osmo', name: 'DGI Osmo Act 5', price: 1600, desc: 'Films rides, wide front screen', style: 'cam', model: 'osmo', colors: ['#3a3d42', '#2c2e33', '#17181b'], yazi: 'DGI', ink: '#c9ccd1' },
+  { slot: 'camera', id: 'ca_hero13', name: 'Goride Hero 13', price: 2000, desc: 'Films rides, square lens', style: 'cam', model: 'hero', colors: ['#26282c', '#1d1f23', '#121316'], yazi: 'GORIDE', ink: '#e9ebee' },
+  { slot: 'camera', id: 'ca_ace', name: 'Instant 360 Ace', price: 2500, desc: 'Films rides, big round lens', style: 'cam', model: 'ace', colors: ['#222428', '#191b1e', '#2e3036'], yazi: 'INSTANT 360', ink: '#d7ff2e' },
   // style: 'none' | 'vest' (forma altı ince yelek) | 'chest' (forma üstü sert göğüslük) | 'suit' (omuz+dirsek dahil)
   { slot: 'armor', id: 'ar_yok', name: 'Göğüslüksüz', price: 0, style: 'none', guard: 0 },
   { slot: 'armor', id: 'ar_yelek', name: 'İnce yelek', price: 1100, desc: 'Köpük dolgu, forma altına', style: 'vest', guard: 10, colors: ['#26292e', '#5a6068'] },
@@ -125,9 +157,9 @@ export const ITEMS = [
   { slot: 'pads', id: 'pa_sert', name: 'Uzun dizlik', price: 1900, desc: 'Diz ve kaval kemiği', style: 'hard', guard: 12, colors: ['#1a1c1f', '#d9532c'] },
   { slot: 'pads', id: 'pa_beyaz', name: 'Uzun dizlik beyaz', price: 2000, desc: 'Diz ve kaval kemiği', style: 'hard', guard: 12, colors: ['#efece3', '#1773b8'] },
 
-  // pattern: 'plain' | 'raglan' | 'stripe' | 'fade' | 'block' | 'logo'; sleeve 'short'|'long'; print: göğüs yazısı, no: sırt numarası (yoksa JUNIOR / 34)
+  // pattern: 'plain' | 'raglan' | 'stripe' | 'fade' | 'block' | 'logo'; sleeve 'short'|'long'; print: göğüs yazısı, no: sırt numarası (yoksa STEPDOWN / 34)
   // Oyuncu ekranda hep sırtından görünür: bedava forma da kasabanın taş ve sıva renklerinden (#b9b3a4 dolayı) uzak iki büyük renk taşır.
-  { slot: 'jersey', id: 'je_tisort', name: 'Junior T-shirt', price: 0, sleeve: 'short', pattern: 'raglan', no: '7', colors: ['#f7b718', '#1747a6'] },
+  { slot: 'jersey', id: 'je_tisort', name: 'Stepdown T-shirt', price: 0, sleeve: 'short', pattern: 'raglan', no: '7', colors: ['#f7b718', '#1747a6'] },
   { slot: 'jersey', id: 'je_simit', name: 'Bakery T-shirt', price: 250, sleeve: 'short', pattern: 'plain', print: ['FRESH', 'BREAD'], colors: ['#f3ead6', '#c8502b'] },
   { slot: 'jersey', id: 'je_koyu', name: 'Garage T-shirt', price: 250, sleeve: 'short', pattern: 'plain', print: ['GARAGE', '48'], colors: ['#24262b', '#c9c2b0'] },
   { slot: 'jersey', id: 'je_cizgi', name: 'Sailor stripes', price: 450, sleeve: 'long', pattern: 'stripe', colors: ['#f3efe4', '#1c3f73'] },
@@ -138,7 +170,7 @@ export const ITEMS = [
   { slot: 'jersey', id: 'je_zeytin', name: 'Olive jersey', price: 1300, sleeve: 'long', pattern: 'block', print: 'TERRACE', no: '10', colors: ['#7d8c3c', '#2a3324'] },
   { slot: 'jersey', id: 'je_begonvil', name: 'Blossom jersey', price: 1400, sleeve: 'long', pattern: 'fade', print: 'BLOSSOM', no: '07', colors: ['#e0508f', '#4b1f5c'] },
   { slot: 'jersey', id: 'je_emaye', name: 'Enamel jersey', price: 1500, sleeve: 'long', pattern: 'logo', print: 'COAST', no: '48', colors: ['#1747a6', '#fbf7ee'] },
-  { slot: 'jersey', id: 'je_junior', name: 'Junior jersey', price: 2200, sleeve: 'long', pattern: 'logo', colors: ['#f2c230', '#17181a'], level: 3 },
+  { slot: 'jersey', id: 'je_junior', name: 'Stepdown jersey', price: 2200, sleeve: 'long', pattern: 'logo', colors: ['#f2c230', '#17181a'], level: 3 },
   { slot: 'jersey', id: 'je_siyah', name: 'Midnight jersey', price: 1500, sleeve: 'long', pattern: 'logo', colors: ['#1a1c20', '#e9e2d0'] },
 
   { slot: 'pants', id: 'pt_junior', name: 'Striped shorts', price: 0, style: 'short', stripe: true, colors: ['#1c2a47', '#ff6a1f'] },
@@ -152,11 +184,11 @@ export const ITEMS = [
   { slot: 'pants', id: 'pt_mavi', name: 'Blue DH trousers', price: 1700, style: 'dh', colors: ['#1a4590', '#fbf7ee'] },
   { slot: 'pants', id: 'pt_gri', name: 'Grey DH trousers', price: 1700, style: 'dh', colors: ['#7b7f80', '#17181a'] },
 
-  { slot: 'gloves', id: 'gl_yok', name: 'Eldivensiz', price: 0, style: 'none' },
-  { slot: 'gloves', id: 'gl_siyah', name: 'Siyah eldiven', price: 250, style: 'glove', colors: ['#1c1e21', '#6a6f76'] },
-  { slot: 'gloves', id: 'gl_kor', name: 'Kor eldiven', price: 400, style: 'glove', colors: ['#d9532c', '#1c1e21'] },
-  { slot: 'gloves', id: 'gl_beyaz', name: 'Beyaz eldiven', price: 400, style: 'glove', colors: ['#f0ede4', '#1773b8'] },
-  { slot: 'gloves', id: 'gl_mavi', name: 'Turkuaz eldiven', price: 400, style: 'glove', colors: ['#12a0a8', '#17181a'] },
+  { slot: 'gloves', id: 'gl_yok', name: 'No gloves', price: 0, style: 'none' },
+  { slot: 'gloves', id: 'gl_siyah', name: 'Rox Warden Black', price: 250, style: 'glove', colors: ['#1c1e21', '#6a6f76'] },
+  { slot: 'gloves', id: 'gl_kor', name: 'Rox Warden Ember', price: 400, style: 'glove', colors: ['#d9532c', '#1c1e21'] },
+  { slot: 'gloves', id: 'gl_beyaz', name: 'ODE Palm White', price: 400, style: 'glove', colors: ['#f0ede4', '#1773b8'] },
+  { slot: 'gloves', id: 'gl_mavi', name: 'ODE Palm Teal', price: 400, style: 'glove', colors: ['#12a0a8', '#17181a'] },
 
   { slot: 'shoes', id: 'sh_spor', name: 'Spor ayakkabı', price: 0, desc: 'Pedalda kayar', grip: 40, colors: ['#e2481f', '#fbf3e2'] },
   { slot: 'shoes', id: 'sh_bez', name: 'Bez ayakkabı', price: 350, grip: 52, desc: 'Pedalda biraz kayar', colors: ['#c8502b', '#f4efe2'] },
@@ -165,22 +197,41 @@ export const ITEMS = [
   { slot: 'shoes', id: 'sh_dh', name: 'Bilekli siyah', price: 2100, grip: 90, desc: 'Pedala yapışır, bileği korur', colors: ['#17181a', '#d9532c'], level: 4 },
   { slot: 'shoes', id: 'sh_dh_beyaz', name: 'Bilekli beyaz', price: 2300, grip: 90, desc: 'Pedala yapışır, bileği korur', colors: ['#ece8dd', '#1747a6'], level: 4 },
 ];
+/**
+ * Parça ve giysi fiyatları bisikletlerle orantılı: yukarıda ve parts.js'te yazan sayı kademedir, dükkândaki fiyat buradan çıkar. Ucuz parça iki kat, en iyisi altı kat artar;
+ * en iyi maşa en iyi bisikletin onda biri kadar tutar. SCALE: [taban, bin başına artış]. Seviye kilidi yalnız ustalık renklerinde kalır, gerisinde kilit fiyattır (docs/devir/gorev-ekonomi.md).
+ */
+const SCALE = { fork: [1.6, 0.5], shock: [1.6, 0.5], brakes: [1.5, 0.12], rotor: [1.6, 0.5], tires: [1.5, 0.3], rims: [1.6, 0.5], hub: [1.6, 0.5], bar: [1.6, 0.5], grips: [1.6, 0.5], saddle: [1.6, 0.5], pedals: [1.6, 0.5], helmet: [1.6, 0.2], armor: [1.6, 0.3], pads: [1.6, 0.3] }, LOOKS = [1.9, 0.3], RANK = new Set(['paint', 'jersey']);
+for (const i of ITEMS) if (i.slot !== 'bike') { const [a, b] = SCALE[i.slot] || LOOKS, p = i.price * (a + b * i.price / 1000), step = p < 2000 ? 50 : p < 20000 ? 100 : 500; i.price = Math.round(p / step) * step; if (!RANK.has(i.slot)) delete i.level; }
 export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
-export const DEFAULT_LOADOUT = { bike: 'marti', paint: 'p_orj', brakes: 'br_tel', tires: 'ti_std', rims: 'ri_siyah', helmet: 'he_mahalle', goggles: 'go_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
+/** Ön tekerin düşey yolu (m). travelF çatalın kendi ekseni boyuncadır; eksen yatık olduğu için teker ondan az yükselir. */
+export const frontTravel = g => g.travelF * Math.sin((g.hta || 64) * Math.PI / 180);
+export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit', goggles: 'go_seffaf', camera: 'ca_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
 /** Başlangıç ekranındaki sürücü ve test için tam donanım: tabelanın sarısı ve mavisi. */
-export const PRO_LOADOUT = { bike: 'kartal', paint: 'p_orj', brakes: 'br_h4', tires: 'ti_tan', rims: 'ri_siyah', helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
+export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, helmet: 'he_dh_yaris', goggles: 'go_mavi', camera: 'ca_yok', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
 
-/** l donanımında bisiklet id olunca takılacaklar: fabrika parçası, takılı olandan iyiyse (pahalıysa) bisikletle birlikte gelir. */
-export function withBike(l, id) {
-  const r = { ...l, bike: id }; for (const p of byId[id]?.kit || []) { const s = byId[p].slot; if (byId[p].price > (byId[l[s]]?.price || 0)) r[s] = p; } return r;
+/** Bisikletin fabrikadan gelen freni, lastiği ya da göbeği; öteki yuvalarda fabrika parçasının kendisi. */
+export const stock = (bike, slot) => byId[bike.kit.find(p => byId[p].slot === slot) || (slot === 'hub' ? stockHub(bike) : FACTORY[slot])];
+/** l donanımında yuvada gerçekten takılı olan: fabrika parçasının yerinde bisikletin kendi freni ve lastiği, bu bisiklete olmayan parçanın yerinde fabrikanınki. */
+export function worn(l, slot) {
+  const it = byId[l?.[slot]] || byId[DEFAULT_LOADOUT[slot]]; if (!FACTORY[slot]) return it;
+  const bike = worn(l, 'bike'); return it.id === FACTORY[slot] || !fits(it, bike) ? stock(bike, slot) : it;
 }
+/** Bisikletin yuvasına takılabilecekler, fabrikanınki başta. Fabrikadan geleni bir de satın almak anlamsızdır, o listede yoktur. */
+export const choices = (bike, slot) => ITEMS.filter(i => i.slot === slot && (i.id === FACTORY[slot] || (i.price > 0 && i !== stock(bike, slot) && fits(i, bike))));
 
-/** Kuşanılanlardan sürüş istatistikleri (0..100). Fizik ve dükkân çubukları bunu kullanır. */
+/** l donanımında bisiklet id olunca takılacaklar: parçalar bisiklette kalır, binilen bisikletin kendi kurulumu (build, yoksa fabrika) gelir. */
+export const withBike = (l, id, build) => ({ ...l, ...FACTORY, ...build, bike: id });
+
+/** Takılı kamera: yalnız tam kaskın çenesinde durur, açık kaskta sahibinde bekler. Yoksa null. */
+export function kamerali(l) { const c = worn(l, 'camera'); return c.style !== 'none' && worn(l, 'helmet').style === 'full' ? c : null; }
+
+/** Kuşanılanlardan sürüş istatistikleri (0..100; iyi bisiklete iyi parça az aşabilir). calm 0..1: merdivenin ne kadarı ellere gelmeden yutulur. Fizik ve garajdaki çubuklar bunu kullanır. */
 export function deriveStats(l) {
-  const g = s => byId[l[s]] || byId[DEFAULT_LOADOUT[s]], b = g('bike').stats, t = g('tires');
-  return {
+  const g = s => worn(l, s), b = g('bike').stats, t = g('tires'), r = {
     speed: b.speed * 0.85 + t.roll * 0.15, accel: b.accel, jump: b.jump, air: b.air, susp: b.susp, agility: b.agility,
-    brake: g('brakes').stop, grip: t.grip * 0.75 + g('shoes').grip * 0.25,
+    brake: g('brakes').stop, grip: t.grip * 0.75 + g('shoes').grip * 0.25, calm: 0,
     guard: Math.min(100, (g('helmet').guard || 0) + (g('armor').guard || 0) + (g('pads').guard || 0)) * 100 / 78,
   };
+  for (const slot in FACTORY) { const { add } = g(slot); for (const k in add) r[k] += add[k]; } return r;
 }

@@ -1,5 +1,6 @@
 package com.juniorfreeride.game;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -13,7 +14,9 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.view.ViewGroup;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
@@ -42,6 +45,14 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
     private boolean resumed, reopen;
     private int crashes;
     private long firstCrash;
+    /** Oyunun daha okumadığı davet bağlantısı (juniorfreeride://k/KOD?s=SUNUCU). Köprü başka iş parçacığından alır. */
+    private String link = "";
+
+    private static final int MIC = 1;
+    /** Android'in izin sorusunu bekleyen sayfa isteği. */
+    private PermissionRequest micWanted;
+    /** İzin sorusunun açıldığı an; sorulmadan gelen "hayır" (iki kez reddedilmiş izin) bundan anlaşılır. */
+    private long micAskedAt;
 
     private boolean backPending;
     private final Runnable backTimeout = new Runnable() {
@@ -66,7 +77,40 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         window.attach(root);
         window.refreshRate(bridge.lastFps());
         if (Build.VERSION.SDK_INT >= 33) Back33.register(this);
+        // Yeniden kurulan ekran ve son uygulamalar listesinden açılış eski daveti yeniden getirmesin
+        if (state == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) keepLink(getIntent());
         openGame();
+    }
+
+    // --- Davet bağlantısı ---
+
+    /** Oyun açıkken davete basıldı. */
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (keepLink(intent)) js("link()");
+    }
+
+    private boolean keepLink(Intent intent) {
+        Uri url = intent == null ? null : intent.getData();
+        if (url == null || !"juniorfreeride".equals(url.getScheme())) return false;
+        synchronized (this) { link = url.toString(); }
+        return true;
+    }
+
+    @Override public synchronized String takeLink() {
+        String was = link;
+        link = "";
+        return was;
+    }
+
+    @Override public void onShare(final String text) {
+        main.post(new Runnable() {
+            @Override public void run() {
+                Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+                try { startActivity(Intent.createChooser(send, null)); }
+                catch (ActivityNotFoundException e) { /* paylaşacak uygulama yok */ }
+            }
+        });
     }
 
     /** Sayfayı (yeniden) açar. WebView güncelleniyorsa ya da kapatılmışsa kurulamaz: o zaman ne yapılacağını söyler. */
@@ -102,6 +146,58 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         if (web != null) web.evaluateJavascript("window.JFHost&&JFHost." + call + ";", null);
     }
 
+    // --- Mikrofon (arkadaş odasında konuşma) ---
+
+    @Override public void onMicWanted(PermissionRequest request) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE }); return; }
+        boolean asked = micWanted != null;
+        if (asked) micWanted.deny();
+        micWanted = request;
+        if (asked) return;
+        micAskedAt = SystemClock.elapsedRealtime();
+        requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, MIC);
+    }
+
+    @Override public void onMicCancelled(PermissionRequest request) { if (request == micWanted) micWanted = null; }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != MIC || micWanted == null) return;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+            // Yanıt onResume'dan önce gelir. Android arkadaki sayfaya mikrofonu açtırmaz: izin sayfa öne gelince verilir (onResume).
+            if (resumed) grantMic();
+            return;
+        }
+        PermissionRequest request = micWanted;
+        micWanted = null;
+        request.deny();
+        // Soru hiç görünmeden "hayır" geldiyse izin yalnız telefonun ayarlarından açılır: oyuncu oraya götürülür
+        if (results.length > 0 && SystemClock.elapsedRealtime() - micAskedAt < 400) {
+            try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); }
+            catch (ActivityNotFoundException e) { /* ayar sayfası yok: oyun nedenini yazıyla söyler */ }
+        }
+    }
+
+    /** Uygulama önde ve izin var: bekleyen isteği yanıtlar, bekleyen yoksa sayfaya haber verir (izin ayarlardan açılmış olabilir). */
+    private void grantMic() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return;
+        final PermissionRequest request = micWanted;
+        micWanted = null;
+        main.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (web == null) return;
+                if (request != null) request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+                else js("micAllowed()");
+            }
+        }, 300); // sayfa önce görünür olsun
+    }
+
+    @Override public void onMic(final boolean on) {
+        main.post(new Runnable() {
+            @Override public void run() { sound.mic(on); }
+        });
+    }
+
     // --- Yaşam döngüsü ---
 
     @Override protected void onResume() {
@@ -112,6 +208,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         window.hideBars();
         sound.start();
         js("resume()");
+        grantMic();
     }
 
     @Override protected void onPause() {
@@ -139,6 +236,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
     }
 
     private void closeWeb() {
+        micWanted = null;
         if (web == null) return;
         root.removeView(web);
         web.destroy();
@@ -238,6 +336,12 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
     @Override public void onUpdateWebView() {
         main.post(new Runnable() {
             @Override public void run() { updateWebView(); }
+        });
+    }
+
+    @Override public void onShare(final Intent chooser) {
+        main.post(new Runnable() {
+            @Override public void run() { if (!isFinishing()) startActivity(chooser); }
         });
     }
 
