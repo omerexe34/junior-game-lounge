@@ -40,3 +40,10 @@ The rhythm for riding stays three, one, three with the bench terraces as landing
 **People:** few, about 12 to 16 in all, most of them sitting on the benches (alone reading, couples, friends talking), the three musicians (one hears them quietly when near, own simple melody), two or three walking at the side, somebody with a pram, cats on the brick. They look up and turn their heads when somebody jumps over. Team insan makes the bodies; use what exists, sitting poses included, and take the new ones when they are merged.
 
 Proof: the same eight standpoints as the pictures, photo and game side by side.
+
+# The player's newest word on Maçka (26 December, 14:24 UTC): it overrules everything above
+"Do not put ramps on the stairs of Maçka, they shall be empty."
+- No kicker, no wooden plate, no take-off board, no landing board, nothing built or laid on or before the flights: the lip is the bare brick edge, the steps are bare from side wall to side wall, as in the pictures.
+- Also gone from flights and lips: painted arrows and chevrons, collectable wheels, signs, barriers, people. If a rider needs a hint of the line, then only what is no object on the stairs (the thin help line of the game that exists already, the race gate beside the path).
+- The transfer comes from speed and the jump button alone. All three groups (three, one, three) must still be cleared from the bare edge on beginner, normal and expert: tune run-up, slope of the terraces, step count and flight length, never add a ramp. Prove it with the transfer tests and say the speeds in the report.
+- The race on this line has no ramps either.
