@@ -2,6 +2,7 @@ import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { clamp, damp, lerp, sat, smooth, wrap } from '../core/math.js';
 import { BONE as BIKE } from './bike-spec.js';
 import { SCALE } from './builder.js';
+import { filming } from './phone.js';
 import { B as BONE, L, frameYZ } from './rider-rig.js';
 
 /**
@@ -238,7 +239,8 @@ export class Pose {
       const up = smooth(-1.5, 2.5, vy), f = smooth(-3, -9, vy); this.mix('cp', lerp(0.14, 0.05, up) + 0.15 * f, air); this.mix('hy', 0.95, air);
       for (let s = 0; s < 2; s++) { const l = s ? 0.6 : 1; this.foot(s, 0.11 + 0.1 * f, lerp(0.12, 0.2 + 0.14 * l, up), lerp(0.1 - 0.16 * s, 0.24 - 0.4 * s, up), lerp(0.35, 0.5 + 0.35 * s, up), air); this.hand(s, lerp(0.42, 0.2, up), lerp(0.02 + 0.22 * f, -0.05, up), lerp(0.12, 0.33, up), air); this.elbow(s, 0.8, -0.6, -0.7, air); this.back(s, 0.4, 0.9, 0, air); this.blend(Q.cu, s, 0.1, air); this.blend(Q.sp, s, 1, air); }
     }
-    return this.since > 0.3 ? lerp(12, 45, m * (1 - air)) : 12; // adım eğrileri zaten sürekli: gecikmesiz izle
+    const rate = this.since > 0.3 ? lerp(12, 45, m * (1 - air)) : 12; if (p.phone) return filming(this, p.phone, idle, rate); // telefon elindeyken kollar ve gövde oradan (models/phone.js)
+    return rate; // adım eğrileri zaten sürekli: gecikmesiz izle
   }
 
   // -------------------------------------------------------------- parametrelerden iskelete

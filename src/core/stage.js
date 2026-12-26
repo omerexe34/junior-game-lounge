@@ -48,7 +48,10 @@ export function createStage({ canvas, handOver = false, antialias = true, doc = 
       css = vw >= bw && vh >= bh ? 'none' : `scale(${(bw / (vw - 1)).toFixed(5)},${(bh / (vh - 1)).toFixed(5)})`; // bir piksel pay: ekranın kenarında, dışarıdaki boş yerin rengi süzgece karışmasın
     },
     /** f çizer; resim hazır olur. Doğrudan yolda zaten ekrandadır, devir yolunda sırasını bekler. */
-    draw(f) { f(); if (!off) return wear(css); if (gl.isContextLost()) return; next?.bitmap.close(); next = { bitmap: off.transferToImageBitmap(), css }; },
+    draw(f) { f(); S.tap?.(target, 0, bh - vh, vw, vh); if (!off) return wear(css); if (gl.isContextLost()) return; next?.bitmap.close(); next = { bitmap: off.transferToImageBitmap(), css }; },
+    /** Biten her resmi, tuval boşalmadan gören (telefonun video kaydı): tap(tuval, x, y, en, boy). */ tap: null,
+    /** f'nin çizdiği tek kare w x h piksellik ayrı bir tuvalde. Çizim tuvali o an için büyür, sonra eski boyuna döner; içi boşalır, sıradaki kare doldurur. */
+    photo(w, h, f) { renderer.setDrawingBufferSize(w, h, 1); f(); const c = doc.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d', { alpha: false }).drawImage(target, 0, 0); renderer.setDrawingBufferSize(bw, bh, 1); renderer.setViewport(0, 0, vw, vh); return c; },
     /** Bekleyen resmi ekrana verir. */
     show() { if (!next) return; const q = next; next = null; out.transferFromImageBitmap(q.bitmap); wear(q.css); },
     /** f'nin çizdiğini w piksel enli küçük bir tuvale kopyalar (bağlam koparsa ekranda duracak resim için). Aynı görevde alınmalıdır: tuval sonra boşalır. */

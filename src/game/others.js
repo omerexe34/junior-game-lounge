@@ -85,7 +85,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
   function update(dt, paused) {
     if (!from.room || !from.riders.size && !list.length) { if (list.length) { for (const q of list) leave(q); list.length = 0; } dirty = true; shades.length = marks.length = 0; tags.mesh.visible = false; if (from.room) open(); return; }
     open(); if (!ready) return; if (dirty) sync(); const calm = paused || Math.abs(P.speed) < 1 || P.mode === 'crash'; build(paused ? STILL : calm ? CALM : BUSY, calm); if (paused) return void (slept = true); if (slept) { slept = false; for (const q of list) q.pose.reset(true); } // menüdeyken ilerlediler: yaylar eski yerden savrulmasın
-    camera.getWorldPosition(eye); tags.begin(); shades.length = marks.length = 0; dolls = 0; for (const q of list) { const v = q.r.track.view; q.d = q.r.track.n && !v.hidden ? Math.hypot(v.x - eye.x, v.y - eye.y, v.z - eye.z) : 1e9; if (q.pose.doll) dolls++; } deal(dt, calm);
+    camera.getWorldPosition(eye); tags.begin(); shades.length = marks.length = 0; dolls = 0; for (const q of list) { const v = q.r.track.view; q.d = q.r.track.n && !v.hidden ? Math.hypot(v.x - eye.x, v.y - eye.y, v.z - eye.z) / (view.zoom || 1) : 1e9; /* telefonun objektifi yaklaştırınca model de yakındaki gibi */ if (q.pose.doll) dolls++; } deal(dt, calm);
     // Uzaktakilerin duruşu sırayla: ekranda büyük görünen daha sık
     for (const q of list) q.due += dt * clamp(420 / q.d, 5, 40);
     for (let n = 0; n < POSES; n++) { let best = null; for (const q of list) if (q.due >= 1 && !(q.slot?.ready) && q.look && q.d < reach && (!best || q.due > best.due)) best = q; if (!best) break; best.due = -1; }
@@ -101,7 +101,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
       const m = q.mark; m.x = v.x; m.z = v.z; m.yaw = v.yaw; m.y = v.y; marks.push(m);
       tag.x = v.x; tag.z = v.z; tag.y = damp(tag.y, v.y + (model ? head(q, v) : 1.9), v.fresh ? 1e3 : 12, dt); tag.d = q.d; tag.a = show * (0.35 + 0.65 * smooth(1.2, 3, q.d)); tag.call = r.call; tag.near = false; tags.add(tag);
     }
-    tags.end(dt, camera, W, H);
+    tags.end(dt, camera, W, H); if (view.filming) tags.mesh.visible = false; // çekimde ad levhası olmaz
   }
   return { update, /** Sürücüler başka yerden (tek kişilik yarışın rakipleri); boş verilince yine oda. */ source(s) { from = s || net; dirty = true; }, marks, list, slots, tags, get ready() { return ready; }, /** Kurulacak bir şey kaldı mı (araçlar). */ get busy() { return dirty || !warmed || !!job || !!suit || list.some(q => q.look !== q.r.look || q.slot && !q.slot.ready); } };
 }
