@@ -61,6 +61,26 @@ export const SOZLER = {
   bekliyor: { tr: ['[whispers] Kayıt hâlâ açık ha.', '[laughs] Pil bitiyo, hadi.'], en: ['[whispers] Still recording, you know.', "[laughs] Battery's dying, come on."] },
 };
 
+/**
+ * Daha kaydedilmemiş sözler: oyun bunları bilmez. Kayıt hakkı olunca SOZLER'e taşınır (var olan durumda dizinin sonuna), yeni durum audio/dost.js RULES'a da yazılır, sonra tools/seslendir.mjs koşulur.
+ * Tek sözü olan ve sık yaşanan anlar önce gelir: altın, üçlü, rakibin düşmesi, zincir rekoru aynı sözü beş dakikada bir duyurur.
+ */
+export const EKSIK = {
+  altin: { tr: ['[laughs] Altın bu, altın!', "[excited] Bak bak, birinci sınıf iniş!"], en: ["[laughs] That's gold, man!", '[excited] Look at that, gold!'] },
+  gumus: { tr: ["Gümüş. Altın az ötede."], en: ["Silver. Gold's right there."] },
+  bronz: { tr: ['[laughs] Bronz da bronzdur.'], en: ['[laughs] Hey, bronze counts.'] },
+  uc: { tr: ['[laughs] Üçüncü merdiven bu ya!'], en: ['[laughs] Third stair in a row!'] },
+  serirekor: { tr: ['[excited] En uzunu bu, en uzunu!'], en: ['[excited] Longest one yet!'] },
+  rakip: { tr: ['[laughs] Öndeki yuvarlandı!'], en: ['[laughs] That guy went down!'] },
+  oldu: { tr: ['Hah, böyle.', 'Kaptın işi.'], en: ['Yeah, like that.', 'You got it.'] },
+  tekrekor: { tr: ['[shouting] Bu kadar uzun gitmedin hiç!'], en: ['[shouting] Your longest one ever!'] }, // tek teker rekoru
+  birinci: { tr: ['[shouting] Herkesi geçtin!', '[excited] İlk sen indin!'], en: ['[shouting] You beat them all!', '[excited] First one down!'] }, // yarışta sıra
+  sonuncu: { tr: ['[laughs] Hepsi bekliyo seni.'], en: ["[laughs] They're all waiting for you."] },
+  yolculuk: { tr: ["[excited] Oo, hoş geldin!"], en: ['[excited] Hey, welcome back!'] }, // birkaç gün sonra dönen oyuncu
+  macka: { tr: ['[excited] İşte Maçka, üçlü burada!'], en: ['[excited] This is Machka, the triple is here!'] },
+  yenibisiklet: { tr: ['[excited] Yeni bisiklet mi o?'], en: ['[excited] Is that a new bike?'] },
+};
+
 /** Sürücünün sözsüz sesleri, bütün diller için ortak. Acı ve çığlık yok. */
 export const SOLUK = {
   zorla: ['[grunts] Hıh!', '[strained] Hngh!', '[exhales sharply] Hff!'], // sert pedal
