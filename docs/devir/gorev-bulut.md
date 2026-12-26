@@ -13,9 +13,10 @@ Files: `server/bulut/` (new: `wrangler.jsonc`, `src/isci.js`, own `package.json`
 4. When the day's allowance is used up, the game says so in plain words ("Online is full for today, back at 3 in the morning") and goes on without online; nothing hangs, nothing is lost.
 5. An object that was moved or restarted by Cloudflare: riders come back into the same room by themselves, races go on or end cleanly.
 
-## Job ac: open it with a few taps
-1. The repository is ready for "Import a repository" in the Cloudflare dashboard: branch `claude/happy-cori-yyjnyj`, root directory `server/bulut`, no build variables, no secrets to type, free plan (`new_sqlite_classes`), placed in Europe near Turkey (location hint `eeur`). Also try the "Deploy to Cloudflare" link for this subdirectory; describe the way that has fewer steps and leaves the updates with us. A push that breaks the server must not go live: `wrangler deploy --dry-run` and a short health test as part of the build command.
-2. The address (`junior-freeride.<his name>.workers.dev`) reaches the game over the ways of team vds (typed, or `online.json` in the root of the branch). `GET /` of the server says in one friendly Turkish page: "The server is running. Type this address into the game", with a button that opens the game with the address already filled in.
-3. **Guide** at the top of `server/BENIOKU.md`, in very simple Turkish for somebody with only a phone: about eight numbered taps, what each screen says (in English, as Cloudflare shows it), what to do if something is different. Below it the rented server.
-4. Three lines in `docs/ONLINE.md`: up to how many riders the free home is enough, and when to rent.
-Proof: `$S/rapor/bulut-ac.md` with what was tried and how, and one picture of two phones in one room on the workerd server.
+## Job ac: open it without a command line (changed on 26 December, 10:45 UTC)
+The player said "let's do it". Decided way, fewer steps for him and we see every error ourselves:
+1. He opens a free Cloudflare account and creates one API token with a prefilled link (`workers_scripts: edit`, `account_settings: read`), and pastes it into the secure form of this session (`request_credential`, host `api.cloudflare.com`). The token never appears in the chat, in a file or in this repository.
+2. We run `node server/bulut/yolla.mjs`: bundle, upload over Cloudflare's REST API, switch on the address (`ride.juniorfreeride.workers.dev`), ask `/health`, write the address into `online.json`. Again after every change of the server. `--durum`, `--geri`, `--sina`.
+3. `GET /` of the server: a friendly Turkish page, "The server is running", with a button that opens the game.
+4. Guide at the top of `server/BENIOKU.md` (account, token, nothing else), the rented server below it. `docs/ONLINE.md`: up to how many riders the free home is enough, when to rent.
+Proof: `$S/rapor/bulut-ac.md`, and one picture of two phones in one room on the workerd server.
