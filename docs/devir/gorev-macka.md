@@ -60,3 +60,11 @@ The player rode 2.10.1 and says: "Maçka is very short, and the distance between
 6. At the same time put right what the reviewer left open: single big leaves near the camera, strips of sea seen from the upper terraces, the waiter and fisherman among the walkers, benches and people for the new terraces (few).
 
 Proof: side view with measures, a flight strip of a hit and a missed triple, table of the robots, the eight photos beside the game again.
+
+# Fourth half (26 December, evening): three, two, three, with the real steps
+
+The player: first stair three flights, then two, then three; the triples hard and only with the button held; look at the street pictures again and match the count and the angle of the steps. This rules over rhythm and flight lengths above; bareness and long terraces stay.
+
+- Measured: riser 14.5 cm, tread 35 cm, 22.5 degrees; first group about 10/10/10 steps, second 10/10, third 11/11/8; clear width 6 m, second group 7 m. Landings are 1 to 1.5 m in the place, 1.9 m here (2.3 m in the second group), a compromise with the wish for more room between the flights.
+- Triple: under 10 % on easy, 15 to 30 % on normal, 50 to 75 % on pro, never with a short tap, possible with every bike. Double of the second group: 30 to 50, 60 to 80, over 90 %.
+- The numbers and how to measure them: `docs/MIMARI.md`, paragraph `bare: true`.
