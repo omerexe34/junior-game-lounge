@@ -112,6 +112,12 @@ def lerp_z(pts):
 
 def rotor_x(hub): return hub - 0.0165  # disk düzlemi göbek ucundan 16.5 mm içeride
 POST_X = 0.0105  # fren kulakları ve kaliper cıvataları disk düzleminden bu kadar dışarıda (+x): disk kulağı kesmesin
+def caliper_room(o, a, x=0.0188, k=0.004):
+    """Arka kaliperin (en büyüğü 220 diskte) kapladığı yer: kadro kolunun iç yüzünden çıkarılacak yuva. x: disk düzleminden dışarı derinlik."""
+    u = np.array([0, np.sin(a), np.cos(a)]); t = np.array([0, -np.cos(a), np.sin(a)])
+    return S.box(o.axR + np.array([rotor_x(o.hub) + x - .015, 0, 0]) + u * .110, (.015, .0315, .0355), np.stack([[1, 0, 0], u, t]), k)
+
+
 def post_mount(o, a, anchors, hub=None, rotor=0.203, r=0.0078):
     """Arka fren ayağı: disk düzleminde a açısında (dingilden, +z'den +y'ye) iki kulak ve dropout'a bağlayan kollar.
     anchors: her kulak için gövde içindeki bağlanma noktası (x dahil). -> SDF"""
