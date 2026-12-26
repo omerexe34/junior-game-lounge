@@ -1,13 +1,26 @@
+import { makeSpec } from './bike-spec.js';
+
 /** Hangi bisiklette hangi parça var: katalog bisikleti -> paketlerdeki parça adları. */
 const DH = { stem: 'stem_dm', grip: 'grip_lock', saddle: 'saddle_dh', tilt: 0.16, crank: 'crank_dh', ring: 'ring_34', guide: 'guide_dh', cass: 'cass_dh7', mech: 'mech_dh', pedal: 'pedal_alloy', hubR: 'hubR_157' };
 const TRAIL = { stem: 'stem_trail', grip: 'grip_lock', saddle: 'saddle_trail', tilt: 0.03, crank: 'crank_trail', ring: 'ring_32', guide: 'guide_trail', cass: 'cass_12', mech: 'mech_12', pedal: 'pedal_alloy', hubR: 'hubR_148' };
 const DIRT = { stem: 'stem_dj', grip: 'grip_dj', saddle: 'saddle_dj', tilt: 0.24, crank: 'crank_dj', pedal: 'pedal_comp', hubR: 'hubR_135' };
 export const KIT = {
-  firtina: DH, ida: DH, kartal: { ...DH, tilt: 0.12 },
+  firtina: DH, ida: { ...DH, guide: null }, kartal: { ...DH, tilt: 0.12 },
   sahin: { ...TRAIL, saddle: 'saddle_dh', tilt: 0.10 }, poyraz: TRAIL, kackar: TRAIL, yoruk: { ...TRAIL, pedal: 'pedal_comp' },
   taklaci: { ...DIRT, ring: 'ring_30', cass: 'cog_14', pedal: 'pedal_alloy' }, keci: { ...DIRT, ring: 'ring_28', cass: 'cog_13' }, cakal: { ...DIRT, ring: 'ring_25', cass: 'cog_11' },
-  marti: { stem: 'stem_basic', grip: 'grip_basic', saddle: 'saddle_basic', tilt: 0, crank: 'crank_basic', ring: 'ring_32', cass: 'cass_9', mech: 'mech_basic', pedal: 'pedal_basic', hubR: 'hubR_135' },
+  marti: { ...TRAIL, tilt: 0.05, pedal: 'pedal_comp' },
 };
+/** Kuşanılan elcik, sele ve pedalın modeli bisikletin kendi takımınınkinin yerine geçer. */
+export const kitOf = (item, { grips, saddle, pedals } = {}) => { const k = KIT[item.id] || KIT.marti; return { ...k, grip: grips?.shape || k.grip, saddle: saddle?.shape || k.saddle, pedal: pedals?.shape || k.pedal }; };
+/** Fabrikadan gelen parçaların adı, modelden: dükkândakinin sade sürümü. Garajdaki etikette, kısası çatalın bacağında yazar. */
+const STOCK = {
+  dh40: 'Rox 40 Sport', dh38: 'Rokko Welter Sport', en38: 'Rox 38 Sport', tr36: 'Rokko Sonnet Sport', dj34: 'Rokko Lance Sport', xc32: 'Sunrise 32', coil: 'Rox Coil Sport', air: 'Rokko Air Sport', airs: 'Rox Mini Sport',
+  stem_dm: 'Rendal Sport', stem_trail: 'Rendal Sport', stem_dj: 'Dayton Sport', stem_basic: 'Kubik City', grip_lock: 'ODE Lock-On Sport', grip_dj: 'ODE Gum Sport', grip_basic: 'Kubik City',
+  saddle_dh: 'SGD Sport', saddle_trail: 'Chroma Sport', saddle_dj: 'Chroma Short Sport', saddle_basic: 'Kubik City', pedal_alloy: 'Crank Cousins Sport', pedal_comp: 'TwoUp Sport', pedal_basic: 'Kubik City',
+};
+/** Bisikletin kendi parçasının modeli: aynı modeli taşıyan bisikletlerin parçası dükkânda aynı adla ve aynı resimle durur. */
+export function stockLook(item, slot) { const o = makeSpec(item), k = kitOf(item); return { fork: o.forkId, shock: o.shockId, bar: k.stem, grips: k.grip, saddle: k.saddle, pedals: k.pedal }[slot]; }
+export const stockName = (item, slot) => STOCK[stockLook(item, slot)];
 /** Fren türü -> kol, kaliper, disk deseni. */
 export const BRAKE = { mech: { lever: 'lever_mech', cal: 'cal_mech', rotor: 160 }, hyd2: { lever: 'lever_h2', cal: 'cal_h2', rotor: 180 }, hyd4: { lever: 'lever_h4', cal: 'cal_h4', rotor: 203 } };
 export const NATIVE_ROTOR = 0.203; // kadro ve çatal kulakları bu çapa göre; daha küçük disk bu çapa büyütülür, büyüğünde araya takoz girer

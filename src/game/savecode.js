@@ -4,7 +4,7 @@ import { repairSave } from './store.js';
  * Kaydı başka telefona ya da uygulamaya taşıyan yazı: "JF1.<base64>.<denetim>". Kopyalanıp mesajla yollanacak kadar kısa olsun diye
  * yarış hayaletleri girmez; ayarlar da girmez, çünkü onlar aygıta özeldir.
  */
-const FIELDS = ['v', 'money', 'xp', 'owned', 'loadout', 'done', 'best', 'found', 'stats'], ODD = /[^\x00-\x7f]/g;
+const FIELDS = ['v', 'money', 'xp', 'owned', 'loadout', 'builds', 'done', 'best', 'found', 'stats'], ODD = /[^\x00-\x7f]/g;
 const sum = s => { let k = 2166136261; for (let i = 0; i < s.length; i++) k = Math.imul(k ^ s.charCodeAt(i), 16777619); return (k >>> 0).toString(36); };
 
 export function packSave(data) {

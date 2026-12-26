@@ -27,8 +27,10 @@ export function createComeback({ ground, player: P, lines, flight, bus, stops = 
     } return best;
   }
 
-  function fromTransfer(L) { // aynı atlayışı hemen yeniden dene
-    const s = Math.max(0.3, L.lipS - 9.5); L.at(s, o); const y = ground.height(o.x, o.z, L.y(s) + 0.6); if (!clearSpot(o.x, y, o.z)) return false; return set(o.x, y, o.z, Math.atan2(o.tx, o.tz), clamp((L.lipS - s) * 0.7, 2.5, 6));
+  function fromTransfer(L) { // aynı atlayışı hemen yeniden dene: pistin düz bir yerinden (basamağın üstünde durulmaz)
+    for (const d of [9.5, 7, 5, 3.6]) {
+      const s = Math.max(0.3, L.lipS - d); L.at(s, o); const y = ground.height(o.x, o.z, L.y(s) + 0.6); if (g.solid = null, ground.height(o.x, o.z, y + 0.4, g), g.solid?.kind === 2 || !clearSpot(o.x, y, o.z)) continue; return set(o.x, y, o.z, Math.atan2(o.tx, o.tz), clamp((L.lipS - s) * 0.7, 2.5, 6));
+    } return false;
   }
   function fromTrail(L, s) {
     let at = s - 7 * road; for (const j of L.T.jumps) if (road > 0 && at > j.sA - 3 && at < j.sE) at = j.sA - 7; if (!L.closed) at = clamp(at, 1.5, L.len - 1.5);

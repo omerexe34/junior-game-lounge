@@ -66,6 +66,8 @@ export const releaseFields = () => cache.clear();
 const mix3 = (a, b, t, o) => { o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b[1] - a[1]) * t; o[2] = a[2] + (b[2] - a[2]) * t; return o; };
 const T0 = [0, 0, 0];
 const pickC = (P, id) => P[Math.min(P.length - 1, (id * P.length) | 0)];
+/** Basamak dokusunun v bantları (metre, alttan üste): boyalı alın [dip, tepe], burun [ön kenar, oluk], taş basamak üstü ve çakıl dolgulu üst [ön, arka], taş alın [dip, tepe]. */
+export const STEP = { boya: [0, 0.1625], burun: [0.1625, 0.2225], ust: [0.2225, 0.525], dolgu: [0.525, 0.8275], alin: [0.8275, 1] };
 const RECIPES = {
   plaster: { m: [3, 3], k: 1, aux: true, make({ S, F, at, put, aux }) { // elle çekilmiş kireç sıva: mala izi ve ince kum. Kılcal çatlaklar alfa kanalında durur; malzeme onları yalnız dünyanın seyrek köşelerinde gösterir
     const lo = hex('#e3d8c6'), hi = hex('#faf5ea'), C = cellField(S, 4, 4, 21, 0.9), T = cellField(S, 7, 9, 22, 0.95), q = S / 512;
@@ -104,26 +106,88 @@ const RECIPES = {
   } },
   step: { m: [2.4, 1], k: 0.8, make({ S, F, at, put }) {
     /**
-     * Merdiven taşı atlası; v ekseni bantlara bölünür (bkz. STEP): bir basamağın alnı ve üstü tek dokuda. Zemin dokularının tersine karşıtlığı yüksektir, ama yalnız
-     * enine: her basamak aşınmış açık bir burunla başlar, arkaya doğru bir üst basamağın gölgesine girer. İnerken burunlar tek tek üstünüze gelir, çıkarken alınlar koyu kalır.
+     * Merdiven atlası; v ekseni bantlara bölünür (STEP): boyalı alın, basamak burnu, taş basamak üstü, çakıl dolgulu üst, taş alın. Renkler boz ve çok açıktır: rengi köşe verir
+     * (town-dress.js), doku yalnız aşınmayı, tozu ve gölgeyi taşır; bu yüzden dokunun en bulanık hâli de açık kalır ve merdiven uzaktan kahverengi bir yamaca dönmez.
+     * Zemin dokularının tersine karşıtlığı yüksektir ama yalnız enine: burun açık, basamağın arkası bir üst basamağın gölgesinde.
      */
-    const M = 2.4, soil = hex('#8d7c66'), SET = [
-      { joints: [0.12, 0.98, 1.74], body: pal('#dcd2be', '#d3c8b2', '#e0d7c5'), nose: hex('#f3ebdc') }, // kireç taşı
-      { joints: [0.3, 0.86, 1.5, 2.08], body: pal('#d2bf9f', '#c9b494', '#d7c6a8', '#cdb898'), nose: hex('#f1e3c8') }, // Sarımsak taşı
-      { joints: [0.2, 1.3], body: pal('#c9bda6', '#bfb39c', '#d0c5af', '#c4b8a2'), nose: hex('#f2eadb'), sett: true }]; // çakıl dolgu, mermer burun
-    const G = cellField(S, 26, 52, 131, 0.6, 0.5), C = [0, 0, 0];
+    const M = 2.4, soil = hex('#b8a68b'), lime = hex('#efeae0'), warm = hex('#e6dccb'), chalk = hex('#f7f5f0'), stone = hex('#d9cfbd'), G = cellField(S, 26, 52, 131, 0.6, 0.5), C = [0, 0, 0], JOINT = { ust: [0.16, 0.98, 1.78], burun: [0.16, 0.98, 1.78], alin: [0.5, 1.24, 1.96] };
+    const row = Array.from({ length: S }, (_, y) => { const v = (y + 0.5) / S, [name, [v0, v1]] = Object.entries(STEP).find(([, b]) => v < b[1]); return { name, t: (v - v0) / (v1 - v0), J: JOINT[name] || [] }; });
     return (x, y, i) => {
-      const v = y / S, band = v < 0.375 ? 0 : v < 0.75 ? 1 : 2, w = v - band * 0.375, riser = band < 2 && w < 0.125, B = SET[band], u = x * M / S, f = F.w[i] - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, big = at(F.a, x, y), mid = at(F.m, x, y) - 0.5;
-      let k = 0, dj = 9; for (let q = 0; q < B.joints.length; q++) { if (u > B.joints[q]) k = q + 1; dj = Math.min(dj, Math.abs(u - B.joints[q]), Math.abs(u - B.joints[q] - M), Math.abs(u - B.joints[q] + M)); } k %= B.joints.length;
-      const joint = 1 - smooth(0.002, 0.008, dj + mid * 0.003), chip = smooth(0.62, 0.86, at(F.m, x * 2, band * 97 + 13)), c = mix3(B.body[k % B.body.length], B.body[(k + 1) % B.body.length], big * 0.7, C), grain = 0.98 + f * 0.1 + mid * 0.07 + cr * 0.13 - (F.w[i] > 0.965 ? 0.08 : 0);
-      if (riser) { // h: 0 dip .. 1 tepe (0.165 m). Tepede burnun alnı, altında onun gölgesi, dipte birikmiş toz
-        const h = w / 0.125, nose = smooth(0.7, 0.76, h); mix3(c, soil, 0.18 + smooth(0.45, 0, h) * 0.4, c); mix3(c, B.nose, nose * 0.9, c);
-        put(i, c, grain * lerp((0.66 - 0.2 * smooth(0.4, 0.72, h) - 0.12 * smooth(0.35, 0, h)) * (1 - joint * 0.2), 0.97 - chip * 0.04, nose), nose * 0.012 + mid * 0.002 - joint * 0.002 * (1 - nose), 0.86); return;
+      const { name, t, J } = row[y], u = x * M / S, f = F.w[i] - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, big = at(F.a, x, y) - 0.5, mid = at(F.m, x, y) - 0.5; let dj = 9; for (let q = 0; q < J.length; q++) dj = Math.min(dj, Math.abs(u - J[q]), M - Math.abs(u - J[q]));
+      const joint = 1 - smooth(0.002, 0.0085, dj + mid * 0.003), pore = F.w[i] > 0.97 ? 1 : 0, grain = 0.985 + f * 0.06 + mid * 0.05 + cr * 0.07 - pore * 0.05;
+      if (name === 'boya') { // t: 0 dip .. 1 tepe. Fırçayla çekilmiş kireç boya: tepede burnun gölgesi, dipte sıçrayan toz, yer yer kalkmış pullar ve aşağı süzülmüş iz
+        const run = at(F.a, x * 5 + 40, y >> 3) - 0.5, off = smooth(0.72, 0.84, at(F.m, x * 3 + 90, y * 3)) * smooth(0.6, 0.2, Math.abs(t - 0.4)), dust = smooth(0.3, 0, t + mid * 0.16), shade = smooth(0.84, 0.97, t);
+        mix3(chalk, soil, dust * 0.5, C); mix3(C, stone, off * 0.55, C); put(i, C, grain * (1 + run * 0.06) * (1 - dust * 0.14) * (1 - off * 0.05) * (1 - shade * 0.42), mid * 0.0014 - off * 0.0016 + cr * 0.0008, 0.8); return;
       }
-      const t = band === 2 ? w / 0.25 : (w - 0.125) / 0.25, nose = 1 - smooth(0.145, 0.175, t), ao = smooth(0.18, 0.86, t + mid * 0.05), dip = smooth(0.86, 1, t), lip = 1 - smooth(0, 0.03 + chip * 0.05, t); let lum = grain;
-      if (B.sett && !nose) { const e = G.d2[i] - G.d1[i], st = smooth(0, 0.26, e); mix3(c, pickC(B.body, G.id[i]), 0.8, c); mix3(c, soil, 0.3 * (1 - st), c); lum *= 0.92 + 0.08 * st; }
-      mix3(c, soil, ao * 0.42, c); mix3(c, B.nose, nose * 0.92, c);
-      put(i, c, lum * (1 - joint * 0.16) * lerp(0.9 - 0.36 * ao - 0.14 * dip, 1 - lip * chip * 0.12, nose), mid * 0.002 + big * 0.002 - joint * 0.003 - lip * chip * 0.003, (nose ? 0.66 : 0.82) + mid * 0.12);
+      if (name === 'burun') { // t: 0 ön kenar .. 1 arkadaki oluk. Tekerin ve ayağın parlattığı kenar
+        const chip = smooth(0.6, 0.82, at(F.m, x * 2, 13)) * smooth(0.36, 0, t), slot = smooth(0.84, 0.92, t); mix3(chalk, warm, sat(0.2 + big * 0.5), C); mix3(C, soil, slot * 0.4 + chip * 0.3, C);
+        put(i, C, grain * (1 - chip * 0.16) * (1 - slot * 0.34) * (1 - joint * 0.2), 0.004 * smooth(0, 0.2, t) - chip * 0.003 - slot * 0.004, 0.62); return;
+      }
+      if (name === 'alin') { // taş alın: blok derzleri, tepede burnun gölgesi, dipte toz
+        const dust = smooth(0.36, 0, t + mid * 0.14), shade = smooth(0.8, 0.96, t); mix3(lime, warm, sat(0.45 + big * 0.9), C); mix3(C, soil, 0.12 + dust * 0.5, C);
+        put(i, C, grain * 0.93 * (1 - dust * 0.16) * (1 - shade * 0.42) * (1 - joint * 0.24), mid * 0.002 - joint * 0.003, 0.86); return;
+      }
+      // basamak üstü. t: 0 burnun dibi .. 1 üst basamağın dibi; arkada gölge ve süpürülmemiş toz
+      const ao = smooth(0.3, 1, t + mid * 0.08), foot = smooth(0.8, 1, t); let l = grain * (0.985 - 0.2 * ao - 0.24 * foot); mix3(lime, warm, sat(0.4 + big), C);
+      if (name === 'dolgu') { const e = G.d2[i] - G.d1[i], st = smooth(0, 0.26, e); mix3(C, G.id[i] > 0.5 ? lime : stone, 0.55, C); mix3(C, soil, 0.34 * (1 - st), C); l *= 0.86 + 0.14 * st; } else l *= 1 - joint * 0.2;
+      mix3(C, soil, ao * 0.34, C); put(i, C, l, mid * 0.002 + big * 0.002 - joint * 0.003, 0.8 + mid * 0.12);
+    };
+  } },
+  glaze: { m: [1.3, 1.3], k: 0.5, make({ S, F, at, put }) {
+    /**
+     * Sırlı karo: sekiz sıra, her sırada ayrı bir desen; sıranın boyu basamak yüksekliğidir (0,1625 m), her alın tek bir sıradan okur (town-dress.js). Kobalt, beyaz ve hardal tek renk
+     * ekseninde durur (tex-set.js packLayer). Desenler ortasından bakışımlıdır, karodan karoya yalnız sırın tonu ve kenarın kırığı değişir.
+     */
+    const N = 8, white = hex('#f6f3ea'), blue = hex('#1f55ad'), sky = hex('#7fabd9'), sun = hex('#e9ab35'), grout = hex('#b9ad99'), R = rng(61), tone = Array.from({ length: N * N }, () => R.range(-1, 1)), C = [0, 0, 0], e = 1.3 * N / S, PI = Math.PI;
+    const ink = d => 1 - smooth(-e, e, d), on = (c, d) => mix3(C, c, ink(d), C), oval = (x, y, a, p, q) => { const c = Math.cos(a), s = Math.sin(a), u = (x * c + y * s) / p, v = (y * c - x * s) / q; return (Math.hypot(u, v) - 1) * Math.min(p, q); };
+    const base = c => { C[0] = c[0]; C[1] = c[1]; C[2] = c[2]; };
+    const D = [
+      (x, y, r, a) => { base(white); on(sky, r - 0.36 - 0.05 * Math.cos(8 * a)); on(white, r - 0.31); on(blue, r - 0.2 - 0.085 * Math.cos(8 * a)); on(sun, r - 0.085); const k = Math.hypot(0.5 - Math.abs(x), 0.5 - Math.abs(y)); on(blue, k - 0.19); on(white, k - 0.13); on(sun, k - 0.07); }, // çiçek
+      (x, y) => { base(blue); on(white, y - 0.2 * Math.sin(2 * PI * x) - 0.1); on(sky, y - 0.2 * Math.sin(2 * PI * x) + 0.02); on(blue, y - 0.2 * Math.sin(2 * PI * x) + 0.1); on(sun, Math.hypot(x + 0.25, y - 0.33) - 0.07); on(white, Math.hypot(x - 0.25, y + 0.36) - 0.05); }, // dalga
+      (x, y, r) => { const X = Math.abs(x), Y = Math.abs(y), a = Math.max(X, Y), b = (X + Y) / Math.SQRT2; base(white); on(blue, 0.62 - (X + Y)); on(white, 0.76 - (X + Y)); on(sun, Math.min(a, b) - 0.29); on(white, Math.min(a, b) - 0.225); on(blue, Math.min(a, b) - 0.18); on(white, r - 0.075); }, // sekiz köşeli yıldız
+      (x, y) => { base(white); on(blue, Math.abs(y + 0.16 * Math.sin(2 * PI * x)) - 0.024); for (const [p, q, s] of [[-0.25, 0.27, 1], [0.25, -0.27, -1]]) { on(sun, oval(x - p, y - q, 0.5 * s, 0.155, 0.1)); on(blue, oval(x + p * 0.42, y - q * 0.98, -0.7 * s, 0.12, 0.05)); on(sky, oval(x - p * 1.72, y - q * 0.92, 0.9 * s, 0.1, 0.045)); } on(blue, 0.465 - Math.abs(y)); }, // limon dalı
+      (x, y, r) => { base(blue); const X = Math.abs(x), Y = Math.abs(y), q = Math.min(Math.hypot(X - 0.22, Y), Math.hypot(X, Y - 0.22)); on(white, q - 0.2); on(sky, q - 0.13); on(sun, r - 0.105); on(white, Math.hypot(0.5 - X, 0.5 - Y) - 0.13); on(blue, Math.hypot(0.5 - X, 0.5 - Y) - 0.07); }, // yonca
+      (x, y) => { const d = Math.abs(x) + Math.abs(y); base(white); on(blue, 0.5 - d - 0.045 + 0); on(white, 0.5 - d + 0.045); on(sky, d - 0.36); on(white, d - 0.27); on(blue, d - 0.2); on(sun, d - 0.09); on(sun, 0.88 - d); }, // baklava
+      (x, y, r, a) => { base(blue); const k = Math.abs(((a / (2 * PI) * 12) % 1 + 1) % 1 - 0.5) * 2; on(sun, r - 0.2 - 0.2 * k); on(white, r - 0.18); on(sun, r - 0.145); on(white, 0.62 - Math.hypot(x, y)); on(blue, 0.665 - Math.hypot(x, y)); }, // güneş
+      (x, y) => { base(white); for (const [cx, cy] of [[0, 0.5], [-0.5, 0], [0.5, 0], [0, -0.5]]) { const r = Math.hypot(x - cx, y - cy); if (y < cy - 0.001 - 0 && r > 0.52) continue; on(white, r - 0.5); on(blue, r - 0.46); on(white, r - 0.36); on(sky, r - 0.27); on(white, r - 0.17); on(sun, r - 0.09); } }, // pul
+    ];
+    const Q = S / N, P = new Float32Array(Q * S * 3); for (let y = 0; y < S; y++) for (let x = 0; x < Q; x++) { const a = (x + 0.5) / Q - 0.5, b = (y % Q + 0.5) / Q - 0.5; D[y / Q | 0](a, b, Math.hypot(a, b), Math.atan2(b, a)); P.set(C, (y * Q + x) * 3); } // sıranın deseni bir kez çizilir, sekiz karosu onu paylaşır
+    return (x, y, i) => {
+      const c = x / Q | 0, r = y / Q | 0, k = r * N + c, p = (y * Q + x % Q) * 3, edge = 0.5 - Math.max(Math.abs((x % Q + 0.5) / Q - 0.5), Math.abs((y % Q + 0.5) / Q - 0.5)), g = 1 - smooth(0.006, 0.03, edge), chip = smooth(0.7, 0.8, at(F.m, x * 3 + k * 40, y * 3)) * smooth(0.1, 0.02, edge), w = Math.max(g * 0.9, chip * 0.8);
+      for (let q = 0; q < 3; q++) C[q] = P[p + q] + (grout[q] - P[p + q]) * w;
+      put(i, C, (0.985 + tone[k] * 0.022 + (at(F.b, x, y) - 0.5) * 0.06 + (F.w[i] - 0.5) * 0.02) * (1 - g * 0.12), (1 - g) * 0.0016 - chip * 0.001 + tone[k] * 0.0002, 0.3);
+    };
+  } },
+  slab: { m: [2.4, 2.4], k: 0.7, make({ S, F, at, put }) {
+    // Döşeme levhası: 40 cm'lik sıralar, boyları ayrı, ayak ve tekerle düzleşmiş açık taş. Rengi köşe verir; levhadan levhaya ton az oynar, derz ince ve tozludur
+    const lo = hex('#e4dbca'), hi = hex('#f3eee3'), gap = hex('#b7aa95'), M = 2.4, NR = 6, H = M / NR, R = rng(73), rows = [];
+    for (let j = 0; j < NR; j++) { const w = []; let t = 0; while (t < M - 0.25) { const q = R.range(0.42, 0.86); w.push(q); t += q; } const k = M / t, xs = [R() * 0.5]; for (const q of w) xs.push(xs[xs.length - 1] + q * k); rows.push({ xs, b: w.map(() => ({ hue: R(), tone: R.range(-1, 1), o: R.int(0, 400), slope: R.range(-1, 1) })) }); }
+    return (x, y, i) => {
+      const n1 = at(F.m, x, y) - 0.5, n2 = at(F.m, x + 60, y + 90) - 0.5, v = (y * M / S + n1 * 0.006 + M) % M, r = Math.min(NR - 1, v / H | 0), row = rows[r]; let u = (x * M / S + n2 * 0.006 - row.xs[0] + 2 * M) % M + row.xs[0], k = 0; while (k < row.b.length - 1 && u > row.xs[k + 1]) k++;
+      const B = row.b[k], dx = Math.min(u - row.xs[k], row.xs[k + 1] - u), dy = Math.min(v - r * H, (r + 1) * H - v), q = 0.02, chip = smooth(0.66, 0.9, at(F.m, x * 3 + B.o, y * 3)) * 0.007, e = (dx < q && dy < q ? q - Math.hypot(q - dx, q - dy) : Math.min(dx, dy)) - chip, st = smooth(0.0015, 0.0075, e), rim = 1 - smooth(0.004, 0.035, e);
+      const big = at(F.a, x + B.o, y) - 0.5, cr = at(F.m, x * 3 + 31, y * 3) - 0.5, comb = at(F.a, x + B.o, y * 9) - 0.5, f = F.w[i] - 0.5, pore = F.w[i] > 0.97 ? 1 : 0; mix3(hi, lo, sat(0.42 + (B.hue - 0.5) * 0.7 + big * 0.6), T0); mix3(gap, T0, st, T0);
+      put(i, T0, st < 0.5 ? 0.86 + cr * 0.12 : (0.985 + B.tone * 0.024 + big * 0.045 + cr * 0.06 + comb * 0.03 + f * 0.05 - pore * 0.07) * (1 - rim * 0.05), 0.006 * st + cr * 0.0012 + comb * 0.0008 + B.slope * 0.0014 * (u - row.xs[k]) - pore * 0.0012, 0.74);
+    };
+  } },
+  brick: { m: [1.92, 1.92], k: 0.7, make({ S, F, at, put }) {
+    // Balıksırtı tuğla: 24 x 12 cm, yarısı enine yarısı boyuna. Boz ve açık üretilir, rengi köşe verir: kiremit, mavi badana ya da gri taş olur
+    const lo = hex('#d8ccbd'), hi = hex('#eae0d3'), gap = hex('#bdb09e'), N = 16, R = rng(29), id = new Float32Array(N * N), tn = new Float32Array(N * N); for (let k = 0; k < N * N; k++) { id[k] = R(); tn[k] = R.range(-1, 1); }
+    return (x, y, i) => {
+      const n1 = at(F.m, x, y) - 0.5, n2 = at(F.m, x + 60, y + 90) - 0.5, u = ((x + 0.5) / S * N + n1 * 0.07 + N) % N, v = ((y + 0.5) / S * N + n2 * 0.07 + N) % N, c = u | 0, r = v | 0, m = ((c - r) % 4 + 4) % 4, flat = m < 2, fu = u - c, fv = v - r;
+      const a = flat ? m + fu : fu, b = flat ? fv : (m === 3 ? 0 : 1) + fv, L = flat ? 2 : 1, W = flat ? 1 : 2, k = flat ? r * N + ((c - m + N) % N) : ((r - (m === 3 ? 0 : 1) + N) % N) * N + c; // tuğlanın başladığı göz
+      const dx = Math.min(a, L - a), dy = Math.min(b, W - b), q = 0.14, chip = smooth(0.64, 0.86, at(F.m, x * 3 + (id[k] * 300 | 0), y * 3)) * 0.05, e = (dx < q && dy < q ? q - Math.hypot(q - dx, q - dy) : Math.min(dx, dy)) - chip, st = smooth(0.008, 0.062, e), big = at(F.a, x + (id[k] * 200 | 0), y) - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, f = F.w[i] - 0.5;
+      mix3(hi, lo, sat(id[k] * 0.9 + big * 0.5), T0); mix3(gap, T0, st, T0); put(i, T0, st < 0.5 ? 0.88 + cr * 0.12 : 0.97 + tn[k] * 0.026 + big * 0.05 + cr * 0.09 + f * 0.05, 0.006 * st + cr * 0.0014 + tn[k] * 0.0006, 0.86);
+    };
+  } },
+  fan: { m: [2.4, 2.4], k: 0.6, make({ S, F, at, put }) {
+    // Yelpaze parke: 9 cm'lik küp taşlar iç içe yaylarda; yelpazeler balık pulu gibi yarım yarım kayar. En dıştaki yay sırası bir ton açıktır, desen o çizgiden okunur
+    const lo = hex('#d2c7b7'), hi = hex('#e6ddd0'), gap = hex('#c0b4a3'), M = 2.4, W = 1.2, H = 0.6, Q = 0.1, PI = Math.PI;
+    return (x, y, i) => {
+      const n1 = at(F.m, x, y) - 0.5, n2 = at(F.m, x + 60, y + 90) - 0.5, X = x * M / S + n1 * 0.012, Y = y * M / S + n2 * 0.012; let row = Math.ceil((Y - W / 2) / H), cx = 0, cy = 0; // alttaki sıranın yelpazesi önde durur, üsttekinin yalnız açılmış ucu görünür
+      for (; ; row++) { const o = (row & 1) * W / 2; cx = Math.round((X - o) / W) * W + o; cy = row * H; if (Math.hypot(X - cx, Y - cy) <= W / 2 || cy > Y + W) break; }
+      const key = ((row % 4 + 4) % 4) * 4 + ((Math.round(cx / (W / 2)) % 4 + 4) % 4), dx = X - cx, dy = Y - cy, r = Math.hypot(dx, dy), ring = Math.min(5, r / Q | 0), n = Math.max(3, Math.round(2 * PI * (ring + 0.5) * 0.92)), a = (Math.atan2(dx, dy) / (2 * PI) + 0.5) * n, s = Math.floor(a) % n, h = Math.sin((key * 57.3 + ring * 13.7 + s * 7.9) * 12.9898) * 43758.5453, id = h - Math.floor(h), fr = r / Q - ring, fa = a - Math.floor(a);
+      const arc = 2 * PI * (ring + 0.5) / n, e = Math.min(Math.min(fr, 1 - fr), Math.min(fa, 1 - fa) * arc) + (id - 0.5) * 0.03, st = smooth(0.02, 0.11, e), big = at(F.a, x + (id * 300 | 0), y) - 0.5, cr = at(F.m, x * 3 + (id * 300 | 0), y * 3) - 0.5, f = F.w[i] - 0.5, rim = ring === 5 ? 1 : 0;
+      mix3(hi, lo, sat(id * 0.7 + big * 0.4 + 0.15 - rim * 0.5), T0); mix3(gap, T0, st, T0); put(i, T0, st < 0.5 ? 0.9 + cr * 0.12 : 0.955 + (id - 0.5) * 0.06 + rim * 0.035 + big * 0.05 + cr * 0.08 + f * 0.05, 0.008 * Math.sqrt(smooth(0.02, 0.5, e)) + cr * 0.0014, 0.88);
     };
   } },
   asphalt: { m: [3, 3], k: 0.8, make({ S, F, at, put }) { // eskimiş yol: bitümün üstünde yüzü aşınmış mıcır taneleri, seyrek kılcal çatlak
@@ -295,9 +359,7 @@ function grassRecipe({ S, F, at, put }) {
 
 // ---------------------------------------------------------------- üretim
 /** Dokuların hedef ortalama renkleri. */
-const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', roofTile: '#a9745c', wood: '#766149', plank: '#9d8a72', dirt: '#8b7359', trail: '#9b846a', sand: '#e3caa6', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
-/** Basamak dokusunun v bantları (kireç taşı, Sarımsak taşı, çakıl dolgulu): alın [dip, tepe], basamak üstü [ön, arka]. */
-export const STEP = [{ riser: [0, 0.125], tread: [0.125, 0.375] }, { riser: [0.375, 0.5], tread: [0.5, 0.75] }, { riser: [0, 0.125], tread: [0.75, 1] }];
+const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', slab: '#e2dacb', brick: '#dcd1c2', fan: '#d5cabb', roofTile: '#a9745c', wood: '#766149', plank: '#9d8a72', dirt: '#8b7359', trail: '#9b846a', sand: '#e3caa6', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
 /** → { size, metres:[u,v], albedo, normal }. albedo.a normalize yükseklik taşır (arazi karışımı); `aux` tariflerinde özel maske. */
 export function makeTexture(name, S) {
   const r = RECIPES[name], N = S * S, M = S - 1, col = new Uint8Array(N * 4), nrm = new Uint8Array(N * 4), H = new Float32Array(N), F = fields(S), aux = r.aux ? new Uint8Array(N) : null;

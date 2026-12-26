@@ -2,101 +2,29 @@ import * as THREE from 'three';
 import { rng, sat, smooth, TAU } from '../core/math.js';
 import { createFrustum } from '../core/frustum.js';
 import { t } from '../i18n/index.js';
-import { phonePath, SHARED, worldMaterial } from '../world/materials.js';
+import { cloth, clothMaterial, feather, markerMaterial, NearIndex, pole, Soup } from './cloth.js';
+import { raceCloth } from './race-cloth.js';
 import { clothAtlas, paintAtlas, CLOTH, INK } from './markers-art.js';
+import { cogGeometry } from './cog.js';
 
 /**
  * Dünya içi işaretler: yere krem boyayla çizilmiş resimler, altın dişliler, hedefin bayrakları, süren yarışın takları.
- * Kasabada kalıcı bayrak ve tak yoktur: bez yalnız etkin görevin ya da sıradaki önerinin yerinde durur. Kalıcı olan boyadır; zorluğu kalkış okunun yanındaki küçük renkli çentik söyler.
+ * Hedefin bayrağı ve geçici takı yalnız etkin görevin ya da sıradaki önerinin yerinde durur. Kalıcı olan yer boyası ile kasabanın yarış bezleridir (race-cloth.js); zorluğu kalkış okunun yanındaki küçük renkli çentik söyler.
  * Direkler esnek cam elyafıdır: çarpışmaları yoktur, bisiklet değince gölgelendiricide yana yatarlar.
- * Çizim çağrısı: boya 1, bez 0-1, altın dişli 0-2, konfeti 0-1 (+ gölge geçişi). Uzaktaki ve bakış dışındaki boya hiç çizilmez: bkz. NearIndex.
+ * Çizim çağrısı: boya 1, yarış bezleri 0-1, hedefin bezi 0-1, altın dişli 0-2, konfeti 0-1 (+ gölge geçişi). Uzaktaki ve bakış dışındaki boya hiç çizilmez: bkz. NearIndex.
  */
 /** Boyanın silinip kaybolduğu uzaklık (m). */
 const REACH = { low: 55, mid: 75, high: 90 };
-const FLAG = 2.4; // hedef bayrağının boyu (m): omuz hizasını az geçer, bakışı örtmez
 const FRESH = 0.92, DONE = 0.45; // boyanın örtücülüğü: yapılmamış ve yapılmış transfer
 const _c = new THREE.Color(), _o = { y: 0, mat: '', solid: null };
 
-/** Köşe biriktirici: konum, normal, uv, renk, salınım (yön xz, bükülme payı, faz) ve yerden çıkış (dip kotu, dikildiği an). */
-class Soup {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.s = []; this.r = []; this.i = []; this.base = 0; this.born = 0; }
-  vert(x, y, z, nx, ny, nz, u, v, col, sx = 0, sz = 0, bend = 0, ph = 0) { this.p.push(x, y, z); this.n.push(nx, ny, nz); this.u.push(u, v); this.c.push(col.r, col.g, col.b); this.s.push(sx, sz, bend, ph); this.r.push(this.base, this.born); return this.p.length / 3 - 1; }
-  geometry() {
-    const g = new THREE.BufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
-    f('position', this.p, 3); f('normal', this.n, 3); f('uv', this.u, 2); f('color', this.c, 3); f('aSway', this.s, 4); f('aRise', this.r, 2); g.setIndex(this.i); return g;
-  }
-}
-
-/** Telefonda dünyanın ince gölgelendiricisi (world/lite-prop.js), masaüstünde three'nin kendi ışığı. lean: onun seçenekleri. more: malzemenin köşe koduna eklenen parça. */
-function markerMaterial(o, key, lean, more = null) {
-  const m = new THREE.MeshStandardMaterial(o), lite = !!phonePath(); if (lite) worldMaterial(m, { lean }); const base = m.onBeforeCompile;
-  if (more) { m.customProgramCacheKey = () => key + lite; m.onBeforeCompile = s => { if (lite) base(s); more(s, lite); }; } return m;
-}
-/** Bezin arkasından güneş vurunca hafif ışık sızar. Kameranın burnundaki ve sürücüyle kamera arasındaki direk incelip kaybolur, bez silinir: ekranı da sürücüyü de kapatmaz. */
-function clothMaterial(tex, U) {
-  const soft = SHARED.msaa || !phonePath(), m = markerMaterial({ map: tex, vertexColors: true, roughness: 0.95, metalness: 0, alphaTest: soft ? 0.1 : 0.5, alphaToCoverage: soft }, 'bez', { map: true, alpha: '.5', grain: 60, fade: true, soft: SHARED.msaa, leaf: true, glow: 'base * .24' }, (s, lite) => {
-    s.uniforms.uT = U.t; s.uniforms.uP = U.p;
-    s.vertexShader = 'attribute vec4 aSway; attribute vec2 aRise; uniform float uT; uniform vec3 uP; varying float vFade;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      float rq = clamp( ( uT - aRise.y ) * 2.2, 0., 1. ); // yeni dikilen yerden yaylanarak çıkar
-      transformed.y = aRise.x + ( transformed.y - aRise.x ) * ( 1. - ( 1. - rq ) * ( 1. - rq ) * ( 1. - rq ) + .16 * sin( rq * 3.1416 ) );
-      float sw = sin(uT * 2.1 + aSway.w + transformed.y * .9) * .55 + sin(uT * 4.3 + aSway.w * 1.7 + (transformed.x + transformed.z) * 1.4) * .3 + .25;
-      transformed.xz += aSway.xy * sw;
-      vec2 pd = transformed.xz - uP.xz; float pl = length(pd);
-      float pk = (1. - smoothstep(.15, 1.25, pl)) * aSway.z * step(abs(transformed.y - uP.y - 1.), 2.6);
-      transformed.xz += pd / max(pl, .05) * pk; transformed.y -= pk * .35;
-      vec3 ey = ( viewMatrix * vec4( transformed, 1. ) ).xyz; float deep = - ey.z;
-      vFade = max( smoothstep( 3.4, 4.4, deep ), smoothstep( .16, .36, max( abs( ey.x ), ey.y ) / max( deep, .1 ) ) * smoothstep( 1.1, 2.8, deep ) );
-      if ( aSway.w < 0. ) { transformed.xz += normal.xz * aSway.w * ( 1. - vFade ); vFade = 1.; } // direk: w eksi yarıçaptır`);
-    if (!lite) s.fragmentShader = 'varying float vFade;\n' + s.fragmentShader.replace('#include <alphatest_fragment>', 'diffuseColor.a = vFade;\n#include <alphatest_fragment>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * .24;');
-  });
-  return m;
-}
-
-/** Eğri boyunca altıgen direk. pts: [x,y,z,bükülme payı] */
-function pole(S, W, pts, r, color) {
-  _c.set(color); const u = (W[0] + W[2]) / 2, v = (W[1] + W[3]) / 2, o = S.p.length / 3;
-  pts.forEach(([x, y, z, b], k) => { const q = r * (1 - 0.45 * k / (pts.length - 1)); for (let a = 0; a < 6; a++) { const t = a / 6 * TAU, c = Math.cos(t), s = Math.sin(t); S.vert(x + c * q, y, z + s * q, c, 0, s, u, v, _c, 0, 0, b, -q); } });
-  for (let k = 0; k < pts.length - 1; k++) for (let a = 0; a < 6; a++) { const i = o + k * 6 + a, j = o + k * 6 + (a + 1) % 6; S.i.push(i, i + 6, j, j, i + 6, j + 6); }
-}
-/** İki yüzlü bez. at(s,t) -> [x,y,z,salınım], uv(s,t); N: ön yüz yönü (yatay birim). Arka yüzde yazı ters dönmez. ph: salınımın fazı, artı sayı (eksi, direğin yarıçapıdır). */
-function cloth(S, ns, nt, at, uv, N, ph, bend = 0) {
-  _c.set('#fff'); ph = Math.abs(ph);
-  for (const f of [1, -1]) {
-    const o = S.p.length / 3; for (let j = 0; j <= nt; j++) for (let i = 0; i <= ns; i++) { const s = i / ns, t = j / nt, [x, y, z, w] = at(s, t), [u, v] = uv(f > 0 ? s : 1 - s, t); S.vert(x + N[0] * 0.012 * f, y, z + N[1] * 0.012 * f, N[0] * f, 0, N[1] * f, u, v, _c, N[0] * w, N[1] * w, bend, ph); }
-    for (let j = 0; j < nt; j++) for (let i = 0; i < ns; i++) { const a = o + j * (ns + 1) + i, b = a + 1, c = a + ns + 1, d = c + 1; f > 0 ? S.i.push(a, b, d, a, d, c) : S.i.push(b, a, c, b, c, d); }
-  }
-}
-
-/** Yakındaki ve bakıştaki boya resimlerinin dizin tamponu: oyuncu 6 m ilerleyince ya da kamera dönünce yeniden dizilir. items: { x, y, z, size, a, b }. */
-class NearIndex {
-  constructor(mesh, items, full, range) {
-    const g = mesh.geometry, n = g.attributes.position.count; this.mesh = mesh; this.items = items; this.full = Uint32Array.from(full); this.range2 = range * range; this.x = this.z = 1e9;
-    this.out = new (n > 65535 ? Uint32Array : Uint16Array)(Math.max(3, full.length)); this.attr = new THREE.BufferAttribute(this.out, 1).setUsage(THREE.DynamicDrawUsage); this.range = { start: 0, count: 0 }; g.setIndex(this.attr);
-  }
-  /** sight: görüş hacmi (yoksa her yan); turned: bakış değişti. */
-  update(x, z, sight, turned) {
-    if (!turned && (x - this.x) ** 2 + (z - this.z) ** 2 < 36) return; this.x = x; this.z = z; const I = this.items, src = this.full, o = this.out; let n = 0;
-    for (let k = 0; k < I.length; k++) { const i = I[k]; if ((i.x - x) ** 2 + (i.z - z) ** 2 > this.range2 || (sight && !sight.sees(i.x, i.y, i.z, i.size + 5))) continue; for (let q = i.a; q < i.b; q++) o[n++] = src[q]; } // 5 m: iki yenileme arasında alınan yol
-    this.range.count = n; this.attr.updateRanges.length = 0; this.attr.updateRanges.push(this.range); this.attr.needsUpdate = n > 0; this.mesh.geometry.setDrawRange(0, n); this.mesh.visible = n > 0;
-  }
-}
-
-/** Altın dişli (aynakol): diş, çember, beş kol, göbek; pahları açık renk, yanları koyu olduğundan dönerken parlar. far: kolsuz ve pahsız, dişleri seyrek. */
-function cogGeometry(far = false) {
-  const N = far ? 10 : 16, at = (r, a) => [Math.cos(a) * r, Math.sin(a) * r], loop = (path, pts) => { pts.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y))); path.closePath(); return path; };
-  const teeth = []; for (let i = 0; i < N; i++) for (const [r, f] of far ? [[0.3, 0], [0.37, 0.35], [0.37, 0.65]] : [[0.3, -0.02], [0.36, 0.3], [0.36, 0.62], [0.3, 0.94]]) teeth.push(at(r, (i + f) / N * TAU));
-  const shape = loop(new THREE.Shape(), teeth), hole = pts => shape.holes.push(loop(new THREE.Path(), pts)); hole([...Array(far ? 6 : 8)].map((_, i) => at(far ? 0.17 : 0.055, -i / (far ? 6 : 8) * TAU)));
-  if (!far) for (let i = 0; i < 5; i++) hole([[0.135, 0.3], [0.225, 0.2], [0.24, 0.5], [0.225, 0.8], [0.135, 0.7]].map(([r, f]) => at(r, (i + 1 - f) / 5 * TAU)));
-  const g = new THREE.ExtrudeGeometry(shape, { depth: far ? 0.09 : 0.055, steps: 1, bevelEnabled: !far, bevelThickness: 0.02, bevelSize: 0.016, bevelSegments: 1 }); g.translate(0, 0, far ? -0.045 : -0.0275); g.deleteAttribute('uv');
-  const n = g.attributes.normal, c = [], face = new THREE.Color('#ffc93f'), edge = new THREE.Color('#fff1bd'), side = new THREE.Color('#b8741a'); for (let i = 0; i < n.count; i++) { const z = Math.abs(n.getZ(i)), k = z > 0.95 ? face : z > 0.2 ? edge : side; c.push(k.r, k.g, k.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
-}
-
 /** simit: altın dişlilerin yerleri, simitci: kolilerin alındığı yer (verideki ve kayıttaki eski adlar). */
-export function createMarkers({ scene, ground, races = [], transfers = [], zones = [], deliveries = [], simit = [], simitci = null, quality = null }) {
+export function createMarkers({ scene, ground, races = [], transfers = [], zones = [], deliveries = [], simit = [], simitci = null, bezler = [], quality = null }) {
   const RANGE = REACH[quality?.level] || REACH.high, U = { t: { value: 0 }, p: { value: new THREE.Vector3(0, -999, 0) } }, root = new THREE.Group(); root.name = 'isaretler'; scene.add(root);
   const art = clothAtlas([{ key: 'next', style: 'next' }, { key: 'gate', style: 'gate' }, { key: 'finish', style: 'finish', text: t('Finish') }, ...races.map(r => ({ key: 'r:' + r.id, style: 'race', text: t(r.name) }))]);
-  const paint = paintAtlas(), white = art.cells.white, mat = clothMaterial(art.tex, U);
+  const paint = paintAtlas(), white = art.cells.white, mat = clothMaterial(art.tex, U), race = bezler.length ? raceCloth(bezler, art, mat, RANGE) : null; if (race) root.add(race.mesh);
+  /** Kasabanın kalıcı başlangıç ve bitiş takının durduğu yere geçici tak dikilmez. */
+  const taken = p => bezler.some(b => (b.c === 'tak' || b.c === 'finish') && Math.hypot((b.a[0] + b.b[0]) / 2 - p.x, (b.a[2] + b.b[2]) / 2 - p.z) < 4);
 
   const height = (x, z, y, up = 1.2) => ground.height(x, z, y + up, _o);
   /** Ayak basabilir mi: benzer kotta ve katı cismin dışında. */
@@ -115,15 +43,7 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
     cloth(S, 14, 3, (s, t) => { const q = a - 0.08 - (W - 0.16) * s, sag = 4 * s * (1 - s); return [x + lx * q, Y - 0.05 - sag * 0.05 * W ** 0.8 - (1 - t) * h * (1 - 0.05 * sag), z + lz * q, 0.16 * sag * (0.35 + 0.65 * (1 - t))]; },
       (s, t) => [s < pad ? C[0] + eu : s > 1 - pad ? C[2] - eu : C[0] + (C[2] - C[0]) * (pad < 0.499 ? (s - pad) / (1 - 2 * pad) : s), C[1] + (C[3] - C[1]) * t], [-N[0], -N[1]], ph);
   }
-  /** Yelken bayrak: tepede bezin üstüne kıvrılan esnek direk, dikey bez, yerde küçük ağırlık. */
-  function feather(S, x, y, z, yaw, key) {
-    const h = FLAG, dx = Math.cos(yaw), dz = -Math.sin(yaw), N = [Math.sin(yaw), Math.cos(yaw)], C = art.cells[key], ph = x * 1.3 + z * 0.9, wide = 0.58, P = []; S.base = y - 0.1;
-    const hook = v => wide * Math.max(0, (v - 0.66) / 0.34) ** 2.6, up = v => h * (v - 0.09 * hook(v) / wide);
-    for (let k = 0; k <= 11; k++) { const v = k < 5 ? k * 0.132 : 0.66 + (k - 5) * 0.34 / 6, q = hook(v); P.push([x + dx * q, y + up(v) - (k ? 0 : 0.05), z + dz * q, v ** 1.6]); } pole(S, white, P, 0.028, CLOTH.night);
-    pole(S, white, [[x, y - 0.05, z, 0], [x, y + 0.07, z, 0]], 0.14, CLOTH.night);
-    cloth(S, 4, 11, (s, t0) => { const t = 1 - (1 - t0) ** 1.7, v = 0.2 + 0.8 * t, q = hook(v), out = wide * (t < 0.1 ? 0.6 + 4 * t : 1), xx = q + 0.015 + Math.max(0, out - q) * s; return [x + dx * xx, y + up(v) - 0.1 * s * (1 - t), z + dz * xx, 0.17 * s * (1 - 0.6 * t)]; },
-      (s, t0) => { const t = 1 - (1 - t0) ** 1.7, q = hook(0.2 + 0.8 * t) / wide; return [C[0] + (C[2] - C[0]) * (q + (1 - q) * s), C[1] + (C[3] - C[1]) * t]; }, N, ph, 0.55);
-  }
+  const flag = (S, x, y, z, yaw, key) => feather(S, white, art.cells[key], x, y, z, yaw);
 
   // ---- Yer boyası: zemine oturan küçük kareler; merdivende basamak üstlerine yatar. Düz zeminde kareler birleşir ----
   const K = { p: [], u: [], c: [], i: [], items: [] }, FLAT = 0.008;
@@ -183,14 +103,14 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
   /** Kutunun yanına, olmazsa biraz gerisine bayrak diker; hiçbir yer uygun değilse dikmez. ys: kutu ekseninde denenecek yerler. */
   function sideFlag(S, b, key, ys = [0, -1, 1], sides = [-1, 1]) {
     const s = Math.sin(b.yaw || 0), c = Math.cos(b.yaw || 0);
-    for (const lz of ys) for (const e of [0.55, 1.2, 2, 2.9]) for (const m of sides) { const lx = m * ((b.w || 3) / 2 + e), x = b.x + lx * c + lz * s, z = b.z - lx * s + lz * c; if (clear(x, z, b.y, 1.1) && !onLine(x, _o.y, z)) return feather(S, x, _o.y, z, (b.yaw || 0) + (m > 0 ? 0 : Math.PI), key); }
+    for (const lz of ys) for (const e of [0.55, 1.2, 2, 2.9]) for (const m of sides) { const lx = m * ((b.w || 3) / 2 + e), x = b.x + lx * c + lz * s, z = b.z - lx * s + lz * c; if (clear(x, z, b.y, 1.1) && !onLine(x, _o.y, z)) return flag(S, x, _o.y, z, (b.yaw || 0) + (m > 0 ? 0 : Math.PI), key); }
   }
   const pair = (S, b, w, key) => { for (const m of [-1, 1]) sideFlag(S, { x: b.x, y: b.y, z: b.z, yaw: b.yaw, w }, key, undefined, [m]); }, same = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.z - b.z) < 0.5;
   /** Hedefin bayrakları: transferde kalkış ve iniş, merdivende tepe, puan bölgesinde yıldızın iki yanı (koşu sürerken bölgenin sınırı), yarışta boyalı çizginin iki ucu, teslimatta kolilerin alındığı yer. */
   function plant(S, g, running) {
     const t = transfers.find(t => same(t.from, g)); if (t) { sideFlag(S, t.from, 'grade' + grade(t), [0, -1.5, -3, -4.5]); sideFlag(S, t.to, 'grade' + grade(t), [0, 2, -2, 4]); return; }
     const z = zones.find(z => same(z, g)); if (z && !running) return pair(S, z, 2.6, 'star');
-    if (z) { for (let k = 0; k < 7; k++) for (const f of [1, 0.85, 0.7]) { const a = k / 7 * TAU + 0.4, x = z.x + Math.sin(a) * z.r * f, w = z.z + Math.cos(a) * z.r * f; if (clear(x, w, z.y, 0.8) && !onLine(x, _o.y, w)) { feather(S, x, _o.y, w, a, 'star'); break; } } return; }
+    if (z) { for (let k = 0; k < 7; k++) for (const f of [1, 0.85, 0.7]) { const a = k / 7 * TAU + 0.4, x = z.x + Math.sin(a) * z.r * f, w = z.z + Math.cos(a) * z.r * f; if (clear(x, w, z.y, 0.8) && !onLine(x, _o.y, w)) { flag(S, x, _o.y, w, a, 'star'); break; } } return; }
     const r = races.find(r => same(r.points[0], g)); if (r) return pair(S, r.points[0], r.points[0].w || 4, 'start');
     if (simitci && same(simitci, g)) return pair(S, simitci, 2.4, 'koli');
     const s = g.yaw != null && flights.find(s => Math.abs(s.yHigh - g.y) < 0.5 && Math.hypot(s.x + s.s * s.hd - g.x, s.z + s.c * s.hd - g.z) < 1.6); if (s) pair(S, g, s.hw * 2, 'stairs');
@@ -214,15 +134,22 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
 
   // ---- Altın dişliler ----
   const pos = simit.map(s => { const g = ground.height(s.x, s.z, s.y + 0.5); return { x: s.x, y: s.y - g < 0.7 ? g + 0.95 : s.y, z: s.z }; }), gone = new Uint8Array(simit.length);
-  const gold = markerMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.35, emissive: '#c77b12', emissiveIntensity: 0.35 }, 'altin', { gloss: '.68', metal: '.35', pars: 'uniform vec3 emissive;', glow: 'emissive' });
+  /** Parıltı: dönerken yüzü iki sabit ışıktan birine denk gelen parça bir an yanar. Güneş arkada, gece ya da gölgede de altın diye okunur. */
+  const PIRIL = '( pow( max( dot( cR, vec3( .36, .62, -.7 ) ), 0. ), 22. ) + pow( max( dot( cR, vec3( -.55, .4, .73 ) ), 0. ), 22. ) )';
+  const gold = markerMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.45, emissive: '#d49a10', emissiveIntensity: 0.4 }, 'altin', { gloss: '.74', metal: '.4', pars: 'uniform vec3 emissive;', glow: `emissive; vec3 cR = reflect( normalize( vJfW - cameraPosition ), N ); G += vec3( 1., .82, .42 ) * 1.5 * ${PIRIL}` }, (s, lite) => {
+    if (!lite) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n { vec3 cR = inverseTransformDirection( reflect( - normalize( vViewPosition ), normal ), viewMatrix ); totalEmissiveRadiance += vec3( 1., .82, .42 ) * ${PIRIL}; }`);
+  });
   const cogs = (far, name) => { const m = new THREE.InstancedMesh(cogGeometry(far), gold, Math.max(1, simit.length)); m.name = name; m.frustumCulled = false; m.castShadow = false; m.count = 0; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(m); return m; }, sm = cogs(false, 'disliler'), smFar = cogs(true, 'disliler-uzak');
   // ---- Konfeti, altın kıvılcım ----
   const N = 70, bits = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.075, 0.045), markerMaterial({ side: THREE.DoubleSide, roughness: 0.8 }, 'konfeti', { leaf: true }), N), B = new Float32Array(N * 7), rb = rng(99); let bit = 1; bits.name = 'konfeti'; bits.frustumCulled = false; bits.visible = false; root.add(bits); let life = 9;
   for (let i = 0; i < N; i++) bits.setColorAt(i, _c.set('#fff'));
   const sight = createFrustum(0.3), look = { x: 0, y: 0, z: 0 }, spin = [{ start: 0, count: 0 }, { start: 0, count: 0 }], PALETTES = { gold: ['#ffd35a', '#fff3c4', '#d99a3c'], party: [INK.sun, INK.tile, INK.sea, INK.lime, INK.blue] };
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
-  /** Dişlinin matrisi: hafif yatık, kendi çevresinde döner. */
-  const roll = (m, n, x, y, z, yaw, k) => { const o = m.instanceMatrix.array, j = n * 16, c = Math.cos(yaw) * k, s = Math.sin(yaw) * k, u = 0.9928, v = 0.1197; o[j] = c; o[j + 1] = v * s; o[j + 2] = -u * s; o[j + 4] = 0; o[j + 5] = u * k; o[j + 6] = v * k; o[j + 8] = s; o[j + 9] = -v * c; o[j + 10] = u * c; o[j + 12] = x; o[j + 13] = y; o[j + 14] = z; o[j + 15] = 1; };
+  /** Dişlinin matrisi: hafif yatık, düşey eksende ağır ağır döner (yaw), dişleri de kendi göbeğinde yürür (turn). */
+  const roll = (m, n, x, y, z, yaw, turn, k) => {
+    const o = m.instanceMatrix.array, j = n * 16, c = Math.cos(yaw) * k, s = Math.sin(yaw) * k, u = 0.9928, v = 0.1197, a = Math.cos(turn), b = Math.sin(turn), X = c, Y = v * s, Z = -u * s, W = u * k, V = v * k;
+    o[j] = X * a; o[j + 1] = Y * a + W * b; o[j + 2] = Z * a + V * b; o[j + 4] = -X * b; o[j + 5] = W * a - Y * b; o[j + 6] = V * a - Z * b; o[j + 8] = s; o[j + 9] = -v * c; o[j + 10] = u * c; o[j + 12] = x; o[j + 13] = y; o[j + 14] = z; o[j + 15] = 1;
+  };
   const spun = (m, n, range) => { m.count = n; m.visible = n > 0; if (!n) return; range.count = n * 16; const a = m.instanceMatrix; a.updateRanges.length = 0; a.updateRanges.push(range); a.needsUpdate = true; };
 
   return {
@@ -233,13 +160,13 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
      */
     gates(points, i = 0) {
       if (points !== way) { way = points; stood = []; } held = !!points && i < points.length; goal.set = false; if (!held) return show(null); const S = new Soup(), n = points.length, id = races.find(r => r.points === points)?.id;
-      for (let k = Math.max(0, i - 1); k < Math.min(n, i + 3); k++) { const start = !k && id, end = k === n - 1; S.born = stood[k] ??= U.t.value; arch(S, points[k], start ? 'r:' + id : end ? 'finish' : k === i ? 'next' : 'gate', start || end ? { top: 6.2, h: 0.95, poleColor: CLOTH.tile } : k === i ? { top: 5.9, h: 0.95, poleColor: CLOTH.sun } : { top: 5.5, h: 0.7 }); }
+      for (let k = Math.max(0, i - 1); k < Math.min(n, i + 3); k++) { if (taken(points[k])) continue; const start = !k && id, end = k === n - 1; S.born = stood[k] ??= U.t.value; arch(S, points[k], start ? 'r:' + id : end ? 'finish' : k === i ? 'next' : 'gate', start || end ? { top: 6.2, h: 0.95, poleColor: CLOTH.tile } : k === i ? { top: 5.9, h: 0.95, poleColor: CLOTH.sun } : { top: 5.5, h: 0.7 }); }
       show(S);
     },
     /** Teslimat hedefi: iki yanında kırmızı beyaz bayrak. */
     target(p) {
       held = !!p; goal.set = false; if (!p) return show(null); const S = new Soup(); S.born = U.t.value;
-      for (let k = 0, n = 0; k < 8 && n < 2; k++) { const a = (p.yaw || 0) + k * TAU / 8 * 3, x = p.x + Math.sin(a) * 1.7, z = p.z + Math.cos(a) * 1.7; if (clear(x, z, p.y, 1)) { feather(S, x, _o.y, z, a, 'target'); n++; } } show(S);
+      for (let k = 0, n = 0; k < 8 && n < 2; k++) { const a = (p.yaw || 0) + k * TAU / 8 * 3, x = p.x + Math.sin(a) * 1.7, z = p.z + Math.cos(a) * 1.7; if (clear(x, z, p.y, 1)) { flag(S, x, _o.y, z, a, 'target'); n++; } } show(S);
     },
     /** Yapılmış transferin boyası soluklaşır. */
     transferDone(i, done) { const r = painted[i], c = kg.attributes.color; if (!r) return; for (let k = r[0]; k < r[1]; k++) c.setW(k, done ? DONE : FRESH); c.needsUpdate = true; },
@@ -255,10 +182,10 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
       if (!held && (aim ? !goal.set || running !== goal.running || !same(goal, aim) : goal.set)) { goal.set = !!aim; goal.running = running; const S = new Soup(); S.born = time; if (aim) { goal.x = aim.x; goal.z = aim.z; plant(S, aim, running); } show(S); }
       if (reach) { const b = live.geometry.boundingSphere.center; live.visible = (b.x - P.x) ** 2 + (b.z - P.z) ** 2 < reach; }
       if (eye) { sight.update(eye); const e = eye.matrixWorld.elements; turned = e[8] * look.x + e[9] * look.y + e[10] * look.z < 0.99; if (turned) { look.x = e[8]; look.y = e[9]; look.z = e[10]; } } // 8 derece
-      paintNear.update(P.x, P.z, eye && sight, turned);
+      paintNear.update(P.x, P.z, eye && sight, turned); race?.update(P.x, P.z, eye && sight, turned);
       for (let i = 0; i < pos.length; i++) {
         if (gone[i]) continue; const s = pos[i], dx = s.x - P.x, dz = s.z - P.z, d2 = dx * dx + dz * dz; if (d2 > 130 * 130 || (eye && !sight.sees(s.x, s.y, s.z, 1))) continue;
-        const k = 1.35 * smooth(130, 100, Math.sqrt(d2)), y = s.y + Math.sin(time * 2.2 + i) * 0.07; if (d2 < 15 * 15) roll(sm, n++, s.x, y, s.z, time * 1.8 + i, k); else roll(smFar, nf++, s.x, y, s.z, time * 1.8 + i, k);
+        const k = 1.35 * smooth(130, 100, Math.sqrt(d2)), y = s.y + Math.sin(time * 2.2 + i) * 0.07; if (d2 < 15 * 15) roll(sm, n++, s.x, y, s.z, time * 0.9 + i, time * 0.7, k); else roll(smFar, nf++, s.x, y, s.z, time * 0.9 + i, time * 0.7, k);
       }
       spun(sm, n, spin[0]); spun(smFar, nf, spin[1]);
       if (life < 1.8) {

@@ -1,13 +1,23 @@
+import { FACTORY, PARTS, fits } from './parts.js';
+export { FACTORY, fits, partClass, sameModel } from './parts.js';
+
 /**
- * Oyundaki tüm bisiklet, parça ve ekipmanlar. Marka ve ürün adları uydurmadır, her dilde aynıdır (çevrilmez). Öteki sözler İngilizcedir, ekrana basan t() ile çevirir.
+ * Oyundaki tüm bisiklet, parça ve ekipmanlar (boya ve bisiklet parçaları parts.js'te). Marka ve ürün adları uydurmadır, her dilde aynıdır (çevrilmez). Öteki sözler İngilizcedir, ekrana basan t() ile çevirir.
  * stats 0..100. Görünüm alanları (geo, colors, style...) models/bike.js ve models/rider.js tarafından okunur.
  */
 export const SLOTS = [
   { id: 'bike', name: 'Bike', group: 'bisiklet' },
   { id: 'paint', name: 'Paint', group: 'bisiklet' },
-  { id: 'brakes', name: 'Brakes', group: 'bisiklet' },
-  { id: 'tires', name: 'Tyres', group: 'bisiklet' },
-  { id: 'rims', name: 'Rims', group: 'bisiklet' },
+  { id: 'paint2', name: 'Second colour', group: 'bisiklet' },
+  { id: 'fork', name: 'Fork', group: 'parca' },
+  { id: 'shock', name: 'Shock', group: 'parca' },
+  { id: 'brakes', name: 'Brakes', group: 'parca' },
+  { id: 'tires', name: 'Tyres', group: 'parca' },
+  { id: 'rims', name: 'Rims', group: 'parca' },
+  { id: 'bar', name: 'Handlebar', group: 'parca' },
+  { id: 'grips', name: 'Grips', group: 'parca' },
+  { id: 'saddle', name: 'Saddle', group: 'parca' },
+  { id: 'pedals', name: 'Pedals', group: 'parca' },
   { id: 'helmet', name: 'Helmet', group: 'koruma' },
   { id: 'goggles', name: 'Goggles', group: 'koruma' },
   { id: 'armor', name: 'Chest guard', group: 'koruma' },
@@ -19,69 +29,39 @@ export const SLOTS = [
 ];
 
 // geo: wheelR / wheelRr ön ve arka teker yarıçapı (lastik dahil, m; wheelRr yoksa ikisi aynı), wheelbase dingil mesafesi, hta kafa açısı (derece),
-// travelF/R süspansiyon yolu (m), fork 'single'|'dual' (çift taç), shock arka amortisör var mı, bars gidon genişliği, rise gidon yükselişi, stem boğaz boyu.
+// travelF/R süspansiyon yolu (m; önde çatalın ekseni boyunca, arkada düşey), fork 'single'|'dual' (çift taç), shock arka amortisör var mı, bars gidon genişliği, rise gidon yükselişi, stem boğaz boyu.
 // Eklem noktaları models/bike-spec.js'te. desc: ne işe yarar, en çok beş kelime.
-// Fabrika donanımı [fren, lastik]: bisiklet bunlarla satılır, alınınca parçalar da dolaba girer. Sınıfına yakışanlar; yükseltmeye yer kalır.
+// Fabrika donanımı [fren, lastik]: br_orj ve ti_orj bu bisiklette hangi parçadır (worn). Sınıfına yakışanlar; yükseltmeye yer kalır.
 const KIT = {
   marti: ['br_tel', 'ti_std'], yoruk: ['br_h2', 'ti_dirt'], keci: ['br_h2', 'ti_kaldirim'], cakal: ['br_h2', 'ti_kaldirim'], poyraz: ['br_h2', 'ti_dirt'], sahin: ['br_h4', 'ti_dh'],
-  kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim'], firtina: ['br_h4', 'ti_dh'], kackar: ['br_h4', 'ti_tan'], ida: ['br_pro', 'ti_tan'],
+  kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim'], firtina: ['br_h4', 'ti_spear'], kackar: ['br_h4', 'ti_tan'], ida: ['br_pro', 'ti_spear'],
 };
 const B = (id, name, price, desc, stats, geo, colors, level = 1) => ({ slot: 'bike', id, name, price, desc, stats, geo, colors, kit: KIT[id], level });
 export const ITEMS = [
   B('marti', 'Kubik Scope', 0, 'Short stairs and kerbs',
-    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.352, wheelbase: 1.15, hta: 67, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.02, stem: 0.05 }, { frame: '#1e7fd0', accent: '#fbf7ee', fork: '#2a2d31' }),
+    { speed: 38, accel: 45, jump: 42, air: 45, susp: 25, agility: 60 }, { wheelR: 0.356, wheelbase: 1.17, hta: 65, travelF: 0.12, travelR: 0, fork: 'single', shock: false, bars: 0.78, rise: 0.02, stem: 0.045 }, { frame: '#1490f0', accent: '#ffffff', fork: '#17181a' }),
   B('yoruk', 'Ravine Zeno', 6500, 'Long stairs, forest trails',
     { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.03, stem: 0.04 }, { frame: '#8a2331', accent: '#efe2c6', fork: '#17181b' }),
   B('keci', 'Ferrum Billy Goat', 8500, 'Jumps, barspins, tailwhips',
     { speed: 46, accel: 62, jump: 70, air: 82, susp: 32, agility: 85 }, { wheelR: 0.338, wheelbase: 1.06, hta: 69, travelF: 0.1, travelR: 0, fork: 'single', shock: false, bars: 0.76, rise: 0.07, stem: 0.04 }, { frame: '#e8e2d2', accent: '#d9532c', fork: '#17181a' }, 2),
   B('cakal', 'Aspire Jackal 24', 11000, 'Walls, rails, stair gaps',
     { speed: 42, accel: 74, jump: 80, air: 86, susp: 24, agility: 96 }, { wheelR: 0.31, wheelbase: 0.99, hta: 70.5, travelF: 0.08, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.09, stem: 0.04 }, { frame: '#e0b21c', accent: '#17181a', fork: '#17181a' }, 3),
-  B('poyraz', 'BT Ibex', 14000, 'Pedal up, fly down',
-    { speed: 64, accel: 66, jump: 58, air: 58, susp: 60, agility: 66 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.25, hta: 64, travelF: 0.17, travelR: 0.16, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#1f8a83', accent: '#f2c230', fork: '#1a1c1f' }, 3),
+  B('poyraz', 'DR Ibex', 14000, 'Pedal up, fly down',
+    { speed: 64, accel: 66, jump: 58, air: 58, susp: 60, agility: 66 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.264, hta: 64, travelF: 0.17, travelR: 0.16, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#4c1d9e', accent: '#cfd3da', text: '#cfd3da', fork: '#17181b' }, 3),
   B('sahin', 'Trax Recess', 19000, 'Park laps, big jumps',
     { speed: 64, accel: 64, jump: 74, air: 76, susp: 72, agility: 76 }, { wheelR: 0.352, wheelbase: 1.245, hta: 63.8, travelF: 0.18, travelR: 0.18, fork: 'single', shock: true, bars: 0.8, rise: 0.035, stem: 0.04 }, { frame: '#bf8f3f', accent: '#17181a', fork: '#17181b' }, 4),
   B('kartal', 'Ravine Newton', 24000, 'Big drops, roof to roof',
     { speed: 66, accel: 58, jump: 78, air: 74, susp: 82, agility: 68 }, { wheelR: 0.352, wheelbase: 1.235, hta: 63.5, travelF: 0.2, travelR: 0.19, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#d6402b', accent: '#17181a', fork: '#d8b04a', text: '#fbf3e2' }, 5),
   B('taklaci', 'BT Dirt Crush', 31000, 'Flips and tailwhips',
     { speed: 58, accel: 72, jump: 90, air: 94, susp: 58, agility: 90 }, { wheelR: 0.338, wheelbase: 1.1, hta: 68.5, travelF: 0.1, travelR: 0.1, fork: 'single', shock: true, bars: 0.77, rise: 0.06, stem: 0.04 }, { frame: '#12a0a8', accent: '#fbf7ee', fork: '#17181a' }, 6),
-  B('firtina', 'BT Monday', 36000, 'Steep, rocky, race ready',
-    { speed: 86, accel: 64, jump: 64, air: 58, susp: 92, agility: 58 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#23262b', accent: '#ff8a1f', fork: '#101113' }, 7),
+  B('firtina', 'DR Monday', 36000, 'Steep, rocky, race ready',
+    { speed: 86, accel: 64, jump: 64, air: 58, susp: 92, agility: 58 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#e4e2d8', accent: '#36373b', text: '#c6c2b5', fork: '#e8561c' }, 7),
   B('kackar', 'Santa Luz Drifter', 45000, 'Light, goes anywhere',
     { speed: 82, accel: 86, jump: 70, air: 70, susp: 74, agility: 82 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#1f4a40', accent: '#d9a066', fork: '#17181b' }, 8),
   B('ida', 'Kubik 220', 60000, 'Fastest on race day',
-    { speed: 97, accel: 84, jump: 84, air: 82, susp: 96, agility: 82 }, { wheelR: 0.37, wheelbase: 1.275, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#f3f1ea', accent: '#1747a6', fork: '#c9a03c' }, 10),
+    { speed: 97, accel: 84, jump: 84, air: 82, susp: 96, agility: 82 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.29, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#1557f2', accent: '#17181c', fork: '#c9a03c', text: '#ffffff' }, 10),
 
-  { slot: 'paint', id: 'p_orj', name: 'Factory colour', price: 0, color: null },
-  { slot: 'paint', id: 'p_deniz', name: 'Sea blue', price: 400, color: '#1773b8' },
-  { slot: 'paint', id: 'p_kiremit', name: 'Terracotta', price: 400, color: '#c8502b' },
-  { slot: 'paint', id: 'p_turkuaz', name: 'Turquoise', price: 450, color: '#12a0a8' },
-  { slot: 'paint', id: 'p_krem', name: 'Chalk white', price: 450, color: '#f3ecdc' },
-  { slot: 'paint', id: 'p_zeytin', name: 'Olive', price: 400, color: '#6b7a35' },
-  { slot: 'paint', id: 'p_limon', name: 'Lemon', price: 500, color: '#f0d02c' },
-  { slot: 'paint', id: 'p_begonvil', name: 'Magenta', price: 600, color: '#c72a78' },
-  { slot: 'paint', id: 'p_mat', name: 'Matte black', price: 900, color: '#1c1d1f', matte: true },
-  { slot: 'paint', id: 'p_ham', name: 'Raw aluminium', price: 1500, color: '#c3c7ca', metal: true },
-  { slot: 'paint', id: 'p_altin', name: 'Gold', price: 5000, color: '#d9a520', metal: true, level: 8 },
-
-  // stop: fren gücü; style 'mech' tek disk telli, 'hyd2' 2 piston, 'hyd4' 4 piston; rotor çapı (m)
-  { slot: 'brakes', id: 'br_tel', name: 'Telli disk fren', price: 0, desc: 'Geç durur', stop: 40, style: 'mech', rotor: 0.16, color: '#4a4d50' },
-  { slot: 'brakes', id: 'br_h2', name: 'Lodos 2 piston', price: 1800, desc: 'Tek parmakla durur', stop: 65, style: 'hyd2', rotor: 0.18, color: '#22252a' },
-  { slot: 'brakes', id: 'br_h4', name: 'Lodos 4 piston', price: 4800, desc: 'Uzun inişte ısınmaz', stop: 85, style: 'hyd4', rotor: 0.203, color: '#c7922e', level: 4 },
-  { slot: 'brakes', id: 'br_pro', name: 'Karayel Pro', price: 9500, desc: '220 mm disk, yarış freni', stop: 100, style: 'hyd4', rotor: 0.22, color: '#c9352b', level: 7 },
-
-  { slot: 'tires', id: 'ti_std', name: 'Şehir lastiği', price: 0, desc: 'Asfaltta hızlı, toprakta kayar', grip: 50, roll: 70, knob: 0.35, wall: '#a98056' },
-  { slot: 'tires', id: 'ti_kaldirim', name: 'Kaldırım 2.3', price: 900, desc: 'Betonda tutar, çamurda kayar', grip: 58, roll: 80, knob: 0.2, wall: '#e0cfa9' },
-  { slot: 'tires', id: 'ti_dirt', name: 'Sırt 2.4', price: 1200, desc: 'Toprakta da taşta da tutar', grip: 68, roll: 62, knob: 0.65, wall: '#1a1a1a' },
-  { slot: 'tires', id: 'ti_dh', name: 'Pençe DH 2.5', price: 3200, desc: 'Dik ve gevşek toprak', grip: 90, roll: 52, knob: 1, wall: '#1a1a1a', level: 3 },
-  { slot: 'tires', id: 'ti_tan', name: 'Pençe Krem 2.5', price: 4000, desc: 'Yumuşak hamur, en iyi tutan', grip: 95, roll: 56, knob: 1, wall: '#b8926a', level: 5 },
-
-  { slot: 'rims', id: 'ri_siyah', name: 'Siyah jant', price: 0, color: '#1b1c1e' },
-  { slot: 'rims', id: 'ri_gumus', name: 'Gümüş jant', price: 600, color: '#c9ccd0' },
-  { slot: 'rims', id: 'ri_turuncu', name: 'Turuncu jant', price: 900, color: '#f0701d' },
-  { slot: 'rims', id: 'ri_kirmizi', name: 'Kırmızı jant', price: 900, color: '#c2281f' },
-  { slot: 'rims', id: 'ri_beyaz', name: 'Beyaz jant', price: 900, color: '#eeeae0' },
-  { slot: 'rims', id: 'ri_mavi', name: 'Mavi jant', price: 1200, color: '#2467c9' },
-  { slot: 'rims', id: 'ri_altin', name: 'Altın jant', price: 2500, color: '#d8a62a', level: 5 },
+  ...PARTS,
 
   // hat: 'cap' siperli şapka (yoksa bere). motif: kask deseni 'dalga' | 'simsek' | 'yaris' (yoksa düz kuşak); brand: yandaki yazı
   // style: 'none' başı açık + bere/şapka, 'half' yarım kask, 'full' full face; model: kaskın kalıbı (kask.js, kaskyarim.js); tones: bölge renkleri; guard: düşme toleransı katkısı
@@ -166,21 +146,31 @@ export const ITEMS = [
   { slot: 'shoes', id: 'sh_dh_beyaz', name: 'Bilekli beyaz', price: 2300, grip: 90, desc: 'Pedala yapışır, bileği korur', colors: ['#ece8dd', '#1747a6'], level: 4 },
 ];
 export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
-export const DEFAULT_LOADOUT = { bike: 'marti', paint: 'p_orj', brakes: 'br_tel', tires: 'ti_std', rims: 'ri_siyah', helmet: 'he_mahalle', goggles: 'go_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
+/** Ön tekerin düşey yolu (m). travelF çatalın kendi ekseni boyuncadır; eksen yatık olduğu için teker ondan az yükselir. */
+export const frontTravel = g => g.travelF * Math.sin((g.hta || 64) * Math.PI / 180);
+export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_mahalle', goggles: 'go_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
 /** Başlangıç ekranındaki sürücü ve test için tam donanım: tabelanın sarısı ve mavisi. */
-export const PRO_LOADOUT = { bike: 'kartal', paint: 'p_orj', brakes: 'br_h4', tires: 'ti_tan', rims: 'ri_siyah', helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
+export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, tires: 'ti_tan', helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
 
-/** l donanımında bisiklet id olunca takılacaklar: fabrika parçası, takılı olandan iyiyse (pahalıysa) bisikletle birlikte gelir. */
-export function withBike(l, id) {
-  const r = { ...l, bike: id }; for (const p of byId[id]?.kit || []) { const s = byId[p].slot; if (byId[p].price > (byId[l[s]]?.price || 0)) r[s] = p; } return r;
+/** Bisikletin fabrikadan gelen freni ya da lastiği; öteki yuvalarda fabrika parçasının kendisi. */
+export const stock = (bike, slot) => byId[bike.kit.find(p => byId[p].slot === slot) || FACTORY[slot]];
+/** l donanımında yuvada gerçekten takılı olan: fabrika parçasının yerinde bisikletin kendi freni ve lastiği, bu bisiklete olmayan parçanın yerinde fabrikanınki. */
+export function worn(l, slot) {
+  const it = byId[l?.[slot]] || byId[DEFAULT_LOADOUT[slot]]; if (!FACTORY[slot]) return it;
+  const bike = worn(l, 'bike'); return it.id === FACTORY[slot] || !fits(it, bike) ? stock(bike, slot) : it;
 }
+/** Bisikletin yuvasına takılabilecekler, fabrikanınki başta. Fabrikadan geleni bir de satın almak anlamsızdır, o listede yoktur. */
+export const choices = (bike, slot) => ITEMS.filter(i => i.slot === slot && (i.id === FACTORY[slot] || (i.price > 0 && i !== stock(bike, slot) && fits(i, bike))));
 
-/** Kuşanılanlardan sürüş istatistikleri (0..100). Fizik ve dükkân çubukları bunu kullanır. */
+/** l donanımında bisiklet id olunca takılacaklar: parçalar bisiklette kalır, binilen bisikletin kendi kurulumu (build, yoksa fabrika) gelir. */
+export const withBike = (l, id, build) => ({ ...l, ...FACTORY, ...build, bike: id });
+
+/** Kuşanılanlardan sürüş istatistikleri (0..100; iyi bisiklete iyi parça az aşabilir). calm 0..1: merdivenin ne kadarı ellere gelmeden yutulur. Fizik ve garajdaki çubuklar bunu kullanır. */
 export function deriveStats(l) {
-  const g = s => byId[l[s]] || byId[DEFAULT_LOADOUT[s]], b = g('bike').stats, t = g('tires');
-  return {
+  const g = s => worn(l, s), b = g('bike').stats, t = g('tires'), r = {
     speed: b.speed * 0.85 + t.roll * 0.15, accel: b.accel, jump: b.jump, air: b.air, susp: b.susp, agility: b.agility,
-    brake: g('brakes').stop, grip: t.grip * 0.75 + g('shoes').grip * 0.25,
+    brake: g('brakes').stop, grip: t.grip * 0.75 + g('shoes').grip * 0.25, calm: 0,
     guard: Math.min(100, (g('helmet').guard || 0) + (g('armor').guard || 0) + (g('pads').guard || 0)) * 100 / 78,
   };
+  for (const slot in FACTORY) { const { add } = g(slot); for (const k in add) r[k] += add[k]; } return r;
 }

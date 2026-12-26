@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { onceTexture } from '../core/release.js';
 import { finish } from '../core/slice.js';
 import { CAP, GLYPH, HEAVY, LOGO } from './logos.js';
+import { MARK } from './marks.js';
 
 export const W = 1024, H = 512, HW = W / 2;
 // Satırlar (piksel): kadro, çatal bacağı, lastik yanağı, jant
@@ -73,9 +74,9 @@ class Side {
     g.fillStyle = ch; for (const [d, dx] of run.list) { g.beginPath(); for (const c of segments(d)) { if (c[0] === 4) { g.closePath(); continue; } const p = q(c[1] + dx, c[2]); if (c[0] === 0) g.moveTo(...p); else if (c[0] === 1) g.lineTo(...p); else if (c[0] === 2) g.quadraticCurveTo(...p, ...q(c[3] + dx, c[4])); else g.bezierCurveTo(...p, ...q(c[3] + dx, c[4]), ...q(c[5] + dx, c[6])); } g.fill(); }
   }
 }
-/** Yazı: LOGO anahtarı ya da harf harf dizilen metin. -> { w, list: [[yol, x]] } */
+/** Yazı: marka ya da amblem adı (MARK, LOGO) ya da harf harf dizilen metin. -> { w, list: [[yol, x]] } */
 function compose(what, heavy) {
-  const l = LOGO[what]; if (l) return { w: l[0], list: [[l[1], 0]] }; let x = 0; const list = []; for (const c of what.toUpperCase()) { if (c === ' ') { x += CAP * 0.42; continue; } const g = heavy && HEAVY[c] || GLYPH[c]; if (!g) continue; list.push([g[1], x]); x += g[0] + CAP * 0.04; } return { w: x, list };
+  const l = MARK[what] || LOGO[what]; if (l) return { w: l[0], list: [[l[1], 0]] }; let x = 0; const list = []; for (const c of what.toUpperCase()) { if (c === ' ') { x += CAP * 0.42; continue; } const g = heavy && HEAVY[c] || GLYPH[c]; if (!g) continue; list.push([g[1], x]); x += g[0] + CAP * 0.04; } return { w: x, list };
 }
 function strip(g, what, x, y, w, h, { size = 0.62, stretch = 1, ch = '#0f0' } = {}) { const r = compose(what), k = h * size / CAP, W0 = r.w * k * stretch, s = Math.min(1, w / W0); g.save(); g.translate(x + (w - W0 * s) / 2, y + h * (0.5 + size * 0.5)); g.scale(k * stretch * s, k); g.fillStyle = ch; for (const [d, dx] of r.list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); }
 
@@ -94,9 +95,26 @@ export function* liverySteps(o, art, kit, scale = 1) {
   for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, 0, HW, ROW.frame[1]); g.clip(); art(new Side(g, o, M, left), o); g.restore(); yield; }
   // Çatal: yazı iki yanda da bacak boyunca yukarıdan aşağıya okunur; atlasta aşağı = ileri olduğundan sağ yarı düşeyde aynalı
   const [fy, fh] = ROW.fork; for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, fy, HW, fh); g.clip(); if (!left) { g.translate(0, 2 * fy + fh); g.scale(1, -1); } forkArt(g, left ? 0 : HW, fy, HW, fh, kit, M, o); g.restore(); }
-  strip(g, kit.tire, 8, ROW.wall[0], W - 16, ROW.wall[1], { size: 0.36, stretch: 1.4 }); strip(g, kit.rimText, 60, ROW.rim[0], W * 0.42, ROW.rim[1], { size: 0.62, stretch: 1.7 });
+  wallArt(g, kit.tire); rimArt(g, kit.rimText);
   g.globalCompositeOperation = 'source-over'; yield; soften(g); yield;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; return onceTexture(t); // boya değişince yeni tuval açılır
 }
-/** Bacak yazısı keçenin hemen altından başlar. */
-function forkArt(g, x, y, w, h, kit, M, o) { const x0 = x + 4 + (o.a2c - 0.03 - kit.forkLen + 0.030) * M.fs; strip(g, kit.forkText, x0, y, (kit.forkLen - 0.140) * M.fs, h, { size: 0.33, stretch: 1.25 }); }
+/** Bacakta marka yazısı: keçenin altından başlar; amblem, marka, model büyük, yolun boyu küçük; arkasında ince çizgi. Ad kelime kelime okunur: 'Rox 40 203', 'Rokko Welter 200'. */
+function forkArt(g, x, y, w, h, kit, M, o) {
+  const x0 = x + 4 + (o.a2c - 0.03 - kit.forkLen + 0.026) * M.fs, L = (kit.forkLen - 0.135) * M.fs, T = kit.forkText.split(' '), travel = T.length > 1 ? T.pop() : '', run = [];
+  if (/^rox$/i.test(T[0])) run.push(['shard', 0.44, 0.16]); T.forEach((t, i) => run.push([markOf(t), i && !/^\d/.test(t) ? 0.24 : 0.44, 0.24])); line(g, run, x0, y + h * 0.5, L * 0.78, h);
+  strip(g, travel, x0 + L * 0.84, y, L * 0.16, h, { size: 0.17, stretch: 1.1 });
+}
+const markOf = t => (MARK[t.toLowerCase()] ? t.toLowerCase() : t);
+/** Yan yana yazılar, ortaları cy'de: [ne, boy (şeridin yüksekliğine oran), ardındaki boşluk]. Sığmazsa hepsi birlikte küçülür. */
+function line(g, run, x, cy, w, h) {
+  const R = run.map(([t, k, gap]) => [compose(t, true), k * h, gap * h]), all = R.reduce((q, [r, k, e], i) => q + r.w * k / CAP + (i < R.length - 1 ? e : 0), 0), s = Math.min(1, w / all);
+  for (const [r, k, e] of R) { const q = k * s / CAP; g.save(); g.translate(x, cy + k * s / 2); g.scale(q, q); g.fillStyle = '#0f0'; for (const [d, dx] of r.list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); x += r.w * q + e * s; }
+}
+/** Yanak: marka sibobun hizasında (şeridin ortası) iri, modeli ve ölçüsü çeyrek tur ötede küçük. 'Maxima Spear · 29' */
+function wallArt(g, text) {
+  const [name, size = ''] = text.split(' · '), T = name.split(' '), first = markOf(T[0]), known = first !== T[0], [y, h] = ROW.wall, put = (t, u, k, st) => strip(g, t, W * u - W * 0.12, y, W * 0.24, h, { size: k, stretch: st });
+  put(known ? first : name, 0.5, 0.40, 1.12); if (known) put(T.slice(1).join(' '), 0.155, 0.24, 1.25); put(size ? size + ' x 2.5' : 'TUBELESS', 0.845, 0.22, 1.2);
+}
+/** Jant yanağı: yarım turda bir, küçük. */
+function rimArt(g, text) { const [y, h] = ROW.rim, T = text.toLowerCase().replace(/ /g, ''), k = Object.keys(MARK).find(m => T.startsWith(m) && m.length > 3); if (k) { strip(g, k, W * 0.16, y, W * 0.20, h, { size: 0.40, stretch: 1.1 }); strip(g, T.slice(k.length).replace(/carbon/, ''), W * 0.66, y, W * 0.14, h, { size: 0.34, stretch: 1.2 }); } else strip(g, text, W * 0.14, y, W * 0.24, h, { size: 0.36, stretch: 1.2 }); }
