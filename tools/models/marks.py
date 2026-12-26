@@ -21,6 +21,7 @@ WORDS = {
     'knott': ('knott', 'KNOTT', -4), 'gambit': ('knott', 'GAMBIT', -4),
     'rox': ('rox', 'ROX', -6), '40': ('rox', '40', -4), '38': ('rox', '38', -4), '36': ('rox', '36', -4), '34': ('rox', '34', -4), 'rokko': ('rokko', 'ROKKO', 2), 'welter': ('rokko', 'WELTER', 2), 'okapi': ('rokko', 'OKAPI', 2), 'sonnet': ('rokko', 'SONNET', 2), 'lance': ('rokko', 'LANCE', 2),
     'marzano': ('exo', 'MARZANO', 0), 'bombard': ('exo', 'BOMBARD', 0), 'nordin': ('mont', 'NORDIN', 4), 'dh38': ('mont', 'DH38', 2), 'manitoba': ('exo', 'MANITOBA', 0), 'carnival': ('exo', 'CARNIVAL', 0), 'sunrise': ('mont', 'SUNRISE', 0),
+    'typhoon': ('exo', 'TYPHOON', 0),
     'maxima': ('maxima', 'MAXIMA', -4), 'swift': ('swift', 'SWIFT', 0), 'intercont': ('mont', 'INTERCONT', 0), 'faith': ('mont', 'FAITH', 2), 'crankcousins': ('cond', 'CRANK COUSINS', 4),
 }
 
@@ -83,10 +84,11 @@ def shard():
 
 
 def knot():
-    """KNOTT: tek çizgiyle düğüm; bir ilmek ötekinin içinden, üst kolu üstten alt kolu alttan geçer."""
-    w = 13; U = lambda x0, x1, h, e: shapely.LineString([(x0, 100 + h), (x1, 100 + h), (x1, 100 - h), (x0, 100 - h)]).buffer(1, quad_segs=1).exterior and shapely.LineString([(x0, 100 + h), (x1 - e * 34, 100 + h), (x1 - e * 10, 100 + h - 10), (x1, 100 + h - 34), (x1, 100 - h + 34), (x1 - e * 10, 100 - h + 10), (x1 - e * 34, 100 - h), (x0, 100 - h)])
-    a, b = U(0, 178, 86, 1), U(300, 84, 44, -1); A, B = (q.buffer(w, cap_style='flat', join_style='round') for q in (a, b)); up, lo = shapely.box(120, 100, 240, 220), shapely.box(120, -20, 240, 100)
-    return shapely.unary_union([A.difference(b.buffer(w + 8).intersection(up)), B.difference(a.buffer(w + 8).intersection(lo))])
+    """KNOTT: kare düğüm; iki kapalı ilmek birbirinin bir üstünden, bir altından geçer."""
+    w, gap = 19, 8; ring = lambda u, v: shapely.LinearRing([(-u + 26, -v), (u - 26, -v), (u, -v + 26), (u, v - 26), (u - 26, v), (-u + 26, v), (-u, v - 26), (-u, -v + 26)]); A, B = ring(112, 46), ring(46, 112)
+    quad = lambda *q: shapely.unary_union([shapely.box(min(0, x * 80), min(0, y * 80), max(0, x * 80), max(0, y * 80)) for x, y in q]); over, under = quad((1, 1), (-1, -1)), quad((1, -1), (-1, 1)); fat = lambda q, r: q.buffer(r, join_style='mitre')
+    g = shapely.unary_union([fat(A, w).difference(fat(B, w + gap).intersection(under)), fat(B, w).difference(fat(A, w + gap).intersection(over))]); g = affinity.rotate(g, 45, origin=(0, 0)); x0, y0, x1, y1 = g.bounds; k = 200 / (y1 - y0)
+    return affinity.scale(affinity.translate(g, -x0, -y0), k, k, origin=(0, 0))
 
 
 def cube():

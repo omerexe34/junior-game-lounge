@@ -2,7 +2,7 @@
  * Telefon yolunda durağan yapıların örülmesi: kutulardaki (batch.js) üçgenlerden karolu ağlar. Saf hesaptır, three'ye bağımlı değildir;
  * ayrı bir işçide çalışır (crew.js), işçi açılamazsa ana iş parçacığında (lite-batch.js).
  *  - Yakında: 27 m'lik karolar; her karoda üçgenler kalından inceye dizilidir, uzaklığa göre dizinin yalnız başı çizilir.
- *  - Uzakta: hücrenin tamamı, dört kademede. Duvarlar baktıkları yöne göre dizilidir; arkası dönük olanlar ekran kartına hiç gitmez.
+ *  - Uzakta: hücrenin tamamı, üç kademede. Duvarlar baktıkları yöne göre dizilidir; arkası dönük olanlar ekran kartına hiç gitmez.
  *  - Hat ve yol şeritleri ızgaradır: uzaklaştıkça sütun ve satır azalır. Seyrek şerit hep asıl yüzeyin ÜSTÜNDE kalır, arazi içinden çıkamaz.
  */
 /** Duvar yönü sayısı; hafif eğik duvarlar (LEAN) yan bakışta da görünür. */
@@ -16,8 +16,11 @@ const RULE = { // px: bundan ince görünen parça çizilmez (radyan). near, far
 /** Yapıların uzak hâline geçtiği uzaklık (m). */
 export const bandOf = low => RULE[low ? 'low' : 'mid'].far[0];
 export const PATCH = 27; const LIMIT = 65535; // karo boyu (m); 16 bitlik dizinin sınırı
-/** Uzaklık bandı olan yüzlerin genişlik yerine taşıdığı imler (batch.band): NEARBY uzak hâle dek, FARAWAY ondan sonra çizilir. CLOSE yalnız yakındaki karolarda görünür (ötesini sürüdeki eşi çizer), gölgesi yine düşer. */
-export const NEARBY = 1e6, CLOSE = 2e6, FARAWAY = -1;
+/**
+ * Uzaklık bandı olan yüzlerin genişlik yerine taşıdığı imler (batch.band): NEARBY uzak hâle dek, FARAWAY ondan sonra çizilir. CLOSE yalnız yakındaki karolarda görünür (ötesini sürüdeki eşi çizer), gölgesi yine düşer.
+ * FULL ile MIDDLE yakın hâlin iki yarısıdır (merdiven): FULL near[3]'e dek, MIDDLE oradan uzak hâle dek. Gölgeyi her uzaklıkta FARAWAY atar.
+ */
+export const NEARBY = 1e6, CLOSE = 2e6, FULL = 3e6, MIDDLE = 4e6, FARAWAY = -1;
 const grow = (b, P, v) => { for (let k = 0; k < 3; k++) { const q = P[v * 3 + k]; if (q < b[k]) b[k] = q; if (q > b[k + 3]) b[k + 3] = q; } }, empty = () => [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
 /** Uzaklık kademesi: w genişliğindeki parçanın hâlâ çizildiği son kademe (-1: hiçbirinde). */
 const last = (w, steps, px) => { let k = steps.length - 1; while (k >= 0 && w < steps[k] * px) k--; return k; };
@@ -40,14 +43,17 @@ function solidNode(bins, layers, wrap, R, range) {
   for (let t = 0; t < n; t++) {
     const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2], ax = p[a * 3], ay = p[a * 3 + 1], az = p[a * 3 + 2], ux = p[b * 3] - ax, uy = p[b * 3 + 1] - ay, uz = p[b * 3 + 2] - az, vx = p[c * 3] - ax, vy = p[c * 3 + 1] - ay, vz = p[c * 3 + 2] - az, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1; side[t] = sideOf(x / l, y / l, z / l);
     const big = Math.max(Math.abs(ux), Math.abs(vx), Math.abs(ux - vx), Math.abs(uz), Math.abs(vz), Math.abs(uz - vz)) > 1.5 * PATCH; // sokak boyu uzanan duvar yüzü ayrı karodadır: bulunduğu karoyu büyütüp uzaktayken yakın sanılmasına yol açmaz
-    const key = big ? -1 : Math.floor((ax * 3 + ux + vx) / 3 / PATCH) * 4096 + Math.floor((az * 3 + uz + vz) / 3 / PATCH); let q = tiles.get(key); if (!q) { tiles.set(key, q = { b: empty(), id: node.kids.length, at: R.near, run: [], n: new Uint32Array(K + 2) }); node.kids.push(q); }
-    of[t] = q.id; cls[t] = w[t] < 0 ? K + 1 : w[t] === NEARBY ? K : w[t] === CLOSE ? K - 3 : last(w[t], R.near, R.px); q.n[cls[t]]++; for (const v of [a, b, c]) { grow(q.b, p, v); grow(node.b, p, v); }
+    const key = big ? -1 : Math.floor((ax * 3 + ux + vx) / 3 / PATCH) * 4096 + Math.floor((az * 3 + uz + vz) / 3 / PATCH); let q = tiles.get(key); if (!q) { tiles.set(key, q = { b: empty(), id: node.kids.length, at: R.near, run: [], n: new Uint32Array(K + 3) }); node.kids.push(q); }
+    of[t] = q.id; cls[t] = w[t] < 0 ? K + 1 : w[t] === NEARBY ? K : w[t] === MIDDLE ? K + 2 : w[t] === CLOSE || w[t] === FULL ? K - 3 : last(w[t], R.near, R.px); q.n[cls[t]]++; for (const v of [a, b, c]) { grow(q.b, p, v); grow(node.b, p, v); }
   }
-  // yakın dizin: karo karo, her karoda [uzak hâl][en kalın sınıf][yakın hâl][kalından inceye ötekiler]; en uzak kademe ilk ikisini, ötekiler ikinciden başlayarak çizer: hepsi tek aralıktır
-  let s = 0; const near = new Uint32Array(n * 3), at = node.kids.map(q => { const o = new Uint32Array(K + 2), put = k => { o[k] = s; s += q.n[k]; }; put(K + 1); const from = s; put(K - 1); q.run[K - 1] = [o[K + 1] * 3, (s - o[K + 1]) * 3]; put(K); for (let k = K - 2; k >= 0; k--) { put(k); q.run[k] = [from * 3, (s - from) * 3]; } return o; }), copy = (out, o, t) => { out[o * 3] = I[t * 3]; out[o * 3 + 1] = I[t * 3 + 1]; out[o * 3 + 2] = I[t * 3 + 2]; };
+  // yakın dizin: karo karo, her karoda [uzak hâl][en kalın sınıf][yakın hâl][near[3]'ün sınıfı][orta hâl][kalından inceye ötekiler]. En uzak kademe ilk ikisini, near[3] ikinciden orta hâle dek, daha yakındakiler ikinciden başlayıp orta hâli atlayarak çizer
+  let s = 0; const near = new Uint32Array(n * 3), at = node.kids.map(q => {
+    const o = new Uint32Array(K + 3), put = k => { o[k] = s; s += q.n[k]; }; put(K + 1); const from = s; put(K - 1); q.run[K - 1] = [o[K + 1] * 3, (s - o[K + 1]) * 3]; put(K); put(K - 2); const mid = s; put(K + 2); q.run[K - 2] = [from * 3, (s - from) * 3]; const rest = s;
+    for (let k = K - 3; k >= 0; k--) { put(k); q.run[k] = rest > mid ? [from * 3, (mid - from) * 3, rest * 3, (s - rest) * 3] : [from * 3, (s - from) * 3]; } return o;
+  }), copy = (out, o, t) => { out[o * 3] = I[t * 3]; out[o * 3 + 1] = I[t * 3 + 1]; out[o * 3 + 2] = I[t * 3 + 2]; };
   for (let t = 0; t < n; t++) copy(near, at[of[t]][cls[t]]++, t);
   const parts = [near]; for (const d of R.far) { // uzak dizinler: aşağı bakan, yukarı bakan, sonra sekiz yön
-    const w = G.w.map(v => (v < 0 ? 1e9 : v === CLOSE || v === NEARBY ? 0 : v)), only = [], size = new Uint32Array(SIDES + 2), rank = f => (f === SIDES + 1 ? 0 : f === SIDES ? 1 : f + 2), pos = [0]; for (let t = 0; t < n; t++) if (w[t] >= d * R.px) size[rank(side[t])]++; else if (G.w[t] === CLOSE && d === R.far[0]) only.push(t); for (let k = 0; k < SIDES + 2; k++) pos.push(pos[k] + size[k]);
+    const w = G.w.map(v => (v < 0 ? 1e9 : v >= NEARBY ? 0 : v)), only = [], size = new Uint32Array(SIDES + 2), rank = f => (f === SIDES + 1 ? 0 : f === SIDES ? 1 : f + 2), pos = [0]; for (let t = 0; t < n; t++) if (w[t] >= d * R.px) size[rank(side[t])]++; else if (G.w[t] === CLOSE && d === R.far[0]) only.push(t); for (let k = 0; k < SIDES + 2; k++) pos.push(pos[k] + size[k]);
     const out = new Uint32Array((pos[SIDES + 2] + only.length) * 3), o = pos.slice(); for (let t = 0; t < n; t++) if (w[t] >= d * R.px) copy(out, o[rank(side[t])]++, t); only.forEach((t, i) => copy(out, pos[SIDES + 2] + i, t)); // sondakiler yalnız gölgeye girer
     parts.push(out); node.at.push(d); node.run.push({ d: 0, a: pos[1] * 3, s: pos.slice(2).map(v => v * 3) });
   }
@@ -104,7 +110,7 @@ function join(pack) {
   const most = Math.max(...pack.map(q => q.parts.length)); for (const q of pack) q.at = []; // dizin kademe kademe dizilir: aynı kademedeki komşu parçalar tek aralıkta birleşir
   for (let k = 0; k < most; k++) for (const q of pack) { const p = q.parts[k]; if (!p) continue; q.at[k] = first; for (let i = 0; i < p.length; i++) I[first + i] = q.map[p[i]]; first += p.length; }
   for (const q of pack) {
-    const n = q.node, move = (r, o) => (r.length ? [r[0] + o, r[1]] : { d: r.d + o, a: r.a + o, s: r.s.map(v => v + o) }); n.run = n.run.map((r, k) => move(r, q.at[k + (q.strip ? 2 : 1)])); for (const c of n.kids) c.run = c.run.map((r, k) => move(r, q.at[q.strip ? k : 0]));
+    const n = q.node, move = (r, o) => (r.length ? r.map((v, i) => (i & 1 ? v : v + o)) : { d: r.d + o, a: r.a + o, s: r.s.map(v => v + o) }); n.run = n.run.map((r, k) => move(r, q.at[k + (q.strip ? 2 : 1)])); for (const c of n.kids) c.run = c.run.map((r, k) => move(r, q.at[q.strip ? k : 0]));
     if (q.shade) for (const s of ['near', 'far']) for (const [k, a, c, b] of q.shade[s]) shade[s].push([b || n.b, a + q.at[k], c]);
   }
   const all = []; for (const q of pack) all.push(I.subarray(q.at[0], q.at[0] + q.parts[0].length)); for (const i of all) tangents(P, N, U, i); // kabartmanın yönü köşede durur, pikselde türev alınmaz

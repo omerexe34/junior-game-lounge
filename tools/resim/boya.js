@@ -36,7 +36,7 @@ export class Tuval {
   daire(x, y, a, b = a, d = 0) { const q = new this.env.Path2D(); q.ellipse(x, y, a, b, d, 0, TAU); return q; }
   kutu(x, y, w, h, r = 0) { const q = new this.env.Path2D(); if (r) q.roundRect(x, y, w, h, r); else q.rect(x, y, w, h); return q; }
   /** Kalınlığı değişen şerit: [x, y, kalınlık] noktaları. Uçları kendi inceliğiyle biter, yuvarlak istenirse uc: 1. */
-  serit(p, uc = 0, n = 14) { const s = ornek(p, false, n), a = [], b = []; for (const [x, y, w, tx, ty] of s) { a.push([x - ty * w / 2, y + tx * w / 2]); b.push([x + ty * w / 2, y - tx * w / 2]); } const q = this.cokgen([...a, ...b.reverse()]); if (uc) for (const e of [s[0], s[s.length - 1]]) { q.moveTo(e[0] + e[2] / 2, e[1]); q.arc(e[0], e[1], e[2] / 2, 0, TAU); } return q; }
+  serit(p, uc = 0, n = 14) { const s = ornek(p, false, n), a = [], b = []; for (const [x, y, w, tx, ty] of s) { a.push([x - ty * w / 2, y + tx * w / 2]); b.push([x + ty * w / 2, y - tx * w / 2]); } const c = [...a, ...b.reverse()], ters = c.reduce((n, [x, y], i) => { const [u, v] = c[(i + 1) % c.length]; return n + x * v - u * y; }, 0) < 0, q = this.cokgen(c); /* uçtaki daire şeritle aynı yöne döner, yoksa üst üste geldikleri yer delik kalır */ if (uc) for (const e of [s[0], s[s.length - 1]]) { q.moveTo(e[0] + e[2] / 2, e[1]); q.arc(e[0], e[1], e[2] / 2, 0, TAU, ters); } return q; }
   halka(x, y, r0, r1) { const q = new this.env.Path2D(); q.arc(x, y, r1, 0, TAU); q.moveTo(x + r0, y); q.arc(x, y, r0, 0, TAU, true); return q; }
   dilim(x, y, r0, r1, a0, a1) { const q = new this.env.Path2D(); q.arc(x, y, r1, a0, a1); q.arc(x, y, r0, a1, a0, true); q.closePath(); return q; }
   birles(...ps) { const q = new this.env.Path2D(); for (const p of ps) q.addPath(p); return q; }
@@ -54,8 +54,6 @@ export class Tuval {
   }
   /** Bütün tuvali kaplayan koşut çizgiler, tek biçim olarak. */
   cizgiler(aci, ara, dolu = 0.5, tohum = 5) { const q = new this.env.Path2D(), L = Math.hypot(this.w, this.h) + 200, c = Math.cos(aci), s = Math.sin(aci), z = rng(tohum), X = this.w / 2, Y = this.h / 2; for (let d = -L / 2; d < L / 2; d += ara) { const o = d + (z() - 0.5) * ara * 0.18, w = ara * dolu / 2, a = [[-L, o - w], [L, o - w], [L, o + w], [-L, o + w]].map(([u, v]) => [X + u * c - v * s, Y + u * s + v * c]); a.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); q.closePath(); } return q; }
-  /** Yol boyunca ince çizgi demeti (kaş, saç, su): p noktalarının yana kaydırılmış kopyaları. */
-  demet(p, n, ara, renk, kal, alfa = 1) { for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * ara, s = ornek(p); this.dol(this.serit(s.filter((_, j) => j % 7 === 0 || j === s.length - 1).map(([x, y, , tx, ty], j, a) => [x - ty * o, y + tx * o, kal * Math.sin(Math.PI * (0.06 + 0.88 * j / (a.length - 1)))])), renk, alfa); } }
   noktalar(p, renk, ara, r, { sasirt = 0.5, kay = 0, alfa = 1 } = {}) { this.icinde(p, () => { const q = new this.env.Path2D(); let i = 0; for (let y = kay; y < this.h + ara; y += ara * 0.87, i++) for (let x = (i % 2) * ara * sasirt; x < this.w + ara; x += ara) { q.moveTo(x + r, y); q.arc(x, y, r, 0, TAU); } this.dol(q, renk, alfa); }); return p; }
   /** Fırça darbeleri: biçimin içinde yakın tonda uzun izler. renkler: seçilecek tonlar. */
   firca(p, renkler, { n = 60, aci = -0.12, uz = [120, 340], kal = [10, 34], alfa = 0.5, alan = [0, 0, this.w, this.h] } = {}) {
@@ -68,7 +66,7 @@ export class Tuval {
   /** Dalga kuşağı: üst kenarı kabaran su, tepesi köpük çizgili. Dönen yol kırpmak için. */
   dalga(y, gen, boy, faz, renk, { alt = this.h + 40, kopuk = null, kal = 14, golge = null, x0 = -40, x1 = this.w + 40, sivri = 0.6 } = {}) {
     const f = x => { const t = (x / boy + faz) % 1, u = t < 0 ? t + 1 : t; return y - gen * (sivri * Math.abs(Math.sin(u * Math.PI)) ** 0.8 + (1 - sivri) * (0.5 - 0.5 * Math.cos(u * TAU))); }, ust = []; for (let x = x0; x <= x1; x += boy / 16) ust.push([x, f(x)]);
-    const p = this.cokgen([...ust, [x1, alt], [x0, alt]]); this.dol(p, renk); if (golge) this.icinde(p, () => { const q = this.cokgen([...ust.map(([x, v]) => [x, v + kal * 2.6]), [x1, alt], [x0, alt]]); void q; this.dol(this.cokgen([...ust.map(([x, v]) => [x, v + gen * 0.62 + 22 + 10 * Math.sin(x / 37)]), [x1, alt], [x0, alt]]), golge); });
+    const p = this.cokgen([...ust, [x1, alt], [x0, alt]]); this.dol(p, renk); if (golge) this.icinde(p, () => { this.dol(this.cokgen([...ust.map(([x, v]) => [x, v + gen * 0.62 + 22 + 10 * Math.sin(x / 37)]), [x1, alt], [x0, alt]]), golge); });
     if (kopuk) this.dol(this.serit(ust.filter((_, i) => i % 2 === 0).map(([x, v], i) => [x, v, kal * (0.75 + 0.35 * Math.sin(i * 1.7))]), 0, 3), kopuk); return p;
   }
   /** Bisiklet tekeri: lastik, jant, teller, göbek. */
@@ -102,6 +100,8 @@ export class Tuval {
     const sil = P(K.sil); if (kontur) { g.strokeStyle = dis; g.lineWidth = kontur / s * 2; g.lineJoin = 'round'; g.stroke(sil); } g.fillStyle = dis; g.fill(sil, 'evenodd'); if (!govde) for (const [n, t, ps] of K.kat) { const c = C[n][Math.min(t, C[n].length - 1)]; if (c) { g.fillStyle = c; g.fill(P(ps), 'evenodd'); } } g.restore();
   }
 }
+/** Resmin zemini: tek renk, üstünde yakın tonda uzun fırça izleri. */
+export const zemin = (T, renk, tonlar, o = {}) => { const p = T.kutu(-60, -60, T.w + 120, T.h + 120); T.dol(p, renk); T.firca(p, tonlar, { n: 70, uz: [260, 760], kal: [26, 70], alfa: 0.4, ...o }); return p; };
 /** Sürücünün boyası: [gölge, ışık] (mürekkep için [zemin, zemin, parıltı]). */
 export const SURUCU = { ink: [R.murekkep, R.murekkep, '#33497a'], frame: [R.petrol, '#1fb5a8'], accent: [R.kiremit, R.turuncu], jersey: ['#e58f16', R.gunes], blue: [R.lacivert, R.kobalt], cream: ['#d8bd92', R.krem], skin: ['#a65a39', '#dd935f'], sole: ['#8a5a2c', '#c98f4c'] };
 

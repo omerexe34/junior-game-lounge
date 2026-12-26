@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { rng } from '../core/math.js';
 import { LEVEL, TOP, SIDE, SLOPE_Z, X1, QUAY, STAIRS, ROAD, cliffs, edgeZ, levelAt, roadDist } from './town-plan.js';
-import { FINALE, TRANSFERS } from './town-data.js';
+import { TRANSFERS } from './town-data.js';
 import { blocked, planGardens } from './town-houses.js';
 import { SACAK } from './town-masonry.js';
 import { dress, onMosaic, pave } from './town-dressing.js';
+import { race } from './town-race.js';
+import { planMurals } from './mural-plan.js';
+import { overhead as yukari } from './town-overhead.js';
 /**
  * Sokağın canı: bahçeler, liman, meydanlar, lamba, saksı, begonvil, tabela, park etmiş araçlar.
  * Her şey blocked() süzgecinden geçer; iniş hattı, yol ve transfer koridoruna hiçbir eşya konmaz.
@@ -22,7 +25,7 @@ function drum(r1, r0, h, seg, tile = 0, open = false) {
 }
 
 export function decorate({ batch, ground, kit, quality }, M, houses) {
-  const R = rng(3301), lush = 0.45 + 0.55 * (quality.foliage ?? 1), used = [], vine = [], yards = [], CLIFFS = cliffs(); // yards: avlu kapıları {x, y, z, out: dışarının yönü (z), x0, x1: avlunun iki yanı, back: arka duvar}
+  const R = rng(3301), lush = 0.45 + 0.55 * (quality.foliage ?? 1), used = [], yards = [], CLIFFS = cliffs(); // yards: avlu kapıları {x, y, z, out: dışarının yönü (z), x0, x1: avlunun iki yanı, back: arka duvar}
   const y = (x, z, top = 60) => ground.height(x, z, top);
   /** Boş yer mi? Meydan eşyası için plazas=false. Konan eşyalar birbirinden de uzak durur. */
   const near = (x, z, r) => { for (let i = 0; i < used.length; i++) { const u = used[i]; if ((u[0] - x) ** 2 + (u[1] - z) ** 2 < (u[2] + r) ** 2) return true; } return false; };
@@ -33,9 +36,9 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   const even = (x, z, r, top) => [[r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => y(x, z, top) - y(x + a, z + b, top) < 0.1);
   const streetTop = (z, x) => LEVEL[levelAt(x, z)] + (z < -100 ? 6 : 2.2);
 
-  pave({ batch, ground }); gardens(); harbour(); square(); bigTree(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); murals(); edges(); shore();
-  dress({ batch, ground, kit }, { put, near, take }, houses);
-  return { yards };
+  pave({ batch, ground }); const yaris = race({ ground, kit, quality }, { near, take, free }, houses); gardens(); harbour(); square(); bigTree(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); seksek(); edges(); shore();
+  dress({ batch, ground, kit }, { put, near, take }, houses); yukari({ ground, kit, quality }, houses);
+  return { yards, ...yaris };
 
   // ---------------------------------------------------------------------------------------------- bahçeler
   function gardens() {
@@ -101,10 +104,9 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     for (let x = -43; x < 108; x += 13) put(0.9, x, 170.4, (a, b, c) => kit.bench({ x: a, y: b, z: c, yaw: 0 }));
     for (let x = -46; x < 112; x += 16) put(0.3, x, 166.6, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: PI }));
     for (const [x, z] of [[-52, 161], [-47, 161.6], [22, 160.4], [26, 161.6], [46, 160.4], [50, 161.6], [55, 160.6], [76, 160.6], [81, 161.6], [86, 160.6], [104, 161]]) put(1.5, x, z, (a, b, c) => { kit.cafeTable({ x: a, y: b, z: c, yaw: R() * 6 }); kit.umbrella({ x: a, y: b, z: c, color: '#1747a6' }); });
-    for (const [x, z, s] of [[-12, 164.4, 1], [12, 164.4, 0], [16.6, 164.4, 2], [21.2, 164.4, 1], [44, 165, 2], [48.6, 165, 0]]) put(1.8, x, z, (a, b, c) => kit.stall({ x: a, y: b, z: c, yaw: 0, color: ['#1773b8', '#c8502b', '#ffc629'][s] }));
+    for (const [x, z, s] of [[-30, 164.4, 1], [25.4, 164.4, 2], [30, 164.4, 1], [44, 165, 2], [48.6, 165, 0]]) put(1.8, x, z, (a, b, c) => kit.stall({ x: a, y: b, z: c, yaw: 0, color: ['#1773b8', '#c8502b', '#ffc629'][s] }));
     put(0.4, -15.4, 169.4, (a, b, c) => kit.streetSign({ x: a, y: b, z: c, yaw: PI, text: 'CABLE CAR' }));
     for (const [x, c0] of [[-56, '#1f6fb5'], [17, '#ffc629'], [106, '#c8302a']]) put(0.5, x, 171.5, (a, b, c) => kit.flag({ x: a, y: b, z: c, color: c0 }));
-    for (const e of [-3.2, 3.2]) put(0.5, FINALE.x + e, FINALE.z - 2.4, (a, b, c) => kit.flag({ x: a, y: b, z: c, color: '#ffc629' })); put(0.9, FINALE.x - 4.4, 168.6, (a, b, c) => kit.tree({ kind: 'palm', x: a, y: b, z: c, yaw: 1.2, seed: 2 })); // deniz rampasının iki yanı
   }
   function rock(x, yy, z, s, r) { const g = new THREE.DodecahedronGeometry(s, 0), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const k = 0.82 + 0.3 * (((Math.round(P.getX(i) * 50) * 31 + Math.round(P.getY(i) * 50) * 17 + Math.round(P.getZ(i) * 50) * 7) % 10 + 10) % 10) / 10; P.setXYZ(i, P.getX(i) * k, P.getY(i) * k * 0.75, P.getZ(i) * k); } g.computeVertexNormals(); batch.geo(g, 'rock', new THREE.Matrix4().makeRotationY(r() * 6).setPosition(x, yy, z), '#e8e0d0'); if (yy + s * 0.5 > 0.2) ground.addCylinder({ x, z, r: s * 0.7, y0: -3, y1: yy + s * 0.6, mat: 'rock' }); }
   /** Mavna: düz güverteli yük teknesi; baş taraf rıhtıma bakar ve bilerek küpeştesizdir. */
@@ -166,15 +168,9 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     for (const s of STAIRS) { const b = s.bottom, c = Math.cos(b.yaw), n = Math.sin(b.yaw); for (const q of s.w > 8 ? [0.95, -0.95, 1.9, -1.9, 3, -3] : [0.95, -0.95]) { const w = q + Math.sign(q) * s.w / 2, d = w + Math.sign(q) * 1.2; ground.collide(b.x + c * d + n * 0.7, b.z - n * d + c * 0.7, 1.45, b.y + 0.5, b.y + 1.5, hit); if (!hit.hit && L(b.x + c * w + n * 0.7, b.z - n * w + c * 0.7, streetTop(b.z + 1, b.x))) break; } for (const e of [-1, 1]) if (L(s.x + e * (s.w / 2 + 1.1), s.z - 1.6, s.y + 1)) break; }
     for (const [x, z] of [[-9.6, -109.6], [10.6, -109.8], [27.6, -103.6], [-9.6, -103.6], [18, 112.6], [10, 103.6], [-9.4, 112.6], [-21, 27.4], [-9, 27.4]]) L(x, z);
   }
-  /** Duvar yazıları, merdiven dibine tebeşirle çizilmiş seksekler, kedi şablonları. */
-  function murals() {
-    const T = [['SLOW OR FLY', '#1773b8', ''], ['NO BRAKES', '#c8302a', 'just heart'], ['440 STEPS', '#2f6350', 'to the sea'], ['ALL DOWNHILL', '#1747a6', 'from here'], ['SEND IT', '#c72a78', ''], ['LOOK AHEAD', '#c8502b', 'then jump'], ['LEFT OR RIGHT?', '#1773b8', ''], ['ONE MORE LAP', '#c8302a', 'before dark']]; let n = 0;
-    for (const s of STAIRS) {
-      const b = s.bottom, sy = LEVEL[levelAt(b.x, b.z + 1)];
-      if (!b.yaw && n < 8 && s.w > 5) for (const e of [1, -1]) { const x = b.x + e * (s.w / 2 + 2.6), c = CLIFFS.find(q => !q.axis && q.nz > 0 && x - 1.5 > q.x0 && x + 1.5 < q.x1 && b.z >= q.c - 0.5 && b.z - q.c < 16 && q.yLow === sy); if (!c || [-1.3, 0, 1.3].some(d => Math.abs(y(x + d, c.c + 0.5, sy + 4) - sy) > 0.1) || houses.some(h => Math.abs(h.x - x) < h.w / 2 + 1.6 && h.z > c.c && h.z - h.d / 2 < c.c + 2.5) || vine.some(v => Math.abs(v[0] - x) < v[2] / 2 + 1.4 && Math.abs(v[1] - c.c) < 1)) continue;
-        const [text, bg, sub] = T[n++]; kit.decal({ x, y: c.yLow + 1.55, z: c.c + 0.05, w: 2.7, h: 0.92, text, bg, sub }); if (n % 3 === 0) kit.decal({ style: 'kedi', x: x + e * 1.9, y: c.yLow + 0.75, z: c.c + 0.05, w: 0.6, h: 0.6 }); break; }
-    }
-    n = 0; for (const s of STAIRS) { const b = s.bottom; if (b.yaw || n > 5) continue; const x = b.x + (n % 2 ? 1 : -1) * 3.2, z = b.z + 2.8, g = y(x, z, streetTop(z, x)); if (onMosaic(x, z, 1.4) || TRANSFERS.some(t => Math.abs(t.to.x - x) < t.to.w / 2 + 1 && Math.abs(t.to.z - z) < t.to.d / 2 + 2) || [[0.6, 1.3], [-0.6, -1.3], [0.6, -1.3], [-0.6, 1.3]].some(([a, c]) => Math.abs(y(x + a, z + c, g + 0.5) - g) > 0.02) || roadDist(x, z) < 1.6 || [-1.2, 0, 1.2].some(d => ground.matFn(x, z + d) !== 'cobble')) continue; n++; kit.decal({ style: 'seksek', x, y: g + 0.035, z, w: 1.05, h: 2.56, yere: true }); }
+  /** Merdiven dibine tebeşirle çizilmiş seksekler. Duvar resimleri ve şablonlar: town-murals.js. */
+  function seksek() {
+    let n = 0; for (const s of STAIRS) { const b = s.bottom; if (b.yaw || n > 5) continue; const x = b.x + (n % 2 ? 1 : -1) * 3.2, z = b.z + 2.8, g = y(x, z, streetTop(z, x)); if (onMosaic(x, z, 1.4) || TRANSFERS.some(t => Math.abs(t.to.x - x) < t.to.w / 2 + 1 && Math.abs(t.to.z - z) < t.to.d / 2 + 2) || [[0.6, 1.3], [-0.6, -1.3], [0.6, -1.3], [-0.6, 1.3]].some(([a, c]) => Math.abs(y(x + a, z + c, g + 0.5) - g) > 0.02) || roadDist(x, z) < 1.6 || [-1.2, 0, 1.2].some(d => ground.matFn(x, z + d) !== 'cobble')) continue; n++; kit.decal({ style: 'seksek', x, y: g + 0.035, z, w: 1.05, h: 2.56, yere: true }); }
   }
   function lamps() {
     for (let k = TOP; k > 0; k--) for (let x = SIDE[k][0] + 6; x < SIDE[k][1] - 4; x += 15) {
@@ -213,11 +209,11 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   }
   /** Begonviller istinat duvarlarından sarkar. */
   function vines() {
-    let n = 0; for (const e of CLIFFS) {
+    let n = 0; const resimler = planMurals(ground); for (const e of CLIFFS) { // boyalı duvarın önüne sarkmaz
       if (e.axis || e.nz < 0 || e.yLow < 0 || e.y - e.yLow < 5) continue;
       for (let x = e.x0 + 3; x < e.x1 - 3; x += R.range(8, 17)) {
-        if (TRANSFERS.some(t => Math.abs(t.at[0] - x) < 4 && Math.abs(t.at[1] - e.c) < 2) || STAIRS.some(s => Math.abs(s.x - x) < s.w / 2 + 2.2 && Math.abs(s.z - e.c) < 3) || houses.some(h => Math.abs(h.x - x) < h.w / 2 + 0.8 && h.z > e.c && h.z - h.d / 2 < e.c + 2)) continue;
-        const h = R.range(2.2, 5.2), w = R.range(2, 4.2); kit.bougainvillea({ x, y: e.y + 0.45 - h, z: e.c + 0.02, yaw: 0, w, h, color: BEGONVIL[n++ % 5], seed: n }); vine.push([x, e.c, w]); x += w * 0.7;
+        if (TRANSFERS.some(t => Math.abs(t.at[0] - x) < 4 && Math.abs(t.at[1] - e.c) < 2) || STAIRS.some(s => Math.abs(s.x - x) < s.w / 2 + 2.2 && Math.abs(s.z - e.c) < 3) || houses.some(h => Math.abs(h.x - x) < h.w / 2 + 0.8 && h.z > e.c && h.z - h.d / 2 < e.c + 2) || resimler.some(m => m.s.n[2] > 0.5 && Math.abs(m.z - e.c) < 1 && Math.abs(m.x - x) < m.s.w / 2 + 2)) continue;
+        const h = R.range(2.2, 5.2), w = R.range(2, 4.2); kit.bougainvillea({ x, y: e.y + 0.45 - h, z: e.c + 0.02, yaw: 0, w, h, color: BEGONVIL[n++ % 5], seed: n }); x += w * 0.7;
       }
     }
   }

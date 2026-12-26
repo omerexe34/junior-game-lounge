@@ -38,10 +38,10 @@ export const PARTS = [
   second('c2_mavi', 'Blue', 250, '#1c57c4'), second('c2_mor', 'Purple', 300, '#7a4bc0'), second('c2_pembe', 'Pink', 300, '#e2478f'), second('c2_bordo', 'Burgundy', 300, '#7c1a2c'), second('c2_kirmizi', 'Red', 250, '#c9241f'), second('c2_kor', 'Orange', 250, '#f0601c'),
   second('c2_bakir', 'Copper', 500, '#c0703c', { metal: true }), second('c2_altin', 'Gold', 900, '#d3a02c', { metal: true }),
 
-  // Çatal. body: gövdesi (models/bike-spec.js FORKS), tube: iç boru kaplaması (models/paint.js TUBE), lowers: alt bacağın rengi, ink: üstündeki yazı
+  // Çatal. body: gövdesi (models/fork-kit.js FORKS), tube: iç boru kaplaması (models/paint.js TUBE), lowers: alt bacağın rengi, ink: üstündeki yazı
   fork('ma_orj', 'Factory fork', null, 0, { desc: 'Came with the bike' }),
-  fork('ma_rox40', 'Rox 40', 'Black', 5800, { desc: 'Goldcoat legs, slides like oil', fits: DH, body: 'dh40', tube: 'altin', lowers: NIGHT, ink: INK, add: { susp: 6, calm: 0.3 } }, 5),
-  fork('ma_rox40_kor', 'Rox 40', 'Orange', 6000, { desc: 'Goldcoat legs, slides like oil', fits: DH, body: 'dh40', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { susp: 6, calm: 0.3 } }, 5),
+  fork('ma_rox40', 'Rox 40 Factory', 'Black', 5800, { desc: 'Goldcoat legs, slides like oil', fits: DH, body: 'rox40', tube: 'altin', lowers: NIGHT, ink: INK, add: { susp: 6, calm: 0.3 } }, 5),
+  fork('ma_rox40_kor', 'Rox 40 Factory', 'Orange', 6000, { desc: 'Goldcoat legs, slides like oil', fits: DH, body: 'rox40', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { susp: 6, calm: 0.3 } }, 5),
   fork('ma_welter', 'Rokko Welter', 'Red', 4400, { desc: 'Takes the big hits', fits: DH, body: 'dh38', tube: 'siyah', lowers: '#c4201d', ink: INK, add: { susp: 4, calm: 0.2 } }, 4),
   fork('ma_welter_ay', 'Rokko Welter', 'Silver', 4500, { desc: 'Takes the big hits', fits: DH, body: 'dh38', tube: 'siyah', lowers: '#cfd3d6', ink: NIGHT, add: { susp: 4, calm: 0.2 } }, 4),
   fork('ma_nordin', 'Nordin DH38', 'Black', 8200, { desc: 'What the race teams ride', fits: DH, body: 'dh38', tube: 'altin', lowers: '#1a1c20', ink: '#f2c516', add: { susp: 8, agility: 3, calm: 0.4 } }, 9),
@@ -67,20 +67,21 @@ export const PARTS = [
   shock('am_rox_hava', 'Rox Hover Air', 'Gold', 4000, { desc: 'Air, jumps highest', fits: LONG, kind: 'air', can: '#1b1c1f', trim: '#d3a02c', add: { susp: 3, jump: 14 } }, 5),
   shock('am_rox_mini', 'Rox Mini Air', 'Gold', 2500, { desc: 'Small, stiff, big pop', fits: DIRT, kind: 'airs', can: '#1b1c1f', trim: '#d3a02c', add: { jump: 10, air: 3 } }, 4),
 
-  // Fren. stop: gücü; style 'mech' telli, 'hyd2' 2 piston, 'hyd4' 4 piston; rotor: disk çapı (m); color: kaliper ve kol eloksalı
+  // Fren. stop: gücü; model: biçimi ve yüzeyleri (models/brake-kit.js); rotor: disk çapı (m); color: kaliper ve kol eloksalı
   brake('br_orj', 'Factory brakes', null, 0, { desc: 'Came with the bike' }),
-  brake('br_tel', 'Cable discs', null, 0, { desc: 'Stops late', stop: 40, style: 'mech', rotor: 0.16, color: '#4a4d50' }),
-  brake('br_h2', 'Shimada Duo', 'Black', 1500, { desc: 'Stops with one finger', stop: 65, style: 'hyd2', rotor: 0.18, color: '#22252a' }),
-  brake('br_h4', 'Shimada Halo', 'Gold', 3600, { desc: 'Stays cool on descents', stop: 85, style: 'hyd4', rotor: 0.203, color: '#c7922e' }, 4),
-  brake('br_cipher', 'Stram Cipher', 'Silver', 4200, { desc: 'Strong and easy to feel', stop: 89, style: 'hyd4', rotor: 0.203, color: '#c5cacf' }, 5),
-  brake('br_magma', 'Magma M7', 'Neon', 5600, { desc: 'Bites hard, stops short', stop: 94, style: 'hyd4', rotor: 0.203, color: '#cfe32a' }, 6),
-  brake('br_pro', 'Faith Tech 4', 'Red', 7600, { desc: '220 mm discs, race brakes', stop: 100, style: 'hyd4', rotor: 0.22, color: '#c9352b' }, 7),
-  brake('br_pro_mor', 'Faith Tech 4', 'Purple', 7800, { desc: '220 mm discs, race brakes', stop: 100, style: 'hyd4', rotor: 0.22, color: '#6f42b5' }, 8),
+  brake('br_tel', 'Cable discs', null, 0, { desc: 'Stops late', stop: 40, model: 'mech', rotor: 0.16, color: '#4a4d50' }),
+  brake('br_h2', 'Shimada Duo', 'Black', 1500, { desc: 'Stops with one finger', stop: 65, model: 'hyd2', rotor: 0.18, color: '#22252a' }),
+  brake('br_h4', 'Shimada Halo', 'Gold', 3600, { desc: 'Stays cool on descents', stop: 85, model: 'hyd4', rotor: 0.203, color: '#c7922e' }, 4),
+  brake('br_cipher', 'Stram Cipher', 'Silver', 4200, { desc: 'Strong and easy to feel', stop: 89, model: 'hyd4', rotor: 0.203, color: '#c5cacf' }, 5),
+  brake('br_magma', 'Magma M7 Pro', 'Neon', 5600, { desc: 'Bites hard, stops short', stop: 94, model: 'm7', rotor: 0.203, color: '#d4ec1c' }, 6),
+  brake('br_pro', 'Faith Tech 4', 'Red', 7600, { desc: '220 mm discs, race brakes', stop: 100, model: 'hyd4', rotor: 0.22, color: '#c9352b' }, 7),
+  brake('br_pro_mor', 'Faith Tech 4', 'Purple', 7800, { desc: '220 mm discs, race brakes', stop: 100, model: 'hyd4', rotor: 0.22, color: '#6f42b5' }, 8),
 
   // Lastik. grip tutunma, roll yuvarlanma, tread ve knob dişin türü ve boyu (models/wheel.js), wall yanağın rengi, ink yanaktaki yazı
   tyre('ti_orj', 'Factory tyres', null, 0, { desc: 'Came with the bike' }),
-  tyre('ti_std', 'Swift Sidewalk', null, 0, { desc: 'Fast on streets', grip: 50, roll: 70, tread: 'street', knob: 0.35, wall: '#a98056' }),
+  tyre('ti_std', 'Swift Sidewalk', null, 0, { desc: 'Fast on streets', grip: 50, roll: 70, tread: 'street', knob: 0.35, wall: '#1a1a1a', ink: INK }),
   tyre('ti_kaldirim', 'Maxima Drop In', 'Tan', 900, { desc: 'Grips concrete, slides on mud', grip: 58, roll: 80, tread: 'slick', knob: 0.2, wall: '#e0cfa9' }),
+  tyre('ti_kaldirim_s', 'Maxima Drop In', 'Black', 900, { desc: 'Grips concrete, slides on mud', grip: 58, roll: 80, tread: 'slick', knob: 0.2, wall: '#1a1a1a', ink: INK }),
   tyre('ti_dirt', 'Intercont Krypta', 'Black', 1200, { desc: 'Grips dirt and stone', grip: 68, roll: 62, tread: 'krypta', knob: 0.65, wall: '#1a1a1a', ink: '#e8b11e' }),
   tyre('ti_dh', 'Maxima Lackey', 'Black', 2500, { desc: 'Big knobs, loose dirt', grip: 88, roll: 54, tread: 'lackey', knob: 1, wall: '#1a1a1a', ink: INK }, 3),
   tyre('ti_spear', 'Maxima Spear', 'Black', 3200, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'spear', knob: 1, wall: '#1a1a1a', ink: INK }, 5),

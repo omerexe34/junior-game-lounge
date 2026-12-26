@@ -17,7 +17,7 @@ const W = makeWorld(), bikes = ITEMS.filter(i => i.slot === 'bike').map(i => i.i
 const RATE = { 60: () => () => 1 / 60, 30: () => () => 1 / 30, takılan: () => { const q = rng(3); return () => (q() < 0.06 ? 0.1 : q() < 0.3 ? 1 / 30 : 1 / 60); } };
 /** Sahneler: [yer, girdi(P, t), süre] */
 const SCENE = {
-  merdiven: [[0, 59.8, -44, 0, 7], () => ({}), 3],
+  merdiven: [[4.4, 59.8, -44, 0, 7], () => ({}), 3],
   uçuş: [[liman.from.x - Math.sin(liman.from.yaw) * 4, liman.from.y, liman.from.z - Math.cos(liman.from.yaw) * 4, liman.from.yaw, liman.minSpeed * 1.12], P => ({ pedal: P.grounded && P.speed < liman.minSpeed * 1.12 && !P.landInfo }), 2.8],
   zıpla: [[10, 46.15, 4, 1.57, 7.5], (P, t) => ({ jump: t > 0.3 && t < 0.72 }), 2],
   viraj: [[10, 46.15, 4, 1.57, 8], (P, t) => ({ steer: t < 0.9 ? 1 : -1 }), 1.8],
@@ -89,7 +89,7 @@ test('hareket donuk bir duruş değildir: gövde önce toplanır, açılırken t
 });
 test('kaza: sürücü gidonun üstünden takla atar, kayar, bisikletten ayrı düşer; toplanan gövde havada kendiliğinden hızlanmaz', () => {
   const one = new Vector3(1, 1, 1), ride = (place, sec, input) => { const g = createGame(W, { level: 'kolay', auto: false }), P = g.P, A = createAvatar({ scene: new Scene(), ground: W.ground, quality: { level: 'low' }, player: P, loadout: DEFAULT_LOADOUT, cam: { yaw: 0 }, fx: { scrape() {} }, isDemo: () => false }); g.bus.on('crash', () => A.startCrash(m => m.compose(A.vf.position, A.vf.quaternion, one))); g.ph.place(...place); for (let t = 0; t < sec; t += DT) { g.frame(input); A.pose(DT); } return { g, P, A, J: A.rider.rig.J }; };
-  for (const [place, wait, slide] of [[[10, 46.15, 4, 1.57, 8], 0.5, 4], [[10, 46.15, 4, 1.57, 5], 0.5, 1.8], [[0, 59.8, -44, 0, 8], 1.4, 5]]) for (const dt of [1 / 60, 1 / 30]) {
+  for (const [place, wait, slide] of [[[10, 46.15, 4, 1.57, 8], 0.5, 4], [[10, 46.15, 4, 1.57, 5], 0.5, 1.8], [[4.4, 59.8, -44, 0, 8], 1.4, 5]]) for (const dt of [1 / 60, 1 / 30]) {
     const { g, P, A, J } = ride(place, wait, {}), from = P.pos.clone(), sn = Math.sin(P.yaw), cs = Math.cos(P.yaw), id = `${place[4]} m/sn, ${place[2] > 0 ? 'merdiven' : 'düz'}, ${Math.round(1 / dt)} kare`; let last = null, roll = 0, turned = 0, apart = 0, t = 0; g.ph.crash('deneme', 8);
     for (; t < 3 && !A.settled; t += dt) { g.ph.step(dt, { steer: 0 }, P.yaw); A.pose(dt); const up = v.copy(J.S[0]).add(J.S[1]).sub(J.H[0]).sub(J.H[1]), a = Math.atan2(up.x * sn + up.z * cs, up.y); if (last !== null) roll += Math.atan2(Math.sin(a - last), Math.cos(a - last)); last = a; if (t < 0.9) { turned = Math.max(turned, roll); apart = J.H[0].distanceTo(P.pos); } assert.ok(J.H[0].y > W.ground.height(J.H[0].x, J.H[0].z, J.H[0].y + 0.6) - 0.02, `${id}: yerin altında`); }
     assert.ok(turned > 2.6, `${id}: ${(turned * 57.3).toFixed(0)}° döndü`); assert.ok(apart > 1, `${id}: bisiklet ${apart.toFixed(1)} m`); assert.ok(t < 2.7, `${id}: durmadı`); const d = Math.hypot(J.H[0].x - from.x, J.H[0].z - from.z); assert.ok(d > slide && d < slide * 3, `${id}: ${d.toFixed(1)} m kaydı`);

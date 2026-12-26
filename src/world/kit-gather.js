@@ -13,7 +13,7 @@ import * as cars from './park-cars.js';
  */
 const UP = new Vector3(0, 1, 0), pack = L => { const known = new Map(), names = []; return { names, at: Uint16Array.from(L, v => { let i = known.get(v); if (i === undefined) { known.set(v, i = names.length); names.push(v); } return i; }) }; };
 /** İş: props [{ type, matrix, color }], trims yontma tamponları, nearTrims uzakta yerini boyanmış hâli tutanlar. Düz dizilere dökülür ki işçiye kopyalanmadan geçsin. low, lodK, px: kalite ayarının karşılıkları. */
-export function kitJob({ props, trims, nearTrims, low, lodK, px }) {
+export function kitJob({ props, trims, nearTrims = [], low, lodK, px }) {
   const m = new Float64Array(props.length * 16); props.forEach((p, i) => m.set(p.matrix.elements, i * 16));
   return { low, lodK, px, m, type: pack(props.map(p => p.type)), color: pack(props.map(p => p.color)), bikes: bikes.archive(), cars: cars.archive(),
     trims: [...trims, ...nearTrims].map(({ p, n, c, f, i, whole }, k) => ({ p: new Float64Array(p), n: new Float64Array(n), c: new Float64Array(c), f: new Float64Array(f), i: new Uint32Array(i), whole, near: k >= trims.length })) };

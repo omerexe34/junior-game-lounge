@@ -1,0 +1,40 @@
+/** Açık kasklar (hiz, onsoz, mahalle) ve üstlerinden geçen gözlük kayışı (üreten: tools/models/gear/kaskc.py). Boyanın bölgeleri ağdadır: her bölge kendi malzemesini taşır, renk sınırı her uzaklıkta keskin kalır. Resim karesinde yalnız yazılar, amblemler ve kayış durur; boyanmayan yer saydamdır. */
+import { inkOn, lum, word } from './boya.js';
+import { kayisBoya } from './gozluk.js';
+import { MARK } from '../marks.js';
+
+const YOL = {}, yol = k => (YOL[k] ||= new Path2D(MARK[k][1])), en = (k, h) => MARK[k][0] / 200 * h;
+/** Hazır marka yazısı ya da amblemi (marks.js): ortası (x, y), boyu h. */
+export function marka(c, k, x, y, h, fill) { c.save(); c.translate(x - en(k, h) / 2, y + h / 2); c.scale(h / 200, h / 200); c.fillStyle = fill; c.fill(yol(k)); c.restore(); }
+
+/** Boyanın yüzeyi: parlak vernik, saten, mat, sedefli. */
+const BITIS = { parlak: { rough: 0.27, coat: 1 }, saten: { rough: 0.44, coat: 0.32 }, mat: { rough: 0.62, coat: 0.05 }, sedef: { rough: 0.36, metal: 0.55, coat: 1 } };
+const KARA = '#17191c';
+/** Kalıp -> { ton(renkler): bölge renkleri, bitis: bölge yüzeyleri, yazi: kare -> çizim }. Katalog satırındaki tones ve bitis tek tek değiştirir. */
+const KALIP = {
+  hiz: { // shell: ön ve kirişler, shellD: kuyruk, shellB: alt arka kabuk, shellE: siperlik, shellC: pencere basamağı
+    ton: ([a, b]) => ({ shell: a, shellD: a, shellB: b, shellE: b, vida: a }), bitis: { shell: 'parlak', shellD: 'parlak', shellB: 'mat', shellE: 'saten' },
+    yazi: {
+      arka: [0.060, (c, t) => marka(c, 'rox', 0, 0, 0.0126, t.yazi || inkOn(t.shellD))],
+      yan: [0.060, (c, t) => { const k = t.yaziB || inkOn(t.shellB); marka(c, 'shard', -0.0232, -0.0008, 0.0135, t.vida); marka(c, 'rox', 0.0050, -0.0028, 0.0092, k); word(c, 'SWIFTFRAME', 0.0050, 0.0050, 0.0030, { fill: k, skew: 0.18 }); }],
+      siper: [0.036, (c, t) => { marka(c, 'shard', 0, -0.030, 0.0190, t.amblem || inkOn(t.shellE)); }],
+    },
+  },
+};
+export const acik = i => i.style === 'half' && KALIP[i.model] !== undefined;
+const ton = i => ({ shellC: '#222428', ...KALIP[i.model].ton(i.colors), ...i.tones }), worn = g => g.goggles.style !== 'none';
+
+export default {
+  pack: 'kaskc', box: [0, 0.5, 0.5, 0.5],
+  parts: (i, g) => (acik(i) ? [[i.model], ...(worn(g) ? [[i.model + '.kayis']] : [])] : []),
+  mats(i, g) {
+    if (!acik(i)) return {}; const t = ton(i), b = { ...KALIP[i.model].bitis, ...i.bitis }, M = {};
+    for (const k of ['shell', 'shellB', 'shellC', 'shellD', 'shellE']) if (t[k]) M[k] = { color: t[k], ...BITIS[b[k] || 'mat'], kind: 1 };
+    return { ...M, dark: { color: '#0b0c0e', rough: 0.95 }, liner: { color: '#1d1f23', rough: 0.95 }, plastic: { color: lum(t.shellE) > 0.12 ? '#1b1d21' : KARA, rough: 0.6, coat: 0.05 }, vida: { color: t.vida, rough: 0.36, coat: 0.5 }, velcro: { color: '#16181b', rough: 0.88 }, buckle: { color: '#0f1113', rough: 0.4, coat: 0.3 }, strap: { color: g.goggles.frame || '#22252a', rough: 0.85, kind: 1 } };
+  },
+  paint(c, i, W, H, { kare, kayis }, g) {
+    const t = ton(i), ic = ([x, y, w, h], fn, pay = 0) => { c.save(); c.beginPath(); c.rect(x * W - pay, (1 - y - h) * H - pay, w * W + 2 * pay, h * H + 2 * pay); c.clip(); c.translate((x + w / 2) * W, (1 - y - h / 2) * H); fn(w * W, h * H); c.restore(); };
+    for (const [k, [m, ciz]] of Object.entries(KALIP[i.model].yazi)) ic(kare[k], pw => { c.scale(pw / m, pw / m); ciz(c, t); }); // birim: metre
+    if (worn(g)) ic(kayis, (pw, ph) => kayisBoya(c, g.goggles, pw, ph), 3);
+  },
+};

@@ -19,11 +19,11 @@ for _m in EK:
         M.MATS.append(_m)
 view.LOOK.update(EK)
 
-# Gövdelerin ölçüleri; src/models/bike-spec.js FORKS ile aynıdır (paketin meta'sına yazılır, tests/parca-takma.test.mjs karşılaştırır).
+# Gövdelerin ölçüleri; src/models/fork-kit.js FORKS ile aynıdır (paketin meta'sına yazılır, tests/parca-takma.test.mjs karşılaştırır).
 # r: iç boru yarıçapı, X/Z: bacağın yanal yeri ve direksiyon ekseninden ileri konumu, rake: dingil, hub: göbek yarı genişliği, gap: dipte lastikle taç arası,
 # R: gövdenin çizildiği teker, low: taçtaki boru yuvasının alt ucu (taç çerçevesi), cal: ön kaliperin dingilden açısı (+z'den +y'ye)
 DIM = {
-    'rox40': dict(r=0.020, X=0.0750, Z=0.020, rake=0.052, hub=0.055, gap=0.022, R=0.370, low=-0.0060, cal=2.60),
+    'rox40': dict(r=0.020, X=0.0750, Z=0.020, rake=0.052, hub=0.055, gap=0.022, R=0.374, low=-0.0060, cal=2.60),
 }
 POST = 0.0815  # kulak oturma yüzünün dingile uzaklığı (203 mm disk)
 WIPER, PAY = 0.0066, 0.0015  # keçe boyu, tam sıkışmada taçla arada kalan boşluk
@@ -815,7 +815,7 @@ def wire(parts, bodies):
 
     def META():
         """Alt bacak çerçevesinde sealTop (ağız), caliper (açı), post (kaliper oturma yüzünün dingile uzaklığı), guide (hortumun geçtiği nokta);
-        topY: boğazın oturduğu yüz, legTop: iç borunun üst ucu, dim: gövdenin ölçüleri (bike-spec.js ile karşılaştırılır)."""
+        topY: boğazın oturduğu yüz, legTop: iç borunun üst ucu, dim: gövdenin ölçüleri (fork-kit.js ile karşılaştırılır)."""
         out = {}
         for id, b in bodies.items():
             d = b['d']

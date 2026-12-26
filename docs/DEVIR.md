@@ -2,6 +2,30 @@
 
 Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi (ya da yapay zekâ) içindir. 26 Aralık 2026'daki durumu anlatır. Mimari `docs/MIMARI.md`, modeller `docs/MODELLER.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir; burada yalnız **ne istendi, ne bitti, ne yarım, sırada ne var** yazar.
 
+## 0. İkinci oturumun durumu (26 Aralık, 04:00 UTC)
+
+Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal: `claude/happy-cori-yyjnyj`. **Ara sürüm 2.9.5'in APK'sı oyuncuya verildi** (kabuk denemeleri temiz; imza anahtarı gelmediği için geçici anahtarla).
+
+**Yarım işler:** ekiplerin ana dala alınmamış işleri ve notları `docs/devir/yarim/` klasöründedir (önce `OKU.md`). Birleşen her alanın dosyaları oradan silinir.
+
+**Oyuncunun son iki sözü:** (1) bütün modeller 2025 ürünü gibi baştan, tek tek, canlı, downhill'e uygun; (2) gerçekteki parçaların hepsi oyunda olsun, adları ufak değişsin (Fox 34/36/38/40 Kashima, Lyrik, ZEB Ultimate … ; Magura MT7 Pro, MT5; Shimano SLX, Deore, Saint; Ice Tech ve Magura diskler). Kurallar `docs/devir/model-2025.md`, adlar `docs/devir/adlar.md`.
+
+| Alan | Durum | Görev metni |
+|---|---|---|
+| Şehir: evler (ev), merdiven boyası (merdiven), duvar resimleri (resim), süs ve yarış havası (sus), hatlar (akis) | Hepsi ana dalda, cila sürüyor. Yarım: evlerin uzak hâli ve ufuk, sokak ve sahanlık döşemesi, Garden Steps'te art arda atlayış | `gorev-sehir.md`, `gorev-akis.md` |
+| Bisikletler | Yeni kadro: DR Monday, Kubik 220, Kubik Scope, DR Ibex, DR Dirt Crush. Eski kadro: Santa Luz Drifter, Ravine Newton, Ravine Zeno, Trax Recess, Aspire Jackal, Ferrum Billy Goat. DR Ibex yüksek kalitede üçgen sınırını aşıyor (232 bin) | `gorev-bisiklet.md`, `model-2025.md` |
+| Kasklar | Yeni: Rox Rampart, LT Design D5, Rox Swiftframe, Rox Openframe, Smythe Trunkline, Chime Transit. Kalan: Smythe Vanguard, Chime Local, gözlükler | `gorev-kask.md`, `model-2025.md` |
+| Çatallar (catal) | Atölye ve ilk gövde (Rox 40) ana dalda, oyuna bağlanmadı; raftaki çatallar eski iki gövdenin boyalarıdır | `gorev-catal.md` |
+| Frenler ve diskler (fren) | Magma M7 Pro oyunda (`src/models/brake-kit.js`). Kalan: öteki frenler ve disk rafı (`rotor` yeri) | `gorev-fren.md` |
+| Garaj ve öteki parçalar (parca) | Yeni garaj duvarı, kancalar, fiyat etiketleri, kart resimleri ana dalda | `gorev-parca.md` |
+| Sürücünün üstü (koruma) | Başlamadı; dizgideki gözlük, zırh, dizlik, eldiven ve ayakkabı adları hâlâ Türkçe kaynak | `gorev-koruma.md` |
+| Teleferik, Thousand Steps, taş ocağı (dag); kırmızılar (kirmizi); diller (dil) | Başlamadı; Türkçe tablo eksiksiz | `gorev-dag.md`, `gorev-kirmizi.md`, `gorev-dil.md` |
+| Online'ın oyun yanı, iOS | Yarım, yamaları `yarim/` içinde, ana dala girmedi | `gorev-online.md`, `gorev-ios.md` |
+
+Model araçları için: `pip install --target <klasör> embreex mapbox_earcut meshoptimizer`, sonra `PYTHONPATH=<klasör>`; kadro pişirme `python3 -W ignore tools/models/build.py bikes.<ad> --bake`.
+
+**Kalan kırmızılar (26 Aralık 03:38):** `bike` (DR Ibex: üçgen, P5, teker payı), `binis` (Kubik Scope'ta takılan karede el ve ayak, çömelme), `feel-assist` (yardımsız sınırı, ilk fırın teslimatı 67/78 sn, 0,27 sn'lik parmak), `feel-ride` (191, -73'te merdivenin yanından toprağa giren sürüş), `rider` (ragdollda uyluk 0,56 esniyor), çatal dibinde Kubik Scope + Rokko Lance 1 mm, `bike-assets` yağmuru (bisiklet köşe uniformu 235), betik boyu sınırı (2,43 MB). `tools/harita.mjs` bozuk: `__game.map` artık yok, `src/world/harita.webp` eski şehri gösteriyor. Yüksek kalitede açılıştaki ısınma çizimleri 256 WebGL uyarısı veriyor (gölge dokusu bağlanmadan çizim); sürüşte sıfır.
+
 ## 1. Oyuncunun istediği (öncelik sırasıyla)
 Oyunun sahibi Türkçe konuşur, teknik değildir, Android telefonda oynar. Soru sorulmasını istemez: karar ver, yap, kısa ve sade Türkçe anlat.
 

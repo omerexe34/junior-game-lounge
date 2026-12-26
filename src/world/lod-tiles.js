@@ -6,7 +6,7 @@ import { LEAN, SIDES } from './weave.js';
  * görünen karoların uzaklıklarına uygun kademesi çizilir: birkaç dizin aralığı, tek çizim çağrısı (WEBGL_multi_draw; yoksa three aralıkları tek tek çizer).
  *
  * Düğüm: { b: [x0, y0, z0, x1, y1, z1], at: [kademe başlangıç uzaklıkları (m)], run: [kademe başına aralık], kids, split, range }
- *   aralık: [başlangıç, adet] ya da duvarları yönüne göre dizilmiş { d, a, s }: d..a aşağı bakan, a..s[0] yukarı bakan, s[i]..s[i+1] i. yöne bakan yüzler
+ *   aralık: [başlangıç, adet] (iki parçaysa [başlangıç, adet, başlangıç, adet]) ya da duvarları yönüne göre dizilmiş { d, a, s }: d..a aşağı bakan, a..s[0] yukarı bakan, s[i]..s[i+1] i. yöne bakan yüzler
  *   kids: split'ten yakınken düğümün yerine çocukları çizilir. range: bu uzaklıktan sonra düğüm hiç çizilmez.
  */
 export const LOD = { k: 1, full: false }; // k: uzaklık çarpanı (world.setDetail), full: her şey en ayrıntılı (kuşbakışı harita)
@@ -38,7 +38,7 @@ export function pushSides(T, b, r) {
 function visit(q, T) {
   if (!seen(q.b)) return; const d = LOD.full ? 0 : far(q.b) * LOD.k; if (d > q.range) return;
   if (q.kids) { q.open = d < q.split * (q.open ? 1 : 0.94); if (q.open || LOD.full) { for (let i = 0; i < q.kids.length; i++) visit(q.kids[i], T); return; } }
-  const A = q.at; let k = q.k; while (k + 1 < A.length && d >= A[k + 1]) k++; while (k > 0 && d < A[k] * 0.94) k--; q.k = k; const r = q.run[k]; if (r.length) push(T, r[0], r[1]); else pushSides(T, q.b, r);
+  const A = q.at; let k = q.k; while (k + 1 < A.length && d >= A[k + 1]) k++; while (k > 0 && d < A[k] * 0.94) k--; q.k = k; const r = q.run[k]; if (r.length) for (let i = 0; i < r.length; i += 2) push(T, r[i], r[i + 1]); else pushSides(T, q.b, r);
 }
 
 const fill = q => { q.k = 0; q.open = false; q.range ??= Infinity; q.split ??= 0; let n = 2; for (const c of q.kids || []) { c.range ??= q.range; n += fill(c); } return n; };

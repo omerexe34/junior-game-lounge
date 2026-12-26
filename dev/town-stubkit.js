@@ -18,5 +18,10 @@ export function createStubKit({ batch, ground }) {
     else if (ph) for (const [cx, cz, pw, pd] of [[0, d / 2 - 0.1, w, 0.2], [0, -d / 2 + 0.1, w, 0.2], [w / 2 - 0.1, 0, 0.2, d], [-w / 2 + 0.1, 0, 0.2, d]]) ground.addBox({ x: x + cx, z: z + cz, w: pw, d: pd, y0: eave, y1: eave + ph });
     return { eaveY: eave, ridgeY: ridge, topY: ridge };
   };
+  // Yarış (kit-race.js): katı parçaların ayak izi ve yarış süsünün okuduğu dönüşler
+  const loc = (o, x, z) => { const c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0); return { ...o, x: o.x + x * c + z * s, z: o.z - x * s + z * c }; };
+  Object.assign(kit, { fan: () => 0, barrier: o => box(o, 2.3, 1.06, 0.1, 'metal', '#aeb4b6', true), hay: o => box(o, 1, 0.46, 0.5, 'plaster', '#dfbb62'), foam: o => box(o, 1.5, 0.98, 0.5, 'paint', '#1747a6'), photographer: o => box(o, 0.5, 1.1, 0.6, 'paint', '#ff7a1a', true), tent: o => box(loc(o, 0, -0.42), 1.9, 0.78, 0.65, 'paint', '#f4f1e8'),
+    startGate: o => { for (const e of [1, -1]) box(loc(o, e * (o.w / 2 + 0.5), 0), 1.2, 4.8, 1.2, 'paint', '#f6efe0', true); return { header: [o.w / 2, 4.6, 1], pole: 7.7 }; }, finishArch: o => { for (const e of [1, -1]) box(loc(o, e * 5.2, 0), 1.1, 5, 1.1, 'paint', '#e8402c', true); },
+    grandstand: o => { for (const i of [0, 1, 2]) box(loc(o, 0, -i * 0.78 - 0.36), o.l, 0.42 + i * 0.4, 0.84, 'paint', '#173a6b'); return { seats: [[0, 0.42, -0.3]], back: [-2.47, 2.16, o.l] }; }, podium: o => box(o, 3.1, 0.6, 0.8, 'paint', '#ffb21c') });
   return new Proxy(kit, { get: (t, k) => t[k] || (() => {}) });
 }

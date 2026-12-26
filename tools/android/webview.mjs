@@ -165,7 +165,7 @@ const PARTS = {
       const g = __game, T = g.input.touch, run = n => { for (let i = 0; i < n; i++) g.frame(1 / 60); }; let n = 0; const was = g.store.data.settings.controls; g.store.setting('controls', 'klasik'); g.bus.on('jump', () => n++); g.missions.abort(); run(60);
       T.jump = true; run(20); const full = g.P.charge; g.ui.open('pause'); run(3); T.jump = false; g.ui.close(); run(30); g.store.setting('controls', was); return [full > 0.3, n].join();
     });
-    check(hops === '1,1', 'molada bırakılan Zıpla boşa gider', hops);
+    check(hops === 'true,0', 'molada bırakılan Zıpla boşa gider', hops);
 
     for (const name of ['settings', 'more', 'quick', 'stops', 'garage', 'map', 'missions']) {
       await a.ev(n => { __game.ui.open('pause'); __game.ui.open(n); __game.frame(1 / 60); }, name);
