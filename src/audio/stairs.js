@@ -23,7 +23,7 @@ export function createStairs(M) {
   return {
     /** on: tekerler basamakta mı, v hız, hard kadronun sertliği. İnişte fiziğin basamak sayacını (P.stair) izler; tırmanırken sayaç durur, basamak hızdan sayılır. */
     update(dt, P, on, v, hard) {
-      const S = P.stair?.on ? P.stair : climb; climb.step += v / RUN * dt; climb.rate = v / RUN; const go = on && v >= 0.7 && !(S === climb && P.vel?.y < -0.3), fresh = !live || S !== src; src = S; live = go; if (!go) return;
+      const S = P.stair?.on ? P.stair : climb; hard *= 1 - 0.4 * (S.calm || 0); climb.step += v / RUN * dt; climb.rate = v / RUN; const go = on && v >= 0.7 && !(S === climb && P.vel?.y < -0.3), fresh = !live || S !== src; src = S; live = go; if (!go) return;
       if (fresh) { climb.next = -1; want = -1; } countBeats(S, v); if (fresh) sent = S.last; const now = ctx.currentTime, lag = Math.min(ctx.outputLatency || 0, 0.12), rate = stepRate(S, v), n = S.every, T = n / rate, fast = sat((v - 1.5) / 9.5);
       let i = S.next; while (i < sent + 0.5) i += n; // sıraya konmuş vuruşları atlar
       const seen = now + (i - S.step) / rate - lag; at = i === want ? at + (seen - at) * 0.2 : seen; // basamak sayacına yumuşakça bağlı kalır: ses saatinin sıçraması ritme geçmez
