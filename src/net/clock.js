@@ -7,7 +7,7 @@ const KEEP = 18, JUMP = 80, SLIP = 60; // en iyisi seçilen son ölçüm sayıs�
  * Arada bir gelen küçük düzeltmeler dörtte bir payla işlenir ki öbür sürücüler ekranda sıçramasın.
  */
 export function createClock(local = () => performance.now()) {
-  let offset = 0, rtt = 0, ready = false, seen = [];
+  let offset = 0, rtt = 0, ready = false, seen = [], exact = 0; // exact: bu kadar ölçüm yumuşatılmadan işlenir
   return {
     /** Yollanacak ölçüm iletisi. İlk saniyede üç dört kez, sonra birkaç saniyede bir. */
     ping() { const b = new Uint8Array(5); b[0] = PING; put32(b, 1, local()); return b; },
@@ -16,8 +16,10 @@ export function createClock(local = () => performance.now()) {
       if (b[0] !== PONG || b.length !== 13) return false; const now = local(), took = (now - get32(b, 1)) % 4294967296, trip = took < 0 ? took + 4294967296 : took; if (trip > 20000) return false;
       const m = { trip, offset: new DataView(b.buffer, b.byteOffset).getFloat64(5, true) + trip / 2 - now }; if (seen.some(s => Math.abs(s.offset - m.offset) > (s.trip + trip) / 2 + SLIP)) seen = []; // uyuyan telefonun saati durur: eski ölçümler artık yanlıştır
       seen.push(m); if (seen.length > KEEP) seen.shift();
-      const best = seen.reduce((a, m) => (m.trip < a.trip ? m : a)), d = best.offset - offset; offset += !ready || Math.abs(d) > JUMP ? d : d / 4; rtt = best.trip; ready = true; return true;
+      const best = seen.reduce((a, m) => (m.trip < a.trip ? m : a)), d = best.offset - offset; offset += !ready || exact > 0 || Math.abs(d) > JUMP ? d : d / 4; if (exact) exact--; rtt = best.trip; ready = true; return true;
     },
+    /** Yarışın ışıkları yanmadan: sıradaki ölçümler düzeltmeyi bekletmesin, herkes aynı anda kalksın. */
+    sharpen(n) { exact = n; },
     /** Yeniden bağlanınca: yol değişmiş olabilir, eski ölçümler atılır. */
     reset() { seen = []; ready = false; },
     now: () => local() + offset, get rtt() { return rtt; }, get ready() { return ready; },

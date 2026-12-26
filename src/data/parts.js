@@ -9,7 +9,7 @@
 /** Bisikletin sınıfı: çift taçlı iniş, uzun yollu enduro, patika, kısa yollu dirt. */
 export const partClass = ({ geo: g }) => (g.fork === 'dual' ? 'dh' : g.travelF > 0.155 ? 'enduro' : g.travelF > 0.11 ? 'trail' : 'dirt');
 /** Parça bu bisiklete olur mu? Arkası sert bisiklete amortisör takılmaz. */
-export const fits = (item, bike) => (!item.fits || item.fits.includes(partClass(bike))) && (item.slot !== 'shock' || !!bike.geo.shock);
+export const fits = (item, bike) => (!item.fits || item.fits.includes(partClass(bike))) && (item.slot !== 'shock' || !!bike.geo.shock) && !item.skip?.includes(bike.id); // skip: kutusu o kadroya giren amortisör
 
 /** Aynı parçanın iki rengi mi? Garajda tek kancada asılıdır, ikinci rengi ucuzdur (game/store.js cost). */
 export const sameModel = (a, b) => a.slot === b.slot && a.name === b.name;
@@ -71,8 +71,8 @@ export const PARTS = [
   fork('ma_welter_ay', 'Rokko Baxxer Select', 'Silver', 3600, { desc: 'Same legs, simpler inside', fits: DH, body: 'baxxer', line: 'select', tube: 'siyah', lowers: '#b9bec3', ink: NIGHT, knob: '#2a2c2f', add: { susp: 3, calm: 0.2 } }, 3),
   fork('ma_58', 'Marzano Bombard 58', 'Red', 4400, { desc: 'Big legs, afraid of nothing', fits: DH, body: 'bombard58', tube: 'siyah', lowers: '#c60d17', ink: '#f6f4ee', add: { susp: 5, calm: 0.3 } }, 3),
   fork('ma_58_kara', 'Marzano Bombard 58', 'Black', 4300, { desc: 'Big legs, afraid of nothing', fits: DH, body: 'bombard58', tube: 'siyah', lowers: '#131416', ink: '#e4352b', matte: true, add: { susp: 5, calm: 0.3 } }, 3),
-  fork('ma_eldorado', 'Manitoba Eldorado Pro', 'Black', 6800, { desc: 'Upside down, glued to the ground', fits: DH, body: 'eldorado', tube: 'krom', lowers: '#0c0d0f', ink: INK, add: { susp: 7, agility: 2, calm: 0.3 } }, 7),
-  fork('ma_eldorado_kir', 'Manitoba Eldorado Pro', 'Red', 7000, { desc: 'Upside down, glued to the ground', fits: DH, body: 'eldorado', tube: 'krom', lowers: '#b8121b', ink: '#f6f4ee', knob: '#c39a3a', add: { susp: 7, agility: 2, calm: 0.3 } }, 8),
+  fork('ma_eldorado', 'Manitoba Eldorado Pro', 'Black', 6800, { desc: 'Upside down and glued down', fits: DH, body: 'eldorado', tube: 'krom', lowers: '#0c0d0f', ink: INK, add: { susp: 7, agility: 2, calm: 0.3 } }, 7),
+  fork('ma_eldorado_kir', 'Manitoba Eldorado Pro', 'Red', 7000, { desc: 'Upside down and glued down', fits: DH, body: 'eldorado', tube: 'krom', lowers: '#b8121b', ink: '#f6f4ee', knob: '#c39a3a', add: { susp: 7, agility: 2, calm: 0.3 } }, 8),
   fork('ma_nordin', 'Nordin DH38', 'Black', 8200, { desc: 'What the race teams ride', fits: DH, body: 'dh38', tube: 'altin', lowers: '#1a1c20', ink: '#f2c516', add: { susp: 8, agility: 3, calm: 0.4 } }, 9),
   fork('ma_rox38', 'Rox 38 Factory', 'Black', 4200, { desc: 'Long legs, steep trails', fits: END, body: 'rox38', tube: 'altin', lowers: NIGHT, ink: INK, add: { susp: 6, calm: 0.3 } }, 4),
   fork('ma_rox38_kor', 'Rox 38 Factory', 'Orange', 4400, { desc: 'Long legs, steep trails', fits: END, body: 'rox38', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { susp: 6, calm: 0.3 } }, 4),
@@ -83,8 +83,8 @@ export const PARTS = [
   fork('ma_okapi', 'Rokko ZEK Ultimate', 'Grey', 4000, { desc: 'Stiff legs, no flex', fits: END, body: 'zek', tube: 'siyah', lowers: '#7d848b', ink: NIGHT, add: { susp: 6, agility: 1, calm: 0.3 } }, 4),
   fork('ma_zek_beyaz', 'Rokko ZEK Ultimate', 'White', 4100, { desc: 'Stiff legs, no flex', fits: END, body: 'zek', tube: 'siyah', lowers: '#eceae4', ink: NIGHT, add: { susp: 6, agility: 1, calm: 0.3 } }, 4),
   fork('ma_zek_sel', 'Rokko ZEK Select', 'Black', 2500, { desc: 'Same legs, simpler inside', fits: END, body: 'zek', line: 'select', tube: 'siyah', lowers: '#1e2023', ink: '#8d9298', matte: true, knob: '#2a2c2f', add: { susp: 3, calm: 0.2 } }, 2),
-  fork('ma_mezzo', 'Manitoba Mezzo Pro', 'Black', 3500, { desc: 'Arch at the back, stiff and light', fits: END, body: 'mezzo', tube: 'siyah', lowers: '#101113', ink: '#b9bec3', matte: true, add: { susp: 5, agility: 3, calm: 0.2 } }, 3),
-  fork('ma_mezzo_ak', 'Manitoba Mezzo Pro', 'White', 3600, { desc: 'Arch at the back, stiff and light', fits: END, body: 'mezzo', tube: 'siyah', lowers: '#eceae4', ink: NIGHT, add: { susp: 5, agility: 3, calm: 0.2 } }, 4),
+  fork('ma_mezzo', 'Manitoba Mezzo Pro', 'Black', 3500, { desc: 'Rear arch, stiff and light', fits: END, body: 'mezzo', tube: 'siyah', lowers: '#101113', ink: '#b9bec3', matte: true, add: { susp: 5, agility: 3, calm: 0.2 } }, 3),
+  fork('ma_mezzo_ak', 'Manitoba Mezzo Pro', 'White', 3600, { desc: 'Rear arch, stiff and light', fits: END, body: 'mezzo', tube: 'siyah', lowers: '#eceae4', ink: NIGHT, add: { susp: 5, agility: 3, calm: 0.2 } }, 4),
   fork('ma_durolite', 'Sunrise Durolite 38', 'Black', 2200, { desc: 'Big legs, small price', fits: END, body: 'durolite', tube: 'siyah', lowers: '#101113', ink: '#e9e6dc', add: { susp: 4, calm: 0.2 } }),
   fork('ma_durolite_mavi', 'Sunrise Durolite 38', 'Blue', 2300, { desc: 'Big legs, small price', fits: END, body: 'durolite', tube: 'siyah', lowers: '#1553b8', ink: '#f6f4ee', add: { susp: 4, calm: 0.2 } }, 2),
   fork('ma_bombard', 'Marzano Bombard Z1', 'Red', 2800, { desc: 'Old school, never quits', fits: MID, body: 'z1', tube: 'siyah', lowers: '#c60d17', ink: '#f6f4ee', add: { susp: 4, calm: 0.3 } }, 2),
@@ -117,22 +117,29 @@ export const PARTS = [
   fork('ma_lance_dj', 'Rokko Spike DJ', 'White', 2300, { desc: 'Pops off every lip', fits: DIRT, body: 'spikedj', tube: 'siyah', lowers: '#eceae4', ink: NIGHT, add: { jump: 10, susp: 1 } }, 3),
   fork('ma_spikedj', 'Rokko Spike DJ', 'Black', 2200, { desc: 'Pops off every lip', fits: DIRT, body: 'spikedj', tube: 'siyah', lowers: '#0e0f11', ink: '#c9cdd1', add: { jump: 10, susp: 1 } }, 3),
 
-  // Amortisör. kind: 'coil' yaylı, 'air' havalı, 'airs' küçük havalı; model: kendi gövdesi (models/shock-kit.js), yoksa türün eski kalıbı; can: gövde, spring: yay, trim: eloksal halkalar
+  // Amortisör. kind: 'coil' yaylı, 'air' havalı; model: gövdesi (models/shock-kit.js); can: gövde, spring: yay, trim: eloksal halkalar
   shock('am_orj', 'Factory shock', null, 0, { desc: 'Came with the bike' }),
   shock('am_super_yay', 'Rokko Super Duplex Ultimate Coil', 'Red', 2800, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'sdc', spring: '#cf2022', can: '#222428', trim: '#f0242a', add: { susp: 4, calm: 0.3 } }, 3),
   shock('am_super_yay_siyah', 'Rokko Super Duplex Ultimate Coil', 'Black', 2800, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'sdc', spring: '#1d1e21', can: '#222428', trim: '#f0242a', add: { susp: 4, calm: 0.3 } }, 3),
   shock('am_vivant_yay', 'Rokko Vivant Ultimate Coil', 'Black', 4600, { desc: 'Coil, eats rough stairs', fits: LONG, kind: 'coil', model: 'vvc', spring: '#1d1e21', can: '#222428', trim: '#f0242a', add: { susp: 7, calm: 0.5 } }, 6),
   shock('am_vivant_yay_kirmizi', 'Rokko Vivant Ultimate Coil', 'Red', 4600, { desc: 'Coil, eats rough stairs', fits: LONG, kind: 'coil', model: 'vvc', spring: '#cf2022', can: '#222428', trim: '#f0242a', add: { susp: 7, calm: 0.5 } }, 6),
-  shock('am_rox_yay', 'Rox DHZ2 Factory', 'Orange', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'dhz2', spring: '#ee5c05', can: '#303338', trim: '#e6a43c', add: { susp: 6, calm: 0.35 } }, 4),
-  shock('am_rox_dhz2_siyah', 'Rox DHZ2 Factory', 'Black', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'dhz2', spring: '#1d1e21', can: '#303338', trim: '#e6a43c', add: { susp: 6, calm: 0.35 } }, 4),
-  shock('am_typhoon', 'Cinder Creek Typhoon', 'Purple', 4200, { desc: 'Coil, eats rough stairs', fits: LONG, kind: 'coil', spring: '#6f49b8', can: '#24262b', trim: '#7a4bc0', add: { susp: 5, calm: 0.5 } }, 5),
-  shock('am_nordin', 'Nordin TTZ22', 'Yellow', 6200, { desc: 'Coil, the racers choice', fits: LONG, kind: 'coil', model: 'ttz', spring: '#f6c414', can: '#2c2f34', trim: '#f0b32c', add: { susp: 9, jump: 4, calm: 0.5 } }, 8),
+  shock('am_rox_yay', 'Rox DHZ2 Factory', 'Orange', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, skip: ['sahin', 'devran'], kind: 'coil', model: 'dhz2', spring: '#ff7d1f', can: '#222326', trim: '#d3203a', add: { susp: 6, calm: 0.35 } }, 4),
+  shock('am_rox_dhz2_siyah', 'Rox DHZ2 Factory', 'Black', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, skip: ['sahin', 'devran'], kind: 'coil', model: 'dhz2', spring: '#1d1e21', can: '#222326', trim: '#d3203a', add: { susp: 6, calm: 0.35 } }, 4),
+  shock('am_bombard_cr', 'Marzano Bombard CR', 'Red', 1900, { desc: 'Coil, simple and strong', fits: LONG, kind: 'coil', model: 'bcr', spring: '#d81f1c', can: '#303237', trim: '#e0201f', add: { susp: 3, calm: 0.25 } }, 2),
+  shock('am_jaden', 'DVX Jaden X', 'Green', 3200, { desc: 'Coil, soft on rough ground', fits: LONG, kind: 'coil', model: 'jad', spring: '#38c72b', can: '#232529', trim: '#3fd22f', add: { susp: 5, calm: 0.35 } }, 4),
+  shock('am_kitsune', 'Cinder Creek Kitsune Coil', 'Graphite', 4200, { desc: 'Coil, eats rough stairs', fits: LONG, kind: 'coil', model: 'kit', spring: '#7b8087', can: '#2a2c30', trim: '#f2681c', add: { susp: 5, calm: 0.5 } }, 5),
+  shock('am_typhoon', 'Cinder Creek Kitsune Coil', 'Purple', 4200, { desc: 'Coil, eats rough stairs', fits: LONG, kind: 'coil', model: 'kit', spring: '#7346c4', can: '#2a2c30', trim: '#8f5be0', add: { susp: 5, calm: 0.5 } }, 5),
+  shock('am_storica', 'XTE Storica', 'White', 5600, { desc: 'Coil, race bred and light', fits: LONG, kind: 'coil', model: 'sto', spring: '#eceded', can: '#1f2124', trim: '#e01f26', add: { susp: 8, jump: 2, calm: 0.5 } }, 7),
+  shock('am_nordin', 'Nordin TTZ22', 'Yellow', 6200, { desc: 'Coil, the racers choice', fits: LONG, skip: ['devran'], kind: 'coil', model: 'ttz', spring: '#f6c414', can: '#2c2f34', trim: '#f0b32c', add: { susp: 9, jump: 4, calm: 0.5 } }, 8),
+  shock('am_topas', 'DVX Topas', 'Black', 2700, { desc: 'Air, light and lively', fits: LONG, kind: 'air', model: 'top', can: '#232529', trim: '#3fd22f', add: { susp: 1, jump: 9 } }, 3),
+  shock('am_kitsune_hava', 'Cinder Creek Kitsune Air', 'Black', 4400, { desc: 'Air, steady over the edges', fits: LONG, kind: 'air', model: 'kita', can: '#2a2c30', trim: '#f2681c', add: { susp: 5, jump: 11, calm: 0.2 } }, 5),
   shock('am_super_hava', 'Rokko Super Duplex Ultimate Air', 'Black', 3000, { desc: 'Air, jumps higher', fits: LONG, kind: 'air', model: 'sda', can: '#222428', trim: '#f0242a', add: { susp: 1, jump: 10 } }, 3),
   shock('am_vivant_hava', 'Rokko Vivant Ultimate Air', 'Black', 4800, { desc: 'Air, big can, soft landings', fits: LONG, kind: 'air', model: 'vva', can: '#222428', trim: '#f0242a', add: { susp: 6, jump: 12, calm: 0.2 } }, 6),
   shock('am_nordin_hava', 'Nordin TTZ Air', 'Black', 5800, { desc: 'Air, calm at full speed', fits: LONG, kind: 'air', model: 'ttza', can: '#2c2f34', trim: '#f0b32c', add: { susp: 6, jump: 14, calm: 0.3 } }, 7),
-  shock('am_rox_hx', 'Rox Hover X Factory', 'Black', 3300, { desc: 'Air, light and lively', fits: LONG, kind: 'air', model: 'hx', can: '#303338', trim: '#e6a43c', add: { susp: 2, jump: 11 } }, 4),
-  shock('am_rox_hava', 'Rox Hover X2 Factory', 'Black', 4000, { desc: 'Air, jumps highest', fits: LONG, kind: 'air', model: 'hx2', can: '#303338', trim: '#e6a43c', add: { susp: 3, jump: 14 } }, 5),
-  shock('am_rox_mini', 'Rox Mini Air', 'Gold', 2500, { desc: 'Small, stiff, big pop', fits: DIRT, kind: 'airs', can: '#1b1c1f', trim: '#d3a02c', add: { jump: 10, air: 3 } }, 4),
+  shock('am_rox_hover', 'Rox Hover Factory', 'Gold', 2600, { desc: 'Air, slim and very light', fits: LONG, kind: 'air', model: 'hov', can: '#222326', trim: '#d3203a', add: { susp: 1, jump: 8 } }, 3),
+  shock('am_rox_hx', 'Rox Hover X Factory', 'Black', 3300, { desc: 'Air, light and lively', fits: LONG, kind: 'air', model: 'hx', can: '#222326', trim: '#d3203a', add: { susp: 2, jump: 11 } }, 4),
+  shock('am_rox_hava', 'Rox Hover X2 Factory', 'Black', 4000, { desc: 'Air, jumps highest', fits: LONG, kind: 'air', model: 'hx2', can: '#222326', trim: '#d3203a', add: { susp: 3, jump: 14 } }, 5),
+  shock('am_rox_mini', 'Rox Hover SL Factory', 'Black', 2500, { desc: 'Small, stiff, big pop', fits: DIRT, kind: 'air', model: 'hsl', can: '#222326', trim: '#d3203a', add: { jump: 10, air: 3 } }, 4),
 
   // Fren. stop: gücü; model: biçimi ve yüzeyleri (models/brake-kit.js); rotor: disk çapı (m); color: kaliper ve kol eloksalı
   brake('br_orj', 'Factory brakes', null, 0, { desc: 'Came with the bike' }),
@@ -165,9 +172,9 @@ export const PARTS = [
   tyre('ti_kaldirim', 'Maxima Drop In', 'Tan', 900, { desc: 'Grips concrete, slides on mud', grip: 58, roll: 80, tread: 'slick', knob: 0.2, wall: '#e0cfa9' }),
   tyre('ti_kaldirim_s', 'Maxima Drop In', 'Black', 900, { desc: 'Grips concrete, slides on mud', grip: 58, roll: 80, tread: 'slick', knob: 0.2, wall: '#1a1a1a', ink: INK }),
   tyre('ti_dirt', 'Intercont Krypta', 'Black', 1200, { desc: 'Grips dirt and stone', grip: 68, roll: 62, tread: 'krypta', knob: 0.65, wall: '#1a1a1a', ink: '#e8b11e' }),
-  tyre('ti_hawk', 'CTS Rock Hawker', 'Black and tan', 1200, { desc: 'Square knobs, tan at the back', grip: 72, roll: 62, tread: 'hawker', knob: 0.8, worn: '#6e7177', wall: '#1a1a1a', rear: '#c98d60', rearInk: '#8a5a36', ink: '#f4f2ec' }),
+  tyre('ti_hawk', 'CTS Rock Hawker', 'Black and tan', 1200, { desc: 'Square knobs, tan rear wall', grip: 72, roll: 62, tread: 'hawker', knob: 0.8, worn: '#6e7177', wall: '#1a1a1a', rear: '#c98d60', rearInk: '#8a5a36', ink: '#f4f2ec' }),
   tyre('ti_dh', 'Maxima Lackey', 'Black', 2500, { desc: 'Big knobs, loose dirt', grip: 88, roll: 54, tread: 'lackey', knob: 1, wall: '#1a1a1a', ink: INK }, 3),
-  tyre('ti_kendo', 'Kendo Hellcat', 'Black', 2600, { desc: 'Tall knobs for loose ground', grip: 88, roll: 56, tread: 'spear', knob: 1, worn: '#4f4a43', wall: '#1a1a1a', ink: '#f4f2ec', ink2: '#3a3a39', whole: 'marka' }, 3),
+  tyre('ti_kendo', 'Kendo Hellcat', 'Black', 2600, { desc: 'Tall knobs for loose ground', grip: 88, roll: 56, tread: 'spear', knob: 1, worn: '#423f3a', wall: '#1a1a1a', ink: '#f4f2ec', ink2: '#3a3a39', whole: 'marka' }, 3),
   tyre('ti_spear', 'Maxima Spear', 'Black', 3200, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'spear', knob: 1, wall: '#1a1a1a', ink: INK }, 5),
   tyre('ti_spear_sari', 'Maxima Spear', 'Yellow', 3300, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'mizrak', knob: 1, wall: '#1a1a1a', ink: '#f3dc1e', ink2: '#cfcfca', whole: true, rubber: ['#0e0e0f', '#303030'] }, 5),
   tyre('ti_tan', 'Maxima Spear', 'Tan', 3400, { desc: 'Soft rubber, holds corners', grip: 95, roll: 56, tread: 'spear', knob: 1, wall: '#b8926a' }, 5),

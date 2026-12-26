@@ -22,9 +22,9 @@ const S = {
     P1: [0.0447, 0.0161], P2d: [-0.0066, 0.0802], P3: [0.1495, 0.0581], P4: [0.1510, 0.1766], P5: [0.0780, 0.0616], P6: [0.2851, 0.2023] },
   ida: { cs: 0.438, bb: 0.350, head: 0.105, fork: 'dh40', shock: 'dhz2', carbon: true, axleOn: 'arm', idler: 15, st: [[0.05, -0.030], [0.235, -0.024], [0.374, -0.044]], seat: [0.552, -0.120], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.1780, -0.0340], P2: [0.0561, -0.0451], P3: [0.0621, 0.0713], P4: [0.1077, 0.0560], P5: [0.1274, -0.0027], P6: [0.2667, 0.2007] },
-  kartal: { cs: 0.438, bb: 0.348, head: 0.108, fork: 'dh38', shock: 'dhz2', st: [[0.05, -0.012], [0.27, -0.037], [0.395, -0.082]], seat: [0.540, -0.134], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
+  kartal: { cs: 0.438, bb: 0.348, head: 0.108, fork: 'dh38', shock: 'vvc', st: [[0.05, -0.012], [0.27, -0.037], [0.395, -0.082]], seat: [0.540, -0.134], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.050, 0.016], P2d: [-0.012, 0.048], P3: [0.222, -0.092], P4: [0.225, 0.084], P5: [0.262, -0.003], P6: [0.371, 0.211] },
-  sahin: { cs: 0.440, bb: 0.347, head: 0.110, fork: 'en38', shock: 'dhz2', axleOn: 'arm', idler: 16, st: [[0.10, -0.020], [0.39, -0.076]], seat: [0.540, -0.130], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
+  sahin: { cs: 0.440, bb: 0.347, head: 0.110, fork: 'en38', shock: 'sdc', axleOn: 'arm', idler: 16, st: [[0.10, -0.020], [0.39, -0.076]], seat: [0.540, -0.130], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.103, -0.012], P2d: [0, 0], P3: [0.306, -0.152], P4: [0.305, -0.042], P5: [0.345, 0.018], P6: [0.122, 0.036] },
   poyraz: { cs: 0.438, bb: 0.347, head: 0.105, fork: 'en38', shock: 'sda', dropper: true, st: [[0.05, 0.0218], [0.30, -0.0692], [0.375, -0.0965]], seat: [0.515, -0.131], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6,
     P1: [0.052, 0.014], P2d: [-0.012, 0.048], P3: [0.280, -0.170], P4: [0.216, -0.0386], P5: [0.252, -0.128], P6: [0.3889, 0.1812] },
@@ -35,7 +35,7 @@ const S = {
   // Ölçüleri oyuncunun fotoğrafından okundu: dingiller, mafsallar, amortisörün gözleri ve sele borusu 3 mm içinde.
   kasirga: { cs: 0.4503, bb: 0.3506, head: 0.120, fork: 'dh40', shock: 'vvc', carbon: true, st: [[0.340, -0.0030], [0.400, -0.0305], [0.455, -0.0557]], seat: [0.586, -0.108], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2, shockOn: 'arm',
     P1: [0.0470, 0.0260], P2: [0.0220, -0.0580], P3: [0.2100, 0.0450], P4: [0.3310, 0.0320], P5: [0.1290, -0.0300], P6: [0.2400, 0.1660] },
-  taklaci: { cs: 0.395, bb: 0.326, head: 0.112, fork: 'dj34', shock: 'airs', axleOn: 'arm', st: [[0, 0.005], [0.316, -0.074]], seat: [0.425, -0.11], hub: 0.0675, chainX: 0.052, crank: 0.17, ring: 30, cogs: [14], gear: 0,
+  taklaci: { cs: 0.395, bb: 0.326, head: 0.112, fork: 'dj34', shock: 'hsl', axleOn: 'arm', st: [[0, 0.005], [0.316, -0.074]], seat: [0.425, -0.11], hub: 0.0675, chainX: 0.052, crank: 0.17, ring: 30, cogs: [14], gear: 0,
     P1: [0.044, 0.032], P2d: [0.034, 0.030], P3: [0.228, -0.015], P4: [0.2808, -0.0206], P5: [0.228, -0.015], P6: [0.3094, 0.1534] },
   // gap: 29'luk çatal 26'lık tekerin üstünde durur, köprüyle lastiğin arası açıktır (oyuncunun fotoğrafı). Tek dişli, zinciri kısa bir aktarıcı gerer.
   kaya: { bare: true, cs: 0.431, bb: 0.333, head: 0.116, gap: 0.079, fork: 'tr36', st: [[0, 0.004], [0.362, -0.1425]], seat: [0.441, -0.176], hub: 0.074, chainX: 0.052, crank: 0.17, ring: 32, cogs: [25, 22, 19, 17, 14, 13, 11], gear: 4 },
@@ -61,7 +61,7 @@ export function makeSpec(item, { fork, shock, bar, show = false } = {}) {
   const bb = [s.bb, -g.wheelbase / 2 + Math.sqrt(s.cs ** 2 - (Rr - s.bb) ** 2)], axleR = [Rr, -g.wheelbase / 2];
   const up = [Math.sin(a), -Math.cos(a)], fwd = [Math.cos(a), Math.sin(a)], more = F.rake - rake0, grow = more * fwd[0] / up[0], a2c = R + g.travelF + gap0 + grow + (s.tall || 0), axleF = [R, g.wheelbase / 2 + more * fwd[1] - grow * up[1]], S0 = [axleF[0] - fwd[0] * F.rake, axleF[1] - fwd[1] * F.rake]; // S0: direksiyon ekseninin dingil hizası
   const along = (d, f = 0) => [S0[0] + up[0] * d + fwd[0] * f, S0[1] + up[1] * d + fwd[1] * f];
-  const o = { ...s, id: item.id, name: item.name, geo: g, forkId, fork: F, shockId: g.shock ? shock?.model || shock?.kind || s.shock : null, rise: g.rise + (bar?.rise || 0), R, Rr, hta: a, bb, axleR, axleF, up, fwd, rake: F.rake, S0, a2c, along, legX: F.legX, legZ: F.legZ, stanchion: F.r, dual: !!F.dual, fs: !!g.shock, single: s.cogs.length === 1, bare: s.cogs.length === 1 || !!s.bare,
+  const o = { ...s, id: item.id, name: item.name, geo: g, forkId, fork: F, shockId: g.shock ? shock?.model || s.shock : null, rise: g.rise + (bar?.rise || 0), R, Rr, hta: a, bb, axleR, axleF, up, fwd, rake: F.rake, S0, a2c, along, legX: F.legX, legZ: F.legZ, stanchion: F.r, dual: !!F.dual, fs: !!g.shock, single: s.cogs.length === 1, bare: s.cogs.length === 1 || !!s.bare,
     loop: s.loop, head0: along(a2c), head1: along(a2c + s.head), st: s.st.map(p => add(bb, p)), seat: add(bb, show && s.up ? [s.seat[0] + s.up, s.seat[1]] : s.seat), ringR: toothR(s.ring), cogR: toothR(s.cogs[s.gear]), axleOn: s.axleOn || 'stay', shockOn: s.shockOn || 'rock' };
   // Alt bacak: dipte tacın altına değmeyecek kadar kısalır, tekere değmeyecek kadar uzar; ikisi çatışırsa taç kazanır
   const most = a2c - g.travelF - F.seal - F.gap; o.legs = Math.min(most, Math.max(0, R + gap0 - gapF - F.arch - 0.002)); o.leg = y => y + o.legs * clamp((y - STRETCH[0]) / (STRETCH[1] - STRETCH[0]), 0, 1);

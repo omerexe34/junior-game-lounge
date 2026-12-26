@@ -2,6 +2,7 @@ import { wrap } from '../core/math.js';
 import { coins, dist, num, t, time as clock, tn } from '../i18n/index.js';
 import { h, icon, quickTap, reduced, replay, writer, toggler, shower, styler } from './dom.js';
 import { createMinimap } from './minimap.js';
+import { createCalls } from './sozler.js';
 import { createBalance } from './denge.js';
 
 const STILL = 1.5, WAIT = 1.2; // m/s, sn: bundan yavaş ve bu kadar uzun durana bilgi açılır, yola çıkınca hepsi çekilir
@@ -41,12 +42,13 @@ export function createHud(ctx) {
   const line = h('b'), setLine = writer(line), more = h('span'), setMore = writer(more), showMore = shower(more), lineBox = h('div.line.sees', { 'aria-live': 'polite', hidden: true }, line, more), showLine = shower(lineBox);
   const liftTo = h('small'), setLiftTo = writer(liftTo), lift = tap('short', [h('b', null, t('To the top')), liftTo], () => (ctx.has('lift') ? ctx.act('lift') : ctx.open('quick')), t('To the top')), showLift = shower(lift);
   const garage = tap('short', h('b', null, t('Garage')), () => (ctx.has('garage') ? ctx.act('garage') : ctx.open('garage')), t('Garage')), showGarage = shower(garage);
+  const phone = tap('short.cep', [icon('telefon'), h('b', null, t('Phone'))], () => ctx.tel?.open(), t('Take out your phone')), showPhone = shower(phone);
   // Kapının önünde yavaşlayınca yapılacak iş düğmenin kendisidir
   const pKey = h('kbd'), setKey = writer(pKey), pText = h('span'), setPrompt = writer(pText); let promptAct = 'interact';
   const prompt = quickTap(h('button.prompt', { type: 'button', tabindex: -1, hidden: true, onclick: () => press(promptAct) }, pKey, pText)), showPrompt = shower(prompt);
-  const keys = h('div.tus', { hidden: true }); let keysFor = null;
-  const denge = createBalance(ctx), el = h('div.hud', null, denge.el, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, lineBox, gapBox, kmh, combo, halka, word, place), h('div.corner', null, h('div.sees', null, plate, trial), ctx.voice?.btn, pause), count, keys,
-    h('div.botmid', null, prompt, h('div.kestirme.sees', null, lift, garage))), setStill = toggler(el, 'still');
+  const calls = createCalls(ctx), keys = h('div.tus', { hidden: true }); let keysFor = null;
+  const denge = createBalance(ctx), el = h('div.hud', null, denge.el, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, lineBox, gapBox, kmh, combo, halka, word, place), h('div.corner', null, h('div.sees', null, plate, trial), ctx.voice?.btn, calls.btn, pause, calls.row), count, keys,
+    h('div.botmid', null, prompt, h('div.kestirme.sees', null, lift, garage, phone))), setStill = toggler(el, 'still');
 
   // --- Olaylar ---
   let gapTo = 0, placed = 0, counting = 0, popTo = 0, runTo = 0, dirty = false, total = 0, mult = 1, wordTo = 0, wordRank = 0, wake = '', kept = null, noteTo = 0;
@@ -59,7 +61,7 @@ export function createHud(ctx) {
     if (e.kind === 'good') return; if (e.text.length <= SHORT) say(e.text, 2); else kept = { ...e, at: now };
   }
   bus.on('toast', toast);
-  bus.on('countdown', e => { showCount(e.n >= 0); setCount(e.n ? '' : t('Go!')); lamps.forEach((l, i) => { l.className = !e.n ? 'yesil' : i <= 3 - e.n ? 'kirmizi' : ''; }); pat(e.n ? isik : countN, e.n ? 1.12 : 1.6); counting = performance.now() + (e.n ? 1100 : 700); });
+  bus.on('countdown', e => { showCount(e.n >= 0); setCount(e.n ? digits(e.n) : t('Go!')); lamps.forEach((l, i) => { l.className = !e.n ? 'yesil' : i <= 3 - e.n ? 'kirmizi' : ''; }); pat(countN, e.n ? 1.35 : 1.6); counting = performance.now() + (e.n ? 1100 : 700); });
   /** Kapıda önündekine (yoksa arkandakine) fark: iki saniye bile durmaz. */
   bus.on('checkpoint', e => { const r = e.rival; if (!r) return; setGap((r.s < 0 ? '−' : '+') + num(Math.abs(r.s), 1) + '  ' + r.name); gapBox.classList.toggle('iyi', r.s < 0); showGap(true); gapTo = performance.now() + GAP; pat(gapBox, 1.12); });
   bus.on('transfer', e => { if (!e.link) say(t('Transfer!'), 4); });
@@ -117,7 +119,7 @@ export function createHud(ctx) {
       if (dirty) { dirty = false; popTo = now + POP; place.classList.remove('in'); setPts(total); showMul(mult > 1); setMul(mult); showCombo(true); pat(combo, 1.14); } else if (popTo && now > popTo) { popTo = 0; showCombo(false); }
       if (wordTo && now > wordTo) { wordTo = 0; showWord(false); } if (wake && mode === 'crash' && (crashT += dt) > 1) { say(wake, 1, 4000); wake = ''; } else if (mode !== 'crash') { if (wordTo > now + LINK) wordTo = now; wake = ''; }
       if (slow || still) paintChip(s); if (still) mini.draw(s, now); if (!slow && now - slowT < SLOW) return; slowT = now;
-      paintPrompt(s, crawl && !counting); if (still) { paintPlate(s); paintLine(s, now); showLift(ride && (!!s.lift || !ctx.has('lift'))); setLiftTo(t(s.lift?.name || '')); showGarage(ride); } paintPlace(s); paintKeys(s);
+      paintPrompt(s, crawl && !counting); if (still) { paintPlate(s); paintLine(s, now); showLift(ride && (!!s.lift || !ctx.has('lift'))); setLiftTo(t(s.lift?.name || '')); showGarage(ride && !s.objective?.place); /* yarışta saat durmaz: çizgide duraksayana garaj önerilmez */ showPhone(!!ctx.tel?.can() && s.objective?.time == null); } paintPlace(s); paintKeys(s);
       const fast = ctx.store.data.settings.kmh === true && !still; showKmh(fast); if (fast) setKmh(Math.round(Math.abs(s.speed || 0)));
     },
   };

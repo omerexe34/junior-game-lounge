@@ -1,4 +1,5 @@
 import { ROADS } from '../world/town-plan.js';
+import { MACKA_ROADS } from '../world/macka-plan.js';
 import { linesOf } from './assist-lines.js';
 
 /**
@@ -53,7 +54,7 @@ export function createNet({ ground, world }) {
   }
   if (lines.length) {
     for (const L of lines) if (L.kind === 'transfer') leap(L); else if (L.len >= 8) { track(L); if (L.up) track(L.up, true); }
-    for (const r of ROADS) street(r.pts, true); street(PLANK, false); for (const w of world.walkPaths || []) street(w.points || w, false);
+    for (const r of [...ROADS, ...MACKA_ROADS]) street(r.pts, true); street(PLANK, false); for (const w of world.walkPaths || []) street(w.points || w, false);
     const stops = (world.shuttleStops || []).map(s => { g++; return node(s.x, s.y, s.z); });
     // Servis yalnız yukarı çıkarır: aşağısı zaten sürülür
     stops.forEach((a, i) => { N[a].stop = world.shuttleStops[i]; for (const b of stops) if (N[b].y - N[a].y > RIDE_UP) link(a, b, SHUTTLE, FAR, 'servis'); });

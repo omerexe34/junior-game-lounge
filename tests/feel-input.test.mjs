@@ -16,6 +16,10 @@ test('oyun kolu: tetikle gaz ve fren, çubukla yön; menüde yön tuşu ok tuşu
   input.enabled = false; const seen = []; on(L, 'keydown', e => seen.push(e.code)); btn(12, true); input.update(0.016, false); btn(12, false); input.update(0.016, false); btn(1, true); input.update(0.016, false); btn(1, false); input.update(0.016, false); assert.deepEqual(seen, ['ArrowUp', 'Escape']);
   input.enabled = true; s = input.update(0.016, false); assert.ok(!s.pedal && !s.steer, 'menü tuşu oyuna taşındı'); assert.equal(input.lastDevice, 'pad'); pads = [];
 });
+test('oyun kolu sayfası: denenen düğme menüde gezdirmez, sayfa kapanırken basılı kalan B bir ekran daha kapatmaz', () => {
+  const seen = [], step = () => input.update(0.016, false); on(L, 'keydown', e => seen.push(e.code)); pads = [pad]; fire('gamepadconnected', {}); input.enabled = false; input.trying = true; step();
+  for (const i of [0, 1, 9, 12]) { btn(i, true); step(); btn(i, false); step(); } pad.axes[1] = 1; step(); pad.axes[1] = 0; btn(1, true); step(); input.trying = false; step(); assert.deepEqual(seen, []); btn(1, false); step(); btn(1, true); step(); btn(1, false); step(); assert.deepEqual(seen, ['Escape']); input.enabled = true; pads = [];
+});
 test('dokunmatik: parmak durumu geçer, kendiliğinden pedal bir kiptir; odak gidince parmaklar bırakılır, kip kalır', () => {
   const T = input.touch; Object.assign(T, { steer: 0.5, pitch: 0.4, jump: true, brake: true, trick: 'oto', auto: true }); input.lastDevice = 'touch';
   let s = input.update(0.016, true); assert.equal(s.steer, -0.5); assert.equal(s.pitch, 0.4); assert.ok(s.jump && s.brake === 1 && s.trick === 'oto' && s.auto && !s.pedal);

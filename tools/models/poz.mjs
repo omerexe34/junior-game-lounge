@@ -1,0 +1,16 @@
+/**
+ * Seyirci duruşlarının kemik matrisleri (crowd-pose.js), Python tarafına: node --import ./tools/node-assets.mjs tools/models/poz.mjs <halk.bin> <çıktı.json> [beden:tavır:t:q[:çocuk] ...]
+ * İstek verilmezse crowd-looks.js'teki bütün durağan biçimler yazılır. Matris: 13 x 16, sütun öncelikli, kişi (0, 0, 0)'da +z'ye bakar.
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { figure, poseFan } from '../../src/world/crowd-pose.js';
+import { LOOKS, OLCU, PHOTO, POSES, held } from '../../src/world/crowd-looks.js';
+import { PARKTA } from '../../src/world/kit-people.js';
+import { Sculpt } from '../../src/world/kit-sculpt.js';
+const [bin, out, ...ask] = process.argv.slice(2), b = readFileSync(bin), J = JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)).toString()), M = Object.fromEntries(J.kisi.map(k => [k.ad, k]));
+const want = ask.length ? ask.map(a => { const [body, act, t = 1, q = 0.8, kid] = a.split(':'); return { body, act, t: +t, q: +q, kid }; }) : [...POSES.map(([i, act], n) => ({ ...LOOKS[i], act, t: 1.3 + n * 2.17, q: 0.75 })), { ...PHOTO, t: 1, q: 0 }];
+writeFileSync(out, JSON.stringify(want.filter(w => M[w.body]).map(w => {
+  const one = (ad, act, seat) => { const m = new Float32Array(13 * 16), D = figure(Float32Array.from(M[ad].piv.flat()), M[ad].boy), P = { x: 0, y: 0, z: 0, yaw: 0, t: w.t, q: w.q, a: act, b: act, mix: 0, look: 0, nod: 0 }; poseFan(m, 0, D, P, seat); return { ad, renk: { ...M[ad].renk, ...w.renk }, m: [...m], D, data: m, base: 0 }; };
+  const a = one(w.body, w.act), L = [a]; if (w.kid) L.push(one(w.kid, 'omuz', a)); const tip = POSES.findIndex(([l, t]) => t === w.act && l > 15 && LOOKS[l].body in OLCU), h = ask.length && tip >= 0 && LOOKS[POSES[tip][0]].body === w.body && held({ x: 0, y: 0, z: 0, tip }); let esya; if (h) { const S = new Sculpt(); PARKTA[h.ad].build(S, false); esya = { p: S.buf.p, n: S.buf.n, c: S.buf.c, i: S.buf.i, h }; }
+  return { act: w.act, esya, kisi: L.map(({ ad, renk, m }) => ({ ad, renk, m })) };
+})));

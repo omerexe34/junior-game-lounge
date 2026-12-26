@@ -25,7 +25,8 @@ test('zil çalınca, büyük harekette ve düşünce yayalar karşılık verir',
   for (const q of W) q.cheer = 0; P.airborne = true; P.spin = 6; P.flip = 6; P.airTime = 1.4; at(6); step(1 / 60); P.airborne = false; step(1 / 60); P.spin = P.flip = P.airTime = 0; assert.ok(W.some(q => q.cheer > 0), 'alkışlamadı'); P.mode = 'crash'; at(6); step(1 / 60); P.mode = 'ride'; assert.ok(W.some(q => q.act > 0 && q.actK === 'fear'), 'üzülmedi');
 });
 test('araç oyuncunun önünde durur ve katıdır', () => {
-  const c = life.traffic.cars[0]; let s = 0; P.vel.set(0, 0, 0); P.speed = 0; P.pos.set(0, 60, -20); for (let i = 0; i < 60; i++) step(1 / 30);
+  let s = 0; P.vel.set(0, 0, 0); P.speed = 0; P.pos.set(0, 60, -20); for (let i = 0; i < 60; i++) step(1 / 30);
+  const K = life.traffic.cars, bos = q => Math.min(99, ...K.filter(o => o !== q && o.p === q.p).map(o => (o.s - q.s + q.p.L) % q.p.L)), c = K.filter(q => q.v > 1).sort((a, b) => bos(b) - bos(a))[0]; // önü boş araç: oyuncu başka aracın üstüne konmaz
   const k = Math.round((c.s + 16) / c.p.L * c.p.N) % c.p.N; P.pos.set(c.p.X[k], c.p.Y[k], c.p.Z[k]); const v0 = c.v; for (let i = 0; i < 300; i++) { step(1 / 30); if (c.v === 0) s++; }
   const d = Math.hypot(P.pos.x - c.x, P.pos.z - c.z); console.log('araç', v0.toFixed(1), 'm/s iken durdu, merkez mesafesi', d.toFixed(1), 'korna sayacı', c.honk.toFixed(1)); assert.ok(v0 > 1 && s > 100, `durmadı v=${c.v}`); assert.ok(d > c.d.L / 2 + 0.8 && d < 8);
   const o = {}; life.collide(c.x, c.z + 0, 0.3, c.y + 0.3, c.y + 1, o); assert.ok(o.hit && o.solid === c); const p = life.collide(c.x + Math.cos(c.yaw) * (c.d.W / 2 + 0.2), c.z - Math.sin(c.yaw) * (c.d.W / 2 + 0.2), 0.3, c.y + 0.3, c.y + 1, {}); assert.ok(p.hit && Math.abs(p.depth - 0.1) < 0.02);

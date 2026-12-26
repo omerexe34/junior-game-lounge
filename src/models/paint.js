@@ -35,7 +35,7 @@ export const STYLE = {
   yoruk: { finish: 'ipek', tube: 'altin', lowers: '#ecdcb4', ink: '#0a5237', pop: '#1b1c1f' },
   keci: { finish: 'krom', tube: 'siyah', lowers: '#f2560a', ink: '#121214', pop: '#f2560a', grip: '#f2560a' },
   cakal: { tube: 'siyah', lowers: '#17181b', ink: '#ffce0a', pop: '#1b1c1f' },
-  ari: { finish: 'metal', lowers: '#62656a', lacquer: { rough: 0.50, metal: 0.1, coat: 0.15 }, ink: '#08090a', tag: '#c8281f', pop: '#8d2f94', link: '#8d2f94', hubs: '#a32a9e', hose: '#8e897d', pedal: '#9a3596', crank: '#cfd1cd', ring: '#cbc6b6', lever: '#c9ccd0', chain: '#a59a86' },
+  ari: { finish: 'metal', lowers: '#54575c', lacquer: { rough: 0.50, metal: 0.1, coat: 0.15 }, ink: '#08090a', tag: '#c8281f', pop: '#8d2f94', link: '#8d2f94', hubs: '#a32a9e', hose: '#8e897d', pedal: '#9a3596', crank: '#cfd1cd', ring: '#cbc6b6', lever: '#c9ccd0', chain: '#a59a86' },
   kaya: { finish: 'ipek', tubeOwn: 'siyah', gloss: true, lowers: '#1d2024', rotor: '#7d6c5a', chain: '#c9c0b2', ink: '#eef1f4', pop: '#1b1c1f', link: '#e2261c', trim: '#1467c8', spring: '#e02641', grip: '#c6e81c', nylon: '#dc2230', bar: '#b4b9be', stem: '#12b4d2', hub: '#6420b4', ring: '#3c3e43' },
 };
 
