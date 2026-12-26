@@ -45,8 +45,8 @@ export const assemble = (...a) => finish(assembleSteps(...a));
  * yakın = ilk iki öbek, uzak = 2-4. öbekler: tekerler ortaktır, geçişte yazı ve teller kıpırdamaz.
  */
 export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far = false } = {}) {
-  const { brake, tire, bar } = set, o = makeSpec(item, set), kit = kitOf(item, set), F = pack(item.id), P = { fork: pack('forks'), shock: pack('shocks'), cock: pack('cockpit'), drive: pack('drive'), brake: pack('brakes') }, b = new Builder(F.mats), ids = b.id, S = sideMap(o), stop = BRAKE[brake.style] || BRAKE.mech;
-  const fm = P.fork.meta[o.forkId] || {}, side = { uv: S.frame }, FM = forkMatrix(o), inFork = m => FM.clone().multiply(m), top = o.a2c + o.head, T = V(), rotorR = Math.max(brake.rotor, NATIVE_ROTOR), rf = o.fork.hub - 0.0165, rr = o.hub - 0.0165;
+  const { brake, tire, bar } = set, o = makeSpec(item, set), kit = kitOf(item, set), F = pack(item.id), P = { fork: pack(o.fork.pack), shock: pack('shocks'), cock: pack('cockpit'), drive: pack('drive'), brake: pack('brakes') }, b = new Builder([...new Set([...F.mats, ...P.fork.mats, ...P.shock.mats])]), ids = b.id, stop = BRAKE[brake.style] || BRAKE.mech;
+  const fm = P.fork.meta[o.forkId] || {}, S = sideMap(o, fm.leg), side = { uv: S.frame }, print = o.fork.pack === 'forks' ? S.fork : S.leg, FM = forkMatrix(o), inFork = m => FM.clone().multiply(m), top = o.a2c + o.head, T = V(), rotorR = Math.max(brake.rotor, NATIVE_ROTOR), rf = o.fork.hub - 0.0165, rr = o.hub - 0.0165;
   const soup = (fn, opt) => { const s = new Soup(); fn(s); b.soup(s, opt); };
 
   // --- Sele: borunun ekseni kadrodan gelir, sele o eksene oturur (sürücünün oturduğu nokta da budur)
@@ -59,7 +59,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     const put = (p, name, opt) => p.has(name) ? b.part(p, name, lv, opt) : miss(name);
     for (const n of ['frame', 'arm', 'stay', 'rock']) if (F.has(n)) put(F, n, { bone: BONE[n], ...side }); yield;
     // Çatal
-    put(P.fork, o.forkId + '.lowers', { m: FM, bone: BONE.lowers, warp: o.legs ? o.leg : null, uv: (x, y, z, nx, mat) => mat === 'lowers' ? S.fork(x, y, z, nx) : null }); put(P.fork, o.forkId + '.crown', { m: inFork(at(0, o.a2c, 0)), bone: BONE.steer }); if (o.dual) put(P.fork, o.forkId + '.top', { m: inFork(at(0, top, 0)), bone: BONE.steer }); yield;
+    put(P.fork, o.forkId + '.lowers', { m: FM, bone: BONE.lowers, warp: o.legs ? o.leg : null, uv: (x, y, z, nx, mat) => mat === 'lowers' ? print(x, y, z, nx) : null }); put(P.fork, o.forkId + '.crown', { m: inFork(at(0, o.a2c, 0)), bone: BONE.steer }); if (o.dual) put(P.fork, o.forkId + '.top', { m: inFork(at(0, top, 0)), bone: BONE.steer }); yield;
     // Amortisör
     if (o.fs) { const { e0, e1, name } = shockLay(o, fm0.shock), dir = V(0, e1[0] - e0[0], e1[1] - e0[1]).normalize(), pig = fm0.shock.pig || 1, z = V().crossVectors(V(1, 0, 0), dir), s = (z.z * pig >= 0 ? 1 : -1), A = basis(V(s, 0, 0), dir, z.clone().multiplyScalar(s), V(0, ...e0)), dn = dir.clone().negate(), z2 = V().crossVectors(V(1, 0, 0), dn), B = basis(V(1, 0, 0), dn, z2, V(0, ...e1));
       put(P.shock, name + '.body', { m: A, bone: BONE.shockA }); put(P.shock, name + '.shaft', { m: B, bone: BONE.shockB });
@@ -86,7 +86,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
   const R = yield* parts(level); yield;
 
   // --- Düz borular (iç borular, gidon borusu, gidon, sele borusu), kablolar ve zincir
-  const seal = o.leg(fm.sealTop ?? o.a2c - 0.2), y0 = seal - o.geo.travelF * 0.25 - 0.02, y1 = o.dual ? top + (fm.legTop ?? 0.028) : o.a2c - 0.012, lm = P.cock.meta[stop.lever] || {}, chain = flex ? new ChainPath(o) : null;
+  const seal = o.leg(fm.sealTop ?? o.a2c - 0.2), y0 = seal - o.geo.travelF * 0.25 - 0.02, y1 = o.dual ? top + (fm.legTop ?? 0.028) : o.a2c + (fm.legTop ?? -0.012), lm = P.cock.meta[stop.lever] || {}, chain = flex ? new ChainPath(o) : null;
   function* lines(lv) {
     const L = (a, b, c, d) => [a, b, c, d][lv], n = L(40, 26, 14, 8);
     soup(s => { s.mat = ids.stanchion; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, n); s.mat = ids.ano; s.rod([0, o.a2c + 0.004, 0], [0, stemY + 0.002, 0], 0.0152, 0.0152, L(28, 18, 10, 6)); if (!o.dual && stemY - top > 0.009) { s.mat = ids.ano; s.lathe([[0, 0]], 1); } }, { m: FM, bone: BONE.steer });

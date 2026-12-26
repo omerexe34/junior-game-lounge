@@ -1,0 +1,43 @@
+/**
+ * Çatal bacağının baskısı: her markanın kendi düzeni, kendi yazı tipi. Bacağın önden dışa ve arkaya dönen yüzü açılmış şerit olarak atlasa yatar (livery.js ROW.fork): x bacak boyunca aşağı, y yay boyunca arkaya.
+ * Ölçüler metredir: t dingil hizasından yukarı, s bacağın ön çizgisinden dışa doğru yay (çeyrek tur yaklaşık 0.040). Yazı iki yanda da yukarıdan aşağıya okunur.
+ * Baskı yalnız paketin 'lowers' malzemesine düşer; bacağın iç yüzü, köprü ve ayak 'leg'dir, orada baskı yoktur (tools/models/jf/catal.py).
+ */
+import { GLYPH } from './logos.js';
+import { MARK } from './marks.js';
+import { WORD } from './part-marks.js';
+
+const T0 = -0.012, T1 = 0.372, S0 = -0.006, S1 = 0.064, CAP = 200, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+
+/** Köşe -> [u, v]. o: ölçü seti, R: baskının yattığı bacak yarıçapı, x0, y0, w, h: şeridin atlastaki yeri (piksel), W, H: atlas. */
+export const legUv = (o, R, [x0, y0, w, h], W, H) => (x, y, z) => {
+  const dy = y - o.S0[0], dz = z - o.S0[1], t = dy * o.up[0] + dz * o.up[1], f = dy * o.fwd[0] + dz * o.fwd[1] - o.legZ, s = Math.atan2(Math.abs(x) - o.legX, f) * R;
+  return [(x0 + 4 + clamp((T1 - t) / (T1 - T0), 0, 1) * (w - 8)) / W, 1 - (y0 + 1.5 + clamp((s - S0) / (S1 - S0), 0, 1) * (h - 3)) / H];
+};
+
+const PATHS = new Map(), P2 = d => { let p = PATHS.get(d); if (!p) PATHS.set(d, p = new Path2D(d)); return p; };
+/** Yazı ya da amblem: hazır çizim (part-marks.js, marks.js), yoksa harf harf. -> { w, list: [[yol, x]] } */
+function glyphs(k) { const l = WORD[k] || MARK[k]; if (l) return { w: l[0], list: [[l[1], 0]] }; let x = 0; const list = []; for (const c of String(k).toUpperCase()) { if (c === ' ') { x += CAP * 0.42; continue; } const g = GLYPH[c]; if (g) { list.push([g[1], x]); x += g[0] + CAP * 0.06; } } return { w: x, list }; }
+
+/** Tek bacağın çizim yüzeyi. ch: '#0f0' yazı rengi, '#f00' ikinci renk. */
+class Leg {
+  constructor(g, left) { this.g = g; this.left = left; }
+  ink(k, ch, ...m) { const g = this.g; g.save(); g.transform(...m); g.fillStyle = ch; for (const [d, dx] of glyphs(k).list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); }
+  /** Bacak boyunca aşağı okunan yazı: t üst ucu, s ortası, h harf boyu; len verilirse o boya sığar (sx en-boy oranı değişir). -> alt ucu */
+  down(k, t, s, h, { len = 0, sx = 1, ch = '#0f0' } = {}) { const q = h / CAP, w = glyphs(k).w * q, a = (len ? len / w : sx) * q, e = this.left ? -1 : 1; this.ink(k, ch, a, 0, 0, q * e, T1 - t, s + e * h / 2 - S0); return t - w * a / q; }
+  /** Bacakta dik duran amblem ya da rakam: t alt kenarı, s ortası. mirror: iki bacakta da öne bakar. */
+  up(k, t, s, h, { mirror = false, ch = '#0f0' } = {}) { const q = h / CAP, w = glyphs(k).w * q, e = mirror || !this.left ? -1 : 1; this.ink(k, ch, 0, q * e, q, 0, T1 - t, s - e * w / 2 - S0); }
+  /** Dörtgen; k: alt kenarın öne kayması. */
+  bar(t0, t1, s0, s1, { ch = '#0f0', k = 0 } = {}) { const g = this.g; g.fillStyle = ch; g.beginPath(); g.moveTo(T1 - t1, s0 - S0); g.lineTo(T1 - t1, s1 - S0); g.lineTo(T1 - t0 + k, s1 - S0); g.lineTo(T1 - t0, s0 - S0); g.closePath(); g.fill(); }
+}
+
+/** Marka -> düzen. up: kemerin yanındaki işaretlerin kayması (küçük tekerde bacak kısalır), w: { model, line: serinin adı, travel } */
+const ART = {
+  rox(L, w, up) { L.up('shard', 0.252 + up, 0.018, 0.046, { mirror: true }); const e = L.down('roxv', 0.196, 0.040, 0.0375); L.down(w.model + 'v', 0.250 + up, 0.049, 0.0125); L.down(w.line, e - 0.008, 0.040, 0.0085); },
+};
+const MAKER = b => b.replace(/^forks_/, '');
+
+/** Bir yarıyı çizer; g: atlasın çizim yüzeyi, box: şeridin yeri (piksel). */
+export function paintLeg(g, left, [x0, y0, w, h], o, text) {
+  const fn = ART[MAKER(o.fork.pack)] || ART.rox, [model, line, travel] = text.split(' '); g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip(); g.translate(x0 + 4, y0 + 1.5); g.scale((w - 8) / (T1 - T0), (h - 3) / (S1 - S0)); fn(new Leg(g, left), { model, line, travel }, o.legs); g.restore();
+}

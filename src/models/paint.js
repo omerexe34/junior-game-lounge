@@ -10,11 +10,13 @@ export function contrast(a, b) { const l = Math.abs(lum(a) - lum(b)); _a.set(a);
 const mix = (a, b, t) => '#' + _a.set(a).lerp(_b.set(b), t).getHexString();
 
 /** İç boru kaplamaları. */
-const TUBE = { siyah: ['#17181b', 0.16, 0.85], altin: ['#c08a34', 0.17, 1], krom: ['#d5d9dc', 0.10, 1] };
+const TUBE = { siyah: ['#17181b', 0.16, 0.85], altin: ['#b9822f', 0.27, 1], krom: ['#d5d9dc', 0.10, 1] };
 /**
  * Bisiklet başına donanım rengi; verilmeyen boyadan türetilir. finish: fabrika boyasının yüzeyi ('satin' ipek mat, 'matte', 'flake' simli, 'metal' çıplak metal; yoksa parlak vernik),
- * tube: iç boru, lowers: alt bacak, ink: üstündeki yazı, spring: yay, trim: amortisörün eloksal halkaları, pop: mafsal kapakları ve kelepçe, hub, nipple, pedal, lever: verilmezse siyah.
+ * tube: iç boru, lowers: alt bacak, ink: üstündeki yazı, knob ve knobB: çatalın üst ve alt düğmeleri, spring: yay, trim: amortisörün eloksal halkaları, pop: mafsal kapakları ve kelepçe, hub, nipple, pedal, lever: verilmezse siyah.
  */
+/** Çatal gövdesinin kendi donanımı (yazmayan siyah): cap üst kapaklar, knob ve knobB düğmeler; satır (data/parts.js) değiştirebilir. */
+const HARDWARE = { rox: { knob: '#c08f35', knobB: '#b3271f' } };
 export const STYLE = {
   firtina: { finish: 'satin', tube: 'altin', lowers: '#e8561c', ink: '#141416', spring: '#e2501c', trim: '#a82a24', pop: '#1b1c1f' },
   ida: { tube: 'altin', lowers: null, spring: '#1747a6', pop: '#c9a24a', chain: '#c9a24a' },
@@ -37,9 +39,11 @@ export function materials(o, item, paint, { rim, brake, tire, second, fork, shoc
   const st = STYLE[item.id] || {}, base = paint.color || item.colors.frame, light = lum(base) > 0.6, own = !second?.color && !second?.tonal, accent = legible(base, own ? item.colors.accent : second.color || mix(base, light ? '#000000' : '#ffffff', light ? 0.5 : 0.3), 0.3);
   const text = item.colors.text && !paint.color && own ? item.colors.text : legible(base, accent, 0.42), dark = lum(accent) < 0.25, pop = (own && st.pop) || (dark ? '#c8ccd0' : accent), tube = TUBE[fork?.tube || st.tube] || TUBE.siyah, simple = !!st.simple, lowers = fork?.lowers || st.lowers || accent, wheel = rim.color || '#1b1c1e';
   const look = paint.color ? paint : { [st.finish]: true }, finish = look.metal ? { rough: 0.30, metal: 0.92, coat: 0.35 } : look.matte ? { rough: 0.58, metal: 0, coat: 0.06 } : look.satin ? { rough: 0.50, metal: 0, coat: 0.3 } : look.flake ? { rough: 0.36, metal: 0.5, coat: 1 } : { rough: 0.42, metal: 0.05, coat: 1 }, lines = second?.metal ? { rough: 0.32, metal: 0.8, coat: 0.6 } : finish, P = (color, x) => ({ color, ...x }), ano = c => P(c, { rough: 0.30, metal: 0.92 }), wall = tire.wall && tire.wall !== '#1a1a1a';
+  const hw = { ...HARDWARE[o.fork.pack.slice(6)], ...fork }, leg = P(lowers, { rough: 0.40, metal: 0.05, coat: simple ? 0.4 : 1 });
   return {
+    leg, cap: ano(hw.cap || '#1b1c1f'), knob: ano(hw.knob || '#1b1c1f'), knobB: ano(hw.knobB || '#1b1c1f'), shaft: P(tube[0], { rough: 0.16, metal: 1 }), dial: ano('#1f5fce'), dialB: ano('#c9352b'),
     paint: { ...P(base, finish), kind: 1, second: accent, text }, paintB: P(accent, lines), weld: { ...P(mix(base, '#000000', 0.12), { ...finish, rough: finish.rough + 0.08 }), kind: 1, second: mix(accent, '#000000', 0.12), text },
-    lowers: { ...P(lowers, { rough: 0.40, metal: 0.05, coat: simple ? 0.4 : 1 }), kind: 1, second: mix(lowers, '#ffffff', 0.25), text: fork?.ink || (!fork?.lowers && st.ink) || (contrast(lowers, accent) > 0.35 ? accent : lum(lowers) > 0.55 ? '#17181a' : '#e9e6dc') },
+    lowers: { ...leg, kind: 1, second: mix(lowers, '#ffffff', 0.25), text: fork?.ink || (!fork?.lowers && st.ink) || (contrast(lowers, accent) > 0.35 ? accent : lum(lowers) > 0.55 ? '#17181a' : '#e9e6dc') },
     crown: P('#191a1d', { rough: 0.36, metal: 0.65 }), stanchion: P(tube[0], { rough: tube[1], metal: tube[2] }), ano: P('#1a1b1e', { rough: 0.38, metal: 0.65 }), anoC: ano(pop), alloy: P('#b9bdc1', { rough: 0.34, metal: 1 }), steel: P('#9a9ea3', { rough: 0.28, metal: 1 }), rotor: P('#b9bdc0', { rough: 0.27, metal: 1 }),
     rubber: P('#161719', { rough: 0.84 }), tread: P('#2b2b2a', { rough: 0.86 }), wall: { ...P(wall ? tire.wall : '#272726', { rough: 0.74 }), kind: 3, second: '#000000', text: wall ? mix(tire.wall, '#2a221a', 0.72) : tire.ink || '#d6d6d2' },
     rim: { ...P(wheel, lum(wheel) > 0.3 && rim.id !== 'ri_beyaz' ? { rough: 0.32, metal: 0.8 } : rim.carbon ? { rough: 0.30, metal: 0.1, coat: 0.8 } : { rough: 0.42, metal: 0.25, coat: rim.id === 'ri_beyaz' ? 0.6 : 0.15 }), kind: 3, second: '#000000', text: lum(wheel) > 0.45 ? '#1a1b1d' : rim.carbon ? '#e9e6dc' : st.rim || '#a9abab' }, spoke: far ? P(simple ? '#7b7f84' : '#3a3c40', { rough: 0.55, metal: 0.4 }) : P(simple ? '#b5babf' : '#26282b', { rough: 0.32, metal: 0.9 }), nipple: ano(st.nipple || '#1b1c1f'),

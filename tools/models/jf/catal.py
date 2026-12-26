@@ -11,8 +11,8 @@ from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
 from . import bake, sdf as S, mesh as M, frame as F, view
 
-# Yalnız çatal ve amortisör paketlerinde bulunan malzemeler: üst kapak, iki düğme rengi, amortisör mili ve onun iki düğmesi
-EK = {'cap': ('#1a1b1e', 0.34, 0.75, 0), 'knob': ('#c08a34', 0.3, 0.9, 0), 'knobB': ('#c9352b', 0.3, 0.9, 0), 'shaft': ('#b98a3a', 0.16, 1, 0), 'dial': ('#2f6fd0', 0.3, 0.9, 0), 'dialB': ('#c9352b', 0.3, 0.9, 0)}
+# Yalnız çatal ve amortisör paketlerinde bulunan malzemeler: alt bacağın baskı taşımayan yüzleri, üst kapak, iki düğme rengi, amortisör mili ve onun iki düğmesi
+EK = {'leg': ('#1c1d20', 0.4, 0.05, 1), 'cap': ('#1a1b1e', 0.34, 0.75, 0), 'knob': ('#c08a34', 0.3, 0.9, 0), 'knobB': ('#c9352b', 0.3, 0.9, 0), 'shaft': ('#b98a3a', 0.16, 1, 0), 'dial': ('#2f6fd0', 0.3, 0.9, 0), 'dialB': ('#c9352b', 0.3, 0.9, 0)}
 for _m in EK:
     if _m not in M.MATS:
         M.MID[_m] = len(M.MATS)
@@ -130,7 +130,7 @@ class Model(M.Part):
 
     def __init__(s, name, lod=(1.15, 1.05, 1.15, 0.95)):
         super().__init__(name)
-        s.lod, s.bodies = LOD.get(name.split('.')[0], lod), []
+        s.lod, s.bodies, s.print = LOD.get(name.split('.')[0], lod), [], None
 
     def cast(s, mesh, mat, keep=0, crease=(36, 40, 40, 45)):
         """SDF'ten çıkan gövdeyi ekler. crease: düzey başına kırım açısı."""
@@ -157,7 +157,24 @@ class Model(M.Part):
                 if i:
                     *x, q = harden(*x, s.bodies[i - 1][2][L], 0 if L else 24)
                     u = u[q]
-                out.add(x, m[u], keep)
+                for q, a in s.stamp(x, m[u]):
+                    out.add(q, a, keep)
+        return out
+
+    def stamp(s, x, m):
+        """'lowers' ağını ikiye ayırır: baskının düştüğü dış yüz 'lowers' kalır, gerisi 'leg' olur (aynı boya, baskısız; atlasta dikiş kalmaz)."""
+        v, n, t = x
+        if s.print is None or not (m == M.MID['lowers']).any():
+            return [(x, m)]
+        d, R = s.print
+        a, b = np.abs(v[:, 0]) - d.X, v[:, 2] - d.Z
+        q = np.degrees(np.arctan2(a, b))
+        f = ((q > -34) & (q < 172) & (np.hypot(a, b) < 1.7 * R))[t].all(1) & (m[t[:, 0]] == M.MID['lowers'])
+        out = []
+        for g, k in ((f, m), (~f, np.where(m == M.MID['lowers'], M.MID['leg'], m))):
+            if g.any():
+                u, j = np.unique(t[g], return_inverse=True)
+                out.append(((v[u], n[u], j.reshape(-1, 3)), k[u]))
         return out
 
 
@@ -638,9 +655,10 @@ def bore(d, r, y, R):
     return [S.cyl((-0.2, 0, d.rake), (0.2, 0, d.rake), r), *[S.cyl((e * d.X, -0.04, d.Z), (e * d.X, y, d.Z), R) for e in (1, -1)]]
 
 
-def lowers(p, d, rim, body, far, *cuts, k=0.0006):
-    """Son kesimler ve ağ. far: en uzak düzeydeki cepsiz, deliksiz biçim (boş köprü sadeleşirken yırtılıyor).
+def lowers(p, d, rim, body, far, *cuts, k=0.0006, leg=0.0255):
+    """Son kesimler ve ağ. leg: baskının yattığı bacak yarıçapı. far: en uzak düzeydeki cepsiz, deliksiz biçim (boş köprü sadeleşirken yırtılıyor).
     rim: ağız bileziğinin yarıçapı; keçenin altındaki ince pah vitrinde tornalı halkayla düzgün döner."""
+    p.print = d, leg
     p.cast(M.solid(S.cut(body, *cuts, k=k), H['lowers']), 'lowers', 3, (36, 42, 56, 56))
     p.cast(M.solid(far, 0.0042), 'lowers', LAST, (62,) * 4)
     lip = [(rim + 0.0001, -0.0028), (rim + 0.0001, -0.0011), (rim - 0.0011, 0.0001)]
@@ -801,7 +819,7 @@ def wire(parts, bodies):
         out = {}
         for id, b in bodies.items():
             d = b['d']
-            q = out[id] = {'sealTop': d.S0, 'caliper': d.cal, 'post': POST, 'low': d.low, 'legTop': b['leg'], 'dim': [d.r, d.X, d.Z, d.rake, d.hub, d.gap, d.R]}
+            q = out[id] = {'sealTop': d.S0, 'caliper': d.cal, 'post': POST, 'low': d.low, 'legTop': b['leg'], 'leg': b.get('print', 0.0255), 'dim': [d.r, d.X, d.Z, d.rake, d.hub, d.gap, d.R]}
             if 'hose' in b:
                 q['guide'] = F.vec(hose_at(d, *b['hose']))
             if 'top' in b:
