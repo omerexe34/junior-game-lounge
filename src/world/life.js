@@ -116,7 +116,7 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
     update(dt, view) {
       const P = view.player, cam = view.camera, cut = eye.distanceToSquared(cam.position) > 36; // kamera sıçradı (yeniden doğma, ışınlanma, sinema kesmesi): sırasını bekleyenler de bu karede yerini alır
       view.cues = cues; dt = cut ? 0.1 : Math.min(dt, 0.1); eye.copy(cam.position); if (cut) for (const q of [...walkers.list, ...kitty.cats]) { q.gone = false; q.beat = 0; } sight.update(cam); blob(P, view.fallen); mates(view.others); if (bell) { bell = false; walkers.bell(P); } watch(dt, P); if (band) play(dt);
-      walkers.update(dt, P, cam, traffic); fans.update(dt, P, cam.position, cut); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); flock.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.update(dt, cam.position); view.wall = pass.update(dt, P);
+      walkers.update(dt, P, cam, traffic); fans.update(dt, P, cam.position, cut); traffic.update(dt, P, walkers.list, cam.position); kitty.update(dt, P, cam.position); flock.update(dt, P, cam.position); sky.update(dt, P, cam.position, view.time || 0); sea.update(dt, cam.position); talk.fast = P.speed > 6; talk.update(dt, cam.position, cam.fov); view.wall = pass.update(dt, P);
       A.commit(cut ? 1 : dt); B.commit(cut ? 1 : dt); discs.end();
     },
     /** Yalnız araçlar katıdır; imza ve dönüş Ground.collide ile aynıdır. */

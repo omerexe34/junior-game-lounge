@@ -62,6 +62,21 @@ export const ACTS = {
   puset(s, t) { still(s, t); s[4] = 0.07; s[7] = 0.12; arm(s, 0, 0.17, -0.375, 0.36, 0.8, -0.4, -0.8, -0.1, -1, 0.3); arm(s, 1, 0.17, -0.375, 0.36, 0.8, -0.4, -0.8, -0.1, -1, 0.3); },
   /** Tek dizinin üstünde fotoğrafçı: mercek başa bağlıdır, sol el alttan tutar. */
   diz(s, t) { s.fill(0); s[1] = -0.43; s[2] = -0.05; s[4] = 0.10; s[5] = 0.12; s[7] = 0.0; foot(s, 0, 0.13, 0.27, 0, 0, 0.1); foot(s, 1, 0.10, -0.42, 0.055, 1.15, 0.05); arm(s, 0, 0.0, 0.10, 0.36, 0.5, -1, 0, -0.2, 1, 0); arm(s, 1, 0.075, 0.13, 0.19, 0.9, -0.8, 0, 0.6, 0.1, 0.6); },
+  // ---- yürüyenlerin el duruşları (life-people.js hands ile yalnız kollarını okur)
+  /** Kollar göğüste kavuşuk. */
+  kavus(s, t) { stand(s, t); arm(s, 0, -0.105, -0.235, 0.215, 0.8, -0.8, 0.1, -0.2, 0.1, -1); arm(s, 1, -0.115, -0.275, 0.185, 0.8, -0.8, 0.1, -0.2, 0.1, -1); },
+  /** Eller cepte. */
+  cep(s, t) { stand(s, t); arm(s, 0, 0.175, -0.505, 0.075, 0.9, 0, -0.6, -1, 0, 0.05); arm(s, 1, 0.170, -0.500, 0.080, 0.9, 0, -0.6, -1, 0, 0.05); },
+  /** Eller arkada kenetli. */
+  arka(s, t) { stand(s, t); arm(s, 0, 0.035, -0.475, -0.150, 0.9, 0, -0.45, -0.4, 0, -1); arm(s, 1, 0.020, -0.455, -0.175, 0.9, 0, -0.45, -0.4, 0, -1); },
+  /** Ürkünce: bir el göğse gider, öteki öne açılır. */
+  gogus(s, t) { stand(s, t); const w = Math.sin(t * 7) * 0.008; arm(s, 1, 0.005, -0.115 + w, 0.175, 0.8, -0.9, -0.1, -0.35, 0.1, -1); arm(s, 0, 0.175, -0.215, 0.335, 0.9, -0.7, -0.3, -0.2, -0.35, 1); },
+  /** Eli dolu olanın sevinci: boş eli yumruk gibi iki kez kalkar. */
+  yumruk(s, t) { stand(s, t); const p = Math.abs(Math.sin(t * 6.2)) * 0.10; for (const i of [0, 1]) arm(s, i, 0.235, 0.10 + p, 0.20, 0.8, -1, -0.2, -0.9, 0.05, 0.35); },
+  /** El sallar: önkol dik, avuç karşıdakine bakar. */
+  salla(s, t) { stand(s, t); const w = Math.sin(t * 8.5) * 0.055; for (const i of [0, 1]) arm(s, i, 0.245 + w, 0.175 - w * w * 6, 0.215, 0.9, -0.9, -0.15, 0, 0.05, 1); },
+  /** Eliyle "yavaş" der: açık avuç aşağı iner kalkar. */
+  isaret(s, t) { stand(s, t); const w = Math.sin(t * 9) * 0.045; for (const i of [0, 1]) arm(s, i, 0.13, -0.075 + w, 0.475, 0.7, -0.9, -0.1, -0.1, -0.75, 0.55); },
   /** Kaza: gövde irkilir, eller başa gider. */
   irkil(s, t) { stand(s, t, 0.3); s[1] = -0.05; s[2] = -0.04; s[4] = 0.20; s[7] = -0.06; const w = Math.sin(t * 3) * 0.01; arm(s, 0, 0.10, 0.29 + w, 0.06, 1, -0.1, 0.3, -0.95, -0.2, -0.2); arm(s, 1, 0.10, 0.29 + w, 0.06, 1, -0.1, 0.3, -0.95, -0.2, -0.2); },
 };
@@ -122,4 +137,12 @@ export function plant(ang, D, i, x, y, z, tip, yaw, turn, k = 0) {
   const G = D.legs[i], c = Math.cos(turn), e = Math.sin(turn), st = Math.sin(tip), ct = Math.cos(tip); T[0] = x * c - z * e; T[1] = y; T[2] = x * e + z * c; limb(G, Math.sin(yaw) * 0.6, 0, 1, 1); angles(THIGH[i], U); back(W, U, V); angles(SHIN[i], W);
   const w = yaw - turn, a = Math.cos(w), b = Math.sin(w); U[0] = a; U[1] = b * st; U[2] = b * ct; U[3] = 0; U[4] = ct; U[5] = -st; U[6] = -b; U[7] = a * st; U[8] = a * ct; back(W, V, U); angles(FOOT[i], W);
   for (let n = 0; n < 9; n++) { const j = (n < 3 ? THIGH : n < 6 ? SHIN : FOOT)[i] * 3 + n % 3; ang[j] = ang[j] * k + ANG[j] * (1 - k); }
+}
+/** Yürüyen kişinin kollarını bir tavra (ACTS) götürür: k payı kadar karışır. L, R: sol, sağ kol bu tavırda mı. */
+const S2 = new Float64Array(N);
+export function hands(ang, D, act, t, q, k, L, R) {
+  ACTS[act](S2, t, q); for (let i = 0; i < 2; i++) {
+    if (!(i ? R : L)) continue; const o = 10 + i * 9, r = D.reach; T[0] = S2[o] * r; T[1] = D.mid[1] + S2[o + 1] * r; T[2] = D.mid[2] + S2[o + 2] * r; limb(D.arms[i], S2[o + 3], S2[o + 4], S2[o + 5], -1); twist(i ? -1 : 1, S2[o + 6], S2[o + 7], S2[o + 8]); angles(ARM[i], U); back(W, U, V); angles(FORE[i], W);
+    for (let n = 0; n < 6; n++) { const j = (n < 3 ? ARM : FORE)[i] * 3 + n % 3; let d = ANG[j] - ang[j]; d -= Math.round(d / 6.283185) * 6.283185; ang[j] += d * k; }
+  }
 }
