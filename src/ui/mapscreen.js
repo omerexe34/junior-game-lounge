@@ -34,7 +34,7 @@ export function createMapScreen(ctx) {
     const list = ctx.hud?.others || [], d = Math.min(2, devicePixelRatio || 1), k = rem / 16; if (crowd.hidden === list.length > 0) crowd.hidden = !list.length; if (!list.length) return;
     let sum = 0.5; for (const q of list) sum += Math.round(q.x * s) + Math.round(q.z * s) * 1.37 + Math.round(q.yaw * 8) * 0.071; if (sum === crowded && !moved) return; crowded = sum;
     const w = Math.round(W * d), hh = Math.round(H * d); if (crowd.width !== w || crowd.height !== hh) { crowd.width = w; crowd.height = hh; crowd.style.width = W + 'px'; crowd.style.height = H + 'px'; } cg.setTransform(d, 0, 0, d, 0, 0); cg.clearRect(0, 0, W, H);
-    cg.font = `700 ${(rem * 0.92).toFixed(1)}px "Asap Condensed", "Arial Narrow", sans-serif`; cg.textBaseline = 'middle'; cg.lineJoin = 'round'; cg.lineWidth = rem * 0.28; cg.strokeStyle = HALO;
+    cg.font = `700 ${(rem * 0.92).toFixed(1)}px "Sofia", "Arial Narrow", sans-serif`; cg.textBaseline = 'middle'; cg.lineJoin = 'round'; cg.lineWidth = rem * 0.28; cg.strokeStyle = HALO;
     const put = []; for (const q of list) { const x = W / 2 + (q.x - cx) * s, y = H / 2 + (q.z - cz) * s; drawMate(cg, x, y, 10 * k, Math.PI - q.yaw, q.color); if (put.some(([a, b]) => Math.abs(a - x) < 6 * rem && Math.abs(b - y) < rem)) continue; put.push([x, y]); cg.strokeText(q.name, x + 13 * k, y); cg.fillStyle = q.color; cg.fillText(q.name, x + 13 * k, y); } // sıkışıkta yalnız ok kalır, yaklaşınca adı çıkar
   }
   function zoomAt(x, y, k) { const wx = cx + (x - W / 2) / s, wz = cz + (y - H / 2) / s; s = clamp(s * k, low(), MOST); cx = wx - (x - W / 2) / s; cz = wz - (y - H / 2) / s; }
@@ -60,7 +60,7 @@ export function createMapScreen(ctx) {
   /** Bu ölçekte görünen işaretler. Seçili olan hep görünür. */
   const shown = () => pts.filter(p => p === sel || p.kind === 'hat' || p.kind === 'durak' || s >= MARKS);
   function draw() {
-    if (!W) return; const d = cv.width / cw, k = rem / 16, S = ctx.hud, me = S?.player, on = sel?.kind === 'hat' ? sel.id : null, list = shown(), font = (n, f = '"Asap Condensed", "Arial Narrow", sans-serif') => `700 ${(rem * n).toFixed(1)}px ${f}`, big = font(0.9, 'Rowdies, sans-serif'), small = font(0.92);
+    if (!W) return; const d = cv.width / cw, k = rem / 16, S = ctx.hud, me = S?.player, on = sel?.kind === 'hat' ? sel.id : null, list = shown(), font = (n, f = '"Sofia", "Arial Narrow", sans-serif') => `700 ${(rem * n).toFixed(1)}px ${f}`, big = font(1.2, '"Sofia Dar", sans-serif'), small = font(0.92);
     drawn = { cx, cz, s }; drawMap(g, { w: cw, h: ch, cx, cz, s }, d, { lines: pts.filter(p => p.kind === 'hat').map(p => p.id), on }); g.setTransform(d, 0, 0, d, 0, 0);
     taken.length = 0; for (const q of [head, card]) over(q); if (me) take(X(me.x), Y(me.z), 15 * k); for (const p of list) take(X(p.x), Y(p.z), (p.kind === 'hat' ? 5 : 8) * k);
     const put = (kind, p, o) => { g.save(); g.translate(X(p.x), Y(p.z)); g.scale(k, k); mark(g, kind, 0, 0, o); g.restore(); }, goal = S?.objective?.x != null && S.objective;

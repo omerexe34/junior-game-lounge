@@ -1,0 +1,10 @@
+import { h } from './dom.js';
+
+/** Ortak küçük parçalar (docs/GORUNUM.md). Görünüşleri css/temel.css'tedir; sözler dışarıdan t()'den geçmiş gelir. */
+
+/** Sayı ve birimi: rakam iri, birim küçük. fark: değişim (+4), yanında ters renkli kutuda; eksiyse kırmızı. */
+export const sayi = (n, birim, fark) => h('b.sayi', null, n, birim && h('small', null, birim), fark ? h('i.fark' + (/^[-−]/.test(fark) ? '.az' : ''), null, fark) : null);
+/** İlerleme çizgisi. set(k): 0..1. */
+export function ilerle(k = 0) { const el = h('i.ilerle', { 'aria-hidden': 'true' }), set = v => el.style.setProperty('--k', Math.max(0, Math.min(1, v))); set(k); return { el, set }; }
+/** Yarış bandı: yalnız asıl işin üstünde ya da bitişte. */
+export const bant = () => h('div.bant', { 'aria-hidden': 'true' });

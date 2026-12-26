@@ -12,7 +12,7 @@ const DRAWING = `<svg viewBox="0 0 300 200" aria-hidden="true"><g stroke="#14202
 <g fill="#14202b"><circle data-b="L" cx="84" cy="78" r="19"/><circle data-b="R" cx="186" cy="116" r="19"/></g><g fill="#55616c" stroke="none"><circle cx="84" cy="78" r="11"/><circle cx="186" cy="116" r="11"/></g>
 <g fill="#fbf7ee" stroke-width="2"><path data-b="12" d="M107 98h14v14l-7 6-7-6z"/><path data-b="13" d="M107 138h14v-14l-7-6-7 6z"/><path data-b="14" d="M94 111h14l6 7-6 7H94z"/><path data-b="15" d="M134 111h-14l-6 7 6 7h14z"/><rect data-b="8" x="124" y="70" width="15" height="10" rx="3"/><rect data-b="9" x="161" y="70" width="15" height="10" rx="3"/></g>
 <g><circle data-b="3" cx="218" cy="60" r="12" fill="#ffc629"/><circle data-b="0" cx="218" cy="98" r="12" fill="#5c9a3c"/><circle data-b="2" cx="199" cy="79" r="12" fill="#6fa8dc"/><circle data-b="1" cx="237" cy="79" r="12" fill="#c8502b"/></g></g>
-<g fill="#14202b" font-family="Rowdies, sans-serif" font-size="14" text-anchor="middle"><text x="218" y="65">Y</text><text x="218" y="103">A</text><text x="199" y="84">X</text><text x="237" y="84">B</text><text x="82" y="27" font-size="12">LT</text><text x="218" y="27" font-size="12">RT</text></g></svg>`;
+<g fill="#14202b" font-family="'Sofia Dar', sans-serif" font-size="14" text-anchor="middle"><text x="218" y="65">Y</text><text x="218" y="103">A</text><text x="199" y="84">X</text><text x="237" y="84">B</text><text x="82" y="27" font-size="12">LT</text><text x="218" y="27" font-size="12">RT</text></g></svg>`;
 
 /** Oyun kolu sayfası: hangi düğme ne yapar. Kol bağlıyken basılan düğme hem çizimde hem listede sarı yanar, menüde gezdirmez; geri için B basılı tutulur. */
 export function createGamepadPage(ctx) {

@@ -4,7 +4,7 @@ import { h, text } from './dom.js';
 
 /** En iyi süreler: solda hatlar, inilen basamak ve en uzun tek teker, sağda kâğıt liste. Odadayken arkadaşlar ayrı listelenir. */
 export function createBoards(ctx) {
-  let id = '', of = '', turn = 0; const side = h('div.gsol.scroll', { role: 'tablist' }), list = h('ol.derecel.scroll'), foot = h('p.dalt'), world = seg('', t('World')), room = seg('room', t('This room')), segs = h('div.segs', { role: 'group' }, world, room), el = ctx.page('dereceler', t('Best times'), h('div.dgovde', null, side, h('div.dsag', null, list, foot)), segs);
+  let id = '', of = '', turn = 0; const side = h('div.gsol.scroll', { role: 'tablist' }), list = h('ol.derecel.cizelge.scroll'), foot = h('p.dalt'), world = seg('', t('World')), room = seg('room', t('This room')), segs = h('div.segs', { role: 'group' }, world, room), el = ctx.page('dereceler', t('Best times'), h('div.dgovde', null, side, h('div.dsag', null, list, foot)), segs);
   function seg(v, label) { return ctx.btn('seg', label, () => { of = v; load(); }); }
   async function load() {
     const mine = ++turn, n = ctx.net; if (!n) return; for (const b of side.children) b.setAttribute('aria-selected', String(b.dataset.id === id)); world.setAttribute('aria-pressed', String(!of)); room.setAttribute('aria-pressed', String(!!of)); segs.hidden = !n.room;

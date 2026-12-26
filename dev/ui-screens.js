@@ -75,7 +75,7 @@ function moreBikes(n = 14) {
 async function start() {
   const name = Q.get('v') || 'ride', size = [innerWidth, innerHeight], root = document.querySelector('#ui'), canvas = document.querySelector('#game');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }); renderer.setSize(...size, false); renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, size[0] / size[1], 0.05, 2000); stubScene(scene, camera); await Promise.all(['500 20px "Asap Condensed"', '700 20px "Asap Condensed"', '700 20px Rowdies'].map(f => document.fonts.load(f, 'Ağış')));
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, size[0] / size[1], 0.05, 2000); stubScene(scene, camera); await Promise.all(['600 20px "Sofia"', '700 20px "Sofia"', '700 20px "Sofia Dar"'].map(f => document.fonts.load(f, 'Ağış')));
   const bus = createBus(), store = createStore(bus, { storage: null }), world = window.__dunya, missions = createMissions({ world, ground: stubGround(), store, bus }), D = store.data;
   D.owned.push('keci', 'he_yarim', 'ar_yelek', 'ti_dirt'); D.loadout.helmet = 'he_yarim'; world.transfers.forEach((t, i) => { if (i % 7 === 0) D.done[t.id] = 1; });
   Object.assign(D.best, { tepedenLimana: 51.3, dag_slalom: 16.8, batiHatti: 78.4, kordon: 2310 }); D.found = [1, 4, 7, 9, 15]; Object.assign(D.done, LEARNED, { 'in:tepedenLimana': 4, 'in:dag_slalom': 3, 'in:batiHatti': 1 });

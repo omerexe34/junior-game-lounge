@@ -14,9 +14,9 @@ test('başlık filmi: transferleri şehirde var, sürücü merdivende durur, kam
   const ids = new Set(world.transfers.map(q => q.id)); assert.deepEqual(JUMPS.map(j => j[0]).filter(id => !ids.has(id)), []);
   for (const q of HERO) { const h = (x, z) => ground.height(x, z, 1e3), y = h(q.x, q.z); assert.ok(h(q.x, q.z - 2) - h(q.x, q.z + 2) > 1, `${q.x},${q.z} basamak değil`); assert.ok(y + q.up > h(q.x + Math.sin(q.cam) * q.r, q.z + Math.cos(q.cam) * q.r) + 0.3, `${q.x},${q.z} kamera basamağa gömülür`); }
 });
-test('tek görünüş: iki yazı tipi, tek köşe, bulanıklık ve ışıma yok', () => {
-  assert.doesNotMatch(css, /blur\(|backdrop|filter:|text-transform|letter-spacing/); for (const [, r] of css.matchAll(/border-radius:\s*([^;}]+)/g)) assert.match(r.trim(), /^(?:(?:0|2px|3px|4px)(?: (?:0|2px|4px)){0,3}|50%|inherit)$/, 'köşe ' + r);
-  for (const [, f] of css.matchAll(/font:\s*([^;}]+)/g)) assert.match(f, /var\(--(?:yazi|boya)\)|inherit|monospace/, 'yazı ' + f); for (const [, s] of css.matchAll(/box-shadow:\s*([^;}]+)/g)) for (const part of s.replace(/calc\([^)]*\)/g, '0').split(/,(?![^(]*\))/)) { const n = part.match(/-?[\d.]+(?:px|rem)?(?= |$)/g) || []; assert.ok(n.length < 3 || parseFloat(n[2]) === 0, 'bulanık gölge: ' + part); }
+test('tek görünüş (docs/GORUNUM.md): iki yazı tipi, köşe yuvarlanmaz, gölge, bulanıklık ve ışıma yok, eski görünüşün boyaları dönmez', () => {
+  assert.doesNotMatch(css, /blur\(|backdrop|filter:|text-transform|letter-spacing|italic/); assert.doesNotMatch(css, /--(?:emaye|kagit|gunes|kiremit|turkuaz|egri|boya)\b/); assert.match(css, /clip-path/); for (const [, r] of css.matchAll(/border-radius:\s*([^;}]+)/g)) assert.match(r.trim(), /^(?:0|50%|inherit)$/, 'köşe ' + r);
+  for (const [, f] of css.matchAll(/font:\s*([^;}]+)/g)) assert.match(f, /var\(--(?:yazi|iri)\)|inherit|monospace/, 'yazı ' + f); for (const [, s] of css.matchAll(/box-shadow:\s*([^;}]+)/g)) for (const part of s.replace(/calc\([^)]*\)/g, '0').split(/,(?![^(]*\))/)) { const n = part.match(/-?[\d.]+(?:px|rem)?(?= |$)/g) || []; assert.ok(n.length < 3 || parseFloat(n[2]) === 0, 'bulanık gölge: ' + part); }
 });
 test('stil dosyasında ölü sınıf, çift ya da boşta duran canlandırma yok', () => {
   const names = [...css.matchAll(/@keyframes ([\w-]+)/g)].map(m => m[1]); assert.equal(new Set(names).size, names.length, 'aynı adlı iki @keyframes: ' + names.filter((n, i) => names.indexOf(n) !== i)); for (const n of names) assert.match(css, new RegExp(`animation[^;}]*\\b${n}\\b`), n);

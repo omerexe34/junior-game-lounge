@@ -5,7 +5,7 @@
 <title>Stepdown</title>
 <meta name="claude:search" content="Stepdown is an open world freeride and downhill mountain bike game set in Scalara, a city built on stairs between a mountain and the sea. Ride down the stairs, jump from one flight to the next, land tricks, race down the mountain, and spend what you earn on bikes, brakes, full face helmets, body armour and riding clothes. Play with touch, a gamepad or the keyboard.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#1747a6">
+<meta name="theme-color" content="#14202b">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -55,7 +55,7 @@
   D.getElementById('load-text').textContent = T('Building the city'); D.getElementById('game').setAttribute('aria-label', T('Game view'));
 
   // Tabelalar ve harita yazıları tuvale çizilir: yazı tipleri dünya kurulmadan hazır olsun
-  if (D.fonts && D.fonts.load) ['500 20px "Asap Condensed"', '700 20px "Asap Condensed"', '700 20px Rowdies'].forEach(function (f) {
+  if (D.fonts && D.fonts.load) ['600 20px "Sofia"', '700 20px "Sofia"', '700 20px "Sofia Dar"'].forEach(function (f) {
     D.fonts.load(f, 'Aâş')['catch'](function () {});
   });
 
@@ -73,15 +73,15 @@
         T('Turn on hardware acceleration in your browser settings, or try another browser.'),
     };
     var box = D.getElementById('loading'), wrap = D.createElement('div'), h = D.createElement('h1'), p = D.createElement('p'), row = D.createElement('div');
-    box.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;color:#fff;background:#1747a6;text-align:center;' +
-      'font:500 18px/1.35 "Asap Condensed",sans-serif';
+    box.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;color:#fff;background:#14202b;' +
+      'font:600 18px/1.35 "Sofia",sans-serif';
     wrap.style.cssText = 'position:absolute;left:8%;right:8%;top:50%;-webkit-transform:translateY(-50%);transform:translateY(-50%)';
-    h.style.cssText = 'font:700 30px/1.1 Rowdies,sans-serif;color:#ffc629;margin:0 0 12px'; p.style.cssText = 'position:static;margin:0 auto 20px;max-width:560px'; // .loading p (style.css) sol alta yapışıktır
+    h.style.cssText = 'font:700 44px/1 "Sofia Dar",sans-serif;margin:0 0 12px'; p.style.cssText = 'position:static;margin:0 0 20px;max-width:560px;font:inherit'; // .loading p (css/baslik.css) sol alta yapışıktır
     h.appendChild(D.createTextNode(say.title)); p.appendChild(D.createTextNode(say.text)); p.id = 'load-text';
     function button(label, run) {
       var b = D.createElement('button'); b.type = 'button'; b.appendChild(D.createTextNode(label)); b.onclick = run;
-      b.style.cssText = 'font:700 18px/1 "Asap Condensed",sans-serif;color:#14202b;background:#ffc629;border:0;border-radius:4px;' +
-        'padding:14px 22px 15px;margin:0 6px';
+      b.style.cssText = 'font:700 18px/1 "Sofia",sans-serif;color:#14202b;background:#ffc629;border:0;' +
+        'padding:16px 24px;margin:0 6px 0 0';
       row.appendChild(b);
     }
     if (N && N.updateWebView) button(T('Update in the Play Store'), function () { N.updateWebView(); });

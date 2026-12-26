@@ -27,7 +27,7 @@ export const LINES = {
 };
 export const lineCount = () => Object.values(LINES).reduce((n, g) => n + Object.values(g).reduce((m, l) => m + l.length, 0), 0);
 
-const W = 512, H = 144, FONT = "700 52px 'Asap Condensed','Arial Narrow','Roboto Condensed','Helvetica Neue',Arial,sans-serif";
+const W = 512, H = 144, FONT = "700 52px 'Sofia','Arial Narrow','Roboto Condensed','Helvetica Neue',Arial,sans-serif";
 /** n adet balon (her biri 1 çizim, yalnız görünürken). Emaye tabela dilinde: krem zemin, mavi kontur. */
 export function createTalk({ scene, n = 3 }) {
   let turn = 0; const r = rng(909), recent = [], slots = Array.from({ length: n }, () => {

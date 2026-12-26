@@ -13,7 +13,7 @@ import { MEDAL_NAME, wish } from './worldinfo.js';
 const GUARD = 450, HIT = { gold: 0.94, silver: 0.42, bronze: 0.3 }, COUNT = [0.45, 1], ROWS = 4; // ms: sürerken ekrana basan parmak kartı kapatmasın; sn: damganın anı, sayımın en az ve en çok süresi; fişteki en çok satır
 
 export function createCard(ctx) {
-  const name = h('h2'), value = h('b.kdeger'), seal = h('i.damga'), note = h('p'), aim = h('p'), board = h('div.ksira'), teker = h('p.kteker'), rows = h('div.kdokum'), sum = h('span'), total = h('b'), gift = h('div.khediye'), next = h('p');
+  const name = h('h2'), value = h('b.kdeger'), seal = h('i.damga'), note = h('p'), aim = h('p'), board = h('div.ksira.cizelge'), teker = h('p.kteker'), rows = h('div.kdokum'), sum = h('span'), total = h('b'), gift = h('div.khediye'), next = h('p');
   const slip = h('div.fis', null, name, h('div.kderece', null, value, seal), note, aim, teker, board, rows, h('div.ktoplam', null, sum, total), gift, next);
   let r = null, t0 = 0, told = true, hit = true, open = false, shown = -1;
   const go = fn => () => { if (performance.now() - t0 > GUARD) fn(); }, ready = () => !!ctx.missions?.nextBuy?.ok;

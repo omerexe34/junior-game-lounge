@@ -8,7 +8,7 @@ import { drawCall } from '../ui/calls-art.js';
  */
 export const SEAT_COLOR = ['#1747a6', '#c22a2a', '#1f7d45', '#d96a0b', '#7440a8', '#0c8288', '#cc3f86', '#7b4b26', '#2f86cc', '#8d7a08', '#94243f', '#4b7a1c', '#3c4a5c', '#b0527a', '#5a55c9', '#a5512b'];
 const W = 1024, H = 384, CW = 340, CH = 52, ICON = 84, PIN = 48, ROW1 = 5 * CH, TALK = 6 * ICON + 8 * PIN + 8, MAX = 32, NAMED = 60, CROWD = 8; // hücreler (px): adlar 3 x 5, sözler, işaretler. NAMED: adın okunduğu en uzak yer (m); CROWD: aynı anda ekranda duran ad, ötesi iğne kalır (on beş ad yolu kapatır)
-const FONT = "700 34px 'Asap Condensed','Arial Narrow','Roboto Condensed','Helvetica Neue',Arial,sans-serif";
+const FONT = "700 34px 'Sofia','Arial Narrow','Roboto Condensed','Helvetica Neue',Arial,sans-serif";
 const cell = i => [i % 3 * CW, Math.floor(i / 3) * CH];
 
 const byDist = (a, b) => a.d - b.d;
