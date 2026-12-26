@@ -11,6 +11,8 @@ import { COAT_LIGHT, HERO, LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
 /** Kemik numaraları: 0..n-1 katı parçalar; sonrakiler köşede hesaplanan esnek parçalardır. */
 export const FLEX = { wrap: 200, slide: 201, chain: 202, rear: 203 };
 const OCT = 'vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }';
+/** Ayna gibi krom (metal 1, pürüz .14 altı): boruyu krom gösteren, ufkun hemen altındaki koyu çizgidir; gökyüzü haritaları o çizgiyi taşıyamayacak kadar yumuşaktır. y: yansıyan ışının yukarı payı. */
+export const GLSL_KROM = 'float krom(float y) { return 1. - .84 * (1. - smoothstep(-.05, .05, y)) * (.22 + .78 * smoothstep(-.75, -.12, y)); }';
 const BONE_OF = 'mat3x4 boneOf(int i) { int b = i * 3; return mat3x4(uBone[b], uBone[b + 1], uBone[b + 2]); }';
 /** Kabloları, çatalı ve zinciri köşede büken parça; telefonun malzemesi de (lite-model.js) bunu kullanır. */
 export const GLSL_FLEX = `${BONE_OF}
@@ -56,7 +58,7 @@ export function modelMaterial({ bones, palette, livery = null, tread = null, coa
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${VERT_PARS(bones, !!flex)}\nflat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest;`)
       .replace('#include <beginnormal_vertex>', NORMAL(!!flex)).replace('#include <begin_vertex>', `${BEGIN} vMat = aMix.x; vAo = aMix.y / 255.; vLiv = vec3(aUv, restN.x); vRest = rest.xyz;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal; uniform sampler2D uLiv; uniform sampler2D uTread; uniform float uSpin; ${LAMP_PARS} float mCoat; vec2 mTilt = vec2(0.);`)
+flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal; uniform sampler2D uLiv; uniform sampler2D uTread; uniform float uSpin; ${LAMP_PARS} ${GLSL_KROM} float mCoat; vec2 mTilt = vec2(0.);`)
       .replace('#include <map_fragment>', `
 int mi = int(vMat + .5); vec4 p0 = texelFetch(uPal, ivec2(mi, 0), 0), p1 = texelFetch(uPal, ivec2(mi, 1), 0); vec3 base = p0.rgb; mCoat = p1.y; float mRough = p0.a, mMetal = p1.x;
 if (p1.z > .5) {
@@ -75,7 +77,8 @@ if (p1.z > .5) {
 }
 diffuseColor.rgb = base;`.replace('%SLICES%', SLICES))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mMetal;')
-      .replace('#include <normal_fragment_maps>', `#ifdef TREAD
+      .replace('#include <normal_fragment_maps>', `if (mMetal > .95 && mRough < .14) { vec3 v = normalize(vViewPosition); diffuseColor.rgb *= krom(dot(reflect(-v, normal), viewMatrix[1].xyz)); }
+#ifdef TREAD
 if (mTilt.x != 0. || mTilt.y != 0.) { // lastik dişi: eğim, yüzeyin ekran türevlerinden bulunan çevre ve en yönlerine uygulanır
   vec3 e0 = dFdx(-vViewPosition), e1 = dFdy(-vViewPosition), a = cross(e1, normal), b = cross(normal, e0); vec2 u0 = dFdx(vLiv.xy), u1 = dFdy(vLiv.xy); vec3 T = a * u0.x + b * u1.x, B = a * u0.y + b * u1.y; float s = sign(dot(e0, a));
   normal = normalize(normal + s * (T * mTilt.x * inversesqrt(max(dot(T, T), 1e-20)) + B * mTilt.y * inversesqrt(max(dot(B, B), 1e-20))) * .85);
