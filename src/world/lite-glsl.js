@@ -87,7 +87,7 @@ float pkSun2( highp vec3 n, highp vec3 f ) {
  * Son dokunuş, ekran renginde: renkler biraz doyar, koyular serine, açıklar ılığa çalar; krem duvar, krem taş ve krem zemin böyle ayrışır. Gökyüzüne, denize ve
  * sise uygulanmaz. name: iki yolun parçaları aynı gölgelendiricide buluşabilir, adları ayrı olmalı. GRADE işlemcideki karşılığı da besler (denemeler).
  */
-export const GRADE = { sat: 1.13, low: [0.97, 1, 1.035], high: [1.015, 1, 0.975], s: 0.5, mid: 0.45 };
+export const GRADE = { sat: 1.2, low: [0.97, 1, 1.035], high: [1.015, 1, 0.975], s: 0.5, mid: 0.45 };
 const vec = a => `vec3( ${a.map(v => v.toFixed(4)).join(', ')} )`;
 export const glslGrade = name => /* glsl */`
 vec3 ${name}( vec3 c ) { float l = dot( c, vec3( .3, .59, .11 ) ); return max( l + ( c - l ) * ${GRADE.sat.toFixed(4)}, 0. ) * mix( ${vec(GRADE.low)}, ${vec(GRADE.high)}, l ); }`;
