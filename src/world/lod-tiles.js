@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { once } from '../core/release.js';
 import { LEAN, SIDES } from './weave.js';
+import { PERDE, ortulu, perdeden } from './perde.js';
 /**
  * Karolu ağlar (telefon yolu). Büyük bir ağ tek malzeme ayarıyla çizilir; dizin tamponu bir karo ağacına bölünmüştür. Her karede yalnız
  * görünen karoların uzaklıklarına uygun kademesi çizilir: birkaç dizin aralığı, tek çizim çağrısı (WEBGL_multi_draw; yoksa three aralıkları tek tek çizer).
@@ -16,7 +17,7 @@ const TURN = Math.PI * 2, SIDE = TURN / SIDES;
 const planes = new Float32Array(20), eye = { x: 0, y: 0, z: 0 }, _m = new THREE.Matrix4();
 /** Bakışın yan, alt, üst ve yakın düzlemleri; uzak düzlem denenmez (dünya onun içindedir). */
 export function setView(camera) {
-  const e = _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, w = camera.matrixWorld.elements; eye.x = w[12]; eye.y = w[13]; eye.z = w[14];
+  const e = _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements, w = camera.matrixWorld.elements; eye.x = w[12]; eye.y = w[13]; eye.z = w[14]; perdeden(eye.x, eye.y, eye.z); if (camera.isOrthographicCamera || LOD.full) PERDE.acik = false;
   for (let i = 0; i < 5; i++) { const r = i >> 1, s = i & 1 ? -1 : 1; for (let k = 0; k < 4; k++) planes[i * 4 + k] = e[k * 4 + 3] + s * e[k * 4 + r]; }
 }
 const seen = b => {
@@ -37,7 +38,7 @@ export function pushSides(T, b, r) {
 
 /** Dönüşte %6 pay: sınırda gidip gelmesin. */
 function visit(q, T) {
-  if (!seen(q.b)) return; const d = LOD.full ? 0 : far(q.b) * LOD.k; if (d > q.range) return;
+  if (!seen(q.b)) return; const d = LOD.full ? 0 : far(q.b) * LOD.k; if (d > q.range) return; const b = q.b; if (PERDE.acik && ortulu(eye.x, eye.y, eye.z, b[0], b[3], b[4], b[2], b[5])) return;
   if (q.kids) { q.open = d < q.split * (q.open ? 1 : 0.94); if (q.open || LOD.full) { for (let i = 0; i < q.kids.length; i++) visit(q.kids[i], T); return; } }
   const A = q.at; let k = q.k; while (k + 1 < A.length && d >= A[k + 1]) k++; while (k > 0 && d < A[k] * 0.94) k--; q.k = k; const r = q.run[k]; if (r.length) for (let i = 0; i < r.length; i += 2) push(T, r[i], r[i + 1]); else pushSides(T, q.b, r);
 }

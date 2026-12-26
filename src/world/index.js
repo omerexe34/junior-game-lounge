@@ -12,6 +12,7 @@ import { LOD } from './lod-tiles.js';
 import * as town from './town.js';
 import * as mountain from './mountain.js';
 import * as macka from './macka.js';
+import { PERDE } from './perde.js';
 import { createMurals } from './town-murals.js';
 import { YOL } from './town-masonry.js';
 import { baking, keep } from './pismis.js';
@@ -36,7 +37,7 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
   /** ready: işçilerde örülen ağlar ve dokular yerinde. İlk çizimden önce beklenir. */
   const world = { ready: Promise.all([land.ready, contact, b.ready, still.ready, things, mats.ready, resim.ready]).then(() => { closeCrew(); for (const k in hot) delete hot[k]; env.setWorld({ ground, roots }); onceAll(roots); for (const t of [mats.ground.detail, mats.leafcard.map, mats.tuft, ...(b.nature.materials || []).map(m => m.map)]) if (t) onceTexture(t); /* bunları bir daha kimse okumaz; lamba, gürültü ve zemin haritaları işlemciden de okunur, kalır */ }), env, mats, spawn: a.spawn, places: { ...b.places, ...m.places, ...a.places } };
   for (const k of LISTS) world[k] = [...(a[k] || []), ...(b[k] || []), ...(m[k] || [])];
-  world.showFan = kit.showFan; const shade = { pos: { x: 0, y: 0, z: 0 } }, kitView = {}; // kit gölge listesini oyuncunun değil, çizilecek güneş haritasının çevresinden toplar
+  world.perde = Object.assign(PERDE, { p: macka.perde }); world.showFan = kit.showFan; const shade = { pos: { x: 0, y: 0, z: 0 } }, kitView = {}; // kit gölge listesini oyuncunun değil, çizilecek güneş haritasının çevresinden toplar
   let life = hot?.canli; /** Canlıların hazır verisi; bir kez alınır (life.js). */ world.takeLife = () => { const r = life; life = null; return r; };
   world.update = (dt, view) => {
     const at = view?.player?.pos; if (at) { env.setClouds(macka.skyAt(at)); macka.icinde(at, LOD); } env.update(dt, view); a.update?.(dt, view); b.update?.(dt, view); const c = env.maps?.center; if (c && view) { shade.pos.x = c.x; shade.pos.z = c.z; shade.sunAt = c.at; Object.assign(kitView, view); kitView.player = shade; }
