@@ -17,7 +17,7 @@ export default {
     inBox(0.005, meta.on, () => {
       for (const P of two(meta.pano)) { c.beginPath(); P.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = low; c.fill(); c.lineJoin = 'round'; c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 0.0022; c.stroke(); }
       for (const s of [-1, 1]) { line(c, [[s * 0.030, 1.353], [s * 0.046, 1.362], [s * 0.072, 1.380], [s * 0.084, 1.379]], 0.0018, thin); line(c, [[s * 0.118, 1.250], [s * 0.121, 1.226], [s * 0.114, 1.180], [s * 0.098, 1.146]], 0.0020, thin); }
-      text('VULPA', 0, 1.1960, 0.0165, { fill: ink }); text('IMPACT GUARD', 0, 1.1790, 0.0052, { fill: mix(ink, a, 0.25), set: 'text', track: 0.06, skew: 0 }); line(c, [[-0.034, 1.1690], [0.034, 1.1690]], 0.0016, thin); text('JUNIOR', 0, 1.1080, 0.0080, { fill: mix(ink, a, 0.2) }); slots(meta.yarik[0]);
+      text('VULPA', 0, 1.1960, 0.0165, { fill: ink }); text('IMPACT GUARD', 0, 1.1790, 0.0052, { fill: mix(ink, a, 0.25), set: 'text', track: 0.06, skew: 0 }); line(c, [[-0.034, 1.1690], [0.034, 1.1690]], 0.0016, thin); text('STEPDOWN', 0, 1.1080, 0.0080, { fill: mix(ink, a, 0.2) }); slots(meta.yarik[0]);
     });
     inBox(0.51, meta.arka, () => {
       poly(c, [[-0.13, 1.42], [0.13, 1.42], [0.13, 1.383], [0.045, 1.383], [-0.045, 1.383], [-0.13, 1.383]], low);

@@ -31,7 +31,7 @@ test('kaynak dil İngilizce: kodda ve veride Türkçe söz kalmadı', () => {
   assert.deepEqual(bad.filter(b => !b.includes('Maçka')), []); // oyuncunun kendi merdiveni: adı her dilde Maçka
 });
 test('ekrana çıkan söz t() içinde durur, parçalardan kurulmaz', () => {
-  const bad = [], KEY = /^(Maçka|Shift|Tab|Esc|Escape|Enter|Space|Junior|Freeride|Junior Freeride|Rowdies, sans-serif)$/, SENTENCE = /^\p{Lu}[\p{L}’']*([ ,.!?:·-]+[\p{L}\d’'{}\u0001]+)*[.!?]?$/u;
+  const bad = [], KEY = /^(Maçka|Shift|Tab|Esc|Escape|Enter|Space|Junior|Freeride|Stepdown|Rowdies, sans-serif)$/, SENTENCE = /^\p{Lu}[\p{L}’']*([ ,.!?:·-]+[\p{L}\d’'{}\u0001]+)*[.!?]?$/u;
   for (const [f, list] of files) for (const l of list) {
     if (/^(t|tn|mark)$/.test(l.call)) { if (l.tpl || l.joined) bad.push(`${f}:${l.line} t() içinde kalıp ya da ekleme: ${l.text}`); continue; }
     if (/^src\/(ui|game|core|main)/.test(f) && !INTERNAL.test(f) && !l.quiet && !KEY.test(l.text) && !NAMES.has(l.text) && SENTENCE.test(l.text) && /\p{Ll}/u.test(l.text) && !/[A-Za-z]\d|\d[a-z]|[a-z][A-Z]/.test(l.text)) bad.push(`${f}:${l.line} ${l.text}`);

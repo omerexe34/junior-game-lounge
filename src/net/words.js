@@ -3,7 +3,7 @@ import { PROTOCOL } from './codec.js';
 
 /** Sunucunun geri çevirme nedenleri (docs/ONLINE.md "Nedenler") oyuncunun diline. */
 const SAY = {
-  typo: mark('This does not look like an address'), offline: mark('You are not connected to the internet'), silent: mark('Nobody answers at this address'), other: mark('No Junior Freeride server at this address'), closed: mark('The server is not open yet'),
+  typo: mark('This does not look like an address'), offline: mark('You are not connected to the internet'), silent: mark('Nobody answers at this address'), other: mark('No Stepdown server at this address'), closed: mark('The server is not open yet'),
   net: mark('No connection to the server'), server: mark('Something went wrong. Try again.'), busy: mark('The server is full. Try again soon.'), slow: mark('Too many tries. Wait a little.'),
   name_short: mark('Use 3 to 16 letters or numbers'), name_long: mark('Use 3 to 16 letters or numbers'), name_chars: mark('Use 3 to 16 letters or numbers'), name_rude: mark('Choose another name'), name_taken: mark('That name is taken'), name_locked: mark('You can change your name again on {date}'),
   pass_short: mark('Use at least 8 characters'), pass_weak: mark('Too easy to guess'), wrong: mark('Wrong name or password'), auth: mark('Log in again'), banned: mark('You cannot play online until {date}'),

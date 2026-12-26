@@ -12,6 +12,7 @@ import { createWheels } from './wheels.js';
 
 /** Yük altındaki lastiğin yere yayılan payı (m). */
 const SAG = 0.006, BASE = 0.58, TIRE = 0.028, HANDS = [B.hand, B.hand + SIDE_N];
+const LAG = 1 / 60; // sn: göz başın hızla bu kadar gerisindedir. Kare süresinden bağımsızdır: eskiden bir önceki karenin yeriydi, 20 karede bacakların içine giriyor, düzensiz karede ileri geri oynuyordu
 
 /**
  * Oyuncunun görünen hâli: bisiklet ve sürücü modeli, her karede fizik durumundan duruşa çevrilir; kazada ragdoll.
@@ -135,7 +136,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
       const H = A.tel, up = H && H.f.k > 0.002 && walk; rp.phone = up ? H.f : null; rider.update(rp); if (up) hold(H.mesh, rider.rig, HANDS, H.f); else if (H) H.mesh.visible = false;
     },
     /** Kask kamerası için baş konumu (dünya) ya da null; bar: gidonun elcikleri arası, gaze: bakışın eğimi. */
-    headWorld() { if (!rider.headPos || P.mode !== 'ride') return null; head.gaze = gaze; head.copy(rider.headPos); if (rider.group.parent !== vf) { head.bar = null; return head; } head.bar = grip.addVectors(bike.points.gripL, bike.points.gripR).multiplyScalar(0.5).applyMatrix4(vf.matrixWorld); return head.applyMatrix4(vf.matrixWorld); },
+    headWorld() { if (!rider.headPos || P.mode !== 'ride') return null; head.gaze = gaze; head.copy(rider.headPos); if (rider.group.parent !== vf) { head.bar = null; return head; } vf.updateWorldMatrix(false, false); head.bar = grip.addVectors(bike.points.gripL, bike.points.gripR).multiplyScalar(0.5).applyMatrix4(vf.matrixWorld); head.applyMatrix4(vf.matrixWorld); head.bar.addScaledVector(P.vel, -LAG); return head.addScaledVector(P.vel, -LAG); },
   };
   return A;
 }
