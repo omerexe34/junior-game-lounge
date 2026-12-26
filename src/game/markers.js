@@ -97,7 +97,7 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
     const long = Math.min(wide * 2.2, Math.max(wide * 1.35, room)); put(tip - long / 2, 0, wide, long, C.arrow); if (level) put(tip - long * 0.66, -wide * 0.4, wide * 0.24, wide * 0.42, C['tick' + level]);
     for (const q of [tip - long - wide * 0.4, tip - long - wide * 1.2]) if (tip - q + wide * 0.3 < room && ok(q) && ok(q - wide * 0.3) && _o.solid?.kind !== 2) put(q, 0, wide, wide * 0.62, C.chevron); // merdivenden kırılan kalkışta basamaklara çizilmez
   }
-  const grade = t => Math.min(5, Math.max(1, t.difficulty || 1)), painted = transfers.map(t => { const from = K.p.length / 3; takeoff(t.from, grade(t)); decal(t.to, ...mark(t.to), paint.cells.land); return [from, K.p.length / 3]; });
+  const grade = t => Math.min(5, Math.max(1, t.difficulty || 1)), painted = transfers.map(t => { const from = K.p.length / 3; if (t.bare) return [from, from]; takeoff(t.from, grade(t)); decal(t.to, ...mark(t.to), paint.cells.land); return [from, K.p.length / 3]; });
   for (const { points: [p], sea: q } of races) { decal(p, Math.min(p.w || 4, 9), 1.1, paint.cells.start, 0.22); if (q) takeoff({ x: q.x - Math.sin(q.yaw) * 0.5, y: q.y + q.h, z: q.z - Math.cos(q.yaw) * 0.5, yaw: q.yaw, w: q.w, d: 2.4 }); } // sea: yarışın sonundaki deniz rampası (dudağı), zorluğu yoktur
   for (const z of zones) decal(z, 2.6, 2.6, paint.cells.star);
   for (const d of deliveries) decal(d, 1.7, 1.7, paint.cells.koli);
@@ -119,7 +119,7 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
   const pair = (S, b, w, key) => { for (const m of [-1, 1]) sideFlag(S, { x: b.x, y: b.y, z: b.z, yaw: b.yaw, w }, key, undefined, [m]); }, same = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.z - b.z) < 0.5;
   /** Hedefin bayrakları: transferde kalkış ve iniş, merdivende tepe, puan bölgesinde yıldızın iki yanı (koşu sürerken bölgenin sınırı), yarışta boyalı çizginin iki ucu, teslimatta kolilerin alındığı yer. */
   function plant(S, g, running) {
-    const t = transfers.find(t => same(t.from, g)); if (t) { sideFlag(S, t.from, 'grade' + grade(t), [0, -1.5, -3, -4.5]); sideFlag(S, t.to, 'grade' + grade(t), [0, 2, -2, 4]); return; }
+    const t = transfers.find(t => same(t.from, g)); if (t?.bare) return; /* boş duran merdiven: Maçka */ if (t) { sideFlag(S, t.from, 'grade' + grade(t), [0, -1.5, -3, -4.5]); sideFlag(S, t.to, 'grade' + grade(t), [0, 2, -2, 4]); return; }
     const z = zones.find(z => same(z, g)); if (z && !running) return pair(S, z, 2.6, 'star');
     if (z) { for (let k = 0; k < 7; k++) for (const f of [1, 0.85, 0.7]) { const a = k / 7 * TAU + 0.4, x = z.x + Math.sin(a) * z.r * f, w = z.z + Math.cos(a) * z.r * f; if (clear(x, w, z.y, 0.8) && !onLine(x, _o.y, w)) { flag(S, x, _o.y, w, a, 'star'); break; } } return; }
     const r = races.find(r => same(r.points[0], g)); if (r) return pair(S, r.points[0], r.points[0].w || 4, 'start');

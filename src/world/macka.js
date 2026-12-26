@@ -83,17 +83,16 @@ export function build(ctx, hot = null) {
   for (const p of PARTS.filter(q => q.id.endsWith('son') || q.e === ALT && q.kind === 'land' && q.id === 'm3')) if (p.id === 'm1son' || p.id === 'm2son' || p.z0 < 138) for (const [x0, x1] of [[ALT[0], UST[0]], [UST[1], ALT[1]]]) { const y = p.yTop, o = { x: (x0 + x1) / 2, z: p.z0 - 0.55, w: x1 - x0, d: 1.1, y0: y - 1, y1: y + 0.46 }; ground.addBox({ ...o, yaw: 0, mat: 'stone' }); batch.box({ ...o, mat: TUGLA, color: '#e2cdc2', top: 'grass' }); for (let i = 0; i < 2; i++) kit.tree({ kind: 'taflan', x: x0 + 0.55 + i * 0.9, y: y + 0.4, z: p.z0 - 0.6, s: 0.75, seed: i + x0 + p.z0 }); }
   // Dipte, çıkarken sağda bordür boyunca oluk: koyu, nemli, içinde yosun ve yaprak
   batch.band = HEP; for (let z = 146.4; z < FOOT_Z - 1; z += 3) { const x = ALT[1] - KENAR - 0.72, y = q => surfY(q) + 0.009, e = Math.min(z + 3, FOOT_Z - 0.4), s = (a, b, c, d) => batch.quad([x + a, y(e), e], [x + b, y(e), e], [x + b, y(z), z], [x + a, y(z), z], 'concrete', '#fff', null, false, [...c, ...d, ...d, ...c]); s(0, 0.12, [0.45, 0.4, 0.33], [0.13, 0.11, 0.08]); s(0.12, 0.38, [0.13, 0.11, 0.08], [0.17, 0.15, 0.09]); s(0.38, 0.5, [0.17, 0.15, 0.09], [0.42, 0.42, 0.28]); } batch.band = null;
-  MACKA_TRANSFERS.forEach(({ at: [x, z], y, kicker: q }, i) => kit.kicker({ x, y, z: z - q.d / 2, w: q.w, d: q.d, h: q.h, yaw: 0, curve: 0.5, seed: 60 + i, paint: ['#a9835a', '#c9a878', '#ead9b4'] })); // sürücülerin getirdiği ham kontrplak rampa
   const seyirci = []; streets(); green(); things();
   const at = (x, z, top = 40) => ground.height(x, z, top), transfers = exportTransfers(ground, MACKA_TRANSFERS), spot = (x, z, yaw) => ({ x, y: at(x, z, STREET.y + 1), z, yaw });
   const gateAt = (z, w = 6) => ({ x: AXIS, y: at(AXIS, z, surfY(z) + 1.6), z, yaw: 0, w });
   const walk = L => L.map(([x, z]) => ({ x, y: at(x, z, surfY(z) + 0.5), z }));
   return keep('veri-macka', {
     transfers, places: { macka: { ...spot(AXIS, 47, 0), name: 'Maçka' } }, shuttleStops: [{ id: 'macka', name: 'Maçka', ...spot(AXIS + 6, 47, -PI / 2) }],
-    races: [{ id: 'macka', name: 'Maçka', desc: 'Three, one, three, all in one line', points: [gateAt(53), gateAt(72, 8), gateAt(103), gateAt(121.5), gateAt(150), gateAt(174, 7)], times: { gold: 13, silver: 15.5, bronze: 20 } }],
+    races: [{ id: 'macka', name: 'Maçka', desc: 'Three, one, three, all in one line', points: [gateAt(53), gateAt(72, 8), gateAt(110), gateAt(128), gateAt(156), gateAt(174, 7)], times: { gold: 13, silver: 15.5, bronze: 20 } }],
     scoreZones: [], deliveries: [], zones: [{ name: 'Maçka', x: AXIS, z: 74, r: 36 }, { name: 'Maçka', x: AXIS, z: 142, r: 42 }], carPaths: [],
-    walkPaths: [walk([[193, 100.8], [193, 113.6]]), walk([[185.2, 119.4], [185.2, 132]]), walk([[193.2, 151], [193.2, 178], [185, 178.4], [185, 170]]), walk([[177.8, 72], [181, 79], [184.6, 84.8]])],
-    seyirci, simit: [[AXIS, 94, 2.1], [AXIS, 140, 2.1], [AXIS - 3.1, 98, 1], [201.4, 172, 0.9]].map(([x, z, up]) => ({ x, y: at(x, z) + up, z })),
+    walkPaths: [walk([[193, 105.6], [193, 112.4]]), walk([[185.2, 124], [185.2, 131]]), walk([[193.2, 151], [193.2, 178], [185, 178.4], [185, 170]]), walk([[177.8, 72], [181, 79], [182.4, 81.6]])],
+    seyirci, simit: [[181.6, 76, 0.9], [193.4, 109.4, 0.9], [184.8, 127.6, 0.9], [201.4, 172, 0.9]].map(([x, z, up]) => ({ x, y: at(x, z) + up, z })),
   });
 
   // ------------------------------------------------------------------------------------------ yukarıdaki sokak
