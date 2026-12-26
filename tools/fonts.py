@@ -26,7 +26,7 @@ OUT = ROOT / 'src' / 'fonts'
 ASCII = ''.join(map(chr, range(0x20, 0x7F)))
 TURKISH = 'ÇĞİÖŞÜçğıöşüÂÎÛâîû'
 LOANS = 'ÀÁÄÈÉÊÑàáäèéêñóôß'  # yer ve kişi adları
-SIGNS = '\u00a0\u00ad·×÷°±²³½«»‘’“”–—…•‹›€−←↑→↓≈≤≥∞©®™§₺£¥₹₽₩'
+SIGNS = '\u00a0\u00ad·×÷°±²³½«»‘’“”–—…•‹›€−←↑→↓≈≤≥∞©®™§£¥'
 COIN = 0xE000  # oyunun parası: src/i18n/index.js coins()
 TEXT = ['kern', 'liga', 'locl', 'tnum', 'lnum', 'ccmp', 'mark', 'case']
 FACES = [  # çıktı, kaynak, süs özellikleri. Rakamlar "tabular-nums" ile eşit endedir: süre koşarken yazı oynamaz
@@ -42,10 +42,41 @@ GEAR = [(10, 1), (14, 1), (14.6, 4), (16.6, 4.9), (19.2, 3), (22, 5.8), (20.2, 8
         (2, 5.8), (4.8, 3), (7.4, 4.9), (9.4, 4)]  # aynakol dişlisi, 24 birimlik karede, y aşağı
 
 
+BOX = lambda a, b, c, d: [(a, b), (c, b), (c, d), (a, d)]
+SHAPES = {  # oyun kolunun düğmeleri (src/ui/kol.js): yazı tipinde yok, telefonun yedeğine kalmasın. Aynı kare; ters dönen halka deliktir
+    '▲': [[(12, 3), (22, 21), (2, 21)]], '▼': [[(2, 5), (22, 5), (12, 23)]], '◀': [[(3, 13), (21, 3), (21, 23)]], '▶': [[(3, 3), (21, 13), (3, 23)]],
+    '≡': [BOX(2, 4, 22, 8), BOX(2, 11, 22, 15), BOX(2, 18, 22, 22)], '▣': [BOX(2, 3, 22, 23), BOX(5, 6, 19, 20)[::-1], BOX(8, 9, 16, 17)],
+}
+
+
+def add_glyph(font, name, code, pen, width, left):
+    font.setGlyphOrder(font.getGlyphOrder() + [name])
+    font['glyf'][name] = pen.glyph()
+    font['hmtx'][name] = (width, left)
+    for table in font['cmap'].tables:
+        if table.isUnicode():
+            table.cmap[code] = name
+
+
+def add_shapes(font):
+    box = font['glyf'][font.getBestCmap()[ord('0')]]
+    k = (box.yMax - box.yMin) * 0.8 / 24
+    cy = (box.yMax + box.yMin) / 2
+    for char, rings in SHAPES.items():
+        pen = TTGlyphPen(None)
+        for ring in rings:
+            points = [(round((x + 2) * k), round(cy + (13 - y) * k)) for x, y in ring]
+            pen.moveTo(points[0])
+            for q in points[1:]:
+                pen.lineTo(q)
+            pen.closePath()
+        add_glyph(font, 'kol%04x' % ord(char), ord(char), pen, round(28 * k), round((min(x for r in rings for x, _ in r) + 2) * k))
+
+
 def add_coin(font):
     """Para işaretini yazı tipine ekler: sekiz dişli, ortası delik aynakol. Rakam boyunda durur; harf gibi aktığı için tek düğümlü yazıda,
     tuvalde ve düğmede ayrı bir resim gerekmez."""
-    glyphs, box = font['glyf'], font['glyf'][font.getBestCmap()[ord('0')]]
+    box = font['glyf'][font.getBestCmap()[ord('0')]]
     low, high = box.yMin, box.yMax
     k = (high - low) * 0.94 / 24
     gap, cy = round(k * 3), (high + low) / 2
@@ -60,12 +91,7 @@ def add_coin(font):
     hole = [(12 - c, 13 - r), (12 - r, 13 - c), (12 - r, 13 + c), (12 - c, 13 + r), (12 + c, 13 + r), (12 + r, 13 + c), (12 + r, 13 - c), (12 + c, 13 - r)]  # delik ters yönde
     pen.qCurveTo(*[at(*q) for q in hole], None)
     pen.closePath()
-    font.setGlyphOrder(font.getGlyphOrder() + ['coin'])
-    glyphs['coin'] = pen.glyph()
-    font['hmtx']['coin'] = (round(24 * k + gap * 1.5), gap)
-    for table in font['cmap'].tables:
-        if table.isUnicode():
-            table.cmap[COIN] = 'coin'
+    add_glyph(font, 'coin', COIN, pen, round(24 * k + gap * 1.5), gap)
 
 
 def subset(source, features):
@@ -78,7 +104,8 @@ def subset(source, features):
     options.notdef_outline = True
     font = TTFont(source)
     add_coin(font)
-    wanted = set(map(ord, ASCII + TURKISH + LOANS + SIGNS)) | {COIN}
+    add_shapes(font)
+    wanted = set(map(ord, ASCII + TURKISH + LOANS + SIGNS)) | {COIN} | set(map(ord, SHAPES))
     missing = sorted(wanted - set(font.getBestCmap()))
     tool = Subsetter(options)
     tool.populate(unicodes=wanted)
