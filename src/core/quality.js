@@ -2,12 +2,13 @@ import { MID_SCORE, gpuLevel, probeGpu } from './device.js';
 /**
  * Görüntü kademesi: dünya ve model modülleri `quality` nesnesini okur. Kareyi ne zaman ve hangi netlikte çizeceğimize kademe değil, ölçü karar verir (tempo.js).
  * 'high' ayrı bir çizim yolu değildir: orta kademenin yolu (level: 'mid') daha keskin resim, daha sık çim ve daha ayrıntılı gölgeyle çizilir (rich: true). Eskiden masaüstünün ayrı yoluydu; telefonda bozuk görünür ve kasardı.
+ * want: [60 karede, daha yavaşında] kare hızı seçilirken aranan netlik (milyon piksel), least: sürerken bunun altına inilmez. Yüksek seçen oyuncu keskinlik istemiştir: telefon yetişemezse resim bulanmaz, kare hızı bir basamak iner (eskiden High'da da 0,55 milyona, yani 720p'nin yarısına düşerdi).
  * quality = { level:'low'|'mid', lean (çok zayıf telefon), rich, name: seçilen kademe, shadows, shadowSize, dpr (üst sınır), px (çizilecek en çok piksel), foliage 0..1, far }
  */
 export const LEVELS = {
   low: { shadows: false, shadowSize: 1024, dpr: 3, px: 1.2e6, foliage: 0.35, far: 420 }, // 1600x720 sınıfı
-  mid: { shadows: true, shadowSize: 1024, dpr: 3, px: 1.2e6, foliage: 0.65, far: 700 },
-  high: { level: 'mid', rich: true, shadows: true, shadowSize: 1024, dpr: 3, px: 2.6e6, foliage: 0.65, far: 700 }, // foliage: hazır dünya orta kademeninkidir, bitki sayısı değişmez
+  mid: { shadows: true, shadowSize: 1024, dpr: 3, px: 1.2e6, want: [0.85, 0.85], least: 0.6, foliage: 0.65, far: 700 },
+  high: { level: 'mid', rich: true, shadows: true, shadowSize: 1024, dpr: 3, px: 2.6e6, want: [1.35, 1.8], least: 1.25, foliage: 0.65, far: 700 }, // foliage: hazır dünya orta kademeninkidir, bitki sayısı değişmez
 };
 /** Kademenin çizim yolu: dünya paketi, dokular ve gölgelendiriciler buna göre seçilir. */
 export const pathOf = level => LEVELS[level]?.level || level;
@@ -44,7 +45,7 @@ export const ridePixels = (px, b, memo = null) => (b && !memo?.tries && b.B > 0 
 /** Dükkânda en çok piksel: küçük, durgun sahne. Ne kadarına gerçekten çıkılacağına tempo karar verir (tempo.js, hall). Tuval 4x yumuşatmayla milyon piksel başına 36 MB tutabilir: belleği az telefonda sınır düşüktür. */
 export const roomPixels = (px, memory = body().memory) => Math.max(px, memory <= 2 ? 1.5e6 : memory <= 3 ? 2.2e6 : 3e6);
 /** En az: kısa kenar 360 piksel, toplam 0,3 milyon. Altında yazı ve uzak patika okunmaz. */
-export const leastPixels = (most, w = G.innerWidth || 1280, h = G.innerHeight || 720) => Math.min(most, Math.max(0.3, 0.1296 * Math.max(w, h) / Math.max(1, Math.min(w, h))));
+export const leastPixels = (most, w = G.innerWidth || 1280, h = G.innerHeight || 720, least = 0.3) => Math.min(most, Math.max(least, 0.1296 * Math.max(w, h) / Math.max(1, Math.min(w, h))));
 
 /**
  * Oyun sırasında toplanan kanıta göre açılış kademesi: { level, mark } ya da null. Düşürülen aygıt bir daha yükseltilmez (iki kademe arasında gidip gelmesin).

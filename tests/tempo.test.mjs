@@ -4,7 +4,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 import { DRAW, UPDATE, createPacer, early, plan, room, stepsFor } from '../src/core/tempo.js';
 import { createRefreshMeter, measureRefresh } from '../src/core/refresh.js'; import { bench, createGpuProbe, warmUp } from '../src/core/bench.js';
 import { canHandOver, createStage, needsHandOver } from '../src/core/stage.js'; import { openPhone, readPhone, smoothEdges, writePhone } from '../src/core/phone.js';
-import { chooseLevel, judge, knownLevel, leastPixels, mostPixels, pathOf, pickQuality, ridePixels, roomPixels } from '../src/core/quality.js'; import { gpuLevel, probeGpu, steady60 } from '../src/core/device.js';
+import { LEVELS, chooseLevel, judge, knownLevel, leastPixels, mostPixels, pathOf, pickQuality, ridePixels, roomPixels } from '../src/core/quality.js'; import { gpuLevel, probeGpu, steady60 } from '../src/core/device.js';
 import { rng } from '../src/core/math.js'; import { createFlow } from '../src/core/flow.js'; import { PHONES } from '../dev/telefon.mjs';
 
 const near = (a, b, tol, say = '') => assert.ok(Math.abs(a - b) <= tol, `${say} ${a} yerine ${b} beklendi (pay ${tol})`);
@@ -174,4 +174,12 @@ test('film çekilirken: telefon hız düşürebilir ama bunu öğrenmez, film bi
   const a = kur(); sur(a, 25, 3); const once = [a.step, a.detail, a.memo.cpu.oyun]; a.film(true); const agir = a.tally.time; sur(a, 40, 12); assert.ok(a.step > once[0], 'ağır film hızı indirir'); assert.equal(a.tally.time, agir); assert.equal(a.memo.E, 0, 'bir dahaki açılışa kalmaz'); assert.equal(a.memo.cpu.oyun, once[2]);
   a.film(false); assert.deepEqual([a.step, a.detail], once.slice(0, 2)); sur(a, 20, 3); assert.equal(a.step, once[0]); assert.ok(a.tally.time > agir);
   const b = kur(); sur(b, 25, 3); sur(b, 40, 12); assert.ok(b.memo.E > 0, 'filmsiz yavaşlık öğrenilir');
+});
+
+test('yüksek ayar bulanıklaşmaz: telefon yetişemezse netlik değil kare hızı iner', () => {
+  const cpu = { oyun: 4, cizim: 4, sayfa: 2 }, q = LEVELS.high;
+  for (const [F, B] of [[2.5, 16], [2, 9], [1.6, 6], [1, 3]]) for (const hz of [60, 90, 120]) {
+    const o = { F, B, cpu, P: 1000 / hz, steps: stepsFor(hz), late: true, cap: q.px / 1e6, floor: q.least, want: q.want, heat: 0.3 }, r = plan(o); assert.ok(r.mp >= q.least, `${F}/${B} ${hz} Hz: ${r.mp}`);
+    assert.ok(r.mp >= plan({ ...o, cap: LEVELS.mid.px / 1e6, floor: LEVELS.mid.least, want: LEVELS.mid.want }).mp - 1e-9, 'yüksek, ortadan bulanık olamaz');
+  }
 });

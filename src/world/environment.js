@@ -249,7 +249,7 @@ export function createEnvironment({ scene, renderer, quality = {} }) {
       const Z = U.uZenith.value, H = S.uHorizon.value; greyed(H, 0.86, 0.8); greyed(S.uGlow.value, 0.9, 0.7); greyed(U.uMid.value, 0.9, 1); U.uMid.value.lerp(H, 0.45 * dull); greyed(Z, 0.88, 1); Z.lerp(H, 0.3 * dull); greyed(U.uCloudLit.value, 0.85, 0.52); greyed(U.uCloudDark.value, 0.8, 0.56);
       greyed(sun.color, 0.8, 1); sun.intensity *= lerp(1, 0.2, dull); greyed(hemi.color, 0.5, 1.5); greyed(hemi.groundColor, 0.5, 1.25); S.uGlowK.value *= 1 - 0.85 * dull; U.uSea.value *= lerp(1, 0.72, dull);
     }
-    night = smooth(5, -4.5, el); S.uNight.value = night; if (S.emissive) S.emissive.emissiveIntensity = lerp(0.12, 2.6, night); if (halo) halo.visible = night > 0.02; S.uLite.value = 1.25; scene.environmentIntensity = 0.95; scene.fog.color.copy(S.uHorizon.value); U.uFog.value = scene.fog.density = 0.00032 * (1 + 3.2 * dull);
+    night = smooth(5, -4.5, el); S.uNight.value = night; if (S.emissive) S.emissive.emissiveIntensity = lerp(0.12, 2.6, night); if (halo) halo.visible = night > 0.02; S.uLite.value = 1.25; scene.environmentIntensity = 0.95; scene.fog.color.copy(S.uHorizon.value); U.uFog.value = scene.fog.density = 0.00022 * (1 + 3 * dull);
     const moonlit = el < -5; light.copy(moonlit ? U.uMoonDir.value : dir); if (light.y < 0.04) { light.y = 0.04; light.normalize(); }
     U.uSunDir.value.copy(moonlit ? U.uMoonDir.value : dir); S.uSunDir.value.copy(U.uSunDir.value); S.uSunFlat.value.set(dir.x, dir.z).normalize(); U.uSunCol.value.copy(sun.color).multiplyScalar(Math.min(1, sun.intensity / 3));
     envUniforms.uEnv.value = lerp(1.15, 1.5, night); U.uGround.value.copy(hemi.groundColor).multiplyScalar(lerp(0.12, 0.55, sat(sun.intensity / 3.4)));
