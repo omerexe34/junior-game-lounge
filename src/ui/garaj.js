@@ -53,13 +53,13 @@ export function createGarage(ctx) {
   const WALLS = { parca: SLOTS.filter(s => s.group === 'parca'), surucu: SLOTS.filter(s => /koruma|kiyafet/.test(s.group)) }, wallOf = s => (WALLS.parca.some(q => q.id === s) ? 'parca' : WALLS.surucu.some(q => q.id === s) ? 'surucu' : s === 'paint2' ? 'paint' : s);
   let place = t('Garage'), slot = 'bike', sel = null, tried = {}; // slot: açık yuva ya da duvarın adı; tried: boya sekmesinde denenen iki renk, biri seçilirken öbürü bisiklette kalır
   const sign = h('span', null, place), money = h('b.cuzdan'), fill = h('i'), wait = h('div.kurulum', { hidden: true }, h('b', null, t('Turning the lights on')), h('span', null, fill)), stage = h('div.sahne', { 'aria-hidden': 'true' }, wait);
-  const names = h('nav.raf.scroll', { role: 'tablist', 'aria-label': t('Garage') }), items = h('div.asili.scroll'), swatches = h('div.renkler', { role: 'listbox', 'aria-label': t('Colour') }), board = h('div.pano', null, names, items, swatches), label = h('div.kunye');
+  const names = h('nav.raf.scroll', { role: 'tablist', 'aria-label': t('Garage') }), items = h('div.asili.scroll'), swatches = h('div.renkler', { role: 'listbox', 'aria-label': t('Colour') }), acts = h('div.yap'), board = h('div.pano', null, names, items, swatches, acts), label = h('div.kunye');
   const el = h('section.screen.garaj', { role: 'dialog', 'aria-label': t('Garage') }, stage, h('header.ust', null, ctx.btn('geri', sign, () => { if (!up()) ctx.back(); }, { 'aria-label': t('Back'), 'data-sfx': 'close' }), money), board, label);
   const tabs = [['bike', t('Bike')], ['paint', t('Paint')], ['parca', t('Parts')], ['surucu', t('Rider')]].map(([id, name]) => { const b = ctx.btn('rad', name, () => go(id), { role: 'tab' }); b._s = id; return b; }); names.append(...tabs);
 
   // Künye bir kez kurulur: çubuklar yeni parçada yerinden kayarak değişsin
-  const title = h('h3'), desc = h('p'), note = h('p.olcu'), acts = h('div.yap'), rows = RIDE.map(() => { const q = { name: h('span'), now: h('i'), gap: h('i.pay') }; q.el = h('div', null, q.name, h('b', null, q.now, q.gap)); return q; }), chart = h('div.cubuklar', null, rows.map(r => r.el));
-  label.append(h('div', null, title, desc, chart, note), acts);
+  const title = h('h3'), desc = h('p'), note = h('p.olcu'), rows = RIDE.map(() => { const q = { name: h('span'), now: h('i'), gap: h('i.pay') }; q.el = h('div', null, q.name, h('b', null, q.now, q.gap)); return q; }), chart = h('div.cubuklar', null, rows.map(r => r.el));
+  label.append(title, desc, note, chart); // yapılacak iş künyede değil, panonun dibinde: her ekrandaki gibi sağ başparmağın altında
 
   /** Bisiklette denenen hâl. Satın alınmamış bisiklet fabrika donanımıyla, alınmış olan kendi kurulumuyla görünür. */
   const preview = () => (slot === 'bike' ? (sel === L().bike ? L() : withBike(L(), sel, store().data.builds[sel])) : WALLS[slot] ? L() : { ...L(), ...tried, [slot]: sel });
@@ -82,7 +82,7 @@ export function createGarage(ctx) {
   function up() { const w = wallOf(slot); if (w === slot || !WALLS[w]) return false; const from = slot; go(w); if (!ctx.touch) [...items.children].find(c => c._id === from)?.focus(); return true; }
   function select(id) { sel = id; if (/^paint/.test(slot)) tried[slot] = id; ctx.act('preview', preview()); if (slot === 'hub') ctx.act('spinHub', id); render(); chosen()?.scrollIntoView({ block: 'nearest', behavior: smooth() }); }
 
-  const tag = (i, lock) => (lock ? h('span.fiyat', null, t('Level {n}', { n: i.level })) : store().owned(i.id) ? null : h('span.fiyat', null, coins(store().cost(i.id)))), locked = i => !store().owned(i.id) && !store().open(i);
+  const tag = (i, lock) => (lock ? h('span.fiyat', null, t('Level {n}', { n: i.level })) : store().owned(i.id) ? h('span.senin', null, t('Yours')) : h('span.fiyat' + (store().purse < store().cost(i.id) ? '.az' : ''), null, coins(store().cost(i.id)))), locked = i => !store().owned(i.id) && !store().open(i);
   function hang(g) {
     const i = face(g), lock = g.every(locked), fit = suits(i), picked = g.some(q => q.id === sel);
     const c = ctx.btn('urun' + (lock || !fit ? '.kilit' : ''), [thumb(pictureOf(i, bike())), on(i.id) ? h('span.takili', null, WORN[slot] || t('Fitted|part')) : tag(i, lock)], () => select(i.id), { role: 'option', 'aria-selected': picked, 'aria-label': fullName(i), ondblclick: () => { if (store().owned(i.id) && fit) take(i); } });
@@ -119,12 +119,12 @@ export function createGarage(ctx) {
     const trying = ctx.trial?.id === i.id, ride = slot === 'bike' && !own && ctx.has('tryBike') && ctx.btn('btn' + (chk.ok ? '' : '.yellow'), trying ? t('Back to the ride') : t('Try it'), () => ctx.ride(() => { if (!trying) ctx.act('tryBike', i.id); }));
     const why = !chk.ok && h('p.eksik', null, (i.level || 1) > D.level ? t('Opens at level {n}', { n: i.level }) : t('You need {money} more', { money: coins(price - D.money) }));
     const set = off ? ctx.btn('btn', t('Take off'), () => take(off)) : !here && fit && chk.ok && ctx.btn('btn.yellow', own ? VERB[slot] || t('Fit|part') : t('Buy, {money}', { money: coins(price) }), () => take(i), { 'data-focus': true });
-    acts.replaceChildren(...[why, full, films, ride, set].filter(Boolean));
+    acts.replaceChildren(...[why, full, films, ride, set].filter(Boolean)); if (!wall) chosen()?.scrollIntoView({ block: 'nearest' }); // düğme gelince liste kısalır, seçilen altında kalmasın
   }
   /** Tak; senin değilse önce satın al. */
   function take(i) {
-    if (!store().owned(i.id)) { if (!store().buy(i.id).ok) { ctx.sfx('error'); replay(label, 'shake'); return; } ctx.sfx('buy'); ctx.buzz(25); }
-    store().equip(i.id); delete tried[slot]; if (!/_yok$/.test(i.id)) sel = i.id; const had = label.contains(document.activeElement); ctx.act('preview', /_yok$/.test(i.id) ? L() : preview()); render(); if (had && !ctx.touch) chosen()?.focus();
+    if (!store().owned(i.id)) { if (!store().buy(i.id).ok) { ctx.sfx('error'); replay(acts, 'shake'); return; } ctx.sfx('buy'); ctx.buzz(25); }
+    store().equip(i.id); delete tried[slot]; if (!/_yok$/.test(i.id)) sel = i.id; const had = board.contains(document.activeElement); ctx.act('preview', /_yok$/.test(i.id) ? L() : preview()); render(); if (had && !ctx.touch) chosen()?.focus();
   }
 
   // Sahne: tek parmak çevirir, iki parmak ya da teker yakınlaştırır, kısa dokunuş o parçayı açar
@@ -141,7 +141,7 @@ export function createGarage(ctx) {
 
   /** Panonun ve künyenin kapattığı kenarları sahneye bildir; bisiklet boş kalan alanın ortasında durur. Künye büyüyüp küçülünce bisiklet oynamasın diye payı sabittir. */
   function resize() {
-    if (!board.offsetWidth) return; const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), side = board.offsetLeft > 0, right = side ? innerWidth - board.offsetLeft : 0, bottom = side ? 9.25 * rem : innerHeight - label.offsetTop;
+    if (!board.offsetWidth) return; const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), side = board.offsetLeft > 0, right = side ? innerWidth - board.offsetLeft : 0, bottom = side ? 7 * rem : innerHeight - label.offsetTop;
     wait.style.right = right + 'px'; wait.style.bottom = bottom + 'px'; ctx.act('inset', { left: 0, top: 1.5 * rem, right, bottom });
   }
   ctx.bus.on('money', () => { if (!el.hidden) text(money, coins(store().purse)); });

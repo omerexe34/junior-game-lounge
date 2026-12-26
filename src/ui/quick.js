@@ -6,7 +6,7 @@ import { coin, MEDAL, MEDAL_NAME } from './worldinfo.js';
 
 /** "Yukarı çık": yedi hattın fotoğrafı. Büyük olan sıradakidir (hiç inilmemiş, sonra madalyası en düşük). Dokununca hattın tepesine çıkılır. */
 export function createQuick(ctx) {
-  const next = h('div.hbuyuk'), rest = h('div.hkucuk'), el = ctx.page('yukari', t('To the top'), h('div.hler', null, next, rest)), up = l => () => ctx.ride(() => ctx.act('lift', l.id));
+  const next = h('div.hbuyuk'), rest = h('div.hkucuk'), el = ctx.page('yukari', t('To the top'), h('div.hler', null, rest, next)), up = l => () => ctx.ride(() => ctx.act('lift', l.id));
   /** Hattın vaadi: hiç inilmemişte ödül, sonra alınmamış bir üst madalyanın süresi. */
   const promise = l => { const m = MEDAL[l.item.medal + 1]; return !ctx.missions?.rides?.(l.id) ? t('First ride down: {money}', { money: coins(l.item.reward) }) : m ? t('{medal}: {value}', { medal: t(MEDAL_NAME[m]), value: time(l.item.src.times[m]) }) : t('Beat your best'); };
   function open() {

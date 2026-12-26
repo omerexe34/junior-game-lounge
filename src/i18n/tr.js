@@ -62,7 +62,8 @@ export default {
   'Evening': 'Akşam',
   'Night': 'Gece',
   'Language': 'Dil',
-  'More': 'Diğer',
+  'Game': 'Oyun',
+  'Yours': 'Senin',
 
   // Diğer: kontroller, kamera, akıcılık, kayıt
   'On the ground': 'Yerde',
@@ -84,7 +85,6 @@ export default {
   'Bell': 'Zil',
   'Pause': 'Mola',
   'Controls': 'Kontroller',
-  'Smoothness': 'Akıcılık',
   'Save data': 'Kayıt',
   'Simple': 'Basit',
   'Classic': 'Klasik',
@@ -382,7 +382,7 @@ export default {
   'The Bike Shop': 'Bisikletçi',
 
   // Oyunun kendisi: bildirimler, yükleme, açılış hataları
-  'Copy it before you leave: Settings, More, Save data': 'Çıkmadan kopyala: Ayarlar, Diğer, Kayıt',
+  'Copy it before you leave: Settings, Save data': 'Çıkmadan kopyala: Ayarlar, Kayıt',
   'Test ride over': 'Deneme bitti',
   'The {bike} is back in the shop': '{bike} yine dükkânda',
   'Yours for {n} minute|Yours for {n} minutes': '{n} dakika senin',
