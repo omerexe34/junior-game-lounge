@@ -140,9 +140,9 @@ def kol_parca(ad, keep, yol):
     G, U, mat = KOL_BICIM[ad]; x, y, w, h = KOL
     if keep == 5: G = Cok(G.exterior).simplify(.0015)
     for m, _ in levha(G, -.0016, .0016, .0007 if keep == 1 else 0, {1: .012, 7: .016, 5: .04}[keep], alt=keep == 1): L.append((m, 'frameB', None, None))
-    if keep == 5: return L
-    for m, q in levha(U, .0014, .0028, .0006 if keep == 1 else 0, .012, alt=False):
+    for m, q in levha(U, .0014, .0028, .0006 if keep == 1 else 0, .012 if keep != 5 else .04, alt=False)[:1 if keep == 5 else None]:  # uzakta levhanın yalnız yazılı yüzü
         ao = (U.bounds[0] + U.bounds[2]) / 2; uv = np.tile([x + w * .5, y + .002], (len(m[0]), 1)) if q is None else np.stack([x + w * np.clip(.5 + (q[:, 0] - ao) / LK, 0, 1), y + h * np.clip(.5 + q[:, 1] / .052, 0, 1)], 1); L.append((m, mat, uv, None if q is None else np.c_[2 * x + w - uv[:, 0], uv[:, 1]]))
+    if keep == 5: return L
     # yarıktan çıkıp dikmenin üstünden dönen kayış
     a = np.array([LK - .0062, LK - .0050, LK - .0036, LK - .0008, LK + .0002]); wv = np.array([-.0012, .0022, .0036, .0036, .0016]); a, wv = (a, wv) if keep == 1 else (a[[0, 2, 3, 4]], wv[[0, 2, 3, 4]]); R_, N_ = zip(*[tasi(np.c_[a, np.full(len(a), b)], 0) for b in (-KH, KH)]); Q = [r + n * wv[:, None] for r, n in zip(R_, N_)]; tn = birim(np.gradient(Q[0], axis=0)); nn = birim(np.cross([0, 1, 0], tn)); nn *= np.sign((nn * N_[0]).sum(1).mean()); L.append((K.strip(Q, [nn, nn]), 'strap', None, None))
     if keep == 1: L += [(K.strip([q, q - nn * .0018], np.tile([0, e, 0.], (2, len(a), 1))), 'strap', None, None) for q, e in ((Q[0], -1.), (Q[1], 1.))]
@@ -167,7 +167,7 @@ EK = {'armeda': lambda p, o: None, 'yaris': ek_yaris, 'ufuk': ek_ufuk}
 def cam(H, ad):
     o = MODEL[ad]; p = SPart(ad + '.cam', H.rig); p.opt = {'ilk': 1, 'scale': [(.1, .5), (.1, .5), .3, .3], 'floor': .75, 'alone': True}; dz, icp = (.0011, None) if CAM_IC[ad] is None else (-CAM_IC[ad][3] * -mm, CAM_IC[ad])
     for keep, n in KEEP:
-        P, m = kenar(o, n); th = np.degrees(np.arctan2(P[:, 1] - 1.642, P[:, 0])); th[0], th[-1] = 90, -90; kat = (1, 7, 5).index(keep); en = (icp[2] if keep == 1 else icp[0])(th) if icp else CAM_EN[ad](th) - {1: 0, 7: 2.0, 5: .8}[keep]; w = (icp[3] if keep == 1 else icp[1] - .3) * mm if icp else .0010 if keep != 5 else -.0002
+        P, m = kenar(o, n); th = np.degrees(np.arctan2(P[:, 1] - 1.642, P[:, 0])); th[0], th[-1] = 90, -90; kat = (1, 7, 5).index(keep); en = (icp[2] if keep == 1 else icp[0])(th) if icp else CAM_EN[ad](th) - {1: 0, 7: 2.0, 5: 2.2}[keep]; w = (icp[3] if keep == 1 else icp[1] - .3) * mm if icp else .0010 if keep != 5 else -.0002
         q = P + m * en[:, None] * mm; q[[0, -1], 0] = 0; yay = lambda q: np.c_[R * np.arcsin(np.clip(q[:, 0] / R, -1, 1)), q[:, 1]]; Q0 = yay(q); L = K.Plan(); L.add('dis', Q0); y = np.linspace(Q0[-1, 1], Q0[0, 1], (5, 3, 2)[kat]); L.add('orta', np.c_[0 * y, y]); L.weld(); Q, T = L.mesh(Cok(Q0).buffer(0), (.017, .028, .05)[kat], rim=0)
         def yap(Q, w): v = yuzey(o, R * np.sin(Q[:, 0] / R), Q[:, 1], w); v[np.abs(Q[:, 0]) < 1e-9, 0] = 0; return v, birim(np.stack([v[:, 0], (v[:, 1] - YC) * R / o['RV'], v[:, 2] - ZC], 1))
         v, nn = yap(Q, w); g = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]]); T = T[:, ::-1] if g[:, 2].sum() < 0 else T; f = [(v, nn, T)]
