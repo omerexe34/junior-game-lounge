@@ -37,9 +37,10 @@ test('merdivende telefon da daha hafif titrer', () => {
   const buzz = calm => { const S = { k: 1, n: 0, step: 0, rate: 24, on: true, every: 0, next: -1, last: -1, calm }, bus = { on(k, f) { if (k === 'stairs') this.go = f; } }, out = [], H = createHaptics({ bus, buzz: p => out.push(p) }); countBeats(S, 8); bus.go({ phase: 'x', stair: S }); H.update(24, 8, 1000); return out.at(-1).filter((_, i) => i && i % 2 === 0).reduce((a, b) => a + b, 0); };
   const a = buzz(0), b = buzz(1); show('titreşim (ms)', a, b); assert.ok(b < a * 0.85 && b > 0, `${a} ${b}`);
 });
-test('farklar küçük ve dürüst: en iyi parçalar bisikleti bir üst bisiklete çevirmez, her parça bir şey katar ya da yalnız renktir', () => {
+test('farklar küçük ve dürüst: en iyi parçalar bisikleti bir üst bisiklete çevirmez, her parça bir şey katar, yalnız renktir ya da yalnız sestir', () => {
   for (const b of ITEMS.filter(i => i.slot === 'bike')) for (const slot in FACTORY) {
     const base = deriveStats(on(b.id)), opts = choices(b, slot).slice(1); for (const i of opts) { const s = deriveStats(on(b.id, { [slot]: i.id })); for (const k in s) if (k !== 'calm' && k !== 'brake' && k !== 'grip') assert.ok(Math.abs(s[k] - base[k]) < 15, `${b.id} ${i.id} ${k} ${s[k] - base[k]}`); if (/paint/.test(slot)) assert.deepEqual(s, base, i.id); }
-    if (!/paint|rims/.test(slot) && opts.length) assert.ok(opts.some(i => i.add || i.stop || i.grip), `${b.id} ${slot}: hiçbiri bir şey katmıyor`);
+    if (slot === 'hub') for (const i of opts) { assert.ok(i.voice, `${i.id}: göbeğin kattığı şey kendi sesidir`); assert.deepEqual(deriveStats(on(b.id, { hub: i.id })), base, `${i.id}: göbek bisikleti hızlandırmaz`); }
+    if (!/paint|rims|hub/.test(slot) && opts.length) assert.ok(opts.some(i => i.add || i.stop || i.grip), `${b.id} ${slot}: hiçbiri bir şey katmıyor`);
   }
 });
