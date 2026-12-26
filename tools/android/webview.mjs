@@ -118,7 +118,7 @@ async function launch(options = {}, prepare = null) {
     back: () => ev(() => !!(window.JFHost && JFHost.back())),
     async play() {
       await ev(() => __game.manual(true)); // kareleri biz ilerletiriz
-      await page.locator('.screen.title button', { hasText: 'Oyna' }).first().tap();
+      await page.locator('.screen.title button', { hasText: 'Sür' }).first().tap();
       await page.waitForFunction(() => !__game.ui.screen);
     },
     async shot(name) {
