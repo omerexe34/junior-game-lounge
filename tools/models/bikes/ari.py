@@ -8,7 +8,7 @@ from jf import bake, hidroform as K, sdf as S, mesh as M, frame as F
 from jf.hidro import X, HALF, Hidro, bukum, gobek_kapak, hat, hortum, cikis, kabartma, kati, kaynak, kilavuz, kulak_yuzu, kur, yumusat, kafa
 from jf.hidroform import V
 from jf.kabartma import CODE
-from bikes.kaya import _yaz, _sik
+from bikes.kaya import _yaz, _sik, sele
 
 ID = 'ari'; o = F.load(ID); b, h = o.b, o.h; L = o.head; ax = o.axR; CX = o.chainX
 HR0, HR1 = .0290, .0262; STR = .0166; ST1 = b(.391, -.116); DIR = M.unit(ST1 - b(.235, -.0510)); SU = .185; st = lambda s: ST1 + DIR * (s - SU)
@@ -62,7 +62,7 @@ def arka(f):
 def dikis(f):
     """Açıkta duran iri TIG dikişleri: telefonda da borunun dibinde ince bir ışık halkası."""
     for A, B, kw in ((ALT, KAFA, {}), (UST, KAFA, {}), (UST, ALT, {}), (UST, SELE, {}), (ALT, GOBEK, {}), (SELE, GOBEK, {}), (SELE, ALT, {}), (KUTU, SELE, {}), (KUTU, UST, {}), (SSL, SELE, {'k': 1}), (SSL, UST, {'k': 1}), (CSL, GOBEK, {'k': 1})):
-        w = kaynak(A, B, r=.0036, pitch=.0040, lift=.0008, dalga=.42)
+        w = kaynak(A, B, r=.0042, pitch=.0034, lift=.0006, dalga=.20)
         if w: f.add(w, 'weld', 1); kw.get('k') and f.add(M.mirror(w), 'weld', 1)
 
 
@@ -96,9 +96,13 @@ FREN = S.curve(_yol[:-1] + [SSL.surf(.80, np.radians(60)) + V(.007, -.004, 0)], 
 TU, TM = (.24, .50, .70, .90), (.36, .62)
 
 
+_yay = lambda r, a, c, n=30: [(o.bb[1] + r * np.sin(t), o.bb[2] + r * np.cos(t)) for t in np.radians(np.linspace(a, c, n))]
+TACO = yumusat(shapely.Polygon(_yay(.0735, -108, -12) + _yay(.0480, -12, -108)), .004, .004)  # aynakolun altındaki darbe siperi
+
+
 def donanim(f):
     """Göbek kapakları, iki dış hat ve kelepçeleri, alt boruda perçin somunlar, boğazın altında kablo halkası."""
-    gobek_kapak(f, o, HALF, .0218); hortum(f, FREN, .0026); hortum(f, VITES, .0025); g = M.Part('k')
+    gobek_kapak(f, o, HALF, .0218); hortum(f, FREN, .0026); f.add(M.sweep(VITES, .0025, 10, caps=True), 'rubber'); f.add(M.plate(TACO, -CX + .0070, -CX + .0115, .0010), 'plastic'); g = M.Part('k')
     for t in TU: kilavuz(g, UST, t, 52, r=.0027)
     for t in TM: kilavuz(g, SSL, t, 100, r=.0027)
     f.merge(g); f.merge(g, np.diag([-1., 1, 1]))  # kelepçeler iki yanda aynıdır
@@ -112,14 +116,14 @@ SECTIONS = {'govde': on_ucgen, 'arka': arka, 'dikis': dikis, 'uclar': uclar, 'do
 def karin_yazi(f):
     """Alt borunun karnını baştan sona dolduran siyah ad: göbekten kafaya doğru okunur, yandan bakınca görünmez (fotoğraftaki gibi)."""
     LA = np.r_[0, np.cumsum(np.linalg.norm(np.diff(ALT.C, axis=0), axis=1))]; A = np.radians(np.linspace(30, 150, 61)); Q = np.array([ALT.surf(.5, a) for a in A]); u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; u -= u[30]
-    yer = lambda p: ALT.surf(float(np.interp(ORTA - p[0], LA, np.linspace(0, 1, len(LA)))), float(np.interp(p[1], u, A)))
+    yer = lambda p: ALT.surf(float(np.interp(ORTA - p[1], LA, np.linspace(0, 1, len(LA)))), float(np.interp(p[2], u, A)))
     for kod, res in ((CODE[0], .0060), (CODE[1], .0120), (CODE[2], .0300)):
-        v, n, t = M.plate(_yaz('DARTMOON', .0365, .392, 'koseli'), 0, .0005, bevel=.0001 if kod != CODE[2] else 0, res=.003 if kod != CODE[2] else .012); v, t = _sik(v, t, res); P = np.array([yer(p) for p in v]); N = M.unit(S.grad(ALT, P)); P = P + N * (v[:, 2:] + .0004)
-        if kod == CODE[2]: o_ = v[t][:, :, 2].min(1) > .0004; t = t[o_]
+        v, n, t = M.plate(_yaz('DARTMOON', .0385, .455, 'koseli'), 0, .0005, bevel=.0001 if kod != CODE[2] else 0, res=.003 if kod != CODE[2] else .012); v, t = _sik(v, t, res); P = np.array([yer(p) for p in v]); N = M.unit(S.grad(ALT, P)); P = P + N * (v[:, :1] + .0004)
+        if kod == CODE[2]: o_ = v[t][:, :, 0].min(1) > .0004; t = t[o_]
         e = np.einsum('ij,ij->i', np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]), N[t[:, 0]]).sum(); f.add((P, N, t if e > 0 else t[:, ::-1]), 'dark', kod)
 
 
-ORTA = .285  # yazının ortası: kafadan boru boyunca
+ORTA = .330  # yazının ortası: kafadan boru boyunca
 
 
 def kafa_yazi(f):
@@ -135,7 +139,7 @@ def frame():
     K.clamp(f, st(SU - .0125), st(SU + .0010), STR, .0044, 'link', side=-1); return f
 
 
-PARTS = {'frame': frame}; BAKE = {'scale': 0.8}
+PARTS = {'frame': frame, 'sele': lambda: sele(True)}; BAKE = {'scale': 0.8}
 _agiz = lambda C: [F.vec(C[0]), F.vec(M.unit(C[0] - C[1]) + V(0, 0, .25))]
 META = {'ports': {'rear': _agiz(FREN), 'gear': _agiz(VITES)}, 'exit': {'rear': cikis(FREN), 'gear': cikis(VITES)}, 'caliper': KAL, 'caliperBone': 'frame', 'hanger': F.vec(X(dr(-.027, .010), -.0901)), 'post': {'r': .0154, 'top': F.vec(st(SU)), 'dir': F.vec(DIR)}}
 OCCLUDERS = lambda P: {n: bake.Occluder([P[n]]) for n in P}

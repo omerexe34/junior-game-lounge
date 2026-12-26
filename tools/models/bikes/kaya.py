@@ -215,15 +215,16 @@ def gidon_yazi():
     N = on * np.cos(w)[:, None] + up * np.sin(w)[:, None]; P = c + N * (R_ + k + .0008)[:, None]; e = np.einsum('ij,ij->i', np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]), N[t[:, 0]]).sum(); [f.add((P, N, t if e > 0 else t[:, ::-1]), 'dark', kod) for kod in CODE[:2]]; return f
 
 
-def sele():
+def sele(sade=False):
     """Dolgun yanaklı eski usul sele: arkası geniş, burnu aşağı kıvrık; yanaklarında önden arkaya dalgalanan iki turkuaz çizgi ve küçük beyaz marka. Çerçevesi parts/cockpit.py selelerininkidir."""
-    from parts import cockpit as C; import trimesh
+    from parts import cockpit as C; import trimesh  # sade: Wasp'ın selesi, çizgi yerine yanakta tek ince dikiş ve marka
     p = M.Part('sele'); plan = [(0, -116), (20, -121), (42, -127), (60, -122), (74, -106), (78, -84), (73, -60), (59, -36), (45, -12), (35.5, 14), (30, 42), (27, 70), (25, 98), (21.5, 121), (13, 136), (0, 140)]
     spine = [(-127, 13), (-104, 12.5), (-80, 8), (-50, 2.6), (-20, .4), (0, 0), (45, 1.4), (85, 1.2), (108, -5), (126, -14), (140, -24)]
-    Y = C.Cushion(plan, spine, [(-127, 8), (-85, 12), (-40, 12), (0, 10), (60, 8.5), (110, 7.5), (140, 7)], [(-127, -14), (-100, -38), (-60, -45), (-20, -33), (0, -26), (50, -17), (100, -18), (140, -29)],
+    alt = [(-127, -9), (-112, -28), (-88, -41), (-55, -44), (-20, -40), (0, -36), (50, -28), (100, -25), (140, -28)] if sade else [(-127, -14), (-100, -38), (-60, -45), (-20, -33), (0, -26), (50, -17), (100, -18), (140, -29)]
+    Y = C.Cushion(plan, spine, [(-127, 8), (-85, 12), (-40, 12), (0, 10), (60, 8.5), (110, 7.5), (140, 7)], alt,
                   [(-127, 4), (-80, 7), (-40, 6), (0, 2), (60, 0), (140, 0)], [(-127, 1), (-108, 1.5), (-80, 2.4), (-20, 2.6), (36, 2.0), (66, 1.0), (88, 0), (140, 0)], [(-127, 30), (-60, 24), (0, 18), (60, 14), (140, 11)], 3.4, .12, 6.5)
     C.saddle_base(p, Y, socket=((31, -23, -78), (34, -13, -97), (0, -26.5, 104)))
-    C.rails(p, [(8, -26, 106), (13, -30, 86), (20, -34, 52), (22, -35, 28), (22, -35, 0), (22, -35, -34), (25, -32, -57), (31, -23, -82), (33.5, -16, -95)], mat='ano'); C.seat_head(p, -35, 12.5)
+    C.rails(p, [(8, -26, 106), (13, -30, 86), (20, -34, 52), (22, -35, 28), (22, -35, 0), (22, -35, -34), (25, -32, -57), (31, -23, -82), (33.5, -16, -95)], mat='ano'); sade or C.seat_head(p, -35, 12.5)
     v, n, t, m, kp = p.arrays(); mesh = trimesh.Trimesh(v, t[np.isin(m[t].min(1), [M.MID['saddle']]) & (kp[t].max(1) <= 2)], process=False)
     def in_(c, d):
         """c noktasından d yönüne: kılıfın yüzü ve dikmesi."""
@@ -236,12 +237,17 @@ def sele():
         """pts: (z, yanaktan yukarı açı derece): boyuna yer ve bakış açısı; çizgi oraya iner."""
         z, a = S.spread([q[0] for q in pts], 48), np.radians(S.spread([q[1] for q in pts], 48)); H = [in_(V(0, -.018, zz), V(-e * np.cos(aa), -np.sin(aa), 0)) for zz, aa in zip(z, a)]; H = [q for q in H if q]
         P, N = np.array([q[0] for q in H]), np.array([q[1] for q in H]); T = M.unit(np.gradient(P, axis=0)); Y_ = M.unit(np.cross(T, N)); k = np.interp(np.arange(len(P)), [0, 6, len(P) - 9, len(P) - 1], [.3, 1, 1, .3])[:, None] * w / 2; q = len(P)
-        A = np.concatenate([P + Y_ * k + N * .0002, P + N * .0009, P - Y_ * k + N * .0002]); yon(A, np.tile(N, (3, 1)), np.array([x for r in (0, 1) for i in range(q - 1) for x in ((r * q + i, r * q + q + i, r * q + i + 1), (r * q + i + 1, r * q + q + i, r * q + q + i + 1))]), ('stem', 0))
-    for e in (1, -1):
+        A = np.concatenate([P + Y_ * k + N * .0002, P + N * .0009, P - Y_ * k + N * .0002]); yon(A, np.tile(N, (3, 1)), np.array([x for r in (0, 1) for i in range(q - 1) for x in ((r * q + i, r * q + q + i, r * q + i + 1), (r * q + i + 1, r * q + q + i, r * q + q + i + 1))]), ('alloy', 1) if sade else ('stem', 0))
+    for e in (1, -1) if sade else ():
+        serit(e, [(-.040, -6), (-.041, 14), (-.030, 28), (.0, 36), (.045, 45), (.085, 43), (.104, 26), (.110, 6)], .0017)
+        v, n, t = M.plate(_yaz('CHROMA', .0075, .0580, 'yatik'), 0, .0003, bevel=.00003, res=.0030); v, t = _sik(v, t, .0040); H = [in_(V(0, -.0085 + b_, .012 - e * u), V(-e, 0, 0)) for _, u, b_ in v]
+        yon(np.array([q[0] + q[1] * .0008 for q in H]), np.array([q[1] for q in H]), t, ('steel', CODE[0]))
+    for e in () if sade else (1, -1):
         serit(e, [(-.112, 47), (-.090, 34), (-.062, 24), (-.034, 24), (-.004, 35), (.030, 47), (.064, 50), (.096, 42), (.116, 26), (.127, 8)], .0056); serit(e, [(-.078, 22), (-.056, 13), (-.030, 12), (-.004, 20), (.022, 31), (.042, 38)], .0050)
         v, n, t = M.plate(_yaz('BELLONA', .0052, .0300, 'dar'), 0, .0003, bevel=.00003, res=.0030); v, t = _sik(v, t, .0040); H = [in_(V(0, -.0125 + b_, .058 - e * u), V(-e, 0, 0)) for _, u, b_ in v]
         if any(q is None for q in H): print('sele yazısı boşa düştü')
         else: yon(np.array([q[0] + q[1] * .0008 for q in H]), np.array([q[1] for q in H]), t, ('label', CODE[0]))
+    if sade: q = M.Part('sele'); C.seat_head(q, -35, 12.5); return q.merge(p, np.diag([1, 1, .96]), [0, 0, .024])  # sele direğin önüne sürülüdür
     return p
 
 
