@@ -123,6 +123,7 @@ Dokunmatik kontrol DOM'u arayüzündür ve `input.touch = {steer:-1..1, pitch:-1
 - Telefon hoparlörü 450 Hz'in altını çalmaz: her sesin asıl gücü 500-1500 Hz'dedir, altı yalnız kulaklık içindir. Yeni sesi `dev/ses-olcum.mjs` ile ölç; "hoparlör" sütunu telefonda duyulanı verir.
 - `ride.js` süren sesler (rüzgâr 7 m/s'de başlar ve hızla büyür, lastik, gövde, cırcır), `stairs.js` merdiven, `moves.js` havadaki hareketler, `shots.js` tek vuruşluklar ve olay bağları, `mixer.js` yollar, ses sınırı (zayıf 22, dokunmatik 30, masaüstü 56), iniş kısması (`dip`: 4 dB, 120 ms) ve havada açılan müzik süzgeci (`sky`). Ödül ve kombo notaları müziğin o anki makamındandır.
 - Ortak basamak vuruşu (`game/stair-beat.js`): tekerler saniyede 17-37 basamağa vurur, tek tek çalınsa uğultu olur. Ses, görünen takırtı ve toz her n'inci basamakta birleşir (saniyede en çok 10,5), arka teker 0,4 vuruş sonra gelir. Merdivene tepki veren her şey bunu kullanır, kendi saatini kurmaz.
+- Arkadaş konuşurken `audio.under(true)` bütün oyunu 6 dB indirir. Konuşmanın kendi ses bağlamı vardır (`src/net/voice.js`, docs/ONLINE.md "Konuşmanın oyun yanı"); sürüşte düğmesi duraklatın solundadır (`ui/ses.js`).
 - Ağırlık sessizlikten doğar: uçuş boyunca süren sesler kısılır, iniş `heft` ile büyür (0,8 m ile 3 m arasında ~7 dB). Rüzgâr 7 m/s'den önce yoktur, 13'te lastikle eşittir, 17'den sonra öne geçer; pedal her vuruşta bir çekiş, fren bastıkça büyüyen bir sürtünme, sınırdaki lastik tutup bırakan bir hışırtıdır.
 
 ## `game/fx.js`: `createFx({scene, renderer, ground})`
