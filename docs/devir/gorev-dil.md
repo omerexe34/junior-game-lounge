@@ -1,5 +1,7 @@
 # Task "dil": languages and global texts (worktree $S/w-dil, branch yap/dil, scratch $S/yap/dil)
 
+**State on 26 December: part 1 is done** (English source, Turkish table, setting, Android shell, permanent test). What is left is part 2 below. Other teams add strings at the same time; the coordinator calls a last translation round before the release, so make adding a string to all languages cheap (one command that lists what is missing per language).
+
 ## Goal
 A player anywhere in the world opens the game and it speaks their language; nobody notices that it was once a Turkish game. English is the source, Turkish one of the translations.
 

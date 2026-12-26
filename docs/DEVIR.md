@@ -6,7 +6,7 @@ Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi 
 Oyunun sahibi Türkçe konuşur, teknik değildir, Android telefonda oynar. Soru sorulmasını istemez: karar ver, yap, kısa ve sade Türkçe anlat.
 
 1. **Oynama hissi, harita ve modeller** her şeyden önce gelir. Harita bir merdiven şehri olacak; en sevilen şey merdivenden merdivene transfer atlamak. Bisiklet merdivene tam oturarak inmeli, bu bir zevk olmalı.
-2. **Kasklar** ve yüz: çok iyi olmalı (eskileri beğenilmedi). Bisiklet, kask, gözlük, koruma modelleri bir sürücünün ilk bakışta tanıyacağı ürün sınıflarına benzer; adlar uydurmadır, gerçek marka ve logo yoktur.
+2. **Bisikletler ve kasklar gerçek büyük markalarınkine iyice benzesin, hatta aynı dursun; yalnız ad değişsin** (oyuncunun 26 Aralık'ta iki resimle yazdığı istek: Fox yerine ROX, YT yerine DR). Logolar kendi çizimimizdir. Ayrıntı ve adlar: `docs/devir/adlar.md`. **Kasklar** ve yüz: çok iyi olmalı (eskileri beğenilmedi). Bisiklet, kask, gözlük, koruma modelleri bir sürücünün ilk bakışta tanıyacağı ürün sınıflarına benzer; adlar uydurmadır, gerçek marka ve logo yoktur.
 3. **Kasma ve donma olmayacak**, görüntü yine de çok iyi olacak.
 4. **Global oyun:** Türkiye'ye özel hiçbir şey yok. Dil desteği var.
 5. **Online oyun ve hesap açma.** Sunucuyu (VDS) oyuncu alacak.
@@ -19,7 +19,7 @@ Oyunun sahibi Türkçe konuşur, teknik değildir, Android telefonda oynar. Soru
 - Yeni oturum kendine başka bir dal açabilir. Hangi dalda olursan ol, `claude/upbeat-newton-t1ig26` dalının ucundan başla.
 - İlk iş: `npm ci` (paketler depoda yoktur), sonra `npm test`.
 - Dalın ucu bütün alanların birleşmiş hâlidir: yeni şehir, sürüş hissi, tempo, yeni yüz ve kasklar, pişmiş dünya, dil düzeni, sunucu. Alan dallarının (`yap/*`) uçları bu dalın geçmişinde ebeveyn olarak durur.
-- Ortak iş kuralları ve alanların görev metinleri: `docs/devir/` (İngilizce; ekiplere verilen hâliyle). İçlerindeki `$S`, geçici çalışma klasörüdür. Adlar: `docs/devir/adlar.md`.
+- Ortak iş kuralları ve alanların görev metinleri: `docs/devir/` (İngilizce; ekiplere verilen hâliyle; `ortak.md` kurallar, `gorev-*.md` alanlar, şehrin görünüşü `gorev-sehir.md`). İçlerindeki `$S`, geçici çalışma klasörüdür. Adlar: `docs/devir/adlar.md`.
 
 ## 3. Alanların durumu
 

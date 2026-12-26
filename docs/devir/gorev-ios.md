@@ -1,5 +1,7 @@
 # Task "ios": the iPhone app (worktree $S/w-ios, branch yap/ios, scratch $S/yap/ios)
 
+**State on 26 December: nothing is built yet.** The game folder comes from `npm run app` (`www/`: `index.html`, `oyun.js`, `veri/*`, `dunya-*.bin`); see `docs/MIMARI.md` "Pişmiş dünya" for how it must be served.
+
 ## Goal
 The same game as a proper iOS app, ready to be built, signed and sent to TestFlight/App Store by somebody who has an Apple developer account; no Mac is available here, so correctness must come from care, from checks on Linux and from a CI build on a macOS runner.
 

@@ -1,30 +1,35 @@
-# Junior Freeride, stage 4: shared note (26 December). Read this completely; it overrides older notes where they differ.
-S = your own scratch folder (work copies `$S/w-<area>`, notes `$S/rapor`); the paths below are from the first session, adapt them.
+# Junior Freeride: shared note for every team (26 December, second session). Read it completely; it overrides older notes where they differ.
 
-## The player's new order (translated, their words are the measure)
-"Don't use anything related to TR (Turkey), the game will be global too. Add language support as well, do everything. Add online play too, I will get a VDS (server). And prepare the game directly as an APK and for iOS, there will be no website. Set up account creation and so on. But right now much more important: the RIDING FEEL, the MAP and the MODELS. The map is not good, there are too few stairs. The important thing is stairs, and transfers off stairs feel very good to people. And the helmets are terrible right now. Make these good."
-Earlier words that still hold: no lag, no freezing; really good graphics; realistic; UX/UI must not look like AI slop; easy to play; joy; models a rider recognises at first sight as that class of product, every name invented, never a real mark or logo; changeable bike parts; "keep going without stopping".
+`S=/tmp/claude-0/s/152669943713/scratchpad` in this session. Your worktree is `$S/w-<area>` (branch `yap/<area>`), your scratch folder `$S/yap/<area>`. In a later session adapt the paths.
 
-## Consequences for everybody
-1. The game is GLOBAL. Source language of all player-visible text (code and data) is ENGLISH, wrapped in `t('...')` / `tn('...|...', n)` from `src/i18n/index.js` (read its header). Turkish and the other languages are tables. Never write a Turkish text for the player into code again. Names of places and products: $S/rapor/adlar.md.
-   Code comments and commit messages stay Turkish, as in the rest of the repository.
-2. There is NO WEB PAGE any more: only the Android app (APK/AAB, WebView shell in android/) and the iOS app (WKWebView shell in ios/). The single html file built by tools/build.mjs stays as the test vehicle and is packed into the apps. The 16 MB page limit is gone; the download should still stay small (whole app below about 60 MB), and phone budgets (draws, triangles, memory, no lag) hold unchanged.
-3. The city is being rebuilt from scratch as a city of stairs (worktree w-harita, by the coordinator). Do not touch src/world/town*.js; do not polish old town places.
+## What the player wants (translated, their words are the measure)
+- "The riding feel, the MAP and the MODELS are what matters. The important thing is stairs, and transfers from stair to stair feel very good to people. The helmets must be very good. No lag, no freezing, and still really good graphics. Realistic. The game will be global: nothing related to Turkey. Languages, online play, accounts, APK and iOS. Changeable bike parts. The interface must not look as if an AI made it."
+- New, today, with two photos (`/root/.claude/uploads/9872b039-cd76-58c7-bf43-4df147afda86/692c6590-image.jpg`: a two-tone full-face helmet, white back, graphite front, green emblem, mesh cheek vent; `.../a189f0b4-image.jpg`: a white DH bike, orange fork lowers, gold stanchions, orange coil, aggressive black tyres with white lettering, slim kicked-up saddle): "Make the bikes and helmets look like these real brands, even the same, but do not write the brand: instead of Fox write Rox, instead of YT write DR, and so on."
+- The player is not technical, plays on an Android phone in landscape with two thumbs, and does not want questions. Decide, do it, do it well.
 
-## Who works where now
-- coordinator: w-ana (integration, yap/ana), w-harita (new city: src/world/town*.js, layout, town data, routes, map picture), changeable parts (w-parca).
-- his (w-his): riding feel. tempo (w-tempo): smoothness. kask (w-kask): face, helmets, goggles, protection. pismis (w-pismis): baked world pack.
-- dil (w-dil): languages and global texts. online (w-online): server, network client, accounts. ios (w-ios): iOS shell.
+## The game in one paragraph
+three.js r186, plain ES modules, Android WebView shell (`android/`), server (`server/`). City of stairs "Scalara" by the sea: ten terraces, 440 steps from top to harbour, 108 stairs, 34 transfers, four main lines (A The Cascade, B Zipper, C Overpass, D The Elbows); a mountain with downhill trails above it, a quarry bike park, olive terraces. Read `docs/DEVIR.md` (state), the sections of `docs/MIMARI.md` that concern you (`grep -n '^#' docs/MIMARI.md`), `docs/MODELLER.md` for models, `docs/devir/adlar.md` for every name.
 
-## Rules (they did not change)
-- Work only in your worktree and on your branch. Commit every finished piece at once: small commits, Turkish message, ending with the attribution lines your own session gives you.
-  A usage limit can end you at any moment without warning; only commits survive. Never leave more than about 20 minutes of work uncommitted.
-- No pushes, no pull requests, nothing sent to outside services. No personal data anywhere (never the user's name or e-mail address). Never an AI model identifier in code, comments or commits (the trailer above is the only exception). No secrets or keystores in commits.
-- Never `git stash`, `git gc`, `git worktree`. Never `rm -rf` with a variable in the path: make new folders instead. Stop only processes you started. Do not commit node_modules, .claude, .preview, __pycache__, built html.
-- The machine has 4 cores and many users. Browser runs only through the queue: `$S/sira.sh timeout 110 node tools/play.mjs <script> --size 844x390 --touch --q low|mid --dpr 1 --url <page.html>` (a script exports `async h => {}`: h.load(), h.start(), h.sim, h.shot(name), h.eval, h.page, h.log). Build the page once per change: `node tools/build.mjs $S/yap/<area>/x.html` (first argument = output path, never a flag). Keep commands under about a minute, print little, at most two processes at once, no `sleep` loops, no `pgrep` loops.
-- Tests: `node --import ./tools/node-assets.mjs --test tests/<file>.test.mjs`; the files near your change while working; the whole suite once at the end: `$S/testler2.sh 280 <your worktree>`. A commit must leave the suite green; change tests when behaviour changes on purpose.
-- Read docs/MIMARI.md (architecture contract: axes, budgets, two render paths, workers, tools, UI rules). Code style: compact lines, comments that explain WHY, no needless abstraction, no dead code, match the file you are in.
-- UI rules (tests/ui-cizim.test.mjs): border-radius only 0/2/3/4px/50%/inherit, no blur/filter/text-transform/letter-spacing, two fonts (`--yazi`, `--boya`), no dead css classes, no emoji, short plain words. The game's own look: enamel street signs, painted wood, paper maps. If an element could sit in any other app unchanged, it is probably slop: make it belong here or leave it out.
-- Look at every picture you make with the Read tool, at the size a phone shows it, and be your own hardest critic.
+## Rules
+1. **Work only in your worktree and on your branch.** Commit every finished piece at once: small commits, Turkish message, ending with exactly these two lines:
+   ```
+   Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+   Claude-Session: https://claude.ai/code/session_01QGDncnNqMoXV6xhFsRfsuD
+   ```
+   A usage limit can end you at any moment without warning; only commits survive. Never leave more than about 20 minutes of work uncommitted.
+2. **No pushes, no pull requests, nothing sent to outside services** (npm, PyPI and Ubuntu packages may be downloaded when really needed). No personal data, no secrets, no keystore, no AI model identifier anywhere in files or commits (the trailer above is the only exception): the repository is public.
+3. Never `git stash`, `git gc`, `git worktree`, `git reset --hard` on work you did not commit. Never `rm -rf` with a variable in the path. Stop only processes you started. Do not commit `node_modules`, `.preview`, built html, `www/`.
+4. **Source language of all player-visible text is English, inside `t('...')` / `tn('...|...', n)`** (`src/i18n/index.js`); data tables keep plain English strings and whoever shows them calls `t()`. Add the Turkish translation to `src/i18n/tr.js` for every new string (`tests/dil.test.mjs` tells what is missing). Texts are short and plain: no semicolons, no dashes as punctuation, no ellipsis, no emoji. Code comments and commit messages are Turkish, in the style of the file you are in: compact lines, comments that explain WHY, no dead code, no needless abstraction.
+5. **The machine has 4 cores and about ten teams.** Everything that opens a browser, and every model bake, goes through the queue: `$S/sira.sh timeout 110 node tools/play.mjs <script> --size 844x390 --touch --q mid --dpr 1 --url <page.html>` (a queue slot can take minutes: give your Bash call `timeout: 600000`). Build your page once per change: `node tools/build.mjs $S/yap/<area>/x.html` (first argument = output path, never a flag). A script exports `async h => {}` with `h.load() h.start() h.sim() h.shot(name) h.eval() h.page h.log()`. Print little. No `sleep` loops, no `pgrep` loops, at most one heavy process of yours at a time.
+6. **Tests:** while working only the files near your change: `node --import ./tools/node-assets.mjs --test tests/<file>.test.mjs`. The whole suite once at the end: `$S/testler.sh <your worktree>` (serialised, about 2 minutes, prints only failures). Change a test when behaviour changed on purpose, never to hide a defect.
+   Red at the base, not yours unless your task says so: binis (3), dil (2, `src/core/flow.js`), feel-ride (2, camera), his (2), ilk-oturum "final", life "güvercinler", missions-economy (2), ui-cizim "sözler sade".
+7. **Generated files** (`src/world/town-walks.js`, `src/world/layer-packs.js`, `src/game/teslim-yol.js`, `src/ui/pafta-veri.js`, `assets/kart/*`, `assets/foto/*`, `index.html`): do not commit them unless your task says so; the coordinator regenerates them after merging. A test that only says "regenerate" may stay red in your branch: name it in your report.
+8. **Performance is a promise:** phone budgets are in `docs/MIMARI.md` "Bütçe" (low <= 80 draws and 140 thousand triangles, mid <= 120 and 260 thousand; no new shader program while riding; nothing allocated per frame). If you add, measure before and after (`dev/harita/yuk.mjs` with `play.mjs`, `--q mid` and `--q low`).
+9. **Look at every picture you make** with the Read tool at the size a phone shows it, and be your own hardest critic: would a player who sees it for one second say "wow, I want to ride there / I want that"? If something looks like a cardboard box, a repeated stamp, a flat colour field or a random scatter, it is not finished. Compare before and after.
+10. UI rules (`tests/ui-cizim.test.mjs`): radius only 0/2/3/4px/50%/inherit, no blur, filter, text-transform, letter-spacing, two fonts, no dead css, no emoji. The interface is made of the game's own things: enamel street signs, painted wood, paper maps.
+11. If you find a bug outside your area: fix it when it is a line or two and nobody owns the file right now, otherwise write it into your report with file, line and cure.
 
-## Known red at the base 710fb93 (their owners are fixing them, ignore them): feel-assist "kararlı kıran parmak", feel-ride "uzun hareketli uçuş" and "denizden dönüş", ilk-oturum "final", tempo "iki netlikten F ve B".
+## Useful tools
+- `dev/harita/hat-foto.mjs`: a main line from the rider's eyes every 22 m (`D=folder HAT=A,B,C,D ADIM=22`), `gez.mjs`: fixed views and four aerial views, `atlayis-foto.mjs`: every transfer from the rider's eyes, `yuk.mjs`: draws and triangles at 20 places, `surus` `tek` `duz` `zincir` `yeralti` `yarik` `hucre`: robots without a browser (headers explain them).
+- Contact sheet: `montage a.jpg b.jpg ... -tile 3x -geometry 600x277+4+4 sheet.jpg`.
+- `dev/feel-olcum.mjs` (novice robots), `tools/hitch.mjs`, `tools/perf.mjs`, `tools/models/look.mjs` (rider, gear and bike in the game's own renderer), `tools/preview.mjs` (any module).

@@ -1,5 +1,7 @@
 # Task "online": play together, accounts, server (worktree $S/w-online, branch yap/online, scratch $S/yap/online)
 
+**State on 26 December: part 1 (server, `server/`, `src/net/codec.js`, `src/net/clock.js`, `docs/ONLINE.md`, installer, tests) is done.** What is left is part 2, the game side. New screens follow the look of the present ones (`src/ui/*.js`, `style.css`).
+
 ## Goal
 Friends in different places ride the same city together: they see each other live, ride behind each other, race each other. The player (not technical, phone only) rents a VDS and starts the server with ONE command. Without internet, without a server, without an account the game is exactly as good as today: no waiting, no nagging, no error.
 

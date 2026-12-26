@@ -1,0 +1,16 @@
+# Task "parca": changeable bike parts
+
+Files: `src/data/catalog.js` (new `src/data/parts.js`), `src/models/bike-spec.js bike-build.js bike.js paint.js bike-kit.js wheel.js`, `src/ui/garaj.js`, `src/game/store.js savecode.js`, try-ride in `main.js`, `tests/`. Draft data: `docs/devir/parca-taslak.js` (old Turkish names: replace by `adlar.md`). Team bisiklet works at the same time on frames, forks, tyres and liveries (`tools/models/**`, `assets/models/*.bin`, `livery.js`, `bike-art.js`, `logos.js`): keep your edits there minimal, new model variants you need (bars, saddles, pedals) you build yourself in `tools/models/parts/cockpit.py` and `drive.py`.
+
+The player wants: "changeable bike parts": fork, shock, brakes, tyres, rims, bar, grips, saddle, pedals, frame paint in two colours.
+
+1. **Slots:** group `bisiklet` (bike, paint, second colour) and group `parca` (fork, shock, brakes, tyres, rims, bar, grips, saddle, pedals). Every slot has a free factory part `<prefix>orj`: the bike's own.
+2. **Fit classes** dh, enduro, trail, dirt (`partClass`): a double crown fork only on a double crown bike, a shock only on a full-suspension bike. What does not fit is not shown as buyable for this bike ("fits: ..." in one line where it helps).
+3. **Geometry** `makeSpec(item, { fork, shock })`: the head tube stays, the length and angle of the fork change; wheels stay on the ground; cables, brake hose, crown and stem follow; the model cache key contains the parts. Every combination of 11 bikes and all fitting parts must be free of gaps and collisions through the whole travel: a test runs through all of them.
+4. **Every bike keeps its own build:** save version 3, `data.builds[bikeId]`, `MIGRATE[2]`; in the same step the race times of the old town are cleared (the map changed; medals and money stay). Save code, repair of broken saves, try-ride, rival ghosts and parked bikes follow. Nothing a player bought may ever disappear: tests with saves of version 1 and 2.
+5. **It must be felt:** small, honest differences in the ride (`stats` plus `add`), shown in the garage by one short word and a bar that moves; a coil calms rough stairs, an air shock jumps higher, big brakes stop shorter, soft tyres hold corners.
+6. **Garage:** a rider's workbench, not a web shop: tap the part on the bike or its hook on the wall, the camera goes there, parts hang as real little pictures, colours are paint cards, price tag on a string, fitted part marked. Works at 844x390, 740x360 and 390x844, two thumbs, nothing under 48 px. The part changes on the bike at once (preview before buying).
+7. **Colour:** frame colour and second colour (letters, lines, fades) from about 14 to 18 good colours each, matt or gloss, never unreadable (letter contrast is kept automatically).
+8. Prices and levels in the economy of `missions-econ.js` (`tests/missions-economy.test.mjs`): the first own part after two or three rides, the best ones late.
+9. Names, short descriptions (at most five words) English plus Turkish in `tr.js`.
+10. Proof: sheet of one bike in six builds, of one bike in twelve colour pairs, pictures of the garage in three sizes, tests green, time to swap a part under 100 ms on the main thread (`core/slice.js`).
