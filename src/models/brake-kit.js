@@ -4,6 +4,7 @@ import { pack } from './packs.js';
  * Frenler: katalogdaki parçanın (data/parts.js) model alanı -> paket, parça adları ve yüzeyler.
  * Pakette her fren <ad>.body ve .blade (sol kol; sağdaki aynasıdır), .yaziL ve .yaziR (iki kolun baskısı) ve .cal (kaliper) parçalarıdır; ölçüleri meta[ad]'dadır (tools/models/parts/fren_ortak.py meta).
  * use: gövdesi başka kalıptan gelen parçalar ({ body, blade, cal }: kalıbın adı; kolun ölçüleri body'den, kaliperinkiler cal'dan; kendi baskısı yoksa baskı da body'den).
+ * kal: kaliper başka paketteyse [paket, parça].
  * look: malzeme -> [renk, pürüz, metal, vernik] ya da bisikletin ortak malzemesinin adı (rengi değişmeyecek parça için: palette yer 44'tür). lever kolun ağzı, brake gövdeler, brakeC renkli küçük parçalar, brakeL baskı. tint: parçanın kendi renginin (color) boyadıkları.
  */
 const siyah = ['#18191b', 0.5, 0.1], kol = ['#3a3d43', 0.3, 0.85], neon = [null, 0.45, 0, 0.3], beyaz = ['#e9e9e6', 0.5, 0];
@@ -13,6 +14,7 @@ export const BRAKE = {
   m5: { pack: 'fren_magma', use: { body: 'm7', blade: 'm5', cal: 'm5' }, tint: [], look: { lever: ['#4a4d54', 0.36, 0.8], brake: siyah, brakeC: ['#3a3d42', 0.4, 0.8], brakeL: ['#c9cbcd', 0.5, 0] } },
   gustaf: { pack: 'fren_magma', tint: ['brakeC'], look: { lever: kol, brake: ['#1d1e21', 0.46, 0.35], brakeC: neon, brakeL: beyaz } },
   saynt: { pack: 'fren_shimada', tint: ['brakeC'], look: { lever: ['#3c3f45', 0.32, 0.85], brake: ['#1e1f23', 0.42, 0.6], brakeC: [null, 0.36, 0.55, 0.4], brakeL: beyaz } },
+  guild: { pack: 'fren_stram', kal: ['brakes', 'cal_h4'], tint: [], look: { lever: ['#17181b', 0.2, 0.85, 0.6], brake: ['#17181b', 0.2, 0.8, 0.6], brakeC: ['#c3c7cc', 0.3, 0.95], brakeL: ['#f1f1ee', 0.5, 0] } },
 };
 /** Tablodaki ortak malzemeler: { paketteki ad: ortak ad } (builder.js part swap). */
 export const shared = look => Object.fromEntries(Object.entries(look || {}).filter(([, v]) => typeof v === 'string'));
@@ -21,7 +23,7 @@ const OLD = { mech: ['lever_mech', 'cal_mech', 0.017, 0.03], hyd2: ['lever_h2', 
 
 /** -> { L, K: kolun ve kaliperin paketi, body, blade, print: [sol, sağ] | null, cal: parça adları, meta, cable: telli mi, swap: ortak malzemeler }. */
 export function brakeParts({ model }) {
-  const B = BRAKE[model]; if (B) { const P = pack(B.pack), { body: n = model, blade = n, cal = n } = B.use || {}, w = P.has(model + '.yaziL') ? model : n; return { L: P, K: P, body: n + '.body', blade: blade + '.blade', print: P.has(w + '.yaziL') ? [w + '.yaziL', w + '.yaziR'] : null, cal: cal + '.cal', meta: { ...P.meta[n], cal: P.meta[cal]?.cal }, cable: !!B.cable, swap: shared(B.look) }; }
+  const B = BRAKE[model]; if (B) { const P = pack(B.pack), K = B.kal ? pack(B.kal[0]) : P, c = B.kal?.[1], { body: n = model, blade = n, cal = n } = B.use || {}, w = P.has(model + '.yaziL') ? model : n; return { L: P, K, body: n + '.body', blade: blade + '.blade', print: P.has(w + '.yaziL') ? [w + '.yaziL', w + '.yaziR'] : null, cal: c || cal + '.cal', meta: { ...P.meta[n], cal: c ? K.meta[c].hose : P.meta[cal]?.cal }, cable: !!B.cable, swap: shared(B.look) }; }
   const [lever, cal, l, k] = OLD[model] || OLD.mech, L = pack('cockpit'), K = pack('brakes'); return { L, K, body: lever + '.body', blade: lever + '.blade', print: null, cal, meta: { ...L.meta[lever], cal: K.meta[cal]?.hose, back: [l, k] }, cable: lever === 'lever_mech' };
 }
 /** Frenin malzemeleri: { ad: { color, rough, metal, coat } }. */

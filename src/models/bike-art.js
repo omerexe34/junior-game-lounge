@@ -71,7 +71,7 @@ const ART = {
   },
   /** Rockraider Street: mat siyahın üstünde gri, dar harfli marka alt boruyu göbekten boynuna dek doldurur; boyunda küçük beyaz künye. */
   kaya(s, dt) {
-    s.along('ROCKRAIDER', dt, 0.170, 0.0360); s.along('STREET 26', dt, 0.402, 0.0095, { off: -0.012 });
+    s.along('ROCKRAIDER', dt, 0.172, 0.0385); s.along('STREET 26', dt, 0.402, 0.0095, { off: -0.012 });
   },
   /** Ferrum Billy Goat: ince krom boruda boyunca siyah marka (yazı borunun yanından taşmaz, yoksa kıvrımda uzar), üst boruda çatalın renginde küçük model adı. */
   keci(s, dt, tt) {

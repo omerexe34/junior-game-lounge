@@ -177,20 +177,29 @@ def far_egik():
     a = np.radians(20); R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); q = V(0, GY, STEM); return M.Part('far').merge(far(), R, q - R @ q)
 
 
-# Alt bacakların köprüsü: düz tepeli, köşeli kemer (dış x, dış y, iç x, iç y, ön z, arka z, kalanı kalıp ölçüsü)
-KEMER = [(0, .4040, 0, .3815, .0705, .045, .007, .006, .006, .006, .0085, .0075, 0, .015), (.020, .4038, .018, .3813, .0704, .045, .007, .006, .006, .006, .0085, .0075, 0, .015),
-         (.042, .4024, .036, .3800, .0700, .045, .0072, .006, .006, .006, .0087, .0076, 0, .013), (.0575, .3940, .0455, .3735, .0690, .045, .0076, .0064, .0064, .0062, .0091, .0078, 0, .010),
-         (.0690, .3740, .0490, .3590, .0665, .045, .0082, .0072, .0068, .0066, .0097, .0083, 0, .008), (.0780, .3460, .0505, .3360, .0620, .044, .0088, .0082, .0074, .0072, .0103, .0089, 0, .003),
-         (.0835, .3120, .0515, .3050, .0545, .026, .0092, .010, .0078, .0084, .0107, .0093, 0, 0), (.0842, .2750, .0525, .2720, .0455, .018, .0092, .013, .008, .010, .0107, .0095, 0, 0),
-         (.0830, .2350, .0535, .2350, .0355, .012, .0092, .014, .008, .011, .0107, .0095, 0, 0)]
+# Alt bacakların köprüsü: tepesi düz, iki köşesi kırık, geniş yanaklı kemer; dış pah köşeden bacağın ortasına inen uzun çizgiyi verir. Kolun dibi ağızda bacağın dış yüzüne taşar, aşağıda sivrilip bacağa gömülür.
+# satır: dış x, dış y, iç x, iç y, ön z, arka z, dış pahın eni ve boyu, iç pahın eni ve boyu, dış çıta, iç çıta, oyuk, arka oyuk
+KEMER = [(0, .4060, 0, .3835, .0705, .045, .0105, .0060, .004, .004, .0112, .0046, 0, .015), (.018, .4054, .017, .3833, .0705, .045, .0105, .0062, .004, .004, .0112, .0046, 0, .015),
+         (.0360, .4030, .0320, .3800, .0702, .045, .0112, .0068, .004, .004, .0119, .0046, 0, .014), (.0500, .3940, .0400, .3720, .0690, .045, .0125, .0078, .004, .004, .0132, .0046, 0, .012),
+         (.0665, .3790, .0455, .3560, .0660, .045, .0145, .0096, .004, .004, .0152, .0046, 0, .010), (.0810, .3640, .0490, .3380, .0610, .042, .0180, .0120, .0045, .0045, .0187, .0051, 0, .004),
+         (.0935, .3490, .0510, .3160, .0535, .020, .0235, .0150, .0055, .0055, .0242, .0061, 0, 0), (.0915, .3180, .0500, .2960, .0470, .010, .0225, .0125, .0075, .0065, .0232, .0081, 0, 0),
+         (.0860, .2750, .0510, .2650, .0425, .008, .0160, .0100, .0085, .0070, .0167, .0091, 0, 0), (.0770, .2250, .0600, .2250, .0385, .008, .0060, .0040, .003, .003, .0067, .0036, 0, 0)]
 
 
-def masa():
-    """Bu bisikletin çatalı 35 serisinin sade kardeşidir: bacaklar parts/forks_rokko.py altin35_lowers, kemeri düz tepeli ve köşeli."""
+def _dokum(ad):
+    """35 serisinin kalıbı, bu çatalın kemeriyle ve tacıyla: dövme kollar ortadan bacaklara iner, altları kavislidir."""
     from parts import forks_rokko as R
-    asil = R.serit.bridge; R.serit.bridge = lambda keys, *a, **k: asil(KEMER, *a, soft=.0055, **k)
-    try: return R.altin35_lowers()
-    finally: R.serit.bridge = asil
+    kemer, tac, kapak = R.serit.bridge, R.fork_crown, R.caps
+    R.caps = lambda p, d, y, *a, **k: kapak(p, d, -.0170, *a, **k)
+    R.serit.bridge = lambda keys, *a, **k: kemer(KEMER, *a, **{**k, 'soft': .0060, 'bevel': .0026})
+    KOL = [(0, .0345, -.0282, -.0080, -.0290, .006, .006, 0), (.016, .0340, -.0270, -.0084, -.0290, .006, .006, 0), (.028, .0350, -.0195, -.0104, -.0304, .007, .007, 0), (.041, .0372, -.0090, -.0148, -.0360, .008, .008, 0), (.054, .0398, -.0040, -.0192, -.0446, .009, .009, 0), (.0685, .0402, -.0030, -.0212, -.0482, .009, .009, 0)]
+    R.fork_crown = lambda p, d, Y, y0, y1, base, keys, *a: tac(p, d, .0232, -.0495, -.0170, base, KOL, *a)
+    try: return getattr(R, ad)()
+    finally: R.serit.bridge, R.fork_crown, R.caps = kemer, tac, kapak
+
+
+def masa(): return _dokum('altin35_lowers')
+def tac(): return _dokum('altin35_crown')
 
 
 def halka():
@@ -210,7 +219,7 @@ def sele():
     """Dolgun yanaklı eski usul sele: arkası geniş, burnu aşağı kıvrık; yanaklarında önden arkaya dalgalanan iki turkuaz çizgi ve küçük beyaz marka. Çerçevesi parts/cockpit.py selelerininkidir."""
     from parts import cockpit as C; import trimesh
     p = M.Part('sele'); plan = [(0, -116), (20, -121), (42, -127), (60, -122), (74, -106), (78, -84), (73, -60), (59, -36), (45, -12), (35.5, 14), (30, 42), (27, 70), (25, 98), (21.5, 121), (13, 136), (0, 140)]
-    spine = [(-127, 7), (-104, 8), (-80, 6), (-50, 2.6), (-20, .4), (0, 0), (45, 1.4), (85, 1.2), (108, -2.6), (126, -9), (140, -16)]
+    spine = [(-127, 13), (-104, 12.5), (-80, 8), (-50, 2.6), (-20, .4), (0, 0), (45, 1.4), (85, 1.2), (108, -5), (126, -14), (140, -24)]
     Y = C.Cushion(plan, spine, [(-127, 8), (-85, 12), (-40, 12), (0, 10), (60, 8.5), (110, 7.5), (140, 7)], [(-127, -16), (-100, -34), (-60, -42), (-20, -35), (0, -30), (50, -23), (100, -20.5), (140, -22)],
                   [(-127, 4), (-80, 7), (-40, 6), (0, 2), (60, 0), (140, 0)], [(-127, 1), (-108, 1.5), (-80, 2.4), (-20, 2.6), (36, 2.0), (66, 1.0), (88, 0), (140, 0)], [(-127, 30), (-60, 24), (0, 18), (60, 14), (140, 11)], 3.4, .12, 6.5)
     C.saddle_base(p, Y, socket=((31, -23, -78), (34, -13, -97), (0, -26.5, 104)))
@@ -229,14 +238,26 @@ def sele():
         P, N = np.array([q[0] for q in H]), np.array([q[1] for q in H]); T = M.unit(np.gradient(P, axis=0)); Y_ = M.unit(np.cross(T, N)); k = np.interp(np.arange(len(P)), [0, 6, len(P) - 9, len(P) - 1], [.3, 1, 1, .3])[:, None] * w / 2; q = len(P)
         A = np.concatenate([P + Y_ * k + N * .0002, P + N * .0009, P - Y_ * k + N * .0002]); yon(A, np.tile(N, (3, 1)), np.array([x for r in (0, 1) for i in range(q - 1) for x in ((r * q + i, r * q + q + i, r * q + i + 1), (r * q + i + 1, r * q + q + i, r * q + q + i + 1))]), ('stem', 0))
     for e in (1, -1):
-        serit(e, [(-.112, 47), (-.090, 34), (-.062, 24), (-.034, 24), (-.004, 35), (.030, 47), (.064, 50), (.096, 42), (.116, 26), (.127, 8)], .0036); serit(e, [(-.078, 22), (-.056, 13), (-.030, 12), (-.004, 20), (.022, 31), (.042, 38)], .0034)
+        serit(e, [(-.112, 47), (-.090, 34), (-.062, 24), (-.034, 24), (-.004, 35), (.030, 47), (.064, 50), (.096, 42), (.116, 26), (.127, 8)], .0056); serit(e, [(-.078, 22), (-.056, 13), (-.030, 12), (-.004, 20), (.022, 31), (.042, 38)], .0050)
         v, n, t = M.plate(_yaz('BELLONA', .0052, .0300, 'dar'), 0, .0003, bevel=.00003, res=.0030); v, t = _sik(v, t, .0040); H = [in_(V(0, -.0125 + b_, .058 - e * u), V(-e, 0, 0)) for _, u, b_ in v]
         if any(q is None for q in H): print('sele yazısı boşa düştü')
         else: yon(np.array([q[0] + q[1] * .0008 for q in H]), np.array([q[1] for q in H]), t, ('label', CODE[0]))
     return p
 
 
-PARTS = {'frame': frame, 'far': far_egik, 'masa': masa, 'halka': halka, 'gidonYazi': gidon_yazi, 'sele': sele}; BAKE = {'scale': 0.8}
+def elcik():
+    """İki kilitli blok elcik: iri dikdörtgen lastik bloklar, aralarında dar oluk, iki ucunda siyah bilezik. Çerçevesi parts/cockpit.py elciklerininkidir."""
+    from parts import cockpit as C
+    p = M.Part('elcik'); Z0, X = (0, 0, 0), (1, 0, 0); L0, L1, L23 = C.L0, C.L1, C.L23
+    for a in (0, 123.4): C.lock_ring(p, a, a + 9.6, 16.4)
+    p.add(C.lathe([(14.6, 9.6), (14.6, 123.6)], Z0, X, 24), 'grip', L0); p.add(C.lathe([(14.6, 9.6), (14.6, 123.6)], Z0, X, 13), 'grip', L1); p.add(C.lathe([(15.4, 9.6), (16.0, 66), (15.4, 123.6)], Z0, X, 12, 50), 'grip', L23)
+    hucre = [(18.0 + i * 16.3, k * 51.43, 7.4, 23.5, 0) for k in range(0, 7, 2) for i in range(7)] + [q for k in range(1, 7, 2) for q in [(13.7, k * 51.43, 3.1, 23.5, 0), (119.7, k * 51.43, 3.0, 23.5, 0)] + [(26.1 + i * 16.3, k * 51.43, 7.4, 23.5, 0) for i in range(6)]]
+    p.add(C.pads(hucre, 14.5, 16.0, .7, fine=False), 'grip', L0); p.add(C.pads(hucre, 14.5, 16.0, .7, fine=False), 'grip', L1)
+    for kod, n in ((L0, 24), (L1, 12), (L23, 9)): p.add(C.lathe([(14.6, 132.6), (14.2, 134.0), (11.6, 135.0), (0, 134.8)], Z0, X, n), 'plastic', kod)
+    return p
+
+
+PARTS = {'elcik': elcik, 'frame': frame, 'far': far_egik, 'masa': masa, 'tac': tac, 'halka': halka, 'gidonYazi': gidon_yazi, 'sele': sele}; BAKE = {'scale': 0.8}
 META = {'ports': {'rear': [F.vec(HOR[0] - V(.001, 0, 0)), F.vec(M.unit(HOR[0] - HOR[1]) + V(-.25, 0, .35))]}, 'exit': {'rear': cikis(HOR)}, 'caliper': KAL, 'caliperBone': 'frame', 'hanger': F.vec(X(dr(-.027, .010), -.0901)), 'post': {'r': .0136, 'top': F.vec(st(SU)), 'dir': F.vec(DIR)}}
-LOOK = {'paint': ('#1d1e20', .5, 0, .1), 'weld': ('#222326', .5, .3, .1), 'spring': ('#dc1f3a', .35, 0, .5), 'link': ('#e2261c', .32, .85, 0), 'shockC': ('#1467c8', .3, .9, 0)}
+LOOK = {'paint': ('#26282b', .5, 0, .1), 'weld': ('#222326', .5, .3, .1), 'spring': ('#dc1f3a', .35, 0, .5), 'link': ('#e2261c', .32, .85, 0), 'shockC': ('#1467c8', .3, .9, 0)}
 VIEWS = lambda: F.side_views(o)
