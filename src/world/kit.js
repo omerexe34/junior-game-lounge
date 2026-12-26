@@ -78,7 +78,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
   /** y zeminden 1.2 m'den fazla yukarıdaysa nesne duvara asılıdır. */
   const hung = o => (o.y || 0) - ground.height(o.x, o.z, (o.y || 0) + 0.3) > 1.2;
   const SCALED = new Set(['saksi', 'teneke', 'kasa', 'kasaMeyve', 'fici']); // ölçek yalnız çarpışması da ölçeklenenlerde geçerli
-  const prop = (type, o, color) => addProp(type, frame(o, SCALED.has(type) ? o.s || 1 : 1), color);
+  const prop = (type, o, color) => addProp(type, frame(o, SCALED.has(type) || type.startsWith('seyirci') ? o.s || 1 : 1), color);
 
   const kit = {
     lamps, material: fx, swarms: { solid, leaves }, lite: low,

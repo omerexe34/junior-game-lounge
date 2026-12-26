@@ -32,9 +32,9 @@ export function build(ctx, hot = null) {
   for (const q of houses) { const h = q.side ? { ...q, w: q.d, d: q.w } : q; kit.house(h.flat ? { ...h, parapet: 0, props: false, balcony: false, cumba: false, seed: h.seed ?? Math.abs(Math.round(h.x * 3 + h.z)) } : { seed: 5, props: h.on || h.k === undefined || h.k === TOP, ...h }); }
   TRANSFERS.forEach((t, i) => { if (!t.kicker) return; const { h, d } = t.kicker, [x, z] = t.at; kit.kicker({ x, y: t.y, z: z - d / 2, w: 2.4, d, h, yaw: 0, curve: 0.5, paint: BOYA[levelAt(x, z - 1)], seed: i }); });
   kit.kicker({ ...FINALE, z: FINALE.z - FINALE.d / 2, curve: 0.5, paint: BOYA[0] });
-  const { yards } = decorate(ctx, M, houses);
+  const { yards, bezler, seyirci } = decorate(ctx, M, houses);
   M.roads(); // en son: şerit yüksekliği gerçek zeminden okunur
-  return keep('veri-kasaba', { ...routes(ground), transfers: exportTransfers(ground), yards });
+  return keep('veri-kasaba', { ...routes(ground), transfers: exportTransfers(ground), yards, bezler, seyirci });
 }
 
 /** Kalkış/iniş kutularını dünyadaki gerçek yüzey kotlarıyla dışa verir. */

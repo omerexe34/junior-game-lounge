@@ -16,21 +16,27 @@ const KISI = [
   { pant: '#31435e', sac: '#2c1d14', ten: '#c98f6b', kol: [[[0.19, 1.37, 0], [0.27, 1.12, 0.12], [0.03, 1.22, 0.33]]], otur: true }, // tribünde alkışlıyor
   { pant: '#8a7a5c', sac: '#54321d', ten: '#e0ae88', kol: [[[0.19, 1.38, 0], [0.36, 1.62, 0.05], [0.3, 1.94, 0.1]]], otur: true, sapka: '#1747a6' }, // tribünde kolları havada
 ];
-/** Seyirci: yakın 144, uzak 48, çok uzak 24 üçgen. Gövde hafifçe, eller belirgin salınır (rüzgârla aynı dalga): kalabalık donmuş durmaz. */
+/** Seyirci: yakın 144, orta 72, uzak 48 üçgen. Gövde hafifçe, eller belirgin salınır (rüzgârla aynı dalga): kalabalık donmuş durmaz. */
 function kisi(S, far, { pant, sac, ten, kol, sapka, genis, esya, otur, boy = 1 }) {
-  const dy = otur ? -0.42 : 0, n = far === 2 ? 3 : far ? 4 : 6, at = (x = 0, y = 0, z = 0, a = 1, b = 1) => S.at(x * boy, (y + (y > -1 ? dy : 0)) * boy, z * boy, 0, 0, 0, a * boy, boy, b * boy), P = p => [p[0] * boy, (p[1] + dy) * boy, p[2] * boy];
-  const bacak = S.brush(pant, { gloss: 0.06 }); if (otur) for (const x of [-0.1, 0.1]) { const a = [x * boy, 0.48 * boy, 0.02], d = [x * 1.1 * boy, 0.49 * boy, 0.42 * boy], f = [x * 1.1 * boy, 0.02, 0.44 * boy]; S.at(); far ? lev(S, [a[0] - 0.06, a[1], a[2]], [a[0] + 0.06, a[1], a[2]], [d[0] + 0.05, d[1], d[2]], [d[0] - 0.05, d[1], d[2]]) : bacak.beam(...a, ...d, 0.13, 0.13, false); if (far !== 2) far ? lev(S, [f[0] - 0.045, f[1], f[2]], [f[0] + 0.045, f[1], f[2]], [d[0] + 0.05, d[1], d[2]], [d[0] - 0.05, d[1], d[2]]) : bacak.beam(...d, ...f, 0.1, 0.1, false); }
-  else if (far === 2) S.at(0, 0, 0, 0, 0, 0, boy).lathe([[0.07, 0], [0.12, 0.9]], 3); else for (const x of [-0.09, 0.09]) { if (far) { S.at(); ayak(S, x * boy, 0, 0, 0.9 * boy, 0.13 * boy, x); continue; } S.at(x * boy, 0, 0, 0, 0, 0, boy).lathe([[0.052, 0.05], [0.085, 0.9]], 4); S.brush(x > 0 ? '#e9e6df' : '#e9e6df').box(-0.045, 0.045, 0, 0.075, -0.07, 0.13, 'bk').brush(pant, { gloss: 0.06 }); }
-  S.brush('#ffffff', { ...TINT, sway: 0.012 }); at(0, 0, 0, 1.18, 0.74).grad(0.82, 1).lathe(far === 2 ? [[0.17, 0.85], [0.12, 1.48]] : [[0.15, 0.85], [0.172, 1.34], [0.055, 1.5]], n).grad(); // gövde
-  S.brush(far === 2 ? sac : ten, { gloss: 0.1, sway: 0.018 }); at(0, 0, 0.012).lathe(far ? [[0, 1.46], [0.108, 1.62], [0, 1.78]] : [[0, 1.46], [0.086, 1.56], [0.092, 1.66], [0, 1.76]], far ? 4 : 6); // baş
-  if (far !== 2) { S.brush(sapka || sac, { gloss: 0.1, sway: 0.018 }); at(0, 0, sapka ? 0.004 : -0.016).lathe(far ? [[genis ? 0.21 : 0.118, 1.64], [0, 1.81]] : genis ? [[0.22, 1.66], [0.11, 1.7], [0.095, 1.79], [0, 1.81]].slice(0, 3) : [[0.104, 1.62], [0.1, 1.71], [0, 1.79]], n); }
+  const dy = otur ? -0.42 : 0, sade = far === 2, n = sade || (far && otur) ? 4 : far ? 5 : 6, at = (z = 0, a = 1, b = 1) => S.at(0, dy * boy, z * boy, 0, 0, 0, a * boy, boy, b * boy), P = p => [p[0] * boy, (p[1] + dy) * boy, p[2] * boy];
+  const levha = (a, d, w0, w1) => lev(S, [a[0] - w0, a[1], a[2]], [a[0] + w0, a[1], a[2]], [d[0] + w1, d[1], d[2]], [d[0] - w1, d[1], d[2]]);
+  for (const e of [-1, 1]) { // bacaklar
+    S.brush(pant, { gloss: 0.06 }).at(); const x = e * 0.09 * boy;
+    if (otur) { const a = [e * 0.1 * boy, 0.48 * boy, 0.02], d = [e * 0.11 * boy, 0.49 * boy, 0.42 * boy], f = [d[0], 0.02, 0.44 * boy]; if (far) { levha(a, d, 0.06, 0.055); if (!sade) levha(f, d, 0.045, 0.055); } else S.beam(...a, ...d, 0.13, 0.13, false).beam(...d, ...f, 0.1, 0.1, false); continue; }
+    if (far) { ayak(S, x, 0, 0, 0.92 * boy, 0.13 * boy, e); continue; }
+    S.at(x, 0, 0, 0, 0, 0, boy).lathe([[0.052, 0.05], [0.085, 0.9]], 4); S.brush('#e9e6df').box(-0.045, 0.045, 0, 0.075, -0.07, 0.13, 'bk');
+  }
+  S.brush('#ffffff', { ...TINT, sway: 0.012 }); at(0, 1.2, 0.74).grad(0.82, 1).lathe(sade ? [[0.15, 0.85], [0.2, 1.37], [0.07, 1.5]] : [[0.15, 0.85], [0.178, 1.36], [0.055, 1.5]], n).grad(); // gövde
+  S.brush(ten, { gloss: 0.1, sway: 0.018 }); at(0.012).lathe(sade ? [[0, 1.47], [0.112, 1.58], [0.115, 1.67]] : far ? [[0, 1.46], [0.09, 1.56], [0.094, 1.68]] : [[0, 1.46], [0.086, 1.56], [0.092, 1.66], [0, 1.76]], far ? n : 6); // baş
+  S.brush(sapka || sac, { gloss: 0.1, sway: 0.018 }); at(sapka ? 0.004 : -0.016).lathe(sade ? [[genis ? 0.24 : 0.128, 1.65], [0, 1.82]] : genis ? [[0.22, 1.66], [0.1, 1.71], [0, 1.8]] : [[0.106, 1.62], [0.098, 1.72], [0, 1.8]], n); // saç ya da şapka
   for (const e of [0, 1]) {
-    const K = (kol[e] || kol[0].map(p => [-p[0], p[1], p[2]])).map(P); S.at(); if (far === 2) { if (!e) { S.brush(ten, { sway: 0.05 }); const [a, , b] = K, c = (kol[1] || kol[0].map(p => [-p[0], p[1], p[2]])).map(P), [d, , f] = c; S.tri3(a, [a[0], a[1] - 0.12, a[2]], b).tri3(d, f, [d[0], d[1] - 0.12, d[2]]).tri3(b, [a[0], a[1] - 0.12, a[2]], a).tri3([d[0], d[1] - 0.12, d[2]], f, d); } continue; }
-    const kalin = 0.075 * boy; S.brush('#ffffff', { ...TINT, sway: 0.02 }); if (far) { const [a, d, b] = K, w = 0.05 * boy; S.brush(ten, { sway: 0.04 }); lev(S, [a[0], a[1] - w, a[2]], [d[0], d[1] - w, d[2]], [d[0], d[1] + w, d[2]], [a[0], a[1] + w, a[2]]); S.tri3([d[0], d[1] - w, d[2]], b, [d[0], d[1] + w, d[2]]).tri3([d[0], d[1] + w, d[2]], b, [d[0], d[1] - w, d[2]]); continue; }
-    S.beam(...K[0], ...K[1], kalin, kalin, false); S.brush(ten, { gloss: 0.1, sway: 0.045 }).beam(...K[1], ...K[2], kalin * 0.8, kalin * 0.8, true);
+    const [a, d, b] = (kol[e] || kol[0].map(p => [-p[0], p[1], p[2]])).map(P), w = 0.05 * boy; S.at();
+    if (sade) { S.brush(ten, { sway: 0.05 }).tri3([a[0], a[1] + w, a[2]], [a[0], a[1] - 0.1, a[2]], b).tri3(b, [a[0], a[1] - 0.1, a[2]], [a[0], a[1] + w, a[2]]); continue; }
+    if (far) { S.brush('#ffffff', { ...TINT, sway: 0.02 }); lev(S, [a[0], a[1] - w, a[2]], [d[0], d[1] - w, d[2]], [d[0], d[1] + w, d[2]], [a[0], a[1] + w, a[2]]); S.brush(ten, { sway: 0.045 }).tri3([d[0], d[1] - w, d[2]], b, [d[0], d[1] + w, d[2]]).tri3([d[0], d[1] + w, d[2]], b, [d[0], d[1] - w, d[2]]); continue; }
+    S.brush('#ffffff', { ...TINT, sway: 0.02 }).beam(...a, ...d, 0.075 * boy, 0.075 * boy, false); S.brush(ten, { gloss: 0.1, sway: 0.045 }).beam(...d, ...b, 0.06 * boy, 0.06 * boy, true);
   }
   S.at(); if (esya === 'telefon' && !far) S.brush('#15181b', { gloss: 0.8, sway: 0.045 }).box(-0.085, 0.085, 1.54, 1.63, 0.34, 0.355);
-  if (esya === 'flama' && far !== 2) { const [x, y, z] = P(kol[0][2]); S.brush('#ffffff', { gloss: 0.2, sway: 0.06 }); lev(S, [x - 0.012, y - 0.1, z], [x + 0.012, y - 0.1, z], [x + 0.012, y + 0.62, z], [x - 0.012, y + 0.62, z]); S.brush('#ffb21c', { sway: 0.2 }); const A = [x, y + 0.62, z], B = [x, y + 0.24, z], C = [x + 0.62, y + 0.43, z]; S.tri3(B, C, A).tri3(A, C, B); }
+  if (esya === 'flama') { const [x, y, z] = P(kol[0][2]), h = far ? 0.46 : 0.62; if (!far) { S.brush('#ffffff', { gloss: 0.2, sway: 0.06 }); lev(S, [x - 0.012, y - 0.1, z], [x + 0.012, y - 0.1, z], [x + 0.012, y + h, z], [x - 0.012, y + h, z]); } S.brush('#ffb21c', { sway: 0.2 }); const A = [x, y + h, z], B = [x, y + h - 0.38, z], C = [x + 0.62, y + h - 0.19, z]; S.tri3(B, C, A).tri3(A, C, B); }
 }
 /** Fotoğrafçı: tek dizinin üstünde, uzun beyaz mercekle. Turuncu basın yeleği. */
 function fotografci(S, far) {
@@ -80,7 +86,7 @@ function asiliSemsiye(S, far) {
 
 const P = (build, d, lod, o = {}) => ({ build, d, lod, far: true, keep: true, ...o }), TEK = (build, d) => ({ build, d, keep: true });
 export const YARIS = {
-  ...Object.fromEntries(KISI.map((k, i) => ['seyirci' + i, P((S, far) => kisi(S, far, k), 130, 11, { far2: true, shadow: false })])), fotografci: P(fotografci, 90, 14), bariyer: TEK(bariyer, 90), balya: P(balya, 110, 16), minder: TEK(minder, 110), cadir: TEK(cadir, 240),
+  ...Object.fromEntries(KISI.map((k, i) => ['seyirci' + i, P((S, far) => kisi(S, far, k), 130, 14, { far2: true, shadow: false })])), fotografci: P(fotografci, 90, 14), bariyer: TEK(bariyer, 90), balya: P(balya, 110, 16), minder: TEK(minder, 110), cadir: TEK(cadir, 240),
   sismeTak: P(sismeTak, 420, 30, { far2: true }), kagitFener: P(kagitFener, 190, 16, { shadow: false }), asiliSemsiye: P(asiliSemsiye, 200, 20),
 };
 /** Seyirci türlerinin sayıları: ayakta duranlar ve tribünde oturanlar. */
@@ -88,19 +94,19 @@ export const AYAKTA = KISI.flatMap((k, i) => (k.otur ? [] : [i])), OTURAN = KISI
 
 // ---- Marangoz işi yapılar (kit.js carve): çizim batch'e, çarpışma K'ya
 /** Başlangıç takı: iki boyalı ahşap kule, aralarında kafes kiriş; başlık bezi kirişe gerilir. -z'den girilir. w: kulelerin arası (iç açıklık), top: kirişin altı. */
-export function startGate(S, K, { w = 9, top = 4.7, colors: [mavi, beyaz, sari] = ['#1747a6', '#f6efe0', '#ffb21c'] }) {
-  const a = 0.5, H = top + 1.55, X = w / 2 + a, t = 0.065;
+export function startGate(S, K, { w = 9, top = 3.45, colors: [mavi, beyaz, sari] = ['#1747a6', '#f6efe0', '#ffb21c'] }) {
+  const a = 0.5, H = top + 1.35, X = w / 2 + a, t = 0.065;
   for (const s of [1, -1]) S.within(s * X, 0, 0, 0, () => {
-    S.use('wood').brush(beyaz); for (const x of [-a, a]) for (const z of [-a, a]) S.box(x - t, x + t, -0.4, H, z - t, z + t, 'tb');
-    const L = [1.2, 2.45, 3.7, top, H - 0.08]; S.brush(mavi); for (const y of L) { for (const z of [-a, a]) S.box(-a - 0.1, a + 0.1, y - 0.075, y + 0.075, z + (z > 0 ? t : -t - 0.035), z + (z > 0 ? t + 0.035 : -t), z > 0 ? 'k' : 'f'); for (const x of [-a, a]) S.box(x + (x > 0 ? t : -t - 0.035), x + (x > 0 ? t + 0.035 : -t), y - 0.075, y + 0.075, -a, a, x > 0 ? 'rfk' : 'lfk'); }
-    S.brush(beyaz); for (let i = 0; i < 3; i++) for (const e of [1, -1]) { const y0 = L[i] + 0.06, y1 = L[i + 1] - 0.06, q = i % 2 ? -1 : 1; lev(S, [-a * q, y0, e * (a + 0.02)], [(-a + 0.14) * q, y0, e * (a + 0.02)], [a * q, y1, e * (a + 0.02)], [(a - 0.14) * q, y1, e * (a + 0.02)]); lev(S, [e * (a + 0.02), y0, -a * q], [e * (a + 0.02), y0, (-a + 0.14) * q], [e * (a + 0.02), y1, a * q], [e * (a + 0.02), y1, (a - 0.14) * q]); }
+    S.use('paint').brush(beyaz); for (const x of [-a, a]) for (const z of [-a, a]) S.box(x - t, x + t, -0.4, H, z - t, z + t, 'tb');
+    const L = [1.2, (1.2 + top) / 2, top + 0.05, H - 0.08]; S.brush(mavi); for (const y of L) { for (const z of [-a, a]) S.box(-a - 0.1, a + 0.1, y - 0.075, y + 0.075, z + (z > 0 ? t : -t - 0.035), z + (z > 0 ? t + 0.035 : -t), z > 0 ? 'k' : 'f'); for (const x of [-a, a]) S.box(x + (x > 0 ? t : -t - 0.035), x + (x > 0 ? t + 0.035 : -t), y - 0.075, y + 0.075, -a, a, x > 0 ? 'rfk' : 'lfk'); }
+    S.brush(beyaz); for (let i = 0; i < L.length - 1; i++) for (const e of [1, -1]) { const y0 = L[i] + 0.06, y1 = L[i + 1] - 0.06, q = i % 2 ? -1 : 1; lev(S, [-a * q, y0, e * (a + 0.02)], [(-a + 0.14) * q, y0, e * (a + 0.02)], [a * q, y1, e * (a + 0.02)], [(a - 0.14) * q, y1, e * (a + 0.02)]); lev(S, [e * (a + 0.02), y0, -a * q], [e * (a + 0.02), y0, (-a + 0.14) * q], [e * (a + 0.02), y1, a * q], [e * (a + 0.02), y1, (a - 0.14) * q]); }
     S.use('paint'); for (const [q, x0, z0, ry] of [[0, 0, a + t, 0], [1, 0, -a - t, Math.PI], [2, a + t, 0, Math.PI / 2], [3, -a - t, 0, -Math.PI / 2]]) S.within(x0, 0, z0, ry, () => { S.brush(mavi).rect(-a - t, a + t, 0.02, 1.13, 0.012); S.brush(beyaz); for (let i = 0; i < 3; i++) { const u = -a + 0.02 + i * 0.36; S.quad([u, 0.1, 0.018], [u + 0.17, 0.1, 0.018], [u + 0.3, 1.05, 0.018], [u + 0.13, 1.05, 0.018]); } }); // eğik çizgili etek levhası
     S.brush(sari).box(-a - 0.16, a + 0.16, H, H + 0.09, -a - 0.16, a + 0.16); S.use('fx').brush('#c99a35', { gloss: 0.9 }).at(0, H + 3.05, 0).blob(0.07, 0.07, 0.07, { detail: 0 }).at().brush('#f4f1e8', { gloss: 0.6 }).cyl(0.045, 0.028, H, H + 3, 6); K.solid(0, 0, 2 * a + 0.2, 2 * a + 0.2, -0.4, H, 'wood', 0, 0, true);
   });
-  S.at().use('wood').brush(beyaz); for (const z of [-0.2, 0.2]) for (const y of [top + 0.06, top + 1.4]) S.box(-w / 2, w / 2, y - 0.06, y + 0.06, z - 0.05, z + 0.05, 'lr');
-  S.brush(mavi); const n = Math.round(w / 1.1); for (let i = 0; i < n; i++) { const x0 = -w / 2 + w * i / n, x1 = x0 + w / n, q = i % 2; lev(S, [x0, q ? top + 1.4 : top + 0.06, 0], [x0 + 0.12, q ? top + 1.4 : top + 0.06, 0], [x1, q ? top + 0.06 : top + 1.4, 0], [x1 - 0.12, q ? top + 0.06 : top + 1.4, 0]); }
-  S.use('paint'); const kat = [0.32, 0.62, 0.92, 1.22, 0.92, 0.62, 0.32], u = 0.62; kat.forEach((h, i) => { S.brush(i % 2 ? sari : i === 3 ? '#e8402c' : mavi).box((i - 3.5) * u, (i - 2.5) * u, top + 1.46, top + 1.46 + h, -0.09, 0.09, 'b'); }); // tepesinde şehrin basamakları
-  return { top: H, header: [w / 2 - 0.05, top + 1.34, 1.14] };
+  S.at().use('paint').brush(beyaz); for (const z of [-0.2, 0.2]) for (const y of [top + 0.06, top + 1.24]) S.box(-w / 2, w / 2, y - 0.06, y + 0.06, z - 0.05, z + 0.05, 'lr');
+  S.brush(mavi); const n = Math.round(w / 1.1); for (let i = 0; i < n; i++) { const x0 = -w / 2 + w * i / n, x1 = x0 + w / n, q = i % 2; lev(S, [x0, q ? top + 1.24 : top + 0.06, 0], [x0 + 0.12, q ? top + 1.24 : top + 0.06, 0], [x1, q ? top + 0.06 : top + 1.24, 0], [x1 - 0.12, q ? top + 0.06 : top + 1.24, 0]); }
+  S.use('paint'); const kat = [0.32, 0.62, 0.92, 1.22, 0.92, 0.62, 0.32], u = 0.62; kat.forEach((h, i) => { S.brush(i % 2 ? sari : i === 3 ? '#e8402c' : mavi).box((i - 3.5) * u, (i - 2.5) * u, top + 1.3, top + 1.3 + h * 0.85, -0.09, 0.09, 'b'); }); // tepesinde şehrin basamakları
+  return { top: H, header: [w / 2 - 0.05, top + 1.18, 1.08], pole: H + 2.9 };
 }
 /** Tribün: +z piste bakar, sıralar arkaya doğru yükselir. l: boy, rows: sıra. Dönen: oturma yerleri [x, y, z]. */
 export function grandstand(S, K, { l = 9, rows = 3, colors: [a, b] = ['#173a6b', '#ffb21c'] }) {
