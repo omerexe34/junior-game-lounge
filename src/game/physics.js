@@ -5,6 +5,7 @@ import { frontTravel } from '../data/catalog.js';
 import { accent, clearBeats, countBeats } from './stair-beat.js';
 import { mark } from '../i18n/index.js';
 import { BALANCE, createWheelie, nimble } from './wheelie.js';
+import { wetGrip } from './weather.js';
 
 /**
  * Bisiklet fiziği. Gövde konumu (pos) araç çerçevesinin orijinidir: süspansiyon boştayken tekerlerin yere
@@ -38,11 +39,14 @@ const SURF = { asphalt: [1, 0.22, 0], cobble: [0.9, 0.42, 0.0006], stone: [0.92,
 
 /** Arka lastiğin virajın sınırında ne kadar kaydığı (0..1): taş ve asfalt tutar, gevşek zemin salar. */
 const SLIDE = { dirt: 0.8, trail: 0.6, gravel: 1, sand: 0.9, grass: 0.7, rock: 0.3, metal: 0.4, tile: 0.3, wood: 0.12, cobble: 0.1 };
+/** Islakta her zemin biraz salar; pay düzeyden gelir. */
+const WET_SLIDE = { kolay: 0.4, normal: 0.55, pro: 0.7 };
 
-export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
+/** wet(): yerin ıslaklığı 0..1 (game/weather.js). */
+export function createPhysics({ ground, bus, stats, geo, obstacles = null, wet = null }) {
   const P = {
     mode: 'ride', pos: new Vector3(), vel: new Vector3(), quat: new Quaternion(), yaw: 0, pitch: 0, lean: 0, speed: 0,
-    grounded: true, airTime: 0, height: 0, mat: 'asphalt', onStairs: false, overStairs: false, brake: 0, pedaling: false, steer: 0, crouch: 0, charge: 0,
+    grounded: true, airTime: 0, height: 0, mat: 'asphalt', wet: 0, onStairs: false, overStairs: false, brake: 0, pedaling: false, steer: 0, crouch: 0, charge: 0,
     trick: null, spin: 0, flip: 0, compF: 0.25, compR: 0.25, wheelF: 0, wheelR: 0, crank: 0, barspin: 0, whip: 0, table: 0,
     skid: 0, manual: 0, impact: 0, landing: null, crashT: 0, fling: new Vector3(), ahead: { yaw: 0, w: 0 }, from: new Vector3(), fromYaw: 0, takeoffVel: new Vector3(), walk: { speed: 0, run: false, turn: 0, grounded: true, vy: 0 },
     bikePos: new Vector3(), bikeYaw: 0, bikePitch: 0, stopT: 0, turn: 0, slip: 0, wobble: 0, rub: 0, airborne: false, stuck: false,
@@ -221,7 +225,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       if (airborne) { P.airTime = sinceContact; land(Math.max(0, vn0), slope); if (P.mode !== 'ride') return; slam(Math.max(0, vn0), contactF && contactR ? 0.5 : contactF ? 0.85 : 0.15, true); sinceLand = 0; if (vn0 > 2.6) P.vel.addScaledVector(n, vn0 - 2.6); fwd(); }
       P.airTime = 0; P.spin = P.flip = 0; sinceContact = 0; P.grounded = true; if (sinceJump > 0.35) loose = false;
       const m = contactR ? hr : hf; P.mat = m.mat; P.onStairs = (hf.solid?.kind === 2) || (hr.solid?.kind === 2);
-      const [gripK, roll, rough] = SURF[P.mat] || SURF.stone;
+      const [dryK, roll, rough] = SURF[P.mat] || SURF.stone, soak = P.wet = wet ? wet() : 0, gripK = soak ? dryK * wetGrip(P.mat, soak, P.rules.teker, st.wet) : dryK, slippy = soak ? Math.min(1, (SLIDE[P.mat] || 0) + soak * WET_SLIDE[P.rules.teker]) : SLIDE[P.mat] || 0, turnK = (gripK + dryK) / 2; // turnK: ıslakta fren payını yitirir, gidon yarısını: bisiklet gideceği yere yine döner, arkası açılarak
 
       // Süspansiyon kuvveti yüzey normali boyunca
       const c = contactF && contactR ? (cF + cR) / 2 : (contactF ? cF : cR), sag = tr * 0.28, K = G / sag, w = Math.sqrt(K), vn = P.vel.dot(n);
@@ -252,7 +256,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       if (!input.pedal && !brake && av < 0.5 && Math.abs(slope) < 0.5) vf = damp(vf, 0, 12, dt);
       const turning = input.pivot && av < 1.7, hang = turning && over(input.pivot * 2.7 * dt, hb, wb, yf, yr); if (hang) vf = Math.max(vf - 9 * dt, -1.1); // önce geri çeker, sonra döner
 
-      const tyre = G * gripK * (0.6 + st.grip * 0.0083) * (1 + clamp(Math.abs(sb) * 1.4, 0, 1.1)), gripA = tyre * (glance > 0 ? 0.4 : 1), share = Math.sqrt(1 - 0.55 * sat(pinch / tyre) ** 2); // share: fren lastiğin tutuşundan pay alır, viraja kalanı
+      const tyre = G * turnK * (0.6 + st.grip * 0.0083) * (1 + clamp(Math.abs(sb) * 1.4, 0, 1.1)), gripA = tyre * (glance > 0 ? 0.4 : 1), share = Math.sqrt(1 - 0.55 * sat(pinch / tyre) ** 2); // share: fren lastiğin tutuşundan pay alır, viraja kalanı
       const dl = clamp(-vl, -gripA * dt, gripA * dt), before = vf * vf + vl * vl; vl += dl; if (av > 1) vf = Math.sign(vf) * Math.sqrt(Math.max(0, before - vl * vl)) * 0.35 + vf * 0.65;
       P.skid = damp(P.skid, Math.max(sat((Math.abs(vl) - 0.7) / 2.5) + (brake > 0.9 && av > 3 && st.brake > 50 && P.mat !== 'asphalt' ? 0.35 : 0), skate * (0.36 + 0.22 * Math.abs(Math.sin(clock * 6.1))), kick * 0.7), 14, dt);
       P.vel.set(0, 0, 0).addScaledVector(t, vf).addScaledVector(s, vl).addScaledVector(n, vN); P.speed = vf;
@@ -260,13 +264,13 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       // Yön
       const bar = clamp(input.steer, -1, 1), undo = bar * P.steer < 0 || Math.abs(bar) < Math.abs(P.steer); // bırakınca ve ters kırınca daha da çabuk: gidon parmağın ardında kalmaz
       P.steer = damp(P.steer, bar, (undo ? 24 : 18) + st.agility * 0.06, dt);
-      const lat = share * G * gripK * (0.62 + st.agility * 0.005 + st.grip * 0.002) * (1 + clamp(Math.abs(sb) * 1.3, 0, 1)), arc = 1 - 0.45 * P.manual, yr0 = arc * Math.min(2.9, lat / Math.max(av, 1.2)) * sat(av / 1.4);
+      const lat = share * G * turnK * (0.62 + st.agility * 0.005 + st.grip * 0.002) * (1 + clamp(Math.abs(sb) * 1.3, 0, 1)), arc = 1 - 0.45 * P.manual, yr0 = arc * Math.min(2.9, lat / Math.max(av, 1.2)) * sat(av / 1.4);
       P.turnMax = arc * Math.min(2.9, lat / Math.max(av, 1.2)); P.hold = Math.min(lat, tyre); P.vmax = vmax; P.pop = (3.6 + st.jump * 0.0165) * P.rules.lift; P.hard = (8 + st.susp * 0.042 + st.guard * 0.018) * 1.12 * P.rules.fall; P.stair.calm = sat(st.calm || 0);
       const yawRate = P.steer * yr0 * (vf < -0.1 ? -1 : 1); P.yaw = wrap(P.yaw + yawRate * dt);
       // Arka lastik: gevşek zeminde virajın sınırına gelince salar, tutar, yine salar. Çizilen yol değişmez; bisikletin burnu viraja birkaç derece fazla döner (P.slip), gidon karşılar. Savruk inişte de arka savrulup toparlanır
-      const brim = (SLIDE[P.mat] || 0) * sat((Math.abs(yawRate) * av / lat - 0.74) / 0.26) * sat((av - 4) / 4); if (brim > 0.3 && skate < 0.12) loosen = true; skate = damp(skate, brim, brim > skate ? 4.5 : 8, dt); if (loosen && skate > 0.22) { loosen = false; bus.emit('skid', { k: brim }); }
+      const brim = slippy * sat((Math.abs(yawRate) * av / lat - 0.74) / 0.26) * sat((av - 4) / 4); if (brim > 0.3 && skate < 0.12) loosen = true; skate = damp(skate, brim, brim > skate ? 4.5 : 8, dt); if (loosen && skate > 0.22) { loosen = false; bus.emit('skid', { k: brim }); }
       const swing = bite * smooth(0.35, 0.9, Math.abs(P.steer)) * smooth(2.5, 5.5, av); if (swing > 0.5 && kick < 0.2 && !loosen) bus.emit('skid', { k: swing }); kick = damp(kick, swing, swing > kick ? 9 : 6, dt); // frenle kırılan virajda arka birkaç derece dışarı savrulur, gidilen yol gidonu izler
-      P.slip = Math.sign(yawRate) * kick * (0.24 + 0.14 * (SLIDE[P.mat] || 0)) + Math.sign(yawRate) * skate * (0.1 + 0.05 * sat((av - 7) / 6)) * (1 + 0.35 * Math.sin(clock * 9.7) * Math.sin(clock * 4.1)) + Math.sin(P.wobble * 25) * P.wobble * 0.22;
+      P.slip = Math.sign(yawRate) * kick * (0.24 + 0.14 * slippy) + Math.sign(yawRate) * skate * (0.1 + 0.05 * sat((av - 7) / 6)) * (1 + 0.35 * Math.sin(clock * 9.7) * Math.sin(clock * 4.1)) + Math.sin(P.wobble * 25) * P.wobble * 0.22;
       if (glance > 0) { glance -= dt; P.yaw = wrap(P.yaw + clamp(wrap(glanceYaw - P.yaw) * 12, -7, 7) * dt); }
       if (turning && !hang) { // önü kapalıyken arka teker üstünde döner
         const rx = P.pos.x - f.x * hb, rz = P.pos.z - f.z * hb; P.yaw = wrap(P.yaw + input.pivot * 2.7 * dt); fwd(); P.pos.x = rx + f.x * hb; P.pos.z = rz + f.z * hb;

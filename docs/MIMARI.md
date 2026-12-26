@@ -230,6 +230,13 @@ Aynı dosya oyuncunun gündüz ışığını da verir (`HERO`): kamera arkada, g
 
 Hava kararınca bisikletin lambaları kendiliğinden yanar (`models/headlamp.js`): gidonda beyaz far, sele borusunda kırmızı arka lamba. Farın ışığı `env.setBeam(yer, yön, güç)` ile bütün malzemelere gider (`lite-glsl.js` `GLSL_BEAM`: geniş yaygın koni ve parlak orta; telefonda `uPk`, hazır malzemelerde `SHARED.uBeam`). Yalnız gece dalında hesaplanır, gündüz piksel maliyeti yoktur.
 
+## Hava ve çamur
+- `game/weather.js` takvimi saatten hesaplar: 17 dakikalık her dilimde 2-4 dakikalık bir sağanak, sonra 2 dakikada kuruma; dilimin ilk 6 dakikası hep kuru. Saat odada sunucununkidir (`net.clock`, ayrı ileti yok, herkes aynı havadadır), tek başına oyuncunun toplam sürüş süresi (`stats.time`): yeni oyuncu kuru başlar. Ayar `weather`: 'auto' | 'sunny' | 'rain', odada geçmez. Başlık filmi ve robotlar kurudur; robotu ıslakta sürmek için `createGame(W, { wet: 1 })`.
+- `env.setWeather({ cloud, wet, rain })` göğü yüzde birlik adımlarla griye çeker, ıslaklığı `SHARED.uWet` ile `uPk` `AT.wet`/`AT.rain` satırlarının `.w`'sine yazar. Gölgelendirici hiç değişmez: `GLSL_WET_V` ıslaklık payını ve yansımayı köşede bulur, `GLSL_WET_F` pikselde göğün rengini katar (birikinti makro dokudan). Kuru günde bedeli bir karşılaştırmadır.
+- `world/rain.js`: çizgiler ve kask kamerasında vizöre konan damlalar tek çizim; yerleri köşede saatten bulunur. `open`: kameranın üstü açık mı (saçak altında yağmur kesilir, sesi boğulur, `damla` sesi gelir). Yerdeki halka, tekerin savurduğu su ve çamur `fx.js`'in tek nokta çizimindedir.
+- Tutunma: `wetGrip(zemin, ıslaklık, düzey, lastik)`. Taş dörtte bir, toprak ve tahta üçte bir yitirir; kolayda payın %45'i, normalde %75'i işler. Fren payın tamamını, viraj yarısını yitirir (`physics.js` `turnK`): bisiklet yine döner, arkası açılır. Yardım `P.stop` ve `P.turnMax`'i okuduğu için kendiliğinden erken frenler. Lastiğin `wet` değeri (`data/parts.js`) kaybın en çok yarısını geri alır.
+- Çamur: `game/mud.js` üç sayı biriktirir (`MUD`: lastik, bisiklet, sürücü), `models/mud-map.js` maskeyi bekleme duruşundaki yerden, lekeyi küçük bir dokudan bulur; yeni çizim ve program yoktur. `bike.soil` / `rider.soil` MUD ya da CLEAN'dir: arkadaşlar ve dükkânda denenen parça temizdir (çamur ağa yazılmaz). Yağmur, deniz ve garajdaki Yıka temizler; kaydedilmez. Ayar `mud`.
+
 ## Kumanda ve göstergeler (`ui/touch.js`, `ui/hud.js`)
 İlke: tek kelime okumayan biri on saniyede oynar. Dünya resimdir, arayüz görünmeye yakın durur.
 
@@ -350,9 +357,15 @@ Her yarışta beş rakip (düşük ayarda üç) oyuncuyla iner: Juno, Dex, Moss,
 ## Bütçe
 | kademe | çizim | üçgen | gölge |
 |---|---|---|---|
-| low | ≤ 80 | ≤ 140 bin | dünya gölgesi tek doku okuması; sürücünün gölgesi güneşin tersine uzanan yumuşak bir leke, iki tekerin değdiği yerde koyu birer leke (`life.js`) |
-| mid | ≤ 120 | ≤ 260 bin | aynısı + sürücü ve bisiklet için küçük gölge haritası (inince ve düşünce sürücüyle gider, `view.fallen`; geride kalan bisikletin altına leke konur) |
+| low | ≤ 80 | ≤ 190 bin (2 GB telefon, `quality.lean`: ≤ 165 bin; limandan yukarı bakış aşar: 216 bin, ayrıntılı modelden önce 189) | dünya gölgesi tek doku okuması; sürücünün gölgesi güneşin tersine uzanan yumuşak bir leke, iki tekerin değdiği yerde koyu birer leke (`life.js`) |
+| mid | ≤ 120 | ≤ 300 bin (limandan yukarı bakışta 315) | aynısı + sürücü ve bisiklet için küçük gölge haritası (inince ve düşünce sürücüyle gider, `view.fallen`; geride kalan bisikletin altına leke konur) |
 | high (`rich`) | ≤ 140 | ≤ 420 bin | mid'in aynısı, haritalar daha ince |
+
+**Telefonda modelin ayrıntısı nerede yitiyordu (ölçüldü, `play.mjs --size 914x411 --dpr 2.625`):** gölgelendirici yolu masaüstüyle yan yana ayırt edilmez; yiten şey piksel ve düzeydi. Bu yüzden:
+- **Garajın kendi piksel sınırı vardır** (`quality.js` `roomPixels`: 3 milyon, belleği az telefonda 2,2 ve 1,5; `tempo.js` `hall()`). Oda sürüşün 1,6 katı netlikle açılır, ekran kartı yetiştikçe 0,35 sn'de bir %12 büyür: orta telefonlar 1-3 saniyede ekranın kendi pikselindedir. Çıkınca sürüş bıraktığı netlikle sürer.
+- **Sürüşün sınırı ölçüden çıkar** (`ridePixels`): gündüz bir karesi 9,5 ms'yi aşmayacak kadar, en az 1,2, en çok 2,6 milyon. Bir hıza daha önce yetişememiş telefonda (`memo.tries`) sınır 1,2'de kalır.
+- **Model düzeyi** (`bike.js`, `rider.js` `LEVEL` [garaj, sürüş]): mid 0/2, low 1/2, lean 1/3. Düzey 1'in 100 bin üçgeni takip mesafesinde 2'den ayırt edilemez, güçlü telefonda da kullanılmaz; o güç piksele gider.
+- Pikselin beşte dördünden ince tel köşe gölgelendiricisinde kalınlaşır (`lite-model.js`, tür 0,5): kopuk nokta ve pırıltı yok. Yakın kumaşta (1024'lük atlas) örgü kırışık haritasına tuvalde işlenir, pikselde bedeli yoktur.
 
 Orta telefon 60, zayıf telefon 30 kare. Kare başına çöp üretme yok (Vector3'leri ve dizileri yeniden kullan). `quality = {level, shadows, shadowSize, dpr, px, foliage:0..1, far}`.
 - Eşyanın uzak hâli (`kit-props.js`, `kit-plants.js`): `far: true` diyen türün `build(S, far)`'ı elle yontulmuş sade sürümü de verir (`far2`: en uzaktaki, `far === 2`); ötekilerinki `kit-lod.js` ile türetilir. Türetirken ince ayak, direk ve tel düşer: uzaktan eksik görünecek eşyaya `far` yazılır.

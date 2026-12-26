@@ -230,7 +230,7 @@ export function kamerali(l) { const c = worn(l, 'camera'); return c.style !== 'n
 export function deriveStats(l) {
   const g = s => worn(l, s), b = g('bike').stats, t = g('tires'), r = {
     speed: b.speed * 0.85 + t.roll * 0.15, accel: b.accel, jump: b.jump, air: b.air, susp: b.susp, agility: b.agility,
-    brake: g('brakes').stop, grip: t.grip * 0.75 + g('shoes').grip * 0.25, calm: 0,
+    brake: g('brakes').stop, grip: t.grip * 0.75 + g('shoes').grip * 0.25, wet: t.wet || 0, calm: 0,
     guard: Math.min(100, (g('helmet').guard || 0) + (g('armor').guard || 0) + (g('pads').guard || 0)) * 100 / 78,
   };
   for (const slot in FACTORY) { const { add } = g(slot); for (const k in add) r[k] += add[k]; } return r;

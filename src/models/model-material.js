@@ -7,6 +7,7 @@
 import { Color, DataTexture, FloatType, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NearestFilter, RGBADepthPacking, RGBAFormat, Vector4 } from 'three';
 import { SCALE } from './builder.js';
 import { SLICES } from './wheel.js';
+import { CLEAN, GLSL_MUD_F, GLSL_MUD_V, mudMap } from './mud-map.js';
 import { COAT_LIGHT, HERO, LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
 
 /** Kemik numaraları: 0..n-1 katı parçalar; sonrakiler köşede hesaplanan esnek parçalardır. */
@@ -14,8 +15,8 @@ export const FLEX = { wrap: 200, slide: 201, chain: 202, rear: 203 };
 const OCT = 'vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }';
 /** Ayna gibi krom (metal 1, pürüz .14 altı): boruyu krom gösteren, ufkun hemen altındaki koyu çizgidir; gökyüzü haritaları o çizgiyi taşıyamayacak kadar yumuşaktır. Çizgi ince, üstü ve altı aydınlıktır: geniş olursa yana bakan düz yüzey boyasız alüminyum gibi grileşir. y: yansıyan ışının yukarı payı, w: bir pikseldeki değişimine göre yayılma, 0-.5 (uzaktaki ince boruda çizgi pikselden dardır, yayılmazsa kıpırdar). */
 export const GLSL_KROM = 'float krom(float y, float w) { float a = smoothstep(-.05 - w, -.015 + w, y); return (1. - .88 / (1. + 2.5 * w) * (1. - a) * (1. - smoothstep(.07, .30 + w, -y))) * (1. + .55 * smoothstep(.2, .7, -y) + .4 * a * (1. - smoothstep(.05, .5, y))); }';
-/** Cilalı boru (sert kaplamalı iç boru, sim üstünde saydam boya: metal .5-.95, pürüz .15-.23): stüdyodaki uzun ışığın silindire boydan boya vuran çizgisi. x: normalin bakışa göre sağa yatması. -> solda geniş, sağ kenarda ince çizgi; z: aradaki koyuluk. */
-export const GLSL_CILA = 'vec2 cila(float x) { float a = (x + .46) / .12, b = (x - .80) / .09; return vec2(exp2(-a * a * a * a * 1.4) + .5 * exp2(-b * b * 2.), smoothstep(-.30, .15, x) * (1. - smoothstep(.45, .85, x))); } vec3 cilaRengi(vec3 c) { return mix(vec3(1.), c / max(max(c.r, max(c.g, c.b)), .02), .55); }';
+/** Cilalı boru (sert kaplamalı iç boru, sim üstünde saydam boya: metal .5-.95, pürüz .15-.23): stüdyodaki uzun ışığın silindire boydan boya vuran çizgisi. x: normalin bakışa göre sağa yatması. -> solda geniş, sağ kenarda ince çizgi; y: aradaki ve iki kenardaki koyuluk (kaplama kenarda kendi rengine doyar, boru yuvarlak okunur). */
+export const GLSL_CILA = 'vec2 cila(float x) { float a = (x + .40) / .10, b = (x - .74) / .07; return vec2(1.4 * exp2(-a * a * a * a * 1.4) + .45 * exp2(-b * b * 2.), max(smoothstep(-.24, .12, x) * (1. - smoothstep(.45, .72, x)), 1.45 * smoothstep(.62, .96, abs(x)))); } vec3 cilaRengi(vec3 c) { return mix(vec3(1.), c / max(max(c.r, max(c.g, c.b)), .02), .55); }';
 const BONE_OF = 'mat3x4 boneOf(int i) { int b = i * 3; return mat3x4(uBone[b], uBone[b + 1], uBone[b + 2]); }';
 /** Kabloları, çatalı ve zinciri köşede büken parça; telefonun malzemesi de (lite-model.js) bunu kullanır. */
 export const GLSL_FLEX = `${BONE_OF}
@@ -64,15 +65,15 @@ export class Palette {
  * bones: kemik sayısı. livery: çıkartma atlası (yoksa düz boya). coat: vernik katmanı (yalnız orta/yüksek).
  * uniforms.uBone.value doğrudan bones*12 uzunlukta Float32Array'dir (satır düzeninde 3x4).
  */
-export function modelMaterial({ bones, palette, livery = null, tread = null, coat = true, flex = null }) {
-  const U = { uBone: { value: new Float32Array(bones * 12) }, uPal: { value: palette.texture }, uLiv: { value: livery }, uTread: { value: tread }, uSpin: { value: 0 }, uLampHere: LAMP, uHero: HERO, ...flex }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.07 }) : new MeshStandardMaterial();
+export function modelMaterial({ bones, palette, livery = null, tread = null, coat = true, flex = null, soil = { value: CLEAN } }) {
+  const U = { uBone: { value: new Float32Array(bones * 12) }, uPal: { value: palette.texture }, uLiv: { value: livery }, uTread: { value: tread }, uSpin: { value: 0 }, uSoil: soil, uMud: { value: mudMap() }, uLampHere: LAMP, uHero: HERO, ...flex }, m = coat ? new MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.07 }) : new MeshStandardMaterial();
   m.roughness = 1; m.metalness = 1; if (livery) m.defines = { ...m.defines, LIVERY: '' }; if (tread) m.defines = { ...m.defines, TREAD: '' };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${VERT_PARS(bones, !!flex)}\nflat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal;`)
-      .replace('#include <beginnormal_vertex>', NORMAL(!!flex)).replace('#include <begin_vertex>', `${BEGIN} vMat = aMix.x; vAo = aMix.y / 255.; vLiv = vec3(aUv, restN.x); vRest = rest.xyz;`);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${VERT_PARS(bones, !!flex)}\nflat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; varying vec2 vSpot; varying float vMud; uniform vec3 uSoil; uniform sampler2D uPal;${GLSL_MUD_V}`)
+      .replace('#include <beginnormal_vertex>', NORMAL(!!flex)).replace('#include <begin_vertex>', `${BEGIN} vMat = aMix.x; vAo = aMix.y / 255.; vLiv = vec3(aUv, restN.x); vRest = rest.xyz; vSpot = mudSpot(rest.xyz, 2.4); { float k = texelFetch(uPal, ivec2(int(aMix.x + .5), 1), 0).z; vMud = mudBike(rest.xyz, restN, k > 3.5 && k < 4.5, aMix.z > 2.5 && aMix.z < 4.5, uSoil); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; uniform sampler2D uPal; uniform sampler2D uLiv; uniform sampler2D uTread; uniform float uSpin; ${LAMP_PARS} float mCoat; vec2 mTilt = vec2(0.);
+flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; varying vec2 vSpot; varying float vMud; uniform vec3 uSoil; uniform sampler2D uMud; ${GLSL_MUD_F} uniform sampler2D uPal; uniform sampler2D uLiv; uniform sampler2D uTread; uniform float uSpin; ${LAMP_PARS} float mCoat; vec2 mTilt = vec2(0.);
 ${GLSL_KROM} ${GLSL_CILA} ${GLSL_TURNED} float mCila = 0.;`)
       .replace('#include <map_fragment>', `
 int mi = int(vMat + .5); vec4 p0 = texelFetch(uPal, ivec2(mi, 0), 0), p1 = texelFetch(uPal, ivec2(mi, 1), 0); vec3 base = p0.rgb; mCoat = p1.y; float mRough = p0.a, mMetal = p1.x;
@@ -91,6 +92,7 @@ if (p1.z > .5) {
 #endif
   if (p1.z > 1.5 && p1.z < 2.5) { vec2 w = (abs(vLiv.z) > .5 ? vRest.zy : vRest.zx) * 520.; vec2 g = floor(w); float t = mod(g.x + g.y, 4.) < 2. ? 1. : 0.; float f = clamp(1.2 - fwidth(w.x) * 1.4, 0., 1.); base *= mix(1., .62 + .76 * t, f); mRough += (t - .5) * .12 * f; }
 }
+float mMud = 0.; if (uSoil.x + uSoil.y + uSoil.z > 0.) mMud = muddy(base, texture2D(uMud, vSpot), vMud); mMetal *= 1. - mMud; mCoat *= 1. - mMud; mRough = mix(mRough, .92, mMud);
 diffuseColor.rgb = base;`.replace('%SLICES%', SLICES))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mMetal;')
       .replace('#include <normal_fragment_maps>', `if (mMetal > .95 && mRough < .14) { vec3 v = normalize(vViewPosition); float y = dot(reflect(-v, normal), viewMatrix[1].xyz); float w = fwidth(y); diffuseColor.rgb *= krom(y, min(w * w * 1.6, .5)); }

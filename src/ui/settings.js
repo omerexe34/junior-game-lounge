@@ -6,6 +6,7 @@ import { ON, volume } from './secim.js';
 
 const ASSIST = [['kolay', t('Easy|riding help')], ['normal', t('Normal|riding help')], ['pro', t('Pro|riding help')]], HELP = { kolay: t('The bike balances and lands for you'), normal: t('Small mistakes are forgiven'), pro: t('No help, mistakes throw you off') };
 const QUALITY = [['auto', t('Auto')], ['low', t('Low')], ['mid', t('Medium')], ['high', t('High')]], LEVEL = Object.fromEntries(QUALITY);
+const SKY = [['auto', t('Now and then|rain')], ['sunny', t('Never|rain')], ['rain', t('Always|rain')]];
 const DAY = [[8, t('Morning')], [13, t('Noon')], [19, t('Evening')], [22, t('Night')]], part = q => (q > 5 && q < 11 ? 8 : q >= 11 && q < 17 ? 13 : q >= 17 && q < 20.5 ? 19 : 22); // sa: oyunda saat akar, basılı görünen düğme o ana göredir
 
 /** Ayarlar ekranının (diger.js) üç sayfası: oyun, ses, görüntü. C: ekranın ortak satırları (secim.js); görüntünün altındaki kare hızı satırları diger.js'ten gelir. */
@@ -16,7 +17,7 @@ export function createBasics(ctx, C) {
   const assist = C.on(() => text(help, HELP[all().assist] || '')), graphics = C.choice('quality', t('Graphics'), QUALITY, { note: look, after: quality }); graphics.append(again);
   const tongue = C.row(t('Language') + (lang() === 'en' ? '' : ' / Language'), ctx.btn('btn', LANGS.find(l => l.code === lang()).name, () => ctx.open('lang'))); // yanlış dilde açılan oyunda da bulunsun: adı İngilizce de yazar
   return {
-    game: [C.choice('assist', t('Riding help'), ASSIST, { note: help, after: assist }), C.choice('rivals', t('Rivals'), ON, { at: s => s.rivals !== false, note: h('span', null, t('Five riders race you down')) }), C.choice('ghost', t('Your best ride as a ghost'), ON, { at: s => s.ghost ?? s.rivals === false }), C.choice('hour', t('Time of day'), DAY, { at: s => part(ctx.world?.env?.hour ?? s.hour) }), tongue],
+    game: [C.choice('assist', t('Riding help'), ASSIST, { note: help, after: assist }), C.choice('rivals', t('Rivals'), ON, { at: s => s.rivals !== false, note: h('span', null, t('Five riders race you down')) }), C.choice('ghost', t('Your best ride as a ghost'), ON, { at: s => s.ghost ?? s.rivals === false }), C.choice('hour', t('Time of day'), DAY, { at: s => part(ctx.world?.env?.hour ?? s.hour) }), C.choice('weather', t('Rain'), SKY, { note: h('span', null, t('Wet roads are slippery. Friends in a room share the weather')) }), C.choice('mud', t('Mud'), ON, { at: s => s.mud !== false }), tongue],
     sound: [C.slider('sound', t('Sound'), [0, 1, 0.05], volume), C.slider('music', t('Music'), [0, 1, 0.05], volume), C.slider('hub', t('Hub sound'), [0, 1.5, 0.05], volume), C.slider('voices', t('Voices'), [0, 1, 0.05], volume), ...(SESLENDIRME ? [C.slider('friend', t('Friend with the camera'), [0, 1, 0.05], volume), C.choice('dost', t('The friend talks'), [['acik', t('The whole ride')], ['ders', t('Lessons and races')], ['kapali', t('Off|setting')]]), C.choice('dostdil', t('Language of the friend'), [['', t('Same as the game')], ...SESLI.map(c => [c, LANGS.find(l => l.code === c).name])])] : []), ctx.touch && C.choice('buzz', t('Vibration'), ON, { after: () => ctx.buzz(25) })],
     graphics,
   };

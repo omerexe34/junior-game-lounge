@@ -13,6 +13,7 @@ import { image } from './images.js';
 import { Lights, WORLD, carry } from './lite-light.js';
 import { isLite, liteCloth, liteGear, liteRiderDepth, paintGear, riderBones } from './lite-model.js';
 import { Palette } from './model-material.js';
+import { CLEAN } from './mud-map.js';
 import { pack as open } from './packs.js';
 import { SoftBuilder } from './rider-build.js';
 import { clothMaterial, gearMaterial, riderDepth } from './rider-material.js';
@@ -22,7 +23,7 @@ import { Own, eyeParts, sortOwn } from './rider-own.js';
 import { B, BIND, Rig, SKIN_COUNT } from './rider-rig.js';
 import { growRider } from './rider-scale.js';
 
-const GEAR = ['helmet', 'goggles', 'camera', 'armor', 'pads', 'jersey', 'pants', 'gloves', 'shoes'], LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 3] }, hasDOM = typeof document !== 'undefined'; // [vitrin, oyun]
+const GEAR = ['helmet', 'goggles', 'camera', 'armor', 'pads', 'jersey', 'pants', 'gloves', 'shoes'], LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 2], lean: [1, 3] }, hasDOM = typeof document !== 'undefined'; // [vitrin, oyun]
 /** Loadout kimliklerini katalog kayıtlarına çevirir; doğrudan kayıt nesnesi de verilebilir. */
 const resolve = l => Object.fromEntries(GEAR.map(s => { const v = l?.[s]; return [s, (v && typeof v === 'object' ? v : byId[v]) || byId[DEFAULT_LOADOUT[s]]]; }));
 /** Zırhın altında ezilen ya da yeleğin üstünde kabaran forma biçimi. */
@@ -36,6 +37,12 @@ const pack = p => (typeof p === 'string' ? open(p) : p); // paketini kendi kuran
 let skinTex = null;
 function skinTexture() { if (skinTex || !hasDOM) return skinTex; const t = skinTex = new Texture(), r = image('ten'); t.colorSpace = SRGBColorSpace; t.flipY = false; t.anisotropy = 4; r.ready.then(b => { if (b) { t.image = b; t.needsUpdate = true; } }); return onceTexture(t); }
 
+let knit = null;
+/** Örgü: 4 x 2 piksellik ilmekler, sıra sıra kaydırılmış; yalnız eğim (kırışık haritasının RG'si). Vitrinde kumaş yakından boyalı plastik gibi durmasın; uzaklaşınca katlar onu kendiliğinden düzler. */
+function weave(g, x, S) {
+  if (!knit) { knit = document.createElement('canvas'); knit.width = knit.height = 4; const c = knit.getContext('2d'); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { c.fillStyle = `rgb(${Math.round(128 + 42 * Math.sin((i + 0.5 + (j & 2)) * Math.PI / 2))},${j & 1 ? 148 : 108},128)`; c.fillRect(i, j, 1, 1); } }
+  g.save(); g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(knit, 'repeat'); g.fillRect(x, 0, S, S); g.restore();
+}
 /** Kumaş atlası: solda forma, sağda pantolon; renk ve kırışık haritası aynı düzende. */
 class Cloth {
   constructor(size) {
@@ -46,7 +53,7 @@ class Cloth {
   *paint(g, names, metas) {
     const k = JSON.stringify([g.jersey.id, g.jersey.colors, g.pants.id, g.pants.colors, names]); if (k === this.key || !this.c) return; this.key = ''; const S = this.size, c = this.c.getContext('2d'), n = this.n.getContext('2d');
     c.save(); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (metas[0]) paintJersey(c, g.jersey, S, S, metas[0]); c.restore(); yield; c.save(); c.translate(S, 0); c.beginPath(); c.rect(0, 0, S, S); c.clip(); if (SLOTS.pantolon) SLOTS.pantolon.paint(c, g.pants, S, S, metas[1], g); else { c.fillStyle = g.pants.colors[0]; c.fillRect(0, 0, S, S); } c.restore(); yield; this.key = k; // yarıda bırakılırsa boş kalır: sonraki istek baştan boyar
-    n.fillStyle = 'rgb(128,128,255)'; n.fillRect(0, 0, S * 2, S); names.forEach((name, i) => { const r = image(name + '_n'), put = b => { if (!b || this.key !== k) return; n.drawImage(b, i * S, 0, S, S); if (!i && metas[0]) foldJersey(n, S, S, metas[0]); if (this.seen === k) this.normal.needsUpdate = true; }; if (r.bitmap) put(r.bitmap); else r.ready.then(put); });
+    n.fillStyle = 'rgb(128,128,255)'; n.fillRect(0, 0, S * 2, S); names.forEach((name, i) => { const r = image(name + '_n'), put = b => { if (!b || this.key !== k) return; n.drawImage(b, i * S, 0, S, S); if (!i && metas[0]) foldJersey(n, S, S, metas[0]); if (S > 512) weave(n, i * S, S); if (this.seen === k) this.normal.needsUpdate = true; }; if (r.bitmap) put(r.bitmap); else r.ready.then(put); });
   }
   show() { if (this.seen !== this.key) { this.seen = this.key; this.map.needsUpdate = this.normal.needsUpdate = true; } }
   dispose() { this.map?.dispose(); this.normal?.dispose(); }
@@ -70,11 +77,11 @@ const ITEM = { kask: 'helmet', kaskb: 'helmet', kaskc: 'helmet', gozluk: 'goggle
  * light: telefonda (low, mid) ışığın geldiği yer (lite-light.js): sokak ya da dükkân odası.
  */
 export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, quality = null, game = false, only = null, shade = game ? 3 : 0, lazy = false, own = false, light = WORLD } = {}) {
-  const ql = quality?.level ?? quality ?? 'high', level = lod ? 3 : (LEVEL[quality?.rich ? 'high' : ql] || LEVEL.high)[game ? 1 : 0]; look = { id: 'ten', skin: '#cc8f68', hair: '#2b1c13', eyes: '#5a3a20', ...look };
-  const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, lights = !lod && isLite(ql) ? new Lights(light, 1) : null, palette = lights ? null : new Palette(64), near = level < 2 || !game, cloth = lod ? null : new Cloth(near ? 1024 : 512), art = lod ? null : new Art(level < 1 ? 2048 : near || ql === 'mid' ? 1024 : 512); // vitrin düşük ayarda da yakından bakar; orta ayarda sürüşte de kask yazısı bulanmasın
-  group.name = 'surucu'; if (lights && game && ql === 'low') shade = 0; // düşük ayarda oyuncunun gölge haritası yoktur (world/sun.js)
+  const ql = quality?.level ?? quality ?? 'high', level = lod ? 3 : (LEVEL[quality?.lean ? 'lean' : quality?.rich ? 'high' : ql] || LEVEL.high)[game ? 1 : 0]; look = { id: 'ten', skin: '#cc8f68', hair: '#2b1c13', eyes: '#5a3a20', ...look };
+  const group = new Group(), rig = new Rig({ fingers: !lod }), pose = new Pose(rig), headPos = new Vector3(), identity = new Matrix4(), wind = { value: new Vector4() }, soil = { value: CLEAN }, lights = !lod && isLite(ql) ? new Lights(light, 1) : null, palette = lights ? null : new Palette(64), near = level < 2 || !game, cloth = lod ? null : new Cloth(near ? 1024 : 512), art = lod ? null : new Art(level < 1 ? 2048 : near || level < 3 ? 1024 : 512); // vitrin düşük ayarda da yakından bakar; telefonda sürüşte de kask yazısı bulanmasın
+  group.name = 'surucu'; if (lights && game && level > 2) shade = 0; // en zayıf telefonda oyuncunun gölge haritası yoktur (world/sun.js)
   const bone = lights && riderBones(), dark = lights && liteRiderDepth(bone, wind), depth = lights ? { takim: dark, kumas: dark } : { takim: riderDepth(wind, palette), kumas: lod ? null : riderDepth(wind) };
-  const mats = lights ? { gear: liteGear(lights, { art: art.map, skin: skinTexture(), bone, wind }), cloth: liteCloth(lights, { map: cloth.map, normal: cloth.normal, bone, wind }) } : { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low' }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind) }; const eyes = own && !lod ? new Own(rig, group) : null; let meshes = [], key = '', doll = null, tris = 0, full = false, info = null;
+  const mats = lights ? { gear: liteGear(lights, { art: art.map, skin: skinTexture(), bone, wind }), cloth: liteCloth(lights, { map: cloth.map, normal: cloth.normal, bone, wind }) } : { gear: gearMaterial({ palette, art: art?.map, skin: lod ? null : skinTexture(), coat: !lod && ql !== 'low', soil }), cloth: lod ? null : clothMaterial(cloth.map, cloth.normal, wind, soil) }; const eyes = own && !lod ? new Own(rig, group) : null; let meshes = [], key = '', doll = null, tris = 0, full = false, info = null;
   /** Telefonda her çizimden hemen önce: kemikler dünyaya taşınır, ışık takımı dolar (iki ağ ortak kullanır, kare başına bir kez). */
   let drawn = -1; const ready = (r, s, camera, g, m) => { if (drawn === (drawn = r.info.render.frame)) return; const M = group.matrixWorld.elements, b = rig.skeleton.boneMatrices; for (let i = 0; i < SKIN_COUNT; i++) carry(bone.value, i, M, b, i * 16); if (m !== dark) lights.aim(r, camera, M); };
 
@@ -112,6 +119,7 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
   if (!lazy) apply(loadout);
   return {
     group, headPos, rig, pose, /** Sade ağın (lod 1) neyden kurulduğu: uzaktaki sürücünün boyası (far-model.js). */ get info() { return info; }, get parts() { return meshes.map(m => m.name.slice(7) + ' ' + m.geometry.userData.main / 3).join(', '); }, get tris() { return tris; }, get drawCalls() { return meshes.length; }, get standing() { return wind.value.w; },
+    /** Üstündeki çamur: MUD ya da CLEAN (mud-map.js). */ set soil(v) { soil.value = v; if (lights) lights.soil = v; },
     apply, dressing, update(p) { if (doll) return; pose.update(p); growRider(rig, full); trackHead(); stance(); sphere(0, 0.95, 0); const v = Math.abs(p.speed || 0), w = wind.value; w.x = (w.x + (p.dt || 0) * (5 + v * 1.5)) % 6283; w.y = 0.038 * Math.max(sat((v - 2) / 8), 0.6 * sat(((p.airTime || 0) - 0.15) * 3)); },
     /** Kask kamerasındayken her kare: camera verilirse yalnız kendi gördüğü yerleri (kollar, bacaklar, siperliğin ucu) çizilir, boşsa bütün beden. */
     see(camera, bare) { eyes?.see(camera, bare); },

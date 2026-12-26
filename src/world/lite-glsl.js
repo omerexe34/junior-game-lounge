@@ -9,7 +9,8 @@ import { smooth } from '../core/math.js';
 export const AT = {
   sun: 0, //     xyz güneş yönü (dünya), w gece katsayısı
   light: 1, //   rgb güneş ışığı (renk · güç / π), w gölge gücü: 0 ise güneş haritası hiç okunmaz (vitrin sahnesi)
-  amb: 2, //     üç satır: ortam ışığı = [0] + [1]·n.y + [2]·dot(n.xz, güneş yatayı). w: [0] ince parıltı, [1] ıslaklık payı, [2] boş
+  amb: 2, //     üç satır: ortam ışığı = [0] + [1]·n.y + [2]·dot(n.xz, güneş yatayı). w: [0] ince parıltı, [1] yerin ıslaklığı, [2] yağış (environment.js setWeather)
+  wet: 3, rain: 4,
   horizon: 5, // rgb ufuk rengi (ekran rengi), w parıltı gücü
   glow: 6, //    rgb güneş yanı ufuk rengi (ekran rengi), w sis yoğunluğu
   flat: 7, //    xy güneşin yatay yönü, z 1 / uzak düzlem, w saat (sn)
@@ -57,7 +58,7 @@ void pkSunAt( highp vec3 p, highp vec3 n, out highp vec3 a, out highp vec3 b, bo
 
 /**
  * Güneş görünürlüğü 0..1. n: yakın haritadaki, f: dünya haritasındaki yer (pkSunAt). Tek süzülmüş okuma; yalnız yakın karenin kenar
- * bandında ikinci okuma vardır (keskinden yumuşağa geçiş). rider: oyuncunun kendi gölgesi de okunur (mid).
+ * bandında ikinci okuma vardır (keskinden yumuşağa geçiş). rider: oyuncunun kendi gölgesi de okunur (SHARED.own).
  */
 export const glslSun = (rider = false) => /* glsl */`
 uniform highp sampler2DShadow uSunT[ 3 ];
@@ -87,7 +88,7 @@ float pkSun2( highp vec3 n, highp vec3 f ) {
  * Son dokunuş, ekran renginde: renkler biraz doyar, koyular serine, açıklar ılığa çalar; krem duvar, krem taş ve krem zemin böyle ayrışır. Gökyüzüne, denize ve
  * sise uygulanmaz. name: iki yolun parçaları aynı gölgelendiricide buluşabilir, adları ayrı olmalı. GRADE işlemcideki karşılığı da besler (denemeler).
  */
-export const GRADE = { sat: 1.02, low: [0.97, 1, 1.035], high: [1.015, 1, 0.975], s: 0.5, mid: 0.45 };
+export const GRADE = { sat: 1.2, low: [0.97, 1, 1.035], high: [1.015, 1, 0.975], s: 0.5, mid: 0.45 };
 const vec = a => `vec3( ${a.map(v => v.toFixed(4)).join(', ')} )`;
 export const glslGrade = name => /* glsl */`
 vec3 ${name}( vec3 c ) { float l = dot( c, vec3( .3, .59, .11 ) ); return max( l + ( c - l ) * ${GRADE.sat.toFixed(4)}, 0. ) * mix( ${vec(GRADE.low)}, ${vec(GRADE.high)}, l ); }`;
@@ -146,8 +147,18 @@ void pkSurface( vec3 m, vec3 a, float veil, out vec4 lo, out vec4 hi ) {
   vec3 s = uPk[ ${AT.light} ].rgb, l = vec3( .3, .55, .15 ); float r = dot( s, l ) / max( dot( a, l ), 1e-3 ); m = max( m, .04 ); a = max( a, 0. );
   lo = vec4( pkTone( m * sqrt( a ) ) / m * veil, r ); hi = vec4( pkTone( m * sqrt( a + s ) ) / m * veil - lo.rgb, 1. / max( sqrt( 1. + r ) - 1., .02 ) );
 }`;
+/**
+ * Yağmurda ıslanan yüzey (yalnız uPk[ wet ].w > 0 iken hesaplanır; kuru günde bedeli bir karşılaştırmadır). Köşe: ıslaklığın payı (üstü açık yüz tam, duvar üçte bir, saçak altı kuru)
+ * ve yansımanın gücü (eğik bakışta büyür). Piksel: su birikintisinde (p) ıslaktan daha koyu ve daha parlaktır; göğün yansıması tek renktir, dik bakışta tepe, eğik bakışta ufuk.
+ */
+export const GLSL_WET_V = /* glsl */`
+float pkSoak( vec3 n ) { return uPk[ ${AT.wet} ].w * ( n.y < - .2 ? 0. : .32 + .68 * max( n.y, 0. ) ); }
+float pkMirror( vec3 n, highp vec3 d, float soak, float veil ) { float q = 1. - max( - dot( n, d ) / max( length( d ), .01 ), 0. ), up = max( n.y, 0. ); q *= q; return soak * up * up * up * ( .085 + .85 * q * q ) * veil; }`;
+export const GLSL_WET_F = /* glsl */`
+vec3 pkWet( vec3 c, float r, float p, vec3 night ) { float far = min( .1 + r * 1.6, 1. ); r = min( r * ( .55 + 1.25 * p ), .8 ); return mix( c * ( 1. - .28 * p ), mix( uPk[ ${AT.zenith} ].rgb, uPk[ ${AT.horizon} ].rgb, far ) * .9, r ) + night * ( r * 1.5 ); }`;
 /** Pikselde yüzey ışığı. e: 1 + gölgede kabartma + güneş (açı x gölge x lo.w). */
-export const GLSL_LIT = 'vec3 pkLit( vec4 lo, vec4 hi, float e ) { return lo.rgb + hi.rgb * ( ( sqrt( max( e, 0. ) ) - 1. ) * hi.w ); }';
+export const GLSL_LIT = `vec3 pkVivid( vec3 c ) { return max( c * ${GRADE.sat.toFixed(3)} - dot( c, vec3( ${[0.3, 0.59, 0.11].map(v => (v * (GRADE.sat - 1)).toFixed(4)).join(', ')} ) ), 0. ); } // rengin doygunluğu yüzeylerde ışıktan önce verilir (GRADE)
+vec3 pkLit( vec4 lo, vec4 hi, float e ) { return lo.rgb + hi.rgb * ( ( sqrt( max( e, 0. ) ) - 1. ) * hi.w ); }`;
 /** Karekök uzayında, gecenin karanlığına (.03) eklenen ışığın payı. p2: ışığın doğrusal gücü. */
 export const rise = p2 => Math.sqrt(0.03 + p2) - Math.sqrt(0.03);
 /**
