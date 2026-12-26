@@ -57,14 +57,16 @@ export const PARTS = [
   fork('ma_lance_dj', 'Rokko Lance DJ', 'White', 2300, { desc: 'Pops off every lip', fits: DIRT, body: 'dj34', tube: 'siyah', lowers: '#ece8dc', ink: NIGHT, add: { jump: 10, susp: 1 } }, 3),
   fork('ma_rox_dj', 'Rox 36 DJ', 'Orange', 3300, { desc: 'Goldcoat legs, big pop', fits: DIRT, body: 'dj34', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { jump: 12, susp: 3 } }, 5),
 
-  // Amortisör. kind: 'coil' yaylı, 'air' havalı, 'airs' küçük havalı; can: gövde, spring: yay, trim: eloksal halkalar
+  // Amortisör. kind: 'coil' yaylı, 'air' havalı, 'airs' küçük havalı; model: kendi gövdesi (models/shock-kit.js), yoksa türün eski kalıbı; can: gövde, spring: yay, trim: eloksal halkalar
   shock('am_orj', 'Factory shock', null, 0, { desc: 'Came with the bike' }),
   shock('am_super_yay', 'Rokko Super Coil', 'Red', 2800, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', spring: '#c4201d', can: '#1b1c1f', trim: '#c9352b', add: { susp: 4, calm: 0.3 } }, 3),
-  shock('am_rox_yay', 'Rox Coil', 'Orange', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', spring: '#f0701d', can: '#1b1c1f', trim: '#d3a02c', add: { susp: 6, calm: 0.35 } }, 4),
+  shock('am_rox_yay', 'Rox DHZ2 Factory', 'Orange', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'dhz2', spring: '#ec520c', can: '#1a1b1d', trim: '#cf9a36', add: { susp: 6, calm: 0.35 } }, 4),
+  shock('am_rox_dhz2_siyah', 'Rox DHZ2 Factory', 'Black', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'dhz2', spring: '#1d1e21', can: '#1a1b1d', trim: '#cf9a36', add: { susp: 6, calm: 0.35 } }, 4),
   shock('am_typhoon', 'Cinder Creek Typhoon', 'Purple', 4200, { desc: 'Coil, eats rough stairs', fits: LONG, kind: 'coil', spring: '#6f49b8', can: '#24262b', trim: '#7a4bc0', add: { susp: 5, calm: 0.5 } }, 5),
   shock('am_nordin', 'Nordin TT', 'Yellow', 6200, { desc: 'Coil, the racers choice', fits: LONG, kind: 'coil', spring: '#f2c516', can: '#1b1c1f', trim: '#d3a02c', add: { susp: 9, jump: 4, calm: 0.5 } }, 8),
   shock('am_super_hava', 'Rokko Super Air', 'Black', 3000, { desc: 'Air, jumps higher', fits: LONG, kind: 'air', can: '#26282c', trim: '#c4201d', add: { susp: 1, jump: 10 } }, 3),
-  shock('am_rox_hava', 'Rox Hover Air', 'Gold', 4000, { desc: 'Air, jumps highest', fits: LONG, kind: 'air', can: '#1b1c1f', trim: '#d3a02c', add: { susp: 3, jump: 14 } }, 5),
+  shock('am_rox_hx', 'Rox Hover X Factory', 'Black', 3300, { desc: 'Air, light and lively', fits: LONG, kind: 'air', model: 'hx', can: '#1a1b1d', trim: '#cf9a36', add: { susp: 2, jump: 11 } }, 4),
+  shock('am_rox_hava', 'Rox Hover X2 Factory', 'Black', 4000, { desc: 'Air, jumps highest', fits: LONG, kind: 'air', model: 'hx2', can: '#1a1b1d', trim: '#cf9a36', add: { susp: 3, jump: 14 } }, 5),
   shock('am_rox_mini', 'Rox Mini Air', 'Gold', 2500, { desc: 'Small, stiff, big pop', fits: DIRT, kind: 'airs', can: '#1b1c1f', trim: '#d3a02c', add: { jump: 10, air: 3 } }, 4),
 
   // Fren. stop: gücü; model: biçimi ve yüzeyleri (models/brake-kit.js); rotor: disk çapı (m); color: kaliper ve kol eloksalı
