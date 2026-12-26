@@ -99,7 +99,7 @@ test('renk değişince ağ yeniden kurulmaz: aynı biçimli iki parça yalnız p
 
 test('fren diski: her bisiklete uyar, dört düzeyde de ağı vardır, çapı sınıfından gelir; eski kayıt fabrika diskini alır', () => {
   const P = pack('disk'), discs = ITEMS.filter(i => i.slot === 'rotor'), mm = (id, brake, disc) => Math.round(discSize(byId[id], byId[brake], byId[disc]) * 1000);
-  for (const d of discs) for (const bike of bikes) { assert.ok(fits(d, bike)); for (const s of [0.203, 0.22]) for (const L of [0, 1, 2, 3]) { const g = P.get(discPart(d, s), L); assert.ok(g.idx.length / 3 <= [14500, 4300, 1100, 360][L], `${d.id} ${L} ${g.idx.length / 3}`); } } P.free();
+  for (const d of discs) for (const bike of bikes) { assert.ok(fits(d, bike)); for (const s of [0.203, 0.22]) for (const L of [0, 1, 2, 3]) { const g = P.get(discPart(d, s), L); assert.ok(g.idx.length / 3 <= [14500, 4500, 1100, 360][L], `${d.id} ${L} ${g.idx.length / 3}`); } } P.free();
   assert.deepEqual([mm('kartal', 'br_h4', 'di_storma'), mm('kartal', 'br_h4', 'di_orj'), mm('marti', 'br_tel', 'di_orj'), mm('marti', 'br_tel', 'di_wave'), mm('keci', 'br_h2', 'di_wave'), mm('keci', 'br_pro', 'di_wave')], [220, 203, 160, 203, 180, 220]);
   const b = build(byId.kartal, {}, 'low'), geo = () => b.group.children[0].geometry, wear = rotor => { b.apply({ ...DEFAULT_LOADOUT, ...FACTORY, bike: 'kartal', tires: 'ti_molly', rotor }); return geo(); }, own = geo(), red = wear('di_wave_kirmizi'); assert.notEqual(red, own); assert.equal(wear('di_wave_mavi'), red, 'rengi değişen disk aynı ağdır'); b.dispose();
   const L = { ...DEFAULT_LOADOUT, ...FACTORY, bike: 'kartal' }; for (const d of discs) assert.ok(deriveStats({ ...L, rotor: d.id }).brake - deriveStats(L).brake === (d.add?.brake || 0));

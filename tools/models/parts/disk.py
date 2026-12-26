@@ -23,7 +23,7 @@ MM = 1e-3
 HT = .95  # halkanın yarı kalınlığı
 BORE, BC = 17.5, 22.0  # göbek deliği, altı cıvatanın çemberi
 TILT, JIT = .5, .10
-SEG = (96, 60, 32, 16)  # dış çevrenin kenar sayısı. 3. düzeyde kenar duvarı da yoktur: 5 m'den 1.9 mm bir pikselin altındadır
+SEG = (108, 72, 32, 16)  # dış çevrenin kenar sayısı. 3. düzeyde kenar duvarı da yoktur: 5 m'den 1.9 mm bir pikselin altındadır
 ARC = (3, 1, 1, 1)
 
 
@@ -46,7 +46,7 @@ def face(poly, x, sd, lean, cuts=()):
 
 def ring(p, poly, core, holes, Ro, w, L, marks):
     """Sürtünme halkası: fırçalı iki yüz ve kenar duvarları. w: halkanın eni; core: iç kenarı, içindeki kollar düz kalır. holes: gerçek delikler, marks: uzak desenin dörtgenleri."""
-    k = ONLY[L]; bv = .28 if L == 0 else 0; cut = U(holes) if L < 2 else None; solid = poly.simplify((.03, .10, .3, .6)[L]); full = solid.difference(cut) if cut else solid
+    k = ONLY[L]; bv = .28 if L == 0 else 0; cut = U(holes) if L < 2 else None; solid = poly.simplify((.03, .05, .3, .6)[L]); full = solid.difference(cut) if cut else solid
     lean = lambda P, r, i: np.where(i == 0, 0, TILT)
     small = lambda C: np.ptp(C, axis=0).max() < 9 * MM; wall = (lambda C: np.ptp(C, axis=0).max() > 4.4 * MM) if L == 1 else None if L == 0 else lambda C: np.ptp(C, axis=0).max() > (.016 if L == 2 else 1)
     v, n, t = sheet(affinity.scale(full, MM, MM, origin=(0, 0)), -HT * MM, HT * MM, bv * MM, 0, walls=wall, sharp=small)
@@ -72,7 +72,7 @@ def etch(p, word, font, h, way, x, mat, L):
     way = np.asarray(way); s = np.r_[0, np.cumsum(np.hypot(*np.diff(way, axis=0).T))]; G = [HARF[font][c] for c in word]; at = s[-1] / 2 - sum(g[0] for g in G) * h / 2; out = []
     for w, polys in G:
         q = at + w * h / 2; at += w * h; c = np.array([np.interp(q, s, way[:, i]) for i in (0, 1)]); e = np.array([np.interp([q - 1, q + 1], s, way[:, i]) for i in (0, 1)]); u = M.unit(e[:, 1] - e[:, 0]); up = np.array([-u[1], u[0]])
-        for rings in polys: R = [c + (np.array(a)[:, :1] - w / 2) * h * u + (np.array(a)[:, 1:] - .5) * h * up for a in rings]; out.append(shapely.Polygon(R[0], R[1:]).simplify((.02, .14)[L]))
+        for rings in polys: R = [c + (np.array(a)[:, :1] - w / 2) * h * u + (np.array(a)[:, 1:] - .5) * h * up for a in rings]; out.append(shapely.Polygon(R[0], R[1:]).simplify((.02, .22)[L]))
     p.add(face(U(out), x + (.05, .10)[L], 1, lambda P, r, i: r * 0), mat, ONLY[L])
 
 
@@ -128,7 +128,7 @@ def factory(p, Ro, L):
     if L < 2: web = fillet(web, 2.6, (4, 1)[L]).difference(circle(BORE, (32, 16)[L]))
     cut = lambda r0, a0, r1, a1, wd: stroke([P2(Ro, r0, a0 * k), P2(Ro, r1, a1 * k)], wd, None, m)
     m = 1 if L else 2; a, b, dot = cut(-13.1, -5.4, -6.9, -1.2, 3.1), cut(-8.8, 1.0, -2.8, 5.0, 3.1), [disc(P2(Ro, r, q * k), 1.55, (6, 5)[min(L, 1)]) for r, q in ((-3.6, -4.2), (-12.0, 4.2))]
-    etch(p, 'CENTROLINE', 'dar', 3.9, arc_path(30.3, D(70), 30.3, D(-70), 40), HT, 'dark', L)
+    etch(p, 'CENTROLINE', 'dar', 3.9, arc_path(30.3, D(70), 30.3, D(-70), 40), HT, 'alloy', L)
     ring(p, web, core, around([a, b, *dot], n), Ro, w, L, around(cut(-12.6, -5, -3.2, 5, 5.0), 12) if L == 3 else around([cut(-13, -5, -6.4, -1, 3.9), cut(-9.2, 1, -2.8, 5, 3.9)], n))
     bolts(p, HT, L)
 
@@ -149,7 +149,7 @@ def freezer(p, Ro, L):
         t = np.linspace(-half, half, (31, 15, 7, 5)[L]); outer = pol(ri + 2.0, a + t); inner = pol(ri - depth(t), a + t - D(5) * (depth(t) - 8.5) / 9.5)
         g = shapely.Polygon(np.vstack([outer, inner[::-1]]))
         if L < 2:
-            g = soft(g, 1.6, L); nf = (13, 8)[L]; win = []
+            g = soft(g, 1.6, L); nf = (13, 7)[L]; win = []
             for q in (np.arange(nf) + .5) / nf * 2 - 1:
                 u = q * half * .93; d = min(depth(u) - 3.0, 8.6 if abs(q) < .56 else 99); wd = (2.1, 2.9)[L]
                 win.append(stroke([pol(ri - 1.6, a + u), pol(ri - d, a + u - D(6.2) * d / 15)], wd, wd * .82, 1))
@@ -180,14 +180,14 @@ def storma(p, Ro, L):
     web = U([circle(30.5, (12, 12, 12, 6)[L])], arms, [band])
     if L < 2: web = fillet(web, 1.1, 1).difference(circle(BORE, (32, 16)[L]))
     A = quad(Ro, (-13.6, -10.2), (-13.6, -3.6), (-3.2, 2.4), (-3.2, -1.8)); B = quad(Ro, (-13.4, -.4), (-13.4, 7.4), (-7.6, 3.0)); C = quad(Ro, (-3.8, 4.6), (-10.4, 8.4), (-11.6, 11.0), (-4.6, 7.6)); E = quad(Ro, (-3.2, -9.6), (-3.2, -4.8), (-8.6, -8.4))
-    for a in np.arange(N) * TAU / N: etch(p, 'STORMA', 'genis', 3.3, [pol(26.5, a - D(1)), pol(48 * Ro / 101.5, a - D(17))], HT, 'dark', L)
+    for a in np.arange(N) * TAU / N: etch(p, 'STORMA', 'genis', 3.3, [pol(26.5, a - D(1)), pol(48 * Ro / 101.5, a - D(17))], HT, 'alloy', L)
     ring(p, web, core, [soft(h, .45, 0) if L == 0 else h for h in around([A, B, C, E], n)] if L < 2 else (), Ro, w, L, around([A, B, C], n) if L < 3 else around(A, n))
     bolts(p, HT, L, 'ano')
 
 
 def wavy(p, Ro, L):
     """Dalga: dış ve iç kenar birlikte dalgalanır, sürtünme şeridi yılan gibi döner; altı kollu renkli göbek dalganın iç tepelerine perçinli."""
-    n = 12; N = 6; amp = 3.6; w = 15.0; rb = Ro - w - amp - 4.0; m = (10, 6, 4, 3)[L]; ph = np.arange(N) * TAU / N; c = (7, 5)[min(L, 1)]
+    n = 12; N = 6; amp = 3.6; w = 15.0; rb = Ro - w - amp - 4.0; m = (10, 8, 5, 3)[L]; ph = np.arange(N) * TAU / N; c = (7, 5)[min(L, 1)]
     out = wave(Ro, amp, n, 0, m); inn = wave(Ro - w, amp, n, 0, m if L < 2 else 3) if L < 3 else circle(Ro - w - amp / 2, 20)
     st = out.difference(inn); up = [a + D(15) for a in ph]  # perçin, dalganın çukurunda: halka orada içeri sarkar
     if L < 2: st = fillet(U([st], [stroke([pol(rb, a), pol(Ro - w - amp + 3, a)], 13.4, 19, 3) for a in up]), 3.0, ARC[L]).difference(U([disc(pol(rb, a), 5.0, 14) for a in up]))
