@@ -27,6 +27,7 @@ export function iconSVG(name) {
   return `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d.map(p => p[1] === ':' ? `<path class="f" d="${p.slice(2)}"/>` : `<path d="${p}"/>`).join('')}</svg>`;
 }
 
+const HEAD = '<path fill="currentColor" d="M44.5 10.5C44 3.5 49.5-.5 56-.5c6 0 10 3.5 10.5 8.5l5.5 1-.8 2.6-7.7-.6-.7 1.8 4 2.2-1.3 4.8-6.5 1.2-4.5-4.2c-4.5-.3-9.5-1.5-10-6.3z"/>';
 /** Uçan binici: başlık tabelası ve yükleme ekranı. Yol levhası piktogramı gibi tek renk. */
 export const RIDER = `
 <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
@@ -36,7 +37,7 @@ export const RIDER = `
   <path stroke-width="9.5" d="M29 33.5 45 18"/>
   <path stroke-width="5.8" d="M45.5 19.5 47 31.5 57.5 31.5"/>
 </g>
-<path fill="currentColor" d="M44.5 10.5C44 3.5 49.5-.5 56-.5c6 0 10 3.5 10.5 8.5l5.5 1-.8 2.6-7.7-.6-.7 1.8 4 2.2-1.3 4.8-6.5 1.2-4.5-4.2c-4.5-.3-9.5-1.5-10-6.3z"/>`;
+${HEAD}`;
 
 /** Tek teker: aynı binici arka tekerin üstünde, ön teker havada. */
 export const TEKER = `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(8 13) rotate(-44 24 70) scale(.92)">${RIDER}</g><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M5 96h90"/></svg>`;
@@ -49,3 +50,7 @@ export const FREN = `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none
 
 /** Hareket: binici ters dönmüş, çevresinde dönüş oku. Zıpla diski havada bunu gösterir. */
 export const HAREKET = `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(19 15) rotate(-152 36 36) scale(.8)">${RIDER}</g><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M9 62A43 43 0 0 0 83 79"/><path fill="currentColor" d="M93 66 88 88 72 74z"/></svg>`;
+
+/** Havadaki iki disk: ayakları geride uçan binici; gövde yerinde, bisiklet çevresinde döner. */
+export const SUPERMAN = `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(20 27) rotate(-9 43 40) scale(.9)"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g stroke-width="4.4"><circle cx="17" cy="58" r="12.5"/><circle cx="69" cy="58" r="12.5"/></g><path stroke-width="4.8" d="M17 58 33 44 57 40.5 41 59zM33 44l8 15M69 58 59 33.5M52.5 32.5 62 31"/><path stroke-width="7" d="M12 20 -9 27"/><path stroke-width="9" d="M35 9 12 18"/><path stroke-width="5.8" d="M36 9 44 23 57.5 31"/></g><g transform="translate(-13 -9)">${HEAD}</g></g></svg>`;
+export const TAILWHIP = `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(-4 6) scale(.86)"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g stroke-width="4.6"><circle cx="66" cy="62" r="12.5"/><circle cx="105" cy="37" r="12.5"/></g><path stroke-width="5" d="M66 62 61 35M54 33.5 65 32M105 37 88 33 66 43 88 53zM88 33l0 20"/><path stroke-width="7.5" d="M43 66 49 50 32 39"/><path stroke-width="9.5" d="M32 38 45 19"/><path stroke-width="5.8" d="M45.5 20 48 32 59 33"/></g>${HEAD}</g><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="6" d="M14 63C20 86 58 98 85 70"/></g><path fill="currentColor" d="M95 57 93 79 77 65z"/></svg>`;

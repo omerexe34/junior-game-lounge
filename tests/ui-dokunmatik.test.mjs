@@ -212,3 +212,10 @@ test('garaj: ölçüler tek satır; bisikletin beş çubuğu var, parçanın en 
   const he = bars('helmet', { ...D, helmet: 'he_bere' }, { ...D, helmet: 'he_karbon' }); assert.deepEqual(he.map(q => q[0]), ['Protection']); assert.ok(he[0][1] < 0.4 && he[0][2] > 0.99); assert.deepEqual(bars('jersey', D, { ...D, jersey: 'je_siyah' }), [], 'yalnız görünüş');
   for (const i of ITEMS) { assert.ok((i.desc || '').split(/\s+/).length <= 5, `${i.id}: ${i.desc}`); assert.doesNotMatch(i.name + (i.desc || ''), /[;.–—]\s|[;.–—]$/, i.id); }
 });
+test('freni görüp basan parmak: disk o anda harekete dönse de fren olur, inince tutar; geç basan hareket yapar, inişten sonra da kalkmazsa frenler', () => {
+  const { T, F, play } = setup(), b = F.set.find(p => p.id === 'brake'); play(0, 500); F.setMode('ride', true, 500); F.down(1, b.x, b.y, 640); play(640, 100); assert.ok(T.brake && !T.trick); F.setMode('ride', false, 900); play(900, 50); assert.ok(T.brake); F.up(1); assert.ok(!T.brake);
+  F.setMode('ride', true, 1500); F.down(2, b.x, b.y, 1900); play(1900, 30); assert.equal(T.trick, 'superman'); assert.ok(!T.brake); F.setMode('ride', false, 2300); play(2300, 200); assert.ok(!T.brake, 'inerken elini kaldıracak zamanı var'); play(2500, 300); assert.ok(T.brake && !T.trick);
+});
+test('avuç içi sonradan değse de yuvarlansa da başparmak kıpırdayınca direksiyon ondadır, avuç kalkınca da', () => {
+  const { T, F, play } = setup(); F.down(1, 150, 280, 0); play(0, 900); F.down(2, 30, 370, 900); F.move(2, 48, 370); F.move(1, 212, 280); assert.ok(T.steer > 0.9, 'başparmak geri aldı'); F.move(2, 70, 370); assert.ok(T.steer > 0.9, 'yuvarlanan avuç geri kapamaz'); F.up(2); assert.ok(T.steer > 0.9); F.up(1); assert.equal(T.steer, 0);
+});

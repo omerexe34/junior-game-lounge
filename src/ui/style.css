@@ -205,8 +205,7 @@ kbd {
 .face > * { position: relative; }
 /* Zıpla diski havada hareket diskine döner */
 .hava .pad.jump b:not(.hhareket), .pads:not(.hava) .hhareket { display: none; }
-.sade .move .face > span { display: none; }
-.sade .move .face > .ic { width: calc(var(--r) * 1.02); height: calc(var(--r) * 1.02); }
+.sade .move .face > :not(b), .pads:not(.sade) .move b { display: none; } /* basitte resim, klasikte adıyla küçük simge */
 .egik .stick::before, .egik .stick::after { opacity: 0; } /* yön telefondan: çubuk yalnız ileri ve geri */
 .pad.sec::before { opacity: 1; border-color: var(--gunes); }
 .stick.sec { box-shadow: 0 0 0 4px var(--gunes); opacity: 1; }
