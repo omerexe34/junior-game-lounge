@@ -135,3 +135,14 @@ export function kicker(S, K, { w = 2.4, d = 2.6, h = 0.9, curve = 0.5, color = '
   if (h > 0.4) { const zz = d / 2 - 0.05, y = h - T - 0.1; S.beam(-X, 0.08, zz, X, y, zz, 0.07, 0.035).beam(X, 0.08, zz - 0.04, -X, y, zz - 0.04, 0.07, 0.035).beam(-X, 0.06, zz, X, 0.06, zz, 0.07, 0.05); } S.use('fx').brush('#8d9296', { gloss: 0.7 }).box(-w / 2, w / 2, h - T - 0.02, h - T, d / 2 - 0.05, d / 2 + 0.004); for (const s of [1, -1]) for (let i = 0; i < n; i += 1) S.at(s * X, (ys[i] + ys[i + 1]) / 2 + 0.001, (z(i) + z(i + 1)) / 2 - 0.004, 0, -Math.atan2(ys[i + 1] - ys[i], z(1) - z(0))).brush('#6a6e70', { gloss: 0.7 }).quad([-0.008, 0, 0.008], [0.008, 0, 0.008], [0.008, 0, -0.008], [-0.008, 0, -0.008]); S.at();
   K.profile(0, 0, w, d, -0.5, ys, 'wood'); return { lipY: h, lipAngle: Math.atan(h / d * (1 + curve)) };
 }
+/**
+ * Basamakların üstüne kurulu düz tahta köprü: rampanın (kicker) altını ve gerisini taşır. +z iniş yönüdür, köprünün başı bir basamağın burnuna oturur.
+ * d: köprünün bütün boyu, fall: altındaki merdivenin eğimi. Ayaklar basamağa kadar iner, yanlarda çapraz gergi vardır.
+ */
+export function perch(S, K, { w = 2.4, d = 4, fall = 0.478 }) {
+  const r = rng(Math.round(d * 40)), T = 0.035, n = Math.round(d / 0.2), a = -d / 2, X = w / 2 - 0.1, under = z => -(z - a) * fall - 0.25; S.at().use('plank').brush('#ffffff');
+  for (let i = 0; i < n; i++) { const z0 = a + d * i / n, z1 = a + d * (i + 1) / n - 0.012, k = r.range(0.84, 1.08), u = r() * 2, v = 0.2 * r.int(0, 9) + 0.012, L = -w / 2 + r.range(0, 0.03), R = w / 2 - r.range(0, 0.03); S.quad([L, 0, z1], [R, 0, z1], [R, 0, z0], [L, 0, z0], [u, v, u + w * 0.42, v, u + w * 0.42, v + 0.176, u, v + 0.176], k).quad([R, -T, z1], [R, -T, z0], [R, 0, z0], [R, 0, z1], null, k * 0.85).quad([L, -T, z0], [L, -T, z1], [L, 0, z1], [L, 0, z0], null, k * 0.85); }
+  S.use('wood').brush('#ffffff'); for (const x of [-X, 0, X]) S.beam(x, -T - 0.07, a, x, -T - 0.07, -a, 0.06, 0.14); // boyuna kirişler
+  const m = Math.max(2, Math.round(d / 1.3)), at = i => a + 0.35 + (d - 0.45) * i / m; for (let i = 0; i <= m; i++) { const z = at(i), y = under(z); if (y > -0.4) continue; for (const x of [-X, X]) S.grad(0.7, 1).box(x - 0.05, x + 0.05, y, -T - 0.14, z - 0.05, z + 0.05, 'tb').grad(); if (y < -0.8) S.beam(-X, y + 0.35, z, X, -0.3, z, 0.07, 0.035).beam(X, y + 0.35, z - 0.05, -X, -0.3, z - 0.05, 0.07, 0.035); if (i && under(at(i - 1)) < -0.4) for (const x of [-X, X]) S.beam(x, under(at(i - 1)) + 0.3, at(i - 1), x, -0.28, z, 0.035, 0.07); }
+  K.solid(0, 0, w, d, -d * fall - 0.4, 0, 'wood');
+}

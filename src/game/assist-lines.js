@@ -99,6 +99,7 @@ export function stairRun(world, ground, id) {
 
 /**
  * Sürücünün o an izlediği hattı seçer. find(dt) her karede çağrılır; taramayı karelere böler.
+ * Merdivenin üstündeki rampaya düz gelen onu seçmiş sayılır: transfer hattı merdivenin eksenini kolay geçer.
  * cur: seçilen hat ya da null; s, u: üstündeki yer; w: 0..1 ne kadar ona gidiyor; way: yolda 1 ileri, -1 geri.
  * want: oyuncunun peşinde olduğu transferin kimliği, stick: çubuğu (+ sol), road: izlediği yer oklarının yönü ya da null, fork: oklar patikadan ayrılabilir (yarışta ayrılmaz) (yardım her karede yazar).
  */
@@ -120,8 +121,8 @@ export function createLines({ ground, world, player: P }) {
   }
   function find() {
     if (S.cur) { const w = pull(S.cur); if (w > 0.02) { S.w = w; S.s = q.s; S.u = q.u; S.way = q.way; } else { S.cur = null; S.w = 0; } } const now = S.cur ? S.w * prio(S.cur, S.s) : 0;
-    for (let k = 0; k < 16 && lines.length; k++) { // tur 8 karede biter
-      if (i >= lines.length) { i = 0; if (best && best !== S.cur && bestW > (S.cur ? now + 0.2 : 0.15)) { const w = pull(best); if (w > 0.1) { S.cur = best; S.w = w; S.s = q.s; S.u = q.u; S.way = q.way; } } best = null; bestW = 0; return S; }
+    for (let k = 0; k < 40 && lines.length; k++) { // tur 5 karede biter: hattı bilmeden geçen her kare, rampanın üstünde harcanan bir zıplayıştır
+      if (i >= lines.length) { i = 0; if (best && best !== S.cur && bestW > (S.cur ? now + (best.t ? 0.06 : 0.2) : 0.15)) { const w = pull(best); if (w > 0.1) { S.cur = best; S.w = w; S.s = q.s; S.u = q.u; S.way = q.way; } } best = null; bestW = 0; return S; }
       const L = lines[i++]; let w = pull(L); if (w) w *= prio(L, q.s); if (w > bestW) { bestW = w; best = L; }
     } return S;
   }
