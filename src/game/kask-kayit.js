@@ -10,12 +10,12 @@ import { LONGEST, createRecorder } from './telefon-kayit.js';
  * `anlar` ayarı: sürerken arkada kısa bir film döner; iyi bir iniş, transfer ya da düşüşten sonra dört saniye boyunca saklanabilir. Kareyi yavaşlatan telefonda kendini kapatır.
  */
 export const FILM = 180, SIZES = [[1280, 720, 4e6], [960, 540, 2.4e6]]; // sn; [en, boy, bit/sn]: üç dakika 720p yaklaşık 93 MB
-const SHORT = 8, OFFER = 4, TAIL = 1.3, FRESH = 24, MIN = 5, SLOWER = 1.15, FAST = 19, SETTLE = 6; // sn: bundan kısa film başlamaz · öneri süresi · anın ardından çekilen · dönen film bundan sonra sakin bir yerde yenilenir · en kısa an; kat ve ms: dönen filmin izinli yavaşlatması; sn: ölçü
+const THUMB = 0.8, SHORT = 8, OFFER = 4, TAIL = 1.3, FRESH = 24, MIN = 5, SLOWER = 1.15, FAST = 19, SETTLE = 6; // sn: çift dokunuşun ikincisi filmi bitirmez · bundan kısa film başlamaz · öneri süresi · anın ardından çekilen · dönen film bundan sonra sakin bir yerde yenilenir · en kısa an; kat ve ms: dönen filmin izinli yavaşlatması; sn: ölçü
 
 export function createKaskKayit({ store, bus, album, player: P, tel, sound, place, level = 'mid', make = createRecorder }) {
   const S = () => store.data.settings; let cam = kamerali(store.data.loadout), kind = '', want = false, top = FILM, offer = null, offerT = 0, hit = 0, calm = 0, base = 0, slow = 0, lineT = 0, line = '', saved = 0;
   const rec = make({ level, sound, sizes: SIZES, stamp: sayi, done: clip => {
-    const was = kind; kind = ''; if (clip) { if (was === 'film') keep(clip); else if (hit < 0) { offer = clip; offerT = OFFER; bus.emit('film', { what: 'offer' }); } } hit = 0; if (want) { want = false; start(); }
+    const was = kind; kind = ''; if (!clip && was === 'film' && rec.ms > 1500) bus.emit('film', { what: 'lost' }); if (clip) { if (was === 'film') keep(clip); else if (hit < 0) { offer = clip; offerT = OFFER; bus.emit('film', { what: 'offer' }); } } hit = 0; if (want) { want = false; start(); }
   } });
   for (const e of ['equip', 'gift', 'reset', 'load']) bus.on(e, () => { cam = kamerali(store.data.loadout); if (!cam) stop(); });
   const good = () => { if (kind === 'an' && !hit && rec.time > MIN - TAIL) hit = TAIL; }; bus.on('transfer', good); bus.on('crash', good); bus.on('land', e => { if (e.tricks?.length || e.airTime > 1.1) good(); });
@@ -29,8 +29,8 @@ export function createKaskKayit({ store, bus, album, player: P, tel, sound, plac
     const y = Math.round(h * 0.045); g.font = `700 ${y}px "Asap Condensed", sans-serif`; g.textAlign = 'right'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.lineWidth = y * 0.16; g.strokeStyle = 'rgba(10,15,20,.75)'; g.fillStyle = '#fff'; g.strokeText(line, w - y, h - y); g.fillText(line, w - y, h - y);
   }
   function start() {
-    if (!K.ready || kind === 'film') return false; if (kind) { want = true; hit = 0; rec.stop(); return true; } offer = null; const [, , bits] = rec.size, room = album.free * 0.92 / ((bits + 128e3) / 8);
-    if (room < SHORT) { bus.emit('film', { what: 'full' }); return false; } top = Math.min(FILM, Math.floor(room)); if (!rec.start({ longest: top })) { bus.emit('film', { what: 'norec' }); return false; } kind = 'film'; line = ''; bus.emit('film', { what: 'rec', top: top < FILM ? top : 0 }); return true;
+    if (!K.ready || kind === 'film') return false; if (kind) { want = true; hit = 0; rec.stop(); return true; } offer = null; const [, , bits] = rec.size, free = album.free * 0.96, room = free / ((bits + 128e3) / 8);
+    if (room < SHORT) { bus.emit('film', { what: 'full' }); return false; } top = Math.min(FILM, Math.floor(room)); if (!rec.start({ longest: top, space: free })) { bus.emit('film', { what: 'norec' }); return false; } kind = 'film'; line = ''; bus.emit('film', { what: 'rec', top: top < FILM ? top : 0 }); return true;
   }
   function stop() { want = false; if (!rec.on) return; if (kind === 'film') bus.emit('film', { what: 'cut' }); else hit = 0; rec.stop(); }
 
@@ -45,7 +45,7 @@ export function createKaskKayit({ store, bus, album, player: P, tel, sound, plac
     rec, /** Takılı kamera (katalog kaydı) ya da null. */ get camera() { return cam; }, /** Kayıt düğmesi görünür: kamera takılı, telefon kaydedebiliyor, elinde oyun telefonu yok. */ get ready() { return !!cam && !!rec.type && !tel?.up; },
     get on() { return kind === 'film' && rec.on; }, get time() { return kind === 'film' ? rec.time : 0; }, get longest() { return top; }, get saved() { return saved; }, /** Bu telefonda dönen film önerilir mi (düşük ayarda hiç)? */ get moments() { return !!rec.type && level !== 'low'; }, /** Saklanabilecek bir an var. */ get offer() { return !!offer; },
     /** Ekran çekim boyunca çenedeki kameraya geçsin mi? */ get chin() { return K.on && S().kayit === 'kask'; },
-    toggle() { if (K.on) stop(); else return start(); return true; }, stop,
+    toggle() { if (!K.on) return start(); if (rec.time > THUMB) stop(); return true; }, stop,
     /** Önerilen anı albüme koyar. */ take() { if (!offer) return; const c = offer; offer = null; keep(c); },
     /** Her karede. busy: bir ekran açık ya da başlık filmi oynuyor. */
     update(dt, busy) { if (rec.on && (busy || !K.ready)) return stop(); if (!busy && K.ready) moments(dt); else offer = null; },

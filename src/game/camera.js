@@ -202,7 +202,7 @@ export function createCamera({ camera, ground, input, reduced = false }) {
     /** Kamera sürücünün gözünde mi: başı ve gövdesi çizilmez (rider-own.js). Çekim kamerası uzaktaysa değildir. */
     get inside() { return live && seat > 0.5 && camera.position.distanceToSquared(eyeP) < 0.5; },
     /** Kayıt sürerken görünüm kaskın çenesindeki kameradır (game/kask-kayit.js): geniş mercek, siperliksiz. */
-    get chin() { return chin; }, set chin(v) { chin = v; },
+    get chin() { return chin; }, set chin(v) { if (v && !chin) cut = true; /* filmin ilk karesi de çenedendir */ chin = v; },
     /** Baş hareketi (0..100; 50: olağan, 0: görüntü sallanmaz, yatmaz). */
     set head(v) { bob = reduced ? 0 : clamp(v, 0, 100) / 50; },
     get near() { return near; }, get side() { return side; }, get lift() { return lift; }, get drop() { return drop; },

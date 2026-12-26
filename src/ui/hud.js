@@ -45,7 +45,7 @@ export function createHud(ctx) {
   const phone = tap('short.cep', [icon('telefon'), h('b', null, t('Phone'))], () => ctx.tel?.open(), t('Take out your phone')), showPhone = shower(phone);
   // Kaskın kamerası (game/kask-kayit.js): düğme yalnız kamera takılıyken durur, çekerken lamba yanar ve süre yazar
   const kask = ctx.kask, filmT = h('b'), setFilmT = writer(filmT, s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`), showFilmT = shower(filmT), film = tap('mini-btn.cek', [h('i'), filmT], () => kask.toggle(), t('Film the ride'), 'none'), showFilm = shower(film), setFilming = toggler(film, 'cekiyor'), moment = tap('short.an', h('b', null, t('Keep this moment')), () => kask.take(), t('Keep this moment')), showMoment = shower(moment);
-  const FILM = { full: () => t('Your album is full. Delete something first.'), norec: () => t('This phone cannot film. Photos work.'), slow: () => t('Good moments are off, this phone gets slow') };
+  const FILM = { full: () => t('Your album is full. Delete something first.'), norec: () => t('This phone cannot film. Photos work.'), lost: () => t('That film could not be saved'), slow: () => t('Good moments are off, this phone gets slow') };
   bus.on('film', e => { if (e.what === 'rec' || e.what === 'cut') { ctx.sfx('rec'); ctx.buzz(24); } if (e.what === 'kept') { say(t('Film saved'), 4); pat(film, 1.25); } if (e.what === 'rec' && e.top) say(t('Room for {time}', { time: `${Math.floor(e.top / 60)}:${String(e.top % 60).padStart(2, '0')}` }), 5, 2600); const s = FILM[e.what]?.(); if (s) bus.emit('toast', { text: s, kind: e.what === 'slow' ? 'info' : 'bad' }); });
   // Kapının önünde yavaşlayınca yapılacak iş düğmenin kendisidir
   const pKey = h('kbd'), setKey = writer(pKey), pText = h('span'), setPrompt = writer(pText); let promptAct = 'interact';
@@ -124,7 +124,7 @@ export function createHud(ctx) {
       if (wordTo && now > wordTo) { wordTo = 0; showWord(false); } if (wake && mode === 'crash' && (crashT += dt) > 1) { say(wake, 1, 4000); wake = ''; } else if (mode !== 'crash') { if (wordTo > now + LINK) wordTo = now; wake = ''; }
       if (slow || still) paintChip(s); if (still) mini.draw(s, now); if (!slow && now - slowT < SLOW) return; slowT = now;
       paintPrompt(s, crawl && !counting); if (still) { paintPlate(s); paintLine(s, now); showLift(ride && (!!s.lift || !ctx.has('lift'))); setLiftTo(t(s.lift?.name || '')); showGarage(ride && !s.objective?.place); /* yarışta saat durmaz: çizgide duraksayana garaj önerilmez */ showPhone(!!ctx.tel?.can() && s.objective?.time == null); } paintPlace(s); paintKeys(s);
-      const on = !!kask?.on; showFilm(!!kask?.ready && ride); setFilming(on); showFilmT(on); if (on) setFilmT(Math.floor(kask.time)); showMoment(!!kask?.offer); const fast = ctx.store.data.settings.kmh === true && !still; showKmh(fast); if (fast) setKmh(Math.round(Math.abs(s.speed || 0)));
+      const on = !!kask?.on; showFilm(on || !!kask?.ready && ride); setFilming(on); showFilmT(on); if (on) setFilmT(Math.floor(kask.time)); showMoment(!!kask?.offer); const fast = ctx.store.data.settings.kmh === true && !still; showKmh(fast); if (fast) setKmh(Math.round(Math.abs(s.speed || 0)));
     },
   };
 }

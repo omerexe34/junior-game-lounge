@@ -40,13 +40,26 @@ test('kayıt: başla, dur, albüme düşer; menü, telefon ve kask değişimi de
   s.K.toggle(); await s.run(2); await s.run(0.1, true); assert.equal(s.added.length, 2, 'menü açılınca saklandı'); s.K.toggle(); await s.run(1); s.tel.up = true; await s.run(0.1); assert.equal(s.added.length, 3); assert.equal(s.K.ready, false); s.tel.up = false;
   s.K.toggle(); await s.run(1); s.store.data.loadout.helmet = 'he_yarim'; s.b.emit('equip', {}); await s.rest(); assert.equal(s.added.length, 4); assert.equal(s.K.ready, false); assert.equal(s.K.toggle(), false); s.store.data.loadout.helmet = 'he_dh'; s.b.emit('equip', {}); assert.ok(s.K.ready, 'tam kaskla geri gelir');
 });
+test('çift dokunuş filmi açıp hemen kapatmaz; boş çıkan film söylenir', async () => {
+  const s = sahne(); s.K.toggle(); s.R.time = 0.3; assert.equal(s.K.toggle(), true); assert.ok(s.K.on, 'ikinci dokunuş sayılmaz'); await s.run(2); s.K.toggle(); await s.rest(); assert.equal(s.added.length, 1);
+  let done; const b = bus(), K = createKaskKayit({ store: s.store, bus: b, album: { free: 1e9, async add() { } }, player: s.P, tel: null, place: () => '', make: o => { done = o.done; return { type: 'video/mp4', on: false, time: 2, ms: 9000, size: SIZES[0], start() { this.on = true; return true; }, stop() { this.on = false; done(null); } }; } }); K.toggle(); K.toggle(); assert.deepEqual(b.log(), ['rec', 'cut', 'lost']);
+});
+test('kaydedici: yer bitmeden durur; hatayla duran kaydedicinin çektiği de verilir, bir kez', async () => {
+  const G = globalThis, was = [G.MediaRecorder, G.HTMLCanvasElement]; let t = 0, last, slice; const out = [], cv = () => ({ getContext: () => ({ drawImage() { } }), captureStream: () => ({ getVideoTracks: () => [{ requestFrame() { } }], getTracks: () => [], addTrack() { } }) });
+  G.HTMLCanvasElement = class { captureStream() { } }; G.MediaRecorder = class { static isTypeSupported() { return true; } constructor(s) { this.stream = s; last = this; } start(n) { this.state = 'recording'; slice = n; } stop() { if (this.state === 'inactive') throw new Error('InvalidStateError'); this.state = 'inactive'; queueMicrotask(() => this.onstop()); } };
+  try {
+    const R = createRecorder({ level: 'mid', done: c => out.push(c), now: () => t, doc: { createElement: cv } }), parca = n => last.ondataavailable({ data: new Blob([new Uint8Array(n)]) }), kare = n => { for (let i = 0; i < n; i++) { t += 40; R.frame({}, 0, 0, 16, 9); } }, rest = () => new Promise(f => setTimeout(f, 5));
+    assert.ok(R.start({ longest: 30, space: 1000 })); assert.ok(slice > 0, 'kısa filmin yeri de sayılır'); kare(25); for (let i = 0; i < 9 && R.on; i++) { parca(200); kare(5); } assert.equal(R.on, false); await rest(); assert.equal(out.length, 1); assert.ok(out[0].blob.size <= 1000 && out[0].blob.size >= 600, 'filmin boyu ' + out[0].blob.size);
+    assert.ok(R.start({ longest: 180 })); kare(50); parca(300); last.state = 'inactive'; last.onerror({}); parca(100); last.onstop(); await rest(); assert.equal(out.length, 2); assert.equal(out[1].blob.size, 400, 'hatadan önce çekilen saklanır');
+  } finally { [G.MediaRecorder, G.HTMLCanvasElement] = was; }
+});
 test('üç dakikada kendiliğinden biter; yer azsa film baştan kısadır, hiç yoksa başlamaz', async () => {
   const s = sahne(); s.K.toggle(); assert.equal(s.R.longest, FILM); s.R.time = FILM; s.K.frame(null, 0, 0, 1, 1); await s.rest(); assert.equal(s.added.length, 1); const k = sahne({ free: 20e6 }); k.K.toggle(); assert.ok(k.R.longest > 20 && k.R.longest < 40); const n = sahne({ free: 1e6 }); assert.equal(n.K.toggle(), false); assert.deepEqual(n.b.log(), ['full']);
   const A = createAlbum({ disk: async () => memory(), limit: 100, count: 9, estimate: () => null }); await A.ready; assert.equal(A.free, 100); const q = await A.add({}, { size: 70 }); assert.equal(A.free, 30); await A.keep(q.id); assert.equal(A.free, 100, 'kopyası olan silinebilir');
 });
 test('iyi anlar: iyi inişten sonra dört saniye sunulur; yavaşlayan telefonda kapanır, düşük ayarda yoktur', async () => {
   const s = sahne({ settings: { anlar: 'acik' } }); await s.run(8); assert.equal(s.K.on, false, 'düğme kayıtta görünmez'); s.b.emit('land', { airTime: 1.5, tricks: [] }); await s.run(2); assert.ok(s.K.offer); assert.equal(s.added.length, 0); s.K.take(); await s.rest(); assert.equal(s.added.length, 1); await s.run(8); s.b.emit('transfer', {}); await s.run(2); assert.ok(s.K.offer); await s.run(5); assert.equal(s.K.offer, false, 'istenmeyen an gider'); assert.equal(s.added.length, 1);
-  await s.run(2); s.K.toggle(); await s.rest(); assert.ok(s.K.on, 'dönen filmin yerine oyuncununki geçer'); s.K.toggle(); await s.rest(); await s.run(3); s.R.beat = 30; await s.run(12); assert.equal(s.store.data.settings.anlar, 'kapali'); assert.equal(sahne({ level: 'low' }).K.moments, false);
+  await s.run(2); s.K.toggle(); await s.rest(); assert.ok(s.K.on, 'dönen filmin yerine oyuncununki geçer'); await s.run(1); s.K.toggle(); await s.rest(); await s.run(3); s.R.beat = 30; await s.run(12); assert.equal(s.store.data.settings.anlar, 'kapali'); assert.equal(sahne({ level: 'low' }).K.moments, false);
 });
 test('eski kayıt yeni yuvayla açılır, alınan kamera kayıtta kalır', () => {
   const box = {}, storage = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; }, removeItem(k) { delete box[k]; } }, open = () => createStore(createBus(), { storage });

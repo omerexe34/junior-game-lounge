@@ -268,7 +268,7 @@ async function boot() {
       cam.chin = kask.chin; cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); shots.update(real, P); view.inside = cam.inside && !tel.up; rider.see(view.inside ? camera : null, cam.chin); rider.group.visible = view.inside || shots.busy || !cam.near; tel.update(dt, real); if (view.filming !== tel.lens) arrows.visible = !(view.filming = tel.lens); kutu.lap(2);
       if (!scr && !veiled) { if (finale.ready) ui.open('kart', missions.result()); else if (finale.over) ashore(); }
     }
-    kask.update(real, !!scr || !!demo); if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= real) <= 0;
+    kask.update(real, !!scr || !!demo); pacer.film(kask.rec.on || tel.rec.on); if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= real) <= 0;
     camera.updateMatrixWorld(); others?.update(real, paused, demo); if (demo || !paused) life.update(dt, view); kutu.lap(3); if (!asleep) world.update(dt, view); kutu.lap(4); // canlılar kameranın yeni yerine göre seçilir
     cloth.rotation.y = Math.sin(view.time * 3) * 0.25;
     ringT -= real; if (ringT <= 0) { ringT = 0.4; keepPrograms(renderer); let z = '', br = 1e9; for (const q of world.zones) { const d = Math.hypot(q.x - P.pos.x, q.z - P.pos.z); if (d < q.r && q.r < br) { br = q.r; z = q.name; } } if (z !== nearZone) { nearZone = z; zoneT = 0; } else if (z && z !== zone && playing && (zoneT += 0.4) > 1.5) { zone = z; bus.emit('zone', { name: z }); } } // köşeden geçen girmiş sayılmaz

@@ -1308,6 +1308,7 @@ export default {
   'Film the ride': 'Sürüşü çek',
   'Keep this moment': 'Bu anı sakla',
   'Film saved': 'Film kaydedildi',
+  'That film could not be saved': 'Bu film kaydedilemedi',
   'Room for {time}': '{time} dakikalık yer var',
   'Good moments are off, this phone gets slow': 'İyi anlar kapandı, bu telefon yavaşlıyor',
   'Helmet camera': 'Kask kamerası',
