@@ -8,6 +8,7 @@ import { createMissions } from '../src/game/missions.js';
 import { ITEMS, byId } from '../src/data/catalog.js';
 import { createUI } from '../src/ui/ui.js';
 import { createRoom } from '../src/ui/room.js';
+import { HALLER, KIND } from './ui-hal.js';
 import { fakeAlbum, fakeNet, portraits, wearOf } from './ui-oda.js';
 import { stubGround, stubScene } from './ui-stub.js';
 
@@ -87,14 +88,14 @@ async function start() {
   let room = null; if (/^(shop|gear|garage|duvar|bike|pahali|renk|giysi)$/.test(name)) {
     const R = createRoom({ renderer, quality: { level: 'low' }, scene }); R.resize(...size); R.work(D.loadout); room = R.show; Object.assign(actions, { preview: l => room.setLoadout(byId[l?.bike]?.id.startsWith('ek') ? D.loadout : l || D.loadout), focus: s => room.focus(s), inset: o => room.setInset(o) });
   }
-  const album = name.startsWith('galeri') && await fakeAlbum(name === 'galeribos' ? 0 : 11), net = fakeNet({ oda: 'oda', mik: 'mik', kisi: 'oda', hat: 'oda', dereceler: 'oda', yalniz: 'yalniz', sunucu: 'yok' }[name] || ''), draw = portraits(renderer); window.__portre = () => [...document.querySelectorAll('.surucu')].every(e => !e.offsetParent || e.classList.contains('cizildi')); Object.assign(actions, { wear: () => wearOf(D), portrait: w => draw.then ? draw.then(f => f(w)) : draw(w) });
-  const ui = e.ui = createUI({ root, store, bus, input, actions, missions, world, touch, net, tel: { album, sync() {}, can: () => true, open() {} }, together: { mine: () => false, next: missions.nextLine(), race: { phase: '' }, item: null, busy: false } }); if (Q.get('kabuk') === '1' || name === 'galeritek') ui.native = { files: { canKeep: true, canShare: true, share: async () => true, keep: async () => true }, present: true, version: '2.0.0', buzz() {}, exit() {} };
+  const album = /^(galeri|album)/.test(name) && await fakeAlbum(name === 'galeribos' ? 0 : 11), net = fakeNet({ oda: 'oda', mik: 'mik', kisi: 'oda', hat: 'oda', dereceler: 'oda', yalniz: 'yalniz', sunucu: 'yok', ...KIND }[name] || ''), draw = portraits(renderer); window.__portre = () => [...document.querySelectorAll('.surucu')].every(e => !e.offsetParent || e.classList.contains('cizildi')); Object.assign(actions, { wear: () => wearOf(D), portrait: w => draw.then ? draw.then(f => f(w)) : draw(w) });
+  const ui = e.ui = createUI({ root, store, bus, input, actions, missions, world, touch, net, tel: { album, sync() {}, can: () => true, open() {} }, together: { mine: () => false, next: missions.nextLine(), race: { phase: '' }, item: null, busy: false } }); if (Q.get('kabuk') === '1' || /galeritek|album/.test(name)) ui.native = { files: { canKeep: true, canShare: true, share: async () => true, keep: async () => true }, present: true, version: '2.0.0', buzz() {}, exit() {} };
   const hud = e.hud = {
     mode: 'ride', speed: 34, grounded: true, airborne: false, airTime: 0, combo: { items: [], total: 0, mult: 1, lifeK: 0 }, live: null, money: D.money, level: 5, xpK: 0.38, zone: '', prompt: null,
     objective: missions.hud(), player: { x: 10, y: 38, z: -40, yaw: 0.35 }, blips: missions.blips(), charge: 0, camYaw: 0.35, touch, marker: null, canDismount: false, trial: null, hint: null, stuck: false,
   };
   const run = e.run = (n, ms = 40) => new Promise(r => { let i = 0; const t = setInterval(() => { ui.update(hud); if (++i >= n) { clearInterval(t); r(); } }, ms); });
-  ui.update(hud); await run(2); await VIEWS[name](e); await run(name === 'bank' || name === 'lost' ? 2 : name.startsWith('kart') ? 60 : 14); // kartın sayımı bitsin
+  ui.update(hud); await run(2); e.net = net; await (VIEWS[name] || HALLER[name])(e); await run(name === 'bank' || name === 'lost' ? 2 : name.startsWith('kart') ? 60 : 14); // kartın sayımı bitsin
   for (let i = 0; i < 400 && !window.__portre(); i++) await run(2); // sürücülerin resmi arka planda çekilir
   if (room) { for (let i = 0; i < 90; i++) room.update(1 / 30); room.render(); } else renderer.render(scene, camera);
 }

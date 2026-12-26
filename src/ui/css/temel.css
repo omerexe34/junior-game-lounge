@@ -89,7 +89,6 @@ kbd { display: inline-block; min-width: 1.7em; padding: .2em .45em; font: 800 .9
 .ikili, .sadece { position: relative; display: flex; gap: .25rem; }
 .ikili .btn { flex: 1; }
 .sadece { grid-area: 2 / 1; align-self: end; }
-.bosluk { flex: 1; }
 
 /* ---------- Üst şerit ---------- */
 /* .geri: sol üst köşede, geri çengeli ve ekranın adı. .kose: sağ üst köşede küçük işler; içine .simge ya da .btn konur, araları ince çizgidir */
