@@ -22,7 +22,7 @@ export function createHud(ctx) {
   // --- Hep duran: duraklat, hedefin yönü ve uzaklığı (yarışta süre), isteyene hız ---
   const pause = tap('mini-btn', icon('pause'), () => press('pause'), t('Pause'));
   const oArrow = h('span.oarrow', null, icon('yon')), setTurn = styler(oArrow, 'transform', i => ANGLES[i]), oDist = h('b.odist'), setDist = writer(oDist, dist), oTime = h('b.otime'), setTime = writer(oTime, minutes);
-  const oPlace = h('b.oplace'), oOf = h('small'), oWho = h('span.osira', null, oPlace, oOf), setPlaceN = writer(oPlace, digits), setOf = writer(oOf, v => '/' + digits(v)), showWho = shower(oWho), lamps = [0, 1, 2].map(() => h('i')), isik = h('div.isik', null, lamps), gapBox = h('div.ara'), setGap = writer(gapBox), showGap = shower(gapBox); // yarışta sıra; başlangıç ışıkları; kapıda bir anlığına aradaki fark
+  const oPlace = h('b.oplace'), oOf = h('small'), oWho = h('span.osira', null, oPlace, oOf), setPlaceN = writer(oPlace, digits), setOf = writer(oOf, v => '/' + digits(v)), showWho = shower(oWho), lamps = [0, 1, 2].map(() => h('i')), isik = h('div.isik', null, lamps), gapBox = h('div.ara', { hidden: true }), setGap = writer(gapBox), showGap = shower(gapBox); // yarışta sıra; başlangıç ışıkları; kapıda bir anlığına aradaki fark
   const chip = h('div.objective', { hidden: true }, oArrow, oWho, oDist, oTime), showChip = shower(chip), showArrow = shower(oArrow), showDist = shower(oDist), showTime = shower(oTime);
   const kmh = h('div.kmh', { hidden: true }), setKmh = writer(kmh, v => t('{n} km/h', { n: digits(v) })), showKmh = shower(kmh);
 

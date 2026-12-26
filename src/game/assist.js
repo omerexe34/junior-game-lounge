@@ -37,6 +37,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   const arcs = ARCS.map(() => ({ t: AHEAD, kind: CLEAR, sev: 0, hop: 0, solid: null, top: 0, side: 0 })), opt = { maxHop: 0, deep: 11 }, o = {}, c = {}, g = {}, open = new Float32Array(8);
   let L = LEVELS.kolay, level = 'kolay', turn = 0, fan = 0, pull = 0, away = 0, fix = 0, side = 0, firm = 0, was = false, latchS = false, latchP = false, spinT = 0, flipT = 0, askS = 0.28, askP = 0.28, sinceHop = 9, solid = null, solidT = 0;
   const road = { yaw: 0, w: 0 }; let bend = 0, grip = 1; // yer oklarının gösterdiği yön (bir önceki kareden), ona göre sapma; grip: hat hâlâ izleniyor mu (0..1). Oyuncu hattan koptuysa dudağın ötesi yine boşluktur, sudur
+  bus.on('countdown', e => { if (!e.n) parked = false; }); // yeşil ışıkta beklenmez
   let parked = false, rest = 0, still = 0, ring = null, rein = 0, idle = 0, blockedT = 0, pivot = 0, lost = 0, ax = 0, az = 0, hx = 0, hz = 0, penT = 0, knocks = 0, held = true, tapped = false, keys = 0, cruise = CRUISE[1];
 
   /** Basılı tuşlar: kazada yeni bir dokunuşu basılı kalmış tuştan ayırır (yardımsız kipte yalnız zıpla ve pedal sayılır). */
@@ -214,7 +215,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   }
   function drive(input, v, s, dt) {
     pace(input, v, s, dt); const hold = missions?.pace ? missions.pace(P) : 99, stop = guide?.pace ? guide.pace() : 99; cap(hold); cap(stop || 99);
-    if (!stop && !parked) { parked = true; idle = 0; rest = 9; still = 2.6; } // yol buradan servisle sürüyor: durakta durur; oku izleyen parmak hemen geri kaçırmasın
+    if (!stop && !parked && missions?.active?.phase !== 'run') { parked = true; idle = 0; rest = 9; still = 2.6; } // yol buradan servisle sürüyor: durakta durur; oku izleyen parmak hemen geri kaçırmasın
     // Frenle durdu: bekler (haritaya, kumbaraya bakılır). Kıran, zıplayan hemen kalkar; dokunmayan da bir süre sonra yine yola çıkar
     if (input.brake > 0.3) { out.pedal = false; if (v < 0.4) { parked = true; still = 0; rest = missions?.prompt?.(P) ? 12 : P.speed < -0.5 ? 0.4 : 6; } idle = 0; return; }
     if (parked) { idle += dt; if (idle > still && Math.abs(input.steer) > 0.3 || input.jump || input.pedal || input.trick || idle > rest) parked = false; else { out.pedal = P.speed < -0.15; out.brake = v > 0.1 ? 0.6 : 0; return; } }

@@ -16,7 +16,7 @@ const NEAR = 1.3, PULL = 0.05, FAIR = 0.62; // sn: yakın sayılan ara; yakın k
 const AIR = 0.03, WIDE = 0.95, LONG = 2.4, SIDE = 2.1; // havada hız oynaması; iki sürücünün yan yana (m) ve art arda (m) en az arası; yana kayma hızı (m/s)
 const PATIENCE = 2.2, FALL = 2.7, REST = 14; // sn: duran oyuncunun arkasında bekleme; yerde kalma; iki düşüş arası
 const STAGGER = [0.45, 0, -0.9, 0.95, 1.4], LANE = [0.95, -1.05, 0.5, 1, -0.95]; // yuvarlanan başlangıçta oyuncuya göre sn (+ önde) ve yan yer: sonuncular önde başlar, ilk saniyelerde geçilir
-const GRID = [[1.1, 0], [-1.1, 0], [2.15, 0.3], [-2.15, 0.3], [0.55, 2.4], [-0.55, 2.4], [1.6, 2.4], [-1.6, 2.4], [0, -2.4], [1.1, -2.4], [-1.1, -2.4], [0, 4.6], [1, 4.6], [-1, 4.6]]; // durarak başlarken oyuncuya göre yan ve ileri (m); boş olan ilk yerler alınır
+const GRID = [[1.15, 0.2], [-1.15, 0.2], [2.25, 0], [-2.25, 0], [1.6, -1.9], [-1.6, -1.9], [2.7, -1.9], [-2.7, -1.9], [3.3, 0], [-3.3, 0], [0.8, -3.6], [-0.8, -3.6]]; // durarak başlarken oyuncuya göre yan ve ileri (m); boş olan ilk yerler alınır: önce iki yan, sonra arkada iki yan (tam arkadaki kameranın önünü kapatır)
 
 export function createRivals({ ground, store, bus, count = 5 }) {
   const cast = new Map(), riders = new Map(), field5 = []; let item = null, races = null, phase = '', left = 0, u0 = 0, T = 0, still = 0, lastFall = -99, clock = 0, seed = 1, place = 1; const S = { place: 1, of: 1 };
@@ -64,7 +64,7 @@ export function createRivals({ ground, store, bus, count = 5 }) {
   function grid(p) {
     const G = P[0], s = Math.sin(G.yaw), c = Math.cos(G.yaw), hit = {}, taken = [[p.pos.x, p.pos.z]], y0 = p.pos.y, slots = GRID.map(([a, f]) => ({ x: p.pos.x + c * a + s * f, z: p.pos.z - s * a + c * f })), line0 = (x, z) => (x - G.x) * s + (z - G.z) * c;
     for (const q of field5) {
-      let at = null; for (const o of slots) { if (o.used || line0(o.x, o.z) > -0.7 || taken.some(([x, z]) => Math.hypot(x - o.x, z - o.z) < 1)) continue; const y = ground.height(o.x, o.z, y0 + 0.8); if (Math.abs(y - y0) > 0.6) continue; ground.collide(o.x, o.z, 0.35, y + 0.4, y + 1.5, hit); if (hit.hit) continue; at = o; o.used = true; o.y = y; break; }
+      let at = null; for (const o of slots) { if (o.used || line0(o.x, o.z) > -0.3 || taken.some(([x, z]) => Math.hypot(x - o.x, z - o.z) < 1)) continue; const y = ground.height(o.x, o.z, y0 + 0.8); if (Math.abs(y - y0) > 0.9) continue; ground.collide(o.x, o.z, 0.35, y + 0.4, y + 1.5, hit); if (hit.hit) continue; at = o; o.used = true; o.y = y; break; }
       const v = q.view; if (!at) { q.out = true; continue; } taken.push([at.x, at.z]); q.t = timeOn(q.ride, at); q.ride.at(q.t, v, 0); v.x = at.x; v.z = at.z; v.y = at.y; v.yaw = G.yaw; idle(v); q.stand = { x: at.x, z: at.z, k: 1 }; show(q);
     }
   }
@@ -125,7 +125,7 @@ export function createRivals({ ground, store, bus, count = 5 }) {
     const lim = clamp(lane, -roomL, roomR), most = SIDE * (0.45 + push) * dt; q.drift = v.air ? 0 : damp(q.drift, clamp((lim - q.side) / dt, -most / dt, most / dt), 9, dt); if (!v.air) q.side = clamp(q.side + q.drift * dt, -roomL - 0.02, roomR + 0.02);
     const a = v.yaw, cy = Math.cos(a), sy = Math.sin(a), y0 = v.y; v.x += cy * q.side; v.z -= sy * q.side; v.vx += cy * q.drift; v.vz -= sy * q.drift; v.yaw = wrap(a + Math.atan2(q.drift, Math.max(4, sp)) * 0.7); v.lean += q.drift * 0.05; v.speed = v.vx * Math.sin(v.yaw) + v.vz * Math.cos(v.yaw);
     if (v.air) { q.lift = damp(q.lift, 0, 3, dt); v.y += q.lift; } else { const h = ground.height(v.x, v.z, y0 + 0.5); q.lift = Math.abs(h - y0) < 0.8 ? h - y0 : 0; v.y = y0 + q.lift; }
-    if (q.stand) { const k = q.stand.k * q.stand.k; v.x += (q.stand.x - v.x) * k; v.z += (q.stand.z - v.z) * k; if (!v.air) v.y = ground.height(v.x, v.z, v.y + 0.6); v.yaw = wrap(v.yaw + wrap(P[0].yaw - v.yaw) * k); v.lean *= 1 - k; v.pedal = true; }
+    if (q.stand) { const k = q.stand.k * q.stand.k; v.x += (q.stand.x - v.x) * k; v.z += (q.stand.z - v.z) * k; v.y = ground.height(v.x, v.z, v.y + 0.9); v.air = false; v.trick = null; v.k = 0; /* kayıt bu yeri hızla geçti, dudaktan uçmuş olabilir */ v.yaw = wrap(v.yaw + wrap(P[0].yaw - v.yaw) * k); v.lean *= 1 - k; v.pedal = true; }
     v.compF = v.compR = v.air ? 0.02 : 0.2 + 0.25 * v.crouch; v.still = sp < 0.2; q.d = Math.hypot(v.x - p.pos.x, v.y - p.pos.y, v.z - p.pos.z);
     if (phase === 'run') { const g = Math.min(n - 1, Math.floor(q.u)); for (let k = g; k > 0 && q.passed[k] < 0; k--) q.passed[k] = sum; } if (q.time === null && q.t >= ride.time) q.time = phase === 'run' ? sum : null; if (q.t >= ride.end - 0.05) { if (!q.out) bus.emit('rival', { type: 'gone', id: q.c.id, pos: v }); q.out = true; }
   }
@@ -137,5 +137,5 @@ export function createRivals({ ground, store, bus, count = 5 }) {
     if (phase !== 'run') return null; let a = null, b = null; for (const q of field5) { const t = q.passed[k]; if (t >= 0) { if (!a || t > a.passed[k]) a = q; } else if (!q.out && (!b || q.u > b.u)) b = q; } if (a) return { name: a.c.name, s: Math.max(0.01, time - a.passed[k]) }; return b && q0(b, k);
   }
   const q0 = (q, k) => ({ name: q.c.name, s: -Math.max(0.01, (timeAt(q.ride, k) - q.t) / clamp(q.rate, 0.7, 1.2)) });
-  return Object.assign(S, { riders, begin, update, end, gap, field: field5, timeAt, /** Yarış sürüyor mu (sıra yazılır). */ get racing() { return phase === 'run'; }, get phase() { return phase; }, get on() { return !!phase; }, /** Rakip çıkacak mı: ayar açık, hattın kaydı var. */ ready: () => store.data.settings.rivals !== false && riders.size > 0, /** Hepsini önceden tanıt: modelleri yarıştan önce, boş zamanda kurulsun. */ warm() { rides(); for (const c of field('', count)) { const q = rider(c); riders.set(q.r.s, q.r); } } });
+  return Object.defineProperties(S, Object.getOwnPropertyDescriptors({ riders, begin, update, end, gap, field: field5, timeAt, /** Yarış sürüyor mu (sıra yazılır). */ get racing() { return phase === 'run'; }, get phase() { return phase; }, get on() { return !!phase; }, /** Rakip çıkacak mı: ayar açık, hattın kaydı var. */ ready: () => store.data.settings.rivals !== false && riders.size > 0, /** Hepsini önceden tanıt: modelleri yarıştan önce, boş zamanda kurulsun. */ warm() { rides(); for (const c of field('', count)) { const q = rider(c); riders.set(q.r.s, q.r); } } }));;
 }

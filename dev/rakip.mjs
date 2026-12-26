@@ -24,15 +24,15 @@ export function lineMark({ world, ground }) {
 
 /** Bir iniş: cap hız sınırı (m/s). -> { time, gate, start, rows } ya da null (bitiremedi, düştü, kapı kaçırdı) */
 function descend(W, race, cap, { air = 0, trick = 0, wild = 0, bike = 'firtina' }) {
-  const g = createGame(W, { level: 'kolay', guide: true, stay: true, lo: { ...PRO_LOADOUT, bike } }), { P, ground } = g, M = g.guide.marks; while (!g.guide.net.ready) g.guide.net.build(9999); g.lift(race.id);
-  let done = null, clock = 0, acc = 0, over = 0, hop = 0, edge = 0, start = null, started = false; const gate = [], rows = [], run = g.missions.active.run, pace = g.missions.pace; g.missions.pace = p => Math.min(cap, pace(p)); g.bus.on('mission', e => { if (e.state !== 'start') done = e; }); g.bus.on('checkpoint', e => { if (e.i) gate.push(e.time); });
+  const g = createGame(W, { level: 'kolay', guide: true, stay: true, lo: { ...PRO_LOADOUT, bike } }), { P, ground } = g, M = g.guide.marks; while (!g.guide.net.ready) g.guide.net.build(9999); g.store.data.done['in:' + race.id] = 9; g.lift(race.id); g.missions.rivals.end(); // ilk inişlerin hoşgörüsü kapalı: kapı kaçıran iniş kayda girmez
+  let skipped = false, done = null, clock = 0, acc = 0, over = 0, hop = 0, edge = 0, start = null, started = false; const gate = [], rows = [], run = g.missions.active.run, pace = g.missions.pace; g.missions.pace = p => Math.min(cap, pace(p)); g.bus.on('mission', e => { if (e.state !== 'start') done = e; }); g.bus.on('checkpoint', e => { if (e.i) { if (e.i !== gate.length + 1) skipped = true; gate.push(e.time); } });
   const snap = () => { const o = poseOf(P, blankPose()); return { ...o, trick: Math.max(0, TRICKS.indexOf(o.trick)), flags: (o.air ? FLAG.air : 0) | (o.pedal ? FLAG.pedal : 0) | (o.brake ? FLAG.brake : 0) | (o.stairs ? FLAG.stairs : 0) | (o.skid ? FLAG.skid : 0) }; };
   while (g.t < race.times0.gold * 4 + 20 && over < TAIL) {
     const look = 4 + P.speed * 0.35; let b = -1, bs = 1e9; for (let i = 0; i < M.live.length; i++) { const d = Math.hypot(M.x[i] - P.pos.x, M.z[i] - P.pos.z); if (M.live[i] && d > look && d < 22 && M.s[i] < bs) { bs = M.s[i]; b = i; } }
     const H = g.missions.hud(), t = b >= 0 ? { x: M.x[b], z: M.z[b] } : H?.x != null ? H : null, e = t ? wrap(Math.atan2(t.x - P.pos.x, t.z - P.pos.z) - P.yaw) + wild * 0.16 * Math.sin(g.t * 2.1) * Math.sin(g.t * 0.83) : 0;
     if (air && P.grounded && (edge -= DT) <= 0) { const f = 1.2 + P.speed * 0.12, h = ground.height(P.pos.x + Math.sin(P.yaw) * f, P.pos.z + Math.cos(P.yaw) * f, P.pos.y + 0.6); if (P.pos.y - h > 0.45) { hop = 0.18; edge = 1.3; } } hop -= DT;
     g.frame({ steer: P.airborne ? 0 : clamp(e * 2.5, -1, 1), jump: hop > 0, trick: trick && P.airborne && P.airTime > 0.12 && P.airTime < 0.5 ? 'oto' : null });
-    if (g.count.crash || done && done.state !== 'win' || g.finale.phase === 'sea' && !done) return null;
+    if (skipped || g.count.crash || done && done.state !== 'win' || g.finale.phase === 'sea' && !done) return null;
     if (!started && run.phase === 'run') { started = true; start = clock; } clock += DT; if (done) over += DT; if (g.card || g.finale.phase === 'sea') break;
     acc += DT; if (acc >= 1 / HZ - 1e-6) { acc -= 1 / HZ; rows.push(snap()); rows.at(-1).c = clock; }
   }
@@ -55,12 +55,12 @@ function measure({ ground }, race, rows) {
 
 if (process.argv[1]?.endsWith('rakip.mjs')) {
   const W = makeWorld(), only = process.argv[2]?.split(','), out = []; let bad = 0;
-  for (const race of W.world.races) if (!only || only.includes(race.id)) for (let [q, how] of PLAN) {
+  for (const race of W.world.races) if (!only || only.includes(race.id)) { const todo = [...PLAN]; while (todo.length) { let [q, how] = todo.shift();
     const want = race.times0?.gold * q || race.times.gold * q; race.times0 ||= { ...race.times }; let lo = 1.6, hi = 16, best = null; // hız sınırı ikiye bölünerek aranır: süre onunla kısalır
     for (let n = 0; n < 9 && !(best && Math.abs(best.time / want - 1) < 0.012); n++) { const cap = n > 0 ? (lo + hi) / 2 : 15, r = descend(W, race, cap, how); if (r && (!best || Math.abs(r.time - want) < Math.abs(best.time - want))) best = r; if (n === 0 && r && r.time > want * 1.04 && how.air) { how = { ...how, air: 0, bike: 'firtina' }; best = null; n = -1; continue; } if (n === 0 && r && r.time > want) break; if (!r ? cap > 9 : r.time < want) hi = cap; else lo = cap; }
-    if (!best) { bad++; console.log(race.id, q, 'BİTMEDİ'); continue; } measure(W, race, best.rows); out.push(best); const n = best.rows.length, free = best.rows.filter(r => r.left + r.right > 1).length;
+    if (!best && how.air) { todo.push([q, { ...how, air: 0, bike: 'firtina' }]); console.log(race.id, q, 'zıplamadan yeniden'); continue; } if (!best) { bad++; console.log(race.id, q, 'BİTMEDİ'); continue; } measure(W, race, best.rows); out.push(best); const n = best.rows.length, free = best.rows.filter(r => r.left + r.right > 1).length;
     console.log(race.id.padEnd(14), q.toFixed(2), 'istenen', want.toFixed(1), 'oldu', best.time.toFixed(1), JSON.stringify(how), 'yan yer', (free / n * 100).toFixed(0) + '%', 'hava', (best.rows.filter(r => r.flags & 1).length / n * 100).toFixed(0) + '%', 'hareket', new Set(best.rows.map(r => TRICKS[r.trick])).size - 1);
-  }
+  } }
   if (only) for (const [id, L] of Object.entries(rides().of)) if (!only.includes(id)) for (const r of L) out.push({ id, gate: r.gate, start: r.start, rows: Array.from({ length: r.n }, (_, i) => Object.fromEntries(COLS.map(([c]) => [c, r[c][i]]))) });
   out.sort((a, b) => W.world.races.findIndex(r => r.id === a.id) - W.world.races.findIndex(r => r.id === b.id)); out.mark = lineMark(W); const b = encode(out, u => deflateRawSync(u, { level: 9 })); console.log(out.length, 'iniş,', (out.reduce((s, r) => s + r.rows.length, 0) / HZ).toFixed(0), 'sn,', (b.length / 1024).toFixed(0), 'KB', bad ? bad + ' eksik' : ''); writeFileSync('assets/yaris.bin', b);
 }
