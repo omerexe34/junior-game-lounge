@@ -78,7 +78,7 @@ const ART = {
   },
   /** Commensal FRX: üst boruda aralıklı, köşeli siyah harfler, üst kolda yatık model adı ile iki ince devre çizgisi. */
   yaman(s, dt, tt, ss) {
-    s.along('commensal', tt, 0.330, 0.0225, { off: 0.0050, stretch: 1.02 }); s.along('frx', ss, 0.330, 0.0180, { off: 0.0062, stretch: 1.2 });
+    s.along('commensal', tt, 0.330, 0.0238, { off: 0.0050, stretch: 1.02 }); s.along('frx', ss, 0.330, 0.0180, { off: 0.0062, stretch: 1.2 });
     s.ribbon(ss, 0.070, 0.258, -0.0072, -0.0038, { ch: '#0f0' }); s.ribbon(ss, 0.070, 0.215, -0.0018, 0.0016, { ch: '#0f0' }); s.ribbon(ss, 0.268, 0.398, -0.0084, -0.0050, { ch: '#0f0' });
   },
   /** DR Dirt Crush: alt boruyu baştan sona kaplayan ad, üst boruda marka. */

@@ -168,7 +168,7 @@ def kare(text, W=118, gap=204, slant=0.0, w=30):
     return affinity.affine_transform(shapely.unary_union([affinity.translate(G[c](), x) for c, x in zip(text, np.cumsum([0] + [w + gap if c == 'I' else W + gap if c != ' ' else W * .45 for c in text])) if c != ' ']), [1, slant, 0, 1, 0, 0])
 
 
-MARKS = {'dr': dr, 'shard': shard, 'knot': knot, 'cube': cube, 'notch': notch, 'tracks': tracks, 'sun': sun, 'iron': iron, 'climb': climb, 'santaluzv': lambda: race('SANTA LUZ'), 'v12': lambda: race('V12'), 'commensal': lambda: kare('COMMENSAL'), 'frx': lambda: kare('FRX', 130, 16, .22, 44), 'descender': lambda: kare('DESCENDER', 112, 14, .2, 38),
+MARKS = {'dr': dr, 'shard': shard, 'knot': knot, 'cube': cube, 'notch': notch, 'tracks': tracks, 'sun': sun, 'iron': iron, 'climb': climb, 'santaluzv': lambda: race('SANTA LUZ'), 'v12': lambda: race('V12'), 'commensal': lambda: kare('COMMENSAL', w=37), 'frx': lambda: kare('FRX', 130, 16, .22, 44), 'descender': lambda: kare('DESCENDER', 112, 14, .2, 38),
          'swiftg': lambda: kare('SWIFT', 292, 34, 0, 50), 'tackyshan': lambda: kare('TACKY SHAN', 204, 26, 0, 46)}
 
 
