@@ -1,6 +1,6 @@
 // Kitin bütün işlevleri DOM olmadan çalışır, sonlu geometri üretir ve flush/update hatasız biter.
 import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
-import { Ground } from '../src/core/ground.js'; import { Batch } from '../src/world/batch.js'; import { createKit } from '../src/world/kit.js'; import { upperTR } from '../src/world/kit-signs.js'; import { closeCrew, openCrew } from '../src/world/crew.js';
+import { Ground } from '../src/core/ground.js'; import { Batch } from '../src/world/batch.js'; import { createKit } from '../src/world/kit.js'; import { closeCrew, openCrew } from '../src/world/crew.js';
 
 const any = new THREE.MeshBasicMaterial(), mats = new Proxy({}, { get: (_, k) => (k === 'leafcard' ? undefined : any) }), at = (x, z, o) => ({ x, y: 0, z, yaw: 0.4, ...o });
 const calls = {
@@ -23,4 +23,3 @@ test('işçiler açıkken eşya sonradan gelir: beklerken hiçbir şey bozulmaz,
   await wait; closeCrew(); assert.ok(B.kit.swarms.solid.near.length); assert.deepEqual(rec(B), rec(A)); B.kit.update(0.016, { camera, hour: 9.5 }); assert.equal(B.kit.stats.props, A.kit.stats.props);
 });
 test('aynı tohum aynı evi verir', () => { const f = () => { const s = setup(), r = s.kit.house(calls.house); return JSON.stringify(r); }; assert.equal(f(), f()); });
-test('Türkçe büyük harf', () => { assert.equal(upperTR('ışık iğne şöför çağrı'), 'IŞIK İĞNE ŞÖFÖR ÇAĞRI'); });

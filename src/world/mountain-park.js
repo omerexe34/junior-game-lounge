@@ -1,4 +1,5 @@
 import { lerp, rng } from '../core/math.js';
+import { mark } from '../i18n/index.js';
 import { TOWER, KONT, pitY } from './mountain-park-plan.js';
 import { timberGate, bikeRack } from './mountain-summit.js';
 /** Bike park donanımı: kapı, kalkış kulesi, konteyner transferi, taş bloklar, ocak vinci, buluşma alanı. */
@@ -8,23 +9,23 @@ const YEL = ['#f0d79c', '#e6c886', '#f5e2b4', '#dcbc78'];
 
 export function buildPark(ctx, W, terr) {
   const { kit, batch, ground } = ctx, T = { W, kit, terr }, r = rng(4242);
-  timberGate(T, { x: 144.5, z: -45, w: 9.6, h: 5, yaw: -Math.PI / 2, text: 'Taş Ocağı Bike Park', sub: 'Kask tak, sıranı bekle', bg: '#c78a1e', fg: '#23201a' });
-  // Kalkış kulesi: Büyük Sıra
+  timberGate(T, { x: 144.5, z: -45, w: 9.6, h: 5, yaw: -Math.PI / 2, text: 'The Quarry', sub: 'Helmet on, wait your turn', bg: '#c78a1e', fg: '#23201a' });
+  // Kalkış kulesi: The Big Line
   const ty = TOWER.y, z = -113.1; W.platform({ x: 244, z, w: 5, d: 2.3, y: ty, ground: terr }); W.ramp([228.6, terr(228.6, z) + 0.02, z], [241.5, ty, z], 2.2, { ground: terr, rail: true });
   W.rail([241.5, ty, z - 1.1], [246.5, ty, z - 1.1], 1); W.rail([246.44, ty, z - 1.15], [246.44, ty, z + 1.15], 1); W.rail([241.5, ty, z + 1.1], [242.4, ty, z + 1.1], 1); W.rail([245.6, ty, z + 1.1], [246.5, ty, z + 1.1], 1);
-  const G = (x, text, sub, bg, z = -108.4, w = 4.2) => timberGate(T, { x, z, w, h: 3.4, yaw: Math.PI, text, sub, bg, fg: '#fff4d8' }); G(257, 'Orta Sıra', '5 atlayış', '#1f6fb5'); G(270, 'Slalom', 'Bermler · yarış', '#2f8a4a', -104.6, 5); // yarışın bez takı kapının 3,4 m gerisinde
-  W.post(242.1, -111.95, ty - 0.1, ty + 3.6, 0.12); W.post(245.9, -111.95, ty - 0.1, ty + 3.6, 0.12); W.log([241.7, ty + 3.5, -111.95], [246.3, ty + 3.5, -111.95], 0.11); kit.sign({ x: 244, y: ty + 2.95, z: -112.1, yaw: Math.PI, w: 3.2, h: 0.7, wall: true, style: 'shop', text: 'Büyük Sıra', sub: 'Dev atlayışlar', bg: '#1d1f21', fg: '#ffd84a' }); kit.sign({ x: 244, y: ty + 2.95, z: -111.8, yaw: 0, w: 3.2, h: 0.7, wall: true, style: 'shop', text: 'Büyük Sıra', sub: 'Dev atlayışlar', bg: '#1d1f21', fg: '#ffd84a' });
+  const G = (x, text, sub, bg, z = -108.4, w = 4.2) => timberGate(T, { x, z, w, h: 3.4, yaw: Math.PI, text, sub, bg, fg: '#fff4d8' }); G(257, mark('Middle Line'), mark('5 jumps'), '#1f6fb5'); G(270, mark('Slalom'), mark('Berms · race'), '#2f8a4a', -104.6, 5); // yarışın bez takı kapının 3,4 m gerisinde
+  W.post(242.1, -111.95, ty - 0.1, ty + 3.6, 0.12); W.post(245.9, -111.95, ty - 0.1, ty + 3.6, 0.12); W.log([241.7, ty + 3.5, -111.95], [246.3, ty + 3.5, -111.95], 0.11); kit.sign({ x: 244, y: ty + 2.95, z: -112.1, yaw: Math.PI, w: 3.2, h: 0.7, wall: true, style: 'shop', text: 'The Big Line', sub: 'Giant jumps', bg: '#1d1f21', fg: '#ffd84a' }); kit.sign({ x: 244, y: ty + 2.95, z: -111.8, yaw: 0, w: 3.2, h: 0.7, wall: true, style: 'shop', text: 'The Big Line', sub: 'Giant jumps', bg: '#1d1f21', fg: '#ffd84a' });
   // Drop, konteyner ve gösteri rampası tabelaları
-  for (const [x, text, bg] of [[181.6, 'Drop 1 m', '#2f8a4a'], [188.6, 'Drop 2 m', '#1f6fb5'], [195.4, 'Drop 3,5 m', '#1d1f21'], [204.6, 'Konteyner', '#c8302a'], [212.6, 'Dev Rampa', '#1d1f21']]) kit.sign({ x, y: terr(x, -108.2), z: -108.2, yaw: Math.PI, w: 1.3, h: 0.36, style: 'trail', text, bg });
+  for (const [x, text, bg] of [[181.6, mark('Drop 1 m'), '#2f8a4a'], [188.6, mark('Drop 2 m'), '#1f6fb5'], [195.4, mark('Drop 3.5 m'), '#1d1f21'], [204.6, mark('Containers'), '#c8302a'], [212.6, mark('Mega Ramp'), '#1d1f21']]) kit.sign({ x, y: terr(x, -108.2), z: -108.2, yaw: Math.PI, w: 1.3, h: 0.36, style: 'trail', text, bg });
   containers(ctx, W, terr);
   // Ocak artığı taş bloklar ve ahşap vinç
   const block = (x, zz, y, w, d, h, yaw) => { batch.box({ x, z: zz, w, d, y0: y, y1: y + h, yaw, mat: 'rock', color: YEL[r.int(0, 3)] }); ground.addBox({ x, z: zz, w, d, y0: y, y1: y + h, yaw, mat: 'stone' }); };
   for (const [x, zz, n] of [[164.5, -80, 3], [168, -82.4, 2], [172.6, -81, 3], [164, -74.6, 2], [221.6, -36, 2], [222.4, -28.4, 3], [165, -65.6, 1]]) { let y = terr(x, zz) - 0.15; for (let i = 0; i < n; i++) { const h = r.range(0.75, 1.05); block(x + r.range(-0.15, 0.15), zz + r.range(-0.15, 0.15), y, lerp(2.4, 1.5, i / 3), lerp(1.7, 1.2, i / 3), h, r.range(-0.2, 0.2)); y += h; } if (n > 1) block(x + 2.1, zz + 0.4, terr(x + 2.1, zz + 0.4) - 0.1, 1.1, 1.2, 0.8, r.range(-0.4, 0.4)); }
   derrick(W, terr, 172, -75.4);
   // Buluşma alanı
-  const g = (x, zz) => terr(x, zz); kit.kiosk({ x: 169, y: g(169, -61.5), z: -61.5, yaw: 0, sign: 'Ocak Büfe', sub: 'Tost · Ayran · Yama', color: '#c78a1e' }); kit.shuttleVan({ x: 176.6, y: g(176.6, -61), z: -61, yaw: Math.PI / 2, text: 'Park Servisi' }); kit.streetSign({ x: 172.6, y: g(172.6, -56), z: -56, yaw: Math.PI, text: 'Park Durağı', wall: false });
+  const g = (x, zz) => terr(x, zz); kit.kiosk({ x: 169, y: g(169, -61.5), z: -61.5, yaw: 0, sign: 'Quarry Kiosk', sub: 'Toasties · Drinks · Tubes', color: '#c78a1e' }); kit.shuttleVan({ x: 176.6, y: g(176.6, -61), z: -61, yaw: Math.PI / 2, text: 'Park Shuttle' }); kit.streetSign({ x: 172.6, y: g(172.6, -56), z: -56, yaw: Math.PI, text: 'Quarry Stop', wall: false });
   kit.cafeTable({ x: 166.4, y: g(166.4, -58), z: -58, yaw: 0.4, umbrella: true, seed: 5 }); kit.cafeTable({ x: 170, y: g(170, -56.8), z: -56.8, yaw: 1, chairs: 3, seed: 6 }); bikeRack(T, 163.6, g(163.6, -61.2), -61.2, Math.PI / 2, 4); kit.bin({ x: 167, y: g(167, -61.4), z: -61.4 });
-  kit.billboard({ x: 218.4, y: g(218.4, -6.4), z: -6.4, yaw: Math.PI, w: 6, h: 2.8, text: 'Uçmak serbest, düşmek dahil', sub: 'Junior Bisiklet, Çarşı' });
+  kit.billboard({ x: 218.4, y: g(218.4, -6.4), z: -6.4, yaw: Math.PI, w: 6, h: 2.8, text: 'Flying is free, landing is up to you', sub: 'The Bike Shop, Market' });
   for (const [x, zz, c] of [[162.4, -53.6, '#c8302a'], [179.4, -57, '#ffc629'], [250.6, -110.4, '#1f6fb5'], [263.6, -110.4, '#2f8a4a'], [211.4, -106, '#c8302a']]) kit.flag({ x, y: g(x, zz), z: zz, yaw: 0.5, h: 5.6, color: c }); kit.bunting({ from: [250.6, g(250.6, -110.4) + 5.2, -110.4], to: [263.6, g(263.6, -110.4) + 5.2, -110.4], sag: 0.7 });
   // Seyirci tribünü: sıraların batısında üç basamak
   for (let i = 0; i < 3; i++) { const x = 236.6 - i * 0.9, zz = -36, gy = Math.max(terr(236.6, -39), terr(236.6, -33), terr(234.8, -36)) + 0.35 + i * 0.4; W.platform({ x, z: zz, w: 0.86, d: 8, y: gy, ground: terr, thick: 0.12, brace: false }); }
@@ -32,10 +33,10 @@ export function buildPark(ctx, W, terr) {
 /** Konteynerden konteynere: ahşap iniş, üst üste dört konteyner, boşluk, tek konteyner, toprak iniş. */
 function containers({ kit, batch, ground }, W, terr) {
   const x = KONTEYNER.x, b = pitY(-82), top = b + 5.18, C = ['#2b6f8f', '#c8502b', '#d9a02c', '#3f7a5c', '#8a2f34']; let k = 0;
-  for (const zz of [-85.1, -79.03]) for (const l of [0, 1]) kit.container({ x, y: b + l * 2.59 + 0.0, z: zz, yaw: 0, color: C[k++], text: ['EGE LOJİSTİK', 'KÖRFEZ NAKLİYAT', 'ZEYTİN HATTI', 'SARIKIZ YEDEK'][k - 1] });
+  for (const zz of [-85.1, -79.03]) for (const l of [0, 1]) kit.container({ x, y: b + l * 2.59 + 0.0, z: zz, yaw: 0, color: C[k++], text: ['SCALARA FREIGHT', 'HARBOUR LINES', 'OLIVE COAST', 'CRESTA CARGO'][k - 1] });
   for (const s of [-1, 1]) W.rail([x + s * 1.24, top, -88], [x + s * 1.24, top, -79.5], 0.9);
   // Karşı konteyner: taş kaide üstünde
-  const zB = -69.1, base = 1.45, yB = pitY(zB) + base; batch.box({ x, z: zB, w: 2.8, d: 6.4, y0: pitY(zB) - 0.6, y1: yB, mat: 'stoneWall', top: 'rock', color: '#f0d79c', topColor: '#f0d79c' }); ground.addBox({ x, z: zB, w: 2.8, d: 6.4, y0: pitY(zB) - 0.6, y1: yB, mat: 'stone' }); kit.container({ x, y: yB, z: zB, yaw: 0, color: C[4], text: 'ATLA GEL' });
+  const zB = -69.1, base = 1.45, yB = pitY(zB) + base; batch.box({ x, z: zB, w: 2.8, d: 6.4, y0: pitY(zB) - 0.6, y1: yB, mat: 'stoneWall', top: 'rock', color: '#f0d79c', topColor: '#f0d79c' }); ground.addBox({ x, z: zB, w: 2.8, d: 6.4, y0: pitY(zB) - 0.6, y1: yB, mat: 'stone' }); kit.container({ x, y: yB, z: zB, yaw: 0, color: C[4], text: 'HOP OVER' });
   dirtWedge({ batch, ground }, x, -65.9, -50.4, yB + 2.59 - 0.1, z => pitY(z) + 0.02, 3.4, terr);
 }
 /** z boyunca alçalan toprak iniş; çizim ve çarpışma aynı ağ. */
