@@ -6,6 +6,7 @@ import { SHARED, phonePath, worldMaterial } from './materials.js';
 import { baking, keep as store } from './pismis.js';
 import { mountainField, nearTrail } from './mountain-field.js';
 import { isRoad } from './mountain-mesh.js';
+import { fringe, isCut } from './mountain-skin.js';
 import { rootTrees } from './mountain-rough.js';
 import { PIT } from './mountain-park-plan.js';
 import { MILL, FARM, terraced } from './mountain-olive-plan.js';
@@ -157,6 +158,11 @@ function plant({ batch, ground, quality, plans, keep }) {
       T.path.at(s, o); const u = sg * (T.half(s) + (bush ? 0.5 : 0.1) + f * f * 1.7), px = o.x + o.tz * u, pz = o.z - o.tx * u; if (trails.some(t => t !== T && t.index.nearest(px, pz, nr) && nr.d < t.half(nr.s) + 0.3)) continue; const yy = ground.height(px, pz, T.y(s) + 2.5, o); if (yy > ground.terrainY(px, pz) + 2.4 || yy > T.surf(s, sg * T.half(s)) + 1.4) continue;
       if (bush) { put(q < 0.7 ? 'cali2' : 'funda', px, pz, z * 0.62, yy - 0.05, v * 0.86, v * 1.04, v * 0.72, yaw); counts.shrub++; } else { put(q < 0.62 ? 'ot2' : 'ot', px, pz, z * 0.8, yy - 0.05, v * 0.62, v * lerp(0.72, 0.86, q), v * 0.5, yaw); counts.grass++; }
     } } }
+  // ---- Toprağın ot sınırı: tutamlar kenarın üstüne sarkar, çizilen ağın köşeli kenarı okunmaz. Otun kesik kile dayandığı yerde şev boyunca bir sıra daha
+  { const r = rng(727), st = lerp(0.85, 0.46, dens); for (const T of trails) { if (isRoad(T)) continue; const cutAt = s => { const p = T.partAt(s); return p.deck || p.kind === 'none' || isCut(T, p, s); };
+    const blade = (s, sg, u, z) => { T.path.at(s, o); const px = o.x + o.tz * u * sg, pz = o.z - o.tx * u * sg; if (trails.some(t => t !== T && t.index.nearest(px, pz, nr) && nr.d < t.half(nr.s) + 0.2)) return; const yy = ground.height(px, pz, T.surf(s, sg * T.half(s)) + 0.5), v = r.range(0.85, 1.15), q = r(); put(q < 0.8 ? 'ot2' : 'ot', px, pz, z, yy - 0.06, v * lerp(0.6, 0.84, q), v * 0.76, v * 0.48, r() * 6.28); counts.grass++; };
+    for (let s = 2; s < T.length - 2; s += st) { const cut = cutAt(s); for (const sg of [-1, 1]) if (!cut && r() < 0.86) { const w = T.half(s); blade(s + r.range(-0.15, 0.15), sg, w - fringe(s, sg, w) + r.range(-0.02, 0.2), r.range(0.42, 0.78)); } if (cut !== cutAt(s + st)) for (const sg of [-1, 1]) for (let q = 0; q < 5; q++) blade(s + st * 0.5 + r.range(-0.2, 0.2), sg, T.half(s) + q * 0.42 + r.range(-0.1, 0.2), r.range(0.6, 0.95)); }
+  } }
 
   /** Yuvarlatılmış köşeli kaya; ortak 'rock' parçasına girer. */
   function rock(x, z, s, r) {

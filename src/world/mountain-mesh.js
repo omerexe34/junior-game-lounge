@@ -72,23 +72,29 @@ export function finishMesh(m, terrain, trails = [], mats = null) {
       const q = i * full + k, side = k < (full - 1) / 2; if (a + i < e0 ? side : a + i >= rows.length - 1 - e1 && !side) I.push(q, q + full, q + 1, q + full, q + full + 1, q + 1); else quadIdx(I, q, q + full, q + full + 1, q + 1); // ucun iki yanı bakışık bölünür, yoksa etek çizgisi tırtıklı çıkar
     }
     const g = { positions: Array.from(P), solid: solid.slice(a * full * 3, (b + 1) * full * 3), indices: I, uvs: Array.from(U.slice(a * full * 2, (b + 1) * full * 2)), colors: Array.from(C.slice(a * full * 3, (b + 1) * full * 3)), soft: Z.slice(a * full * 4, (b + 1) * full * 4), mat, phys };
-    g.far = farGrid(P, h, full, flat); if (g0) g.skins = verge(T, g, h, full, m, a - e0, mats); out.push(g); a = b;
+    g.far = farGrid(P, h, full, flat); if (g0) g.skins = verge(T, g, h, full, m, a - e0, mats, r => (r >= lo && r <= hi && !green(Math.min(r, rows.length - 2)) ? V.subarray(r * full * 3, (r + 1) * full * 3) : null), a); out.push(g); a = b;
   }
   return out;
 }
 /**
- * Ot kenarlı parçanın çizimi: ortada toprak, iki yanında şeridin üstüne sarkan ot. Fizik g'nin kendi ızgarasında kalır; burada aynı yüzey yalnız başka yerden bölünür.
+ * Ot kenarlı parçanın çizimi: ortada toprak, iki yanında şeridin üstüne sarkan ot. Otun dokusu şevin kendi üstünde ölçülür, dik yanda uzamaz. Fizik g'nin kendi ızgarasında kalır; burada aynı yüzey yalnız başka yerden bölünür.
  * Dönen: batch.surface'a girecek ağlar. r0: parçanın ilk satırının m.rows içindeki sırası.
  */
-function verge(T, g, h, full, m, r0, mats) {
+function verge(T, g, h, full, m, r0, mats, beyond, a0) {
   const P = g.positions.slice(), I = [], n = full - 4, lerpTo = (A, w, i, j, t) => { for (let q = 0; q < w; q++) A[i * w + q] = lerp(A[i * w + q], A[j * w + q], t); }, out = [], keep = farRows(P, h, [0, 2, full >> 1, full - 3, full - 1], full), U = g.uvs.slice(), C = g.colors.slice(), end = i => (i === 0 || i === h - 1 ? 0 : 1);
   for (const sg of [-1, 1]) {
     const V = [], Q = [], K = [], Z = [], J = [], F = [];
     for (let i = 0; i < h; i++) {
       const s = m.rows[r0 + i], hw = m.hws[r0 + i], e = i * full + (sg < 0 ? 2 : full - 3), inn = e - sg, f = end(i) * fringe(s, sg, hw) + 0.03, t = f / (hw * 0.3), at = [0, 1, 2].map(q => lerp(P[e * 3 + q], P[inn * 3 + q], t));
-      for (const [k, v] of [[-1, 0.62], [0, 0.86], [1, 1], [2, 1]]) { const c = e + sg * k, x = k < 0 ? at[0] : P[c * 3], y = k < 0 ? at[1] : P[c * 3 + 1], z = k < 0 ? at[2] : P[c * 3 + 2], w = grassTone(mats, x, z); V.push(x, y, z); Q.push(x, z); K.push(w[0] * v, w[1] * v, w[2] * v); for (let q = 0; q < 4; q++) Z.push(k > 0 ? g.soft[c * 4 + q] : 0); }
+      let run = 0, bx = at[0], by = at[1], bz = at[2]; for (const [k, v] of [[-1, 0.7], [0, 0.88], [1, 1], [2, 1]]) { const c = e + sg * k, x = k < 0 ? at[0] : P[c * 3], y = k < 0 ? at[1] : P[c * 3 + 1], z = k < 0 ? at[2] : P[c * 3 + 2], w = grassTone(mats, x, z), dry = smooth(0.42, 0.75, noise2(s * 0.11 + sg * 17, 4.4)), l = v * (0.88 + noise2(s * 0.42, sg * 6 + k) * 0.26); run += Math.hypot(x - bx, y - by, z - bz); bx = x; by = y; bz = z; V.push(x, y, z); Q.push(s, sg * run); K.push(w[0] * l * (1 + dry * 0.3), w[1] * l, w[2] * l * (1 - dry * 0.2));  for (let q = 0; q < 4; q++) Z.push(k > 0 ? g.soft[c * 4 + q] : 0); }
       if (i) for (let k = 0; k < 3; k++) { const a = (i - 1) * 4 + k, b = a + 4; sg > 0 ? quadIdx(J, a, b, b + 1, a + 1) : quadIdx(J, a + 1, b + 1, b, a); }
       lerpTo(P, 3, e, inn, t); lerpTo(U, 2, e, inn, t); lerpTo(C, 3, e, inn, t);
+    }
+    for (const dir of [-1, 1]) { // otun kesik kile dayandığı yer: üç satırda sivrilerek biter, şevin üstünde düz bir dikiş kalmaz
+      let was = (dir < 0 ? 0 : h - 1) * 4, end = a0 + (dir < 0 ? 0 : h - 1); for (let j = 1; j < 4; j++) {
+        const X = beyond(end + dir * j); if (!X) break; const now = V.length / 3; for (const w of [j * 0.667, Math.max(1, j * 0.667), 2]) { const c0 = w < 1 ? 0 : 1, t = w - c0, A = (sg < 0 ? 2 - c0 : full - 3 + c0) * 3, B = A + sg * 3, x = lerp(X[A], X[B], t), y = lerp(X[A + 1], X[B + 1], t) + 0.035 * (2 - w), z = lerp(X[A + 2], X[B + 2], t), G = grassTone(mats, x, z), l = 0.94; V.push(x, y, z); K.push(G[0] * l, G[1] * l, G[2] * l); Q.push(m.rows[Math.min(m.rows.length - 1, Math.max(0, r0 + (dir < 0 ? -j : h - 1 + j)))], sg * w); Z.push(0, 0, 0, 0); }
+        for (let k = 0; k < 2; k++) { const a = was + (j === 1 ? k + 1 : k), b = now + k; sg * dir > 0 ? quadIdx(J, a, b, b + 1, a + 1) : quadIdx(J, a + 1, b + 1, b, a); } was = now;
+      }
     }
     for (let r = 0; r + 1 < keep.length; r++) { const a = keep[r] * 4, b = keep[r + 1] * 4; for (const [k, l] of [[0, 1], [1, 3]]) sg > 0 ? quadIdx(F, a + k, b + k, b + l, a + l) : quadIdx(F, a + l, b + l, b + k, a + k); }
     out.push({ positions: V, indices: J, uvs: Q, colors: K, far: F, soft: Z, mat: 'grass' });
