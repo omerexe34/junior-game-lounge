@@ -998,7 +998,7 @@ export default {
   'Big legs, afraid of nothing': 'Kalın bacaklı, hiçbir şeyden korkmaz',
   'Takes hard landings all day': 'Sert inişlere bütün gün dayanır',
   'Arch at the back, stiff and light': 'Köprüsü arkada, sert ve hafif',
-  'Upside down, glued to the ground': 'Ters maşa, yere yapışır',
+  'Upside down and glued down': 'Ters maşa, yere yapışır',
   'Big legs, small price': 'Kalın bacak, küçük fiyat',
   'Goldcoat legs, big pop': 'Altın kaplama, güçlü fırlatış',
   'Factory shock': 'Fabrika amortisörü',
