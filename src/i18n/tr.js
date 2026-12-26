@@ -969,6 +969,8 @@ export default {
   'Air, jumps higher': 'Havalı, daha yükseğe',
   'Air, light and lively': 'Havalı, hafif ve canlı',
   'Air, jumps highest': 'Havalı, en yükseğe',
+  'Air, big can, soft landings': 'Havalı, geniş kutu, yumuşak iniş',
+  'Air, calm at full speed': 'Havalı, son hızda sakin',
   'Small, stiff, big pop': 'Küçük, sert, güçlü fırlatış',
   'Factory bar': 'Fabrika gidonu',
   'Bare aluminium': 'Çıplak alüminyum',
