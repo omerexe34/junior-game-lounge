@@ -53,7 +53,7 @@ kbd { display: inline-block; min-width: 1.7em; padding: .2em .45em; font: 800 .9
 
 /* ---------- Zemin ve basamak ---------- */
 /* Koyu yüzey: .koyu, bir de hep koyu duranlar. Üstündeki düğme, çizgi ve soluk yazı kendiliğinden koyuya uyar */
-.koyu, .geri, .kose, .gsol, .raf, .mkart, .toast, .plaka, .simge { --zemin: #14202b; --metin: #fff; --hafif: #b4c0ca; --cizgi: #43525e; --hucre: #24333f; color: var(--metin); background: var(--zemin); }
+.koyu, .geri, .kose, .gsol, .raf, .kunye, .mkart, .toast, .plaka, .simge { --zemin: #14202b; --metin: #fff; --hafif: #b4c0ca; --cizgi: #43525e; --hucre: #24333f; color: var(--metin); background: var(--zemin); }
 /* Basamak: sol yanı yüksek (--at eninde), sağ yanı --adim kadar alçak levha; dikey yüzü addaki harfler gibi yatıktır. Yazı --adim'ın altında başlar ya da --at'in solunda kalır */
 .basamak, .ok, .btn.yellow { clip-path: polygon(0 0, var(--at) 0, calc(var(--at) - var(--adim) * .28) var(--adim), 100% var(--adim), 100% 100%, 0 100%); }
 /* Yarış bandı: asıl işin üstünde ya da bitişin altında, tek yerde */

@@ -1,7 +1,9 @@
 /* Solunda koyu sütun olan sayfalar (görevler, ayarlar): sütunda geri ve adlar, sağda beyaz sayfa ekranın bütün boyunda */
 .gorev, .diger { --kolon: calc(var(--sol) + 11rem); grid-template: auto minmax(0, 1fr) / 11rem minmax(0, 1fr); gap: 1rem 1.75rem; background: linear-gradient(90deg, var(--ink) var(--kolon), var(--zemin) 0); }
 .gorev > .ust, .diger > .ust { margin-right: 0; padding: 0; }
-.gorev .geri, .diger .geri { padding-right: 0; background: none; }
+.gorev .geri, .diger .geri { padding-right: 0; clip-path: none; }
+.gorev { row-gap: 0; }
+.gorev .gsol { grid-auto-rows: minmax(0, 3rem); } /* yedi ad, en alçak telefonda da kaydırmadan */
 .gbir, .gliste { padding-top: 1rem; }
 .ggovde { display: contents; }
 .gbir, .gliste { grid-area: 1 / 2 / 3 / 3; }
@@ -124,7 +126,6 @@
 
 @media (max-aspect-ratio: 1/1) {
   .gorev, .diger { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); gap: 0; background: var(--zemin); }
-  .gorev .geri, .diger .geri { background: var(--ink); }
   .gbir, .gliste { grid-area: 3 / 1; }
   .gbir { grid-template: minmax(0, 1.2fr) minmax(0, 1fr) auto / minmax(0, 1fr); }
   .gserit { gap: .3rem; }

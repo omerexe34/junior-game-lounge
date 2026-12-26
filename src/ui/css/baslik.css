@@ -126,7 +126,7 @@
 .paketler small { line-height: 1.1; }
 .paket.ilk strong { grid-column: 3; }
 .simge.coin { position: relative; font-size: 1.625rem; }
-.simge.coin em { position: absolute; right: -.3rem; top: -.3rem; min-width: 1.4rem; padding: .15rem .3rem .2rem; font: 700 var(--y1)/1 var(--yazi); color: var(--metin); background: var(--sari); }
+.simge.coin em { position: absolute; right: .2rem; top: .2rem; min-width: 1.1rem; padding: .1rem .25rem; font: 800 var(--y1)/1 var(--yazi); color: var(--ink); background: var(--ak); }
 .paket b:nth-last-child(2) { grid-row: 1 / 4; }
 
 @media (max-height: 350px) {
