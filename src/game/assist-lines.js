@@ -30,12 +30,12 @@ function polyline(kind, pts, half, extra) {
   };
 }
 
-/** Merdivenin ekseni: üstten 6 m yaklaşma, kollar, alttan 4 m çıkış. */
+/** Merdivenin ekseni: üstten 6 m yaklaşma, kollar, alttan 4 m çıkış. Ortasında sokağın üstünden uçuran bir rampa varsa (roll) hat onun yanındaki boş şeritten iner. */
 function stairLine(st) {
-  const s = Math.sin(st.yaw || 0), c = Math.cos(st.yaw || 0), b = st.bottom, pts = [[st.x - s * 6, st.y, st.z - c * 6], [st.x, st.y, st.z]];
+  const s = Math.sin(st.yaw || 0), c = Math.cos(st.yaw || 0), b = st.bottom, r = st.roll || 0, pts = [[st.x - s * 6, st.y, st.z - c * 6], [st.x, st.y, st.z]];
   for (const p of st._parts) { if (p.kind !== 'flight') continue; const ps = Math.sin(p.yaw) * p.len / 2, pc = Math.cos(p.yaw) * p.len / 2; pts.push([p.x - ps, p.yTop, p.z - pc], [p.x + ps, p.yBot, p.z + pc]); }
-  pts.push([b.x, b.y, b.z], [b.x + Math.sin(b.yaw) * 4, b.y, b.z + Math.cos(b.yaw) * 4]);
-  return polyline('stairs', pts.filter((p, i) => !i || Math.hypot(p[0] - pts[i - 1][0], p[2] - pts[i - 1][2]) > 0.05), st.w / 2, { prio: 1, id: st.id });
+  pts.push([b.x, b.y, b.z], [b.x + Math.sin(b.yaw) * 4, b.y, b.z + Math.cos(b.yaw) * 4]); if (r) for (const p of pts) { p[0] += c * r; p[2] -= s * r; }
+  return polyline('stairs', pts.filter((p, i) => !i || Math.hypot(p[0] - pts[i - 1][0], p[2] - pts[i - 1][2]) > 0.05), r ? st.w / 2 - Math.abs(r) + 0.5 : st.w / 2, { prio: 1, id: st.id });
 }
 
 /** Dudağı bir merdivenin sahanlığında olan, merdivenden yana kırılarak yapılan kalkış mı? -> { st, p: sahanlığa inen kol, ax, az: kolun dibi, tx, tz: iniş yönü, side: dudak hangi yanda (+ sol), axis } ya da null */
@@ -86,10 +86,12 @@ const trailLine = T => {
 };
 
 const made = new WeakMap();
-/** Dünyanın bütün hatları. Bir kez kurulur; yardım ve yol gösterme aynı diziyi paylaşır. */
+/** Dünyanın bütün hatları. Bir kez kurulur; yardım ve yol gösterme aynı diziyi paylaşır. up: üst ağzının ortasında rampa duran merdivenden çıkanın yolu; inen rampadan uçar, çıkan onun arkasına toslar. */
 export function linesOf(world, ground) {
   if (!world?.transfers?.length) return []; let L = made.get(world);
-  if (!L) made.set(world, L = [...STAIRS.map(stairLine), ...world.transfers.map(t => transferLine(t, ground)), ...mountainField().trails.map(trailLine)]); return L;
+  if (!L) {
+    const T = world.transfers.map(t => transferLine(t, ground)); made.set(world, L = [...STAIRS.map(st => { const l = stairLine(st), k = T.find(t => !st.roll && Math.hypot(t.lipX - st.x, t.lipZ - st.z) < 1.2); if (k) l.up = stairLine({ ...st, roll: k.t.from.w / 2 + 1.2 }); return l; }), ...T, ...mountainField().trails.map(trailLine)]);
+  } return L;
 }
 
 /** Merdivenden çapraz inilen kalkışın başlangıcı: merdivenin üstü, yüzü dudağa ({x, y, z, yaw}). Kalkış öyle değilse null. */
@@ -99,14 +101,17 @@ export function stairRun(world, ground, id) {
 
 /**
  * Sürücünün o an izlediği hattı seçer. find(dt) her karede çağrılır; taramayı karelere böler.
+ * Merdivenin üstündeki rampaya düz gelen onu seçmiş sayılır: transfer hattı merdivenin eksenini kolay geçer.
  * cur: seçilen hat ya da null; s, u: üstündeki yer; w: 0..1 ne kadar ona gidiyor; way: yolda 1 ileri, -1 geri.
- * want: oyuncunun peşinde olduğu transferin kimliği, stick: çubuğu (+ sol), road: izlediği yer oklarının yönü ya da null, fork: oklar patikadan ayrılabilir (yarışta ayrılmaz) (yardım her karede yazar).
+ * want: oyuncunun peşinde olduğu transferin kimliği, stick: çubuğu (+ sol), road: izlediği yer oklarının yönü ya da null, lead: okların yolunun d metre ilerisini veren fonksiyon ya da null, fork: oklar patikadan ayrılabilir (yarışta ayrılmaz) (yardım her karede yazar).
  */
 export function createLines({ ground, world, player: P }) {
   const lines = linesOf(world, ground);
-  const q = {}, o = {}, S = { lines, cur: null, s: 0, u: 0, w: 0, way: 1, transfers: lines.filter(l => l.kind === 'transfer'), trails: lines.filter(l => l.T), want: '', stick: 0, road: null, fork: false, find, look }; let i = 0, best = null, bestW = 0;
+  const q = {}, o = {}, S = { lines, cur: null, s: 0, u: 0, w: 0, way: 1, transfers: lines.filter(l => l.kind === 'transfer'), trails: lines.filter(l => l.T), want: '', stick: 0, road: null, lead: null, fork: false, find, look }; let i = 0, best = null, bestW = 0;
   /** Merdivenden kırılan kalkışa ancak isteyen çekilir: transferi görev edinen, oku o yana giden, çubuğu ya da burnu o yana kıran. Öbür herkes merdivenden iner. */
-  const prio = (L, s) => { const f = L.off; return !f || S.cur === L && s > L.lipS - 1.5 ? L.prio : S.want === L.id || S.stick * f.side > 0.3 || wrap(P.yaw - f.axis) * f.side > 0.21 || S.road != null && wrap(S.road - f.axis) * f.side > 0.21 ? 1.35 : 0.5; };
+  /** Okların yolu bu transferin iniş yerinden geçmiyor: sokağın üstünden uçan, döneceği sokağı da geçer. */
+  const astray = (L, s) => { if (!L.t || !S.lead || S.want === L.id) return false; const p = S.lead(L.lipS - s + Math.hypot(L.t.to.x - L.lipX, L.t.to.z - L.lipZ)); return !!p && Math.hypot(p.x - L.t.to.x, p.z - L.t.to.z) > 8; };
+  const prio = (L, s) => { const f = L.off; return astray(L, s) ? 0.3 : !f || S.cur === L && s > L.lipS - 1.5 ? L.prio : S.want === L.id || S.stick * f.side > 0.3 || wrap(P.yaw - f.axis) * f.side > 0.21 || S.road != null && wrap(S.road - f.axis) * f.side > 0.21 ? 1.35 : 0.5; };
 
   /** Hattın o an ne kadar çektiği: yöne ve yana uzaklığa bağlı. Bulduklarını q'ya yazar. */
   function pull(L) {
@@ -120,8 +125,8 @@ export function createLines({ ground, world, player: P }) {
   }
   function find() {
     if (S.cur) { const w = pull(S.cur); if (w > 0.02) { S.w = w; S.s = q.s; S.u = q.u; S.way = q.way; } else { S.cur = null; S.w = 0; } } const now = S.cur ? S.w * prio(S.cur, S.s) : 0;
-    for (let k = 0; k < 16 && lines.length; k++) { // tur 8 karede biter
-      if (i >= lines.length) { i = 0; if (best && best !== S.cur && bestW > (S.cur ? now + 0.2 : 0.15)) { const w = pull(best); if (w > 0.1) { S.cur = best; S.w = w; S.s = q.s; S.u = q.u; S.way = q.way; } } best = null; bestW = 0; return S; }
+    for (let k = 0; k < 40 && lines.length; k++) { // tur 5 karede biter: hattı bilmeden geçen her kare, rampanın üstünde harcanan bir zıplayıştır
+      if (i >= lines.length) { i = 0; if (best && best !== S.cur && bestW > (S.cur ? now + (best.t ? 0.06 : 0.2) : 0.15)) { const w = pull(best); if (w > 0.1) { S.cur = best; S.w = w; S.s = q.s; S.u = q.u; S.way = q.way; } } best = null; bestW = 0; return S; }
       const L = lines[i++]; let w = pull(L); if (w) w *= prio(L, q.s); if (w > bestW) { bestW = w; best = L; }
     } return S;
   }

@@ -1,11 +1,12 @@
-import { ITEMS, SLOTS, byId, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
+import { FACTORY, ITEMS, SLOTS, byId, fits, sameModel, stock, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
 import { LANGS, coins, dist, num as fmt, t } from '../i18n/index.js';
 
 /**
  * Kalıcı oyuncu kaydı: para, seviye, dolap, istatistik, ayarlar.
+ * loadout: şu an takılı olan her şey. builds[bisiklet]: o bisiklete takılmış, fabrikanınkinden farklı parçalar; binilen bisikletinkiler loadout'ta da durur, equip ikisini birlikte yazar.
  * `store.data` nesnesinin kimliği hiç değişmez (reset dahil); başka modüller referansını saklayabilir.
  */
-export const SAVE_KEY = 'junior-freeride', SAVE_VERSION = 2, START_MONEY = 500, MAX_LEVEL = 50;
+export const SAVE_KEY = 'junior-freeride', SAVE_VERSION = 3, START_MONEY = 500, MAX_LEVEL = 50;
 const AUTOSAVE_MS = 5000;
 
 /** Bir seviyeye ulaşmak için gereken TOPLAM deneyim: 2→500, 3→1500, 5→5000, 7→10500, 10→22500. */
@@ -29,7 +30,13 @@ const CHOICES = { quality: ['auto', 'low', 'mid', 'high'], assist: ['kolay', 'no
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const num = (v, d = 0, a = 0, b = 1e12) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
 const nums = o => { const r = {}; if (isObj(o)) for (const k of Object.keys(o)) if (Number.isFinite(o[k])) r[k] = o[k]; return r; };
-const fresh = () => ({ v: SAVE_VERSION, money: START_MONEY, xp: 0, level: 1, owned: [...FREE], loadout: { ...DEFAULT_LOADOUT }, done: {}, best: {}, found: [], ghosts: {}, stats: { ...STATS }, settings: { ...SETTINGS } });
+const fresh = () => ({ v: SAVE_VERSION, money: START_MONEY, xp: 0, level: 1, owned: [...FREE], loadout: { ...DEFAULT_LOADOUT }, builds: {}, done: {}, best: {}, found: [], ghosts: {}, stats: { ...STATS }, settings: { ...SETTINGS } });
+
+const known = id => (typeof id === 'string' && Object.hasOwn(byId, id) ? byId[id] : null);
+/** Bisikletin kurulumunda kalabilecek parçalar: sahip olunan, ona uyan, fabrikadan gelmeyen. */
+function buildOf(raw, bike, owned) { const r = {}; if (isObj(raw)) for (const slot in FACTORY) { const it = known(raw[slot]); if (it?.slot === slot && it.price > 0 && owned.includes(it.id) && fits(it, bike) && it !== stock(bike, slot)) r[slot] = it.id; } return r; }
+/** Baştan yapılan şehirde yolu değişen hatlar -> eski yolda kolay düzeyin altın, gümüş ve bronz süresi (sn). */
+const OLD_LINES = { tepedenLimana: [43, 59.4, 102], gecitler: [44, 61.6, 105], batiHatti: [56, 78.4, 133.5] };
 
 /** Eski sürüm kaydını bir sonrakine taşıyan adımlar: MIGRATE[n] n -> n+1. Alınmış hiçbir şey, para ve madalya eksilmez. */
 const MIGRATE = {
@@ -44,6 +51,16 @@ const MIGRATE = {
     if (isObj(loadout)) { if (loadout.helmet === 'he_bere' && !bought('helmet')) loadout.helmet = 'he_mahalle'; if (loadout.pants === 'pt_kot' && !bought('pants')) loadout.pants = 'pt_junior'; }
     return { ...raw, loadout, done, best: without(raw.best, L), ghosts: without(raw.ghosts, L) };
   },
+  /**
+   * 3.0. Her bisiklet kendi parçalarını saklar. O güne dek boya, jant, fren ve lastik hangi bisiklete binilirse ona takılırdı: sahip olunan her bisiklette kalırlar (fren ve lastik
+   * fabrikanınkinden iyiyse), görünen hiçbir şey değişmez. Şehir baştan yapıldı: eski yolların derecesi ve hayaleti yenileriyle yarışamaz, madalyaları kalır.
+   */
+  2(raw) {
+    const l = isObj(raw.loadout) ? raw.loadout : {}, builds = {}, done = isObj(raw.done) ? { ...raw.done } : raw.done, best = isObj(raw.best) ? { ...raw.best } : raw.best, ghosts = isObj(raw.ghosts) ? { ...raw.ghosts } : raw.ghosts;
+    for (const id of [...FREE, ...(Array.isArray(raw.owned) ? raw.owned : [])]) { const bike = known(id); if (bike?.slot !== 'bike') continue; const b = builds[id] = { paint: l.paint, rims: l.rims }; for (const s of ['brakes', 'tires']) if (id === l.bike || known(l[s])?.price > stock(bike, s).price) b[s] = l[s]; }
+    for (const [id, times] of Object.entries(OLD_LINES)) { const t = isObj(best) && best[id], medal = t > 0 ? 3 - times.filter(s => t > s).length : 0; if (medal && isObj(done) && !done['md:' + id]) done['md:' + id] = medal; for (const o of [best, ghosts]) if (isObj(o)) delete o[id]; }
+    return { ...raw, builds, done, best, ghosts };
+  },
 };
 
 /** Ne gelirse gelsin geçerli bir kayıt döndürür; tanınmayan ve bozuk alanlar varsayılana düşer. */
@@ -52,9 +69,8 @@ export function repairSave(raw) {
   for (let v = num(raw.v, SAVE_VERSION, 0); v < SAVE_VERSION; v++) raw = MIGRATE[v]?.(raw) || raw;
   d.money = Math.round(num(raw.money, START_MONEY)); d.xp = Math.round(num(raw.xp)); d.level = levelForXp(d.xp);
   if (Array.isArray(raw.owned)) d.owned = [...new Set([...FREE, ...raw.owned.filter(id => typeof id === 'string' && Object.hasOwn(byId, id))])];
-  if (isObj(raw.loadout)) for (const { id: slot } of SLOTS) { const id = raw.loadout[slot]; if (d.owned.includes(id) && byId[id].slot === slot) d.loadout[slot] = id; }
-  // Fabrika donanımından önceki kayıt: alınmış bisikletlerin parçaları bir kez verilir, binilende daha iyiyse takılır
-  const kits = d.owned.flatMap(id => byId[id].kit || []).filter(id => !d.owned.includes(id)); if (kits.length) { const l = withBike(d.loadout, d.loadout.bike); d.owned = [...new Set([...d.owned, ...kits])]; for (const s of ['brakes', 'tires']) if (kits.includes(l[s])) d.loadout[s] = l[s]; }
+  if (isObj(raw.loadout)) for (const { id: slot } of SLOTS) { const id = raw.loadout[slot]; if (!FACTORY[slot] && d.owned.includes(id) && byId[id].slot === slot) d.loadout[slot] = id; }
+  const { bike } = d.loadout, builds = isObj(raw.builds) ? raw.builds : { [bike]: raw.loadout }; for (const id of d.owned) if (byId[id].slot === 'bike') { const b = buildOf(builds[id], byId[id], d.owned); if (Object.keys(b).length) d.builds[id] = b; } d.loadout = withBike(d.loadout, bike, d.builds[bike]);
   d.done = nums(raw.done); d.best = nums(raw.best);
   if (Array.isArray(raw.found)) d.found = [...new Set(raw.found.filter(i => Number.isInteger(i) && i >= 0))];
   if (isObj(raw.ghosts)) for (const k of Object.keys(raw.ghosts)) { const g = raw.ghosts[k]; if (isObj(g) && Array.isArray(g.o) && typeof g.d === 'string') d.ghosts[k] = g; }
@@ -91,24 +107,26 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   const touch = () => { if (!timer) { timer = setTimeout(save, autosave); timer.unref?.(); } };
 
   const owned = id => data.owned.includes(id);
+  /** Bugünkü fiyatı. Satın alınmış bir parçanın başka rengi dörtte birine gelir: aynı çatala iki kez tam para verilmez. */
+  function cost(id) { const it = byId[id]; return FACTORY[it.slot] && data.owned.some(o => byId[o].price > 0 && sameModel(byId[o], it)) ? Math.round(it.price / 40) * 10 : it.price; }
   /** Alınabilir mi? { ok, code: 'ok' | 'unknown' | 'owned' | 'level' | 'money' } */
   function canBuy(id) {
     const it = Object.hasOwn(byId, id) ? byId[id] : null;
-    const code = !it ? 'unknown' : owned(id) ? 'owned' : (it.level || 1) > data.level ? 'level' : it.price > data.money ? 'money' : 'ok'; return { ok: code === 'ok', code };
+    const code = !it ? 'unknown' : owned(id) ? 'owned' : (it.level || 1) > data.level ? 'level' : cost(id) > data.money ? 'money' : 'ok'; return { ok: code === 'ok', code };
   }
-  /** Bisiklet fabrika donanımıyla gelir; takılı olandan iyi parçaları hemen takılır (withBike). */
-  function buy(id) {
-    const r = canBuy(id); if (!r.ok) return r;
-    const it = byId[id]; data.owned.push(id); data.stats.spent += it.price; if (it.kit) { const l = withBike(data.loadout, id); for (const p of it.kit) { if (!owned(p)) data.owned.push(p); if (l[byId[p].slot] === p) equip(p); } } money(-it.price, it.name); touch(); bus.emit('buy', { id }); return r;
-  }
+  function buy(id) { const r = canBuy(id); if (!r.ok) return r; const price = cost(id); data.owned.push(id); data.stats.spent += price; money(-price, byId[id].name); touch(); bus.emit('buy', { id }); return r; }
   /** Hediye: bedelsiz dolaba girer; o yuvada hâlâ başlangıç parçası varsa hemen takılır. Zaten varsa false. */
   function gift(id) {
     const it = Object.hasOwn(byId, id) ? byId[id] : null; if (!it || owned(id)) return false;
     data.owned.push(id); touch(); bus.emit('gift', { id }); if (!byId[data.loadout[it.slot]]?.price) equip(id); return true;
   }
+  /** Bisiklet kendi kurulumuyla gelir; parça binilen bisiklete takılır ve onda kalır. Uymayan parça takılmaz; fabrikadan gelenin aynısı fabrika parçasıdır. */
   function equip(id) {
-    if (!owned(id)) return false; const slot = byId[id].slot; if (data.loadout[slot] === id) return true;
-    data.loadout[slot] = id; touch(); bus.emit('equip', { id, slot }); return true;
+    if (!owned(id)) return false; const it = byId[id], { slot } = it, l = data.loadout, bike = byId[l.bike];
+    if (FACTORY[slot]) { if (!fits(it, bike)) return false; if (!it.price || it === stock(bike, slot)) id = FACTORY[slot]; } if (l[slot] === id) return true;
+    if (slot === 'bike') Object.assign(l, withBike(l, id, data.builds[id])); else l[slot] = id;
+    if (FACTORY[slot]) { const b = data.builds[bike.id] = { ...data.builds[bike.id], [slot]: id }; if (id === FACTORY[slot]) delete b[slot]; if (!Object.keys(b).length) delete data.builds[bike.id]; }
+    touch(); bus.emit('equip', { id, slot }); return true;
   }
   /** quiet: olay yayılmaz; sürerken kazanılan kesede birikir, toplamı sonra bir kez duyurulur (missions-purse.js). */
   function money(n, why = '', quiet = false) {
@@ -134,7 +152,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   w?.addEventListener?.('pagehide', flush);
   globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
-  return { data, buy, canBuy, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, xpK: () => levelProgress(data), get persistent() { return !!storage; } };
+  return { data, buy, canBuy, cost, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, xpK: () => levelProgress(data), get persistent() { return !!storage; } };
 }
 
 /** Duraklatma/garaj ekranı için hazır istatistik satırları: [{label, value}] */

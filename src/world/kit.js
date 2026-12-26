@@ -190,6 +190,8 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     container: o => { if (o.kind !== 'cop') return carve(L.container)(o); prop('copKonteyner', o, o.color || '#3f7a5c'); const K = loc(o); K.profile(0, 0, 1.02, 1.34, 0.18, [1.16, 1.16], 'metal', Math.PI / 2); K.profile(0, 0, 1.32, 1.1, 1.1, [1.14, 1.26, 1.345, 1.375, 1.345, 1.26, 1.14], 'metal'); return o; },
     /** Ahşap kicker: +z yönünde yükselir, taban y. Dönen: {lipY, lipAngle}. curve 0 düz, 1 parabol (varsayılan 0.5). */
     kicker: carve((S, K, o) => { const r = L.kicker(S, K, o); return { lipY: (o.y || 0) + r.lipY, lipAngle: r.lipAngle }; }),
+    /** Rampayı basamakların üstünde taşıyan tahta köprü; yalnız inişi olan merdivende. */
+    perch: carve(L.perch),
 
     /** Saati ayarlar (0..24). Kadranlar bunu gösterir. */
     setClock(h) { const m = Math.floor(h * 60); if (m !== clockMin) { clockMin = m; turnHands(); } },

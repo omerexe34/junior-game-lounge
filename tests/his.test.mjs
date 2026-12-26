@@ -13,7 +13,7 @@ import { DT, createGame, novice } from './feel-bots.mjs';
 import { nextMark } from './feel-lab.mjs';
 import { makeWorld } from './feel-world.mjs';
 
-const W = makeWorld(), DEG = 180 / Math.PI, CESME = [0, 59.8, -44, 0], R = 0.35;
+const W = makeWorld(), DEG = 180 / Math.PI, CESME = [4.4, 59.8, -44, 0], R = 0.35;
 /** Uçsuz bucaksız düzlük; step: x = 0'dan sonra zemin bu kadar alçalır (m). */
 function plain(mat = 'asphalt', step = 0) {
   const ground = new Ground(), cell = 4, { x0, x1, z0, z1 } = BOUNDS, nx = Math.floor((x1 - x0) / cell) + 1, nz = Math.floor((z1 - z0) / cell) + 1; ground.setHeightmap({ x0, z0, cell, nx, nz, data: new Float32Array(nx * nz).fill(60) }, () => mat);
@@ -32,7 +32,7 @@ const drop = (h, each, o) => show(plain('stone', h), [-6, 60 + h, 0, Math.PI / 2
 
 test('merdiven bisikleti çeker: pedalsız ve frensiz inişte hız basamak basamak artar; düzlük onu yavaş yavaş geri alır', () => {
   for (const v0 of [5, 7]) {
-    const v = []; let brake = 0; show(W, [...CESME, v0], () => ({}), 3.6, ({ P }) => { if (P.stair.on && P.pitch < -0.25) { v.push(P.speed); brake += P.brake > 0.05; } });
+    const v = []; let brake = 0; show(W, [...CESME, v0], () => ({}), 3.6, ({ P }) => { if (P.pos.y < 52.2) return false; if (P.stair.on && P.pitch < -0.25) { v.push(P.speed); brake += P.brake > 0.05; } }); // ilk merdiven: arkasındaki sokak hızı geri alır
     assert.ok(v.length > 60 && v.at(-1) - v[0] > 2.8, `${v0} m/s: ${v[0]?.toFixed(1)} → ${v.at(-1)?.toFixed(1)}`); assert.ok(brake < v.length * 0.1, 'yardım merdivende fren yaptı'); for (let i = 40; i < v.length; i += 20) assert.ok(v[i] > v[i - 20], `${v0} m/s: ${i}. karede yavaşladı`);
   }
   const g = show(plain(), [0, 60, 0, 0, 10], () => ({ auto: false }), 4, undefined, { auto: false }); assert.ok(g.P.speed < 9 && g.P.speed > 5.5, `düzlükte 4 sn'de 10 → ${g.P.speed.toFixed(1)} m/s`);
