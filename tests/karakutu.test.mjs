@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createBus } from '../src/core/events.js';
 import { createBlackBox, PART_NAMES } from '../src/core/karakutu.js';
 import { createFlow, tellFlow } from '../src/core/flow.js';
+import { setLang } from '../src/i18n/index.js';
 
 /** Sahte telefon: saat elle ilerler, depo yazılanı tutar. */
 async function rig(run, settings = {}) {
@@ -41,9 +42,9 @@ test('kara kutu: üç saatlik oturumda belge 200 KBı aşmaz, her karede bir şe
   const text = box.text(); assert.ok(text.length < 200000, `${text.length}`); const d = JSON.parse(text); assert.ok(d.dilim.length > 60 && d.takil.length >= 100 && d.iz.length > 3000); assert.deepEqual(box.blame(), { dunya: 200 }); assert.deepEqual(box.blame(1e9), {});
 }));
 test('akıcılığın sözü: kısa, dürüst; özet birkaç satır', () => {
-  const f = createFlow(), run = (n, s, e = 1 / 60) => { for (let i = 0; i < n; i++) f.add(s, e); }; assert.equal(tellFlow({ ride: f.report() }).cumle, 'Henüz ölçülmedi: biraz sür, sonra yine bak.'); run(1800, 1 / 60);
+  const f = createFlow(), run = (n, s, e = 1 / 60) => { for (let i = 0; i < n; i++) f.add(s, e); }; assert.equal(tellFlow({ ride: f.report() }).cumle, 'Not measured yet: ride a little, then look again.'); run(1800, 1 / 60);
   const base = { target: 60, hz: 60, late: true, mp: 0.63, sharp: 0.73, F: 1.5, B: 23, k: 1.1, gpu_ms: 17, cpu: 15.3, parts: { oyun: 5.9, cizim: 6.6, sayfa: 2.9 }, detail: 2, level: 'low', samples: 4, version: '2.1.2', gpu: 'ANGLE (ARM, Mali-G52, OpenGL ES 3.2)', phone: { model: 'SM-A125F', os: 'Android 12', screen: '844x390@2' }, first: { dokunus: 7100 }, why: 'ilk' }, tell = more => tellFlow({ ...base, ride: f.report(), ...more });
-  assert.equal(tell().cumle, 'Akıcı: saniyede 60 kare, takılma yok.'); assert.match(tell({ target: 30, ride: { ...f.report(), fps: 30 } }).cumle, /saniyede 30 kare, takılma yok\. Bu telefon 60 kareye yetişmiyor, oyun 30 kareyi düzenli tutuyor\.$/);
-  f.add(0.14, 1 / 60); assert.match(tell().cumle, /^Çoğunlukla akıcı: saniyede \d+ kare, 1 takılma \(en uzunu 0,14 sn\)\.$/); for (let i = 0; i < 9; i++) f.add(0.31, 1 / 60); assert.match(tell({ blame: { telefon: 8, cizim: 2 } }).cumle, /^Takılıyor: .*10 takılma \(en uzunu 0,31 sn\)\. Neden çoğunlukla oyunun dışında/); assert.match(tell({ blame: { cizim: 8 } }).cumle, /kaliteyi bir basamak düşür\.$/);
-  const { yazi } = tell({ blame: { telefon: 8, cizim: 2 } }); assert.ok(yazi.length < 480 && yazi.split('\n').length <= 8, yazi); assert.match(yazi, /^JF 2\.1\.2 · ARM, Mali-G52, OpenGL ES 3\.2\nSM-A125F Android 12/); assert.match(yazi, /neden: telefon 8, çizim 2/); assert.ok(!/undefined|NaN|null/.test(tell({ ride: null, phone: {}, blame: {} }).yazi), 'sürülmeden de okunur');
+  assert.equal(tell().cumle, 'Smooth: 60 frames a second, no stutter.'); assert.match(tell({ target: 30, ride: { ...f.report(), fps: 30 } }).cumle, /30 frames a second, no stutter\. This phone cannot keep up 60 frames, so the game holds a steady 30\.$/);
+  f.add(0.14, 1 / 60); assert.match(tell().cumle, /^Mostly smooth: \d+ frames a second, 1 stutter \(longest 0\.14 s\)\.$/); for (let i = 0; i < 9; i++) f.add(0.31, 1 / 60); assert.match(tell({ blame: { telefon: 8, cizim: 2 } }).cumle, /^It stutters: .*10 stutters \(longest 0\.31 s\)\. The cause is mostly outside the game/); assert.match(tell({ blame: { cizim: 8 } }).cumle, /choose one step less quality\.$/); setLang('tr'); assert.match(tell({ blame: { cizim: 8 } }).cumle, /^Takılıyor: saniyede \d+ kare, 10 takılma \(en uzunu 0,31 sn\)\. En çok çizim uzuyor: kaliteyi bir basamak düşür\.$/); setLang('en');
+  const { yazi } = tell({ blame: { telefon: 8, cizim: 2 } }); assert.ok(yazi.length < 480 && yazi.split('\n').length <= 8, yazi); assert.match(yazi, /^JF 2\.1\.2 · ARM, Mali-G52, OpenGL ES 3\.2\nSM-A125F Android 12/); assert.match(yazi, /cause: phone 8, draw 2/); assert.ok(!/undefined|NaN|null/.test(tell({ ride: null, phone: {}, blame: {} }).yazi), 'sürülmeden de okunur');
 });

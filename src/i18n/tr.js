@@ -758,4 +758,14 @@ export default {
   'White DH trousers': 'Beyaz DH pantolon',
   'Blue DH trousers': 'Mavi DH pantolon',
   'Grey DH trousers': 'Gri DH pantolon',
+  // akıcılık özeti (core/flow.js)
+  'Not measured yet: ride a little, then look again.': 'Henüz ölçülmedi: biraz sür, sonra yine bak.',
+  '{n} stutter (longest {s} s)|{n} stutters (longest {s} s)': '{n} takılma (en uzunu {s} sn)',
+  'a late frame now and then': 'arada bir geç gelen kare',
+  'Smooth: {fps} frames a second, no stutter.': 'Akıcı: saniyede {fps} kare, takılma yok.',
+  'Mostly smooth: {fps} frames a second, {few}.': 'Çoğunlukla akıcı: saniyede {fps} kare, {few}.',
+  'It stutters: {fps} frames a second, {few}.': 'Takılıyor: saniyede {fps} kare, {few}.',
+  'This phone cannot keep up 60 frames, so the game holds a steady {n}.': 'Bu telefon 60 kareye yetişmiyor, oyun {n} kareyi düzenli tutuyor.',
+  'The cause is mostly outside the game: the phone may be hot or busy with something else.': 'Neden çoğunlukla oyunun dışında: telefon ısınmış ya da arkada başka iş çalışıyor olabilir.',
+  'Drawing takes the longest: choose one step less quality.': 'En çok çizim uzuyor: kaliteyi bir basamak düşür.',
 };
