@@ -6,7 +6,7 @@ from jf.catal import *
 from jf.catal import F, M, S
 
 
-def caps(p, d, y, up=0.0, r1=0.0146):
+def caps(p, d, y, up=0.0, r1=0.0146, r2=0.60):
     """Üst kapaklar: sağda çift halkalı sıkışma düğmesi, solda alçak hava kapağı. up: borunun taçtan taşan payı."""
     y += up
     o = np.array([-d.X, y, d.Z])
@@ -16,7 +16,7 @@ def caps(p, d, y, up=0.0, r1=0.0146):
     ring = lambda c: swap(p, disc_y(np.stack([np.cos(a) * n, np.sin(a) * n], 1), -0.0002, 0.0030, c), peg(c, c + [0, 0.0030, 0], r + 0.0003, 14), 'cap')
     ring(o)
     dial(p, o, 0.0028, 0.0104, r1, 'cap', 30, 0.0007, seg=14)
-    dial(p, o, 0.0102, 0.0146, r1 * 0.60, 'knob', 18, 0.0006, PLAY, 9)
+    dial(p, o, 0.0102, 0.0146, r1 * r2, 'knob', 18, 0.0006, PLAY, 9)
     screw(p, o + [0, 0.0145, 0], (0, 1, 0), 0.0030, 0.0003, 'flat', far=None, hexr=0.0014)
     o = o * [-1, 1, 1]
     ring(o)
@@ -218,10 +218,12 @@ def solo(id, hose, leg, ear, bridge, canal=None, pinch=(-1,), axle=0.01008, tip=
 
 
 def qr(p, d, x):
-    """Dingilin sıkma kolu: diskin karşı yanında, bacağa yatık."""
-    k = F.soften(F.chain2([((0, 0, d.rake), 0.0115), ((0, 0.026, d.rake - 0.010), 0.0072), ((0, 0.066, d.rake - 0.0262), 0.0056)]), 0.002)
-    s = lambda y: 0.0042 * np.clip(y / 0.066, 0, 1) ** 2
-    p.cast(M.solid(prism(k, lambda y, z: -x - 0.0086 - s(y), lambda y, z: -x - 0.0028 - s(y), 'x', 0, (0.0014, 0.0004)), 0.0009), 'cap', 3)
+    """Dingilin sıkma kolu: diskin karşı yanında, bacağın arkasına yatık; ortası boşaltılmış ince dövme."""
+    at = lambda *q: [((0, y, d.rake + z), r) for y, z, r in q]
+    k = F.soften(F.chain2(at((0, 0, 0.0108), (0.020, -0.0085, 0.0066), (0.056, -0.0245, 0.0046))), 0.002)
+    slot = F.chain2(at((0.0185, -0.0080, 0.0030), (0.044, -0.0191, 0.0022)))
+    s = lambda y: 0.0046 * np.clip(y / 0.056, 0, 1) ** 2
+    p.cast(M.solid(prism(k.difference(slot), lambda y, z: -x - 0.0080 - s(y), lambda y, z: -x - 0.0028 - s(y), 'x', 0, (0.0012, 0.0004)), 0.0008), 'cap', 3)
 
 
 def solo_crown(id, R, y1, front, back, top, under, pockets, slots, base=0.0275, c=(0.0010, 0.0022), up=0.0030, r1=0.0136):
@@ -239,7 +241,7 @@ def solo_crown(id, R, y1, front, back, top, under, pockets, slots, base=0.0275, 
     cuts = [prism(both(F.soften(shapely.Polygon(q), 0.0024)), b, 0.04, 'y', 0.0008) for q, b in pockets] + [prism(both(F.soften(shapely.Polygon(q), 0.0016)), z, 0.09, 'z', 0.0006) for q, z in slots]
     tubes = [S.cyl((e * X, y0 - 0.02, Z), (e * X, 0.03, Z), d.r + 0.00012) for e in (1, -1)]
     crown(p, S.cut(body, *cuts, *tubes, S.cyl((0, -0.06, 0), (0, 0.02, 0), 0.0150), k=0.0006))
-    caps(p, d, y1, up, r1)
+    caps(p, d, y1, up, r1, 0.74)
     steerer(p, -0.0240)
     return p.done()
 
@@ -262,7 +264,7 @@ def arch38(d):
     fr = facet(outer, lambda x, y: fy(y) - (x / 0.08) ** 2 * 0.0040, 0.0105, 0.70)
     hoop = prism(P, lambda x, y: bk(y), fr, 'z', 0, (0.0016, 0.0032), 0.0012)
     ribs = [(0, 0.38, 0, 0.43), (0.021, 0.382, 0.036, 0.424), (0.038, 0.372, 0.072, 0.404), (0.040, 0.350, 0.095, 0.354)]
-    pock = F.soften(shapely.Polygon([(0.0600, 0.3760), (0.0520, 0.3690), (0.0525, 0.3350), (0.0590, 0.2650), (0.0650, 0.2850), (0.0650, 0.3450)]), 0.004)
+    pock = F.soften(shapely.Polygon([(0.0615, 0.3750), (0.0500, 0.3680), (0.0505, 0.3350), (0.0585, 0.2620), (0.0690, 0.2820), (0.0705, 0.3450)]), 0.004)
     return hoop, [hollow(P, bk, fr, 0.334, ribs, 0.0042, 0.0100), prism(both(pock), lambda x, y: fr(x, y) - 0.0062, 0.12, 'z', 0, (0.0014, 0), 0.0010)]
 
 
