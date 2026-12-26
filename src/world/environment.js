@@ -104,7 +104,7 @@ const LAND_FRAG = /* glsl */`varying vec3 vW, vN, vM; varying vec4 vL; uniform f
 ${GLSL_SKY}${GLSL_LAND}
 void main() {
   if ( vW.y < 0. && vW.z > 0. ) discard; float t = texture2D( uMacro, vM.xy ).g, u = texture2D( uMacro, vM.xy * 3.7 ).g; vec3 N = normalize( normalize( vN ) + vec3( t - .5, 0., u - .5 ) * .5 );
-  gl_FragColor = vec4( mix( mix( landOpen( vL.y ), PINE, landWood( t * .8 + u * .2, vL.x ) ) * landLight( N ) * vL.z, landHaze( vW - cameraPosition ), vL.w ), 1. );
+  gl_FragColor = vec4( mix( mix( landOpen( vL.y ), PINE, landWood( t * .8 + u * .2, vL.x ) ) * landLight( N ) * vL.z, landHaze( vW - cameraPosition ), vL.w * .68 ), 1. );
   #include <colorspace_fragment>
 }`;
 
