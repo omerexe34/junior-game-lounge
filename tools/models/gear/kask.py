@@ -40,7 +40,7 @@ def yazili(yazi, lv):
     """Kalıbın yazı kareleri: bu düzeyde görünenler için (kesme çizgileri, boya kuralları)."""
     L = [(i, d) for i, d in enumerate(yazi) if lv <= d.get('lv', 2)]; return [lambda p, d=d: K.yazi_icinde(d, p) for _, d in L], [(f'yazi{i}', lambda p, n, d=d: (K.yazi_icinde(d, p) < 0) & d.get('kosul', lambda p: True)(p)) for i, d in L]
 _r = {}
-RAMPA_YAZI = (dict(c=F((234.5, 283.5))[0], aci=-17, en=.0215, boy=.0067, kare=YAZI[2], mat='label', ne='model', lv=1), dict(c=F((146, 121))[0], aci=3, en=.0450, boy=.0141, kare=YAZI[0], mat='shell', ne='marka'), dict(yon='arka', c=(0, 1.7110), en=.0500, boy=.0156, kare=YAZI[1], mat='shell', ne='marka'))
+RAMPA_YAZI = (dict(c=F((234.5, 283.5))[0], aci=-17, en=.0215, boy=.0067, kare=YAZI[2], mat='label', ne='model', lv=1), dict(yon='arka', c=(0, 1.6985), en=.0440, boy=.01375, kare=YAZI[1], mat='shell', ne='marka'))
 def rampa_govde():
     if _r: return _r['f']
     P = F((186, 87), (150, 89.5), (120, 98), (98, 110), (82, 124), (72, 139), (62, 165), (45, 205), (50, 225), (55, 243), (60, 262), (72, 295), (100, 335), (150, 365), (200, 378), (250, 370), (285, 335), (298, 290), (302, 240), (300, 200), (294, 165), (282, 135), (262, 110), (230, 93))
@@ -115,9 +115,10 @@ def basi(H):
     """Baş (ense ve boyunla): orta ve uzak düzeyde kaskın içini kapatır."""
     v, t = yuz.Kafa(yuz.biciml(H)).ten; return v, t[(v[t][:, :, 1] > 1.42).all(1) & (np.abs(v[t][:, :, 0]) < .16).all(1)]
 def kask(H, ad): p = SPart(ad, H.rig); p.opt = {'ilk': 1, 'scale': [(1e-3, 1e-3)] * 4, 'floor': .06, 'floors': K.TABAN, 'calm': 1, 'dikissiz': True, 'alone': True, 'own': True}; return K.kur(p, MODEL[ad], basi(H))
-MODEL = {'rampa': rampa}; YAZILAR = {'rampa': RAMPA_YAZI}
+def kayis(H, ad): p = SPart(ad + '.kayis', H.rig); p.opt = {'ilk': 1, 'scale': [.3, .3, .2, .2], 'floor': .3, 'alone': True, 'own': True}; f, yol = KAYIS_YOL[ad]; return K.kayis(p, f(), yol, KULAK, KH, .0020)
+MODEL = {'rampa': rampa}; YAZILAR = {'rampa': RAMPA_YAZI}; KAYIS_YOL = {'rampa': (rampa_govde, [(-.11, 1.6640), (-.05, 1.6620), (.03, 1.6530), (.10, 1.6435)])}
 def yazilar(M): return {k: [[*[round(float(q), 4) for q in d['kare']], d['en'], d['boy'], d['ne'], d['mat']] for d in L] for k, L in M.items()}  # resmi çizen (src/models/gear/kask.js) için: kare, gerçek boyu, ne yazılacağı, altındaki bölge
-PARTS = {k: (lambda H, k=k: kask(H, k)) for k in MODEL}
+PARTS = {**{k: (lambda H, k=k: kask(H, k)) for k in MODEL}, **{k + '.kayis': (lambda H, k=k: kayis(H, k)) for k in MODEL}}
 KAYNAK = ('gear/kabuk.py', 'gear/gozluk.py', 'gear/yuz.py', 'human/yuz.npz', 'jf/heykel.py')
 def META(P): return {'ilk': 1, 'daire': K.DISK, 'r': K.RAD, 'petek': PETEK, 'siper': SIPER, 'su': SU, 'sz': SZ, 'kayis': K.KAYIS, 'yazi': yazilar(YAZILAR), 'uc': {'rampa': .263}}
 SKIN = True
