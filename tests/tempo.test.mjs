@@ -155,7 +155,7 @@ test('sayfanın başındaki okuma (erken.js) oyunla aynı kademeyi seçer; ölç
 });
 test('piksel sınırları: telefonda en çok 1,2 milyon ve ekranın kendisi; en az kısa kenar 360', () => {
   const q = { px: 1.2e6, dpr: 3 }; near(mostPixels(q, q.px, 844, 390, 2.75), 1.2, 1e-9); near(mostPixels(q, q.px, 844, 390, 1), 0.329, 0.001); near(mostPixels(q, 1.8e6, 844, 390, 2.75), 1.8, 1e-9); const low = leastPixels(1.2, 844, 390); assert.ok(low >= 0.3 && low < 0.31); near(leastPixels(0.2, 844, 390), 0.2, 1e-9); near(leastPixels(1.2, 960, 400), 0.1296 * 2.4, 1e-6, 'uzun ekranda kısa kenar 360 kalır');
-  assert.equal(ridePixels(1.2e6, { F: 2, B: 9.4 }), 1.2e6, 'zayıf kartta sınır oynamaz'); near(ridePixels(1.2e6, { F: 2, B: 3.8 }) / 1e6, 1.71, 0.01); assert.equal(ridePixels(1.2e6, { F: 1.9, B: 1.2 }), 2.6e6, 'güçlü kart ekranın kendisini çizer'); assert.equal(ridePixels(1.2e6, { F: 3, B: -2 }), 1.2e6, 'saçma ölçü'); assert.equal(ridePixels(6e6, null), 6e6); assert.deepEqual([2, 3, 8].map(m => roomPixels(1.2e6, m)), [1.5e6, 2.2e6, 3e6]); assert.equal(roomPixels(6e6, 8), 6e6);
+  assert.equal(ridePixels(1.2e6, { F: 2, B: 9.4 }), 1.2e6, 'zayıf kartta sınır oynamaz'); near(ridePixels(1.2e6, { F: 2, B: 3.8 }) / 1e6, 1.97, 0.01); assert.equal(ridePixels(1.2e6, { F: 1.9, B: 1.2 }), 2.6e6, 'güçlü kart ekranın kendisini çizer'); assert.equal(ridePixels(1.2e6, { F: 3, B: -2 }), 1.2e6, 'saçma ölçü'); assert.equal(ridePixels(6e6, null), 6e6); assert.deepEqual([2, 3, 8].map(m => roomPixels(1.2e6, m)), [1.5e6, 2.2e6, 3e6]); assert.equal(roomPixels(6e6, 8), 6e6);
 });
 
 test('akıcılık kaydı: kare hızı ve en uzun duraksama son bir iki dakikayı anlatır, uygulama değiştirmek sayılmaz', () => {

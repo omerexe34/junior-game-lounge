@@ -71,7 +71,7 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     try { if (art !== artKey) { yield; fresh = yield* liverySteps(a.o, DESIGN[item.id] || DESIGN.firtina, { ...words, forkLen: a.forkLen }, level < 1 || quality?.level === 'high' ? 2 : level < 3 ? 1.5 : 1); yield; } done = true; }
     finally { if (!done) { fresh?.dispose(); if (!lod && !same) a.geometry.dispose(); } } // yarıda bırakıldı: başka parça seçildi
     if (art !== artKey) { livery?.dispose(); livery = fresh; artKey = art; } if (!same) install(a, shape, tread); (own ? own.uniforms : mesh.material.uniforms2).uLiv.value = livery;
-    key = k; const M = materials(o, item, paint, { ...set, far: level > 2 }); if (level > 1) M.tread.kind = 4; A.mats.forEach((name, i) => M[name] && (own ? own.userData.paint(i, M[name]) : palette.set(i, M[name]))); update(last);
+    key = k; const M = materials(o, item, paint, { ...set, far: level > 2 }); if (level > 1) M.tread.kind = 4; if (own && level < 3) M.spoke.kind = 0.5; A.mats.forEach((name, i) => M[name] && (own ? own.userData.paint(i, M[name]) : palette.set(i, M[name]))); update(last);
   }
   /** Kurulan ağ eskisinin yerine geçer. */
   function install(a, shape, tread) {
