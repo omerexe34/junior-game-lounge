@@ -65,5 +65,12 @@
                 <data android:scheme="juniorfreeride" android:host="k" />
             </intent-filter>
         </activity>
+
+        <!-- Oyundaki telefonla çekileni, yalnız oyuncunun seçtiği uygulamaya okutur -->
+        <provider
+            android:name=".Shots"
+            android:authorities="${applicationId}.cekimler"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

@@ -43,6 +43,7 @@ export async function createWorld({ scene, renderer, ground, quality, textures =
     kit.update?.(dt, c && view ? kitView : view); if (view?.camera) { batch.lod.update(view.camera.position); land.lod.update(view.camera.position); } grass?.update(view); env.drawSun(view);
   };
   /** Telefon kareyi yetiştiremeyince (core/quality.js pacer) ayrıntıyı kısar. k: 2 tam, 0 en az; ara değerler de olur. Derleme ya da yeniden kurma yoktur, yalnız kademe uzaklıkları kısalır. */
-  world.setDetail = k => { LOD.k = 1 + (2 - Math.max(0, Math.min(2, k))) * 0.4; kit.setDetail?.(k); grass?.setDetail(k); };
+  let spare = 1, zoom = 1; const reach = () => { LOD.k = spare / zoom; }; /** Telefonun yakınlaştıran objektifi: uzaktaki de yakındaki ayrıntısıyla çizilir (çerçeveye az şey girer). */ world.setZoom = z => { if (z !== zoom) { zoom = z; reach(); } };
+  world.setDetail = k => { spare = 1 + (2 - Math.max(0, Math.min(2, k))) * 0.4; reach(); kit.setDetail?.(k); grass?.setDetail(k); };
   await tick(0.9, t('Getting the bike ready')); return world;
 }
