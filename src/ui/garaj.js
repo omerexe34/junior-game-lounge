@@ -114,10 +114,12 @@ export function createGarage(ctx) {
     const list = fit ? bars(slot, L(), preview()) : []; chart.hidden = !list.length; for (const [n, r] of rows.entries()) { const q = list[n]; r.el.hidden = !q; if (!q) continue; const [name, a, b] = q; text(r.name, name); r.now.style.transform = `scaleX(${Math.min(a, b).toFixed(3)})`; r.gap.style.transform = `translateX(${(Math.min(a, b) * 100).toFixed(1)}%) scaleX(${Math.abs(b - a).toFixed(3)})`; cls(r.gap, 'az', b < a); }
     // Kamera yalnız tam kaska takılır: açık kaskta raf bunu söyler ve tam kasklara götürür. Alınan kamera sahibinde bekler
     const open = slot === 'camera' && worn(L(), 'helmet').style !== 'full', full = open && ctx.btn('btn' + (own ? '.yellow' : ''), t('Full face helmets'), () => go('helmet', (range('helmet', bike()).filter(q => q.style === 'full').sort((a, b) => store().owned(b.id) - store().owned(a.id))[0]).id)); if (open) { text(note, t('Needs a full face helmet')); note.hidden = false; }
+    // Takılı kameranın neyi çektiği burada da değişir (Settings > Camera ile aynı ayar): ekranı mı, çenenin gördüğünü mü
+    const chin = D.settings.kayit === 'kask', films = slot === 'camera' && !open && !!off && !!ctx.kask?.rec.type && ctx.btn('btn', chin ? t('Film what I see') : t('Film from the chin'), () => { store().setting('kayit', chin ? 'gor' : 'kask'); describe(); }); if (films) { text(note, chin ? t('Films from the chin') : t('Films what you see')); note.hidden = false; }
     const trying = ctx.trial?.id === i.id, ride = slot === 'bike' && !own && ctx.has('tryBike') && ctx.btn('btn' + (chk.ok ? '' : '.yellow'), trying ? t('Back to the ride') : t('Try it'), () => ctx.ride(() => { if (!trying) ctx.act('tryBike', i.id); }));
     const why = !chk.ok && h('p.eksik', null, (i.level || 1) > D.level ? t('Opens at level {n}', { n: i.level }) : t('You need {money} more', { money: coins(price - D.money) }));
     const set = off ? ctx.btn('btn', t('Take off'), () => take(off)) : !here && fit && chk.ok && ctx.btn('btn.yellow', own ? VERB[slot] || t('Fit|part') : t('Buy, {money}', { money: coins(price) }), () => take(i), { 'data-focus': true });
-    acts.replaceChildren(...[why, full, ride, set].filter(Boolean));
+    acts.replaceChildren(...[why, full, films, ride, set].filter(Boolean));
   }
   /** Tak; senin değilse önce satın al. */
   function take(i) {

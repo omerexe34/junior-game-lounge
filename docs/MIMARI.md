@@ -103,6 +103,14 @@ Görüntü sürücünün gözündendir. Ayrı kol modeli yoktur: `createRider(�
 - Ayar `bas` (0..100, olağanı 50, Settings > More > Camera "Head movement"): basamak titremesi, iniş çöküşü, yatış ve salınım. Sıfırda ve "az hareket" isteyen telefonda baş sakindir.
 - Bakış: `dev/kask-kamera.mjs` (sekiz an, `SERIT=1` merdiven, `KASKLAR=` takımlar). Deneme: `tests/kask-kamera.test.mjs` (`OLC=1`: sallanma, °/sn).
 
+### Çenedeki kamera: `models/gear/aksiyon.js`, `game/kask-kayit.js`
+- Yuva `camera` (`data/catalog.js`; `ca_yok` boş hâli). `kamerali(kuşanım)` tek ölçüdür: kamera yalnız tam kaskla vardır, açık kaskta sahibinde kalır. Odadakiler de görür (`net/wear.js`, protokol değişmedi).
+- Modelin paketi yoktur, üçgenleri kurulur: yapışkan (`tutamak`) takılı kaskın kendi kabuğuna oturur. Yeni bir tam kask ek iş istemez, `tests/kask-kayit.test.mjs` hepsine bakar.
+- Kaydeden ve albüm telefonundur (`telefon-kayit.js`, `telefon-album.js`), filmde `from: 'kask'` yazar. En uzun 3 dakika; yer azsa film baştan kısadır. Menü, telefon, arama, uygulamadan çıkış ve kask değişimi filmi bitirir ve saklar.
+- Ses `audio.tap()`'tır: arkadaşların sesi (`net/voice.js`) doğrudan hoparlöre gider, filme girmez. Mikrofon da girmez.
+- Ayarlar (Settings > More > Camera, `kayit` ayrıca garajda kameranın künyesinde): `kayit` ('gor' ekranda görünen, 'kask' çekim boyunca ekran çeneye geçer: `cam.chin`), `kayitsayi` (filmde hız ve yükseklik), `anlar` (arkada dönen film, iyi bir andan sonra dört saniye saklama düğmesi; olağanı kapalı, oyunu yavaşlatırsa kendini kapatır, düşük kalitede hiç yoktur).
+- Bakış: `CENE=1` ile `dev/kask-kamera.mjs`, garaj ve gerçek kayıt `dev/kask-kayit.mjs`.
+
 ## Oyuncu durumu (physics çıktısı, herkes okur, kimse yazmaz)
 `player = {mode:'ride'|'walk'|'crash', pos:Vector3, vel:Vector3, yaw, pitch, lean, speed, grounded, airTime, height, mat, onStairs, brake, pedaling, steer, crouch, charge, trick, spin, flip}`
 - `stair = {on, k:0..1, n, drop, step (kesirli basamak sayacı), rate (basamak/sn), t}` merdiven inişi; `every, next, last` ortak vuruşun sayacı; `landing = {t, x, y, z, ...}` havadayken inilecek yer (0,1 sn'de bir yenilenir); `fling:Vector3` son kazada sürücünün savrulduğu hız.
