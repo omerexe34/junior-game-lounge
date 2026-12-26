@@ -25,11 +25,11 @@ const wallTex = () => canvasTex(512, 512, (g, w, h) => {
 });
 const pegTex = () => canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#6c8093'; g.fillRect(0, 0, w, h); grime(g, w, h, 0.2, 5, 9); g.fillStyle = '#2f3e4b'; for (let x = 8; x < w; x += 16) for (let y = 8; y < h; y += 16) { g.beginPath(); g.arc(x, y, 1.9, 0, 7); g.fill(); } }, 3.4 / 1.0, 1.5 / 0.5);
 const woodTex = () => canvasTex(256, 256, (g, w, h) => { const r = rng(8); for (let i = 0; i < 4; i++) { g.fillStyle = ['#9b6a3e', '#a8764a', '#8f5f36', '#a2703f'][i]; g.fillRect(0, i * 64, w, 64); g.fillStyle = '#4e321b'; g.fillRect(0, i * 64, w, 2); } g.globalAlpha = 0.25; for (let i = 0; i < 120; i++) { g.strokeStyle = r.chance(0.5) ? '#5d3c20' : '#c4925c'; g.beginPath(); const y = r() * h; g.moveTo(0, y); g.bezierCurveTo(w * 0.3, y + r.range(-4, 4), w * 0.6, y + r.range(-4, 4), w, y); g.stroke(); } g.globalAlpha = 1; });
-/** Emaye dükkân tabelası. */
+/** Garajın tabelası: mürekkep levha, adı addaki harflerle; numarası yarış plakası gibi beyaz, yatık kenarlı gözde. */
 const signTex = () => canvasTex(768, 160, (g, w, h) => {
-  g.fillStyle = '#1747a6'; g.fillRect(0, 0, w, h); g.strokeStyle = '#fff'; g.lineWidth = 6; g.beginPath(); g.roundRect(12, 12, w - 24, h - 24, 12); g.stroke();
-  for (const x of [28, w - 28]) { g.fillStyle = '#c9ced4'; g.beginPath(); g.arc(x, h / 2, 6, 0, 7); g.fill(); }
-  g.fillStyle = '#fff'; g.font = '700 100px "Sofia Dar", "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(upper(t('Garage 48')), w / 2, h / 2 + 5, w - 110);
+  const all = upper(t('Garage 48')), no = all.match(/\d+/)?.[0] || '', name = all.replace(no, '').trim(), box = no ? 214 : 0; g.fillStyle = '#14202b'; g.fillRect(0, 0, w, h);
+  g.font = '700 128px "Sofia Dar", "Arial Black", Arial, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(name, (w - box) / 2, h / 2 + 8, w - box - 60); if (!no) return;
+  g.beginPath(); g.moveTo(w - box + 42, 0); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(w - box, h); g.fill(); g.fillStyle = '#14202b'; g.fillText(no, w - box / 2 + 12, h / 2 + 8, box - 60);
 });
 
 /**

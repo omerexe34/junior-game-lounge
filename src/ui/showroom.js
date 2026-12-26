@@ -62,7 +62,7 @@ export function createShowroom({ renderer, quality = {} }) {
 
   // --- Döner platform ---
   const table = new THREE.Group(); scene.add(table);
-  const base = new THREE.Mesh(tint(new THREE.CylinderGeometry(1.26, 1.3, 0.1, 64)), surface({ color: '#1f2326', roughness: 0.42 })), ring = new THREE.Mesh(tint(new THREE.CylinderGeometry(1.24, 1.24, 0.04, 64, 1, true)), surface({ color: '#c79a35', roughness: 0.35 }));
+  const base = new THREE.Mesh(tint(new THREE.CylinderGeometry(1.26, 1.3, 0.1, 64)), surface({ color: '#1f2326', roughness: 0.42 })), ring = new THREE.Mesh(tint(new THREE.CylinderGeometry(1.24, 1.24, 0.04, 64, 1, true)), surface({ color: '#b4c0ca', roughness: 0.35 }));
   const deck = new THREE.Mesh(tint(new THREE.RingGeometry(0, 1.24, 64, 6).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2)), surface({ map: deckTexture(), roughness: 0.55 })); (lite ? scene : table).add(deck); // telefonda ışığı köşelerindedir: kendisi durur, dokusu döner
   base.position.y = 0.05; ring.position.y = DECK - 0.02; deck.position.y = DECK; base.receiveShadow = ring.receiveShadow = deck.receiveShadow = base.castShadow = true; scene.add(base, ring);
   const bikeSlot = new THREE.Group(); table.add(bikeSlot); bikeSlot.position.y = DECK;
@@ -160,12 +160,12 @@ function envMap(renderer) {
 const make = (n, draw) => { const c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 /** Yer gölgesi: [yarıçap payı, koyuluk] durakları. */
 const blobTexture = stops => make(64, (g, n) => { const r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); for (const [k, a] of stops) r.addColorStop(k, `rgba(255,255,255,${a})`); g.fillStyle = r; g.fillRect(0, 0, n, n); });
-/** Platform üstü: açık kontrplak (lastik, ayakkabı ve gölgeleri üstünde seçilir), kenarda ince emaye halka ve açı çentikleri. */
+/** Platform üstü: açık kontrplak (lastik, ayakkabı ve gölgeleri üstünde seçilir), kenarda mürekkep halka ve beyaz açı çentikleri. */
 function deckTexture() {
   return make(512, (g, n) => {
     const h = n / 2; for (let i = 0; i < 12; i++) { g.fillStyle = ['#7b7468', '#837b6e', '#776f63', '#7f776b'][i * 7 % 4]; g.fillRect(0, i * n / 12, n, n / 12); g.fillStyle = '#5d554a'; g.fillRect(0, i * n / 12, n, 1.5); }
     g.globalAlpha = 0.12; g.strokeStyle = '#4c4438'; for (let i = 0; i < 90; i++) { const y = (i + 0.5) * n / 90, s = Math.sin(i * 12.9) * 5; g.lineWidth = 0.6 + (i % 3) * 0.4; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(n * 0.3, y + s, n * 0.6, y - s, n, y); g.stroke(); } g.globalAlpha = 1;
-    g.translate(h, h); g.lineWidth = 18; g.strokeStyle = '#173a7c'; g.beginPath(); g.arc(0, 0, h - 14, 0, 7); g.stroke(); g.strokeStyle = '#e9e2d2'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, h - 25, 0, 7); g.stroke();
-    for (let i = 0; i < 48; i++) { g.save(); g.rotate(i * Math.PI / 24); g.fillStyle = '#e9e2d2'; g.fillRect(h - 19, -1, i % 4 ? 5 : 11, 2); g.restore(); }
+    g.translate(h, h); g.lineWidth = 18; g.strokeStyle = '#14202b'; g.beginPath(); g.arc(0, 0, h - 14, 0, 7); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, h - 25, 0, 7); g.stroke();
+    for (let i = 0; i < 48; i++) { g.save(); g.rotate(i * Math.PI / 24); g.fillStyle = '#fff'; g.fillRect(h - 19, -1, i % 4 ? 5 : 11, 2); g.restore(); }
   });
 }

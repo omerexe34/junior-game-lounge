@@ -6,7 +6,7 @@ import { createFingers, SWIPES } from '../src/ui/fingers.js';
 import { createHaptics } from '../src/ui/haptics.js';
 import { createBus } from '../src/core/events.js';
 import { TRICKS } from '../src/game/tricks.js';
-import { bars, range, specs } from '../src/ui/garaj.js';
+import { figures, range, shortName, specs } from '../src/ui/garaj.js';
 import { DEFAULT_LOADOUT, FACTORY, ITEMS, withBike } from '../src/data/catalog.js';
 
 const SCREENS = [[568, 320], [640, 320], [640, 360], [740, 340], [844, 390], [915, 412], [1280, 800], [390, 844], [360, 640]];
@@ -208,16 +208,18 @@ test('titreşim: sert iniş yumuşaktan uzun, küçük sekme ve düşüşten ön
   assert.ok(at({ impact: 10 }) > at({ impact: 2 }) + 10); assert.equal(at({ airTime: 0.1 }), undefined); assert.equal(at({ quality: 'crash' }), undefined);
 });
 
-test('garaj: ölçüler tek satır; bisikletin beş çubuğu var, parçanın en çok iki; tanıtım en çok beş kelime', () => {
-  const bikes = ITEMS.filter(i => i.slot === 'bike'), geo = { wheelR: 0.37, wheelRr: 0.352, hta: 63.5, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true }, D = DEFAULT_LOADOUT, ok = v => v >= 0 && v <= 1.0001;
+test('garaj: ölçüler tek satır; bisikletin beş sayısı var, parçanın en çok iki; tanıtım en çok beş kelime', () => {
+  const bikes = ITEMS.filter(i => i.slot === 'bike'), geo = { wheelR: 0.37, wheelRr: 0.352, hta: 63.5, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true }, D = DEFAULT_LOADOUT, ok = v => Number.isInteger(v) && v >= 0 && v <= 110;
   assert.equal(specs({ geo }), '203/200 mm travel, 29/27.5 inch, 63.5°'); assert.equal(specs({ geo: { ...geo, wheelR: 0.338, wheelRr: undefined, travelR: 0, shock: false } }), '203 mm fork, hardtail, 26 inch, 63.5°');
-  for (const a of bikes) { assert.doesNotMatch(specs(a), /undefined|NaN|null/, a.id); for (const b of bikes) { const l = bars('bike', withBike(D, a.id), withBike(D, b.id)); assert.equal(l.length, 5); for (const [name, now, then] of l) { assert.ok(name && ok(now) && ok(then), `${a.id} ${b.id} ${name} ${now} ${then}`); if (a === b) assert.equal(now, then); } } }
-  for (const b of bikes) for (const slot in FACTORY) { // her raf: en iyisi dolu çubuk, takılı olanın farkı yok, kademe görülecek kadar büyük; boya yalnız renk, arka göbek yalnız sestir, çubukları olmaz
-    const l = withBike(D, b.id), list = range(slot, b); if (/^paint|^hub$/.test(slot)) { for (const i of list) assert.deepEqual(bars(slot, l, { ...l, [slot]: i.id }), [], i.id); continue; } if (list.length < 2) continue; let top = 0, moved = false;
-    for (const i of list) { const q = bars(slot, l, { ...l, [slot]: i.id }); assert.ok(q.length >= 1 && q.length <= 2 || slot === 'rims' && list.every(i => !i.add), `${b.id} ${i.id}: ${q.length} çubuk`); for (const [name, now, then] of q) { assert.ok(ok(now) && ok(then), `${b.id} ${i.id} ${name} ${now} ${then}`); top = Math.max(top, then); if (Math.abs(then - now) > 0.12) moved = true; } }
-    assert.ok(top > 0.999 && moved, `${b.id} ${slot} ${top}`);
+  for (const a of bikes) { assert.doesNotMatch(specs(a), /undefined|NaN|null/, a.id); for (const b of bikes) { const l = figures('bike', withBike(D, a.id), withBike(D, b.id)); assert.equal(l.length, 5); for (const [name, now, then] of l) { assert.ok(name && ok(now) && ok(then), `${a.id} ${b.id} ${name} ${now} ${then}`); if (a === b) assert.equal(now, then); } } }
+  for (const b of bikes) for (const slot in FACTORY) { // her raf: takılı olanın farkı yok, en az biri sayıyı oynatır (fren 100 ile sınırlıdır); boya yalnız renk, arka göbek yalnız sestir, sayıları olmaz
+    const l = withBike(D, b.id), list = range(slot, b); if (/^paint|^hub$/.test(slot)) { for (const i of list) assert.deepEqual(figures(slot, l, { ...l, [slot]: i.id }), [], i.id); continue; } if (list.length < 2) continue; let most = 0;
+    for (const [, now, then] of figures(slot, l, l)) assert.equal(now, then, `${b.id} ${slot}`);
+    for (const i of list) { const q = figures(slot, l, { ...l, [slot]: i.id }); assert.ok(q.length >= 1 && q.length <= 2 || slot === 'rims' && list.every(i => !i.add), `${b.id} ${i.id}: ${q.length} sayı`); for (const [name, now, then] of q) { assert.ok(ok(now) && ok(then), `${b.id} ${i.id} ${name} ${now} ${then}`); most = Math.max(most, Math.abs(then - now)); } }
+    assert.ok(most > 0, `${b.id} ${slot} ${most}`);
   }
-  const he = bars('helmet', { ...D, helmet: 'he_bere' }, { ...D, helmet: 'he_karbon' }); assert.deepEqual(he.map(q => q[0]), ['Protection']); assert.ok(he[0][1] < 0.4 && he[0][2] > 0.99); assert.deepEqual(bars('jersey', D, { ...D, jersey: 'je_siyah' }), [], 'yalnız görünüş');
+  for (const i of ITEMS) assert.ok(shortName(i.name).length <= 17 && shortName(i.name) !== '', `${i.id}: ${shortName(i.name)}`); // raf gözüne sığar
+  const he = figures('helmet', { ...D, helmet: 'he_bere' }, { ...D, helmet: 'he_karbon' }); assert.deepEqual(he.map(q => q[0]), ['Protection']); assert.ok(he[0][2] > he[0][1] + 20); assert.deepEqual(figures('jersey', D, { ...D, jersey: 'je_siyah' }), [], 'yalnız görünüş');
   for (const i of ITEMS) { assert.ok((i.desc || '').split(/\s+/).length <= 5, `${i.id}: ${i.desc}`); assert.doesNotMatch(i.name + (i.desc || ''), /[;.–—]\s|[;.–—]$/, i.id); }
 });
 test('freni görüp basan parmak: disk o anda harekete dönse de fren olur, inince tutar; geç basan hareket yapar, inişten sonra da kalkmazsa frenler', () => {
