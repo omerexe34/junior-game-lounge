@@ -1,5 +1,5 @@
 import { FACTORY, PARTS, fits } from './parts.js';
-export { FACTORY, fits, partClass } from './parts.js';
+export { FACTORY, fits, partClass, sameModel } from './parts.js';
 
 /**
  * Oyundaki tüm bisiklet, parça ve ekipmanlar (boya ve bisiklet parçaları parts.js'te). Marka ve ürün adları uydurmadır, her dilde aynıdır (çevrilmez). Öteki sözler İngilizcedir, ekrana basan t() ile çevirir.

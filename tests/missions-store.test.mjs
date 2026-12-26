@@ -31,6 +31,11 @@ test('bisiklet kendi fren ve lastiğiyle gelir; her bisiklet kendi parçaların�
   s.equip('kartal'); assert.deepEqual(on('fork', 'shock', 'tires', 'paint'), ['ma_rox40_kor', 'am_nordin', 'ti_tan', 'p_nar'], 'dönünce kurduğu gibi durur'); s.equip('ti_orj'); assert.equal(on('tires')[0], 'ti_dh'); s.buy('br_h4'); s.equip('br_h4'); assert.equal(s.data.loadout.brakes, 'br_orj', 'fabrikadan gelenin aynısı fabrika parçasıdır');
   assert.deepEqual(repairSave(JSON.parse(JSON.stringify(s.data))), s.data, 'kayıt olduğu gibi döner'); s.equip('ma_orj'); s.equip('am_orj'); s.equip('p_orj'); assert.deepEqual(s.data.builds, { marti: { tires: 'ti_tan' } }, 'fabrikaya dönen bisikletin kaydı tutulmaz');
 });
+test('alınmış parçanın başka rengi dörtte bir fiyata; ilk rengi, bedava rengi ve boyası tam fiyat', () => {
+  const { s } = mk({ storage: null }), full = id => assert.equal(s.cost(id), byId[id].price, id); s.money(1e5); s.xp(1e5); for (const id of ['ma_rox40', 'ma_rox40_kor', 'ri_gumus', 'el_kor', 'p_nar']) full(id);
+  const was = s.data.money; s.buy('ma_rox40'); s.buy('ma_rox40_kor'); assert.equal(was - s.data.money, byId.ma_rox40.price + byId.ma_rox40_kor.price / 4); assert.equal(s.data.stats.spent, was - s.data.money); full('ma_rox38'); s.buy('p_nar'); full('p_deniz'); s.buy('he_ff'); full('he_ff2');
+  s.money(-1e9); s.money(400); s.data.owned.push('ri_gumus'); assert.ok(byId.ri_mavi.price > 400 && s.canBuy('ri_mavi').ok, 'para yeni fiyata göre yeter');
+});
 test('bozuk kurulum: alınmamış, uymayan, tanınmayan parça fabrikaya döner, gerisi kalır', () => {
   const d = repairSave({ v: 3, owned: ['firtina', 'ma_rox40', 'el_kor', 'gi_mor'], loadout: { bike: 'firtina', fork: 'ma_nordin' }, builds: { firtina: { fork: 'ma_rox40', shock: 'am_nordin', grips: 'el_kor', bar: 'el_kor', saddle: 5, '__proto__': 1 }, marti: { fork: 'ma_rox40', bar: 'gi_mor' }, kartal: { grips: 'el_kor' }, yok: 3 } });
   assert.deepEqual(d.builds, { firtina: { fork: 'ma_rox40', grips: 'el_kor' }, marti: { bar: 'gi_mor' } }); assert.deepEqual([d.loadout.fork, d.loadout.grips, d.loadout.bar], ['ma_rox40', 'el_kor', 'gi_orj']); for (const builds of [null, 7, [], 'x']) assert.equal(repairSave({ v: 3, owned: ['gi_mor'], loadout: { bar: 'gi_mor' }, builds }).loadout.bar, 'gi_mor');

@@ -1,4 +1,4 @@
-import { FACTORY, ITEMS, SLOTS, byId, fits, stock, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
+import { FACTORY, ITEMS, SLOTS, byId, fits, sameModel, stock, withBike, DEFAULT_LOADOUT } from '../data/catalog.js';
 import { LANGS, coins, dist, num as fmt, t } from '../i18n/index.js';
 
 /**
@@ -107,12 +107,14 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   const touch = () => { if (!timer) { timer = setTimeout(save, autosave); timer.unref?.(); } };
 
   const owned = id => data.owned.includes(id);
+  /** Bugünkü fiyatı. Satın alınmış bir parçanın başka rengi dörtte birine gelir: aynı çatala iki kez tam para verilmez. */
+  function cost(id) { const it = byId[id]; return FACTORY[it.slot] && data.owned.some(o => byId[o].price > 0 && sameModel(byId[o], it)) ? Math.round(it.price / 40) * 10 : it.price; }
   /** Alınabilir mi? { ok, code: 'ok' | 'unknown' | 'owned' | 'level' | 'money' } */
   function canBuy(id) {
     const it = Object.hasOwn(byId, id) ? byId[id] : null;
-    const code = !it ? 'unknown' : owned(id) ? 'owned' : (it.level || 1) > data.level ? 'level' : it.price > data.money ? 'money' : 'ok'; return { ok: code === 'ok', code };
+    const code = !it ? 'unknown' : owned(id) ? 'owned' : (it.level || 1) > data.level ? 'level' : cost(id) > data.money ? 'money' : 'ok'; return { ok: code === 'ok', code };
   }
-  function buy(id) { const r = canBuy(id); if (!r.ok) return r; const it = byId[id]; data.owned.push(id); data.stats.spent += it.price; money(-it.price, it.name); touch(); bus.emit('buy', { id }); return r; }
+  function buy(id) { const r = canBuy(id); if (!r.ok) return r; const price = cost(id); data.owned.push(id); data.stats.spent += price; money(-price, byId[id].name); touch(); bus.emit('buy', { id }); return r; }
   /** Hediye: bedelsiz dolaba girer; o yuvada hâlâ başlangıç parçası varsa hemen takılır. Zaten varsa false. */
   function gift(id) {
     const it = Object.hasOwn(byId, id) ? byId[id] : null; if (!it || owned(id)) return false;
@@ -150,7 +152,7 @@ export function createStore(bus, { storage = browserStorage(), autosave = AUTOSA
   w?.addEventListener?.('pagehide', flush);
   globalThis.document?.addEventListener?.('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 
-  return { data, buy, canBuy, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, xpK: () => levelProgress(data), get persistent() { return !!storage; } };
+  return { data, buy, canBuy, cost, gift, equip, owned, money, xp, setting, stat, save, touch, reset, adopt, xpK: () => levelProgress(data), get persistent() { return !!storage; } };
 }
 
 /** Duraklatma/garaj ekranı için hazır istatistik satırları: [{label, value}] */
