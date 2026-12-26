@@ -1128,5 +1128,5 @@ export default {
   'Another app is using the microphone': 'Mikrofonu başka bir uygulama kullanıyor',
   'Mute {name}': '{name} sussun',
   'Unmute {name}': '{name} duyulsun',
-  'Friends talking': 'Arkadaşların sesi',
+  'Voices': 'Konuşmalar',
 };

@@ -68,7 +68,7 @@ kbd {
 .mini-btn:hover, .still .mini-btn { opacity: 1; }
 .mini-btn.mik { opacity: .8; }
 .mikres { position: relative; display: inline-grid; flex: none; }
-.mik .ic path:nth-child(4), .btn.kapali .mikres .ic path:nth-child(2) { stroke: #ff6a4d; stroke-width: 2.8; }
+.mik.kapali .ic path:last-child, .btn.sesi.kapali .ic path:last-child { stroke: #ff6a4d; stroke-width: 2.8; }
 .mik.kapali .ic { color: #aab4bd; }
 .mini-btn.konusuyor, .btn.konusuyor { color: var(--gece); background: var(--gunes); opacity: 1; }
 /* Konuşma: ilk arkadaş odasındaki soru üst ortada durur, iki başparmağın yeri boş kalır; oda sayfasında mikrofon ve arkadaşların sesi */
@@ -79,7 +79,7 @@ kbd {
 .seslisira { margin-top: .8rem; }
 .seslisira .btn { display: inline-flex; align-items: center; gap: .5rem; }
 .seslisira .ic { width: 20px; height: 20px; }
-.sesi { box-shadow: inset 0 -4px 0 var(--renk); }
+.btn.sesi { border-bottom: 5px solid var(--renk); }
 .sesi.kapali span:last-child { opacity: .6; text-decoration: line-through; }
 .plate, .trial { flex: none; position: relative; display: flex; align-items: center; gap: .65rem; height: 40px; padding: 0 .75rem .1rem; white-space: nowrap; background: var(--kagit); border-radius: 4px; }
 .plate span { font-weight: 500; }
