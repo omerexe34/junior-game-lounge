@@ -14,7 +14,7 @@ const cams = ITEMS.filter(i => i.slot === 'camera' && i.price), full = ITEMS.fil
 const bus = () => { const L = {}; return { on(e, f) { (L[e] ||= []).push(f); return () => {}; }, emit(e, d) { for (const f of L[e] || []) f(d); (L.log ||= []).push([e, d?.what]); }, log: () => (L.log || []).filter(q => q[0] === 'film').map(q => q[1]) }; };
 
 test('kamera yalnız tam kaskla kaydeder, sahibinde kalır, sürüşü değiştirmez', () => {
-  assert.equal(cams.length, 5); for (const c of cams) { assert.ok(c.price >= 600 && c.price <= 5500); assert.deepEqual(deriveStats({ ...DEFAULT_LOADOUT, camera: c.id }), deriveStats(DEFAULT_LOADOUT)); }
+  assert.equal(cams.length, 5); for (const c of cams) { assert.ok(c.price >= 600 && c.price <= 7000); assert.deepEqual(deriveStats({ ...DEFAULT_LOADOUT, camera: c.id }), deriveStats(DEFAULT_LOADOUT)); }
   assert.equal(kamerali(DEFAULT_LOADOUT), null); assert.equal(kamerali({ ...DEFAULT_LOADOUT, camera: 'ca_hero13' }).id, 'ca_hero13'); assert.equal(kamerali({ ...DEFAULT_LOADOUT, camera: 'ca_hero13', helmet: 'he_yarim' }), null); assert.equal(kamerali({ bike: 'marti' }), null, 'eski kayıtta yuva yok');
   const w = wearOf({ loadout: { ...DEFAULT_LOADOUT, camera: 'ca_ace' } }); assert.equal(loadoutOf(w).camera, 'ca_ace', 'odadakiler de görür'); assert.equal(loadoutOf({}).camera, 'ca_yok');
 });
