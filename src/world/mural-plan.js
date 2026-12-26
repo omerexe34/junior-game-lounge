@@ -10,13 +10,13 @@ import { TRANSFERS } from './town-data.js';
 
 /**
  * Resimlerin huyu. uzar: iki yana kendi kenar rengiyle en çok bu kadar sürer, kirp: yanlardan en çok bu kadarı kesilir (ikisi de resmin enine oranla). renk: yan yana gelmemesi gereken aile. sev: yakıştığı kademeler.
- * yon: resimdeki gidiş yönü (1 sağa); merdiven kenarındaki duvarda sürücüyle aynı yöne, aşağıya bakacak biçimde aynalanır, 0 ise (yazı) hiç aynalanmaz. serbest: zemini yok, duvarın kendi rengi üstünde durur. karo: yan yana yinelenir.
+ * yon: resimdeki gidiş yönü (1 sağa); merdiven kenarındaki duvarda sürücüyle aynı yöne, aşağıya bakacak biçimde aynalanır, 0 ise (yazı) hiç aynalanmaz. serbest: zemini yok, duvarın kendi rengi üstünde durur. karo: yan yana yinelenir. deger: iyi duvarda önceliği (1 yazılmaz). koyu: gölgede kararır, güneş alan duvar ister.
  */
 const HUY = {
-  dalga: { uzar: 0.1, kirp: 0.05, renk: 'sari', sev: [0, 4], yon: 1 }, balina: { uzar: 0.1, renk: 'gece', sev: [0, 5], yon: -1 }, kedi: { uzar: 0.16, kirp: 0.02, renk: 'yesil', sev: [3, 8], yon: -1 }, ahtapot: { uzar: 0.14, renk: 'yesil', sev: [0, 3], yon: 1 },
-  eller: { kirp: 0.16, renk: 'sicak', sev: [4, 9], yon: 1 }, bitki: { kirp: 0.16, renk: 'orman', sev: [6, 10], yon: 1 }, dagel: { uzar: 0.16, kirp: 0.03, renk: 'sari', sev: [6, 10], yon: 1 }, gunes: { uzar: 0.1, kirp: 0.02, renk: 'mavi', sev: [3, 7], yon: -1 },
+  dalga: { deger: 1.3, uzar: 0.1, kirp: 0.05, renk: 'sari', sev: [0, 4], yon: 1 }, balina: { koyu: 1, uzar: 0.1, renk: 'gece', sev: [0, 5], yon: -1 }, kedi: { deger: 1.15, uzar: 0.16, kirp: 0.02, renk: 'yesil', sev: [3, 8], yon: -1 }, ahtapot: { deger: 1.1, uzar: 0.14, renk: 'yesil', sev: [0, 3], yon: 1 },
+  eller: { kirp: 0.16, renk: 'sicak', sev: [4, 9], yon: 1 }, bitki: { koyu: 1, kirp: 0.16, renk: 'orman', sev: [6, 10], yon: 1 }, dagel: { uzar: 0.16, kirp: 0.03, renk: 'sari', sev: [6, 10], yon: 1 }, gunes: { deger: 1.2, uzar: 0.1, kirp: 0.02, renk: 'mavi', sev: [3, 7], yon: -1 },
   kuslar: { serbest: true, renk: 'acik', sev: [5, 10], yon: 1 }, limon: { uzar: 0.14, renk: 'mavi', sev: [5, 10], yon: 1 }, migfer: { uzar: 0.1, kirp: 0.02, renk: 'sicak', sev: [1, 6], yon: -1 }, ride: { uzar: 0.08, renk: 'pembe', sev: [2, 7], yon: 0 },
-  up: { uzar: 0.08, renk: 'acik', sev: [5, 10], yon: 0 }, fener: { uzar: 0.16, renk: 'gece', sev: [0, 3], yon: 1 }, balik: { uzar: 0.08, kirp: 0.02, renk: 'sicak', sev: [0, 4], yon: -1 }, ucan: { uzar: 0.1, kirp: 0.03, renk: 'mavi', sev: [4, 9], yon: 1 }, karo: { karo: true, renk: 'acik', sev: [1, 5], yon: 0 },
+  up: { uzar: 0.08, renk: 'acik', sev: [5, 10], yon: 0 }, fener: { koyu: 1, uzar: 0.16, renk: 'gece', sev: [0, 3], yon: 1 }, balik: { uzar: 0.08, kirp: 0.02, renk: 'sicak', sev: [0, 4], yon: -1 }, ucan: { uzar: 0.1, kirp: 0.03, renk: 'mavi', sev: [4, 9], yon: 1 }, karo: { karo: true, renk: 'karo', sev: [1, 8], yon: 0 },
 };
 export const BUYUKLER = Object.keys(HUY);
 const PAY = 0.3; // resmin tırtıklı dış kenarının eni (m)
@@ -68,29 +68,35 @@ function pencere(s, G) {
 /** Resmin [w x h] penceredeki yeri: { sol, alt, boy, X0, X1, Y0, Y1, kenar } metre. ceza: ne kadar uzadığı, kesildiği, küçüldüğü. */
 function yerlestir(ad, w, h) {
   const { uzar = 0, kirp = 0, serbest, karo } = HUY[ad], [, , pw, ph] = YER[ad], A = pw / ph; let boy = h, en = A * h;
-  if (karo) return { sol: 0, alt: 0, boy: h, X0: 0, X1: w, Y0: 0, Y1: h, kenar: PAY, ceza: w > h * 1.5 ? 0.16 : 0.5 };
+  if (karo) { const boy = w > h ? h : w; return { sol: 0, alt: 0, boy, X0: 0, X1: w, Y0: 0, Y1: h, kenar: PAY, ceza: Math.max(w / h, h / w) > 1.5 ? 0.14 : 0.45 }; } // uzun duvarda yan yana, kule gibi duvarda üst üste
   if (serbest) { boy = Math.min(h, w / A); en = boy * A; return { sol: (w - en) / 2, alt: (h - boy) / 2, boy, X0: (w - en) / 2, X1: (w + en) / 2, Y0: (h - boy) / 2, Y1: (h + boy) / 2, kenar: 0, ceza: Math.abs(Math.log(A * h / w)) * 0.8 }; }
   if (en * (1 - 2 * kirp) > w) { boy = w / (A * (1 - 2 * kirp)); en = A * boy; } const X = Math.min(w, en * (1 + uzar)), X0 = (w - X) / 2, alt = (h - boy) * 0.5;
-  return { sol: (w - en) / 2, alt, boy, X0, X1: X0 + X, Y0: alt, Y1: alt + boy, kenar: PAY, ceza: Math.max(0, Math.log(w / (en * (1 + uzar)))) * 0.7 + Math.abs(Math.log(Math.min(w, en * 1.02) / en)) + (1 - boy / h) * 1.3 };
+  return { sol: (w - en) / 2, alt, boy, X0, X1: X0 + X, Y0: alt, Y1: alt + boy, kenar: PAY, ceza: Math.max(0, Math.log(w / (en * (1 + uzar)))) * 0.3 + Math.abs(Math.log(Math.min(w, en * 1.02) / en)) + (1 - boy / h) * 0.8 };
 }
+/** Güneş güneybatıdan gelir: kuzeye ve doğuya bakan duvar günün çoğunda gölgededir. */
+export const golgede = s => s.n[2] < -0.5 || s.n[0] > 0.5;
 const orta = s => [s.o[0] + s.r[0] * s.w / 2, s.o[2] + s.r[2] * s.w / 2];
 /** Merdiven kenarındaki (x'e bakan) duvarda resim aşağıya, denize doğru gider. */
 const cevir = (s, yon) => (yon && Math.abs(s.n[0]) > 0.5 ? Math.sign(s.r[2]) !== yon : false);
+/** Resim alabilecek duvarlar: görünen penceresi, göründüğü pay (top) ve gücü. */
+export function adaylar(ground) {
+  const E = gozler(ground), D = duvarlar().map(s => ({ s, ...pencere(s, gorunus(s, E, ground)) })).filter(q => q.top > 0.03 && q.w > 3 && q.h > 2.3 && q.w * q.h > 13);
+  for (const q of D) { [q.x, q.z] = orta(q.s); q.yer = {}; q.guc = Math.sqrt(q.top); } return D.sort((a, b) => b.top - a.top);
+}
 let son = null, zemin = null;
 /**
  * Büyük resimlerin planı: çok görünen duvarla oraya oturan resim eşleşir. Önce en iyi ikili seçile seçile dizilir, sonra iki resim yer değiştirince ya da biri boş duvara taşınınca toplam artıyorsa öyle yapılır.
  * Aynı renk ailesinden iki resim birbirini gören yerde durmaz.
  */
 export function planMurals(ground) {
-  if (son && zemin === ground) return son; const E = gozler(ground), L = [], ara = (p, q) => Math.hypot(p.x - q.x, p.z - q.z), D = duvarlar().map(s => ({ s, ...pencere(s, gorunus(s, E, ground)) })).filter(q => q.top > 0.03 && q.w > 3 && q.h > 2.3 && q.w * q.h > 13);
-  for (const q of D) { [q.x, q.z] = orta(q.s); q.yer = {}; q.guc = Math.sqrt(q.top); }
-  const puan = (q, ad, ...yok) => { const H = HUY[ad], k = q.s.k; return q.guc * (0.8 - (q.yer[ad] ??= yerlestir(ad, q.w, q.h)).ceza - (k < H.sev[0] || k > H.sev[1] ? 0.14 : 0) - (L.some(o => o.ad !== ad && !yok.includes(o) && HUY[o.ad].renk === H.renk && ara(o.q, q) < 55) ? 0.35 : 0)); };
-  const bos = (q, ...yok) => L.every(o => yok.includes(o) || ara(o.q, q) > 13), kalan = new Set(BUYUKLER);
-  while (kalan.size) { let en = 0, sec = null; for (const q of D) if (bos(q)) for (const ad of kalan) { const p = puan(q, ad); if (p > en) { en = p; sec = { q, ad }; } } if (!sec) break; L.push(sec); kalan.delete(sec.ad); }
+  if (son && zemin === ground) return son; const L = [], ara = (p, q) => Math.hypot(p.x - q.x, p.s.o[1] - q.s.o[1], p.z - q.z), D = adaylar(ground);
+  const puan = (q, ad, ...yok) => { const H = HUY[ad], k = q.s.k; return q.guc * (H.deger || 1) * (0.8 - (q.yer[ad] ??= yerlestir(ad, q.w, q.h)).ceza - (k < H.sev[0] || k > H.sev[1] ? 0.14 : 0) - (H.koyu && golgede(q.s) ? 0.2 : 0) - (L.some(o => !yok.includes(o) && HUY[o.ad].renk === H.renk && ara(o.q, q) < 45) ? 0.35 : 0)); };
+  const bos = (q, ...yok) => L.every(o => yok.includes(o) || ara(o.q, q) > 13), kalan = [...BUYUKLER, 'karo']; // karo bir resim değil örgüdür: biri uzun duvarda, biri kulede
+  while (kalan.length) { let en = 0, sec = null; for (const q of D) if (bos(q)) for (const ad of kalan) { const p = puan(q, ad); if (p > en) { en = p; sec = { q, ad }; } } if (!sec) break; L.push(sec); kalan.splice(kalan.indexOf(sec.ad), 1); }
   for (let tur = 0, oldu = true; oldu && tur < 8; tur++) {
     oldu = false; for (const a of L) {
-      for (const b of L) if (a !== b) { const once = puan(a.q, a.ad) + puan(b.q, b.ad), sonra = puan(a.q, b.ad, a, b) + puan(b.q, a.ad, a, b); if (sonra > once + 1e-6) { [a.ad, b.ad] = [b.ad, a.ad]; oldu = true; } }
-      for (const q of D) if (q !== a.q && bos(q, a) && puan(q, a.ad, a) > puan(a.q, a.ad) + 1e-6) { a.q = q; oldu = true; }
+      for (const b of L) if (a !== b) { const once = puan(a.q, a.ad, a) + puan(b.q, b.ad, b), sonra = puan(a.q, b.ad, a, b) + puan(b.q, a.ad, a, b); if (sonra > once + 1e-6) { [a.ad, b.ad] = [b.ad, a.ad]; oldu = true; } }
+      for (const q of D) if (q !== a.q && bos(q, a) && puan(q, a.ad, a) > puan(a.q, a.ad, a) + 1e-6) { a.q = q; oldu = true; }
     }
   }
   zemin = ground; return son = L.map(({ ad, q }) => { const y = q.yer[ad], H = HUY[ad]; return { ad, s: q.s, x: q.x, z: q.z, pay: q.top, ayna: cevir(q.s, H.yon), karo: H.karo, yas: 0.4, X0: y.X0 + q.x0, X1: y.X1 + q.x0, sol: y.sol + q.x0, Y0: y.Y0 + q.y0, Y1: y.Y1 + q.y0, alt: y.alt + q.y0, boy: y.boy, kenar: y.kenar }; });
@@ -103,6 +109,10 @@ function ikizDuvar(k) {
   const ust = z => gec.yTop - (z - gec.z + gec.len / 2) * m, alt = z => erken.yTop - (z - erken.z + erken.len / 2) * m + erken.rise, h = ust(z0) - alt(z0) - 0.1, w = z1 - z0, sol = yon < 0 ? z0 : z1; // denize inen yön -x'e bakan duvarda sağdadır
   return { o: [x, alt(sol) + 0.05, sol], r: [0, yon < 0 ? -m : m, -yon], n: [yon, 0, 0], w, h, u0: 0, v0: 0, kat: 'stoneWall', k, iner: yon < 0 };
 }
+/** Resme ayrılıp boş kalan ev duvarı: çatıya doğru yükselen kırlangıçlar. [yer (duvarın enine ve boyuna oran), en (m)] */
+const KUS = [[0.06, 0.1, 1.3], [0.34, 0.22, 1.7], [0.1, 0.4, 1.15], [0.5, 0.45, 2.1], [0.26, 0.62, 1.4], [0.66, 0.7, 1.6], [0.44, 0.84, 1.1]];
+const ayni = (a, b) => a.o.every((v, i) => Math.abs(v - b.o[i]) < 0.1);
+function bosluklar(buyuk) { const out = []; for (const s of murals().map(evDuvari)) if (!buyuk.some(b => ayni(b.s, s))) KUS.forEach(([u, v, en], i) => { const X = u * (s.w - 0.6), Y = v * (s.h - 0.6); if (X + en < s.w) out.push({ ad: 'suru', s, sol: X, alt: Y, boy: en / 2, X0: X, X1: X + en, Y0: Y, Y1: Y + en / 2, kenar: 0, yas: 0.16, goz: 1 + (i * 3) % 5 }); }); return out; }
 /** Duvarlardaki sürüler: kırlangıçlar, uzun kedi, atlayışın kareleri, balıklar, yuvarlanan dişliler. Her biri bir kademede. */
 function suruler() {
   const out = [], koy = (s, ad, X, Y, en, o = {}) => { const boy = en * YER[ad][3] / (YER[ad][2] / (o.goz ? 10 : 1)), X0 = s.iner ? X : s.w - X - en; out.push({ ad, s, sol: X0, alt: Y, boy, X0, X1: X0 + en, Y0: Y, Y1: Y + boy, kenar: 0, yas: 0.16, ayna: !s.iner, ...o }); };
@@ -124,23 +134,26 @@ function tasYuzler(ground) {
     }
   } return out;
 }
-/** Göz hizasındaki küçük işler: üçlü ikili afişler, transferlerden önce ok ve dişli, aralarda kedi. */
+/** Evlerin afişe ayrılmış gözü (planHouses, h.afis): sokak katında, kapının yanında penceresiz duvar parçası. */
+const afisGozu = h => { const c = h.yaw ? -1 : 1, w = h.w / h.bays, u = h.afis * w - h.w / 2; return { o: [h.x + c * u, h.y, h.z + c * h.d / 2], r: [c, 0, 0], n: [0, 0, c], w, h: h.storeys[0], u0: u, v0: 0, kat: h.wall, k: h.k }; };
+/** Göz hizasındaki küçük işler. Yarış afişleri evlerin kapı yanında, takım takım; yol boyundaki taşlarda şablonlar: transferden önce ok ve dişli, aralarda kedi. */
 function kucukler(ground, buyuk) {
+  const out = []; let n = 0; const koy = (s, ad, X, Y, en, o) => { const boy = en * YER[ad][3] / YER[ad][2]; out.push({ ad, s, sol: X, alt: Y, boy, X0: X, X1: X + en, Y0: Y, Y1: Y + boy, kenar: 0, yas: 0.1, ...o }); };
+  for (const h of planHouses()) if (h.afis !== undefined) { // sırayla: iki iri afiş, üç küçük, dördü ikişer üst üste
+    const s = afisGozu(h), t = n++ % 3, en = t === 0 ? 0.98 : t === 1 ? 0.66 : 0.62, m = Math.min([2, 3, 2][t], Math.floor((s.w - 0.1) / (en + 0.03))), x0 = (s.w - m * (en + 0.03)) / 2; for (let j = 0; j < (t === 2 ? 2 : 1); j++) for (let i = 0; i < m; i++) koy(s, 'afis' + (1 + (i + n + j * 2) % 4), x0 + i * (en + 0.03), [0.72, 0.98, 0.62][t] + j * 0.9 + ((i * 7 + n) % 3 - 1) * 0.02, en);
+  }
   const E = gozler(ground).filter(e => e[6] < 100); for (const e of E) e[6] = 20; const kalkis = TRANSFERS.map(t => [t.at[0], t.at[1], Math.sin(t.yaw || 0), Math.cos(t.yaw || 0)]); for (const [x, z, s, c] of kalkis) for (const u of [3, 7, 11]) E.push([x - s * u, ground.height(x - s * u, z - c * u, 400) + 2.1, z - c * u, s, c, 1.5, 16]);
-  const D = [], out = [], evler = duvarlar().filter(s => buyuk.every(b => b.s.o.some((v, i) => Math.abs(v - s.o[i]) > 0.1)) && s.o[1] - ground.height(s.o[0] + s.r[0] * s.w / 2 + s.n[0], s.o[2] + s.r[2] * s.w / 2 + s.n[2], s.o[1] + 0.5) < 1.1); // afiş sokaktan yapıştırılır, üst kata çıkmaz
-  for (const s of [...evler, ...tasYuzler(ground)]) { const n = Math.max(1, Math.floor(s.w / 3.6)), w = s.w / n; for (let i = 0; i < n; i++) D.push({ ...s, o: s.o.map((v, q) => v + s.r[q] * w * i), u0: s.u0 + w * i, w, h: Math.min(s.h, 2.5) }); }
-  for (const s of D) { s.top = gorunus(s, E, ground, 2, 2).reduce((a, b) => a + b, 0); [s.x, s.z] = orta(s); } let n = 0;
-  const koy = (s, ad, X, Y, en, o) => { const boy = en * YER[ad][3] / YER[ad][2]; out.push({ ad, s, sol: X, alt: Y, boy, X0: X, X1: X + en, Y0: Y, Y1: Y + boy, kenar: 0, yas: 0.12, ...o }); };
+  const D = [], kon = []; for (const s of tasYuzler(ground)) { const m = Math.max(1, Math.floor(s.w / 3.6)), w = s.w / m; for (let i = 0; i < m; i++) D.push({ ...s, o: s.o.map((v, q) => v + s.r[q] * w * i), u0: s.u0 + w * i, w, h: Math.min(s.h, 2.5) }); }
+  for (const s of D) { s.top = gorunus(s, E, ground, 2, 2).reduce((a, b) => a + b, 0); [s.x, s.z] = orta(s); }
   for (const s of D.sort((a, b) => b.top - a.top)) {
-    if (s.top < 0.004 || out.length > 70 || out.some(o => o.s !== s && Math.hypot(o.s.x - s.x, o.s.z - s.z) < 11 && Math.abs(o.s.o[1] - s.o[1]) < 5) || buyuk.some(b => Math.hypot(b.x - s.x, b.z - s.z) < 7)) continue;
-    const t = kalkis.find(([x, z, a, b]) => { const dx = x - s.x, dz = z - s.z, u = dx * a + dz * b; return u > -1 && u < 13 && Math.abs(dx * b - dz * a) < 7; }), y = Math.max(0.35, Math.min(0.8, (s.h - 1.4) / 2)); n++;
-    if (t && s.h > 1.2) { koy(s, 'sok', s.w / 2 - 0.55, y * 0.7, 1.05, { ayna: s.r[0] * t[2] + s.r[2] * t[3] < 0 }); if (s.w > 3) koy(s, 'sdisli', s.w / 2 - 1.7, y * 0.7, 0.95); if (s.w > 4) koy(s, 'skedi', s.w / 2 + 0.75, y * 0.5, 0.9); }
-    else if (s.h > 1.75 && s.w > 2.2 && n % 3) { const m = Math.min(4, Math.floor((s.w - 0.3) / 0.98)); for (let i = 0; i < m; i++) koy(s, 'afis' + (1 + (i + n) % 4), s.w / 2 + (i - m / 2) * 0.98 + 0.04, y + ((i * 7 + n) % 3 - 1) * 0.035, 0.9); }
-    else koy(s, ['skedi', 'ssurucu', 'sdisli'][n % 3], s.w / 2 - 0.45, Math.min(y * 0.6, 0.4), 0.9, { ayna: n % 2 > 0 });
+    if (s.top < 0.004 || kon.length > 24 || kon.some(o => Math.hypot(o.x - s.x, o.z - s.z) < 11 && Math.abs(o.o[1] - s.o[1]) < 5) || buyuk.some(b => Math.hypot(b.x - s.x, b.z - s.z) < 7)) continue; kon.push(s);
+    const t = kalkis.find(([x, z, a, b]) => { const dx = x - s.x, dz = z - s.z, u = dx * a + dz * b; return u > -1 && u < 13 && Math.abs(dx * b - dz * a) < 7; }), y = Math.max(0.3, Math.min(0.6, (s.h - 1.4) / 2)); n++;
+    if (t) { koy(s, 'sok', s.w / 2 - 0.55, y * 0.7, 1.05, { ayna: s.r[0] * t[2] + s.r[2] * t[3] < 0 }); if (s.w > 3) koy(s, 'sdisli', s.w / 2 - 1.7, y * 0.7, 0.95); if (s.w > 4) koy(s, 'skedi', s.w / 2 + 0.75, y * 0.5, 0.9); }
+    else koy(s, ['skedi', 'ssurucu', 'sdisli'][n % 3], s.w / 2 - 0.45, Math.min(y, 0.4), 0.9, { ayna: n % 2 > 0 });
   } return out;
 }
 /** Duvarlara konacak her şey, çizim sırasıyla. */
-export const planAll = ground => { const b = planMurals(ground); return [...b, ...suruler(), ...kucukler(ground, b)]; };
+export const planAll = ground => { const b = planMurals(ground); return [...b, ...suruler(), ...bosluklar(b), ...kucukler(ground, b)]; };
 
 /** Büyük Merdiven'in alnı: üstten step. basamağın [x0, x1] parçası (0..1, denizden bakınca soldan sağa) resmin neresini taşır. Dönen [u0, v0, u1, v1] atlastadır, v0 üst kenar. */
 export function gradePicture(step, steps, x0 = 0, x1 = 1) { const [x, y, w, h] = YER.buyuk; return [(x + 0.5 + x0 * (w - 1)) / ATLAS[0], (y + h * step / steps) / ATLAS[1], (x + 0.5 + x1 * (w - 1)) / ATLAS[0], (y + h * (step + 1) / steps) / ATLAS[1]]; }
