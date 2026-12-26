@@ -5,7 +5,7 @@ import halk_esya as E
 
 UN = 'expression/units/caucasian/'
 ACIK = {'eyes/l-eye-scale-incr': .4, 'eyes/r-eye-scale-incr': .4}  # göz biraz iri: telefonda bakışı okunur
-def gul(k=.35, kas=0.): return {**ACIK, UN + 'mouth-corner-puller': min(1., k * 1.7), UN + 'eye-left-slit': k * .2, UN + 'eye-right-slit': k * .2, UN + 'eyebrows-left-up': kas + .15, UN + 'eyebrows-right-up': kas + .15, UN + 'mouth-compression': k * .2}
+def gul(k=.35, kas=0.): return {**ACIK, UN + 'mouth-corner-puller': min(1., k * 1.4), UN + 'eye-left-slit': k * .2, UN + 'eye-right-slit': k * .2, UN + 'eyebrows-left-up': kas + .15, UN + 'eyebrows-right-up': kas + .15, UN + 'mouth-compression': k * .2}
 def yuz(**k): return {n.replace('__', '/').replace('_', '-'): v for n, v in k.items()}
 def cift(n, v): return {n.replace('*', 'l'): v, n.replace('*', 'r'): v}
 TR = (('caucasian', .86), ('asian', .09), ('african', .05))
