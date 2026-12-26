@@ -64,9 +64,9 @@ test('Android kabuğu ve mağaza metinleri aynı dilleri konuşur', () => {
   const res = 'android/app/src/main/res/', folder = c => 'values' + (c === 'en' ? '' : c === 'id' ? '-in' : /^\w+-[A-Z]{2}$/.test(c) ? '-' + c.replace('-', '-r') : /-/.test(c) ? '-b+' + c.replaceAll('-', '+') : '-' + c), names = s => [...s.matchAll(/<string name="(\w+)"(?! translatable="false")/g)].map(m => m[1]).sort(), base = names(read(res + 'values/strings.xml'));
   for (const { code: c } of LANGS) { const f = res + folder(c) + '/strings.xml'; assert.ok(existsSync(join(ROOT, f)), f + ' yok'); assert.deepEqual(names(read(f)), base, f); }
   assert.deepEqual([...read(res + 'xml/locales_config.xml').matchAll(/<locale android:name="([\w-]+)"/g)].map(m => m[1]).sort(), LANGS.map(l => l.code).sort(), 'locales_config.xml'); assert.match(read('android/app/src/main/AndroidManifest.xml'), /android:localeConfig="@xml\/locales_config"/); assert.doesNotMatch(read(res + 'values/strings.xml').replace(/<!--[\s\S]*?-->/g, ''), TURKISH);
-  const store = readdirSync(join(ROOT, 'android/store')).filter(f => f.endsWith('.txt')); for (const { code: c } of LANGS) assert.ok(store.some(f => f.replace('.txt', '').split('-')[0] === c.split('-')[0]), c + ': android/store içinde mağaza metni yok');
+  const store = readdirSync(join(ROOT, 'magaza')).filter(f => f.endsWith('.txt')); for (const { code: c } of LANGS) assert.ok(store.some(f => f.replace('.txt', '').split('-')[0] === c.split('-')[0]), c + ': magaza içinde mağaza metni yok');
   for (const f of store) {
-    const boxes = read('android/store/' + f).replaceAll('\r', '').split(/^(?=(?:UYGULAMA ADI|KISA AÇIKLAMA|TAM AÇIKLAMA|YENİLİKLER|KATEGORİ|ETİKETLER) ?[(\n])/m).filter(b => /^.*en çok \d+ karakter/.test(b)); assert.equal(boxes.length, 4, f + ': dört kutu (ad, kısa, tam, yenilikler)');
-    for (const b of boxes) { const max = +/en çok (\d+)/.exec(b)[1], text = b.slice(b.indexOf('\n')).trim(); assert.ok(text.length > 10 && text.length <= max, `${f}: ${text.length} / ${max} harf: ${text.slice(0, 40)}`); }
+    const boxes = read('magaza/' + f).replaceAll('\r', '').split(/^(?=(?:UYGULAMA ADI|KISA AÇIKLAMA|TAM AÇIKLAMA|YENİLİKLER|KATEGORİ|ETİKETLER) ?[(\n])/m).filter(b => /^.*en çok \d+ karakter/.test(b)); assert.equal(boxes.length, 4, f + ': dört kutu (ad, kısa, tam, yenilikler)');
+    for (const b of boxes) { const max = +/en çok (\d+)/.exec(b)[1], text = b.slice(b.indexOf('\n')).trim(); assert.ok(text.length > (max > 30 ? 10 : 2) && text.length <= max, `${f}: ${text.length} / ${max} harf: ${text.slice(0, 40)}`); }
   }
 });

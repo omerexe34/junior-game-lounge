@@ -105,7 +105,7 @@ export function createSettings(ctx) {
       ctx.kask?.rec.type && [C.choice('kayit', t('Helmet camera films'), [['gor', t('What I see')], ['kask', t('Its own view')]]), C.choice('kayitsayi', t('Speed and height on the film'), ON, { at: s => !!s.kayitsayi }), ctx.kask.moments && C.choice('anlar', t('Catch good moments'), [['acik', t('On|setting')], ['kapali', t('Off|setting')]], { note: h('span', null, t('A button keeps the last seconds after a good trick')) })]),
     game: h('div.scroll', null, basics.game), sound: h('div.scroll', null, basics.sound),
     flow: h('div.scroll', null, basics.graphics, C.choice('fps', t('Frame rate'), FPS, { note: h('span', null, t('30 keeps the phone cooler')) }), flow, share),
-    pad: h('div'), save: h('div.scroll', null, !ctx.store.persistent && row(t('This browser does not keep your save'), null, h('span', null, t('It is gone when the tab closes, copy it before you leave'))), money, moving, wiping, row(t('Version'), h('div.ikili.surumu', null, version, fresh.btn), fresh.note)),
+    pad: h('div'), save: h('div.scroll', null, !ctx.store.persistent && row(t('This browser does not keep your save'), null, h('span', null, t('It is gone when the tab closes, copy it before you leave'))), !ctx.store.magaza && money, moving, wiping, row(t('Version'), h('div.ikili.surumu', null, version, fresh.btn), fresh.note)),
   };
   const kol = createGamepadPage(ctx); panes.pad.append(kol.el); let page = 'game', kolla = !ctx.touch; const names = PAGES.map(([id, name]) => ctx.btn('gad', h('b', null, name), () => show(id), { role: 'tab' }));
   const pads1 = () => { kolla ||= [...navigator.getGamepads?.() || []].some(Boolean); names[2].hidden = !kolla && page !== 'pad'; }; addEventListener('gamepadconnected', pads1);

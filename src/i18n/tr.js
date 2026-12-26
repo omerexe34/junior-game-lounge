@@ -1330,6 +1330,10 @@ export default {
   'Coin packs open with the store version': 'Coin paketleri mağaza sürümünde açılır',
   'The purchase did not go through': 'Satın alma tamamlanmadı',
   'Thank you': 'Teşekkürler',
+  '{money} added': '{money} eklendi',
+  'From your purchase': 'Satın aldığın paket',
+  'Waiting for the payment': 'Ödeme bekleniyor',
+  'Your coins come when it is paid': 'Ödenince Coin’lerin gelir',
 
   // Kaskın kamerası (game/kask-kayit.js, models/gear/aksiyon.js)
   'Camera|on the helmet': 'Kamera',

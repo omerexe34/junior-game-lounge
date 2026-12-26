@@ -29,7 +29,7 @@ import android.window.OnBackInvokedDispatcher;
  *
  * Bu paketteki kod bilerek Java 8 ve lambda'sızdır: Android Studio'suz, çevrimdışı derleme (tools/android/build-apk.mjs) de okuyabilsin.
  */
-public final class MainActivity extends Activity implements GameWeb.Host, Bridge.Host, Updates.Host {
+public final class MainActivity extends Activity implements GameWeb.Host, Bridge.Host, Updates.Host, Shop.Host {
     /** Sayfa bu sürede yanıt vermezse geri tuşu uygulamayı küçültür: takılan oyun kullanıcıyı içeride tutamaz. */
     private static final long BACK_WAIT_MS = 1500;
     /** Çizim süreci bu sürede bu kadar kez ölürse yeniden açmayı bırakıp ne olduğunu söyle. */
@@ -41,6 +41,8 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
     private GameWindow window;
     private GameSound sound;
     private Bridge bridge;
+    /** Coin satışı; yalnız mağaza paketinde vardır. */
+    private Shop shop;
     private GameWeb web;
     /** Uzaktan güncelleme; kapalıysa null. */
     private Updates updates;
@@ -72,6 +74,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
                 js("sound(" + on + ")");
             }
         });
+        shop = findShop();
         bridge = new Bridge(this, this);
         updates = Updates.of(this, this);
         root = new FrameLayout(this);
@@ -84,6 +87,18 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         if (state == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) keepLink(getIntent());
         openGame();
     }
+
+    // --- Coin satışı ---
+
+    /** Satış sınıfı pakette varsa kurar. Adıyla aranır: Google'ın kitaplığı olmadan derlenen deneme uygulamasında yoktur. */
+    private Shop findShop() {
+        try { return (Shop) Class.forName("com.juniorfreeride.game.PlayShop").getDeclaredConstructor(Activity.class, Shop.Host.class).newInstance(this, this); }
+        catch (ReflectiveOperationException e) { return null; }
+    }
+
+    @Override public Shop shop() { return shop; }
+
+    @Override public void onShopNews() { js("shop()"); }
 
     // --- Davet bağlantısı ---
 
@@ -212,7 +227,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         if (web != null) { web.resumeTimers(); web.onResume(); }
         window.hideBars();
         sound.start();
-        js("resume()");
+        js("resume()"); // sayfa bitmemiş satın almaları da yeniden sorar
         grantMic();
     }
 
@@ -240,6 +255,7 @@ public final class MainActivity extends Activity implements GameWeb.Host, Bridge
         closeWeb();
         bridge.close();
         if (updates != null) updates.leave(this);
+        if (shop != null) shop.close();
         super.onDestroy();
     }
 
