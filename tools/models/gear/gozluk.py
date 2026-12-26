@@ -14,11 +14,11 @@ CU, CY = .100, .050  # cam karesi: enine ±CU (yay boyunca), boyuna YC ± CY
 BOS = (.60, .02)  # resimde hiç boyanmayan nokta
 mm = 1e-3
 MODEL = {
-    'armeda': dict(RV=9., derin=.0135, dis=[(0, 1.6838), (.022, 1.6852), (.046, 1.6862), (.066, 1.6850), (.0800, 1.6790), (.0890, 1.6670), (.0915, 1.6490), (.0900, 1.6290), (.0850, 1.6105), (.0770, 1.5985), (.0640, 1.5925), (.0480, 1.5915), (.0350, 1.5950), (.0255, 1.6035), (.0165, 1.6150), (.0075, 1.6200), (0, 1.6208)]),
-    'yaris': dict(RV=.36, derin=.0150, dis=[(0, 1.6850), (.022, 1.6862), (.046, 1.6856), (.0665, 1.6815), (.0820, 1.6715), (.0893, 1.6550), (.0888, 1.6330), (.0835, 1.6115), (.0735, 1.5975), (.0570, 1.5912), (.0410, 1.5922), (.0295, 1.5988), (.0205, 1.6090), (.0120, 1.6185), (0, 1.6215)]),
-    'ufuk': dict(RV=.170, derin=.0140, dis=[(0, 1.6862), (.025, 1.6872), (.050, 1.6858), (.0715, 1.6802), (.0862, 1.6690), (.0920, 1.6520), (.0910, 1.6300), (.0850, 1.6100), (.0740, 1.5965), (.0580, 1.5898), (.0430, 1.5902), (.0310, 1.5965), (.0215, 1.6075), (.0125, 1.6172), (0, 1.6205)])}
+    'armeda': dict(RV=9., derin=.0135, dis=[(0, 1.6812), (0.022, 1.6826), (0.046, 1.6836), (0.066, 1.6824), (0.08, 1.6764), (0.089, 1.6654), (0.0915, 1.649), (0.09, 1.629), (0.085, 1.6105), (0.077, 1.5985), (0.064, 1.5925), (0.048, 1.5915), (0.035, 1.595), (0.0255, 1.6035), (0.0165, 1.615), (0.0075, 1.62), (0, 1.6208)]),
+    'yaris': dict(RV=.36, derin=.0150, dis=[(0, 1.6824), (0.022, 1.6836), (0.046, 1.683), (0.0665, 1.6789), (0.082, 1.6694), (0.0893, 1.655), (0.0888, 1.633), (0.0835, 1.6115), (0.0735, 1.5975), (0.057, 1.5912), (0.041, 1.5922), (0.0295, 1.5988), (0.0205, 1.609), (0.012, 1.6185), (0, 1.6215)]),
+    'ufuk': dict(RV=.170, derin=.0140, dis=[(0, 1.6836), (0.025, 1.6846), (0.05, 1.6832), (0.0715, 1.6776), (0.0862, 1.6672), (0.092, 1.652), (0.091, 1.63), (0.085, 1.61), (0.074, 1.5965), (0.058, 1.5898), (0.043, 1.5902), (0.031, 1.5965), (0.0215, 1.6075), (0.0125, 1.6172), (0, 1.6205)])}
 # süngerin yüze değdiği çizgi: önden görünen açı (90 üst, 0 yan, -90 burun) -> başın çevresinde açı, yükseklik
-TEMAS = [(90, 0, 1.6805), (70, 10, 1.6815), (50, 24, 1.6810), (35, 38, 1.6765), (18, 50, 1.6650), (0, 56, 1.6450), (-15, 55, 1.6240), (-28, 48, 1.6085), (-40, 38, 1.6010), (-52, 27, 1.6015), (-62, 19, 1.6065), (-72, 13, 1.6130), (-82, 7, 1.6230), (-90, 0, 1.6275)]
+TEMAS = [(90, 0, 1.6785), (70, 10, 1.6793), (50, 24, 1.6785), (35, 38, 1.6740), (18, 50, 1.6640), (0, 56, 1.6450), (-15, 55, 1.6240), (-28, 48, 1.6085), (-40, 38, 1.6010), (-52, 27, 1.6015), (-62, 19, 1.6065), (-72, 13, 1.6130), (-82, 7, 1.6230), (-90, 0, 1.6275)]
 YOL = [(.0872, .1262), (.0935, .1232), (.1005, .1185), (.1070, .1122), (.1115, .1050)]  # kolun üstten görünen yolu (x, z)
 
 birim = M.unit
@@ -132,7 +132,7 @@ def kol(p, ad, keep):
     for m, _ in levha(G, -.0016, .0016, .0007 if keep == 1 else 0, {1: .012, 7: .016, 5: .04}[keep], alt=keep == 1): p.both(m, 'frameB', keep, w='head')
     if keep != 5:
         for i, (m, q) in enumerate(levha(U, .0014, .0028, .0006 if keep == 1 else 0, .012, alt=False)):
-            uv = None if q is None else np.stack([x + w * np.clip(q[:, 0] / LK, 0, 1), y + h * np.clip(.5 + q[:, 1] / .052, 0, 1)], 1); uv = np.tile([x + w * .5, y + .002], (len(m[0]), 1)) if uv is None else uv; p.both(m, mat, keep, w='head', uv=uv, uvr=None if q is None else np.c_[2 * x + w - uv[:, 0], uv[:, 1]])
+            ao = (U.bounds[0] + U.bounds[2]) / 2; uv = None if q is None else np.stack([x + w * np.clip(.5 + (q[:, 0] - ao) / LK, 0, 1), y + h * np.clip(.5 + q[:, 1] / .052, 0, 1)], 1); uv = np.tile([x + w * .5, y + .002], (len(m[0]), 1)) if uv is None else uv; p.both(m, mat, keep, w='head', uv=uv, uvr=None if q is None else np.c_[2 * x + w - uv[:, 0], uv[:, 1]])
     if keep != 5:  # yarıktan çıkıp dikmenin üstünden dönen kayış ve dikişi
         a = np.array([LK - .0062, LK - .0050, LK - .0036, LK - .0008, LK + .0002]); wv = np.array([-.0012, .0022, .0036, .0036, .0016]); a, wv = (a, wv) if keep == 1 else (a[[0, 2, 3, 4]], wv[[0, 2, 3, 4]]); R_, N_ = zip(*[tasi(np.c_[a, np.full(len(a), b)], 0) for b in (-KH, KH)]); Q = [r + n * wv[:, None] for r, n in zip(R_, N_)]; tn = birim(np.gradient(Q[0], axis=0)); nn = birim(np.cross([0, 1, 0], tn)); nn *= np.sign((nn * N_[0]).sum(1).mean()); p.both(K.strip(Q, [nn, nn]), 'strap', keep, w='head')
         if keep == 1: [p.both(K.strip([q, q - nn * .0018], np.tile([0, e, 0.], (2, len(a), 1))), 'strap', 1, w='head') for q, e in ((Q[0], -1.), (Q[1], 1.))]
@@ -141,15 +141,15 @@ def kol(p, ad, keep):
 # ---------------------------------------------------------------- modele özgü parçalar
 def dik(o, x, y): c = yuzey(o, np.array([x]), np.array([y]))[0]; a = np.arcsin(x / R); return c, birim(np.array([np.sin(a), (y - YC) / o['RV'], np.cos(a)]))
 def ek_yaris(p, o):  # yırtma film dikmeleri
-    for x, y in ((.0735, 1.6560), (.0725, 1.6270)): c, n = dik(o, x, y); p.both(M.lathe([(.0019, 0), (.0019, .0014), (.0030, .0017), (.0030, .0026), (.0018, .0034), (0, .0036)], c, n, 9, crease=30), 'metal', 1, w='head'); p.both(M.lathe([(.0030, 0), (.0030, .0024), (0, .0030)], c, n, 6, crease=30), 'metal', 7, w='head')
+    for x, y in ((.0735, 1.6560), (.0725, 1.6270)): c, n = dik(o, x, y); p.both(M.lathe([(.0019, .0004), (.0028, .0016), (.0028, .0026), (0, .0034)], c, n, 8, crease=30), 'metal', 1, w='head'); p.both(M.lathe([(.0030, 0), (.0030, .0024), (0, .0030)], c, n, 6, crease=30), 'metal', 7, w='head')
 def ek_ufuk(p, o):
     """Cam kilidi: iki yanda döner mandal (göbeği vidalı), köşelerde dört küçük pim."""
     c, n = dik(o, .0800, 1.6520); u = birim(np.cross([0, 1, 0], n)); y = np.cross(n, u)
     for keep, seg in ((1, 6), (7, 3)):
         a = np.linspace(-np.pi / 2, np.pi / 2, seg); q = np.vstack([np.stack([np.cos(a) * .0052, np.sin(a) * .0052], 1), [[-.0060, .0046], [-.0225, .0026], [-.0245, 0], [-.0225, -.0026], [-.0060, -.0046]]]); q = np.c_[q[:, 1], q[:, 0]]; P = lambda s, h: c + (q[:, :1] * s) * u + (q[:, 1:] * s) * y + n * h; r = birim(np.c_[q[:, 1] * 0 + q[:, 0], q[:, 1] * .3]); rr = r[:, :1] * u + r[:, 1:] * y
         a0, a1, a2 = P(1, -.0010), P(1, .0024), P(.84, .0034); p.both(K.strip([a0, a1], [rr, rr], closed=True), 'vida', keep, w='head'); p.both(K.strip([a1, a2], [rr + n * .8, rr * .3 + n], closed=True), 'vida', keep, w='head'); T = np.array([(0, i, i + 1) for i in range(1, len(q) - 1)]); g = np.cross(a2[T[0, 1]] - a2[0], a2[T[0, 2]] - a2[0]); p.both((a2, np.tile(n, (len(q), 1)), T if g @ n > 0 else T[:, ::-1]), 'vida', keep, w='head')
-    K.vida(p, c + n * .0034, n, .0030, keep=(1,), mat='metal')
-    for x, yy in ((.0560, 1.6805), (.0610, 1.5990)): c, n = dik(o, x, yy); p.both(M.lathe([(.0026, 0), (.0026, .0012), (.0016, .0018), (0, .0018)], c, n, 8, crease=30), 'metal', 1, w='head')
+    p.both(M.lathe([(.0028, 0), (.0024, .0008), (.0011, .0009), (0, -.0004)], c + n * .0034, n, 8, crease=30), 'metal', 1, w='head')
+    for x, yy in ((.0560, 1.6805), (.0610, 1.5990)): c, n = dik(o, x, yy); p.both(M.lathe([(.0025, 0), (.0022, .0013), (0, .0017)], c, n, 7, crease=30), 'metal', 1, w='head')
 EK = {'armeda': lambda p, o: None, 'yaris': ek_yaris, 'ufuk': ek_ufuk}
 
 

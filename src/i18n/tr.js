@@ -1022,4 +1022,10 @@ export default {
   'Warm, no protection': 'Isıtır, korumaz',
   'Stops the sun, not rocks': 'Güneşten korur, düşmekten değil',
   'Enduro full face, wide vents': 'Enduro tam yüzü, geniş hava delikleri',
+  'No goggles': 'Gözlüksüz',
+  'Clear lens, nose guard': 'Saydam cam, burun siperi',
+  'Mirror lens, nose guard': 'Aynalı cam, burun siperi',
+  'Big lens, quick change': 'Büyük cam, çabuk değişir',
+  'Frameless clear lens': 'Çerçevesiz, saydam cam',
+  'Frameless mirror lens': 'Çerçevesiz, aynalı cam',
 };

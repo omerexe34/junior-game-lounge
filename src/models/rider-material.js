@@ -1,6 +1,7 @@
 /**
  * Sürücünün iki malzemesi. Kumaş: canvas atlası + kırışık haritası (xy normal, z kırışık gölgesi) + rüzgârda dalga. Takım: köşedeki malzeme numarası paletten okunur.
  * tür: 0 düz, 1 atlastaki resim (alfa: taban renk üstünde kaplama), 2 karbon örgü + resim, 3 ten dokusu x ten rengi, 4 fitilli örgü, 5 delikli kumaş, 6 ten dokusu (göz; renksiz).
+ * 7 gözlük camı: resmi görüş açısıyla yukarı kayar (ince film gibi renk değiştirir), üstündeki küçük yazı ayrı kareden ve kaymadan okunur (LENS).
  * 4 ve 5'te uv metredir; ikinci satırın alfası desen sıklığıdır (1/m). Paletteki parıltı burada saydamlıktır (gözlük camı): yayılan renk azalır, yansıma kalır; atlasta boyanan yer örter.
  */
 import { DoubleSide, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, OneFactor, RGBADepthPacking, Vector4 } from 'three';
@@ -9,6 +10,8 @@ import { COAT_LIGHT, HERO, LAMP, LAMP_PARS, LAMP_LIGHT } from './lamp-light.js';
 
 const PARS = `attribute vec4 aMix;
 vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }`;
+/** Camın okunuşu: p = resimdeki yer, k = 1 - bakışın dikliği. Yazının camdaki penceresi ve resimdeki karesi gear/gozluk.js YAZI ile aynıdır (takım atlası ölçüsünde). */
+export const LENS = `vec4 lensArt(sampler2D art, highp vec2 p, float k) { vec4 a = texture(art, p + vec2(0., .05 * k)), b = texture(art, clamp((p - vec2(.68, .9401)) * vec2(1.389, 7.69) + vec2(.56, .785), vec2(.505, .755), vec2(.615, .815))); return a * (1. - b.a) + b; }`;
 const REST = `vec3 transformed = position * ${SCALE.toFixed(1)};`;
 const AO = `${LAMP_LIGHT}
 float mAo = vAo * vAo * .35 + vAo * .65; reflectedLight.indirectDiffuse *= mAo; reflectedLight.directDiffuse *= .72 + .28 * mAo; reflectedLight.directSpecular *= .5 + .5 * mAo;
@@ -51,10 +54,14 @@ export function gearMaterial({ palette, art, skin, coat = true }) {
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}\nflat varying float vMat; varying float vAo; varying vec2 vArt;`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = octN(normal.xy);').replace('#include <begin_vertex>', `${REST} vMat = aMix.x; vAo = aMix.y / 255.; vArt = uv;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nflat varying float vMat; varying float vAo; varying vec2 vArt; uniform sampler2D uPal; uniform sampler2D uArt; uniform sampler2D uSkin; ${LAMP_PARS} float mCoat;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nflat varying float vMat; varying float vAo; varying vec2 vArt; uniform sampler2D uPal; uniform sampler2D uArt; uniform sampler2D uSkin; ${LAMP_PARS} float mCoat; ${LENS}`)
       .replace('#include <map_fragment>', `
 int mi = int(vMat + .5); vec4 p0 = texelFetch(uPal, ivec2(mi, 0), 0), p1 = texelFetch(uPal, ivec2(mi, 1), 0), p2 = texelFetch(uPal, ivec2(mi, 2), 0); mCoat = p1.y; float mRough = p0.a, mMetal = p1.x, kind = p1.z, see = p1.w; vec3 base = p0.rgb * (1. - see); vec2 dx = dFdx(vArt), dy = dFdy(vArt);
-if (kind > 5.5 || (kind > 2.5 && kind < 3.5)) {
+if (kind > 6.5) {
+#ifdef ART
+  vec4 a = lensArt(uArt, vArt, 1. - abs(dot(normalize(vNormal), normalize(vViewPosition)))); base = base * (1. - a.a) + a.rgb; see *= 1. - a.a;
+#endif
+} else if (kind > 5.5 || (kind > 2.5 && kind < 3.5)) {
 #ifdef SKIN
   vec3 t = textureGrad(uSkin, vArt, dx, dy).rgb; base = kind > 5.5 ? t : base * t;
 #endif

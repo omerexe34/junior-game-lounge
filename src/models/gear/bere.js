@@ -5,7 +5,7 @@ import { dark, grain, inkOn, light, line, lum, mix, offset, word } from './boya.
 export const baslik = (i, gozluklu) => (i.hat === 'cap' ? ['kep', gozluklu ? 'ters' : null] : ['bere']);
 export function baslikMats(i, g) {
   const [a, b] = i.colors || ['#33475b', '#e9e2d0']; return {
-    strap: { color: g.goggles.frame || '#1a1b1e', rough: 0.85, kind: 1 }, knit: { color: a, rough: 0.95, kind: 4, freq: 250 }, label: { color: b, rough: 0.8, kind: 1 }, canvas: { color: a, rough: 0.92, kind: 1 }, padB: { color: mix(a, '#0b1a14', 0.55), rough: 0.95 }, liner: { color: '#1f2125', rough: 0.95 },
+    strap: { color: g.goggles?.strap?.[0] || '#1a1b1e', rough: 0.85, kind: 1 }, knit: { color: a, rough: 0.95, kind: 4, freq: 250 }, label: { color: b, rough: 0.8, kind: 1 }, canvas: { color: a, rough: 0.92, kind: 1 }, padB: { color: mix(a, '#0b1a14', 0.55), rough: 0.95 }, liner: { color: '#1f2125', rough: 0.95 },
   };
 }
 export function baslikBoya(c, i, W, H, meta, gozluklu) {

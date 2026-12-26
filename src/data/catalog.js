@@ -108,12 +108,19 @@ export const ITEMS = [
   { slot: 'helmet', id: 'he_karbon', name: 'Rox Rampart Carbon, Stealth', price: 12500, desc: 'Carbon shell, the strongest', style: 'full', model: 'rampa', guard: 34, colors: ['#1d1e22', '#17181b', '#e0ad32'], carbon: ['shell', 'shellD'], finish: ['parlak', 'mat'], level: 8 },
   { slot: 'helmet', id: 'he_karbon_deniz', name: 'Rox Rampart Carbon, Lagoon', price: 13500, desc: 'Carbon shell, the strongest', style: 'full', model: 'rampa', guard: 34, colors: ['#1d1e22', '#0fb5bd', '#ffffff'], carbon: ['shell'], tones: { shellD: '#0fb5bd' }, finish: ['parlak', 'parlak'], level: 9 },
 
-  { slot: 'goggles', id: 'go_yok', name: 'Gözlüksüz', price: 0, style: 'none' },
-  { slot: 'goggles', id: 'go_seffaf', name: 'Şeffaf cam', price: 0, style: 'goggle', model: 'armeha', frame: '#22252a', lens: '#cfe3ea' },
-  { slot: 'goggles', id: 'go_turuncu', name: 'Turuncu cam', price: 900, style: 'goggle', model: 'yariskan', frame: '#f4efe2', lens: '#ff7a1c' },
-  { slot: 'goggles', id: 'go_mavi', name: 'Mavi ayna', price: 1400, style: 'goggle', model: 'armeha', frame: '#17181a', lens: '#2f8fe0' },
-  { slot: 'goggles', id: 'go_altin', name: 'Altın ayna', price: 1700, style: 'goggle', model: 'armeha', frame: '#f4efe2', lens: '#e0a526' },
-  { slot: 'goggles', id: 'go_begonvil', name: 'Pembe ayna', price: 1700, style: 'goggle', model: 'yariskan', frame: '#17181a', lens: '#d8327f' },
+  // Gözlükler: frame çerçeve, arm kol ve burun siperi, accent küçük parçalar, lens [ana renk, yandan bakınca beliren renk], strap [zemin, yazı, vurgu] (src/models/gear/gozluk.js)
+  { slot: 'goggles', id: 'go_yok', name: 'No goggles', price: 0, style: 'none' },
+  { slot: 'goggles', id: 'go_seffaf', name: '99% Racecrew, Clear', price: 0, desc: 'Clear lens, nose guard', style: 'goggle', model: 'yaris', clear: true, frame: '#1a1c20', arm: '#1a1c20', accent: '#ff5a1a', lens: ['#dcebf0', '#ffffff'], strap: ['#17181c', '#f6f6f4', '#ff5a1a'] },
+  { slot: 'goggles', id: 'go_turuncu', name: '99% Racecrew, Tangerine', price: 900, desc: 'Mirror lens, nose guard', style: 'goggle', model: 'yaris', frame: '#f3f3f0', arm: '#ff5a12', accent: '#17181c', lens: ['#ff3d14', '#ffc21a'], strap: ['#f3f3f0', '#17181c', '#ff5a12'] },
+  { slot: 'goggles', id: 'go_limon', name: '99% Racecrew, Acid', price: 1000, desc: 'Mirror lens, nose guard', style: 'goggle', model: 'yaris', frame: '#17181c', arm: '#d8f21c', accent: '#17181c', lens: ['#12a66a', '#d6ee2a'], strap: ['#d8f21c', '#17181c', '#17181c'] },
+  { slot: 'goggles', id: 'go_begonvil', name: '99% Racecrew, Blossom', price: 1100, desc: 'Mirror lens, nose guard', style: 'goggle', model: 'yaris', frame: '#2a1b46', arm: '#ff3d94', accent: '#19d3c5', lens: ['#e02a8a', '#7a3cff'], strap: ['#2a1b46', '#ffffff', '#ff3d94'] },
+  { slot: 'goggles', id: 'go_duman', name: 'Knott Outlook, Smoke', price: 1200, desc: 'Big lens, quick change', style: 'goggle', model: 'ufuk', frame: '#1b1d21', arm: '#1b1d21', accent: '#ffd400', lens: ['#5d6670', '#c4ccd4'], strap: ['#1b1d21', '#f4f4f2', '#ffd400'] },
+  { slot: 'goggles', id: 'go_buzul', name: 'Knott Outlook, Glacier', price: 1400, desc: 'Big lens, quick change', style: 'goggle', model: 'ufuk', frame: '#f2f4f5', arm: '#f2f4f5', accent: '#0fb5c9', lens: ['#1c9fd8', '#7ff0dc'], strap: ['#f2f4f5', '#0d3a63', '#0fb5c9'] },
+  { slot: 'goggles', id: 'go_yanardag', name: 'Knott Outlook, Volcano', price: 1500, desc: 'Big lens, quick change', style: 'goggle', model: 'ufuk', frame: '#c4161f', arm: '#17181c', accent: '#ffffff', lens: ['#d8241c', '#ff9a2a'], strap: ['#c4161f', '#ffffff', '#17181c'] },
+  { slot: 'goggles', id: 'go_acik', name: '99% Armeda, Clear', price: 1600, desc: 'Frameless clear lens', style: 'goggle', model: 'armeda', clear: true, frame: '#eef0f1', arm: '#eef0f1', accent: '#1450c8', lens: ['#dcebf0', '#ffffff'], strap: ['#eef0f1', '#1450c8', '#ff3b22'] },
+  { slot: 'goggles', id: 'go_mavi', name: '99% Armeda, Ocean', price: 1700, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#17181c', arm: '#17181c', accent: '#1f6fe5', lens: ['#1668e0', '#18d6c0'], strap: ['#17181c', '#ffffff', '#1f6fe5'] },
+  { slot: 'goggles', id: 'go_altin', name: '99% Armeda, Gold', price: 1900, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#17181c', arm: '#17181c', accent: '#e0a526', lens: ['#d9951a', '#fff0a0'], strap: ['#f3f2ec', '#17181c', '#e0a526'] },
+  { slot: 'goggles', id: 'go_alev', name: '99% Armeda, Ember', price: 2100, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#ff4a1c', arm: '#ff4a1c', accent: '#17181c', lens: ['#e8301a', '#b03cff'], strap: ['#ff4a1c', '#ffffff', '#17181c'] },
 
   // style: 'none' | 'vest' (forma altı ince yelek) | 'chest' (forma üstü sert göğüslük) | 'suit' (omuz+dirsek dahil)
   { slot: 'armor', id: 'ar_yok', name: 'Göğüslüksüz', price: 0, style: 'none', guard: 0 },

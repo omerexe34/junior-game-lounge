@@ -12,7 +12,7 @@ import { SCALE as BIKE_SCALE } from './builder.js';
 import { F, F_ROWS, noShade, V, V_ROWS } from './lite-light.js';
 import { GLSL_FLEX } from './model-material.js';
 import { DUR, SCALE } from './rider-build.js';
-import { FLAP } from './rider-material.js';
+import { FLAP, LENS } from './rider-material.js';
 import { BONE_COUNT } from './rider-rig.js';
 import { SLICES, treadMap } from './wheel.js';
 
@@ -91,14 +91,14 @@ const GEAR_V = `${HEAD}${PLACE}${SURFACE}${RIDER}
 in vec4 aColor, aSurf; out vec4 vUv; flat out mediump vec4 vC, vK; flat out mediump float vI;
 void main() {
   skin(); vec3 N = normalize(bend(octN(normal))); float kind = floor(aSurf.z * 31.875 + .5); vec3 c = aColor.rgb * aColor.rgb; bool skinTex = kind == 3. || kind == 6.;
-  vC = vec4(c * (1. - aSurf.w), aSurf.w); vI = kind == 1. || kind == 2. ? 1. : skinTex ? 2. : 0.; vK = kind == 2. ? vec4(2., 0., 0., 0.) : kind == 4. ? vec4(0., 2., 0., 0.) : kind == 5. ? vec4(0., 0., 2., 0.) : vec4(0., 0., 0., 1.); vUv = vec4(uv, uv * aMix.x);
+  vC = vec4(c * (1. - aSurf.w), aSurf.w); vI = kind == 1. || kind == 2. ? 1. : skinTex ? 2. : kind == 7. ? 3. : 0.; vK = kind == 2. ? vec4(2., 0., 0., 0.) : kind == 4. ? vec4(0., 2., 0., 0.) : kind == 5. ? vec4(0., 0., 2., 0.) : vec4(0., 0., 0., 1.); vUv = vec4(uv, uv * aMix.x);
   float k = crease(aMix.y / 255.); place(bend(vec4(position.xyz * ${f1(SCALE)}, 1.)), N, k, blur(aColor.a, aSurf.x, aSurf.y), .06); surface(aColor.a, aSurf.x, aSurf.y, k);
 }`;
-const GEAR_F = `precision mediump float; ${PIXEL}${LIT}
+const GEAR_F = `precision mediump float; ${PIXEL}${LIT}${LENS}
 uniform sampler2D uArt, uSkin, uPat; in highp vec4 vUv; flat in vec4 vC, vK; flat in float vI;
 void main() {
   vec3 base = vC.rgb * dot(vec4(texture(uPat, vUv.zw).rgb, 1.), vK); float see = vC.a;
-  if (vI > 1.5) base *= texture(uSkin, vUv.xy).rgb; else if (vI > .5) { vec4 a = texture(uArt, vUv.xy); float k = 1. - a.a; base = base * k + a.rgb; see *= k; }
+  if (vI > 1.5 && vI < 2.5) base *= texture(uSkin, vUv.xy).rgb; else if (vI > .5) { vec4 a = vI > 2.5 ? lensArt(uArt, vUv.xy, 1. - abs(dot(normalize(vN), vV))) : texture(uArt, vUv.xy); float k = 1. - a.a; base = base * k + a.rgb; see *= k; }
   vec3 c = pkOut(lit(base, normalize(gl_FrontFacing ? vN : -vN), 0.)); float k = 1. - see; o = vec4(c * (k + c * see), k); // karışım ekran renginde olur: camın yansıması doğrusal büyüklüğüyle eklenir
 }`;
 

@@ -6,6 +6,6 @@ const face = (x, y, z) => z > 0.052 && y < 1.708, alti = (x, y, z) => y < 1.715 
 export default {
   pack: 'govde', box: null,
   /** dark: gölge kopyası (kaskın içindeki baş gölge düşürmez). */
-  parts: (_, g, dark) => { const full = g.helmet.style === 'full', out = [['boyun']]; if (!full || !dark) out.push(['bas', null, !full ? alti : g.goggles.style === 'none' || g.goggles.id === 'go_seffaf' ? face : blind]); if (g.gloves.style === 'none') out.push(['el']); if (g.jersey.sleeve === 'short') out.push(['kol']); if (g.pants.style === 'short') out.push(['bacak', { hard: 'diz', soft: 'dizy' }[g.pads.style] || null]); return out; },
+  parts: (_, g, dark) => { const full = g.helmet.style === 'full', out = [['boyun']]; if (!full || !dark) out.push(['bas', null, !full ? alti : g.goggles.style === 'none' || g.goggles.clear ? face : blind]); if (g.gloves.style === 'none') out.push(['el']); if (g.jersey.sleeve === 'short') out.push(['kol']); if (g.pants.style === 'short') out.push(['bacak', { hard: 'diz', soft: 'dizy' }[g.pads.style] || null]); return out; },
   mats: (look) => ({ skin: { color: tone(look.skin), rough: 0.52, kind: 3 }, eye: { rough: 0.12, coat: 1, kind: 6 }, hair: { rough: 0.5, kind: 6 }, dark: { color: '#1a0d0b', rough: 0.9 } }),
 };

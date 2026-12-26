@@ -50,7 +50,7 @@ export default {
   mats(i, g) {
     if (i.style === 'full') return {}; if (i.style !== 'half') return baslikMats(i, g); const t = ton(i), b = { ...KALIP[i.model].bitis, ...i.bitis }, M = {};
     for (const k of ['shell', 'shellB', 'shellC', 'shellD', 'shellE']) if (t[k]) M[k] = { color: t[k], ...BITIS[b[k] || 'mat'], kind: 1 };
-    return { ...M, dark: { color: '#0b0c0e', rough: 0.95 }, liner: { color: '#1d1f23', rough: 0.95 }, plastic: { color: lum(t.shellE) > 0.12 ? '#1b1d21' : KARA, rough: 0.6, coat: 0.05 }, ...(t.petek && { petek: { color: t.petek, rough: 0.6, kind: 5, freq: 190 } }), vida: { color: t.vida, rough: 0.36, coat: 0.5 }, velcro: { color: '#16181b', rough: 0.88 }, buckle: { color: '#0f1113', rough: 0.4, coat: 0.3 }, strap: { color: g.goggles.frame || '#22252a', rough: 0.85, kind: 1 } };
+    return { ...M, dark: { color: '#0b0c0e', rough: 0.95 }, liner: { color: '#1d1f23', rough: 0.95 }, plastic: { color: lum(t.shellE) > 0.12 ? '#1b1d21' : KARA, rough: 0.6, coat: 0.05 }, ...(t.petek && { petek: { color: t.petek, rough: 0.6, kind: 5, freq: 190 } }), vida: { color: t.vida, rough: 0.36, coat: 0.5 }, velcro: { color: '#16181b', rough: 0.88 }, buckle: { color: '#0f1113', rough: 0.4, coat: 0.3 }, strap: { color: g.goggles?.strap?.[0] || '#22252a', rough: 0.85, kind: 1 } };
   },
   paint(c, i, W, H, meta, g) {
     const { kare, kayis } = meta, yarim = i.style === 'half', t = yarim && ton(i), ic = ([x, y, w, h], fn, pay = 0) => { c.save(); c.beginPath(); c.rect(x * W - pay, (1 - y - h) * H - pay, w * W + 2 * pay, h * H + 2 * pay); c.clip(); c.translate((x + w / 2) * W, (1 - y - h / 2) * H); fn(w * W, h * H); c.restore(); };
