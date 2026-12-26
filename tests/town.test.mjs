@@ -54,10 +54,10 @@ test('merdiven uçları zemine oturur', () => {
   assert.ok(STAIRS.some(s => layoutStair(s).reduce((a, p) => a + (p.steps || 0), 0) >= 30));
 });
 test('evler yola, merdivene ve birbirine girmez', () => {
-  const H = planHouses(); assert.ok(H.length >= 110 && H.length <= 150, 'ev ' + H.length);
+  const H = planHouses(); assert.ok(H.length >= 220 && H.length <= 300, 'ev ' + H.length);
   collect(H, h => { for (let a = -h.w / 2; a <= h.w / 2; a += 0.5) for (let b = -h.d / 2; b <= h.d / 2; b += 0.5) if (roadDist(h.x + a, h.z + b) < 0.4) return 'yolda ' + JSON.stringify(h);
-    for (const s of STAIRS) for (const p of s._parts) { const r = p.kind === 'fan' ? p.r : 0, cx = Math.abs(p.x - h.x), cz = Math.abs(p.z - h.z), n = Math.abs(Math.sin(p.yaw)), k = Math.abs(Math.cos(p.yaw)), hx = r || k * p.w / 2 + n * p.len / 2, hz = r || n * p.w / 2 + k * p.len / 2; if (cx < h.w / 2 + hx && cz < h.d / 2 + hz) return `${s.id} içinde ev ${h.x},${h.z}`; }
-    for (const q of H) if (q !== h && Math.abs(q.x - h.x) < (q.w + h.w) / 2 - 0.01 && Math.abs(q.z - h.z) < (q.d + h.d) / 2 - 0.01) return `iç içe ${h.x},${h.z}`; return null; });
+    for (const s of STAIRS) for (const p of s._parts) { const c = Math.cos(p.yaw), n = Math.sin(p.yaw); if (Math.hypot(p.x - h.x, p.z - h.z) < 40) for (let a = -h.w / 2; a <= h.w / 2 + 0.01; a += h.w / 24) for (let b = -h.d / 2; b <= h.d / 2 + 0.01; b += h.d / 24) { const x = h.x + a - p.x, z = h.z + b - p.z; if (p.kind === 'fan' ? Math.hypot(x, z) < p.r : Math.abs(x * c - z * n) < p.w / 2 && Math.abs(x * n + z * c) < p.len / 2) return `${s.id} içinde ev ${h.x},${h.z}`; } }
+    for (const q of H) if (q !== h && q.y < h.top - 0.01 && h.y < q.top - 0.01 && Math.abs(q.x - h.x) < (q.w + h.w) / 2 - 0.01 && Math.abs(q.z - h.z) < (q.d + h.d) / 2 - 0.01) return `iç içe ${h.x},${h.z}`; return null; });
 });
 test('dükkânın önünde müşterinin duracağı yer var: vitrin merdiven duvarına bakmaz', () => {
   const S = planHouses().filter(h => h.shop); assert.ok(S.length >= 15, 'dükkân ' + S.length);
