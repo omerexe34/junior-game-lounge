@@ -19,35 +19,35 @@ export const DT = 1 / (+process.env.KARE || 60); // KARE=30: zayıf telefonun ka
 const DEG = Math.PI / 180, BUTTONS = ['tailwhip', 'barspin', 'superman', 'tabletop'];
 
 /**
- * Görselsiz oyun. level: yardım düzeyi; auto: kendiliğinden pedal. frame(girdi) bir kare ilerletir, olayları log'a yazar.
+ * Görselsiz oyun. level: yardım düzeyi; auto: kendiliğinden pedal (ayardan açılır). Hiç verilmezse kolayda oyunun kendi hâli: pedal oyuncuda, girdi başka bir şey demedikçe çubuk ileri itili (push). frame(girdi) bir kare ilerletir, olayları log'a yazar.
  * begin(): başlıktaki Oyna; lift(hat): yukarı çıkış. Biten koşunun kartı G.card olur, CARD sn sonra büyük düğmeye basılmış gibi sıradaki hat başlar (stay: kart kapanır, sürücü yerinde kalır).
  * teach: yazısız dersler açık (lessons.js).
  */
 const CARD = 2.5;
-export function createGame({ ground, world }, { level = 'kolay', auto = level === 'kolay', lo = DEFAULT_LOADOUT, obstacles = null, guide = false, stay = false, teach = false } = {}) {
-  const bus = createBus(), store = createStore(bus, { storage: null }), log = [], count = {}; let st = deriveStats(lo);
-  store.data.settings.assist = level; store.data.settings.controls = auto ? 'basit' : 'klasik'; store.data.loadout = { ...lo };
+export function createGame({ ground, world }, { level = 'kolay', auto: self, lo = DEFAULT_LOADOUT, obstacles = null, guide = false, stay = false, teach = false } = {}) {
+  const bus = createBus(), store = createStore(bus, { storage: null }), log = [], count = {}, auto = !!self, push = self === undefined && level === 'kolay'; let st = deriveStats(lo);
+  store.data.settings.assist = level; store.data.settings.pedal = auto ? 'oto' : 'elle'; store.data.settings.controls = auto || push ? 'basit' : 'klasik'; store.data.loadout = { ...lo };
   const ph = createPhysics({ ground, bus, stats: () => st, geo: () => byId[store.data.loadout.bike].geo, obstacles }), P = ph.player;
   bus.on('equip', () => { st = deriveStats(store.data.loadout); });
-  for (const k of ['takeoff', 'land', 'crash', 'bump', 'respawn', 'splash', 'jump', 'transfer', 'combo', 'mission', 'money', 'trick', 'toast', 'dive', 'result']) {
+  for (const k of ['takeoff', 'land', 'crash', 'bump', 'respawn', 'splash', 'jump', 'transfer', 'combo', 'mission', 'money', 'trick', 'toast', 'dive', 'result', 'chain']) {
     bus.on(k, d => { count[k] = (count[k] || 0) + 1; if (k !== 'bump' && k !== 'money' && k !== 'toast') log.push({ k, t: G.t, ...d }); });
   }
   let odd = ''; bus.on('toast', d => { if (!d.text || typeof d.text !== 'string' || typeof (d.sub ?? '') !== 'string' || /undefined|null|NaN|true|false/.test(d.text + (d.sub ?? ''))) odd = `bozuk bildirim: ${d.text} | ${d.sub}`; }); // ekrana giden her bildirim düz yazıdır
   const missions = createMissions({ world, ground, store, bus }), tricks = createTricks({ bus, player: P }), finale = createFinale({ player: P, bus, missions, store }), lessons = createLessons({ player: P, ground, store, bus });
-  if (!teach) for (const id of ['steer', 'hop', 'trick']) store.data.done['ders:' + id] = 1;
+  if (!teach) for (const id of ['pedal', 'steer', 'hop', 'trick']) store.data.done['ders:' + id] = 1;
   const way = guide ? createGuide({ scene: null, player: P, ground, world, missions, store, bus, quality: { level: 'mid' } }) : null;
   const assist = createAssist({ player: P, ground, world, missions, store, bus, guide: way });
   bus.on('goto', d => { const q = d.stop ? world.shuttleStops.find(s => s.id === d.stop) : d; missions.active && missions.abort(); ph.clearSafe?.(); ph.place(q.x, q.y, q.z, q.yaw || 0); bus.emit('respawn', { travel: true }); });
   const S = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto }; let wake = 0;
   const G = {
-    bus, store, missions, tricks, assist, finale, lessons, guide: way, ph, P, log, count, ground, world, level, auto, S, t: 0, marker: null, out: null, card: null, cardT: 0,
+    bus, store, missions, tricks, assist, finale, lessons, guide: way, ph, P, log, count, ground, world, level, auto, push, S, t: 0, marker: null, out: null, card: null, cardT: 0,
     lift(id) { const q = missions.rollPoint(id); G.card = null; ph.clearSafe?.(); ph.place(q.x, q.y, q.z, q.yaw, q.v); bus.emit('respawn', { travel: true }); return missions.fly(id); },
     begin() { while (way && !way.net.ready) way.net.build(9999); lessons.begin(); return G.lift(missions.nextLine().id); },
     /** main.js karesi: yardım, bitiş, fizik, hareketler, görevler, kazadan kalkış (perde 150 ms). Kart açıkken oyun durur. */
     frame(inp, real = DT) {
-      Object.assign(S, { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto }, inp); G.t += real;
+      Object.assign(S, { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto }, inp); if (push && inp.pedal === undefined) S.pedal = !S.brake; G.t += real;
       if (G.card) { if ((G.cardT -= real) > 0) return; if (stay) { G.card = null; if (finale.phase === 'sea') ph.respawn(2); finale.clear(); } else G.lift(G.card.up.id); }
-      finale.update(real); if (finale.ready) { G.card = missions.result(); G.cardT = CARD; return; } lessons.update(real, S, !finale.phase); const dt = real * Math.min(finale.slow, lessons.slow);
+      finale.update(real); if (finale.ready) { G.card = missions.result(); G.cardT = CARD; return; } lessons.update(real, S, !finale.phase); const dt = real * Math.min(finale.slow, lessons.slow, missions.beat(real));
       assist.update(dt); if (finale.step(dt)) { G.out = assist.filter(S, dt); finale.steer(G.out, S); lessons.steer(G.out); ph.step(dt, G.out, P.yaw); } tricks.update(dt); missions.update(dt, P);
       if (P.mode === 'crash') { if (wake) { if ((wake -= dt) <= 0) { wake = 0; ph.respawn(1); } } else if (assist.recover(S, Math.max(0, P.crashT - 1.5))) wake = 0.15; } else wake = 0;
       way?.update(dt, G.marker); missions.hud(); missions.blips(); missions.prompt(P);
@@ -67,7 +67,7 @@ export const HAND = { reaction: 0.3 };
 export function novice(g, aim, { seed = 1, reaction = HAND.reaction, wobble = 25, jumps = true, tricks = true, rescue = true } = {}) {
   const R = rng(seed), N = Math.max(1, Math.round(reaction / DT)), past = Array.from({ length: N }, () => ({ x: g.P.pos.x, y: g.P.pos.y, z: g.P.pos.z, yaw: g.P.yaw, v: 0 }));
   const inp = { steer: 0, pedal: false, brake: 0, jump: false, trick: null }; let n = 0, noise = 0, to = 0, nT = 0, thumb = 0, jumpAt = 9, jumpFor = 0, edgeT = 0, air = false, trickAt = 9, trickFor = 0, id = null, still = 0, back = 0, side = 1, ox = 0, oz = 0, way = 0, wayT = 0;
-  return function drive() {
+  const soft = g.auto || g.push; return function drive() {
     const P = g.P, seen = past[n % N]; const s = { ...seen }; wayT -= DT; Object.assign(seen, { x: P.pos.x, y: P.pos.y, z: P.pos.z, yaw: P.yaw, v: P.speed }); n++;
     if ((nT -= DT) <= 0) { nT = R.range(0.35, 1); to = R.range(-1, 1) * wobble * DEG; } noise += (to - noise) * Math.min(1, DT * 6);
     const q = aim(s, P), e = (wayT > 0 ? wrap(way - s.yaw) : q ? wrap(Math.atan2(q.x - s.x, q.z - s.z) - s.yaw) : 0) + noise; thumb += (clamp(e * 2.2, -1, 1) - thumb) * Math.min(1, DT * 11);
@@ -78,10 +78,10 @@ export function novice(g, aim, { seed = 1, reaction = HAND.reaction, wobble = 25
       if (s.y - h > 0.35 || R() < DT / 10) { edgeT = 1.4; if (R() < 0.7) { jumpAt = R.range(0, 0.6); jumpFor = R.range(0.08, 0.4); } }
     }
     jumpAt -= DT; if (jumpAt <= 0) { jumpFor -= DT; if (jumpFor <= 0) jumpAt = 9; } inp.jump = jumpAt <= 0 && jumpFor > 0;
-    if (P.airborne && !air) { air = true; trickAt = tricks && R() < 0.5 ? R.range(0.02, 0.35) : 9; trickFor = R.range(0.1, 0.7); id = g.level === 'kolay' || g.auto ? 'oto' : BUTTONS[R.int(0, 3)]; } else if (!P.airborne) air = false;
+    if (P.airborne && !air) { air = true; trickAt = tricks && R() < 0.5 ? R.range(0.02, 0.35) : 9; trickFor = R.range(0.1, 0.7); id = g.level === 'kolay' || soft ? 'oto' : BUTTONS[R.int(0, 3)]; } else if (!P.airborne) air = false;
     if (air) { trickAt -= DT; if (trickAt <= 0 && trickFor > 0) { trickFor -= DT; inp.trick = id; } }
     // İlerleyemiyorsa: kolayda etrafına bakıp açık yöne sürer, yardımsızken frene basılı tutup geri çıkar
-    if (rescue && P.mode === 'ride') { if (Math.hypot(P.pos.x - ox, P.pos.z - oz) > 3) { ox = P.pos.x; oz = P.pos.z; still = 0; } else still += DT; if (still > (g.auto ? 4 : 2)) { still = -2; if (g.auto) { way = widest(g.ground, P, R); wayT = 3.5; } else { back = 1.3; side = R() < 0.5 ? -1 : 1; } } }
+    if (rescue && P.mode === 'ride') { if (Math.hypot(P.pos.x - ox, P.pos.z - oz) > 3) { ox = P.pos.x; oz = P.pos.z; still = 0; } else still += DT; if (still > (soft ? 4 : 2)) { still = -2; if (soft) { way = widest(g.ground, P, R); wayT = 3.5; } else { back = 1.3; side = R() < 0.5 ? -1 : 1; } } }
     if (back > 0) { back -= DT; inp.brake = 1; inp.pedal = false; inp.steer = side; }
     if (P.mode === 'crash') { inp.jump = P.crashT > 0.8 && P.crashT % 0.5 < 0.2; }
     return inp;

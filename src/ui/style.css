@@ -90,12 +90,13 @@ kbd {
 .kmh { grid-row: 2; margin-top: .2rem; font-size: var(--y1); color: #fff; --k: 1.5px; }
 .combo { grid-row: 3; align-self: end; display: flex; align-items: baseline; gap: .5rem; font: 700 2rem/1 var(--boya); color: var(--gunes); --k: 2.4px; }
 .cmul { font-size: var(--y3); color: #fff; }
+.halka { grid-row: 3; align-self: end; font: 700 2.7rem/1 var(--boya); color: var(--gunes); --k: 2.8px; }
 .word { grid-row: 4; margin-top: .15rem; font-size: 1.2rem; color: #fff; --k: 1.8px; }
 .place { grid-row: 3; align-self: center; font-size: 1.2rem; color: #fff; opacity: 0; --k: 1.6px; }
 .place.in { animation: yer 2.8s; }
 @keyframes yer { 12%, 80% { opacity: 1; } }
 /* Yazının koyu kenarı sekiz yönlü gölgedir (--k kalınlık). Harf konturu (paint-order) HTML yazısında ancak Chrome 123'te çalışır; eski WebView'de harfi örter. */
-.delta, .kmh, .combo, .word, .place, .count b, .haykir {
+.delta, .kmh, .combo, .halka, .word, .place, .count b, .haykir {
   --c: calc(var(--k) * .707); --e: calc(var(--k) * -1); --f: calc(var(--k) * -.707);
   text-shadow: var(--k) 0 var(--gece), var(--e) 0 var(--gece), 0 var(--k) var(--gece), 0 var(--e) var(--gece),
     var(--c) var(--c) var(--gece), var(--f) var(--c) var(--gece), var(--c) var(--f) var(--gece), var(--f) var(--f) var(--gece);
@@ -131,10 +132,10 @@ kbd {
 .safebox { position: absolute; left: 0; top: 0; visibility: hidden; padding: var(--st) var(--sr) var(--sb) var(--sl); }
 .touchlayer { position: absolute; inset: 0; touch-action: none; pointer-events: auto; }
 .pads { position: absolute; inset: 0; pointer-events: none; }
-/* Çubuk: parmak değene dek görünmez, kalkınca olduğu yerde söner */
+/* Çubuk: boştayken soluk durur (topuzunda krank), parmak nereye inerse oraya gelir. İleri itilince krank döner, geri çekilince fren */
 .stick {
   position: absolute; left: 0; top: 0; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1); border-radius: 50%;
-  background: #14202b1c; box-shadow: inset 0 0 0 2px #ffffffb8, 0 0 0 1px #14202b40; opacity: 0; transition: opacity .18s; will-change: transform, opacity;
+  background: #14202b1c; box-shadow: inset 0 0 0 2px #ffffffb8, 0 0 0 1px #14202b40; opacity: calc(var(--pa, .85) * .6); transition: opacity .18s; will-change: transform, opacity;
 }
 .stick.on { opacity: var(--pa, .85); }
 .stick::before, .stick::after { content: ''; position: absolute; top: 50%; margin-top: calc(var(--r) * -.15); border: calc(var(--r) * .15) solid transparent; opacity: .7; }
@@ -144,11 +145,22 @@ kbd {
   position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: calc(var(--k) * 2); height: calc(var(--k) * 2); margin: calc(var(--k) * -1) 0 0 calc(var(--k) * -1);
   border-radius: 50%; color: #fff; background: #fff; box-shadow: 0 0 0 1.5px #14202b66; will-change: transform;
 }
-.stick i .ic { width: 70%; height: 70%; opacity: 0; }
+.stick em { position: absolute; left: 50%; margin-left: calc(var(--r) * -.15); border: calc(var(--r) * .15) solid transparent; }
+.stick .ileri { top: calc(var(--r) * -.06); border-bottom-color: #fff; transform: scale(1.35); }
+.stick .geri { bottom: calc(var(--r) * -.02); border-top-color: #fff; opacity: .7; }
+.stick i s { grid-area: 1 / 1; display: grid; place-items: center; width: 76%; height: 76%; opacity: 0; }
+.stick i .krank { color: var(--gece); opacity: .75; }
+.stick.on i .krank { opacity: 0; }
+.go .stick { background: #ffc62938; box-shadow: inset 0 0 0 3px var(--gunes), 0 0 0 1px #14202b40; }
+.go .stick .ileri { border-bottom-color: var(--gunes); }
+.go .stick i, .go .pad.pedal .face { background: var(--gunes); }
+.go .stick i .krank { opacity: 1; animation: cevir .8s infinite linear; }
+@keyframes cevir { to { transform: rotate(1turn); } }
 .slow .stick { background: #c8502b40; box-shadow: inset 0 0 0 3px var(--kiremit), 0 0 0 1px #14202b40; }
-.slow .stick::before, .slow .stick::after { opacity: 0; }
+.slow .stick::before, .slow .stick::after, .slow .stick .ileri { opacity: 0; }
 .slow .stick i, .slow .pad.left .face, .slow .pad.right .face { background: var(--kiremit); }
-.slow .stick i .ic { opacity: 1; }
+.slow .stick i .fren { opacity: 1; }
+.slow .stick i .krank { opacity: 0; animation: none; }
 /* Diskler: saydam zemin, ince halka, simge. Asıl eylem sarıdır */
 .pad { --c: #14202b8c; --k: #fff; position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); opacity: var(--pa, .85); }
 .pad.jump { --c: #ffc629b8; --k: var(--gece); }
@@ -186,6 +198,8 @@ kbd {
 .ghost span { position: absolute; will-change: transform; }
 .ghost i { position: absolute; left: -33px; top: -6px; width: 66px; transform: rotate(var(--a)); transform-origin: 50% 6px; }
 .ghost svg { display: block; width: 100%; }
+.ghost[data-id=pedal] span { animation: it 1.5s infinite ease-in-out; }
+@keyframes it { 0%, 100% { transform: translateY(12px); } 35%, 80% { transform: translateY(-34px); } }
 .ghost[data-id=steer] span { animation: gezin 1.6s infinite ease-in-out; }
 @keyframes gezin { 0%, 100% { transform: translateX(calc(var(--d) * -1)); } 50% { transform: translateX(var(--d)); } }
 .ghost[data-id=hop] u, .ghost[data-id=trick] u { animation: dalga .8s infinite ease-out; }

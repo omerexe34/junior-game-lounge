@@ -12,6 +12,7 @@ export const SLOTS = [
   { id: 'fork', name: 'Fork', group: 'parca' },
   { id: 'shock', name: 'Shock', group: 'parca' },
   { id: 'brakes', name: 'Brakes', group: 'parca' },
+  { id: 'rotor', name: 'Discs', group: 'parca' },
   { id: 'tires', name: 'Tyres', group: 'parca' },
   { id: 'rims', name: 'Rims', group: 'parca' },
   { id: 'bar', name: 'Handlebar', group: 'parca' },
@@ -33,8 +34,8 @@ export const SLOTS = [
 // Eklem noktaları models/bike-spec.js'te. desc: ne işe yarar, en çok beş kelime.
 // Fabrika donanımı [fren, lastik]: br_orj ve ti_orj bu bisiklette hangi parçadır (worn). Sınıfına yakışanlar; yükseltmeye yer kalır.
 const KIT = {
-  marti: ['br_tel', 'ti_std'], yoruk: ['br_h2', 'ti_dirt'], keci: ['br_h2', 'ti_kaldirim'], cakal: ['br_h2', 'ti_kaldirim_s'], poyraz: ['br_h2', 'ti_dirt'], sahin: ['br_h4', 'ti_dh'],
-  kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim_s'], firtina: ['br_h4', 'ti_spear'], kackar: ['br_h4', 'ti_tan'], ida: ['br_pro', 'ti_spear'],
+  marti: ['br_tel', 'ti_std'], yoruk: ['br_h2', 'ti_dirt'], keci: ['br_h2', 'ti_kaldirim_s'], cakal: ['br_h2', 'ti_kaldirim_s'], poyraz: ['br_h2', 'ti_dirt'], sahin: ['br_h4', 'ti_dh'],
+  kartal: ['br_h4', 'ti_dh'], taklaci: ['br_h4', 'ti_kaldirim_s'], firtina: ['br_h4', 'ti_spear'], kackar: ['br_h4', 'ti_spear'], ida: ['br_pro', 'ti_spear'],
 };
 const B = (id, name, price, desc, stats, geo, colors, level = 1) => ({ slot: 'bike', id, name, price, desc, stats, geo, colors, kit: KIT[id], level });
 export const ITEMS = [
@@ -43,11 +44,11 @@ export const ITEMS = [
   B('yoruk', 'Ravine Zeno', 6500, 'Long stairs, forest trails',
     { speed: 54, accel: 60, jump: 52, air: 50, susp: 36, agility: 66 }, { wheelR: 0.37, wheelbase: 1.215, hta: 64.5, travelF: 0.15, travelR: 0, fork: 'single', shock: false, bars: 0.79, rise: 0.025, stem: 0.04 }, { frame: '#009a60', accent: '#f3e3bb', fork: '#ecdcb4' }),
   B('keci', 'Ferrum Billy Goat', 8500, 'Jumps, barspins, tailwhips',
-    { speed: 46, accel: 62, jump: 70, air: 82, susp: 32, agility: 85 }, { wheelR: 0.338, wheelbase: 1.06, hta: 69, travelF: 0.1, travelR: 0, fork: 'single', shock: false, bars: 0.76, rise: 0.07, stem: 0.04 }, { frame: '#e8e2d2', accent: '#d9532c', fork: '#17181a' }, 2),
+    { speed: 46, accel: 62, jump: 70, air: 82, susp: 32, agility: 85 }, { wheelR: 0.338, wheelbase: 1.06, hta: 69, travelF: 0.1, travelR: 0, fork: 'single', shock: false, bars: 0.76, rise: 0.07, stem: 0.04 }, { frame: '#e8ecef', accent: '#f2560a', text: '#121214', fork: '#f2560a' }, 2),
   B('cakal', 'Aspire Jackal 24', 11000, 'Walls, rails, stair gaps',
-    { speed: 42, accel: 74, jump: 80, air: 86, susp: 24, agility: 96 }, { wheelR: 0.31, wheelbase: 0.99, hta: 70.5, travelF: 0.08, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.09, stem: 0.04 }, { frame: '#e0b21c', accent: '#17181a', fork: '#17181a' }, 3),
+    { speed: 42, accel: 74, jump: 80, air: 86, susp: 24, agility: 96 }, { wheelR: 0.31, wheelbase: 0.99, hta: 70.5, travelF: 0.08, travelR: 0, fork: 'single', shock: false, bars: 0.74, rise: 0.09, stem: 0.04 }, { frame: '#ffce0a', accent: '#141517', fork: '#17181a' }, 3),
   B('poyraz', 'DR Ibex', 14000, 'Pedal up, fly down',
-    { speed: 64, accel: 66, jump: 58, air: 58, susp: 60, agility: 66 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.264, hta: 64, travelF: 0.17, travelR: 0.16, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#5a189a', accent: '#dfe2e8', text: '#dfe2e8', fork: '#5a189a' }, 3),
+    { speed: 64, accel: 66, jump: 58, air: 58, susp: 60, agility: 66 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.264, hta: 64, travelF: 0.17, travelR: 0.16, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#650aa2', accent: '#141517', text: '#f4f6fa', fork: '#650aa2' }, 3),
   B('sahin', 'Trax Recess', 19000, 'Park laps, big jumps',
     { speed: 64, accel: 64, jump: 74, air: 76, susp: 72, agility: 76 }, { wheelR: 0.352, wheelbase: 1.245, hta: 63.8, travelF: 0.18, travelR: 0.18, fork: 'single', shock: true, bars: 0.8, rise: 0.035, stem: 0.04 }, { frame: '#bf8f3f', accent: '#17181a', fork: '#17181b' }, 4),
   B('kartal', 'Ravine Newton', 24000, 'Big drops, roof to roof',
@@ -57,7 +58,7 @@ export const ITEMS = [
   B('firtina', 'DR Monday', 36000, 'Steep, rocky, race ready',
     { speed: 86, accel: 64, jump: 64, air: 58, susp: 92, agility: 58 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.285, hta: 63, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.03, stem: 0.05 }, { frame: '#e4e2d8', accent: '#36373b', text: '#c6c2b5', fork: '#e8480c' }, 7),
   B('kackar', 'Santa Luz Drifter', 45000, 'Light, goes anywhere',
-    { speed: 82, accel: 86, jump: 70, air: 70, susp: 74, agility: 82 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#1f4a40', accent: '#d9a066', fork: '#17181b' }, 8),
+    { speed: 82, accel: 86, jump: 70, air: 70, susp: 74, agility: 82 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#f24630', accent: '#3d0d2e', text: '#3d0d2e', fork: '#4d0a3a' }, 8),
   B('ida', 'Kubik 220', 60000, 'Fastest on race day',
     { speed: 97, accel: 84, jump: 84, air: 82, susp: 96, agility: 82 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.29, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#1557f2', accent: '#17181c', fork: '#c9a03c', text: '#ffffff' }, 10),
 
@@ -108,12 +109,19 @@ export const ITEMS = [
   { slot: 'helmet', id: 'he_karbon', name: 'Rox Rampart Carbon, Stealth', price: 12500, desc: 'Carbon shell, the strongest', style: 'full', model: 'rampa', guard: 34, colors: ['#1d1e22', '#17181b', '#e0ad32'], carbon: ['shell', 'shellD'], finish: ['parlak', 'mat'], level: 8 },
   { slot: 'helmet', id: 'he_karbon_deniz', name: 'Rox Rampart Carbon, Lagoon', price: 13500, desc: 'Carbon shell, the strongest', style: 'full', model: 'rampa', guard: 34, colors: ['#1d1e22', '#0fb5bd', '#ffffff'], carbon: ['shell'], tones: { shellD: '#0fb5bd' }, finish: ['parlak', 'parlak'], level: 9 },
 
-  { slot: 'goggles', id: 'go_yok', name: 'Gözlüksüz', price: 0, style: 'none' },
-  { slot: 'goggles', id: 'go_seffaf', name: 'Şeffaf cam', price: 0, style: 'goggle', model: 'armeha', frame: '#22252a', lens: '#cfe3ea' },
-  { slot: 'goggles', id: 'go_turuncu', name: 'Turuncu cam', price: 900, style: 'goggle', model: 'yariskan', frame: '#f4efe2', lens: '#ff7a1c' },
-  { slot: 'goggles', id: 'go_mavi', name: 'Mavi ayna', price: 1400, style: 'goggle', model: 'armeha', frame: '#17181a', lens: '#2f8fe0' },
-  { slot: 'goggles', id: 'go_altin', name: 'Altın ayna', price: 1700, style: 'goggle', model: 'armeha', frame: '#f4efe2', lens: '#e0a526' },
-  { slot: 'goggles', id: 'go_begonvil', name: 'Pembe ayna', price: 1700, style: 'goggle', model: 'yariskan', frame: '#17181a', lens: '#d8327f' },
+  // Gözlükler: frame çerçeve, arm kol ve burun siperi, accent küçük parçalar, lens [ana renk, yandan bakınca beliren renk], strap [zemin, yazı, vurgu] (src/models/gear/gozluk.js)
+  { slot: 'goggles', id: 'go_yok', name: 'No goggles', price: 0, style: 'none' },
+  { slot: 'goggles', id: 'go_seffaf', name: '99% Racecrew, Clear', price: 0, desc: 'Clear lens, nose guard', style: 'goggle', model: 'yaris', clear: true, frame: '#1a1c20', arm: '#1a1c20', accent: '#ff5a1a', lens: ['#dcebf0', '#ffffff'], strap: ['#17181c', '#f6f6f4', '#ff5a1a'] },
+  { slot: 'goggles', id: 'go_turuncu', name: '99% Racecrew, Tangerine', price: 900, desc: 'Mirror lens, nose guard', style: 'goggle', model: 'yaris', frame: '#f3f3f0', arm: '#ff5a12', accent: '#17181c', lens: ['#ff3d14', '#ffc21a'], strap: ['#f3f3f0', '#17181c', '#ff5a12'] },
+  { slot: 'goggles', id: 'go_limon', name: '99% Racecrew, Acid', price: 1000, desc: 'Mirror lens, nose guard', style: 'goggle', model: 'yaris', frame: '#17181c', arm: '#d8f21c', accent: '#17181c', lens: ['#12a66a', '#d6ee2a'], strap: ['#d8f21c', '#17181c', '#17181c'] },
+  { slot: 'goggles', id: 'go_begonvil', name: '99% Racecrew, Blossom', price: 1100, desc: 'Mirror lens, nose guard', style: 'goggle', model: 'yaris', frame: '#2a1b46', arm: '#ff3d94', accent: '#19d3c5', lens: ['#e02a8a', '#7a3cff'], strap: ['#2a1b46', '#ffffff', '#ff3d94'] },
+  { slot: 'goggles', id: 'go_duman', name: 'Knott Outlook, Smoke', price: 1200, desc: 'Big lens, quick change', style: 'goggle', model: 'ufuk', frame: '#1b1d21', arm: '#1b1d21', accent: '#ffd400', lens: ['#5d6670', '#c4ccd4'], strap: ['#1b1d21', '#f4f4f2', '#ffd400'] },
+  { slot: 'goggles', id: 'go_buzul', name: 'Knott Outlook, Glacier', price: 1400, desc: 'Big lens, quick change', style: 'goggle', model: 'ufuk', frame: '#f2f4f5', arm: '#f2f4f5', accent: '#0fb5c9', lens: ['#1c9fd8', '#7ff0dc'], strap: ['#f2f4f5', '#0d3a63', '#0fb5c9'] },
+  { slot: 'goggles', id: 'go_yanardag', name: 'Knott Outlook, Volcano', price: 1500, desc: 'Big lens, quick change', style: 'goggle', model: 'ufuk', frame: '#c4161f', arm: '#17181c', accent: '#ffffff', lens: ['#d8241c', '#ff9a2a'], strap: ['#c4161f', '#ffffff', '#17181c'] },
+  { slot: 'goggles', id: 'go_acik', name: '99% Armeda, Clear', price: 1600, desc: 'Frameless clear lens', style: 'goggle', model: 'armeda', clear: true, frame: '#eef0f1', arm: '#eef0f1', accent: '#1450c8', lens: ['#dcebf0', '#ffffff'], strap: ['#eef0f1', '#1450c8', '#ff3b22'] },
+  { slot: 'goggles', id: 'go_mavi', name: '99% Armeda, Ocean', price: 1700, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#17181c', arm: '#17181c', accent: '#1f6fe5', lens: ['#1668e0', '#18d6c0'], strap: ['#17181c', '#ffffff', '#1f6fe5'] },
+  { slot: 'goggles', id: 'go_altin', name: '99% Armeda, Gold', price: 1900, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#17181c', arm: '#17181c', accent: '#e0a526', lens: ['#d9951a', '#fff0a0'], strap: ['#f3f2ec', '#17181c', '#e0a526'] },
+  { slot: 'goggles', id: 'go_alev', name: '99% Armeda, Ember', price: 2100, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#ff4a1c', arm: '#ff4a1c', accent: '#17181c', lens: ['#e8301a', '#b03cff'], strap: ['#ff4a1c', '#ffffff', '#17181c'] },
 
   // style: 'none' | 'vest' (forma altı ince yelek) | 'chest' (forma üstü sert göğüslük) | 'suit' (omuz+dirsek dahil)
   { slot: 'armor', id: 'ar_yok', name: 'Göğüslüksüz', price: 0, style: 'none', guard: 0 },

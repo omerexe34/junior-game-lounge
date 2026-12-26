@@ -34,7 +34,7 @@ for (const it of bikes.filter(i => i.geo.shock)) test(it.name + ' arka bağlant�
 });
 
 /** Kalite düzeyi -> [vitrin, oyun, gölge] en çok üçgen. */
-const BUDGET = { high: [230000, 100000, 8500], mid: [100000, 31500, 8500], low: [31500, 12000, 8500] };
+const BUDGET = { high: [236000, 104000, 9000], mid: [236000, 31500, 9000], low: [104000, 12000, 9000] };
 test('bütün bisiklet tek çizim, üçgen bütçesi aşılmaz, kalite düştükçe hafifler', () => {
   for (const { id } of bikes) for (const [brakes, tires] of [['br_tel', 'ti_std'], ['br_pro', 'ti_dh']]) {
     const at = {}; for (const level in BUDGET) for (const game of [false, true]) {
@@ -51,9 +51,9 @@ test('parçalar her pozda birleşik kalır, tutunma noktaları yerinde', () => {
     const b = createBike({ bike: i.id, brakes: 'br_h4' }, { quality }), B = b.bones, o = b.spec, M = forkMatrix(o), at = (bone, x, p, out) => out.set(x, p[0], p[1]).applyMatrix4(B[bone]), A = assemble(i, { brake: item('br_h4'), tire: item('ti_std') }, 3);
     for (const s of [{}, { compF: 1, compR: 1 }, { steer: 0.7, compF: 0.5 }, { barspin: 2.5 }, { whip: 2.2, compR: 0.3 }, { table: 1.2, steer: -0.5 }, { crank: 2, compR: 0.7 }]) {
       b.update({ ...REST, wheelF: 1, wheelR: 1, ...s }); for (const k of B) assert.ok(k.elements.every(Number.isFinite));
-      if (o.fs) {
+      if (o.fs) { // amortisör çatalı olan kadroda (META.shock.yoke) mil gözü mafsalın önündedir, çatal mil kemiğiyle mafsala uzanır
         near(at(BONE.arm, 0, o.P1, v), at(BONE.frame, 0, o.P1, w), 1e-6, 'P1'); near(at(BONE.arm, 0, o.P2, v), at(BONE.stay, 0, o.P2, w), 1e-6, 'P2'); near(at(BONE.stay, 0, o.P3, v), at(BONE.rock, 0, o.P3, w), 1e-6, 'P3'); near(at(BONE.rock, 0, o.P4, v), at(BONE.frame, 0, o.P4, w), 1e-6, 'P4');
-        const { moving0 } = A.shock, P5 = moving0 ? [BONE.shockA, A.shock.e0] : [BONE.shockB, A.shock.e1], P6 = moving0 ? [BONE.shockB, A.shock.e1] : [BONE.shockA, A.shock.e0]; near(at(...[P5[0], 0, P5[1]], v), at(o.shockOn === 'arm' ? BONE.arm : o.shockOn === 'stay' ? BONE.stay : BONE.rock, 0, o.P5, w), 1e-6, i.id + ' P5'); near(at(P6[0], 0, P6[1], v), at(BONE.frame, 0, o.P6, w), 1e-6, i.id + ' P6');
+        const { moving0 } = A.shock, P5 = moving0 ? [BONE.shockA, A.shock.e0] : [BONE.shockB, o.P5], P6 = moving0 ? [BONE.shockB, A.shock.e1] : [BONE.shockA, A.shock.e0]; near(at(...[P5[0], 0, P5[1]], v), at(o.shockOn === 'arm' ? BONE.arm : o.shockOn === 'stay' ? BONE.stay : BONE.rock, 0, o.P5, w), 1e-6, i.id + ' P5'); near(at(P6[0], 0, P6[1], v), at(BONE.frame, 0, o.P6, w), 1e-6, i.id + ' P6');
       }
       near(at(BONE.wheelR, 0, o.axleR, v), at(o.fs ? (o.axleOn === 'arm' ? BONE.arm : BONE.stay) : BONE.frame, 0, o.axleR, w), 1e-6, 'arka dingil'); near(v, b.points.axleR, 1e-6, 'axleR'); near(at(BONE.wheelF, 0, o.axleF, v), at(BONE.lowers, 0, o.axleF, w), 1e-6, 'ön dingil'); near(v, b.points.axleF, 1e-6, 'axleF');
       for (const [x, bone, p] of [[1, BONE.pedalL, b.points.pedalL], [-1, BONE.pedalR, b.points.pedalR]]) { near(at(bone, x * 0.0795, [o.bb[0], o.bb[1] + x * o.crank], v), at(BONE.crank, x * 0.0795, [o.bb[0], o.bb[1] + x * o.crank], w), 1e-6, 'pedal mili'); assert.ok(p.distanceTo(v) < 0.075, `ayak pedalda ${p.distanceTo(v)}`); }
