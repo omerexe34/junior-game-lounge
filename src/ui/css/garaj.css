@@ -1,6 +1,6 @@
 /* Garaj: solda sahne, dibinde koyu künye; sağda beyaz raf. Gözler bitişiktir, araları ince çizgi; seçilen koyu. Uzun listede son sıra yarım görünür: altta devamı olduğu anlaşılır */
 .garaj { --pano: clamp(19rem, 42vw, 24rem); --goz: 6.2rem; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--pano); place-items: stretch; padding: 0; background: none; }
-.garaj .ust { grid-area: 1 / 1; justify-content: space-between; pointer-events: none; }
+.garaj .ust { grid-area: 1 / 1; justify-content: space-between; gap: .25rem; pointer-events: none; }
 .garaj .ust > * { pointer-events: auto; }
 .garaj .cuzdan { height: calc(var(--ust) + var(--st)); padding: calc(var(--st) + .1rem) .9rem 0 1.2rem; clip-path: polygon(.8rem 0, 100% 0, 100% 100%, 0 100%); }
 .sahne { position: absolute; inset: 0; touch-action: none; }
@@ -28,7 +28,7 @@
 .urun .thumb { flex: 1; grid-template: minmax(0, 1fr) / minmax(0, 1fr); width: 100%; min-height: 0; padding-top: .2rem; }
 .urun[aria-selected=true] .thumb { margin-bottom: .25rem; padding-top: 0; background: var(--ak); }
 .urun .thumb.senin { place-items: center start; }
-.ad { font: 600 var(--y1)/1.05 var(--yazi); color: var(--hafif); }
+.ad { overflow-wrap: anywhere; font: 600 var(--y1)/1.05 var(--yazi); color: var(--hafif); }
 .kanca .ad { font-weight: 800; color: var(--metin); }
 .urun .fiyat, .urun .takili, .urun > .senin { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 .3rem; min-height: var(--d1); }
 .urun .takili, .urun > .senin { justify-content: flex-start; }
@@ -64,6 +64,7 @@
 .kunye h3 { max-width: calc(100% + var(--sol)); margin-left: calc(var(--sol) * -1); padding: .9rem 1.4rem .1rem var(--sol); font: 700 var(--d4)/.9 var(--iri); background: var(--zemin); clip-path: polygon(0 0, 100% 0, calc(100% - .25rem) var(--adim), calc(100% - .25rem) 100%, 0 100%); }
 .kunye h3.uzun { font-size: var(--d3); }
 .yani { flex: 1 1 8.5rem; display: flex; flex-wrap: wrap; gap: 0 .6rem; min-width: 0; padding-top: calc(var(--adim) + .45rem); font-size: var(--y1); line-height: 1.2; }
+.boylu .yani { flex-basis: 100%; padding-top: .4rem; }
 .yani p { color: var(--hafif); }
 .rakamlar { flex: 1 0 100%; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: .7rem; }
 .rakamlar > div { min-width: 0; padding-left: .6rem; border-left: 1px solid var(--cizgi); }
@@ -77,18 +78,18 @@
 .yap .ok { --at: 36%; flex: 100 1 9rem; flex-wrap: nowrap; align-items: center; justify-content: space-between; width: auto; min-height: calc(4.6rem + var(--sb)); padding: calc(var(--adim) + .1rem) calc(var(--sr) + 1.25rem) calc(.35rem + var(--sb)) 1.1rem; }
 .yap .fiyat { font-size: var(--d4); line-height: .8; }
 .yap .fiyat s { margin-right: .5rem; font: 700 var(--d1)/1 var(--iri); }
-.cift .btn { flex-grow: 0; margin-top: 1rem; }
+.cift .btn { margin-top: 1rem; }
 .cift .ok b { font-size: var(--d4); }
 .cift .fiyat { font-size: var(--d3); }
-.eksik { flex: 1 1 auto; display: flex; align-items: center; min-height: max(48px, 3.4rem); padding: .2rem .9rem 0; font: 700 var(--d2)/.95 var(--iri); background: var(--hucre); }
-.eksik + .btn { flex-grow: 0; color: var(--ak); background: var(--ink); }
-.eksik { box-shadow: 0 1rem 0 0 var(--hucre); }
-.eksik + .btn { box-shadow: 0 1rem 0 0 var(--ink); }
-.eksik ~ .ok { flex-basis: 100%; position: relative; }
+.eksik { flex: 100 1 auto; display: flex; align-items: center; min-height: max(48px, 3.4rem); padding: .2rem .9rem 0; font: 700 var(--d2)/.95 var(--iri); background: var(--hucre); box-shadow: 0 1rem 0 0 var(--hucre); } /* rengi, altındaki işin alçak basamağının üstüne iner */
+.eksik + .btn { color: var(--ak); background: var(--ink); box-shadow: 0 1rem 0 0 var(--ink); }
+.eksik ~ .ok { flex-basis: 100%; }
 
 @media (max-width: 660px) and (min-aspect-ratio: 1/1) {
   .asili.boyalar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .rad { padding: 0 .6rem; }
+  .garaj .cuzdan { padding-right: .5rem; padding-left: 1rem; }
+  .yani { flex-basis: 100%; padding-top: .3rem; }
   /* Dar künyede sayılar çizelge olur: adı solda, sayısı sağda */
   .rakamlar { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; margin-top: .4rem; }
   .rakamlar > div, .rakamlar > div:first-child { display: flex; align-items: center; justify-content: space-between; gap: .3rem; min-height: 1.45rem; padding: 0; border: 0; border-top: 1px solid var(--cizgi); }
@@ -98,6 +99,8 @@
 }
 @media (max-height: 350px) {
   .garaj { --goz: 6rem; }
+  .yap .ok { min-height: calc(max(60px, 4rem) + var(--sb)); }
+  .eksik, .yap .btn { min-height: calc(48px + var(--sb)); }
   .kunye { padding-bottom: calc(.5rem + var(--sb)); }
 }
 @media (max-aspect-ratio: 1/1) {
