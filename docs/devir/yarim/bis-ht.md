@@ -37,11 +37,16 @@
 - Arka üçgen iki tek parça `Relief` kol (`SOL`, `SAG`): üst maşa, dropout ve alt maşa bir arada, orta düzlem dingilden uzaklığa bağlı (`XSS`, `XCS`). Kırımlar telefon düzeyinde de keskin kalır.
 - Gölge lekesi: hortum ağzı ve zırh gibi üstte duran parçanın çevresine `_halka` / `_agiz` çizgisi konur; yoksa altta kalan köşenin gölgesi bütün yanağa yayılır. Bir ağın köşesi başka parçanın içinde kalıyorsa uzak düzeyde yüz kararır.
 - Boya: `paint.js` içinde fabrika yüzeyi `ipek` (ipek mat altında ince metal). Maşa krem, iç boru altın.
-- Kalan: `cakal`.
 
 ## Ferrum Billy Goat (keci) bitti, denetimden geçti
 - `bikes/keci.py`: düz ince yuvarlak borular (alt 40, üst 34, sele 31.8 mm), üst maşalar üst borunun eğimini sürdürür (`_SSP`) ve kubbe uçla kapanır, boğazda üç delikli küçük levha, alt borunun karnında sarma takviye (`sar`).
 - Krom: `STYLE.keci.finish = 'krom'`; iki gölgelendirici de `GLSL_KROM` (model-material.js) ile ufkun altına ince koyu çizgi koyar. Çizgi geniş olursa yana bakan yüzeyler boyasız alüminyum gibi grileşir. Uzakta çizgi yayılır, yoksa ince boru noktalanır: masaüstünde `fwidth`, telefonda (türev yasak) köşede `wide`, `vM.w` ile taşınır.
 - Kromda pürüzlü ağ hemen sırıtır: kulak ve dropout `M.plate`, bilezik `lathe`; SDF yalnız borularda. Dikiş kromdan mattır.
 - Yuvarlak boruda yazı boyu borunun üçte ikisini geçmesin (`bike-art.js` keci), yoksa kenarda uzar.
-- Kalan: `cakal`.
+
+## Aspire Jackal 24 (cakal) bitti, denetimden geçti
+- `bikes/cakal.py`: üst borunun sırtı (`UST`) ve alt borunun karnı (`ALT`) `Yol` eğrisidir: noktanın eğriye uzaklığı `d`, boyuna yeri `s`; kırımlar ve kenarlar eğriye koşut gider. Üst maşa sırtın çizgisini dingile kadar sürdürür.
+- Arka üçgen Ravine Zeno'daki gibi iki tek parça kol; dropout'ta arkaya açılan yatay yarık (`YARIK`), siyah freze zincir gergisi, kaliper üst maşanın sırtında (`fren`).
+- Sele: `KIT.cakal.short` seleyi boyuna kısaltır ve biraz daraltır (`bike-build.js` `seatM`), yoksa alçak selenin arkası 24 inç lastiğe değer. Takılan başka sele için de geçerlidir.
+- Pencere kafaya kadar açıktır: alt boru kafanın altında bükülür (`ALT`), boğazı içeri çekik `_perde` kapatır. Borular öne doğru kalınlaştırılırsa pencere kapanır ve ön yarı tek sarı takoz gibi görünür.
+- Alt boru yazısı `p` harfinin kuyruğu kırpılmayacak boydadır; büyütülürse ad okunmaz.
