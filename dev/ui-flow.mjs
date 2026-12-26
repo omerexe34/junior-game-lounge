@@ -39,7 +39,7 @@ export default async function (h) {
   ok(!under.length, 'çentikli telefonda kumanda ve göstergeler güvenli alanda açılır', under.join(' | '));
 
   if (touch) {
-    const hop = async () => { const b = await page.locator('.touch-ui .pad.jump').boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await run(60); return h.eval(() => __kabuk.buzz); };
+    const count = () => h.eval(() => __kabuk.buzz), hop = async () => { const n = await count(), b = await page.locator('.touch-ui .pad.jump').boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); for (let i = 0; i < 12 && await count() === n; i++) await run(100); return count(); }; // erken basılan zıplama dudakta yapılır (assist.js early)
     await run(200); const z1 = await hop(); await h.eval(() => __game.store.setting('buzz', false)); await run(900); const z2 = await h.eval(() => __kabuk.buzz), z3 = await hop(); ok(z1 > 0 && z3 === z2, 'titreşim kabuktan gelir, ayardan kapanır', `${z1} kez`); await run(900);
   }
 

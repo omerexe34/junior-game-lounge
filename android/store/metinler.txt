@@ -26,12 +26,12 @@ NELER VAR
 
 Kaskını tak, basamakları say, bırak kendini.
 
-YENİLİKLER (2.2.0, en çok 500 karakter)
-Merdivene tam oturan iniş: sahanlıkta zıpla, iki teker basamağa aynı anda otursun. Tok ses, çift titreşim, arka arkaya oturdukça büyüyen puan.
-Merdivenden merdivene uçuş: ilk kolu aş, ikinciye in.
-Damdan dama atlayışlara ahşap iniş rampaları.
-Tekerler basamakta gerçekten yuvarlanır, sürücünün bedeni canlandı, kamera yumuşadı.
-Uygulamadan çıkıp dönünce kaldığın yerden devam.
+YENİLİKLER (2.3.0, en çok 500 karakter)
+Baştan çizilen ekranlar: garaj, harita, işler ve ayarlar sokak tabelası gibi, sözler kısa.
+Yeni görüntü: ağaçlar, çimen, toprak yollar, duvar dipleri ve gün ışığı yenilendi.
+Daha akıcı: oyun telefonun gücünü kendi ölçer, kare hızını sabit tutar.
+Sürüş: hız rüzgârla kesilir, lastik kayar ve tutar, uzun uçuşta beden açılır.
+Merdivene iniş: iki teker aynı anda oturur, ilk kolu aşıp ikinciye de inebilirsin.
 
 KATEGORİ
 Oyun > Spor
