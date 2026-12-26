@@ -42,7 +42,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     slam: { n: 0, v: 0, f: 0.5, air: false }, // yere çarpış: n sayaç, v yüzeye dik hız (m/s), f ön tekerin payı (0 yalnız arka, 1 yalnız ön), air: uçuştan indi (yoksa merdivenin dibi). Görünen ağırlık (wheels.js, rider-pose.js) buradan gelir
     lift: { t: 9, k: 0 }, // zıplayış: basıldığından beri geçen süre (sn), gücü 0..1
     pop: 4.5, aim: { on: false, yaw: 0, g: 1, nx: 0, ny: 1, nz: 0 }, // pop: tam boy zıplayışın hızı (m/s), aim: merdivene oturan uçuş (assist-fly.js): bisikletin döneceği yön, inilecek kolun dikmesi (n), düşüşün kaç kat hızlandığı (g)
-    turnMax: 2.9, hold: 9.5, hard: 9, vmax: 8, stop: 5, // hold: lastiğin virajda tuttuğu en büyük yanal ivme (m/s²); o anki en yüksek dönüş hızı (rad/s), kaza yaptıran iniş hızı, düz yol hızı (m/s), tam frenle yavaşlama (m/s²; yokuş aşağı ve kumda azalır)
+    turnMax: 2.9, hold: 9.5, strike: 0.7, hard: 9, vmax: 8, stop: 5, // hold: lastiğin virajda tuttuğu en büyük yanal ivme (m/s²); o anki en yüksek dönüş hızı (rad/s), kaza yaptıran iniş hızı, düz yol hızı (m/s), tam frenle yavaşlama (m/s²; yokuş aşağı ve kumda azalır)
     stair: { k: 0, n: 0, drop: 0, step: 0, rate: 0, t: 0, on: false, every: 0, next: -1, last: -1 }, // merdiven inişi: k 0..1 yumuşak varlık, n inilen basamak, drop inilen yükseklik, step ön tekerin basamak sayacı (kesirli), rate basamak/sn; every, next, last ortak vuruşun sayacı (stair-beat.js)
     rules: { ...RULES.pro }, obstacles, comeback: null, // comeback: assist.js'in seçtiği dönüş yeri {ok,x,y,z,yaw,speed}
   };
@@ -223,14 +223,14 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       t.copy(f).addScaledVector(n, -f.dot(n)).normalize(); s.crossVectors(n, t); // s = sol
       let vf = P.vel.dot(t), vl = P.vel.dot(s); const vN = P.vel.dot(n); if (Math.abs(vf) > 1) vf += Math.sign(vf) * loss; const av = Math.abs(vf);
       const vmax = 6.2 + st.speed * 0.062, acc = 3.1 + st.accel * 0.038;
-      // Pedal: güç ayağın bastığı yerde doğar (krank yatayken), dipte söner; hız vuruş vuruş artar. Derin yatarken çevrilmez, pedal yere çarpar
-      const push = input.pedal && (av < 3 || Math.abs(P.lean) < 0.64); if (push && !P.brake && !P.pedaling) P.crank = Math.round(P.crank / Math.PI) * Math.PI; P.pedaling = push && !P.brake; // ilk vuruş hep yatay koldan: süzülen sürücünün ayakları yataydır
-      if (push && vf < vmax * 1.02) { const up = Math.max(0, G * Math.sin(slope)); vf += (acc * (0.35 + 1.3 * Math.cos(P.crank) ** 2) * (1 - Math.pow(sat(vf / vmax), 3)) + (vf < 1.8 ? up * 0.95 + 1 : 0)) * dt; }
+      // Pedal: güç ayağın bastığı yerde doğar (krank yatayken), dipte söner; hız vuruş vuruş artar. Hızlı virajda derin yatarken çevrilmez, pedal yere çarpar; ağır hızda dar dönerken çevrilir
+      P.strike = lerp(0.76, 0.6, smooth(5, 7.5, av)); const push = input.pedal && (av < 3 || Math.abs(P.lean) < P.strike); if (push && !P.brake && !P.pedaling) P.crank = Math.round(P.crank / Math.PI) * Math.PI; P.pedaling = push && !P.brake; // ilk vuruş hep yatay koldan: süzülen sürücünün ayakları yataydır
+      if (push && vf < vmax * 1.02) { const up = Math.max(0, G * Math.sin(slope)); vf += (acc * (0.42 + 1.56 * Math.cos(P.crank) ** 2) * (1 - Math.pow(sat(vf / vmax), 3)) + (vf < 1.8 ? up * 0.95 + 1 : 0)) * dt; }
       if (input.push > 0 && vf > 0 && vf < input.push) vf = Math.min(input.push, vf + 3.4 * dt); // yardım: transferin istediği hıza son metrelerde asılır
       const brake = clamp(input.brake, 0, 1); P.brake = brake; P.stop = (4 + st.brake * 0.075) * gripK + roll + G * Math.sin(slope);
       if (brake > 0) { if (vf > 0.15) vf = Math.max(0, vf - (4 + st.brake * 0.075) * brake * gripK * dt); else if (!input.pedal && slope > -0.35 && P.stopT > 0.35) vf = Math.max(vf - 3 * dt, -1.9); }
       P.stopT = brake > 0.5 && vf < 0.15 ? P.stopT + dt : 0; const res = (roll + (0.0046 + rough + P.stair.k * Math.max(0.0036, 0.0204 - 0.06 * tr)) * av * av) * dt; /* hava direnci gerçek bisikletinki kadar: merdivenden kazanılan hız düzlükte hemen erimez. Basamaklar hızı yer; uzun süspansiyon daha az kaptırır */ vf = Math.abs(vf) < res ? 0 : vf - Math.sign(vf) * res;
-      if (scrub > 0) { vf *= Math.exp(-0.17 * dt / 0.4); scrub -= dt; } // savruk inişin bedeli
+      if (scrub > 0) { vf *= Math.exp(-0.41 * dt); scrub -= dt; } // savruk inişin bedeli: toparlanana dek toplam beşte bir
       const wade = sat(-Math.max(hm.y, P.pos.y) / 0.45); if (wade) vf /= 1 + wade * (1.5 + 1.8 * Math.abs(vf)) * dt; // sığ su tekeri tutar: kumsaldan giren bisiklet batmadan durur (rampanın ucunda altı deniz olan bisiklet suda değildir)
       if (!input.pedal && !brake && av < 0.5 && Math.abs(slope) < 0.5) vf = damp(vf, 0, 12, dt);
       const turning = input.pivot && av < 1.7, hang = turning && over(input.pivot * 2.7 * dt, hb, wb, yf, yr); if (hang) vf = Math.max(vf - 9 * dt, -1.1); // önce geri çeker, sonra döner
