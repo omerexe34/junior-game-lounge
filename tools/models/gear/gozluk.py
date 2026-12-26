@@ -26,7 +26,7 @@ def kusak(G, eye):
     """(istasyon, sıra, 3): yarım kuşak; orta çizgide yön aynalanır."""
     v, n, t = K.loft(G, eye); n[np.abs(v[:, 0]) < 1e-7, 0] = 0; return v, M.unit(n), t
 def cerceve(H, ad):
-    o = MODEL[ad]; Kf = yuz.Kafa(yuz.biciml(H)); p = SPart(ad, H.rig); p.opt = {'scale': [(.2, 1), (.2, 1), .3, .3], 'floor': .15, 'alone': True, 'own': True}; dis = np.array([0, 1.64, 1.2])
+    o = MODEL[ad]; Kf = yuz.Kafa(yuz.biciml(H)); p = SPart(ad, H.rig); p.opt = {'ilk': 1, 'scale': [(.2, 1), (.2, 1), .3, .3], 'floor': .15, 'alone': True, 'own': True}; dis = np.array([0, 1.64, 1.2])
     for keep, n in ((1, 27), (7, 17), (5, 9)):
         P, m = kenar(o, n); th = np.degrees(np.arctan2(P[:, 1] - 1.642, P[:, 0])); th[0], th[-1] = 90, -90; T = K.tabla(TEMAS, th); a = np.radians(T[:, 0]); D = Kf.P(a, T[:, 1], .0008); D[[0, -1], 0] = 0; at = lambda d, w: yuzey(o, *(P + m * d).T, w); en = o['en'] * np.interp(th, [-90, -75, -55, 0, 60, 90], [.75, .75, 1, 1.15, 1, .9]); on = o['on']
         ic, sirt, om, dk = at(en[:, None], .0014), at(en[:, None], -on * .6), at(en[:, None] * .30, -on), at(0, .0012); arka = dk * .52 + D * .48 + np.c_[0 * a, 0 * a, 0 * a]; ar = at(-.0008, o['derin']); arka = np.where((np.linalg.norm(ar - dk, axis=1) < np.linalg.norm(arka - dk, axis=1))[:, None], ar, arka); k = arka + M.unit(np.r_[[[0, 0, 0]], [[0, 0, 0]] * (n - 1)] + np.c_[np.stack([m[:, 0], m[:, 1]], 1), 0 * a]) * .0030; k[[0, -1], 0] = 0; orta = k * .45 + D * .55 + (k - np.array([0, 1.64, .09])) * .035; orta[[0, -1], 0] = 0; b = D + np.c_[m, 0 * a] * .0070; b = Kf.P(np.arctan2(b[:, 0], b[:, 2] - Kf.ZO), b[:, 1], -.003); b[[0, -1], 0] = 0
@@ -49,13 +49,14 @@ def kol(p, o, keep):
     for m in ((a, b, r) if keep == 1 else (a, r)): m = m if m is not a or True else m; t = K.bake.simplify(np.asarray(m[0]), np.asarray(m[1]), m[2], .0003 if keep == 1 else .0008, .003); q = K.pick((m[0], m[1], t), np.ones(len(t), bool)); p.both(q, 'frameB', keep, w='head')
     if keep != 1: p.both((b[0], b[1], b[2]), 'frameB', keep, w='head') if a[1][:, 0].mean() < 0 else None
 def cam(H, ad):
-    o = MODEL[ad]; p = SPart(ad + '.cam', H.rig); p.opt = {'scale': [(.2, 1), (.2, 1), .4, .4], 'floor': .55, 'alone': True}
+    o = MODEL[ad]; p = SPart(ad + '.cam', H.rig); p.opt = {'ilk': 1, 'scale': [(.2, 1), (.2, 1), .4, .4], 'floor': .55, 'alone': True}
     for keep, n, ic in ((1, 27, .015), (7, 17, .026), (5, 9, .05)):
         P, m = kenar(o, n); q = P + m * (o['en'] - .0004); q[[0, -1], 0] = 0; q[:, 0] = toU(q[:, 0]); L = K.Plan(); L.add('dis', q); y = np.linspace(q[-1, 1], q[0, 1], (5, 3, 2)[(1, 7, 5).index(keep)]); L.add('orta', np.stack([0 * y, y], 1)); L.weld(); D = shapely.Polygon(q).buffer(0); Q, T = L.mesh(D, ic, rim=0); v = yuzey(o, R * np.sin(Q[:, 0] / R), Q[:, 1], .0006); v[Q[:, 0] < 1e-9, 0] = 0; nn = M.unit(np.stack([v[:, 0], (v[:, 1] - YC) * R / o['RV'], v[:, 2] - ZC], 1)); g = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]]); T = T[:, ::-1] if g[:, 2].sum() < 0 else T; f = (v, nn, T); g = M.mirror(f); p.add(f, 'lens', keep, w='head', uv=uv(f[0])); p.add(g, 'lens', keep, w='head', uv=uv(g[0]))
     return p
 
 
 PARTS = {'armeha': lambda H: cerceve(H, 'armeha'), 'armeha.cam': lambda H: cam(H, 'armeha'), 'yariskan': lambda H: cerceve(H, 'yariskan'), 'yariskan.cam': lambda H: cam(H, 'yariskan')}
+META = {'ilk': 1}
 KAYNAK = ('gear/kabuk.py', 'gear/yuz.py', 'human/yuz.npz')
 SKIN = True
 VIEWS = {'on': ((.50, .06, .80), (0, 1.640, .08), 16, 'head'), 'cephe': ((0, .02, .95), (0, 1.636, .08), 16, 'head'), 'yan': ((.95, .10, .30), (0, 1.640, .08), 18, 'head')}
