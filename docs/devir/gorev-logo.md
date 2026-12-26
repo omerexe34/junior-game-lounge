@@ -14,3 +14,7 @@ The player chose the name on 26 December, 17:44 UTC: "Let it be Stepdown Freerid
 **Where it goes:** `tools/arayuz/logo.py` writes `src/ui/logo.js` (title, loading page); `tools/android/icon.svg` and `icons.mjs` write all app icons, splash and shop icon; name on jerseys through `print('STEPDOWN')`.
 
 **17:55 UTC, the player about the logo with the rider (concept b, in the game since then): "No, the logo is not good, give me a prompt, I will have it made by another tool."** He got a prompt (only the word STEPDOWN, no FREERIDE, realistic rider or none, no cartoon). When his picture comes: put it into the title and loading page and make the app icons from it. Until then concept b stays.
+
+**18:00 UTC: the player showed six concepts made by another tool.** Recommended to him: concept 4 (realistic rider flying over the word, dark ramp under it), in white and yellow, both words straight, no thin parts. He was given a second prompt. His final files (logo with empty background, square icon) replace concept b in the title, the loading page and the app icons. The Turkish narrator: the first four voices were "too artificial"; six friend-like voices were sent, he chooses a number.
+
+**18:12 UTC: the player sent the final logo; it is in the game.** Traced to lines in tools/arayuz/logo.svg; the icon uses his rider in white on blue above a step that goes DOWN (his sheet had a black rider, hard to see on blue, and a step going up). Done.

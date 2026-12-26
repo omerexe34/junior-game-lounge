@@ -135,11 +135,12 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
     const d0 = o.b + HB + 0.4, d1 = Math.max(d0, len) + 1.2; for (let d = d0; d < d1; d += 0.4) if (wet(d, 0)) return true; return wet(d1, 0.8) || wet(d1, -0.8); // iskelenin kenarı boyunca da atlanmaz
   }
   /** Dudağa az kala basılan Zıpla dudağa saklanır: hemen zıplasa rampayı aşar, dudağın ardındaki boşluğa kısa düşerdi. Parmak kalksa da geçerlidir. */
-  let pressed = false, saved = false, buffer = 0, owed = 0; // buffer: inmeden az önce basıldı (physics.js POP), owed: istenen kalkışı fizik henüz yapmadı (yerine yeni konan bisiklet bir an zıplamaz)
+  let crisp = false, pressed = false, saved = false, buffer = 0, owed = 0; // buffer: inmeden az önce basıldı (physics.js POP), owed: istenen kalkışı fizik henüz yapmadı (yerine yeni konan bisiklet bir an zıplamaz)
+  const CRISP = 0.012, feat = () => lines.transfers.some(({ t, lipX, lipZ }) => t.feat && Math.abs(P.pos.z - lipZ) < 1.8 && Math.abs(P.pos.x - lipX) < t.from.w / 2); // sn: üçlünün dudağında tam kenarda basan kendi gücüyle, tam boy uçar
   function early(input, dt) {
     if (!rules.pop) { pressed = !!input.jump; return; } if (owed > 0) { owed -= dt; if (P.lift.t > 0.2) launch(1); else owed = 0; } const lip = Math.min(sure < 90 ? sure - (L.fly >= 1 ? dt * 1.5 : EDGE) : 99, L.fly >= 1 ? fit.edge(P.speed) - dt * 1.2 : 99), near = lip > 0 && lip < (lines.cur?.kind === 'transfer' ? HOLD : SAVE), now = buffer > 0 || input.jump && !pressed;
-    if (near && now) saved = true; buffer = 0; pressed = !!input.jump; if (!saved) { if (now) launch(1); return; }
-    saved = near; out.jump = !near; out.brace = near; if (!near) launch(1);
+    if (near && now) { saved = true; flight.crisp = crisp = lip < CRISP * P.speed; } buffer = 0; pressed = !!input.jump; if (!saved) { if (now) { flight.crisp = crisp = false; launch(1); } return; }
+    saved = near; out.jump = !near; out.brace = near; if (!near && !(crisp && feat())) launch(1);
   }
   /** Zıplayış başlıyor: merdivene inilecekse kalkış hızını seçilen basamak belirler, düz taşa çakılacaksa zıplayış alçalır. lo: arka tekeri kenardan aşıran en alçak zıplayış. */
   function launch(who) {

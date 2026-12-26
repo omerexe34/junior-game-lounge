@@ -9,7 +9,7 @@ export function createGallery(ctx) {
   const url1 = b => { const u = URL.createObjectURL(b); urls.push(u); return u; }, free = () => { for (const u of urls.splice(0)) URL.revokeObjectURL(u); if (url) URL.revokeObjectURL(url); url = ''; };
   const grid = h('div.cekimler.scroll'), room = h('p.cyer'), none = h('div.cbos', null, h('b', null, t('No shots yet')), h('p', null, t('Stand still and take out your phone, or put a camera on your full face helmet.')));
   // --- Tek çekim ---
-  const frame = h('div.cbaski'), about = h('p.cbilgi'), share = ctx.btn('btn.yellow', t('Share'), () => send('share'), { 'data-focus': true }), keep = ctx.btn('btn', t('Save to my phone'), () => send('keep')), drop = ctx.btn('btn.sil', t('Delete'), () => erase()), one = h('div.ctek', { hidden: true }, frame, h('div.cyan', null, about, share, keep, drop));
+  const frame = h('div.cbaski'), about = h('p.cbilgi'), share = ctx.btn('btn.yellow', t('Share'), () => send('share'), { 'data-focus': true }), keep = ctx.btn('btn', t('Save to my phone'), () => send('keep')), drop = ctx.btn('btn.sil', t('Delete'), () => erase()), one = h('div.ctek', { hidden: true }, frame, h('div.cyan', null, about, drop, keep, share));
   const el = ctx.page('galeri', t('My shots'), h('div.cgovde', null, none, grid, one), room);
 
   el.addEventListener('click', e => { if (open1 && e.target.closest('.geri')) { e.stopPropagation(); ctx.sfx('close'); shut(); } }, true); // ok tabela tek çekimden önce panoya döner
