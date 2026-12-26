@@ -73,6 +73,7 @@ Bütün parçalar hem çizer hem çarpışma ekler. `y` taban yüksekliği. Dön
 ### `models/rider.js`: `createRider(loadout, {lod=0})`
 `{ group, update(p), apply(loadout), dispose(), startRagdoll(o), updateRagdoll(dt, ground), stopRagdoll(), headPos }`. Boy 1.78 m.
 - Sürüş: `p = {dt, mode:'ride', bike, crouch:0..1, lean, steer, grounded, airTime, speed, pedaling, sprint, brake, manual:0..1, trick:null|{id,k:0..1}, look:rad, impact:0..1, idle}`. Eller/ayaklar `bike.points`'e IK ile oturur.
+- Düştükten sonra (`stopRagdoll`) sürücü 0,62 sn'de çömelmiş hâlden doğrulur, sol ayağı yerden pedala çıkar (`Pose.up`): yalnız görünüştür, sürüş ilk kareden oyuncunundur.
 - Gövde bir kütledir: `vel`, `yaw`, `pitch` (dünya) verilirse ivmenin gerisinde kalır, inişte çöker, burun aşağıyken kalça göbeğin arkasına geçer (verilmezse durur, vitrinde böyledir). `toLand` inişe, `lip` önündeki kenara kalan süredir (sn; yoksa 9): kenardan önce çömelir, inmeden yeri arar. `flipRate` taklanın hızı (rad/sn). `heave` (m) ve `shake` (rad) takırtının kadroyu oynattığı paydır: kollar ve bacaklar onu yutar, baş sakin kalır.
 - Hareket (`trick.id`) pozları: `barspin tailwhip nohander superman cancan nofoot tabletop xup onehand`. `k` uzanma miktarı. barspin'de eller, tailwhip'te ayaklar bırakılır.
 - Yürüme: `mode:'walk'`, `walk:{speed, run, turn, grounded, vy}`; orijin iki ayak arası.
