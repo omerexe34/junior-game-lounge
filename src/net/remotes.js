@@ -7,6 +7,7 @@ import { readState } from './codec.js';
  * Durum gelmeyince çeyrek saniye kendi hızıyla sürer, sonra yavaşlayıp durur; susmaya devam ederse kaybolur (shown).
  */
 const KEEP = 32, DELAY = [110, 420], MARGIN = 12; // tutulan durum sayısı; gösterim gecikmesinin sınırları ve payı (ms)
+const AHEAD = 3000; // ms: bundan ilerideki durum gelecekten değil, 16 bitlik saatin bir tur gerisinden gelir (çoktan kopmuş birinin odada kalan son durumu)
 const COAST = 0.25, SILENT = 1700, QUIET = 5200; // sn: kendi hızıyla sürdüğü süre; ms: bu kadar susan kaybolur (duran sürücü iki saniyede bir yazar)
 const STEP = 1.6, TRAIL = 48; // m: izin iki noktası arası; nokta sayısı
 const G = 12; // physics.js: yerçekimi
@@ -33,9 +34,9 @@ export class Track {
   at(i) { return this.ring[(this.n - 1 - i + KEEP) % KEEP]; }
   /** Gelen durum. b, o: codec.js; now: sunucunun saati. */
   push(b, o, now) {
-    const s = this.ring[this.n % KEEP], p = this.n ? this.at(0) : null; readState(b, o, now, s); if (p && s.t <= p.t) { if (p.t - s.t < 3000) return; this.n = 0; this.base = -1.5; return this.push(b, o, now); } // eskisi atılır; saat baştan kurulduysa baştan başlanır
+    const s = this.ring[this.n % KEEP], p = this.n ? this.at(0) : null; readState(b, o, now, s); if (s.t > now + AHEAD) return; if (p && s.t <= p.t) { if (p.t - s.t < 3000) return; this.n = 0; this.base = -1.5; return this.push(b, o, now); } // eskisi atılır; saat baştan kurulduysa baştan başlanır
     const h = p ? (s.t - p.t) / 1000 : 0; s.jump = !p || h > 4 && !p.still || Math.hypot(s.x - p.x - (s.vx + p.vx) / 2 * h, s.y - p.y - (s.vy + p.vy) / 2 * h, s.z - p.z - (s.vz + p.vz) / 2 * h) > 1.6 + 7 * h; if (++this.n >= KEEP * 4) this.n -= KEEP * 2;
-    if (p && !p.still) { const late = now - p.t; this.need = Math.max(late, this.need + (late - this.need) * 0.04); } // önceki durum, bu gelene dek ne kadar eskidi: takılmadan akması için gereken gecikme odur
+    if (p && !p.still) { const late = Math.min(DELAY[1], now - p.t); this.need = Math.max(late, this.need + (late - this.need) * 0.04); } // önceki durum, bu gelene dek ne kadar eskidi: takılmadan akması için gereken gecikme odur
     if (s.jump) this.trails = 0; if (s.mode !== 'ride' || s.air) return; const T = this.trail, i = (this.trails - 1 + TRAIL) % TRAIL * 4; if (this.trails && Math.hypot(s.x - T[i], s.z - T[i + 2]) < STEP) return;
     const k = this.trails % TRAIL * 4; T[k] = s.x; T[k + 1] = s.y; T[k + 2] = s.z; T[k + 3] = s.yaw; if (++this.trails >= TRAIL * 4) this.trails -= TRAIL * 2;
   }
@@ -46,7 +47,7 @@ export class Track {
   }
   /** now anında (sunucunun saati) görüneceği hâl; dt gerçek saniye. Hiç durumu yoksa null. */
   sample(now, dt) {
-    if (!this.n) return null; const v = this.view, last = this.at(0), count = Math.min(this.n, KEEP); this.delay += clamp(clamp(this.need + MARGIN, DELAY[0], DELAY[1]) - this.delay, -60 * dt, 110 * dt);
+    if (!this.n) return null; const v = this.view, last = this.at(0), count = Math.min(this.n, KEEP); this.delay += clamp((clamp(this.need + MARGIN, DELAY[0], DELAY[1]) - this.delay) * 2, -60, 110) * dt;
     const T = now - this.delay; let i = 0; while (i < count - 1 && this.at(i).t > T) i++; const a = this.at(i), b = i ? this.at(i - 1) : null; let jumped = false;
     for (let k = i; k < count && this.at(k).t > this.base; k++) if (this.at(k).jump) jumped = true; this.base = a.t; if (!b || b.jump || a.t > T) this.coast(a, Math.max(0, T - a.t) / 1000, i + 1 < count && !a.jump ? this.at(i + 1) : null); else this.between(a, b, i, T);
     // Tahminle gerçek arasındaki fark birden kapanmaz, bir saniyenin beşte birinde erir. Işınlanan sürücü yeni yerinde belirir

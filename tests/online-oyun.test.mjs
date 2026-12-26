@@ -4,6 +4,7 @@ import { createBus } from '../src/core/events.js';
 import { FACTORY, SLOTS, byId, worn } from '../src/data/catalog.js';
 import { packSave, readSave } from '../src/game/savecode.js';
 import { createStore } from '../src/game/store.js';
+import { createBeat, createClock, pong } from '../src/net/clock.js';
 import { SIZE, writeState } from '../src/net/codec.js';
 import { mapOf, readServer } from '../src/net/config.js';
 import { openNet } from '../src/net/index.js';
@@ -59,4 +60,17 @@ test('hareket: ışınlanan sürücü yolu uçarak geçmez, yeni yerinde belirir
   const hop = watch(t => (t < 2 ? { x: 0, z: 5 * t, vz: 5 } : { x: 80, z: 5 * t, vz: 5 })).out; assert.ok(!hop.some(v => v.x > 1 && v.x < 79), 'arada görüldü'); assert.equal(hop.filter((v, i) => i > 5 && v.fresh).length, 1);
   const T = new Track(), b = new Uint8Array(SIZE); let s = { ...blankPose(), still: true, t: 1e6 }; writeState(s, b); T.push(b, 0, 1e6 + 50); T.sample(1e6 + 50, 0.016); for (let k = 0; k < 6; k++) { s = { ...s, still: false, t: 1e6 + 2000 + k * 83, z: k * 0.3, vz: 3.6 }; writeState(s, b); T.push(b, 0, s.t + 60); } let early = 0; for (let t = 60; t < 1800; t += 16) early = Math.max(early, Math.abs(T.sample(1e6 + t, 0.016).z)); assert.ok(early < 0.02, 'durduğu yerde kaydı ' + early);
 });
-
+test('hareket: kare işi gecikse de yan yana giden sürücü titremez', () => {
+  const V = 12, F = 1000 / 60, T = new Track(), queue = [], mine = createBeat(), his = createBeat(), shake = []; let seed = 3, z = 0, own = 0, slot = 0, was = 0, gap = 0; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 1200; i++) { // iki telefon da kareyi 0-10 ms geç işler; dünyaları düzgün adımla ilerler
+    const t = 1e6 + i * F, a = t + rnd() * 10, b = t + rnd() * 10, k = Math.floor(a * 12 / 1000), at = his(a, F); if (k !== slot) { slot = k; const q = new Uint8Array(SIZE); writeState({ ...blankPose(), t: was, z, vz: V }, q); queue.push([a + 40 + rnd() * 15, q]); } z += V * F / 1000; was = at;
+    while (queue.length && queue[0][0] <= b) T.push(queue.shift()[1], 0, b); const v = T.sample(mine(b, F), F / 1000); own += V * F / 1000; if (v && i > 300) shake.push(Math.abs(v.z - own - gap)); if (v) gap = v.z - own;
+  } shake.sort((x, y) => x - y); assert.ok(shake[shake.length >> 1] < 0.006, 'kareden kareye titreme ' + shake[shake.length >> 1].toFixed(3) + ' m'); assert.ok(shake.at(-1) < 0.035, 'en kötüsü ' + shake.at(-1).toFixed(3) + ' m');
+});
+test('saat: telefon uyuyunca kendi saati durur; ilk yanıtla düzelir, eski ölçümlere takılmaz; ağır hat saati bozmaz', () => {
+  let here = 1000, there = 5e6; const c = createClock(() => here), ask = (up, down) => { const p = c.ping(); here += up; there += up; const q = pong(p, there); here += down; there += down; c.pong(q); }; for (let i = 0; i < 18; i++) { ask(20, 20); here += 5000; there += 5000; } assert.ok(Math.abs(c.now() - there) < 1);
+  there += 9000; ask(60, 40); assert.ok(Math.abs(c.now() - there) < 60, 'uykudan sonra saat ' + (there - c.now()).toFixed(0) + ' ms geri'); for (let i = 0; i < 6; i++) ask(20, 20); assert.ok(Math.abs(c.now() - there) < 5); ask(900, 30); assert.ok(Math.abs(c.now() - there) < 5, 'ağır yanıt saati kaydırdı');
+});
+test('hareket: çoktan kopmuş birinin odada kalan eski durumu gelecekten gelmiş gibi okunmaz', () => {
+  const T = new Track(), b = new Uint8Array(SIZE), now = 1e6; writeState({ ...blankPose(), t: now - 44e3 }, b); T.push(b, 0, now); for (let i = 0; i < 60; i++) T.sample(now + i * 16, 0.016); assert.ok(!T.live, 'kopan sürücü yerinde dikiliyor'); writeState({ ...blankPose(), t: now + 900 }, b); T.push(b, 0, now + 1000); T.sample(now + 1016, 0.016); T.sample(now + 1032, 0.016); assert.ok(T.live);
+});

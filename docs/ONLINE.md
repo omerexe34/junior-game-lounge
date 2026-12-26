@@ -122,7 +122,7 @@ Ekranların kullandığı:
 - `net.riders` (yer → sürücü): `{ s, id, name, wear, look, away, lost, hidden, call, track }`. Çizen her karede `r.track.view`'i okur: codec alanları + `speed`, `fresh` (ışınlandı, yaylar sıfırlansın), `hidden`; `r.track.shown` 0..1 saydamlık. Giysi `loadoutOf(r.wear)`; `r.look` değişince yeniden giydirilir. `r.track.behind(5)`: yanına gitmek için gerçekten geçilmiş bir yer. Koordinat gövdenin değil `P.pos`'un yeridir; yürüyenin bisikletinin yeri gelmez; `xup` gidonu `k * 2,5` döner (avatar.js gibi).
 - `net.call(k)`, `net.hide(id, on)`, `net.others()`; yarış: `net.send({ t: 'race', course: courseOf(race) })`, `net.gate(i, fine)`, `net.finish(fine)`, `net.race`, `net.mine()`. Bitiş yolda kalırsa hat dönünce kendisi yeniden yollar.
 - `net.account`: `me { id, name, guest, token, out }` (`out`: hesabın oturumu düşmüş, girmesi istenir), `register`, `login`, `recover`, `password`, `rename`, `logout`, `remove`, `report`. Hiçbiri atmaz: `{ ok, error, … }`; söz `sentence(error, yanıt)`.
-- `net.cloud`: `'net' { what: 'conflict', phone, cloud }` gelince bir kez sorulur, `cloud.choose('phone' | 'cloud')`; `{ what: 'cloud', taken: true }`: kayıt buluttakiyle değişti.
+- `net.cloud`: `'net' { what: 'conflict', phone, cloud }` gelince bir kez sorulur, `cloud.choose('phone' | 'cloud')`; `{ what: 'cloud', taken: true }`: kayıt buluttakiyle değişti. `{ what: 'cloud', old: true }`: buluttaki kayıt daha yeni bir oyunun, bu sürüm ona dokunmaz (Update the game).
 
 Bilinmesi gerekenler:
 - Hareket 110-420 ms (olağan hatta 150 dolayında) geriden akar. Durum gelmeyince çeyrek saniye hızıyla ve dönüşüyle sürer, sonra yavaşlar, 1,7 saniyede kaybolur. Duran sürücü iki saniyede bir yazar.

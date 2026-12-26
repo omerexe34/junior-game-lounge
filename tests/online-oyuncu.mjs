@@ -5,12 +5,12 @@ import { openNet } from '../src/net/index.js';
 import { until } from './online-yardim.mjs';
 
 /** Tarayıcısız bir oyun: gerçek ağ katmanı, kayıt, yayıncı, düz yolda giden sahte oyuncu. said: gelen 'net' olayları. */
-export async function game(port, { data = {}, map = 'a', v = null } = {}) {
+export async function game(port, { data = {}, map = 'a', v = null, fetch } = {}) {
   const bus = createBus(), store = createStore(bus, { storage: null }), said = []; Object.assign(store.data, data); bus.on('net', e => said.push(e));
   const P = { mode: 'ride', pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, yaw: 0, turn: 0, pitch: 0, lean: 0, speed: 0, steer: 0, slip: 0, crouch: 0, manual: 0, trick: null, compF: 0, compR: 0, airborne: false, grounded: true, pedaling: false, brake: 0, skid: 0, stair: { k: 0 }, walk: { grounded: true } };
   const g = { bus, store, P, said, port, sent: 0, paused: false, frame: null, no: () => said.filter(e => e.what === 'no').map(e => e.why) };
   const socket = u => { const w = new WebSocket(u), send = w.send.bind(w); w.send = m => { if (typeof m !== 'string' && m.length > 5) g.sent++; send(v !== null && m[0] === '{' ? m.replace(/"v":\d+/, '"v":' + v) : m); }; return w; }; // sent: yollanan durum sayısı
-  const world = { env: null, races: [{ points: [{ x: map.charCodeAt(0), y: 0, z: 0 }] }] }; g.net = await openNet({ store, bus, world, player: P, ground: null, socket, address: `ws://127.0.0.1:${port}` });
+  const world = { env: null, races: [{ points: [{ x: map.charCodeAt(0), y: 0, z: 0 }] }] }; g.net = await openNet({ store, bus, world, player: P, ground: null, socket, fetch, address: `ws://127.0.0.1:${port}` });
   let last = performance.now(); const timer = setInterval(() => { const t = performance.now(), dt = (t - last) / 1000; last = t; P.pos.x += P.vel.x * dt; P.pos.z += P.vel.z * dt; g.net.update(dt, g.paused); g.frame?.(dt); }, 12);
   g.stop = () => { clearInterval(timer); g.net.leave(); }; return g;
 }

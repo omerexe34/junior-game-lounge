@@ -31,6 +31,22 @@ online('başka telefonda değişen parola oturumu düşürür; yeniden girince s
   } finally { a.stop(); b.stop(); }
 });
 
+online('yanıtı yolda kalan kayıt: telefon kendi yolladığını başkasınınki sanıp soru sormaz', async s => {
+  let lose = false; const b = await game(s.port), a = await game(s.port, { fetch: async (u, o) => { const r = await fetch(u, o); if (lose && o.method === 'PUT') throw new TypeError('koptu'); return r; } }); a.net.update = b.net.update = () => {}; const ca = a.net.cloud, cb = b.net.cloud, head = () => s.app.db.get('SELECT rev, money FROM save'); try {
+    await a.net.account.guest(); await a.net.account.register('Deniz48', PASS); a.store.stat('time', 900); await ca.sync(); a.store.money(70); lose = true; await ca.sync(); assert.equal(head().rev, 2); assert.equal(a.store.data.net.rev, 1); lose = false;
+    a.store.money(30); a.store.data.net = JSON.parse(JSON.stringify(a.store.data.net)); await ca.sync(); assert.equal(asks(a).length, 0, 'kendi kaydıyla çakıştı'); assert.deepEqual({ ...head() }, { rev: 3, money: 600 }); assert.equal(a.store.data.net.rev, 3);
+    lose = true; a.store.money(5); await ca.sync(); lose = false; await b.net.account.login('Deniz48', PASS); await cb.sync(); calm(b); b.store.money(200); await cb.sync(); assert.equal(head().rev, 5); a.store.money(1); await ca.sync(); assert.equal(asks(a).length, 1, 'öbür telefonun kaydı ezildi'); assert.equal(head().money, 805);
+  } finally { a.stop(); b.stop(); }
+});
+
+online('buluttan kayıt yerine başka bir şey ya da yeni sürümün kaydı gelirse telefondaki durur, buluttaki ezilmez', async s => {
+  let reply = null, gets = 0; const a = await game(s.port, { fetch: async (u, o) => { if (o.method === 'GET' && u.endsWith('/save')) { gets++; if (reply) return new Response(JSON.stringify(reply)); } return fetch(u, o); } }); a.net.update = () => {}; const c = a.net.cloud; try {
+    await a.net.account.guest(); await a.net.account.register('Deniz48', PASS); a.store.money(700); a.store.stat('time', 900); await c.sync(); let rev = 6;
+    for (const save of [undefined, 'x', [], {}, { v: a.store.data.v + 1, money: 9 }]) { s.app.db.run('UPDATE save SET rev = ' + ++rev); reply = { rev, at: 1, money: 1, time: 1, save }; await c.sync(); calm(a); assert.equal(a.store.data.money, 1200, JSON.stringify(save)); assert.ok(!c.waiting); }
+    assert.equal(s.app.db.get('SELECT rev FROM save').rev, rev); const n = gets; for (let i = 0; i < 100; i++) c.update(5, true); await c.sync(); assert.ok(gets === n, 'okuyamadığı kaydı indirip durdu: ' + (gets - n));
+  } finally { a.stop(); }
+});
+
 online('belirteç başka sunucuya yollanmaz', async s => {
   const a = await game(s.port); await a.net.account.guest(); const b = await game(s.port, { data: { net: { at: 'wss://baska.ornek', token: 'gizli', id: 'Q', guest: false, hide: ['Z'] } } }); try { assert.equal(b.net.account.me.token, ''); assert.deepEqual(b.store.data.net.hide, ['Z']); } finally { a.stop(); b.stop(); }
 });

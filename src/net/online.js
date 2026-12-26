@@ -1,4 +1,4 @@
-import { hourAt } from './clock.js';
+import { createBeat, hourAt } from './clock.js';
 import { CALLS, SEATS, SIZE, STATE, eachState, writeState } from './codec.js';
 import { createAccount } from './account.js';
 import { createLine } from './line.js';
@@ -22,7 +22,7 @@ const HOUR = 5, DRIFT = 0.03; // sn: günün saatine bakma arası; saat bundan �
 export function createOnline({ store, bus, address, map, wear, player = null, ground = null, env = null, socket, fetch }) {
   const account = createAccount({ store, bus, server: address, fetch }), tell = (what, more) => bus.emit('net', { what, ...more });
   let phase = 'off', why = '', want = null, giving = 0, room = null, race = null, worn = '', wearing = 0, renewed = false, settle = 0, hidden = false, hourT = 0, since = 0, bye = {}, moving = null, ended = null, who = ''; // since: hattın koptuğu an; moving: kimlik değişirken dönülecek oda; ended: yanıtı görülmemiş bitiş; who: hattın kimliği
-  const riders = new Map(), pose = blankPose(), sent = blankPose(), packet = new Uint8Array(SIZE + 1); packet[0] = STATE; let slot = -1, restAt = -1e9, frame = 16.5, resting = false;
+  const riders = new Map(), pose = blankPose(), sent = blankPose(), packet = new Uint8Array(SIZE + 1); packet[0] = STATE; const beat = createBeat(); let slot = -1, restAt = -1e9, frame = 16.5, resting = false;
 
   const line = createLine({ url: address + '/ride', socket, on: { message: heard, states, state: moved }, hello: () => { const w = wear(); worn = JSON.stringify(w); who = account.me.id; return { map: map(), token: account.me.token, wear: w }; } }), { clock } = line;
   function set(p, reason = '') { if (p === phase && reason === why) return; phase = p; why = reason; tell('phase', { why }); }
@@ -92,8 +92,8 @@ export function createOnline({ store, bus, address, map, wear, player = null, gr
 
   /* ---- Kendi durumu ---- */
   /** Odanın vuruşundan hemen önce yollanır: sunucuda en az bekleyen durum karşıda en taze görünür. Yarım yol, bir kare ve küçük bir pay önce. */
-  function send(paused) {
-    const { every, at } = room.tick, now = clock.now(), k = Math.floor((now + clock.rtt / 2 + Math.min(40, frame) + 4 - at) / every); if (k === slot) return; slot = k; poseOf(player, pose, paused, ground); pose.t = now;
+  function send(paused, t) { // t: oyuncunun şu anki yerinin anı; dünya bu karede daha ilerlemedi, bir önceki karenindir
+    const { every, at } = room.tick, now = clock.now(), k = Math.floor((now + clock.rtt / 2 + Math.min(40, frame) + 4 - at) / every); if (k === slot) return; slot = k; poseOf(player, pose, paused, ground); pose.t = t;
     if (pose.still = same(pose, sent)) { if (resting && now - restAt < REST) return; } writeState(pose, packet, 1); if (!line.bytes(packet)) return; resting = pose.still; restAt = now; Object.assign(sent, pose);
   }
 
@@ -115,7 +115,7 @@ export function createOnline({ store, bus, address, map, wear, player = null, gr
     others() { const P = player?.pos; return [...riders.values()].map(r => ({ r, d: r.track.n && P ? Math.hypot(r.track.at(0).x - P.x, r.track.at(0).z - P.z) : Infinity })).sort((a, b) => a.d - b.d); },
     /** Her karede. dt gerçek saniye; paused: oyuncu menüde; absent: oyuncu değil başlık filmi sürüyor, durumu yollanmaz. */
     update(dt, paused, absent = false) {
-      if (!room) return; frame += (dt * 1000 - frame) * 0.05; const now = clock.now(); if (line.state === 'on' && clock.ready && player && !hidden && !absent) send(paused);
+      if (!room) return; frame += (dt * 1000 - frame) * 0.05; const now = beat(clock.now(), dt * 1000); if (line.state === 'on' && clock.ready && player && !hidden && !absent) send(paused, now - dt * 1000);
       for (const r of riders.values()) { r.track.sample(now, dt); if (r.callT > 0 && (r.callT -= dt) <= 0) r.call = -1; }
       if (env && clock.ready && (hourT -= dt) <= 0) { hourT = HOUR; const h = hourAt(room.hour, now - room.at), d = Math.abs(h - env.hour); if (Math.min(d, 24 - d) > DRIFT) env.setHour(h); }
     },

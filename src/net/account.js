@@ -3,7 +3,7 @@ import { httpOf } from './config.js';
 
 /**
  * Oyuncunun sunucudaki kimliği: önce misafir, isterse adı ve parolası olan hesap. Kayıtta store.data.net kutusunda durur (belirteç hiçbir ayarda, günlükte ve kayıt kodunda geçmez):
- *   { at: belirtecin ait olduğu sunucu, token, id, name, guest, hide: [gizlenen oyuncular], rev, mark: bulut kaydının son eşlenen hâli (cloud.js), server: deneme adresi }
+ *   { at: belirtecin ait olduğu sunucu, token, id, name, guest, hide: [gizlenen oyuncular], rev, mark, then, sent: bulut kaydının izi (cloud.js), server: deneme adresi }
  * Bütün işlevler sunucunun yanıtını verir: { ok, error, … }; hata atmaz.
  */
 export function createAccount({ store, bus, server, fetch }) {
@@ -14,7 +14,7 @@ export function createAccount({ store, bus, server, fetch }) {
   /** Sunucu belirteci tanımıyor (parola başka telefonda değişti). Misafirden geriye bir şey kalmaz; hesabın adı ve bulut izi durur: aynı adla girince soru sorulmadan sürer. */
   function expire() { if (data.net?.guest !== false) forget(); else delete data.net.token; tell(); }
   /** Yeni oturum: belirteç ve kart. Başka birinin kartıysa eski eşlemenin izi silinir. */
-  function sign(r) { const n = box(); if (n.id !== r.id) { delete n.rev; delete n.mark; } Object.assign(n, { at: server, token: r.token || n.token, id: r.id, name: r.name, guest: r.guest }); tell(); bus.emit('net', { what: 'sign' }); }
+  function sign(r) { const n = box(); if (n.id !== r.id) { delete n.rev; delete n.mark; delete n.sent; } Object.assign(n, { at: server, token: r.token || n.token, id: r.id, name: r.name, guest: r.guest }); tell(); bus.emit('net', { what: 'sign' }); }
   const post = (path, body = {}) => api('POST', path, body);
 
   return {
