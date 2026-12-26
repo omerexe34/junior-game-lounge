@@ -212,7 +212,7 @@ def carnival_crown():
 # ---------------------------------------------------------------- Eldorado: ters çift taç
 ELD = Dim('eldorado')
 OUT = Dim('eldorado', r=0.0240)  # taçların sıktığı dış boru
-DOWN = 0.318  # dış borunun taç çerçevesinin altındaki boyu (fork-kit.js usd)
+DOWN = 0.314  # dış borunun taç çerçevesinin altındaki boyu (fork-kit.js usd)
 HOSE_ELD = (0.236, 92, 0.0296)
 
 
@@ -239,7 +239,7 @@ def eldorado_lowers():
     sleeve = column(X, (-0.0240, 0.0610), [(-0.0240, 0.0380), (0.004, 0.0440), (0.050, 0.0452), (0.0610, 0.0440)], [(-0.0240, 0.0390), (0.004, 0.0460), (0.0610, 0.0460)], Z, 2.4, 0.0030)
     foot = boot((0, d.rake, 0.0200), (-0.006, Z + 0.004, 0.0176), (0.042, Z + 0.002, 0.0190), 0.0556, 0.0968, 0.0050, 0.012)
     jaw, slit, at = capped_axle(d, 0.0580, 0.0954)
-    mount, holes = brake_mount(d, leg=(0.006, 0.006, 0.0110), up=(0.048, 0.012, 0.0112))
+    mount, holes = brake_mount(d, leg=(0.006, 0.006, 0.0110), up=(0.041, 0.010, 0.0108))
     legs = S.union(sleeve, S.union(foot, jaw, k=0.004), k=0.010).mirror()
     body = S.union(legs, mount, k=0.006)
     p.print = d, 0.024

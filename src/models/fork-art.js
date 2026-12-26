@@ -50,6 +50,12 @@ const ART = {
     if (o.usd) { const e = L.down(w.model, 0.286, c, 0.0310, { len: 0.200 }) - 0.008; L.down('manitoba', e, c - d * 0.0062, 0.0090, { len: 0.050 }); L.down(w.line, e, c + d * 0.0072, 0.0090); return; }
     const t = 0.288 + up * 0.6, e = L.down(w.model, t, c, 0.0270 * k, { len: w.model.length > 5 ? 0.150 : 0.118 }) - 0.007; L.down('manitoba', e, c - d * 0.0070 * k, 0.0098 * k, { len: 0.058 }); L.down(w.line, e, c + d * 0.0066 * k, 0.0098 * k);
   },
+  /** Yuvarlak, geniş harfler: 34'te marka büyük, sayı ucunda; Durolite'te model büyük, marka altında ince. */
+  sunrise(L, w, up) {
+    const c = L.r * 1.18, d = L.left ? -1 : 1, k = L.r / 0.0225, t = 0.252 + up;
+    if (w.model === 'durolite') { const e = L.down('durolite', t, c - d * 0.0030, 0.0250 * k, { len: 0.142 }) - 0.006; L.down(w.line, e, c - d * 0.0030, 0.0250 * k); L.down('sunrise', t, c + d * 0.0148 * k, 0.0074 * k, { len: 0.062 }); return; }
+    const e = L.down('sunrise', t, c, 0.0230 * k, { len: 0.112 }) - 0.007; L.down(w.model, e, c, 0.0280 * k);
+  },
 };
 const MAKER = b => b.replace(/^forks_/, '');
 

@@ -15,6 +15,7 @@ import forks_manitoba from '../../assets/models/forks_manitoba.bin';
 import forks_marzano from '../../assets/models/forks_marzano.bin';
 import forks_rokko from '../../assets/models/forks_rokko.bin';
 import forks_rox from '../../assets/models/forks_rox.bin';
+import forks_sunrise from '../../assets/models/forks_sunrise.bin';
 import forma from '../../assets/models/forma.bin';
 import fren_magma from '../../assets/models/fren_magma.bin';
 import fren_shimada from '../../assets/models/fren_shimada.bin';
@@ -36,7 +37,7 @@ import shocks from '../../assets/models/shocks.bin';
 import shocks_rox from '../../assets/models/shocks_rox.bin';
 import taklaci from '../../assets/models/taklaci.bin';
 import yoruk from '../../assets/models/yoruk.bin';
-const BYTES = { ayak, brakes, cakal, cockpit, disk, diz, drive, eldiven, firtina, forks, forks_manitoba, forks_marzano, forks_rokko, forks_rox, forma, fren_magma, fren_shimada, govde, gozluk, ida, kackar, kartal, kask, kaskb, kaskc, keci, koruma, marti, pantolon, poyraz, sahin, shocks, shocks_rox, taklaci, yoruk }, OPEN = {};
+const BYTES = { ayak, brakes, cakal, cockpit, disk, diz, drive, eldiven, firtina, forks, forks_manitoba, forks_marzano, forks_rokko, forks_rox, forks_sunrise, forma, fren_magma, fren_shimada, govde, gozluk, ida, kackar, kartal, kask, kaskb, kaskc, keci, koruma, marti, pantolon, poyraz, sahin, shocks, shocks_rox, taklaci, yoruk }, OPEN = {};
 /** Paket yoksa boş paket döner: eksik parça uyarıyla atlanır, oyun çalışmayı sürdürür. */
 export const pack = name => OPEN[name] || (OPEN[name] = BYTES[name] ? new Pack(fromBase64(BYTES[name])) : { mats: [], meta: {}, parts: {}, has: () => false, get: () => null, alt: () => null });
 export const packNames = Object.keys(BYTES);

@@ -17,6 +17,7 @@
 const G = '#c08f35', RED = '#b3271f';
 /** Markanın donanımı: malzeme -> [renk, pürüz, metal, vernik]. Dükkân satırı (data/parts.js) knob, knobB, cap ile rengi değiştirir. */
 const ROX = { crown: ['#302f2e', 0.34, 0.8], knob: [G, 0.27, 1], knobB: [RED, 0.30, 0.92] };
+const SUNR = { crown: ['#26282c', 0.40, 0.7], knob: ['#1f6fd0', 0.30, 0.92], knobB: [RED, 0.30, 0.92] };
 const MANI = { crown: ['#1c1d20', 0.40, 0.7], knob: ['#c8331f', 0.28, 0.95], knobB: ['#c39a3a', 0.28, 1] };
 const MARZ = { crown: ['#232426', 0.36, 0.72], knob: ['#c9cdd2', 0.24, 1], knobB: [RED, 0.30, 0.92] };
 const ROKKO = { crown: ['#2a2c30', 0.36, 0.72], knob: ['#1f6fc4', 0.28, 0.95], knobB: [RED, 0.30, 0.92] };
@@ -47,9 +48,11 @@ export const FORKS = {
   bombard58: body('dh', 0.020, 0.0760, 0.022, 0.050, 0.599, [0.180, 0.203], ['58', 'marzano'], { pack: 'forks_marzano', dual: true, tube: 'siyah', look: MARZ }),
   z1: body('enduro', 0.018, 0.0695, 0.019, 0.044, 0.584, [0.160, 0.180], ['z1', 'marzano'], { pack: 'forks_marzano', tube: 'siyah', look: MARZ }),
   bombarddj: body('dirt', 0.018, 0.0655, 0.018, 0.044, 0.472, [0.080, 0.100], ['dj', 'marzano'], { pack: 'forks_marzano', hub: 0.050, arch: 0.338, seal: 0.338, tube: 'siyah', look: MARZ }),
-  eldorado: body('dh', 0.0185, 0.0750, 0.022, 0.050, 0.599, [0.180, 0.203], ['eldorado', 'pro'], { pack: 'forks_manitoba', dual: true, usd: 0.318, tube: 'siyah', look: MANI }),
+  eldorado: body('dh', 0.0185, 0.0750, 0.022, 0.050, 0.599, [0.180, 0.203], ['eldorado', 'pro'], { pack: 'forks_manitoba', dual: true, usd: 0.314, tube: 'siyah', look: MANI }),
   mezzo: body('enduro', 0.0185, 0.0695, 0.020, 0.044, 0.584, [0.160, 0.180], ['mezzo', 'pro'], { pack: 'forks_manitoba', tube: 'siyah', look: MANI }),
   carnival: body('dirt', 0.017, 0.0640, 0.018, 0.044, 0.472, [0.080, 0.100], ['carnivals', 'expert'], { pack: 'forks_manitoba', hub: 0.050, arch: 0.338, seal: 0.338, tube: 'siyah', look: MANI }),
+  durolite: body('enduro', 0.019, 0.0705, 0.020, 0.044, 0.584, [0.160, 0.180], ['durolite', '38'], { pack: 'forks_sunrise', tube: 'siyah', look: SUNR }),
+  sunrise34: body('trail', 0.017, 0.0670, 0.018, 0.044, 0.544, [0.120, 0.140], ['34', 'sunrise'], { pack: 'forks_sunrise', tube: 'siyah', look: SUNR }),
   dh38: old('dh', 0.019, 0.0775, 0.028, 0.050, 0.055, 0.024, 0.352, 0.352, { dual: true }),
   en38: old('enduro', 0.019, 0.0705, 0.020, 0.046, 0.055, 0.030, 0.374, 0.352),
   tr36: old('trail', 0.018, 0.0690, 0.019, 0.046, 0.055, 0.030, 0.374, 0.370),
