@@ -13,6 +13,7 @@ import { COLS, FLAG, HZ, encode, rides } from '../src/game/rivals-data.js';
 
 /** Altının katı, biniş biçimi. Oyun aradaki süreleri en yakın inişi biraz hızlı ya da yavaş oynatarak bulur; air: kenarlardan zıplar, trick: havada hareket, wild: direksiyonu savrulur. */
 const PLAN = [[0.985, {}], [1, { air: 1, trick: 1, bike: 'kartal' }], [1.15, { bike: 'kackar' }], [1.2, { air: 1, trick: 1, bike: 'kartal' }], [1.36, { wild: 1, bike: 'sahin' }], [1.42, {}], [1.62, { air: 1, bike: 'kartal' }], [1.75, { wild: 1, bike: 'sahin' }], [2.05, {}], [2.4, { bike: 'marti' }]];
+const HIT = [4.5, 2.6], CALM = 6, SOFT = 4.2; // m/s: hız bir anda ilkinden ikincinin altına düştüyse duvara dayandı; bir sonraki iniş oraya CALM m kala SOFT hıza iner
 const TAIL = 3; // sn: bitişten sonra kaydedilen kaçış
 const DEEP = 2.5; // m: yanlarda ölçülen en geniş boşluk
 
@@ -22,10 +23,10 @@ export function lineMark({ world, ground }) {
   for (const r of world.races) r.points.forEach((p, i) => { put(p.x); put(p.y); put(p.z); const q = r.points[i + 1]; if (q) for (const k of [0.25, 0.5, 0.75]) put(ground.height(p.x + (q.x - p.x) * k, p.z + (q.z - p.z) * k, Math.max(p.y, q.y) + 1)); }); return h.toString(36);
 }
 
-/** Bir iniş: cap hız sınırı (m/s). -> { time, gate, start, rows } ya da null (bitiremedi, düştü, kapı kaçırdı, geri alındı) */
+/** Bir iniş: cap hız sınırı (m/s), race.soft: duvara dayanılan yerler, orada önceden yavaşlanır. -> { time, gate, start, rows } ya da null (bitiremedi, düştü, kapı kaçırdı, geri alındı) */
 function descend(W, race, cap, { air = 0, trick = 0, wild = 0, bike = 'firtina' }) {
   const g = createGame(W, { level: 'kolay', auto: true, guide: true, stay: true, lo: { ...PRO_LOADOUT, bike } }), { P, ground } = g, M = g.guide.marks; while (!g.guide.net.ready) g.guide.net.build(9999); g.store.data.done['in:' + race.id] = 9; g.lift(race.id); g.missions.rivals.end(); // ilk inişlerin hoşgörüsü kapalı: kapı kaçıran iniş kayda girmez
-  let skipped = false, done = null, clock = 0, acc = 0, over = 0, hop = 0, edge = 0, start = null, started = false; const gate = [], rows = [], run = g.missions.active.run, pace = g.missions.pace; g.missions.pace = p => Math.min(cap, pace(p)); g.bus.on('mission', e => { if (e.state !== 'start') done = e; }); g.bus.on('checkpoint', e => { if (e.i) { if (e.i !== gate.length + 1) skipped = true; gate.push(e.time); } });
+  let skipped = false, done = null, clock = 0, acc = 0, over = 0, hop = 0, edge = 0, start = null, started = false; const gate = [], rows = [], run = g.missions.active.run, pace = g.missions.pace; g.missions.pace = p => Math.min(cap, pace(p), race.soft?.some(o => Math.hypot(o.x - p.pos.x, o.z - p.pos.z) < CALM && Math.abs(o.y - p.pos.y) < 4) ? SOFT : 99); g.bus.on('mission', e => { if (e.state !== 'start') done = e; }); g.bus.on('checkpoint', e => { if (e.i) { if (e.i !== gate.length + 1) skipped = true; gate.push(e.time); } });
   const snap = () => { const o = poseOf(P, blankPose()); return { ...o, trick: Math.max(0, TRICKS.indexOf(o.trick)), flags: (o.air ? FLAG.air : 0) | (o.pedal ? FLAG.pedal : 0) | (o.brake ? FLAG.brake : 0) | (o.stairs ? FLAG.stairs : 0) | (o.skid ? FLAG.skid : 0) }; };
   while (g.t < race.times0.gold * 4 + 20 && over < TAIL) {
     const look = 4 + P.speed * 0.35; let b = -1, bs = 1e9; for (let i = 0; i < M.live.length; i++) { const d = Math.hypot(M.x[i] - P.pos.x, M.z[i] - P.pos.z); if (M.live[i] && d > look && d < 22 && M.s[i] < bs) { bs = M.s[i]; b = i; } }
@@ -53,9 +54,15 @@ function measure({ ground }, race, rows) {
   }
 }
 
+/** Yavaşlanacak yerler: köşede duvara dayanan robot, hızını kesmiş bir usta gibi görünmez. Yer kalmayana dek en çok üç kez denenir. */
+function corners(W, race) {
+  race.soft = []; for (const cap of [15, 15, 10, 7]) { const L = descend(W, race, cap, {})?.rows || []; for (let i = 3; i < L.length - 3; i++) { const v = k => Math.hypot(L[k + 1].x - L[k].x, L[k + 1].z - L[k].z) * HZ; if (v(i - 1) > HIT[0] && v(i + 1) < HIT[1] && !race.soft.some(o => Math.hypot(o.x - L[i].x, o.z - L[i].z) < 3)) race.soft.push({ x: L[i].x, y: L[i].y, z: L[i].z }); } }
+  console.log(race.id, 'yavaş köşe', race.soft.length);
+}
+
 if (process.argv[1]?.endsWith('rakip.mjs')) {
   const W = makeWorld(), only = process.argv[2]?.split(','), out = []; let bad = 0;
-  for (const race of W.world.races) if (!only || only.includes(race.id)) { const todo = [...PLAN]; while (todo.length) { let [q, how] = todo.shift();
+  for (const race of W.world.races) if (!only || only.includes(race.id)) { corners(W, race); const todo = [...PLAN]; while (todo.length) { let [q, how] = todo.shift();
     const want = race.times0?.gold * q || race.times.gold * q; race.times0 ||= { ...race.times }; let lo = 1.6, hi = 16, best = null; // hız sınırı ikiye bölünerek aranır: süre onunla kısalır
     for (let n = 0; n < 9 && !(best && Math.abs(best.time / want - 1) < 0.012); n++) { const cap = n > 0 ? (lo + hi) / 2 : 15, r = descend(W, race, cap, how); if (r && (!best || Math.abs(r.time - want) < Math.abs(best.time - want))) best = r; if (n === 0 && r && r.time > want * 1.04 && how.air) { how = { ...how, air: 0, bike: 'firtina' }; best = null; n = -1; continue; } if (n === 0 && r && r.time > want) break; if (!r ? cap > 9 : r.time < want) hi = cap; else lo = cap; }
     if (!best && how.air) { todo.push([q, { ...how, air: 0, bike: 'firtina' }]); console.log(race.id, q, 'zıplamadan yeniden'); continue; } if (!best) { bad++; console.log(race.id, q, 'BİTMEDİ'); continue; } measure(W, race, best.rows); out.push(best); const n = best.rows.length, free = best.rows.filter(r => r.left + r.right > 1).length;
