@@ -1,7 +1,7 @@
 import { POINTER, httpOf, nameOf, readServer, typedServer } from './config.js';
 import { PROTOCOL } from './codec.js';
 
-const FRESH = 60e3, REST = 60e3, HEALTH = 6000, FILE = 6000; // ms: bu kadar yeni yoklama yeniden sorulmaz; herkese açık dosyaya en çok bu arayla bakılır; ikisinin yanıtı bu kadar beklenir
+const FRESH = 60e3, REST = 60e3, SOON = 3000, HEALTH = 6000, FILE = 6000; // ms: bu kadar yeni yoklama yeniden sorulmaz; herkese açık dosyaya en çok bu arayla bakılır, sunucu susmuşsa ikincisiyle; ikisinin yanıtı bu kadar beklenir
 const OWN = new Set(['public', 'built']); // bu kaynakların sunucuları oyunun sahibinindir
 
 /**
@@ -12,7 +12,7 @@ const OWN = new Set(['public', 'built']); // bu kaynakların sunucuları oyunun 
 export function createFinder({ store, bus, move, engaged, built = '', pointer = POINTER, reach = () => {}, fetch = (...a) => globalThis.fetch(...a), connected = () => globalThis.navigator?.onLine !== false, now = () => performance.now() }) {
   const { data } = store, box = () => data.net || {}, keep = (k, v) => { if ((box()[k] || '') === v) return; data.net ||= {}; if (v) data.net[k] = v; else delete data.net[k]; store.save(); };
   const typed = () => readServer(box().server), seen = () => readServer(box().public), friend = () => readServer(box().friend), sources = () => [[typed(), 'typed'], [seen(), 'public'], [built, 'built'], [friend(), 'invite']].filter(([a]) => a);
-  let [address, from] = sources()[0] || ['', ''], state = 'idle', why = '', extra = {}, riders = 0, at = -1e9, running = null, turn = 0, asked = -1e9; // turn: yazılan adres süren aramanın sonucunu boşa çıkarır
+  let [address, from] = sources()[0] || ['', ''], state = 'idle', why = '', extra = {}, riders = 0, at = -1e9, running = null, turn = 0, asked = -1e9, filed = null; // turn: yazılan adres süren aramanın sonucunu boşa çıkarır
 
   const gate = (...more) => reach([pointer && new URL(pointer).origin, ...[address, ...more].filter(Boolean).map(httpOf)].filter((o, i, l) => o && l.indexOf(o) === i));
   const answer = () => ({ ...extra, ok: state === 'on', why, state, address, riders }), tell = () => bus.emit('net', { what: 'server' });
@@ -28,10 +28,10 @@ export function createFinder({ store, bus, move, engaged, built = '', pointer = 
     if (r?.ok && m?.ok === true && (m.game === 'junior-freeride' || m.game === undefined && 'rooms' in m)) return m.protocol === undefined || m.protocol === PROTOCOL ? { ok: true, riders: m.riders | 0 } : { ok: false, why: 'version', v: m.protocol };
     if (!r && !connected()) return { ok: false, why: 'offline' }; return { ok: false, why: r || curious && await read(base + '/', 3000, { mode: 'no-cors' }) ? 'other' : curious ? 'silent' : 'net' }; // başka site oyuna izin vermediği için yanıtı okunamaz: orada olduğu izinsiz soruyla anlaşılır
   }
-  /** Herkese açık dosya. -> { server: adres ya da '' } · { bad: true } dosya yok ya da bozuk · null: internet yok ya da daha yeni bakıldı */
-  async function publicFile(again) {
-    if (!pointer || !again && now() - asked < REST) return null; asked = now(); gate(); const r = await read(pointer, FILE); if (!r) { asked = -1e9; return null; }
-    try { const m = JSON.parse(r.text); if (r.ok && typeof m.server === 'string' && (!m.server.trim() || typedServer(m.server))) return { server: typedServer(m.server) }; } catch { /* giriş isteyen bir ağın sayfası da olabilir */ } return { bad: true };
+  /** Herkese açık dosya. -> { server: adres ya da '' } · { bad: true } dosya yok ya da bozuk · null: dosyaya ulaşılamadı */
+  async function publicFile(rest) {
+    if (!pointer) return null; if (now() - asked < rest) return filed; asked = now(); filed = null; gate(); const r = await read(pointer, FILE); if (!r) { asked = -1e9; return null; }
+    try { const m = JSON.parse(r.text); if (r.ok && typeof m.server === 'string' && (!m.server.trim() || typedServer(m.server))) return filed = { server: typedServer(m.server) }; } catch { /* giriş isteyen bir ağın sayfası da olabilir */ } return filed = { bad: true };
   }
 
   function use(a, source, r) {
@@ -45,10 +45,10 @@ export function createFinder({ store, bus, move, engaged, built = '', pointer = 
   async function look(again) {
     const mine = turn, stale = () => turn !== mine; if (state !== 'on') show('busy');
     if (engaged() && address) { const r = await check(address); if (stale()) return answer(); if (r.ok) return use(address, from, r); return show('down', r.why === 'other' ? 'net' : r.why, r); }
-    let bad = null; const attempt = async (a, source) => { const r = await check(a); if (stale()) return true; if (r.ok) { use(a, source, r); return true; } bad ||= { ...r, why: r.why === 'other' && source !== 'typed' ? 'net' : r.why }; return false; };
+    let bad = null; const attempt = async (a, source) => { const r = await check(a); if (stale()) return true; if (r.ok) { use(a, source, r); return true; } if (!bad || r.why === 'version') bad = { ...r, why: r.why === 'other' ? 'net' : r.why }; return false; };
     if (typed() && await attempt(typed(), 'typed')) return answer();
-    const file = publicFile(again), known = seen(); if (known && await attempt(known, 'public')) { if (!stale()) file.then(p => follow(p, mine)); return answer(); }
-    const p = await file; if (stale()) return answer(); if (p && !p.bad) { if (!p.server) keep('public', ''); else if (p.server !== known && await attempt(p.server, 'public')) { if (!stale()) keep('public', p.server); return answer(); } }
+    const file = publicFile(again ? 0 : REST), known = seen(); if (known && await attempt(known, 'public')) { if (!stale()) file.then(p => follow(p, mine)); return answer(); }
+    const p = await file; if (stale()) return answer(); if (p && !p.bad) { if (!p.server) keep('public', ''); else if (p.server !== known) { keep('public', p.server); if (await attempt(p.server, 'public')) return answer(); } }
     for (const [a, source] of [[built, 'built'], [friend(), 'invite']]) if (a && await attempt(a, source)) return answer();
     const [first] = sources(); if (first) return show('down', bad?.why || 'net', bad || {}); if (address) { address = from = ''; move('', false); } return show('none', p ? '' : connected() ? pointer ? 'net' : '' : 'offline');
   }
@@ -64,6 +64,6 @@ export function createFinder({ store, bus, move, engaged, built = '', pointer = 
     /** Davetteki sunucu: ona geçilir, bilinenlerin sonuna yazılır. */
     async visit(a) { settle(); const mine = turn, r = await check(a); if (turn !== mine) return { ok: false, why: '' }; if (!r.ok) { gate(); if (state === 'busy') show('idle'); return r; } if (!sources().some(([x]) => x === a)) keep('friend', a); return use(a, sources().find(([x]) => x === a)?.[1] || 'invite', r); },
     /** Bilinen adres sustu: sahibi başka sunucuya geçmiş olabilir. Yazılan adreste sorulmaz, onu oyuncu seçti. Dönen: geçildi mi. */
-    async lost() { if (from === 'typed' || !address || !connected()) return false; const mine = turn, was = address, p = await publicFile(false); if (!p?.server || p.server === was || turn !== mine) return false; const r = await check(p.server); if (!r.ok || turn !== mine) return false; keep('public', p.server); use(p.server, 'public', r); return true; },
+    async lost() { if (from === 'typed' || !address || !connected()) return false; const mine = turn, was = address, p = await publicFile(SOON); if (!p?.server || p.server === was || turn !== mine) return false; const r = await check(p.server); if (!r.ok || turn !== mine) return false; keep('public', p.server); use(p.server, 'public', r); return true; },
   };
 }

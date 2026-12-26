@@ -34,7 +34,7 @@ export function createLine({ url, hello, on, clock = createClock(), socket = u =
   function probe() { if (ws?.readyState !== 1) return; pings++; asked = now(); owed ||= asked; ws.send(clock.ping()); if (pings < 4) setTimeout(probe, 100); }
   function drop() { const w = ws; ws = null; if (w) { w.onopen = w.onmessage = w.onclose = w.onerror = null; try { w.close(); } catch { /* kurulmadan kapanan soket */ } } }
   function lost(reason) { drop(); if (state === 'off') return; if (FINAL.has(reason)) { met = false; clearInterval(beat); beat = 0; return set('off', reason); } again(reason === 'restart' ? 2500 : 0, reason); }
-  function again(least = 0, reason = '') { set(met ? 'wait' : 'join', reason); if (state === 'off') return; const w = Math.max(least, WAIT[Math.min(tries++, WAIT.length - 1)]); clearTimeout(timer); timer = setTimeout(open, w * (1 + (random() - 0.5) * SPREAD)); }
+  function again(least = 0, reason = '') { state = met ? 'wait' : 'join'; why = reason; on.state?.(state, reason); if (state === 'off') return; /* her denemede haber verilir: kaçıncı olduğuna bakan vazgeçer ya da başka sunucu arar */ const w = Math.max(least, WAIT[Math.min(tries++, WAIT.length - 1)]); clearTimeout(timer); timer = setTimeout(open, w * (1 + (random() - 0.5) * SPREAD)); }
   function check() {
     if (!ws) return; const t = now(); if (state !== 'on' && t - born > CONNECT || t - heard > SILENT) return lost(''); if (state === 'on' && t - born > SOUND) tries = 0;
     if (ws.readyState === 1 && t - asked > (t - heard > PROBE ? PROBE / 2 : PING)) probe();
