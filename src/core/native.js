@@ -1,15 +1,18 @@
 /**
  * Android kabuğuyla köprü (android/app/src/main/java/com/juniorfreeride/game). Tarayıcıda kabuk çağrıları sessizce boşa düşer.
  *
- * Kabuk -> oyun, window.JFHost:   back() oyun işledi mi · pause() · resume() · insets(üst, sağ, alt, sol) CSS pikseli · sound(açık mı) · link() yeni davet bağlantısı var · micAllowed() öne gelindi, mikrofon izni var
+ * Kabuk -> oyun, window.JFHost:   back() oyun işledi mi · pause() · resume() · insets(üst, sağ, alt, sol) CSS pikseli · sound(açık mı) · link() yeni davet bağlantısı var · micAllowed() öne gelindi, mikrofon izni var · update() güncellemenin durumu değişti
  * Oyun -> kabuk, window.JFNative: buzz(ms) pattern(süreler, şiddet) exit() version() insets() playing(açık) fps(kip) ready() otherMusic() updateWebView()
  *                                 save(json, damga) load() saved() copy(yazı) paste()
  *                                 fileOpen(ad, tür) → numara · filePart(numara, base64) · fileShare(numara) · canKeep() fileKeep(numara): telefonla çekilenler (oyuncu paylaşınca ya da kaydedince)
+ *                                 update(iş) uzaktan güncelleme: '' durumu sorar, 'bak' yayına baktırır, 'kur' hazır sürümle yeniden açar; dönen {durum, surum, boy} (core/guncelle.js)
  *                                 mic(açık) mikrofon açıldı, kapandı: ses oyunun sesi kalsın · reach(kökenler) ağda yalnız bunlara izin · share(yazı) paylaş sayfası · link() uygulamayı açan davet, bir kez
  *
  * Kayıt yedeği: WebView'in deposu temizlenebilir, uygulama aniden kapatılırsa son yazılanı da kaybedebilir. Kayıt bu yüzden kabuğun kendi
  * deposuna da yazılır; açılışta hangisi yeniyse o kullanılır. Geri yükleme bu dosya içe aktarılırken, yani oyun kaydını okumadan önce olur.
  */
+import { readUpdate } from './guncelle.js';
+
 const N = globalThis.JFNative || null, BACKUP_MS = 30000;
 /** game/store.js içindeki SAVE_KEY ile aynı olmalı (tests/android-kopru.test.mjs denetler). */
 export const SAVE_KEY = 'junior-freeride';
@@ -57,6 +60,8 @@ const H = {
   back: () => false, pause() {}, resume() {}, heard() {}, link() {}, quiet() {},
   /** Uygulama öne geldi ve mikrofon izni var: izin telefonun ayarlarından yeni verilmiş olabilir (net/voice.js dinler). */
   micAllowed() { dispatchEvent(new Event('jf-mikrofon')); },
+  /** Uzaktan güncellemenin durumu değişti (ui/guncelleme.js dinler). */
+  update() { dispatchEvent(new Event('jf-guncelle')); },
   /** Çentik ve sistem çubuğu payları: style.css'teki --st --sr --sb --sl değerlerinin (env(safe-area-inset-*)) yerine geçer. */
   insets(...px) {
     const style = document.documentElement.style; let changed = false;
@@ -110,7 +115,9 @@ export function createNative({ onBack = () => false, onPause = () => {}, onResum
   const native = {
     /** Uygulamanın içinde miyiz? · Bu açılışta kayıt yedekten mi geldi? */
     present: !!N, restored, files: createFiles(),
-    version: call('version') || (typeof __SURUM__ === 'string' ? __SURUM__ : ''),
+    version: (typeof __SURUM__ === 'string' && __SURUM__) || call('version') || '', // sayfanın kendi sürümü: uzaktan gelen oyun uygulamadan yenidir
+    /** Uzaktan güncelleme. state: core/guncelle.js readUpdate ya da null. restart: önce oyun kaydeder, sonra sayfa hazır sürümle yeniden açılır. */
+    update: { get state() { return readUpdate(call('update', '')); }, look: () => { call('update', 'bak'); }, restart: () => { H.pause(); call('update', 'kur'); } },
     /**
      * Titreşim: ms ya da [titre, dur, titre, ...]; 0 süren deseni keser. Desen tek çağrıdır: her yeni çağrı bir öncekini keser, vuruş vuruş yollanamaz.
      * Uzun desen (merdiven) yarı şiddette çalar; desen bilmeyen eski kabuk ilk vuruşu çalar.

@@ -2,6 +2,7 @@ import { coins, num, t, tn } from '../i18n/index.js';
 import { createCoinButton } from './coins.js';
 import { createRaceButton } from './yarissec.js';
 import { h, icon, text } from './dom.js';
+import { createUpdateSign } from './guncelleme.js';
 import { LOGO } from './logo.js';
 import { createPiece } from './parca.js';
 import { lineLength } from './pafta.js';
@@ -19,12 +20,12 @@ const crowd = ctx => (ctx.net?.room ? tn('{n} rider here|{n} riders here', ctx.n
 
 /** Başlık: oyunun adı yükleme ekranındaki yerinde (index.html), altta dört yol; ortası sürücünün ve merdivenindir. */
 export function createTitle(ctx) {
-  const hint = h('p.keyhint'), exit = corner(ctx, 'kapat', t('Quit'), () => ctx.native?.exit?.()), where = h('small'), room = h('small'), user = corner(ctx, 'kisi', t('Account'), () => ctx.open('account')), coin = createCoinButton(ctx);
-  const el = h('section.screen.title', { 'aria-label': t('Title screen') }, h('div.marka', { role: 'img', 'aria-label': 'Stepdown', svg: LOGO }), h('div.kose', null, coin.el, user, corner(ctx, 'dunya', t('Language'), () => ctx.open('lang')), corner(ctx, 'ayar', t('Settings'), () => ctx.open('settings')), exit), hint,
+  const hint = h('p.keyhint'), exit = corner(ctx, 'kapat', t('Quit'), () => ctx.native?.exit?.()), where = h('small'), room = h('small'), user = corner(ctx, 'kisi', t('Account'), () => ctx.open('account')), coin = createCoinButton(ctx), fresh = createUpdateSign(ctx);
+  const el = h('section.screen.title', { 'aria-label': t('Title screen') }, h('div.marka', { role: 'img', 'aria-label': 'Stepdown', svg: LOGO }), h('div.kose', null, coin.el, user, corner(ctx, 'dunya', t('Language'), () => ctx.open('lang')), corner(ctx, 'ayar', t('Settings'), () => ctx.open('settings')), exit), fresh.el, hint,
     h('div.yollar', null, plate(ctx, t('Garage'), () => ctx.open('garage')), plate(ctx, t('Online'), () => ctx.open('online'), room), plate(ctx, t('Challenges'), () => ctx.open('missions'))), main(ctx, t('Ride'), () => ctx.ride(), where));
   function open() {
     exit.hidden = !ctx.native?.present; user.hidden = !ctx.net?.account; // tarayıcı sekmesini oyun kapatamaz
-    text(where, ctx.act('where') || ''); coin.draw(); text(room, crowd(ctx)); hint.hidden = ctx.touch && innerHeight <= innerWidth; // dokunmatikte öğretilecek şey sürerken gösterilir (game/lessons.js)
+    text(where, ctx.act('where') || ''); coin.draw(); fresh.draw(); text(room, crowd(ctx)); hint.hidden = ctx.touch && innerHeight <= innerWidth; // dokunmatikte öğretilecek şey sürerken gösterilir (game/lessons.js)
     hint.replaceChildren(...(ctx.touch ? [t('Turn your phone sideways')] : [h('kbd', null, 'A'), h('kbd', null, 'D'), ` ${t('steer')} `, h('kbd', null, t('Space')), ` ${t('hop')} `, h('kbd', null, 'Esc'), ' ' + t('pause')]));
   }
   return { el, open, resize: open };
