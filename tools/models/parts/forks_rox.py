@@ -205,8 +205,8 @@ def solo(id, hose, leg, ear, bridge, canal=None, pinch=(-1,), axle=0.01008, tip=
     if canal:
         a, y0, y1, r = canal
         R = D / 2 - 0.0010
-        q = [d.at(y, a, R + k) for y, k in ((y0, -0.012), (y0 + 0.022, -0.001), (y0 + 0.06, 0), (y1 - 0.048, 0.0008), (y1 - 0.020, 0), (y1, -0.012))]
-        legs = S.union(legs, S.Tube(q, 2 * r, 2 * r, 2.4, n=60, flat=False).mirror(), k=0.0045)
+        q = [d.at(y, a, R + k) for y, k in ((y0 - 0.020, -0.0135), (y0 + 0.020, -0.0040), (y0 + 0.055, 0), (y1 - 0.080, 0.0004), (y1 - 0.040, -0.0040), (y1 + 0.004, -0.0135))]  # iki uçta uzun uzun bacağa batar: küt biterse telefon düzeyinde buruşur
+        legs = S.union(legs, S.Tube(q, 2 * r, 2 * r, 2.4, n=60, flat=False).mirror(), k=0.0060)
     hoop, holes_ = bridge(d)
     post, holes = brake_mount(d, **{**dict(leg=(0.008, 0.012, 0.0100), up=(0.058, 0.018, 0.0125)), **mount})
     body = S.union(S.union(legs, S.cut(hoop, *holes_, k=0.0009), k=0.0070), post, k=0.006)
