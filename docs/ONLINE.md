@@ -139,7 +139,7 @@ Yalnız `net` varsa yüklenir (`main.js`, araçlarda `__game.others`); ilk odaya
 | Kademe | Kim | Ne |
 |---|---|---|
 | tam | en yakın iki (low: bir) kişi, 15 m içinde | oyuncununkiyle aynı bisiklet ve beden (3 çizim). Yalnız oyuncu dururken ya da menüdeyken kurulur; o ana dek uzak ağ görünür, 5 m'den bile sırıtmaz |
-| uzak | herkes (low 60, mid 95, high 150 m) | `models/far-model.js`: bisikleti, kaskı, giysisiyle tek ağ, tek çizim, 2900 üçgen (low 1900). `lod 1` modelden kurulurken türetilir (`models/simplify.js`); parçalar değişince elle yapılacak iş yoktur |
+| uzak | herkes (low 60, mid 95, high 150 m) | `models/far-model.js`: bisikleti, kaskı, giysisiyle tek ağ, tek çizim, 2900 üçgen (low 1900), 32 m'den sonra 1000. `lod 1` modelden kurulurken türetilir (`models/simplify.js`); parçalar değişince elle yapılacak iş yoktur |
 | işaret | modelin görünmediği yerde | ad levhası, 60 m'den sonra yerinin renginde iğne |
 
 - Duruş `game/other-pose.js`: `track.view`'i `bike.update` ve `rider.update`'e çevirir (avatar.js'in kardeşi). Hattan gelmeyen krank, teker, yük ve düşen beden burada yürür. 15 m içinde teker gerçek basamağa oturur (`wheels.js`). Kare başına en çok 2 + 4 kişinin duruşu hesaplanır, herkesin yeri her karede akar.

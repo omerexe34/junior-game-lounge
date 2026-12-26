@@ -19,7 +19,7 @@ import { SCALE } from './rider-build.js';
 import { B, BONE_COUNT, SIDE_N } from './rider-rig.js';
 import { simplify } from './simplify.js';
 
-export const TARGET = 2900, LOW = 1900; // düşük ayarda sahnenin bütün bütçesi 140 bin üçgendir
+export const TARGET = 2900, LOW = 1900, TINY = 1000; // düşük ayarda sahnenin bütün bütçesi 140 bin üçgendir
 const NB = Object.keys(BONE).length, CORE = B.clav, ARM = B.f0a - B.clav, CLOTH = 24, ART = 96; // ARM: bir yanın parmaksız kemik sayısı; CLOTH, ART: örneklenen tuvaller (px): küçük, çünkü her örnek çevresinin ortalaması olsun
 /** Sürücü kemiği -> uzak ağın kemiği. Parmaklar ele katılır. */
 const TO = Array.from({ length: BONE_COUNT }, (_, i) => { if (i < CORE) return NB + i; const s = i >= CORE + SIDE_N ? 1 : 0, k = i - CORE - s * SIDE_N; return NB + CORE + s * ARM + (k < ARM ? k : B.hand - CORE); }), FROM = TO.flatMap((to, i) => (TO.indexOf(to) === i ? [i] : []));
@@ -39,7 +39,7 @@ function* livery(id, o) {
 }
 
 /** Bisikletin ve sürücünün lod 1 ağından ortak bir üçgen çorbası çıkarır, sadeleştirir, boyar. Üreteç (core/slice.js); dönüş BufferGeometry. */
-function* build(loadout, bike, rider, target) {
+function* build(loadout, bike, rider, targets) {
   const parts = [bike.group.children[0], rider.group.children[0]].map(m => m.geometry), P = [], N = [], U = [], S = [], W = [], A = [], grp = [], heavy = [], I = [], tint = [], seen = new Map(), n3 = [0, 0, 0];
   for (const [q, geo] of parts.entries()) {
     const a = geo.attributes, p = a.position.array, n = a.normal.array, m = a.aMix.array, uv = (a.uv || a.aUv).array, idx = geo.index.array, main = geo.userData.main, scale = (q ? SCALE : BIKE_SCALE) / 32767, to = new Int32Array(p.length / 4).fill(-1);
@@ -50,12 +50,12 @@ function* build(loadout, bike, rider, target) {
     };
     for (let i = 0; i < main; i += 3) { for (let j = 0; j < 3; j++) { const v = idx[i + j]; if (to[v] < 0) to[v] = add(v); I.push(to[v]); } const v = idx[i], w = idx[i + 1], x = idx[i + 2]; tint.push(q * 256 + m[v * 4]); U.push((uv[v * 2] + uv[w * 2] + uv[x * 2]) / 196605, (uv[v * 2 + 1] + uv[w * 2 + 1] + uv[x * 2 + 1]) / 196605, n[v * 2] + n[w * 2] + n[x * 2]); if (i % 2400 === 2397) yield; }
   } yield;
-  const idx = Uint32Array.from(I), pos = Float32Array.from(P), left = yield* simplify({ P: pos, I: idx, group: grp, tint, heavy, target }); yield;
+  const idx = Uint32Array.from(I), pos = Float32Array.from(P), levels = yield* simplify({ P: pos, I: idx, group: grp, tint, heavy, targets }); yield;
 
   // Boya: her üçgene bir renk. Malzemesi kendisinin, deseni küçük tuvalden
   const paint = bike.group.children[0].material.uniforms2.uPal.value.image, art = yield* livery(worn(loadout, 'bike').id, bike.spec); yield; const { g, J, Pn, list, names, spec } = rider.info;
   const cloth = [yield* pixels(CLOTH, CLOTH, 4, function* (c, w, h) { const m = pack('forma').meta[J]; if (m) paintJersey(c, g.jersey, w, h, m); yield; }), yield* pixels(CLOTH, CLOTH, 4, function* (c, w, h) { SLOTS.pantolon.paint(c, g.pants, w, h, pack('pantolon').meta[Pn], g); yield; })]; yield;
-  const kit = yield* pixels(ART, ART, 2, function* (c, w, h) { for (const { slot, item, g } of list) { const m = SLOTS[slot]; if (!m.paint || !m.box || !m.parts(item, g).length) continue; const [x, y, l, k] = m.box; c.save(); c.translate(x * w, (1 - y - k) * h); c.beginPath(); c.rect(0, 0, l * w, k * h); c.clip(); m.paint(c, item, l * w, k * h, pack(m.pack).meta, g); c.restore(); c.getImageData(0, 0, 1, 1); yield; } }); // tuval çizimi biriktirir, okununca yapar: her takım kendi adımında bitsin yield;
+  const kit = yield* pixels(ART, ART, 2, function* (c, w, h) { for (const { slot, item, g } of list) { const m = SLOTS[slot]; if (!m.paint || !m.box || !m.parts(item, g).length) continue; const [x, y, l, k] = m.box; c.save(); c.translate(x * w, (1 - y - k) * h); c.beginPath(); c.rect(0, 0, l * w, k * h); c.clip(); m.paint(c, item, l * w, k * h, pack(m.pack).meta, g); c.restore(); c.getImageData(0, 0, 1, 1); yield; } }); yield; // tuval çizimi biriktirir, okununca yapar: her takım kendi adımında bitsin
   const row = (r, i) => (r * paint.width + i) * 4, look = names.map(n => { const s = spec(n); _c.set(s.kind === 6 ? (n.endsWith('hair') ? '#2b1c13' : '#4a3a30') : s.color || '#888'); return { n, kind: s.kind || 0, c: [_c.r, _c.g, _c.b], rough: s.rough ?? 0.5, metal: s.metal || 0, coat: s.coat || 0 }; }), rgb = [0, 0, 0], surf = [0.5, 0, 0];
   function shade(t) {
     const q = tint[t] >> 8, i = tint[t] & 255, u = U[t * 3], v = U[t * 3 + 1];
@@ -66,13 +66,13 @@ function* build(loadout, bike, rider, target) {
     const m = look[i], x = m.n.startsWith('forma') ? 0 : m.n.startsWith('pantolon') ? 1 : -1; surf[0] = m.rough; surf[1] = m.metal; surf[2] = m.coat; for (let j = 0; j < 3; j++) rgb[j] = m.c[j];
     if (x >= 0 && cloth[x]) { const k = read(cloth[x], u * 2 - x, v); for (let j = 0; j < 3; j++) rgb[j] = lin[cloth[x].d[k + j]] + 0.016; } else if ((m.kind === 1 || m.kind === 2) && kit) { const k = read(kit, u, v), a = kit.d[k + 3] / 255; for (let j = 0; j < 3; j++) rgb[j] = rgb[j] * (1 - a) + lin[kit.d[k + j]] * a; }
   }
-  const out = new Map(), at = [], col = [], sur = [], F = new Uint16Array(left.length * 3), byte = v => Math.round(Math.max(0, Math.min(1, v)) * 255);
-  for (const [f, t] of left.entries()) { shade(t); const c = [...rgb.map(v => byte(Math.sqrt(v))), byte(surf[0])], s = [byte(surf[1]), byte(surf[2])], k = c.map(v => v >> 3).join(); for (let j = 0; j < 3; j++) { const v = idx[t * 3 + j], key = v + '|' + k; let o = out.get(key); if (o === undefined) { o = at.length; out.set(key, o); at.push(v); col.push(...c); sur.push(...s, 0, 0); } F[f * 3 + j] = o; } if (f % 500 === 499) yield; }
+  const out = new Map(), at = [], col = [], sur = [], F = new Uint16Array(levels.reduce((a, l) => a + l.left.length * 3, 0)), byte = v => Math.round(Math.max(0, Math.min(1, v)) * 255);
+  let f = -1; for (const { left, I } of levels) for (const t of left) { f++; shade(t); const c = [...rgb.map(v => byte(Math.sqrt(v))), byte(surf[0])], s = [byte(surf[1]), byte(surf[2])], k = c.map(v => v >> 3).join(); for (let j = 0; j < 3; j++) { const v = I[t * 3 + j], key = v + '|' + k; let o = out.get(key); if (o === undefined) { o = at.length; out.set(key, o); at.push(v); col.push(...c); sur.push(...s, 0, 0); } F[f * 3 + j] = o; } if (f % 500 === 499) yield; }
   const n = at.length, p = new Float32Array(n * 3), nor = new Int16Array(n * 2), skin = new Uint8Array(n * 4); at.forEach((v, i) => {
     for (let j = 0; j < 3; j++) p[i * 3 + j] = pos[v * 3 + j]; let [x, y, z] = [N[v * 3], N[v * 3 + 1], N[v * 3 + 2]]; const l = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1; x /= l; y /= l; if (z < 0) { const a = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1); y = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = a; }
     nor[i * 2] = x * 32767; nor[i * 2 + 1] = y * 32767; skin[i * 4] = S[v * 3]; skin[i * 4 + 1] = S[v * 3 + 1]; skin[i * 4 + 2] = Math.round(S[v * 3 + 2] * 255); skin[i * 4 + 3] = A[v];
   });
-  const geo = new BufferGeometry(), put = (name, a, s, norm) => geo.setAttribute(name, new BufferAttribute(a, s, norm)); put('position', p, 3, false); put('normal', nor, 2, true); put('aColor', new Uint8Array(col), 4, true); put('aSurf', new Uint8Array(sur), 4, true); put('aSkin', skin, 4, false); geo.setIndex(new BufferAttribute(F, 1)); return geo;
+  const geo = new BufferGeometry(), put = (name, a, s, norm) => geo.setAttribute(name, new BufferAttribute(a, s, norm)); put('position', p, 3, false); put('normal', nor, 2, true); put('aColor', new Uint8Array(col), 4, true); put('aSurf', new Uint8Array(sur), 4, true); put('aSkin', skin, 4, false); geo.setIndex(new BufferAttribute(F, 1)); geo.userData.levels = levels.map(l => l.left.length * 3); return geo;
 }
 
 /** Masaüstünün (high) uzak malzemesi: aynı ağ, üç boyutlu dünyanın kendi ışıkları. */
@@ -96,14 +96,16 @@ export function createFarRider({ quality }) {
   const mesh = new Mesh(new BufferGeometry(), mat); mesh.name = 'uzak-surucu'; mesh.visible = false; mesh.matrixAutoUpdate = false; mesh.castShadow = false; mesh.receiveShadow = !lights; mesh.renderOrder = 3; const ball = new Sphere(new Vector3(), 1.6); let dressed = false, at = _e;
   if (lights) mesh.onBeforeRender = (r, s, camera) => lights.aim(r, camera, at);
   return {
-    mesh, bike, rider, get dressed() { return dressed; }, get tris() { return dressed ? mesh.geometry.index.count / 3 : 0; },
+    mesh, bike, rider, get dressed() { return dressed; }, get tris() { return dressed ? mesh.geometry.userData.levels[0] / 3 : 0; },
     *dressing(l) {
-      yield* bike.dressing(l); yield; yield* rider.dressing(l); yield; const geo = yield* build(l, bike, rider, quality.level === 'low' ? LOW : TARGET); geo.boundingSphere = ball; mesh.geometry.dispose(); mesh.geometry = geo; dressed = true;
+      yield* bike.dressing(l); yield; yield* rider.dressing(l); yield; const geo = yield* build(l, bike, rider, [quality.level === 'low' ? LOW : TARGET, TINY]); geo.boundingSphere = ball; mesh.geometry.dispose(); mesh.geometry = geo; dressed = true;
     },
     /** Hesaplanan duruşu ağa yazar. from: duruşu başka bir çift hesapladıysa (tam model) o. */
     pose(from = this) { const G = from.bike.bones, R = from.rider.rig.skeleton.boneMatrices; for (let i = 0; i < NB; i++) row3(U, i, G[i].elements, 0); for (let i = 0; i < FROM.length; i++) row3(U, TO[FROM[i]], R, FROM[i] * 16); },
     /** Her karede: bisikletin ve bedenin dünyadaki yeri. bikeless: bisikletinin yeri bilinmiyor, çizilmez. */
     place(vf, body, bikeless = false) { if (bikeless) T.fill(0, 0, 12); else row3(T, 0, vf.elements, 0); row3(T, 1, at = body.elements, 0); ball.center.set(at[12], at[13] + 0.9, at[14]); },
+    /** Ekranda küçücük kalınca daha da sade düzey (aynı köşeler, başka sıra). */
+    tiny(yes) { const g = mesh.geometry, [a, b] = g.userData.levels; if (yes) g.setDrawRange(a, b); else g.setDrawRange(0, a); },
     show(k) { show.value = k; mat.depthWrite = k > 0.05; },
     dispose() { mesh.removeFromParent(); mesh.geometry.dispose(); mat.dispose(); bike.dispose(); rider.dispose(); },
   };

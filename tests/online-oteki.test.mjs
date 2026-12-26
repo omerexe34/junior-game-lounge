@@ -15,7 +15,7 @@ const far = createFarRider({ quality: { level: 'mid' } });
 test('uzaktaki sürücü her bisikletle 3000 üçgeni geçmez, kemikleri yerinde', () => {
   const bikes = ITEMS.filter(i => i.slot === 'bike').map(i => i.id), helmets = ITEMS.filter(i => i.slot === 'helmet').map(i => i.id);
   for (const [k, bike] of bikes.entries()) {
-    finish(far.dressing(loadoutOf({ bike, helmet: helmets[k * 3 % helmets.length] }))); assert.ok(far.tris > 1500 && far.tris <= TARGET, `${bike} ${far.tris}`); const { position: p, aSkin: s } = far.mesh.geometry.attributes, used = new Set(); let high = 0;
+    finish(far.dressing(loadoutOf({ bike, helmet: helmets[k * 3 % helmets.length] }))); assert.ok(far.tris > 1500 && far.tris <= TARGET, `${bike} ${far.tris}`); far.tiny(true); assert.ok(far.mesh.geometry.drawRange.count <= 3000 && far.mesh.geometry.drawRange.count > 2400, `${bike} çok uzakta ${far.mesh.geometry.drawRange.count / 3}`); far.tiny(false); const { position: p, aSkin: s } = far.mesh.geometry.attributes, used = new Set(); let high = 0;
     for (let i = 0; i < s.count; i++) { assert.ok(s.getX(i) < FAR_BONES && s.getY(i) < FAR_BONES); used.add(s.getX(i)); high = Math.max(high, p.getY(i)); } assert.ok(used.has(3) && used.has(4) && high > 1.7 && high < 2, `${bike}: tekerler ya da baş eksik`);
   }
 });
