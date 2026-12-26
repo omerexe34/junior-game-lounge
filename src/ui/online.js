@@ -37,7 +37,7 @@ export function createOnline(ctx) {
   /** Herkes numarasının yerinde, sıra herkesin ekranında aynıdır. Uzaklık yalnız sayfa açılırken ve biri gelip gidince yazılır: menüde kimse durmadan değişen sayı okumaz. */
   function people(n) {
     const talk = n.room.voice && n.voice?.able, me = { id: 'ben', me: true, name: n.account.me.name || t('You'), no: n.room.seat + 1, wear: ctx.act('wear'), sub: t('You') }, L = [me, ...n.others().map(({ r, d }) => ({ id: r.id, name: r.name, no: r.s + 1, wear: r.wear, ses: talk && !r.hidden ? (r.muted ? 'sesyok' : 'ses') : '', talks: r.talks, gone: r.away || r.lost, sub: r.away || r.lost ? t('Away') : r.hidden ? t('Hidden') : Number.isFinite(d) ? t('{m} m away', { m: Math.round(d) }) : t('Not riding yet') }))];
-    for (let no = 1; no <= PLACES && L.length < PLACES; no++) if (!L.some(q => q.no === no)) L.push({ id: 'bos' + no, no, none: true }); L.sort((a, b) => a.no - b.no);
+    for (let no = 1; no <= PLACES && L.length < PLACES; no++) if (!L.some(q => q.no === no)) L.push({ id: 'bos' + no, no, none: true }); L.sort((a, b) => a.no - b.no); row.classList.toggle('cok', L.length > PLACES);
     for (const [id, f] of figures) if (!L.some(q => q.id === id)) { f.el.remove(); figures.delete(id); } L.forEach((q, i) => { let f = figures.get(q.id); if (!f) figures.set(q.id, f = q.none ? { el: empty(q.no) } : figure(ctx, () => ctx.open('person', q.me ? '' : q.id))); f.set?.(q); f.el.style.setProperty('--i', Math.min(i, 3)); if (row.children[i] !== f.el) row.insertBefore(f.el, row.children[i] || null); });
   }
   function draw() {

@@ -3,13 +3,14 @@ import { coins, num, t } from '../i18n/index.js';
 import { httpOf } from '../net/config.js';
 import { sentence } from '../net/words.js';
 import { h, text } from './dom.js';
+import { picture } from './kisiler.js';
 
 /**
  * Hesap: misafir oynar, isteyen adını ve parolasını koyup ilerlemesini başka telefona taşır. E-posta istenmez; bunun yerine bir kez gösterilen kurtarma kodu vardır.
  * Her iş tek sayfadır, kutular üsttedir (yan tutulan telefonda klavye alt yarıyı örter). Geri tuşu önce bir önceki sayfaya döner.
  */
 export function createAccountPage(ctx) {
-  let view = '', busy = false, code = ''; const left = h('div.hsol.koyu.scroll'), form = h('form.hform.scroll', { onsubmit: e => { e.preventDefault(); go?.(); } }), said = h('p.uyari', { 'aria-live': 'polite' }), el = ctx.page('hesapsayfa', t('Account'), h('div.hesap', null, left, form)), A = () => ctx.net?.account; let go = null;
+  let view = '', busy = false, code = ''; const doll = h('canvas', { width: 250, height: 320 }), stand = h('div.hbinici', { 'aria-hidden': 'true' }, doll), dress = picture(ctx, stand, doll), left = h('div.hsol.koyu.scroll'), form = h('form.hform.scroll', { onsubmit: e => { e.preventDefault(); go?.(); } }), said = h('p.uyari', { 'aria-live': 'polite' }), el = ctx.page('hesapsayfa', t('Account'), h('div.hesap', null, left, form, stand)), A = () => ctx.net?.account; let go = null;
   const field = (name, label, more = {}) => { const i = h('input.kutu', { name, type: 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: false, 'aria-label': label, placeholder: label, oninput: () => text(said, ''), onkeydown: e => { if (e.key !== 'Enter') return; e.preventDefault(); const L = [...form.querySelectorAll('input')], k = L.indexOf(i); if (L[k + 1]) L[k + 1].focus(); else go?.(); }, ...more }); return i; };
   const user = () => field('username', t('Name'), { maxlength: 16, autocomplete: 'username' });
   /** Parola kutusu: yazılan görünebilir, telefonda yazım yanlışı çok olur. */
@@ -35,5 +36,5 @@ export function createAccountPage(ctx) {
   };
   function show(v) { if (!A()) return; view = v || (A().me.out ? 'login' : A().me.token && !A().me.guest ? 'member' : 'guest'); el.dataset.view = view; V[view](); }
   ctx.bus.on('net', e => { if (e.what === 'me' && !el.hidden && !busy && ['member', 'guest'].includes(view)) show(''); });
-  return { el, /** Kurtarma kodu gösterilirken arkadaşı yarış başlattı ya da oyuncu geri bastı: kod bir kez gösterilir, yazılana dek geri gelir. */ get due() { return view === 'code' && el.hidden; }, open() { if (!el.hidden && view !== 'code') { ctx.net?.server.find(); show(''); } }, close() { busy = false; }, esc() { if (view === 'code') return true; if (['guest', 'member'].includes(view) || view === 'login' && A()?.me.out) return false; show(view === 'recover' ? 'login' : ''); return true; } };
+  return { el, /** Kurtarma kodu gösterilirken arkadaşı yarış başlattı ya da oyuncu geri bastı: kod bir kez gösterilir, yazılana dek geri gelir. */ get due() { return view === 'code' && el.hidden; }, open() { if (!el.hidden && view !== 'code') { ctx.net?.server.find(); dress(ctx.act('wear')); show(''); } }, close() { busy = false; }, esc() { if (view === 'code') return true; if (['guest', 'member'].includes(view) || view === 'login' && A()?.me.out) return false; show(view === 'recover' ? 'login' : ''); return true; } };
 }

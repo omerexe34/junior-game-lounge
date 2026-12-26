@@ -13,7 +13,7 @@ export function createVoiceUI(ctx) {
   const btn = quickTap(mic('mini-btn.mik')), here = mic('btn.mik', true), row = h('div.seslisira', { hidden: true }, here);
   const ask = h('div.sesoru', { role: 'alertdialog', 'aria-label': t('Talk with your friends?'), hidden: true }, h('span.mikres', null, icon('mik')), h('b', null, t('Talk with your friends?')), ctx.btn('btn.yellow', t('Yes'), () => V()?.set(true)), ctx.btn('btn', t('Not now'), () => V()?.set(false)));
   function draw() {
-    const v = V(); if (!v) return; row.hidden = !(ctx.net.room?.voice && v.able); const s = v.state, q = s === 'ask' && ctx.net.riders.size > 0 && !['open', 'count', 'run'].includes(ctx.net.race?.phase); for (const f of mics) f(s, q); if (ask.hidden === q) { ask.hidden = !q; if (q) ctx.sfx('open'); }
+    const v = V(); if (!v) return; const s = v.state, q = s === 'ask' && ctx.net.riders.size > 0 && !['open', 'count', 'run'].includes(ctx.net.race?.phase); for (const f of mics) f(s, q); row.hidden = here.hidden || !(ctx.net.room?.voice && v.able); if (ask.hidden === q) { ask.hidden = !q; if (q) ctx.sfx('open'); }
     const w = s === 'blocked' ? v.why : ''; if (w !== told) { told = w; if (w) ctx.toast({ text: w !== 'denied' && v.code ? `${WHY[w]} (${v.code})` : WHY[w], kind: 'bad' }); }
   }
   ctx.bus.on('net', e => { if (['voice', 'room', 'phase', 'race', 'riders', 'out'].includes(e.what)) draw(); });
