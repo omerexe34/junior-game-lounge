@@ -62,7 +62,7 @@ const ART = {
    * Üst borunun önünde küçük amblem, zincir kolunda bir ton açık söz.
    */
   poyraz(s, dt, tt, ss, b, cs) {
-    const e = s.left ? 1 : -1, put = (n, P, hole) => s[hole ? 'hole' : 'shape'](dt, 0, 0, P.map(([u, v]) => [n + v, -0.0075 - e * u]), ...(hole ? [] : ['#0f0'])), w = 0.0205, k = 0.0150, t = 0.0150, H = 0.094; // u: harfin sağı, v: yukarısı
+    const e = s.left ? -1 : 1, put = (n, P, hole) => s[hole ? 'hole' : 'shape'](dt, 0, 0, P.map(([u, v]) => [n + v, -0.0075 - e * u]), ...(hole ? [] : ['#0f0'])), w = 0.0205, k = 0.0150, t = 0.0150, H = 0.094; // u: harfin sağı, v: yukarısı
     put(0.254, [[-w, 0], [-w, H], [w - 0.012, H], [w, H - 0.015], [w, 0.015], [w - 0.012, 0]]); put(0.254, [[-w + k, t], [-w + k, H - t], [w - k - 0.001, H - t], [w - k, H - t - 0.003], [w - k, t + 0.003], [w - k - 0.001, t]], 1);
     put(0.150, [[-w, 0], [-w, H], [w - 0.010, H], [w, H - 0.013], [w, 0.049], [w - 0.008, 0.039], [w, 0], [w - 0.0155, 0], [w - 0.0220, 0.034], [-w + k, 0.034], [-w + k, 0]]); put(0.150, [[-w + k, 0.050], [-w + k, H - t], [w - k, H - t], [w - k, 0.050]], 1);
     s.along('dr', tt, 0.474, 0.0230, { off: 0.0010 }); s.along('ibex', cs, 0.115, 0.0105, { ch: '#003' });
