@@ -252,6 +252,18 @@ def ring_34():
     return lockring(sprocket('ring_34', T, w, pk))
 
 
+def ring_dolu():
+    """Kapalı DH aynası: gövdesi delinmemiş, yalnız cepli dişli; önünde zinciri örten, krankla dönen darbe halkası. Halkanın iç yüzü zincirin yanağından 0,9 mm açıktadır."""
+    T = 34; R = toothR(T); n = 8; hole = [swing(round_(sector(.0315, .0370, -9, 9), .0022).simplify(.0001), 45 * k + 8) for k in range(n)]; pk = [swing(round_(sector(.0405, R - .0125, -17, 17), .0030), 45 * k + 8) for k in range(n)]
+    p = lockring(sprocket('ring_dolu', T, hole, pk)); ro, ri = .0762, .0525; x0, x1 = -.0084, -.0046; ring_ = disc(0, 0, ro, 20).difference(disc(0, 0, ri, 14))
+    ribs = [swing(sector(.0575, .0690, -3.4, 3.4, 2), 10 * k + 1.5) for k in range(36)]; lugs = [P2(.0550, 90 * k + 45) for k in range(4)]; g = round_(shapely.unary_union([ring_, *[disc(*q, .0068) for q in lugs]]), .0020).simplify(.00006)
+    p.fix(sheet(g.difference(shapely.unary_union(ribs)), x0, x1, .0008), 'ring', 0); p.fix(sheet(ring_.simplify(.0003), x0 + .0012, x1), 'ring', 0)
+    p.fix(sheet(g.simplify(.0004).difference(shapely.unary_union([swing(sector(.0575, .0690, -5, 5, 2), 20 * k + 3) for k in range(18)])), x0, x1), 'ring', 1); p.fix(sheet(ring_.simplify(.0006), x0 + .0012, x1), 'ring', 1)
+    p.fix(sheet(ring_.simplify(.0016), x0, x1), 'ring', 2); p.fix(sheet(disc(0, 0, ro, 5), x0, x1), 'ring', 3)
+    for y, z in lugs: p.put(M.bolt(np.array([x0, y, z]), -UX, .0040, h=.0008, hexr=.0021, kind='flat', seg=16), 'steel', '01'); p.put(M.rod((x1, y, z), (-.0012, y, z), .0042, seg=9), 'ring', '01')
+    return p
+
+
 def ring_32():
     """Enduro/trail aynadişlisi: doğrudan bağlantı; dört çatal kol arasında iki büyük, bir küçük boşaltma."""
     T = 32; R = toothR(T); w = [swing(round_(sector(.0290, R - .0115, -14, 14, lean=-9), .0032).simplify(.00009), 60 * k + 30) for k in range(6)]; small = [swing(round_(sector(.0440, R - .0118, -5.4, 5.4, lean=-4), .0024).simplify(.00009), 60 * k + 1.0) for k in range(6)]
@@ -372,7 +384,7 @@ def cog_13(): """Dirt jump tek dişli, 13 diş."""; return single('cog_13', 13, 
 def cog_11(): """Sokak tek dişli, 11 diş: sürücüyle tek parça gibi durur, ara halkalar incedir."""; return single('cog_11', 11, .0181)
 
 
-FACE = {'crank_dh': .0885, 'crank_trail': .0865, 'crank_dj': .0860, 'crank_basic': .0865}  # kolun pedala bakan dış yüzü (x); JS pedalı buraya koyar
+FACE = {'crank_dh': .0885, 'crank_dolu': .0885, 'crank_trail': .0865, 'crank_dj': .0860, 'crank_basic': .0865}  # kolun pedala bakan dış yüzü (x); JS pedalı buraya koyar
 
 
 def contour(g, n, turn=.62):
@@ -475,16 +487,22 @@ def pinch(put, xs, y, z, r=.0043, h=.0032):
         q = np.array([x, y, z]); put(M.lathe([(r + .0014, -.0006), (r + .0014, .0006), (r + .0009, .0010), (r + .0002, .0010), (r + .0002, -.0002)], q, (0, 1, 0), 20), 'crank', '0'); put(M.bolt(q - [0, .0006, 0], (0, 1, 0), r, h=h, kind='cap', seg=18), 'steel', '0'); put(M.rod(q - [0, .0006, 0], q + [0, h - .0006, 0], r, seg=9, chamfer=0), 'steel', '1')
 
 
-def crank_dh():
+def crank_dolu():
+    """Geniş kollu DH krankı, 165 mm: kol boyunca 44 mm yüksek, ucuna 25 mm kala incelir; tek uzun sırt, cep yok."""
+    return crank_dh('crank_dolu', [(0, .0250), (.012, .0248), (.030, .0236), (.055, .0228), (.085, .0221), (.115, .0211), (.136, .0195), (.152, .0176), (.165, .0168)],
+                    [(-.04, .0034), (-.020, .0034), (-.006, .0060), (.020, .0110), (.045, .0142), (.080, .0148), (.115, .0136), (.136, .0100), (.154, .0036), (.165, .0022), (.185, .0022)], False)
+
+
+def crank_dh(name='crank_dh', H=None, ridge=None, panel=True):
     """DH krankı, 165 mm: içi boş dövme kollar, sırtı kabarık. Sol kol çelik mile iki yan cıvatayla kelepçelenir, sağ kol mile presli."""
-    p = Kit('crank_dh'); L = .165; face = FACE['crank_dh']; at = lambda x, z=0., y=0.: np.array([x, y, z])
-    H = [(0, .0235), (.012, .0231), (.030, .0209), (.055, .0180), (.085, .0159), (.115, .0149), (.140, .0150), (.154, .0159), (L, .0166)]; base = shapely.unary_union([band(H), disc(0, 0, .0235, 40), disc(0, L, .0166, 40)]); ears = fillet(base.union(round_(shapely.box(-.0150, -.0310, .0150, 0), .0045)), .008)
-    xo = fun([(-.04, .0800), (0, .0800), (.04, .0807), (.08, .0826), (.12, .0850), (L, .0873), (L + .02, .0876)]); end = [(.08, .0676), (.12, .0710), (L, .0750), (L + .02, .0756)]; ridge = fun([(-.04, .0034), (-.020, .0034), (-.006, .0056), (.020, .0090), (.045, .0108), (.080, .0097), (.115, .0085), (.138, .0064), (.154, .0032), (L, .0022), (L + .02, .0022)])
-    panel = round_(band([(.036, .0072), (.050, .0058), (.080, .0042), (.115, .0042), (.137, .0058)]), .0022)
+    p = Kit(name); L = .165; face = FACE['crank_dh']; at = lambda x, z=0., y=0.: np.array([x, y, z])
+    H = H or [(0, .0235), (.012, .0231), (.030, .0209), (.055, .0180), (.085, .0159), (.115, .0149), (.140, .0150), (.154, .0159), (L, .0166)]; base = shapely.unary_union([band(H), disc(0, 0, .0235, 40), disc(0, L, .0166, 40)]); ears = fillet(base.union(round_(shapely.box(-.0150, -.0310, .0150, 0), .0045)), .008)
+    xo = fun([(-.04, .0800), (0, .0800), (.04, .0807), (.08, .0826), (.12, .0850), (L, .0873), (L + .02, .0876)]); end = [(.08, .0676), (.12, .0710), (L, .0750), (L + .02, .0756)]; ridge = fun(ridge or [(-.04, .0034), (-.020, .0034), (-.006, .0056), (.020, .0090), (.045, .0108), (.080, .0097), (.115, .0085), (.138, .0064), (.154, .0032), (L, .0022), (L + .02, .0022)])
+    panel = panel and round_(band([(.036, .0072), (.050, .0058), (.080, .0042), (.115, .0042), (.137, .0058)]), .0022)
     for side in (1, -1):
         put = lambda mesh, mat, lv='0123', far=None, k=None: p.put(mesh, mat, lv, far, k, R=None if side > 0 else RIGHT); left = side > 0
         xi = fun(([(-.04, .0532), (0, .0532), (.018, .0538), (.045, .0610)] if left else [(-.04, .0590), (0, .0590), (.020, .0592), (.045, .0632)]) + end); seat = .0148 if left else .0150
-        for q in range(4): p.fix(arm_loft(q, ears if left else base, xi, xo, .0016, .0026, (ridge, 24), [(0, seat, .0765 if left else .0783), (L, .0130, None)], [(L, .0132), (0, .0124 if left else .0205)], (panel, .0010, 20)), 'crank', q, R=None if left else RIGHT)
+        for q in range(4): p.fix(arm_loft(q, ears if left else base, xi, xo, .0016, .0026, (ridge, 24), [(0, seat, .0765 if left else .0783), (L, .0130, None)], [(L, .0132), (0, .0124 if left else .0205)], panel and (panel, .0010, 20)), 'crank', q, R=None if left else RIGHT)
         eye_end(put, L, .0742, .0750, face, .0130, .0108)
         if left:
             put(M.lathe([(seat, .0768), (.0090, .0768)], at(0), UX, 22), 'dark', '01'); put(M.plate(star(.0139, 10, .0016), .0768, .0796, .0005, res=0), 'anoC', '0'); put(M.lathe([(.0136, .0768), (.0136, .0796), (0, .0796)], at(0), UX, 15), 'anoC', '1'); p.put(M.rod(at(.0770), at(.0806), .0128, seg=8, chamfer=0), 'anoC', '23'); put(M.plate(star(.0062, 8, .0014), .0795, .0797, 0, res=.0006), 'dark', '0')
@@ -750,6 +768,19 @@ def guide(name, T, xp, tp, wrap, taco, tab):
     return p
 
 
+def guide_dolu():
+    """Kapalı DH kılavuzu (ring_dolu ile): levhası ve üst kılavuzu guide_dh'ninki, takozu yok. Dışında zincirin üstünü örten geniş kapak ile alt geri kolu saran yanak vardır."""
+    T = 34; p = guide('guide_dolu', T, .0106, .0026, 57.0, False, .0150); R = toothR(T)
+    arc = lambda f, a: [P2(f(q), q) for q in a]; hump = F.lerp_z([(36, .0835), (52, .0915), (70, .0975), (92, .0985), (112, .0945), (130, .0860), (138, .0815)])
+    lid_ = round_(shapely.Polygon(arc(lambda q: float(hump(q)), np.linspace(36, 138, 30)) + arc(lambda q: .0778, np.linspace(138, 36, 20))), .0016); slot = round_(shapely.Polygon(arc(lambda q: float(hump(q)) - .0052, np.linspace(66, 116, 14)) + arc(lambda q: .0838, np.linspace(116, 66, 12))), .0018)
+    x0, x1 = -.0100, -.0040; roof = round_(sector(.0790, .0828, 38, 74, 16), .0010); body = S.union(S.slab(lid_, x0, x1, .0012), S.slab(roof, x1 - .001, .0066, .0007), k=.0012)
+    p.put(M.solid(S.cut(body, S.slab(slot, -.02, x0 + .0022, 0), k=.0008), .0009), 'plastic', '01'); p.put(M.plate(lid_.simplify(.0009), x0, x1, 0, res=0), 'plastic', '2', k=.3); p.put(M.plate(lid_.simplify(.003), x0, x1, 0, res=0), 'plastic', '3', k=.3)
+    a, b, m = (-.0745, -.0300), (-.0800, -.0560), (-.0835, -.0800); foot = F.chain2([(X3(0, a), .0115), (X3(0, b), .0125), (X3(0, m), .0085)], 14); arm = F.chain2([(X3(0, P2(.0290, -108)), .0075), (X3(0, (-.0640, -.0290)), .0060), (X3(0, b), .0080)], 14)
+    q = X3(0, b); body = S.union(S.slab(round_(foot, .0020), -.0084, -.0048, .0010), S.cyl(q - UX * .0050, q + UX * .0106, .0060, round_=.0004), k=.0012); p.put(M.solid(body, .0009), 'plastic', '01')
+    p.fix(sheet(arm.simplify(.0001), .0106, .0132, .0005), 'ano', 0); p.fix(sheet(arm.simplify(.0004), .0106, .0132), 'ano', 1); p.fix(sheet(arm.simplify(.0012), .0106, .0132), 'ano', 2); p.put(M.plate(foot.simplify(.0010), -.0084, -.0048, 0, res=0), 'plastic', '2', k=.3)
+    p.put(M.bolt(q - UX * .0084, -UX, .0046, h=.0012, hexr=.0022, kind='dome', seg=16), 'steel', '01'); return p
+
+
 def guide_dh(): """DH kılavuzu, 34 diş: üst kılavuz, alt darbe koruması, ISCG levhası (83 mm göbek yüzünün dışında)."""; return guide('guide_dh', 34, .0106, .0026, 57.0, True, .0150)
 def guide_trail(): """Enduro/trail kılavuzu, 32 diş: hafif levha ve üst kılavuz; 73 ve 83 mm göbekte de yüzün dışında kalır."""; return guide('guide_trail', 32, .0102, .0026, 57.0, False, .0186)
 
@@ -768,7 +799,7 @@ def META():
 
 
 # Hangi parça hangi komşularıyla birlikte duruyor: krank, dişli, zincir hattı, kılavuz, ruble, aktarıcı, pedal, bisiklet
-SETS = [('crank_dh', 'ring_34', .0565, 'guide_dh', 'cass_dh7', 'mech_dh', 'pedal_alloy', .165), ('crank_trail', 'ring_32', .055, 'guide_trail', 'cass_12', 'mech_12', 'pedal_alloy', .170), ('crank_basic', 'ring_32', .050, None, 'cass_9', 'mech_basic', 'pedal_basic', .170),
+SETS = [('crank_dolu', 'ring_dolu', .0565, 'guide_dolu', 'cass_dh7', 'mech_dh', 'pedal_alloy', .165), ('crank_dh', 'ring_34', .0565, 'guide_dh', 'cass_dh7', 'mech_dh', 'pedal_alloy', .165), ('crank_trail', 'ring_32', .055, 'guide_trail', 'cass_12', 'mech_12', 'pedal_alloy', .170), ('crank_basic', 'ring_32', .050, None, 'cass_9', 'mech_basic', 'pedal_basic', .170),
         ('crank_dj', 'ring_30', .052, None, 'cog_14', None, 'pedal_comp', .170), ('crank_dj', 'ring_28', .050, None, 'cog_13', None, 'pedal_comp', .170), ('crank_dj', 'ring_25', .050, None, 'cog_11', None, 'pedal_comp', .170)]
 
 
@@ -778,7 +809,7 @@ def OCCLUDERS(P):
     def add(n, o, at=(0, 0, 0)):
         if n in P and len(out[n]) < 5 and o is not None: out[n].append(M.Part('komşu').merge(o, None, at) if hasattr(o, 'arrays') else M.Part('komşu').add(o, 'ring'))
     for crank, ring, cx, guide_, cass, mech, pedal, L in SETS:
-        T = int(ring[5:]); R = toothR(T); add(crank, P.get(ring), (-cx, 0, 0)); add(crank, shell(.045, 0)); add(ring, P.get(crank), (cx, 0, 0)); add(ring, shell(.045, cx))
+        T = 34 if ring == 'ring_dolu' else int(ring[5:]); R = toothR(T); add(crank, P.get(ring), (-cx, 0, 0)); add(crank, shell(.045, 0)); add(ring, P.get(crank), (cx, 0, 0)); add(ring, shell(.045, cx))
         if guide_: add(guide_, M.join(M.ring((-.002, 0, 0), (.002, 0, 0), R, R - .0125, 40), shell(.045, cx)))
         if mech:
             for a, b in (('.body', '.cage'), ('.cage', '.body')): add(mech + a, P.get(mech + b)); add(mech + a, P.get(cass))
@@ -799,5 +830,5 @@ def SCENE(P):
 
 
 VIEWS = {'sag': ((-1.75, .35, .35), (0, -.08, 0), 34), 'ic': ((1.75, .35, -.35), (0, -.08, 0), 34)}
-PARTS = {**{f'{k}.{q}': (lambda k=k, q=q: mech_body(k) if q == 'body' else mech_cage(k)) for k in MECH for q in ('body', 'cage')}, 'guide_dh': guide_dh, 'guide_trail': guide_trail, 'cass_dh7': cass_dh7, 'cass_12': cass_12, 'cass_9': cass_9, 'cog_11': cog_11, 'cog_13': cog_13, 'cog_14': cog_14,
+PARTS = {**{f'{k}.{q}': (lambda k=k, q=q: mech_body(k) if q == 'body' else mech_cage(k)) for k in MECH for q in ('body', 'cage')}, 'guide_dolu': guide_dolu, 'ring_dolu': ring_dolu, 'crank_dolu': crank_dolu, 'guide_dh': guide_dh, 'guide_trail': guide_trail, 'cass_dh7': cass_dh7, 'cass_12': cass_12, 'cass_9': cass_9, 'cog_11': cog_11, 'cog_13': cog_13, 'cog_14': cog_14,
          'ring_25': ring_25, 'ring_28': ring_28, 'ring_30': ring_30, 'ring_32': ring_32, 'ring_34': ring_34, 'crank_dh': crank_dh, 'crank_trail': crank_trail, 'crank_dj': crank_dj, 'crank_basic': crank_basic, 'pedal_alloy': pedal_alloy, 'pedal_comp': pedal_comp, 'pedal_basic': pedal_basic}

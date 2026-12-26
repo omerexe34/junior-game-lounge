@@ -2,6 +2,10 @@
 const P = {
   pause: ['F:M6 4.5h4v15H6zM14 4.5h4v15h-4z'],
   yon: ['F:M12 2.2 20.8 12H15v9.8H9V12H3.2z'],
+  mik: ['F:M12 2.5a3.4 3.4 0 0 1 3.4 3.4v5.4a3.4 3.4 0 0 1-6.8 0V5.9A3.4 3.4 0 0 1 12 2.5z', 'M5.5 10.8v.6a6.5 6.5 0 0 0 13 0v-.6M12 18v3.5M8.5 21.5h7'],
+  mikyok: ['F:M12 2.5a3.4 3.4 0 0 1 3.4 3.4v5.4a3.4 3.4 0 0 1-6.8 0V5.9A3.4 3.4 0 0 1 12 2.5z', 'M5.5 10.8v.6a6.5 6.5 0 0 0 13 0v-.6M12 18v3.5M8.5 21.5h7', 'M3 3.5 21 20.5'],
+  ses: ['F:M3 9h4l5-4.5v15L7 15H3z', 'M15.5 8.5a5 5 0 0 1 0 7M18.3 5.7a9 9 0 0 1 0 12.6'],
+  sesyok: ['F:M3 9h4l5-4.5v15L7 15H3z', 'M15.5 9.2 21 14.8M21 9.2 15.5 14.8'],
   up: ['M12 20V5M5.5 11.5 12 5l6.5 6.5'],
   left: ['F:M16 4.2v15.6a1 1 0 0 1-1.6.8L4.6 12.8a1 1 0 0 1 0-1.6l9.8-7.8a1 1 0 0 1 1.6.8z'],
   right: ['F:M8 4.2v15.6a1 1 0 0 0 1.6.8l9.8-7.8a1 1 0 0 0 0-1.6L9.6 3.4a1 1 0 0 0-1.6.8z'],
@@ -30,6 +34,9 @@ export const RIDER = `
   <path stroke-width="5.8" d="M45.5 19.5 47 31.5 57.5 31.5"/>
 </g>
 <path fill="currentColor" d="M44.5 10.5C44 3.5 49.5-.5 56-.5c6 0 10 3.5 10.5 8.5l5.5 1-.8 2.6-7.7-.6-.7 1.8 4 2.2-1.3 4.8-6.5 1.2-4.5-4.2c-4.5-.3-9.5-1.5-10-6.3z"/>`;
+
+/** Tek teker: aynı binici arka tekerin üstünde, ön teker havada. */
+export const TEKER = `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(8 13) rotate(-44 24 70) scale(.92)">${RIDER}</g><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M5 96h90"/></svg>`;
 
 /** Zıpla: aynı binici bir taşın üstünden aşıyor. */
 export const HOP = `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(9 7) rotate(-13 43 40) scale(.96)">${RIDER}</g><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M5 96h90"/><path fill="currentColor" d="M37 97V84.5h26V97z"/></svg>`;

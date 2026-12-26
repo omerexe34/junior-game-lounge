@@ -66,6 +66,21 @@ kbd {
 .mini-btn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; color: #fff; background: var(--gece); border-radius: 4px; opacity: .55; pointer-events: auto; }
 .mini-btn::after { content: ''; position: absolute; inset: -8px; }
 .mini-btn:hover, .still .mini-btn { opacity: 1; }
+.mini-btn.mik { opacity: .8; }
+.mikres { position: relative; display: inline-grid; flex: none; }
+.mik.kapali .ic path:last-child, .btn.sesi.kapali .ic path:last-child { stroke: #ff6a4d; stroke-width: 2.8; }
+.mik.kapali .ic { color: #aab4bd; }
+.mini-btn.konusuyor, .btn.konusuyor { color: var(--gece); background: var(--gunes); opacity: 1; }
+/* Konuşma: ilk arkadaş odasındaki soru üst ortada durur, iki başparmağın yeri boş kalır; oda sayfasında mikrofon ve arkadaşların sesi */
+.sesoru { position: absolute; left: 50%; top: calc(.6rem + var(--st)); width: max-content; max-width: calc(100vw - 1.5rem); transform: translateX(-50%); display: flex; align-items: center; gap: .7rem; padding: .5rem .6rem .5rem .9rem; color: var(--gece); background: var(--kagit); border-radius: 4px; box-shadow: 0 0 0 2px var(--gece); pointer-events: auto; }
+.sesoru b { font: 700 var(--y3)/1.1 var(--boya); }
+.sesoru .ic { width: 26px; height: 26px; }
+.seslisira, .sesler { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.seslisira { margin-top: .8rem; }
+.seslisira .btn { display: inline-flex; align-items: center; gap: .5rem; }
+.seslisira .ic { width: 20px; height: 20px; }
+.btn.sesi { border-bottom: 5px solid var(--renk); }
+.sesi.kapali span:last-child { opacity: .6; text-decoration: line-through; }
 .plate, .trial { flex: none; position: relative; display: flex; align-items: center; gap: .65rem; height: 40px; padding: 0 .75rem .1rem; white-space: nowrap; background: var(--kagit); border-radius: 4px; }
 .plate span { font-weight: 500; }
 .plate .money { font: 700 var(--y2)/1 var(--boya); }
@@ -104,7 +119,7 @@ kbd {
 .place.in { animation: yer 2.8s; }
 @keyframes yer { 12%, 80% { opacity: 1; } }
 /* Yazının koyu kenarı sekiz yönlü gölgedir (--k kalınlık). Harf konturu (paint-order) HTML yazısında ancak Chrome 123'te çalışır; eski WebView'de harfi örter. */
-.delta, .kmh, .combo, .halka, .word, .place, .count b, .haykir {
+.delta, .kmh, .combo, .halka, .word, .place, .count b, .haykir, .denge > b {
   --c: calc(var(--k) * .707); --e: calc(var(--k) * -1); --f: calc(var(--k) * -.707);
   text-shadow: var(--k) 0 var(--gece), var(--e) 0 var(--gece), 0 var(--k) var(--gece), 0 var(--e) var(--gece),
     var(--c) var(--c) var(--gece), var(--f) var(--c) var(--gece), var(--c) var(--f) var(--gece), var(--f) var(--f) var(--gece);
@@ -133,6 +148,21 @@ kbd {
 .toast span { margin-left: .6rem; }
 .toast.bad { color: #fff; background: var(--kiremit); }
 @keyframes sol { to { opacity: 0; } }
+
+/* ---------- Tek tekerin denge işareti ---------- */
+/* Zemini yoktur: çentikler, bölge yayı ve ibre boyadır, bisikletin yanında durur (denge.js). Disklerden uzak yanda durur */
+.denge { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; pointer-events: none; }
+.dyer { position: absolute; left: 4.2rem; top: -4.6rem; width: 5.6rem; height: 5.6rem; }
+.dkadran, .dibre { position: absolute; inset: 0; }
+.dibre { transform-origin: 12.5% 84.375%; will-change: transform; }
+.dyer svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.denge > b { position: absolute; left: 4.6rem; top: -6.4rem; font: 700 1.45rem/1 var(--boya); white-space: nowrap; color: #fff; --k: 2px; }
+.solda .dyer { left: -9.8rem; }
+.solda > b { left: auto; right: 4.6rem; }
+.icinde > b { color: var(--gunes); }
+.arkada .dyer { animation: titre .12s linear infinite; }
+.bitti .dyer { opacity: 0; transition: opacity .15s; }
+@keyframes titre { 50% { transform: translateX(2px); } }
 
 /* ---------- Dokunmatik kumanda ---------- */
 /* Parmağı .touchlayer izler; diskler ve halkalar yalnız resimdir. Yerler ve boylar ui/padlayout.js'ten satır içi gelir (--r yarıçap, --k topuz). */
@@ -211,7 +241,7 @@ kbd {
 @keyframes it { 0%, 100% { transform: translateY(12px); } 35%, 80% { transform: translateY(-34px); } }
 .ghost[data-id=steer] span { animation: gezin 1.6s infinite ease-in-out; }
 @keyframes gezin { 0%, 100% { transform: translateX(calc(var(--d) * -1)); } 50% { transform: translateX(var(--d)); } }
-.ghost[data-id=hop] u, .ghost[data-id=trick] u { animation: dalga .8s infinite ease-out; }
+.ghost[data-id=hop] u, .ghost[data-id=trick] u, .ghost[data-id=teker] u { animation: dalga .8s infinite ease-out; }
 @keyframes dalga { from { transform: scale(.95); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 .ghost[data-id=hop] span { animation: bas .8s infinite ease-in-out; }
 @keyframes bas { 0%, 100% { transform: translateY(18px); } 40%, 60% { transform: none; } }

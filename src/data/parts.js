@@ -1,5 +1,5 @@
 /**
- * Bisikletin değiştirilebilir parçaları: iki renk boya, çatal, amortisör, fren, disk, lastik, jant, gidon, elcik, sele, pedal. Adlar uydurma markalardır, çevrilmez;
+ * Bisikletin değiştirilebilir parçaları: iki renk boya, çatal, amortisör, fren, disk, lastik, jant, arka göbek, gidon, elcik, sele, pedal. Adlar uydurma markalardır, çevrilmez;
  * tone (rengin adı) ve desc (ne işe yarar, en çok beş kelime) İngilizcedir, ekrana basan t() ile çevirir.
  * Her yuvanın bedava bir fabrika parçası vardır (<önek>_orj): bisikletin kendi parçası. Her bisiklet kendi parçalarını saklar (game/store.js builds).
  * Ölçü ve biçim models/bike-spec.js ile bike-build.js'te, renk models/paint.js'te okunur.
@@ -15,12 +15,34 @@ export const fits = (item, bike) => (!item.fits || item.fits.includes(partClass(
 export const sameModel = (a, b) => a.slot === b.slot && a.name === b.name;
 
 /** Yuva -> bisikletin kendi parçasının kimliği. */
-export const FACTORY = { paint: 'p_orj', paint2: 'c2_orj', fork: 'ma_orj', shock: 'am_orj', brakes: 'br_orj', rotor: 'di_orj', tires: 'ti_orj', rims: 'ri_orj', bar: 'gi_orj', grips: 'el_orj', saddle: 'se_orj', pedals: 'pe_orj' };
+export const FACTORY = { paint: 'p_orj', paint2: 'c2_orj', fork: 'ma_orj', shock: 'am_orj', brakes: 'br_orj', rotor: 'di_orj', tires: 'ti_orj', rims: 'ri_orj', hub: 'hu_orj', bar: 'gi_orj', grips: 'el_orj', saddle: 'se_orj', pedals: 'pe_orj' };
+
+/** Bisikletin fabrikadan gelen göbeği; tabloda adı olmayan bisiklette sıradan 24 dişlidir. */
+const HUBS = { marti: 'hu_18', kaya: 'hu_18', yoruk: 'hu_24', keci: 'hu_24', cakal: 'hu_24', ari: 'hu_profila_siyah', taklaci: 'hu_profila_siyah', poyraz: 'hu_dt18', sahin: 'hu_dt36', devran: 'hu_dt36', kartal: 'hu_faith4_siyah', yaman: 'hu_faith5_siyah', firtina: 'hu_dt54', kackar: 'hu_hydro_siyah', kasirga: 'hu_hydro_siyah', ida: 'hu_kris_siyah' };
+export const stockHub = bike => HUBS[bike.id] || 'hu_24';
+/**
+ * Göbeklerin sesi (alanların anlamı audio/hub.js'te): vuruş sayısı, takım, düzensizlik, keskinlik, kovanın tınıları [Hz, Q, pay], üst sınır, düzey. Diş sayıları gerçektir, tınılar kulakla ayarlandı:
+ * ucuz teneke kovan ince ve uzun çınlar, iri alüminyum kovan tok ve sert, halka dişliler düzgün ve vızıltılı, çok dişliler ıslık gibi öter.
+ */
+const VOICE = {
+  f18: { pts: 18, odd: 0.11, snap: 0.35, shell: [[3700, 20, 2.4], [5300, 26, 1.6], [2100, 9, 0.8]], top: 8000, loud: 1.5 },
+  f24: { pts: 24, odd: 0.09, snap: 0.42, shell: [[3100, 16, 2.2], [4700, 22, 1.7], [1900, 8, 0.9]], top: 8200, loud: 1.4 },
+  faith4: { pts: 44, odd: 0.07, snap: 1, shell: [[2500, 9, 2.6], [4100, 12, 2.2], [1500, 6, 1.3]], top: 11000, loud: 2.3 },
+  faith5: { pts: 108, sets: 2, odd: 0.06, snap: 0.95, shell: [[2900, 10, 2.5], [4600, 13, 2.3], [1700, 6, 1.1]], top: 11500, loud: 1.75 },
+  kris: { pts: 72, odd: 0.016, snap: 0.7, shell: [[1900, 7, 2.6], [3300, 10, 1.7], [5200, 12, 0.6]], top: 8500, loud: 1.3 },
+  hydro: { pts: 690, sets: 6, odd: 0.05, snap: 0.9, shell: [[4300, 8, 2.4], [3000, 7, 1.7], [6100, 10, 1.4]], top: 12000, loud: 1.15 },
+  dt18: { pts: 18, odd: 0.012, snap: 0.55, shell: [[1650, 9, 2.6], [2900, 11, 1.7], [4300, 14, 0.7]], top: 7000, loud: 1.45 },
+  dt36: { pts: 36, odd: 0.012, snap: 0.6, shell: [[2000, 9, 2.6], [3400, 11, 1.7], [4900, 14, 0.7]], top: 7600, loud: 1.2 },
+  dt54: { pts: 54, odd: 0.012, snap: 0.68, shell: [[2350, 9, 2.6], [3900, 11, 1.8], [5500, 14, 0.8]], top: 8600, loud: 1.05 },
+  hadlow: { pts: 72, sets: 2, odd: 0.03, snap: 0.8, shell: [[3600, 4, 1.8], [2200, 4, 1.3], [5400, 5, 1.1]], top: 9500, loud: 0.72 },
+  profila: { pts: 204, sets: 2, odd: 0.04, snap: 1, shell: [[5000, 11, 2.6], [3300, 9, 1.8], [2300, 7, 0.8]], top: 12000, loud: 1.2 },
+  sessiz: { pts: 0 },
+};
 
 const P = slot => (id, name, tone, price, look, level) => ({ slot, id, name, price, ...(tone && { tone }), ...look, ...(level && { level }) });
 const paint = (id, name, price, color, look, level) => P('paint')(id, name, null, price, { color, ...look }, level), second = (id, name, price, color, look) => P('paint2')(id, name, null, price, { color, ...look });
-const brake = P('brakes'), disc = P('rotor'), tyre = P('tires'), rim = P('rims'), fork = P('fork'), shock = P('shock'), bar = P('bar'), grip = P('grips'), saddle = P('saddle'), pedal = P('pedals');
-const DH = ['dh'], LONG = ['dh', 'enduro'], END = ['enduro'], MID = ['enduro', 'trail'], TRAIL = ['trail'], DIRT = ['dirt'], INK = '#e9e6dc', NIGHT = '#17181a', STEEL = '#8d949b';
+const brake = P('brakes'), disc = P('rotor'), tyre = P('tires'), rim = P('rims'), hub = P('hub'), fork = P('fork'), shock = P('shock'), bar = P('bar'), grip = P('grips'), saddle = P('saddle'), pedal = P('pedals');
+const DH = ['dh'], LONG = ['dh', 'enduro'], END = ['enduro'], MID = ['enduro', 'trail'], TRAIL = ['trail'], DIRT = ['dirt'], FAITH = [['siyah', 'Black', '#18191b'], ['gumus', 'Silver', '#c3c7ca'], ['kirmizi', 'Red', '#b8211d'], ['mavi', 'Blue', '#1f5fce'], ['mor', 'Purple', '#7440bd'], ['turuncu', 'Orange', '#e8641c']], INK = '#e9e6dc', NIGHT = '#17181a', STEEL = '#8d949b';
 
 export const PARTS = [
   // Kadro rengi. Yüzey: varsayılan parlak vernik; matte mat, satin ipek mat, flake simli, metal çıplak metal
@@ -104,7 +126,7 @@ export const PARTS = [
   brake('br_h2', 'Shimada Duo', 'Black', 1500, { desc: 'Stops with one finger', stop: 65, model: 'hyd2', rotor: 0.18, color: '#22252a' }),
   brake('br_m5', 'Magma M5', 'Black', 2300, { desc: 'Four pistons, long lever', stop: 77, model: 'm5', rotor: 0.203, color: '#22252a' }, 3),
   brake('br_h4', 'Shimada Saynt', 'Gold', 3600, { desc: 'Stays cool on descents', stop: 85, model: 'saynt', rotor: 0.203, color: '#dca63c' }, 4),
-  brake('br_cipher', 'Stram Cipher', 'Silver', 4200, { desc: 'Strong and easy to feel', stop: 89, model: 'hyd4', rotor: 0.203, color: '#c5cacf' }, 5),
+  brake('br_cipher', 'Stram Cipher', 'Silver', 4200, { desc: 'Strong and easy to feel', stop: 89, model: 'hyd4', rotor: 0.203, color: '#c5cacf', calC: '#8e9399' }, 5),
   brake('br_magma', 'Magma M7 Pro', 'Neon', 5600, { desc: 'Bites hard, stops short', stop: 94, model: 'm7', rotor: 0.203, color: '#d4ec1c' }, 6),
   brake('br_m7r', 'Magma M7 Raceline', 'Neon', 6200, { desc: 'The race team colour', stop: 95, model: 'm7r', rotor: 0.203, color: '#d6e200' }, 7),
   brake('br_gustaf', 'Magma Gustaf Pro', 'Black', 6900, { desc: 'Huge caliper, never fades', stop: 98, model: 'gustaf', rotor: 0.22, color: '#d4ec1c' }, 7),
@@ -129,6 +151,7 @@ export const PARTS = [
   tyre('ti_dirt', 'Intercont Krypta', 'Black', 1200, { desc: 'Grips dirt and stone', grip: 68, roll: 62, tread: 'krypta', knob: 0.65, wall: '#1a1a1a', ink: '#e8b11e' }),
   tyre('ti_dh', 'Maxima Lackey', 'Black', 2500, { desc: 'Big knobs, loose dirt', grip: 88, roll: 54, tread: 'lackey', knob: 1, wall: '#1a1a1a', ink: INK }, 3),
   tyre('ti_spear', 'Maxima Spear', 'Black', 3200, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'spear', knob: 1, wall: '#1a1a1a', ink: INK }, 5),
+  tyre('ti_spear_sari', 'Maxima Spear', 'Yellow', 3300, { desc: 'Soft rubber, holds corners', grip: 94, roll: 54, tread: 'mizrak', knob: 1, wall: '#1a1a1a', ink: '#f3dc1e', ink2: '#cfcfca', whole: true, rubber: ['#0e0e0f', '#303030'] }, 5),
   tyre('ti_tan', 'Maxima Spear', 'Tan', 3400, { desc: 'Soft rubber, holds corners', grip: 95, roll: 56, tread: 'spear', knob: 1, wall: '#b8926a' }, 5),
   tyre('ti_molly', 'Swift Magic Molly', 'Black', 4400, { desc: 'Softest rubber, best grip', grip: 100, roll: 46, tread: 'molly', knob: 1, wall: '#1a1a1a', ink: '#b9a5e6' }, 7),
 
@@ -137,6 +160,17 @@ export const PARTS = [
   rim('ri_siyah', 'Faith F22', 'Black', 0, { desc: 'Strong alloy', color: '#1b1c1e' }), rim('ri_gumus', 'Faith F22', 'Silver', 600, { desc: 'Strong alloy', color: '#c9ccd0' }), rim('ri_turuncu', 'Faith F22', 'Orange', 750, { desc: 'Strong alloy', color: '#f0701d' }),
   rim('ri_kirmizi', 'Faith F22', 'Red', 750, { desc: 'Strong alloy', color: '#c2281f' }), rim('ri_beyaz', 'Faith F22', 'White', 750, { desc: 'Strong alloy', color: '#eeeae0' }), rim('ri_mavi', 'Faith F22', 'Blue', 900, { desc: 'Strong alloy', color: '#2467c9' }),
   rim('ri_altin', 'Faith F22', 'Gold', 2000, { desc: 'Strong alloy', color: '#d8a62a' }, 5), rim('ri_synth', 'Crank Cousins Synth', 'Carbon', 4800, { desc: 'Carbon, light and quick', color: '#18191c', carbon: true, text: 'SYNTH CARBON', add: { accel: 9, speed: 3 } }, 6),
+
+  // Arka göbek: yalnız ses ve renk. voice: audio/hub.js; color yoksa göbek bisikletin kendi siyahıdır
+  hub('hu_orj', 'Factory hub', null, 0, { desc: 'Came with the bike' }),
+  hub('hu_18', 'Factory 18', null, 200, { desc: 'Slow clicks you can count', voice: VOICE.f18, color: '#8f959a' }), hub('hu_24', 'Factory 24', null, 350, { desc: 'Thin, tinny clicks', voice: VOICE.f24, color: '#1a1b1e' }),
+  ...[['faith4', 'Faith Pro 4', 1400, 'Loud, hard rattle', 2], ['faith5', 'Faith Pro 5', 2200, 'Loud and tight', 4]].flatMap(([q, name, price, desc, level]) => FAITH.map(([id, tone, color]) => hub(`hu_${q}_${id}`, name, tone, price, { desc, voice: VOICE[q], color }, level))),
+  hub('hu_dt18', 'DT Suisse Ratchet 18', null, 900, { desc: 'Low, even purr', voice: VOICE.dt18, color: '#24262a' }), hub('hu_dt36', 'DT Suisse Ratchet 36', null, 1500, { desc: 'Full, even buzz', voice: VOICE.dt36, color: '#24262a' }, 2), hub('hu_dt54', 'DT Suisse Ratchet 54', null, 2300, { desc: 'Bright, even buzz', voice: VOICE.dt54, color: '#24262a' }, 4),
+  hub('hu_hadlow', 'Hadlow 72', null, 1200, { desc: 'Dry and clear', voice: VOICE.hadlow, color: '#1d1e21' }),
+  ...[['siyah', 'Black', '#1b1c1f'], ['altin', 'Gold', '#cf9f2f']].map(([id, tone, color]) => hub('hu_profila_' + id, 'Profila Elite', tone, 1900, { desc: 'Zips like a zipper', voice: VOICE.profila, color }, 3)),
+  ...[['siyah', 'Black', '#17181a'], ['kirmizi', 'Red', '#b01f1c'], ['turkuaz', 'Teal', '#128f98'], ['altin', 'Gold', '#c99a34']].map(([id, tone, color]) => hub('hu_kris_' + id, 'Kris Kong Buzz', tone, 3600, { desc: 'Angry bees', voice: VOICE.kris, color }, 6)),
+  ...[['siyah', 'Black', '#1a1b1e'], ['turuncu', 'Orange', '#e5631c'], ['mor', 'Purple', '#6d3fb8'], ['yesil', 'Green', '#4fae3a']].map(([id, tone, color]) => hub('hu_hydro_' + id, 'Industry 10 Hydro', tone, 4200, { desc: 'Sings high when you coast', voice: VOICE.hydro, color }, 7)),
+  hub('hu_oniks', 'Oniks Silent', null, 3000, { desc: 'No sound at all', voice: VOICE.sessiz, color: '#3b3f45' }, 5),
 
   // Gidon. rise: fabrika yükselişine ek (m), metal: parlak eloksal, carbon: karbon örgü, brace: üst çubuklu (yüksek gidonda)
   bar('gi_orj', 'Factory bar', null, 0, { desc: 'Came with the bike' }),

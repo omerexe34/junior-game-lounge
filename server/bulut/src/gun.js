@@ -6,7 +6,7 @@
  * Adresler yalnız bellektedir. Harcanan, nesne uyuyup uyansa da kalsın diye depoya yazılır.
  */
 const UNITS = 1e5, WRITES = 1e5, READS = 5e6, MESSAGE = 1 / 20;
-const SHARE = 0.3, HALF = 0.5, NEWS = 0.6, STRANGERS = 0.75, END = 0.97, DAY = 86400; // bir adresin payı; payın sorulmaya başladığı an; yeni misafir ve bugün açılmış hesap içeri alınmaz; içeridekiler de çıkarılır; herkese kapanır
+const TALK = 0.55, SHARE = 0.3, HALF = 0.5, NEWS = 0.6, STRANGERS = 0.75, END = 0.97, DAY = 86400; // konuşma en önce kapanır, sürmek ondan önemlidir; bir adresin payı; payın sorulmaya başladığı an; yeni misafir ve bugün açılmış hesap içeri alınmaz; içeridekiler de çıkarılır; herkese kapanır
 export const today = () => Math.floor(Date.now() / 864e5);
 
 /** db: depo.js (used: okunan ve yazılan satır, note: küçük sayı defteri). */
@@ -18,7 +18,7 @@ export function createDay(db, times = 1) {
   function spend(address, n) { homes.set(address, (homes.get(address) || 0) + n); }
   const shut = address => { turn(); const l = level(); return l >= END || l >= HALF && times * (homes.get(address) || 0) > SHARE * UNITS ? more() : null; };
   return {
-    level, /** Harcanan pay, kapınınki de içinde: sahibine gösterilen. */ used, save, fresh, /** Bu adrese kapalı mı? null ya da { until }. */ shut,
+    level, /** Harcanan pay, kapınınki de içinde: sahibine gösterilen. */ used, save, fresh, TALK, /** Bu adrese kapalı mı? null ya da { until }. */ shut,
     /** Nesneye bir istek vardı; geri çevrilecek olan da haktan düşer. knocks: kapının son bildirdiğinden beri gördükleri. Kapalıysa { until }. */
     arrive(address, knocks = 1) { turn(); units++; door += knocks; if (units - saved > 400) save(); return shut(address) || (used() >= END ? more() : null); },
     /** f çalışırken yazılan ve okunan satırlar da adresin payına yazılır. */

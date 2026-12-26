@@ -17,15 +17,15 @@ export const levelProgress = d => d.level >= MAX_LEVEL ? 1 : (d.xp - xpForLevel(
 
 const FREE = ITEMS.filter(i => !i.price).map(i => i.id);
 /** İstatistikler. dist ve crashes değerlerini main.js işler, gerisini missions.js. dist m, time/air s, topSpeed km/sa, drop ve stairs m; kalanlar adet/puan. */
-const STATS = { dist: 0, stairs: 0, time: 0, air: 0, drop: 0, topSpeed: 0, combo: 0, combos: 0, tricks: 0, perfect: 0, crashes: 0, transfers: 0, stairRun: 0, raceWins: 0, zoneWins: 0, deliveries: 0, simitSold: 0, earned: 0, spent: 0 };
+const STATS = { dist: 0, stairs: 0, time: 0, air: 0, drop: 0, topSpeed: 0, combo: 0, combos: 0, tricks: 0, perfect: 0, crashes: 0, transfers: 0, stairRun: 0, wheelie: 0, raceWins: 0, zoneWins: 0, deliveries: 0, simitSold: 0, earned: 0, spent: 0 };
 /**
  * assist: sürüş yardımı. controls: dokunmatik düzen. pedal: 'elle' (çubuğu ileri it) | 'oto' (bisiklet kendi pedallar). steerBy: 'cubuk' | 'tus' (sol/sağ düğmesi). hand: zıpla düğmesinin eli.
  * padScale / padAlpha: düğme boyu ve saydamlığı. buzz: titreşim. fps: kare hızı sınırı. autoLevel / autoKey: ölçülen görüntü kademesi ve ölçüldüğü ekran kartı.
  * lang: oyuncunun seçtiği dil; boşsa telefonunki. bol: sınırsız para ('acik' | 'kapali'); boşsa oyuncu seçmemiştir, createStore'un bol seçeneği karar verir.
  */
-const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, sens: 1, invert: false, cam: 0, hour: 17, assist: 'kolay', controls: 'basit', pedal: 'elle', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, buzz: true, fps: 'auto', olcum: true, rivals: true, autoLevel: '', autoKey: '', lang: '', bol: '' };
-const LIMITS = { sound: [0, 1], music: [0, 1], sens: [0.1, 5], hour: [0, 24], cam: [0, 3], padScale: [0.75, 1.5], padAlpha: [0.25, 1] };
-const CHOICES = { quality: ['auto', 'low', 'mid', 'high'], assist: ['kolay', 'normal', 'pro'], controls: ['basit', 'klasik'], pedal: ['elle', 'oto'], steerBy: ['cubuk', 'tus'], hand: ['sag', 'sol'], fps: ['auto', '30', '60', 'max'], autoLevel: ['', 'low', 'mid', 'high'], lang: ['', ...LANGS.map(l => l.code)], bol: ['', 'acik', 'kapali'] };
+const SETTINGS = { quality: 'auto', sound: 0.8, music: 0.5, hub: 1, voices: 1, talk: '', sens: 1, invert: false, cam: 0, bas: 50, hour: 17, assist: 'kolay', controls: 'basit', pedal: 'elle', steerBy: 'cubuk', hand: 'sag', padScale: 1, padAlpha: 0.85, buzz: true, fps: 'auto', olcum: true, rivals: true, autoLevel: '', autoKey: '', lang: '', bol: '' };
+const LIMITS = { sound: [0, 1], music: [0, 1], hub: [0, 1.5], voices: [0, 1], sens: [0.1, 5], hour: [0, 24], cam: [0, 3], bas: [0, 100], padScale: [0.75, 1.5], padAlpha: [0.25, 1] };
+const CHOICES = { quality: ['auto', 'low', 'mid', 'high'], assist: ['kolay', 'normal', 'pro'], controls: ['basit', 'klasik'], pedal: ['elle', 'oto'], steerBy: ['cubuk', 'tus'], hand: ['sag', 'sol'], fps: ['auto', '30', '60', 'max'], autoLevel: ['', 'low', 'mid', 'high'], lang: ['', ...LANGS.map(l => l.code)], bol: ['', 'acik', 'kapali'], talk: ['', 'on', 'off'] };
 
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const num = (v, d = 0, a = 0, b = 1e12) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
@@ -163,7 +163,7 @@ export function statRows(d) {
   const s = d.stats, h = Math.floor(s.time / 3600), m = Math.floor(s.time / 60) % 60;
   return [
     [t('Time on the bike'), h ? t('{h} h {m} min', { h, m }) : t('{m} min', { m })], [t('Distance'), t('{n} km', { n: fmt(s.dist / 1000, 1) })], [t('Top speed'), t('{n} km/h', { n: fmt(s.topSpeed, 0) })],
-    [t('Longest air'), t('{n} s', { n: fmt(s.air, 2) })], [t('Biggest drop'), t('{n} m', { n: fmt(s.drop, 1) })], [t('Best combo'), fmt(s.combo, 0)], [t('Transfers'), fmt(s.transfers)],
+    [t('Longest air'), t('{n} s', { n: fmt(s.air, 2) })], [t('Biggest drop'), t('{n} m', { n: fmt(s.drop, 1) })], [t('Longest wheelie'), t('{n} m', { n: fmt(s.wheelie, 0) })], [t('Best combo'), fmt(s.combo, 0)], [t('Transfers'), fmt(s.transfers)],
     [t('Stair to stair in a row'), fmt(s.stairRun)], [t('Perfect landings'), fmt(s.perfect)], [t('Deliveries'), fmt(s.deliveries)], [t('Crashes'), fmt(s.crashes)], [t('Coins earned'), coins(s.earned)],
   ].map(([label, value]) => ({ label, value }));
 }

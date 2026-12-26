@@ -24,6 +24,7 @@ export function createHaptics({ bus, buzz }) {
   bus.on('transfer', () => feel([14, 45, 22], 6)); bus.on('chain', e => { if (e.phase === 'link') feel([26, 40, 14 + 3 * Math.min(8, e.n), 40, 16 + 4 * Math.min(8, e.n)], 7); }); // halka: iniş ve ardından zincirle büyüyen iki vuruş
   bus.on('stairs', e => { if (e.stair) S = e.stair; if (e.phase === 'in') feel([Math.round(13 + e.v), 48, 20], 4); else if (e.phase === 'floor') feel(Math.round(20 + 60 * heft(e.v)), 4); }); // girişte iki teker art arda düşer
   bus.on('bump', e => { if (clock - wall < 250 || !(e.impact > 1)) return; wall = clock; feel(Math.round(clamp(8 + 5 * e.impact, 14, 50)), 4); });
+  bus.on('wheelie', e => { if (e.phase === 'start') feel(e.tail ? 22 : 14, 3); else if (e.phase === 'edge') feel(e.back ? [16, 34, 16] : 10, 3); else if (e.phase === 'mark') feel(12, 2); else if (e.how === 'down') feel(16, 3); }); bus.on('stepoff', () => feel([30, 60, 18], 6)); // bölgeden çıkış: geriye kaçan iki, öne düşen tek tık
   bus.on('skid', () => feel([12, 24, 9, 31, 14, 22, 8], 3)); // tutup bırakan lastik: kısa, düzensiz
   bus.on('crash', () => feel([64, 70, 26, 95, 14], 9)); // yere çarpış, takla, son sürtünme
 
