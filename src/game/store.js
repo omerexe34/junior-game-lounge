@@ -62,11 +62,11 @@ const MIGRATE = {
   },
   /**
    * 3.0. Her bisiklet kendi parçalarını saklar. O güne dek boya, jant, fren ve lastik hangi bisiklete binilirse ona takılırdı: sahip olunan her bisiklette kalırlar (fren ve lastik
-   * fabrikanınkinden iyiyse), görünen hiçbir şey değişmez. Şehir baştan yapıldı: eski yolların derecesi ve hayaleti yenileriyle yarışamaz, madalyaları kalır.
+   * fabrikanınkinden kötü değilse), görünen hiçbir şey değişmez. Şehir baştan yapıldı: eski yolların derecesi ve hayaleti yenileriyle yarışamaz, madalyaları kalır.
    */
   2(raw) {
     const l = isObj(raw.loadout) ? raw.loadout : {}, builds = {}, done = isObj(raw.done) ? { ...raw.done } : raw.done, best = isObj(raw.best) ? { ...raw.best } : raw.best, ghosts = isObj(raw.ghosts) ? { ...raw.ghosts } : raw.ghosts;
-    for (const id of [...FREE, ...(Array.isArray(raw.owned) ? raw.owned : [])]) { const bike = known(id); if (bike?.slot !== 'bike') continue; const b = builds[id] = { paint: l.paint, rims: l.rims }; for (const s of ['brakes', 'tires']) if (id === l.bike || known(l[s])?.price > stock(bike, s).price) b[s] = l[s]; }
+    for (const id of [...FREE, ...(Array.isArray(raw.owned) ? raw.owned : [])]) { const bike = known(id); if (bike?.slot !== 'bike') continue; const b = builds[id] = { paint: l.paint, rims: l.rims }; for (const s of ['brakes', 'tires']) if (id === l.bike || known(l[s])?.price >= stock(bike, s).price) b[s] = l[s]; }
     for (const [id, times] of Object.entries(OLD_LINES)) { const t = isObj(best) && best[id], medal = t > 0 ? 3 - times.filter(s => t > s).length : 0; if (medal && isObj(done) && !done['md:' + id]) done['md:' + id] = medal; for (const o of [best, ghosts]) if (isObj(o)) delete o[id]; }
     return { ...raw, builds, done, best, ghosts };
   },
