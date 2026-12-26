@@ -31,7 +31,7 @@ export function createFlight({ ground, player: P, lines, fit }) {
     } return best;
   }
   /** Kutunun içinde, doğal inişe en yakın hedef nokta. */
-  function target(b, x, z) { toBox(b, x, z, q); const w = b.w * 0.28, d = b.d * 0.27; fromBox(b, clamp(q.a, -w, w), clamp(q.b, -d, d), r); r.y = ground.height(r.x, r.z, b.y + 2.2); if (Math.abs(r.y - b.y) > 2.4) r.y = b.y; return r; }
+  function target(b, x, z) { toBox(b, x, z, q); const w = b.w * 0.28, d = b.d * 0.27; fromBox(b, clamp(q.a, -w, w), clamp(q.b, -d, d), r); r.y = ground.height(r.x, r.z, (b.hi ?? b.y) + 2.2); if (r.y > (b.hi ?? b.y) + 2.4 || r.y < (b.lo ?? b.y) - 2.4) r.y = b.y; return r; }
 
   function begin(power, up) {
     F.on = power > 0; const due = P.lift.t < 0.4 || F.due?.auto ? F.due : null; F.due = null; if (!F.on) return; much = power; maxLift = up; vx = P.vel.x; vz = P.vel.z; v0 = Math.max(0.1, Math.hypot(vx, vz)); vx /= v0; vz /= v0; da = dl = lift = 0; k = 0; ga = gl = 0; cost = 1e9; room = 99; roomT = 0;

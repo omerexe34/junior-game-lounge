@@ -1,11 +1,11 @@
 // Pişmiş dünya paketleri gerçek sayfada: paketle açılan oyun, paketsiz açılanla aynı şeyi mi çiziyor (çizim komutu, üçgen, resim)? Eski, bozuk ve eksik dosyada oyun hatasız, kendi kurduğu dünyayla açılıyor mu?
-// Kullanım: node tools/pismis-dene.mjs <sayfa.html> [--paket klasör (yoksa sayfanın yanı)] [--seviye low,mid]
-import { readFileSync } from 'node:fs'; import { dirname, join, resolve } from 'node:path'; import { host } from './host.mjs'; import { launch } from './pisir.mjs';
-const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, page = resolve(a[0] || 'index.html'), packs = resolve(opt('paket', dirname(page))), browser = await launch(); let bad = 0; const say = (ok, ...x) => { if (!ok) bad++; console.log(ok ? '  tamam' : '  KUSUR', ...x); };
+// Kullanım: node tools/pismis-dene.mjs <sayfa.html ya da uygulama klasörü> [--paket klasör (yoksa sayfanın yanı)] [--seviye low,mid]
+import { readFileSync } from 'node:fs'; import { dirname, join, resolve } from 'node:path'; import { host, isFolder } from './host.mjs'; import { launch } from './pisir.mjs';
+const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, page = resolve(a[0] || 'index.html'), packs = resolve(opt('paket', isFolder(page) ? page : dirname(page))), browser = await launch(); let bad = 0; const say = (ok, ...x) => { if (!ok) bad++; console.log(ok ? '  tamam' : '  KUSUR', ...x); };
 
 /** Sayfayı açar; edit(baytlar) paketi değiştirir (null: dosya yok). Dönen: { mark: paketin sonu, errors, sec, views: [{ calls, tris, pixels }] }. */
 async function run(level, edit, views = 5) {
-  const got = [], errors = [], s = await host(page, { answer: async (name, request) => { if (name === 'resim') { const L = []; for await (const c of request) L.push(c); got.push(Buffer.concat(L)); return 'tamam'; } return /^dunya-/.test(name) ? edit(readFileSync(join(packs, name))) : name === '' ? undefined : null; } });
+  const got = [], errors = [], s = await host(page, { answer: async (name, request) => { if (name === 'resim') { const L = []; for await (const c of request) L.push(c); got.push(Buffer.concat(L)); return 'tamam'; } return /^dunya-/.test(name) ? edit(readFileSync(join(packs, name))) : undefined; } });
   try {
     const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), tab = await ctx.newPage(); tab.on('pageerror', e => errors.push(e.message)); tab.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text().slice(0, 200)); });
     const t = Date.now(); await tab.goto(s.url + '?q=' + level); await tab.waitForFunction('window.__game', null, { timeout: 280000 }); const sec = (Date.now() - t) / 1000;

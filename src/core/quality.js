@@ -17,16 +17,18 @@ export function chooseLevel({ touch = false, name = '', score = null, memory = 8
   if (touch && l === 'high') l = 'mid'; if (touch && l === 'mid' && (memory <= 2 || cores < 4)) l = 'low'; return l; // telefon kendiliğinden 'high' açılmaz
 }
 /** Aynı aygıtta ölçü yinelenmesin diye saklanan anahtar. Sondaki + / -: oyun sırasında yükseltildi / düşürüldü. */
-const KEY_VERSION = 'v2|', bareKey = k => String(k || '').replace(/[+-]$/, '');
+const KEY_VERSION = 'v2|', bareKey = k => String(k || '').replace(/[+-]$/, ''), body = () => ({ memory: G.navigator?.deviceMemory || 8, cores: G.navigator?.hardwareConcurrency || 8 });
+/** Ölçmeden bilinen kademe: ayar, önceki açılışın sonucu (kart aynıysa) ya da kartın adı. Bilinmiyorsa null. Sayfanın başındaki erken.js de aynı kararı bununla verir. */
+export function knownLevel(setting, memo, name, touch = TOUCH) {
+  if (LEVELS[setting]) return setting; if (LEVELS[memo?.level] && bareKey(memo.key) === KEY_VERSION + name) return memo.level; return gpuLevel(name) && chooseLevel({ touch, name, ...body() });
+}
 
 /**
  * setting: 'auto' | 'low' | 'mid' | 'high'. memo: { level, key } önceki açılışın sonucu; save(level, key) yenisini saklar.
  */
 export function pickQuality(setting, { memo = null, save = null, touch = TOUCH, probe = probeGpu } = {}) {
   if (LEVELS[setting]) return { level: setting, auto: false, ...LEVELS[setting] };
-  const nav = G.navigator || {}; let known = null; // ad aynıysa ölçmeye gerek yok; tanınan kartta da ölçülmez
-  const seen = probe({ needScore: n => { known = KEY_VERSION + n; return gpuLevel(n) === null && !(memo?.level && bareKey(memo.key) === known); } }), key = KEY_VERSION + seen.name;
-  const level = memo?.level && LEVELS[memo.level] && bareKey(memo.key) === key ? memo.level : chooseLevel({ touch, name: seen.name, score: seen.score, memory: nav.deviceMemory || 8, cores: nav.hardwareConcurrency || 8 });
+  const seen = probe({ needScore: n => !knownLevel(setting, memo, n, touch) }), key = KEY_VERSION + seen.name, level = knownLevel(setting, memo, seen.name, touch) || chooseLevel({ touch, score: seen.score, ...body() });
   if (memo?.level !== level || bareKey(memo?.key) !== key) save?.(level, key); return { level, auto: true, gpu: seen.name, score: seen.score, ...LEVELS[level] };
 }
 /** Çizilebilecek en çok milyon piksel: ekranın kendi pikselleri ile kademenin sınırından küçüğü. px: ekran kartı çok güçlüyse daha yüksek sınır. */

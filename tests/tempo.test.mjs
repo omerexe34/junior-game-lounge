@@ -2,9 +2,9 @@
 // Hepsinin birlikte nasıl aktığı: tests/tempo-telefon.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { DRAW, UPDATE, createPacer, early, plan, room, stepsFor } from '../src/core/tempo.js';
-import { createRefreshMeter, measureRefresh } from '../src/core/refresh.js'; import { bench, createGpuProbe } from '../src/core/bench.js';
+import { createRefreshMeter, measureRefresh } from '../src/core/refresh.js'; import { bench, createGpuProbe, warmUp } from '../src/core/bench.js';
 import { canHandOver, createStage, needsHandOver } from '../src/core/stage.js'; import { openPhone, readPhone, smoothEdges, writePhone } from '../src/core/phone.js';
-import { chooseLevel, judge, leastPixels, mostPixels, pickQuality } from '../src/core/quality.js'; import { gpuLevel, steady60 } from '../src/core/device.js';
+import { chooseLevel, judge, knownLevel, leastPixels, mostPixels, pickQuality } from '../src/core/quality.js'; import { gpuLevel, probeGpu, steady60 } from '../src/core/device.js';
 import { rng } from '../src/core/math.js'; import { createFlow } from '../src/core/flow.js'; import { PHONES } from '../dev/telefon.mjs';
 
 const near = (a, b, tol, say = '') => assert.ok(Math.abs(a - b) <= tol, `${say} ${a} yerine ${b} beklendi (pay ${tol})`);
@@ -65,17 +65,28 @@ test('araçların sayfası: netlik hep istenen, hiçbir ölçü onu değiştirme
 });
 test('ilk karar: saçma ölçüde güvenli varsayılan, geçen oturumda yetişilemeyen hız bir süre denenmez', () => {
   const cpu = { oyun: 2, cizim: 2, sayfa: 1 }, bad = createPacer({ hz: 60 }), q = bad.boot({ F: 3, B: -2, cpu }); assert.equal(q.step, 1); near(q.mp, 0.6, 0.1, 'yarım milyon piksel dolayı'); assert.equal(createPacer({ hz: 60 }).boot({ F: 0.5, B: 6, cpu }).step, 1);
-  const again = createPacer({ hz: 60, memo: { E: 16.7, wait: 3, tries: 1 } }); assert.equal(again.boot({ F: 0.5, B: 6, cpu }).step, 2); assert.deepEqual(again.memo, { E: 16.7, wait: 2, tries: 1 }); assert.equal(createPacer({ hz: 60, memo: { E: 0, wait: 0, tries: 1 } }).boot({ F: 0.5, B: 6, cpu }).step, 1, 'süre dolunca yeniden denenir');
+  const again = createPacer({ hz: 60, memo: { E: 16.7, wait: 3, tries: 1 } }); assert.equal(again.boot({ F: 0.5, B: 6, cpu }).step, 2); assert.deepEqual(again.memo, { cpu: undefined, B: 6, E: 16.7, wait: 2, tries: 1 }); assert.equal(createPacer({ hz: 60, memo: { E: 0, wait: 0, tries: 1 } }).boot({ F: 0.5, B: 6, cpu }).step, 1, 'süre dolunca yeniden denenir');
+  const know = { E: 0, wait: 0, tries: 0, cpu: { oyun: 3, cizim: 4, sayfa: 1.5 }, B: 9 }, third = createPacer({ hz: 60, late: true, memo: know }), slow = { F: 2, B: 40, cpu: { oyun: 7, cizim: 8, sayfa: 2 } }; assert.equal(createPacer({ hz: 60, late: true }).boot(slow).step, 2);
+  assert.equal(third.boot(slow).step, 1, 'açılışta araya giren iş telefonu yavaş göstermez'); near(third.state.B, 14.4, 0.01); near(third.state.cpu, 1.15 * 8.5, 0.01); assert.deepEqual(third.memo.cpu, know.cpu, 'kısa oturum bilineni silmez');
+  assert.ok(needsHandOver({ touch: true, sure: true, hz: 60, every: 16.7, cpu: 9 }) && !needsHandOver({ touch: true, sure: true, hz: 60, every: 16.7, cpu: 6 }), 'işlemcisi yavaş telefonda yedek resim için devir yolu');
 });
 test('dükkân ve menü: dükkânın kendi netliği vardır, menüden bir şey öğrenilmez, sürüşe aynı netlikle dönülür', () => {
   const p = createPacer({ hz: 60, cap: () => 1.2 }); p.boot({ F: 1, B: 14, cpu: { oyun: 3, cizim: 3, sayfa: 1 } }); const mp = p.mp, top = p.top; p.scene('still'); assert.equal(p.mp, mp); p.scene('room'); assert.ok(p.mp > mp, 'dükkân daha net'); assert.equal(p.top, 1.2); p.scene('ride'); assert.equal(p.mp, mp); assert.equal(p.top, top);
 });
 
-/** Sahte ekran kartı: komutlar sıraya girer, F + B * mp ms sürer; işlemci payı draw() süresince geçer. */
-const fakeGpu = (F, B, js = 2) => { let t = 0, free = 0; return { now: () => t, draw(mp) { t += js; free = Math.max(t, free) + F + B * mp; }, drain() { t = Math.max(t, free) + 0.4; }, step() { t += 3; }, get t() { return t; } }; };
-test('ölçü: iki netlikten F ve B bulunur, süresi sınırlıdır', () => {
-  for (const [F, B] of [[1, 6], [0.5, 23], [2, 40]]) { const g = fakeGpu(F, B), b = bench({ draw: g.draw, drain: g.drain, step: g.step, high: 1, now: g.now }); near(b.B, B, B * 0.05 + 0.05, `B (${F},${B})`); near(b.F, F, 0.6, `F (${F},${B})`); near(b.cpu.oyun, 3.75, 0.01); near(b.cpu.cizim, 2.5, 0.01); assert.ok(g.t < 1000, `ölçü ${g.t} ms sürdü`); }
-  const g = fakeGpu(0.4, 1.2), b = bench({ draw: g.draw, drain: g.drain, step: g.step, high: 1, now: g.now }), p = createPacer({ hz: 60 }); assert.ok(b.B > 0 && b.F + b.B < 3, 'çok güçlü kart: işlemci darboğazında ölçü saçma sayılmaz'); assert.equal(p.boot(b).mp, 1.2);
+/** Sahte telefon: işlemcinin kodu ısındıkça hızlanır, ekran kartı boş kaldıkça saatini kısar (0,35'e dek), dolu kaldıkça açar. */
+const fakeGpu = (F, B, js = 2, { young = 1 } = {}) => {
+  let t = 0, free = 0, clock = 0.4, n = 0, idle = 0, mark = 0; const slow = () => 1 + (young - 1) * Math.exp(-n / 40);
+  const add = ms => { if (t > free) idle += t - free; if (t - mark > 40) { const use = 1 - idle / (t - mark); clock = Math.min(1, Math.max(0.35, use > 0.9 ? clock * 1.35 : clock * (0.6 + 0.4 * use))); mark = t; idle = 0; } free = Math.max(t, free) + ms / clock; };
+  return { now: () => t, draw(mp) { t += js * slow(); add(F + B * mp); }, heat(k) { t += 0.05; add(k * 0.01); }, drain() { t = Math.max(t, free) + 0.4; }, step() { n++; t += 3 * slow(); }, rest: async () => { t += 0.5; }, get t() { return t; }, get clock() { return clock; }, get n() { return n; } };
+};
+test('ısınma ve ölçü: kart boşta kalmaz, saati açılır; F ve B, soğuk başlangıçtan ve işlemciden bağımsız bulunur', async () => {
+  for (const [F, B, js] of [[0.5, 1.2, 2], [0.5, 5.6, 3], [0.8, 9.4, 5], [0.8, 23, 8], [1.5, 26, 9]]) {
+    const g = fakeGpu(F, B, js, { young: 2.4 }), warm = await warmUp({ step: g.step, draw: g.draw, heat: g.heat, drain: g.drain, rest: g.rest, now: g.now }), at = g.t, name = `(${F},${B})`; assert.ok(at < 1000 && warm.n >= 24, `ısınma ${at} ms, ${warm.n} kare`);
+    const b = bench({ draw: g.draw, heat: g.heat, drain: g.drain, warm, now: g.now }); assert.ok(g.t - at < 900, `ölçü ${(g.t - at).toFixed(0)} ms sürdü ${name}`); near(g.clock, 1, 0.12, `saat ${name}`); near(b.B, B, B * 0.12 + 0.1, `B ${name}`); near(b.F, F + 1.2, 0.5, `F ${name}`);
+    assert.ok(b.cpu.cizim > 0.75 * js && b.cpu.cizim < 1.45 * js && b.cpu.oyun > 2.2, `işlemci ${JSON.stringify(b.cpu)} ${name}`);
+  }
+  const g = fakeGpu(0.4, 1.2), warm = await warmUp({ step: g.step, draw: g.draw, heat: g.heat, drain: g.drain, rest: g.rest, now: g.now }), p = createPacer({ hz: 60 }); assert.equal(p.boot(bench({ draw: g.draw, heat: g.heat, drain: g.drain, warm, now: g.now })).mp, 1.2);
 });
 test('ölçer: işaret bir aralık verir, ana iş parçacığı geç baksa da süreyi olduğundan uzun sanmaz', () => {
   let t = 0, done = 0; const timers = [], gl = { SYNC_GPU_COMMANDS_COMPLETE: 1, SYNC_STATUS: 2, SIGNALED: 3, isContextLost: () => false, fenceSync: () => ({}), flush() {}, deleteSync() {}, getSyncParameter: () => (t >= done ? 3 : 4) }, p = createGpuProbe(gl, () => t, (f, ms) => timers.push([t + ms, f]));
@@ -88,11 +99,11 @@ function fakePage({ blank = false, noRenderer = false } = {}) {
   const log = { alloc: 0, shown: 0, closed: 0 }, gl = { SAMPLES: 7, getParameter: () => 4, isContextLost: () => false }, listeners = {};
   const two = w => ({ drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(256).fill(blank ? 0 : 120) }) }), canvas = { style: {}, getContext: (type, a) => (type === 'webgl2' ? (log.attrs = a, gl) : type === 'bitmaprenderer' && !noRenderer ? { transferFromImageBitmap: () => { log.shown++; } } : null), dispatchEvent: e => { log.event = e.type; return true; } };
   class Off { constructor() { this.off = true; } getContext(type, a) { log.attrs = a; return gl; } transferToImageBitmap() { return { close() { log.closed++; } }; } addEventListener(n, f) { listeners[n] = f; } }
-  const doc = { createElement: () => ({ getContext: two }) }, renderer = { setDrawingBufferSize: () => { log.alloc++; }, setViewport: (x, y, w, h) => { log.view = [w, h]; } };
+  const doc = { createElement: () => ({ getContext: two, style: {}, appendChild(c) { this.kid = c; } }) }; canvas.parentElement = { insertBefore(box) { log.box = box; } }; const renderer = { setDrawingBufferSize: () => { log.alloc++; }, setViewport: (x, y, w, h) => { log.view = [w, h]; } };
   return { log, canvas, doc, renderer, gl, listeners, with(fn) { const keep = [globalThis.OffscreenCanvas, globalThis.ImageBitmapRenderingContext]; globalThis.OffscreenCanvas = Off; globalThis.ImageBitmapRenderingContext = class {}; try { return fn(); } finally { [globalThis.OffscreenCanvas, globalThis.ImageBitmapRenderingContext] = keep; } } };
 }
 test('tuval: ekran değişmedikçe bir kez ayrılır, netlik yalnız çizilen köşeyi ve CSS ölçeğini değiştirir', () => {
-  const f = fakePage(), s = createStage({ canvas: f.canvas, doc: f.doc }); s.use(f.renderer); assert.deepEqual([f.log.attrs.alpha, f.log.attrs.stencil, f.log.attrs.preserveDrawingBuffer, f.log.attrs.antialias], [false, false, false, true]); s.fit(844, 390, 1.2, 2.75); assert.equal(f.log.alloc, 1); near(s.size.full[0] * s.size.full[1], 1.2e6, 4000);
+  const f = fakePage(), s = createStage({ canvas: f.canvas, doc: f.doc }); s.use(f.renderer); assert.ok(f.log.box.kid === f.canvas && /overflow:hidden/.test(f.log.box.style.cssText), 'büyütülen tuval sayfayı kaydırılabilir yapmaz: kendi kutusunda kesilir'); assert.deepEqual([f.log.attrs.alpha, f.log.attrs.stencil, f.log.attrs.preserveDrawingBuffer, f.log.attrs.antialias], [false, false, false, true]); s.fit(844, 390, 1.2, 2.75); assert.equal(f.log.alloc, 1); near(s.size.full[0] * s.size.full[1], 1.2e6, 4000);
   for (let mp = 1.2; mp > 0.3; mp *= 0.95) { s.scale(mp); s.draw(() => {}); near(f.log.view[0] * f.log.view[1], mp * 1e6, 4000); near(f.log.view[0] / f.log.view[1], 844 / 390, 0.01, 'resim yassılmaz'); } assert.equal(f.log.alloc, 1, 'netlik değişince tuval yeniden ayrıldı'); assert.match(f.canvas.style.transform, /^scale\(/); assert.equal(f.canvas.style.transformOrigin, '0 100%');
   s.scale(1.2); s.draw(() => {}); assert.equal(f.canvas.style.transform, 'none'); s.fit(844, 390, 1.2, 2.75); assert.equal(f.log.alloc, 1); s.fit(390, 844, 1.2, 2.75); assert.equal(f.log.alloc, 2, 'dönüşte bir kez'); s.fit(844, 390, 9, 1); assert.deepEqual(s.size.full, [844, 390], 'aygıtın kendi pikselinden çok olmaz');
 });
@@ -133,6 +144,14 @@ test('açılış kademesi: telefon kendiliğinden high açılmaz, ölçü saklan
   assert.equal(pickQuality('auto', { touch: true, save, probe: probe('Mali-G72') }).level, 'mid'); assert.equal(asked, 1); assert.equal(pickQuality('auto', { touch: true, memo: kept, save, probe: probe('Mali-G72') }).level, 'mid'); assert.equal(asked, 1, 'aynı kart yeniden ölçüldü');
   const j = judge('mid', { time: 200, weak: 150, strong: 0 }, kept.key); assert.equal(j.level, 'low'); assert.equal(pickQuality('auto', { touch: true, memo: j, save, probe: probe('Mali-G72') }).level, 'low'); assert.equal(judge('low', { time: 900, weak: 0, strong: 890 }, j.key), null, 'iki kademe arasında gidip gelir');
   assert.equal(judge('low', { time: 900, weak: 0, strong: 890 }, 'v2|x').level, 'mid'); assert.equal(judge('mid', { time: 30, weak: 30, strong: 0 }, 'v2|x'), null); assert.equal(pickQuality('high', { touch: true }).level, 'high');
+});
+test('sayfanın başındaki okuma (erken.js) oyunla aynı kademeyi seçer; ölçü gerekiyorsa bilemez', () => {
+  const memos = [null, { level: 'low', key: 'v2|Mali-G72-' }, { level: 'mid', key: 'v2|Mali-G72' }, { level: 'mid', key: 'v2|Adreno (TM) 610+' }, { level: 'yok', key: 'v2|Mali-G72' }], G = globalThis; let sure = 0;
+  for (const set of ['auto', undefined, 'low', 'mid', 'high']) for (const memo of memos) for (const card of ['Mali-G72', 'Adreno (TM) 610', 'Adreno (TM) 740', 'Apple GPU', 'Bilinmeyen', '']) {
+    const early = knownLevel(set, memo, card, true); let asked = false; const real = pickQuality(set, { touch: true, memo, probe: ({ needScore }) => ({ name: card, score: (asked = needScore(card)) ? 900 : null }) }).level;
+    if (early) { sure++; assert.equal(early, real, `${set} ${JSON.stringify(memo)} ${card}`); } assert.equal(!early, asked, `${set} ${JSON.stringify(memo)} ${card}`);
+  }
+  assert.ok(sure > 100); assert.equal(knownLevel('auto', null, 'Mali-G72', true), null); G.__kart = 'Adreno (TM) 740'; try { assert.deepEqual(probeGpu({ doc: null }), { name: 'Adreno (TM) 740', score: null }, 'ön denetimin okuduğu ad yeter, bağlam açılmaz'); } finally { delete G.__kart; }
 });
 test('piksel sınırları: telefonda en çok 1,2 milyon ve ekranın kendisi; en az kısa kenar 360', () => {
   const q = { px: 1.2e6, dpr: 3 }; near(mostPixels(q, q.px, 844, 390, 2.75), 1.2, 1e-9); near(mostPixels(q, q.px, 844, 390, 1), 0.329, 0.001); near(mostPixels(q, 1.8e6, 844, 390, 2.75), 1.8, 1e-9); const low = leastPixels(1.2, 844, 390); assert.ok(low >= 0.3 && low < 0.31); near(leastPixels(0.2, 844, 390), 0.2, 1e-9); near(leastPixels(1.2, 960, 400), 0.1296 * 2.4, 1e-6, 'uzun ekranda kısa kenar 360 kalır');

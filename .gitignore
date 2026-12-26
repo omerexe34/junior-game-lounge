@@ -16,5 +16,8 @@ android/**/*.iml
 *.aab
 *.idsig
 
-# Pişmiş dünya paketleri: tools/pisir.mjs her derlemeden sonra yeniden üretir
+# Uygulamanın klasörü (tools/app.mjs) ve pişmiş dünya paketleri (tools/pisir.mjs): her derlemede yeniden üretilir
+/www/
 dunya-*.bin
+junior.db*
+server/paket/

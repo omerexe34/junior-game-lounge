@@ -1,3 +1,4 @@
+import { picture } from '../core/crate.js';
 import { byId } from '../data/catalog.js';
 import { h } from './dom.js';
 import { COLS, DIZGI } from './kartlar.js';
@@ -5,7 +6,7 @@ import { COLS, DIZGI } from './kartlar.js';
 /** Dükkân kartı resimleri: ürünün gerçek modelinden çekilmiş kare (tools/models/kart.mjs). Resmi henüz çekilmemiş yeni ürün adıyla durur. */
 const AT = {}, SHEET = {};
 for (const g in DIZGI) DIZGI[g].ids.forEach((id, i) => { AT[id] = [g, (i % COLS) * DIZGI[g].w, Math.floor(i / COLS) * DIZGI[g].h]; });
-const sheet = g => (SHEET[g] ||= createImageBitmap(new Blob([DIZGI[g].bytes], { type: 'image/webp' })).catch(e => { console.warn('kart resmi açılamadı:', g, e.message); return null; }));
+const sheet = g => (SHEET[g] ||= picture(DIZGI[g].bytes).then(b => createImageBitmap(b)).catch(e => { console.warn('kart resmi açılamadı:', g, e.message); return null; }));
 
 export const hasPicture = id => !!AT[id];
 /** Bütün dizgileri önceden aç: bölüm değişince kartlar boş görünmesin. */

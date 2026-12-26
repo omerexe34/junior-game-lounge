@@ -30,9 +30,18 @@ test('pil koruma geri çağrıyı 30a indirdi: resimler yine eşit aralıklı', 
   for (const g of three) { const r = drive(phone(g, 60, { raf: s => (s > 20 ? 30 : 60) }), 90), t = r.phone.pres.filter(p => p.t > 22000).map(p => p.t); let odd = 0; for (let i = 1; i < t.length; i++) if (Math.abs(t[i] - t[i - 1] - 1000 / 30) > 4) odd++; assert.ok(odd / t.length < 0.02, `${g}: ${odd} / ${t.length}`); }
 });
 test('beş dakika arka planda kaldıktan sonra: tek olağan adım, düzgün sürüş', () => { for (const g of three) { const r = drive(phone(g, 60, { cut: [[30, 300]] }), 400); smooth(g, r, { from: 331 }); assert.ok(Math.max(...r.steps) <= 0.0501); assert.ok(r.sim < 102 && r.sim > 98, `${r.sim}`); } });
-test('120 Hz ekranda 60 geri çağrı', () => { for (const g of three) smooth(g, drive(phone(g, 120, { raf: 60 }), 120)); });
+// Yedek resimle süren ağır telefonda resim 120 Hz'in ya bu ya bir sonraki tazelemesine düşer: 17 yerine arada 25 ms; bir resim hiç atlanmaz (over)
+test('120 Hz ekranda 60 geri çağrı', () => { for (const g of three) smooth(g, drive(phone(g, 120, { raf: 60 }), 120), { late: g === 'Adreno 610 (600)' ? 0.12 : 0.03 }); });
 test('devir yolu yoksa (eski tarayıcı): 60 Hz ekranda her karede yetişen telefon aynı, ötekiler sınırda', () => {
   for (const g of ['Mali-G57 MC2', 'Adreno 618', 'Adreno 730']) smooth(g, drive(phone(g, 60, { heat: heat35, night: dusk }), 900, { late: false })); smooth('Mali-G52 MC1', drive(phone('Mali-G52 MC1'), 180, { late: false }), { late: 0.12 });
+});
+test('yavaş işlemci, 60 kare: yedekteki resim uzun kareyi örter; yedek yalnız gerekince tutulur', () => {
+  const go = late => { const r = drive(phone('Adreno 610 (600)', 60, { heat: heat35, night: dusk }), 1200, { late, mode: '60' }); return { ...look(r.phone), spare: r.pacer.state.spare, queued: r.pacer.queued }; }, a = go(true), b = go(false);
+  assert.ok(a.spare && a.queued && !b.spare && !b.queued); assert.ok(a.over < 0.004 && b.over > 3 * a.over, `yedekli ${pc(a.over)}, yedeksiz ${pc(b.over)}`); const fast = drive(phone('Adreno 730'), 20); assert.ok(!fast.pacer.state.spare && !fast.pacer.queued, 'hızlı telefonda boşuna gecikme yok');
+});
+test('açılışta hızlı görünen işlemciyle de sürüş düzgün; ekran 90 iken 60 olunca yedek resim tutulur', () => {
+  const fast = drive(phone('Adreno 610 (600)', 60, { heat: heat35 }), 300, { boot: { F: 1.5, B: 9.4, cpu: { oyun: 2, cizim: 2, sayfa: 1 } } }), a = smooth('hızlı göründü', fast, { late: 0.006, over: 0.006 }); assert.equal(a.fps, 60);
+  const hop = drive(phone('Adreno 610 (600)', s => (s < 20 ? 90 : 60)), 60).pacer; assert.deepEqual([hop.step, hop.state.spare, hop.queued], [1, true, true]);
 });
 test('zorla seçilen hızlar', () => { assert.equal(smooth('30', drive(phone('Adreno 730', 60), 60, { mode: '30' })).fps, 30); assert.equal(smooth('max', drive(phone('Adreno 730', 120), 60, { mode: 'max' })).fps, 120); assert.equal(smooth('60', drive(phone('Mali-G57 MC2', 120), 60, { mode: '60' })).fps, 60); });
 test('ikinci açılış: birinci açılışta yetişilemeyen hız denenmez, sürüş baştan düzgün', () => {

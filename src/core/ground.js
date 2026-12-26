@@ -16,7 +16,7 @@ const tilt = (a, b, e) => { const p = Math.abs(a) > e * 1.5, q = Math.abs(b) > e
 /** id'yi dikdörtgenin değdiği bütün hücrelere yazar. */
 function spread(grid, id, minX, minZ, maxX, maxZ) {
   for (let i = Math.floor(minX / CELL); i <= Math.floor(maxX / CELL); i++)
-    for (let j = Math.floor(minZ / CELL); j <= Math.floor(maxZ / CELL); j++) { const k = key(i, j), c = grid.get(k); if (c) c.push(id); else grid.set(k, [id]); }
+    for (let j = Math.floor(minZ / CELL); j <= Math.floor(maxZ / CELL); j++) { const k = key(i, j), c = grid.get(k); if (!c) grid.set(k, [id]); else if (c.push) c.push(id); else grid.set(k, [...c, id]); } // hazır dünyanın hücreleri tipli dizidir
 }
 
 export class Ground {
@@ -93,15 +93,15 @@ export class Ground {
 
   /**
    * Hazır dünya paketi için (world/pismis.js) her şeyin düz dizilerdeki hâli. Yüzeyler çağrıldıkları gibi yazılır: dünya kurulmadan önce log = [] yapılmalıdır.
-   * load(d) aynı çağrıları yineler, yükseklik haritası ayrıca verilir (setHeightmap).
+   * load(meshed(d)) aynı zemini kurar, yükseklik haritası ayrıca verilir (setHeightmap).
    */
   dump() {
-    const names = [], id = v => { let i = names.indexOf(v); if (i < 0) i = names.push(v) - 1; return i; }, n = this.solids.length, kind = new Uint8Array(n), mat = new Uint8Array(n), tag = new Uint8Array(n), flag = new Uint8Array(n), box = new Float64Array(n * 6), yaw = new Float64Array(n), more = [], sizes = [];
+    const names = [], id = v => { let i = names.indexOf(v); if (i < 0) i = names.push(v) - 1; return i; }, n = this.solids.length, kind = new Uint8Array(n), mat = new Uint16Array(n), tag = new Uint16Array(n), flag = new Uint8Array(n), box = new Float64Array(n * 6), yaw = new Float64Array(n), more = [], sizes = [];
     this.solids.forEach((s, i) => {
       kind[i] = s.kind; mat[i] = id(s.mat); tag[i] = id(s.tag); flag[i] = (s.noTop ? 1 : 0) + (s.noSide ? 2 : 0); box.set([s.x, s.z, s.y0, s.y1, s.kind === 3 ? s.r : s.hw, s.kind === 3 ? 0 : s.hd], i * 6); yaw[i] = s.yaw || 0;
       if (s.kind === 1) { sizes.push(s.ys.length); more.push(...s.ys); } if (s.kind === 2) { sizes.push(s.steps); more.push(s.yLow, s.yHigh); }
     });
-    const sheets = L => { const P = [], I = [], nP = [], nI = [], m = [], t = []; for (const [p, i, mt, tg] of L) { for (const v of p) P.push(v); for (const v of i) I.push(v); nP.push(p.length); nI.push(i.length); m.push(id(mt)); t.push(id(tg)); } return { P: Float64Array.from(P), I: Uint16Array.from(I), nP: Uint32Array.from(nP), nI: Uint32Array.from(nI), mat: Uint8Array.from(m), tag: Uint8Array.from(t) }; };
+    const sheets = L => { const P = [], I = [], nP = [], nI = [], m = [], t = []; let most = 0; for (const [p, i, mt, tg] of L) { for (const v of p) P.push(v); for (const v of i) I.push(v); most = Math.max(most, p.length / 3); nP.push(p.length); nI.push(i.length); m.push(id(mt)); t.push(id(tg)); } return { P: Float64Array.from(P), I: (most > 65536 ? Uint32Array : Uint16Array).from(I), nP: Uint32Array.from(nP), nI: Uint32Array.from(nI), mat: Uint16Array.from(m), tag: Uint16Array.from(t) }; };
     const top = sheets(this.log), skin = this.skin ? sheets(this.skin.log) : null; return { names, kind, mat, tag, flag, box, yaw, more: Float64Array.from(more), sizes: Uint16Array.from(sizes), top, skin, shades: this.shades };
   }
   load({ names, kind, mat, tag, flag, box, yaw, more, sizes, top, skin, shades }) {
@@ -110,8 +110,10 @@ export class Ground {
       if (kind[i] === 0) this.addBox(q); else if (kind[i] === 3) { q.r = a; this.addCylinder(q); }
       else if (kind[i] === 1) { q.ys = more.subarray(m, m += sizes[k++]); q.noSide = (flag[i] & 2) > 0; const s = this.addProfile(q); s.y1 = y1; if (noTop) s.noTop = true; } else { q.yLow = more[m++]; q.yHigh = more[m++]; q.steps = sizes[k++]; this.addStairs(q); }
     }
-    const lay = (S, put) => { let p = 0, i = 0; for (let n = 0; n < S.nP.length; n++) put(S.P.subarray(p, p += S.nP[n]), S.I.subarray(i, i += S.nI[n]), names[S.mat[n]], names[S.tag[n]]); };
-    lay(top, (P, I, a, b) => this.addSurface(P, I, a, b)); if (skin) lay(skin, (P, I) => this.addCover(P, I)); this.shades = shades;
+    const lay = (g, S) => {
+      g.tris = S.tris; g.sheetOf = S.sheetOf; g.nt = S.sheetOf.length; g.sheets = Array.from(S.mat, (a, i) => ({ kind: 4, mat: names[a], tag: names[S.tag[i]] })); for (let i = 0; i < S.cells.length; i++) g.triGrid.set(S.cells[i], S.ids.subarray(S.from[i], S.from[i + 1]));
+    };
+    lay(this, top); if (skin) lay(this.skin = new Ground(), skin); this.shades = shades;
   }
 
   _top(s, lz) {
@@ -228,3 +230,12 @@ export class Ground {
     return max;
   }
 }
+
+/** Yüzey listesi (dump) → üçgenler ve hücre listeleri, düz dizilerde: cells hücre anahtarları, i. hücrenin üçgenleri ids[from[i]..from[i + 1]]. */
+function mesh({ P, I, nP, nI, mat, tag }) {
+  const g = new Ground(); for (let n = 0, p = 0, i = 0; n < nP.length; n++) g.addSurface(P.subarray(p, p += nP[n]), I.subarray(i, i += nI[n]));
+  const L = [...g.triGrid], cells = Int32Array.from(L, c => c[0]), from = new Uint32Array(L.length + 1); L.forEach(([, c], i) => { from[i + 1] = from[i] + c.length; }); const ids = new Uint32Array(from[L.length]); L.forEach(([, c], i) => ids.set(c, from[i]));
+  return { mat, tag, tris: g.tris.slice(0, g.nt * T), sheetOf: g.sheetOf.slice(0, g.nt), cells, from, ids };
+}
+/** dump'ı load'un alacağı hâle getirir: yüz bin üçgeni dizmek telefonda yarım saniye sürer, hazır dünyayı açan işçi yapar (world/pismis-worker.js). */
+export const meshed = d => ({ ...d, top: mesh(d.top), skin: d.skin && mesh(d.skin) });

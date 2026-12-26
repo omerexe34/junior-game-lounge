@@ -23,13 +23,13 @@ test('ışınlanılan her yerde arkada kameraya yer var ve hiçbir servis durağ
   for (const s of world.shuttleStops) for (const g of planGardens()) assert.ok(Math.abs(s.x - g.x) > g.w / 2 + 0.5 || Math.abs(s.z - g.z) > g.d / 2 + 0.5, s.id + ' avluda');
 });
 test('başlangıç bisikletiyle kasaba transferleri durarak kalkıp yalnız tuşlarla geçilir', () => {
-  for (const id of ['muezzin', 'hasan', 'damdan', 'bacanak', 'dirsek', 'terzi', 'liman', 'firin', 'balikhane', 'mezat']) { const r = transfer(id, { L: 7.5 }); assert.ok(r.land && !r.crash, `${id}: ${r.crash ? 'kaza' : 'inmedi'}`); }
+  for (const id of ['c9', 'c8', 'c5', 'c3', 'roof10', 'roof8', 'elbow10', 'elbow5', 'zip8', 'mavna']) { const r = transfer(id, { L: 7.5 }); assert.ok(r.land && !r.crash, `${id}: ${r.crash ? 'kaza' : 'inmedi'}`); }
 });
 test('W basılı kalkmak öne takla başlatmaz', () => {
-  for (const id of ['terzi', 'liman', 'saatli', 'hasan']) { const r = transfer(id, { hop: id === 'saatli', hold: true }); assert.ok(r.land && !r.crash, id); assert.equal(Math.abs(Math.round(r.land.flip / 6.283)), 0, `${id} takla ${r.land.flip}`); }
+  for (const id of ['c9', 'roof10', 'c5', 'elbow8']) { const r = transfer(id, { hop: id === 'c5', hold: true }); assert.ok(r.land && !r.crash, id); assert.equal(Math.abs(Math.round(r.land.flip / 6.283)), 0, `${id} takla ${r.land.flip}`); }
 });
 test('yeni oyuncu ilk transferlerde S tutarak ters takla atabilir', () => {
-  let ok = 0; const ids = ['hasan', 'terzi', 'liman', 'saatli', 'dirsek', 'firin', 'mezat', 'mavna']; let bad = '';
+  let ok = 0; const ids = ['c9', 'c8', 'c5', 'c3', 'roof10', 'roof8', 'elbow8', 'mavna']; let bad = '';
   for (const id of ids) { const r = transfer(id, { L: 7.5, hop: true, air: (p, t) => t > 0.1 ? S : null }); if (r.land && !r.crash && Math.round(r.land.flip / 6.283) >= 1) ok++; else bad += ` ${id}:${r.crash ? 'kaza' : r.land?.flip}`; } assert.ok(ok >= ids.length - 1, `${ok}/${ids.length}${bad}`);
 });
 test('200 rastgele sürüş: yerin altına düşmez, kaza sebebi hep görünür bir şeydir', () => {
@@ -44,13 +44,13 @@ test('200 rastgele sürüş: yerin altına düşmez, kaza sebebi hep görünür 
   } assert.ok(!Object.keys(why).some(k => /devrildin|saplandı|yarım/.test(k)), `hareketsiz sürüşte takla kazası ${JSON.stringify(why)}`);
 });
 test('merdivenden inmek ve merdiven sonundan düze çıkmak kaza yaptırmaz', () => {
-  for (const v of [4, 7, 10]) { const r = rider(ground); r.ph.place(16, 22.5, 71, 0, v); r.run(4, p => p.mode === 'ride' && p.pos.z < 96 && { pedal: true }); assert.equal(r.crash(), undefined, `v ${v}`); }
+  for (const v of [4, 7, 10]) { const r = rider(ground); const s = STAIRS.find(s => s.id === 'c4'); r.ph.place(s.x, s.y, s.z - 4, 0, v); r.run(6, p => p.mode === 'ride' && p.pos.z < s.bottom.z + 5 && { pedal: true }); assert.equal(r.crash(), undefined, `v ${v}`); }
 });
 
 const cam = () => { const c = new THREE.PerspectiveCamera(62, 16 / 9, 0.1, 100); return { c, C: createCamera({ camera: c, ground, input: { lookX: 0, lookY: 0 } }) }; };
 test('kamera: uzun hareketli uçuşta yana açılır, inişten önce toplanır, duvara girmez', () => {
   const { c, C } = cam(); let max = 0, end = 9, init = false; const back = new THREE.Vector3();
-  const r = transfer('liman', { lo: PRO_LOADOUT, L: 14, air: (p, t) => t > 0.1 && t < 0.6 ? { trick: 'superman' } : null, each: p => { if (!init) { C.snap(p); init = true; } C.update(1 / 60, p); max = Math.max(max, Math.abs(C.side)); if (p.airborne) end = Math.abs(C.side); back.copy(c.position); assert.ok(!ground.inside(back.x, back.y, back.z), 'kamera katının içinde'); } });
+  const r = transfer('c2', { lo: PRO_LOADOUT, L: 14, hop: true, air: (p, t) => t > 0.1 && t < 0.6 ? { trick: 'superman' } : null, each: p => { if (!init) { C.snap(p); init = true; } C.update(1 / 60, p); max = Math.max(max, Math.abs(C.side)); if (p.airborne) end = Math.abs(C.side); back.copy(c.position); assert.ok(!ground.inside(back.x, back.y, back.z), 'kamera katının içinde'); } });
   assert.ok(r.land && !r.crash); assert.ok(max > 0.3 && max < 0.75, `yana ${max.toFixed(2)}`); assert.ok(end < max * 0.75, `inişte ${end.toFixed(2)} / ${max.toFixed(2)}`);
 });
 test('kamera: sırt duvardayken yapışmaz, oyuncuyu yukarıdan ya da yandan görür', () => {

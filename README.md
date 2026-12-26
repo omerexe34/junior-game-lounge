@@ -36,7 +36,7 @@ Oyunda zaman akar; hava kararınca bisikletin farı kendiliğinden yanar. Saati 
 npm install
 npm test
 node tools/build.mjs      # src/ -> index.html
-npm run pisir             # index.html -> dunya-low.bin, dunya-mid.bin: telefonda çabuk açılış (isteğe bağlı, Playwright ister)
+npm run app               # src/ -> www/: telefon uygulamasının içine giren klasör, hazır dünyasıyla (Playwright ister)
 ```
 
 Mimari: [docs/MIMARI.md](docs/MIMARI.md) · Modeller: [docs/MODELLER.md](docs/MODELLER.md) · Android: [docs/ANDROID.md](docs/ANDROID.md)

@@ -84,8 +84,9 @@
   // En eski desteklenen: Chrome 88, Firefox 89, Safari 15. `a ??= b` yazımı Promise.any'yle, `inset` aspect-ratio'dan önce geldi
   if (!(W.Promise && Promise.any && ''.replaceAll && W.CSS && CSS.supports('aspect-ratio', '1'))) return fail('eski');
   W.addEventListener('error', function (e) { if (!W.__game && /SyntaxError/.test(e.message)) fail('eski'); });
-  var gl = null; try { gl = W.WebGL2RenderingContext && D.createElement('canvas').getContext('webgl2'); } catch (e) { /* aşağıda anlatılır */ }
+  var gl = null; try { gl = W.WebGL2RenderingContext && D.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' }); } catch (e) { /* aşağıda anlatılır */ }
   if (!gl) return fail('webgl');
+  var card = gl.getExtension('WEBGL_debug_renderer_info'); W.__kart = card && gl.getParameter(card.UNMASKED_RENDERER_WEBGL) || gl.getParameter(gl.RENDERER); // görüntü kademesi buna göre seçilir (src/core/device.js)
   var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
 })();
 </script>

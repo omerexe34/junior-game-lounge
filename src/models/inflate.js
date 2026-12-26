@@ -1,5 +1,5 @@
-/** Paket yazısı (base64) -> bayt. Yeni tarayıcıda yerleşik çözücü kullanılır. */
-export const fromBase64 = s => { if (typeof s === 'function') s = s(); if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), r = new Uint8Array(b.length); for (let i = 0; i < r.length; i++) r[i] = b.charCodeAt(i); return r; };
+/** İçe aktarılan paket -> bayt. Tek dosyalı sayfada base64 yazısıdır (yeni tarayıcıda yerleşik çözücü kullanılır), uygulamada zaten bayttır (core/crate.js). */
+export const fromBase64 = s => { if (typeof s === 'function') s = s(); if (typeof s !== 'string') return s; if (Uint8Array.fromBase64) return Uint8Array.fromBase64(s); const b = atob(s), r = new Uint8Array(b.length); for (let i = 0; i < r.length; i++) r[i] = b.charCodeAt(i); return r; };
 
 /** Ham deflate açıcı (eşzamanlı): model paketleri için. Boyu bilinen çıktı dizisine yazar. */
 const LB = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LX = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];

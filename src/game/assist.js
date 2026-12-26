@@ -25,7 +25,7 @@ const LEVELS = {
   normal: { turn: 1, late: null, give: null, magnet: 0.4, avoid: 0.45, hop: 0.4, fly: 0.4, lift: 0.8, ease: 0.6, push: false, up: 2, tap: 0.4 },
   pro: { turn: 1, late: null, give: null, magnet: 0, avoid: 0, hop: 0, fly: 0, lift: 0, ease: 0, push: false, up: 3, tap: 0.45 },
 };
-const CRUISE = [0.95, 8.4, 11], FREE = 14.5, BRAKE = [1.5, 0.1], TRAIL = 1.1, ARCS = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1], N = ARCS.length, AHEAD = 1.35, HB = 0.6, G = 12, TURN = 4.4, TURNING = 0.12, EDGE = 0.07, SAVE = 0.6, FIT = 1.25, GRAB = 16; // CRUISE: gezinti hızı bisikletin tepe hızının bu kadarı, en az ve en çok (m/s); FREE: bir neden yokken yardım bu hızdan önce fren yapmaz, yokuş hızını oyuncuya bırakır (patikada düz yol hızının TRAIL katı: yol dar, kenarı ağaç); BRAKE: sınır bu kadar aşılınca fren sıkılır, bu kadar kalınca bırakılır (m/s); TURNING: tam kırarken pedalın azaldığı pay; EDGE, SAVE: dudağa bu kadar saniye kala basılan Zıpla dudağa saklanır; FIT: tam kırılan yay bu kadar saniye açık olmalı; GRAB: rıhtımın kenarındaki son çare fren (m/s²)
+const CRUISE = [0.95, 8.4, 11], FREE = 14.5, BRAKE = [1, 0.1], TRAIL = 1.1, ARCS = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1], N = ARCS.length, AHEAD = 1.35, HB = 0.6, G = 12, TURN = 4.4, TURNING = 0.12, EDGE = 0.07, SAVE = 0.6, FIT = 1.25, GRAB = 16; // CRUISE: gezinti hızı bisikletin tepe hızının bu kadarı, en az ve en çok (m/s); FREE: bir neden yokken yardım bu hızdan önce fren yapmaz, yokuş hızını oyuncuya bırakır (patikada düz yol hızının TRAIL katı: yol dar, kenarı ağaç); BRAKE: sınır bu kadar aşılınca fren sıkılır, bu kadar kalınca bırakılır (m/s); TURNING: tam kırarken pedalın azaldığı pay; EDGE, SAVE: dudağa bu kadar saniye kala basılan Zıpla dudağa saklanır; FIT: tam kırılan yay bu kadar saniye açık olmalı; GRAB: rıhtımın kenarındaki son çare fren (m/s²)
 
 export function createAssist({ player: P, ground, world, missions, store, bus, guide = null }) {
   const out = { steer: 0, pitch: 0, moveY: 0, pedal: false, brake: 0, jump: false, press: false, manual: false, trick: null, run: false, auto: false, hop: 0, leap: 0, clear: 0, loft: false, push: 0, pivot: 0, brace: false, rescue: false };
@@ -91,8 +91,9 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   }
   /** Atlayışa girerken dudağın ötesi (boşluk, su) tehlike sayılmaz: uçuşu flight ayarlar. sure: dudağa kalan süre. */
   let sure = 99, exit = 0, far = AHEAD; // exit: en iyi kaçış yönünün tehlikesi; far: bakış süresi; kumsalda uzar, çünkü kum ve eğim freni zayıflatır
+  const short = (C, v) => P.pos.y < 5 && v * v + 10 * Math.max(0, C.lipS - lines.s - HB) < (0.8 * C.t.minSpeed) ** 2; // rıhtımdan karşıya yetmeyecek hız: atlayış değil, denize düşüş olur; kıyıdaymış gibi durur
   function toLip(v) {
-    const C = lines.cur; if (!C || lines.w * grip < 0.2) return 99; if (C.kind === 'transfer') return Math.max(0, C.lipS - lines.s - HB) / Math.max(v, 2);
+    const C = lines.cur; if (!C || lines.w * grip < 0.2) return 99; if (C.kind === 'transfer') return short(C, v) ? 99 : Math.max(0, C.lipS - lines.s - HB) / Math.max(v, 2);
     if (C.T && lines.way > 0) for (const j of C.T.jumps) { const d = j.sL - lines.s; if (d > -0.5 && d < 14) return Math.max(0, d) / Math.max(v, 2); } return 99;
   }
   // Zıplanacak engel küçük bir bedeldir: az kırınca yanından geçilebiliyorsa geçilir
@@ -147,7 +148,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
   function hops(input, v, s, dt) {
     sinceHop += dt; solidT -= dt; if (P.charge > 0 || input.jump || sinceHop < 0.45) return; const C = lines.cur;
     // Transferin dudağı: oyuncu bir şey yapmadıysa boyu yetecek kadar kaldırır
-    if (C?.kind === 'transfer' && lines.w * grip > 0.25 && L.lift > 0) {
+    if (C?.kind === 'transfer' && lines.w * grip > 0.25 && L.lift > 0 && !short(C, v)) {
       const d = C.lipS - lines.s - HB; out.loft = d < 2.5 && !(input.brake > 0.3); if (!saved && d < v * dt * 1.5 + 0.12 && d > -HB && !(flight.due && sinceHop < 0.4) && !launch(2)) { const need = flight.wanted(C, v) - Math.max(0, C.slope) * v * 0.85; if (need > 0.5) { out.hop = clamp(need, 1.3, L.lift + 2.2); sinceHop = 0; } }
       if (d < 3) return;
     }
@@ -168,7 +169,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
    */
   const way = Array.from({ length: 9 }, () => ({ x: 0, z: 0, ok: false })); let wayN = 0;
   function corners() {
-    wayN = wayN % 8 + 1; const q = guide?.lead ? guide.lead(wayN * 3) : null, p = way[wayN]; p.ok = !!q; if (q) { p.x = q.x; p.z = q.z; } way[0].x = P.pos.x; way[0].z = P.pos.z; const b = 2 * clamp(P.stop * 0.9, 1, 7), side = Math.min(11, P.hold * 1.2); let h0 = P.yaw, top = 99;
+    wayN = wayN % 8 + 1; const q = guide?.lead ? guide.lead(wayN * 3) : null, p = way[wayN]; p.ok = !!q; if (q) { p.x = q.x; p.z = q.z; } way[0].x = P.pos.x; way[0].z = P.pos.z; const b = 2 * clamp(P.stop * 0.9, 1, 7), side = Math.min(11, P.hold * 0.9); let h0 = P.yaw, top = 99;
     for (let i = 1; i < 9 && way[i].ok; i++) { const dx = way[i].x - way[i - 1].x, dz = way[i].z - way[i - 1].z; if (dx * dx + dz * dz < 0.6) continue; const h = Math.atan2(dx, dz), k = Math.abs(wrap(h - h0)) / 3; h0 = h; if (i > 1 && k > 0.05) top = Math.min(top, Math.sqrt(side / k + b * (i * 3 - 4.5))); } return top;
   }
   let shore = false, haste = 0, goal = 0, limit = FREE, sharp = 0; // sharp: çubuk ne kadardır sonuna yakın kırık (sn): düzeltme değil, dönme isteği // haste: suya varmadan durmak için gereken yavaşlama (m/s²)
@@ -193,7 +194,7 @@ export function createAssist({ player: P, ground, world, missions, store, bus, g
       if (L.push && !on) { let wets = 0, shut = 0; for (const q of arcs) if (q.kind === WATER) wets += q.t < 1.2; else if (q.kind !== CLEAR) shut += q.t < 0.6; if (wets > 3 || wets > 1 && wets + shut > 5) cap(wets > 4 || shut ? 2.2 : 3.6); } // dar iskelede ağır gider; dubada ve duvarla su arasında yürüyüş hızıyla
       goal *= 1 - TURNING * L.ease * smooth(0.6, 1, Math.abs(input.steer)); const a = arcs[nearest(s)]; if (a.kind === WATER && a.t < sure - 0.06 && L.push && !(P.charge > 0)) { const d = a.t * Math.max(v, 1.6) - 0.6; shore = d < 0.8; haste = v * v / 2 / Math.max(d, 0.15); cap(d > 0 ? Math.sqrt(1.3 * clamp(P.stop, 1, 5.5) * d) : 0); out.push = 0; } // rıhtımın ucunda durur; zıplamaya basan atlayabilir
       else if (a.kind !== CLEAR && a.sev > 0.35 && !out.push) cap(lerp(goal, Math.max(2.6, v * a.t / (exit < 0.25 ? 0.65 : 1.05)), L.ease)); // yanından geçilebiliyorsa frene değil gidona güvenilir
-      const q = arcs[input.steer > 0 ? N - 1 : 0]; sharp = Math.abs(input.steer) > 0.6 ? sharp + dt : 0; if (sharp > 0.25 && !pulled && q.kind === WALL && q.sev > 0.3 && q.t < FIT && !out.push) cap(lerp(goal, Math.max(3.4, v * q.t / FIT), L.ease)); // tam kırsa da bu hızla köşeye sığmıyor: sığana dek yavaşlar
+      const q = arcs[input.steer > 0 ? N - 1 : 0]; sharp = Math.abs(input.steer) > 0.6 ? sharp + dt : 0; if (sharp > 0.08 && !pulled && q.kind === WALL && q.sev > 0.3 && q.t < FIT && !out.push) cap(lerp(goal, Math.max(3.4, v * q.t / FIT), L.ease)); // tam kırsa da bu hızla köşeye sığmıyor: sığana dek yavaşlar
     }
   }
   /**

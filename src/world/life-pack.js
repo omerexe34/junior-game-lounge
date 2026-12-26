@@ -4,6 +4,7 @@
  */
 import { SRGBColorSpace, Texture } from 'three';
 import { onceTexture } from '../core/release.js';
+import { picture } from '../core/crate.js';
 import { fromBase64, inflate } from '../models/inflate.js';
 import data from '../../assets/halk.bin';
 import cover from '../../assets/halk.webp';
@@ -31,7 +32,7 @@ export function people() {
 export function peopleTexture(level) {
   const t = new Texture(); t.colorSpace = SRGBColorSpace; t.flipY = false; t.anisotropy = level === 'low' ? 1 : 2; t.name = 'halk'; t.ready = Promise.resolve();
   if (typeof createImageBitmap === 'undefined' || typeof document === 'undefined') return t;
-  const small = level === 'low' ? { resizeWidth: 1024, resizeHeight: 1024, resizeQuality: 'medium' } : {}, blob = new Blob([cover], { type: 'image/webp' }), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+  const small = level === 'low' ? { resizeWidth: 1024, resizeHeight: 1024, resizeQuality: 'medium' } : {}, o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
   const plain = () => { const c = document.createElement('canvas'); c.width = c.height = 1; const g = c.getContext('2d'); g.fillStyle = '#b59a86'; g.fillRect(0, 0, 1, 1); return c; }; // resim açılamazsa kişiler siyah değil düz renk görünür
-  t.ready = createImageBitmap(blob, { ...o, ...small }).catch(() => createImageBitmap(blob)).catch(e => { console.warn('halk dokusu açılamadı:', e.message); return plain(); }).then(b => { t.image = b; t.needsUpdate = true; }); return onceTexture(t); // çözülmüş resim 16 MB
+  t.ready = picture(cover).then(blob => createImageBitmap(blob, { ...o, ...small }).catch(() => createImageBitmap(blob))).catch(e => { console.warn('halk dokusu açılamadı:', e.message); return plain(); }).then(b => { t.image = b; t.needsUpdate = true; }); return onceTexture(t); // çözülmüş resim 16 MB
 }

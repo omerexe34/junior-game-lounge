@@ -53,7 +53,7 @@ Elinde hazır **`junior-freeride.aab`** varsa 2-5. adımları atla, bilgisayar b
 
 1. [Play Console](https://play.google.com/console)'da hesabını aç ve kimliğini doğrula.
 2. Bilgisayarına [Android Studio](https://developer.android.com/studio)'yu kur (2026.2.2 ya da daha yenisi). Projenin tamamını indir, Android Studio'da **Open** deyip içindeki `android` klasörünü seç. İlk açılışta eksik parçaları kendisi indirir.
-3. Oyunun koduna dokunduysan önce depo kökünde `npm install`, `npm run build` ve `npm run pisir` çalıştır: Android Studio kökteki `index.html` dosyasını ve yanındaki iki `dunya-*.bin` dosyasını paketler, onları kendisi üretmez. (`pisir` Playwright ister; atlarsan oyun yine çalışır, yalnız daha geç açılır.) (Dokunmadıysan depodaki dosya günceldir. Sayfanın başında kaynakların özeti yazar; şimdiki kaynaklara uymuyorsa derleme durur ve bunu söyler.)
+3. Depo kökünde `npm install`, sonra `npm run app` çalıştır: oyunun paketlenecek dosyalarını `www/` klasörüne hazırlar. Android Studio bu klasörü paketler, onu kendisi üretmez. (İçindeki hazır dünya Playwright ister, aşağıda; onsuz oyun yine çalışır, yalnız daha geç açılır.) Bilgisayarda Node yoksa bu adımı atla: depodaki tek dosyalı `index.html` paketlenir, oyun aynıdır ama telefonda daha geç açılır. İkisinin başında da kaynakların özeti yazar; şimdiki kaynaklara uymuyorlarsa derleme durur ve bunu söyler.
 4. **Build > Generate Signed App Bundle or APK** yolunu aç, **Android App Bundle**'ı seç, **Create new** ile anahtarını oluştur. Anahtar dosyasını ve parolasını iki ayrı yerde sakla, kimseye verme.
 5. **release** seçip bitir. Çıkan `app-release.aab` mağazaya yüklenecek dosyadır.
 6. Play Console'da **Uygulama oluştur**: ad Junior Freeride, dil Türkçe, tür Oyun, ücretsiz.
@@ -75,7 +75,7 @@ Elinde hazır **`junior-freeride.aab`** varsa 2-5. adımları atla, bilgisayar b
 | Haber, devlet, finans, sağlık uygulaması mı? | Hayır | |
 
 ### Yeni sürüm yayımlamak
-Depo kökündeki `package.json` içinde `"version": "2.1.0"` satırını büyüt (düzeltme için `2.1.1`, yenilik için `2.2.0`). Android'in istediği sürüm numarası buradan hesaplanır ve her yüklemede büyümek zorundadır. Sonra `npm run build` ve `npm run pisir` ile oyunu, Android Studio ile AAB'yi yeniden üret. İmzalarken **ilk sürümde kullandığın anahtarı** seç: başka anahtarla imzalanan paketi Play kabul etmez, elden kurulan APK da eskisinin üstüne kurulmaz.
+Depo kökündeki `package.json` içinde `"version": "2.1.0"` satırını büyüt (düzeltme için `2.1.1`, yenilik için `2.2.0`). Android'in istediği sürüm numarası buradan hesaplanır ve her yüklemede büyümek zorundadır. Sonra `npm run app` ile oyunu, Android Studio ile AAB'yi yeniden üret. İmzalarken **ilk sürümde kullandığın anahtarı** seç: başka anahtarla imzalanan paketi Play kabul etmez, elden kurulan APK da eskisinin üstüne kurulmaz.
 
 ### Mağazaya koymadan elden dağıtmak
 Bugün Türkiye'de APK'yı istediğine verebilirsin. Google 2027'den başlayarak mağaza dışından kurulan uygulamaların da kimliği doğrulanmış bir geliştiriciye kayıtlı olmasını isteyecek; bu kural Brezilya, Endonezya, Singapur ve Tayland'da 30 Eylül 2026'da başladı, Türkiye için kesin gün açıklanmadı. O gün gelince eş dost arasında dağıtmak için ücretsiz [sınırlı dağıtım hesabı](https://developer.android.com/developer-verification/guides/limited-distribution) ya da Play hesabın yeter.
@@ -88,10 +88,10 @@ Bugün Türkiye'de APK'yı istediğine verebilirsin. Google 2027'den başlayarak
 
 | Komut | Ne yapar |
 |---|---|
-| `npm run build` | `src/` → depo kökündeki `index.html`. Gradle projesi bu dosyayı paketler, önce bunu çalıştır. |
-| `npm run pisir` | Hazır dünya: `dunya-low.bin` ve `dunya-mid.bin`. `npm run build`'den sonra, paketten önce çalıştır; Playwright ister. Uygulama bunlarla çok daha çabuk açılır. Yoklarsa da çalışır, kasabayı telefon kurar. |
+| `npm run app` | `src/` ve `assets/` → `www/`: uygulamanın içine giren klasör (sayfa, `oyun.js`, `veri/`, hazır dünya `dunya-low.bin` ve `dunya-mid.bin`). Hazır dünyayı yalnız kaynak değişince yeniden pişirir; bunun için Playwright ister. Yoksa uygulama onsuz da çalışır, kasabayı telefon kurar ve geç açılır. |
+| `npm run build` | `src/` → depo kökündeki tek dosyalı `index.html`: tarayıcıda deneme sayfası. `www/` yoksa Gradle onu paketler. |
 | `cd android && ./gradlew assembleRelease bundleRelease` | Android Studio'suz, SDK ile APK ve AAB. Windows'ta `gradlew.bat`. |
-| `npm run android` | Gradle ve SDK olmadan imzalı APK: `.preview/apk/junior-freeride.apk`. Paketi kendisi denetler. |
+| `npm run android` | Gradle ve SDK olmadan imzalı APK: `.preview/apk/junior-freeride.apk`. `www/` klasörünü önce kendisi yeniler. Paketi kendisi denetler. |
 | `npm run android -- --aab` | APK'nın yanına Google Play'e yüklenen paketi de koyar: `.preview/apk/junior-freeride.aab`. İkisi aynı anahtarla imzalanır. |
 | `npm run android -- --debug` | Aynısı, ama bilgisayardaki Chrome'dan `chrome://inspect` ile incelenebilir. |
 | `npm run android:test` | WebView koşullarını başsız Chromium'da canlandırır: istekler, geri tuşu, duraklatma, ses, kayıt yedeği, eski WebView. Paketin içindekini denemek için `-- --apk .preview/apk/junior-freeride.apk`. |
@@ -100,7 +100,7 @@ Bugün Türkiye'de APK'yı istediğine verebilirsin. Google 2027'den başlayarak
 
 `npm run android` için Ubuntu'da: `apt-get install aapt android-framework-res apksigner zipalign dalvik-exchange` ve JDK. `ANDROID_HOME` tanımlıysa onun yerine SDK araçlarını kullanır.
 
-`npm run android:test`, `npm run pisir`, simgeler ve mağaza görselleri Playwright ister: `npm install --no-save playwright`, sonra `npx playwright install chromium`.
+`npm run app` (hazır dünya), `npm run android:test`, simgeler ve mağaza görselleri Playwright ister: `npm install --no-save playwright`, sonra `npx playwright install chromium`.
 
 ### Sürümler
 minSdk 24, compileSdk ve targetSdk 36 (Google Play 31 Ağustos 2026'dan beri yeni uygulama ve güncellemelerde 36 ister). Android Gradle Plugin 9.5.2, Gradle 9.6.1, JDK 17 ya da üstü. Sürüm kodu `büyük × 10000 + orta × 100 + küçük`: 2.0.0 → 20000.
@@ -142,7 +142,8 @@ Tek `Activity`, içinde tek bir WebView. Üçüncü taraf kitaplık yok; Java 8 
 - **Geri tuşu.** Önce sayfaya sorulur (`JFHost.back()`). `false` dönerse ya da 1,5 saniye yanıt gelmezse uygulama küçülür. Android 13 ve üstünde `OnBackInvokedCallback`.
 - **Duraklama.** `onPause` oyunu molaya alır ve kaydı yedekler, `onStop` zamanlayıcıları da durdurur. Bildirim perdesi ya da telefonun oyun paneli açılınca da mola verilir.
 - **Çentik ve kenarlar.** Paylar CSS pikseli olarak `JFHost.insets` ile verilir; `style.css` içindeki `--st --sr --sb --sl` değerlerinin yerine geçer.
-- **Yenileme hızı.** Oyun 60 (ya da 30) kareye göre çalışır, ekrandan 60 Hz istenir: 90 Hz ekranda 60 kare eşit aralığa bölünmez ve titrer. Kare hızı ayarı "en yüksek" olursa ekranın en yükseği istenir.
+- **Yenileme hızı.** Oyun 60 (ya da 30) kareye göre çalışır, ekrandan 60 Hz istenir: 90 Hz ekranda 60 kare eşit aralığa bölünmez ve titrer. Kare hızı ayarı "en yüksek" olursa ekranın en yükseği istenir. İstek sayfa açılmadan verilir (oyun ekranı açılışta ölçer); Android 15'ten beri dokununca hızlanma da kapatılır.
+- **Sürekli başarım.** Destekleyen telefonda (`setSustainedPerformanceMode`) ilk ekranla birlikte açılır: telefon uzun süre koruyabileceği hızda kalır, oyun kare hızını o hıza göre seçer. `game_mode_config.xml` sistemin resmi küçültmesini kapatır: netliği oyun ayarlar.
 - **Eski WebView.** `src/index.html` içindeki ön denetim Chrome 88'den eski WebView'i ya da WebGL 2 eksikliğini yakalar ve boş ekran yerine ne yapılacağını söyler. 88 ile 98 arasında olmayan birkaç işlevin yedeği de oradadır; oyuna daha yeni bir tarayıcı özelliği girerse `tests/android-kopru.test.mjs` uyarır.
 
 ### Telefonda hata aramak

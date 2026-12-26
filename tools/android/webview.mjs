@@ -1,28 +1,31 @@
 // Android kabuğunun içindeki hayatı başsız Chromium'da canlandırır: sayfa https kökeninden, istek yakalanarak verilir;
 // window.JFNative taklittir. Denetlenenler: dışarı istek yok, açılış sırası, çentik payı, her ekranda geri tuşu, duraklatma, ses,
 // kaydın yedeklenip geri gelmesi, eski WebView iletisi, Chrome 88'in işlevleriyle açılış.
-// Kullanım: node tools/android/webview.mjs [bölüm...] [--apk dosya.apk] [--paket klasör] [--shots]
-//   bölümler: acilis geri ses kayit eski     --apk: derlemek yerine paketin içindeki sayfa ve hazır dünya     --shots: .preview/android/kabuk-*.png
-//   --paket: hazır dünya paketlerinin (dunya-*.bin) klasörü, yoksa depo kökü; paket yoksa ya da eskiyse oyun dünyayı kendisi kurar
+// Kullanım: node tools/android/webview.mjs [bölüm...] [--apk dosya.apk | --www klasör] [--shots]
+//   bölümler: acilis geri ses kayit eski     --apk, --www: derlemek yerine paketin ya da klasörün (tools/app.mjs) içindeki oyun     --shots: .preview/android/kabuk-*.png
+//   İkisi de verilmezse oyun şimdiki kaynaktan derlenir, hazır dünya güncelse www/ klasöründen alınır; yoksa oyun dünyayı kendisi kurar
 import { createRequire } from 'node:module';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { ROOT, bundle } from '../build.mjs';
+import { WWW, readApp } from '../app.mjs';
+import { ROOT, bundleApp } from '../build.mjs';
 import { packsOf } from '../pisir.mjs';
-import { entries, unzip } from './zip.mjs';
+import { entries } from './zip.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const args = process.argv.slice(2), apk = args.includes('--apk') ? args[args.indexOf('--apk') + 1] : null, SHOTS = args.includes('--shots');
-const picked = args.filter((a, i) => !a.startsWith('--') && !['--apk', '--paket'].includes(args[i - 1]));
+const args = process.argv.slice(2), path = name => (args.includes(name) ? resolve(args[args.indexOf(name) + 1]) : null), apk = path('--apk'), dir = path('--www'), SHOTS = args.includes('--shots');
+const picked = args.filter((a, i) => !a.startsWith('--') && !['--apk', '--www'].includes(args[i - 1]));
 const ORIGIN = 'https://appassets.androidplatform.net/', KEY = 'junior-freeride', DIR = join(ROOT, '.preview/android');
 const PHONE = {
-  viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1,
+  viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, locale: 'tr-TR', // düğmeler Türkçe sözleriyle aranır
   userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-A256B Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) '
     + 'Version/4.0 Chrome/131.0.6778.135 Mobile Safari/537.36',
 };
-const html = apk ? unzip(resolve(apk), 'assets/www/index.html').toString() : await bundle(), WWW = 'assets/www/', PACK = /\/dunya-(low|mid)\.bin$/;
-const packs = apk ? Object.fromEntries([...entries(resolve(apk))].filter(([name]) => name.startsWith(WWW) && PACK.test('/' + name)).map(([name, read]) => [name.slice(WWW.length), read()])) : packsOf(Buffer.from(html), resolve(args.includes('--paket') ? args[args.indexOf('--paket') + 1] : ROOT)).packs;
-console.log('hazır dünya: ' + (Object.keys(packs).join(', ') || 'yok'));
+/** Oyunun dosyaları (ad: baytlar): GameWeb.java'nın assets/www altından verdikleri. */
+const IN = 'assets/www/', PACK = /\/dunya-(low|mid)\.bin$/, MIME = { html: 'text/html', js: 'text/javascript', webp: 'image/webp' };
+const files = apk ? Object.fromEntries([...entries(apk)].filter(([name]) => name.startsWith(IN) && !name.endsWith('/')).map(([name, read]) => [name.slice(IN.length), read()])) : dir ? readApp(dir) : await bundleApp();
+if (!apk && !dir) Object.assign(files, packsOf(files['index.html'], WWW).packs);
+const packs = Object.keys(files).filter(name => PACK.test('/' + name)), own = url => (url === ORIGIN ? 'index.html' : url.slice(ORIGIN.length)); console.log('hazır dünya: ' + (packs.join(', ') || 'yok'));
 
 let failed = 0;
 function check(ok, text, got) {
@@ -79,10 +82,10 @@ async function launch(options = {}, prepare = null) {
   const page = await ctx.newPage(), asked = [], errors = [];
   page.on('console', m => { if (m.type() === 'error' && !PACK.test(m.location().url)) errors.push(m.text().slice(0, 300)); }); // paket yoksa 404: oyun dünyayı kendisi kurar
   page.on('pageerror', e => errors.push(e.message));
-  page.on('request', r => { if (!/^(data|blob):/.test(r.url()) && !PACK.test(r.url())) asked.push(r.url()); });
-  await page.route('**/*', r => (r.request().url() === ORIGIN
-    ? r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }) : packs[r.request().url().slice(ORIGIN.length)]
-      ? r.fulfill({ contentType: 'application/octet-stream', body: packs[r.request().url().slice(ORIGIN.length)] }) : r.fulfill({ status: 404, body: '' })));
+  page.on('request', r => { const url = r.url(); if (!/^(data|blob):/.test(url) && !PACK.test(url) && !(url.startsWith(ORIGIN) && files[own(url)])) asked.push(url); });
+  await page.route('**/*', r => {
+    const name = own(r.request().url()), body = files[name]; return (body ? r.fulfill({ contentType: MIME[name.split('.').pop()] || 'application/octet-stream', body }) : r.fulfill({ status: 404, body: '' })).catch(() => {}); // eski tarayıcıda sayfa okumayı yarıda keser
+  });
   await page.addInitScript(mock, options);
   await page.goto(ORIGIN, { waitUntil: 'commit' });
 
@@ -115,9 +118,9 @@ const PARTS = {
     const a = await launch({ insets: '0,0,0,44' });
     check(await a.back() === false, 'yüklenirken geri: uygulama küçülür');
     await a.booted();
-    check(a.asked.join() === ORIGIN, 'sayfanın kendisi ve hazır dünyadan başka istek yok', a.asked);
+    check(!a.asked.length, 'kendi dosyalarından başka istek yok', a.asked);
     const world = await a.ev(() => performance.getEntriesByType('mark').find(m => m.name.startsWith('jf:pismis'))?.name.slice(10));
-    check(world === (Object.keys(packs).length ? 'hazır' : 'yok'), Object.keys(packs).length ? 'hazır dünya kullanıldı' : 'hazır dünya yok: oyun kendisi kurdu', world);
+    check(world === (packs.length ? 'hazır' : 'yok'), packs.length ? 'hazır dünya kullanıldı' : 'hazır dünya yok: oyun kendisi kurdu', world);
     const calls = await a.ev(() => shell.calls.map(c => c.join(':')).join());
     check(calls === 'playing:true,ready,fps:auto,playing:false', 'açılış sırası', calls);
     const fonts = await a.ev(() => [...document.fonts].map(f => f.status).join());
@@ -138,7 +141,7 @@ const PARTS = {
     check(await a.ev(() => shell.last('playing')) === true, 'sürüşe geçince kabuk bilir');
     await a.ev(() => __game.store.setting('fps', 'max'));
     check(await a.ev(() => shell.last('fps')) === 'max', 'kare hızı ayarı kabuğa gider');
-    check(a.asked.length === 1, 'oyun boyunca başka istek yok', a.asked);
+    check(!a.asked.length, 'oyun boyunca başka istek yok', a.asked);
     await a.close();
   },
 
@@ -157,10 +160,10 @@ const PARTS = {
     check(await a.back() && await a.screen() === 'pause', 'sürerken geri: mola', await a.screen());
     check(await a.back() && await a.screen() === null, 'molada geri: sürüşe döner', await a.screen());
 
-    // Zıpla basılıyken mola: parmak molada kalkar, dönüşte bisiklet kendiliğinden zıplamaz
+    // Zıpla basılıyken mola: parmak molada kalkar, dönüşte bisiklet kendiliğinden zıplamaz (basılı tutarak dolan zıplama klasik kumandadadır)
     const hops = await a.ev(() => {
-      const g = __game, T = g.input.touch, run = n => { for (let i = 0; i < n; i++) g.frame(1 / 60); }; let n = 0; g.bus.on('jump', () => n++); g.missions.abort(); run(60);
-      T.jump = true; run(20); const now = n; g.ui.open('pause'); run(3); T.jump = false; g.ui.close(); run(60); return [now, n].join(); // kolay kumandada Zıpla basılınca zıplatır; önemli olan dönüşte bir daha zıplatmaması
+      const g = __game, T = g.input.touch, run = n => { for (let i = 0; i < n; i++) g.frame(1 / 60); }; let n = 0; const was = g.store.data.settings.controls; g.store.setting('controls', 'klasik'); g.bus.on('jump', () => n++); g.missions.abort(); run(60);
+      T.jump = true; run(20); const full = g.P.charge; g.ui.open('pause'); run(3); T.jump = false; g.ui.close(); run(30); g.store.setting('controls', was); return [full > 0.3, n].join();
     });
     check(hops === '1,1', 'molada bırakılan Zıpla boşa gider', hops);
 
@@ -236,12 +239,12 @@ const PARTS = {
     await c.ev(t => { JFNative.copy('Kaydım: ' + t); }, code); await press(c, 'Yapıştır'); await press(c, 'Yükle'); check(await c.ev(() => __game.store.data.money) === want, 'panodaki kod tek dokunuşla yüklendi', await c.ev(() => __game.store.data.money)); await c.close();
     const b = await launch({ backup }); await b.booted();
     check(await b.ev(() => __game.store.data.money) === want, 'yeni telefon (Android yedeği): kayıt geldi');
-    check(b.asked.length === 1, 'tek istek', b.asked);
+    check(!b.asked.length, 'başka istek yok', b.asked);
     await b.close();
   },
 
   async eski() {
-    for (const [options, name, words] of [[{ old: true }, 'eski', /güncelleme gerekiyor/], [{ noWebgl: true }, 'webgl', /Görüntü açılamadı/]]) {
+    for (const [options, name, words] of [[{ old: true }, 'eski', /güncelleme gerekiyor/i], [{ noWebgl: true }, 'webgl', /Görüntü açılamadı/]]) {
       const a = await launch(options); await a.page.waitForSelector('#loading button', { timeout: 20000 });
       const text = await a.ev(() => document.querySelector('#loading').innerText);
       check(words.test(text), name + ': ne yapılacağı yazıyor', text);

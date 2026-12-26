@@ -1,20 +1,21 @@
-"""Sürücünün görünen teni: baş, eller, kollar, bacaklar ve gözler (CC0 MakeHuman gövdesinden; docs/MODELLER.md). Doku: assets/models/ten.webp, MakeHuman derisinden yeniden dizilir.
+"""Sürücünün görünen teni: baş, eller, kollar, bacaklar, gözler ve kaskın altından görünen saç (CC0 MakeHuman gövdesinden; docs/MODELLER.md). Yüzün biçimi ve boyası: gear/yuz.py. Doku: assets/models/ten.webp; el, kol, bacak ve boyun MakeHuman derisinden dizilir.
 Doku üretimi kaynak paketi ister: TEN=<paket>/assets python3 tools/models/gear.py gear.govde --bake"""
 import copy, os
 import numpy as np
 from jf import body as B, cloth as C, mesh as M
 from jf.soft import SPart
+from gear import yuz
 
 SIZE = 1024
-# ada: (kaynak u0, v0, u1, v1) -> (hedef x, y, g, yükseklik) piksel, y aşağı
-MAP = {'bas': ((.632, .140, .999, .828), (2, 2, 508, 952)), 'el': ((.350, .004, .772, .210), (518, 2, 502, 245)), 'kolR': ((.004, .735, .230, .885), (518, 252, 250, 166)), 'kolL': ((.530, .735, .762, .885), (772, 252, 250, 166)), 'bacakR': ((.095, .125, .345, .530), (518, 424, 250, 405)), 'bacakL': ((.395, .125, .650, .530), (772, 424, 250, 405))}
-MAP['boyun'] = ((.200, .770, .560, .980), (706, 836, 316, 184)); GOZ = (520, 836, 180); E0 = np.array([.03035, 1.6408, .12144]); RG = .01635  # göz bebeği yaması (x, y, boy), göz merkezi, yarıçap
+# ada: (kaynak u0, v0, u1, v1) -> (hedef x, y, g, yükseklik) piksel, y aşağı. Baş adasının kendi yerleşimi vardır (yuz.yer: gözde, ağızda sık).
+BAS = (2, 2); GOZ, SAC = (622, 836, 186), (812, 836, 210, 186)  # baş adasının sol üst köşesi; göz yaması (x, y, boy); saç tutamları (x, y, g, yükseklik)
+MAP = {'el': ((.350, .004, .772, .210), (622, 2, 400, 195)), 'bacakR': ((.095, .125, .345, .530), (622, 200, 198, 320)), 'bacakL': ((.395, .125, .650, .530), (824, 200, 198, 320)), 'kolR': ((.004, .735, .230, .885), (622, 523, 198, 131)), 'kolL': ((.530, .735, .762, .885), (824, 523, 198, 131)), 'boyun': ((.200, .770, .560, .980), (622, 657, 400, 176))}
+UV0 = (.632, .140, .999, .828)  # başın kaynak uv'deki kutusu
 
 
-SAC = ([0, .55, .85, 1.02, 1.14, 1.30, 1.42, 1.80, 1.96, 2.2, 2.7, 3.15], [1.738, 1.733, 1.714, 1.688, 1.636, 1.632, 1.682, 1.686, 1.624, 1.594, 1.576, 1.572]); KULAK = .0795  # saçın alt sınırı; bundan dışarısı kulaktır
-
-
-def place(uv, k): (a, b, c, d), (x, y, w, h) = MAP[k]; uv = np.clip(uv, [a, b], [c, d]) if k == 'boyun' else uv; return np.stack([(x + (uv[:, 0] - a) / (c - a) * w) / SIZE, 1 - (y + (d - uv[:, 1]) / (d - b) * h) / SIZE], 1)
+def place(uv, k):
+    if k == 'bas': q = yuz.yer(uv); return np.stack([(BAS[0] + q[:, 0]) / SIZE, 1 - (BAS[1] + q[:, 1]) / SIZE], 1)
+    (a, b, c, d), (x, y, w, h) = MAP[k]; uv = np.clip(uv, [a, b], [c, d]) if k == 'boyun' else uv; return np.stack([(x + (uv[:, 0] - a) / (c - a) * w) / SIZE, 1 - (y + (d - uv[:, 1]) / (d - b) * h) / SIZE], 1)
 def take(H, m, k, n=0):
     """Maskeli yüzler -> köşe dizileri (uv dikişleri ayrılmış). k: yüz -> uv adası adı."""
     F, T = H.F[m], H.FT[m]; key = F.astype(np.int64) * len(H.UV) + T; u, i = np.unique(key, return_inverse=True); v, t = u // len(H.UV), u % len(H.UV); f = i.reshape(F.shape); return H.V[v], H.N[v], f, H.W[v], place(H.UV[t], k)
@@ -26,26 +27,32 @@ def ortulu(p, d, m):
     for k, mat in ((~g, 'skin'), (g, 'cloth')): u, i = np.unique(f[k], return_inverse=True); p.add((V[u], N[u], i.reshape(-1, 3)), mat, w=W[u], uv=U[u])
 
 
-def ifade(H):
-    """Hafif gülümseyen yüz: ağız köşeleri yukarı ve dışa, yanaklar dolgun, kaşların iç ucu aşağıda. Ham gövdenin donuk bakışı yakından kaygılı duruyordu. Yalnız yer değişir: iskelet, uv ve öteki parçalar aynı."""
-    Y = copy.copy(H); P = H.V; d = np.zeros_like(P)
-    for s in (1, -1):
-        for at, r, go in (((.026, 1.566, .131), (.013, .011, .03), (.0028, .0060, -.0020)), ((.038, 1.590, .112), (.015, .014, .03), (.0022, .0022, .0014)), ((.013, 1.662, .145), (.010, .010, .02), (0, -.0026, 0)), ((.042, 1.664, .128), (.012, .009, .02), (0, .0012, 0))):
-            d += np.exp(-(((P - np.array(at) * [s, 1, 1]) / r) ** 2).sum(1))[:, None] * go * np.array([s, 1, 1])
-    Y.V = P + d; Y.N = B.normals(Y.V, B.tri(H.F)); return Y
+GOZ_AG = ((2, 28, (1.22, 1.02, .84, .66, .52, .42, .32, .20, .09, 0)), (6, 22, (1.20, .92, .64, .42, .24, 0)), (7, 14, (1.12, .72, .40, 0)), (5, 8, (1.05, .45, 0)))  # keep, dilim, halkaların açısı
+def yuz_maskesi(H): c = H.V[H.F].mean(1); uv = H.UV[H.FT]; a, b, _, v1 = UV0; return (H.region[H.F].max(1) < 250) & (uv[..., 0] > a).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1), c
+def boyun_maskesi(H):
+    """Boynun alt yarısı ve omuz başları (baş adasının dışındaki uv)."""
+    R = H.rig; c = H.V[H.F].mean(1); W = H.W[H.F].mean(1); uv = H.UV[H.FT]; r = np.hypot(c[:, 0], c[:, 2]); a, b, u1 = .180, .860, .580; return (H.region[H.F].max(1) < 250) & ~yuz_maskesi(H)[0] & (c[:, 1] > 1.335 + .6 * np.maximum(np.abs(c[:, 0]) - .08, 0)) & (np.abs(c[:, 0]) < .155) & (((uv[..., 1] > .60).all(1) & (uv[..., 0] < .66).all(1) & (c[:, 1] < 1.50) & (W[:, [R('arm', 0), R('arm', 1)]].sum(1) < .3)) | ((uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (r < .125) & (np.abs(c[:, 0]) < .11)))
 def bas(H, name='bas'):
-    R = H.rig; c = H.V[H.F].mean(1); W = H.W[H.F].mean(1); reg = H.region[H.F].max(1); up = W[:, R('head')] + W[:, R('neck')] + W[:, R('lids')]; uv = H.UV[H.FT]; (a, b, u1, v1), _ = MAP['bas']; isl = (uv[..., 0] > a).all(1) & (uv[..., 1] > b).all(1) & (uv[..., 1] < v1).all(1); r = np.hypot(c[:, 0], c[:, 2]); m = (reg < 250) & isl & (c[:, 1] > 1.36)
-    n = np.cross(H.V[H.F[:, 1]] - H.V[H.F[:, 0]], H.V[H.F[:, 2]] - H.V[H.F[:, 0]]); e = c - np.where(c[:, :1] > 0, 1, -1) * [1, 0, 0] * E0 - [0, 1, 1] * E0; inn = (np.linalg.norm(e, axis=1) < RG * .97); m &= ~inn; cene = lambda q: q[:, 1] - 1.565 + .030 * B.smooth(.02, .10, q[:, 2]) - .035 * B.smooth(.02, -.07, q[:, 2]); jaw = cene(c); p = SPart(name, R); p.opt = {'scale': [.8, .8, .7, .42], 'floor': .3, 'calm': 1, 'alone': True}; low = name == 'boyun'; v, n, f, w, t = take(H if low else ifade(H), m & ((jaw < .022) if low else (jaw > -.022)), 'bas'); add(p, (v - n * (low * .004 * B.smooth(-.010, .008, cene(v)))[:, None], n, f, w, t), 'skin')  # boyun, başın altına girdiği yerde içeride kalır: ikisi titreşmez
-    if low:  # boyun + omuz başı: yakadan içeri bakınca boşluk görünmesin; forma altında kalan kısım içeri çekilir
+    R = H.rig; isl, _ = yuz_maskesi(H); Y = yuz.biciml(H); c = Y.V[Y.F].mean(1); r = np.hypot(c[:, 0], c[:, 2]); m = isl & (c[:, 1] > 1.36); _, _, E, RG = yuz.yukle()
+    e = c - np.where(c[:, :1] > 0, 1, -1) * [1, 0, 0] * E - [0, 1, 1] * E; m &= ~(np.linalg.norm(e, axis=1) < RG * .97); cene = lambda q: q[:, 1] - 1.565 + .030 * B.smooth(.02, .10, q[:, 2]) - .035 * B.smooth(.02, -.07, q[:, 2]); jaw = cene(c); p = SPart(name, R); p.opt = {'scale': [.62, .75, .72, .50] if name == 'bas' else [.70, .90, 1.0, .70], 'floor': .55, 'calm': 1, 'alone': True, 'uvw': 1.1}; low = name == 'boyun'
+    if low:
+        v, n, f, w, t = take(Y, m & (jaw < .022), 'bas'); add(p, (v - n * (.004 * B.smooth(-.010, .008, cene(v)))[:, None], n, f, w, t), 'skin')  # boyun, başın altına girdiği yerde içeride kalır: ikisi titreşmez
+        # boyun + omuz başı: yakadan içeri bakınca boşluk görünmesin; forma altında kalan kısım içeri çekilir
         from gear.forma import cloth_w, neck
-        a, b, u1, v1 = .180, .860, .580, .980; r = np.hypot(c[:, 0], c[:, 2]); m = (reg < 250) & ~isl & (c[:, 1] > 1.335 + .6 * np.maximum(np.abs(c[:, 0]) - .08, 0)) & (np.abs(c[:, 0]) < .155) & (((uv[..., 1] > .60).all(1) & (uv[..., 0] < .66).all(1) & (c[:, 1] < 1.50) & (W[:, [R('arm', 0), R('arm', 1)]].sum(1) < .3)) | ((uv[..., 0] > a).all(1) & (uv[..., 0] < u1).all(1) & (uv[..., 1] > b).all(1) & (r < .125) & (np.abs(c[:, 0]) < .11)))
-        v, n, f, w, t = take(H, m, 'boyun'); d = neck(v); w = w + (cloth_w(H)(v) - w) * B.smooth(.01, .04, d)[:, None]; ortulu(p, (v - n * (.011 * B.smooth(-.016, .020, d) + .018 * B.smooth(.02, .055, d))[:, None], n, f, w, t), d > .032); return p  # omuz başı formanın ağırlıklarıyla oynar
-    v, n, t = [np.asarray(a) for a in p.arrays()[:3]]; key = np.unique(np.round(v * 1e5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1); vw = np.zeros((key.max() + 1, 3)); vw[key] = v
+        m = boyun_maskesi(Y)
+        v, n, f, w, t = take(Y, m, 'boyun'); d = neck(v); w = w + (cloth_w(H)(v) - w) * B.smooth(.01, .04, d)[:, None]; ortulu(p, (v - n * (.011 * B.smooth(-.016, .020, d) + .018 * B.smooth(.02, .055, d))[:, None], n, f, w, t), d > .032); return p  # omuz başı formanın ağırlıklarıyla oynar
+    A = np.abs(np.arctan2(c[:, 0], c[:, 2] - .028)); m &= (jaw > -.022) & (c[:, 1] < np.interp(A, [0, .8, 1.5, 2.2, 3.2], [1.735, 1.728, 1.705, 1.670, 1.650]))  # tepenin derisi hiçbir başlıkta görünmez
+    d = take(Y, m, 'bas'); add(p, d, 'skin'); v, n, t = [np.asarray(a) for a in p.arrays()[:3]]; key = np.unique(np.round(v * 1e5).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1); vw = np.zeros((key.max() + 1, 3)); vw[key] = v
     for L in C.loops(key[t]):  # ağız aralığı: karanlık dolgu
         q = vw[L].mean(0)
         if len(L) > 8 and q[2] > .10 and abs(q[0]) < .008 and q[1] < 1.62: r = vw[L] - [0, 0, .002]; k = len(L); T = np.array([[k, i, (i + 1) % k] for i in range(k)]); o = (np.cross(r[T[:, 1] % k] - q, r[T[:, 2]] - q)[:, 2] < 0); T[o] = T[o][:, ::-1]; p.add((np.vstack([r, q - [0, 0, .003]]), np.tile([0, 0, 1.0], (k + 1, 1)), T), 'dark', w='head')
-    for s in (1, -1):  # gözler: önü saydam tabaka gibi hafif çıkık küre
-        a = np.linspace(1.25, 0, 11); prof = [(RG * np.sin(t), RG * np.cos(t) + .0011 * np.exp(-(t / .42) ** 4)) for t in a]; v, n, t = M.lathe(prof, E0 * [s, 1, 1], B.unit([.045 * s, -.10, 1]), 28); d = v - E0 * [s, 1, 1]; k = np.arccos(np.clip(B.unit(d) @ B.unit([.045 * s, -.10, 1]), -1, 1)); z = B.unit([.045 * s, -.10, 1]); x = B.unit(np.cross([0, 1, 0], z)); y = np.cross(z, x); an = np.arctan2(d @ y, d @ x); r = k / 1.25 * .5; gx, gy, gs = GOZ; p.add((v, n, t), 'eye', M.keep(0) if hasattr(M, 'keep') else 0, w='head', uv=np.stack([(gx + (.5 + r * np.cos(an)) * gs) / SIZE, 1 - (gy + (.5 - r * np.sin(an)) * gs) / SIZE], 1))
+    at = lambda u, k: np.stack([(k[0] + u[:, 0] * k[2]) / SIZE, 1 - (k[1] + (1 - u[:, 1]) * k[-1]) / SIZE], 1)
+    for keep, seg, acilar in GOZ_AG:
+        for s in (1, -1): g, u = yuz.goz_ag(E, RG * .998, s, seg, acilar); p.add(g, 'eye', keep, w='head', uv=at(u, GOZ))
+    ms = isl & (c[:, 1] > 1.40)
+    for keep, n in ((1, 9), (7, 5)): p.both(yuz.kirpik(Y, ms, E, RG, n), 'dark', keep, w='head')
+    Kf = yuz.Kafa(Y)
+    for keep, sade in ((1, False), (7, True)): g, u = yuz.sac(Kf, sade); p.add(g, 'hair', keep, w=yuz.sac_agirlik(Y, Kf, g[0]), uv=at(np.c_[u[:, 0], 1 - u[:, 1]], SAC))
     return p
 
 
@@ -88,6 +95,7 @@ def bacak(H):
 PARTS = {'bas': lambda H: bas(H), 'boyun': lambda H: bas(H, 'boyun'), 'el': el, 'kol': kol, 'bacak': bacak}
 VIEWS = {'yuz': ((.16, .02, .62), (0, 1.63, .06), 26, 'head'), 'profil': ((.62, .02, .1), (0, 1.62, .04), 26, 'head'), 'el': ((.25, .30, .30), (.62, 1.02, .05), 24, ('hand', 0))}
 SKIN = False
+KAYNAK = ('gear/yuz.py', 'human/yuz.npz')
 
 
 def doldur(im, P):
@@ -101,47 +109,18 @@ def doldur(im, P):
     d, i = distance_transform_edt(~binary_erosion(np.array(m) > 0, iterations=2), return_indices=True); a = np.array(im); return Image.fromarray(np.where((d < 16)[..., None], a[tuple(i)], a[-1, 0]))
 
 
-def dudak(im):
-    """Kaynak fotoğrafta dudaklar rujlu gibi durur: kırmızısı ten tonuna çekilir, kendi ışığı ve çizgileri kalır."""
-    a = np.asarray(im).astype(float); y, x = np.mgrid[0:SIZE, 0:SIZE]; m = B.smooth(1.25, .75, np.hypot((x - 387) / 26, (y - 480) / 34))[..., None]; g = a @ [.3, .59, .11]
-    from PIL import Image
-    return Image.fromarray(np.clip(a + (g[..., None] * [1.30, .92, .76] - a) * m * .72, 0, 255).astype(np.uint8))
-
-
 def MAPS(P):
-    """Ten dokusu: adalar yeniden dizilir; saç, kaş, kirpik dibi, dudak, iris boyanır."""
+    """Ten dokusu: baş ve göz yuz.py'nin boyası; el, kol, bacak, boyun kaynak deriden dizilir ve yüzün tonuna çekilir."""
     src = os.environ.get('TEN')
     if not src: print('TEN verilmedi: ten.webp yenilenmedi'); return
-    from PIL import Image, ImageDraw, ImageFilter
-    H = B.Human(); im = Image.open(src + '/textures/skin_young_caucasian_male2.jpg').convert('RGB'); n = im.size[0]; out = Image.new('RGB', (SIZE, SIZE), im.getpixel((n // 2, n // 3)))
-    for k, ((a, b, c, d), (x, y, w, h)) in MAP.items(): out.paste(im.crop((round(a * n), round((1 - d) * n), round(c * n), round((1 - b) * n))).resize((w, h), Image.LANCZOS), (x, y))
-    out = dudak(out)
-    K = 3; big = out.resize((SIZE * K, SIZE * K), Image.LANCZOS); ov = Image.new('RGBA', big.size, (0, 0, 0, 0)); g = ImageDraw.Draw(ov); p = P['bas']; v, nn, t = p.arrays()[:3]; uv, bi, bw, fx, _ = p.soft(); m = p.arrays()[3]; sk = np.isin(np.arange(len(t)), np.where(m[t[:, 0]] == 0)[0]); T = t[sk]; f = (nn[T].mean(1)[:, 2] > .2) & (v[T].mean(1)[:, 2] > .08); T = T[f]; S = C.Surface(v, T)
-    def at(q): _, tr, ba, _ = S.near(np.asarray(q, float), 8); u = (uv[T[tr]] * ba[:, :, None]).sum(1); return np.stack([u[:, 0], 1 - u[:, 1]], 1) * SIZE * K
-    rng = np.random.default_rng(4); soft = Image.new('RGBA', big.size, (0, 0, 0, 0)); gs_ = ImageDraw.Draw(soft); line = lambda G, q, w, c: [G.line([tuple(a_), tuple(b_)], fill=c, width=w) for a_, b_ in zip(q[:-1], q[1:])]
-    brow = lambda a: (.0125 + a * .0415, 1.6560 + .0070 * np.sin(min(1, a * 1.2) * np.pi * .60) - .0052 * max(0, a - .60) / .40, .0043 * (1 - .66 * a ** 1.4) * (.45 + .55 * min(1, a / .10)))
-    import trimesh
-    ray = trimesh.Trimesh(v, T, process=False).ray
-    for s in (1, -1):
-        for a in np.linspace(.03, .97, 60): x, y, w = brow(a); z = at([[x * s, y, .16]])[0]; r = w * 1.05e3 * K * .95; gs_.ellipse((z[0] - r, z[1] - r, z[0] + r, z[1] + r), fill=(62, 42, 31, 175))  # kaşın altındaki yumuşak ton
-        for i in range(520):  # kaş kılları: içte dik, dışa doğru yatık
-            a = rng.random() ** .92; x, y, w = brow(a); h = rng.uniform(-1, 1); an = np.radians(66 - 58 * min(1, a * 2.0) - 30 * max(0, a - .5) - h * 20); l = rng.uniform(.0040, .0068) * (1 - .35 * a); q0 = np.array([x, y + h * w, .16]); q = [q0 + np.array([np.cos(an), np.sin(an), 0]) * l * z for z in (-.35, .15, .65)]; d = rng.integers(0, 34); line(g, at(np.array(q) * [s, 1, 1]), 2, (38 + d, 26 + d, 19 + d, 170))
-        e = E0 * [s, 1, 1]; an = np.linspace(0, 2 * np.pi, 120, endpoint=False); lo, hi = np.zeros(len(an)), np.full(len(an), .021)  # kapak kenarı: önden bakınca derinin başladığı yer
-        for _ in range(9): r = (lo + hi) / 2; q = np.stack([e[0] + np.cos(an) * r * 1.05, e[1] + np.sin(an) * r, np.full(len(an), .22)], 1); loc, ri, _t = ray.intersects_location(q, np.tile([0, 0, -1.0], (len(q), 1)), multiple_hits=False); hit = np.zeros(len(an), bool); hit[ri] = loc[:, 2] > e[2] + RG * .25; hi = np.where(hit, r, hi); lo = np.where(hit, lo, r)
-        r = hi + .0003; q = np.stack([e[0] + np.cos(an) * r * 1.05, e[1] + np.sin(an) * r, np.full(len(an), .22)], 1); loc, ri, _t = ray.intersects_location(q, np.tile([0, 0, -1.0], (len(q), 1)), multiple_hits=False); L = np.full((len(an), 3), np.nan); L[ri] = loc; ok = ~np.isnan(L[:, 0]); L, A = L[ok], an[ok]; z = at(L)
-        for i in range(len(z)):
-            j = (i + 1) % len(z); up = np.sin(A[i]) > -.12
-            if np.linalg.norm(z[i] - z[j]) < 26 * K: line(g, [z[i], z[j]], 5 if up else 3, (40, 25, 20, 225 if up else 90))
-    # saç: kısa kesim, yanlarda tene doğru incelir. Kaskın ve şapkanın altından görünen ense ve favori budur: önce dolu bir taban, üstüne tel tel açık ve koyu kıllar. (açı: 0 ön, pi arka; en alt yükseklik)
-    ST = t[sk]; HS = C.Surface(v, ST); cr = np.cross(v[ST[:, 1]] - v[ST[:, 0]], v[ST[:, 2]] - v[ST[:, 0]]); ar = np.linalg.norm(cr, axis=1); cf = v[ST].mean(1); ar[(cf[:, 1] < 1.56) | ((np.abs(cf[:, 0]) > KULAK) & (cf[:, 1] < 1.705))] = 0; n_ = 90000; j = rng.choice(len(ST), n_, p=ar / ar.sum()); r1, r2 = np.sqrt(rng.random(n_)), rng.random(n_); K3 = np.stack([1 - r1, r1 * (1 - r2), r1 * r2], 1); q = (v[ST[j]] * K3[:, :, None]).sum(1); px = (uv[ST[j]] * K3[:, :, None]).sum(1); px = np.stack([px[:, 0], 1 - px[:, 1]], 1) * SIZE * K
-    nq = B.unit(cr[j]); nq *= np.sign((nq * nn[ST[j, 0]]).sum(1))[:, None]; A = np.abs(np.arctan2(q[:, 0], q[:, 2] - .028)); dy = q[:, 1] - np.interp(A, *SAC); yan = B.smooth(.55, 1.0, A)
-    dolu = Image.new('L', big.size, 0); gd = ImageDraw.Draw(dolu); koyu = B.smooth(-.003, .005 + .009 * yan, dy) * 236; o = np.argsort(koyu); r = 3.4 * K
-    for (x, y), a in zip(px[o], koyu[o]):
-        if a > 2: gd.ellipse((x - r, y - r, x + r, y + r), fill=int(a))
-    big.paste(Image.new('RGB', big.size, (47, 34, 26)), (0, 0), dolu.filter(ImageFilter.GaussianBlur(2.2 * K)))
-    ok = rng.random(n_) < B.smooth(-.006, .016, dy) ** 1.2; q, nq, A = q[ok], nq[ok], A[ok]; w_ = rng.normal(0, .30, len(q)); d_ = np.stack([np.sin(w_), -np.cos(w_), 0 * w_], 1); d_ = B.unit(d_ - (d_ * nq).sum(1)[:, None] * nq); l_ = rng.uniform(.0035, .0075, len(q))[:, None]
-    _, tr, ba, _ = HS.near(np.concatenate([q - d_ * l_ * .5, q + d_ * l_ * .5]), 8); uu = (uv[ST[tr]] * ba[:, :, None]).sum(1); px = np.stack([uu[:, 0], 1 - uu[:, 1]], 1) * SIZE * K; m_ = len(q)
-    for i in range(m_):
-        if np.linalg.norm(px[i] - px[m_ + i]) < 16 * K: d = int(rng.integers(0, 30)); g.line([tuple(px[i]), tuple(px[m_ + i])], fill=(26 + d // 3, 18 + d // 3, 13 + d // 3, 120) if i % 5 else (92 + d, 67 + d * 3 // 4, 47 + d // 2, 105), width=3)
-    soft = soft.filter(ImageFilter.GaussianBlur(5)); big.paste(soft, (0, 0), soft)
-    ov = ov.filter(ImageFilter.GaussianBlur(.9)); big.paste(ov, (0, 0), ov); out = doldur(big.resize((SIZE, SIZE), Image.LANCZOS), P); x, y, s = GOZ; q = 4; yy, xx = np.mgrid[0:s * q, 0:s * q]; X, Y = (xx + .5) / (s * q) * 2 - 1, (yy + .5) / (s * q) * 2 - 1; r = np.hypot(X, Y) * 1.25; a = np.arctan2(Y, X); ir, pu = .47, .17; sm = lambda a_, b_, v_: B.smooth(a_, b_, v_); white = np.stack([228 - 26 * sm(.7, 1.25, r), 220 - 52 * sm(.6, 1.25, r), 212 - 60 * sm(.6, 1.25, r)], -1); fib = .5 + .5 * np.sin(a * 46 + 3 * np.sin(a * 9)) * (.6 + .4 * np.sin(a * 17 + 1)); base = np.array([112, 78, 48.]); iris = base * (.62 + .5 * fib[..., None] * sm(pu, ir, r)[..., None] + .35 * np.exp(-((r - .25) / .07) ** 2)[..., None]); iris *= (1 - .62 * sm(ir - .09, ir, r))[..., None]; img = white + (iris - white) * (1 - sm(ir - .02, ir + .02, r))[..., None]; img *= sm(pu - .02, pu + .02, r)[..., None] * .97 + .03; out.paste(Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize((s, s), Image.LANCZOS), (x, y)); out.save('assets/models/ten.webp', quality=82, method=6); print('ten.webp', os.path.getsize('assets/models/ten.webp') // 1024, 'KB')
+    from PIL import Image
+    H = B.Human(); Y = yuz.biciml(H); isl, c = yuz_maskesi(H); E, RG = yuz.yukle()[2:]; foto = Image.open(src + '/textures/skin_young_caucasian_male2.jpg').convert('RGB'); n = foto.size[0]; f = np.asarray(foto).astype(np.float32) / 255
+    D = yuz.Doku(Y, isl & (c[:, 1] > 1.40), 2); g = M.lathe([(RG * np.sin(t), RG * np.cos(t)) for t in np.linspace(1.35, 0, 12)], E, [0, 0, 1.], 24); im = yuz.tel(D, yuz.boya(D, f, D.isin([g, M.mirror(g)]), (E, RG)), (E, RG)); ton = np.median(im[D.on][D.p[D.on.sum() // 2 * 0:, 1] < 1.53], 0)
+    from scipy.ndimage import distance_transform_edt
+    dolu = lambda D, im: im[tuple(distance_transform_edt(~D.on, return_distances=False, return_indices=True))]; to = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)); out = Image.new('RGB', (SIZE, SIZE), tuple(int(v * 255) for v in ton))
+    for k, ((a, b, u1, v1), (x, y, w, h)) in MAP.items():
+        if k == 'boyun':  # boyun da yüz gibi yerinden boyanır: iki adanın dikişinde ton tutar
+            yr = lambda uv: (place(uv.reshape(-1, 2), k) * [SIZE, -SIZE] + [-x, SIZE - y]).reshape(uv.shape); D2 = yuz.Doku(Y, boyun_maskesi(Y), 2, yr, (w, h)); out.paste(to(dolu(D2, yuz.boya(D2, f, np.ones(D2.on.sum()), (E, RG)))).resize((w, h), Image.LANCZOS), (x, y)); continue
+        q = f[round((1 - v1) * n):round((1 - b) * n), round(a * n):round(u1 * n)]; q = q * lerp3(ton / np.median(q.reshape(-1, 3), 0), .8); out.paste(to(q).resize((w, h), Image.LANCZOS), (x, y))
+    out = doldur(out, {k: v for k, v in P.items() if k not in ('bas', 'boyun')}); out.paste(to(dolu(D, im)).resize((D.w // 2, D.h // 2), Image.LANCZOS), BAS); x, y, s = GOZ; out.paste(yuz.goz_doku(s), (x, y)); x, y, w, h = SAC; out.paste(yuz.sac_doku(w, h), (x, y)); out.save('assets/models/ten.webp', quality=86, method=6); print('ten.webp', os.path.getsize('assets/models/ten.webp') // 1024, 'KB')
+def lerp3(k, t): return 1 + (k - 1) * t

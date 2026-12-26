@@ -1,26 +1,24 @@
-import { LINES, ROAD, CIRCLES, X0, X1 } from './town-plan.js';
+import { LEVEL as L, LINES, PATCHES, ROAD, CIRCLES, SIDE, STAIRS, TOP, X0, X1, edgeZ } from './town-plan.js';
 import { DELIVERIES, FINALE } from './town-data.js';
 import { WALK_POINTS } from './town-walks.js';
-/** Görev noktaları, yarış kapıları, simitler, yaya ve araç yolları. Yükseklikler hep gerçek zeminden okunur. */
-const PI = Math.PI;
+/** Görev noktaları, yarış kapıları, altın dişliler, yaya ve araç yolları. Yükseklikler hep gerçek zeminden okunur. */
+const PI = Math.PI, S = id => STAIRS.find(s => s.id === id), PLAZA = PATCHES[0].y;
 
-/** [x, z, tepeden bakış kotu, y eki, not]. Kot, dam ile sokak arasında seçim yapmak içindir. */
-const SIMIT = [
-  [26, -88.4, 52, 0.9], [34, -86.8, 52, 1.7], [-108, -76, 50, 0.9], [-108, -62, 46, 0.9], [35, -64.5, 46, 0.9], [-24, -78.5, 50, 3.4],
-  [-98, -34, 41, 0.9], [28.2, -37, 41, 1.3], [-93.6, 6, 36, 0.9], [-27, 5, 36, 0.9], [50, -2.5, 36, 2.6], [16, 74.5, 24, 1.5],
-  [-62, 38, 30, 0.9], [100, 44, 28, 0.9], [-88, 71, 22, 0.9], [44, 108, 17, 0.9], [44, 119, 14, 1.2], [-22, 97, 16, 0.9],
-  [-62, 148, 10, 0.9], [-62, 160.6, 7, 0.9], [-62, 186, 4, 0.9], [9, 194, 3, 0.9], [46, 186, 3, 0.9], [-116, 148, 4, 0.9],
+/** Havada asılı dişliler: [x, z, tepeden bakış kotu, y eki]. Merdivenlerin sahanlıkları, dam terasları, iskele. land: merdivenin n. sahanlığı, foot: ayağı. */
+const land = (id, n = 0, up = 1) => { const p = S(id)._parts.filter(q => q.kind !== 'flight')[n]; return [p.x, p.z, p.y + 0.6, up]; }, foot = (id, up = 0.9) => { const b = S(id).bottom; return [b.x + Math.sin(b.yaw) * 1.6, b.z + Math.cos(b.yaw) * 1.6, b.y + 0.8, up]; }, head = (id, up = 1.3) => { const s = S(id); return [s.x, s.z + 1, s.y + 0.5, up]; };
+const COGS = [
+  land('r10'), land('r8'), [-72, -17.1, L[7] + 4, 1.2], land('r4'), land('r2'), land('z10a'), land('z7b'), land('z3b'), head('e10b'), head('e5b'), land('o8', 0, 1.3), land('o6', 0, 1.3),
+  foot('y7'), foot('y4'), land('y1'), land('g6'), land('g3', 1), land('c1', 0, 1.4), [64, -98, L[TOP] + 2, 0.9], [-80, -98, L[TOP] + 2, 0.9], [-62, 186, 4, 0.9], [9, 194, 3, 0.9], [46, 186, 3, 0.9], [-100, 168, 4, 0.9],
 ];
 const ZONES = [
-  ['Yukarı Mahalle', 0, -98, 42], ['Yukarı Mahalle', 70, -98, 40], ['Yukarı Mahalle', -75, -100, 40], ['Kör Hasan Mahallesi', -95, -60, 30], ['Kör Hasan Mahallesi', 10, -60, 34], ['İmam Yokuşu', 45, -60, 26],
-  ['Bağ Sokağı', 10, -22, 30], ['Bağ Sokağı', 80, -28, 36], ['Bağ Sokağı', -80, -18, 34], ['Çınaraltı Meydanı', 4, 16, 30], ['Nalbantlar', -80, 15, 34], ['Çınaraltı Meydanı', 60, 12, 26],
-  ['Kahveler', 0, 50, 28], ['Kahveler', 70, 54, 34], ['Zeytinciler', -80, 47, 36], ['Saatli Meydan', 18, 86, 26], ['Saatli Meydan', 72, 88, 32], ['Saman Pazarı', -40, 86, 34], ['Dalyan Mahallesi', -95, 88, 28],
-  ['Çarşı', 0, 122, 34], ['Çarşı', 62, 118, 32], ['Çarşı', -70, 124, 40], ['Kordon', 10, 162, 36], ['Kordon', 78, 158, 36], ['Liman', -40, 170, 30], ['Mendirek', -62, 188, 14], ['Kumsal', -95, 166, 30],
+  ['Skygate', 0, -104, 34], ['Skygate', 58, -102, 30], ['Skygate', -58, -102, 32], ['Upper Town', 0, -66, 34], ['Upper Town', 56, -66, 30], ['Upper Town', -60, -66, 34], ['Upper Town', 0, -44, 26], ['Upper Town', 70, -46, 24], ['Upper Town', -76, -44, 26],
+  ['Lantern Hill', 0, -16, 28], ['Lantern Hill', 62, -14, 34], ['Lantern Hill', -76, -12, 40], ['The Boulevard', 0, 26, 24], ['The Boulevard', 70, 24, 34], ['The Boulevard', -78, 24, 36], ['Old Town', 0, 62, 30], ['Old Town', 72, 66, 40], ['Old Town', -80, 66, 40],
+  ['Clock Square', 0, 106, 20], ['Old Town', 66, 104, 30], ['Old Town', -70, 102, 34], ['The Market', 0, 132, 24], ['The Market', 70, 132, 36], ['The Market', -76, 130, 36], ['The Harbour', 10, 164, 38], ['The Harbour', 80, 162, 36], ['The Harbour', -38, 168, 26], ['Lighthouse Pier', -62, 188, 14], ['The Beach', -100, 166, 32],
 ];
 
 /** Yaya ağı (`radius` duvardan uzaklık): 1 m ızgarada, gerçek çarpışmayla yol bulur; sonra düzleştirir. */
 export function createWalker(ground, radius = 0.6, lift = 0.45) {
-  const W = X1 - X0 + 1, D = 312, Z0 = -112, free = new Int8Array(W * D), hy = new Float32Array(W * D), c = {}, o = {};
+  const W = X1 - X0 + 1, D = 322, Z0 = -122, free = new Int8Array(W * D), hy = new Float32Array(W * D), c = {}, o = {};
   // Hücre yüzeyi: en alttaki sokak kotu (dam ve tente değil)
   const cell = i => { if (free[i]) return free[i] > 0; const x = X0 + i % W, z = Z0 + Math.floor(i / W); let y = ground.terrainY(x, z); for (let k = 0; k < 12; k++) { const n = ground.height(x, z, y + 0.72, o); if (n <= y + 1e-4) break; y = n; } const top = coverTop(x, z, y); if (top !== null) y = top; hy[i] = y; ground.collide(x, z, radius, y + lift, y + 1.7, c); free[i] = c.hit || y < 1.1 ? -1 : 1; return free[i] > 0; };
   /** Üstünde yürünen dolgu (teras kenarı, merdiven, rampa): kemer, tente ve çatıların altına inerek aranır. */
@@ -60,17 +58,15 @@ export function createWalker(ground, radius = 0.6, lift = 0.45) {
   return { route: pts => { const out = []; for (let i = 1; i < pts.length; i++) { const r = route(pts[i - 1], pts[i]); if (!r) continue; const s = straighten(r); out.push(...(out.length ? s.slice(1) : s)); } return out; }, cell, idx, hy, W, D, Z0 };
 }
 
-/** Yaya güzergâhlarının uğrak noktaları. */
+/** Yaya güzergâhlarının uğrak noktaları: her kademede sokağın iki yarısı, bir de geçitlerden inip çıkanlar. */
+const street = (k, ...xs) => xs.map(x => [x, edgeZ(k, x) - 3]), via = id => { const s = S(id), b = s.bottom; return [[s.x, s.z - 2], [Math.round(b.x), Math.round(b.z + 2)]]; };
 export const WALKS = [
-  [[-57, 173], [-20, 172], [30, 172], [96, 172]], [[90, 168], [20, 168], [-10, 154]], [[-110, 124], [-85, 129], [-46, 126], [-8, 126]], [[-2, 121], [20, 122], [36, 126]], [[56, 118], [84, 119], [98, 120], [112, 121]],
-  [[2, 86], [18, 94], [34, 88], [36, 78]], [[52, 90], [76, 90], [106, 88]], [[-110, 90], [-100, 94], [-84, 92]], [[-114, 52], [-93, 50], [-78, 57], [-50, 52], [-22, 50]], [[2, 48], [24, 52], [44, 56]],
-  [[-10, 6], [-6, 24], [22, 22], [4, 20]], [[-110, 16], [-76, 14], [-52, 20]], [[44, 16], [62, 14], [82, 16]], [[-108, -27], [-86, -24], [-78, -17], [-48, -18], [-20, -14]], [[44, -30], [66, -28], [92, -20]],
-  [[-4, -62], [14, -57], [44, -56], [66, -56]], [[-104, -96], [-70, -94], [-46, -96], [-14, -90]], [[46, -90], [80, -94], [108, -96]], [[28, 98], [28, 117], [12, 130], [8, 158]], [[10, -4], [10, 20], [14, 46]],
-  [[63, 58], [78, 59], [96, 59], [114, 60]], [[86, -62], [90, -56], [114, -57]],
+  ...L.slice(1).flatMap((_, i) => { const k = i + 1, [a, b] = SIDE[k]; return k === 5 ? [[[-96, 28], [-60, 28], [-14, 27]], [[18, 28], [52, 28], [86, 28]]] : [street(k, a + 10, (a - 12) / 2, -12), street(k, 14, (b + 14) / 2, b - 8)]; }),
+  [[-57, 173], [-20, 172], [30, 172], [96, 172]], [[90, 162], [40, 161], [-22, 162]], via('s9w26'), via('s8e24'), via('s4w54'), via('s3w26'), via('s2e24'), via('s1w54'),
 ];
 
 /** Yaya yollarını gerçek zeminde arar. Sonuç town-walks.js'te hazır durur (tools/yaya-yollari.mjs yazar, tests/town.test.mjs denetler). */
-export const findWalks = ground => { const w = createWalker(ground); return WALKS.map(p => w.route(p)).filter(p => p.length > 1); };
+export const findWalks = ground => { const w = createWalker(ground, 0.68); return WALKS.map(p => w.route(p)).filter(p => p.length > 1); };
 
 /** Hat çizgisinden 12-30 m aralıklı yarış kapıları. */
 function gates(ground, line, from = 0) {
@@ -80,45 +76,45 @@ function gates(ground, line, from = 0) {
     if (since + l > 30 && out.length && l > 24) { put((a[0] + P[i][0]) / 2, (a[1] + P[i][1]) / 2, P[i][0] - a[0], P[i][1] - a[1]); since = l / 2; } else since += l;
     if (since >= 13.5 || i === P.length - 1) { if (i === P.length - 1 && since < 12) out.pop(); put(P[i][0], P[i][1], b[0] - a[0], b[1] - a[1]); since = 0; }
   }
-  let y = 60; for (const g of out) { y = g.y = ground.height(g.x, g.z, y + 0.6); } return out;
+  let y = PLAZA + 3; for (const g of out) { y = g.y = ground.height(g.x, g.z, y + 0.6); } return out;
 }
-/** Orta Hat'ın liman merdivenine kadarı ve oradan deniz rampasına ayrılan yol. Ev ve eşya düzeni LINES'tan kurulur, o değişmez. */
+/** Cascade'in liman merdivenine kadarı ve oradan deniz rampasına ayrılan yol. Ev ve eşya düzeni LINES'tan kurulur, o değişmez. */
 const seaward = line => ({ pts: [...line.pts.filter(p => p[1] < FINALE.run[0][1] - 8), ...FINALE.run] });
 const times = (line, v) => { let l = 0; for (let i = 1; i < line.pts.length; i++) l += Math.hypot(line.pts[i][0] - line.pts[i - 1][0], line.pts[i][1] - line.pts[i - 1][1]); return { gold: Math.round(l / v), silver: Math.round(l / v * 1.25), bronze: Math.round(l / v * 1.6) }; };
 
-/** Araç turu: Kordon'dan tepeye sağ şerit, tepe cebinde dönüş, aşağı sağ şerit, Kordon cebinde dönüş. */
+/** Araç turu: bulvarda bir uçtan öbür uca sağ şerit, uçlarda dönüş cebi. */
 function carLoop() {
-  const mid = ROAD.filter(p => p.x > -41 || p.z < 150).filter(p => p.z > -86), n = mid.length, up = [], down = [], K = 1.65, out = [];
+  const mid = ROAD.filter(p => p.z > 33 && p.x > -103 && p.x < 96.5), n = mid.length, up = [], down = [], K = 1.65, out = [];
   mid.forEach((p, i) => { const a = mid[Math.max(0, i - 1)], b = mid[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z), tx = (b.x - a.x) / l, tz = (b.z - a.z) / l; up.push({ x: p.x - tz * K, y: p.y, z: p.z + tx * K }); down.unshift({ x: p.x + tz * K, y: p.y, z: p.z - tx * K }); });
   const turn = (c, A, B) => { let a = Math.atan2(-(A.z - c.z), A.x - c.x), b = Math.atan2(-(B.z - c.z), B.x - c.x); if (b <= a) b += 2 * PI; const m = Math.ceil((b - a) / 0.5); for (let i = 1; i < m; i++) { const g = a + (b - a) * i / m; out.push({ x: c.x + Math.cos(g) * 5, y: A.y, z: c.z - Math.sin(g) * 5 }); } };
   out.push(...up); turn(CIRCLES[1], up[n - 1], down[0]); out.push(...down); turn(CIRCLES[0], down[n - 1], up[0]); return out;
 }
 
 export function routes(ground) {
-  const at = (x, z, top = 70) => ground.height(x, z, top), spot = (x, z, yaw, name, top) => ({ x, y: at(x, z, top), z, yaw, name }), walker = createWalker(ground);
+  const at = (x, z, top = L[TOP] + 20) => ground.height(x, z, top), spot = (x, z, yaw, name, top) => ({ x, y: at(x, z, top), z, yaw, name }), walker = createWalker(ground);
   const A = seaward(LINES[0]), D = LINES[3], B = LINES[1];
   return {
-    spawn: { x: 26, y: at(26, -96.2, 50.5), z: -96.2, yaw: 0 },
+    spawn: { x: 0, y: at(0, -108, PLAZA + 1), z: -108, yaw: 0 },
     places: {
-      garage: spot(24, -97.6, PI, 'Garaj', 50.5), shop: spot(-10, 120.4, PI, 'Usta Bisiklet', 10), shuttle: spot(26, 167.5, PI, 'Servis Durağı', 4), cafe: spot(-20, 11, PI, 'Çınaraltı Çay Ocağı', 30),
-      simitci: { id: 'simitci', ...spot(21.4, -93.4, PI / 2, 'Tepe Simitçisi', 50.5) }, // yol hep aşağı: tepede yüklenir, limana doğru dağıtılır
-      harbor: spot(8, 171, 0, 'Liman', 4), square: spot(26, 94, 0, 'Saatli Meydan', 17), breakwater: spot(-62, 192, 0, 'Mendirek', 4),
+      garage: spot(21, -109.2, PI, 'Garage 48', PLAZA + 1), shop: spot(-14.8, 19.8, PI, 'The Bike Shop', L[5] + 2), shuttle: spot(-15.4, 167.4, PI, 'Cable Car', 4), cafe: spot(38, -98.4, PI, 'Plane Tree Café', L[TOP] + 2),
+      simitci: { id: 'simitci', ...spot(25.4, -107.4, PI / 2, 'Parcel Desk', PLAZA + 1) }, // yol hep aşağı: tepede yüklenir, limana doğru dağıtılır
+      harbor: spot(8, 171, 0, 'The Harbour', 4), square: spot(-4, 106, 0, 'Clock Square', L[2] + 2), breakwater: spot(-62, 192, 0, 'Lighthouse', 4),
     },
     races: [
-      { id: 'tepedenLimana', name: 'Tepeden Limana', desc: 'Yedi merdiven, sonunda deniz', points: gates(ground, A, 1), times: times(A, 7.6), sea: FINALE },
-      { id: 'gecitler', name: 'Geçitler', desc: 'Rampaların arasından, dört yol geçişi', points: gates(ground, D, 1), times: times(D, 7.2) },
-      { id: 'batiHatti', name: 'Kedili Yokuş', desc: 'Dar sokak, kıvrık merdiven', points: gates(ground, B, 2), times: times(B, 6.6) },
+      { id: 'tepedenLimana', name: 'Top to Harbour', desc: 'Eleven stairs, then the sea', points: gates(ground, A, 1), times: times(A, 7.6), sea: FINALE },
+      { id: 'gecitler', name: 'The Elbows', desc: 'Every corner, every street', points: gates(ground, D, 1), times: times(D, 7.2) },
+      { id: 'batiHatti', name: 'Zipper', desc: 'Twin stairs, all the way down', points: gates(ground, B, 1), times: times(B, 7.2) },
     ],
     scoreZones: [
-      { id: 'cinaralti', name: 'Çınaraltı Meydanı', x: 14, y: at(14, 23, 30), z: 23, r: 16, target: { bronze: 800, silver: 2000, gold: 4500 } }, { id: 'saatli', name: 'Saatli Meydan', x: 20, y: at(20, 91, 17), z: 91, r: 16, target: { bronze: 1000, silver: 2500, gold: 5500 } },
-      { id: 'kordon', name: 'Kordon', x: 0, y: at(0, 169, 4), z: 169, r: 18, target: { bronze: 700, silver: 1800, gold: 4000 } }, { id: 'bacanak', name: 'Hasan’ın Damları', x: -108, y: at(-108, -62, 46), z: -66, r: 18, target: { bronze: 1500, silver: 3500, gold: 7500 } },
+      { id: 'cinaralti', name: 'Lantern Hill', x: 0, y: at(0, -18.9, L[7] + 2), z: -18.9, r: 16, target: { bronze: 800, silver: 2000, gold: 4500 } }, { id: 'saatli', name: 'Clock Square', x: -6, y: at(-6, 107.3, L[2] + 2), z: 107.3, r: 16, target: { bronze: 1000, silver: 2500, gold: 5500 } },
+      { id: 'kordon', name: 'The Harbour', x: 0, y: at(0, 169, 4), z: 169, r: 18, target: { bronze: 700, silver: 1800, gold: 4000 } }, { id: 'bacanak', name: 'The Rooftops', x: -66, y: at(-66, -14, L[7] + 1), z: -14, r: 18, target: { bronze: 1500, silver: 3500, gold: 7500 } },
     ],
     deliveries: DELIVERIES.map(([name, x, z], i) => ({ id: 'teslim' + (i + 1), name, x, y: at(x, z), z })),
-    simit: SIMIT.map(([x, z, top, up]) => ({ x, y: at(x, z, top) + up, z })),
+    simit: COGS.map(([x, z, top, up]) => ({ x, y: at(x, z, top) + up, z })),
     zones: ZONES.map(([name, x, z, r]) => ({ name, x, z, r })),
     walkPaths: WALK_POINTS.map(w => { const out = []; for (let i = 0; i < w.length; i += 2) { const k = walker.idx(w[i], w[i + 1]); walker.cell(k); out.push({ x: w[i], y: walker.hy[k], z: w[i + 1] }); } return out; }), // hazır tablo: aranması açılışta çeyrek saniye sürüyordu
     carPaths: [{ closed: true, points: carLoop() }],
-    shuttleStops: [{ id: 'liman', name: 'Liman', ...stop(26, 167.5, PI, 4) }, { id: 'meydan', name: 'Saatli Meydan', ...stop(30, 93, 0, 17) }, { id: 'carsi', name: 'Çarşı', ...stop(0, 121, 0, 10) }, { id: 'cinaralti', name: 'Çınaraltı', ...stop(24, 22, 0, 30) }, { id: 'tepe', name: 'Tepe', ...stop(9.5, -97, 0, 50) }],
+    shuttleStops: [{ id: 'liman', name: 'The Harbour', ...stop(-15.4, 167.4, PI, 4) }, { id: 'meydan', name: 'Clock Square', ...stop(3, 104, 0, L[2] + 2) }, { id: 'carsi', name: 'The Boulevard', ...stop(4, 27.6, 0, L[5] + 2) }, { id: 'cinaralti', name: 'Lantern Hill', ...stop(3, -20, 0, L[7] + 2) }, { id: 'tepe', name: 'Skygate', ...stop(3, -108, 0, PLAZA + 1) }],
   };
   function stop(x, z, yaw, top) { return { x, y: at(x, z, top), z, yaw }; }
 }

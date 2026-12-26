@@ -1,9 +1,9 @@
 // Telefona kurulabilir, imzalı APK üretir. Android Studio ve Gradle gerekmez; internet yalnız ilk seferde (çatı jar'ı için) gerekir.
-// Kullanım: node tools/android/build-apk.mjs [--debug] [--aab] [--out dosya.apk] [--html hazır-index.html] [--paket klasör]
+// Kullanım: node tools/android/build-apk.mjs [--debug] [--aab] [--out dosya.apk] [--www klasör]
 //   --debug: bilgisayardaki Chrome'dan (chrome://inspect) incelenebilir sürüm.
 //   --aab: yanına Google Play'e yüklenen paketi de koyar (aynı ad, .aab).
-//   Hazır dünya (dunya-low.bin, dunya-mid.bin; npm run pisir): sayfanın yanında, --html yoksa depo kökünde aranır, varsa pakete girer.
-//     --paket verilirse o klasörde ikisi de olmalı ve bu sayfaya ait olmalı, yoksa hata verir (yayın sürümünde bunu kullan).
+//   Oyunun dosyaları www/ klasöründen gelir (tools/app.mjs); kaynaktan burada yenilenir, gerekirse hazır dünya da pişer (Playwright ister).
+//     --www verilirse o klasör olduğu gibi paketlenir; içinde bu kaynağa ait iki hazır dünya da olmalıdır, yoksa durur (yayın sürümünde bunu kullan).
 // Araçlar: ANDROID_HOME altındaki SDK (build-tools + platform) varsa o; yoksa Ubuntu paketleri:
 //   apt-get install aapt android-framework-res apksigner zipalign dalvik-exchange   (aapt paketi aapt2'yi de getirir)
 // Anahtar: ~/.junior-freeride/debug.keystore, yoksa üretilir. Depoya KONMAZ. Aynı anahtarla imzalanan yeni sürüm eskisinin üstüne
@@ -14,8 +14,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
-import { ROOT, VERSION, bundle } from '../build.mjs';
-import { packsOf } from '../pisir.mjs';
+import { LEVELS, prepareApp, readApp } from '../app.mjs';
+import { ROOT, VERSION, sourceStamp } from '../build.mjs';
 import { makeBundle } from './aab.mjs';
 import { unzip } from './zip.mjs';
 
@@ -108,14 +108,14 @@ rmSync(WORK, { recursive: true, force: true });
 for (const dir of ['assets/www', 'gen', 'classes', 'dex']) mkdirSync(work(dir), { recursive: true });
 mkdirSync(dirname(OUT), { recursive: true });
 
-const page = opt('html') ? readFileSync(resolve(opt('html'))) : Buffer.from(await bundle());
-const { packs, stale } = packsOf(page, resolve(opt('paket') || (opt('html') ? dirname(resolve(opt('html'))) : ROOT)));
-if (Object.keys(packs).length < 2) {
-  const text = `Hazır dünya paketi ${stale.length ? 'eski (' + stale.join(', ') + ')' : 'eksik'}: oyun dünyayı telefonda kurar, açılış iki kat uzun sürer. Önce: npm run build && npm run pisir`;
-  if (opt('paket')) throw new Error(text); console.warn('! ' + text);
+const www = opt('www') ? readApp(resolve(opt('www'))) : (await prepareApp({ say: step })).files, missing = LEVELS.filter(l => !www[`dunya-${l}.bin`]);
+if (!www['index.html'].includes(`name="kaynak" content="${sourceStamp()}"`)) throw new Error('Klasördeki oyun eski: şimdiki kaynaktan üretilmemiş. Önce: npm run app');
+if (missing.length) {
+  const text = `Hazır dünya eksik ya da eski (${missing.join(', ')}): oyun dünyayı telefonda kurar, açılış iki kat uzun sürer. Önce: npm run app`;
+  if (opt('www')) throw new Error(text); console.warn('! ' + text);
 }
-const www = { 'index.html': page, ...packs };
-for (const [name, body] of Object.entries(www)) { writeFileSync(work('assets/www', name), body); step((name === 'index.html' ? 'oyun sayfası ' : name + ' ') + kb(body.length)); }
+for (const [name, body] of Object.entries(www)) { mkdirSync(dirname(work('assets/www', name)), { recursive: true }); writeFileSync(work('assets/www', name), body); }
+step(`oyun: ${Object.keys(www).length} dosya, ${kb(Object.values(www).reduce((n, b) => n + b.length, 0))}`);
 
 // Gradle paket adını kendisi ekler; burada elle eklenir
 const manifest = readFileSync(join(MAIN, 'AndroidManifest.xml'), 'utf8').replace('<manifest ', `<manifest package="${ID}" `);
@@ -124,7 +124,7 @@ run(tools.aapt2, ['compile', '--dir', join(MAIN, 'res'), '-o', work('res.zip')])
 const link = ['-I', tools.res, '--manifest', work('AndroidManifest.xml'),
   '--min-sdk-version', MIN, '--target-sdk-version', TARGET, '--compile-sdk-version-code', TARGET, '--compile-sdk-version-name', '16',
   '--version-code', CODE, '--version-name', VERSION, ...(DEBUG ? ['--debug-mode'] : []), work('res.zip')];
-run(tools.aapt2, ['link', '-o', work('ham.apk'), '--java', work('gen'), '-A', work('assets'), '-0', '.bin', '--emit-ids', work('kimlik.txt'), ...link]);
+run(tools.aapt2, ['link', '-o', work('ham.apk'), '--java', work('gen'), '-A', work('assets'), '-0', '.bin', '-0', '.webp', '--emit-ids', work('kimlik.txt'), ...link]);
 step('kaynaklar ve manifest');
 
 run('javac', ['--release', 8, '-encoding', 'UTF-8', '-nowarn', '-Xlint:none', '-cp', tools.jar, '-d', work('classes'),

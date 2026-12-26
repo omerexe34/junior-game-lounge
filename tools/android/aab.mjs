@@ -11,7 +11,8 @@ const BUNDLETOOL = '1.18.1';
 
 /** Protobuf'un burada gereken tek biçimi: numaralı alan, içi metin ya da başka alanlar. */
 const field = (number, body) => { const b = Buffer.from(body); if (b.length > 127) throw new Error('uzun alan'); return Buffer.concat([Buffer.from([number << 3 | 2, b.length]), b]); };
-const CONFIG = field(1, field(2, BUNDLETOOL)); // BundleConfig { bundletool { version } }
+/** Zaten sıkışık veriler mağazanın ürettiği APK'da da açık durur: telefon onları bir kez daha açmakla uğraşmaz (build.gradle noCompress ile aynı). */
+const CONFIG = Buffer.concat([field(1, field(2, BUNDLETOOL)), field(3, Buffer.concat(['**.bin', '**.webp'].map(glob => field(1, glob))))]); // BundleConfig { bundletool { version } compression { uncompressed_glob } }
 const assetsTable = dirs => Buffer.concat(dirs.map(dir => field(1, Buffer.concat([field(1, dir), field(2, '')])))); // Assets { directory { path, targeting {} } }
 
 /**

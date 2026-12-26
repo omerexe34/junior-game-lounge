@@ -1,4 +1,4 @@
-// src/ -> tek dosyalık index.html (depo kökü). Sunucusuz ve internetsiz açılır.
+// src/ -> oyun. İki yerleşimi vardır: tek dosyalık index.html (depo kökü; sınama ve geliştirme aracı, sunucusuz açılır) ve uygulamanın içine giren klasör (tools/app.mjs).
 import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -6,7 +6,7 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** Dosya türleri. Resimler bayt dizisidir. Model paketleri (.bin) base64 yazısı kalır: açılışta çözülmez, ilk gerektiğinde açılır (packs.js). Oyunun sayfasında ikisi de betiğin dışında durur (crates). */
+/** Dosya türleri. Resimler bayt dizisidir. Model paketleri (.bin) base64 yazısı kalır: açılışta çözülmez, ilk gerektiğinde açılır (packs.js). Oyunda ikisi de betiğin dışında durur (crates). */
 export const LOADERS = { '.css': 'text', '.bin': 'base64', '.webp': 'binary', '.jpg': 'binary', '.png': 'binary' };
 export const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 
@@ -42,12 +42,16 @@ export const workers = minify => ({ name: 'isci', setup(b) {
   b.onLoad({ filter: /.*/, namespace: 'isci' }, async a => ({ loader: 'text', contents: (await build({ entryPoints: [a.path], bundle: true, format: 'iife', minify, write: false, alias: { three: join(ROOT, 'src/core/three-math.js') }, plugins: [bare], target: 'es2021', legalComments: 'none', logLevel: 'warning' })).outputFiles[0].text }));
 } });
 
-/** Paketler ve resimler sayfada kendi kutularına (src/core/crate.js): .bin içe aktarınca yazıyı veren işlev, resim içe aktarınca bayt dizisi gelir. */
-const crates = into => ({ name: 'kutu', setup(b) {
+/**
+ * Paketler ve resimler betiğin dışında durur (src/core/crate.js): sayfada kendi kutularında, uygulamada (apart) kendi dosyalarında. .bin içe aktarınca içeriği veren işlev gelir;
+ * resim içe aktarınca bayt dizisi, uygulamada adresi. into: kutunun ya da dosyanın adı -> baytlar.
+ */
+const crates = (into, apart) => ({ name: 'kutu', setup(b) {
   b.onLoad({ filter: /\.(bin|webp|png|jpg)$/ }, a => {
-    const id = a.path.slice(ROOT.length + 1).replace(/[^\w]+/g, '-'), at = f => JSON.stringify(join(ROOT, f)); into.set(id, readFileSync(a.path).toString('base64'));
-    const get = `crate(${JSON.stringify(id)})`, code = `import { crate } from ${at('src/core/crate.js')};\n`;
-    return { loader: 'js', resolveDir: ROOT, contents: LOADERS[extname(a.path)] === 'base64' ? `${code}export default () => ${get};` : `${code}import { fromBase64 } from ${at('src/models/inflate.js')};\nexport default fromBase64(${get});` };
+    const path = a.path.slice(ROOT.length + 1).replaceAll('\\', '/'), lazy = LOADERS[extname(path)] === 'base64', id = apart ? 'veri/' + path.replace(/^(assets|src)\//, '').replaceAll('/', '-') : path.replace(/[^\w]+/g, '-'), name = JSON.stringify(id);
+    if (into.has(id)) throw new Error('aynı adlı iki veri: ' + id); into.set(id, readFileSync(a.path)); const at = (what, f) => `import { ${what} } from ${JSON.stringify(join(ROOT, f))};\n`, crate = at('crate', 'src/core/crate.js');
+    return { loader: 'js', resolveDir: ROOT, contents: apart ? (lazy ? `${at('shelf', 'src/core/crate.js')}export default () => shelf(${name});` : `export default ${name};`)
+      : lazy ? `${crate}export default () => crate(${name});` : `${crate}${at('fromBase64', 'src/models/inflate.js')}export default fromBase64(crate(${name}));` };
   });
 } });
 
@@ -63,19 +67,32 @@ export function sourceStamp() {
   return sum.digest('hex').slice(0, 16);
 }
 
-export async function bundle({ minify = true } = {}) {
-  const boxes = new Map(), r = await build({
-    entryPoints: [join(ROOT, 'src/main.js')], absWorkingDir: ROOT, bundle: true, format: 'esm', minify, write: false, target: 'es2021',
-    legalComments: 'none', logLevel: 'warning', loader: LOADERS, plugins: [workers(minify), crates(boxes)], define: { __SURUM__: JSON.stringify(VERSION) },
-  });
-  // Betikte Latin-1 dışında tek harf bile kalırsa tarayıcı bütün metni harf başına iki baytla tutar (fazladan 15 MB). esbuild düzenli ifadelere dokunmuyor.
-  const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--').replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+/** Bir giriş dosyasının betiği. Latin-1 dışında tek harf bile kalırsa tarayıcı bütün metni harf başına iki baytla tutar (fazladan 15 MB); esbuild düzenli ifadelere dokunmuyor. */
+async function script(entry, options) {
+  const r = await build({ entryPoints: [join(ROOT, entry)], absWorkingDir: ROOT, bundle: true, write: false, target: 'es2021', legalComments: 'none', logLevel: 'warning', loader: LOADERS, define: { __SURUM__: JSON.stringify(VERSION) }, ...options });
+  return r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--').replace(/[^\x00-\x7f]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+}
+/** Dönen: js; page: betiği konmamış sayfa; boxes: [ad, baytlar] (yalnız betiğin okudukları). */
+async function compile({ minify, apart = false }) {
+  const boxes = new Map(), js = await script('src/main.js', { format: 'esm', minify, plugins: [workers(minify), crates(boxes, apart)] });
   let css = readFileSync(join(ROOT, 'src/ui/style.css'), 'utf8');
   if (minify) css = (await transform(css, { loader: 'css', minify: true, charset: 'utf8', target: 'chrome85' })).code.trim();
   const page = readFileSync(join(ROOT, 'src/index.html'), 'utf8');
   if (minify) warnGlyphs(js, css + page);
-  return page.replace('<!--ICON-->', () => `<meta name="kaynak" content="${sourceStamp()}">\n${iconTag()}`).replace('<!--CSS-->', () => `<style>\n${fontCss()}\n${css}\n</style>`)
-    .replace('<!--JS-->', () => [...boxes].filter(([id]) => js.includes(id)).sort().map(([id, text]) => `<script type="text/plain" id="${id}">${text}</script>\n`).join('') + `<script type="module">\n${js}\n</script>`);
+  return { js, boxes: [...boxes].filter(([id]) => js.includes(id)).sort(), page: page.replace('<!--ICON-->', () => `<meta name="kaynak" content="${sourceStamp()}">\n${iconTag()}`).replace('<!--CSS-->', () => `<style>\n${fontCss()}\n${css}\n</style>`) };
+}
+/** Tek dosyalık sayfa (yazı). */
+export async function bundle({ minify = true } = {}) {
+  const { js, page, boxes } = await compile({ minify }); return page.replace('<!--JS-->', () => boxes.map(([id, body]) => `<script type="text/plain" id="${id}">${body.toString('base64')}</script>\n`).join('') + `<script type="module">\n${js}\n</script>`);
+}
+/**
+ * Uygulamanın dosyaları: { 'index.html', 'oyun.js', 'veri/...' } (ad: baytlar). Sayfa küçüktür: açılış ekranı hemen görünür; betik ve paketler yan yana okunur, base64 çözülmez.
+ * Paketleri sayfanın başı ister, betik daha inerken gelirler (src/core/crate.js). Hazır dünyayı da sayfanın içindeki küçük betik (src/erken.js) istemeye ve açmaya başlar.
+ */
+export async function bundleApp({ minify = true } = {}) {
+  const { js, page, boxes } = await compile({ minify, apart: true }), early = await script('src/erken.js', { format: 'iife', minify, plugins: [workers(minify)] }), packs = boxes.map(([name]) => name).filter(name => name.endsWith('.bin'));
+  const ask = `<script>window.__veri={};${JSON.stringify(packs)}.forEach(function(f){__veri[f]=fetch(f).then(function(r){if(!r.ok)throw new Error(f+' yok');return r.arrayBuffer()});__veri[f]['catch'](function(){})})</script>`;
+  return { 'index.html': Buffer.from(page.replace('<link rel="icon"', () => ask + '\n<link rel="icon"').replace('<!--JS-->', () => `<script>\n${early}\n</script>\n<script type="module" src="oyun.js"></script>`)), 'oyun.js': Buffer.from(js), ...Object.fromEntries(boxes) };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

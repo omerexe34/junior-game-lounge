@@ -40,6 +40,10 @@ android {
         }
     }
 
+    androidResources {
+        noCompress.addAll(['bin', 'webp']) // zaten sıkışık: telefon onları bir kez daha açmakla uğraşmasın
+    }
+
     buildTypes {
         release {
             // Kabuk birkaç küçük sınıf: küçültmenin kazancı yok, köprü adlarını bozma riski var
@@ -50,16 +54,17 @@ android {
     }
 }
 
-/** Derlenmiş oyunu (depo kökündeki index.html) uygulamanın içine, assets/www altına koyar. */
+/** Derlenmiş oyunu uygulamanın içine, assets/www altına koyar: www klasörü ("npm run app"), o yoksa depo kökündeki tek dosyalı index.html. */
 abstract class GamePage extends DefaultTask {
-    @InputFile
-    @PathSensitive(PathSensitivity.NONE)
-    abstract RegularFileProperty getPage()
-
-    /** Hazır dünya (dunya-low.bin, dunya-mid.bin; "npm run pisir"): bu sayfaya aitse uygulamaya girer, oyun iki kat çabuk açılır. */
+    /** www klasörü: index.html, oyun.js, veri/ ve hazır dünya (dunya-low.bin, dunya-mid.bin; onlarla oyun iki kat çabuk açılır). */
     @InputFiles
-    @PathSensitive(PathSensitivity.NAME_ONLY)
-    abstract ConfigurableFileCollection getPacks()
+    @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileTree getApp()
+
+    /** Tek dosyalı sayfa: Node kurmadan da derlenebilsin diye depoda durur. Uygulama onunla da çalışır, yalnız daha geç açılır. */
+    @InputFiles
+    @PathSensitive(PathSensitivity.NONE)
+    abstract ConfigurableFileCollection getPage()
 
     /** Oyunun kaynakları (src ve assets): sayfa bunlardan üretilmemişse uygulamaya eski oyun girerdi. */
     @InputFiles
@@ -78,18 +83,21 @@ abstract class GamePage extends DefaultTask {
 
     @TaskAction
     void copyPage() {
-        String head = page.get().asFile.withReader('UTF-8') { r -> (1..30).collect { r.readLine() ?: '' }.join('\n') }
         String own = stamp()
-        if (!head.contains('name="kaynak" content="' + own + '"')) {
-            throw new GradleException('index.html eski: şimdiki src ve assets klasörlerinden üretilmemiş. Depo kökünde "npm run build" çalıştır, sonra yeniden dene.')
+        def head = { File f, int n -> f.isFile() ? new String(f.withInputStream { it.readNBytes(n) }, 'ISO-8859-1') : '' }
+        def current = { File f -> head(f, 8000).contains('name="kaynak" content="' + own + '"') }
+        boolean folder = current(new File(app.dir, 'index.html'))
+        if (!folder && !page.files.any(current)) {
+            throw new GradleException('Oyun eski: www klasörü ve index.html şimdiki src ve assets klasörlerinden üretilmemiş. Depo kökünde "npm run app" çalıştır, sonra yeniden dene.')
         }
-        // Paketin başlığı da aynı özeti taşır; eski paketi oyun kullanmaz, uygulamayı boşuna büyütürdü
-        def ready = packs.files.findAll { it.isFile() && new String(it.withInputStream { s -> s.readNBytes(400) }, 'ISO-8859-1').contains('"kaynak":"' + own + '"') }
+        // Hazır dünyanın başlığı da aynı özeti taşır; eskisini oyun kullanmaz, uygulamayı boşuna büyütürdü
+        def ready = folder ? app.files.findAll { it.name ==~ /dunya-\w+\.bin/ && head(it, 400).contains('"kaynak":"' + own + '"') } : []
         if (ready.size() < 2) {
-            logger.warn('Hazır dünya paketi yok ya da eski: oyun dünyayı telefonda kurar, açılış iki kat uzun sürer. Depo kökünde "npm run pisir" çalıştır.')
+            logger.warn('Hazır dünya yok ya da eski: oyun dünyayı telefonda kurar, açılış iki kat uzun sürer. Depo kökünde "npm run app" çalıştır.')
         }
         files.sync {
-            from(page)
+            if (folder) from(app) { exclude 'dunya-*.bin' }
+            else from(page)
             from(ready)
             into(output.dir('www'))
         }
@@ -111,8 +119,8 @@ abstract class GamePage extends DefaultTask {
 androidComponents {
     onVariants(selector().all()) { variant ->
         def task = tasks.register("${variant.name}GamePage", GamePage) {
-            page = layout.projectDirectory.file('../../index.html') // yoksa ya da eskiyse önce depo kökünde: npm run build
-            packs.from('../../dunya-low.bin', '../../dunya-mid.bin') // yoksa ya da eskiyse: npm run pisir
+            app.from('../../www') // depo kökünde "npm run app" üretir
+            page.from('../../index.html')
             root = layout.projectDirectory.dir('../..')
             sources.from(fileTree('../../src'), fileTree('../../assets'))
         }

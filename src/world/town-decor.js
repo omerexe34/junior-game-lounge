@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { rng } from '../core/math.js';
-import { LEVEL, X0, X1, QUAY, STAIRS, ROAD, cliffs, edgeZ, roadDist } from './town-plan.js';
+import { LEVEL, TOP, SIDE, SLOPE_Z, X1, QUAY, STAIRS, ROAD, cliffs, edgeZ, levelAt, roadDist } from './town-plan.js';
 import { FINALE, TRANSFERS } from './town-data.js';
 import { blocked, planGardens } from './town-houses.js';
 import { SACAK } from './town-masonry.js';
-import { dress, levelAt, onMosaic, pave } from './town-dressing.js';
+import { dress, onMosaic, pave } from './town-dressing.js';
 /**
  * Sokağın canı: bahçeler, liman, meydanlar, lamba, saksı, begonvil, tabela, park etmiş araçlar.
  * Her şey blocked() süzgecinden geçer; iniş hattı, yol ve transfer koridoruna hiçbir eşya konmaz.
  */
 /** Başında kemer olan dar merdivenler ve kemerin iç yüksekliği. */
-const ARCHES = [['hasan', 3.5], ['kedili', 3.4], ['cinarDibi', 3.5], ['dar', 3.4], ['zeytinci', 3.6], ['dalyan', 3.6], ['bag', 3.6]];
+const ARCHES = [['y7', 3.4], ['y5', 3.5], ['y2', 3.4], ['s10w54', 3.4], ['s8e24', 3.4], ['s7w26', 3.4], ['s5w86', 3.5], ['s4e24', 3.4], ['s3w26', 3.4], ['s2w54', 3.4], ['s1e108', 3.4]];
 const i2 = s => (s > 0 ? 1 : 2);
 const PI = Math.PI, BEGONVIL = ['#c72a78', '#c72a78', '#d8408c', '#a8246a', '#e86aa6'], HF = h => (h.yaw ? -1 : 1);
 
@@ -31,9 +31,9 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   const put = (r, x, z, fn, o) => { const top = o?.top ?? streetTop(z, x); if (!free(x, z, r, o) || (o?.even && !even(x, z, r, top))) return false; take(x, z, r); fn(x, y(x, z, top), z); return true; };
   /** Ayağı boşluğa taşmıyor mu? (Tarh duvarının kenarına denk gelen yer kullanılmaz.) */
   const even = (x, z, r, top) => [[r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => y(x, z, top) - y(x + a, z + b, top) < 0.1);
-  const streetTop = (z, x) => { let l = 0; for (let k = 7; k > 0; k--) if (z < edgeZ(k, x)) { l = k; break; } return LEVEL[l] + (z < -96 ? 6 : 2.2); };
+  const streetTop = (z, x) => LEVEL[levelAt(x, z)] + (z < -100 ? 6 : 2.2);
 
-  pave({ batch, ground }); gardens(); harbour(); square(); teaGarden(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); murals(); edges(); shore();
+  pave({ batch, ground }); gardens(); harbour(); square(); bigTree(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); murals(); edges(); shore();
   dress({ batch, ground, kit }, { put, near, take }, houses);
   return { yards };
 
@@ -48,6 +48,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
       const color = r.pick(['#fff4e2', '#f4e4c8', '#ffffff']), mat = r.chance(0.35) ? 'plaster' : 'stoneWall', o = { mat, color, t, uc: [SACAK, SACAK] }, ic = { ...o, uc: [-SACAK, -SACAK], alin: [false, false] }; // yan duvarlar ön ve arka duvarın harpuştasına dayanır
       M.flatWall(g.x - g.w / 2, g.z - g.d / 2 + t / 2, g.x + g.w / 2, g.z - g.d / 2 + t / 2, y0 - 0.3, rim, o); M.flatWall(g.x - g.w / 2, g.z + g.d / 2 - t / 2, g.x + g.w / 2, g.z + g.d / 2 - t / 2, y0 - 0.3, rim, o);
       M.flatWall(g.x - g.w / 2 + t / 2, g.z - g.d / 2 + t, g.x - g.w / 2 + t / 2, g.z + g.d / 2 - t, y0 - 0.3, rim, ic); M.flatWall(g.x + g.w / 2 - t / 2, g.z - g.d / 2 + t, g.x + g.w / 2 - t / 2, g.z + g.d / 2 - t, y0 - 0.3, rim, ic);
+      if (g.tight) { const e = r.chance(0.5) ? 1 : -1, k = r.pick(['cypress', 'lemon', 'cypress', 'oleander']); for (let z = g.z - g.d / 2 + 1.2; z < g.z + g.d / 2 - 0.8; z += 2.7) kit.tree({ kind: k, x: g.x + e * (g.w / 2 - 0.62), y: soil, z, yaw: r() * 6.28, scale: (k === 'cypress' ? 0.72 : 0.8) * r.range(0.9, 1.1), seed: g.seed + Math.round(z) }); continue; } // iki merdivenin arasındaki tarh: bir kenarında ağaç sırası, öbür yanı açık
       const [kind, gap, sc] = TREE[g.kind], nx = Math.max(1, Math.floor((g.w - 1) / gap)), nz = Math.max(1, Math.floor((g.d - 0.8) / gap));
       for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (r.chance((nx * nz > 4 ? 0.3 : 0.6) + 0.25 * lush)) kit.tree({ kind, x: g.x - g.w / 2 + (i + 0.5) * g.w / nx + r.range(-0.3, 0.3), y: soil, z: g.z - g.d / 2 + (j + 0.5) * g.d / nz + r.range(-0.2, 0.2), yaw: r() * 6.28, scale: sc * r.range(0.88, 1.12), seed: g.seed + i * 7 + j });
       if (r.chance(0.5 * lush)) for (let i = 0; i < Math.min(3, g.w / 3); i++) { const px = g.x - g.w / 2 + 0.8 + r() * (g.w - 1.6), pz = g.z + (g.d / 2 - 0.75) * (r.chance(0.6) ? 1 : -1); kit.tree({ kind: r.pick(['lavender', 'bush', 'lavender', 'oleander']), x: px, y: soil, z: pz, yaw: r() * 6, scale: r.range(0.5, 0.75), seed: i }); }
@@ -96,14 +97,14 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     boats.forEach(([x, z, a], i) => kit.boat({ x, y: 0, z, yaw: a + (i % 3 ? 0 : PI), color: HULL[i % 6], kind: i % 4 === 1 ? 'sandal' : 'tekne', seed: i }));
     for (const [x, z] of [[-48, 172], [-28, 173], [-16, 173.4], [18, 173.2], [62, 173], [76, 173.2]]) put(1.4, x, z, (a, b, c) => { kit.net({ x: a, y: b, z: c, yaw: R() * 6 }); });
     for (const [x, z, n] of [[-53, 170, 5], [-22, 174, 4], [25, 173.6, 3], [55, 173.6, 5], [68, 174, 4], [90, 172, 4]]) for (let i = 0; i < n; i++) put(0.42, x + (i % 3) * 0.95, z + (i > 2 ? 0.85 : 0), (a, b, c) => (i % 4 === 3 ? kit.barrel({ x: a, y: b, z: c }) : kit.crate({ x: a, y: b, z: c, yaw: R.range(-0.3, 0.3) })));
-    for (let x = -50; x < 112; x += 13) if (x === 28) { R(); for (const a of [28.9, 31, 33.1]) take(a, 168.7, 1.1); kit.shuttleVan({ x: 31, y: y(31, 168.7, streetTop(168.7, 31)), z: 168.7, yaw: PI / 2 }); } else put(0.9, x, 168.6, (a, b, c) => kit.tree({ kind: 'palm', x: a, y: b, z: c, yaw: R() * 6, seed: Math.round(x) }), { lane: 0.8 });
+    for (let x = -50; x < 112; x += 13) put(0.9, x, 168.6, (a, b, c) => kit.tree({ kind: 'palm', x: a, y: b, z: c, yaw: R() * 6, seed: Math.round(x) }), { lane: 0.8 });
     for (let x = -43; x < 108; x += 13) put(0.9, x, 170.4, (a, b, c) => kit.bench({ x: a, y: b, z: c, yaw: 0 }));
     for (let x = -46; x < 112; x += 16) put(0.3, x, 166.6, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: PI }));
-    for (const [x, z] of [[-30, 155.6], [18.5, 153.4], [28.4, 153.4], [66, 153], [74, 153]]) put(1.5, x, z, (a, b, c) => { kit.cafeTable({ x: a, y: b, z: c, yaw: R() * 6 }); kit.umbrella({ x: a, y: b, z: c, color: '#1747a6' }); });
-    for (const [x, z, s] of [[56, 147, 0], [64, 147.5, 1], [86, 148, 2]]) put(1.8, x, z, (a, b, c) => kit.stall({ x: a, y: b, z: c, yaw: 0, color: ['#1773b8', '#c8502b', '#ffc629'][s] }));
-    put(0.4, 24.4, 166.6, (a, b, c) => kit.streetSign({ x: a, y: b, z: c, yaw: PI, text: 'SERVİS DURAĞI' }));
-    for (const x of [-56, 17, 106]) put(0.5, x, 171.5, (a, b, c) => kit.flag({ x: a, y: b, z: c }));
-    for (const e of [-3.2, 3.2]) put(0.5, FINALE.x + e, FINALE.z - 2.4, (a, b, c) => kit.flag({ x: a, y: b, z: c })); put(0.9, FINALE.x - 4.4, 168.6, (a, b, c) => kit.tree({ kind: 'palm', x: a, y: b, z: c, yaw: 1.2, seed: 2 })); // deniz rampasının iki yanı
+    for (const [x, z] of [[-52, 161], [-47, 161.6], [22, 160.4], [26, 161.6], [46, 160.4], [50, 161.6], [55, 160.6], [76, 160.6], [81, 161.6], [86, 160.6], [104, 161]]) put(1.5, x, z, (a, b, c) => { kit.cafeTable({ x: a, y: b, z: c, yaw: R() * 6 }); kit.umbrella({ x: a, y: b, z: c, color: '#1747a6' }); });
+    for (const [x, z, s] of [[-12, 164.4, 1], [12, 164.4, 0], [16.6, 164.4, 2], [21.2, 164.4, 1], [44, 165, 2], [48.6, 165, 0]]) put(1.8, x, z, (a, b, c) => kit.stall({ x: a, y: b, z: c, yaw: 0, color: ['#1773b8', '#c8502b', '#ffc629'][s] }));
+    put(0.4, -15.4, 169.4, (a, b, c) => kit.streetSign({ x: a, y: b, z: c, yaw: PI, text: 'CABLE CAR' }));
+    for (const [x, c0] of [[-56, '#1f6fb5'], [17, '#ffc629'], [106, '#c8302a']]) put(0.5, x, 171.5, (a, b, c) => kit.flag({ x: a, y: b, z: c, color: c0 }));
+    for (const e of [-3.2, 3.2]) put(0.5, FINALE.x + e, FINALE.z - 2.4, (a, b, c) => kit.flag({ x: a, y: b, z: c, color: '#ffc629' })); put(0.9, FINALE.x - 4.4, 168.6, (a, b, c) => kit.tree({ kind: 'palm', x: a, y: b, z: c, yaw: 1.2, seed: 2 })); // deniz rampasının iki yanı
   }
   function rock(x, yy, z, s, r) { const g = new THREE.DodecahedronGeometry(s, 0), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const k = 0.82 + 0.3 * (((Math.round(P.getX(i) * 50) * 31 + Math.round(P.getY(i) * 50) * 17 + Math.round(P.getZ(i) * 50) * 7) % 10 + 10) % 10) / 10; P.setXYZ(i, P.getX(i) * k, P.getY(i) * k * 0.75, P.getZ(i) * k); } g.computeVertexNormals(); batch.geo(g, 'rock', new THREE.Matrix4().makeRotationY(r() * 6).setPosition(x, yy, z), '#e8e0d0'); if (yy + s * 0.5 > 0.2) ground.addCylinder({ x, z, r: s * 0.7, y0: -3, y1: yy + s * 0.6, mat: 'rock' }); }
   /** Mavna: düz güverteli yük teknesi; baş taraf rıhtıma bakar ve bilerek küpeştesizdir. */
@@ -119,26 +120,22 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   }
 
   // ---------------------------------------------------------------------------------------------- meydanlar
-  function square() { // Saatli Meydan
-    const cx = 27.5, cz = 86.5; take(cx, cz, 3.2); kit.clockTower({ x: cx, y: LEVEL[2], z: cz, yaw: 0 });
-    for (const [x, z, a] of [[32.6, 93.4, PI], [32.6, 80, 0], [22.6, 93.6, PI], [5.2, 90.4, PI / 2], [5.2, 86, PI / 2]]) put(0.9, x, z, (a0, b, c) => kit.bench({ x: a0, y: b, z: c, yaw: a }));
-    for (const [x, z] of [[36.4, 88], [36.4, 92], [36.4, 96], [33, 96.4]]) put(1.5, x, z, (a, b, c) => { kit.cafeTable({ x: a, y: b, z: c, yaw: R() * 6 }); kit.umbrella({ x: a, y: b, z: c, color: '#c8502b' }); });
-    put(1.5, 7.5, 81.5, (a, b, c) => kit.fountain({ x: a, y: b, z: c, yaw: 0 })); for (const [x, z] of [[8.4, 95.6], [26.5, 95.8], [3.4, 81]]) put(0.9, x, z, (a, b, c) => kit.tree({ kind: 'plane', x: a, y: b, z: c, scale: 0.62, seed: 3 }));
+  function square() { // Clock Square: kule merdivenin yanında, yukarıdan inen onu hep görür
+    const cx = 13.5, cz = 107.5; take(cx, cz, 3.2); kit.clockTower({ x: cx, y: LEVEL[2], z: cz, yaw: 0 });
+    for (const [x, z, a] of [[20.6, 110.2, PI], [25.6, 110.2, PI], [-9.4, 112.4, PI], [-19.4, 112.4, PI]]) put(0.9, x, z, (a0, b, c) => kit.bench({ x: a0, y: b, z: c, yaw: a }));
+    for (const [x, z] of [[21, 102.6], [25.4, 103], [-10.6, 102.4], [-15.4, 102]]) put(1.5, x, z, (a, b, c) => { kit.cafeTable({ x: a, y: b, z: c, yaw: R() * 6 }); kit.umbrella({ x: a, y: b, z: c, color: '#c8502b' }); });
+    put(1.5, -20, 107, (a, b, c) => kit.fountain({ x: a, y: b, z: c, yaw: 0 })); for (const [x, z] of [[21.6, 107.2], [-8.6, 104.4]]) put(0.9, x, z, (a, b, c) => kit.tree({ kind: 'plane', x: a, y: b, z: c, scale: 0.62, seed: 3 }));
   }
-  function teaGarden() { // Çınaraltı
-    const cx = -11, cz = 15.5, gy = LEVEL[4]; ground.addCylinder({ x: cx, z: cz, r: 2.1, y0: gy - 0.4, y1: gy + 0.46, mat: 'stone' }); batch.geo(drum(2.05, 2.1, 0.5, 24, 2.4, true), 'stoneWall', new THREE.Matrix4().makeTranslation(cx, gy + 0.2, cz), '#fff4e2'); M.disc(cx, cz, 2.18, () => gy + 0.465, 'marble', '#efe4cf', 24); M.disc(cx, cz, 1.45, () => gy + 0.475, 'dirt', '#ffffff', 20);
+  function bigTree() { // Skygate'in doğusunda yaşlı çınar: çevresinde taş seki ve masalar, önünde bütün şehir
+    const cx = 44, cz = -101.4, gy = LEVEL[TOP]; ground.addCylinder({ x: cx, z: cz, r: 2.1, y0: gy - 0.4, y1: gy + 0.46, mat: 'stone' }); batch.geo(drum(2.05, 2.1, 0.5, 24, 2.4, true), 'stoneWall', new THREE.Matrix4().makeTranslation(cx, gy + 0.2, cz), '#fff4e2'); M.disc(cx, cz, 2.18, () => gy + 0.465, 'marble', '#efe4cf', 24); M.disc(cx, cz, 1.45, () => gy + 0.475, 'dirt', '#ffffff', 20);
     kit.tree({ kind: 'plane', x: cx, y: gy + 0.4, z: cz, scale: 1.35, seed: 1 }); take(cx, cz, 2.4);
-    for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * PI + 0.3, r = i % 2 ? 5 : 7.6; put(1.35, cx + Math.sin(a) * r, cz + Math.cos(a) * r, (x, b, z) => { kit.cafeTable({ x, y: b, z, yaw: a }); if (i % 3 === 0) kit.umbrella({ x, y: b, z, color: '#2f6350' }); }); }
-    put(1.6, 0, 6.8, (a, b, c) => kit.fountain({ x: a, y: b, z: c, yaw: 0 })); put(1.1, 20.6, 26.6, (a, b, c) => kit.well({ x: a, y: b, z: c }));
-    for (const [x, z, a] of [[19.6, 22, -PI / 2], [19.6, 17.6, -PI / 2], [-1.6, 27, PI], [4, 27, PI]]) put(0.9, x, z, (q, b, c) => kit.bench({ x: q, y: b, z: c, yaw: a }));
-    for (const [x, z] of [[21.4, 13], [33, 24], [33.4, 4]]) put(0.8, x, z, (a, b, c) => kit.tree({ kind: 'plane', x: a, y: b, z: c, scale: 0.7, seed: 5 }));
-    put(1.7, -18.4, 25.8, (a, b, c) => kit.pergola({ x: a, y: b, z: c, yaw: 0, w: 3, d: 3 })); put(2.8, 33.2, 14, (a, b, c) => kit.shuttleVan({ x: a, y: b, z: c, yaw: 0 }));
+    for (let i = 0; i < 9; i++) { const a = i / 9 * 2 * PI + 0.3, r = i % 2 ? 4.6 : 6.6; put(1.35, cx + Math.sin(a) * r, cz + Math.cos(a) * r, (x, b, z) => { kit.cafeTable({ x, y: b, z, yaw: a }); if (i % 3 === 0) kit.umbrella({ x, y: b, z, color: '#2f6350' }); }); }
+    put(1.6, 62, -101, (a, b, c) => kit.fountain({ x: a, y: b, z: c, yaw: 0 })); put(1.1, -52, -101, (a, b, c) => kit.well({ x: a, y: b, z: c })); put(1.7, 72, -101.4, (a, b, c) => kit.pergola({ x: a, y: b, z: c, yaw: 0, w: 3, d: 3 }));
   }
-  function hilltop() { // tepe: değirmenler, simit arabası, servis durağı
+  function hilltop() { // tepe: değirmenler ve paket masası
     for (const [x, z, a] of [[-52, -127, 0.3], [-74, -128, -0.2], [66, -127, 0.1]]) { const gy = ground.terrainY(x, z + 2.6); take(x, z, 4); kit.windmill({ x, y: gy, z, yaw: a }); }
-    take(19.3, -93.4, 1); kit.simitCart({ x: 19.3, y: y(19.3, -93.4, 50.5), z: -93.4, yaw: PI / 2, sign: 'Taze Simit' }); // garajın sekisinde, teslimatın çıkışı
-    put(2.8, 9.8, -104, (a, b, c) => kit.shuttleVan({ x: a, y: b, z: c, yaw: PI })); put(0.4, 11.6, -99.6, (a, b, c) => kit.streetSign({ x: a, y: b, z: c, yaw: -PI / 2, text: 'SERVİS DURAĞI' }));
-    for (let i = 0; i < 18 * lush; i++) { const x = R.range(-140, 130), z = R.range(-133, -120); if (Math.abs(x) > 12 && !(x > 10 && x < 48) && z < -119) put(1.6, x, z, (a, b, c) => kit.tree({ kind: R.pick(['pine', 'pine', 'olive', 'cypress']), x: a, y: ground.terrainY(a, c) - 0.05, z: c, yaw: R() * 6, scale: R.range(0.8, 1.15), seed: i }), { plazas: true, top: 70 }); }
+    take(29, -108.6, 1.8); kit.kiosk({ x: 28.4, y: y(28.4, -108.6, LEVEL[TOP] + 6), z: -108.6, yaw: -PI / 2, sign: 'PARCELS', sub: 'city courier', color: '#2f6350' }); // garajın yanında, teslimatın çıkışı
+    for (let i = 0; i < 18 * lush; i++) { const x = R.range(-140, 130), z = R.range(-133, -120); if (Math.abs(x) > 14 && !(x > 10 && x < 34) && z < -119) put(1.6, x, z, (a, b, c) => kit.tree({ kind: R.pick(['pine', 'pine', 'olive', 'cypress']), x: a, y: ground.terrainY(a, c) - 0.05, z: c, yaw: R() * 6, scale: R.range(0.8, 1.15), seed: i }), { plazas: true, top: LEVEL[TOP] + 20 }); }
   }
 
   // ---------------------------------------------------------------------------------------------- sokak eşyası
@@ -159,32 +156,31 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
       const nb = houses.find(o => !o.side && o.k === h.k && o.yaw === h.yaw && o.x > h.x && o.x - o.w / 2 - h.x - h.w / 2 > 1.6 && o.x - o.w / 2 - h.x - h.w / 2 < 4.5);
       if (nb && h.floors > 1 && nb.floors > 1 && r.chance(0.6)) { const z = Math.min(h.z + h.d / 2, nb.z + nb.d / 2) - 1.4, yy = h.y + 4.6; kit.laundry({ from: [h.x + h.w / 2, yy, z], to: [nb.x - nb.w / 2, yy, z], seed: h.seed }); }
     }
-    // Usta Bisiklet'in önü
+    // Bisiklet dükkânının önü
     const s = houses.find(h => h.id === 'dukkan'), z = s.z + s.d / 2; for (const [dx, w] of [[-5.3, 1], [5.3, 1]]) put(0.6, s.x + dx, z + 0.6, (a, b, c) => kit.planter({ x: a, y: b, z: c, yaw: 0, w }));
     put(1.5, s.x - 3.1, z + 1.5, (a, b, c) => kit.bikeRack({ x: a, y: b, z: c, yaw: 0, n: 5, kinds: ['kartal', 'yoruk', 'firtina', 'keci', 'poyraz'], colors: ['#d9532c', '#2f8f83', '#c8302a', '#e9e4d6', '#1773b8'] }));
   }
   /** Gece okunurluğu: her merdivenin başına ve ayağına, meydanların kıyısına sabit lamba. */
   function beacons() {
-    const L = (x, z, top) => put(0.3, x, z, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: PI }), { lane: 0, top });
-    for (const s of STAIRS) { const b = s.bottom, c = Math.cos(b.yaw), n = Math.sin(b.yaw); for (const q of s.w > 8 ? [0.95, -0.95, 1.9, -1.9, 3, -3] : [0.95, -0.95]) { const w = q + Math.sign(q) * s.w / 2; if (L(b.x + c * w + n * 0.7, b.z - n * w + c * 0.7, streetTop(b.z + 1, b.x))) break; } for (const e of [-1, 1]) if (L(s.x + e * (s.w / 2 + 1.1), s.z - 1.6, s.y + 1)) break; }
-    for (const [x, z] of [[33.4, 83], [21.8, 82], [21.6, 95.4], [9.6, 94.6], [-18.6, 20.4], [-4.4, 9.4], [12, 24.8], [-13.6, 121.6], [-2.6, 124.6], [12.6, 125], [-24.6, 125]]) L(x, z);
+    const hit = {}, L = (x, z, top) => put(0.3, x, z, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: PI }), { lane: 0, top }); // direk dar geçidin ağzını kapatmaz
+    for (const s of STAIRS) { const b = s.bottom, c = Math.cos(b.yaw), n = Math.sin(b.yaw); for (const q of s.w > 8 ? [0.95, -0.95, 1.9, -1.9, 3, -3] : [0.95, -0.95]) { const w = q + Math.sign(q) * s.w / 2, d = w + Math.sign(q) * 1.2; ground.collide(b.x + c * d + n * 0.7, b.z - n * d + c * 0.7, 1.45, b.y + 0.5, b.y + 1.5, hit); if (!hit.hit && L(b.x + c * w + n * 0.7, b.z - n * w + c * 0.7, streetTop(b.z + 1, b.x))) break; } for (const e of [-1, 1]) if (L(s.x + e * (s.w / 2 + 1.1), s.z - 1.6, s.y + 1)) break; }
+    for (const [x, z] of [[-9.6, -109.6], [10.6, -109.8], [27.6, -103.6], [-9.6, -103.6], [18, 112.6], [10, 103.6], [-9.4, 112.6], [-21, 27.4], [-9, 27.4]]) L(x, z);
   }
   /** Duvar yazıları, merdiven dibine tebeşirle çizilmiş seksekler, kedi şablonları. */
   function murals() {
-    const T = [['YAVAŞ YA DA UÇ', '#1773b8', ''], ['FREN YOK', '#c8302a', 'yürek var'], ['KUZEY EGE', '#2f6350', 'bisiklet mahallesi'], ['DENİZE İNER', '#1747a6', 'durmadan'], ['YOKUŞ AŞAĞI', '#c72a78', ''], ['USTAYA SELAM', '#c8502b', 'çırakları'], ['BAS PEDALA', '#1773b8', ''], ['BİR TUR DAHA', '#c8302a', 'hava kararmadan']]; let n = 0;
+    const T = [['SLOW OR FLY', '#1773b8', ''], ['NO BRAKES', '#c8302a', 'just heart'], ['440 STEPS', '#2f6350', 'to the sea'], ['ALL DOWNHILL', '#1747a6', 'from here'], ['SEND IT', '#c72a78', ''], ['LOOK AHEAD', '#c8502b', 'then jump'], ['LEFT OR RIGHT?', '#1773b8', ''], ['ONE MORE LAP', '#c8302a', 'before dark']]; let n = 0;
     for (const s of STAIRS) {
       const b = s.bottom, sy = LEVEL[levelAt(b.x, b.z + 1)];
-      if (!b.yaw && n < 8) for (const e of [1, -1]) { const x = b.x + e * (s.w / 2 + 2.6), c = CLIFFS.find(q => !q.axis && q.nz > 0 && x - 1.5 > q.x0 && x + 1.5 < q.x1 && b.z >= q.c - 0.5 && b.z - q.c < 16 && q.yLow === sy); if (!c || [-1.3, 0, 1.3].some(d => Math.abs(y(x + d, c.c + 0.5, sy + 4) - sy) > 0.1) || houses.some(h => Math.abs(h.x - x) < h.w / 2 + 1.6 && h.z > c.c && h.z - h.d / 2 < c.c + 2.5) || vine.some(v => Math.abs(v[0] - x) < v[2] / 2 + 1.4 && Math.abs(v[1] - c.c) < 1)) continue;
+      if (!b.yaw && n < 8 && s.w > 5) for (const e of [1, -1]) { const x = b.x + e * (s.w / 2 + 2.6), c = CLIFFS.find(q => !q.axis && q.nz > 0 && x - 1.5 > q.x0 && x + 1.5 < q.x1 && b.z >= q.c - 0.5 && b.z - q.c < 16 && q.yLow === sy); if (!c || [-1.3, 0, 1.3].some(d => Math.abs(y(x + d, c.c + 0.5, sy + 4) - sy) > 0.1) || houses.some(h => Math.abs(h.x - x) < h.w / 2 + 1.6 && h.z > c.c && h.z - h.d / 2 < c.c + 2.5) || vine.some(v => Math.abs(v[0] - x) < v[2] / 2 + 1.4 && Math.abs(v[1] - c.c) < 1)) continue;
         const [text, bg, sub] = T[n++]; kit.decal({ x, y: c.yLow + 1.55, z: c.c + 0.05, w: 2.7, h: 0.92, text, bg, sub }); if (n % 3 === 0) kit.decal({ style: 'kedi', x: x + e * 1.9, y: c.yLow + 0.75, z: c.c + 0.05, w: 0.6, h: 0.6 }); break; }
     }
     n = 0; for (const s of STAIRS) { const b = s.bottom; if (b.yaw || n > 5) continue; const x = b.x + (n % 2 ? 1 : -1) * 3.2, z = b.z + 2.8, g = y(x, z, streetTop(z, x)); if (onMosaic(x, z, 1.4) || TRANSFERS.some(t => Math.abs(t.to.x - x) < t.to.w / 2 + 1 && Math.abs(t.to.z - z) < t.to.d / 2 + 2) || [[0.6, 1.3], [-0.6, -1.3], [0.6, -1.3], [-0.6, 1.3]].some(([a, c]) => Math.abs(y(x + a, z + c, g + 0.5) - g) > 0.02) || roadDist(x, z) < 1.6 || [-1.2, 0, 1.2].some(d => ground.matFn(x, z + d) !== 'cobble')) continue; n++; kit.decal({ style: 'seksek', x, y: g + 0.035, z, w: 1.05, h: 2.56, yere: true }); }
   }
   function lamps() {
-    for (let k = 7; k > 0; k--) for (let x = X0 + 6; x < X1 - 4; x += 15) {
+    for (let k = TOP; k > 0; k--) for (let x = SIDE[k][0] + 6; x < SIDE[k][1] - 4; x += 15) {
       const x1 = x + R.range(-2, 2), promenade = edgeZ(k, x1) - 0.9; put(0.3, x1, promenade, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: PI }), { top: LEVEL[k] + 1, even: true });
-      const z = edgeZ(k, x1) - 17 + R.range(-1.5, 1.5); if (R.chance(0.6)) put(0.3, x1 + 7, z, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: 0 }), { top: LEVEL[k] + 1, even: true });
-      if (R.chance(0.45)) put(0.9, x1 + 4, promenade - 0.2, (a, b, c) => kit.bench({ x: a, y: b, z: c, yaw: 0 }), { top: LEVEL[k] + 1 });
-      if (R.chance(0.3) && x1 + 9 < X1 - 2) put(0.35, x1 + 9, promenade, (a, b, c) => kit.bin({ x: a, y: b, z: c }), { top: LEVEL[k] + 1 });
+      if (R.chance(0.5)) put(0.9, x1 + 4, promenade - 0.2, (a, b, c) => kit.bench({ x: a, y: b, z: c, yaw: 0 }), { top: LEVEL[k] + 1 });
+      if (R.chance(0.3) && x1 + 9 < SIDE[k][1] - 2) put(0.35, x1 + 9, promenade, (a, b, c) => kit.bin({ x: a, y: b, z: c }), { top: LEVEL[k] + 1, even: true });
     }
   }
   function parking() {
@@ -199,19 +195,21 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   /** Merdiven başlarına mavi emaye sokak tabelası. */
   function signs() {
     const seen = new Set();
-    for (const s of STAIRS) { if (s.id.startsWith('ucus') || s.id.endsWith('Alt') || seen.has(s.name)) continue; seen.add(s.name);
+    for (const s of STAIRS) { const key = s.name + (levelAt(s.x, s.z - 0.5) / 3 | 0); if (s.id.endsWith('y') || (s.id.endsWith('b') && s.id[0] === 'e') || seen.has(key)) continue; seen.add(key); // adı aynı olan merdivenlerin her üç kademede bir tabelası var
       const e = s.x > 60 ? -1 : 1, z = s.z - (s.yaw ? 2.6 : 0.95), hidden = x => [-2.8, -2.1, -1.4, -0.7, 0.7, 1.4, 2.1, 2.8].filter(d => near(x, z + d, 0.35)).length; // önüne ya da arkasına lamba, kemer ayağı gelmeyen yer
       const spots = (ARCHES.some(a => a[0] === s.id) ? [2, 2.6, 3.4] : [1, 1.9, 2.6, 3.4]).flatMap(o => [e, -e].map(q => s.x + q * (s.w / 2 + o))).map(x => [x, hidden(x)]).sort((a, b) => a[1] - b[1]);
-      for (const [x] of spots) if (put(0.25, x, z, (a, b, c) => kit.streetSign({ x: a, y: b, z: c, yaw: PI, text: s.name.toLocaleUpperCase('tr') }), { lane: 0, top: s.y + 0.8 })) break;
+      for (const [x] of spots) if (put(0.25, x, z, (a, b, c) => kit.streetSign({ x: a, y: b, z: c, yaw: PI, text: s.name.toUpperCase() }), { lane: 0, top: s.y + 0.8 })) break;
     }
-    for (const [x, z, a, t] of [[-20, 118.6, 0, 'ÇARŞI CADDESİ'], [6, 128.4, PI, 'USTA BİSİKLET ÖNÜ'], [22, 27.6, PI, 'ÇINARALTI MEYDANI'], [36.6, 84, -PI / 2, 'SAATLİ MEYDAN'], [-52, 168.8, 0, 'KORDON BOYU'], [60, -13.4, 0, 'BAĞ SOKAĞI'], [-116, 63.0, 0, 'ZEYTİNLİK YOLU'], [104, -52.6, PI, 'BİKE PARK'], [5.2, -112, 0, 'DAĞ YOLU'], [-101, -80.6, 0, 'KÖR HASAN SOKAĞI']]) put(0.25, x, z, (q, b, c) => kit.streetSign({ x: q, y: b, z: c, yaw: a, text: t }), { lane: 0 });
+    for (const [x, z, a, t] of [[-20.6, 28.8, PI, 'THE BOULEVARD'], [27.4, 112.6, PI, 'CLOCK SQUARE'], [-50, 164.6, 0, 'THE HARBOUR'], [100.6, 37.2, PI, 'THE QUARRY'], [-104, 77.6, 0, 'THE OLD TERRACES'], [6.4, -120.4, 0, 'MOUNT CRESTA'], [-20, -46.6, 0, 'UPPER TOWN'], [-20, 4.6, PI, 'LANTERN HILL'], [22.6, 80.4, PI, 'OLD TOWN'], [-20, 132, PI, 'MARKET STREET']]) put(0.25, x, z, (q, b, c) => kit.streetSign({ x: q, y: b, z: c, yaw: a, text: t }), { lane: 0 });
   }
   /** Sokağın üstü: dar merdiven başlarına kemerler, karşılıklı evler arasına teller, çarşıya flamalar. */
   function overhead() {
     for (const [id, h] of ARCHES) { const s = STAIRS.find(q => q.id === id); kit.arch({ x: s.x, y: s.y, z: s.z - 0.62, yaw: 0, w: s.w + 0.3, h, t: 0.8 }); }
     let n = 0; for (const h of houses) { if (h.side || h.yaw || h.floors < 2 || n > 22) continue; const o = houses.find(q => q !== h && !q.side && q.k === h.k && Math.abs(q.x - h.x) < 5 && q.z - q.d / 2 - h.z - h.d / 2 > 3 && q.z - q.d / 2 - h.z - h.d / 2 < 14); if (!o) continue; n++; const yy = h.y + h.floors * 3 - 0.6; kit.cable({ from: [h.x - 1, yy, h.z + h.d / 2], to: [o.x + 0.6, o.y + o.floors * 3 - 0.5, o.z - o.d / 2] }); if (n % 2) kit.cable({ from: [h.x + 1.4, yy - 0.3, h.z + h.d / 2], to: [o.x + 1.6, o.y + o.floors * 3 - 0.8, o.z - o.d / 2] }); }
-    for (const [ax, az, bx, bz, k, up] of [[-20.6, 118.4, -6, 129.4, 1, 5.2], [-1.4, 118.4, -8, 129.6, 1, 5.2], [22.9, 86, 8, 79, 2, 6.4], [31, 86, 40, 97, 2, 6], [-11, 15.5, 6, 25, 4, 5.4], [-11, 15.5, 2.6, 6, 4, 5.4]]) kit.bunting({ from: [ax, LEVEL[k] + up, az], to: [bx, LEVEL[k] + up - 0.6, bz], light: true });
-    for (const [x, z, k, up] of [[-20.6, 118.4, 1, 5.3], [-1.4, 118.4, 1, 5.3], [-6, 129.4, 1, 4.8], [-8, 129.6, 1, 4.8], [8, 79, 2, 6], [40, 97, 2, 5.6], [6, 25, 4, 5], [2.6, 6, 4, 5]]) { ground.addCylinder({ x, z, r: 0.06, y0: LEVEL[k] - 0.3, y1: LEVEL[k] + up, mat: 'metal', noTop: true }); batch.geo(drum(0.05, 0.06, up + 0.3, 8), 'metal', new THREE.Matrix4().makeTranslation(x, LEVEL[k] + up / 2 - 0.15, z), '#5a6468'); take(x, z, 0.2); }
+    for (const [x0, x1, z, k, up] of [[-22, 29, 101.6, 2, 5.2], [-22, 29, 112.8, 2, 5.2], [-22, 29, 131, 1, 5]]) { // meydanın ve çarşının üstünde sıra sıra flama
+      const post = x => { ground.addCylinder({ x, z, r: 0.06, y0: LEVEL[k] - 0.3, y1: LEVEL[k] + up, mat: 'metal', noTop: true }); batch.geo(drum(0.05, 0.06, up + 0.3, 8), 'metal', new THREE.Matrix4().makeTranslation(x, LEVEL[k] + up / 2 - 0.15, z), '#5a6468'); take(x, z, 0.2); };
+      let last = null; for (let x = x0; x <= x1; x += 1) { if (!free(x, z, 0.35, { lane: 0.5 }) || (last !== null && x - last < 11)) continue; post(x); if (last !== null && x - last < 24) kit.bunting({ from: [last, LEVEL[k] + up, z], to: [x, LEVEL[k] + up, z], light: true }); last = x; }
+    }
   }
   /** Begonviller istinat duvarlarından sarkar. */
   function vines() {
@@ -225,7 +223,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   }
   /** Kasabanın kıyısı: tepe bulvarının ağaç sırası, pazarı ve kuru duvarlı zeytinlikleri; yan yamaçlarda teras duvarları, bağ ve lavanta sıraları. */
   function edges() {
-    const Y = (x, z) => ground.terrainY(x, z), O = { plazas: true, top: 70 }, road = (x, z) => roadDist(x, z) > 3.4;
+    const Y = (x, z) => ground.terrainY(x, z), O = { plazas: true, top: LEVEL[TOP] + 20 }, road = (x, z) => roadDist(x, z) > 3.4;
     const plant = (kind, x, z, sc, r, seed, sink = 0.06) => road(x, z) && put(r, x, z, (a, b, c) => kit.tree({ kind, x: a, y: Y(a, c) - sink, z: c, yaw: R() * 6, scale: sc * R.range(0.88, 1.12), seed }), O);
     /** Araziyi izleyen harçsız taş duvar; hat, yol ve ev önünde kendiliğinden kesilir. */
     const dry = (x0, z0, x1, z1, h = 0.75) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 3.4), at = q => [x0 + (x1 - x0) * q, z0 + (z1 - z0) * q]; for (let i = 0; i < n; i++) {
@@ -233,15 +231,16 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
       M.slopedWall({ x: mx, z: mz, yaw: Math.atan2(bx - ax, bz - az), w: 0.42, d: Math.hypot(bx - ax, bz - az), y0: Math.min(ya, yb) - 0.5, ya: ya + h, yb: yb + h, mat: 'stoneWall', color: '#e6d9c0', cap: false }); take(mx, mz, 0.6); } };
     // Dağ yolunun iki yanında servi sırası, bulvar boyunca küçük çınarlar ve banklar
     for (let z = -114; z > -134; z -= 4) for (const e of [1, -1]) plant('cypress', e * 6.6, z, 0.85, 0.7, z & 3);
-    for (let x = -128; x < 118; x += 11) if (Math.abs(x) > 12) { const z = -110.6; if (plant('plane', x, z, 0.5, 1.1, x & 3)) put(0.9, x + 3.4, z, (a, b, c) => kit.bench({ x: a, y: b, z: c, yaw: 0 }), O); }
+    for (let x = -80; x < 76; x += 11) if (Math.abs(x - 12) > 26) { const z = -103.6; if (plant('plane', x, z, 0.5, 1.1, x & 3)) put(0.9, x + 3.4, z, (a, b, c) => kit.bench({ x: a, y: b, z: c, yaw: 0 }), O); }
     // Tepe pazarı
-    const TENTE = ['#c8502b', '#1773b8', '#ffc629', '#2f6350']; for (let i = 0; i < 4; i++) put(1.7, -30 - i * 4.4, -107.4, (a, b, c) => { kit.stall({ x: a, y: b - 0.06, z: c, yaw: 0, color: TENTE[i] }); }, O); for (const x of [-27.4, -47.4]) put(0.5, x, -107, (a, b, c) => kit.crate({ x: a, y: b, z: c, yaw: 0.2 }), O);
+    const TENTE = ['#c8502b', '#1773b8', '#ffc629', '#2f6350']; for (let i = 0; i < 4; i++) put(1.7, -58 - i * 4.4, -103.2, (a, b, c) => { kit.stall({ x: a, y: b - 0.06, z: c, yaw: 0, color: TENTE[i] }); }, O); for (const x of [-55.4, -75.4]) put(0.5, x, -103, (a, b, c) => kit.crate({ x: a, y: b, z: c, yaw: 0.2 }), O);
     // Bulvarın iki ucunda taş duvarlı zeytinlikler
     for (const [x0, x1] of [[-138, -86], [76, 131]]) { dry(x0, -119.6, x1, -119.6); dry(x0, -119.6, x0, -133); dry(x1, -119.6, x1, -133); for (let x = x0 + 4; x < x1 - 2; x += 7) for (const z of [-123.6, -130.4]) if (R.chance(0.45 + 0.5 * lush)) plant('olive', x + R.range(-0.6, 0.6), z + R.range(-0.6, 0.6), 0.9, 1.5, (x | 0) & 3, 0.08); }
     // Değirmenlerin eteğinde lavanta sıraları
     for (const [x0, x1, z0] of [[-46, -14, -121.5], [16, 58, -121.5], [-46, -16, -130], [20, 56, -130]]) for (let j = 0; j < 3; j++) for (let x = x0 + (j % 2) * 0.8; x < x1; x += 1.7) if (R.chance(0.4 + 0.55 * lush)) plant('lavender', x, z0 - j * 1.9, 0.72, 0.5, (x | 0) & 3);
     // Yan yamaçlar: eş yükselti boyunca teras duvarları, aralarında bağ ve zeytin sıraları
-    for (const [x0, x1] of [[-147, -127], [118.5, 134]]) for (let j = 0, z = -100; z < 152; z += 21, j++) {
+    for (const e of [-1, 1]) for (let j = 0, z = -100; z < 152; z += 21, j++) {
+      const S = SIDE[levelAt(e * 60, z + 8)], x0 = e < 0 ? -147 : S[1] + 9, x1 = e < 0 ? S[0] - 9 : 134; if (x1 - x0 < 6) continue;
       dry(x0, z, x1, z, 0.6); const n = j % 3; if (n === 1) { for (let k = 0; k < 4; k++) for (let x = x0 + 1; x < x1; x += 1.9) if (R.chance(0.35 + 0.6 * lush)) plant('bush', x, z + 4 + k * 3, 0.5, 0.6, (x | 0) & 3); }
       else if (n === 2) { for (let k = 0; k < 4; k++) for (let x = x0 + 1; x < x1; x += 1.7) if (R.chance(0.35 + 0.6 * lush)) plant('lavender', x, z + 4 + k * 2.2, 0.75, 0.5, (x | 0) & 3); }
       else for (let x = x0 + 2.5; x < x1; x += 6.4) for (const k of [5, 13]) plant('olive', x, z + k, 0.85, 1.5, (x | 0) & 3, 0.08);
@@ -250,9 +249,9 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   }
   /** Batı kumsalı ve yan yamaçların ağaçları. */
   function shore() {
-    for (let x = -142; x < -72; x += 9) put(1.2, x, 163 + R.range(-1.5, 1.5), (a, b, c) => kit.tree({ kind: R.pick(['palm', 'olive', 'oleander']), x: a, y: ground.terrainY(a, c) - 0.06, z: c, yaw: R() * 6, scale: 0.85, seed: (x | 0) & 3 }), { plazas: true, top: 70 });
+    for (let x = -142; x < -72; x += 9) put(1.2, x, 163 + R.range(-1.5, 1.5), (a, b, c) => kit.tree({ kind: R.pick(['palm', 'olive', 'oleander']), x: a, y: ground.terrainY(a, c) - 0.06, z: c, yaw: R() * 6, scale: 0.85, seed: (x | 0) & 3 }), { plazas: true, top: LEVEL[TOP] + 20 });
     for (const [x, z] of [[-112, 170], [-104, 172], [-96, 171], [-82, 172], [-75, 170.6]]) put(1.4, x, z, (a, b, c) => kit.umbrella({ x: a, y: ground.terrainY(a, c), z: c, color: R.pick(['#ffc629', '#1773b8', '#f4f1e8']) }));
     for (const [x, z, a] of [[-90, 180, 0.4], [-72, 179, -0.5]]) kit.boat({ x, y: ground.terrainY(x, z) + 0.15, z, yaw: a, kind: 'sandal', color: '#1773b8' });
-    for (let i = 0; i < 36 * lush; i++) { const w = R.chance(0.5), x = w ? R.range(-148, -127) : R.range(119, 133), z = R.range(-116, 158); if (roadDist(x, z) > 3) put(1.7, x, z, (a, b, c) => kit.tree({ kind: R.pick(['olive', 'olive', 'cypress', 'pine', 'oleander']), x: a, y: ground.terrainY(a, c) - 0.08, z: c, yaw: R() * 6, scale: R.range(0.75, 1.1), seed: i }), { top: 70 }); }
+    for (let i = 0; i < 90 * lush; i++) { const w = R.chance(0.5), z = R.range(-116, 158), S = SIDE[levelAt(w ? -60 : 60, z)], x = w ? R.range(-148, S[0] - 5) : R.range(S[1] + 5, 133); if (roadDist(x, z) > 3) put(1.7, x, z, (a, b, c) => kit.tree({ kind: R.pick(['olive', 'olive', 'cypress', 'pine', 'oleander']), x: a, y: ground.terrainY(a, c) - 0.08, z: c, yaw: R() * 6, scale: R.range(0.75, 1.1), seed: i }), { top: LEVEL[TOP] + 20 }); }
   }
 }

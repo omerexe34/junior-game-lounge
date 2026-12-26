@@ -39,7 +39,13 @@ jobs:
         run: |
           npm ci
           npm test
-          npm run build
+
+      # www/: sayfa, betik, model paketleri ve hazır dünya. Dünyayı pişirmek tarayıcı ister.
+      - name: Uygulamanın klasörünü hazırla
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          npm run app
 
       - uses: actions/setup-java@v6
         with:
