@@ -91,9 +91,9 @@ export function createBike(loadout, { lod = 0, quality = null, planted = false, 
     const arm = B[BONE.arm];
     if (o.fs) {
       arm.multiplyMatrices(frame, planar(_m, link.arm, o.P1, o.P1)); B[BONE.stay].multiplyMatrices(frame, planar(_m, link.stay, o.P2, link.P2)); B[BONE.rock].multiplyMatrices(frame, planar(_m, link.rock, o.P4, o.P4));
-      const { e0, e1, moving0, spring } = A.shock; B[BONE.shockA].multiplyMatrices(frame, planar(_m, link.shock, e0, moving0 ? link.P5 : o.P6)); B[BONE.shockB].multiplyMatrices(frame, planar(_m, link.shock, e1, moving0 ? o.P6 : link.P5));
+      const { e0, q, moving0, spring } = A.shock; B[BONE.shockA].multiplyMatrices(frame, planar(_m, link.shock, e0, moving0 ? link.P5 : o.P6)); B[BONE.shockB].multiplyMatrices(frame, planar(_m, link.shock, q, moving0 ? o.P6 : link.P5));
       // Yay: iki tabla arasında eksenel ölçeklenir (gövde ucundan h uzaklığındaki tabla sabit)
-      const { dy, dz, q, span } = spring, f = (link.len - o.link.S) / span; _r.set(1, 0, 0, 0, 0, 1 + f * dy * dy, f * dy * dz, -f * dy * q, 0, f * dy * dz, 1 + f * dz * dz, -f * dz * q, 0, 0, 0, 1); B[BONE.spring].multiplyMatrices(B[BONE.shockA], _r);
+      const { dy, dz, q: d, span } = spring, f = (link.len - o.link.S) / span; _r.set(1, 0, 0, 0, 0, 1 + f * dy * dy, f * dy * dz, -f * dy * d, 0, f * dy * dz, 1 + f * dz * dz, -f * dz * d, 0, 0, 0, 1); B[BONE.spring].multiplyMatrices(B[BONE.shockA], _r);
     } else for (const k of REAR) B[k].copy(frame);
     const carrier = o.fs ? B[o.axleOn === 'arm' ? BONE.arm : BONE.stay] : frame; B[BONE.wheelR].multiplyMatrices(frame, planar(_m, last.wheelR || 0, axleR, rear)); B[BONE.crank].multiplyMatrices(frame, planar(_m, crank, bb, bb));
     // Pedallar krankla dönmez; ayak bileği hareketi kadar salınır (+: burun aşağı)
