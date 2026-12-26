@@ -7,7 +7,6 @@ from jf import bake, hidroform as K, sdf as S, mesh as M, frame as F, marka
 from jf.frame import X
 from jf.kabartma import Relief as R
 from jf.hidroform import V, _val, collars, cups, fil, post_ears, races, solid
-from jf.eski import Hydro, Tol, badge, fillet, girth, guard, largest, lay, leave, outline, prism, spot, stitch, swept  # noqa: F401 (sahin.py buradan alır)
 
 ID = 'kartal'; o = F.load(ID); b, h = o.b, o.h; P1, P2, P3, P4, P5, P6 = o.P1, o.P2, o.P3, o.P4, o.P5, o.P6
 L = o.head; HALF = .0415; HR0, HR1 = .0300, .0268; B2 = o.bb[1:]; ax = o.axR

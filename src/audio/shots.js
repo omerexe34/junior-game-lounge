@@ -129,6 +129,7 @@ export function createShots(M, bus, state) {
   const UI = { ...phone, click: S.click, open: S.open, close: S.close, error: S.error, buy: S.buy };
   bus.on('ui', e => { if (e.name === 'buy' ? once('buy', 0.35) : once('ui' + e.name, 0.04)) UI[e.name]?.(); }); bus.on('buy', () => once('buy', 0.35) && S.buy()); bus.on('equip', () => once('equip', 0.12) && !(M.ctx.currentTime - (last.buy ?? -9) < 0.4) && S.equip());
   bus.on('money', e => { if (e.amount > 0) S.money(e.amount); }); bus.on('level', () => later('level', 1.15, S.level));
+  bus.on('wheelie', e => { if (e.phase === 'mark') S.combo(e.k + 2); });
   bus.on('combo', e => { if (e.state === 'add') S.combo(e.items?.length || 1); else if (e.state === 'bank') S.comboBank(e.total); else if (e.state === 'lost') S.comboLost(); });
   bus.on('checkpoint', () => S.checkpoint()); bus.on('countdown', e => (e.n > 0 ? S.countdown() : e.n === 0 && S.go()));
   bus.on('mission', e => { if (e.state === 'fail') S.fail(); else if (e.state === 'start') S.open(); });

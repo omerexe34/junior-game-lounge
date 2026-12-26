@@ -97,7 +97,7 @@ export function createInput(canvas, onAction) {
     if (gp) {
       const B = gp.buttons, down = i => !!B[i]?.pressed, ax = stick(gp, 0), ay = stick(gp, 1), alt = down(5);
       steer -= ax; pitch += ay; moveY -= ay; pedal ||= B[7]?.value > 0.2; brake = Math.max(brake, B[6]?.value || 0);
-      jump ||= down(0); manual ||= down(4) && !airborne; press ||= alt && !airborne;
+      jump ||= down(0); manual ||= down(4); press ||= alt && !airborne;
       if (airborne) {
         if (down(2)) trick = alt ? 'nohander' : 'tailwhip';
         if (down(1)) trick = alt ? 'cancan' : 'barspin';

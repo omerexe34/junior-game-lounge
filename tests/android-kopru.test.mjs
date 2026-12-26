@@ -47,8 +47,8 @@ test('titreşim deseni kabuğa tek çağrıyla gider; desen bilmeyen eski kabuk 
   assert.deepEqual(await played('buzz'), [['buzz', 8], ['buzz', 14], ['buzz', 20]]);
 });
 
-test('Android manifesti yalnız titreşim ve birlikte sürüş için internet izni ister, şifresiz bağlantı kapalı, davet bağlantısı oyunu açar', () => {
-  const m = read('android/app/src/main/AndroidManifest.xml'); assert.deepEqual([...m.matchAll(/uses-permission[^>]*name="([^"]+)"/g)].map(x => x[1]), ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.VIBRATE']); assert.match(m, /usesCleartextTraffic="false"/); assert.match(m, /<data android:scheme="juniorfreeride" android:host="k" \/>/);
+test('Android manifesti yalnız titreşim, birlikte sürüş için internet ve arkadaşlarla konuşmak için mikrofon izni ister, şifresiz bağlantı kapalı, davet bağlantısı oyunu açar', () => {
+  const m = read('android/app/src/main/AndroidManifest.xml'); assert.deepEqual([...m.matchAll(/uses-permission[^>]*name="([^"]+)"/g)].map(x => x[1]), ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.VIBRATE', 'android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS']); assert.match(m, /hardware\.microphone" android:required="false"/); assert.match(m, /usesCleartextTraffic="false"/); assert.match(m, /<data android:scheme="juniorfreeride" android:host="k" \/>/);
 });
 test('köprünün iki yakası aynı adları kullanır', () => {
   const java = read('android/app/src/main/java/com/juniorfreeride/game/Bridge.java'), js = read('src/core/native.js') + read('src/index.html');

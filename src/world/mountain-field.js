@@ -11,6 +11,7 @@ import { mainMesh, isRoad } from './mountain-mesh.js';
 const CELL = 2, NX = (BOUNDS.x1 - BOUNDS.x0) / CELL + 1, NZ = (BOUNDS.z1 - BOUNDS.z0) / CELL + 1;
 export const PLAZA = { x: 0, z: -166, y: FOOT, r: 13 };
 const MATS = ['', 'trail', 'dirt', 'gravel', 'rock', 'grass'];
+const SLALOM = [PARK.kucuk, PARK.kucuk2];
 const zones = [
   { id: 'mountain', x0: -300, x1: 300, z0: -560, z1: -136 },
   { id: 'park', x0: 136, x1: 314, z0: -134, z1: 48 },
@@ -44,10 +45,11 @@ function build() {
       D[i] = Math.min(D[i], dd);
     }
     // Yakın hat son sözü söyler: kenardan uzaklaştıkça serbest kalan bir yükseklik bandı
-    hits.sort((a, b) => b.dd - a.dd);
-    for (const h of hits) { const n = clamp(y, h.ys - 0.62 * h.dd, h.ys + 0.8 * h.dd + (h.dd > 0.5 ? 0.1 : 0)); if (Math.abs(n - y) > 0.12) F[i] = 1; y = n; }
-    if (hits.length) { let h = hits[hits.length - 1]; if (h.air) h = hits.find(q => q.road && q.dd < 2.5) || h; /* patikanın üstünden uçtuğu servis yolu çakıl kalır */ if (h.dd < 0.2) m = h.road ? 3 : 1; else if (h.dd < Math.max(1.6, Math.min(3.8, (h.ys - y) * 0.95 + 0.3) + 0.9) + noise2(x * 0.3, z * 0.3) * 1.8) m = h.road ? 3 : 2; }
-    if (!m && zn.id === 'mountain' && fbm2(x * 0.03 + 9, z * 0.03, 3) > 0.62) m = 2;
+    hits.sort((a, b) => b.dd - a.dd); // hatların yamacı 28 dereceyi geçmez: daha dik şevde ot tutmaz, çıplak kayaya döner ve patika ile yamaç ayırt edilmez
+    for (const h of hits) { const soft = !h.road && zn.id === 'mountain', n = clamp(y, h.ys - (soft ? 0.5 : 0.62) * h.dd, h.ys + (soft ? 0.54 : 0.8) * h.dd + (h.dd > 0.5 ? 0.1 : 0)); if (Math.abs(n - y) > 0.12) F[i] = 1; y = n; }
+    if (hits.length) { let h = hits[hits.length - 1]; if (h.air) h = hits.find(q => q.road && q.dd < 2.5) || h; /* patikanın üstünden uçtuğu servis yolu çakıl kalır */ if (h.dd < 0.2) m = h.road ? 3 : 1; else if (h.road ? h.dd < Math.max(1.6, Math.min(3.8, (h.ys - y) * 0.95 + 0.3) + 0.9) + noise2(x * 0.3, z * 0.3) * 1.8 : h.dd < noise2(x * 0.3, z * 0.3) * 2.2 - 0.9) m = h.road ? 3 : 2; /* patikanın yanı ottur: toprak yalnız yer yer taşar */ }
+    if (!m && zn.id === 'mountain' && D[i] > 9 && fbm2(x * 0.03 + 9, z * 0.03, 3) > 0.66) m = 2;
+    if (!m && zn.id === 'park' && Math.min(...SLALOM.map(T => { const q = T.index.nearest(x, z, near); return q ? q.d - T.half(q.s) : 40; })) < 1.4 + noise2(x * 0.17, z * 0.17) * 2.6) m = noise2(x * 0.13 + 7, z * 0.13) > 0.36 ? 3 : 2; // ikiz slalom tek bir toprak alandır: iki hattın arası ot tutmaz
     H[i] = y; M[i] = m;
   }
   const f = { H, M, D, F, trails, zones, meshes: [], cliffs: [] };
