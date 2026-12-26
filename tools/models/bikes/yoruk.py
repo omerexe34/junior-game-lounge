@@ -9,7 +9,7 @@ from jf.kabartma import Relief as R
 
 ID = 'yoruk'; o = F.load(ID); b, h = o.b, o.h; L = o.head; ax = o.axR; B2 = o.bb[1:]
 dr = lambda y, z, x=0.0: ax + V(x, y, z)  # dingile göre nokta
-H = lambda d, f=0.0: h(d, f)[1:]; Y = lambda y, z: B2 + V(y, z); p2 = lambda p: (p[1], p[2])
+H = lambda d, f=0.0: h(d, f)[1:]
 HR0, HR1 = .0287, .0254; DIR = M.unit(V(0, .3480, -.0872)); st = lambda s, z=0.0, x=0.0: o.bb + DIR * s + V(x, 0, z)  # sele borusu ekseninde s metre
 STR, SU, SK = .0181, .3680, .3420  # sele borusunun yarıçapı, ağzı, üst boru sırtının ekseni kestiği yer
 
@@ -32,14 +32,14 @@ def side():
 
 
 # Yarı en: boğazda ve göbekte geniş, belde ince
-W = field((*H(.04, .034), .0060), (*H(.04, .016), .0170), (*H(.10, .034), .0060), (*tt(TL - .05, .02), .0262), (*tt(TL * .7, .02), .0236), (*tt(TL * .35, .02), .0212), (*tt(.04, .02), .0196), (*tt(-.02, .02), .0170),
+W = field((*H(.04, .034), .0060), (*H(.04, .016), .0170), (*H(.10, .034), .0060), (*tt(TL - .05, .02), .0275), (*tt(TL * .7, .02), .0275), (*tt(TL * .35, .02), .0265), (*tt(.04, .02), .0250), (*tt(-.02, .02), .0170),
           (*dt(DL - .02, .05), .0280), (*dt(DL * .8, .04), .0300), (*dt(DL * .5, .04), .0302), (*dt(DL * .25, .04), .0318), (*dt(.04, .03), .0350), (*se(.0, .0), .0365), (*se(.07, .0), .0300), (*se(.13), .0220), (*se(.25), .0185), (*se(.36), .0170))
 
 
 def _yan(q, a, n, u): """(y, z) için a noktasından geçen çizgiye dik (n) ve boyuna (u) uzaklık."""; y, z = q; return (y - a[0]) * n[0] + (z - a[1]) * n[1], (y - a[0]) * u[0] + (z - a[1]) * u[1]
 def _sirt(y, z):
-    """Üst boru: sırtın kenarından aşağı içeri yatan yanak; borunun altında boğaza bırakır, sınırı ince bir kırım olarak alt boruya iner."""
-    d, _ = _yan((y, z), T1, -TN, TU); return W(y, z) - .19 * np.maximum(d - .004, 0) + 1.6 * np.maximum(d - .050, 0)
+    """Üst boru: sırtın kenarından aşağı içeri yatan, uzakta da leke yapmayan düz yanak; borunun altında boğaza bırakır, sınırı ince bir kırım olarak alt boruya iner."""
+    d, s = _yan((y, z), T1, -TN, TU); return .0196 + .0062 * s / TL - .19 * np.maximum(d - .004, 0) + 1.1 * np.maximum(d - TD(s) - .0006, 0)
 def _karin(y, z):
     """Alt boru: karından 27 mm yukarıda başlayan, alta doğru içeri yatan yüz: yazının altından boydan boya geçen kırım."""
     d, _ = _yan((y, z), D2, DN, DU); return W(y, z) - .46 * (.0270 - d)
@@ -48,12 +48,12 @@ def _karin(y, z):
 _f = lambda t, a, c: field(*[(*tt(s, .02), t) for s in (0, .2, .4)], *[(*dt(s, .04), a) for s in (.1, .3, .5)], (*se(0), c), (*se(.2), t), (*H(.06), t))
 BODY = (R(side(), W, .0020).cut(_sirt).cut(_karin).chamfer(_f(.0040, .0120, .0080), _f(.0022, .0062, .0040)).tube(H(0), H(L), HR0, .010, HR1).tube(se(.10), se(SU), STR, .007).boss(B2, .0245, HALF, to=3))
 GOVDE = BODY.sdf()
-PORT = {'rear': (dt(DL - .125, .064), 1), 'drop': (dt(DL - .125, .064), -1), 'gear': (dt(DL - .165, .064), -1)}  # hortumların gövdeye girdiği yerler
+PORT = {'rear': (dt(DL - .098, .064), 1), 'drop': (dt(DL - .092, .064), -1), 'gear': (dt(DL - .130, .064), -1)}  # hortumların gövdeye girdiği yerler
 
 
 # ---------------------------------------------------------------- arka üçgen
 KAL = .30; XA, XB, XM = .0742, .0826, .0784  # arka kaliper açısı; dropoutun iç, dış ve orta düzlemi
-SJ = .2620; _q = M.unit(st(SJ)[1:] - ax[1:] + V(0, 0)); UA, UB = _q, M.unit(V(-.115, .993)); A, B = (lambda r, x=0.0: dr(*(UA * r), x)), (lambda r, x=0.0: dr(*(UB * r), x)); SL_ = np.linalg.norm(st(SJ)[1:] - ax[1:]); ss = lambda t, x: A(SL_ * (1 - t), x)
+SJ = .2620; UA, UB = M.unit(st(SJ)[1:] - ax[1:]), M.unit(V(-.115, .993)); A, B = (lambda r, x=0.0: dr(*(UA * r), x)), (lambda r, x=0.0: dr(*(UB * r), x)); SL_ = np.linalg.norm(st(SJ)[1:] - ax[1:]); ss = lambda t, x: A(SL_ * (1 - t), x)
 # Üst maşa: sele borusunun ensesinden tek boyun gibi çıkar, lastiğin önünde ikiye ayrılır; yandan bakınca dümdüz
 SS = Kesit([ss(.0, .0080), ss(.045, .0100), ss(.095, .0240), ss(.155, .0410), ss(.235, .0485), ss(.42, .0565), ss(.62, .0660), A(.120, XM - .0030), A(.080, XM), A(.040, XM)],
     [(0, [(0, -14.5), (4, -14.5), (6.4, -10), (7.0, 1), (5.0, 11), (3, 14), (0, 14)]),
@@ -71,10 +71,9 @@ YOKE = yumusat(shapely.Polygon([b(y, z)[1:] for y, z in ((.0215, -.004), (.0225,
 
 
 def _dropout():
-    """Dövme dropout: iki kola açılan levha, ortasında üçgen boşluk; dış yüzü mil çevresinde alçak."""
+    """Dövme dropout: mil yuvasından iki kola açılan dolu levha."""
     dis = yumusat(shapely.unary_union([F.hull2([(ax, .0195), (A(.070), .0112)]), F.hull2([(ax, .0195), (B(.068), .0142)]), F.hull2([(A(.066), .007), (B(.066), .009)])]), .010, .003)
-    goz = shapely.Polygon([(UA * r + UB * q)[[0, 1]] + ax[1:] for r, q in ((.0265, .0150), (.0500, .0085), (.0080, .0480), (.0100, .0300))]).buffer(-.0040).buffer(.0034)
-    return S.cut(S.slab(dis, XA, XB, .0014), S.slab(goz, .05, .1), k=.0008)
+    return S.slab(dis, XA, XB, .0014)
 
 
 def ust_masa(f):
@@ -139,5 +138,5 @@ PARTS = {'frame': frame}; BAKE = {'scale': 0.8}
 _v = lambda q: [F.vec(q[0]), F.vec(q[1])]; _C = [agiz_yeri(q[0][0], q[0][1], q[0][2], **q[1])[0] for q in CIKIS]; KULAK = X(dr(-.027, .010), -.0901)
 META = {'ports': {k: [F.vec(BODY.surf(*q, e)[0]), [e * .75, -.1, .65]] for k, (q, e) in PORT.items()}, 'exit': {'rear': ['frame', *_v(_C[0])], 'gear': ['frame', *_v(_C[1])]},
     'caliper': KAL, 'caliperBone': 'frame', 'hanger': F.vec(KULAK), 'post': {'r': .0155, 'top': F.vec(st(SU)), 'dir': F.vec(DIR)}}
-LOOK = {'paint': ('#0a8f5c', .42, 0, .5), 'paintB': ('#f4e7c8', .4, 0, 1), 'weld': ('#0a8f5c', .5, 0, .4), 'anoC': ('#1a1b1e', .32, .85, 0)}
+LOOK = {'paint': ('#008a59', .42, .5, .4), 'paintB': ('#f3e3bb', .4, 0, 1), 'weld': ('#008a59', .5, .5, .3), 'anoC': ('#1a1b1e', .32, .85, 0)}
 VIEWS = lambda: F.side_views(o)

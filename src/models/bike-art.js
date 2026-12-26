@@ -66,8 +66,8 @@ const ART = {
     s.within(band(dt, 0.02, 0.66, 0.044), () => s.along('kubik', dt, 0.338, 0.0760, { stretch: 1.06 })); s.along('scope', tt, 0.335, 0.0180, { off: 0.003 });
   },
   /** Ravine Zeno: alt borunun kırımı üstündeki düz yanağı baştan sona dolduran marka, üst boruda amblem ile model. */
-  yoruk(s, dt, tt, ss) {
-    s.along('ravine', dt, 0.335, 0.0470, { off: 0.0070 }); s.along('zeno', tt, 0.150, 0.0150); s.along('notch', tt, 0.470, 0.0200); s.along('29', ss, 0.230, 0.0110);
+  yoruk(s, dt, tt) {
+    s.along('ravine', dt, 0.316, 0.0500, { off: 0.0065 }); s.along('zeno', tt, 0.150, 0.0150); s.along('notch', tt, 0.470, 0.0200);
   },
   /** Keçi: boyaya batırılmış gibi kırmızı boğaz. */
   keci(s, dt, tt, ss, b) {
