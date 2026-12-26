@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { rng } from '../core/math.js';
 import { LEVEL, TOP, SIDE, SLOPE_Z, X1, QUAY, STAIRS, ROAD, cliffs, edgeZ, levelAt, roadDist } from './town-plan.js';
-import { FINALE, TRANSFERS } from './town-data.js';
+import { TRANSFERS } from './town-data.js';
 import { blocked, planGardens } from './town-houses.js';
 import { SACAK } from './town-masonry.js';
 import { dress, onMosaic, pave } from './town-dressing.js';
+import { race } from './town-race.js';
 /**
  * Sokağın canı: bahçeler, liman, meydanlar, lamba, saksı, begonvil, tabela, park etmiş araçlar.
  * Her şey blocked() süzgecinden geçer; iniş hattı, yol ve transfer koridoruna hiçbir eşya konmaz.
@@ -33,9 +34,9 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   const even = (x, z, r, top) => [[r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => y(x, z, top) - y(x + a, z + b, top) < 0.1);
   const streetTop = (z, x) => LEVEL[levelAt(x, z)] + (z < -100 ? 6 : 2.2);
 
-  pave({ batch, ground }); gardens(); harbour(); square(); bigTree(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); murals(); edges(); shore();
+  pave({ batch, ground }); const yaris = race({ ground, kit, quality }, { near, take, free }); gardens(); harbour(); square(); bigTree(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); murals(); edges(); shore();
   dress({ batch, ground, kit }, { put, near, take }, houses);
-  return { yards };
+  return { yards, ...yaris };
 
   // ---------------------------------------------------------------------------------------------- bahçeler
   function gardens() {
@@ -101,10 +102,9 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     for (let x = -43; x < 108; x += 13) put(0.9, x, 170.4, (a, b, c) => kit.bench({ x: a, y: b, z: c, yaw: 0 }));
     for (let x = -46; x < 112; x += 16) put(0.3, x, 166.6, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: PI }));
     for (const [x, z] of [[-52, 161], [-47, 161.6], [22, 160.4], [26, 161.6], [46, 160.4], [50, 161.6], [55, 160.6], [76, 160.6], [81, 161.6], [86, 160.6], [104, 161]]) put(1.5, x, z, (a, b, c) => { kit.cafeTable({ x: a, y: b, z: c, yaw: R() * 6 }); kit.umbrella({ x: a, y: b, z: c, color: '#1747a6' }); });
-    for (const [x, z, s] of [[-12, 164.4, 1], [12, 164.4, 0], [16.6, 164.4, 2], [21.2, 164.4, 1], [44, 165, 2], [48.6, 165, 0]]) put(1.8, x, z, (a, b, c) => kit.stall({ x: a, y: b, z: c, yaw: 0, color: ['#1773b8', '#c8502b', '#ffc629'][s] }));
+    for (const [x, z, s] of [[-30, 164.4, 1], [25.4, 164.4, 2], [30, 164.4, 1], [44, 165, 2], [48.6, 165, 0]]) put(1.8, x, z, (a, b, c) => kit.stall({ x: a, y: b, z: c, yaw: 0, color: ['#1773b8', '#c8502b', '#ffc629'][s] }));
     put(0.4, -15.4, 169.4, (a, b, c) => kit.streetSign({ x: a, y: b, z: c, yaw: PI, text: 'CABLE CAR' }));
     for (const [x, c0] of [[-56, '#1f6fb5'], [17, '#ffc629'], [106, '#c8302a']]) put(0.5, x, 171.5, (a, b, c) => kit.flag({ x: a, y: b, z: c, color: c0 }));
-    for (const e of [-3.2, 3.2]) put(0.5, FINALE.x + e, FINALE.z - 2.4, (a, b, c) => kit.flag({ x: a, y: b, z: c, color: '#ffc629' })); put(0.9, FINALE.x - 4.4, 168.6, (a, b, c) => kit.tree({ kind: 'palm', x: a, y: b, z: c, yaw: 1.2, seed: 2 })); // deniz rampasının iki yanı
   }
   function rock(x, yy, z, s, r) { const g = new THREE.DodecahedronGeometry(s, 0), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const k = 0.82 + 0.3 * (((Math.round(P.getX(i) * 50) * 31 + Math.round(P.getY(i) * 50) * 17 + Math.round(P.getZ(i) * 50) * 7) % 10 + 10) % 10) / 10; P.setXYZ(i, P.getX(i) * k, P.getY(i) * k * 0.75, P.getZ(i) * k); } g.computeVertexNormals(); batch.geo(g, 'rock', new THREE.Matrix4().makeRotationY(r() * 6).setPosition(x, yy, z), '#e8e0d0'); if (yy + s * 0.5 > 0.2) ground.addCylinder({ x, z, r: s * 0.7, y0: -3, y1: yy + s * 0.6, mat: 'rock' }); }
   /** Mavna: düz güverteli yük teknesi; baş taraf rıhtıma bakar ve bilerek küpeştesizdir. */
