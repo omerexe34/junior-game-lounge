@@ -27,7 +27,7 @@ const PLAN = SHOPPING.map(q => q.id), REST = ITEMS.filter(i => i.price && !PLAN.
 
 /** tempo: 1 sıradan oyuncu. at: alım dakikaları, lv: seviye dakikaları, src: kaynak kaynak gelir, sum: dakika dakika toplam gelir, all: her şeyin alındığı dakika. */
 function simulate(tempo = 1, hours = 200) {
-  const bus = createBus(), s = createStore(bus, { storage: null }), at = {}, lv = {}, src = {}, sum = [0]; let min = 0, got = 0, all = 0;
+  const bus = createBus(), s = createStore(bus, { storage: null, now: () => 1797000000000 }), at = {}, lv = {}, src = {}, sum = [0]; let min = 0, got = 0, all = 0;
   const pay = (k, m, x = 0) => { src[k] = (src[k] || 0) + m; got += m; s.money(Math.round(m)); if (x) s.xp(Math.round(x)); };
   bus.on('level', e => { lv[e.level] = min; pay('seviye', E.levelGift(e.level)); });
   const every = n => { const k = n / tempo; return Math.floor(min / k) > Math.floor((min - 1) / k); };
