@@ -6,6 +6,7 @@ import { blocked, planGardens } from './town-houses.js';
 import { SACAK } from './town-masonry.js';
 import { dress, onMosaic, pave } from './town-dressing.js';
 import { race } from './town-race.js';
+import { overhead as yukari } from './town-overhead.js';
 /**
  * Sokağın canı: bahçeler, liman, meydanlar, lamba, saksı, begonvil, tabela, park etmiş araçlar.
  * Her şey blocked() süzgecinden geçer; iniş hattı, yol ve transfer koridoruna hiçbir eşya konmaz.
@@ -35,7 +36,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   const streetTop = (z, x) => LEVEL[levelAt(x, z)] + (z < -100 ? 6 : 2.2);
 
   pave({ batch, ground }); const yaris = race({ ground, kit, quality }, { near, take, free }); gardens(); harbour(); square(); bigTree(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); murals(); edges(); shore();
-  dress({ batch, ground, kit }, { put, near, take }, houses);
+  dress({ batch, ground, kit }, { put, near, take }, houses); yukari({ ground, kit, quality }, houses);
   return { yards, ...yaris };
 
   // ---------------------------------------------------------------------------------------------- bahçeler

@@ -68,6 +68,7 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
   const VINE = { low: 1.3, mid: 1.15 }[quality.level] || 1; // begonvil kümesinin boyu: telefonda az ve iri küme, aynı duvarı üçte iki üçgenle örter
   const frame = (o, s = 1) => compose(new THREE.Matrix4(), o.x, o.y || 0, o.z, o.yaw || 0, 0, 0, s);
   const loc = o => local(frame(o), o.yaw || 0, o.y || 0);
+  const dizi = (type, o) => { const [ax, ay, az] = o.from, [bx, by, bz] = o.to, len = Math.hypot(bx - ax, bz - az), sag = o.sag ?? len * 0.045, n = Math.max(1, Math.round(len / (o.gap || 1.7))), q = o.seed || 0, C = o.colors, yaw = Math.atan2(-(bz - az), bx - ax); kit.cable({ from: o.from, to: o.to, sag, color: '#2b2f31', r: 0.009 }); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; addProp(type, compose(new THREE.Matrix4(), ax + (bx - ax) * t, ay + (by - ay) * t - sag * 4 * t * (1 - t), az + (bz - az) * t, yaw + (type === 'sarmasikDal' ? (i % 2) * Math.PI : i * 2.4 + q), 0, 0, 0.95 + ((i * 7 + q * 3) % 5) * 0.06), C[(i * 2 + q * 3 + (i / C.length | 0)) % C.length]); } };
   /** Tek parça yontma nesne: build(S, K, o) çağırır ve sahneye dağıtır. */
   const carve = build => (o = {}) => { const S = new Sculpt(), W = frame(o), r = build(S, local(W, o.yaw || 0, o.y || 0), o) || {}; emit(S, W); return { x: o.x, y: o.y || 0, z: o.z, ...r }; };
   const span = build => o => {
@@ -134,6 +135,10 @@ export function createKit({ scene, batch, ground, quality = {}, mats = {} }) {
     foam(o) { prop('minder', o, o.color || '#1747a6'); loc(o).solid(0, 0, 1.5, 0.5, -0.1, 0.98, 'grass'); return o; },
     tent(o) { prop('cadir', o, o.color || '#1747a6'); const K = loc(o); for (const x of [-1.47, 1.47]) for (const z of [-1.47, 1.47]) K.solid(x, z, 0.08, 0.08, 0, 2.2, 'metal', 0, 0, true); K.solid(0, -0.42, 1.9, 0.65, 0, 0.78, 'wood'); K.surface([-1.5, 2.2, 1.5, 1.5, 2.2, 1.5, 1.5, 2.2, -1.5, -1.5, 2.2, -1.5, 0, 3.15, 0], [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4], 'metal', new THREE.Matrix4()); ground.addShade({ x: o.x, z: o.z, w: 3, d: 3, y0: (o.y || 0) + 1.9, y1: (o.y || 0) + 3.15, yaw: o.yaw || 0 }); return o; },
     finishArch(o) { prop('sismeTak', o, o.color || '#e8402c'); const K = loc(o), { x, r } = Y.TAK; for (const e of [1, -1]) K.pole(e * x, 0, r, -0.2, 5, 0, 'metal', true); return o; },
+    /** İpe dizili asma eşya. gap: aralık (m), colors: sırayla. Yeri town-overhead.js'te. */
+    lanterns(o) { dizi('kagitFener', o); }, umbrellas(o) { dizi('asiliSemsiye', o); }, garland(o) { dizi('sarmasikDal', { gap: 0.8, colors: ['#ffffff'], ...o }); },
+    /** Boyalı ince direk: ip bağlanacak duvar yoksa. */
+    mast(o) { const S = new Sculpt(); S.at().use('paint').brush(o.color || '#1747a6').cyl(0.065, 0.045, 0, o.h, 7); S.brush('#f6efe0').cyl(0.1, 0.085, 0, 0.5, 7); S.use('fx').brush('#c99a35', { gloss: 0.9 }).at(0, o.h + 0.05, 0).blob(0.08, 0.08, 0.08, { detail: 0 }); emit(S, frame(o)); loc(o).pole(0, 0, 0.09, -0.2, o.h, 0, 'metal', true); return o; },
     startGate: carve(Y.startGate), grandstand: carve(Y.grandstand), podium: carve(Y.podium),
 
     // ---- Bitkiler
