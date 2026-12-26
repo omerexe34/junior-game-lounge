@@ -17,7 +17,7 @@
 const G = '#c08f35', RED = '#b3271f';
 /** Markanın donanımı: malzeme -> [renk, pürüz, metal, vernik]. Dükkân satırı (data/parts.js) knob, knobB, cap ile rengi değiştirir. */
 const ROX = { crown: ['#1f1f21', 0.32, 0.7], knob: [G, 0.27, 1], knobB: [RED, 0.30, 0.92] };
-const ROKKO = { crown: ['#18191b', 0.40, 0.55], knob: ['#1f6fc4', 0.28, 0.95], knobB: [RED, 0.30, 0.92] };
+const ROKKO = { crown: ['#2a2c30', 0.36, 0.72], knob: ['#1f6fc4', 0.28, 0.95], knobB: [RED, 0.30, 0.92] };
 /** Paketteki ad -> bisikletin ortak malzemesi: palette yer 44'tür. leg, lowers ile aynı boyadır, baskısızlığı köşesinin atlastaki boş noktasından gelir (bike-build.js). */
 export const forkSwap = F => ({ leg: 'lowers', cap: F.look?.cap ? 'cap' : 'ano' });
 

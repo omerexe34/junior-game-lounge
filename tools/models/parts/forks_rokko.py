@@ -2,12 +2,19 @@
 
 import numpy as np
 import shapely
+from scipy.ndimage import gaussian_filter1d
 from jf.catal import *
 from jf.catal import F, M, S
 
 
 # Sadeleştirme eşiği (vitrin, yüksek, orta, düşük): gövde başına en çok 90 KB
 LOD.update(zek=(1.5, 1.4, 1.6, 1.1), lyrix=(1.5, 1.4, 1.6, 1.1), spike=(1.5, 1.4, 1.6, 1.1), baxxer=(1.9, 1.7, 1.7, 1.1), spikedj=(1.9, 1.6, 1.6, 1.1), altin35=(1.9, 1.6, 1.6, 1.1))
+
+
+class Cast(Model):
+    """Döküm gövde: yumuşak yüzeylerin özgün normali yakın düzeylerde kalır, geniş köprü yüzü boğum boğum parlamaz."""
+
+    near = (28, 28, 14, 0)
 
 
 # ---------------------------------------------------------------- ailenin ortak parçaları
@@ -20,14 +27,33 @@ def leg(d, foot, w, lip, neck=0.020, dz=0.0006):
     return S.union(body, ring, k=0.004)
 
 
+def flow(pts, k=3.0):
+    """Köprünün önden çizgisi: noktalardan geçen eğri, eğriliği sıçramasın diye boyunca yumuşatılmış. Bir ucu x=0'dadır (orada aynasıyla sürer), öteki uç bacağın içindedir."""
+    q = spline(pts)
+    turn_ = abs(q[0, 0]) < 1e-9
+    q = q[::-1] if turn_ else q
+    pad = np.vstack([2 * q[0] - q[12:0:-1], q, q[-2:-14:-1] * [-1, 1]])
+    q = gaussian_filter1d(pad, k, axis=0)[12:-12]
+    return q[::-1] if turn_ else q
+
+
+def ease(pts, k=0.012):
+    """[(y, z)] -> yumuşak işlev: parlak yüzde nokta aralarında boğum görünmez."""
+    y = np.arange(pts[0][0] - 0.06, pts[-1][0] + 0.06, 0.001)
+    a, b = pts[0], pts[1]
+    z = F.lerp_z(pts)(y) - np.maximum(a[0] - y, 0) * (b[1] - a[1]) / (b[0] - a[0])
+    z = gaussian_filter1d(z, k / 0.001)
+    return lambda q: np.interp(q, y, z)
+
+
 def bridge(outer, inner, back, front, sweep, slope, wide, rim=None, r=0.0012, soft=0.003):
     """Önden görünüşü iki eğriyle çizilen köprü; ön yüzün iki kenarında `wide` genişliğinde, `slope` eğiminde pah. rim: (eğim, genişlik) yalnız dış kenara geniş ikinci pah: keskin sırt dış çizgiye koşut döner.
     -> (katı, çokgen, arka, ön)"""
-    P = F.soften(both(shapely.Polygon(np.vstack([spline(outer), spline(inner)]))), soft)
-    A, bk, fy = Flat(P), F.lerp_z(back), F.lerp_z(front)
+    P = F.soften(both(shapely.Polygon(np.vstack([flow(outer), flow(inner)]))), soft)
+    A, bk, fy = Flat(P), F.lerp_z(back), ease(front)
     face = lambda x, y: fy(y) - (x / 0.08) ** 2 * sweep - slope * np.maximum(wide + A(x, y), 0)
     if rim:
-        O = Flat(both(shapely.Polygon(np.vstack([spline(outer), [(0, outer[0][1] - 0.05), (outer[0][0], outer[0][1] - 0.05)]]))))
+        O = Flat(both(shapely.Polygon(np.vstack([flow(outer), [(0, outer[0][1] - 0.05), (outer[0][0], outer[0][1] - 0.05)]]))))
         fr = lambda x, y: np.minimum(face(x, y), fy(y) - (x / 0.08) ** 2 * sweep - rim[0] * np.maximum(rim[1] + O(x, y), 0))
     else:
         fr = face
@@ -83,12 +109,6 @@ def feet(p, d, y, r=0.0092, h=0.0150):
     screw(p, q(0.0036, o), w, 0.0050, 0.0020, far=None)
 
 
-def fender_bolts(p, d, pts, r=0.0032):
-    """Köprünün altında çamurluk vidaları (arkadan görünür). pts: [(x, y, z, yön)]"""
-    for x, y, z, n in pts:
-        screw(p, (x, y, z), n, r, 0.0016, 'dome', 'cap', far=None)
-
-
 # ---------------------------------------------------------------- ZEK: 38 mm enduro
 ZEK = Dim('zek')
 HOSE_ZEK = (0.215, 214, 0.0244)
@@ -108,7 +128,7 @@ def zek_bridge():
 
 
 def zek_lowers():
-    p = Model('zek.lowers')
+    p = Cast('zek.lowers')
     d = ZEK
     S0, X, Z = d.S0, d.X, d.Z
     column_ = leg(d, -0.0235, [(-0.0235, 0.0350), (0.004, 0.0400), (0.05, 0.0432), (0.13, 0.0452), (0.22, 0.0472), (0.30, 0.0490)], 0.0262)
@@ -130,7 +150,7 @@ def zek_lowers():
 
 def zek_crown():
     """Akıcı dövme taç: ortada geniş yatak tablası, kollar bacağa doğru derinleşir, altı kemer gibi oyuk."""
-    p = Model('zek.crown')
+    p = Cast('zek.crown')
     d = ZEK
     X = d.X
     y0, y1 = d.low, -0.0095
@@ -160,7 +180,7 @@ HOSE_BAX = (0.215, 212, 0.0252)
 
 def baxxer_lowers():
     """Düz ve uzun bacaklar, yukarı daralan sivri sırtlı köprü, ayakta önden tek cıvatalı 20 mm dingil kelepçesi."""
-    p = Model('baxxer.lowers')
+    p = Cast('baxxer.lowers')
     d = BAX
     S0, X, Z = d.S0, d.X, d.Z
     column_ = leg(d, -0.0240, [(-0.0240, 0.0370), (0.004, 0.0420), (0.05, 0.0452), (0.13, 0.0470), (0.24, 0.0490), (0.34, 0.0506)], 0.0272, 0.026)
@@ -197,7 +217,7 @@ def baxxer_lowers():
 
 def baxxer_crown():
     """Geniş dövme alt taç: yuvarlak hatlı beşik, önden cıvatalı uzun kelepçeler, üst borularda kauçuk takozlar."""
-    p = Model('baxxer.crown')
+    p = Cast('baxxer.crown')
     d = BAX
     X, Z = d.X, d.Z
     R, Y0, Y1, T = d.r + 0.0074, d.low, 0.0340, -0.0078
@@ -261,7 +281,7 @@ HOSE_LYR = (0.215, 214, 0.0230)
 
 def lyrix_lowers():
     """Yuvarlak kemer: ön yüzü çatı gibi iki yana inen tek sırt, omuzda iki uzun oluk."""
-    p = Model('lyrix.lowers')
+    p = Cast('lyrix.lowers')
     d = LYR
     S0, X, Z = d.S0, d.X, d.Z
     column_ = leg(d, -0.0230, [(-0.0230, 0.0320), (0.004, 0.0365), (0.05, 0.0398), (0.13, 0.0420), (0.22, 0.0438), (0.30, 0.0456)], 0.0246)
@@ -292,7 +312,7 @@ def lyrix_lowers():
 
 def lyrix_crown():
     """İnce belli dövme taç: kolların üstünde birer oluk, bacak yuvaları dolgun."""
-    p = Model('lyrix.crown')
+    p = Cast('lyrix.crown')
     d = LYR
     X = d.X
     y0, y1 = d.low, -0.0100
@@ -324,7 +344,7 @@ HOSE_SPI = (0.215, 214, 0.0218)
 
 def spike_lowers():
     """İnce bacak, omuzlarında derin üçgen cepleri olan dar köprü, solda mandallı dingil."""
-    p = Model('spike.lowers')
+    p = Cast('spike.lowers')
     d = SPI
     S0, X, Z = d.S0, d.X, d.Z
     column_ = leg(d, -0.0225, [(-0.0225, 0.0300), (0.004, 0.0340), (0.05, 0.0368), (0.13, 0.0388), (0.22, 0.0408), (0.30, 0.0432)], 0.0240, 0.016)
@@ -355,7 +375,7 @@ def spike_lowers():
 
 def spike_crown():
     """Hafif taç: kolların üstünde uçtan uca açılmış cepler, keskin küçük pahlar."""
-    p = Model('spike.crown')
+    p = Cast('spike.crown')
     d = SPI
     X = d.X
     y0, y1 = d.low, -0.0100
@@ -387,7 +407,7 @@ HOSE_SDJ = (0.205, 214, 0.0226)
 
 def spikedj_lowers():
     """Kısa, tok bacaklar; tepesi kalın ve düz köprünün ortasında tek pano."""
-    p = Model('spikedj.lowers')
+    p = Cast('spikedj.lowers')
     d = SDJ
     S0, X, Z = d.S0, d.X, d.Z
     column_ = leg(d, -0.0230, [(-0.0230, 0.0320), (0.004, 0.0364), (0.05, 0.0394), (0.13, 0.0412), (0.22, 0.0428), (0.27, 0.0444)], 0.0242, 0.018)
@@ -416,7 +436,7 @@ def spikedj_lowers():
 
 def spikedj_crown():
     """Alçak ve düz taç: üstü tek düzlem, kenarları iri pahlı."""
-    p = Model('spikedj.crown')
+    p = Cast('spikedj.crown')
     d = SDJ
     X = d.X
     body = single_crown(
@@ -445,7 +465,7 @@ HOSE_ALT = (0.215, 214, 0.0230)
 
 def altin35_lowers():
     """Dümdüz bacaklar, panosuz yuvarlak kemer, solda mandallı dingil."""
-    p = Model('altin35.lowers')
+    p = Cast('altin35.lowers')
     d = ALT
     S0, X, Z = d.S0, d.X, d.Z
     column_ = leg(d, -0.0230, [(-0.0230, 0.0330), (0.004, 0.0375), (0.05, 0.0410), (0.13, 0.0424), (0.22, 0.0432), (0.30, 0.0438)], 0.0240, 0.014)
@@ -469,7 +489,7 @@ def altin35_lowers():
 
 def altin35_crown():
     """Kalın, köşeli ucuz dövme taç."""
-    p = Model('altin35.crown')
+    p = Cast('altin35.crown')
     d = ALT
     X = d.X
     body = single_crown(

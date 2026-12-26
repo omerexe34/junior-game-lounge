@@ -65,7 +65,7 @@ export const PARTS = [
   fork('ma_rox38_kor', 'Rox 38', 'Orange', 4400, { desc: 'Long legs, steep trails', fits: END, body: 'en38', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { susp: 6, calm: 0.3 } }, 4),
   fork('ma_bombard', 'Marzano Bombard', 'Red', 2800, { desc: 'Old school, never quits', fits: MID, body: 'tr36', tube: 'siyah', lowers: '#c4201d', ink: INK, add: { susp: 4, calm: 0.3 } }, 2),
   fork('ma_rox36', 'Rox 36', 'Black', 3600, { desc: 'Light, turns fast', fits: MID, body: 'tr36', tube: 'altin', lowers: NIGHT, ink: INK, add: { susp: 4, agility: 5, calm: 0.2 } }, 3),
-  fork('ma_sunrise', 'Sunrise 34', 'Blue', 1100, { desc: 'Your first good fork', fits: TRAIL, body: 'xc32', tube: 'krom', lowers: '#1d58b4', ink: INK, add: { susp: 3 } }),
+  fork('ma_sunrise', 'Sunrise 34', 'Blue', 1100, { desc: 'Your first good fork', fits: TRAIL, body: 'tr36', tube: 'krom', lowers: '#1d58b4', ink: INK, add: { susp: 3 } }),
   fork('ma_carnival', 'Manitoba Carnival', 'Teal', 1800, { desc: 'Short, stiff, for tricks', fits: DIRT, body: 'dj34', tube: 'siyah', lowers: '#169a9c', ink: INK, add: { jump: 7, air: 3 } }, 2),
   fork('ma_rox_dj', 'Rox 36 DJ', 'Orange', 3300, { desc: 'Goldcoat legs, big pop', fits: DIRT, body: 'dj34', tube: 'altin', lowers: '#ee6a1b', ink: NIGHT, add: { jump: 12, susp: 3 } }, 5),
 
