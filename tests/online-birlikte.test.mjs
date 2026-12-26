@@ -1,4 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { CALLS } from '../src/net/codec.js';
 import { Ground } from '../src/core/ground.js';
 import { apart } from '../src/game/apart.js';
 import { createTogether } from '../src/game/birlikte.js';
@@ -42,3 +44,4 @@ online('birlikte yarış: öner, katıl, yan yana dizil, aynı anda kalk, sıra,
   } finally { a.stop(); b.stop(); }
 });
 test('hiç birlikte sürmemiş oyuncunun yarışından istek çıkmaz', async () => { let n = 0; const g = await game(9, { races: WORLD().races, fetch: async () => { n++; throw 0; } }); g.net.scores.begin('hat'); g.bus.emit('mission', { state: 'win', id: 'hat', time: 9 }); g.bus.emit('result', {}); await until(() => true); assert.equal(n, 0); g.stop(); });
+test('hazır sözlerin yazısı sunucunun sırasıyla aynıdır', () => { const src = readFileSync(new URL('../src/ui/sozler.js', import.meta.url), 'utf8'); assert.deepEqual([...src.matchAll(/mark\('([^']+)'\)/g)].map(m => m[1]), CALLS); });

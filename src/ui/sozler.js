@@ -1,9 +1,9 @@
-import { t } from '../i18n/index.js';
-import { CALLS } from '../net/codec.js';
+import { mark, t } from '../i18n/index.js';
 import { drawCall } from './calls-art.js';
 import { h, quickTap } from './dom.js';
 
 /** Hazır sözler: yalnız odadayken duraklat düğmesinin yanında bir düğme; basınca altı resim iner, biri seçilince söz arkadaşların ekranında başının üstünde çıkar. Seçilmezse birkaç saniyede kapanır. */
+const CALLS = [mark('Nice!'), mark('Follow me'), mark('Race?'), mark('Wait'), mark('Again!'), mark('Sorry')]; // net/codec.js CALLS ile aynı, aynı sırada
 const SHOW = 5000, REST = 1200; // ms
 export function createCalls(ctx) {
   const art = (k, s) => { const c = h('canvas', { width: s * 2, height: s * 2, 'aria-hidden': 'true' }); drawCall(c.getContext('2d'), k, s, s, s * 1.7); return c; }; let to = 0, last = 0;

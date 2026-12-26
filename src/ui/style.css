@@ -713,7 +713,7 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
   .sira:not(.tek) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 14rem; gap: .75rem; overflow: auto; }
   .sira .surucu { width: 100%; }
   .yalniz { left: 0; right: 0; top: auto; bottom: 1rem; text-align: center; max-width: none; }
-  .sira.tek { max-height: 20rem; }
+  .sira.tek { justify-self: center; max-height: 20rem; }
   .hsec { grid-template-columns: 1fr 1fr; }
   .dgovde { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
   .dereceler .ust { flex-wrap: wrap; }
@@ -721,6 +721,7 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
   .davetlevha > .ikili { grid-column: 2; }
   .davetlevha.alt { bottom: 12.5rem; }
   .sira.cok { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sira.cok b { font-size: var(--y1); }
   .hesap { align-content: start; }
   .kurtar { padding: .5rem .7rem .6rem; font-size: 1.45rem; }
   .sozler { top: 6.5rem; }

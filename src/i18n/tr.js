@@ -1211,4 +1211,10 @@ export default {
   'Choose line': 'Hat seç',
   'Not me': 'Ben yokum',
   '{name} started a race': '{name} yarış başlattı',
+  'Nice!': 'Süper!',
+  'Follow me': 'Beni izle',
+  'Race?': 'Yarışalım mı?',
+  'Wait': 'Bekle',
+  'Again!': 'Yine!',
+  'Sorry': 'Pardon',
 };

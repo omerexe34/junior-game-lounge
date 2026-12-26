@@ -252,7 +252,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     if ((p.airborne ?? !p.grounded) || Math.abs(p.speed) > 9) return null; const busy = run && !run.free, P = p.pos; let b = null, bd = 1e9;
     for (const s of spotsNear) {
       if (s.door && fresh > 0 && flat(s, came) < s.r + 2) continue;
-      if (busy && !(s.race === run.item.id && run.phase === 'run' && run.time > 4 && !run.room)) continue; const d = Math.hypot(P.x - s.x, P.z - s.z); if (d > s.r || Math.abs(P.y - s.y) > 3) continue;
+      if (busy && !(s.race === run.item.id && run.phase === 'run' && run.time > 4 && !ctx.rivals.friends)) continue; const d = Math.hypot(P.x - s.x, P.z - s.z); if (d > s.r || Math.abs(P.y - s.y) > 3) continue;
       const k = d + s.rank * 4; if (k < bd) { bd = k; b = s; }
     }
     return b && (busy ? b.again : b.stop && shuttle && shuttle !== b.stop ? busOut : b.out);

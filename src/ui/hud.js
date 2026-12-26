@@ -59,7 +59,7 @@ export function createHud(ctx) {
     if (e.kind === 'good') return; if (e.text.length <= SHORT) say(e.text, 2); else kept = { ...e, at: now };
   }
   bus.on('toast', toast);
-  bus.on('countdown', e => { showCount(e.n >= 0); setCount(e.n ? '' : t('Go!')); lamps.forEach((l, i) => { l.className = !e.n ? 'yesil' : i <= 3 - e.n ? 'kirmizi' : ''; }); pat(e.n ? isik : countN, e.n ? 1.12 : 1.6); counting = performance.now() + (e.n ? 1100 : 700); });
+  bus.on('countdown', e => { showCount(e.n >= 0); setCount(e.n ? digits(e.n) : t('Go!')); lamps.forEach((l, i) => { l.className = !e.n ? 'yesil' : i <= 3 - e.n ? 'kirmizi' : ''; }); pat(countN, e.n ? 1.35 : 1.6); counting = performance.now() + (e.n ? 1100 : 700); });
   /** Kapıda önündekine (yoksa arkandakine) fark: iki saniye bile durmaz. */
   bus.on('checkpoint', e => { const r = e.rival; if (!r) return; setGap((r.s < 0 ? '−' : '+') + num(Math.abs(r.s), 1) + '  ' + r.name); gapBox.classList.toggle('iyi', r.s < 0); showGap(true); gapTo = performance.now() + GAP; pat(gapBox, 1.12); });
   bus.on('transfer', e => { if (!e.link) say(t('Transfer!'), 4); });
