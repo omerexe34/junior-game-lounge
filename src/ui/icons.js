@@ -30,5 +30,8 @@ export const RIDER = `
 </g>
 <path fill="currentColor" d="M44.5 10.5C44 3.5 49.5-.5 56-.5c6 0 10 3.5 10.5 8.5l5.5 1-.8 2.6-7.7-.6-.7 1.8 4 2.2-1.3 4.8-6.5 1.2-4.5-4.2c-4.5-.3-9.5-1.5-10-6.3z"/>`;
 
+/** Tek teker: aynı binici arka tekerin üstünde, ön teker havada. */
+export const TEKER = `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(8 13) rotate(-44 24 70) scale(.92)">${RIDER}</g><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M5 96h90"/></svg>`;
+
 /** Zıpla: aynı binici bir taşın üstünden aşıyor. */
 export const HOP = `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(9 7) rotate(-13 43 40) scale(.96)">${RIDER}</g><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M5 96h90"/><path fill="currentColor" d="M37 97V84.5h26V97z"/></svg>`;

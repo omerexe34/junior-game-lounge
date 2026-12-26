@@ -2,10 +2,10 @@ import { TRICKS } from '../game/tricks.js';
 import { t } from '../i18n/index.js';
 import { h, icon, toggler, shower, mover } from './dom.js';
 import { SWIPES } from './fingers.js';
-import { HOP } from './icons.js';
+import { HOP, TEKER } from './icons.js';
 
 /** Düğme -> simge. Ana diskte yazı yoktur: hep aynı yerde, hep aynı resim. */
-const FACES = { jump: 0, brake: 'stop', pedal: 'up', mount: 'bike', left: 'left', right: 'right', tailwhip: 'tailwhip', barspin: 'barspin', superman: 'superman', tabletop: 'tabletop' };
+const DRAWN = { jump: HOP, teker: TEKER }, FACES = { jump: 0, teker: 0, brake: 'stop', pedal: 'up', mount: 'bike', left: 'left', right: 'right', tailwhip: 'tailwhip', barspin: 'barspin', superman: 'superman', tabletop: 'tabletop' };
 const STEPS = 10, WHEEL = 72; // WHEEL px: yönlerin parmağa uzaklığı, başparmağın altında kalmasınlar
 
 /**
@@ -18,7 +18,7 @@ export function createPads() {
   const el = h('div.pads', { 'aria-hidden': 'true' }, stick), pads = {};
   for (const id in FACES) {
     // Klasikte dört hareket düğmesi yan yanadır: adsız ayırt edilmez
-    const face = h('div.face', null, FACES[id] ? icon(FACES[id]) : h('b', { svg: HOP }), TRICKS[id] && h('span', null, t(TRICKS[id].name))), box = h('div.pad.' + id + (TRICKS[id] ? '.move' : ''), { hidden: true }, face); el.append(box);
+    const face = h('div.face', null, FACES[id] ? icon(FACES[id]) : h('b', { svg: DRAWN[id] }), TRICKS[id] && h('span', null, t(TRICKS[id].name))), box = h('div.pad.' + id + (TRICKS[id] ? '.move' : ''), { hidden: true }, face); el.append(box);
     pads[id] = { box, show: shower(box), press: toggler(box, 'on'), at: '' };
   }
   const fill = h('u'), setFull = toggler(pads.jump.box, 'full'); pads.jump.box.firstChild.prepend(fill); el.append(ways); // yönler en üstte: diskin yanına değen parmakta hiçbiri diskin altında kalmaz

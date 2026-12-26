@@ -5,7 +5,7 @@ import { clamp } from '../core/math.js';
  * Ölçüler CSS pikseli. Yerler köşeye göre verilir: [kenardan, alttan, yarıçap, kenar]; kenar 'x' / 'y' o yanda ekranın bitimine
  * kadar basılabildiğini söyler. hand 'sol' olunca her şey aynalanır.
  * 'basit'te ekran iki yarımdır: bir yarının her yeri çubuk (parmağın indiği yerde belirir), öbür yarının her yeri aynı tek eylemdir;
- * disk o eylemin yalnız resmidir. 'klasik'te parmak, üstüne bastığı düğmenindir.
+ * disk o eylemin yalnız resmidir. Tek istisna yanındaki tek teker diskidir: ona basan parmak onundur. 'klasik'te parmak, üstüne bastığı düğmenindir.
  */
 export const REACH = 62;    // çubukta tam kırma mesafesi: 45'te birkaç milimetrelik oynama savuruyordu
 export const MARGIN = 14;   // düğme çevresindeki görünmez pay
@@ -13,22 +13,25 @@ export const TOP = 56;      // üstteki bu şerit göstergelerin ve duraklat dü
 
 const STICK = [112, 104, 46], KNOB = 20; // el rahat dururken başparmağın değdiği yer
 const ARROWS = { outer: [64, 72, 46], inner: [168, 72, 46] };
-const DISC = [92, 88, 42, 'xy'];
+const DISC = [92, 88, 42, 'xy'], TEKER = [186, 58, 36, 'y'], TEKER2 = [240, 112, 34, '']; // tek teker diski aynı başparmağın yayında, zıpla diskine kayarak geçilecek kadar yakın; havada da yerindedir
 const PADS = {
-  basit: { ride: { jump: DISC }, air: { jump: DISC }, walk: { jump: DISC, mount: [198, 56, 37, 'y'] }, crash: { jump: DISC } },
+  basit: { ride: { jump: DISC, teker: TEKER }, air: { jump: DISC, teker: TEKER }, walk: { jump: DISC, mount: [198, 56, 37, 'y'] }, crash: { jump: DISC } },
   klasik: {
-    ride: { pedal: [70, 70, 52, 'xy'], brake: [178, 60, 40, 'y'], jump: [142, 164, 44, ''] },
-    air: { tailwhip: [61, 61, 41, 'xy'], barspin: [153, 67, 41, 'y'], superman: [67, 153, 41, 'x'], tabletop: [159, 159, 41, ''] },
+    ride: { pedal: [70, 70, 52, 'xy'], brake: [178, 60, 40, 'y'], jump: [142, 164, 44, ''], teker: TEKER2 },
+    air: { tailwhip: [61, 61, 41, 'xy'], barspin: [153, 67, 41, 'y'], superman: [67, 153, 41, 'x'], tabletop: [159, 159, 41, ''], teker: TEKER2 },
     walk: { pedal: [70, 70, 52, 'xy'], mount: [178, 60, 40, 'y'], jump: [142, 164, 44, ''] },
     crash: { jump: [70, 70, 52, 'xy'] },
   },
 };
+/** Dik ekranda yan yana sığmaz: tek teker diski öbürlerinin üstüne çıkar. */
+const TALL = { basit: [92, 180, 36, 'x'], klasik: [142, 252, 38, ''] };
+function padsOf({ w, h, controls = 'basit' }) { const id = PADS[controls] ? controls : 'basit', P = PADS[id]; return w >= h ? P : { ...P, ride: { ...P.ride, teker: TALL[id] }, air: { ...P.air, teker: TALL[id] } }; }
 const NONE = { l: 0, r: 0, t: 0, b: 0 };
 const far = (list, i) => Math.max(...list.map(p => p[i] + p[2]));
 
 /** Ayardaki boy, ekrana sığan en büyük boyla sınırlanır: düğmeler üst üste ya da üst şeride binmez. */
 export function padScale({ w, h, safe = NONE, controls = 'basit', steerBy = 'cubuk', scale = 1 }) {
-  const all = Object.values(PADS[controls] || PADS.basit).flatMap(s => Object.values(s)), steer = steerBy === 'tus' ? [STICK, ...Object.values(ARROWS)] : [STICK];
+  const all = Object.values(padsOf({ w, h, controls })).flatMap(s => Object.values(s)), steer = steerBy === 'tus' ? [STICK, ...Object.values(ARROWS)] : [STICK];
   const across = far(all, 0) + far(steer, 0), up = Math.max(far(all, 1), STICK[1] + STICK[2]);
   return clamp(scale, 0.6, Math.max(0.6, Math.min((w - safe.l - safe.r - 12) / across, (h - safe.b - (h < 480 ? TOP + safe.t : h * 0.4)) / up)));
 }
@@ -37,7 +40,7 @@ export function padLayout(o) {
   const { w, h, safe = NONE, controls = 'basit', steerBy = 'cubuk', hand = 'sag' } = o, k = padScale(o), right = hand !== 'sol', halves = controls !== 'klasik';
   const put = ([x, y, r], onRight) => ({ x: Math.round(onRight ? w - safe.r - x * k : safe.l + x * k), y: Math.round(h - safe.b - y * k), r: Math.round(r * k) });
   const sets = {}; let inner = 0;
-  for (const [mode, set] of Object.entries(PADS[controls] || PADS.basit)) {
+  for (const [mode, set] of Object.entries(padsOf(o))) {
     sets[mode] = Object.entries(set).map(([id, p]) => ({ id, ...put(p, right), edge: p[3] }));
     for (const p of Object.values(set)) inner = Math.max(inner, (p[0] + p[2]) * k + MARGIN);
   }
