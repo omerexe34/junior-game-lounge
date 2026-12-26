@@ -24,7 +24,7 @@ for (const s of STAIRS) for (const p of layoutStair(s)) {
 for (const p of PATCHES) if (p.id !== 'mendirek') rect(p.x0 - 0.5, p.z0 - 0.5, p.x1 + 0.5, p.z1 + 0.5, p.id);
 /** Açık kalması gereken meydanlar ve yapı önleri. */
 export const PLAZAS = [
-  { id: 'skygateOnu', x0: -20, z0: -124, x1: 34, z1: -92 }, { id: 'dukkanOnu', x0: -22, z0: 18, x1: -8, z1: 30 },
+  { id: 'skygateOnu', x0: -20, z0: -124, x1: 34, z1: -92.6 }, { id: 'dukkanOnu', x0: -22, z0: 18, x1: -8, z1: 30 },
   { id: 'saatli', x0: -22, z0: 101, x1: 29, z1: 114 }, { id: 'kordon', x0: -66, z0: 160, x1: 116, z1: 176 },
 ];
 for (const p of PLAZAS) rect(p.x0, p.z0, p.x1, p.z1, p.id);
@@ -93,7 +93,7 @@ export function planHouses() {
       const n = Math.max(1, Math.round((b - a) / R.range(7.6, 9.2))), cut = [a]; for (let i = 1; i < n; i++) cut.push(a + (b - a) * (i + R.range(-0.14, 0.14)) / n); cut.push(b);
       for (let i = 0; i < n; i++) {
         const w = cut[i + 1] - cut[i] - 0.12, x = (cut[i] + cut[i + 1]) / 2, empty = R.chance(skip), fl = R.pick(floors), kind = R(), wall = R.chance(0.24) ? 'stoneWall' : 'plaster', sell = R.chance(shops); let d = R.pick(deep) + R.range(-0.5, 0.5);
-        if (w < 2.6) { const s = [stairAt(a - 0.6, z0 + 1), stairAt(b + 0.6, z0 + 1)]; if (s[0] && s[1]) slots.push({ x, w: w + 1.6, z0, k, end: Math.min(...s.map(q => q.bottom.z)) - 0.6 }); continue; } // iki merdivenin arası: korkuluktan korkuluğa
+        if (w < 2.6) { const s = [stairAt(a - 1, z0 + 1), stairAt(b + 1, z0 + 1)]; if (s[0] && s[1]) slots.push({ x, w: w + 1.6, z0, k, end: Math.min(...s.map(q => q.bottom.z)) - 0.6 }); continue; } // iki merdivenin arası: korkuluktan korkuluğa
         if (w < 5.2 || empty) { slots.push({ x, w, z0, k, wide: w >= 5.2 }); continue; }
         while (d > 6.4 && !houseFits(x, z0 + d / 2, w, d, 1)) d -= 0.6; if (d <= 6.4) { slots.push({ x, w, z0, k, wide: true }); continue; }
         const roof = kind < 0.36 ? 'flat' : kind < 0.86 ? 'gable' : 'hip', h = { x, z: z0 + d / 2, w, d, yaw: 0, k, y: y ? y(x, z0 + d / 2, d) : LEVEL[k], floors: fl, seed: seed++, roof, ridge: d > w ? 'z' : 'x', wall }; // mahya uzun kenar boyunca: dam alçak kalır, üst sokaktan deniz görünür
