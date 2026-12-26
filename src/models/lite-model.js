@@ -120,7 +120,7 @@ uniform sampler2D uLiv; uniform sampler2DArray uPat; uniform mediump vec3 uSpin;
 void main() {
   vec3 base = vC.rgb; float bump = 0.;
   if (vC.a > 1.5) { vec4 t = texture(uPat, vec3(vUv.xy, vC2.a)); float h = mix(t.b, t.a, uSpin.x); vec2 k = t.rg * 2. - 1.; base *= (.34 + .96 * h) * (1. + dot(k, vT.zw)); bump = dot(k, vT.xy); }
-  else if (vC.a > .5) { vec3 L = texture(uLiv, vec2(vUv.x + (vUv.z < 0. ? .5 : 0.), vUv.y)).rgb; vec2 k = clamp((L.rg - .5) * vD.y + .5, 0., 1.); base = mix(mix(base, vC2.rgb, max(L.b, k.x)), vC3, k.y * vD.x); }
+  else if (vC.a > .5) { vec3 L = textureGrad(uLiv, vec2(vUv.x + (vUv.z < 0. ? .5 : 0.), vUv.y), dFdx(vUv.xy), dFdy(vUv.xy)).rgb; vec2 k = clamp((L.rg - .5) * vD.y + .5, 0., 1.); base = mix(mix(base, vC2.rgb, max(L.b, k.x)), vC3, k.y * vD.x); }
   o = vec4(pkOut(lit(base, normalize(vN), bump)), 1.);
 }`;
 

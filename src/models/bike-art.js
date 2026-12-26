@@ -34,11 +34,11 @@ const ART = {
     s.along('kubik', dt, 0.246, 0.060); s.along('220', tt, 0.078, 0.0170); s.along('carbon', tt, 0.150, 0.0068); s.ribbon(tt, 0.186, 0.330, -0.0008, 0.0008, { ch: '#0f0' }); s.along('cube', tt, 0.418, 0.0290, { off: -0.0040 });
     s.along('kubik', ss, 0.150, 0.0125); s.along('220 mm race', cs, 0.135, 0.0075);
   },
-  /** Ravine Newton: alt boruyu dolduran marka; dip ve kule siyah, boyaya boruya dik iki keskin kesikle geçer. */
+  /** Ravine Newton: alt boruyu dolduran marka; dip, kule ve zincir kolunun önü siyah, boyaya keskin kesikle geçer. */
   kartal(s, dt, tt, ss, b) {
     s.within([b(-0.09, -0.068), b(0.330, -0.068), b(0.262, 0.125), dt.at(0.122, 0.052), dt.at(0.086, -0.054), b(-0.09, 0.10)], () => s.poly([b(-0.09, -0.1), b(0.4, -0.1), b(0.4, 0.3), b(-0.09, 0.3)]));
-    s.hole(dt, 0, 0, [[0.074, -0.054], [0.110, 0.052], [0.1135, 0.052], [0.0775, -0.054]]); s.poly([b(-0.05, -0.03), b(0.072, -0.03), b(0.064, -0.06), b(0.022, -0.350), b(0.014, -0.376), b(-0.05, -0.376)]);
-    s.along('ravine', dt, 0.294, 0.0475, { off: 0.0065 }); s.along('newton', tt, 0.155, 0.0150); s.along('200', tt, 0.262, 0.0150, { ch: '#f00' }); s.along('ravine', ss, 0.185, 0.0112);
+    s.hole(dt, 0, 0, [[0.074, -0.054], [0.110, 0.052], [0.1135, 0.052], [0.0775, -0.054]]); s.within([b(-0.05, -0.03), b(0.085, -0.03), b(0.075, -0.10), b(0.052, -0.244), b(-0.05, -0.168)], () => s.poly([b(-0.06, -0.02), b(0.1, -0.02), b(0.1, -0.3), b(-0.06, -0.3)]));
+    s.along('ravine', dt, 0.305, 0.0580, { off: 0.0015 }); s.along('newton', tt, 0.150, 0.0150); s.along('200', tt, 0.246, 0.0098);
   },
   /** Şahin: altından karaya dönen boğaz, akan yazı. */
   sahin(s, dt, tt, ss, b) {
