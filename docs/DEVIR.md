@@ -15,7 +15,9 @@ Oyunun sahibi Türkçe konuşur, teknik değildir, Android telefonda oynar. Soru
 8. Arayüz yapay zekâ elinden çıkmış gibi durmayacak: emaye tabela, boyalı ahşap, kâğıt harita dili.
 
 ## 2. Kod nerede
-- Tek dal: `claude/upbeat-newton-t1ig26`. **`main` eski siteyi tutar, dokunulmaz.** Son yayımlanan sürüm 2.3.0 (`c066214`), oyuncunun telefonundaki budur.
+- Tek dal: `claude/upbeat-newton-t1ig26`. **`main` eski siteyi tutar, dokunulmaz.** Son yayımlanan sürüm 2.3.0 (`c066214`). 26 Aralık'ta oyuncuya bu dalın **2.9.0 deneme APK'sı** da verildi (yeni şehir ve yeni kasklar, yarım hâliyle); sonraki sürümün numarası bundan büyük olmalı.
+- Yeni oturum kendine başka bir dal açabilir. Hangi dalda olursan ol, `claude/upbeat-newton-t1ig26` dalının ucundan başla.
+- İlk iş: `npm ci` (paketler depoda yoktur), sonra `npm test`.
 - Dalın ucu bütün alanların birleşmiş hâlidir: yeni şehir, sürüş hissi, tempo, yeni yüz ve kasklar, pişmiş dünya, dil düzeni, sunucu. Alan dallarının (`yap/*`) uçları bu dalın geçmişinde ebeveyn olarak durur.
 - Ortak iş kuralları ve alanların görev metinleri: `docs/devir/` (İngilizce; ekiplere verilen hâliyle). İçlerindeki `$S`, geçici çalışma klasörüdür. Adlar: `docs/devir/adlar.md`.
 
