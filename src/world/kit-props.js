@@ -5,6 +5,7 @@ import { CARS, tekne, sandal } from './kit-vehicles.js';
 import { parkCar } from './park-cars.js';
 import { PARK, parkBike } from './park-bikes.js';
 import { YARIS } from './kit-race.js';
+import { PARKTA } from './kit-people.js';
 /**
  * Çok tekrarlanan eşyaların geometrileri. Hepsi 'fx' malzemesiyle, taban y=0, ön +z.
  * { build(S, far), far: uzak sürüm var mı, far2: çok uzak sürüm de var mı (build(S, 2)), keep: türetilmiş sade sürüm kullanılmaz (bayrağın ay yıldızı silinmesin), trim: far2'den sonra da türetilir, once: ilk sadeleşme düşük ayarda öne çekilmez (iri, yakından görülen eşya), d: görünürlük mesafesi, lod: yakın->uzak geçişi, shadow, front: duvara takılı, arkadan çizilmez (swarm.js) }
@@ -27,6 +28,13 @@ function fener(S, k, far = false) {
   if (!far) for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283, s = Math.sin(a), c = Math.cos(a); S.beam(s * 0.083 * k, -0.42 * k, c * 0.083 * k, s * 0.15 * k, -0.14 * k, c * 0.15 * k, 0.012 * k, 0.012 * k, false); }
 }
 function duvarLambasi(S) { S.at().brush(IRON, { gloss: 0.5 }).box(-0.05, 0.05, -0.12, 0.14, 0, 0.025, 'k').tube([[0, -0.05, 0.02], [0, 0.12, 0.12], [0, 0.18, 0.26], [0, 0.12, 0.3]], 0.012, 4, false); S.at(0, 0.12, 0.3); fener(S, 0.72); S.at(); }
+/** Parkın bankı (1.9 m): iki yuvarlak beton ayak, açık renk eski çıtalar. */
+const AYAK = '#a59d90', CITA = ['#cdb491', '#c2a783', '#d6c09f', '#b89d7a'];
+function parkBank(S) {
+  for (const x of [-0.62, 0.62]) { S.at(x, 0, -0.02).brush(AYAK, { gloss: 0.05 }).lathe([[0.27, -0.03], [0.3, 0.12], [0.27, 0.27], [0.17, 0.37]], 10, { cap1: true }); S.at().brush('#4a4640', { gloss: 0.3 }).beam(x, 0.39, 0.2, x, 0.39, -0.2, 0.06, 0.05).beam(x, 0.39, -0.17, x, 0.88, -0.33, 0.06, 0.05); }
+  [0.19, 0.09, -0.01, -0.11].forEach((z, i) => S.at().brush(CITA[i], { gloss: 0.12 }).box(-0.95, 0.95, 0.41, 0.45, z - 0.043, z + 0.043)); [[0.56, -0.2], [0.68, -0.235], [0.8, -0.27]].forEach(([y, z], i) => S.at(0, y, z, 0, -0.3).brush(CITA[(i + 2) % 4], { gloss: 0.12 }).box(-0.95, 0.95, -0.045, 0.045, -0.018, 0.018)); S.at(); S.contact(0.25, 0.7);
+}
+function parkBankFar(S) { S.at().brush(AYAK, { gloss: 0.05 }); for (const x of [-0.62, 0.62]) S.at(x).cyl(0.28, 0.2, 0, 0.38, 5); S.at().brush(CITA[0]).box(-0.95, 0.95, 0.41, 0.45, -0.16, 0.235, 'klrb'); lev(S, [-0.95, 0.52, -0.19], [0.95, 0.52, -0.19], [0.95, 0.85, -0.29], [-0.95, 0.85, -0.29]); }
 function bank(S) {
   S.at(); for (const x of [-0.68, 0.68]) { S.brush(IRON, { gloss: 0.4 }); S.beam(x, 0, 0.24, x, 0.42, 0.2, 0.05).beam(x, 0, -0.22, x, 0.42, -0.16, 0.05).beam(x, 0.4, 0.24, x, 0.4, -0.2, 0.05).beam(x, 0.4, -0.18, x, 0.88, -0.3, 0.05).beam(x, 0.62, 0.22, x, 0.62, -0.22, 0.045).beam(x, 0.42, 0.2, x, 0.62, 0.22, 0.04); }
   let i = 0; const slat = () => S.brush(SLATS[i++], { gloss: 0.3 }); for (const z of [0.2, 0.09, -0.02, -0.13]) slat().box(-0.85, 0.85, 0.42, 0.455, z - 0.045, z + 0.045); for (const [y, z] of [[0.58, -0.2], [0.7, -0.23], [0.82, -0.26]]) slat().at(0, y, z, 0, -0.24).box(-0.85, 0.85, -0.045, 0.045, 0, 0.03); S.at().contact(0.3, 0.75);
@@ -180,8 +188,8 @@ const grid = (w, h, n = 4) => { const P = []; for (let i = 0; i <= n; i++) P.pus
 const elle = (near, far) => (S, f) => (f ? far : near)(S), ELLE = { far: true, keep: true, lod: 44 };
 const P = (build, d = 90, o = {}) => ({ build, d, ...o }), TASIT = (id, d, lod) => P((S, far) => parkCar(S, id, far === 2 ? 2 : far ? 1 : 0), d, { far: true, far2: true, trim: true, once: true, lod });
 export const PROPS = {
-  ...YARIS,
-  lamba: P(lamba, 200, { far: true, far2: true, once: true, lod: 22 }), duvarLambasi: P(duvarLambasi, 60, { shadow: false, front: 0.6 }), ampul: P(ampul, 130, { far: true, keep: true, shadow: false, lod: 18 }), bank: P(elle(bank, bankFar), 75, ELLE), saksi: P(saksi, 80, { far: true, far2: true, lod: 22 }), teneke: P(teneke, 70, { far: true, lod: 22 }), tekneSaksi: P(tekneSaksi, 100, { far: true, lod: 28 }), cicekKutusu: P(elle(cicekKutusu, cicekKutusuFar), 55, { ...ELLE, shadow: false, front: 0.6 }),
+  ...YARIS, ...PARKTA,
+  lamba: P(lamba, 200, { far: true, far2: true, once: true, lod: 22 }), duvarLambasi: P(duvarLambasi, 60, { shadow: false, front: 0.6 }), ampul: P(ampul, 130, { far: true, keep: true, shadow: false, lod: 18 }), bank: P(elle(bank, bankFar), 75, ELLE), parkBank: P(elle(parkBank, parkBankFar), 90, ELLE), saksi: P(saksi, 80, { far: true, far2: true, lod: 22 }), teneke: P(teneke, 70, { far: true, lod: 22 }), tekneSaksi: P(tekneSaksi, 100, { far: true, lod: 28 }), cicekKutusu: P(elle(cicekKutusu, cicekKutusuFar), 55, { ...ELLE, shadow: false, front: 0.6 }),
   cop: P(cop, 90, ELLE), copKonteyner: P(copKonteyner, 130), duba: P(duba, 80, ELLE), tasDuba: P(tasDuba, 90), masa: P(elle(masa, masaFar), 70, ELLE), bistro: P(bistro, 70), sandalye: P(elle(sandalye, sandalyeFar), 70, ELLE), semsiye: P(elle(semsiye, semsiyeFar), 180, ELLE), kasa: P(elle(kasa, kasaFar), 70, ELLE), kasaMeyve: P((S, far) => (far ? kasaFar : kasa)(S, true), 70, ELLE), fici: P(fici, 90, ELLE), ag: P(ag, 110), tezgah0: P(tezgah(0), 150, ELLE), tezgah1: P(tezgah(1), 150, ELLE),
   pancur: P(pancur, 38, { far: true, keep: true, lod: 13, shadow: false, front: 0 }), parmaklik: P(parmaklik, 60, { ...ELLE, shadow: false, front: 0.2 }), ferforje: P(ferforje, 90, { far: true, far2: true, lod: 26 }), sacakKiremit: P(sacakKiremit, 48, { far: true, keep: true, lod: 16, shadow: false }), klima: P(klima, 90, { ...ELLE, shadow: false, front: 0.6 }),
   anten: P(anten, 160, ELLE), gunesEnerjisi: P(gunesEnerjisi, 260, ELLE), bayrak: P(bayrak, 260), direk: P((S, far) => S.at().brush('#e8eaea', { gloss: 0.7 }).cyl(far ? 0.085 : 0.05, far ? 0.075 : 0.03, 0, 3, far ? 4 : 8), 260, { far: true, keep: true, lod: 90 }), // direk: 3 m'lik parça, boyca uzatılır; uzakta kalınlaşır ki bayrak havada kalmasın
@@ -193,5 +201,6 @@ for (const id of PARK) PROPS['bisiklet_' + id] = P((S, far) => parkBike(S, id, f
 for (const [e, v] of [['', 0], ['_b', 1]]) { for (const k in GOODS) PROPS['mal_' + k + e] = P(mal(k, v), 90, { far: true, keep: true, lod: 30, shadow: false, front: 0 }); PROPS['mal_bisiklet' + e] = P(vitrin(v), 90, { far: true, far2: true, lod: 11, shadow: false, front: 0 }); }
 for (const k in CARS) PROPS['car_' + k] = TASIT(k, 260, 18);
 /** Diz boyu bitkiler: uzakta zaten görünmez, erken sadeleşir ve kaybolur. */
-const ALCAK = new Set(['bush', 'lavender', 'oleander']);
-for (const k in TREES) for (const v of [0, 1]) PROPS[`tree_${k}${v}`] = P((S, far) => TREES[k].build(S, far, v), ALCAK.has(k) ? 170 : 420, { far: true, far2: k === 'palm', lod: k === 'plane' ? 50 : ALCAK.has(k) ? 20 : 34, shadow: k !== 'lavender' });
+const ALCAK = new Set(['bush', 'lavender', 'oleander', 'cit', 'taflan', 'katir']);
+const PARK_AGACI = new Set(['guz', 'dokuk', 'ulu']);
+for (const k in TREES) for (const v of [0, 1]) PROPS[`tree_${k}${v}`] = P((S, far) => TREES[k].build(S, far, v), ALCAK.has(k) ? 170 : 420, { far: true, far2: k === 'palm' || PARK_AGACI.has(k), lod: k === 'plane' ? 50 : ALCAK.has(k) ? 20 : 34, shadow: k !== 'lavender' });

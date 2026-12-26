@@ -8,6 +8,7 @@ import { dress, onMosaic, pave } from './town-dressing.js';
 import { race } from './town-race.js';
 import { planMurals } from './mural-plan.js';
 import { overhead as yukari } from './town-overhead.js';
+import { offRoad } from './macka-plan.js';
 /**
  * Sokağın canı: bahçeler, liman, meydanlar, lamba, saksı, begonvil, tabela, park etmiş araçlar.
  * Her şey blocked() süzgecinden geçer; iniş hattı, yol ve transfer koridoruna hiçbir eşya konmaz.
@@ -223,7 +224,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     const plant = (kind, x, z, sc, r, seed, sink = 0.06) => road(x, z) && put(r, x, z, (a, b, c) => kit.tree({ kind, x: a, y: Y(a, c) - sink, z: c, yaw: R() * 6, scale: sc * R.range(0.88, 1.12), seed }), O);
     /** Araziyi izleyen harçsız taş duvar; hat, yol ve ev önünde kendiliğinden kesilir. */
     const dry = (x0, z0, x1, z1, h = 0.75) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 3.4), at = q => [x0 + (x1 - x0) * q, z0 + (z1 - z0) * q]; for (let i = 0; i < n; i++) {
-      const [ax, az] = at(i / n), [bx, bz] = at((i + 1) / n), mx = (ax + bx) / 2, mz = (az + bz) / 2; if (![[ax, az], [mx, mz], [bx, bz]].every(q => road(...q) && free(q[0], q[1], 0.7, O)) || R.chance(0.07)) continue; const ya = Y(ax, az), yb = Y(bx, bz);
+      const [ax, az] = at(i / n), [bx, bz] = at((i + 1) / n), mx = (ax + bx) / 2, mz = (az + bz) / 2; if (![[ax, az], [mx, mz], [bx, bz]].every(q => road(...q) && free(q[0], q[1], 0.7, O)) || R.chance(0.07) || Math.min(offRoad(ax, az), offRoad(mx, mz), offRoad(bx, bz)) < 3.6) continue; const ya = Y(ax, az), yb = Y(bx, bz);
       M.slopedWall({ x: mx, z: mz, yaw: Math.atan2(bx - ax, bz - az), w: 0.42, d: Math.hypot(bx - ax, bz - az), y0: Math.min(ya, yb) - 0.5, ya: ya + h, yb: yb + h, mat: 'stoneWall', color: '#e6d9c0', cap: false }); take(mx, mz, 0.6); } };
     // Dağ yolunun iki yanında servi sırası, bulvar boyunca küçük çınarlar ve banklar
     for (let z = -114; z > -134; z -= 4) for (const e of [1, -1]) plant('cypress', e * 6.6, z, 0.85, 0.7, z & 3);

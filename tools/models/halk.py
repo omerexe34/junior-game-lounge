@@ -114,12 +114,24 @@ def ten(b, deri, dele, kas='eyebrow009', kasrenk='#3a2a20', kasguc=.8, goz='brow
     for c, u, kap in ((e, .026, .018), (e * [-1, 1, 1], .026, .018), (lip, .036, .012)): r = V - c; l = np.linalg.norm(r, axis=1); k = (l < u) & ((l > kap) if u < .03 else (l < kap)) & ((N * r).sum(1) > .5 * l if u < .03 else N[:, 2] > .6); ic.append((c, u, I.oku(img, uv[k]).mean(0)))
     def yuzey_ici(p, n, uv, rgb):  # göz yuvasının ve ağzın içi dokuda koyu kırmızıdır: sadeleşen kapakta ve dudak ucunda leke olurdu
         for c, u, t in ic: q = c - p; l = np.linalg.norm(q, axis=1); rgb = np.where(((l < u) & ((q * n).sum(1) > .15 * l if u < .03 else n[:, 2] < .3))[:, None], t, rgb)
+        d = p - lip; m = (np.abs(d[:, 0]) < .030) & (np.abs(d[:, 1]) < .024) & (d[:, 2] > -.03); kr = rgb[:, 0] / np.maximum(rgb[:, 1], .02); rgb = np.where((m & (kr > 1.12 * sk))[:, None], rgb * [1.04, .84, .84], rgb)  # dudak
+        for s_ in (1, -1): c = e * [s_, 1, 1] + [s_ * .016, -.036, .004]; g_ = np.exp(-(((p - c) / [.024, .017, .03]) ** 2).sum(1))[:, None]; rgb = rgb * (1 - g_ * [.0, .16, .15])  # yanak
         return boya(p, n, uv, rgb) if boya else rgb
+    sk = np.median((lambda q: q[:, 0] / np.maximum(q[:, 1], .02))(I.oku(img, uv[(hd > .9) & (np.abs(V[:, 1] - e[1] - .04) < .02) & (V[:, 2] > e[2])])))
+    def bakis(p, n, uv, rgb):  # gözde ışık noktası: donuk bakmaz; kahverengi göz kaynakta kan kırmızısıdır
+        if 'brown' in goz: rgb = np.where((rgb[:, 0] > 1.35 * rgb[:, 1])[:, None] & (rgb.max(1, keepdims=True) < .75), rgb.mean(1, keepdims=True) * [1.45, .95, .60], rgb)
+        for s_ in (1, -1): rgb = np.where((np.hypot(p[:, 0] - e[0] * s_ - .0024, p[:, 1] - e[1] - .0030) < .0017)[:, None] & (n[:, 2:] > .3), 1., rgb)
+        return rgb
     for g, q in m.items():
         if q.any(): r = Yuksek(V, T[q], W, g, img, uv=uv, key=v, N=N, parlak=.16, boya=yuzey_ici if g == 'bas' else None); out.append(r)
-    f = I.Vekil('eyes_low-poly'); X, u, t, w, k = b.giy(f); out.append(Yuksek(X - [0, 0, .0006], t, kem(head=1), 'goz', resim(f'eyes_{goz}.png', 512, 'RGB'), uv=u, key=k, parlak=.55, ao=.35))
-    ag = lip; a = np.linspace(0, 2 * np.pi, 9)[:-1]; k = b.joint('eye.L')[0] / .0325; out.append(Yuksek(np.vstack([ag + [0, 0, -.007 * k], ag + np.stack([np.cos(a) * .029, np.sin(a) * .008, -.007 - np.cos(a) ** 2 * .015], 1) * k]), [[0, i + 1, (i + 1) % 8 + 1] for i in range(8)], kem(head=1), 'agiz', hexc('#3a1512'), ao=0))
+    f = I.Vekil('eyes_low-poly'); X, u, t, w, k = b.giy(f); out.append(Yuksek(X - [0, 0, .0006], t, kem(head=1), 'goz', np.clip((resim(f'eyes_{goz}.png', 512, 'RGB') - .03) * 1.45, 0, 1), uv=u, key=k, parlak=.55, ao=.22, boya=bakis))
+    k = b.joint('eye.L')[0] / .0325; ac = np.clip(((b.joint('oris05') - b.joint('oris01'))[1] / k - .030) / .012, 0, 1); ag = lip - [0, .003 * ac, .014 * ac * k]; a = np.linspace(0, 2 * np.pi, 9)[:-1]  # ac: ağzın açıklığı; açık ağızda perde dişlerin arkasına çekilir
+    out.append(Yuksek(np.vstack([ag + [0, 0, -.007 * k], ag + np.stack([np.cos(a) * .029, np.sin(a) * (.008 + .012 * ac), -.007 - np.cos(a) ** 2 * .015], 1) * k]), [[0, i + 1, (i + 1) % 8 + 1] for i in range(8)], kem(head=1), 'agiz', hexc('#4a1a18'), ao=0))
     f = I.Vekil('eyebrows_' + kas); X, u, t, w, k = b.giy(f); n = normals(X, t, k); im = resim(f'eyebrows_{kas}.png', 512, 'RGBA'); im = im.copy(); im[..., :3] = hexc(kasrenk); im[..., 3] = np.clip(im[..., 3] * kasguc, 0, 1); out.append(Yuksek(X + n * .0012, t, kem(head=1), 'bas', im, uv=u, key=k, alfa=True, yalniz='pis', ao=0)); return out
+def disler(b):
+    """Açık ağızda üst dişler: dudağın içinde beyaz bir yay."""
+    X, _, t, w, _ = b.giy('teeth_teeth_base'); a = np.linspace(-1, 1, 9); k = b.joint('eye.L')[0] / .0325; y, z = X[:, 1].max(), X[:, 2].max() - .001; u = np.stack([a * .027 * k, y + 0 * a, z - a ** 2 * .027 * k], 1); alt = u - np.stack([0 * a, (.0135 - a ** 2 * .003) * k, .001 + 0 * a], 1); V = np.vstack([u, alt]); N = unit(np.tile(np.stack([a * .8, 0 * a, 1 - .3 * a ** 2], 1), (2, 1))); T = np.array([q for i in range(8) for q in ([i, 9 + i, i + 1], [i + 1, 9 + i, 10 + i])])
+    return [Yuksek(V, T, kem(head=1), 'dis', hexc('#f6f2ea'), N=N, parlak=.35, ao=.4)]
 def mercek(V, M):
     """M: (merkez, yarıçap, güç) listesi; merkezin çevresini 1 + güç kat büyütür."""
     return V + sum((V - c) * g * (np.maximum(1 - ((V - c) ** 2).sum(1, keepdims=True) / r ** 2, 0) ** 2) for c, r, g in M)
@@ -208,17 +220,17 @@ def gom(parts, eks):
 
 
 # ---- çıktı
-OLCEK = {'tum': 1.25, 'kedi': 2.0, 'kanat': 1.0, 'kapali': 1.3, 'bas': 2.4, 'agiz': .3, 'goz': 1.8, 'el': 1.15, 'sac': 1.1, 'ust': 1.0, 'alt': .72, 'kol': .8, 'ayak': .9, 'baslik': 1.15, 'biyik': 1.5, 'sakal': 1.5, 'gozluk': 1.2, 'yelek': 1.0, 'onluk': .7, 'dugum': 1.1, 'elde': .8, 'ince': .5, 'kulaklik': .8, 'kamera': 1., 'canta': 1., 'tabla': .55, 'simit': .7, 'orgu': 1.1}  # doku yoğunluğu
-DERIN = {'kedi': .006, 'kanat': .004, 'kapali': .004, 'bas': .010, 'agiz': .003, 'goz': .004, 'el': .008, 'sac': .022, 'ust': .012, 'alt': .012, 'ayak': .008, 'baslik': .008, 'kol': .008, 'biyik': .004, 'sakal': .008, 'gozluk': .003, 'yelek': .010, 'onluk': .010, 'dugum': .006, 'elde': .008, 'ince': .004, 'kulaklik': .005, 'kamera': .005, 'canta': .014, 'tabla': .006, 'simit': .008, 'orgu': .006}  # ışının başladığı yükseklik (m)
-BUTCE = {'bas': 720, 'agiz': 8, 'goz': 40, 'el': 280, 'sac': 260, 'ust': 620, 'alt': 420, 'kol': 200, 'ayak': 240, 'baslik': 260, 'biyik': 60, 'sakal': 150, 'gozluk': 120, 'yelek': 260, 'onluk': 140, 'dugum': 56, 'elde': 200, 'ince': 100, 'kulaklik': 100, 'kamera': 120, 'canta': 280, 'tabla': 90, 'simit': 400, 'orgu': 200}  # yakın kademe, üçgen
+OLCEK = {'tum': 1.25, 'kedi': 2.0, 'kanat': 1.0, 'kapali': 1.3, 'bas': 2.4, 'agiz': .3, 'dis': .9, 'flama': .8, 'goz': 1.8, 'el': 1.15, 'sac': 1.1, 'ust': 1.0, 'alt': .72, 'kol': .8, 'ayak': .9, 'baslik': 1.15, 'biyik': 1.5, 'sakal': 1.5, 'gozluk': 1.2, 'yelek': 1.0, 'onluk': .7, 'dugum': 1.1, 'elde': .8, 'ince': .5, 'kulaklik': .8, 'kamera': 1., 'canta': 1., 'tabla': .55, 'simit': .7, 'orgu': 1.1}  # doku yoğunluğu
+DERIN = {'kedi': .006, 'kanat': .004, 'kapali': .004, 'bas': .010, 'agiz': .003, 'dis': .003, 'flama': .004, 'goz': .004, 'el': .008, 'sac': .022, 'ust': .012, 'alt': .012, 'ayak': .008, 'baslik': .008, 'kol': .008, 'biyik': .004, 'sakal': .008, 'gozluk': .003, 'yelek': .010, 'onluk': .010, 'dugum': .006, 'elde': .008, 'ince': .004, 'kulaklik': .005, 'kamera': .005, 'canta': .014, 'tabla': .006, 'simit': .008, 'orgu': .006}  # ışının başladığı yükseklik (m)
+BUTCE = {'bas': 720, 'agiz': 8, 'dis': 24, 'flama': 160, 'goz': 40, 'el': 280, 'sac': 260, 'ust': 620, 'alt': 420, 'kol': 200, 'ayak': 240, 'baslik': 260, 'biyik': 60, 'sakal': 150, 'gozluk': 120, 'yelek': 260, 'onluk': 140, 'dugum': 56, 'elde': 200, 'ince': 100, 'kulaklik': 100, 'kamera': 120, 'canta': 280, 'tabla': 90, 'simit': 400, 'orgu': 200}  # yakın kademe, üçgen
 UZAK = [(780, .50, .008), (240, .26, .012)]  # orta ve uzak kademe: üçgen, doku yoğunluğu payı, kabuk aralığı (m)
 INSAN = P.UZUV.copy()
 NW = {'bas': .010, 'el': .006, 'yelek': .004, 'ayak': .006, 'onluk': .002, 'alt': .008}
 
 
 def tanimlar():
-    import halk_kisi, hayvan
-    return {**halk_kisi.KISI, **hayvan.HAYVAN}
+    import halk_kisi, halk_seyirci, hayvan
+    return {**halk_kisi.KISI, **halk_seyirci.SEYIRCI, **hayvan.HAYVAN}
 def kur(ad):
     """Kişi ya da hayvan -> (ayrıntılı parçalar, kabuklar), sade ağlar (kad: kademe), eksenler, bilgi. Kişinin tabanı y = 0'a oturur."""
     t = time.time(); b, parts, info = tanimlar()[ad](); hay = hasattr(b, 'uzuv'); P.UZUV = b.uzuv if hay else INSAN; y0 = 0 if hay else min(p.V[:, 1].min() for p in parts if p.grup == 'ayak')
@@ -277,6 +289,7 @@ def main():
 def paketle(ads, R, im):
     """assets/halk.bin: başlık boyu (u32), başlık (JSON), ham deflate. Kişi ve kademe başına sütun sütun fark kodlu diziler (okuyan: src/world/life-pack.js). assets/halk.webp: doku."""
     import zopfli.zlib as Z
+    yol = OUT + '/halk' if '--yalniz' in sys.argv else ROOT + '/assets/halk'
     raw, head = [], []; at = 0
     def yaz(x, kod=None):
         nonlocal at; x = np.asarray(x)
@@ -297,8 +310,8 @@ def paketle(ads, R, im):
             for c in range(2): yaz(np.round(np.clip(U[:, 0] if c == 0 else 1 - U[:, 1], 0, 1) * 8191), 16)  # v aşağı doğru (resim sırası)
             yaz(B[:, 0], 8); yaz(B[:, 1], 8); yaz(S, 8); yaz(G, 8); yaz(T.reshape(-1), 16); kad.append([n, len(T) * 3])
         head.append({'ad': k, 'boy': round(info['boy'], 3), 'renk': {str(a): c for a, c in info.get('renk', {}).items()}, 'at': o, 'kad': kad, 'piv': np.round(piv, 4).tolist()})
-    raw = b''.join(raw); z = Z.compress(raw, numiterations=8)[2:-4]; h = json.dumps({'boyut': len(raw), 'kisi': head}, separators=(',', ':')).encode(); open(ROOT + '/assets/halk.bin', 'wb').write(struct.pack('<I', len(h)) + h + z); im.save(ROOT + '/assets/halk.webp', quality=int(sys.argv[sys.argv.index('--q') + 1]) if '--q' in sys.argv else 76, method=6)
-    print(f'assets/halk.bin {(4 + len(h) + len(z)) / 1024:.0f} KB (ham {len(raw) / 1024:.0f} KB), assets/halk.webp {os.path.getsize(ROOT + "/assets/halk.webp") / 1024:.0f} KB')
+    raw = b''.join(raw); z = Z.compress(raw, numiterations=8)[2:-4]; h = json.dumps({'boyut': len(raw), 'kisi': head}, separators=(',', ':')).encode(); open(yol + '.bin', 'wb').write(struct.pack('<I', len(h)) + h + z); im.save(yol + '.webp', quality=int(sys.argv[sys.argv.index('--q') + 1]) if '--q' in sys.argv else 76, method=6)
+    print(f'{yol}.bin {(4 + len(h) + len(z)) / 1024:.0f} KB (ham {len(raw) / 1024:.0f} KB), .webp {os.path.getsize(yol + ".webp") / 1024:.0f} KB')
 
 
 def _sirala(T, n):
