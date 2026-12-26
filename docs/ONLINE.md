@@ -179,13 +179,13 @@ Ekranların kullandığı:
 | `src/net/voice.js` | `net.voice`: mikrofon, Opus (WebCodecs), gönderme, çalma, yaşam döngüsü |
 | `src/net/speech.js` | konuşma var mı: gürültünün 10 dB üstü ve insan sesi gibi titreşen ses kapıyı açar, son 120 ms de gider, 360 ms susunca üçlünün sonunda kapanır |
 | `src/net/speaker.js`, `ses-ip.js` | ses ipinde arkadaş başına tampon: 120 ms payla başlar, 50-450 ms arasında uyar; titreşim atıp ekleyerek hızlanır, yavaşlar; boşluğu sönerek kapatır; herkesi aynı yüksekliğe getirir |
-| `src/ui/ses.js` | `ctx.voice` `{ btn, ask, row }`: sürüşteki düğme, ilk oda sorusu, oda sayfasındaki satır (mikrofon ve sürücü başına susturma) |
+| `src/ui/ses.js` | `ctx.voice` `{ btn, ask, row }`: sürüşteki düğme, ilk oda sorusu, oda sayfasındaki satır (mikrofon ve sürücü başına susturma). Soru yarış sürerken (`open`, `count`, `run`) bekler, yerini yarışın levhasına bırakır; o sırada satırdaki düğme sorar |
 
-- `net.voice.state`: `none`, `ask` (daha sorulmadı), `off`, `wait`, `on`, `blocked` (`why`: `denied`, `none`, `busy`). `set(açık)`, `toggle()`, `mute(id, on)`; `speaking` kendi sesi gidiyor, `r.talks` arkadaş konuşuyor, `r.muted` susturuldu. Olaylar: `{ what: 'voice' }`, `{ what: 'talk', rider }`.
+- `net.voice.state`: `none`, `ask` (daha sorulmadı), `off`, `wait`, `on`, `blocked` (`why`: `denied`, `none`, `busy`). `set(açık)`, `toggle()`, `mute(id, on)`; `speaking` kendi sesi gidiyor, `r.talks` arkadaş konuşuyor, `r.muted` susturuldu. Olaylar: `{ what: 'voice' }`, `{ what: 'talk', rider }`; konuşurken giden, susturulan ya da gizlenen için de `talk` gelir (oyunun sesi onunla geri açılır).
 - Mikrofon yalnız oyuncu evet dediyse, odada başka biri varken ve oyun öndeyken açıktır; öbür türlü bırakılır. Ayarlar: `talk` ('' sorulmadı, 'on', 'off'), `voices` 0..1. Susturulanlar `store.data.net.quiet`'tedir.
 - Arkadaş konuşurken oyunun sesi 6 dB iner (`audio.under`). O sırada kendi sesinin eşiği 9 dB yükselir: hoparlörden dönen ses geri gitmesin.
 - WebCodecs'i olmayan motorda (`voice.able` yanlış) hiçbir şey görünmez. iOS'ta AudioEncoder Safari 26 iledir; notu `docs/devir/yarim/ses-ios.md`.
-- Android: WebView mikrofonu açınca telefonu görüşme kipine alır (`AudioManagerAndroid`), müzik incelir, Bluetooth kulaklık telsiz sesine düşer. `native.mic(true)` kabuğa kipi geri aldırır (`GameSound.mic`). Yalnız gerçek telefonda görülür: yankının kesilip kesilmediği, Bluetooth'ta oyunun sesi, ses tuşları, yeşil noktanın sönmesi.
+- Android: WebView mikrofonu açınca telefonu görüşme kipine alır (`AudioManagerAndroid`), müzik incelir, Bluetooth kulaklık telsiz sesine düşer. `native.mic(true)` kabuğa kipi geri aldırır (`GameSound.mic`). Kabuğun kökeni ve kuralıyla (https, CSP) mikrofon ve ses ipi `tools/android/webview.mjs online` ile sınanır. Yalnız gerçek telefonda görülür: yan yana duran iki telefonun birbirinin sesini alıp geri yollaması, yankının kesilip kesilmediği, Bluetooth'ta oyunun sesi, ses tuşları, yeşil noktanın sönmesi.
 
 Ölçüm (`dev/konusma-olcum.mjs`, gerçek tarayıcı sayfaları, sahte mikrofonda konuşma kaydı; aygıtların kendi gecikmesi, telefonda 50-100 ms, dışında):
 
@@ -193,6 +193,7 @@ Ekranların kullandığı:
 |---|---|---|
 | iyi hat, iki kişi | 300 ms (bulutun motoru 310) | 20 saniyede en çok 1 |
 | iyi hat, dört kişi birden konuşur | 360-410 ms | 0; alan ana ipte saniyede 2,6 ms |
+| 200 ms gidiş dönüş, kayıpsız | 490 ms | 0 |
 | 200 ms gidiş dönüş, yüzde 5 kayıp (her kayıp 300 ms bekletir) | 600 ms | 30 saniyede 3 |
 | ortasında 3 sn kopma | 340 ms, kendiliğinden döner | 2 |
 | kimse konuşmuyor | | 0 ses iletisi |

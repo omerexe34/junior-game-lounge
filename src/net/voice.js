@@ -26,7 +26,7 @@ export function createVoice({ store, bus, line, riders, account, player, mic: sh
   /** Oyununkinden ayrı bağlam: Opus 48 kHz ister. Mikrofondan önce kurulur: Android'de sonradan açılan çıkış telefon sesine döner. */
   function engine() {
     return setting ||= (async () => {
-      const c = ctx = new G.AudioContext({ sampleRate: RATE, latencyHint: 'interactive' }), url = G.origin === 'null' ? 'data:text/javascript,' + encodeURIComponent(IP) : URL.createObjectURL(new Blob([IP], { type: 'text/javascript' })); /* dosyadan açılan sayfada blob adresi geçmez */ try { await c.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); } if (c !== ctx) return false;
+      const c = ctx = new G.AudioContext({ sampleRate: RATE, latencyHint: 'balanced' /* 'interactive' zayıf telefonda çıtırdar (audio.js CONTEXT) */ }), url = G.origin === 'null' ? 'data:text/javascript,' + encodeURIComponent(IP) : URL.createObjectURL(new Blob([IP], { type: 'text/javascript' })); /* dosyadan açılan sayfada blob adresi geçmez */ try { await c.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); } if (c !== ctx) return false;
       out = new G.AudioWorkletNode(c, 'jf-voices', { numberOfInputs: 0, outputChannelCount: [2] }); out.connect(c.destination); out.port.onmessage = ({ data: m }) => { if (m.stats) return void voice.stats?.(m.stats); const r = seat(m.s); heardAt = now(); if (r && !!r.talks !== m.on) { r.talks = m.on; aim(m.s, r); tell('talk', { rider: r }); } }; out.port.postMessage({ vol: S.voices }); c.resume().catch(() => {}); return true;
     })().catch(e => { console.warn('[konuşma]', e?.message); setting = null; fails++; return false; });
   }
