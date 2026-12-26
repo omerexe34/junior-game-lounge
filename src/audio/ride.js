@@ -37,7 +37,7 @@ export function createRide(M, bike) {
   let bite = 0, wheel = 0, slap = 0.3, compF = 0.2, compR = 0.2, pssT = 0, squeal = 0, braking = false, sqBase = 2100, stride = 0, scuff = 0, cur = SURF.asphalt;
   return {
     /** wall: yanlardaki duvarın yakınlığı 0..1 (world/life-pass.js); dar sokakta ses geri döner. */
-    update(dt, P, on, wall = 0) {
+    update(dt, P, on, wall = 0, ear = 1) {
       const ride = on && P.mode === 'ride', walk = on && P.mode === 'walk', crash = on && P.mode === 'crash', v = Math.abs(P.speed) || 0, touch = ride && !P.airborne && P.grounded, air = ride && P.airborne, vel = P.vel ? Math.hypot(P.vel.x, P.vel.y, P.vel.z) : v, stiff = hardness(bike?.()), stepping = touch && P.onStairs;
       // Lastik
       const S = SURF[P.mat] || SURF.stone; if (touch) cur = S; const k = Math.pow(sat(v / 12), 0.8), stairK = P.onStairs ? 0.2 : 1; tire(cur[0], cur[1]); // basamakta lastik susar: vuruşlar arasında boşluk kalmalı
@@ -50,12 +50,12 @@ export function createRide(M, bike) {
       steps.update(dt, P, stepping, v, stiff); moves.update(P, on);
       // Cırcır: teker döner, pedal dönmez. Havada tekerler dönmeyi sürdürür ve ses öne çıkar.
       if (ride) wheel = touch ? v : wheel * Math.exp(-0.35 * dt); else wheel *= Math.exp(-(crash ? 0.7 : 6) * dt); const spin = (ride && !P.pedaling && !(touch && P.brake > 0.85)) || crash ? wheel : 0;
-      pawl.set(spin > 0.35 ? (air ? 0.125 : crash ? 0.11 : 0.08) * (0.55 + 0.45 * sat(spin / 9)) * (stepping ? 0.25 : 1) : 0, clamp(spin / 22 * (1 - 0.4 * stiff), 0.012, 1), 0, 0.03); // ucuz göbeğin dişi seyrektir: tık tık sayılır
-      const push = ride && P.pedaling && touch; chain.set(push ? 0.15 * (0.12 + 0.88 * Math.cos(P.crank || 0) ** 2) * sat(0.35 + v / 9) : 0, clamp(0.6 + v * 0.06, 0.6, 1.4), 1700 + v * 90, 0.02);
+      pawl.set(spin > 0.35 ? (air ? 0.125 : crash ? 0.11 : 0.08) * (0.55 + 0.45 * sat(spin / 9)) * (stepping ? 0.25 : 1) * ear : 0, clamp(spin / 22 * (1 - 0.4 * stiff), 0.012, 1), 0, 0.03); // ucuz göbeğin dişi seyrektir: tık tık sayılır
+      const push = ride && P.pedaling && touch; chain.set(push ? 0.15 * ear * (0.12 + 0.88 * Math.cos(P.crank || 0) ** 2) * sat(0.35 + v / 9) : 0, clamp(0.6 + v * 0.06, 0.6, 1.4), 1700 + v * 90, 0.02);
       // Zincir vurması: bozuk zeminde ara sıra
       if (touch && v > 3 && !P.onStairs && /cobble|rock|gravel|dirt|trail|stone/.test(P.mat) && (slap -= dt * v * (0.5 + (P.compF || 0))) < 0) { slap = 2.2 + Math.random() * 6; M.hit('ride', 'chain', (0.05 + 0.13 * k * Math.random()) * (0.45 + 0.7 * stiff), 0.85 + Math.random() * 0.35); }
-      // Rüzgâr: yumuşak girer, havada açılır ve tizleşir; basamakta vuruşlara yer bırakır
-      const w = on ? windOf(vel) * (air ? 1.15 : stepping ? 0.5 : 1) * (crash ? 0.5 : 1) * (1 + 0.2 * wall) : 0, lift = air ? 1.3 : 1; wind.set(w, 1, (350 + vel * 60) * lift, air ? 0.12 : 0.2); gust.set(w * 0.2, 1, (1300 + vel * 80) * lift, 0.2);
+      // Rüzgâr (ear: kask kamerasında kulağa ve kendi bisikletine yakın): yumuşak girer, havada açılır ve tizleşir; basamakta vuruşlara yer bırakır
+      const w = on ? windOf(vel) * ear * (air ? 1.15 : stepping ? 0.5 : 1) * (crash ? 0.5 : 1) * (1 + 0.2 * wall) : 0, lift = air ? 1.3 : 1; wind.set(w, 1, (350 + vel * 60) * lift, air ? 0.12 : 0.2); gust.set(w * 0.2, 1, (1300 + vel * 80) * lift, 0.2);
       // Fren
       // Fren: balata delikli diske basar; vızıltının perdesi tekerle birlikte düşer, yavaşladığı kulaktan anlaşılır. Gıcırtı seyrektir ve yalnız durmaya yakın çıkar
       const br = touch && P.speed > 0 ? P.brake * sat(v / 1.5) : 0; disc.set(br * 0.3 * (0.45 + 0.55 * sat(v / 9)), clamp(v / 8, 0.3, 1.7), 2200 + v * 330, 0.025);
