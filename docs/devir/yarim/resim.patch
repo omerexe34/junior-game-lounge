@@ -1,0 +1,88 @@
+diff --git a/src/world/mural-plan.js b/src/world/mural-plan.js
+index b6f5cd8..c0925d7 100644
+--- a/src/world/mural-plan.js
++++ b/src/world/mural-plan.js
+@@ -13,7 +13,7 @@ import { TRANSFERS } from './town-data.js';
+  * yon: resimdeki gidiş yönü (1 sağa); merdiven kenarındaki duvarda sürücüyle aynı yöne, aşağıya bakacak biçimde aynalanır, 0 ise (yazı) hiç aynalanmaz. serbest: zemini yok, duvarın kendi rengi üstünde durur. karo: yan yana yinelenir. deger: iyi duvarda önceliği (1 yazılmaz). koyu: gölgede kararır, güneş alan duvar ister.
+  */
+ const HUY = {
+-  dalga: { deger: 1.3, uzar: 0.1, kirp: 0.05, renk: 'sari', sev: [0, 4], yon: 1 }, balina: { koyu: 1, uzar: 0.1, renk: 'gece', sev: [0, 5], yon: -1 }, kedi: { deger: 1.15, uzar: 0.16, kirp: 0.02, renk: 'yesil', sev: [3, 8], yon: -1 }, ahtapot: { deger: 1.1, uzar: 0.14, renk: 'yesil', sev: [0, 3], yon: 1 },
++  dalga: { deger: 1.3, uzar: 0.1, kirp: 0.05, renk: 'sari', sev: [0, 4], yon: 1 }, balina: { koyu: 1, uzar: 0.1, renk: 'gece', sev: [0, 5], yon: -1 }, kedi: { deger: 1.15, uzar: 0.16, kirp: 0.02, renk: 'yesil', sev: [3, 8], yon: -1 }, ahtapot: { deger: 1.3, uzar: 0.14, renk: 'yesil', sev: [0, 3], yon: 1 },
+   eller: { kirp: 0.16, renk: 'sicak', sev: [4, 9], yon: 1 }, bitki: { koyu: 1, kirp: 0.16, renk: 'orman', sev: [6, 10], yon: 1 }, dagel: { uzar: 0.16, kirp: 0.03, renk: 'sari', sev: [6, 10], yon: 1 }, gunes: { deger: 1.2, uzar: 0.1, kirp: 0.02, renk: 'mavi', sev: [3, 7], yon: -1 },
+   kuslar: { serbest: true, renk: 'acik', sev: [5, 10], yon: 1 }, limon: { uzar: 0.14, renk: 'mavi', sev: [5, 10], yon: 1 }, migfer: { uzar: 0.1, kirp: 0.02, renk: 'sicak', sev: [1, 6], yon: -1 }, ride: { uzar: 0.08, renk: 'pembe', sev: [2, 7], yon: 0 },
+   up: { uzar: 0.08, renk: 'acik', sev: [5, 10], yon: 0 }, fener: { koyu: 1, uzar: 0.16, renk: 'gece', sev: [0, 3], yon: 1 }, balik: { uzar: 0.08, kirp: 0.02, renk: 'sicak', sev: [0, 4], yon: -1 }, ucan: { uzar: 0.1, kirp: 0.03, renk: 'mavi', sev: [4, 9], yon: 1 }, karo: { karo: true, renk: 'karo', sev: [1, 8], yon: 0 },
+@@ -42,7 +42,7 @@ export const duvarlar = () => [...murals().map(evDuvari), ...setler()];
+ // ---------------------------------------------------------------- kim neyi görüyor
+ /** Duvara bakan gözler: [x, y, z, gidiş x, gidiş z, ağırlık, menzil]. Hatlardan inenler (takip kamerası yolun 2,3 m üstündedir), limanda duranlar ve denizden bakan kartpostal. */
+ function gozler(ground) {
+-  const E = []; for (const { pts } of LINES) for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 5)); for (let j = 0; j < n; j++) { const x = a[0] + (b[0] - a[0]) * j / n, z = a[1] + (b[1] - a[1]) * j / n; E.push([x, ground.height(x, z, 400) + 2.3, z, (b[0] - a[0]) / L, (b[1] - a[1]) / L, 1, 60]); } }
++  const E = []; for (const { id, pts } of LINES) for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 5)); for (let j = 0; j < n; j++) { const x = a[0] + (b[0] - a[0]) * j / n, z = a[1] + (b[1] - a[1]) * j / n; E.push([x, ground.height(x, z, 400) + 2.3, z, (b[0] - a[0]) / L, (b[1] - a[1]) / L, id === 'A' ? 1.6 : 1, 60]); } } // herkes önce A'dan iner
+   for (const [x, y, z, w] of [[0, 5, 182, 2], [-46, 5, 176, 2], [48, 5, 176, 2], [0, 16, 250, 12], [-60, 14, 236, 12], [60, 14, 236, 12]]) E.push([x, y, z, 0, -1, w, 400]); return E;
+ }
+ const GX = 5, GY = 4;
+@@ -68,7 +68,7 @@ function pencere(s, G) {
+ /** Resmin [w x h] penceredeki yeri: { sol, alt, boy, X0, X1, Y0, Y1, kenar } metre. ceza: ne kadar uzadığı, kesildiği, küçüldüğü. */
+ function yerlestir(ad, w, h) {
+   const { uzar = 0, kirp = 0, serbest, karo } = HUY[ad], [, , pw, ph] = YER[ad], A = pw / ph; let boy = h, en = A * h;
+-  if (karo) { const boy = w > h ? h : w; return { sol: 0, alt: 0, boy, X0: 0, X1: w, Y0: 0, Y1: h, kenar: PAY, ceza: Math.max(w / h, h / w) > 1.5 ? 0.14 : 0.45 }; } // uzun duvarda yan yana, kule gibi duvarda üst üste
++  if (karo) { const boy = w > h ? h : w; return { sol: 0, alt: 0, boy, X0: 0, X1: w, Y0: 0, Y1: h, kenar: PAY, ceza: Math.max(w / h, h / w) > 1.5 ? 0.14 : 0.62 }; } // uzun duvarda yan yana, kule gibi duvarda üst üste
+   if (serbest) { boy = Math.min(h, w / A); en = boy * A; return { sol: (w - en) / 2, alt: (h - boy) / 2, boy, X0: (w - en) / 2, X1: (w + en) / 2, Y0: (h - boy) / 2, Y1: (h + boy) / 2, kenar: 0, ceza: Math.abs(Math.log(A * h / w)) * 0.8 }; }
+   if (en * (1 - 2 * kirp) > w) { boy = w / (A * (1 - 2 * kirp)); en = A * boy; } const X = Math.min(w, en * (1 + uzar)), X0 = (w - X) / 2, alt = (h - boy) * 0.5;
+   return { sol: (w - en) / 2, alt, boy, X0, X1: X0 + X, Y0: alt, Y1: alt + boy, kenar: PAY, ceza: Math.max(0, Math.log(w / (en * (1 + uzar)))) * 0.3 + Math.abs(Math.log(Math.min(w, en * 1.02) / en)) + (1 - boy / h) * 0.8 };
+@@ -109,10 +109,18 @@ function ikizDuvar(k) {
+   const ust = z => gec.yTop - (z - gec.z + gec.len / 2) * m, alt = z => erken.yTop - (z - erken.z + erken.len / 2) * m + erken.rise, h = ust(z0) - alt(z0) - 0.1, w = z1 - z0, sol = yon < 0 ? z0 : z1; // denize inen yön -x'e bakan duvarda sağdadır
+   return { o: [x, alt(sol) + 0.05, sol], r: [0, yon < 0 ? -m : m, -yon], n: [yon, 0, 0], w, h, u0: 0, v0: 0, kat: 'stoneWall', k, iner: yon < 0 };
+ }
+-/** Resme ayrılıp boş kalan ev duvarı: çatıya doğru yükselen kırlangıçlar. [yer (duvarın enine ve boyuna oran), en (m)] */
+-const KUS = [[0.06, 0.1, 1.3], [0.34, 0.22, 1.7], [0.1, 0.4, 1.15], [0.5, 0.45, 2.1], [0.26, 0.62, 1.4], [0.66, 0.7, 1.6], [0.44, 0.84, 1.1]];
++/** Resme ayrılıp boş kalan ev duvarının küçük işi: çatıya yükselen kırlangıçlar, aşağı inen sürücünün kareleri ya da balık sürüsü. [yer (duvarın enine ve boyuna oran), en (m)] */
++const SURU = { kus: [[0.06, 0.1, 1.3], [0.34, 0.22, 1.7], [0.1, 0.4, 1.15], [0.5, 0.45, 2.1], [0.26, 0.62, 1.4], [0.66, 0.7, 1.6], [0.44, 0.84, 1.1]], kare: [[0.02, 0.66, 1.5], [0.27, 0.5, 1.5], [0.52, 0.32, 1.5], [0.75, 0.06, 1.5]], balik: [[0.08, 0.2, 1.7], [0.4, 0.08, 1.2], [0.52, 0.34, 2], [0.12, 0.5, 1.3], [0.38, 0.62, 1.8], [0.72, 0.62, 1.2], [0.2, 0.82, 1.1]] };
+ const ayni = (a, b) => a.o.every((v, i) => Math.abs(v - b.o[i]) < 0.1);
+-function bosluklar(buyuk) { const out = []; for (const s of murals().map(evDuvari)) if (!buyuk.some(b => ayni(b.s, s))) KUS.forEach(([u, v, en], i) => { const X = u * (s.w - 0.6), Y = v * (s.h - 0.6); if (X + en < s.w) out.push({ ad: 'suru', s, sol: X, alt: Y, boy: en / 2, X0: X, X1: X + en, Y0: Y, Y1: Y + en / 2, kenar: 0, yas: 0.16, goz: 1 + (i * 3) % 5 }); }); return out; }
++function bosluklar(buyuk) {
++  const out = [], bos = murals().map(evDuvari).filter(s => !buyuk.some(b => ayni(b.s, s))), kule = bos.find(s => s.h > 6.4 && s.w > 3.4); let n = 0;
++  if (kule) { // şehrin uzun kedisi: evin köşesine basıp duvardan yukarı, çatıya yürür. Duvarın yatık hâli: X yukarı, Y köşeden içeri
++    const s = { ...kule, duvar: kule, o: kule.o.map((v, i) => v + kule.r[i] * (kule.w - 0.15)), r: [0, 1, 0], t: kule.r.map(v => -v) }, m = 4, p = (kule.h - 0.3) / m, b = p * YER.kedibas[3] / YER.kedibas[2]; for (let i = 0; i < m; i++) out.push({ ad: i ? (i < m - 1 ? 'kedigovde' : 'kedibas') : 'kedikuyruk', s, sol: 0.1 + i * p, alt: 0, boy: b, X0: 0.1 + i * p, X1: 0.1 + (i + 1) * p, Y0: 0, Y1: b, kenar: 0, yas: 0.2 });
++  }
++  for (const s of bos) { if (s === kule) continue; const mavi = /^#[0-9a-c]/i.test(s.ev.tone?.wall || '#f'), ne = ['kus', 'kare', 'balik'][n++ % 3], tur = mavi && ne === 'kare' ? 'balik' : ne; // mavi şablon mavi duvarda kaybolur
++    SURU[tur].forEach(([u, v, en], i) => { const ad = tur === 'kare' ? 'ssurucu' : 'suru', boy = en * YER[ad][3] / (YER[ad][2] / (ad === 'suru' ? 10 : 1)), X = u * (s.w - 0.4), Y = v * (s.h - 0.4); if (X + en < s.w && Y + boy < s.h) out.push({ ad, s, sol: X, alt: Y, boy, X0: X, X1: X + en, Y0: Y, Y1: Y + boy, kenar: 0, yas: 0.16, ...(ad === 'suru' && { goz: (tur === 'kus' ? 1 : 6) + (i * 3) % 5 }) }); });
++  } return out;
++}
+ /** Duvarlardaki sürüler: kırlangıçlar, uzun kedi, atlayışın kareleri, balıklar, yuvarlanan dişliler. Her biri bir kademede. */
+ function suruler() {
+   const out = [], koy = (s, ad, X, Y, en, o = {}) => { const boy = en * YER[ad][3] / (YER[ad][2] / (o.goz ? 10 : 1)), X0 = s.iner ? X : s.w - X - en; out.push({ ad, s, sol: X0, alt: Y, boy, X0, X1: X0 + en, Y0: Y, Y1: Y + boy, kenar: 0, yas: 0.16, ayna: !s.iner, ...o }); };
+diff --git a/src/world/town-houses.js b/src/world/town-houses.js
+index 67ca8b6..55b6ea4 100644
+--- a/src/world/town-houses.js
++++ b/src/world/town-houses.js
+@@ -93,7 +93,7 @@ const faceOf = (h, name) => { const [a, b] = FACES[name], t = h.yaw ? -1 : 1, r
+  * Resme ayrılan duvarlar (h.mural). Sürücünün hatlar boyunca gerçekten gördüğü duvarlar puanlanır: yakın, karşıdan ve önü açık görülen, büyük duvar kazanır. Yan yüzde bütün duvar,
+  * üst evin sokağa bakan yüzünde kapının üstündeki katlar. Aynı yerde iki resim olmasın diye aralarında GAP metre bırakılır. kit-house.js o parçaya pencere, balkon koymaz.
+  */
+-const MURALS = 15, GAP = 13; // resim sayısı kadar (mural-plan.js): resimsiz kalan ev penceresini geri alır
++const MURALS = 18, GAP = 13;
+ function pickWalls(list) {
+   const eyes = [], all = []; for (const l of LINES) for (let i = 1; i < l.pts.length; i++) { const [a, b] = [l.pts[i - 1], l.pts[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 5)); for (let j = 0; j < n; j++) { const x = a[0] + (b[0] - a[0]) * j / n, z = a[1] + (b[1] - a[1]) * j / n; eyes.push([x, LEVEL[levelAt(x, z)] + 1.7, z, (b[0] - a[0]) / L, (b[1] - a[1]) / L]); } }
+   const open = (x, y, z, X, Y, Z) => { const n = Math.ceil(Math.hypot(X - x, Z - z) / 1.2); for (let i = 1; i < n; i++) { const t = i / n, a = x + (X - x) * t, b = y + (Y - y) * t, c = z + (Z - z) * t; if (b < LEVEL[levelAt(a, c)] - 0.5) return false; for (const h of list) if (b > h.y && b < h.top && Math.abs(a - h.x) < h.w / 2 - 0.02 && Math.abs(c - h.z) < h.d / 2 - 0.02) return false; } return true; };
+diff --git a/src/world/town-murals.js b/src/world/town-murals.js
+index d11aadb..c2cf56a 100644
+--- a/src/world/town-murals.js
++++ b/src/world/town-murals.js
+@@ -17,7 +17,7 @@ export { gradePicture };
+ 
+ // ---------------------------------------------------------------- ağ
+ /** İnen sürücü hep evlerin gölgede kalan kuzey yüzünü görür: oradaki resim bu kadar açık boyanır ki sönük durmasın. */
+-const GOLGE = 1.2;
++const GOLGE = 1.2, YUKARI = [0, 1, 0];
+ class Ag {
+   constructor(layers) { Object.assign(this, { layers, position: [], normal: [], art: [], uv: [], info: [], index: [] }); }
+   /**
+@@ -31,7 +31,7 @@ class Ag {
+   }
+   /** Planın bir satırı. Karo yan yana ve üst üste yinelenir, her ikincisi aynalanır ki örgü tekdüze durmasın. */
+   resim(q) { if (!q.karo) return this.levha(q.s, q.ad, q); const dis = [q.X0, q.X1, q.Y0, q.Y1], b = q.boy; for (let j = 0, y = q.Y0; y < q.Y1 - 0.01; j++, y += b) for (let i = 0, x = q.X0; x < q.X1 - 0.01; i++, x += b) this.levha(q.s, q.ad, { ...q, sol: x, alt: y, X0: x, X1: Math.min(q.X1, x + b), Y0: y, Y1: Math.min(q.Y1, y + b), ayna: (i + j) % 2 > 0, dis }); }
+-  kose(s, X, Y, u, v, e, yas, ton) { const p = [0, 1, 2].map(i => s.o[i] + s.r[i] * X + (i === 1 ? Y : 0) + s.n[i] * 0.012); this.position.push(...p); this.normal.push(...s.n.map(q => Math.round(q * 127)), 1); this.art.push(u, v); this.uv.push(s.u0 + X, s.v0 + p[1] - s.o[1]); this.info.push(...[e, yas, ton * TON * (golgede(s) ? GOLGE : 1)].map(q => Math.round(Math.min(1, q) * 255)), this.layers[s.kat]); }
++  kose(s, X, Y, u, v, e, yas, ton) { const t = s.t || YUKARI, d = s.duvar, p = [0, 1, 2].map(i => s.o[i] + s.r[i] * X + t[i] * Y + s.n[i] * 0.012); this.position.push(...p); this.normal.push(...s.n.map(q => Math.round(q * 127)), 1); this.art.push(u, v); d ? this.uv.push(d.u0 + (p[0] - d.o[0]) * d.r[0] + (p[2] - d.o[2]) * d.r[2], d.v0 + p[1] - d.o[1]) : this.uv.push(s.u0 + X, s.v0 + p[1] - s.o[1]); this.info.push(...[e, yas, ton * TON * (golgede(s) ? GOLGE : 1)].map(q => Math.round(Math.min(1, q) * 255)), this.layers[s.kat]); }
+   ag(o, nx, ny) { for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = o + j * nx + i, d = a + nx; this.index.push(a, a + 1, d + 1, a, d + 1, d); } }
+   bitir() { return { position: new Float32Array(this.position), normal: new Int8Array(this.normal), art: new Float32Array(this.art), uv: new Float32Array(this.uv), info: new Uint8Array(this.info), index: new Uint16Array(this.index) }; }
+ }

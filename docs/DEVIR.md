@@ -3,6 +3,8 @@
 Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi (ya da yapay zekâ) içindir. 26 Aralık 2026'daki durumu anlatır. Mimari `docs/MIMARI.md`, modeller `docs/MODELLER.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir; burada yalnız **ne istendi, ne bitti, ne yarım, sırada ne var** yazar.
 
 ## 0. İkinci oturumun durumu (26 Aralık, 03:10 UTC)
+
+**Yarım işler:** ekiplerin ana dala alınmamış işleri ve notları `docs/devir/yarim/` klasöründedir (önce `OKU.md`).
 Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal: `claude/happy-cori-yyjnyj`.
 
 **Oyuncunun son iki sözü:** (1) bütün modeller 2025 ürünü gibi baştan, tek tek, canlı, downhill'e uygun; (2) gerçekteki parçaların hepsi oyunda olsun, adları ufak değişsin (Fox 34/36/38/40 Kashima, Lyrik, ZEB Ultimate … ; Magura MT7 Pro, MT5; Shimano SLX, Deore, Saint; Ice Tech ve Magura diskler). Kurallar `docs/devir/model-2025.md`, adlar `docs/devir/adlar.md`.
