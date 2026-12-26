@@ -11,7 +11,7 @@ from jf.marka import mark
 
 freze._HARF.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(freze.__file__)), 'harf_amor.json'), encoding='utf8')))
 EYE, HALF, HW = 11.4, 7.8, 15.0  # göz yarıçapı, göz yarı eni, burçlarla birlikte kulağın iç yüzü
-REST = {'coil': 248, 'air': 218, 'mini': 187}  # önizleme ve gölge için gözden göze boy
+REST = {'coil': 248, 'air': 212, 'mini': 187}  # önizleme ve gölge için gözden göze boy
 # Amortisörlerin kendi malzemeleri (adlar çatallarla ortaktır): shaft kaplamalı mil, dialB sıkışma ayarının düğmesi
 material('shaft', ('#e3ad55', .26, .75, 0)); material('dialB', ('#1f62c9', .3, .9, 0))
 
@@ -22,13 +22,13 @@ def eye_hole(): return cyl((-40, 0, 0), (40, 0, 0), 8.0)
 
 
 def bushing(p, w=HALF, washer='rubber'):
-    """Gözün içindeki yatak ve iki yanındaki kademeli burç: çelik bilezik, flanşlı keçe, kulağa dayanan parlak ara halkası. Cıvata kadronundur."""
+    """Gözün içindeki yatak ve iki yanındaki kademeli burç: çelik bilezik, flanşlı keçe, kulağa dayanan siyah ara halkası. Cıvata kadronundur."""
     p.add(lathe([(10.6, w + .1), (EYE + .15, w - .7), (EYE + .15, .7 - w), (10.6, -w - .1)], O, X, 30, 26), 'shock', L0)  # gözün torna yüzü: kenarı köşesiz, pahı ışık alır
     for e in (1, -1):
         v = (e, 0, 0); p.add(lathe([(8.1, w - 1.0), (8.1, w), (7.0, w)], O, v, 15, 30), 'steel', L0); p.add(lathe([(9.9, w - .1), (9.9, w + 1.0), (9.5, w + 1.3), (8.0, w + 1.3)], O, v, 18, 30), washer, L0)
-        p.add(lathe([(8.2, w + 1.0), (8.2, w + 2.1), (6.9, w + 3.2), (6.9, HW), (4.6, HW)], O, v, 17, 30), 'alloy', L0)
-        p.add(lathe([(9.6, w - .1), (9.6, w + 1.1), (8.0, w + 1.2), (6.9, HW), (4, HW)], O, v, 10, 40), 'alloy', L1)
-        p.add(lathe([(8.8, w - .1), (7.0, HW), (0, HW)], O, v, 7, 50), 'alloy', L2); p.add(lathe([(8.6, w - .1), (6.8, HW), (0, HW)], O, v, 4, 60), 'alloy', L3)
+        p.add(lathe([(8.2, w + 1.0), (8.2, w + 1.6), (7.7, w + 1.6)], O, v, 17, 30), 'alloy', L0); p.add(lathe([(7.8, w + 1.0), (7.8, w + 2.3), (6.9, w + 3.2), (6.9, HW), (4.6, HW)], O, v, 17, 30), 'ano', L0)  # siyah ara halkası, dibinde ince parlak çizgi
+        p.add(lathe([(9.6, w - .1), (9.6, w + 1.1), (8.0, w + 1.2), (6.9, HW), (4, HW)], O, v, 10, 40), 'ano', L1)
+        p.add(lathe([(8.8, w - .1), (7.0, HW), (0, HW)], O, v, 7, 50), 'ano', L2); p.add(lathe([(8.6, w - .1), (6.8, HW), (0, HW)], O, v, 4, 60), 'ano', L3)
 
 
 # ---------------------------------------------------------------- torna
@@ -164,6 +164,11 @@ def air_shaft(name, r, plate, L, neck, knob_=None, ring=66, wheels=1, teeth=24):
     rounds(p, [(neck - 1.5, y - .6), (neck, y), (plate - 1.6, y + 1.6), (plate, y + 2.6), (plate, y + 5.6), (plate - .8, y + 6.4), (r + .4, y + 6.6)], [(neck - 1, y - .4), (plate, y + 2), (plate, y + 6), (r - .4, y + 6.6)], 'ano', 0, (32, 17, 12, 7))
     t = y + 6; rounds(p, [*rings(r, (t, ring - 4, ring + 4)), (r, L), (0, L)], [(r + .1, t), (r + .1, 70), (r + .1, L), (0, L)], 'shaft', 0, (34, 18, 13, 7))
     rounds(p, [(r, ring - 1.2), (r + 1.2, ring - .6), (r + 1.2, ring + .6), (r, ring + 1.2)], None, 'rubber', 0, (30, 15, 0, 0), crease=50, keep=2); return p
+
+
+def mouth(p, y, r0=18.6, r1=14.3):
+    """Hava kutusunun ağzı: ince milin çevresini kapatan basamaklı keçe yatağı."""
+    rounds(p, [(r0, y - .4), (r0 - .8, y + 1.0), (17.0, y + 1.4), (17.0, y + 2.4), (16.2, y + 3.0)], [(r0, y - .4), (17.2, y + 1.6), (r1, y + 3.2)], 'ano', 0, (36, 20, 12, 7)); p.add(lathe([(16.3, y + 2.9), (16.0, y + 3.6), (r1, y + 3.6)], O, Y, 34), 'rubber', L0); p.add(lathe([(16.4, y + 2.8), (r1, y + 3.4)], O, Y, 20), 'rubber', L1)
 
 
 def gauge(p, r, y0, step=7.5, font='ince'):

@@ -7,7 +7,8 @@ import { pack } from './packs.js';
  * Pakette her amortisör <ad>.body ve .shaft, yaylıysa .spring ve .yazi (yayın baskısı) parçalarıdır; .yazih haznenin, .yazik hava kutusunun baskısıdır. Yay tablaları ve baskıların ortası meta[ad]'dadır (tools/models/parts/shocks_ortak.py shop).
  * look: malzeme -> [renk, pürüz, metal, vernik]. shock gövde, shockC altın ayarlar ve halkalar, shaft kaplamalı mil, dialB sıkışma düğmesi, spring yay. Parçanın kendi spring, can, trim renkleri bunların yerine geçer.
  */
-const ROX = { shock: ['#303338', 0.33, 0.7], shockC: ['#e6a43c', 0.27, 0.82], shaft: ['#e6a648', 0.27, 0.75], dialB: ['#1763e6', 0.3, 0.7] };
+// Rox: siyah gövde, koyu altın kaplama, turuncu marka, mavi sıkışma ve kırmızı geri tepme düğmesi.
+const ROX = { shock: ['#222326', 0.36, 0.55], shockC: ['#d3203a', 0.28, 0.7], shaft: ['#b9782f', 0.24, 0.9], dialB: ['#1f7fd6', 0.26, 0.75], dialR: ['#d3203a', 0.26, 0.72], printO: ['#f0641e', 0.5, 0] };
 // Rokko: parlak siyah gövde, kırmızı geri tepme, mavi sıkışma; yaylıda krom mil, havalıda siyah gövde. Nordin: mat siyah blok, altın kapak ve halkalar.
 const ROKKO = { shock: ['#222428', 0.26, 0.35, 0.5], shockC: ['#f0242a', 0.34, 0.08], shaft: ['#d3d6da', 0.18, 0.95], dialB: ['#1a6fe0', 0.3, 0.7] }, RAIR = { ...ROKKO, shaft: ['#1b1c1f', 0.2, 0.55, 0.3] };
 const NORDIN = { shock: ['#2c2f34', 0.38, 0.6], shockC: ['#f0b32c', 0.28, 0.62], shaft: ['#c3c6ca', 0.2, 0.95], dialB: ['#1a6fe0', 0.3, 0.7] }, NAIR = { ...NORDIN, shaft: ['#6d7076', 0.28, 0.85] };
@@ -18,7 +19,7 @@ const DVX = { shock: ['#232529', 0.36, 0.45, 0.2], shockC: ['#3fd22f', 0.3, 0.3]
 const MARZANO = { shock: ['#303237', 0.42, 0.5], shockC: ['#e0201f', 0.34, 0.15], shaft: ['#d3d6da', 0.18, 0.95], dialB: ['#cfd3d7', 0.28, 0.85] };
 const kit = (pack, look, ...ids) => Object.fromEntries(ids.map(k => [k, { pack, look }]));
 export const SHOCK = {
-  ...kit('shocks_rox', ROX, 'dhz2', 'hx2', 'hx', 'hsl'), ...kit('shocks_rokko', ROKKO, 'sdc', 'vvc'), ...kit('shocks_rokko', RAIR, 'sda', 'vva'), ...kit('shocks_nordin', NORDIN, 'ttz'), ...kit('shocks_nordin', NAIR, 'ttza'),
+  ...kit('shocks_rox', ROX, 'dhz2', 'hx2', 'hx', 'hov', 'hsl'), ...kit('shocks_rokko', ROKKO, 'sdc', 'vvc'), ...kit('shocks_rokko', RAIR, 'sda', 'vva'), ...kit('shocks_nordin', NORDIN, 'ttz'), ...kit('shocks_nordin', NAIR, 'ttza'),
   ...kit('shocks_cinder', CINDER, 'kit'), ...kit('shocks_cinder', CAIR, 'kita'), ...kit('shocks_xte', XTE, 'sto'), ...kit('shocks_dvx', DVX, 'jad', 'top'), ...kit('shocks_marzano', MARZANO, 'bcr'),
 };
 const DYE = { can: 'shock', trim: 'shockC' };
