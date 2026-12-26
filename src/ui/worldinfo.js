@@ -19,7 +19,7 @@ export const coin = (m, has) => h('i.para.' + MEDAL[m] + (has ? '.var' : ''), ha
 export const wish = n => (!n ? '' : n.left > 0 ? t('{money} more for the {name}', { money: coins(n.left), name: n.name }) : n.level ? t('The {name} opens at level {n}', { name: n.name, n: n.level }) : t('You can afford the {name}', { name: n.name }));
 /** Şehir ve dağ yedi bölgedir. */
 export const REGIONS = [['yukari', mark('Upper Town')], ['cinar', mark('Old Town')], ['carsi', mark('Market and Harbour')], ['dag', mark('Mount Cresta')], ['park', mark('The Quarry')], ['macka', 'Maçka'], ['zeytin', mark('The Old Terraces')]];
-export const region = p => (p.z < -140 ? 'dag' : p.x > 145 ? (p.z > 34 ? 'macka' : 'park') : p.x < -150 ? 'zeytin' : p.z < -24 ? 'yukari' : p.z < 62 ? 'cinar' : 'carsi');
+export const region = p => (p.z < -140 ? 'dag' : p.z > -62 && p.x > 122 && p.x < 160 ? 'macka' : p.x > 145 ? 'park' : p.x < -150 ? 'zeytin' : p.z < -24 ? 'yukari' : p.z < 62 ? 'cinar' : 'carsi');
 
 /** Haritaya konacak yerler: { kind, id, name, x, y, z, done, medal, data }. kind: hat (yarış) | meydan | gecis (transfer) | durak | koli (teslimat) | kapi */
 export function places(ctx) {

@@ -46,6 +46,6 @@ export function exportTransfers(ground, list = TRANSFERS) {
   return list.map(t => {
     const yaw = t.yaw || 0, s = Math.sin(yaw), c = Math.cos(yaw), lip = t.y + (t.kicker?.h || 0);
     const x = t.at[0] - s * 0.5, z = t.at[1] - c * 0.5, y = ground.height(x, z, lip + 0.4), to = t.to, A = to.yaw ?? yaw, S = Math.sin(A), C = Math.cos(A), Y = [-0.5, -0.25, 0, 0.25, 0.5].map(q => ground.height(to.x + S * to.d * q, to.z + C * to.d * q, t.y + 1));
-    return { id: t.id, name: t.name, desc: t.desc, difficulty: t.dif, minSpeed: t.v, hop: !!t.hop, bare: !!t.bare, early: t.early || 0, from: { x, y, z, yaw, w: t.w || (t.kicker ? (t.kicker.w || 2.4) + 0.2 : 3.4), d: 2.4 }, to: { x: to.x, y: Y[2], z: to.z, yaw: A, w: to.w, d: to.d, lo: Math.min(...Y), hi: Math.max(...Y) } }; // lo, hi: basamaklara inilen kutuda zeminin en alçak ve en yüksek yeri
+    return { id: t.id, name: t.name, desc: t.desc, difficulty: t.dif, minSpeed: t.v, hop: !!t.hop, bare: !!t.bare, feat: !!t.feat, early: t.early || 0, from: { x, y, z, yaw, w: t.w || (t.kicker ? (t.kicker.w || 2.4) + 0.2 : 3.4), d: 2.4 }, to: { x: to.x, y: Y[2], z: to.z, yaw: A, w: to.w, d: to.d, lo: Math.min(...Y), hi: Math.max(...Y) } }; // lo, hi: basamaklara inilen kutuda zeminin en alçak ve en yüksek yeri
   });
 }

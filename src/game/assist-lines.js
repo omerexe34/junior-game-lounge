@@ -106,8 +106,8 @@ export function stairRun(world, ground, id) {
  * want: oyuncunun peşinde olduğu transferin kimliği, stick: çubuğu (+ sol), road: izlediği yer oklarının yönü ya da null, lead: okların yolunun d metre ilerisini veren fonksiyon ya da null, fork: oklar patikadan ayrılabilir (yarışta ayrılmaz) (yardım her karede yazar).
  */
 export function createLines({ ground, world, player: P }) {
-  const lines = linesOf(world, ground);
-  const q = {}, o = {}, S = { lines, cur: null, s: 0, u: 0, w: 0, way: 1, transfers: lines.filter(l => l.kind === 'transfer'), trails: lines.filter(l => l.T), want: '', stick: 0, road: null, lead: null, fork: false, find, look }; let i = 0, best = null, bestW = 0, px = 1e9, pz = 0;
+  const all = linesOf(world, ground), lines = all.filter(l => !l.t?.feat); // üçlü (feat) sürücünün kendi işidir: yardım ne hizalar ne kaldırır
+  const q = {}, o = {}, S = { lines, cur: null, s: 0, u: 0, w: 0, way: 1, transfers: all.filter(l => l.kind === 'transfer'), trails: lines.filter(l => l.T), want: '', stick: 0, road: null, lead: null, fork: false, find, look }; let i = 0, best = null, bestW = 0, px = 1e9, pz = 0;
   /** Okların yolu bu transferin iniş yerinden geçmiyor: sokağın üstünden uçan, döneceği sokağı da geçer. */
   const astray = (L, s) => { if (!L.t || !S.lead || S.want === L.id) return false; const p = S.lead(L.lipS - s + Math.hypot(L.t.to.x - L.lipX, L.t.to.z - L.lipZ)); return !!p && Math.hypot(p.x - L.t.to.x, p.z - L.t.to.z) > 8; };
   /** Merdivenden kırılan kalkışa ancak isteyen çekilir: transferi görev edinen, oku o yana giden, çubuğu ya da burnu o yana kıran. Öbür herkes merdivenden iner. */
