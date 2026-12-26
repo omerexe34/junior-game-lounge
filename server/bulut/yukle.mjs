@@ -38,8 +38,8 @@ async function subdomain(id) {
 function wrangler(args, id = '') {
   const r = spawnSync(process.execPath, [here + 'node_modules/wrangler/bin/wrangler.js', ...args], { cwd: here, encoding: 'utf8', timeout: 300e3, env: { ...process.env, CLOUDFLARE_API_TOKEN: token, ...(id && { CLOUDFLARE_ACCOUNT_ID: id }), CI: '1', WRANGLER_SEND_METRICS: 'false', WRANGLER_HIDE_BANNER: 'true' } }); if (r.status !== 0) throw new Error('wrangler: ' + (r.stderr + r.stdout).trim().slice(-1500)); return r.stdout;
 }
-/** Yeni adın ilk açılışı birkaç dakika sürebilir. */
-async function wait(address, version) { const end = Date.now() + 240e3; let last = ''; while (Date.now() < end) { try { const r = await fetch(`https://${address}/health`, { dispatcher, signal: AbortSignal.timeout(10000) }), m = await r.json(); if (m.ok && m.version === version) return ''; last = 'eski sürüm yanıt veriyor'; } catch (e) { last = e.cause?.message || e.message; } await sleep(4000); } return last; }
+/** Yeni adın ilk açılışı birkaç dakika sürebilir; yenilenirken Cloudflare eski nesneyi beş dakikaya dek tutabilir. */
+async function wait(address, version) { const end = Date.now() + +(process.env.BEKLE || 360e3); let last = ''; while (Date.now() < end) { try { const r = await fetch(`https://${address}/health`, { dispatcher, signal: AbortSignal.timeout(10000) }), m = await r.json(); if (m.ok && m.version === version) return ''; last = 'eski sürüm yanıt veriyor'; } catch (e) { last = e.cause?.message || e.message; } await sleep(4000); } return last; }
 
 try {
   await rehearse(); const digest = createHash('sha256'); wrangler(['deploy', '--dry-run', '--outdir', 'dist']); digest.update(readFileSync(here + 'dist/isci.js')); const version = new Date().toISOString().slice(0, 10).replaceAll('-', '.') + '-' + digest.digest('hex').slice(0, 6); console.log(`Paket hazır: sürüm ${version}`);
