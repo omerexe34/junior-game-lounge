@@ -82,7 +82,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     yield;
     b.of('drive');
     // Aktarma
-    const bb = [-o.chainX, o.bb[0], o.bb[1]], ax = [-o.chainX, o.axleR[0], o.axleR[1]]; put(mechPack(kit.crank), kit.crank, { m: at(0, o.bb[0], o.bb[1]), bone: BONE.crank, swap: kit.eye }); put(F.has(kit.ring) ? F : P.drive, kit.ring, { m: at(...bb), bone: BONE.crank }); if (kit.guide) put(P.drive, kit.guide, { m: at(...bb), bone: BONE.frame }); put(P.drive, kit.cass, { m: at(...ax), bone: BONE.wheelR , swap: kit.silver });
+    const bb = [-o.chainX, o.bb[0], o.bb[1]], ax = [-o.chainX, o.axleR[0], o.axleR[1]]; put(mechPack(kit.crank), kit.crank, { m: at(0, o.bb[0], o.bb[1]), bone: BONE.crank, swap: kit.eye }); put(F.has(kit.ring) ? F : P.drive, kit.ring, { m: at(...bb), bone: BONE.crank }); if (kit.guide) put(P.drive, kit.guide, { m: at(...bb), bone: BONE.frame }); put(F.has(kit.cass) ? F : P.drive, kit.cass, { m: at(...ax), bone: BONE.wheelR , swap: kit.silver });
     if (kit.mech) { const M = F.has(kit.mech + '.body') ? F : mechPack(kit.mech); put(M, kit.mech + '.body', { m: at(...ax), bone: !o.fs ? BONE.frame : o.axleOn === 'arm' ? BONE.arm : BONE.stay }); put(M, kit.mech + '.cage', { m: at(...ax), bone: BONE.cage }); }
     const face = mechPack(kit.crank).meta[kit.crank]?.face ?? P.drive.meta.face ?? 0.0855; b.of('pedals'); for (const e of [1, -1]) { const m = at(e * face, o.bb[0], o.bb[1] + e * o.crank); if (e < 0) m.multiply(MIRROR); put(P.drive, kit.pedal, { m, bone: e > 0 ? BONE.pedalL : BONE.pedalR, swap: kit.pedal === 'pedal_comp' ? NYLON : null }); }
     yield;

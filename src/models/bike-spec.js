@@ -37,6 +37,12 @@ const S = {
     P1: [0.0470, 0.0260], P2: [0.0220, -0.0580], P3: [0.2100, 0.0450], P4: [0.3310, 0.0320], P5: [0.1290, -0.0300], P6: [0.2400, 0.1660] },
   yaman: { cs: 0.4605, bb: 0.3697, head: 0.130, fend: [97, 157], fork: 'dh40', shock: 'hx2', axleOn: 'arm', st: [[0.200, -0.0050], [0.300, 0.0040], [0.4445, -0.0565]], seat: [0.598, -0.122], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.0826, -0.0135], P2d: [0.0432, 0.0195], P3: [0.1636, -0.0040], P4: [0.1650, 0.1460], P5: [0.1960, 0.0360], P6: [0.3190, 0.2548] },
+  // Rambler: sele borusunu saran salıncak dik duran yayı tepeden bastırır. Ölçüler oyuncunun fotoğrafından.
+  lodos: { cs: 0.4408, bb: 0.347, head: 0.100, fork: 'dh40', shock: 'dhz2', st: [[0.060, 0.012], [0.150, 0.023], [0.230, 0.023], [0.330, -0.004], [0.4002, -0.0337]], seat: [0.5620, -0.0985], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 30, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
+    P1: [0.0726, -0.0193], P2d: [-0.0150, 0.0675], P3: [0.2491, -0.0698], P4: [0.2348, 0.0279], P5: [0.2771, 0.0882], P6: [0.0611, 0.0440] },
+  // G4: göbekte dişli kutusu. Zincir yüksek ana mildeki makaradan geçer, boş kolu maşaların arasından ikinci makaraya çıkar (tense). Arkada tek dişli vardır; vites kablosu kutuya girer.
+  sis: { cs: 0.4306, bb: 0.3517, head: 0.115, fork: 'dh40', shock: 'dhz2', axleOn: 'arm', idler: 18, bare: false, no2: true, st: [[0.250, 0.010], [0.414, -0.0506]], seat: [0.500, -0.075], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 28, cogs: [25], gear: 0, tense: [0.1200, -0.0500, 0.0243],
+    P1: [0.2006, -0.0258], P2d: [-0.0384, 0.0374], P3: [0.0434, -0.0263], P4: [0.1278, 0.0042], P5: [0.1897, -0.0310], P6: [0.2416, 0.2041] },
   taklaci: { cs: 0.395, bb: 0.326, head: 0.112, fork: 'dj34', shock: 'hsl', axleOn: 'arm', st: [[0, 0.005], [0.316, -0.074]], seat: [0.425, -0.11], hub: 0.0675, chainX: 0.052, crank: 0.17, ring: 30, cogs: [14], gear: 0,
     P1: [0.044, 0.032], P2d: [0.034, 0.030], P3: [0.228, -0.015], P4: [0.2808, -0.0206], P5: [0.228, -0.015], P6: [0.3094, 0.1534] },
   // gap: 29'luk çatal 26'lık tekerin üstünde durur, köprüyle lastiğin arası açıktır (oyuncunun fotoğrafı). Tek dişli, zinciri kısa bir aktarıcı gerer.
@@ -63,7 +69,7 @@ export function makeSpec(item, { fork, shock, bar, show = false } = {}) {
   const bb = [s.bb, -g.wheelbase / 2 + Math.sqrt(s.cs ** 2 - (Rr - s.bb) ** 2)], axleR = [Rr, -g.wheelbase / 2];
   const up = [Math.sin(a), -Math.cos(a)], fwd = [Math.cos(a), Math.sin(a)], more = F.rake - rake0, grow = more * fwd[0] / up[0], a2c = R + g.travelF + gap0 + grow + (s.tall || 0), axleF = [R, g.wheelbase / 2 + more * fwd[1] - grow * up[1]], S0 = [axleF[0] - fwd[0] * F.rake, axleF[1] - fwd[1] * F.rake]; // S0: direksiyon ekseninin dingil hizası
   const along = (d, f = 0) => [S0[0] + up[0] * d + fwd[0] * f, S0[1] + up[1] * d + fwd[1] * f];
-  const o = { ...s, id: item.id, name: item.name, geo: g, forkId, fork: F, shockId: g.shock ? shock?.model || s.shock : null, rise: g.rise + (bar?.rise || 0), R, Rr, hta: a, bb, axleR, axleF, up, fwd, rake: F.rake, S0, a2c, along, legX: F.legX, legZ: F.legZ, stanchion: F.r, dual: !!F.dual, fs: !!g.shock, single: s.cogs.length === 1, bare: s.cogs.length === 1 || !!s.bare,
+  const o = { ...s, id: item.id, name: item.name, geo: g, forkId, fork: F, shockId: g.shock ? shock?.model || s.shock : null, rise: g.rise + (bar?.rise || 0), R, Rr, hta: a, bb, axleR, axleF, up, fwd, rake: F.rake, S0, a2c, along, legX: F.legX, legZ: F.legZ, stanchion: F.r, dual: !!F.dual, fs: !!g.shock, single: s.cogs.length === 1, bare: s.bare ?? s.cogs.length === 1,
     loop: s.loop, head0: along(a2c), head1: along(a2c + s.head), st: s.st.map(p => add(bb, p)), seat: add(bb, show && s.up ? [s.seat[0] + s.up, s.seat[1]] : s.seat), ringR: toothR(s.ring), cogR: toothR(s.cogs[s.gear]), axleOn: s.axleOn || 'stay', shockOn: s.shockOn || 'rock' };
   // Alt bacak: dipte tacın altına değmeyecek kadar kısalır, tekere değmeyecek kadar uzar; ikisi çatışırsa taç kazanır
   const most = a2c - g.travelF - F.seal - F.gap; o.legs = Math.min(most, s.low ?? Math.max(0, R + gap0 - gapF - F.arch - 0.002)); o.leg = y => y + o.legs * clamp((y - STRETCH[0]) / (STRETCH[1] - STRETCH[0]), 0, 1);
@@ -72,6 +78,7 @@ export function makeSpec(item, { fork, shock, bar, show = false } = {}) {
   o.cogGap = s.cogs.length > 9 ? 0.0037 : 0.0044; o.cogX = i => o.chainX + (i - s.gear) * o.cogGap;
   // Avara dişli: yüksek milli kadroda zincir aynakoldan ana mile çıkar, oradan rubleye iner. idler: diş sayısı (mil P1'de) ya da [diş, y, z]
   if (s.idler) { const [t, y, z] = [s.idler].flat(); o.idler = { p: z === undefined ? o.P1 : add(bb, [y, z]), r: toothR(t) }; }
+  if (s.tense) o.tense = { p: add(bb, s.tense), r: s.tense[2] }; // zincirin boş kolunu yukarı kaldıran kılavuz makara: [y, z, r], zincir üstünden geçer
   // Arka aktarıcı makaraları (arka dingile göre)
   if (!o.single) { const big = toothR(s.cogs[0]), long = s.cogs.length > 9; o.jockR = toothR(long ? 13 : 12); o.jock0 = [axleR[0] - Math.max(big * 0.72, o.cogR) - 0.034, axleR[1] + 0.014]; o.jock1 = [o.jock0[0] - (long ? 0.09 : 0.062), o.jock0[1] + 0.028]; if (s.jock) { o.jock0 = add(axleR, s.jock[0]); o.jock1 = add(axleR, s.jock[1]); } }
   return o;
