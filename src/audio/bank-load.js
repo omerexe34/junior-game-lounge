@@ -3,6 +3,7 @@ import { makeDsp } from './dsp.js';
 import { HITS, LOOPS, makeBank, renderHit, renderLoop } from './bank.js';
 import { makeOrnek, openPack } from './ornek.js';
 import { fromBase64 } from '../models/inflate.js';
+import { stocked } from '../core/crate.js';
 import data from '../../assets/ses.bin';
 /**
  * Ses bankasını oyun ipini hiç meşgul etmeden doldurur. Sentez toplamda telefonda 4-5 saniye sürer, yalnız deniz döngüsü bir saniyedir;
@@ -30,7 +31,7 @@ export const workerSource = () => `"use strict";(${serve})((${makeBank})((${make
  * { take(anahtar): hazır örnek ya da null (bir kez verilir), step(ms, molada mı): işçi yoksa burada üretir, done }
  */
 export function loadBank() {
-  let raw = null, pack = null; try { raw = fromBase64(data); if (!openPack(raw).has('tac0')) raw = null; } catch { raw = null; } // paket açılmazsa hepsi sentez
+  let raw = null, pack = null;
   const ready = new Map(), store = { left: bankOrder(), done: false, take(k) { const d = ready.get(k); if (d) ready.delete(k); return d || null; }, step() {} };
   const here = () => { // işçisiz yol
     try { pack = raw && openPack(raw); } catch { pack = null; }
@@ -41,11 +42,13 @@ export function loadBank() {
     };
   };
   let worker = null; const got = new Set(), fall = () => { worker?.terminate(); worker = null; store.left = store.left.filter(q => !got.has(q[0])); here(); };
-  try {
+  const start = () => { try {
+    try { raw = fromBase64(data); if (!openPack(raw).has('tac0')) raw = null; } catch { raw = null; } // paket açılmazsa hepsi sentez
     const url = URL.createObjectURL(new Blob([workerSource()], { type: 'text/javascript' })); worker = new Worker(url);
     worker.onerror = e => { e.preventDefault?.(); fall(); };
     worker.onmessage = ({ data }) => { if (data) { ready.set(data[0], data[1]); got.add(data[0]); return; } store.done = true; store.left = []; worker.terminate(); worker = null; URL.revokeObjectURL(url); };
     worker.postMessage({ list: store.left, pack: raw }); const mute = () => { if (worker && !got.size) fall(); }; setTimeout(() => setTimeout(mute, 500), 12000); // bekçi: ses vermeyen işçi bırakılır, örnekler burada üretilir
-  } catch { fall(); }
+  } catch { fall(); } };
+  if (globalThis.__veri) stocked.then(start, start); else start(); // uygulamada paketler ayrı dosyadır: inmesi beklenir
   return store;
 }

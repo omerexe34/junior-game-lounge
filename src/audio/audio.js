@@ -9,16 +9,16 @@ import { createShots } from './shots.js';
 import { createAmbience } from './ambience.js';
 import { createMusic } from './music.js';
 /**
- * Oyunun bütün sesi: WebAudio sentezi, dosya yok.
+ * Oyunun bütün sesi: WebAudio sentezi ve sürüşün gerçek kayıtları (ornek.js).
  *   createAudio(bus) -> { unlock(), update(dt,{player,view,paused}), setVolume('sound'|'music', 0..1), play(ad) }
  * Ses ağı yüklenirken kurulur (prepare), ses ilk dokunuşta başlar (unlock); öncesinde bütün çağrılar sessizce geçilir.
  * Sesler dünya kurulurken ayrı bir işçide üretilir (bank-load.js). view.cues (life.js) konumlu sesler taşır.
  * opts.helmet: başta kask var mı (kaza sürtmesi). Verilmezse kask takılı sayılır, 'equip' olayıyla güncellenir. opts.bike(): binilen bisikletin katalog kaydı;
- * merdiven ve iniş ona göre duyulur (sert kadro takırdar, uzun süspansiyon tok iner). opts.hub(): takılı arka göbeğin kaydı (hub.js). view.wall: yanlardaki duvarın yakınlığı.
+ * merdiven ve iniş ona göre duyulur (sert kadro takırdar, uzun süspansiyon tok iner). opts.hub(): takılı arka göbeğin kaydı (hub.js). view.wall: yanlardaki duvarın yakınlığı. view.wet: yolun ıslaklığı 0..1 (yağmur).
  */
 const vol = v => { v = clamp(+v || 0, 0, 1); return v * v * 1.25; };
 export function createEngine(ctx, bus, state, o) {
-  const M = createMixer(ctx, o), ride = createRide(M, o.bike, { hub: o.hub, hubVol: () => state.vol.hub ?? 1 }), company = createCompany(M), music = createMusic(M, state.seed), amb = createAmbience(M), sound = state.vol; let duck = 1, heat = 0, combo = 0, late = 0, up = false, open = 0;
+  const M = createMixer(ctx, o), ride = createRide(M, o.bike, { hub: o.hub, hubVol: () => state.vol.hub ?? 1 }), company = createCompany(M), music = createMusic(M, state.seed), amb = createAmbience(M), sound = state.vol; let duck = 1, heat = 0, combo = 0, late = 0, up = false, open = 0, near1 = 0;
   state.note = music.note; state.bike = o.bike; const shots = createShots(M, bus, state); // ödül sesleri müziğin o anki perdesinden çalar
   bus.on('combo', e => { combo = e.state === 'add' ? sat((e.total * e.mult) / 2500) * 0.6 + 0.15 : 0; }); bus.on('transfer', () => { heat = Math.min(1, heat + 0.35); }); bus.on('chain', e => { if (e.phase === 'link') heat = Math.min(1, heat + 0.1 * Math.min(4, e.n)); });
   const musicVol = () => (state.other ? 0 : vol(sound.music) * 0.95); M.sound.value = vol(sound.sound); M.musicVol.value = musicVol();
@@ -41,8 +41,9 @@ export function createEngine(ctx, bus, state, o) {
     update(dt, { player: P, view, paused }) {
       state.player = P; cues(view); late += dt; if (late < 0.024) return; dt = late; late = 0; // sürekli sesler 30-40 Hz'de yeter: ses ipine daha az buyruk gider
       if (show) spin(dt, paused); friends(view?.others, P, !paused); const on = !paused, d = on ? 1 : 0; if (d !== duck) M.duck(duck = d, on ? 0.12 : 0.06);
-      company.update(dt, view?.near, view?.camera, on); if (P) { ride.update(dt, P, on, view?.wall, view?.inside ? 1.35 : 1); if (P.pos) amb.update(dt, P.pos.x, P.pos.y, P.pos.z, view?.hour ?? 17, on); }
+      company.update(dt, view?.near, view?.camera, on); if (P) { ride.update(dt, P, on, view?.wall, view?.inside ? 1.35 : 1, view?.wet || 0); if (P.pos) amb.update(dt, P.pos.x, P.pos.y, P.pos.z, view?.hour ?? 17, on); }
       const riding = P && on && P.mode === 'ride', v = riding ? Math.abs(P.speed) || 0 : 0, air = !!(riding && P.airborne); heat = damp(heat, sat((v - 5) / 9) * 0.62 + (air ? 0.3 : 0) + combo, 0.8, dt);
+      const lead = riding ? Math.max((P.stair?.k || 0) * sat(v / 2), 0.35 * sat((v - 4) / 8)) : 0; if (Math.abs(lead - near1) > 0.08 || (!lead && near1)) M.front(near1 = lead);
       const clear = Math.max(sat(v / 12), heat); if (air !== up || Math.abs(clear - open) > 0.06) M.sky(open = clear, up = air); music.update(dt, on ? heat : heat * 0.3, sound.music > 0.004 && !state.other);
     },
   };
