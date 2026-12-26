@@ -213,6 +213,15 @@ kbd {
 .slow .stick i, .slow .pad.left .face, .slow .pad.right .face { background: var(--kiremit); }
 .slow .stick i .fren { opacity: 1; }
 .slow .stick i .krank { opacity: 0; animation: none; }
+/* Tek tekerin öğüdü başparmağın örtmediği yerde, halkanın tepesindedir. Sarı ok yukarı (ileri it: ön teker kalkar), kiremit ok aşağı (geri çek: iner) */
+.ogut { position: absolute; left: 50%; bottom: 104%; width: 50px; margin-left: -25px; color: var(--gunes); opacity: 0; }
+.ogut svg { display: block; width: 100%; }
+.indir .ogut { color: var(--kiremit); }
+.indir .ogut svg { transform: rotate(180deg); }
+.kaldir .stick, .indir .stick, .kaldir .ogut, .indir .ogut { opacity: 1; }
+.kaldir .ogut, .indir .ogut { animation: it2 .3s infinite alternate ease-in-out; }
+.kaldir .pad.pedal::before, .indir .pad.brake::before { border-color: var(--gunes); opacity: 1; }
+@keyframes it2 { from { transform: translateY(5px); } to { transform: translateY(-5px); } }
 /* Diskler yuvarlak yol levhasıdır: emaye renk, içte beyaz şerit, dışta ince koyu kenar. Sarı zıplar, mavi tek teker, kırmızı fren */
 .pad { --c: #1747a6c4; --k: #fff; position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); opacity: var(--pa, .85); }
 .pad.jump { --c: #ffc629d9; --k: var(--gece); }

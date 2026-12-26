@@ -130,6 +130,9 @@ test('tek teker diski: basılı tutunca sürer, zıpla diskine kayınca zıplar,
     F.move(1, b.x, b.y); assert.ok(!T.manual && T.jump, way); play(900, 60); assert.equal(log.hops, 1, way); if (o.controls) continue;
     F.setMode('ride', true, 1000); play(1000, 60); assert.equal(T.trick, 'oto', way); F.move(1, a.x, a.y); play(1060, 400); assert.ok(T.manual && !T.trick, way); F.setMode('ride', false, 1500); assert.ok(T.manual, 'inerken parmak yerinde'); F.up(1); assert.ok(!T.manual);
   }
+  for (const hand of ['sag', 'sol']) for (const go of [30, 60, 90, 110]) for (const lift of [0, 100, 600]) { // fiske: ne kadar uzun olursa olsun, parmak inişe dek ne kadar durursa dursun, tek teker başlatmaz
+    const { T, F, play, pad } = setup({ hand }), b = pad('jump'), d = hand === 'sol' ? 1 : -1; F.setMode('ride', true, 0); F.down(1, b.x, b.y, 200); play(200, 40); for (let i = 1; i <= 4; i++) { F.move(1, b.x + d * go * i / 4, b.y); play(240 + i * 16, 16); }
+    play(304, lift); F.setMode('ride', false, 310 + lift); play(310 + lift, 400); assert.ok(!T.manual, `${hand} ${go} px, ${lift} ms`); F.up(1); }
   const { T, F, play, pad } = setup(), a = pad('teker'); F.setMode('ride', true, 0); F.down(2, a.x, a.y, 10); play(10, 200); assert.ok(T.manual && !T.trick, 'havada diske basan hareket yapmaz'); F.setMode('crash', false, 300); assert.ok(!T.manual);
 });
 test('fren diski: basınca fren, zıplatmaz; Zıpla diskine kayınca zıplar; havada basılı kalan fren hareket yapmaz', () => {
