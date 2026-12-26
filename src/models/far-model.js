@@ -19,7 +19,7 @@ import { SCALE } from './rider-build.js';
 import { B, BONE_COUNT, SIDE_N } from './rider-rig.js';
 import { simplify } from './simplify.js';
 
-export const TARGET = 2900;
+export const TARGET = 2900, LOW = 1900; // düşük ayarda sahnenin bütün bütçesi 140 bin üçgendir
 const NB = Object.keys(BONE).length, CORE = B.clav, ARM = B.f0a - B.clav, CLOTH = 24, ART = 96; // ARM: bir yanın parmaksız kemik sayısı; CLOTH, ART: örneklenen tuvaller (px): küçük, çünkü her örnek çevresinin ortalaması olsun
 /** Sürücü kemiği -> uzak ağın kemiği. Parmaklar ele katılır. */
 const TO = Array.from({ length: BONE_COUNT }, (_, i) => { if (i < CORE) return NB + i; const s = i >= CORE + SIDE_N ? 1 : 0, k = i - CORE - s * SIDE_N; return NB + CORE + s * ARM + (k < ARM ? k : B.hand - CORE); }), FROM = TO.flatMap((to, i) => (TO.indexOf(to) === i ? [i] : []));
@@ -39,7 +39,7 @@ function* livery(id, o) {
 }
 
 /** Bisikletin ve sürücünün lod 1 ağından ortak bir üçgen çorbası çıkarır, sadeleştirir, boyar. Üreteç (core/slice.js); dönüş BufferGeometry. */
-function* build(loadout, bike, rider) {
+function* build(loadout, bike, rider, target) {
   const parts = [bike.group.children[0], rider.group.children[0]].map(m => m.geometry), P = [], N = [], U = [], S = [], W = [], A = [], grp = [], heavy = [], I = [], tint = [], seen = new Map(), n3 = [0, 0, 0];
   for (const [q, geo] of parts.entries()) {
     const a = geo.attributes, p = a.position.array, n = a.normal.array, m = a.aMix.array, uv = (a.uv || a.aUv).array, idx = geo.index.array, main = geo.userData.main, scale = (q ? SCALE : BIKE_SCALE) / 32767, to = new Int32Array(p.length / 4).fill(-1);
@@ -50,7 +50,7 @@ function* build(loadout, bike, rider) {
     };
     for (let i = 0; i < main; i += 3) { for (let j = 0; j < 3; j++) { const v = idx[i + j]; if (to[v] < 0) to[v] = add(v); I.push(to[v]); } const v = idx[i], w = idx[i + 1], x = idx[i + 2]; tint.push(q * 256 + m[v * 4]); U.push((uv[v * 2] + uv[w * 2] + uv[x * 2]) / 196605, (uv[v * 2 + 1] + uv[w * 2 + 1] + uv[x * 2 + 1]) / 196605, n[v * 2] + n[w * 2] + n[x * 2]); if (i % 2400 === 2397) yield; }
   } yield;
-  const idx = Uint32Array.from(I), pos = Float32Array.from(P), left = yield* simplify({ P: pos, I: idx, group: grp, tint, heavy, target: TARGET }); yield;
+  const idx = Uint32Array.from(I), pos = Float32Array.from(P), left = yield* simplify({ P: pos, I: idx, group: grp, tint, heavy, target }); yield;
 
   // Boya: her üçgene bir renk. Malzemesi kendisinin, deseni küçük tuvalden
   const paint = bike.group.children[0].material.uniforms2.uPal.value.image, art = yield* livery(worn(loadout, 'bike').id, bike.spec); yield; const { g, J, Pn, list, names, spec } = rider.info;
@@ -98,7 +98,7 @@ export function createFarRider({ quality }) {
   return {
     mesh, bike, rider, get dressed() { return dressed; }, get tris() { return dressed ? mesh.geometry.index.count / 3 : 0; },
     *dressing(l) {
-      yield* bike.dressing(l); yield; yield* rider.dressing(l); yield; const geo = yield* build(l, bike, rider); geo.boundingSphere = ball; mesh.geometry.dispose(); mesh.geometry = geo; dressed = true;
+      yield* bike.dressing(l); yield; yield* rider.dressing(l); yield; const geo = yield* build(l, bike, rider, quality.level === 'low' ? LOW : TARGET); geo.boundingSphere = ball; mesh.geometry.dispose(); mesh.geometry = geo; dressed = true;
     },
     /** Hesaplanan duruşu ağa yazar. from: duruşu başka bir çift hesapladıysa (tam model) o. */
     pose(from = this) { const G = from.bike.bones, R = from.rider.rig.skeleton.boneMatrices; for (let i = 0; i < NB; i++) row3(U, i, G[i].elements, 0); for (let i = 0; i < FROM.length; i++) row3(U, TO[FROM[i]], R, FROM[i] * 16); },

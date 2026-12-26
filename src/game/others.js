@@ -12,12 +12,12 @@ import { SEAT_COLOR, createTags } from './other-tags.js';
 
 /**
  * Odadaki öteki sürücülerin çizimi (yerleri net/remotes.js'ten akar). Üç kademe:
- *   yakın   en çok SLOTS kişi, NEAR içinde: oyuncununkiyle aynı bisiklet ve beden modeli
+ *   yakın   en çok iki (düşük ayarda bir) kişi, NEAR içinde: oyuncununkiyle aynı bisiklet ve beden modeli
  *   uzak    herkes: bisikletiyle tek ağ, tek çizim, en çok 2900 üçgen (models/far-model.js); kamerayla oyuncunun arasına giren ya da hattı kopan da bununla, saydam çizilir
  *   işaret  modelin görünmediği uzaklıkta yalnız renkli işaret (other-tags.js)
- * Yeni gelenin modeli karelere yayılarak kurulur, hazır olana dek yerinde adı durur. Duruş hesabı kare başına en çok SLOTS + POSES kişiyedir; ötekilerin yeri yine her karede akar.
+ * Yeni gelenin modeli karelere yayılarak kurulur, hazır olana dek yerinde adı durur. Duruş hesabı kare başına en çok 2 + POSES kişiyedir; ötekilerin yeri yine her karede akar.
  */
-const SLOTS = 2, NEAR = 15, HOLD = 19, POSES = 4, DOLLS = 2, SEEN = { low: 60, mid: 95, high: 150 }; // HOLD: tam modelini bırakacağı uzaklık; DOLLS: aynı anda savrulan beden
+const NEAR = 15, HOLD = 19, POSES = 4, DOLLS = 2, SEEN = { low: 60, mid: 95, high: 150 }; // HOLD: tam modelini bırakacağı uzaklık; DOLLS: aynı anda savrulan beden
 const BUSY = 1.5, CALM = 5, STILL = 10, WAIT = 1.2; // ms: sürerken, dururken, menüdeyken kuruluma ayrılan süre; sn: tam model, bu kadar yakında kalana hazırlanır
 
 export function createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }) {
@@ -38,7 +38,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
 
   /** Odaya ilk girişte: gölgelendiriciler sürüş başlamadan derlenir. */
   async function open() {
-    if (opening) return; opening = true; for (let i = 0; i < SLOTS; i++) slots.push(slot()); const one = person(0); free.push(one); const it = one.far.dressing(DEFAULT_LOADOUT); await new Promise(done => { const go = () => (advance(it, 6) ? done() : setTimeout(go)); go(); });
+    if (opening) return; opening = true; for (let i = 0; i < (quality.level === 'low' ? 1 : 2); i++) slots.push(slot()); const one = person(0); free.push(one); const it = one.far.dressing(DEFAULT_LOADOUT); await new Promise(done => { const go = () => (advance(it, 6) ? done() : setTimeout(go)); go(); });
     const keep = [one.far.mesh, tags.mesh].map(m => [m, m.visible]); for (const [m] of keep) m.visible = true; try { for (const [m] of keep) await renderer.compileAsync(m, camera, scene); } catch (e) { console.warn('öteki sürücüler derlenemedi', e); } for (const [m, v] of keep) m.visible = v; ready = true;
   }
 
