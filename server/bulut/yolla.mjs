@@ -23,6 +23,7 @@ import { open } from './yerel.mjs';
  * Adresi ekrana yazar, dosyaya yazmaz: depo herkese açıktır, adres sahibinin hesap adını taşır. Oyuna derlerken verilir (ONLINE=wss://adres).
  * Hesapta sahibinin başka siteleri olabilir: yalnız wrangler.jsonc'deki ada dokunulur, hesabın workers.dev adı varsa hiç değiştirilmez.
  */
+process.removeAllListeners('warning'); // node:sqlite'ın "deneysel" uyarısı ekranda durmasın
 const here = fileURLToPath(new URL('.', import.meta.url)), API = process.env.CLOUDFLARE_API_BASE_URL || 'https://api.cloudflare.com/client/v4', token = process.env.CLOUDFLARE_API_TOKEN || 'dummy', NAME = /"name": "([\w-]+)"/.exec(readFileSync(here + 'wrangler.jsonc', 'utf8'))[1];
 const job = process.argv[2] || '', sleep = ms => new Promise(ok => setTimeout(ok, ms)), PATIENCE = +(process.env.BEKLE || 360e3);
 const { EnvHttpProxyAgent, fetch } = await import(new URL('./node_modules/undici/index.js', import.meta.url).href).then(m => m.default ?? m, () => ({})), dispatcher = EnvHttpProxyAgent && new EnvHttpProxyAgent();
@@ -107,7 +108,7 @@ const jobs = {
   '--sina': prepare,
   async '--durum'() {
     const address = `${NAME}.${await subdomain(await account())}.workers.dev`, r = await fetch(`${at(address)}/health`, { dispatcher, signal: AbortSignal.timeout(15000) }).catch(e => { throw new Plain(`https://${address} yanıt vermiyor.`, root(e)); }), m = await r.json().catch(() => ({}));
-    if (m.error === 'day') throw new Plain('Sunucu ayakta ama bugünün bedava hakkı bitti: gece 03:00\'te kendiliğinden açılır.'); if (!m.ok) throw new Plain(`https://${address} yanıt vermiyor.`, `${r.status} ${JSON.stringify(m)}`); console.log(`Sunucu çalışıyor: https://${address}\nŞu an ${m.riders} kişi sürüyor, ${m.rooms} oda açık. Sürüm ${m.version}.`);
+    if (m.error === 'day') throw new Plain('Sunucu ayakta ama bugünün bedava hakkı bitti: gece 03:00\'te kendiliğinden açılır.'); if (!m.ok) throw new Plain(`https://${address} yanıt vermiyor.`, `${r.status} ${JSON.stringify(m)}`); console.log(`Sunucu çalışıyor: https://${address}\nŞu an ${m.riders} kişi sürüyor, ${m.rooms} oda açık. Bugünün bedava hakkının %${m.used ?? 0} kadarı kullanıldı. Sürüm ${m.version}.`);
   },
   async '--geri'() {
     const id = await account(), [now, ...old] = await versions(id), to = old.find(v => v.number < now.number); if (!to) throw new Plain(`Dönülecek daha eski bir sürüm yok. ${SAME}`); if (to.step < now.step) throw new Plain(`Önceki sürüm şimdiki veritabanını okuyamaz, dönülmedi. ${SAME} Düzeltilmiş yeni bir sürüm yükle.`);
