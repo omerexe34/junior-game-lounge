@@ -147,7 +147,7 @@ def race(text, gap=17):
     return affinity.affine_transform(shapely.unary_union(out), [1, .26, 0, 1, 0, 0])
 
 _c = lambda *p, w=30: shapely.LineString(p).buffer(w / 2, cap_style='flat', join_style='mitre')
-def kare(text, W=118, gap=215, slant=0.0, w=30):
+def kare(text, W=118, gap=204, slant=0.0, w=30):
     """Köşeleri kırık, kare kesimli dar harfler (geniş aralıkla dizilir); O sıfır gibi bölünür."""
     h, R, k = w / 2, W - w / 2, 26; ring = [(h + k, h), (R - k, h), (R, h + k), (R, 200 - h - k), (R - k, 200 - h), (h + k, 200 - h), (h, 200 - h - k), (h, h + k), (h + k, h)]; L = lambda *p: _c(*p, w=w)
     G = {'C': lambda: L((R, 62), (R, h + k), (R - k, h), (h + k, h), (h, h + k), (h, 200 - h - k), (h + k, 200 - h), (R - k, 200 - h), (R, 200 - h - k), (R, 138)),
