@@ -16,6 +16,8 @@ import { finish } from '../core/slice.js';
 import { wheelSteps } from './wheel.js';
 
 export const PEDAL = { x: 0.1405, top: 0.0125 };
+/** Naylon pedalın gövdesi pedalın rengini alır (pakette siyah plastik yazılıdır). */
+const NYLON = { plastic: 'pedal' };
 const V = (...p) => new THREE.Vector3(...p), M4 = () => new THREE.Matrix4(), at = (x, y, z) => M4().makeTranslation(x, y, z), MIRROR = M4().makeScale(-1, 1, 1), smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** x, y, z eksenleri ve başlangıç noktasından matris. */
 const basis = (x, y, z, p) => M4().makeBasis(x, y, z).setPosition(p);
@@ -77,7 +79,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     // Aktarma
     const bb = [-o.chainX, o.bb[0], o.bb[1]], ax = [-o.chainX, o.axleR[0], o.axleR[1]]; put(P.drive, kit.crank, { m: at(0, o.bb[0], o.bb[1]), bone: BONE.crank }); put(P.drive, kit.ring, { m: at(...bb), bone: BONE.crank }); if (kit.guide) put(P.drive, kit.guide, { m: at(...bb), bone: BONE.frame }); put(P.drive, kit.cass, { m: at(...ax), bone: BONE.wheelR });
     if (kit.mech) { put(P.drive, kit.mech + '.body', { m: at(...ax), bone: !o.fs ? BONE.frame : o.axleOn === 'arm' ? BONE.arm : BONE.stay }); put(P.drive, kit.mech + '.cage', { m: at(...ax), bone: BONE.cage }); }
-    const face = P.drive.meta[kit.crank]?.face ?? P.drive.meta.face ?? 0.0855; b.of('pedals'); for (const e of [1, -1]) { const m = at(e * face, o.bb[0], o.bb[1] + e * o.crank); if (e < 0) m.multiply(MIRROR); put(P.drive, kit.pedal, { m, bone: e > 0 ? BONE.pedalL : BONE.pedalR }); }
+    const face = P.drive.meta[kit.crank]?.face ?? P.drive.meta.face ?? 0.0855; b.of('pedals'); for (const e of [1, -1]) { const m = at(e * face, o.bb[0], o.bb[1] + e * o.crank); if (e < 0) m.multiply(MIRROR); put(P.drive, kit.pedal, { m, bone: e > 0 ? BONE.pedalL : BONE.pedalR, swap: kit.pedal === 'pedal_comp' ? NYLON : null }); }
     yield;
     // Kokpit
     b.of('bar'); put(P.cock, kit.stem, { m: inFork(at(0, stemY, 0)), bone: BONE.steer }); b.of('saddle'); put(P.cock, kit.saddle, { m: seatM, bone: BONE.frame });
