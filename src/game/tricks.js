@@ -59,6 +59,6 @@ export function createTricks({ bus, player: P }) {
       C.lifeK = C.life / life();
     },
     /** Havadayken arayüzde gösterilecek anlık liste */
-    liveText() { if (!P.airborne) return null; const a = air.map(x => x.name), T = P.trick; if (T) a.push(t(TRICKS[T.id].name)); const sp = Math.floor((Math.abs(P.spin) + 0.6) / Math.PI) * 180, fl = Math.floor((Math.abs(P.flip) + 1.2) / TAU); if (fl) a.push(times(fl, P.flip > 0 ? 'Backflip' : 'Frontflip')); if (sp) a.push(String(sp)); return a; },
+    liveText() { if (!P.airborne) return null; const a = air.map(x => x.name), T = P.trick; if (T) a.push(t(TRICKS[T.id].name)); const sp = Math.floor((Math.abs(P.spin) + 0.6) / Math.PI) * 180, fl = Math.floor((Math.abs(P.flip) + 1.2) / TAU); if (fl) a.push(times(fl, P.flip > 0 ? mark('Backflip') : mark('Frontflip'))); if (sp) a.push(String(sp)); return a; },
   };
 }
