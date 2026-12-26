@@ -7,6 +7,10 @@ enum PageCall: Equatable {
     case buzz(Int), pattern([Int], strength: Int)
     case save(json: String, stamp: String)
     case copy(String), share(String)
+    case fileOpen(Int, name: String, type: String), filePart(Int, String)
+    case micAsk, micDenied, mic(Bool)
+    case buy(String), granted(String)
+    case log(String)
 
     init?(_ words: [String]) {
         switch (words.first, words.count) {
@@ -21,6 +25,31 @@ enum PageCall: Equatable {
         case ("save", 3): self = .save(json: words[1], stamp: words[2])
         case ("copy", 2): self = .copy(words[1])
         case ("share", 2): self = .share(words[1])
+        case ("fileOpen", 4): guard let id = Int(words[1]) else { return nil }; self = .fileOpen(id, name: words[2], type: words[3])
+        case ("filePart", 3): guard let id = Int(words[1]) else { return nil }; self = .filePart(id, words[2])
+        case ("micAsk", 1): self = .micAsk
+        case ("micDenied", 1): self = .micDenied
+        case ("mic", 2): self = .mic(words[1] == "true")
+        case ("buy", 2): self = .buy(words[1])
+        case ("granted", 2): self = .granted(words[1])
+        case ("log", 2): self = .log(words[1])
+        default: return nil
+        }
+    }
+}
+
+/// Sayfanın yanıtını beklediği sorular (kopru.js `ask`): prompt olarak gelir, yanıtı da yazıdır.
+enum PageQuestion: Equatable {
+    case paste, link
+    case fileShare(Int, parts: Int), fileKeep(Int, parts: Int)
+
+    init?(_ name: String, _ value: String?) {
+        let n = (value ?? "").split(separator: ",").compactMap { Int($0) }
+        switch (name, n.count) {
+        case ("paste", _): self = .paste
+        case ("link", _): self = .link
+        case ("fileShare", 2): self = .fileShare(n[0], parts: n[1])
+        case ("fileKeep", 2): self = .fileKeep(n[0], parts: n[1])
         default: return nil
         }
     }

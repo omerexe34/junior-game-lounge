@@ -3,21 +3,18 @@ import WebKit
 /// Sayfanın istediği her dosya buradan geçer: `jf://localhost/...` adresleri uygulamanın içindeki `www` klasöründen okunur. Ağa hiç çıkmaz, bizde olmayan her adres 404 alır.
 @MainActor final class GameFiles: NSObject, WKURLSchemeHandler {
     private static let chunk = 1 << 20
-    private let folder: URL, server: String
+    private let folder: URL
     /// Süren istekler. WebKit vazgeçtiği isteğin nesnesine bir daha dokunan uygulamayı düşürür: okunan parça ancak isteği hâlâ buradaysa verilir.
     private var open: Set<ObjectIdentifier> = []
 
-    init(folder: URL, server: String) {
-        self.folder = folder
-        self.server = server
-    }
+    init(folder: URL) { self.folder = folder }
 
     func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
         guard let url = task.request.url else { return task.didFailWithError(URLError(.badURL)) }
         guard let name = GamePack.file(at: url), let file = try? FileHandle(forReadingFrom: folder.appendingPathComponent(name)), let size = try? file.seekToEnd() else {
             return answer(task, url, 404, ["Content-Type": "text/plain", "Content-Length": "0"])
         }
-        let slice = GamePack.slice(task.request.value(forHTTPHeaderField: "Range"), of: Int(size)), fields = GamePack.headers(for: name, size: Int(size), slice: slice, server: server)
+        let slice = GamePack.slice(task.request.value(forHTTPHeaderField: "Range"), of: Int(size)), fields = GamePack.headers(for: name, size: Int(size), slice: slice)
         switch slice {
         case .all: send(task, file, 0..<Int(size)) { self.head(task, url, 200, fields) }
         case .part(let part): send(task, file, part) { self.head(task, url, 206, fields) }

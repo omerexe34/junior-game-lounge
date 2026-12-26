@@ -46,20 +46,18 @@ enum GamePack {
         }
     }
 
-    static func headers(for file: String, size: Int, slice: Slice, server: String) -> [String: String] {
+    static func headers(for file: String, size: Int, slice: Slice) -> [String: String] {
         var fields = ["Content-Type": type(of: file), "Accept-Ranges": "bytes", "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"]
         switch slice {
         case .all: fields["Content-Length"] = String(size)
         case .part(let part): fields["Content-Length"] = String(part.count); fields["Content-Range"] = "bytes \(part.lowerBound)-\(part.upperBound - 1)/\(size)"
         case .outside: fields["Content-Length"] = "0"; fields["Content-Range"] = "bytes */\(size)"
         }
-        if file.hasSuffix(".html") { fields["Content-Security-Policy"] = policy(server: server) }
+        if file.hasSuffix(".html") { fields["Content-Security-Policy"] = policy }
         return fields
     }
 
-    /// Sayfa yalnız kendi dosyalarını okur; ağda bir tek oyun sunucusuna, o da ayarlanmışsa, şifreli bağlanır. server: "ad" ya da "ad:kapı", boşsa hiçbir yere.
-    static func policy(server: String) -> String {
-        let own = "'self' data: blob:", net = server.isEmpty ? own : "\(own) https://\(server) wss://\(server)"
-        return "default-src \(own) 'unsafe-inline' 'wasm-unsafe-eval'; connect-src \(net); object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'none'"
-    }
+    /// Sayfanın kuralı; Android kabuğununkiyle aynıdır (GameWeb.java, tests/ios-kabuk.test.mjs karşılaştırır). Resim, betik ve yazı tipi hiçbir zaman dışarıdan gelmez;
+    /// ağa yalnız birlikte sürüş için ve yalnız şifreli bağlanılır. Hangi sunucuya gidileceğini oyun bilir (src/net/config.js): WKWebView, Android'deki gibi istek istek seçtirmez.
+    static let policy = "default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: https: wss:; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"
 }
