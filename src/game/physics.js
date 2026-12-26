@@ -251,7 +251,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
 
       // Yön
       const bar = clamp(input.steer, -1, 1), undo = bar * P.steer < 0 || Math.abs(bar) < Math.abs(P.steer); // bırakınca ve ters kırınca daha da çabuk: gidon parmağın ardında kalmaz
-      P.steer = damp(P.steer, bar, (undo ? 22 : 14) + st.agility * 0.06, dt);
+      P.steer = damp(P.steer, bar, (undo ? 26 : 20) + st.agility * 0.06, dt);
       const lat = G * gripK * (0.62 + st.agility * 0.005 + st.grip * 0.002) * (1 + clamp(Math.abs(sb) * 1.3, 0, 1)), arc = 1 - 0.45 * P.manual, yr0 = arc * Math.min(2.9, lat / Math.max(av, 1.2)) * sat(av / 1.4) * (drift ? 1.7 : 1);
       P.turnMax = arc * Math.min(2.9, lat / Math.max(av, 1.2)); P.hold = Math.min(lat, tyre); P.vmax = vmax; P.pop = (3.6 + st.jump * 0.0165) * P.rules.lift; P.hard = (8 + st.susp * 0.042 + st.guard * 0.018) * 1.12 * P.rules.fall; P.stair.calm = sat(st.calm || 0);
       const yawRate = P.steer * yr0 * (vf < -0.1 ? -1 : 1); P.yaw = wrap(P.yaw + yawRate * dt);
@@ -263,7 +263,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
         const rx = P.pos.x - f.x * hb, rz = P.pos.z - f.z * hb; P.yaw = wrap(P.yaw + input.pivot * 2.7 * dt); fwd(); P.pos.x = rx + f.x * hb; P.pos.z = rz + f.z * hb;
       }
       // Yatış niyeti izler, gidonu değil: beden viraja teker dönmeden yatar. Bisikletin ağırlığı vardır: birden değil, hızlanarak yatar, bir yandan öbürüne saniyenin üçte birinde geçer
-      const tilt = clamp(Math.atan(vf * bar * yr0 * (vf < -0.1 ? -1 : 1) / G) * 1.05, -0.95, 0.95); leanV = clamp((leanV + (tilt - P.lean) * 330 * dt) / (1 + 32 * dt + 330 * dt * dt), -6.4, 6.4); P.lean = clamp(P.lean + leanV * dt, -1, 1);
+      const tilt = clamp(Math.atan(vf * bar * yr0 * (vf < -0.1 ? -1 : 1) / G) * 1.05, -0.95, 0.95); leanV = clamp((leanV + (tilt - P.lean) * 480 * dt) / (1 + 38 * dt + 480 * dt * dt), -8, 8); P.lean = clamp(P.lean + leanV * dt, -1, 1);
 
       // Yunuslama: yüzeye otur; tek tekerde denge modeli söyler (gövde arka tekerin değdiği yerin çevresinde döner), düşük hızda burun düşer
       ctl.hold = !!input.manual && contactR && sinceJump > 0.3; ctl.gas = !!(input.gas ?? input.pedal); ctl.brake = brake; ctl.speed = vf; ctl.mat = P.mat; ctl.stair = P.stair.k; ctl.agile = nimble(gm); ctl.level = P.rules.teker;

@@ -70,8 +70,8 @@ export function createCamera({ camera, ground, input, reduced = false }) {
     turn = snap || flying ? 0 : damp(turn, clamp(P.steer || 0, -1, 1) * 0.12 * sat(hs / 5), 2.6, dt);
     const A = P.ahead; if (A && A.w > 0 && !flying) { const e = wrap(A.yaw - to); to += clamp(e, -0.7, 0.7) * 0.5 * A.w * (turn * e < -0.01 ? 0.3 : 1); }
     if (snap) { yaw = to; spin = 0; return; }
-    const e = wrap(to + turn - yaw), k = lerp(1.1, 3.1, smooth(0.08, 0.8, Math.abs(e))) * (P.airborne ? 0.7 : 1);
-    spin = damp(spin, clamp(e * k, -SPIN_MAX, SPIN_MAX), 12, dt); yaw = wrap(yaw + spin * dt);
+    const e = wrap(to + turn - yaw), k = lerp(1.5, 4.2, smooth(0.06, 0.6, Math.abs(e))) * (P.airborne ? 0.7 : 1);
+    spin = damp(spin, clamp(e * k, -SPIN_MAX, SPIN_MAX), 14, dt); yaw = wrap(yaw + spin * dt);
   }
 
   /* ---- Odak ve eğim ---- */
