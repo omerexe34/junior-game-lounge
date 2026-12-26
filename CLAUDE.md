@@ -1,4 +1,4 @@
-# Junior Freeride
+# Stepdown Freeride (eski adı Junior Freeride)
 
 Merdiven şehrinde geçen açık dünya freeride bisiklet oyunu. three.js, düz ES modülleri; Android kabuğu `android/`, sunucu `server/`.
 

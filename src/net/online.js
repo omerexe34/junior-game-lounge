@@ -129,7 +129,7 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
   return {
     /** Sunucuyu bulan (server.js). */ server: finder, get address() { return finder.address; },
     /** Odaya çağıran hazır söz: { code, link, text } ya da odada değilse null. */
-    invitation() { if (!room) return null; const link = inviteLink(finder.address, room.code); return { code: room.code, link, text: t('Ride with me in Junior Freeride. Room {code}', { code: room.code }) + '\n' + link }; },
+    invitation() { if (!room) return null; const link = inviteLink(finder.address, room.code); return { code: room.code, link, text: t('Ride with me in Stepdown Freeride. Room {code}', { code: room.code }) + '\n' + link }; },
     /** Davet bağlantısıyla gelindi. Sunucu aynıysa ya da bilinen sunucu yoksa doğrudan odaya; başkaysa invite { code, name } olur, oyuncu accept ya da refuse der. Dönen: bağlantı bizim mi. */
     invited(link) { const i = readInvite(link); if (!i) return false; if (!finder.address || i.server === finder.address) come(i); else if (i.code) { invite = { ...i, name: nameOf(i.server) }; tell('invite'); } return true; },
     get invite() { return invite && { code: invite.code, name: invite.name }; }, accept: () => (invite ? come(invite) : Promise.resolve(false)), refuse() { invite = null; tell('invite'); },

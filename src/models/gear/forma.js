@@ -66,7 +66,7 @@ export function paintJersey(g, item, W, H, P) {
         const L = Array.from({ length: 13 }, (_, n) => { const t = n / 12, u = 1 - t; return [u * u * A[0] + 2 * u * t * M[0] + t * t * x * k, u * u * A[1] + 2 * u * t * M[1] + t * t * y]; });
         poly(g, [...L, [x * k, -0.2], [0.4 * k, -0.2], [0.4 * k, A[1]]], b); line(g, L, 0.0085, paper);
       } });
-      strip(p, hem(p, -0.03), hem(p, 0.03), b); strip(p, hem(p, 0.036), hem(p, 0.043), paper); if (front) local(p, () => word(g, print('JUNIOR')[0], 0.004, 0.116, 0.046, { skew: 0.16, fill: b, max: 0.185 }));
+      strip(p, hem(p, -0.03), hem(p, 0.03), b); strip(p, hem(p, 0.036), hem(p, 0.043), paper); if (front) local(p, () => word(g, print('STEPDOWN')[0], 0.004, 0.116, 0.046, { skew: 0.16, fill: b, max: 0.185 }));
     });
   } else if (pat === 'stripe') { // çizgiler altta eteğe koşut, göğüste yatay
     torso((p, front) => { const y = s => hem(p, 0).map(h => h + (1.4 - h) * s); for (let i = 0; i < 10; i++) strip(p, y(0.023 + i * 0.096), y(0.064 + i * 0.096), b); if (front) local(p, () => word(g, print('LAGOON')[0], 0.085, 0.045, 0.014, { fill: b, set: 'text', max: 0.08 })); });
@@ -75,7 +75,7 @@ export function paintJersey(g, item, W, H, P) {
     const fade = (p, q0, q1, stops) => { const q = g.createLinearGradient(...at(p.orta, q0), ...at(p.orta, q1)); for (const [t, c] of stops) q.addColorStop(t, c); g.fillStyle = q; g.fillRect(0, 0, W, H); };
     torso(p => { fade(p, 1.36, 0.92, [[0, a], [0.3, a], [1, b]]); local(p, L => { const r = rng(3); for (let i = 0; i < 110; i++) { const x = -0.34 + r() * 0.68, y = 0.16 + r() * (L - 0.1), w = 0.012 + r() * 0.085, h = 0.003 + r() * 0.011; g.globalAlpha = 0.14 + r() * 0.3; poly(g, [[x, y], [x + w, y - w * 0.32], [x + w + h, y - w * 0.32], [x + h, y + h * 0.3]], r() < 0.55 ? b : '#f4fbf7'); } g.globalAlpha = 1; }); });
     sleeve(p => { fade(p, p.end * 0.18, p.end * 0.95, [[0, a], [1, b]]); local(p, L => { const r = rng(8); for (let i = 0; i < 46; i++) { const x = 0.06 + r() * L, y = -0.22 + r() * 0.44, w = 0.02 + r() * 0.06; g.globalAlpha = 0.16 + r() * 0.26; poly(g, [[x, y], [x + w, y - 0.014], [x + w, y - 0.009], [x, y + 0.006]], r() < 0.5 ? b : '#f4fbf7'); } g.globalAlpha = 1; }); });
-    torso((p, front) => { if (front) local(p, () => word(g, print('JUNIOR')[0], 0, 0.125, 0.056, { skew: 0.16, fill: paper, stroke: b, lw: 0.009, max: 0.26 })); });
+    torso((p, front) => { if (front) local(p, () => word(g, print('STEPDOWN')[0], 0, 0.125, 0.056, { skew: 0.16, fill: paper, stroke: b, lw: 0.009, max: 0.26 })); });
   } else if (pat === 'block') { // gövdeyi eğik saran tek sınır: solda alçak, sağda yüksek
     const y = d => [0.985 + d, 1.045 + d, 1.105 + d]; torso((p, front) => { strip(p, 0.7, y(0), b); strip(p, y(0.014), y(0.030), '#f3eee2'); if (front) local(p, () => word(g, print('EMBER')[0], 0, 0.12, 0.062, { skew: 0.16, fill: '#f3eee2', max: 0.26 })); });
     sleeve(p => { const L = p.end; strip(p, L * 0.36, L + 0.05, b); strip(p, L * 0.33, L * 0.36, '#f3eee2'); strip(p, L * 0.84, L * 0.88, a); });
@@ -83,10 +83,10 @@ export function paintJersey(g, item, W, H, P) {
     const w = 0.052; // qs: kenar ölçüleri (son nokta kol evinde), d: panonun qs başındaki genişliği
     const side = (p, qs, d) => [0, 1].forEach(i => { const edge = o => [...qs.slice(0, -1).map((q, n) => inset(p, i, q, o + d + (w - d) * n / (qs.length - 1))), at(p.e[i], w + o)]; poly(g, [...qs.map(q => inset(p, i, q, -0.03)), ...p.e[i].filter(e => e[0] < w).map(e => e.slice(1)), ...edge(0).reverse()], b); line(g, edge(0.0095), p.m * 0.0032, b); });
     torso(p => side(p, [p.edge[0] - 0.02, 0.95, 1.02, 1.1, 1.18, 1.24, 1.3], w)); sleeve(p => { const L = p.end; side(p, [L * 0.6, L * 0.5, L * 0.4, L * 0.3, 0.12, 0.085], 0.034); strip(p, L * 0.5, L * 0.54, b); strip(p, L * 0.58, L + 0.05, b); });
-    torso((p, front) => { if (front) local(p, () => { word(g, print('JUNIOR')[0], 0, 0.115, 0.056, { skew: 0.16, fill: ink, max: 0.255 }); g.fillStyle = '#d9532c'; g.fillRect(-0.1, 0.15, 0.2, 0.0065); word(g, 'FREERIDE', 0, 0.173, 0.02, { fill: ink, set: 'text', max: 0.18 }); }); });
+    torso((p, front) => { if (front) local(p, () => { word(g, print('STEPDOWN')[0], 0, 0.115, 0.056, { skew: 0.16, fill: ink, max: 0.255 }); g.fillStyle = '#d9532c'; g.fillRect(-0.1, 0.15, 0.2, 0.0065); word(g, 'FREERIDE', 0, 0.173, 0.02, { fill: ink, set: 'text', max: 0.18 }); }); });
   }
   if (pat !== 'plain' && pat !== 'stripe') torso((p, front) => { // sırt: isim ve numara
-    if (front) return; const two = pat === 'raglan', under = pat === 'fade' ? b : pat === 'block' ? '#17181a' : two ? paper : a, f = pat === 'logo' ? ink : two ? b : paper, n = print('JUNIOR')[0]; local(p, () => { word(g, n === 'KOR' ? 'JUNIOR' : n, 0, 0.115, 0.046, { skew: 0.16, fill: f, stroke: under, lw: 0.008, max: 0.27 }); word(g, no, 0, 0.29, 0.205, { skew: 0.08, fill: f, stroke: under, lw: 0.014, max: 0.3 }); });
+    if (front) return; const two = pat === 'raglan', under = pat === 'fade' ? b : pat === 'block' ? '#17181a' : two ? paper : a, f = pat === 'logo' ? ink : two ? b : paper, n = print('STEPDOWN')[0]; local(p, () => { word(g, n === 'KOR' ? 'STEPDOWN' : n, 0, 0.115, 0.046, { skew: 0.16, fill: f, stroke: under, lw: 0.008, max: 0.27 }); word(g, no, 0, 0.29, 0.205, { skew: 0.08, fill: f, stroke: under, lw: 0.014, max: 0.3 }); });
   });
   // manşet, dikiş izleri, fitilli yaka şeridi
   const shade = dark(a, 0.55), join = (p, i, top) => [...p.k[i].filter(q => q[0] < top).map(q => q.slice(1)), ...p.e[i].map(q => q.slice(1)), ...p.k[i].filter(q => q[0] > 1.4).map(q => q.slice(1))];

@@ -157,9 +157,9 @@ export const ITEMS = [
   { slot: 'pads', id: 'pa_sert', name: 'Uzun dizlik', price: 1900, desc: 'Diz ve kaval kemiği', style: 'hard', guard: 12, colors: ['#1a1c1f', '#d9532c'] },
   { slot: 'pads', id: 'pa_beyaz', name: 'Uzun dizlik beyaz', price: 2000, desc: 'Diz ve kaval kemiği', style: 'hard', guard: 12, colors: ['#efece3', '#1773b8'] },
 
-  // pattern: 'plain' | 'raglan' | 'stripe' | 'fade' | 'block' | 'logo'; sleeve 'short'|'long'; print: göğüs yazısı, no: sırt numarası (yoksa JUNIOR / 34)
+  // pattern: 'plain' | 'raglan' | 'stripe' | 'fade' | 'block' | 'logo'; sleeve 'short'|'long'; print: göğüs yazısı, no: sırt numarası (yoksa STEPDOWN / 34)
   // Oyuncu ekranda hep sırtından görünür: bedava forma da kasabanın taş ve sıva renklerinden (#b9b3a4 dolayı) uzak iki büyük renk taşır.
-  { slot: 'jersey', id: 'je_tisort', name: 'Junior T-shirt', price: 0, sleeve: 'short', pattern: 'raglan', no: '7', colors: ['#f7b718', '#1747a6'] },
+  { slot: 'jersey', id: 'je_tisort', name: 'Stepdown T-shirt', price: 0, sleeve: 'short', pattern: 'raglan', no: '7', colors: ['#f7b718', '#1747a6'] },
   { slot: 'jersey', id: 'je_simit', name: 'Bakery T-shirt', price: 250, sleeve: 'short', pattern: 'plain', print: ['FRESH', 'BREAD'], colors: ['#f3ead6', '#c8502b'] },
   { slot: 'jersey', id: 'je_koyu', name: 'Garage T-shirt', price: 250, sleeve: 'short', pattern: 'plain', print: ['GARAGE', '48'], colors: ['#24262b', '#c9c2b0'] },
   { slot: 'jersey', id: 'je_cizgi', name: 'Sailor stripes', price: 450, sleeve: 'long', pattern: 'stripe', colors: ['#f3efe4', '#1c3f73'] },
@@ -170,7 +170,7 @@ export const ITEMS = [
   { slot: 'jersey', id: 'je_zeytin', name: 'Olive jersey', price: 1300, sleeve: 'long', pattern: 'block', print: 'TERRACE', no: '10', colors: ['#7d8c3c', '#2a3324'] },
   { slot: 'jersey', id: 'je_begonvil', name: 'Blossom jersey', price: 1400, sleeve: 'long', pattern: 'fade', print: 'BLOSSOM', no: '07', colors: ['#e0508f', '#4b1f5c'] },
   { slot: 'jersey', id: 'je_emaye', name: 'Enamel jersey', price: 1500, sleeve: 'long', pattern: 'logo', print: 'COAST', no: '48', colors: ['#1747a6', '#fbf7ee'] },
-  { slot: 'jersey', id: 'je_junior', name: 'Junior jersey', price: 2200, sleeve: 'long', pattern: 'logo', colors: ['#f2c230', '#17181a'], level: 3 },
+  { slot: 'jersey', id: 'je_junior', name: 'Stepdown jersey', price: 2200, sleeve: 'long', pattern: 'logo', colors: ['#f2c230', '#17181a'], level: 3 },
   { slot: 'jersey', id: 'je_siyah', name: 'Midnight jersey', price: 1500, sleeve: 'long', pattern: 'logo', colors: ['#1a1c20', '#e9e2d0'] },
 
   { slot: 'pants', id: 'pt_junior', name: 'Striped shorts', price: 0, style: 'short', stripe: true, colors: ['#1c2a47', '#ff6a1f'] },

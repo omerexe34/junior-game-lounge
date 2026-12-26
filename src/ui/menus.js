@@ -19,7 +19,7 @@ const crowd = ctx => (ctx.net?.room ? tn('{n} rider here|{n} riders here', ctx.n
 /** Başlık: oyunun adı yükleme ekranındaki yerinde (index.html), altta dört yol; ortası sürücünün ve merdivenindir. */
 export function createTitle(ctx) {
   const hint = h('p.keyhint'), exit = corner(ctx, 'kapat', t('Quit'), () => ctx.native?.exit?.()), where = h('small'), room = h('small'), user = corner(ctx, 'kisi', t('Account'), () => ctx.open('account'));
-  const el = h('section.screen.title', { 'aria-label': t('Title screen') }, h('div.marka', { role: 'img', 'aria-label': 'Junior Freeride', svg: LOGO }), h('div.kose', null, user, corner(ctx, 'dunya', t('Language'), () => ctx.open('lang')), corner(ctx, 'ayar', t('Settings'), () => ctx.open('settings')), exit), hint,
+  const el = h('section.screen.title', { 'aria-label': t('Title screen') }, h('div.marka', { role: 'img', 'aria-label': 'Stepdown Freeride', svg: LOGO }), h('div.kose', null, user, corner(ctx, 'dunya', t('Language'), () => ctx.open('lang')), corner(ctx, 'ayar', t('Settings'), () => ctx.open('settings')), exit), hint,
     h('div.yollar', null, plate(ctx, t('Garage'), () => ctx.open('garage')), plate(ctx, t('Online'), () => ctx.open('online'), room), plate(ctx, t('Challenges'), () => ctx.open('missions'))), main(ctx, t('Ride'), () => ctx.ride(), where));
   function open() {
     exit.hidden = !ctx.native?.present; user.hidden = !ctx.net?.account; // tarayıcı sekmesini oyun kapatamaz

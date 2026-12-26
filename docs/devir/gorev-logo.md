@@ -1,0 +1,12 @@
+# Task "logo": Stepdown Freeride
+
+The player chose the name on 26 December, 17:44 UTC: "Let it be Stepdown Freeride. And set up a logo, a very good logo." No "Junior" any more. A step-down is the jump that lands lower than it starts; the game is a bike flying down city stairs.
+
+**What it must do**
+- One idea, seen in half a second: the drop from step to step, and flight. Two lines: STEPDOWN is the hero, FREERIDE is second. The name reads at once for a ten year old in any country, also at 150 px width.
+- Looks like the logo of a big paid mobile sports game or a real bike brand of 2025: own drawn or strongly reworked letters (not a font simply typed), exact optical spacing, clean joints, a silhouette that is recognised as a pure black shape. No gradients, glow, bevel, chrome, splashes, mountains, shields, wings. No likeness to a real brand or another game.
+- Belongs to the game's world: enamel blue #1747a6, warm yellow #ffc629, brick red, white, dark ink #14202b. Works on the bright title picture, on dark, on white, and in one colour (jersey, helmet, frame sticker, laser on metal).
+- A mark for the app icon: the same idea without words, clear at 48 px next to other games, survives round and square masks (safe circle 66 of 108), no letters smaller than half the icon.
+- Vector paths only, at most 9 KB for the logo, no fonts needed at run time, no ids that clash.
+
+**Where it goes:** `tools/arayuz/logo.py` writes `src/ui/logo.js` (title, loading page); `tools/android/icon.svg` and `icons.mjs` write all app icons, splash and shop icon; name on jerseys through `print('STEPDOWN')`.

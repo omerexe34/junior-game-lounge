@@ -175,7 +175,7 @@ final class Bridge {
     // --- Kayıt taşıma: kod panodan gider gelir. Sayfanın kendi pano izni WebView sürümüne göre değişir, bu değişmez. ---
 
     @JavascriptInterface public boolean copy(String text) {
-        try { clipboard.setPrimaryClip(ClipData.newPlainText("Junior Freeride", text)); return true; }
+        try { clipboard.setPrimaryClip(ClipData.newPlainText("Stepdown Freeride", text)); return true; }
         catch (RuntimeException e) { return false; } // pano kapalı
     }
 

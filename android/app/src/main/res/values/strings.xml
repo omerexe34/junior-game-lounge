@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Kaynak dil İngilizce; çeviriler values-<dil>/strings.xml. Dil eklenince xml/locales_config.xml de büyür (tests/dil.test.mjs denetler). -->
 <resources>
-    <string name="app_name" translatable="false">Junior Freeride</string>
+    <string name="app_name" translatable="false">Stepdown Freeride</string>
 
     <!-- Oyun açılamazsa görünen ekran -->
     <string name="no_webview_title">Update needed</string>

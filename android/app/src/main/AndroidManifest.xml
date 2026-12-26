@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Junior Freeride Android kabuğu.
+  Stepdown Freeride Android kabuğu.
   Sayfa ve bütün varlıklar uygulamanın içinden verilir (GameWeb.java); oyun internetsiz de aynıdır. İnternet izni yalnız birlikte sürüş
   içindir: GameWeb oyunun söylediği sunucudan başkasına yol vermez, şifresiz bağlantı kapalıdır.
 -->

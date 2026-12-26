@@ -1,4 +1,4 @@
-# Junior Freeride
+# Stepdown Freeride
 
 Açık dünya freeride bisiklet oyunu: merdiven şehri Scalara’da basamak basamak in, damdan dama transfer at, dağda downhill sür, para kazanıp bisikletini ve donanımını topla. Oyna deyince bir tepeden yokuş aşağı başlarsın; dibe varınca **Yukarı çık** seni sıradaki tepeye götürür.
 

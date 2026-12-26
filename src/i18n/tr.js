@@ -782,7 +782,7 @@ export default {
   'Raw aluminium': 'Ham alüminyum',
 
   // Dükkân: formalar
-  'Junior T-shirt': 'Junior tişört',
+  'Stepdown T-shirt': 'Stepdown tişört',
   'Bakery T-shirt': 'Fırın tişörtü',
   'Garage T-shirt': 'Garaj tişörtü',
   'Sailor stripes': 'Denizci çizgili',
@@ -793,7 +793,7 @@ export default {
   'Olive jersey': 'Zeytin forması',
   'Blossom jersey': 'Begonvil forması',
   'Enamel jersey': 'Emaye forması',
-  'Junior jersey': 'Junior forması',
+  'Stepdown jersey': 'Stepdown forması',
   'Midnight jersey': 'Gece forması',
 
   // Dükkân: pantolonlar
@@ -1145,11 +1145,11 @@ export default {
   '{n} shot|{n} shots': '{n} çekim', '{a} of {b} MB': '{b} MB yerin {a} MB kadarı dolu', '{name}, {time}': '{name}, {time}', 'Share': 'Paylaş', 'Save to my phone': 'Telefonuma kaydet', 'Saved to your phone': 'Telefonuna kaydedildi', 'Delete': 'Sil', 'Really delete?': 'Gerçekten sil?', 'That did not work. Try again.': 'Olmadı. Yeniden dene.',
   // Çevrimiçi: sunucuyu bulma, davet
   'Online': 'Çevrimiçi',
-  'Ride with me in Junior Freeride. Room {code}': "Junior Freeride'da benimle sür. Oda {code}",
+  'Ride with me in Stepdown Freeride. Room {code}': "Stepdown Freeride'da benimle sür. Oda {code}",
   'This does not look like an address': 'Bu bir adrese benzemiyor',
   'You are not connected to the internet': 'İnternete bağlı değilsin',
   'Nobody answers at this address': 'Bu adreste yanıt veren yok',
-  'No Junior Freeride server at this address': 'Bu adreste Junior Freeride sunucusu yok',
+  'No Stepdown Freeride server at this address': 'Bu adreste Stepdown Freeride sunucusu yok',
   'The server is not open yet': 'Sunucu daha açılmadı',
   'This page finds it by itself as soon as it opens. You do not have to install anything.': 'Açılır açılmaz bu sayfa onu kendisi bulur. Bir şey kurman gerekmez.',
   'The server does not answer': 'Sunucu yanıt vermiyor',
