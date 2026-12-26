@@ -43,7 +43,7 @@ out mediump vec4 vM, vG;
 float surface(float rough, float metal, float coat, float k) {
   float a = max(rough * rough, .02), q = 1. / (a * a); vec4 g = vec4(min(.36 * q, 450.), min(.28 * q, 60.) * (1. - .25 * rough), 420., 38.); if (coat < .05) g.zw = g.xy;
   float d = 1. - metal * (.92 - .5 * smoothstep(.2, .3, rough)); vA *= d; vO.x *= d; // fırçalanmış çelik (disk, kaset, krank) her yandan gelen ışığı dağıtır, parlatılmış krom yalnız yansıtır
-  vM = vec4(metal, .04 * max(coat, 1. - metal), (1. - rough) * .85 * (1. - .4 * metal) + .9 * coat, 0.) * k; vM.w = step(.95, metal) * step(rough, .14) * (1. + min(14. * wide * wide, .5)) - step(.5, metal) * step(metal, .95) * step(rough, .23);
+  vM = vec4(metal, .04 * max(coat, 1. - metal), (1. - rough) * .85 * (1. - .4 * metal) + .9 * coat, 0.) * k; vM.w = step(.95, metal) * step(rough, .14) * (1. + min(14. * wide * wide, .5)) - step(.5, metal) * step(metal, .95) * step(.15, rough) * step(rough, .23);
   if (uF[${F.gloss}].w > .5) { float n = .18 * mix(140., 5., sqrt(rough)), A = mix(1.1, .03, rough) * k, e = 1. - max(dot(vN, vV), 0.); e *= e * e; g = vec4(n, 1.6 * A, n, A / (vM.y + e * e * vM.z + .001)); }
   vec2 f = 1. / (1. + g.xz * min(wide * wide, .16)); vG = vec4(g.xz * f, g.yw * sqrt(f)).xzyw; return 0.;
 }

@@ -14,8 +14,8 @@ export const FLEX = { wrap: 200, slide: 201, chain: 202, rear: 203 };
 const OCT = 'vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); float t = max(-v.z, 0.); v.x += v.x >= 0. ? -t : t; v.y += v.y >= 0. ? -t : t; return normalize(v); }';
 /** Ayna gibi krom (metal 1, pürüz .14 altı): boruyu krom gösteren, ufkun hemen altındaki koyu çizgidir; gökyüzü haritaları o çizgiyi taşıyamayacak kadar yumuşaktır. Çizgi ince, üstü ve altı aydınlıktır: geniş olursa yana bakan düz yüzey boyasız alüminyum gibi grileşir. y: yansıyan ışının yukarı payı, w: bir pikseldeki değişimine göre yayılma, 0-.5 (uzaktaki ince boruda çizgi pikselden dardır, yayılmazsa kıpırdar). */
 export const GLSL_KROM = 'float krom(float y, float w) { float a = smoothstep(-.05 - w, -.015 + w, y); return (1. - .88 / (1. + 2.5 * w) * (1. - a) * (1. - smoothstep(.07, .30 + w, -y))) * (1. + .55 * smoothstep(.2, .7, -y) + .4 * a * (1. - smoothstep(.05, .5, y))); }';
-/** Cilalı boru (sert kaplamalı iç boru, sim üstünde saydam boya: metal .5-.95, pürüz < .23): stüdyodaki uzun ışığın silindire boydan boya vuran çizgisi. x: normalin bakışa göre sağa yatması. -> solda geniş, sağ kenarda ince çizgi; z: aradaki koyuluk. */
-export const GLSL_CILA = 'vec2 cila(float x) { float a = (x + .46) / .17, b = (x - .80) / .09; return vec2(exp2(-a * a * a * a * 1.4) + .5 * exp2(-b * b * 2.), smoothstep(-.30, .15, x) * (1. - smoothstep(.45, .85, x))); } vec3 cilaRengi(vec3 c) { return mix(vec3(1.), c / max(max(c.r, max(c.g, c.b)), .02), .55); }';
+/** Cilalı boru (sert kaplamalı iç boru, sim üstünde saydam boya: metal .5-.95, pürüz .15-.23): stüdyodaki uzun ışığın silindire boydan boya vuran çizgisi. x: normalin bakışa göre sağa yatması. -> solda geniş, sağ kenarda ince çizgi; z: aradaki koyuluk. */
+export const GLSL_CILA = 'vec2 cila(float x) { float a = (x + .46) / .12, b = (x - .80) / .09; return vec2(exp2(-a * a * a * a * 1.4) + .5 * exp2(-b * b * 2.), smoothstep(-.30, .15, x) * (1. - smoothstep(.45, .85, x))); } vec3 cilaRengi(vec3 c) { return mix(vec3(1.), c / max(max(c.r, max(c.g, c.b)), .02), .55); }';
 const BONE_OF = 'mat3x4 boneOf(int i) { int b = i * 3; return mat3x4(uBone[b], uBone[b + 1], uBone[b + 2]); }';
 /** Kabloları, çatalı ve zinciri köşede büken parça; telefonun malzemesi de (lite-model.js) bunu kullanır. */
 export const GLSL_FLEX = `${BONE_OF}
@@ -94,7 +94,7 @@ if (p1.z > .5) {
 diffuseColor.rgb = base;`.replace('%SLICES%', SLICES))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mMetal;')
       .replace('#include <normal_fragment_maps>', `if (mMetal > .95 && mRough < .14) { vec3 v = normalize(vViewPosition); float y = dot(reflect(-v, normal), viewMatrix[1].xyz); float w = fwidth(y); diffuseColor.rgb *= krom(y, min(w * w * 1.6, .5)); }
-if (mMetal > .5 && mMetal < .95 && mRough < .23) { vec3 v = normalize(vViewPosition); vec2 k = cila(dot(normal, normalize(cross(viewMatrix[1].xyz, v)))); mCila = k.x; diffuseColor.rgb *= 1. - .45 * k.y; }
+if (mMetal > .5 && mMetal < .95 && mRough > .15 && mRough < .23) { vec3 v = normalize(vViewPosition); vec2 k = cila(dot(normal, normalize(cross(viewMatrix[1].xyz, v)))); mCila = k.x; diffuseColor.rgb *= 1. - .45 * k.y; }
 #ifdef TREAD
 if (mTilt.x != 0. || mTilt.y != 0.) { // lastik dişi: eğim, yüzeyin ekran türevlerinden bulunan çevre ve en yönlerine uygulanır
   vec3 e0 = dFdx(-vViewPosition), e1 = dFdy(-vViewPosition), a = cross(e1, normal), b = cross(normal, e0); vec2 u0 = dFdx(vLiv.xy), u1 = dFdy(vLiv.xy); vec3 T = a * u0.x + b * u1.x, B = a * u0.y + b * u1.y; float s = sign(dot(e0, a));

@@ -63,7 +63,7 @@ def zek_lowers():
     w = [(-0.0212, 0.0386), (0.02, 0.0402), (0.08, 0.0412), (0.16, 0.0424), (0.24, 0.0438), (0.31, 0.0454)]
     column_ = leg(d, -0.0212, w, 0.0254, 0.018, e=2.04)
     foot = boot((0, d.rake, 0.0158), (-0.004, Z + 0.006, 0.0140), (0.044, Z + 0.004, 0.0140), 0.0556, 0.0716, 0.0028, 0.006)
-    mount, holes = brake_mount(d, leg=(0.012, 0.002, 0.0100), up=(0.066, 0.004, 0.0115))
+    mount, holes = brake_mount(d, leg=(0.004, 0.004, 0.0088), up=(-0.004, 0.004, 0.0105), split=True)
     legs = S.union(column_, foot, k=0.0045).mirror()
     body = S.union(legs, mount, k=0.005)
     lowers(p, d, 0.0254, body, S.union(legs, mount, k=0.007), *bore(d, 0.00758, -0.0198, 0.0112), *holes, leg=0.0225)

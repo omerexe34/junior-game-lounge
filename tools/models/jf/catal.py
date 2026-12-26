@@ -32,7 +32,7 @@ DIM = {
     'rox34': dict(r=0.017, X=0.0668, Z=0.012, rake=0.046, hub=0.055, gap=0.030, R=0.374, low=-0.0520, cal=2.58),
     'rox36dj': dict(r=0.018, X=0.0690, Z=0.0120, rake=0.044, hub=0.055, gap=0.034, R=0.338, low=-0.0540, cal=2.58),
     'baxxer': dict(r=0.019, X=0.0755, Z=0.022, rake=0.050, hub=0.055, gap=0.022, R=0.374, low=-0.0060, cal=2.56),
-    'zek': dict(r=0.019, X=0.0700, Z=0.010, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0620, cal=2.60, yon=(-125, 118)),
+    'zek': dict(r=0.019, X=0.0700, Z=0.010, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0620, cal=2.74, yon=(-125, 118)),
     'lyrix': dict(r=0.0175, X=0.0685, Z=0.010, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0580, cal=2.60),
     'spike': dict(r=0.0175, X=0.0675, Z=0.010, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0540, cal=2.60),
     'spikedj': dict(r=0.0175, X=0.0650, Z=0.0100, rake=0.044, hub=0.050, gap=0.034, R=0.338, low=-0.0540, cal=2.60),
@@ -536,17 +536,21 @@ def bumper(p, d, y0, y1, t=0.0046):
 
 
 # ---------------------------------------------------------------- alt bacakta ortak ayrıntılar
-def brake_mount(d, r=0.0081, leg=(0.010, 0.016, 0.0100), up=(0.050, 0.024, 0.012), win=0.0116, soft=0.004, k=0.005):
-    """Sol bacağın arkasındaki 203 mm'lik kulaklar: iki silindirik ayak ve bacağa inen gergi levhası. -> (katı, delik takımları)"""
-    a, b = d.post(1, 0.017), d.post(-1, 0.017)
-    c = np.array([[0, *leg[:2]], [0, *up[:2]]])
+def brake_mount(d, r=0.0081, leg=(0.010, 0.016, 0.0100), up=(0.050, 0.024, 0.012), win=0.0116, soft=0.004, k=0.005, split=False):
+    """Sol bacağın arkasındaki 203 mm'lik kulaklar: iki silindirik ayak ve bacağa inen gergi levhası. split: levha yok, her ayak kendi boyunda bacaktan yatay çıkar (leg ve up'ın ilk sayısı ayağa göre kayma). -> (katı, delik takımları)"""
+    deep = 0.0105 if split else 0.024
+    a, b = d.post(1, deep - 0.007), d.post(-1, deep - 0.007)
+    c = np.array([[0, *leg[:2]], [0, *up[:2]]]) + (np.array([[0, a[1], 0], [0, b[1], 0]]) if split else 0)
     x = d.cx
     arms = [[(a, 0.0086), (c[0], leg[2])], [(b, 0.0086), (c[1], up[2])], [(c[0], leg[2]), (c[1], up[2])], [(a, 0.0060), (b, 0.0060)]]
-    q = shapely.Polygon(F.soften(shapely.unary_union([F.hull2(q) for q in arms]), soft).exterior)
+    if split:
+        arms, win = [[(a, 0.0074), (c[0], leg[2])], [(b, 0.0074), (c[1], up[2])]], 0
+    q = shapely.unary_union([F.hull2(q) for q in arms])
+    q = q if split else shapely.Polygon(F.soften(q, soft).exterior)
     if win:
         q = q.difference(q.buffer(-win).intersection(shapely.box(-1, -1, 1, d.Z - 0.010)).buffer(-0.001).buffer(0.004))  # hafifletme penceresi
     web = prism(q, x - r + 0.0012, d.X - 0.006, 'x', 0.0024)
-    feet = [S.cyl(d.post(e, 0.024), d.post(e), r, round_=0.0009) for e in (1, -1)]
+    feet = [S.cyl(d.post(e, deep), d.post(e), r, round_=0.0009) for e in (1, -1)]
     flat = S.box((x - 0.0070 + 0.05, 0.05, 0), (0.05, 0.2, 0.2))  # diske bakan yan düz: dönen perçinlere 1.3 mm kalır
     return S.inter(S.union(web, *feet, k=k), flat, k=0.0008), [S.cyl(d.post(e, 0.014), d.post(e, -0.01), 0.0026) for e in (1, -1)]
 
