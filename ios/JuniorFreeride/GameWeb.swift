@@ -55,19 +55,11 @@ final class GameWeb: WKWebView, WKNavigationDelegate, WKUIDelegate, WKScriptMess
 
     // MARK: Sayfaya seslenmek
 
-    /// Sayfadaki window.JFHost içinde bir işlev çağırır; sayfa daha açılmadıysa hiçbir şey olmaz.
-    func tell(_ call: String) { evaluateJavaScript("window.JFHost&&JFHost.\(call);") }
+    /// Sayfadaki window.JFHost içinde bir işlev çağırır; sayfa daha açılmadıysa ya da o işlevi bilmiyorsa hiçbir şey olmaz.
+    func tell(_ name: String, _ values: String = "") { evaluateJavaScript("window.JFHost&&JFHost.\(name)&&JFHost.\(name)(\(values));") }
 
     /// Köprünün sayfadaki durumunu yeniler.
     func set(_ news: [String: Any]) { evaluateJavaScript("window.JFNative&&JFNative.set(\(Self.json(news)));") }
-
-    /// Alışveriş tamam: onu bekleyen düğmeye, bekleyen yoksa (önceki açılıştan kaldı, ebeveyn onayladı) oyunun kendisine verilir. receipt boşsa oyuncu vazgeçti.
-    func sold(_ id: String, _ receipt: String, _ key: String) {
-        let words = Self.json([id, receipt, key]), late = receipt.isEmpty ? "" : "||(window.JFHost&&JFHost.bought&&JFHost.bought(...a))"
-        evaluateJavaScript("(a=>{window.JFNative&&(JFNative.sold(...a)\(late))})(\(words));")
-    }
-
-    func failed(_ id: String, _ why: String) { evaluateJavaScript("(a=>{window.JFNative&&JFNative.sold(...a)})(\(Self.json([id, "", "", why])));") }
 
     private static func json(_ value: Any) -> String {
         (try? JSONSerialization.data(withJSONObject: value)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"

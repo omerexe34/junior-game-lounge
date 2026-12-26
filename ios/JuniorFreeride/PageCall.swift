@@ -9,7 +9,7 @@ enum PageCall: Equatable {
     case copy(String), share(String)
     case fileOpen(Int, name: String, type: String), filePart(Int, String)
     case micAsk, micDenied, mic(Bool)
-    case buy(String), granted(String)
+    case shopOpen([String]), shopBuy(String), shopDone(String)
     case log(String)
 
     init?(_ words: [String]) {
@@ -30,8 +30,9 @@ enum PageCall: Equatable {
         case ("micAsk", 1): self = .micAsk
         case ("micDenied", 1): self = .micDenied
         case ("mic", 2): self = .mic(words[1] == "true")
-        case ("buy", 2): self = .buy(words[1])
-        case ("granted", 2): self = .granted(words[1])
+        case ("shopOpen", 2): self = .shopOpen(words[1].split(separator: ",").map(String.init))
+        case ("shopBuy", 2): self = .shopBuy(words[1])
+        case ("shopDone", 2): self = .shopDone(words[1])
         case ("log", 2): self = .log(words[1])
         default: return nil
         }

@@ -29,12 +29,13 @@ final class GameScreen: UIViewController {
         web.host = self
         sound.onSound = { [weak self] on, interrupted in
             guard let self else { return }
-            if interrupted { self.web.tell("pause()") }
+            if interrupted { self.web.tell("pause") }
             self.tellSound(on)
         }
-        shop.onSold = { [weak self] id, receipt, key in self?.web.sold(id, receipt, key) }
-        shop.onFailed = { [weak self] id, why in self?.web.failed(id, why) }
-        shop.onPrices = { [weak self] prices in self?.web.set(["prices": prices]) }
+        shop.onNews = { [weak self] state in
+            self?.web.set(["shop": state])
+            self?.web.tell("shop")
+        }
         openGame()
     }
 
@@ -80,26 +81,25 @@ final class GameScreen: UIViewController {
         if reopen { openGame() }
         buzzer.start()
         sound.start()
-        web.tell("resume()")
-        if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { web.tell("micAllowed()") } // izin ayarlardan yeni açılmış olabilir
-        shop.retry()
+        web.tell("resume")
+        if AVCaptureDevice.authorizationStatus(for: .audio) == .authorized { web.tell("micAllowed") } // izin ayarlardan yeni açılmış olabilir
     }
 
     /// Oyun mola ekranını açar, kaydeder ve yedeği yollar. iOS uygulamayı uyutmadan önce buna yetecek birkaç saniye verir.
     func pause() {
         active = false
-        web.tell("pause()")
+        web.tell("pause")
         buzzer.stop()
     }
 
     func invited(_ url: String) {
         link = url
-        web.tell("link()")
+        web.tell("link")
     }
 
     private func tellSound(_ on: Bool) {
         web.set(["music": sound.otherMusic])
-        web.tell("sound(\(on))")
+        web.tell("sound", String(on))
     }
 
     // MARK: Pencere
@@ -113,7 +113,7 @@ final class GameScreen: UIViewController {
     override func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()
         web.set(["insets": insets])
-        web.tell("insets(\(insets))")
+        web.tell("insets", insets)
     }
 
     /// Çentik payları, CSS pikseli: "üst,sağ,alt,sol". Sayfa ekran genişliğinde açıldığından iOS noktası ile aynıdır.
@@ -151,15 +151,13 @@ extension GameScreen: GameWebHost {
     /// Sayfa açılırken bildiği her şey (kopru.js S).
     func state() -> [String: Any] {
         ["version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "", "insets": insets, "music": sound.otherMusic,
-         "json": backup.json, "stamp": backup.stamp, "prices": shop.prices]
+         "json": backup.json, "stamp": backup.stamp, "shop": shop.state()]
     }
 
     func call(_ call: PageCall) {
         switch call {
         case .painted: uncover()
-        case .ready:
-            tellSound(!sound.silenced)
-            shop.deliver()
+        case .ready: tellSound(!sound.silenced)
         case .playing(let on):
             playing = on
             awake(on)
@@ -177,8 +175,11 @@ extension GameScreen: GameWebHost {
         case .micDenied:
             if micRefused, let settings = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(settings) }
         case .mic(let on): sound.mic(on)
-        case .buy(let id): shop.buy(id)
-        case .granted(let key): shop.granted(key)
+        case .shopOpen(let ids): shop.open(ids)
+        case .shopBuy(let id): shop.buy(id)
+        case .shopDone(let token):
+            backup.flush() // önce Coin'in durduğu kayıt diske iner: söyledikten sonra satın alma bir daha gelmez
+            shop.done(token)
         case .log(let text): logger.error("\(text, privacy: .public)")
         }
     }

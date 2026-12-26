@@ -22,7 +22,7 @@ check(piece["Content-Range"] == "bytes 10-19/100" && piece["Content-Length"] == 
 
 let calls: [([String], PageCall?)] = [(["painted"], .painted), (["playing", "true"], .playing(true)), (["buzz", "12"], .buzz(12)), (["buzz", "x"], nil), (["pattern", "14,45,22", "255"], .pattern([14, 45, 22], strength: 255)),
     (["pattern", "", "255"], .pattern([], strength: 255)), (["pattern", "1,b", "9"], nil), (["save", "{}", "5"], .save(json: "{}", stamp: "5")), (["save", "{}"], nil), (["fileOpen", "3", "a.mp4", "video/mp4"], .fileOpen(3, name: "a.mp4", type: "video/mp4")),
-    (["filePart", "3", "QUJD"], .filePart(3, "QUJD")), (["mic", "false"], .mic(false)), (["buy", "starter"], .buy("starter")), (["granted", "7"], .granted("7")), (["exit"], nil), ([], nil)]
+    (["filePart", "3", "QUJD"], .filePart(3, "QUJD")), (["mic", "false"], .mic(false)), (["shopBuy", "starter"], .shopBuy("starter")), (["shopOpen", "coins_60k,starter"], .shopOpen(["coins_60k", "starter"])), (["shopDone", "e.y.J"], .shopDone("e.y.J")), (["exit"], nil), ([], nil)]
 for (words, wanted) in calls { check(PageCall(words) == wanted, "ileti: \(words)") }
 check(PageQuestion("fileShare", "3,12") == .fileShare(3, parts: 12) && PageQuestion("fileKeep", "3") == nil && PageQuestion("paste", "") == .paste && PageQuestion("link", nil) == .link && PageQuestion("Adın ne?", nil) == nil, "sorular")
 

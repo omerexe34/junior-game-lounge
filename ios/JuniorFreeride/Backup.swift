@@ -24,4 +24,7 @@ import Foundation
         let copy = copy, file = file
         disk.async { try? JSONEncoder().encode(copy).write(to: file, options: .atomic) }
     }
+
+    /// Bekleyen yazma bitene kadar durur.
+    func flush() { disk.sync {} }
 }

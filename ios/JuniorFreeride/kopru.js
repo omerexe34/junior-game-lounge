@@ -32,15 +32,10 @@ window.JFNative = (function (S) {
     });
   };
 
-  var file = 0, parts = 0, waiting = {}; // waiting: satın almanın bekleyen sözü, ürün adıyla
+  var file = 0, parts = 0;
   return {
-    /* Yalnız kabuk çağırır. set: durumun değişen alanları. sold: buy'ın sonucu; receipt boşsa oyuncu vazgeçti, failed: olmadı. */
+    /** Yalnız kabuk çağırır: durumun değişen alanları. */
     set: function (news) { for (var k in news) S[k] = news[k]; },
-    sold: function (id, receipt, key, failed) {
-      var w = waiting[id]; delete waiting[id]; if (!w) return false;
-      if (failed) w[1](new Error(failed)); else w[0](receipt ? { receipt: receipt, key: key } : {});
-      return true;
-    },
 
     version: function () { return S.version; }, insets: function () { return S.insets; }, otherMusic: function () { return S.music; },
     load: function () { return S.json; }, saved: function () { return S.stamp; },
@@ -59,13 +54,9 @@ window.JFNative = (function (S) {
     fileShare: function (id) { return ask('fileShare', id + ',' + parts) === 'true'; },
     canKeep: function () { return true; }, fileKeep: function (id) { return ask('fileKeep', id + ',' + parts) === 'true'; },
 
-    // Mağaza (Shop.swift). prices: JSON { ürün: 'ülkenin parasıyla yazı' }. buy: söz { receipt, key }; vazgeçince {}. granted(key): oyun malı verdi ve kaydetti, alışveriş kapanabilir.
-    // Kapanmamış alışverişi kabuk her açılışta JFHost.bought(ürün, fiş, key) ile yeniden verir; fiş hep aynı yazıdır.
-    prices: function () { return S.prices; },
-    buy: function (id) {
-      if (waiting[id]) return Promise.reject(new Error('busy'));
-      return new Promise(function (yes, no) { waiting[id] = [yes, no]; send('buy', id); });
-    },
-    granted: function (key) { send('granted', key); },
+    // Coin satışı (Shop.swift). Durumu kabuk set ile koyar, JFHost.shop() ile haber verir; biten pencere (ended) bir kez okunur
+    shop: function () { return true; }, shopOpen: function (ids) { send('shopOpen', ids); },
+    shopRead: function () { var text = JSON.stringify(S.shop); delete S.shop.ended; return text; },
+    shopBuy: function (id) { send('shopBuy', id); }, shopDone: function (token) { send('shopDone', token); },
   };
 })

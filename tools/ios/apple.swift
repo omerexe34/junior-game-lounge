@@ -10,6 +10,7 @@ final class DispatchQueue: Sendable {
     static let main = DispatchQueue(label: "")
     static func global(qos: QoS) -> DispatchQueue { none() }
     init(label: String) {}
+    func sync(execute work: () -> Void) {}
     func async(execute work: @escaping @Sendable @convention(block) () -> Void) {}
 }
 final class OperationQueue { static var main: OperationQueue { none() } }
