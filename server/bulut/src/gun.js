@@ -14,7 +14,7 @@ export function createDay(db, times = 1) {
   function turn() { if (day === today()) return; day = today(); units = saved = u.written = u.read = 0; homes.clear(); save(); }
   function save() { saved = units; for (const [k, v] of [['day', day], ['units', Math.round(units)], ['written', u.written], ['read', u.read]]) db.note(k, v); }
   function spend(address, n) { homes.set(address, (homes.get(address) || 0) + n); }
-  const shut = address => (level() >= END || times * (homes.get(address) || 0) > SHARE * UNITS ? more() : null);
+  const shut = address => { turn(); return level() >= END || times * (homes.get(address) || 0) > SHARE * UNITS ? more() : null; };
   return {
     level, save, fresh, /** Bu adrese kapalı mı? null ya da { until }. */ shut,
     /** İstek ya da bağlantı. f çalışırken yazılan ve okunan satırlar da adresin payına yazılır. */
