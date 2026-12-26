@@ -6,7 +6,8 @@ export const TRICKS = {
   tabletop: { name: mark('Tabletop'), base: 120 }, xup: { name: mark('X-up'), base: 90 }, onehand: { name: mark('One-hander'), base: 60 },
 };
 const TIMES = [, , mark('Double {trick}'), mark('Triple {trick}'), mark('Quad {trick}')], times = (n, name) => (TIMES[n] ? t(TIMES[n], { trick: t(name) }) : t(name));
-const LIFE = 2.6, WHEELIE = 5, DROP = 1.2; // sn; m: bundan kısa tek teker yazılmaz; bu kadar yüksekten arka tekere inmek ayrı sayılır
+const LIFE = 2.6, WHEELIE = 5, DROP = 1.2, STOPPIE = 2, HALF = 150; // sn; m: bundan kısa tek teker yazılmaz; bu kadar yüksekten arka tekere inmek ayrı sayılır; ön tekerin üstünde bundan kısası yazılmaz; derece: yarım tur sayılan dönüş
+export const stoppiePoints = (m, good) => 14 * m + 16 * good;
 export const wheeliePoints = (m, good) => (4 * m + 5 * good) * (1 + Math.min(m, 250) / 125);
 /**
  * Hareketleri puanlar ve komboyu yürütür. Kombo: iniş sonrası LIFE saniye içinde yeni bir şey yapmazsan kasaya yazılır.
@@ -41,6 +42,12 @@ export function createTricks({ bus, player: P }) {
     const linked = C.items.filter(i => i.id.startsWith('wheelie')).length; add('wheelie' + (linked || ''), t('Wheelie {m} m', { m: num(Math.floor(e.m)) }), wheeliePoints(e.m, e.good));
   });
 
+  /** Ön tekerin üstünde: metresi tek tekerinkinden değerlidir (fren onu hep bitirir), yarım tur ayrıca yazılır. */
+  bus.on('stoppie', e => {
+    if (e.phase !== 'end' || e.how === 'crash' || P.mode !== 'ride') return; const half = e.turn >= HALF; if (e.m < STOPPIE && !half) return;
+    const id = half ? 'stoppie180' : 'stoppie', again = C.items.filter(i => i.id.split('-')[0] === id).length; add(id + (again ? '-' + again : ''), half ? t('Stoppie 180') : t('Stoppie {m} m', { m: num(Math.floor(e.m)) }), stoppiePoints(e.m, e.good) + (half ? 220 : 0) + (e.land ? 60 : 0));
+  });
+
   function takeDone() {
     const d = P.done; if (!d) return; P.done = null; const T = TRICKS[d.id]; if (!T) return; bus.emit('caught', { id: d.id }); // hareket toplandı: el duyar, puanı inişte yazılır
     air.push({ id: d.id + (d.turns > 1 ? d.turns : ''), name: times(T.spin ? d.turns : 1, T.name), points: T.spin ? T.base * d.turns * (1 + 0.25 * (d.turns - 1)) : T.base + d.hold * 160 });
@@ -65,7 +72,7 @@ export function createTricks({ bus, player: P }) {
     update(dt) {
       if (P.landInfo) { const L = P.landInfo; P.landInfo = null; if (P.mode === 'ride') landed(L); }
       takeDone(); if (P.mode !== 'ride') return;
-      if (P.wheelie?.on && C.active) C.life = life(); // arka tekerin üstünde kombo beklemez: hareketleri birbirine o bağlar
+      if ((P.wheelie?.on || P.stoppie?.live) && C.active) C.life = life(); // arka tekerin üstünde kombo beklemez: hareketleri birbirine o bağlar
       if (P.stair?.on && C.active) C.life = Math.max(C.life, 1.4);
       if (C.active && !P.airborne) { C.life -= dt; if (C.life <= 0) bank(); }
       C.lifeK = C.life / life();

@@ -24,7 +24,7 @@ export default async h => {
   if (only?.[0] !== 'yok') {
     await h.start(); await h.page.addStyleTag({ content: '.ui{display:none!important}' });
     await h.eval(() => {
-      const g = __game, D = g.store.data; for (const k of ['steer', 'hop', 'trick', 'teker']) D.done['ders:' + k] = 1;
+      const g = __game, D = g.store.data; for (const k of ['steer', 'hop', 'trick', 'teker', 'stoppie']) D.done['ders:' + k] = 1;
       /** Robot hedef oka döner; at'e varınca ya da süre dolunca durur. */
       window.__in = (at, sec, el = null) => {
         const real = g.input.update, draw = g.renderer.render, P = g.P; g.renderer.render = () => {}; let t = 0, hit = false;

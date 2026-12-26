@@ -174,6 +174,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   /* ---- Olaylar ---- */
   bus.on('land', onLand);
   /** En uzun tek teker. Kart yalnız bu koşuda kırılan rekoru söyler; ilk on metre rekor sayılmaz. */
+  bus.on('stoppie', e => { if (e.phase !== 'end' || e.how === 'crash') return; if (e.m >= 1) store.stat('stoppie', Math.floor(e.m), 'max'); if (e.turn >= 150) store.stat('stoppie180', 1); });
   let longest = 0; bus.on('wheelie', e => { if (e.phase !== 'end' || e.how === 'crash' || !(e.m > 1)) return; const was = D.stats.wheelie || 0; if (e.m > was && e.m >= 10) longest = e.m; store.stat('wheelie', Math.floor(e.m), 'max'); });
   bus.on('combo', e => {
     openCombo = e.state === 'add' ? Math.round(e.total * e.mult) : 0;
