@@ -23,6 +23,7 @@ export const forkSwap = F => ({ leg: 'lowers', cap: F.look?.cap ? 'cap' : 'ano' 
 
 /**
  * a2c: 29 tekerde en uzun yolda dingil hizasından kafa borusunun altına boy; travel: [en kısa, en uzun] yol. gap: dipte lastikle kafa borusunun altı arası (bunlardan çıkar). arch, seal: alt bacağın modellendiği tekerin yarıçapı (köprünün altından geçen, ağzın yüksekliğini belirleyen).
+ * tube: fabrikadan bu gövdeyle gelen bisikletin iç borusu (paint.js TUBE); yazılmazsa bisikletin STYLE satırındaki.
  * kind: dh (çift taç), enduro, trail, dirt. print: [model, seri] (fork-art.js sözleri).
  */
 const body = (kind, r, legX, legZ, rake, a2c, travel, print, more) => ({ kind, r, legX, legZ, rake, hub: 0.055, travel, a2c, arch: 0.374, seal: 0.374, gap: +(a2c - travel[1] - (more.arch || 0.374)).toFixed(4), print, ...more });
@@ -34,12 +35,12 @@ export const FORKS = {
   rox36: body('enduro', 0.018, 0.0692, 0.019, 0.046, 0.564, [0.14, 0.16], ['36', 'factory'], { pack: 'forks_rox', look: ROX }),
   rox34: body('trail', 0.017, 0.0668, 0.018, 0.046, 0.544, [0.12, 0.14], ['34', 'factory'], { pack: 'forks_rox', look: ROX }),
   rox36dj: body('dirt', 0.018, 0.0692, 0.018, 0.044, 0.472, [0.08, 0.10], ['36', 'dj'], { pack: 'forks_rox', arch: 0.338, seal: 0.338, look: ROX }),
-  baxxer: body('dh', 0.019, 0.0755, 0.022, 0.050, 0.599, [0.180, 0.203], ['baxxer', 'ultimate'], { pack: 'forks_rokko', dual: true, look: ROKKO }),
-  zek: body('enduro', 0.019, 0.0705, 0.020, 0.044, 0.584, [0.160, 0.180], ['zek', 'ultimate'], { pack: 'forks_rokko', look: ROKKO }),
-  lyrix: body('enduro', 0.0175, 0.0690, 0.019, 0.044, 0.564, [0.140, 0.160], ['lyrix', 'ultimate'], { pack: 'forks_rokko', look: ROKKO }),
-  spike: body('trail', 0.0175, 0.0680, 0.018, 0.044, 0.544, [0.120, 0.140], ['spike', 'ultimate'], { pack: 'forks_rokko', look: ROKKO }),
-  spikedj: body('dirt', 0.0175, 0.0650, 0.018, 0.044, 0.472, [0.080, 0.100], ['spike', 'dj'], { pack: 'forks_rokko', hub: 0.050, arch: 0.338, seal: 0.338, look: ROKKO }),
-  altin35: body('trail', 0.0175, 0.0685, 0.018, 0.044, 0.544, [0.120, 0.140], ['35', 'gold'], { pack: 'forks_rokko', look: { ...ROKKO, knob: ['#9a9da1', 0.32, 0.95] } }),
+  baxxer: body('dh', 0.019, 0.0755, 0.022, 0.050, 0.599, [0.180, 0.203], ['baxxer', 'ultimate'], { pack: 'forks_rokko', dual: true, tube: 'siyah', look: ROKKO }),
+  zek: body('enduro', 0.019, 0.0705, 0.020, 0.044, 0.584, [0.160, 0.180], ['zek', 'ultimate'], { pack: 'forks_rokko', tube: 'siyah', look: ROKKO }),
+  lyrix: body('enduro', 0.0175, 0.0690, 0.019, 0.044, 0.564, [0.140, 0.160], ['lyrix', 'ultimate'], { pack: 'forks_rokko', tube: 'siyah', look: ROKKO }),
+  spike: body('trail', 0.0175, 0.0680, 0.018, 0.044, 0.544, [0.120, 0.140], ['spike', 'ultimate'], { pack: 'forks_rokko', tube: 'siyah', look: ROKKO }),
+  spikedj: body('dirt', 0.0175, 0.0650, 0.018, 0.044, 0.472, [0.080, 0.100], ['spike', 'dj'], { pack: 'forks_rokko', hub: 0.050, arch: 0.338, seal: 0.338, tube: 'siyah', look: ROKKO }),
+  altin35: body('trail', 0.0175, 0.0685, 0.018, 0.044, 0.544, [0.120, 0.140], ['35', 'gold'], { pack: 'forks_rokko', tube: 'altin', look: { ...ROKKO, knob: ['#9a9da1', 0.32, 0.95] } }),
   dh38: old('dh', 0.019, 0.0775, 0.028, 0.050, 0.055, 0.024, 0.352, 0.352, { dual: true }),
   en38: old('enduro', 0.019, 0.0705, 0.020, 0.046, 0.055, 0.030, 0.374, 0.352),
   tr36: old('trail', 0.018, 0.0690, 0.019, 0.046, 0.055, 0.030, 0.374, 0.370),
