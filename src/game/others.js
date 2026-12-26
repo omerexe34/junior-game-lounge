@@ -104,7 +104,7 @@ export function createOthers({ scene, renderer, camera, ground, quality, net, bu
         const s = q.shade, body = pose.doll ? pose.at : null; s.x = body ? body.x : v.x; s.y = body ? body.y : v.y; s.z = body ? body.z : v.z; s.yaw = v.yaw; s.k = a * sat((reach - q.d) / 10); s.ride = v.mode === 'ride'; s.v = v.speed; s.free = s.ride && (!v.pedal || v.stairs) && Math.abs(v.speed) > 1; s.hub = q.hub; shades.push(s);
       } else pose.away();
       place(q, v);
-      tag.x = v.x; tag.z = v.z; tag.y = damp(tag.y, v.y + (model ? head(q, v) : 1.9), v.fresh ? 1e3 : 12, dt); tag.d = q.d; tag.a = show * (0.35 + 0.65 * smooth(1.2, 3, q.d)); tag.call = r.call; tag.near = false; tags.add(tag);
+      tag.x = v.x; tag.z = v.z; tag.y = damp(tag.y, v.y + (model ? head(q, v) : 1.9), v.fresh ? 1e3 : 12, dt); tag.d = q.d; tag.a = show * (0.35 + 0.65 * smooth(1.2, 3, q.d)); tag.call = r.call; tag.talk = r.talks; tag.near = false; tags.add(tag);
     }
     tags.end(dt, camera, W, H);
   }

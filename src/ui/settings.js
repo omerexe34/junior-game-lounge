@@ -14,8 +14,8 @@ export function createSettings(ctx) {
   const assist = C.on(() => text(help, HELP[all().assist] || '')), hand = [C.choice('buzz', t('Vibration'), ON, { after: () => ctx.buzz(25) }), C.choice('hand', t('Hop button'), [['sol', t('Left|side')], ['sag', t('Right|side')]])];
   const tongue = C.row(t('Language') + (lang() === 'en' ? '' : ' / Language'), ctx.btn('btn', LANGS.find(l => l.code === lang()).name, () => ctx.open('lang'))); // yanlış dilde açılan oyunda da bulunsun: adı İngilizce de yazar
   const el = ctx.page('settings', t('Settings'), h('div.ayar', null,
-    h('div', null, C.slider('sound', t('Sound'), [0, 1, 0.05], volume), C.slider('music', t('Music'), [0, 1, 0.05], volume), C.slider('hub', t('Hub sound'), [0, 1.5, 0.05], volume), hand, tongue),
-    h('div.ustte', null, C.choice('assist', t('Riding help'), ASSIST, { note: help, after: assist }), C.choice('quality', t('Graphics'), QUALITY, { note: look, after: quality }), C.choice('hour', t('Time of day'), DAY, { at: s => part(ctx.world?.env?.hour ?? s.hour) }))),
+    h('div', null, C.slider('sound', t('Sound'), [0, 1, 0.05], volume), C.slider('music', t('Music'), [0, 1, 0.05], volume), C.slider('hub', t('Hub sound'), [0, 1.5, 0.05], volume), C.slider('voices', t('Voices'), [0, 1, 0.05], volume), hand),
+    h('div.ustte', null, C.choice('assist', t('Riding help'), ASSIST, { note: help, after: assist }), C.choice('quality', t('Graphics'), QUALITY, { note: look, after: quality }), C.choice('hour', t('Time of day'), DAY, { at: s => part(ctx.world?.env?.hour ?? s.hour) }), tongue)),
   [h('span.bosluk'), again, ctx.btn('btn', t('More'), () => ctx.open('more'))]);
   return { el, open() { for (const e of hand) e.hidden = !ctx.touch; C.sync(); } };
 }

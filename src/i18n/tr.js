@@ -1137,4 +1137,16 @@ export default {
   'Going to the room': 'Odaya gidiliyor',
   'Room {code} on {name}': 'Oda {code}, sunucu {name}',
   '{n} rider here|{n} riders here': 'Burada {n} sürücü',
+
+  // Konuşma (ui/ses.js)
+  'Talk with your friends?': 'Arkadaşlarınla konuşmak ister misin?',
+  'Yes': 'Evet',
+  'Microphone is on': 'Mikrofon açık',
+  'Microphone is off': 'Mikrofon kapalı',
+  'Allow the microphone in the phone settings': 'Telefonun ayarlarından mikrofona izin ver',
+  'No microphone found': 'Mikrofon bulunamadı',
+  'Another app is using the microphone': 'Mikrofonu başka bir uygulama kullanıyor',
+  'Mute {name}': '{name} sussun',
+  'Unmute {name}': '{name} duyulsun',
+  'Voices': 'Konuşmalar',
 };

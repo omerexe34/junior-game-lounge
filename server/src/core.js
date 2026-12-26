@@ -11,7 +11,7 @@ import { createScores } from './scores.js';
  * Ev şunları verir: db { get, all, run, tx } (db.js), now ölçü saati (ms), copies silinenin yedeklerde kaldığı gün sayısı (gizlilik sayfası yazar), up kaç saniyedir açık; check'i yarım saniyede bir, minute'ü dakikada bir çağırır.
  */
 export function createCore({ db, now = () => performance.now(), up, lag, mail = '', version, max = 1500, logN = 16, times, pack, copies, log = console, day = null, flood, crowd, same, joins, swept = { at: 0 } }) {
-  const accounts = createAccounts({ db, logN, onRename: u => rooms.renamed(u) }), saves = createSaves({ db }), scores = createScores({ db }), rooms = createRooms({ scores, times, now, pack, same });
+  const accounts = createAccounts({ db, logN, onRename: u => rooms.renamed(u) }), saves = createSaves({ db }), scores = createScores({ db }), rooms = createRooms({ scores, times, now, pack, same, talk: day ? () => day.level() < day.TALK : undefined });
   const api = createApi({ accounts, saves, scores, rooms, mail, copies, version, up, lag, log, day, joins }), play = createPlay({ accounts, rooms, max, now, log, day, flood, crowd });
   const guard = f => () => { try { f(); } catch (e) { log.error('iş', e.stack); } };
   /** Yasak ve ad düzeltmesi başka süreçten (yonet.js) gelebilir: bağlı oyuncular dakikada bir yoklanır. */

@@ -69,6 +69,8 @@ export function createAudio(bus, opts = {}) {
     setVolume(k, v) { if (!(k in vols)) return; vols[k] = clamp(+v || 0, 0, k === 'hub' ? 1.5 : 1); if (k !== 'hub') E?.volume(k); if (silent()) rest(); else resume(); },
     /** Arkada başka bir uygulamanın müziği çalıyor: oyunun müziği susar, sesleri sürer. */
     otherMusic(on) { if (state.other === !!on) return; state.other = !!on; E?.volume('music'); },
+    /** Arkadaş konuşuyor. */
+    under(on) { E?.M.under(on); },
     play(name, ...a) { if (E && ctx.state === 'running') E.shots[name]?.(...a); },
     /** Garajda seçilen göbeğin sesi (katalog kaydı). */
     spinHub(item) { if (E && ctx.state === 'running') E.spinHub(item); },
