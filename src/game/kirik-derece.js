@@ -4,8 +4,8 @@
  * part nereden vurduysa: 0 ön, 1 arka, 2 yan, 3 düz. seed 0-15: aynı kazada hangi parçanın gideceği; iki telefonda aynı çıksın diye yerden hesaplanır.
  * Üçüncü derece seyrektir: sınırın çok üstündeki darbe ister (kolayda sınır da yüksektir, ona göre ölçeklenir) ve arka arkaya gelmez.
  */
-export const PART = { front: 0, tail: 1, side: 2, flat: 3 }, HARD = 7.9, APART = 12.2; // m/s
-const OVER = 1.28, REST = 4, AGAIN = 1.3; // sınırın kaç katı; dağıldıktan sonra kaç kaza boyunca kaç kat daha sert vurmak gerekir
+export const PART = { front: 0, tail: 1, side: 2, flat: 3 }, HARD = 7.9, APART = 11.7; // m/s
+const OVER = 1.35, REST = 4, AGAIN = 1.3; // sınırın kaç katı; dağıldıktan sonra kaç kaza boyunca kaç kat daha sert vurmak gerekir
 
 /** Darbenin bisiklete geçen hızı (m/s). side: yan inişte tekerlere yandan binen yol hızı da kırar; over: gidonun üstünden uçulurken bisiklet yalnız burnunun üstüne kapanır. */
 export const force = (impact, hs, how) => (how === 'side' ? Math.hypot(impact, hs * 0.55) : how === 'over' ? impact * 0.95 : how === 'trick' ? Math.hypot(impact, hs * 0.4) : impact);
