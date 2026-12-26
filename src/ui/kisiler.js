@@ -12,7 +12,7 @@ export function figure(ctx, onclick) {
   const c = h('canvas', { width: 250, height: 320, 'aria-hidden': 'true' }), no = h('b.sno'), name = h('b'), voice = h('i.ssesi', { hidden: true }), sub = h('small'), el = ctx.btn('surucu', [c, h('span', null, no, name, h('span', null, voice, sub))], onclick), paint = picture(ctx, el, c); let heard = '';
   return {
     el, set(q) {
-      text(no, q.no == null ? '' : String(q.no)); text(name, q.name); text(sub, q.sub || ''); el.classList.toggle('uzakta', !!q.gone); el.classList.toggle('sensin', !!q.me); el.classList.toggle('uzunad', q.name.length > 10);
+      text(no, q.no == null ? '' : String(q.no)); text(name, q.name); text(sub, q.sub || ''); el.classList.toggle('uzakta', !!q.gone); el.classList.toggle('sensin', !!q.me); el.style.setProperty('--harf', q.name.length || 1);
       const loud = q.ses && !q.gone && (q.talks || q.ses === 'sesyok'); voice.hidden = !loud; sub.hidden = !!loud; voice.classList.toggle('konusuyor', !!q.talks); if (q.ses && q.ses !== heard) { heard = q.ses; voice.replaceChildren(icon(heard)); }
       paint(q.wear);
     },
