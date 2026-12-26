@@ -45,7 +45,7 @@ export function createLife({ scene, world, ground: solid, quality = {}, bus = nu
   const A = soft.mesh('canlilar', mat, { cell: V.cell, far: V.far, at: V.at, shade }), B = hard.mesh('araclar', mat, { cell: 0.12, far: 0.3, at: V.at.map(d => d * 2.2), shade }); scene.add(A, B);
   const cues = { n: 0, list: Array.from({ length: 12 }, () => ({ name: '', x: 0, y: 0, z: 0, g: 1 })) };
   const sound = (name, x, y, z, g = 1) => { if (cues.n >= cues.list.length) return; const q = cues.list[cues.n++]; q.name = name; q.x = x; q.y = y; q.z = z; q.g = g; };
-  const nP = people.length, nC = cats.length, me = nP + nC + vans.length, discs = createDiscs(scene, ground, me + 4, V.discs, shade), sight = createFrustum(TURN_ROOM), talk = createTalk({ scene, n: V.talk });
+  const nP = people.length, nC = cats.length, me = nP + nC + vans.length * 5, discs = createDiscs(scene, ground, me + 4, V.discs, shade), sight = createFrustum(TURN_ROOM), talk = createTalk({ scene, n: V.talk });
   const say = (kind, w, urgent) => talk.say(kind, w.d.voice, w, 1.95 * w.d.scale * (w.d.armUp ? 1.08 : 1), urgent), honk = c => talk.say('kornaci', '', c, c.d.kind === 'dolmus' ? 2.9 : 1.75, true);
   const walkers = createWalkers({ ground, paths: walk, D: people, mesh: A, sound, discs, say, sight }), kitty = createCats({ ground, spots, D: cats, mesh: A, sound, discs, sight, disc0: nP });
   const quay = world.places?.harbor || { x: 8, y: 2, z: 171 }, perches = [[-9, 5], [-7.4, 6.2], [7, 5.4], [15, 6]].map(([a, b]) => ({ x: quay.x + a, y: quay.y + 1, z: quay.z + b })).filter(p => { const h = ground.height(p.x, p.z, p.y); return h > 0.8 && h < quay.y + 1.2; });
@@ -110,18 +110,18 @@ function catSpots(ground, paths, n, r) {
 
 /** Ayak altı temas gölgesi. Canlı başına sabit bir yuva, tek InstancedMesh; yalnız yeri değişen yazılır. reach: görünme uzaklığı (m), shade: gerçek gölgeler açık mı (canlılar gölge haritasına giriyor). */
 function createDiscs(scene, ground, max, reach, shade) {
-  const S = 64, data = new Uint8Array(S * S * 4);
-  for (let i = 0; i < S * S; i++) { const x = (i % S) / (S - 1) * 2 - 1, y = Math.floor(i / S) / (S - 1) * 2 - 1, d = Math.min(1, Math.hypot(x, y)); data[i * 4 + 3] = 255 * Math.pow(1 - d, 1.5) * 0.62; }
-  const tex = new THREE.DataTexture(data, S, S); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true; const g = new THREE.PlaneGeometry(2, 2); g.rotateX(-Math.PI / 2);
+  const S = 64, data = new Uint8Array(S * S * 8), side = (v, a) => { const t = Math.min(1, Math.max(0, (Math.abs(v) - a) / (1 - a))); return 1 - t * t * (3 - 2 * t); };
+  for (let i = 0; i < S * S; i++) { const x = (i % S) / (S - 1) * 2 - 1, y = Math.floor(i / S) / (S - 1) * 2 - 1, d = Math.min(1, Math.hypot(x, y)), k = (i + Math.floor(i / S) * S) * 4; data[k + 3] = 255 * Math.pow(1 - d, 1.5) * 0.62; data[k + S * 4 + 3] = 255 * side(x, 0.6) * side(y, 0.72) * 0.8; } // solda ayak ve teker lekesi, sağda araç altı: gövdenin gölgelediği yuvarlak köşeli dikdörtgen
+  const tex = new THREE.DataTexture(data, S * 2, S); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true; const g = new THREE.PlaneGeometry(2, 2); g.rotateX(-Math.PI / 2);
   const ink = new THREE.ShaderMaterial({
     uniforms: { map: { value: tex } }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    vertexShader: 'varying vec3 vT; void main() { vT = vec3( uv, length( instanceMatrix[ 1 ].xyz ) ); gl_Position = projectionMatrix * viewMatrix * ( instanceMatrix * vec4( position, 1. ) ); }', // lekenin kalınlığı yoktur: matrisin y ölçeği koyuluğunu taşır
+    vertexShader: 'varying vec3 vT; void main() { vT = vec3( uv, length( instanceMatrix[ 1 ].xyz ) ); vT.x *= .5; if ( vT.z > 2. ) vT.xz += vec2( .5, -2. ); gl_Position = projectionMatrix * viewMatrix * ( instanceMatrix * vec4( position, 1. ) ); }', // lekenin kalınlığı yoktur: matrisin y ölçeği koyuluğunu taşır, 2 fazlası araç altı demektir
     fragmentShader: 'precision mediump float; varying vec3 vT; uniform sampler2D map; void main() { gl_FragColor = vec4( .055, .06, .09, texture2D( map, vT.xy ).a * vT.z ); }', // düz koyuluk: ışık, sis ve ton eğrisi sorulmaz
   }), m = new THREE.InstancedMesh(g, ink, Math.max(1, max));
   m.name = 'temas'; m.frustumCulled = false; m.renderOrder = 1; m.matrixAutoUpdate = false; m.raycast = () => {}; scene.add(m);
   const out = m.instanceMatrix.array.fill(0), N = { x: 0, y: 1, z: 0 }, far1 = { x: 0, y: 0, z: 0, yaw: 0 }, at = new Float32Array(max * 5).fill(1e9), on = new Uint8Array(max); let changed = true, n = 0; // at: normalin ölçüldüğü yer (x, z) ve normal
   const discs = {
-    /** o: { x, y, z, yaw }; aracınki kendi eğimiyle (pitch, bank) ve altındaki tümsek kadar (up) yukarıda serilir. w, d: yarı boyutlar; k: koyuluk ve boy payı (0: yok); far: kameraya uzaklık; dark: koyuluk çarpanı. */
+    /** o: { x, y, z, yaw }; aracınki kendi eğimiyle (pitch, bank) ve altındaki tümsek kadar (up) yukarıda serilir. w, d: yarı boyutlar; k: koyuluk ve boy payı (0: yok); far: kameraya uzaklık; dark: koyuluk çarpanı (+2: araç altı lekesi). */
     put(i, o, w, d, k, far, dark = 1) {
       if (k <= 0.05 || far > reach) return discs.drop(i); let { pitch, bank, up = 0 } = o;
       if (bank === undefined) {
