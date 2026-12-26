@@ -14,7 +14,7 @@ import koruma from '../../assets/kart/koruma.webp';
 import kiyafet from '../../assets/kart/kiyafet.webp';
 export const COLS = 8;
 export const DIZGI = {
-  bisiklet: { bytes: bisiklet, w: 208, h: 156, ids: 'marti yoruk keci cakal poyraz sahin kartal taklaci firtina kackar devran ida'.split(' ') },
+  bisiklet: { bytes: bisiklet, w: 208, h: 156, ids: 'marti yoruk keci cakal poyraz sahin kartal taklaci firtina kackar ida'.split(' ') },
   fork: { bytes: fork, w: 176, h: 132, ids: 'ma_rox40 ma_rox40_kor ma_rox40_ak ma_rox40_sade ma_welter ma_baxxer ma_welter_ay ma_nordin ma_rox38 ma_rox38_kor ma_rox38_orman ma_rox38_sade ma_zek ma_okapi ma_zek_beyaz ma_zek_sel ma_bombard ma_rox36 ma_rox36_kor ma_rox36_mavi ma_rox36_sade ma_sonnet ma_lyrix ma_lyrix_yesil ma_lyrix_sel ma_35gold ma_35gold_kir ma_rox34 ma_rox34_ak ma_rox34_ritim ma_sunrise ma_lance ma_spike_gumus ma_spike_sel ma_carnival ma_rox_dj ma_rox_dj_kara ma_rox_dj_ak ma_lance_dj ma_spikedj ma_orj.altin35 ma_orj.rox36 ma_orj.rox36dj ma_orj.spikedj ma_orj.rox38 ma_orj.zek ma_orj.baxxer ma_orj.rox40'.split(' ') },
   shock: { bytes: shock, w: 176, h: 132, ids: 'am_super_yay am_super_yay_siyah am_vivant_yay am_vivant_yay_kirmizi am_rox_yay am_rox_dhz2_siyah am_typhoon am_nordin am_super_hava am_vivant_hava am_nordin_hava am_rox_hx am_rox_hava am_rox_mini am_orj.sda am_orj.dhz2 am_orj.airs am_orj.hx2'.split(' ') },
   brakes: { bytes: brakes, w: 176, h: 132, ids: 'br_tel br_h2 br_m5 br_h4 br_cipher br_magma br_m7r br_gustaf br_pro br_pro_mor'.split(' ') },

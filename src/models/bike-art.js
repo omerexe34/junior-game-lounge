@@ -61,7 +61,7 @@ const ART = {
   devran(s, dt, tt, ss, b) {
     // metal boyanın gölgesi: alt borunun ön yanağı, üst borunun altı ve kafanın saçak altı yumuşakça koyulur
     const shade = (A, s0, s1, n0, n1, k) => { const N = 9, M = 14, d = (n1 - n0) / N, l = (s1 - s0) / M; for (let j = 0; j < M; j++) for (let i = 0, e = Math.min(1, (j + 0.5) / 4, (M - j - 0.5) / 4); i < N; i++) s.ribbon(A, s0 + l * j, s0 + l * (j + 1.05), n0 + d * i, n0 + d * (i + 1.08), { ch: `rgb(0,0,${Math.round(k * e * Math.sin((i + 0.5) / N * 1.9))})` }); };
-    shade(dt, -0.10, 0.400, -0.003, -0.040, 92); shade(tt, 0.02, 0.410, 0.003, -0.022, 84);
+    shade(dt, -0.10, 0.400, -0.003, -0.040, 150); shade(tt, 0.02, 0.410, 0.003, -0.022, 130);
     s.poly([b(0.72, -0.60), b(0.72, 0.140), b(0.5530, 0.2900), b(0.5210, 0.2780), b(0.5020, 0.2840), b(0.4700, 0.2900), b(0.3000, 0.0800), b(0.0900, 0.0560), b(0.0760, 0.0200), b(0.0620, -0.0500), b(-0.0020, -0.0600), b(0.0030, -0.1120), b(-0.0060, -0.1650), b(-0.0120, -0.1580), b(-0.0200, -0.2020), b(-0.0600, -0.2300), b(-0.10, -0.60)]);
     s.along('gigant', dt, 0.190, 0.0300, { ch: '#003', off: 0.006 }); s.along('rein', tt, 0.105, 0.0100);
   },
