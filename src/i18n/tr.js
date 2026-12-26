@@ -1297,6 +1297,10 @@ export default {
   'Mute {name}': '{name} sussun',
   'Unmute {name}': '{name} duyulsun',
   'Voices': 'Konuşmalar',
+  'Friend with the camera': 'Çeken arkadaş',
+  'The friend with the camera talks': 'Çeken arkadaş konuşur',
+  'The whole ride': 'Sürüş boyunca',
+  'Lessons and races': 'Ders ve yarışta',
 
   // Kaskın kamerası (game/kask-kayit.js, models/gear/aksiyon.js)
   'Camera|on the helmet': 'Kamera',

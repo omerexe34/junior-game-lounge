@@ -1,4 +1,4 @@
-// Arkadaşın sözlerini seslendirir ve paketler: src/data/sozler.js -> assets/anlatici/<dil>.ses (oyun okur: src/audio/konus.js)
+// Arkadaşın sözlerini seslendirir ve paketler: tools/sozler.js -> assets/anlatici/<dil>.ses (oyun okur: src/audio/konus.js)
 //   node tools/seslendir.mjs --deneme            yalnız sayar: eksik ya da değişen kaç söz, kaç harf
 //   node tools/seslendir.mjs tr en soluk         eksik olanı yapar (aynı anda en çok 3 istek), paketi yazar
 //   node tools/seslendir.mjs tr --yeniden buyuk1,basla0    beğenilmeyeni baştan alır
@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SESLER, SOLUK, SOZLER } from '../src/data/sozler.js';
+import { SESLER, SOLUK, SOZLER } from './sozler.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), args = process.argv.slice(2), flag = n => args.includes(n), after = n => (flag(n) ? args[args.indexOf(n) + 1] : '');
 const again = new Set(after('--yeniden').split(',').filter(Boolean)), langs = args.filter(a => a in SESLER), HAM = process.env.HAM || '', MODEL = 'eleven_v4', VOICE = { stability: 0.25, similarity_boost: 0.75, style: 0.6 };
