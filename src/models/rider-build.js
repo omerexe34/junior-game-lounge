@@ -11,6 +11,12 @@ export const SCALE = 2, DUR = 32767 * 2e-5;
 const Q = 32767 / SCALE, CHUNK = 3000; // bir seferde yazılan köşe
 const ORTULU = { 'ten:cloth': 'forma:cloth' }; // tenin giysi altında kalan yeri giysinin rengindedir (govde.py, ortulu)
 
+/** Parçadan yalnız üçgenlerin kullandığı köşeleri alır: siperliğin ucu için bütün kaskın köşeleri belleğe girmesin. */
+function trim(g) {
+  const to = new Map(), idx = g.idx.map(v => (to.has(v) || to.set(v, to.size), to.get(v))), raw = new Uint8Array(to.size * 24); for (const [v, k] of to) raw.set(g.raw.subarray(v * 24, v * 24 + 24), k * 24);
+  return { ...g, idx, nv: to.size, raw, u16: new Uint16Array(raw.buffer), i16: new Int16Array(raw.buffer) };
+}
+
 export class SoftBuilder {
   constructor() { this.mats = []; this.id = {}; this.list = []; this.nv = this.ni = 0; this.dark = -1; this.eyes = 0; }
   /** Bundan sonrakiler yalnız gölge haritasına çizilir. */
@@ -20,7 +26,7 @@ export class SoftBuilder {
   mat(name) { return this.id[name] ??= this.mats.push(name) - 1; }
   /** slot: malzeme adlarının önüne gelen takım yuvası ('kask:shell'). alt: başka kuşanımdaki biçim. box: parçanın uv karesinin atlastaki yeri [x, y, g, y] (0..1, sol alt). plain: uv'si metre olan (atlassız) malzeme adları. dur: ayakta duruştaki biçimin adı. flap: rüzgâr payının çarpanı. bone: parça bütünüyle bu kemiğe bağlanır. keep(x, y, z, malzeme adı): bağlama uzayında görünen köşeler; hiçbir köşesi görünmeyen üçgen atılır. */
   part(pack, name, level, { slot = '', alt = null, dur = null, box = null, plain = null, keep = null, flap = 1, bone = -1 } = {}) {
-    let g = pack.has(name) ? pack.get(name, level) : miss(name); if (!g) return this; if (keep) g = { ...g, idx: sift(g, keep, pack.mats) }; const used = new Uint8Array(256); this.list.push({ g, a: alt && pack.alt(name, level, alt), d: dur && pack.alt(name, level, dur), slot, names: pack.mats, box, plain, used, flap, bone }); this.nv += g.nv; this.ni += g.idx.length; return this;
+    let g = pack.has(name) ? pack.get(name, level) : miss(name); if (!g) return this; if (keep) g = { ...g, idx: sift(g, keep, pack.mats) }; if (bone >= 0) g = trim(g); const used = new Uint8Array(256); this.list.push({ g, a: alt && pack.alt(name, level, alt), d: dur && pack.alt(name, level, dur), slot, names: pack.mats, box, plain, used, flap, bone }); this.nv += g.nv; this.ni += g.idx.length; return this;
   }
   /** Bir parçanın [k0, k1) köşelerini base'ten başlayarak dizilere yazar. */
   write(out, { g, a, d, box, flap, bone }, map, at, k0, k1, base) {

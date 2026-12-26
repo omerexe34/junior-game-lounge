@@ -25,7 +25,7 @@ const SHOW = { barspin: [0.58, 0.2], xup: [0.58, 0.2], tailwhip: [0.58, 0.4], su
 const EDGE = [0.55, 1, 1.6]; // önündeki zemine bu oranlardaki uzaklıklardan bakılır
 /** Yumuşak kalkıp yumuşak duran izleyici (kritik sönümlü yay). s: [değer, hız], w: çeviklik (1/sn). Hedef bir karede değişse de değer sıçramaz. */
 function ease(s, to, w, dt) { const x = w * dt, k = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), c = s[0] - to, q = (s[1] + w * c) * dt; s[1] = (s[1] - w * q) * k; return s[0] = to + (c + q) * k; }
-const SEAT = [0, -0.17, 0.29], LENS = [99, 6], REAR = [0.3, 0.22], SIT = 0.4, HEAD = 1.15; // göz: başın ortasına göre [_, yukarı, geri] m (biraz geriden: gidon ve kollar telefonun yassı ekranına sığar); yatay görüş açısı ve hızla açılması (derece). REAR: tek tekerde baş uzanır, gidonun üstünden yola bakar (m)
+const SEAT = [0, -0.17, 0.29], LENS = [99, 6], REAR = [0.3, 0.22], SIT = 0.4, CLEAR = 0.75, HEAD = 1.15; // göz: başın ortasına göre [_, yukarı, geri] m (biraz geriden: gidon ve kollar telefonun yassı ekranına sığar); yatay görüş açısı ve hızla açılması (derece). REAR: tek tekerde baş uzanır, gidonun üstünden yola bakar (m). CLEAR: gözden çıkılırken kamera başa bundan yakınken (m) sürücü çizilmez, kaskın içi görünürdü
 const put = (s, v) => { s[1] = 0; return s[0] = v; };
 
 /**
@@ -211,8 +211,8 @@ export function createCamera({ camera, ground, input, reduced = false }) {
       live = mode === HELMET && P.mode === 'ride' && !!head; const now = snap || cut; cut = snap && !live; if (now) seat = live ? 1 : 0; else seat = clamp(seat + (live ? dt : -dt) / SIT, 0, 1);
       if (seat < 1) { chase(dt, P, hs, walk, snap || fresh); fresh = false; } else { fresh = true; near = false; } let f = fov;
       if (seat > 0) { // geçiş kesilmeden: iki kameranın arasından; gözden çıkılırken son bakış durur, sürücü önden uzaklaşır
-        if (live) helmet(dt, P, head, hs, now || seat <= dt / SIT); const k = seat * seat * (3 - 2 * seat); f = lerp(fov, clamp(2 * Math.atan(Math.tan(eyeF[0]) / camera.aspect) / 0.0174533, 50, 78), k); if (k > 0.5) near = false;
-        if (seat < 1) { camera.position.lerp(eyeP, k); camera.quaternion.slerp(eyeQ, k); } else { camera.position.copy(eyeP); camera.quaternion.copy(eyeQ); quake(dt, P, bob * HEAD); }
+        if (live) helmet(dt, P, head, hs, now || seat <= dt / SIT); const k = seat * seat * (3 - 2 * seat); f = lerp(fov, clamp(2 * Math.atan(Math.tan(eyeF[0]) / camera.aspect) / 0.0174533, 50, 78), k); if (live && k > 0.5) near = false;
+        if (seat < 1) { camera.position.lerp(eyeP, k); camera.quaternion.slerp(eyeQ, k); near ||= !live && camera.position.distanceTo(head || tgt.copy(P.pos).setY(P.pos.y + 0.5)) < CLEAR; } else { camera.position.copy(eyeP); camera.quaternion.copy(eyeQ); quake(dt, P, bob * HEAD); }
       }
       if (Math.abs(camera.fov - f) > 0.02) { camera.fov = f; camera.updateProjectionMatrix(); }
     },
