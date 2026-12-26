@@ -174,6 +174,7 @@ async function boot() {
   }
   bus.on('crash', () => { hitstop = REDUCED ? 0 : 0.05; cam.kick(0.9); avatar.startCrash(ph.matrix); fx.burst(P.pos, P.mat, 0.8, P); store.data.stats.crashes = (store.data.stats.crashes || 0) + 1; });
   bus.on('land', d => { if (d.quality !== 'crash' && d.airTime > 0.2) { const k = sat(d.impact / 11); if (d.seat) fx.burst(P.pos, 'basamak', 0.45 + k * 0.5, P); else if (k > 0.12) fx.burst(P.pos, P.mat, k * 0.8, P); cam.kick(k * 0.6); } });
+  bus.on('chain', d => { if (d.phase === 'link' && d.n > 1) cam.open(Math.min(1, 0.4 + d.n * 0.1)); });
   bus.on('stairs', d => { if (d.phase === 'floor') { cam.kick(0.22 + d.v * 0.05); fx.burst(P.pos, P.mat, sat(d.v / 12), P); } });
   bus.on('splash', d => { fx.splash(d.pos); endCrash(); bus.emit('toast', { text: t('You fell in the sea'), kind: 'bad' }); }); bus.on('respawn', () => { endCrash(); shots.drop(); if (!veiled) cam.snap(P); }); bus.on('jump', d => { if (d.k > 0.3) fx.burst(P.pos, P.mat, 0.12 * d.k, P); });
   // Final: rıhtımdan denize. Kamera uçuşu yandan izler; suya girince sıçrama, konfeti ve yazı; ardından sonuç kartı
@@ -226,7 +227,7 @@ async function boot() {
   function update(real) {
     paint = null; const scr = ui.screen, room = roomScreens[scr]; if (scr !== behind && playing) { if (scr === 'kart') after = SHOW; else if (scr && !behind) missions.settle(); }
     const paused = !!scr && !(scr === 'kart' && (after -= real) > 0); let dt = real; redress(room); input.enabled = playing && !scr; if (scr && !demo) ph.letGo(); if (hitstop > 0) { hitstop -= real; dt *= 0.15; }
-    const inp = input.update(real, P.airborne && playing); if (demo) input.lookX = input.lookY = 0; if (!demo && !paused && !room) { finale.update(real); lessons.update(real, inp, !scr && !finale.phase); dt *= Math.min(finale.slow, lessons.slow); } view.time += dt; view.hour = world.env.hour;
+    const inp = input.update(real, P.airborne && playing); if (demo) input.lookX = input.lookY = 0; if (!demo && !paused && !room) { finale.update(real); lessons.update(real, inp, !scr && !finale.phase); dt *= Math.min(finale.slow, lessons.slow, REDUCED ? 1 : missions.beat(real)); } view.time += dt; view.hour = world.env.hour;
     if (room) {
       if (manualStep) shopWork(); const showroom = shopRoom.ready && shopRoom.show; ui.update(hud); audio.update(real, { player: P, view, paused: true }); if (showroom) { showroom.update(real, manualStep ? 1e9 : undefined); paint = drawRoom; } return;
     } shopRoom.rest(real);

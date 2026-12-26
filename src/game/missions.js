@@ -2,18 +2,19 @@ import { GIFTS, SHOPPING, milestones, nextBike } from './missions-data.js';
 import { createRidePurse } from './missions-ride.js';
 import { createPurse } from './missions-purse.js';
 import { createLineBook } from './missions-lines.js';
-import { EASE, LINE_PAY, MEDALS, SIMIT_PAY, ZONE_PAY, chainPay, comboFatigue, raceMedal, simitPay, transferBase, transferPay, transferXp, zoneMedal } from './missions-econ.js';
+import { EASE, LINE_PAY, MEDALS, SIMIT_PAY, ZONE_PAY, comboFatigue, raceMedal, simitPay, transferBase, transferPay, transferXp, zoneMedal } from './missions-econ.js';
 import { raceRun, zoneRun, deliveryRun, transferRun, behindGate } from './missions-modes.js';
 import { createGhostView } from './missions-ghost.js';
 import { runUp } from './missions-aim.js';
 import { stairRun } from './assist-lines.js';
 import { createMarkers } from './markers.js';
+import { createStairChain } from './zincir.js';
 import { byId } from '../data/catalog.js';
 import { wrap } from '../core/math.js';
 import { mark, t } from '../i18n/index.js';
 
 const RUNS = { race: raceRun, zone: zoneRun, delivery: deliveryRun, transfer: transferRun };
-const CHAIN_TIME = 25, off = () => {};
+const off = () => {};
 const GENTLE = 3; // ilk bu kadar inişte kapı kaçırmanın cezası da uyarısı da yok
 const AHEAD = { near: 40, far: 250, up: 1, turn: 1.2, low: 6, slow: 3 }; // öneri: uzaklık aralığı (m), en çok bu kadar yukarıda, bu açının (rad) dışındaki geride sayılır; low: bu kotun altında aşağısı kalmamıştır; slow: yukarı çıkma bundan yavaşken önerilir (m/s)
 const STILL = 1.2; // bu kadar saniye duran oyuncunun kesesi sayılır
@@ -74,9 +75,9 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   /* ---- Ortak durum ---- */
   const came = { x: 0, z: 0, set: false }, last = { x: 0, y: 0, z: 0, set: false }, tally = { transfers: 0, raceMedals: 0, raceGold: 0, zoneMedals: 0, simit: 0 };
   let run = null, player = null, time = 0, traveled = false, revived = false, slowT = 0, blipT = 0, blipDirty = true, goal = null, goalT = 0, shopSeen = null, fresh = 0, due = null, restT = 0, openCombo = 0, counted = 0; // counted: süren kombonun kesede sayılmış puanı
-  const chain = { ids: [], t: 0 }, banked = [], goals = milestones({ transfers: W.transfers.length, races: W.races.length, zones: W.zones.length, simit: simit.length });
+  const banked = [], goals = milestones({ transfers: W.transfers.length, races: W.races.length, zones: W.zones.length, simit: simit.length });
   const say = (text, sub, kind = 'info') => bus.emit('toast', { text, sub: sub || undefined, kind });
-  const purse = createPurse({ store, bus }), pay = purse.add, ride = createRidePurse(pay);
+  const purse = createPurse({ store, bus }), pay = purse.add, ride = createRidePurse(pay), chain = createStairChain({ store, bus, pay: (money, n) => pay(money, 0, mark('Stair to stair'), n, true) }); // en uzun zincirin boyu yazılır
 
   function count() {
     tally.transfers = tally.raceMedals = tally.raceGold = tally.zoneMedals = 0; tally.simit = D.found.length;
@@ -132,7 +133,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     return level ? { kind: 'level', level } : stone ? { kind: 'mark', name: stone.name } : null;
   }
   /** Süren kombo da sayılır (final atlayışının hareketi karta yetişsin); sonradan yazılınca yalnız artanı ödenir. */
-  function countOpen() { if (openCombo > counted) { purse.combo(openCombo, 1, counted); counted = openCombo; } }
+  function countOpen() { chain.end(); if (openCombo > counted) { purse.combo(openCombo, 1, counted); counted = openCombo; } }
   /** Koşu dışında biriken: oyuncu durunca ya da bir ekran açılınca bir kez söylenir. */
   function settle() { if (due || run && !run.free || !purse.waiting && openCombo <= counted) return; countOpen(); const bag = purse.close(); purse.tell(bag); if (bag.mark) say(t('Goal reached'), t(bag.mark.name), 'good'); }
 
@@ -142,21 +143,18 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     store.stat('air', e.airTime || 0, 'max'); if (e.airTime > 0.3) store.stat('drop', Math.max(0, e.drop || 0), 'max'); if (e.quality === 'perfect') store.stat('perfect', 1); store.stat('tricks', e.tricks?.length || 0);
     if (!run || run.free) ride.land(time, e); if (!e.from || !(e.airTime > 0.22)) return;
     let hit = null; for (const t of W.transfers) if ((inBox(t.from, e.from) && inBox(t.to, e.pos, 0.9, 1.4) || D.settings.assist === 'kolay' && nearly(t, e)) && (!hit || transferBase(t) > transferBase(hit))) hit = t;
-    if (hit) award(hit);
+    const link = chain.land(e); if (hit) award(hit, link); // merdivene inen transferin sesi ve sözü zincirindir
   }
   /** Kolayda boşluğu gerçekten geçen sayılır: kutunun biraz dışına inmek ya da dudaktan bir adım önce zıplamak ödülü yakmaz (early: merdivenden kırılan kalkışta basamaklardan uçmak da sayılır, o kadar m daha geriden). */
   function nearly(t, e) {
     if (!inBox(t.from, e.from, 2.2 + (t.early || 0), 1.6) || !inBox(t.to, e.pos, 2, 2.4)) return false;
     const dx = e.pos.x - e.from.x, dz = e.pos.z - e.from.z, l = Math.hypot(dx, dz); return l > 0.6 * flat(t.from, t.to) && dx * Math.sin(t.from.yaw) + dz * Math.cos(t.from.yaw) > 0.88 * l;
   }
-  function award(t) {
+  function award(t, link) {
     const n = D.done[t.id] || 0, diff = t.difficulty || 1, first = n === 0, reward = transferPay(transferBase(t), n);
     D.done[t.id] = n + 1; store.stat('transfers', 1); markers.transferDone(W.transfers.indexOf(t), true);
-    if (time > chain.t) chain.ids.length = 0; let bonus = 0; // zincir: aynı transfer sayılmaz, zinciri de uzatmaz
-    if (!chain.ids.includes(t.id)) { chain.ids.push(t.id); chain.t = time + CHAIN_TIME; bonus = chainPay(diff, chain.ids.length); store.stat('chain', chain.ids.length, 'max'); }
     pay(reward, transferXp(diff, n), mark('Transfer'), 1);
-    bus.emit('transfer', { id: t.id, name: t.name, reward, first, difficulty: diff, chain: chain.ids.length, bonus, points: first ? 200 + 100 * diff : 60 * diff });
-    if (bonus) pay(bonus, 0, mark('Transfers in a row'));
+    bus.emit('transfer', { id: t.id, name: t.name, reward, first, difficulty: diff, link, points: first ? 200 + 100 * diff : 60 * diff });
     run?.on?.('transfer', t); goalT = 0; blipDirty = true; check();
   }
 
@@ -171,12 +169,12 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     if (e.state !== 'add') counted = 0;
     run?.on?.('combo', e);
   });
-  bus.on('crash', e => { chain.ids.length = 0; run?.on?.('crash', e); });
-  bus.on('respawn', e => { if (e?.travel) traveled = true; else revived = true; run?.on?.('respawn', e); });
+  bus.on('crash', e => { chain.end(player?.rules?.keep || 0); run?.on?.('crash', e); });
+  bus.on('respawn', e => { chain.drop(); if (e?.travel) traveled = true; else revived = true; run?.on?.('respawn', e); });
   bus.on('buy', () => check()); bus.on('equip', () => { slowT = 0; }); bus.on('setting', e => { if (e?.key === 'assist') { ease(); blipDirty = true; } });
   bus.on('level', () => purse.sync());
   bus.on('ui-open', e => { if (e?.screen === 'shop') { shopSeen = nextBuy()?.id; } });
-  bus.on('reset', () => { if (run) close(); due = null; openCombo = counted = 0; chain.ids.length = 0; banked.length = 0; shopSeen = null; rested.clear(); ride.reset(); purse.reset(); lines.forget(); ease(); syncWorld(); });
+  bus.on('reset', () => { if (run) close(); due = null; openCombo = counted = 0; chain.drop(); banked.length = 0; shopSeen = null; rested.clear(); ride.reset(); purse.reset(); lines.forget(); ease(); syncWorld(); });
 
   /* ---- Altın dişliler ---- */
   function collect(p) {
@@ -287,7 +285,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
     player = p; time += dt; const P = p.pos, moved = last.set ? Math.hypot(P.x - last.x, P.y - last.y, P.z - last.z) : 0, jump = moved > 3 && (traveled || moved > 60 && !revived) ? moved : 0; traveled = revived = false; // düşüp uzun bir atlayışın gerisine dönmek ışınlanma değildir
     if (jump || !last.set && !came.set) { came.x = P.x; came.z = P.z; came.set = true; fresh = ARRIVED; } else if (fresh > 0) fresh -= dt;
     if (jump) last.set = false; store.stat('time', dt); if (p.mode === 'ride' && !p.airborne) store.stat('topSpeed', Math.abs(p.speed) * 3.6, 'max');
-    collect(p); const fell = stairDrop(dt, p, moved); if (fell > 0) store.stat('stairs', fell); if (!run || run.free) ride.update(time, p, jump > 0 || moved > 12); run?.update(dt, p, jump); drift(p);
+    chain.update(dt, p); collect(p); const fell = stairDrop(dt, p, moved); if (fell > 0) store.stat('stairs', fell); if (!run || run.free) ride.update(time, p, jump > 0 || moved > 12); run?.update(dt, p, jump); drift(p);
     if ((slowT -= dt) <= 0) { slowT = 1; check(); } if ((blipT -= dt) <= 0) blipDirty = true;
     if (Math.abs(p.speed) > 1.5) { restT = 0; purse.moved(); } else if (p.mode === 'crash' || p.airborne) restT = 0; else if ((restT += dt) > STILL) settle();
     if (due || goal && goal.y > P.y + AHEAD.up + 1) { goal = null; goalT = 0; } else if (!run) bore(dt, p); // finalde yeni iş gösterilmez; altına inilen iş geri çağırmaz
@@ -305,7 +303,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   const act = { id: '', kind: '', name: '', phase: '', run: null };
   syncWorld(); retake();
   return {
-    list, update, start, abort, hud, blips, prompt, pace, leash: () => run?.leash || null, astray: () => run?.astray || null, route: () => run?.route || null, markers,
+    list, update, beat: chain.beat, get chain() { return chain.n; }, start, abort, hud, blips, prompt, pace, leash: () => run?.leash || null, astray: () => run?.astray || null, route: () => run?.route || null, markers,
     /** Hattı tepesinden başlatır. Sürücü önce rollPoint(id) noktasına yuvarlanırken konur. */
     fly: id => (lines.get(id) ? start(id, true) : null), rollPoint: id => lines.roll(id), nextLine: () => lines.next(), lines: lines.all, rides: lines.rides,
     /** Sayfa yenilenirse (ui/donus.js) süren görev ve kese; load yeni sayfada, sürücü yerine konduktan sonra çağrılır. */
