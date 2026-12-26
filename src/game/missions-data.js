@@ -3,8 +3,8 @@ import { mark } from '../i18n/index.js';
 
 /** Koşula uyan en ucuz parça. Katalog değişse de alışveriş sırası bozulmaz. */
 const cheapest = (slot, f = () => true) => ITEMS.filter(i => i.slot === slot && i.price > 0 && f(i)).sort((a, b) => a.price - b.price)[0] || null;
-/** İlk inişin hediyesi eldiven, ikincinin hediyesi ilk koruyan kask: sonuç kartında gelir. Başlangıç takımının turuncusudur: takılınca arkadan bakan kamerada da görünür. */
-export const GIFTS = [null, byId.gl_kor, byId.he_yarim_kor];
+/** İlk inişin hediyesi eldiven, ikincinin hediyesi başlangıç kaskının turuncusu: sonuç kartında gelir, takılınca arkadan bakan kamerada da görünür. */
+export const GIFTS = [null, byId.gl_kor, byId.he_transit_kor];
 
 /** Alışveriş sırası: hemen yeni bir bisiklet, sonra koruma, sonra büyük bisikletler. has(d): bu işi gören bir parça zaten alınmış mı. */
 const has = (slot, f) => d => d.owned.some(id => byId[id]?.slot === slot && f(byId[id]));
@@ -12,7 +12,7 @@ const want = (slot, f) => { const it = cheapest(slot, f); return it && { id: it.
 const bike = (f, it = cheapest('bike', f)) => it && { id: it.id, has: has('bike', i => i.price >= it.price) };
 const big = i => i.stats.susp >= 75, top = ITEMS.filter(i => i.slot === 'bike').reduce((a, b) => (b.price > a.price ? b : a));
 export const SHOPPING = [
-  bike(), want('helmet', i => i.style === 'full'), bike(big), want('armor', i => i.guard >= 20), want('pads', i => i.guard >= 12), bike(i => big(i) && i.stats.speed >= 80), bike(null, top),
+  bike(), want('helmet', i => i.style === 'full' && i.guard >= 18), bike(big), want('armor', i => i.guard >= 20), want('pads', i => i.guard >= 12), bike(i => big(i) && i.stats.speed >= 80), bike(null, top),
 ].filter((q, i, a) => q && a.findIndex(o => o?.id === q.id) === i);
 /** Sıradaki bisiklet: sahip olunanların en iyisinden bir sonraki. Hepsi alındıysa null. */
 export function nextBike(d) { const own = Math.max(...d.owned.map(id => (byId[id]?.slot === 'bike' ? byId[id].price : 0))); return cheapest('bike', i => i.price > own && !d.owned.includes(i.id)); }

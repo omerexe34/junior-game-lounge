@@ -997,4 +997,5 @@ export default {
   'Open face, deep at the back': 'Açık yüz, ensesi derin',
   'Light full face, honeycomb core': 'Hafif tam yüz, petek iç',
   'Race full face, long visor': 'Yarış tam yüzü, uzun siperlik',
+  'Simple full face for every day': 'Her gün için sade tam yüz',
 };

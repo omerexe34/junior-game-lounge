@@ -65,6 +65,7 @@ export const ITEMS = [
 
   // hat: 'cap' siperli şapka (yoksa bere). motif: kask deseni 'dalga' | 'simsek' | 'yaris' (yoksa düz kuşak); brand: yandaki yazı
   // style: 'none' başı açık + bere/şapka, 'half' yarım kask, 'full' full face; model: kaskın kalıbı (kask.js, kaskyarim.js); tones: bölge renkleri; guard: düşme toleransı katkısı
+  { slot: 'helmet', id: 'he_transit', name: 'Chime Transit Coast White', price: 0, desc: 'Simple full face for every day', style: 'full', model: 'transit', guard: 8, colors: ['#f4f2ec', '#1747a6'] },
   { slot: 'helmet', id: 'he_mahalle', name: 'Rox Swiftframe Junior', price: 0, desc: 'Light, for the first rides', style: 'half', model: 'hiz', guard: 0, colors: ['#f6f4ee', '#1747a6'], tones: { shellE: '#1747a6', vida: '#ff5410' }, bitis: { shellB: 'saten', shellE: 'parlak' } },
   { slot: 'helmet', id: 'he_bere', name: 'Bere', price: 0, desc: 'Isıtır, korumaz', style: 'none', guard: 0, colors: ['#33475b', '#e9e2d0'] },
   { slot: 'helmet', id: 'he_bere_kor', name: 'Balıkçı beresi', price: 120, desc: 'Isıtır, korumaz', style: 'none', guard: 0, colors: ['#c8502b', '#2a2d31'] },
@@ -76,10 +77,17 @@ export const ITEMS = [
   { slot: 'helmet', id: 'he_yarim_siyah', name: 'Rox Swiftframe Black', price: 850, desc: 'Open face, deep at the back', style: 'half', model: 'hiz', guard: 9, colors: ['#1b1d21', '#1b1d21'], tones: { shellD: '#30343b', vida: '#dcf01a', yazi: '#dcf01a', amblem: '#dcf01a' }, bitis: { shell: 'saten', shellD: 'saten' } },
   { slot: 'helmet', id: 'he_hiz_beyaz', name: 'Rox Swiftframe White', price: 850, desc: 'Open face, deep at the back', style: 'half', model: 'hiz', guard: 9, colors: ['#f6f4ee', '#11a7b8'], tones: { shellE: '#f6f4ee', vida: '#11a7b8' }, bitis: { shellB: 'saten' } },
   { slot: 'helmet', id: 'he_hiz_yaris', name: 'Rox Swiftframe Race Team', price: 1100, desc: 'Open face, deep at the back', style: 'half', model: 'hiz', guard: 9, colors: ['#1238d8', '#f7f6f2'], tones: { shellD: '#ff2f6d', shellE: '#dff21c', vida: '#ff2f6d' }, bitis: { shellB: 'parlak', shellE: 'parlak' }, level: 2 },
+  { slot: 'helmet', id: 'he_transit_gece', name: 'Chime Transit Matte Black', price: 900, desc: 'Simple full face for every day', style: 'full', model: 'transit', guard: 8, colors: ['#1c1e22', '#8d949e'] },
+  { slot: 'helmet', id: 'he_transit_kor', name: 'Chime Transit Ember Orange', price: 950, desc: 'Simple full face for every day', style: 'full', model: 'transit', guard: 8, colors: ['#ff5a1f', '#15161a'] },
+  { slot: 'helmet', id: 'he_transit_retro', name: 'Chime Transit Retro Sunset', price: 1400, desc: 'Simple full face for every day', style: 'full', model: 'transit', guard: 8, colors: ['#ffc91f', '#4a1fb8'] },
   { slot: 'helmet', id: 'he_ff', name: 'Smythe Trunkline Black Ember', price: 2600, desc: 'Light full face, honeycomb core', style: 'full', model: 'anayol', guard: 18, colors: ['#1b1d21', '#ff5a1f'] },
   { slot: 'helmet', id: 'he_ff2', name: 'Smythe Trunkline Arctic White', price: 2900, desc: 'Light full face, honeycomb core', style: 'full', model: 'anayol', guard: 18, colors: ['#f1efe8', '#1d4fd8'] },
   { slot: 'helmet', id: 'he_tr_cam', name: 'Smythe Trunkline Pine Green', price: 2900, desc: 'Light full face, honeycomb core', style: 'full', model: 'anayol', guard: 18, colors: ['#2f7d5b', '#d7ff2e'] },
   { slot: 'helmet', id: 'he_tr_alev', name: 'Smythe Trunkline Flare Pink', price: 3200, desc: 'Light full face, honeycomb core', style: 'full', model: 'anayol', guard: 18, colors: ['#ff2e63', '#ffd21f'] },
+  { slot: 'helmet', id: 'he_of_grafit', name: 'Rox Openframe Graphite', price: 2800, desc: 'Enduro full face, wide open vents', style: 'full', model: 'acik', guard: 18, colors: ['#40454d', '#ff5a1f'] },
+  { slot: 'helmet', id: 'he_of_buz', name: 'Rox Openframe Ice Teal', price: 2900, desc: 'Enduro full face, wide open vents', style: 'full', model: 'acik', guard: 18, colors: ['#f4f2ec', '#17c3bd'] },
+  { slot: 'helmet', id: 'he_of_kum', name: 'Rox Openframe Desert Sand', price: 2900, desc: 'Enduro full face, wide open vents', style: 'full', model: 'acik', guard: 18, colors: ['#d9c39a', '#3d4632'] },
+  { slot: 'helmet', id: 'he_of_volt', name: 'Rox Openframe Volt Red', price: 3200, desc: 'Enduro full face, wide open vents', style: 'full', model: 'acik', guard: 18, colors: ['#ff3d1a', '#e4ff1f'] },
   { slot: 'helmet', id: 'he_d5_beyaz', name: 'LT Design D5 Polar White', price: 3300, desc: 'Race full face, long visor', style: 'full', model: 'd4', guard: 18, colors: ['#f4f2ec', '#e8242e'] },
   { slot: 'helmet', id: 'he_ff_dalga', name: 'LT Design D5 Lagoon', price: 3300, desc: 'Race full face, long visor', style: 'full', model: 'd4', guard: 18, colors: ['#0d5c73', '#19d3c5'] },
   { slot: 'helmet', id: 'he_d5_gece', name: 'LT Design D5 Stealth Black', price: 3400, desc: 'Race full face, long visor', style: 'full', model: 'd4', guard: 18, colors: ['#15161a', '#d6a53a'] },
@@ -93,7 +101,7 @@ export const ITEMS = [
   { slot: 'helmet', id: 'he_karbon_deniz', name: 'Rox Rampart Carbon, Lagoon', price: 13500, desc: 'Carbon shell, the strongest', style: 'full', model: 'rampa', guard: 34, colors: ['#1d1e22', '#0fb5bd', '#ffffff'], carbon: ['shell'], tones: { shellD: '#0fb5bd' }, finish: ['parlak', 'parlak'], level: 9 },
 
   { slot: 'goggles', id: 'go_yok', name: 'Gözlüksüz', price: 0, style: 'none' },
-  { slot: 'goggles', id: 'go_seffaf', name: 'Şeffaf cam', price: 350, style: 'goggle', model: 'armeha', frame: '#22252a', lens: '#cfe3ea' },
+  { slot: 'goggles', id: 'go_seffaf', name: 'Şeffaf cam', price: 0, style: 'goggle', model: 'armeha', frame: '#22252a', lens: '#cfe3ea' },
   { slot: 'goggles', id: 'go_turuncu', name: 'Turuncu cam', price: 900, style: 'goggle', model: 'yariskan', frame: '#f4efe2', lens: '#ff7a1c' },
   { slot: 'goggles', id: 'go_mavi', name: 'Mavi ayna', price: 1400, style: 'goggle', model: 'armeha', frame: '#17181a', lens: '#2f8fe0' },
   { slot: 'goggles', id: 'go_altin', name: 'Altın ayna', price: 1700, style: 'goggle', model: 'armeha', frame: '#f4efe2', lens: '#e0a526' },
@@ -157,7 +165,7 @@ export const ITEMS = [
 export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 /** Ön tekerin düşey yolu (m). travelF çatalın kendi ekseni boyuncadır; eksen yatık olduğu için teker ondan az yükselir. */
 export const frontTravel = g => g.travelF * Math.sin((g.hta || 64) * Math.PI / 180);
-export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_mahalle', goggles: 'go_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
+export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit', goggles: 'go_seffaf', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
 /** Başlangıç ekranındaki sürücü ve test için tam donanım: tabelanın sarısı ve mavisi. */
 export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, tires: 'ti_tan', helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
 
