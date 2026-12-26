@@ -54,7 +54,7 @@ export function createPhoneView(ctx) {
       showLens(!self); const z = T.eye.zoom, near = T.eye.want < 0.8 ? 2 : T.eye.want > 2.2 ? 0 : 1; for (let i = 0; i < 3; i++) lensOn[i](i === near); lensText(near === 1 ? Math.round(z * 10) : 10);
       if (T.last?.id !== lastId) { lastId = T.last?.id; if (url) URL.revokeObjectURL(url); url = T.last ? URL.createObjectURL(T.last.thumb) : ''; if (url) pic.src = url; showAlbum(!!url); if (T.shots) replay(album, 'yeni'); } showAlbum(!!url && !on);
       // Hedefin köşeleri ve adı
-      const o = T.following ? T.target : T.nearby ? T.near : null, seen = !!o && !self && T.mark(o, m).on; showAim(seen); setSure(T.following);
+      const o = T.following ? T.target : T.nearby ? T.near : null, seen = !!o && !self && (!T.following || T.seen) && T.mark(o, m).on; showAim(seen); setSure(T.following);
       if (seen) { const r = Math.max(17, m.s * 0.68), rx = r * 0.8, x = m.x - T.rect.x, y = m.y - T.rect.y; move[0](x - rx, y - r); move[1](x + rx, y - r); move[2](x + rx, y + r); move[3](x - rx, y + r); setTag(o.kind === 'rider' ? o.name : ''); moveTag(x, y - r); }
       does = T.following ? 'follow' : T.nearby ? 'nearby' : 'ride'; showMain(!self && !(on && does === 'ride')); setHot(does === 'follow'); setSaid(does === 'ride' ? t('Ride for me') : does === 'follow' ? (o.name ? t('Following {name}', { name: o.name }) : t('Following')) : t('Follow {name}', { name: o.name })); const lost = does === 'nearby' && !seen; showWay(lost); if (lost) setWay(m.side);
       if (hintTo && performance.now() > hintTo) { hintTo = 0; showHint(false); }

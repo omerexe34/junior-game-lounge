@@ -710,7 +710,7 @@ button.cekim { display: block; padding: 5px 5px 14px; background: #fff; box-shad
 .cbos b { font: 700 var(--y3)/1.2 var(--boya); }
 .cbos p { margin: .5rem 0 0; }
 .ctek { flex: 1; min-height: 0; display: flex; gap: 1.2rem; padding: .4rem .4rem .8rem; }
-.cbaski { flex: 1; min-width: 0; display: grid; place-items: center; }
+.cbaski { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
 .cbaski > * { display: block; max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; padding: 0; border: 7px solid #fff; box-shadow: 0 3px 0 var(--golge); background: var(--gece); object-fit: contain; }
 .cvideo { position: relative; height: 100%; }
 .cvideo video { display: block; width: 100%; height: 100%; object-fit: cover; }
