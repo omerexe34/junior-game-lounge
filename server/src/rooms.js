@@ -62,7 +62,7 @@ export function createRooms({ scores, now = () => performance.now(), random = Ma
       timer = rooms.size ? setTimeout(turn, Math.max(1, (slot + 1) * step - now())) : null;
     }; timer = setTimeout(turn, step);
   }
-  function drop(r, why) { r.link?.bye(why); r.link = null; leave(r, why); }
+  function drop(r, why) { r.link?.bye(why); r.link = null; leave(r); } // neden yalnız kendisine söylenir
 
   return {
     people, live: () => { let n = 0; for (const r of people.values()) n += !!r.link; return n; },
@@ -102,7 +102,7 @@ export function createRooms({ scores, now = () => performance.now(), random = Ma
     mates: user => people.get(user)?.room?.riders.map(r => r.user) || [user],
     renamed(u) { const r = people.get(u.id); if (!r || r.name === u.name) return; r.name = u.name; say(r, { t: 'name', name: u.name }); if (r.room) tell(r.room, { t: 'in', r: face(r) }, r); },
     gone(user, why) { const r = people.get(user); if (r) drop(r, why); },
-    stats() { return { ok: true, riders: this.live(), rooms: rooms.size }; },
+    stats() { return { riders: this.live(), rooms: rooms.size }; },
     sweep() { for (const l of [wears, calls, offers]) l.sweep(); for (const r of people.values()) if (!r.room && now() - r.moved > IDLE) drop(r, 'idle'); },
     close(why) { for (const r of [...people.values()]) drop(r, why); clearTimeout(timer); timer = null; },
   };

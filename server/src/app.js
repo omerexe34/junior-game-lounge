@@ -8,9 +8,9 @@ import { createSaves } from './saves.js';
 import { createScores } from './scores.js';
 
 /** Sunucunun bütün parçaları. listen(port) dinlenen kapıyı verir. Sınamalar da bunu çalıştırır. */
-export function createApp({ file = ':memory:', mail = '', max = 1500, logN = 16, times, log = console } = {}) {
+export function createApp({ file = ':memory:', mail = '', version, max = 1500, logN = 16, times, log = console } = {}) {
   const db = openDb(file), accounts = createAccounts({ db, logN, onRename: u => rooms.renamed(u) }), saves = createSaves({ db }), scores = createScores({ db });
-  const rooms = createRooms({ scores, times }), api = createApi({ accounts, saves, scores, rooms, mail, log }), play = createPlay({ accounts, rooms, max, log });
+  const rooms = createRooms({ scores, times }), api = createApi({ accounts, saves, scores, rooms, mail, version, log }), play = createPlay({ accounts, rooms, max, log });
   // Yarım bırakılan istekler kapatılır. keepAlive, Caddy'nin boşta tuttuğundan (2 dk) uzundur; kısa olsa tam kapanırken gelen istek kaybolurdu.
   const server = createServer({ headersTimeout: 8000, requestTimeout: 20000, keepAliveTimeout: 130e3, connectionsCheckingInterval: 2000, maxHeaderSize: 8192 }, api.handle); server.on('upgrade', play.upgrade); server.on('clientError', (e, s) => { if (s.writable) s.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); else s.destroy(); });
   let day = 0;

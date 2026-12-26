@@ -16,16 +16,16 @@ function readBody(req, limit) {
 }
 
 /** HTTPS yanı: hesap, bulut kaydı, listeler (JSON) ve üç küçük sayfa. rooms: { mates(user id) odadakilerin id'leri, renamed(user), gone(user id), stats() }. */
-export function createApi({ accounts: A, saves, scores, rooms, mail = '', log = console }) {
+export function createApi({ accounts: A, saves, scores, rooms, mail = '', version = 'dev', log = console }) {
   const guests = createLimiter(1 / 20, 30), strangers = createLimiter(1, 60), users = createLimiter(2, 60), writes = createLimiter(1 / 15, 8), limits = [guests, strangers, users, writes];
   const pass = (l, k) => { const wait = l.take(k); if (wait) refuse('slow', 429, { wait }); }, told = (u, r) => { rooms.renamed({ ...u, name: r.name }); return r; };
   const course = b => readCourse(b.course), mates = (c, b) => (b.of === 'room' ? rooms.mates(c.user.id) : null);
 
   /** user: oturum ister. c: { user, token, body, address } */
   const ROUTES = {
-    'GET /health': { run: () => rooms.stats() },
+    'GET /health': { run: () => ({ ok: true, version, up: Math.round(process.uptime()), ...rooms.stats() }) },
     'POST /api/guest': { run: c => { pass(guests, c.address); return A.guest(); } },
-    'POST /api/login': { run: c => A.login(c.body.name, c.body.password, c.address, c.user) },
+    'POST /api/login': { run: async c => { const r = await A.login(c.body.name, c.body.password, c.address, c.user); if (c.user && c.user.pub !== r.id) rooms.gone(c.user.id, 'account'); return r; } }, // telefon yeni kimliğiyle yeniden bağlanır
     'POST /api/recover': { run: c => A.recover(c.body.name, c.body.code, c.body.password, c.address) },
     'GET /api/me': { user: true, run: c => ({ ...A.card(c.user), steps: c.user.steps, locked: c.user.renamed, save: saves.head(c.user.id) }) },
     'POST /api/name': { user: true, run: c => told(c.user, A.rename(c.user, c.body.name)) },
