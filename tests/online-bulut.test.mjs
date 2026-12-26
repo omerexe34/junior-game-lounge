@@ -57,7 +57,7 @@ test('kaydın yazısı telefon kapanıp açılınca aynı kalır: yoksa her aç�
 
 online('sunucu eski bir yedekten kuruldu: telefondaki daha yeni ilerleme eskisiyle ezilmez, sessizce geri yazılır', async s => {
   const a = await game(s.port); a.net.update = () => {}; const c = a.net.cloud; try {
-    await a.net.account.guest(); await a.net.account.register('Deniz48', PASS); a.store.money(700); a.store.stat('time', 900); await c.sync(); const old = s.app.db.get('SELECT rev, money, body FROM save'); a.store.money(100); await c.sync(); assert.equal(a.store.data.net.rev, 2);
-    s.app.db.run('UPDATE save SET rev = ?, money = ?, body = ?', old.rev, old.money, old.body); a.bus.emit('net', { what: 'sign' }); await c.sync(); calm(a); assert.equal(a.store.data.money, 1300); assert.equal(asks(a).length, 0); assert.equal(s.app.db.get('SELECT money FROM save').money, 1300);
+    await a.net.account.guest(); await a.net.account.register('Deniz48', PASS); a.store.money(700); a.store.stat('time', 900); await c.sync(); const old = (await s.app.db.get('SELECT rev, money, body FROM save')); a.store.money(100); await c.sync(); assert.equal(a.store.data.net.rev, 2);
+    (await s.app.db.run('UPDATE save SET rev = ?, money = ?, body = ?', old.rev, old.money, old.body)); a.bus.emit('net', { what: 'sign' }); await c.sync(); calm(a); assert.equal(a.store.data.money, 1300); assert.equal(asks(a).length, 0); assert.equal((await s.app.db.get('SELECT money FROM save')).money, 1300);
   } finally { a.stop(); }
 });
