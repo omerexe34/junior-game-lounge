@@ -160,14 +160,14 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   }
   /** Kolayda boşluğu gerçekten geçen sayılır: kutunun biraz dışına inmek ya da dudaktan bir adım önce zıplamak ödülü yakmaz (early: merdivenden kırılan kalkışta basamaklardan uçmak da sayılır, o kadar m daha geriden). */
   function nearly(t, e) {
-    if (!inBox(t.from, e.from, 2.2 + (t.early || 0), 1.6) || !inBox(t.to, e.pos, 2, 2.4)) return false;
+    if (t.feat || !inBox(t.from, e.from, 2.2 + (t.early || 0), 1.6) || !inBox(t.to, e.pos, 2, 2.4)) return false;
     const dx = e.pos.x - e.from.x, dz = e.pos.z - e.from.z, l = Math.hypot(dx, dz); return l > 0.6 * flat(t.from, t.to) && dx * Math.sin(t.from.yaw) + dz * Math.cos(t.from.yaw) > 0.88 * l;
   }
   function award(t, link) {
     const n = D.done[t.id] || 0, diff = t.difficulty || 1, first = n === 0, reward = transferPay(transferBase(t), n);
     D.done[t.id] = n + 1; store.stat('transfers', 1); markers.transferDone(W.transfers.indexOf(t), true);
     pay(reward, transferXp(diff, n), mark('Transfer'), 1);
-    bus.emit('transfer', { id: t.id, name: t.name, reward, first, difficulty: diff, link, points: first ? 200 + 100 * diff : 60 * diff });
+    bus.emit('transfer', { id: t.id, name: t.name, reward, first, difficulty: diff, link, size: t.size || 0, points: (first ? 200 + 100 * diff : 60 * diff) * (t.feat ? 2 : 1) }); if (first && t.feat && !W.transfers.some(q => q !== t && q.feat && D.done[q.id])) bus.emit('milestone', { id: 'uclu', name: mark('First triple') });
     run?.on?.('transfer', t); goalT = 0; blipDirty = true; check();
   }
 

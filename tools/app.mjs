@@ -12,7 +12,7 @@ const kb = n => (n / 1024).toFixed(0) + ' KB';
 
 /** Klasördeki bütün dosyalar: { 'index.html', 'oyun.js', 'veri/...', 'dunya-low.bin' ... } (ad: baytlar). Yarım ya da eski hazır dünya alınmaz. */
 export function readApp(dir) {
-  const files = {}; for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) if (e.isFile()) { const at = join(e.parentPath, e.name), name = at.slice(resolve(dir).length + 1).replaceAll('\\', '/'); if (/^(index\.html|oyun\.js|veri\/[\w-][\w.-]*)$/.test(name)) files[name] = readFileSync(at); }
+  const files = {}; for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) if (e.isFile()) { const at = join(e.parentPath, e.name), name = at.slice(resolve(dir).length + 1).replaceAll('\\', '/'); if (/^(index\.html|oyun\.js|acilis\.webp|veri\/[\w-][\w.-]*)$/.test(name)) files[name] = readFileSync(at); }
   return { ...files, ...packsOf(files['index.html'], dir).packs };
 }
 /** Klasörü şimdiki kaynaktan hazırlar. packs: hazır dünya bu klasörden alınır; ready: false ise hiç konmaz. Dönen: { dir, files, missing: konamayan hazır dünyalar }. */

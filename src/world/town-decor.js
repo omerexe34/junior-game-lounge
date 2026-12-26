@@ -8,7 +8,7 @@ import { dress, onMosaic, pave } from './town-dressing.js';
 import { race } from './town-race.js';
 import { planMurals } from './mural-plan.js';
 import { overhead as yukari } from './town-overhead.js';
-import { offRoad } from './macka-plan.js';
+import { offRoad, inPark } from './macka-plan.js';
 /**
  * Sokağın canı: bahçeler, liman, meydanlar, lamba, saksı, begonvil, tabela, park etmiş araçlar.
  * Her şey blocked() süzgecinden geçer; iniş hattı, yol ve transfer koridoruna hiçbir eşya konmaz.
@@ -221,7 +221,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   /** Kasabanın kıyısı: tepe bulvarının ağaç sırası, pazarı ve kuru duvarlı zeytinlikleri; yan yamaçlarda teras duvarları, bağ ve lavanta sıraları. */
   function edges() {
     const Y = (x, z) => ground.terrainY(x, z), O = { plazas: true, top: LEVEL[TOP] + 20 }, road = (x, z) => roadDist(x, z) > 3.4;
-    const plant = (kind, x, z, sc, r, seed, sink = 0.06) => road(x, z) && put(r, x, z, (a, b, c) => kit.tree({ kind, x: a, y: Y(a, c) - sink, z: c, yaw: R() * 6, scale: sc * R.range(0.88, 1.12), seed }), O);
+    const plant = (kind, x, z, sc, r, seed, sink = 0.06) => road(x, z) && !inPark(x, z) && put(r, x, z, (a, b, c) => kit.tree({ kind, x: a, y: Y(a, c) - sink, z: c, yaw: R() * 6, scale: sc * R.range(0.88, 1.12), seed }), O);
     /** Araziyi izleyen harçsız taş duvar; hat, yol ve ev önünde kendiliğinden kesilir. */
     const dry = (x0, z0, x1, z1, h = 0.75) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 3.4), at = q => [x0 + (x1 - x0) * q, z0 + (z1 - z0) * q]; for (let i = 0; i < n; i++) {
       const [ax, az] = at(i / n), [bx, bz] = at((i + 1) / n), mx = (ax + bx) / 2, mz = (az + bz) / 2; if (![[ax, az], [mx, mz], [bx, bz]].every(q => road(...q) && free(q[0], q[1], 0.7, O)) || R.chance(0.07) || Math.min(offRoad(ax, az), offRoad(mx, mz), offRoad(bx, bz)) < 3.6) continue; const ya = Y(ax, az), yb = Y(bx, bz);
@@ -249,6 +249,6 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     for (let x = -142; x < -72; x += 9) put(1.2, x, 163 + R.range(-1.5, 1.5), (a, b, c) => kit.tree({ kind: R.pick(['palm', 'olive', 'oleander']), x: a, y: ground.terrainY(a, c) - 0.06, z: c, yaw: R() * 6, scale: 0.85, seed: (x | 0) & 3 }), { plazas: true, top: LEVEL[TOP] + 20 });
     for (const [x, z] of [[-112, 170], [-104, 172], [-96, 171], [-82, 172], [-75, 170.6]]) put(1.4, x, z, (a, b, c) => kit.umbrella({ x: a, y: ground.terrainY(a, c), z: c, color: R.pick(['#ffc629', '#1773b8', '#f4f1e8']) }));
     for (const [x, z, a] of [[-90, 180, 0.4], [-72, 179, -0.5]]) kit.boat({ x, y: ground.terrainY(x, z) + 0.15, z, yaw: a, kind: 'sandal', color: '#1773b8' });
-    for (let i = 0; i < 90 * lush; i++) { const w = R.chance(0.5), z = R.range(-116, 158), S = SIDE[levelAt(w ? -60 : 60, z)], x = w ? R.range(-148, S[0] - 5) : R.range(S[1] + 5, 133); if (roadDist(x, z) > 3) put(1.7, x, z, (a, b, c) => kit.tree({ kind: R.pick(['olive', 'olive', 'cypress', 'pine', 'oleander']), x: a, y: ground.terrainY(a, c) - 0.08, z: c, yaw: R() * 6, scale: R.range(0.75, 1.1), seed: i }), { top: LEVEL[TOP] + 20 }); }
+    for (let i = 0; i < 90 * lush; i++) { const w = R.chance(0.5), z = R.range(-116, 158), S = SIDE[levelAt(w ? -60 : 60, z)], x = w ? R.range(-148, S[0] - 5) : R.range(S[1] + 5, 133); if (!inPark(x, z) && roadDist(x, z) > 3) put(1.7, x, z, (a, b, c) => kit.tree({ kind: R.pick(['olive', 'olive', 'cypress', 'pine', 'oleander']), x: a, y: ground.terrainY(a, c) - 0.08, z: c, yaw: R() * 6, scale: R.range(0.75, 1.1), seed: i }), { top: LEVEL[TOP] + 20 }); }
   }
 }

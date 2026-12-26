@@ -6,9 +6,9 @@ const root = new URL('../', import.meta.url), read = p => readFileSync(new URL(p
 const ui = readdirSync(new URL('src/ui/', root)).filter(f => f.endsWith('.js')), sources = [...ui.map(f => 'src/ui/' + f), 'src/index.html', 'src/main.js'].map(read).join('\n');
 
 test('harita, kasaba planıyla aynı', () => assert.ok(text === read('src/ui/pafta-veri.js'), 'plan değişti: node --import ./tools/node-assets.mjs tools/arayuz/pafta.mjs'));
-test('her hattın kesiti ve fotoğrafı, her meydanın fotoğrafı var; hepsi 104 KB sığar', () => {
-  for (const r of world.races) { assert.ok(hasPhoto(r.id), r.id); assert.ok(lineLength(r.id) > 100, r.id); assert.doesNotMatch(profile(r.id, 200, 40), /NaN|undefined/, r.id); } for (const z of world.scoreZones) assert.ok(hasPhoto('m_' + z.id), z.id);
-  const dir = new URL('assets/foto/', root), all = readdirSync(dir).reduce((n, f) => n + statSync(new URL(f, dir)).size, 0); assert.ok(all < 104 * 1024, all + ' bayt');
+test('her hattın kesiti ve fotoğrafı, her meydanın fotoğrafı var; hepsi 116 KB sığar', () => {
+  for (const r of world.races) { assert.ok(hasPhoto(r.id), r.id); assert.ok(lineLength(r.id) > 100, r.id); assert.doesNotMatch(profile(r.id, 200, 40), /NaN|undefined/, r.id); } for (const z of world.scoreZones) assert.ok(hasPhoto('m_' + z.id), z.id); for (const m of world.miles) assert.ok(hasPhoto(m.id), m.id);
+  const dir = new URL('assets/foto/', root), all = readdirSync(dir).reduce((n, f) => n + statSync(new URL(f, dir)).size, 0); assert.ok(all < 116 * 1024, all + ' bayt');
 });
 test('başlık filmi: transferleri şehirde var, sürücü merdivende durur, kamera basamağın üstündedir', () => {
   const ids = new Set(world.transfers.map(q => q.id)); assert.deepEqual(JUMPS.map(j => j[0]).filter(id => !ids.has(id)), []);
