@@ -18,7 +18,7 @@ export const BOYA = [
  */
 const DUZEN = {
   c10: ['s5 m:ROX', 'b y:DR', '', 'm:KNOTT'], c9: ['f b', 's6 m:RAVINE', 'h:DR', 'y:ROX k2'], c8: ['s5 y:SCALARA', 'm:MAGMA', 'b', 'h:SANTA_LUZ k3'], c7: ['y:TRAX b', 's6', 'h:RAVINE', 'm:KUBIK'],
-  c6: ['s4 b', 's5 y:KNOTT', 'y:DR k3', 'h:MAXIMA'], c5: ['m:STRAM f', 's6 y:MAGMA', 'h:ROX', 'b k2'], c4: ['s5 b', 'm:SHIMADA', 'b k3', 'y:SANTA_LUZ h:DR'], c3: ['s6 y:KUBIK', 'm:99%', 'h:KNOTT', 'k3 m:ROX'],
+  c6: ['', 's6 y:KNOTT', 'y:DR k3', 'h:MAXIMA'], c5: ['m:STRAM f', 's6 y:MAGMA', 'h:ROX', 'b k2'], c4: ['s5 b', 'm:SHIMADA', 'b k3', 'y:SANTA_LUZ h:DR'], c3: ['s6 y:KUBIK', 'm:99%', 'h:KNOTT', 'k3 m:ROX'],
   c2: ['b f', 's6 y:99%', 'y:SCALARA k3', 'h:TRAX'], c1: ['', '', '', 'y:ROX'],
   z10a: ['s4 m:DR', '', '', ''], z8b: ['', 's4 y:TRAX', '', 'b'], z6a: ['s4 b', '', 'm:KUBIK', ''], z4b: ['', 's3 y:MAGMA', '', ''], z2a: ['s4 y:RAVINE', '', '', 'm:99%'], z1b: ['', 's3 b', '', ''],
   o9: ['s3', 'b', 'k3', 'm:DR'], o7: ['b', 's4 y:ROX', '', 'k3'], o5: ['s4', 'm:MAXIMA', 'k3', ''], o3: ['y:KNOTT', 's4', 'm:KUBIK', 'k2'], o1: ['', 'y:DR', '', 's3'],
