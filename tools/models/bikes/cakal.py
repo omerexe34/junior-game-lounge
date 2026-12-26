@@ -1,5 +1,5 @@
 """Aspire Jackal 24: 24 inç teker için sokak ve trial kadrosu (hidroform alüminyum). Selesi yok denecek kadar alçaktır; üst borunun sırtı kafadan iner, ortada
-yatışır ve üst maşada arka dingile kadar hiç kırılmadan sürer. Alt boru kafanın altında dizini kırıp göbeğe düz iner; iki borunun arası kafaya doğru kapanan uzun ince bir pencere.
+yatışır ve üst maşada arka dingile kadar hiç kırılmadan sürer. Alt boru kafanın altında dizini kırıp göbeğe düz iner; iki borunun arası kafaya kadar açık, uzun bir pencere.
 Ön üçgen tek kabartma gövde, arka üçgen tek parça iki dövme kol (jf/kabartma.py); yatay yarıklı dropout, freze zincir gergisi, tek vites."""
 import copy
 import numpy as np
@@ -34,9 +34,9 @@ class Yol:
 
 # ---------------------------------------------------------------- ön üçgen
 UST = Yol(st(SK)[1:], (*bb2(.2490, .0870), .85), H(L - .0035, -.016)); tt = lambda s, d=0.0: UST.at(s, -d); TL = UST.L  # üst borunun sırtı; s: sele borusundan öne, d: sırttan aşağı
-TD = lambda s: np.interp(s, [0, .30, .52], [.0300, .0315, .0365])
-ALT = Yol(bb2(-.0165, .0205), (*bb2(.3020, .3035), .70), H(.0035, -.0560)); dt = lambda s, d=0.0: ALT.at(s, d); DL = ALT.L  # alt borunun karnı; d: karından içeri
-DD = lambda s: np.interp(s, [0, .10, .52], [.0540, .0475, .0470])
+TD = lambda s: np.interp(s, [0, .30, .52], [.0300, .0305, .0335])
+ALT = Yol(bb2(-.0165, .0205), (*H(.0050, -.0760), .60), H(.0090, -.0080)); dt = lambda s, d=0.0: ALT.at(s, d); DL = ALT.L  # alt borunun karnı; d: karından içeri
+DD = lambda s: np.interp(s, [0, .10, .52], [.0540, .0475, .0430])
 SN = V(-DIR[2], DIR[1]); se = lambda s, d=0.0: B2 + DIR[1:] * s + SN * d  # sele borusu, d: öne
 
 
@@ -45,10 +45,10 @@ def side():
     up, dn = [tt(s) for s in np.linspace(TL, .0, 60)], [dt(s) for s in np.linspace(.03, DL, 60)]
     out = shapely.Polygon([H(L - .003), *up, se(SK + .008, 0), se(SK - .02, -STR), se(.105, -STR), se(.040, -.0215), se(-.012, -.0250), B2 - V(.0245, .004), *dn, H(.0050, -.024), H(.001, -.018), H(.001)]).buffer(0)
     ust = shapely.Polygon([tt(s, TD(s)) for s in np.linspace(-.02, TL, 60)] + [tt(TL, -.2), tt(-.02, -.2)]); alt = shapely.Polygon([dt(s, DD(s)) for s in np.linspace(-.03, DL, 60)] + [dt(DL, -.2), dt(-.03, -.2)])
-    win = K.inset(out.difference(ust).difference(alt).difference(shapely.Polygon([se(-.1, STR), se(.4, STR), se(.4, -.1), se(-.1, -.1)])), .0001, .0062)
+    win = K.inset(out.difference(ust).difference(alt).difference(shapely.Polygon([se(-.1, STR), se(.4, STR), se(.4, -.1), se(-.1, -.1)])).difference(shapely.Polygon([H(-.1, -.0560), H(.3, -.0470), H(.3, .1), H(-.1, .1)])), .0001, .0050)
     if hasattr(win, 'geoms'): win = max(win.geoms, key=lambda g: g.area)
     head = poly((*H(.0005, HR0), 0), (*H(L - .0005, HR1), 0), (*H(L - .0005, -HR1), 0), (*H(.0005, -HR0), 0)); mast = poly((*se(SU, -STR), 0), (*se(SU, STR), 0), (*se(.10, STR), 0), (*se(.10, -STR), 0))
-    return K.fil([out.difference(win), head, mast], .009), win
+    return K.fil([out, head, mast], .009).difference(win), win
 
 
 YAN, PEN = side()
@@ -62,11 +62,11 @@ def _tt(y, z): d, s = UST.yan(y, z); d = -d; return TW(s) - .85 * _ust(PT - d) -
 def _dt(y, z): d, s = ALT.yan(y, z); return DW(s) - .80 * _ust(PD - d) - .05 * _ust(d - PD) - .80 * _ust(d - DD(s) + PD) - .8 * _ust(d - DD(s)) - _kafa(y, z)
 _se = lambda y, z: ((y - B2[0]) * SN[0] + (z - B2[1]) * SN[1], (y - B2[0]) * DIR[1] + (z - B2[1]) * DIR[2])
 def _st(y, z): d, s = _se(y, z); return SW(s) - .75 * _ust(np.abs(d) - .0095)
-def _perde(y, z): return .0065 - _kafa(y, z) - 1.2 * _ust(-.0040 - _se(y, z)[0])  # iki borunun ön yarısını birleştiren ince perde
+def _perde(y, z): return .0150 - _kafa(y, z) - 1.2 * _ust(-.0040 - _se(y, z)[0])  # iki borunun boğazını kapatan, yanaklardan içeri çekik perde
 def _tum(y, z): return np.maximum.reduce([_tt(y, z), _dt(y, z), _st(y, z), _perde(y, z)])
 _ciz = lambda f, a, c, k, n=60: shapely.LineString([f(s, k(s)) for s in np.linspace(a, c, n)])
 _f = lambda t, a, c: field(*[(*tt(s, .015), t) for s in (0, .2, .4)], *[(*dt(s, .03), t) for s in (.1, .3, .5)], (*se(0), c), (*se(.12), a), (*H(.06), t)); _fd, _fc = _f(.0020, .0050, .0080), _f(.0009, .0022, .0040)
-PORT = {'rear': (dt(DL - .040, .036), 1)}  # hortumun gövdeye girdiği yer: kafanın hemen arkası
+PORT = {'rear': (dt(.5180, .0235), 1)}  # hortumun gövdeye girdiği yer: kafanın hemen arkası
 _halka = [shapely.Point(*q).buffer(c, quad_segs=3).exterior for q, _ in PORT.values() for c in (.0135, .0170)]
 BODY_D = fast.flat(YAN, .001, .03)
 BODY = (R(YAN, _perde, .0016).add(_tt, _ciz(tt, 0, TL, lambda s: PT), _ciz(tt, 0, TL, lambda s: TD(s) - PB)).add(_dt, _ciz(dt, 0, DL, lambda s: PD), _ciz(dt, 0, DL, lambda s: DD(s) - PD)).add(_st).cut(_tum, *_halka, to=1)
@@ -95,7 +95,7 @@ OL, OR = _orta(0), _orta(1); _ORT = lambda y, z: -OR(y, z)
 _yan = lambda y, z, n, u: ((y - A0[0]) * n[0] + (z - A0[1]) * n[1], (y - A0[0]) * u[0] + (z - A0[1]) * u[1])
 def _dss(y, z): d, r = _yan(y, z, NA, UA); k = d - .12 * SH(r); return .0074 - .42 * _ust(k) - .20 * _ust(-k)
 def _dcs(y, z): d, r = _yan(y, z, NB, UB); return .0074 - .34 * _ust(d - .0035) - .16 * _ust(.0035 - d)
-CIKIS = {'rear': (A(.245, .0010), 1)}  # hortumun üst maşadan çıktığı yer
+CIKIS = {'rear': (A(.190, .0010), 1)}  # hortumun üst maşadan çıktığı yer
 _agiz = [shapely.Point(*q).buffer(c, quad_segs=3).exterior for q, _ in CIKIS.values() for c in (.0100, .0125)]
 KD = fast.flat(KOL, .001, .03); _uz = lambda y, z: np.hypot(y - A0[0], z - A0[1]); _dolu = lambda y, z, k: np.clip((_uz(y, z) - .034) / .060, 0, 1) * k
 UC = K.hull((*A0, .0150), (*dr(0, -.0190)[1:], .0125))  # dingil somununun bastığı işlenmiş düz yüz
@@ -148,8 +148,8 @@ def uclar(f):
 
 # sivri kulaklı çakal başı
 ARMA = .0580; KALKAN = shapely.Polygon([(-.0108, .0150), (0, .0128), (.0108, .0150), (.0118, .0020), (.0070, -.0100), (0, -.0158), (-.0070, -.0100), (-.0118, .0020)]).buffer(-.0010).buffer(.0010)
-CAKAL = shapely.unary_union([shapely.Polygon([(e * 1.4, 2.6), (e * 5.0, 10.6), (e * 7.3, 2.6), (e * 6.3, -.8), (e * 3.3, -4.6), (e * 1.5, -9.6), (0, -10.6), (0, 1.6)]) for e in (1, -1)]).buffer(.05).difference(shapely.unary_union(
-    [shapely.Polygon([(e * 1.5, -1.6), (e * 4.7, .6), (e * 4.0, -1.6)]) for e in (1, -1)] + [shapely.Polygon([(e * 3.1, 3.6), (e * 4.9, 7.8), (e * 5.7, 3.4)]) for e in (1, -1)]))
+CAKAL = shapely.unary_union([shapely.Polygon([(0, 3.2), (e * 2.0, 3.6), (e * 6.4, 11.8), (e * 7.9, 3.0), (e * 6.6, -1.6), (e * 2.6, -6.0), (e * 1.7, -10.6), (0, -11.8)]) for e in (1, -1)]).difference(shapely.unary_union(
+    [shapely.Polygon([(e * 1.7, -2.6), (e * 5.6, .9), (e * 5.0, -1.5), (e * 2.7, -3.3)]) for e in (1, -1)] + [shapely.Polygon([(-1.7, -10.8), (1.7, -10.8), (.9, -8.9), (-.9, -8.9)])]))
 
 
 def donanim(f):
@@ -166,7 +166,7 @@ SECTIONS = {'arka': arka, 'fren': fren, 'uclar': uclar, 'donanim': donanim}; BOR
 def frame():
     f = M.Part('frame'); BODY.put(f, 'paint'); kollar(f); K.collars(f, o, HR0, HR1); F.headset(f, o, HR0, HR1, 'ano')
     K.clamp(f, st(SU - .0110), st(SU + .0012), STR, .0040, 'ano', side=-1)
-    for q, e in PORT.values(): K.grommet(f, *BODY.surf(*q, e), V(0, *-ALT.T[-60]))
+    for q, e in PORT.values(): K.grommet(f, *BODY.surf(*q, e), V(0, *(dt(.5) - dt(.53))))
     f.merge(kur(SECTIONS, BORULAR, 1.0)); return f
 
 
@@ -174,5 +174,5 @@ PARTS = {'frame': frame}; BAKE = {'scale': 0.8}
 _v = lambda q: [F.vec(q[0]), F.vec(q[1])]; _C = {k: (lambda p, n: (p + n * .0022, V(0, *(NA * .55 - UA)) + n * .25))(*_yuz(*q)) for k, q in CIKIS.items()}
 META = {'ports': {k: [F.vec(BODY.surf(*q, e)[0]), [e * .75, -.1, .65]] for k, (q, e) in PORT.items()}, 'exit': {'rear': ['frame', *_v(_C['rear'])]},
     'caliper': KAL, 'caliperBone': 'frame', 'post': {'r': .0136, 'top': F.vec(st(SU)), 'dir': F.vec(DIR)}}
-LOOK = {'paint': ('#ffc905', .3, 0, 1), 'paintB': ('#17181a', .4, 0, 1), 'weld': ('#ffc400', .5, 0, .6), 'anoC': ('#17181a', .32, .85, 0)}
+LOOK = {'paint': ('#ffce0a', .3, 0, 1), 'paintB': ('#17181a', .4, 0, 1), 'weld': ('#ffc400', .5, 0, .6), 'anoC': ('#17181a', .32, .85, 0)}
 VIEWS = lambda: F.side_views(o)

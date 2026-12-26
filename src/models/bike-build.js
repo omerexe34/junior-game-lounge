@@ -55,7 +55,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
 
   // --- Sele: borunun ekseni kadrodan gelir, sele o eksene oturur (sürücünün oturduğu nokta da budur)
   const fm0 = { post: { r: 0.0157, top: [0, o.seat[0] - 0.12, o.seat[1] + 0.03], dir: [0, 0.97, -0.243] }, shock: { body: 'P6', pig: 0 }, caliper: 0.3, caliperBone: 'frame', ...F.meta }, post = fm0.post, tilt = kit.tilt, ct = Math.cos(tilt), st = Math.sin(tilt), H = 0.045, k = (o.seat[0] - H * ct - post.top[1]) / post.dir[1], clampP = [post.top[1] + post.dir[1] * k, post.top[2] + post.dir[2] * k]; o.seat = [clampP[0] + H * ct, clampP[1] - H * st];
-  const seatM = basis(V(1, 0, 0), V(0, ct, -st), V(0, st, ct), V(0, ...o.seat)).scale(V(1, 1, kit.short || 1)); // short: küçük tekerli kadroda selenin arkası lastiğe değmesin
+  const seatM = basis(V(1, 0, 0), V(0, ct, -st), V(0, st, ct), V(0, ...o.seat)).scale(V(0.45 + 0.55 * (kit.short || 1), 1, kit.short || 1)); // short: küçük tekerli kadroda selenin arkası lastiğe değmesin; eni de biraz daralır, mantar gibi durmaz
   // --- Gidon boğazı ve gidonun yeri
   const stemY = top + (o.dual ? (fm.topY ?? 0.037) : 0.0078 + (kit.spacer ?? 0.006)); o.barY = stemY + 0.022; const BC = barCurve(o);
 
