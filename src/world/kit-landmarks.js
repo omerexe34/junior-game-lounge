@@ -126,13 +126,37 @@ export function railing(S, K, L, dy, { h = 0.9, color = IRON, kind = 'ferforje',
 /** Kicker yüzey eğrisi: t 0..1 -> yükseklik oranı. curve 0 düz rampa, 1 parabol. Dudak eğimi = h/d·(1+curve). */
 export const kickerCurve = (t, curve = 0.5) => (1 - curve) * t + curve * t * t;
 export function kickerProfile(h, d, curve = 0.5) { const n = Math.max(6, Math.round(d / 0.16)), ys = []; for (let i = 0; i <= n; i++) ys.push(h * kickerCurve(i / n, curve)); return ys; }
-/** Ahşap rampa: kalaslar çarpışma örnekleriyle aynı kirişlerin üstünde durur. */
-export function kicker(S, K, { w = 2.4, d = 2.6, h = 0.9, curve = 0.5, color = '#ffffff' }) {
-  const ys = kickerProfile(h, d, curve), n = ys.length - 1, r = rng(Math.round(w * 100 + h * 37)), T = 0.035, z = i => -d / 2 + d * i / n; S.at().use('plank').brush(color);
-  for (let i = 0; i < n; i++) { const z0 = z(i), z1 = z(i + 1), g = i === n - 1 ? 0 : 0.012, L = Math.hypot(z1 - z0, ys[i + 1] - ys[i]), e = 1 - g / L, zz = z0 + (z1 - z0) * e, yy = ys[i] + (ys[i + 1] - ys[i]) * e, k = r.range(0.84, 1.08), jx = r.range(0, 0.03), a = -w / 2 + jx, b = w / 2 - r.range(0, 0.03), u = r() * 2, v = 0.2 * r.int(0, 9) + 0.012, U = u + w * 0.42; S.quad([a, yy, zz], [b, yy, zz], [b, ys[i], z0], [a, ys[i], z0], [u, v, U, v, U, v + 0.176, u, v + 0.176], k).quad([a, yy - T, zz], [b, yy - T, zz], [b, yy, zz], [a, yy, zz], null, k * 0.55); if (!i) S.quad([b, ys[0] - T, z0], [a, ys[0] - T, z0], [a, ys[0], z0], [b, ys[0], z0], null, k * 0.8); S.quad([b, yy - T, zz], [b, ys[i] - T, z0], [b, ys[i], z0], [b, yy, zz], null, k * 0.85).quad([a, ys[i] - T, z0], [a, yy - T, zz], [a, yy, zz], [a, ys[i], z0], null, k * 0.85).quad([b, yy - T, zz], [a, yy - T, zz], [a, ys[i] - T, z0], [b, ys[i] - T, z0], null, 0.45); }
-  S.use('wood').brush('#ffffff'); const X = w / 2 - 0.1, st = w > 1.6 ? [-X, 0, X] : [-X, X]; for (const x of st) for (let i = 0; i < n; i += 2) { const j = Math.min(n, i + 2), q = v => ys[v] - T - 0.062; if (q(i) < 0.03) continue; S.beam(x, q(i), z(i), x, q(j), z(j), 0.05, 0.12, i === 0 || j === n); }
-  const m = Math.max(1, Math.round(d / 0.85)); for (const x of st) for (let i = 1; i <= m; i++) { const t = i / m, zz = -d / 2 + d * t - (i === m ? 0.05 : 0), y = h * kickerCurve(Math.min(1, t), curve) - T - 0.05; if (y > 0.12) { S.grad(0.7, 1).box(x - 0.04, x + 0.04, -0.5, y, zz - 0.04, zz + 0.04, 'tb').grad(); if (i > 1 && x) { const zp = -d / 2 + d * (i - 1) / m; S.beam(x, 0.05, zp + 0.05, x, y - 0.08, zz - 0.04, 0.035, 0.07); } } } // yan payandalar
-  if (h > 0.4) { const zz = d / 2 - 0.05, y = h - T - 0.1; S.beam(-X, 0.08, zz, X, y, zz, 0.07, 0.035).beam(X, 0.08, zz - 0.04, -X, y, zz - 0.04, 0.07, 0.035).beam(-X, 0.06, zz, X, 0.06, zz, 0.07, 0.05); } S.use('fx').brush('#8d9296', { gloss: 0.7 }).box(-w / 2, w / 2, h - T - 0.02, h - T, d / 2 - 0.05, d / 2 + 0.004); for (const s of [1, -1]) for (let i = 0; i < n; i += 1) S.at(s * X, (ys[i] + ys[i + 1]) / 2 + 0.001, (z(i) + z(i + 1)) / 2 - 0.004, 0, -Math.atan2(ys[i + 1] - ys[i], z(1) - z(0))).brush('#6a6e70', { gloss: 0.7 }).quad([-0.008, 0, 0.008], [0.008, 0, 0.008], [0.008, 0, -0.008], [-0.008, 0, -0.008]); S.at();
+/**
+ * Yarışın elden boyanmış ahşap rampası: kalaslar çarpışma örnekleriyle aynı kirişlerin üstünde durur. paint: [gövde, şerit, dudak] boyaları.
+ * Alçak rampanın yanı boydan boya tahtadır (çapraz şeritli ya da üçgen dişli), yüksek olanın altı açıktır: ayakları ve çaprazları görünür. Yalnız dudak ve iki kenar
+ * boyalıdır, ortası çıplak kalastır; kalkış oku (markers.js) onun üstüne gelir.
+ */
+export function kicker(S, K, { w = 2.4, d = 2.6, h = 0.9, curve = 0.5, paint = ['#1747a6', '#f6efe0', '#f6efe0'], seed = 1 }) {
+  const ys = kickerProfile(h, d, curve), n = ys.length - 1, r = rng(Math.round(w * 100 + h * 37) + seed), T = 0.035, z = i => -d / 2 + d * i / n, [body, band, lip] = paint, E = 0.13, high = h > 0.55, W = w / 2;
+  for (let i = 0; i < n; i++) {
+    const z0 = z(i), z1 = z(i + 1), last = i >= n - 2, g = i === n - 1 ? 0 : 0.012, L = Math.hypot(z1 - z0, ys[i + 1] - ys[i]), e = 1 - g / L, zz = z0 + (z1 - z0) * e, yy = ys[i] + (ys[i + 1] - ys[i]) * e, k = r.range(0.84, 1.08), a = -W + r.range(0, 0.03), b = W - r.range(0, 0.03), u = r() * 2, v = 0.2 * r.int(0, 9) + 0.012;
+    const top = (p, q) => S.quad([p, yy, zz], [q, yy, zz], [q, ys[i], z0], [p, ys[i], z0], [u, v, u + (q - p) * 0.42, v, u + (q - p) * 0.42, v + 0.176, u, v + 0.176], last ? 0.94 + (k - 0.84) * 0.25 : k);
+    if (last) S.use('paint').brush(lip) && top(a, b); else { S.use('paint').brush(band); top(a, a + E); top(b - E, b); S.use('plank').brush('#ffffff'); top(a + E, b - E); }
+    S.use('plank').brush('#ffffff').quad([a, yy - T, zz], [b, yy - T, zz], [b, yy, zz], [a, yy, zz], null, k * 0.55).quad([b, yy - T, zz], [a, yy - T, zz], [a, ys[i] - T, z0], [b, ys[i] - T, z0], null, 0.45); if (!i) S.quad([b, ys[0] - T, z0], [a, ys[0] - T, z0], [a, ys[0], z0], [b, ys[0], z0], null, k * 0.8);
+  }
+  // Yanlar. Yerel x: s > 0 yanında -z, öbüründe +z; Y(q) o yerde kalasın altı
+  const Y = q => { const f = Math.max(0, Math.min(n, (q + d / 2) / d * n)), i = Math.min(n - 1, Math.floor(f)); return ys[i] + (ys[i + 1] - ys[i]) * (f - i); }, X = W - 0.1, m = Math.max(2, Math.round(d / 0.8));
+  for (const s of [1, -1]) {
+    const F = (pts, k = 1) => S.poly(pts.map(([q, y]) => [-s * q, y]), 0.004, true, k); S.use('paint').at(s * W, 0, 0, s * Math.PI / 2);
+    for (let i = 0; i < n; i++) { const z0 = z(i), z1 = z(i + 1), hi = v => ys[v] + 0.004, lo = v => Math.max(-0.05, ys[v] - (high ? 0.1 : 0.075)); S.brush(band); F([[z0, lo(i)], [z1, lo(i + 1)], [z1, hi(i + 1)], [z0, hi(i)]]); if (high) { S.brush(body); F([[z0, Math.max(-0.05, ys[i] - 0.34)], [z1, Math.max(-0.05, ys[i + 1] - 0.34)], [z1, lo(i + 1)], [z0, lo(i)]], 0.96); } }
+    if (!high) { // tahta levha: çapraz şerit ya da dudağa doğru büyüyen üçgenler
+      const lo = q => Math.max(-0.05, Y(q) - 0.075), cross = q => { let y = 0; for (let k = 0; k < 6; k++) y = lo(Math.min(d / 2, q + y * 0.9)); return [Math.min(d / 2, q + y * 0.9), y]; }, step = 0.3, slant = seed % 2 > 0;
+      if (slant) for (let q = -d / 2, i = 0; q < d / 2 - 0.01; q += step, i++) { const q1 = Math.min(d / 2, q + step), A = cross(q), B = cross(q1); if (B[1] < 0.01) continue; S.brush(i % 2 ? body : band); F(A[0] >= d / 2 - 1e-6 ? [[q, -0.05], [q1, -0.05], [d / 2, (q1 - q) / 0.9 > 0 ? Math.min(A[1], (d / 2 - q) / 0.9) : 0]] : [[q, -0.05], [q1, -0.05], B, ...(B[0] >= d / 2 - 1e-6 && q1 < d / 2 ? [[d / 2, lo(d / 2)]] : []), A], i % 2 ? 0.95 : 1); }
+      else { S.brush(body); const m = Math.round(d / 0.4); for (let i = 0; i < m; i++) { const a = -d / 2 + d * i / m, b = a + d / m; if (lo(b) < 0) continue; F([[a, -0.05], [b, -0.05], [b, lo(b)], [a, lo(a)]], i % 2 ? 0.94 : 1); } S.brush(band).at(s * (W + 0.003), 0, 0, s * Math.PI / 2); for (let i = 1; i < m; i++) { const a = -d / 2 + d * i / m, b = a + d / m, t = lo((a + b) / 2) * 0.72; if (t > 0.06) F([[a + 0.03, 0.012], [b - 0.03, 0.012], [(a + b) / 2, t]]); } }
+    }
+    S.at();
+  }
+  // Ayaklar ve payandalar: yüksek rampada boyalı ve açıkta, alçakta yalnız arkadan görünür
+  S.use('wood').brush('#ffffff'); for (const x of w > 1.6 ? [-X, 0, X] : [-X, X]) for (let i = 0; i < n; i += 2) { const j = Math.min(n, i + 2), q = v => ys[v] - T - 0.062; if (q(i) < 0.03) continue; S.beam(x, q(i), z(i), x, q(j), z(j), 0.05, 0.12, i === 0 || j === n); }
+  for (const x of high ? [-X, X] : [-X, 0, X]) for (let i = high ? 1 : m; i <= m; i++) { const zz = -d / 2 + d * i / m - (i === m ? 0.05 : 0), y = Y(zz) - T - 0.05, f = -d / 2 + d * (i - 1) / m; if (y < 0.14) continue; S.use(high ? 'paint' : 'wood').brush(high ? band : '#ffffff').grad(0.72, 1).box(x - 0.045, x + 0.045, -0.5, y, zz - 0.045, zz + 0.045, 'tb').grad(); if (high && i > 1) S.brush(body).beam(x, 0.06, f + 0.05, x, y - 0.12, zz - 0.04, 0.035, 0.075); }
+  // Arka: dudağın altında boyalı alın tahtası, altında çapraz
+  const zb = d / 2 - 0.05, y = h - T; S.use('paint').brush(band).box(-W + 0.01, W - 0.01, y - 0.07, y - 0.005, zb, d / 2 + 0.006, 'b').brush(body).box(-W + 0.01, W - 0.01, y - 0.24, y - 0.07, zb, d / 2, 't'); if (h > 0.45) S.use('wood').brush('#ffffff').beam(-X, 0.08, zb - 0.02, X, y - 0.2, zb - 0.02, 0.07, 0.035).beam(X, 0.08, zb - 0.06, -X, y - 0.2, zb - 0.06, 0.07, 0.035).beam(-X, 0.06, zb, X, 0.06, zb, 0.07, 0.05);
+  S.use('fx').brush('#5a5f62', { gloss: 0.7 }); for (const s of [1, -1]) for (let i = 0; i < n; i++) S.at(s * X, (ys[i] + ys[i + 1]) / 2 + 0.001, (z(i) + z(i + 1)) / 2 - 0.004, 0, -Math.atan2(ys[i + 1] - ys[i], z(1) - z(0))).quad([-0.008, 0, 0.008], [0.008, 0, 0.008], [0.008, 0, -0.008], [-0.008, 0, -0.008]); S.at();
   K.profile(0, 0, w, d, -0.5, ys, 'wood'); return { lipY: h, lipAngle: Math.atan(h / d * (1 + curve)) };
 }
 /**

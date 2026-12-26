@@ -1,8 +1,9 @@
-import { STAIRS, LEVEL } from './town-plan.js';
+import { STAIRS, LEVEL, levelAt } from './town-plan.js';
 import { TRANSFERS, FINALE } from './town-data.js';
 import { planHouses } from './town-houses.js';
 import { createMasonry } from './town-masonry.js';
 import { decorate } from './town-decor.js';
+import { BOYA } from './town-race.js';
 import { routes } from './town-routes.js';
 import { keep } from './pismis.js';
 /**
@@ -11,6 +12,7 @@ import { keep } from './pismis.js';
  *   town-houses.js  ev yerleşimi ve yasak alanlar                   town-masonry.js duvar/yol/merdiven örgüsü
  *   town-terrain.js arazi düğümleri ve döşeme haritası
  *   town-decor.js   sokak eşyası, bitki, liman                      town-routes.js  yarış, teslimat, simit, yaya/araç yolları
+ *   town-race.js    kasabanın yarışı: tak, bez, bariyer, seyirci yerleri
  */
 export { plan } from './town-terrain.js';
 
@@ -28,11 +30,12 @@ export function build(ctx, hot = null) {
   if (hot) return hot['veri-kasaba']; const { ground, kit } = ctx, M = createMasonry(ctx), houses = planHouses(), cuts = openings(houses);
   M.terraces(cuts); M.stairs(); M.piers();
   for (const q of houses) { const h = q.side ? { ...q, w: q.d, d: q.w } : q; kit.house(h.flat ? { ...h, parapet: 0, props: false, balcony: false, cumba: false, seed: h.seed ?? Math.abs(Math.round(h.x * 3 + h.z)) } : { seed: 5, ...h }); }
-  for (const { at: [x, z], y, yaw = 0, kicker: q } of TRANSFERS) if (q) {
-    const s = Math.sin(yaw), c = Math.cos(yaw), w = q.w || 2.4, l = (q.deck || 0) + q.d; kit.kicker({ x: x - s * q.d / 2, y, z: z - c * q.d / 2, w, d: q.d, h: q.h, yaw, curve: 0.5 });
+  TRANSFERS.forEach(({ at: [x, z], y, yaw = 0, kicker: q }, i) => {
+    if (!q) return; const s = Math.sin(yaw), c = Math.cos(yaw), w = q.w || 2.4, l = (q.deck || 0) + q.d;
+    kit.kicker({ x: x - s * q.d / 2, y, z: z - c * q.d / 2, w, d: q.d, h: q.h, yaw, curve: 0.5, paint: BOYA[levelAt(x - s, z - c)], seed: i });
     if (q.deck) kit.perch({ x: x - s * l / 2, y, z: z - c * l / 2, w, d: l, yaw });
-  }
-  kit.kicker({ ...FINALE, z: FINALE.z - FINALE.d / 2, curve: 0.5 });
+  });
+  kit.kicker({ ...FINALE, z: FINALE.z - FINALE.d / 2, curve: 0.5, paint: BOYA[0] });
   const { yards } = decorate(ctx, M, houses);
   M.roads(); // en son: şerit yüksekliği gerçek zeminden okunur
   return keep('veri-kasaba', { ...routes(ground), transfers: exportTransfers(ground), yards });
