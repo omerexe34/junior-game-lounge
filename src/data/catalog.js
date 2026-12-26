@@ -71,7 +71,7 @@ export const ITEMS = [
   B('devran', 'Gigant Rein', 200000, 'Climbs well, descends better',
     { speed: 85, accel: 84, jump: 74, air: 72, susp: 80, agility: 84 }, { wheelR: 0.374, wheelRr: 0.349, wheelbase: 1.247, hta: 63.9, travelF: 0.17, travelR: 0.16, disc: 0.22, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#c6c6cf', accent: '#262421', text: '#e6e6ee', fork: '#141517' }),
   B('lodos', 'Skott Rambler', 220000, 'Low, long, never nervous',
-    { speed: 92, accel: 73, jump: 76, air: 72, susp: 96, agility: 71 }, { wheelR: 0.374, wheelRr: 0.374, wheelbase: 1.253, hta: 62.4, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#ffbe05', accent: '#141517', fork: '#17181a', text: '#dd9c00' }),
+    { speed: 92, accel: 73, jump: 76, air: 72, susp: 96, agility: 71 }, { wheelR: 0.374, wheelRr: 0.374, wheelbase: 1.253, hta: 62.4, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#ffb905', accent: '#141517', fork: '#17181a', text: '#dd9c00' }),
   B('sis', 'Zerone G4', 260000, 'High pivot, hidden gears',
     { speed: 94, accel: 76, jump: 80, air: 74, susp: 97, agility: 71 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.275, hta: 62.7, travelF: 0.203, travelR: 0.2, fork: 'dual', shock: true, bars: 0.8, rise: 0.025, stem: 0.05 }, { frame: '#d3d7db', accent: '#141517', fork: '#17181a', text: '#141517' }),
   B('yaman', 'Commensal FRX', 280000, 'Built for huge drops',

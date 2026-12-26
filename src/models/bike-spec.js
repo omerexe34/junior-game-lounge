@@ -42,7 +42,7 @@ const S = {
     P1: [0.0726, -0.0193], P2d: [-0.0150, 0.0675], P3: [0.2491, -0.0698], P4: [0.2348, 0.0279], P5: [0.2771, 0.0882], P6: [0.0611, 0.0440] },
   // G4: göbekte dişli kutusu. Zincir yüksek ana mildeki makaradan geçer, boş kolu maşaların arasından ikinci makaraya çıkar (tense). Arkada tek dişli vardır; vites kablosu kutuya girer.
   sis: { cs: 0.4306, bb: 0.3517, head: 0.115, fork: 'dh40', shock: 'dhz2', axleOn: 'arm', idler: 18, bare: false, no2: true, st: [[0.250, 0.010], [0.414, -0.0506]], seat: [0.500, -0.075], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 28, cogs: [25], gear: 0, tense: [0.1200, -0.0500, 0.0243],
-    P1: [0.2006, -0.0258], P2d: [-0.0384, 0.0374], P3: [0.0434, -0.0263], P4: [0.1278, 0.0042], P5: [0.1897, -0.0310], P6: [0.2416, 0.2041] },
+    P1: [0.2007, -0.0258], P2d: [-0.0384, 0.0374], P3: [0.0335, -0.0175], P4: [0.1205, 0.0123], P5: [0.1777, -0.0277], P6: [0.2418, 0.2043] },
   taklaci: { cs: 0.395, bb: 0.326, head: 0.112, fork: 'dj34', shock: 'hsl', axleOn: 'arm', st: [[0, 0.005], [0.316, -0.074]], seat: [0.425, -0.11], hub: 0.0675, chainX: 0.052, crank: 0.17, ring: 30, cogs: [14], gear: 0,
     P1: [0.044, 0.032], P2d: [0.034, 0.030], P3: [0.228, -0.015], P4: [0.2808, -0.0206], P5: [0.228, -0.015], P6: [0.3094, 0.1534] },
   // gap: 29'luk çatal 26'lık tekerin üstünde durur, köprüyle lastiğin arası açıktır (oyuncunun fotoğrafı). Tek dişli, zinciri kısa bir aktarıcı gerer.

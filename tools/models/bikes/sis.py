@@ -31,13 +31,13 @@ def slab(p, x, r=.0016): return S.slab(p, -x, x, r)
 
 
 # ---------------------------------------------------------------- dövme ve frezeli parçalar
-KASA = fil([hull((0, 0, .0445), (-.0080, .0500, .0405)), hull((-.0100, .0500, .0390), (.0120, .1400, .0190), (.0280, .1640, .0100)), hull((.0220, .0300, .0280), (.0380, .1000, .0120))], .012).difference(hull((*_3, .0195), (.0700, -.0520, .0195)))  # vites kutusunun yandan çizimi: arkada maşanın mafsalına yer açar, önde alt borunun dibine girer
+KASA = fil([hull((0, 0, .0445), (-.0080, .0500, .0405)), hull((-.0100, .0500, .0390), (.0120, .1400, .0190), (.0280, .1640, .0100)), hull((.0220, .0300, .0280), (.0380, .1000, .0120))], .012).difference(hull((*_3, .0175), (.0600, -.0560, .0195)))  # vites kutusunun yandan çizimi: arkada maşanın mafsalına yer açar, önde alt borunun dibine girer
 KASA = KASA.buffer(-.004).buffer(.004)
 CERC = [[(.2450, -.0210), (.2300, -.0085), (.2029, .0070), (.1423, .0199), (.0888, .0527), (.0560, .0880)], [(.2580, .0040), (.2420, .0220), (.2129, .0429), (.1418, .0599), (.0777, .0927), (.0560, .1150)]]  # dikmenin arka ve ön kenarı
 DIK = fil([shapely.Polygon(np.vstack([Q.curve2(w_(CERC[0]), 60), Q.curve2(w_(CERC[1]), 60)[::-1]])).buffer(0), hull((*_1, .0215), (.2260, -.0060, .0160))], .012)
 _yol = [tuple((np.array(a) + c) / 2) for a, c in zip(Q.curve2(CERC[0], 60), Q.curve2(CERC[1], 60))]; PENCERE = Q.band(w_(_yol[17:44]), .0112).buffer(-.005).buffer(.005)  # içinden yayın göründüğü yarık
 UC = shapely.unary_union([DIK.intersection(poly((.2340, -.2, 0), (.2340, .2, 0), (.4, .2, 0), (.4, -.2, 0))), DIK.intersection(poly((.0920, -.2, 0), (.0920, .2, 0), (0, .2, 0), (0, -.2, 0)))])  # iki yanağı bağlayan dolu uçlar
-TASI = fil([hull((*_4, .0185), (.1240, .0180, .0120)), hull((.1240, .0180, .0120), (.0720, .0560, .0130)), hull((*_4, .0170), (.0560, .0300, .0140))], .014)  # salıncağın yatağı
+TASI = fil([hull((*_4, .0185), (.1180, .0260, .0120)), hull((.1180, .0260, .0120), (.0720, .0580, .0130)), hull((*_4, .0160), (.0560, .0360, .0130))], .014)  # salıncağın yatağı
 KULAK = fil([hull((*_6, .0160), (.1900, .2150, .0100)), hull((*_6, .0160), (.2380, .2450, .0080))], .012); GOZ = K.hull((*P6[1:], .0180), (*(P6 + SHOCK * .080)[1:], .0300))
 TAKVIYE = fil([poly((TOP - .0300, MAST(TOP - .03) + .006, 0), (.3660, .0090, .02), (.3325, .0530, .02), (.3240, .0720, 0), (.3000, .0520, 0), (.2820, -.0020, 0), (.3200, -.0120, 0))], .004)  # sele kütüğünün önündeki takviye
 KASAB = S.union(slab(KASA, .0350, .0045), slab(KASA.buffer(-.0085), .0372, .0020), S.cyl(X(o.bb, -.0425), X(o.bb, .0425), .0235, round_=.0012), k=.0012)
@@ -76,15 +76,15 @@ def makara(f, c, r, T, x0, bore, mat):
     """Zincir makarası: dişli halka, pencereli göbek, göbek mili ile kapağı."""
     x = -CX; th = np.arange(T * 10) / (T * 10) * 2 * np.pi; k = np.cos(th * T); rr = r + np.where(k > 0, .0030 * np.abs(k) ** .8, -.0036 * np.abs(k) ** .55); g = shapely.Polygon(np.stack([c[1] + rr * np.sin(th), c[2] + rr * np.cos(th)], 1))
     n = 6 if r > .03 else 5; win = shapely.unary_union([F.hull2([(c + [0, r * .50 * np.sin(a), r * .50 * np.cos(a)], r * .11), (c + [0, r * .60 * np.sin(a), r * .60 * np.cos(a)], r * .14)], 4) for a in np.arange(n) / n * 2 * np.pi])
-    f.add(M.plate(g.difference(F.disc2(c, r * .74)), x - .0011, x + .0011, .0003), mat); f.add(M.plate(F.disc2(c, r * .76).difference(win), x - .0022, x + .0022, .0006), 'ano')
-    f.add(M.rod(X(c, x0), X(c, x - .0040), bore, seg=24), 'ano'); f.add(M.bolt(X(c, x - .0040), (-1, 0, 0), bore * .92, h=.0026, hexr=bore * .36, kind='dome', seg=22), 'steel', 1)
+    f.add(M.plate(g.difference(F.disc2(c, r * .74)), x - .0011, x + .0011, .0003), mat); f.add(M.plate(F.disc2(c, r * .76).difference(win), x - .0022, x + .0022, .0006), 'ano', 1)
+    f.add(M.rod(X(c, x0), X(c, x - .0040), bore, seg=24), 'ano', 3); f.add(M.bolt(X(c, x - .0040), (-1, 0, 0), bore * .92, h=.0026, hexr=bore * .36, kind='dome', seg=22), 'steel', 1)
 
 
 def kilavuz(f):
     """Ana mildeki makara, boş kolu maşaların arasına kaldıran küçük makara ve ikisini taşıyan siyah levha."""
     c = V(0, *GER['p']); makara(f, P1, J['r'], 18, -.0350, .0110, 'ano'); makara(f, c, GER['r'], 12, -.0420, .0066, 'ano'); g = tuple(r2(c))
     p = fil([hull((*g, .0130), (.1330, -.0040, .0110)), hull((.1330, -.0040, .0110), (.1580, .0220, .0110)), hull((.1330, -.0040, .0110), (.1010, .0560, .0090))], .012).difference(shapely.unary_union([hull((.1250, -.0260, .0045), (.1300, -.0120, .0045)), hull((.1420, .0060, .0040), (.1490, .0130, .0040))]))
-    f.add(M.plate(p, -.0468, -.0428, .0010), 'ano')
+    f.add(M.plate(p, -.0468, -.0428, .0010), 'ano', 3)
     k = fil([hull((*_1, .0290), (*_1, .0290)), hull((*g, .0180), (*g, .0180)), hull((*_1, .0150), (*g, .0140))], .030); k = k.difference(shapely.unary_union([hull((*_1, .0085)), hull((.1500, -.0400, .0042), (.1620, -.0360, .0046)), *[hull((*(V(*_1) + .0205 * V(np.sin(a), np.cos(a))), .0046)) for a in np.radians((20, 80, 140, 320))]]))
     f.add(M.plate(k, -.0652, -.0624, .0009), 'ano')  # zincirin dışındaki siyah kapak
     f.add(M.bolt(X(P1, -.0650), (-1, 0, 0), .0112, h=.0016, hexr=.0040, kind='flat', seg=26), 'steel', 1); f.add(M.bolt(X(c, -.0650), (-1, 0, 0), .0068, h=.0014, hexr=.0026, kind='flat', seg=20), 'steel', 1)
@@ -155,20 +155,20 @@ def arm():
     R(CSP.buffer(T).intersection(zone), lambda y, z: face.half(y, z) + T, .0010).at(lambda y, z: -CSX(y, z)).put(a, 'rubber', q=1.8); return a  # zincirin altındaki koruma
 
 
-SSM = [_3, (.0580, -.0480), (.0610, -.0700), (.0560, -.0917), (.0296, -.1935), (.0035, -.2953), (-.0215, -.3700), _2]  # maşanın ekseni: önde siyah levhanın arkasında mafsala kıvrılır
-SSP = fil([Q.band(Q.curve2(w_(SSM), 120), [(0, .0130), (.12, .0122), (.8, .0118), (1, .0140)]), hull((*_3, .0150)), hull((*_2, .0150))], .012)
-DSX = field((*_3, .0350), (.0640, -.0480, .0400), (.0672, -.0700, .0440), (.0616, -.0917, .0456), (.0490, -.1400, .0530), (.0352, -.1935, .0630), (.0160, -.2680, .0762), (.0089, -.2953, .0815), (-.0100, -.3450, .0890), (*_2, .0926)); DSW = field((*_3, .0044), (.0640, -.0480, .0048), (.0672, -.0700, .0050), (.0616, -.0917, .0056), (.0352, -.1935, .0068), (.0089, -.2953, .0062), (*_2, .0042))
+SSM = [_3, (.0500, -.0420), (.0580, -.0680), (.0560, -.0917), (.0296, -.1935), (.0035, -.2953), (-.0215, -.3700), _2]  # maşanın ekseni: önde siyah levhanın arkasında mafsala kıvrılır
+SSP = fil([Q.band(Q.curve2(w_(SSM), 120), [(0, .0124), (.12, .0120), (.8, .0118), (1, .0140)]), hull((*_3, .0132)), hull((*_2, .0150))], .012)
+DSX = field((*_3, .0350), (.0500, -.0420, .0396), (.0580, -.0680, .0440), (.0616, -.0917, .0456), (.0490, -.1400, .0530), (.0352, -.1935, .0630), (.0160, -.2680, .0762), (.0089, -.2953, .0815), (-.0100, -.3450, .0890), (*_2, .0926)); DSW = field((*_3, .0044), (.0500, -.0420, .0048), (.0580, -.0680, .0050), (.0616, -.0917, .0056), (.0352, -.1935, .0068), (.0089, -.2953, .0062), (*_2, .0042))
 
 
 def stay():
     """Maşa: kolun altında dingilin altından öne gelen ince çubuk; ucunda salıncağı iter."""
     s = M.Part('stay'); mk = lambda: R(SSP, DSW, .0014).chamfer(.0060, .0026, to=2)
-    put(mk().boss(p2(P3), .0125, .0050).boss(p2(P2), .0130, .0050).at(DSX, mk()), s, 'paint', True)
-    K.pivot(s, P3, .0400, .0112); K.pivot(s, P2, .0966, .0108); s.both(M.rod(X(P3, .0290), X(P3, .0310), .0080, seg=20), 'steel', 1); s.both(M.rod(X(P2, .0866), X(P2, .0886), .0090, seg=20), 'ano', 1); return s
+    put(mk().boss(p2(P3), .0112, .0050).boss(p2(P2), .0130, .0050).at(DSX, mk()), s, 'paint', True)
+    K.pivot(s, P3, .0400, .0098); K.pivot(s, P2, .0966, .0108); s.both(M.rod(X(P3, .0290), X(P3, .0310), .0080, seg=20), 'steel', 1); s.both(M.rod(X(P2, .0866), X(P2, .0886), .0090, seg=20), 'ano', 1); return s
 
 
 RKX = field((*_4, .0246), (*_5, .0246), (*_3, .0246))
-RKP = fil([hull((*_4, .0195), (*_3, .0140)), hull((*_4, .0195), (*_5, .0145))], .020)
+RKP = fil([hull((*_4, .0195), (*_3, .0125)), hull((*_4, .0195), (*_5, .0145))], .020)
 
 
 def rock():

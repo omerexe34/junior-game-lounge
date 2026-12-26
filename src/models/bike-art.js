@@ -82,7 +82,7 @@ const ART = {
   },
   /** Skott Rambler: fotoğraftaki gibi düz sarı; adlar boyanın bir ton koyusudur, ancak yakından okunur. */
   lodos(s, dt, tt, ss) {
-    s.along('skott', dt, 0.250, 0.0300, { off: 0.0020, stretch: 1.25 }); s.along('rambler', ss, 0.215, 0.0135, { stretch: 1.05 });
+    s.along('skott', dt, 0.250, 0.0255, { off: 0.0060, stretch: 1.4 }); s.along('rambler', ss, 0.215, 0.0135, { stretch: 1.05 });
   },
   /** Zerone G4: çıplak parlak alüminyumda alt boruyu boydan boya kaplayan kara, geniş harfler; kolun önünde küçük model adı. */
   sis(s, dt, tt, ss) {
