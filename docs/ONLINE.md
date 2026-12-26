@@ -307,7 +307,7 @@ Bütün sunucu Cloudflare'de tek bir Durable Object'tir: tek oda listesi, tek SQ
 | | |
 |---|---|
 | Bir kez | `npm ci --prefix server/bulut` |
-| Yüklemek | `node server/bulut/yolla.mjs`: hesabı bulur, sunucuyu önce burada açıp sınar, yükler, yanıtını bekler, adresi ekrana yazar (dosyaya yazmaz: adres sahibinin hesap adını taşır). `--sina`, `--durum`, `--geri`, `--yedek`, `--yukle`, `--satis`, `--yonet`. Her aksilik tek Türkçe cümledir, `AYRINTI=1` Cloudflare'in kendi sözünü de yazar. Sınaması sahte Cloudflare'e karşı: `tests/bulut-yolla.test.mjs` |
+| Yüklemek | `node server/bulut/yolla.mjs`: hesabı bulur, sunucuyu önce burada açıp sınar, yükler, yanıtını bekler, adresi ekrana yazar (dosyaya yazmaz: adres sahibinin hesap adını taşır). `--sina`, `--durum`, `--geri`, `--yedek`, `--yukle`, `--satis`, `--eposta` (gizlilik sayfasının altındaki adres), `--yonet`. Her aksilik tek Türkçe cümledir, `AYRINTI=1` Cloudflare'in kendi sözünü de yazar. Sınaması sahte Cloudflare'e karşı: `tests/bulut-yolla.test.mjs` |
 | Bu bilgisayarda açmak | `node server/bulut/yerel.mjs 8787`: Cloudflare'in kendi motoru (`workerd`) |
 | Sınamak | `SUNUCU=bulut node --import ./tools/node-assets.mjs --test tests/online-*.test.mjs` |
 

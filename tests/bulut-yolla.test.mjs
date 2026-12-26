@@ -39,5 +39,6 @@ test('satış anahtarı: gizli değişken olur, ekranda görünmez; yanlış dos
   const cf = await fake(), f = join(own, 'anahtar.json'); try {
     cf.seed(); writeFileSync(f, '{"gizli":1}'); for (const a of [['--satis', f], ['--satis', f + '.yok'], ['--satis']]) plain(await yolla(cf, a), /^(Bu dosya Google'ın verdiği|Hangi dosya)/); assert.equal(cf.secrets.PLAY_KEY, undefined);
     const key = { client_email: 'satis@ornek', private_key: '-----BEGIN PRIVATE KEY-----\nc2FodGU=\n-----END PRIVATE KEY-----\n' }; writeFileSync(f, JSON.stringify(key, null, 2)); const r = await yolla(cf, ['--satis', f]); assert.equal(r.code, 0, r.out + r.err); assert.match(r.out, /Satış anahtarı kondu/); assert.doesNotMatch(r.out + r.err, /PRIVATE|c2Fo/); assert.deepEqual(JSON.parse(cf.secrets.PLAY_KEY), key);
+    plain(await yolla(cf, ['--eposta', 'adres']), /^Adresi de yaz/); assert.equal((await yolla(cf, ['--eposta', 'ad@ornek.com'])).code, 0); assert.equal(cf.secrets.MAIL, 'ad@ornek.com');
   } finally { await cf.stop(); }
 });

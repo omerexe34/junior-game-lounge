@@ -56,23 +56,10 @@ Elinde hazır **`junior-freeride.aab`** varsa 2-5. adımları atla, bilgisayar b
 3. Depo kökünde `npm install`, sonra `npm run app` çalıştır: oyunun paketlenecek dosyalarını `www/` klasörüne hazırlar. Android Studio bu klasörü paketler, onu kendisi üretmez. (İçindeki hazır dünya Playwright ister, aşağıda; onsuz oyun yine çalışır, yalnız daha geç açılır.) Bilgisayarda Node yoksa bu adımı atla: depodaki tek dosyalı `index.html` paketlenir, oyun aynıdır ama telefonda daha geç açılır. İkisinin başında da kaynakların özeti yazar; şimdiki kaynaklara uymuyorlarsa derleme durur ve bunu söyler.
 4. **Build > Generate Signed App Bundle or APK** yolunu aç, **Android App Bundle**'ı seç, **Create new** ile anahtarını oluştur. Anahtar dosyasını ve parolasını iki ayrı yerde sakla, kimseye verme.
 5. **release** seçip bitir. Çıkan `app-release.aab` mağazaya yüklenecek dosyadır.
-6. Play Console'da **Uygulama oluştur**: ad Junior Freeride, varsayılan dil **English (United States) – en-US**, tür Oyun, ücretsiz.
-7. Mağaza sayfasını doldur. Metinler `android/store/en-US.txt` dosyasında, görseller aynı klasörde hazır. Öteki diller için **Çevirileri yönet**'e bas, dili ekle, o dilin dosyasını yapıştır (Türkçe: `tr-TR.txt`). Eklemediğin dildeki oyuncular İngilizcesini görür.
-8. **Uygulama içeriği** formlarını aşağıdaki tabloyla yanıtla.
-9. Önce **Kapalı test** kanalına yükle, denemeyi tamamla, sonra yayın izni iste.
+6. Mağazanın kalanı `magaza/` klasöründedir: sırayla ne yapılacağı `OYUNCU-NE-YAPACAK.md`, form cevapları `FORMLAR.md`, Coin ürünleri `URUNLER.md`, metinler `en-US.txt` ve `tr-TR.txt`, görseller aynı yerde. Eklenmeyen dildeki oyuncular İngilizcesini görür.
+7. Gizlilik politikası ve hesap silme adresi sunucunun `/privacy` ve `/delete` sayfalarıdır (`server/src/pages.js`).
 
-### Formların yanıtları
-
-| Soru | Yanıt | Neden |
-|---|---|---|
-| Gizlilik politikası | Bir web adresi | `android/store/privacy.html` hazır (İngilizce, altında Türkçesi). İçindeki boşlukları (adın, e-postan; iki dilde de) doldurup herkesin açabildiği bir adrese koy. PDF kabul edilmez. |
-| Veri güvenliği: veri topluyor ya da paylaşıyor mu? | **Evet, topluyor; paylaşmıyor** | Yalnız çevrimiçi süren için, kendi sunucumuza: sürücü adı ve kullanıcı kimliği, oyundaki ilerleme (kayıt, süreler). Ses: arkadaş odasında konuşurken canlı iletilir, saklanmaz (formda Ses: "geçici işlenir", uygulamanın işlevi için, isteğe bağlı). Aktarımda şifreli; silme yolu oyunda ve sunucunun `/delete` sayfasında. Reklam, ölçüm, konum yok. Tek başına oynayanınkinden hiçbir şey çıkmaz. |
-| Reklam var mı? | Hayır | |
-| Reklam kimliği kullanıyor mu? | Hayır | |
-| Uygulama erişimi | Bütün özellikler herkese açık | Çevrimiçi sürmek için hesap gerekmez, misafir kimliği kendiliğinden açılır. |
-| İçerik derecelendirmesi | Tür: oyun. Şiddet, korku, cinsellik, kumar, madde kullanımı, küfür: hayır. Oyuncular arası iletişim: **var**, yalnız kodla girilen arkadaş odasında sesli konuşma (susturma ve şikâyet var); yabancılarla yalnız hazır sözler, yazışma yok. Konum paylaşma, gerçek parayla alışveriş: hayır | Kazada sürücü düşer; kan ya da yaralanma gösterilmez. Oyundaki para yalnız oyunda kazanılır ve harcanır. |
-| Hedef yaş | Sana kalmış; en az iş 13 ve üstünü seçmek | 13 yaş altını da seçersen Google'ın aile kuralları eklenir. Oyun reklamsız ve veri toplamadığı için onlara da uyar. |
-| Haber, devlet, finans, sağlık uygulaması mı? | Hayır | |
+Yukarıdaki Android Studio yolu satışsız deneme paketini üretir; mağazaya giden paket için aşağıda [Mağaza paketi](#mağaza-paketi).
 
 ### Yeni sürüm yayımlamak
 Depo kökündeki `package.json` içinde `"version": "2.1.0"` satırını büyüt (düzeltme için `2.1.1`, yenilik için `2.2.0`). Android'in istediği sürüm numarası buradan hesaplanır ve her yüklemede büyümek zorundadır. Sonra `npm run app` ile oyunu, Android Studio ile AAB'yi yeniden üret. İmzalarken **ilk sürümde kullandığın anahtarı** seç: başka anahtarla imzalanan paketi Play kabul etmez, elden kurulan APK da eskisinin üstüne kurulmaz.

@@ -33,7 +33,7 @@ ${missing ? '<p><b>The game did not open.</b> If it is not on this phone yet, in
 /** copies: veritabanının yedekleri kaç gün durur. Kiralık sunucuda kur.sh, bulutta Cloudflare tutar. */
 export const privacy = (mail, copies) => page('Privacy, Stepdown', `<h1>Privacy</h1>
 <p><a href="#tr">Türkçe</a></p>
-<p>You can play Stepdown without the internet and without an account. Then nothing leaves your phone. This page is about riding online.</p>
+<p>You can play Stepdown without the internet and without an account. Then nothing leaves your phone. When you ride online or buy Coins, the server keeps only what this page says. No ads, no tracking.</p>
 <h2>What the server keeps</h2>
 <ul><li>Your rider name.</li><li>If you set a password: a scrambled form of it and of your recovery code. Nobody can read them, we cannot either.</li><li>Your saved game (coins, bikes, records), so that you can continue on another phone.</li><li>Your best race times and how many steps you have ridden. They appear with your name on the leaderboards.</li><li>The day you last played online.</li><li>If you buy Coins: what you bought, the day, and a scrambled form of the receipt, so that your Coins come back on a new phone.</li><li>Reports: who reported which rider name and why.</li></ul>
 <h2>What it does not keep</h2>
@@ -44,6 +44,12 @@ export const privacy = (mail, copies) => page('Privacy, Stepdown', `<h1>Privacy<
 <p>Riders in your room see your name, your bike and clothes, where you ride in the game and the ready-made calls you send, such as "Nice!". There is no written chat. You can hide or report a rider from the rider list.</p>
 <h2>Talking</h2>
 <p>In a room that is entered with a code or an invitation, friends can talk to each other. The game asks you first, and the microphone button switches it off at any time. While you speak, your voice goes through the server live to the friends in that room, encrypted on the way. It is never recorded, stored or listened to. In rooms that are open to everybody there is no talking. You can mute every rider.</p>
+<h2>What stays on your phone</h2>
+<p>Your coins, bikes, records and settings. If Google backup is on, Android may put a copy into the backup of your own Google account. To delete it: Settings in the game, Delete my save, or uninstall the game.</p>
+<h2>What the game may use</h2>
+<p>Internet: for riding online and for checking a purchase. Before it connects, the game reads a small public file that says where the server is. GitHub keeps that file and sees your network address, like every web site you open. Microphone: only for talking with friends, and only after you allow it. Vibration: when you land or crash. The game does not ask for your location, contacts, camera or files.</p>
+<h2>Children</h2>
+<p>The game never asks for a real name or an age. Riders cannot write to each other. Strangers cannot talk to each other, voice works only in a room entered with a friend's code or invitation.</p>
 <h2>The phone in the game</h2>
 <p>Photos and videos you take with the phone in the game are pictures of the game. It never uses your real camera or microphone, and the voices of your friends are not in the video. They stay on your phone and never reach this server. They leave it only when you press Share, and then they go where you choose.</p>
 <h2>How long</h2>
@@ -52,7 +58,7 @@ export const privacy = (mail, copies) => page('Privacy, Stepdown', `<h1>Privacy<
 <p>In the game: Online, Account, Delete account (a guest: Delete my online data). Or on this server: <a href="/delete">delete account</a>. Your name, saved game, times, purchases and reports are erased at once, and from the safety copies within ${copies} days.</p>
 ${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : ''}
 <hr><div lang="tr" id="tr"><h1>Gizlilik</h1>
-<p>Stepdown internetsiz ve hesapsız oynanabilir. O zaman telefonundan hiçbir şey çıkmaz. Bu sayfa çevrimiçi sürüşü anlatır.</p>
+<p>Stepdown internetsiz ve hesapsız oynanabilir. O zaman telefonundan hiçbir şey çıkmaz. Çevrimiçi sürersen ya da Coin alırsan sunucuda yalnız bu sayfada yazanlar durur. Reklam ve izleme yoktur.</p>
 <h2>Sunucuda duranlar</h2>
 <ul><li>Sürücü adın.</li><li>Parola koyduysan parolanın ve kurtarma kodunun karıştırılmış hâli. Onları kimse okuyamaz, biz de okuyamayız.</li><li>Oyun kaydın (para, bisikletler, dereceler): başka telefonda kaldığın yerden sürebilesin diye.</li><li>En iyi yarış sürelerin ve indiğin basamak sayısı. Listelerde adınla görünür.</li><li>Çevrimiçi en son oynadığın gün.</li><li>Coin alırsan: ne aldığın, günü ve makbuzun karıştırılmış hâli. Coin'lerin yeni telefonda geri gelsin diye.</li><li>Şikâyetler: kim, hangi adı, neden şikâyet etti.</li></ul>
 <h2>Durmayanlar</h2>
@@ -61,6 +67,12 @@ ${mail ? `<h2>Questions</h2><p><a href="mailto:${esc(mail)}">${esc(mail)}</a></p
 <p>Parayı bize değil Google Play'e ödersin. Kartını, e-postanı ve gerçek adını hiç görmeyiz. Satın almanın gerçek olduğunu anlamak için sunucu makbuzu Google Play'e sorar. Hesabını silince yalnız makbuzun karıştırılmış hâli, paketin adı ve günü sahipsiz kalır: aynı makbuz bir daha kullanılmasın diye.</p>
 <h2>Öbür sürücüler ne görür</h2>
 <p>Odandaki sürücüler adını, bisikletini ve giysini, oyunda nerede sürdüğünü ve yolladığın hazır sözleri ("Güzel!" gibi) görür. Yazışma yoktur. Bir sürücüyü listeden gizleyebilir ya da şikâyet edebilirsin.</p>
+<h2>Telefonunda duranlar</h2>
+<p>Coin'lerin, bisikletlerin, derecelerin ve ayarların. Google yedeklemesi açıksa Android bir kopyasını senin kendi Google hesabının yedeğine koyabilir. Silmek için: oyunda Ayarlar, Kaydı sil ya da oyunu kaldır.</p>
+<h2>Oyunun kullandıkları</h2>
+<p>İnternet: çevrimiçi sürmek ve satın almayı doğrulamak için. Bağlanmadan önce oyun, sunucunun yerini yazan küçük ve herkese açık bir dosyayı okur. O dosya GitHub'da durur; GitHub da açtığın her site gibi ağ adresini görür. Mikrofon: yalnız arkadaşlarla konuşmak için, yalnız izin verirsen. Titreşim: inişte ve düşüşte. Oyun konumunu, kişilerini, kameranı ve dosyalarını istemez.</p>
+<h2>Çocuklar</h2>
+<p>Oyun gerçek ad ve yaş sormaz. Sürücüler birbirine yazamaz. Yabancılar birbiriyle konuşamaz, ses yalnız arkadaşın koduyla ya da davetiyle girilen odadadır.</p>
 <h2>Oyundaki telefon</h2>
 <p>Oyundaki telefonla çektiğin fotoğraf ve videolar oyunun kendi görüntüsüdür. Gerçek kameranı ve mikrofonunu hiç kullanmaz, arkadaşlarının sesi videoya girmez. Çekimler telefonunda durur, bu sunucuya hiç gelmez. Yalnız sen Paylaş dersen, senin seçtiğin yere gider.</p>
 <h2>Konuşma</h2>

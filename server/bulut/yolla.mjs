@@ -20,6 +20,7 @@ import { open } from './yerel.mjs';
  * --sina: hiçbir şey yollamaz, yalnız sınar ve paketler · --durum: ayakta mı, kaç kişi sürüyor · --geri: bir önceki sürüme döner (veriler yerinde kalır).
  * --yedek [klasör]: hesaplar, kayıtlar, dereceler tek parolalı dosyaya (yeri ve parolanın yeri ekrana yazılır) · --yukle DOSYA: o dosyayı ya da kiralık sunucunun yedeğini (.db.gz) sunucuya koyar, önce oradakini yedekler.
  * --satis DOSYA: Google Play satışının anahtarını (hizmet hesabının JSON dosyası) sunucuya gizli değişken olarak koyar.
+ * --eposta ADRES: gizlilik sayfasının altındaki iletişim adresi.
  * --yonet KOMUT [AD] [GÜN]: sikayetler, ad-sil, yasakla, affet, hesap-sil.
  * Sahibin anahtarı ile yedeğin parolası ~/.junior-freeride içinde durur (JUNIOR_EV değiştirir). Anahtar kaybolursa kendiliğinden yenisi konur, sunucu birkaç saniye yenilenir; parola kaybolursa eski yedekler açılmaz (YEDEK_PAROLA ile de verilir).
  * Adresi ekrana yazar, dosyaya yazmaz: depo herkese açıktır, adres sahibinin hesap adını taşır. Oyuna derlerken verilir (ONLINE=wss://adres).
@@ -132,6 +133,8 @@ const jobs = {
     if (!from) throw new Plain('Hangi dosya? Örnek: node server/bulut/yolla.mjs --satis anahtar.json.'); let raw = ''; try { raw = readFileSync(from, 'utf8'); readKey(raw); } catch { throw new Plain(`Bu dosya Google'ın verdiği hizmet hesabı anahtarı değil. ${SAME}`); }
     await wrangler(['secret', 'put', 'PLAY_KEY'], await account(), JSON.stringify(JSON.parse(raw))); console.log('Satış anahtarı kondu: sunucu satın almaları Google Play\'e sorar. Dosyayı artık sil ya da güvenli yerde sakla, depoya koyma.');
   },
+  /** Gizlilik sayfasında görünen adres (mağaza ister). Depo herkese açık olduğu için dosyaya değil buraya konur. */
+  async '--eposta'(mail = '') { if (!/^[\w.%+-]+@[\w.-]+\.\w+$/.test(mail)) throw new Plain('Adresi de yaz. Örnek: node server/bulut/yolla.mjs --eposta ad@ornek.com.'); await wrangler(['secret', 'put', 'MAIL'], await account(), mail); console.log('Adres gizlilik sayfasına kondu.'); },
   async '--yonet'(command = '', ...args) { console.log((await (await openOwner())({ job: 'command', command, args })).text); },
 };
 async function prepare() {

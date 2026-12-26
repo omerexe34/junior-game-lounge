@@ -1,13 +1,13 @@
 // Google Play görselleri: oyunun kendisinden çekilir, modeller ya da arayüz değişince yeniden çalıştırılır.
-//   node tools/play.mjs tools/android/store-shots.mjs --size 960x540 --dpr 2 --touch --q high        -> android/store/ekran-1..6.jpg (1920x1080)
-//   node tools/play.mjs tools/android/store-shots.mjs --size 1024x500 --q high                       -> android/store/kapak.jpg (1024x500, "öne çıkan görsel")
+//   node tools/play.mjs tools/magaza-shots.mjs --size 960x540 --dpr 2 --touch --q high        -> magaza/ekran-1..6.jpg (1920x1080)
+//   node tools/play.mjs tools/magaza-shots.mjs --size 1024x500 --q high                       -> magaza/kapak.jpg (1024x500, "öne çıkan görsel")
 // Yazılımla çizildiği için birkaç dakika sürer. JF_STORE=1,3 yalnız o ekranları çeker.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../build.mjs';
 import { PRO_LOADOUT } from '../../src/data/catalog.js';
 
-const OUT = join(ROOT, 'android/store'), only = process.env.JF_STORE?.split(',').map(Number);
+const OUT = join(ROOT, 'magaza'), only = process.env.JF_STORE?.split(',').map(Number);
 
 /** Kapak: başlık sinemasından bir atlayış, solda emaye tabela. */
 async function cover(h) {
