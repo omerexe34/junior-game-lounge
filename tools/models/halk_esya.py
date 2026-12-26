@@ -1,4 +1,4 @@
-"""Kasabalıların kaynakta olmayan giysi ve eşyaları: başlıklar, yemeni, şalvar, etek, yelek, önlük, sakal, bıyık, gözlük, çantalar, simit tablası, elde taşınanlar."""
+"""Kasabalıların kaynakta olmayan giysi ve eşyaları: başlıklar, etek, yelek, önlük, sakal, bıyık, gözlük, çantalar, simit tablası, elde taşınanlar."""
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter
 from scipy.spatial import cKDTree
@@ -27,9 +27,6 @@ def cicekli(V, T, zemin, renk, orta='#ffd25a', boy=.016, ara=.036, seed=1, yapra
         for m, k in ((np.minimum(smooth(-w, w, R0 * 1.5 - r) * smooth(-w, w, r - R0 * .8), smooth(-w, w, R0 * .20 - np.abs(np.sin(a)) * r)), np.tile(dl, (len(p), 1))), (smooth(-w, w, pet - r), col[i]), (smooth(-w, w, R0 * .26 - r), np.tile(o, (len(p), 1)))): c = c * (1 - m[:, None]) + k * m[:, None]
         return c
     return f
-def orgu(c, k=260, siddet=.16):
-    """Örgü kumaş: yatay sıralar ve düşey ilmek."""
-    c = hexc(c) if isinstance(c, str) else np.array(c, float); return lambda p, n, uv, rgb: np.clip(c * (1 - siddet * (.5 + .5 * np.sin(p[:, 1] * k)) * (.6 + .4 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 46)))[:, None], 0, 1)
 def cizgi(renk, zemin, adim=.028, oran=.42, eksen=1): a, b = hexc(renk), hexc(zemin); return lambda p, n, uv, rgb: (lambda m: a * m + b * (1 - m))(smooth(-.0026, .0026, adim * oran / 2 - np.abs((p[:, eksen] / adim) % 1 - .5) * adim)[:, None]) * np.clip(rgb.mean(1, keepdims=True) * 1.05, .6, 1.05)
 def lif(c, f=90, s=.25, yon=(1, .12, 1)):
     c = hexc(c) if isinstance(c, str) else np.array(c, float); return lambda p, n, uv, rgb: np.clip(c * (1 + s * gurultu(p * yon, f, 3) + s * .5 * gurultu(p * yon, f * 2.7, 9))[:, None], 0, 1)
@@ -56,10 +53,6 @@ def bere(b, renk=None):
     cuff = S.S(lambda p: np.maximum(np.abs(np.hypot(p[:, 0] / (a + .003), (p[:, 2] - q[2]) / (c + .003)) - 1) * a - .006, np.abs(p[:, 1] - y - .006 + (p[:, 2] - z) * .12) - .024) , [-a - .02, y - .05, z - c - .03], [a + .02, y + .05, z + c + .03])
     def f(p, n, uv, rgb): t = np.arctan2(p[:, 0], p[:, 2] - z); return np.ones((len(p), 3)) * (.98 - .22 * (np.sin(t * 44) > .1) * smooth(.03, .0, np.abs(n[:, 1]) - .75))[:, None]
     m = kati(S.union(dome, cuff, k=.004), .003, 2); return [tek(m, kem(head=1), 'baslik', '#ffffff', slot=EK, parlak=.03, boya=f)]
-def takke(b):
-    k = kafa(b); a, c, z, y = _kubbe(k, .007, .014, .007); h = k['top'] - y + .012; q = np.array([0, y, z - .010]); dome = S.S(lambda p: np.maximum(((np.abs(p - q) / [a, h, c]) ** 2.6 @ np.ones(3)) ** (1 / 2.6) * a * .9 - a * .9, y - p[:, 1]), [-a - .01, y - .01, z - c - .02], [a + .01, y + h + .01, z + c])
-    def f(p, n, uv, rgb): t = np.arctan2(p[:, 0], p[:, 2] - q[2]); v = (p[:, 1] - y) / .012; r = np.ones((len(p), 3)) * [.95, .93, .87]; r[(v < 2.6) & (np.abs(np.sin(t * 18 + np.floor(v) * 1.57)) > .72)] = hexc('#2f7d74'); r[(np.abs(v - 2.8) < .18)] = hexc('#a03a2a'); return r
-    return [tek(kati(dome, .003, 2), kem(head=1), 'baslik', '#ffffff', parlak=.05, boya=f)]
 def hasir(b, genis=.085, serit=None, egim=.05):
     """Hasır şapka: geniş siperlik, kuşak."""
     k = kafa(b); a, c, z, y = _kubbe(k, .010, .012, .012); h = k['top'] - y + .022; W = genis; T = 48; ring = lambda s, g, yy, wav=0: np.array([[np.sin(t) * (a * s + g), yy + wav * np.cos(2 * t) + (np.cos(t)) * -egim * (a * s + g) * .5, z + np.cos(t) * (c * s + g)] for t in np.linspace(0, 2 * np.pi, T, endpoint=False)])
@@ -72,18 +65,6 @@ def hasir(b, genis=.085, serit=None, egim=.05):
 
 # ---- örtüler: gövde + giysi hacminden sarkan kumaş
 def _hacim(b, giysi, kutu, h=.005): return Alan([govde(b)] + [(g.V, g.T) for g in giysi], kutu, h)
-def yemeni(b, giysi, zemin='#f1e6cf', cicek=('#c8302a', '#d95f2c', '#1f6f8a'), seed=3, dug=True, omuz=.27, slot=EK, kenar_='#c8302a', desen=True):
-    """Başörtüsü: yüzü saran, omza ve sırta üçgen dökülen kumaş."""
-    k = kafa(b); e = k['goz']; nk = b.joint('neck01'); chin = b.joint('jaw', 'tail'); lo = np.array([-.24, nk[1] - .30, k['arka'] - .10]); hi = np.array([.24, k['top'] + .06, k['on'] + .07]); h = .005; A = _hacim(b, giysi, (lo, hi), h); P3 = A.pts(); x, y, z = P3[..., 0], P3[..., 1], P3[..., 2]; D = gaussian_filter(A.D, 1.6)
-    bun = np.sqrt((x / .070) ** 2 + ((y - k['y'] - .012) / .070) ** 2 + ((z - k['arka'] - .012) / .058) ** 2) * .058 - .058; D = S.smin(D, bun, .05)
-    cy = (chin[1] + nk[1]) / 2 - .01; nek = np.maximum(np.hypot(x / 1.02, z - nk[2] - .012) - (.074 + .30 * np.clip(cy + .02 - y, 0, .2)), np.abs(y - cy + .02) - .085); D = S.smin(D, nek, .045) - .0095
-    t = np.arctan2(x, z - nk[2]); D = D - .0035 * np.sin(t * 9 + 14 * y) * smooth(k['y'], nk[1], y) - .0022 * gurultu(P3.reshape(-1, 3), 26).reshape(D.shape); v, n, tr = yuzey(D, A.lo, h, 0., 5)
-    top, bot = k['y'] + .022, chin[1] - .004; yc, ay = (top + bot) / 2, (top - bot) / 2; oval = np.hypot(v[:, 0] / .066, (v[:, 1] - yc) / ay) - 1; face = np.where(v[:, 2] > nk[2] + .02, oval * .06, .06); back = nk[1] - omuz + np.abs(v[:, 0]) * 1.35; fr = nk[1] - .045 + np.abs(v[:, 0]) * .30; al = np.where(v[:, 2] < nk[2], back, fr); f = np.minimum(np.minimum(face, v[:, 1] - al), .19 - np.abs(v[:, 0])); V, Tn, N, fc = kirp(v, tr, f, n, face)
-    ko = V.copy(); V, N, Tn = etek(V, N, Tn, .010)[:3]; w = np.zeros((len(V), 13)); m = smooth(nk[1] - .03, nk[1] + .055, V[:, 1]); w[:, 2], w[:, 1] = m, 1 - m; base = cicekli(ko, kirp(v, tr, f)[1], zemin, cicek, seed=seed, boy=.014, ara=.044) if desen else duz(zemin); kr = hexc(kenar_)
-    def boya(p, nn, uv, rgb): c = base(p, nn, uv, rgb); ov = np.hypot(p[:, 0] / .066, (p[:, 1] - yc) / ay) - 1; bk = p[:, 1] - np.where(p[:, 2] < nk[2], nk[1] - omuz + np.abs(p[:, 0]) * 1.35, -9); oy = (p[:, 2] > nk[2] + .02); a = np.arctan2(p[:, 0], p[:, 1] - yc) * 15; m = (oy & (ov < .045 + .05 * (np.sin(a) > .1))) | (bk < .006 + .008 * (np.sin(p[:, 0] * 260) > 0)); c[m] = kr; return c
-    out = [tek((V, unit(N), Tn), w, 'baslik', '#ffffff', slot=slot, parlak=.10, boya=boya)]
-    if dug: q = np.array([0, chin[1] - .030, nk[2] + .100]); g = S.union(S.sphere(q, .015), *[S.S(lambda p, s=s: (np.sqrt((((p - q) @ rz(s * .42)[:, :] - [0, -.045, .004]) / [.021, .045, .007]) ** 2 @ np.ones(3)) - 1) * .007, q - [.07, .11, .03], q + [.07, .03, .03]) for s in (1, -1)], k=.008); out.append(tek(kati(g, .003, 2), kem(chest=1), 'dugum', '#ffffff', slot=slot, parlak=.1, boya=duz(zemin)))
-    return out
 def cevre(b, kaynak, y0, y1, bol=.10, kat=.012, pay=.010, n=96, m=60, fk=11, on=0., bas=.008, yasla=False):
     """Bel y0'dan y1'e inen etek: kalça çevresini sarar, aşağı doğru açılır, kıvrımlıdır -> (V, N, T, açı, t). yasla: açılmaz, altındaki giysinin üstüne yatar."""
     P3 = np.vstack([g.V[g.W[:, 3:7].sum(1) < .15] for g in kaynak]); zc = np.median(P3[np.abs(P3[:, 1] - y0) < .05][:, 2]); th = np.linspace(-np.pi, np.pi, n, endpoint=False); ys = np.linspace(y0, y1, m); E = np.zeros((m, n)); ang = np.arctan2(P3[:, 0], P3[:, 2] - zc); r = np.hypot(P3[:, 0], P3[:, 2] - zc)
@@ -104,20 +85,6 @@ def etekli(b, kaynak, y0, y1, boya=None, slot=ALT, grup='alt', renk='#ffffff', *
     """Beli kuşaklı etek; gömlek içine girer."""
     boya = boya or (lambda p, n, uv, rgb: rgb * (1 - .16 * smooth(y0 - .045, y0 - .012, p[:, 1]))[:, None])
     V, N, T, a, t = cevre(b, kaynak, y0, y1, **k); V, N, T = etek(V, N, T, .02)[:3]; return [tek((V, unit(N), T), etekagirlik(b, V), grup, renk, slot=slot, parlak=.08, boya=boya)]
-def salvar(b, kaynak, zemin='#6b6b6b', cicek=('#ffffff', '#ffc9d6', '#ffe08a'), slot=ALT, seed=4, bol=1.):
-    """Bol ağlı şalvar: iki bacak ve düşük ağ, belde ve bilekte büzgü."""
-    p = b.pivots(); hip, kn, ft = p[7], p[8], p[11]; bel = p[1][1] - .01; W = max(np.abs(np.vstack([g.V for g in kaynak])[:, 0]).max(), .16) * bol; A = Alan([(g.V, g.T) for g in kaynak], ([-W - .16, hip[1] - .05, hip[2] - W - .10], [W + .16, bel + .10, hip[2] + W + .12]), .006, .008)
-    def f(q):
-        x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; t = np.clip((hip[1] - y) / (hip[1] - ft[1]), -.3, 1.05); cx = np.interp(t, [-.3, 0, .5, 1], [.055, hip[0] * .92, kn[0] * 1.02, ft[0]]); cz = np.interp(t, [-.3, 0, .5, 1], [hip[2], hip[2], kn[2] - .004, ft[2] - .012]); r = np.interp(t, [-.3, -.1, .08, .3, .55, .80, .93, 1.05], [W * .52, W * .60, W * .66, W * .62, W * .56, W * .47, W * .34, W * .25]); a = np.arctan2(q[:, 0] - np.sign(q[:, 0]) * cx, z - cz)
-        r = r + .006 * np.sin(a * 13 + 3 * np.sin(y * 9)) * (smooth(.75, .98, t) + smooth(.02, -.25, t) + .35) + .007 * gurultu(q, 9); d = np.hypot((x - cx) * .98, (z - cz) * .92) - r; c = np.maximum(np.sqrt((x / (W * .98)) ** 2 + ((y - hip[1] - .015) / .20) ** 2 + ((z - hip[2]) / (W * .80)) ** 2) - 1, 0) * .1 + np.minimum(np.sqrt((x / (W * .98)) ** 2 + ((y - hip[1] - .015) / .20) ** 2 + ((z - hip[2]) / (W * .80)) ** 2) - 1, 0) * .1; ag = np.maximum(np.hypot(x / .9, (z - hip[2]) / .9) - W * .55, np.abs(y - hip[1] + .13) - .15); d = S.smin(S.smin(d, c, .06), ag, .09); m = smooth(bel - .17, bel - .05, y); d = d * (1 - m) + (A(q) - .007) * m; return np.maximum(d, np.maximum(y - bel, ft[1] + .012 - y))
-    v, n, t = kati(S.S(f, [-W - .14, ft[1] - .02, hip[2] - W - .06], [W + .14, bel + .02, hip[2] + W + .08]), .006, 5); w = np.zeros((len(v), 13)); y = v[:, 1]; s = v[:, 0] > 0; leg = smooth(hip[1] + .05, hip[1] - .22, y) * np.clip(np.abs(v[:, 0]) * 12, .0, 1); leg = np.maximum(leg * .96, 0); sh = smooth(kn[1] + .07, kn[1] - .07, y); i, j = np.where(s, 7, 9), np.where(s, 8, 10); r = np.arange(len(v)); w[:, 0] = 1 - leg; w[r, i] += leg * (1 - sh); w[r, j] += leg * sh
-    return [tek((v, n, t), w, 'alt', '#ffffff', slot=slot, parlak=.10, boya=cicekli(v, t, zemin, cicek, seed=seed, boy=.019, ara=.052, dal='#8a8a8a'))]
-
-
-# ---- gömlek üstüne giyilenler
-class _govdesi:
-    """Giysinin kolsuz bölümü (disla için)."""
-    def __init__(s, g): s.V, s.N, s.W, s.T = g.V, g.N, g.W, g.T[g.W[g.T][:, :, 3:7].sum(2).max(1) < .45]
 def yelek(b, g, boya=None, v=.20, kalin=.007, alt=None, on=True, slot=EK, kol=.34, renk='#ffffff', acik=0., yaka=.024):
     """Yelek: gömleğin gövde kısmından kaldırılmış kumaş; V yaka, kol oyukları, ön kapanışta düğmeli pat. acik: önde açıklığın yarı eni."""
     p = b.pivots(); nk = b.joint('neck01'); V, T, W = g.V, g.key[g.T], g.W; first = np.unique(g.key, return_index=True)[1]; V, N, W = V[first], g.N[first], W[first]; arm = W[:, 3:7].sum(1); gv = _govdesi(g); X = yumusat(V, T, 6); N = normals(X, T); X = disla(X + N * kalin, N, [gv], kalin); X = yumusat(X, T, 2); X = disla(X, N, [gv], kalin * .8); sx, sy = p[3][0], p[3][1]; yan = sx - .006 + .6 * np.clip(sy - .105 - X[:, 1], 0, .2) - np.abs(X[:, 0]); yv = nk[1] - v; ys = nk[1] - .012; hem = p[1][1] - .075 if alt is None else alt; on_ = X[:, 2] > nk[2] - .005
@@ -215,13 +182,12 @@ def kulaklik(b, renk='#22252a'):
     for s in (1, -1): q = P1[0 if s > 0 else -1]; d = unit(np.array([s * .5, .1, .8])); out.append(tek(M.rod(q - d * .012, q + d * .020, .033, .030, seg=12), kem(chest=1), 'kulaklik', renk, parlak=.45, boya=lambda p, n, uv, rgb, q=q, d=d: np.where((((p - q) @ d) > .017)[:, None], hexc('#c8502b'), hexc(renk))))
     return out
 def tabla(b):
-    """Simitçi: baş yastığı, geniş tabla, halka halka simit kuleleri."""
-    k = kafa(b); y = k['top'] + .028; z = k['z']; h = kem(head=1); o = np.array([0, y, z]); pad = M.lathe([(.055, -.030), (.088, -.018), (.090, .0), (.055, .010)], o, [0, 1, 0], 14); tr = M.lathe([(0, .008), (.300, .008), (.345, .012), (.352, .040), (.344, .041), (.335, .018), (.0, .018)], o, [0, 1, 0], 26); out = [tek(pad, h, 'tabla', '#e9e2d0', boya=cizgi('#c8302a', '#efe8d6', .02), parlak=.05), tek(tr, h, 'tabla', '#8a5a33', boya=lif('#93613a', 60, .22, (3, 1, .3)), parlak=.2)]; g = R(4)
-    def simit(p, n, uv, rgb): a = np.clip(gurultu(p, 120), -1, 1); c = np.array([.76, .45, .19]) * (1 + .18 * a)[:, None]; s = gurultu(p, 330, 5) > .42; c[s] = [.96, .86, .64]; return np.clip(c, 0, 1)
-    for i in range(7):
-        a = i / 6 * 2 * np.pi; r = .205 if i < 6 else 0.; n = [3, 2, 4, 3, 2, 4, 5][i]; prof = []
-        for j in range(n): prof += [(.088, j * .034 + .002), (.100, j * .034 + .017)]
-        prof += [(.086, n * .034), (.058, n * .034 + .003), (.036, n * .034 - .014), (.0, n * .034 - .03)]; c = o + [np.sin(a) * r + g.uniform(-.01, .01), .018, np.cos(a) * r + g.uniform(-.01, .01)]; out.append(tek(M.lathe(prof, c, unit(np.array([g.uniform(-.05, .05), 1, g.uniform(-.05, .05)])), 9, crease=70), h, 'simit', '#c77a35', boya=simit, parlak=.25))
+    """Fırıncı: baş yastığı, geniş tabla, üstünde yuvarlak ekmekler."""
+    k = kafa(b); y = k['top'] + .028; z = k['z']; h = kem(head=1); o = np.array([0, y, z]); pad = M.lathe([(.055, -.030), (.088, -.018), (.090, .0), (.055, .010)], o, [0, 1, 0], 14); tr = M.lathe([(0, .008), (.300, .008), (.345, .012), (.352, .040), (.344, .041), (.335, .018), (.0, .018)], o, [0, 1, 0], 26); out = [tek(pad, h, 'tabla', '#e9e2d0', parlak=.05), tek(tr, h, 'tabla', '#8a5a33', boya=lif('#93613a', 60, .22, (3, 1, .3)), parlak=.2)]; g = R(4)
+    for i in range(8):
+        a = i / 7 * 2 * np.pi; r = .215 if i < 7 else 0.; w = g.uniform(.078, .090); c = o + [np.sin(a) * r, .018, np.cos(a) * r]; t = a + g.uniform(0, 3)
+        def ekmek(p, n, uv, rgb, c=c, t=t): u = (p - c) @ [np.cos(t), 0, np.sin(t)]; q = np.clip(gurultu(p, 90), -1, 1); r = np.array([.80, .52, .25]) * (1 + .15 * q)[:, None]; r[(np.abs((u / .034 + 50.5) % 1 - .5) < .12) & (n[:, 1] > .5)] = [.95, .82, .58]; return np.clip(r, 0, 1)
+        out.append(tek(M.lathe([(w * .85, 0), (w, .022), (w * .86, .048), (w * .5, .064), (.0, .069)], c, [0, 1, 0], 10, crease=80), h, 'simit', '#c77a35', boya=ekmek, parlak=.2))
     return out
 def file_(b, s=0):
     """Pazar çantası: hasır örgülü çizgili çanta, ağzından taşan pırasa, maydanoz ve ekmek."""
@@ -255,9 +221,6 @@ def telefon(b, s=1):
     for i in range(3):
         for d in (1, -1): p, q = np.eye(3)[(i + 1) % 3], np.eye(3)[(i + 2) % 3] * d; m = np.eye(3)[i] * d; k = len(V); V += [c + (H * (m + p * x + q * y)) @ A for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; N += [m @ A] * 4; T += [[k, k + 1, k + 2], [k, k + 2, k + 3]]
     return [tek((np.array(V), np.array(N), np.array(T)), w, 'elde', '#17181b', parlak=.8, boya=lambda p, nn, uv, rgb: np.where((nn @ n > .7)[:, None] & (np.abs((p - c) @ u) < .031)[:, None] & (np.abs((p - c) @ a) < .066)[:, None], hexc('#6fa0b8'), hexc('#1a1b1e')))]
-def tesbih(b, s=1):
-    c = el(b, s) + [0, -.02, .02]; w = kem(foreR=1) if s else kem(foreL=1); a = np.linspace(0, 2 * np.pi, 17); P1 = c + np.stack([a * 0 + .012 * (1 - 2 * s), -.075 + np.cos(a) * .072, np.sin(a) * .030], 1); return [tek(M.sweep(P1[:-1], .0062, 4, closed=True), w, 'elde', '#8a2f1e', parlak=.8, boya=lambda p, n, uv, rgb: np.where((np.abs((np.arctan2(p[:, 2] - c[2], p[:, 1] - c[1] + .075) * 13 / np.pi) % 1 - .5) < .16)[:, None], hexc('#3d120a'), hexc('#a33a22'))), tek(M.rod(P1[8], P1[8] + [0, -.055, 0], .006, .010, seg=5), w, 'elde', '#7d2718')]
-
 
 def sort(b, g, diz=.055, genis=1.05, slot=ALT, boya=None):
     """Pantolondan kesilmiş diz üstü şort; paça biraz açılır. diz: diz ekleminden yukarı pay (m)."""
