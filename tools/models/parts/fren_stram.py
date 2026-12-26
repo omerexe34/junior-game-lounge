@@ -26,7 +26,7 @@ def guild_body():
 
 
 def guild_print(p, flip):
-    f = kapak(); text(p, 'koseli', 'GUILD', 8.4, (-40.0, 4, 27.8), (1, 0, 0), (0, 0, -1), on=f, far=True, flip=flip, step=5, lift=.16)
+    f = kapak(); text(p, 'koseli', 'GUILD', 8.4, (-40.0, 4, 29.6), (1, 0, 0), (0, 0, -1), on=f, far=True, flip=flip, step=5, lift=.16)
 
 
 def guild_blade():

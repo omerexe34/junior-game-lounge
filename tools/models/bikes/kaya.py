@@ -5,7 +5,7 @@ boğazın önünde altı gözlü far, gidonun yazısı, selenin çizgisi. Ölç�
 import numpy as np
 import shapely
 from shapely import affinity
-from jf import hidroform as K, sdf as S, mesh as M, frame as F
+from jf import bake, hidroform as K, sdf as S, mesh as M, frame as F
 from jf.hidro import X, HALF, Hidro, bukum, gobek_kapak, hat, hortum, giris, cikis, kabartma, kati, kaynak, kulak_yuzu, kur, yumusat, kafa
 from jf.hidroform import V
 from jf.freze import word
@@ -190,10 +190,10 @@ def _dokum(ad):
     """35 serisinin kalıbı, bu çatalın kemeriyle ve tacıyla: dövme kollar ortadan bacaklara iner, altları kavislidir."""
     from parts import forks_rokko as R
     kemer, tac, kapak = R.serit.bridge, R.fork_crown, R.caps
-    R.caps = lambda p, d, y, *a, **k: kapak(p, d, -.0170, *a, **k)
+    R.caps = lambda p, d, y, *a, **k: kapak(p, d, -.0150, *a, **k)
     R.serit.bridge = lambda keys, *a, **k: kemer(KEMER, *a, **{**k, 'soft': .0060, 'bevel': .0026})
-    KOL = [(0, .0345, -.0282, -.0080, -.0290, .006, .006, 0), (.016, .0340, -.0270, -.0084, -.0290, .006, .006, 0), (.028, .0350, -.0195, -.0104, -.0304, .007, .007, 0), (.041, .0372, -.0090, -.0148, -.0360, .008, .008, 0), (.054, .0398, -.0040, -.0192, -.0446, .009, .009, 0), (.0685, .0402, -.0030, -.0212, -.0482, .009, .009, 0)]
-    R.fork_crown = lambda p, d, Y, y0, y1, base, keys, *a: tac(p, d, .0232, -.0495, -.0170, base, KOL, *a)
+    KOL = [(0, .0345, -.0282, -.0080, -.0290, .006, .006, 0), (.016, .0340, -.0270, -.0084, -.0290, .006, .006, 0), (.028, .0350, -.0195, -.0104, -.0304, .007, .007, 0), (.041, .0372, -.0090, -.0148, -.0360, .008, .008, 0), (.054, .0398, -.0040, -.0186, -.0420, .009, .009, 0), (.0685, .0402, -.0030, -.0200, -.0444, .009, .009, 0)]
+    R.fork_crown = lambda p, d, Y, y0, y1, base, keys, *a: tac(p, d, .0232, -.0457, -.0150, base, KOL, *a)
     try: return getattr(R, ad)()
     finally: R.serit.bridge, R.fork_crown, R.caps = kemer, tac, kapak
 
@@ -259,5 +259,8 @@ def elcik():
 
 PARTS = {'elcik': elcik, 'frame': frame, 'far': far_egik, 'masa': masa, 'tac': tac, 'halka': halka, 'gidonYazi': gidon_yazi, 'sele': sele}; BAKE = {'scale': 0.8}
 META = {'ports': {'rear': [F.vec(HOR[0] - V(.001, 0, 0)), F.vec(M.unit(HOR[0] - HOR[1]) + V(-.25, 0, .35))]}, 'exit': {'rear': cikis(HOR)}, 'caliper': KAL, 'caliperBone': 'frame', 'hanger': F.vec(X(dr(-.027, .010), -.0901)), 'post': {'r': .0136, 'top': F.vec(st(SU)), 'dir': F.vec(DIR)}}
+# Parçaların çerçeveleri ayrıdır, hepsi sıfırda üst üste durur: gölgeyi her biri yalnız kendinden alır.
+OCCLUDERS = lambda P: {n: bake.Occluder([P[n]]) for n in P}
+FAR = lambda P: {n: bake.far_occluders([P['far' if n in ('gidonYazi', 'halka') else n]]) for n in P}  # bu ikisi uzakta çizilmez
 LOOK = {'paint': ('#26282b', .5, 0, .1), 'weld': ('#222326', .5, .3, .1), 'spring': ('#dc1f3a', .35, 0, .5), 'link': ('#e2261c', .32, .85, 0), 'shockC': ('#1467c8', .3, .9, 0)}
 VIEWS = lambda: F.side_views(o)
