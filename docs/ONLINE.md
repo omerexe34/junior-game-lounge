@@ -40,7 +40,7 @@ Aynı hesap ikinci telefonda bağlanınca birincisi `bye elsewhere` alır ve **k
 | `wear` | `wear` | Bisiklet ve giysi. Kısa adlar, renkler, sayılar; en çok üç kat iç içe, 64 parça, 1200 bayt. Boşluklu yazı geçmez. |
 | `call` | `k` | Hazır söz: `CALLS[k]`. |
 | `away` | `on` | Oyun arka planda. O sırada durum yollanmaz ve gelmez. |
-| `race` | `course` | Yarış önerir: `courseOf(race)`. |
+| `race` | `course`, `all` | Yarış önerir: `courseOf(race)`. `all: true` arkadaş odasında sormadan başlatır: odadaki herkes yarıştadır, `open` atlanır, hemen `count` gelir. Açık odada `all` sayılmaz, yabancı kimse yarışa çekilmez. |
 | `race-in`, `race-pass`, `race-go`, `race-out` | | Katıl, şimdi değil, beklemeden başlat (öneren), bırak. |
 | `gate` | `i`, `ms`, `fine` | Yarışta geçilen kapı (0 başlangıç). |
 | `end` | `ms`, `fine` | Bitiş. `ms`: başlangıç anından (`at`) beri sunucu saatiyle geçen + `fine`. `fine`: kaçan kapıların cezası. |
