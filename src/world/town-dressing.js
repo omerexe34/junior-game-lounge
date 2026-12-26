@@ -109,7 +109,7 @@ export function dress({ batch, ground, kit }, { put, near, take }, houses) {
   /** Bahçe duvarının dışında, terasın düz kotunda mı? */
   const street = (x, z, r) => { const g = floorAt(x, z); return !GARDENS.some(q => Math.abs(x - q.x) < q.w / 2 + r && Math.abs(z - q.z) < q.d / 2 + r) && [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => Math.abs(y(x + a, z + b, g + 2) - g) < 0.06); };
   /** Sokağa eşya: hatlardan GERI kadar uzakta, bahçe ve kapı önünde değil. spare: düşük ayarda yalnız yeri ayrılır, konmaz; öteki eşyalar her ayarda aynı yerde kalır (kasabalıların yolları: town-walks.js). */
-  let spare = false; const nothing = () => {}, place = (r, x, z, fn) => !near(x, z, r) && street(x, z, r) && put(r, x, z, spare && kit.lite ? nothing : fn, { lane: GERI });
+  let spare = false; const nothing = () => {}, place = (r, x, z, fn) => !near(x, z, r) && street(x, z, r) && put(r, x, z, spare && kit.lite ? nothing : fn, { lane: GERI, top: floorAt(x, z) + 1 }); // sokağın kotu: iki metredeki tentenin üstü değil
 
   FINALE.run.forEach(([c, d], i, R) => { if (!i) return; const [a, b] = R[i - 1], n = Math.ceil(Math.hypot(c - a, d - b)); for (let k = 0; k <= n; k++) take(a + (c - a) * k / n, b + (d - b) * k / n, 2.2); }); // denize uçulan son düzlük boş kalır
   crowns(); jars(); avenue(); across(); climbers(); verge(); quay();

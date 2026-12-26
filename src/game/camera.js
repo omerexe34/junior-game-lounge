@@ -38,12 +38,12 @@ export function createCamera({ camera, ground, input, reduced = false }) {
   let slope = 0, drop = 0, vy = 0, nod = 0, roll = 0, shake = 0, wave = 0, fov = 60, dist = 4.5; const tilt = [0, 0], look = [0, 0]; // kadraj
   const gap = [5, 0], flankS = [0, 0], liftS = [0, 0], swingS = [0, 0]; let side = 0, sideDir = 0, sideTo = 0, berthT = 0, bias = 0, open = 1, asideT = 0, lift = 0, rise = 0, swing = 0, wantL = 0, wantS = 0, dodgeT = 0, near = false, hold = 5, holdT = 0; // engeller
 
-  /** (x, y, z)'den d yönünde katı engele kadar mesafe. cloth: şemsiye ve tente de sayılır, ama onlar için VEIL'den fazla yaklaşılmaz. */
-  function room(x, y, z, d, max, cloth) { const r = ground.ray(x, y, z, d.x, d.y, d.z, max + 0.35, 0.16) - 0.3; return cloth ? Math.min(r, veil(x, y, z, d, max)) : r; }
-  const veil = (x, y, z, d, max) => Math.max(VEIL, ground.shade(x, y, z, d.x, d.y, d.z, max + 0.35) - 0.3);
+  /** (x, y, z)'den d yönünde katı engele kadar mesafe. cloth: şemsiye ve tente de sayılır, ama onlar için en çok `least` metreye kadar yaklaşılır. */
+  function room(x, y, z, d, max, cloth, least = VEIL) { const r = ground.ray(x, y, z, d.x, d.y, d.z, max + 0.35, 0.16) - 0.3; return cloth ? Math.min(r, veil(x, y, z, d, max, least)) : r; }
+  const veil = (x, y, z, d, max, least = VEIL) => Math.max(least, ground.shade(x, y, z, d.x, d.y, d.z, max + 0.35) - 0.3);
   const back = (a, p, v) => v.set(-Math.sin(a) * Math.cos(p), Math.sin(p), -Math.cos(a) * Math.cos(p));
   /** Odaktan geriye, verilen yön ve eğimde engele kadar mesafe. dir'i de doldurur. */
-  const probe = (a, p, max, cloth = true) => room(foc.x, foc.y + 0.15, foc.z, back(a, p, dir), max, cloth);
+  const probe = (a, p, max, cloth = true, least = VEIL) => room(foc.x, foc.y + 0.15, foc.z, back(a, p, dir), max, cloth, least);
   /** Yayada bacaklar da görünmeli: dizinden kameraya giden doğruyu alçak duvar ya da set altındaki çatı kesiyorsa orası da kapalıdır. */
   function clear(a, p, max) {
     const d = probe(a, p, max); if (d < max * 0.86) return d;
@@ -117,7 +117,7 @@ export function createCamera({ camera, ground, input, reduced = false }) {
       dodgeT = 0.12; wantL = wantS = 0;
       for (let i = 0; i < DODGE.length && best < need; i++) {
         const dy = DODGE[i][0], dl = DODGE[i][1]; if (dy && (walk || hs > 5)) continue;
-        const y = swing < -0.05 ? -dy : dy, e = Math.min(1.3, pit + dl); let d = walk ? clear(a, e, dist) : probe(a + y, e, dist); if (y) d = Math.min(d, probe(a + y * 0.72, e, dist));
+        const y = swing < -0.05 ? -dy : dy, e = Math.min(1.3, pit + dl); let d = walk ? clear(a, e, dist) : probe(a + y, e, dist, true, 0); if (y) d = Math.min(d, probe(a + y * 0.72, e, dist, true, 0)); // bezin içine yükselen yer işe yaramaz
         if (d > best + 0.12) { best = d; wantL = dl; wantS = y; }
       }
     }
