@@ -53,7 +53,7 @@ HOSE_ZEK = (0.215, 214, 0.0236)
 
 def zek_arch():
     """Ağzın önünden düz çıkıp içeri yatan iki kalın kol, aralarında alçak ve düz bağ. Bağın üstüne koyu plaka oturur, arkası oyuktur."""
-    return serit.bridge(ARCH, plate(), soft=0.0022, plug=(0.0375, 'crown', 0.0011))
+    return serit.bridge(ARCH, plate(), soft=0.0022, plug=(0.0375, 'plate', 0.0011))
 
 
 def zek_lowers():
@@ -80,9 +80,11 @@ def zek_lowers():
 
 
 def zek_yazi():
-    """Köprü kolunun düz yüzündeki seri adı; yalnız Ultimate'te takılır."""
+    """Köprü kolunun düz yüzündeki seri adı ve plakadaki marka; yalnız Ultimate'te takılır."""
     p = Cast('zek.yazi')
-    lettering(p, zek_arch(), 'ultimate', 0.0054, 0.0735)
+    q = zek_arch()
+    lettering(p, q, 'ultimate', 0.0058, 0.0735)
+    lettering(p, q, 'rokko', 0.0056, 0.0195, mat='dark', lift=-0.0008, both=False)
     return p.done()
 
 
@@ -90,15 +92,15 @@ def zek_crown():
     """Kısa dövme taç: yüksek yatak tablasından aşağı ve öne inen ince belli kollar, bacakların tepesi tablanın 17 mm altındadır."""
     p = Cast('zek.crown')
     d = ZEK
-    top = -0.0170
+    top = -0.0236
     fork_crown(
         p,
         d,
         0.0224,
         d.low,
         top,
-        0.0298,
-        low_crown(d),
+        0.0290,
+        low_crown(d, top=-0.0250),
     )
     for x in (0.0100, -0.0100):  # yatak tablasının önündeki iki hafifletme deliği
         c = np.array([x, -0.0208, 0.0261])

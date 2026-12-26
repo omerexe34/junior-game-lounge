@@ -14,8 +14,8 @@ from . import bake, pak, sdf as S, mesh as M, frame as F, view
 # Çatal paketlerinin duyarlığı: 0.08 mm konum, 9 bit normal (dosyanın başlığına yazılır; çatal 90 KB'a sığsın)
 pak.STEP[:], pak.NB[:] = [8e-5, 1.4e-4, 2.6e-4, 5e-4], [9, 9, 8, 8]
 
-# Yalnız çatal ve amortisör paketlerinde bulunan malzemeler: alt bacağın baskı taşımayan yüzleri, üst kapak, iki düğme rengi, amortisör mili ve onun iki düğmesi
-EK = {'leg': ('#1c1d20', 0.4, 0.05, 1), 'cap': ('#1a1b1e', 0.34, 0.75, 0), 'knob': ('#c08a34', 0.3, 0.9, 0), 'knobB': ('#c9352b', 0.3, 0.9, 0), 'shaft': ('#b98a3a', 0.16, 1, 0), 'dial': ('#2f6fd0', 0.3, 0.9, 0), 'dialB': ('#c9352b', 0.3, 0.9, 0)}
+# Yalnız çatal ve amortisör paketlerinde bulunan malzemeler: alt bacağın baskı taşımayan yüzleri, köprüye oturan plaka, üst kapak, iki düğme rengi, amortisör mili ve onun iki düğmesi
+EK = {'leg': ('#1c1d20', 0.4, 0.05, 1), 'plate': ('#4a4d51', 0.42, 0.25, 0), 'cap': ('#1a1b1e', 0.34, 0.75, 0), 'knob': ('#c08a34', 0.3, 0.9, 0), 'knobB': ('#c9352b', 0.3, 0.9, 0), 'shaft': ('#b98a3a', 0.16, 1, 0), 'dial': ('#2f6fd0', 0.3, 0.9, 0), 'dialB': ('#c9352b', 0.3, 0.9, 0)}
 for _m in EK:
     if _m not in M.MATS:
         M.MID[_m] = len(M.MATS)

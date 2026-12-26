@@ -37,8 +37,8 @@ class Cast(Model):
 LEVEL = (NEAR, 6, MID, LAST)
 
 
-def lettering(p, q, name, h, x, k=8, mat='lowers'):
-    """Köprünün düz yüzüne (köşe k ile k+1 arası) yatan yazı. q: Strip, h: harf boyu, x: yazının ortasının |x|'i. Yazı aşağıdan yukarı okunur, dibi öne bakar."""
+def lettering(p, q, name, h, x, k=8, mat='lowers', lift=0.00025, both=True):
+    """Köprünün düz yüzüne (köşe k ile k+1 arası) yatan yazı. q: Strip, h: harf boyu, x: yazının ortasının |x|'i. Yazı aşağıdan yukarı okunur, dibi öne bakar. both False: yalnız sol yanda, önden bakana soldan sağa."""
     from parts.shocks_ortak import dice
 
     P, N = q.P[:, [k, k + 1]], q.N[:, k]
@@ -49,12 +49,11 @@ def lettering(p, q, name, h, x, k=8, mat='lowers'):
     u, v = s0 - V[:, 0] / 1000, V[:, 1] / 1000
     at = lambda a: np.stack([np.interp(u, s, a[:, i]) for i in range(3)], 1)
     n, w = M.unit(at(N)), M.unit(at(P[:, 1] - P[:, 0]))
-    m = M._outward(at(c) + w * v[:, None] + n * 0.00025, n, T)
-    # aynası ters okunurdu: sol bacakta yazı yerinde yarım tur döner
-    p.add(M.mirror(m), mat, HIGH)
+    if both:  # aynası ters okunurdu: sol bacakta yazı yerinde yarım tur döner
+        p.add(M.mirror(M._outward(at(c) + w * v[:, None] + n * lift, n, T)), mat, HIGH)
     u, v = s0 + V[:, 0] / 1000, V[:, 1] / 1000
     n, w = M.unit(at(N)), M.unit(at(P[:, 1] - P[:, 0]))
-    p.add(M._outward(at(c) + w * v[:, None] + n * 0.00025, n, T), mat, HIGH)
+    p.add(M._outward(at(c) + w * v[:, None] + n * lift, n, T), mat, HIGH)
 
 
 def leg(d, foot, w, lip, neck=0.020, dz=0.0006, e=2.0):
@@ -184,7 +183,7 @@ def low_crown(d, z=0.0252, waist=0.0232, q=0.0050, top=-0.0190, e=0.0050):
         (x(0.20), z + 0.0006, -0.0254, -0.0094, -0.0292, 0.8 * e, e, q * 0.7),
         (x(0.37), waist, -0.0190, -0.0098, -0.0312, 0.8 * e, e, q * 0.84),
         (x(0.51), waist, -0.0100, -0.0112, -0.0364, 0.9 * e, 1.1 * e, q),
-        (x(0.66), z - 0.0008, d.Z - 0.0160, -0.0148, (y - 0.0360) / 2, 0.96 * e, 1.2 * e, q * 0.7),
+        (x(0.66), z - 0.0008, d.Z - 0.0160, (top - 0.0106) / 2, (y - 0.0360) / 2, 0.96 * e, 1.2 * e, q * 0.7),
         (x(0.80), z - 0.0002, d.Z - 0.0156, top + 0.0006, y + 0.0020, e, 1.3 * e, q * 0.16),
         (x(0.94), z - 0.0002, d.Z - 0.0150, top - 0.0002, y, e, 1.3 * e, 0),
     ]

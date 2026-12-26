@@ -9,7 +9,7 @@
  *                önde z 0.055'e kadar |x| < 25 mm boş ve düz olmalı (stem_dm, tools/models/parts/cockpit.py).
  *   İç boruları, direksiyon borusunu, hortumu ve göbeği JS çizer; taçta bunların deliği vardır (r + 0.12 mm). Tek taçta borunun üst ucu ve kapakları taçtadır.
  * Malzemeler: lowers (baskının düştüğü dış yüz: önden -34°'den arkaya 172°'ye), leg (alt bacağın geri kalanı, aynı boya; ikisini catal.py ayırır), crown, stanchion, ano (siyah eloksal: kapak, somun, mil), knob ve knobB (iki düğme rengi),
- *   cap (üst kapaklar, bacak altı ve dingil uçları; look.cap yazılmazsa ano olur), rubber, steel, plastic, dark. Başka ad açma: telefonda bir bisikletin bütün parçaları 44 renk yerini paylaşır (lite-model.js MATS), kullanılmayan yer kaplamaz (builder.js).
+ *   cap (üst kapaklar, bacak altı ve dingil uçları; look.cap yazılmazsa ano olur), plate (ZEK'in köprüsüne oturan plaka), rubber, steel, plastic, dark. Başka ad açma: telefonda bir bisikletin bütün parçaları 44 renk yerini paylaşır (lite-model.js MATS), kullanılmayan yer kaplamaz (builder.js).
  * meta[ad]: sealTop alt bacak ağzının y'si, caliper kaliperin dingilden açısı (+z'den +y'ye, rad), post kulak yüzünün dingile uzaklığı (0.0815: 203 mm disk), guide ön hortumun geçtiği nokta (alt bacak), low, legTop iç borunun üst ucu
  *   (çift taçta üst tacın, tekte tacın çerçevesi), topY, leg baskının yattığı bacak yarıçapı, dim ölçülerin kendisi. Ön kaliper sol bacağın arkasında, diski x = hub - 16.5 mm'dedir; kulaklar ondan catal.py brake_mount ile kurulur.
  * Boşluk, yolun tamamında: lastik (dingilden arch - 4 mm yarıçap, yarı genişlik 33 mm) köprüye 14 mm, tam sıkışmada taca 1.5 mm; ağız keçesi taca 1.5 mm. Dönen gidonda kelepçeler ve kapaklar kadronun alt borusuna değmez.
@@ -41,7 +41,7 @@ export const FORKS = {
   rox34: body('trail', 0.017, 0.0668, 0.012, 0.046, 0.544, [0.12, 0.14], ['34', 'factory'], { pack: 'forks_rox', look: ROX }),
   rox36dj: body('dirt', 0.018, 0.0690, 0.012, 0.044, 0.472, [0.08, 0.10], ['36', 'dj'], { pack: 'forks_rox', arch: 0.338, seal: 0.338, look: ROX }),
   baxxer: body('dh', 0.019, 0.0755, 0.022, 0.050, 0.599, [0.180, 0.203], ['baxxer', 'ultimate'], { pack: 'forks_rokko', dual: true, tube: 'siyah', look: ROKKO }),
-  zek: body('enduro', 0.019, 0.0700, 0.010, 0.044, 0.584, [0.160, 0.180], ['zek', 'ultimate'], { pack: 'forks_rokko', wrap: [-0.049, 0.046], tube: 'siyah', look: ROKKO }),
+  zek: body('enduro', 0.019, 0.0700, 0.010, 0.044, 0.584, [0.160, 0.180], ['zek', 'ultimate'], { pack: 'forks_rokko', wrap: [-0.049, 0.046], tube: 'siyah', look: { ...ROKKO, plate: ['#4a4d51', 0.42, 0.25] } }),
   lyrix: body('enduro', 0.0175, 0.0685, 0.010, 0.044, 0.564, [0.140, 0.160], ['lyrix', 'ultimate'], { pack: 'forks_rokko', tube: 'siyah', look: ROKKO }),
   spike: body('trail', 0.0175, 0.0675, 0.010, 0.044, 0.544, [0.120, 0.140], ['spike', 'ultimate'], { pack: 'forks_rokko', tube: 'siyah', look: ROKKO }),
   spikedj: body('dirt', 0.0175, 0.0650, 0.010, 0.044, 0.472, [0.080, 0.100], ['spike', 'dj'], { pack: 'forks_rokko', hub: 0.050, arch: 0.338, seal: 0.338, tube: 'siyah', look: ROKKO }),
