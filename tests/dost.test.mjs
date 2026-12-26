@@ -28,6 +28,11 @@ test('dost: ders bir kez, ekrandayken; sayım saatinde ve sözü keserek', () =>
   q.run(20); q.said.length = 0; q.bus.emit('transfer', {}); q.run(0.5); const t = q.S.t; for (const n of [3, 2, 1, 0]) { q.bus.emit('countdown', { n }); q.run(1); }
   assert.deepEqual(q.said.map(s => s[0]), ['transfer', 'say3', 'say2', 'say1', 'git']); assert.equal(q.S.cuts, 1); q.said.slice(1).forEach((s, i) => assert.ok(Math.abs(s[2] - t - i) < 0.08, 'sayım saatinde'));
 });
+test('dost: ilk karşılama dersi bekler, bir kez söylenir; zıpla dersi başka sözü keser, onu kesmez', () => {
+  const kept = new Set(), seen = { has: k => kept.has(k), add: k => kept.add(k) }, q = stage({ seen }); q.S.lesson = 'pedal'; q.run(3); q.S.lesson = null; q.run(6); assert.deepEqual(q.said.map(s => s[0]), ['pedal', 'acilis']); assert.ok(kept.has('acilis')); q.run(60); assert.equal(q.said.length, 2);
+  kept.clear(); const w = stage({ seen, say: k => { w.said.push([k]); return 4; } }); w.run(1.5); w.S.lesson = 'hop'; w.run(1); assert.deepEqual(w.said.map(s => s[0]), ['acilis']); assert.equal(w.S.cuts, 0); w.S.lesson = null; w.run(40); w.bus.emit('transfer', {}); w.run(1); w.S.lesson = 'trick'; w.run(1); assert.deepEqual(w.said.map(s => s[0]), ['acilis', 'transfer', 'trick']); assert.equal(w.S.cuts, 1);
+  const again = stage({ seen }); again.run(5); assert.deepEqual(again.said.map(s => s[0]), ['basla']);
+});
 test('dost: yarışın sonucu', () => {
   const end = (win, result) => { const q = stage(); q.calm(); q.bus.emit('mission', { state: 'start', kind: 'race' }); q.run(20); q.bus.emit('mission', { state: 'win', kind: 'race', ...win }); q.run(1); q.bus.emit('result', result); q.run(3, { on: false }); return q.said.map(s => s[0]).join(); };
   assert.equal(end({ medal: 'gold', time: 40, before: null }, { time: 40, medal: 'gold', aim: null }), 'altin'); assert.equal(end({ medal: 'silver', time: 40, before: 44 }, { time: 40, medal: 'silver', aim: { at: 30 } }), 'rekor');
