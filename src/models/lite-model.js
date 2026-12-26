@@ -13,7 +13,7 @@ import { F, F_ROWS, noShade, V, V_ROWS } from './lite-light.js';
 import { GLSL_BRUSH, GLSL_FLEX, GLSL_KROM, GLSL_TURNED } from './model-material.js';
 import { DUR, SCALE } from './rider-build.js';
 import { FLAP, LENS } from './rider-material.js';
-import { BONE_COUNT } from './rider-rig.js';
+import { SKIN_COUNT } from './rider-rig.js';
 import { SLICES, treadMap } from './wheel.js';
 
 const DESK = /[?&]gpu=0/.test(globalThis.location?.search || ''); // ?gpu=0: kıyas için masaüstü yolu (world/materials.js ile aynı)
@@ -64,7 +64,7 @@ vec3 lit(vec3 base, vec3 N, float bump) {
 
 // ---------------------------------------------------------------- sürücü: iki malzeme aynı kemikleri okur
 const RIDER = `
-in vec4 position, aMix, skinIndex, skinWeight; in vec2 normal, uv; uniform vec4 uBone[${BONE_COUNT * 3}], uWind; vec4 bx, by, bz;
+in vec4 position, aMix, skinIndex, skinWeight; in vec2 normal, uv; uniform vec4 uBone[${SKIN_COUNT * 3}], uWind; vec4 bx, by, bz;
 void skin() { ivec4 i = ivec4(skinIndex) * 3; bx = uBone[i.x] * skinWeight.x + uBone[i.y] * skinWeight.y; by = uBone[i.x + 1] * skinWeight.x + uBone[i.y + 1] * skinWeight.y; bz = uBone[i.x + 2] * skinWeight.x + uBone[i.y + 2] * skinWeight.y;
   if (skinWeight.z > 0.) { bx += uBone[i.z] * skinWeight.z + uBone[i.w] * skinWeight.w; by += uBone[i.z + 1] * skinWeight.z + uBone[i.w + 1] * skinWeight.w; bz += uBone[i.z + 2] * skinWeight.z + uBone[i.w + 2] * skinWeight.w; } }
 vec3 bend(vec3 v) { return vec3(dot(bx.xyz, v), dot(by.xyz, v), dot(bz.xyz, v)); }
@@ -188,7 +188,7 @@ export function bikePatterns(knob) {
 
 // ---------------------------------------------------------------- malzemeler
 /** Sürücünün ortak uniformları: kemikler dünya uzayında, 3x4 satırlar (lite-light.js carry). */
-export const riderBones = () => is(new Float32Array(BONE_COUNT * 12));
+export const riderBones = () => is(new Float32Array(SKIN_COUNT * 12));
 export const liteCloth = (lights, { map, normal, bone, wind }) => raw('kumas', { ...lights.uniforms, uBone: bone, uWind: wind, uMap: is(map), uNor: is(normal) });
 /** Tek kat plakanın içi de dolu görünür. Saydam cam için karışım rider.js'te açılır. */
 export const liteGear = (lights, { art, skin, bone, wind }) => raw('takim', { ...lights.uniforms, uBone: bone, uWind: wind, uArt: is(art), uSkin: is(skin), uPat: is(gearPatterns()) }, { side: DoubleSide, blendSrc: OneFactor });

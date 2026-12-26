@@ -84,7 +84,7 @@ async function boot() {
   let stats = deriveStats(wear()); const film = deriveStats(PRO_LOADOUT), ph = createPhysics({ ground, bus: pbus, stats: () => (demo ? film : stats), geo: () => byId[wear().bike].geo, obstacles: life }), P = ph.player;
   const tricks = createTricks({ bus, player: P }), cam = createCamera({ camera, ground, input, reduced: REDUCED }), fx = createFx({ scene, renderer, ground });
   for (const k of ['sound', 'music', 'hub']) audio.setVolume?.(k, store.data.settings[k]);
-  const S = store.data.settings; input.sens = S.sens ?? 1; input.invert = !!S.invert; cam.mode = S.cam || 0;
+  const S = store.data.settings; input.sens = S.sens ?? 1; input.invert = !!S.invert; cam.mode = S.cam || 0; cam.head = S.bas ?? 50;
   const avatar = createAvatar({ scene, ground, quality, player: P, loadout: wear(), cam, fx, isDemo: () => demo }), { vf, bike, rider, pose, endCrash, crashView } = avatar;
   const guide = createGuide({ scene, player: P, ground, world, missions, store, bus, quality }), assist = createAssist({ player: P, ground, world, missions, store, bus, guide });
   const sp = world.spawn; ph.place(sp.x, sp.y, sp.z, sp.yaw); cam.snap(P);
@@ -186,7 +186,7 @@ async function boot() {
   bus.on('bump', d => { cam.kick(sat((d.impact || 0) / 14)); if (d.x !== undefined && d.speed > 3.5) fx.sparks(d.x, d.y + 0.25, d.z, d.nx, d.nz, P.vel.x, 0.4, P.vel.z, Math.round(3 + d.impact * 1.4), 'stone'); });
   bus.on('edge', () => { if (!demo) bus.emit('toast', { text: t('The road ends here'), sub: t('Turn back'), kind: 'info' }); });
   bus.on('equip', e => { if (e?.slot === 'bike') trial = null; dressSoon(); });
-  let ownMusic = false; bus.on('setting', ({ key, value }) => { if (key === 'music') { ownMusic = value > 0; hush(); } if (key === 'sens') input.sens = value; else if (key === 'invert') input.invert = value; else if (key === 'hour') world.env.setHour?.(value); else if (key === 'cam') cam.mode = value; else if (key === 'sound' || key === 'music' || key === 'hub') audio.setVolume?.(key, value); else if (key === 'fps') { pacer.setMode(value); native.fps?.(value); } else if (key === 'quality') { const q = pickQuality(value, { memo: { level: set0.autoLevel, key: set0.autoKey } }); quality.dpr = q.dpr; px = quality.px = q.px; quality.auto = false; pacer.reset(); } });
+  let ownMusic = false; bus.on('setting', ({ key, value }) => { if (key === 'music') { ownMusic = value > 0; hush(); } if (key === 'sens') input.sens = value; else if (key === 'bas') cam.head = value; else if (key === 'invert') input.invert = value; else if (key === 'hour') world.env.setHour?.(value); else if (key === 'cam') cam.mode = value; else if (key === 'sound' || key === 'music' || key === 'hub') audio.setVolume?.(key, value); else if (key === 'fps') { pacer.setMode(value); native.fps?.(value); } else if (key === 'quality') { const q = pickQuality(value, { memo: { level: set0.autoLevel, key: set0.autoKey } }); quality.dpr = q.dpr; px = quality.px = q.px; quality.auto = false; pacer.reset(); } });
   for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => audio.unlock(), { once: true });
 
   /** Kare temposu yükü azaltınca ya da artırınca: 2 tam, 1 az, 0 en az. */
@@ -247,7 +247,7 @@ async function boot() {
       if (P.mode === 'crash' && assist.recover(inp, avatar.settled)) actions.respawn();
       if (trial && (trial.left -= real) <= 0) endTry(); guide.update(dt, marker); kutu.lap(1);
       pose(dt); fx.update(dt, P, 1 - 0.75 * (world.env.nightFactor || 0));
-      cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); shots.update(real, P); rider.group.visible = shots.busy || !(cam.mode === 3 && P.mode === 'ride') && !cam.near; kutu.lap(2);
+      cam.update(dt, P.mode === 'crash' ? crashView : P, avatar.headWorld()); shots.update(real, P); view.inside = cam.inside; rider.see(view.inside ? camera : null); rider.group.visible = view.inside || shots.busy || !cam.near; kutu.lap(2);
       if (!scr && !veiled) { if (finale.ready) ui.open('kart', missions.result()); else if (finale.over) ashore(); }
     }
     if (scr !== behind) { behind = scr; wake(); } const asleep = paused && scr !== 'title' && !veiled && !manualStep && (awake -= real) <= 0;
