@@ -1,4 +1,7 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { DatabaseSync } from 'node:sqlite';
+import { openDepo } from '../server/bulut/src/depo.js';
+import { createCore } from '../server/src/core.js';
+import { PROTOCOL } from '../src/net/codec.js';
 import { sentence } from '../src/net/words.js';
 import { game, pair } from './online-oyuncu.mjs';
 import { BULUT, COURSE, PASS, sleep, start, until } from './online-yardim.mjs';
@@ -31,6 +34,21 @@ test('günün bedava hakkı bitince: oyun bir kez, saatini söyleyerek haber ver
     // sürerken biterse: açılan soket nedenini söyleyip kapanır, oyun yeniden denemez
     const bye = await new Promise(ok => { const w = new WebSocket(`ws://127.0.0.1:${s.port}/ride`); w.onmessage = e => ok(JSON.parse(e.data)); }); assert.deepEqual([bye.t, bye.why, bye.until], ['bye', 'day', r.until]);
   } finally { g.stop(); await s.stop(); }
+});
+
+test('yalnız deponun günlük hakkı bitince (nesne ayakta) istek de kapı da "day" der; başka hata "day" sayılmaz', async () => {
+  const raw = new DatabaseSync(':memory:'); let why = ''; const sql = { databaseSize: 0, exec(q, ...a) { if (why && /^(INSERT|UPDATE|DELETE)/.test(q)) throw new Error(why); if (!a.length && /;/.test(q)) { raw.exec(q); return { toArray: () => [], rowsWritten: 0 }; } const s = raw.prepare(q); return /^SELECT|RETURNING/.test(q) ? { toArray: () => s.all(...a) } : { rowsWritten: Number(s.run(...a).changes), toArray: () => [] }; } };
+  const errors = [], core = createCore({ db: openDepo({ sql, transactionSync: f => f() }), version: 'x', logN: 10, copies: 30, log: { error: (...a) => errors.push(a) } }), ask = async (method, url) => { const r = await core.api.handle({ method, url, address: 'a', head: () => '', body: async () => '' }); return { ...r, body: r.head['content-type'].includes('json') && JSON.parse(r.text) }; };
+  const { token } = (await ask('POST', '/api/guest')).body; assert.ok(token); why = 'Exceeded allowed rows written in Durable Objects free tier.'; raw.exec('UPDATE token SET seen = 0'); const r = await ask('POST', '/api/guest'); assert.deepEqual([r.status, r.body.error, r.body.until % 86400], [503, 'day', 0]); // seen = 0: o gün ilk kez gelen, görüldüğü yazılır
+  const said = [], line = core.play.serve({ open: true, piled: 0, ping: null, send: d => said.push(JSON.parse(d)), close() {}, kill() {} }); line.message(JSON.stringify({ t: 'hello', v: PROTOCOL, map: 'm', token })); assert.deepEqual([said[0].t, said[0].why, said[0].until], ['bye', 'day', r.body.until]); assert.deepEqual(errors, []);
+  why = 'disk I/O error'; assert.deepEqual([(await ask('POST', '/api/guest')).body.error, errors.length], ['server', 1]); assert.match((await ask('GET', '/privacy')).text, /within 30 days[^]*yedeklerden de 30 gün/);
+});
+
+test('odadan düşen oyuncu nedenini duyar; kendi çıkışı sessizdir', slow, async () => {
+  const s = await start(), a = await game(s.port), b = await game(s.port), heard = g => g.said.filter(e => e.what === 'no').map(e => [e.to, e.why]); try {
+    await pair(a, b); const id = async g => (await s.people()).find(p => p.id === g.net.account.me.id).user;
+    await s.app.rooms.gone(await id(a), 'day'); await s.app.rooms.gone(await id(b), 'logout'); await until(() => [a, b].every(g => g.net.phase === 'off')); assert.deepEqual([heard(a), heard(b)], [[['join', 'day']], [['', 'logout']]]);
+  } finally { a.stop(); b.stop(); await s.stop(); }
 });
 
 /** Bulutta gelen her ileti günün hakkından düşer. docs/ONLINE.md "Bulut" tablosu bu dört hızdan çıkar: birine dokunan tabloyu da yeniler. */

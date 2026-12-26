@@ -48,7 +48,7 @@ test('titreşim deseni kabuğa tek çağrıyla gider; desen bilmeyen eski kabuk 
 });
 
 test('Android manifesti yalnız titreşim ve birlikte sürüş için internet izni ister, şifresiz bağlantı kapalı, davet bağlantısı oyunu açar', () => {
-  const m = read('android/app/src/main/AndroidManifest.xml'); assert.deepEqual([...m.matchAll(/uses-permission[^>]*name="([^"]+)"/g)].map(x => x[1]), ['android.permission.INTERNET', 'android.permission.VIBRATE']); assert.match(m, /usesCleartextTraffic="false"/); assert.match(m, /<data android:scheme="juniorfreeride" android:host="k" \/>/);
+  const m = read('android/app/src/main/AndroidManifest.xml'); assert.deepEqual([...m.matchAll(/uses-permission[^>]*name="([^"]+)"/g)].map(x => x[1]), ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.VIBRATE']); assert.match(m, /usesCleartextTraffic="false"/); assert.match(m, /<data android:scheme="juniorfreeride" android:host="k" \/>/);
 });
 test('köprünün iki yakası aynı adları kullanır', () => {
   const java = read('android/app/src/main/java/com/juniorfreeride/game/Bridge.java'), js = read('src/core/native.js') + read('src/index.html');
