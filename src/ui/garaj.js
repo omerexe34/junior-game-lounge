@@ -41,7 +41,7 @@ const CLASS = { dh: t('downhill'), enduro: t('enduro'), trail: t('trail'), dirt:
 /** Boya kartının rengi: [renk, ikinci renk, yüzey]. bike: fabrika renginin sahibi. */
 function shade(i, bike, frame) {
   const c = bike.colors; if (i.slot === 'paint') return [i.color || c.frame, null, i.metal ? 'metal' : i.flake ? 'sim' : i.matte || i.satin ? '' : 'cila']; if (i.slot === 'paint2') return [i.tonal ? frame : i.color || c.accent, null, i.tonal ? 'ton' : i.metal ? 'metal' : 'cila'];
-  if (i.slot === 'fork') return [i.lowers, TUBE[i.tube]?.[0], 'cila']; if (i.slot === 'shock') return [i.spring || i.can, i.trim, 'cila']; if (i.slot === 'tires') return ['#26272a', i.wall, '']; return [i.color, null, i.carbon ? 'karbon' : i.metal ? 'metal' : 'cila'];
+  if (i.slot === 'fork') return [i.lowers, TUBE[i.tube]?.[0], 'cila']; if (i.slot === 'shock') return [i.spring || i.can, i.trim, 'cila']; if (i.slot === 'tires') return ['#26272a', i.wall, '']; return [i.color, i.look === 'yag' ? '#12a0b0' : i.slot === 'rims' && i.ink !== i.color ? i.nipple || i.ink || null : null, i.carbon ? 'karbon' : i.metal ? 'metal' : 'cila'];
 }
 
 /**

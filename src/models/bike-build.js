@@ -43,7 +43,7 @@ function caliperAt(axle, x, a, r) { const u = V(0, Math.sin(a), Math.cos(a)); re
 /** Teker ağları bisikletten bisiklete ortaktır (aynı lastik, çap ve göbek): dükkânda gezinirken yeniden kurulmaz. */
 const WHEELS = new Map(), KEEP = 6;
 function* wheel(R, o) {
-  const k = [R, o.tire.tread, o.tire.knob, o.level, o.bold, o.seed, o.ids.wall, o.ids.spoke, ...Object.values(o.hub)].join(); let s = WHEELS.get(k); if (s) { WHEELS.delete(k); WHEELS.set(k, s); return s; }
+  const k = [R, o.tire.tread, o.tire.knob, o.level, o.bold, o.seed, o.ids.wall, o.ids.spoke, o.deep, o.decal, ...Object.values(o.hub)].join(); let s = WHEELS.get(k); if (s) { WHEELS.delete(k); WHEELS.set(k, s); return s; }
   s = (yield* wheelSteps(R, o)).trim(); yield; WHEELS.set(k, s); if (WHEELS.size > KEEP) WHEELS.delete(WHEELS.keys().next().value); return s;
 }
 
@@ -125,7 +125,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
   }
   yield* lines(level); const from = b.ni;
   // --- Tekerler (gölge kopyası istenmeyen düzey 2 düşük ayarın vitrinidir: teller kalın)
-  const tyre = function* (name, Rw, axle, bone, seed) { b.of('wheels'); b.soup(yield* wheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, tag: STYLE[item.id]?.tag && b.own('tag'), label: !!STYLE[item.id]?.rimTag, tagLen: STYLE[item.id]?.tagLen, level, bold: level === 2 && !shadow, ids: bone === BONE.wheelR ? { ...ids, ...(tire.rear && { wall: b.own('wallR') }), ...(STYLE[item.id]?.spokeR && { spoke: b.own('spokeR') }) } : ids, seed: (seed + (kit.roll || 0)) * Math.PI / 4 }), { m: at(0, ...axle), bone }); yield; };
+  const tyre = function* (name, Rw, axle, bone, seed) { b.of('wheels'); b.soup(yield* wheel(Rw, { tire, hub: P.brake.meta.hub?.[name] || { fl: 0.022, fr: -0.028, rl: 0.027, rr: 0.027 }, art: ART, deep: set.rim?.deep || 0, decal: !!set.rim?.decal, tag: !set.rim?.decal && STYLE[item.id]?.tag && b.own('tag'), label: !set.rim?.decal && !!STYLE[item.id]?.rimTag, tagLen: STYLE[item.id]?.tagLen, level, bold: level === 2 && !shadow, ids: bone === BONE.wheelR ? { ...ids, ...(tire.rear && { wall: b.own('wallR') }), ...(STYLE[item.id]?.spokeR && { spoke: b.own('spokeR') }) } : ids, seed: (seed + (kit.roll || 0)) * Math.PI / 4 }), { m: at(0, ...axle), bone }); yield; };
   yield* tyre('hubF_' + (o.fork.hub > 0.052 ? 110 : 100), o.R, o.axleF, BONE.wheelF, 6); yield* tyre(kit.hubR, o.Rr, o.axleR, BONE.wheelR, 6); // 6: sibop ve marka yazısı dükkânda altta durur
   const main = b.ni; let end = main; if (far) yield* lines(shadow);
   if (shadow) { b.shadow(); yield* parts(shadow); end = b.ni; soup(s => { s.mat = 0; for (const e of [1, -1]) s.rod([e * o.legX, y0, o.legZ], [e * o.legX, y1, o.legZ], o.stanchion, o.stanchion, 4); tube(s, null, () => 0.013, { F: frames(BC.pts, 8), sides: 4 }); }, { m: FM, bone: BONE.steer }); for (const [Rw, a, bone] of [[o.R, o.axleF, BONE.wheelF], [o.Rr, o.axleR, BONE.wheelR]]) soup(s => { s.mat = 0; s.lathe([[-0.02, Rw - 0.05, -0.7, -0.7], [-0.028, Rw - 0.03, -1, 0], [0, Rw, 0, 1], [0.028, Rw - 0.03, 1, 0], [0.02, Rw - 0.05, 0.7, -0.7], [-0.02, Rw - 0.05, 0, -1]], 20); }, { m: at(0, ...a), bone }); }

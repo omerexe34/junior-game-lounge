@@ -7,7 +7,7 @@ import { pack } from './packs.js';
  * kal: kaliper başka paketteyse [paket, parça].
  * look: malzeme -> [renk, pürüz, metal, vernik] ya da bisikletin ortak malzemesinin adı (rengi değişmeyecek parça için: palette yer 44'tür). lever kolun ağzı, brake gövdeler, brakeC renkli küçük parçalar, brakeL baskı. tint: parçanın kendi renginin (color) boyadıkları.
  */
-const siyah = ['#18191b', 0.5, 0.1], kol = ['#3a3d43', 0.3, 0.85], neon = [null, 0.45, 0, 0.3], beyaz = ['#e9e9e6', 0.5, 0];
+const siyah = ['#18191b', 0.5, 0.1], kol = ['#3a3d43', 0.3, 0.85], neon = [null, 0.45, 0, 0.3], beyaz = ['#e9e9e6', 0.5, 0], ayna = ['#d6dadd', 0.13, 1], ipek = ['#c3c7ca', 0.27, 0.96], koyu = ['#17181b', 0.5, 0]; // ayna: elle parlatılmış alüminyum, ipek: aynı alüminyumun fırçalı yüzü
 export const BRAKE = {
   m7: { pack: 'fren_magma', tint: ['brakeC'], look: { lever: kol, brake: siyah, brakeC: neon, brakeL: beyaz } },
   m7r: { pack: 'fren_magma', use: { body: 'm7', blade: 'm7', cal: 'm7' }, tint: ['brake'], look: { lever: kol, brake: [null, 0.5, 0, 0.25], brakeC: ['#1b1c1f', 0.4, 0.5], brakeL: ['#141517', 0.5, 0] } },
@@ -15,6 +15,10 @@ export const BRAKE = {
   gustaf: { pack: 'fren_magma', tint: ['brakeC'], look: { lever: kol, brake: ['#1d1e21', 0.46, 0.35], brakeC: neon, brakeL: beyaz } },
   saynt: { pack: 'fren_shimada', tint: ['brakeC'], look: { lever: ['#3c3f45', 0.32, 0.85], brake: ['#1e1f23', 0.42, 0.6], brakeC: [null, 0.36, 0.55, 0.4], brakeL: beyaz } },
   guild: { pack: 'fren_stram', kal: ['brakes', 'cal_h4'], tint: [], look: { lever: ['#17181b', 0.2, 0.85, 0.6], brake: ['#17181b', 0.2, 0.8, 0.6], brakeC: ['#c3c7cc', 0.3, 0.95], brakeL: ['#f1f1ee', 0.5, 0] } },
+  // Parlatılmış gümüş sürümler: gövde ve kol çıplak alüminyum, baskı koyu, küçük parçalar kontrast renkte; hortum örgülü çelik (parts.js hose)
+  m7_g: { pack: 'fren_magma', use: { body: 'm7' }, tint: ['brakeC'], look: { lever: ayna, brake: ipek, brakeC: [null, 0.42, 0.4], brakeL: koyu } },
+  saynt_g: { pack: 'fren_shimada', use: { body: 'saynt' }, tint: ['brakeC'], look: { lever: ayna, brake: ipek, brakeC: [null, 0.3, 0.8, 0.3], brakeL: koyu } },
+  guild_g: { pack: 'fren_stram', use: { body: 'guild' }, kal: ['brakes', 'cal_h4'], tint: [], look: { lever: ayna, brake: ipek, brakeC: ['#2a2c30', 0.36, 0.8], brakeL: koyu } },
 };
 /** Tablodaki ortak malzemeler: { paketteki ad: ortak ad } (builder.js part swap). */
 export const shared = look => Object.fromEntries(Object.entries(look || {}).filter(([, v]) => typeof v === 'string'));

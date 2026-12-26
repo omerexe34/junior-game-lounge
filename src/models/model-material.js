@@ -2,7 +2,7 @@
  * Bisiklet ve ekipman malzemesi. Bütün parçalar tek çizimde: köşedeki malzeme numarası küçük bir paletten renk, pürüz, metal, vernik ve deseni okur;
  * kemik matrisleri düz uniform dizisidir. Palet satırları: 0 renk+pürüz, 1 metal, vernik, tür, parıltı, 2 ikinci renk, 3 yazı rengi.
  * tür: 0 düz, 1 yandan izdüşümlü boya deseni (sağ yarı atlasın sağından okunur), 2 karbon örgü, 3 doğrudan uv'li yazı (yanak, jant), 4 lastik sırtı (uv'si olan yüzde diş kabartması: wheel.js treadMap),
- *   5 çembere teğet fırçalanmış çelik (fren diski).
+ *   5 çembere teğet fırçalanmış çelik (fren diski), 3.25 ısıyla renklenmiş metal (GLSL_YAG; yazısı 3 gibi).
  */
 import { Color, DataTexture, FloatType, MeshDepthMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NearestFilter, RGBADepthPacking, RGBAFormat, Vector4 } from 'three';
 import { SCALE } from './builder.js';
@@ -17,6 +17,8 @@ const OCT = 'vec3 octN(vec2 e) { vec3 v = vec3(e, 1. - abs(e.x) - abs(e.y)); flo
 export const GLSL_KROM = 'float krom(float y, float w) { float a = smoothstep(-.05 - w, -.015 + w, y); return (1. - .88 / (1. + 2.5 * w) * (1. - a) * (1. - smoothstep(.07, .30 + w, -y))) * (1. + .55 * smoothstep(.2, .7, -y) + .4 * a * (1. - smoothstep(.05, .5, y))); }';
 /** Cilalı boru (sert kaplamalı iç boru, sim üstünde saydam boya: metal .5-.95, pürüz .15-.23): stüdyodaki uzun ışığın silindire boydan boya vuran çizgisi. x: normalin bakışa göre sağa yatması. -> solda geniş, sağ kenarda ince çizgi; y: aradaki ve iki kenardaki koyuluk (kaplama kenarda kendi rengine doyar, boru yuvarlak okunur). */
 export const GLSL_CILA = 'vec2 cila(float x) { float a = (x + .40) / .10, b = (x - .74) / .07; return vec2(1.4 * exp2(-a * a * a * a * 1.4) + .45 * exp2(-b * b * 2.), max(smoothstep(-.24, .12, x) * (1. - smoothstep(.45, .72, x)), 1.45 * smoothstep(.62, .96, abs(x)))); } vec3 cilaRengi(vec3 c) { return mix(vec3(1.), c / max(max(c.r, max(c.g, c.b)), .02), .55); }';
+/** Yağ lekesi gibi renklenmiş metal: ince oksit katının rengi yüzey boyunca ve bakış açısıyla altından mora, laciverte, camgöbeğine kayar. p: dinlenmedeki yer (m), nv: yüzeyin göze dönüklüğü. */
+export const GLSL_YAG = 'vec3 yag(vec3 p, float nv) { float u = abs(fract(dot(p, vec3(3.1, 1.15, 1.45)) + .45 * nv) * 2. - 1.) * 4.; vec3 c = mix(vec3(.80, .43, .07), vec3(.66, .09, .42), clamp(u, 0., 1.)); c = mix(c, vec3(.17, .10, .72), clamp(u - 1., 0., 1.)); c = mix(c, vec3(.02, .42, .70), clamp(u - 2., 0., 1.)); return mix(c, vec3(.12, .62, .36), clamp(u - 3., 0., 1.)); }';
 const BONE_OF = 'mat3x4 boneOf(int i) { int b = i * 3; return mat3x4(uBone[b], uBone[b + 1], uBone[b + 2]); }';
 /** Kabloları, çatalı ve zinciri köşede büken parça; telefonun malzemesi de (lite-model.js) bunu kullanır. */
 export const GLSL_FLEX = `${BONE_OF}
@@ -74,12 +76,12 @@ export function modelMaterial({ bones, palette, livery = null, tread = null, coa
       .replace('#include <beginnormal_vertex>', NORMAL(!!flex)).replace('#include <begin_vertex>', `${BEGIN} vMat = aMix.x; vAo = aMix.y / 255.; vLiv = vec3(aUv, restN.x); vRest = rest.xyz; vSpot = mudSpot(rest.xyz, 2.4); { float k = texelFetch(uPal, ivec2(int(aMix.x + .5), 1), 0).z; vMud = mudBike(rest.xyz, restN, k > 3.5 && k < 4.5, aMix.z > 2.5 && aMix.z < 4.5, uSoil); }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 flat varying float vMat; varying float vAo; varying vec3 vLiv; varying vec3 vRest; varying vec2 vSpot; varying float vMud; uniform vec3 uSoil; uniform sampler2D uMud; ${GLSL_MUD_F} uniform sampler2D uPal; uniform sampler2D uLiv; uniform sampler2D uTread; uniform float uSpin; ${LAMP_PARS} float mCoat; vec2 mTilt = vec2(0.);
-${GLSL_KROM} ${GLSL_CILA} ${GLSL_TURNED} float mCila = 0.;`)
+${GLSL_KROM} ${GLSL_CILA} ${GLSL_TURNED} ${GLSL_YAG} float mCila = 0.;`)
       .replace('#include <map_fragment>', `
 int mi = int(vMat + .5); vec4 p0 = texelFetch(uPal, ivec2(mi, 0), 0), p1 = texelFetch(uPal, ivec2(mi, 1), 0); vec3 base = p0.rgb; mCoat = p1.y; float mRough = p0.a, mMetal = p1.x;
 if (p1.z > .5) {
   vec3 c2 = texelFetch(uPal, ivec2(mi, 2), 0).rgb, c3 = texelFetch(uPal, ivec2(mi, 3), 0).rgb;
-  vec2 dx = dFdx(vLiv.xy), dy = dFdy(vLiv.xy);
+  vec2 dx = dFdx(vLiv.xy), dy = dFdy(vLiv.xy); if (p1.z == 3.25) base = yag(vRest, abs(dot(normalize(vNormal), normalize(vViewPosition))));
   if (p1.z > 4.5) { if (abs(vLiv.z) > .5 && abs(vLiv.z) < .96) base *= mix(1., turned(vRest.zy, fwidth(length(vRest.zy)) * 1000.), mMetal * mMetal); } else
 #ifdef TREAD
   if (p1.z > 3.5) { if (vLiv.y > .001) { const vec2 S = vec2(%SLICES%., 1.); vec4 t = textureGrad(uTread, vLiv.xy * S, dx * S, dy * S); float h = mix(t.b, t.a, uSpin); base *= .34 + .96 * h; mTilt = (t.rg * 2. - 1.) * vec2(1. - uSpin, 1.); } } else
@@ -88,7 +90,7 @@ if (p1.z > .5) {
   if (p1.z < 1.5) { // yandan izdüşümlü boya: B yumuşak geçiş, R keskin renk, G yazı (yüzey yana bakmıyorsa solar), A fırça gölgesi (1: gölgesiz)
     vec4 L = textureGrad(uLiv, vLiv.xy + vec2(vLiv.z < 0. ? .5 : 0., 0.), dx, dy); vec2 w = clamp(fwidth(L.rg) * .75, .02, .5), k = smoothstep(.5 - w, .5 + w, L.rg);
     base = mix(base, c2, L.b); base = mix(base, c2, k.x); base = mix(base, c3, k.y * smoothstep(.10, .28, abs(vLiv.z))); base *= L.a; mCoat *= .25 + .75 * L.a;
-  } else if (p1.z > 2.5) { vec2 g = textureGrad(uLiv, vLiv.xy, dx, dy).rg, w = clamp(fwidth(g) * .75, .02, .5), k = smoothstep(.5 - w, .5 + w, g); base = mix(mix(base, c2, k.x), c3, k.y); }
+  } else if (p1.z > 2.5 && vLiv.y > .001) { vec2 g = textureGrad(uLiv, vLiv.xy, dx, dy).rg, w = clamp(fwidth(g) * .75, .02, .5), k = smoothstep(.5 - w, .5 + w, g); base = mix(mix(base, c2, k.x), c3, k.y); }
 #endif
   if (p1.z > 1.5 && p1.z < 2.5) { vec2 w = (abs(vLiv.z) > .5 ? vRest.zy : vRest.zx) * 520.; vec2 g = floor(w); float t = mod(g.x + g.y, 4.) < 2. ? 1. : 0.; float f = clamp(1.2 - fwidth(w.x) * 1.4, 0., 1.); base *= mix(1., .62 + .76 * t, f); mRough += (t - .5) * .12 * f; }
 }

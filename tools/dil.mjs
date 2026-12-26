@@ -53,7 +53,7 @@ export function literals(src) {
 /** Çevrilmeden kalan adlar: yerler, parkurlar, oyunun adı. İsteyen dil yine de karşılık yazabilir. */
 export const NAMES = new Set(['Scalara', 'Mount Cresta', 'Cresta', 'Cresta Peak', 'Pine Flow', 'Blackroot DH', 'Wild Goose', 'Pine Flow · Blackroot DH · Wild Goose', 'Garage 48', 'The Bike Shop', 'Stepdown', 'Kai']);
 /** Uydurma markalar: bu sözle başlayan ürün adı her dilde aynıdır. */
-export const BRAND = /^(99%|Aspire|Bergtek|BT|Chime|Chroma|Cinder Creek|Commensal|COP|Crank Cousins|CTS|Dartmoon|Dayton|DGI|DMX|DR|DT Suisse|DVX|Ergan|Faith|Ferrum|Galfor|Gigant|Goride|Hadlow|Haze|Industry 10|Instant 360|Intercont|Kendo|Knott|Kris Kong|Kubik|Lett|LT Design|Magma|Manitoba|Marzano|Maxima|Michelon|Nine Ten|Nordin|ODE|Oniks|Profila|Race Phase|Radion|Ravine|Rendal|Ride Theory|Rockraider|Rokko|Rox|Santa Luz|SGD|Shimada|Smythe|Stram|Sunrise|Swift|Trax|TRQ|Truvatix|TwoUp|Vulpa|XTE)(?= |$)/;
+export const BRAND = /^(99%|Aspire|Bergtek|BT|Chime|Chroma|Cinder Creek|Commensal|COP|Crank Cousins|CTS|Dartmoon|Dayton|DGI|DMX|DR|DT Suisse|DVX|Ergan|Faith|Ferrum|Galfor|Gigant|Goride|Hadlow|Haylo|Haze|Industry 10|Instant 360|Intercont|Kendo|Knott|Kris Kong|Kubik|Lett|LT Design|Magma|Manitoba|Marzano|Maxima|Michelon|Nine Ten|Nordin|ODE|Oniks|Profila|Race Phase|Radion|Ravine|Rendal|Ride Theory|Rockraider|Rokko|Rox|Santa Luz|SGD|Shimada|Smythe|Stram|Sunrise|Swift|Trax|TRQ|Truvatix|TwoUp|Vulpa|XTE)(?= |$)/;
 /** Karşılığı olmasa da olur: özel ad, marka, büyük harfle yazılmış tabela (SCALARA FREIGHT: firma yazısı gibi durur), harfsiz söz. */
 export const free = k => NAMES.has(k) || BRAND.test(k) || !/\p{Ll}/u.test(k.replace(/\{\w+\}/g, ''));
 
@@ -78,7 +78,7 @@ export function collect() {
     const list = literals(read(f)); files.set(f, list); if (waiting(f)) continue;
     for (const l of list) if (!l.tpl && (/^(t|tn|mark)$/.test(l.call) || (SHOWN.test(l.text) && !l.quiet && (DATA.test(f) || (WORLD.test(f) && PROP.test(l.prop)))))) add(l.text, `${f}:${l.line}`, l.call === 'tn');
   }
-  for (const s of SLOTS) add(s.name, 'src/data/catalog.js'); for (const i of ITEMS) if (!WAIT_SLOTS.includes(i.slot)) { add(i.name, 'src/data/catalog.js'); add(i.desc, 'src/data/catalog.js'); }
+  for (const s of SLOTS) add(s.name, 'src/data/catalog.js'); for (const i of ITEMS) if (!WAIT_SLOTS.includes(i.slot)) { add(i.name, 'src/data/catalog.js'); add(i.desc, 'src/data/catalog.js'); if (i.tone) add(i.tone, 'src/data/catalog.js'); }
   for (const g of Object.values(LINES)) for (const l of Object.values(g)) for (const s of l) add(s, 'src/world/life-talk.js');
   return { keys, files };
 }
