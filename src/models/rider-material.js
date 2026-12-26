@@ -66,7 +66,7 @@ if (kind > 5.5 || (kind > 2.5 && kind < 3.5)) {
 } else if (kind > 3.5) {
   vec2 w = vArt * p2.a; float f = clamp(1.3 - max(fwidth(w.x), fwidth(w.y)) * 1.6, 0., 1.);
   if (kind < 4.5) { float r = .5 + .5 * sin(w.x * 6.2832), k = abs(fract(w.y + (mod(floor(w.x), 2.) * .5)) - .5) * 2.; base = mix(base, p2.rgb, 0.) * mix(1., .55 + .5 * r + .12 * k, f); }
-  else { vec2 g = fract(w + vec2(.5 * mod(floor(w.y), 2.), 0.)) - .5; base *= mix(1., smoothstep(.16, .30, length(g)) * .55 + .5, f); }
+  else { const vec2 s = vec2(1., 2.); vec2 a = mod(w, s) - s * .5, b = mod(w + s * .5, s) - s * .5, g = dot(a, a) < dot(b, b) ? a : b, q = abs(g); base *= mix(1., mix(.74 - .34 * g.y, 1.45, smoothstep(.37, .44, max(q.x, q.x * .4 + q.y * .8))), f); }
 }
 diffuseColor = vec4(base, 1. - see);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = mMetal;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= mCoat;\n#endif').replace('#include <aomap_fragment>', COAT_LIGHT + AO).replace('#include <opaque_fragment>', 'gl_FragColor = vec4(outgoingLight, diffuseColor.a);').replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\ngl_FragColor.rgb *= mix(vec3(1.), gl_FragColor.rgb, see); // karışım ekran renginde olur: camın yansıması doğrusal büyüklüğüyle eklenir');
