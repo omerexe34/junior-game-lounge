@@ -42,7 +42,7 @@ export function createHud(ctx) {
   const pKey = h('kbd'), setKey = writer(pKey), pText = h('span'), setPrompt = writer(pText); let promptAct = 'interact';
   const prompt = quickTap(h('button.prompt', { type: 'button', tabindex: -1, hidden: true, onclick: () => press(promptAct) }, pKey, pText)), showPrompt = shower(prompt);
   const keys = h('div.tus', { hidden: true }); let keysFor = null;
-  const el = h('div.hud', null, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, lineBox, kmh, combo, halka, word, place), h('div.corner', null, h('div.sees', null, plate, trial), pause), count, keys,
+  const el = h('div.hud', null, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, lineBox, kmh, combo, halka, word, place), h('div.corner', null, h('div.sees', null, plate, trial), ctx.voice?.btn, pause), count, keys,
     h('div.botmid', null, prompt, h('div.kestirme.sees', null, lift, garage))), setStill = toggler(el, 'still');
 
   // --- Olaylar ---
