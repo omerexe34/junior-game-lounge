@@ -147,7 +147,7 @@ function shockLay(o, m, c) {
 }
 
 /** Telsiz aktarıcı kendi paketindedir, ötekiler aktarma takımınınkinde. */
-const mechPack = mech => pack(mech.endsWith('_tel') ? 'telsiz' : 'drive');
+const mechPack = mech => pack(mech?.endsWith('_tel') ? 'telsiz' : 'drive');
 /** Hortumlar: ön fren (kol → sol bacağın arkası → kaliper), arka fren ve vites (kol → kadro girişi; kadro çıkışı → kaliper/aktarıcı). mech: aktarıcının paketteki adı. */
 function hoses(b, o, { F, R, FM, BC, lm, cable, level, L, ids, seal, fm, mech }) {
   const rings = L(30, 20, 12, 8), sides = L(8, 6, 4, 3), P3 = a => V(...a), inv = FM.clone().invert(), add = (pts, r, weight, bone, bend) => { const s = new Soup(); s.mat = ids.hose; cableSoup(s, pts, r, weight, { rings, sides, bend }); b.soup(s, { bone }); };
