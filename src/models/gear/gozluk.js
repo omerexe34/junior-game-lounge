@@ -30,7 +30,7 @@ export default {
   pack: 'gozluk', box: [0.5, 0.75, 0.5, 0.25],
   parts: i => (i.style === 'none' ? [] : [[kalip(i)], [kalip(i) + '.cam']]),
   mats: i => {
-    const f = i.frame || '#1b1d21', a = i.arm || f, v = i.accent || '#e2342b', [l] = i.lens; const g = lum(f) > 0.5;
+    const f = i.frame || '#1b1d21', a = i.arm || f, v = i.accent || '#e2342b', [l] = i.lens || ['#888888']; const g = lum(f) > 0.5;
     return { frame: { color: f, rough: 0.55, coat: 0.12 }, label: { color: f, rough: 0.55, coat: 0.12, kind: 1 }, frameB: { color: a, rough: 0.5, coat: 0.15 }, plate: { color: i.plate || v, rough: 0.42, coat: 0.3, kind: 1 }, plastic: { color: g ? '#2b2d32' : '#0c0d0f', rough: 0.3, coat: 0.5 }, dark: { color: '#08090a', rough: 0.95 },
       padB: { color: '#17181b', rough: 1 }, pad: { color: i.clear ? '#4b4f57' : '#747a83', rough: 1 }, foam: { color: '#26282d', rough: 1 }, vida: { color: v, rough: 0.34, metal: 0.35, coat: 0.4 }, metal: { color: i.clear ? '#33363b' : mix(l, '#d8dbe0', 0.6), rough: 0.3, metal: 0.75 }, strap: { color: kayisRengi(i)[0], rough: 0.88 },
       lens: { color: i.clear ? '#1d2529' : l, coat: i.clear ? 0.35 : 1, kind: 7, ...(i.clear ? { rough: 0.10, glow: 0.94 } : { rough: 0.10, metal: 0.9 }) } };
@@ -41,7 +41,7 @@ export default {
     { const [x, y, w, h] = M.cam, [l, l2] = i.lens, at = t => (1 - y - h * t) * H; if (!i.clear) { const q = c.createLinearGradient(0, at(0), 0, at(1.83)); [[-0.05, light(l2, 0.12)], [0.16, l2], [0.46, mix(l, l2, 0.35)], [0.70, l], [0.95, dark(l, 0.30)], [1.18, l], [1.45, l2], [1.83, light(l2, 0.25)]].forEach(([t, k]) => q.addColorStop(Math.max(0, t / 1.83), k)); c.fillStyle = q; c.fillRect(0, 0, (x + w + 0.02) * W, at(-0.05)); glow(c, W * w * 0.34, at(0.62), W * 0.10, H * 0.20, light(l, 0.5), 0.35, 0.5); } }
     { const [x, y, w, h, en, boy] = YAZI; c.clearRect(x * W, (1 - y - h) * H, w * W, h * H); kare([x, y, w, h], (pw, ph) => { c.scale(pw / en, ph / boy); marka(c, i, 0, 0, knott(i) ? 5.2 : 7.2, i.clear ? 'rgba(255,255,255,.85)' : lum(i.lens[0]) > 0.5 ? 'rgba(20,20,24,.8)' : 'rgba(255,255,255,.85)'); }); }
     // çerçevenin yanı: üstte ve altta süngerli hava yarıkları, köşede model adı
-    M.yan.forEach((k, s) => kare(k, (pw, ph) => { c.scale((s ? -1 : 1) * pw / 250, ph / 14); const yarik = (x0, x1) => poly(c, [[x0 - 125, 3.6], [x0 - 122, 0], [x1 - 125, 0], [x1 - 128, 3.6]].map(([x, y]) => [x, -y + 1.4]), '#0b0c0e'); for (const [p, q] of [[8, 24], [28, 46], [50, 66], [152, 168], [172, 184]]) yarik(p, q); c.save(); c.translate(80 - 125, 0); c.scale(s ? -1 : 1, 1); word(c, AD[kalip(i)], 0, 0, 5, { fill: inkOn(f), set: 'text', max: 24 }); c.restore(); }));
+    M.yan.forEach((k, s) => kare(k, (pw, ph) => { c.scale((s ? -1 : 1) * pw / 250, ph / 14); const yarik = (x0, x1) => poly(c, [[x0 - 125, 3.6], [x0 - 122, 0], [x1 - 125, 0], [x1 - 128, 3.6]].map(([x, y]) => [x, -y + 1.4]), '#0b0c0e'); for (const [p, q] of [[8, 24], [28, 46], [50, 66], [152, 168], [172, 184]]) yarik(p, q); if (i.clear) return; c.translate(80 - 125, 0); c.scale(s ? -1 : 1, 1); word(c, AD[kalip(i)], 0, 0, 5, { fill: inkOn(f), set: 'text', max: 24 }); })); // saydam camdan yazının tersi görünürdü
     kare(M.kol, (pw, ph) => { c.scale(pw / 32, ph / 52); const z = i.plate || a, y = inkOn(z); if (kalip(i) === 'armeda') { c.rotate(-Math.PI / 2); isaret(c, 0, 0.6, 9.2, y); } else marka(c, i, 0, 0, knott(i) ? 3.4 : 6.2, y); });
   },
 };
