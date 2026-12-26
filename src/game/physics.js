@@ -66,7 +66,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     P.done = P.landInfo = null; const q = [x, y, z, yaw]; if (!home || firm(q)) home = q;
     P.mode = 'ride'; P.yaw = yaw; P.lean = P.steer = P.spin = P.flip = 0; P.trick = null; P.barspin = P.whip = P.table = 0; P.charge = P.crouch = P.skid = P.manual = P.airTime = P.impact = 0;
     ground.height(x, z, y + 0.6, hm); P.pos.set(x, Math.max(hm.y, y - 1.5), z); ground.normal(x, z, P.pos.y + 0.5, n); P.pitch = clamp(slopeAlong(n, yaw), -0.7, 0.7);
-    fwd(); P.vel.copy(f).multiplyScalar(speed); pitchRate = spinRate = noseRate = whipRate = barRate = leanV = 0; airborne = false; sinceContact = 0; jumpHeld = false; popT = 0; P.grounded = true; contactF = contactR = true; landLock = 0.2; P.landing = null; jumpBoost = 0; stuckT = 0; P.stuck = P.airborne = false; P.turn = P.slip = P.wobble = about = skate = scrub = hung = latchP = latchS = loop = glance = heave = 0; P.lift.t = 9; P.aim.on = false; P.aim.g = 1; loose = false; P.stair.on = false; P.stair.k = P.stair.n = 0;
+    fwd(); P.vel.copy(f).multiplyScalar(speed); P.speed = speed; pitchRate = spinRate = noseRate = whipRate = barRate = leanV = 0; airborne = false; sinceContact = 0; jumpHeld = false; popT = 0; P.grounded = true; contactF = contactR = true; landLock = 0.2; P.landing = null; jumpBoost = 0; stuckT = 0; P.stuck = P.airborne = false; P.turn = P.slip = P.wobble = about = skate = scrub = hung = latchP = latchS = loop = glance = heave = 0; P.lift.t = 9; P.aim.on = false; P.aim.g = 1; loose = false; P.stair.on = false; P.stair.k = P.stair.n = 0;
     P.from.copy(P.pos); topY = P.pos.y; setQuat();
   }
 
@@ -170,7 +170,9 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
     P.pitch = wrap(P.pitch); P.impact = Math.max(P.impact, sat(vn / limit)); if (yawErr > 1 && !spun) P.yaw = dampAngle(P.yaw, Math.atan2(P.vel.x, P.vel.z), 40, 0.02);
     if (fakie) { P.turn = about = (P.spin >= 0 ? -1 : 1) * Math.PI; P.yaw = wrap(P.yaw + Math.PI); P.pitch = -P.pitch; } // görüntü P.turn ile yumuşakça döner
     // Savruk iniş: hız bir karede değil, bisiklet toparlanırken gider (scrub)
-    if (info.quality === 'sketchy') { P.vel.multiplyScalar(0.92); scrub = 0.4; P.wobble = 0.5; } else if (info.quality === 'perfect') { const k = Math.min(1.08, (hs + 0.9) / Math.max(hs, 1)); P.vel.x *= k; P.vel.z *= k; }
+    if (info.quality === 'sketchy') { P.vel.multiplyScalar(0.92); scrub = 0.4; P.wobble = 0.5; } else if (info.quality === 'perfect') { const k = Math.min(1.08, (hs + 0.9 * (1 - smooth(8.5, 11.5, hs))) / Math.max(hs, 1)); P.vel.x *= k; P.vel.z *= k; } // ödül hızı: zaten hızlı gelen almaz, yoksa art arda inişler bisikleti durdurulmaz kılar
+    // Basamağın üstü düzdür: düşüşün hızı taşa gider, bayır inişindeki gibi ileri hıza dönmez
+    if (P.overStairs || hf.solid?.kind === 2 || hr.solid?.kind === 2) { const c = Math.cos(slope), sn = Math.sin(slope), more = Math.hypot(P.vel.x, P.vel.z) * (c - 1 / c) + P.vel.y * sn; if (more > 0) { P.vel.x -= f.x * c * more; P.vel.y -= sn * more; P.vel.z -= f.z * c * more; } }
     P.landInfo = info; pitchRate = spinRate = noseRate = 0; P.landing = null;
   }
 
@@ -231,7 +233,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       if (input.push > 0 && vf > 0 && vf < input.push) vf = Math.min(input.push, vf + 3.4 * dt); // yardım: transferin istediği hıza son metrelerde asılır
       const brake = clamp(input.brake, 0, 1); P.brake = brake; P.stop = (4 + st.brake * 0.075) * gripK + roll + G * Math.sin(slope);
       if (brake > 0) { if (vf > 0.15) vf = Math.max(0, vf - (4 + st.brake * 0.075) * brake * gripK * dt); else if (!input.pedal && slope > -0.35 && P.stopT > 0.35) vf = Math.max(vf - 3 * dt, -1.9); }
-      P.stopT = brake > 0.5 && vf < 0.15 ? P.stopT + dt : 0; const res = (roll + (0.0046 + rough + P.stair.k * Math.max(0.0036, 0.0204 - 0.06 * tr) * (1 - 0.35 * P.stair.calm)) * av * av) * dt; /* hava direnci gerçek bisikletinki kadar: merdivenden kazanılan hız düzlükte hemen erimez. Basamaklar hızı yer; uzun yol ve sakin yay (calm) daha az kaptırır */ vf = Math.abs(vf) < res ? 0 : vf - Math.sign(vf) * res;
+      P.stopT = brake > 0.5 && vf < 0.15 ? P.stopT + dt : 0; const res = (roll + (0.0046 + rough + P.stair.k * (0.0285 - 0.035 * tr) * (1 - 0.12 * P.stair.calm)) * av * av) * dt; /* hava direnci gerçek bisikletinki kadar: merdivenden kazanılan hız düzlükte hemen erimez. Basamaklar hızı yer: merdiven bisikleti 12-13 m/s'ye dek çeker, daha hızlısını tekerin her basamağa vuruşu geri alır; böylece art arda atlayışların hızı kendiliğinden aynı kalır. Uzun süspansiyon daha az kaptırır; sakin yay (calm) pek az: atlayış zincirinin ritmi parçayla bozulmaz */ vf = Math.abs(vf) < res ? 0 : vf - Math.sign(vf) * res;
       if (scrub > 0) { vf *= Math.exp(-0.41 * dt); scrub -= dt; } // savruk inişin bedeli: toparlanana dek toplam beşte bir
       const wade = sat(-Math.max(hm.y, P.pos.y) / 0.45); if (wade) vf /= 1 + wade * (1.5 + 1.8 * Math.abs(vf)) * dt; // sığ su tekeri tutar: kumsaldan giren bisiklet batmadan durur (rampanın ucunda altı deniz olan bisiklet suda değildir)
       if (!input.pedal && !brake && av < 0.5 && Math.abs(slope) < 0.5) vf = damp(vf, 0, 12, dt);

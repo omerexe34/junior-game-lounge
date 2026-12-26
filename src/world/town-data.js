@@ -10,7 +10,7 @@ const lip = (id, name, desc, dif, v, dx, kicker = { h: 0.5, d: 2.2 }, to = [3, 1
  */
 const high = (k, name, desc, { n = 18, to = 9 } = {}, gap = 9, h = 0.75, d = 2.8) => { const s = S('c' + k), m = s.go[0] - n, z = S('c' + (k - 1)).z - gap; return { id: 'high' + k, name, desc, dif: 4, at: [-4.7, z], y: s.y - H(m), v: 8.6, hop: true, kicker: { h, d, w: 2.8, deck: z - d - s.z - m * s.run }, to: on('c' + (k - 1), 0.4, to, -4.7, 4.4) }; };
 /** Bahçe basamakları: sahanlıktan dar sokağın üstünden sonraki merdivene. */
-const garden = (k, name, desc, to) => { const s = S('g' + k), n = s.go[0]; return { id: 'garden' + k, name, desc, dif: 3, at: [s.x, s.z + n * s.run + s.go[1].land], y: s.y - H(n), v: 7, hop: true, kicker: { h: 0.45, d: 2 }, to: on('g' + (k === 7 ? 6 : k - 1), 0.4, to, 0, 4.6) }; };
+const garden = (k, name, desc, to) => { const s = S('g' + k), n = s.go[0]; return { id: 'garden' + k, name, desc, dif: 3, at: [s.x + 1.15, s.z + n * s.run + s.go[1].land], y: s.y - H(n), v: 7, hop: true, kicker: { h: 0.45, d: 2, w: 2.2 }, to: on('g' + (k === 7 ? 6 : k - 1), 0.4, to, 0, 4.6) }; };
 const C = { h: 0.5, d: 2.2, w: 3.2 };
 /** İkiz merdiven: geciken kolun sahanlığından yanındaki kola. */
 const zip = (k, name) => { const e = k % 2 ? -1 : 1, a = S('z' + k + (e > 0 ? 'a' : 'b')), b = S('z' + k + (e > 0 ? 'b' : 'a')); return { id: 'zip' + k, name, desc: 'Off the landing, across the gap', dif: 3, at: [a.x + e * (a.w / 2 - 0.1), a.z + 4.7], yaw: e * 0.5, y: a.y - H(8), v: 6.8, hop: true, early: 2, to: on(b.id, 7, 15) }; };
