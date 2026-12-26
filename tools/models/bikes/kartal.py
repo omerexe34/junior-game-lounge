@@ -94,7 +94,7 @@ def put(B, p, mat, both=False, q=1.6):
 
 def frame():
     """Ana kadro: tek kabartma gövde; önde amortisör kulakları, ortada salıncak kulesi, dipte kauçuk zırh."""
-    f = M.Part('frame'); put(BODY, f, 'paint', q=1.4)
+    f = M.Part('frame'); put(BODY, f, 'paint', q=1.7)
     R(FOOT, .00330, .0010).chamfer(.0070, .0018, to=1).boss(p2(P6), .0100, .0038).at(lambda y, z: .0183).put(f, 'paint', both=True)  # göze oturan iki kulak
     collars(f, o, HR0, HR1); F.headset(f, o, HR0, HR1, 'ano'); cups(f, o, HALF); races(f, P4, .0219, .0226, .0145)
     ax_ = [B2 + q for q in (D2, D1)]
@@ -152,9 +152,9 @@ def rock():
     """Salıncak: kulenin iki yanında siyah dövme üçgen; içi baştan sona boşaltılmış, mafsal başları göbekli."""
     r = M.Part('rock'); win = K.inset(RKP, .0078, .0030, shapely.Point(*_4).buffer(.0205), shapely.Point(*_5).buffer(.0160), shapely.Point(*_3).buffer(.0160))
     C = lambda y, z: np.full(np.shape(y), .0242); core = RKP.buffer(-.0036)
-    R(RKP.difference(RKP.buffer(-.0062)), .0044, .0006).chamfer(.0044, .0026).at(C).put(r, 'alloy', both=True, levels=(0, 1, 2), q=1.4)  # çıplak frezelenmiş pah: siyah gövdenin çevresinde tek parlak çizgi
+    R(RKP.difference(RKP.buffer(-.0062)), .0044, .0006).chamfer(.0044, .0026).at(C).put(r, 'alloy', both=True, levels=(0, 1, 2), q=2.0)  # çıplak frezelenmiş pah: siyah gövdenin çevresinde tek parlak çizgi
     f = lambda: R(core, .0047, .0004); g = lambda: f().pocket(win, .0036, 1.4).boss(_4, .0178, .0052).boss(_5, .0130, .0052).boss(_3, .0128, .0050).at(C, f())
-    g().put(r, 'link', True, (0,), 1.6); g().put(r, 'link', True, (1, 2), 1.6); R(RKP, .0044, .0010).at(C).put(r, 'link', True, (3,), 1.6)
+    g().put(r, 'link', True, (0,), 2.2); g().put(r, 'link', True, (1, 2), 2.6); R(RKP, .0044, .0010).at(C).put(r, 'link', True, (3,), 1.6)
     name = marka.mark('newton', .0110); c = (P4 + P3) / 2 + V(0, .0060, .002)
     for e in (1, -1): r.add(M.plate(name, .0245, .0284, bevel=.0004, R=np.array([[e, 0, 0], [0, 0, 1], [0, -e, 0]], float), o=X(c, 0)), 'alloy', 2)  # cebin dibinden yükselen freze yazı
     K.pivot(r, P4, .0294, .0150); K.pivot(r, P5, .0294, .0110); r.both(M.rod(X(P5, .0143), X(P5, .0202), .0100, seg=22), 'ano', 3); return r
