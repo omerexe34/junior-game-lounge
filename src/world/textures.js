@@ -64,7 +64,7 @@ export const releaseFields = () => cache.clear();
  * c: { S, F, at(alan,x,y), at.n(x,y) → sıra, put(i, renk, parlaklık, yükseklik, pürüz) }
  */
 const mix3 = (a, b, t, o) => { o[0] = a[0] + (b[0] - a[0]) * t; o[1] = a[1] + (b[1] - a[1]) * t; o[2] = a[2] + (b[2] - a[2]) * t; return o; };
-const T0 = [0, 0, 0];
+const T0 = [0, 0, 0], T1 = [0, 0, 0];
 const pickC = (P, id) => P[Math.min(P.length - 1, (id * P.length) | 0)];
 /** Basamak dokusunun v bantları (metre, alttan üste): boyalı alın [dip, tepe], burun [ön kenar, oluk], taş basamak üstü ve çakıl dolgulu üst [ön, arka], taş alın [dip, tepe]. */
 export const STEP = { boya: [0, 0.1625], burun: [0.1625, 0.2225], ust: [0.2225, 0.525], dolgu: [0.525, 0.8275], alin: [0.8275, 1] };
@@ -177,6 +177,15 @@ const RECIPES = {
       const a = flat ? m + fu : fu, b = flat ? fv : (m === 3 ? 0 : 1) + fv, L = flat ? 2 : 1, W = flat ? 1 : 2, k = flat ? r * N + ((c - m + N) % N) : ((r - (m === 3 ? 0 : 1) + N) % N) * N + c; // tuğlanın başladığı göz
       const dx = Math.min(a, L - a), dy = Math.min(b, W - b), q = 0.14, chip = smooth(0.64, 0.86, at(F.m, x * 3 + (id[k] * 300 | 0), y * 3)) * 0.05, e = (dx < q && dy < q ? q - Math.hypot(q - dx, q - dy) : Math.min(dx, dy)) - chip, st = smooth(0.008, 0.062, e), big = at(F.a, x + (id[k] * 200 | 0), y) - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, f = F.w[i] - 0.5;
       mix3(hi, lo, sat(id[k] * 0.9 + big * 0.5), T0); mix3(gap, T0, st, T0); put(i, T0, st < 0.5 ? 0.88 + cr * 0.12 : 0.97 + tn[k] * 0.026 + big * 0.05 + cr * 0.09 + f * 0.05, 0.006 * st + cr * 0.0014 + tn[k] * 0.0006, 0.86);
+    };
+  } },
+  tugla: { m: [1.6, 1.6], k: 0.7, make({ S, F, at, put }) {
+    // Kızıl kil parke: 20 x 10 cm, şaşırtmalı sıra. u tuğlanın boyu. Derzler ince, koyu toprak, yer yer yosun; yüzü yılların ayağından açılmış, kenarı koyu
+    const lo = hex('#8c665b'), hi = hex('#a98277'), gap = hex('#54463c'), moss = hex('#5a5a40'), NX = 8, NY = 16, R = rng(61), id = new Float32Array(NX * NY), tn = new Float32Array(NX * NY); for (let k = 0; k < NX * NY; k++) { id[k] = R(); tn[k] = R.range(-1, 1); }
+    return (x, y, i) => {
+      const n1 = at(F.m, x, y) - 0.5, n2 = at(F.m, x + 60, y + 90) - 0.5, v = ((y + 0.5) / S * NY + n2 * 0.09 + NY) % NY, r = v | 0, u = ((x + 0.5) / S * NX + (r & 1) * 0.5 + n1 * 0.05 + NX) % NX, c = u | 0, k = r * NX + c;
+      const dx = Math.min(u - c, 1 - u + c) * 2, dy = Math.min(v - r, 1 - v + r), chip = smooth(0.62, 0.86, at(F.m, x * 3 + (id[k] * 300 | 0), y * 3)) * 0.07, e = Math.min(dx, dy) - chip, st = smooth(0.012, 0.062, e), big = at(F.a, x, y) - 0.5, cr = at(F.m, x * 4 + 31, y * 4) - 0.5, f = F.w[i] - 0.5, g = smooth(0.5, 0.75, at(F.a, x + 90, y + 40)) * 0.7;
+      mix3(lo, hi, sat(id[k] * 0.75 + big * 0.7 + 0.12), T0); mix3(gap, moss, g, T1); mix3(T1, T0, st, T0); put(i, T0, st < 0.5 ? 0.92 + cr * 0.14 : 0.94 + tn[k] * 0.035 + smooth(0.08, 0.3, e) * 0.05 + big * 0.06 + cr * 0.1 + f * 0.06, 0.007 * st + cr * 0.0016 + tn[k] * 0.0008, 0.87);
     };
   } },
   fan: { m: [2.4, 2.4], k: 0.6, make({ S, F, at, put }) {
@@ -368,7 +377,7 @@ function grassRecipe({ S, F, at, put }) {
 
 // ---------------------------------------------------------------- üretim
 /** Dokuların hedef ortalama renkleri. */
-const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', slab: '#e2dacb', brick: '#dcd1c2', fan: '#d5cabb', roofTile: '#a9745c', wood: '#766149', plank: '#9d8a72', dirt: '#8b7359', trail: '#b39d83', sand: '#e3caa6', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
+const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', slab: '#e2dacb', brick: '#dcd1c2', tugla: '#9a6f65', fan: '#d5cabb', roofTile: '#a9745c', wood: '#766149', plank: '#9d8a72', dirt: '#8b7359', trail: '#b39d83', sand: '#e3caa6', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
 /** → { size, metres:[u,v], albedo, normal }. albedo.a normalize yükseklik taşır (arazi karışımı); `aux` tariflerinde özel maske. */
 export function makeTexture(name, S) {
   const r = RECIPES[name], N = S * S, M = S - 1, col = new Uint8Array(N * 4), nrm = new Uint8Array(N * 4), H = new Float32Array(N), F = fields(S), aux = r.aux ? new Uint8Array(N) : null;
