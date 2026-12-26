@@ -44,13 +44,18 @@ test('diski ne kadar basılı tutarsa tutsun, çubuğu ileri iten bırakınca te
   const q = go('kolay'); q.drive(12, { manual: true, pedal: false }); assert.equal(q.ends()[0]?.how, 'down', 'pedalsız tutulan düz yolda ağırlaşıp iner'); assert.equal(q.off, 0);
 });
 /** İnsan eli: gördüğü eski, kestirimi eksik, elinin ayarı her 0,4 saniyede başka şaşar. */
-function human(r, react, seed) {
+function human(r, react, seed, brake = 0) {
   const past = []; let hold = true, wait = 0, q = seed * 7919, err = 0, et = 0; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647;
-  return t => { past.push([r.W.e, r.W.v]); const [e, v] = past[Math.max(0, past.length - 1 - Math.round(react * 60))]; if ((et -= 1 / 60) <= 0) { et = 0.4; err = (rnd() - 0.5) * 0.32; } if ((wait -= 1 / 60) <= 0) { const h = t < react + 0.3 || e + v * react * 0.7 + err < 0; if (h !== hold) { hold = h; wait = 0.12; } } return { manual: t < 0.12, pedal: hold }; };
+  return t => { past.push([r.W.e, r.W.v]); const [e, v] = past[Math.max(0, past.length - 1 - Math.round(react * 60))]; if ((et -= 1 / 60) <= 0) { et = 0.4; err = (rnd() - 0.5) * 0.32; } if ((wait -= 1 / 60) <= 0) { const h = t < react + 0.3 || e + v * react * 0.7 + err < 0; if (h !== hold) { hold = h; wait = 0.12; } } return { manual: t < 0.12, pedal: hold, brake: hold ? 0 : brake }; };
 }
 test('insan eli: 0,4 saniyede tepki veren baş parmak çubukla kolayda ve normalde düzeltirken ön tekeri yere düşürmez; proda yol kısalır', () => {
   const mid = level => { const M = [1, 2, 3, 4, 5].map(seed => { const r = go(level); r.run(30, (t => { const T = human(r, 0.4, seed); return t => IN(T(t)); })(), () => !r.ends().length); return r.W.m; }).sort((a, b) => a - b); return M[2]; }, [a, b, c] = ['kolay', 'normal', 'pro'].map(mid);
   assert.ok(a > 120 && b > 80 && c > 40 && c < b, `${a.toFixed(0)} ${b.toFixed(0)} ${c.toFixed(0)}`);
+});
+test('insan eli çubuğu ileri iter, geri çeker: geri çekmek önce düzeltir, süren çekiş yere koyar', () => {
+  const mid = (level, react, brake) => [1, 2, 3, 4, 5].map(seed => { const r = go(level); r.run(30, (t => { const T = human(r, react, seed, brake); return t => IN(T(t)); })(), () => !r.ends().length); return r.W.m; }).sort((a, b) => a - b)[2];
+  for (const [level, react, brake, least] of [['kolay', 0.4, 0.45, 150], ['kolay', 0.4, 1, 100], ['kolay', 0.5, 1, 25], ['normal', 0.4, 0.45, 100], ['normal', 0.3, 1, 60], ['pro', 0.3, 0.45, 60]]) { const m = mid(level, react, brake); assert.ok(m > least, `${level} ${react} sn, fren ${brake}: ${m.toFixed(0)} m`); }
+  for (const level of ['kolay', 'normal', 'pro']) { const r = go(level); r.drive(4, { manual: true }, () => r.W.e < -0.02); let at = 9; r.drive(1.2, { pedal: false, brake: 1 }, t => { if (at > 2 && !r.W.on) at = t; }); assert.ok(at < 0.68, `${level}: geri tutunca ${at.toFixed(2)} sn'de iner`); }
 });
 test('ileri tutup yalnız diske dokunan: normalde sarı yaydan taşınca dokunmak dengeye indirir, 60 metreyi geçer', () => {
   const r = go('normal'); let see = 0; r.run(30, t => { if (!see && t > 0.3 && r.W.e > 0.16) see = t + 0.3; const h = t < 0.12 || see && t >= see; if (h && t > see + 0.1) see = 0; return IN({ pedal: true, manual: !!h }); }, () => !r.ends().length); assert.ok(r.W.m > 60, r.W.m.toFixed(0));

@@ -12,7 +12,7 @@ test('düz yolda yalnız diski tutan: yardım fren yapmaz, hız yürür gibi de�
 });
 test('kendi pedallayan bisiklette disk basılıyken sürer, bırakınca ve frende iner', () => {
   const g = createGame(W, { level: 'kolay' }), T = g.P.wheelie, run = (sec, inp) => { for (let i = 0; i < sec * 60; i++) g.frame({ auto: true, pedal: false, ...inp }); }; put(g, FLAT[0]); g.missions.active && g.missions.abort();
-  run(0.1, { manual: true }); run(0.9, {}); assert.ok(!T.on, 'dokunuş takılı kalmaz'); run(1.5, { manual: true }); assert.ok(T.on && T.zone > 0.5); run(0.3, { manual: true, brake: 1 }); assert.ok(!T.on || T.a < 0.3, `frende ${T.a.toFixed(2)}`); run(1, {}); assert.ok(!T.on);
+  run(0.1, { manual: true }); run(0.9, {}); assert.ok(!T.on, 'dokunuş takılı kalmaz'); run(1.5, { manual: true }); assert.ok(T.on && T.zone > 0.5); run(0.7, { manual: true, brake: 1 }); assert.ok(!T.on || T.a < 0.3, `frende ${T.a.toFixed(2)}`); run(1, {}); assert.ok(!T.on);
 });
 test('hattan aşağı disk hep basılı: yardımla iner, düşmeler basmayandan çok olmaz', () => {
   for (const id of W.world.races.slice(0, 3).map(r => r.id)) {
