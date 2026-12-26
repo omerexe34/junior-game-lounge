@@ -21,7 +21,7 @@ const LEAN = [0.84, 0.8, 0.63, 0.18]; // tabletop: kalçanın yeri, leğen, gö�
  * Sürüş duruşları: [kalçanın göbekten yüksekliği, kalçanın ilerisi (m), göğsün öne eğimi (rad)]. Bisikletin değil dünyanın yatayına göredir:
  * burun merdivende aşağı dönünce kalça onunla öne gitmez, göbeğin arkasında kalır. Dik inişte kalçayı arka lastik ve kolun boyu durdurur.
  */
-const FLAT = [0.715, -0.27, 0.98], STEEP = [0.745, -0.145, 1.3], CLIMB = [0.74, 0.02, 1], LOW = [0.47, -0.32, 1.3], WHEELIE = [0.46, -0.62, 0.04]; // tek teker: kalça selenin üstünde ve arka dingilin gerisine doğru, göğüs dik, kollar uzun
+const FLAT = [0.715, -0.27, 0.98], STEEP = [0.745, -0.145, 1.3], CLIMB = [0.74, 0.02, 1], LOW = [0.47, -0.32, 1.3], WHEELIE = [0.46, -0.62, 0.04], STOPPIE = [0.8, -0.4, 0.86]; // tek teker: kalça selenin üstünde ve arka dingilin gerisine doğru, göğüs dik, kollar uzun
 /** Taklada (bisiklet çatkısında): geriye, öne. */
 const TUCK = [[0.42, -0.2, 1.02], [0.42, -0.2, 1.22]];
 const OPEN = { nohander: 1, superman: 0.9, nofoot: 1, onehand: 1, tabletop: 0.4 }; // açılırken taşabilen hareketler
@@ -147,11 +147,11 @@ export class Pose {
     const { pop, flip, air } = this, tuckF = Math.abs(flip), sit = Math.max(this.sit * (1 - air), this.idle), go = this.ped * (1 - sit), spr = p.sprint ? 1 : 0, br = sat(p.brake || 0) * (grounded ? 1 : 0), breathe = Math.sin(this.time * 1.9) * 0.006;
 
     // duruş: eğime, hıza ve ne yaptığına göre satırlardan karışır
-    const pitch = wrap(p.pitch || 0), th = clamp(pitch, -0.8, 0.65) * smooth(1.5, 0.85, Math.abs(pitch)) * (1 - tuckF), steep = smooth(0.08, 0.46, -th) * (1 - 0.5 * air), land = p.toLand ?? 9, G = this.G, S = this.S;
+    const pitch = wrap(p.pitch || 0), th = clamp(pitch, -0.8, 0.65) * smooth(1.5, 0.85, Math.abs(pitch)) * (1 - tuckF), steep = smooth(0.08, 0.46, -th) * (1 - 0.5 * air) * (1 - 0.7 * sat(p.nose || 0)), land = p.toLand ?? 9, G = this.G, S = this.S;
     const up = air * smooth(0.06, 0.26, at) * smooth(0.18, 0.42, land), reach = air * smooth(0.42, 0.2, land); // havada bisiklet gövdeye çekilir, yere yaklaşınca bacak ve kollar yeri arar
     // Merdiven: varmadan ağırlık geriye ve alçağa alınır (gözler basamaklara inmiştir), biterken bacaklar tabandaki basınca yer açar; arada beden dengesini arar, iki an birbirinin aynısı değildir
     const gz0 = p.gaze ?? -0.13 - 0.7 * Math.max(0, -th); this.gaze = to(this.gaze, gz0, 1); const pre = grounded ? smooth(0.2, 0.34, -gz0) * smooth(0.3, 0.06, -th) * sat(sp / 5) : 0, post = steep * smooth(0.42, 0.3, -gz0) * (1 - air); this.live = to(this.live, grounded ? sat(steep + 0.35 * pre) * sat(sp / 5) : 0.25 * sat(at * 2), 1 - Math.exp(-6 * dt)); const lv = this.live; stir(this.time);
-    this.near(FLAT, 1); this.near(STEEP, steep); this.near(CLIMB, smooth(0.1, 0.4, th) * (1 - air) * smooth(7.5, 3.5, sp)); this.near(LOW, crouch * (1 - 0.35 * steep)); this.near(WHEELIE, sat((p.manual || 0) * 1.5));
+    this.near(FLAT, 1); this.near(STEEP, steep); this.near(CLIMB, smooth(0.1, 0.4, th) * (1 - air) * smooth(7.5, 3.5, sp)); this.near(LOW, crouch * (1 - 0.35 * steep)); this.near(WHEELIE, sat((p.manual || 0) * 1.5)); this.near(STOPPIE, sat((p.nose || 0) * 1.2));
     const deep = sat(-this.M.y / 0.36);
     G[0] += go * (0.03 - 0.02 * Math.abs(ph)) - 0.1 * br - 0.16 * up + 0.1 * reach - 0.05 * pre + 0.035 * post + 0.028 * lv * waver(0); G[1] += 0.1 * go - 0.22 * br - 0.03 * pre - 0.02 * post - 0.03 * reach + 0.016 * lv * waver(1); G[2] -= 0.12 * br - go * (0.12 - 0.22 * spr) + 0.12 * up - 0.16 * reach + 0.07 * pre - 0.08 * post + 0.06 * lv * waver(2); G[0] += reach * (0.09 * steep - 0.05 * smooth(1, 0.7, at)); G[1] += (lerp(-0.33, 0.2, steep) - G[1]) * (0.7 + 0.1 * steep) * deep; /* düzde kalça geriye çöker; merdivene inerken arka lastik kalçanın altındadır, orada öne ve aşağı, selenin önüne çöker */ if (tuckF > 0.01) this.near(TUCK[flip > 0 ? 0 : 1], tuckF);
     const q = this.fresh ? 1 : 1 - Math.exp(-(15 + 8 * reach) * dt); for (let i = 0; i < 3; i++) S[i] += (G[i] - S[i]) * q; this.mass(p, dt);

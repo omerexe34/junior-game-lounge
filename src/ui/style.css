@@ -272,6 +272,9 @@ kbd {
 .ghost[data-id=hop] u, .ghost[data-id=trick] u, .ghost[data-id=teker] u { animation: dalga .8s infinite ease-out; }
 @keyframes dalga { from { transform: scale(.95); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 .ghost[data-id=hop] span { animation: bas .8s infinite ease-in-out; }
+.ghost[data-id=stoppie] span { animation: cift 2.2s infinite ease-in-out; }
+@keyframes cift { 0%, 8%, 100% { transform: none; } 16% { transform: translateY(38px); } 25% { transform: translateY(4px); } 34%, 84% { transform: translateY(42px); } }
+.ghost b { position: absolute; left: 0; bottom: calc(var(--r) + .6rem); width: max-content; transform: translateX(-50%); font-size: var(--y2); }
 @keyframes bas { 0%, 100% { transform: translateY(18px); } 40%, 60% { transform: none; } }
 
 /* ---------- Dokunmatikte göstergeler ---------- */

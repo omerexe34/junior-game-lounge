@@ -74,6 +74,7 @@ export function createWheels({ ground, player: P }) {
   }
 
   /** geo: bisikletin ölçüleri; hs: hızın büyüklüğü; load: sürücünün bastırdığı pay (0..1); axF, axR: çizilen dingiller (araç çerçevesinde, bir önceki kareden); lift: araç çizgisinin fizikten yukarı çizildiği pay (kaplama). */
+  const nosed = () => { const W = P.stoppie; return W && W.k > 0.01 && P.grounded ? raise(wrap(W.slope - P.pitch)) : 0; }; // ön tekerin üstünde
   const raised = () => { const W = P.wheelie; return W && (W.on || W.k > 0.02) && P.grounded ? raise(wrap(P.pitch - W.slope)) : 0; };
 
   function update(dt, geo, hs, load, axF, axR, lift = 0) {
@@ -87,16 +88,16 @@ export function createWheels({ ground, player: P }) {
     // Tekerler: yüzey araç çizgisinin ne kadar üstünde. Boşluğa birden inmez, kaldırıma yuvarlanarak çıkar
     const yF = P.pos.y + lift + zF * sp, yR = P.pos.y + lift + zR * sp, down = 3.4 * dt, up = (2 + 2.2 * hs) * dt;
     const tF = contact(edges[0], P.pos.x + sy * zF * cp, yF, P.pos.z + cy * zF * cp, sy, cy, sp, cp, FALL[0], hs, eF, on), tR = contact(edges[1], P.pos.x + sy * zR * cp, yR, P.pos.z + cy * zR * cp, sy, cy, sp, cp, hard ? FALL[2] : FALL[1], hs, eR, on);
-    const hang = raised(), free = hang > 0.006; // free: ön teker havada, çatal boyunca açık durur
-    eF = clamp(tF + rough * stony(jig), eF - down, Math.min(0.4, eF + up)); eR = clamp(tR - hang + rough * stony(jig - 0.334), eR - down, Math.min(0.4, eR + up));
+    const hang = raised(), hangF = nosed(), free = hang > 0.006, freeR = hangF > 0.004, nose = freeR ? P.stoppie.k : 0; // free: ön teker havada, çatal boyunca açık durur; freeR: arka havada, amortisör açık, bütün yük çatalda
+    eF = clamp(tF - hangF + rough * stony(jig), eF - down, Math.min(0.4, eF + up)); eR = clamp(tR - hang + rough * stony(jig - 0.334), eR - down, Math.min(0.4, eR + up));
     // Kadronun iki ucu: ağır pay (yük aktarımı, çöküş, bastırma) ve çınlama
-    const dive = clamp(-acc / G, -0.5, 1) * (on ? 1 : 0), press = load * 0.2, sF = sinkF[0] - trF * (dive > 0 ? 0.36 * dive : 0.12 * dive) - press * trF, sR = sinkR[0] + trR * (dive > 0 ? 0.25 * dive : 0.3 * dive) - press * trR;
+    const dive = clamp(-acc / G, -0.5, 1) * (on ? 1 : 0), press = load * 0.2, sF = sinkF[0] - trF * (dive > 0 ? 0.36 * dive : 0.12 * dive) - press * trF - 0.3 * nose * trF, sR = sinkR[0] + trR * (dive > 0 ? 0.25 * dive : 0.3 * dive) - press * trR;
     let uF = sF + ringF[0] * lerp(1, 0.75, soft), uR = sR + ringR[0] * lerp(1, 0.7, soft); const wF = eF - squash, wR = eR - squash;
     // Teker kadronun en açık yerinden aşağı sarkamaz: havada orada durur, yerdeyken kadro bir santimden çok kopmaz
     let cF = (wF - uF) / trF, cR = 0; if (cF > 1) { uF = wF - trF; cF = 1; } else if (cF < 0) { if (on && !free) uF = Math.max(-0.05, Math.min(uF, wF + 0.012)); cF = 0; eF = Math.max(eF, uF); }
     let sRear = sR; if (hard) { eR = Math.max(eR, on ? -0.05 : 0); slow = on ? damp(slow, eR, 9, dt) : eR; sRear = slow; uR = eR - squash + (on ? clamp(ringR[0], 0, 0.04) : 0); }
-    else { cR = (wR - uR) / trR; if (cR > 1) { uR = wR - trR; cR = 1; } else if (cR < 0) { if (on) uR = Math.max(-0.05, Math.min(uR, wR + 0.012)); cR = 0; eR = Math.max(eR, uR); } }
-    out.compF = cF; out.compR = cR; out.shake = (uF - uR) / wb; out.heave = (uF + uR) / 2 + hang; out.fastS = out.shake - (sF - sRear) / wb + jogS; out.fastH = out.heave - hang - (sF + sRear) / 2 + jogH; out.pitch = calm; return out;
+    else { cR = (wR - uR) / trR; if (cR > 1) { uR = wR - trR; cR = 1; } else if (cR < 0) { if (on && !freeR) uR = Math.max(-0.05, Math.min(uR, wR + 0.012)); cR = 0; eR = Math.max(eR, uR); } }
+    out.compF = cF; out.compR = cR; out.shake = (uF - uR) / wb; out.heave = (uF + uR) / 2 + hang + hangF; out.fastS = out.shake - (sF - sRear) / wb + jogS; out.fastH = out.heave - hang - hangF - (sF + sRear) / 2 + jogH; out.pitch = calm; return out;
   }
   /** Işınlanınca yaylar durur, eski kenarlar ve eski eğim unutulur. */
   const reset = () => { for (const s of [sinkF, sinkR, ringF, ringR, rollS, barS]) s[0] = s[1] = 0.0001; for (const E of edges) { E.on = false; E.py = -1e3; } eF = eR = slow = 0.026; slams = P.slam ? P.slam.n : 0; vWas = P.speed; acc = 0.0001; calm = P.pitch; posS = P.pos.y; velS = P.vel.y; live = false; };
