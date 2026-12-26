@@ -10,8 +10,8 @@ import { pack } from './packs.js';
  */
 const ROX = { shock: ['#303338', 0.33, 0.7], shockC: ['#e6a43c', 0.27, 0.82], shaft: ['#e6a648', 0.27, 0.75], dialB: ['#1763e6', 0.3, 0.7] };
 // Rokko: parlak siyah gövde, kırmızı geri tepme, mavi sıkışma; yaylıda krom mil, havalıda siyah gövde. Nordin: mat siyah blok, altın kapak ve halkalar.
-const ROKKO = { shock: ['#191a1c', 0.24, 0.35, 0.5], shockC: ['#d3222a', 0.3, 0.7], shaft: ['#d3d6da', 0.18, 0.95], dialB: ['#1a6fe0', 0.3, 0.7] }, RAIR = { ...ROKKO, shaft: ['#1b1c1f', 0.2, 0.55, 0.3] };
-const NORDIN = { shock: ['#25272b', 0.42, 0.6], shockC: ['#eeb12a', 0.28, 0.8], shaft: ['#c3c6ca', 0.2, 0.95], dialB: ['#1a6fe0', 0.3, 0.7] }, NAIR = { ...NORDIN, shaft: ['#6d7076', 0.28, 0.85] };
+const ROKKO = { shock: ['#191a1c', 0.24, 0.35, 0.5], shockC: ['#e0262d', 0.32, 0.4], shaft: ['#d3d6da', 0.18, 0.95], dialB: ['#1a6fe0', 0.3, 0.7] }, RAIR = { ...ROKKO, shaft: ['#1b1c1f', 0.2, 0.55, 0.3] };
+const NORDIN = { shock: ['#25272b', 0.42, 0.6], shockC: ['#f0b32c', 0.28, 0.62], shaft: ['#c3c6ca', 0.2, 0.95], dialB: ['#1a6fe0', 0.3, 0.7] }, NAIR = { ...NORDIN, shaft: ['#6d7076', 0.28, 0.85] };
 const kit = (pack, look, ...ids) => Object.fromEntries(ids.map(k => [k, { pack, look }]));
 export const SHOCK = {
   ...kit('shocks_rox', ROX, 'dhz2', 'hx2', 'hx'), ...kit('shocks_rokko', ROKKO, 'sdc', 'vvc'), ...kit('shocks_rokko', RAIR, 'sda', 'vva'), ...kit('shocks_nordin', NORDIN, 'ttz'), ...kit('shocks_nordin', NAIR, 'ttza'),

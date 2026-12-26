@@ -3,7 +3,7 @@ from parts.shocks_ortak import *
 
 SZ, VZ = 41.5, 45.0  # hazne eksenleri: Super Duplex, Vivant
 PIG = {'sdc': (44.5, SZ), 'sda': (44.5, SZ), 'vvc': (49.0, VZ), 'vva': (49.0, VZ)}; CAN = {'sda': 78.0, 'vva': 72.0}
-SEAT = {'sdc': (56.0, 31.5, 160.0), 'vvc': (57.0, 33.0, 158.0)}
+SEAT = {'sdc': (56.0, 33.0, 160.0), 'vvc': (57.0, 33.0, 158.0)}
 SPR = {'sdc': dict(L=160.0, R=22.3, r=4.9, turns=6.6, phase=.9), 'vvc': dict(L=158.0, R=22.4, r=5.4, turns=6.1, phase=.4)}
 
 
@@ -18,7 +18,7 @@ def bridge(z, lo0, lo1, hi0, hi1, r=8):
     return inner(many(Polygon([(0, lo0), (z, lo1), (z, hi1), (0, hi0)]), rect(-4, lo0 - 2, 9, hi0 + 4), rect(z - 7, lo1 - 5, z, hi1 + 5)), r)
 
 
-def cast(p, f, cut, mid=1): mill(p, minus(f, *cut, c=.5), 'shock', .5, far=f, err=(.36, .75, 1.3, 2.6), nw=.6, mid=minus(f, *cut[:mid])); bushing(p)
+def cast(p, f, cut, mid=1): mill(p, minus(f, *cut, c=.5), 'shock', .5, far=f, err=(.5, .9, 1.3, 2.6), nw=1.0, mid=minus(f, *cut[:mid])); bushing(p)
 
 
 def tank(p, z, r, y0, y1, belt=None, cap='shock'):
@@ -30,7 +30,7 @@ def tank(p, z, r, y0, y1, belt=None, cap='shock'):
 # ---------------------------------------------------------------- baş ve ayarlar
 def sd_dials(p, y):
     """Super Duplex: mandallı halka, onun ortasında geniş hızlı ve dar yavaş sıkışma düğmesi, hepsi mavi ve tek eksende."""
-    p.add(lathe([(12.0, y + .6), (12.0, y - .5), (10.8, y - .9)], (0, 0, SZ), Y, 26), 'dark', L0); lever(p, (0, y - .5, SZ), 10.6, 3.6, 18.5, (-.55, .84)); knob(p, (0, y - 4.4, SZ), -Y, 8.6, 3.6, 'dialB', 18, (5.2, 4.6, 'dialB'), .7, 1.9)
+    p.add(lathe([(12.0, y + .6), (12.0, y - .5), (10.8, y - .9)], (0, 0, SZ), Y, 26), 'dark', L0); lever(p, (0, y - .5, SZ), 10.6, 3.6, 18.5, (-.55, .84)); knob(p, (0, y - 4.4, SZ), -Y, 8.6, 3.6, 'dialB', 14, (5.2, 4.6, 'dialB'), .7, 1.9)
 
 
 def vv_pad(z, y): return prism(hull(disc(0, z - 8.4, 8.8), disc(0, z + 8.6, 7.4)), y, y + 5, 'y', c=1.1)
@@ -46,7 +46,7 @@ def sdc_body():
     """Super Duplex yaylı: ince gövde, uzun ince diş, sekiz çentikli bilezik."""
     p = M.Part('sdc.body'); p.opt = {'scale': .5}
     f, cut = head(SZ, 15.6, -6.0, 25.0, [(12.4, 5), (13.6, 12), (16.8, 18), (17.4, 21), (17.4, 36)], bridge(SZ, 3, 1.5, 28, 20), 8.8, outer(Polygon([(19.5, 7.5), (26, 5.6), (26, 17.0), (19.5, 21.0)]), 2.0)); cast(p, f, cut); sd_dials(p, -6.0); tank(p, SZ, 14.6, 24.5, 66)
-    rounds(p, [*threads(16.0, 35.4, 47.4, 1.7), *rings(15.6, (47.4, 60, 76, 92, 107)), (15.6, 108), (16.7, 109.4), (16.7, 113.4), (16.1, 114), (16.1, 115), (16.7, 115.6), (16.7, 120.2), (15.4, 121.8), (8.8, 121.8)], [(15.8, 35), (15.8, 80), (16.3, 121), (6.5, 121.8)], 'ano', 0, (32, 16, 10, 6), crease=30, lo1=[*rings(15.8, (35, 58, 88, 108)), (16.7, 109.4), (16.7, 121.2), (6.8, 121.8)])
+    rounds(p, [*threads(16.0, 35.4, 47.4, 2.0, .9), *rings(15.6, (47.4, 60, 76, 92, 107)), (15.6, 108), (16.7, 109.4), (16.7, 113.4), (16.1, 114), (16.1, 115), (16.7, 115.6), (16.7, 120.2), (15.4, 121.8), (8.8, 121.8)], [(15.8, 35), (15.8, 80), (16.3, 121), (6.5, 121.8)], 'ano', 0, (26, 14, 10, 6), crease=30, lo1=[*rings(15.8, (35, 58, 88, 108)), (16.7, 109.4), (16.7, 121.2), (6.8, 121.8)])
     p.add(lathe([(10.4, 121.4), (10.0, 123.4), (7.6, 124.0), (7.0, 122)], O, Y, 28), 'rubber', L0); collar(p, 15.9, 46.6, SEAT['sdc'][0], 'ano', 10, 2.6, .42); return p
 
 
@@ -68,7 +68,7 @@ def vv_head(body, hi):
 def vvc_body():
     """Vivant yaylı: iri dövme baş, kalın gövde borusu, ucunda mavi dip ayarı halkası."""
     p = M.Part('vvc.body'); p.opt = {'scale': .5}; f, cut = vv_head([(12.6, 5), (14.4, 12), (18.4, 17), (19.2, 20), (19.2, 37)], 31); cast(p, f, cut); vv_dials(p, -8.0); tank(p, VZ, 16.8, 26.5, 72.6, (31.0, 34.2))
-    rounds(p, [*threads(17.4, 36.4, 48.4, 2.1, .95), *rings(16.8, (48.4, 62, 78, 94, 106)), (16.8, 107), (17.4, 107.6), (17.4, 111)], [(17.0, 36), (17.0, 80), (17.0, 122), (6.5, 122.4)], 'ano', 0, (32, 16, 10, 6), crease=30, lo1=[*rings(17.0, (36, 58, 88, 111))])
+    rounds(p, [*threads(17.4, 36.4, 48.4, 2.4, 1.1), *rings(16.8, (48.4, 62, 78, 94, 106)), (16.8, 107), (17.4, 107.6), (17.4, 111)], [(17.0, 36), (17.0, 80), (17.0, 122), (6.5, 122.4)], 'ano', 0, (26, 14, 10, 6), crease=30, lo1=[*rings(17.0, (36, 58, 88, 111))])
     ring_ = prism(notched(20, 17.6, .8, .5, 2), 111, 115.4, 'y', c=.5); mill(p, ring_, 'dialB', .45, keep=2, err=(.12, .5, .85, 2.4)); p.add(lathe([(17.0, 111), (17.5, 111.2), (17.5, 115.2), (17.0, 115.4)], O, Y, 18, 40), 'dialB', L1); p.add(lathe([(17.7, 110.4), (17.7, 115.8)], O, Y, 10, 60), 'dialB', L2)
     rounds(p, [(17.2, 115.2), (17.4, 115.6), (17.4, 120.6), (16.0, 122.2), (8.8, 122.2)], None, 'ano', 0, (32, 16, 0, 0), keep=2); p.add(lathe([(10.6, 121.8), (10.2, 124), (7.6, 124.8), (7.0, 122)], O, Y, 28), 'rubber', L0); collar(p, 17.0, 47.0, SEAT['vvc'][0], 'shock', 6, 2.4, .3, 26.4, 27.4); return p
 
@@ -84,21 +84,21 @@ def vva_body():
 # ---------------------------------------------------------------- mil yanı
 def coil_side(name, wheels, seat, spokes, arc, prof, lo, band):
     p = M.Part(name + '.shaft'); p.opt = {'scale': .5}; shaft_eye(p, 13.0); y = 14.6
-    for i in range(wheels): rebound(p, 13.4 - .9 * i, y + 3.2 * i, h=4.2 if wheels == 1 else 2.8, n=20)
-    y += 4.4 if wheels == 1 else 6.4; cup(p, seat, y + 1.4, 12.4, spokes, arc)
+    for i in range(wheels): rebound(p, 13.4 - .9 * i, y + 3.2 * i, h=4.2 if wheels == 1 else 2.8, n=14)
+    cup(p, seat, seat - 11.0, 12.4, spokes, arc)
     rounds(p, [*rings(7.0, (18, 47, 56, 84, 112, 119, 124)), (7.0, 134), (0, 134)], [(7.1, 18), (7.1, 80), (7.1, 134), (0, 134)], 'shaft', 0, (30, 16, 8, 5)); bumper(p, prof, lo, band); return p
 
 
-def sdc_shaft(): return coil_side('sdc', 1, 31.5, 8, 15, [(12.6, 35), (13.0, 37.6), (12.2, 40.4), (12.6, 42.4), (11.8, 45.6), (9.2, 47.4), (7.1, 47.6)], [(12.8, 35), (12.2, 45), (6.8, 47.6)], None)
+def sdc_shaft(): return coil_side('sdc', 1, 33.0, 8, 15, [(12.6, 36.5), (13.0, 39.1), (12.2, 41.9), (12.6, 43.9), (11.8, 47.1), (9.2, 48.9), (7.1, 49.1)], [(12.8, 36.5), (12.2, 46.5), (6.8, 49.1)], None)
 def vvc_shaft(): return coil_side('vvc', 2, 33.0, 5, 24, [(13.0, 36.6), (13.4, 40), (11.8, 41.6), (11.8, 42.4), (13.0, 44.2), (12.6, 47.0), (11.0, 48.6), (11.0, 49.4), (12.0, 51.0), (11.2, 54.0), (9.0, 55.2), (7.1, 55.4)], [(13.2, 36.6), (12.6, 46), (11.4, 54.4), (6.8, 55.4)], None)
 
 
-def sda_shaft(): p = air_shaft('sda', 17.8, 21.6, 128, 13.2, True); gauge(p, 17.8, 35); return p
-def vva_shaft(): p = air_shaft('vva', 18.2, 22.8, 128, 13.6, True, wheels=2); gauge(p, 18.2, 36.5); return p
+def sda_shaft(): p = air_shaft('sda', 17.8, 21.6, 128, 13.2, True, teeth=16); gauge(p, 17.8, 35); return p
+def vva_shaft(): p = air_shaft('vva', 18.2, 22.8, 128, 13.6, True, wheels=2, teeth=14); gauge(p, 18.2, 36.5); return p
 
 
 # ---------------------------------------------------------------- yay ve baskılar
-def spring(name): p = M.Part(name + '.spring'); p.opt = {'scale': .5}; coil(p, **SPR[name]); return p
+def spring(name): p = M.Part(name + '.spring'); p.opt = {'scale': .5}; coil(p, **SPR[name], near=(20, 9, 13, 6)); return p
 
 
 def wire(name, rate, ats):
@@ -113,17 +113,17 @@ def rows(p, R, y, z, lines, far=0):
         for i, (g, a, mat) in enumerate(lines): wrap(p, g, R, y, s * a, mat, z, i == far)
 
 
-def pig_print(name, lines): p = M.Part(name + '.yazih'); p.opt = {'scale': .3}; rows(p, 14.6 if name[0] == 's' else 16.8, *PIG[name], lines); return p
+def pig_print(name, lines): p = M.Part(name + '.yazih'); p.opt = {'scale': .08}; rows(p, 14.6 if name[0] == 's' else 16.8, *PIG[name], lines); return p
 
 
-def can_print(name, R, lines): p = M.Part(name + '.yazik'); p.opt = {'scale': .3}; rows(p, R, CAN[name], 0, lines); return p
+def can_print(name, R, lines): p = M.Part(name + '.yazik'); p.opt = {'scale': .06}; rows(p, R, CAN[name], 0, lines); return p
 
 
 W_ = lambda s, h, t=.05: word('ince', s, h, t)
 def sd_pig(name): return pig_print(name, [(fit(mark('rokko', 7.2), 34), 68, 'label'), (fit(W_('SUPER DUPLEX', 3.9), 34), 94, 'label'), (W_('ULTIMATE', 3.1, .14), 113, 'shockC')])
-def vv_pig(name): return pig_print(name, [(fit(W_('VIVANT', 8.6, .02), 35), 68, 'label'), (mark('rokko', 3.8), 95, 'label'), (W_('ULTIMATE', 3.1, .14), 110, 'shockC')])
+def vv_pig(name): return pig_print(name, [(fit(word('rox', 'VIVANT', 8.6, .04), 35), 68, 'label'), (mark('rokko', 3.8), 95, 'label'), (W_('ULTIMATE', 3.1, .14), 110, 'shockC')])
 def sda_can(): return can_print('sda', 24.0, [(fit(mark('rokko', 14), 62), 66, 'label'), (fit(W_('SUPER DUPLEX', 6.4), 62), 97, 'label'), (W_('ULTIMATE', 4.4, .16), 114, 'shockC')])
-def vva_can(): return can_print('vva', 27.0, [(fit(W_('VIVANT', 17, .0), 60), 72, 'label'), (mark('rokko', 6.0), 108, 'label'), (W_('ULTIMATE', 4.2, .16), 122, 'shockC')])
+def vva_can(): return can_print('vva', 27.0, [(fit(word('rox', 'VIVANT', 17, .03), 60), 72, 'label'), (mark('rokko', 6.0), 108, 'label'), (W_('ULTIMATE', 4.2, .16), 122, 'shockC')])
 
 
 KIND = {'sdc': 'coil', 'sda': 'air', 'vvc': 'coil', 'vva': 'air'}

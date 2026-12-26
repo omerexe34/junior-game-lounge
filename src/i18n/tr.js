@@ -921,7 +921,6 @@ export default {
   'Factory lines': 'Fabrika çizgisi',
   'Tone on tone': 'Tonu tonuna',
   'Black': 'Siyah',
-  'Black and gold': 'Siyah ve altın',
   'White': 'Beyaz',
   'Yellow': 'Sarı',
   'Neon': 'Neon',

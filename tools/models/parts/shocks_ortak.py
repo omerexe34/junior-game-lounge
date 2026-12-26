@@ -73,9 +73,9 @@ def knob(p, a, axis, r, h, mat, n=12, top=None, dip=.55, hexr=1.5):
 
 
 # ---------------------------------------------------------------- yay
-def coil(p, L, R, r, turns, phase=0.0, sect=1.0):
-    """Yay: uç sarımlar kapalı ve taşlanmış (tel tablaya incelerek düz oturur). sect: telin eksen boyunca basıklığı. Her düzeyin kendi örneklemesi vardır; üç köşeli tel ince görünmesin diye kalındır."""
-    for keep, per, seg, cut in ((L0, 24, 10, 0), (L1, 15, 7, 0), (L2, 11, 4, 0), (L3, 8, 3, .4)):
+def coil(p, L, R, r, turns, phase=0.0, sect=1.0, near=(24, 10, 15, 7)):
+    """Yay: uç sarımlar kapalı ve taşlanmış (tel tablaya incelerek düz oturur). sect: telin eksen boyunca basıklığı; near: yakın iki düzeyin sarım ve tel bölmeleri. Her düzeyin kendi örneklemesi vardır; üç köşeli tel ince görünmesin diye kalındır."""
+    for keep, per, seg, cut in ((L0, *near[:2], 0), (L1, *near[2:], 0), (L2, 11, 4, 0), (L3, 8, 3, .4)):
         c, _ = coil_line(L, R, r, turns, phase, per, cut); v, n, t = M.sweep(c * MM, r * MM * (1.2 if seg == 3 else 1), seg); n = n.copy(); lo, hi = v[:, 1] < 0, v[:, 1] > L * MM
         n[lo], n[hi] = (0, -1, 0), (0, 1, 0); v[:, 1] = np.clip(v[:, 1], 0, L * MM); p.add((v, n, t), 'spring', keep)
 
@@ -144,17 +144,17 @@ def rebound(p, neck, y=14.6, mat='shockC', n=24, h=3.6):
     f = prism(notched(n, neck + 1.0, .7, .5, 2), y, y + h, 'y', c=.5); mill(p, f, mat, .45, keep=2, err=(.12, .5, .85, 2.4)); [p.add(lathe([(neck - 1, y - .2), (neck + .8, y), (neck + .8, y + h), (neck - 1, y + h + .1)], O, Y, n_, 40), mat, k) for n_, k in ((20, L1), (11, L2), (6, L3))]
 
 
-def shaft_eye(p, neck, top=14.4, half=12.6):
+def shaft_eye(p, neck, top=14.4, half=12.6, err=(.5, .9, 1.3, 2.6), nw=1.0):
     """Mil yanının gözü: göz, yanları düzleşen boyun."""
     f = add(eye(), meet(add(prism(hull(disc(0, 0, 10.8), rect(-half + .1, 11, half - .1, 14)), -9.4, 9.4, c=1.2), cyl((0, 8, 0), (0, top, 0), neck, c=1.0), k=1.0), box((0, 8, 0), (half, 30, 40)), c=.8), k=1.2)
-    mill(p, minus(f, eye_hole(), c=.5), 'shock', .5, far=f, err=(.36, .75, 1.3, 2.6), nw=.6); bushing(p)
+    mill(p, minus(f, eye_hole(), c=.5), 'shock', .5, far=f, err=err, nw=nw); bushing(p)
 
 
-def air_shaft(name, r, plate, L, neck, knob_=None, ring=66, wheels=1):
+def air_shaft(name, r, plate, L, neck, knob_=None, ring=66, wheels=1, teeth=24):
     """Havalı amortisörün mil yanı: göz, (varsa) geri tepme tekerleri, dip kapağı, kaplamalı gövde ve yol halkası. r: gövdenin, plate: kapağın yarıçapı."""
     p = M.Part(name + '.shaft'); p.opt = {'scale': .5}; shaft_eye(p, neck); y = 14.6
     if knob_:
-        for i in range(wheels): rebound(p, neck - .9 * i, y + 3.0 * i, h=3.6 if wheels == 1 else 2.7)
+        for i in range(wheels): rebound(p, neck - .9 * i, y + 3.0 * i, n=teeth, h=3.6 if wheels == 1 else 2.7)
         y += 3.8 if wheels == 1 else 6.1
     rounds(p, [(neck - 1.5, y - .6), (neck, y), (plate - 1.6, y + 1.6), (plate, y + 2.6), (plate, y + 5.6), (plate - .8, y + 6.4), (r + .4, y + 6.6)], [(neck - 1, y - .4), (plate, y + 2), (plate, y + 6), (r - .4, y + 6.6)], 'ano', 0, (36, 20, 12, 7))
     t = y + 6; rounds(p, [*rings(r, (t, t + 5, ring - 4, ring + 4, 86, 95)), (r, L), (0, L)], [(r + .1, t), (r + .1, 70), (r + .1, L), (0, L)], 'shaft', 0, (38, 20, 13, 7))
@@ -163,8 +163,9 @@ def air_shaft(name, r, plate, L, neck, knob_=None, ring=66, wheels=1):
 
 def gauge(p, r, y0, step=7.5, font='ince'):
     """Koyu gövdedeki beyaz çökme cetveli: iki yanda çizgiler ve yüzdeler."""
-    g = many(*[many(rect(i * step - .3, -3.2, i * step + .3, 3.2), moved(word(font, f'{(i + 1) * 10}', 2.5, .04), i * step + 3.4, 1.6)) for i in range(4)], moved(word(font, 'SAG %', 2.5, .06), 11, -5.4))
-    for s in (1, -1): wrap(p, moved(g, -13, 0), r, y0 + 13, s * 78, 'label', 0)
+    g = many(*[many(rect(i * step - .32, -2.6, i * step + .32, 2.8), moved(word(font, f'{(i + 1) * 10}', 2.5, .04), i * step + 3.4, 1.6)) for i in range(4)], moved(word(font, 'SAG %', 2.5, .06), 11, -5.4))
+    g = shapely.affinity.scale(moved(g, -13, 0), -1, -1, origin=(0, 0))  # mil gövdeye karşıdan bakar: yazı hava kutusununkiyle aynı yöne okunsun
+    for s in (1, -1): wrap(p, g, r, y0 + 13, s * 78, 'label', 0, lift=.3)
 
 
 def collar(p, r, y0, seat, mat='ano', n=16, dip=1.9, share=.36, R=26.0, lip=27.2, tab='ano'):
@@ -178,11 +179,11 @@ def cup(p, seat, y0, neck, spokes, arc=26, mat='ano', slot=7.2):
     """Milin ucundaki yay tablası: yandan takılan C yuva ve pencereler. y0: altı, neck: orada koninin yarıçapı; spokes: pencere sayısı, arc: pencerenin yarı açısı."""
     body = add(meet(cyl((0, y0, 0), (0, seat, 0), 27.0, c=1.0), cyl((0, y0 - 3.6, 0), (0, y0 + 5.4, 0), neck - 1, neck + 23), c=.5), cyl((0, seat - 3.5, 0), (0, seat + 3.7, 0), 16.8, c=.8)); hole = cyl((0, 0, 0), (0, 60, 0), 7.3); sl = prism(rect(-slot, -40, slot, 0), 0, 60, 'y')
     pts = lambda a: [(q * np.sin(t), q * np.cos(t)) for q, e in ((19.2, 1), (24.2, -1)) for t in np.radians(a + e * np.linspace(-arc, arc, 7))]; W = [prism(outer(Polygon(pts(a)), 1.4), 0, seat + 1, 'y') for a in np.arange(spokes) * 360 / spokes if abs((a - 180 + 180) % 360 - 180) > 24]
-    mill(p, minus(body, hole, sl, *W, c=.4), mat, .5, far=body, err=(.36, .75, 1.3, 2.6), nw=.6, mid=minus(body, hole, sl))
+    mill(p, minus(body, hole, sl, *W, c=.4), mat, .5, far=body, err=(.5, .9, 1.3, 2.6), nw=1.0, mid=minus(body, hole, sl))
 
 
 def bumper(p, prof, lo, band=None):
-    rounds(p, prof, lo, 'rubber', 0, (30, 14, 9, 0), crease=50, keep=3)
+    rounds(p, prof, lo, 'rubber', 0, (22, 12, 9, 0), crease=50, keep=3)
     if band: a, b, r = band; p.add(lathe([(r - .3, a), (r, a + .3), (r, b - .4), (r - .5, b), (7.0, b)], O, Y, 24), 'label', L0)
 
 

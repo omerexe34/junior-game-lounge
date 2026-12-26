@@ -3,7 +3,7 @@ from parts.shocks_ortak import *
 
 NZ = 42.5  # hazne ekseni
 PIG, CAN = {'ttz': (46.0, NZ), 'ttza': (46.0, NZ)}, {'ttza': 79.0}
-SEAT = {'ttz': (55.0, 30.5, 162.5)}
+SEAT = {'ttz': (55.0, 33.0, 162.5)}
 SPR = dict(L=162.5, R=22.7, r=4.4, turns=7.8, phase=.3)
 RP = 15.2
 
@@ -17,11 +17,11 @@ def head(barrel, w=10.0):
     pad = prism(outer(hull(rect(-7.6, NZ - 14.6, 7.6, NZ + 14.6)), 3), -8.0, -4, 'y', c=1.0); return add(add(eye(), prism(hull(disc(0, 0, 10.6), rect(-10, 9, 10, 15)), -9.4, 9.4, c=1.6)), block, sock, web, pad)
 
 
-def ears(): return [prism(outer(Polygon([(NZ - 6.2, 2.4), (NZ + 6.2, 2.4), (NZ + 6.2, 18.6), (NZ - 6.2, 18.6)]), 1.6), e * 14.6, e * 30) for e in (1, -1)]  # yuvanın yan yüzündeki frezeli cep
+def ears(): return [prism(outer(Polygon([(NZ - 6.2, 2.4), (NZ + 6.2, 2.4), (NZ + 6.2, 18.6), (NZ - 6.2, 18.6)]), 1.6), e * 14.9, e * 30) for e in (1, -1)]  # yuvanın yan yüzündeki frezeli cep
 
 
 def build(p, f):
-    cut = [eye_hole(), *ears()]; mill(p, minus(f, *cut, c=.55), 'shock', .5, far=f, err=(.3, .75, 1.3, 2.6), nw=.6, mid=minus(f, *cut)); bushing(p)
+    cut = [eye_hole(), *ears()]; mill(p, minus(f, *cut, c=.55), 'shock', .5, far=f, err=(.42, .9, 1.3, 2.6), nw=1.0, mid=minus(f, *cut)); bushing(p)
     # hazne: siyah boru, oluklu altın kapak
     rounds(p, [*rings(RP, (23.4, 34, 46, 57)), (RP - .7, 57.6), (RP - .7, 58.6)], [(RP + .1, 23.4), (RP + .1, 45), (RP + .1, 58.4)], 'ano', NZ, (36, 20, 12, 7))
     fins = [q for y in (61.6, 64.6, 67.6) for q in ((RP + .5, y - .5), (RP - .9, y - .1), (RP - .9, y + .9), (RP + .5, y + 1.3))]
@@ -34,9 +34,9 @@ def build(p, f):
 def ttz_body():
     """TTZ22: kalın çift boru, altın ön yükleme bileziği, ucunda altın halka."""
     p = M.Part('ttz.body'); p.opt = {'scale': .5}; build(p, head(cyl((0, 5, 0), (0, 36, 0), 18.0, c=1.4)))
-    rounds(p, [*threads(17.2, 32.4, 46.4, 1.6), *rings(16.8, (46.4, 58, 76, 94, 108)), (16.2, 108.6), (16.2, 109.6)], [(17.0, 32), (17.0, 80), (17.0, 109.4)], 'ano', 0, (34, 18, 10, 6), crease=30, lo1=[*rings(17.0, (32, 58, 90, 109))])
+    rounds(p, [*threads(17.2, 32.4, 46.4, 2.0, .85), *rings(16.8, (46.4, 58, 76, 94, 108)), (16.2, 108.6), (16.2, 109.6)], [(17.0, 32), (17.0, 80), (17.0, 109.4)], 'ano', 0, (26, 14, 10, 6), crease=30, lo1=[*rings(17.0, (32, 58, 90, 109))])
     rounds(p, [(16.2, 109.4), (17.2, 109.8), (17.2, 113.0), (16.4, 113.6)], [(17.3, 109), (17.3, 113.6)], 'shockC', 0, (34, 18, 10, 0), keep=3); rounds(p, [(16.4, 113.4), (17.0, 113.8), (17.0, 120.4), (15.4, 121.8), (8.4, 121.8)], [(17.0, 109), (17.0, 121.8), (6, 121.8)], 'ano', 0, (34, 18, 10, 6)); p.add(lathe([(10.2, 121.4), (9.8, 123.6), (7.2, 124.2), (6.4, 122)], O, Y, 28), 'rubber', L0)
-    collar(p, 17.2, 44.4, SEAT['ttz'][0], 'shockC', 24, 1.1, .5, 25.4, 27.4); return p
+    collar(p, 17.2, 44.4, SEAT['ttz'][0], 'shockC', 18, 1.1, .5, 25.4, 27.4); return p
 
 
 def ttza_body():
@@ -50,12 +50,12 @@ def ttza_body():
 
 # ---------------------------------------------------------------- mil yanı, yay, baskı
 def ttz_shaft():
-    p = M.Part('ttz.shaft'); p.opt = {'scale': .5}; shaft_eye(p, 12.6); rebound(p, 13.2, 14.6, n=16, h=4.6); cup(p, SEAT['ttz'][1], 20.4, 13.0, 4, 30)
-    rounds(p, [*rings(6.2, (18, 47, 56, 84, 112, 119, 124)), (6.2, 134), (0, 134)], [(6.4, 18), (6.4, 80), (6.4, 134), (0, 134)], 'shaft', 0, (30, 16, 8, 5)); bumper(p, [(11.8, 34), (12.6, 36.4), (12.6, 43.0), (11.0, 46.4), (8.6, 48.0), (6.3, 48.2)], [(12.4, 34), (12.4, 43), (6, 48.2)], (48.0, 49.6, 9.0)); return p
+    p = M.Part('ttz.shaft'); p.opt = {'scale': .5}; shaft_eye(p, 12.6); rebound(p, 13.2, 14.6, n=16, h=4.6); cup(p, SEAT['ttz'][1], 22.2, 13.0, 4, 30)
+    rounds(p, [*rings(6.2, (18, 47, 56, 84, 112, 119, 124)), (6.2, 134), (0, 134)], [(6.4, 18), (6.4, 80), (6.4, 134), (0, 134)], 'shaft', 0, (30, 16, 8, 5)); bumper(p, [(11.8, 36), (12.6, 38.4), (12.6, 43.0), (11.0, 46.4), (8.6, 48.0), (6.3, 48.2)], [(12.4, 36), (12.4, 43), (6, 48.2)], (48.0, 49.6, 9.0)); return p
 
 
-def ttza_shaft(): p = air_shaft('ttza', 18.0, 22.4, 128, 13.2, True); gauge(p, 18.0, 35); return p
-def ttz_spring(): p = M.Part('ttz.spring'); p.opt = {'scale': .5}; coil(p, **SPR); return p
+def ttza_shaft(): p = air_shaft('ttza', 18.0, 22.4, 128, 13.2, True, teeth=18); gauge(p, 18.0, 35); return p
+def ttz_spring(): p = M.Part('ttz.spring'); p.opt = {'scale': .5}; coil(p, **SPR, near=(18, 9, 12, 6)); return p
 
 
 def ttz_wire():
@@ -81,11 +81,11 @@ def signed(h, w, big, a, x, far=True):
 
 
 def pig(name, model):
-    p = M.Part(name + '.yazih'); p.opt = {'scale': .3}; rows(p, RP, 41.0, NZ, [*signed(5.0, 30, 'nordin', 72, 0), (fit(word('yatik', model, 6.6, .05), 28), 103, 'shockC', False)]); return p
+    p = M.Part(name + '.yazih'); p.opt = {'scale': .08}; rows(p, RP, 41.0, NZ, [*signed(5.0, 30, 'nordin', 72, 0), (fit(word('yatik', model, 6.6, .05), 28), 103, 'shockC', False)]); return p
 
 
 def ttza_can():
-    p = M.Part('ttza.yazik'); p.opt = {'scale': .3}; rows(p, 25.2, 77.0, 0, [*signed(12.6, 62, 'nordin', 72, 0), (word('yatik', 'TTZ', 11.0, .05).union(moved(word('yatik', 'AIR', 6.6, .08), 27, -2.2)), 107, 'shockC', False)]); return p
+    p = M.Part('ttza.yazik'); p.opt = {'scale': .06}; rows(p, 25.2, 77.0, 0, [*signed(12.6, 62, 'nordin', 72, 0), (word('yatik', 'TTZ', 11.0, .05).union(moved(word('yatik', 'AIR', 6.6, .08), 27, -2.2)), 107, 'shockC', False)]); return p
 
 
 KIND = {'ttz': 'coil', 'ttza': 'air'}
