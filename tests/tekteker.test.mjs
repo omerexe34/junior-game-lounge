@@ -63,7 +63,7 @@ test('kaldırımdan ve alçak setten inen tek teker sürer', () => {
 });
 test('zıplayıp çıkar, havada disk basılıyken arka tekerin üstüne iner ve sürer; duvara çarpmaz, NaN üretmez', () => {
   const r = go('kolay'); r.p.rules.pop = true; r.drive(1.5, { manual: true }); let top = 0; r.drive(2.4, t => ({ jump: t < 0.05, manual: t > 0.3 }), (t, p) => { top = Math.max(top, p.pos.y - 10); });
-  assert.deepEqual(r.log.filter(e => e.phase !== 'edge').map(e => e.phase + (e.how || '') + (e.tail ? 1 : '')), ['start', 'endhop', 'start1']); assert.ok(top > 0.6); assert.ok(r.W.on && r.W.m > 5); assert.ok(r.get('land').at(-1).quality !== 'sketchy');
+  assert.deepEqual(r.log.filter(e => !['edge', 'mark'].includes(e.phase)).map(e => e.phase + (e.how || '') + (e.tail ? 1 : '')), ['start', 'endhop', 'start1']); assert.ok(top > 0.6); assert.ok(r.W.on && r.W.m > 5); assert.ok(r.get('land').at(-1).quality !== 'sketchy');
   let s = 11; const R = () => (s = s * 16807 % 2147483647) / 2147483647; for (let k = 0; k < 3; k++) { const q = go(['kolay', 'normal', 'pro'][k], { build: STAIRS, y: 16, z: -30 }); for (let i = 0; i < 120; i++) { const inp = { steer: R() * 2 - 1, pitch: R() * 2 - 1, brake: R() > 0.8 ? 1 : 0, jump: R() > 0.8, manual: R() > 0.3 }; q.drive(0.3, inp); if (q.p.mode === 'crash') q.ph.respawn(); assert.ok(Number.isFinite(q.p.pitch + q.p.pos.y + q.W.a)); } }
 });
 test('zincir: hareket, arka tekere iniş, zıplama, hareket tek komboda kalır; metreler puan olur', () => {

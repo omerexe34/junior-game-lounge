@@ -10,6 +10,10 @@ test('düz yolda yalnız diski tutan: yardım fren yapmaz, hız yürür gibi de�
     const why = `${level} ${at} m ${m.toFixed(0)} fren ${brake}/${n} hız ${g.P.speed.toFixed(1)}`; assert.ok(m > 22, why); assert.ok(brake <= n * 0.12, why); assert.equal(g.count?.crash || 0, 0, why);
   }
 });
+test('kendi pedallayan bisiklette disk basılıyken sürer, bırakınca ve frende iner', () => {
+  const g = createGame(W, { level: 'kolay' }), T = g.P.wheelie, run = (sec, inp) => { for (let i = 0; i < sec * 60; i++) g.frame({ auto: true, pedal: false, ...inp }); }; put(g, FLAT[0]); g.missions.active && g.missions.abort();
+  run(0.1, { manual: true }); run(0.9, {}); assert.ok(!T.on, 'dokunuş takılı kalmaz'); run(1.5, { manual: true }); assert.ok(T.on && T.zone > 0.5); run(0.3, { manual: true, brake: 1 }); assert.ok(!T.on || T.a < 0.3, `frende ${T.a.toFixed(2)}`); run(1, {}); assert.ok(!T.on);
+});
 test('hattan aşağı disk hep basılı: yardımla iner, düşmeler basmayandan çok olmaz', () => {
   for (const id of W.world.races.slice(0, 3).map(r => r.id)) {
     const run = manual => { const g = createGame(W, {}); let crash = 0, far = 0; g.bus.on('crash', () => crash++); g.lift(id); const y0 = g.P.pos.y; let low = y0; for (let i = 0; i < 60 * 25; i++) { g.frame({ manual }); low = Math.min(low, g.P.pos.y); far = Math.max(far, g.P.wheelie.m); } return { crash, down: y0 - low, far }; };

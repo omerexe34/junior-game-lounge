@@ -1,5 +1,5 @@
 import { num, t } from '../i18n/index.js';
-import { BALANCE } from '../game/wheelie.js';
+import { BALANCE, MARKS } from '../game/wheelie.js';
 import { h, reduced, shower, styler, toggler, writer } from './dom.js';
 
 const R = 46, OX = 8, OY = 54, STEP = 0.155, DEG = 180 / Math.PI, STAY = 1300; // kadran birimi (svg); ms: indikten sonra metrenin ekranda kaldığı süre
@@ -12,7 +12,8 @@ const TURN = Array.from({ length: 181 }, (_, i) => `rotate(${(-i / 2).toFixed(1)
  */
 export function createBalance(ctx) {
   const dial = h('div.dkadran', { 'aria-hidden': 'true' }), hand = h('i.dibre', { svg: `<svg viewBox="0 0 64 64"><path d="M${OX + R - 7} ${OY}l-15-7.5 3.4 7.5-3.4 7.5z" fill="#fff" stroke="#14202b" stroke-width="2.6" stroke-linejoin="round"/></svg>` });
-  const word = h('b'), setWord = writer(word), el = h('div.denge', { hidden: true }, h('div.dyer', null, dial, hand), word), show = shower(el), setIn = toggler(el, 'icinde'), setBack = toggler(el, 'arkada'), setSide = toggler(el, 'solda'), turn = styler(hand, 'transform', i => TURN[i]), setDone = toggler(el, 'bitti');
+  const word = h('b'), setWord = writer(word), el = h('div.denge', { hidden: true }, h('div.dyer', null, dial, hand), word), show = shower(el), setIn = toggler(el, 'icinde'), setBack = toggler(el, 'arkada'), setSide = toggler(el, 'solda'), setHigh = toggler(el, 'ustte'), turn = styler(hand, 'transform', i => TURN[i]), setDone = toggler(el, 'bitti');
+  const pop = k => { if (!reduced()) word.animate?.([{ transform: `scale(${k})` }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); };
   let half = 0, end = 0, n = -1, best = 0, told = 0, shown = -1, px = -1, py = -1;
   /** Çentikler ve bölge yayı: yardım düzeyi değişince yeniden boyanır. */
   function paint(W) {
@@ -26,9 +27,9 @@ export function createBalance(ctx) {
       const q = s.wheelie, W = q?.W, on = !!W && W.on && s.mode === 'ride' && !s.lesson; if (on && W.half !== half) paint(W);
       if (on && W.n !== n) { n = W.n; best = ctx.store.data.stats.wheelie || 0; told = 0; end = 0; }
       if (on) end = now + STAY; const seen = on || now < end && shown >= 5; show(seen); if (!seen) { shown = -1; return; } setDone(!on);
-      if (!on) return; const x = Math.round(q.x), y = Math.round(q.y); if (x !== px || y !== py) { px = x; py = y; el.style.transform = `translate3d(${x}px,${y}px,0)`; } setSide(q.side < 0);
+      if (!on) return; const x = Math.round(q.x), y = Math.round(q.y); if (x !== px || y !== py) { px = x; py = y; el.style.transform = `translate3d(${x}px,${y}px,0)`; } setSide(q.side < 0); setHigh(q.side < 0 === (ctx.store.data.settings.hand === 'sol')); /* disklerin yanında duran işaretin sözü yukarı çıkar, diske binmez */
       turn(Math.max(0, Math.min(180, Math.round(W.a * DEG * 2)))); setIn(W.zone > 0.5); setBack(W.edge > 0.45);
-      const m = Math.floor(W.m); if (m === shown) return; shown = m; if (!told && best >= 10 && m > best) { told = now + 1100; if (!reduced()) word.animate?.([{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); }
+      const m = Math.floor(W.m); if (m === shown) return; shown = m; if (!told && best >= 10 && m > best) { told = now + 1100; pop(1.5); } else if (MARKS.includes(m)) pop(1.35);
       setWord(told > now ? t('New best') : t('Wheelie {m} m', { m: num(m) }));
     },
   };
