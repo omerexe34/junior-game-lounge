@@ -20,7 +20,7 @@ const LEAN = [0.84, 0.8, 0.63, 0.18]; // tabletop: kalçanın yeri, leğen, gö�
  * Sürüş duruşları: [kalçanın göbekten yüksekliği, kalçanın ilerisi (m), göğsün öne eğimi (rad)]. Bisikletin değil dünyanın yatayına göredir:
  * burun merdivende aşağı dönünce kalça onunla öne gitmez, göbeğin arkasında kalır. Dik inişte kalçayı arka lastik ve kolun boyu durdurur.
  */
-const FLAT = [0.715, -0.27, 0.98], STEEP = [0.745, -0.145, 1.3], CLIMB = [0.74, 0.02, 1], LOW = [0.47, -0.32, 1.3], WHEELIE = [0.62, -0.5, 0.3];
+const FLAT = [0.715, -0.27, 0.98], STEEP = [0.745, -0.145, 1.3], CLIMB = [0.74, 0.02, 1], LOW = [0.47, -0.32, 1.3], WHEELIE = [0.46, -0.62, 0.04]; // tek teker: kalça selenin üstünde ve arka dingilin gerisine doğru, göğüs dik, kollar uzun
 /** Taklada (bisiklet çatkısında): geriye, öne. */
 const TUCK = [[0.42, -0.2, 1.02], [0.42, -0.2, 1.22]];
 const OPEN = { nohander: 1, superman: 0.9, nofoot: 1, onehand: 1, tabletop: 0.4 }; // açılırken taşabilen hareketler
@@ -178,6 +178,7 @@ export class Pose {
     if (this.idle > 0.001) { // sol ayak yerde
       const w = this.idle; this.mix('fa0', 0, w); this.foot(0, 0.27, L.ankle, this.seat.z + 0.24, 0, w); this.mix('fw0', 0.3, w); this.knee(0, 0.35, 0, 1, w); this.mix('hx', 0.035, w); this.mix('pr', -0.05, w); this.mix('cr', 0.03, w); this.mix('cp', 0.5, w); this.mix('hz', this.seat.z + 0.05, w); this.mix('np', 0.08, w); this.mix('ny', this.look + Math.sin(this.time * 0.45) * 0.3, w);
     }
+    if (p.wheelie?.off > 0.01) this.stepOff(p.wheelie.off, p.wheelie.a, p.bike.points);
     if (id && k > 0) this.trick(id, k, p, land);
     return id === 'tailwhip' ? 40 : id === 'cancan' ? 32 : id === 'barspin' || id === 'xup' ? 24 : id === 'superman' ? 12 : id ? 17 : air > 0.5 ? (at < 0.4 ? 20 : 13) : crouch > 0.3 || sink < -0.03 ? 20 : 17;
   }
@@ -213,6 +214,13 @@ export class Pose {
       m('hx', 0); m('hy', bb.y + Math.max(0.64, this.onSeat(-0.18, 0.42, 0.155))); m('hz', bb.z - 0.18); m('cp', 0.42); m('pp', 0.36); m('cr', -0.2); m('cy', 0.42); m('np', -0.12); m('ny', 0.5); m('ga0', 0); m('cu0', 0.05); m('sp0', 1); this.hand(0, 0.36 + wave * 1.5, 0.4 + wave * 2, -0.1, e); this.back(0, -0.2, 0.1, -1, k); this.elbow(0, 0.6, -0.5, -0.6, k); this.knee(0, 0.5, 0.1, 1, k);
     }
     const wind = Math.sin(Math.PI * Math.min(1, this.actT / 0.14)), home = smooth(0.5, 0.28, land) * k; this.t[K.hy] -= 0.055 * wind; this.t[K.cp] += 0.1 * wind; m('ny', this.look, 0.75 * home); this.t[K.np] += 0.2 * home;
+  }
+
+  /** Tek tekerden geriye inen sürücü: eller gidonda, bisikletin ardında iki ayağının üstünde koşar. a: bisikletin yere göre açısı; at(d, h): arka tekerin d m gerisinde, yerden h m yukarıdaki nokta (bisiklet çatkısında). */
+  stepOff(k, a, P) {
+    const s0 = Math.sin(a), c0 = Math.cos(a), hb = P.axleR.z, gr = this.gr, Y = (d, h) => d * s0 + h * c0, Z = (d, h) => hb - d * c0 + h * s0, d = Math.max(0.3, gr.y * s0 - (gr.z - hb) * c0 + 0.44), run = this.time * 17;
+    this.mix('hx', 0, k); this.mix('hy', Y(d, 0.86 + 0.025 * Math.sin(run * 2)), k); this.mix('hz', Z(d, 0.86), k); this.mix('cp', a + 0.3, k); this.mix('pp', a + 0.2, k); this.mix('np', a + 0.1, k);
+    for (let s = 0; s < 2; s++) { const w = run + s * Math.PI, f = d - 0.05 + 0.34 * Math.cos(w), h = L.ankle + 0.26 * Math.max(0, Math.sin(w)); this.blend(Q.fa, s, 0, k); this.foot(s, 0.11, Y(f, h), Z(f, h), a + 0.5 * Math.max(0, Math.sin(w)), k); this.knee(s, 0.1, s0, c0, k); }
   }
 
   // -------------------------------------------------------------- yürüme

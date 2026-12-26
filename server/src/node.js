@@ -20,7 +20,7 @@ export function upgradeWith(play) {
   return (req, socket, head) => {
     const no = status => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`); socket.on('error', () => socket.destroy()); if ((req.url || '').split('?')[0] !== '/ride') return no('404 Not Found'); if (!play.admit(addressOf(req))) return no('429 Too Many Requests');
     wss.handleUpgrade(req, socket, head, ws => {
-      const line = play.serve({ get open() { return ws.readyState === 1; }, get piled() { return ws.bufferedAmount; }, send(d) { if (typeof d === 'string') ws.send(d); else ws.send(d, BINARY); }, close: (code, why) => ws.close(code, why), kill: () => ws.terminate(), ping: () => ws.ping() });
+      const line = play.serve({ get open() { return ws.readyState === 1; }, get piled() { return ws.bufferedAmount; }, send(d) { if (typeof d === 'string') ws.send(d); else ws.send(d, BINARY); }, close: (code, why) => ws.close(code, why), kill: () => ws.terminate(), ping: () => ws.ping() }, addressOf(req));
       ws.on('message', (d, binary) => line.message(binary ? d : d.toString())); ws.on('pong', line.pong); ws.on('close', line.close); ws.on('error', () => {}); // bozuk çerçeve: ws kendisi kapatır, close gelir
     });
   };
