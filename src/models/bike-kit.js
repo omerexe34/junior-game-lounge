@@ -15,7 +15,7 @@ export const KIT = {
 export const kitOf = (item, { grips, saddle, pedals } = {}) => { const k = KIT[item.id] || KIT.marti; return { ...k, grip: grips?.shape || k.grip, saddle: saddle?.shape || k.saddle, pedal: pedals?.shape || k.pedal }; };
 /** Fabrikadan gelen parçaların adı, modelden: dükkândakinin sade sürümü. Garajdaki etikette, kısası çatalın bacağında yazar. */
 const STOCK = {
-  rox40: 'Rox 40 Sport', baxxer: 'Rokko Baxxer Sport', zek: 'Rokko ZEK Sport', lyrix: 'Rokko Lyrix Sport', spike: 'Rokko Spike Sport', spikedj: 'Rokko Spike DJ Sport', altin35: 'Rokko 35 Gold', dh38: 'Rokko Welter Sport', en38: 'Rox 38 Sport', tr36: 'Rokko Sonnet Sport', dj34: 'Rokko Lance Sport', xc32: 'Sunrise 32', coil: 'Rox Coil Sport', air: 'Rokko Air Sport', airs: 'Rox Mini Sport',
+  rox40: 'Rox 40 Sport', rox38: 'Rox 38 Sport', rox36: 'Rox 36 Sport', rox34: 'Rox 34 Rhythm', rox36dj: 'Rox 36 DJ Sport', baxxer: 'Rokko Baxxer Sport', zek: 'Rokko ZEK Sport', lyrix: 'Rokko Lyrix Sport', spike: 'Rokko Spike Sport', spikedj: 'Rokko Spike DJ Sport', altin35: 'Rokko 35 Gold', dh38: 'Rokko Welter Sport', en38: 'Rox 38 Sport', tr36: 'Rokko Sonnet Sport', dj34: 'Rokko Lance Sport', xc32: 'Sunrise 32', dhz2: 'Rox DHZ2', hx2: 'Rox Hover X2', hx: 'Rox Hover X', coil: 'Rox Coil Sport', air: 'Rokko Air Sport', airs: 'Rox Mini Sport',
   stem_dm: 'Rendal Sport', stem_trail: 'Rendal Sport', stem_dj: 'Dayton Sport', stem_basic: 'Kubik City', grip_lock: 'ODE Lock-On Sport', grip_dj: 'ODE Gum Sport', grip_basic: 'Kubik City',
   saddle_dh: 'SGD Sport', saddle_trail: 'Chroma Sport', saddle_dj: 'Chroma Short Sport', saddle_basic: 'Kubik City', pedal_alloy: 'Crank Cousins Sport', pedal_comp: 'TwoUp Sport', pedal_basic: 'Kubik City',
 };
@@ -24,6 +24,4 @@ function stockLook(item, slot) { const o = makeSpec(item), k = kitOf(item); retu
 export const stockName = (item, slot) => STOCK[stockLook(item, slot)];
 /** Parçanın dükkân resmi (ui/thumbs.js). Fabrika parçasınınki bisikletin taşıdığı parçadır: freni ve lastiği dükkânda da vardır, ötekiler modeliyle anılır ('ma_orj.rox40'). */
 export function pictureOf(item, bike) { if (item.id !== FACTORY[item.slot]) return item.id; const { id, slot } = stock(bike, item.slot), look = stockLook(bike, slot); return look ? `${id}.${look}` : id; }
-/** Amortisörün üstündeki baskı: adının ilk sözcüğü (paketteki parça: 'coil.rox'). Aynı gövdeyi birkaç marka satar. */
-export const shockBrand = (item, shock) => (item.geo.shock ? (shock?.kind ? shock.name : stockName(item, 'shock')).split(' ')[0].toLowerCase() : '');
 export const NATIVE_ROTOR = 0.203; // kadro ve çatal kulakları bu çapa göre; daha küçük disk bu çapa büyütülür, büyüğünde araya takoz girer
