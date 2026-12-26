@@ -45,9 +45,9 @@ export function createFinale({ player: P, bus, missions, store }) {
     },
     /** Yardımın çıktısının üstüne yazar. Rampada oyuncunun kırması az da olsa işler; yardımsız kipte rampada yalnızdır. */
     steer(out, inp) {
-      if (phase === 'stop') { out.brake = Math.abs(P.speed) > 0.5 ? 1 : 0.5; /* durana tam fren basılı kalırsa bisiklet geri gider */ out.pedal = out.gas = out.manual = out.jump = out.rescue = false; out.push = out.hop = out.pivot = 0; out.trick = null; return; }
+      if (phase === 'stop') { out.brake = Math.abs(P.speed) > 0.5 ? 1 : 0.5; /* durana tam fren basılı kalırsa bisiklet geri gider */ out.pedal = out.gas = out.manual = out.jump = out.rescue = false; out.push = out.hop = out.pivot = out.nose = 0; out.trick = null; return; }
       if (phase !== 'run' || store.data.settings.assist === 'pro' || P.airborne) return; const s = Math.sin(sea.yaw), c = Math.cos(sea.yaw), d = Math.min(along() + HEAD, 2.5), e = wrap(Math.atan2(sea.x + s * d - P.pos.x, sea.z + c * d - P.pos.z) - P.yaw), sharp = Math.abs(side()) > FAR && Math.abs(e) > 0.5 && P.speed > TURN;
-      out.steer = clamp(e * 3 + (inp.steer || 0) * 0.15, -1, 1); out.brake = sharp ? 0.8 : 0; out.pivot = out.hop = out.pitch = 0; out.manual = out.gas = out.rescue = false; out.pedal = !sharp; out.push = sharp ? 0 : Math.max(out.push || 0, SPEED);
+      out.steer = clamp(e * 3 + (inp.steer || 0) * 0.15, -1, 1); out.brake = sharp ? 0.8 : 0; out.pivot = out.hop = out.pitch = out.nose = 0; out.manual = out.gas = out.rescue = false; out.pedal = !sharp; out.push = sharp ? 0 : Math.max(out.push || 0, SPEED);
     },
     step(dt) {
       if ((phase === 'air' || phase === 'stop') && P.pos.y + Math.min(0, P.vel.y) * dt < WET) dive();

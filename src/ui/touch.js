@@ -34,7 +34,7 @@ export function createTouch(ctx) {
 
   /** Arka tekerin üstünde çubuğun öğüdü: ön teker iniyorsa ileri (-1), sürücü geriye kaçıyorsa geri (1). Usta düzeyi kendisi bilir. */
   function poise(s) {
-    const W = s.wheelie?.W; if (!W?.on || s.airborne || s.lesson || ctx.store.data.settings.assist === 'pro') return 0;
+    const W = s.wheelie?.W; if (!W?.on || W.mid || s.airborne || s.lesson || ctx.store.data.settings.assist === 'pro') return 0;
     const q = (W.e + Math.min(W.v, 0.4) * SOON) / W.half; if (!W.held && Math.abs(W.v) > 0.05 && W.e < 0 || q < -TIP[tip < 0 ? 1 : 0] && W.v < 0.4 || !fingers.view.go && (s.speed || 0) / 3.6 < HEAVY) return -1; return q > TIP[tip > 0 ? 1 : 0] ? 1 : 0;
   }
   let asked = false;

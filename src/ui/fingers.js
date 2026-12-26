@@ -8,6 +8,7 @@ const MOVES = Object.values(SWIPES);
 const DEAD = 0.06, CURVE = 1.1;       // çubuk: titremeyi yutacak kadar ölü bölge, sonrası neredeyse doğrusal
 const PULL = 38, BACK = 14, EASE = 0.65, SLANT = 0.8, FIRM = 24, SOFTEST = 0.45; // px: duran parmak PULL, pedaldan dönen parmak BACK kadar aşağı çekilince fren, bu yolun EASE payına çıkınca bırakır; FIRM: bu kadar daha çekilince tam fren, ilk değdiğinde SOFTEST payı; SLANT: yana kıran parmağın çizdiği yay fren sayılmasın
 const PUSH = 14, KEEP = 6, TILT = 0.45, BOW = 0.35; // px: parmak bu kadar ileri itilince pedal, tabana bu kadar yaklaşınca bırakır; TILT: yana kıran parmağın yayı pedal sayılmasın; BOW: aynı yay pedalı bıraktırmasın
+const SLACK = 6, DEEP = 52;          // px: çubuğun geriye çekilişi (T.back) bu kadardan sonra 0, burada 1: ön tekerin üstünde arkanın yüksekliğini o söyler (core/double.js)
 const AHEAD = 18, EASY = 14, LED = 450;          // px: taban ileri giden parmağın en çok bu kadar gerisinde kalır (geri çekince fren hemen gelsin); pedalda yorulup inen parmağa bırakılan pay; LED (ms): pedaldan yeni dönmüş sayılan süre
 const SINK = 1, STEADY = 0.35;      // sn: taban ağır ağır aşağı süzülen eli bu sürede izler; çubuk bu paydan çok yana kırılmışken yerinde durur
 const SWIPE = 22, DRAG = 12;          // px: havada yön sayılan kaydırma; dururken kamerayı çeviren kayma
@@ -178,6 +179,8 @@ export function createFingers({ T, look = () => {}, press = () => {} }) {
   /** Sürerken çubuğun ya da okun dikeyi: ileri pedal, aşağı fren. -> 1 | 0 | -1 */
   const rise = (f, dx) => (pull(f, dx) ? (f.go = false, -1) : push(f, dx) ? 1 : 0);
   const leans = () => L?.tilt && mode === 'ride' && !air; // eğerek yönlenirken çubuk yalnız pedal ve frendir; havada ve yayan yine dört yön
+  /** Parmağın geriye çekilişi (0..1), fren eşiğinden bağımsız. */
+  const drawn = f => { const m = Math.min(DEEP, L.reach / L.k - 2); T.back = Math.max(T.back, clamp(((f.y - f.zero) / L.k - SLACK) / (m - SLACK), 0, 1)); };
   function stick(f) {
     const R = L.reach, flat = L.halves && mode === 'ride' && !air; let dx = f.x - view.bx, dy = flat ? 0 : f.y - f.mid; // yerde sağ-sol yön, aşağı fren; havada ve yayan dört yön
     const l = Math.hypot(dx, dy); if (l > R) { const k = 1 - R / l; view.bx += dx * k; f.mid += dy * k; dx -= dx * k; dy -= dy * k; } // taban parmağı izler
@@ -194,11 +197,11 @@ export function createFingers({ T, look = () => {}, press = () => {} }) {
   }
   /** Parmakların tümünü T'ye yazar. */
   function sync() {
-    T.squeeze = 1; let pedal = false, brake = false, teker = false, jump = pop > 0 || wake, way = 0, two = 0, pitch = 0, on = false, slow = false, go = false, hold = false; view.act = false; const own = mode === 'ride' && L?.halves;
+    T.squeeze = 1; T.back = 0; let pedal = false, brake = false, teker = false, jump = pop > 0 || wake, way = 0, two = 0, pitch = 0, on = false, slow = false, go = false, hold = false; view.act = false; const own = mode === 'ride' && L?.halves;
     for (let i = 0; i < fingers.length; i++) {
       const f = fingers[i], id = f.pad?.id;
-      if (f.role === 'stick') { on = true; if (stick(f) > L.reach * 0.92 && mode === 'walk') pedal = true; const r = own ? rise(f, leans() ? 0 : view.kx) : mode === 'ride' && !air && view.ky < -L.reach * TILT ? 1 : 0; if (r < 0) slow = true; else if (r) go = true; } // yürürken sonuna dayanan çubuk koşturur
-      else if (f.role === 'arrow') { if (id === 'pedal') go = true; else { way += id === 'left' ? -1 : 1; two++; } if (air) pitch = soft(clamp((f.y - f.mid) / L.reach, -1, 1)); const r = own && id !== 'pedal' ? rise(f, 0) : 0; if (r < 0) slow = true; else if (r) go = true; } // okta takla: havada aşağı/yukarı kaydır
+      if (f.role === 'stick') { on = true; if (stick(f) > L.reach * 0.92 && mode === 'walk') pedal = true; const r = own ? rise(f, leans() ? 0 : view.kx) : mode === 'ride' && !air && view.ky < -L.reach * TILT ? 1 : 0; if (r < 0) slow = true; else if (r) go = true; if (own) drawn(f); } // yürürken sonuna dayanan çubuk koşturur
+      else if (f.role === 'arrow') { if (id === 'pedal') go = true; else { way += id === 'left' ? -1 : 1; two++; } if (air) pitch = soft(clamp((f.y - f.mid) / L.reach, -1, 1)); const r = own && id !== 'pedal' ? rise(f, 0) : 0; if (r < 0) slow = true; else if (r) go = true; if (own && id !== 'pedal') drawn(f); } // okta takla: havada aşağı/yukarı kaydır
       else if (f.role === 'teker') teker = true;
       else if (f.role === 'act') { view.act = true; if (f.job === 'jump' || f.lift) hold = true; if (charge && f.job === 'jump') jump = true; }
       else if (f.role === 'pad' && f.live) { if (id === 'pedal') pedal = true; else if (id === 'brake') brake = true; else if (id === 'jump') jump = true; else if (id === 'teker') teker = true; }
@@ -208,7 +211,7 @@ export function createFingers({ T, look = () => {}, press = () => {} }) {
       T.steer = leans() ? tilt : turn * ramp; T.pitch = pitch; T.press = false; view.kx = view.ky = 0;
     } else turn = ramp = 0;
     view.stick = on; view.slow = slow || two > 1 && !way && L.halves; view.go = go && !view.slow && !T.auto; // iki ok birden: dur
-    T.pedal = pedal || view.go; T.brake = brake || view.slow; if (brake) T.squeeze = 1; T.jump = jump; T.hold = hold; T.manual = teker; if (air) trick(); else { T.trick = now < tapUntil ? tapTrick : null; view.swipe = null; view.ways = false; }
+    T.pedal = pedal || view.go; T.brake = brake || view.slow; if (brake) T.squeeze = 1; if (brake && !L?.halves) T.back = 1; T.jump = jump; T.hold = hold; T.manual = teker; if (air) trick(); else { T.trick = now < tapUntil ? tapTrick : null; view.swipe = null; view.ways = false; }
   }
 
   return {
