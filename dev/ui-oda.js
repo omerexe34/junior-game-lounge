@@ -14,12 +14,12 @@ import { wearOf } from '../src/net/wear.js';
 const WEAR = [{ bike: 'keci' }, { bike: 'boz', helmet: 'he_yarim' }, { bike: 'kartal' }, { bike: 'ari' }];
 /** kind: '' odasız, 'oda' üç arkadaş, 'yalniz' odada tek başına, 'yok' sunucu yok. */
 export function fakeNet(kind) {
-  const names = ['Milo', 'Aleksandra_R', 'Zed'], riders = new Map((kind === 'oda' ? names : []).map((name, i) => [i + 1, { id: 'r' + i, name, s: i + 1, wear: WEAR[i], talks: i === 0, hidden: false, away: i === 2, track: { n: i === 2 ? 0 : 5 } }]));
+  const names = ['Milo', 'Aleksandra_R', 'Zed'], riders = new Map((kind === 'oda' || kind === 'mik' ? names : []).map((name, i) => [i + 1, { id: 'r' + i, name, s: i + 1, wear: WEAR[i], talks: i === 0, hidden: false, muted: false, away: i === 2, track: { n: i === 2 ? 0 : 5 } }]));
   const on = kind !== 'yok', me = { id: 'ben', name: 'Rider4821', token: 'x', guest: true }, away = [42, 118, NaN];
   return {
     server: { state: on ? 'on' : 'none', why: on ? '' : 'none', from: 'built', name: on ? 'play.example.net' : '', riders: 23, typed: '', find: async () => ({ ok: true }), clear() {} }, address: '', phase: on ? 'room' : '', race: null, invite: null,
-    account: { me, mutes: () => false }, room: kind === 'oda' || kind === 'yalniz' ? { code: 'KVRTP', seat: 0, open: false, voice: kind === 'oda' } : null, riders, others: () => [...riders.values()].map((r, i) => ({ r, d: away[i] })),
-    voice: { able: true, state: 'on', mute() {} }, invitation: () => null, enter() {}, leave() {},
+    account: { me, mutes: () => false }, room: /^(oda|yalniz|mik)$/.test(kind) ? { code: 'KVRTP', seat: 0, open: false, voice: kind !== 'yalniz' } : null, riders, others: () => [...riders.values()].map((r, i) => ({ r, d: away[i] })),
+    voice: { able: true, state: kind === 'mik' ? 'ask' : 'on', mute() {} }, invitation: () => null, enter() {}, leave() {},
     scores: { board: async () => ({ ok: true, of: 214, me: { rank: 5, v: 51300 }, top: ['Nadia', 'Kofi', 'Milo', 'Tiger_77', 'Rider4821', 'Zed', 'Aleksandra_R', 'Bruno', 'Yuki', 'Sam'].map((name, i) => ({ id: i === 4 ? 'ben' : name, name, v: 38400 + i * 3225 + i * i * 40 })) }) },
   };
 }

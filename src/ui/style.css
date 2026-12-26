@@ -83,6 +83,7 @@ kbd {
 .mini-btn.konusuyor, .btn.konusuyor { color: var(--gece); background: var(--gunes); opacity: 1; }
 /* Konuşma: ilk arkadaş odasındaki soru üst ortada durur, iki başparmağın yeri boş kalır; oda sayfasında mikrofon ve arkadaşların sesi */
 .sesoru { position: absolute; left: 50%; top: calc(.6rem + var(--st)); width: max-content; max-width: calc(100vw - 1.5rem); transform: translateX(-50%); display: flex; align-items: center; gap: .7rem; padding: .5rem .6rem .5rem .9rem; color: var(--gece); background: var(--kagit); border-radius: 4px; box-shadow: 0 0 0 2px var(--gece); pointer-events: auto; }
+.sayfa:not([hidden]) ~ .sesoru { top: calc(4.1rem + var(--st)); } /* geri tabelasını ve üst şeridi örtmez */
 .sesoru b { font: 700 var(--y3)/1.1 var(--boya); }
 .sesoru .ic { width: 26px; height: 26px; }
 .seslisira, .sesler { display: flex; gap: .5rem; align-items: center; }
