@@ -176,6 +176,7 @@ def rock():
 PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock}
 # ports: hortumların girdiği ağız ve dış yön; exit: arkada çıktığı kemik, ağız, yön; caliper: arka kaliperin açısı; shock: gövde önde (P6), hazne üstte
 META = {'ports': {'rear': [F.vec(PORT), F.vec(DIR)], 'gear': [F.vec(PORT * [-1, 1, 1]), F.vec(DIR * [-1, 1, 1])]}, 'exit': {k: ['stay', F.vec(OUT[k][0]), F.vec(OUT[k][1])] for k in ('rear', 'gear')},
+        'wide': [[.058, .622, .098], [.050, .495, .086], [.036, .405, .066]],  # ön fren hortumunun geniş yayı, çatal yerelinde
         'caliper': CAL, 'caliperBone': 'stay', 'post': {'r': .0157, 'top': F.vec(TOP + UPST * .0012), 'dir': F.vec(UPST)}, 'shock': {'body': 'P6', 'pig': -1}}
 LOOK = {'paint': ('#4a5722', .42, 0, 1), 'paintB': ('#e9ff17', .40, 0, 1), 'anoC': ('#1a1b1e', .32, .85, 0), 'rubber': ('#101113', .8, 0, 0)}
 OCCLUDERS = occluders

@@ -59,7 +59,7 @@ const ART = {
   },
   /** Santa Luz V12: zeytin yeşilinde alt boruyu dolduran neon sarı, öne yatık köşeli ad; arka omuzda küçük model adı. */
   kasirga(s, dt, tt, ss) {
-    s.along('santaluzv', dt, 0.306, 0.0385); s.along('v12', ss, 0.297, 0.0165);
+    s.along('santaluzv', dt, 0.342, 0.0335, { stretch: 1.12 }); s.along('v12', ss, 0.300, 0.0160);
   },
   /** DR Dirt Crush: alt boruyu baştan sona kaplayan ad, üst boruda marka. */
   taklaci(s, dt, tt) {

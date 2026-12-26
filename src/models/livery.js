@@ -97,7 +97,7 @@ export function* liverySteps(o, art, kit, scale = 1) {
   for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, 0, HW, ROW.frame[1]); g.clip(); art(new Side(g, o, M, left), o); g.restore(); yield; }
   // Çatal: yazı iki yanda da bacak boyunca yukarıdan aşağıya okunur; atlasta aşağı = ileri olduğundan sağ yarı düşeyde aynalı
   const [fy, fh] = ROW.fork; if (o.fork.print) for (const left of [true, false]) paintLeg(g, left, [left ? 0 : HW, fy, HW, fh], o, kit.forkText); else for (const left of [true, false]) { g.save(); g.beginPath(); g.rect(left ? 0 : HW, fy, HW, fh); g.clip(); if (!left) { g.translate(0, 2 * fy + fh); g.scale(1, -1); } forkArt(g, left ? 0 : HW, fy, HW, fh, kit, M, o); g.restore(); }
-  wallArt(g, kit.tire); rimArt(g, kit.rimText);
+  wallArt(g, kit.tire, kit.whole); rimArt(g, kit.rimText);
   g.globalCompositeOperation = 'source-over'; yield; soften(g); yield;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; return onceTexture(t); // boya değişince yeni tuval açılır
 }
@@ -114,8 +114,9 @@ function line(g, run, x, cy, w, h) {
   for (const [r, k, e] of R) { const q = k * s / CAP; g.save(); g.translate(x, cy + k * s / 2); g.scale(q, q); g.fillStyle = '#0f0'; for (const [d, dx] of r.list) { g.translate(dx, 0); g.fill(P2(d)); g.translate(-dx, 0); } g.restore(); x += r.w * q + e * s; }
 }
 /** Yanak: marka sibobun hizasında (şeridin ortası) iri, modeli ve ölçüsü çeyrek tur ötede küçük. 'Maxima Spear · 29' */
-function wallArt(g, text) {
+function wallArt(g, text, whole) {
   const [name, size = ''] = text.split(' · '), T = name.split(' '), first = markOf(T[0]), known = first !== T[0], [y, h] = ROW.wall, put = (t, u, k, st) => strip(g, t, W * u - W * 0.12, y, W * 0.24, h, { size: k, stretch: st });
+  if (whole) { put(first, 0.25, 0.42, 0.86); strip(g, T.slice(1).join(' '), W * 0.60, y, W * 0.12, h, { size: 0.34, stretch: 0.80, ch: '#f00' }); strip(g, size + ' x 2.5', W * 0.74, y, W * 0.12, h, { size: 0.17, stretch: 0.7, ch: '#f00' }); return; }
   put(known ? first : name, 0.5, 0.40, 1.12); if (known) put(T.slice(1).join(' '), 0.155, 0.24, 1.25); put(size ? size + ' x 2.5' : 'TUBELESS', 0.845, 0.22, 1.2);
 }
 /** Jant yanağı: yarım turda bir, küçük. */
