@@ -219,8 +219,8 @@ case "${1:-durum}" in
   yedek) sunucu yedek "$BAK" ;;
   yedekler) ls -lh --time-style=long-iso "$BAK" | awk 'NR > 1 { print $6, $7, $5, $8 }' ;;
   geri-yukle)
-    [ $# = 2 ] || son 'Hangi yedek? Örnek: junior geri-yukle junior-20270101-0320.db.gz (liste: junior yedekler)'; f=$2; [ -f "$f" ] || f=$BAK/$2; [ -f "$f" ] || son "Bu yedek yok: $2"
-    install -d -m 0700 -o junior -g junior "$VAR/geri"; find /var/lib/junior-freeride/geri -type f -delete; install -o junior -g junior -m 0600 /dev/null "$VAR/geri/junior.db"
+    [ $# = 2 ] || son 'Hangi yedek? Örnek: junior geri-yukle junior-20270101-0320.db.gz (liste: junior yedekler)'; install -d -m 0700 -o junior -g junior "$VAR/geri"; find /var/lib/junior-freeride/geri -type f -delete
+    case "$2" in https://*) f=$VAR/geri/inen; case "${2%%\?*}" in *.gz) f=$f.gz ;; *) f=$f.kilit ;; esac; curl -fsSL --retry 3 -m 600 "$2" -o "$f" || son 'Dosya inmedi, hiçbir şey değişmedi.' ;; *) f=$2; [ -f "$f" ] || f=$BAK/$2; [ -f "$f" ] || son "Bu yedek yok: $2" ;; esac # bağlantıdan inen, adı ne olursa olsun parolalı yedek sayılır install -o junior -g junior -m 0600 /dev/null "$VAR/geri/junior.db"
     case "$f" in *.kilit) # bulutun yedeği: parolası sorulur
       read -rsp 'Yedeğin parolası: ' parola; echo; install -o junior -g junior -m 0600 -- "$f" "$VAR/geri/kilitli"; printf %s "$parola" | sunucu kilit-ac "$VAR/geri/kilitli" "$VAR/geri/acik.gz" || son 'Hiçbir şey değişmedi.'; f=$VAR/geri/acik.gz ;; esac
     { gzip -dc -- "$f" >"$VAR/geri/junior.db" && (JF_DB=$VAR/geri/junior.db; sunucu saglam); } || son 'Yedek okunamadı, hiçbir şey değişmedi.'
