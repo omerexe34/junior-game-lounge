@@ -81,7 +81,7 @@ export const PARTS = [
   fork('ma_lance_dj', 'Rokko Spike DJ', 'White', 2300, { desc: 'Pops off every lip', fits: DIRT, body: 'spikedj', tube: 'siyah', lowers: '#eceae4', ink: NIGHT, add: { jump: 10, susp: 1 } }, 3),
   fork('ma_spikedj', 'Rokko Spike DJ', 'Black', 2200, { desc: 'Pops off every lip', fits: DIRT, body: 'spikedj', tube: 'siyah', lowers: '#0e0f11', ink: '#c9cdd1', add: { jump: 10, susp: 1 } }, 3),
 
-  // Amortisör. kind: 'coil' yaylı, 'air' havalı, 'airs' küçük havalı; model: kendi gövdesi (models/shock-kit.js), yoksa türün eski kalıbı; can: gövde, spring: yay, trim: eloksal halkalar
+  // Amortisör. kind: 'coil' yaylı, 'air' havalı; model: gövdesi (models/shock-kit.js); can: gövde, spring: yay, trim: eloksal halkalar
   shock('am_orj', 'Factory shock', null, 0, { desc: 'Came with the bike' }),
   shock('am_super_yay', 'Rokko Super Duplex Ultimate Coil', 'Red', 2800, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'sdc', spring: '#cf2022', can: '#222428', trim: '#f0242a', add: { susp: 4, calm: 0.3 } }, 3),
   shock('am_super_yay_siyah', 'Rokko Super Duplex Ultimate Coil', 'Black', 2800, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'sdc', spring: '#1d1e21', can: '#222428', trim: '#f0242a', add: { susp: 4, calm: 0.3 } }, 3),
@@ -89,14 +89,20 @@ export const PARTS = [
   shock('am_vivant_yay_kirmizi', 'Rokko Vivant Ultimate Coil', 'Red', 4600, { desc: 'Coil, eats rough stairs', fits: LONG, kind: 'coil', model: 'vvc', spring: '#cf2022', can: '#222428', trim: '#f0242a', add: { susp: 7, calm: 0.5 } }, 6),
   shock('am_rox_yay', 'Rox DHZ2 Factory', 'Orange', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'dhz2', spring: '#ee5c05', can: '#303338', trim: '#e6a43c', add: { susp: 6, calm: 0.35 } }, 4),
   shock('am_rox_dhz2_siyah', 'Rox DHZ2 Factory', 'Black', 3600, { desc: 'Coil, sticks to the ground', fits: LONG, kind: 'coil', model: 'dhz2', spring: '#1d1e21', can: '#303338', trim: '#e6a43c', add: { susp: 6, calm: 0.35 } }, 4),
-  shock('am_typhoon', 'Cinder Creek Typhoon', 'Purple', 4200, { desc: 'Coil, eats rough stairs', fits: LONG, kind: 'coil', spring: '#6f49b8', can: '#24262b', trim: '#7a4bc0', add: { susp: 5, calm: 0.5 } }, 5),
+  shock('am_bombard_cr', 'Marzano Bombard CR', 'Red', 1900, { desc: 'Coil, simple and strong', fits: LONG, kind: 'coil', model: 'bcr', spring: '#d81f1c', can: '#303237', trim: '#e0201f', add: { susp: 3, calm: 0.25 } }, 2),
+  shock('am_jaden', 'DVX Jaden X', 'Green', 3200, { desc: 'Coil, soft on rough ground', fits: LONG, kind: 'coil', model: 'jad', spring: '#38c72b', can: '#232529', trim: '#3fd22f', add: { susp: 5, calm: 0.35 } }, 4),
+  shock('am_kitsune', 'Cinder Creek Kitsune Coil', 'Graphite', 4200, { desc: 'Coil, eats rough stairs', fits: LONG, kind: 'coil', model: 'kit', spring: '#7b8087', can: '#2a2c30', trim: '#f2681c', add: { susp: 5, calm: 0.5 } }, 5),
+  shock('am_typhoon', 'Cinder Creek Kitsune Coil', 'Purple', 4200, { desc: 'Coil, eats rough stairs', fits: LONG, kind: 'coil', model: 'kit', spring: '#7346c4', can: '#2a2c30', trim: '#8f5be0', add: { susp: 5, calm: 0.5 } }, 5),
+  shock('am_storica', 'XTE Storica', 'White', 5600, { desc: 'Coil, race bred and light', fits: LONG, kind: 'coil', model: 'sto', spring: '#eceded', can: '#1f2124', trim: '#e01f26', add: { susp: 8, jump: 2, calm: 0.5 } }, 7),
   shock('am_nordin', 'Nordin TTZ22', 'Yellow', 6200, { desc: 'Coil, the racers choice', fits: LONG, kind: 'coil', model: 'ttz', spring: '#f6c414', can: '#2c2f34', trim: '#f0b32c', add: { susp: 9, jump: 4, calm: 0.5 } }, 8),
+  shock('am_topas', 'DVX Topas', 'Black', 2700, { desc: 'Air, light and lively', fits: LONG, kind: 'air', model: 'top', can: '#232529', trim: '#3fd22f', add: { susp: 1, jump: 9 } }, 3),
+  shock('am_kitsune_hava', 'Cinder Creek Kitsune Air', 'Black', 4400, { desc: 'Air, steady over the edges', fits: LONG, kind: 'air', model: 'kita', can: '#2a2c30', trim: '#f2681c', add: { susp: 5, jump: 11, calm: 0.2 } }, 5),
   shock('am_super_hava', 'Rokko Super Duplex Ultimate Air', 'Black', 3000, { desc: 'Air, jumps higher', fits: LONG, kind: 'air', model: 'sda', can: '#222428', trim: '#f0242a', add: { susp: 1, jump: 10 } }, 3),
   shock('am_vivant_hava', 'Rokko Vivant Ultimate Air', 'Black', 4800, { desc: 'Air, big can, soft landings', fits: LONG, kind: 'air', model: 'vva', can: '#222428', trim: '#f0242a', add: { susp: 6, jump: 12, calm: 0.2 } }, 6),
   shock('am_nordin_hava', 'Nordin TTZ Air', 'Black', 5800, { desc: 'Air, calm at full speed', fits: LONG, kind: 'air', model: 'ttza', can: '#2c2f34', trim: '#f0b32c', add: { susp: 6, jump: 14, calm: 0.3 } }, 7),
   shock('am_rox_hx', 'Rox Hover X Factory', 'Black', 3300, { desc: 'Air, light and lively', fits: LONG, kind: 'air', model: 'hx', can: '#303338', trim: '#e6a43c', add: { susp: 2, jump: 11 } }, 4),
   shock('am_rox_hava', 'Rox Hover X2 Factory', 'Black', 4000, { desc: 'Air, jumps highest', fits: LONG, kind: 'air', model: 'hx2', can: '#303338', trim: '#e6a43c', add: { susp: 3, jump: 14 } }, 5),
-  shock('am_rox_mini', 'Rox Mini Air', 'Gold', 2500, { desc: 'Small, stiff, big pop', fits: DIRT, kind: 'airs', can: '#1b1c1f', trim: '#d3a02c', add: { jump: 10, air: 3 } }, 4),
+  shock('am_rox_mini', 'Rox Hover SL Factory', 'Black', 2500, { desc: 'Small, stiff, big pop', fits: DIRT, kind: 'air', model: 'hsl', can: '#303338', trim: '#e6a43c', add: { jump: 10, air: 3 } }, 4),
 
   // Fren. stop: gücü; model: biçimi ve yüzeyleri (models/brake-kit.js); rotor: disk çapı (m); color: kaliper ve kol eloksalı
   brake('br_orj', 'Factory brakes', null, 0, { desc: 'Came with the bike' }),

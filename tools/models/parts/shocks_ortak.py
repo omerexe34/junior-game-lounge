@@ -11,7 +11,7 @@ from jf.marka import mark
 
 freze._HARF.update(json.load(open(os.path.join(os.path.dirname(os.path.abspath(freze.__file__)), 'harf_amor.json'), encoding='utf8')))
 EYE, HALF, HW = 11.4, 7.8, 15.0  # göz yarıçapı, göz yarı eni, burçlarla birlikte kulağın iç yüzü
-REST = {'coil': 248, 'air': 218}  # önizleme ve gölge için gözden göze boy
+REST = {'coil': 248, 'air': 218, 'mini': 187}  # önizleme ve gölge için gözden göze boy
 # Amortisörlerin kendi malzemeleri (adlar çatallarla ortaktır): shaft kaplamalı mil, dialB sıkışma ayarının düğmesi
 material('shaft', ('#e3ad55', .26, .75, 0)); material('dialB', ('#1f62c9', .3, .9, 0))
 
@@ -133,10 +133,10 @@ def beside(*parts, gap=2.0):
 
 
 # ---------------------------------------------------------------- iki yanın ortak parçaları
-def lever(p, a, r, h, reach, dirs):
+def lever(p, a, r, h, reach, dirs, mat='dialB'):
     """Tırmanma mandalı: haznenin ucunda dönen halka ve yana uzanan parmak. dirs: parmağın (x, z) yönü."""
     x, y, z = a; d = M.unit(np.array([dirs[0], dirs[1]], float)); tip = np.array([x, z]) + d * reach; q = outer(inner(many(disc(x, z, r), hull(disc(*(np.array([x, z]) + d * r * .5), r * .52), disc(*tip, 2.6))), 3), .8)
-    f = prism(q, y - h, y, 'y', c=.6); mill(p, f, 'dialB', .45, err=(.08, .4, .9, 2.4), mid=f)
+    f = prism(q, y - h, y, 'y', c=.6); mill(p, f, mat, .45, err=(.08, .4, .9, 2.4), mid=f)
 
 
 def valve(p, y, r, mat='ano'):
@@ -192,6 +192,38 @@ def bumper(p, prof, lo, band=None):
     if band: a, b, r = band; p.add(lathe([(r - .3, a), (r, a + .3), (r, b - .4), (r - .5, b), (7.0, b)], O, Y, 24), 'label', L0)
 
 
+# ---------------------------------------------------------------- gövde kalıpları
+def bridge(z, lo0, lo1, hi0, hi1, r=8):
+    """Köprünün yan çizimi: altı içbükey kavisli, üstü düz iner."""
+    return inner(many(Polygon([(0, lo0), (z, lo1), (z, hi1), (0, hi0)]), rect(-4, lo0 - 2, 9, hi0 + 4), rect(z - 7, lo1 - 5, z, hi1 + 5)), r)
+
+
+def cast(p, f, cut, mid=1): mill(p, minus(f, *cut, c=.5), 'shock', .5, far=f, err=(.55, 1.0, 1.3, 2.6), nw=1.0, mid=minus(f, *cut[:mid])); bushing(p)
+
+
+def shoulder(p, prof): """Havalı gövdenin omzu: dövme başın üstüne oturan ayrı torna yüzü, bombesi düzgün parlar."""; rounds(p, prof, [prof[0], prof[2], prof[-2], prof[-1]], 'shock', 0, (36, 20, 13, 8), crease=34)
+
+
+def tank(p, z, r, y0, y1, belt=None, cap='shock', mat='shock'):
+    """Hazne: boru, (varsa) kuşak olukları, yuvarlak omuzlu kapak ve gaz supabı."""
+    b = [q for y in (belt or ()) for q in ((r, y - .9), (r - .9, y - .6), (r - .9, y + .6), (r, y + .9))]; rounds(p, [(r, y0), *b, *rings(r, (y0 + 12, y1 - 6)), (r - .6, y1 - 5.4), (r - .6, y1 - 4.6)], [(r, y0), (r, (y0 + y1) / 2), (r, y1 - 5)], mat, z, (30, 17, 12, 7))
+    dome_ = [(r - .6, y1 - 4.8), (r, y1 - 4.4), (r, y1 - 1.6), (r - 1.0, y1 + 1.2), (r - 3.4, y1 + 3.2), (r - 6.2, y1 + 4.0), (6.2, y1 + 4.2)]; rounds(p, [*dome_, (6.2, y1 + 3.0), (4.7, y1 + 3.0), (4.7, y1 + 6.4), (4.0, y1 + 7.0), (0, y1 + 7.0)], [(r, y1 - 5), (r, y1 - 1.4), (r - 3.0, y1 + 3.4), (0, y1 + 4.2)], cap, z, (30, 17, 12, 7), crease=34)
+
+
+def coil_side(name, wheels, seat, spokes, arc, prof, lo, band=None, mat='ano', r=7.0, n=14, slot=7.2, cone=12.4):
+    """Yaylı amortisörün mil yanı: göz, geri tepme tekerleri, yay tablası, mil ve takoz (prof, lo: kesiti; band: açık renk halkası)."""
+    p = M.Part(name + '.shaft'); p.opt = {'scale': .5}; shaft_eye(p, 13.0); y = 14.6
+    for i in range(wheels): rebound(p, 13.4 - .9 * i, y + 3.2 * i, h=4.2 if wheels == 1 else 2.8, n=n)
+    cup(p, seat, seat - 11.0, cone, spokes, arc, mat, slot)
+    rounds(p, [*rings(r, (18, 49, 60, 118)), (r, 134), (0, 134)], [(r + .1, 18), (r + .1, 80), (r + .1, 134), (0, 134)], 'shaft', 0, (30, 16, 8, 5)); bumper(p, prof, lo, band); return p
+
+
+def rows(p, R, y, z, lines, far=0):
+    """Eksen boyunca okunan satırlar, iki yanda: (çizim, açı, malzeme); far. satır telefonda da kalır."""
+    for s in (1, -1):
+        for i, (g, a, mat, *up) in enumerate(lines): wrap(p, g, R, y, s * a, mat, z, i == far or bool(up) and mat != 'label', lift=up[0] if up else .12)
+
+
 # ---------------------------------------------------------------- toplama
 def stage(P, id, kind, frame=None, L=None, spring=None):
     """Amortisörü L boyunda toplar: mil karşıdan bakar, yay iki tabla arasına ölçeklenir. frame: sonucun hangi parçanın çerçevesinde isteneceği."""
@@ -204,7 +236,7 @@ def stage(P, id, kind, frame=None, L=None, spring=None):
 
 
 def shop(KIND, SPRING, PIG={}, CAN={}):
-    """Modülün sahnesi, gölgesi ve META'sı. KIND: {kimlik: 'coil' | 'air'}, SPRING: {kimlik: (seat0, seat1, len)}, PIG ve CAN: baskıların ortası, haznede (y, z), hava kutusunda y; mm.
+    """Modülün sahnesi, gölgesi ve META'sı. KIND: {kimlik: 'coil' | 'air' | 'mini'}, SPRING: {kimlik: (seat0, seat1, len)}, PIG ve CAN: baskıların ortası, haznede (y, z), hava kutusunda y; mm.
     META[kimlik]: seat0, seat1, len (yaylıda), yazih, yazik ([y, z]: JS baskıyı bu noktada ters çevirir, hazne altta duran kadroda yazı baş aşağı kalmasın)."""
     def SCENE(P):
         ids = [k for k in KIND if k + '.body' in P]; out = []

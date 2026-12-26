@@ -13,23 +13,6 @@ def head(z, r, y0, y1, body, web, w, pocket):
     return f, [eye_hole(), *[prism(pocket, e * (w - 3.4), e * (w + 5)) for e in (1, -1)]]
 
 
-def bridge(z, lo0, lo1, hi0, hi1, r=8):
-    """Köprünün yan çizimi: altı içbükey kavisli, üstü düz iner."""
-    return inner(many(Polygon([(0, lo0), (z, lo1), (z, hi1), (0, hi0)]), rect(-4, lo0 - 2, 9, hi0 + 4), rect(z - 7, lo1 - 5, z, hi1 + 5)), r)
-
-
-def cast(p, f, cut, mid=1): mill(p, minus(f, *cut, c=.5), 'shock', .5, far=f, err=(.55, 1.0, 1.3, 2.6), nw=1.0, mid=minus(f, *cut[:mid])); bushing(p)
-
-
-def shoulder(p, prof): """Havalı gövdenin omzu: dövme başın üstüne oturan ayrı torna yüzü, bombesi düzgün parlar."""; rounds(p, prof, [prof[0], prof[2], prof[-2], prof[-1]], 'shock', 0, (36, 20, 13, 8), crease=34)
-
-
-def tank(p, z, r, y0, y1, belt=None, cap='shock'):
-    """Hazne: boru, (varsa) kuşak olukları, yuvarlak omuzlu kapak ve gaz supabı."""
-    b = [q for y in (belt or ()) for q in ((r, y - .9), (r - .9, y - .6), (r - .9, y + .6), (r, y + .9))]; rounds(p, [(r, y0), *b, *rings(r, (y0 + 12, y1 - 6)), (r - .6, y1 - 5.4), (r - .6, y1 - 4.6)], [(r, y0), (r, (y0 + y1) / 2), (r, y1 - 5)], 'shock', z, (30, 17, 12, 7))
-    dome_ = [(r - .6, y1 - 4.8), (r, y1 - 4.4), (r, y1 - 1.6), (r - 1.0, y1 + 1.2), (r - 3.4, y1 + 3.2), (r - 6.2, y1 + 4.0), (6.2, y1 + 4.2)]; rounds(p, [*dome_, (6.2, y1 + 3.0), (4.7, y1 + 3.0), (4.7, y1 + 6.4), (4.0, y1 + 7.0), (0, y1 + 7.0)], [(r, y1 - 5), (r, y1 - 1.4), (r - 3.0, y1 + 3.4), (0, y1 + 4.2)], cap, z, (30, 17, 12, 7), crease=34)
-
-
 # ---------------------------------------------------------------- baş ve ayarlar
 def sd_dials(p, y):
     """Super Duplex: mandallı halka, onun ortasında geniş hızlı ve dar yavaş sıkışma düğmesi, hepsi mavi ve tek eksende."""
@@ -85,11 +68,6 @@ def vva_body():
 
 
 # ---------------------------------------------------------------- mil yanı
-def coil_side(name, wheels, seat, spokes, arc, prof, lo, band):
-    p = M.Part(name + '.shaft'); p.opt = {'scale': .5}; shaft_eye(p, 13.0); y = 14.6
-    for i in range(wheels): rebound(p, 13.4 - .9 * i, y + 3.2 * i, h=4.2 if wheels == 1 else 2.8, n=14)
-    cup(p, seat, seat - 11.0, 12.4, spokes, arc)
-    rounds(p, [*rings(7.0, (18, 49, 60, 118)), (7.0, 134), (0, 134)], [(7.1, 18), (7.1, 80), (7.1, 134), (0, 134)], 'shaft', 0, (30, 16, 8, 5)); bumper(p, prof, lo, band); return p
 
 
 def sdc_shaft(): return coil_side('sdc', 1, 33.0, 8, 15, [(12.6, 36.5), (13.0, 39.1), (12.2, 41.9), (12.6, 43.9), (11.8, 47.1), (9.2, 48.9), (7.1, 49.1)], [(12.8, 36.5), (12.2, 46.5), (6.8, 49.1)], None)
@@ -108,12 +86,6 @@ def wire(name, rate):
     p = M.Part(name + '.yazi'); p.opt = {'scale': .3}; ph = SPR[name]['phase']  # marka bir sarımda, oran bir sonrakinde: ikisi de yandan tam okunur
     for left in (0, 1): coil_print(p, mark('rokko', 5.0), 5.0, at=side_turn(ph, 2, left), **SPR[name]); coil_print(p, word('dar', rate, 5.4, .08), 5.4, at=side_turn(ph, 3, left), **SPR[name])
     return p
-
-
-def rows(p, R, y, z, lines, far=0):
-    """Eksen boyunca okunan satırlar, iki yanda: (çizim, açı, malzeme); far. satır telefonda da kalır."""
-    for s in (1, -1):
-        for i, (g, a, mat, *up) in enumerate(lines): wrap(p, g, R, y, s * a, mat, z, i == far or bool(up) and mat != 'label', lift=up[0] if up else .12)
 
 
 def pig_print(name, lines): p = M.Part(name + '.yazih'); p.opt = {'scale': .08}; rows(p, 14.6 if name[0] == 's' else 16.8, *PIG[name], lines); return p
