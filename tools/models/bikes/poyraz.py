@@ -175,6 +175,6 @@ def _s(B, y, z, e): c, n = B.surf(*(B2 + V(y, z)), e); return F.vec(c)
 # ports: hortumun kadroya girdiği nokta ve dış yön; exit: arkada çıktığı kemik, nokta, yön; caliper: arka kaliperin dingile göre açısı;
 # post: sele borusu ağzı; shock: gövdenin bağlı olduğu uç, haznenin yanı (+1: alt yan), çatalın boyu (mil gözü P5'ten bu kadar önde)
 META = {'ports': {k: [_s(BODY, *q), [q[2] * .75, -.1, .65]] for k, q in PORT.items()}, 'exit': {'rear': ['arm', _s(CS, *EXIT['rear']), [.30, .42, -.86]], 'gear': ['arm', _s(CS, *EXIT['gear']), [-.42, -.12, -.90]]},
-        'caliper': .52, 'caliperBone': 'stay', 'post': {'r': .0154, 'top': F.vec(sp(.3755)), 'dir': F.vec(SDIR)}, 'shock': {'body': 'P6', 'pig': 1, 'yoke': YL}}
+        'caliper': .38, 'caliperBone': 'stay', 'post': {'r': .0154, 'top': F.vec(sp(.3755)), 'dir': F.vec(SDIR)}, 'shock': {'body': 'P6', 'pig': 1, 'yoke': YL}}
 LOOK = {'paint': ('#4a1596', .30, .6, 1), 'paintB': ('#141517', .3, .6, 1), 'weld': ('#5a2aa8', .42, .5, .8), 'anoC': ('#1a1b1e', .32, .85, 0)}
 VIEWS = lambda: F.side_views(o)
