@@ -60,7 +60,7 @@ export const ITEMS = [
   B('kackar', 'Santa Luz Drifter', 45000, 'Light, goes anywhere',
     { speed: 82, accel: 86, jump: 70, air: 70, susp: 74, agility: 82 }, { wheelR: 0.374, wheelRr: 0.356, wheelbase: 1.262, hta: 63.8, travelF: 0.17, travelR: 0.165, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#f24630', accent: '#3d0d2e', text: '#3d0d2e', fork: '#4d0a3a' }, 8),
   B('devran', 'Gigant Rein', 52000, 'Climbs well, descends better',
-    { speed: 85, accel: 84, jump: 74, air: 72, susp: 80, agility: 84 }, { wheelR: 0.374, wheelRr: 0.349, wheelbase: 1.247, hta: 63.9, travelF: 0.17, travelR: 0.16, disc: 0.22, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#c4c4cf', accent: '#33312d', text: '#26262b', fork: '#141517' }, 9),
+    { speed: 85, accel: 84, jump: 74, air: 72, susp: 80, agility: 84 }, { wheelR: 0.374, wheelRr: 0.349, wheelbase: 1.247, hta: 63.9, travelF: 0.17, travelR: 0.16, disc: 0.22, fork: 'single', shock: true, bars: 0.8, rise: 0.025, stem: 0.04 }, { frame: '#b9b8c5', accent: '#2c2a26', text: '#26262b', fork: '#141517' }, 9),
   B('ida', 'Kubik 220', 60000, 'Fastest on race day',
     { speed: 97, accel: 84, jump: 84, air: 82, susp: 96, agility: 82 }, { wheelR: 0.37, wheelRr: 0.352, wheelbase: 1.29, hta: 63, travelF: 0.203, travelR: 0.208, fork: 'dual', shock: true, bars: 0.8, rise: 0.02, stem: 0.05 }, { frame: '#1557f2', accent: '#17181c', fork: '#c9a03c', text: '#ffffff' }, 10),
 
