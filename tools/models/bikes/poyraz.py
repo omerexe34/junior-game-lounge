@@ -19,7 +19,7 @@ SL = .364; st = lambda y, d=0.0: .044 - SL * y + d * np.hypot(1, SL); sp = lambd
 T0 = H(L - .003, -.018); TAN = np.tan(np.radians(26)); top = lambda z, d=0.0: T0[0] - TAN * (T0[1] - z) - d  # üst borunun sırtı
 D1, D2, D3 = H(.004, -.060), V(.060, .106), V(-.031, .010); UP = (K.off(D2, D1, .066)[0], K.off(D2, D1, .078)[1]); up = lambda z: K.on(UP, z)  # alt borunun alt kenarı, üst kenarı
 SA = M.unit(P6 - P5); SN = V(0, SA[2], -SA[1]); YL = .120; sa = lambda t, n=0.0: P5 + SA * t + SN * n  # amortisör ekseni; YL: çatalın boyu
-FOOT = K.fil([K.hull((*P6[1:], .0145), (*b(top(.142, .036), .142)[1:], .005), (*b(top(.214, .036), .214)[1:], .005))], .004)  # amortisör ayağı: üst borudan sarkan üçgen
+FOOT = K.fil([K.hull((*P6[1:], .0145), (*b(top(.142, .036), .142)[1:], .005), (*b(top(.194, .037), .194)[1:], .006))], .006)  # amortisör ayağı: üst borudan sarkan üçgen
 
 
 def side():
@@ -46,8 +46,14 @@ def valley(y, z):
     t = ((y - VA[0]) * _vu[0] + (z - VA[1]) * _vu[1]) / np.linalg.norm(VB - VA); n = np.abs((y - VA[0]) * _vu[1] - (z - VA[1]) * _vu[0]); return _val(W, y, z) - np.interp(t, [-.10, .06, .50, 1.1, 1.6], [-.004, .0006, .0092, .0062, .0030]) + .30 * n  # pencerede sıfırdan başlar, kör uç bırakmaz
 
 
+RA, RB = at_dt(-.10, .0385) + B2, at_dt(.60, .0445) + B2; _ru = M.unit(RB - RA)  # alt borunun sırtı
+def flank(y, z):
+    """Alt borunun yanağı sırttan iki yana kırılır: üstü göğe, altı yere bakar. Sırttan uzakta (üst boru, sele borusu) kesmez."""
+    n = (y - RA[0]) * _ru[1] - (z - RA[1]) * _ru[0]; return _val(W, y, z) - np.interp(n, [-.045, 0, .034, .090], [.0104, 0, .0040, 0])
+
+
 FLUTE = shapely.Polygon([at_dt(*q) + B2 for q in ((-.012, .024), (.060, .025), (.070, .044), (.004, .044))]).buffer(-.004).buffer(.004)  # dipteki dövme oluk
-BODY = R(side(), W, .0024).ridge(at_dt(-.10, .0385) + B2, at_dt(.60, .0445) + B2, .045, .150).chamfer(CD, CC).pocket(FLUTE, .0030, 1.0, to=2).cut(valley, VL, to=2).tube(p2(h(0)), p2(h(L)), HR0, .012, HR1).tube(p2(sp(.17)), p2(sp(.3745)), .0181, .010).boss(p2(o.bb), .0245, HALF, to=3).boss(p2(P1), .0185, .0262).boss(p2(P4), .0172, .0218)
+BODY = R(side(), W, .0024).cut(flank, shapely.LineString([RA, RB])).chamfer(CD, CC).pocket(FLUTE, .0030, 1.0, to=2).cut(valley, VL, to=2).tube(p2(h(0)), p2(h(L)), HR0, .012, HR1).tube(p2(sp(.17)), p2(sp(.3745)), .0181, .010).boss(p2(o.bb), .0245, HALF, to=3).boss(p2(P1), .0185, .0262).boss(p2(P4), .0172, .0218)
 _pt, _pd = at_dt(.553, .060), at_dt(.528, .066); PORT = {'rear': (*_pt, 1), 'gear': (*_pt, -1), 'drop': (*_pd, -1)}  # hortumların kadroya girdiği yerler (y, z, yan)
 
 

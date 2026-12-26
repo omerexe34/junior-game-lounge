@@ -48,7 +48,7 @@ const ART = {
   },
   /** DR Ibex: alt boruyu boydan boya dolduran ad; dip siyah, boyaya harflerle aynı eğimde bir kesikle ve ince gümüş çizgiyle geçer. */
   poyraz(s, dt, tt, ss, b) {
-    s.poly([dt.at(-0.04, 0.0030), dt.at(0.60, 0.0081), dt.at(0.60, -0.06), dt.at(-0.04, -0.06)], '#004'); // alt borunun sırtın altında kalan yanağı bir ton koyu
+    s.poly([dt.at(-0.04, 0.0030), dt.at(0.60, 0.0081), dt.at(0.60, -0.06), dt.at(-0.04, -0.06)], '#005'); // alt borunun sırtın altında kalan yanağı bir ton koyu
     const cut = d => [b(0.050 + d, -0.10), b(0.158 + d, 0.200)]; s.poly([b(-0.10, -0.10), ...cut(0), b(-0.10, 0.20)]); s.poly([...cut(0.0025), ...cut(0.0050).reverse()], '#0f0');
     s.along('ibex', dt, 0.300, 0.0500, { slant: 0.10 }); s.along('dr', tt, 0.372, 0.0190); s.along('170', tt, 0.060, 0.0110);
   },
