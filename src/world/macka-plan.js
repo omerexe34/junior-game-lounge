@@ -1,36 +1,37 @@
 import { STAIRS } from './town-plan.js';
 import { clamp, lerp, smooth } from '../core/math.js';
 /**
- * Maçka'nın kâğıt üstündeki planı (three bağımsız, saf veri): şehrin doğusunda, yukarıdaki sokaktan sahile inen park merdiveni. Kırmızı tuğla, alçak ve geniş basamak.
+ * Maçka'nın kâğıt üstündeki planı (three bağımsız, saf veri): şehrin doğusunda, yukarıdaki sokaktan sahile dümdüz inen park. Kırmızı tuğla, alçak ve geniş basamak.
  *
- *   sokak 17.8 · alt basamak · koşu yokuşu · ÜÇ kol · iniş yokuşu · TEK kol · iniş yokuşu · ÜÇ kol · meydan · sahil yolu
+ *   sokak 17.9 · kapı ve rampa · yuvarlak meydan · ÜÇ kol · banklı teras · TEK kol · banklı teras · ÜÇ kol · gezinti yolu 2.6 · sahil yolu
  *
  * Ritim 3-1-3'tür. Kollar 14 cm basamaklıdır, üç kolun toplamı iki toplulukta da 12,8 m yol ve 4,2 m iniştir: ikisi aynı hızla atlanır. Her topluluğun dibi 6 m boyunca %8-10 iner,
- * son basamakları aşan bisiklet düz taşa çakılmaz; ardından 8 m düzlük, sonra yeni kalkış.
+ * son basamakları aşan bisiklet düz taşa çakılmaz; terasın kalanı düzdür: toparlan, pedalla, yeniden kalk. Banklar ve insanlar terasın iki kıyısında, orta 9 m hep boştur.
  */
 export const M_RISE = 0.14, M_RUN = 0.34;
-/** Sürüş ekseni; üst ve alt genişliğin dış kenarları (arazi düğümüne otursun diye çift sayı). KENAR: iki yandaki eğimli tuğla bordürün eni. */
-export const AXIS = 189, UST = [184, 194], ALT = [182, 198], KENAR = 0.45;
-const LAND = 1.3, STREET_Y = 17.78;
-let z = 66, y = STREET_Y; const parts = [];
+/** Sürüş ekseni; dış kenarlar (arazi düğümüne otursun diye çift sayı): merdiven, son kollar ile teras. KENAR: iki yandaki bordürün eni. RAMPA: kapıdaki rampanın kenarları, gerisi (doğusu) eski basamak. */
+export const AXIS = 189, UST = [184, 194], ALT = [182, 196], KAPI = [186, 196], KENAR = 0.45, RAMPA = [KAPI[0] + KENAR, 192.2];
+export const MEYDAN = { z: 73.5, r: 14.2 };
+const LAND = 1.3, STREET_Y = 17.9;
+export const STREET = { x0: 148, x1: 232, z0: 41, z1: 52, y: STREET_Y, axis: 46.4 };
+let z = STREET.z1, y = STREET_Y; const parts = [];
 /** Aşağı doğru dizilen parçalar. n basamak: kol; yoksa len metrede drop kadar inen tuğla zemin. e: [batı, doğu] dış kenarı. */
 const put = (id, e, n, len = n * M_RUN, drop = n * M_RISE) => { const w = e[1] - e[0] - 2 * KENAR, x = (e[0] + e[1]) / 2; parts.push({ id, kind: n ? 'flight' : 'land', x, z: z + len / 2, z0: z, z1: z + len, yaw: 0, w, len, y, yTop: y, yBot: y - drop, steps: n, rise: M_RISE, run: M_RUN, e }); z += len; y -= drop; };
-put('m0', UST, 6);
-put('', UST, 0, 16, 1.6); put('', UST, 0, 2, 0);
+put('kapi', KAPI, 0, 10, 1.5); put('meydan', [175, 203], 0, 25, 0.9);
 for (const n of [10, 0, 10, 0, 10]) put('m1', UST, n, n ? undefined : LAND, n ? undefined : 0);
-put('m1son', UST, 0, 6, 0.6); put('', UST, 0, 8, 0.12);
+put('m1son', ALT, 0, 6, 0.6); put('teras', ALT, 0, 9, 0.16);
 put('m2', UST, 10);
-put('m2son', UST, 0, 6, 0.6); put('', UST, 0, 8, 0.12);
+put('m2son', ALT, 0, 6, 0.6); put('teras', ALT, 0, 9, 0.16);
 put('m3', UST, 11); put('m3', ALT, 0, LAND, 0); put('m3', ALT, 7); put('m3', ALT, 0, LAND, 0); put('m3', ALT, 12);
-put('m3son', ALT, 0, 6, 0.48); put('', ALT, 0, 24, 0.72);
-export const PARTS = parts, FOOT_Z = z, STREET = { x0: 148, x1: 232, z0: 55, z1: 66, y: STREET_Y, axis: 60.4 };
+put('m3son', ALT, 0, 6, 0.48); put('gezinti', ALT, 0, 30, 1);
+export const PARTS = parts, FOOT_Z = z;
 /** town-plan.js STAIRS ile aynı biçim: yardım, zincir ve harita bunları kasabanın merdivenleri gibi okur. */
-export const MACKA_STAIRS = ['m0', 'm1', 'm2', 'm3'].map(id => { const p = parts.filter(q => q.id === id), a = p[0], b = p.at(-1), w = Math.min(...p.map(q => q.w)); return { id, name: 'Maçka', x: AXIS, z: a.z0, w, y: a.yTop, yb: b.yBot, yaw: 0, run: M_RUN, go: p.map(q => q.steps || { land: q.len }), _parts: p, bottom: { x: AXIS, z: b.z1, y: b.yBot, yaw: 0 } }; });
+export const MACKA_STAIRS = ['m1', 'm2', 'm3'].map(id => { const p = parts.filter(q => q.id === id), a = p[0], b = p.at(-1), w = Math.min(...p.map(q => q.w)); return { id, name: 'Maçka', x: AXIS, z: a.z0, w, y: a.yTop, yb: b.yBot, yaw: 0, run: M_RUN, go: p.map(q => q.steps || { land: q.len }), _parts: p, bottom: { x: AXIS, z: b.z1, y: b.yBot, yaw: 0 } }; });
 /** Topluluğun dibindeki iniş yokuşu da o merdivenden sayılır (game/zincir.js): üçünü birden aşan, basamağa değmeden de merdivene inmiştir. */
 export const TAILS = parts.filter(p => p.id.endsWith('son')).map(p => ({ ...p, id: p.id.slice(0, 2) }));
 
-/** Yukarıdaki sokağın apartmanları, batıdan doğuya bitişik. */
-export const MACKA_HOUSES = []; { let x = 150; for (const [w, floors] of [[13, 5], [12.4, 6], [14.6, 5], [12.8, 6], [13.6, 5], [12.6, 5]]) { MACKA_HOUSES.push({ x: x + w / 2, z: 49.6, w, d: 10.4, floors }); x += w + 0.4; } }
+/** Yukarıdaki sokağın apartmanları, batıdan doğuya bitişik. Kapının tam karşısındaki köşesi yuvarlak krem apartmandır. */
+export const MACKA_HOUSES = []; { let x = 150; for (const [w, floors, wall, trim, shop] of [[14.6, 5, '#e6e6e1', '#b9bbb8', 'FLOWERS'], [16.4, 5, '#d79a6d', '#e9dcc8', 'BAKERY'], [14.4, 5, '#f0e8d8', '#cfc4b0', 'CAFE'], [12.4, 6, '#e4ded2', '#b7b0a2', 'BOOKS'], [13, 5, '#dfe3e3', '#aeb5b6', null], [10.4, 6, '#efdcc0', '#c5b394', null]]) { MACKA_HOUSES.push({ x: x + w / 2, z: 35.6, w, d: 10.4, floors, wall, trim, shop }); x += w + 0.4; } }
 /** Bütün merdivenler: kasabanınkiler ve Maçka. Yardım, zincir ve harita bunu okur; ev ve sokak düzeni yalnız kasabanınkini. */
 export const ALL_STAIRS = [...STAIRS, ...MACKA_STAIRS];
 
@@ -38,35 +39,37 @@ export const ALL_STAIRS = [...STAIRS, ...MACKA_STAIRS];
 const LINE = [[STREET.z0, STREET_Y], ...parts.map(p => [p.z0, p.yTop]), [z, y]];
 /** Yolun ortasının kotu; merdivende basamakların burun çizgisi. */
 export function surfY(q) { if (q <= LINE[0][0]) return LINE[0][1]; for (let i = 1; i < LINE.length; i++) if (q <= LINE[i][0]) { const [a, b] = LINE[i - 1], [c, d] = LINE[i]; return lerp(b, d, (q - a) / (c - a)); } return LINE.at(-1)[1]; }
-/** O z'de tuğlanın dış kenarları. */
-export const edges = q => (parts.find(p => q < p.z1) || parts.at(-1)).e;
+/** O z'de tuğlanın dış kenarları. Meydan yuvarlaktır: kapıya ve ilk basamağa doğru daralır. */
+export function edges(q) { const p = parts.find(p => q < p.z1) || parts.at(-1); if (p.id !== 'meydan') return p.e; const h = Math.max(5, Math.sqrt(Math.max(0, MEYDAN.r ** 2 - (q - MEYDAN.z) ** 2))); return [AXIS - h, AXIS + h]; }
+/** Taşın araziye oturduğu yerler (meydan ile gezinti yolu): düğümler gömülmez, taşın birkaç santim altında durur. */
+const flush = q => (q > 63 && q < 85.5) || q > FOOT_Z - 30;
 const bez = (a, b, c, n) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [0, 1].map(k => (1 - t) ** 2 * a[k] + 2 * t * (1 - t) * b[k] + t * t * c[k]); });
 /** Yol: eksen noktaları ve kotu, y0'dan y1'e eşit iner. */
 const way = (P, y0, y1) => { let l = 0; const at = P.map((p, i) => (l += i ? Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0)); return P.map(([x, q], i) => ({ x, z: q, y: lerp(y0, y1, at[i] / l) })); };
 const row = (x0, x1, q, n) => Array.from({ length: n + 1 }, (_, i) => [lerp(x0, x1, i / n), q]);
-/** Old Town sokağının ucundan yukarıdaki sokağa inen yol, sokağın kendisi ve meydandan limana giden sahil yolu. */
-const LANE = [{ x: 106, z: 79.6, y: 24.7 }, ...way([...bez([111.4, 79.6], [119, 79], [127, 69], 5), ...bez([127, 69], [133, 61], [148, STREET.axis], 5).slice(1)], 24.7, STREET_Y)], TOP = way(row(148, 232, STREET.axis, 21), STREET_Y, STREET_Y), SHORE = way([...row(110, 150, 167, 10), ...bez([150, 167], [166, 167], [183, 164], 5).slice(1)], 2.6, surfY(164));
+/** Sahil yolunun parka girdiği yer: batı kenarda bordür ve çit burada kesilir. */
+export const GIRIS = [160.5, 167.5];
+/** Old Town sokağının ucundan yukarıdaki sokağa inen yol, sokağın kendisi ve gezinti yolundan limana giden sahil yolu. */
+const LANE = [{ x: 106, z: 79.6, y: 24.7 }, ...way([...bez([111.4, 79.6], [120, 79], [127, 66], 5), ...bez([127, 66], [134, 51], [148, STREET.axis], 5).slice(1)], 24.7, STREET_Y)], TOP = way(row(148, 232, STREET.axis, 21), STREET_Y, STREET_Y), SHORE = way([...row(110, 150, 167, 10), ...bez([150, 167], [166, 167], [183, 164], 5).slice(1)], 2.6, surfY(164));
 export const MACKA_ROADS = [{ pts: LANE, w: 5, mat: 'cobble' }, { pts: TOP, w: 6.4, mat: 'asphalt' }, { pts: SHORE, w: 5, mat: 'cobble' }];
 function nearRoad(x, q) { let d = 1e9, h = 0; for (const { pts } of [MACKA_ROADS[0], MACKA_ROADS[2]]) for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (q - a.z) * dz) / (dx * dx + dz * dz), 0, 1), e = Math.hypot(x - a.x - dx * t, q - a.z - dz * t); if (e < d) { d = e; h = lerp(a.y, b.y, t); } } return { d, h }; }
-/** Park vadisi: tuğlanın iki yanında çimen yükselir, sırtı aşınca kendi tepesine karışır. İçeriden bakan yalnız parkı görür. */
+/** Park vadisi: tuğlanın iki yanında önce düz çimen, sonra yükselen yamaç; sırtı aşınca kendi tepesine karışır. İçeriden bakan yalnız parkı görür. */
 export function bankY(x, q, base) {
-  const [a, b] = edges(q), d = Math.max(a - x, x - b), p = surfY(q), sag = x > b, k = smooth(60, 72, q) * smooth(180, 160, q), y = p + 0.1 + k * (sag ? 3.4 : 2.8) * smooth(0.5, sag ? 15 : 21, d);
-  return lerp(y, base, Math.max(smooth(24, 44, d), smooth(173, 184, q)));
+  const [a, b] = edges(q), d = Math.max(a - x, x - b), k = smooth(54, 74, q) * smooth(184, 168, q), y = surfY(q) + 0.1 + k * 3 * smooth(2, 17, d);
+  return lerp(y, base, Math.max(smooth(22, 42, d), smooth(177, 188, q)));
 }
 function nodeY(x, q, y) {
   const r = nearRoad(x, q), S = STREET;
   if (x >= 140) {
-    if (q <= S.z1 && q >= 50) { const out = Math.max(S.x0 - x, x - S.x1, 0), h = lerp(S.y, y, smooth(0, 10, out)); y = q < S.z0 - 1 ? lerp(y, h, smooth(50, 54, q)) : h; } // sokak düzlüğü; evlerin arkasında yamaç başlar
-    else if (q > S.z1) { const [a, b] = edges(q - 0.01), [a1, b1] = edges(q + 0.01), lo = Math.max(a, a1), hi = Math.min(b, b1), all = Math.min(a, a1) < x && x < Math.max(b, b1); y = q > FOOT_Z ? lerp(surfY(q) - 0.02, y, Math.max(smooth(174, 186, q), smooth(24, 44, Math.max(a - x, x - b)))) : bankY(x, q, y); if (q < FOOT_Z && ((x > lo && x < hi) || all)) return surfY(q) - (q > 171 ? 0.04 : 0.7); } // tuğlanın altındaki düğümler gömülür, meydanın ucunda araziye oturur
+    if (q <= S.z1 && q >= 22) { const out = Math.max(S.x0 - x, x - S.x1, 0), h = lerp(S.y, y, smooth(0, 10, out)); y = q < 31 ? lerp(y, h, smooth(22, 31, q)) : h; } // sokak düzlüğü; evlerin arkasında yamaç başlar
+    else if (q > S.z1) { const [a, b] = edges(q - 0.01), [a1, b1] = edges(q + 0.01), lo = Math.max(a, a1), hi = Math.min(b, b1), all = Math.min(a, a1) < x && x < Math.max(b, b1); y = bankY(x, q, y); if (q < FOOT_Z && ((x > lo && x < hi) || all)) return surfY(q) - (flush(q) ? 0.06 : 0.7); } // tuğlanın altındaki düğümler gömülür
   }
   return r.d < 9 && x > 111 ? lerp(r.h, y, smooth(3, 9, r.d)) : y; // yolun iki yanı 3 m düz
 }
-/** Parkın içinde hava kapalıdır, resimdeki gibi (environment.js setGrey): 1 içeride, dışarıya doğru 0. */
-export const mood = (x, q) => smooth(142, 162, x) * smooth(240, 224, x) * smooth(48, 58, q) * smooth(188, 174, q);
-const A = { x0: 112, x1: 262, z0: 50, z1: 186 }, brick = (x, q, pad = 0) => { if (q < STREET.z1 - 3 - pad || q > FOOT_Z + pad) return false; const [a, b] = edges(q); return x > a - pad && x < b + pad; };
+const A = { x0: 112, x1: 262, z0: 22, z1: 188 }, brick = (x, q, pad = 0) => { if (q < STREET.z1 - 3 - pad || q > FOOT_Z + pad) return false; const [a, b] = edges(q); return x > a - pad && x < b + pad; };
 /** Kurulum sözleşmesi: docs/MIMARI.md "Dünya modülleri". Kasabadan SONRA gelir: ikisi 112..134 arasında aynı yamacı paylaşır. */
 export const mackaPlan = () => ({
   mods: [{ bounds: A, fn: nodeY }],
   surfaces: [{ bounds: { ...A, x0: 113 }, fn: (x, q) => { if (brick(x, q)) return 'cobble'; if (q < STREET.z1 && q > STREET.z0 - 1 && x > STREET.x0 - 2 && x < STREET.x1 + 2) return Math.abs(q - STREET.axis) < 3.2 ? 'asphalt' : 'cobble'; return nearRoad(x, q).d < 2.6 ? 'cobble' : null; } }],
-  avoid: [(x, q) => (x > 144 && x < 238 && q > 40 && q < 180) || (x > 108 && x < 190 && nearRoad(x, q).d < 5)],
+  avoid: [(x, q) => (x > 144 && x < 238 && q > 26 && q < 188) || (x > 108 && x < 190 && nearRoad(x, q).d < 5)],
 });
