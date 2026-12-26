@@ -57,7 +57,7 @@ export function createRide(M, bike, { hub: hubOf = null, hubVol = () => 1 } = {}
       if (ride) wheel = touch ? v : wheel * Math.exp(-0.35 * dt); else wheel *= Math.exp(-(crash ? 0.7 : 6) * dt); const legs = touch && P.pedaling && !(P.stair?.k > 0.3 || P.pitch <= -0.16 || P.manual >= 0.1), spin = (ride && !legs && !(touch && P.brake > 0.85)) || crash ? wheel : 0;
       // Tuşa basılı olsa da bacaklar basamakta, dik inişte, tek tekerde ve havada durur (game/avatar.js cranks): göbek o zaman da boştadır. Durunca kollar yere paralele geri çevrilir, dişler bir an daha hızlı geçer.
       if (hubOf) hub.use(hubOf()); const back = ride && coast > 0.1 ? Math.max(0, level) * 9 * Math.exp(-9 * (coast - 0.1)) * GEAR : 0;
-      const free = spin + back, gH = free > 0.12 ? ear * hubVol() * hubGain(free) * (air ? HUB.air : crash ? HUB.crash : stepping ? HUB.steps : HUB.roll) : 0; hub.set(free, gH);
+      const free = spin + back, gH = free > 0.12 ? hubVol() * hubGain(free) * (air ? HUB.air : crash ? HUB.crash : stepping ? HUB.steps : HUB.roll) * ear : 0; hub.set(free, gH);
       if (legs) { if (coast > 0.15) hub.clack(hubVol() * HUB.clack * smooth(0, 1, coast) * (0.6 + 0.4 * sat(v / 8))); coast = 0; level = P.crank - Math.round(P.crank / Math.PI) * Math.PI || 0; } else coast += dt; // tırnaklar dişe oturdu: kısa bir duraklamadan sonra vuruş hafiftir
       chain.set(legs ? 0.15 * ear * (0.12 + 0.88 * Math.cos(P.crank || 0) ** 2) * sat(0.35 + v / 9) : 0, clamp(0.6 + v * 0.06, 0.6, 1.4), 1700 + v * 90, 0.02);
       // Zincir vurması: bozuk zeminde ara sıra
