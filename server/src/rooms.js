@@ -45,7 +45,7 @@ export function createRooms({ scores, now = () => performance.now(), random = Ma
     const k = ++room.beat; for (const r of room.riders) {
       if (!r.link?.open || r.away) continue; let n = 0; const wide = (k + r.seat) % SPARSE === 0;
       for (const q of room.riders) if (q !== r && q.beat && (r.fresh || (q.beat === k && Math.hypot(q.x - r.x, q.z - r.z) < FAR) || wide && q.beat > k - SPARSE)) pick[n++] = q;
-      r.fresh = false; if (!n) continue; const b = Buffer.allocUnsafe(HEAD + n * (SIZE + 1)); b[0] = STATES; put32(b, 1, t); b[5] = n; for (let i = 0, o = HEAD; i < n; i++, o += SIZE + 1) { b[o] = pick[i].seat; b.set(pick[i].state, o + 1); } r.link.bytes(b);
+      r.fresh = false; if (!n) continue; const b = new Uint8Array(HEAD + n * (SIZE + 1)); b[0] = STATES; put32(b, 1, t); b[5] = n; for (let i = 0, o = HEAD; i < n; i++, o += SIZE + 1) { b[o] = pick[i].seat; b.set(pick[i].state, o + 1); } r.link.bytes(b);
     } pick.length = 0;
   }
   function chores(t) {
@@ -69,7 +69,7 @@ export function createRooms({ scores, now = () => performance.now(), random = Ma
     /** Bağlanan oyuncu. back: bağlantısı kopmuştu, yeri duruyorsa oraya döner. Aynı hesabın eski bağlantısı kapanır. */
     hello(user, { map, wear, back }, link) {
       let r = people.get(user.id); if (r?.link) { r.link.bye('elsewhere'); r.link = null; } if (r?.room && (!back || r.map !== map)) leave(r);
-      if (!people.has(user.id)) people.set(user.id, r = { user: user.id, id: user.pub, room: null, seat: 0, state: Buffer.alloc(SIZE), beat: 0, x: 0, z: 0, heard: 0, gone: 0 }); Object.assign(r, { link, map, wear, name: user.name, away: false, fresh: true, moved: now() });
+      if (!people.has(user.id)) people.set(user.id, r = { user: user.id, id: user.pub, room: null, seat: 0, state: new Uint8Array(SIZE), beat: 0, x: 0, z: 0, heard: 0, gone: 0 }); Object.assign(r, { link, map, wear, name: user.name, away: false, fresh: true, moved: now() });
       say(r, { t: 'hello', me: { id: r.id, name: r.name, guest: !user.pass }, now: Math.round(now()), online: this.live() }); if (r.room) { say(r, view(r.room, r, true)); tell(r.room, { t: 'in', r: face(r) }, r); } return r;
     },
     /** Bağlantı koptu: yeri bir süre durur. */
