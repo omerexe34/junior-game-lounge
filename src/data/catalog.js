@@ -22,6 +22,7 @@ export const SLOTS = [
   { id: 'pedals', name: 'Pedals', group: 'parca' },
   { id: 'helmet', name: 'Helmet', group: 'koruma' },
   { id: 'goggles', name: 'Goggles', group: 'koruma' },
+  { id: 'camera', name: 'Camera|on the helmet', group: 'koruma' },
   { id: 'armor', name: 'Chest guard', group: 'koruma' },
   { id: 'pads', name: 'Knee pads', group: 'koruma' },
   { id: 'jersey', name: 'Jersey', group: 'kiyafet' },
@@ -128,6 +129,13 @@ export const ITEMS = [
   { slot: 'goggles', id: 'go_altin', name: '99% Armeda, Gold', price: 1900, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#17181c', arm: '#17181c', accent: '#e0a526', lens: ['#d9951a', '#fff0a0'], strap: ['#f3f2ec', '#17181c', '#e0a526'] },
   { slot: 'goggles', id: 'go_alev', name: '99% Armeda, Ember', price: 2100, desc: 'Frameless mirror lens', style: 'goggle', model: 'armeda', frame: '#ff4a1c', arm: '#ff4a1c', accent: '#17181c', lens: ['#e8301a', '#b03cff'], strap: ['#ff4a1c', '#ffffff', '#17181c'] },
 
+  // Aksiyon kameraları: yalnız tam kaska takılır, sürüşü değiştirmez (models/gear/aksiyon.js, game/kask-kayit.js). colors: [gövde, ön yüz, mercek çevresi]; yazi: öndeki ad
+  { slot: 'camera', id: 'ca_yok', name: 'No camera', price: 0, style: 'none' },
+  { slot: 'camera', id: 'ca_mini', name: 'Instant 360 Mini', price: 600, desc: 'Films your rides, thumb size', style: 'cam', model: 'mini', colors: ['#f1f1ee', '#f1f1ee', '#1b1d21'], yazi: 'INSTANT', ink: '#8d9299' },
+  { slot: 'camera', id: 'ca_hero12', name: 'Goride Hero 12 White', price: 1200, desc: 'Films your rides, square lens', style: 'cam', model: 'hero', colors: ['#eceeef', '#e3e5e7', '#1a1c20'], yazi: 'GORIDE', ink: '#2a62c9' },
+  { slot: 'camera', id: 'ca_osmo', name: 'DGI Osmo Act 5', price: 1600, desc: 'Films your rides, wide front screen', style: 'cam', model: 'osmo', colors: ['#3a3d42', '#2c2e33', '#17181b'], yazi: 'DGI', ink: '#c9ccd1' },
+  { slot: 'camera', id: 'ca_hero13', name: 'Goride Hero 13', price: 2000, desc: 'Films your rides, square lens', style: 'cam', model: 'hero', colors: ['#26282c', '#1d1f23', '#121316'], yazi: 'GORIDE', ink: '#e9ebee' },
+  { slot: 'camera', id: 'ca_ace', name: 'Instant 360 Ace', price: 2500, desc: 'Films your rides, big round lens', style: 'cam', model: 'ace', colors: ['#222428', '#191b1e', '#2e3036'], yazi: 'INSTANT 360', ink: '#d7ff2e' },
   // style: 'none' | 'vest' (forma altı ince yelek) | 'chest' (forma üstü sert göğüslük) | 'suit' (omuz+dirsek dahil)
   { slot: 'armor', id: 'ar_yok', name: 'Göğüslüksüz', price: 0, style: 'none', guard: 0 },
   { slot: 'armor', id: 'ar_yelek', name: 'İnce yelek', price: 1100, desc: 'Köpük dolgu, forma altına', style: 'vest', guard: 10, colors: ['#26292e', '#5a6068'] },
@@ -186,9 +194,9 @@ export const ITEMS = [
 export const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 /** Ön tekerin düşey yolu (m). travelF çatalın kendi ekseni boyuncadır; eksen yatık olduğu için teker ondan az yükselir. */
 export const frontTravel = g => g.travelF * Math.sin((g.hta || 64) * Math.PI / 180);
-export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit', goggles: 'go_seffaf', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
+export const DEFAULT_LOADOUT = { bike: 'marti', ...FACTORY, helmet: 'he_transit', goggles: 'go_seffaf', camera: 'ca_yok', armor: 'ar_yok', pads: 'pa_yok', jersey: 'je_tisort', pants: 'pt_junior', gloves: 'gl_yok', shoes: 'sh_spor' };
 /** Başlangıç ekranındaki sürücü ve test için tam donanım: tabelanın sarısı ve mavisi. */
-export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, helmet: 'he_dh_yaris', goggles: 'go_mavi', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
+export const PRO_LOADOUT = { bike: 'kartal', ...FACTORY, helmet: 'he_dh_yaris', goggles: 'go_mavi', camera: 'ca_yok', armor: 'ar_beyaz', pads: 'pa_beyaz', jersey: 'je_junior', pants: 'pt_mavi', gloves: 'gl_kor', shoes: 'sh_dh_beyaz' };
 
 /** Bisikletin fabrikadan gelen freni, lastiği ya da göbeği; öteki yuvalarda fabrika parçasının kendisi. */
 export const stock = (bike, slot) => byId[bike.kit.find(p => byId[p].slot === slot) || (slot === 'hub' ? stockHub(bike) : FACTORY[slot])];
@@ -202,6 +210,9 @@ export const choices = (bike, slot) => ITEMS.filter(i => i.slot === slot && (i.i
 
 /** l donanımında bisiklet id olunca takılacaklar: parçalar bisiklette kalır, binilen bisikletin kendi kurulumu (build, yoksa fabrika) gelir. */
 export const withBike = (l, id, build) => ({ ...l, ...FACTORY, ...build, bike: id });
+
+/** Takılı kamera: yalnız tam kaskın çenesinde durur, açık kaskta sahibinde bekler. Yoksa null. */
+export function kamerali(l) { const c = worn(l, 'camera'); return c.style !== 'none' && worn(l, 'helmet').style === 'full' ? c : null; }
 
 /** Kuşanılanlardan sürüş istatistikleri (0..100; iyi bisiklete iyi parça az aşabilir). calm 0..1: merdivenin ne kadarı ellere gelmeden yutulur. Fizik ve garajdaki çubuklar bunu kullanır. */
 export function deriveStats(l) {

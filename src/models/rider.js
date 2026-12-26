@@ -13,7 +13,7 @@ import { image } from './images.js';
 import { Lights, WORLD, carry } from './lite-light.js';
 import { isLite, liteCloth, liteGear, liteRiderDepth, paintGear, riderBones } from './lite-model.js';
 import { Palette } from './model-material.js';
-import { pack } from './packs.js';
+import { pack as open } from './packs.js';
 import { SoftBuilder } from './rider-build.js';
 import { clothMaterial, gearMaterial, riderDepth } from './rider-material.js';
 import { Pose } from './rider-pose.js';
@@ -22,7 +22,7 @@ import { Own, eyeParts, sortOwn } from './rider-own.js';
 import { B, BIND, Rig, SKIN_COUNT } from './rider-rig.js';
 import { growRider } from './rider-scale.js';
 
-const GEAR = ['helmet', 'goggles', 'armor', 'pads', 'jersey', 'pants', 'gloves', 'shoes'], LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 3] }, hasDOM = typeof document !== 'undefined'; // [vitrin, oyun]
+const GEAR = ['helmet', 'goggles', 'camera', 'armor', 'pads', 'jersey', 'pants', 'gloves', 'shoes'], LEVEL = { high: [0, 1], mid: [0, 2], low: [1, 3] }, hasDOM = typeof document !== 'undefined'; // [vitrin, oyun]
 /** Loadout kimliklerini katalog kayıtlarına çevirir; doğrudan kayıt nesnesi de verilebilir. */
 const resolve = l => Object.fromEntries(GEAR.map(s => { const v = l?.[s]; return [s, (v && typeof v === 'object' ? v : byId[v]) || byId[DEFAULT_LOADOUT[s]]]; }));
 /** Zırhın altında ezilen ya da yeleğin üstünde kabaran forma biçimi. */
@@ -32,6 +32,7 @@ const PANTS = { jean: 'jean', short: 'sort', dh: 'dh' };
 const jerseyFlap = g => ({ vest: 0.2, chest: 0.2, suit: 0.14 })[g.armor.style] || 1, pantsFlap = g => (g.pads.style === 'none' ? 1 : 0.2);
 
 const STAND = [0.25, 0.80], _up = new Vector3(), _leg = new Vector3();
+const pack = p => (typeof p === 'string' ? open(p) : p); // paketini kendi kuran parça (aksiyon.js)
 let skinTex = null;
 function skinTexture() { if (skinTex || !hasDOM) return skinTex; const t = skinTex = new Texture(), r = image('ten'); t.colorSpace = SRGBColorSpace; t.flipY = false; t.anisotropy = 4; r.ready.then(b => { if (b) { t.image = b; t.needsUpdate = true; } }); return onceTexture(t); }
 
@@ -60,7 +61,7 @@ class Art {
   show() { if (this.seen !== this.key) { this.seen = this.key; this.map.needsUpdate = true; } }
   dispose() { this.map?.dispose(); }
 }
-const ITEM = { kask: 'helmet', kaskb: 'helmet', kaskc: 'helmet', gozluk: 'goggles', koruma: 'armor', diz: 'pads', eldiven: 'gloves', ayak: 'shoes' };
+const ITEM = { kask: 'helmet', kaskb: 'helmet', kaskc: 'helmet', gozluk: 'goggles', aksiyon: 'camera', koruma: 'armor', diz: 'pads', eldiven: 'gloves', ayak: 'shoes' };
 
 /**
  * opts: lod 0 | 1 (tek ağ, dokusuz), look {skin, hair, eyes}, quality {level}, game: oyun kamerasına göre bir düzey sade. shade: gölgeyi düşüren sade kopyanın düzeyi (oyunda 3; 0: kopya yok). Kumaş yalnız oyunda kopyadandır; vitrinde ayakta durur, kendi biçimiyle gölge düşürür.
