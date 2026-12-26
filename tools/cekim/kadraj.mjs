@@ -19,10 +19,10 @@ const TAM_SIYAH = { ...GUC, helmet: 'he_karbon', goggles: 'go_altin', armor: 'ar
 
 /** Yükleme resimleri: 20:9. at: 16:9 ve tablette kırpılırken tutulan yer. Oyunun adı sol üstte, ilerleme sol altta durur: sürücü ortanın sağında. */
 export const ACILIS = [
-  { atla: 'zip4', at: 0.45, kilik: TAM_SIYAH, saat: 17, c: { a: -45, r: 4.2, h: 0, fov: 40, x: 0.66, y: 0.5 } },
-  { atla: 'over3', at: 0.5, kilik: TAM_KOR, saat: 17.5, c: { a: 45, r: 4.2, h: -0.3, fov: 40, x: 0.67, y: 0.5 } },
-  { atla: 'macka1', at: 0.5, kilik: TAM_DENIZ, saat: 17, c: { a: -45, r: 4.3, h: 0, fov: 40, x: 0.66, y: 0.5 } },
-  { atla: 'high5', at: 0.45, kilik: TAM_BEYAZ, saat: 17, c: { a: 40, r: 4.3, h: -0.3, fov: 40, x: 0.66, y: 0.5 } },
+  { atla: 'zip4', at: 0.45, kilik: TAM_SIYAH, saat: 17, at: '70% 50%', c: { a: -45, r: 4.2, h: 0, fov: 40, x: 0.66, y: 0.5 } },
+  { atla: 'over3', at: 0.5, kilik: TAM_KOR, saat: 17.5, at: '72% 50%', c: { a: 45, r: 4.2, h: -0.3, fov: 40, x: 0.67, y: 0.5 } },
+  { atla: 'macka1', at: 0.5, kilik: TAM_DENIZ, saat: 17, at: '70% 50%', c: { a: -45, r: 4.3, h: 0, fov: 40, x: 0.66, y: 0.5 } },
+  { atla: 'high5', at: 0.45, kilik: TAM_BEYAZ, saat: 17, at: '70% 50%', c: { a: 40, r: 4.3, h: -0.3, fov: 40, x: 0.66, y: 0.5 } },
 ];
 
 /** Hatlar kendi kimliğiyle, meydanlar 'm_' önekiyle: 16:9. */
