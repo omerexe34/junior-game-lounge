@@ -20,12 +20,12 @@ import { SEAT_COLOR, createTags } from './other-tags.js';
  * Ağa bağlı değildir: net yerine { room: true, seats: 16, riders: Map(yer -> { s, id, name, wear, look, call, hidden, track: { n: 1, shown: 0..1, view } }) } verilebilir (view'in alanları net/remotes.js'te;
  * wear net/wear.js wearOf ile). source(s) sürerken kaynağı değiştirir; kaynakta biri girip çıkınca ya da adı değişince bus.emit('net') denir. Aynı anda tek createOthers olur (view.others onundur).
  */
-const NEAR = 15, TINY = 32, HOLD = 19, POSES = 4, DOLLS = 2, MODELS = { low: 12, mid: 20, high: 24 }, FINE = { low: 3, mid: 3, high: 10 }, FADE = 5, SEEN = { low: 60, mid: 95, high: 150 }; // HOLD: tam modelini bırakacağı uzaklık; DOLLS: aynı anda savrulan beden
+const NEAR = 15, TINY = 32, HOLD = 19, POSES = 4, DOLLS = 2, MODELS = { lean: 8, low: 10, mid: 20, high: 24 }, FINE = { low: 2, mid: 3, high: 10 }, FADE = 5, SEEN = { low: 60, mid: 95, high: 150 }; // HOLD: tam modelini bırakacağı uzaklık; DOLLS: aynı anda savrulan beden
 const BUSY = 1.5, CALM = 5, STILL = 10, WAIT = 1.2, REST = 1; // ms: sürerken, dururken, menüdeyken kuruluma ayrılan süre; sn: tam model, bu kadar yakında kalana hazırlanır; oyuncu bu kadar durunca başlanır
 
 export function createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }) {
   const desk = quality.level === 'high', deck = { height: (x, z, y, o) => { const h = ground.height(x, z, y, o); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, o) => ground.collide(x, z, r, lo, hi, o) };
-  const list = [], free = [], slots = [], seats = net.seats + 1, eye = new THREE.Vector3(), chest = new THREE.Vector3(), way = new THREE.Vector3(), top = new THREE.Vector3(), reach = SEEN[quality.rich ? 'high' : quality.level] || SEEN.mid, tags = createTags(scene, seats), most = MODELS[quality.level] || MODELS.mid, fine = FINE[quality.level] || FINE.mid; let from = net, job = null, suit = null, ready = false, plain = null, opening = false, dolls = 0, dirty = true, rest = 0, slept = false, W = innerWidth, H = innerHeight;
+  const list = [], free = [], slots = [], seats = net.seats + 1, eye = new THREE.Vector3(), chest = new THREE.Vector3(), way = new THREE.Vector3(), top = new THREE.Vector3(), reach = SEEN[quality.rich ? 'high' : quality.level] || SEEN.mid, tags = createTags(scene, seats), most = MODELS[quality.lean ? 'lean' : quality.level] || MODELS.mid, fine = FINE[quality.level] || FINE.mid; let from = net, job = null, suit = null, ready = false, plain = null, opening = false, dolls = 0, dirty = true, rest = 0, slept = false, W = innerWidth, H = innerHeight;
   bus.on('net', () => { dirty = true; }); addEventListener('resize', () => { W = innerWidth; H = innerHeight; });
   /** Haritaların okuduğu işaretler; nesneler saklanır, dizi yerinde yenilenir. */
   const marks = []; const shades = view.others = [];
