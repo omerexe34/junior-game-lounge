@@ -4,6 +4,7 @@ import { createFrustum } from '../core/frustum.js';
 import { t } from '../i18n/index.js';
 import { phonePath, SHARED, worldMaterial } from '../world/materials.js';
 import { clothAtlas, paintAtlas, CLOTH, INK } from './markers-art.js';
+import { cogGeometry } from './cog.js';
 
 /**
  * Dünya içi işaretler: yere krem boyayla çizilmiş resimler, altın dişliler, hedefin bayrakları, süren yarışın takları.
@@ -79,17 +80,6 @@ class NearIndex {
     for (let k = 0; k < I.length; k++) { const i = I[k]; if ((i.x - x) ** 2 + (i.z - z) ** 2 > this.range2 || (sight && !sight.sees(i.x, i.y, i.z, i.size + 5))) continue; for (let q = i.a; q < i.b; q++) o[n++] = src[q]; } // 5 m: iki yenileme arasında alınan yol
     this.range.count = n; this.attr.updateRanges.length = 0; this.attr.updateRanges.push(this.range); this.attr.needsUpdate = n > 0; this.mesh.geometry.setDrawRange(0, n); this.mesh.visible = n > 0;
   }
-}
-
-/** Altın dişli (aynakol): diş, çember, beş kol, göbek; pahları açık renk, yanları koyu olduğundan dönerken parlar. far: kolsuz ve pahsız, dişleri seyrek. */
-function cogGeometry(far = false) {
-  const N = far ? 10 : 16, at = (r, a) => [Math.cos(a) * r, Math.sin(a) * r], loop = (path, pts) => { pts.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y))); path.closePath(); return path; };
-  const teeth = []; for (let i = 0; i < N; i++) for (const [r, f] of far ? [[0.3, 0], [0.37, 0.35], [0.37, 0.65]] : [[0.3, -0.02], [0.36, 0.3], [0.36, 0.62], [0.3, 0.94]]) teeth.push(at(r, (i + f) / N * TAU));
-  const shape = loop(new THREE.Shape(), teeth), hole = pts => shape.holes.push(loop(new THREE.Path(), pts)); hole([...Array(far ? 6 : 8)].map((_, i) => at(far ? 0.17 : 0.055, -i / (far ? 6 : 8) * TAU)));
-  if (!far) for (let i = 0; i < 5; i++) hole([[0.135, 0.3], [0.225, 0.2], [0.24, 0.5], [0.225, 0.8], [0.135, 0.7]].map(([r, f]) => at(r, (i + 1 - f) / 5 * TAU)));
-  const g = new THREE.ExtrudeGeometry(shape, { depth: far ? 0.09 : 0.055, steps: 1, bevelEnabled: !far, bevelThickness: 0.02, bevelSize: 0.016, bevelSegments: 1 }); g.translate(0, 0, far ? -0.045 : -0.0275); g.deleteAttribute('uv');
-  const n = g.attributes.normal, c = [], face = new THREE.Color('#ffc93f'), edge = new THREE.Color('#fff1bd'), side = new THREE.Color('#b8741a'); for (let i = 0; i < n.count; i++) { const z = Math.abs(n.getZ(i)), k = z > 0.95 ? face : z > 0.2 ? edge : side; c.push(k.r, k.g, k.b); }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g;
 }
 
 /** simit: altın dişlilerin yerleri, simitci: kolilerin alındığı yer (verideki ve kayıttaki eski adlar). */
@@ -214,15 +204,22 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
 
   // ---- Altın dişliler ----
   const pos = simit.map(s => { const g = ground.height(s.x, s.z, s.y + 0.5); return { x: s.x, y: s.y - g < 0.7 ? g + 0.95 : s.y, z: s.z }; }), gone = new Uint8Array(simit.length);
-  const gold = markerMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.35, emissive: '#c77b12', emissiveIntensity: 0.35 }, 'altin', { gloss: '.68', metal: '.35', pars: 'uniform vec3 emissive;', glow: 'emissive' });
+  /** Parıltı: dönerken yüzü iki sabit ışıktan birine denk gelen parça bir an yanar. Güneş arkada, gece ya da gölgede de altın diye okunur. */
+  const PIRIL = '( pow( max( dot( cR, vec3( .36, .62, -.7 ) ), 0. ), 22. ) + pow( max( dot( cR, vec3( -.55, .4, .73 ) ), 0. ), 22. ) )';
+  const gold = markerMaterial({ vertexColors: true, roughness: 0.28, metalness: 0.45, emissive: '#d49a10', emissiveIntensity: 0.4 }, 'altin', { gloss: '.74', metal: '.4', pars: 'uniform vec3 emissive;', glow: `emissive; vec3 cR = reflect( normalize( vJfW - cameraPosition ), N ); G += vec3( 1., .82, .42 ) * 1.5 * ${PIRIL}` }, (s, lite) => {
+    if (!lite) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n { vec3 cR = inverseTransformDirection( reflect( - normalize( vViewPosition ), normal ), viewMatrix ); totalEmissiveRadiance += vec3( 1., .82, .42 ) * ${PIRIL}; }`);
+  });
   const cogs = (far, name) => { const m = new THREE.InstancedMesh(cogGeometry(far), gold, Math.max(1, simit.length)); m.name = name; m.frustumCulled = false; m.castShadow = false; m.count = 0; m.visible = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(m); return m; }, sm = cogs(false, 'disliler'), smFar = cogs(true, 'disliler-uzak');
   // ---- Konfeti, altın kıvılcım ----
   const N = 70, bits = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.075, 0.045), markerMaterial({ side: THREE.DoubleSide, roughness: 0.8 }, 'konfeti', { leaf: true }), N), B = new Float32Array(N * 7), rb = rng(99); let bit = 1; bits.name = 'konfeti'; bits.frustumCulled = false; bits.visible = false; root.add(bits); let life = 9;
   for (let i = 0; i < N; i++) bits.setColorAt(i, _c.set('#fff'));
   const sight = createFrustum(0.3), look = { x: 0, y: 0, z: 0 }, spin = [{ start: 0, count: 0 }, { start: 0, count: 0 }], PALETTES = { gold: ['#ffd35a', '#fff3c4', '#d99a3c'], party: [INK.sun, INK.tile, INK.sea, INK.lime, INK.blue] };
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
-  /** Dişlinin matrisi: hafif yatık, kendi çevresinde döner. */
-  const roll = (m, n, x, y, z, yaw, k) => { const o = m.instanceMatrix.array, j = n * 16, c = Math.cos(yaw) * k, s = Math.sin(yaw) * k, u = 0.9928, v = 0.1197; o[j] = c; o[j + 1] = v * s; o[j + 2] = -u * s; o[j + 4] = 0; o[j + 5] = u * k; o[j + 6] = v * k; o[j + 8] = s; o[j + 9] = -v * c; o[j + 10] = u * c; o[j + 12] = x; o[j + 13] = y; o[j + 14] = z; o[j + 15] = 1; };
+  /** Dişlinin matrisi: hafif yatık, düşey eksende ağır ağır döner (yaw), dişleri de kendi göbeğinde yürür (turn). */
+  const roll = (m, n, x, y, z, yaw, turn, k) => {
+    const o = m.instanceMatrix.array, j = n * 16, c = Math.cos(yaw) * k, s = Math.sin(yaw) * k, u = 0.9928, v = 0.1197, a = Math.cos(turn), b = Math.sin(turn), X = c, Y = v * s, Z = -u * s, W = u * k, V = v * k;
+    o[j] = X * a; o[j + 1] = Y * a + W * b; o[j + 2] = Z * a + V * b; o[j + 4] = -X * b; o[j + 5] = W * a - Y * b; o[j + 6] = V * a - Z * b; o[j + 8] = s; o[j + 9] = -v * c; o[j + 10] = u * c; o[j + 12] = x; o[j + 13] = y; o[j + 14] = z; o[j + 15] = 1;
+  };
   const spun = (m, n, range) => { m.count = n; m.visible = n > 0; if (!n) return; range.count = n * 16; const a = m.instanceMatrix; a.updateRanges.length = 0; a.updateRanges.push(range); a.needsUpdate = true; };
 
   return {
@@ -258,7 +255,7 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
       paintNear.update(P.x, P.z, eye && sight, turned);
       for (let i = 0; i < pos.length; i++) {
         if (gone[i]) continue; const s = pos[i], dx = s.x - P.x, dz = s.z - P.z, d2 = dx * dx + dz * dz; if (d2 > 130 * 130 || (eye && !sight.sees(s.x, s.y, s.z, 1))) continue;
-        const k = 1.35 * smooth(130, 100, Math.sqrt(d2)), y = s.y + Math.sin(time * 2.2 + i) * 0.07; if (d2 < 15 * 15) roll(sm, n++, s.x, y, s.z, time * 1.8 + i, k); else roll(smFar, nf++, s.x, y, s.z, time * 1.8 + i, k);
+        const k = 1.35 * smooth(130, 100, Math.sqrt(d2)), y = s.y + Math.sin(time * 2.2 + i) * 0.07; if (d2 < 15 * 15) roll(sm, n++, s.x, y, s.z, time * 0.9 + i, time * 0.7, k); else roll(smFar, nf++, s.x, y, s.z, time * 0.9 + i, time * 0.7, k);
       }
       spun(sm, n, spin[0]); spun(smFar, nf, spin[1]);
       if (life < 1.8) {
