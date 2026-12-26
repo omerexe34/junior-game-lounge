@@ -105,7 +105,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
     for (let x = -43; x < 108; x += 13) put(0.9, x, 170.4, (a, b, c) => kit.bench({ x: a, y: b, z: c, yaw: 0 }));
     for (let x = -46; x < 112; x += 16) put(0.3, x, 166.6, (a, b, c) => kit.lamp({ x: a, y: b, z: c, yaw: PI }));
     for (const [x, z] of [[-52, 161], [-47, 161.6], [22, 160.4], [26, 161.6], [46, 160.4], [50, 161.6], [55, 160.6], [76, 160.6], [81, 161.6], [86, 160.6], [104, 161]]) put(1.5, x, z, (a, b, c) => { kit.cafeTable({ x: a, y: b, z: c, yaw: R() * 6 }); kit.umbrella({ x: a, y: b, z: c, color: '#1747a6' }); });
-    for (const [x, z, s] of [[-30, 164.4, 1], [25.4, 164.4, 2], [30, 164.4, 1], [44, 165, 2], [48.6, 165, 0]]) put(1.8, x, z, (a, b, c) => kit.stall({ x: a, y: b, z: c, yaw: 0, color: ['#1773b8', '#c8502b', '#ffc629'][s] }));
+    for (const [x, z, s] of [[-58, 166.4, 1], [25.4, 164.4, 2], [30, 164.4, 1], [44, 165, 2], [48.6, 165, 0]]) put(1.8, x, z, (a, b, c) => kit.stall({ x: a, y: b, z: c, yaw: 0, color: ['#1773b8', '#c8502b', '#ffc629'][s] }));
     put(0.4, -15.4, 169.4, (a, b, c) => kit.streetSign({ x: a, y: b, z: c, yaw: PI, text: 'CABLE CAR' }));
     for (const [x, c0] of [[-56, '#1f6fb5'], [17, '#ffc629'], [106, '#c8302a']]) put(0.5, x, 171.5, (a, b, c) => kit.flag({ x: a, y: b, z: c, color: c0 }));
   }
@@ -197,7 +197,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
       const spots = (ARCHES.some(a => a[0] === s.id) ? [2, 2.6, 3.4] : [1, 1.9, 2.6, 3.4]).flatMap(o => [e, -e].map(q => s.x + q * (s.w / 2 + o))).map(x => [x, hidden(x)]).sort((a, b) => a[1] - b[1]);
       for (const [x] of spots) if (put(0.25, x, z, (a, b, c) => kit.streetSign({ x: a, y: b, z: c, yaw: PI, text: s.name.toUpperCase() }), { lane: 0, top: s.y + 0.8 })) break;
     }
-    for (const [x, z, a, t] of [[-20.6, 28.8, PI, 'THE BOULEVARD'], [27.4, 112.6, PI, 'CLOCK SQUARE'], [-50, 164.6, 0, 'THE HARBOUR'], [100.6, 37.2, PI, 'THE QUARRY'], [-104, 77.6, 0, 'THE OLD TERRACES'], [6.4, -120.4, 0, 'MOUNT CRESTA'], [-20, -46.6, 0, 'UPPER TOWN'], [-20, 4.6, PI, 'LANTERN HILL'], [22.6, 80.4, PI, 'OLD TOWN'], [-20, 132, PI, 'MARKET STREET']]) put(0.25, x, z, (q, b, c) => kit.streetSign({ x: q, y: b, z: c, yaw: a, text: t }), { lane: 0 });
+    for (const [x, z, a, t] of [[-20.6, 28.8, PI, 'THE BOULEVARD'], [27.4, 112.6, PI, 'CLOCK SQUARE'], [-50, 165.8, 0, 'THE HARBOUR'], [100.6, 37.2, PI, 'THE QUARRY'], [-104, 77.6, 0, 'THE OLD TERRACES'], [6.4, -120.4, 0, 'MOUNT CRESTA'], [-20, -46.6, 0, 'UPPER TOWN'], [-20, 4.6, PI, 'LANTERN HILL'], [22.6, 80.4, PI, 'OLD TOWN'], [-20, 132, PI, 'MARKET STREET']]) put(0.25, x, z, (q, b, c) => kit.streetSign({ x: q, y: b, z: c, yaw: a, text: t }), { lane: 0 });
   }
   /** Sokağın üstü: dar merdiven başlarına kemerler, karşılıklı evler arasına teller, çarşıya flamalar. */
   function overhead() {
