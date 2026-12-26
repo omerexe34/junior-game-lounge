@@ -18,7 +18,7 @@ export function createPads() {
   const el = h('div.pads', { 'aria-hidden': 'true' }, stick), pads = {};
   for (const id in FACES) {
     // Klasikte dört hareket düğmesi yan yanadır: adsız ayırt edilmez
-    const face = h('div.face', null, id === 'jump' && h('b.hhareket', { svg: HAREKET }), FACES[id] && icon(FACES[id]), DRAWN[id] && h('b', { svg: DRAWN[id] }), TRICKS[id] && h('span', null, t(TRICKS[id].name))), box = h('div.pad.' + id + (TRICKS[id] ? '.move' : ''), { hidden: true }, face); el.append(box);
+    const face = h('div.face', null, id === 'jump' && h('b.hhareket', { svg: HAREKET }), FACES[id] ? icon(FACES[id]) : null, DRAWN[id] && h('b', { svg: DRAWN[id] }), TRICKS[id] && h('span', null, t(TRICKS[id].name))), box = h('div.pad.' + id + (TRICKS[id] ? '.move' : ''), { hidden: true }, face); el.append(box);
     pads[id] = { box, show: shower(box), press: toggler(box, 'on'), at: '' };
   }
   const fill = h('u'), setFull = toggler(pads.jump.box, 'full'); pads.jump.box.firstChild.prepend(fill); el.append(ways); // yönler en üstte: diskin yanına değen parmakta hiçbiri diskin altında kalmaz
