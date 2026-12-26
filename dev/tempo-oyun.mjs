@@ -3,10 +3,11 @@
  * Çizim komutları yutulur, her resim o telefonun süresini alır (yer, ısınma, gece, saat yöneticisi). Oyunun her görevi gerçekten koşar; süresi bu makinede ölçülüp telefonun yavaşlığıyla çarpılır.
  * Zaman sanal olduğu için sonuç makinenin yoğunluğundan etkilenmez, 90 ve 120 Hz de sınanır. İki açılış ölçülür: ilki hiçbir şey bilmeden, ikincisi öğrendikleriyle.
  *   node tools/play.mjs dev/tempo-oyun.mjs --size 844x390 --touch --dpr 1 --q 'auto&tempo=1' --url derlenmiş.html      (--url eski bir derleme de olabilir: aynı telefonda yan yana)
- *   env: PROFIL=40 (telefonda bu kadar ms'den uzun görevlerin içi; küçültülmemiş derlemeyle okunur) TELEFON='Mali-G57 MC2,Adreno 610 (600)' HZ=60,90 SURE=60 (sürüş, sn) BASLIK=5 (başlıkta bekleme, sn) TEKRAR=1 (Oyna, başlığa dön, yeniden Oyna: ilk kullanımın payı) ACILIS=2 ISI=serin|sicak|isinir GECE=0..1 YAVAS=6 (işlemcinin yavaşlığı) IZ=1 (netlik değişimleri, uzun görevler)
+ *   env: PROFIL=40 (telefonda bu kadar ms'den uzun görevlerin içi, SATIR=5 işlev, ZINCIR=1 çağrı zinciriyle; küçültülmemiş derlemeyle okunur) TELEFON='Mali-G57 MC2,Adreno 610 (600)' HZ=60,90 SURE=60 (sürüş, sn) BASLIK=5 (başlıkta bekleme, sn) OTURUM=1 (on dakikalık oturum: takılan adımlar, kurulan programlar, çöp toplama) TEKRAR=1 (Oyna, başlığa dön, yeniden Oyna: ilk kullanımın payı) ACILIS=2 ISI=serin|sicak|isinir GECE=0..1 YAVAS=6 (işlemcinin yavaşlığı) IZ=1 (netlik değişimleri, uzun görevler)
  */
 import { build } from 'esbuild'; import { dirname, resolve } from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PHONES, look } from './telefon.mjs';
+import { line, profile } from './profil.mjs';
 
 /** Bu oyunun bir karesi bu makinede kaç ms sürer (dev/telefon.mjs PHONES.cpu bunun katıdır). Başka bir makinede: MAKINE=1.6 */
 const HERE = +(process.env.MAKINE || 1.3);
@@ -15,7 +16,7 @@ const HERE = +(process.env.MAKINE || 1.3);
 function inPage({ createPhone, heat35 }, o) {
   const real = performance.now.bind(performance), rAF = requestAnimationFrame.bind(window), sT = setTimeout.bind(window), cT = clearTimeout.bind(window), cA = cancelAnimationFrame.bind(window), Channel = MessageChannel;
   let live = false, inside = false, t0 = 0, t1 = 0, base = 0, id = 1e9, titled = false, over = false, flip = false, pic = null, mp = 0.5, main = null, fb = null, dirty = null, direct = false, ring = [], hot = false, isi = 0; const gone = new Set(), V = window.__v = { tasks: [], sizes: 0, notes: [], marks: {} };
-  const settle = () => { if (!inside) return; inside = false; const ms = Math.max(0, t1 - t0); phone.spend(ms * o.slow); V.tasks.push([phone.now(), ms, t0]); }; V.spin = function isaretKoy() { const a = real(); while (real() - a < 12); return a; };
+  const settle = () => { if (!inside) return; inside = false; const ms = Math.max(0, t1 - t0); phone.spend(ms * o.slow); V.tasks.push([phone.now(), ms, t0]); }; V.real = real;
   const phone = V.phone = createPhone({ gpu: o.gpu, hz: o.hz, slack: 500 / o.hz, gov: o.gov, seed: o.seed, night: () => o.night, heat: o.heat === 'isinir' ? heat35 : () => (o.heat === 'sicak' ? 1.54 : 1), extra: () => (inside ? (real() - t0) * o.slow : 0),
     // Görevin sözleri (await) görevden sayılır: ardından beş kuşak söz daha beklenir, son biten an alınır
     exec(f) { inside = true; t0 = t1 = real(); try { f(); } catch (e) { sT(() => { throw e; }); } flush(); t1 = real(); let n = 0; const more = () => { flush(); t1 = real(); if (n++ < 5) queueMicrotask(more); }; queueMicrotask(more); } });
@@ -40,6 +41,7 @@ function inPage({ createPhone, heat35 }, o) {
   const rp = GL.readPixels; GL.readPixels = function (...a) { if (this !== main || fb) return rp.apply(this, a); flush(); if (live) phone.drain(); };
   const fences = new WeakMap(), fs = GL.fenceSync, gs = GL.getSyncParameter; GL.fenceSync = function (...a) { const s = fs.apply(this, a); if (this === main && live) { flush(); fences.set(s, pic); } return s; }; GL.getSyncParameter = function (s, n) { const p = fences.get(s); return p ? (phone.done(p) ? 0x9119 : 0x9118) : gs.call(this, s, n); };
   // Açılıştaki ısıtma işi (src/core/bench.js createHeater): süresi tur sayısıyla orantılıdır
+  const link = GL.linkProgram; V.linked = []; GL.linkProgram = function (p) { if (titled) V.linked.push([Math.round(phone.now() / 100) / 10, V.steps?.[V.steps.length - 1]?.[0] || 'başlık']); return link.call(this, p); };
   const heat = new WeakSet(), ul = GL.getUniformLocation, u1 = GL.uniform1f; GL.getUniformLocation = function (p, n) { const l = ul.call(this, p, n); if (l && n === 'isi') heat.add(l); return l; }; GL.uniform1f = function (l, v) { if (l && heat.has(l)) isi = v; return u1.call(this, l, v); };
   const par = GL.getParameter; GL.getParameter = function (p) { return p === 0x9246 ? o.name : par.call(this, p); };
   // Devir: bu makinede birleştirme yazılımla yapıldığından tarayıcı resmi geri okur ve bekler; telefonda beklemez. Yerine küçük bir resim ve telefonun payı (bu makineye göre 0,1 ms) konur
@@ -53,11 +55,31 @@ function inPage({ createPhone, heat35 }, o) {
   function title() {
     const g = window.__game, P = g.pacer, at = () => phone.now() / 1000, st = () => { const s = P.state; return { target: s.target, late: !!s.late, mp: s.mp ?? mp, top: s.top, F: s.F, B: s.B, k: s.k, gpu: s.gpu, cpu: s.cpu, detail: s.detail, why: s.why, parts: s.parts }; }, note = n => { V.marks[n] = at(); V.notes.push([n, st()]); };
     note('başlık'); V.log = []; let was = ''; const name = P.tick ? 'tick' : 'begin', f = P[name]; P[name] = (...a) => { const r = f(...a), s = P.state, q = `${s.target} ${(s.mp ?? mp).toFixed(2)} a${s.detail}`; if (q !== was) { was = q; V.log.push(`${at().toFixed(1)} ${q} ${s.why || ''}`); } return r; };
+    if (o.session) return void session(g, at, note);
     if (o.again) phone.after(o.title * 1000, () => { g.actions.play(); g.ui.close?.(); phone.after(2500, () => g.actions.title()); });
     phone.after(o.title * (o.again ? 2 : 1) * 1000 + (o.again ? 3000 : 0), () => {
       note('oyna'); g.actions.play(); g.ui.close?.(); const read = g.input.update, from = at(); g.input.update = (...a) => { const s = read.apply(g.input, a), t = at() - from; return Object.assign(s, { steer: Math.sin(t * 0.5) * 0.4, pedal: true, brake: 0, jump: t % 4 > 3.4, pitch: 0, trick: null }); };
       phone.after(2000, () => { note('sürüş'); V.sizes0 = V.sizes; }); phone.after(2000 + o.ride * 1000, () => { note('son'); V.sizes -= V.sizes0; over = true; dispatchEvent(new Event('pagehide')); window.__bitti = true; });
     });
+  }
+
+  /** On dakikalık oturum: hat, final, kart, yukarı çık, kaza, ekranlar, dağ, garaj, dükkânda üç alışveriş, gece. V.steps: [adım, başladığı an (sn)]. */
+  async function session(g, at, note) {
+    const W = g.world, P = g.P, S = V.steps = [], wait = s => new Promise(r => phone.after(s * 1000, r)), say = n => S.push([n, at()]), read = g.input.update; let drive = null, sim = 0;
+    const rest = { pitch: 0, moveY: 0, brake: 0, press: false, manual: false, trick: null, run: false, jump: false, pedal: true, steer: 0 }; g.input.update = (...a) => { const q = read.apply(g.input, a); sim = at(); return drive ? Object.assign(g.input.state, rest, drive()) : q; };
+    const follow = () => { const w = g.hud.way || g.hud.objective, a = w?.x == null ? 0 : Math.atan2(w.x - P.pos.x, w.z - P.pos.z) - P.yaw; return { steer: Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a)) * 2.2)), jump: sim % 5 > 4.6 }; }, weave = () => ({ steer: Math.sin(sim * 0.5) * 0.4, jump: sim % 4 > 3.4 });
+    const tap = q => { const e = [...document.querySelectorAll(q)].find(x => x.offsetParent); if (e) e.click(); return !!e; }, close = async () => { for (let k = 0; k < 5 && g.ui.screen; k++) { if (g.ui.screen === 'pause' || !g.ui.back) g.ui.close(); else g.ui.back(); await wait(0.4); } };
+    await wait(4); note('oyna'); say('Oyna'); drive = follow; g.actions.play(); await wait(1); say('ilk hat'); for (let k = 0; k < 110 && g.ui.screen !== 'kart'; k++) { if (g.missions.due) { if (S[S.length - 1][0] !== 'final') say('final'); } await wait(1); }
+    say('kart'); await wait(4); say('yukarı çık'); if (!tap('.kyukari')) { await close(); g.actions.lift(); } await wait(1.5); say('ikinci hat'); await wait(45);
+    say('kaza'); g.ph.crash('Deneme', 9); await wait(3.5); drive = weave; await wait(10);
+    for (const [n, name] of [['map', 'harita'], ['missions', 'görevler'], ['settings', 'ayarlar']]) { say(name); g.ui.open(n); await wait(3); if (n !== 'map') tap('.tabs button:nth-child(2), .tab:nth-child(2)'); await wait(1); say(name + ' kapandı'); await close(); await wait(3); }
+    say('dağa çıkış'); g.bus.emit('goto', { ...W.places.summit, yaw: 0 }); await wait(2); const id = W.races[W.races.length - 1].id; say('dağ'); g.actions.startMission(id); drive = follow; await wait(75);
+    await close(); say('kasabaya dönüş'); if (g.missions.active) g.missions.abort(); g.bus.emit('goto', { ...W.spawn }); drive = weave; await wait(12);
+    say('garaj'); drive = null; g.ui.open('garage'); await wait(12); say('garaj kapandı'); await close(); await wait(4);
+    say('dükkân'); g.store.data.money += 90000; g.store.data.level = Math.max(g.store.data.level, 20); g.ui.open('shop'); for (let k = 0; k < 40 && !(g.showroom && !g.showroom.busy); k++) await wait(0.5); await wait(2);
+    const tabs = () => [...document.querySelectorAll('.shop:not([hidden]) .gtab')]; for (let i = 0; i < 3; i++) { say('alışveriş ' + (i + 1)); tabs()[i]?.click(); await wait(1.5); const L = [...document.querySelectorAll('.shop:not([hidden]) .card')]; L[Math.min(L.length - 1, 2)]?.click(); await wait(2.5); V.bought = (V.bought || 0) + (tap('.buy .big') ? 1 : 0); await wait(3); }
+    say('dükkân kapandı'); await close(); drive = weave; await wait(12); say('gece'); g.store.setting('hour', 21.5); await wait(60); say('gece hattı'); await close(); drive = follow; g.actions.lift(); await wait(5); while (at() < V.marks.oyna + 600) { await wait(5); if (g.ui.screen === 'kart') { say('kart 2'); await wait(3); if (!tap('.kyukari')) { await close(); g.actions.lift(); } say('gece hattı'); } }
+    note('sürüş'); note('son'); over = true; dispatchEvent(new Event('pagehide')); window.__bitti = true;
   }
 }
 
@@ -66,13 +88,19 @@ export default async h => {
   const { outputFiles: [{ text }] } = await build({ stdin: { contents: `import * as T from './telefon.mjs'; (${inPage})(T, window.__telefon);`, resolveDir: dirname(fileURLToPath(import.meta.url)) }, bundle: true, write: false, format: 'iife', logLevel: 'error' });
   h.log('telefon, ekran, açılış: yol, ilk karar | başlık geç | ilk 2 sn geç | sürüş: resim/sn, geç, çok geç, dalgalı saniye, en uzun ara, netlik (son), çeyrek saniyede netlik değişimi, hız değişimi | işlemci (oyun + çizim + sayfa) | bu makinede 8 ms\'den uzun görev');
   for (const gpu of list('TELEFON', 'Mali-G57 MC2')) for (const hz of list('HZ', '60').map(Number)) {
-    const spec = PHONES[gpu], page = await h.page.context().newPage(), o = { gpu, hz, name: `ANGLE (Virtual, ${gpu})`, slow: num('YAVAS', spec.cpu / HERE), gov: num('YONETICI', 0.85), seed: num('TOHUM', 5), heat: E.ISI || 'serin', night: num('GECE', 0), dpr: 2.75, title: num('BASLIK', 5), again: num('TEKRAR', 0), ride: num('SURE', 60) };
+    const spec = PHONES[gpu], page = await h.page.context().newPage(), o = { gpu, hz, name: `ANGLE (Virtual, ${gpu})`, slow: num('YAVAS', spec.cpu / HERE), gov: num('YONETICI', 0.85), seed: num('TOHUM', 5), heat: E.ISI || 'serin', night: num('GECE', 0), dpr: 2.75, title: num('BASLIK', 5), again: num('TEKRAR', 0), session: num('OTURUM', 0), ride: num('SURE', 60) };
     page.on('pageerror', e => h.log('[HATA]', e.message)); if (E.KONUS) page.on('console', m => h.log('   >', m.text().slice(0, 200))); await page.addInitScript(`window.__telefon = ${JSON.stringify(o)};`); await page.addInitScript(text);
     for (let run = 1; run <= num('ACILIS', 2); run++) {
-      const cdp = E.PROFIL ? await page.context().newCDPSession(page) : null; if (cdp) await cdp.send('Profiler.enable'), await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
-      await page.goto(pathToFileURL(resolve(arg('url'))).href + '?q=' + arg('q')); if (run === 1) { await page.evaluate(() => localStorage.clear()); await page.reload(); } let zero = 0; if (cdp) { await cdp.send('Profiler.start'); zero = await page.evaluate(() => __v.spin()); }
-      for (let i = 0; i < 1200 && !(await page.evaluate('window.__bitti')); i++) await new Promise(r => setTimeout(r, 300)); // sayfanın kendi zamanlayıcıları sanaldır: dışarıdan yoklanır
-      const r = await page.evaluate(() => ({ pres: __v.phone.pres, tasks: __v.tasks, marks: __v.marks, notes: __v.notes, log: __v.log, sizes: __v.sizes, iz: __v.phone.iz })), M = r.marks, N = Object.fromEntries(r.notes), s = N.başlık, e = N.son, part = (from, to) => look(r, { from, to }), a = part(M.sürüş, M.son), t = r.pres.map(p => p.t).filter(v => v > M.sürüş * 1000);
+      await page.goto(pathToFileURL(resolve(arg('url'))).href + '?q=' + arg('q')); if (run === 1) { await page.evaluate(() => localStorage.clear()); await page.reload(); } const prof = E.PROFIL ? await profile(page) : null;
+      for (let i = 0; i < 2400 && !(await page.evaluate('window.__bitti')); i++) await new Promise(r => setTimeout(r, 300)); // sayfanın kendi zamanlayıcıları sanaldır: dışarıdan yoklanır
+      const r = await page.evaluate(() => ({ pres: __v.phone.pres, tasks: __v.tasks, marks: __v.marks, notes: __v.notes, log: __v.log, sizes: __v.sizes, iz: __v.phone.iz, steps: __v.steps, linked: __v.linked, bought: __v.bought, box: window.__game.kutu?.doc })), M = r.marks, N = Object.fromEntries(r.notes), s = N.başlık, e = N.son, part = (from, to) => look(r, { from, to }), a = part(M.sürüş, M.son), t = r.pres.map(p => p.t).filter(v => v > M.sürüş * 1000);
+      if (o.session) { // adım adım: 100 ms'den uzun donmalar (telefonda), 8 ms'den uzun işler (burada)
+        const S = r.steps.map((q, i) => ({ name: q[0], from: q[1] * 1000, to: (r.steps[i + 1]?.[1] ?? M.son) * 1000 })), P = r.pres.map(p => p.t), T = r.tasks.filter(q => q[0] / 1000 > M.oyna); let froze = 0;
+        h.log(`${gpu} ${hz} Hz, işlemci x${o.slow.toFixed(1)}, ${((M.son - M.oyna) / 60).toFixed(1)} dakika, ${r.bought} alışveriş. Başlıktan sonra kurulan program: ${r.linked.length}${r.linked.length ? ' ' + JSON.stringify(r.linked.slice(0, 12)) : ''}; tuval ${r.sizes} kez ayrıldı`);
+        for (const q of S) { const L = T.filter(k => k[0] >= q.from && k[0] < q.to).map(k => k[1]), big = L.filter(v => v > 8), ice = L.filter(v => v * o.slow > 100), t = P.filter(v => v >= q.from && v < q.to), gap = Math.max(0, ...t.slice(1).map((v, i) => v - t[i])); froze += ice.length; h.log(`  ${q.name.padEnd(18)} ${((q.to - q.from) / 1000).toFixed(0).padStart(4)} sn  en uzun iş ${(Math.max(0, ...L) * o.slow).toFixed(0).padStart(4)} ms (burada ${Math.max(0, ...L).toFixed(1)})  8 ms'den uzun ${String(big.length).padStart(2)}  donma ${ice.length}  resim arası en çok ${gap.toFixed(0)} ms`); }
+        h.log(`  toplam donma (100 ms üstü): ${froze}`); if (prof) { const list = T.filter(k => k[1] * o.slow > +E.PROFIL).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([t, ms, from]) => ({ t, ms, from, to: from + ms })); for (const q of await prof.stop(list)) h.log(`   ${S.find(k => q.t >= k.from && q.t < k.to)?.name} ${(q.t / 1000 - M.oyna).toFixed(1)} sn: ${(q.ms * o.slow).toFixed(0)} ms (burada ${q.ms.toFixed(1)}): ${line(q, +(E.SATIR || 5), E.ZINCIR ? 'chains' : 'inside')}`); }
+        if (E.KUTU) h.log(JSON.stringify(r.box).slice(0, +E.KUTU)); continue;
+      }
       const long = r.tasks.filter(q => q[0] / 1000 > M.oyna && q[1] > 8), gap = Math.max(...t.slice(1).map((v, i) => v - t[i]));
       h.log(`${gpu.padEnd(17)}${String(hz).padStart(4)} ${run}: ${s.late ? 'devir   ' : 'doğrudan'} ${n1(s.target, 0)}/sn ${n1(s.mp, 2)}${s.F ? ` (F ${n1(s.F)} B ${n1(s.B)} işlemci ${n1(s.cpu)})` : ''} | ${pc(part(M.başlık + 0.05, M.oyna).late)} | ${pc(part(M.oyna, M.sürüş).late)} | ${(a.n / (M.son - M.sürüş)).toFixed(1)}/sn ${pc(a.late)} ${pc(a.over)} ${a.uneven}/${Math.round(M.son - M.sürüş)} sn ${gap.toFixed(0)} ms ${a.mp.toFixed(2)} (${n1(e.mp, 2)}) ${pc(a.jump)} ${a.rates.length} | ${n1(e.cpu)}${e.parts ? ` (${Object.values(e.parts).map(v => n1(v)).join(' + ')})` : ''} | ${long.length}${r.sizes ? ` | TUVAL ${r.sizes} KEZ AYRILDI` : ''}`);
       if (E.IZ) h.log('   ' + r.log.join(' | ').slice(0, 2500), '\n   uzun: ' + long.slice(0, 12).map(q => `${(q[0] / 1000 - M.oyna).toFixed(1)} sn ${q[1].toFixed(0)}`).join(', '));
@@ -80,14 +108,9 @@ export default async h => {
         const Z = new Map(r.iz.map(q => [q.id, q])), rows = []; for (let i = 1; i < r.pres.length; i++) { const a = r.pres[i - 1], b = r.pres[i], q = Z.get(b.id), w = Z.get(a.id); if (b.t / 1000 < (E.BAS ? M.başlık : M.oyna) || b.t / 1000 > M.son || b.t - a.t < 1.2 * b.every || !q || !w) continue; const T = q.show, v = x => (x - T).toFixed(0);
           rows.push(`${(b.t / 1000 - (E.BAS ? M.başlık : M.oyna)).toFixed(2)} ara ${(b.t - a.t).toFixed(0)} | bu: çizildi ${v(q.at)} kart ${q.ms?.toFixed(0)}/${q.f?.toFixed(2)} bitti ${v(q.end)} birleşti ${v(q.comp)} göründü ${v(b.t)} | önceki: çizildi ${v(w.at)} bitti ${v(w.end)} gösterildi ${v(w.show)} birleşti ${v(w.comp)} göründü ${v(a.t)} | görevler ${r.tasks.filter(k => k[0] > T - 45 && k[0] < T + 20).map(k => `${v(k[0])}:${(k[1] * o.slow).toFixed(0)}`).join(' ')}`); }
         h.log('   ' + rows.slice(0, +E.GEC).join('\n   ')); }
-      if (cdp) { // uzun görevlerin içi: 200 mikrosaniyede bir alınan örnekler, çağrı zincirine göre toplanır
-        const { profile: q } = await cdp.send('Profiler.stop'), node = new Map(q.nodes.map(n => [n.id, n])), up = new Map(); for (const n of q.nodes) for (const c of n.children || []) up.set(c, n.id); const at = []; let c = q.startTime; for (const d of q.timeDeltas) at.push(c += d);
-        const mods = new Map(), line0 = new Map(); cdp.on('Debugger.scriptParsed', e => line0.set(e.scriptId, e.startLine)); await cdp.send('Debugger.enable').catch(() => {}); for (const id of new Set(q.nodes.map(n => n.callFrame.scriptId))) { const src = (await cdp.send('Debugger.getScriptSource', { scriptId: id }).catch(() => ({}))).scriptSource; if (src?.length > 4e5) { let m = ''; mods.set(id, src.split('\n').map(l => { const f = /^\s*\/\/ (?:\S*\/)?(?:src|node_modules)\/(\S+)\.js$/.exec(l); if (f) m = f[1].split('/').slice(-1)[0]; return m; })); } }
-        const name = i => { const f = node.get(i).callFrame, m = mods.get(f.scriptId)?.[f.lineNumber - (line0.get(f.scriptId) || 0)]; return (m ? m + '.' : '') + (f.functionName || `?${f.lineNumber}`); }, first = q.samples.findIndex(i => name(i) === 'isaretKoy'), off = at[first] / 1000 - zero, lim = +E.PROFIL; await cdp.detach();
-        for (const [t, ms, real] of r.tasks.filter(k => k[1] * o.slow > lim && k[0] / 1000 > (E.BAS ? M.başlık : M.oyna) - 0.05 && k[0] / 1000 < M.son).slice(0, 24)) {
-          const by = {}; let all = 0; for (let i = 1; i < q.samples.length; i++) { const x = at[i] / 1000 - off; if (x < real || x > real + ms + 0.3) continue; const chain = []; for (let k = q.samples[i]; k; k = up.get(k)) chain.push(name(k)); const d = q.timeDeltas[i] / 1000, key = chain.filter(n => !/^\(root|^exec|^inPage|^\?|tick$|onmessage|^go$|^f$/.test(n)).slice(0, 7).join('<'); by[key] = (by[key] || 0) + d; all += d; }
-          h.log(`   ${(t / 1000 - (E.BAS ? M.başlık : M.oyna)).toFixed(2)} sn: ${(ms * o.slow).toFixed(0)} ms (burada ${ms.toFixed(1)}): ` + Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, +(E.SATIR || 5)).map(e => `${e[1].toFixed(1)} ${e[0]}`).join(' | '));
-        }
+      if (prof) { // uzun görevlerin içi
+        const zero = E.BAS ? M.başlık : M.oyna, list = r.tasks.filter(k => k[1] * o.slow > +E.PROFIL && k[0] / 1000 > zero - 0.05 && k[0] / 1000 < M.son).slice(0, 24).map(([t, ms, from]) => ({ t: t / 1000 - zero, ms, from, to: from + ms }));
+        for (const q of await prof.stop(list)) h.log(`   ${q.t.toFixed(2)} sn: ${(q.ms * o.slow).toFixed(0)} ms (burada ${q.ms.toFixed(1)}): ${line(q, +(E.SATIR || 5), E.ZINCIR ? 'chains' : 'inside')}`);
       }
       if (E.SAAT) h.log('   saat: ' + r.iz.filter(q => q.at < M.başlık * 1000 + 800).map(q => `${(q.at / 1000 - M.başlık).toFixed(2)}:${q.f?.toFixed(2)}*${q.mp.toFixed(1)}=${q.ms?.toFixed(0)}`).filter((x, i) => i % +E.SAAT === 0).join(' '));
       if (E.BAS) { const f = r.pres.filter(p => p.t > M.başlık * 1000 - 100 && p.t < M.başlık * 1000 + 2500); h.log('   başlıkta geç: ' + f.map((p, i) => [((p.t / 1000) - M.başlık).toFixed(2), i ? p.t - f[i - 1].t : 0]).filter(q => q[1] > 1.2 * f[0].every).map(q => q[0] + ':' + q[1].toFixed(0)).join(' ')); }
