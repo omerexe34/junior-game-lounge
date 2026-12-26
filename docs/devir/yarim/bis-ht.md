@@ -11,5 +11,10 @@ Oyuncunun siyah hardtail fotoğrafından. Kamera fotoğraftan çözüldü: 26 in
 - Üretilen dosyalar yenilenecek: `node --import ./tools/node-assets.mjs tools/models/kart.mjs`.
 - Eksik kalan: ses satırı yok; bant fotoğrafta daha buruşuk; aktarıcı orada kısmen gümüş.
 
-## ari
-Bu ekibin öteki işi, burada başlamadı.
+## ari, Dartmoon Wasp (bitti)
+Oyuncunun gri hardtail fotoğrafından. Yandan fotoğrafın kamerası tekerlerden çözüldü: 27.5 inç (0.358 m), dingil arası 1.203 m, kafa açısı 63 derece, arka maşa 0.423 m, 180 mm çatal.
+- `tools/models/bikes/ari.py`: kadro, alt borunun karnındaki dev ad (`karin_yazi`), kafadaki iki satır (`kafa_yazi`), sağ maşanın sargısı (`sargi`), dışarıdan giden iki hat, aynakol siperi (`TACO`). Yandan bakınca kadroda yazı yoktur, fotoğrafta da öyledir. Selesi `kaya.py` içindeki `sele(sade=True)`.
+- Çatalı ortak `zek` gövdesidir: `WEARS` serisi `plus`, baskısı `fork-art.js` rokko içinde (gri bacakta siyah ZEK). Gövde değişirse yalnız resme bakılır.
+- Yeni parçalar: `br_pro_gumus`, `ti_kendo` (yanakta yalnız marka: `whole: 'marka'`). Fabrika takımında disk de var (`KIT` üçüncü sıra: `di_faith_gumus`).
+- Yeni genel alanlar: STYLE `hose` (fren hortumunun rengi, vites kablosu siyah kalır) ve `hubs` (fabrika göbeğinin rengi); spec `loop` sayı olabilir (ön hortumun öne açılması).
+- Eksik kalan: ses satırı yok, dükkân ve park resimleri üretilecek; aktarıcı fotoğrafta daha iri ve kısmen gümüş; arka teller orada açık renkli; çatalın keçesi fotoğrafta tekere daha yakın.
