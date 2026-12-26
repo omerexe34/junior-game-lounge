@@ -191,7 +191,7 @@ const RECIPES = {
   dirt: { m: [3, 3], k: 0.9, make({ S, F, at, put }) {
     // Orman yeri: gevşek toprak, üstünde dökülmüş çam iğnesi, kırık dal ve ufak taş. İğneler kızıl kahveden samana kayar, öbek öbek birikir
     const soil = hex('#7a6853'), pale = hex('#a18d72'), rust = hex('#8c6a4e'), straw = hex('#ac946c'), stone = hex('#a29a8c'), q = S / 512, P = pebbles(S, 17, 63, 0.7, 0.24), G = pebbles(S, 58, 67, 0.72, 0.36);
-    const L = litter(S, 9000, 62, (n, R) => { const x = R() * S, y = R() * S, twig = R() > 0.9965; if (!twig && at(F.b, x, y) * 0.7 + R() * 0.6 < 0.62) return null; return { x, y, a: R() * TAU, bend: R.range(-0.012, 0.012) / q, len: (twig ? R.range(24, 52) : R.range(9, 22)) * q, w: twig ? 0.9 * q : 0.2, tone: twig ? -1 : R() }; });
+    const L = litter(S, 5600, 62, (n, R) => { const x = R() * S, y = R() * S, twig = R() > 0.9965; if (!twig && at(F.b, x, y) * 0.7 + R() * 0.6 < 0.62) return null; return { x, y, a: R() * TAU, bend: R.range(-0.012, 0.012) / q, len: (twig ? R.range(24, 52) : R.range(9, 22)) * q, w: twig ? 0.9 * q : 0.2, tone: twig ? -1 : R() }; });
     return (x, y, i) => {
       const big = at(F.a, x, y), mid = at(F.m, x, y), cr = at(F.m, x * 4 + 31, y * 4) - 0.5, w = F.w[i] - 0.5, t = L.tone[i], h = L.top[i], st = P.st[i], gr = G.st[i], C = mix3(soil, pale, sat(big * 0.3 + mid * 0.5 + cr * 0.5 + 0.08), T0);
       if (st > 0) { mix3(C, stone, st * 0.8, C); put(i, C, (0.84 + P.id[i] * 0.2 + cr * 0.12 + w * 0.1) * P.rim[i], 0.004 + P.h[i] * 0.014, 0.9); return; }
@@ -295,7 +295,7 @@ function grassRecipe({ S, F, at, put }) {
 
 // ---------------------------------------------------------------- üretim
 /** Dokuların hedef ortalama renkleri. */
-const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', roofTile: '#a9745c', wood: '#766149', plank: '#9d8a72', dirt: '#8b7359', trail: '#9b846a', sand: '#e0cda0', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
+const AVERAGE = { plaster: '#f1ebdf', stoneWall: '#c4b49b', cobble: '#a59d90', asphalt: '#686764', concrete: '#bcb6aa', marble: '#ddd6c9', roofTile: '#a9745c', wood: '#766149', plank: '#9d8a72', dirt: '#8b7359', trail: '#9b846a', sand: '#e3caa6', rock: '#9c9486', gravel: '#aea28e', bark: '#6b594b', cinar: '#aaa08b', grass: '#868355' };
 /** Basamak dokusunun v bantları (kireç taşı, Sarımsak taşı, çakıl dolgulu): alın [dip, tepe], basamak üstü [ön, arka]. */
 export const STEP = [{ riser: [0, 0.125], tread: [0.125, 0.375] }, { riser: [0.375, 0.5], tread: [0.5, 0.75] }, { riser: [0, 0.125], tread: [0.75, 1] }];
 /** → { size, metres:[u,v], albedo, normal }. albedo.a normalize yükseklik taşır (arazi karışımı); `aux` tariflerinde özel maske. */

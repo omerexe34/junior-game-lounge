@@ -26,7 +26,7 @@ const KEYS = [
 ];
 const COLS = KEYS.map(k => k.map(v => typeof v === 'string' ? new THREE.Color(v) : v));
 /** Işığın tonu, [gündüz, gece] çarpanı: gündüz güneş ılık, gölge koyu ve serin; gece gölge ay mavisi. Yalnız yüzeylere düşen ışığı boyar, gökyüzünün kendi rengi değişmez. Gölgenin kırmızısı 0,74'ün altına inerse taş morarır. */
-const TINT = { sun: [new THREE.Vector3(1.04, 1.02, 0.97), new THREE.Vector3(1, 1, 1)], sky: [new THREE.Vector3(0.79, 0.83, 0.9), new THREE.Vector3(0.85, 0.95, 1.12)] };
+const TINT = { sun: [new THREE.Vector3(1.05, 1.005, 0.96), new THREE.Vector3(1, 1, 1)], sky: [new THREE.Vector3(0.79, 0.83, 0.9), new THREE.Vector3(0.85, 0.95, 1.12)] };
 
 const GLSL_SKY = /* glsl */`
 uniform vec3 uZenith, uMid, uSunDir, uSunCol; uniform float uNight; uniform sampler2D uMacro;
