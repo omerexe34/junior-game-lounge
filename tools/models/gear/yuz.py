@@ -208,11 +208,11 @@ def goz_doku(n, tohum=3):
     ak = np.stack([.885 - .07 * sm(.55, 1.2, r), .865 - .17 * sm(.50, 1.15, r), .845 - .19 * sm(.48, 1.15, r)], -1); dam = np.zeros_like(r)
     for i in range(26): t = rng.uniform(-.5, .5) + (np.pi if i % 2 else 0); w = rng.uniform(.004, .010); d = np.abs(np.angle(np.exp(1j * (a - t - .10 * np.sin(r * rng.uniform(9, 16) + i))))) * r; dam = np.maximum(dam, np.exp(-(d / w) ** 2) * sm(.58, .95, r) * rng.uniform(.15, .5))
     ak *= 1 - dam[..., None] * [.03, .20, .22]
-    f = sum(w * np.sin(a * k + p + r * b) for k, p, b, w in ((23, .3, 6, .30), (41, 1.2, -9, .28), (67, 2.2, 5, .22), (97, .7, 0, .20))); t = np.clip((r - pu) / (ir - pu), 0, 1); dip, orta, dis = np.array([.69, .47, .215]), np.array([.545, .375, .185]), np.array([.205, .135, .080])
+    f = sum(w * np.sin(a * k + p + r * b) for k, p, b, w in ((23, .3, 6, .30), (41, 1.2, -9, .28), (67, 2.2, 5, .22), (97, .7, 0, .20))); t = np.clip((r - pu) / (ir - pu), 0, 1); dip, orta, dis = np.array([.47, .335, .205]), np.array([.345, .235, .150]), np.array([.130, .088, .062])
     iris = lerp(lerp(dip, orta, sm(.12, .42, t + .10 * f)[..., None]), dis, sm(.62, 1.0, t + .05 * f)[..., None]) * (1 + .24 * f[..., None]) * (1.02 - .36 * Y / ir)[..., None]  # ışık üstten girer, irisin alt yarısı parlar
     im = lerp(ak * lerp(1, .72, np.exp(-((r - ir) / .055) ** 2) * .55)[..., None], iris, sm(ir + .022, ir - .018, r)[..., None]); im = lerp(im, [.018, .014, .013], sm(pu + .018, pu - .014, r)[..., None])
     im *= (1 - .60 * sm(.16, .62, Y + .10 * X ** 2))[..., None] * lerp(1, np.array([1, .93, .90]), sm(.15, .5, Y)[..., None])  # üst kapağın gölgesi
-    pr = lambda x, y, w, k: sm(1.25, .75, (np.abs((X - x) / w) ** 2.6 + np.abs((Y - y) / (w * 1.15)) ** 2.6) ** (1 / 2.6)) * k; im = lerp(im, [1.0, 1.0, .99], pr(-.135, .150, .066, .97)[..., None]); im = lerp(im, [.95, .93, .88], pr(.125, -.165, .040, .34)[..., None])
+    pr = lambda x, y, w, k: sm(1.25, .75, (np.abs((X - x) / w) ** 2.6 + np.abs((Y - y) / (w * 1.15)) ** 2.6) ** (1 / 2.6)) * k; im = lerp(im, [1.0, 1.0, .99], pr(-.105, .098, .060, .97)[..., None]); im = lerp(im, [.95, .93, .88], pr(.120, -.150, .038, .30)[..., None])
     return Image.fromarray((np.clip(im, 0, 1) * 255 + .5).astype(np.uint8)).resize((n, n), Image.LANCZOS)
 def goz_ag(e, R, s, seg, acilar, saydam=.0010):
     """Görünen göz: önü hafif çıkık küre dilimi. -> ağ ve dokudaki yeri (0..1, y yukarı). acilar: halkaların açısı (büyükten küçüğe)."""
@@ -226,7 +226,7 @@ def kapak(Y, m, e, R, n=64):
     P, N, _ = at(hi + .00015); return an, P, N
 def kirpik(Y, m, e, R, n=9):
     """Üst kirpik: kapağın kenarından öne ve yukarı kıvrılan ince koyu şerit (iki yüzlü). Profilde kirpik ucu, önden kapağın altında net bir çizgi olarak okunur."""
-    an, P, _ = kapak(Y, m, e, R, 180); k = (an > np.radians(4)) & (an < np.radians(172)) & ~np.isnan(P[:, 0]); an, P = an[k], P[k]; u = np.linspace(0, 1, n); g = np.linspace(an[0], an[-1], n); P = np.stack([np.interp(g, an, P[:, i]) for i in range(3)], 1); w = np.interp(u, [0, .12, .35, .75, 1], [.0012, .0036, .0034, .0022, .0004])
+    an, P, _ = kapak(Y, m, e, R, 180); k = (an > np.radians(4)) & (an < np.radians(172)) & ~np.isnan(P[:, 0]); an, P = an[k], P[k]; u = np.linspace(0, 1, n); g = np.linspace(an[0], an[-1], n); P = np.stack([np.interp(g, an, P[:, i]) for i in range(3)], 1); w = np.interp(u, [0, .12, .35, .75, 1], [.0010, .0026, .0023, .0014, .0003])
     out = B.unit(np.stack([.55 * np.cos(g), np.full(n, .10), np.full(n, .95)], 1)); a = P - [0, .0002, .0012]; b = P + out * w[:, None] * .62; c = b + B.unit(out * .55 + [0, .85, 0]) * w[:, None] * .55; G = np.stack([a, b, c]); N = np.stack([np.cross(np.gradient(G[i], axis=0), out) for i in range(3)]); N *= np.sign(N[..., 1:2]); N = B.unit(N)
     I = np.arange(3 * n).reshape(3, n); A, J = I[:-1, :-1], I[:-1, 1:]; C_, E_ = I[1:, :-1], I[1:, 1:]; T = np.concatenate([np.stack([A, J, E_], -1).reshape(-1, 3), np.stack([A, E_, C_], -1).reshape(-1, 3)]); V, N = G.reshape(-1, 3), N.reshape(-1, 3); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T if (f * N[T].mean(1)).sum() > 0 else T[:, ::-1]
     return np.vstack([V, V - N * 1e-5]), np.vstack([N, -N]), np.vstack([T, T[:, ::-1] + len(V)])
