@@ -6,11 +6,11 @@ import { FREN, HAREKET, HOP, SUPERMAN, TAILWHIP, TEKER } from './icons.js';
 
 /** Düğme -> simge. Ana diskte yazı yoktur: hep aynı yerde, hep aynı resim. */
 const DRAWN = { jump: HOP, teker: TEKER, brake: FREN, superman: SUPERMAN, tailwhip: TAILWHIP }, FACES = { jump: 0, teker: 0, brake: 0, pedal: 'up', mount: 'bike', left: 'left', right: 'right', tailwhip: 'tailwhip', barspin: 'barspin', superman: 'superman', tabletop: 'tabletop' };
-const ADVICE = '<svg viewBox="0 0 56 52"><path d="M28 4L52 30H38V48H18V30H4Z" fill="currentColor" stroke="#14202b" stroke-width="4" stroke-linejoin="round"/></svg>'; // tek tekerin öğüdü: ileri it, geri çek
+const ADVICE = '<svg viewBox="0 0 56 52"><path d="M28 4L52 30H38V48H18V30H4Z" fill="currentColor" stroke="#14202b" stroke-width="4"/></svg>'; // tek tekerin öğüdü: ileri it, geri çek
 const STEPS = 10, WHEEL = 72; // WHEEL px: yönlerin parmağa uzaklığı, başparmağın altında kalmasınlar
 
 /**
- * Dokunmatik kumandanın görünüşü: camsı diskler, parmağın altına gelen çubuk halkası (ileri pedal, geri fren) ve parmak havada basılıyken çıkan yön halkası.
+ * Dokunmatik kumandanın görünüşü: koyu, beyaz halkalı diskler, parmağın altına gelen çubuk halkası (ileri pedal, geri fren) ve parmak havada basılıyken çıkan yön halkası.
  * Oyun ve ayarlardaki canlı önizleme aynı parçaları kullanır; dokunuşu ui/touch.js izler.
  *   place(L): padLayout sonucunu uygular · show(kip): 'ride' | 'air' | 'walk' | 'crash' · paint(F): parmak durumunu gösterir · charge(0..1) · poise(-1 | 0 | 1): tek tekerde çubuğun öğüdü, ileri it ya da geri çek
  */
@@ -23,7 +23,7 @@ export function createPads() {
     pads[id] = { box, show: shower(box), press: toggler(box, 'on'), at: '' };
   }
   const fill = h('u'), setFull = toggler(pads.jump.box, 'full'); pads.jump.box.firstChild.prepend(fill); el.append(ways); // yönler en üstte: diskin yanına değen parmakta hiçbiri diskin altında kalmaz
-  const showStick = shower(stick), setAir = toggler(el, 'hava'), setPlain = toggler(el, 'sade'), setTilt = toggler(el, 'egik'), setOn = toggler(stick, 'on'), setSlow = toggler(el, 'slow'), setGo = toggler(el, 'go'), setUp = toggler(el, 'kaldir'), setDown = toggler(el, 'indir'), setWays = toggler(ways, 'on'), dirs = Object.keys(SWIPES).map(d => [d, toggler(ways, 'to-' + d)]);
+  const showStick = shower(stick), setAir = toggler(el, 'hava'), setPlain = toggler(el, 'sade'), setTilt = toggler(el, 'egik'), setOn = toggler(stick, 'on'), setSlow = toggler(el, 'slow'), setGo = toggler(el, 'go'), setUp = toggler(el, 'kaldir'), setDown = toggler(el, 'indir'), setWays = toggler(ways, 'on'), dirs = Object.entries({ up: 'to-up', down: 'to-down', left: 'to-left', right: 'to-right' }).map(([d, c]) => [d, toggler(ways, c)]);
   const ring = mover(stick), thumb = mover(knob), wheel = mover(ways); let L = null, mode = '', filled = 0;
 
   function put(id, p) {

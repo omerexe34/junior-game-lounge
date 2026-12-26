@@ -8,3 +8,5 @@ export const sayi = (n, birim, fark) => h('b.sayi', null, n, birim && h('small',
 export function ilerle(k = 0) { const el = h('i.ilerle', { 'aria-hidden': 'true' }), set = v => el.style.setProperty('--k', Math.max(0, Math.min(1, v))); set(k); return { el, set }; }
 /** Yarış bandı: yalnız asıl işin üstünde ya da bitişte. */
 export const bant = () => h('div.bant', { 'aria-hidden': 'true' });
+/** Yan yana ölçüler: [ad, sayı, birim]. Ad küçük, sayı iri. */
+export const olculer = list => h('dl.olculer', null, list.filter(Boolean).map(([name, n, unit]) => h('div', null, h('dt', null, name), h('dd', null, sayi(n, unit)))));
