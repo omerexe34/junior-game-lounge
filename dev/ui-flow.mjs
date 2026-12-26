@@ -32,7 +32,7 @@ export default async function (h) {
   await tap('.ok', 'Garaj'); await at('garage', 'başlıktan garaj'); await back(); await at('title', 'geri: başlık'); await tap('.ok', 'Ayarlar'); await at('settings', 'başlıktan ayarlar'); await tap('.btn', 'Diğer'); await tap('.gad', 'Kayıt');
   ok(await has('.diger', '9.9.9'), 'sürüm kabuktan okunur'); await back(); await at('settings', 'geri: ayarlar'); await back(); await at('title', 'geri: başlık');
   ok((await find('.ok', 'Oyna').innerText()).includes('Tepeden Limana'), 'Oyna\'nın altında ilk hattın adı'); await tap('.ok', 'Oyna'); await at(null, 'Oyna'); ok((await state()).run === 'tepedenLimana', 'Oyna ilk hattı başlatır'); ok(await h.eval(() => __kabuk.playing.at(-1)) === true, 'kabuk sürüşü öğrenir');
-  await h.eval(() => { for (const k of ['steer', 'hop', 'trick']) __game.store.data.done['ders:' + k] = 1; }); // derslerin ağır çekimi süreleri uzatır
+  await h.eval(() => { for (const k of ['steer', 'hop', 'trick', 'teker']) __game.store.data.done['ders:' + k] = 1; }); // derslerin ağır çekimi süreleri uzatır
   const under = await h.eval(() => ['.pad.jump', '.pad.brake', '.stick', '.mini', '.plate', '.mini-btn', '.short', '.objective'].flatMap(q => [...document.querySelectorAll('.layer ' + q)].map(e => {
     const c = e.getBoundingClientRect(); return c.width && (c.left < 44 || c.right > innerWidth - 34 || c.bottom > innerHeight - 12) ? `${q} ${[c.left, c.right, c.bottom].map(Math.round)}` : '';
   })).filter(Boolean));

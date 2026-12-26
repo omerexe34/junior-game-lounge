@@ -2,13 +2,14 @@ import { wrap } from '../core/math.js';
 import { coins, dist, num, t, time as clock, tn } from '../i18n/index.js';
 import { h, icon, quickTap, reduced, replay, writer, toggler, shower, styler } from './dom.js';
 import { createMinimap } from './minimap.js';
+import { createBalance } from './denge.js';
 
 const STILL = 1.5, WAIT = 1.2; // m/s, sn: bundan yavaş ve bu kadar uzun durana bilgi açılır, yola çıkınca hepsi çekilir
 const LINK = 1100, POP = 900, NOTE = 3400, KEEP = 60000; // ms: zincirin sözü; puan son değiştikten, söz yazıldıktan sonra ne kadar durur; durunca okunan bildirim; sürerken gelen bildirim ne kadar süre durmayı bekler
 const SLOW = 95; // ms: yazılar saniyede en çok on kez değişir; göz daha hızlısını okuyamaz, telefon da boşuna boyamaz
 const DIGITS = Array.from({ length: 200 }, (_, i) => String(i)), ANGLES = Array.from({ length: 120 }, (_, i) => `rotate(${i * 3}deg)`), digits = v => DIGITS[v] || String(v);
 const minutes = s => clock(s, 0), SHORT = 22; // harf: sürerken okunabilen en uzun bildirim
-const KEYS = { pedal: ['W'], steer: ['A', 'D'], hop: [t('Space')], trick: [t('Space')] }; // klavyede dersin resmi tuştur; hareket, zıplama tuşunu havada basılı tutmaktır
+const KEYS = { pedal: ['W'], steer: ['A', 'D'], hop: [t('Space')], trick: [t('Space')], teker: ['Q'] }; // klavyede dersin resmi tuştur; hareket, zıplama tuşunu havada basılı tutmaktır
 
 /**
  * Oyun sırasındaki göstergeler. Sürerken yalnız duraklat düğmesi, hedefin yönü ve uzaklığı, kısa süren puan ve çok seyrek tek bir söz vardır;
@@ -42,7 +43,7 @@ export function createHud(ctx) {
   const pKey = h('kbd'), setKey = writer(pKey), pText = h('span'), setPrompt = writer(pText); let promptAct = 'interact';
   const prompt = quickTap(h('button.prompt', { type: 'button', tabindex: -1, hidden: true, onclick: () => press(promptAct) }, pKey, pText)), showPrompt = shower(prompt);
   const keys = h('div.tus', { hidden: true }); let keysFor = null;
-  const el = h('div.hud', null, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, lineBox, kmh, combo, halka, word, place), h('div.corner', null, h('div.sees', null, plate, trial), ctx.voice?.btn, pause), count, keys,
+  const denge = createBalance(ctx), el = h('div.hud', null, denge.el, h('div.cluster.sees', null, miniBtn), h('div.topmid', null, chip, lineBox, kmh, combo, halka, word, place), h('div.corner', null, h('div.sees', null, plate, trial), ctx.voice?.btn, pause), count, keys,
     h('div.botmid', null, prompt, h('div.kestirme.sees', null, lift, garage))), setStill = toggler(el, 'still');
 
   // --- Olaylar ---
@@ -106,7 +107,7 @@ export function createHud(ctx) {
     update(s) {
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000), slow = now - slowT >= SLOW; last = now; if (mode !== s.mode) { mode = s.mode; el.dataset.mode = mode || ''; crashT = 0; }
       const ride = mode === 'ride', crawl = mode === 'walk' || ride && s.grounded && Math.abs(s.speed || 0) < STILL * 3.6; rest = crawl ? rest + dt : 0; if (counting && now > counting) { counting = 0; showCount(false); }
-      const still = !counting && (mode === 'walk' || rest > WAIT); s.still = still && ride; ctx.hints?.update(s);
+      const still = !counting && (mode === 'walk' || rest > WAIT); s.still = still && ride; ctx.hints?.update(s); denge.update(s, now);
       if (still !== was) { was = still; setStill(still); slowT = -1e9; if (still) settle(s, now); else noteTo = 0; }
       if (runTo) { dirty = false; if (now > runTo) { runTo = 0; showRun(false); } }
       if (dirty) { dirty = false; popTo = now + POP; place.classList.remove('in'); setPts(total); showMul(mult > 1); setMul(mult); showCombo(true); pat(combo, 1.14); } else if (popTo && now > popTo) { popTo = 0; showCombo(false); }
