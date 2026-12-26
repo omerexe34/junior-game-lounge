@@ -36,7 +36,7 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   const even = (x, z, r, top) => [[r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => y(x, z, top) - y(x + a, z + b, top) < 0.1);
   const streetTop = (z, x) => LEVEL[levelAt(x, z)] + (z < -100 ? 6 : 2.2);
 
-  pave({ batch, ground }); const yaris = race({ ground, kit, quality }, { near, take, free }); gardens(); harbour(); square(); bigTree(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); seksek(); edges(); shore();
+  pave({ batch, ground }); const yaris = race({ ground, kit, quality }, { near, take, free }, houses); gardens(); harbour(); square(); bigTree(); hilltop(); fronts(); beacons(); lamps(); parking(); signs(); overhead(); vines(); seksek(); edges(); shore();
   dress({ batch, ground, kit }, { put, near, take }, houses); yukari({ ground, kit, quality }, houses);
   return { yards, ...yaris };
 

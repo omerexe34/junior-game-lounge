@@ -152,7 +152,7 @@ export function planHouses() {
   const fit = (h, q, sell) => {
     h.floors = h.storeys.length; h.top = h.y + h.storeys.reduce((a, b) => a + b, 0); h.bays = Math.max(1, Math.floor((h.w - 0.3) / q.range(1.95, 2.6)));
     const e = h.yaw ? -1 : 1, z = h.z + e * h.d / 2, free = u => !blocked(h.x + e * u, z + e * 0.9, 0.5, { plazas: false }), doors = []; for (let i = 0; i < h.bays; i++) if (free((i + 0.5) * h.w / h.bays - h.w / 2)) doors.push(i); h.door = doors.length ? q.pick(doors) : -1;
-    if (sell && [-0.3, 0, 0.3].every(t => free(t * h.w) && !stairAt(h.x + t * h.w, z + e * 1.7))) h.shop = { sign: SHOPS[shop++ % SHOPS.length], left: q.chance(0.5) }; if (h.door < 0) Object.assign(h, { balcony: false, cumba: false }); list.push(h); return h;
+    if (sell && [-0.3, 0, 0.3].every(t => free(t * h.w) && !stairAt(h.x + t * h.w, z + e * 1.7) && h.x + t * h.w > SIDE[h.k][0] + 0.5 && h.x + t * h.w < SIDE[h.k][1] - 0.5)) h.shop = { sign: SHOPS[shop++ % SHOPS.length], left: q.chance(0.5) }; if (h.door < 0) Object.assign(h, { balcony: false, cumba: false }); list.push(h); return h;
   };
   /**
    * Bitişik alt evlerin (row, batıdan doğuya) damına üst sırayı dizer. Üst evin eni alttakine bağlı değildir: derzler kayar, duvar boyu tek ev gibi görünmez.

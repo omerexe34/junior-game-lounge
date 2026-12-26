@@ -54,23 +54,34 @@ export function createMarkers({ scene, ground, races = [], transfers = [], zones
     /** Şerit: j satırında i0..i1 arası; h: köşe kotları (ön sol, ön sağ, arka sağ, arka sol). Altı boşsa null. */
     const read = (i, j) => {
       const mx = X(i + 0.5, j + 0.5), mz = Z(i + 0.5, j + 0.5), my = height(mx, mz, y, 1.1); if (my < y - 1.4) return null; const s = _o.solid;
-      if (s && s.kind === 2) { const lz = (mx - s.x) * s.s + (mz - s.z) * s.c, t = s.yLow + (Math.min(s.steps - 1, Math.floor((lz + s.hd) / s.run)) + 1) * s.rise; return { i0: i, i1: i + 1, j0: j, j1: j + 1, h: [t, t, t, t] }; }
+      if (s && s.kind === 2) { kol.add(s); return null; }
       const at = (a, b) => { const h = height(X(a, b), Z(a, b), my, 0.2); return h < my - 0.25 ? my : h; }; return { i0: i, i1: i + 1, j0: j, j1: j + 1, h: [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)] };
     };
-    const near = (a, b) => Math.abs(a - b) < FLAT;
+    const near = (a, b) => Math.abs(a - b) < FLAT, push = (px, h, pz, a, b) => { K.p.push(px, h + 0.018, pz); K.u.push(cell[0] + (cell[2] - cell[0]) * a, cell[1] + (cell[3] - cell[1]) * b); K.c.push(1, 1, 1, FRESH); };
+    /** Merdiven kolu: boya her basamağın üstüne ayrı kesilir. Kareler basamağın kenarını aşar, altta kalanı saklanır, üstte kalanı havada sarkardı. */
+    const tread = s => {
+      const at = (a, b) => { const px = X(a * nx, b * nz) - s.x, pz = Z(a * nx, b * nz) - s.z; return [px * s.c - pz * s.s, px * s.s + pz * s.c, a, b]; }, box = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)];
+      const cut = (P, k, v, m) => P.flatMap((p, i) => { const q = P[(i + 1) % P.length], e = (p[k] - v) * m, f = (q[k] - v) * m, out = e >= 0 ? [p] : []; if (e * f < 0) out.push(p.map((c, n) => c + (q[n] - c) * e / (e - f))); return out; });
+      const side = cut(cut(box, 0, -s.hw, 1), 0, s.hw, -1), z = side.map(p => p[1]), top = Math.min(s.steps - 1, Math.floor((Math.max(...z) + s.hd) / s.run));
+      for (let n = Math.max(0, Math.floor((Math.min(...z) + s.hd) / s.run)); n <= top; n++) {
+        const P = cut(cut(side, 1, n * s.run - s.hd, 1), 1, (n + 1) * s.run - s.hd, -1), o = K.p.length / 3, h = s.yLow + (n + 1) * s.rise; if (P.length < 3 || Math.abs(h - y) > 1.4) continue;
+        for (const [lx, lz, a, b] of P) push(s.x + lx * s.c + lz * s.s, h, s.z - lx * s.s + lz * s.c, a, b); for (let i = 2; i < P.length; i++) K.i.push(o, o + i - 1, o + i);
+      }
+    };
     /** q, p'nin sağına (ya da arkasına) düz bir yüzey olarak eklenebiliyor mu? k: ortak kenarın p üzerindeki oranı. */
     const joinX = (p, q) => { if (!q || !near(p.h[1], q.h[0]) || !near(p.h[2], q.h[3])) return false; const k = (p.i1 - p.i0) / (q.i1 - p.i0); return near(p.h[1], p.h[0] + (q.h[1] - p.h[0]) * k) && near(p.h[2], p.h[3] + (q.h[2] - p.h[3]) * k); };
     const joinZ = (p, q) => { if (q.i0 !== p.i0 || q.i1 !== p.i1 || q.j0 !== p.j1 || !near(p.h[3], q.h[0]) || !near(p.h[2], q.h[1])) return false; const k = (p.j1 - p.j0) / (q.j1 - p.j0); return near(p.h[3], p.h[0] + (q.h[3] - p.h[0]) * k) && near(p.h[2], p.h[1] + (q.h[2] - p.h[1]) * k); };
-    const done = []; let open = [];
+    const done = [], kol = new Set(); let open = [];
     for (let j = 0; j < nz; j++) {
       const row = []; let run = null; for (let i = 0; i < nx; i++) { const q = read(i, j); if (run && joinX(run, q)) { run.i1 = q.i1; run.h[1] = q.h[1]; run.h[2] = q.h[2]; } else { run = q; if (q) row.push(q); } }
       const next = []; for (const q of row) { const p = open.find(o => joinZ(o, q)); if (p) { p.j1 = q.j1; p.h[2] = q.h[2]; p.h[3] = q.h[3]; next.push(p); } else { done.push(q); next.push(q); } } open = next;
     }
     for (const q of done) {
       const o = K.p.length / 3;
-      for (const [a, b, h] of [[q.i0, q.j0, q.h[0]], [q.i1, q.j0, q.h[1]], [q.i1, q.j1, q.h[2]], [q.i0, q.j1, q.h[3]]]) { K.p.push(X(a, b), h + 0.018, Z(a, b)); K.u.push(cell[0] + (cell[2] - cell[0]) * a / nx, cell[1] + (cell[3] - cell[1]) * b / nz); K.c.push(1, 1, 1, FRESH); }
+      for (const [a, b, h] of [[q.i0, q.j0, q.h[0]], [q.i1, q.j0, q.h[1]], [q.i1, q.j1, q.h[2]], [q.i0, q.j1, q.h[3]]]) push(X(a, b), h, Z(a, b), a / nx, b / nz);
       K.i.push(o, o + 1, o + 2, o, o + 2, o + 3);
     }
+    kol.forEach(tread);
     const l = K.items[K.items.length - 1]; K.items.push({ x, y: h0, z, size: Math.max(w, d) * 0.75, a: l ? l.b : 0, b: K.i.length }); return [from, K.p.length / 3 - from];
   }
   const mark = b => { const q = Math.min(2.3, (b.w || 3) * 0.75); return [q, Math.min(q * 1.35, (b.d || 3) * 0.95)]; };

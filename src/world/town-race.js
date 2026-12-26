@@ -27,11 +27,13 @@ const DUZEN = {
 const GOMLEK = ['#d8352f', '#1747a6', '#f6efe0', '#ffb21c', '#12898a', '#2f3b4c', '#e86aa6', '#6b7a2c', '#ff7a1a', '#7fb4d8', '#8a2637', '#f4f1e8', '#5b3f8c', '#23262b'], PI = Math.PI;
 
 /** Yarışın eşyasını koyar. Dönen: bezler (game/race-cloth.js çizer) ve seyirci {x, y, z, yaw, c, i: kit.showFan sayısı} (life-fans.js canlandırır). H: { near, take, free } sokak eşyasının yer defteri (town-decor.js). */
-export function race({ ground, kit, quality }, { near, take, free }) {
+export function race({ ground, kit, quality }, { near, take, free }, houses = []) {
   const R = rng(2109), bezler = [], seyirci = [], hit = {}, few = quality?.level === 'low' ? 0.6 : 1; let tur = 0, renk = 0;
   const put = (t, o) => bezler.push({ t, ...o }), y0 = (x, z, Y) => ground.height(x, z, Y + 1.4);
   /** Ayakta durulur mu: zemini Y kotunda, katı cismin ve yolun dışında. */
   const dur = (x, z, Y, r = 0.3) => Math.abs(y0(x, z, Y) - Y) < 0.14 && roadDist(x, z) > 0.7 && (ground.collide(x, z, r, Y + 0.25, Y + 1.5, hit), !hit.hit);
+  /** Dükkânın önü mü: vitrin ile müşterinin duracağı yer kapanmaz. */
+  const vitrin = (x, z, Y, r) => houses.some(h => { if (!h.shop || Math.abs(h.y - Y) > 1.5) return false; const s = Math.sin(h.yaw), yan = Math.abs(s) > 0.5, dx = x - h.x, dz = z - h.z, on = dx * s + dz * Math.cos(h.yaw) - (yan ? h.w : h.d) / 2; return on > -0.3 && on < 2.7 + r && Math.abs(yan ? dz : dx) < (yan ? h.d : h.w) * 0.4 + r; });
   const kisi = (x, z, Y, look, o = {}) => { const tip = o.tip ?? AYAKTA[(tur = (tur * 5 + 3 + R.int(0, 2)) % 97) % AYAKTA.length], c = GOMLEK[renk = (renk + R.int(1, 5)) % GOMLEK.length], yaw = Math.atan2(look[0] - x, look[1] - z) + R.range(-0.22, 0.22), s = R.range(0.94, 1.06), y = o.y ?? y0(x, z, Y); seyirci.push({ x, y, z, yaw, c, s, i: kit.fan({ x, y, z, yaw, s, tip, color: c }) }); };
   /** x0..x1, z0..z1 içinde n kişi: önce (px) kenarına yakın sıra dolar. Kimse kimsenin içinde durmaz. */
   const kume = (n, x0, x1, z0, z1, Y, look, px = null, o = {}) => { const P = []; n = Math.round(n * few); for (let i = 0; i < n * 14 && P.length < n; i++) { const q = R() ** (px === null ? 1 : 1.9), x = px === null ? R.range(x0, x1) : px === x0 ? x0 + (x1 - x0) * q : x1 - (x1 - x0) * q, z = R.range(z0, z1); if (P.some(p => Math.hypot(p[0] - x, p[1] - z) < 0.62) || near(x, z, 0.2) || !dur(x, z, Y) || (!o.hat && !free(x, z, 0.3, { lane: 0.5 }))) continue; P.push([x, z]); kisi(x, z, Y, look, o); } for (const p of P) take(p[0], p[1], 0.35); return P.length; };
@@ -54,12 +56,12 @@ export function race({ ground, kit, quality }, { near, take, free }) {
     D.forEach((satir, i) => {
       if (!satir) return; const bas = i > 1, e = i % 2 ? 1 : -1, d = bas ? -1 : 1, Y = bas ? s.y : s.yb, Z = bas ? s.z : b.z, k = LEVEL.findIndex(v => Math.abs(v - Y) < 0.4), X = (bas ? orta : b.x) + e * (s.w / 2 + 0.75), kk = Math.max(0, k), look = bas ? [orta, Z - 9] : [b.x, Z - 6]; // herkes yukarıya, gelene bakar
       let dis = 0; // köşedeki eşya merdivenden dışarı doğru sıralanır
-      const yer = r => { for (let t = 0; t < 10; t++) { const x = X + e * (dis + r), z = Z + d * (r + 0.1 + (t % 3) * 0.35); if (free(x, z, r * 0.8, { lane: 0.1 }) && dur(x, z, Y, r)) { dis += 2 * r + 0.15; return [x, z]; } dis += 0.25; } return null; };
+      const yer = r => { for (let t = 0; t < 10; t++) { const x = X + e * (dis + r), z = Z + d * (r + 0.1 + (t % 3) * 0.35); if (free(x, z, r * 0.8, { lane: 0.1 }) && dur(x, z, Y, r) && !vitrin(x, z, Y, r)) { dis += 2 * r + 0.15; return [x, z]; } dis += 0.25; } return null; };
       for (const oge of satir.split(' ')) {
         const ad = oge.slice(2).replace('_', ' '), n = +oge.slice(1);
         if (oge[0] === 's') { const x = X + e * 0.05, L = 3.5; if (!dur(x, Z + 0.4, Y, 0.1)) continue; serit([0.35, 0.35 + L / 2, 0.35 + L].map(q => [x, Z + d * q]), Y, k % 2 ? 'serit1' : 'serit2'); kume(n, Math.min(x + e * 0.4, x + e * 4.4), Math.max(x + e * 0.4, x + e * 4.4), Z - 0.6, Z + L, Y, look, x + e * 0.4); }
         else if (oge[0] === 'k') kume(n, Math.min(X + e * dis, X + e * (dis + 3.4)), Math.max(X + e * dis, X + e * (dis + 3.4)), Math.min(Z + d * 0.6, Z + d * 2.6), Math.max(Z + d * 0.6, Z + d * 2.6), Y, look);
-        else if (oge[0] === 'h') { const x = X + e * 0.82, z = Z + d * 1.05; if (free(x, z, 0.55, { lane: 0 }) && dur(x, z, Y, 0.55)) { bariyer(x, z, Y, PI + e * PI / 4, ad); dis = Math.max(dis, 1.9); } }
+        else if (oge[0] === 'h') { const x = X + e * 0.82, z = Z + d * 1.05; if (free(x, z, 0.55, { lane: 0 }) && dur(x, z, Y, 0.55) && !vitrin(x, z, Y, 0.55)) { bariyer(x, z, Y, PI + e * PI / 4, ad); dis = Math.max(dis, 1.9); } }
         else { const p = yer(oge[0] === 'y' ? 0.25 : oge[0] === 'f' ? 0.45 : 0.8); if (!p) continue; const bak = Math.atan2(look[0] - p[0], look[1] - p[1]); oge[0] === 'y' ? yelken(p[0], p[1], Y, ad) : oge[0] === 'm' ? minder(p[0], p[1], Y, PI - e * 0.35, ad, kk) : oge[0] === 'b' ? balya(p[0], p[1], Y, e * R.range(0.1, 0.5)) : (kit.photographer({ x: p[0], y: y0(p[0], p[1], Y), z: p[1], yaw: bak }), take(p[0], p[1], 0.5)); }
       }
     });
