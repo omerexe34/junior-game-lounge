@@ -4,7 +4,7 @@ import { pack } from './packs.js';
 
 /**
  * Amortisörler: gövde (parçanın model alanı ya da bike-spec.js S satırı) -> paket, tür ve yüzeyler.
- * Pakette her amortisör <ad>.body ve .shaft, yaylıysa .spring ve .yazi (yayın baskısı) parçalarıdır; .yazih haznenin, .yazik hava kutusunun baskısıdır. Yay tablaları ve baskıların ortası meta[ad]'dadır (tools/models/parts/shocks_ortak.py shop).
+ * Pakette her amortisör <ad>.body ve .shaft, yaylıysa .spring ve .yazi (yayın baskısı) parçalarıdır; .yazih haznenin, .yazik hava kutusunun, .yazib kuşağın baskısıdır. Yay tablaları ve baskıların ortası meta[ad]'dadır (tools/models/parts/shocks_ortak.py shop).
  * look: malzeme -> [renk, pürüz, metal, vernik]; dialR, printO, ghost Rox'undur (kırmızı düğme, turuncu marka, kuşaktaki tonu tonuna yazı). shock gövde, shockC altın ayarlar ve halkalar, shaft kaplamalı mil, dialB sıkışma düğmesi, spring yay. Parçanın kendi spring, can, trim renkleri bunların yerine geçer.
  */
 // Rox: siyah gövde, koyu altın kaplama, turuncu marka, mavi sıkışma ve kırmızı geri tepme düğmesi.
@@ -31,7 +31,7 @@ export function shockInk(item, shock) {
 /** -> { P: paket, body, shaft, spring, print: parça adları (spring, print yoksa null), ink: yayın yazısının malzemesi, signs: [[parça, [y, z]]] gövdedeki baskılar ve ortaları, seat: { seat0, seat1, len } }. */
 export function shockParts(item, id, shock) {
   if (!id) return null; const P = pack(SHOCK[id].pack), has = n => (P.has(n) ? n : null), spring = has(id + '.spring'), M = { seat0: 0.05, seat1: 0.03, len: 0.15, ...P.meta[id] };
-  return { P, body: id + '.body', shaft: id + '.shaft', spring, print: has(id + '.yazi'), ink: spring && shockInk(item, shock), signs: ['yazih', 'yazik'].filter(k => M[k]).map(k => [`${id}.${k}`, M[k]]), seat: M };
+  return { P, body: id + '.body', shaft: id + '.shaft', spring, print: has(id + '.yazi'), ink: spring && shockInk(item, shock), signs: ['yazih', 'yazik', 'yazib'].filter(k => M[k]).map(k => [`${id}.${k}`, M[k]]), seat: M };
 }
 /** Amortisörün malzemeleri: { ad: { color, rough, metal, coat } }. */
 export function shockLook(id, shock) {

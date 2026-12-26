@@ -87,9 +87,13 @@ def dhz2_print():
 
 
 # ---------------------------------------------------------------- Hover ve Hover X
+def cap_print(p, k, d):
+    for s in (90, -90): around(p, word('ince', 'REBOUND   SLOW FAST', 1.6, .1), 24.4 * k, 35 - d * .4, s, 'label', near=True)
+
+
 def sleeve(p, k=1.0, d=0.0):
     """Hover ailesinin kovanı: siyah kapak, altın kovan, üstüne sarılı koyu etiket, hayalet harfli parlak kuşak, altın dudak ve keçe. k: yarıçap, d: kısalan boy."""
-    q = lambda a: [(r * k if r > 14.4 else r, y - (d if y > 60 else d * .4 if y > 30 else 0)) for r, y in a]
+    cap_print(p, k, d); q = lambda a: [(r * k if r > 14.4 else r, y - (d if y > 60 else d * .4 if y > 30 else 0)) for r, y in a]
     R = lambda hi, lo, mat, seg, lo1=None, keep=4: rounds(p, q(hi), q(lo) if lo else None, mat, 0, seg, crease=30, keep=keep, lo1=lo1 and q(lo1))
     R([(15.0, 14.2), (18.4, 15.6), (21.8, 18.0), (23.6, 21.2), (24.4, 25.0), *rings(24.4, (25.4, 36, 42.4)), (23.6, 44.0), (22.0, 44.4)], [(15.6, 14.2), (22.4, 18.8), (24.5, 25.4), (24.5, 43.4), (21.8, 44.4)], 'shock', (42, 22, 14, 8))
     R([(21.8, 44.0), (22.5, 44.8), (22.5, 46.4), (21.9, 47.4), (21.9, 52.4)], [(22.2, 44.0), (22.2, 52.4)], 'shaft', (42, 22, 14, 8)); R([(21.9, 52.0), (22.2, 52.1), *rings(22.2, (53, 67, 81.6)), (21.9, 81.8)], [(22.2, 52.2), (22.2, 81.8)], 'ano', (42, 22, 14, 8))
@@ -148,13 +152,25 @@ def hsl_shaft(): return gold_eye('hsl', 108, 11.8, 12.9)
 
 
 def hover_can(name, words, k=1.0, d=0.0):
-    """Kovanın baskısı: etikette beyaz adı ve altında iri turuncu marka; siyah kuşakta tonu tonuna iri harfler."""
-    p = M.Part(name + '.yazik'); p.opt = {'scale': .08}; y = CAN[name]; R, B = 22.2 * k, 24.3 * k; rx = shapely.affinity.scale(fit(mark('rox', 14), 33), 1, 1.38, origin=(0, 0)); x0, y0, x1, y1 = rx.bounds; big = many(moved(rx, 0, 2.2), moved(mark('shard', 5.6), x1 - 4.5, y0 - 1.8)); r = lambda g, w: fit(g, w * k)
+    """Kovanın baskısı: etikette beyaz adı ve altında iri turuncu marka."""
+    p = M.Part(name + '.yazik'); p.opt = {'scale': .08}; y = CAN[name]; R = 22.2 * k; rx = shapely.affinity.scale(fit(mark('rox', 14), 33), 1, 1.38, origin=(0, 0)); x0, y0, x1, y1 = rx.bounds; big = many(moved(rx, 0, 2.2), moved(mark('shard', 5.6), x1 - 4.5, y0 - 1.8)); r = lambda g, w: fit(g, w * k)
     for s in (90, -90):
         around(p, r(word('rox', words, 4.7, .02), 30), R, y - 8.6, s, 'label', far=True); around(p, r(big, 36), R, y + 4.6, s, 'printO', far=True); around(p, word('ince', 'FACTORY SERIES', 1.7, .12), R, y - 12.9, s, 'printO', near=True)
         lines = many(*[rect(-7, 1.9 * i, -7 + w, 1.9 * i + .7) for i, w in enumerate((13, 9, 14, 11, 14, 8, 12, 14, 6))]); around(p, moved(lines, 0, -8), R, y, s - 62, 'label', near=True)
-        around(p, r(shapely.affinity.scale(word('rox', 'EVO', 15, .02), .92, 1.25, origin=(0, 0)), 60), B, 105.5 - d, s - 8, 'ghost', lift=.1, far=True); around(p, moved(many(*[rect(0, 2.1 * i, w, 2.1 * i + .9) for i, w in enumerate((12, 15, 9, 14, 11, 15))]), 0, -6), B, 105.5 - d, s - 82, 'ghost', near=True); around(p, word('ince', 'REBOUND   SLOW FAST', 1.6, .1), 24.4 * k, 35 - d * .4, s, 'label', near=True)
     return p
+
+
+def hover_band(name, k=1.0, d=0.0):
+    """Kuşağın hayalet harfleri ayrı baskıdır: göz aşağıdayken kendi ortasında döner, kapağın üstüne düşmez."""
+    p = M.Part(name + '.yazib'); p.opt = {'scale': .08}; B = 24.3 * k; r = lambda g, w: fit(g, w * k)
+    for s in (90, -90):
+        around(p, r(shapely.affinity.scale(word('rox', 'EVO', 15, .02), .92, 1.25, origin=(0, 0)), 60), B, 105.5 - d, s - 8, 'ghost', lift=.1, far=True); around(p, moved(many(*[rect(0, 2.1 * i, w, 2.1 * i + .9) for i, w in enumerate((12, 15, 9, 14, 11, 15))]), 0, -6), B, 105.5 - d, s - 82, 'ghost', near=True)
+    return p
+
+
+def hov_band(): return hover_band('hov')
+def hx_band(): return hover_band('hx')
+def hsl_band(): return hover_band('hsl', .93, 11.0)
 
 
 def hov_can(): return hover_can('hov', 'HOVER')
@@ -193,6 +209,7 @@ def hx2_shaft():
 
 KIND = {'dhz2': 'coil', 'hx2': 'air', 'hx': 'air', 'hov': 'air', 'hsl': 'mini'}
 PARTS = {'dhz2.body': dhz2_body, 'dhz2.shaft': dhz2_shaft, 'dhz2.spring': dhz2_spring, 'dhz2.yazi': dhz2_print, 'dhz2.yazih': lambda: x2_pig('dhz2', 'DHZ2'), 'hx2.body': hx2_body, 'hx2.shaft': hx2_shaft, 'hx2.yazih': lambda: x2_pig('hx2', 'HOVER X2'),
-         'hx.body': hx_body, 'hx.shaft': hx_shaft, 'hx.yazih': hx_pig, 'hx.yazik': hx_can, 'hov.body': hov_body, 'hov.shaft': hov_shaft, 'hov.yazik': hov_can,
-         'hsl.body': hsl_body, 'hsl.shaft': hsl_shaft, 'hsl.yazik': hsl_can}
+         'hx.body': hx_body, 'hx.shaft': hx_shaft, 'hx.yazih': hx_pig, 'hx.yazik': hx_can, 'hx.yazib': hx_band, 'hov.body': hov_body, 'hov.shaft': hov_shaft, 'hov.yazik': hov_can, 'hov.yazib': hov_band,
+         'hsl.body': hsl_body, 'hsl.shaft': hsl_shaft, 'hsl.yazik': hsl_can, 'hsl.yazib': hsl_band}
 SCENE, OCCLUDERS, META = shop(KIND, {'dhz2': (SEAT0, SEAT1, SLEN)}, PIG, CAN, CAN, ('hx2',))
+for k in CAN: META[k]['yazib'] = [round((105.5 - (11.0 if k == 'hsl' else 0)) * MM, 5), 0, 1]

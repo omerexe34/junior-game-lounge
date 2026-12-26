@@ -233,7 +233,7 @@ def rows(p, R, y, z, lines, far=0):
 # ---------------------------------------------------------------- toplama
 def stage(P, id, kind, frame=None, L=None, spring=None):
     """Amortisörü L boyunda toplar: mil karşıdan bakar, yay iki tabla arasına ölçeklenir. frame: sonucun hangi parçanın çerçevesinde isteneceği."""
-    L = (L or REST[kind]) * MM; I = np.eye(3); Q = {'body': (I, O), 'yazih': (I, O), 'yazik': (I, O), 'shaft': (np.diag([1., -1, -1]), np.array([0, L, 0]))}
+    L = (L or REST[kind]) * MM; I = np.eye(3); Q = {'body': (I, O), 'yazih': (I, O), 'yazik': (I, O), 'yazib': (I, O), 'shaft': (np.diag([1., -1, -1]), np.array([0, L, 0]))}
     if spring: s0, s1, n = (v * MM for v in spring); k = (L - s0 - s1) / n; Q['spring'] = Q['yazi'] = (np.diag([1., k, 1.]), np.array([0, s0, 0]))
     R0, t0 = Q[frame or 'body']; J = np.linalg.inv(R0); out = []
     for k, (R, t) in Q.items():
