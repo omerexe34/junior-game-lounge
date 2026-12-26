@@ -57,7 +57,7 @@ void pkSunAt( highp vec3 p, highp vec3 n, out highp vec3 a, out highp vec3 b, bo
 
 /**
  * Güneş görünürlüğü 0..1. n: yakın haritadaki, f: dünya haritasındaki yer (pkSunAt). Tek süzülmüş okuma; yalnız yakın karenin kenar
- * bandında ikinci okuma vardır (keskinden yumuşağa geçiş). rider: oyuncunun kendi gölgesi de okunur (mid).
+ * bandında ikinci okuma vardır (keskinden yumuşağa geçiş). rider: oyuncunun kendi gölgesi de okunur (SHARED.own).
  */
 export const glslSun = (rider = false) => /* glsl */`
 uniform highp sampler2DShadow uSunT[ 3 ];

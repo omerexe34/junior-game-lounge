@@ -47,7 +47,7 @@ test('sohbet edenlerden biri kaçınca öteki boşluğa konuşmaz, yürümeye d�
 });
 test('sürücüden ayrılan bisikletin altında kendi lekesi, sürücünün altında kendininki olur', () => {
   const at = shadows => { // lekelerin yeri: oyuncununkiler listenin son dördüdür
-    const sc = new THREE.Scene(), L = createLife({ scene: sc, world, ground, quality: { level: 'low', shadows }, bus: null }), D = sc.getObjectByName('temas').instanceMatrix.array, n = D.length / 16;
+    const sc = new THREE.Scene(), L = createLife({ scene: sc, world, ground, quality: { level: 'low', lean: !shadows, shadows }, bus: null }), D = sc.getObjectByName('temas').instanceMatrix.array, n = D.length / 16;
     return { L, spots: () => [4, 3, 2, 1].map(k => D.subarray((n - k) * 16, (n - k + 1) * 16)).filter(m => m[15]).map(m => [m[12], m[14]]) };
   };
   const pose = (mode, body, bike) => ({ camera: cam, time: 0, fallen: new THREE.Vector3(body, 2, 168), player: { ...P, mode, pos: new THREE.Vector3(mode === 'walk' ? body : bike, 2, 168), bikePos: new THREE.Vector3(bike, 2, 168), bikeYaw: 1 } });

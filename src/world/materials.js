@@ -17,6 +17,7 @@ export const MATERIAL_KEYS = ['plaster', 'stoneWall', 'cobble', 'step', 'glaze',
 /** environment.js her karede yazar, bütün dünya malzemeleri okur. */
 export const SHARED = {
   emissive: null, // gece parlayan malzeme: ışıma gücünü environment.js ayarlar
+  own: true, // telefon yolunda oyuncunun kendi gölge haritası var mı (sun.js); en zayıf telefonda (quality.lean) yok, yerine leke
   msaa: false, // ekran çok örnekliyse yaprak kenarları alphaToCoverage ile yumuşar
   uTime: { value: 0 }, uNight: { value: 0 }, uMacro: { value: null }, uWater: { value: null },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunFlat: { value: new THREE.Vector2(0, 1) }, uHorizon: { value: new THREE.Color('#dfe6df') }, uGlow: { value: new THREE.Color('#ffe2ad') }, uGlowK: { value: 0 },
@@ -67,7 +68,7 @@ function patchChunks(level = null) {
     #endif
     gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, fogFactor );
   #endif`;
-  if (phone) return patchLite(phone === 'mid');
+  if (phone) return patchLite(SHARED.own);
   const call = /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap\[ i \][^;]+;/;
   if (!call.test(C.lights_fragment_begin)) { console.warn('Gölge kademesi bu three sürümüne uymuyor; tek kademe kullanılacak.'); return; }
   C.lights_fragment_begin = C.lights_fragment_begin.replace(call, m => `
@@ -256,7 +257,7 @@ const LOOK = { // var: ton değişimi, rough: pürüz çarpanı, n: normal şidd
 };
 
 export function createMaterials(quality = {}, renderer = null, ready = null) {
-  patchChunks(quality.level); SHARED.msaa = !!renderer?.getContextAttributes?.()?.antialias; if (phone) return createLite(quality, renderer, ready); const lite = quality.level === 'low', S = lite ? 256 : 512, aniso = lite ? 2 : Math.min(quality.level === 'high' ? 8 : 4, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4), m = {};
+  SHARED.own = !quality.lean; patchChunks(quality.level); SHARED.msaa = !!renderer?.getContextAttributes?.()?.antialias; if (phone) return createLite(quality, renderer, ready); const lite = quality.level === 'low', S = lite ? 256 : 512, aniso = lite ? 2 : Math.min(quality.level === 'high' ? 8 : 4, renderer?.capabilities?.getMaxAnisotropy?.() ?? 4), m = {};
   const macro = makeMacro(256), water = makeWater(256); SHARED.uMacro.value = dataTexture(macro.data, 256); SHARED.uWater.value = dataTexture(water.data, 256, { aniso }); SHARED.uLamps.value ||= dataTexture(new Uint8Array(4), 1, { clamp: true });
   // Arazi ve birleşik malzeme aynı doku dizisini okur; ilk sekiz katman arazininkidir. Tek tek malzemeler ancak istenirse kurulur (vitrin denemeleri, metal, kumaş).
   const LAY = [...GROUND_LAYERS, ...MATERIAL_KEYS.filter(k => LOOK[k] && !GROUND_LAYERS.includes(k) && k !== 'fabric')], n = LAY.length, layerA = new Uint8Array(S * S * 4 * n), layerN = new Uint8Array(S * S * 4 * n), scale = new Float32Array(GROUND_LAYERS.length), P = [], Q = [], layers = {}, px = S * S * 4;

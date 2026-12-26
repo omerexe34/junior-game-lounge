@@ -21,8 +21,8 @@ const KEYS = [
   [-1, '#2a5099', '#6c84bc', '#e4a08c', '#ff8b4a', '#ff8848', 0.35, '#94a5c9', '#8a7468', 0.85, 0.95, 0.5, '#ffb08a', '#7b7690'],
   [4, '#2a55a2', '#7f97c8', '#f7b680', '#ff9644', '#ff9a50', 3.4, '#93a6d8', '#a68c70', 0.8, 0.95, 0.74, '#ffd2a2', '#9c93a4'],
   [13, '#235dae', '#669fd2', '#ecd0a4', '#ffc068', '#ffc98c', 4.1, '#a9bfdb', '#b59e82', 0.68, 0.9, 0.92, '#ffecd0', '#b3b0b8'],
-  [29, '#1c5bb6', '#559ad8', '#b8d7e6', '#fbe0b2', '#ffddbc', 5.1, '#a4c0e4', '#bca88c', 0.55, 0.7, 1.0, '#fffaf0', '#bcc6d0'],
-  [58, '#1553b6', '#4893da', '#a8cfe6', '#ecead8', '#fff1e2', 4.3, '#b0c8e4', '#c2b196', 0.56, 0.28, 1.05, '#ffffff', '#c4d0da'],
+  [29, '#1c5bb6', '#559ad8', '#b8d7e6', '#fbe0b2', '#ffddbc', 4.75, '#a4c0e4', '#bca88c', 0.55, 0.7, 1.0, '#fffaf0', '#bcc6d0'],
+  [58, '#1553b6', '#4893da', '#a8cfe6', '#ecead8', '#fff1e2', 4.0, '#b0c8e4', '#c2b196', 0.56, 0.28, 1.05, '#ffffff', '#c4d0da'],
 ];
 const COLS = KEYS.map(k => k.map(v => typeof v === 'string' ? new THREE.Color(v) : v));
 /** Işığın tonu, [gündüz, gece] çarpanı: gündüz güneş ılık, gölge koyu ve serin; gece gölge ay mavisi. Yalnız yüzeylere düşen ışığı boyar, gökyüzünün kendi rengi değişmez. Gölgenin kırmızısı mavisinin onda sekizinin altına inerse taş morarır. */
@@ -207,7 +207,7 @@ function sunDirection(hour, out) {
 }
 
 export function createEnvironment({ scene, renderer, quality = {} }) {
-  const phone = phonePath() ? createPhoneLight() : null, maps = phone && createSunMaps({ renderer, level: quality.level, world: phone.world }), lite = !phone && quality.level === 'low', shadows = !phone && quality.shadows !== false, size = quality.shadowSize || (quality.level === 'high' ? 2048 : 1024), farShadow = shadows && !lite;
+  const phone = phonePath() ? createPhoneLight() : null, maps = phone && createSunMaps({ renderer, level: quality.level, own: !quality.lean, world: phone.world }), lite = !phone && quality.level === 'low', shadows = !phone && quality.shadows !== false, size = quality.shadowSize || (quality.level === 'high' ? 2048 : 1024), farShadow = shadows && !lite;
   installToneMapping(renderer); renderer.shadowMap.enabled = quality.shadows !== false; renderer.shadowMap.type = THREE.PCFShadowMap;
   const S = SHARED, U = {
     uZenith: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uSunCol: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3() }, uMoonDir: { value: new THREE.Vector3(0.42, 0.62, 0.66).normalize() }, uCloudLit: { value: new THREE.Color() }, uCloudDark: { value: new THREE.Color() },
