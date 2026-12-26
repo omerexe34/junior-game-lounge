@@ -94,8 +94,11 @@ export function planHouses() {
   const WALL = 0.32, touch = (x, z) => list.some(h => Math.abs(x - h.x) < h.w / 2 && Math.abs(z - h.z) < h.d / 2) || STAIRS.some(s => Math.abs(s.x - x) < 24 && layoutStair(s).some(p => { if (p.kind === 'fan') return Math.hypot(x - p.x, z - p.z) < p.r + WALL; const c = Math.cos(p.yaw), n = Math.sin(p.yaw), dx = x - p.x, dz = z - p.z; return Math.abs(dx * c - dz * n) < p.w / 2 + WALL && Math.abs(dx * n + dz * c) < p.len / 2; }));
   const lean = (x, dir, zBack, zb) => { for (let q = 0; q <= 1.3; q += 0.02) { const a = x + dir * q; if (zBack(a) !== zb) return a - dir * 0.02; if ([0.4, 1.6, 3, 4.6, 6.2].some(d => touch(a, zb + d))) return a; } return x; };
   /** Evin yan yüzüyle komşusu arasında kalan yarık (teker sığar, bisiklet sığmaz) taşla dolar. Önü kapanan cep, ne kadar geniş olursa olsun onunla birlikte dolar: içine düşen çıkamazdı. */
-  const pier = (h, e) => { const x = h.x + e * h.w / 2, z0 = h.z - h.d / 2; let to = 0, far = 0, shut = false; const end = q => { if (far) PIERS.push({ x: x + e * (far + 0.12) / 2 - e * 0.02, z: z0 + (to + q) / 2, w: far + 0.12, d: to - q, y0: h.y - 0.6, y1: h.y + h.floors * 3 - 0.06 }); far = 0; };
-    for (let q = h.d; q >= 0; q -= 0.25) { let g = 0; while (g < 2.6 && !touch(x + e * (g + 0.02), z0 + q)) g += 0.04; if (g > 0.05 && (g < 1 || shut && g < 2.6)) { if (!far) to = q; far = Math.max(far, g); shut = true; } else end(q); } end(0); };
+  const pier = (h, e) => {
+    const x = h.x + e * h.w / 2, z0 = h.z - h.d / 2, n = Math.floor(h.d / 0.25), G = []; for (let i = 0; i <= n; i++) { let g = 0; while (g < 3.2 && !touch(x + e * (g + 0.02), z0 + i * 0.25)) g += 0.04; G.push(g); }
+    let from = 0, to = n; while (to >= 0 && G[to] > 2.2) to--; if (G.slice(0, to + 1).some(g => g > 3.1)) { to = 0; while (to <= n && G[to] < 1) to++; to--; } // içeride geniş yer varsa ağzı kapatılmaz, yalnız dipteki kama dolar
+    for (let i = 0; i <= to + 1; i++) if (i > to || G[i] < 0.05) { if (i > from) { const far = Math.max(...G.slice(from, i)); PIERS.push({ x: x + e * (far + 0.12) / 2 - e * 0.02, z: z0 + (from + i - 0.5) * 0.125, w: far + 0.12, d: (i - from) * 0.25, y0: h.y - 0.6, y1: h.y + h.floors * 3 - 0.06 }); } from = i + 1; }
+  };
   /** Boşluğu baştan sona evle doldurur: sokağın kuzey yüzü merdivenler dışında kesintisizdir. Arada bir ev yerine bahçe ya da avlu bırakılır (slots). */
   function fill(k, x0, x1, zBack, { y, floors, deep, shops = 0, skip = 0.12 }) {
     for (const [a0, b0, z0] of gaps(x0, x1, zBack)) {
