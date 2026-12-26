@@ -32,7 +32,9 @@
 > The first bike is committed and its tests are green. Now the second one, the full suspension slopestyle bike. I'll start with the suspension contract in the code.
 
 
-## Ravine Zeno (yoruk) bitti
-- `bikes/yoruk.py`: ön üçgen tek `Relief` gövde (sırt ve karın çizgileri `tt`, `dt` ile verilir), arka üçgen `Kesit` kollar ve dövme yoke. Üst borunun yanağı düzlem olarak verilir: RBF alanından gelen en, telefon düzeyinde leke bırakıyordu.
-- Boya: `paint.js` içinde yeni fabrika yüzeyi `ipek` (ipek mat altında ince metal). Maşa krem, iç boru altın.
+## Ravine Zeno (yoruk) bitti, denetimden geçti
+- `bikes/yoruk.py`: ön üçgen tek `Relief`; her boru `_tt`, `_dt`, `_st` kesitiyle iki keskin kırımlı düz yanak (sırt pahı ışığı alır, yazı düz yanakta durur). `_kafa` boruları kafa borusunun ekseninde bitirir.
+- Arka üçgen iki tek parça `Relief` kol (`SOL`, `SAG`): üst maşa, dropout ve alt maşa bir arada, orta düzlem dingilden uzaklığa bağlı (`XSS`, `XCS`). Kırımlar telefon düzeyinde de keskin kalır.
+- Gölge lekesi: hortum ağzı ve zırh gibi üstte duran parçanın çevresine `_halka` / `_agiz` çizgisi konur; yoksa altta kalan köşenin gölgesi bütün yanağa yayılır. Bir ağın köşesi başka parçanın içinde kalıyorsa uzak düzeyde yüz kararır.
+- Boya: `paint.js` içinde fabrika yüzeyi `ipek` (ipek mat altında ince metal). Maşa krem, iç boru altın.
 - Kalan: `cakal`, `keci`.

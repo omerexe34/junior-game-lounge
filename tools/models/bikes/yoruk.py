@@ -36,19 +36,23 @@ def side():
 # Kesitler: her boru iki keskin kırımlı düz yanak. Sırttaki pah ışığı alır, karındaki gölgede kalır; yazı ikisinin arasındaki düz yüzde durur.
 _yan = lambda y, z, a, n, u: ((y - a[0]) * n[0] + (z - a[1]) * n[1], (y - a[0]) * u[0] + (z - a[1]) * u[1])  # a noktasından dik (n) ve boyuna (u) uzaklık
 _ust = lambda v: np.maximum(v, 0); PT, PB, PD = .0095, .0070, .0125  # pah yükseklikleri: üst borunun sırtı, altı, alt boru
-TW = lambda s: np.interp(s, [0, .16, .42, .60], [.0190, .0196, .0240, .0282]); DW = lambda s: np.interp(s, [0, .20, .68], [.0345, .0322, .0300])
-SW = lambda s: np.interp(s, [0, .05, .10, .16], [.0365, .0325, .0245, .0178])
-def _tt(y, z): d, s = _yan(y, z, T1, -TN, TU); return TW(s) - .85 * _ust(PT - d) - .09 * _ust(d - PT) - .85 * _ust(d - TD(s) + PB) - .8 * _ust(d - TD(s))
-def _dt(y, z): d, s = _yan(y, z, D2, DN, DU); return DW(s) - .80 * _ust(PD - d) - .05 * _ust(d - PD) - .80 * _ust(d - DD(s) + PD) - .8 * _ust(d - DD(s))
-def _st(y, z): d, s = _yan(y, z, B2, SN, DIR[1:]); return SW(s) - .75 * _ust(np.abs(d) - .0100) - 4 * _ust(s - .20)
-def _tum(y, z): return np.maximum.reduce([_tt(y, z), _dt(y, z), _st(y, z), np.full(np.shape(y), .0080)])
+TW = lambda s: np.interp(s, [0, .16, .42, .60], [.0190, .0196, .0238, .0270]); DW = lambda s: np.interp(s, [0, .20, .68], [.0345, .0322, .0300])
+SW = lambda s: np.interp(s, [0, .05, .10, .26], [.0365, .0325, .0250, .0120])
+KE = M.unit(H(L) - H(0)); _kafa = lambda y, z: .9 * _ust((z - H(0)[1]) * KE[0] - (y - H(0)[0]) * KE[1] - .0020)  # borular kafa borusunun ekseninde biter: önü yuvarlak kalır
+def _tt(y, z): d, s = _yan(y, z, T1, -TN, TU); return TW(s) - .85 * _ust(PT - d) - .09 * _ust(d - PT) - .85 * _ust(d - TD(s) + PB) - .8 * _ust(d - TD(s)) - 1.2 * _ust(.004 - s) - _kafa(y, z)
+def _dt(y, z): d, s = _yan(y, z, D2, DN, DU); return DW(s) - .80 * _ust(PD - d) - .05 * _ust(d - PD) - .80 * _ust(d - DD(s) + PD) - .8 * _ust(d - DD(s)) - _kafa(y, z)
+def _st(y, z): d, s = _yan(y, z, B2, SN, DIR[1:]); return SW(s) - .75 * _ust(np.abs(d) - .0100)
+def _perde(y, z): return .0080 - _kafa(y, z) - 1.2 * _ust(-.0040 - _yan(y, z, B2, SN, DIR[1:])[0])  # boruların arasını dolduran perde; kafanın önünde ve sele borusunun ensesinde yer açar
+def _tum(y, z): return np.maximum.reduce([_tt(y, z), _dt(y, z), _st(y, z), _perde(y, z)])
 _ciz = lambda f, *q: shapely.LineString([f(*k) for k in q])
 _f = lambda t, a, c: field(*[(*tt(s, .02), t) for s in (0, .2, .4)], *[(*dt(s, .04), t) for s in (.1, .3, .5)], (*se(0), c), (*se(.2), a), (*H(.06), t)); _fd, _fc = _f(.0020, .0060, .0080), _f(.0009, .0024, .0040)
+PORT = {'rear': (dt(DL - .050, .050), 1), 'drop': (dt(DL - .064, .059), -1), 'gear': (dt(DL - .050, .043), -1)}  # hortumların gövdeye girdiği yerler: kafanın hemen arkası, yazının önü
+ZIRH = shapely.Polygon([dt(-.020, -.02), dt(-.004, .010), dt(.012, .0138), dt(.268, .0138), dt(.284, .004), dt(.288, -.02)]).buffer(-.003).buffer(.003)  # alt borunun karnındaki kauçuğun yeri
+_halka = [shapely.Point(*q).buffer(c, quad_segs=3).exterior for q, _ in PORT.values() for c in (.0135, .0170)] + [ZIRH.buffer(c).exterior for c in (.0005, .0050)]  # ağzın ve kauçuğun gölgesi komşu köşelere yayılmasın
 YAN = side(); BODY_D = fast.flat(YAN, .001, .03)
-BODY = (R(YAN, .0080, .0016).add(_tt, _ciz(tt, (.0, PT), (TL, PT)), *[_ciz(tt, *[(s, TD(s) - k) for s in (.0, TL)]) for k in (PB,)]).add(_dt, _ciz(dt, (.0, PD), (DL, PD)), _ciz(dt, *[(s, DD(s) - PD) for s in (.0, DL)])).add(_st)
+BODY = (R(YAN, _perde, .0016).add(_tt, _ciz(tt, (.0, PT), (TL, PT)), *[_ciz(tt, *[(s, TD(s) - k) for s in (.0, TL)]) for k in (PB,)]).add(_dt, _ciz(dt, (.0, PD), (DL, PD)), _ciz(dt, *[(s, DD(s) - PD) for s in (.0, DL)])).add(_st).cut(_tum, *_halka[:-2], to=1).cut(_tum, *_halka[-2:], to=2)
         .cut(lambda y, z: _tum(y, z) - _fc(y, z) * (1 + BODY_D(y, z) / _fd(y, z))).tube(H(0), H(L), HR0, .006, HR1).tube(se(.10), se(SU), STR, .005).boss(B2, .0245, HALF, to=3))
 GOVDE = BODY.sdf()
-PORT = {'rear': (dt(DL - .050, .050), 1), 'drop': (dt(DL - .064, .059), -1), 'gear': (dt(DL - .050, .043), -1)}  # hortumların gövdeye girdiği yerler: kafanın hemen arkası, yazının önü
 
 
 # ---------------------------------------------------------------- arka üçgen
@@ -61,7 +65,7 @@ _ss = [A(r, SH(r)) for r in (.03, .20, SL_ - .002)] + [A(r, -SH(r)) for r in (SL
 _cs = [bb2(*q) for q in ((.0215, -.016), (.0225, -.050), (.0195, -.092), (.0500, -.330), (.0700, -.420), (.0365, -.420), (.0225, -.330), (-.0130, -.100), (-.0225, -.052), (-.0225, -.016))]
 KOL = K.fil([shapely.Polygon(_ss), shapely.Polygon(_cs), shapely.Point(*A0).buffer(.0190, quad_segs=16)], .0125, .0015).difference(shapely.Point(*B2).buffer(.0232, quad_segs=16))
 _pc = lambda *q: PchipInterpolator(*np.array(sorted(q)).T, extrapolate=False); _uc = ((0, XM), (.045, XM), (.085, XM)); RMAX = .50
-XSS = _pc(*_uc, (.125, .0745), (.160, .0670), (.241, .0565), (.318, .0492), (.352, .0468), (.366, .0436), (.374, .0386), (.381, .0290), (.390, .0180), (.399, .0120), (SL_, .0085), (RMAX, .0085))
+XSS = _pc(*_uc, (.125, .0745), (.160, .0670), (.241, .0565), (.318, .0492), (.352, .0468), (.365, .0440), (.374, .0378), (.384, .0272), (.394, .0178), (.404, .0110), (SL_, .0066), (RMAX, .0060))
 XCS = {e: _pc(*_uc, (.128, .0715), (.199, .0590 - .0005 * e), (.280, .0500 - .0010 * e), (.342, .0446 - .0022 * e), (.378, .0430 - .0019 * e), (.408, .0400 - .0008 * e), (RMAX, .0395 - .0008 * e)) for e in (0, 1)}
 def _orta(e):
     """Kolun orta düzlemi; e: 1 sağ (aynakol dişlisi ile lastiğin arasından geçer)."""
@@ -70,8 +74,10 @@ def _orta(e):
 OL, OR = _orta(0), _orta(1); _ORT = lambda y, z: -OR(y, z)
 def _dss(y, z): d, r = _yan(y, z, A0, NA, UA); k = d - .12 * SH(r); return .0074 - .42 * _ust(k) - .20 * _ust(-k)
 def _dcs(y, z): d, r = _yan(y, z, A0, NB, UB); return .0074 - .34 * _ust(d - .0035) - .16 * _ust(.0035 - d)
+CIKIS = {'rear': (B(.250, .0045), 1), 'gear': (B(.148, -.004), -1)}  # hortumların alt maşadan çıktığı yer: solda dış yüzün üstü, sağda zincir korumasının arkası
+_agiz = [shapely.Point(*q).buffer(c, quad_segs=3).exterior for q, _ in CIKIS.values() for c in (.0100, .0125)]
 KD = fast.flat(KOL, .001, .03); _uz = lambda y, z: np.hypot(y - A0[0], z - A0[1]); _dolu = lambda y, z, k: np.clip((_uz(y, z) - .030) / .060, 0, 1) * k
-DIS = R(KOL, lambda y, z: .0032 + 0 * y, .0012).add(lambda y, z: _dss(y, z) - .0042 + _dolu(y, z, .0042), shapely.LineString([A(r, .12 * SH(r)) for r in (.030, .20, SL_)])).add(lambda y, z: _dcs(y, z) - .0042 + _dolu(y, z, .0042), shapely.LineString([B(.030, .0035), B(.420, .0035)])).boss(A0, .0132, .0042, 2.0, to=3)
+DIS = R(KOL, lambda y, z: .0032 + 0 * y, .0012).add(lambda y, z: _dss(y, z) - .0042 + _dolu(y, z, .0042), shapely.LineString([A(r, .12 * SH(r)) for r in (.030, .20, SL_)])).add(lambda y, z: _dcs(y, z) - .0042 + _dolu(y, z, .0042), shapely.LineString([B(.030, .0035), B(.420, .0035)])).add(lambda y, z: _dcs(y, z) - .0042 + _dolu(y, z, .0042), *_agiz, to=1).boss(A0, .0132, .0042, 2.0, to=3)
 IC = R(KOL, lambda y, z: .0036 + _dolu(y, z, .0018), .0012).cut(lambda y, z: .0036 + _dolu(y, z, .0018) - .0020 * (1 + KD(y, z) / .0040), to=1).boss(A0, .0132, .0042, 2.0, to=3)
 SOL, SAG = copy.copy(DIS).at(OL, IC), copy.copy(IC).at(_ORT, DIS)  # sağ kolun dış yüzü eksi x'tedir: iki yüz yer değiştirir
 KOLS = [SOL.sdf(), S.S(lambda p, f=copy.copy(DIS).at(OR, IC).sdf(): f.fn(p * [-1, 1, 1]), SOL.sdf().lo * [0, 1, 1] - [.09, 0, 0], SOL.sdf().hi * [0, 1, 1] + [.002, 0, 0])]
@@ -81,22 +87,20 @@ YOKE = yumusat(shapely.Polygon([bb2(y, z) for y, z in ((.0190, -.004), (.0200, -
 
 def kollar(f):
     """İki dövme kol: dört ayrıntı düzeyi ayrı kurulur, kırımlar telefonda da jilet gibi kalır."""
-    SOL.put(f, 'paint'); SAG.put(f, 'paint')
+    SOL.put(f, 'paint'); SAG.put(f, 'paint'); e, g, u = .0012, .3835, SL_ - .0175  # ensede iki kolun arasını dolduran perde: köşeleri kolların içine gömülmez, yoksa gölgesi kararır
+    R(shapely.Polygon([A(g, SH(g) - e), A(u, SH(SL_) - e), A(u, e - SH(SL_)), A(g, e - SH(g))]), lambda y, z: np.maximum(XSS(np.clip(_uz(y, z), 0, RMAX)) - .0064, .0015), .0008).put(f, 'paint')
 
 
 def arka(f):
     """Göbek yuvası, iki kolun arasındaki köprüler, fren kulakları ve sele borusuna atılan dikiş."""
-    boyun = S.cut(S.slab(hull((*A(.386), .0110), (*A(SL_ - .004), .0118)), -.0160, .0160, .003), LASTIK, k=.003)
     gobek = S.inter(S.cyl(X(o.bb, -HALF), X(o.bb, HALF), .0243, round_=.0014), S.box(b(0, -.030), (.05, .05, .034)))
     yoke = S.cut(S.union(gobek, S.slab(YOKE, -.0385, .0400, .004), k=.006), LASTIK, S.cyl(X(o.bb, -.06), X(o.bb, .06), .0180), k=.003)
-    f.add(kati(yoke, .0018), 'paint'); f.add(kati(boyun, .0016, half=True), 'paint')
+    f.add(kati(yoke, .0018), 'paint')
     f.add(kati(F.post_mount(o, KAL, [X([0, *A(.066, -.002)], XA + .004), X([0, *B(.066, .002)], XA + .004)]), .0014), 'paint')
     w = kaynak(GOVDE, S.union(*KOLS), r=.0024, pitch=.0032, lift=.0002, dalga=.26, keep=lambda c: c[1] > o.bb[1] + .10)
     if w: f.add(w, 'weld', 2)
 
 
-# hortumların alt maşadan çıktığı yer: solda dış yüzün üstü, sağda zincir korumasının arkası
-CIKIS = {'rear': (B(.170, .002), 1), 'gear': (B(.148, -.004), -1)}
 def _yuz(q, e): p, n = (SOL if e > 0 else copy.copy(DIS).at(OR, IC)).surf(*q); return p * [e, 1, 1], n * [e, 1, 1]
 
 
@@ -118,12 +122,12 @@ def donanim(f):
     """Kelepçe, göbek kapakları, matara yuvaları, hortum çıkışları, arma."""
     gobek_kapak(f, o, HALF, .0222)
     for q, e in CIKIS.values(): K.grommet(f, *_yuz(q, e), V(0, *-UB), L=.0095, r=.0038)
-    rozet(f, o, .0270, YARIK, .060, mat='paintB')
+    rozet(f, o, .0284, YARIK, .060, mat='paintB')
 
 
 def zirh(f):
     """Alt borunun karnını saran basamaklı kauçuk zırh."""
-    T = .0026; zone = shapely.Polygon([dt(-.020, -.02), dt(-.004, .010), dt(.012, .0138), dt(.268, .0138), dt(.284, .004), dt(.288, -.02)]).buffer(-.003).buffer(.003); s = side()
+    T = .0026; zone, s = ZIRH, YAN
     tak = [shapely.Polygon([dt(t + a, d) for a, d in ((-.0066, .004), (-.0042, -T - .0015), (.0042, -T - .0015), (.0066, .004))]) for t in np.arange(.030, .262, .0165)]
     R(shapely.unary_union([s.buffer(T).intersection(zone)] + [q.intersection(zone) for q in tak]), lambda y, z: BODY.half(y, z) + T, .0011).put(f, 'rubber', levels=(0, 1), q=1.4)
     R(s.buffer(T + .0006).intersection(zone), lambda y, z: BODY.half(y, z) + T, .0011).put(f, 'rubber', levels=(2, 3))
@@ -148,8 +152,8 @@ def frame():
 
 
 PARTS = {'frame': frame}; BAKE = {'scale': 0.8}
-_v = lambda q: [F.vec(q[0]), F.vec(q[1])]; _C = {k: (lambda p, n: (p + n * .0022, V(0, *-UB) + n * .35))(*_yuz(*q)) for k, q in CIKIS.items()}; KULAK = X(dr(-.027, .010), -.0901)
+_v = lambda q: [F.vec(q[0]), F.vec(q[1])]; _C = {k: (lambda p, n: (p + n * .0022, V(0, *(NB * .45 - UB)) + n * .12) if k == 'rear' else (p + n * .0022, V(0, *-UB) + n * .35))(*_yuz(*q)) for k, q in CIKIS.items()}; KULAK = X(dr(-.027, .010), -.0901)
 META = {'ports': {k: [F.vec(BODY.surf(*q, e)[0]), [e * .75, -.1, .65]] for k, (q, e) in PORT.items()}, 'exit': {'rear': ['frame', *_v(_C['rear'])], 'gear': ['frame', *_v(_C['gear'])]},
     'caliper': KAL, 'caliperBone': 'frame', 'hanger': F.vec(KULAK), 'post': {'r': .0155, 'top': F.vec(st(SU)), 'dir': F.vec(DIR)}}
-LOOK = {'paint': ('#008a59', .42, .5, .4), 'paintB': ('#f3e3bb', .4, 0, 1), 'weld': ('#008a59', .5, .5, .3), 'anoC': ('#1a1b1e', .32, .85, 0)}
+LOOK = {'paint': ('#009a60', .42, .5, .4), 'paintB': ('#f3e3bb', .4, 0, 1), 'weld': ('#009a60', .5, .5, .3), 'anoC': ('#1a1b1e', .32, .85, 0)}
 VIEWS = lambda: F.side_views(o)

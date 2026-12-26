@@ -67,7 +67,7 @@ const ART = {
   },
   /** Ravine Zeno: alt borunun kırımı üstündeki düz yanağı baştan sona dolduran marka, üst boruda amblem ile model. */
   yoruk(s, dt, tt) {
-    s.along('ravine', dt, 0.310, 0.0470); s.along('zeno', tt, 0.165, 0.0150);
+    s.along('ravine', dt, 0.310, 0.0470); s.along('zeno', tt, 0.170, 0.0170);
   },
   /** Keçi: boyaya batırılmış gibi kırmızı boğaz. */
   keci(s, dt, tt, ss, b) {
