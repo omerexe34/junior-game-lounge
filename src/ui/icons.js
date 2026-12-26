@@ -6,6 +6,9 @@ const P = {
   left: ['F:M16 4.2v15.6a1 1 0 0 1-1.6.8L4.6 12.8a1 1 0 0 1 0-1.6l9.8-7.8a1 1 0 0 1 1.6.8z'],
   right: ['F:M8 4.2v15.6a1 1 0 0 0 1.6.8l9.8-7.8a1 1 0 0 0 0-1.6L9.6 3.4a1 1 0 0 0-1.6.8z'],
   stop: ['M8 3.5h8l4.5 4.5v8L16 20.5H8L3.5 16V8zM8 12h8'],
+  cubuk: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', 'F:M14.6 8.6a3.6 3.6 0 1 1 0 7.2 3.6 3.6 0 0 1 0-7.2z'],
+  oklar: ['F:M10 6v12a.8.8 0 0 1-1.3.6L1.8 12.7a.9.9 0 0 1 0-1.4l6.9-5.9A.8.8 0 0 1 10 6zM14 6v12a.8.8 0 0 0 1.3.6l6.9-5.9a.9.9 0 0 0 0-1.4l-6.9-5.9A.8.8 0 0 0 14 6z'],
+  egim: ['M4.2 9.6 17.4 6a1.5 1.5 0 0 1 1.8 1l1.6 5.8a1.5 1.5 0 0 1-1 1.8L6.6 18.2a1.5 1.5 0 0 1-1.8-1L3.2 11.4a1.5 1.5 0 0 1 1-1.8z', 'M6.5 5C8.6 3 11 2.2 13.6 2.4M4.8 2.6v3.2H8M17.5 19c-2.1 2-4.5 2.8-7.1 2.6M19.2 21.4v-3.2H16'],
   krank: ['M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z', 'M13.9 8.7 17 4M14 3.6h6M10.1 15.3 7 20M4 20.4h6'],
   bike: ['M6 12.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM18 12.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'M6 16.5 9 10h6.5l-4 6.5zM9 10l2.5 6.5M18 16.5 14.8 7H18M7.5 7.8h3.2'],
   tailwhip: ['M12 12V4.5M9 4.5h6', 'M12 12l7 5.5M19.5 14v4h-4', 'M4 13.5c0 4 3.5 7 8 7'],
@@ -36,3 +39,9 @@ export const TEKER = `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform
 
 /** Zıpla: aynı binici bir taşın üstünden aşıyor. */
 export const HOP = `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(9 7) rotate(-13 43 40) scale(.96)">${RIDER}</g><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M5 96h90"/><path fill="currentColor" d="M37 97V84.5h26V97z"/></svg>`;
+
+/** Fren: dur diyen el. Kırmızı yuvarlağın içinde yazısız anlaşılan tek işaret. */
+export const FREN = `<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round"><path stroke-width="11.5" d="M36 54V23M49.5 50V15M63 52V20M76 58V32M38 74 20 55"/></g><path fill="currentColor" d="M30.2 46h51.5v16c0 16-10 27-25 27-12 0-19-5-25-15z"/></svg>`;
+
+/** Hareket: binici ters dönmüş, çevresinde dönüş oku. Zıpla diski havada bunu gösterir. */
+export const HAREKET = `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(19 15) rotate(-152 36 36) scale(.8)">${RIDER}</g><path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" d="M9 62A43 43 0 0 0 83 79"/><path fill="currentColor" d="M93 66 88 88 72 74z"/></svg>`;

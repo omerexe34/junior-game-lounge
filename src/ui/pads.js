@@ -2,10 +2,10 @@ import { TRICKS } from '../game/tricks.js';
 import { t } from '../i18n/index.js';
 import { h, icon, toggler, shower, mover } from './dom.js';
 import { SWIPES } from './fingers.js';
-import { HOP, TEKER } from './icons.js';
+import { FREN, HAREKET, HOP, TEKER } from './icons.js';
 
 /** Düğme -> simge. Ana diskte yazı yoktur: hep aynı yerde, hep aynı resim. */
-const DRAWN = { jump: HOP, teker: TEKER }, FACES = { jump: 0, teker: 0, brake: 'stop', pedal: 'up', mount: 'bike', left: 'left', right: 'right', tailwhip: 'tailwhip', barspin: 'barspin', superman: 'superman', tabletop: 'tabletop' };
+const DRAWN = { jump: HOP, teker: TEKER, brake: FREN }, FACES = { jump: 0, teker: 0, brake: 0, pedal: 'up', mount: 'bike', left: 'left', right: 'right', tailwhip: 'tailwhip', barspin: 'barspin', superman: 'superman', tabletop: 'tabletop' };
 const STEPS = 10, WHEEL = 72; // WHEEL px: yönlerin parmağa uzaklığı, başparmağın altında kalmasınlar
 
 /**
@@ -18,11 +18,11 @@ export function createPads() {
   const el = h('div.pads', { 'aria-hidden': 'true' }, stick), pads = {};
   for (const id in FACES) {
     // Klasikte dört hareket düğmesi yan yanadır: adsız ayırt edilmez
-    const face = h('div.face', null, FACES[id] ? icon(FACES[id]) : h('b', { svg: DRAWN[id] }), TRICKS[id] && h('span', null, t(TRICKS[id].name))), box = h('div.pad.' + id + (TRICKS[id] ? '.move' : ''), { hidden: true }, face); el.append(box);
+    const face = h('div.face', null, id === 'jump' && h('b.hhareket', { svg: HAREKET }), FACES[id] ? icon(FACES[id]) : h('b', { svg: DRAWN[id] }), TRICKS[id] && h('span', null, t(TRICKS[id].name))), box = h('div.pad.' + id + (TRICKS[id] ? '.move' : ''), { hidden: true }, face); el.append(box);
     pads[id] = { box, show: shower(box), press: toggler(box, 'on'), at: '' };
   }
   const fill = h('u'), setFull = toggler(pads.jump.box, 'full'); pads.jump.box.firstChild.prepend(fill); el.append(ways); // yönler en üstte: diskin yanına değen parmakta hiçbiri diskin altında kalmaz
-  const showStick = shower(stick), setOn = toggler(stick, 'on'), setSlow = toggler(el, 'slow'), setGo = toggler(el, 'go'), setWays = toggler(ways, 'on'), dirs = Object.keys(SWIPES).map(d => [d, toggler(ways, 'to-' + d)]);
+  const showStick = shower(stick), setAir = toggler(el, 'hava'), setPlain = toggler(el, 'sade'), setTilt = toggler(el, 'egik'), setOn = toggler(stick, 'on'), setSlow = toggler(el, 'slow'), setGo = toggler(el, 'go'), setWays = toggler(ways, 'on'), dirs = Object.keys(SWIPES).map(d => [d, toggler(ways, 'to-' + d)]);
   const ring = mover(stick), thumb = mover(knob), wheel = mover(ways); let L = null, mode = '', filled = 0;
 
   function put(id, p) {
@@ -30,14 +30,14 @@ export function createPads() {
     q.box.style.cssText = `left:${p.x - p.r}px;top:${p.y - p.r}px;--r:${p.r}px`;
   }
   function show(m, force) {
-    if (!L || (m === mode && !force)) return; mode = m; const set = L.sets[m], arrows = m === 'walk' ? null : L.arrows;
+    if (!L || (m === mode && !force)) return; mode = m; setAir(m === 'air'); const set = L.sets[m], arrows = m === 'walk' ? null : L.arrows;
     for (const p of set) put(p.id, p); if (arrows) for (const p of arrows) put(p.id, p);
     for (const id in pads) pads[id].show(set.some(p => p.id === id) || !!arrows?.some(p => p.id === id)); showStick(!arrows);
   }
   return {
     el, show,
     place(l) {
-      L = l; stick.style.setProperty('--r', L.stick.r + 'px'); stick.style.setProperty('--k', L.stick.knob + 'px'); ways.style.setProperty('--w', Math.round(WHEEL * L.k) + 'px');
+      L = l; setPlain(l.halves); setTilt(l.tilt); stick.style.setProperty('--r', L.stick.r + 'px'); stick.style.setProperty('--k', L.stick.knob + 'px'); ways.style.setProperty('--w', Math.round(WHEEL * L.k) + 'px');
       ring(L.stick.x, L.stick.y); thumb(0, 0); show(mode || 'ride', true);
     },
     paint(F) {
@@ -45,6 +45,8 @@ export function createPads() {
       for (const p of F.set) pads[p.id].press(F.held(p.id)); if (F.arrows) for (const p of F.arrows) pads[p.id].press(F.held(p.id));
       setWays(v.ways); if (v.ways) { const m = (WHEEL + 22) * L.k; wheel(Math.min(L.w - m, Math.max(m, v.wx)), Math.min(L.h - m, Math.max(m, v.wy))); for (const [d, set] of dirs) set(v.swipe === d); }
     },
+    /** Düzenlemede seçili disk. */
+    pick(id) { for (const k in pads) pads[k].box.classList.toggle('sec', k === id); stick.classList.toggle('sec', id === 'stick'); },
     charge(c) { const k = Math.round(c * STEPS); if (k !== filled) { filled = k; fill.style.transform = `scaleY(${k / STEPS})`; setFull(k === STEPS); } },
   };
 }

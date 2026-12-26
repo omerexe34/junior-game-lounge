@@ -176,18 +176,25 @@ kbd {
 .slow .stick i, .slow .pad.left .face, .slow .pad.right .face { background: var(--kiremit); }
 .slow .stick i .fren { opacity: 1; }
 .slow .stick i .krank { opacity: 0; animation: none; }
-/* Diskler: saydam zemin, ince halka, simge. Asıl eylem sarıdır */
-.pad { --c: #14202b8c; --k: #fff; position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); opacity: var(--pa, .85); }
-.pad.jump { --c: #ffc629b8; --k: var(--gece); }
-.pad.brake { --c: #c8502bb8; }
-.pad.on { --c: #14202b; opacity: 1; }
+/* Diskler yuvarlak yol levhasıdır: emaye renk, içte beyaz şerit, dışta ince koyu kenar. Sarı zıplar, mavi tek teker, kırmızı fren */
+.pad { --c: #1747a6c4; --k: #fff; position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); opacity: var(--pa, .85); }
+.pad.jump { --c: #ffc629d9; --k: var(--gece); }
+.pad.brake { --c: #c8502bcc; }
+.pad.on { --c: var(--koyu); opacity: 1; }
 .pad.jump.on { --c: var(--gunes); }
 .pad.brake.on { --c: var(--kiremit); }
 .face {
   position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; overflow: hidden; border-radius: 50%; color: var(--k); background: var(--c);
-  font-weight: 700; font-size: max(13px, calc(var(--r) * .3)); line-height: 1; box-shadow: inset 0 0 0 2.5px var(--k); will-change: transform;
+  font-weight: 700; font-size: max(13px, calc(var(--r) * .3)); line-height: 1; box-shadow: inset 0 0 0 calc(var(--r) * .06) var(--c), inset 0 0 0 calc(var(--r) * .13) var(--k), 0 0 0 1.5px #14202b8c; will-change: transform;
 }
 .face > * { position: relative; }
+/* Zıpla diski havada hareket diskine döner */
+.hava .pad.jump b:not(.hhareket), .pads:not(.hava) .hhareket { display: none; }
+.sade .move .face > span { display: none; }
+.sade .move .face > .ic { width: calc(var(--r) * 1.02); height: calc(var(--r) * 1.02); }
+.egik .stick::before, .egik .stick::after { opacity: 0; } /* yön telefondan: çubuk yalnız ileri ve geri */
+.pad.sec::before { opacity: 1; border-color: var(--gunes); }
+.stick.sec { box-shadow: 0 0 0 4px var(--gunes); opacity: 1; }
 .face > .ic { width: calc(var(--r) * .9); height: calc(var(--r) * .9); }
 .face > b { width: calc(var(--r) * 1.42); }
 .face svg { display: block; }
@@ -455,6 +462,29 @@ input[type=range]::-moz-range-thumb { width: 1.2rem; height: 2.2rem; box-sizing:
 .onizle p { line-height: 1.2; }
 .phone { position: relative; overflow: hidden; border-radius: 4px; box-shadow: 0 0 0 2px var(--gece); margin: 2px; background: linear-gradient(#9fd0e6 34%, #dcc79c 34% 38%, #c9b083 38% 62%, #a98f64 62%); }
 .pscreen { position: relative; transform-origin: 0 0; }
+/* Düğmeleri taşı: oyunun üstünde, araçlar üst şeritte (disklerin giremediği yer) */
+.duzen { background: #14202b38; }
+.duzen .pads, .dlayer { position: absolute; inset: 0; }
+.dlayer { touch-action: none; }
+.dust { position: absolute; left: calc(12px + var(--sl)); right: calc(12px + var(--sr)); top: calc(4px + var(--st)); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dust .segs { background: var(--kagit); }
+.dust .btn { background: var(--kagit); }
+.dboy { display: flex; flex: 1 1 0; align-items: center; gap: 8px; max-width: 15rem; padding: 0 12px; background: var(--kagit); border-radius: 4px; box-shadow: inset 0 0 0 2px var(--gece); }
+.dboy i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--gece); }
+.dsoz { position: absolute; left: 50%; bottom: calc(14px + var(--sb)); transform: translate(-50%); padding: .35rem .9rem .45rem; font-weight: 700; background: var(--kagit); border-radius: 4px; box-shadow: inset 0 0 0 2px var(--gece); white-space: nowrap; }
+.dboy i:last-child { width: 20px; height: 20px; }
+.onizle .btn { margin-top: .8rem; }
+.resimli .seg { display: grid; justify-items: center; align-content: center; gap: .1rem; padding: .35rem .4rem .4rem; line-height: 1.1; }
+.resimli .seg .ic { width: 1.7rem; height: 1.7rem; }
+/* Oyun kolu */
+.kol { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem; height: 100%; align-items: center; }
+.kol dl > div { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); align-items: center; gap: .5rem; padding: .16rem .3rem; border-radius: 4px; line-height: 1.1; }
+.kol dd span { color: var(--soluk); }
+.kol div.yanar { background: var(--gunes); }
+.kol [data-b].yanar { fill: var(--gunes); }
+.kolorta { text-align: center; }
+.kolorta b { display: block; font: 700 var(--y3)/1.15 var(--boya); }
+.kolresim svg { display: block; width: 100%; }
 .phalf { position: absolute; top: 56px; bottom: 0; width: 50%; background: #ffc62938; }
 .prider { position: absolute; left: 50%; bottom: 24%; width: 24%; margin-left: -12%; color: var(--gece); }
 .yonler { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem .8rem; }

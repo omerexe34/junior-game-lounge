@@ -42,8 +42,8 @@ export function readOwn(text) {
 }
 const AIR = 8; // px: elle konan iki disk arasında kalan en az boşluk
 /** p'nin box içinde ve list'teki disklerden ayrı duran en yakın yeri. Sığacak yer yoksa kutunun içinde kalır. */
-export function freeSpot(p, list, box) {
-  const fit = (x, y) => [clamp(x, box.x0 + p.r, Math.max(box.x0 + p.r, box.x1 - p.r)), clamp(y, box.y0 + p.r, Math.max(box.y0 + p.r, box.y1 - p.r))], ok = ([x, y]) => list.every(q => Math.hypot(q.x - x, q.y - y) >= q.r + p.r + AIR), at = fit(p.x, p.y);
+export function freeSpot(p, list, box, air = AIR) {
+  const fit = (x, y) => [clamp(x, box.x0 + p.r, Math.max(box.x0 + p.r, box.x1 - p.r)), clamp(y, box.y0 + p.r, Math.max(box.y0 + p.r, box.y1 - p.r))], ok = ([x, y]) => list.every(q => Math.hypot(q.x - x, q.y - y) >= q.r + p.r + air), at = fit(p.x, p.y);
   if (ok(at)) return at; for (let d = 3; d < 900; d += 4) { let best = null, bd = 1e9; for (let a = 0; a < 48; a++) { const c = fit(p.x + Math.cos(a / 48 * Math.PI * 2) * d, p.y + Math.sin(a / 48 * Math.PI * 2) * d), l = Math.hypot(c[0] - p.x, c[1] - p.y); if (l < bd && ok(c)) { bd = l; best = c; } } if (best) return best; }
   return at;
 }
@@ -60,8 +60,8 @@ export function padLayout(o) {
   const mine = own[halves ? 'basit' : 'klasik'] || {}, moved = Object.keys(mine).length > 0, W = w - safe.l - safe.r, H = h - safe.t - safe.b, box = { x0: safe.l + 2, x1: w - safe.r - 2, y0: h < 480 ? safe.t + TOP : h * 0.4, y1: h - safe.b - 2 };
   /** Diskin yeri: oyuncu taşıdıysa onunki. onRight: hangi kenardan ölçülür. */
   const put = (id, [x, y, r, edge = ''], onRight) => {
-    const q = mine[id] || (id === 'superman' && mine.brake); if (!q) return { id, x: Math.round(onRight ? w - safe.r - x * k : safe.l + x * k), y: Math.round(h - safe.b - y * k), r: Math.max(22, Math.round(r * k)), edge };
-    const R = Math.max(24, Math.round(r * k * q[2])), px = q[0] * W, py = q[1] * H; return { id, x: Math.round(onRight ? w - safe.r - px : safe.l + px), y: Math.round(h - safe.b - py), r: R, edge: (px < R + 26 ? 'x' : '') + (py < R + 26 ? 'y' : '') };
+    const q = mine[id] || (id === 'superman' && mine.brake); if (!q) return { id, x: Math.round(onRight ? w - safe.r - x * k : safe.l + x * k), y: Math.round(h - safe.b - y * k), r: Math.max(22, Math.round(r * k)), edge, side: onRight };
+    const R = Math.max(24, Math.round(r * k * q[2])), px = q[0] * W, py = q[1] * H; return { id, x: Math.round(onRight ? w - safe.r - px : safe.l + px), y: Math.round(h - safe.b - py), r: R, edge: (px < R + 26 ? 'x' : '') + (py < R + 26 ? 'y' : ''), side: onRight };
   };
   /** Elle konmuş düzende sıra ile: her disk öncekilerden ayrılır. */
   const settle = list => { if (moved) for (let i = 0; i < list.length; i++) { const p = list[i], [x, y] = freeSpot(p, list.slice(0, i), box); p.x = Math.round(x); p.y = Math.round(y); } return list; };

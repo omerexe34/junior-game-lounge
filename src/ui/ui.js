@@ -3,6 +3,7 @@ import { h, replay, toggler } from './dom.js';
 import { createTitle, createPause } from './menus.js';
 import { createLanguages, createSettings } from './settings.js';
 import { createMore } from './diger.js';
+import { createArrange } from './duzen.js';
 import { createQuick } from './quick.js';
 import { createStops } from './stops.js';
 import { createCard } from './kart.js';
@@ -63,7 +64,7 @@ export function createUI(opts) {
     clearTimeout(noteT); note.replaceChildren(h('div.toast.' + kind, null, h('b', null, text), sub && h('span', null, sub))); noteT = setTimeout(() => note.replaceChildren(), 3200);
   }
   const S = {
-    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), more: createMore(ctx),
+    title: createTitle(ctx), pause: createPause(ctx), quick: createQuick(ctx), stops: createStops(ctx), settings: createSettings(ctx), lang: createLanguages(ctx), more: createMore(ctx), arrange: createArrange(ctx),
     garage: createGarage(ctx), map: createMapScreen(ctx), missions: createTasks(ctx), kart: createCard(ctx), online: createOnline(ctx),
   };
   hudEl.append(touch.el, hud.el); // göstergeler dokunma katmanının üstünde: üzerlerindeki düğmeler basılabilir
@@ -78,7 +79,7 @@ export function createUI(opts) {
   function paint() {
     const now = top(); host.dataset.screen = now || ''; setOpen(!!now); if (now) big.textContent = ''; hudEl.inert = !!now;
     for (const k in S) S[k].el.hidden = k !== now;
-    if (now) touch.release(); else note.replaceChildren();
+    if (now) touch.release(); else { touch.level(); note.replaceChildren(); }
   }
   function hide(name) { S[name].close?.(); }
   /** Ekran aç. Başka bir ekran açıksa üstüne gelir, Esc ile ona dönülür. */

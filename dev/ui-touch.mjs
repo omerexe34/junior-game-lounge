@@ -77,7 +77,7 @@ export default async function (h) {
     await run(500); uygun = await page.evaluate(() => !__game.hud.prompt && Math.abs(__game.P.pos.y - __game.world.spawn.y) < 0.6);
   }
   await stand();
-  const gb = await page.locator('.short', { hasText: 'Garaj' }).boundingBox(); await down(4, gb.x + 30, gb.y + 24); await up(4); await run(60); ok(await scr() === 'garage', 'dururken Garaj düğmesi', String(await scr())); await page.evaluate(() => __game.ui.close()); await run(60);
+  const gb = await page.locator('.short', { hasText: 'Garage' }).boundingBox(); await down(4, gb.x + 30, gb.y + 24); await up(4); await run(60); ok(await scr() === 'garage', 'dururken Garaj düğmesi', String(await scr())); await page.evaluate(() => __game.ui.close()); await run(60);
   await spawn(); await run(60); await down(1, X, Y); await move(1, X + 40, Y); await down(2, ...J); await run(60); await cancel(); await run(400); ok(idle(await T()), 'pointercancel her şeyi bırakır');
   await down(1, X, Y); await move(1, X + 40, Y + 60); await page.evaluate(() => dispatchEvent(new Event('blur'))); ok(idle(await T()), 'uygulama değişince bırakır'); await up(1);
   await down(1, X, Y); await move(1, X + 40, Y); await page.setViewportSize({ width: H, height: W }); await run(120); ok(idle(await T()), 'ekran dönünce bırakır'); await page.setViewportSize({ width: W, height: H }); await run(120); await cancel();
