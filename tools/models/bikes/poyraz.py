@@ -39,11 +39,11 @@ _u = lambda q: field(*[(y, z, v) for (y, z), v in q]); _tt = [(.60, .47), (.50, 
 _ft = [(.405, .180), (.425, .190), (.43, .155), (.455, .235)]; CD = _u([(q, .0060) for q in _ft] + [(q, .0125) for q in _tt] + [(q, .0215) for q in _dt] + [(q, .0110) for q in _sf]); CC = _u([(q, .0030) for q in _ft] + [(q, .0085) for q in _tt] + [(q, .0135) for q in _dt] + [(q, .0070) for q in _sf])
 p2 = lambda p: (p[1], p[2])
 _du = M.unit(D1 - D2); _dn = V(_du[1], -_du[0]); at_dt = lambda t, n: D2 + _du * t + _dn * n  # alt boru: boy (m, dipten) ve alt kenardan yükseklik
-_c = K.meet(((top(-.064, .040), -.064), (top(.30, .058), .30)), UP); VA, VB = _c + V(-.006, -.008) + B2, H(L * .52, -.034) + B2; VL = shapely.LineString([VA, VB]); _vu = M.unit(VB - VA)  # pencerenin köşesinden kafaya giden vadi: üst boru ile alt boru iki ayrı hacim okunur
+_c = K.meet(((top(-.064, .040), -.064), (top(.30, .058), .30)), UP); VA, VB = _c + V(-.004, -.006) + B2, H(L * .52, -.034) + B2; VL = shapely.LineString([VA, VB]); _vu = M.unit(VB - VA)  # pencerenin köşesinden kafaya giden vadi: üst boru ile alt boru iki ayrı hacim okunur
 
 
 def valley(y, z):
-    t = ((y - VA[0]) * _vu[0] + (z - VA[1]) * _vu[1]) / np.linalg.norm(VB - VA); n = np.abs((y - VA[0]) * _vu[1] - (z - VA[1]) * _vu[0]); return _val(W, y, z) - .0095 + .0055 * np.clip(t, 0, 1.6) + .32 * n + np.maximum(-t, 0) * .2
+    t = ((y - VA[0]) * _vu[0] + (z - VA[1]) * _vu[1]) / np.linalg.norm(VB - VA); n = np.abs((y - VA[0]) * _vu[1] - (z - VA[1]) * _vu[0]); return _val(W, y, z) - np.interp(t, [-.10, .06, .50, 1.1, 1.6], [-.004, .0006, .0092, .0062, .0030]) + .30 * n  # pencerede sıfırdan başlar, kör uç bırakmaz
 
 
 FLUTE = shapely.Polygon([at_dt(*q) + B2 for q in ((-.020, .030), (.066, .030), (.079, .054), (.002, .054))]).buffer(-.004).buffer(.004)  # dipteki dövme oluk
@@ -68,6 +68,7 @@ def frame():
     f = M.Part('frame'); put(BODY, f, 'paint')
     R(FOOT, .00315, .0010).chamfer(.0058, .0018, to=1).boss(p2(P6), .0098, .0036).at(lambda y, z: .0183).put(f, 'paint', both=True)  # göze oturan iki kulak, gövdeyle aynı yüzde
     collars(f, o, HR0, HR1); F.headset(f, o, HR0, HR1, 'anoC'); cups(f, o, HALF); races(f, P4, .0216, .0223, .0140)
+    K.badge(f, o, S.cyl(h(0), h(L), HR0 - .0015), L * .50, shapely.Polygon([(-.0165, .0105), (.0165, .0105), (.0130, -.0110), (-.0130, -.0110)]).buffer(.0018), marka.mark('dr', .0125), 'ano', 'alloy')
     # kauçuk zırh: alt borunun karnı ve orta göbeğin altı; basamakları yanağa kadar çıkar
     zone = poly((-.07, -.022, 0), (-.012, -.018, .010), (.012, .018, .03), (.070, .092, .10), (.150, .170, .006), (.118, .200, .006), (-.07, .10, 0)); axis = [B2 + q for q in (D2, D1)]; T = .0028; u = M.unit(axis[1] - axis[0]); n = V(u[1], -u[0])
     steps = [shapely.Polygon([axis[0] + u * (t + a) + n * d for a, d in ((-.0062, .004), (-.0040, -T - .0016), (.0040, -T - .0016), (.0062, .004))]) for t in np.arange(-.055, .058, .016)]
