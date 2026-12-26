@@ -941,6 +941,7 @@ export default {
   'Purple': 'Mor',
   'Pink': 'Pembe',
   'Burgundy': 'Bordo',
+  'Gloss red': 'Parlak kırmızı',
   'Red': 'Kırmızı',
   'Orange': 'Turuncu',
   'Copper': 'Bakır',
