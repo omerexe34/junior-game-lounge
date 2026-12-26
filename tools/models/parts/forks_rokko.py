@@ -8,7 +8,7 @@ from jf.catal import F, M, S
 
 
 # Sadeleştirme eşiği (vitrin, yüksek, orta, düşük): gövde başına en çok 90 KB
-LOD.update(zek=(1.5, 1.4, 1.6, 1.1), lyrix=(1.5, 1.4, 1.6, 1.1), spike=(1.5, 1.4, 1.6, 1.1), baxxer=(1.9, 1.7, 1.7, 1.1), spikedj=(1.9, 1.6, 1.6, 1.1), altin35=(1.9, 1.6, 1.6, 1.1))
+LOD.update(zek=(1.5, 1.4, 1.6, 1.25), lyrix=(1.5, 1.4, 1.6, 1.25), spike=(1.5, 1.4, 1.6, 1.25), baxxer=(1.9, 1.7, 1.8, 1.5), spikedj=(1.9, 1.6, 1.6, 1.25), altin35=(1.9, 1.6, 1.6, 1.25))
 
 
 class Cast(Model):
