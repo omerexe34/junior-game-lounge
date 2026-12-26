@@ -29,7 +29,7 @@ OUTER = trace(K.pt(h(L + .001, -.024) - [0, *o.bb[1:]]), [(.622, .444), (.606, .
 WIN = trace((.3560, .1975), (.2730, .1975), (.2700, .2140), (.5170, .4030), (.5390, .4050), (.5380, .3860), (.3780, .2090), r=.0055)  # büyük pencere
 SLOT = trace((.3600, .0530), (.3450, .0530), (.3280, .1500), (.3300, .1545), (.3580, .1540), (.3640, .1420), r=.0048)  # amortisörün üstündeki ince pencere
 BODY = OUTER.union(K.join(K.hull((o.bb, .0305), (b(.028, .040), .032)), K.disc(P1, .0290), K.disc(P4, .0150))); BODY = K.fill(BODY, .010).difference(K.join(WIN, SLOT))
-POCKET = trace((.5550, .3990), (.6040, .4570), (.6000, .4720), (.5480, .4320), (.5420, .4160), r=.0030)  # kafanın arkasındaki koyu cep: hortumlar buradan girer
+POCKET = trace((.5566, .4080), (.5820, .4410), (.5945, .4615), (.5860, .4680), (.5500, .4320), (.5480, .4160), r=.0030)  # kafanın arkasındaki koyu cep: hortumlar buradan girer
 DT_AX = [b(.5900, .4850), b(.4990, .4200), b(.3390, .3000), b(.2587, .2400), b(.1870, .1860), b(.1330, .1360), b(.0830, .0900), b(.0300, .0450), b(.0, .0)]
 
 # ---------------------------------------------------------------- arka üçgen
@@ -60,7 +60,7 @@ def tunnel():
 
 HOLE = tunnel(); _in = K.inset(HOLE, .0012, .16)
 TUN = S.S(lambda p: -S.smin(WALL - np.abs(p[:, 0]), _in(p[:, 1], p[:, 2]), .004), [-WALL, *HOLE.bounds[:2]], [WALL, *HOLE.bounds[2:]])
-PORT = b(.5840, .4460, .0215); DIR = M.unit(np.array([.40, .52, .75])); CAL = 1.20  # hortum girişi; arka kaliperin dingil çevresindeki açısı: maşanın üstünde
+PORT = b(.5775, .4480, .0215); DIR = M.unit(np.array([.40, .52, .75])); CAL = 1.20  # hortum girişi; arka kaliperin dingil çevresindeki açısı: maşanın üstünde
 
 
 # ---------------------------------------------------------------- ana gövde
@@ -91,7 +91,7 @@ def armour(f, core):
     """Alt borunun zırhı: dipte dirseğe dek kalın lastik, yukarıda taşımalık için ayrı yastık; ikisi de yandan siyah şerit görünür."""
     def groove(p): u = np.abs(p[:, 0]); s = (p[:, 1] - o.bb[1]) * .8 + (p[:, 2] - o.bb[2]) * .6 - u * .55; return -.0016 * np.clip((.0024 - np.abs((s % .0115) - .00575)) / .0010, 0, 1) * np.clip((.0215 - u) / .002, 0, 1)  # taşıma yastığının ok dişleri
     low = zone((-.060, -.030), (-.022, -.004), (-.012, .024), (.028, .068), (.078, .118), (.122, .154), (.136, .176), (.100, .220), (-.080, .110)); f.add(peel(M.solid(cover(core, low, -.0026, .0042, .0016, groove), .0014, half=True), core), 'rubber')
-    mid = zone((.298, .290), (.312, .298), (.404, .367), (.426, .394), (.400, .430), (.260, .330)); f.add(peel(M.solid(cover(core, mid, -.0024, .0058, .0016, groove), .0014, half=True), core), 'rubber')
+    mid = zone((.292, .296), (.306, .3035), (.398, .3725), (.421, .400), (.400, .430), (.260, .330)); f.add(peel(M.solid(cover(core, mid, -.0024, .0036, .0016, groove), .0014, half=True), core), 'rubber')
 
 
 def badge(f, core):
@@ -179,6 +179,6 @@ PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock}
 META = {'ports': {'rear': [F.vec(PORT), F.vec(DIR)], 'gear': [F.vec(PORT * [-1, 1, 1]), F.vec(DIR * [-1, 1, 1])]}, 'exit': {k: ['stay', F.vec(OUT[k][0]), F.vec(OUT[k][1])] for k in ('rear', 'gear')},
         'wide': [[.058, .622, .098], [.050, .495, .086], [.036, .405, .066]],  # ön fren hortumunun geniş yayı, çatal yerelinde
         'caliper': CAL, 'caliperBone': 'stay', 'post': {'r': .0157, 'top': F.vec(TOP + UPST * .0012), 'dir': F.vec(UPST)}, 'shock': {'body': 'P6', 'pig': -1}}
-LOOK = {'paint': ('#434a0b', .42, 0, 1), 'paintB': ('#e9ff17', .40, 0, 1), 'anoC': ('#1a1b1e', .32, .85, 0), 'rubber': ('#101113', .8, 0, 0)}
+LOOK = {'paint': ('#3f4703', .42, 0, 1), 'paintB': ('#e9ff17', .40, 0, 1), 'anoC': ('#1a1b1e', .32, .85, 0), 'rubber': ('#101113', .8, 0, 0)}
 OCCLUDERS = occluders
 VIEWS = lambda: F.side_views(o)
