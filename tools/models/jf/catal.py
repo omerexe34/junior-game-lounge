@@ -31,6 +31,12 @@ DIM = {
     'rox36': dict(r=0.018, X=0.0692, Z=0.019, rake=0.046, hub=0.055, gap=0.030, R=0.374, low=-0.0290),
     'rox34': dict(r=0.017, X=0.0668, Z=0.018, rake=0.046, hub=0.055, gap=0.030, R=0.374, low=-0.0270),
     'rox36dj': dict(r=0.018, X=0.0692, Z=0.018, rake=0.044, hub=0.055, gap=0.034, R=0.338, low=-0.0300),
+    'baxxer': dict(r=0.019, X=0.0755, Z=0.022, rake=0.050, hub=0.055, gap=0.022, R=0.374, low=-0.0060, cal=2.56),
+    'zek': dict(r=0.019, X=0.0705, Z=0.020, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0450, cal=2.42),
+    'lyrix': dict(r=0.0175, X=0.0690, Z=0.019, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0435, cal=2.42),
+    'spike': dict(r=0.0175, X=0.0680, Z=0.018, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0410, cal=2.42),
+    'spikedj': dict(r=0.0175, X=0.0650, Z=0.018, rake=0.044, hub=0.050, gap=0.034, R=0.338, low=-0.0390, cal=2.40),
+    'altin35': dict(r=0.0175, X=0.0685, Z=0.018, rake=0.044, hub=0.055, gap=0.030, R=0.374, low=-0.0420, cal=2.40),
 }
 POST = 0.0815  # kulak oturma yüzünün dingile uzaklığı (203 mm disk)
 WIPER, PAY = 0.0066, 0.0015  # keçe boyu, tam sıkışmada taçla arada kalan boşluk
@@ -135,6 +141,8 @@ class Model(M.Part):
     """Dört düzeyin ağını kendi kuran parça: her düzey kendi eşiğiyle sadeleşir, SDF gövdelerinin normalleri sonra yenilenir.
     Özgün normaller bırakılsa uzakta pahın eğik normali düz yüze yayılır, frezelenmiş parça erimiş görünür."""
 
+    near = (24, 0, 0, 0)  # düzey başına: özgün normali yüze bu kadar (derece) yakın olan köşe olduğu gibi kalır (0: hepsi yenilenir)
+
     def __init__(s, name, lod=(2.6, 2.0, 1.75, 1.15)):
         super().__init__(name)
         s.lod, s.bodies, s.print = LOD.get(name.split('.')[0], lod), [], None
@@ -162,7 +170,7 @@ class Model(M.Part):
                 u, j = np.unique(r[b[r[:, 0]] == i], return_inverse=True)
                 x = v[u], n[u], j.reshape(-1, 3)
                 if i:
-                    *x, q = harden(*x, s.bodies[i - 1][2][L], 0 if L else 24)
+                    *x, q = harden(*x, s.bodies[i - 1][2][L], s.near[L])
                     u = u[q]
                 for q, a in s.stamp(x, m[u]):
                     out.add(q, a, keep)

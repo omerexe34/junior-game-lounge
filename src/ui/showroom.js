@@ -22,7 +22,7 @@ const FRAME = { at: 0.55, w: 2.08, h: 1.34, yaw: 1.3, pitch: 0.12 };
 const VIEW = {
   bike: { at: 0.55, w: 2.1, h: 1.36, yaw: 1.02, pitch: 0.12 }, parca: { ...FRAME, pitch: 0.08 }, paint: FRAME, paint2: FRAME,
   fork: { at: (p, q) => p.lerpVectors(q.axleF, q.head, 0.5), w: 0.72, h: 0.94, yaw: -0.62, pitch: 0.06 }, shock: { at: (p, q, o) => (o.fs ? p.set(0, (o.P5[0] + o.P6[0]) / 2, (o.P5[1] + o.P6[1]) / 2) : p.copy(q.bb)), w: 0.56, h: 0.42, yaw: -1.3, pitch: 0.12 },
-  brakes: { at: (p, q) => p.copy(q.axleF), w: 0.4, h: 0.36, yaw: -1.95, pitch: 0.14 }, tires: { at: (p, q) => p.copy(q.axleF), w: 0.95, h: 0.95, yaw: 0.75, pitch: 0.12 }, rims: { at: (p, q) => p.copy(q.axleF), w: 0.95, h: 0.95, yaw: 1.3, pitch: 0.08 },
+  brakes: { at: (p, q) => p.copy(q.axleF), w: 0.4, h: 0.36, yaw: -1.95, pitch: 0.14 }, rotor: { at: (p, q) => p.copy(q.axleF), w: 0.36, h: 0.3, yaw: -1.38, pitch: 0.08 }, tires: { at: (p, q) => p.copy(q.axleF), w: 0.95, h: 0.95, yaw: 0.75, pitch: 0.12 }, rims: { at: (p, q) => p.copy(q.axleF), w: 0.95, h: 0.95, yaw: 1.3, pitch: 0.08 },
   bar: { at: (p, q) => p.lerpVectors(q.gripL, q.gripR, 0.5), w: 0.98, h: 0.5, yaw: 0.45, pitch: 0.3 }, grips: { at: (p, q) => p.copy(q.gripL), w: 0.42, h: 0.3, yaw: -0.8, pitch: 0.32 }, saddle: { at: (p, q) => p.copy(q.seat), w: 0.52, h: 0.38, yaw: -1.05, pitch: 0.3 }, pedals: { at: (p, q) => p.copy(q.pedalL), w: 0.44, h: 0.34, yaw: -0.95, pitch: 0.55 },
   surucu: { at: 0.9, w: 1.05, h: 1.86, yaw: 0.4, pitch: 0.04 },
   helmet: { at: 1.63, w: 0.56, h: 0.54, yaw: 0.6, pitch: 0.05 }, goggles: { at: 1.65, w: 0.44, h: 0.4, yaw: 0.35, pitch: 0.02 }, armor: { at: 1.27, w: 0.8, h: 0.8, yaw: 0.4, pitch: 0.06 }, pads: { at: 0.48, w: 0.9, h: 1, yaw: 0.45, pitch: 0.1 },
@@ -33,12 +33,12 @@ const DECK = 0.14, ASIDE = { x: -2.05, z: -0.3, yaw: 0.75 }; // sürücünün bi
 const HOLD = 0.45; // giysi bölümlerinde platform bu açıda durur, yalnız sürücü döner: sırtına bakarken bisiklet araya girmez
 
 const SHARE = 7; // donanım değişirken kareden alınan süre (ms)
-const SAG = 0.04, REACH = 44, SMALL = { shock: 12, grips: 10, pedals: 10, brakes: 10, saddle: 8, bar: 4, goggles: 8 }; // sıkışmanın duruş payı; dokunulan yerin parçaya en çok uzaklığı (px), küçük parçaya tanınan pay
+const SAG = 0.04, REACH = 44, SMALL = { shock: 12, grips: 10, pedals: 10, brakes: 10, rotor: 8, saddle: 8, bar: 4, goggles: 8 }; // sıkışmanın duruş payı; dokunulan yerin parçaya en çok uzaklığı (px), küçük parçaya tanınan pay
 
 /** Parçalar bisikletin neresinde: [yuva, nokta]. Dokunuş bunların en yakınına gider; ağda ışın aramak pahalıdır, parmak da kabadır. */
 function places({ points: q, spec: o }) {
   const P = (y, z) => new THREE.Vector3(0, y, z), ring = (slot, c, r, n) => Array.from({ length: n }, (_, i) => [slot, P(c.y + Math.sin(i / n * 2 * Math.PI) * r, c.z + Math.cos(i / n * 2 * Math.PI) * r)]), along = (slot, a, b, ...k) => k.map(k => [slot, a.clone().lerp(b, k)]);
-  return [...ring('tires', q.axleF, o.R - 0.03, 14), ...ring('tires', q.axleR, o.Rr - 0.03, 14), ...ring('rims', q.axleF, o.R * 0.68, 8), ...ring('rims', q.axleR, o.Rr * 0.68, 8), ['brakes', q.axleF.clone()], ['brakes', q.axleR.clone()],
+  return [...ring('tires', q.axleF, o.R - 0.03, 14), ...ring('tires', q.axleR, o.Rr - 0.03, 14), ...ring('rims', q.axleF, o.R * 0.68, 8), ...ring('rims', q.axleR, o.Rr * 0.68, 8), ['rotor', q.axleF.clone()], ['rotor', q.axleR.clone()], ['brakes', q.axleF.clone().add(P(0.075, -0.075))], ['brakes', q.gripL.clone().add(new THREE.Vector3(-0.12, 0, 0.05))],
     ...along('fork', q.axleF, q.head, 0.3, 0.48, 0.66, 0.84), ...(o.fs ? along('shock', P(...o.P5), P(...o.P6), 0.1, 0.5, 0.9) : []), ...along('bar', q.gripL, q.gripR, 0.3, 0.5, 0.7), ['grips', q.gripL.clone()], ['grips', q.gripR.clone()],
     ['saddle', q.seat.clone()], ['saddle', q.seat.clone().add(P(-0.01, 0.09))], ['saddle', q.seat.clone().add(P(0, -0.1))], ['pedals', q.pedalL.clone()], ['pedals', q.pedalR.clone()], ...along('paint', q.bb, q.head, 0.3, 0.5, 0.7), ...along('paint', q.seat, q.head, 0.4, 0.7), ...along('paint', q.bb, q.axleR, 0.4, 0.65)];
 }
@@ -113,7 +113,7 @@ export function createShowroom({ renderer, quality = {} }) {
     aside += clamp(asideGoal - aside, -dt / 1.1, dt / 1.1); const k = aside * aside * (3 - 2 * aside), moving = Math.abs(asideGoal - aside) > 0.01; table.rotation.y = lerp(hold, cur.yaw, k); turn.set(Math.cos(table.rotation.y), -Math.sin(table.rotation.y));
     // bisiklet: sürücü platformdayken arkasında yan durur
     bikeSlot.position.z = lerp(-0.62, 0, k); bikeSlot.rotation.y = lerp(1.62, 0, k); pop = Math.max(0, pop - dt * 3.5); bikeSlot.scale.setScalar(1 + Math.sin(pop * Math.PI) * 0.012);
-    if (slot === 'tires' || slot === 'rims' || slot === 'brakes') wheel += dt * 1.1; bs.dt = dt; bs.wheelF = wheel; bs.wheelR = wheel * 0.3; bs.steer = 0.16 + Math.sin(t * 0.5) * 0.02; bs.brakeF = slot === 'brakes' ? Math.max(0, Math.sin(t * 1.4)) : 0; bs.compF = SAG + (slot === 'fork' ? 0.5 * push() : 0); bs.compR = SAG + (slot === 'shock' ? 0.62 * push() : 0); bike.update(bs);
+    if (slot === 'tires' || slot === 'rims' || slot === 'brakes' || slot === 'rotor') wheel += dt * 1.1; bs.dt = dt; bs.wheelF = wheel; bs.wheelR = wheel * 0.3; bs.steer = 0.16 + Math.sin(t * 0.5) * 0.02; bs.brakeF = slot === 'brakes' ? Math.max(0, Math.sin(t * 1.4)) : 0; bs.compF = SAG + (slot === 'fork' ? 0.5 * push() : 0); bs.compR = SAG + (slot === 'shock' ? 0.62 * push() : 0); bike.update(bs);
     // sürücü: bisikletin önünden dolaşıp platforma yürür, orada kendi çevresinde döner
     const c = Math.cos(table.rotation.y), s = Math.sin(table.rotation.y), px = 0.3 * s, pz = 0.3 * c, step = k > 0.02 && k < 0.98 && moving; pt.set(lerp(px, ASIDE.x, k), 0, lerp(pz, ASIDE.z, k) + Math.sin(k * Math.PI) * 0.6); pt.y = DECK * (1 - clamp((Math.hypot(pt.x, pt.z) - 1.18) / 0.16, 0, 1));
     const path = Math.atan2(asideGoal ? ASIDE.x - px : px - ASIDE.x, asideGoal ? ASIDE.z - pz : pz - ASIDE.z), rest = asideGoal ? ASIDE.yaw : cur.yaw, want = step ? path : rest, g = rider.group;
