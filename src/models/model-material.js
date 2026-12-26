@@ -33,7 +33,7 @@ void flexible(inout vec4 p, inout vec3 n, inout mat3x4 bm) {
  * bir papyon olur, teker dönerken yerinde durur. n: paketteki normal, yarıçap yönü onun yz payındadır (tools/models/parts/disk.py); düz bırakılan kol ve kenar olduğu gibi kalır.
  */
 export const GLSL_BRUSH = `vec3 brushed(vec3 n, mat3 m, vec3 h) {
-  float r = length(n.yz); vec3 X = vec3(sign(n.x), 0., 0.) * m; if (r < .1 || abs(n.x) < .5) return normalize(n * m); vec3 R = vec3(0., n.yz / r) * m; return normalize(X + R * clamp(dot(h, R) / max(dot(h, X), .25), -.55, .55));
+  float r = length(n.yz); vec3 X = vec3(sign(n.x), 0., 0.) * m; if (r < .1 || abs(n.x) < .5) return normalize(n * m); vec3 R = vec3(0., n.yz / r) * m; return normalize(X + R * clamp(dot(h, R) / max(dot(h, X), .25), -.32, .32));
 }`;
 const VERT_PARS = (bones, flex) => `
 attribute vec4 aMix; attribute vec2 aUv; uniform vec4 uBone[${bones * 3}];
