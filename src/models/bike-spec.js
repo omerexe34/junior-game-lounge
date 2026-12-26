@@ -9,36 +9,26 @@
  * Python tarafı (tools/models) aynı noktaları tools/models/spec.mjs üzerinden okur; modeller bu yüzden eklemlere tam oturur.
  */
 import { clamp } from '../core/math.js';
+import { FORKS, MOUNT, forkBody } from './fork-kit.js';
 const D2R = Math.PI / 180;
 export const PITCH = 0.0127; // zincir baklası
 export const toothR = t => PITCH / (2 * Math.sin(Math.PI / t));
 
-/** Çatal gövdeleri. r: iç boru yarıçapı, legX/legZ: ayakların yanal ve direksiyon ekseninden ileri konumu, rake: dingil ofseti, hub: göbek yarı genişliği. */
-export const FORKS = {
-  dh40: { r: 0.020, legX: 0.0785, legZ: 0.030, rake: 0.052, hub: 0.055, gap: 0.022, dual: true },
-  dh38: { r: 0.019, legX: 0.0775, legZ: 0.028, rake: 0.050, hub: 0.055, gap: 0.024, dual: true },
-  en38: { r: 0.019, legX: 0.0705, legZ: 0.020, rake: 0.046, hub: 0.055, gap: 0.030 },
-  tr36: { r: 0.018, legX: 0.0690, legZ: 0.019, rake: 0.046, hub: 0.055, gap: 0.030 },
-  dj34: { r: 0.017, legX: 0.0655, legZ: 0.018, rake: 0.044, hub: 0.050, gap: 0.034 },
-  xc32: { r: 0.016, legX: 0.0635, legZ: 0.015, rake: 0.044, hub: 0.050, gap: 0.034 },
-};
-/** Alt bacakların modellendiği tekerler (tools/models/parts/forks.py DIM): [kemerin altından geçen, keçenin yüksekliğini belirleyen] yarıçap. Çatal başka çapta tekerli bisiklete takılınca düz bacak boyu buna göre değişir. */
-const LEGS = { dh40: [0.374, 0.374], dh38: [0.352, 0.352], en38: [0.374, 0.352], tr36: [0.374, 0.370], dj34: [0.338, 0.310], xc32: [0.352, 0.352] };
 const STRETCH = [0.14, 0.26]; // bacağın uzayıp kısaldığı düz bölüm: kaliper kulağının üstü, kemerin altı
 /** Amortisörler: tür, yay var mı. */
 const S = {
   // Eklemler orta göbeğe (BB) göre [y, z]; P2d arka dingile göredir. seat: inişte kalçaya yer açan alçak sele, borunun kadroya girdiği yere dek iner.
-  firtina: { cs: 0.445, bb: 0.349, head: 0.110, fork: 'dh40', shock: 'coil', carbon: true, st: [[0.05, -0.003], [0.277, 0.010], [0.392, -0.010]], seat: [0.565, -0.12], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
+  firtina: { cs: 0.445, bb: 0.349, head: 0.110, fork: 'dh40', shock: 'dhz2', carbon: true, st: [[0.05, -0.003], [0.277, 0.010], [0.392, -0.010]], seat: [0.565, -0.12], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.0447, 0.0161], P2d: [-0.0066, 0.0802], P3: [0.1495, 0.0581], P4: [0.1510, 0.1766], P5: [0.0780, 0.0616], P6: [0.2851, 0.2023] },
-  ida: { cs: 0.438, bb: 0.350, head: 0.105, fork: 'dh40', shock: 'coil', carbon: true, axleOn: 'arm', idler: 15, st: [[0.05, -0.030], [0.235, -0.024], [0.374, -0.044]], seat: [0.552, -0.120], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
+  ida: { cs: 0.438, bb: 0.350, head: 0.105, fork: 'dh40', shock: 'dhz2', carbon: true, axleOn: 'arm', idler: 15, st: [[0.05, -0.030], [0.235, -0.024], [0.374, -0.044]], seat: [0.552, -0.120], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.1780, -0.0340], P2: [0.0561, -0.0451], P3: [0.0621, 0.0713], P4: [0.1077, 0.0560], P5: [0.1274, -0.0027], P6: [0.2667, 0.2007] },
-  kartal: { cs: 0.436, bb: 0.345, head: 0.110, fork: 'dh38', shock: 'coil', st: [[0.05, 0.045], [0.28, -0.025], [0.40, -0.055]], seat: [0.49, -0.08], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
-    P1: [0.05, 0.02], P2d: [-0.012, 0.048], P3: [0.2412, -0.1601], P4: [0.2112, 0.0588], P5: [0.3105, 0.0086], P6: [0.3201, 0.2484] },
-  sahin: { cs: 0.436, bb: 0.345, head: 0.120, fork: 'en38', shock: 'coil', st: [[0.05, 0.03], [0.30, -0.045], [0.43, -0.075]], seat: [0.5, -0.10], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [50, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6,
+  kartal: { cs: 0.438, bb: 0.348, head: 0.108, fork: 'dh38', shock: 'dhz2', st: [[0.05, -0.012], [0.27, -0.037], [0.395, -0.082]], seat: [0.540, -0.134], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
+    P1: [0.050, 0.016], P2d: [-0.012, 0.048], P3: [0.222, -0.092], P4: [0.225, 0.084], P5: [0.262, -0.003], P6: [0.371, 0.211] },
+  sahin: { cs: 0.436, bb: 0.345, head: 0.120, fork: 'en38', shock: 'dhz2', st: [[0.05, 0.03], [0.30, -0.045], [0.43, -0.075]], seat: [0.5, -0.10], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [50, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6,
     P1: [0.045, 0.018], P2d: [-0.012, 0.048], P3: [0.2729, -0.1641], P4: [0.2651, -0.0072], P5: [0.3430, -0.0042], P6: [0.1895, 0.1694] },
   poyraz: { cs: 0.438, bb: 0.347, head: 0.105, fork: 'en38', shock: 'air', dropper: true, st: [[0.05, 0.0218], [0.30, -0.0692], [0.375, -0.0965]], seat: [0.515, -0.131], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6,
     P1: [0.052, 0.014], P2d: [-0.012, 0.048], P3: [0.280, -0.170], P4: [0.216, -0.0386], P5: [0.252, -0.128], P6: [0.3997, 0.176] },
-  kackar: { cs: 0.440, bb: 0.348, head: 0.115, fork: 'en38', shock: 'air', carbon: true, dropper: true, st: [[0.143, -0.0046], [0.30, -0.0457], [0.45, -0.085]], seat: [0.5, -0.14], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6, shockOn: 'arm',
+  kackar: { cs: 0.440, bb: 0.348, head: 0.115, fork: 'en38', shock: 'hx2', carbon: true, dropper: true, st: [[0.143, -0.0046], [0.30, -0.0457], [0.45, -0.085]], seat: [0.5, -0.14], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6, shockOn: 'arm',
     P1: [0.0487, -0.0079], P2: [0.0133, -0.0699], P3: [0.2918, -0.1745], P4: [0.2655, -0.0448], P5: [0.0626, -0.0683], P6: [0.1668, 0.1367] },
   taklaci: { cs: 0.395, bb: 0.326, head: 0.112, fork: 'dj34', shock: 'air', axleOn: 'arm', st: [[0, 0.005], [0.316, -0.074]], seat: [0.425, -0.11], hub: 0.0675, chainX: 0.052, crank: 0.17, ring: 30, cogs: [14], gear: 0,
     P1: [0.044, 0.032], P2d: [0.034, 0.030], P3: [0.228, -0.015], P4: [0.2808, -0.0206], P5: [0.228, -0.015], P6: [0.3094, 0.1534] },
@@ -58,14 +48,14 @@ export const BONE = { frame: 0, steer: 1, lowers: 2, wheelF: 3, wheelR: 4, arm: 
  * dingil, dirsek ofseti farkı kadar ileri geri kayar, taç ile teker arasındaki boy ona göre bulunur. Yol hep bisikletindir.
  */
 export function makeSpec(item, { fork, shock, bar } = {}) {
-  const g = item.geo, s = S[item.id] || S[g.shock ? 'kartal' : 'marti'], F0 = FORKS[s.fork], forkId = fork?.body || s.fork, F = FORKS[forkId], R = g.wheelR, Rr = g.wheelRr || R, a = g.hta * D2R;
+  const g = item.geo, s = S[item.id] || S[g.shock ? 'kartal' : 'marti'], [rake0, gap0] = MOUNT[s.fork], forkId = forkBody(item.id, s.fork, fork), F = FORKS[forkId], R = g.wheelR, Rr = g.wheelRr || R, a = g.hta * D2R;
   const bb = [s.bb, -g.wheelbase / 2 + Math.sqrt(s.cs ** 2 - (Rr - s.bb) ** 2)], axleR = [Rr, -g.wheelbase / 2];
-  const up = [Math.sin(a), -Math.cos(a)], fwd = [Math.cos(a), Math.sin(a)], more = F.rake - F0.rake, grow = more * fwd[0] / up[0], a2c = R + g.travelF + F0.gap + grow, axleF = [R, g.wheelbase / 2 + more * fwd[1] - grow * up[1]], S0 = [axleF[0] - fwd[0] * F.rake, axleF[1] - fwd[1] * F.rake]; // S0: direksiyon ekseninin dingil hizası
+  const up = [Math.sin(a), -Math.cos(a)], fwd = [Math.cos(a), Math.sin(a)], more = F.rake - rake0, grow = more * fwd[0] / up[0], a2c = R + g.travelF + gap0 + grow, axleF = [R, g.wheelbase / 2 + more * fwd[1] - grow * up[1]], S0 = [axleF[0] - fwd[0] * F.rake, axleF[1] - fwd[1] * F.rake]; // S0: direksiyon ekseninin dingil hizası
   const along = (d, f = 0) => [S0[0] + up[0] * d + fwd[0] * f, S0[1] + up[1] * d + fwd[1] * f];
-  const o = { ...s, id: item.id, name: item.name, geo: g, forkId, fork: F, shockId: g.shock ? shock?.kind || (s.shock === 'air' && g.travelR < 0.12 ? 'airs' : s.shock) : null, rise: g.rise + (bar?.rise || 0), R, Rr, hta: a, bb, axleR, axleF, up, fwd, rake: F.rake, S0, a2c, along, legX: F.legX, legZ: F.legZ, stanchion: F.r, dual: !!F.dual, fs: !!g.shock, single: s.cogs.length === 1,
+  const o = { ...s, id: item.id, name: item.name, geo: g, forkId, fork: F, shockId: g.shock ? shock?.model || shock?.kind || (s.shock === 'air' && g.travelR < 0.12 ? 'airs' : s.shock) : null, rise: g.rise + (bar?.rise || 0), R, Rr, hta: a, bb, axleR, axleF, up, fwd, rake: F.rake, S0, a2c, along, legX: F.legX, legZ: F.legZ, stanchion: F.r, dual: !!F.dual, fs: !!g.shock, single: s.cogs.length === 1,
     head0: along(a2c), head1: along(a2c + s.head), st: s.st.map(p => add(bb, p)), seat: add(bb, s.seat), ringR: toothR(s.ring), cogR: toothR(s.cogs[s.gear]), axleOn: s.axleOn || 'stay', shockOn: s.shockOn || 'rock' };
   // Alt bacak: dipte tacın altına değmeyecek kadar kısalır, tekere değmeyecek kadar uzar; ikisi çatışırsa taç kazanır
-  const [arch, seal] = LEGS[forkId], most = a2c - g.travelF - seal - F.gap; o.legs = Math.min(most, Math.max(0, R - arch - 0.002)); o.leg = y => y + o.legs * clamp((y - STRETCH[0]) / (STRETCH[1] - STRETCH[0]), 0, 1);
+  const most = a2c - g.travelF - F.seal - F.gap; o.legs = Math.min(most, Math.max(0, R - F.arch - 0.002)); o.leg = y => y + o.legs * clamp((y - STRETCH[0]) / (STRETCH[1] - STRETCH[0]), 0, 1);
   if (o.fs) { for (const k of ['P1', 'P3', 'P4', 'P5', 'P6']) o[k] = add(bb, s[k]); o.P2 = s.P2d ? add(axleR, s.P2d) : add(bb, s.P2); o.link = linkConst(o); }
   // Dişlilerin yanal dizilimi: seçili dişli zincir hattına gelecek şekilde
   o.cogGap = s.cogs.length > 9 ? 0.0037 : 0.0044; o.cogX = i => o.chainX + (i - s.gear) * o.cogGap;
