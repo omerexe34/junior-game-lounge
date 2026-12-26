@@ -2,17 +2,17 @@ import { num, t, time, tn } from '../i18n/index.js';
 import { sentence } from '../net/words.js';
 import { h, text } from './dom.js';
 
-/** En iyi süreler: solda hatlar ve inilen basamak, sağda kâğıt liste. Odadayken arkadaşlar ayrı listelenir. */
+/** En iyi süreler: solda hatlar, inilen basamak ve en uzun tek teker, sağda kâğıt liste. Odadayken arkadaşlar ayrı listelenir. */
 export function createBoards(ctx) {
   let id = '', of = '', turn = 0; const side = h('div.gsol.scroll', { role: 'tablist' }), list = h('ol.derecel.scroll'), foot = h('p.dalt'), world = seg('', t('World')), room = seg('room', t('This room')), segs = h('div.segs', { role: 'group' }, world, room), el = ctx.page('dereceler', t('Best times'), h('div.dgovde', null, side, h('div.dsag', null, list, foot)), segs);
   function seg(v, label) { return ctx.btn('seg', label, () => { of = v; load(); }); }
   async function load() {
     const mine = ++turn, n = ctx.net; if (!n) return; for (const b of side.children) b.setAttribute('aria-selected', String(b.dataset.id === id)); world.setAttribute('aria-pressed', String(!of)); room.setAttribute('aria-pressed', String(!!of)); segs.hidden = !n.room;
     text(foot, ''); const slow = setTimeout(() => { list.replaceChildren(); text(foot, t('Looking for the server')); }, 250), S = n.server.state === 'on' ? { ok: true } : await n.server.find(), r = S.ok ? await n.scores.board(id, of) : { ok: false, error: S.why || 'closed' }; clearTimeout(slow); if (mine !== turn || el.hidden) return;
-    if (!r.ok) { list.replaceChildren(); text(foot, sentence(r.error, r)); return; } const me = n.account.me.id, v = x => (id === 'steps' ? tn('{n} step|{n} steps', x) : time(x / 1000));
+    if (!r.ok) { list.replaceChildren(); text(foot, sentence(r.error, r)); return; } const me = n.account.me.id, v = x => (id === 'steps' ? tn('{n} step|{n} steps', x) : id === 'wheelie' ? t('{m} m', { m: num(x) }) : time(x / 1000));
     list.replaceChildren(...r.top.map((q, i) => h('li' + (q.id === me ? '.sen' : ''), null, h('b', null, num(i + 1)), h('span', null, q.name), h('span', null, v(q.v))))); list.scrollTop = 0;
-    text(foot, !r.top.length ? t('Nobody has ridden this yet. Be the first.') : r.me ? (r.me.rank > r.top.length ? t('You are number {n} of {all}, {value}', { n: num(r.me.rank), all: num(r.of), value: v(r.me.v) }) : '') : of ? '' : t('You are not on this list yet. Ride the line once.'));
+    text(foot, !r.top.length ? t('Nobody has ridden this yet. Be the first.') : r.me ? (r.me.rank > r.top.length ? t('You are number {n} of {all}, {value}', { n: num(r.me.rank), all: num(r.of), value: v(r.me.v) }) : '') : of ? '' : id === 'wheelie' ? t('You are not on this list yet. Lift the front wheel and hold it.') : t('You are not on this list yet. Ride the line once.'));
   }
-  function open() { const L = [...(ctx.missions?.lines || []).map(l => [l.id, t(l.name)]), ['steps', t('Steps ridden')]]; id ||= L[0][0]; if (!ctx.net?.room) of = ''; side.replaceChildren(...L.map(([k, label]) => { const b = ctx.btn('gad', h('b', null, label), () => { id = k; load(); }, { role: 'tab' }); b.dataset.id = k; return b; })); load(); }
+  function open() { const L = [...(ctx.missions?.lines || []).map(l => [l.id, t(l.name)]), ['steps', t('Steps ridden')], ['wheelie', t('Longest wheelie')]]; id ||= L[0][0]; if (!ctx.net?.room) of = ''; side.replaceChildren(...L.map(([k, label]) => { const b = ctx.btn('gad', h('b', null, label), () => { id = k; load(); }, { role: 'tab' }); b.dataset.id = k; return b; })); load(); }
   return { el, open, close() { turn++; } };
 }

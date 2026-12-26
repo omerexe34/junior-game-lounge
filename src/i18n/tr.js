@@ -1234,6 +1234,7 @@ export default {
   'Steps ridden': 'İnilen basamak',
   'Nobody has ridden this yet. Be the first.': 'Burayı daha kimse inmedi. İlk sen ol.',
   'You are number {n} of {all}, {value}': '{all} kişide {n}. sıradasın, {value}',
+  'You are not on this list yet. Lift the front wheel and hold it.': 'Daha bu listede değilsin. Ön tekeri kaldır ve öyle tut.',
   'You are not on this list yet. Ride the line once.': 'Daha bu listede değilsin. Hattı bir kez in.',
   'Name': 'Ad',
   'Password': 'Parola',
