@@ -19,7 +19,7 @@ export const TUBE = { siyah: ['#17181b', 0.16, 0.85], altin: ['#c08a34', 0.17, 1
 export const STYLE = {
   firtina: { finish: 'satin', tube: 'altin', lowers: '#e8480c', ink: '#121214', spring: '#e2440c', trim: '#a82a24', pop: '#1b1c1f' },
   ida: { tube: 'altin', lowers: '#17181b', ink: '#ffffff', spring: '#d8f03a', pop: '#d8f03a', trim: '#1b1c1f' },
-  kartal: { tube: 'altin', lowers: '#17181b', spring: '#e9e6dc', pop: '#c8ccd0' },
+  kartal: { finish: 'flake', tube: 'altin', lowers: 'paint', ink: '#ffffff', spring: '#f4f4f0', trim: '#c20f1c', pop: '#1b1c1f' },
   sahin: { tube: 'altin', lowers: '#17181b', spring: '#2a2c31', pop: null },
   poyraz: { finish: 'flake', tube: 'altin', lowers: 'paint', ink: '#dfe2e8', trim: '#8f939a', pop: '#1b1c1f' },
   kackar: { tube: 'altin', lowers: '#17181b', pop: '#c8ccd0' },
