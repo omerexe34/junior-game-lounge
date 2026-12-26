@@ -9,7 +9,10 @@ from numba import njit
 from scipy import sparse
 from scipy.sparse.linalg import spsolve
 from scipy.spatial import cKDTree
-from . import bake, sdf as S, mesh as M, frame as F, view
+from . import bake, pak, sdf as S, mesh as M, frame as F, view
+
+# Çatal paketlerinin duyarlığı: 0.08 mm konum, 9 bit normal (dosyanın başlığına yazılır; çatal 90 KB'a sığsın)
+pak.STEP[:], pak.NB[:] = [8e-5, 1.4e-4, 2.6e-4, 5e-4], [9, 9, 8, 8]
 
 # Yalnız çatal ve amortisör paketlerinde bulunan malzemeler: alt bacağın baskı taşımayan yüzleri, üst kapak, iki düğme rengi, amortisör mili ve onun iki düğmesi
 EK = {'leg': ('#1c1d20', 0.4, 0.05, 1), 'cap': ('#1a1b1e', 0.34, 0.75, 0), 'knob': ('#c08a34', 0.3, 0.9, 0), 'knobB': ('#c9352b', 0.3, 0.9, 0), 'shaft': ('#b98a3a', 0.16, 1, 0), 'dial': ('#2f6fd0', 0.3, 0.9, 0), 'dialB': ('#c9352b', 0.3, 0.9, 0)}
@@ -104,7 +107,7 @@ def _harden(o, at, G, A, n0, ca, cn, N):
             c = o[k]
             for a in range(i, j):
                 e = o[a]
-                if not done[a - i] and N[c, 0] * N[e, 0] + N[c, 1] * N[e, 1] + N[c, 2] * N[e, 2] > 0.985:
+                if not done[a - i] and N[c, 0] * N[e, 0] + N[c, 1] * N[e, 1] + N[c, 2] * N[e, 2] > 0.90:
                     N[e, 0], N[e, 1], N[e, 2] = N[c, 0], N[c, 1], N[c, 2]
                     done[a - i] = True
         i = j
@@ -112,7 +115,7 @@ def _harden(o, at, G, A, n0, ca, cn, N):
 
 def harden(v, n, t, angle, near=0.0):
     """Normalleri yüz alanıyla ağırlıklı yeniler: düz işlenmiş yüz düz, pah keskin parlar. angle: bundan dik komşu yüz sayılmaz;
-    near: özgün normal yüze bu kadar yakınsa (yumuşak yüzey) olduğu gibi kalır. -> köşeleri ayrılmış ağ, özgün köşe numaraları"""
+    near: özgün normal yüze bu kadar yakınsa (yumuşak yüzey) olduğu gibi kalır. Pahlı kenarda geniş açı: alan ağırlığı düz yüzü düz tutar, köşe ikiye bölünmez. -> köşeleri ayrılmış ağ, özgün köşe numaraları"""
     G = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
     A = np.linalg.norm(G, axis=1)
     G = G / np.maximum(A, 1e-15)[:, None]
@@ -128,11 +131,11 @@ class Model(M.Part):
     """Dört düzeyin ağını kendi kuran parça: her düzey kendi eşiğiyle sadeleşir, SDF gövdelerinin normalleri sonra yenilenir.
     Özgün normaller bırakılsa uzakta pahın eğik normali düz yüze yayılır, frezelenmiş parça erimiş görünür."""
 
-    def __init__(s, name, lod=(1.15, 1.05, 1.15, 0.95)):
+    def __init__(s, name, lod=(2.6, 2.0, 1.75, 1.15)):
         super().__init__(name)
         s.lod, s.bodies, s.print = LOD.get(name.split('.')[0], lod), [], None
 
-    def cast(s, mesh, mat, keep=0, crease=(36, 40, 40, 45)):
+    def cast(s, mesh, mat, keep=0, crease=(56, 50, 44, 45)):
         """SDF'ten çıkan gövdeyi ekler. crease: düzey başına kırım açısı."""
         a = s.nv
         s.add(mesh, mat, keep)
@@ -453,9 +456,9 @@ def disc_y(poly, y0, y1, o, bevel=0.0005):
 
 
 def knurl(r, n=24, depth=0.0006):
-    """Tırtıklı düğme çevresi (levha çokgeni)."""
-    a = np.arange(n * 4) / (n * 4) * 2 * np.pi
-    q = np.where((np.arange(n * 4) % 4) < 2, r, r - depth)
+    """Tırtıklı düğme çevresi (levha çokgeni): diş başına iki köşe, testere değil dalga."""
+    a = np.arange(n * 2) / (n * 2) * 2 * np.pi
+    q = np.where(np.arange(n * 2) % 2, r, r - depth)
     return np.stack([np.cos(a) * q, np.sin(a) * q], 1)
 
 
@@ -547,7 +550,6 @@ def wiper(p, d):
     lo = [(0.0066, -0.0010), (0.0064, 0.0018), (0.0042, 0.0042), (0.0012, WIPER), (-0.0004, WIPER)]
     f = lambda q: [(r + a, b) for a, b in q]
     swap(p, M.lathe(f(hi), o, w, 30, crease=40), Low(f(lo), o, w, 16), 'rubber', PLAY, True)
-    p.both(M.lathe([(r + 0.0040, 0.0039), (r + 0.0045, 0.0040), (r + 0.0045, 0.0049), (r + 0.0040, 0.0050)], o, w, 30), 'steel', NEAR)  # yay bilezik
 
 
 def bleeder(p, d, y, ang=180, r=0.0040, mat='ano', out=0.0):
@@ -659,7 +661,7 @@ def lowers(p, d, rim, body, far, *cuts, k=0.0006, leg=0.0255):
     """Son kesimler ve ağ. leg: baskının yattığı bacak yarıçapı. far: en uzak düzeydeki cepsiz, deliksiz biçim (boş köprü sadeleşirken yırtılıyor).
     rim: ağız bileziğinin yarıçapı; keçenin altındaki ince pah vitrinde tornalı halkayla düzgün döner."""
     p.print = d, leg
-    p.cast(M.solid(S.cut(body, *cuts, k=k), H['lowers']), 'lowers', 3, (36, 42, 56, 56))
+    p.cast(M.solid(S.cut(body, *cuts, k=k), H['lowers']), 'lowers', 3, (50, 50, 56, 56))
     p.cast(M.solid(far, 0.0042), 'lowers', LAST, (62,) * 4)
     lip = [(rim + 0.0001, -0.0028), (rim + 0.0001, -0.0011), (rim - 0.0011, 0.0001)]
     p.both(M.lathe(lip, (d.X, d.S0, d.Z), (0, 1, 0), 30, crease=30), 'lowers', NEAR)
