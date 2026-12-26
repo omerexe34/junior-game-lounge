@@ -47,8 +47,8 @@ export function createAccount({ store, bus, server, fetch, silent = () => {} }) 
     async remove(password) { const r = await post('/api/delete', password ? { password } : {}); if (r.ok) { forget(); tell(); } return r; },
     /** Mağazada ödenen: sunucu doğrulayıp hesaba yazar. store: 'apple' makbuz App Store'unsa. purchases: hesaptaki bütün alımlar, { list: [{ id, receipt }], pass, sells: sunucunun doğrulayabildiği mağazalar }. İkisi de geçişi (pass) yeniler. */
     purchase: (id, token, store) => post('/api/purchase', { id, token, ...(store && { store }) }).then(heard), purchases: () => api('GET', '/api/purchases').then(heard),
-    passed, /** Açacağım arkadaş odası kaç kişilik: { free: geçişsiz, size: şimdi, until: biteceği an (sn, 0: geçiş yok), list }. Bitmiş geçiş burada da düşer; asıl karar sunucunundur. */
-    get pass() { const p = data.net?.pass, list = (p?.list || []).filter(q => q.until > Date.now() / 1000 + (p.skew || 0)), free = p?.free || ROOM_FREE; return { free, size: Math.max(free, list[0]?.size || 0), until: list[0]?.size >= free ? list[0].until : 0, list }; },
+    passed, /** Açacağım arkadaş odası kaç kişilik: { free: geçişsiz, size: şimdi, until: biteceği an (sn, 0: geçiş yok), list, now: sunucunun saati (sn) }. Bitmiş geçiş burada da düşer; asıl karar sunucunundur. */
+    get pass() { const p = data.net?.pass, now = Date.now() / 1000 + (p?.skew || 0), list = (p?.list || []).filter(q => q.until > now), free = p?.free || ROOM_FREE; return { free, size: Math.max(free, list[0]?.size || 0), until: list[0]?.size >= free ? list[0].until : 0, list, now }; },
     report: (id, why) => post('/api/report', { id, why }),
     /** Kodlu bir odada birlikte sürülenler. */
     get friends() { const L = data.net?.friends; return Array.isArray(L) ? L.filter(id => typeof id === 'string').slice(0, 32) : []; },

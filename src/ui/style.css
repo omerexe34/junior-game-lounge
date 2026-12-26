@@ -1025,3 +1025,6 @@ button.cekim { display: block; padding: 5px 5px 14px; background: #fff; box-shad
   .kasa { margin-top: 1rem; }
 }
 @media (max-width: 480px) { .paketler { grid-template-columns: minmax(0, 1fr); } }
+/* Oda boyu: Coin paketlerinin kartları, seçilenin çerçevesi kalın. Oda sayfası dardayken plakada göğün sözü yer tutmaz */
+.odayeri .paket[aria-pressed=true] { background: var(--kagit2); box-shadow: inset 0 0 0 4px var(--gece); }
+@media (max-width: 760px) { .gokyazi { display: none; } }

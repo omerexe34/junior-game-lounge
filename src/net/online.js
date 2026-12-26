@@ -26,6 +26,7 @@ const HOUR = 5, DRIFT = 0.03; // sn: günün saatine bakma arası; saat bundan �
  *   { what: 'voice' }  { what: 'talk', rider } konuşma: düğmenin hâli; arkadaş konuştu, sustu (voice.js, net.voice)
  *   { what: 'sky' }  { what: 'owner', mine }   odanın saati ya da havası değişti; odanın sahibi değişti (mine: artık sensin)
  *   { what: 'size', size }                     arkadaş odası kaç kişilik, değişti (sahibi geçiş aldı, geçişi bitti); room.size
+ *   { what: 'knock' }                        odamın sahibiyim, biri dolu olduğu için giremedi; room.knock
  *   { what: 'pass' }                         kendi oda geçişim değişti: account.pass
  *   { what: 'no', to, why, more }            sunucu isteği geri çevirdi. Odadan düşen oyuncuya to: 'join' (hangi nedenlerde: TOLD). why 'full': more { size, count }
  *   { what: 'server' }                       net.server değişti (server.js)
@@ -93,8 +94,8 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
       if (!room) return; for (const s of m.out || []) riders.delete(s); const pals = []; for (const f of m.in || []) { const was = riders.get(f.s), same = was?.id === f.id, r = card(f, same ? was : null); if (!same) for (const [s, q] of riders) if (q.id === f.id) riders.delete(s); riders.set(f.s, r); if (!same && account.friends.includes(f.id) && !met.has(f.id)) { met.add(f.id); pals.push(r); } }
       tell('riders'); for (const rider of pals) tell('in', { rider });
     },
-    out(m) { const r = riders.get(m.s); if (!r) return; riders.delete(m.s); folk(); tell('riders'); tell('out', { rider: r }); },
-    size(m) { if (room && m.size > 0) { room.size = m.size; tell('size', { size: m.size }); } }, pass(m) { account.passed(m.pass); },
+    out(m) { const r = riders.get(m.s); if (!r) return; riders.delete(m.s); room.knock = false; folk(); tell('riders'); tell('out', { rider: r }); },
+    size(m) { if (room && m.size > 0) { room.size = m.size; room.knock = false; tell('size', { size: m.size }); } }, /** Sahibiyim, biri dolu odama giremedi. room.knock yer açılana dek durur. */ knock() { if (room) { room.knock = true; tell('knock'); } }, pass(m) { account.passed(m.pass); },
     sky(m) { if (!room) return; room.hour = m.hour; room.at = m.at; room.hold = !!m.hold; room.rain = RAINS.includes(m.rain) ? m.rain : RAINS[0]; hourT = 0; tell('sky'); },
     owner(m) { if (room) { room.owner = m.s; tell('owner', { mine: m.s === room.seat }); } },
     voice(m) { if (room) { room.voice = !!m.on; voice.enter(room); } },

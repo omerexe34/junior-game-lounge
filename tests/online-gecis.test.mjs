@@ -26,6 +26,10 @@ online('geçişsiz oda beş kişiliktir; telefonun istediği büyüklük sayılm
   const L = await phones(s, 5); for (const p of L.slice(0, 4)) await p.join(room.code); a.send({ t: 'size', size: 12 }); assert.equal((await a.next('no')).why, 'bad'); assert.equal((await refused(L[4], room.code)).why, 'full');
   L[4].send({ t: 'join', code: 'KARTE', again: true, open: false, size: 100, owner: a.user.id }); assert.equal((await L[4].next('room')).size, 5, 'yenilenen sunucuya "eskiden büyüktü" demek de yetmez');
 });
+online('altıncı kişi giremeyince yalnız sahibi duyar, art arda denense de yarım dakikada bir', async s => {
+  const a = await s.phone(NEW), { code, L } = await brim(s, a, 5); await a.next('knock'); assert.equal((await refused(L[4], code)).why, 'full'); await sleep(50); assert.equal(a.got.filter(m => m.t === 'knock').length, 1); assert.ok(L.every(p => !p.got.some(m => m.t === 'knock')));
+  const old = await s.phone(), r = await old.create(); for (const p of L.slice(0, 4)) await p.join(r.code); assert.equal((await refused(L[4], r.code)).why, 'full'); await sleep(50); assert.ok(!old.got.some(m => m.t === 'knock'), 'eski oyun bilmediği iletiyi almaz');
+});
 online('geçişle oda 12 kişiliktir', async s => { const a = await s.phone(NEW); await give(s, a, 'room_m'); assert.equal((await a.next('pass')).pass.size, 12); await brim(s, a, 12); });
 online('geçişle oda 30 kişiliktir', async s => { const a = await s.phone(NEW); await give(s, a, 'room_l'); await brim(s, a, 30); });
 online('geçişle oda 100 kişiliktir: herkese yakını sık, uzağı seyrek gider; yarış on altı kişiyle kalkar', async s => {
@@ -70,8 +74,8 @@ online('bilinmeyen deneme ayarı sayılmaz', async s => { assert.equal((await (a
 online('oyunun kendisi: geçiş, odanın yeri ve dolu odanın sözü; kalabalıkta en yakınlar çizilir, ötekiler haritada nokta', async s => {
   const a = await game(s.port), b = await game(s.port); try {
     a.net.enter({ t: 'create' }); await inside(a); const { code } = a.net.room; assert.deepEqual([a.net.room.size, a.net.account.pass.size], [5, 5]); const map = [...(await s.people())][0].map, crew = await phones(s, 33, { ...NEW, map }); for (const p of crew.slice(0, 4)) await p.join(code);
-    b.net.enter({ t: 'join', code }); await until(() => b.no().length); assert.deepEqual([b.no(), b.net.phase], [['full'], 'off']); const { why, more } = b.said.find(e => e.what === 'no'); assert.equal(sentence(why, more), 'The room is full. It holds 5 riders.');
-    await give(s, { user: { token: a.net.account.me.token } }, 'room_xl'); await until(() => a.net.room.size === 100 && a.net.account.pass.size === 100); assert.ok(a.said.some(e => e.what === 'size') && a.said.some(e => e.what === 'pass')); assert.ok(a.net.account.pass.until > unix() + 29 * DAY); for (const p of crew.slice(4)) await p.join(code); await until(() => a.net.riders.size === 33); assert.equal(a.net.count, 34);
+    b.net.enter({ t: 'join', code }); await until(() => b.no().length); assert.deepEqual([b.no(), b.net.phase], [['full'], 'off']); const { why, more } = b.said.find(e => e.what === 'no'); assert.equal(sentence(why, more), 'The room is full. It holds 5 riders.'); await until(() => a.net.room.knock === true, 'sahibi duydu'); assert.ok(a.said.some(e => e.what === 'knock'));
+    await give(s, { user: { token: a.net.account.me.token } }, 'room_xl'); await until(() => a.net.room.size === 100 && a.net.account.pass.size === 100); assert.ok(a.said.some(e => e.what === 'size') && a.said.some(e => e.what === 'pass')); assert.equal(a.net.room.knock, false); assert.ok(a.net.account.pass.until > unix() + 29 * DAY); for (const p of crew.slice(4)) await p.join(code); await until(() => a.net.riders.size === 33); assert.equal(a.net.count, 34);
     await Promise.all(crew.map(p => p.sync())); const ride = setInterval(() => crew.forEach((p, i) => p.pose({ x: (i + 1) * 5 })), 100); try { await until(() => a.net.near.size === BESIDE && Math.max(...[...a.net.near.values()].map(r => (r.track.n ? r.track.at(0).x : 999))) <= (BESIDE + 1) * 5, 'en yakınlar', 9000); await until(() => a.net.dots?.length === 33 - BESIDE, () => 'nokta: ' + a.net.dots?.length); assert.ok(a.net.dots.every(q => q.x > BESIDE * 4)); } finally { clearInterval(ride); }
   } finally { a.stop(); b.stop(); }
 });

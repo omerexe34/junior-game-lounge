@@ -71,6 +71,7 @@ Aynı hesap ikinci telefonda bağlanınca birincisi `bye elsewhere` alır ve **k
 | `owner` | `s` | Odanın yeni sahibi. |
 | `size` | `size` | Arkadaş odası artık bu kadar kişilik: sahibi geçiş aldı, geçişi bitti ya da sahibi değişti. İçeridekiler kalır. |
 | `pass` | `pass` | Kendi oda geçişin değişti (alındı, iade edildi). |
+| `knock` | | Odan dolu olduğu için biri giremedi. Yalnız sahibine, yarım dakikada en çok bir kez; kim olduğu söylenmez. |
 | `near` | `out: [yer]`, `in: [kart]` | Yalnız şehirde: çevrenden çıkanlar, girenler ve kartı değişenler. Yerler (1-24) sana özeldir. |
 | `in` | `r { s, id, name, wear, away, lost }` | Gelen ya da değişen sürücü: `s` yerindeki kart bütünüyle bununla değişir (geldi, koptu, döndü, giysisini ya da adını değiştirdi). |
 | `out` | `s`, `why` | Yeri boşaldı: `left` ya da `lost`. |
@@ -218,6 +219,7 @@ Başlıkta ve molada **Online** hep vardır (`ctx.open('online')`). Ekranlar ağ
 | soru levhası | `ui/davet.js` | açık odada biri yarış önerince her ekranın üstünde: katıl, şimdi değil; öneren beklemeden başlatabilir. Arkadaş odasında sayım sürerken altta: ben yokum |
 | sonuç | `ui/kart.js` | tek başına yarışın kartı; `result.table.friends` ise sıra odanınki, düğmeler herkes için yeni yarış başlatır |
 | `board` | `ui/liste.js` | hat başına dünya ve oda listesi, inilen basamak |
+| `roomsize` | `ui/odayeri.js` | arkadaş odası kaç kişilik olsun, oda geçişi satın alma, kalan gün ("Oda geçişi") |
 | `account` | `ui/hesap.js` | hesap aç, gir, kurtar, parola, çık, sil, gizlilik sayfası; misafir de sunucudaki adını ve sürelerini siler. Kurtarma kodu ekrandayken yarış başlarsa kod ilk sakin ekranda geri gelir, `Yazdım` denene dek |
 | `saves` | `ui/kayitsec.js` | iki telefonda da ilerlenmişse hangisi kalsın. Başlıkta, molada, Online ve hesap sayfasında sorulur; geri dönene o açılışta bir daha sorulmaz |
 | hazır sözler | `ui/sozler.js` | sürerken duraklatın yanındaki düğme, odada başkası varken |
@@ -354,6 +356,8 @@ Arkadaş odası sahibiyle birlikte **5 kişiliktir**, bedavadır. Büyüğü iç
 - **Misafir** geçiş alabilir; kaydolunca aynı hesaptır, var olan hesaba girince makbuzuyla oraya taşınır. Hesap silinince biter.
 - **Kalabalık arkadaş odasında** (16'dan çok) durumlar seyrelir: en yakın 8 kişi her vuruşta, 24'e dek üçte bir, ötekiler sekizde bir. Telefon en yakın 24 kişiyi çizer (`net.near`), ötekiler haritada noktadır (`net.dots`). Yarış burada da en çok 16 kişidir: önerenin en yakınındakiler.
 - **Deneme ayarı, satışta kapalı:** kiralık sunucuda `/etc/junior-freeride/ayar` dosyasına `JF_ROOM_TEST=30` (12, 30 ya da 100) yazıp servisi yeniden başlat; bulutta gizli değişken `ROOM_TEST`. Her arkadaş odası geçişsiz o büyüklükte açılır. Başka değer sayılmaz. `kur.sh` yeniden koşunca `ayar` baştan yazılır, ayar kapanır. `/health` yanıtındaki `room` geçişsiz yeri söyler: 5 değilse ayar açıktır.
+- **Ekranı** `ui/odayeri.js` (`roomsize`): dört boy kart, seçilenin altında ne alındığı (30 gün, yenilenmez, yalnız sen ödersin) ve satın al düğmesi; solda şimdiki hak, kalan gün, arkasında bekleyenler. Oraya oyuncu kendisi gelir: girişte "New room for friends" (oda oradan açılır), odanın sahibine üstte "Room size". Fiyatı mağaza söyler (`till.prices`); kasa kapalıysa satın al düğmesi yoktur, "Not on sale yet" yazar.
+- **Oda dolunca** oda sayfasında çağırma düğmesi gider, neden yazılır; sahibine aynı yerde "Bigger room" çıkar, biri giremediyse (`knock`, `net.room.knock`) o da yazar, moladaki "Online" levhasında "The room is full" durur. Sürerken hiçbir şey çıkmaz, bildirim yoktur. Girmek isteyen "The room is full. It holds 5 riders." görür.
 - **Sınama.** `tests/online-gecis.test.mjs` (iki evde de), makbuzlar `online-satis` ve `online-apple`, kasa `kasa.test.mjs`.
 
 ## Bulut: bedava ev (`server/bulut`)
