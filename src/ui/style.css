@@ -130,7 +130,7 @@ kbd {
 .denge { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; pointer-events: none; }
 .dyer { position: absolute; left: 4.2rem; top: -4.6rem; width: 5.6rem; height: 5.6rem; }
 .dkadran, .dibre { position: absolute; inset: 0; }
-.dibre { transform-origin: 18.75% 81.25%; will-change: transform; }
+.dibre { transform-origin: 12.5% 84.375%; will-change: transform; }
 .dyer svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .denge > b { position: absolute; left: 4.6rem; top: .7rem; font: 700 1.45rem/1 var(--boya); white-space: nowrap; color: #fff; --k: 2px; }
 .solda .dyer { left: -9.8rem; }
