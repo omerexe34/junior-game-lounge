@@ -251,6 +251,8 @@ export default {
   'Good start': 'İyi kalkış',
   'Rivals': 'Rakipler',
   'Five riders race you down': 'Beş yarışçı seninle iner',
+  'Bike breaks': 'Bisiklet kırılsın',
+  'In a hard crash, and always whole again': 'Sert düşüşte kırılır, kalkınca sapasağlam',
   'Your best ride as a ghost': 'En iyi inişin hayalet olarak',
   '{s} s behind {name}': '{name} {s} sn önde',
   'First across the line': 'Çizgiyi ilk sen geçtin',

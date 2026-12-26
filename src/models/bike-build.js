@@ -88,7 +88,7 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
     yield;
     // Kokpit
     b.of('bar'); put(P.cock, kit.stem, { m: inFork(at(0, stemY, 0)), bone: BONE.steer }); if (F.has('far')) put(F, 'far', { m: inFork(at(0, stemY, 0)), bone: BONE.steer }); if (F.has('gidonYazi') && !set.bar?.color) put(F, 'gidonYazi', { m: FM, bone: BONE.steer });
-    b.of('saddle'); const mine = F.has('sele') && !set.saddle?.color; put(mine ? F : P.cock, mine ? 'sele' : kit.saddle, { m: seatM, bone: BONE.frame });
+    b.of('saddle'); const mine = F.has('sele') && !set.saddle?.color; put(mine ? F : P.cock, mine ? 'sele' : kit.saddle, { m: seatM, bone: BONE.seat });
     const G = gripFrame(BC, 0.134), C = leverFrame(o, BC, 0.134 + 0.030), X = leverFrame(o, BC, 0.134 + 0.058), both = (p, l, r, m, bones, swap) => { put(p, l, { m: inFork(m), bone: bones[0], swap }); put(p, r, { m: inFork(MIRROR.clone().multiply(m)), bone: bones[1], swap }); }, fix = [BONE.steer, BONE.steer];
     b.of('grips'); const elim = F.has('elcik') && !set.grips?.color; both(elim ? F : P.cock, ...Array(2).fill(elim ? 'elcik' : kit.grip), G, fix); b.of('brakes'); both(stop.L, stop.body, stop.body, C, fix, stop.swap); if (stop.print) both(stop.L, ...stop.print, C, fix); both(stop.L, stop.blade, stop.blade, C, [BONE.leverL, BONE.leverR], stop.swap); b.of('drive'); if (!o.bare) put(P.cock, 'shifter', { m: inFork(MIRROR.clone().multiply(X)), bone: BONE.steer }); if (o.dropper) put(P.cock, 'dropper', { m: inFork(X), bone: BONE.steer });
     yield;
@@ -121,6 +121,11 @@ export function* assembleSteps(item, set, level, { shadow = 0, flex = true, far 
       if (o.dropper) { const c = T0.clone().addScaledVector(D, Math.min(0.075, k * 0.4)); s.rod(q(T0.clone().addScaledVector(D, -0.03)), q(c), post.r, post.r, sides); s.mat = o.up ? ids.post : ids.stanchion; s.rod(q(c), q(up), post.r - 0.0026, post.r - 0.0026, sides); if (P.cock.has('collar')) b.part(P.cock, 'collar', lv, { m: basis(V(1, 0, 0), D, V().crossVectors(V(1, 0, 0), D), c), bone: BONE.frame }); }
       else s.rod(q(T0.clone().addScaledVector(D, -0.03)), q(up), post.r, post.r, sides);
     }, { bone: BONE.frame }); yield;
+    // Kırılınca görünen yüzler (game/kirik.js); sağlam bisiklette hepsi borunun içindedir: furş borusunun iki ağzı, iç boruların dibi, alt bacakların ağzı, sele borusunun tepesi
+    const n1 = L(20, 14, 10, 6), disc = (s, x, y, z, e, r0, r1, m) => { s.mat = m; const a = [], c = [], o0 = r0 ? 0 : s.v(x, y, z, 0, e, 0); for (let i = 0; i < n1; i++) { const q = i / n1 * Math.PI * 2, u = Math.cos(q), v = Math.sin(q); a.push(s.v(x + u * r1, y, z + v * r1, 0, e, 0)); if (r0) c.push(s.v(x + u * r0, y, z + v * r0, 0, e, 0)); } for (let i = 0; i < n1; i++) { const j = (i + 1) % n1; if (r0) s.face(a[i], a[j], c[j], c[i]); else if (e > 0) s.tri(o0, a[j], a[i]); else s.tri(o0, a[i], a[j]); } }, D1 = V(...post.dir);
+    b.of('frame'); soup(s => { for (const [y, e] of [[o.a2c + 0.003, -1], [top - 0.003, 1]]) { disc(s, 0, y, 0, e, 0.0165, 0.0215, ids.stanchion); disc(s, 0, y - e * 0.004, 0, e, 0, 0.0170, ids.ano); } }, { m: FM, bone: BONE.frame });
+    soup(s => disc(s, 0, 0, 0, 1, 0, (post.r - (o.dropper ? 0.0026 : 0)) * 0.98, ids.ano), { m: basis(V(1, 0, 0), D1, V().crossVectors(V(1, 0, 0), D1), V(...post.top).addScaledVector(D1, k)), bone: BONE.frame });
+    if (!o.fork.usd) { b.of('fork'); soup(s => { for (const e of [1, -1]) disc(s, e * o.legX, y0, o.legZ, -1, 0, o.stanchion, ids.ano); }, { m: FM, bone: BONE.steer }); soup(s => { for (const e of [1, -1]) disc(s, e * o.legX, seal - 0.004, o.legZ, 1, 0, o.stanchion * 0.985, ids.ano); }, { m: FM, bone: BONE.lowers }); }
     if (chain) { hoses(b, o, { F, R, FM, BC, lm, cable: stop.cable, level: lv, L, ids, seal, fm, mech: kit.mech }); yield; b.soup(chainSoup(chain.N, lv, ids), { bone: FLEX.chain }); yield; }
   }
   yield* lines(level); const from = b.ni;

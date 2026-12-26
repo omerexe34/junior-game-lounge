@@ -12,15 +12,17 @@ export const CHAIN = 40; // zincir yolu uniformunun boyu: en çok beş çember, 
 /** Zincir yolu: yönlü çemberlerin (aynadişli, makaralar, ruble dişlisi, varsa ana mildeki avara dişli) ortak teğetleri. chain: vec4[10] = her çember için [y, z, r, yön], [giriş açısı, çıkış açısı, yay boyu, doğru boyu]. */
 export class ChainPath {
   constructor(o) {
-    this.o = o; this.c = [...(o.single ? [1, 1] : [1, 1, -1, 1]), ...(o.idler ? [1] : [])].map(s => ({ s, y: 0, z: 0, r: 0, din: 0, dout: 0, line: 0, arc: 0 })); this.data = new Float32Array(CHAIN); this.info = new Float32Array(4); // boy, adım, kayma, -
+    this.o = o; this.c = [...(o.single ? [1, 1] : [1, 1, -1, 1]), ...(o.idler ? [1] : [])].map(s => ({ s, y: 0, z: 0, r: 0, din: 0, dout: 0, line: 0, arc: 0 })); this.data = new Float32Array(CHAIN); this.info = new Float32Array(4); this.off = 0; this.sag = 0; // boy, adım, kayma, -; off: 1 aynakoldan atmış, 2 arka tekeri gitmiş (fall)
     this.solve(o.axleR, o.jock0, o.jock1); this.N = Math.round(this.L / PITCH / 2) * 2; this.update(0, o.axleR, o.jock0, o.jock1);
   }
   solve(axle, J, K) {
     const { o, c } = this, n = c.length, set = (k, p, r) => { c[k].y = p[0]; c[k].z = p[1]; c[k].r = r; }; set(0, o.bb, o.ringR); if (o.single) set(1, axle, o.cogR); else { set(1, K, o.jockR); set(2, J, o.jockR); set(3, axle, o.cogR); } if (o.idler) set(n - 1, o.idler.p, o.idler.r);
-    let L = 0;
+    if (this.off) { const A = this.off === 1 ? c[0] : c[o.single ? 1 : 3]; A.y -= this.sag; if (this.off === 1) A.z -= 0.02; else A.z += 0.03; A.r = 0.014; } let L = 0;
     for (let k = 0; k < n; k++) { const A = c[k], B = c[(k + 1) % n], dz = B.z - A.z, dy = B.y - A.y, D = Math.hypot(dz, dy), q = A.s * A.r - B.s * B.r; A.dout = B.din = Math.atan2(dy, dz) - Math.asin(Math.max(-1, Math.min(1, q / D))); A.line = Math.sqrt(Math.max(0, D * D - q * q)); L += A.line; }
     for (const A of c) { const t = ((A.din - A.dout) * A.s % TAU + TAU) % TAU; A.arc = (t > TAU - 1e-3 ? 0 : t) * A.r; L += A.arc; } this.L = L;
   }
+  /** Zincir atar: dişlisinden çıkan uç, boyu değişmeden aşağı sarkar. kind 0: yerine takılır. */
+  fall(kind, axle, J, K) { const want = this.N * PITCH; this.off = kind; this.sag = 0; if (!kind) return; let a = 0, b = 0.45; for (let i = 0; i < 12; i++) { this.sag = (a + b) / 2; this.solve(axle, J, K); if (this.L < want) a = this.sag; else b = this.sag; } }
   update(crank, axle, J, K) {
     this.solve(axle, J, K); const { data: d, c, info } = this, step = this.L / this.N; info[0] = this.L; info[1] = step; info[2] = ((crank * this.o.ringR) % (step * 2) + step * 2) % (step * 2);
     for (let k = 0; k < CHAIN / 8; k++) { const A = c[Math.min(k, c.length - 1)], i = k * 8, on = k < c.length; d[i] = A.y; d[i + 1] = A.z; d[i + 2] = A.r; d[i + 3] = A.s; d[i + 4] = A.din; d[i + 5] = A.dout; d[i + 6] = on ? A.arc : 0; d[i + 7] = on ? A.line : 0; }

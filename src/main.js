@@ -191,7 +191,9 @@ async function boot() {
     if (a === 'dismount') { if (!ph.dismount() && P.mode === 'ride') bus.emit('toast', { text: t('Slow down to get off'), kind: 'info' }); return; }
     if (a === 'interact') { const p = missions.prompt(P); if (p) p.run(); }
   }
-  bus.on('crash', () => { hitstop = REDUCED ? 0 : 0.05; cam.kick(0.9); avatar.startCrash(ph.matrix); fx.burst(P.pos, P.mat, 0.8, P); store.data.stats.crashes = (store.data.stats.crashes || 0) + 1; });
+  /** Sert düşüşte bisiklet kırılır (game/kirik.js). Dağılınca zaman bir an ağırlaşır; yarışta ağırlaşmaz, kalkma süresi de uzamaz. */
+  let heavy = 0; const clank = { name: '', g: 0.5, pan: 0.5, hits: 0 }, HEAVY = 0.6; avatar.clatter = (name, g, x, y, z, P) => { const m = camera.matrixWorld.elements, dx = x - m[12], dy = y - m[13], dz = z - m[14], d = Math.hypot(dx, dy, dz); clank.name = name; clank.g = g / (1 + Math.max(0, d - 4) * 0.12); clank.pan = d > 0 ? (dx * m[0] + dy * m[1] + dz * m[2]) / d * 0.7 : 0; clank.hits = P.hits; bus.emit('parca', clank); };
+  bus.on('crash', () => { hitstop = REDUCED ? 0 : 0.05; cam.kick(0.9); avatar.fragile = store.data.settings.kirik !== false; avatar.startCrash(ph.matrix); { const g = avatar.broken.grade; if (g) bus.emit('kirik', { grade: g, part: P.hurt.part }); heavy = g > 1 && !REDUCED && !missions.active ? HEAVY : 0; } fx.burst(P.pos, P.mat, 0.8, P); store.data.stats.crashes = (store.data.stats.crashes || 0) + 1; });
   bus.on('land', d => { if (d.quality !== 'crash' && d.airTime > 0.2) { const k = sat(d.impact / 11); if (d.seat) fx.burst(P.pos, 'basamak', 0.45 + k * 0.5, P); else if (k > 0.12) fx.burst(P.pos, P.mat, k * 0.8, P); cam.kick(k * 0.6); } });
   bus.on('chain', d => { if (d.phase === 'link' && d.n > 1) cam.open(Math.min(1, 0.4 + d.n * 0.1)); });
   bus.on('stairs', d => { if (d.phase === 'floor') { cam.kick(0.22 + d.v * 0.05); fx.burst(P.pos, P.mat, sat(d.v / 12), P); } });
@@ -257,7 +259,7 @@ async function boot() {
   function update(real) {
     paint = null; const scr = ui.screen, room = roomScreens[scr]; if (scr !== behind && playing) { if (scr === 'kart') after = SHOW; else if (scr && !behind) missions.settle(); }
     const paused = !!scr && !(scr === 'kart' && (after -= real) > 0); let dt = real; redress(room); input.enabled = playing && !scr; if (scr && !demo) ph.letGo(); if (hitstop > 0) { hitstop -= real; dt *= 0.15; }
-    const inp = input.update(real, P.airborne && playing); if (demo) input.lookX = input.lookY = 0; if (!demo && !paused && !room) { finale.update(real); lessons.update(real, inp, !scr && !finale.phase); dt *= Math.min(finale.slow, lessons.slow, REDUCED ? 1 : missions.beat(real)); } net?.update(real, paused, demo); view.time += dt; view.hour = world.env.hour;
+    const inp = input.update(real, P.airborne && playing); if (demo) input.lookX = input.lookY = 0; if (!demo && !paused && !room) { finale.update(real); lessons.update(real, inp, !scr && !finale.phase); dt *= Math.min(finale.slow, lessons.slow, REDUCED ? 1 : missions.beat(real)); if (heavy > 0) { heavy -= real; if (P.mode === 'crash') { const k = 1 - 0.68 * smooth(0, 0.12, heavy) * smooth(HEAVY, HEAVY - 0.06, heavy); P.crashT += dt * (1 - k); dt *= k; } else heavy = 0; } } net?.update(real, paused, demo); view.time += dt; view.hour = world.env.hour;
     if (room) {
       if (manualStep) shopWork(); const showroom = shopRoom.ready && shopRoom.show; ui.update(hud); audio.update(real, { player: P, view, paused: true }); if (showroom) { showroom.update(real, manualStep ? 1e9 : undefined); paint = drawRoom; } return;
     } shopRoom.rest(real);
