@@ -123,11 +123,11 @@ const BIKE_F = `precision mediump float; precision mediump sampler2DArray; ${PIX
 uniform sampler2D uLiv; uniform sampler2DArray uPat; uniform mediump vec3 uSpin; in highp vec2 vUv; flat in vec4 vC, vC2; flat in vec3 vC3; in vec4 vT; in vec2 vD;
 ${GLSL_TURNED}
 void main() {
-  vec3 base = vC.rgb; float bump = 0.;
+  vec3 base = vC.rgb; float bump = 0., gl = 1.; // gl: boyanın fırça gölgesi (livery.js shade), vernikle parıltıyı da söndürür
   if (vC.a > 2.5) base *= mix(1., turned(vUv, vD.x), vM.x * vM.x);
   else if (vC.a > 1.5) { vec4 t = texture(uPat, vec3(vUv, vC2.a)); float h = mix(t.b, t.a, uSpin.x); vec2 k = t.rg * 2. - 1.; base *= (.34 + .96 * h) * (1. + dot(k, vT.zw)); bump = dot(k, vT.xy); }
-  else if (vC.a > .5) { vec3 L = texture(uLiv, vec2(vUv.x + vC2.a, vUv.y)).rgb; vec2 k = clamp((L.rg - .5) * vD.y + .5, 0., 1.); base = mix(mix(base, vC2.rgb, max(L.b, k.x)), vC3, k.y * vD.x); }
-  o = vec4(pkOut(lit(base, normalize(vN), bump)), 1.);
+  else if (vC.a > .5) { vec4 L = texture(uLiv, vec2(vUv.x + vC2.a, vUv.y)); vec2 k = clamp((L.rg - .5) * vD.y + .5, 0., 1.); base = mix(mix(base, vC2.rgb, max(L.b, k.x)), vC3, k.y * vD.x) * L.a; gl = L.a; }
+  o = vec4(pkOut(lit(base, normalize(vN), bump) * (.4 + .6 * gl)), 1.);
 }`;
 
 // ---------------------------------------------------------------- birlikte sürerken uzaktaki sürücü: bisikletiyle tek ağ, doku yok
