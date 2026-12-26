@@ -52,7 +52,7 @@ def bas(H, name='bas'):
     ms = isl & (c[:, 1] > 1.40)
     for keep, n in ((1, 9), (7, 5)): p.both(yuz.kirpik(Y, ms, E, RG, n), 'dark', keep, w='head')
     Kf = yuz.Kafa(Y)
-    for keep, sade in ((1, False), (7, True)): g, u = yuz.sac(Kf, sade); p.add(g, 'hair', keep, w='head', uv=at(np.c_[u[:, 0], 1 - u[:, 1]], SAC))
+    for keep, sade in ((1, False), (7, True)): g, u = yuz.sac(Kf, sade); p.add(g, 'hair', keep, w=yuz.sac_agirlik(Y, Kf, g[0]), uv=at(np.c_[u[:, 0], 1 - u[:, 1]], SAC))
     return p
 
 

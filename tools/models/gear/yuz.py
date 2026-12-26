@@ -81,7 +81,7 @@ def ornek(T, u):
 
 
 # Saçın alt sınırı (açı: 0 ön .. pi arka; yükseklik). Alında kaskın altından perçem, şakakta favori, kulağın arkasından enseye.
-SAC = ([0, .30, .50, .70, .84, .96, 1.08, 1.20, 1.32, 1.44, 1.62, 1.80, 1.96, 2.2, 2.7, 3.15], [1.7285, 1.7270, 1.7240, 1.7130, 1.6950, 1.6730, 1.6560, 1.6300, 1.6180, 1.6500, 1.6560, 1.6300, 1.6050, 1.5850, 1.5700, 1.5660])
+SAC = ([0, .30, .50, .70, .84, .96, 1.08, 1.20, 1.32, 1.44, 1.62, 1.80, 1.96, 2.2, 2.7, 3.15], [1.7285, 1.7270, 1.7240, 1.7130, 1.6950, 1.6730, 1.6560, 1.6300, 1.6180, 1.6500, 1.6560, 1.6300, 1.6050, 1.5810, 1.5640, 1.5590])
 def sac_alti(p): return p[:, 1] - np.interp(np.abs(np.arctan2(p[:, 0], p[:, 2] - .028)), *SAC)  # saç sınırına göre yükseklik (+ saçlı)
 KAS = np.array([(.0105, 1.6548, .0034), (.0145, 1.6553, .0050), (.0210, 1.6563, .0056), (.0290, 1.6578, .0054), (.0365, 1.6589, .0046), (.0435, 1.6581, .0034), (.0492, 1.6552, .0020), (.0535, 1.6522, .0008)])  # kaşın orta çizgisi ve yarı kalınlığı (sol; x, y, w)
 def kas(a): t = np.linspace(0, 1, len(KAS)); return [PchipInterpolator(t, KAS[:, k])(a) for k in range(3)]
@@ -260,7 +260,8 @@ def tutamlar():
     for s in (1, -1):
         for a, y1, k in ((58, 1.6720, 3), (64, 1.6520, 3), (70, 1.6370, 2), (75.5, 1.6260, 0)): L.append(('yan' if s > 0 else 'yanR', d(a) * s, 1.7130, d(a + k) * s, y1, .0042, .0026))
         for a, y1, k in ((106, 1.6180, 4), (115, 1.6000, 3), (124, 1.5860, 2)): L.append(('ark' if s > 0 else 'arkR', d(a) * s, 1.6560, d(a + k) * s, y1, .0048, .0034))
-    for i, a in enumerate(np.linspace(134, 226, 9)): L.append(('ens', d(a), 1.6300, d(a + (2 if i % 2 else -2)), 1.5700 - .0050 * np.cos((a - 180) / 46 * 1.5) + .003 * (i % 2), .0052, .0040))
+    # ense: eni, boyu ve yatışı birbirini tutmayan tutamlar (eş aralıklı uçlar tarak dişi gibi durur); uçlar boyna yatar, altında kısa kesilmiş saç boyası görünür
+    for a, y1, k, h in ((133, 1.5880, 5, .0030), (141, 1.5790, 7, .0036), (152, 1.5835, 3, .0026), (161, 1.5735, 8, .0042), (174, 1.5800, -3, .0028), (184, 1.5715, 6, .0044), (196, 1.5790, -6, .0030), (205, 1.5740, 4, .0040), (217, 1.5825, -7, .0028), (227, 1.5875, -4, .0032)): L.append(('ens', d(a), 1.6300, d(a + k), y1, .0058, h))
     return L
 def sac(Kf, sade=False):
     """Kaskın, şapkanın altından taşan saç: her dizi bitişik tutamlardan bir şerit; alt kenarı sivri uçlarla biter. sade: tutam başına üç üçgen (uzak düzey). -> ağ, dokudaki yeri (tutam sırası, dipten uca 0..1)."""
@@ -282,6 +283,10 @@ def sac(Kf, sade=False):
     V, U, T = np.array(V), np.array(U), np.array(T); c = np.c_[0 * V[:, 0], V[:, 1], 0 * V[:, 0] + Kf.ZO]; dis = B.unit(V - c); g = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = np.where(((g * dis[T].mean(1)).sum(1) < 0)[:, None], T[:, ::-1], T); N = np.zeros_like(V); g = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
     for i in range(3): np.add.at(N, T[:, i], g)
     return (V, B.unit(B.unit(N) * .75 + dis * .5), T), U
+def sac_agirlik(Y, Kf, v):
+    """Tutamların kemik ağırlığı altındaki derinin ağırlığıdır: baş geriye yatınca ense saçı boyundan ayrılıp havada kalmaz."""
+    from scipy.spatial import cKDTree
+    u = np.unique(Kf.ten[1]); d, i = cKDTree(Y.V[u]).query(v, k=6); w = 1 / (d + .002) ** 2; W = (Y.W[u[i]] * w[..., None]).sum(1); return W / W.sum(1, keepdims=True)
 def sac_doku(w, h, tohum=11):
     """Tutamların resmi: 6 tutam yan yana, dipten (üst) uca; ortası açık, kenarları koyu teller."""
     from PIL import Image
