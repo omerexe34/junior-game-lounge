@@ -39,6 +39,8 @@ const S = {
     P1: [0.044, 0.032], P2d: [0.034, 0.030], P3: [0.228, -0.015], P4: [0.2808, -0.0206], P5: [0.228, -0.015], P6: [0.3094, 0.1534] },
   // gap: 29'luk çatal 26'lık tekerin üstünde durur, köprüyle lastiğin arası açıktır (oyuncunun fotoğrafı). Tek dişli, zinciri kısa bir aktarıcı gerer.
   kaya: { bare: true, cs: 0.431, bb: 0.333, head: 0.116, gap: 0.079, fork: 'tr36', st: [[0, 0.004], [0.362, -0.1425]], seat: [0.441, -0.176], hub: 0.074, chainX: 0.052, crank: 0.17, ring: 32, cogs: [25, 22, 19, 17, 14, 13, 11], gear: 4 },
+  // Kadrosu alçak, çatalı uzundur: 29'luk bacaklar 27.5'lik tekerin üstünde durur. Sele borusu göbeğin üstünde dik çıkıp geriye kırılır.
+  ari: { cs: 0.423, bb: 0.3348, head: 0.117, gap: 0.052, tall: 0.014, loop: true, fork: 'en38', st: [[0, 0.004], [0.105, 0.003], [0.391, -0.116]], seat: [0.470, -0.150], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 8 },
   marti: { cs: 0.425, bb: 0.312, head: 0.115, fork: 'tr36', dropper: true, st: [[0, 0], [0.324, -0.0808]], seat: [0.485, -0.128], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6 },
   yoruk: { cs: 0.430, bb: 0.318, head: 0.115, fork: 'tr36', dropper: true, st: [[0, 0], [0.357, -0.0895]], seat: [0.508, -0.142], hub: 0.074, chainX: 0.055, crank: 0.17, ring: 32, cogs: [52, 42, 36, 32, 28, 24, 21, 18, 16, 14, 12, 10], gear: 6 },
   keci: { cs: 0.388, bb: 0.318, head: 0.110, fork: 'dj34', st: [[0, 0.0064], [0.25, -0.07]], seat: [0.375, -0.108], hub: 0.0675, chainX: 0.050, crank: 0.17, ring: 28, cogs: [13], gear: 0 },

@@ -31,6 +31,7 @@ import kasirga from '../../assets/models/kasirga.bin';
 import kask from '../../assets/models/kask.bin';
 import kaskb from '../../assets/models/kaskb.bin';
 import kaskc from '../../assets/models/kaskc.bin';
+import ari from '../../assets/models/ari.bin';
 import kaya from '../../assets/models/kaya.bin';
 import keci from '../../assets/models/keci.bin';
 import koruma from '../../assets/models/koruma.bin';
@@ -45,7 +46,7 @@ import shocks_rox from '../../assets/models/shocks_rox.bin';
 import taklaci from '../../assets/models/taklaci.bin';
 import telsiz from '../../assets/models/telsiz.bin';
 import yoruk from '../../assets/models/yoruk.bin';
-const BYTES = { ayak, brakes, cakal, cockpit, devran, disk, diz, drive, eldiven, firtina, forks, forks_dar, forks_manitoba, forks_marzano, forks_rokko, forks_rox, forks_sunrise, forma, fren_magma, fren_shimada, fren_stram, govde, gozluk, ida, kackar, kartal, kasirga, kask, kaskb, kaskc, kaya, keci, koruma, marti, pantolon, poyraz, sahin, shocks, shocks_nordin, shocks_rokko, shocks_rox, taklaci, telsiz, yoruk }, OPEN = {};
+const BYTES = { ari, ayak, brakes, cakal, cockpit, devran, disk, diz, drive, eldiven, firtina, forks, forks_dar, forks_manitoba, forks_marzano, forks_rokko, forks_rox, forks_sunrise, forma, fren_magma, fren_shimada, fren_stram, govde, gozluk, ida, kackar, kartal, kasirga, kask, kaskb, kaskc, kaya, keci, koruma, marti, pantolon, poyraz, sahin, shocks, shocks_nordin, shocks_rokko, shocks_rox, taklaci, telsiz, yoruk }, OPEN = {};
 /** Paket yoksa boş paket döner: eksik parça uyarıyla atlanır, oyun çalışmayı sürdürür. */
 export const pack = name => OPEN[name] || (OPEN[name] = BYTES[name] ? new Pack(fromBase64(BYTES[name])) : { mats: [], meta: {}, parts: {}, has: () => false, get: () => null, alt: () => null });
 export const packNames = Object.keys(BYTES);
