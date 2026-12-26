@@ -9,12 +9,12 @@ def unit(a): return a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e
 
 
 @njit(cache=True)
-def dol(X, Y, Z, I, W, H, zb, tb, bb, k0):
+def dol(X, Y, Z, I, W, H, zb, tb, bb, k0, tek):
     for t in range(len(I)):
         a, b, c = I[t]
         if Z[a] <= .01 or Z[b] <= .01 or Z[c] <= .01: continue
         x0, x1 = max(0, int(min(X[a], X[b], X[c]))), min(W - 1, int(max(X[a], X[b], X[c])) + 1); y0, y1 = max(0, int(min(Y[a], Y[b], Y[c]))), min(H - 1, int(max(Y[a], Y[b], Y[c])) + 1); d = (X[b] - X[a]) * (Y[c] - Y[a]) - (X[c] - X[a]) * (Y[b] - Y[a])
-        if abs(d) < 1e-9: continue
+        if abs(d) < 1e-9 or (tek[t] and d > 0): continue  # kumaş tek yüzlüdür
         ia, ib, ic = 1 / Z[a], 1 / Z[b], 1 / Z[c]
         for y in range(y0, y1 + 1):
             for x in range(x0, x1 + 1):
@@ -44,13 +44,13 @@ for S in J['scenes']:
     P, N, T, ao, uv, C, Su, fr, I, cl = (np.concatenate(a) for a in (P, N, T, ao, uv, C, Su, fr, I, cl)); ws = ms[0]['ws']; MAP, NOR, ART, SKIN = tex(S['map']), tex(S['nor'], False), tex(S['art']), tex(S['skin'])
     if SKIN: SKIN = (SKIN[0][::-1], *SKIN[1:])
     # güneş haritası
-    sr = unit(np.cross(L, [0, 1, 0])); su = np.cross(sr, L); c0 = P.mean(0); K = 1400; sc = K / 2.6; sx, sy, sz = K / 2 + (P - c0) @ sr * sc, K / 2 + (P - c0) @ su * sc, 5 - (P - c0) @ L; zs, ts, bs = np.zeros((K, K)), np.full((K, K), -1), np.zeros((K, K, 2)); cam_ = (Su[I[:, 0], 3] < .5); dol(sx, sy, sz, I[cam_], K, K, zs, ts, bs, 0); row = []
+    sr = unit(np.cross(L, [0, 1, 0])); su = np.cross(sr, L); c0 = P.mean(0); K = 1400; sc = K / 2.6; sx, sy, sz = K / 2 + (P - c0) @ sr * sc, K / 2 + (P - c0) @ su * sc, 5 - (P - c0) @ L; zs, ts, bs = np.zeros((K, K)), np.full((K, K), -1), np.zeros((K, K, 2)); cam_ = (Su[I[:, 0], 3] < .5); dol(sx, sy, sz, I[cam_], K, K, zs, ts, bs, 0, np.zeros(cam_.sum(), bool)); row = []
     for e, a, fov in S['cams']:
         e = np.array(e, float); X, Y, Z = view(e, np.array(a, float), fov, W, H)(P); G = np.linspace(1, .82, H)[:, None, None] * np.array(J['bg']) * np.ones((H, W, 1)); im = G.copy(); glass = Su[I[:, 0], 3] > .5
         for kat in (I[~glass], I[glass]):
             zb = np.zeros((H, W)) if kat is not None and len(kat) and not glass.all() and (kat is not None) else np.zeros((H, W)); tb, bb = np.full((H, W), -1), np.zeros((H, W, 2))
             if len(kat) == 0: continue
-            saydam = bool(Su[kat[0, 0], 3] > .5); dol(X, Y, Z, kat, W, H, zb, tb, bb, 0)
+            saydam = bool(Su[kat[0, 0], 3] > .5); dol(X, Y, Z, kat, W, H, zb, tb, bb, 0, cl[~glass] if not saydam else np.zeros(len(kat), bool))
             if saydam: k = (tb >= 0) & (zb > z0); 
             else: k = tb >= 0; z0 = zb
             t = kat[tb[k]]; b = bb[k]; w = np.column_stack([1 - b.sum(1), b]); mix = lambda A: np.einsum('ij,ij...->i...', w, A[t]); p = mix(P); n = unit(mix(N)); vv = unit(e - p); u = mix(uv); o = mix(ao); o = o * o * .35 + o * .65; kum = np.isin(tb[k], np.where(cl[~glass])[0]) if not saydam else np.zeros(len(t), bool)

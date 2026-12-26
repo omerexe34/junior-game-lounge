@@ -31,6 +31,8 @@ const PANTS = { jean: 'jean', short: 'sort', dh: 'dh' };
 /** Sert korumanın altındaki kumaş az kabarır: plakanın üstüne taşmasın. */
 const jerseyFlap = g => ({ vest: 0.2, chest: 0.2, suit: 0.14 })[g.armor.style] || 1, pantsFlap = g => (g.pads.style === 'none' ? 1 : 0.2);
 
+/** Pantolonun formanın altında kalan beli: sürüşte az, ayağı yere basınca çok çekilir (kumaşın iki biçimi karışırken eteğin ortasından çıkıyordu). */
+const TUCK = [0.875, 0.915, 0.010, 0.030];
 const STAND = [0.25, 0.80], _up = new Vector3(), _leg = new Vector3();
 const pack = p => (typeof p === 'string' ? open(p) : p); // paketini kendi kuran parça (aksiyon.js)
 let skinTex = null;
@@ -82,7 +84,7 @@ export function createRider(loadout = DEFAULT_LOADOUT, { lod = 0, look = {}, qua
   function* dressing(l) {
     const g = resolve(l), k = JSON.stringify(g); if (k === key) return;
     const soft = new SoftBuilder(), hard = new SoftBuilder(), J = g.jersey.sleeve === 'long' ? 'uzun' : 'kisa', Pn = PANTS[g.pants.style] || 'jean', list = Object.keys(SLOTS).filter(s => s !== 'pantolon').map(slot => { const m = SLOTS[slot], item = slot === 'ten' ? look : g[ITEM[slot]], spec = m.mats(item, g); return { slot, m, item, g, spec, plain: new Set(Object.keys(spec).filter(n => spec[n].kind === 4 || spec[n].kind === 5)) }; });
-    const wear = function* (b, lv, flat) { if (!only || only('forma', J)) { b.part(pack('forma'), J, lv, { alt: jerseyAlt(g), dur: flat ? null : standAlt(g), box: [0, 0, 0.5, 1], slot: flat ? 'forma:' : '', flap: jerseyFlap(g) }); yield; } if (!only || only('pantolon', Pn)) { b.part(pack('pantolon'), Pn, lv, { alt: pantsAlt(g), box: [0.5, 0, 0.5, 1], slot: flat ? 'pantolon:' : '', flap: pantsFlap(g) }); yield; } };
+    const wear = function* (b, lv, flat) { if (!only || only('forma', J)) { b.part(pack('forma'), J, lv, { alt: jerseyAlt(g), dur: flat ? null : standAlt(g), box: [0, 0, 0.5, 1], slot: flat ? 'forma:' : '', flap: jerseyFlap(g) }); yield; } if (!only || only('pantolon', Pn)) { b.part(pack('pantolon'), Pn, lv, { alt: pantsAlt(g), box: [0.5, 0, 0.5, 1], slot: flat ? 'pantolon:' : '', flap: pantsFlap(g), tuck: TUCK }); yield; } };
     const kit = function* (lv, dark = false) { for (const { slot, m, item, plain } of list) for (const [name, alt, keep] of m.parts(item, g, dark)) if (!only || only(slot, name)) { const P = pack(m.pack); hard.part(P, name, Math.max(lv, P.meta.ilk || 0), { slot: slot + ':', alt, box: m.box, plain, keep }); yield; } };
     if (eyes) { for (const [e, name, o] of eyeParts(list)) hard.part(pack(e.m.pack), name, e.slot === 'gozluk' ? level : pack(e.m.pack).meta.ilk || 0, { slot: e.slot + ':', box: e.m.box, plain: e.plain, ...o }); hard.own(); yield; }
     if (lod) yield* wear(hard, 3, true); else yield* wear(soft, level); yield* kit(level); if (shade && !lod) { hard.shadow(); if (game) yield* wear(hard, shade, true); yield* kit(shade, true); }
