@@ -5,7 +5,7 @@ import { PerspectiveCamera } from 'three';
 import { DEFAULT_LOADOUT, ITEMS } from '../src/data/catalog.js';
 import { finish } from '../src/core/slice.js';
 import { FAR_BONES } from '../src/models/lite-model.js';
-import { TARGET, createFarRider } from '../src/models/far-model.js';
+import { TARGET, createFarRider, shelf } from '../src/models/far-model.js';
 import { createOtherPose } from '../src/game/other-pose.js';
 import { loadoutOf } from '../src/net/wear.js';
 
@@ -62,6 +62,32 @@ test('yeni gelen, giysisi hazırlanana dek başlangıç donanımıyla görünür
 
 test('iki sürücü aynı anda kurulur: tezgâh sırayla kullanılır, kimsenin giysisi ötekine geçmez', () => {
   const A = { ...DEFAULT_LOADOUT, bike: 'kartal', jersey: 'je_siyah' }, B = { ...DEFAULT_LOADOUT, bike: 'ida', jersey: 'je_begonvil' }, make = () => createFarRider({ quality: { level: 'mid' } }), sum = f => { let s = ''; for (const [k, a] of Object.entries(f.mesh.geometry.attributes)) { let h = 0; for (let i = 0; i < a.array.length; i++) h = Math.imul(h ^ (a.array[i] * 1000 | 0), 16777619); s += k + h; } return s; };
-  const a = make(), b = make(); finish(a.dressing(A)); finish(b.dressing(B)); const want = [sum(a), sum(b)], c = make(), d = make(), L = [c.dressing(A), d.dressing(B)], left = new Set([0, 1]); while (left.size) for (const i of left) if (L[i].next().done) left.delete(i); assert.deepEqual([sum(c), sum(d)], want);
+  const a = make(), b = make(); finish(a.dressing(A)); finish(b.dressing(B)); const want = [sum(a), sum(b)]; shelf.clear(); const c = make(), d = make(), L = [c.dressing(A), d.dressing(B)], left = new Set([0, 1]); while (left.size) for (const i of left) if (L[i].next().done) left.delete(i); assert.deepEqual([sum(c), sum(d)], want); shelf.clear();
   const e = make().dressing(A), f = make().dressing(B); for (let i = 0; i < 6; i++) e.next(); f.next(); e.return(); finish(f); // yarıda bırakılan tezgâhı bırakır
+});
+
+test('aynı giysi ikinci kez kurulmaz, giyen varken silinmez', () => {
+  shelf.clear(); const l = { ...DEFAULT_LOADOUT, bike: 'kartal' }, make = () => createFarRider({ quality: { level: 'mid' } }), a = make(), b = make(); let n = 0; for (const it = a.dressing(l); !it.next().done;) n++; assert.ok(b.ready(l)); let m = 0; for (const it = b.dressing(l); !it.next().done;) m++; assert.ok(m < n / 3, `${m} adım, ilki ${n}`); assert.equal(a.mesh.geometry, b.mesh.geometry); assert.notEqual(a.rider, b.rider); assert.notEqual(a.bike, b.bike);
+  let gone = 0; a.mesh.geometry.addEventListener('dispose', () => gone++); const [s] = shelf.values(); assert.equal(s.n, 2); b.dispose(); assert.equal(s.n, 1); const c = make(), hold = c.dressing(l, () => true); for (let i = 0; i < 200; i++) hold.next(); assert.ok(!c.dressed); hold.return(); assert.equal(s.n, 1); finish(c.dressing(l)); assert.equal(s.n, 2); assert.equal(gone, 0);
+});
+
+test('kalabalık: çizilen kişi sayılıdır, en yakınlardır; yirmi kişi birden gelince kareye bölünür, aynı kişi dönünce giysisi hazırdır', async () => {
+  const g = new Proxy({}, { get: (o, k) => (k === 'measureText' ? s => ({ width: s.length * 16 }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : o[k] ?? (() => {})), set: (o, k, v) => { o[k] = v; return true; } }), had = { document: globalThis.document, innerWidth: globalThis.innerWidth, innerHeight: globalThis.innerHeight, addEventListener: globalThis.addEventListener };
+  const { createTags } = await import('../src/game/other-tags.js'), { createOthers } = await import('../src/game/others.js'), { Scene } = await import('three'); void createTags; Object.assign(globalThis, { innerWidth: 844, innerHeight: 390, addEventListener() {}, document: { createElement: () => ({ getContext: () => g }) } });
+  try {
+    const scene = new Scene(), camera = new PerspectiveCamera(60, 844 / 390, 0.1, 900), riders = new Map(), ears = [], bus = { on: (n, f) => ears.push(f), emit: () => ears.forEach(f => f({})) }, quality = { level: 'mid' }, O = createOthers({ scene, camera, quality, bus, ground: flat, view: {}, renderer: { compileAsync: async () => {}, initTexture() {} }, net: { room: { code: 'A' }, seats: 25, riders }, player: { mode: 'ride', speed: 6, pos: { x: 0, y: 0, z: 60 } } }); camera.position.set(0, 2, 0); camera.updateMatrixWorld();
+    delete globalThis.document; const rider = (s, z) => ({ s, id: 'k' + s, name: 'K' + s, wear: {}, look: '{}', call: -1, talks: false, track: { n: 1, shown: 1, view: view({ x: s % 5 - 2, z }) } }); for (let i = 0; i < 400 && !O.ready; i++) { O.update(1 / 60, false); await new Promise(r => setTimeout(r)); } riders.set(1, rider(1, -10)); bus.emit('net'); for (let i = 0; i < 400 && !O.ready; i++) { O.update(1 / 60, false); await new Promise(r => setTimeout(r)); } assert.ok(O.ready);
+    const seen = () => O.list.filter(q => q.far.mesh.visible); for (let s = 2; s <= 24; s++) riders.set(s, rider(s, -6 - s * 2)); bus.emit('net'); let last = O.list.length, most = 0; for (let i = 0; i < 900; i++) { O.update(1 / 60, false); most = Math.max(most, O.list.length - last); last = O.list.length; } assert.equal(O.list.length, 24); assert.equal(most, 1); assert.equal(seen().length, 16); assert.ok(seen().every(q => q.r.s <= 17), seen().map(q => q.r.s).join()); assert.equal(O.marks.length, 24);
+    const tris = seen().reduce((a, q) => { q.far.mesh.onBeforeRender(gl, null, cam); return a + q.far.mesh.geometry.drawRange.count / 3; }, 0); assert.ok(tris < 6 * 3000 + 10 * 1000, `${tris} üçgen`);
+    for (const r of riders.values()) r.track.view.z = r.s <= 8 ? -80 - r.s : -6 - r.s; for (let i = 0; i < 60; i++) O.update(1 / 60, false); assert.deepEqual(seen().map(q => q.r.s).sort((a, b) => a - b), Array.from({ length: 16 }, (_, i) => i + 9)); const r = riders.get(12); riders.delete(12); bus.emit('net'); O.update(1 / 60, false); assert.equal(O.list.length, 23); riders.set(12, r); bus.emit('net'); O.update(1 / 60, false); assert.ok(O.list.find(q => q.r === r).ok, 'dönen yeniden giydirildi');
+  } finally { Object.assign(globalThis, had); }
+});
+
+test('kalabalıkta ad hücreleri paylaşılır: önce iğne, sonra adı; doku her karede yeniden yollanmaz', async () => {
+  const g = new Proxy({}, { get: (o, k) => (k === 'measureText' ? s => ({ width: s.length * 16 }) : o[k] ?? (() => {})), set: (o, k, v) => { o[k] = v; return true; } }), had = globalThis.document; globalThis.document = { createElement: () => ({ getContext: () => g }) }; const { createTags } = await import('../src/game/other-tags.js'), { Scene } = await import('three');
+  try {
+    const tags = createTags(new Scene(), 26), cam = new PerspectiveCamera(60, 844 / 390, 0.1, 900), box = tags.mesh.geometry.attributes.aBox.array; cam.updateMatrixWorld(); const L = Array.from({ length: 24 }, (_, i) => { tags.name(i, i % 16, 'Rider' + (10000 + i)); return { i, s: i % 16, x: 0, y: 0, z: -8 - i, d: 8 + i, a: 1, call: -1, near: false }; });
+    const run = (n, near) => { let ups = 0; for (let f = 0; f < n; f++) { const v0 = tags.tex.version; tags.begin(); for (const o of L) { o.d = near(o.i); tags.add(o); } tags.end(1 / 60, cam, 844, 390); if (tags.tex.version !== v0) ups++; } return ups; }, wide = () => Array.from({ length: tags.mesh.geometry.instanceCount }, (_, i) => box[i * 4 + 2]).filter(w => w > 0.05).length;
+    run(60, i => 8 + i); assert.equal(tags.mesh.geometry.instanceCount, 24); assert.equal(wide(), 8); assert.ok(run(60, i => 40 - i) <= 3); assert.equal(wide(), 8, 'öne geçenlerin adı yazılmadı'); assert.equal(run(120, i => 40 - i), 0);
+  } finally { globalThis.document = had; }
 });

@@ -1199,6 +1199,7 @@ export default {
   'Sky of the room': 'Odanın saati ve havası',
   'You, owner of the room': 'Sen, oda sahibi',
   'Owner': 'Sahibi',
+  'No rider is near the start': 'Başlangıcın yakınında kimse yok',
   'Only the owner of the room can choose': 'Bunu yalnız odanın sahibi seçer',
   'Your friend rides on another server': 'Arkadaşın başka bir sunucuda sürüyor',
   'Not now': 'Şimdi değil',
