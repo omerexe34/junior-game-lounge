@@ -2,9 +2,9 @@
 
 Bu belge, projeyi başka bir hesapta ya da yeni bir oturumda sürdürecek kişi (ya da yapay zekâ) içindir. 26 Aralık 2026'daki durumu anlatır. Mimari `docs/MIMARI.md`, modeller `docs/MODELLER.md`, Android `docs/ANDROID.md`, sunucu `docs/ONLINE.md` içindedir; burada yalnız **ne istendi, ne bitti, ne yarım, sırada ne var** yazar.
 
-## 0. İkinci oturumun durumu (26 Aralık, 10:25 UTC)
+## 0. İkinci oturumun durumu (26 Aralık, 10:35 UTC)
 
-Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal: `claude/happy-cori-yyjnyj`. Oyuncunun elindeki son sürüm **2.9.7** (sınırsız para açık; imza anahtarı gelmediği için geçici anahtarla, 2.9.5'ten beri aynı anahtar). 2.9.8 hazırlanıyor (çubukla pedal, Rox 38/36/34, yeni şoklar).
+Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal: `claude/happy-cori-yyjnyj`. Oyuncunun elindeki son sürüm **2.9.8** (çubukla pedal, Rox 38/36/34, yeni şoklar, renkli pedallar; sınırsız para açık; imza anahtarı gelmediği için geçici anahtarla, 2.9.5'ten beri aynı anahtar). Sonraki numara 2.9.9: Aspire Jackal 24 ana dalda bekliyor.
 
 **Oyuncunun en yeni sözleri (26 Aralık), öncelik bunlarda:**
 1. "Oyun iyi ama harita, yarışlar, bisiklet yolu, teker yapma, kontroller çok ama çok iyi olsun; online için her şeyi hazırla, VDS alınca direkt girelim."
@@ -25,12 +25,15 @@ Bu bölüm en yenidir; aşağıdaki bölümlerle çelişirse bu geçerlidir. Dal
 | akis, merdiven, insan | hatlar ve kamera; zemin ve basamak; insanlar ve açılış ekranı | `gorev-akis.md`, `gorev-sehir.md` |
 | karakter, koruma, detay | yüz ve beden; kıyafet ve zırh; telefonda ayrıntı ve netlik | `gorev-koruma.md`, `model-2025.md` |
 | catal, catal2, amor, fren, disk | maşa, şok, fren, disk rafı | `gorev-catal.md`, `gorev-fren.md`, `gorev-parca.md` |
-| bis-ht, bis-en | son iki eski kadro: Aspire Jackal 24, Trax Recess | `gorev-bisiklet.md` |
+| bis-en | son eski kadro: Trax Recess | `gorev-bisiklet.md` |
 
-Bitenler ana daldadır: Rox 40/38/36/34 ve 36 DJ, altı Rokko çatalı, Rox, Rokko ve Nordin şokları, Magma ve Saynt frenleri, disk yuvası, dokuz yeni kadro, kasklar, gözlükler, merdivenden merdivene zinciri, ağ katmanı.
+Bitenler ana daldadır: Rox 40/38/36/34 ve 36 DJ, altı Rokko çatalı, Rox, Rokko ve Nordin şokları, Magma ve Saynt frenleri, disk yuvası, on yeni kadro, kasklar, gözlükler, merdivenden merdivene zinciri, ağ katmanı.
 Sırada, ekibi henüz yok: jant ve lastikler, gidon, elcik, sele, pedal, aktarma; şehrin üstündeki süsler (`sus`), uzaktaki evler (`ev`); iOS; öteki diller; son denetim ve 3.0.0.
 
-**Yarım işler:** `docs/devir/yarim/` (önce `OKU.md`). Birleşen her alanın dosyaları oradan silinir.
+**Durdurulanlar** (kullanım sınırı için, 11:50 UTC'den sonra aynı yerden sürer): merdiven, karakter, koruma, disk, amor, catal2.
+**Bilinen kırmızı sınamalar:** feel-assist 1, 8, 32 ve feel-ride 5 (ekip akis bakıyor).
+
+**Yarım işler:** `docs/devir/yarim/` (önce `OKU.md`; `ekipler.tar.xz` ana dala alınmamış bütün ekip işlerinin yedeğidir). Birleşen her alanın dosyaları oradan silinir.
 
 Model araçları için: `pip install --target <klasör> embreex mapbox_earcut meshoptimizer`, sonra `PYTHONPATH=<klasör>`; kadro pişirme `python3 -W ignore tools/models/build.py bikes.<ad> --bake`.
 
