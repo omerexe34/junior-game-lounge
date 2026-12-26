@@ -789,7 +789,7 @@ export default {
   'Grand Leap': 'Büyük Sıçrayış',
   'Two landings in one flight': 'Tek uçuşta iki sahanlık',
   'High Road': 'Yüksek Yol',
-  'Stairs, street, stairs. No wheels down': 'Merdiven, sokak, merdiven. Teker değmeden',
+  'Stairs to stairs over the street': 'Merdivenden merdivene, sokağın üstünden',
   'Clean Tyres': 'Temiz Lastik',
   'A whole street, and none of it touched': 'Koca sokak, hiç değmeden',
   'Lantern Leap': 'Fener Sıçrayışı',
