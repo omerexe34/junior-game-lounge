@@ -1057,4 +1057,10 @@ export default {
   'Your account is open on another phone': 'Hesabın başka telefonda açık',
   'The server is being updated': 'Sunucu yenileniyor',
   'Update the game': 'Oyunu güncelle',
+  'No goggles': 'Gözlüksüz',
+  'Clear lens, nose guard': 'Saydam cam, burun siperi',
+  'Mirror lens, nose guard': 'Aynalı cam, burun siperi',
+  'Big lens, quick change': 'Büyük cam, çabuk değişir',
+  'Frameless clear lens': 'Çerçevesiz, saydam cam',
+  'Frameless mirror lens': 'Çerçevesiz, aynalı cam',
 };
