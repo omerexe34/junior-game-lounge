@@ -47,7 +47,7 @@ def shell():
     core = S.union(core, S.inter(S.cyl(oh.h(.0012), oh.h(oh.head - .0012), HR0, HR1), S.cyl(oh.h(.0016), oh.h(oh.head - .0016), .06)), k=.011); core = S.union(core, S.cyl(b(*ST[1]), sp(.4440), .0186), k=.008)
     core = S.union(core, S.cyl(X(o.bb, -HALF), X(o.bb, HALF), .0245, round_=.0018), S.cyl(X(P1, -.0262), X(P1, .0262), .0215, round_=.0014), S.cyl(X(P4, -.0278), X(P4, .0278), .0185, round_=.0014), k=.007)
     core = S.union(core, S.cyl(X(P6, -.0222), X(P6, .0222), .0122, round_=.0014), k=.008); dent = S.slab(DENT, .0166, .06, .0010); core = S.cut(core, dent, dent.mirror(), k=.0030)
-    return S.cut(core, S.slab(EYE, -.0152, .0152, .0010), k=.0012)
+    u = M.unit(P5 - P6); return S.cut(core, S.slab(EYE, -.0152, .0152, .0010), S.cyl(P6 + u * .0165, P6 + u * .0850, .0278, round_=.0060), k=.0014)  # iri gövdeli amortisörlere alt borunun sırtında sığ yatak
 
 
 BODY = shell()
