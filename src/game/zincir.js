@@ -14,7 +14,7 @@ const BEAT = { from: 3, hold: 0.12, k: 0.35 }; // üçüncü halkadan sonra ini�
 /** Merdivenlerin kolları ve sahanlıkları: yatay yeri, uzun ekseni ve yüzeyinin kotu. */
 const PARTS = [...STAIRS.flatMap(s => s._parts.map(p => ({ ...p, id: s.id }))), ...TAILS.map(p => ({ ...p, kind: 'flight' }))].map(p => ({ id: p.id, x: p.x, z: p.z, s: Math.sin(p.yaw), c: Math.cos(p.yaw), a: p.kind === 'fan' ? p.r : p.w / 2, l: p.kind === 'fan' ? p.r : p.len / 2, y: p.kind === 'flight' ? (p.yTop + p.yBot) / 2 : p.y, k: p.kind === 'flight' ? (p.yTop - p.yBot) / p.len : 0 }));
 /** Bu noktanın altındaki merdivenin kimliği; yoksa ''. pad: eşiğin ne kadar gerisi de onundur (m; eksiyse kenarından bu kadar içeri girmiş olmalı), high: yüzeyden en çok bu kadar yukarısı. Üstünden geçilen (ikizinin yanından uçulan) merdiven basılmış sayılmaz. */
-export function stairAt({ x, y, z }, pad, high = 0.35) {
+export function stairAt({ x, y, z }, pad = 0, high = 0.35) {
   for (let i = 0; i < PARTS.length; i++) {
     const p = PARTS[i], dx = x - p.x, dz = z - p.z, u = dx * p.s + dz * p.c; if (u > p.l + pad || u < -p.l - pad || Math.abs(dx * p.c - dz * p.s) > p.a + Math.min(0, pad)) continue;
     const h = y - (p.y - p.k * u); if (h > -0.8 && h < high) return p.id;

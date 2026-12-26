@@ -64,7 +64,7 @@ function nodeY(x, q, y) {
   const r = nearRoad(x, q), S = STREET;
   if (x >= 140) {
     if (q <= S.z1 && q >= 22) { const out = Math.max(S.x0 - x, x - S.x1, 0), h = lerp(S.y, y, smooth(0, 10, out)); y = q < 31 ? lerp(y, h, smooth(22, 31, q)) : h; } // sokak düzlüğü; evlerin arkasında yamaç başlar
-    else if (q > S.z1) { const [a, b] = edges(q - 0.01), [a1, b1] = edges(q + 0.01), lo = Math.max(a, a1), hi = Math.min(b, b1), all = Math.min(a, a1) < x && x < Math.max(b, b1); y = bankY(x, q, y); if (q < FOOT_Z && flush(q) && x > lo - 1 && x < hi + 1) return surfY(q) - 0.06; const kapi = q <= S.z1 + 10; if (q < FOOT_Z && ((x > lo && x < hi) || all || (kapi && x >= lo && x <= hi))) return surfY(q) - (kapi ? 1.1 : 0.7); } // tuğlanın altındaki düğümler gömülür
+    else if (q > S.z1) { const [a, b] = edges(q - 0.01), [a1, b1] = edges(q + 0.01), lo = Math.max(a, a1), hi = Math.min(b, b1), all = Math.min(a, a1) < x && x < Math.max(b, b1); y = bankY(x, q, y); if (q < FOOT_Z && flush(q) && x > lo - 1 && x < hi + 1) return surfY(q) - 0.06; const son = x >= ALT[0] && x <= ALT[1] && parts.find(p => p.e === ALT && q < p.z0 && q > p.z0 - 2); if (son) y = Math.min(y, son.yTop - 0.05); /* merdivenin genişlediği köşe: çimen aşağıdaki taşa taşmaz */ const kapi = q <= S.z1 + 10; if (q < FOOT_Z && ((x > lo && x < hi) || all || (kapi && x >= lo && x <= hi))) return surfY(q) - (kapi ? 1.1 : 0.7); } // tuğlanın altındaki düğümler gömülür
   }
   return r.d < 9 && x > 111 ? lerp(r.h, y, smooth(3, 9, r.d)) : y; // yolun iki yanı 3 m düz
 }
