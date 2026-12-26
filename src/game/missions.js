@@ -52,7 +52,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
   function ease() {
     const E = EASE[D.settings.assist] || EASE.pro; for (const r of W.races) { r.times = {}; for (const m of MEDALS) if (m) r.times[m] = base.get(r)[m] * E.race[m]; }
     for (const z of W.zones) { z.target = {}; for (const m of MEDALS) if (m) z.target[m] = Math.round(base.get(z)[m] * E.zone[m] / 50) * 50; }
-    for (const m of W.miles) m.target = MILE_AIM[D.settings.assist] || MILE_AIM.pro;
+    for (const m of W.miles) { m.target = MILE_AIM[D.settings.assist] || MILE_AIM.pro; markers.mile?.(m.id, D.best[m.id] || 0); }
   }
   ease();
 
