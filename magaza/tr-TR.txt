@@ -36,7 +36,7 @@ Kaskını tak, basamakları say, frenleri bırak.
 YENİLİKLER (2.13.0, en çok 500 karakter)
 Stepdown'a hoş geldin.
 Zıplama düğmesine uzun bas, daha yükseğe zıpla.
-Tek tekerde sür: çubuğu ileri it, sonra geri çek.
+Tek tekerde sür: bir düğme ön tekeri kaldırır.
 Maçka geldi: ikilisi ve üçlüsüyle uzun bir merdivenli sokak.
 Arkadaşlarınla sür, yarış, sürerken konuş.
 Cebinde bir telefon: arkadaşını çek, görüntüyü sakla.

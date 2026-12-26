@@ -36,7 +36,7 @@ Put your helmet on, count the steps, let go of the brakes.
 YENİLİKLER (2.13.0, en çok 500 karakter)
 Welcome to Stepdown.
 Hold the jump button longer to jump higher.
-Ride on one wheel: push the stick forward, then pull it back.
+Ride on one wheel: a button lifts the front wheel.
 Maçka is here: a long stair street with a double and a triple.
 Ride and race with friends, and talk while you ride.
 A phone in your pocket: film your friend and keep the shot.
