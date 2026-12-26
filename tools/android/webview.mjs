@@ -265,7 +265,7 @@ const PARTS = {
 
   /** Oyundaki telefon: çekilen fotoğraf köprüden parça parça ve eksiksiz geçer; geri hareketi telefonu cebe koyar. */
   async telefon() {
-    const a = await launch(); await a.booted(); await a.play(); const run = n => a.ev(k => { for (let i = 0; i < k; i++) __game.frame(1 / 60); }, n); await run(60);
+    const a = await launch(); await a.booted(); await a.play(); const run = n => a.ev(k => { for (let i = 0; i < k; i++) __game.frame(1 / 60); }, n); await a.ev(() => { const g = __game, p = g.P.pos; g.missions.abort?.(); g.ph.place(p.x, p.y, p.z, g.P.yaw); }); await run(60); // kapının önünde durur
     check(await a.ev(() => __game.tel.open()), 'dururken telefon çıkar'); await run(80); check(await a.ev(() => __game.tel.lens), 'camın içinden bakılıyor');
     await a.ev(() => __game.tel.shutter()); await a.page.waitForFunction(() => __game.tel.album.list.length === 1, null, { timeout: 60000 }); await a.ev(() => __game.ui.open('galeri')); await a.page.locator('button.cekim').tap();
     for (const [text, call] of [['Paylaş', 'share'], ['Telefonuma kaydet', 'keep']]) {

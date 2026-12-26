@@ -12,7 +12,7 @@ export function createPhoneView(ctx) {
   const tel = () => ctx.tel, tap = (sel, label, fn, name, sfx) => quickTap(ctx.btn(sel, label, fn, { 'aria-label': name, tabindex: -1, 'data-sfx': sfx }));
   // --- Çerçeve ve hedef ---
   const corner = c => h('i.vkose.' + c), rec = h('div.vkayit', { hidden: true }, h('i'), h('b')), recT = rec.lastChild, setT = writer(recT, s => `0:${String(s).padStart(2, '0')}`), showRec = shower(rec);
-  const marks = ['n0', 'n1', 'n2', 'n3'].map(c => h('i.vnis.' + c)), move = marks.map(mover), tag = h('b.vad'), setTag = writer(tag), moveTag = mover(tag), aim = h('div.vhedef', { hidden: true }, marks, tag), showAim = shower(aim), setSure = toggler(aim, 'izler');
+  const marks = ['n0', 'n1', 'n2', 'n3'].map(c => h('i.vnis.' + c)), move = marks.map(mover), who = h('span'), tag = h('b.vad', null, who), setTag = writer(who), moveTag = mover(tag), aim = h('div.vhedef', { hidden: true }, marks, tag), showAim = shower(aim), setSure = toggler(aim, 'izler');
   // --- Sol şerit: kapat, ön kamera ---
   const away = tap('vdug', icon('kapat'), () => tel().close(), t('Put the phone away')), flip = tap('vdug', icon('cevir'), () => tel().turn(), t('Turn the camera round')), showFlip = shower(flip);
   // --- Sağ şerit: fotoğraf ya da video, deklanşör, son çekim ---
@@ -40,7 +40,7 @@ export function createPhoneView(ctx) {
 
   let hintTo = 0, url = '', lastId = 0; const tell = (s, ms = 2600) => { setHint(s); showHint(true); hintTo = performance.now() + ms; };
   const SAY = { full: () => t('Your album is full. Delete something first.'), norec: () => t('This phone cannot film. Photos work.'), nojump: () => t('No jump near here'), kept: () => null };
-  ctx.bus.on('phone', e => {
+  ctx.bus.on('phone', e => { if (e.what === 'follow' && hintTo) hintTo = 1; // öğüdü tutmuş
     if (e.what === 'photo') { replay(blink, 'go'); ctx.sfx('shutter'); ctx.buzz(18); } else if (e.what === 'rec' || e.what === 'cut') { ctx.sfx('rec'); ctx.buzz(24); } else if (e.what === 'lens') { const D = ctx.store.data.done; if (!D.tel_ipucu) { D.tel_ipucu = 1; ctx.store.touch(); tell(ctx.touch ? t('Tap a rider and the phone follows') : t('Click a rider and the phone follows'), 4200); } }
     const s = SAY[e.what]?.(); if (s) tell(s, 3200);
   });
