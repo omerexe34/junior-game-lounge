@@ -240,15 +240,15 @@ def stage(P, id, kind, frame=None, L=None, spring=None):
     return out
 
 
-def shop(KIND, SPRING, PIG={}, CAN={}, ROUND=()):
+def shop(KIND, SPRING, PIG={}, CAN={}, ROUND=(), INTO=()):
     """Modülün sahnesi, gölgesi ve META'sı. KIND: {kimlik: 'coil' | 'air' | 'mini'}, SPRING: {kimlik: (seat0, seat1, len)}, PIG ve CAN: baskıların ortası, haznede (y, z), hava kutusunda y; mm.
-    META[kimlik]: seat0, seat1, len (yaylıda), yazih, yazik ([y, z]: JS baskıyı bu noktada ters çevirir, hazne altta duran kadroda yazı baş aşağı kalmasın). ROUND: kutusunun yazısı çevre boyunca okunan gövdeler (üçüncü sayı 1), onlar gözleri alttayken döner."""
+    META[kimlik]: seat0, seat1, len (yaylıda), yazih, yazik ([y, z]: JS baskıyı bu noktada ters çevirir, hazne altta duran kadroda yazı baş aşağı kalmasın). ROUND: kutusunun yazısı çevre boyunca okunan gövdeler (üçüncü sayı 1), onlar gözleri alttayken döner. INTO: gövde borusu mil yanındaki kutuya giren amortisörler."""
     def SCENE(P):
         ids = [k for k in KIND if k + '.body' in P]; out = []
         for i, k in enumerate(ids):
             for q in stage(P, k, KIND[k], None, None, SPRING.get(k)): s = M.Part(); s.merge(q, None, (((len(ids) - 1) / 2 - i) * .11, 0, 0)); out.append(s)
         return out
-    def around(P, n): return {k: v for k, v in P.items() if k == n} if n.endswith('.shaft') else P  # mil gövdeye girip çıkar: duruştaki gölgesi yola çıkan altını kararttığı için yalnız kendi gölgesi pişer
+    def around(P, n): return {k: v for k, v in P.items() if k == n} if n.endswith('.shaft') else {k: v for k, v in P.items() if k != n[:-5] + '.shaft'} if n[:-5] in INTO else P  # mil gövdeye girip çıkar: duruştaki gölgesi yola çıkan altını kararttığı için yalnız kendi gölgesi pişer
     def OCCLUDERS(P): return {n: bake.Occluder(stage(around(P, n), n.split('.')[0], KIND[n.split('.')[0]], n.split('.')[1], None, SPRING.get(n.split('.')[0]))) for n in P}
     return SCENE, OCCLUDERS, {k: {**dict(zip(('seat0', 'seat1', 'len'), (round(v * MM, 5) for v in SPRING.get(k, ())))), **({'yazih': [round(v * MM, 5) for v in PIG[k]]} if k in PIG else {}), **({'yazik': [round(CAN[k] * MM, 5), 0, *([1] if k in ROUND else [])]} if k in CAN else {})} for k in KIND}
 

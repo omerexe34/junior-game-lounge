@@ -2,7 +2,7 @@
 Ölçüler fotoğraftan, gözden göze 210 mm'ye göre: boyu bisiklet verir, fark yalnız milde görünür. Çerçeve ve ortak parçalar shocks_ortak.py'de."""
 from parts.shocks_ortak import *
 
-material('dialR', ('#d3203a', .28, .7, 0)); material('printO', ('#f0641e', .45, 0, 0))
+material('dialR', ('#d3203a', .28, .7, 0)); material('printO', ('#f0641e', .45, 0, 0)); material('ghost', ('#3d3f45', .5, .3, 0))
 RZ, RR = 41.6, 15.7  # X2 başının haznesi: ekseni, yarıçapı
 XZ, XR = 40.6, 14.9  # Hover X'inki
 SEAT0, SEAT1, SLEN = 62.0, 30.0, 156.0  # DHZ2: yay tablaları kendi gözlerinden, yayın modellenen boyu
@@ -60,7 +60,7 @@ def dhz2_shaft():
     p = M.Part('dhz2.shaft'); p.opt = {'scale': .5}; shaft_eye(p, 11.6, 21.0, 11.2)
     disc_ = minus(add(meet(cyl((0, 20.6, 0), (0, SEAT1, 0), 23.4, c=.9), cyl((0, 14, 0), (0, 26.6, 0), 11.0, 33.0), c=.5), cyl((0, SEAT1 - 2, 0), (0, SEAT1 + 3.4, 0), 15.6, c=.8)), cyl((0, 0, 0), (0, 60, 0), 5.4)); sl = prism(rect(-5.6, -40, 5.6, 0), 0, 60, 'y')
     mill(p, minus(disc_, sl, c=.4), 'ano', .5, far=disc_, err=(.4, .9, 1.3, 2.6), nw=1.0)
-    rounds(p, [*rings(5.1, (18, 47, 60, 84, 112, 119)), (5.1, 134), (0, 134)], [(5.3, 18), (5.3, 80), (5.3, 134), (0, 134)], 'shaft', 0, (26, 14, 8, 5)); bumper(p, [(10.6, 33), (10.8, 35), (9.6, 37), (10.0, 39), (8.8, 42.6), (7.4, 44), (5.2, 44.2)], [(10.6, 33), (9.6, 41), (5, 44.2)]); return p
+    rounds(p, [(5.5, 18), (5.5, 45), (5.1, 45.6), (5.1, 134), (0, 134)], [(5.6, 18), (5.6, 45), (5.2, 46), (5.2, 134), (0, 134)], 'shaft', 0, (26, 14, 8, 5)); bumper(p, [(10.6, 33), (10.8, 35), (9.6, 37), (10.0, 39), (8.8, 42.6), (7.4, 44), (5.2, 44.2)], [(10.6, 33), (9.6, 41), (5, 44.2)]); return p
 
 
 def dhz2_spring(): p = M.Part('dhz2.spring'); p.opt = {'scale': .5}; coil(p, **SPR); return p
@@ -139,7 +139,7 @@ def hover_can(name, words, k=1.0, d=0.0):
     for s in (90, -90):
         around(p, r(word('rox', words, 6.4, .02), 34), R, y - 7.6, s, 'label', far=True); around(p, r(big, 36), R, y + 5.2, s, 'printO', far=True); around(p, word('ince', 'FACTORY SERIES', 1.8, .12), R, y - 13.0, s, 'printO', near=True)
         lines = many(*[rect(-7, 1.9 * i, -7 + w, 1.9 * i + .7) for i, w in enumerate((13, 9, 14, 11, 14, 8, 12, 14, 6))]); around(p, moved(lines, 0, -8), R, y, s - 62, 'label', near=True)
-        around(p, r(word('rox', 'EVO AIR', 12.0, .02), 62), B, 101.0 - d, s, 'shock', lift=.1); around(p, word('ince', 'REBOUND   SLOW FAST', 1.6, .1), 24.4 * k, 35 - d * .4, s, 'label', near=True)
+        around(p, r(word('rox', 'EVO AIR', 12.0, .02), 62), B, 101.0 - d, s, 'ghost', lift=.1, far=True); around(p, word('ince', 'REBOUND   SLOW FAST', 1.6, .1), 24.4 * k, 35 - d * .4, s, 'label', near=True)
     return p
 
 
@@ -150,14 +150,14 @@ def hsl_can(): return hover_can('hsl', 'HOVER SL', .93, 11.0)
 
 def hx_pig():
     """Hazne: boydan boya tonu tonuna marka, dış yanında ince beyaz çizim ve satırlar."""
-    p = M.Part('hx.yazih'); p.opt = {'scale': .08}; y, z = PIG['hx']; rows(p, XR, y, z, [(fit(mark('rox', 17), 46), 104, 'shock', .12), (fit(word('rox', 'HOVER X', 4.6, .04), 40), 52, 'label'), (word('ince', 'FACTORY SERIES', 2.0, .1), 36, 'label')], far=9); return p
+    p = M.Part('hx.yazih'); p.opt = {'scale': .08}; y, z = PIG['hx']; rows(p, XR, y, z, [(fit(mark('rox', 17), 46), 104, 'ghost', .12), (fit(word('rox', 'HOVER X', 4.6, .04), 40), 52, 'label'), (word('ince', 'FACTORY SERIES', 2.0, .1), 36, 'label')], far=9); return p
 
 
 # ---------------------------------------------------------------- Hover X2
 def hx2_body():
     """X2 başı ve öbür uçtaki kutunun içine giren altın boru. Ucu içe daralır: dipte kutunun gözüne sığar."""
     p = M.Part('hx2.body'); p.opt = {'scale': .5}; x2_head(p); r = 15.2
-    rounds(p, [(r, 37.6), *rings(r, (38.6, 60, 84, 108, 132)), (r, 139), (7, 141.5), (0, 141.5)], [(r, 37.6), (r, 84), (r, 139), (7, 141.5), (0, 141.5)], 'shaft', 0, (38, 20, 13, 7))
+    rounds(p, [(r - .5, 37.6), (r - .5, 39.2), (r, 39.8), (r, 139), (7, 141.5), (0, 141.5)], [(r - .5, 38.6), (r, 39.6), (r, 84), (r, 139), (7, 141.5), (0, 141.5)], 'shaft', 0, (38, 20, 13, 7))
     for s in (1, -1): around(p, many(moved(word('ince', 'KASHIWA COAT', 1.9, .1), 0, 1.6), moved(word('ince', 'MADE FOR DOWNHILL', 1.3, .08), 0, -1.4)), r, 47, s * 100, 'dark', near=True)
     return p
 
@@ -170,9 +170,9 @@ def hx2_shaft():
     p.add(lathe([(17.4, 107.4), (17.2, 109.0), (16.2, 109.8), (15.3, 109.0)], O, Y, 36), 'rubber', L0)
     # supap yuvası: omuzdan taşan iki kulaklı küçük blok, ortasında siyah kapak
     a = np.radians(140); d = np.array([np.sin(a), np.cos(a)]); t = np.array([d[1], -d[0]]); at_ = lambda u, v: d * u + t * v
-    b = add(prism(outer(Polygon([at_(18.6, -7.4), at_(27.4, -6.2), at_(27.4, 6.2), at_(18.6, 7.4)]), 1.4), 80, 104.4, 'y', c=1.0), *[cyl((at_(22.4, v)[0], 98, at_(22.4, v)[1]), (at_(22.4, v)[0], 109.6, at_(22.4, v)[1]), 2.4, c=.5) for v in (-4.6, 4.6)], cyl((at_(23.4, 0)[0], 84, at_(23.4, 0)[1]), (at_(23.4, 0)[0], 111.0, at_(23.4, 0)[1]), 3.7, c=.7), k=.8); mill(p, b, 'ano', .45, err=(.2, .6, 1.0, 2.4), mid=b)
+    b = add(prism(outer(Polygon([at_(18.6, -7.4), at_(27.4, -6.2), at_(27.4, 6.2), at_(18.6, 7.4)]), 1.4), 80, 104.4, 'y', c=1.0), *[cyl((at_(22.4, v)[0], 98, at_(22.4, v)[1]), (at_(22.4, v)[0], 109.6, at_(22.4, v)[1]), 2.4, c=.5) for v in (-4.6, 4.6)], cyl((at_(23.4, 0)[0], 84, at_(23.4, 0)[1]), (at_(23.4, 0)[0], 111.0, at_(23.4, 0)[1]), 3.7, c=.7), k=.8); mill(p, b, 'shock', .45, err=(.2, .6, 1.0, 2.4), mid=b)
     for s in (1, -1):
-        for g, x, k in ((fit(mark('rox', 20), 38), 5, 1), (word('rox', 'EVO', 7.5, .05), -14, 0)): wrap(p, shapely.affinity.scale(moved(g, 0, x), -1, -1, origin=(0, 0)), 25.1, 80, s * 90, 'shock', 0, bool(k))
+        for g, x, k in ((fit(mark('rox', 20), 38), 5, 1), (word('rox', 'EVO', 7.5, .05), -14, 0)): wrap(p, shapely.affinity.scale(moved(g, 0, x), -1, -1, origin=(0, 0)), 25.1, 80, s * 90, 'ghost', 0, bool(k))
     return p
 
 
@@ -180,4 +180,4 @@ KIND = {'dhz2': 'coil', 'hx2': 'air', 'hx': 'air', 'hov': 'air', 'hsl': 'mini'}
 PARTS = {'dhz2.body': dhz2_body, 'dhz2.shaft': dhz2_shaft, 'dhz2.spring': dhz2_spring, 'dhz2.yazi': dhz2_print, 'dhz2.yazih': lambda: x2_pig('dhz2', 'DHZ2'), 'hx2.body': hx2_body, 'hx2.shaft': hx2_shaft, 'hx2.yazih': lambda: x2_pig('hx2', 'HOVER X2'),
          'hx.body': hx_body, 'hx.shaft': hx_shaft, 'hx.yazih': hx_pig, 'hx.yazik': hx_can, 'hov.body': hov_body, 'hov.shaft': hov_shaft, 'hov.yazik': hov_can,
          'hsl.body': hsl_body, 'hsl.shaft': hsl_shaft, 'hsl.yazik': hsl_can}
-SCENE, OCCLUDERS, META = shop(KIND, {'dhz2': (SEAT0, SEAT1, SLEN)}, PIG, CAN, CAN)
+SCENE, OCCLUDERS, META = shop(KIND, {'dhz2': (SEAT0, SEAT1, SLEN)}, PIG, CAN, CAN, ('hx2',))

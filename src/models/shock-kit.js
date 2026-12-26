@@ -5,10 +5,10 @@ import { pack } from './packs.js';
 /**
  * Amortisörler: gövde (parçanın model alanı ya da bike-spec.js S satırı) -> paket, tür ve yüzeyler.
  * Pakette her amortisör <ad>.body ve .shaft, yaylıysa .spring ve .yazi (yayın baskısı) parçalarıdır; .yazih haznenin, .yazik hava kutusunun baskısıdır. Yay tablaları ve baskıların ortası meta[ad]'dadır (tools/models/parts/shocks_ortak.py shop).
- * look: malzeme -> [renk, pürüz, metal, vernik]. shock gövde, shockC altın ayarlar ve halkalar, shaft kaplamalı mil, dialB sıkışma düğmesi, spring yay. Parçanın kendi spring, can, trim renkleri bunların yerine geçer.
+ * look: malzeme -> [renk, pürüz, metal, vernik]; dialR, printO, ghost Rox'undur (kırmızı düğme, turuncu marka, kuşaktaki tonu tonuna yazı). shock gövde, shockC altın ayarlar ve halkalar, shaft kaplamalı mil, dialB sıkışma düğmesi, spring yay. Parçanın kendi spring, can, trim renkleri bunların yerine geçer.
  */
 // Rox: siyah gövde, koyu altın kaplama, turuncu marka, mavi sıkışma ve kırmızı geri tepme düğmesi.
-const ROX = { shock: ['#222326', 0.36, 0.55], shockC: ['#d3203a', 0.28, 0.7], shaft: ['#b9782f', 0.24, 0.9], dialB: ['#1f7fd6', 0.26, 0.75], dialR: ['#d3203a', 0.26, 0.72], printO: ['#f0641e', 0.5, 0] };
+const ROX = { shock: ['#222326', 0.36, 0.55], shockC: ['#d3203a', 0.28, 0.7], shaft: ['#cd9142', 0.27, 0.85], dialB: ['#1f7fd6', 0.26, 0.75], dialR: ['#d3203a', 0.26, 0.72], printO: ['#f0641e', 0.5, 0], ghost: ['#43464c', 0.5, 0.3] };
 // Rokko: parlak siyah gövde, kırmızı geri tepme, mavi sıkışma; yaylıda krom mil, havalıda siyah gövde. Nordin: mat siyah blok, altın kapak ve halkalar.
 const ROKKO = { shock: ['#222428', 0.26, 0.35, 0.5], shockC: ['#f0242a', 0.34, 0.08], shaft: ['#d3d6da', 0.18, 0.95], dialB: ['#1a6fe0', 0.3, 0.7] }, RAIR = { ...ROKKO, shaft: ['#1b1c1f', 0.2, 0.55, 0.3] };
 const NORDIN = { shock: ['#2c2f34', 0.38, 0.6], shockC: ['#f0b32c', 0.28, 0.62], shaft: ['#c3c6ca', 0.2, 0.95], dialB: ['#1a6fe0', 0.3, 0.7] }, NAIR = { ...NORDIN, shaft: ['#6d7076', 0.28, 0.85] };

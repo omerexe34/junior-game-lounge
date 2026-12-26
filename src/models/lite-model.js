@@ -104,7 +104,7 @@ void main() {
 }`;
 
 // ---------------------------------------------------------------- bisiklet
-export const MATS = 44; // yalnız kullanılan malzeme yer kaplar (builder.js squeeze)
+export const MATS = 46; // yalnız kullanılan malzeme yer kaplar (builder.js squeeze)
 const BONES = 17;
 const BIKE_V = `${HEAD}${PLACE}${SURFACE}
 in vec4 position, aMix; in vec2 normal, aUv; uniform vec4 uBone[${BONES * 3}], uPal[${MATS * 3}]; uniform mediump vec3 uSpin; ${GLSL_FLEX}
