@@ -13,7 +13,7 @@ import { field } from './rivals-cast.js';
 const CHASE = [0.8, 1.3, 2, 3.4, 5.2], AFTER = [1, 1.25, 9]; // CHASE: geçilen rakibin oyuncudan kaç sn sonra bitireceği (45 sn'lik hatta); AFTER: bronzdan sonrakilerin sınırı, sonuncunun yoktur: en yavaş inen de birini geçer, arkasında birini duyar
 const GUESS = { kolay: 1.22, normal: 1.25, pro: 1.32 }; // hattı ilk kez inen oyuncunun beklenen süresi, altının katı
 const NEAR = 1.3, PULL = 0.05, FAIR = 0.62; // sn: yakın sayılan ara; yakın kalmak için oynanan hız payı; hattın bu kesrinden sonra hız payı yok
-const OFF = 2; // sn
+const OFF = 2, SEEN = 0.7; // sn
 const EASE = { back: 0.3, front: 0.5 }; // erken varacak rakip en çok bu kadar yavaşlar: arkada görülmezken çok, göz önünde az. Oyuncu durunca ya da düşünce herkes geçip gitmesin, sıra bitişte de gözle görülen olsun
 const SHARE = 0.5, PREY = 0.58, LEAD = 1.2, RUSH = 0.32, LEAP = 0.55, GO = 4; // hattın bu kesrine dek geçilecek ilk rakip oyuncunun bu kadar sn önündedir; arkada kaldıysa (görülmezken) bu payla yetişir; LEAP, GO: ışıkla başlangıçta ilk saniyelerde önde çıkmak için daha sert basar
 const AIR = 0.03, HURRY = 0.14, WIDE = 0.95, LONG = 2.4, SIDE = 2.1; // havada hız oynaması; arkada, görülmeyen yerde havada da biraz çabuk (yoksa zıplayarak inen hiç yetişemez); iki sürücünün yan yana (m) ve art arda (m) en az arası; yana kayma hızı (m/s)
@@ -81,8 +81,8 @@ export function createRivals({ ground, store, bus, count = 5 }) {
 
   /** Yarış bitti (time: oyuncunun süresi) ya da bırakıldı (null): kalanlar bir süre daha iner, sonra kaybolur. Bitişte sıralama döner. */
   function end(time = null) {
-    if (!phase) return null; if (phase === 'grid' || time === null) { for (const q of field5) q.out = true; phase = 'after'; left = 1.5; return null; }
-    const list = field5.map(q => { let t = q.time ?? time + Math.max(0.1 + 0.2 * q.i, (q.ride.time - q.t) / clamp(q.rate, 0.9, 1.15)); t = time < q.limit + 1e-6 && time <= q.limit ? Math.max(t, time + 0.05 + 0.07 * q.i) : Math.min(t, time - 0.01); return { id: q.c.id, name: q.c.name, no: q.c.no, bike: q.c.wear.bike, time: t, you: false }; }); list.push({ id: '', name: '', no: 0, bike: '', time, you: true });
+    if (!phase || phase === 'after') return null; if (phase === 'grid' || time === null) { for (const q of field5) q.out = true; phase = 'after'; left = 1.5; return null; }
+    const list = field5.map(q => { let t = q.time ?? time + Math.max(0.1 + 0.2 * q.i, (q.ride.time - q.t) / clamp(q.rate, 0.9, 1.15)); if (time > q.limit) t = Math.min(t, time - 0.01); else if (!(q.time !== null && q.time < time - SEEN)) t = Math.max(t, time + 0.05 + 0.07 * q.i); /* kıl payı madalyaya uyar; oyuncu çizginin önünde durduysa geçip gidenler gözüyle gördüğü gibi yazılır */ return { id: q.c.id, name: q.c.name, no: q.c.no, bike: q.c.wear.bike, time: t, you: false }; }); list.push({ id: '', name: '', no: 0, bike: '', time, you: true });
     list.sort((a, b) => a.time - b.time || (a.you ? -1 : 1)); phase = 'after'; left = 9; S.place = list.findIndex(o => o.you) + 1; return list;
   }
 
@@ -104,7 +104,7 @@ export function createRivals({ ground, store, bus, count = 5 }) {
   }
   /** Bu karede kayıt ne hızla oynasın: 1 kendi hızı. */
   function plan(q, u, sum, pos) {
-    const rem = q.ride.time - q.t, want = target(q), due = Math.max(0.25, want - sum), behind = q.u < u, unseen = q.d > 75 || behind && q.d > 26, late = u / (n - 1) > FAIR; let need = rem / due;
+    const rem = q.ride.time - q.t, behind = q.u < u, lose = T < q.limit && u > (n - 1) * PREY, want = target(q) + (lose && !behind ? 0.5 : 0), due = Math.max(0.25, want - sum), unseen = q.d > 75 || behind && q.d > 26, late = u / (n - 1) > FAIR; let need = rem / due;
     if (unseen && !q.view.air && q.t > 2 && (need > 1.22 || need < 0.82)) { const r = pick(q, due, q.u); if (r !== q.ride) { q.t = timeAt(r, q.u); q.ride = r; need = (r.time - q.t) / due; q.leapt = true; } }
     else if (!q.view.air && !q.view.trick && q.t > 1 && !late0(u) && (q.hold = (q.hold || 0) - 1) <= 0 && (need > 1.16 || need < 0.86)) { q.hold = 20; const r = pick(q, due, q.u); if (r !== q.ride && cross(q, r)) need = (r.time - q.t) / due; }
     // Yakın kavga: aranın büyümesine küçük bir payla karşı koyar; hattın son bölümünde bu da yoktur
@@ -112,7 +112,7 @@ export function createRivals({ ground, store, bus, count = 5 }) {
     if (prey) r += clamp((gap + lead) * (q.go > 0 ? 0.6 : 0.2), -PULL, q.go > 0 ? LEAP : behind ? (u < (n - 1) * 0.35 ? RUSH * 1.5 : RUSH) : early ? RUSH : 0.08); // önde bitirecek olan ile geçilecek ilk rakip önce az ileride gider: yakalanacak biri hep vardır
     else if (!late && Math.abs(gap) > NEAR) r += PULL * Math.sign(gap);
     if (q.c.falls && !q.fell && !late && !behind && need < 0.8 && q.d < 40 && q.d > 5 && clock - lastFall > REST && sum > 6 && !q.view.air && !q.view.trick && Math.hypot(q.view.vx, q.view.vz) > 3.5) { q.fell = true; q.down = FALL; lastFall = clock; q.view.mode = 'crash'; bus.emit('rival', { type: 'fall', id: q.c.id, pos: q.view }); }
-    return clamp(r, behind || unseen || late0(u) ? EASE.back : EASE.front, q.go > 0 || unseen ? 1.6 : prey && behind ? (u < (n - 1) * 0.35 ? 1.48 : 1.34) : behind || early ? 1.24 : 1.13);
+    q.lose = lose; return clamp(r, behind || unseen || lose ? EASE.back : EASE.front, q.go > 0 || unseen ? 1.6 : prey && behind ? (u < (n - 1) * 0.35 ? 1.48 : 1.34) : behind || early ? 1.24 : 1.13);
   }
   const late0 = u => u / (n - 1) > 0.9, alt = {};
   /** Göz önünde başka bir inişe geçer: yalnız iki tekeri yerdeyken, iki iniş orada yan yana ve aynı yöne giderken. Yan fark olduğu gibi kalır, sonra yavaşça kapanır; hız da sürer. */
@@ -132,7 +132,8 @@ export function createRivals({ ground, store, bus, count = 5 }) {
       const dx = x - v.x, dz = z - v.z, f = dx * s + dz * c, e = dx * c - dz * s, dy = y - v.y; if (f > 11 || f < -7 || Math.abs(e) > 2.4 || Math.abs(dy) > 2.2) return; const theirs = vx * s + vz * c, close = f > 0 ? sp - theirs : theirs - sp; if (Math.abs(f) > LONG + 0.4 && close < 0.3) return;
       const now = q.side, at = now + e, goR = roomR - at, goL = at + roomL, way = Math.abs(e) > 0.35 ? -Math.sign(e) : goR >= goL ? 1 : -1, free = way > 0 ? goR : goL, k = free >= WIDE - 0.1 ? way : (way > 0 ? goL : goR) >= WIDE - 0.1 && Math.abs(f) > 1.6 ? -way : 0, short = WIDE + 0.1 - Math.abs(e);
       if (short > 0) { if (k) { const to = at + k * (WIDE + 0.15); lane = to; push = Math.max(push, Math.abs(f) < LONG + 1.5 ? 1 + short : 0.6); } else if (Math.abs(f) < LONG) push = Math.max(push, 0.4);
-        if (yields && f > 0 && f < LONG + 3 && short > 0.12) { if (me && Math.abs(theirs) < 0.8) q.wait += dt; else q.wait = Math.max(0, q.wait - dt); if (q.wait < PATIENCE || !me) cap = Math.min(cap, Math.max(0, theirs + (f - LONG) * 1.6) / Math.max(1, own)); }
+        if (yields && f > 0 && f < LONG + 3 && short > 0.12) { if (me && Math.abs(theirs) < 0.8) q.wait += dt; else q.wait = Math.max(0, q.wait - dt); if (q.wait < PATIENCE || !me) cap = Math.min(cap, me && f < 1.2 && Math.abs(theirs) < 1 ? -0.25 : Math.max(0, theirs + (f - LONG) * 1.6) / Math.max(1, own)); } // önünde birden duranın içinde kalmaz, geri çekilir
+       
         const run = (theirs + (LONG + f) * 1.1) / Math.max(1, own); if (me && !k && short > 0.3 && theirs > 4 && f <= 0 && f > -1.6 && run > 1.3) q.give = 0.9; // iki yan da dar, kaçamıyor: üstünden geçilmesin, arkaya düşer
         if (me && q.give > 0 && theirs > 3) { cap = Math.min(cap, theirs * 0.62 / Math.max(1, own)); return; }
         if (f <= 0 && f > -LONG && me && theirs > sp - 0.2) floor = Math.max(floor, Math.min(1.35, run)); }
@@ -140,7 +141,7 @@ export function createRivals({ ground, store, bus, count = 5 }) {
     meet(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.z, true, true); const alone = phase === 'run' && q.u < S.u && q.d > 10; // arkada, görülmeyen yerde birbirlerini az beklerler: dar yolda dizilip kopmasınlar
     for (const o of field5) if (o !== q && !o.view.hidden && !o.out && o.down <= 0) meet(o.view.x, o.view.y, o.view.z, o.view.vx, o.view.vz, false, o.u > q.u); // iki rakipten yalnız gerideki bekler: köşede ikisi de ötekini önünde görüp durmasın
     if (alone) cap = Math.max(cap, 0.8); if (q.go > 0 && phase === 'run') { q.go -= dt; if (S.u < 1) cap = Math.max(cap, 0.9); } // kalkışta herkes kendi yerinden çıkar, birbirini beklemez
-    let goal = clamp(want, 0, 2); if (v.air) goal = clamp(goal, 1 - AIR, 1 + (phase === 'run' && (q.u < S.u - 0.05 || q.go > 0) ? HURRY : AIR)); else { if (floor > goal) goal = floor; if (cap < goal) goal = cap; } const slow = goal < q.rate && cap < 1 ? 9 : 2.6; q.rate = damp(q.rate, goal, v.air ? 9 : slow, dt); if (v.air) q.rate = Math.max(0.85, q.rate);
+    let goal = clamp(want, 0, 2); if (v.air) goal = clamp(goal, q.lose ? 0.86 : 1 - AIR, 1 + (phase === 'run' && (q.u < S.u - 0.05 || q.go > 0) ? HURRY : AIR)); else { if (floor > goal) goal = floor; if (cap < goal) goal = cap; } const slow = goal < q.rate && cap < 1 ? 9 : 2.6; q.rate = damp(q.rate, goal, v.air ? 9 : slow, dt); if (v.air) q.rate = Math.max(0.85, q.rate);
     if (q.stand) { if (phase === 'run' && (q.stand.wait -= dt) > 0) return; q.stand.k = Math.max(0, q.stand.k - dt * (1.15 - 0.14 * q.i)); q.rate = Math.min(Math.max(1, goal), cap, (goal > 1.1 ? 1.45 : 1.06) - q.stand.k); if (!q.stand.k && !v.air0) q.stand = null; }
     const yOld = v.y; q.t += q.rate * dt; ride.at(q.t, v, q.rate); if (q.stand) v.air0 = v.air; const was = q.u; q.u = place01(ride, q.t);
     // Yan yer: kaydın çizgisinden sağa; havada değişmez, daralan yerde yolun içine çekilir

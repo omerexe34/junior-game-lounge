@@ -225,13 +225,13 @@ async function boot() {
   bus.on('setting', wake); document.addEventListener('visibilitychange', wake);
   const roomScreens = { shop: 1, garage: 1 }; 
 
-  let net = null, others = null, crew = null, titled = false; const R = missions.rivals, friends = () => !!net?.room && net.riders.size > 0, whom = () => others?.source(friends() || !R.ready() ? null : R); R.busy = friends;
+  let net = null, others = null, crew = null, titled = false; const R = missions.rivals, friends = () => !!net?.room && net.riders.size > 0, whom = () => others?.source(R.racing || !friends() && R.ready() ? R : null) /* yarışın ortasında arkadaş gelirse rakipler bitişe dek kalır */; R.busy = friends;
   /** Arkadaşların yarışı başlıyor: hangi ekranda olursa olsun oyuncu çizgiye gelir. */
   function summon(at, then) { ui.close(); audio.unlock(); hush(); const go = () => (veiled ? setTimeout(go, 60) : cut(() => { if (demo) endDemo(); endCrash(); ph.clearSafe(); ph.place(at.x, at.y, at.z, at.yaw); bus.emit('respawn', { travel: true }); then(); })); go(); }
   let crewRace = null; const opened = openNet({ store, bus, world, player: P, ground, reach: native.reach }).then(n => { net = n; ui.bind({ net, together: crewRace = createRoomRace({ net, missions, ground, bus, enter: summon }) }); arrive(); }); // birlikte sürüş; oyuncu istemeden ağa çıkmaz
   /** Öteki sürücüler: odadaki insanlar ya da yarıştaki rakipler. İkisi bir arada olmaz: arkadaşlarla sürerken rakip onlardır. İlk odada ya da ilk inişten sonra yüklenir: yeni oyuncu bedelini ödemez. */
   const drawOthers = async () => { if (crew) return whom(); crew = true; await opened; others = (await import('./game/others.js')).createOthers({ scene, renderer, camera, ground, quality, net, bus, player: P, view }); R.warm(); whom(); };
-  bus.on('net', () => { if (net?.room || others) drawOthers(); }); bus.on('mission', e => { if (e.state !== 'start') drawOthers(); }); bus.on('setting', () => { if (others) whom(); });
+  bus.on('net', () => { if (net?.room || others) drawOthers(); }); bus.on('mission', e => { if (e.state !== 'start') drawOthers(); }); bus.on('setting', () => { if (store.data.settings.rivals === false && R.on) R.end(); if (others) whom(); });
   /** Davet bağlantısıyla gelindi: başlık açılınca ya da sürerken Online ekranı açılır, odaya girilince sürüş başlar. */
   function arrive() { const link = net && titled && native.link(); if (link && net.invited(link)) ui.open('online', 'davet'); }
   let paint = null; // bu karede çizilecek yer (drawWorld | drawRoom); menü arkasında uyuyan dünya için boş
