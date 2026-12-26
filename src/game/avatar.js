@@ -5,6 +5,7 @@ import { createBike } from '../models/bike.js';
 import { BONE } from '../models/bike-spec.js';
 import { createHeadlamp } from '../models/headlamp.js';
 import { createRider } from '../models/rider.js';
+import { accent } from './stair-beat.js';
 import { createWheels } from './wheels.js';
 
 /** Yük altındaki lastiğin yere yayılan payı (m). */
@@ -21,7 +22,7 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   const rag = new THREE.Vector3(), ragP = new THREE.Vector3(), ragV = new THREE.Vector3(), was = new THREE.Vector3();
   const crashView = { mode: 'crash', pos: rag, vel: P.vel, yaw: 0, pitch: 0, lean: 0, speed: 0, airTime: 0, grounded: true, airborne: false };
   const wheels = createWheels({ ground, player: P });
-  let crank = 0, crankP = 0, coast = 0, pitchP = 0, landT = 0, toLand = 9, edge = 9; // görünen krank, fiziğinki, kaç sn'dir çevrilmiyor; taklanın hızı için önceki yunuslama; inişe ve kenara kalan süre
+  let crank = 0, crankP = 0, coast = 0, pitchP = 0, landT = 0, toLand = 9, edge = 9, lipT = 0.01; // görünen krank, fiziğinki, kaç sn'dir çevrilmiyor; taklanın hızı için önceki yunuslama; inişe ve kenara kalan süre
   let steerVis = 0, doll = false, worn = loadout, rise = 0, step = 0, gaze = -0.12, gazeT = 0, gazeTo = -0.12, sway = 0; // gaze: sürücünün baktığı yerin eğimi (rad); sway: pedala asılırken bisikletin sağa sola yatması
   /** Ragdoll'un zemini: kaplamanın üstü. */
   const deck = { height: (x, z, y, out) => { const h = ground.height(x, z, y, out); return h + ground.cover(x, z, h); }, normal: (x, z, y, n, e) => ground.normal(x, z, y, n, e), collide: (x, z, r, lo, hi, out) => ground.collide(x, z, r, lo, hi, out) };
@@ -70,7 +71,15 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
     const w = wheels.update(dt, byId[worn.bike].geo, hs, Math.max(P.crouch, 0), bike.points.axleF, bike.points.axleR, rise); o.compF = w.compF; o.compR = w.compR; o.steer += w.bar;
     // Pedala asılınca bisiklet basan bacağın karşısına yatar; hızlandıkça azalır
     const B = bike.points, push = pedal ? sat((8.5 - hs) / 6) * sat(0.35 + w.accel * 0.3) : 0; sway = damp(sway, push, 7, dt); const roll = w.roll + sway * 0.1 * clamp((B.pedalL.z - B.pedalR.z) / 0.34, -1, 1);
-    vf.translateY(w.heave); vf.rotateX(-w.shake); vf.rotateZ(roll); rp.heave = w.fastH; rp.shake = w.fastS; rp.roll = roll; rp.accel = w.accel; if (w.hit) cam.jolt?.(w.hit);
+    const f = flair(dt), out = f * 0.2, yaw = f * 0.15; if (f) { vf.translateX(0.9 * Math.sin(out) - 0.3 * Math.sin(yaw)); vf.rotateY(yaw); o.steer -= yaw; } // bisiklet sürücünün kalçasından sallanır: tekerler yana açılır, ön teker gidilen yöne bakar
+    vf.translateY(w.heave); vf.rotateX(-w.shake); vf.rotateZ(roll + out); rp.heave = w.fastH; rp.shake = w.fastS; rp.roll = roll + out; rp.hinge = f ? 0.9 : 0; rp.twist = yaw; rp.accel = w.accel; if (w.hit) cam.jolt?.(w.hit);
+  }
+  /** Uzun uçuşta sürücünün üslubu (-1..1): bisiklet altında biraz yana açılır, inmeden toplanır; her uçuşta başka yana, başka ölçüde. Hareket, takla ve dönüş varken karışmaz. */
+  let flairK = 0.0001, flairS = 0.5, flights = 0, up = false;
+  function flair(dt) {
+    if (P.airborne && !up) { const q = accent(++flights * 1.7, -1, 1); flairS = Math.sign(Math.abs(P.steer) > 0.25 ? P.steer : q) * (0.6 + 0.4 * Math.abs(q)); } up = P.airborne; const L = P.landing;
+    const want = up && L && !P.trick && Math.abs(P.spin) < 0.2 && Math.abs(P.flip) < 0.3 ? flairS * smooth(0.5, 1.2, P.airTime + L.t) * smooth(0.06, 0.25, P.airTime) * smooth(0.2, 0.5, toLand) : 0;
+    flairK = damp(flairK, want, want ? 6 : 10, dt); return Math.abs(flairK) > 0.002 ? flairK : 0;
   }
 
   /** Pedal çevrilmiyorken kollar yere paraleldir; yatarken dıştaki ayak aşağıda durur, içteki pedal yere değmez. İnişte ve havada çevrilmez. */
@@ -83,10 +92,10 @@ export function createAvatar({ scene, ground, quality, player: P, loadout, cam, 
   function countdown(dt) { const L = P.airborne && P.landing; if (!L) { toLand = 9; landT = 0; } else if (L.t !== landT) toLand = landT = L.t; else toLand = Math.max(0, toLand - dt); return toLand; }
   /**
    * Yarım saniye ileride kenar (duvarın üstü, rampanın ucu) var mı: zemin, gidilen çizginin altına birden düşüyor mu? Kalan süreyi verir (yoksa 9): sürücü oraya varmadan
-   * çömelir, kenarda patlar. Basamak inişi ve kaldırım kenar sayılmaz.
+   * çömelir, kenarda patlar. Basamak inişi ve kaldırım kenar sayılmaz. Zemin saniyede yirmi kez sorulur, arada saat işler.
    */
   function lip(dt, hs) {
-    edge = edge < -0.1 || edge > 1 ? 9 : edge - dt; if (!P.grounded || P.airborne || hs < 3 || P.stair?.k > 0.1) return edge = 9; const s = 0.1, d = hs * s; let h = P.pos.y, up = d * Math.tan(clamp(P.pitch, -0.5, 0.6));
+    edge = edge < -0.1 || edge > 1 ? 9 : edge - dt; if (!P.grounded || P.airborne || hs < 3 || P.stair?.k > 0.1) return edge = 9; if ((lipT -= dt) > 0) return edge; lipT = 0.05; const s = 0.1, d = hs * s; let h = P.pos.y, up = d * Math.tan(clamp(P.pitch, -0.5, 0.6));
     for (let i = 1; i < 7; i++) { const y = ground.height(P.pos.x + P.vel.x * s * i, P.pos.z + P.vel.z * s * i, h + 0.6); if (h + up - y > 0.25 + 0.5 * d) return edge = Math.min(edge, s * i); up = y - h; h = y; } return edge;
   }
 

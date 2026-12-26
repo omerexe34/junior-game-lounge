@@ -17,8 +17,9 @@ const FALL = [170, 150, 110];
 const SINK = 17, SLACK = 0.36; // çöküşün yayı: açısal hız (1/sn) ve sönüm; bir kez geri teper
 const CLANG = 0.2; // basamak vuruşunun kadrodaki çınlaması (sönüm); sıklığı vuruşlarınkini izler: kadro tam bir sonraki vuruşta dibe iner
 
-/** Taşlı yolun dalgası: uyumsuz üç dalga, düzenli sallanmaz. -0,5..1 */
-const stony = q => 0.25 + (Math.sin(q) + Math.sin(q * 0.62 + 1.7) + 0.7 * Math.sin(q * 1.73 + 0.6)) * 0.28;
+/** Taşlı yolun dalgası: uyumsuz üç dalga, düzenli sallanmaz. -0,5..1. 50 turda bir başa döner; her karede altı sinüs almamak için baştan hesaplanır. */
+const TURNS = 50, STONES = Float32Array.from({ length: TURNS * 40 }, (_, i) => { const q = i / 40 * Math.PI * 2; return 0.25 + (Math.sin(q) + Math.sin(q * 0.62 + 1.7) + 0.7 * Math.sin(q * 1.74 + 0.6)) * 0.28; });
+const stony = turn => STONES[Math.floor((turn < 0 ? turn + TURNS : turn) * 40) % STONES.length];
 /** Sönümlü yay, küçük alt adımlarla. s: [yer, hız] */
 function ring(s, w, z, dt) { const n = Math.max(1, Math.ceil(dt * w * 3)), h = dt / n; for (let i = 0; i < n; i++) { s[1] -= (s[0] * w * w + 2 * z * w * s[1]) * h; s[0] += s[1] * h; } return s[0]; }
 
@@ -76,11 +77,11 @@ export function createWheels({ ground, player: P }) {
     // Fiziğin kendi titremesi (basamak başına iki kare) de gövdeye geçmez: eğimin ve yüksekliğin sakin hâli ayrı izlenir, aradaki fark kollara ve bacaklara kalır
     calm += wrap(P.pitch - calm) * (1 - Math.exp(-13 * dt)); const jogS = clamp(wrap(P.pitch - calm), -0.03, 0.03); calm = P.pitch - jogS; velS = damp(velS, P.vel.y, 14, dt); posS += velS * dt; posS += (P.pos.y - posS) * (1 - Math.exp(-10 * dt)); const jogH = clamp(P.pos.y - posS, -0.02, 0.02); posS = P.pos.y - jogH;
     slam(trF, trR); ring(sinkF, SINK, SLACK, dt); ring(sinkR, SINK, SLACK, dt); ring(ringF, note, CLANG, dt); ring(ringR, note, CLANG, dt); out.roll = ring(rollS, 13, 0.4, dt); out.bar = ring(barS, 30, 0.32, dt); squash = damp(squash, 0, 13, dt); beats(dt, hs, soft); // vuruş çınlamadan sonra: kadro ses duyulan karede dipte, sonrakinde yukarıdadır
-    rough = damp(rough, on ? (ROUGH[P.mat] || 0) * sat(hs / 6) * (1 - (P.stair?.k || 0)) : 0, 6, dt); jig = (jig + Math.min(7.5, 1 + hs * 0.7, 0.2 / frameT) * 6.2832 * dt) % 62832;
+    rough = damp(rough, on ? (ROUGH[P.mat] || 0) * sat(hs / 6) * (1 - (P.stair?.k || 0)) : 0, 6, dt); jig = (jig + Math.min(7.5, 1 + hs * 0.7, 0.2 / frameT) * dt) % TURNS;
     // Tekerler: yüzey araç çizgisinin ne kadar üstünde. Boşluğa birden inmez, kaldırıma yuvarlanarak çıkar
     const yF = P.pos.y + lift + zF * sp, yR = P.pos.y + lift + zR * sp, down = 3.4 * dt, up = (2 + 2.2 * hs) * dt;
     const tF = contact(edges[0], P.pos.x + sy * zF * cp, yF, P.pos.z + cy * zF * cp, sy, cy, sp, cp, FALL[0], hs, eF, on), tR = contact(edges[1], P.pos.x + sy * zR * cp, yR, P.pos.z + cy * zR * cp, sy, cy, sp, cp, hard ? FALL[2] : FALL[1], hs, eR, on);
-    eF = clamp(tF + rough * stony(jig), eF - down, Math.min(0.4, eF + up)); eR = clamp(tR + rough * stony(jig - 2.1), eR - down, Math.min(0.4, eR + up));
+    eF = clamp(tF + rough * stony(jig), eF - down, Math.min(0.4, eF + up)); eR = clamp(tR + rough * stony(jig - 0.334), eR - down, Math.min(0.4, eR + up));
     // Kadronun iki ucu: ağır pay (yük aktarımı, çöküş, bastırma) ve çınlama
     const dive = clamp(-acc / G, -0.5, 1) * (on ? 1 : 0), press = load * 0.2, sF = sinkF[0] - trF * (dive > 0 ? 0.36 * dive : 0.12 * dive) - press * trF, sR = sinkR[0] + trR * (dive > 0 ? 0.25 * dive : 0.3 * dive) - press * trR;
     let uF = sF + ringF[0] * lerp(1, 0.75, soft), uR = sR + ringR[0] * lerp(1, 0.7, soft); const wF = eF - squash, wR = eR - squash;

@@ -8,7 +8,7 @@ Dil: oyundaki tüm metinler, yorumlar ve hata mesajları **Türkçe** (doğru ç
 ## Sanat yönü
 Geç öğleden sonra Ege ışığı. Kireç beyazı ve sarı kesme taş (Sarımsak taşı) duvarlar, kiremit çatılar, mavi/yeşil panjurlar, begonvil, turkuaz deniz, zeytin ve kızılçam. Stilize ama ölçüler gerçek: kapı 2.1 m, kat 3 m, basamak 0.15-0.18 m, tekerlek 0.7 m.
 Palet: kireç `#fbf7ee`, sarı taş `#d8b886`, kiremit `#c8502b`, emaye tabela mavisi `#1747a6`, deniz `#12a0a8`, begonvil `#c72a78`, güneş `#ffc629`, gece `#14202b`.
-Arayüzün dili: mavi emaye sokak tabelaları (beyaz yazı, ince beyaz kontur, köşe vidaları), kiremit ve güneş sarısı vurgular. Mor degrade, neon, cam efektli kart, emoji ikon YOK.
+Arayüzün dili kasabanın kendi eşyasıdır: emaye tabela (yer ve yol adları, beyaz iç çizgi), kâğıt (okunan her şey), ipte sallanan fiyat etiketi (garajın panosu). Sarı, ekranda basılacak tek şeydir; kiremit kötüleşen ve silinen, turkuaz iyileşendir. Köşe 4 px, çizgi 2 px, iki yazı tipi, beş boy. Bulanık gölge, ışıma, cam, neon, emoji, süs simgesi YOK (`tests/ui-cizim.test.mjs` bakar).
 
 ## Eksenler
 Metre, y yukarı, +x doğu, -z kuzey (dağ), +z güney (deniz). `yaw` = `Object3D.rotation.y`; ileri yön `(sin yaw, 0, cos yaw)`. Modeller +z'ye bakar; **+x modelin SOLUDUR**. yaw artınca sola döner.
@@ -96,8 +96,8 @@ Bütün parçalar hem çizer hem çarpışma ekler. `y` taban yüksekliği. Dön
 `{ list, active, update(dt,player), start(id), fly(id), rollPoint(id), nextLine(), lines, rides(id), abort(), due, result(sessiz), settle(), earned, lift, piggy, hud()→objective|null, blips()→[{x,z,type,label}], prompt(player)→{text,run()}|null }`. Dünya içi işaretler (kapı, ışık sütunu yerine boyalı bayrak/tak), yarış, transfer listesi, puan bölgesi, simit teslimatı, altın simit toplama. Döngüyü kuran kısmı aşağıda "Döngü" başlığında.
 `objective = {title, sub, time, progress:0..1, x, y, z}`.
 
-## `ui/ui.js`: `createUI({root, store, bus, input, actions, missions, world, map})`
-`{ update(hud), open(name), close(), screen, loading(p,text) }`. Ekranlar: `title pause quick kart shop garage map missions settings` (`quick` "Yukarı çık" listesi, `kart` sonuç kartı). `hud = {mode, speed (km/h), grounded, airTime, combo, money, level, xpK, zone, prompt, objective, player:{x,y,z,yaw}, blips, charge, camYaw, touch}`. `map={canvas,x0,z0,x1,z1}` kuşbakışı görsel.
+## `ui/ui.js`: `createUI({root, store, bus, input, actions, missions, world})`
+`{ update(hud), open(name, arg), back(), close(), screen }`. Ekranlar: `title pause quick stops garage map missions settings more kart` (`quick` "Yukarı çık", `stops` servis durakları, `more` ayarların "Diğer"i, `kart` sonuç fişi). `shop` ayrı ekran değildir: `garage`'ı "Dükkân" tabelasıyla açar. `arg`: görevlerde ad (`hat meydan transfer teslimat altin hedef`), `more`'da bölüm (`ctl cam flow save`), haritada yer `{id,x,z}`. `hud = {mode, speed (km/h), grounded, airTime, combo, money, level, xpK, zone, prompt, objective, player:{x,y,z,yaw}, blips, charge, camYaw, touch}`.
 `actions = {play, resume, respawn, setMarker, gotoMarker, travel(stopId), startMission(id), abortMission, lift(id?), liftList(), garage(), where(), preview(loadout|null), focus(slot)}`. Satın alma/kuşanma `store` ile.
 Dokunmatik kontrol DOM'u arayüzündür ve `input.touch = {steer:-1..1, pitch:-1..1, pedal, brake, jump, trick:null|id}` alanına yazar; anlık eylemler `input.press('interact'|'dismount'|'respawn'|'marker'|'goto'|'camera'|'map'|'pause'|'bell')`.
 ### `ui/showroom.js`: `createShowroom({renderer, quality})`
@@ -218,7 +218,7 @@ Oyun hat hat oynanır: tepede yuvarlanarak başla, in, sonuç kartı, "Yukarı �
 - **Dersler** (`lessons.js`): `hud.lesson` = 'steer' | 'hop' | 'trick'. Yazı yok; resmi kumanda tarafı çizer. Son ikisinde zaman ağırlaşır ve iş gerekirse kendiliğinden yapılır. Bir işi kendi yapan dersi görmez; bilinen ders `done['ders:…']`.
 - **Final** (`finale.js`): koşu bitince bisiklet kendiliğinden durur, kart birazdan açılır. Hattın `sea` alanı varsa rampa, ağır çekim, yan plan, suya giriş. Rampaya 12 m yandan gelen de yardımla ortaya alınır. Suda yardım da fizik adımı da çalışmaz (`step` false).
 - **Ağır çekim**: `main.js` `frame(real)` içinde tek çarpan (ders ile finalin yavaş olanı): fizik, sürücü, iz ve toz, takip kamerası, görevin süresi ve canlılar aynı `dt`'yi alır. Girdi, ses, arayüz, dersler ve kamera çekimleri (`shots.js`) gerçek zamanla işler.
-- **Kart** (`ui/kart.js`): `result` olayının yazdığını gösterir, kendi hesabı yoktur. İlk 0,45 saniyede dokunuş sayılmaz (sürerken basılı parmak kartı geçmesin), sonra büyük düğme her an basılır; sayım bitmeden de.
+- **Fiş** (`ui/kart.js`): `result` olayının yazdığını gösterir, kendi hesabı yoktur. İlk 0,45 saniyede dokunuş sayılmaz (sürerken basılı parmak kartı geçmesin), sonra büyük düğme her an basılır; sayım bitmeden de.
 - **Kese** (`missions-purse.js`): kombo, transfer, simit ve kilometre taşı parası sürerken yazılmaz, birikir: koşunun sonunda kartta satır satır, serbest sürerken durunca tek yazıyla ödenir. Bir kombodan en çok bir kez para çıkar.
 - **Öneri** (`missions-aim.js`): serbest sürerken 40-250 m önde, aşağıda ya da aynı kotta olan iş. Aşağıda iş kalmayınca ya da 6 m rakımın altında `hud.lift` dolar: yukarı çık. Yavaşlamadan (3 m/s) çıkmaz.
 - **Teslimat** da iniştir: simitçi tepede, garajın önündedir (`places.simitci`); kapılar yukarıdan aşağıya sıralanır, biri hep aşağı mahallededir (`planDelivery`). Sürelerin yol tablosu `teslim-yol.js` (`dev/teslim-yol.mjs` yazar).
@@ -226,8 +226,13 @@ Oyun hat hat oynanır: tepede yuvarlanarak başla, in, sonuç kartı, "Yukarı �
 - Yeni hat eklerken: `node --import ./tools/node-assets.mjs dev/feel-olcum.mjs ilk` hepsini acemi robotla baştan sona iner; bitmeyen ya da düşüren hat orada görünür. `tests/ilk-oturum.test.mjs` aynısını denetler.
 
 ## Ekranlar ve kayıt
+- **Kurallar.** Ekranda en çok sekiz şey ve bir sarı düğme olur. Bir yerin fotoğrafı, haritası ya da kesiti varsa onu anlatan cümle yazılmaz. Yapılamayan işin düğmesi durmaz, yerine nedeni yazılır ("7. seviyede açılır"). Her şeyin tek adı vardır: hat, meydan, transfer, simit teslimatı, altın simit, hedef; hatta "Yukarı çık", öbür yerlere "Git".
+- **Ölçü.** Bütün boylar `rem`'dir; kök yazı ekrandan hesaplanır (`style.css` `html`), her boyda aynı düzen kalır. En dar sınama 640x320. Basılan yer en az 48x48 px.
+- **Basma** (`ui.js`): düğme parmak değdiği karede renk değiştirir ve ses çıkarır (`bas` sınıfı); kayan listede 60 ms bekler ki kaydırma basma sayılmasın.
+- **Fotoğraflar** (`assets/foto`, 15 kare, 79 KB) oyunun içinden çekilir: `dev/ui-foto.mjs`. Yeni hat ya da meydan eklenince oraya kadrajı yazılır.
+- **Garaj** (`ui/garaj.js`) `SLOTS` üzerinden kendiliğinden dolar. Yeni bölmenin sözü `VERB`/`WORN`, sürüşte neyi değiştirdiği `DIFF` tablosuna bir satırdır.
 - Oyunun üstüne açılan ekranlarda (mola, harita, görevler, ayarlar) dünya uyur: sahne saniyede bir çizilir. Sahneyi menü ardındayken değiştiren kod `wake()` çağırmalıdır, yoksa değişiklik en geç bir saniye sonra görünür (`main.js` `frame`).
-- `ui/padlayout.js` kumandanın yerini hesaplar (sağ/sol el, basit/klasik, çentik payı); Ayarlar'daki resim de aynı hesabı çizer. Öbür levhalara çarpmamalı: `node dev/ui-tour.mjs` çakışanı ve taşanı yazar.
+- `ui/padlayout.js` kumandanın yerini hesaplar (sağ/sol el, basit/klasik, çentik payı); Ayarlar, Diğer, Kontroller'deki resim de aynı hesabı çizer. Öbür levhalara çarpmamalı: `node dev/ui-tour.mjs` çakışanı ve taşanı yazar.
 - Yer değiştirme isteği `bus.emit('goto', { stop } | { x, y, z, yaw })` ile gider, ışınlamayı `main.js` yapar.
 - Kaydın sürümü `store.js` `SAVE_VERSION`; kaydın biçimi ya da bedava parçalar değişince artar, eski kayıt `MIGRATE` adımlarından geçer (2: beş adımlı öğretici kalktı, yolu değişen "Tepeden Limana"nın derecesi ve hayaleti gitti, madalyası durur; başlangıç kıyafeti yenilendi). Para, eşya, madalya ve para harcanarak seçilmiş hiçbir şey hiçbir adımda eksilmez. `savecode.js` ile gelen eski kod da aynı yoldan geçer.
 - **Kaldığı yerden dönüş** (`ui/donus.js`): Android arkadaki sayfanın ekran kartı bağlamını geri alabilir ya da sayfayı kapatabilir. Köşelerin kopyası tutulmadığı için (`core/release.js`) dünya yerinde kurtarılamaz: durum yazılır, sayfa yenilenir, açılış başlığa uğramadan "Mola"da ve aynı yerde açılır. Yazılan: yer, yön, hız, denenen bisiklet ve süren görev (`main.js` `ride`, `missions.keep()`/`load()`; havadayken kalkış yeri, denizdeyken kıyı). Yeni bir görev türü eklenince koşusu `keep()` ile durumunu verir, `load(s)` ile geri alır; `tests/donus.test.mjs` ve `tests/missions-play.test.mjs` denetler. İki dakikada üç kez koparsa kendiliğinden yenilemez, düğme gösterir.
@@ -248,7 +253,7 @@ Orta telefon 60, zayıf telefon 30 kare. Kare başına çöp üretme yok (Vector
 - Araziler (`terrain.js`): fizik en yakın kademeyle birebir aynıdır; uzak kademeler yalnız görüntüdür.
 - high'da yakın gölge haritası 72 m, her kare; uzak harita (`shadow.camera.userData.uzak`) 90 m yol, ışınlanma ya da saat değişiminde, yakın haritadan ayrı karede tazelenir.
 - `createBike` / `createRider` `{quality, game:true}`: oyun içi sadeleştirilmiş ağ; vitrin bu seçeneği vermez.
-- `world/map-image.js`: haritanın resmi hazırdır (`harita.webp`). Kasaba, dağ ya da arazi değişince `tools/harita.mjs` ile yenile.
+- Harita çizgi çizgi çizilir: `ui/pafta-veri.js` evleri, bahçeleri, merdivenleri, yolları, eş yükselti eğrilerini ve hatların kesitini 8 KB'de taşır. Kasaba, dağ ya da arazi PLANI değişince `node --import ./tools/node-assets.mjs tools/arayuz/pafta.mjs` (unutulursa `tests/ui-cizim.test.mjs` söyler). Büyük harita, köşedeki küçük harita, moladaki ve görevlerdeki parçalar aynı çizeri kullanır (`ui/pafta.js`, `ui/parca.js`). Eski hazır resim (`world/map-image.js`, `world/minimap.js`, `harita.webp`, `tools/harita.mjs`) artık kullanılmaz.
 
 ## Deneme
 `node tools/preview.mjs dev/<ad>.js .preview/<ad>.png --size 960x600 --views 4` modülü başsız Chromium'da çizer; PNG'yi Read ile aç ve GÖZLE değerlendir. Saf mantık için `tests/*.test.mjs` + `npm test`. Kendi dev/test dosyalarına modül adınla başlayan adlar ver.
@@ -258,6 +263,7 @@ Derlenmiş oyunu başsız tarayıcıda sınayan araçlar (`node tools/play.mjs <
 |---|---|
 | `tools/perf.mjs` | sabit bakışlarda çizim ve üçgen, sürüşte JS süresi ve çöp |
 | `tools/hitch.mjs --part dongu\|kasaba\|dag\|ekran` | takılan her kare ve nedeni |
+| `dev/ui-foto.mjs` | arayüzün fotoğraflarını oyunun içinden çeker |
 | `dev/ui-touch.mjs`, `dev/ui-flow.mjs`, `dev/ui-play.mjs`, `dev/ui-perf.mjs` | parmakla kullanım, ekran akışı, arayüzün yükü ve kare başına DOM yazması |
 | `dev/life-play.mjs` | kasabalılar ve araçlar oyun içinde |
 | `dev/duyarlik.mjs` | telefon çiplerinin 16 bit `mediump` hesabı görüntüyü bozuyor mu (`--mesa`) |
