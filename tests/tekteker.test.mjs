@@ -23,12 +23,26 @@ test('usta 150 metreyi geçer: kolayda yavaş, normalde alışık, yardımsızda
 });
 test('emek ister: 0,45 saniyede tepki veren parmak yardımsızda 40 metreye varamaz, yalnız basılı tutan geriden iner', () => {
   const r = go('pro'); r.drive(30, thumb(r, { react: 0.45 })); assert.ok(r.ends()[0].m < 40);
-  for (const level of ['normal', 'pro']) { const q = go(level), T = []; q.drive(4, t => ({ manual: t < 1.8 }), (t, p) => { T.push(p.mode); }); assert.equal(q.off, 1, level); assert.equal(q.ends()[0].how, 'off'); assert.ok(!q.has('crash'), 'kaza sahnesi yok'); assert.ok(T.every(m => m === 'ride'), 'bisiklet elinde kalır'); assert.ok(q.p.pitch < 0.03 && q.p.speed > 1.5, 'yeniden bindi'); }
+  for (const level of ['normal', 'pro']) { const q = go(level), T = []; q.drive(4, t => ({ manual: t < 1.8, pedal: true }), (t, p) => { T.push(p.mode); }); assert.equal(q.off, 1, level); assert.equal(q.ends()[0].how, 'off'); assert.ok(!q.has('crash'), 'kaza sahnesi yok'); assert.ok(T.every(m => m === 'ride'), 'bisiklet elinde kalır'); assert.ok(q.p.pitch < 0.03 && q.p.speed > 1.5, 'yeniden bindi'); }
 });
 test('bırakınca ön teker yarım saniyede ve yumuşak iner, yerde titremez', () => {
   for (const level of ['kolay', 'normal', 'pro']) for (const bike of ['marti', 'ida', 'cakal']) {
     const r = go(level, { bike }); r.drive(4, { manual: true }, () => r.W.e < -0.02); assert.ok(r.W.on); let t0 = 9, hard = 0; r.drive(1.2, {}, (t, p) => { if (!r.W.on && t0 > 2) { t0 = t; hard = r.p.vel.y; } }); assert.ok(t0 < 0.56, `${level} ${bike}: ${t0.toFixed(2)} sn`); assert.ok(Math.abs(hard) < 1.5); assert.ok(Math.abs(r.p.pitch) < 0.03);
   }
+});
+/** Çubukla dengeleyen baş parmak: diske yalnız dokunur, sonra ileri iter ya da ortaya bırakır. */
+const stick = (r, o) => { const T = thumb(r, o); return t => ({ manual: t < 0.12, pedal: T(t).manual }); };
+test('diske dokunan çubukla sürer: ileri iten çocuk kolayda 15 metreyi geçer, dengeleyen usta 150 metreyi; ortaya bırakan yarım saniyede iner, geri çeken daha çabuk', () => {
+  for (const bike of ['marti', 'ida', 'cakal']) {
+    const r = go('kolay', { bike }); r.drive(20, t => ({ manual: t < 0.12, pedal: true })); assert.equal(r.off, 0); assert.ok(r.ends()[0].m > 25, bike); assert.ok(!r.W.on, 'tek dokunuş tek tekerdir');
+    const down = inp => { const q = go('kolay', { bike }); q.drive(1.4, t => ({ manual: t < 0.12, pedal: true })); assert.ok(q.W.latch && q.W.zone > 0.5); let at = 9; q.drive(1.2, inp, t => { if (at > 2 && !q.W.on) at = t; }); return at; }, mid = down({ pedal: false }), back = down({ pedal: false, brake: 1 }); assert.ok(mid < 0.56 && back < mid, `${bike} ${mid.toFixed(2)} ${back.toFixed(2)}`);
+  }
+  for (const [level, react] of [['kolay', 0.3], ['normal', 0.25], ['pro', 0.2]]) for (const seed of [1, 2]) { const r = go(level), T = stick(r, { react, seed }); r.drive(30, T, () => r.W.m < 150 && !r.ends().length); assert.ok(r.W.m >= 150, `${level} ${seed}: ${r.W.m.toFixed(0)} m`); }
+  const p = go('normal'); p.drive(3, t => ({ manual: t < 0.12, pedal: true })); assert.equal(p.off, 1, 'hep iten geriden iner');
+});
+test('diski basılı tutan bırakınca pedal basılı olsa da iner; pedalsız tutulan düz yolda ağırlaşıp iner', () => {
+  const r = go('kolay'); r.drive(1.4, { manual: true, pedal: true }); assert.ok(r.W.on && !r.W.latch); r.drive(0.6, { pedal: true }); assert.ok(!r.W.on);
+  const q = go('kolay'); q.drive(12, { manual: true, pedal: false }); assert.equal(q.ends()[0]?.how, 'down'); assert.equal(q.off, 0);
 });
 test('kısa bisiklet çabuk kalkar, uzun olan ağır; hepsinin arka tekeri yerde kalır, açı sıçramaz', () => {
   const up = bike => { const r = go('normal', { bike }); let t1 = 0, was = 0, jump = 0, gap = 0; r.drive(1.2, { manual: true }, (t, p) => { if (!t1 && r.W.zone > 0.5) t1 = t; jump = Math.max(jump, Math.abs(p.pitch - was)); was = p.pitch; gap = Math.max(gap, Math.abs(p.compR - 0.28)); return !t1; }); assert.ok(jump < 0.07, `${bike} bir karede ${jump.toFixed(3)} rad`); assert.ok(!r.has('takeoff')); return t1; };
