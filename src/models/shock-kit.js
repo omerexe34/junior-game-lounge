@@ -8,7 +8,7 @@ import { pack } from './packs.js';
  * Pakette her amortisör <ad>.body ve .shaft, yaylıysa .spring ve .yazi (yayın baskısı) parçalarıdır; .yazih haznenin, .yazik hava kutusunun baskısıdır. Yay tablaları ve baskıların ortası meta[ad]'dadır (tools/models/parts/shocks_ortak.py shop).
  * look: malzeme -> [renk, pürüz, metal, vernik]. shock gövde, shockC altın ayarlar ve halkalar, shaft kaplamalı mil, dialB sıkışma düğmesi, spring yay. Parçanın kendi spring, can, trim renkleri bunların yerine geçer.
  */
-const ROX = { shock: ['#303338', 0.33, 0.7], shockC: ['#e6ac42', 0.28, 0.8], shaft: ['#f0b254', 0.27, 0.7], dialB: ['#1763e6', 0.3, 0.7] };
+const ROX = { shock: ['#303338', 0.33, 0.7], shockC: ['#e6a43c', 0.27, 0.82], shaft: ['#e6a648', 0.27, 0.75], dialB: ['#1763e6', 0.3, 0.7] };
 export const SHOCK = {
   dhz2: { pack: 'shocks_rox', look: ROX }, hx2: { pack: 'shocks_rox', look: ROX }, hx: { pack: 'shocks_rox', look: ROX },
 };

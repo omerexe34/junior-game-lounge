@@ -14,7 +14,7 @@ import kiyafet from '../../assets/kart/kiyafet.webp';
 export const COLS = 8;
 export const DIZGI = {
   bisiklet: { bytes: bisiklet, w: 208, h: 156, ids: 'marti yoruk keci cakal poyraz sahin kartal taklaci firtina kackar ida'.split(' ') },
-  fork: { bytes: fork, w: 176, h: 132, ids: 'ma_rox40 ma_rox40_kor ma_welter ma_welter_ay ma_nordin ma_rox38 ma_rox38_kor ma_okapi ma_bombard ma_rox36 ma_sonnet ma_lance ma_sunrise ma_carnival ma_lance_dj ma_rox_dj ma_orj.tr36 ma_orj.dj34 ma_orj.en38 ma_orj.dh38 ma_orj.dh40'.split(' ') },
+  fork: { bytes: fork, w: 176, h: 132, ids: 'ma_rox40 ma_rox40_kor ma_welter ma_welter_ay ma_nordin ma_rox38 ma_rox38_kor ma_okapi ma_bombard ma_rox36 ma_sonnet ma_lance ma_sunrise ma_carnival ma_lance_dj ma_rox_dj ma_orj.tr36 ma_orj.dj34 ma_orj.en38 ma_orj.dh38 ma_orj.rox40'.split(' ') },
   shock: { bytes: shock, w: 176, h: 132, ids: 'am_super_yay am_rox_yay am_typhoon am_nordin am_super_hava am_rox_hava am_rox_mini am_orj.air am_orj.coil am_orj.airs'.split(' ') },
   brakes: { bytes: brakes, w: 176, h: 132, ids: 'br_tel br_h2 br_h4 br_cipher br_magma br_pro br_pro_mor'.split(' ') },
   tires: { bytes: tires, w: 176, h: 132, ids: 'ti_std ti_kaldirim ti_kaldirim_s ti_dirt ti_dh ti_spear ti_tan ti_molly'.split(' ') },

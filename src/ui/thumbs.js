@@ -14,7 +14,7 @@ export const hasPicture = id => !!AT[id];
 export const warmThumbs = () => { for (const g in DIZGI) sheet(g); };
 /** Açılmış dizgiler 13 MB tutar: dükkândan çıkınca bırakılır. */
 export function freeThumbs() { for (const g in SHEET) { SHEET[g].then(b => b?.close()); delete SHEET[g]; } }
-/** Ürünün kart resmi (span.thumb). Resim dizgisi ilk istendiğinde açılır, gelince yerine çizilir. Fabrika parçasının kimliğinde modeli de yazar ('ma_orj.dh40', models/bike-kit.js pictureOf). */
+/** Ürünün kart resmi (span.thumb). Resim dizgisi ilk istendiğinde açılır, gelince yerine çizilir. Fabrika parçasının kimliğinde modeli de yazar ('ma_orj.rox40', models/bike-kit.js pictureOf). */
 export function thumb(id) {
   const at = AT[id], item = byId[id.split('.')[0]]; if (!at) return h('span.thumb', null, h('b', null, t(item.name)));
   const [g, x, y] = at, p = item.slot === 'bike' ? 12 : 0, w = DIZGI[g].w, k = DIZGI[g].h - 2 * p, c = h('canvas', { width: w, height: k, 'aria-hidden': 'true' }); // p: bisikletin altındaki ve üstündeki boşluk kırpılır
