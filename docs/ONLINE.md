@@ -120,6 +120,16 @@ Tek haritada yüzlerce kişi. Kaç kişilik olduğu sunucunun ayarıdır (kiral�
 - **Hat.** En yakın sekizin her durumu, ötekilerin üçte biri, 120 metreden uzağın dörtte biri gider. Telefon başına iniş 6 KB/sn dolayındadır, şehir büyüyünce artmaz (yalnız noktalar: 300 kişide 0,6 KB/sn).
 - **Yalnız süren** de iki saniyede bir yerini yazar: sunucu kime yaklaştığını bilsin.
 - **Yarış.** Hattın başındaki 90 metrede ve önerenin 60 metre çevresinde duranlar çağrılır, en çok 16 kişi; kimse yoksa `nobody`. Aynı anda birkaç yarış sürebilir. Katılmayan bir şey görmez.
+**300 kişi neye mal olur** (26 Aralık, `server/yuk.mjs 300 --sure 300 --sehir hat | meydan`, beşer dakika; sürerler, kopup dönerler, yarışırlar, kayıt yollarlar. Gecikmeye internet yolu girmez, bilgisayar o sırada başka işlerle doluydu):
+
+| | İşlemci (tek çekirdeğin) | Bellek | Telefon başına inen / çıkan | Toplam ağ | Görünme gecikmesi p50 / p95 / p99 |
+|---|---|---|---|---|---|
+| haritaya dağılmış | %11 | 157 MB | 5,4 / 0,8 KB/sn | 15 Mbit/sn | 48 / 100 / 127 ms |
+| hepsi 60 metrelik meydanda | %12 | 164 MB | 6,5 / 0,8 KB/sn | 18 Mbit/sn | 49 / 89 / 100 ms |
+| Caddy ile, `wss` (20 sn) | %12, Caddy %9 | 156 + 114 MB | 5,4 / 0,8 KB/sn | 15 Mbit/sn | 60 / 125 / 153 ms |
+
+Üç kat pay ile: bir çekirdeğin %65'i, 1 GB'tan az bellek, 55 Mbit/sn. Trafik: dolu şehir saatte 7 GB, gece gündüz hiç boşalmasa ayda 5 TB, olağanı (ortalama üçte bir dolu) 1,7 TB. Öneri: **2 çekirdek, 4 GB (2 GB yeter), ayda en az 5 TB.** İşlemci sürücü sayısıyla düz artar, tek süreç tek çekirdektir: ikincisi Caddy, yedek ve sistem içindir.
+
 - **Eskiyle uyum.** Şehri bilmeyen oyun yeni sunucuda 16 kişilik açık odaya girer; şehri bilen oyun eski sunucuda da öyle. İkisi de sınanır. Haritanın sürümü başka olanlar zaten aynı yerde süremez.
 
 ## HTTP
@@ -356,7 +366,18 @@ Bir telefon saniyede yakında 6,2, uzakta 3,2, dururken 0,7, odada yalnızken 0,
 | 8 kişi, 4 saat | 507 bin (714) | %25 (36) | yetmez | 1 843 |
 | 16 kişi, 8 saat | 2 milyon | %100 | yetmez | 3 686 |
 
-Bedava ev günde yaklaşık 125 sürücü saatine yeter: her gün dört saat oynayan 30 kişi. Konuşma ayrıca sayılır: hiç susmadan konuşan bir saatte 20 bin ileti (hakkın %1'i) ve 9 MB yollar; dört arkadaşın bir saatlik olağan sohbeti (toplam bir kişilik söz) hakkın %1'i, telefon başına en çok 9 MB indirmedir. Gidenler sayılmaz. İşlemci sınır değildir (160 sürücü bir çekirdeğin onda birinden azını kullanır). Bunu aşınca ya da 1'e 1 sayıldığı görülürse kiralık sunucuya geçilir; önce `isci.js` `PACK` 3 yapılabilir (ileti üçte bire iner, gecikme bir 76 ms daha artar).
+**Açık şehir bedava evde.** Şehirde telefon üç durumu bir iletide yollar (`CITY_PACK`): yakında saniyede 4,2 ileti, yalnız sürerken 0,8, dururken 0,6. Yukarıdaki karışımla sürücü saati 10 bin iletidir, günün hakkı 190 sürücü saatine yeter:
+
+| Şehirde aynı anda | Günün hakkı ne kadar sürer |
+|---|---|
+| 8 kişi | bütün gün |
+| 45 kişi | 4 saat |
+| 64 kişi (bu evin sınırı, `CITY`) | 3 saat, hiç durmadan yan yana sürülürse 2 |
+| 300 kişi | 40 dakika, hiç durmadan yan yana sürülürse 26 |
+
+Sınır işlemci değildir (64 sürücü bu bilgisayardaki motorda bir çekirdeğin %4'ü), gelen iletidir. 300 kişi saniyede 1 250 ileti yazar; tek nesnenin saniyede bin istek dolayındaki yumuşak sınırı da aşılır (bu sınır belgeden yeniden doğrulanamadı, oturumun ağı Cloudflare'in belgelerine kapalıydı). Yani 300 kişilik şehrin yeri kiralık sunucudur.
+
+Kodlu odalarda bedava ev günde yaklaşık 125 sürücü saatine yeter: her gün dört saat oynayan 30 kişi. Konuşma ayrıca sayılır: hiç susmadan konuşan bir saatte 20 bin ileti (hakkın %1'i) ve 9 MB yollar; dört arkadaşın bir saatlik olağan sohbeti (toplam bir kişilik söz) hakkın %1'i, telefon başına en çok 9 MB indirmedir. Gidenler sayılmaz. İşlemci sınır değildir (160 sürücü bir çekirdeğin onda birinden azını kullanır). Bunu aşınca ya da 1'e 1 sayıldığı görülürse kiralık sunucuya geçilir; önce `isci.js` `PACK` 3 yapılabilir (ileti üçte bire iner, gecikme bir 76 ms daha artar).
 
 ## Sınırlar ve denetim
 Durum: haritanın çok dışı atılır, saati 2,5 saniyeden çok şaşan durum o ana çekilir. İleti: saniyede 4 yazılı (birikimi 24), beş saniyede 600'den çok ileti bağlantıyı kapatır (bulutta daha dar), oda kodu üç saniyede bir denenir (birikimi 40, adres başına). İki saniyede bir yoklanır; yanıtı 2,5 saniye geciken telefona durum yollanmaz, 12 saniye susan kopmuş sayılır. 15 dakika kımıldamayan çıkarılır.

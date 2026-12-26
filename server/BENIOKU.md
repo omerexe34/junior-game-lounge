@@ -21,7 +21,10 @@ Sunucunun adresini telefonun tarayıcısında aç (adresi Claude'a sor, oyunda �
 | 2 arkadaş, 1 saat | yüzde 2 |
 | 4 arkadaş, 3 saat | yüzde 10 |
 | 8 arkadaş, 4 saat | yüzde 25 |
-| 30 kişi, 4 saat | hepsi |
+| 30 kişi, 4 saat (kodlu odalarda) | hepsi |
+| açık şehirde 45 kişi, 4 saat | hepsi |
+
+Bedava sunucuda açık şehir 64 kişiliktir. 300 kişilik şehir için kiralık sunucu gerekir.
 
 Hak her gece **03:00**'te (Türkiye saati) baştan başlar.
 
