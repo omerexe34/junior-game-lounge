@@ -23,8 +23,8 @@ export const transferXp = (difficulty, n) => (n === 0 ? 45 : 6) * difficulty;
 /** Transferin taban ödülü yalnız zorluğundan gelir; hat inerken yoldan toplandığı için hattın ödülünün yanında küçüktür. Arayüz de ödülü buradan okur. */
 export const TRANSFER_PAY = [0, 80, 150, 250, 400, 600];
 export const transferBase = t => TRANSFER_PAY[clamp(t.difficulty || 1, 1, 5)];
-/** Art arda FARKLI transferler; len zincirdeki transfer sayısı (2 ve üstü). */
-export const chainPay = (difficulty, len) => (len < 2 ? 0 : 10 * difficulty * Math.min(5, len - 1));
+/** Merdivenden merdivene zincirin bütün ödülü; n halka sayısı. Tek halkayı transfer zaten öder, uzadıkça her halka öncekinden çok getirir. */
+export const stairPay = n => Math.min(300, 3 * (n - 1) * (n + 3));
 
 /** Hattın ödülü. prev: önceki en iyi madalya, runs: daha önce kaç kez inildi, gold: altın süresi (uzun hattın tekrarı daha çok öder). -> { base, bonus, money, xp } */
 export function linePay(medal, prev, runs, gold = 50) {

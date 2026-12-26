@@ -14,7 +14,7 @@ export function contrast(a, b) { const l = Math.abs(lum(a) - lum(b)); _a.set(a);
 const mix = (a, b, t) => '#' + _a.set(a).lerp(_b.set(b), t).getHexString();
 
 /** İç boru kaplamaları. */
-export const TUBE = { siyah: ['#232428', 0.17, 0.90], altin: ['#a56c28', 0.26, 1], sari: ['#c0914a', 0.30, 1], krom: ['#d5d9dc', 0.10, 1] };
+export const TUBE = { siyah: ['#232428', 0.17, 0.90], altin: ['#ac7d3c', 0.29, 0.9], sari: ['#c0914a', 0.30, 1], krom: ['#d5d9dc', 0.10, 1] };
 /**
  * Bisiklet başına donanım rengi; verilmeyen boyadan türetilir. finish: fabrika boyasının yüzeyi ('satin' ipek mat, 'ipek' ipek mat altında ince metal, 'matte', 'flake' simli, 'candy' sim üstünde saydam renk, 'metal' çıplak metal, 'krom' ayna gibi kaplama; yoksa parlak vernik),
  * tube: iç boru, lowers: alt bacak ('paint' kadronun kendi rengi), ink: üstündeki yazı, spring: yay, trim: amortisörün eloksal halkaları, pop: mafsal kapakları ve kelepçe, grip, hub, nipple, pedal, lever: verilmezse siyah.
@@ -25,7 +25,7 @@ export const STYLE = {
   kartal: { finish: 'candy', tube: 'altin', lowers: 'paint', ink: '#ffffff', spring: '#f4f4f0', trim: '#c20f1c', pop: '#1b1c1f' },
   sahin: { tube: 'altin', lowers: '#17181b', spring: '#2a2c31', pop: null },
   poyraz: { finish: 'candy', tube: 'altin', lowers: 'paint', ink: '#f4f6fa', trim: '#8f939a', pop: '#1b1c1f' },
-  kackar: { tube: 'altin', lowers: '#17181b', pop: '#c8ccd0' },
+  kackar: { finish: 'flake', tube: 'altin', lowers: '#4d0a3a', ink: '#ff7a66', pop: '#c8ccd0' },
   taklaci: { tube: 'siyah', lowers: '#f2f4f4', pop: '#c8ccd0', crank: '#ccd1d5' },
   marti: { tube: 'siyah', lowers: 'paint', pop: '#26282c', rim: '#e9ecef' },
   yoruk: { finish: 'ipek', tube: 'altin', lowers: '#ecdcb4', ink: '#0a5237', pop: '#1b1c1f' },

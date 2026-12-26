@@ -18,7 +18,7 @@ const vol = v => { v = clamp(+v || 0, 0, 1); return v * v * 1.25; };
 export function createEngine(ctx, bus, state, o) {
   const M = createMixer(ctx, o), ride = createRide(M, o.bike), music = createMusic(M, state.seed), amb = createAmbience(M), sound = state.vol; let duck = 1, heat = 0, combo = 0, late = 0, up = false, open = 0;
   state.note = music.note; state.bike = o.bike; const shots = createShots(M, bus, state); // ödül sesleri müziğin o anki perdesinden çalar
-  bus.on('combo', e => { combo = e.state === 'add' ? sat((e.total * e.mult) / 2500) * 0.6 + 0.15 : 0; }); bus.on('transfer', () => { heat = Math.min(1, heat + 0.35); });
+  bus.on('combo', e => { combo = e.state === 'add' ? sat((e.total * e.mult) / 2500) * 0.6 + 0.15 : 0; }); bus.on('transfer', () => { heat = Math.min(1, heat + 0.35); }); bus.on('chain', e => { if (e.phase === 'link') heat = Math.min(1, heat + 0.1 * Math.min(4, e.n)); });
   const musicVol = () => (state.other ? 0 : vol(sound.music) * 0.95); M.sound.value = vol(sound.sound); M.musicVol.value = musicVol();
   function cues(view) {
     const C = view?.cues; if (!C?.n) return; const e = view.camera?.matrixWorld?.elements, c = view.camera?.position;

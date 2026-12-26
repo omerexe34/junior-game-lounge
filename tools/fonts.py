@@ -23,7 +23,7 @@ OUT = ROOT / 'src' / 'fonts'
 ASCII = ''.join(map(chr, range(0x20, 0x7F)))
 TURKISH = 'ÇĞİÖŞÜçğıöşüÂÎÛâîû'
 LOANS = 'ÀÁÄÈÉÊÑàáäèéêñóôß'  # yer ve kişi adları
-SIGNS = '\u00a0\u00ad·×÷°±²³½«»‘’“”–—…•‹›€−←↑→↓≈≤≥©®™§'
+SIGNS = '\u00a0\u00ad·×÷°±²³½«»‘’“”–—…•‹›€−←↑→↓≈≤≥∞©®™§'
 COIN = 0xE000  # oyunun parası: src/i18n/index.js coins()
 FACES = [  # çıktı, kaynak, süs özellikleri
     ('asap-condensed-500', 'asap-condensed/500Medium/AsapCondensed_500Medium.ttf', ['kern', 'liga', 'locl', 'tnum', 'ccmp']),
