@@ -256,7 +256,7 @@ Oyun hat hat oynanır: tepede yuvarlanarak başla, in, sonuç kartı, "Yukarı �
 - **Garajın kendi piksel sınırı vardır** (`quality.js` `roomPixels`: 3 milyon, belleği az telefonda 2,2 ve 1,5; `tempo.js` `hall()`). Oda sürüşün 1,6 katı netlikle açılır, ekran kartı yetiştikçe 0,35 sn'de bir %12 büyür: orta telefonlar 1-3 saniyede ekranın kendi pikselindedir. Çıkınca sürüş bıraktığı netlikle sürer.
 - **Sürüşün sınırı ölçüden çıkar** (`ridePixels`): gündüz bir karesi 9,5 ms'yi aşmayacak kadar, en az 1,2, en çok 2,6 milyon. Bir hıza daha önce yetişememiş telefonda (`memo.tries`) sınır 1,2'de kalır.
 - **Model düzeyi** (`bike.js`, `rider.js` `LEVEL` [garaj, sürüş]): mid 0/2, low 1/2, lean 1/3. Düzey 1'in 100 bin üçgeni takip mesafesinde 2'den ayırt edilemez, güçlü telefonda da kullanılmaz; o güç piksele gider.
-- Pikselin üçte ikisinden ince tel köşe gölgelendiricisinde kalınlaşır (`lite-model.js`, tür 0,5): kopuk nokta ve pırıltı yok. Yakın kumaşta (1024'lük atlas) örgü kırışık haritasına tuvalde işlenir, pikselde bedeli yoktur.
+- Pikselin beşte dördünden ince tel köşe gölgelendiricisinde kalınlaşır (`lite-model.js`, tür 0,5): kopuk nokta ve pırıltı yok. Yakın kumaşta (1024'lük atlas) örgü kırışık haritasına tuvalde işlenir, pikselde bedeli yoktur.
 
 Orta telefon 60, zayıf telefon 30 kare. Kare başına çöp üretme yok (Vector3'leri ve dizileri yeniden kullan). `quality = {level, shadows, shadowSize, dpr, px, foliage:0..1, far}`.
 - Eşyanın uzak hâli (`kit-props.js`, `kit-plants.js`): `far: true` diyen türün `build(S, far)`'ı elle yontulmuş sade sürümü de verir (`far2`: en uzaktaki, `far === 2`); ötekilerinki `kit-lod.js` ile türetilir. Türetirken ince ayak, direk ve tel düşer: uzaktan eksik görünecek eşyaya `far` yazılır.
