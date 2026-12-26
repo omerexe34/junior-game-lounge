@@ -2,7 +2,7 @@
 import { dark, grain, inkOn, light, lum, mix } from './boya.js';
 
 const model = i => i.model || (i.id?.startsWith('sh_dh') ? 'dh' : i.id?.startsWith('sh_flat') ? 'flat' : i.id?.startsWith('sh_bez') ? 'bez' : 'spor');
-const SOLE = { spor: i => ['#f3eddf', '#b07a45'], bez: i => [i.colors[1], '#a9743f'], flat: i => [lum(i.colors[1]) > 0.75 ? '#b98a55' : i.colors[1], '#a3713e'], dh: i => ['#24262a', '#a3713e'] };
+const SOLE = { spor: i => ['#f3eddf', '#b07a45'], bez: i => [i.colors[1], '#a9743f'], flat: i => [lum(i.colors[1]) > 0.75 ? '#b98a55' : i.colors[1], '#a3713e'], dh: i => ['#2b2e33', '#8f6236'] };
 export default {
   pack: 'ayak', box: [0, 0.25, 0.5, 0.25],
   parts: (i, g) => {
@@ -27,8 +27,14 @@ export default {
     }
     if (topuk) { path(topuk); c.fillStyle = m === 'spor' ? dark(a, 0.1) : m === 'dh' ? '#0f1012' : low; c.fill(); edge(topuk); } // oyunda ayakkabının en çok topuğu görünür: rengi oradan okunur
     path(goz); c.fillStyle = m === 'bez' ? a : low; c.fill(); edge(goz); path(burun); c.fillStyle = m === 'bez' || m === 'spor' ? b : m === 'dh' ? '#0f1012' : low; c.fill(); if (m !== 'bez') edge(burun); else { path(burun); c.strokeStyle = dark(b, 0.35); c.lineWidth = 1.2 * K; c.stroke(); }
+    { // topuk oyuncunun hep gördüğü yerdir: ortada çekme şeridi, bileğin altında yumuşak gölge, fincanın üst kenarında ışık
+      const w = m === 'dh' ? 0 : 9, zt = topuk ? topuk : [[0.016, 220], [0.006, 92], [-0.016, 62], [-0.036, 36], [-0.058, 14], [-0.058, -14], [-0.036, -36], [-0.016, -62], [0.006, -92], [0.016, -220]]; c.lineCap = 'round';
+      if (w) { const g = c.createLinearGradient(X(-0.10), 0, X(-0.03), 0); g.addColorStop(0, b); g.addColorStop(1, dark(b, 0.12)); path([[-0.076, w * 0.9], [-0.034, w * 0.8], [-0.034, -w * 0.8], [-0.076, -w * 0.9], [-0.079, 0]]); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(0,0,0,.45)'; c.lineWidth = 1.1 * K; c.stroke(); }
+      c.beginPath(); zt.slice(1, -1).forEach(([z, t], k) => (k ? c.lineTo(X(z) + 1.6 * K, Y(t)) : c.moveTo(X(z) + 1.6 * K, Y(t)))); c.strokeStyle = light(a, 0.35); c.globalAlpha = 0.5; c.lineWidth = 1.1 * K; c.stroke(); c.globalAlpha = 1;
+      for (const [x0, x1, k] of [[-0.080, -0.030, 0.30], [0.030, -0.005, 0.18]]) { const q = c.createLinearGradient(X(x0), 0, X(x1), 0); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, `rgba(0,0,0,${k})`); c.fillStyle = q; c.fillRect(Math.min(X(x0), X(x1)), Y(46), Math.abs(X(x1) - X(x0)), Y(-46) - Y(46)); }
+    }
     path(meta.agiz); c.fillStyle = m === 'spor' ? b : m === 'dh' ? low : dark(a, 0.12); c.fill(); path([[0.010, 7], [0.010, -7], [-0.030, -7], [-0.030, 7]]); c.fillStyle = m === 'dh' || m === 'flat' ? b : inkOn(a); c.fill(); // dildeki etiket
-    for (const s of [1, -1]) { const q = c.createLinearGradient(0, Y(s * 104), 0, Y(s * 74)); q.addColorStop(0, 'rgba(60,48,34,.40)'); q.addColorStop(1, 'rgba(60,48,34,0)'); c.fillStyle = q; c.fillRect(0, Math.min(Y(s * 104), Y(s * 74)), U, Math.abs(Y(104) - Y(74))); } c.restore();
+    for (const s of [1, -1]) { const q = c.createLinearGradient(0, Y(s * 104), 0, Y(s * 74)); q.addColorStop(0, 'rgba(48,36,26,.62)'); q.addColorStop(0.45, 'rgba(60,48,34,.22)'); q.addColorStop(1, 'rgba(60,48,34,0)'); c.fillStyle = q; c.fillRect(0, Math.min(Y(s * 104), Y(s * 74)), U, Math.abs(Y(104) - Y(74))); } c.restore();
     // taban altı: altıgen dişler
     { const t = SOLE[m](i)[1]; c.save(); c.beginPath(); c.rect(U, H / 2, U, H / 2); c.clip(); c.fillStyle = dark(t, 0.28); c.fillRect(U, H / 2, U, H / 2); const r = 3.1 * K; c.fillStyle = light(t, 0.10); for (let y = H / 2, j = 0; y < H + r; y += r * 1.95, j++) for (let x = U + (j % 2) * r * 1.13; x < W + r; x += r * 2.26) { c.beginPath(); for (let k = 0; k < 6; k++) c.lineTo(x + Math.cos(k * 1.0472) * r * 0.86, y + Math.sin(k * 1.0472) * r * 0.86); c.fill(); } c.restore(); }
     // bilek bandı

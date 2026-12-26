@@ -67,8 +67,8 @@ const STYLE = {
     for (const key of ['onL', 'onR', 'arL', 'arR']) panel(c, M[key], W, H, p => {
       const m = p.m, front = key[0] === 'o', s = p.side, sw = Math.max(1.1, m * 0.0012), dash = DASH(m), X = (y, t) => { const d = at(p.dis, y), i = at(p.ic, y); return [d[0] + (i[0] - d[0]) * t, d[1] + (i[1] - d[1]) * t]; };
       if (front) {
-        poly(c, [X(0.93, -0.1), X(0.93, 0.30), X(0.80, 0.50), X(0.66, 0.30), X(0.60, -0.1)], b); poly(c, [X(0.81, 0.56), X(0.80, 0.515), X(0.655, 0.315), X(0.60, -0.1), X(0.575, -0.1), X(0.64, 0.35)], ink === '#17181a' ? '#17181a' : '#f1ebdc'); // kalçadan dizüstüne kama
-        poly(c, [X(0.43, -0.1), X(0.40, 0.42), X(0.20, 0.52), X(0.12, 0.40), X(0.12, -0.1)], b); poly(c, [X(0.43, 1.1), X(0.36, 0.86), X(0.13, 0.80), X(0.13, 1.1)], low);
+        poly(c, [X(0.93, -0.1), X(0.93, 0.30), X(0.80, 0.50), X(0.66, 0.30), X(0.612, -0.1)], b); poly(c, [X(0.81, 0.56), X(0.80, 0.515), X(0.655, 0.315), X(0.612, -0.1), X(0.592, -0.1), X(0.64, 0.35)], ink === '#17181a' ? '#17181a' : '#f1ebdc'); // kalçadan dizüstüne kama
+        poly(c, [X(0.422, -0.1), X(0.40, 0.42), X(0.20, 0.52), X(0.12, 0.40), X(0.12, -0.1)], b); poly(c, [X(0.43, 1.1), X(0.36, 0.86), X(0.13, 0.80), X(0.13, 1.1)], low);
         p.frame(0.505, () => { c.beginPath(); c.roundRect(-0.062, -0.088, 0.124, 0.176, 0.016); c.fillStyle = rib; c.fill(); c.strokeStyle = st; c.lineWidth = 0.0014; c.setLineDash([0.0034, 0.0022]); c.stroke(); c.setLineDash([]); c.fillStyle = light(rib, 0.16); for (let y = -0.078; y < 0.080; y += 0.0107) c.fillRect(-0.054, y, 0.108, 0.0042); });
         const nm = key === 'onL' ? 'STEPDOWN' : 'FREERIDE'; p.frame(0.275, () => { c.rotate(s * Math.PI / 2); word(c, nm, 0, 0.002, 0.028, { fill: ink, stroke: null, max: 0.19, skew: 0.16 }); }); p.frame(0.795, () => word(c, key === 'onL' ? '34' : 'DH', s * 0.066, 0, 0.026, { fill: inkOn(b), skew: 0.14, max: 0.05 }));
         line(c, p.cep, m * 0.005, '#0d0e10', { a: 0.85 }); if (p.fly) line(c, p.fly, sw, st, { dash, a: 0.7 });

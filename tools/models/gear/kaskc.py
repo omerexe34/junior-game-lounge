@@ -148,12 +148,47 @@ class Hiz(Acik):
         der, der2, delik = lambda p: yz(p) + .0018, lambda p: yz(p) + (.0075 if kat < 1 else .0088), lambda p: en_az(s.pencere(p), s.agiz(p)); once = [('kuyruk', lambda c, n: s.kuyruk(c) < 0), ('alt', lambda c, n: s.kusak(c) < 0)]
         if kat > 1: return [s.kusak, s.kuyruk, delik], once, [('kara', lambda c, n: (delik(c) < 0) & (yz(c) > -.004))]
         return [s.kusak, s.kuyruk, der, der2, s.yuva], once, [('yuva', lambda c, n: (s.yuva(c) < 0) & (s.ust(c) < -.0028) & (c[:, 2] > .05)), ('yuva', lambda c, n: der(c) < 0), ('kara', lambda c, n: der2(c) < 0)]
-    def siper(s, kat):
+    KOL = {1: [0, 1, 3.7, 4, 4.28, 4.82, 5]}; bos = staticmethod(lambda c, kat: c in (1, 4.28))  # orta düzeyde örülen siperlik (orgu): üstte yarık, kanatta pencere
+    ARA = staticmethod(lambda c: (.1385, .1680) if c < 4 else (.1190, .1580))
+    def siperlik(s, p, keep, kat):
+        if kat == 1: return orgu(s, p, keep, kat, *s.parca(kat))  # alandan sadeleşen ince levha burada kırık cam gibi tırtıklıydı
+        dok(p, keep, s.siper(kat), {**{k: ns for k, _, _, _, _, ns in SERI}}[keep], {**{k: hs for k, _, _, _, hs, _ in SERI}}[keep], ada=(6e-6, 2e-5, 6e-5)[kat], dikis=(3, 5, 20)[kat])
+    def parca(s, kat):
         ist = s.levha(kat, np.r_[np.arange(.066, .150, .007), np.arange(.150, .265, .012)], pch([(.070, 1.7800), (.112, 1.7665), (.125, 1.7622), (.142, 1.7605), (.170, 1.7603), (.200, 1.7585), (.230, 1.7545), (.262, 1.7490)]), pch([(.070, .0540), (.112, .0535), (.135, .0532), (.160, .0535), (.190, .0545), (.220, .0560), (.262, .0585)]),
             pch([(.070, .1040), (.084, .1015), (.100, .0985), (.125, .0935), (.150, .0880), (.175, .0830), (.205, .0780), (.235, .0735), (.262, .0700)]), pch([(.070, 1.6900), (.084, 1.6950), (.100, 1.6985), (.125, 1.7060), (.150, 1.7155), (.175, 1.7250), (.205, 1.7350), (.235, 1.7430), (.262, 1.7460)]), (.0185, .0215, .0330, .0032), (.108, .134), (.115, .158))
-        uc = Y.cokgen('ust', [(-.2, -.2), (.2, -.2), (.2, .2000), (.0760, .2260), (.0640, .2470), (.0480, .2560), (0, .2580), (-.2, .2580)], r=.0015); pen = Y.cokgen('yan', [(.1080, 1.7115), (.1290, 1.7430), (.1500, 1.7455), (.1700, 1.7420), (.1500, 1.7270), (.1280, 1.7155)], r=.002); yar = Y.cokgen('ust', [(.0165, .1390), (.0460, .1330), (.0450, .1560), (.0400, .1640), (.0165, .1700)], r=.002)
+        uc = Y.cokgen('ust', [(-.2, -.2), (.2, -.2), (.2, .2000), (.0760, .2260), (.0640, .2470), (.0480, .2560), (0, .2580), (-.2, .2580)], r=.0015); return ist, uc, Yazi(None, (0, 1.7575, .2000), (0, 0, 1), .0360, .108, 'siper', 'shellE', True)
+    def siper(s, kat):
+        ist, uc, yazi = s.parca(kat); pen = Y.cokgen('yan', [(.1080, 1.7115), (.1290, 1.7430), (.1500, 1.7455), (.1700, 1.7420), (.1500, 1.7270), (.1280, 1.7155)], r=.002); yar = Y.cokgen('ust', [(.0165, .1390), (.0460, .1330), (.0450, .1560), (.0400, .1640), (.0165, .1700)], r=.002)
         def oy(d, p): d = Y.cikar(np.maximum(d, uc(p)), pen(p)); return Y.cikar(d, np.maximum(yar(p), 1.735 - p[:, 1])) if kat < 2 else d
-        return s.plaka(kat, ist, oy, Yazi(None, (0, 1.7575, .2000), (0, 0, 1), .0360, .108, 'siper', 'shellE', True))
+        return s.plaka(kat, ist, oy, yazi)
+
+
+def orgu(s, p, keep, kat, ist, uc, yazi):
+    """Siperlik sıra sıra örülür: boyuna sütunlar levhanın katlarından geçer, uçları izin (iz) ve ucun (uc) tam çizgisinde biter. Kenar her düzeyde pürüzsüz tek çizgidir; aynı biçim alandan sadeleşince tırtıklı kalıyordu."""
+    z = np.array([a for a, _ in ist]); Z = np.arange(z[0], z[-1], .0005); G = PchipInterpolator(z, np.array([b for _, b in ist], float), axis=0)(Z); m = len(Z); us = lambda P, k: np.column_stack([P, np.full(len(P), Z[k])])
+    kol = s.KOL[kat]; C = np.full((len(kol), m, 3), np.nan)
+    for k in range(m):  # kanadın ucu, kesitin izden çıktığı yer
+        K_ = G[k, 4:]; b = np.r_[0, np.cumsum(np.hypot(*np.diff(K_, axis=0).T))]; w = np.linspace(0, b[-1], 160); Q = np.column_stack([np.interp(w, b, K_[:, 0]), np.interp(w, b, K_[:, 1])]); ic = np.flatnonzero(s.iz(us(Q, k)) < 0)
+        if len(ic): son = w[ic[-1]]; C[:, k] = us(np.array([G[k, int(c)] * (1 - c % 1) + G[k, min(int(c) + 1, 4)] * (c % 1) if c <= 4 else [np.interp(son * (c - 4), b, K_[:, 0]), np.interp(son * (c - 4), b, K_[:, 1])] for c in kol]), k)
+    def sutun(c):  # sütunun izde kalan boyu, eşit aralıklı sıralar; pencere katlar arasında tam sırada başlar ve biter
+        q = np.flatnonzero(np.isfinite(C[c, :, 0]) & (np.nan_to_num(s.iz(np.nan_to_num(C[c]))) < 0) & (uc(np.nan_to_num(C[c])) < 0)); a, b = q[0], q[-1]; d = [np.searchsorted(Z, t) for t in s.ARA(kol[c])]; n = ((2, 2, 4), (1, 1, 2), (1, 1, 2))[kat]
+        return np.r_[np.linspace(a, d[0], n[0] + 1)[:-1], np.linspace(d[0], d[1], n[1] + 1)[:-1], np.linspace(d[1], b, n[2] + 1)].round().astype(int), n
+    S = [sutun(c) for c in range(len(kol))]; n = S[0][1]; I = np.array([q for q, _ in S]); O = np.array([C[c, I[c]] for c in range(len(kol))])
+    dz = np.array([C[c, np.minimum(I[c] + 6, m - 1)] - C[c, np.maximum(I[c] - 6, 0)] for c in range(len(kol))]); dz = np.where(np.isfinite(dz), dz, [0, 0, 1.]); dz = Y.birim(dz.reshape(-1, 3)).reshape(dz.shape)
+    kes_ = lambda a, b: (lambda t: Y.birim(np.cross(dz[a] + dz[b], t)))(np.array([C[b, min(max(i, j), m - 1)] - C[a, min(max(i, j), m - 1)] for i, j in zip(I[a], I[b])])); yuz = lambda q: np.where(q[:, 1:2] < 0, -q, q); F = [yuz(np.nan_to_num(kes_(a, a + 1), nan=0.) + [0, 1e-6, 0]) for a in range(len(kol) - 1)]
+    kn = [i for i in range(len(kol)) if kol[i] > 4 and i < len(kol) - 1]; N = [(Y.birim(F[i - 1] + F[i]) if i in kn else F[i], Y.birim(F[i] + F[i + 1]) if i + 1 in kn else F[i]) for i in range(len(F))]  # kanat yuvarlak, ortadaki katlar keskin
+    orta = [Y.birim((F[max(i - 1, 0)] + F[min(i, len(F) - 1)])) for i in range(len(kol))]; kal = (KAL if kat < 2 else .0024) / 2; U, A = [O[i] + orta[i] * kal for i in range(len(kol))], [O[i] - orta[i] * kal for i in range(len(kol))]; bos = lambda i, j: s.bos(kol[i], kat) and n[0] <= j < n[0] + n[1]
+    def ser(R, G_, mat, uv=None):
+        for y in (1, -1): e = np.array([y, 1, 1]); q = [a * e for a in R]; p.add(K.strip(q, [a * e for a in G_]), mat, keep, w='head', uv=uv(np.vstack(q)) if uv else np.tile(BOS, (len(R) * len(R[0]), 1)))
+    for i in range(len(F)):
+        for a, b in [(0, n[0]), (n[0] + n[1], sum(n))] if bos(i, n[0]) else [(0, sum(n))]:
+            k = slice(a, b + 1); ser((U[i][k], U[i + 1][k]), (N[i][0][k], N[i][1][k]), 'shellE', yazi.uv if i == 0 and kat < 2 else None)
+            if kat < 2: ser((A[i][k], A[i + 1][k]), (-N[i][0][k], -N[i][1][k]), 'plastic')
+    def kenar(ij, dis): ser(*(lambda R: (R, [np.tile(dis, (len(ij), 1)) if np.ndim(dis) == 1 else dis] * 2))((np.array([U[i][j] for i, j in ij]), np.array([A[i][j] for i, j in ij]))), 'shellE')
+    L = len(kol) - 1; T = sum(n); on = [(i, T) for i in range(L + 1)]; q = np.array([O[i][T] for i, _ in on]); t = np.gradient(q, axis=0); kenar(on, Y.birim(np.column_stack([-t[:, 2], t[:, 0] * 0, t[:, 0]]))); yan = [(L, j) for j in range(T + 1)]; kenar(yan, Y.birim(np.cross(dz[L], orta[L]) * -1))
+    if kat < 1:
+        kenar([(i, 0) for i in range(L + 1)], np.array([0, .3, -1.])); i = kol.index(2); a, b = n[0], n[0] + n[1]
+        for ij, d in (([(i, j) for j in range(a, b + 1)], [1., 0, 0]), ([(i + 1, j) for j in range(a, b + 1)], [-1., 0, 0]), ([(i, a), (i + 1, a)], [0, 0, 1.]), ([(i, b), (i + 1, b)], [0, 0, -1.])): kenar(ij, np.array(d))
 
 
 # ---------------------------------------------------------------- onsoz: pürüzsüz, toplu kabuk; yanda petekli uzun bıçak pencere, tepede alından enseye inen iki oluk
@@ -216,33 +251,9 @@ class Onsoz(Acik):
         ist = s.levha(kat, np.r_[np.arange(.070, .154, .007), np.arange(.154, .257, .0115)], pch([(.070, 1.7780), (.110, 1.7680), (.126, 1.7640), (.145, 1.7640), (.170, 1.7650), (.200, 1.7640), (.230, 1.7605), (.256, 1.7555)]), pch([(.070, .0560), (.112, .0555), (.140, .0550), (.170, .0550), (.200, .0555), (.256, .0580)]),
             pch([(.070, .1040), (.090, .1000), (.110, .0940), (.135, .0910), (.165, .0880), (.200, .0845), (.230, .0815), (.256, .0785)]), alt, (.0160, .0195, .0390, .0026), (.108, .128), (.108, .132), karin=pch([(.110, .0085), (.150, .0065), (.200, .0045), (.256, .0035)]), dus=pch([(.110, .0132), (.135, .0110), (.165, .0080), (.200, .0052), (.256, .0040)]))
         uc = Y.cokgen('ust', [(-.2, -.2), (.2, -.2), (.2, .1660), (.0835, .1930), (.0765, .2130), (.0690, .2240), (.0565, .2315), (.0380, .2360), (.0180, .2378), (0, .2383), (-.2, .2383)], r=.0015)
-        return ist, uc, (.1400, .1690), Yazi(None, (0, 1.7640, .1960), (0, 0, 1), .0310, .093, 'siper', 'shellE', True)
-    def siperlik(s, p, keep, kat):
-        """Siperlik sıra sıra örülür: boyuna sütunlar levhanın katlarından geçer, uçları izin (iz) ve ucun (uc) tam çizgisinde biter. Kenar her düzeyde pürüzsüz tek çizgidir; aynı biçim alandan sadeleşince tırtıklı kalıyordu."""
-        ist, uc, delik, yazi = s.siper(kat); z = np.array([a for a, _ in ist]); Z = np.arange(z[0], z[-1], .0005); G = PchipInterpolator(z, np.array([b for _, b in ist], float), axis=0)(Z); m = len(Z); us = lambda P, k: np.column_stack([P, np.full(len(P), Z[k])])
-        kol = {0: [0, 1, 2, 3, 4, 4.25, 4.5, 4.75, 5], 1: [0, 1, 2, 3, 4, 4.5, 5], 2: [0, 2, 4, 5]}[kat]; C = np.full((len(kol), m, 3), np.nan)
-        for k in range(m):  # kanadın ucu, kesitin izden çıktığı yer
-            K_ = G[k, 4:]; b = np.r_[0, np.cumsum(np.hypot(*np.diff(K_, axis=0).T))]; w = np.linspace(0, b[-1], 160); Q = np.column_stack([np.interp(w, b, K_[:, 0]), np.interp(w, b, K_[:, 1])]); ic = np.flatnonzero(s.iz(us(Q, k)) < 0)
-            if len(ic): son = w[ic[-1]]; C[:, k] = us(np.array([G[k, c] if c <= 4 else [np.interp(son * (c - 4), b, K_[:, 0]), np.interp(son * (c - 4), b, K_[:, 1])] for c in kol]), k)
-        def sutun(c):  # sütunun izde kalan boyu, eşit aralıklı sıralar; pencere katlar arasında tam sırada başlar ve biter
-            q = np.flatnonzero(np.isfinite(C[c, :, 0]) & (np.nan_to_num(s.iz(np.nan_to_num(C[c]))) < 0) & (uc(np.nan_to_num(C[c])) < 0)); a, b = q[0], q[-1]; d = [np.searchsorted(Z, t) for t in delik]; n = ((2, 2, 4), (1, 1, 2), (1, 1, 2))[kat]
-            return np.r_[np.linspace(a, d[0], n[0] + 1)[:-1], np.linspace(d[0], d[1], n[1] + 1)[:-1], np.linspace(d[1], b, n[2] + 1)].round().astype(int), n
-        S = [sutun(c) for c in range(len(kol))]; n = S[0][1]; I = np.array([q for q, _ in S]); O = np.array([C[c, I[c]] for c in range(len(kol))])
-        dz = np.array([C[c, np.minimum(I[c] + 6, m - 1)] - C[c, np.maximum(I[c] - 6, 0)] for c in range(len(kol))]); dz = np.where(np.isfinite(dz), dz, [0, 0, 1.]); dz = Y.birim(dz.reshape(-1, 3)).reshape(dz.shape)
-        kes_ = lambda a, b: (lambda t: Y.birim(np.cross(dz[a] + dz[b], t)))(np.array([C[b, min(max(i, j), m - 1)] - C[a, min(max(i, j), m - 1)] for i, j in zip(I[a], I[b])])); yuz = lambda q: np.where(q[:, 1:2] < 0, -q, q); F = [yuz(np.nan_to_num(kes_(a, a + 1), nan=0.) + [0, 1e-6, 0]) for a in range(len(kol) - 1)]
-        kn = [i for i in range(len(kol)) if kol[i] > 4 and i < len(kol) - 1]; N = [(Y.birim(F[i - 1] + F[i]) if i in kn else F[i], Y.birim(F[i] + F[i + 1]) if i + 1 in kn else F[i]) for i in range(len(F))]  # kanat yuvarlak, ortadaki katlar keskin
-        orta = [Y.birim((F[max(i - 1, 0)] + F[min(i, len(F) - 1)])) for i in range(len(kol))]; kal = (KAL if kat < 2 else .0024) / 2; U, A = [O[i] + orta[i] * kal for i in range(len(kol))], [O[i] - orta[i] * kal for i in range(len(kol))]; bos = lambda i, j: kat < 2 and kol[i] == 2 and n[0] <= j < n[0] + n[1]
-        def ser(R, G_, mat, uv=None):
-            for y in (1, -1): e = np.array([y, 1, 1]); q = [a * e for a in R]; p.add(K.strip(q, [a * e for a in G_]), mat, keep, w='head', uv=uv(np.vstack(q)) if uv else np.tile(BOS, (len(R) * len(R[0]), 1)))
-        for i in range(len(F)):
-            for a, b in [(0, n[0]), (n[0] + n[1], sum(n))] if bos(i, n[0]) else [(0, sum(n))]:
-                k = slice(a, b + 1); ser((U[i][k], U[i + 1][k]), (N[i][0][k], N[i][1][k]), 'shellE', yazi.uv if i == 0 and kat < 2 else None)
-                if kat < 2: ser((A[i][k], A[i + 1][k]), (-N[i][0][k], -N[i][1][k]), 'plastic')
-        def kenar(ij, dis): ser(*(lambda R: (R, [np.tile(dis, (len(ij), 1)) if np.ndim(dis) == 1 else dis] * 2))((np.array([U[i][j] for i, j in ij]), np.array([A[i][j] for i, j in ij]))), 'shellE')
-        L = len(kol) - 1; T = sum(n); on = [(i, T) for i in range(L + 1)]; q = np.array([O[i][T] for i, _ in on]); t = np.gradient(q, axis=0); kenar(on, Y.birim(np.column_stack([-t[:, 2], t[:, 0] * 0, t[:, 0]]))); yan = [(L, j) for j in range(T + 1)]; kenar(yan, Y.birim(np.cross(dz[L], orta[L]) * -1))
-        if kat < 1:
-            kenar([(i, 0) for i in range(L + 1)], np.array([0, .3, -1.])); i = kol.index(2); a, b = n[0], n[0] + n[1]
-            for ij, d in (([(i, j) for j in range(a, b + 1)], [1., 0, 0]), ([(i + 1, j) for j in range(a, b + 1)], [-1., 0, 0]), ([(i, a), (i + 1, a)], [0, 0, 1.]), ([(i, b), (i + 1, b)], [0, 0, -1.])): kenar(ij, np.array(d))
+        return ist, uc, Yazi(None, (0, 1.7640, .1960), (0, 0, 1), .0310, .093, 'siper', 'shellE', True)
+    KOL = {0: [0, 1, 2, 3, 4, 4.25, 4.5, 4.75, 5], 1: [0, 1, 2, 3, 4, 4.5, 5], 2: [0, 2, 4, 5]}; bos = staticmethod(lambda c, kat: kat < 2 and c == 2); ARA = staticmethod(lambda c: (.1400, .1690))
+    def siperlik(s, p, keep, kat): orgu(s, p, keep, kat, *s.siper(kat))
 
 
 # ---------------------------------------------------------------- mahalle: yuvarlak kabuk, az sayıda büyük oval pencere, çıtçıtlı kısa güneşlik

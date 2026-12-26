@@ -94,7 +94,7 @@ def rampa(lv):
     yazi0 = lambda p: K.yazi_icinde(RAMPA_YAZI[0], p) > 0
     if lv == 3: renk.append(('dark', lambda p, n: (kose(p) < 0) & (p[:, 2] > .09)))
     kes = [ayrim, lambda p: bosluk(p) - .0018, lambda p: alt(p) - .0021, port_d, ense_, am, *ykes] + ([bant] if lv < 3 else []) + ([egz, ust_yarik, alt_yarik, file_, agz, kose_c, pen_ic, alin_] + ([kose, brn] if lv == 3 else []) if not yakin else [])
-    return [dict(f=kabuk, kutu=((0, 1.48, -.125), (.135, 1.80, .255)), h=h, hedef=(4300, 1560, 500)[lv - 1], renk=renk, kes=kes, etiket=etk, aci=14, ozel=None if yakin else lambda p: 1 + 4 * (am(p) < .003) + 3 * (np.abs(port_i(p)) < .004)), rampa_siper(lv, kutle)]
+    return [dict(f=kabuk, kutu=((0, 1.48, -.125), (.135, 1.80, .255)), h=h, hedef=(4300, 1560, 500)[lv - 1], renk=renk, kes=kes, etiket=etk, aci=14, ozel=None if yakin else lambda p: 1 + 4 * (am(p) < .003) + 3 * (np.abs(port_i(p)) < .004) + (6 * (np.abs(alin_(p)) < .004) + 4 * ((np.abs(pen_ic(p)) < .003) | (np.abs(agz(p)) < .003) | (np.abs(brn(p)) < .003)) if lv == 2 else 0)), rampa_siper(lv, kutle)]
 
 
 def rampa_siper(lv, kutle):

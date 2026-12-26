@@ -104,7 +104,7 @@ uniform sampler2D uArt, uSkin, uPat; in highp vec4 vUv; flat in vec4 vC, vK; fla
 void main() {
   vec3 base = vC.rgb * dot(vec4(texture(uPat, vUv.zw).rgb, 1.), vK); float see = vC.a;
   if (vI > 1.5 && vI < 2.5) base *= texture(uSkin, vUv.xy).rgb; else if (vI > .5) { vec4 a = vI > 2.5 ? lensArt(uArt, vUv.xy, 1. - abs(dot(normalize(vN), vV))) : texture(uArt, vUv.xy); float k = 1. - a.a; base = base * k + a.rgb; see *= k; }
-  vec3 c = lit(base, normalize(gl_FrontFacing ? vN : -vN), 0.); if (vI > 1.5 && vI < 2.5) { float b = max(1. - abs(sunAt - .06) * 3., 0.); c += base * uF[${F.light}].rgb * (vec3(.28, .065, .03) * (b * b * sunIn)); } // ten: ışığın döndüğü yerde kan rengi
+  vec3 c = lit(base, normalize(gl_FrontFacing ? vN : -vN), 0.); if (vI > 1.5 && vI < 2.5) { float b = max(1. - abs(sunAt - .06) * 3., 0.); c += base * uF[${F.light}].rgb * (vec3(.21, .05, .024) * (b * b * sunIn)); } // ten: ışığın döndüğü yerde kan rengi
   c = pkOut(c); float k = 1. - see; o = vec4(c * (k + c * see), k); // karışım ekran renginde olur: camın yansıması doğrusal büyüklüğüyle eklenir
 }`;
 

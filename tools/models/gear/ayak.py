@@ -24,10 +24,10 @@ SAFT = ([(.1735, .030, -.0350), (.1762, .080, -.0205), (.1752, .125, -.0160)], [
 FINCAN = [(0, .0820), (.018, .0810), (.036, .0735), (.052, .0590), (.066, .0430), (.078, .0300), (.0845, .0205)]  # topuk fincanının üst kenarı: (topuğun çevresinde yay, yükseklik), yarısı
 # yaka: (öndeki, yandaki, arkadaki yükseklik); taban: (kalınlık alt, üst), taşma; panel: (çokgen, yükseklik); saft: varsa kendi bilek gövdesi
 MODEL = {
-    'spor': {'yaka': (.108, .080, .112), 'taban': (-.012, .0165), 'tas': .0062, 'kama': .006, 'panel': [(BURUN, .0012), (TOPUK, .0016), (KUSGOZU, .0016)], 'sira': 6, 'burun': 0},
+    'spor': {'yaka': (.108, .080, .112), 'taban': (-.012, .0150), 'tas': .0062, 'kama': .006, 'panel': [(BURUN, .0012), (TOPUK, .0016), (KUSGOZU, .0016)], 'sira': 6, 'burun': 0},
     'bez': {'yaka': (.106, .077, .100), 'taban': (-.012, .0165), 'tas': .0066, 'kama': 0, 'panel': [(BURUN, .0024), (KUSGOZU, .0009)], 'sira': 6, 'burun': .002},
-    'flat': {'yaka': (.110, .084, .108), 'taban': (-.012, .0170), 'tas': .0056, 'kama': 0, 'panel': [(BURUN, .0017), (TOPUK, .0017), (KUSGOZU, .0017)], 'sira': 6, 'burun': .002},
-    'dh': {'yaka': (.142, .127, .147), 'saft': ([(.1735, .030, -.0350), (.1755, .080, -.0235), (.1752, .120, -.0190)], [(0, .078), (.4, .0815), (.7, .0790), (1, .078)], [(0, .100), (.4, .117), (.7, .109), (1, .104)]), 'taban': (-.012, .0180), 'tas': .0062, 'kama': 0, 'panel': [(BURUN, .0026), (TOPUK, .0028), (KUSGOZU, .0018)], 'sira': 4, 'burun': .003}}
+    'flat': {'yaka': (.110, .084, .108), 'taban': (-.012, .0140), 'tas': .0060, 'kama': 0, 'panel': [(BURUN, .0017), (TOPUK, .0017), (KUSGOZU, .0017)], 'sira': 6, 'burun': .002},
+    'dh': {'yaka': (.142, .127, .147), 'saft': ([(.1735, .030, -.0350), (.1755, .080, -.0235), (.1752, .120, -.0190)], [(0, .078), (.4, .0815), (.7, .0790), (1, .078)], [(0, .100), (.4, .117), (.7, .109), (1, .104)]), 'taban': (-.012, .0125), 'tas': .0060, 'kama': 0, 'panel': [(BURUN, .0026), (TOPUK, .0028), (KUSGOZU, .0018)], 'sira': 4, 'burun': .003}}
 
 
 def spring(z): return .011 * sm((z - .125) / .115) ** 1.4
@@ -58,7 +58,7 @@ def upper(o, g):
 def taban_ust(o, z): return o['taban'][1] + o['kama'] * sm((.06 - z) / .12) + (.0065 * sm((z - .160) / .045) if o['burun'] else 0) + .003 * sm((-.05 - z) / .04)  # tabanın üst kenarı
 def sole(o, far=False):
     """Taban: dış çizgi boyunca süpürülen basamaklı yan bant + düz alt yüz. -> yan ağ, alt ağ"""
-    lo = o['taban'][0]; C = fast._ring(outline(o['tas']).exterior.coords, .026 if far else .0085); C = C + (0 if not o['burun'] else .0010 * sm((C[:, 1:] - .15) / .04) * M.unit(C - [.172, .10])); n = len(C); d = M.unit(np.roll(C, -1, 0) - np.roll(C, 1, 0)); nn = np.stack([d[:, 1], -d[:, 0]], 1); nn *= np.sign((nn * (C - C.mean(0))).sum(1).mean())
+    lo = o['taban'][0]; C = fast._ring(outline(o['tas'] + (.0020 if far else 0)).exterior.coords, .026 if far else .0085); C = C + (0 if not o['burun'] else .0010 * sm((C[:, 1:] - .15) / .04) * M.unit(C - [.172, .10])); n = len(C); d = M.unit(np.roll(C, -1, 0) - np.roll(C, 1, 0)); nn = np.stack([d[:, 1], -d[:, 0]], 1); nn *= np.sign((nn * (C - C.mean(0))).sum(1).mean())
     prof = lambda up: [(-.0052, lo), (-.0012, lo + .0004), (.0004, lo + .0024), (.0010, lo + .0072), (-.0004, lo + .0082), (-.0004, lo + .0094), (.0004, lo + .0104), (-.0004, up - .0062), (-.0014, up - .0054), (-.0004, up - .0046), (-.0008, up - .0014), (-.0024, up - .0001), (-.0110, up - .0003)] if not far else [(-.0010, lo), (.0006, lo + .003), (-.0006, up - .001), (-.0110, up)]
     V, N, T, m = [], [], [], 0
     rows = []
@@ -124,7 +124,7 @@ def shoe(H, name):
     pay = .0030 * sm((collar(o, deri[0]) - deri[0][:, 1] - .001) / .007) * (1 - sm((deri[0][:, 2] - .045) / .03)) * (sm((deri[0][:, 1] - fincan(yay(deri[0])) - .002) / .012) if high else 1); deri = (deri[0] + deri[1] * pay[:, None], *deri[1:])  # 3. düzeyde bilek çevresi biraz bol: çorap seyrek deriyi delmez
     if high: kayis, kuv = bant(base); pay_ = .0045 * (1 - sm((cKDTree(kayis[0].reshape(31, 7, 3)[:, 2:5].reshape(-1, 3)).query(deri[0])[0] - .007) / .005)); deri = (deri[0] - deri[1] * pay_[:, None], *deri[1:])  # bandın altı içeride: seyrek deri bandı delmez
     for k, e, q in ((3, 0, acik), (5, 1e-6, deri)): add((q[0] + e, *q[1:]), 'leather', k, uv_top(q[0])); add((ic[0] + e, *ic[1:]), 'liner', k, uv_top(ic[0]))
-    for far, kp in ((False, 1), (True, 4)): side, alt = sole(o, far); add(side, 'sole', kp); add(alt, 'soleB', kp, uv_sole(alt[0]))
+    for far, kp in ((False, 1), (True, 4)): side, alt = sole(o, far); dis, orta_ = split(side, side[0][:, 1] - spring(side[0][:, 2]) - o['taban'][0] - (.0070 if far else .0088)); add(orta_, 'sole', kp); add(dis, 'soleB', kp, uv_sole(dis[0])); add(alt, 'soleB', kp, uv_sole(alt[0]))
     # dil: açıklığın altından çıkıp ağzın üstüne taşar
     cx = lambda z: np.interp(z, Z, CX); yf = o['yaka'][0]; zt = np.linspace(.138, .038 if not high else .032, 12); P = np.stack([cx(zt), np.interp(zt, Z, TOP) + spring(zt) + .02, zt], 1); P, N = drape(base, P, .0006); P -= N * (.0062 * sm((zt - .116) / .016))[:, None]; tip = P[-1] + M.unit(P[-1] - P[-2])[None] * np.array([[.006], [.012], [.0175 if not high else .030]]); P = np.vstack([P, tip]); w = np.r_[np.linspace(.016, .0240, 12), .0250, .0245, .0200]
     poly = shapely.Polygon(np.r_[np.c_[w, np.arange(15)], np.c_[-w, np.arange(15)][::-1]]).buffer(.0); from scipy.interpolate import CubicSpline as CS; cs = CS(np.arange(15), P); Tn = M.unit(np.gradient(P, axis=0)); Nt = M.unit(np.cross(Tn, [1.0, 0, 0])); Nt *= np.sign(Nt[:, 1:2] + Nt[:, 2:3]); cn = CS(np.arange(15), Nt); bend = lambda q: cs(np.clip(q[:, 1] * 14, 0, 14)) + (q[:, 1:2] * 14 - np.clip(q[:, 1:2] * 14, 0, 14)) * (P[-1] - P[-2]) + np.stack([q[:, 0], 0 * q[:, 0], 0 * q[:, 0]], 1) - M.unit(cn(np.clip(q[:, 1] * 14, 0, 14))) * (13.0 * q[:, :1] ** 2 + 110.0 * (1 - sm((q[:, 1:2] * 14 - (10.4 if high else 8)) / (2.6 if high else 4))) * np.maximum(np.abs(q[:, :1]) - .015, 0) ** 2); pl = shapely.affinity.scale(poly, 1, 1 / 14, origin=(0, 0)); pl2 = pl
