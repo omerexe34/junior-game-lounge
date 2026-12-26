@@ -82,7 +82,7 @@ Gecikmeyi azaltan ayrıntı: odanın vuruşu `(saat - tick.at) % tick.every == 0
 Telefonun hattı yavaşsa sunucu durumu biriktirmez, atlar. Oyun da `socket.bufferedAmount` büyükse durum yollamasın.
 
 ### Saat ve gün
-`createClock()`: bağlanınca 100 ms arayla dört `ping()`, sonra beş saniyede bir. `clock.now()` sunucunun saatidir (ms); durumların `t`'si, yarışın `at`'i ve odanın günü onunla okunur. Odanın günü `hourAt(room.hour, clock.now() - room.at)`; oyun bunu `env.setHour(saat, true)` ile saniyede bir uygular, odadan çıkınca `env.setHour(null)`.
+`createClock()`: bağlanınca 100 ms arayla dört `ping()`, sonra beş saniyede bir. Yarış sayımı başlayınca `line.sync()` üç soru daha sorar ve düzeltmeyi yumuşatmadan uygular: ışıklar her telefonda aynı anda yansın. `clock.now()` sunucunun saatidir (ms); durumların `t`'si, yarışın `at`'i ve odanın günü onunla okunur. Odanın günü `hourAt(room.hour, clock.now() - room.at)`; oyun bunu `env.setHour(saat, true)` ile saniyede bir uygular, odadan çıkınca `env.setHour(null)`.
 
 ### Yarış
 `race { id, phase, by, gates, until | at, riders }`. `by`: önerenin yeri. `riders`: `{ s, id, name, g, ms, fine, end, out, best, rank }`; `g` geçtiği son kapı, `end` bitirdi, `out` neden bitirmedi (`left` bıraktı, `lost` koptu, `time` süre doldu, `void` sonuç inandırıcı değil), `best` kendi rekoru, `rank` dünyadaki sırası.

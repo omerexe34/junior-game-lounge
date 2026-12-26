@@ -102,7 +102,7 @@ export function createOnline({ store, bus, built = '', pointer, reach, map, wear
   /* ---- Yarış ---- */
   const mine = () => race?.riders.find(q => q.s === room?.seat) || null, since0 = fine => Math.max(0, Math.round(clock.now() - race.at)) + fine;
   function take(r, reason) {
-    const was = race; race = r; if (was || r) tell('race', { race: r, was, why: reason }); if (!ended) return; const q = mine();
+    const was = race; race = r; if (r?.phase === 'count' && was?.at !== r.at) line.sync(); if (was || r) tell('race', { race: r, was, why: reason }); if (!ended) return; const q = mine();
     if (!r || r.at !== ended.at || !q || q.end || q.out) ended = null; else if (r.phase === 'run') line.send({ t: 'end', ms: ended.ms, fine: ended.fine }); // bitiş yolda kalmıştı
   }
 

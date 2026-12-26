@@ -20,9 +20,9 @@ export default async h => {
     for (let tur = 1; tur <= 2; tur++) {
       await Promise.all(pages.map(p => p.evaluate(() => { __game.anlar.length = 0; }))); if (tur === 1) { await pages[0].evaluate(() => { __game.ui.open('pause'); [...document.querySelectorAll('.katli')].find(b => b.offsetParent).click(); }); } else await pages[1].evaluate(() => __game.together.propose(__game.together.last));
       for (const p of pages) await p.waitForFunction('__game.anlar.some(a => a[0] === 0)', null, { timeout: 60000, polling: 100 });
-      const L = await Promise.all(pages.map(p => p.evaluate(() => { const g = __game, P = g.P.pos; return { anlar: g.anlar, x: P.x, z: P.z, ekran: g.ui.screen || 'sürüş', faz: g.net.race.phase, kisi: g.net.race.riders.length }; })));
+      const L = await Promise.all(pages.map(p => p.evaluate(() => { const g = __game, P = g.P.pos; return { anlar: g.anlar, x: P.x, z: P.z, ekran: g.ui.screen || 'sürüş', saat: g.net.clock.now() - (performance.timeOrigin + performance.now()), yol: g.net.clock.rtt, faz: g.net.race.phase, kisi: g.net.race.riders.length }; })));
       for (const n of [3, 2, 1, 0]) { const T = L.map(l => l.anlar.find(a => a[0] === n)?.[1]), min = Math.min(...T); console.log(`tur ${tur} ${n || 'yeşil'}: ` + T.map(t => (t - min).toFixed(0) + ' ms').join(' · ')); }
-      console.log('yarışta', L[0].kisi, 'ekranlar', L.map(l => l.ekran).join(' '), 'aralar', L.map((l, i) => Math.hypot(l.x - L[(i + 1) % N].x, l.z - L[(i + 1) % N].z).toFixed(1)).join(' ')); await nap(1500); await Promise.all(pages.map(p => p.evaluate(() => __game.together.quit()))); await nap(2500);
+      console.log('saatlerin farkı', L.map(l => (l.saat - L[0].saat).toFixed(0) + ' ms (yol ' + l.yol.toFixed(0) + ')').join(' · ')); console.log('yarışta', L[0].kisi, 'ekranlar', L.map(l => l.ekran).join(' '), 'aralar', L.map((l, i) => Math.hypot(l.x - L[(i + 1) % N].x, l.z - L[(i + 1) % N].z).toFixed(1)).join(' ')); await nap(1500); await Promise.all(pages.map(p => p.evaluate(() => __game.together.quit()))); await nap(2500);
     }
   } finally { for (const c of extra) await c.close().catch(() => {}); await app.close(); }
 };
