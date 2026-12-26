@@ -1,7 +1,8 @@
 /** Kasa: mağazada ödenen Coin ne kaybolur ne iki kez verilir. Kabuk sahtedir (Shop.java'nın sözleşmesi), sunucu gerçek değildir (gerçeği tests/online-satis.test.mjs). */
 import test from 'node:test'; import assert from 'node:assert/strict'; import { createHash } from 'node:crypto';
 import { createBus } from '../src/core/events.js'; import { STARTER } from '../src/data/market.js'; import { START_MONEY, createStore } from '../src/game/store.js'; import { PRODUCTS, createTill, receiptOf } from '../src/game/till.js';
-const mem = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; }, tick = () => new Promise(r => setTimeout(r, 2)), P60 = START_MONEY + 80000; // ilk paket iki kattır
+const mem = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; }, tick = async () => { for (let i = 0; i < 4; i++) { await new Promise(r => setTimeout(r, 1)); await crypto.subtle.digest('SHA-256', new Uint8Array(1)); } }, P60 = START_MONEY + 80000; // ilk paket iki kattır
+// tick özet de bekler: kasa makbuzun özetini ayrı iş parçacığında alır, yoğun bilgisayarda birkaç milisaniye yetmez.
 let nth = 0; const E = f => async () => { try { await f(); } finally { delete globalThis.JFNative; delete globalThis.JFHost; delete globalThis.document; } };
 
 /** Google Play'in yerine: ödenen alım tüketilene dek durur, uygulama ölse de. */
