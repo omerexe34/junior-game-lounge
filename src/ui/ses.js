@@ -21,7 +21,7 @@ export function createVoiceUI(ctx) {
   }
   function draw() {
     const v = V(); if (!v) return; const s = v.state, q = s === 'ask' && !['open', 'count', 'run'].includes(ctx.net.race?.phase); for (const f of mics) f(s, q); if (ask.hidden === q) { ask.hidden = !q; if (q) ctx.sfx('open'); }
-    const w = s === 'blocked' ? v.why : ''; if (w !== told) { told = w; if (w) ctx.toast({ text: WHY[w], kind: 'bad' }); }
+    const w = s === 'blocked' ? v.why : ''; if (w !== told) { told = w; if (w) ctx.toast({ text: w !== 'denied' && v.code ? `${WHY[w]} (${v.code})` : WHY[w], kind: 'bad' }); }
   }
   ctx.bus.on('net', e => { if (['voice', 'room', 'phase', 'race'].includes(e.what)) draw(); if (['room', 'riders', 'talk'].includes(e.what)) people(); });
   return { btn, ask, row };
