@@ -1,56 +1,79 @@
-# Ekonomi ve uygulama içi satın alma (fiyatlar oyuncuya soruldu; yalnız paketleri pahalı buldu, ucuzlatıldı)
+# Ekonomi ve uygulama içi satın alma (dördüncü hâli: 1 Coin = 1 dolar)
 
-26 Aralık, oyuncunun sözü: "Uygulama içi satın alma olacak; bisikletlerin güçleri ve fiyatları, ekonomi iyi ayarlansın, bisikletler çok kolay alınmasın; indirimli kampanyalar olsun; coin fiyatını belirle, bana iyi mi diye sor; ne kadar sürünce ne alınıyor yaz; kişi kaçmasın, oynasın ama para yatırmaya da teşvik etsin."
+26 Aralık, oyuncunun sözleri, sırayla: "Uygulama içi satın alma olacak… bisikletler çok kolay alınmasın; indirimli kampanyalar olsun… kişi kaçmasın, oynasın ama para yatırmaya da teşvik etsin." "Paketler çok pahalı olmasın." "Coin fiyatları çok ucuz olmuş gibi." "En pahalı bisiklet gerçekteki gibi olsun, gerçek fiyatı ne kadarsa ona göre sırala." "Fiyatları dolara göre ayarla, TL'ye göre çok sıfır oluyor."
 
-**Tek para: Coin.** Sürerek de kazanılır, parayla da alınır. Kazanç formülleri (`missions-econ.js`) değişmez, bisiklet fiyatları artar. Hesap: `tests/missions-economy.test.mjs` benzetimi, tempo 1 (orta) ve 0,6 (yavaş); gerçek insanla ölçülmedi.
+**Tek para: Coin, 1 Coin = 1 ABD doları.** Sürerek de kazanılır, parayla da alınır. Bisikletler gerçekteki benzerinin fiyat sırasındadır; sekizincisinden sonra Coin fiyatı gerçek fiyatın kendisidir (en çok 50 yuvarlanır). İlk yedisi alışılsın diye gerçeğinden ucuzdur, pay %5'ten %68'e yükselir; oyunda "eski fiyatı" diye gösterilmez. Kazanç da yüze bölündü: ödüller tam ve küçük sayıdır (hat 15, tekrarı 3, madalya 3), sürüşün ve tekrarlanan transferin küsuratı kavanozda birikir (`missions-ride.js`). Hesap: `tests/missions-economy.test.mjs` benzetimi, tempo 1 (orta) ve 0,6 (yavaş); gerçek insanla ölçülmedi.
 
-| Bisiklet | Güç (altı değerin ortalaması) | Eski | Yeni | Yalnız onun için sürmek (sa) |
+| Bisiklet | Güç (altı değerin ortalaması) | Gerçek fiyat ($) | Coin | Yalnız onun için sürmek (sa, tempo 1 / 0,6) |
 |---|---|---|---|---|
-| Kubik Scope | 42 | 0 | 0 | baştan var |
-| Ravine Zeno | 53 | 6.500 | 6.500 | 0,1-0,2 |
-| Rockraider Street | 59 | 7.500 | 15.000 | 0,2-0,4 |
-| Ferrum Billy Goat | 63 | 8.500 | 25.000 | 0,6-1 |
-| Dartmoon Wasp | 64 | 24.000 | 32.000 | 0,8-1,4 |
-| Aspire Jackal 24 | 67 | 11.000 | 42.000 | 1,1-2 |
-| Trax Recess | 71 | 19.000 | 60.000 | 1,8-3,1 |
-| Ravine Newton | 71 | 24.000 | 65.000 | 2-3,4 |
-| DR Monday | 70, 74 olacak | 36.000 | 90.000 | 3-5,3 |
-| DR Ibex (yeni hâli) | 76 | 14.000 | 100.000 | 3,3-5,8 |
-| DR Dirt Crush | 77 | 31.000 | 110.000 | 3,6-6,4 |
-| Santa Luz Drifter | 77 | 45.000 | 150.000 | 5-8,9 |
-| Radion Loop | 78 | yok | 170.000 | 5,7-10,1 |
-| Gigant Rein | 80 | 52.000 | 200.000 | 6,7-11,9 |
-| Santa Luz V12 | 81 | 52.000 | 240.000 | 8,1-14,6 |
-| Commensal FRX | 83 | 48.000 | 280.000 | 9,7-17,8 |
-| Kubik 220 | 88 | 60.000 | 400.000 | 14,9-27,5 |
+| Kubik Scope | 43 | 1.200 * | 0 | baştan var |
+| Rockraider Street | 59 | 1.250 * | 65 | 0,1 / 0,2 |
+| Ravine Zeno | 55 | 1.999 | 180 | 0,3 / 0,5 |
+| Dartmoon Wasp | 64 | 2.300 * | 350 | 0,8 / 1,3 |
+| Ferrum Billy Goat | 63 | 2.325 * | 550 | 1,4 / 2,4 |
+| Aspire Jackal 24 | 67 | 2.500 | 850 | 2,5 / 4,3 |
+| DR Dirt Crush | 77 | 2.600 * | 1.300 | 4,1 / 7,2 |
+| Ravine Newton | 71 | 3.249 | 2.200 | 7,1 / 12,9 |
+| Radion Loop | 78 | 3.958 * | 3.950 | 14,4 / 26,9 |
+| DR Ibex | 78 | 4.499 | 4.500 | 16,9 / 31,6 |
+| Trax Recess | 79 | 5.500 | 5.500 | 21,3 / 39,9 |
+| Skott Rambler (`yeni/bis4`) | - | 5.899 * | 5.850 | 22,8 / 42,7 |
+| Commensal FRX | 83 | 5.900 | 5.900 | 23,0 / 43,2 |
+| Kubik 220 | 82 | 6.356 * | 6.350 | 24,9 / 47,0 |
+| DR Monday | 83 | 6.394 | 6.400 | 25,2 / 47,4 |
+| Gigant Rein | 80 | 6.800 | 6.800 | 26,9 / 50,7 |
+| Zerone G4 (`yeni/bis4`) | 85 | 7.329 | 7.350 | 29,3 / 55,3 |
+| Santa Luz V12 | 87 | 8.899 | 8.900 | 36,0 / 68,3 |
+| Santa Luz Drifter | 89 | 9.499 | 9.500 | 38,7 / 73,3 |
 
-Hepsi (Skott Rambler ile Zerone G4 hariç) 1.985.500 Coin: yaklaşık 81-154 saat (DR Ibex ile Radion Loop'un saatleri komşu satırlardan ara değerdir). Bisikletlerin seviye kilidi kalkar, kilit fiyattır.
+\* Kanıtı zayıf: fiyat arama özetinden ya da parçalardan tahmindir. Hiçbir fiyat satıcının canlı sayfasında doğrulanmadı; ucuzdan pahalıya sıra komşu iki bisiklet arasında yanılabilir (Jackal ile Dirt Crush). DR Monday üç ayrı fiyatın (5.999, 6.394, 6.899) ortasıdır.
 
-**Parçalar ve giysiler** (oyuncu: "parça fiyatlarını da enflasyona göre orantılı ayarla"): bisikletlerle aynı eğride artar. `parts.js` ve `catalog.js` içindeki sayılar kademedir, gerçek fiyat `catalog.js` sonundaki `SCALE` ile hesaplanır.
+Hepsi 63.295 Coin (iki yeniyle 76.495). İki yeni bisiklet dalında şu satırlarla girer: Rambler `price 5850, usd 5899`; G4 `price 7350, usd 7329`, değerleri 95/82/82/76/98/78; indirim sırasında (`ROTA`) G4 `kartal`dan sonra, Rambler en sonda. **Kural** (`tests/market.test.mjs`): sıra gerçek fiyatın sırasıdır; pahalı olan her ucuzdan en az iki değerde 4 puan iyidir; en pahalısının ortalaması en yüksektir. Bisikletlerin seviye kilidi yoktur, kilit fiyattır.
 
-| Rafta | Eski | Yeni |
+**Ne kadar sürer** (benzetim; eskisi 1,5 milyonluk ekonomi):
+
+| | Yeni, tempo 1 / 0,6 | Eski |
 |---|---|---|
-| Maşa | 900-8.200 | 1.850-46.500 |
-| Şok | 1.900-6.200 | 4.800-29.000 |
-| Fren | 1.500-7.800 | 2.500-19.000 |
-| Lastik | 900-4.400 | 1.600-12.400 |
-| Jant | 600-4.800 | 1.150-19.200 |
-| Göbek | 200-4.200 | 350-15.500 |
-| Tam yüz kask | 900-13.500 | 1.700-58.000 |
-| Göğüslük, zırh | 1.100-8.200 | 2.100-33.500 |
-| Forma, eldiven, gözlük, boya | 250-3.800 | 500-11.600 |
+| İlk bisiklet (Street) | 6 / en çok 20 dakika | ölçülmedi |
+| İlk iyi freeride bisikleti (Newton), öğütlenen sırayla | 9,2 / 16,9 saat | 2,5 / 4,3 saat |
+| En pahalı bisiklet, yalnız onun için | 38,7 / 73,3 saat | 14,8 / 27,4 saat |
+| En pahalı bisiklet, öğütlenen sırayla | 69 / 131 saat | 22,5 / 42,3 saat |
+| En pahalı, günde 20 dakika, hediye ve üç görevle | 55-70 gün | 22-28 gün |
+| En pahalı, günde 45 dakika, hediye ve üç görevle | 35-50 gün | 14-20 gün |
+| Bütün bisikletler | 344 / 665 saat | 83 / 157 saat |
+| Bütün dükkân | 566 / 1.094 saat | 154 / 297 saat |
 
-Parçaların seviye kilidi de kalktı (parası olan alır); yalnız ustalık boyası ve Stepdown forması seviyeyle açılır. Her şey: orta sürücüye 148 saat.
+(İki yeni bisikletle hesaplandı; onlarsız dükkânın tamamı tempo 1'de 506 saat.) "Bütün bisikletler" benzer oyunların 170-200 saatinin iki katıdır: gerçek dolar kuralının sonucudur. Beş binin üstünde yeni bisiklet eklemeden önce bu sayıya yeniden bakılır. İlk saat 425 Coin, sonra saatte yaklaşık 229 (tempo 1), 183 (0,8), 120 (0,6).
 
-**Coin paketleri** (oyuncunun sözü: "Paketler çok pahalı olmasın, kişi 'ucuz zaten, alayım' desin"): 40.000 = 0,99 $ / 29,99 TL; 100.000 = 1,99 $ / 59,99 TL; 300.000 = 4,99 $ / 129,99 TL; 750.000 = 9,99 $ / 249,99 TL. 26 Aralık akşamı oyuncu Coin fiyatlarını "çok ucuz" buldu: etiketler aynı kaldı, paketlerdeki Coin azaldı (eskisi 60.000, 150.000, 400.000, 1.000.000) (oyuncu önce 100, sonra 200 dedi, sonra "sen öner" dedi: 130). En küçük fiyatların mağazada kabul edildiği Play Console'da doğrulanır.
+**Parçalar ve giysiler:** `parts.js` ve `catalog.js` içindeki sayılar kademedir, fiyat `catalog.js` sonundaki `SCALE` ile hesaplanır ve okunaklı sayıya yuvarlanır (`tidy`: 100'ün altı 5'in, 1.000'in altı 10'un, üstü 50'nin katı). En iyi parçalar gerçek fiyatın yakınındadır.
 
-**Kampanyalar:** başlangıç paketi (bir kez; Trax Recess, tam yüz kask, 40.000 Coin; 0,99 $ / 19,99 TL; ilk saatten sonra görünür), ilk alımda iki kat Coin, hafta sonu bir bisiklet %30 indirimli, ayda bir hafta sonu büyük indirim (%40'a kadar). İndirim Coin fiyatındadır: sürerek kazanan da yararlanır.
-**Kaçmasın diye:** günlük hediye (7 gün, 1.000'den 5.000'e; gün kaçınca sıfırlanmaz, bekler), günde üç küçük görev (toplam 6.000), biriktirilen bisikletin göstergesi hep açık.
+| Rafta | Coin |  | Rafta | Coin |
+|---|---|---|---|---|
+| Maşa | 120-1.200 | | Gidon | 45-170 |
+| Şok | 220-930 | | Elcik | 25 |
+| Fren | 60-580 | | Sele | 45-80 |
+| Disk | 35-110 | | Pedal | 50-160 |
+| Lastik | 50-180 | | Kask | 15-580 |
+| Jant | 45-890 | | Gözlük | 35-120 |
+| Göbek | 25-480 | | Kamera | 90-400 |
+| Göğüslük, zırh | 40-300 | | Dizlik | 25-80 |
+| Forma | 10-65 | | Pantolon | 25-110 |
+| Eldiven | 15-25 | | Ayakkabı | 35-160 |
+| Boya | 20-190 | | İkinci boya | 10-35 |
+
+Toplam 66.450. Arananlar: en iyi karbon tam yüz kask yaklaşık 600 $, en iyi şok 845-930 $, en iyi arka göbek yaklaşık 470 $. Çift taçlı maşa gerçekte 1.850-2.000 $'dır, oyunda bilerek 1.200'de tutuldu; ötekiler tahmindir. Alınmış parçanın başka rengi dörtte bir fiyatadır.
+
+**Coin paketleri** (etiketler aynı kaldı): `coins_s` 400 = 0,99 $ / 29,99 TL; `coins_m` 1.000 = 1,99 $ / 59,99 TL; `coins_l` 3.000 = 4,99 $ / 129,99 TL; `coins_xl` 7.500 = 9,99 $ / 249,99 TL. En pahalı bisiklet parayla 13,97 $ / 369,97 TL (eskiden 189,98 TL). Kimlik artık miktarı söylemez: mağazada bir kez açılan kimlik değişmez, miktar değişebilir. En küçük fiyatların mağazada kabul edildiği Play Console'da doğrulanır.
+
+**Kampanyalar:** başlangıç paketi (bir kez; DR Dirt Crush, tam yüz kask, 400 Coin; toplam değeri 1.820; 0,99 $ / 19,99 TL; ilk saatten sonra görünür), ilk alımda iki kat Coin, hafta sonu bir bisiklet %30 indirimli, ayda bir hafta sonu büyük indirim (%40'a kadar). İndirim Coin fiyatındadır: sürerek kazanan da yararlanır. Fiyatlar yeni olduğu için ilk indirim 1 Şubat 2027'den sonradır (`SALES_FROM`): yeni konmuş fiyatın "indirimi" dürüst olmaz.
+**Kaçmasın diye:** günlük hediye (7 gün, 10'dan 50'ye; gün kaçınca sıfırlanmaz, bekler), günde üç küçük görev (toplam 60), biriktirilen bisikletin göstergesi hep açık.
+
+**Eski kayıtlar** (kayıt sürümü 4, `store.js` `MIGRATE[3]`): para, kazanılan ve harcanan toplam ve teslimat rekoru yüze bölünür, yukarı yuvarlanır (1 Coin 1 olur, 0 sıfır kalır); alınmış her şey, dereceler ve satın alma fişleri durur. Hangi kaydın çevrileceğine yalnız içindeki sürüm karar verir: telefon, yedek, kayıt kodu ve bulut aynı yoldan geçer, hiçbiri iki kez çevrilmez (`tests/para-gecis.test.mjs`). Sunucu kaydın sürümünü ayrı sütunda tutar (`schema.js` 5. adım). **Sunucu oyundan önce yüklenir:** eski sunucu sürümü söylemez, yeni oyun da buluttaki parayı sorarken yüzde biri gösterir; eski sunucu yeni paket kimliklerini de tanımaz.
 **Dürüstlük kuralları:** indirimden önce fiyat şişirilmez, sahte sayaç yok, sürüşün ortasında satış penceresi yok, şans kutusu yok; oyunda para harcanmadan alınamayan bisiklet yok; toplu yarışta "herkes aynı bisiklet" seçeneği; çocuklar için mağazanın kendi onayı.
 **Gerekenler:** Play Console hesabı ve Play Billing, App Store'da StoreKit; satın alma sunucuda doğrulanır, Coin hesapta saklanır; mağaza sürümünde `BOL_PARA` false.
 
 ## Durum
-- **Bitti:** fiyatlar (`src/data/catalog.js`), paketler, indirim takvimi, hediye ve görevler (`src/data/market.js`), oyuncunun durumu ve satın alma fişi (`store.js`: `daily takeDaily tasks takeTask waiting starter grant`), Coin sayfası (`src/ui/coins.js`; başlıktaki Coin düğmesi, garajdaki kasa ve "Coin al"). Sınama: `tests/market.test.mjs`, `tests/missions-economy.test.mjs`.
+- **Bitti:** dolar ekonomisi (26 Aralık), fiyatlar (`src/data/catalog.js`), paketler, indirim takvimi, hediye ve görevler (`src/data/market.js`), oyuncunun durumu ve satın alma fişi (`store.js`: `daily takeDaily tasks takeTask waiting starter grant`), Coin sayfası (`src/ui/coins.js`; başlıktaki Coin düğmesi, garajdaki kasa ve "Coin al"). Sınama: `tests/market.test.mjs`, `tests/missions-economy.test.mjs`.
 - **Gerçek satışın yazılımı bitti, hiç gerçek satın alma yapılmadı.** Kasa `src/game/till.js` (köprü `native.buy, prices, shop`), Android'de `Shop.java` ile mağaza paketine giren `src/play/java/…/PlayShop.java` (Play Billing 9.2.1), sunucuda `purchases.js` ve `receipt` tablosu (docs/ONLINE.md "Satış", docs/ANDROID.md "Mağaza paketi"). `PlayShop` gerçek kitaplıkla daha derlenmedi: `dl.google.com` bu ortama kapalı.
 - **Kalan:** o adrese açık bir makinede `./gradlew bundleRelease -Pmagaza`; Google hizmet hesabının anahtarını sunucuya koymak (`yolla.mjs --satis`); yeni sunucuyu yüklemek; lisans sınayıcısıyla ilk deneme satın alması; iPhone'da StoreKit.
 - **Mağaza hesapları oyuncuda hazır** (Google Play ve App Store). Sözleşme, banka ve yayınla düğmesi oyuncunun işi; paket, metin, resim, form cevapları bizim. Önce Google Play.
