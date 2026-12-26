@@ -103,6 +103,35 @@ JSON. Oturum `Authorization: Bearer belirteç`. Hata `{ error: neden, … }` ve 
 | `GET /health` | → `{ ok, version, up, riders, rooms }` |
 | `GET /privacy`, `GET /delete`, `GET /` | Mağazaların istediği gizlilik ve hesap silme sayfaları, küçük durum sayfası |
 
+## Oyunun ağ yanı (`src/net`)
+Oyunun geri kalanı yalnız `openNet(...)`'i çağırır (`index.js`, `main.js`'te `net`, araçlarda `__game.net`). Sunucu adresi yoksa `null` döner: katman yüklenmez, dinleyici kurulmaz, ekranlar birlikte sürüşü göstermez (`if (net)`). Adres varken de oyuncu birlikte sürmek isteyene ya da hesabı olana dek tek istek çıkmaz.
+
+Adres: `src/net/config.js` `SERVER` ya da derlerken `ONLINE=wss://sunucu.adresi npm run app` (`tools/build.mjs` de okur). Denemek için kayda yazılır: `store.data.net = { server: 'ws://127.0.0.1:8080' }`, kaydet, yeniden yükle. Şifresiz adres yalnız kendi bilgisayarında geçer.
+
+| Dosya | İşi |
+|---|---|
+| `index.js`, `config.js` | kapı; adres, haritanın sürümü (`mapOf`) |
+| `online.js` | oda, sürücüler, hazır söz, yarış iletileri, kendi durumunu yollama |
+| `line.js`, `clock.js` | tek WebSocket hattı: kurar, yoklar, aralığı açarak yeniden dener; sunucunun saati |
+| `account.js`, `api.js`, `cloud.js` | kimlik ve hesap; HTTP; bulut kaydı |
+| `remotes.js`, `pose.js`, `codec.js` | gelen sürücünün akıtılması; giden durum; ikili biçim |
+| `wear.js`, `words.js` | giysi ve bisiklet tanımı; nedenlerin cümlesi |
+
+Ekranların kullandığı:
+- `net.enter({ t: 'quick' | 'create' })`, `enter({ t: 'join', code })`, `leave()`, `net.phase` (`off`, `busy`, `in`, `back`), `net.room`, `net.weak` (bağlı ama veri akmıyor), `net.look()` (sunucu ayakta mı, kaç kişi). Olaylar `bus` `'net'`: listesi `online.js`'in başında.
+- `net.riders` (yer → sürücü): `{ s, id, name, wear, look, away, lost, hidden, call, track }`. Çizen her karede `r.track.view`'i okur: codec alanları + `speed`, `fresh` (ışınlandı, yaylar sıfırlansın), `hidden`; `r.track.shown` 0..1 saydamlık. Giysi `loadoutOf(r.wear)`; `r.look` değişince yeniden giydirilir. `r.track.behind(5)`: yanına gitmek için gerçekten geçilmiş bir yer. Koordinat gövdenin değil `P.pos`'un yeridir; yürüyenin bisikletinin yeri gelmez; `xup` gidonu `k * 2,5` döner (avatar.js gibi).
+- `net.call(k)`, `net.hide(id, on)`, `net.others()`; yarış: `net.send({ t: 'race', course: courseOf(race) })`, `net.gate(i, fine)`, `net.finish(fine)`, `net.race`, `net.mine()`. Bitiş yolda kalırsa hat dönünce kendisi yeniden yollar.
+- `net.account`: `me { id, name, guest, token, out }` (`out`: hesabın oturumu düşmüş, girmesi istenir), `register`, `login`, `recover`, `password`, `rename`, `logout`, `remove`, `report`. Hiçbiri atmaz: `{ ok, error, … }`; söz `sentence(error, yanıt)`.
+- `net.cloud`: `'net' { what: 'conflict', phone, cloud }` gelince bir kez sorulur, `cloud.choose('phone' | 'cloud')`; `{ what: 'cloud', taken: true }`: kayıt buluttakiyle değişti.
+
+Bilinmesi gerekenler:
+- Hareket 110-420 ms (olağan hatta 150 dolayında) geriden akar. Durum gelmeyince çeyrek saniye hızıyla ve dönüşüyle sürer, sonra yavaşlar, 1,7 saniyede kaybolur. Duran sürücü iki saniyede bir yazar.
+- Hat 7 saniye susarsa kopmuş sayılır; daha kısa susmada bağlantı korunur, o sürede durum yollanmaz. Kopunca 0,4 saniyeden 15 saniyeye açılan aralıkla denenir; beş dakika dönemeyen odadan çıkar.
+- Başlık filminde (`demo`) durum yollanmaz: odaya giren ama sürüşe geçmeyen oyuncu listede vardır, haritada yoktur.
+- Bulut: iki telefonda birden ilerlenmişse sorulur; yalnız bir dakikadan az kazançsız sürüş ilerleme sayılmaz. Alınan kayıt menüde yerleşir, sürerken değil.
+
+Sınamalar: `online-oyun` (hareket, giysi, adres), `online-hat` (gerçek sunucuya karşı oda, kopma, yenilenme, kapıda geri çevirme, saçma iletiler), `online-bulut` (hesap, kayıt). Tarayıcısız oyun ve kesilebilen ağ: `tests/online-oyuncu.mjs`.
+
 ## Nedenler
 Oyunun söyleyeceği İngilizce kaynak metin önerisiyle. Bilinmeyen neden: "Something went wrong. Try again."
 
