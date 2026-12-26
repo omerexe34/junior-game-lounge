@@ -10,11 +10,19 @@ export const REGIONS = {
 };
 /** Bölgelerin buluştuğu sabit geçiş noktaları (iki tarafın yolu da tam burada, bu yükseklikte bitmeli). */
 export const GATES = {
-  mountainRoad: { x: 0, z: -135, y: 53, w: 7 },   // kasabanın tepesi <-> dağ servis yolu ve parkur bitişi
+  mountainRoad: { x: 0, z: -135, y: 77, w: 7 },   // kasabanın tepesi <-> dağ servis yolu ve parkur bitişi
   parkRoad: { x: 135, z: -45, y: 38, w: 7 },      // kasaba <-> bike park (park yolu x=135..150 arasını kendisi çizer)
   oliveRoad: { x: -150, z: 30, y: 25, w: 6 },     // kasaba <-> zeytinlik
 };
 const PROFILE = [[320, -9], [235, -6], [200, -2], [190, 1.2], [180, 2.2], [160, 2.6], [-130, 52], [-190, 62], [-320, 105], [-450, 152], [-500, 166], [-530, 162], [-580, 140]];
+/** Merdiven şehri dik bir tepeye kuruludur: kasabanın altındaki arazi bu kesitle yükselir, tepe iki yana iner. Dağ olduğu gibi RISE_BY kadar yukarıdadır. */
+export const RISE_BY = 24;
+const HILL = [[160, 0], [-97, 27.5], [-130, 24.3], [-150, RISE_BY]];
+function lift(x, z) {
+  if (z >= 160) return 0; const wide = smooth(134, lerp(116, 78, clamp((160 - z) / 257, 0, 1)), x) * smooth(-148, lerp(-124, -84, clamp((160 - z) / 257, 0, 1)), x); let h = RISE_BY;
+  for (let i = 1; i < HILL.length; i++) if (z >= HILL[i][0]) { const [za, a] = HILL[i - 1], [zb, b] = HILL[i]; h = lerp(a, b, (za - z) / (za - zb)); break; }
+  return h * Math.max(wide, smooth(-130, -195, z));
+}
 /** Doğal arazi yüksekliği (değişiklikler uygulanmadan önce). */
 export function baseHeight(x, z) {
   let y = PROFILE[0][1];
@@ -24,5 +32,5 @@ export function baseHeight(x, z) {
   const edge = smooth(150, 320, Math.abs(x)) * smooth(195, 120, z);
   y += edge * 10 * (fbm2(x * 0.012 + 5, z * 0.012, 3) - 0.35);
   y += (0.4 + m * 9 + edge * 4) * (fbm2(x * 0.018, z * 0.018, 4) - 0.5) * smooth(195, 150, z);
-  return y;
+  return y + lift(x, z);
 }

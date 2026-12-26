@@ -49,7 +49,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
   let about = 0.0001, skate = 0.0001, scrub = 0, loosen = false, cased = false, hung = 0, room = 1, deckY = 1e9; // about: geri geri inişten sonra görüntünün dönüşü; skate: arka lastiğin saldığı pay; scrub: savruk inişin hızı yediği süre; cased: bu uçuşta damın kenarına takıldı; hung: karnı kenarda asılı geçen süre; room: kenara takılan bisikletin bu adımda daha ne kadar yükselebileceği, deckY: bu uçuşta takıldığı damın yüksekliği: ondan yükseğe tırmanılmaz
   let pitchRate = 0, leanV = 0.0001, spinRate = 0, noseRate = 0, airborne = false, sinceContact = 0, sinceJump = 9, jumpHeld = false, contactF = true, contactR = true, predictT = 0, topY = 0, jumpBoost = 0, whipRate = 0, barRate = 0, landLock = 0, popT = 0, jumpWas = false, stuckT = 0, stuckX = 0, stuckZ = 0, sinceLand = 1, clock = 0, loose = false, stairY = 0, stairQ = 0, stairS = null, offT = 9, latchP = 0, latchS = 0, loop = 0, glance = 0, glanceYaw = 0, glanceBy = null, heave = 0, heaveA = 0, clearT = 0.06; // clearT: zıplayınca tekerler bu kadar süre yeri görmez; heave: arka tekerin yeri itişine kalan süre, heaveA: o sıradaki yukarı ivme
   const n = new Vector3(0, 1, 0), f = new Vector3(), t = new Vector3(), s = new Vector3(), com = new Vector3(), v3 = new Vector3(), e = new Euler(0, 0, 0, 'YXZ');
-  const hf = {}, hr = {}, hm = {}, hw = {}, col = {}, safe = []; let safeT = 0, home = null, edge = false;
+  const hf = {}, hr = {}, hm = {}, hw = {}, col = {}, safe = []; let safeT = 0, backT = -9, backX = 0, backZ = 0, home = null, edge = false;
   const landInfo = { t: 0, x: 0, y: 0, z: 0, slope: 0, nx: 0, ny: 1, nz: 0 };
 
   const slam = (v, front, air) => { const S = P.slam; S.n++; S.v = v; S.f = front; S.air = air; };
@@ -215,7 +215,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       F = Math.min(F, 160); const press = input.press && sinceJump > 0.3;
       // ön teker dudaktan çıktı, arka hâlâ rampada: fırlama hızını koru
       const lip = !contactF && contactR && P.vel.y > 0.8 && P.pitch > 0.08; P.vel.y -= G * dt * (lip ? 0.1 : 1); const e0 = P.vel.length(); P.vel.addScaledVector(n, F * dt);
-      if (c > tr) { let up = (c - tr) * (contactF && contactR ? 1 : 0.6); if (rim !== null) room -= up = Math.min(up, room); P.pos.y += up; const v = P.vel.dot(n); if (v < 0) P.vel.addScaledVector(n, -v); }
+      if (c > tr) { let up = Math.min(0.08, (c - tr) * (contactF && contactR ? 1 : 0.6)); if (rim !== null) room -= up = Math.min(up, room); P.pos.y += up; const v = P.vel.dot(n); if (v < 0) P.vel.addScaledVector(n, -v); }
       sinceLand += dt; // eğri rampalar hızı yutmaz: süspansiyonun aldığı enerjiyi gidiş yönüne geri ver
       const loss = sinceLand > 0.12 && vn < 0 ? Math.max(0, e0 - P.vel.length()) * 0.92 : 0;
 
@@ -223,8 +223,8 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
       t.copy(f).addScaledVector(n, -f.dot(n)).normalize(); s.crossVectors(n, t); // s = sol
       let vf = P.vel.dot(t), vl = P.vel.dot(s); const vN = P.vel.dot(n); if (Math.abs(vf) > 1) vf += Math.sign(vf) * loss; const av = Math.abs(vf);
       const vmax = 6.2 + st.speed * 0.062, acc = 3.1 + st.accel * 0.038;
-      // Pedal: güç ayağın bastığı yerde doğar (krank yatayken), dipte söner; hız vuruş vuruş artar. Hızlı virajda derin yatarken çevrilmez, pedal yere çarpar; ağır hızda dar dönerken çevrilir
-      P.strike = lerp(0.76, 0.6, smooth(5, 7.5, av)); const push = input.pedal && (av < 3 || Math.abs(P.lean) < P.strike); if (push && !P.brake && !P.pedaling) P.crank = Math.round(P.crank / Math.PI) * Math.PI; P.pedaling = push && !P.brake; // ilk vuruş hep yatay koldan: süzülen sürücünün ayakları yataydır
+      // Pedal: güç ayağın bastığı yerde doğar (krank yatayken), dipte söner; hız vuruş vuruş artar. Hızlı virajda derin yatarken çevrilmez, pedal yere çarpar; ağır hızda dar dönerken ve yokuş tırmanırken çevrilir
+      P.strike = lerp(0.76, 0.6, smooth(5, 7.5, av)) + 0.4 * smooth(0.05, 0.16, P.pitch); const push = input.pedal && (av < 3 || Math.abs(P.lean) < P.strike); if (push && !P.brake && !P.pedaling) P.crank = Math.round(P.crank / Math.PI) * Math.PI; P.pedaling = push && !P.brake; // ilk vuruş hep yatay koldan: süzülen sürücünün ayakları yataydır
       if (push && vf < vmax * 1.02) { const up = Math.max(0, G * Math.sin(slope)); vf += (acc * (0.42 + 1.56 * Math.cos(P.crank) ** 2) * (1 - Math.pow(sat(vf / vmax), 3)) + (vf < 1.8 ? up * 0.95 + 1 : 0)) * dt; }
       if (input.push > 0 && vf > 0 && vf < input.push) vf = Math.min(input.push, vf + 3.4 * dt); // yardım: transferin istediği hıza son metrelerde asılır
       const brake = clamp(input.brake, 0, 1); P.brake = brake; P.stop = (4 + st.brake * 0.075) * gripK + roll + G * Math.sin(slope);
@@ -265,7 +265,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
 
       // Zıplama
       if (P.rules.pop) { if (popT > 0 && landLock <= 0 && sinceJump > 0.3 && sinceLand > 0.02 && !input.brace && !input.leap) hop(1); } // inerken basılan bir kare bekler: yardım onu öndeki dudağa saklayabilsin
-      else if (input.jump && landLock <= 0) { P.charge = Math.min(1, P.charge + dt / 0.42); jumpHeld = true; } else if (jumpHeld) hop(P.charge);
+      else if (input.jump && landLock <= 0 && sinceJump > 0.25) { P.charge = Math.min(1, P.charge + dt / 0.42); jumpHeld = true; } else if (jumpHeld) hop(P.charge);
       if ((input.hop > 0 || input.leap) && !jumpHeld && landLock <= 0 && sinceJump > 0.3) hop(0, input.hop, input.leap, input.clear);
       P.crouch = damp(P.crouch, press || input.brace ? 0.8 : P.charge * 0.95, 14, dt); if (press) P.vel.y -= G * 0.6 * dt;
 
@@ -397,7 +397,7 @@ export function createPhysics({ ground, bus, stats, geo, obstacles = null }) {
   function respawn(back = 2) {
     const c = P.comeback; if (c?.ok && firm([c.x, c.y, c.z])) { c.ok = false; safe.length = Math.max(0, safe.length - back); place(c.x, c.y, c.z, c.yaw, c.speed); bus.emit('respawn', {}); return; }
     let q = safe.length ? safe[Math.max(0, safe.length - 1 - back)] : [P.from.x, P.from.y, P.from.z, P.fromYaw]; if (!firm(q)) q = home || q; safe.length = Math.max(0, safe.length - back);
-    place(q[0], q[1], q[2], q[3]); bus.emit('respawn', {});
+    const again = clock - backT < 5 && Math.hypot(q[0] - backX, q[2] - backZ) < 1.5; backT = clock; backX = q[0]; backZ = q[2]; place(q[0], q[1], q[2], q[3] + (again ? Math.PI : 0)); bus.emit('respawn', {}); // aynı yere hemen ikinci kez düşen geriye bakarak döner: suya bir daha yuvarlanmaz
   }
 
   /** Kazada bisiklet yuvarlanır; sürücü ragdoll'u rider modülündedir. */

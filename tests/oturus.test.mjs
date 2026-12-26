@@ -6,7 +6,7 @@ import { makeWorld } from './feel-world.mjs';
 import { STAIRS } from '../src/world/town-plan.js';
 
 const W = makeWorld(), { ground, world } = W, DEG = 180 / Math.PI, BASE = 1.2;
-const flights = STAIRS.flatMap(s => s._parts.filter(p => p.kind === 'flight').map((p, i) => ({ id: `${s.id} ${i + 1}`, w: s.w, p, i })));
+const flights = STAIRS.flatMap(s => s._parts.filter(p => p.kind === 'flight').map((p, i) => ({ id: `${s.id} ${i + 1}`, w: s.w, p, i }))).filter(({ p }) => { const b = p.len / 2 + 1.5; return Math.abs(ground.height(p.x - Math.sin(p.yaw) * b, p.z - Math.cos(p.yaw) * b, p.yTop + 0.6) - p.yTop) < 0.4; }); // başı boşlukta olan üst geçit bloklarına üstten girilmez
 /** Noktanın üstünde durduğu kol. */
 const flightAt = q => flights.find(({ w, p }) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw), dx = q.x - p.x, dz = q.z - p.z, b = dx * s + dz * c + p.len / 2, a = dx * c - dz * s; return b > -0.2 && b < p.len + 0.2 && Math.abs(a) < w / 2 + 0.3 && Math.abs(q.y - p.yTop - (p.yBot - p.yTop) * b / p.len) < 0.6; });
 /** İki tekerin altındaki yüzeyin sürüş yönündeki eğimi. */
@@ -43,7 +43,7 @@ test('kolay: kasabanın transferleri çarpmadan, burnu yere uyarak iner; merdive
   assert.deepEqual(bad, []); assert.ok(seats.length >= 9, 'merdivene inen: ' + seats.join(' '));
 });
 test('tam oturan iniş hızı yemez; sahanlıkta yeniden zıplayan zinciri uzatır', () => {
-  const fl = flights.filter(f => f.id.startsWith('imam ')), { p } = fl[0], s = Math.sin(p.yaw), c = Math.cos(p.yaw), g = createGame(W, {}), P = g.P, lands = []; let hit = -9, v0 = 0, v1 = 0; g.bus.on('land', e => e.airTime > 0.2 && lands.push(e)); g.ph.place(p.x - s * (p.len / 2 + 5), p.yTop, p.z - c * (p.len / 2 + 5), p.yaw, 5.5); // daha hızlı gelen ilk kolu bütün aşar, ikinciye oturur
+  const fl = flights.filter(f => f.id.startsWith('c1 ')), { p } = fl[0], s = Math.sin(p.yaw), c = Math.cos(p.yaw), g = createGame(W, {}), P = g.P, lands = []; let hit = -9, v0 = 0, v1 = 0; g.bus.on('land', e => e.airTime > 0.2 && lands.push(e)); g.ph.place(p.x - s * (p.len / 2 + 5), p.yTop, p.z - c * (p.len / 2 + 5), p.yaw, 5.5); // daha hızlı gelen ilk kolu bütün aşar, ikinciye oturur
   for (let t = 0; t < 4; t += DT) {
     const top = fl.some(({ p: q }) => { const d = (P.pos.x - q.x) * s + (P.pos.z - q.z) * c + q.len / 2; return d > -1.1 && d < 0 && Math.abs(P.pos.y - q.yTop) < 0.5; }); if (top && P.grounded && t - hit > 0.6) hit = t;
     const n = lands.length, v = Math.hypot(P.vel.x, P.vel.z); g.frame({ jump: t - hit < 0.08 }); if (!n && lands.length) { v0 = v; v1 = Math.hypot(P.vel.x, P.vel.z); }

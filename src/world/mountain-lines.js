@@ -1,14 +1,16 @@
 import { Path, crossings } from './mountain-path.js';
 import { Trail } from './mountain-trail.js';
-import { GATES } from './layout.js';
+import { GATES, RISE_BY } from './layout.js';
 /** Dağ hatlarının verisi: plan çizgisi, eğim sınırları, atlayışlar. Yükseklikler buradan türetilir. */
-export const SUMMIT = { x: 0, z: -506, y: 166, r: 19 };
+/** Meydanın (hatların ayağının) kotu. Dağ, eteğindeki merdiven şehriyle birlikte RISE_BY kadar yükselir (layout.js). */
+export const FOOT = 56.2 + RISE_BY;
+export const SUMMIT = { x: 0, z: -506, y: 166 + RISE_BY, r: 19 };
 /** Servis yolu: kasabanın tepesinden zirveye, yukarı doğru (eğimler negatif = tırmanış). */
 const roadPath = new Path([[0, -135], [0, -153, 12], [55, -166, 40], [205, -198, 13], [208, -219, 11], [120, -226, 60], [42, -238, 12.4], [42, -263, 12.4], [150, -332, 60], [246, -396, 13], [238, -420, 12], [122, -396, 12], [120, -420, 12], [222, -492, 14], [212, -516, 12], [120, -508, 60], [22, -509]]);
 export const road = new Trail(roadPath, { id: 'road', w: 6.5, gMin: -0.128, gMax: 0.02, y0: GATES.mountainRoad.y, y1: SUMMIT.y, blur: 26, round: 14, berm: 0.1, noWide: true, crown: 0.035, step: 1.6 });
 
 const cam = new Trail(new Path([[-15, -508], [-40, -497, 20], [-110, -496, 40], [-200, -470, 13], [-186, -446, 13], [-110, -420, 40], [-38, -386, 12], [-40, -360, 12], [-120, -368, 50], [-214, -392, 13], [-212, -364, 13], [-130, -300, 60], [-44, -244, 12], [-52, -216, 12], [-146, -214, 12], [-142, -188, 12], [-60, -168, 40], [-3, -160]]), {
-  id: 'cam', w: 3.2, gMin: 0.045, gMax: 0.165, y0: SUMMIT.y, y1: 56.2, berm: 0.85, blur: 18, round: 7, stepA: 2.6,
+  id: 'cam', w: 3.2, gMin: 0.045, gMax: 0.165, y0: SUMMIT.y, y1: FOOT, berm: 0.85, blur: 18, round: 7, stepA: 2.6,
   jumps: [
     { leg: 1, t: 42, type: 'table', v: 8.6, deg: 11 },
     { leg: 2, t: 26, type: 'table', v: 9.2, deg: 12 },
@@ -28,7 +30,7 @@ const cam = new Trail(new Path([[-15, -508], [-40, -497, 20], [-110, -496, 40], 
   decks: [{ leg: 8, t: 6, len: 20, clear: 1.5, rail: true, w: 2.8, raise: 0.5 }],
 });
 const sarikiz = new Trail(new Path([[-3, -497.5], [-3, -468, 14], [19, -436, 10], [-19, -398, 9.5], [18, -360, 10], [-19, -322, 10], [18, -284, 10], [-16, -246, 10], [7, -210, 16], [0, -160]]), {
-  id: 'sarikiz', w: 2.8, gMin: 0.08, gMax: 0.4, y0: SUMMIT.y, y1: 56.2, berm: 0.9, blur: 10, round: 4,
+  id: 'sarikiz', w: 2.8, gMin: 0.08, gMax: 0.4, y0: SUMMIT.y, y1: FOOT, berm: 0.9, blur: 10, round: 4,
   jumps: [
     { key: 'kayaDrop', leg: 2, t: 14, type: 'drop', v: 11, deg: -3, H: 1.5, La: 5, run: 8, face: 'rock' },
     { key: 'kokStep', leg: 4, t: 12, type: 'gap', v: 11.6, deg: 6, La: 5, run: 1, floorY: 1.1 },
@@ -43,8 +45,8 @@ const kazPath = new Path([[4.5, -497.5], [10, -484, 14], [36, -473, 16], [102, -
 export const kazCross = crossings(kazPath, roadPath).map(c => ({ s: c.sa, y: road.base(c.sb), sb: c.sb }));
 const [X1, X2] = kazCross;
 const kaz = new Trail(kazPath, {
-  id: 'kaz', w: 4, gMin: 0.05, gMax: 0.3, y0: SUMMIT.y, y1: 56.2, berm: 0.9, blur: 12, round: 5,
-  pins: [{ leg: 5, t: 41, y: 97.4 }, { s: X1.s - 11.2, y: X1.y + 5 }, { s: X1.s + 19, y: X1.y - 4.5 }, { s: X2.s - 8.5, y: X2.y + 3.4 }, { s: X2.s + 18, y: X2.y - 3.4 }],
+  id: 'kaz', w: 4, gMin: 0.05, gMax: 0.3, y0: SUMMIT.y, y1: FOOT, berm: 0.9, blur: 12, round: 5,
+  pins: [{ leg: 5, t: 41, y: 97.4 + RISE_BY }, { s: X1.s - 11.2, y: X1.y + 5 }, { s: X1.s + 19, y: X1.y - 4.5 }, { s: X2.s - 8.5, y: X2.y + 3.4 }, { s: X2.s + 18, y: X2.y - 3.4 }],
   jumps: [
     { leg: 1, t: 15, type: 'table', v: 9, deg: 16, step: 2, R: 14 },
     { key: 'merdivenKopru', leg: 2, t: 30, type: 'drop', v: 9.2, deg: 0, H: 1.4, La: 5, run: 14 },
