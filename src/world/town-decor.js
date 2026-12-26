@@ -5,6 +5,7 @@ import { FINALE, TRANSFERS } from './town-data.js';
 import { blocked, planGardens } from './town-houses.js';
 import { SACAK } from './town-masonry.js';
 import { dress, onMosaic, pave } from './town-dressing.js';
+import { planMurals } from './mural-plan.js';
 /**
  * Sokağın canı: bahçeler, liman, meydanlar, lamba, saksı, begonvil, tabela, park etmiş araçlar.
  * Her şey blocked() süzgecinden geçer; iniş hattı, yol ve transfer koridoruna hiçbir eşya konmaz.
@@ -213,10 +214,10 @@ export function decorate({ batch, ground, kit, quality }, M, houses) {
   }
   /** Begonviller istinat duvarlarından sarkar. */
   function vines() {
-    let n = 0; for (const e of CLIFFS) {
+    let n = 0; const resimler = planMurals(ground); for (const e of CLIFFS) { // boyalı duvarın önüne sarkmaz
       if (e.axis || e.nz < 0 || e.yLow < 0 || e.y - e.yLow < 5) continue;
       for (let x = e.x0 + 3; x < e.x1 - 3; x += R.range(8, 17)) {
-        if (TRANSFERS.some(t => Math.abs(t.at[0] - x) < 4 && Math.abs(t.at[1] - e.c) < 2) || STAIRS.some(s => Math.abs(s.x - x) < s.w / 2 + 2.2 && Math.abs(s.z - e.c) < 3) || houses.some(h => Math.abs(h.x - x) < h.w / 2 + 0.8 && h.z > e.c && h.z - h.d / 2 < e.c + 2)) continue;
+        if (TRANSFERS.some(t => Math.abs(t.at[0] - x) < 4 && Math.abs(t.at[1] - e.c) < 2) || STAIRS.some(s => Math.abs(s.x - x) < s.w / 2 + 2.2 && Math.abs(s.z - e.c) < 3) || houses.some(h => Math.abs(h.x - x) < h.w / 2 + 0.8 && h.z > e.c && h.z - h.d / 2 < e.c + 2) || resimler.some(m => m.s.n[2] > 0.5 && Math.abs(m.z - e.c) < 1 && Math.abs(m.x - x) < m.s.w / 2 + 2)) continue;
         const h = R.range(2.2, 5.2), w = R.range(2, 4.2); kit.bougainvillea({ x, y: e.y + 0.45 - h, z: e.c + 0.02, yaw: 0, w, h, color: BEGONVIL[n++ % 5], seed: n }); vine.push([x, e.c, w]); x += w * 0.7;
       }
     }
