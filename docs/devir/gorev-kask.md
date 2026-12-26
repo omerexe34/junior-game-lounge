@@ -1,6 +1,6 @@
 # Task "kask": helmets and goggles
 
-Files: `tools/models/gear/kabuk.py` `kask.py` `kaskyarim.py` `gozluk.py`, `assets/models/kask.bin kaskyarim.bin gozluk.bin`, `src/models/gear/kask.js kaskyarim.js gozluk.js boya.js`, helmet and goggles rows of `src/data/catalog.js`, `src/models/logos.js` (new marks). Read `docs/MODELLER.md` ("Sürücü ve ekipman") and `docs/devir/adlar.md`.
+Files: `tools/models/gear/kabuk.py` `kask.py` `kaskb.py` `kaskc.py` `bere.py` `gozluk.py`, `assets/models/kask.bin kaskb.bin kaskc.bin gozluk.bin`, `src/models/gear/kask.js kaskb.js kaskc.js bere.js gozluk.js boya.js`, helmet and goggles rows of `src/data/catalog.js`, `src/models/logos.js` (new marks). Read `docs/MODELLER.md` ("Sürücü ve ekipman") and `docs/devir/adlar.md`.
 
 The player's words: "The helmets must look like the real ones of the big brands, even the same, only with changed names: not Fox but Rox." Their photo is `/root/.claude/uploads/9872b039-cd76-58c7-bf43-4df147afda86/692c6590-image.jpg`.
 
