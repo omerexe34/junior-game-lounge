@@ -13,7 +13,8 @@ FACES = {'genis': ('krona-one', 'krona-one-latin-400-normal', 'MAGUSTFPRO0123456
          'kalin': ('montserrat', 'montserrat-latin-900-normal', 'FAITHECOLNGR0123456789VSUW'), 'exo': ('exo-2', 'exo-2-latin-900-normal', 'TRQDHVO0123456789-EAC'), 'rus': ('russo-one', 'russo-one-latin-400-normal', 'HAZEDOMINTR0123456789')}
 # Amortisör baskıları ayrı dosyadadır (harf_amor.json), iki atölye birbirinin harflerini ezmesin; dördüncü alan değişken yazı tipinin eksenleridir
 AZ = 'ABCDEFGHIJKLMNOPRSTUVWXYZ0123456789'
-AMOR = {'ince': ('variable_archivo', 'archivo-latin-standard-normal', AZ + '%', {'wght': 620, 'wdth': 125}), 'rox': ('variable_archivo', 'archivo-latin-standard-italic', AZ, {'wght': 900, 'wdth': 125}), 'dar': ('barlow-condensed', 'barlow-condensed-latin-800-italic', AZ + 'x.-')}
+AMOR = {'ince': ('variable_archivo', 'archivo-latin-standard-normal', AZ + '%', {'wght': 620, 'wdth': 125}), 'rox': ('variable_archivo', 'archivo-latin-standard-italic', AZ, {'wght': 900, 'wdth': 125}), 'dar': ('barlow-condensed', 'barlow-condensed-latin-800-italic', AZ + 'x.-'),
+        'tilki': ('krona-one', 'krona-one-latin-400-normal', 'KITSUNE'), 'kare': ('russo-one', 'russo-one-latin-400-normal', 'DVXJAENTOPS'), 'xte': ('variable_saira', 'saira-latin-standard-italic', 'XTESORICA', {'wght': 850, 'wdth': 125})}
 TOL = 0.016
 
 

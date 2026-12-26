@@ -118,6 +118,6 @@ PARTS = {'frame': frame, 'arm': arm, 'stay': stay, 'rock': rock}; SILU = lambda:
 AGIZ = [(DT, .118, -4), (CS, .62, -74)]  # arka fren hortumu: solda alt boruya girer, alt kolun üstünden çıkar
 _a = [agiz_yeri(*AGIZ[0])[0], agiz_yeri(*AGIZ[1], one=False, egim=20)[0]]
 META = {'ports': {'rear': [F.vec(_a[0][0]), F.vec(_a[0][1])]}, 'exit': {'rear': ['arm', F.vec(_a[1][0]), F.vec(_a[1][1])]}, 'caliper': KAL, 'caliperBone': 'arm',
-    'post': {'r': .0136, 'top': F.vec(st(SU)), 'dir': F.vec(DIR)}, 'shock': {'body': 'P6', 'pig': -1}}
+    'post': {'r': .0136, 'top': F.vec(st(SU)), 'dir': F.vec(DIR)}, 'shock': {'body': 'P6', 'pig': 1}}
 LOOK = {'paint': ('#00b2b5', .35, 0, 1), 'paintB': ('#ffffff', .4, 0, 1), 'weld': ('#00b2b5', .5, 0, .6), 'anoC': ('#c8ccd0', .32, .5, 0)}
 VIEWS = lambda: F.side_views(o)

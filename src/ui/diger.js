@@ -17,7 +17,7 @@ const KEYS = [
   [t('In the air'), [['W S', t('Front flip, backflip')], ['A D', t('Spin')], ...[['J', 'tailwhip'], ['K', 'barspin'], ['L', 'superman'], ['U', 'nohander'], ['I', 'cancan'], ['O', 'tabletop'], ['P', 'xup'], ['N', 'nofoot']].map(([k, id]) => [k, t(TRICKS[id].name)])]],
   [t('Getting around'), [['R', t('Get up, back on track')], ['T', t('Plant a flag')], ['G', t('Back to my flag')], ['C', t('Camera')], ['M', t('Map')], ['Tab', t('Challenges')], ['B', t('Bell')], ['Esc', t('Pause')]]],
 ];
-const PAGES = [['ctl', t('Controls')], ['cam', t('Camera')], ['flow', t('Smoothness')], ['save', t('Save data')]];
+const PAGES = [['ctl', t('Controls')], ['cam', t('Camera')], ['race', t('Races')], ['flow', t('Smoothness')], ['save', t('Save data')]];
 const CONTROLS = [['basit', t('Simple')], ['klasik', t('Classic')]], KIND = { basit: t('Ride with one thumb, hop with the other'), klasik: t('Pedal, brake and hop have their own buttons') };
 const PEDALS = [['elle', t('You')], ['oto', t('Automatic')]];
 const CAMS = CAM_MODES.map((name, i) => [i, t(name)]), FPS = [['auto', t('Auto')], ['30', '30'], ['60', '60'], ['max', t('Highest')]];
@@ -97,6 +97,7 @@ export function createMore(ctx) {
 
   const panes = {
     ctl: h('div'), cam: h('div.scroll', null, C.choice('cam', t('Camera'), CAMS), C.slider('bas', t('Head movement'), [0, 100, 10], v => t('{p} in the helmet camera. Turn it down if you get dizzy', { p: pct(v / 100) })), C.slider('sens', t('Look speed'), [0.2, 3, 0.1], v => num(v, 1) + '×'), C.choice('invert', t('Looking up and down'), [[false, t('Normal|look')], [true, t('Inverted|look')]]), C.choice('kmh', t('Speedometer'), ON, { at: s => !!s.kmh })),
+    race: h('div.scroll', null, C.choice('rivals', t('Rivals'), ON, { at: s => s.rivals !== false, note: h('span', null, t('Five riders race you down')) }), C.choice('ghost', t('Your best ride as a ghost'), ON, { at: s => s.ghost ?? s.rivals === false })),
     flow: h('div.scroll', null, C.choice('fps', t('Frame rate'), FPS, { note: h('span', null, t('30 keeps the phone cooler')) }), flow, share),
     save: h('div.scroll', null, !ctx.store.persistent && row(t('This browser does not keep your save'), null, h('span', null, t('It is gone when the tab closes, copy it before you leave'))), money, moving, wiping, row(t('Version'), version)),
   };

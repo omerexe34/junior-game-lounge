@@ -151,6 +151,16 @@ Bilinen adres sürüş ortasında susarsa oyun dosyaya kendisi bakar; sahibi ba�
 - `net.invitation()` → `{ code, link, text }` (odada değilse `null`): `text` paylaşılacak hazır söz, `link` `https://SUNUCU/k/KOD`. Düğme: `ctx.native.share(text)` → `'shared'` telefonun paylaş sayfası açıldı, `'copied'` panoya kondu (tarayıcı), `''` olmadı.
 - Bağlantıya basan telefonda oyun açılır (`juniorfreeride://k/KOD?s=SUNUCU`), `main.js` onu `net.invited(link)`'e verir. Sunucu bilinenle aynıysa ya da telefon hiç sunucu bilmiyorsa oyun odaya doğrudan girer. Başka bir sunucuysa sorulur: `net.invite` `{ code, name }` olur ve bus `'net' { what: 'invite' }` gelir; ekran `name`'i göstererek sorar, `net.accept()` ya da `net.refuse()` çağırır. Davetle gelince arayüz `online` ekranını `'davet'` ile açar (`main.js` `arrive`); odaya girilince sürüş başlar (`ctx.ride()`).
 
+### Arkadaşlarla yarış oyunda (`src/game/race-room.js`)
+Ekran yalnız öneriyi yapar, gerisi kendiliğinden yürür: `ctx.act('raceTogether', id)` (`id`: `missions.list` içindeki `kind: 'race'` hatlardan biri; ekranlar aynı işi `ctx.missions` listesiyle resimli gösterebilir). Açık odada soru ekranı `net.send({ t: 'race-in' | 'race-pass' | 'race-go' })` yollar.
+
+- `count` gelince hangi ekranda olursa olsun menü kapanır, katılanlar başlangıçta yan yana dizilir (yer, `race.riders` sırasıdır: her telefonda aynı), son üç saniye ışıklar yanar. Saat sunucunundur: telefon beklese, oyun ağırlaşsa da süre herkes için aynı akar.
+- Yarışta sıra (`2/6`), kapıda en yakındakine fark, bitince sonuç kartında liste: yoldakiler `Still riding`, bırakanlar `Out`; ötekiler geldikçe liste yenilenir (`bus` `'table'`). Karttaki `Again` aynı hattı odaya yeniden önerir. Kapıyı, cezayı ve bitişi bu dosya yollar, ekran yollamaz.
+- Gösterge, tek kişilik yarışın rakipleriyle (`rivals.js`) aynıdır; "yarıştaki sürücüler"in biçimi `race-room.js`'in başındadır. Kayıtlı rakipler odada yarışmaz: her telefon onları kendi oyuncusuna göre sürer, sıra iki telefonda ayrı çıkardı.
+- Yarış sürerken bağlantı koparsa yarış silinmez: oyuncu sunucunun son saatiyle bitirir, sıra gizlenir, sonuç kartı son bilinen listeyi gösterir. `Again` odasız kalınca tek başına yarışı açar.
+- Madalya ve para yine oyuncunun kendi süresinden gelir.
+- Sınama: `tests/yaris-oda.test.mjs` (iki, üç oyun ile sunucunun yarışı), gerçek sayfa ve sunucu: `dev/arkadas-yaris.mjs`.
+
 ### Ekranlar
 Başlıkta ve molada **Online** hep vardır: `ctx.open('online')`, `src/ui/online.js`. `src/ui/sunucu.js` `createServer(ctx)` sunucu yokken görünen sayfanın gövdesidir (ne olduğu, yeniden dene, adres kutusu): `{ el, open(), draw(), close() }`. Oda, hesap ve liste ekranlarını online ekibi `online.js`'te bunun üstüne kurar.
 
