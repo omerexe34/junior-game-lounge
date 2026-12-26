@@ -28,8 +28,8 @@ const STRETCH = [0.14, 0.26]; // bacağın uzayıp kısaldığı düz bölüm: k
 /** Amortisörler: tür, yay var mı. */
 const S = {
   // Eklemler orta göbeğe (BB) göre [y, z]; P2d arka dingile göredir. seat: inişte kalçaya yer açan alçak sele, borunun kadroya girdiği yere dek iner.
-  firtina: { cs: 0.445, bb: 0.345, head: 0.110, fork: 'dh40', shock: 'coil', st: [[0.05, 0.045], [0.30, -0.03], [0.42, -0.066]], seat: [0.525, -0.085], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
-    P1: [0.045, 0.022], P2d: [-0.012, 0.05], P3: [0.2626, -0.1665], P4: [0.2783, -0.0068], P5: [0.3377, 0.0468], P6: [0.0929, 0.0506] },
+  firtina: { cs: 0.445, bb: 0.345, head: 0.110, fork: 'dh40', shock: 'coil', carbon: true, st: [[0.05, -0.003], [0.277, 0.010], [0.392, -0.010]], seat: [0.565, -0.12], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
+    P1: [0.0447, 0.0161], P2d: [-0.0066, 0.0802], P3: [0.1495, 0.0581], P4: [0.1510, 0.1766], P5: [0.0780, 0.0616], P6: [0.2851, 0.2023] },
   ida: { cs: 0.438, bb: 0.350, head: 0.105, fork: 'dh40', shock: 'coil', carbon: true, axleOn: 'arm', idler: 15, st: [[0.05, -0.030], [0.235, -0.024], [0.374, -0.044]], seat: [0.552, -0.120], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
     P1: [0.1780, -0.0340], P2: [0.0561, -0.0451], P3: [0.0621, 0.0713], P4: [0.1077, 0.0560], P5: [0.1274, -0.0027], P6: [0.2667, 0.2007] },
   kartal: { cs: 0.436, bb: 0.345, head: 0.110, fork: 'dh38', shock: 'coil', st: [[0.05, 0.045], [0.28, -0.025], [0.40, -0.055]], seat: [0.49, -0.08], hub: 0.0785, chainX: 0.0565, crank: 0.165, ring: 34, cogs: [25, 22, 19, 17, 15, 13, 11], gear: 2,
