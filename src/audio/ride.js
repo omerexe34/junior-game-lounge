@@ -20,7 +20,7 @@ export const windOf = v => { let i = 1; while (i < WIND.length - 1 && v > WIND[i
 export const hardness = b => (b ? 1 - 0.75 * sat(b.geo.travelR / 0.17) - 0.25 * sat(b.geo.travelF / 0.2) : 0.85);
 
 /** Gevşek parçaların payı: ucuz bisiklet basamakta takırdar, iyisi susar. */
-export const looseness = b => (b ? 1 - sat((b.price || 0) / 13000) : 0.3);
+export const looseness = b => (b ? 1 - sat((b.price || 0) / 30000) : 0.3);
 
 /** Göbeğin düzeyi: havada en önde, yerde lastiğin üstünde, basamakta vuruşların arasında. */
 const HUB = { air: 0.8, roll: 0.62, crash: 0.62, steps: 0.3, clack: 0.55 }, GEAR = 1.1; // m: kol bir radyan dönünce tekerin aldığı yol

@@ -118,7 +118,7 @@ export function createMissions({ scene = null, world, ground, store, bus, qualit
 
   /* ---- Kesenin sayılması ---- */
   /** Kumbaranın bisikleti: { bike, name, price, left: kalan para, k: 0..1, level: açılacağı seviye ya da 0 }; hepsi alındıysa null. */
-  function piggy() { const b = !store.rich && nextBike(D); return b && { bike: b.id, name: b.name, price: b.price, left: Math.max(0, b.price - D.money), k: Math.min(1, D.money / b.price), level: b.level > D.level ? b.level : 0 }; }
+  function piggy() { const b = !store.rich && nextBike(D); return b && { bike: b.id, name: b.name, price: store.cost(b.id), left: Math.max(0, store.cost(b.id) - D.money), k: Math.min(1, D.money / store.cost(b.id)), level: b.level > D.level ? b.level : 0 }; }
   /**
    * Biten koşunun sonucu, sonuç kartı için: { kind, id, name, medal, fail, time | score, before, points, money, parts: [{ label, money }] (çoktan aza), best, aim, gift, next, up }.
    * aim: alınmamış bir üst madalya { medal, at: süresi ya da puanı }. gift: hediye parça, yeni seviye ya da kilometre taşı (yalnız biri). next: kumbara. up: sıradaki hat.
