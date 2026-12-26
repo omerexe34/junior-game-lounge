@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'; import { test } from 'node:test';
 import { rng } from '../src/core/math.js';
 import { createSpeech } from '../src/net/speech.js';
 import { Speaker } from '../src/net/speaker.js';
+import { createBus } from '../src/core/events.js'; import { createStore } from '../src/game/store.js'; import { createVoice } from '../src/net/voice.js';
 
 const SR = 48000, PART = 2880, r = rng(5);
 /** İnsan sesi gibi: 130 Hz ve katları, hece hece. t sn. */
@@ -31,3 +32,25 @@ test('düzgün hatta boşluk yok, ilk sese 120 ms; pay zamanla küçülür', () 
 test('oynak hatta alışır: birkaç boşluktan sonra düzgün', () => { const j = Array.from({ length: 400 }, () => (r() < 0.05 ? 260 : r() * 60)), { s, y } = play(60, k => j[k]); assert.ok(s.holes <= 8, 'boşluk ' + s.holes); assert.ok(click(y) < calm, `tık ${click(y)} ${calm} ${where(y)}`); });
 test('üç saniyelik kesintiden sonra yığılan ses erir', () => { const { s, y } = play(40, k => (k > 40 && k < 57 ? (57 - k) * 180 : 0)); assert.ok(s.holes <= 2, 'boşluk ' + s.holes); assert.ok(click(y) < calm, `tık ${click(y)} ${calm} ${where(y)}`); const tail = y.length / 48 - [...y].reverse().findIndex(v => Math.abs(v) > 0.01) / 48; assert.ok(tail < 40000 + 40 + 330, 'son ses ' + tail); });
 test('saatleri binde iki farklı iki telefon on dakikada kaymaz', () => { for (const d of [0.998, 1.002]) { const { s } = play(120, () => 0, d); assert.ok(s.holes <= 1, d + ' boşluk ' + s.holes); assert.ok(s.cuts > 10, 'uydu ' + s.cuts); } });
+
+/** Tarayıcının ses parçalarının taklidi: mikrofonun ne zaman açılıp bırakıldığına bakılır. ask: izin sorusunun yanıtı. */
+function phone() {
+  const node = () => ({ port: { postMessage() {} }, connect() {}, disconnect() {} }), F = { open: 0, ask: async () => {}, seen: 'visible', shell: [], doc: null }, had = {}; class Ctx { constructor() { this.state = 'running'; this.audioWorklet = { addModule: async () => { this.ready = true; } }; } createMediaStreamSource() { return node(); } async resume() { this.state = 'running'; } async suspend() { this.state = 'suspended'; } async close() { this.state = 'closed'; } }
+  const G = { AudioEncoder: class {}, AudioDecoder: class {}, AudioContext: Ctx, AudioWorkletNode: class { constructor(c) { if (!c.ready) throw new Error('ses ağı hazır değil'); Object.assign(this, node()); } }, document: { get visibilityState() { return F.seen; }, addEventListener: (n, f) => { F.doc = f; } }, navigator: { mediaDevices: { getUserMedia: async () => { await F.ask(); F.open++; let on = true; return { getTracks: () => [{ stop() { if (on) F.open--; on = false; } }], getAudioTracks: () => [{}] }; } } } };
+  for (const k in G) { had[k] = Object.getOwnPropertyDescriptor(globalThis, k); Object.defineProperty(globalThis, k, { value: G[k], configurable: true, writable: true }); } F.back = () => { for (const k in G) had[k] ? Object.defineProperty(globalThis, k, had[k]) : delete globalThis[k]; };
+  const bus = createBus(), store = createStore(bus, { storage: null }), riders = new Map(), rider = { s: 1, id: 'x', name: 'A', talks: false, track: { n: 0, view: {} } }; F.voice = createVoice({ store, bus, line: { state: 'on', voice: () => true, send() {} }, riders, account: { mute() {} }, mic: on => F.shell.push(on) });
+  F.come = () => { riders.set(1, rider); bus.emit('net', { what: 'riders' }); }; F.go = () => { riders.clear(); bus.emit('net', { what: 'riders' }); }; F.show = on => { F.seen = on ? 'visible' : 'hidden'; F.doc(); }; F.later = () => new Promise(r => setTimeout(r, 5)); return F;
+}
+test('mikrofon yalnız evet denince, odada biri varken ve oyun öndeyken açık; her durumda gerçekten bırakılır', async () => {
+  const F = phone(), { voice } = F; try {
+    voice.enter({ code: 'A', voice: true }); F.come(); await F.later(); assert.deepEqual([voice.state, F.open], ['ask', 0]); voice.set(true); await F.later(); assert.deepEqual([voice.state, voice.live, F.open], ['on', true, 1]);
+    F.show(false); assert.equal(F.open, 0, 'arka plan'); F.show(true); await F.later(); assert.equal(F.open, 1); F.go(); assert.equal(F.open, 0, 'yalnız kaldı'); F.come(); await F.later(); assert.equal(F.open, 1); voice.toggle(); assert.deepEqual([voice.state, F.open], ['off', 0]); voice.toggle(); await F.later(); assert.equal(F.open, 1);
+    F.go(); voice.enter(null); assert.equal(F.open, 0, 'odadan çıktı'); voice.enter({ code: 'B', voice: false }); F.come(); await F.later(); assert.deepEqual([voice.state, F.open], ['none', 0], 'açık oda'); assert.equal(F.shell.filter(Boolean).length, F.shell.filter(x => !x).length, 'kabuk her açılışın kapanışını duyar');
+  } finally { F.back(); }
+});
+test('izin sorusu beklerken oda değişirse ses yeni odada açılır; izin yoksa ve mikrofon başkasındaysa söylenir', async () => {
+  const F = phone(), { voice } = F, no = name => async () => { throw Object.assign(new Error('x'), { name }); }; let yes; try {
+    F.ask = () => new Promise(r => { yes = r; }); voice.enter({ code: 'A', voice: true }); F.come(); voice.set(true); await F.later(); F.go(); voice.enter(null); voice.enter({ code: 'B', voice: true }); F.come(); F.ask = async () => {}; yes(); await F.later(); assert.deepEqual([voice.state, voice.live, F.open], ['on', true, 1]);
+    F.go(); F.ask = no('NotReadableError'); F.come(); await F.later(); assert.deepEqual([voice.state, voice.why, F.open], ['blocked', 'busy', 0]); F.show(false); F.ask = async () => {}; F.show(true); await F.later(); assert.equal(voice.live, true, 'telefon görüşmesi bitip dönünce kendiliğinden'); voice.toggle(); F.ask = no('NotAllowedError'); voice.toggle(); await F.later(); assert.deepEqual([voice.state, voice.why], ['blocked', 'denied']); F.show(false); F.show(true); await F.later(); assert.equal(voice.state, 'blocked', 'her dönüşte yeniden sorulmaz'); F.ask = async () => {}; voice.toggle(); await F.later(); assert.equal(voice.live, true);
+  } finally { F.back(); }
+});
